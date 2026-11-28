@@ -75,7 +75,7 @@ export const REGIONS: Region[] = [
     ],
     voir: ["La Nouvelle", "Marla", "Le col des Bœufs", "Le belvédère du Maïdo", "Les Trois Roches"],
     saviez: "Les marrons étaient les esclaves qui fuyaient les plantations pour vivre libres dans les Hauts. Beaucoup de sommets portent leur nom : Anchaing, Cimendef, Dimitile.",
-    photo: { src: "/kwelafe/lieux-photos/mafate.webp", auteur: "User:Mamphi", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:14-07-2011_Grand_B%C3%A9nare_(26)_Mafate_(version_am%C3%A9lior%C3%A9e).jpg" },
+    photo: { src: "/kwelafe/lieux-photos/mafate.webp", auteur: "Mamphi", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:14-07-2011_Grand_B%C3%A9nare_(26)_Mafate_(version_am%C3%A9lior%C3%A9e).jpg" },
   },
   {
     id: "salazie", nom: "Salazie", sous: "Le cirque vert", x: 757, y: 361,
