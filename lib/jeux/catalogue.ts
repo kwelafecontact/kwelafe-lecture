@@ -14,8 +14,8 @@ export type FicheJeu = {
 };
 
 export const CATALOGUE: FicheJeu[] = [
+  { id: "fusion-pei", titre: "Fusion péi", accroche: "Fusionne les fruits, du goyavier au ti jacque géant.", vignette: "pasteque", image: "/jeux/captures/fusion-pei.webp", fond: "linear-gradient(135deg,#8fe0ff,#2aa6c8)", serie: "fruits" },
   { id: "marche-des-jus", titre: "Le marché des jus", accroche: "Prépare les jus que les clients commandent.", vignette: "ananas-coupe", image: "/jeux/marche-des-jus/fruits/mangue.webp", fond: "linear-gradient(135deg,#ffcf8a,#e9845a)", serie: "fruits" },
-  { id: "fusion-pei", titre: "Fusion péi", accroche: "Fusionne les fruits, du goyavier au ti jacque géant.", vignette: "pasteque", fond: "linear-gradient(135deg,#8fe0ff,#2aa6c8)", serie: "fruits" },
   { id: "bazar-krush", titre: "Bazar Krush", accroche: "Aligne trois fruits identiques, enchaîne les cascades.", vignette: "letchi", fond: "linear-gradient(135deg,#bff0a8,#3f8a3a)", serie: "fruits" },
   { id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser et grandir les fruits.", vignette: "papaye", fond: "linear-gradient(135deg,#ffb08a,#b04a6a)", serie: "fruits" },
   { id: "memory-pei", titre: "Memory péi", accroche: "Retrouve les paires de fruits et légumes.", vignette: "carambole", fond: "linear-gradient(135deg,#ff9ab0,#d94a6a)", serie: "fruits" },
