@@ -150,6 +150,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { PasseSuperResolution, FACTEURS_SUPER_RESOLUTION } from '../commun/super-resolution.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
 {
@@ -171,7 +172,14 @@ const PARAMS = new URLSearchParams(location.search);
 const DOSSIER_MODELES = (MOBILE && !PARAMS.has('hd')) || PARAMS.has('mobile') ? './models/mobile/' : './models/';
 const MAX_CHARGES = +PARAMS.get('max') || (appareil.iphone ? 10 : MOBILE ? 14 : 20);
 const PROTEGES = new Set(['mangue', 'letchi']); // menu et letchi doré
-const ratioRendu = () => Math.min(dprCible(2), [1, 1.4, 1.75][QUALITE]);
+const ratioClassique = () => Math.min(dprCible(2), [1, 1.4, 1.75][QUALITE]);
+// Super résolution (l'équivalent web du DLSS) : la scène est calculée dans une image plus petite,
+// puis agrandie à la pleine définition de l'écran et affinée. Active sur les écrans denses
+// (téléphones, tablettes, écrans Retina) ; ?sr=0 la coupe, ?sr=1 la force.
+const SR_CHOIX = PARAMS.get('sr');
+const superReso = () => QUALITE > 0 && !PARAMS.has('simple') && SR_CHOIX !== '0' && (SR_CHOIX === '1' || dprCible(2) >= 1.5);
+const ratioRendu = () => superReso() ? dprCible(2) : ratioClassique();                                            // image affichée
+const ratioCalcul = () => superReso() ? dprCible(2) / FACTEURS_SUPER_RESOLUTION[QUALITE] : ratioClassique();  // image calculée
 const qx = () => [0.45, 0.75, 1][QUALITE];
 
 // ---------------------------------------------------------------- rendu
@@ -211,6 +219,7 @@ scene.add(new THREE.HemisphereLight(0xfff4dc, 0x6a4020, 0.4));
 const cible = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat });
 const composer = new EffectComposer(renderer, cible); const passeRendu = new RenderPass(scene, camera); passeRendu.clearAlpha = 0; composer.addPass(passeRendu);
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.35, 1.05); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(new SMAAPass());
+const passeSR = new PasseSuperResolution({ nettete: 0.25 }); passeSR.enabled = superReso(); composer.addPass(passeSR);
 const POSTFX = !new URLSearchParams(location.search).has('simple');
 
 let W = 0, H = 0, viewH = 10, viewW = 10;
@@ -224,7 +233,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   const dpr = dprCible(2); // 1,5 au plus sur iPhone : 7 calques plein écran
   for (const c of [fond, taches, trace, vitre, couche, coucheVitre, fanions]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
-  renderer.setSize(W, H, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); const fb = MOBILE ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
+  renderer.setSize(W, H, false); passeSR.enabled = superReso(); composer.setPixelRatio(ratioCalcul()); composer.setSize(W, H); const fb = MOBILE ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
   camera.aspect = W / H;
   // garder une largeur jouable en portrait
   camera.fov = W < H ? Math.min(62, 40 * Math.max(1, 0.75 / camera.aspect)) : 40;
@@ -1586,13 +1595,14 @@ function liberer() {
   scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   if (rocheMat.emissiveMap) rocheMat.emissiveMap.dispose();
   if (scene.environment) scene.environment.dispose();
+  passeSR.dispose();
   renderer.dispose(); renderer.forceContextLoss();
   [fond, taches, trace, vitre, couche, coucheVitre, fanions].forEach(libererCanvas);
   if (actx) { try { actx.close(); } catch (e) {} }
   journal('liberation', 'koup-koup-2');
 }
 window.kwelafeLiberer = liberer;
-window.kwelafeInfo = () => ({ ...renderer.info.memory, fruits: prets.length, reserve: reserve.length, modeles: DOSSIER_MODELES, qualite: QUALITE, mode30: perf.mode30, dpr: renderer.getPixelRatio() });
+window.kwelafeInfo = () => ({ ...renderer.info.memory, fruits: prets.length, reserve: reserve.length, modeles: DOSSIER_MODELES, qualite: QUALITE, mode30: perf.mode30, dpr: renderer.getPixelRatio(), superReso: superReso(), calcul: passeSR.entree.toArray(), affichage: passeSR.sortie.toArray() });
 addEventListener('pagehide', e => { if (!e.persisted) liberer(); });
 perf.boucle(boucle);
 
