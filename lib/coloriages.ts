@@ -1,5 +1,27 @@
-// Dessins à colorier : chaque zone est un <path> que l'enfant remplit d'un toucher.
-export type Dessin = { id: string; titre: string; emoji: string; vb: string; zones: string[]; traits?: string[] };
+// Dessins à colorier. Deux sortes :
+//  - dessins « tracés » : des <path> SVG (zones + traits), les premiers dessins faits à la main ;
+//  - dessins « image » : un PNG de traits noirs sur fond blanc (public/coloriages/*.png), créé avec ChatGPT,
+//    que l'atelier remplit au seau (remplissage par zone fermée).
+// Dans les deux cas l'atelier travaille sur une image : les dessins tracés sont convertis en SVG à la volée.
+export type Dessin = {
+  id: string; titre: string; emoji: string;
+  /** Dessin image : chemin du PNG (traits noirs, fond blanc, zones fermées). */
+  image?: string;
+  /** Petit mot pour les parents : ce que représente le dessin. */
+  legende?: string;
+  // Dessin tracé
+  vb?: string; zones?: string[]; traits?: string[];
+};
+
+/** Adresse de l'image à charger dans l'atelier (PNG, ou SVG construit depuis les tracés). */
+export function sourceDessin(d: Dessin): string {
+  if (d.image) return d.image;
+  const [, , w, h] = (d.vb || "0 0 400 300").split(/\s+/).map(Number);
+  const zones = (d.zones || []).map((z) => `<path d="${z}" fill="#fff" stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd"/>`).join("");
+  const traits = (d.traits || []).map((t) => `<path d="${t}" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${d.vb}" width="${w * 3}" height="${h * 3}"><rect width="100%" height="100%" fill="#fff"/>${zones}${traits}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
 
 export const DESSINS: Dessin[] = [
   {
@@ -70,4 +92,8 @@ export const DESSINS: Dessin[] = [
   },
 ];
 
-export const PALETTE = ["#d62828", "#f77f00", "#fcbf49", "#2a9d5c", "#7cc56b", "#1e5aa8", "#4cc9f0", "#9d4edd", "#ff6fa5", "#8c5e3c", "#ffffff", "#2b2b2b"];
+// Palette de l'atelier : couleurs vives, quelques tons de peau et de terre, blanc pour corriger.
+export const PALETTE = [
+  "#e63946", "#f77f00", "#ffb703", "#fff35c", "#8ac926", "#2a9d5c", "#0a9396", "#4cc9f0", "#1e5aa8",
+  "#7b2cbf", "#ff6fa5", "#f4a58a", "#c68642", "#8d5524", "#6b4226", "#9e9e9e", "#2b2b2b", "#ffffff",
+];

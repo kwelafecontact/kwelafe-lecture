@@ -403,6 +403,38 @@ const D: Record<string, React.ReactNode> = {
     <rect x="7.6" y="16.4" width="8.8" height="3.6" rx="1.4" fill="#cfe4f5" />
     <path d="M9.4 18.2h5.2" stroke="#15527f" strokeWidth="1.1" strokeLinecap="round" />
   </>),
+  // Coloriage : seau de peinture qui verse une goutte
+  seau: (<>
+    <path d="M4 9.5h12l-1.4 10.2a1.6 1.6 0 0 1-1.6 1.3H7a1.6 1.6 0 0 1-1.6-1.3L4 9.5Z" fill={P.bleu} />
+    <ellipse cx="10" cy="9.5" rx="6" ry="2" fill="#4ea3e0" />
+    <ellipse cx="10" cy="9.5" rx="4.4" ry="1.2" fill={P.lave} />
+    <path d="M5 9.4C5 5 15 5 15 9.4" stroke={P.nuit} strokeWidth="1.3" fill="none" strokeLinecap="round" />
+    <path d="M16 9.6c2.4.2 3.4 1.6 3.4 3.4 0 1.6-.9 3.6-.9 3.6s-.9-2-.9-3.2c0-1-.6-1.8-1.6-2.1" fill={P.lave} />
+    <circle cx="18.5" cy="18.8" r="1.4" fill={P.lave} />
+  </>),
+  // Coloriage : pinceau
+  pinceau: (<>
+    <path d="M19.6 2.8a1.6 1.6 0 0 1 2.2 2.3l-8.6 9-2.2-2.2 8.6-9.1Z" fill={P.brun} />
+    <path d="M10.4 12.4l2.2 2.2-1.1 1.1-2.2-2.2 1.1-1.1Z" fill="#b8bcc4" />
+    <path d="M9.1 13.7l2.2 2.2c-.6 2.8-2.6 5-6.9 5.4-.6 0-.9-.6-.5-1 1.5-1.4.8-3.2 2-4.9.8-1.1 2-1.6 3.2-1.7Z" fill={P.lave} />
+  </>),
+  // Coloriage : gomme
+  gomme: (<>
+    <path d="M13.6 3.6a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8l-8.8 8.8H6.8l-3.4-3.4a2 2 0 0 1 0-2.8L13.6 3.6Z" fill="#ff8fb1" />
+    <path d="M8.4 8.8l6.8 6.8-4 4H6.8l-3.4-3.4a2 2 0 0 1 0-2.8l5-4.6Z" fill="#cfe4f5" />
+    <path d="M6.8 19.6h13" stroke={P.nuit} strokeWidth="1.4" strokeLinecap="round" />
+  </>),
+  // Annuler : flèche qui revient
+  annuler: (<>
+    <path d="M8 6 3.5 10.5 8 15" stroke={P.bleu} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M4 10.5h10a6 6 0 0 1 0 12H9" stroke={P.bleu} strokeWidth="2.4" fill="none" strokeLinecap="round" transform="translate(0 -3)" />
+  </>),
+  // Enregistrer / télécharger : flèche vers le bas dans un plateau
+  telecharger: (<>
+    <path d="M12 3v11" stroke={P.vert} strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M7.5 10 12 14.5 16.5 10" stroke={P.vert} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke={P.nuit} strokeWidth="2" fill="none" strokeLinecap="round" />
+  </>),
 };
 
 export type NomIco = keyof typeof D;
