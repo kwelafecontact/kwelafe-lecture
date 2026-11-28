@@ -19,6 +19,7 @@ import ArrivesVu from "@/components/ArrivesVu";
 import Bienvenue from "@/components/Bienvenue";
 import EncartApprendre from "@/components/EncartApprendre";
 import { unites } from "@/lib/apprendre";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -93,7 +94,7 @@ export default async function Accueil() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-kwelafe.webp" alt="Kwélafé Production" />
           </Link>
-          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages">⚙️</Link><Link href="/portails" className="changer-espace">▦ Mes espaces</Link></span>
+          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages"><Ico n="reglages" t={20} /></Link><Link href="/portails" className="changer-espace">▦ Mes espaces</Link></span>
         </div>
 
         <header className="hero-accueil">
@@ -104,10 +105,10 @@ export default async function Accueil() {
             <p>Des lectures pour découvrir, comprendre et transmettre les richesses de La Réunion.</p>
           </div>
           <div className="hero-stats">
-            <div className="stat-bulle feu"><b>{stats.serie}</b><span>🔥 jour{stats.serie > 1 ? "s" : ""} de suite</span></div>
+            <div className="stat-bulle feu"><b>{stats.serie}</b><span><Ico n="feu" t={15} /> jour{stats.serie > 1 ? "s" : ""} de suite</span></div>
             <div className="stat-bulle"><b>{stats.minutesAujourdhui}<small>/{objectif}</small></b><span>⏱ min aujourd'hui</span>
               <i className="anneau" style={{ ["--p" as any]: `${Math.min(100, (stats.minutesAujourdhui / objectif) * 100)}%` }} /></div>
-            <div className="stat-bulle"><b>{lus}</b><span>📚 livre{lus > 1 ? "s" : ""} fini{lus > 1 ? "s" : ""}</span></div>
+            <div className="stat-bulle"><b>{lus}</b><span><Ico n="livres" t={15} /> livre{lus > 1 ? "s" : ""} fini{lus > 1 ? "s" : ""}</span></div>
           </div>
         </header>
 
@@ -117,7 +118,7 @@ export default async function Accueil() {
         {arrives.length > 0 && (
           <section className="arrives">
             <ArrivesVu ids={arrives.map((l) => l.id)} />
-            <div><div className="eyebrow">🔔 Ils sont arrivés !</div><h2>{arrives.length > 1 ? "Les livres que vous attendiez sont là" : "Le livre que vous attendiez est là"}</h2></div>
+            <div><div className="eyebrow"><Ico n="cloche" t={15} /> Ils sont arrivés !</div><h2>{arrives.length > 1 ? "Les livres que vous attendiez sont là" : "Le livre que vous attendiez est là"}</h2></div>
             <div className="arrives-liste">{arrives.map((l) => <Link key={l.id} href={`/livre/${l.slug}`}><Couverture livre={l} /></Link>)}</div>
           </section>
         )}
@@ -131,12 +132,12 @@ export default async function Accueil() {
         )}
 
         <nav className="raccourcis" aria-label="Accès rapides">
-          <Link href="/catalogue" style={{ ["--c" as any]: "#2e9d4f" }}><span aria-hidden>📚</span>Ma bibliothèque</Link>
-          <Link href="/livres" style={{ ["--c" as any]: "#1f6fb2" }}><span aria-hidden>📖</span>Mes lectures</Link>
-          <Link href="/enfants" style={{ ["--c" as any]: "#f2b705" }}><span aria-hidden>🧸</span>Coin des enfants</Link>
-          <Link href="/apprendre" style={{ ["--c" as any]: "#58cc02" }}><span aria-hidden>🐦</span>Apprendre le créole</Link>
-          <Link href="/jeux" style={{ ["--c" as any]: "#d6332a" }}><span aria-hidden>🎮</span>Jeux</Link>
-          <Link href="/decouvrir" style={{ ["--c" as any]: "#0f7c99" }}><span aria-hidden>🎬</span>Découvrir La Réunion</Link>
+          <Link href="/catalogue" style={{ ["--c" as any]: "#2e9d4f" }}><Ico n="livres" t={30} />Ma bibliothèque</Link>
+          <Link href="/livres" style={{ ["--c" as any]: "#1f6fb2" }}><Ico n="lire" t={30} />Mes lectures</Link>
+          <Link href="/enfants" style={{ ["--c" as any]: "#f2b705" }}><Ico n="enfants" t={30} />Coin des enfants</Link>
+          <Link href="/apprendre" style={{ ["--c" as any]: "#58cc02" }}><Ico n="creole" t={30} />Apprendre le créole</Link>
+          <Link href="/jeux" style={{ ["--c" as any]: "#d6332a" }}><Ico n="jeux" t={30} />Jeux</Link>
+          <Link href="/decouvrir" style={{ ["--c" as any]: "#0f7c99" }}><Ico n="videos" t={30} />Découvrir La Réunion</Link>
         </nav>
 
         {premier ? (
@@ -175,7 +176,7 @@ export default async function Accueil() {
         {mystere && (
           <Link href={`/livre/${mystere.slug}`} className="mystere-mois">
             <Couverture livre={mystere} />
-            <div><div className="eyebrow">🕵️ Le mystère du mois</div><h2>{mystere.titre}</h2><p>Un nouveau mystère arrive dans <b>{finMois} jour{finMois > 1 ? "s" : ""}</b>.</p></div>
+            <div><div className="eyebrow"><Ico n="loupe" t={15} /> Le mystère du mois</div><h2>{mystere.titre}</h2><p>Un nouveau mystère arrive dans <b>{finMois} jour{finMois > 1 ? "s" : ""}</b>.</p></div>
           </Link>
         )}
 
@@ -226,12 +227,12 @@ export default async function Accueil() {
 
         <Link href="/decouvrir" className="encart-decouvrir">
           <div><div className="eyebrow">Vidéos et documentaires</div><h2>Découvrir La Réunion</h2><p>Le volcan, les cirques, les coraux, la vanille, les objets lontan, les animaux de l'île : des vidéos éducatives choisies pour toute la famille.</p></div>
-          <span className="ee-emoji" aria-hidden>🎬</span>
+          <Ico n="videos" t={54} className="ee-emoji" />
         </Link>
 
         <Link href="/enfants" className="encart-enfants">
           <div><div className="eyebrow">Coin des enfants</div><h2>Grandir avec son île.</h2><p>Des activités simples, joyeuses et éducatives pour apprendre et transmettre en famille.</p></div>
-          <span className="ee-emoji" aria-hidden>🧸</span>
+          <Ico n="enfants" t={54} className="ee-emoji" />
         </Link>
 
         {!abonne && (

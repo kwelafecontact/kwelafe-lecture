@@ -7,6 +7,7 @@ import { contexte } from "@/lib/contexte";
 import { sansDoublon } from "@/lib/formats";
 import { publicsDe } from "@/lib/organisation";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coin des enfants · Kwélafé" };
@@ -16,9 +17,9 @@ export default async function CoinEnfants() {
   const pourEnfants = sansDoublon(livres, acces).filter((l) => l.univers !== "horreur" && publicsDe(l).some((p) => p === "tout-petits" || p === "enfants"));
   const petits = pourEnfants.filter((l) => publicsDe(l).includes("tout-petits"));
   const grands = pourEnfants.filter((l) => !publicsDe(l).includes("tout-petits"));
-  const Rayon = ({ titre, liste }: { titre: string; liste: typeof pourEnfants }) => liste.length ? (
+  const Rayon = ({ ico, titre, liste }: { ico: string; titre: string; liste: typeof pourEnfants }) => liste.length ? (
     <section className="section">
-      <h2 className="enf-titre">{titre}</h2>
+      <h2 className="enf-titre"><Ico n={ico} t={24} />{titre}</h2>
       <Carrousel libelle={titre}>
         {liste.map((l) => <Link key={l.id} href={`/livre/${l.slug}`} className="car-livre"><Couverture livre={l} verrouille={!acces.get(l.id)} /><span>{l.titre}</span></Link>)}
       </Carrousel>
@@ -32,7 +33,6 @@ export default async function CoinEnfants() {
           <div className="eyebrow">Coin des enfants</div>
           <h1>Grandir avec son île.</h1>
           <p>Des activités simples, joyeuses et éducatives pour apprendre et transmettre en famille.</p>
-          <div className="enf-bulles" aria-hidden>🌺 🐢 🦎 🌋 🍍 🐬</div>
         </header>
 
         <nav className="enf-portes">
@@ -48,8 +48,8 @@ export default async function CoinEnfants() {
         </nav>
 
         <div id="lire" />
-        <Rayon titre="🍼 Pour les tout-petits" liste={petits} />
-        <Rayon titre="🧒 Pour les 6-11 ans" liste={grands} />
+        <Rayon ico="bebe" titre="Pour les tout-petits" liste={petits} />
+        <Rayon ico="enfant" titre="Pour les 6-11 ans" liste={grands} />
 
         <section className="section enf-apprendre" id="jouer">
           <div className="eyebrow">Apprendre autrement</div>
@@ -63,7 +63,7 @@ export default async function CoinEnfants() {
             ))}
           </div>
         </section>
-        <div style={{ textAlign: "center" }}><Link className="lien-parents" href="/parents">🔒 Espace parents</Link></div>
+        <div style={{ textAlign: "center" }}><Link className="lien-parents" href="/parents"><Ico n="parents" t={18} />Espace parents</Link></div>
         <LienSite />
       </main>
       <NavBas />

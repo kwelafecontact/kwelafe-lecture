@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "./Avatar";
+import Ico from "./Ico";
 
 type Props = {
   prenom: string;
@@ -16,9 +17,9 @@ type Props = {
 type Profil = "individuel" | "famille";
 
 const PROFILS = [
-  { id: "individuel", nom: "Compte individuel", detail: "Pour moi", ico: "👤", c: "#1f6fb2" },
-  { id: "famille", nom: "Compte famille", detail: "Petits et grands ensemble", ico: "👨‍👩‍👧‍👦", c: "#e8a200" },
-  { id: "ecole", nom: "École et collectivité", detail: "Classe, médiathèque, commune", ico: "🏫", c: "#2e9d4f" },
+  { id: "individuel", nom: "Compte individuel", detail: "Pour moi", ico: "compte", c: "#1f6fb2" },
+  { id: "famille", nom: "Compte famille", detail: "Petits et grands ensemble", ico: "famille", c: "#e8a200" },
+  { id: "ecole", nom: "École et collectivité", detail: "Classe, médiathèque, commune", ico: "ecole", c: "#2e9d4f" },
 ] as const;
 
 export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, enCours, couvertures }: Props) {
@@ -53,22 +54,22 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
   type Carte = { href: string; nom: string; ico: string; c: string; detail: string; couv?: string[]; bientot?: boolean };
   const portails: Carte[] = eleve
     ? [
-        { href: "/classe", nom: "Ma classe", ico: "🎒", c: "#2e9d4f", detail: "La sélection de mon enseignant" },
-        { href: "/", nom: "Bibliothèque", ico: "📚", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
-        { href: "/ecole", nom: "Apprendre", ico: "✏️", c: "#4b3a78", detail: "Par niveau et par thème" },
-        { href: "/ecole/jeux", nom: "Jeux pour apprendre", ico: "🎮", c: "#e8a200", detail: "Jeux pédagogiques de l'école" },
+        { href: "/classe", nom: "Ma classe", ico: "classe", c: "#2e9d4f", detail: "La sélection de mon enseignant" },
+        { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
+        { href: "/ecole", nom: "Apprendre", ico: "crayon", c: "#4b3a78", detail: "Par niveau et par thème" },
+        { href: "/ecole/jeux", nom: "Jeux pour apprendre", ico: "jeux", c: "#e8a200", detail: "Jeux pédagogiques de l'école" },
       ]
     : profil === "famille"
       ? [
-          { href: "/", nom: "Bibliothèque", ico: "📚", c: "#1f6fb2", detail: `${nbLivres} livres pour tous`, couv: couvertures },
-          { href: "/enfants", nom: "Coin des enfants", ico: "🧸", c: "#2e9d4f", detail: "Albums, contes, imagiers" },
-          { href: "/jeux", nom: "Jeux en famille", ico: "🎲", c: "#e8a200", detail: `${nbJeux} jeux péi` },
-          { href: "/compte", nom: "Mon espace", ico: "⭐", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
+          { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres pour tous`, couv: couvertures },
+          { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers" },
+          { href: "/jeux", nom: "Jeux en famille", ico: "de", c: "#e8a200", detail: `${nbJeux} jeux péi` },
+          { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
         ]
       : [
-          { href: "/", nom: "Bibliothèque", ico: "📚", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
-          { href: "/jeux", nom: "Jeux", ico: "🎮", c: "#e8a200", detail: `${nbJeux} jeux péi` },
-          { href: "/compte", nom: "Mon espace", ico: "⭐", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
+          { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
+          { href: "/jeux", nom: "Jeux", ico: "jeux", c: "#e8a200", detail: `${nbJeux} jeux péi` },
+          { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
 
   return (
@@ -87,7 +88,7 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
             {PROFILS.map((p, i) => (
               <li key={p.id} style={{ ["--c" as any]: p.c, ["--i" as any]: i }}>
                 <button type="button" className="portail" onClick={() => choisirProfil(p.id)}>
-                  <span className="portail-ico" aria-hidden>{p.ico}</span>
+                  <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
                   <b>{p.nom}</b>
                   <small>{p.detail}</small>
                   {dernier === p.id && <em>Mon dernier choix</em>}
@@ -109,7 +110,7 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
             <li key={p.href} style={{ ["--c" as any]: p.c, ["--i" as any]: i }}>
               {p.bientot ? (
                 <div className="portail bientot" aria-disabled>
-                  <span className="portail-ico" aria-hidden>{p.ico}</span>
+                  <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
                   <b>{p.nom}</b>
                   <small>{p.detail}</small>
                   <em>Bientôt</em>
@@ -122,7 +123,7 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
                       {p.couv.map((s) => <img key={s} src={s} alt="" />)}
                     </span>
                   ) : (
-                    <span className="portail-ico" aria-hidden>{p.ico}</span>
+                    <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
                   )}
                   <b>{p.nom}</b>
                   <small>{p.detail}</small>

@@ -7,6 +7,7 @@ import { config } from "@/lib/config";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { jeuGratuit } from "@/lib/jeux/gratuits";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
@@ -25,9 +26,9 @@ export default async function PageJeux() {
         </header>
 
         <nav className="portes-jeux" aria-label="Types de jeux">
-          <a href="#mini-jeux" className="porte-jeu" style={{ background: "linear-gradient(135deg,#ffb08a,#e8283a)" }}><span>🎮</span><b>Mini-jeux</b><small>Fruits, mots, lieux</small></a>
-          <Link href="/jeux/quiz" className="porte-jeu" style={{ background: "linear-gradient(135deg,#8fe0ff,#1e6ec8)" }}><span>❓</span><b>Quiz</b><small>Teste tes connaissances</small></Link>
-          <Link href="/jeux/famille" className="porte-jeu" style={{ background: "linear-gradient(135deg,#bff0a8,#2f9a4a)" }}><span>👨‍👩‍👧</span><b>En famille</b><small>Quiz et Dévine vite !</small></Link>
+          <a href="#mini-jeux" className="porte-jeu" style={{ background: "linear-gradient(135deg,#ffb08a,#e8283a)" }}><Ico n="jeux" t={34} /><b>Mini-jeux</b><small>Fruits, mots, lieux</small></a>
+          <Link href="/jeux/quiz" className="porte-jeu" style={{ background: "linear-gradient(135deg,#8fe0ff,#1e6ec8)" }}><Ico n="question" t={34} /><b>Quiz</b><small>Teste tes connaissances</small></Link>
+          <Link href="/jeux/famille" className="porte-jeu" style={{ background: "linear-gradient(135deg,#bff0a8,#2f9a4a)" }}><Ico n="famille" t={34} /><b>En famille</b><small>Quiz et Dévine vite !</small></Link>
         </nav>
 
         <JeuxHorsLigne urls={CATALOGUE.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />

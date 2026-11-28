@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Unite, Mot } from "@/lib/apprendre";
 import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
+import Ico from "./Ico";
 
 type Progres = { xp: number; serie: number; jour: string; finies: Record<number, number>; coeurs: number; jourCoeurs: string; xpSemaine?: number };
 type Rang = { rang: number; prenom: string; xp: number; moi: boolean };
@@ -156,7 +157,7 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
       <div className="app-mascotte grand" aria-hidden><img src="/apprendre/mascotte.webp" alt="" onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} /></div>
       <h1>Bravo, leçon terminée !</h1>
       <div className="app-etoiles">{"★".repeat(fin.etoiles)}<span>{"★".repeat(3 - fin.etoiles)}</span></div>
-      <div className="app-gains"><div><b>+{fin.xp}</b><small>XP</small></div><div><b>🔥 {p.serie}</b><small>jour{p.serie > 1 ? "s" : ""} de suite</small></div></div>
+      <div className="app-gains"><div><b>+{fin.xp}</b><small>XP</small></div><div><b><Ico n="feu" t={18} /> {p.serie}</b><small>jour{p.serie > 1 ? "s" : ""} de suite</small></div></div>
       <button className="app-btn" onClick={() => setFin(null)}>Continuer</button>
     </div>
   );
@@ -167,9 +168,9 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
       <header className="app-entete">
         <div className="app-stats">
           {connecte && <button className="app-qui" onClick={() => { setProfil(null); try { sessionStorage.removeItem("kw-app-profil"); } catch {} }}>{profilCourant ? `${profilCourant.avatar || "🐢"} ${profilCourant.nom}` : `⭐ ${prenom || "Moi"}`} · changer</button>}
-          <span title="Série de jours">🔥 {p.serie}</span>
-          <span title="Points d'expérience">⭐ {p.xp} XP</span>
-          <span title="Cœurs (reviennent chaque jour)">❤️ {p.coeurs}</span>
+          <span title="Série de jours"><Ico n="feu" t={17} /> {p.serie}</span>
+          <span title="Points d'expérience"><Ico n="etoile" t={17} /> {p.xp} XP</span>
+          <span title="Cœurs (reviennent chaque jour)"><Ico n="coeur" t={17} /> {p.coeurs}</span>
         </div>
         <div className="app-hero">
           <div className="app-mascotte" aria-hidden><img src="/apprendre/mascotte.webp" alt="" onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} /></div>
@@ -195,7 +196,7 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
                 onClick={() => setLecon({ u, exos: preparer(u, unites), i: 0, erreurs: 0 })}
                 aria-label={`${u.titre}${ok ? "" : " (verrouillé)"}`}
               >
-                <span>{ok ? u.emoji : "🔒"}</span>
+                <span>{ok ? u.emoji : <Ico n="cadenas" t={26} />}</span>
               </button>
               {actuelle && ok && <div className="app-bulle">Commencer !</div>}
               <div className="app-noeud-titre"><b>{u.titre}</b>{fait !== undefined && <small>{"★".repeat(fait)}</small>}</div>
@@ -204,13 +205,13 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
         })}
       </div>
       <section className="app-ligue">
-        <div className="app-ligue-tete"><span>🏆</span><div><b>Ligue de la semaine</b><small>Classement des XP gagnés depuis lundi. On repart à zéro chaque lundi.</small></div></div>
+        <div className="app-ligue-tete"><span><Ico n="trophee" t={26} /></span><div><b>Ligue de la semaine</b><small>Classement des XP gagnés depuis lundi. On repart à zéro chaque lundi.</small></div></div>
         {!connecte && <p className="app-ligue-info">Connecte-toi pour garder tes progrès sur tous tes appareils et entrer dans la ligue. <a href="/auth/login">Me connecter</a></p>}
         {classement.length === 0 ? <p className="app-ligue-info">Personne encore cette semaine : fais une leçon et prends la première place !</p> : (
           <ol className="app-classement">
             {classement.slice(0, 15).map((r) => (
               <li key={r.rang} className={r.moi ? "moi" : ""}>
-                <span className="cl-rang">{r.rang <= 3 ? ["🥇", "🥈", "🥉"][r.rang - 1] : r.rang}</span>
+                <span className="cl-rang">{r.rang <= 3 ? <Ico n={["or","argent","bronze"][r.rang - 1]} t={20} /> : r.rang}</span>
                 <span className="cl-nom">{r.moi ? "Toi" : r.prenom}</span>
                 <span className="cl-xp">{r.xp} XP</span>
               </li>
@@ -219,7 +220,7 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
         )}
       </section>
       {p.coeurs === 0 && <p className="app-alerte">Plus de cœurs pour aujourd'hui : reviens demain, ou relis un livre en attendant 📚</p>}
-      <p className="app-enfants-lien">🧒 Pour les plus petits : <Link href="/enfants/creole">Mon premier créole</Link>, avec des dessins et des mots simples.</p>
+      <p className="app-enfants-lien"><Ico n="enfant" t={17} /> Pour les plus petits : <Link href="/enfants/creole">Mon premier créole</Link>, avec des dessins et des mots simples.</p>
       <p className="app-source">Les mots viennent des livres <Link href="/catalogue">OTÉ ! Les zarlor</Link>, Mon abécédaire créole réunionnais et Kosa i mank ?</p>
     </>
   );
@@ -261,7 +262,7 @@ function Lecon({ lecon, coeurs, onErreur, onSuivant, onQuitter }: {
       <div className="app-barre-haut">
         <button className="app-quitter" onClick={onQuitter} aria-label="Quitter">✕</button>
         <div className="app-progression"><i style={{ width: `${pct}%` }} /></div>
-        <span className="app-coeurs">❤️ {coeurs}</span>
+        <span className="app-coeurs"><Ico n="coeur" t={17} /> {coeurs}</span>
       </div>
 
       {exo.type === "paires" ? (
@@ -287,7 +288,7 @@ function Lecon({ lecon, coeurs, onErreur, onSuivant, onQuitter }: {
       )}
 
       <div className={`app-pied ${verdict === true ? "bien" : verdict === false ? "mal" : ""}`}>
-        {verdict === true && <div className="app-retour">🎉 Bien joué !{exo.type !== "paires" && <small>{exo.mot.kr} = {exo.mot.fr}</small>}</div>}
+        {verdict === true && <div className="app-retour"><Ico n="fete" t={20} /> Bien joué !{exo.type !== "paires" && <small>{exo.mot.kr} = {exo.mot.fr}</small>}</div>}
         {verdict === false && <div className="app-retour">La bonne réponse : <b>{bonne}</b>{exo.type !== "paires" && <small>Tiré du livre {exo.mot.source}</small>}</div>}
         {verdict === null && exo.type !== "paires" && <button className="app-btn" disabled={!choisi} onClick={verifier}>Vérifier</button>}
         {verdict !== null && <button className="app-btn" onClick={() => onSuivant(erreurs)}>Continuer</button>}
@@ -300,5 +301,5 @@ function ConfirmerSuppr({ nom, onOui }: { nom: string; onOui: () => void }) {
   const [q, setQ] = useState(false);
   return q ? (
     <div className="app-suppr-q">Supprimer {nom} et ses progrès ? <button onClick={onOui}>Oui</button><button onClick={() => setQ(false)}>Non</button></div>
-  ) : <button className="app-suppr" onClick={() => setQ(true)}>🗑️ Supprimer</button>;
+  ) : <button className="app-suppr" onClick={() => setQ(true)}><Ico n="poubelle" t={16} /> Supprimer</button>;
 }
