@@ -7,7 +7,7 @@ export default function PageCreoleEnfant() {
   return (
     <>
       <main className="page page-creole-enfant">
-        <header className="ce-entete">
+        <header className="ce-entete bd-creole">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/apprendre/mascotte.webp" alt="" />
           <div><div className="eyebrow">Coin des enfants</div><h1>Mon premier créole</h1><p>Regarde le dessin, lis le mot, et trouve la bonne réponse !</p></div>

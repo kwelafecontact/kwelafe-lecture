@@ -933,7 +933,8 @@ body { background: var(--ivoire); }
 .app-entete{margin-bottom:10px}
 .app-stats{display:flex;justify-content:flex-end;gap:10px;margin-bottom:12px}
 .app-stats span{background:#fff;border-radius:999px;padding:6px 12px;font-weight:900;box-shadow:var(--ombre);font-size:14px}
-.app-hero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--vert),var(--bleu));color:#fff;border-radius:26px;padding:20px}
+.app-hero{display:flex;gap:14px;align-items:center;background:linear-gradient(100deg,rgba(26,55,48,.94) 30%,rgba(37,75,61,.55) 70%,rgba(37,75,61,.25)),url(/kwelafe/bandeaux/bandeau-apprendre.webp) center right/cover no-repeat;color:#fff;border-radius:26px;padding:20px;min-height:170px}
+.app-hero h1,.app-hero p,.app-hero .eyebrow{text-shadow:0 2px 10px rgba(0,0,0,.35)}
 .app-hero .eyebrow{color:#ffe08a}
 .app-hero h1{font-family:var(--titre);color:#fff;font-size:28px;margin:6px 0}
 .app-hero p{margin:0;opacity:.92}
@@ -993,11 +994,11 @@ body { background: var(--ivoire); }
 .hero-accueil{background:linear-gradient(90deg,rgba(20,32,60,.96) 0%,rgba(27,42,74,.86) 42%,rgba(27,42,74,.25) 75%,rgba(27,42,74,.05) 100%),url(/visuels/accueil-reunion.webp) center right/cover no-repeat}
 @media(max-width:700px){.hero-accueil{background:linear-gradient(180deg,rgba(20,32,60,.55) 0%,rgba(20,32,60,.92) 55%),url(/visuels/accueil-reunion.webp) center/cover no-repeat}}
 .hero-accueil::before{display:none}
-.hero-enfants{background:linear-gradient(90deg,rgba(240,138,36,.95) 0%,rgba(242,183,5,.75) 45%,rgba(242,183,5,0) 80%),url(/visuels/coin-enfants.webp?v=2) center right/cover no-repeat;min-height:240px}
-@media(max-width:700px){.hero-enfants{background:linear-gradient(180deg,rgba(240,138,36,.35),rgba(240,138,36,.95) 60%),url(/visuels/coin-enfants.webp?v=2) center top/cover no-repeat;padding-top:140px}}
+.hero-enfants{background:linear-gradient(90deg,rgba(240,138,36,.95) 0%,rgba(242,183,5,.75) 45%,rgba(242,183,5,0) 80%),url(/kwelafe/bandeaux/bandeau-enfants.webp) center right/cover no-repeat;min-height:240px}
+@media(max-width:700px){.hero-enfants{background:linear-gradient(180deg,rgba(240,138,36,.35),rgba(240,138,36,.95) 60%),url(/kwelafe/bandeaux/bandeau-enfants.webp) center top/cover no-repeat;padding-top:140px}}
 .hero-enfants h1,.hero-enfants p{text-shadow:0 2px 10px rgba(0,0,0,.25)}
 .enf-bulles{display:none}
-.encart-enfants{background:linear-gradient(90deg,rgba(240,138,36,.96) 0%,rgba(242,183,5,.8) 50%,rgba(242,183,5,.1) 85%),url(/visuels/coin-enfants.webp?v=2) center right/cover no-repeat;min-height:150px}
+.encart-enfants{background:linear-gradient(90deg,rgba(240,138,36,.96) 0%,rgba(242,183,5,.8) 50%,rgba(242,183,5,.1) 85%),url(/kwelafe/bandeaux/bandeau-enfants.webp) center right/cover no-repeat;min-height:150px}
 .ee-emoji{visibility:hidden}
 .app-mascotte{background:#fdf8e6}
 .app-mascotte img{object-fit:contain}
@@ -1018,6 +1019,9 @@ body { background: var(--ivoire); }
 .page-creole-enfant{max-width:620px}
 .ce-entete{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--jaune),#f08a24);color:#fff;border-radius:26px;padding:16px 18px;margin-bottom:16px}
 .ce-entete img{width:90px;height:80px;object-fit:contain;background:#fff8;border-radius:20px}
+.ce-entete.bd-creole{background:linear-gradient(100deg,rgba(27,42,74,.92) 30%,rgba(27,42,74,.55) 68%,rgba(27,42,74,.2)),url(/kwelafe/bandeaux/bandeau-creole.webp) center right/cover no-repeat;min-height:170px}
+.ce-entete.bd-zistoir{background:linear-gradient(100deg,rgba(17,28,51,.94) 30%,rgba(17,28,51,.6) 68%,rgba(17,28,51,.25)),url(/kwelafe/bandeaux/bandeau-zistoir.webp) center right/cover no-repeat;min-height:170px}
+.ce-entete.bd-creole h1,.ce-entete.bd-creole p,.ce-entete.bd-zistoir h1,.ce-entete.bd-zistoir p{text-shadow:0 2px 10px rgba(0,0,0,.35)}
 .ce-entete .eyebrow{color:#fff}.ce-entete h1{font-family:var(--titre);color:#fff;margin:4px 0;font-size:30px}.ce-entete p{margin:0}
 .ce-accueil h2,.ce-fin h2{font-family:var(--titre);color:#24402f;text-align:center}
 .ce-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -1043,8 +1047,8 @@ body { background: var(--ivoire); }
 .ce-gros.secondaire{background:#fff;color:var(--texte);box-shadow:0 6px 0 #e5e0d8;border:2px solid #e5e0d8}
 .ce-fin{text-align:center;padding:20px 0}.ce-fin-etoiles{font-size:60px}
 /* Jeux : bandeau illustré + réponses façon Kahoot */
-.entete-jeux{min-height:210px;display:flex;align-items:flex-end;border-radius:26px;padding:22px;color:#fff;background:linear-gradient(90deg,rgba(27,42,74,.92) 0%,rgba(27,42,74,.7) 40%,rgba(27,42,74,0) 75%),url(/visuels/jeux-famille.webp?v=4) center right/cover no-repeat;box-shadow:var(--ombre)}
-@media(max-width:700px){.entete-jeux{background:linear-gradient(180deg,rgba(27,42,74,.15) 0%,rgba(27,42,74,.9) 65%),url(/visuels/jeux-famille.webp?v=4) 70% top/cover no-repeat;min-height:260px}}
+.entete-jeux{min-height:210px;display:flex;align-items:flex-end;border-radius:26px;padding:22px;color:#fff;background:linear-gradient(90deg,rgba(27,42,74,.92) 0%,rgba(27,42,74,.7) 40%,rgba(27,42,74,0) 75%),url(/kwelafe/bandeaux/bandeau-jeux.webp) center right/cover no-repeat;box-shadow:var(--ombre)}
+@media(max-width:700px){.entete-jeux{background:linear-gradient(180deg,rgba(27,42,74,.15) 0%,rgba(27,42,74,.9) 65%),url(/kwelafe/bandeaux/bandeau-jeux.webp) 70% top/cover no-repeat;min-height:260px}}
 .entete-jeux h1,.entete-jeux .sur-titre,.entete-jeux p{color:#fff}.entete-jeux p{margin:6px 0 0;max-width:420px;opacity:.92}
 .quiz-reponses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:520px){.quiz-reponses{grid-template-columns:1fr}}
@@ -1233,7 +1237,7 @@ a:hover .couv img { transform: translateY(-2px); }
 .bandeau-installer .btn{padding:8px 14px;font-size:14px}
 .bandeau-installer .fermer{background:none;border:0;color:var(--doux);padding:6px}
 /* ----- Découvrir La Réunion ----- */
-.hero-decouvrir{padding:26px 22px;border-radius:26px;background:linear-gradient(135deg,var(--bourbon),#0f7c99);color:#fff;margin-bottom:16px;background-image:linear-gradient(100deg,rgba(15,61,82,.96) 35%,rgba(15,124,153,.55)),url(/visuels/accueil-reunion.webp);background-size:cover;background-position:right center}
+.hero-decouvrir{padding:26px 22px;border-radius:26px;background:linear-gradient(135deg,var(--bourbon),#0f7c99);color:#fff;margin-bottom:16px;background-image:linear-gradient(100deg,rgba(15,61,82,.96) 35%,rgba(15,124,153,.55)),url(/kwelafe/bandeaux/bandeau-decouvrir.webp);background-size:cover;background-position:right center}
 .hero-decouvrir .eyebrow{color:#bfe9f5}.hero-decouvrir h1{color:#fff;font-size:32px;margin:4px 0 8px}.hero-decouvrir p{margin:0;max-width:60ch;opacity:.95}
 .vt-themes{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
 .vt-themes button{flex:0 0 auto;padding:9px 14px;border-radius:999px;border:2px solid #e6dccb;background:#fff;font-weight:800;font-size:14px;white-space:nowrap}
