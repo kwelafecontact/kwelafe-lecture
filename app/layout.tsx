@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Kwélafé", statusBarStyle: "default" },
   applicationName: "Kwélafé",
-  icons: { icon: "/icone-192.png", apple: "/icone-180.png" },
+  icons: { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
 };
 
 export const viewport: Viewport = {

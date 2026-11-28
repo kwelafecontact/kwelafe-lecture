@@ -8,11 +8,11 @@
 // v3 (26 nov. 2026) : seuls les FICHIERS (images, sons…) de /jeux/ sont gardés « cache d'abord ».
 //  Avant, les pages et données des jeux 2D (/jeux/fusion-pei, ?_rsc=…) l'étaient aussi :
 //  une mise à jour d'un jeu n'arrivait jamais sur un appareil qui l'avait déjà ouvert.
-const CACHE = "kwelafe-v6";
+const CACHE = "kwelafe-v7";
 const CACHE_PAGES = "kwelafe-pages-v2";
 // v5 : livres hors connexion, lus chiffrés depuis IndexedDB (/c/hl/<livre>/<fichier>) // pages et jeux gardés pour le hors connexion (jamais les livres)
 const PAGE_HORS_LIGNE = "/hors-ligne"; // servie par Cloudflare à partir de public/hors-ligne.html
-const COQUILLE = ["/manifest.webmanifest", "/icone-192.png", "/icone-512.png", PAGE_HORS_LIGNE];
+const COQUILLE = ["/manifest.webmanifest", "/icone-192.png?v=2", "/icone-512.png?v=2", PAGE_HORS_LIGNE];
 const MAX_ENTREES = 160;
 
 self.addEventListener("install", (e) => {

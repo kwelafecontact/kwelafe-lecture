@@ -12,10 +12,10 @@ export const LIEUX: (Choix & { a: string; decor: string; defi: string; fin: stri
   { id: "foret", a: "dans la forêt de Bébour", nom: "la forêt de Bébour", emoji: "🌳", image: "/kwelafe/lieux/lieu-foret.webp", decor: "dans la forêt de Bébour-Bélouve, où les grands tamarins des Hauts dansent avec le vent", defi: "la pluie se met à tomber, fariné d'abord, puis très fort", fin: "un arc-en-ciel se pose juste au-dessus de la forêt" },
 ];
 export const COMPAGNONS: (Choix & { aide: string })[] = [
-  { id: "pailleenqueue", nom: "un paille-en-queue", emoji: "🐦", aide: "s'envole très haut, regarde partout, puis revient montrer le bon chemin avec sa longue queue blanche" },
-  { id: "tangue", nom: "un petit tang", emoji: "🦔", aide: "renifle le sol, trouve une trace et trottine devant en faisant de petits bruits" },
-  { id: "tortue", nom: "une tortue", emoji: "🐢", aide: "avance doucement, sans jamais se presser, et rappelle à tout le monde que ti pa, ti pa, on arrive" },
-  { id: "gecko", nom: "un gecko vert", emoji: "🦎", aide: "grimpe sur un tronc, voit loin, et fait signe avec sa petite patte" },
+  { id: "pailleenqueue", nom: "un paille-en-queue", emoji: "🐦", image: "/kwelafe/compagnons/compagnon-pailleenqueue.webp", aide: "s'envole très haut, regarde partout, puis revient montrer le bon chemin avec sa longue queue blanche" },
+  { id: "tangue", nom: "un petit tang", emoji: "🦔", image: "/kwelafe/compagnons/compagnon-tang.webp", aide: "renifle le sol, trouve une trace et trottine devant en faisant de petits bruits" },
+  { id: "tortue", nom: "une tortue", emoji: "🐢", image: "/kwelafe/compagnons/compagnon-tortue.webp", aide: "avance doucement, sans jamais se presser, et rappelle à tout le monde que ti pa, ti pa, on arrive" },
+  { id: "gecko", nom: "un gecko vert", emoji: "🦎", image: "/kwelafe/compagnons/compagnon-gecko.webp", aide: "grimpe sur un tronc, voit loin, et fait signe avec sa petite patte" },
 ];
 export const OBJETS: (Choix & { usage: string })[] = [
   { id: "lanterne", nom: "une lanterne", emoji: "🏮", usage: "allume la lanterne, et sa lumière douce chasse la peur" },

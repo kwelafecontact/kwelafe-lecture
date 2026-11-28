@@ -61,7 +61,7 @@ export default function Bienvenue() {
     return (
       <div className="bandeau-installer" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icone-192.png" alt="" />
+        <img src="/icone-192.png?v=2" alt="" />
         <div><b>Installer Kwélafé sur votre écran d'accueil</b>{ios ? <>Dans Safari : bouton Partager <Icone nom="partager" taille={14} /> puis « Sur l'écran d'accueil ».</> : "Ouverture en plein écran, comme une vraie application."}</div>
         {evt && <button className="btn" onClick={async () => { await evt.prompt(); setInstaller(false); }}>Installer</button>}
         <button className="fermer" aria-label="Plus tard" onClick={() => { try { localStorage.setItem("kw-installer-non", "1"); } catch {} setInstaller(false); }}><Icone nom="fermer" taille={18} /></button>
