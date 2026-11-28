@@ -145,7 +145,7 @@ export class Kw {
 // ---------------------------------------------------------------------------
 // Décor réunionnais en quatre plans : ciel, relief, végétation, premier plan
 // ---------------------------------------------------------------------------
-export type Lieu = "marche" | "lagon" | "hauts" | "jardin" | "kaz" | "volcan" | "phare";
+export type Lieu = "marche" | "lagon" | "hauts" | "jardin" | "kaz" | "volcan" | "phare" | "bazar";
 export type Heure = "jour" | "soir" | "veillee";
 export type ZoneJeu = { x: number; y: number; w: number; h: number };
 /** zone : rectangle occupé par le plateau du jeu, pour que le décor place son sujet à côté ou au-dessus, jamais caché derrière. */
@@ -218,6 +218,7 @@ export class DecorPei {
     // ---- plan 3 : végétation
     const veg = this.pret("vegetation");
     if (veg) this.couvre(ctx, veg, L, H, Math.sin(t * 0.08) * 16);
+    else if (this.cfg.lieu === "bazar") this.bazarDevant(ctx, L, H, t, u);
     else {
       const sombre = h === "veillee" ? "#0C1A22" : h === "soir" ? "#2A3A2A" : "#1F6B3A";
       for (let i = this.cfg.lieu === "phare" ? 2 : 0; i < 4; i++) this.cocotier(ctx, L * (i < 2 ? 0.05 + i * 0.1 : 0.82 + (i - 2) * 0.1), H * 0.72, u * (0.2 + bruit(i, 11) * 0.08), t + i * 1.7, sombre, i % 2 ? 1 : -1);
@@ -373,6 +374,127 @@ export class DecorPei {
     ctx.beginPath(); for (let x = 0; x <= L + 12; x += 12) ctx.lineTo(x, yV + Math.sin(x * 0.045 + t * 1.2) * 2.5); ctx.stroke();
   }
 
+  // ---- Le marché forain : bâches rayées, parasols, fanions, étals de fruits péi, bertels en vacoa
+  private static readonly TOILES = ["#E63946", "#FFD23F", "#1FA3C4", "#2E9E5B", "#F28A5B", "#C2468F", "#7A4FD0"];
+  private static readonly FRUITS = [["#C8243A", "#E0455A"], ["#F6A21E", "#FFC24A"], ["#7DBB2E", "#A5D84A"], ["#FFD23F", "#FFE680"], ["#E8642C", "#F58A4A"], ["#8E2A5A", "#B8467A"], ["#2E7D4F", "#4AA86A"]];
+  /** Tas de fruits en pyramide, posé sur la ligne y. */
+  private tas(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, k: number, rangs = 3) {
+    const [c0, c1] = DecorPei.FRUITS[k % DecorPei.FRUITS.length], n = Math.max(3, rangs + 2), r = w / (n * 2);
+    for (let j = 0; j < rangs; j++) for (let i = 0; i < n - j; i++) {
+      const fx = x - w / 2 + r * (1 + j) + i * r * 2, fy = y - r - j * r * 1.62;
+      ctx.fillStyle = (i + j) % 2 ? c0 : c1; ctx.beginPath(); ctx.arc(fx, fy, r * 1.04, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.32)"; ctx.beginPath(); ctx.arc(fx - r * 0.32, fy - r * 0.36, r * 0.3, 0, 7); ctx.fill();
+    }
+  }
+  /** Ananas Victoria : petit, doré, couronne fine. */
+  private ananas(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+    ctx.fillStyle = "#2E7D4F"; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x - s * 0.12, y - s * 1.0); ctx.quadraticCurveTo(x + i * s * 0.3, y - s * 1.5, x + i * s * 0.34, y - s * 1.85); ctx.quadraticCurveTo(x + i * s * 0.16, y - s * 1.4, x + s * 0.12, y - s * 1.0); ctx.fill(); }
+    ctx.fillStyle = "#E9A227"; ctx.beginPath(); ctx.ellipse(x, y - s * 0.55, s * 0.42, s * 0.56, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(120,70,10,0.55)"; ctx.lineWidth = Math.max(1, s * 0.05);
+    ctx.beginPath(); for (let i = -2; i <= 2; i++) { ctx.moveTo(x - s * 0.4, y - s * 0.55 + i * s * 0.22); ctx.lineTo(x + s * 0.4, y - s * 0.75 + i * s * 0.22); ctx.moveTo(x - s * 0.4, y - s * 0.75 + i * s * 0.22); ctx.lineTo(x + s * 0.4, y - s * 0.55 + i * s * 0.22); } ctx.stroke();
+  }
+  /** Un étal : piquets, bâche rayée à festons ou parasol, table nappée, fruits. */
+  private etal(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number, i: number, t: number) {
+    const toile = DecorPei.TOILES[i % 7], toile2 = DecorPei.TOILES[(i + 3) % 7], vent = Math.sin(t * 1.1 + i * 1.7), nuit = this.heure !== "jour";
+    ctx.lineCap = "round"; ctx.strokeStyle = "#7A4A2A"; ctx.lineWidth = Math.max(3, w * 0.022);
+    ctx.beginPath(); ctx.moveTo(x - w * 0.46, y); ctx.lineTo(x - w * 0.46, y - hh); ctx.moveTo(x + w * 0.46, y); ctx.lineTo(x + w * 0.46, y - hh); ctx.stroke();
+    // ombre fraîche sous la bâche
+    ctx.fillStyle = "rgba(60,30,20,0.28)"; ctx.fillRect(x - w * 0.46, y - hh, w * 0.92, hh * 0.62);
+    // table et nappe
+    const ty = y - hh * 0.36;
+    ctx.fillStyle = "#8A5A34"; ctx.fillRect(x - w * 0.5, ty, w, hh * 0.05);
+    ctx.fillStyle = toile2; ctx.fillRect(x - w * 0.48, ty + hh * 0.05, w * 0.96, hh * 0.3);
+    ctx.fillStyle = "rgba(255,255,255,0.5)"; for (let k = 0; k < 6; k++) ctx.fillRect(x - w * 0.48 + (k * 2 + 0.5) * w * 0.08, ty + hh * 0.05, w * 0.04, hh * 0.3);
+    // fruits sur la table
+    this.tas(ctx, x - w * 0.27, ty, w * 0.34, i, 3); this.tas(ctx, x + w * 0.27, ty, w * 0.34, i + 3, 3);
+    this.ananas(ctx, x - w * 0.045, ty, w * 0.085); this.ananas(ctx, x + w * 0.05, ty, w * 0.075);
+    // régime de bananes pendu au piquet
+    ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = Math.max(2, w * 0.022);
+    for (let k = 0; k < 5; k++) { const bx = x + w * 0.39 + Math.sin(t * 0.9 + i) * 1.5, by = y - hh * (0.86 - k * 0.045); ctx.beginPath(); ctx.arc(bx, by, w * 0.045, 0.3, 2.3); ctx.stroke(); }
+    if (i % 2) {   // parasol à quartiers
+      const py = y - hh * 1.0, rw = w * 0.62, rh = hh * 0.34;
+      ctx.strokeStyle = "#7A4A2A"; ctx.lineWidth = Math.max(3, w * 0.02); ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, py - rh); ctx.stroke();
+      for (let k = 0; k < 6; k++) {
+        const a0 = Math.PI + k * Math.PI / 6, a1 = a0 + Math.PI / 6;
+        ctx.fillStyle = k % 2 ? "#FFF7E6" : toile; ctx.beginPath(); ctx.moveTo(x, py - rh);
+        ctx.lineTo(x + Math.cos(a0) * rw, py + vent * 1.5); ctx.quadraticCurveTo(x + Math.cos((a0 + a1) / 2) * rw, py + rh * 0.22, x + Math.cos(a1) * rw, py + vent * 1.5); ctx.closePath(); ctx.fill();
+      }
+    } else {       // bâche rayée, festons qui bougent à l'alizé
+      const by = y - hh * 1.06, bh = hh * 0.26, n = 8, lw = w * 1.08 / n;
+      for (let k = 0; k < n; k++) {
+        const bx = x - w * 0.54 + k * lw;
+        ctx.fillStyle = k % 2 ? "#FFF7E6" : toile;
+        ctx.beginPath(); ctx.moveTo(bx + lw * 0.12, by); ctx.lineTo(bx + lw * 0.88 + (k === n - 1 ? 0 : lw * 0.24), by); ctx.lineTo(bx + lw, by + bh); ctx.lineTo(bx, by + bh); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + lw / 2, by + bh + vent * 1.2, lw / 2, 0, Math.PI); ctx.fill();
+      }
+    }
+    if (nuit) {    // marché du soir : une lampe sous chaque étal
+      const lx = x, ly = y - hh * 0.72, g = ctx.createRadialGradient(lx, ly, 0, lx, ly, w * 0.5);
+      g.addColorStop(0, "rgba(255,214,130,0.75)"); g.addColorStop(1, "rgba(255,214,130,0)");
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(lx - w * 0.5, ly - w * 0.5, w, w); ctx.restore();
+      ctx.fillStyle = "#FFF1C0"; ctx.beginPath(); ctx.arc(lx, ly, w * 0.025, 0, 7); ctx.fill();
+    }
+  }
+  /** Guirlande de fanions tendue entre deux points. */
+  private fanions(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, creux: number, n: number, t: number, s: number) {
+    ctx.strokeStyle = "rgba(90,58,34,0.8)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + creux * 2, x1, y1); ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const p = (i + 0.5) / n, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p + creux * 4 * p * (1 - p), d = Math.sin(t * 2.2 + i * 0.9) * s * 0.18;
+      ctx.fillStyle = DecorPei.TOILES[i % 7]; ctx.beginPath(); ctx.moveTo(x - s * 0.45, y); ctx.lineTo(x + s * 0.45, y); ctx.lineTo(x + d, y + s); ctx.closePath(); ctx.fill();
+    }
+  }
+  /** Bertel (panier tressé en vacoa) rempli de fruits. */
+  private panier(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, k: number) {
+    this.tas(ctx, x, y - w * 0.42, w * 0.86, k, 2);
+    ctx.fillStyle = "#C9A45A"; ctx.beginPath(); ctx.moveTo(x - w * 0.5, y - w * 0.46); ctx.lineTo(x + w * 0.5, y - w * 0.46); ctx.lineTo(x + w * 0.38, y); ctx.lineTo(x - w * 0.38, y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(122,84,34,0.7)"; ctx.lineWidth = Math.max(1, w * 0.02);
+    ctx.beginPath(); for (let i = 1; i < 4; i++) { ctx.moveTo(x - w * (0.5 - i * 0.03), y - w * 0.46 + i * w * 0.115); ctx.lineTo(x + w * (0.5 - i * 0.03), y - w * 0.46 + i * w * 0.115); }
+    for (let i = -3; i <= 3; i++) { ctx.moveTo(x + i * w * 0.14, y - w * 0.46); ctx.lineTo(x + i * w * 0.11, y); } ctx.stroke();
+    ctx.fillStyle = "#A8843E"; ctx.fillRect(x - w * 0.53, y - w * 0.5, w * 1.06, w * 0.07);
+  }
+  /** Voile du soir ou de la veillée entre y0 et y1, avec un fondu en haut sur la hauteur f. */
+  private voileHeure(ctx: CanvasRenderingContext2D, L: number, y0: number, y1: number, f = 0) {
+    if (this.heure === "jour") return;
+    const c = this.heure === "veillee" ? "10,16,44" : "120,50,30", a = this.heure === "veillee" ? 0.5 : 0.16;
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + Math.max(1, f));
+    g.addColorStop(0, `rgba(${c},${f ? 0 : a})`); g.addColorStop(1, `rgba(${c},${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, y0, L, y1 - y0);
+  }
+  /** Rang du fond : la place du marché, les cocotiers, les étals et les fanions. */
+  private bazar(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
+    const z = this.cfg.zone?.(L, H), portrait = !!z && z.x <= u * 0.2;
+    // en portrait, les bâches dépassent juste au-dessus du plateau ; en paysage, les étals encadrent le plateau
+    const w = portrait ? L / 2.6 : Math.max(u * 0.34, z ? z.x * 0.82 : u * 0.34), hh = w * 0.82;
+    const yS = portrait && z ? z.y + hh * 0.78 : H * 0.74, ySol = yS - hh * 0.12;
+    // la place : terre battue chaude
+    const sol = ctx.createLinearGradient(0, ySol, 0, H);
+    sol.addColorStop(0, "#E8C48A"); sol.addColorStop(1, "#C99658"); ctx.fillStyle = sol; ctx.fillRect(0, ySol, L, H - ySol);
+    ctx.fillStyle = "rgba(150,100,50,0.25)"; for (let i = 0; i < 26; i++) ctx.fillRect(bruit(i, 31) * L, ySol + bruit(i, 32) * (H - ySol), u * 0.03, 2);
+    // cocotiers derrière les étals
+    for (let i = 0; i < 3; i++) this.cocotier(ctx, L * (0.16 + i * 0.34), ySol + 4, Math.min(hh * 1.75, u * 0.5) * (1 + bruit(i, 33) * 0.2), t + i * 1.9, this.heure === "veillee" ? "#0C1A22" : this.heure === "soir" ? "#2A3A2A" : "#1F6B3A", i % 2 ? 1 : -1);
+    // les étals
+    const n = Math.max(2, Math.ceil(L / (w * 1.12))), pas = L / n;
+    for (let i = 0; i < n; i++) this.etal(ctx, pas * (i + 0.5), yS, w, hh, i, t);
+    this.voileHeure(ctx, L, ySol - hh * 1.5, H - u * 0.2, hh * 0.5);
+    // fanions tendus au-dessus des bâches
+    const yF = yS - hh * 1.52;
+    this.fanions(ctx, -10, yF, L * 0.5, yF + u * 0.012, u * 0.03, Math.round(L / (u * 0.085) / 2), t, u * 0.04);
+    this.fanions(ctx, L * 0.5, yF + u * 0.012, L + 10, yF, u * 0.03, Math.round(L / (u * 0.085) / 2), t + 2, u * 0.04);
+  }
+  /** Premier rang : bertels remplis, posés au sol de chaque côté et sous le plateau. */
+  private bazarDevant(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
+    const z = this.cfg.zone?.(L, H), portrait = !!z && z.x <= u * 0.2, w = u * (portrait ? 0.18 : 0.15);
+    const y = H - u * 0.03, g = z ? z.x / L : 0.28, xs = portrait ? [0.25, 0.45, 0.65] : [g * 0.36, g * 0.72, 1 - g * 0.85, 1 - g * 0.5];
+    xs.forEach((q, i) => {
+      const yy = y - (i % 2) * u * 0.035;
+      ctx.fillStyle = "rgba(80,40,10,0.22)"; ctx.beginPath(); ctx.ellipse(L * q, yy, w * 0.55, w * 0.1, 0, 0, 7); ctx.fill();
+      this.panier(ctx, L * q, yy, w, i + 1);
+    });
+    this.voileHeure(ctx, L, H - u * 0.2, H);
+    void t;
+  }
+
   /** Éléments propres au lieu, entre le relief et la végétation. */
   private lieu(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
     const h = this.heure, lieu = this.cfg.lieu;
@@ -386,6 +508,8 @@ export class DecorPei {
       for (let i = 0; i < 6; i++) { const y = H * (0.6 + i * 0.022), x = ((bruit(i, 12) + t * 0.02 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * L; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + u * 0.09, y); ctx.stroke(); }
     } else if (lieu === "phare") {
       this.phare(ctx, L, H, t, u);
+    } else if (lieu === "bazar") {
+      this.bazar(ctx, L, H, t, u);
     } else if (lieu === "volcan") {
       const x = L * 0.5, y = H * 0.36;
       ctx.fillStyle = h === "veillee" ? "#1A1420" : "#4A3430"; ctx.beginPath(); ctx.moveTo(x - u * 0.42, H * 0.7); ctx.lineTo(x - u * 0.07, y); ctx.lineTo(x + u * 0.07, y); ctx.lineTo(x + u * 0.42, H * 0.7); ctx.closePath(); ctx.fill();
