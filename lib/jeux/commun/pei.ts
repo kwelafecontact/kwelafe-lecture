@@ -145,9 +145,11 @@ export class Kw {
 // ---------------------------------------------------------------------------
 // Décor réunionnais en quatre plans : ciel, relief, végétation, premier plan
 // ---------------------------------------------------------------------------
-export type Lieu = "marche" | "lagon" | "hauts" | "jardin" | "kaz" | "volcan";
+export type Lieu = "marche" | "lagon" | "hauts" | "jardin" | "kaz" | "volcan" | "phare";
 export type Heure = "jour" | "soir" | "veillee";
-export type ConfigDecor = { lieu: Lieu; heure: Heure };
+export type ZoneJeu = { x: number; y: number; w: number; h: number };
+/** zone : rectangle occupé par le plateau du jeu, pour que le décor place son sujet à côté ou au-dessus, jamais caché derrière. */
+export type ConfigDecor = { lieu: Lieu; heure: Heure; zone?: (L: number, H: number) => ZoneJeu };
 const CIELS: Record<Heure, [string, string, string]> = {
   jour: ["#3FA9E0", "#9ADCF5", "#FFF4DC"],
   soir: ["#F28A5B", "#FFC27A", "#FFE9B5"],
@@ -218,7 +220,7 @@ export class DecorPei {
     if (veg) this.couvre(ctx, veg, L, H, Math.sin(t * 0.08) * 16);
     else {
       const sombre = h === "veillee" ? "#0C1A22" : h === "soir" ? "#2A3A2A" : "#1F6B3A";
-      for (let i = 0; i < 4; i++) this.cocotier(ctx, L * (i < 2 ? 0.05 + i * 0.1 : 0.82 + (i - 2) * 0.1), H * 0.72, u * (0.2 + bruit(i, 11) * 0.08), t + i * 1.7, sombre, i % 2 ? 1 : -1);
+      for (let i = this.cfg.lieu === "phare" ? 2 : 0; i < 4; i++) this.cocotier(ctx, L * (i < 2 ? 0.05 + i * 0.1 : 0.82 + (i - 2) * 0.1), H * 0.72, u * (0.2 + bruit(i, 11) * 0.08), t + i * 1.7, sombre, i % 2 ? 1 : -1);
       const sol = ctx.createLinearGradient(0, H * 0.68, 0, H);
       sol.addColorStop(0, h === "veillee" ? "#12241E" : h === "soir" ? "#5E5A32" : "#58A84A"); sol.addColorStop(1, h === "veillee" ? "#0A1512" : h === "soir" ? "#3A3420" : "#2E7D4F");
       ctx.fillStyle = sol; ctx.beginPath(); ctx.moveTo(0, H);
@@ -260,6 +262,117 @@ export class DecorPei {
     }
   }
 
+  /** Le phare de Bel-Air à Sainte-Suzanne, vu depuis le front de mer : tour blanche tronconique, lanterne rouge, pointe de basalte, galets noirs. */
+  private phare(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
+    const h = this.heure, nuit = h === "veillee", soir = h === "soir";
+    const yH = H * 0.56, portrait = H > L;
+    // ---- l'océan Indien jusqu'à l'horizon
+    const g = ctx.createLinearGradient(0, yH, 0, H * 0.76);
+    g.addColorStop(0, nuit ? "#10294A" : soir ? "#3F6E9A" : "#1B7FB5"); g.addColorStop(0.5, nuit ? "#163A5C" : soir ? "#5C8FA8" : "#2FA6C8"); g.addColorStop(1, nuit ? "#1E5062" : soir ? "#8DB7B0" : "#7FDCD8");
+    ctx.fillStyle = g; ctx.fillRect(0, yH, L, H * 0.22);
+    // reflet du soleil ou de la lune sur l'eau
+    const sx = L * (soir ? 0.72 : 0.8);
+    for (let i = 0; i < 9; i++) {
+      const y = yH + (i + 0.6) * H * 0.016, w = u * (0.03 + i * 0.012) * (0.75 + 0.25 * Math.sin(t * 1.4 + i * 1.9));
+      ctx.fillStyle = nuit ? `rgba(225,232,255,${0.28 - i * 0.02})` : soir ? `rgba(255,214,150,${0.5 - i * 0.04})` : `rgba(255,255,255,${0.32 - i * 0.025})`;
+      ctx.fillRect(sx - w + Math.sin(t * 0.9 + i) * 4, y, w * 2, Math.max(2, H * 0.004));
+    }
+    // houle qui avance vers la côte
+    ctx.lineCap = "round";
+    for (let i = 0; i < 7; i++) {
+      const p = (i + (t * 0.05) % 1) / 7, y = yH + p * p * H * 0.17, x = ((bruit(i, 12) + t * 0.012 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * L;
+      ctx.strokeStyle = `rgba(255,255,255,${0.12 + p * 0.3})`; ctx.lineWidth = 1 + p * 2.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + u * 0.06, y - 2 - p * 3, x + u * (0.1 + p * 0.1), y); ctx.stroke();
+    }
+    // les deux récifs au large (la Marianne et le Cousin), avec leur écume
+    for (let i = 0; i < 2; i++) {
+      const x = L * (0.6 + i * 0.13), y = yH + H * (0.022 + i * 0.016), w = u * (0.03 - i * 0.008), e = 0.5 + 0.5 * Math.sin(t * 1.3 + i * 2.4);
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + e * 0.4})`; ctx.beginPath(); ctx.ellipse(x, y + w * 0.12, w * (1.25 + e * 0.25), w * 0.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = nuit ? "#0B1220" : "#2A2630"; ctx.beginPath(); ctx.moveTo(x - w, y + w * 0.1); ctx.quadraticCurveTo(x - w * 0.4, y - w * 0.45, x, y - w * 0.3); ctx.quadraticCurveTo(x + w * 0.6, y - w * 0.4, x + w, y + w * 0.1); ctx.closePath(); ctx.fill();
+    }
+    // ---- la pointe de Bel-Air : falaise de basalte coiffée d'herbe
+    const z = this.cfg.zone?.(L, H), py = yH - H * 0.03;
+    let px = L * (portrait ? 0.24 : 0.27), th = u * (portrait ? 0.36 : 0.3);
+    if (z && z.x > u * 0.2) { px = z.x * 0.5; th = Math.min(u * 0.5, (py - H * 0.15) / 1.08); }          // paysage : le phare en entier, à gauche du plateau
+    else if (z) { px = z.x + z.w * 0.2; th = Math.max(th, (py - z.y + 8) / 0.83); }                      // portrait : la lanterne dépasse au-dessus du plateau
+    const bout = Math.max(L * (portrait ? 0.62 : 0.52), px + th * 0.9);
+    const pointe = (dy: number) => {
+      ctx.beginPath(); ctx.moveTo(-10, yH + H * 0.05);
+      ctx.lineTo(-10, py - H * 0.012 + dy);
+      ctx.quadraticCurveTo(px * 0.6, py - H * 0.02 + dy, px + u * 0.09, py + dy);
+      ctx.quadraticCurveTo(bout * 0.86, py + H * 0.004 + dy, bout, yH + H * 0.012);
+      ctx.quadraticCurveTo(bout * 0.7, yH + H * 0.045, -10, yH + H * 0.05); ctx.closePath();
+    };
+    ctx.fillStyle = nuit ? "#0A0F1A" : soir ? "#2B2230" : "#3A3338"; pointe(0); ctx.fill();
+    ctx.save(); pointe(0); ctx.clip();
+    ctx.fillStyle = nuit ? "#102A22" : soir ? "#4E5A34" : "#4E9A48"; pointe(0); ctx.fill();
+    ctx.fillStyle = nuit ? "#0A0F1A" : soir ? "#2B2230" : "#3A3338"; ctx.beginPath(); ctx.moveTo(-10, H); pointe(H * 0.016); ctx.fill();   // la falaise sous l'herbe
+    ctx.strokeStyle = nuit ? "rgba(60,80,110,0.35)" : "rgba(120,105,115,0.45)"; ctx.lineWidth = 1.5;                                  // orgues de basalte
+    for (let i = 0; i < 16; i++) { const x = bout * (i + 0.5) / 16; ctx.beginPath(); ctx.moveTo(x, py + H * 0.02); ctx.lineTo(x + bruit(i, 21) * 5 - 2, yH + H * 0.05); ctx.stroke(); }
+    ctx.restore();
+    // écume au pied de la falaise
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = Math.max(2, u * 0.006);
+    ctx.beginPath(); for (let x = 0; x <= bout + u * 0.03; x += 10) { const q = x / bout; ctx.lineTo(x, yH + H * (0.05 - 0.037 * q * q) + Math.sin(x * 0.05 + t * 1.8) * 2.2); } ctx.stroke();
+    // ---- la maison du gardien et son mur d'enceinte
+    const blanc = nuit ? "#8E9BBC" : soir ? "#FFE9D2" : "#FFFFFF", ombre = nuit ? "#56628A" : soir ? "#D9A98F" : "#D5DEE6";
+    const mx = px - th * 0.36, mw = th * 0.3, mh = th * 0.13;
+    ctx.fillStyle = ombre; ctx.fillRect(px - th * 0.6, py - th * 0.035, th * 1.0, th * 0.04);
+    ctx.fillStyle = blanc; ctx.fillRect(mx - mw / 2, py - mh, mw, mh);
+    ctx.fillStyle = ombre; ctx.fillRect(mx - mw / 2 - 2, py - mh - th * 0.014, mw + 4, th * 0.018);
+    ctx.fillStyle = nuit ? "#FFC46B" : "#6A4A3A"; for (let i = 0; i < 2; i++) ctx.fillRect(mx - mw * 0.3 + i * mw * 0.42, py - mh * 0.72, mw * 0.16, mh * 0.42);
+    // ---- la tour : colonne blanche qui s'affine vers le haut
+    const b = th * 0.085, s = th * 0.058, yT = py - th * 0.8;
+    const corps = ctx.createLinearGradient(px - b, 0, px + b, 0);
+    corps.addColorStop(0, ombre); corps.addColorStop(0.55, blanc); corps.addColorStop(1, soir ? "#FFD9A8" : blanc);
+    ctx.fillStyle = corps; ctx.beginPath(); ctx.moveTo(px - b, py + 2); ctx.lineTo(px - s, yT); ctx.lineTo(px + s, yT); ctx.lineTo(px + b, py + 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ombre; ctx.fillRect(px - b * 1.18, py - th * 0.03, b * 2.36, th * 0.034);                              // socle
+    ctx.fillStyle = nuit ? "#1A2238" : "#4A3A36";
+    ctx.beginPath(); ctx.moveTo(px - b * 0.3, py + 1); ctx.lineTo(px - b * 0.3, py - th * 0.075); ctx.arc(px, py - th * 0.075, b * 0.3, Math.PI, 0); ctx.lineTo(px + b * 0.3, py + 1); ctx.closePath(); ctx.fill();   // porte
+    for (let i = 0; i < 3; i++) ctx.fillRect(px - th * 0.008, py - th * (0.24 + i * 0.18), th * 0.016, th * 0.04);          // petites fenêtres
+    // galerie à douze pans et garde-corps
+    ctx.fillStyle = ombre; ctx.fillRect(px - s * 1.25, yT - th * 0.012, s * 2.5, th * 0.016);
+    ctx.fillStyle = blanc; ctx.fillRect(px - s * 1.75, yT - th * 0.03, s * 3.5, th * 0.02);
+    ctx.strokeStyle = nuit ? "#2A3352" : "#5A4A48"; ctx.lineWidth = Math.max(1, th * 0.006);
+    ctx.beginPath(); ctx.moveTo(px - s * 1.7, yT - th * 0.07); ctx.lineTo(px + s * 1.7, yT - th * 0.07);
+    for (let i = 0; i <= 6; i++) { const x = px - s * 1.7 + i * s * 3.4 / 6; ctx.moveTo(x, yT - th * 0.03); ctx.lineTo(x, yT - th * 0.07); }
+    ctx.stroke();
+    // lanterne vitrée, coupole rouge, paratonnerre
+    const lw = s * 0.82, yL = yT - th * 0.03, lh = th * 0.1, allume = h !== "jour", feu = 0.5 + 0.5 * Math.cos(t * 0.9);
+    ctx.fillStyle = allume ? `rgba(255,${226 + Math.round(feu * 20)},150,${0.75 + feu * 0.25})` : "#BFE3EE"; ctx.fillRect(px - lw, yL - lh, lw * 2, lh);
+    ctx.strokeStyle = nuit ? "#2A3352" : "#5A4A48"; ctx.beginPath(); for (let i = 0; i <= 4; i++) { const x = px - lw + i * lw / 2; ctx.moveTo(x, yL - lh); ctx.lineTo(x, yL); } ctx.stroke();
+    ctx.fillStyle = nuit ? "#7A2630" : "#D8322B"; ctx.beginPath(); ctx.moveTo(px - lw * 1.2, yL - lh); ctx.quadraticCurveTo(px - lw * 1.05, yL - lh - th * 0.075, px, yL - lh - th * 0.085); ctx.quadraticCurveTo(px + lw * 1.05, yL - lh - th * 0.075, px + lw * 1.2, yL - lh); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, yL - lh - th * 0.092, th * 0.012, 0, 7); ctx.fill();
+    ctx.strokeStyle = nuit ? "#7A2630" : "#8A2A26"; ctx.beginPath(); ctx.moveTo(px, yL - lh - th * 0.1); ctx.lineTo(px, yL - lh - th * 0.15); ctx.stroke();
+    // ---- le feu : halo et faisceaux qui balaient la mer, dès le soir
+    if (allume) {
+      const fy = yL - lh / 2, force = nuit ? 1 : 0.6;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const halo = ctx.createRadialGradient(px, fy, 0, px, fy, th * 0.3);
+      halo.addColorStop(0, `rgba(255,236,170,${(0.55 + feu * 0.35) * force})`); halo.addColorStop(1, "rgba(255,236,170,0)");
+      ctx.fillStyle = halo; ctx.fillRect(px - th * 0.3, fy - th * 0.3, th * 0.6, th * 0.6);
+      for (let k = 0; k < 2; k++) {
+        const c = Math.cos(t * 0.45 + k * Math.PI), sens = c >= 0 ? 1 : -1, long = Math.abs(c) * Math.max(L, H) * 0.75, ouv = th * (0.05 + (1 - Math.abs(c)) * 0.2);
+        if (long < 4) continue;
+        const fg = ctx.createLinearGradient(px, fy, px + sens * long, fy);
+        fg.addColorStop(0, `rgba(255,240,185,${0.42 * force})`); fg.addColorStop(1, "rgba(255,240,185,0)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(px, fy - lh * 0.25); ctx.lineTo(px + sens * long, fy - ouv); ctx.lineTo(px + sens * long, fy + ouv); ctx.lineTo(px, fy + lh * 0.25); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // ---- le front de mer : galets noirs roulés par la mer, puis la pelouse
+    const yG = H * 0.7;
+    ctx.fillStyle = nuit ? "#0C1018" : soir ? "#3A3238" : "#4A464C"; ctx.fillRect(0, yG, L, H * 0.05);
+    for (let i = 0; i < 46; i++) {
+      const x = bruit(i, 22) * L, y = yG + bruit(i, 23) * H * 0.03, r = u * (0.008 + bruit(i, 24) * 0.012), c = 28 + Math.floor(bruit(i, 25) * 46);
+      ctx.fillStyle = nuit ? `rgb(${c * 0.4 | 0},${c * 0.45 | 0},${c * 0.6 | 0})` : `rgb(${c + (soir ? 22 : 8)},${c + 4},${c + 12})`;
+      ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r, bruit(i, 26) - 0.5, 0, 7); ctx.fill();
+    }
+    const va = 0.5 + 0.5 * Math.sin(t * 0.8), yV = yG - H * 0.006 + va * H * 0.012;       // la vague qui monte et se retire sur les galets
+    ctx.fillStyle = nuit ? "rgba(40,90,110,0.55)" : "rgba(140,215,215,0.5)"; ctx.fillRect(0, yG - H * 0.012, L, yV - yG + H * 0.012);
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = Math.max(2, u * 0.007);
+    ctx.beginPath(); for (let x = 0; x <= L + 12; x += 12) ctx.lineTo(x, yV + Math.sin(x * 0.045 + t * 1.2) * 2.5); ctx.stroke();
+  }
+
   /** Éléments propres au lieu, entre le relief et la végétation. */
   private lieu(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
     const h = this.heure, lieu = this.cfg.lieu;
@@ -271,6 +384,8 @@ export class DecorPei {
       ctx.beginPath(); for (let x = 0; x <= L; x += 14) ctx.lineTo(x, H * 0.575 + Math.sin(x * 0.03 + t * 1.6) * 3); ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 2;
       for (let i = 0; i < 6; i++) { const y = H * (0.6 + i * 0.022), x = ((bruit(i, 12) + t * 0.02 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * L; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + u * 0.09, y); ctx.stroke(); }
+    } else if (lieu === "phare") {
+      this.phare(ctx, L, H, t, u);
     } else if (lieu === "volcan") {
       const x = L * 0.5, y = H * 0.36;
       ctx.fillStyle = h === "veillee" ? "#1A1420" : "#4A3430"; ctx.beginPath(); ctx.moveTo(x - u * 0.42, H * 0.7); ctx.lineTo(x - u * 0.07, y); ctx.lineTo(x + u * 0.07, y); ctx.lineTo(x + u * 0.42, H * 0.7); ctx.closePath(); ctx.fill();

@@ -30,9 +30,8 @@ class DeuxMille implements Jeu {
     this.c.hud({ score: this.score, info: `${but} · plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]}` });
   }
   disposer() {
-    const m = marge(this.L, this.H), haut = Math.max(150, this.H * 0.2), bas = Math.max(110, this.H * 0.15);
-    this.cell = Math.min((this.L - m * 2) / this.N, (this.H - haut - bas) / this.N, 124);
-    this.ox = (this.L - this.cell * this.N) / 2; this.oy = haut + (this.H - haut - bas - this.cell * this.N) / 2;
+    const m = marge(this.L, this.H), g = grille(this.L, this.H, this.N);
+    this.cell = g.cell; this.ox = g.ox; this.oy = g.oy;
     this.btnRetour = { x: Math.max(m + 4, this.ox), y: this.oy + this.cell * this.N + 22, w: 132, h: 56 };
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
@@ -180,6 +179,13 @@ class DeuxMille implements Jeu {
   }
 }
 
+/** Place de la grille à l'écran (sert au jeu et au décor, qui garde le phare visible à côté du plateau). */
+function grille(L: number, H: number, N = 4) {
+  const m = marge(L, H), haut = Math.max(150, H * 0.2), bas = Math.max(110, H * 0.15);
+  const cell = Math.min((L - m * 2) / N, (H - haut - bas) / N, 124);
+  return { cell, ox: (L - cell * N) / 2, oy: haut + (H - haut - bas - cell * N) / 2 };
+}
+
 const def: DefJeu = {
   id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser les fruits : deux pareils fusionnent, du goyavier jusqu'au durian.",
   regles: [], niveaux: 0, theme: THEMES.coucher, visuels: "photos",
@@ -187,7 +193,7 @@ const def: DefJeu = {
     trankil: ["Glisse le doigt : tous les fruits partent dans ce sens.", "Deux fruits pareils fusionnent. But : faire pousser une papaye.", "Bouton Retour pour annuler un coup. Si tu es coincé, le van t'aide."],
     probleme: ["Tous les 8 coups, la marée pousse tout vers le haut : prépare-toi.", "Fusionne un fruit doré avant la fin de son compteur : points ×3.", "Charge le van avec tes fusions : il emporte les deux plus petits fruits."],
   },
-  decor: { lieu: "lagon", heure: "soir" }, themeFx: "lagon",
+  decor: { lieu: "phare", heure: "soir", zone: (L, H) => { const g = grille(L, H); return { x: g.ox - 10, y: g.oy - 10, w: g.cell * 4 + 20, h: g.cell * 4 + 20 }; } }, themeFx: "lagon",
   creer: (c) => new DeuxMille(c),
 };
 export default def;
