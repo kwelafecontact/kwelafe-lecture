@@ -1145,13 +1145,22 @@ function couper(o, dir, precision = 1, decalage = 0) {
   arret = 0.04;                                   // très courte pause d'impact
   tremble = Math.max(tremble, 0.05 + f.rayon * 0.06);
   const n = new THREE.Vector3(-dir.y, dir.x, 0).normalize();
-  const pointCoupe = pos.clone().addScaledVector(n, decalage);   // la lame passe exactement là où le doigt a coupé
-  eclats.push({ p: toScreen(pointCoupe), t: 0, c: f.jus });
   const jus = o.or ? new THREE.Color(0xffd23a) : f.jus;
-  // découpe réelle de la géométrie le long du geste
-  let res = null;
-  try { res = trancherObjet(o.obj, new THREE.Plane().setFromNormalAndCoplanarPoint(n, pointCoupe), f, o.repere || { c: new THREE.Vector3(), R: f.R, uv: f.chairUV }); } catch (e) { res = null; }
-  if (o.morceau) libererMorceau(o.obj);
+  // découpe réelle de la géométrie le long du geste : la lame passe exactement là où le doigt a coupé.
+  // Si elle passe à côté de la matière (fruit fin ou morceau étroit : le doigt a traversé le rond de
+  // détection mais pas le fruit lui-même), on la rapproche du centre, où la coupe réussit toujours.
+  let res = null, pointCoupe = pos;
+  for (const part of [1, 0.5, 0]) {
+    pointCoupe = pos.clone().addScaledVector(n, decalage * part);
+    try { res = trancherObjet(o.obj, new THREE.Plane().setFromNormalAndCoplanarPoint(n, pointCoupe), f, o.repere || { c: new THREE.Vector3(), R: f.R, uv: f.chairUV }); } catch (e) { res = null; }
+    if (res) break;
+  }
+  eclats.push({ p: toScreen(pointCoupe), t: 0, c: f.jus });
+  if (o.morceau && !res) {
+    // dernier filet de sécurité : un morceau qu'on n'arrive pas à recouper reste à l'écran et continue de tomber
+    scene.add(o.obj);
+    moities.push({ fruit: f, jus, obj: o.obj, vel: o.vel, axe: dir.clone(), vrot: rnd(-3, 3), vie: 4, gen: 2, rayon: o.rayon, repere: o.repere, ne: performance.now(), or: o.or, genere: true });
+  } else if (o.morceau) libererMorceau(o.obj);
   if (res) {
     res.pieces.forEach((g, i) => {
       const sgn = i === 0 ? 1 : -1; scene.add(g);
