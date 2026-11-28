@@ -78,7 +78,9 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               ) : (
                 <>
                   {tailleExtrait(livre.manifeste as any) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}>📖 Lire un extrait gratuit</Link>}
-                  <a className={`btn large ${tailleExtrait(livre.manifeste as any) > 0 ? "secondaire" : ""}`} href={livre.url_boutique || config.abonnementUrl}>Découvrir sur la boutique</a>
+                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>S'abonner pour lire ce livre</a>}
+                  {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
+                  {!livre.inclus_abonnement && !livre.url_boutique && <a className="btn large" href={config.abonnementUrl}>Découvrir l'abonnement</a>}
                 </>
               )}
               <BoutonFavori livreId={livre.id} initial={favoris.has(livre.id)} />

@@ -68,7 +68,6 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
       : [
           { href: "/", nom: "Bibliothèque", ico: "📚", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
           { href: "/jeux", nom: "Jeux", ico: "🎮", c: "#e8a200", detail: `${nbJeux} jeux péi` },
-          { href: "/ecole", nom: "Apprendre", ico: "🎒", c: "#2e9d4f", detail: "Par niveau et par thème" },
           { href: "/compte", nom: "Mon espace", ico: "⭐", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
 

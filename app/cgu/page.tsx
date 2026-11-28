@@ -12,7 +12,7 @@ export default function CGU() {
       </p>
       <h2>2. Accès</h2>
       <ul>
-        <li><b>Mode visiteur :</b> gratuit, quelques livres et jeux de découverte.</li>
+        <li><b>Mode visiteur :</b> consultation du catalogue (couvertures et résumés) et accès à deux jeux de découverte. La lecture des livres n'est pas comprise.</li>
         <li><b>Achat d'un livre :</b> le livre acheté sur la boutique reste accessible dans l'application.</li>
         <li><b>Abonnement :</b> accès à tous les livres et jeux marqués « Inclus » pendant la durée de l'abonnement.</li>
         <li><b>Établissements :</b> accès pour les classes ou groupes selon le contrat signé avec l'école, la médiathèque ou la collectivité.</li>

@@ -6,12 +6,11 @@ export async function creerJetonContenu(clientId: string, livreId: string, email
   return signer(extrait ? { c: clientId, l: livreId, e: email, x: extrait } : { c: clientId, l: livreId, e: email }, duree);
 }
 
-/** Nombre de pages (ou de chapitres) offertes en extrait, 0 si pas d'extrait possible. */
-export function tailleExtrait(m: { type: string; pages?: unknown; fixe?: boolean }) {
-  if (m.type === "web") return 0;
-  const total = m.type === "pdf" ? Number(m.pages) || 0 : Array.isArray(m.pages) ? m.pages.length : 0;
-  if (m.type === "epub" && !m.fixe) return total >= 3 ? 1 : 0; // livre à texte : le premier chapitre
-  return total >= 6 ? Math.min(8, Math.max(3, Math.ceil(total * 0.1))) : 0;
+/** Pages offertes en extrait. Décision du 28/11/2026 : aucun extrait gratuit, on ne montre
+ *  que la couverture et le résumé. La fonction est gardée pour pouvoir rouvrir les extraits
+ *  d'une seule ligne si l'on change d'avis. */
+export function tailleExtrait(_m: { type: string; pages?: unknown; fixe?: boolean }) {
+  return 0;
 }
 
 export async function lireJetonContenu(jeton: string) {
