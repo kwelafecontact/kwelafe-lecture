@@ -394,10 +394,14 @@ const D: Record<string, React.ReactNode> = {
     <path d="M13.2 8.6c-.4 1.8-.6 3.2-.4 4.8M9.4 12.4c-.2 1.8-.2 3 .2 4.4" stroke={P.bourbon} strokeWidth="1.1" strokeLinecap="round" fill="none" opacity=".7" />
   </>),
   sacados: (<>
-    <path d="M8.4 6.6h7.2a4.6 4.6 0 0 1 4.6 4.6v6.6a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8v-6.6a4.6 4.6 0 0 1 4.6-4.6Z" fill={P.bleu} />
-    <path d="M8.6 7c0-2.4 1.5-3.8 3.4-3.8S15.4 4.6 15.4 7" stroke={P.nuit} strokeWidth="1.6" fill="none" strokeLinecap="round" />
-    <path d="M7.4 12.6h9.2v4.2a1.4 1.4 0 0 1-1.4 1.4H8.8a1.4 1.4 0 0 1-1.4-1.4v-4.2Z" fill={P.jaune} />
-    <rect x="10.6" y="14" width="2.8" height="2" rx="1" fill={P.nuit} />
+    <path d="M9.4 6.4a2.6 2.6 0 0 1 5.2 0" stroke={P.nuit} strokeWidth="1.5" fill="none" strokeLinecap="round" />
+    <rect x="2.6" y="8.6" width="2.6" height="9.4" rx="1.3" fill="#15527f" />
+    <rect x="18.8" y="8.6" width="2.6" height="9.4" rx="1.3" fill="#15527f" />
+    <rect x="4.6" y="6.8" width="14.8" height="14" rx="4" fill={P.bleu} />
+    <path d="M4.6 10.8a4 4 0 0 1 4-4h6.8a4 4 0 0 1 4 4v2.6a1.4 1.4 0 0 1-1.4 1.4H6a1.4 1.4 0 0 1-1.4-1.4v-2.6Z" fill="#4ea3e0" />
+    <rect x="10.6" y="12.6" width="2.8" height="3" rx=".8" fill={P.jaune} />
+    <rect x="7.6" y="16.4" width="8.8" height="3.6" rx="1.4" fill="#cfe4f5" />
+    <path d="M9.4 18.2h5.2" stroke="#15527f" strokeWidth="1.1" strokeLinecap="round" />
   </>),
 };
 
