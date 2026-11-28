@@ -38,6 +38,11 @@ export default function Confidentialite() {
         L'application utilise un seul cookie, indispensable à son fonctionnement : il garde votre session ouverte pendant 30 jours au plus.
         Aucun cookie de mesure d'audience ou de publicité n'est déposé. Aucun consentement n'est donc demandé.
       </p>
+      <p>
+        Les vidéos de la rubrique Découvrir sont lues avec le lecteur YouTube en mode « confidentialité avancée » (youtube-nocookie.com) :
+        YouTube ne dépose rien tant que vous n'avez pas lancé une vidéo. Dès que vous cliquez sur lecture, Google peut déposer ses propres
+        cookies et traiter vos données selon sa politique de confidentialité.
+      </p>
 
       <h2>Combien de temps nous les gardons</h2>
       <ul>

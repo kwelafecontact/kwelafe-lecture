@@ -39,9 +39,16 @@ export default function CGU() {
         Nous faisons de notre mieux pour que l'application soit disponible à tout moment, mais des interruptions peuvent arriver pour
         maintenance ou en cas de problème technique. Le catalogue peut évoluer.
       </p>
-      <h2>7. Données personnelles</h2>
+      <h2>7. Vidéos de la rubrique Découvrir</h2>
+      <p>
+        Les vidéos de la rubrique Découvrir sont diffusées par YouTube au moyen de son lecteur intégré ; elles appartiennent aux chaînes qui
+        les ont publiées, citées sous chaque vidéo, et ne sont ni hébergées ni modifiées par Kwélafé. Elles sont accessibles gratuitement à
+        tous, abonnés ou non. En lançant une vidéo, vous utilisez le service YouTube et acceptez ses conditions d'utilisation et la politique de
+        confidentialité de Google. Si vous êtes l'auteur d'une vidéo et souhaitez qu'elle ne soit plus proposée ici, écrivez-nous.
+      </p>
+      <h2>8. Données personnelles</h2>
       <p>Voir notre <a href="/confidentialite">politique de confidentialité</a>.</p>
-      <h2>8. Droit applicable</h2>
+      <h2>9. Droit applicable</h2>
       <p>
         Ces conditions sont soumises au droit français. En cas de difficulté, contactez-nous d'abord à kwelafe.contact@gmail.com ;
         vous pouvez aussi recourir gratuitement au médiateur de la consommation désigné dans les conditions générales de vente de la boutique.
