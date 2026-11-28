@@ -102,6 +102,17 @@ export default async function PageJeux() {
           </section>
         )}
 
+        {classes3D.map(({ titre, sous, jeux }) => jeux.length > 0 && (
+          <section key={titre} className="section">
+            <div className="bloc-editorial petit"><div className="eyebrow">En 3D · {sous}</div><h2>{titre}</h2></div>
+            <Carrousel libelle={titre}><div className="jeux-rangee">
+              {jeux.map((j) => (
+                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
+              ))}
+            </div></Carrousel>
+          </section>
+        ))}
+
         {([["fruits", "Fruits et légumes péi", "Reconnaître, trier, récolter"], ["reunion", "Jeux de La Réunion", "L'île, ses lieux et ses mots"], ["memoire", "Mémoire et transmission", "Ce que les gramoun nous ont laissé"]] as const).map(([serie, titre, sous], i) => {
           const jeux = visible2D.filter((j) => j.serie === serie);
           if (!jeux.length) return null;
@@ -116,17 +127,6 @@ export default async function PageJeux() {
             </section>
           );
         })}
-
-        {classes3D.map(({ titre, sous, jeux }) => jeux.length > 0 && (
-          <section key={titre} className="section">
-            <div className="bloc-editorial petit"><div className="eyebrow">En 3D · {sous}</div><h2>{titre}</h2></div>
-            <Carrousel libelle={titre}><div className="jeux-rangee">
-              {jeux.map((j) => (
-                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
-              ))}
-            </div></Carrousel>
-          </section>
-        ))}
 
         {rangees3D.length > 0 && (
           <section className="section">
