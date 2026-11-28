@@ -34,16 +34,18 @@ export const ICO_JEU: Record<string, string> = {
   "coulee-de-lave": "volcan",
 };
 
-/** Les jeux 3D rangés par thème, pour les carrousels de la page Jeux. */
+/** Les jeux 3D rangés par thème, pour les carrousels de la page Jeux.
+ *  Les jeux qui ont une vraie capture d'écran passent devant : Nouvel an et Bouclier
+ *  volcan ouvrent la page, Koup Koup et M.Edmond Albius ouvrent leur famille. */
 export const FAMILLES_3D: [string, string, string[]][] = [
+  ["Fête et volcan", "Les grands moments de l'île", ["pete-petard-v3", "bouclier-volcan-v2"]],
   ["Saveurs péi", "Fruits, cari, canne et vanille", [
-    "koup-koup", "koup-rougail-v2", "cascade-pei-v2", "mariaz-la-vanille-v2",
+    "koup-koup", "mariaz-la-vanille-v2", "koup-rougail-v2", "cascade-pei-v2",
     "koup-kann-v2", "kass-koko-v2", "marche-des-jus-v2", "bichik-rush-v2",
   ]],
   ["La vie péi", "La route, la kaz, le cyclone", [
     "route-littoral", "kar-pei", "blocs-de-kaz", "kaz-gramoun",
     "pixel-pei", "apres-cyclone", "tap-tap-moustik-v2",
   ]],
-  ["Fête et volcan", "Les grands moments de l'île", ["pete-petard-v3", "bouclier-volcan-v2"]],
   ["Mots et réflexion", "Faire marcher sa tête", ["mot-pei", "zoizodoku", "kosa-in-shoz", "tang-i-kour"]],
 ];
