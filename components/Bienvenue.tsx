@@ -41,7 +41,7 @@ export default function Bienvenue() {
     const der = etape === ECRANS.length - 1;
     return (
       <div className="bienvenue-fond" role="dialog" aria-modal="true" aria-label="Bienvenue dans Kwélafé Lecture">
-        <div className="bienvenue">
+        <div className="bienvenue-carte">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={e.img} alt="" />
           <div className="eyebrow">{e.sur}</div>

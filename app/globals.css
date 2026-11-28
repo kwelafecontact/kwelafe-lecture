@@ -104,11 +104,21 @@ img { max-width: 100%; display: block; }
 .vide p { max-width: 380px; margin: 12px auto 22px; }
 
 /* ----- Accueil connexion ----- */
-.bienvenue { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 24px; background: var(--ivoire); }
-.bienvenue .logo { width: 130px; height: 130px; border-radius: 50%; background: var(--blanc); box-shadow: var(--ombre); display: flex; align-items: center; justify-content: center; margin-bottom: 26px; }
-.bienvenue h1 { font-size: 34px; margin-bottom: 10px; }
-.bienvenue .devise { font-style: italic; color: var(--doux); max-width: 340px; margin: 0 auto 34px; }
-.bienvenue .actions { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+.bienvenue{position:relative;min-height:100dvh;width:100%;display:grid;place-items:center;padding:28px 18px calc(28px + var(--safe-b,0px));background:#1b2a4a url(/kwelafe/bandeaux/bandeau-decouvrir.webp) center/cover no-repeat;text-align:center}
+.bienvenue::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,28,51,.55),rgba(17,28,51,.78))}
+.bienvenue::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--bleu) 0 25%,var(--jaune) 25% 50%,var(--lave) 50% 75%,var(--vert) 75%)}
+.bienvenue>*{position:relative}
+.bv-carte{width:100%;max-width:460px;margin-top:64px;background:rgba(247,245,238,.96);border-radius:30px;padding:34px 26px 26px;box-shadow:0 30px 80px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center}
+.bienvenue .logo{width:118px;height:118px;border-radius:50%;background:#1b2a4a;box-shadow:0 10px 30px rgba(27,42,74,.35),0 0 0 6px #fff;display:grid;place-items:center;margin:-92px auto 18px;overflow:hidden}
+.bienvenue .logo img{width:100%;height:100%;object-fit:cover;display:block}
+.bienvenue .marque{width:200px;height:auto;display:block;margin:0 auto 6px}
+.bienvenue h1{font-size:34px;margin:4px 0 8px;line-height:1.1}
+.bienvenue .devise{font-style:italic;color:var(--doux);max-width:340px;margin:0 auto 26px;font-size:16px;line-height:1.5}
+.bienvenue .actions{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.bienvenue .liens-legaux{color:rgba(255,255,255,.85)}
+.bienvenue .liens-legaux a{color:#fff}
+@media(min-width:700px){.bienvenue h1{font-size:40px}.bv-carte{padding:40px 40px 30px}}
+@media(max-height:640px){.bienvenue .logo{width:92px;height:92px;margin-top:-74px}.bienvenue .devise{margin-bottom:16px}}
 
 /* ----- Fiche livre ----- */
 .fiche { display: grid; gap: 26px; }
@@ -1311,13 +1321,13 @@ a:hover .couv img { transform: translateY(-2px); }
 /* Accueil premium : bienvenue et installation */
 .bienvenue-fond{position:fixed;inset:0;z-index:90;background:rgba(20,16,12,.55);-webkit-backdrop-filter: blur(6px);backdrop-filter: blur(6px);display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:700px){.bienvenue-fond{align-items:center}}
-.bienvenue{background:var(--creme,#fbf7ef);width:100%;max-width:520px;border-radius:30px 30px 0 0;padding:26px 22px calc(22px + var(--safe-b));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:monter .35s ease}
-@media(min-width:700px){.bienvenue{border-radius:30px}}
+.bienvenue-carte{background:var(--creme,#fbf7ef);width:100%;max-width:520px;border-radius:30px 30px 0 0;padding:26px 22px calc(22px + var(--safe-b));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:monter .35s ease}
+@media(min-width:700px){.bienvenue-carte{border-radius:30px}}
 @keyframes monter{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.bienvenue img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:20px}
-.bienvenue .eyebrow{margin-top:16px}
-.bienvenue h2{font-family:var(--titre);font-size:26px;margin:4px 0 8px}
-.bienvenue p{font-size:17px;line-height:1.55;margin:0 0 16px}
+.bienvenue-carte img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:20px}
+.bienvenue-carte .eyebrow{margin-top:16px}
+.bienvenue-carte h2{font-family:var(--titre);font-size:26px;margin:4px 0 8px}
+.bienvenue-carte p{font-size:17px;line-height:1.55;margin:0 0 16px}
 .bienvenue-points{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
 .bienvenue-points i{width:8px;height:8px;border-radius:50%;background:#d9cfc0}.bienvenue-points i.on{background:var(--lave);width:22px;border-radius:4px}
 .bienvenue-actions{display:flex;gap:10px;justify-content:space-between;align-items:center}
