@@ -892,6 +892,19 @@ body { background: var(--ivoire); }
 .encart-enfants h2{font-family:var(--titre);color:#fff;margin:6px 0;font-size:26px}
 .encart-enfants p{margin:0;opacity:.95}
 .ee-emoji{font-size:54px}
+/* Encart « Apprendre le créole » sur l'accueil (parcours façon Duolingo) */
+.encart-apprendre{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:26px 0;padding:22px;border-radius:24px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#58cc02,#3fae18 55%,var(--vert));box-shadow:var(--ombre)}
+.encart-apprendre .eyebrow{color:rgba(255,255,255,.9)}
+.encart-apprendre h2{font-family:var(--titre);color:#fff;margin:6px 0;font-size:26px}
+.encart-apprendre p{margin:0;opacity:.95}
+.ea-texte{min-width:0}
+.ea-barre{height:10px;border-radius:999px;background:rgba(255,255,255,.3);margin:14px 0 10px;overflow:hidden}
+.ea-barre i{display:block;height:100%;border-radius:999px;background:#fff}
+.ea-stats{display:flex;flex-wrap:wrap;gap:14px;font-size:15px}
+.ea-stats b{font-size:17px}
+.ea-bouton{display:inline-block;margin-top:14px;padding:12px 22px;border-radius:999px;background:#fff;color:#2e7d12;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.ea-mascotte{width:120px;height:120px;object-fit:contain;flex:none}
+@media(max-width:560px){.encart-apprendre{flex-direction:column;align-items:flex-start}.ea-mascotte{align-self:center;width:96px;height:96px}}
 /* Hero premium (27/11 soir) */
 .hero-accueil{background:radial-gradient(120% 140% at 100% 0%,#3d5a8c 0%,#24375e 45%,var(--nuit) 100%);padding:30px 26px 22px;border-radius:28px;box-shadow:0 18px 40px rgba(27,42,74,.28)}
 .hero-accueil::before{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(242,183,5,.35),transparent 70%)}

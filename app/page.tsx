@@ -17,6 +17,8 @@ import { livresPopulaires } from "@/lib/populaires";
 import PrevenirMoi from "@/components/PrevenirMoi";
 import ArrivesVu from "@/components/ArrivesVu";
 import Bienvenue from "@/components/Bienvenue";
+import EncartApprendre from "@/components/EncartApprendre";
+import { unites } from "@/lib/apprendre";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -30,15 +32,31 @@ export default async function Accueil() {
   const { session, livres, progs, prog, acces, favoris, abonne } = await contexte();
   // Toutes ces lectures sont indépendantes : on les lance ensemble plutôt qu'à la file,
   // sinon chaque aller-retour vers la base s'ajoute au temps d'affichage de l'accueil.
-  const [stats, bientot, lignesAlertes, reglageMot, populaires, jar] = await Promise.all([
+  const [stats, bientot, lignesAlertes, reglageMot, populaires, jar, lignesCreole] = await Promise.all([
     statistiques(session.cid),
     livresBientot(),
     tous<{ livre_id: string; vu: number }>("SELECT livre_id, vu FROM alertes WHERE client_id = ?", session.cid).catch(() => []),
     tous<{ valeur: string }>("SELECT valeur FROM reglages WHERE cle = 'mot_du_mois'").catch(() => []),
     livresPopulaires(),
     cookies(),
+    // Progrès d'Apprendre : le compte lui-même, ou le profil le plus avancé de la famille.
+    session.visiteur
+      ? Promise.resolve([])
+      : tous<{ xp: number; serie: number; jour: string | null; finies: string }>(
+          "SELECT xp, serie, jour, finies FROM apprendre_progres WHERE client_id = ? OR client_id LIKE ? ORDER BY xp DESC LIMIT 1",
+          session.cid, `${session.cid}#%`,
+        ).catch(() => []),
   ]);
   const mesAlertes = new Set(lignesAlertes.map((x) => x.livre_id));
+  // Apprendre le créole : la série ne compte que si la dernière leçon date d'aujourd'hui ou d'hier.
+  const unitesCreole = unites();
+  const cr = lignesCreole[0];
+  const jourRe = (d: Date) => new Date(d.getTime() + 4 * 3600000).toISOString().slice(0, 10);
+  const aujRe = jourRe(new Date());
+  const hierRe = jourRe(new Date(Date.now() - 86400000));
+  const serieCreole = cr && (cr.jour === aujRe || cr.jour === hierRe) ? cr.serie : 0;
+  let finiesCreole = 0;
+  try { finiesCreole = Object.keys(JSON.parse(cr?.finies || "{}")).length; } catch {}
   const arrives = lignesAlertes
     .filter((x) => !x.vu)
     .map((x) => livres.find((l) => l.id === x.livre_id))
@@ -142,6 +160,16 @@ export default async function Accueil() {
             </p>
             <Link className="btn" href="/livres">Voir mes livres</Link>
           </section>
+        )}
+
+        {!session.eleve && (
+          <EncartApprendre
+            serie={serieCreole}
+            xp={cr?.xp || 0}
+            finies={finiesCreole}
+            total={unitesCreole.length}
+            mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
+          />
         )}
 
         {mystere && (
