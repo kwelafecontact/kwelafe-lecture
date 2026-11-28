@@ -19,6 +19,7 @@ import ArrivesVu from "@/components/ArrivesVu";
 import Bienvenue from "@/components/Bienvenue";
 import EncartApprendre from "@/components/EncartApprendre";
 import Agenda from "@/components/Agenda";
+import CarteIle from "@/components/CarteIle";
 import { unites } from "@/lib/apprendre";
 import Ico from "@/components/Ico";
 
@@ -187,6 +188,8 @@ export default async function Accueil() {
         )}
 
         <Agenda />
+
+        <CarteIle />
 
         {mystere && (
           <Link href={`/livre/${mystere.slug}`} className="mystere-mois">

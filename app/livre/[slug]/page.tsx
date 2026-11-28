@@ -42,7 +42,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
   return (
     <>
       <main className="page">
-        <Link href="/livres" className="retour">← Retour</Link>
+        <Link href="/" className="retour">← Accueil</Link>
         <div className="fiche" style={{ ["--c" as any]: univers?.couleur || "#c8361d", ["--cc" as any]: univers?.clair || "#fde6e3" }}>
           <div className="fiche-couv">
             <Couverture livre={livre} verrouille={!ok} />

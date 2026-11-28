@@ -1363,3 +1363,27 @@ a:hover .couv img { transform: translateY(-2px); }
 .enf-jeux .porte-cadenas{background:#9aa5a1}
 .ej-ico{display:block}
 .enf-abo{margin:0 0 22px;text-align:center}
+.portail-mascotte{width:92px;height:83px;object-fit:contain;display:block;margin:0 auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+
+/* Carte de l'île cliquable */
+.carte-ile{margin-bottom:26px}
+.ci-cadre{position:relative;border-radius:26px;padding:10px;background:linear-gradient(160deg,#dff1f7,#bfe3ef 55%,#9ed3e6);box-shadow:var(--ombre);overflow:hidden}
+.ci-cadre::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 70% 85%,rgba(255,255,255,.35),transparent 60%)}
+.ci-svg{display:block;width:100%;height:auto;max-height:66vh;margin:0 auto;filter:drop-shadow(0 10px 18px rgba(11,42,28,.22))}
+.ci-point{cursor:pointer}
+.ci-halo{fill:rgba(255,255,255,.34);transition:r .18s ease}
+.ci-pastille{fill:#fff;stroke:var(--lave);stroke-width:6;transition:r .18s ease}
+.ci-point:hover .ci-halo,.ci-point:focus-visible .ci-halo{r:32}
+.ci-point:hover .ci-pastille,.ci-point:focus-visible .ci-pastille{r:18}
+.ci-point.ici .ci-pastille{fill:var(--lave);stroke:#fff;r:18}
+.ci-point.ici .ci-halo{fill:rgba(200,54,29,.3);r:34}
+.ci-point:focus{outline:none}
+.ci-nom{font-family:var(--titre);font-size:30px;font-weight:700;fill:#17241e;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round;pointer-events:none}
+.ci-fiche{margin-top:14px;padding:18px 20px;border-radius:22px;background:var(--blanc);box-shadow:var(--ombre);border-left:6px solid var(--lave);animation:ci-arrive .22s ease-out}
+@keyframes ci-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ci-fiche-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ci-fiche h3{margin:2px 0 8px;font-size:24px}
+.ci-fiche p{margin:0 0 14px;font-size:15.5px;line-height:1.55}
+.ci-fermer{flex:none;width:34px;height:34px;border:none;border-radius:50%;background:var(--sable);font-size:15px;cursor:pointer;color:var(--texte)}
+.ci-invite{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:14px;color:var(--doux)}
+@media(max-width:600px){.ci-nom{font-size:38px;stroke-width:9px}.ci-pastille{r:19}.ci-halo{r:30}.ci-fiche h3{font-size:21px}}

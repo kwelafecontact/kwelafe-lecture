@@ -51,7 +51,7 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
     setPhase("choix");
   }
 
-  type Carte = { href: string; nom: string; ico: string; c: string; detail: string; couv?: string[]; bientot?: boolean };
+  type Carte = { href: string; nom: string; ico: string; c: string; detail: string; couv?: string[]; bientot?: boolean; img?: string };
   const portails: Carte[] = eleve
     ? [
         { href: "/classe", nom: "Ma classe", ico: "classe", c: "#2e9d4f", detail: "La sélection de mon enseignant" },
@@ -63,11 +63,13 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
       ? [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres pour tous`, couv: couvertures },
           { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers" },
+          { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
           { href: "/jeux", nom: "Jeux en famille", ico: "de", c: "#e8a200", detail: `${nbJeux} jeux péi` },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
         ]
       : [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
+          { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
           { href: "/jeux", nom: "Jeux", ico: "jeux", c: "#e8a200", detail: `${nbJeux} jeux péi` },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
@@ -122,6 +124,9 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p.couv.map((s) => <img key={s} src={s} alt="" />)}
                     </span>
+                  ) : p.img ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img className="portail-mascotte" src={p.img} alt="" />
                   ) : (
                     <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
                   )}

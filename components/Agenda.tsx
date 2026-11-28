@@ -33,7 +33,9 @@ export default function Agenda() {
           <h3>{p.nom}{p.creole ? <small> · {p.creole}</small> : null}</h3>
           <p>{p.texte}</p>
           {p.lieu && <div className="ag-lieu"><Ico n="carte" t={14} /> {p.lieu}</div>}
-          {p.univers && <Link className="btn" href={`/univers/${p.univers}`}>Lire autour de ça</Link>}
+          {p.livre
+            ? <Link className="btn" href={`/livre/${p.livre}`}>Lire le livre</Link>
+            : p.univers && <Link className="btn" href={`/univers/${p.univers}`}>Lire autour de ça</Link>}
         </div>
       </div>
 

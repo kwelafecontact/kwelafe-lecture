@@ -17,12 +17,14 @@ export type Evenement = {
   couleur: string;
   texte: string;
   univers?: string;       // univers Kwélafé à proposer en lecture
+  livre?: string;         // slug d'un livre précis, qui passe avant l'univers
 };
 
 export const EVENEMENTS: Evenement[] = [
   {
     id: "20-desanm", nom: "20 Désanm", creole: "Fèt Kaf", jour: 20, mois: 12,
     lieu: "Partout sur l'île", ico: "tambour", couleur: "#c8361d", univers: "patrimoine",
+    livre: "sois-fiere-du-passe-de-ton-ile-la-reunion",
     texte: "L'abolition de l'esclavage, proclamée par Sarda Garriga le 20 décembre 1848. Jour férié à La Réunion depuis 1983. On allume les feux, on danse le maloya, on mange ensemble, et on se souvient.",
   },
   {
