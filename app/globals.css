@@ -1367,9 +1367,9 @@ a:hover .couv img { transform: translateY(-2px); }
 
 /* Carte de l'île cliquable */
 .carte-ile{margin-bottom:26px}
-.ci-cadre{position:relative;border-radius:26px;padding:10px;background:linear-gradient(160deg,#dff1f7,#bfe3ef 55%,#9ed3e6);box-shadow:var(--ombre);overflow:hidden}
+.ci-cadre{position:relative;width:fit-content;max-width:100%;margin:0 auto;border-radius:26px;padding:10px;background:linear-gradient(160deg,#dff1f7,#bfe3ef 55%,#9ed3e6);box-shadow:var(--ombre);overflow:hidden}
 .ci-cadre::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 70% 85%,rgba(255,255,255,.35),transparent 60%)}
-.ci-svg{display:block;width:100%;height:auto;max-height:66vh;margin:0 auto;filter:drop-shadow(0 10px 18px rgba(11,42,28,.22))}
+.ci-svg{display:block;width:auto;height:auto;max-width:100%;max-height:60vh;margin:0 auto;filter:drop-shadow(0 10px 18px rgba(11,42,28,.22))}
 .ci-point{cursor:pointer}
 .ci-halo{fill:rgba(255,255,255,.34);transition:r .18s ease}
 .ci-pastille{fill:#fff;stroke:var(--lave);stroke-width:6;transition:r .18s ease}
