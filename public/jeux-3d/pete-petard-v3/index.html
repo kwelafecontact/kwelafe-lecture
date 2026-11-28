@@ -147,7 +147,7 @@
 </div>
 
 <div class="panneau" id="atelier"><h2>Ma boutique</h2><div id="stock"></div><div id="amelios"></div><button class="btn zone-interactive" id="fermerAtelier" style="margin-top:10px">Fermer</button></div>
-<div class="panneau" id="panSon"><h2>Son</h2><p style="display:none">Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><button class="btn zone-interactive" id="fermerSon" style="margin-top:10px">Fermer</button></div>
+<div class="panneau" id="panSon"><h2>Son</h2><p style="display:none">Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><p>Image nette (super-résolution KwFX)<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px">Auto</button></p><button class="btn zone-interactive" id="fermerSon" style="margin-top:10px">Fermer</button></div>
 <div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Moteurs : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Effets, mer, reflets, lune et nuages : moteur KwFX de Kwélafé.<br>Décor du Barachois : image créée pour Kwélafé.<br>Sons et images des fusées : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail des licences : credits.md.</p><button class="btn zone-interactive" id="fermerCredits" style="margin-top:10px">Fermer</button></div>
 <div class="panneau" id="carnet"><h2>Carnet du ciel péi</h2><div id="album"></div><div id="faits"></div><button class="btn zone-interactive" id="fermerCarnet" style="margin-top:10px">Fermer</button></div>
 <div class="ecran cache" id="ecranPause"><div class="voile"><div class="gros" style="font-size:64px">Pause</div><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="quitter">Menu</button></div></div></div>
@@ -177,7 +177,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -226,12 +225,16 @@ function eclairerDecor(x, y, z, c, gros) {
   eclairCoul.copy(c); eclairD = Math.min(1, Math.max(eclairD, force * 0.7)); uDecor.uEclairPos.value.set((sc.x - geoS.gauche) / (geoS.s * IMG.w), 1 - (sc.y - geoS.haut) / (geoS.s * IMG.h));
 }
 const tmpV = new THREE.Vector3(), eclairCoul = new THREE.Color(0, 0, 0);
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+const composer = new EffectComposer(renderer); const passeRendu = new RenderPass(scene, camera); composer.addPass(passeRendu);
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.78); composer.addPass(bloom);
-composer.addPass(new OutputPass()); composer.addPass(new SMAAPass());
+composer.addPass(new OutputPass());
+// Super-résolution KwFX (le principe du DLSS) : décor, mer, ciel et fusées sont dessinés avec moins de pixels puis reconstruits en pleine définition ;
+// les étincelles et la fumée restent dessinées nettes, en pleine définition, par-dessus.
+let modeImage = 'auto'; try { modeImage = localStorage.getItem('pp3_image') || 'auto'; } catch (e) {} if (PARAMS.get('sr')) modeImage = PARAMS.get('sr');
+let sr = null;
 let secousse = 0;
 function resize() {
-  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
+  W = innerWidth; H = innerHeight; sr.taille(W, H);
   camera.aspect = W / H; camera.updateProjectionMatrix();
   viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; viewW = viewH * camera.aspect;
   const tg = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d2 = camera.position.z - Z_DECOR, hF = 2 * tg * d2, u = hF / H;
@@ -249,7 +252,6 @@ function resize() {
   // mer : du bas de l'écran jusqu'à la rive (un peu cachée derrière la ville pour ne laisser aucun jour)
   const dM = d2 + 0.3, kM = dM / d2, yRive = (H / 2 - (wf * H - 5 * sI)) * u * kM;
   mer.placer({ x: 0, haut: yRive, bas: -tg * dM * 1.25, largeur: 2 * tg * dM * camera.aspect * 1.3, z: Z_DECOR - 0.3 });
-  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); const fb = PETIT ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
 }
 
 addEventListener('resize', resize);
@@ -319,6 +321,7 @@ const matF = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, un
   vertexShader: `attribute float alpha; attribute float taille; varying float vA; uniform float echelle; void main() { vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = taille * echelle / -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `varying float vA; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vec3(0.55, 0.55, 0.62), vA * smoothstep(0.5, 0.0, r) * 0.35); }` });
 const ptsF = new THREE.Points(geoF, matF); ptsF.frustumCulled = false; ptsF.renderOrder = 1; scene.add(ptsF); let fI = 0;
+sr = fx.superRes3d({ THREE, renderer, composer, camera, scene, renderPass: passeRendu, pleineDef: [points, ptsF], mode: modeImage, ratioMax: PETIT ? 1.75 : 2 });
 function fumee(x, y, z, t = 70, vie = 1.6) { const q = FF[fI], k = fI; fI = (fI + 1) % MAXF; q.vie = q.max = vie * rnd(0.7, 1.3); q.vx = rnd(-0.15, 0.15); q.vy = rnd(0.05, 0.3); q.t0 = t * rnd(0.7, 1.3); fPos[k * 3] = x; fPos[k * 3 + 1] = y; fPos[k * 3 + 2] = z; }
 function majFumee(dt) { for (let i = 0; i < MAXF; i++) { const q = FF[i]; if (q.vie <= 0) { fAlp[i] = 0; continue; } q.vie -= dt; fPos[i * 3] += q.vx * dt; fPos[i * 3 + 1] += q.vy * dt; const k = q.vie / q.max; fAlp[i] = Math.min(1, k) * Math.min(1, (1 - k) * 5); fTai[i] = q.t0 * (1.8 - k); } for (const n of ['position', 'alpha', 'taille']) geoF.attributes[n].needsUpdate = true; }
 
@@ -391,14 +394,21 @@ const GLYPHES = {
   B: [[[0, 0], [0, 6], [3, 6], [4, 5], [4, 4], [3, 3], [0, 3]], [[0, 0], [2.8, 0], [3.8, 0.8], [3.8, 2.2], [3, 3]]],
   R: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]], [[1.8, 3], [4, 6]]], '-': [[[1, 3], [3, 3]]],
   I: [[[1, 0], [3, 0]], [[2, 0], [2, 6]], [[1, 6], [3, 6]]], Y: [[[0, 0], [2, 3], [4, 0]], [[2, 3], [2, 6]]], ' ': [],
+  Î: [[[1, 0], [3, 0]], [[2, 0], [2, 6]], [[1, 6], [3, 6]], [[1, -0.6], [2, -1.8], [3, -0.6]]],
+  C: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5]]], F: [[[4, 0], [0, 0], [0, 6]], [[0, 3], [3, 3]]],
+  G: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 3.5], [2.2, 3.5]]], H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+  J: [[[4, 0], [4, 5], [3, 6], [1, 6], [0, 5]]], K: [[[0, 0], [0, 6]], [[4, 0], [0, 3.6]], [[1.5, 2.5], [4, 6]]],
+  P: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]]], Q: [[[1, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0]], [[2.6, 4.6], [4.2, 6.4]]],
+  V: [[[0, 0], [2, 6], [4, 0]]], W: [[[0, 0], [1, 6], [2, 2.4], [3, 6], [4, 0]]], X: [[[0, 0], [4, 6]], [[4, 0], [0, 6]]], "'": [[[2.2, -0.2], [1.6, 1.8]]],
 };
 const DEGRADE = [[0x3a, 0x7a, 0xff], [0xff, 0xe2, 0x3a], [0xff, 0x3a, 0x3a], [0xff, 0x6a, 0xd8]];
 function couleurDegrade(t) { const k = Math.min(2.999, t * 3), i = Math.floor(k), f = k - i, a = DEGRADE[i], b = DEGRADE[i + 1]; return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`; }
-function ecrireTrait(g, txt, W, H) {
+function ecrireTrait(g, txt, W, H, coul) {   // coul(i) : couleur de la i-ème lettre (facultatif, sinon dégradé)
+  let iL = 0;
   const lignes = txt.split('|'), n = Math.max(...lignes.map(l => l.length)), nl = lignes.length;
   const u = Math.min(15, (W - 30) / (n * 6 - 1), (H - 24) / (nl * 10.5 - 4)); g.lineWidth = Math.max(5, u * 0.95);
   lignes.forEach((l, li) => { const x0 = (W - (l.length * 6 - 2) * u) / 2, y0 = H / 2 - (nl * 10.5 - 4.5) * u / 2 + li * 10.5 * u + 0.6 * u;
-    [...l].forEach((ch, i) => (GLYPHES[ch] || []).forEach(seg => { g.beginPath(); seg.forEach(([x, y], k) => { const px = x0 + (i * 6 + x) * u, py = y0 + y * u; if (k) g.lineTo(px, py); else g.moveTo(px, py); }); g.strokeStyle = couleurDegrade((x0 + (i * 6 + 2) * u) / W); g.stroke(); })); });
+    [...l].forEach((ch, i) => (GLYPHES[ch] || []).forEach(seg => { g.beginPath(); seg.forEach(([x, y], k) => { const px = x0 + (i * 6 + x) * u, py = y0 + y * u; if (k) g.lineTo(px, py); else g.moveTo(px, py); }); g.strokeStyle = coul ? coul(iL + i) : couleurDegrade((x0 + (i * 6 + 2) * u) / W); g.stroke(); })); iL += l.length; });
 }
 
 
@@ -500,6 +510,7 @@ const matOr = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, ro
 
 // engins : images réalistes (créées avec ElevenLabs), posées sur des panneaux qui font toujours face à l'écran
 const RATIOS = { fusee: 0.279, doree: 0.271, petard: 0.428, bombe: 0.734, tourbillon: 1.043, argent: 0.225, reunion: 0.24, dynamite: 0.357, strobo: 0.27, poissons: 0.305, araignee: 0.262, kamuro: 0.244, feuilles: 0.312 }, texEngins = {}, matEngins = {}, geoEngin = new THREE.PlaneGeometry(1, 1);
+Object.assign(RATIOS, { 'c-saint-denis': 0.269, 'c-sainte-marie': 0.279, 'c-sainte-suzanne': 0.24, 'c-saint-andre': 0.254, 'c-bras-panon': 0.25, 'c-saint-benoit': 0.275, 'c-plaine-des-palmistes': 0.248, 'c-sainte-rose': 0.248, 'c-saint-philippe': 0.263, 'c-saint-joseph': 0.329, 'c-petite-ile': 0.288, 'c-saint-pierre': 0.315, 'c-le-tampon': 0.337, 'c-entre-deux': 0.212, 'c-saint-louis': 0.202, 'c-cilaos': 0.194, 'c-etang-sale': 0.277, 'c-les-avirons': 0.281, 'c-saint-leu': 0.275, 'c-trois-bassins': 0.283, 'c-saint-paul': 0.304, 'c-la-possession': 0.312, 'c-le-port': 0.306, 'c-salazie': 0.292, 'kwelafe': 0.223 });   // les 24 communes et la fusée Kwélafé (ElevenLabs)
 for (const n in RATIOS) { const t = new THREE.TextureLoader().load('./engins/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texEngins[n] = t; }
 function engin(nom, haut, teinte) {
   const cle = nom + (teinte ? (teinte.isColor ? teinte.getHexString() : teinte) : '');
@@ -508,10 +519,44 @@ function engin(nom, haut, teinte) {
 }
 // les 5 fusées à effet (stroboscope, poissons, araignée, kamuro, feuilles qui tombent)
 const EFFETS_FUSEES = { strobo: ['Stroboscope !', ['#ffffff', '#7bd8ff']], poissons: ['Les poissons !', ['#2fe0ff', '#ff8a4a']], araignee: ['Araignée !', ['#ffc24a', '#fff4c0']], kamuro: ['Kamuro !', ['#ffc24a', '#ff3030']], feuilles: ["Feuilles d'or !", ['#ffb030', '#5fe04a']] };
+// les 24 communes de La Réunion : chaque fusée porte une image de sa commune et écrit son nom dans le ciel
+const COMMUNES = [
+  ['saint-denis', 'Saint-Denis', 'SAINT-DENIS', '#1d3c8a', '#ffd24a'], ['sainte-marie', 'Sainte-Marie', 'SAINTE-|MARIE', '#4ab8ff', '#2fd04a'], ['sainte-suzanne', 'Sainte-Suzanne', 'SAINTE-|SUZANNE', '#2fe0d0', '#ff3030'],
+  ['saint-andre', 'Saint-André', 'SAINT-|ANDRÉ', '#ff8a1a', '#ff2ad8'], ['bras-panon', 'Bras-Panon', 'BRAS-PANON', '#2fd04a', '#e8f0ff'], ['saint-benoit', 'Saint-Benoît', 'SAINT-|BENOÎT', '#ff2a2a', '#2fd04a'],
+  ['plaine-des-palmistes', 'La Plaine-des-Palmistes', 'LA PLAINE-|DES-PALMISTES', '#1fa04a', '#ff3a4a'], ['sainte-rose', 'Sainte-Rose', 'SAINTE-ROSE', '#ff7a1a', '#ff2a2a'], ['saint-philippe', 'Saint-Philippe', 'SAINT-|PHILIPPE', '#ff3a1a', '#ffc24a'],
+  ['saint-joseph', 'Saint-Joseph', 'SAINT-|JOSEPH', '#ffd21a', '#2fd04a'], ['petite-ile', 'Petite-Île', 'PETITE-ÎLE', '#2fe0ff', '#a04cff'], ['saint-pierre', 'Saint-Pierre', 'SAINT-|PIERRE', '#ff5a4a', '#ffd24a'],
+  ['le-tampon', 'Le Tampon', 'LE TAMPON', '#ff4fb4', '#2fd04a'], ['entre-deux', "L'Entre-Deux", "L'ENTRE-|DEUX", '#a04cff', '#ffe23a'], ['saint-louis', 'Saint-Louis', 'SAINT-LOUIS', '#5fd04a', '#ffb030'],
+  ['cilaos', 'Cilaos', 'CILAOS', '#3a7aff', '#c89a5a'], ['etang-sale', "L'Étang-Salé", "L'ÉTANG-|SALÉ", '#e8d0a0', '#2fe0ff'], ['les-avirons', 'Les Avirons', 'LES AVIRONS', '#c87a3a', '#ff3030'],
+  ['saint-leu', 'Saint-Leu', 'SAINT-LEU', '#2f8aff', '#ffe23a'], ['trois-bassins', 'Les Trois-Bassins', 'LES TROIS-|BASSINS', '#00c48c', '#2f8aff'], ['saint-paul', 'Saint-Paul', 'SAINT-PAUL', '#ff8a1a', '#2fe0ff'],
+  ['la-possession', 'La Possession', 'LA|POSSESSION', '#5a7ac8', '#ffd24a'], ['le-port', 'Le Port', 'LE PORT', '#c8d0e0', '#ff3030'], ['salazie', 'Salazie', 'SALAZIE', '#12e85a', '#e8f0ff']
+].map(([id, nom, ciel, c1, c2]) => ({ id, nom, ciel, pal: [new THREE.Color(c1), new THREE.Color(c2)] }));
+// la fusée Kwélafé Production : elle écrit KWÉLAFÉ aux couleurs du logo (KW bleu, ÉL jaune, A rouge, FÉ vert)
+const KW_COULEURS = ['#2f6fff', '#2f6fff', '#ffe23a', '#ffe23a', '#ff3030', '#2fd04a', '#2fd04a'];
+// les effets pyrotechniques classiques, chacun avec sa fusée et son nom
+const PYRO = {
+  pivoine: ['La pivoine', 'fusee'], chrysantheme: ['Le chrysanthème', 'fusee'], dahliaPro: ['Le dahlia', 'fusee'], palmier: ['Le palmier', 'fusee'], crossettePro: ['La crossette', 'fusee'],
+  saturne: ['Le saturne', 'fusee'], anneau: ["L'anneau", 'fusee'], marron: ["Le marron d'air", 'bombe'], marronTitane: ["Le marron d'air titane", 'bombe'], kamuro: ['Le kamuro', 'kamuro'],
+  saulePleureur: ['Le saule pleureur', 'fusee'], queueCheval: ['La queue de cheval', 'fusee'], feuilles: ['Les feuilles mortes', 'feuilles'], comete: ['La comète', 'boule'], paf: ['Le pot à feu', 'boule']
+};
 const texMeche = (() => { const n = 64, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2), k = (y * n + x) * 4, a = r >= 1 ? 0 : Math.pow(1 - r, 2.2) + (r < 0.18 ? 0.6 : 0); d[k] = 255; d[k + 1] = 255; d[k + 2] = 255; d[k + 3] = Math.min(255, a * 255); } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.LinearFilter; return t; })();
 const engins = [];
 const dangereux = e => e.type === 'bombe' || e.type === 'dynamite';
 const FAITS = [
+  "La pivoine est l'effet le plus célèbre : une boule lumineuse qui s'éteint vite, sans laisser de traînée.",
+  "Le chrysanthème ressemble à la pivoine, mais chacune de ses étoiles laisse une traînée dans le ciel.",
+  "Le dahlia réunit la pivoine et le chrysanthème, dans un plus gros calibre.",
+  "Le palmier prend la forme d'un palmier ; en montant, sa comète laisse déjà une traînée.",
+  "La crossette éclate, puis ses étoiles se séparent, souvent en quatre à partir d'une même base.",
+  "Le saturne est une petite bombe entourée d'un anneau, comme la planète.",
+  "L'anneau se déploie dans une seule direction et dessine un cercle parfait.",
+  "Le marron d'air est une petite boule de lumière faite surtout pour une forte détonation. Avec du titane, il ajoute des étoiles blanches crépitantes.",
+  "Le saule pleureur a des étoiles qui brûlent longtemps et retombent loin du point d'éclat, vers le sol.",
+  "La queue de cheval éclate bas : ses étoiles retombent en forme de queue de cheval.",
+  "Les feuilles mortes sont des étoiles très légères qui se consument longtemps et dansent avec le vent.",
+  "La comète est la base de la pyrotechnie : la boule de lumière qui monte dans le ciel.",
+  "Le pot à feu est une boule de lumière qui contient plusieurs effets : traînées, étincelles et forte détonation.",
+  "La Réunion compte 24 communes. Dans ce jeu, chacune a sa fusée : attrape-les toutes pour compléter ton carnet !",
+  "La fusée Kwélafé écrit le nom de Kwélafé Production dans le ciel, aux couleurs de son logo.",
   "À La Réunion, le passage à la nouvelle année se fête souvent en famille, avec le pâté créole et beaucoup de pétards à minuit.",
   "La préfecture de La Réunion note un engouement particulier pour les artifices au moment des fêtes de fin d'année.",
   "Selon une vieille croyance répandue dans le monde, le bruit des pétards servait à chasser les mauvais esprits de l'année qui finit.",
@@ -532,7 +577,7 @@ const FAITS = [
   "L'effet stroboscope fait clignoter des centaines d'étoiles : dans le ciel, on dirait de l'eau qui scintille.",
 ];
 const CLE = 'pp2_save';
-let save = { etinc: 0, amelio: { meche: 0, ralenti: 0, oeil: 0, ciel: 0 }, faits: [], album: [], defi: null, record: 0, recordZen: 0 };
+let save = { etinc: 0, amelio: { meche: 0, ralenti: 0, oeil: 0, ciel: 0 }, faits: [], album: [], communes: [], effets: [], defi: null, record: 0, recordZen: 0 };
 try { const sv = JSON.parse(localStorage.getItem(CLE) || 'null'); if (sv) save = Object.assign(save, sv, { amelio: Object.assign(save.amelio, sv.amelio || {}) }); } catch (e) {}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch (e) {} };
 const AMELIOS = [
@@ -572,14 +617,15 @@ function verifierCommande(e, enChaine) {
   } else if (!enChaine && !save.amelio.oeil && cmdI > 0) cmdI = 0;
   majCommande();
 }
+let communeNiv = 0, communeT = -1;   // une fusée de commune par niveau
 let RECHARGE = 12; let niveauJeu = 1, phase = 'actif', phaseT = 0;
 const dureePhase = () => Math.min(32, 18 + niveauJeu * 2);
 const RECHARGE_ = 0; let charge = 0, serie = 0, ralentis = 0, vents = 0, ralenti = 0, vent = 0;
 let etoilesC = 0, eclatsC = 0;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, chaineN = 0, chaineT = 0, chainePos = null, finale = 0;
 const calme = () => mode === 'zen';
-function lancer(type) {
-  let obj, rayon = 0.75;
+function lancer(type, opt = {}) {
+  let obj, rayon = 0.75, effet = null, commune = null;
   let pal = PALETTES[Math.floor(Math.random() * PALETTES.length)], coul = null;
   if (type === 'fusee') { coul = Math.random() < 0.3 ? [3, 5, 6, 7][Math.floor(Math.random() * 4)] : Math.floor(Math.random() * COULS.length); pal = PALCOUL[coul]; obj = engin('fusee', rnd(1.75, 2.05), pal[0]); }
   else if (type === 'petard') { coul = 2; pal = PALCOUL[2]; obj = engin('petard', 0.95); rayon = 0.7; }
@@ -592,6 +638,21 @@ function lancer(type) {
   else if (type === 'brillante') { obj = engin('argent', 2.1, '#dfe8ff'); rayon = 0.85; }
   else if (EFFETS_FUSEES[type]) { obj = engin(type, 2.1); rayon = 0.85; }
   else if (type === 'reunion') { obj = engin('reunion', 2.3); rayon = 0.9; }
+  else if (type === 'commune') {   // une commune pas encore vue de préférence, pour compléter la collection
+    const tous = COMMUNES.map((c, i) => i), libres = tous.filter(i => !save.communes.includes(COMMUNES[i].id)), choix = libres.length && Math.random() < 0.7 ? libres : tous;
+    commune = opt.commune != null && COMMUNES[opt.commune] ? opt.commune : choix[Math.floor(Math.random() * choix.length)];
+    obj = engin('c-' + COMMUNES[commune].id, 2.3); rayon = 0.9; pal = COMMUNES[commune].pal; }
+  else if (type === 'kwelafe') { obj = engin('kwelafe', 2.5); rayon = 0.95; pal = KW_COULEURS.filter((c, i) => i % 2 === 0).map(c => new THREE.Color(c)); }
+  else if (type === 'pyro') {
+    const ks = Object.keys(PYRO); effet = opt.effet && PYRO[opt.effet] ? opt.effet : ks[Math.floor(Math.random() * ks.length)];
+    const im = PYRO[effet][1];
+    if (im === 'boule') {   // comète et pot à feu : une boule de lumière qui monte en laissant sa traînée
+      obj = new THREE.Group(); const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: texMeche, color: effet === 'paf' ? 0xff9a4a : 0xffe0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      b.scale.setScalar(effet === 'paf' ? 1.25 : 0.95); b.renderOrder = 4; obj.add(b); obj.userData.boule = b; rayon = 0.85;
+    } else if (im === 'bombe') { obj = engin('bombe', 1.05, '#d8d0c0'); rayon = 0.75; }
+    else if (im !== 'fusee') { obj = engin(im, 2.1); rayon = 0.85; }
+    else { coul = Math.floor(Math.random() * COULS.length); pal = PALCOUL[coul]; obj = engin('fusee', rnd(1.85, 2.1), pal[0]); rayon = 0.82; }
+  }
   else if (type === 'dynamite') {   // plus grosse que les pétards, mèche allumée bien visible
     const h = 1.85; obj = new THREE.Group(); obj.add(engin('dynamite', h));
     const meche = new THREE.Sprite(new THREE.SpriteMaterial({ map: texMeche, color: 0xffb04a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -602,17 +663,17 @@ function lancer(type) {
   const loin = false, yBas = (-viewH / 2 - 1) * f;   // toutes les fusées partent du bas de l'écran, jamais de l'eau
   const x0 = rnd(-viewW * 0.4, viewW * 0.4) * f * (loin ? 0.8 : 1) + (loin ? viewW * 0.1 * f : 0), y0 = loin ? yEau(z, z === -13 ? 0.10 : 0.30) : yBas; // les fusées lointaines partent de barges sur la mer
   const niveau = Math.min(16, (niveauJeu - 1) * 1.6 + phaseT / 12);
-  const sommet = rnd(viewH * 0.12, viewH * 0.42) * f;
+  const sommet = (effet === 'queueCheval' ? rnd(-viewH * 0.1, viewH * 0.04) : rnd(viewH * 0.12, viewH * 0.42)) * f;   // la queue de cheval éclate bas
   const gRef = (type === 'petard' ? 5.5 : type === 'rapide' ? 10 : type === 'siffleur' ? 5.2 : 4.2) * f;
   const g = loin ? gRef * (sommet - y0) / (sommet - yBas) : gRef;   // même temps de montée qu'avant, pour garder la même difficulté
   const vy = Math.sqrt(2 * g * (sommet - y0)) * (1 + niveau * 0.02);
   const vx = (rnd(-0.8, 0.8) - x0 / f * 0.06) * f;
   obj.position.set(x0, y0, z);
   scene.add(obj);
-  const e = { type, obj, vx, vy, g, rayon, f, pal, coul, loin, yDepart: y0, vivant: true, vrot: type === 'petard' ? rnd(-3, 3) : 0, t: 0, vy0: vy, eteinte: false };
+  const e = { type, obj, vx, vy, g, rayon, f, pal, coul, loin, yDepart: y0, vivant: true, vrot: type === 'petard' ? rnd(-3, 3) : 0, t: 0, vy0: vy, eteinte: false, effet, commune, trainee: effet === 'palmier' || effet === 'comete' || effet === 'paf' };
   engins.push(e);
   if (loin) { mer.onde(obj.position, 0.9); for (let k = 0; k < 10; k++) etincelle(x0, y0, z, rnd(-.8, .8), rnd(.4, 1.6), 0, tmpC.setRGB(1, 0.8, 0.5), rnd(0.25, 0.5), 60, { g: 2.5, scint: true }); }
-  if (type === 'doree' || type === 'f1848' || type === 'brillante') { ouah(150); }
+  if (type === 'doree' || type === 'f1848' || type === 'brillante' || type === 'kwelafe' || type === 'commune') { ouah(150); }
   if (type === 'siffleur') { son.sifflet(); setTimeout(() => son.sifflet(), 200); ton(700, 2600, 1.1, 0.05, 'sine'); }
   else if (type === 'tourbillon') { if (!jouer('tourbillon', 0.55)) son.sifflet(); }
   else if (!dangereux({ type })) son.sifflet();
@@ -622,6 +683,7 @@ function bouquetFinal() {
   bandeau('BOUQUET DU 31 ! Tout éclate !', 2.4); secousse = 0.3; jouer('bonus', 0.8, 0.8); const v0 = vies;
   const types = ['fusee', 'fusee', 'rapide', 'fusee', 'tourbillon', 'fusee', 'crossette', 'fusee', 'doree'];
   types.forEach((t, i) => setTimeout(() => { if (etat === 'jeu') lancer(t); }, 400 + i * 260));
+  ['paf', 'dahliaPro', 'marronTitane'].forEach((ef, i) => setTimeout(() => { if (etat === 'jeu') lancer('pyro', { effet: ef }); }, 700 + i * 700));
   setTimeout(() => { if (etat === 'jeu' && vies >= v0) { score += 150; majScore(); popup('Bouquet réussi ! +150', new THREE.Vector3(0, viewH * 0.1, 0), 'chaine'); son.chaine(5); publicHeureux(); finale = Math.max(finale, 2); } }, 400 + types.length * 260 + 4200);
 }
 function vague() {
@@ -632,6 +694,8 @@ function vague() {
     const r = Math.random(), pB = calme() || temps < 6 || vent > 0 ? 0 : Math.min(0.12 + niveau * 0.018, 0.28);
     const q = Math.random(), speciaux = niveauJeu >= 2 ? 1 : 0.5;
     if (Math.random() < 0.04) { lancer('reunion'); return; }
+    if (Math.random() < 0.014 && !engins.some(e => e.vivant && e.type === 'kwelafe')) { lancer('kwelafe'); return; }
+    if (Math.random() < 0.11) { lancer('pyro'); return; }
     if (niveauJeu >= 1 && Math.random() < 0.07) { const ks = Object.keys(EFFETS_FUSEES); lancer(ks[Math.floor(Math.random() * ks.length)]); return; }
     if (Math.random() < 0.035 && !engins.some(e => e.vivant && e.type === 'brillante')) { const sp = lancer('brillante'); const t = Math.random() < 0.5 ? MESSAGES : FORMES; sp.cle = t[Math.floor(Math.random() * t.length)]; return; }
     lancer(r < pB ? (Math.random() < 0.5 ? 'dynamite' : 'bombe') : r < pB + 0.05 && !engins.some(e => e.vivant && e.type === 'doree') ? 'doree' : q < 0.012 ? 'f1848' : q < 0.1 * speciaux ? 'tourbillon' : q < 0.18 * speciaux ? 'siffleur' : q < 0.25 * speciaux ? 'crossette' : q < 0.25 * speciaux + Math.min(0.25, 0.08 + niveauJeu * 0.03) ? 'rapide' : r < pB + 0.45 ? 'petard' : 'fusee');
@@ -704,12 +768,29 @@ function eclater(e, enChaine = false) {
     feu(p.x, p.y, p.z, EFFETS_FUSEES[e.type][1].map(c => new THREE.Color(c)), e.type, 1.25);
     setTimeout(() => popup(EFFETS_FUSEES[e.type][0], p.clone().add(new THREE.Vector3(0, -1.4, 0)), 'chaine'), 250);
     if (e.type === 'araignee' || e.type === 'kamuro') setTimeout(() => son.boum(2), 0);
+  } else if (e.type === 'commune') {
+    const C = COMMUNES[e.commune], cx = Math.max(-viewW * 0.3, Math.min(viewW * 0.3, p.x)), cy = Math.max(-viewH * 0.08, Math.min(viewH * 0.22, p.y));
+    feu(p.x, p.y, p.z, C.pal, 'pistil', 1.3); setTimeout(() => feu(p.x, p.y, p.z, [C.pal[1], C.pal[0]], 'anneau', 1.15), 160);
+    setTimeout(() => { dessinCiel(cx, cy, 'c' + e.commune, Math.min(viewW * 0.85, C.ciel.includes('|') ? 6.4 : 6), (PETIT ? 1000 : 1400)); son.boum(1.6); }, 380);
+    setTimeout(() => popup(C.nom + ' !', new THREE.Vector3(cx, cy - 2.4, 0), 'chaine'), 700);
+    if (!save.communes.includes(C.id)) { save.communes.push(C.id); sauver(); setTimeout(() => bandeau('Nouvelle commune : ' + C.nom + ' (' + save.communes.length + '/24)', 2.6), 1200); }
+  } else if (e.type === 'kwelafe') {
+    const cx = Math.max(-viewW * 0.25, Math.min(viewW * 0.25, p.x)), cy = Math.max(-viewH * 0.05, Math.min(viewH * 0.2, p.y)), KC = ['#2f6fff', '#ffe23a', '#ff3030', '#2fd04a'].map(c => new THREE.Color(c));
+    feu(p.x, p.y, p.z, KC, 'pistil', 1.7);
+    KC.forEach((c, k) => setTimeout(() => { const a = k / 4 * Math.PI * 2 + Math.PI / 4; feu(cx + Math.cos(a) * viewW * 0.3, cy + Math.sin(a) * viewH * 0.22, -1, [c], 'palmierOr', 0.9); son.boum(1); }, 250 + k * 140));
+    setTimeout(() => { dessinCiel(cx, cy, 'mKwelafe', Math.min(viewW * 0.85, 6.4), PETIT ? 750 : 1050); son.boum(2.6); secousse = 0.6; }, 600);
+    setTimeout(() => popup('Kwélafé Production !', new THREE.Vector3(cx, cy - 2.5, 0), 'chaine'), 1000);
+    secousse = 0.5;
+  } else if (e.type === 'pyro') {
+    feuPyro(p.x, p.y, p.z, e.pal, e.effet, 1.15);
+    setTimeout(() => popup(PYRO[e.effet][0] + ' !', p.clone().add(new THREE.Vector3(0, -1.4, 0)), 'chaine'), 250);
+    if (!save.effets.includes(e.effet)) { save.effets.push(e.effet); sauver(); setTimeout(() => bandeau('Nouvel effet : ' + PYRO[e.effet][0] + ' (' + save.effets.length + '/' + Object.keys(PYRO).length + ')', 2.4), 1100); }
   } else if (e.type === 'tourbillon') {
     feu(p.x, p.y, p.z, [new THREE.Color('#2fd04a'), new THREE.Color('#ffe23a')], 'spirale', 1.3); feu(p.x, p.y, p.z, [new THREE.Color('#ffffff')], 'crepitant', 0.8);
   } else feu(p.x, p.y, p.z, e.pal, Math.random() < 0.6 ? ['pistil', 'chrysantheme', 'crepitant', 'saule', ...NOUVELLES, ...NOUVELLES][Math.floor(Math.random() * 18)] : forme, gros);
-  if (e.type === 'brillante' || e.type === 'doree' || e.type === 'f1848' || e.type === 'siffleur' || e.type === 'kamuro' || e.type === 'araignee' || e.type === 'reunion') publicHeureux(e.type === 'doree' ? 1100 : 400);
+  if (e.type === 'brillante' || e.type === 'doree' || e.type === 'f1848' || e.type === 'siffleur' || e.type === 'kamuro' || e.type === 'araignee' || e.type === 'reunion' || e.type === 'commune' || e.type === 'kwelafe' || (e.type === 'pyro' && ['dahliaPro', 'paf', 'marronTitane', 'kamuro', 'saulePleureur'].includes(e.effet))) publicHeureux(e.type === 'doree' ? 1100 : 400);
   // la fusée éclate et libère des étincelles qui fusent (bruitage ElevenLabs) ; les plus grosses gardent leur grand boum
-  if (e.type === 'petard') son.pet(); else if (gros >= 2.5) son.boum(gros); else { const t = performance.now(); if (t - (eclater.dernierSon || 0) > 90) { eclater.dernierSon = t; if (!jouer('eclat-' + (1 + Math.floor(Math.random() * 2)), enChaine ? 0.55 : 0.85)) { son.boum(gros); son.crepite(); } } }
+  if (e.type === 'pyro' && (e.effet === 'marron' || e.effet === 'marronTitane' || e.effet === 'paf')) {} else if (e.type === 'petard') son.pet(); else if (gros >= 2.5) son.boum(gros); else { const t = performance.now(); if (t - (eclater.dernierSon || 0) > 90) { eclater.dernierSon = t; if (!jouer('eclat-' + (1 + Math.floor(Math.random() * 2)), enChaine ? 0.55 : 0.85)) { son.boum(gros); son.crepite(); } } }
   if (e.type === 'doree') { lueur(DRAPEAU[0], 3); }
   lumiere.color.copy(e.pal[0]); lumiere.intensity = 60 * gros; lumiere.position.set(p.x, p.y, 4);
   lueur(e.pal[0], gros);
@@ -718,7 +799,7 @@ function eclater(e, enChaine = false) {
   if (now - chaineT < 900) chaineN++; else chaineN = 1;
   chaineT = now; chainePos = p.clone();
   const mult = Math.min(8, chaineN);
-  const base = e.type === 'reunion' ? 15 : EFFETS_FUSEES[e.type] ? 10 : e.type === 'doree' ? 25 : e.type === 'f1848' ? 40 : e.type === 'brillante' ? 8 : e.type === 'siffleur' ? 9 : e.type === 'tourbillon' ? 7 : e.type === 'crossette' ? 6 : e.type === 'rapide' ? 5 : e.type === 'petard' ? 3 : 2;
+  const base = e.type === 'kwelafe' ? 30 : e.type === 'commune' ? 15 : e.type === 'pyro' ? 10 : e.type === 'reunion' ? 15 : EFFETS_FUSEES[e.type] ? 10 : e.type === 'doree' ? 25 : e.type === 'f1848' ? 40 : e.type === 'brillante' ? 8 : e.type === 'siffleur' ? 9 : e.type === 'tourbillon' ? 7 : e.type === 'crossette' ? 6 : e.type === 'rapide' ? 5 : e.type === 'petard' ? 3 : 2;
   let multFx = 1;
   if (etat === 'jeu') { const sE = toScreen(p), dFx = fx.evenement('bonne', { x: sE.x, y: sE.y, couleur: '#' + e.pal[0].getHexString(), rapide: enChaine });
     if (!calme()) multFx = Math.min(3, dFx.multiplicateur || 1);
@@ -753,9 +834,10 @@ function echantillons(dessin, n, taille = 220, haut = taille) {
   return pts.slice(0, n);
 }
 // messages lumineux, écrits tels que fournis par KWélafé
-function message(txt, nom) { const nl = txt.split('|').length; return { nom: (nom || txt.replace(/\|/g, ' ')) + ' !', w: 440, h: 150 + (nl - 1) * 120, f: (g, W, H) => ecrireTrait(g, txt, W, H) }; }
+function message(txt, nom, coul) { const nl = txt.split('|').length; return { nom: (nom || txt.replace(/\|/g, ' ')) + ' !', w: 440, h: 150 + (nl - 1) * 120, f: (g, W, H) => ecrireTrait(g, txt, W, H, coul) }; }
 const DESSINS = {
   m1848: Object.assign(message('1848'), { nom: '1848 !' }),
+  mKwelafe: message('KWÉLAFÉ', 'Kwélafé', i => KW_COULEURS[i] || '#ffffff'),
   m974: message('974'), mLela: message('NOU LÉ LA', 'Nou lé la'), mSdni: message('SIN-DNI', 'Sin-Dni'), mBone: message('BONE ANÉ|ZOT TOUT', 'Bone ané zot tout'), mLarenyon: message('LARÉNYON', 'Larényon'), mOte: message('OTÉ', 'Oté'), mAzot: message('NOU ÈM AZOT'), mAou: message('MI YÈM AOU'),
   dodo: { nom: 'Le dodo !', f: (g, T) => { const s = T / 220; g.scale(s, s); g.lineWidth = 5;
     g.strokeStyle = '#c8c8d0'; g.beginPath(); g.ellipse(115, 125, 58, 48, 0, 0, 7); g.stroke();             // corps dodu
@@ -883,6 +965,7 @@ function finConstel(ok) {
   } else { if (!jouer('eteint', 0.7)) son.rate(); bandeau('Les étoiles se sont éteintes…', 1.8); }
   const c = constel; setTimeout(() => { c.els.forEach(e => e.remove()); if (constel === c) { constel = null; traceC(); } }, ok ? 700 : 300);
 }
+COMMUNES.forEach((c, i) => { const L0 = c.pal[0].clone().lerp(new THREE.Color('#ffffff'), 0.45), L1 = c.pal[1].clone().lerp(new THREE.Color('#ffffff'), 0.45); DESSINS['c' + i] = message(c.ciel, c.nom, k => '#' + (k % 2 ? L1 : L0).getHexString()); });   // couleurs éclaircies pour bien ressortir sur le ciel de nuit
 const FORMES = ['dodo', 'paille', 'hibiscus', 'vanille', 'reunion', 'cocotier', 'kaz', 'papillon', 'tortue', 'baleine', 'coq', 'avion'], MESSAGES = ['mBone', 'mSdni', 'mLela', 'mLarenyon', 'mOte', 'm974', 'mAzot', 'mAou'];
 function dessinCiel(x, y, cle, taille, n) {
   refletVerre(x, y, 0, new THREE.Color('#ffd27a'), 1.3);
@@ -898,6 +981,7 @@ function finDeNiveau() {
   phase = 'speciales'; phaseT = 0;
   const liste = [FORMES[Math.floor(Math.random() * FORMES.length)], MESSAGES[(niveauJeu - 1) % MESSAGES.length]];
   if (niveauJeu % 3 === 0) setTimeout(() => etat === 'jeu' && lancer('f1848'), 300);
+  if (niveauJeu % 4 === 0) setTimeout(() => etat === 'jeu' && lancer('kwelafe'), 900);
   if (niveauJeu % 2 === 0) liste.push(FORMES[Math.floor(Math.random() * FORMES.length)]);
   liste.forEach((cle, i) => setTimeout(() => { if (etat !== 'jeu') return; const e = lancer('brillante'); e.cle = cle; e.obj.position.x = (i - (liste.length - 1) / 2) * Math.min(3.2, viewW * 0.3); }, i * 650));
   setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; niveauJeu++; majNiveauHud(); lancerConstel(); }, liste.length * 650 + 1400);
@@ -958,6 +1042,53 @@ function feuSpecial(x, y, z, pal, forme, gros) {
     for (let i = 0; i < n; i++) { const u = rnd(-1, 1), a = rnd(0, 7), sq = Math.sqrt(1 - u * u), v = 5.2 * Math.sqrt(gros); etincelle(x, y, z, sq * Math.cos(a) * v, u * v, sq * Math.sin(a) * v * 0.8, i % 2 ? c0 : c1, 2.2, 190, { g: 1.6, frein: 0.96, trainee: true, dense: true }); }
   }
   for (let i = 0; i < 10; i++) etincelle(x, y, z, rnd(-1, 1), rnd(-1, 1), 0, tmpC.setRGB(1, 0.92, 0.8), 0.15, 80 * gros, { g: 0, frein: 0.9 });
+}
+// effets pyrotechniques classiques (définitions données par KWélafé)
+function feuPyro(x, y, z, pal, forme, gros = 1) {
+  const P_ = PETIT ? 0.65 : 1, c0 = pal[0], c1 = pal[1 % pal.length];
+  const boule = (n, v0, vie, taille, opts, coul) => { for (let i = 0; i < n; i++) { const u = rnd(-1, 1), a = rnd(0, 7), sq = Math.sqrt(1 - u * u), v = v0 * rnd(0.92, 1.05); etincelle(x, y, z, sq * Math.cos(a) * v, u * v, sq * Math.sin(a) * v * 0.8, coul ? coul(i) : c0, rnd(vie[0], vie[1]), taille, opts); } };
+  const eclair = (c, force) => { lumiere.color.copy(c); lumiere.intensity = 120 * force; lumiere.position.set(x, y, 4); lueur(c, force); refletVerre(x, y, z, c, force); };
+  if (forme === 'pivoine') {   // boule lumineuse qui s'éteint vite, sans traînée
+    boule(Math.round(260 * gros * P_), 5.2 * Math.sqrt(gros), [0.75, 1.05], 125, { g: 1.1, frein: 0.955 }, i => i % 5 ? c0 : c1);
+  } else if (forme === 'chrysantheme') {   // comme la pivoine, mais chaque étoile laisse une traînée
+    boule(Math.round(200 * gros * P_), 5.2 * Math.sqrt(gros), [1.5, 2.1], 115, { g: 1.6, frein: 0.965, trainee: true }, i => i % 4 ? c0 : c1);
+  } else if (forme === 'dahliaPro') {   // pivoine et chrysanthème ensemble, en gros calibre
+    feuPyro(x, y, z, [c0, c1], 'pivoine', gros * 1.7); setTimeout(() => feuPyro(x, y, z, [c1, c0], 'chrysantheme', gros * 1.35), 90); eclair(c0, 1.8); son.boum(2.6);
+  } else if (forme === 'palmier') {   // grosses comètes d'or, la montée a déjà laissé sa traînée
+    feuSpecial(x, y, z, [c0, new THREE.Color('#ffc24a')], 'palmierOr', gros * 1.1);
+  } else if (forme === 'crossettePro') {   // l'éclat projette quelques étoiles, puis chacune se sépare en 4
+    const n = 6, vv = 4.2 * Math.sqrt(gros);
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + rnd(-0.15, 0.15), vx = Math.cos(a) * vv, vy = Math.sin(a) * vv;
+      for (let j = 0; j < 4; j++) etincelle(x, y, z, vx * (1 - j * 0.06), vy * (1 - j * 0.06), 0, c0, 0.62, 120 - j * 15, { g: 1.2, frein: 0.965, trainee: true, dense: true });
+      setTimeout(() => { const t = 0.55, px = x + vx * t * 0.82, py = y + vy * t * 0.82 - 0.5 * 1.2 * t * t;
+        for (let q = 0; q < 4; q++) { const b = a + Math.PI / 4 + q * Math.PI / 2, w = 3 * Math.sqrt(gros); for (let j = 0; j < 3; j++) etincelle(px, py, z, Math.cos(b) * w * (1 - j * 0.07), Math.sin(b) * w * (1 - j * 0.07), 0, j ? c1 : tmpC.setRGB(1, 0.97, 0.9), rnd(1.0, 1.3), 110 - j * 15, { g: 1.4, frein: 0.962, trainee: j === 0, scint: true }); }
+        if (k % 2 === 0) son.pet(); }, 550);
+    }
+  } else if (forme === 'saturne') { feuSpecial(x, y, z, [c0, c1], 'saturne', gros);
+  } else if (forme === 'anneau') { feu(x, y, z, [c0, c1], 'anneau', gros);
+  } else if (forme === 'marron' || forme === 'marronTitane') {   // petite boule de lumière, surtout une forte détonation
+    const blanc = new THREE.Color('#fff6e0'); eclair(blanc, 2.2); secousse = Math.max(secousse, 0.9);
+    if (!jouer('boum-geant', 1)) son.boum(3); setTimeout(() => jouer('boum-gros', 0.6, 0.8), 140);
+    boule(Math.round(50 * P_), 2.2, [0.18, 0.32], 170, { g: 0, frein: 0.9 }, () => blanc);
+    for (let i = 0; i < 18; i++) fumee(x + rnd(-0.4, 0.4), y + rnd(-0.3, 0.4), z, rnd(110, 170), rnd(1.4, 2.2));
+    if (forme === 'marronTitane') {   // avec des étoiles de titane, blanches et crépitantes
+      boule(Math.round(190 * gros * P_), 6.2 * Math.sqrt(gros), [0.5, 0.95], 70, { g: 0.9, frein: 0.9, scint: true }, () => tmpC.setRGB(1, 1, rnd(0.88, 1)));
+      setTimeout(() => { for (let i = 0; i < 70 * P_; i++) { const a = rnd(0, 7), d = rnd(0.6, 2.6) * Math.sqrt(gros); etincelle(x + Math.cos(a) * d, y + Math.sin(a) * d - 0.3, z, 0, 0, 0, tmpC.setRGB(1, 1, 1), rnd(0.15, 0.35), rnd(50, 80), { g: 0, scint: true }); } son.crepite(); }, 260);
+    }
+  } else if (forme === 'kamuro' || forme === 'feuilles' || forme === 'queueCheval') { feuSpecial(x, y, z, forme === 'kamuro' ? [new THREE.Color('#ffc24a'), new THREE.Color('#e8f0ff')] : forme === 'feuilles' ? [new THREE.Color('#ffb030'), new THREE.Color('#ff7a1a')] : [c0, new THREE.Color('#ffc24a')], forme, gros * 1.1);
+  } else if (forme === 'saulePleureur') {   // étoiles qui brûlent longtemps et retombent loin du point d'éclat
+    const n = Math.round(130 * gros * P_), or = new THREE.Color('#ffc24a');
+    for (let i = 0; i < n; i++) { const u = rnd(-0.2, 1), a = rnd(0, 7), sq = Math.sqrt(1 - u * u), v = rnd(3.4, 4.6) * Math.sqrt(gros);
+      etincelle(x, y, z, sq * Math.cos(a) * v, u * v, sq * Math.sin(a) * v * 0.6, i % 3 ? or : c0, rnd(3.4, 4.4), rnd(85, 110), { g: 1.9, frein: 0.984, trainee: true, dense: true, scint: i % 4 === 0 }); }
+  } else if (forme === 'comete') {   // la comète éclate en une petite gerbe pailletée
+    feu(x, y, z, [new THREE.Color('#ffe0a0'), new THREE.Color('#ffffff')], 'crepitant', 0.7);
+  } else if (forme === 'paf') {   // pot à feu : plusieurs effets d'un coup, traînées et forte détonation
+    eclair(new THREE.Color('#ffb060'), 2); secousse = Math.max(secousse, 0.8); if (!jouer('boum-geant', 1)) son.boum(3);
+    feu(x, y, z, [c0, new THREE.Color('#ffffff')], 'crepitant', 1.1);
+    setTimeout(() => feuPyro(x, y, z, [c1, c0], 'crossettePro', 0.85), 150);
+    setTimeout(() => { feu(x, y + 0.3, z, [c0, c1], 'anneau', 1.25); son.boum(1.4); }, 420);
+    setTimeout(() => { feuSpecial(x, y, z, [new THREE.Color('#ffc24a'), c1], 'palmierOr', 1); jouer('boum-gros', 0.8); }, 700);
+  } else feu(x, y, z, pal, 'sphere', gros);
 }
 function feu(x, y, z, pal, forme, gros = 1) {
   refletVerre(x, y, z, pal[0], gros);
@@ -1058,6 +1189,7 @@ function majVies() {
 }
 function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); if (vies === 0) finPartie(); }
 function demarrer(m) {
+  communeNiv = 0; communeT = -1;
   audio(); mode = m; etat = 'jeu'; fx.regler({ mode: m === 'zen' ? 'trankil' : 'probleme' }); fx.reinitialiser(); fx.evenement('debut', { x: W / 2, y: H * 0.4 }); score = 0; vies = 3; temps = 0; prochain = 0.6; chaineN = 0; charge = 0; serie = 0; ralentis = 0; vents = 0; ralenti = 0; vent = 0; niveauJeu = 1; phase = 'actif'; phaseT = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
   stats = {}; etincPartie = 0; RECHARGE = 12 - save.amelio.meche * 2; if (constel) { constel.els.forEach(x => x.remove()); constel = null; traceC(); } cmd = []; cmdI = 0;
   record = calme() ? 0 : save.record; etoilesC = 0; eclatsC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
@@ -1090,12 +1222,13 @@ let ambiance = 2;
 function boucle() {
   const dt = Math.min(horloge.getDelta(), 0.05);
   if (etat === 'pause') { composer.render(); rendreVerre(); requestAnimationFrame(boucle); return; }
-  matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.032;
+  matP.uniforms.echelle.value = H * sr.ratio() / viewH * 0.032;
   if (etat === 'jeu') {
     charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (vent > 0) vent -= dt; majBonus();
     temps += dt; phaseT += dt;
     if (phase === 'speciales' && phaseT > 9) { phase = 'accalmie'; phaseT = 0; niveauJeu++; majNiveauHud(); lancerConstel(); }
-    if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
+    if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau();
+      if (communeNiv !== niveauJeu) { if (communeT < 0) communeT = rnd(3, Math.max(4, dureePhase() - 5)); if (phaseT > communeT) { lancer('commune'); communeNiv = niveauJeu; communeT = -1; } } }
     else if (phase === 'accalmie') { if (constel && !constel.fini && phaseT > dureeConstel()) finConstel(false); }
     if (phase === 'accalmie' && phaseT > dureeConstel() + 0.8) { phase = 'actif'; phaseT = 0; prochain = 0.2; bandeau('Niveau ' + niveauJeu + ' ! Ça repart', 1.6); if (!calme() && niveauJeu % 5 === 0) bouquetFinal(); }
   } else {
@@ -1120,6 +1253,8 @@ function boucle() {
       for (let k = 0; k < 5; k++) etincelle(m.x, m.y, m.z, rnd(-1.2, 1.2), rnd(-0.3, 1.6), 0, tmpC.setRGB(1, rnd(0.6, 0.95), rnd(0.2, 0.5)), rnd(0.18, 0.4), rnd(45, 80), { g: 2.2, scint: true }); if (Math.random() < 0.3) fumee(m.x, m.y + 0.1, m.z, 30, 0.8); }   // la mèche crépite
     else if (dangereux(e)) { if (Math.random() < 0.6) etincelle(p.x, p.y + 0.35, p.z, rnd(-.3, .3), rnd(.2, .6), 0, tmpC.setRGB(0.3, 0.3, 0.33), 0.9, 120, { g: -0.2, frein: 0.95 }); }
     else for (let k = 0; k < 2; k++) etincelle(bas.x, bas.y, bas.z, rnd(-.4, .4), rnd(-1.6, -0.6), 0, tmpC.setRGB(1, rnd(0.5, 0.8), 0.25), rnd(0.25, 0.5), rnd(40, 70), { g: 1, scint: true });
+    if (e.trainee && !e.eteinte) for (let k = 0; k < (e.effet === 'palmier' ? 3 : 5); k++) etincelle(p.x + rnd(-.06, .06), p.y - (e.obj.userData.boule ? 0.1 : 0.55), p.z, rnd(-.25, .25), rnd(-1.2, -0.3), 0, tmpC.setRGB(1, rnd(0.62, 0.85), rnd(0.25, 0.45)), rnd(0.6, 1.1), rnd(55, 85), { g: 0.7, frein: 0.97, scint: true });
+    if (e.obj.userData.boule) e.obj.userData.boule.scale.setScalar((e.effet === 'paf' ? 1.25 : 0.95) * rnd(0.88, 1.08));
     // une fusée qui arrive au sommet sans être touchée fait « pschitt »
     if (e.vy <= 0 && !e.eteinte) {
       e.eteinte = true; e.vrot = rnd(-4, 4);
@@ -1160,10 +1295,16 @@ $('rMus').value = S.mus * 100; $('rFx').value = S.fx * 100;
 $('rMus').oninput = e => { S.mus = e.target.value / 100; if (musG) musG.gain.value = S.mus; sauveS(); }; $('rFx').oninput = e => { S.fx = e.target.value / 100; if (fxG) fxG.gain.value = S.fx; sauveS(); };
 $('ouvrirSon').onclick = () => $('panSon').classList.add('on'); $('fermerSon').onclick = () => $('panSon').classList.remove('on'); $('ouvrirCredits').onclick = () => $('panCredits').classList.add('on'); $('fermerCredits').onclick = () => $('panCredits').classList.remove('on');
 majSon();
+const MODES_IMAGE = [['auto', 'Auto'], ['qualite', 'Qualité'], ['performance', 'Fluidité'], ['coupe', 'Coupée']];
+const majImage = () => { const m = MODES_IMAGE.find(x => x[0] === sr.etat().mode) || MODES_IMAGE[0]; $('bImage').textContent = m[1]; };
+$('bImage').onclick = () => { const i = MODES_IMAGE.findIndex(x => x[0] === sr.etat().mode); const m = MODES_IMAGE[(i + 1) % MODES_IMAGE.length]; sr.regler({ mode: m[0] }); try { localStorage.setItem('pp3_image', m[0]); } catch (e) {} majImage(); };
+majImage();
 $('btnSon').onclick = () => { sonCoupe = !sonCoupe; try { localStorage.setItem('pp2_son', sonCoupe ? 'non' : 'oui'); } catch (e) {} if (maitre) maitre.gain.value = sonCoupe ? 0 : 0.7; fx.regler({ sons: !sonCoupe }); majSon(); };
 const ALBUM = ['m1848', 'dodo', 'paille', 'hibiscus', 'vanille', 'reunion', 'cocotier', 'kaz', 'papillon', 'tortue', 'baleine', 'coq', 'avion', 'mBone', 'mSdni', 'mLela', 'mLarenyon', 'mOte', 'm974', 'mAzot', 'mAou'];
 function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.etinc} étincelle${save.etinc > 1 ? 's' : ''} ✨</b>`; $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.etinc < prix ? 'disabled' : ''}>${prix} ✨</button>` : '<span>✔</span>'}</div>`; }).join(''); $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.etinc >= a.prix[n]) { save.etinc -= a.prix[n]; save.amelio[a.id]++; sauver(); son.chaine(4); majAtelier(); } }); }
-function majCarnet() { $('album').innerHTML = `<p><b>Album du ciel : ${save.album.length}/${ALBUM.length}</b></p><p>` + ALBUM.map(k => save.album.includes(k) ? `🎆 ${DESSINS[k].nom.replace(' !', '')}` : '🔒 ?').join(' · ') + '</p>'; $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🎇 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
+function majCarnet() { $('album').innerHTML = `<p><b>Album du ciel : ${save.album.length}/${ALBUM.length}</b></p><p>` + ALBUM.map(k => save.album.includes(k) ? `🎆 ${DESSINS[k].nom.replace(' !', '')}` : '🔒 ?').join(' · ') + '</p>'
+    + `<p><b>Les 24 communes : ${save.communes.length}/24</b></p><p>` + COMMUNES.map(c => save.communes.includes(c.id) ? `🎇 ${c.nom}` : '🔒 ?').join(' · ') + '</p>'
+    + `<p><b>Effets d'artificier : ${save.effets.length}/${Object.keys(PYRO).length}</b></p><p>` + Object.keys(PYRO).map(k => save.effets.includes(k) ? `✨ ${PYRO[k][0]}` : '🔒 ?').join(' · ') + '</p>'; $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🎇 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
 function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 ✨'); }
 function pause() { if (etat !== 'jeu') return; etat = 'pause'; $('ecranPause').classList.remove('cache'); $('bonus').classList.remove('on'); if (actx) actx.suspend(); fx.pause(); }
 function reprendre() { if (etat !== 'pause') return; etat = 'jeu'; $('ecranPause').classList.add('cache'); $('bonus').classList.add('on'); if (actx) actx.resume(); fx.reprendre(); horloge.getDelta(); }
@@ -1185,7 +1326,7 @@ resize();
 majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
+if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
 </script>
 </body>
 </html>

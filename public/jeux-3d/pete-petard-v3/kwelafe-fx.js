@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.2 Lamèr
+ * KwFX — Directeur d'effets Kwélafé  v4.4 Nèt
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -122,6 +122,24 @@
  *   const ciel = fx.ciel3d({ THREE, scene, lune: { u: .7, v: .8, rayon: .035 }, nuages: .5 }) ; ciel.placer({...}) ; ciel.cadre(vHaut, vHorizon) ; ciel.maj(dt)
  *   ciel.lune(u, v, rayon) ; ciel.phase('croissant' | 'quartier' | 'pleine', halo) ; ciel.nuages(.4, { bande: .6, epaisseur: .1 }) ; ciel.eclair(couleur, force, u, v)   // les nuages s'allument avec les feux
  *   Le décor (image) doit avoir le ciel et la mer TRANSPARENTS : le moteur les dessine derrière.
+ *
+ * Nouveautés v4.4 « Nèt » (super-résolution, le principe du DLSS adapté aux jeux three.js du site) :
+ *   const sr = fx.superRes3d({ THREE, renderer, composer, camera })   // à créer après les passes du jeu (RenderPass, bloom, OutputPass), sans passe SMAA
+ *   dans resize : sr.taille(W, H)   // remplace renderer.setSize et composer.setSize
+ *   sr.ratio()   // pixels dessinés par pixel d'écran (taille des particules en points) ; sr.regler({ mode: 'auto' | 'qualite' | 'equilibre' | 'performance' | 'natif' | 'coupe', nettete: .55 }) ; sr.etat()
+ *   Le jeu dessine moins de pixels, le moteur reconstruit l'image en pleine définition, image après image, et s'adapte seul à l'appareil.
+ *   Particules rapides (étincelles, fumée) : fx.superRes3d({ ..., scene, renderPass, pleineDef: [points, fumee] })   // elles restent nettes, dessinées en pleine définition avant le bloom
+ *
+ * Nouveautés v4.3 « Sonotèk » (la sonothèque : tous les sons ElevenLabs des jeux Kwélafé, réutilisables partout) :
+ *   <script src="kwelafe-fx-sonotheque.js"><\/script> avant le moteur (catalogue) + dossier kwfx-sons/biblio/ (fichiers .mp3)
+ *   KwFX.init({ sonotheque: 'kwfx-sons/biblio/' })                     // où se trouvent les fichiers (facultatif si le dossier est à côté de la page)
+ *   fx.sonBiblio('pete-petard/boum-geant')                             // joue un son de la sonothèque (chargé à la demande)
+ *   fx.sonBiblio('plouf', { vol: .8, demi: 2, varier: true, retard: .1 })   // nom court accepté quand il n'y a pas d'ambiguïté
+ *   const pluie = fx.sonBiblio('meteo/pluie-tole', { boucle: true, fondu: 1 }) ; pluie.volume(.3, 2) ; pluie.arreter(1.5)
+ *   fx.prechargerSons(['koup-koup/juteux-1', 'koup-koup/juteux-2'])    // pour qu'ils partent sans délai
+ *   KwFX.sonotheque.chercher('pluie') ; KwFX.sonotheque.liste({ categorie: 'ambiance', groupe: 'pei' }) ; KwFX.sonotheque.categories() ; KwFX.sonotheque.groupes()
+ *   sonsPack: { bonne: 'biblio:enquetes/juste', erreur: 'biblio:enquetes/faux' }   // remplacer un son d'événement par un son de la sonothèque
+ *   Aucune voix dans la sonothèque : uniquement des bruitages, des ambiances et des musiques instrumentales.
  *
  * Conseils pour un nouveau jeu :
  *   KwFX.conseiller({ type: 'quiz', theme: 'volcan', public: 'enfant', mode: 'trankil' })
@@ -988,7 +1006,8 @@
     else if (global.KwFX_SONS) src = global.KwFX_SONS;
     this.attendus = Object.keys(src).length;
     Object.keys(src).forEach(function (n) {
-      fetch(src[n], self._abort ? { signal: self._abort.signal } : undefined).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      var u = src[n]; if (typeof u === 'string' && u.indexOf('biblio:') === 0) { u = self.urlBiblio(u.slice(7)); if (!u) return; }
+      fetch(u, self._abort ? { signal: self._abort.signal } : undefined).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
         .then(function (ab) {
           var c = self.contexteSilencieux(); if (!c) return;
           return new Promise(function (ok, ko) { c.decodeAudioData(ab, ok, ko); });
@@ -1015,6 +1034,92 @@
     g.gain.value = (opt.vol == null ? 1 : opt.vol) * (VOLUME_SONS[nom] || 0.7) * this.fx.opt.volume * this.fx.pub.son;
     s.connect(g); g.connect(c.destination); s.start(c.currentTime + (opt.retard || 0));
     return true;
+  };
+
+  /* ---- SONOTHÈQUE (v4.3 « Sonotèk ») ----
+   * Tous les bruitages, ambiances et musiques ElevenLabs des jeux Kwélafé, rangés par jeu (groupe) et par catégorie.
+   * Catalogue : window.KwFX_SONOTHEQUE (fichier kwelafe-fx-sonotheque.js, chargé avant le moteur) ou KwFX.sonotheque.definir(catalogue).
+   * Fichiers  : dossier kwfx-sons/biblio/ (option sonotheque: 'chemin/vers/biblio/' dans KwFX.init).
+   * Un son n'est téléchargé qu'au moment où le jeu le demande (ou avec fx.prechargerSons). Jamais de voix. */
+  var SONOTHEQUE = null, ORDRE_GROUPES = ['base', 'pei', 'meteo'];
+  var VOLUME_CATEGORIE = { musique: 0.45, ambiance: 0.5, reussite: 0.8, echec: 0.6, impact: 0.8, objets: 0.75, animaux: 0.6 };
+  function sonotheque() { return SONOTHEQUE || global.KwFX_SONOTHEQUE || { base: 'kwfx-sons/biblio/', sons: {}, groupes: {}, categories: {} }; }
+  function sansAccent(t) { t = String(t == null ? '' : t).toLowerCase(); return t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '') : t; }
+  /* « jeu/nom » ou nom court : le pack de base passe d'abord, puis l'ordre alphabétique des jeux */
+  function ficheSon(id) {
+    var S = sonotheque().sons; id = String(id || '').replace(/\.mp3$/, '');
+    if (S[id]) return id;
+    var t = Object.keys(S).filter(function (k) { return k.split('/')[1] === id; });
+    if (!t.length) return null;
+    t.sort(function (a, b) { var ga = ORDRE_GROUPES.indexOf(a.split('/')[0]), gb = ORDRE_GROUPES.indexOf(b.split('/')[0]); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a < b ? -1 : 1); });
+    return t[0];
+  }
+  function listeSons(q) {
+    var c = sonotheque(), S = c.sons; q = q || {};
+    var mots = q.texte ? sansAccent(q.texte).split(/\s+/).filter(Boolean) : [];
+    return Object.keys(S).filter(function (k) {
+      var e = S[k];
+      if (q.categorie && e.c !== q.categorie) return false;
+      if (q.groupe && e.g !== q.groupe) return false;
+      if (q.boucle != null && !!e.b !== !!q.boucle) return false;
+      if (q.dureeMax != null && e.d > q.dureeMax) return false;
+      if (!mots.length) return true;
+      var foin = sansAccent(k + ' ' + e.t + ' ' + ((c.groupes || {})[e.g] || '') + ' ' + ((c.categories || {})[e.c] || ''));
+      return mots.every(function (m) { return foin.indexOf(m) >= 0; });
+    }).map(function (k) { var e = S[k]; return { id: k, titre: e.t, groupe: e.g, jeu: (c.groupes || {})[e.g] || e.g, categorie: e.c, duree: e.d, boucle: !!e.b, fichier: e.f }; });
+  }
+  Sons.prototype.urlBiblio = function (id) {
+    var c = sonotheque(), k = ficheSon(id); if (!k) return null;
+    var b = this.fx.opt.sonotheque || c.base || '';
+    return (b ? String(b).replace(/\/?$/, '/') : '') + c.sons[k].f;
+  };
+  Sons.prototype.chargerBiblio = function (id) {
+    var self = this, k = ficheSon(id); if (!k || this.fx._detruit) return Promise.resolve(null);
+    this.biblio = this.biblio || {};
+    if (this.biblio[k]) return this.biblio[k];
+    if (!this._abort && global.AbortController) this._abort = new AbortController();
+    var p = fetch(this.urlBiblio(k), this._abort ? { signal: this._abort.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (ab) { var c = self.contexteSilencieux(); if (!c) return null; return new Promise(function (ok, ko) { c.decodeAudioData(ab, ok, ko); }); })
+      .catch(function () { if (self.biblio) delete self.biblio[k]; return null; });
+    this.biblio[k] = p; return p;
+  };
+  Sons.prototype.joueBiblio = function (id, opt) {
+    var self = this, k = ficheSon(id); opt = opt || {};
+    var h = { id: k, pret: false, fini: false, _arrete: false, _s: null, _g: null, _v: 0,
+      /* arreter(1.5) : s'éteint en fondu sur 1,5 seconde */
+      arreter: function (fondu) {
+        h._arrete = true; var s = h._s, g = h._g, c = self.ctx; if (!s || !c || c.state === 'closed') return h;
+        try {
+          if (fondu > 0) { var t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0002, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + fondu); s.stop(t + fondu + 0.03); }
+          else s.stop();
+        } catch (e) {}
+        return h;
+      },
+      /* volume(.3, 2) : glisse vers 30 % du volume en 2 secondes */
+      volume: function (v, duree) {
+        h._vol = v; var g = h._g, c = self.ctx; if (!g || !c || c.state === 'closed') return h;
+        var cible = Math.max(0.0001, v * self.fx.opt.volume * self.fx.pub.son), t = c.currentTime;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(cible, t + Math.max(0.02, duree || 0.05));
+        return h;
+      } };
+    if (!k) { h.fini = true; return h; }
+    var fiche = sonotheque().sons[k];
+    this.chargerBiblio(k).then(function (buf) {
+      if (!buf || h._arrete || self.fx._detruit) { h.fini = true; return; }
+      var c = self.pret(); if (!c) { h.fini = true; return; }
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = !!opt.boucle;
+      var demi = (opt.demi || 0) + (opt.varier ? hasard(-0.6, 0.6) : 0);
+      s.playbackRate.value = Math.pow(2, demi / 12);
+      var vol = h._vol != null ? h._vol : (opt.vol == null ? (VOLUME_CATEGORIE[fiche.c] || 0.7) : opt.vol);
+      var v = Math.max(0.0002, vol * self.fx.opt.volume * self.fx.pub.son);
+      var t = c.currentTime + (opt.retard || 0), f = opt.fondu == null ? (opt.boucle ? 0.6 : 0) : opt.fondu;
+      if (f > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + f); } else g.gain.value = v;
+      s.connect(g); g.connect(c.destination);
+      s.onended = function () { h.fini = true; if (opt.onFin && !self.fx._detruit) opt.onFin(); };
+      s.start(t); h._s = s; h._g = g; h._v = v; h.pret = true;
+    });
+    return h;
   };
   /* accents sonores propres à chaque thème, joués sur les grands moments */
   var ACCENTS = { lagon: 'bulles', volcan: 'volcan', oiseaux: 'oiseau', flore: 'vent', fruits: 'vent', noel: 'eclat' };
@@ -1061,7 +1166,7 @@
     this._vie = new VieFX(); var _kwVie = this._vie;
     this.opt = {
       theme: opt.theme || 'reunion', public: opt.public || 'enfant', mode: opt.mode || 'trankil',
-      support: opt.support || 'web', sons: opt.sons !== false, volume: opt.volume == null ? 1 : opt.volume,
+      support: opt.support || 'web', sons: opt.sons !== false, sonotheque: opt.sonotheque || null, volume: opt.volume == null ? 1 : opt.volume,
       messages: opt.messages !== false, bonusRares: opt.bonusRares !== false, ambiance: !!opt.ambiance,
       secousses: opt.secousses !== false, manga: opt.manga == null ? null : opt.manga, jeu: opt.jeu || null, collection: opt.collection !== false,
       onHitStop: opt.onHitStop || null, cibleScore: opt.cibleScore || null, onArrivee: opt.onArrivee || null, rendu: opt.rendu || 'auto', bloom: opt.bloom == null ? null : opt.bloom, onDecision: opt.onDecision || null, zoneShake: opt.zoneShake || null,
@@ -1308,6 +1413,10 @@
     var f = this.opt.sonsEvenements; if (f && f.indexOf(nom) < 0 && !(nom === 'erreurGrave' && f.indexOf('erreur') >= 0)) return; // le jeu choisit les sons qu'il laisse à KwFX
     this.audio.joue(nom, this.e.serie);
   };
+  /* v4.3 : un son de la sonothèque, par son identifiant « jeu/nom » (ou son nom court).
+   * Rend une poignée : .arreter(fondu) et .volume(v, duree). Fonctionne même avec sons: false (le jeu garde la main sur ses sons). */
+  Directeur.prototype.sonBiblio = function (id, o) { return this.audio.joueBiblio(id, o); };
+  Directeur.prototype.prechargerSons = function (ids) { var a = this.audio; return Promise.all([].concat(ids || []).map(function (i) { return a.chargerBiblio(i); })).then(function (r) { return r.filter(Boolean).length; }); };
   Directeur.prototype.secousse = function (k) { var _kwVie = this._vie;
     if (!this.opt.secousses || !this.pub.secousse) return;
     var cible = this.cibleEcran();
@@ -1406,7 +1515,7 @@
   Directeur.prototype.detruire = function () {
     if (this._detruit) return; this._detruit = true; this.enPause = true;
     this._vie.detruire();
-    if (this.audio) { if (this.audio._abort) this.audio._abort.abort(); if (this.audio.ctx && this.audio.ctx.state !== 'closed') promesseAudio(this.audio.ctx.close()); this.audio.ctx = null; this.audio.tampons = {}; }
+    if (this.audio) { if (this.audio._abort) this.audio._abort.abort(); if (this.audio.ctx && this.audio.ctx.state !== 'closed') promesseAudio(this.audio.ctx.close()); this.audio.ctx = null; this.audio.tampons = {}; this.audio.biblio = {}; }
     if (this.particules) { var m = this.particules; m.actif = false; m.n = 0; m.ambiances = []; Object.keys(m).forEach(function (k) { if (ArrayBuffer.isView(m[k])) m[k] = null; }); m.rendu = null; }
     this._ciel = this._prof = this._profStop = this._ondeSvg = null;
     this._mus = this._sonMeteo = this._eau = this._voute = this._brumes = this._sable = this._rt = this._foyer = this._scene = this._ml = this._mlCles = null;
@@ -5923,6 +6032,9 @@
       v: function (a) { return EVTS_OUTIL.indexOf(a.type) < 0 ? '« type » doit valoir : ' + EVTS_OUTIL.join(', ') : null; }, f: function (fx, a) { return fx.evenement(a.type, a); } },
     joue: { d: 'Joue un effet précis de la bibliothèque (KwFX.effets) ou un effet manga', p: { nom: 'texte*', x: 'nombre', y: 'nombre', intensite: 'nombre', couleur: 'couleur', texte: 'texte', duree: 'nombre', type: 'texte' },
       v: function (a) { return !EFFETS[a.nom] && ['secousse', 'flash', 'halo', 'banniere', 'texte', 'ralenti', 'lignes', 'impact', 'hitstop', 'onomatopee', 'aura', 'plan', 'aberration', 'transition'].indexOf(a.nom) < 0 ? 'effet inconnu « ' + a.nom + ' » (voir KwFX.effets)' : null; }, f: function (fx, a) { return fx.joue(a.nom, a); } },
+    sonBiblio: { d: 'Joue un son de la sonothèque (identifiant « jeu/nom », voir KwFX.sonotheque.chercher)', p: { nom: 'texte*', vol: 'nombre', demi: 'nombre', retard: 'nombre', boucle: 'booleen', fondu: 'nombre', cle: 'texte' }, v: function (a) { return !ficheSon(a.nom) ? 'son inconnu dans la sonothèque « ' + a.nom + ' » (voir KwFX.sonotheque.chercher)' : null; },
+      f: function (fx, a) { var h = fx.sonBiblio(a.nom, a); if (a.cle) { var t = fx._sonsCles = fx._sonsCles || {}; if (t[a.cle]) t[a.cle].arreter(0.3); t[a.cle] = h; } return h; } },
+    arreterSon: { d: 'Arrête un son de la sonothèque lancé avec une clé', p: { cle: 'texte*', fondu: 'nombre' }, f: function (fx, a) { var t = fx._sonsCles || {}; if (t[a.cle]) { t[a.cle].arreter(a.fondu == null ? 0.5 : a.fondu); delete t[a.cle]; } } },
     son: { d: 'Joue un bruitage du pack', p: { nom: 'texte*' }, v: function (a) { return NOMS_SONS.indexOf(a.nom) < 0 ? 'son inconnu « ' + a.nom + ' » (voir KwFX.nomsSons)' : null; }, f: function (fx, a) { return fx.son(a.nom); } },
     meteo: { d: 'Change la météo péi ; sans nom, le beau temps revient', p: { nom: 'texte', force: 'nombre' }, v: function (a) { return a.nom && !METEOS[a.nom] ? 'météo inconnue « ' + a.nom + ' »' : null; }, f: function (fx, a) { return fx.meteo(a.nom || null, { force: a.force }); } },
     heure: { d: 'Fait glisser la lumière vers une heure du jour', p: { nom: 'texte*' }, v: function (a) { return !HEURES[a.nom] ? '« nom » doit valoir : ' + Object.keys(HEURES).join(', ') : null; }, f: function (fx, a) { return fx.heure(a.nom); } },
@@ -6015,7 +6127,7 @@
    * 8. API PUBLIQUE
    * ==================================================================== */
   var KwFX = {
-    version: '4.2', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.4', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6238,7 +6350,7 @@
   var GLSL_MER = [
     'precision highp float;',
     '#define NB_ONDES 6',
-    'uniform sampler2D tReflet; uniform vec2 uRes; uniform float uLigne, uT, uK, uAgit, uReflet, uAspect, uScint;',
+    'uniform sampler2D tReflet; uniform vec2 uRes, uDecal; uniform float uFin, uLigne, uT, uK, uAgit, uReflet, uAspect, uScint;',
     'uniform vec3 uFond, uBrume, uEclair; uniform vec4 uOndes[NB_ONDES];',
     GLSL_BRUIT,
     // coordonnées « au sol » : loin = serré, près = large (perspective d\'un plan d\'eau)
@@ -6246,9 +6358,9 @@
     'float kwHaut(vec2 g, float a1, float a2, float a3){',
     '  return kwN(g + vec2(uT * 0.35, uT * 0.55)) * 0.55 * a1 + kwN(g * 2.7 + vec2(-uT * 0.5, uT * 0.9)) * 0.30 * a2 + kwN(g * 6.1 + vec2(uT * 0.8, -uT * 1.3)) * 0.15 * a3; }',
     'void main(){',
-    '  vec2 s = gl_FragCoord.xy / uRes; vec3 sol = kwSol(s); float dd = sol.z, z = sol.y; vec2 g = sol.xy * 14.0;',
+    '  vec2 s = (gl_FragCoord.xy + uDecal) / uRes; vec3 sol = kwSol(s); float dd = sol.z, z = sol.y; vec2 g = sol.xy * 14.0;',
     // on efface les vagues trop fines pour l\'écran (sinon ça fourmille au loin)
-    '  float fy = 14.0 * z * z / (max(uLigne, 0.001) * uRes.y);',
+    '  float fy = 14.0 * z * z / (max(uLigne, 0.001) * uRes.y * uFin);',   // uFin : la super-résolution reconstruit les vagues plus fines que les pixels dessinés
     '  float a1 = clamp(0.7 / fy, 0.0, 1.0), a2 = clamp(0.7 / (fy * 2.7), 0.0, 1.0), a3 = clamp(0.7 / (fy * 6.1), 0.0, 1.0);',
     '  float e = 0.16, h0 = kwHaut(g, a1, a2, a3);',
     '  vec2 pente = vec2(kwHaut(g + vec2(e, 0.0), a1, a2, a3) - h0, kwHaut(g + vec2(0.0, e), a1, a2, a3) - h0) / e;',
@@ -6287,12 +6399,14 @@
     var cible = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
     var ondes = []; for (var i = 0; i < 6; i++) ondes.push(new T.Vector4(0, 0, 0, 0));
     var U = {
-      tReflet: { value: cible.texture }, uRes: { value: new T.Vector2(1, 1) }, uLigne: { value: 0.4 }, uT: { value: 0 }, uK: { value: 1 },
+      tReflet: { value: cible.texture }, uRes: { value: new T.Vector2(1, 1) }, uDecal: { value: new T.Vector2(0, 0) }, uFin: { value: 1 }, uLigne: { value: 0.4 }, uT: { value: 0 }, uK: { value: 1 },
       uAgit: { value: o.agitation == null ? 1 : o.agitation }, uReflet: { value: o.reflet == null ? 1 : o.reflet }, uScint: { value: o.scintillement == null ? 1 : o.scintillement }, uAspect: { value: 1 },
       uFond: { value: new T.Color(o.fond || '#050d24') }, uBrume: { value: new T.Color(o.brume || '#1b2a55') }, uEclair: { value: new T.Color(0, 0, 0) }, uOndes: { value: ondes }
     };
     var mat = new T.ShaderMaterial({ uniforms: U, vertexShader: GLSL_SOMMET, fragmentShader: GLSL_MER, depthWrite: false });
     var mesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; mesh.renderOrder = o.ordre == null ? -2 : o.ordre; scene.add(mesh);
+    /* v4.4 : la mer se cale sur la taille réelle de l'image en cours de dessin (super-résolution, cible de rendu du jeu) */
+    mesh.onBeforeRender = function (r) { var ci = r.getRenderTarget(); if (ci && ci !== cible) U.uRes.value.set(ci.width, ci.height); var d = self._sr ? self._sr.decalage() : null; U.uDecal.value.set(d ? d.x : 0, d ? -d.y : 0); U.uFin.value = d && self._sr.echelle() < 1 ? Math.min(1.6, 1 / self._sr.echelle()) : 1; };
     var haut = 0, zPlan = 0, compression = o.compression || 0, eclairF = 0, eclairC = new T.Color(0, 0, 0), tmp = new T.Vector3(), taille = new T.Vector2(), dernier = 0, iOnde = 0, cacher = o.cacher || [];
     var mer = {
       mesh: mesh, cible: cible, uniforms: U,
@@ -6315,13 +6429,14 @@
         U.uT.value += dt;
         for (var k = 0; k < ondes.length; k++) if (ondes[k].w > 0) { ondes[k].z += dt; if (ondes[k].z > 3.2) ondes[k].w = 0; }
         eclairF *= Math.pow(0.03, dt); U.uEclair.value.copy(eclairC).multiplyScalar(Math.min(2.5, eclairF));
-        rd.getDrawingBufferSize(taille); U.uRes.value.copy(taille); U.uAspect.value = taille.x / Math.max(1, taille.y);
+        rd.getDrawingBufferSize(taille); if (self._sr) taille.multiplyScalar(self._sr.echelle()).round(); U.uRes.value.copy(taille); U.uAspect.value = taille.x / Math.max(1, taille.y);
         var lw = Math.max(2, Math.round(taille.x * ech)), lh = Math.max(2, Math.round(taille.y * ech)); if (cible.width !== lw || cible.height !== lh) cible.setSize(lw, lh);
         tmp.set(cam.position.x * 0.6, haut, zPlan).project(cam); var L = borne((tmp.y + 1) / 2, 0.02, 0.98); U.uLigne.value = L;
         // tout le ciel doit tenir dans l'eau visible : on tasse un peu le reflet si la mer est basse à l'écran
         U.uK.value = compression || borne(0.9 * (1 - L) / L, 1, 2.6);
         var av = rd.getRenderTarget(), i2; mesh.visible = false; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = false;
-        rd.setRenderTarget(cible); rd.clear(); rd.render(scene, cam); rd.setRenderTarget(av);
+        var mkR = cam.layers.mask; cam.layers.enableAll();   // v4.4 : les calques nets (étincelles) se reflètent aussi
+        rd.setRenderTarget(cible); rd.clear(); rd.render(scene, cam); rd.setRenderTarget(av); cam.layers.mask = mkR;
         mesh.visible = true; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = true;
       },
       detruire: function () { if (mort) return; mort = true; scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); cible.dispose(); }
@@ -6336,9 +6451,9 @@
     'uniform vec2 uLune, uEclairPos; uniform vec3 uEclair, uLuneC, uVille, uLuneDir; uniform float uLuneHalo; uniform vec3 uC[6]; uniform float uS[6];',
     GLSL_BRUIT,
     'vec3 kwDegrade(float t){ vec3 c = uC[0]; for (int i = 1; i < 6; i++) c = mix(c, uC[i], clamp((t - uS[i - 1]) / max(1e-4, uS[i] - uS[i - 1]), 0.0, 1.0)); return c; }',
-    'float kwEtoiles(vec2 p, float n, float seuil){ vec2 q = p * n, id = floor(q); float h = kwH(id); if (h < seuil) return 0.0;',
-    '  vec2 c = id + 0.5 + (vec2(kwH(id + 3.1), kwH(id + 7.7)) - 0.5) * 0.7; float d = length(q - c);',
-    '  return smoothstep(0.11, 0.0, d) * (0.45 + 0.55 * sin(uT * (0.8 + h * 3.0) + h * 60.0)) * (0.5 + (h - seuil) / (1.0 - seuil)); }',
+    'float kwEtoiles(vec2 p, float n, float seuil){ vec2 q = p * n, id = floor(q); float pe = max(fwidth(q.x), fwidth(q.y)); float h = kwH(id); if (h < seuil) return 0.0;',
+    '  vec2 c = id + 0.5 + (vec2(kwH(id + 3.1), kwH(id + 7.7)) - 0.5) * 0.7; float d = length(q - c), r = clamp(1.25 * pe, 0.11, 0.3);',
+    '  return smoothstep(r, 0.0, d) * (0.11 / r) * (0.45 + 0.55 * sin(uT * (0.8 + h * 3.0) + h * 60.0)) * (0.5 + (h - seuil) / (1.0 - seuil)); }',
     'void main(){',
     '  vec2 p = vec2(vUv.x * uAspect, vUv.y); float t = clamp((uHaut - vUv.y) / max(1e-4, uHaut - uHorizon), 0.0, 1.0);',
     '  vec3 ciel = kwDegrade(t), col = ciel;',
@@ -6399,5 +6514,254 @@
     return ciel;
   };
 
+  /* ======================================================================
+   * 10. SUPER-RÉSOLUTION 3D (v4.4 « Nèt ») : pour les jeux three.js
+   *    Le principe du DLSS des cartes graphiques (et de la super-résolution d'Unreal Engine), adapté au web :
+   *    le jeu dessine MOINS de pixels, en décalant très légèrement la caméra à chaque image ;
+   *    le moteur additionne les images successives pour reconstruire une image pleine définition,
+   *    puis lui redonne du piqué. Résultat : image plus nette, contours lisses, jeu plus fluide.
+   *    fx.superRes3d({ THREE, renderer, composer, camera }) ajoute ses deux passes au compositeur du jeu.
+   *    Il remplace la passe d'anticrénelage (SMAA, FXAA) : ne pas en ajouter.
+   * ==================================================================== */
+  var SR_ECHELLES = [1, 0.77, 0.67, 0.59, 0.5];
+  var SR_MODES = { natif: 0, ultra: 1, qualite: 2, equilibre: 3, performance: 4 };
+  var SR_NOMS = ['natif', 'ultra', 'qualite', 'equilibre', 'performance'];
+  var GLSL_SR_SOMMET = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  /* accumulation : l'image du moment (petite, décalée) vient compléter l'image déjà reconstruite (grande) */
+  var GLSL_SR_CUMUL = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tCourant, tHistoire; uniform vec2 uTaille, uJit, uSeuil; uniform float uBase, uAttaque, uNeuf;',
+    'float kwL(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
+    'uniform float uHdr;',
+    'vec3 kwT(vec3 c){ return uHdr > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b))) : c; }',
+    'void main(){',
+    '  vec2 uv = vUv + uJit, px = 1.0 / uTaille;',
+    // voisinage complet 3 x 3 de l\'image du moment : moyenne, écart, minimum, maximum
+    '#define KW_V(o) kwT(texture2D(tCourant, uv + (o) * px).rgb)',
+    '  vec3 c = KW_V(vec2(0.0)), a1 = KW_V(vec2(1.0, 0.0)), a2 = KW_V(vec2(-1.0, 0.0)), a3 = KW_V(vec2(0.0, 1.0)), a4 = KW_V(vec2(0.0, -1.0));',
+    '  vec3 d1 = KW_V(vec2(1.0, 1.0)), d2 = KW_V(vec2(-1.0, 1.0)), d3 = KW_V(vec2(1.0, -1.0)), d4 = KW_V(vec2(-1.0, -1.0));',
+    '  vec3 croix = a1 + a2 + a3 + a4, moy5 = (c + croix) * 0.2;',
+    '  vec3 mn = min(min(min(c, a1), min(a2, a3)), min(min(a4, d1), min(min(d2, d3), d4))), mx = max(max(max(c, a1), max(a2, a3)), max(max(a4, d1), max(max(d2, d3), d4)));',
+    '  vec3 m1 = (c + croix + d1 + d2 + d3 + d4) / 9.0, m2 = (c*c + a1*a1 + a2*a2 + a3*a3 + a4*a4 + d1*d1 + d2*d2 + d3*d3 + d4*d4) / 9.0;',
+    '  vec3 sig = sqrt(max(m2 - m1 * m1, 0.0));',
+    '  vec3 bmn = max(mn, m1 - 1.25 * sig), bmx = min(mx, m1 + 1.25 * sig);',   // boîte serrée : supprime croix et traînées autour des étincelles
+    '  vec3 h = texture2D(tHistoire, vUv).rgb;',
+    // a-t-on vraiment bougé ici ? (le simple décalage de caméra ne compte pas)
+    '  float bouge = smoothstep(uSeuil.x, uSeuil.y, abs(kwL(moy5) - kwL(h)) / (kwL(mx) - kwL(mn) + 0.015));',
+    '  float fantome = max(smoothstep(0.02, 0.08, kwL(h) - kwL(mx)), smoothstep(0.02, 0.08, kwL(mn) - kwL(h)));',
+    // immobile : on garde tout le détail accumulé (boîte large) ; en mouvement : boîte serrée
+    '  vec3 hl = clamp(h, mn - 0.02, mx + 0.02), hs = clamp(h, bmn, bmx);',
+    '  h = mix(mix(h, hl, fantome), hs, bouge);',
+    '  vec2 f = fract(uv * uTaille - 0.5), dd = min(f, 1.0 - f);',
+    '  float a = uBase * (0.45 + 1.35 * (1.0 - clamp(length(dd) * 1.6, 0.0, 1.0)));',
+    '  a = mix(a, uAttaque, smoothstep(0.03, 0.25, kwL(c) - kwL(h)));',
+    '  a = max(a, bouge * 0.35);',   // ce qui bouge suit l\'image du moment plus vite
+    '  gl_FragColor = vec4(mix(h, c, clamp(max(a, uNeuf), 0.0, 1.0)), 1.0);',
+    '}'
+  ].join('\n');
+  /* netteté adaptative au contraste : redonne du piqué sans halo ni grain */
+  var GLSL_SR_NET = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tImage; uniform vec2 uPx; uniform float uNettete, uHdr;',
+    'float kwH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'void main(){',
+    '  vec3 e = clamp(texture2D(tImage, vUv).rgb, 0.0, 1.0);',
+    '  vec3 b = clamp(texture2D(tImage, vUv - vec2(0.0, uPx.y)).rgb, 0.0, 1.0), d = clamp(texture2D(tImage, vUv - vec2(uPx.x, 0.0)).rgb, 0.0, 1.0);',
+    '  vec3 f = clamp(texture2D(tImage, vUv + vec2(uPx.x, 0.0)).rgb, 0.0, 1.0), h = clamp(texture2D(tImage, vUv + vec2(0.0, uPx.y)).rgb, 0.0, 1.0);',
+    '  vec3 mn4 = min(min(b, d), min(f, h)), mx4 = max(max(b, d), max(f, h));',
+    '  vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-4), hitMax = (1.0 - max(mx4, e)) / (4.0 * mn4 - 4.0 - 1e-4);',
+    '  vec3 lobeRGB = max(-hitMin, hitMax);',
+    '  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * uNettete * (1.0 - 0.7 * smoothstep(0.6, 0.95, max(e.r, max(e.g, e.b))));',
+    '  vec3 col = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);',
+    '  if (uHdr > 0.5) { col = max(col, 0.0); col = col / max(1.0 - max(col.r, max(col.g, col.b)), 0.002); }',   // retour à l\'image HDR (le bloom et la mise en tons viennent après)
+    '  else col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+  function srHalton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+
+  Directeur.prototype.superRes3d = function (o) {
+    o = o || {}; var T = o.THREE, rd = o.renderer, comp = o.composer, cam = o.camera, self = this;
+    if (!T || !rd || !comp || !cam) throw new Error('KwFX.superRes3d : il faut THREE, renderer, composer et camera');
+    var pr = profil(), mobile = pr.mobile || pr.tablette, mort = false;
+    var sortieMax = o.ratioMax || 2.5, bride = 9, sortie = 1, idx = 2, depart = 2, mode = 'auto', actif = true;
+    var nettete = o.nettete == null ? 0.55 : o.nettete, ipsCible = o.ips || 60;
+    var Wc = 0, Hc = 0, image = 0, neuf = 1, jx = 0, jy = 0;
+    var tI = new T.Vector2(1, 1), tS = new T.Vector2(1, 1);
+    var typeH = T.HalfFloatType; try { if (comp.renderTarget1 && comp.renderTarget1.texture) typeH = comp.renderTarget1.texture.type; } catch (e) {}
+    var optH = { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+    var hA = new T.WebGLRenderTarget(4, 4, optH), hB = new T.WebGLRenderTarget(4, 4, optH);
+    var Uc = { tCourant: { value: null }, tHistoire: { value: null }, uTaille: { value: new T.Vector2(1, 1) }, uJit: { value: new T.Vector2(0, 0) }, uBase: { value: o.memoire == null ? 0.1 : o.memoire }, uAttaque: { value: 0.85 }, uNeuf: { value: 1 }, uHdr: { value: 0 }, uSeuil: { value: new T.Vector2(0.45, 1.2) } };
+    var Un = { tImage: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uNettete: { value: nettete }, uHdr: { value: 0 } };
+    var optM = { depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false };
+    var matC = new T.ShaderMaterial({ uniforms: Uc, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_CUMUL, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var matN = new T.ShaderMaterial({ uniforms: Un, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_NET, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var sceneQ = new T.Scene(), camQ = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2), matC); quad.frustumCulled = false; sceneQ.add(quad);
+    /* adaptation : on mesure la fluidité et on règle seul le nombre de pixels dessinés */
+    var tPrec = 0, somme = 0, nb = 0, mauvais = 0, bons = 0, attente = 10, plancher = 99, ipsNiv = [], verif = false, depuisMontee = 99, ips = 0;
+
+    function echelle() { return actif ? SR_ECHELLES[idx] : 1; }
+    function choisir() {
+      bride = 9; sortie = Math.min(global.devicePixelRatio || 1, sortieMax);
+      actif = mode !== 'coupe';
+      depart = SR_MODES[mode] != null ? SR_MODES[mode] : 0;   // Auto : pleine définition lissée ; le moteur ne baisse la définition que si le jeu ralentit
+      idx = depart; mauvais = bons = 0; attente = 10; plancher = 99; ipsNiv = []; verif = false;
+    }
+    function appliquer() {
+      if (!Wc || mort) return;
+      if (rd.getPixelRatio() !== sortie) rd.setPixelRatio(sortie);
+      rd.setSize(Wc, Hc, false);
+      comp.setPixelRatio(calques ? sortie : sortie * echelle()); comp.setSize(Wc, Hc);
+    }
+    function mesurer() {
+      var t = global.performance.now(), d = t - tPrec; tPrec = t;
+      if (!(d > 0 && d < 100)) return;
+      somme += d; nb++; if (nb < 90) return;
+      var moy = somme / nb, cible = 1000 / ipsCible; somme = nb = 0; ips = Math.round(1000 / moy); depuisMontee++;
+      if (mode !== 'auto' || !actif) return;
+      // si baisser la définition n'a rien fait gagner (appareil limité ailleurs), on revient et on s'arrête là
+      ipsNiv[idx] = ips;
+      if (idx > 0 && ipsNiv[idx - 1] && ips < ipsNiv[idx - 1] * 1.04 && verif) { verif = false; plancher = idx - 1; idx--; appliquer(); return; }
+      verif = false;
+      if (moy > cible * 1.22) {
+        bons = 0; if (++mauvais < 2) return; mauvais = 0;
+        if (depuisMontee < 5) attente = Math.min(80, attente * 2);   // la dernière montée était de trop : on attendra plus longtemps
+        if (idx >= plancher) return;
+        if (idx < SR_ECHELLES.length - 1 && sortie * SR_ECHELLES[idx + 1] >= 1) { idx++; verif = true; appliquer(); }
+        else if (sortie > 1.5) { bride = sortie = Math.max(1.5, sortie - 0.5); while (idx > 0 && sortie * SR_ECHELLES[idx] < 1) idx--; appliquer(); }
+        else if (idx < SR_ECHELLES.length - 1) { idx++; verif = true; appliquer(); }
+      } else {
+        mauvais = 0; bons = moy < cible * 1.08 ? bons + 1 : 0;
+        if (bons >= attente && idx > depart) { idx--; bons = 0; depuisMontee = 0; appliquer(); }
+      }
+    }
+    /* première passe : décale la caméra d'une fraction de pixel, différente à chaque image */
+    var passeDecalage = {
+      enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-decalage',
+      setSize: function () {}, dispose: function () {},
+      render: function () {
+        if (!actif || mort) { jx = jy = 0; return; }
+        image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5;
+        cam.setViewOffset(tI.x, tI.y, jx, jy, tI.x, tI.y);
+      }
+    };
+    /* dernière passe : reconstruit l'image en pleine définition, puis lui redonne du piqué */
+    var passeFinale = {
+      enabled: true, needsSwap: true, clear: false, renderToScreen: false, kwfx: 'superRes-finale',
+      setSize: function (w, h) { tI.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+      dispose: function () {},
+      render: function (r, ecriture, lecture) {
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();   // la caméra est rendue au jeu, bien droite
+        var jx0 = jx, jy0 = jy; jx = jy = 0;
+        r.getDrawingBufferSize(tS);
+        if (hA.width !== tS.x || hA.height !== tS.y) { hA.setSize(tS.x, tS.y); hB.setSize(tS.x, tS.y); neuf = 1; }
+        var av = r.autoClear; r.autoClear = false;
+        Uc.tCourant.value = lecture.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lecture.width, lecture.height);
+        Uc.uJit.value.set(-jx0 / lecture.width, jy0 / lecture.height); Uc.uNeuf.value = actif ? neuf : 1;
+        quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+        Un.tImage.value = hB.texture; Un.uPx.value.set(1 / tS.x, 1 / tS.y); Un.uNettete.value = actif ? nettete : 0;
+        quad.material = matN; r.setRenderTarget(this.renderToScreen ? null : ecriture); r.render(sceneQ, camQ);
+        r.autoClear = av;
+        var tmp = hA; hA = hB; hB = tmp; neuf = 0;
+        mesurer();
+      }
+    };
+    /* mode « calques nets » (option pleineDef) : la scène est dessinée en basse définition et reconstruite AVANT le bloom,
+       puis les objets listés (étincelles, fumée, particules rapides) sont dessinés en pleine définition par-dessus.
+       Comme dans les grands moteurs : les particules ne passent pas par la reconstruction, elles restent rondes et nettes. */
+    var calques = o.pleineDef && o.pleineDef.length ? o.pleineDef : null, rp = o.renderPass || null, sceneJ = o.scene || (rp && rp.scene);
+    var COUCHE = 31, cibleBasse = null;
+    if (calques) {
+      if (!sceneJ) throw new Error('KwFX.superRes3d : avec pleineDef, il faut scene (ou renderPass)');
+      calques.forEach(function (ob) { ob.traverse(function (n) { n.layers.set(COUCHE); }); });
+      cam.layers.enable(0); cam.layers.disable(COUCHE);
+      cibleBasse = new T.WebGLRenderTarget(4, 4, { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
+      Uc.uHdr.value = 1; Un.uHdr.value = 1;
+      if (rp) rp.enabled = false;
+      var passeScene = {
+        enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-scene',
+        setSize: function (w, h) { tS.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+        dispose: function () {},
+        render: function (r, ecriture, lecture) {
+          if (mort) return;
+          if (!actif) {   // super-résolution coupée : rendu direct, aucun surcoût
+            var av0 = r.autoClear; r.autoClear = false; var mk0 = cam.layers.mask; cam.layers.enableAll();
+            r.setRenderTarget(lecture); r.clear(); r.render(sceneJ, cam); cam.layers.mask = mk0; r.autoClear = av0;
+            tI.set(lecture.width, lecture.height); jx = jy = 0; neuf = 1; mesurer(); return;
+          }
+          var e = echelle(), lw = Math.max(2, Math.round(lecture.width * e)), lh = Math.max(2, Math.round(lecture.height * e));
+          tI.set(lw, lh);
+          if (cibleBasse.width !== lw || cibleBasse.height !== lh) { cibleBasse.setSize(lw, lh); neuf = 1; }
+          if (hA.width !== lecture.width || hA.height !== lecture.height) { hA.setSize(lecture.width, lecture.height); hB.setSize(lecture.width, lecture.height); neuf = 1; }
+          var av = r.autoClear, cc = r.getClearAlpha(); r.autoClear = false;
+          if (actif) { image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5; cam.setViewOffset(lw, lh, jx, jy, lw, lh); } else jx = jy = 0;
+          var mk = cam.layers.mask; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.setRenderTarget(cibleBasse); r.clear(); r.render(sceneJ, cam);
+          if (cam.view && cam.view.enabled) cam.clearViewOffset();
+          // reconstruction en pleine définition (image HDR), puis piqué, écrite là où la scène est attendue
+          Uc.tCourant.value = cibleBasse.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lw, lh);
+          Uc.uJit.value.set(-jx / lw, jy / lh); Uc.uNeuf.value = actif ? neuf : 1;
+          quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+          Un.tImage.value = hB.texture; Un.uPx.value.set(1 / lecture.width, 1 / lecture.height); Un.uNettete.value = actif ? nettete : 0;
+          quad.material = matN; r.setRenderTarget(lecture); r.render(sceneQ, camQ);
+          // les calques nets, en pleine définition
+          r.clearDepth(); cam.layers.set(COUCHE); r.render(sceneJ, cam); cam.layers.mask = mk; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.autoClear = av;
+          var tmp = hA; hA = hB; hB = tmp; neuf = 0; jx = jy = 0;
+          mesurer();
+        }
+      };
+      var iRp = rp ? comp.passes.indexOf(rp) : -1;
+      comp.insertPass(passeScene, iRp >= 0 ? iRp + 1 : 0);
+      passeDecalage.enabled = false; passeFinale.enabled = false;
+    }
+    comp.insertPass(passeDecalage, 0); comp.addPass(passeFinale);
+    if (calques) { passeFinale.enabled = false; passeDecalage.enabled = false; }
+    var calquesVisibles = function (oui) { if (calques) calques.forEach(function (ob) { ob.traverse(function (n) { if (oui) n.layers.enableAll(); else n.layers.set(COUCHE); }); }); };
+
+    var sr = {
+      passes: [passeDecalage, passeFinale], uniformes: Uc,
+      /* à appeler quand la fenêtre change de taille, à la place de renderer.setSize et composer.setSize */
+      taille: function (w, h) { Wc = w; Hc = h; sortie = Math.min(global.devicePixelRatio || 1, sortieMax, bride); appliquer(); return sr; },
+      /* nombre de pixels réellement dessinés par pixel d'écran (pour la taille des particules en points) */
+      ratio: function () { return calques ? sortie : sortie * echelle(); },
+      /* les calques nets sont visibles de toutes les caméras (reflets dans la mer) le temps d'un rendu annexe */
+      calquesVisibles: calquesVisibles,
+      echelle: echelle,
+      /* décalage de caméra de l'image en cours, en pixels dessinés (pour les effets calculés en coordonnées d'écran) */
+      decalage: function () { return { x: jx, y: jy }; },
+      /* mode : 'auto' (le moteur choisit et s'adapte), 'natif', 'ultra', 'qualite', 'equilibre', 'performance', 'coupe' */
+      regler: function (r) {
+        r = r || {};
+        if (r.nettete != null) nettete = borne(r.nettete, 0, 1);
+        if (r.memoire != null) Uc.uBase.value = borne(r.memoire, 0.04, 1);
+        if (r.ratioMax != null) { sortieMax = r.ratioMax; choisir(); neuf = 1; appliquer(); }
+        if (r.mode != null && r.mode !== mode && (r.mode === 'auto' || r.mode === 'coupe' || SR_MODES[r.mode] != null)) { mode = r.mode; choisir(); neuf = 1; appliquer(); }
+        return sr;
+      },
+      etat: function () { return { actif: actif, mode: mode, qualite: actif ? SR_NOMS[idx] : 'coupe', echelle: echelle(), ratioEcran: sortie, ratioDessin: Math.round(sortie * echelle() * 100) / 100, dessin: [tI.x, tI.y], ecran: [tS.x, tS.y], calquesNets: !!calques, pixelsEconomises: Math.round((1 - echelle() * echelle()) * 100), ips: ips, nettete: nettete }; },
+      detruire: function () {
+        if (mort) return; mort = true; comp.removePass(passeDecalage); comp.removePass(passeFinale); if (calques) { comp.removePass(passeScene); if (rp) rp.enabled = true; calquesVisibles(true); cibleBasse.dispose(); }
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();
+        hA.dispose(); hB.dispose(); matC.dispose(); matN.dispose(); quad.geometry.dispose(); if (self._sr === sr) self._sr = null;
+      }
+    };
+    mode = o.mode === 'coupe' || o.mode === 'auto' || SR_MODES[o.mode] != null ? o.mode : 'auto'; choisir();
+    this._sr = sr;
+    this._vie.restore(function () { sr.detruire(); });
+    return sr;
+  };
+
+  /* v4.3 : la sonothèque, consultable sans lancer de jeu */
+  KwFX.sonotheque = {
+    liste: function (q) { return listeSons(q); },
+    chercher: function (texte, q) { q = q || {}; var r = {}; for (var k in q) r[k] = q[k]; r.texte = texte; return listeSons(r); },
+    fiche: function (id) { var k = ficheSon(id); return k ? listeSons({}).filter(function (e) { return e.id === k; })[0] : null; },
+    categories: function () { var c = sonotheque().categories || {}, r = {}; for (var k in c) r[k] = c[k]; return r; },
+    groupes: function () { var c = sonotheque().groupes || {}, r = {}; for (var k in c) r[k] = c[k]; return r; },
+    url: function (id, base) { var c = sonotheque(), k = ficheSon(id); if (!k) return null; var b = base == null ? (c.base || '') : base; return (b ? String(b).replace(/\/?$/, '/') : '') + c.sons[k].f; },
+    definir: function (catalogue) { SONOTHEQUE = catalogue || null; return KwFX.sonotheque; },
+    nombre: function () { return Object.keys(sonotheque().sons).length; }
+  };
   global.KwFX = KwFX;
 })(typeof window !== 'undefined' ? window : this);
