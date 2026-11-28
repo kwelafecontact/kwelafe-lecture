@@ -33,7 +33,7 @@ function salut() {
 
 // Les six grandes portes de l'accueil. Couleurs assez foncées pour que le blanc reste lisible.
 const ACCES = [
-  { href: "/catalogue", ico: "livres", titre: "Ma bibliothèque", sous: "Tous les livres Kwélafé", a: "#34ad58", b: "#1b7238", img: "", mascotte: false },
+  { href: "/catalogue", ico: "livres", titre: "Ma bibliothèque", sous: "Tous les livres Kwélafé", a: "#34ad58", b: "#1b7238", img: "carte-bibliotheque", mascotte: false },
   { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f", img: "carte-lectures", mascotte: false },
   { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a", img: "carte-enfants", mascotte: false },
   { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12", img: "", mascotte: true },
