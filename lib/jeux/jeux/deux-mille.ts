@@ -3,7 +3,7 @@
 import { couleurDe, photo } from "../commun/photos";
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteContour } from "../commun/moteur2d";
 import { CHAINE } from "./fusion-pei";
-import { Combo, Choix, Pouvoir, Guide, plateau, bouton, dansBtn, marge, type Btn } from "../commun/outils-pei";
+import { Combo, Choix, Pouvoir, Guide, CielPei, plateau, bouton, dansBtn, marge, type Btn } from "../commun/outils-pei";
 
 type Tuile = { k: number; c: number; r: number; x: number; y: number; s: number; id: number; or: number };
 type Photo = { score: number; tuiles: { k: number; c: number; r: number }[] };
@@ -17,11 +17,11 @@ class DeuxMille implements Jeu {
   cell = 80; ox = 0; oy = 0;
   maree = MAREE; vague = 0; meilleur = 0; doublePoints = 0;
   avant: Photo | null = null;
-  combo: Combo; choix: Choix; van: Pouvoir; guide: Guide; choixFait = false; vanSaut = 0;
+  combo: Combo; choix: Choix; van: Pouvoir; guide: Guide; ciel: CielPei; choixFait = false; vanSaut = 0;
   btnRetour: Btn = { x: 0, y: 0, w: 0, h: 0 };
   constructor(private c: Contexte) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
-    this.combo = new Combo(c, 8); this.choix = new Choix(c); this.van = new Pouvoir(c, "🌾", "Van"); this.guide = new Guide(true);
+    this.combo = new Combo(c, 8); this.choix = new Choix(c); this.van = new Pouvoir(c, "🌾", "Van"); this.guide = new Guide(true); this.ciel = new CielPei(c);
     this.disposer(); this.ajouter(); this.ajouter(); this.hud();
     this.guide.dire("glisse", "Glisse le doigt : tous les fruits partent dans ce sens. Deux pareils fusionnent.");
   }
@@ -147,7 +147,7 @@ class DeuxMille implements Jeu {
   }
   maj(dt: number) {
     this.choix.maj(dt); if (this.choix.ouvert) return;
-    this.temps += dt; this.combo.maj(dt); this.van.maj(dt); this.vague = Math.max(0, this.vague - dt * 1.2); this.vanSaut = Math.max(0, this.vanSaut - dt * 2);
+    this.temps += dt; if (!this.fini) this.ciel.maj(dt); this.combo.maj(dt); this.van.maj(dt); this.vague = Math.max(0, this.vague - dt * 1.2); this.vanSaut = Math.max(0, this.vanSaut - dt * 2);
     for (const t of this.tuiles) { const v = Math.min(1, dt * 16); t.x += (t.c - t.x) * v; t.y += (t.r - t.y) * v; t.s += ((t.k < 0 ? 0 : 1) - t.s) * Math.min(1, dt * 10); }
     this.tuiles = this.tuiles.filter((t) => t.k >= 0 || (Math.abs(t.x - t.c) + Math.abs(t.y - t.r) > 0.05 && t.s > 0.05));
   }
@@ -174,6 +174,7 @@ class DeuxMille implements Jeu {
     if (this.doublePoints > 0) texteContour(ctx, `Points ×2 : ${this.doublePoints} coups`, this.L / 2, oy + T + 26, 15, "#FFE066");
     if (!this.pb) bouton(ctx, this.btnRetour, "↩ Retour", "#7A4A2A", 0, !!this.avant);
     this.van.dessiner(ctx, this.L, this.H, this.temps);
+    { const b = this.btnRetour, x0 = b.x + b.w + 10, x1 = this.ox + this.cell * this.N; this.ciel.dessiner(ctx, (x0 + x1) / 2, b.y + b.h / 2, x1 - x0); }
     this.guide.dessiner(ctx, this.L, this.H, this.temps);
     this.choix.dessiner(ctx, this.L, this.H);
   }

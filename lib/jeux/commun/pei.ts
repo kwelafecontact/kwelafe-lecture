@@ -99,7 +99,15 @@ export class Kw {
   }
   onoma(texte: string, x: number, y: number, k = 0.7) { this.joue("onomatopee", x, y, { texte, intensite: k }); }
   banniere(texte: string, k = 0.6) { this.joue("banniere", undefined, undefined, { texte, intensite: k }); }
-  meteo(nom: string | null, force = 1) { try { this.d?.meteo(nom, { force }); } catch { /* rien */ } }
+  /** Météo KwFX (pluie, orage, cyclone, alize, ventFort) avec son et éclairs ; null pour le beau temps. */
+  meteo(nom: string | null, force = 1) { if (nom === this.meteoNom && (nom === null || force === this.meteoForce)) return; this.meteoNom = nom; this.meteoForce = force;
+    try {
+      this.d?.meteo(nom, { force });
+      // pas de banc de brume devant le plateau : les fruits doivent rester lisibles sous la pluie
+      const b = this.d?._brumes?.devant; if (b && b._meteo && b.api) b.api.arreter(0);
+    } catch { /* rien */ }
+  }
+  private meteoNom: string | null = null; private meteoForce = 1;
   /** Séquence d'effets en données (vérifiée par KwFX avant d'être jouée). */
   plan(etapes: Etape[]) { try { const p = this.d?.executer(etapes); if (p && p.catch) p.catch((e: unknown) => console.error(e)); } catch (e) { console.error(e); } }
   /** Petit éclat de lumière qui éclaire le décor puis s'éteint. */
@@ -150,6 +158,9 @@ export class DecorPei {
   private feuilles = Array.from({ length: 9 }, (_, i) => ({ x: bruit(i, 1), y: bruit(i, 2), v: 0.03 + bruit(i, 3) * 0.05, r: bruit(i, 4) * 6 }));
   private nuages = Array.from({ length: 5 }, (_, i) => ({ x: bruit(i, 5), y: 0.06 + bruit(i, 6) * 0.2, s: 0.7 + bruit(i, 7) * 0.8, v: 0.006 + i * 0.003 }));
   heure: Heure;
+  /** Temps qu'il fait, réglé par le jeu : vent de 0 (calme) à 1 (tempête), ciel couvert de 0 à 1. Le décor y va en douceur. */
+  ventCible = 0; couvertCible = 0;
+  private vent = 0; private couvert = 0; private souffle = 0; private tPrec = 0;
   constructor(private id: string, public cfg: ConfigDecor) {
     this.heure = cfg.heure;
     for (const plan of DECORS_IMAGES[id] || []) { const im = new Image(); im.decoding = "async"; im.src = `/jeux/decors/${id}/${plan}.webp`; this.imgs[plan] = im; }
@@ -162,6 +173,10 @@ export class DecorPei {
 
   dessiner(ctx: CanvasRenderingContext2D, L: number, H: number, t: number) {
     const h = this.heure, [c0, c1, c2] = CIELS[h], u = Math.min(L, H);
+    const dt = Math.max(0, Math.min(0.1, t - this.tPrec)); this.tPrec = t;
+    this.vent += (this.ventCible - this.vent) * Math.min(1, dt * 0.9); this.couvert += (this.couvertCible - this.couvert) * Math.min(1, dt * 0.7);
+    this.souffle += dt * (1 + this.vent * 3.2);   // horloge du vent : tout ce qui flotte va plus vite quand il souffle
+    const cv = this.couvert, clair = 1 - cv;
     // ---- plan 1 : ciel
     const ciel = this.pret("ciel");
     if (ciel) this.couvre(ctx, ciel, L, H, Math.sin(t * 0.03) * 6, false);
@@ -172,17 +187,30 @@ export class DecorPei {
       const sx = L * (h === "soir" ? 0.72 : 0.8), sy = H * (h === "soir" ? 0.3 : 0.13), sr = u * 0.07;
       const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
       sg.addColorStop(0, h === "veillee" ? "rgba(230,236,255,0.5)" : "rgba(255,246,200,0.9)"); sg.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = sg; ctx.fillRect(0, 0, L, H * 0.7);
-      ctx.fillStyle = h === "veillee" ? "#EEF1FF" : "#FFF7D6"; ctx.beginPath(); ctx.arc(sx, sy, sr * (h === "veillee" ? 0.7 : 1), 0, 7); ctx.fill();
-      if (h === "veillee") { ctx.fillStyle = "#fff"; for (let i = 0; i < 40; i++) { ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * (0.6 + bruit(i, 8)) + i)); ctx.fillRect(bruit(i, 9) * L, bruit(i, 10) * H * 0.45, 2, 2); } ctx.globalAlpha = 1; }
+      ctx.globalAlpha = 0.15 + 0.85 * clair; ctx.fillStyle = sg; ctx.fillRect(0, 0, L, H * 0.7);
+      ctx.globalAlpha = Math.max(0, clair * 1.15 - 0.15);
+      ctx.fillStyle = h === "veillee" ? "#EEF1FF" : "#FFF7D6"; ctx.beginPath(); ctx.arc(sx, sy, sr * (h === "veillee" ? 0.8 : 1), 0, 7); ctx.fill();
+      if (h === "veillee") {   // la lune : ses mers grises et un halo qui respire
+        ctx.fillStyle = "rgba(170,180,215,0.55)"; for (const [mx, my, mr] of [[-0.28, -0.2, 0.2], [0.2, 0.12, 0.26], [-0.1, 0.36, 0.13], [0.34, -0.34, 0.1]]) { ctx.beginPath(); ctx.arc(sx + mx * sr * 0.8, sy + my * sr * 0.8, mr * sr * 0.8, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = `rgba(230,236,255,${0.18 + 0.08 * Math.sin(t * 0.8)})`; ctx.lineWidth = sr * 0.12; ctx.beginPath(); ctx.arc(sx, sy, sr * 1.25, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (h === "veillee") { ctx.fillStyle = "#fff"; for (let i = 0; i < 40; i++) { ctx.globalAlpha = clair * (0.35 + 0.5 * Math.abs(Math.sin(t * (0.6 + bruit(i, 8)) + i))); ctx.fillRect(bruit(i, 9) * L, bruit(i, 10) * H * 0.45, 2, 2); } ctx.globalAlpha = 1; }
     }
-    ctx.fillStyle = h === "veillee" ? "rgba(120,130,190,0.25)" : h === "soir" ? "rgba(255,225,200,0.7)" : "rgba(255,255,255,0.8)";
-    for (const n of this.nuages) {
-      const x = ((n.x + t * n.v) % 1.3) * L * 1.15 - L * 0.2, y = n.y * H, s = n.s * u * 0.055;
-      ctx.beginPath(); ctx.ellipse(x, y, s * 1.6, s * 0.7, 0, 0, 7); ctx.ellipse(x + s * 1.3, y - s * 0.35, s * 1.3, s * 0.8, 0, 0, 7); ctx.ellipse(x + s * 2.6, y, s * 1.2, s * 0.6, 0, 0, 7); ctx.fill();
+    if (cv > 0.02) {   // ciel qui se couvre : chape grise, plus sombre la nuit
+      const gc = ctx.createLinearGradient(0, 0, 0, H * 0.75), k = h === "veillee" ? "22,26,44" : h === "soir" ? "84,74,92" : "96,106,124";
+      gc.addColorStop(0, `rgba(${k},${0.85 * cv})`); gc.addColorStop(1, `rgba(${k},${0.45 * cv})`); ctx.fillStyle = gc; ctx.fillRect(0, 0, L, H * 0.75);
     }
-    // paille-en-queue qui plane
-    if (h !== "veillee") for (let k = 0; k < 2; k++) {
+    const derive = this.souffle * 0.35 + t * 0.65;
+    for (let passe = 0; passe < (cv > 0.35 ? 2 : 1); passe++) {
+      ctx.fillStyle = passe ? `rgba(${h === "veillee" ? "34,40,62" : "74,82,102"},${0.75 * cv})` : h === "veillee" ? "rgba(120,130,190,0.25)" : h === "soir" ? "rgba(255,225,200,0.7)" : cv > 0.5 ? "rgba(196,204,216,0.85)" : "rgba(255,255,255,0.8)";
+      for (const n of this.nuages) {
+        const x = (((n.x + passe * 0.37 + derive * n.v) % 1.3) + 1.3) % 1.3 * L * 1.15 - L * 0.2, y = (n.y + passe * 0.05) * H, s = n.s * u * 0.055 * (1 + cv * 0.9 + passe * 0.5);
+        ctx.beginPath(); ctx.ellipse(x, y, s * 1.6, s * 0.7, 0, 0, 7); ctx.ellipse(x + s * 1.3, y - s * 0.35, s * 1.3, s * 0.8, 0, 0, 7); ctx.ellipse(x + s * 2.6, y, s * 1.2, s * 0.6, 0, 0, 7); ctx.fill();
+      }
+    }
+    // paille-en-queue qui plane (il se met à l'abri quand le temps se gâte)
+    if (h !== "veillee" && cv < 0.5 && this.vent < 0.7) for (let k = 0; k < 2; k++) {
       const p = ((t * (0.035 + k * 0.012) + k * 0.47) % 1.4) - 0.2, x = p * L, y = H * (0.14 + k * 0.07) + Math.sin(t * 0.9 + k * 2) * u * 0.02, s = u * 0.022, a = Math.sin(t * 5 + k) * 0.5;
       ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, s * 0.22); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(x - s * 1.5, y - s * (0.5 + a)); ctx.quadraticCurveTo(x - s * 0.6, y - s * 0.2, x, y); ctx.quadraticCurveTo(x + s * 0.6, y - s * 0.2, x + s * 1.5, y - s * (0.5 + a));
@@ -239,12 +267,12 @@ export class DecorPei {
   }
 
   private cocotier(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, temps: number, c: string, sens: number) {
-    const penche = sens * t * 0.18 + Math.sin(temps * 0.6) * t * 0.02, hx = x + penche, hy = y - t;
+    const v = this.vent, penche = sens * t * 0.18 + Math.sin(temps * 0.6) * t * (0.02 + v * 0.05) - v * t * 0.22, hx = x + penche, hy = y - t + v * t * 0.04;
     ctx.strokeStyle = c; ctx.lineWidth = Math.max(3, t * 0.06); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.quadraticCurveTo(x + penche * 0.2, y - t * 0.5, hx, hy); ctx.stroke();
     ctx.lineWidth = Math.max(2, t * 0.035);
     for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (i - 3) * 0.5 + Math.sin(temps * 1.1 + i) * 0.06, l = t * 0.42;
+      const a = -Math.PI / 2 + (i - 3) * 0.5 + Math.sin(temps * 1.1 + i) * (0.06 + v * 0.16) - v * 0.5, l = t * 0.42;
       ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + Math.cos(a) * l * 0.7, hy + Math.sin(a) * l * 0.7 - l * 0.2, hx + Math.cos(a) * l, hy + Math.sin(a) * l + l * 0.3); ctx.stroke();
     }
   }
@@ -381,7 +409,7 @@ export class DecorPei {
   }
   /** Un étal : piquets, bâche rayée à festons ou parasol, table nappée, fruits. */
   private etal(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number, i: number, t: number) {
-    const toile = DecorPei.TOILES[i % 7], toile2 = DecorPei.TOILES[(i + 3) % 7], vent = Math.sin(t * 1.1 + i * 1.7), nuit = this.heure !== "jour";
+    const toile = DecorPei.TOILES[i % 7], toile2 = DecorPei.TOILES[(i + 3) % 7], vent = Math.sin(t * 1.1 + i * 1.7) * (1 + this.vent * 5), nuit = this.heure !== "jour";
     ctx.lineCap = "round"; ctx.strokeStyle = "#7A4A2A"; ctx.lineWidth = Math.max(3, w * 0.022);
     ctx.beginPath(); ctx.moveTo(x - w * 0.46, y); ctx.lineTo(x - w * 0.46, y - hh); ctx.moveTo(x + w * 0.46, y); ctx.lineTo(x + w * 0.46, y - hh); ctx.stroke();
     // ombre fraîche sous la bâche
@@ -396,7 +424,7 @@ export class DecorPei {
     this.ananas(ctx, x - w * 0.045, ty, w * 0.085); this.ananas(ctx, x + w * 0.05, ty, w * 0.075);
     // régime de bananes pendu au piquet
     ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = Math.max(2, w * 0.022);
-    for (let k = 0; k < 5; k++) { const bx = x + w * 0.39 + Math.sin(t * 0.9 + i) * 1.5, by = y - hh * (0.86 - k * 0.045); ctx.beginPath(); ctx.arc(bx, by, w * 0.045, 0.3, 2.3); ctx.stroke(); }
+    for (let k = 0; k < 5; k++) { const bx = x + w * 0.39 + Math.sin(t * 0.9 + i) * (1.5 + this.vent * 5) - this.vent * k * w * 0.012, by = y - hh * (0.86 - k * 0.045); ctx.beginPath(); ctx.arc(bx, by, w * 0.045, 0.3, 2.3); ctx.stroke(); }
     if (i % 2) {   // parasol à quartiers
       const py = y - hh * 1.0, rw = w * 0.62, rh = hh * 0.34;
       ctx.strokeStyle = "#7A4A2A"; ctx.lineWidth = Math.max(3, w * 0.02); ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, py - rh); ctx.stroke();
@@ -426,8 +454,8 @@ export class DecorPei {
     ctx.strokeStyle = "rgba(90,58,34,0.8)"; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + creux * 2, x1, y1); ctx.stroke();
     for (let i = 0; i < n; i++) {
-      const p = (i + 0.5) / n, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p + creux * 4 * p * (1 - p), d = Math.sin(t * 2.2 + i * 0.9) * s * 0.18;
-      ctx.fillStyle = DecorPei.TOILES[i % 7]; ctx.beginPath(); ctx.moveTo(x - s * 0.45, y); ctx.lineTo(x + s * 0.45, y); ctx.lineTo(x + d, y + s); ctx.closePath(); ctx.fill();
+      const p = (i + 0.5) / n, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p + creux * 4 * p * (1 - p), d = Math.sin(t * 2.2 + i * 0.9) * s * (0.18 + this.vent * 0.3) - this.vent * s * 0.7;
+      ctx.fillStyle = DecorPei.TOILES[i % 7]; ctx.beginPath(); ctx.moveTo(x - s * 0.45, y); ctx.lineTo(x + s * 0.45, y); ctx.lineTo(x + d, y + s * (1 - this.vent * 0.35)); ctx.closePath(); ctx.fill();
     }
   }
   /** Bertel (panier tressé en vacoa) rempli de fruits. */
@@ -448,8 +476,8 @@ export class DecorPei {
     ctx.fillStyle = g; ctx.fillRect(0, y0, L, y1 - y0);
   }
   /** Rang du fond : la place du marché, les cocotiers, les étals et les fanions. */
-  private bazar(ctx: CanvasRenderingContext2D, L: number, H: number, t: number, u: number) {
-    const z = this.cfg.zone?.(L, H), portrait = !!z && z.x <= u * 0.2;
+  private bazar(ctx: CanvasRenderingContext2D, L: number, H: number, temps: number, u: number) {
+    const z = this.cfg.zone?.(L, H), portrait = !!z && z.x <= u * 0.2, t = this.souffle; void temps;
     // en portrait, les bâches dépassent juste au-dessus du plateau ; en paysage, les étals encadrent le plateau
     const w = portrait ? L / 2.6 : Math.max(u * 0.34, z ? z.x * 0.82 : u * 0.34), hh = w * 0.82;
     const yS = portrait && z ? z.y + hh * 0.78 : H * 0.74, ySol = yS - hh * 0.12;
@@ -457,6 +485,11 @@ export class DecorPei {
     const sol = ctx.createLinearGradient(0, ySol, 0, H);
     sol.addColorStop(0, "#E8C48A"); sol.addColorStop(1, "#C99658"); ctx.fillStyle = sol; ctx.fillRect(0, ySol, L, H - ySol);
     ctx.fillStyle = "rgba(150,100,50,0.25)"; for (let i = 0; i < 26; i++) ctx.fillRect(bruit(i, 31) * L, ySol + bruit(i, 32) * (H - ySol), u * 0.03, 2);
+    if (this.couvert > 0.3) {   // sol mouillé : terre plus sombre et flaques qui brillent
+      const m = (this.couvert - 0.3) / 0.7;
+      ctx.fillStyle = `rgba(70,44,30,${0.3 * m})`; ctx.fillRect(0, ySol, L, H - ySol);
+      ctx.fillStyle = `rgba(190,215,235,${0.3 * m})`; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(bruit(i, 34) * L, ySol + (0.25 + bruit(i, 35) * 0.7) * (H - ySol), u * (0.05 + bruit(i, 36) * 0.06), u * 0.012, 0, 0, 7); ctx.fill(); }
+    }
     // cocotiers derrière les étals
     for (let i = 0; i < 3; i++) this.cocotier(ctx, L * (0.16 + i * 0.34), ySol + 4, Math.min(hh * 1.75, u * 0.5) * (1 + bruit(i, 33) * 0.2), t + i * 1.9, this.heure === "veillee" ? "#0C1A22" : this.heure === "soir" ? "#2A3A2A" : "#1F6B3A", i % 2 ? 1 : -1);
     // les étals

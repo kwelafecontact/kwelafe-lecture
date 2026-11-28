@@ -27,6 +27,8 @@ export type Contexte = {
   niveau: number;
   kw: Kw;                   // directeur d'effets KwFX v4.1
   nuit: (n: number, duree?: number) => void;   // éclairage megaLumieres (0 jour, 1 nuit) + ciel du décor
+  /** Temps qu'il fait : nuit (0 jour, 1 nuit), météo KwFX (pluie, orage, cyclone, alize, ventFort ou null), vent et ciel couvert du décor (0 à 1). */
+  ciel: (e: { nuit?: number; meteo?: string | null; force?: number; vent?: number; couvert?: number; duree?: number }) => void;
   fin: (r: Resultat) => void;
   hud: (h: Hud) => void;
 };
@@ -333,7 +335,8 @@ export class Moteur2D {
     const refait = !!this.def.modes;
     const nuit0 = this.def.nuit ? this.def.nuit(mode, niveau) : this.def.decor?.heure === "veillee" ? 0.6 : this.def.decor?.heure === "soir" ? 0.22 : 0;
     if (refait) {
-      if (this.decorPei) this.decorPei.heure = this.def.decor!.heure;
+      this.kw.meteo(null);
+      if (this.decorPei) { this.decorPei.heure = this.def.decor!.heure; this.decorPei.ventCible = 0; this.decorPei.couvertCible = 0; }
       this.kw.preparer(mode, nuit0).then(() => { if (this.jeu) { this.appliquerNuit(nuit0, 10); this.kw.ev("debut"); } });
     }
     this.fx = new Effets();
@@ -342,8 +345,13 @@ export class Moteur2D {
       img: (id) => (this.def.visuels === "photos" && cacheImages.get("photo:" + id)) || cacheImages.get(id),
       sons: this.sons, fx: this.fx, rnd: this.rnd, mode, niveau, kw: this.kw,
       nuit: (n, duree) => this.appliquerNuit(n, duree),
+      ciel: (e) => {
+        if (e.nuit != null) this.appliquerNuit(e.nuit, e.duree ?? 2500);
+        if (e.meteo !== undefined) this.kw.meteo(e.meteo, e.force ?? 1);
+        if (this.decorPei) { if (e.vent != null) this.decorPei.ventCible = e.vent; if (e.couvert != null) this.decorPei.couvertCible = e.couvert; }
+      },
       fin: (r) => {
-        this.jeu = null; this.kw.ambiance(null);
+        this.jeu = null; this.kw.ambiance(null); this.kw.meteo(null);
         if (refait) { if (r.gagne) this.kw.victoire(this.L, this.H); else this.kw.ev("defaite"); const f = this.kw.finPartie(r.score); if (f?.defi?.nouveau) (r.lignes ||= []).push("Défi du jour réussi !"); }
         else if (r.gagne) { this.sons.victoire(); this.fx.confettis(this.L); } else this.sons.defaite();
         this.rappels.fin(r);
