@@ -27,9 +27,9 @@ export default function CarteIle() {
                role="button" tabIndex={0} aria-label={x.nom}
                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActif(actif === x.id ? null : x.id); } }}>
               <circle cx={x.x} cy={x.y} r="44" fill="transparent" />
-              <circle className="ci-halo" cx={x.x} cy={x.y} r="24" />
-              <circle className="ci-pastille" cx={x.x} cy={x.y} r="15" />
-              <text className="ci-nom" x={x.x} y={x.y + 52} textAnchor="middle">{x.nom}</text>
+              <circle className="ci-halo" cx={x.x} cy={x.y} r="28" />
+              <circle className="ci-pastille" cx={x.x} cy={x.y} r="18" />
+              <text className="ci-nom" x={x.x} y={x.y + 64} textAnchor="middle">{x.nom}</text>
             </g>
           ))}
         </svg>

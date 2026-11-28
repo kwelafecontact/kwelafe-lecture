@@ -1372,13 +1372,13 @@ a:hover .couv img { transform: translateY(-2px); }
 .ci-svg{display:block;width:100%;height:auto;margin:0 auto;filter:drop-shadow(0 10px 18px rgba(11,42,28,.22))}
 .ci-point{cursor:pointer}
 .ci-halo{fill:rgba(255,255,255,.34);transition:r .18s ease}
-.ci-pastille{fill:#fff;stroke:var(--lave);stroke-width:6;transition:r .18s ease}
+.ci-pastille{fill:#fff;stroke:var(--lave);stroke-width:7;transition:r .18s ease}
 .ci-point:hover .ci-halo,.ci-point:focus-visible .ci-halo{r:32}
 .ci-point:hover .ci-pastille,.ci-point:focus-visible .ci-pastille{r:18}
 .ci-point.ici .ci-pastille{fill:var(--lave);stroke:#fff;r:18}
 .ci-point.ici .ci-halo{fill:rgba(200,54,29,.3);r:34}
 .ci-point:focus{outline:none}
-.ci-nom{font-family:var(--titre);font-size:30px;font-weight:700;fill:#17241e;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round;pointer-events:none}
+.ci-nom{font-family:var(--titre);font-size:40px;font-weight:700;fill:#17241e;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round;pointer-events:none}
 .ci-fiche{margin-top:14px;padding:18px 20px;border-radius:22px;background:var(--blanc);box-shadow:var(--ombre);border-left:6px solid var(--lave);animation:ci-arrive .22s ease-out}
 @keyframes ci-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ci-fiche-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -1386,5 +1386,10 @@ a:hover .couv img { transform: translateY(-2px); }
 .ci-fiche p{margin:0 0 14px;font-size:15.5px;line-height:1.55}
 .ci-fermer{flex:none;width:34px;height:34px;border:none;border-radius:50%;background:var(--sable);font-size:15px;cursor:pointer;color:var(--texte)}
 .ci-invite{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:14px;color:var(--doux)}
-@media(max-width:600px){.ci-nom{font-size:38px;stroke-width:9px}.ci-pastille{r:19}.ci-halo{r:30}.ci-fiche h3{font-size:21px}}
+@media(max-width:600px){.ci-nom{font-size:50px;stroke-width:11px}.ci-pastille{r:19}.ci-halo{r:30}.ci-fiche h3{font-size:21px}}
 .ico-univers{width:28px;height:28px;object-fit:contain;vertical-align:-6px}
+
+/* Pastille d'une tuile qui porte une icône dessinée : fond blanc, sinon l'icône
+   se fond dans la couleur de la tuile (l'enfant vert disparaissait sur le vert) */
+.tuile .emoji:has(svg){background:#fff;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 30%,#fff)}
+.tuile .emoji svg{width:32px;height:32px}
