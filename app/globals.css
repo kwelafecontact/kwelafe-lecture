@@ -175,6 +175,21 @@ img { max-width: 100%; display: block; }
 
 
 /* ===== Jeux ===== */
+/* Jeux en carrousel : toutes les cartes à la même taille */
+.jeux-rangee{display:flex;gap:14px;align-items:stretch}
+.jeux-rangee .jeu-carte{flex:0 0 244px;width:244px;scroll-snap-align:start;display:flex;flex-direction:column;position:relative}
+.jeux-rangee .jeu-infos{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.jeux-rangee .jeu-infos p{flex:1}
+.jeu-visuel{position:relative}
+.jeu-photo{width:100%;height:100%;object-fit:cover;filter:none}
+.jeu-ico{filter:drop-shadow(0 8px 14px rgba(0,0,0,.28))}
+.jeu-carte.inactive{opacity:1;box-shadow:0 2px 8px rgba(23,36,30,.08)}
+.jeu-carte.inactive .jeu-visuel{filter:grayscale(.95) contrast(.92) opacity(.85)}
+.jeu-carte.inactive .jeu-infos h3,.jeu-carte.inactive .jeu-infos p{color:#7d8784}
+.jeu-cadenas{position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(27,42,74,.82);filter:none}
+.jeu-etiquette.verrou{background:#9aa5a1}
+.jeu-offert .jeux-grille{grid-template-columns:minmax(0,340px)}
+
 .jeux-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .jeu-carte { display: block; background: var(--blanc); border-radius: 18px; overflow: hidden; box-shadow: var(--ombre); transition: transform .15s; }
 .jeu-carte:active { transform: scale(0.98); }

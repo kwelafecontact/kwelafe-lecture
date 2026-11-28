@@ -1,20 +1,68 @@
 import Link from "next/link";
 import NavBas from "@/components/NavBas";
 import LienSite from "@/components/LienSite";
+import Carrousel from "@/components/Carrousel";
 import JeuxHorsLigne from "@/components/JeuxHorsLigne";
 import { contexte } from "@/lib/contexte";
 import { config } from "@/lib/config";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { jeuGratuit } from "@/lib/jeux/gratuits";
+import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
 import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
 
+/** Visuel d'un jeu : sa capture si elle existe, sinon sa vignette, sinon son icône dessinée. */
+function Visuel({ j }: { j: { id: string; fond?: string; image?: string; vignette?: string; emoji?: string } }) {
+  return (
+    <div className="jeu-visuel" style={{ background: j.fond }} aria-hidden>
+      {j.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="jeu-photo" src={j.image} alt="" width={720} height={480} loading="lazy" />
+      ) : j.vignette ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/jeux/fruits/${j.vignette}.webp`} alt="" width={120} height={120} />
+      ) : (
+        <Ico n={ICO_JEU[j.id] || "jeux"} t={76} className="jeu-ico" />
+      )}
+    </div>
+  );
+}
+
+function CarteJeu({ j, lien, ouvert, offert }: {
+  j: { id: string; titre: string; accroche: string; fond?: string; image?: string; vignette?: string; emoji?: string };
+  lien: string; ouvert: boolean; offert?: boolean;
+}) {
+  const contenu = (
+    <>
+      <Visuel j={j} />
+      {!ouvert && <span className="jeu-cadenas" aria-hidden><Ico n="cadenas" t={17} /></span>}
+      <div className="jeu-infos">
+        <h3>{j.titre}</h3>
+        <p className="texte-doux">{j.accroche}</p>
+        <span className={"jeu-etiquette" + (ouvert ? "" : " verrou")}>
+          {ouvert ? (offert ? "Offert · Jouer" : "Jouer") : "Abonnés"}
+        </span>
+      </div>
+    </>
+  );
+  return ouvert
+    ? <Link href={lien} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>
+    : <div className="jeu-carte inactive" aria-label={`${j.titre}, réservé aux abonnés`}>{contenu}</div>;
+}
+
 export default async function PageJeux() {
   const { session, abonne } = await contexte();
   const acces = abonne || session.admin || config.demo;
+  const nouvelAn = JEUX_3D.find((j) => j.id === "pete-petard-v3");
+  const classes3D = FAMILLES_3D.map(([titre, sous, ids]) => ({
+    titre, sous,
+    jeux: ids.map((id) => JEUX_3D.find((j) => j.id === id)).filter((j): j is (typeof JEUX_3D)[number] => !!j),
+  }));
+  const rangees3D = JEUX_3D.filter((j) => !FAMILLES_3D.some(([, , ids]) => ids.includes(j.id)));
+
   return (
     <>
       <main className="page">
@@ -33,73 +81,65 @@ export default async function PageJeux() {
 
         <JeuxHorsLigne urls={CATALOGUE.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
 
+        {!acces && nouvelAn && (
+          <section className="section jeu-offert">
+            <div className="bloc-editorial petit"><div className="eyebrow"><Ico n="fete" t={15} /> Pour essayer</div><h2>Un jeu offert à tout le monde</h2></div>
+            <div className="jeux-grille">
+              <CarteJeu j={nouvelAn} lien="/jeux/3d/pete-petard-v3" ouvert offert />
+            </div>
+          </section>
+        )}
+
         {!acces && (
-          <section className="panneau" style={{ marginBottom: 22 }}>
-            <h2>Les jeux sont inclus dans l'abonnement</h2>
-            <p className="texte-doux" style={{ margin: "6px 0 16px" }}>Abonne-toi pour jouer à tous les jeux Kwélafé et garder tes records sur tous tes appareils.</p>
+          <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
+            <h2>Tous les autres jeux sont dans l'abonnement</h2>
+            <p style={{ margin: "8px 0 16px" }}>Plus de quarante jeux péi, les quiz tirés des livres et les parties en famille, sur tous vos appareils.</p>
             <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
           </section>
         )}
 
-        {([["fruits", "Fruits et légumes péi"], ["reunion", "Jeux de La Réunion"], ["memoire", "Mémoire et transmission"]] as const).map(([serie, titre]) => (
-        <section key={serie} id={serie === "fruits" ? "mini-jeux" : undefined} className="section" style={{ marginTop: serie === "fruits" ? 0 : undefined }}>
-          <h2>{titre}</h2>
-          <div className="jeux-grille">
-            {CATALOGUE.filter((j) => j.serie === serie).map((j) => {
-              const ouvert = acces || jeuGratuit(j.id);
-              const contenu = (
-                <>
-                  <div className="jeu-visuel" style={{ background: j.fond }} aria-hidden>
-                    {j.emoji ? <span className="jeu-emoji">{j.emoji}</span> : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={j.image || `/jeux/fruits/${j.vignette}.webp`} alt="" width={120} height={120} />
-                    )}
-                  </div>
-                  <div className="jeu-infos">
-                    <h3>{j.titre}{j.troisD ? " 3D" : ""}</h3>
-                    <p className="texte-doux">{j.accroche}</p>
-                    <span className="jeu-etiquette">{ouvert ? (acces ? "Jouer" : "Gratuit · Jouer") : "Abonnés"}</span>
-                  </div>
-                </>
-              );
-              return ouvert ? <Link key={j.id} href={`/jeux/${j.id}`} className="jeu-carte">{contenu}</Link> : <div key={j.id} className="jeu-carte inactive">{contenu}</div>;
-            })}
-          </div>
-        </section>
+        {([["fruits", "Fruits et légumes péi", "Reconnaître, trier, récolter"], ["reunion", "Jeux de La Réunion", "L'île, ses lieux et ses mots"], ["memoire", "Mémoire et transmission", "Ce que les gramoun nous ont laissé"]] as const).map(([serie, titre, sous], i) => {
+          const jeux = CATALOGUE.filter((j) => j.serie === serie);
+          if (!jeux.length) return null;
+          return (
+            <section key={serie} id={i === 0 ? "mini-jeux" : undefined} className="section">
+              <div className="bloc-editorial petit"><div className="eyebrow">{sous}</div><h2>{titre}</h2></div>
+              <Carrousel libelle={titre}><div className="jeux-rangee">
+                {jeux.map((j) => (
+                  <CarteJeu key={j.id} j={j} lien={`/jeux/${j.id}`} ouvert={acces || jeuGratuit(j.id)} />
+                ))}
+              </div></Carrousel>
+            </section>
+          );
+        })}
+
+        {classes3D.map(({ titre, sous, jeux }) => jeux.length > 0 && (
+          <section key={titre} className="section">
+            <div className="bloc-editorial petit"><div className="eyebrow">En 3D · {sous}</div><h2>{titre}</h2></div>
+            <Carrousel libelle={titre}><div className="jeux-rangee">
+              {jeux.map((j) => (
+                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
+              ))}
+            </div></Carrousel>
+          </section>
         ))}
 
-        <section className="section">
-          <h2>Jeux péi en 3D</h2>
-          <div className="jeux-grille">
-            {JEUX_3D.map((j) => {
-              const ouvert = acces || jeuGratuit(j.id, true);
-              const etiquette = ouvert ? (acces ? "Jouer" : "Gratuit · Jouer") : "Abonnés";
-              const contenu = j.image ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="jeu-capture" src={j.image} alt="" width={720} height={480} loading="lazy" />
-                  <div className="jeu-bandeau">
-                    <h3>{j.titre}</h3>
-                    <span className="jeu-etiquette">{etiquette}</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="jeu-visuel" style={{ background: j.fond }} aria-hidden>
-                    <span className="jeu-emoji">{j.emoji}</span>
-                  </div>
-                  <div className="jeu-infos">
-                    <h3>{j.titre}</h3>
-                    <p className="texte-doux">{j.accroche}</p>
-                    <span className="jeu-etiquette">{etiquette}</span>
-                  </div>
-                </>
-              );
-              const classe = "jeu-carte" + (j.image ? " jeu-carte-capture" : "");
-              return ouvert ? <Link key={j.id} href={`/jeux/3d/${j.id}`} className={classe} aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link> : <div key={j.id} className={classe + " inactive"}>{contenu}</div>;
-            })}
-          </div>
-        </section>
+        {rangees3D.length > 0 && (
+          <section className="section">
+            <div className="bloc-editorial petit"><div className="eyebrow">En 3D</div><h2>Encore des jeux</h2></div>
+            <Carrousel libelle="Encore des jeux"><div className="jeux-rangee">
+              {rangees3D.map((j) => (
+                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
+              ))}
+            </div></Carrousel>
+          </section>
+        )}
+
+        <Link href="/enfants" className="encart-enfants">
+          <div><div className="eyebrow">Pour les plus petits</div><h2>Les jeux des enfants</h2><p>Coloriages, puzzles, premiers mots en créole, fabrique à zistoir : un espace rien que pour eux, plus simple et plus doux.</p></div>
+          <Ico n="enfants" t={54} className="ee-emoji" />
+        </Link>
+
         <LienSite />
       </main>
       <NavBas />
