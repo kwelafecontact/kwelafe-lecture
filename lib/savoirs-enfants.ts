@@ -1,6 +1,8 @@
 // Coin pédagogique des enfants : petites fiches vérifiées + mini-quiz.
 // Sources : OVPF, Parc national, DEAL Réunion (Liste rouge UICN), SEOR, sites des musées.
-export type Fiche = { emoji: string; titre: string; texte: string };
+export type PhotoDoc = { src: string; auteur: string; licence: string; page: string };
+/** Une fiche : soit une petite fiche à emoji, soit une carte documentaire avec photo et « Le savais-tu ? ». */
+export type Fiche = { emoji?: string; titre: string; texte: string; savais?: string; photo?: PhotoDoc };
 export type Question = { q: string; choix: string[]; ok: number };
 export type Savoir = { id: string; titre: string; emoji: string; couleur: string; intro: string; fiches: Fiche[]; quiz: Question[] };
 

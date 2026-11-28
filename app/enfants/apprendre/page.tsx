@@ -16,7 +16,7 @@ export default async function Page() {
         <header className="ce-entete">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/apprendre/mascotte.webp" alt="" />
-          <div><div className="eyebrow">Coin des enfants</div><h1>Apprendre en m'amusant</h1><p>Le volcan, les animaux, la nature, les gâteaux péi, les musées et les objets lontan.</p></div>
+          <div><div className="eyebrow">Coin des enfants</div><h1>Apprendre en m'amusant</h1><p>Des cartes avec de vraies photos pour tout connaître sur l'île : la nature, l'océan, les fruits et légumes, les villes, les sciences.</p></div>
         </header>
         <SavoirsEnfants />
       </main>

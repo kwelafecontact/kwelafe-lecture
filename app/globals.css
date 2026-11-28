@@ -1459,3 +1459,34 @@ a:hover .couv img { transform: translateY(-2px); }
   .col-palette{grid-template-columns:repeat(9,1fr)}
 }
 @media (max-width:480px){.col-palette{grid-template-columns:repeat(6,1fr)}}
+
+/* ---------- Cartes documentaires (Coin des enfants) ---------- */
+.doc-section{max-width:1080px;margin:0 auto 28px}
+.doc-titre-section{font-family:var(--titre);font-size:clamp(22px,3vw,28px);margin:8px 0 4px}
+.doc-sous{margin:0 0 14px;color:#5b6660}
+.doc-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.doc-theme{position:relative;display:block;aspect-ratio:4/3;border:0;padding:0;border-radius:24px;overflow:hidden;cursor:pointer;background:var(--c);box-shadow:var(--ombre);text-align:left;transition:transform .15s ease}
+.doc-theme:hover{transform:translateY(-3px)}.doc-theme:active{transform:scale(.97)}
+.doc-theme img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.doc-theme::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,color-mix(in srgb,var(--c) 70%,#000) 100%)}
+.doc-theme-texte{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px;color:#fff;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.doc-theme-texte b{font-size:21px;line-height:1.15}
+.doc-theme-texte small{font-size:13.5px;opacity:.95}
+.doc-retour{margin:0 0 12px}
+.doc-lecture{max-width:760px;margin:0 auto}
+.doc-haut{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;font-weight:800;color:var(--c)}
+.doc-points{display:flex;gap:6px}
+.doc-points i{width:10px;height:10px;border-radius:50%;background:#ddd}
+.doc-points i.vu{background:color-mix(in srgb,var(--c) 45%,#fff)}
+.doc-points i.on{background:var(--c);transform:scale(1.25)}
+.doc-carte{background:#fff;border-radius:26px;overflow:hidden;box-shadow:var(--ombre);border-top:6px solid var(--c)}
+.doc-carte figure{margin:0;position:relative;background:#eee}
+.doc-carte figure img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.doc-carte figcaption{font-size:11.5px;line-height:1.35;color:#6b6b6b;padding:6px 14px;background:#faf8f3}
+.doc-carte figcaption a{color:inherit}
+.doc-corps{padding:18px 20px 22px}
+.doc-corps h2{font-family:var(--titre);font-size:clamp(24px,3.4vw,30px);margin:0 0 10px;color:#17241e}
+.doc-corps p{font-size:clamp(17px,2.2vw,19px);line-height:1.6;margin:0 0 14px}
+.doc-savais{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--c) 12%,#fff);border:2px dashed color-mix(in srgb,var(--c) 45%,#fff);font-size:16px;line-height:1.5;font-weight:600}
+.doc-savais svg{margin-top:1px}
+.doc-etoiles{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
