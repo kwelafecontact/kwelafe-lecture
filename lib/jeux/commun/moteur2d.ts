@@ -1,7 +1,7 @@
 // Moteur commun des jeux 2D Kwélafé : boucle, dessin haute définition, effets, sons, images.
 import { toutesLesImages } from "./produits";
 import { PHOTOS } from "./photos";
-import { Kw, DecorPei, type Mode, type ConfigDecor } from "./pei";
+import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx } from "./pei";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
 export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string } };
@@ -55,6 +55,8 @@ export type DefJeu = {
   modes?: Record<Mode, string[]>;
   decor?: ConfigDecor;
   themeFx?: string;
+  /** Effets signature propres au jeu, à la place de ceux du thème (ex. { succes: ["etoiles", "eclat"] }). */
+  sigFx?: SigFx;
   /** Nuit de départ selon le mode (0 à 1). */
   nuit?: (mode: Mode, niveau: number) => number;
   theme: Theme;
@@ -281,7 +283,7 @@ export class Moteur2D {
     this.cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block";
     conteneur.appendChild(this.cv);
     this.ctx = this.cv.getContext("2d")!;
-    this.kw = new Kw(conteneur, def.id, def.themeFx || "fruits");
+    this.kw = new Kw(conteneur, def.id, def.themeFx || "fruits", false, def.sigFx || null);
     if (def.decor) this.decorPei = new DecorPei(def.id, def.decor);
     // Résolution : 1,5 au plus sur iPhone, 2 ailleurs
     this.dpr = dprCible(2);

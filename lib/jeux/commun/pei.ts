@@ -46,13 +46,21 @@ const SYSTEMES: [string, Record<string, unknown>[], string][] = [
 ];
 
 /** Pont vers le directeur d'effets : tout appel est sans danger tant que KwFX n'est pas chargé. */
+/** Effets signature d'un thème KwFX (listes de noms d'effets). */
+export type SigFx = Partial<Record<"succes" | "grand" | "erreur" | "victoire", string[]>>;
+
 export class Kw {
   d: any = null;
   ml: any = null;
   mode: Mode = "trankil";
   private sons = true;
   private amb: HTMLAudioElement | null = null; private ambNom = "";
-  constructor(private conteneur: HTMLElement, private idJeu: string, private theme = "fruits", private complement = false) {}
+  constructor(private conteneur: HTMLElement, private idJeu: string, private theme = "fruits", private complement = false, private sig: SigFx | null = null) {}
+  /** Remplace les effets signature du thème pour ce jeu seulement (ex. étoiles au lieu du jus). */
+  private signature() {
+    if (!this.d || !this.sig) return;
+    this.d.theme = { ...this.d.theme, sig: { ...this.d.theme.sig, ...this.sig } };
+  }
 
   async preparer(mode: Mode, nuit = 0) {
     this.mode = mode;
@@ -66,6 +74,12 @@ export class Kw {
     try {
       if (!this.d) this.d = K.init({ theme: this.theme, public: "enfant", mode, support: "web", jeu: this.idJeu, conteneur: this.conteneur, sonsPack: pack, sons: this.sons, dprMax: 1.5, hautMessages: "30%", echelleMessages: 0.62, complement: this.complement });
       else { this.d.regler({ mode, sons: this.sons }); this.d.reinitialiser(); }
+      if (this.sig && !this.d._sigKw) {   // regler() recharge le thème : on réapplique la signature à chaque fois
+        const regler = this.d.regler.bind(this.d);
+        this.d.regler = (o: unknown) => { const r = regler(o); this.signature(); return r; };
+        this.d._sigKw = true;
+      }
+      this.signature();
     } catch (e) { console.error(e); this.d = null; return; }
     this.eclairage(nuit);
   }
