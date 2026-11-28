@@ -26,7 +26,13 @@
   .bbtn.pret { animation:pret .7s ease-in-out infinite alternate; }
   .bbtn.vide { opacity:.38; }
   .bbtn .nb { position:absolute; right:-2px; bottom:-2px; min-width:22px; height:22px; border-radius:11px; background:#ffd24a; color:#5a1a00; font:700 14px/22px system-ui; text-align:center; }
-  @media (max-width:500px) { .bbtn { width:54px; height:54px; font-size:24px; } .bonus { right:max(40px, calc(env(safe-area-inset-right) + 40px)); } }
+  @media (max-width:500px), (max-height:500px) and (pointer:coarse) {
+    .bonus { top:calc(max(78px, calc(env(safe-area-inset-top) + 64px)) + 64px); right:max(30px, env(safe-area-inset-right)); transform:none; gap:9px; }
+    .bbtn { width:40px; height:40px; font-size:18px; border:1.5px solid rgba(255,255,255,.4); background:rgba(40,10,0,.22); box-shadow:none; opacity:.62; }
+    .bbtn.pret { opacity:.85; }
+    .bbtn.vide { opacity:.28; }
+    .bbtn .nb { min-width:16px; height:16px; border-radius:8px; font:700 10px/16px system-ui; right:-4px; bottom:-4px; background:rgba(255,210,74,.85); }
+  }
   @keyframes pret { from { box-shadow:0 0 6px #5ab4ff; } to { box-shadow:0 0 22px #9ad8ff, 0 0 4px #fff; transform:scale(1.06); } }
 
   .hud { position:fixed; left:0; right:0; top:max(78px, calc(env(safe-area-inset-top) + 64px)); display:flex; justify-content:space-between; padding:0 max(30px, env(safe-area-inset-left)); pointer-events:none; opacity:0; transition:opacity .3s; }
@@ -77,7 +83,6 @@
   .lien.discret { opacity:0; pointer-events:none; }
   @keyframes feu { from { box-shadow:0 0 10px 2px #ff8a1e, 0 0 24px 6px rgba(255,80,0,.45); } to { box-shadow:0 0 16px 4px #ffc23a, 0 0 42px 12px rgba(255,120,0,.65); } }
   .coin { position:fixed; z-index:20; top:max(22px, env(safe-area-inset-top)); min-height:44px; padding:0 18px; border-radius:999px; border:1.5px solid rgba(255,255,255,.25); background:rgba(10,8,30,.6); color:#fff; font:800 16px "Baloo 2", system-ui, sans-serif; cursor:pointer; }
-  #retour { left:max(26px, env(safe-area-inset-left)); }
   #btnSon { right:max(26px, env(safe-area-inset-right)); width:48px; padding:0; }
   #charge { position:fixed; left:0; right:0; bottom:calc(100px + env(safe-area-inset-bottom)); text-align:center; font-weight:600; opacity:.85; }
   .savoir { margin:10px auto 2px; max-width:440px; padding:12px 16px; border-radius:16px; background:linear-gradient(#f6ecd2, #e8d6a8); color:#3a2410; border:3px solid #7a4e24; text-align:center; }
@@ -163,7 +168,6 @@
 </div></div>
 
 <div id="charge">On prépare les fusées…</div>
-<button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux">‹ Jeux</button>
 <button class="coin zone-interactive" id="btnPause" aria-label="Pause">⏸</button>
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son">🔊</button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
@@ -178,6 +182,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const TEL = matchMedia('(max-width:500px), (max-height:500px) and (pointer:coarse)').matches;
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
@@ -817,7 +822,7 @@ function eclater(e, enChaine = false) {
 }
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (k * 100).toFixed(1);
-  $('bAllumage').style.background = `linear-gradient(to top, rgba(255,150,40,.7) ${pc}%, rgba(20,10,40,.6) ${pc}%)`; $('bAllumage').classList.toggle('pret', k >= 1); $('bAllumage').classList.toggle('vide', k < 1);
+  $('bAllumage').style.background = TEL ? `linear-gradient(to top, rgba(255,150,40,.38) ${pc}%, rgba(20,10,40,.18) ${pc}%)` : `linear-gradient(to top, rgba(255,150,40,.7) ${pc}%, rgba(20,10,40,.6) ${pc}%)`; $('bAllumage').classList.toggle('pret', k >= 1); $('bAllumage').classList.toggle('vide', k < 1);
   $('nRalenti').textContent = ralentis; $('bRalenti').classList.toggle('vide', !ralentis); $('bRalenti').classList.toggle('pret', ralentis > 0);
   $('nVent').textContent = vents; $('bVent').classList.toggle('vide', !vents); $('bVent').classList.toggle('pret', vents > 0);
 }
@@ -1320,7 +1325,6 @@ $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('o
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
 $('menuFin').onclick = () => { musique('musique-calme'); majMenu(); finale = 0; etat = 'menu'; $('fin').classList.add('cache'); $('menu').classList.remove('cache'); };
-$('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
 resize();
 majVies(); majScore();
