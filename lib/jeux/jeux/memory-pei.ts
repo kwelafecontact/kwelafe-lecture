@@ -59,7 +59,7 @@ export class Memory implements Jeu {
       const q = this.centre(ia);
       setTimeout(() => {
         this.score += this.combo.bon(p.x, p.y, 60, couleurDe(a.id), "trouve");
-        this.c.kw.joue("etoiles", q.x, q.y, { intensite: 0.5 });
+        this.c.kw.joue("etoiles", q.x, q.y, { intensite: 0.65, couleur: "#FFE066" });
         const nom = this.nomDe(a.id); if (nom) this.c.fx.texte(nom, p.x, p.y + this.h * 0.62, "#fff", 18);
         if (this.suite === 3 && !this.defiFait) { this.defiFait = true; this.score += 150; this.c.kw.banniere("Défi réussi ! +150", 0.6); }
         this.hud();
@@ -165,6 +165,8 @@ const def: DefJeu = {
   id: "memory-pei", titre: "Memory péi", accroche: "Retrouve les paires de fruits et légumes, de jour ou à la veillée.",
   regles: [], niveaux: 20, theme: THEMES.case, visuels: "photos",
   modes: MODES_MEMORY, decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits",
+  // Une paire trouvée fait jaillir des étoiles (plus de jus qui éclabousse : on ne coupe pas de fruit ici)
+  sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   nuit: (mode) => (mode === "probleme" ? 0.72 : 0),
   creer: (c, n) => new Memory(c, n),
 };
