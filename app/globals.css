@@ -991,8 +991,8 @@ body { background: var(--ivoire); }
 /* Les applaudissements */
 .v-bravo{position:relative;height:84px;display:grid;place-items:center}
 .v-main{position:absolute;top:18px}
-.v-main.g{animation:v-clap-g .42s ease-in-out 4}
-.v-main.d{transform:scaleX(-1);animation:v-clap-d .42s ease-in-out 4}
+.v-main.g{transform:translateX(-26px) rotate(-18deg);animation:v-clap-g .42s ease-in-out 4}
+.v-main.d{transform:scaleX(-1) translateX(-26px) rotate(-18deg);animation:v-clap-d .42s ease-in-out 4}
 @keyframes v-clap-g{0%,100%{transform:translateX(-26px) rotate(-18deg)}50%{transform:translateX(-7px) rotate(-4deg)}}
 @keyframes v-clap-d{0%,100%{transform:scaleX(-1) translateX(-26px) rotate(-18deg)}50%{transform:scaleX(-1) translateX(-7px) rotate(-4deg)}}
 .v-etincelles{position:absolute;inset:0}
