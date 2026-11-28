@@ -1,9 +1,15 @@
+import { redirect } from "next/navigation";
+import { contexte } from "@/lib/contexte";
+import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import CreoleEnfant from "@/components/CreoleEnfant";
 
 export const metadata = { title: "Mon premier créole · Kwélafé" };
 
-export default function PageCreoleEnfant() {
+export default async function PageCreoleEnfant() {
+  const { session, abonne } = await contexte();
+  if (!accesEnfants(session, abonne)) redirect("/enfants");
+
   return (
     <>
       <main className="page page-creole-enfant">

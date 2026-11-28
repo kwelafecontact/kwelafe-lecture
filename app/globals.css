@@ -904,9 +904,9 @@ body { background: var(--ivoire); }
 .hero-enfants p{max-width:520px;margin:0;font-size:16px;opacity:.95}
 .enf-bulles{position:absolute;right:16px;bottom:10px;font-size:26px;opacity:.85;letter-spacing:4px}
 .enf-portes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
-.enf-portes a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 14px;border-radius:20px;background:var(--c);color:#fff;font-weight:800;font-size:14px;text-decoration:none;box-shadow:var(--ombre)}
-.enf-portes a span{font-size:28px}
-.enf-portes a img{width:72px;height:72px;display:block;object-fit:contain}
+.enf-portes a, .enf-portes .porte-fermee{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 14px;border-radius:20px;background:var(--c);color:#fff;font-weight:800;font-size:14px;text-decoration:none;box-shadow:var(--ombre)}
+.enf-portes a > span:not(.porte-cadenas){font-size:28px}
+.enf-portes a img, .enf-portes .porte-fermee img{width:72px;height:72px;display:block;object-fit:contain}
 .enf-titre{font-family:var(--titre);color:#24402f;display:flex;align-items:center;gap:8px}
 .lien-parents{display:inline-flex;align-items:center;gap:7px}
 .stat-bulle span,.app-stats span,.app-gains b,.cl-rang{display:inline-flex;align-items:center;gap:5px;justify-content:center}
@@ -916,7 +916,7 @@ body { background: var(--ivoire); }
 .enf-apprendre h2{font-family:var(--titre);font-size:30px;color:var(--bleu);margin:6px 0}
 .enf-apprendre p{color:var(--doux);margin:0 0 14px}
 .enf-jeux{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.enf-jeux a{background:#fff;border-radius:18px;padding:14px;text-decoration:none;color:var(--texte);border-top:5px solid var(--c);display:flex;flex-direction:column;gap:4px}
+.enf-jeux a, .enf-jeux .porte-fermee{background:#fff;border-radius:18px;padding:14px;text-decoration:none;color:var(--texte);border-top:5px solid var(--c);display:flex;flex-direction:column;gap:4px}
 .ej-emoji{font-size:30px}
 .enf-jeux small{color:var(--doux);font-size:12px}
 .encart-enfants{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:26px 0;padding:22px;border-radius:24px;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--jaune),#f08a24 55%,var(--vert))}
@@ -1326,3 +1326,14 @@ a:hover .couv img { transform: translateY(-2px); }
 .encart-decouvrir{display:flex;align-items:center;gap:16px;margin:18px 0;padding:22px;border-radius:26px;background:linear-gradient(135deg,var(--bourbon),#0f7c99);color:#fff;text-decoration:none}
 .encart-decouvrir .eyebrow{color:#bfe9f5}.encart-decouvrir h2{color:#fff;font-family:var(--titre);margin:4px 0}.encart-decouvrir p{margin:0;opacity:.95}
 .encart-decouvrir .ee-emoji{font-size:56px}
+
+/* Coin des enfants fermé : la porte reste visible, mais grise et cadenassée */
+.porte-fermee{position:relative;cursor:default}
+.enf-portes .porte-fermee{background:#9aa5a1}
+.enf-portes .porte-fermee img{filter:grayscale(1) opacity(.72)}
+.enf-jeux .porte-fermee{border-top-color:#9aa5a1;color:#7d8784}
+.enf-jeux .porte-fermee .ej-ico{filter:grayscale(1) opacity(.65)}
+.porte-cadenas{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(27,42,74,.86);font-size:0}
+.enf-jeux .porte-cadenas{background:#9aa5a1}
+.ej-ico{display:block}
+.enf-abo{margin:0 0 22px;text-align:center}

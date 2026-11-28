@@ -1,7 +1,13 @@
+import { redirect } from "next/navigation";
+import { contexte } from "@/lib/contexte";
+import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import FabriqueZistoir from "@/components/FabriqueZistoir";
 export const metadata = { title: "Fabrique à zistoir · Kwélafé" };
-export default function Page() {
+export default async function Page() {
+  const { session, abonne } = await contexte();
+  if (!accesEnfants(session, abonne)) redirect("/enfants");
+
   return (<><main className="page page-creole-enfant">
     <header className="ce-entete bd-zistoir">
       <div style={{ fontSize: 60 }}>📖</div>

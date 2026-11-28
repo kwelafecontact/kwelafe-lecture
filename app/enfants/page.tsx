@@ -4,16 +4,37 @@ import LienSite from "@/components/LienSite";
 import Carrousel from "@/components/Carrousel";
 import { Couverture } from "@/components/CarteLivre";
 import { contexte } from "@/lib/contexte";
+import { config } from "@/lib/config";
+import { accesEnfants } from "@/lib/acces-enfants";
 import { sansDoublon } from "@/lib/formats";
 import { publicsDe } from "@/lib/organisation";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
 import Ico from "@/components/Ico";
 
+const ICO_ECOLE: Record<string, string> = {
+  "mots-creoles": "bulles", paires: "cartes", sirandanes: "question", "qui-mange-qui": "gecko",
+  chaine: "chaine", "vrai-faux": "coche", plantes: "feuille", volcan: "volcan", tisanerie: "kaz",
+};
+
+// Les neuf portes du Coin des enfants, avec leur illustration.
+const PORTES = [
+  { href: "#lire", c: "#f2b705", img: "/kwelafe/portes/porte-lire.webp", nom: "Lire" },
+  { href: "/enfants/zistoir", c: "#7a2e8f", img: "/kwelafe/portes/porte-zistoir.webp", nom: "Zistoir" },
+  { href: "#jouer", c: "#2e9d4f", img: "/kwelafe/portes/porte-jouer.webp", nom: "Jouer" },
+  { href: "/jeux/famille", c: "#d6332a", img: "/kwelafe/portes/porte-famille.webp", nom: "En famille" },
+  { href: "/enfants/creole", c: "#1f6fb2", img: "/kwelafe/portes/porte-creole.webp", nom: "Créole" },
+  { href: "/enfants/apprendre", c: "#1f8a7a", img: "/kwelafe/portes/porte-apprendre.webp", nom: "Apprendre" },
+  { href: "/enfants/coloriage", c: "#f08a24", img: "/kwelafe/portes/porte-colorier.webp", nom: "Colorier" },
+  { href: "/enfants/puzzle", c: "#9d4edd", img: "/kwelafe/portes/porte-puzzle.webp", nom: "Puzzle" },
+  { href: "/decouvrir?enfants=1", c: "#0f7c99", img: "/kwelafe/portes/porte-videos.webp", nom: "Vidéos" },
+] as const;
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coin des enfants · Kwélafé" };
 
 export default async function CoinEnfants() {
-  const { livres, acces } = await contexte();
+  const { session, livres, acces, abonne } = await contexte();
+  const ouvert = accesEnfants(session, abonne);
   const pourEnfants = sansDoublon(livres, acces).filter((l) => l.univers !== "horreur" && publicsDe(l).some((p) => p === "tout-petits" || p === "enfants"));
   const petits = pourEnfants.filter((l) => publicsDe(l).includes("tout-petits"));
   const grands = pourEnfants.filter((l) => !publicsDe(l).includes("tout-petits"));
@@ -36,16 +57,29 @@ export default async function CoinEnfants() {
         </header>
 
         <nav className="enf-portes">
-          <a href="#lire" style={{ ["--c" as any]: "#f2b705" }}><img src="/kwelafe/portes/porte-lire.webp" alt="" width={72} height={72} />Lire</a>
-          <Link href="/enfants/zistoir" style={{ ["--c" as any]: "#7a2e8f" }}><img src="/kwelafe/portes/porte-zistoir.webp" alt="" width={72} height={72} />Zistoir</Link>
-          <a href="#jouer" style={{ ["--c" as any]: "#2e9d4f" }}><img src="/kwelafe/portes/porte-jouer.webp" alt="" width={72} height={72} />Jouer</a>
-          <Link href="/jeux/famille" style={{ ["--c" as any]: "#d6332a" }}><img src="/kwelafe/portes/porte-famille.webp" alt="" width={72} height={72} />En famille</Link>
-          <Link href="/enfants/creole" style={{ ["--c" as any]: "#1f6fb2" }}><img src="/kwelafe/portes/porte-creole.webp" alt="" width={72} height={72} />Créole</Link>
-          <Link href="/enfants/apprendre" style={{ ["--c" as any]: "#1f8a7a" }}><img src="/kwelafe/portes/porte-apprendre.webp" alt="" width={72} height={72} />Apprendre</Link>
-          <Link href="/enfants/coloriage" style={{ ["--c" as any]: "#f08a24" }}><img src="/kwelafe/portes/porte-colorier.webp" alt="" width={72} height={72} />Colorier</Link>
-          <Link href="/enfants/puzzle" style={{ ["--c" as any]: "#9d4edd" }}><img src="/kwelafe/portes/porte-puzzle.webp" alt="" width={72} height={72} />Puzzle</Link>
-          <Link href="/decouvrir?enfants=1" style={{ ["--c" as any]: "#0f7c99" }}><img src="/kwelafe/portes/porte-videos.webp" alt="" width={72} height={72} />Vidéos</Link>
+          {PORTES.map((p) => {
+            const libre = ouvert || p.href.startsWith("#");
+            const dedans = (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.img} alt="" width={72} height={72} />
+                {p.nom}
+                {!libre && <span className="porte-cadenas" aria-hidden><Ico n="cadenas" t={14} /></span>}
+              </>
+            );
+            return libre
+              ? <Link key={p.href} href={p.href} style={{ ["--c" as any]: p.c }}>{dedans}</Link>
+              : <span key={p.href} className="porte-fermee" style={{ ["--c" as any]: p.c }}>{dedans}</span>;
+          })}
         </nav>
+
+        {!ouvert && (
+          <section className="panneau panneau-couleur enf-abo">
+            <h2>Le Coin des enfants est dans l'abonnement</h2>
+            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, la fabrique à zistoir et les jeux pour apprendre sont réservés aux abonnés. Les couvertures et les résumés des livres restent visibles.</p>
+            <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+          </section>
+        )}
 
         <div id="lire" />
         <Rayon ico="bebe" titre="Pour les tout-petits" liste={petits} />
@@ -57,9 +91,16 @@ export default async function CoinEnfants() {
           <p>Des fiches, des jeux et des découvertes adaptés aux enfants.</p>
           <div className="enf-jeux">
             {JEUX_ECOLE.map((j) => (
-              <Link key={j.id} href={`/ecole/jeux/${j.id}`} style={{ ["--c" as any]: j.couleur }}>
-                <span className="ej-emoji">{j.emoji}</span><b>{j.titre}</b><small>{j.desc}</small>
-              </Link>
+              ouvert ? (
+                <Link key={j.id} href={`/ecole/jeux/${j.id}`} style={{ ["--c" as any]: j.couleur }}>
+                  <Ico n={ICO_ECOLE[j.id] || "jeux"} t={40} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
+                </Link>
+              ) : (
+                <span key={j.id} className="porte-fermee" style={{ ["--c" as any]: j.couleur }}>
+                  <Ico n={ICO_ECOLE[j.id] || "jeux"} t={40} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
+                  <span className="porte-cadenas" aria-hidden><Ico n="cadenas" t={14} /></span>
+                </span>
+              )
             ))}
           </div>
         </section>

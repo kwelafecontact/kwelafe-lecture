@@ -373,6 +373,26 @@ const D: Record<string, React.ReactNode> = {
     <circle cx="12" cy="12" r="9" fill={P.vert} />
     <path d="M10 8.2 16 12l-6 3.8V8.2Z" fill={P.blanc} />
   </>),
+  cartes: (<>
+    <rect x="2.6" y="6.4" width="10" height="14" rx="2" transform="rotate(-13 7.6 13.4)" fill={P.blanc} stroke="#c9d3dc" strokeWidth="1" />
+    <rect x="11" y="4.4" width="10.4" height="14.6" rx="2" transform="rotate(10 16.2 11.7)" fill={P.blanc} stroke="#c9d3dc" strokeWidth="1" />
+    <path d="M16.4 8.4c1.5-1.5 3.8-.3 3.8 1.5 0 1.9-2.4 3.8-3.8 5-1.4-1.2-3.8-3.1-3.8-5 0-1.8 2.3-3 3.8-1.5Z" fill={P.lave} transform="rotate(10 16.2 11.7)" />
+    <circle cx="7" cy="12.6" r="2.4" fill={P.bleu} transform="rotate(-13 7.6 13.4)" />
+  </>),
+  chaine: (<>
+    <path d="M9.6 14.4 14.4 9.6" stroke={P.nuit} strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M8.6 10.4 6.4 12.6a3.4 3.4 0 0 0 4.8 4.8l2.2-2.2" stroke={P.jaune} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <path d="M15.4 13.6l2.2-2.2a3.4 3.4 0 0 0-4.8-4.8l-2.2 2.2" stroke={P.lagon} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+  </>),
+  coche: (<>
+    <circle cx="12" cy="12" r="9" fill={P.vert} />
+    <path d="m7.6 12.4 3 3 5.8-6.4" stroke={P.blanc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </>),
+  feuille: (<>
+    <path d="M20.4 3.6c0 9.4-4.4 14-10 14-2 0-3.4-.6-4.4-1.4C7.6 9 12.6 5.4 20.4 3.6Z" fill="#4fae55" />
+    <path d="M18.4 5.6C12.6 8 8.2 11.8 4.6 20.4" stroke={P.bourbon} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+    <path d="M13.2 8.6c-.4 1.8-.6 3.2-.4 4.8M9.4 12.4c-.2 1.8-.2 3 .2 4.4" stroke={P.bourbon} strokeWidth="1.1" strokeLinecap="round" fill="none" opacity=".7" />
+  </>),
 };
 
 export type NomIco = keyof typeof D;
