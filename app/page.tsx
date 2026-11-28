@@ -184,7 +184,8 @@ export default async function Accueil() {
           <div className="univers">
             {UNIVERS.map((u) => (
               <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
-                <span className="emoji" aria-hidden>{u.emoji}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="vignette" src={u.image} alt="" width={68} height={68} />
                 <b>{u.nom}</b>
                 <small>{livres.filter((l) => l.univers === u.id).length ? `${sansDoublon(livres.filter((l) => l.univers === u.id)).length} livres` : "Bientôt"}</small>
               </Link>

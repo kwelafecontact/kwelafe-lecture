@@ -25,7 +25,8 @@ export default async function PortailUnivers() {
               const n = vis.filter((l) => l.univers === u.id).length;
               return (
                 <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
-                  <span className="emoji">{u.emoji}</span><b>{u.nom}</b><small>{n ? `${n} livre${n > 1 ? "s" : ""}` : "Bientôt"}</small>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="vignette" src={u.image} alt="" width={68} height={68} /><b>{u.nom}</b><small>{n ? `${n} livre${n > 1 ? "s" : ""}` : "Bientôt"}</small>
                 </Link>
               );
             })}

@@ -27,12 +27,12 @@ export const config = {
 };
 
 export const UNIVERS = [
-  { id: "horreur", nom: "Horreur et superstitions", emoji: "🌙", couleur: "#4b3a78", clair: "#ece8f6" },
-  { id: "biodiversite", nom: "Biodiversité", emoji: "🌿", couleur: "#2e9d4f", clair: "#e2f4e7" },
-  { id: "jeunesse", nom: "Enfants et jeunesse", emoji: "🧸", couleur: "#e8a200", clair: "#fdf2d6" },
-  { id: "creole", nom: "Apprendre le créole", emoji: "💬", couleur: "#1f6fb2", clair: "#e3effa" },
-  { id: "patrimoine", nom: "Culture et patrimoine", emoji: "🏡", couleur: "#b5562e", clair: "#f8e7dd" },
-  { id: "cuisine", nom: "Cuisine et saveurs", emoji: "🍲", couleur: "#d6332a", clair: "#fde6e3" },
+  { id: "horreur", nom: "Horreur et superstitions", emoji: "🌙", image: "/kwelafe/univers/univers-horreur.webp", couleur: "#4b3a78", clair: "#ece8f6" },
+  { id: "biodiversite", nom: "Biodiversité", emoji: "🌿", image: "/kwelafe/univers/univers-biodiversite.webp", couleur: "#2e9d4f", clair: "#e2f4e7" },
+  { id: "jeunesse", nom: "Enfants et jeunesse", emoji: "🧸", image: "/kwelafe/univers/univers-jeunesse.webp", couleur: "#e8a200", clair: "#fdf2d6" },
+  { id: "creole", nom: "Apprendre le créole", emoji: "💬", image: "/kwelafe/univers/univers-creole.webp", couleur: "#1f6fb2", clair: "#e3effa" },
+  { id: "patrimoine", nom: "Culture et patrimoine", emoji: "🏡", image: "/kwelafe/univers/univers-patrimoine.webp", couleur: "#b5562e", clair: "#f8e7dd" },
+  { id: "cuisine", nom: "Cuisine et saveurs", emoji: "🍲", image: "/kwelafe/univers/univers-cuisine.webp", couleur: "#d6332a", clair: "#fde6e3" },
 ] as const;
 
 export const CADEAUX: Record<string, number> = {
