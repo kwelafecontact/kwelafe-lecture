@@ -1380,7 +1380,8 @@ a:hover .couv img { transform: translateY(-2px); }
 .ci-point:focus{outline:none}
 .ci-nom{font-family:var(--titre);font-size:40px;font-weight:700;fill:#17241e;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round;pointer-events:none}
 @keyframes ci-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(max-width:600px){.ci-nom{font-size:50px;stroke-width:11px}.ci-pastille{r:19}.ci-halo{r:30}.ico-univers{width:28px;height:28px;object-fit:contain;vertical-align:-6px}
+@media(max-width:600px){.ci-nom{font-size:50px;stroke-width:11px}.ci-pastille{r:19}.ci-halo{r:30}}
+.ico-univers{width:28px;height:28px;object-fit:contain;vertical-align:-6px}
 
 /* Pastille d'une tuile qui porte une icône dessinée : fond blanc, sinon l'icône
    se fond dans la couleur de la tuile (l'enfant vert disparaissait sur le vert) */
