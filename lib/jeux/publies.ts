@@ -1,0 +1,15 @@
+// Les jeux ouverts au public (abonnés compris). Les autres existent dans le code mais sont
+// encore en chantier : ils restent cachés et inaccessibles, sauf pour l'éditeur qui les teste.
+// Décision du 28/11/2026 : neuf jeux au lancement.
+export const JEUX_PUBLIES = new Set([
+  "3d:koup-koup",            // Koup Koup 2 foi
+  "3d:pete-petard-v3",       // Nouvel an (offert à tous)
+  "3d:bouclier-volcan-v2",   // Bouclier volcan
+  "3d:mariaz-la-vanille-v2", // M.Edmond Albius
+  "fusion-pei",              // Fusion péi
+  "marche-des-jus",          // Le marché des jus
+  "2048-pei",                // 2048 péi
+  "memory-pei",              // Memory péi
+  "rekolt-la",               // Rékolt la !
+]);
+export const jeuPublie = (id: string, troisD = false) => JEUX_PUBLIES.has(troisD ? `3d:${id}` : id);

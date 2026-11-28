@@ -1,7 +1,6 @@
 import Portails from "@/components/Portails";
 import { contexte } from "@/lib/contexte";
-import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { JEUX_3D } from "@/lib/jeux/jeux3d";
+import { JEUX_PUBLIES } from "@/lib/jeux/publies";
 import { sansDoublon } from "@/lib/formats";
 import { urlCouverture } from "@/lib/cf";
 
@@ -20,7 +19,7 @@ export default async function PagePortails() {
       visiteur={!!session.visiteur}
       eleve={!!session.eleve}
       nbLivres={sansDoublon(livres, acces).length}
-      nbJeux={CATALOGUE.length + JEUX_3D.length}
+      nbJeux={JEUX_PUBLIES.size}
       enCours={livreEnCours ? { titre: livreEnCours.titre, slug: livreEnCours.slug, pct: Math.round(enCours!.pourcentage) } : null}
       couvertures={couvertures}
     />

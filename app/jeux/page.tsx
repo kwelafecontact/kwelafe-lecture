@@ -8,6 +8,7 @@ import { config } from "@/lib/config";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { jeuGratuit } from "@/lib/jeux/gratuits";
+import { jeuPublie } from "@/lib/jeux/publies";
 import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
 import Ico from "@/components/Ico";
 
@@ -56,12 +57,15 @@ function CarteJeu({ j, lien, ouvert, offert }: {
 export default async function PageJeux() {
   const { session, abonne } = await contexte();
   const acces = abonne || session.admin || config.demo;
-  const nouvelAn = JEUX_3D.find((j) => j.id === "pete-petard-v3");
+  // Seuls les jeux publiés sont montrés ; l'éditeur voit aussi ceux en chantier pour les tester
+  const visible2D = CATALOGUE.filter((j) => session.admin || jeuPublie(j.id));
+  const visible3D = JEUX_3D.filter((j) => session.admin || jeuPublie(j.id, true));
+  const nouvelAn = visible3D.find((j) => j.id === "pete-petard-v3");
   const classes3D = FAMILLES_3D.map(([titre, sous, ids]) => ({
     titre, sous,
-    jeux: ids.map((id) => JEUX_3D.find((j) => j.id === id)).filter((j): j is (typeof JEUX_3D)[number] => !!j),
+    jeux: ids.map((id) => visible3D.find((j) => j.id === id)).filter((j): j is (typeof JEUX_3D)[number] => !!j),
   }));
-  const rangees3D = JEUX_3D.filter((j) => !FAMILLES_3D.some(([, , ids]) => ids.includes(j.id)));
+  const rangees3D = visible3D.filter((j) => !FAMILLES_3D.some(([, , ids]) => ids.includes(j.id)));
 
   return (
     <>
@@ -79,7 +83,7 @@ export default async function PageJeux() {
           <Link href="/jeux/famille" className="porte-jeu" style={{ background: "linear-gradient(135deg,#bff0a8,#2f9a4a)" }}><Ico n="famille" t={34} /><b>En famille</b><small>Quiz et Dévine vite !</small></Link>
         </nav>
 
-        <JeuxHorsLigne urls={CATALOGUE.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
+        <JeuxHorsLigne urls={visible2D.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
 
         {!acces && nouvelAn && (
           <section className="section jeu-offert">
@@ -93,13 +97,13 @@ export default async function PageJeux() {
         {!acces && (
           <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
             <h2>Tous les autres jeux sont dans l'abonnement</h2>
-            <p style={{ margin: "8px 0 16px" }}>Plus de quarante jeux péi, les quiz tirés des livres et les parties en famille, sur tous vos appareils.</p>
+            <p style={{ margin: "8px 0 16px" }}>Les jeux péi, les quiz tirés des livres et les parties en famille, sur tous vos appareils. De nouveaux jeux arrivent chaque mois.</p>
             <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
           </section>
         )}
 
         {([["fruits", "Fruits et légumes péi", "Reconnaître, trier, récolter"], ["reunion", "Jeux de La Réunion", "L'île, ses lieux et ses mots"], ["memoire", "Mémoire et transmission", "Ce que les gramoun nous ont laissé"]] as const).map(([serie, titre, sous], i) => {
-          const jeux = CATALOGUE.filter((j) => j.serie === serie);
+          const jeux = visible2D.filter((j) => j.serie === serie);
           if (!jeux.length) return null;
           return (
             <section key={serie} id={i === 0 ? "mini-jeux" : undefined} className="section">
