@@ -181,7 +181,7 @@ img { max-width: 100%; display: block; }
 .jeux-rangee .jeu-infos{flex:1;display:flex;flex-direction:column;align-items:flex-start}
 .jeux-rangee .jeu-infos p{flex:1}
 .jeu-visuel{position:relative}
-.jeu-photo{width:100%;height:100%;object-fit:cover;filter:none}
+.jeu-visuel img.jeu-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:none}
 .jeu-ico{filter:drop-shadow(0 8px 14px rgba(0,0,0,.28))}
 .jeu-carte.inactive{opacity:1;box-shadow:0 2px 8px rgba(23,36,30,.08)}
 .jeu-carte.inactive .jeu-visuel{filter:grayscale(.95) contrast(.92) opacity(.85)}
