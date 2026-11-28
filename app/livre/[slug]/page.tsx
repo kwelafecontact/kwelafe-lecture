@@ -1,3 +1,4 @@
+import Ico from "@/components/Ico";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { tailleExtrait } from "@/lib/jeton-contenu";
@@ -100,9 +101,9 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
                     const a = infoFormat(format);
                     return (
                       <Link key={l.id} href={`/livre/${l.slug}`} className="lien-format" style={{ ["--c" as any]: a.couleur, ["--cc" as any]: a.clair }}>
-                        <span>{a.emoji}</span>
+                        <Ico n={a.ico} t={18} />
                         <div><b>{a.court}</b><small>{a.texte}</small></div>
-                        {acces.get(l.id) ? <em>Inclus</em> : <em>🔒</em>}
+                        {acces.get(l.id) ? <em>Inclus</em> : <em><Ico n="cadenas" t={14} /></em>}
                       </Link>
                     );
                   })}

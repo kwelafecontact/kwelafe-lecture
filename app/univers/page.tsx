@@ -4,6 +4,7 @@ import LienSite from "@/components/LienSite";
 import { contexte } from "@/lib/contexte";
 import { UNIVERS } from "@/lib/config";
 import { PUBLICS, publicsDe } from "@/lib/organisation";
+import Ico from "@/components/Ico";
 import { sansDoublon } from "@/lib/formats";
 
 export const dynamic = "force-dynamic";
@@ -39,13 +40,13 @@ export default async function PortailUnivers() {
               const n = vis.filter((l) => publicsDe(l).includes(p.id)).length;
               return (
                 <Link key={p.id} href={`/age/${p.id}`} className="tuile" style={{ ["--c" as any]: p.couleur, ["--cc" as any]: p.clair }}>
-                  <span className="emoji">{p.emoji}</span><b>{p.nom}</b><small>{p.age} · {n} livre{n > 1 ? "s" : ""}</small>
+                  <span className="emoji"><Ico n={p.ico} t={30} /></span><b>{p.nom}</b><small>{p.age} · {n} livre{n > 1 ? "s" : ""}</small>
                 </Link>
               );
             })}
           </div>
         </section>
-        <p><Link className="lien" href="/catalogue?vue=recherche">🔎 Rechercher un livre précis ›</Link></p>
+        <p><Link className="lien" href="/catalogue?vue=recherche"><Ico n="loupe" t={16} /> Rechercher un livre précis ›</Link></p>
         <LienSite />
       </main>
       <NavBas />

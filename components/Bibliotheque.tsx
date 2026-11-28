@@ -1,4 +1,5 @@
 "use client";
+import Ico from "./Ico";
 // Rayons de livres : EPUB, PDF et Interactifs, sans jamais montrer deux fois le même livre dans un rayon.
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default function Bibliotheque({
       <div className="portes-public" role="tablist" aria-label="Pour qui ?">
         {PUBLICS.map((p) => (
           <button key={p.id} role="tab" aria-selected={pourQui === p.id} className={`porte-public ${pourQui === p.id ? "actif" : ""}`} style={{ ["--c" as any]: p.couleur, ["--cc" as any]: p.clair }} onClick={() => setPourQui(pourQui === p.id ? "" : p.id)}>
-            <span className="ico" aria-hidden>{p.emoji}</span>
+            <span className="ico" aria-hidden><Ico n={p.ico} t={18} /></span>
             <b>{p.nom}</b>
             <small>{p.age}</small>
           </button>

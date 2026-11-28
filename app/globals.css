@@ -1387,3 +1387,4 @@ a:hover .couv img { transform: translateY(-2px); }
 .ci-fermer{flex:none;width:34px;height:34px;border:none;border-radius:50%;background:var(--sable);font-size:15px;cursor:pointer;color:var(--texte)}
 .ci-invite{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:14px;color:var(--doux)}
 @media(max-width:600px){.ci-nom{font-size:38px;stroke-width:9px}.ci-pastille{r:19}.ci-halo{r:30}.ci-fiche h3{font-size:21px}}
+.ico-univers{width:28px;height:28px;object-fit:contain;vertical-align:-6px}

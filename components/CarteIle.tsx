@@ -20,17 +20,7 @@ export default function CarteIle() {
 
       <div className="ci-cadre">
         <svg viewBox={`0 0 ${ILE.largeur} ${ILE.hauteur}`} className="ci-svg" role="group" aria-label="Carte de La Réunion">
-          <defs>
-            <linearGradient id="ci-terre" x1="0.15" y1="0" x2="0.7" y2="1">
-              <stop offset="0" stopColor="#7cc98a" />
-              <stop offset=".45" stopColor="#4aa85f" />
-              <stop offset="1" stopColor="#2a7a44" />
-            </linearGradient>
-            <filter id="ci-ombre" x="-15%" y="-15%" width="130%" height="130%">
-              <feDropShadow dx="0" dy="10" stdDeviation="14" floodColor="#0b2a1c" floodOpacity="0.28" />
-            </filter>
-          </defs>
-          <path d={ILE.contour} fill="url(#ci-terre)" stroke="#1d4030" strokeWidth="5" strokeLinejoin="round" />
+          <image href={ILE.image} x="0" y="0" width={ILE.largeur} height={ILE.hauteur} />
           {REGIONS.map((x) => (
             <g key={x.id} className={"ci-point" + (actif === x.id ? " ici" : "")}
                onClick={() => setActif(actif === x.id ? null : x.id)}

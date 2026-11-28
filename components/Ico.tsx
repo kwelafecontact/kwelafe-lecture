@@ -393,6 +393,12 @@ const D: Record<string, React.ReactNode> = {
     <path d="M18.4 5.6C12.6 8 8.2 11.8 4.6 20.4" stroke={P.bourbon} strokeWidth="1.5" strokeLinecap="round" fill="none" />
     <path d="M13.2 8.6c-.4 1.8-.6 3.2-.4 4.8M9.4 12.4c-.2 1.8-.2 3 .2 4.4" stroke={P.bourbon} strokeWidth="1.1" strokeLinecap="round" fill="none" opacity=".7" />
   </>),
+  sacados: (<>
+    <path d="M8.4 6.6h7.2a4.6 4.6 0 0 1 4.6 4.6v6.6a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8v-6.6a4.6 4.6 0 0 1 4.6-4.6Z" fill={P.bleu} />
+    <path d="M8.6 7c0-2.4 1.5-3.8 3.4-3.8S15.4 4.6 15.4 7" stroke={P.nuit} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    <path d="M7.4 12.6h9.2v4.2a1.4 1.4 0 0 1-1.4 1.4H8.8a1.4 1.4 0 0 1-1.4-1.4v-4.2Z" fill={P.jaune} />
+    <rect x="10.6" y="14" width="2.8" height="2" rx="1" fill={P.nuit} />
+  </>),
 };
 
 export type NomIco = keyof typeof D;

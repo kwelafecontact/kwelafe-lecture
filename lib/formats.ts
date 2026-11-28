@@ -3,10 +3,10 @@ import type { Livre } from "./donnees";
 
 export type Format = "epub" | "pdf" | "interactif";
 
-export const FORMATS: { id: Format; nom: string; court: string; emoji: string; couleur: string; clair: string; texte: string }[] = [
-  { id: "epub", nom: "Livres EPUB", court: "EPUB", emoji: "📖", couleur: "#1f6fb2", clair: "#e3effa", texte: "Texte qui s'adapte à l'écran, pages animées" },
-  { id: "pdf", nom: "Livres PDF", court: "PDF", emoji: "📄", couleur: "#d6332a", clair: "#fde6e3", texte: "La mise en page du livre imprimé" },
-  { id: "interactif", nom: "Livres interactifs", court: "Interactif", emoji: "✨", couleur: "#2e9d4f", clair: "#e2f4e7", texte: "Jeux, sons et animations dans le livre" },
+export const FORMATS: { id: Format; nom: string; court: string; emoji: string; ico: string; couleur: string; clair: string; texte: string }[] = [
+  { id: "epub", nom: "Livres EPUB", court: "EPUB", emoji: "📖", ico: "lire", couleur: "#1f6fb2", clair: "#e3effa", texte: "Texte qui s'adapte à l'écran, pages animées" },
+  { id: "pdf", nom: "Livres PDF", court: "PDF", emoji: "📄", ico: "livres", couleur: "#d6332a", clair: "#fde6e3", texte: "La mise en page du livre imprimé" },
+  { id: "interactif", nom: "Livres interactifs", court: "Interactif", emoji: "✨", ico: "etoile", couleur: "#2e9d4f", clair: "#e2f4e7", texte: "Jeux, sons et animations dans le livre" },
 ];
 
 export function formatDe(l: Pick<Livre, "manifeste">): Format {
