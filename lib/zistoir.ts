@@ -1,9 +1,9 @@
 // Fabrique à zistoir péi : l'enfant choisit un héros, un lieu, un compagnon et un objet, puis lit son histoire.
 export type Choix = { id: string; nom: string; emoji: string; image?: string };
 export const HEROS: (Choix & { il: string; le: string })[] = [
-  { id: "lina", nom: "Lina", emoji: "👧🏽", il: "elle", le: "la" },
-  { id: "noa", nom: "Noa", emoji: "👦🏽", il: "il", le: "le" },
-  { id: "timeo", nom: "Timéo", emoji: "🧢", il: "il", le: "le" },
+  { id: "lina", nom: "Lina", emoji: "👧🏽", image: "/kwelafe/heros/heros-lina.webp", il: "elle", le: "la" },
+  { id: "noa", nom: "Noa", emoji: "👦🏽", image: "/kwelafe/heros/heros-noa.webp", il: "il", le: "le" },
+  { id: "timeo", nom: "Timéo", emoji: "🧢", image: "/kwelafe/heros/heros-timeo.webp", il: "il", le: "le" },
 ];
 export const LIEUX: (Choix & { a: string; decor: string; defi: string; fin: string })[] = [
   { id: "volcan", a: "au volcan", nom: "le volcan", emoji: "🌋", image: "/kwelafe/lieux/lieu-volcan.webp", decor: "au pied du Piton de la Fournaise, où la terre est noire et les fougères toutes douces", defi: "un brouillard épais tombe d'un coup sur le sentier", fin: "le cratère s'allume en orange, comme une grande lampe pour leur dire au revoir" },
