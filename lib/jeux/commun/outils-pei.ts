@@ -200,3 +200,44 @@ export function bouton(ctx: CanvasRenderingContext2D, b: Btn, texte: string, cou
   texteContour(ctx, texte, b.x + b.w / 2, b.y + b.h / 2 + 1, Math.min(22, b.h * 0.42), "#fff");
   ctx.restore();
 }
+
+// ---------------------------------------------------------------------------
+// Le temps qu'il fait : jour, alizé, soir, vent fort, pluie, orage, tempête, nuit de lune, aube
+// ---------------------------------------------------------------------------
+type Temps = { icone: string; texte: string; duree: number; nuit: number; meteo: string | null; force: number; vent: number; couvert: number };
+const TEMPS: Temps[] = [
+  { icone: "☀️", texte: "Grand beau sur le marché", duree: 26, nuit: 0, meteo: null, force: 1, vent: 0.08, couvert: 0 },
+  { icone: "🍃", texte: "L'alizé se lève", duree: 24, nuit: 0, meteo: "alize", force: 1, vent: 0.4, couvert: 0.1 },
+  { icone: "🌇", texte: "Le soir tombe", duree: 22, nuit: 0.25, meteo: null, force: 1, vent: 0.15, couvert: 0 },
+  { icone: "💨", texte: "Le vent forcit", duree: 22, nuit: 0.25, meteo: "ventFort", force: 1, vent: 0.8, couvert: 0.45 },
+  { icone: "🌧️", texte: "La pluie arrive", duree: 26, nuit: 0.3, meteo: "pluie", force: 1, vent: 0.35, couvert: 0.85 },
+  { icone: "⛈️", texte: "L'orage gronde", duree: 26, nuit: 0.42, meteo: "orage", force: 0.85, vent: 0.6, couvert: 1 },
+  { icone: "🌀", texte: "Tempête !", duree: 22, nuit: 0.42, meteo: "cyclone", force: 0.7, vent: 1, couvert: 1 },
+  { icone: "🌙", texte: "Le calme revient, la lune sort", duree: 28, nuit: 0.52, meteo: null, force: 1, vent: 0.08, couvert: 0 },
+  { icone: "🌅", texte: "Le jour se lève", duree: 14, nuit: 0.22, meteo: null, force: 1, vent: 0.12, couvert: 0.1 },
+];
+/** Fait défiler le temps pendant la partie. En mode trankil, tout est plus doux. */
+export class CielPei {
+  i = 0; private reste = TEMPS[0].duree; private annonce = 0;
+  constructor(private c: Contexte, private doux = c.mode !== "probleme") {}
+  get temps() { return TEMPS[this.i]; }
+  private appliquer() {
+    const p = this.temps, k = this.doux ? 0.55 : 1;
+    this.c.ciel({ nuit: this.doux ? Math.min(p.nuit, 0.5) : p.nuit, meteo: p.meteo, force: p.force * k, vent: p.vent * (this.doux ? 0.75 : 1), couvert: p.couvert, duree: 3000 });
+    this.annonce = 3.6;
+  }
+  maj(dt: number) {
+    this.annonce = Math.max(0, this.annonce - dt); this.reste -= dt;
+    if (this.reste <= 0) { this.i = (this.i + 1) % TEMPS.length; this.reste = this.temps.duree; this.appliquer(); }
+  }
+  /** Petite pastille qui annonce le changement de temps, centrée sur (x, y). */
+  dessiner(ctx: CanvasRenderingContext2D, x: number, y: number, largeurMax: number) {
+    if (this.annonce <= 0) return;
+    const a = Math.min(1, this.annonce / 0.5, (3.6 - this.annonce) / 0.3), txt = this.temps.icone + "  " + this.temps.texte;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = "800 15px Nunito, system-ui, sans-serif";
+    const w = Math.min(largeurMax, ctx.measureText(txt).width + 30), h = 36;
+    ctx.fillStyle = "rgba(20,30,52,0.82)"; arrondi(ctx, x - w / 2, y - h / 2 - (1 - a) * 8, w, h, 18); ctx.fill();
+    ctx.fillStyle = "#FFF4DC"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 1 - (1 - a) * 8, w - 20);
+    ctx.restore();
+  }
+}
