@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-// Lecture à voix haute gratuite : voix française intégrée à l'appareil.
+// Lecture à voix haute. La voix intégrée à l'appareil (Google, Apple) sonne trop robotique :
+// le bouton est désactivé partout en attendant les voix ElevenLabs. Passer VOIX_ACTIVE à true
+// (ou brancher les fichiers audio) pour le réafficher sans rien réécrire.
+const VOIX_ACTIVE = false;
 const PREFEREES = ["Amélie", "Audrey", "Aurélie", "Marie", "Google français", "Denise", "Julie", "Hortense", "Thomas"];
 
 function choisirVoix(liste: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
@@ -15,6 +18,11 @@ function choisirVoix(liste: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null
 }
 
 export default function BoutonEcouter({ texte }: { texte: string }) {
+  if (!VOIX_ACTIVE) return null;
+  return <BoutonEcouterNavigateur texte={texte} />;
+}
+
+function BoutonEcouterNavigateur({ texte }: { texte: string }) {
   const [ok, setOk] = useState(false);
   const [lit, setLit] = useState(false);
   // Safari renvoie souvent une liste vide au premier appel : les voix arrivent ensuite,
