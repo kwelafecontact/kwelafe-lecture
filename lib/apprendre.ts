@@ -23,6 +23,8 @@ const ABECEDAIRE: [string, string][] = [
   ["Sakouyé", "secouer"], ["Sokolatine", "pain au chocolat"], ["Shaviré", "renverser"], ["Ti", "petit"], ["Totoshé", "frapper"], ["Také", "fermer"],
   ["Vé", "vouloir"], ["Viraz", "virage"], ["War", "regarder"], ["Zot", "vous"],
 ];
+// Un sens trop vague ne fait pas un exercice : « Comment dit-on exclamation en créole ? » n'a pas de réponse.
+const SENS_FLOUS = new Set(["exclamation", "interjection", "onomatopee", "expression", "locution", "adverbe", "adjectif", "nom", "verbe", "pronom", "preposition", "conjonction", "mot", "divers", "autre"]);
 const norme = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 export function mots(): Mot[] {
@@ -31,7 +33,7 @@ export function mots(): Mot[] {
   const sens = new Set<string>(); // un même sens n'apparaît qu'une fois : jamais deux bonnes réponses possibles
   function ajouter(kr: string, fr: string, source: string) {
     const k = norme(kr), f = norme(fr);
-    if (!k || !f || vus.has(k) || sens.has(f)) return;
+    if (!k || !f || vus.has(k) || sens.has(f) || SENS_FLOUS.has(f)) return;
     vus.add(k); sens.add(f); res.push({ kr, fr, source });
   }
   for (const q of BANQUE) {

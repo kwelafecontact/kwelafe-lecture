@@ -276,7 +276,8 @@ function Lecon({ lecon, coeurs, onErreur, onSuivant, onQuitter }: {
       ) : (
         <>
           <h2 className="app-consigne">{exo.type === "fr" ? "Que veut dire ce mot ?" : "Comment dit-on en créole ?"}</h2>
-          <div className="app-carte-mot"><span className="app-mini-mascotte" aria-hidden>🐦</span><b>{exo.type === "fr" ? exo.mot.kr : exo.mot.fr}</b></div>
+          <div className="app-carte-mot">{/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="app-mini-mascotte" src="/apprendre/mascotte-detouree.webp" alt="" /><b>{exo.type === "fr" ? exo.mot.kr : exo.mot.fr}</b></div>
           <div className="app-choix">
             {exo.choix.map((c) => (
               <button key={c} disabled={verdict !== null}
@@ -287,12 +288,30 @@ function Lecon({ lecon, coeurs, onErreur, onSuivant, onQuitter }: {
         </>
       )}
 
-      <div className={`app-pied ${verdict === true ? "bien" : verdict === false ? "mal" : ""}`}>
-        {verdict === true && <div className="app-retour"><Ico n="fete" t={20} /> Bien joué !{exo.type !== "paires" && <small>{exo.mot.kr} = {exo.mot.fr}</small>}</div>}
-        {verdict === false && <div className="app-retour">La bonne réponse : <b>{bonne}</b>{exo.type !== "paires" && <small>Tiré du livre {exo.mot.source}</small>}</div>}
-        {verdict === null && exo.type !== "paires" && <button className="app-btn" disabled={!choisi} onClick={verifier}>Vérifier</button>}
-        {verdict !== null && <button className="app-btn" onClick={() => onSuivant(erreurs)}>Continuer</button>}
-      </div>
+      {verdict === null && exo.type !== "paires" && (
+        <div className="app-pied">
+          <button className="app-btn" disabled={!choisi} onClick={verifier}>Vérifier</button>
+        </div>
+      )}
+
+      {verdict !== null && (
+        <div className="app-verdict" role="dialog" aria-live="polite">
+          <div className={`app-verdict-carte ${verdict ? "bien" : "mal"}`}>
+            {verdict ? <Applaudissements /> : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img className="v-mascotte" src="/apprendre/mascotte-detouree.webp" alt="" />
+            )}
+            <h3>{verdict ? "Bravo !" : "Tienbo !"}</h3>
+            {verdict ? (
+              exo.type !== "paires" ? <p><b>{exo.mot.kr}</b> = {exo.mot.fr}</p> : <p>Toutes les paires sont bonnes.</p>
+            ) : (
+              <p>La bonne réponse : <b>{bonne}</b></p>
+            )}
+            {exo.type !== "paires" && <small>Tiré du livre {exo.mot.source}</small>}
+            <button className="app-btn" onClick={() => onSuivant(erreurs)} autoFocus>Continuer</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -302,4 +321,19 @@ function ConfirmerSuppr({ nom, onOui }: { nom: string; onOui: () => void }) {
   return q ? (
     <div className="app-suppr-q">Supprimer {nom} et ses progrès ? <button onClick={onOui}>Oui</button><button onClick={() => setQ(false)}>Non</button></div>
   ) : <button className="app-suppr" onClick={() => setQ(true)}><Ico n="poubelle" t={16} /> Supprimer</button>;
+}
+
+/** Deux mains qui applaudissent, avec des étincelles. Tout est en CSS : rien à charger. */
+function Applaudissements() {
+  return (
+    <div className="v-bravo" aria-hidden>
+      <span className="v-etincelles">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} style={{ ["--i" as any]: i }} />)}</span>
+      <svg className="v-main g" width="54" height="54" viewBox="0 0 24 24">
+        <path d="M13.5 21c-3 0-5.5-2.3-5.5-5.2V9.4c0-.7.6-1.3 1.3-1.3s1.2.6 1.2 1.3v3.1h.6V5.3c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v6.9h.6V6.6c0-.7.5-1.3 1.2-1.3s1.3.6 1.3 1.3v5.6h.6V9c0-.7.6-1.3 1.3-1.3S20 8.3 20 9v6.8c0 2.9-2.5 5.2-5.5 5.2h-1Z" fill="#f2b705" stroke="#c88f05" strokeWidth=".8" strokeLinejoin="round" />
+      </svg>
+      <svg className="v-main d" width="54" height="54" viewBox="0 0 24 24">
+        <path d="M13.5 21c-3 0-5.5-2.3-5.5-5.2V9.4c0-.7.6-1.3 1.3-1.3s1.2.6 1.2 1.3v3.1h.6V5.3c0-.7.6-1.3 1.3-1.3s1.3.6 1.3 1.3v6.9h.6V6.6c0-.7.5-1.3 1.2-1.3s1.3.6 1.3 1.3v5.6h.6V9c0-.7.6-1.3 1.3-1.3S20 8.3 20 9v6.8c0 2.9-2.5 5.2-5.5 5.2h-1Z" fill="#f2b705" stroke="#c88f05" strokeWidth=".8" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
 }

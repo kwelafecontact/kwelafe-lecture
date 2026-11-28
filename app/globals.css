@@ -971,7 +971,39 @@ body { background: var(--ivoire); }
 .app-consigne{font-family:var(--titre);font-size:24px;color:#24402f;margin:0 0 18px}
 .app-carte-mot{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .app-carte-mot b{background:#fff;border:2px solid #e5e0d8;border-radius:16px;padding:14px 18px;font-size:22px;position:relative}
-.app-mini-mascotte{font-size:46px}
+.app-mini-mascotte{width:58px;height:52px;object-fit:contain;flex:none}
+
+/* Panneau de réponse : au milieu de l'écran, plus caché en bas */
+.app-verdict{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(17,28,51,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:v-fond .18s ease-out}
+@keyframes v-fond{from{opacity:0}to{opacity:1}}
+.app-verdict-carte{width:100%;max-width:360px;background:#fff;border-radius:26px;padding:26px 22px 22px;text-align:center;box-shadow:0 24px 60px rgba(17,28,51,.35);animation:v-pop .28s cubic-bezier(.2,1.4,.5,1)}
+@keyframes v-pop{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
+.app-verdict-carte h3{font-family:var(--titre);font-size:30px;margin:10px 0 6px}
+.app-verdict-carte.bien h3{color:#3c8b00}
+.app-verdict-carte.mal h3{color:#c62828}
+.app-verdict-carte p{margin:0 0 4px;font-size:17px}
+.app-verdict-carte small{display:block;color:var(--doux);font-size:13px;margin-bottom:16px}
+.app-verdict-carte .app-btn{width:100%}
+.app-verdict-carte.mal .app-btn{background:#ff4b4b;box-shadow:0 5px 0 #d33131}
+.v-mascotte{width:92px;height:83px;object-fit:contain;animation:v-secoue .5s ease-in-out 2}
+@keyframes v-secoue{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+
+/* Les applaudissements */
+.v-bravo{position:relative;height:84px;display:grid;place-items:center}
+.v-main{position:absolute;top:18px}
+.v-main.g{animation:v-clap-g .42s ease-in-out 4}
+.v-main.d{transform:scaleX(-1);animation:v-clap-d .42s ease-in-out 4}
+@keyframes v-clap-g{0%,100%{transform:translateX(-26px) rotate(-18deg)}50%{transform:translateX(-7px) rotate(-4deg)}}
+@keyframes v-clap-d{0%,100%{transform:scaleX(-1) translateX(-26px) rotate(-18deg)}50%{transform:scaleX(-1) translateX(-7px) rotate(-4deg)}}
+.v-etincelles{position:absolute;inset:0}
+.v-etincelles i{position:absolute;left:50%;top:40%;width:9px;height:9px;border-radius:2px;opacity:0;animation:v-jaillit .9s ease-out .25s 2;transform-origin:center}
+.v-etincelles i:nth-child(1){background:var(--jaune);--a:-70deg}
+.v-etincelles i:nth-child(2){background:var(--lave);--a:-40deg}
+.v-etincelles i:nth-child(3){background:var(--vert);--a:-10deg}
+.v-etincelles i:nth-child(4){background:var(--bleu);--a:20deg}
+.v-etincelles i:nth-child(5){background:var(--lagon);--a:50deg}
+.v-etincelles i:nth-child(6){background:var(--jaune);--a:80deg}
+@keyframes v-jaillit{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-62px) rotate(220deg) scale(1)}}
 .app-choix{display:grid;gap:10px}
 .app-tuile{background:#fff;border:2px solid #e5e0d8;border-bottom-width:5px;border-radius:16px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;text-align:center;color:var(--texte);transition:transform .08s}
 .app-tuile:active{transform:translateY(2px)}
@@ -981,7 +1013,7 @@ body { background: var(--ivoire); }
 @keyframes app-secoue{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .app-paires{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .app-paires>div{display:grid;gap:10px;align-content:start}
-.app-pied{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid #eee;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:60}
+.app-pied{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:#fff;border-top:2px solid #eee;display:flex;align-items:center;justify-content:flex-end;gap:12px;z-index:60}
 .app-pied.bien{background:#d7ffb8;color:#3c8b00}.app-pied.mal{background:#ffdfe0;color:#c62828}
 .app-retour{font-weight:900;font-size:18px}.app-retour small{display:block;font-weight:600;font-size:14px;opacity:.85}
 .app-btn{margin-left:auto;background:#58cc02;color:#fff;border:none;border-radius:16px;padding:14px 28px;font-weight:900;font-size:16px;box-shadow:0 5px 0 #46a302;cursor:pointer;min-width:160px}
