@@ -6,10 +6,11 @@ import "./globals.css";
 import EnregistrerSW from "@/components/EnregistrerSW";
 
 export const metadata: Metadata = {
-  title: "Kwélafé Lecture",
+  title: "Kwélafé",
   description: "La bibliothèque numérique de Kwélafé Production : culture, créole et patrimoine de La Réunion.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Kwélafé", statusBarStyle: "default" },
+  applicationName: "Kwélafé",
   icons: { icon: "/icone-192.png", apple: "/icone-180.png" },
 };
 
