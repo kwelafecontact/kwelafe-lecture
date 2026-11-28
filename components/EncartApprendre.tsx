@@ -34,7 +34,7 @@ export default function EncartApprendre({ serie, xp, finies, total, mots }: Prop
         <span className="ea-bouton">{commence ? "Continuer ma leçon" : "Commencer la première leçon"}</span>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="ea-mascotte" src="/apprendre/mascotte.webp" alt="" width={120} height={120} />
+      <img className="ea-mascotte" src="/apprendre/mascotte-detouree.webp" alt="" width={132} height={119} />
     </Link>
   );
 }
