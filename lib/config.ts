@@ -12,7 +12,7 @@ export const config = {
   shopId: process.env.SHOPIFY_SHOP_ID || "",
   abonnementUrl:
     process.env.SHOPIFY_BOUTIQUE_ABONNEMENT_URL ||
-    "https://kwelafeproduction.com/products/abonnement-mensuel-kwelafe",
+    "https://kwelafeproduction.com/pages/abonnement-bibliotheque-creole",
   caClientId: process.env.SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID || "",
   caClientSecret: process.env.SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET || "",
   adminClientId: process.env.SHOPIFY_ADMIN_CLIENT_ID || "",
