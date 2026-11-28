@@ -29,6 +29,16 @@ function salut() {
   return h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
 }
 
+// Les six grandes portes de l'accueil. Couleurs assez foncées pour que le blanc reste lisible.
+const ACCES = [
+  { href: "/catalogue", ico: "livres", titre: "Ma bibliothèque", sous: "Tous les livres Kwélafé", a: "#34ad58", b: "#1b7238" },
+  { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f" },
+  { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a" },
+  { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12" },
+  { href: "/jeux", ico: "jeux", titre: "Jeux péi", sous: "Mini-jeux, quiz, 3D", a: "#e04a35", b: "#a3221b" },
+  { href: "/decouvrir", ico: "videos", titre: "Découvrir La Réunion", sous: "Vidéos et documentaires", a: "#1b94b3", b: "#0a5468" },
+] as const;
+
 export default async function Accueil() {
   const { session, livres, progs, prog, acces, favoris, abonne } = await contexte();
   // Toutes ces lectures sont indépendantes : on les lance ensemble plutôt qu'à la file,
@@ -94,7 +104,7 @@ export default async function Accueil() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-kwelafe.webp" alt="Kwélafé Production" />
           </Link>
-          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages"><Ico n="reglages" t={20} /></Link><Link href="/portails" className="changer-espace">▦ Mes espaces</Link></span>
+          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages"><Ico n="reglages" t={20} /></Link><Link href="/portails" className="changer-espace"><Ico n="grille" t={16} /> Mes espaces</Link></span>
         </div>
 
         <header className="hero-accueil">
@@ -106,7 +116,7 @@ export default async function Accueil() {
           </div>
           <div className="hero-stats">
             <div className="stat-bulle feu"><b>{stats.serie}</b><span><Ico n="feu" t={15} /> jour{stats.serie > 1 ? "s" : ""} de suite</span></div>
-            <div className="stat-bulle"><b>{stats.minutesAujourdhui}<small>/{objectif}</small></b><span>⏱ min aujourd'hui</span>
+            <div className="stat-bulle"><b>{stats.minutesAujourdhui}<small>/{objectif}</small></b><span><Ico n="horloge" t={15} /> min aujourd'hui</span>
               <i className="anneau" style={{ ["--p" as any]: `${Math.min(100, (stats.minutesAujourdhui / objectif) * 100)}%` }} /></div>
             <div className="stat-bulle"><b>{lus}</b><span><Ico n="livres" t={15} /> livre{lus > 1 ? "s" : ""} fini{lus > 1 ? "s" : ""}</span></div>
           </div>
@@ -131,13 +141,14 @@ export default async function Accueil() {
           </section>
         )}
 
-        <nav className="raccourcis" aria-label="Accès rapides">
-          <Link href="/catalogue" style={{ ["--c" as any]: "#2e9d4f" }}><Ico n="livres" t={30} />Ma bibliothèque</Link>
-          <Link href="/livres" style={{ ["--c" as any]: "#1f6fb2" }}><Ico n="lire" t={30} />Mes lectures</Link>
-          <Link href="/enfants" style={{ ["--c" as any]: "#f2b705" }}><Ico n="enfants" t={30} />Coin des enfants</Link>
-          <Link href="/apprendre" style={{ ["--c" as any]: "#58cc02" }}><Ico n="creole" t={30} />Apprendre le créole</Link>
-          <Link href="/jeux" style={{ ["--c" as any]: "#d6332a" }}><Ico n="jeux" t={30} />Jeux</Link>
-          <Link href="/decouvrir" style={{ ["--c" as any]: "#0f7c99" }}><Ico n="videos" t={30} />Découvrir La Réunion</Link>
+        <nav className="acces" aria-label="Accès rapides">
+          {ACCES.map((a) => (
+            <Link key={a.href} href={a.href} className="acces-carte" style={{ ["--a" as any]: a.a, ["--b" as any]: a.b }}>
+              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
+              <b>{a.titre}</b>
+              <small>{a.sous}</small>
+            </Link>
+          ))}
         </nav>
 
         {premier ? (
@@ -149,7 +160,7 @@ export default async function Accueil() {
                 <h3>{premier.l.titre}</h3>
                 <div className="barre"><i style={{ width: `${premier.p.pourcentage}%` }} /></div>
                 <div className="texte-doux" style={{ fontSize: 14, marginTop: 6 }}>Lu à {Math.round(premier.p.pourcentage)} %</div>
-                <Link className="btn" href={`/lire/${premier.l.slug}`}>▶ Reprendre</Link>
+                <Link className="btn" href={`/lire/${premier.l.slug}`}><Ico n="jouer" t={15} /> Reprendre</Link>
               </div>
             </div>
           </section>
