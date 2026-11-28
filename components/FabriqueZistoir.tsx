@@ -20,7 +20,7 @@ export default function FabriqueZistoir() {
     const e = ETAPES[etape];
     return (
       <div className="fz">
-        <div className="fz-etapes">{ETAPES.map((x, k) => <i key={k} className={k < etape ? "fait" : k === etape ? "ici" : ""}>{k < etape ? choix[k].emoji : k + 1}</i>)}</div>
+        <div className="fz-etapes">{ETAPES.map((x, k) => <i key={k} className={k < etape ? "fait" : k === etape ? "ici" : ""}>{k < etape ? (choix[k].image ? <img src={choix[k].image} alt="" /> : choix[k].emoji) : k + 1}</i>)}</div>
         <h2>{e.titre}</h2>
         <div className="fz-cartes">
           {(e.liste as readonly Choix[]).map((c) => (
@@ -35,7 +35,7 @@ export default function FabriqueZistoir() {
   const finie = page >= z.pages.length - 1;
   return (
     <div className="fz-livre">
-      <div className="fz-couv">{choix.map((c) => c.emoji).join(" ")}</div>
+      <div className="fz-couv">{choix.map((c) => c.image ? <img key={c.id} src={c.image} alt="" /> : <span key={c.id}>{c.emoji}</span>)}</div>
       <h2>{z.titre}</h2>
       <p className="fz-texte">{z.pages[page]}</p>
       <FxZ finie={finie} />

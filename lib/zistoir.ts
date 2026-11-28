@@ -18,10 +18,10 @@ export const COMPAGNONS: (Choix & { aide: string })[] = [
   { id: "gecko", nom: "un gecko vert", emoji: "🦎", image: "/kwelafe/compagnons/compagnon-gecko.webp", aide: "grimpe sur un tronc, voit loin, et fait signe avec sa petite patte" },
 ];
 export const OBJETS: (Choix & { usage: string })[] = [
-  { id: "lanterne", nom: "une lanterne", emoji: "🏮", usage: "allume la lanterne, et sa lumière douce chasse la peur" },
-  { id: "carte", nom: "une vieille carte", emoji: "🗺️", usage: "déplie la vieille carte de gramoun, et le chemin apparaît, dessiné à la main" },
-  { id: "tambour", nom: "un petit roulèr", emoji: "🥁", usage: "joue quelques notes de maloya sur le petit roulèr, et tout le monde reprend courage" },
-  { id: "panier", nom: "un panier de goûter", emoji: "🧺", usage: "ouvre le panier : bouchons, samoussas et letchis donnent des forces à toute l'équipe" },
+  { id: "lanterne", nom: "une lanterne", emoji: "🏮", image: "/kwelafe/objets/objet-lanterne.webp", usage: "allume la lanterne, et sa lumière douce chasse la peur" },
+  { id: "carte", nom: "une vieille carte", emoji: "🗺️", image: "/kwelafe/objets/objet-carte.webp", usage: "déplie la vieille carte de gramoun, et le chemin apparaît, dessiné à la main" },
+  { id: "tambour", nom: "un petit roulèr", emoji: "🥁", image: "/kwelafe/objets/objet-rouler.webp", usage: "joue quelques notes de maloya sur le petit roulèr, et tout le monde reprend courage" },
+  { id: "panier", nom: "un panier de goûter", emoji: "🧺", image: "/kwelafe/objets/objet-panier.webp", usage: "ouvre le panier : bouchons, samoussas et letchis donnent des forces à toute l'équipe" },
 ];
 
 export function histoire(h: (typeof HEROS)[number], l: (typeof LIEUX)[number], c: (typeof COMPAGNONS)[number], o: (typeof OBJETS)[number]) {
