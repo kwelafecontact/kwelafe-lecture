@@ -31,12 +31,12 @@ function salut() {
 
 // Les six grandes portes de l'accueil. Couleurs assez foncées pour que le blanc reste lisible.
 const ACCES = [
-  { href: "/catalogue", ico: "livres", titre: "Ma bibliothèque", sous: "Tous les livres Kwélafé", a: "#34ad58", b: "#1b7238" },
-  { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f" },
-  { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a" },
-  { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12" },
-  { href: "/jeux", ico: "jeux", titre: "Jeux péi", sous: "Mini-jeux, quiz, 3D", a: "#e04a35", b: "#a3221b" },
-  { href: "/decouvrir", ico: "videos", titre: "Découvrir La Réunion", sous: "Vidéos et documentaires", a: "#1b94b3", b: "#0a5468" },
+  { href: "/catalogue", ico: "livres", titre: "Ma bibliothèque", sous: "Tous les livres Kwélafé", a: "#34ad58", b: "#1b7238", img: "" },
+  { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f", img: "carte-lectures" },
+  { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a", img: "carte-enfants" },
+  { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12", img: "carte-creole" },
+  { href: "/jeux", ico: "jeux", titre: "Jeux péi", sous: "Mini-jeux, quiz, 3D", a: "#e04a35", b: "#a3221b", img: "carte-jeux" },
+  { href: "/decouvrir", ico: "videos", titre: "Découvrir La Réunion", sous: "Vidéos et documentaires", a: "#1b94b3", b: "#0a5468", img: "carte-decouvrir" },
 ] as const;
 
 export default async function Accueil() {
@@ -143,7 +143,8 @@ export default async function Accueil() {
 
         <nav className="acces" aria-label="Accès rapides">
           {ACCES.map((a) => (
-            <Link key={a.href} href={a.href} className="acces-carte" style={{ ["--a" as any]: a.a, ["--b" as any]: a.b }}>
+            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "")}
+                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
               <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
               <b>{a.titre}</b>
               <small>{a.sous}</small>
