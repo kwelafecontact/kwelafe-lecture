@@ -4,12 +4,10 @@ export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string
 
 export const JEUX_3D: Jeu3D[] = [
   { id: "koup-koup", titre: "Koup Koup 2 foi", image: "/jeux-3d/koup-koup/vignette.webp", accroche: "Coupe 32 fruits et légumes péi en vraie 3D, et recoupe les morceaux une deuxième fois.", emoji: "🥭", fond: "linear-gradient(135deg,#f39a12,#e8283a 55%,#6e2a5c)" },
-  { id: "koup-koup-3-v2", titre: "Koup Koup 3 v2", accroche: "Deux ambiances : Mi vé zoué trankil ou Mi rode problèm.", emoji: "🍍", fond: "linear-gradient(135deg,#5fc84a,#ffcf3a 50%,#ff5a2a)" },
   { id: "koup-rougail-v2", titre: "Koup Rougail v2", accroche: "Cuisine les recettes péi : tranche les bons ingrédients avant que le plat brûle.", emoji: "🍲", fond: "linear-gradient(135deg,#e8452c,#f6a31b 55%,#8a3a10)" },
   { id: "cascade-pei-v2", titre: "Cascade Péi v2", accroche: "Fais cascader les fruits péi : deux modes, gonis, pétards, boss et carnet.", emoji: "🍍", fond: "linear-gradient(135deg,#bff0a8,#3f8a3a 60%,#ffb21e)" },
   { id: "pete-petard-v3", titre: "Nouvel an", image: "/jeux-3d/pete-petard-v3/vignette.webp", accroche: "Le Barachois de nuit : les feux se mirent dans la mer. Attention à la dynamite !", emoji: "🎆", fond: "linear-gradient(135deg,#02030a,#0b1450 55%,#ff9a1f)" },
   { id: "mariaz-la-vanille-v2", titre: "M.Edmond Albius", image: "/jeux-3d/mariaz-la-vanille-v2/vignette.webp", accroche: "Vraies lianes de vanille, fleurs et gousses en 3D : marie les fleurs comme Edmond Albius.", emoji: "🌼", fond: "linear-gradient(135deg,#2e5a1e,#8ab43a 55%,#e8c84a)" },
-  { id: "koup-kann", titre: "Koup Kann", accroche: "Coupe la canne au ras du sol pendant la campagne sucrière.", emoji: "🌾", fond: "linear-gradient(135deg,#6a8a2a,#c8a040 55%,#a83a1a)" },
   { id: "koup-kann-v2", titre: "Koup Kann v2", accroche: "Deux modes : récolte tranquille ou grand champ à relever, avec le cachalot qui passe.", emoji: "🌾", fond: "linear-gradient(135deg,#6a8a2a,#c8a040 55%,#a83a1a)" },
   { id: "tap-tap-moustik-v2", titre: "Tap Tap Moustik v2", accroche: "Chasse les moustiques tigres, vide les gîtes et protège les abeilles.", emoji: "🦟", fond: "linear-gradient(135deg,#5aa83a,#ffd24a 55%,#e84a8a)" },
   { id: "bichik-rush-v2", titre: "Bichik Rush v2", accroche: "Deux ambiances : Mi vé zoué trankil ou Mi rode problèm.", emoji: "🐟", fond: "linear-gradient(135deg,#ff9a6a,#3ab4d8 55%,#1a5a8a)" },
