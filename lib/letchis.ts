@@ -5,9 +5,9 @@ import { premier, executer } from "./cf";
 import type { Session } from "./session";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
-export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei"]);
+export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei", "bichik-rush-v2"]);
 /** Les scores n'ont pas la même échelle d'un jeu à l'autre : on les ramène à celle de Koup Koup. */
-const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3, "zardin-pei": 1.2 };
+const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3, "zardin-pei": 1.2, "bichik-rush-v2": 4 };
 
 const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
 const MAX_PAR_PARTIE = 30;
@@ -29,9 +29,9 @@ type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Ava
 
 const MISSIONS: Mission[][] = [
   [
-    { id: "coupes60", texte: "Réussis 60 gestes (coupes ou fleurs mariées)", cible: 60, champ: "coupes" },
-    { id: "coupes120", texte: "Réussis 120 gestes (coupes ou fleurs mariées)", cible: 120, champ: "coupes" },
-    { id: "coupes90", texte: "Réussis 90 gestes (coupes ou fleurs mariées)", cible: 90, champ: "coupes" },
+    { id: "coupes60", texte: "Réussis 60 gestes (coupes, fleurs mariées ou vouvées)", cible: 60, champ: "coupes" },
+    { id: "coupes120", texte: "Réussis 120 gestes (coupes, fleurs mariées ou vouvées)", cible: 120, champ: "coupes" },
+    { id: "coupes90", texte: "Réussis 90 gestes (coupes, fleurs mariées ou vouvées)", cible: 90, champ: "coupes" },
   ],
   [
     { id: "multi4", texte: "Réussis un Multi ×4 dans Koup Koup", cible: 4, champ: "multi" },

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Bichik Rush v2</title>
+<title>Bichik Rush</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" href="../koup-koup/lib/bangers.woff2" as="font" type="font/woff2" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
@@ -12,11 +12,23 @@
   @font-face { font-family:"Bangers"; src:url("../koup-koup/lib/bangers.woff2") format("woff2"); font-display:swap; }
   :root { --or:#ffd24a; }
   html, body { margin:0; height:100%; overflow:hidden; background:#0d2410; font-family:"Baloo 2", system-ui, sans-serif; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; }
-  #fond { position:fixed; inset:0; background:#0d2410 url("./fond-portrait.webp?v=2") center bottom / cover no-repeat; }
-  @media (min-aspect-ratio: 1/1) { #fond { background-image:url("./fond-paysage.webp?v=2"); } }
-  #fond::after { content:""; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 30%, rgba(10,30,10,0) 35%, rgba(2,10,4,.5) 100%); }
-  #lueur { position:fixed; inset:0; pointer-events:none; mix-blend-mode:screen; opacity:0; }
-  #gl { position:fixed; inset:0; width:100%; height:100%; }
+  html, body { background:#0b6a78; }
+  /* l'eau est dessinée par KwFX (canvas z 0) ; le décor détouré (rivière transparente) passe au-dessus */
+  #fond { position:fixed; inset:0; z-index:1; pointer-events:none; background:url("./decor-portrait.webp?v=2") center bottom / cover no-repeat; }
+  @media (min-aspect-ratio: 1/1) { #fond { background-image:url("./decor-paysage.webp?v=2"); } }
+  #fond::after { content:""; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 30%, rgba(10,30,10,0) 40%, rgba(2,10,4,.42) 100%); }
+  #gl { position:fixed; inset:0; width:100%; height:100%; z-index:2; }
+  /* reflet des éclairs : entre l'eau de KwFX et le décor, donc visible seulement dans la rivière */
+  #reflets { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #arc { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity 2.5s; mix-blend-mode:screen;
+    background:radial-gradient(circle at 50% 118%, transparent 52%, rgba(255,60,60,.55) 54%, rgba(255,170,40,.55) 56.5%, rgba(255,240,80,.5) 59%, rgba(80,220,90,.45) 61.5%, rgba(60,140,255,.45) 64%, rgba(150,80,255,.4) 66.5%, transparent 69%); }
+  #arc.on { opacity:.75; }
+  #pluie { position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
+  .hud, .niveau, .bandeau, .ecran, .bonus, .goni, .badge, .lien, #charge { z-index:12; }
+  .pop, .grosniv { z-index:14; }
+  #fin .voile { max-height:88vh; overflow:auto; pointer-events:auto; }
+  @media (max-height:780px) { #fin.avec-gains .savoir { display:none; } }
+  .lune { margin-top:12px; padding:7px 16px; border-radius:14px; background:rgba(0,30,50,.6); font-weight:700; font-size:clamp(14px, 3.4vw, 17px); pointer-events:none; }
   .hud { position:fixed; left:0; right:0; top:max(78px, calc(env(safe-area-inset-top) + 64px)); display:flex; justify-content:space-between; padding:0 max(30px, env(safe-area-inset-left)); pointer-events:none; opacity:0; transition:opacity .3s; }
   .hud.on { opacity:1; }
   .score { font-family:"Bangers", sans-serif; font-size:clamp(38px, 8vw, 58px); line-height:1; color:var(--or); letter-spacing:.04em; text-shadow:0 3px 0 #7a4a08, 0 0 18px rgba(255,190,60,.55); }
@@ -56,7 +68,7 @@
   #btnSon { right:max(26px, env(safe-area-inset-right)); width:48px; padding:0; }
   #charge { position:fixed; left:0; right:0; bottom:calc(100px + env(safe-area-inset-bottom)); text-align:center; font-weight:600; opacity:.85; }
 
-  #trace { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  #trace { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
   .bandeau { position:fixed; left:50%; top:max(176px, calc(env(safe-area-inset-top) + 160px)); transform:translateX(-50%); font-family:"Bangers", sans-serif; letter-spacing:.06em; font-size:clamp(22px, 5vw, 32px);
     padding:6px 20px; border-radius:14px; background:rgba(0,30,60,.55); color:#9ff0ff; text-shadow:0 2px 0 #003a5a; pointer-events:none; opacity:0; transition:opacity .3s; white-space:normal; width:max-content; max-width:92vw; text-align:center; }
   .bandeau.on { opacity:1; }
@@ -64,7 +76,7 @@
   .niveau.on { opacity:1; } .niveau.saute { animation:saute .5s; }
   .galets { font-size:16px; font-weight:800; margin-top:2px; color:#ffe9b0; text-shadow:0 2px 4px #000; }
   #btnPause { right:max(86px, calc(env(safe-area-inset-right) + 86px)); width:48px; padding:0; display:none; } #btnPause.on { display:inline-block; }
-  .bonus { position:fixed; right:max(46px, calc(env(safe-area-inset-right) + 46px)); top:50%; transform:translateY(-50%); display:none; flex-direction:column; gap:14px; z-index:6; } .bonus.on { display:flex; }
+  .bonus { position:fixed; right:max(46px, calc(env(safe-area-inset-right) + 46px)); top:50%; transform:translateY(-50%); display:none; flex-direction:column; gap:14px; z-index:12; } .bonus.on { display:flex; }
   .bbtn { position:relative; width:64px; height:64px; border-radius:50%; border:3px solid #9ad8ff; background:rgba(0,30,50,.6); font-size:30px; color:#fff; box-shadow:0 0 6px #5ab4ff; cursor:pointer; padding:0; overflow:hidden; }
   .bbtn.vide { opacity:.55; filter:grayscale(.6); box-shadow:none; } .bbtn.pret { animation:pret .6s infinite alternate; }
   .bbtn i { position:absolute; right:4px; bottom:0; font:800 15px "Baloo 2", sans-serif; font-style:normal; text-shadow:0 1px 3px #000; }
@@ -80,7 +92,7 @@
   .savoir { margin:10px auto 2px; max-width:440px; padding:12px 16px; border-radius:16px; background:linear-gradient(#f6ecd2, #e8d6a8); color:#3a2410; border:3px solid #7a4e24; text-align:center; }
   .savoir b { display:block; font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:22px; color:#1a5a8a; } .savoir span { font-weight:600; font-size:clamp(14px, 3.6vw, 17px); line-height:1.3; }
   .modes.petit .btn { font-size:16px; padding:11px 20px; }
-  .goni { position:fixed; left:max(34px, calc(env(safe-area-inset-left) + 34px)); bottom:calc(max(150px, 24vh) + env(safe-area-inset-bottom)); display:none; z-index:6; pointer-events:none; text-align:center; width:clamp(96px, 22vw, 200px); touch-action:none; } .goni.on { display:block; }
+  .goni { position:fixed; left:max(34px, calc(env(safe-area-inset-left) + 34px)); bottom:calc(max(150px, 24vh) + env(safe-area-inset-bottom)); display:none; z-index:6; pointer-events:none; text-align:center; width:clamp(96px, 22vw, 200px); touch-action:none; z-index:12; } .goni.on { display:block; }
   .goni img { width:100%; display:block; filter:drop-shadow(0 6px 8px rgba(0,0,0,.5)); transition:transform .2s; }
   .goni.plein { pointer-events:auto; } .goni.plein img { animation:gonipulse .7s ease-in-out infinite alternate; filter:drop-shadow(0 0 10px #ff2a1a) drop-shadow(0 0 22px #ff2a1a) drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
   @keyframes gonipulse { from { transform:scale(1); } to { transform:scale(1.1) rotate(-3deg); } }
@@ -91,12 +103,30 @@
   .badge { position:fixed; transform:translate(-50%,-100%); padding:2px 10px; border-radius:999px; background:rgba(0,30,50,.75); font:800 14px "Baloo 2", sans-serif; color:#fff; pointer-events:none; display:none; z-index:5; white-space:nowrap; } .badge.plein { background:#c8341e; }
   .grosniv { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%); pointer-events:none; z-index:8; text-align:center; font-family:"Bangers", sans-serif; letter-spacing:.06em; color:#ffe23a; text-shadow:0 0 24px #ff9a1f, 0 6px 0 #7a2a00, 0 0 4px #000; font-size:clamp(64px, 20vw, 190px); opacity:0; animation:gniv 2.4s ease-out forwards; white-space:nowrap; }
   @keyframes gniv { 0% { opacity:0; transform:translate(-50%,-50%) scale(.4); } 18% { opacity:1; transform:translate(-50%,-50%) scale(1.15); } 30% { transform:translate(-50%,-50%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-60%) scale(1.05); } }
+  /* placement des commandes : l'interface du jeu reste sur les bords et en bas, la rivière et le barrage restent libres */
+  .coin { min-height:40px; padding:0 14px; font-size:15px; }
+  #btnSon, #btnPause { width:42px; padding:0; }
+  #btnPause { right:max(76px, calc(env(safe-area-inset-right) + 76px)); }
+  .hud { top:max(70px, calc(env(safe-area-inset-top) + 56px)); padding:0 max(20px, env(safe-area-inset-left)); }
+  .score { font-size:clamp(30px, 6vw, 46px); }
+  .meilleur { font-size:13px; } .galets { font-size:13px; }
+  .vies { font-size:22px; letter-spacing:2px; } .vies .temps { font-size:clamp(24px, 5vw, 34px); }
+  .niveau { top:max(118px, calc(env(safe-area-inset-top) + 106px)); right:max(20px, env(safe-area-inset-right)); font-size:clamp(17px, 3.6vw, 22px); }
+  .bonus { top:auto; transform:none; bottom:calc(16px + env(safe-area-inset-bottom)); right:max(14px, calc(env(safe-area-inset-right) + 14px)); flex-direction:row; gap:10px; }
+  .bbtn { width:clamp(44px, 11vw, 54px); height:clamp(44px, 11vw, 54px); font-size:clamp(20px, 5vw, 25px); border-width:2px; }
+  .bbtn i { right:3px; font-size:12px; }
+  .goni { left:max(14px, calc(env(safe-area-inset-left) + 14px)); bottom:calc(12px + env(safe-area-inset-bottom)); width:clamp(64px, 15vw, 116px); }
+  .goni span { font-size:clamp(12px, 2vw, 16px); } .goni .gl { font-size:clamp(15px, 2.4vw, 20px); margin-top:0; }
+  .jauge { height:9px; border-width:1.5px; }
+  .badge { padding:1px 8px; font-size:12px; }
+  .bandeau { top:auto; bottom:calc(max(92px, 14vh) + env(safe-area-inset-bottom)); font-size:clamp(16px, 4vw, 26px); max-width:min(90vw, 620px); }
 </style>
 </head>
 <body>
 <div id="fond"></div>
 <canvas id="gl"></canvas>
 <svg id="trace" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="reflets" xmlns="http://www.w3.org/2000/svg"><defs><filter id="lueurEclair" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 
 <div class="hud" id="hud">
   <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="galets" id="galetsHud"></div></div>
@@ -105,14 +135,17 @@
 <div class="niveau" id="niveau"></div>
 <div class="bandeau" id="bandeau">Grosse remontée ! Points doublés</div>
 
+<div id="arc"></div>
+<canvas id="pluie"></canvas>
 <div class="ecran" id="menu">
   <div class="titre">Bichik Rush</div>
   <div class="sous">Au lever du jour, à l'embouchure de la rivière</div>
+  <div class="lune" id="luneMenu"></div>
   <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et carnet</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, crues, hérons, grosses remontées, records</small></button></div>
   <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🪨 Atelier</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
   <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne">Glisse le doigt pour ramasser les gros bichiques, touche la vouve pour vider dans le goni, rebâtis le barrage après la crue. Laisse passer les fines dorées, sors les déchets, chasse le héron !</div>
+  <div class="consigne">Les galets guident les bichiques vers tes trois vouves : touche une vouve pleine pour la vider dans le goni. Glisse le doigt pour attraper les gros bichiques, laisse passer les fines dorées. Gare à l'orage !</div>
 </div>
 
 <div class="ecran cache" id="fin"><div class="voile">
@@ -132,19 +165,22 @@
 <div class="panneau" id="pause"><h2>Pause</h2><p>La rivière attend.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Terminer</button></div></div>
 <div class="panneau" id="atelier"><h2>L'atelier</h2><div id="stock"></div><div id="amelios"></div><div class="modes"><button class="btn zone-interactive" id="fermerAtelier">Fermer</button></div></div>
 <div class="panneau" id="panSon"><h2>Son</h2><p>Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets et rivière<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
-<div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Moteur : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Images (fonds, rochers, vouve, goni, déchets) : créées pour Kwélafé.<br>Sons et musiques : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Faits du carnet : DEAL, Direction de la mer, OFB.<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail : credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
+<div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Eau, orage et lumières : moteur KwFX (Kwélafé).<br>Moteur 3D : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Images (fonds, rochers, vouve, goni, déchets) : créées pour Kwélafé.<br>Sons et musiques : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Faits du carnet : DEAL, Direction de la mer, OFB.<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail : credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
 <div class="panneau" id="carnet"><h2>Carnet du bichique</h2><div id="faits"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarnet">Fermer</button></div></div>
 <div class="goni zone-interactive" id="goni" role="button" aria-label="Vider le goni"><img src="goni.webp?v=1" alt=""><div class="jauge"><div class="rempli" id="gonifill"></div></div><span id="gonitxt">0/120</span><div class="gl" id="gonilbl">Goni</div></div>
-<div class="badge" id="vouveBadge"></div>
+
 <div id="charge">On installe la vouve…</div>
 <button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux">‹ Jeux</button>
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son">🔊</button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
+<script src="./kwelafe-fx.js?v=44"></script>
 <script type="importmap">{ "imports": { "three": "../koup-koup/lib/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from '../koup-koup/lib/RoomEnvironment.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
@@ -159,26 +195,42 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(0, 0, 14);
 const soleil = new THREE.DirectionalLight(0xffd8b0, 2.2); soleil.position.set(3, 6, 8); scene.add(soleil);
 scene.add(new THREE.HemisphereLight(0xdff4ff, 0x203a3a, 0.9));
-// ---------------------------------------------------------------- décor animé : la rivière vue du dessus ; seules l'eau et les vagues bougent ; le reste est fixe
-const decorUni = { t: { value: 0 }, asp: { value: 1 }, img: { value: 0.667 }, tex: { value: null } };
-const decor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: decorUni, toneMapped: false, depthWrite: false,
-  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.999, 1.0); }`,
-  fragmentShader: `uniform sampler2D tex; uniform float t, asp, img; varying vec2 vUv;
-    vec2 cover(vec2 u) { vec2 s = asp > img ? vec2(1.0, img / asp) : vec2(asp / img, 1.0); return (u - 0.5) * s + 0.5; }
-    float eau(vec3 c) { return smoothstep(0.06, 0.22, (c.g + c.b) * 0.5 - c.r - 0.08); }
-    void main() {
-      vec2 u = cover(vUv); vec3 c0 = texture2D(tex, u).rgb; float m = eau(c0);
-      vec2 o = m * 0.0045 * vec2(sin(u.y * 38.0 + t * 1.7 + sin(u.x * 17.0 + t * 0.6) * 2.0), cos(u.x * 33.0 + t * 1.3 + sin(u.y * 13.0) * 2.0));
-      vec3 c = texture2D(tex, u + o).rgb;
-      float k = sin(u.x * 70.0 + t * 1.1 + sin(u.y * 24.0 + t * 0.5) * 1.5) * sin(u.y * 60.0 - t * 1.4 + cos(u.x * 28.0) * 1.2) + sin((u.x + u.y) * 48.0 + t * 0.9);
-      c += m * pow(max(k, 0.0), 3.0) * vec3(0.06, 0.09, 0.08);
-      c += m * 0.05 * vec3(0.4, 0.3, 0.1) * (0.5 + 0.5 * sin(u.y * 8.0 - t * 1.2));
-      gl_FragColor = vec4(c, 1.0);
-      #include <colorspace_fragment>
-    }` }));
-decor.frustumCulled = false; decor.renderOrder = -10; scene.add(decor);
-const chargerDecor = () => { const src = innerWidth > innerHeight ? './fond-paysage.webp?v=3' : './fond-portrait.webp?v=3'; new THREE.TextureLoader().load(src, tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; decorUni.tex.value = tx; decorUni.img.value = tx.image.width / tx.image.height; $('fond').style.visibility = 'hidden'; }); };
-chargerDecor();
+// ---------------------------------------------------------------- KwFX : la rivière (eau, courant, galets, caustiques, ondes, crue), l'orage, les lumières
+// Le décor détouré (rivière transparente) est posé au-dessus du canvas d'eau de KwFX.
+const fx = window.KwFX ? KwFX.init({ theme: 'lagon', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'bichik-rush',
+  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: PETIT ? 1.5 : 2 }) : null;
+if (fx && fx.calque) fx.calque.style.zIndex = '11'; // la pluie et les effets KwFX restent sous l'interface du jeu
+const decorSrc = () => innerWidth > innerHeight ? './decor-paysage.webp?v=2' : './decor-portrait.webp?v=2';
+const riv = fx && fx.riviere ? fx.riviere({ decor: decorSrc(), z: 0, courant: 0.3, test: TEST }) : null;
+if (riv) riv.ambiance('matin');
+// lit de la rivière : on lit l'alpha du décor pour savoir où est l'eau (largeur de la rivière à chaque hauteur)
+const lit = { img: null, a: null, w: 0, h: 0, src: '' };
+function chargerLit() {
+  const src = decorSrc(); if (lit.src === src) return; lit.src = src; $('fond').style.backgroundImage = `url("${src}")`; if (riv) riv.decor(src);
+  const im = new Image(); im.onload = () => { const w = 240, h = Math.round(240 * im.naturalHeight / im.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data; lit.a = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) lit.a[k] = d[k * 4 + 3]; lit.w = w; lit.h = h; lit.img = im; litPret(); }; im.src = src;
+}
+// largeur d'eau sur la ligne d'écran y (pixels) : la plus longue suite de pixels transparents, avec le même cadrage que « cover ; center bottom »
+function rivePx(y) {
+  if (!lit.a) return [W * 0.2, W * 0.8];
+  const s = Math.max(W / lit.w, H / lit.h), ox = (W - lit.w * s) / 2, oy = H - lit.h * s, iy = Math.max(0, Math.min(lit.h - 1, Math.round((y - oy) / s)));
+  let best = [0, 0], deb = -1;
+  for (let ix = 0; ix <= lit.w; ix++) { const eau = ix < lit.w && lit.a[iy * lit.w + ix] < 110; if (eau && deb < 0) deb = ix; if (!eau && deb >= 0) { if (ix - deb > best[1] - best[0]) best = [deb, ix]; deb = -1; } }
+  if (best[1] - best[0] < 4) return [W * 0.2, W * 0.8];
+  return [Math.max(0, ox + best[0] * s), Math.min(W, ox + best[1] * s)];
+}
+const rives = []; // rives[i] = [gauche, droite] en unités du monde, pour 40 hauteurs du bas vers le haut
+function litPret() {
+  rives.length = 0;
+  for (let i = 0; i <= 40; i++) { const yM = -viewH / 2 + viewH * i / 40, yE = (1 - (yM / viewH + 0.5)) * H, [a, b] = rivePx(yE); rives.push([(a / W - 0.5) * viewW, (b / W - 0.5) * viewW]); }
+  echelleRiviere(); if (etat === 'jeu') { construireBarrage(); }
+}
+const rive = y => { if (!rives.length) return [-viewW * 0.38, viewW * 0.38]; const k = Math.max(0, Math.min(40, Math.round((y / viewH + 0.5) * 40))); return rives[k]; };
+// échelle des éléments : la rivière du mode portrait est plus étroite, poissons, galets et vouves rétrécissent avec elle
+let ECH = 1;
+function echelleRiviere() { const [a, b] = rive(viewH * (W < H ? 0.12 : 0.2)); ECH = Math.max(0.55, Math.min(1, (b - a) / 6.2)); }
+const versEcran = (x, y) => ({ x: (x / viewW + 0.5) * W, y: (0.5 - y / viewH) * H });
+const ondeMonde = (x, y, f = 0.5, r) => { if (!riv) return; const e = versEcran(x, y); riv.onde(e.x, e.y, f, r); };
 let W = 0, H = 0, viewH = 10, viewW = 10;
 const toScreen = v => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; };
 const trace = $('trace'), NSV = 'http://www.w3.org/2000/svg', segsT = [], segsT2 = [];
@@ -186,19 +238,57 @@ for (let i = 0; i < 40; i++) { for (const [arr, dash] of [[segsT, false], [segsT
 function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
   trace.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  camera.aspect = W / H; camera.updateProjectionMatrix(); decorUni.asp.value = W / H;
+  camera.aspect = W / H; camera.updateProjectionMatrix();
   viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; viewW = viewH * camera.aspect;
+  if (lit.a) litPret();
 }
 
 // ---------------------------------------------------------------- poissons : instances (gros bichiques gris translucides, bichiques fines dorées)
-const geoPoisson = (() => { const g = new THREE.SphereGeometry(0.06, 10, 6); g.scale(1, 4.2, 0.6); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) p.setX(i, p.getX(i) * (1 + y * 2.5)); } g.computeVertexNormals(); return g; })();
-const matGros = new THREE.MeshPhysicalMaterial({ color: 0x8a9a8e, roughness: 0.2, transmission: 0.5, transparent: true, opacity: 0.62, clearcoat: 1 });
-const matFine = new THREE.MeshPhysicalMaterial({ color: 0xffb21e, roughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.6, clearcoat: 1 });
+// Les alevins vus du dessus : corps presque transparent (on devine l'arête et l'intestin), deux yeux noirs bien visibles,
+// queue qui ondule plus vite quand ils filent, ombre portée sur le lit de galets de KwFX. Les fines dorées scintillent.
+function geoAlevin() {
+  const pos = [], uv = [], idx = [], N = 14, L = 0.44;
+  const largeur = t => t < 0.14 ? 0.046 * (0.6 + 0.4 * Math.sqrt(t / 0.14)) : t <= 1 ? 0.046 * (1 - (t - 0.14) / 0.86 * 0.8) : 0.009 + (t - 1) / 0.28 * 0.055;
+  const rangs = []; for (let i = 0; i <= N; i++) rangs.push(i / N); rangs.push(1.12, 1.28);
+  rangs.forEach((t, r) => { const y = L / 2 - Math.min(t, 1.28) * L * 0.92, w = largeur(t); pos.push(-w, y, 0, w, y, 0); uv.push(0, t, 1, t); if (r) { const a = (r - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
 const MAXG = 900, MAXF = 60;
-const instGros = new THREE.InstancedMesh(geoPoisson, matGros, MAXG), instFine = new THREE.InstancedMesh(geoPoisson, matFine, MAXF);
-instGros.instanceMatrix.setUsage(THREE.DynamicDrawUsage); instFine.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-instGros.frustumCulled = instFine.frustumCulled = false; scene.add(instGros, instFine);
-const yeux = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0x050505 }), MAXG + MAXF); yeux.frustumCulled = false; scene.add(yeux);
+const ALEVIN_VS = `attribute float aPhase; attribute float aVit; uniform float uT; varying vec2 vUv; varying float vPh;
+  void main() { vUv = uv; vPh = aPhase; vec3 p = position; float t = uv.y;
+    float amp = 0.03 * pow(clamp(t, 0.0, 1.3), 1.5) * (0.45 + aVit);
+    p.x += sin(uT * (9.0 + aVit * 16.0) + aPhase - t * 5.5) * amp;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }`;
+const ALEVIN_FS = `uniform float uT, uOr, uOmbre; uniform vec3 uCorps; varying vec2 vUv; varying float vPh;
+  void main() { float cote = abs(vUv.x - 0.5) * 2.0, t = vUv.y, nageoire = step(1.0, t);
+    if (uOmbre > 0.5) { float a = (1.0 - smoothstep(0.2, 1.0, cote)) * mix(1.0, 0.35, nageoire) * 0.32; gl_FragColor = vec4(0.0, 0.05, 0.07, a); return; }
+    float bord = smoothstep(0.5, 1.0, cote), arete = (1.0 - smoothstep(0.0, 0.16, cote)) * smoothstep(0.14, 0.3, t) * (1.0 - nageoire);
+    vec3 c = uCorps; float a = 0.3 + bord * 0.34 + arete * 0.3;
+    c = mix(c, vec3(0.22, 0.2, 0.16), arete * 0.8);
+    float ventre = (1.0 - smoothstep(0.0, 0.55, cote)) * smoothstep(0.16, 0.24, t) * (1.0 - smoothstep(0.36, 0.48, t));
+    c += vec3(0.55, 0.6, 0.55) * ventre * 0.45; a += ventre * 0.2;
+    float oeil = 1.0 - smoothstep(0.13, 0.2, length(vec2(abs(vUv.x - 0.5) * 2.0 - 0.52, (t - 0.075) * 3.0)));
+    c = mix(c, uOr > 0.5 ? c * vec3(1.0, 0.75, 0.25) + vec3(0.35, 0.2, 0.0) : c, 1.0);
+    c = mix(c, vec3(0.01), oeil); a = max(a, oeil * 0.96);
+    a = mix(a, max(a, 0.72), uOr);
+    c += uOr * pow(max(0.0, sin(uT * 5.0 + vPh * 3.0 + t * 9.0)), 14.0) * vec3(1.0, 0.92, 0.6);
+    a *= mix(1.0, 0.45, nageoire);
+    gl_FragColor = vec4(c, a);
+    #include <colorspace_fragment>
+  }`;
+const uTemps = { value: 0 };
+function meshAlevins(max, or, ombre) {
+  const g = geoAlevin(), ph = new THREE.InstancedBufferAttribute(new Float32Array(max), 1), vit = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+  ph.setUsage(THREE.DynamicDrawUsage); vit.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPhase', ph); g.setAttribute('aVit', vit);
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: uTemps, uOr: { value: or ? 1 : 0 }, uOmbre: { value: 0 }, uCorps: { value: new THREE.Color(or ? 0xffc040 : 0xb8c8bc) } }, vertexShader: ALEVIN_VS, fragmentShader: ALEVIN_FS });
+  const m = new THREE.InstancedMesh(g, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0;
+  const om = new THREE.InstancedMesh(g, mat.clone(), max); om.material.uniforms.uT = uTemps; om.material.uniforms.uOmbre.value = 1; om.instanceMatrix.setUsage(THREE.DynamicDrawUsage); om.frustumCulled = false; om.count = 0; om.renderOrder = -2;
+  scene.add(om, m); return { m, om, ph: ph.array, vit: vit.array, a: [ph, vit] };
+}
+const ALG = meshAlevins(MAXG, false), ALF = meshAlevins(MAXF, true);
+// le doigt dans l'eau : les alevins s'en écartent ; un héron ou un éclair les fait s'éparpiller
+const doigt = { actif: false, x: 0, y: 0 };
+function effrayer(x, y, force = 1) { for (const bc of bancs) { const d = Math.hypot(bc.x - x, bc.y - y); if (d < 4) { bc.peur = Math.max(bc.peur || 0, force * (1 - d / 4) + 0.2); bc.peurX = x; bc.peurY = y; } } }
 
 // déchets : bouteille plastique, sac, canette
 const DECH = [[0, 404, 222, 1.0], [412, 336, 329, 0.85], [756, 314, 330, 0.7], [1078, 328, 194, 0.9], [1414, 451, 202, 0.95], [1873, 374, 288, 0.75]], DECH_W = 2255, DECH_H = 330;
@@ -271,6 +361,15 @@ function defiDuJour() {
   return Object.assign({}, DEFIS[save.defi.k], { fait: save.defi.fait });
 }
 
+// ---------------------------------------------------------------- lune du jour : âge calculé à partir de la nouvelle lune de référence du 6 janvier 2000 (18 h 14 TU)
+// Les pics de montée ont lieu généralement autour du dernier quartier et de la nouvelle lune (carnet du bichique).
+const LUNE = (() => {
+  const age = (((Date.now() / 86400000 + 2440587.5 - 2451550.26) % 29.530588853) + 29.530588853) % 29.530588853;
+  const P = [[1.85, '🌑', 'Nouvelle lune', 1.3], [5.54, '🌒', 'Premier croissant', 1.0], [9.23, '🌓', 'Premier quartier', 1.0], [12.92, '🌔', 'Gibbeuse croissante', 1.0], [16.61, '🌕', 'Pleine lune', 1.0], [20.3, '🌖', 'Gibbeuse décroissante', 1.05], [23.99, '🌗', 'Dernier quartier', 1.3], [27.68, '🌘', 'Dernier croissant', 1.15], [29.6, '🌑', 'Nouvelle lune', 1.3]];
+  const [, emoji, nom, mult] = P.find(p => age < p[0]);
+  return { age, emoji, nom, mult, txt: mult >= 1.3 ? 'grosse montée attendue' : mult > 1 ? 'belle montée attendue' : 'montée tranquille' };
+})();
+
 // ---------------------------------------------------------------- sons (échantillons ElevenLabs, aucune synthèse, aucune voix)
 let actx = null, maitre = null, musG = null, fxG = null, sonCoupe = false;
 let S = { mus: 0.55, fx: 0.9 };
@@ -278,7 +377,7 @@ try { sonCoupe = localStorage.getItem('bk2_son') === 'non'; } catch (e) {}
 try { const sv = JSON.parse(localStorage.getItem('bk2_s') || 'null'); if (sv) S = Object.assign(S, sv); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('bk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'vouve', 'prise', 'prise-grosse', 'fine', 'dechet-dans', 'dechet-ramasse', 'heron-cri', 'heron-fuit', 'galet', 'canal-ok', 'canal-rate', 'niveau', 'remontee', 'bonus', 'rate', 'vouve-plein'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'vouve', 'prise', 'prise-grosse', 'fine', 'dechet-dans', 'dechet-ramasse', 'heron-cri', 'heron-fuit', 'galet', 'canal-ok', 'canal-rate', 'niveau', 'remontee', 'bonus', 'rate', 'vouve-plein', 'diamant', 'aspire', 'absorbe', 'tink', 'tonnerre', 'pluie', 'vent'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -327,7 +426,7 @@ const calme = () => mode === 'zen'; let etoilesC = 0;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, viesMax = 3, temps = 0, prochain = 1, record = 0, peches = 0, niveau = 1, remontee = 0;
 let phase = 'actif', phaseT = 0, stats = {}, galetsPartie = 0, serie = 0, charge = 0, grandeVouve = 0, ralentis = 0, ondes = 0, ralenti = 0, prochainHeron = 12, pause = false, nbDechets = 0;
 const bancs = [], dechets = [], herons = [];
-let vouveCharge = 0, goni = 0, prochaineCrue = 16, crueAlerte = 0;
+let goni = 0, prochaineCrue = 16, crueAlerte = 0;
 const dureePhase = () => Math.min(40, 20 + niveau * 2.5);
 function popup(txt, pos, cls, couleur) { const s = toScreen(pos), e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = txt; if (couleur) e.style.color = couleur; e.style.left = Math.min(Math.max(s.x, 110), W - 110) + 'px'; e.style.top = Math.min(Math.max(s.y, 150), H - 160) + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 1900); }
 function popupPx(txt, x, y, cls) { const e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = txt; e.style.left = Math.min(Math.max(x, 110), W - 110) + 'px'; e.style.top = Math.max(y, 120) + 'px'; document.body.appendChild(e); e.style.animationDuration = '2.8s'; setTimeout(() => e.remove(), 2900); }
@@ -346,17 +445,17 @@ function perdreVie() { if (etat !== 'jeu' || calme()) return; serie = 0; vies = 
 function faute(pts = 5) { if (calme()) { serie = 0; return; } if (mode === 'classique') perdreVie(); else { serie = 0; score = Math.max(0, score - pts); majScore(); } }
 function nouveauBanc(type, geant = false) {
   const fine = type === 'fine';
-  const n = fine ? Math.floor(rnd(2, 5)) : Math.floor(rnd(14, 26) * (geant || remontee > 0 ? 1.6 : 1));
-  const x = rnd(-viewW * 0.38, viewW * 0.38);
-  const poissons = Array.from({ length: n }, () => ({ dx: rnd(-0.7, 0.7), dy: rnd(-0.9, 0.9), ph: rnd(0, 6), vivant: true }));
+  const n = fine ? Math.floor(rnd(2, 5)) : Math.floor(rnd(14, 26) * (geant || remontee > 0 ? 1.6 : 1) * (0.75 + 0.25 * ECH));
+  const [a, b] = rive(-viewH / 2 + 0.5), m = 0.8 * ECH, x = b - a > 2 * m ? rnd(a + m, b - m) : (a + b) / 2;
+  const poissons = Array.from({ length: n }, () => ({ dx: rnd(-0.7, 0.7) * ECH, dy: rnd(-0.9, 0.9) * ECH, vx: 0, vy: 0, ang: 0, elan: rnd(0, 1.2), taille: rnd(0.82, 1.15), ph: rnd(0, 6), vivant: true }));
   bancs.push({ type, x, y: -viewH / 2 - 1.2, v: (fine ? rnd(1.6, 2.2) : rnd(1.2, 1.8)) * (1 + niveau * 0.05), derive: rnd(-0.3, 0.3), poissons, total: n, t: 0, fini: false });
 }
-function nouveauDechet() { const m = dechet(); m.position.set(rnd(-viewW * .38, viewW * .38), -viewH / 2 - 1, 0.6); scene.add(m); dechets.push({ obj: m, v: rnd(1.0, 1.6) * (1 + niveau * 0.04), vr: rnd(-1, 1), vivant: true }); }
+function nouveauDechet() { const m = dechet(); m.scale.multiplyScalar(Math.max(0.7, ECH)); const [a, b] = rive(-viewH / 2 + 0.5); m.position.set(rnd(a + 0.5, b - 0.5), -viewH / 2 - 1, 0.6); scene.add(m); dechets.push({ obj: m, v: rnd(1.0, 1.6) * (1 + niveau * 0.04), vr: rnd(-1, 1), vivant: true }); }
 function vague() {
-  const n = calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.35, 3));
+  const n = Math.round((calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.35, 3))) * (Math.random() < LUNE.mult - 1 ? 2 : 1) * (orage ? 0.7 : 1)) || 1;
   for (let i = 0; i < n; i++) setTimeout(() => etat === 'jeu' && nouveauBanc('gros'), i * rnd(200, 500));
   if (temps > 5 && Math.random() < Math.min(0.3 + niveau * 0.03, 0.55)) setTimeout(() => etat === 'jeu' && nouveauBanc('fine'), rnd(300, 900));
-  if (temps > 8 && Math.random() < Math.min(0.25 + niveau * 0.03, 0.5)) setTimeout(() => etat === 'jeu' && nouveauDechet(), rnd(200, 800));
+  if (temps > 8 && Math.random() < Math.min(0.25 + niveau * 0.03, 0.5) * (orage ? 1.8 : 1)) setTimeout(() => etat === 'jeu' && nouveauDechet(), rnd(200, 800));
   prochain = Math.max(1.0, 2.6 - niveau * 0.15) * (remontee > 0 ? 0.6 : 1) * (calme() ? 1.5 : 1) + rnd(0, 0.5);
 }
 
@@ -377,20 +476,22 @@ function lancerHeron() {
   const cibles = bancs.filter(b => b.type === 'gros' && b.y < viewH / 2 - 2 && b.poissons.some(p => p.vivant));
   if (!cibles.length) { prochainHeron = 2; return; }
   const cible = cibles[Math.floor(Math.random() * cibles.length)], m = modeleHeron(), cote = Math.random() < 0.5 ? -1 : 1;
-  m.scale.setScalar(0.6); m.position.set(cote * (viewW / 2 + 1.5), viewH / 2 + 1.5, 0.9); scene.add(m);
+  m.scale.setScalar(0.6 * Math.max(0.75, ECH)); m.position.set(cote * (viewW / 2 + 1.5), viewH / 2 + 1.5, 0.9); scene.add(m);
   herons.push({ obj: m, cible, etat: 'vol', t: 0, mange: 0, prochainMange: 0 });
   son.heronCri();
 }
 function chasserHeron(h) {
   if (h.etat === 'fuite') return; h.etat = 'fuite'; h.t = 0; son.heronCri(); setTimeout(son.heronFuit, 150);
   score += 5; majScore(); gagnerGalets(1); compter('herons'); popup('Héron chassé ! +1 🪨', h.obj.position, 'chaine');
-  eclabousse(h.obj.position, 14, [1, 1, 1]);
+  eclabousse(h.obj.position, 14, [1, 1, 1]); ondeMonde(h.obj.position.x, h.obj.position.y, 1, 3);
+  if (fx) fx.onomatopee('FIOUu !!!', toScreen(h.obj.position), 0.75);
 }
 
 // ---------------------------------------------------------------- niveaux : prises, grosse remontée juste avant l'accalmie, barrage remis, niveau suivant
 function finDeNiveau() {
   const boss = niveau % 5 === 0 && !calme(); phase = 'speciales'; phaseT = 0; remontee = boss ? 10 : 7; const tb = boss ? 'GRANDE REMONTÉE DU MATIN ! Points doublés' : 'Grosse remontée ! Points doublés'; $('bandeau').textContent = tb; bandeau(tb, 2.4); son.remontee(); if (boss) { gagnerGalets(3); setTimeout(() => etat === 'jeu' && lancerHeron(), 2500); }
   for (let i = 0; i < (boss ? 6 : 3); i++) setTimeout(() => etat === 'jeu' && nouveauBanc('gros', true), 200 + i * 700);
+  if (riv) riv.crue(0.25, 2500);
   setTimeout(() => { if (etat === 'jeu') nouveauBanc('fine'); }, 1200);
   setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; restaurer(99); son.canalOk(); bandeau('Le courant se calme : le barrage est remis en place', 2.6); }, 6200);
 }
@@ -402,6 +503,7 @@ function activerOnde() {
   if (etat !== 'jeu' || pause || ondes <= 0) return; ondes--; let n = 0;
   for (const bc of bancs) if (bc.type === 'gros') for (const p of bc.poissons) if (p.vivant && bc.y > -viewH / 2 + 0.3 && bc.y < viewH / 2) { p.vivant = false; n++; }
   const pts = n * (remontee > 0 ? 2 : 1); score += pts; peches += n; majScore(); compter('bichiques', n); son.prise(20); popup('Vouvée géante ! +' + pts, new THREE.Vector3(0, 0, 0), 'chaine'); eclabousse(new THREE.Vector3(0, 0, 0), 40); majBonus();
+  if (riv) { for (let k = 0; k < 7; k++) setTimeout(() => ondeMonde(rnd(-viewW * 0.3, viewW * 0.3), rnd(-viewH * 0.35, viewH * 0.1), 1.2, 4), k * 70); }
 }
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (grandeVouve > 0 ? 100 : k * 100).toFixed(1);
@@ -413,7 +515,8 @@ function majBonus() {
 
 function demarrer(m) {
   audio(); mode = m; etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
-  phase = 'actif'; phaseT = 0; stats = {}; galetsPartie = 0; serie = 0; charge = 0; grandeVouve = 0; ralentis = 0; ondes = 0; ralenti = 0; prochainHeron = 14; nbDechets = 0; pause = false; vouveCharge = 0; goni = 0; goniVal = 0; prochaineCrue = 16; crueAlerte = 0; construireBarrage(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Les galets guident les bichiques vers ta vouve', 3), 600);
+  phase = 'actif'; phaseT = 0; stats = {}; galetsPartie = 0; serie = 0; charge = 0; grandeVouve = 0; ralentis = 0; ondes = 0; ralenti = 0; prochainHeron = 14; nbDechets = 0; pause = false; goni = 0; goniVal = 0; passes = 0; passesPalier = 0; gestes = 0; precieuxPartie = 0; letchiVu = false; prochainOrage = 3; finirOrage(); arreterBoucles(); if (riv) riv.ambiance('matin');
+  precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Les galets guident les bichiques vers ta vouve', 3), 600);
   record = calme() ? 0 : save.record; etoilesC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
   bancs.length = 0; dechets.forEach(d => scene.remove(d.obj)); dechets.length = 0; herons.forEach(h => scene.remove(h.obj)); herons.length = 0; $('bandeau').classList.remove('on'); $('pause').classList.remove('on');
   majScore(); majVies(); majNiveau(); majGalets(); majBonus();
@@ -421,7 +524,8 @@ function demarrer(m) {
 }
 function finPartie() {
   if (etat !== 'jeu') return;
-  etat = 'fin'; musique('musique-calme'); pause = false; $('goni').classList.remove('on'); $('pause').classList.remove('on'); $('niveau').classList.remove('on'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('bandeau').classList.remove('on');
+  etat = 'fin'; finirOrage(); arreterBoucles(); musique('musique-calme'); pause = false; $('goni').classList.remove('on'); majObstacles();
+  if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: gestes, precieux: precieuxPartie, multi: 0 }); } $('pause').classList.remove('on'); $('niveau').classList.remove('on'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('bandeau').classList.remove('on');
   if (goniVal > 0) { score += Math.round(goniVal * 0.5); goni = 0; goniVal = 0; majScore(); }
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; save.record = score; }
@@ -432,7 +536,7 @@ function finPartie() {
   $('savoirTitre').textContent = neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : 'Le saviez-vous ?'; $('savoirTexte').textContent = FAITS[idx];
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? `★ ${etoilesC} étoile${etoilesC > 1 ? 's' : ''} · aucun record, juste le plaisir` : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
-  $('bichiquesFin').textContent = peches + ' gros bichiques dans la vouve · niveau ' + niveau + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
+  $('bichiquesFin').textContent = peches + ' gros bichiques dans les vouves · ' + passes + ' partis vers les montagnes · niveau ' + niveau + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
   const et = calme() ? (peches >= 300 ? 3 : peches >= 150 ? 2 : peches >= 40 ? 1 : 0) : peches >= 500 ? 3 : peches >= 250 ? 2 : peches >= 80 ? 1 : 0;
   $('etoilesFin').innerHTML = [0, 1, 2].map(i => `<span class="${i < et ? '' : 'vide'}">★</span>`).join('');
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); }, 900);
@@ -444,23 +548,25 @@ const pointeur = e => ({ x: e.clientX, y: e.clientY, t: performance.now() });
 const versMonde = (x, y) => { const v = new THREE.Vector3(x / W * 2 - 1, -(y / H) * 2 + 1, 0.5).unproject(camera); const d = v.sub(camera.position).normalize(); const t = -camera.position.z / d.z; return camera.position.clone().addScaledVector(d, t); };
 function tapper(px, py) {
   const marge = 62 + save.amelio.epuisette * 14;
+  for (let k = 0; k < precieux.length; k++) { const s = toScreen(precieux[k].lp.objet.position); if (Math.hypot(s.x - px, s.y - py) < marge + 10) { briserPrecieux(k); return true; } }
   if (tapBarrage(px, py, marge)) return true;
   for (const h of herons) { if (h.etat === 'fuite') continue; const s = toScreen(h.obj.position.clone().add(new THREE.Vector3(0, 0.5, 0))); if (Math.hypot(s.x - px, s.y - py) < marge + 24) { chasserHeron(h); return true; } }
   for (const d of dechets) { if (!d.vivant) continue; const s = toScreen(d.obj.position); if (Math.hypot(s.x - px, s.y - py) < marge) {
-    d.vivant = false; scene.remove(d.obj); son.dechetPris(); score += 3; majScore(); nbDechets++; compter('dechets'); if (nbDechets % 2 === 0) { gagnerGalets(1); popup('Rivière propre ! +1 🪨', d.obj.position, 'chaine'); } else popup('Déchet sorti ! +3', d.obj.position, 'pts', '#bff4ff'); eclabousse(d.obj.position, 10); return true; } }
+    d.vivant = false; scene.remove(d.obj); son.dechetPris(); score += 3; majScore(); nbDechets++; compter('dechets'); if (nbDechets % 2 === 0) { gagnerGalets(1); popup('Rivière propre ! +1 🪨', d.obj.position, 'chaine'); } else popup('Déchet sorti ! +3', d.obj.position, 'pts', '#bff4ff'); eclabousse(d.obj.position, 10); ondeMonde(d.obj.position.x, d.obj.position.y, 0.8, 2.5); return true; } }
   return false;
 }
-addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')) return; audio(); if (etat === 'jeu' && !pause && tapper(e.clientX, e.clientY)) return; appui = true; dernier = pointeur(e); trait.length = 0; trait.push(dernier); });
-addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e); trait.push(p); if (trait.length > 18) trait.shift(); balayer(dernier, p); dernier = p; });
-addEventListener('pointerup', () => { appui = false; }); addEventListener('pointercancel', () => { appui = false; });
+addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')) return; audio(); if (riv && !pause) riv.onde(e.clientX, e.clientY, 0.45, 1.8); if (etat === 'jeu' && !pause && tapper(e.clientX, e.clientY)) return; appui = true; dernier = pointeur(e); trait.length = 0; trait.push(dernier); });
+addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e); { const w = versMonde(e.clientX, e.clientY); doigt.actif = true; doigt.x = w.x; doigt.y = w.y; } trait.push(p); if (trait.length > 18) trait.shift(); balayer(dernier, p); dernier = p; });
+addEventListener('pointerup', () => { appui = false; doigt.actif = false; }); addEventListener('pointercancel', () => { appui = false; doigt.actif = false; });
 let sonVouve = 0;
-const rayonVouve = () => (0.5 + 0.07 * save.amelio.vouve) * (grandeVouve > 0 ? 2 : 1);
+const rayonVouve = () => (0.5 + 0.07 * save.amelio.vouve) * (grandeVouve > 0 ? 2 : 1) * (0.7 + 0.3 * ECH);
 function balayer(a, b) {
   if (etat !== 'jeu' || pause) return;
   if (Math.hypot(b.x - a.x, b.y - a.y) < 3) return;
   const A = versMonde(a.x, a.y), B = versMonde(b.x, b.y), R = rayonVouve();
   const dist = (px, py) => { const dx = B.x - A.x, dy = B.y - A.y, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / L)); return Math.hypot(A.x + t * dx - px, A.y + t * dy - py); };
   if (performance.now() - sonVouve > 250) { son.vouve(); sonVouve = performance.now(); }
+  if (riv) riv.sillage(a.x, a.y, b.x, b.y, grandeVouve > 0 ? 0.42 : 0.28);
   let pris = 0, erreur = false;
   for (const bc of bancs) {
     if (bc.fini) continue;
@@ -486,12 +592,12 @@ function balayer(a, b) {
   if (erreur) serie = 0;
   if (pris) {
     const mult = remontee > 0 ? 2 : 1, pts = pris * mult;
-    score += pts; peches += pris; majScore(); son.prise(pris); compter('bichiques', pris);
+    score += pts; peches += pris; gestes++; majScore(); son.prise(pris); compter('bichiques', pris);
     const avant = serie; serie++; if (serie > (stats.serie || 0)) { stats.serie = serie; compter('serie', 0); }
     if (Math.floor(serie / 6) > Math.floor(avant / 6)) { if (Math.floor(serie / 12) > Math.floor(avant / 12)) { ondes = Math.min(3, ondes + 1); popup('Série de ' + serie + ' ! Bonus vouvée géante 🌊', B.clone().add(new THREE.Vector3(0, 1.4, 0)), 'chaine'); } else { ralentis = Math.min(3, ralentis + 1); popup('Série de ' + serie + ' ! Bonus courant lent ⏳', B.clone().add(new THREE.Vector3(0, 1.4, 0)), 'chaine'); } son.bonus(); majBonus(); }
     eclabousse(B, Math.min(40, 6 + pris * 2));
     popup('+' + pts, B, 'pts', '#bff4ff');
-    if (pris >= 12) setTimeout(() => popup('Belle vouvée !', B.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80);
+    if (pris >= 12) { setTimeout(() => popup('Belle vouvée !', B.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80); ondeMonde(B.x, B.y, 1, 3); }
   }
 }
 function dessinerTrait() {
@@ -509,13 +615,14 @@ function dessinerTrait() {
   }
 }
 
-// ---------------------------------------------------------------- barrage de galets, vouve et goni
-const NB_SLOTS = 9, gapX = 0;
+// ---------------------------------------------------------------- barrage de galets abaissé, trois vouves, canaux des bords ouverts, goni
+// Comme à la Rivière du Mât : les galets guident le courant vers les vouves ; près des berges, deux canaux restent ouverts
+// pour que des bichiques continuent leur route vers les montagnes.
+const NB_SLOTS = 9, POS_VOUVES = [1, 4, 7];
 const GONI_MAX = () => 120 + 30 * save.amelio.goni;
-const capVouve = () => 30 + 12 * save.amelio.vouve + (grandeVouve > 0 ? 40 : 0);
-let goniVal = 0;
+const capVouve = () => 24 + 10 * save.amelio.vouve + (grandeVouve > 0 ? 30 : 0);
+let goniVal = 0, passes = 0, passesPalier = 0;
 const barrageGroupe = new THREE.Group(); scene.add(barrageGroupe);
-// sprites peints : six rochers basaltiques différents, vouve conique tressée (nervures de cocotier et cerceaux)
 const chargerTex = src => { const t = new THREE.TextureLoader().load(src, tx => { tx.needsUpdate = true; if (t.onPret) t.onPret(tx); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const ROCHERS = [[0, 335, 313, 1], [345, 392, 229, 1.05], [747, 351, 319, 1], [1108, 314, 283, 1], [1432, 177, 208, 0.72], [1619, 482, 334, 1.12]], SHEET_W = 2111, SHEET_H = 334;
 const texRoche = chargerTex('./rochers.webp?v=1');
@@ -531,121 +638,289 @@ const blob = (stops) => {
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; return t;
 };
 const texOmbre = blob([[0, 'rgba(0,25,40,.55)'], [0.6, 'rgba(0,25,40,.28)'], [1, 'rgba(0,25,40,0)']]);
-const texEcume = blob([[0, 'rgba(255,255,255,0)'], [0.55, 'rgba(255,255,255,0)'], [0.72, 'rgba(235,250,255,.7)'], [0.88, 'rgba(235,250,255,.22)'], [1, 'rgba(255,255,255,0)']]);
 const matOmbre = new THREE.MeshBasicMaterial({ map: texOmbre, transparent: true, depthWrite: false, toneMapped: false });
-const matEcume = new THREE.MeshBasicMaterial({ map: texEcume, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 });
 const plan = (g, mat, x, y, w, h, z) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.scale.set(w, h, 1); return m; };
 const geoCarre = new THREE.PlaneGeometry(1, 1);
-const texVouve = chargerTex('./vouve.webp?v=1');
-const vouveObj = (() => { const g = new THREE.Group();
-  g.add(plan(geoCarre, matOmbre, 0.12, -0.12, 1.5, 2.2, 0.40)); g.add(plan(geoCarre, matEcume, 0, -0.62, 1.7, 0.9, 0.41));
-  const v = plan(geoCarre, new THREE.MeshBasicMaterial({ map: texVouve, transparent: true, depthWrite: false, toneMapped: false }), 0, 0, 0.78, 1.7, 0.45); g.add(v); texVouve.onPret = tx => v.scale.set(1.7 * tx.image.width / tx.image.height, 1.7, 1); return g; })();
-barrageGroupe.add(vouveObj); barrageGroupe.visible = false;
-let yBarrage = 0; const slots = [], matAnneau = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+const texVouve = chargerTex('./vouve.webp?v=1'); let ratioVouve = 252 / 512; texVouve.onPret = tx => { ratioVouve = tx.image.width / tx.image.height; vouves.forEach(v => v.sprite.scale.set(v.h * ratioVouve, v.h, 1)); };
+const matVouve = new THREE.MeshBasicMaterial({ map: texVouve, transparent: true, depthWrite: false, toneMapped: false });
+const vouves = [], slots = [], matAnneau = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+let yBarrage = 0, barrageG = -2, barrageD = 2, largeVouve = 0.6;
+const badges = [0, 1, 2].map(() => { const b = document.createElement('div'); b.className = 'badge'; document.body.appendChild(b); return b; });
 function construireBarrage() {
-  for (const s of slots) { barrageGroupe.remove(s.pierre, s.anneau); } slots.length = 0;
-  yBarrage = viewH * 0.2; const esp = viewW * 0.84 / (NB_SLOTS - 1), decal = Math.floor(Math.random() * 6);
+  for (const s of slots) barrageGroupe.remove(s.pierre, s.anneau); slots.length = 0;
+  for (const v of vouves) barrageGroupe.remove(v.obj);
+  const anciens = vouves.map(v => v.charge); vouves.length = 0;
+  yBarrage = viewH * (W < H ? 0.12 : 0.2); const [a, b] = rive(yBarrage), canal = Math.max(0.55, (b - a) * 0.1);
+  barrageG = a + canal; barrageD = b - canal; const esp = (barrageD - barrageG) / (NB_SLOTS - 1), decal = Math.floor(Math.random() * 6);
+  largeVouve = esp * 1.1;
   for (let i = 0; i < NB_SLOTS; i++) {
-    const x = -viewW * 0.42 + i * esp; if (Math.abs(x - gapX) < 0.3) continue;
-    const k = (i + decal) % 6, w = Math.min(1.2, esp * 1.22) * ROCHERS[k][3] * rnd(0.92, 1.08);
+    const x = barrageG + i * esp;
+    if (POS_VOUVES.includes(i)) {
+      const g = new THREE.Group(), h = Math.min(1.7, esp * 2.6) ; g.position.set(x, yBarrage + h * 0.38, 0.45);
+      g.add(plan(geoCarre, matOmbre, h * 0.07, -h * 0.07, h * 0.9, h * 1.3, -0.05));
+      const sp = plan(geoCarre, matVouve, 0, 0, h * ratioVouve, h, 0); g.add(sp);
+      barrageGroupe.add(g); vouves.push({ x, obj: g, sprite: sp, h, charge: anciens[vouves.length] || 0, secoue: 0 });
+      continue;
+    }
+    const k = (i + decal) % 6, w = Math.min(1.2, esp * 1.3) * ROCHERS[k][3] * rnd(0.92, 1.08);
     const pierre = new THREE.Group(); pierre.position.set(x, yBarrage, 0.4);
-    const ecume = plan(geoCarre, matEcume, 0, 0, w * 1.5, w * 1.5 * 0.8, 0.0); const ombre = plan(geoCarre, matOmbre, w * 0.08, -w * 0.07, w * 1.35, w * 1.2, 0.01);
+    const ombre = plan(geoCarre, matOmbre, w * 0.08, -w * 0.07, w * 1.35, w * 1.2, 0.01);
     const roche = new THREE.Mesh(geoRoche[k], matRoche); roche.scale.set(w, w, 1); roche.rotation.z = rnd(-0.35, 0.35); roche.position.z = 0.05;
-    pierre.add(ecume, ombre, roche); pierre.userData.ecume = ecume; pierre.userData.base = w * 1.5;
-    const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 22), matAnneau); anneau.position.set(x, yBarrage, 0.5); anneau.visible = false;
-    barrageGroupe.add(pierre, anneau); slots.push({ x, pierre, anneau, ok: true });
+    pierre.add(ombre, roche);
+    const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.36 * w / 0.9, 0.03, 6, 22), matAnneau); anneau.position.set(x, yBarrage, 0.5); anneau.visible = false;
+    barrageGroupe.add(pierre, anneau); slots.push({ x, w, pierre, anneau, ok: true });
   }
-  vouveObj.position.set(gapX, yBarrage + 0.7, 0.45);
+  majObstacles();
 }
-function animerBarrage() { const t = performance.now() / 1000; const pleine = etat === 'jeu' && !pause && vouveCharge >= capVouve(); vouveObj.position.x = gapX + (pleine ? Math.sin(t * 70) * 0.05 : 0); vouveObj.rotation.z = pleine ? Math.sin(t * 55) * 0.06 : 0; slots.forEach((s, i) => { const e = s.pierre.userData.ecume, k = 1 + 0.06 * Math.sin(t * 2.2 + i * 1.7); e.scale.set(s.pierre.userData.base * k, s.pierre.userData.base * 0.8 * k, 1); }); }
-function casser(n) {
+// l'eau de KwFX contourne les galets et les vouves : écume autour, ombre sur le lit, sillage en aval
+function majObstacles() {
+  if (!riv) return; const l = [];
+  if (etat === 'jeu') { for (const s of slots) if (s.ok) { const e = versEcran(s.x, yBarrage); l.push({ x: e.x, y: e.y, r: s.w / viewW * W * 0.34 }); } for (const v of vouves) { const e = versEcran(v.x, yBarrage + 0.1); l.push({ x: e.x, y: e.y, r: largeVouve / viewW * W * 0.3 }); } }
+  riv.obstacles(l);
+}
+function animerBarrage(dt) {
+  const t = performance.now() / 1000;
+  vouves.forEach((v, i) => { const pleine = etat === 'jeu' && !pause && v.charge >= capVouve(); v.secoue = Math.max(0, v.secoue - dt * 3);
+    const s = pleine ? 1 : v.secoue; v.obj.position.x = v.x + Math.sin(t * 70 + i) * 0.05 * s; v.obj.rotation.z = Math.sin(t * 55 + i) * 0.06 * s; });
+}
+function casser(n, raison) {
   const ok = slots.filter(s => s.ok); let c = 0;
-  while (c < n && ok.length) { const s = ok.splice(Math.floor(Math.random() * ok.length), 1)[0]; s.ok = false; s.pierre.visible = false; s.anneau.visible = true; eclabousse(new THREE.Vector3(s.x, yBarrage, 0.4), 16, [0.8, 0.95, 1], 3.2); c++; }
-  if (c) { son.cass(); popup('Le barrage cède ! Touche les ronds', new THREE.Vector3(0, yBarrage - 1.4, 0), 'aie'); }
+  while (c < n && ok.length) { const s = ok.splice(Math.floor(Math.random() * ok.length), 1)[0]; s.ok = false; s.pierre.visible = false; s.anneau.visible = true; eclabousse(new THREE.Vector3(s.x, yBarrage, 0.4), 16, [0.8, 0.95, 1], 3.2); ondeMonde(s.x, yBarrage, 0.9, 3); c++; }
+  if (c) { son.cass(); popup(raison || 'Le barrage cède ! Touche les ronds', new THREE.Vector3(0, yBarrage - 1.4, 0), 'aie'); majObstacles(); }
 }
-function restaurer(n) { let c = 0; for (const s of slots) { if (c >= n) break; if (!s.ok) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; c++; } } }
+function restaurer(n) { let c = 0; for (const s of slots) { if (c >= n) break; if (!s.ok) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; c++; } } majObstacles(); }
 function majGoni() { const m = GONI_MAX(), plein = goni >= m; $('gonifill').style.width = Math.min(100, goni / m * 100) + '%'; $('gonitxt').textContent = goni + '/' + m; $('goni').classList.toggle('plein', plein); $('gonilbl').textContent = plein ? 'Touche : vends !' : 'Goni'; }
-function recolter() {
-  if (vouveCharge <= 0) return false;
+function recolter(v) {
+  if (v.charge <= 0) return false;
   if (goni >= GONI_MAX()) { bandeau('Goni plein ! Touche-le pour le vider', 1.8); return true; }
-  const n = Math.min(vouveCharge, GONI_MAX() - goni), pts = n * (remontee > 0 ? 2 : 1); vouveCharge -= n; goniVal += pts; peches += n; goni += n; compter('bichiques', n); compter('goni', n);
-  son.goni(); eclabousse(vouveObj.position, Math.min(30, 6 + n)); popup('+' + n + ' dans le goni', vouveObj.position.clone().add(new THREE.Vector3(0, -1.2, 0)), 'chaine');
+  const plein = v.charge >= capVouve();
+  const n = Math.min(v.charge, GONI_MAX() - goni), pts = n * (remontee > 0 ? 2 : 1); v.charge -= n; goniVal += pts; peches += n; goni += n; gestes++; compter('bichiques', n); compter('goni', n);
+  son.goni(); v.secoue = 1; eclabousse(v.obj.position, Math.min(30, 6 + n)); ondeMonde(v.x, yBarrage + 0.3, 0.7, 2.4);
+  popup('+' + n + ' dans le goni', v.obj.position.clone().add(new THREE.Vector3(0, -1.2 * ECH, 0)), 'chaine');
+  if (plein && fx) { const e = toScreen(v.obj.position); fx.onomatopee('POKk !', e, 0.7); }
   if (goni >= GONI_MAX()) { bandeau('Goni plein ! Touche-le pour le vider et gagner ton argent', 3); son.niveau(); }
   majGoni(); return true;
 }
 function vendre() {
   if (etat !== 'jeu' || pause || goni < GONI_MAX()) return;
   const gain = goniVal + 25; score += gain; goni = 0; goniVal = 0; majScore(); majGoni(); compter('ventes'); gagnerGalets(2); son.niveau();
-  bandeau('Goni vidé au marché : +' + gain + ' €', 2.4); { const r = $('goni').getBoundingClientRect(); popupPx('+' + gain + ' €', r.left + r.width / 2, r.top - 28, 'chaine'); }
+  bandeau('Goni vidé au marché : +' + gain + ' €', 2.4); { const r = $('goni').getBoundingClientRect(); popupPx('+' + gain + ' €', r.left + r.width / 2, r.top - 28, 'chaine'); if (fx) fx.joue('poussiereOr', { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }
 }
-const toWorldSafe = () => new THREE.Vector3(-viewW * 0.25, -viewH * 0.25, 0);
 function tapBarrage(px, py, marge) {
-  const sv = toScreen(vouveObj.position);
-  if (Math.hypot(sv.x - px, sv.y - py) < marge + 20 && recolter()) return true;
-  for (const s of slots) if (!s.ok) { const q = toScreen(new THREE.Vector3(s.x, yBarrage, 0.4)); if (Math.hypot(q.x - px, q.y - py) < marge + 8) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; son.galet(); eclabousse(s.pierre.position, 8); return true; } }
+  for (const v of vouves) { const sv = toScreen(v.obj.position); if (Math.hypot(sv.x - px, sv.y - py) < marge + 20 * ECH && recolter(v)) return true; }
+  for (const s of slots) if (!s.ok) { const q = toScreen(new THREE.Vector3(s.x, yBarrage, 0.4)); if (Math.hypot(q.x - px, q.y - py) < marge + 8) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; son.galet(); eclabousse(s.pierre.position, 8); ondeMonde(s.x, yBarrage, 0.6, 2); majObstacles(); return true; } }
   return false;
+}
+// un poisson arrive au barrage : vouve la plus proche, galet qui le guide, canal ouvert ou brèche
+function auBarrage(bc, p, px, tb) {
+  const v = vouves.reduce((m, q) => Math.abs(q.x - px) < Math.abs(m.x - px) ? q : m, vouves[0] || { x: 0, charge: 0 });
+  if (v && Math.abs(px - v.x) < largeVouve * 0.5) { p.passe = true; if (v.charge < capVouve()) { v.charge++; son.entree(); p.vivant = false; return true; } return false; }
+  if (px < barrageG - 0.15 || px > barrageD + 0.15) { p.passe = true; passer(); return false; }
+  if (slots.some(s => s.ok && Math.abs(s.x - px) < largeVouve * 0.55)) { p.dy = yBarrage - 0.55 * ECH - bc.y; p.vy = Math.min(p.vy, 0); p.dx += Math.sign(v.x - px) * 3.4 * ECH * tb; return false; }
+  p.passe = true; passer(); return false;
+}
+// les bichiques qui passent par les canaux continuent vers les montagnes : la rivière reste vivante
+function passer() { if (etat !== 'jeu') return; passes++; if (passes - passesPalier >= 40) { passesPalier = passes; gagnerGalets(1); bandeau('Les bichiques remontent vers les montagnes : la rivière reste vivante ! +1 🪨', 2.4); } }
+
+// ---------------------------------------------------------------- l'orage (KwFX) : le ciel se couvre, pluie sur la rivière, éclairs, crue, le barrage cède, puis le soleil et l'arc-en-ciel
+let orage = null, ml = null, prochainOrage = 3, boucles = {};
+function boucleSon(n, vol, fondu = 1.2) {
+  if (!actx || !SFX[n]) return null; let h = boucles[n];
+  if (!h) { const s = actx.createBufferSource(); s.buffer = SFX[n]; s.loop = true; const g = actx.createGain(); g.gain.value = 0; s.connect(g).connect(fxG); s.start(); h = boucles[n] = { s, g }; }
+  h.g.gain.cancelScheduledValues(actx.currentTime); h.g.gain.setTargetAtTime(vol, actx.currentTime, fondu / 3);
+  return h;
+}
+function arreterBoucles() { for (const n in boucles) { const h = boucles[n]; try { h.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); setTimeout(() => { try { h.s.stop(); } catch (e) {} }, 1500); } catch (e) {} delete boucles[n]; } }
+function lumieres(nuit, duree = 2000) {
+  if (!fx || !fx.megaLumieres) return;
+  if (!ml && nuit > 0) { try { ml = fx.megaLumieres({ nuit: 0, z: 3, rebond: 0.3 }); } catch (e) { ml = null; } }
+  if (ml) try { ml.regler({ nuit, duree }); } catch (e) {}
+}
+// vue du dessus, on ne voit pas l'éclair dans le ciel : on voit le ciel s'allumer et l'éclair se refléter dans l'eau
+function refletEclair(x, y) {
+  const sv = $('reflets'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pts = [], n = 9, x0 = x + rnd(-W * 0.15, W * 0.15); let cx = x0;
+  for (let i = 0; i <= n; i++) { const k = i / n; cx = x0 + (x - x0) * k + (i && i < n ? rnd(-36, 36) : 0); pts.push([cx, -20 + (y + 20) * k]); }
+  const tracer = (l, op, larg) => { const pl = document.createElementNS(NSV, 'polyline'); pl.setAttribute('points', l.map(p => p.join(',')).join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', `rgba(235,245,255,${op})`); pl.setAttribute('stroke-width', larg); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('filter', 'url(#lueurEclair)'); sv.appendChild(pl); return pl; };
+  const els = [tracer(pts, 0.95, 4)];
+  const k0 = 2 + Math.floor(Math.random() * 4), br = [pts[k0]]; for (let i = 1; i < 4; i++) br.push([br[i - 1][0] + rnd(10, 40) * (Math.random() < .5 ? -1 : 1), br[i - 1][1] + rnd(20, 50)]); els.push(tracer(br, 0.7, 2.2));
+  els.forEach(el => el.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => el.remove());
+}
+function eclairSurRiviere(fort) {
+  const ym = fort ? yBarrage : rnd(-viewH * 0.32, viewH * 0.35), [a, b] = rive(ym), xm = fort ? 0 : rnd(a + 0.4, b - 0.4), e = versEcran(xm, ym);
+  if (fx) { fx.flash('#E8F0FF', fort ? 0.55 : 0.35); setTimeout(() => fx.flash('#FFFFFF', fort ? 0.35 : 0.2), 120); }
+  refletEclair(e.x, e.y); setTimeout(() => refletEclair(e.x + rnd(-20, 20), e.y), 130);
+  if (ml) try { const l = ml.lumiere(e.x, e.y, { couleur: '#cfe0ff', rayon: fort ? 520 : 380, force: 1 }); setTimeout(() => { try { l.eteindre(); } catch (e3) {} }, 300); } catch (e2) {}
+  ondeMonde(xm, ym, fort ? 1.6 : 1, fort ? 5 : 3.5); effrayer(xm, ym, fort ? 1.6 : 0.9);
+  if (fort) { eclabousse(new THREE.Vector3(xm, ym, 0.5), 50, [0.85, 0.92, 1], 4.5); if (fx) fx.joue('etincelles', { x: e.x, y: e.y }); }
+  setTimeout(() => sfx('tonnerre', fort ? 1 : 0.75, rnd(0.9, 1.05)), fort ? 60 : rnd(250, 900));
+}
+// pluie vue du dessus : les gouttes tombent vers nous (traits qui s'allongent depuis le centre), puis font un rond dans l'eau de KwFX
+const pluie = { cv: null, x: null, gouttes: [], force: 0, cible: 0 };
+function majPluie(dt) {
+  pluie.force += (pluie.cible - pluie.force) * Math.min(1, dt * 0.8);
+  if (!pluie.cv) { pluie.cv = $('pluie'); pluie.x = pluie.cv.getContext('2d'); }
+  const cv = pluie.cv, x = pluie.x, dpr = Math.min(devicePixelRatio, 1.5);
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  if (pluie.force < 0.01 && !pluie.gouttes.length) return;
+  const n = Math.round(dt * 260 * pluie.force * (PETIT ? 0.6 : 1));
+  for (let i = 0; i < n; i++) pluie.gouttes.push({ x: rnd(-40, W + 40), y: rnd(-40, H + 40), t: 0, d: rnd(0.28, 0.5) });
+  const cx = W / 2, cy = H / 2; x.lineCap = 'round';
+  for (let i = pluie.gouttes.length - 1; i >= 0; i--) {
+    const g = pluie.gouttes[i]; g.t += dt; const k = g.t / g.d;
+    if (k >= 1) { if (riv && Math.random() < 0.7) riv.onde(g.x, g.y, rnd(0.12, 0.28), 1.1); pluie.gouttes.splice(i, 1); continue; }
+    // perspective : la goutte part loin (près du centre), arrive à sa place en grossissant
+    const z = 0.55 + 0.45 * k, px = cx + (g.x - cx) * z, py = cy + (g.y - cy) * z, qx = cx + (g.x - cx) * (z - 0.06), qy = cy + (g.y - cy) * (z - 0.06);
+    x.strokeStyle = `rgba(220,235,255,${0.12 + 0.35 * k})`; x.lineWidth = 0.6 + 1.6 * k;
+    x.beginPath(); x.moveTo(qx, qy); x.lineTo(px, py); x.stroke();
+  }
+}
+function lancerOrage() {
+  const doux = calme();
+  orage = { t: 0, etape: 0, doux, prochainEclair: 4 };
+  bandeau(doux ? 'Une averse arrive sur la rivière…' : 'Le ciel se couvre… un orage arrive !', 2.6);
+  if (riv) { riv.palette({ peu: doux ? '#4f8f88' : '#3f6f6c', profond: doux ? '#1a5560' : '#103a46', ciel: '#9aa9ba' }); riv.brume(doux ? 0.12 : 0.22); } lumieres(doux ? 0.22 : 0.38, 3500);
+  pluie.cible = doux ? 0.45 : 0.6;
+  boucleSon('pluie', doux ? 0.25 : 0.4, 3); boucleSon('vent', doux ? 0.1 : 0.2, 3);
+  musique(null);
+}
+function majOrage(dt) {
+  const o = orage; o.t += dt;
+  if (o.etape === 0 && o.t > 3.5) {
+    o.etape = 1;
+    if (o.doux) { if (riv) riv.crue(0.35, 6000); }
+    else { pluie.cible = 1.2; if (riv) { riv.crue(1, 9000); riv.palette({ peu: '#35605e', profond: '#0c2e3a', ciel: '#7d8c9e' }); riv.brume(0.3); } lumieres(0.5, 2000); boucleSon('pluie', 0.7, 2); boucleSon('vent', 0.35, 2); bandeau('Crue ! L\'eau monte et devient trouble', 2.2); }
+  }
+  if (!o.doux && o.etape >= 1 && o.etape < 3) { o.prochainEclair -= dt; if (o.prochainEclair <= 0) { o.prochainEclair = rnd(1.6, 3.4); eclairSurRiviere(false); } }
+  if (o.etape === 1 && o.t > 7.5) {
+    o.etape = 2;
+    if (!o.doux) { eclairSurRiviere(true); setTimeout(() => etat === 'jeu' && casser(Math.max(3, slots.length - 1), 'L\'orage emporte le barrage !'), 120); vouves.forEach(v => v.secoue = 2); for (let i = 0; i < 3; i++) setTimeout(() => etat === 'jeu' && nouveauDechet(), 400 + i * 500); }
+  }
+  if (o.etape === 2 && o.t > 12.5) {
+    o.etape = 3;
+    pluie.cible = 0;
+    if (riv) riv.ambiance('jour'); lumieres(0, 3000);
+    boucleSon('pluie', 0, 2.5); boucleSon('vent', 0, 2.5);
+    $('arc').classList.add('on'); setTimeout(() => $('arc').classList.remove('on'), 7000);
+    musique(calme() ? 'musique-calme' : 'musique-intense');
+    bandeau(o.doux ? 'L\'averse est passée : un arc-en-ciel !' : 'Le soleil revient : touche les ronds pour remettre les galets', 3);
+    if (!o.doux) { gagnerGalets(2); popup('Tempête passée ! +2 🪨', new THREE.Vector3(0, 0, 0), 'chaine'); }
+  }
+  if (o.etape === 3 && o.t > 15.5) { orage = null; if (ml) { try { ml.arreter(1500); } catch (e) {} ml = null; } }
+}
+function finirOrage() { pluie.cible = 0; if (!orage && !ml) return; orage = null; if (riv) riv.ambiance('matin'); if (ml) { try { ml.arreter(600); } catch (e) {} ml = null; } $('arc').classList.remove('on'); }
+
+// ---------------------------------------------------------------- letchi précieux : il tombe d'un letchier de la berge et descend le courant ; un toucher le brise
+const envBijoutier = environnementBijoutier(THREE, renderer);
+const precieux = [], brisures = []; let precieuxPartie = 0, letchiVu = false, gestes = 0;
+function tenterLetchi() {
+  if (etat !== 'jeu' || precieuxPartie + precieux.length >= 5) return;
+  if ((!letchiVu && temps > 20) || (temps > 10 && Math.random() < 0.03)) lancerLetchi();
+}
+function lancerLetchi() {
+  const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
+  const y0 = viewH / 2 + 0.8, [a, b] = rive(viewH * 0.4), x = rnd(a + 0.6, b - 0.6);
+  lp.objet.scale.setScalar(0.5 * Math.max(0.75, ECH)); lp.objet.position.set(x, y0, 1.2); scene.add(lp.objet);
+  precieux.push({ lp, t: 0, x0: x, v: rnd(0.9, 1.2) }); letchiVu = true;
+  ondeMonde(x, viewH * 0.45, 0.8, 2.5); sfx('galet', 0.5, 1.4);
+}
+function briserPrecieux(k) {
+  const q = precieux.splice(k, 1)[0], pos = q.lp.objet.position.clone(); q.lp.liberer();
+  if (etat === 'jeu') precieuxPartie++;
+  sfx('diamant', 1, 1);
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.7, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(rnd(-1, 1), 1, 0).normalize(), ...lt.retourVersCompteur(pos.z) }));
+  ondeMonde(pos.x, pos.y, 1.2, 3.5); score += 10; majScore();
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'pts', '#ffb0cc'), 420);
 }
 
 // ---------------------------------------------------------------- boucle
-const horloge = new THREE.Clock(); let ambiance = 0;
-const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(1, 1, 1), p4 = new THREE.Vector3(), axeZ = new THREE.Vector3(0, 0, 1);
+const horloge = new THREE.Clock(); let ambiance = 0, obsT = 0;
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(1, 1, 1), p4 = new THREE.Vector3(), axeZ = new THREE.Vector3(0, 0, 1), e4 = new THREE.Vector3();
 function boucle() {
   const dt0 = Math.min(horloge.getDelta(), 0.05), dt = pause ? 0 : dt0;
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
-  decorUni.t.value += dt0; const joue = etat === 'jeu';
+  const joue = etat === 'jeu';
   if (joue) {
     temps += dt; phaseT += dt;
-    prochaineCrue -= dt; if (crueAlerte > 0) { crueAlerte -= dt; if (crueAlerte <= 0) casser(Math.min(4, 2 + Math.floor(niveau / 3))); } else if (prochaineCrue <= 0 && phase === 'actif') { crueAlerte = 1.4; prochaineCrue = (Math.max(9, 18 - niveau) + rnd(0, 5)) * (calme() ? 1.8 : 1); bandeau('Crue ! Le barrage va céder', 1.6); son.crue(); }
-    if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); prochainHeron -= dt; if (prochainHeron <= 0) { prochainHeron = Math.max(9, 18 - niveau) + rnd(0, 5); lancerHeron(); } }
-    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; gagnerGalets(1); son.niveau(); majNiveau(); grosNiveau(); bandeau('Les bichiques arrivent', 1.8); }
+    if (!orage) {
+      prochaineCrue -= dt; if (crueAlerte > 0) { crueAlerte -= dt; if (crueAlerte <= 0) casser(Math.min(4, 2 + Math.floor(niveau / 3))); } else if (prochaineCrue <= 0 && phase === 'actif') { crueAlerte = 1.4; prochaineCrue = (Math.max(11, 20 - niveau) + rnd(0, 5)) * (calme() ? 1.8 : 1); bandeau('Petite crue ! Le barrage va céder', 1.6); son.crue(); if (riv) riv.crue(0.55, 2800); }
+    } else majOrage(dt);
+    if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase() && !orage) finDeNiveau(); prochainHeron -= dt; if (prochainHeron <= 0 && !orage) { prochainHeron = Math.max(9, 18 - niveau) + rnd(0, 5); lancerHeron(); }
+      if (!orage && niveau >= prochainOrage && phaseT > dureePhase() * 0.35) { prochainOrage = niveau + 3; lancerOrage(); } }
+    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; gagnerGalets(1); son.niveau(); majNiveau(); grosNiveau(); bandeau('Les bichiques arrivent', 1.8); if (niveau === 3 && riv && !orage) riv.ambiance('jour'); }
     if (grandeVouve > 0) grandeVouve -= dt; else charge = Math.min(RECHARGE, charge + dt);
     if (ralenti > 0) ralenti -= dt;
     majBonus();
   } else if (etat === 'menu') { ambiance -= dt; if (ambiance <= 0) { ambiance = 1.6; if (bancs.length < 4) nouveauBanc(Math.random() < .25 ? 'fine' : 'gros'); } }
   if (remontee > 0) remontee -= dt;
-  animerBarrage();
+  animerBarrage(dt);
+  if (riv) riv.courant(ralenti > 0 ? 0.12 : 0.3);
   const tb = ralenti > 0 ? dt * 0.4 : dt;
-  let ig = 0, iff = 0, iy = 0;
+  uTemps.value += tb; let ig = 0, iff = 0, ondesAlevins = 0;
   for (let i = bancs.length - 1; i >= 0; i--) {
     const bc = bancs[i];
     bc.t += tb; bc.y += bc.v * tb; bc.x += Math.sin(bc.t * 0.8) * bc.derive * tb;
+    { const [a, b] = rive(bc.y), m = 0.75 * ECH; if (b - a > 2 * m) bc.x = Math.max(a + m, Math.min(b - m, bc.x)); }
     const restants = bc.poissons.filter(p => p.vivant).length;
     if (bc.y > viewH / 2 + 1.3 || restants === 0) {
-      if (bc.type === 'gros' && etat === 'jeu' && restants > bc.total * 0.7 && bc.y > viewH / 2 + 1.3) { son.rate(); popup('Le banc est passé…', new THREE.Vector3(bc.x, viewH / 2 - 3.2, 0), 'aie'); serie = 0; if (mode === 'classique') perdreVie(); }
+      if (bc.type === 'gros' && etat === 'jeu' && restants > bc.total * 0.7 && bc.y > viewH / 2 + 1.3 && !bc.parCanal) { son.rate(); popup('Le banc est passé…', new THREE.Vector3(bc.x, viewH / 2 - 3.2, 0), 'aie'); serie = 0; if (mode === 'classique') perdreVie(); }
       bancs.splice(i, 1); continue;
     }
-    for (const p of bc.poissons) {
+    // le banc trace un léger sillage dans l'eau de KwFX
+    bc.sil = (bc.sil || 0) - tb; if (bc.sil <= 0 && riv && bc.y > -viewH / 2) { bc.sil = 0.22; ondeMonde(bc.x, bc.y + 0.5 * ECH, bc.type === 'fine' ? 0.05 : 0.09, 1.6); }
+    let enCanal = 0, vivants = 0; const np = bc.poissons.length, R2 = (0.2 * ECH) ** 2, Rd = 1.15 * ECH;
+    if (bc.peur > 0) bc.peur -= tb;
+    for (let ip = 0; ip < np; ip++) {
+      const p = bc.poissons[ip];
       if (!p.vivant) continue;
       if (bc.type === 'gros' && joue && !p.passe) {
         const wy = bc.y + p.dy, px = bc.x + p.dx;
-        if (wy > yBarrage - 0.55) {
-          if (Math.abs(px - gapX) < 0.5) { p.passe = true; if (vouveCharge < capVouve()) { vouveCharge++; son.entree(); p.vivant = false; continue; } }
-          else if (slots.some(s => s.ok && Math.abs(s.x - px) < 0.5)) { p.dy = yBarrage - 0.55 - bc.y; p.dx += Math.sign(gapX - px) * 3.4 * tb; }
-          else p.passe = true;
-        }
+        if (wy > yBarrage - 0.55 * ECH && auBarrage(bc, p, px, tb)) continue;
       }
-      const ondule = Math.sin(bc.t * 9 + p.ph) * 0.25;
-      p4.set(bc.x + p.dx + Math.sin(bc.t * 2 + p.ph) * 0.05, bc.y + p.dy, 0.3);
-      q4.setFromAxisAngle(axeZ, ondule * 0.6);
-      m4.compose(p4, q4, s4);
-      if (bc.type === 'fine') { if (iff < MAXF) instFine.setMatrixAt(iff++, m4); } else if (ig < MAXG) instGros.setMatrixAt(ig++, m4);
-      if (iy < MAXG + MAXF) { const e = p4.clone().add(new THREE.Vector3(Math.sin(ondule * 0.6) * -0.2, Math.cos(ondule * 0.6) * 0.2, 0.03)); m4.compose(e, q4, s4); yeux.setMatrixAt(iy++, m4); }
+      if (p.passe) enCanal++; vivants++;
+      // comportement de banc : rester groupés, ne pas se toucher, filer par à-coups (les bichiques nagent par bonds, ventouse au repos)
+      let ax = -p.dx * 0.9, ay = -p.dy * 0.55;
+      for (let k = 1; k <= 4; k++) { const q = bc.poissons[(ip + k * 7) % np]; if (q === p || !q.vivant) continue; const ex = p.dx - q.dx, ey = p.dy - q.dy, d2 = ex * ex + ey * ey + 1e-4; if (d2 < R2) { ax += ex / d2 * 0.012; ay += ey / d2 * 0.012; } }
+      p.elan -= tb; if (p.elan <= 0) { p.elan = rnd(0.35, 1.5) * (bc.type === 'fine' ? 0.7 : 1); p.vy += rnd(0.7, 1.5) * ECH; p.vx += rnd(-0.4, 0.4) * ECH; if (riv && ondesAlevins < 4 && Math.random() < 0.18) { ondesAlevins++; ondeMonde(bc.x + p.dx, bc.y + p.dy, 0.05, 1.1); } }
+      if (doigt.actif && joue) { const wx = bc.x + p.dx - doigt.x, wy = bc.y + p.dy - doigt.y, d = Math.hypot(wx, wy) + 1e-3; if (d < Rd) { const f = (1 - d / Rd) * (calme() ? 3 : 6) * ECH; ax += wx / d * f; ay += wy / d * f; } }
+      if (bc.peur > 0) { const wx = bc.x + p.dx - bc.peurX, wy = bc.y + p.dy - bc.peurY, d = Math.hypot(wx, wy) + 0.05, f = Math.min(bc.peur, 1.2) * 9 * ECH / (0.5 + d); ax += wx / d * f; ay += wy / d * f; }
+      p.vx += ax * tb; p.vy += ay * tb; const fr = Math.exp(-2.4 * tb); p.vx *= fr; p.vy *= fr;
+      const vv = Math.hypot(p.vx, p.vy), vmax = 2.6 * ECH; if (vv > vmax) { p.vx *= vmax / vv; p.vy *= vmax / vv; }
+      p.dx += p.vx * tb; p.dy += p.vy * tb;
+      { const [a, b] = rive(bc.y + p.dy), wx = bc.x + p.dx; if (b - a > 0.6) { if (wx < a + 0.15) { p.dx = a + 0.15 - bc.x; p.vx = Math.abs(p.vx); } else if (wx > b - 0.15) { p.dx = b - 0.15 - bc.x; p.vx = -Math.abs(p.vx); } } }
+      // le poisson s'oriente dans le sens de sa nage (courant du banc + son propre mouvement)
+      const wvx = p.vx + Math.cos(bc.t * 0.8) * bc.derive * 0.8, wvy = bc.v * (ralenti > 0 ? 0.4 : 1) + p.vy;
+      let cible = Math.atan2(-wvx, wvy) - p.ang; cible = Math.atan2(Math.sin(cible), Math.cos(cible)); p.ang += cible * Math.min(1, tb * 7);
+      const vit = Math.min(1.5, Math.hypot(wvx, wvy) / 3);
+      p4.set(bc.x + p.dx, bc.y + p.dy, 0.3); q4.setFromAxisAngle(axeZ, p.ang); s4.setScalar(ECH * p.taille);
+      const A = bc.type === 'fine' ? ALF : ALG, k = bc.type === 'fine' ? iff : ig;
+      if (k < (bc.type === 'fine' ? MAXF : MAXG)) {
+        m4.compose(p4, q4, s4); A.m.setMatrixAt(k, m4); A.ph[k] = p.ph; A.vit[k] = vit;
+        e4.set(p4.x + 0.07, p4.y - 0.11, 0.05); m4.compose(e4, q4, s4); A.om.setMatrixAt(k, m4);
+        if (bc.type === 'fine') iff++; else ig++;
+      }
     }
+    if (vivants && enCanal >= vivants * 0.5) bc.parCanal = true;
   }
-  instGros.count = ig; instFine.count = iff; yeux.count = iy;
-  instGros.instanceMatrix.needsUpdate = instFine.instanceMatrix.needsUpdate = yeux.instanceMatrix.needsUpdate = true;
+  for (const [A, n] of [[ALG, ig], [ALF, iff]]) { A.m.count = A.om.count = n; A.m.instanceMatrix.needsUpdate = A.om.instanceMatrix.needsUpdate = true; A.a[0].needsUpdate = A.a[1].needsUpdate = true; }
   for (let i = dechets.length - 1; i >= 0; i--) { const d = dechets[i]; if (!d.vivant) { dechets.splice(i, 1); continue; } d.obj.position.y += d.v * tb; d.obj.rotation.z += d.vr * tb; if (d.obj.position.y > viewH / 2 + 1.5) { d.vivant = false; scene.remove(d.obj); } }
+  // letchis précieux : ils descendent le courant en tournant
+  for (let i = precieux.length - 1; i >= 0; i--) { const q = precieux[i]; q.t += tb; const o = q.lp.objet.position; o.y -= q.v * tb; o.x = q.x0 + Math.sin(q.t * 1.3) * 0.35; q.lp.maj(dt); if (o.y < -viewH / 2 - 1) { q.lp.liberer(); precieux.splice(i, 1); } }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+  if (joue && !pause) { tenterLetchi.t = (tenterLetchi.t || 0) - dt; if (tenterLetchi.t <= 0) { tenterLetchi.t = 1; tenterLetchi(); } }
   // hérons
   for (let i = herons.length - 1; i >= 0; i--) {
     const h = herons[i], o = h.obj, u = o.userData; h.t += dt; const bat = Math.sin(performance.now() / 70) * 0.5; u.ailes[0].rotation.y = bat; u.ailes[1].rotation.y = -bat;
     if (h.etat === 'vol') {
       const c = h.cible; if (!bancs.includes(c) || !c.poissons.some(p => p.vivant)) { h.etat = 'fuite'; h.t = 0; continue; }
       const tx = c.x, ty = c.y + 0.4, dx = tx - o.position.x, dy = ty - o.position.y, L = Math.hypot(dx, dy) || 1, v = 6;
-      o.position.x += dx / L * Math.min(L, v * dt); o.position.y += dy / L * Math.min(L, v * dt); o.rotation.z = Math.atan2(dx, -dy) * -1 + Math.PI; o.rotation.z = Math.atan2(-dx, dy);
-      if (L < 0.5) { h.etat = 'peche'; h.t = 0; h.prochainMange = 0.5; }
+      o.position.x += dx / L * Math.min(L, v * dt); o.position.y += dy / L * Math.min(L, v * dt); o.rotation.z = Math.atan2(-dx, dy);
+      if (L < 0.5) { h.etat = 'peche'; h.t = 0; h.prochainMange = 0.5; ondeMonde(o.position.x, o.position.y, 0.9, 3); effrayer(o.position.x, o.position.y, 1.2); }
     } else if (h.etat === 'peche') {
       const c = h.cible; o.position.x = c.x; o.position.y = c.y + 0.4; o.rotation.z = 0; h.prochainMange -= dt;
-      if (h.prochainMange <= 0) { h.prochainMange = 0.45; const vivants = c.poissons.filter(p => p.vivant); if (vivants.length) { const p = vivants[Math.floor(Math.random() * vivants.length)]; p.vivant = false; h.mange++; eclabousse(new THREE.Vector3(c.x + p.dx, c.y + p.dy, 0.3), 6, [1, 1, 1]); } }
+      if (h.prochainMange <= 0) { h.prochainMange = 0.45; const vivants = c.poissons.filter(p => p.vivant); if (vivants.length) { const p = vivants[Math.floor(Math.random() * vivants.length)]; p.vivant = false; h.mange++; eclabousse(new THREE.Vector3(c.x + p.dx, c.y + p.dy, 0.3), 6, [1, 1, 1]); ondeMonde(c.x + p.dx, c.y + p.dy, 0.5, 1.6); } }
       if (h.t > 3.4 || !c.poissons.some(p => p.vivant)) { h.etat = 'fuite'; h.t = 0; }
     } else {
       o.position.y += 9 * dt; o.position.x += (o.position.x >= 0 ? 1 : -1) * 4 * dt; o.rotation.z = Math.atan2(-(o.position.x >= 0 ? 1 : -1) * 4, 9);
@@ -653,8 +928,10 @@ function boucle() {
     }
   }
   barrageGroupe.visible = etat === 'jeu'; barrageGroupe.position.x = crueAlerte > 0 && !pause ? Math.sin(performance.now() / 35) * 0.06 : 0;
-  const bd = $('vouveBadge'); if (etat === 'jeu') { const sv = toScreen(vouveObj.position.clone().add(new THREE.Vector3(0, 1, 0))); bd.style.display = 'block'; bd.style.left = sv.x + 'px'; bd.style.top = sv.y + 'px'; bd.textContent = vouveCharge >= 4 ? vouveCharge + '/' + capVouve() + ' · touche !' : vouveCharge + '/' + capVouve(); bd.classList.toggle('plein', vouveCharge >= capVouve()); } else bd.style.display = 'none';
-  majParticules(dt);
+  obsT -= dt0; if (obsT <= 0) { obsT = 0.5; majObstacles(); }
+  vouves.forEach((v, k) => { const bd = badges[k]; if (etat === 'jeu') { const sv = toScreen(v.obj.position.clone().add(new THREE.Vector3(0, v.h * 0.62, 0))); bd.style.display = 'block'; bd.style.left = sv.x + 'px'; bd.style.top = sv.y + 'px'; const c = capVouve(); bd.textContent = v.charge >= c ? 'Pleine !' : v.charge + '/' + c; bd.classList.toggle('plein', v.charge >= c); } else bd.style.display = 'none'; });
+  if (etat !== 'jeu') badges.forEach(b => b.style.display = 'none');
+  majParticules(dt); majPluie(dt);
   renderer.render(scene, camera);
   dessinerTrait();
   requestAnimationFrame(boucle);
@@ -679,17 +956,23 @@ $('rejouer').onclick = () => demarrer(mode);
 $('menuFin').onclick = () => { musique('musique-calme'); etat = 'menu'; $('fin').classList.add('cache'); $('menu').classList.remove('cache'); majMenu(); };
 function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.galets} galet${save.galets > 1 ? 's' : ''} 🪨</b>`; $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.galets < prix ? 'disabled' : ''}>${prix} 🪨</button>` : '<span>✔</span>'}</div>`; }).join(''); $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.galets >= a.prix[n]) { save.galets -= a.prix[n]; save.amelio[a.id]++; sauver(); son.niveau(); majAtelier(); } }); }
 function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🐟 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
-function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 🪨'); }
+function majMenu() { $('luneMenu').textContent = `${LUNE.emoji} Lune du jour : ${LUNE.nom.toLowerCase()} · ${LUNE.txt}`; const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 🪨'); }
 $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('on'); }; $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
 $('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
-addEventListener('resize', () => { resize(); chargerDecor(); }); resize(); majVies(); majScore();
-const img = new Image(); img.src = './fond-portrait.webp?v=2?v=2'; img.onload = img.onerror = () => { $('charge').textContent = ''; window.PRET = true; };
+addEventListener('resize', () => { resize(); chargerLit(); }); resize(); chargerLit(); majVies(); majScore();
+const img = new Image(); img.src = decorSrc(); img.onload = img.onerror = () => { $('charge').textContent = ''; window.PRET = true; };
 requestAnimationFrame(boucle);
+// letchis précieux : onglet en haut, éclats aspirés vers l'onglet, gains à la fin (module commun)
+const lt = brancherLetchis({ jeu: 'bichik-rush-v2', THREE, camera, taille: () => ({ W, H }),
+  boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
+  tic: (n, total) => sfx('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); },
+  son: n => sfx(n, n === 'absorbe' ? 1 : 0.85, 1) });
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, get etat() { return etat; }, finPartie, demarrer, grosNiveau, bancs, dechets, herons, nouveauBanc, nouveauDechet, lancerHeron, tapper, finDeNiveau, vendre, activerGrande, get capVouve() { return capVouve(); }, tst(o) { if (o.v !== undefined) vouveCharge = o.v; if (o.c !== undefined) charge = o.c; }, get goniVal() { return goniVal; }, get phase() { return phase; }, save, get niveau() { return niveau; }, toScreen, get etat() { return etat; }, demarrer, finPartie, balayer, majPause, get viewH() { return viewH; }, get viewW() { return viewW; }, versMonde, get score() { return score; }, slots, casser, recolter, get vouveCharge() { return vouveCharge; }, get goni() { return goni; } };
+if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, get etat() { return etat; }, finPartie, demarrer, grosNiveau, bancs, dechets, herons, nouveauBanc, nouveauDechet, lancerHeron, tapper, finDeNiveau, vendre, activerGrande, get capVouve() { return capVouve(); }, tst(o) { if (o.v !== undefined) vouves.forEach(v => v.charge = o.v); if (o.c !== undefined) charge = o.c; }, vouves, riv, fx, LUNE, lancerOrage, get orage() { return orage; }, lancerLetchi, precieux, briserPrecieux, get passes() { return passes; }, get ECH() { return ECH; }, rive, get yBarrage() { return yBarrage; }, get goniVal() { return goniVal; }, get phase() { return phase; }, save, get niveau() { return niveau; }, toScreen, get etat() { return etat; }, demarrer, finPartie, balayer, majPause, get viewH() { return viewH; }, get viewW() { return viewW; }, versMonde, get score() { return score; }, slots, casser, recolter, get goni() { return goni; } };
 </script>
 </body>
 </html>
