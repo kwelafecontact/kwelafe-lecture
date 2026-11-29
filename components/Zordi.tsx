@@ -28,7 +28,7 @@ export default function Zordi({ z }: { z: Z }) {
   return (
     <section className="zordi" aria-label="Le rendez-vous du jour">
       <div className="zordi-haut">
-        <span className="zordi-eyebrow"><Ico n={ICO[z.type]} t={16} /> {z.eyebrow}</span>
+        <span className="zordi-eyebrow"><Ico n={ICO[z.type]} t={16} /> <b>Zordi</b> · {z.eyebrow}</span>
         {serie > 1 && <span className="zordi-serie"><Ico n="feu" t={15} /> {serie} jours de suite</span>}
       </div>
 

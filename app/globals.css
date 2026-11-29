@@ -1868,3 +1868,4 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .zordi-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #f0ece0}
 .zordi-bas small{color:#6a6a6a;font-size:13px}
 @media(max-width:600px){.zordi{padding:16px}.zordi h2{font-size:20px}.zordi-question{font-size:16.5px}}
+.zordi-eyebrow b{color:#1b2a4a;letter-spacing:.1em}
