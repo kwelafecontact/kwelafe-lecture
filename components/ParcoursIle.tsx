@@ -11,6 +11,8 @@ import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
 import BarriereParentale from "./BarriereParentale";
 import Ico from "./Ico";
+import { PRIX } from "@/lib/decouverte";
+import { config } from "@/lib/config";
 
 type Progres = { e: Record<string, number>; serie: { dernier: string; n: number } };
 type P = { id: string; nom: string; avatar: string | null };
@@ -22,7 +24,7 @@ const VIDE: Progres = { e: {}, serie: { dernier: "", n: 0 } };
 const BRAVO = ["Bravo !", "Super !", "Gayar !", "Trop fort !", "Bien joué !"];
 const OFFSETS = [0, 46, 76, 46, 0, -46, -76, -46];
 
-export default function ParcoursIle() {
+export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
   const [profils, setProfils] = useState<P[] | null>(null);
   const [joueur, setJoueur] = useState<{ id: string; nom: string } | null>(null);
   const [pause, setPause] = useState(false);
@@ -104,7 +106,7 @@ export default function ParcoursIle() {
       <ol className="pc-chemin">
         {ETAPES.map((e, k) => {
           const gagnees = prog.e[e.id] || 0;
-          const ouverte = k === 0 || (prog.e[ETAPES[k - 1].id] || 0) >= 1;
+          const ouverte = (ouvert || k === 0) && (k === 0 || (prog.e[ETAPES[k - 1].id] || 0) >= 1);
           const courante = k === premiereOuverte;
           const rond = (
             <>
@@ -137,6 +139,13 @@ export default function ParcoursIle() {
         })}
         <li className="pc-fin"><Ico n="trophee" t={56} /><b>{etoiles >= total ? "Tu connais ton île sur le bout des doigts !" : "Au bout du chemin : ton île n'a plus de secret."}</b></li>
       </ol>
+      {!ouvert && (
+        <section className="panneau panneau-couleur pc-abo">
+          <h2>La suite du chemin est dans l'abonnement</h2>
+          <p>Les {ETAPES.length - 1} autres étapes, les coloriages, les puzzles et tous les jeux péi s'ouvrent avec l'abonnement Kwélafé, à partir de {PRIX.anParMois} par mois.</p>
+          <a className="btn" href={config.abonnementUrl}>Voir l'abonnement</a>
+        </section>
+      )}
       <div className="pc-liens">
         <Link className="btn secondaire" href="/decouvrir?r=carte"><Ico n="carte" t={18} /> Voir la carte de l'île</Link>
         <Link className="btn secondaire" href="/enfants/apprendre"><Ico n="cartes" t={18} /> Toutes les cartes</Link>

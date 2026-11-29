@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { contexte } from "@/lib/contexte";
 import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
@@ -8,7 +7,7 @@ export const metadata = { title: "Mon île, pas à pas · Kwélafé" };
 
 export default async function Page() {
   const { session, abonne } = await contexte();
-  if (!accesEnfants(session, abonne)) redirect("/enfants");
+  const ouvert = accesEnfants(session, abonne);
   return (
     <>
       <main className="page page-creole-enfant">
@@ -17,7 +16,7 @@ export default async function Page() {
           <img src="/apprendre/mascotte.webp" alt="" />
           <div><div className="eyebrow">Coin des enfants</div><h1>Mon île, pas à pas</h1><p>Suis le chemin : à chaque étape, tu découvres ton île avec des photos, un jeu et un petit quiz. Tu gagnes des étoiles !</p></div>
         </header>
-        <ParcoursIle />
+        <ParcoursIle ouvert={ouvert} />
       </main>
       <NavBas />
     </>

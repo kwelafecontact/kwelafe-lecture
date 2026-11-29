@@ -18,7 +18,7 @@ export default async function PageLecture({ params }: { params: Promise<{ slug: 
   const c = await client(session);
   const m = livre.manifeste;
   const ouvert = aAcces(c, livre, session);
-  const extrait = ouvert ? 0 : tailleExtrait(m as any);
+  const extrait = ouvert ? 0 : tailleExtrait(m as any, livre.slug);
   if (!ouvert && !extrait) redirect(`/livre/${slug}`);
   const p = await progressionLivre(session.cid, livre.id);
   const filigrane = await libelleFiligrane(session);

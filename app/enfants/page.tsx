@@ -5,6 +5,7 @@ import Carrousel from "@/components/Carrousel";
 import { Couverture } from "@/components/CarteLivre";
 import { contexte } from "@/lib/contexte";
 import { config } from "@/lib/config";
+import { PRIX } from "@/lib/decouverte";
 import { accesEnfants } from "@/lib/acces-enfants";
 import { sansDoublon } from "@/lib/formats";
 import { publicsDe } from "@/lib/organisation";
@@ -23,7 +24,7 @@ const PORTES = [
   { href: "#jouer", c: "#2e9d4f", img: "/kwelafe/portes/porte-jouer.webp", nom: "Jouer" },
   { href: "/jeux/famille", c: "#d6332a", img: "/kwelafe/portes/porte-famille.webp", nom: "En famille" },
   { href: "/enfants/creole", c: "#1f6fb2", img: "/kwelafe/portes/porte-creole.webp", nom: "Créole" },
-  { href: "/enfants/mon-ile", c: "#1f8a7a", img: "/kwelafe/portes/porte-apprendre.webp", nom: "Apprendre" },
+  { href: "/enfants/mon-ile", c: "#1f8a7a", img: "/kwelafe/portes/porte-apprendre.webp", nom: "Apprendre", libre: true },
   { href: "/enfants/coloriage", c: "#f08a24", img: "/kwelafe/portes/porte-colorier.webp", nom: "Colorier" },
   { href: "/enfants/puzzle", c: "#9d4edd", img: "/kwelafe/portes/porte-puzzle.webp", nom: "Puzzle" },
   { href: "/decouvrir?enfants=1", c: "#0f7c99", img: "/kwelafe/portes/porte-videos.webp", nom: "Vidéos" },
@@ -58,13 +59,14 @@ export default async function CoinEnfants() {
 
         <nav className="enf-portes">
           {PORTES.map((p) => {
-            const libre = ouvert || p.href.startsWith("#");
+            const libre = ouvert || p.href.startsWith("#") || !!(p as { libre?: boolean }).libre;
             const dedans = (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.img} alt="" width={72} height={72} />
                 {p.nom}
                 {!libre && <span className="porte-cadenas" aria-hidden><Ico n="cadenas" t={14} /></span>}
+                {!ouvert && (p as { libre?: boolean }).libre && <span className="porte-offert">Gratuit</span>}
               </>
             );
             return libre
@@ -75,9 +77,12 @@ export default async function CoinEnfants() {
 
         {!ouvert && (
           <section className="panneau panneau-couleur enf-abo">
-            <h2>Le Coin des enfants est dans l'abonnement</h2>
-            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, la fabrique à zistoir et les jeux pour apprendre sont réservés aux abonnés. Les couvertures et les résumés des livres restent visibles.</p>
-            <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+            <h2>Essayez gratuitement</h2>
+            <p style={{ margin: "8px 0 16px" }}>La porte « Apprendre » est ouverte à tout le monde : votre enfant commence « Mon île, pas à pas » tout de suite, sans rien payer. Les coloriages, les puzzles, la fabrique à zistoir et les autres jeux s'ouvrent avec l'abonnement, à partir de {PRIX.anParMois} par mois.</p>
+            <div className="enf-abo-boutons">
+              <Link className="btn" href="/enfants/mon-ile">Commencer gratuitement</Link>
+              <a className="btn secondaire" href={config.abonnementUrl}>Voir l'abonnement</a>
+            </div>
           </section>
         )}
 

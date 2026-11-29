@@ -9,6 +9,7 @@ import VersPortails from "@/components/VersPortails";
 import { contexte } from "@/lib/contexte";
 import { statistiques } from "@/lib/stats";
 import { UNIVERS, config } from "@/lib/config";
+import { PRIX, PHRASE_DECOUVERTE } from "@/lib/decouverte";
 import { FORMATS, formatDe, sansDoublon } from "@/lib/formats";
 import { leger } from "@/lib/leger";
 import { tous, urlCouverture } from "@/lib/cf";
@@ -255,9 +256,12 @@ export default async function Accueil() {
 
         {!abonne && (
           <section className="section panneau panneau-couleur" style={{ textAlign: "center" }}>
-            <h2>Envie de tout lire ?</h2>
-            <p style={{ margin: "8px 0 16px" }}>Avec l'abonnement Kwélafé, toute la bibliothèque est à toi.</p>
-            <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+            <h2>Commencez gratuitement</h2>
+            <p style={{ margin: "8px 0 14px" }}>{PHRASE_DECOUVERTE} Ensuite, toute la bibliothèque est dans l'abonnement, à partir de {PRIX.anParMois} par mois ({PRIX.mois} par mois sans engagement).</p>
+            <div className="enf-abo-boutons">
+              <Link className="btn" href="/enfants/mon-ile">Essayer maintenant</Link>
+              <a className="btn secondaire" href={config.abonnementUrl}>Voir l'abonnement</a>
+            </div>
           </section>
         )}
         <LienSite />

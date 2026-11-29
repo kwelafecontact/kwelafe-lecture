@@ -1647,3 +1647,9 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .pc-photo{width:100%;max-height:240px;object-fit:cover;border-radius:16px;margin-bottom:10px}
 .pc-bravo .doc-etoiles svg.vide{opacity:.25;filter:grayscale(1)}
 @media(max-width:420px){.pc-etape{transform:translateX(calc(var(--o)*.6px))}.pc-mascotte{left:auto;right:calc(100% - 20px);width:70px}}
+
+/* Mode découverte : ce qui est offert avant l'abonnement */
+.porte-offert{position:absolute;top:-8px;right:-8px;background:#58cc02;color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.enf-abo-boutons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pc-abo{margin-top:26px;text-align:center}.pc-abo p{margin:8px 0 16px}
+.enf-portes a, .enf-portes .porte-fermee{position:relative}

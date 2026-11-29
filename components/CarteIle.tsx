@@ -98,7 +98,7 @@ export default function CarteIle() {
               <circle className="ci-lieu-halo" cx={g.x} cy={g.y} r="38" />
               <circle className="ci-lieu-rond" cx={g.x} cy={g.y} r="28" />
               <text className="ci-lieu-n" x={g.x} y={g.y + 11} textAnchor="middle">{g.items.length}</text>
-              <text className="ci-nom" x={g.x + 20} y={g.y - 44} textAnchor="middle">{GROUPES[g.id].nom}</text>
+              <text className="ci-nom" x={g.x} y={g.y + 62} textAnchor="middle">{GROUPES[g.id].nom}</text>
             </g>
           ))}
         </svg>

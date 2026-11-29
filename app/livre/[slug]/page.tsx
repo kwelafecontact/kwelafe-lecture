@@ -69,8 +69,8 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             <div className="actions-fiche">
               {deuxFormats ? (
                 <div className="choix-lecture" style={pdfDabord ? { flexDirection: "row-reverse" } : undefined}>
-                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📖 Lire en EPUB{acces.get(vEpub!.id) ? "" : " 🔒"}<small>Texte adapté à l'écran</small></Link>
-                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📄 Lire en classique (PDF){acces.get(vPdf!.id) ? "" : " 🔒"}<small>Mise en page du livre</small></Link>
+                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any, vEpub!.slug) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📖 Lire en EPUB{acces.get(vEpub!.id) ? "" : " 🔒"}<small>Texte adapté à l'écran</small></Link>
+                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any, vPdf!.slug) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📄 Lire en classique (PDF){acces.get(vPdf!.id) ? "" : " 🔒"}<small>Mise en page du livre</small></Link>
                 </div>
               ) : ok ? (
                 <Link className="btn large" href={`/lire/${livre.slug}`}>
@@ -78,9 +78,9 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
                 </Link>
               ) : (
                 <>
-                  {tailleExtrait(livre.manifeste as any) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}>📖 Lire un extrait gratuit</Link>}
-                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>S'abonner pour lire ce livre</a>}
-                  {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
+                  {tailleExtrait(livre.manifeste as any, livre.slug) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}>📖 Lire un extrait gratuit</Link>}
+                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>S'abonner pour lire ce livre</a>}
+                  {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
                   {!livre.inclus_abonnement && !livre.url_boutique && <a className="btn large" href={config.abonnementUrl}>Découvrir l'abonnement</a>}
                 </>
               )}
