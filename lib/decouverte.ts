@@ -24,7 +24,7 @@ export const extraitLivre = (slug?: string) => (slug && EXTRAITS[slug]) || 0;
 /** Ce que l'abonnement ouvre, en trois lignes, pour la fiche d'un livre. */
 export const AVANTAGES = [
   "Toute la bibliothèque Kwélafé, livres et nouveautés",
-  "Le Coin des enfants, les jeux péi et les leçons de créole",
+  "Le Coin des enfants : cartes, coloriages, quiz et zistoir",
   "Sur téléphone, tablette et ordinateur, jusqu'à 3 appareils",
 ];
 
