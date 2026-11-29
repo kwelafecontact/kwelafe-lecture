@@ -38,7 +38,12 @@ function ecrirePref(cle: string, v: unknown) {
   try { localStorage.setItem(cle, JSON.stringify(v)); } catch {}
 }
 
-const ZOOM_DEPART = 0.25; // choix Kwélafé (29/11) : les livres s'ouvrent à 25 %
+// choix Kwélafé (29/11) : 25 % sur ordinateur, 50 % sur téléphone et tablette (écran tactile ou étroit)
+function zoomDepart() {
+  if (typeof window === "undefined") return 0.25;
+  const tactile = window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 900;
+  return tactile ? 0.5 : 0.25;
+}
 
 export default function Lecteur({ livre, jetonInitial, positionInitiale, email, extrait, code, horsLigne, onFermer }: Props) {
   const m = livre.manifeste;
@@ -67,9 +72,11 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
   const raccourcis = useRef<{ marque: () => void; plein: () => void; tableau: boolean; quitterTableau: () => void }>({ marque: () => {}, plein: () => {}, tableau: false, quitterTableau: () => {} });
   const [taille, setTaille] = useState(115);
   const [theme, setTheme] = useState<Theme>("clair");
-  const [zoomNiv, setZoomNiv] = useState(ZOOM_DEPART); // à l'ouverture : 25 % (choix Kwélafé), jusqu'à 4
+  const [zoomNiv, setZoomNiv] = useState(0.25); // à l'ouverture : 25 % ordinateur, 50 % tactile (voir zoomDepart), jusqu'à 4
+  const [zoomInit, setZoomInit] = useState(0.25);
+  useEffect(() => { const d = zoomDepart(); setZoomInit(d); setZoomNiv(d); }, []);
   const zoom = zoomNiv > 1.01;
-  const zoomChange = Math.abs(zoomNiv - ZOOM_DEPART) > 0.01;
+  const zoomChange = Math.abs(zoomNiv - zoomInit) > 0.01;
   const [cadrage, setCadrage] = useState<"page" | "largeur">("page");
   const [eclair, setEclair] = useState<"" | "g" | "d">("");
   const [motif, setMotif] = useState("lagon");
@@ -240,7 +247,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
       // Les télécommandes de présentation envoient PageDown / PageUp
       if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && raccourcis.current.tableau)) { e.preventDefault(); suivant(); }
       if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); precedent(); }
-      if (e.key === "Escape") { setPanneau(null); setZoomNiv(ZOOM_DEPART); if (raccourcis.current.tableau) raccourcis.current.quitterTableau(); }
+      if (e.key === "Escape") { setPanneau(null); setZoomNiv(zoomDepart()); if (raccourcis.current.tableau) raccourcis.current.quitterTableau(); }
       if ((e.key === "n" || e.key === "N" || e.key === ".") && raccourcis.current.tableau) setEcranNoir((v) => !v);
       if (e.key === "+" || e.key === "=") setZoomNiv((z) => Math.min(4, z + 0.5));
       if (e.key === "-") setZoomNiv((z) => Math.max(0.25, z - 0.25));
@@ -352,7 +359,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
     } else (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
   }
   useEffect(() => {
-    const maj = () => { setPleinEcran(!!(document.fullscreenElement || (document as any).webkitFullscreenElement)); setZoomNiv(ZOOM_DEPART); setTimeout(() => setDims({ w: window.innerWidth, h: window.innerHeight }), 150); };
+    const maj = () => { setPleinEcran(!!(document.fullscreenElement || (document as any).webkitFullscreenElement)); setZoomNiv(zoomDepart()); setTimeout(() => setDims({ w: window.innerWidth, h: window.innerHeight }), 150); };
     document.addEventListener("fullscreenchange", maj);
     document.addEventListener("webkitfullscreenchange", maj);
     return () => { document.removeEventListener("fullscreenchange", maj); document.removeEventListener("webkitfullscreenchange", maj); };
@@ -371,7 +378,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
   }, [secondes, rappel]);
 
   function entrerTableau() {
-    setTableau(true); setBarre(false); setPanneau(null); setZoomNiv(ZOOM_DEPART); setCadrage("page");
+    setTableau(true); setBarre(false); setPanneau(null); setZoomNiv(zoomDepart()); setCadrage("page");
     const el: any = document.documentElement; const d: any = document;
     if (!d.fullscreenElement && !d.webkitFullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
   }
@@ -585,7 +592,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
           <button onClick={() => changerZoom(zoomNiv - 0.25)} aria-label="Dézoomer">−</button>
           <span>{Math.round(zoomNiv * 100)} %</span>
           <button onClick={() => changerZoom(zoomNiv + 0.5)} aria-label="Zoomer">+</button>
-          <button onClick={() => setZoomNiv(ZOOM_DEPART)} aria-label="Revenir à la page entière">✕</button>
+          <button onClick={() => setZoomNiv(zoomDepart())} aria-label="Revenir à la page entière">✕</button>
         </div>
       )}
       <div className={`progression-fine ${barre ? "cachee" : ""}`} aria-hidden><i style={{ width: `${Math.min(100, fin ? 100 : pourcentage)}%` }} /></div>
@@ -625,9 +632,9 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
             {mode !== "texte" && (
               <>
                 <button className="bouton-texte" onClick={() => changerZoom(zoomNiv - 0.25)} aria-label="Dézoomer">−</button>
-                <button className="bouton-texte" onClick={() => setZoomNiv(ZOOM_DEPART)} title="Revenir au zoom de départ">🔍 {Math.round(zoomNiv * 100)} %</button>
+                <button className="bouton-texte" onClick={() => setZoomNiv(zoomDepart())} title="Revenir au zoom de départ">🔍 {Math.round(zoomNiv * 100)} %</button>
                 <button className="bouton-texte" onClick={() => changerZoom(zoomNiv + 0.5)} aria-label="Zoomer">+</button>
-                <button className="bouton-texte" onClick={() => { const c = cadrage === "page" ? "largeur" : "page"; setCadrage(c); ecrirePref("kw_cadrage2", c); setZoomNiv(ZOOM_DEPART); }}>
+                <button className="bouton-texte" onClick={() => { const c = cadrage === "page" ? "largeur" : "page"; setCadrage(c); ecrirePref("kw_cadrage2", c); setZoomNiv(zoomDepart()); }}>
                   {cadrage === "page" ? "↔ Pleine largeur" : "▣ Page entière"}
                 </button>
               </>
@@ -738,7 +745,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
                 <h3 className="titre-reglage">Cadrage de la page</h3>
                 <div className="choix-ligne">
                   {([["page", "▣ Page entière"], ["largeur", "↔ Pleine largeur"]] as const).map(([c, nom]) => (
-                    <button key={c} className={`pastille ${cadrage === c ? "active" : ""}`} onClick={() => { setCadrage(c); ecrirePref("kw_cadrage2", c); setZoomNiv(ZOOM_DEPART); }}>{nom}</button>
+                    <button key={c} className={`pastille ${cadrage === c ? "active" : ""}`} onClick={() => { setCadrage(c); ecrirePref("kw_cadrage2", c); setZoomNiv(zoomDepart()); }}>{nom}</button>
                   ))}
                 </div>
                 <p className="texte-doux" style={{ fontSize: 13, margin: "6px 0 0" }}>Pour zoomer : pince avec deux doigts, touche deux fois la page, ou Ctrl + molette sur ordinateur.</p>
