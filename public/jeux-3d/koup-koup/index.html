@@ -142,7 +142,8 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 #pastilleLetchis{position:fixed;z-index:20;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:44px;padding:0 16px 0 6px;border-radius:999px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,rgba(70,8,28,.85),rgba(26,4,12,.85));border:1.5px solid rgba(255,140,180,.55);box-shadow:0 0 18px rgba(255,60,120,.35),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:800 19px/1 "Baloo 2",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
 #pastilleLetchis.on{display:flex}
 #pastilleLetchis.aspire{box-shadow:0 0 30px rgba(255,90,150,.95),inset 0 1px 0 rgba(255,255,255,.3);border-color:#ffc0d6}
-#pastilleLetchis.tic b{animation:ltTic .22s ease-out}@keyframes ltTic{50%{transform:scale(1.35);color:#ffd0e0}}
+#pastilleLetchis.tic b{animation:ltTic .22s ease-out}
+#pastilleLetchis{transition:scale .25s ease-out,box-shadow .2s}#pastilleLetchis.absorbe{scale:1.16;box-shadow:0 0 34px rgba(255,90,150,1),0 0 70px rgba(255,60,130,.55);border-color:#ffd0e0}#pastilleLetchis.absorbe img{animation:ltVibre .12s linear infinite}#pastilleLetchis.final{animation:ltFinal .6s cubic-bezier(.2,1.6,.4,1)}@keyframes ltVibre{50%{transform:scale(1.12) rotate(6deg);filter:drop-shadow(0 0 14px #fff) brightness(1.4)}}@keyframes ltFinal{0%{scale:1.16}35%{scale:1.45;filter:brightness(1.6)}100%{scale:1}}@keyframes ltTic{50%{transform:scale(1.35);color:#ffd0e0}}
 #pastilleLetchis img{width:36px;height:36px;filter:drop-shadow(0 0 6px rgba(255,90,140,.8));animation:ltBrille 2.6s ease-in-out infinite}
 #pastilleLetchis .serie{font-size:15px;opacity:.95;padding-left:9px;margin-left:2px;border-left:1px solid rgba(255,255,255,.25)}
 #pastilleLetchis.gagne img{animation:ltSaute .5s ease-out 3}
@@ -390,7 +391,7 @@ const son = {
 };
 const sons = {}; let sonsDemandes = false;
 // les fichiers sont téléchargés dès l'ouverture de la page (sans attendre le premier toucher)
-const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche', 'diamant'];
+const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche', 'diamant', 'aspire', 'absorbe', 'tink'];
 const fichiersSons = {}; NOMS_SONS.forEach(n => { fichiersSons[n] = fetch('./sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null); });
 function decoder(buf) { return new Promise((ok, ko) => { try { const p = actx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); } catch (e) { ko(e); } }); }
 async function chargerSons() {
@@ -418,6 +419,12 @@ son.diamant = (force = 1) => {
   const g = actx.createGain(); g.gain.value = force < 0.8 ? 0.55 : 1;
   src.connect(g); g.connect(sortieCristal); src.start();
 };
+// sons de l'aspiration des éclats : sortie directe, hors ralenti
+function sonCristal(n, vol = 1, vit = 1) {
+  if (!actx || sonCoupe || !sons[n]) return;
+  if (!sortieCristal) { sortieCristal = actx.createGain(); sortieCristal.gain.value = 0.9; sortieCristal.connect(actx.destination); }
+  const src = actx.createBufferSource(); src.buffer = sons[n]; src.playbackRate.value = vit; const g = actx.createGain(); g.gain.value = vol; src.connect(g); g.connect(sortieCristal); src.start();
+}
 let dernierPloc = 0;
 function ploc() { const t = performance.now(); if (t - dernierPloc > 70) { dernierPloc = t; son.ploc(); } }
 // Ambiance très légère de marché forain : brouhaha lointain sans paroles et quelques oiseaux
@@ -1609,13 +1616,14 @@ function retourVersCompteur(z) {
   const depart = soldeVu; let donnes = 0, dernierTic = 0;
   return {
     cible: () => { const r = (p.querySelector('img') || p).getBoundingClientRect(); return versMonde(r.left + r.width / 2, r.top + r.height / 2, z); },
+    onAspiration: () => { sonCristal('aspire', 0.85); p.classList.add('absorbe'); },
     onArrivee: (n, total) => {
       p.classList.add('aspire'); clearTimeout(p._aspire); p._aspire = setTimeout(() => p.classList.remove('aspire'), 350);
       const t = performance.now();
-      if (t - dernierTic > 45 && actx && !sonCoupe) { dernierTic = t; sTone(2200 + Math.random() * 1600 + n * 12, 0.05, 0.035, 'sine'); }
+      if (t - dernierTic > 38) { dernierTic = t; sonCristal('tink', 0.32, 0.9 + 0.9 * n / total); }
       const dus = Math.floor(3 * n / total);
       if (dus > donnes) { donnes = dus; soldeVu = depart + dus; const b = $('soldeLetchis'); if (b) b.textContent = soldeVu; p.classList.remove('tic'); void p.offsetWidth; p.classList.add('tic'); }
-      if (n === total && fx) { const r = p.getBoundingClientRect(); fx.joue('etoiles', { x: r.left + 22, y: r.top + r.height / 2 }); }
+      if (n === total) { p.classList.remove('absorbe', 'final'); void p.offsetWidth; p.classList.add('final'); setTimeout(() => p.classList.remove('final'), 650); sonCristal('absorbe', 1); if (fx) { const r = p.getBoundingClientRect(); fx.joue('etoiles', { x: r.left + 22, y: r.top + r.height / 2 }); } }
     },
   };
 }

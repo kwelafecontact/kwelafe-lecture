@@ -207,16 +207,36 @@ export function creerLetchiPrecieux(THREE, opts = {}) {
  * onArrivee(arrives, total) : après l'explosion, tous les éclats filent vers le compteur.
  * Renvoie { maj(dt) -> true tant que l'effet vit, liberer() }.
  */
+function textureDoux(THREE) {
+  const t = 64, c = document.createElement('canvas'); c.width = c.height = t;
+  const x = c.getContext('2d'), g = x.createRadialGradient(t / 2, t / 2, 0, t / 2, t / 2, t / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,220,235,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, t, t);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+
+/**
+ * Le letchi vole en éclats. Avec `cible` (fonction qui renvoie un point du monde), les éclats
+ * flottent un instant puis sont aspirés en tourbillon vers cette cible, avec traînées lumineuses
+ * et poussière d'étoiles ; `onAspiration()` est appelé au début du tourbillon,
+ * `onArrivee(arrives, total)` à chaque éclat absorbé.
+ */
 export function briserLetchi(THREE, scene, centre, opts = {}) {
   const qualite = opts.qualite ?? 1, echelle = opts.echelle ?? 1;
+  const cible = opts.cible || null;
   const geo = new THREE.TetrahedronGeometry(1, 0);
   const rubis = matiereLetchiPrecieux(THREE, qualite, opts.envMap || null, { couleursFacettes: false });
   const cristal = new THREE.MeshPhysicalMaterial({ color: 0xffeef4, metalness: 0.85, roughness: 0.02, flatShading: true, envMap: opts.envMap || null, envMapIntensity: 1.6, clearcoat: 1, emissive: 0xff9cc0, emissiveIntensity: 0.25, transparent: true, opacity: 0.9 });
-  const groupes = [[rubis, qualite > 0 ? 40 : 20], [cristal, qualite > 0 ? 20 : 10]].map(([mat, n]) => {
+  const tex = textureEclat(THREE), doux = textureDoux(THREE);
+  const nR = cible ? (qualite > 0 ? 70 : 36) : (qualite > 0 ? 40 : 20), nC = cible ? (qualite > 0 ? 36 : 18) : (qualite > 0 ? 20 : 10);
+  const sprites = [];
+  const nouveauSprite = (map, couleur, ordre) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, color: couleur })); sp.renderOrder = ordre; sp.visible = false; scene.add(sp); sprites.push(sp); return sp; };
+  // ordre d'aspiration : réparti sur ~1,4 s pour un flot continu d'éclats
+  const retourAuHasard = () => 0.7 + Math.pow(Math.random(), 0.8) * 1.4;
+  const groupes = [[rubis, nR], [cristal, nC]].map(([mat, n]) => {
     const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.renderOrder = 15; scene.add(im);
     const morceaux = [];
     for (let i = 0; i < n; i++) {
-      // direction au hasard, un peu plus vers le haut ; les éclats suivent aussi le sens du geste
       const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
       const v = new THREE.Vector3(r * Math.cos(a), u * 0.8 + 0.35, r * Math.sin(a) * 0.6).normalize().multiplyScalar(echelle * (3.5 + Math.random() * 6.5));
       if (opts.direction) v.addScaledVector(opts.direction, echelle * (Math.random() * 3));
@@ -225,61 +245,93 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
         q: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)),
         axe: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), tour: 6 + Math.random() * 14,
         s: echelle * (0.1 + Math.random() * Math.random() * 0.22), vie: 0.9 + Math.random() * 0.8, t: 0,
-        retour: 0.45 + Math.random() * 0.35, arrive: false,
+        retour: retourAuHasard(), arrive: false, sens: Math.random() < 0.5 ? 1 : -1,
+        trainee: cible ? nouveauSprite(doux, mat === rubis ? 0xff4d88 : 0xffd8e8, 14) : null,
       });
     }
     return { im, morceaux };
   });
+  // poussière d'étoiles : elle part avec l'explosion et revient elle aussi dans le tourbillon
+  const poussiere = [];
+  if (cible) for (let i = 0; i < (qualite > 0 ? 90 : 45); i++) {
+    const a = Math.random() * Math.PI * 2, f = echelle * (2 + Math.random() * 7);
+    poussiere.push({ sp: nouveauSprite(i % 4 ? doux : tex, i % 3 ? 0xff7aa8 : 0xffffff, 16), p: centre.clone(), v: new THREE.Vector3(Math.cos(a) * f, Math.sin(a) * f + echelle * 1.5, 0), t: 0, retour: retourAuHasard() + 0.1, arrive: false, taille: echelle * (0.12 + Math.random() * 0.22), sens: Math.random() < 0.5 ? 1 : -1, ph: Math.random() * 6 });
+  }
   // étoiles d'éclat qui jaillissent
-  const tex = textureEclat(THREE), etoiles = [];
+  const etoiles = [];
   for (let i = 0; i < (qualite > 0 ? 12 : 6); i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, color: i % 3 ? 0xffffff : 0xff8ab4 }));
-    const a = Math.random() * Math.PI * 2;
-    s.position.copy(centre); s.renderOrder = 22; scene.add(s);
+    const s = nouveauSprite(tex, i % 3 ? 0xffffff : 0xff8ab4, 22); s.visible = true;
+    const a = Math.random() * Math.PI * 2; s.position.copy(centre);
     etoiles.push({ s, v: new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(echelle * (2 + Math.random() * 5)), vie: 0.35 + Math.random() * 0.4, t: 0, taille: echelle * (0.5 + Math.random() * 0.9) });
   }
-  // grand éclair blanc rosé au point d'impact
-  const eclair = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, color: 0xffd6e6 }));
-  eclair.position.copy(centre); eclair.renderOrder = 23; scene.add(eclair);
-  let te = 0;
-  const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), dq = new THREE.Quaternion();
-  let fini = false;
-  const cible = opts.cible || null, total = groupes.reduce((n, g) => n + g.morceaux.length, 0);
-  let arrives = 0;
-  const vers = new THREE.Vector3();
+  const eclair = nouveauSprite(tex, 0xffd6e6, 23); eclair.visible = true; eclair.position.copy(centre);
+  // halo qui grossit sur la cible pendant l'absorption, puis éclate en anneau
+  const halo = cible ? nouveauSprite(tex, 0xff6f9f, 24) : null, anneau = cible ? nouveauSprite(doux, 0xffc2d8, 24) : null;
+  let energie = 0, tFinal = -1;
+  let te = 0, fini = false, aspirationDite = false, arrives = 0;
+  const total = groupes.reduce((n, g) => n + g.morceaux.length, 0) + poussiere.length;
+  const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), dq = new THREE.Quaternion(), vers = new THREE.Vector3(), tan = new THREE.Vector3(), c = new THREE.Vector3();
+  const arriver = () => { arrives++; energie = Math.min(1.6, energie + 0.09); if (opts.onArrivee) opts.onArrivee(arrives, total); if (arrives === total) tFinal = 0; };
+  // tourbillon : vitesse vers la cible + composante tournante qui s'efface en approchant
+  function aspirer(o, dt, k) {
+    vers.copy(c).sub(o.p); const d = vers.length(); vers.divideScalar(d || 1);
+    const age = o.t - o.retour, vitesse = echelle * (3 + age * age * 40 + age * 10);
+    tan.set(-vers.y, vers.x, 0).multiplyScalar(o.sens * echelle * Math.min(7, d * 1.4) * Math.max(0, 1 - age * 0.9));
+    o.v.lerp(vers.multiplyScalar(vitesse).add(tan), Math.min(1, dt * k));
+    o.p.addScaledVector(o.v, dt);
+    return d;
+  }
+  function trainee(sp, p, v, largeur, couleurForce) {
+    const vit = Math.hypot(v.x, v.y), l = Math.min(echelle * 3.2, largeur + vit * 0.05);
+    sp.visible = true; sp.material.rotation = Math.atan2(v.y, v.x);
+    sp.scale.set(l, largeur, 1); sp.position.copy(p).addScaledVector(v, -0.5 * l / (vit || 1));
+    sp.material.opacity = Math.min(1, couleurForce);
+  }
   const effet = {
     maj(dt) {
       if (fini) return false;
       let vivant = false;
+      if (cible) c.copy(cible());
       for (const { im, morceaux } of groupes) {
         morceaux.forEach((m, i) => {
           m.t += dt;
-          if (m.arrive) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); return; }
+          if (m.arrive) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); if (m.trainee) m.trainee.visible = false; return; }
           let taille;
           if (cible && m.t > m.retour) {
-            // retour vers le compteur : le morceau est aspiré de plus en plus vite
             vivant = true;
-            vers.copy(cible()).sub(m.p);
-            const d = vers.length(), vitesse = echelle * (6 + (m.t - m.retour) * 60);
-            m.v.lerp(vers.normalize().multiplyScalar(vitesse), Math.min(1, dt * 7));
-            m.p.addScaledVector(m.v, dt);
-            m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * 1.6 * dt));
-            taille = m.s * Math.max(0.35, Math.min(1, d / (echelle * 2.5)));
-            if (d < echelle * 0.35 || m.t > m.retour + 2.2) { m.arrive = true; arrives++; if (opts.onArrivee) opts.onArrivee(arrives, total); }
+            if (!aspirationDite) { aspirationDite = true; if (opts.onAspiration) opts.onAspiration(); }
+            const d = aspirer(m, dt, 6);
+            m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * 2.2 * dt));
+            taille = m.s * Math.max(0.3, Math.min(1.15, d / (echelle * 2.2)));
+            trainee(m.trainee, m.p, m.v, m.s * 1.6, 0.35 + Math.min(0.65, (m.t - m.retour) * 1.2));
+            if (d < echelle * 0.35 || m.t > m.retour + 2.4) { m.arrive = true; m.trainee.visible = false; arriver(); }
           } else {
             const k = m.t / m.vie;
             if (!cible && k >= 1) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); return; }
             vivant = true;
-            m.v.y -= 14 * echelle * dt; m.v.multiplyScalar(1 - 0.6 * dt);
+            if (cible && m.t > 0.42) { m.v.multiplyScalar(1 - Math.min(0.9, 4.5 * dt)); m.v.y += Math.sin(m.t * 3 + i) * 0.4 * echelle * dt; }   // les éclats flottent, suspendus
+            else { m.v.y -= 14 * echelle * dt; m.v.multiplyScalar(1 - 0.6 * dt); }
             m.p.addScaledVector(m.v, dt);
             m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * dt));
-            taille = cible ? m.s : m.s * (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+            taille = cible ? m.s * (1 + 0.15 * Math.sin(m.t * 9 + i)) : m.s * (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
           }
           m4.compose(m.p, m.q, sc.setScalar(taille)); im.setMatrixAt(i, m4);
         });
         im.instanceMatrix.needsUpdate = true;
       }
-      cristal.emissiveIntensity = 0.25 + Math.random() * 0.5; // les éclats de cristal scintillent
+      for (const o of poussiere) {
+        o.t += dt; if (o.arrive) continue; vivant = true;
+        if (o.t > o.retour) {
+          const d = aspirer(o, dt, 8);
+          trainee(o.sp, o.p, o.v, o.taille, 0.9);
+          if (d < echelle * 0.3 || o.t > o.retour + 2.2) { o.arrive = true; o.sp.visible = false; arriver(); }
+        } else {
+          o.v.multiplyScalar(1 - Math.min(0.9, 3 * dt)); o.p.addScaledVector(o.v, dt);
+          o.sp.visible = true; o.sp.position.copy(o.p); o.sp.material.rotation = 0;
+          const sc2 = o.taille * (0.7 + 0.5 * Math.sin(o.t * 14 + o.ph)); o.sp.scale.set(sc2, sc2, 1); o.sp.material.opacity = 0.9;
+        }
+      }
+      cristal.emissiveIntensity = 0.25 + Math.random() * 0.5 + energie * 0.3;
       for (const e of etoiles) {
         e.t += dt; const k = e.t / e.vie;
         if (k >= 1) { e.s.visible = false; continue; }
@@ -289,15 +341,26 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
       }
       te += dt;
       if (te < 0.28) { vivant = true; const k = te / 0.28; eclair.material.opacity = 1 - k; eclair.scale.setScalar(echelle * (1.5 + k * 6)); } else eclair.visible = false;
+      if (halo) {
+        energie = Math.max(0, energie - dt * 0.9);
+        if (aspirationDite && tFinal < 0) { vivant = true; halo.visible = true; halo.position.copy(c); halo.material.opacity = Math.min(1, 0.25 + energie); halo.scale.setScalar(echelle * (0.8 + energie * 1.6 + Math.sin(te * 30) * 0.08)); halo.material.rotation += dt * (2 + energie * 6); }
+        if (tFinal >= 0) {
+          tFinal += dt; const k = tFinal / 0.55;
+          if (k < 1) {
+            vivant = true;
+            halo.visible = true; halo.position.copy(c); halo.material.opacity = 1 - k; halo.scale.setScalar(echelle * (3.2 + k * 2)); halo.material.rotation += dt * 8;
+            anneau.visible = true; anneau.position.copy(c); anneau.material.opacity = (1 - k) * 0.9; anneau.scale.setScalar(echelle * (1 + k * 7));
+          } else { halo.visible = false; anneau.visible = false; }
+        }
+      }
       if (!vivant) effet.liberer();
       return vivant;
     },
     liberer() {
       if (fini) return; fini = true;
       for (const { im } of groupes) { scene.remove(im); im.dispose(); }
-      geo.dispose(); rubis.dispose(); cristal.dispose(); tex.dispose();
-      for (const e of etoiles) { scene.remove(e.s); e.s.material.dispose(); }
-      scene.remove(eclair); eclair.material.dispose();
+      geo.dispose(); rubis.dispose(); cristal.dispose(); tex.dispose(); doux.dispose();
+      for (const sp of sprites) { scene.remove(sp); sp.material.dispose(); }
     },
   };
   return effet;

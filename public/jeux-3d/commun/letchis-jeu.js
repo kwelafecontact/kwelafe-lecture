@@ -22,6 +22,12 @@ const CSS = `
 #ltPastille.gagne img{animation:ltSaute .5s ease-out 3}
 #ltPastille.aspire{box-shadow:0 0 30px rgba(255,90,150,.95),inset 0 1px 0 rgba(255,255,255,.3);border-color:#ffc0d6}
 #ltPastille.tic b{animation:ltTic .22s ease-out}
+#ltPastille{transition:scale .25s ease-out,box-shadow .2s}
+#ltPastille.absorbe{scale:1.16;box-shadow:0 0 34px rgba(255,90,150,1),0 0 70px rgba(255,60,130,.55),inset 0 1px 0 rgba(255,255,255,.35);border-color:#ffd0e0}
+#ltPastille.absorbe img{animation:ltVibre .12s linear infinite}
+#ltPastille.final{animation:ltFinal .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ltVibre{50%{transform:scale(1.12) rotate(6deg);filter:drop-shadow(0 0 14px #fff) brightness(1.4)}}
+@keyframes ltFinal{0%{scale:1.16}35%{scale:1.45;filter:brightness(1.6)}100%{scale:1}}
 @media (max-width:420px){#ltPastille{height:40px;padding:0 11px 0 4px;gap:4px;font-size:16px}#ltPastille img{width:30px;height:30px}#ltPastille .serie{font-size:13px;padding-left:6px}}
 @keyframes ltTic{50%{transform:scale(1.35);color:#ffd0e0}}
 @keyframes ltBrille{50%{filter:drop-shadow(0 0 12px rgba(255,140,190,1)) brightness(1.18)}}
@@ -47,7 +53,7 @@ function compterVers(el, de, a, duree) {
   requestAnimationFrame(pas);
 }
 
-export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, etoiles, tic }) {
+export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, etoiles, tic, son }) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const p = document.createElement('div'); p.id = 'ltPastille'; p.setAttribute('aria-label', 'Tes letchis précieux'); document.body.appendChild(p);
   const box = document.createElement('div'); box.id = 'ltGains'; box.setAttribute('aria-live', 'polite');
@@ -96,12 +102,17 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
     const depart = soldeVu; let donnes = 0, dernierTic = 0;
     return {
       cible: () => { const r = (p.querySelector('img') || p).getBoundingClientRect(); return versMonde(r.left + r.width / 2, r.top + r.height / 2, z); },
+      onAspiration: () => { if (son) son('aspire'); p.classList.add('absorbe'); },
       onArrivee: (n, total) => {
         p.classList.add('aspire'); clearTimeout(p._aspire); p._aspire = setTimeout(() => p.classList.remove('aspire'), 350);
-        const t = performance.now(); if (tic && t - dernierTic > 45) { dernierTic = t; tic(n); }
+        const t = performance.now(); if (tic && t - dernierTic > 38) { dernierTic = t; tic(n, total); }
         const dus = Math.floor(3 * n / total);
         if (dus > donnes) { donnes = dus; soldeVu = depart + dus; const b = p.querySelector('b'); if (b) b.textContent = soldeVu; p.classList.remove('tic'); void p.offsetWidth; p.classList.add('tic'); }
-        if (n === total && etoiles) { const r = p.getBoundingClientRect(); etoiles(r.left + 22, r.top + r.height / 2); }
+        if (n === total) {
+          p.classList.remove('absorbe', 'final'); void p.offsetWidth; p.classList.add('final'); setTimeout(() => p.classList.remove('final'), 650);
+          if (son) son('absorbe');
+          if (etoiles) { const r = p.getBoundingClientRect(); etoiles(r.left + 22, r.top + r.height / 2); }
+        }
       },
     };
   }

@@ -653,7 +653,7 @@ function musique(n) {
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveau - 1) * 0.025), actx.currentTime, 0.5); }
 function chargerSons() {
   if (sonsDemandes || !actx) return; sonsDemandes = true;
-  for (const n of ['mariage-1', 'mariage-2', 'ouvre', 'fane', 'parfait', 'foret', 'musique-calme', 'musique-intense', 'cueille', 'coupe', 'rate', 'combo', 'bonus', 'niveau', 'grand', 'eau', 'vent', 'diamant'])
+  for (const n of ['mariage-1', 'mariage-2', 'ouvre', 'fane', 'parfait', 'foret', 'musique-calme', 'musique-intense', 'cueille', 'coupe', 'rate', 'combo', 'bonus', 'niveau', 'grand', 'eau', 'vent', 'diamant', 'aspire', 'absorbe', 'tink'])
     fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
       sons[n] = d; if (n === musVoulue) musique(n);
       if (n === 'foret') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.45; s.connect(g).connect(fxG); s.start(); } }).catch(() => {});
@@ -993,7 +993,8 @@ function cueillir(g) {
 const letchisPrecieux = [], brisures = []; let precieuxPartie = 0, prochainPrecieux = 20;
 const lt = brancherLetchis({ jeu: 'mariaz-la-vanille-v2', THREE, camera, taille: () => ({ W, H }),
   boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
-  tic: n => jouer('parfait', 0.12, 1.5 + Math.min(0.5, n * 0.01)),
+  tic: (n, total) => jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => jouer(n, n === 'absorbe' ? 1 : 0.85, 1),
   etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } });
 function lancerPrecieux() {
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });

@@ -314,7 +314,7 @@ try { sonCoupe = localStorage.getItem('kk2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('kk2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('kk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant', 'aspire', 'absorbe', 'tink'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -666,7 +666,8 @@ function dessinerTrait() {
 // letchis précieux : onglet en haut, éclats aspirés, gains à la fin (module commun)
 const lt = brancherLetchis({ jeu: 'koup-kann-v2', THREE, camera, taille: () => ({ W, H }),
   boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
-  tic: n => sfx('or', 0.18, 1.6 + Math.min(0.6, n * 0.01)) });
+  tic: (n, total) => sfx('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => sfx(n, n === 'absorbe' ? 1 : 0.85, 1) });
 if (TEST) window.essaiKK = { demarrer: () => demarrer('classique'), precieux: () => surgir('letchi'),
   brise: () => { audio(); const o = objets.find(x => x.type === 'letchi' && x.vivant); if (o) couperLetchi(o, new THREE.Vector3(1, 0.3, 0).normalize()); return !!o; },
   fin: () => { score = 132; cannes = 47; finPartie(); } };
