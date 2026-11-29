@@ -1,7 +1,7 @@
 // « Mon île, pas à pas » : le chemin d'apprentissage des enfants, façon Apprendre le créole.
 // Chaque étape reprend un thème déjà vérifié (cartes documentaires, petites fiches) ou une
 // étape bâtie sur les lieux de la carte (lib/carte-lieux.ts, faits tirés de Wikipédia).
-// Chaque étape se joue en trois temps : les cartes, un jeu « quelle est cette photo ? », un petit quiz.
+// Chaque étape se joue en deux temps : les cartes à lire, puis un quiz de 6 vraies questions.
 import { DOCS } from "./cartes-docs";
 import { SAVOIRS, type Savoir, type Question, type Fiche } from "./savoirs-enfants";
 import { LIEUX, CATS, type CatLieu } from "./carte-lieux";

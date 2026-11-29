@@ -1,6 +1,6 @@
 "use client";
 // « Mon île, pas à pas » : le chemin d'apprentissage des enfants (lib/parcours-ile.ts).
-// Une étape = les cartes à feuilleter, un jeu « qu'est-ce que c'est ? », un petit quiz, puis 1 à 3 étoiles.
+// Une étape = les cartes à feuilleter, puis un quiz de 6 questions sur ce qu'on vient de lire, puis 1 à 3 étoiles.
 // Pas de cœurs, pas de punition : on peut toujours réessayer. Progrès gardés sur l'appareil, par profil.
 import { useEffect, useState } from "react";
 import Link from "next/link";
