@@ -59,22 +59,9 @@ export const DESSINS: Dessin[] = [
   { id: "case-mafate", titre: "La case à Mafate", emoji: "⛰️", niveau: "grands",
     image: "/coloriages/case-mafate.png", vignette: "/coloriages/vignettes/case-mafate.webp",
     legende: "Une petite case dans le cirque, avec le sentier et les remparts." },
-  { id: "cameleon", titre: "Le caméléon", emoji: "🐲", niveau: "grands",
+  { id: "cameleon", titre: "L'endormi", emoji: "🐲", niveau: "grands",
     image: "/coloriages/cameleon.png", vignette: "/coloriages/vignettes/cameleon.webp",
-    legende: "L'endormi, perché sur sa branche, la queue enroulée." },
-  {
-    id: "hibiscus", titre: "La fleur d'hibiscus", emoji: "🌺", vb: "0 0 300 300",
-    zones: [
-      "M150 150 C120 60 180 40 170 120Z",
-      "M150 150 C230 90 260 160 180 170Z",
-      "M150 150 C210 230 140 260 140 180Z",
-      "M150 150 C80 230 40 160 120 160Z",
-      "M150 150 C60 120 90 60 135 125Z",
-      "M150 150 C145 165 155 175 150 150Z M140 150 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0",
-      "M150 160 L160 290 L170 290 L158 160Z",
-      "M162 230 C200 210 230 230 200 250 C185 255 170 245 162 230Z",
-    ],
-  },
+    legende: "Le caméléon de La Réunion, perché sur sa branche, la queue enroulée." }
 ];
 
 // Palette de l'atelier : couleurs vives, quelques tons de peau et de terre, blanc pour corriger.
