@@ -911,7 +911,7 @@ function arreterJauge() {
   setTimeout(() => $('jauge').classList.remove('on'), 500);
 }
 function demarrer(m) {
-  audio(); mode = m; etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
+  audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
   phase = 'actif'; phaseT = 0; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; stats = {}; prepa = null; $('prepa').classList.remove('on');
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();

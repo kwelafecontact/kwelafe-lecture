@@ -1679,7 +1679,9 @@ async function envoyerLetchis(scoreFinal) {
   if (g.serie) lignes.push([`Série : ${e.serie} jour${e.serie > 1 ? 's' : ''} de suite${g.cyclone ? ' (jour cyclone utilisé)' : ''}`, g.serie]);
   for (const m of g.missions) lignes.push(['Mission : ' + m.texte, m.gain]);
   if (g.bonusMissions) lignes.push(['Les 3 missions du jour !', g.bonusMissions]);
-  let h = objectifsKK.htmlFin(j.objectif) + `<div class="g-total"><span class="lt"><img src="${IMG_LETCHI}" alt="">+<span id="gTotal">0</span></span></div>`;
+  if (j.objectif && (j.objectif.gainEtoiles + j.objectif.gainCommunes)) lignes.push(['Étoiles et tour de l\'île', j.objectif.gainEtoiles + j.objectif.gainCommunes]);
+  if (j.saison && j.saison.gain) lignes.push(['Palier de saison', j.saison.gain]);
+  let h = objectifsKK.htmlFin(j.objectif) + objectifsKK.htmlSaison(j.saison) + `<div class="g-total"><span class="lt"><img src="${IMG_LETCHI}" alt="">+<span id="gTotal">0</span></span></div>`;
   h += lignes.map(([t, n], i) => `<div class="g-ligne" style="animation-delay:${0.25 + i * 0.18}s"><span>${t}</span><b>+${n}</b></div>`).join('');
   if (g.jokerGagne) h += '<div class="g-info">Cadeau : un jour cyclone. Si tu manques un jour, ta série est gardée.</div>';
   if (g.plein) h += '<div class="g-info">Tu as gagné tous les letchis de parties pour aujourd\'hui. Les missions restent ouvertes, et demain tout repart.</div>';

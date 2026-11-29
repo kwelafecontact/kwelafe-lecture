@@ -30,6 +30,9 @@ const CSS = `
 .ob-fin .ob-commune{margin-top:8px;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,rgba(30,140,90,.55),rgba(30,110,170,.55));font-size:14.5px;color:#fff;animation:obEntre .5s ease-out 1.2s both}
 .ob-fin .ob-commune b{color:#fff6c8}
 .ob-fin .ob-tour{display:block;margin-top:6px;font-size:13.5px;color:#bfe3ff}
+#ltGains .ob-saison,.ob-saison{margin:0 0 10px;padding:8px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(214,51,94,.55),rgba(120,20,60,.55));font-size:13.5px;color:#fff;text-align:center}
+.ob-saison b{color:#ffe0ea}.ob-saison .ob-palier{display:block;margin-top:3px;font-size:14.5px;color:#fff6c8;animation:obEntre .5s ease-out .8s both}
+.ob-saison i{display:block;height:7px;margin-top:5px;border-radius:7px;background:linear-gradient(90deg,#ffd0e0 calc(var(--p)*100%),rgba(255,255,255,.18) 0)}
 @keyframes obEtoile{to{transform:scale(1);opacity:1}}
 @keyframes obBrille{50%{transform:scale(1.25) rotate(8deg);filter:brightness(1.4)}}
 @keyframes obEntre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -42,6 +45,17 @@ export function texteObjectif(o) {
   if (!o) return '';
   const [a, b, c] = o.cibles;
   return `<span class="niv">🎯 Niv. ${o.niveau}</span><span>${esc(o.libelle)}</span><span class="cib"><i>★</i>${a} <i>★★</i>${b} <i>★★★</i>${c}</span>`;
+}
+
+/** Bloc de la saison du mois (réponse « saison » de /api/letchis). Vide hors saison. */
+export function htmlSaison(r) {
+  const e = r && r.etat; if (!e) return '';
+  const cible = e.prochain ? e.prochain.cible : e.points;
+  let h = `<div class="ob-saison"><b>${esc(e.titre)}</b> : ${e.points} point${e.points > 1 ? 's' : ''}${r.ajoutes ? ` (+${r.ajoutes})` : ''}`;
+  h += e.prochain ? ` · palier à ${e.prochain.cible} (+${e.prochain.gain} letchis${e.prochain.titre ? ', titre « ' + esc(e.prochain.titre) + ' »' : ''})` : ' · tous les paliers sont atteints, bravo !';
+  for (const p of r.paliers || []) h += `<span class="ob-palier">Palier de saison atteint : +${p.gain} letchis${p.titre ? ' et le titre « ' + esc(p.titre) + ' »' : ''} !</span>`;
+  h += `<i style="--p:${Math.min(1, e.points / Math.max(1, cible)).toFixed(3)}"></i>`;
+  return h + '<small style="display:block;margin-top:4px;opacity:.85">Chaque letchi précieux brisé et chaque nouvelle étoile comptent.</small></div>';
 }
 
 export function installerObjectifs() {
@@ -64,6 +78,7 @@ export function installerObjectifs() {
     /** Met à jour les objectifs (reçus du serveur) et/ou le mode choisi par le joueur. */
     maj(nouveaux, nouveauMode) { if (nouveaux) objectifs = nouveaux; if (nouveauMode) mode = nouveauMode === 'trankil' ? 'trankil' : 'probleme'; rendre(); },
     mode() { return mode; },
+    htmlSaison,
     cacher() { puce.classList.remove('on'); },
     montrer() { rendre(); },
     /** Bloc HTML de l'écran de fin. Met aussi la pastille sur l'objectif suivant. */

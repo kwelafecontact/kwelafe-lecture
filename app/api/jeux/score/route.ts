@@ -4,6 +4,7 @@ import { executer, premier } from "@/lib/cf";
 import { IDS_JEUX } from "@/lib/jeux/catalogue";
 import { JEUX_2D_ETOILES, sommeEtoiles, etoilesTotales, communesDebloquees, tourPour, COMMUNES, GAIN_ETOILE_2D, GAIN_COMMUNE_TOUR } from "@/lib/objectifs";
 import { letchisActifs, crediterLetchisCreer } from "@/lib/letchis";
+import { ajouterPointsSaison } from "@/lib/saisons";
 
 const JEUX = IDS_JEUX;
 
@@ -50,9 +51,10 @@ export async function POST(req: NextRequest) {
     if (nouvelles > 0) {
       const apres = avantTotal + nouvelles;
       const communes = COMMUNES.slice(communesDebloquees(avantTotal), communesDebloquees(apres)).map((c) => c.nom);
-      const gain = Math.min(nouvelles, 9) * GAIN_ETOILE_2D + communes.length * GAIN_COMMUNE_TOUR;
+      const saison = await ajouterPointsSaison(session.cid, Math.min(nouvelles, 9)).catch(() => null);
+      const gain = Math.min(nouvelles, 9) * GAIN_ETOILE_2D + communes.length * GAIN_COMMUNE_TOUR + (saison?.gain || 0);
       await crediterLetchisCreer(session.cid, gain).catch(() => {});
-      tour = { nouvelles, gain, communes, ...tourPour(apres) };
+      tour = { nouvelles, gain, communes, ...tourPour(apres), saison: saison ? { titre: saison.etat.titre, points: saison.etat.points, prochain: saison.etat.prochain, paliers: saison.paliers } : null };
     }
   }
   return NextResponse.json({ ok: true, record: r?.record ?? score, parties: r?.parties ?? 1, tour });

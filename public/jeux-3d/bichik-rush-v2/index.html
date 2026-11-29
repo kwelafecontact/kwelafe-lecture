@@ -514,7 +514,7 @@ function majBonus() {
 }
 
 function demarrer(m) {
-  audio(); mode = m; etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
+  audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
   phase = 'actif'; phaseT = 0; stats = {}; galetsPartie = 0; serie = 0; charge = 0; grandeVouve = 0; ralentis = 0; ondes = 0; ralenti = 0; prochainHeron = 14; nbDechets = 0; pause = false; goni = 0; goniVal = 0; passes = 0; passesPalier = 0; gestes = 0; precieuxPartie = 0; letchiVu = false; prochainOrage = 3; finirOrage(); arreterBoucles(); if (riv) riv.ambiance('matin');
   precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Les galets guident les bichiques vers ta vouve', 3), 600);
   record = calme() ? 0 : save.record; etoilesC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();

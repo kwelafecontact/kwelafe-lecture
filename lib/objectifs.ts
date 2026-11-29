@@ -36,11 +36,40 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
       { champ: "coupes", libelle: "Coupe des cannes", base: [15, 40, 80] },
     ],
   },
+  "mariaz-la-vanille-v2": {
+    trankil: [
+      { champ: "coupes", libelle: "Marie des fleurs de vanille", base: [10, 20, 35] },
+      { champ: "coupes", libelle: "Remplis ton panier de gousses", base: [12, 24, 40] },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Fais des points avant midi", base: [130, 300, 500] },
+      { champ: "coupes", libelle: "Marie des fleurs sans en laisser faner", base: [10, 20, 35] },
+    ],
+  },
+  "bichik-rush-v2": {
+    trankil: [
+      { champ: "coupes", libelle: "Attrape des bichiques à la vouve", base: [20, 45, 80] },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Fais une belle pêche (points)", base: [160, 360, 600] },
+      { champ: "coupes", libelle: "Attrape des bichiques sans rater la remontée", base: [20, 45, 80] },
+    ],
+  },
+  "zardin-pei": {
+    trankil: [
+      { champ: "coupes", libelle: "Récolte cette semaine", base: [3, 6, 10] },
+      { champ: "multi", libelle: "Gagne des étoiles au zardin cette semaine", base: [2, 4, 6], max: 12 },
+    ],
+    probleme: [
+      { champ: "coupes", libelle: "Récolte cette semaine", base: [4, 8, 12] },
+      { champ: "multi", libelle: "Gagne des étoiles au zardin cette semaine", base: [3, 5, 8], max: 14 },
+    ],
+  },
 };
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann" };
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,

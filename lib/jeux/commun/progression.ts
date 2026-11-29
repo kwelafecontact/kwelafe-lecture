@@ -4,7 +4,8 @@
 import { sauvegarde, journal } from "@/public/jeux-3d/commun/performances";
 
 /** Étoiles nouvelles d'un jeu 2D : letchis gagnés et avancée du tour de l'île (réponse de /api/jeux/score). */
-export type TourGain = { nouvelles: number; gain: number; communes: string[]; debloquees: number; total: number; prochaine: { nom: string; manque: number } | null };
+export type TourGain = { nouvelles: number; gain: number; communes: string[]; debloquees: number; total: number; prochaine: { nom: string; manque: number } | null;
+  saison?: { titre: string; points: number; prochain: { cible: number; manque: number } | null; paliers: { gain: number; titre?: string }[] } | null };
 export type PartieEnCours = { niveau: number; etat: unknown; t: number; mode?: string };
 export type Local<D> = {
   donnees?: D;

@@ -260,6 +260,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             {tour && (
               <div className="kw-tour-gain">
                 <b>+{tour.gain} letchis précieux</b> pour {tour.nouvelles} nouvelle{tour.nouvelles > 1 ? "s" : ""} étoile{tour.nouvelles > 1 ? "s" : ""}
+                {tour.saison && <span className="kw-tour-commune">{tour.saison.titre} : {tour.saison.points} points{tour.saison.paliers.map((p) => ` · palier atteint, +${p.gain} letchis${p.titre ? ` et le titre « ${p.titre} »` : ""}`).join("")}</span>}
                 {tour.communes.map((c) => <span key={c} className="kw-tour-commune">Nouvelle commune sur ton tour de l&apos;île : <b>{c}</b> !</span>)}
                 <a href="/jeux/tour-ile">Mon tour de l&apos;île : {tour.debloquees}/{tour.total}{tour.prochaine ? ` · encore ${tour.prochaine.manque} ★ pour ${tour.prochaine.nom}` : ""} ›</a>
               </div>
