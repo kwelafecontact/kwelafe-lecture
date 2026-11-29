@@ -1529,3 +1529,5 @@ body.kw-activite .fz-livre{padding:16px}
 @media (max-width:899px){
   body.kw-activite .doc-lecture .fz-nav,body.kw-activite .sv-fiche .fz-nav,body.kw-activite .fz-livre .fz-nav,body.kw-activite .pz-zone .fz-nav{position:sticky;bottom:calc(var(--nav-h,76px) + var(--safe-b,0px));z-index:5;padding:8px 0 4px;background:linear-gradient(transparent,var(--fond,#f7f5ee) 35%)}
 }
+/* Sur téléphone, un tableau trop large défile tout seul au lieu d'élargir la page */
+@media (max-width:600px){ .tableau{ display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; } }
