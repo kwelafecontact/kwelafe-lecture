@@ -70,7 +70,7 @@ export default function PanneauLetchis() {
 
         <div className="lp-bertel">
           <button type="button" className={"lp-bertel-btn" + (secoue ? " secoue" : "") + (etat.bertelDispo ? "" : " vide")} onClick={ouvrirBertel} disabled={!etat.bertelDispo || secoue}>
-            <span className="lp-panier" aria-hidden>🧺</span>
+            <img src="/visuels/bertel-letchis.webp" alt="" width={120} height={120} className="lp-panier" />
             <b>{etat.bertelDispo ? "Ouvre ton bertel du jour" : "Bertel ouvert"}</b>
             <small>{etat.bertelDispo ? "Une surprise offerte chaque jour" : "Un nouveau bertel t'attend demain"}</small>
           </button>
