@@ -210,6 +210,27 @@
   .prepa .gousseBarre { position:absolute; left:0; top:8px; height:18px; border-radius:9px 40% 40% 9px; background:linear-gradient(#9a6a34, #4a2a10); border:1px solid #c89a5a; box-shadow:0 0 10px rgba(255,210,120,.35), inset 0 2px 2px rgba(255,255,255,.3); transition:width .15s; }
   .prepa .cm { font-family:"Bangers", sans-serif; font-size:26px; color:#fff1c8; }
   .prepa .choix { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px; } .prepa .choix .btn small { font-size:12px; font-weight:700; }
+
+  /* ---- disposition en jeu : tout tient dans une bande fine en haut, la légende et les bonus en bas ---- */
+  .hud { top:max(76px, calc(env(safe-area-inset-top) + 62px)) !important; padding:0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right)); align-items:flex-start; }
+  .score { font-size:clamp(28px, 5vw, 38px); }
+  .meilleur { font-size:11px; margin-top:0; }
+  .haut { top:max(74px, calc(env(safe-area-inset-top) + 60px)) !important; }
+  .vies img { width:30px !important; height:30px !important; margin-left:1px; }
+  .jourHeure { gap:6px; margin-top:-2px; }
+  .jourHeure .niveauHud { font-size:15px; }
+  .jourHeure .heureHud { font-size:14px; }
+  .panier { gap:4px; }
+  .panier .chip { gap:3px; padding:2px 9px 2px 3px; }
+  .panier .chip img { width:22px; height:22px; }
+  .panier .chip b { font-size:16px; min-width:30px; }
+  .panier .chip span { font-size:11px; }
+  .legende { position:fixed; z-index:6; left:max(14px, calc(env(safe-area-inset-left) + 14px)); bottom:max(14px, calc(env(safe-area-inset-bottom) + 10px)); margin:0; padding:4px 6px; pointer-events:none; opacity:0; transition:opacity .6s; transform:scale(.82); transform-origin:left bottom; }
+  .hud.on ~ #legende.vue { opacity:.9; }
+  .bonus { flex-direction:row !important; right:max(14px, calc(env(safe-area-inset-right) + 14px)) !important; bottom:max(14px, calc(env(safe-area-inset-bottom) + 10px)) !important; gap:8px !important; }
+  .bbtn { width:46px !important; height:46px !important; font-size:20px !important; border-width:2px; }
+  .bbtn img { max-width:70%; max-height:70%; }
+  @media (max-height:500px) { .hud { top:max(62px, calc(env(safe-area-inset-top) + 52px)) !important; } .haut { top:max(60px, calc(env(safe-area-inset-top) + 50px)) !important; } .vies img { width:24px !important; height:24px !important; } .score { font-size:26px; } }
 </style>
 </head>
 <body>
@@ -218,8 +239,9 @@
 
 <div class="hud" id="hud">
   <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div></div>
-  <div class="panier" id="panier"><div class="chip" id="pVert"><img src="icones/gousses.webp" alt="" class="verte"><b id="nVert">0 g</b><span>verte</span></div><div class="chip" id="pNoir"><img src="icones/gousses.webp" alt=""><b id="nNoir">0 g</b><span>noire</span></div><div class="legende" aria-label="Quand cueillir la gousse"><div class="lgT">Quand cueillir ?</div><div class="lgL"><div class="lg"><i class="gs tot"></i><span>Trop tôt</span></div><div class="lg bon"><i class="gs serin"></i><span>Parfait</span></div><div class="lg"><i class="gs tard"></i><span>Trop tard</span></div></div></div></div>
+  <div class="panier" id="panier"><div class="chip" id="pVert"><img src="icones/gousses.webp" alt="" class="verte"><b id="nVert">0 g</b><span>verte</span></div><div class="chip" id="pNoir"><img src="icones/gousses.webp" alt=""><b id="nNoir">0 g</b><span>noire</span></div></div>
 </div>
+<div class="legende" id="legende" aria-label="Quand cueillir la gousse"><div class="lgT">Quand cueillir ?</div><div class="lgL"><div class="lg"><i class="gs tot"></i><span>Trop tôt</span></div><div class="lg bon"><i class="gs serin"></i><span>Parfait</span></div><div class="lg"><i class="gs tard"></i><span>Trop tard</span></div></div></div>
 <div class="haut" id="haut"><div class="vies" id="vies"></div><div class="jourHeure"><span class="niveauHud" id="niveau">Jour 1</span><span class="heureHud" id="heure"></span></div></div>
 <div class="bandeau" id="bandeau"></div>
 <div class="bonus" id="bonus">
@@ -275,7 +297,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, fissureEcran } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -896,7 +918,7 @@ function demarrer(m) {
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
   majScore(); majVies(); majNiveau(); majBonus(); $('bonus').classList.add('on'); aideTrop = 0;
   if (fx) { fx.regler({ mode: modeFx() }); fx.reinitialiser(); fx.evenement('debut'); }
-  $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('lien').classList.add('discret'); $('btnPause').style.display = 'flex';
+  $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('lien').classList.add('discret'); $('legende').classList.add('vue'); clearTimeout(window._lgT); window._lgT = setTimeout(() => $('legende').classList.remove('vue'), 25000); $('btnPause').style.display = 'flex';
 }
 function finPartie() {
   if (etat !== 'jeu') return;
@@ -998,7 +1020,6 @@ function briserPrecieux(l) {
   precieuxPartie++;
   if (!jouer('diamant', 1, 1)) son.bonus();
   brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
-  const s = toScreen(pos); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.6 });
   score += 30; majScore();
   popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
   setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'chaine', '#ffb0cc'), 420);
