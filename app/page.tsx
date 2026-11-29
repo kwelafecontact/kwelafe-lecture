@@ -141,6 +141,23 @@ export default async function Accueil() {
           </Link>
         )}
 
+        <section className="section univers-accueil" aria-label="Les livres">
+          <div className="bloc-editorial petit avec-lien">
+            <div><div className="eyebrow">Les livres</div><h2>Choisis ton univers</h2></div>
+            <Link className="lien-tout" href="/catalogue">Voir tous les livres ›</Link>
+          </div>
+          <div className="univers">
+            {UNIVERS.map((u) => (
+              <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="vignette" src={u.image} alt="" width={68} height={68} />
+                <b>{u.nom}</b>
+                <small>{livres.filter((l) => l.univers === u.id).length ? `${sansDoublon(livres.filter((l) => l.univers === u.id)).length} livres` : "Bientôt"}</small>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {arrives.length > 0 && (
           <section className="arrives">
             <ArrivesVu ids={arrives.map((l) => l.id)} />
@@ -212,19 +229,6 @@ export default async function Accueil() {
           </Link>
         )}
 
-        <section className="section univers-accueil" aria-label="Choisis ton univers">
-          <div className="bloc-editorial petit"><div className="eyebrow">Par thème</div><h2>Choisis ton univers</h2></div>
-          <div className="univers">
-            {UNIVERS.map((u) => (
-              <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="vignette" src={u.image} alt="" width={68} height={68} />
-                <b>{u.nom}</b>
-                <small>{livres.filter((l) => l.univers === u.id).length ? `${sansDoublon(livres.filter((l) => l.univers === u.id)).length} livres` : "Bientôt"}</small>
-              </Link>
-            ))}
-          </div>
-        </section>
 
         {top.length >= 3 && (
           <section className="section">

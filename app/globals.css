@@ -1956,3 +1956,8 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .kaz-titres h2 { margin: 0 0 6px; }
 .kaz-titres ul { margin: 0; padding-left: 18px; }
 .kaz-titres p { margin: 0; font-size: 14px; }
+
+/* Accès aux livres en haut de l'accueil : le titre et le lien vers tout le catalogue sur une même ligne */
+.bloc-editorial.avec-lien{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.bloc-editorial.avec-lien .lien-tout{flex:none;color:var(--lave);font-weight:800;font-size:14.5px;text-decoration:none;white-space:nowrap;padding-bottom:2px}
+.bloc-editorial.avec-lien .lien-tout:hover{text-decoration:underline}
