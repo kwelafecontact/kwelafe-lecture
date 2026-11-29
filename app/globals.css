@@ -1706,3 +1706,28 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .lp-revele-gain { font: 800 54px/1 var(--corps); color: #ffd6e4; text-shadow: 0 0 24px rgba(255, 90, 150, .9); }
 .lp-revele-carte p { margin: 10px 0 0; font-size: 15px; opacity: .92; }
 .lp-revele-carte .btn { margin-top: 16px; }
+
+/* Carte et panneau côte à côte : la fiche s'ouvre à droite, sans descendre */
+.ci-deux{display:grid;gap:18px;align-items:start;max-width:1180px;margin:0 auto}
+.ci-panneau-in{display:block}
+.ci-vide{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#5d5344;background:#fff;border:2px dashed #e4d8c6;border-radius:20px;padding:22px}
+.ci-vide svg{color:#c8361d}
+.ci-retour-liste{margin-top:14px;min-height:44px;padding:8px 16px;border:2px solid #e4d8c6;border-radius:999px;background:#fff;font-weight:800;cursor:pointer}
+@media(min-width:960px){
+  .ci-deux{grid-template-columns:minmax(0,1.05fr) minmax(330px,.95fr)}
+  .ci-cadre{max-width:none;margin:0}
+  .ci-panneau{position:sticky;top:14px;max-height:calc(100dvh - 40px);overflow:auto;padding-right:4px}
+  .ci-panneau .ci-fiche{max-width:none;max-height:none;box-shadow:0 12px 30px rgba(17,28,51,.14);animation:none}
+  .ci-panneau .ci-liste{grid-template-columns:1fr;margin-top:10px}
+  .ci-panneau .ci-vue-intro{margin-top:0}
+  .ci-panneau .ci-photo img{max-height:230px}
+}
+@media(max-width:959px){
+  .ci-panneau.ouvert{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:14px;background:rgba(17,28,51,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:v-fond .18s ease-out;overflow:auto}
+  .ci-panneau.ouvert .ci-panneau-in{width:100%;max-width:640px}
+}
+@media(max-width:600px){
+  .ci-panneau.ouvert{padding:0;align-items:end}
+  .ci-panneau.ouvert .ci-panneau-in{max-width:none}
+  .ci-panneau.ouvert .ci-fiche{max-height:94dvh;border-radius:24px 24px 0 0}
+}
