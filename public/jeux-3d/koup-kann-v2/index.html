@@ -166,7 +166,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, fissureEcran } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -543,7 +543,7 @@ function couperLetchi(o, dir) {
   if (etat === 'jeu') precieuxPartie++;
   if (!sfx('diamant', 1, 1)) son.or();
   brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: dir, ...lt.retourVersCompteur(pos.z) }));
-  const s = toScreen(pos); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.6 });
+  const s = toScreen(pos);
   secousse = Math.max(secousse, 0.3); score += 10; majScore();
   popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
   setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'pts', '#ffb0cc'), 420);

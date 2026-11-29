@@ -179,7 +179,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { PasseSuperResolution, FACTEURS_SUPER_RESOLUTION } from '../commun/super-resolution.js';
-import { matiereLetchiPrecieux, environnementBijoutier, creerLetchiPrecieux, briserLetchi, fissureEcran, sonDiamantBrise } from '../commun/letchi-precieux.js';
+import { matiereLetchiPrecieux, environnementBijoutier, creerLetchiPrecieux, briserLetchi, sonDiamantBrise } from '../commun/letchi-precieux.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
 {
@@ -1247,7 +1247,7 @@ function couper(o, dir, precision = 1, decalage = 0) {
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   if (o.menu) { demarrer(); return; }
   if (o.morceau) {
-    if (o.or) { son.diamant(0.55); brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 0.75, qualite: Math.min(QUALITE, 1), direction: dir })); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.36, duree: 700 }); }
+    if (o.or) { son.diamant(0.55); brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 0.75, qualite: Math.min(QUALITE, 1), direction: dir })); }
     // recoupe d'un morceau : un point de plus
     if (etat === 'jeu') { const pts = frenesie > 0 ? 2 : 1; score += pts; coupeSwipe += pts; majScore(); popup('Recoupe ! +' + pts, pointCoupe, 'bonus');
       if (fx) fx.evenement('coupe', { x: s.x, y: s.y, couleur: '#' + jus.getHexString() }); }
@@ -1262,7 +1262,6 @@ function couper(o, dir, precision = 1, decalage = 0) {
     ralenti = Math.max(ralenti, 4); ralentiOr = 4;
     son.diamant(1); etincelles(pos, 24, 0xffffff);
     brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 1.3, qualite: QUALITE, direction: dir, ...retourVersCompteur(pointCoupe.z) }));
-    fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.62 });
     arret = Math.max(arret, 0.09); tremble = Math.max(tremble, 0.22); // petit arrêt sur image : le diamant vole en éclats
     popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 'or');
     if (etat === 'jeu') { precieuxPartie++; setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bonus'), 450); }
