@@ -5,6 +5,7 @@ import { premier, executer } from "./cf";
 import type { Session } from "./session";
 import { jourReunion } from "./jour";
 import { etatSaison, ajouterPointsSaison } from "./saisons";
+import { etatPousse, recolterPousse } from "./pousses";
 import { evaluerPartie, objectifsDuJeu, lireMode, JEUX_OBJECTIFS } from "./objectifs";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
@@ -160,7 +161,8 @@ export async function etatLetchis(session: Session, jeu?: string) {
   const { l, av } = await lire(session.cid);
   const objectifs = jeu && JEUX_OBJECTIFS.has(jeu) ? await objectifsDuJeu(session.cid, jeu) : null;
   const saison = await etatSaison(session.cid).catch(() => null);
-  return { ...vue(l, av), objectifs, saison };
+  const pousse = jeu ? await etatPousse(session.cid, jeu).catch(() => null) : null;
+  return { ...vue(l, av), objectifs, saison, pousse };
 }
 
 const borne = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
@@ -191,10 +193,12 @@ export async function partieLetchis(session: Session, corps: { jeu?: unknown; mo
   if (!av.bonus && duJour.every((m) => av.faites.includes(m.id))) { av.bonus = true; bonusMissions = BONUS_TROIS_MISSIONS; }
 
   const gainObjectif = objectif ? objectif.gainEtoiles + objectif.gainCommunes : 0;
+  // récolte qui a mûri pendant l'absence (une partie suffit, même courte)
+  const pousse = await recolterPousse(session.cid, String(corps.jeu)).catch(() => null);
   // saison du mois : letchis précieux brisés + nouvelles étoiles
   const saison = await ajouterPointsSaison(session.cid, precieux + (objectif?.nouvelles || 0)).catch(() => null)
     ?? { gain: 0, paliers: [], ajoutes: 0, etat: await etatSaison(session.cid).catch(() => null) };
-  const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions + gainObjectif + saison.gain;
+  const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions + gainObjectif + saison.gain + (pousse?.gain || 0);
   crediter(l, total);
   await ecrire(l, av);
   return {
@@ -202,6 +206,7 @@ export async function partieLetchis(session: Session, corps: { jeu?: unknown; mo
     gains: { partie, premiere, serie: serie.bonus - serie.eruption, eruption: serie.eruption, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },
     objectif,
     saison,
+    pousse,
     etat: vue(l, av),
   };
 }

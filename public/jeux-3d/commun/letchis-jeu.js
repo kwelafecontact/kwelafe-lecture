@@ -88,7 +88,7 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
       const r = await fetch('/api/letchis?jeu=' + encodeURIComponent(jeu), { credentials: 'same-origin' });
       if (r.status === 401) { etat = { solde: 0, serie: 0, horsCompte: true }; afficher(0); return; }
       if (!r.ok) return; const j = await r.json(); if (!j.actif) return;
-      etat = j; afficher(j.solde); if (j.objectifs) ob.maj(j.objectifs);
+      etat = j; afficher(j.solde); if (j.objectifs) ob.maj(j.objectifs); if (j.pousse) ob.majPousse(j.pousse);
     } catch (e) {}
   })();
 
@@ -139,6 +139,8 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
     if (g.bonusMissions) lignes.push(['Les 3 missions du jour !', g.bonusMissions]);
     if (j.objectif && (j.objectif.gainEtoiles + j.objectif.gainCommunes)) lignes.push(['Étoiles et tour de l\'île', j.objectif.gainEtoiles + j.objectif.gainCommunes]);
     if (j.saison && j.saison.gain) lignes.push(['Palier de saison', j.saison.gain]);
+    if (j.pousse && j.pousse.gain) lignes.push([j.pousse.recolte || 'Récolte de ton absence', j.pousse.gain]);
+    if (j.pousse) ob.majPousse(j.pousse);
     let h = ob.htmlFin(j.objectif) + ob.htmlSaison(j.saison) + `<div class="g-total"><span class="lt"><img src="${IMG}" alt="">+<span class="g-nb">0</span></span></div>`;
     h += lignes.map(([t, n], i) => `<div class="g-ligne" style="animation-delay:${0.25 + i * 0.18}s"><span>${t}</span><b>+${n}</b></div>`).join('');
     if (g.jokerGagne) h += '<div class="g-info">Cadeau : un jour cyclone. Si tu manques un jour, ta série est gardée.</div>';

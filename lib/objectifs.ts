@@ -16,14 +16,14 @@ type Type = { champ: Champ; libelle: string; base: [number, number, number]; max
 const PISTES: Record<string, Record<Mode, Type[]>> = {
   "koup-koup": {
     trankil: [
-      { champ: "coupes", libelle: "Coupe des fruits péi", base: [25, 45, 70] },
+      { champ: "coupes", libelle: "Coupe des fruits péi", base: [30, 55, 85] },
       { champ: "precieux", libelle: "Brise des letchis précieux", base: [1, 2, 3], max: 3 },
-      { champ: "coupes", libelle: "Remplis ton panier de fruits", base: [30, 55, 85] },
+      { champ: "coupes", libelle: "Remplis ton panier de fruits", base: [35, 65, 100] },
     ],
     probleme: [
-      { champ: "score", libelle: "Fais des points", base: [40, 90, 150] },
+      { champ: "score", libelle: "Fais des points", base: [150, 300, 450] },
       { champ: "multi", libelle: "Réussis un gros Multi (plusieurs fruits d'un geste)", base: [3, 4, 5], max: 9 },
-      { champ: "coupes", libelle: "Coupe des fruits sans t'arrêter", base: [25, 45, 70] },
+      { champ: "coupes", libelle: "Coupe des fruits sans t'arrêter", base: [35, 60, 90] },
     ],
   },
   "koup-kann-v2": {
@@ -143,9 +143,9 @@ export const COMMUNES: Commune[] = [
   { id: "sainte-marie", nom: "Sainte-Marie", region: "Nord", fait: "C'est là que se trouve l'aéroport Roland-Garros." },
   { id: "saint-denis", nom: "Saint-Denis", region: "Nord", fait: "Le chef-lieu depuis 1738, avec le Barachois et la rue de Paris." },
   { id: "la-possession", nom: "La Possession", region: "Ouest", fait: "Le chemin des Anglais, pavé de pierres, part d'ici vers la Grande Chaloupe." },
-  { id: "le-port", nom: "Le Port", region: "Ouest", fait: "Le grand port de l'île : presque tout ce qui arrive par bateau passe par lui." },
+  { id: "le-port", nom: "Le Port", region: "Ouest", fait: "C'est la plus petite commune de l'île, et c'est là que se trouve le grand port." },
   { id: "saint-paul", nom: "Saint-Paul", region: "Ouest", fait: "La première capitale, avec la grotte des Premiers Français et son marché du bord de mer." },
-  { id: "trois-bassins", nom: "Trois-Bassins", region: "Ouest", fait: "La commune doit son nom à trois bassins creusés par la ravine." },
+  { id: "trois-bassins", nom: "Trois-Bassins", region: "Ouest", fait: "Le sommet du Grand Bénare, l'un des plus hauts de l'île, se trouve sur son territoire." },
   { id: "saint-leu", nom: "Saint-Leu", region: "Ouest", fait: "Kélonia y soigne et fait connaître les tortues marines." },
   { id: "les-avirons", nom: "Les Avirons", region: "Ouest", fait: "Ses pentes montent jusqu'au village de Tévelave, au bord de la forêt." },
   { id: "etang-sale", nom: "L'Étang-Salé", region: "Sud", fait: "Sa plage de sable noir est faite de roche volcanique." },
