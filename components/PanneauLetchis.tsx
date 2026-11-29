@@ -9,6 +9,7 @@ type Etat = {
   actif: true; solde: number; serie: number; meilleureSerie: number; jokers: number; joueAujourdhui: boolean;
   bertelDispo: boolean; bertelChances: { gain: number; chance: number }[];
   missions: Mission[]; bonusMissions: { gain: number; fait: boolean };
+  saison?: { titre: string; sousTitre: string; couleur: string; fin: string; points: number; paliers: { cible: number; gain: number; titre?: string; atteint: boolean }[]; prochain: { cible: number; manque: number } | null } | null;
 };
 type Ouverture = { gain: number; serie: number; jokerGagne?: boolean };
 
@@ -55,6 +56,22 @@ export default function PanneauLetchis() {
         </div>
       </div>
 
+      {etat.saison && (() => {
+        const s = etat.saison, max = s.paliers[s.paliers.length - 1].cible;
+        const fin = new Date(s.fin + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+        return (
+          <div className="lp-saison" style={{ ["--teinte" as string]: s.couleur }}>
+            <div className="lp-saison-l"><b>{s.titre}</b><small>jusqu&apos;au {fin}</small></div>
+            <p>{s.sousTitre} Chaque letchi précieux brisé et chaque nouvelle étoile donnent un point.</p>
+            <div className="lp-saison-barre" aria-label={`${s.points} points sur ${max}`}>
+              <i style={{ width: `${Math.min(100, (s.points / max) * 100)}%` }} />
+              {s.paliers.map((p) => <span key={p.cible} className={p.atteint ? "ok" : ""} style={{ left: `${(p.cible / max) * 100}%` }} title={`${p.cible} points : +${p.gain} letchis${p.titre ? `, titre « ${p.titre} »` : ""}`}>{p.titre ? "👑" : "●"}</span>)}
+            </div>
+            <small>{s.points} point{s.points > 1 ? "s" : ""}{s.prochain ? ` · encore ${s.prochain.manque} pour le prochain palier` : " · saison terminée en beauté !"}</small>
+          </div>
+        );
+      })()}
+
       <div className="lp-corps">
         <div className="lp-missions">
           <h3>Missions du jour <small>{faites}/3</small></h3>
@@ -66,7 +83,9 @@ export default function PanneauLetchis() {
           ))}
           <p className="lp-bonus">{etat.bonusMissions.fait ? "Les 3 missions sont faites, bravo !" : `Les 3 réussies : +${etat.bonusMissions.gain} en plus`}</p>
           <Link href="/jeux/album" className="btn lp-jouer lp-album">Mon album péi : débloque tes cartes</Link>
-          <p className="lp-gagner">On gagne des letchis dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/3d/zardin-pei">Zardin Péi</Link>.</p>
+          <Link href="/jeux/tour-ile" className="btn lp-jouer lp-album">Mon tour de l&apos;île : 24 communes à découvrir</Link>
+          <Link href="/jeux/ma-kaz" className="btn lp-jouer lp-album">Ma kaz : mes trophées péi</Link>
+          <p className="lp-gagner">Chaque niveau a un objectif à étoiles dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/marche-des-jus">Le marché des jus</Link>, Memory péi, Rékolt la, M. Edmond Albius, Bichik Rush et Zardin Péi. Tous les 7 jours de suite, le volcan entre en éruption : +25 letchis.</p>
         </div>
 
         <div className="lp-bertel">

@@ -11,6 +11,8 @@
 // Les letchis se gagnent en jouant ; ils ne s'achètent pas.
 // =====================================================================
 
+import { installerObjectifs } from './objectifs-ui.js';
+
 const IMG = '/visuels/letchi-precieux.webp';
 const ATTENTE = 'kw_letchis_attente';
 
@@ -53,12 +55,13 @@ function compterVers(el, de, a, duree) {
   requestAnimationFrame(pas);
 }
 
-export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, etoiles, tic, son }) {
+export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, etoiles, tic, son, mode }) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const p = document.createElement('div'); p.id = 'ltPastille'; p.setAttribute('aria-label', 'Tes letchis précieux'); document.body.appendChild(p);
   const box = document.createElement('div'); box.id = 'ltGains'; box.setAttribute('aria-live', 'polite');
   if (boiteFin) boiteFin.insertBefore(box, avant && avant.parentNode === boiteFin ? avant : null);
   let etat = null, soldeVu = 0;
+  const ob = installerObjectifs(); ob.maj(null, mode || 'probleme');
 
   function afficher(solde) {
     if (!etat) return;
@@ -82,10 +85,10 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
       if (attente.length) { localStorage.removeItem(ATTENTE); for (const c of attente.slice(-5)) { try { await poster(c); } catch (e) { mettreEnAttente(c); } } }
     } catch (e) {}
     try {
-      const r = await fetch('/api/letchis', { credentials: 'same-origin' });
+      const r = await fetch('/api/letchis?jeu=' + encodeURIComponent(jeu), { credentials: 'same-origin' });
       if (r.status === 401) { etat = { solde: 0, serie: 0, horsCompte: true }; afficher(0); return; }
       if (!r.ok) return; const j = await r.json(); if (!j.actif) return;
-      etat = j; afficher(j.solde);
+      etat = j; afficher(j.solde); if (j.objectifs) ob.maj(j.objectifs); if (j.pousse) ob.majPousse(j.pousse);
     } catch (e) {}
   })();
 
@@ -120,7 +123,7 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
   async function envoyerPartie(stats) {
     if (!etat || etat.horsCompte) return;
     const avantSolde = soldeVu;
-    const corps = { action: 'partie', jeu, ...stats };
+    const corps = { action: 'partie', jeu, mode: ob.mode(), ...stats };
     box.innerHTML = '<div class="g-charge">Les letchis arrivent…</div>'; box.classList.add('on');
     let j;
     try { j = await poster(corps); }
@@ -130,10 +133,15 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
     const g = j.gains, e = j.etat, lignes = [];
     if (g.partie) lignes.push(['Ta partie', g.partie]);
     if (g.premiere) lignes.push(['Première partie du jour', g.premiere]);
+    if (g.eruption) lignes.push([`Éruption du volcan : ${e.serie} jours de suite !`, g.eruption]);
     if (g.serie) lignes.push([`Série : ${e.serie} jour${e.serie > 1 ? 's' : ''} de suite${g.cyclone ? ' (jour cyclone utilisé)' : ''}`, g.serie]);
     for (const m of g.missions) lignes.push(['Mission : ' + m.texte, m.gain]);
     if (g.bonusMissions) lignes.push(['Les 3 missions du jour !', g.bonusMissions]);
-    let h = `<div class="g-total"><span class="lt"><img src="${IMG}" alt="">+<span class="g-nb">0</span></span></div>`;
+    if (j.objectif && (j.objectif.gainEtoiles + j.objectif.gainCommunes)) lignes.push(['Étoiles et tour de l\'île', j.objectif.gainEtoiles + j.objectif.gainCommunes]);
+    if (j.saison && j.saison.gain) lignes.push(['Palier de saison', j.saison.gain]);
+    if (j.pousse && j.pousse.gain) lignes.push([j.pousse.recolte || 'Récolte de ton absence', j.pousse.gain]);
+    if (j.pousse) ob.majPousse(j.pousse);
+    let h = ob.htmlFin(j.objectif) + ob.htmlSaison(j.saison) + `<div class="g-total"><span class="lt"><img src="${IMG}" alt="">+<span class="g-nb">0</span></span></div>`;
     h += lignes.map(([t, n], i) => `<div class="g-ligne" style="animation-delay:${0.25 + i * 0.18}s"><span>${t}</span><b>+${n}</b></div>`).join('');
     if (g.jokerGagne) h += '<div class="g-info">Cadeau : un jour cyclone. Si tu manques un jour, ta série est gardée.</div>';
     if (g.plein) h += '<div class="g-info">Tu as gagné tous les letchis de parties pour aujourd\'hui. Les missions restent ouvertes, et demain tout repart.</div>';
@@ -150,5 +158,7 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
     }, 1300);
   }
 
-  return { pret, retourVersCompteur, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte };
+  return { pret, retourVersCompteur, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte,
+    /** Le joueur a choisi « trankil » ou « probleme » : la pastille montre l'objectif de cette piste. */
+    mode: m => ob.maj(null, m), objectifs: ob };
 }

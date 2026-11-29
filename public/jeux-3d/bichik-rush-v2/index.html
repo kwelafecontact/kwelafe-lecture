@@ -28,7 +28,7 @@
   .pop, .grosniv { z-index:14; }
   #fin .voile { max-height:88vh; overflow:auto; pointer-events:auto; }
   @media (max-height:780px) { #fin.avec-gains .savoir { display:none; } }
-.objhud { position:fixed; left:50%; top:max(74px, calc(env(safe-area-inset-top) + 60px)); transform:translateX(-50%); z-index:12; padding:4px 12px 6px; border-radius:12px; background:rgba(0,30,50,.62); font:800 13px "Baloo 2", sans-serif; color:#fff; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; white-space:nowrap; }
+.objhud { position:fixed; left:50%; top:max(108px, calc(env(safe-area-inset-top) + 96px)); transform:translateX(-50%); z-index:12; padding:4px 12px 6px; border-radius:12px; background:rgba(0,30,50,.62); font:800 13px "Baloo 2", sans-serif; color:#fff; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; white-space:nowrap; }
   @media (min-aspect-ratio: 1/1) { .objhud { top:auto; bottom:calc(20px + env(safe-area-inset-bottom)); } }
   .objhud.on { opacity:1; } .objhud.fait { background:rgba(40,120,60,.75); }
   .objhud .soleil { display:block; position:relative; height:4px; margin-top:4px; border-radius:4px; background:linear-gradient(90deg, #ff9a6a, #ffd24a 60%, #fff2b0); opacity:.85; }
@@ -447,7 +447,7 @@ const totalEtoiles = () => Object.values(save.prog.etoiles || {}).reduce((a, b) 
 let objectif = objectifDuNiveau(1);
 function majObjectifHud() {
   if (!objectif) return; const v = valeurObjectif(objectif), t = seuils(objectif), e = etoilesObjectif(objectif);
-  $('objTxt').textContent = `🎯 ${Math.min(v, t[e < 3 ? e : 2])}/${t[e < 3 ? e : 2]}  ${'★'.repeat(e)}${'☆'.repeat(3 - e)}`;
+  $('objTxt').textContent = `🐟 Ta pêche ${Math.min(v, t[e < 3 ? e : 2])}/${t[e < 3 ? e : 2]}  ${'★'.repeat(e)}${'☆'.repeat(3 - e)}`;
   $('objHud').classList.toggle('fait', e >= 1);
 }
 function majMatinee() { const k = Math.min(1, temps / dureeMatinee()); $('soleil').style.left = (k * 100).toFixed(1) + '%'; if ((majMatinee.n = (majMatinee.n || 0) + 1) % 10 === 0) majObjectifHud(); }
@@ -710,7 +710,7 @@ function majBonus() {
 }
 
 function demarrer(m) {
-  audio(); mode = m; etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
+  audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
   phase = 'actif'; phaseT = 0; stats = {}; galetsPartie = 0; serie = 0; charge = 0; grandeVouve = 0; ralentis = 0; ondes = 0; ralenti = 0; prochainHeron = 14; nbDechets = 0; pause = false; goni = 0; goniVal = 0; passes = 0; passesPalier = 0; gestes = 0; precieuxPartie = 0; letchiVu = false; orageFait = false; waouh.remontee = waouh.paille = false; finirOrage(); arreterBoucles(); ciel.dernier = -1; niveau = 1 + Math.min(5, Math.floor((save.prog.niv - 1) / 3)); objectif = objectifDuNiveau(save.prog.niv); majObjectifHud();
   waouh.pailleT = Math.random() < (save.prog.waouh.paille ? 0.3 : 0.75) && save.prog.niv >= 2 ? rnd(0.35, 0.8) : -1;
   precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Ta pêche : ' + texteObjectif(objectif), 3.2), 600);

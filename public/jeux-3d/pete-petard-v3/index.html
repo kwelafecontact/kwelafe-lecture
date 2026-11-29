@@ -1204,6 +1204,7 @@ function demarrer(m) {
 }
 function finPartie() {
   if (etat !== 'jeu' && etat !== 'pause') return;
+  try { fetch('/api/jeux/activite', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeu: 'pete-petard-v3' }) }).catch(() => {}); } catch (e) {}
   etat = 'fin'; musique('musique-calme'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('ecranPause').classList.add('cache'); $('commande').classList.remove('on'); if (constel) finConstel(false);
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; save.record = score; finale = 5; }

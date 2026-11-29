@@ -170,6 +170,7 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
+import { installerObjectifs } from '../commun/objectifs-ui.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -1464,6 +1465,7 @@ function choisirMode(m) {
   try { record = +(localStorage.getItem(cleRecord()) || 0); } catch (e) { record = 0; }
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('choisi', b.dataset.mode === m));
   if (fx) fx.regler({ mode: m === 'trankil' ? 'trankil' : 'probleme' });
+  objectifsKK.maj(null, pisteObjectif(m));
   majScore();
 }
 // ---------------------------------------------------------------- vagues de lancers
@@ -1604,6 +1606,8 @@ function boucle() {
 const IMG_LETCHI = '/visuels/letchi-precieux.webp';
 const ATTENTE_LETCHIS = 'kw_letchis_attente';
 let etatLetchis = null, soldeVu = 0;
+const objectifsKK = installerObjectifs(); // objectif du niveau, sous le compteur de letchis
+const pisteObjectif = m => m === 'trankil' ? 'trankil' : 'probleme';
 // position du compteur de letchis dans la scène 3D, à la profondeur des éclats
 function versMonde(x, y, z) {
   const v = new THREE.Vector3(x / W * 2 - 1, -(y / H) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -1651,17 +1655,17 @@ async function chargerLetchis() {
     if (attente.length) { localStorage.removeItem(ATTENTE_LETCHIS); for (const c of attente.slice(-5)) { try { await posterLetchis(c); } catch (e) { mettreEnAttente(c); } } }
   } catch (e) {}
   try {
-    const r = await fetch('/api/letchis', { credentials: 'same-origin' });
+    const r = await fetch('/api/letchis?jeu=koup-koup', { credentials: 'same-origin' });
     if (r.status === 401) { etatLetchis = { solde: 0, serie: 0, horsCompte: true }; pastilleLetchis(0); return; }
     if (!r.ok) return; const j = await r.json(); if (!j.actif) return;
-    etatLetchis = j; pastilleLetchis(j.solde);
+    etatLetchis = j; pastilleLetchis(j.solde); if (j.objectifs) objectifsKK.maj(j.objectifs, pisteObjectif(modeJeu));
   } catch (e) {}
 }
 function mettreEnAttente(c) { try { const a = JSON.parse(localStorage.getItem(ATTENTE_LETCHIS) || '[]'); a.push(c); localStorage.setItem(ATTENTE_LETCHIS, JSON.stringify(a.slice(-5))); } catch (e) {} }
 async function envoyerLetchis(scoreFinal) {
   if (!etatLetchis || etatLetchis.horsCompte) return;
   const box = $('gainsFin'), avant = soldeVu;
-  const corps = { action: 'partie', jeu: 'koup-koup', score: scoreFinal, coupes: coupesPartie, precieux: precieuxPartie, multi: multiMax };
+  const corps = { action: 'partie', jeu: 'koup-koup', mode: pisteObjectif(modeJeu), score: scoreFinal, coupes: coupesPartie, precieux: precieuxPartie, multi: multiMax };
   box.innerHTML = '<div class="g-charge">Les letchis arrivent…</div>'; box.classList.add('on'); $('fin').classList.add('avec-gains');
   let j;
   try { j = await posterLetchis(corps); }
@@ -1671,10 +1675,13 @@ async function envoyerLetchis(scoreFinal) {
   const g = j.gains, e = j.etat, lignes = [];
   if (g.partie) lignes.push(['Ta partie', g.partie]);
   if (g.premiere) lignes.push(['Première partie du jour', g.premiere]);
+  if (g.eruption) lignes.push([`Éruption du volcan : ${e.serie} jours de suite !`, g.eruption]);
   if (g.serie) lignes.push([`Série : ${e.serie} jour${e.serie > 1 ? 's' : ''} de suite${g.cyclone ? ' (jour cyclone utilisé)' : ''}`, g.serie]);
   for (const m of g.missions) lignes.push(['Mission : ' + m.texte, m.gain]);
   if (g.bonusMissions) lignes.push(['Les 3 missions du jour !', g.bonusMissions]);
-  let h = `<div class="g-total"><span class="lt"><img src="${IMG_LETCHI}" alt="">+<span id="gTotal">0</span></span></div>`;
+  if (j.objectif && (j.objectif.gainEtoiles + j.objectif.gainCommunes)) lignes.push(['Étoiles et tour de l\'île', j.objectif.gainEtoiles + j.objectif.gainCommunes]);
+  if (j.saison && j.saison.gain) lignes.push(['Palier de saison', j.saison.gain]);
+  let h = objectifsKK.htmlFin(j.objectif) + objectifsKK.htmlSaison(j.saison) + `<div class="g-total"><span class="lt"><img src="${IMG_LETCHI}" alt="">+<span id="gTotal">0</span></span></div>`;
   h += lignes.map(([t, n], i) => `<div class="g-ligne" style="animation-delay:${0.25 + i * 0.18}s"><span>${t}</span><b>+${n}</b></div>`).join('');
   if (g.jokerGagne) h += '<div class="g-info">Cadeau : un jour cyclone. Si tu manques un jour, ta série est gardée.</div>';
   if (g.plein) h += '<div class="g-info">Tu as gagné tous les letchis de parties pour aujourd\'hui. Les missions restent ouvertes, et demain tout repart.</div>';

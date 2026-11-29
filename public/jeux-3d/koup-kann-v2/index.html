@@ -994,7 +994,7 @@ function couperMaintenant() {
 }
 function ambiancer() { if (calme()) { renderer.toneMappingExposure = 1.0; soleil.color.set(0xffe6b8); soleil.intensity = 2.4; bloom.strength = 0.36; } else { renderer.toneMappingExposure = 0.9; soleil.color.set(0xffd8a0); soleil.intensity = 2.8; bloom.strength = 0.3; } }
 function demarrer(m) {
-  audio(); mode = m; etat = 'jeu'; score = 0; vieMax = 3 + [0, 1, 1, 2, 2][upv(1)]; vies = vieMax; RECHARGE = 12 - upv(2); nbRas = 0; serieMax = 0; sucreBonus = 0; pause = false; temps = 0; prochain = 0.6; cannes = 0; cachalot = 0; prochainCachalot = 1e9; niv = 1; etoilesC = 0; boss = null; $('faitBulle').classList.remove('on'); ambiancer(); charge = 0; serie = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vitre.length = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
+  audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; score = 0; vieMax = 3 + [0, 1, 1, 2, 2][upv(1)]; vies = vieMax; RECHARGE = 12 - upv(2); nbRas = 0; serieMax = 0; sucreBonus = 0; pause = false; temps = 0; prochain = 0.6; cannes = 0; cachalot = 0; prochainCachalot = 1e9; niv = 1; etoilesC = 0; boss = null; $('faitBulle').classList.remove('on'); ambiancer(); charge = 0; serie = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vitre.length = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
   record = 0; if (!calme()) { try { record = +localStorage.getItem('kk2_record_classique') || 0; } catch (e) {} }
   musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
   objets.forEach(o => o.lp && o.lp.liberer()); [...objets, ...morceaux].forEach(o => scene.remove(o.obj)); objets.length = 0; morceaux.length = 0;
@@ -1017,6 +1017,7 @@ function finPartie() {
   $('cannesFin').textContent = calme() ? 'Niveau ' + niv + ' atteint' : cannes + (cannes > 1 ? ' cannes coupées' : ' canne coupée');
   const et = calme() ? (cannes >= 80 ? 3 : cannes >= 40 ? 2 : cannes >= 15 ? 1 : 0) : (score >= 400 ? 3 : score >= 150 ? 2 : score >= 40 ? 1 : 0);
   $('etoilesFin').innerHTML = [0, 1, 2].map(i => `<span class="${i < et ? '' : 'vide'}">★</span>`).join('');
+  $('etoilesFin').style.display = lt.actif() ? 'none' : ''; // avec un compte, les étoiles de l'objectif du niveau s'affichent dans les gains
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); }, 900);
 }
 
