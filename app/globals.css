@@ -1506,7 +1506,9 @@ body.kw-activite .doc-carte figure img{max-height:34dvh}
   body.kw-activite .doc-carte{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(var(--kw-reste) - 70px);max-height:640px}
   body.kw-activite .doc-carte figure{display:flex;flex-direction:column;min-height:0}
   body.kw-activite .doc-carte figure img{flex:1;min-height:0;max-height:none;aspect-ratio:auto;height:100%}
-  body.kw-activite .doc-corps{overflow-y:auto;display:flex;flex-direction:column;justify-content:center}
+  body.kw-activite .doc-corps{overflow-y:auto;display:flex;flex-direction:column}
+  body.kw-activite .doc-corps>:first-child{margin-top:auto}
+  body.kw-activite .doc-corps>:last-child{margin-bottom:auto}
 }
 /* Coloriage : le dessin prend la hauteur de l'écran, les outils à côté (ou dessous sur téléphone) */
 .col-toile{width:fit-content;max-width:100%;margin:0 auto}
