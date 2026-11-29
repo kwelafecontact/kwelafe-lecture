@@ -1507,13 +1507,27 @@ body.kw-activite .ce-entete{display:none}
 .sv-haut .doc-retour{margin:0 10px 0 0}
 body.kw-activite .doc-carte figure img{max-height:34dvh}
 @media (min-width:900px) and (min-height:460px){
-  body.kw-activite .doc-lecture{max-width:1100px}
-  body.kw-activite .doc-carte{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(var(--kw-reste) - 70px);max-height:640px}
+  /* Ordinateur : la carte occupe tout l'écran, comme une appli d'apprentissage.
+     Flèches rondes de chaque côté, photo à gauche, texte à droite, sans défiler. */
+  body.kw-activite main.page{max-width:min(1480px,100%);padding-top:14px;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 14px)}
+  body.kw-activite .doc-lecture{max-width:none;display:grid;grid-template-columns:72px minmax(0,1fr) minmax(72px,auto);column-gap:18px;align-items:center}
+  body.kw-activite .doc-haut{grid-column:1/-1;margin-bottom:12px}
+  body.kw-activite .doc-carte{grid-column:2;grid-row:2;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);height:calc(100dvh - var(--nav-h) - var(--safe-b) - 110px);min-height:340px}
+  body.kw-activite .doc-lecture .fz-nav{display:contents}
+  body.kw-activite .doc-lecture .fz-nav>button{grid-row:2;width:72px;height:72px;min-height:0;border-radius:50%;padding:0;font-size:28px;flex:none}
+  body.kw-activite .doc-lecture .fz-nav>button:first-child{grid-column:1}
+  body.kw-activite .doc-lecture .fz-nav>button:last-child{grid-column:3}
+  body.kw-activite .doc-lecture .fz-nav>button:last-child:not([aria-label]){width:auto;height:auto;min-height:72px;border-radius:22px;padding:10px 18px;font-size:18px;writing-mode:horizontal-tb}
+  body.kw-activite .doc-lecture .fz-nav>button:disabled{opacity:.35}
   body.kw-activite .doc-carte figure{display:flex;flex-direction:column;min-height:0}
   body.kw-activite .doc-carte figure img{flex:1;min-height:0;max-height:none;aspect-ratio:auto;height:100%}
-  body.kw-activite .doc-corps{overflow-y:auto;display:flex;flex-direction:column}
+  body.kw-activite .doc-corps{overflow-y:auto;display:flex;flex-direction:column;padding:clamp(16px,3vh,34px) clamp(18px,2.4vw,40px)}
   body.kw-activite .doc-corps>:first-child{margin-top:auto}
   body.kw-activite .doc-corps>:last-child{margin-bottom:auto}
+  /* Le texte s'adapte à la hauteur de l'écran pour tenir sans barre de défilement */
+  body.kw-activite .doc-corps h2{font-size:clamp(22px,4.4vh,36px);margin-bottom:clamp(6px,1.4vh,14px)}
+  body.kw-activite .doc-corps p{font-size:clamp(15px,2.55vh,20px);line-height:1.55;margin-bottom:clamp(8px,1.6vh,16px)}
+  body.kw-activite .doc-savais{font-size:clamp(14px,2.2vh,17px);padding:clamp(8px,1.4vh,14px) 14px}
 }
 /* Coloriage : le dessin prend la hauteur de l'écran, les outils à côté (ou dessous sur téléphone) */
 .col-toile{width:fit-content;max-width:100%;margin:0 auto}
