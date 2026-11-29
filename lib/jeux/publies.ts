@@ -6,6 +6,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:pete-petard-v3",       // Nouvel an (offert à tous)
   "3d:bouclier-volcan-v2",   // Bouclier volcan
   "3d:mariaz-la-vanille-v2", // M.Edmond Albius
+  "3d:koup-kann-v2",         // Koup Kann (ouvert le 29/11/2026, branché sur les letchis)
   "fusion-pei",              // Fusion péi
   "marche-des-jus",          // Le marché des jus
   "2048-pei",                // 2048 péi
