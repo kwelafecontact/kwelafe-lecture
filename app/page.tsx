@@ -24,6 +24,7 @@ import Agenda from "@/components/Agenda";
 import CarteIle from "@/components/CarteIle";
 import { unites } from "@/lib/apprendre";
 import { zordiDuJour } from "@/lib/zordi";
+import { calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
@@ -131,6 +132,14 @@ export default async function Accueil() {
         <Bienvenue />
 
         <Zordi z={zordiDuJour()} />
+
+        {calendrierOuvert() && (
+          <Link href="/noel" className="bandeau-noel">
+            <span className="bn-num">{Math.min(jourDecembre(), 24)}</span>
+            <span><b>Kalandriyé Kwélafé</b><small>La case du jour vous attend, du 1er au 24 décembre.</small></span>
+            <Ico n="lampion" t={26} />
+          </Link>
+        )}
 
         {arrives.length > 0 && (
           <section className="arrives">
