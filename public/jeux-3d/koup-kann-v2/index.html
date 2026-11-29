@@ -328,8 +328,8 @@ function majChamp(dt) {
   champ.niveau += (cibleChamp() - champ.niveau) * Math.min(1, dt * (phase === 'balance' ? 3 : 1.6));
   const e = meteo.etat;
   champ.uNiveau.value = champ.niveau; champ.uTemps.value = performance.now() / 1000;
-  champ.uAmp.value += ((e === 'averse' ? 0.16 : e === 'nuages' ? 0.07 : 0.035) - champ.uAmp.value) * Math.min(1, dt * 1.5);
-  champ.uPente.value += ((e === 'averse' ? -0.08 : 0) - champ.uPente.value) * Math.min(1, dt * 1.5);
+  champ.uAmp.value += ((e === 'averse' ? 0.17 : e === 'vent' ? 0.14 : e === 'nuages' ? 0.07 : 0.035) - champ.uAmp.value) * Math.min(1, dt * 1.5);
+  champ.uPente.value += ((e === 'averse' ? -0.09 : e === 'vent' ? -0.06 : 0) - champ.uPente.value) * Math.min(1, dt * 1.5);
 }
 
 // ---------------------------------------------------------------- particules (copeaux, jus, poussière)
@@ -410,7 +410,7 @@ try { sonCoupe = localStorage.getItem('kk2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('kk2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('kk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant', 'aspire', 'absorbe', 'tink', 'pluie', 'tonnerre', 'balance', 'caisse', 'oiseau', 'roche', 'plante'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant', 'aspire', 'absorbe', 'tink', 'pluie', 'tonnerre', 'balance', 'caisse', 'oiseau', 'roche', 'plante', 'vent'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -815,22 +815,29 @@ function lancerBalance() {
 }
 // ---------------------------------------------------------------- météo dynamique (lot 1 : soleil, nuages, averse)
 const meteo = { etat: 'soleil', vers: null, t: 99, lum: 1, pluie: 0, src: null, gain: null };
-const METEO_TXT = { soleil: '☀ Soleil', nuages: '☁ Nuages', averse: '🌧 Averse' };
+const METEO_TXT = { soleil: '☀ Soleil', nuages: '☁ Nuages', vent: '💨 Coup de vent', averse: '🌧 Pluie et vent' };
+// le mauvais temps s'installe : il dure plus longtemps que les éclaircies
+const DUREE_METEO = { soleil: [8, 12], nuages: [8, 12], vent: [12, 18], averse: [15, 24] };
+const SUITE_METEO = { soleil: [['nuages', 0.6], ['vent', 0.25]], nuages: [['averse', 0.65], ['vent', 0.2]], vent: [['averse', 0.5], ['nuages', 0.3]], averse: [['vent', 0.45], ['nuages', 0.55]] };
+function meteoSuivante(e) { let r = Math.random(); for (const [n, p] of SUITE_METEO[e]) { if (r < p) return n; r -= p; } return 'soleil'; }
+const dureeMeteo = e => { const [a, b] = DUREE_METEO[e]; return rnd(a, b) * (calme() && (e === 'averse' || e === 'vent') ? 0.7 : 1); };
 function majMeteo(dt) {
   const actif = etat === 'jeu' && (phase === 'pousse' || phase === 'actif' || phase === 'speciales');
   if (actif) {
     meteo.t -= dt;
-    if (!meteo.vers && meteo.t < 3.2 && meteo.t > 0) { const e = meteo.etat; meteo.vers = e === 'soleil' ? (Math.random() < 0.55 ? 'nuages' : 'soleil') : e === 'nuages' ? (Math.random() < (calme() ? 0.4 : 0.6) ? 'averse' : 'soleil') : 'nuages'; if (meteo.vers === e) { meteo.vers = null; meteo.t = rnd(5, 8); } }
-    if (meteo.t <= 0 && meteo.vers) { meteo.etat = meteo.vers; meteo.vers = null; meteo.t = meteo.etat === 'averse' ? rnd(5, calme() ? 6 : 9) : rnd(6, 10); if (meteo.etat === 'averse') { bandeau('Averse ! Coupe vite les cannes mûres', 2); if (Math.random() < 0.35) sfx('tonnerre', 0.5); } }
+    if (!meteo.vers && meteo.t < 3.2 && meteo.t > 0) { const e = meteo.etat; meteo.vers = meteoSuivante(e); if (meteo.vers === e) { meteo.vers = null; meteo.t = dureeMeteo(e); } }
+    if (meteo.t <= 0 && meteo.vers) { meteo.etat = meteo.vers; meteo.vers = null; meteo.t = dureeMeteo(meteo.etat); if (meteo.etat === 'averse') { bandeau('Pluie et vent ! Coupe vite les cannes mûres', 2); if (Math.random() < 0.5) sfx('tonnerre', 0.5); } else if (meteo.etat === 'vent') bandeau('Coup de vent sur le champ', 1.8); }
+    if (meteo.etat === 'averse' && Math.random() < dt * 0.06) sfx('tonnerre', 0.35, rnd(0.85, 1.1));
     if (phase === 'actif' && meteo.etat === 'averse' && sais) sais.pluieCoupe = Math.min(1.5, sais.pluieCoupe + dt * 0.05);
   } else if (etat !== 'jeu' || PHASES_SAISON.includes(phase) && phase !== 'pousse') { meteo.etat = 'soleil'; meteo.vers = null; }
-  const lumC = { soleil: 1, nuages: 0.74, averse: 0.6 }[meteo.etat], pluieC = meteo.etat === 'averse' ? 1 : 0;
+  const lumC = { soleil: 1, nuages: 0.74, vent: 0.82, averse: 0.58 }[meteo.etat], pluieC = meteo.etat === 'averse' ? 1 : 0;
   meteo.lum += (lumC - meteo.lum) * Math.min(1, dt * 1.2); meteo.pluie += (pluieC - meteo.pluie) * Math.min(1, dt * 1.5);
   planFond.material.color.setScalar(meteo.lum); matsCanne.forEach(m => m.color.setScalar(0.35 + 0.65 * meteo.lum)); matTouffe.color.setScalar(0.4 + 0.6 * meteo.lum);
   const chip = $('meteoChip'); chip.textContent = METEO_TXT[meteo.etat] + (meteo.vers && meteo.vers !== meteo.etat ? '  ·  ' + METEO_TXT[meteo.vers].split(' ')[0] + ' dans ' + Math.max(1, Math.ceil(meteo.t)) + ' s' : '');
   chip.classList.toggle('on', etat === 'jeu' && !PHASES_SAISON.includes(phase) || phase === 'pousse');
   dessinerPluie(dt);
   // la pluie s'entend, et laisse des gouttes sur l'écran
+  if (actx && SFX.vent) { if (!meteo.ventSrc) { meteo.ventSrc = actx.createBufferSource(); meteo.ventSrc.buffer = SFX.vent; meteo.ventSrc.loop = true; meteo.ventGain = actx.createGain(); meteo.ventGain.gain.value = 0; meteo.ventSrc.connect(meteo.ventGain).connect(fxG); meteo.ventSrc.start(); } const vC = meteo.etat === 'vent' ? 0.5 : meteo.etat === 'averse' ? 0.32 : 0; meteo.ventGain.gain.value += (vC - meteo.ventGain.gain.value) * Math.min(1, dt * 1.2); }
   if (actx && SFX.pluie) { if (!meteo.src) { meteo.src = actx.createBufferSource(); meteo.src.buffer = SFX.pluie; meteo.src.loop = true; meteo.gain = actx.createGain(); meteo.gain.gain.value = 0; meteo.src.connect(meteo.gain).connect(fxG); meteo.src.start(); } meteo.gain.gain.value = meteo.pluie * 0.55; }
   if (meteo.pluie > 0.4 && Math.random() < dt * 9 * meteo.pluie) ajouterGoutte(rnd(0, W), rnd(0, H * 0.8), rnd(4, 9));
 }
@@ -960,7 +967,7 @@ function boucle() {
     if (o.type === 'canne') {
       const cible = sol - 0.05, depart = sol - o.haut;
       if (o.t < o.monte) o.obj.position.y = depart + (cible - depart) * (1 - Math.pow(1 - o.t / o.monte, 3));
-      else if (o.t < o.monte + o.reste) { o.obj.position.y = cible; o.obj.rotation.z = Math.sin(o.t * 2 + o.n) * 0.03; }
+      else if (o.t < o.monte + o.reste) { o.obj.position.y = cible; o.obj.rotation.z = Math.sin(o.t * 2 + o.n) * 0.03 * (meteo.etat === 'averse' ? 3 : meteo.etat === 'vent' ? 3.5 : 1) + (meteo.etat === 'averse' ? -0.04 : meteo.etat === 'vent' ? -0.03 : 0); }
       else { o.obj.position.y -= dl * o.haut / 0.45; if (o.obj.position.y < depart) { o.vivant = false; scene.remove(o.obj); if (etat === 'jeu') { if (o.boss) { if (boss) boss.ratees++; } else if (!calme()) { son.rate(); serie = 0; popup('Ratée !', new THREE.Vector3(o.obj.position.x, sol + 0.6, 0), 'aie'); perdreVie(); } } } }
     } else if (o.type === 'letchi') {
       o.vy -= 6.5 * dl; o.obj.position.y += o.vy * dl; o.lp.maj(dt);
