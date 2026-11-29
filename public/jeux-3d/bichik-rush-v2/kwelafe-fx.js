@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.4 Nèt
+ * KwFX — Directeur d'effets Kwélafé  v4.4.1 Nèt
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -112,7 +112,8 @@
  *   fx.evenement('combo', { n: 4, x, y })      // plusieurs cibles d'un seul geste
  *   fx.megaLumieres({ z: 3 })                  // place les calques de lumière sous l'interface du jeu
  *
- * Rivière vue de dessus (venue de Bichik Rush v4, intégrée en v4.2 ; lit de rochers de basalte en v4.4.1) :
+ * Rivière vue de dessus (venue de Bichik Rush v4, intégrée en v4.2) :
+ *   v4.4.1 : lit de rochers de basalte (gros rochers, galets, petits galets dans les creux), par défaut. fx.riviere({ lit: 'rochers' | 'galets' }) ; riv.lit('galets') pour l'ancien lit
  *   const riv = fx.riviere({ decor: 'decor.webp' }) ; riv.onde(x, y, .6) ; riv.sillage(x1, y1, x2, y2) ; riv.obstacles([{ x, y, r }]) ; riv.crue(1, 3500) ; riv.ambiance('matin' | 'jour' | 'soir' | 'nuit')
  *
  * Nouveautés v4.2 « Lamèr » (la mer et la nuit, pour les jeux three.js) :
@@ -6127,7 +6128,7 @@
    * 8. API PUBLIQUE
    * ==================================================================== */
   var KwFX = {
-    version: '4.4', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.4.1', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6169,7 +6170,7 @@
     'precision highp float;',
     'uniform vec2 uRes; uniform float uT; uniform sampler2D uDecor; uniform sampler2D uOnde; uniform vec4 uCover; uniform float uDecorOk;',
     'uniform vec2 uFlow; uniform float uCur; uniform vec3 uSun; uniform vec3 uPeu; uniform vec3 uProf; uniform vec3 uCiel; uniform float uTrouble; uniform float uBrume; uniform float uExpo;',
-    'uniform vec4 uObs[12]; uniform vec2 uTexel;',
+    'uniform vec4 uObs[12]; uniform vec2 uTexel; uniform float uLit;',
     'float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     'float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }',
     'float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(7.1, 3.7); a *= 0.5; } return s; }',
@@ -6194,13 +6195,19 @@
     '  float l = clamp(dot(n, normalize(vec3(-0.5, 0.55, 0.68))), 0.0, 1.0);',
     '  c *= 0.18 + 1.15 * l; c += pow(l, 18.0) * 0.22 * dome; c *= 0.55 + 0.45 * smoothstep(0.0, 0.35, hm);',
     '  return vec4(c, smoothstep(0.0, 0.08, hm)); }',
-    'vec3 lit(vec2 p) {',
+    'vec3 litRochers(vec2 p) {',
     '  p *= max(1.0, 1.6 * uRes.y / uRes.x);',   // en portrait, les rochers gardent une taille juste par rapport à la largeur de la rivière
     '  vec4 pet = roche(p * 22.0, 8.9, 1.0, 0.62), moy = roche(p * 10.0 + vec2(1.1, 5.9), 4.2, 0.8, 0.5), gros = roche(p * 4.4 + vec2(3.7, 1.3), 1.7, 0.55, 0.46);',
     '  vec3 c = mix(vec3(0.07, 0.075, 0.07), pet.rgb, pet.a);',
     '  c = mix(c * 0.7, moy.rgb, moy.a);',
     '  c = mix(c * 0.6, gros.rgb, gros.a);',
     '  return c * 1.35; }',
+    'vec3 litGalets(vec2 p) {',
+    '  vec2 g = p * 17.0; vec2 i = floor(g), f = fract(g); float md = 8.0; vec2 mid = i;',
+    '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 b = vec2(float(x), float(y)); vec2 r = b + vec2(hash(i + b), hash(i + b + 7.7)) - f; float d = dot(r, r); if (d < md) { md = d; mid = i + b; } }',
+    '  float h1 = hash(mid); vec3 col = mix(vec3(0.46, 0.41, 0.31), vec3(0.18, 0.2, 0.19), h1); col = mix(col, vec3(0.68, 0.6, 0.45), step(0.82, hash(mid + 3.3)));',
+    '  col *= 0.5 + 0.7 * (1.0 - smoothstep(0.0, 0.62, sqrt(md))); col = mix(col, vec3(0.7, 0.64, 0.5), fbm(p * 2.2) * 0.35); return col; }',
+    'vec3 lit(vec2 p) { return uLit > 0.5 ? litRochers(p) : litGalets(p); }',
     'float caus(vec2 p) { vec2 uv = mod(p * 6.28318 * 0.9, 6.28318) - 250.0; vec2 i = uv; float c = 1.0; float inten = 0.005; float tt = uT * 0.5 + 23.0;',
     '  for (int n = 0; n < 4; n++) { float t2 = tt * (1.0 - (3.5 / float(n + 1))); i = uv + vec2(cos(t2 - i.x) + sin(t2 + i.y), sin(t2 - i.y) + cos(t2 + i.x)); c += 1.0 / length(vec2(uv.x / (sin(i.x + t2) / inten), uv.y / (cos(i.y + t2) / inten))); }',
     '  c /= 4.0; c = 1.17 - pow(c, 1.4); return clamp(pow(abs(c), 8.0), 0.0, 1.0); }',
@@ -6217,8 +6224,8 @@
     '  vec2 off = n.xy * (0.05 + 0.04 * (1.0 - depth)) ; vec3 bed = lit(p + off + uFlow * 0.0);',
     '  vec3 wcol = mix(uPeu, uProf, depth * 0.88);',
     '  float clair = mix(0.95, 0.55, depth);',
-    '  vec3 col = mix(wcol, bed * mix(vec3(1.0), uPeu * 1.3, 0.22), mix(0.96, 0.72, depth));',
-    '  col += caus(p + off * 2.0) * vec3(0.5, 0.75, 0.62) * (1.0 - depth * 0.65) * (0.35 + uSun.z * 1.3);',
+    '  vec3 col = uLit > 0.5 ? mix(wcol, bed * mix(vec3(1.0), uPeu * 1.3, 0.22), mix(0.96, 0.72, depth)) : mix(wcol, bed * uPeu * 1.7, clair * 0.7);',
+    '  col += caus(p + off * 2.0) * mix(vec3(0.55, 0.85, 0.75) * (0.6 + uSun.z * 2.2), vec3(0.5, 0.75, 0.62) * (0.35 + uSun.z * 1.3), uLit) * (1.0 - depth * 0.65);',
     '  float foam = 0.0; float shade = 0.0;',
     '  for (int i = 0; i < 12; i++) { vec4 o = uObs[i]; if (o.z > 0.0) { vec2 q = p - o.xy; float d = length(q) - o.z;',
     '    float ring = smoothstep(0.075, 0.0, d); foam += ring * (0.45 + 0.55 * noise(p * 26.0 + vec2(0.0, uT * 1.6)));',
@@ -6252,7 +6259,7 @@
     c.style.cssText = 'position:' + (plein ? 'fixed' : 'absolute') + ';left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:' + (o.z == null ? 0 : o.z) + ';background:#0b6a78';
     cont.insertBefore(c, cont.firstChild);
     var gl = null; try { gl = c.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: !!o.test, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
-    var vide = { onde: function () { }, sillage: function () { }, obstacles: function () { }, crue: function () { }, ambiance: function () { return vide; }, palette: function () { return vide; }, courant: function () { return vide; }, brume: function () { return vide; }, decor: function () { return vide; }, echelle: function () { return vide; }, etat: function () { return { webgl: false }; }, arreter: function () { c.remove(); } };
+    var vide = { lit: function () { return vide; }, onde: function () { }, sillage: function () { }, obstacles: function () { }, crue: function () { }, ambiance: function () { return vide; }, palette: function () { return vide; }, courant: function () { return vide; }, brume: function () { return vide; }, decor: function () { return vide; }, echelle: function () { return vide; }, etat: function () { return { webgl: false }; }, arreter: function () { c.remove(); } };
     if (!gl) { this._riv = vide; return vide; }
     function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { if (global.console) console.warn('KwFX rivière :', gl.getShaderInfoLog(s)); return null; } return s; }
     var vs = shader(gl.VERTEX_SHADER, RIV_VS), fs = shader(gl.FRAGMENT_SHADER, RIV_FS), pg = gl.createProgram();
@@ -6260,14 +6267,14 @@
     gl.attachShader(pg, vs); gl.attachShader(pg, fs); gl.linkProgram(pg); gl.useProgram(pg);
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(pg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['uRes', 'uT', 'uDecor', 'uOnde', 'uCover', 'uDecorOk', 'uFlow', 'uCur', 'uSun', 'uPeu', 'uProf', 'uCiel', 'uTrouble', 'uBrume', 'uExpo', 'uObs', 'uTexel'].forEach(function (k) { U[k] = gl.getUniformLocation(pg, k); });
+    var U = {}; ['uRes', 'uT', 'uDecor', 'uOnde', 'uCover', 'uDecorOk', 'uFlow', 'uCur', 'uSun', 'uPeu', 'uProf', 'uCiel', 'uTrouble', 'uBrume', 'uExpo', 'uObs', 'uTexel', 'uLit'].forEach(function (k) { U[k] = gl.getUniformLocation(pg, k); });
     function tex(unit) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
     var tDecor = tex(0), tOnde = tex(1);
     gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
     gl.uniform1i(U.uDecor, 0); gl.uniform1i(U.uOnde, 1);
 
     var R = { actif: true, t: 0, dpr: 1, L: 1, H: 1, ech: o.echelle || (global.innerWidth < 600 ? 0.5 : 0.7), echMax: o.echelle || (global.innerWidth < 600 ? 0.6 : 0.85), ema: 16, dernier: 0, derEch: 0,
-      courant: o.courant == null ? 0.35 : o.courant, flow: 0.35, trouble: 0, troubleC: 0, tCrue: 0, brume: 0, brumeC: 0, expo: 1, decorOk: 0, imgA: 1, obs: new Float32Array(48), GW: 64, GH: 96, A: null, B: null, bytes: null };
+      courant: o.courant == null ? 0.35 : o.courant, lit: o.lit === 'galets' ? 0 : 1, flow: 0.35, trouble: 0, troubleC: 0, tCrue: 0, brume: 0, brumeC: 0, expo: 1, decorOk: 0, imgA: 1, obs: new Float32Array(48), GW: 64, GH: 96, A: null, B: null, bytes: null };
     var pal = { peu: RIV_AMBIANCES.jour.peu.slice(), profond: RIV_AMBIANCES.jour.profond.slice(), ciel: RIV_AMBIANCES.jour.ciel.slice() }, palC = { peu: pal.peu.slice(), profond: pal.profond.slice(), ciel: pal.ciel.slice() };
     function rgbN(h) { var v = versRgb(h); return [v[0] / 255, v[1] / 255, v[2] / 255]; }
     function grille() { R.GW = 64; R.GH = borne(Math.round(R.GW * R.H / R.L), 40, 150); R.A = new Float32Array(R.GW * R.GH); R.B = new Float32Array(R.GW * R.GH); R.bytes = new Uint8Array(R.GW * R.GH); }
@@ -6334,7 +6341,7 @@
       gl.uniform3f(U.uSun, Math.cos(a), -Math.sin(a), lu.force == null ? 0.3 : lu.force);
       gl.uniform3f(U.uPeu, palC.peu[0], palC.peu[1], palC.peu[2]); gl.uniform3f(U.uProf, palC.profond[0], palC.profond[1], palC.profond[2]); gl.uniform3f(U.uCiel, palC.ciel[0], palC.ciel[1], palC.ciel[2]);
       gl.uniform1f(U.uTrouble, R.trouble); gl.uniform1f(U.uBrume, R.brumeC); gl.uniform1f(U.uExpo, R.expoC);
-      gl.uniform4fv(U.uObs, R.obs); gl.uniform2f(U.uTexel, 1 / R.GW, 1 / R.GH);
+      gl.uniform4fv(U.uObs, R.obs); gl.uniform2f(U.uTexel, 1 / R.GW, 1 / R.GH); gl.uniform1f(U.uLit, R.lit);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     var api = {
@@ -6343,7 +6350,7 @@
       ambiance: function (nom) { var a = RIV_AMBIANCES[nom] || RIV_AMBIANCES.jour; pal.peu = a.peu.slice(); pal.profond = a.profond.slice(); pal.ciel = a.ciel.slice(); R.brume = a.brume; R.expo = a.expo; if (self.heure) try { self.heure(nom === 'jour' ? 'midi' : nom); } catch (e) { } return api; },
       palette: function (p) { if (p.peu) pal.peu = rgbN(p.peu); if (p.profond) pal.profond = rgbN(p.profond); if (p.ciel) pal.ciel = rgbN(p.ciel); return api; },
       courant: function (v) { R.courant = v; return api; }, brume: function (v) { R.brume = borne(v, 0, 1); return api; },
-      decor: function (src) { charge(src); return api; }, echelle: function (v) { R.ech = R.echMax = v; redim(); return api; },
+      decor: function (src) { charge(src); return api; }, lit: function (nom) { R.lit = nom === 'galets' ? 0 : 1; return api; }, echelle: function (v) { R.ech = R.echMax = v; redim(); return api; },
       etat: function () { return { webgl: true, echelle: +R.ech.toFixed(2), msImage: +R.ema.toFixed(1), decor: !!R.decorOk, trouble: +R.trouble.toFixed(2) }; },
       redimensionner: redim,
       arreter: function () { R.actif = false; cancelAnimationFrame(R.raf); global.removeEventListener('resize', redim); c.remove(); }
