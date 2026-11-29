@@ -99,7 +99,7 @@ export default function SavoirsEnfants() {
     <div className="sv-fiche" style={{ ["--c" as any]: s.couleur }}>
       <div className="sv-haut">{retour}<span>{s.emoji} {s.titre}</span><span>{i + 1} / {s.fiches.length}</span></div>
       <div className="sv-carte">
-        <div className="sv-emoji">{f.emoji}</div>
+        <div className="sv-emoji">{f.illu ? <img src={f.illu} alt="" loading="lazy" /> : f.emoji}</div>
         <h2>{f.titre}</h2>
         <p>{f.texte}</p>
         <BoutonEcouter texte={`${f.titre}. ${f.texte}`} />

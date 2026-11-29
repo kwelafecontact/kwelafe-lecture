@@ -1250,6 +1250,7 @@ html[data-animations="non"] *{animation:none!important;transition:none!important
 .sv-carte h2{font-family:var(--titre);color:var(--c);margin:6px 0}
 .sv-carte p{font-size:19px;line-height:1.6;text-align:left}
 .sv-emoji{font-size:84px;line-height:1.1}
+.sv-emoji img{display:block;margin:0 auto;width:134px;height:134px;object-fit:contain}
 .pz-niveaux{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
 .pz-niveaux button{padding:10px 16px;border-radius:999px;border:2px solid #ddd;background:#fff;font-weight:800;cursor:pointer}
 .pz-niveaux button.sel{background:#9d4edd;color:#fff;border-color:#9d4edd}
@@ -1750,6 +1751,8 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .pc-mascotte img{width:58px;height:58px}
 
 @media(max-height:900px){
+  .sv-emoji{font-size:62px}
+  .sv-emoji img{width:100px;height:100px}
   .ce-entete{padding:10px 14px;margin-bottom:10px}
   .ce-entete img{width:64px;height:58px}
   .ce-entete h1{font-size:23px;margin:2px 0}

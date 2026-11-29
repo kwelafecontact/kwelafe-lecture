@@ -2,7 +2,7 @@
 // Sources : OVPF, Parc national, DEAL Réunion (Liste rouge UICN), SEOR, sites des musées.
 export type PhotoDoc = { src: string; auteur: string; licence: string; page: string };
 /** Une fiche : soit une petite fiche à emoji, soit une carte documentaire avec photo et « Le savais-tu ? ». */
-export type Fiche = { emoji?: string; titre: string; texte: string; savais?: string; photo?: PhotoDoc };
+export type Fiche = { emoji?: string; illu?: string; titre: string; texte: string; savais?: string; photo?: PhotoDoc };
 export type Question = { q: string; choix: string[]; ok: number };
 export type Savoir = { id: string; titre: string; emoji: string; couleur: string; intro: string; fiches: Fiche[]; quiz: Question[] };
 
@@ -11,12 +11,12 @@ export const SAVOIRS: Savoir[] = [
     id: "volcan", titre: "Le volcan", emoji: "🌋", couleur: "#d6332a",
     intro: "La Réunion est née de volcans. L'un d'eux est encore bien réveillé !",
     fiches: [
-      { emoji: "🔥", titre: "Le Piton de la Fournaise", texte: "C'est le volcan actif de l'île. Son sommet monte à 2 632 mètres. C'est l'un des volcans les plus actifs du monde : il a connu plus de 200 éruptions en 350 ans." },
-      { emoji: "🌊", titre: "Une lave qui coule", texte: "Ses éruptions sont surtout « effusives » : la lave est très chaude et coule comme une rivière de feu, au lieu d'exploser très fort." },
-      { emoji: "🧱", titre: "L'Enclos Fouqué", texte: "Presque toutes les éruptions (environ 97 sur 100) se passent dans une grande cuvette autour du sommet, l'Enclos Fouqué. Les maisons sont donc rarement touchées." },
-      { emoji: "🔭", titre: "Surveillé jour et nuit", texte: "Des scientifiques de l'Observatoire volcanologique du Piton de la Fournaise écoutent le volcan avec des appareils. Ils préviennent avant une éruption." },
-      { emoji: "🏔️", titre: "Le Piton des Neiges", texte: "C'est le plus haut sommet de l'île, à plus de 3 000 mètres. Ce vieux volcan s'est endormi il y a très longtemps. Les trois cirques l'entourent : Mafate, Cilaos et Salazie." },
-      { emoji: "🏛️", titre: "La Cité du Volcan", texte: "À Bourg-Murat, la Cité du Volcan est un musée pour découvrir, en jouant, comment fonctionne l'intérieur de la Terre." },
+      { emoji: "🔥", illu: "/pictos/savoirs/piton-fournaise.webp", titre: "Le Piton de la Fournaise", texte: "C'est le volcan actif de l'île. Son sommet monte à 2 632 mètres. C'est l'un des volcans les plus actifs du monde : il a connu plus de 200 éruptions en 350 ans." },
+      { emoji: "🌊", illu: "/pictos/savoirs/lave-coule.webp", titre: "Une lave qui coule", texte: "Ses éruptions sont surtout « effusives » : la lave est très chaude et coule comme une rivière de feu, au lieu d'exploser très fort." },
+      { emoji: "🧱", illu: "/pictos/savoirs/enclos-fouque.webp", titre: "L'Enclos Fouqué", texte: "Presque toutes les éruptions (environ 97 sur 100) se passent dans une grande cuvette autour du sommet, l'Enclos Fouqué. Les maisons sont donc rarement touchées." },
+      { emoji: "🔭", illu: "/pictos/savoirs/observatoire.webp", titre: "Surveillé jour et nuit", texte: "Des scientifiques de l'Observatoire volcanologique du Piton de la Fournaise écoutent le volcan avec des appareils. Ils préviennent avant une éruption." },
+      { emoji: "🏔️", illu: "/pictos/savoirs/piton-neiges.webp", titre: "Le Piton des Neiges", texte: "C'est le plus haut sommet de l'île, à plus de 3 000 mètres. Ce vieux volcan s'est endormi il y a très longtemps. Les trois cirques l'entourent : Mafate, Cilaos et Salazie." },
+      { emoji: "🏛️", illu: "/pictos/savoirs/cite-volcan.webp", titre: "La Cité du Volcan", texte: "À Bourg-Murat, la Cité du Volcan est un musée pour découvrir, en jouant, comment fonctionne l'intérieur de la Terre." },
     ],
     quiz: [
       { q: "Comment s'appelle le volcan actif de La Réunion ?", choix: ["Le Piton des Neiges", "Le Piton de la Fournaise", "Le Grand Bénare"], ok: 1 },
@@ -31,12 +31,12 @@ export const SAVOIRS: Savoir[] = [
     id: "biodiversite", titre: "Les animaux de l'île", emoji: "🦎", couleur: "#2e9d4f",
     intro: "Certains animaux vivent ici et nulle part ailleurs dans le monde. On dit qu'ils sont endémiques.",
     fiches: [
-      { emoji: "🐦", titre: "Le tuit-tuit", texte: "Ce petit oiseau gris ne vit qu'à La Réunion, dans la forêt de la Roche Écrite. Il est en danger, à cause des rats et des chats qui mangent ses œufs." },
+      { emoji: "🐦", illu: "/pictos/savoirs/tuit-tuit.webp", titre: "Le tuit-tuit", texte: "Ce petit oiseau gris ne vit qu'à La Réunion, dans la forêt de la Roche Écrite. Il est en danger, à cause des rats et des chats qui mangent ses œufs." },
       { emoji: "🦎", titre: "Le gecko vert de Manapany", texte: "Vert pomme avec des taches rouges, il vit dans le sud de l'île. Il est en danger critique : il a besoin qu'on protège les plantes où il habite." },
-      { emoji: "🦅", titre: "Le papangue", texte: "C'est le seul rapace qui fait son nid à La Réunion. On le voit planer au-dessus des forêts et des champs." },
+      { emoji: "🦅", illu: "/pictos/savoirs/papangue.webp", titre: "Le papangue", texte: "C'est le seul rapace qui fait son nid à La Réunion. On le voit planer au-dessus des forêts et des champs." },
       { emoji: "🕊️", titre: "Le pétrel de Barau", texte: "Il pêche en mer, mais fait son nid tout là-haut, sur le Piton des Neiges, entre 2 700 et 2 900 mètres d'altitude !" },
-      { emoji: "🤍", titre: "Le paille-en-queue", texte: "Oiseau blanc aux deux longues plumes de queue, il fait son nid dans les falaises et les remparts. C'est un symbole de l'île." },
-      { emoji: "🐢", titre: "La tortue verte", texte: "Elle nage dans l'océan autour de l'île. Elle est en danger. À Saint-Leu, Kélonia soigne et fait connaître les tortues marines." },
+      { emoji: "🤍", illu: "/pictos/savoirs/paille-en-queue.webp", titre: "Le paille-en-queue", texte: "Oiseau blanc aux deux longues plumes de queue, il fait son nid dans les falaises et les remparts. C'est un symbole de l'île." },
+      { emoji: "🐢", illu: "/pictos/savoirs/tortue-verte.webp", titre: "La tortue verte", texte: "Elle nage dans l'océan autour de l'île. Elle est en danger. À Saint-Leu, Kélonia soigne et fait connaître les tortues marines." },
     ],
     quiz: [
       { q: "Que veut dire « endémique » ?", choix: ["Qui vit seulement ici", "Qui vole très haut", "Qui mange des fruits"], ok: 0 },
@@ -51,9 +51,9 @@ export const SAVOIRS: Savoir[] = [
     id: "environnement", titre: "Protéger mon île", emoji: "🌿", couleur: "#1f8a7a",
     intro: "Des petits gestes de tous les jours aident la nature de La Réunion.",
     fiches: [
-      { emoji: "🗑️", titre: "Pas de déchets dans les ravines", texte: "Quand il pleut fort, les ravines emportent tout vers la mer. Un déchet jeté dans une ravine finit souvent dans le lagon." },
-      { emoji: "🐠", titre: "Le lagon est fragile", texte: "Les coraux sont des animaux vivants. Dans le lagon, on regarde avec les yeux, sans marcher sur les coraux et sans les toucher." },
-      { emoji: "💡", titre: "Éteindre les lumières", texte: "Chaque année, de jeunes pétrels quittent leur nid la nuit. Les lumières des villes les attirent et les font tomber. Éteindre les lumières inutiles les aide à rejoindre la mer." },
+      { emoji: "🗑️", illu: "/pictos/savoirs/dechets-ravine.webp", titre: "Pas de déchets dans les ravines", texte: "Quand il pleut fort, les ravines emportent tout vers la mer. Un déchet jeté dans une ravine finit souvent dans le lagon." },
+      { emoji: "🐠", illu: "/pictos/savoirs/lagon-fragile.webp", titre: "Le lagon est fragile", texte: "Les coraux sont des animaux vivants. Dans le lagon, on regarde avec les yeux, sans marcher sur les coraux et sans les toucher." },
+      { emoji: "💡", illu: "/pictos/savoirs/eteindre-lumieres.webp", titre: "Éteindre les lumières", texte: "Chaque année, de jeunes pétrels quittent leur nid la nuit. Les lumières des villes les attirent et les font tomber. Éteindre les lumières inutiles les aide à rejoindre la mer." },
       { emoji: "🌱", titre: "Les plantes qui envahissent", texte: "Certaines plantes venues d'ailleurs poussent si vite qu'elles étouffent les plantes de l'île. On plante plutôt des plantes indigènes dans son jardin." },
       { emoji: "🏞️", titre: "Le Parc national", texte: "Une grande partie de l'île est un Parc national. Depuis 2010, les « Pitons, cirques et remparts » sont inscrits au patrimoine mondial de l'UNESCO." },
       { emoji: "💧", titre: "L'eau est précieuse", texte: "On ferme le robinet en se brossant les dents : l'eau douce est précieuse, surtout pendant la saison sèche." },

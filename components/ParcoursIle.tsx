@@ -196,7 +196,7 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
     return (
       <div className="sv-fiche" style={{ ["--c" as any]: s.couleur }}>
         <div className="sv-haut"><button className="col-retour doc-retour" onClick={retour}>← Le chemin</button><span>{s.titre}</span><span>{i + 1} / {s.fiches.length}</span></div>
-        <div className="sv-carte"><div className="sv-emoji">{f.emoji}</div><h2>{f.titre}</h2><p>{f.texte}</p></div>
+        <div className="sv-carte"><div className="sv-emoji">{f.illu ? <img src={f.illu} alt="" loading="lazy" /> : f.emoji}</div><h2>{f.titre}</h2><p>{f.texte}</p></div>
         {nav}
       </div>
     );
