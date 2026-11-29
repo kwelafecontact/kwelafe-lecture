@@ -5,7 +5,9 @@ import { premier, executer } from "./cf";
 import type { Session } from "./session";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
-export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2"]);
+export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2"]);
+/** Les scores n'ont pas la même échelle d'un jeu à l'autre : on les ramène à celle de Koup Koup. */
+const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3 };
 
 const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
 const MAX_PAR_PARTIE = 30;
@@ -27,9 +29,9 @@ type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Ava
 
 const MISSIONS: Mission[][] = [
   [
-    { id: "coupes60", texte: "Fais 60 coupes (fruits ou cannes)", cible: 60, champ: "coupes" },
-    { id: "coupes120", texte: "Fais 120 coupes (fruits ou cannes)", cible: 120, champ: "coupes" },
-    { id: "coupes90", texte: "Fais 90 coupes (fruits ou cannes)", cible: 90, champ: "coupes" },
+    { id: "coupes60", texte: "Réussis 60 gestes (coupes ou fleurs mariées)", cible: 60, champ: "coupes" },
+    { id: "coupes120", texte: "Réussis 120 gestes (coupes ou fleurs mariées)", cible: 120, champ: "coupes" },
+    { id: "coupes90", texte: "Réussis 90 gestes (coupes ou fleurs mariées)", cible: 90, champ: "coupes" },
   ],
   [
     { id: "multi4", texte: "Réussis un Multi ×4 dans Koup Koup", cible: 4, champ: "multi" },
@@ -38,10 +40,10 @@ const MISSIONS: Mission[][] = [
     { id: "score150", texte: "Fais 150 points en une partie", cible: 150, champ: "score" },
   ],
   [
-    { id: "parties3", texte: "Joue 3 parties de Koup Koup ou Koup Kann", cible: 3, champ: "parties" },
-    { id: "precieux2", texte: "Coupe 2 letchis précieux", cible: 2, champ: "precieux" },
-    { id: "parties2", texte: "Joue 2 parties de Koup Koup ou Koup Kann", cible: 2, champ: "parties" },
-    { id: "precieux3", texte: "Coupe 3 letchis précieux", cible: 3, champ: "precieux" },
+    { id: "parties3", texte: "Joue 3 parties de jeux péi", cible: 3, champ: "parties" },
+    { id: "precieux2", texte: "Brise 2 letchis précieux", cible: 2, champ: "precieux" },
+    { id: "parties2", texte: "Joue 2 parties de jeux péi", cible: 2, champ: "parties" },
+    { id: "precieux3", texte: "Brise 3 letchis précieux", cible: 3, champ: "precieux" },
   ],
 ];
 
@@ -160,9 +162,9 @@ export async function etatLetchis(session: Session) {
 const borne = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
 /** Enregistre une partie terminée et calcule les Letchis gagnés. */
-export async function partieLetchis(session: Session, corps: { score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
+export async function partieLetchis(session: Session, corps: { jeu?: unknown; score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
   if (!letchisActifs(session)) return { actif: false as const };
-  const score = borne(corps.score, 100_000), coupes = borne(corps.coupes, 5000), precieux = borne(corps.precieux, 5), multi = borne(corps.multi, 30);
+  const score = Math.round(borne(corps.score, 100_000) / (ECHELLE_SCORE[String(corps.jeu)] || 1)), coupes = borne(corps.coupes, 5000), precieux = borne(corps.precieux, 5), multi = borne(corps.multi, 30);
   const { l, av } = await lire(session.cid);
   const serie = avancerSerie(l);
   const premiere = av.parties === 0 ? 5 : 0;

@@ -92,7 +92,11 @@
   .heureHud { text-align:center; margin-top:2px; font-weight:800; font-size:clamp(14px, 3.4vw, 17px); color:#fff1c8; text-shadow:0 2px 6px rgba(0,0,0,.8); }
   .bandeau { position:fixed; left:50%; transform:translateX(-50%); top:max(150px, calc(env(safe-area-inset-top) + 136px)); padding:6px 20px; border-radius:14px; background:rgba(10,30,10,.62); color:#fff3b0; font-weight:800; font-size:clamp(16px,3.8vw,22px); text-shadow:0 2px 0 #1a3010; pointer-events:none; opacity:0; transition:opacity .3s; white-space:nowrap; z-index:6; }
   .bandeau.on { opacity:1; }
-  #fin { padding-bottom:70px; box-sizing:border-box; }
+  #fin { padding-bottom:96px; box-sizing:border-box; overflow-y:auto; justify-content:safe center; padding-top:62px; }
+  #fin.avec-gains .savoir { display:none; }
+  #fin.avec-gains .gros { font-size:clamp(56px, 13vw, 84px); }
+  #fin.avec-gains .etoiles { font-size:clamp(32px, 8vw, 44px); }
+  #fin.avec-gains #recordFin { display:none; }
   .savoir { margin:10px auto 2px; max-width:440px; padding:12px 16px; border-radius:16px; background:linear-gradient(#f6ecd2, #e8d6a8); color:#3a2410; border:3px solid #7a4e24; text-align:center; }
   .savoir b { display:block; font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:22px; color:#7a3a10; }
   .savoir span { font-weight:600; font-size:clamp(14px, 3.6vw, 17px); line-height:1.3; }
@@ -271,6 +275,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, fissureEcran } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
@@ -334,6 +340,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(0, 0, 14);
+const envBijoutier = environnementBijoutier(THREE, renderer); // reflets du letchi précieux
 const soleil = new THREE.DirectionalLight(0xffe6b0, 2.6); soleil.position.set(4, 8, 9); soleil.castShadow = true;
 soleil.shadow.mapSize.set(PETIT ? 1024 : 2048, PETIT ? 1024 : 2048); soleil.shadow.radius = 5; soleil.shadow.bias = -0.0008; soleil.shadow.normalBias = 0.02;
 Object.assign(soleil.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 }); scene.add(soleil);
@@ -624,7 +631,7 @@ function musique(n) {
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveau - 1) * 0.025), actx.currentTime, 0.5); }
 function chargerSons() {
   if (sonsDemandes || !actx) return; sonsDemandes = true;
-  for (const n of ['mariage-1', 'mariage-2', 'ouvre', 'fane', 'parfait', 'foret', 'musique-calme', 'musique-intense', 'cueille', 'coupe', 'rate', 'combo', 'bonus', 'niveau', 'grand', 'eau', 'vent'])
+  for (const n of ['mariage-1', 'mariage-2', 'ouvre', 'fane', 'parfait', 'foret', 'musique-calme', 'musique-intense', 'cueille', 'coupe', 'rate', 'combo', 'bonus', 'niveau', 'grand', 'eau', 'vent', 'diamant'])
     fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
       sons[n] = d; if (n === musVoulue) musique(n);
       if (n === 'foret') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.45; s.connect(g).connect(fxG); s.start(); } }).catch(() => {});
@@ -886,12 +893,14 @@ function demarrer(m) {
   phase = 'actif'; phaseT = 0; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; stats = {}; prepa = null; $('prepa').classList.remove('on');
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();
+  letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
   majScore(); majVies(); majNiveau(); majBonus(); $('bonus').classList.add('on'); aideTrop = 0;
   if (fx) { fx.regler({ mode: modeFx() }); fx.reinitialiser(); fx.evenement('debut'); }
   $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('lien').classList.add('discret'); $('btnPause').style.display = 'flex';
 }
 function finPartie() {
   if (etat !== 'jeu') return;
+  if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: maries, precieux: precieuxPartie, multi: 0 }); }
   if (enPause) pause(false); $('btnPause').style.display = 'none'; prepa = null; $('prepa').classList.remove('on'); etat = 'fin'; musique('musique-calme'); $('btnFin').style.display = 'none'; $('faitBulle').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on'); $('jauge').classList.remove('on'); jauge = null;
   if (vertJour > 0) { noireGagnee += vertJour * (1 + save.amelio.malle * 0.1) / 4.6 * 0.85; vertJour = 0; }
   const gain = Math.round(noireGagnee); save.noire += gain;
@@ -956,11 +965,55 @@ function cueillir(g) {
   g.etat = 'cueillie'; g.t = 0;
 }
 
+// ---------------------------------------------------------------- letchis précieux (jeton des jeux Kwélafé)
+// Un letchi taillé comme un diamant monte doucement au milieu des lianes : un toucher le brise
+// et ses éclats filent vers l'onglet des letchis. Au moins un par saison, cinq au plus.
+const letchisPrecieux = [], brisures = []; let precieuxPartie = 0, prochainPrecieux = 20;
+const lt = brancherLetchis({ jeu: 'mariaz-la-vanille-v2', THREE, camera, taille: () => ({ W, H }),
+  boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
+  tic: n => jouer('parfait', 0.12, 1.5 + Math.min(0.5, n * 0.01)),
+  etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } });
+function lancerPrecieux() {
+  const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });
+  const x = rnd(-viewW * 0.32, viewW * 0.32);
+  lp.objet.scale.setScalar(0.6); lp.objet.position.set(x, -viewH / 2 - 1, 1.5); lp.objet.traverse(m => { m.renderOrder = 20; }); scene.add(lp.objet);
+  letchisPrecieux.push({ lp, x0: x, t: 0, vivant: true, vy: rnd(1.1, 1.5) });
+}
+function majPrecieux(dt) {
+  if (etat === 'jeu' && phase === 'actif' && !prepa) {
+    prochainPrecieux -= dt;
+    if (prochainPrecieux <= 0 && precieuxPartie + letchisPrecieux.length < 5) { lancerPrecieux(); prochainPrecieux = rnd(28, 45); }
+  }
+  for (let i = letchisPrecieux.length - 1; i >= 0; i--) {
+    const l = letchisPrecieux[i];
+    if (!l.vivant) { letchisPrecieux.splice(i, 1); continue; }
+    l.t += dt; const o = l.lp.objet;
+    o.position.y += l.vy * dt; o.position.x = l.x0 + Math.sin(l.t * 1.3) * 0.5; l.lp.maj(dt);
+    if (o.position.y > viewH / 2 + 1.2 || etat !== 'jeu') { l.vivant = false; l.lp.liberer(); letchisPrecieux.splice(i, 1); }
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+}
+function briserPrecieux(l) {
+  l.vivant = false; const pos = l.lp.objet.position.clone(); l.lp.liberer();
+  precieuxPartie++;
+  if (!jouer('diamant', 1, 1)) son.bonus();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
+  const s = toScreen(pos); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.6 });
+  score += 30; majScore();
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'chaine', '#ffb0cc'), 420);
+}
+if (TEST) window.essaiMZ = { demarrer: () => demarrer('classique'), precieux: () => lancerPrecieux(),
+  brise: () => { audio(); const l = letchisPrecieux.find(x => x.vivant); if (l) briserPrecieux(l); return !!l; },
+  fin: () => { score = 820; maries = 24; finPartie(); } };
+
 // toucher : fleur (anneau), gousse (pointe jaune) ou tache de maladie
 addEventListener('pointerdown', e => {
   if (e.target.closest('.zone-interactive')) return; audio(); if (enPause) return;
   if (etat !== 'jeu') return;
   const px = e.clientX, py = e.clientY, unite = H / viewH;
+  // 0. letchi précieux (le toucher le brise)
+  for (const l of letchisPrecieux) { if (!l.vivant) continue; const s = toScreen(l.lp.objet.position); if (Math.hypot(s.x - px, s.y - py) < unite * 0.85) { briserPrecieux(l); return; } }
   // 1. taches de fusariose
   for (const t of taches) { const s = toScreen(t.obj.position); if (Math.hypot(s.x - px, s.y - py) < unite * 0.55) { t.coupee = true; son.coupe(); score += 15; majScore(); compter('fusariose'); if (fx) fx.evenement('coupe', { x: s.x, y: s.y, couleur: '#5a3412' }); grain(t.obj.position, [0.55, 0.4, 0.2], 18, 1.2, 50); popup('Coupée ! +15', t.obj.position, 'pts', '#e8c890'); return; } }
   // 2. fleurs ouvertes
@@ -990,6 +1043,7 @@ function boucle() {
   }
   if (arret > 0) { arret -= dt; dt *= 0.05; }   // arrêt sur image demandé par KwFX
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
+  majPrecieux(dt);
   if (etat === 'jeu') {
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (frenesie > 0) frenesie -= dt; majBonus();
     const kMatin = phase === 'actif' ? Math.min(1, phaseT / dureePhase()) * 0.92 : phase === 'speciales' ? 0.96 : 1;
