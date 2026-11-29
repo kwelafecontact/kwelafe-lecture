@@ -1,0 +1,233 @@
+// Objectifs de partie à étoiles et « Mon tour de l'île ».
+// Chaque jeu a deux pistes de niveaux : « trankil » et « problèm ». Avant de jouer, le joueur voit
+// l'objectif du niveau ; à la fin, le serveur calcule les étoiles (1, 2 ou 3) à partir des chiffres
+// de la partie. Une étoile suffit pour passer au niveau suivant. Les étoiles de tous les jeux
+// s'additionnent et débloquent, une par une, les 24 communes du tour de l'île.
+// Rien ne se perd : pas de minuteur, pas de niveau qui redescend.
+import { executer, tous } from "./cf";
+import { JEUX_PUBLIES } from "./jeux/publies";
+import { fiche } from "./jeux/catalogue";
+
+export type Mode = "trankil" | "probleme";
+type Champ = "score" | "coupes" | "precieux" | "multi";
+type Type = { champ: Champ; libelle: string; base: [number, number, number]; max?: number };
+
+/** Les objectifs de chaque jeu, par piste. Les niveaux tournent sur cette liste et la cible grandit peu à peu. */
+const PISTES: Record<string, Record<Mode, Type[]>> = {
+  "koup-koup": {
+    trankil: [
+      { champ: "coupes", libelle: "Coupe des fruits péi", base: [25, 45, 70] },
+      { champ: "precieux", libelle: "Brise des letchis précieux", base: [1, 2, 3], max: 3 },
+      { champ: "coupes", libelle: "Remplis ton panier de fruits", base: [30, 55, 85] },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Fais des points", base: [40, 90, 150] },
+      { champ: "multi", libelle: "Réussis un gros Multi (plusieurs fruits d'un geste)", base: [3, 4, 5], max: 9 },
+      { champ: "coupes", libelle: "Coupe des fruits sans t'arrêter", base: [25, 45, 70] },
+    ],
+  },
+  "koup-kann-v2": {
+    trankil: [
+      { champ: "coupes", libelle: "Coupe des cannes", base: [15, 40, 80] },
+      { champ: "coupes", libelle: "Remplis le cachalot de cannes", base: [20, 45, 90] },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Livre du sucre à l'usine (points)", base: [40, 150, 400] },
+      { champ: "coupes", libelle: "Coupe des cannes", base: [15, 40, 80] },
+    ],
+  },
+};
+
+export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
+
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann" };
+
+// ------------------------------------------------------------------ étoiles des jeux 2D
+// Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,
+// rangées dans scores_jeux.donnees.etoiles (clés « 3 » en trankil, « p3 » en problèm).
+// Elles comptent aussi pour le tour de l'île.
+export const JEUX_2D_ETOILES = [...JEUX_PUBLIES].filter((id) => !id.startsWith("3d:") && (fiche(id)?.id));
+
+/** Somme des étoiles d'un objet { "1": 3, "p2": 1, … } (valeurs bornées de 0 à 3). */
+export function sommeEtoiles(donnees: unknown): number {
+  const e = (donnees && typeof donnees === "object" ? (donnees as { etoiles?: unknown }).etoiles : null) as Record<string, unknown> | null;
+  if (!e || typeof e !== "object") return 0;
+  let s = 0, n = 0;
+  for (const [k, v] of Object.entries(e)) {
+    if (!/^p?\d{1,3}$/.test(k) || ++n > 120) continue;
+    s += Math.max(0, Math.min(3, Math.round(Number(v) || 0)));
+  }
+  return s;
+}
+
+async function etoiles2D(cid: string): Promise<{ jeu: string; nom: string; etoiles: number }[]> {
+  if (!JEUX_2D_ETOILES.length) return [];
+  const rs = await tous<{ jeu: string; donnees: string }>(
+    `SELECT jeu, donnees FROM scores_jeux WHERE client_id = ? AND jeu IN (${JEUX_2D_ETOILES.map(() => "?").join(",")})`, cid, ...JEUX_2D_ETOILES
+  ).catch(() => [] as { jeu: string; donnees: string }[]);
+  return rs.map((r) => {
+    let d: unknown = {}; try { d = JSON.parse(r.donnees || "{}"); } catch { /* données illisibles */ }
+    return { jeu: r.jeu, nom: fiche(r.jeu)?.titre || r.jeu, etoiles: sommeEtoiles(d) };
+  });
+}
+const total2D = async (cid: string) => (await etoiles2D(cid)).reduce((s, j) => s + j.etoiles, 0);
+
+const GAIN_ETOILE = 3;           // letchis par nouvelle étoile, niveaux 1 à 12
+const GAIN_ETOILE_APRES = 1;     // au-delà du niveau 12
+const GAIN_COMMUNE = 15;
+
+/** Arrondi lisible : 37 → 35, 143 → 140, 4 → 4. */
+function joli(n: number): number {
+  if (n < 10) return Math.max(1, Math.round(n));
+  if (n < 50) return Math.round(n / 5) * 5;
+  return Math.round(n / 10) * 10;
+}
+
+export type Objectif = { jeu: string; mode: Mode; niveau: number; champ: Champ; libelle: string; cibles: [number, number, number] };
+
+/** L'objectif du niveau n d'une piste : 60 % de la cible de base au niveau 1, puis +12 % par niveau. */
+export function objectifNiveau(jeu: string, mode: Mode, niveau: number): Objectif | null {
+  const types = PISTES[jeu]?.[mode];
+  if (!types) return null;
+  const t = types[(niveau - 1) % types.length];
+  const f = 0.6 + 0.12 * (niveau - 1);
+  let cibles = t.base.map((b) => joli(b * f)) as [number, number, number];
+  if (t.max) cibles = cibles.map((c, i) => Math.min(c, t.max! - 2 + i)) as [number, number, number];
+  // toujours trois marches distinctes
+  if (cibles[1] <= cibles[0]) cibles[1] = cibles[0] + 1;
+  if (cibles[2] <= cibles[1]) cibles[2] = cibles[1] + 1;
+  return { jeu, mode, niveau, champ: t.champ, libelle: t.libelle, cibles };
+}
+
+// ------------------------------------------------------------------ Mon tour de l'île
+export type Commune = { id: string; nom: string; region: string; fait: string };
+
+/** Les 24 communes, dans l'ordre du tour : on part de l'Est (Koup Kann) et on fait le tour de l'île. */
+export const COMMUNES: Commune[] = [
+  { id: "saint-andre", nom: "Saint-André", region: "Est", fait: "Le temple du Colosse et la fête de Dipavali y font vivre l'héritage indien de l'île." },
+  { id: "bras-panon", nom: "Bras-Panon", region: "Est", fait: "C'est la capitale de la vanille : on la fait sécher et masser pendant des mois." },
+  { id: "saint-benoit", nom: "Saint-Benoît", region: "Est", fait: "À l'embouchure de la rivière des Marsouins, on pêche les bichiques à la vouve." },
+  { id: "sainte-rose", nom: "Sainte-Rose", region: "Est", fait: "En 1977, la lave s'est arrêtée à la porte de l'église Notre-Dame-des-Laves." },
+  { id: "plaine-des-palmistes", nom: "La Plaine-des-Palmistes", region: "Est", fait: "La route des Plaines la traverse, au pied de la forêt de Bébour-Bélouve." },
+  { id: "salazie", nom: "Salazie", region: "Est", fait: "Le cirque du chouchou, avec la cascade du Voile de la Mariée et le village d'Hell-Bourg." },
+  { id: "sainte-suzanne", nom: "Sainte-Suzanne", region: "Nord", fait: "La cascade Niagara et le phare de Bel-Air, le seul phare de l'île." },
+  { id: "sainte-marie", nom: "Sainte-Marie", region: "Nord", fait: "C'est là que se trouve l'aéroport Roland-Garros." },
+  { id: "saint-denis", nom: "Saint-Denis", region: "Nord", fait: "Le chef-lieu depuis 1738, avec le Barachois et la rue de Paris." },
+  { id: "la-possession", nom: "La Possession", region: "Ouest", fait: "Le chemin des Anglais, pavé de pierres, part d'ici vers la Grande Chaloupe." },
+  { id: "le-port", nom: "Le Port", region: "Ouest", fait: "Le grand port de l'île : presque tout ce qui arrive par bateau passe par lui." },
+  { id: "saint-paul", nom: "Saint-Paul", region: "Ouest", fait: "La première capitale, avec la grotte des Premiers Français et son marché du bord de mer." },
+  { id: "trois-bassins", nom: "Trois-Bassins", region: "Ouest", fait: "La commune doit son nom à trois bassins creusés par la ravine." },
+  { id: "saint-leu", nom: "Saint-Leu", region: "Ouest", fait: "Kélonia y soigne et fait connaître les tortues marines." },
+  { id: "les-avirons", nom: "Les Avirons", region: "Ouest", fait: "Ses pentes montent jusqu'au village de Tévelave, au bord de la forêt." },
+  { id: "etang-sale", nom: "L'Étang-Salé", region: "Sud", fait: "Sa plage de sable noir est faite de roche volcanique." },
+  { id: "saint-louis", nom: "Saint-Louis", region: "Sud", fait: "La sucrerie du Gol y broie encore la canne à chaque campagne." },
+  { id: "cilaos", nom: "Cilaos", region: "Sud", fait: "Le cirque des lentilles, du vin et de la broderie." },
+  { id: "entre-deux", nom: "L'Entre-Deux", region: "Sud", fait: "Le village est posé entre le Bras de la Plaine et le Bras de Cilaos, avec ses belles cases créoles." },
+  { id: "saint-pierre", nom: "Saint-Pierre", region: "Sud", fait: "La capitale du Sud, avec son front de mer et son marché couvert." },
+  { id: "le-tampon", nom: "Le Tampon", region: "Sud", fait: "Ses hauts mènent à la Plaine des Cafres, en route vers le Piton de la Fournaise." },
+  { id: "petite-ile", nom: "Petite-Île", region: "Sud", fait: "Elle tire son nom du petit îlot rocheux posé au large de sa côte." },
+  { id: "saint-joseph", nom: "Saint-Joseph", region: "Sud", fait: "C'est la terre du curcuma, que l'on appelle safran péi." },
+  { id: "saint-philippe", nom: "Saint-Philippe", region: "Sud", fait: "La forêt de Mare-Longue y pousse sur d'anciennes coulées de lave." },
+];
+
+/** Étoiles nécessaires pour débloquer la commune n (0 = la première). */
+export const seuilCommune = (i: number) => 3 + 4 * i;
+export const GAIN_ETOILE_2D = 3;
+export const GAIN_COMMUNE_TOUR = GAIN_COMMUNE;
+/** Étoiles totales du joueur (jeux 3D + jeux 2D). */
+export async function etoilesTotales(cid: string): Promise<number> { return totalEtoiles(await lignes(cid)) + await total2D(cid); }
+export { vueTour as tourPour };
+export const communesDebloquees = (etoiles: number) => COMMUNES.filter((_, i) => etoiles >= seuilCommune(i)).length;
+
+// ------------------------------------------------------------------ stockage
+let tablePrete = false;
+async function preparer() {
+  if (tablePrete) return;
+  await executer(`CREATE TABLE IF NOT EXISTS objectifs (
+    client_id TEXT NOT NULL, piste TEXT NOT NULL, niveau INTEGER NOT NULL, etoiles INTEGER NOT NULL DEFAULT 0, maj TEXT NOT NULL,
+    PRIMARY KEY (client_id, piste, niveau))`);
+  tablePrete = true;
+}
+
+type Ligne = { piste: string; niveau: number; etoiles: number };
+const piste = (jeu: string, mode: Mode) => `${jeu}:${mode}`;
+export const lireMode = (m: unknown): Mode => (m === "trankil" ? "trankil" : "probleme");
+
+async function lignes(cid: string): Promise<Ligne[]> {
+  await preparer();
+  return tous<Ligne>("SELECT piste, niveau, etoiles FROM objectifs WHERE client_id = ?", cid);
+}
+
+function niveauCourant(ls: Ligne[], p: string): number {
+  let max = 0;
+  for (const l of ls) if (l.piste === p && l.etoiles > 0) max = Math.max(max, l.niveau);
+  return max + 1;
+}
+const totalEtoiles = (ls: Ligne[]) => ls.reduce((s, l) => s + l.etoiles, 0);
+
+function vueTour(etoiles: number) {
+  const n = communesDebloquees(etoiles);
+  const prochaine = COMMUNES[n];
+  return {
+    etoiles, debloquees: n, total: COMMUNES.length,
+    prochaine: prochaine ? { nom: prochaine.nom, seuil: seuilCommune(n), manque: seuilCommune(n) - etoiles } : null,
+  };
+}
+
+/** Les objectifs du moment pour un jeu (les deux pistes) et l'avancée du tour de l'île. */
+export async function objectifsDuJeu(cid: string, jeu: string) {
+  if (!JEUX_OBJECTIFS.has(jeu)) return null;
+  const ls = await lignes(cid);
+  return {
+    trankil: objectifNiveau(jeu, "trankil", niveauCourant(ls, piste(jeu, "trankil"))),
+    probleme: objectifNiveau(jeu, "probleme", niveauCourant(ls, piste(jeu, "probleme"))),
+    tour: vueTour(totalEtoiles(ls) + await total2D(cid)),
+  };
+}
+
+/** Évalue la partie : étoiles du niveau en cours, letchis gagnés, communes débloquées. */
+export async function evaluerPartie(cid: string, jeu: string, mode: Mode, stats: Record<Champ, number>) {
+  if (!JEUX_OBJECTIFS.has(jeu)) return null;
+  const ls = await lignes(cid);
+  const p = piste(jeu, mode);
+  const niveau = niveauCourant(ls, p);
+  const obj = objectifNiveau(jeu, mode, niveau)!;
+  const valeur = stats[obj.champ] || 0;
+  const etoiles = obj.cibles.filter((c) => valeur >= c).length;
+  const avant = totalEtoiles(ls) + await total2D(cid);
+  const ancien = ls.find((l) => l.piste === p && l.niveau === niveau)?.etoiles || 0;
+  const nouvelles = Math.max(0, etoiles - ancien);
+  if (nouvelles > 0) {
+    await executer(
+      `INSERT INTO objectifs (client_id, piste, niveau, etoiles, maj) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(client_id, piste, niveau) DO UPDATE SET etoiles = MAX(objectifs.etoiles, excluded.etoiles), maj = excluded.maj`,
+      cid, p, niveau, etoiles, new Date().toISOString()
+    );
+  }
+  const apres = avant + nouvelles;
+  const communes = COMMUNES.slice(communesDebloquees(avant), communesDebloquees(apres)).map((c) => c.nom);
+  const gainEtoiles = nouvelles * (niveau <= 12 ? GAIN_ETOILE : GAIN_ETOILE_APRES);
+  const gainCommunes = communes.length * GAIN_COMMUNE;
+  const suivant = objectifNiveau(jeu, mode, etoiles > 0 ? niveau + 1 : niveau)!;
+  return {
+    jeu: NOMS_JEUX[jeu] || jeu, mode, niveau, objectif: obj, valeur, etoiles, nouvelles, reussi: etoiles > 0,
+    manque: etoiles < 3 ? obj.cibles[etoiles] - valeur : 0,
+    gainEtoiles, communes, gainCommunes, suivant, tour: vueTour(apres),
+  };
+}
+
+/** Pour la page du tour de l'île : étoiles par jeu et total. */
+export async function bilanTour(cid: string) {
+  const ls = await lignes(cid);
+  const parJeu: { jeu: string; nom: string; etoiles: number; lien: string; detail: string }[] = Object.keys(PISTES).map((jeu) => ({
+    jeu, nom: NOMS_JEUX[jeu] || jeu, lien: "/jeux/3d/" + jeu,
+    etoiles: ls.filter((l) => l.piste.startsWith(jeu + ":")).reduce((s, l) => s + l.etoiles, 0),
+    detail: `Trankil niv. ${niveauCourant(ls, piste(jeu, "trankil"))} · Problèm niv. ${niveauCourant(ls, piste(jeu, "probleme"))}`,
+  }));
+  const deux = await etoiles2D(cid);
+  for (const id of JEUX_2D_ETOILES) {
+    const d = deux.find((x) => x.jeu === id);
+    parJeu.push({ jeu: id, nom: fiche(id)?.titre || id, lien: "/jeux/" + id, etoiles: d?.etoiles || 0, detail: "Étoiles des niveaux" });
+  }
+  return { ...vueTour(totalEtoiles(ls) + deux.reduce((s, j) => s + j.etoiles, 0)), parJeu };
+}

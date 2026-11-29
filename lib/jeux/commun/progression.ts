@@ -3,6 +3,8 @@
 // une coupure réseau, un arrêt brutal de l'onglet par iOS ou un rechargement.
 import { sauvegarde, journal } from "@/public/jeux-3d/commun/performances";
 
+/** Étoiles nouvelles d'un jeu 2D : letchis gagnés et avancée du tour de l'île (réponse de /api/jeux/score). */
+export type TourGain = { nouvelles: number; gain: number; communes: string[]; debloquees: number; total: number; prochaine: { nom: string; manque: number } | null };
 export type PartieEnCours = { niveau: number; etat: unknown; t: number; mode?: string };
 export type Local<D> = {
   donnees?: D;
@@ -32,12 +34,12 @@ export function modifierLocal<D>(jeu: string, f: (l: Local<D>) => Local<D>) {
 }
 
 /** Envoie le score au serveur ; en cas d'échec, il reste en attente et repartira plus tard. */
-export async function envoyerScore<D>(jeu: string, score: number, donnees: D): Promise<{ record?: number } | null> {
+export async function envoyerScore<D>(jeu: string, score: number, donnees: D): Promise<{ record?: number; tour?: TourGain | null } | null> {
   await modifierLocal<D>(jeu, (l) => ({ ...l, aEnvoyer: { score: Math.max(score, l.aEnvoyer?.score ?? 0), donnees } }));
   try {
     const rep = await fetch("/api/jeux/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jeu, score, donnees }) });
     if (!rep.ok) throw new Error("HTTP " + rep.status);
-    const j = (await rep.json().catch(() => ({}))) as { record?: number };
+    const j = (await rep.json().catch(() => ({}))) as { record?: number; tour?: TourGain | null };
     await modifierLocal<D>(jeu, (l) => ({ ...l, aEnvoyer: null }));
     return j;
   } catch (e) {

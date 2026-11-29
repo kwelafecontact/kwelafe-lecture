@@ -66,7 +66,8 @@ export default function PanneauLetchis() {
           ))}
           <p className="lp-bonus">{etat.bonusMissions.fait ? "Les 3 missions sont faites, bravo !" : `Les 3 réussies : +${etat.bonusMissions.gain} en plus`}</p>
           <Link href="/jeux/album" className="btn lp-jouer lp-album">Mon album péi : débloque tes cartes</Link>
-          <p className="lp-gagner">On gagne des letchis dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/3d/zardin-pei">Zardin Péi</Link>.</p>
+          <Link href="/jeux/tour-ile" className="btn lp-jouer lp-album">Mon tour de l&apos;île : 24 communes à découvrir</Link>
+          <p className="lp-gagner">Chaque niveau a un objectif à étoiles dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/marche-des-jus">Le marché des jus</Link>, Memory péi et Rékolt la. Les letchis se gagnent aussi dans Zardin Péi, M. Edmond Albius et Bichik Rush. Tous les 7 jours de suite, le volcan entre en éruption : +25 letchis.</p>
         </div>
 
         <div className="lp-bertel">
