@@ -1768,3 +1768,17 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .col-rayon b{font-family:var(--titre);font-size:20px}
 .col-rayon small{color:#6b5d4d}
 .col-vignette small{display:block;font-weight:500;font-size:12.5px;color:#6b5d4d;line-height:1.3;margin-top:2px}
+
+/* Extrait gratuit : badge, encart de la fiche et encart d'abonnement */
+.badge-extrait{position:absolute;top:8px;left:8px;z-index:2;background:#2a9d5c;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.badge-extrait.gros{position:static;display:inline-block;font-size:13px;padding:6px 14px;margin-bottom:8px}
+.encart-extrait{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#eef9f1;border:2px solid #bfe6cd;border-radius:18px;padding:14px 16px;margin:14px 0}
+.encart-extrait b{font-size:19px}
+.encart-extrait small{color:#5d6b60}
+.encart-abo{margin-top:16px;background:#fff;border:2px solid #eadfcf;border-radius:20px;padding:16px}
+.encart-abo .ea-prix{display:flex;flex-direction:column;font-size:17px;margin-bottom:10px}
+.encart-abo .ea-prix b{font-family:var(--titre);font-size:30px;color:var(--lave)}
+.encart-abo .ea-prix small{color:#6b5d4d;font-size:13.5px}
+.encart-abo ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}
+.encart-abo li{display:flex;align-items:flex-start;gap:8px;font-size:15px}
+.encart-abo li svg{color:#2a9d5c;flex:none;margin-top:2px}

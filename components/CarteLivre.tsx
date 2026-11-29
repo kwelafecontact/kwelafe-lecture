@@ -3,8 +3,10 @@ import { urlCouverture } from "@/lib/cf";
 import type { Livre } from "@/lib/donnees";
 import { formatDe, infoFormat } from "@/lib/formats";
 import { collectionDe } from "@/lib/organisation";
+import { extraitLivre } from "@/lib/decouverte";
+import Ico from "./Ico";
 
-export function Couverture({ livre, verrouille }: { livre: Pick<Livre, "titre" | "couverture"> & { publie_le?: string | null }; verrouille?: boolean }) {
+export function Couverture({ livre, verrouille }: { livre: Pick<Livre, "titre" | "couverture"> & { publie_le?: string | null; slug?: string }; verrouille?: boolean }) {
   const nouveau = !!livre.publie_le && Date.now() - Date.parse(livre.publie_le) < 14 * 864e5;
   const src = urlCouverture(livre.couverture);
   const t = collectionDe(livre.titre)?.tome || 0;
@@ -18,9 +20,11 @@ export function Couverture({ livre, verrouille }: { livre: Pick<Livre, "titre" |
         <div className="sans-image">{livre.titre}</div>
       )}
       {nouveau && <span className="badge-nouveau">Nouveau</span>}
+      {/* La couverture reste en couleurs : seul un petit cadenas dit que le livre est dans l'abonnement. */}
+      {verrouille && extraitLivre(livre.slug) > 0 && <span className="badge-extrait">Extrait gratuit</span>}
       {verrouille && (
-        <div className="verrou" aria-label="Non inclus">
-          <span>🔒</span>
+        <div className="verrou" aria-label="Dans l'abonnement">
+          <span><Ico n="cadenas" t={18} /></span>
         </div>
       )}
     </div>

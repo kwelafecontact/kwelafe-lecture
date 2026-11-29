@@ -597,7 +597,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
       )}
       <div className={`progression-fine ${barre ? "cachee" : ""}`} aria-hidden><i style={{ width: `${Math.min(100, fin ? 100 : pourcentage)}%` }} /></div>
       {toast && <div className="toast-lecteur" role="status">{toast}</div>}
-      {extrait && <div className="bandeau-extrait">Extrait gratuit · {extrait.pages} {m.type === "epub" && mode === "texte" ? "chapitre" : "pages"}</div>}
+      {extrait && <div className="bandeau-extrait">Extrait gratuit · {extrait.pages} {m.type === "epub" && mode === "texte" ? "chapitres offerts" : "pages offertes"}</div>}
 
       {/* ----- Barre du haut ----- */}
       <header className={`barre-haut ${barre ? "visible" : ""}`}>
@@ -809,11 +809,14 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
           <div className="panneau-lecteur" style={{ textAlign: "center" }}>
             {extrait ? (
               <>
-                <div style={{ fontSize: 54 }}>📖</div>
+                <span className="badge-extrait gros">Extrait gratuit</span>
                 <h2>Fin de l'extrait</h2>
-                <p className="texte-doux" style={{ margin: "8px 0 20px" }}>Tu as aimé ? Lis la suite avec l'abonnement Kwélafé, ou procure-toi ce livre sur la boutique.</p>
+                <p className="texte-doux" style={{ margin: "8px 0 20px" }}>
+                  Tu viens de découvrir un extrait de ce livre.<br />
+                  Continue la lecture et accède à toute la bibliothèque Kwélafé.
+                </p>
                 <div style={{ display: "grid", gap: 10 }}>
-                  <a className="btn" href={extrait.abonnement}>Lire la suite avec l'abonnement</a>
+                  <a className="btn" href={extrait.abonnement}>Je m'abonne à Kwélafé</a>
                   <a className="btn secondaire" href={extrait.boutique}>Voir le livre sur la boutique</a>
                   <Link className="lien" href={`/livre/${livre.slug}`}>Retour à la fiche du livre</Link>
                 </div>

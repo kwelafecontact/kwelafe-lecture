@@ -9,6 +9,7 @@ import BoutonFavori from "@/components/BoutonFavori";
 import BoutonHorsLigne from "@/components/BoutonHorsLigne";
 import { contexte } from "@/lib/contexte";
 import { UNIVERS, config } from "@/lib/config";
+import { PRIX, AVANTAGES } from "@/lib/decouverte";
 import { autresFormats, formatDe, infoFormat, sansDoublon, versions } from "@/lib/formats";
 import { leger } from "@/lib/leger";
 import { collectionDe, cleCollection } from "@/lib/organisation";
@@ -66,6 +67,14 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               </div>
             )}
 
+            {!ok && tailleExtrait(livre.manifeste as any, livre.slug) > 0 && (
+              <div className="encart-extrait">
+                <span className="badge-extrait gros">Extrait gratuit</span>
+                <b>{tailleExtrait(livre.manifeste as any, livre.slug)} pages offertes</b>
+                <small>Sans compte, sans carte bancaire. La suite s'ouvre avec l'abonnement.</small>
+              </div>
+            )}
+
             <div className="actions-fiche">
               {deuxFormats ? (
                 <div className="choix-lecture" style={pdfDabord ? { flexDirection: "row-reverse" } : undefined}>
@@ -78,8 +87,8 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
                 </Link>
               ) : (
                 <>
-                  {tailleExtrait(livre.manifeste as any, livre.slug) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}>📖 Lire un extrait gratuit</Link>}
-                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>S'abonner pour lire ce livre</a>}
+                  {tailleExtrait(livre.manifeste as any, livre.slug) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}><Ico n="livres" t={20} /> Lire l'extrait</Link>}
+                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>Débloquer le livre</a>}
                   {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
                   {!livre.inclus_abonnement && !livre.url_boutique && <a className="btn large" href={config.abonnementUrl}>Découvrir l'abonnement</a>}
                 </>
@@ -91,6 +100,13 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               <p className="texte-doux" style={{ marginTop: 12 }}>
                 {livre.inclus_abonnement ? "Ce livre est inclus dans l'abonnement Kwélafé." : "Ce livre est disponible à l'achat sur la boutique."}
               </p>
+            )}
+            {!ok && livre.inclus_abonnement && (
+              <div className="encart-abo">
+                <div className="ea-prix"><b>{PRIX.anParMois}</b> par mois<small>avec l'abonnement annuel à {PRIX.an}, ou {PRIX.mois} par mois sans engagement</small></div>
+                <ul>{AVANTAGES.map((a) => <li key={a}><Ico n="coche" t={16} />{a}</li>)}</ul>
+                <a className="btn" href={config.abonnementUrl}>Débloquer le livre</a>
+              </div>
             )}
 
             {autres.length > 0 && !deuxFormats && (
