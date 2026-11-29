@@ -1609,3 +1609,41 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .dc-medaillon{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;font-family:var(--police-titre,inherit)}
 .dc-portrait h3{margin:6px 0 2px;font-size:19px}.dc-meta{font-size:13px;font-weight:800;color:var(--doux);margin-bottom:6px}
 .dc-portrait p{margin:0;line-height:1.55}.dc-nuance{margin-top:6px!important;font-size:13px;font-style:italic;color:var(--doux)}
+
+/* Carte de l'île : onglets, pastilles numérotées, liste des lieux */
+.ci-onglets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}
+.ci-onglets button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--c);background:#fff;color:var(--c);font-weight:800;font-size:15px;cursor:pointer}
+.ci-onglets button small{background:var(--c);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px}
+.ci-onglets button.on{background:var(--c);color:#fff}.ci-onglets button.on small{background:#fff;color:var(--c)}
+.ci-lieu{cursor:pointer}.ci-lieu-halo{fill:var(--c);opacity:.25}.ci-lieu-rond{fill:var(--c);stroke:#fff;stroke-width:5}
+.ci-lieu-n{fill:#fff;font-weight:900;font-size:28px;pointer-events:none}.ci-lieu:hover .ci-lieu-halo,.ci-lieu.ici .ci-lieu-halo{opacity:.5}
+.ci-vue-intro{max-width:760px;margin:14px auto 8px;text-align:center;border-left:5px solid var(--c);padding:6px 12px;background:#fff;border-radius:8px}
+.ci-liste{list-style:none;margin:12px auto 0;padding:0;max-width:900px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ci-liste button,.ci-choix button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid #eadfcf;border-radius:14px;padding:6px;cursor:pointer;min-height:64px}
+.ci-liste img,.ci-choix img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.ci-liste-n{background:var(--c);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:900;font-size:14px;flex:none}
+.ci-liste-t,.ci-choix span{display:flex;flex-direction:column;line-height:1.25}.ci-liste-t small,.ci-choix small{color:#6b5d4d}
+.ci-choix{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.ci-source{font-size:12px;color:#6b5d4d;margin-top:10px}
+.ci-fiche-groupe{max-width:460px}
+
+/* Mon île, pas à pas */
+.pc{max-width:560px;margin:0 auto;padding:8px 0 40px}
+.pc-stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:17px;margin-bottom:14px}
+.pc-stats span{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 12px;border:2px solid #eadfcf}
+.pc-chemin{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:26px}
+.pc-etape{position:relative;display:flex;flex-direction:column;align-items:center;transform:translateX(calc(var(--o)*1px))}
+.pc-rond{position:relative;width:104px;height:104px;border-radius:50%;border:6px solid var(--c);background:#fff;display:grid;place-items:center;overflow:visible;padding:0;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);color:var(--c)}
+.pc-rond img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.pc-rond.ferme{filter:grayscale(1);opacity:.55;cursor:default;box-shadow:none}
+.pc-etape.courante .pc-rond{animation:pcpouls 1.6s ease-in-out infinite;border-color:#58cc02}
+@keyframes pcpouls{50%{transform:scale(1.07)}}
+.pc-cadenas,.pc-coche{position:absolute;right:-6px;bottom:-4px;width:34px;height:34px;border-radius:50%;background:#555;color:#fff;display:grid;place-items:center}
+.pc-coche{background:#58cc02}
+.pc-nom{margin-top:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:200px;line-height:1.2}
+.pc-etoiles svg.vide{opacity:.25;filter:grayscale(1)}
+.pc-mascotte{position:absolute;left:calc(100% + 6px);top:0;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:13px;width:84px}
+.pc-fin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin-top:10px;max-width:300px}
+.pc-liens{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.pc-photo{width:100%;max-height:240px;object-fit:cover;border-radius:16px;margin-bottom:10px}
+.pc-bravo .doc-etoiles svg.vide{opacity:.25;filter:grayscale(1)}
+@media(max-width:420px){.pc-etape{transform:translateX(calc(var(--o)*.6px))}.pc-mascotte{left:auto;right:calc(100% - 20px);width:70px}}
