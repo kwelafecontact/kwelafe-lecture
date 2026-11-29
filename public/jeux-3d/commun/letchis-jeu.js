@@ -158,7 +158,17 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
     }, 1300);
   }
 
-  return { pret, retourVersCompteur, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte,
+  /** Jeux 2D : un letchi précieux vient d'être libéré. L'onglet vibre et monte de n (provisoire, le serveur a le dernier mot). */
+  function gagnerVisuel(n = 3) {
+    if (!p.classList.contains('on')) return null;
+    soldeVu += n; const b = p.querySelector('b'); if (b) b.textContent = soldeVu;
+    p.classList.remove('tic'); void p.offsetWidth; p.classList.add('tic', 'aspire'); clearTimeout(p._aspire); p._aspire = setTimeout(() => p.classList.remove('aspire'), 450);
+    const r = (p.querySelector('img') || p).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  /** Centre de l'onglet à l'écran (pour envoyer des éclats vers lui). */
+  const positionOnglet = () => { if (!p.classList.contains('on')) return null; const r = (p.querySelector('img') || p).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+  return { pret, retourVersCompteur, gagnerVisuel, positionOnglet, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte,
     /** Le joueur a choisi « trankil » ou « probleme » : la pastille montre l'objectif de cette piste. */
     mode: m => ob.maj(null, m), objectifs: ob };
 }
