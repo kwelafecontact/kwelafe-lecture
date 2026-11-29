@@ -2,9 +2,9 @@
 // « Mon île, pas à pas » : le chemin d'apprentissage des enfants (lib/parcours-ile.ts).
 // Une étape = les cartes à feuilleter, un jeu « qu'est-ce que c'est ? », un petit quiz, puis 1 à 3 étoiles.
 // Pas de cœurs, pas de punition : on peut toujours réessayer. Progrès gardés sur l'appareil, par profil.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ETAPES, devinettes, type Etape, type Devinette } from "@/lib/parcours-ile";
+import { ETAPES, type Etape } from "@/lib/parcours-ile";
 import type { Question } from "@/lib/savoirs-enfants";
 import { useModeActivite } from "@/lib/mode-activite";
 import { lireReglages } from "@/lib/reglages";
@@ -16,7 +16,7 @@ import { config } from "@/lib/config";
 
 type Progres = { e: Record<string, number>; serie: { dernier: string; n: number } };
 type P = { id: string; nom: string; avatar: string | null };
-type Phase = "chemin" | "cartes" | "jeu" | "quiz" | "fin";
+type Phase = "chemin" | "cartes" | "quiz" | "fin";
 
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE");
 const hier = () => new Date(Date.now() - 86400000).toLocaleDateString("sv-SE");
@@ -62,9 +62,6 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
   const etoiles = Object.values(prog.e).reduce((a, b) => a + b, 0);
   const serieActive = prog.serie.dernier === aujourdhui() || prog.serie.dernier === hier() ? prog.serie.n : 0;
   const premiereOuverte = ETAPES.findIndex((e) => !(prog.e[e.id] >= 1));
-
-  // Le jeu et le quiz sont tirés une fois au début de l'étape
-  const jeu = useMemo<Devinette[]>(() => (etape ? devinettes(etape.savoir, 3) : []), [etape]);
 
   const commencer = (e: Etape) => { setEtape(e); setPhase("cartes"); setI(0); setRates(0); };
   const finir = () => {
@@ -171,7 +168,7 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
         <button className="ce-gros secondaire" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Carte précédente">←</button>
         {!der
           ? <button className="ce-gros" onClick={() => setI(i + 1)} aria-label="Carte suivante">→</button>
-          : <button className="ce-gros" onClick={() => { setPhase("jeu"); setI(0); }}><Ico n="jouer" t={22} /> Le jeu</button>}
+          : <button className="ce-gros" onClick={() => { setPhase("quiz"); setI(0); }}><Ico n="question" t={22} /> Le quiz</button>}
       </div>
     );
     if (f.photo) return (
@@ -205,16 +202,13 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
     );
   }
 
-  // ─── 2. Le jeu photo, 3. le quiz ───
-  if (phase === "jeu" || phase === "quiz") {
-    const liste: (Devinette | (Question & { image?: string }))[] = phase === "jeu" ? jeu : s.quiz;
+  // ─── 2. Le quiz : de vraies questions sur ce qu'on vient de lire ───
+  if (phase === "quiz") {
+    const liste = s.quiz;
     if (i >= liste.length) return <Fin />;
-    return <Question key={`${phase}-${i}`} etape={etape} titre={phase === "jeu" ? "Le jeu" : "Le quiz"} n={i} total={liste.length}
+    return <QuestionVue key={`quiz-${i}`} etape={etape} titre="Le quiz" n={i} total={liste.length}
       q={liste[i]} haut={haut} onRate={() => setRates((r) => r + 1)}
-      onSuite={() => {
-        if (i + 1 >= liste.length) { if (phase === "jeu") { setPhase("quiz"); setI(0); } else finir(); }
-        else setI(i + 1);
-      }} />;
+      onSuite={() => { if (i + 1 >= liste.length) finir(); else setI(i + 1); }} />;
   }
 
   // ─── 4. La fin ───
@@ -236,21 +230,17 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
 
 function FinFx() { useEffect(() => { fx("victoire"); }, []); return null; }
 
-function Question({ etape, titre, n, total, q, haut, onSuite, onRate }: {
+function QuestionVue({ etape, titre, n, total, q, haut, onSuite, onRate }: {
   etape: Etape; titre: string; n: number; total: number;
-  q: Devinette | (Question & { image?: string }); haut: (t: string, pos?: string) => React.ReactNode;
+  q: Question; haut: (t: string, pos?: string) => React.ReactNode;
   onSuite: () => void; onRate: () => void;
 }) {
   const [rates, setRates] = useState<number[]>([]);
   const [ok, setOk] = useState(false);
-  const texte = "question" in q ? q.question : q.q;
-  const image = "image" in q ? q.image : undefined;
-  const emoji = "emoji" in q ? q.emoji : undefined;
+  const texte = q.q;
   return (
     <div className="sv-carte pc-question" style={{ ["--c" as any]: etape.savoir.couleur }}>
       {haut(`${titre} · ${etape.savoir.titre}`, `${n + 1} / ${total}`)}
-      {image && /* eslint-disable-next-line @next/next/no-img-element */ <img className="pc-photo" src={image} alt="" />}
-      {!image && emoji && <div className="sv-emoji">{emoji}</div>}
       <h2>{texte}</h2>
       <div className="ce-choix">
         {q.choix.map((c, k) => (

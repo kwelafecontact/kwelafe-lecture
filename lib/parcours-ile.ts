@@ -71,16 +71,3 @@ export const ETAPES: Etape[] = [
   { id: "doc-sciences", savoir: doc("doc-sciences"), ico: "loupe" },
   { id: "recettes", savoir: sav("recettes"), ico: "marmite" },
 ].map((e) => ({ ...e, image: e.savoir.fiches[0]?.photo?.src }));
-
-export const melange = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
-
-/** Jeu « qu'est-ce que c'est ? » : une photo (ou un dessin) et trois titres de cartes de l'étape. */
-export type Devinette = { image?: string; emoji?: string; question: string; choix: string[]; ok: number };
-export function devinettes(s: Savoir, n = 3): Devinette[] {
-  const base = melange(s.fiches.filter((f) => f.photo || f.emoji)).slice(0, n);
-  return base.map((f) => {
-    const autres = melange(s.fiches.filter((g) => g.titre !== f.titre)).slice(0, 2).map((g) => g.titre);
-    const choix = melange([f.titre, ...autres]);
-    return { image: f.photo?.src, emoji: f.emoji, question: f.photo ? "Qu'est-ce que c'est ?" : "À quelle carte ça correspond ?", choix, ok: choix.indexOf(f.titre) };
-  });
-}

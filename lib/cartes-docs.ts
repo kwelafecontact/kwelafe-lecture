@@ -38,6 +38,9 @@ export const DOCS: Savoir[] = [
       { q: "Avec quelles îles La Réunion forme-t-elle les Mascareignes ?", choix: ["Maurice et Rodrigues", "Madagascar et les Comores", "Les Seychelles"], ok: 0 },
       { q: "Comment s'appelait l'île avant 1793 ?", choix: ["Bourbon", "Mascarin", "Bonne-Espérance"], ok: 0 },
       { q: "Quel jour fête-t-on l'abolition de l'esclavage ?", choix: ["Le 14 juillet", "Le 20 décembre", "Le 1er mai"], ok: 1 },
+      { q: "Où se trouve La Réunion ?", choix: ["Dans l'océan Indien, à l'est de Madagascar", "Dans l'océan Atlantique", "Dans la mer Méditerranée"], ok: 0 },
+      { q: "Depuis quand La Réunion est-elle un département français ?", choix: ["Depuis 1848", "Depuis 1946", "Depuis 2007"], ok: 1 },
+      { q: "Combien de communes compte l'île ?", choix: ["12", "24", "48"], ok: 1 },
     ],
   },
   {
@@ -67,6 +70,9 @@ export const DOCS: Savoir[] = [
       { q: "Quelle part de l'île protège le cœur du Parc national ?", choix: ["Un dixième", "42 %", "Toute l'île"], ok: 1 },
       { q: "Où pousse le tamarin des Hauts ?", choix: ["Seulement à La Réunion", "Partout en Afrique", "En Europe"], ok: 0 },
       { q: "Que faut-il faire après une forte pluie ?", choix: ["Se baigner dans la ravine", "Rester loin des ravines", "Marcher dans le lit de la rivière"], ok: 1 },
+      { q: "Quand le Parc national a-t-il été créé ?", choix: ["En 1946", "En 2007", "En 2020"], ok: 1 },
+      { q: "Comment est la côte ouest de l'île ?", choix: ["Couverte de savane, il y pleut peu", "Toujours sous la pluie", "Couverte de neige"], ok: 0 },
+      { q: "Quelle est la plus grande zone humide de l'île ?", choix: ["L'étang de Saint-Paul", "Le Grand Étang", "Le lagon de l'Ermitage"], ok: 0 },
     ],
   },
   {
@@ -96,6 +102,9 @@ export const DOCS: Savoir[] = [
       { q: "Pourquoi les jeunes pétrels tombent-ils en avril ?", choix: ["Ils ont faim", "Les lumières des villes les trompent", "Il fait trop froid"], ok: 1 },
       { q: "Que fait le plastique dans la mer ?", choix: ["Il disparaît vite", "Les tortues le mangent par erreur", "Il nourrit le corail"], ok: 1 },
       { q: "Que faire si on voit de la fumée dans la forêt ?", choix: ["Appeler le 18", "Aller voir de près", "Rien"], ok: 0 },
+      { q: "Pourquoi les rats et les chats sont-ils un danger ?", choix: ["Ils mangent les œufs et les petits des oiseaux", "Ils cassent les arbres", "Ils boivent toute l'eau"], ok: 0 },
+      { q: "Que se passe-t-il quand l'eau de mer devient trop chaude ?", choix: ["Le corail grandit plus vite", "Le corail blanchit", "Le corail devient rouge"], ok: 1 },
+      { q: "Qu'ont brûlé les grands incendies de 2010 et 2011 ?", choix: ["Le lagon", "Des milliers d'hectares au Maïdo", "La ville de Saint-Denis"], ok: 1 },
     ],
   },
   {
@@ -125,6 +134,9 @@ export const DOCS: Savoir[] = [
       { q: "Qu'est-ce qui forme le lagon ?", choix: ["Une barrière de corail", "Un mur de béton", "Une rivière"], ok: 0 },
       { q: "Quand viennent les baleines à bosse ?", choix: ["De juin à octobre", "À Noël", "Toute l'année"], ok: 0 },
       { q: "Le corail est...", choix: ["Une pierre", "Un animal", "Une plante"], ok: 1 },
+      { q: "Où trouve-t-on le lagon ?", choix: ["Partout autour de l'île", "Seulement dans l'Est", "Sur la côte ouest et sud"], ok: 2 },
+      { q: "D'où viennent les baleines à bosse ?", choix: ["De l'Antarctique", "De la Méditerranée", "Du pôle Nord"], ok: 0 },
+      { q: "Où se baigne-t-on en sécurité ?", choix: ["N'importe où", "Dans le lagon ou les zones surveillées", "Tout seul, loin du bord"], ok: 1 },
     ],
   },
   {
@@ -154,6 +166,9 @@ export const DOCS: Savoir[] = [
       { q: "Quel fruit mange-t-on à Noël à La Réunion ?", choix: ["Le letchi", "La pomme", "La cerise"], ok: 0 },
       { q: "Comment appelle-t-on le fruit de la passion ici ?", choix: ["La grenadine", "La goyave", "Le zévi"], ok: 0 },
       { q: "Où pousse le jacque ?", choix: ["Sous la terre", "Sur le tronc de l'arbre", "Dans l'eau"], ok: 1 },
+      { q: "Quand mûrissent les mangues ?", choix: ["De novembre à janvier", "En juin", "En mars"], ok: 0 },
+      { q: "Quel est l'un des plus gros fruits du monde ?", choix: ["Le letchi", "Le goyavier", "Le jacque"], ok: 2 },
+      { q: "Quand cueille-t-on les goyaviers ?", choix: ["En mai et juin, dans les Hauts", "En janvier, sur la plage", "Toute l'année"], ok: 0 },
     ],
   },
   {
@@ -183,6 +198,9 @@ export const DOCS: Savoir[] = [
       { q: "Dans quel cirque pousse beaucoup de chouchou ?", choix: ["Salazie", "Mafate", "Aucun"], ok: 0 },
       { q: "Que sont les brèdes ?", choix: ["Des feuilles vertes", "Des fruits", "Des poissons"], ok: 0 },
       { q: "Où cultive-t-on les lentilles réputées de l'île ?", choix: ["À Cilaos", "Au Port", "À Saint-Denis"], ok: 0 },
+      { q: "Comment pousse le chouchou ?", choix: ["Sous la terre", "Sur une liane qui grimpe", "Dans l'eau"], ok: 1 },
+      { q: "Qu'est-ce que le songe ?", choix: ["Un poisson du lagon", "Un gâteau de Noël", "Une plante à grandes feuilles, avec un gros tubercule"], ok: 2 },
+      { q: "Avec quoi écrase-t-on le petit piment ?", choix: ["Du sel, de l'ail et du gingembre", "Du sucre et du lait", "De la farine"], ok: 0 },
     ],
   },
   {
@@ -215,6 +233,9 @@ export const DOCS: Savoir[] = [
       { q: "Combien de communes compte La Réunion ?", choix: ["12", "24", "50"], ok: 1 },
       { q: "Quelle est la plus grande ville de l'île ?", choix: ["Saint-Denis", "Cilaos", "Hell-Bourg"], ok: 0 },
       { q: "Quel village est classé « Plus Beau Village de France » ?", choix: ["Hell-Bourg", "Le Port", "Saint-Leu"], ok: 0 },
+      { q: "Où se trouve Saint-Pierre ?", choix: ["Dans le Sud", "Dans le Nord", "Dans l'Est"], ok: 0 },
+      { q: "Quelle ville a été la première capitale de l'île ?", choix: ["Saint-Denis", "Saint-Paul", "Cilaos"], ok: 1 },
+      { q: "Pour quoi Saint-André est-elle connue ?", choix: ["Son volcan", "Ses temples tamouls et Dipavali", "Son grand lagon"], ok: 1 },
     ],
   },
   {
@@ -244,6 +265,9 @@ export const DOCS: Savoir[] = [
       { q: "Il y a combien de temps l'île est-elle sortie de l'eau ?", choix: ["3 millions d'années", "100 ans", "1 milliard d'années"], ok: 0 },
       { q: "Quel côté de l'île reçoit le plus de pluie ?", choix: ["L'Est", "L'Ouest", "Aucun"], ok: 0 },
       { q: "Comment s'appelle le centre calme d'un cyclone ?", choix: ["L'œil", "Le nez", "La bouche"], ok: 0 },
+      { q: "Que devient la lave quand elle refroidit ?", choix: ["Du sable blanc", "De la glace", "Une roche noire et dure, le basalte"], ok: 2 },
+      { q: "De combien baisse la température quand on monte de 1 000 mètres ?", choix: ["D'environ 6 degrés", "D'environ 20 degrés", "Elle ne change pas"], ok: 0 },
+      { q: "Quel record du monde La Réunion détient-elle ?", choix: ["La pluie tombée en 24 heures", "La plus longue plage", "Le plus haut volcan"], ok: 0 },
     ],
   },
 ];

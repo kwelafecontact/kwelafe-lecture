@@ -22,6 +22,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "Comment s'appelle le volcan actif de La Réunion ?", choix: ["Le Piton des Neiges", "Le Piton de la Fournaise", "Le Grand Bénare"], ok: 1 },
       { q: "Où se passent presque toutes les éruptions ?", choix: ["Dans l'Enclos Fouqué", "Dans le lagon", "À Saint-Denis"], ok: 0 },
       { q: "Quel est le plus haut sommet de l'île ?", choix: ["Le Piton de la Fournaise", "Le Piton des Neiges", "Le Maïdo"], ok: 1 },
+      { q: "Où se trouve la Cité du Volcan ?", choix: ["À Bourg-Murat", "À Saint-Denis", "Au bord du lagon"], ok: 0 },
+      { q: "Comment coule la lave du Piton de la Fournaise ?", choix: ["Elle explose très fort", "Comme une rivière de feu", "Elle ne coule jamais"], ok: 1 },
+      { q: "Quels cirques entourent le Piton des Neiges ?", choix: ["Mafate, Cilaos et Salazie", "Le lagon et la savane", "Il n'y en a pas"], ok: 0 },
     ],
   },
   {
@@ -39,6 +42,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "Que veut dire « endémique » ?", choix: ["Qui vit seulement ici", "Qui vole très haut", "Qui mange des fruits"], ok: 0 },
       { q: "Où le pétrel de Barau fait-il son nid ?", choix: ["Sur la plage", "Sur le Piton des Neiges", "Dans les villes"], ok: 1 },
       { q: "Qui menace les œufs du tuit-tuit ?", choix: ["Les poissons", "Les rats et les chats", "Les papillons"], ok: 1 },
+      { q: "Où vit le gecko vert de Manapany ?", choix: ["Dans le sud de l'île", "Au sommet du volcan", "En Europe"], ok: 0 },
+      { q: "Quel est le seul rapace qui fait son nid à La Réunion ?", choix: ["Le paille-en-queue", "Le tuit-tuit", "Le papangue"], ok: 2 },
+      { q: "Où soigne-t-on les tortues marines ?", choix: ["À Kélonia, à Saint-Leu", "À Cilaos", "À Mafate"], ok: 0 },
     ],
   },
   {
@@ -56,6 +62,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "Où finit un déchet jeté dans une ravine ?", choix: ["Il disparaît", "Souvent dans le lagon", "Dans le volcan"], ok: 1 },
       { q: "Pourquoi éteindre les lumières la nuit ?", choix: ["Pour aider les jeunes pétrels", "Pour faire peur aux geckos", "Pour faire pleuvoir"], ok: 0 },
       { q: "Dans le lagon, que fait-on avec les coraux ?", choix: ["On les ramasse", "On marche dessus", "On les regarde sans les toucher"], ok: 2 },
+      { q: "Depuis quand les « Pitons, cirques et remparts » sont-ils au patrimoine mondial ?", choix: ["Depuis 2010", "Depuis 1946", "Depuis 2022"], ok: 0 },
+      { q: "Pourquoi choisir des plantes indigènes dans son jardin ?", choix: ["Elles coûtent moins cher", "Certaines plantes venues d'ailleurs étouffent celles de l'île", "Elles poussent plus vite"], ok: 1 },
+      { q: "Que fait-on en se brossant les dents ?", choix: ["On laisse couler l'eau", "On remplit la baignoire", "On ferme le robinet"], ok: 2 },
     ],
   },
   {
@@ -73,6 +82,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "Avec quoi fait-on le gâteau patate ?", choix: ["Des pommes de terre", "De la patate douce", "Des carottes"], ok: 1 },
       { q: "Qui a trouvé comment polliniser la vanille à la main ?", choix: ["Edmond Albius", "Le roi Louis XIV", "Un pirate"], ok: 0 },
       { q: "Qui s'occupe du four ?", choix: ["L'enfant tout seul", "Le chat", "Un adulte"], ok: 2 },
+      { q: "En quelle année Edmond Albius a-t-il trouvé comment polliniser la vanille ?", choix: ["En 1841", "En 1948", "En 1990"], ok: 0 },
+      { q: "Qu'est-ce que le macatia ?", choix: ["Un petit pain rond et un peu sucré", "Un poisson du lagon", "Un jeu lontan"], ok: 0 },
+      { q: "Avec quoi fait-on le bonbon coco ?", choix: ["Du riz et du lait", "De la noix de coco râpée et du sucre", "Des lentilles"], ok: 1 },
     ],
   },
   {
@@ -90,6 +102,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "Où peut-on voir des tortues marines ?", choix: ["À Kélonia", "À la Cité du Volcan", "Au lazaret"], ok: 0 },
       { q: "Stella Matutina raconte l'histoire de…", choix: ["La canne à sucre", "Les dinosaures", "La neige"], ok: 0 },
       { q: "Où se trouve le Muséum d'histoire naturelle ?", choix: ["À Cilaos", "À Saint-Denis", "À Saint-Pierre"], ok: 1 },
+      { q: "Où se trouve Stella Matutina ?", choix: ["À Saint-Denis", "Au bord du volcan", "À Saint-Leu, dans une ancienne usine sucrière"], ok: 2 },
+      { q: "Que raconte le musée de Villèle ?", choix: ["L'histoire de l'île, notamment l'esclavage", "La vie des poissons", "Les fusées"], ok: 0 },
+      { q: "À quoi servait le lazaret de la Grande Chaloupe ?", choix: ["À fabriquer du sucre", "À garder les nouveaux arrivants en quarantaine", "À élever des tortues"], ok: 1 },
     ],
   },
   {
@@ -107,6 +122,9 @@ export const SAVOIRS: Savoir[] = [
       { q: "À quoi servait le van ?", choix: ["À trier le riz", "À se coiffer", "À pêcher"], ok: 0 },
       { q: "Comment chauffait-on le vieux fer à repasser ?", choix: ["Avec de l'électricité", "Avec des braises", "Au soleil"], ok: 1 },
       { q: "Avec quoi tressait-on des paniers ?", choix: ["Des feuilles de vacoa", "Du plastique", "Des fils de fer"], ok: 0 },
+      { q: "Que faisait-on avec le pilon ?", choix: ["On repassait le linge", "On pêchait", "On pilait le riz, le maïs ou les épices"], ok: 2 },
+      { q: "Comment s'éclairait-on avant l'électricité ?", choix: ["Avec une lampe à pétrole", "Avec une lampe de poche", "Avec le téléphone"], ok: 0 },
+      { q: "Comment cuisinait-on le cari lontan ?", choix: ["Au micro-ondes", "Dans une marmite sur trois pierres, au feu de bois", "Au barbecue électrique"], ok: 1 },
     ],
   },
 ];
