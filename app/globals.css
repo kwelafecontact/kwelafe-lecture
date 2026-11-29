@@ -1501,7 +1501,7 @@ body.kw-activite .ce-entete{display:none}
 .doc-nom{flex:1;min-width:0}
 .sv-haut .doc-retour{margin:0 10px 0 0}
 body.kw-activite .doc-carte figure img{max-height:34dvh}
-@media (min-width:900px) and (min-height:560px){
+@media (min-width:900px) and (min-height:460px){
   body.kw-activite .doc-lecture{max-width:1100px}
   body.kw-activite .doc-carte{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:calc(var(--kw-reste) - 70px);max-height:640px}
   body.kw-activite .doc-carte figure{display:flex;flex-direction:column;min-height:0}
