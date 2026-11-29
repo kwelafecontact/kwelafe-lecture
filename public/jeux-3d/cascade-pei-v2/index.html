@@ -144,10 +144,19 @@ if(fx&&fx.calque)fx.calque.style.zIndex="5";
 let fxBudget=0,onoT=0;
 const hexS=c=>"#"+(c>>>0).toString(16).padStart(6,"0").slice(-6);
 function ono(txt,x,y,k=.8){if(!fx)return;const t=performance.now();if(t-onoT<520)return;onoT=t;try{fx.onomatopee(txt,{x,y},k);}catch(e){}}
+/* effet de coupe : lueur, perles de lumière, éclats de pulpe et étoiles, sans gouttes */
+try{KwFX.definirSysteme("coupeBelle",[
+ {nb:1,fixe:true,vie:.28,taille:34,tailleVie:[.4,1.5],alphaVie:[.85,0],sprite:"doux",melange:"add",couleur:"fruit"},
+ {nb:1,fixe:true,vie:.45,taille:8,tailleVie:[1,7],alphaVie:[.75,0],sprite:"anneau",melange:"add",couleur:"#ffffff"},
+ {nb:14,vie:[.7,1.2],vitesse:[90,300],taille:[3,7],tailleVie:[1,.2],alphaVie:[1,.9,0],sprite:"doux",melange:"add",couleur:"fruit",variation:.1,gravite:-60,frein:2.2,scintille:true,curl:{force:150,freq:.014}},
+ {nb:9,vie:[.8,1.3],vitesse:[110,320],cone:[-90,260],taille:[5,9],tailleVie:[1,.5],sprite:"petale",couleur:"fruit",variation:.08,gravite:260,frein:1.8,rotVitesse:[-300,300],flipVitesse:9,curl:{force:200,freq:.012},alphaVie:[1,1,0]},
+ {nb:5,vie:[.6,1],vitesse:[120,340],taille:[4,8],tailleVie:[.5,1,.2],sprite:"etoile",melange:"add",couleur:"#fff6c8",frein:2.4,gravite:-30,rotVitesse:[-160,160],scintille:true},
+ {nb:6,vie:[.3,.6],vitesse:[200,520],taille:[1.4,2.4],sprite:"etincelle",etirement:.01,melange:"add",couleur:"#ffffff",frein:2}
+],{nom:"Coupe belle",remplacer:true});}catch(e){}
 const EV=(t,o)=>{
   if(!fx)return;
   try{
-    if(t==="coup"){if(fxBudget>20)return;fxBudget++;fx.joue("jus",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:Math.min(1,.45+o.n*.07)});}
+    if(t==="coup"){if(fxBudget>20)return;fxBudget++;fx.joue("coupeBelle",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:Math.min(1,.5+o.n*.07)});}
     else if(t==="bombe"){fx.joue("anneau",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:Math.min(1.5,o.R/2)});if(o.R>=1.2)fx.joue("eclat",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:Math.min(1.4,o.R/2)});}
     else if(t==="rayon"){fx.joue("etincelles",{x:o.x,y:o.y,intensite:1.1});fx.joue("lignes",{x:o.x,y:o.y,intensite:.9});}
     else if(t==="cascade"){fx.evenement("combo",{n:o.niveau,x:o.x,y:o.y});}
