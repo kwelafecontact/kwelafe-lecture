@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Letchi précieux · Kwélafé</title>
+<style>
+  html, body { margin:0; height:100%; background:transparent; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="importmap">{ "imports": { "three": "./three.module.js", "three/addons/": "./addons/" } }</script>
+<script type="module">
+// Vitrine du Letchi précieux : fond transparent, à poser dans une page (iframe) ou à ouvrir seule.
+// ?q=0|1|2 qualité · ?fixe=1 sans rotation (pour les captures) · ?angle=0.6
+import * as THREE from 'three';
+import { creerLetchiPrecieux, environnementBijoutier } from './letchi-precieux.js';
+
+const p = new URLSearchParams(location.search);
+const tactile = matchMedia('(pointer: coarse)').matches;
+const qualite = p.has('q') ? Math.max(0, Math.min(2, +p.get('q'))) : (tactile ? 1 : 2);
+const fixe = p.get('fixe') === '1';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: fixe });
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const bijoutier = environnementBijoutier(THREE, renderer);
+scene.environment = bijoutier;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50); camera.position.set(0, 0.25, 6.2); camera.lookAt(0, 0.12, 0);
+// trois lumières de bijoutier : une chaude, une froide, une rose en contre-jour
+const l1 = new THREE.DirectionalLight(0xfff2d8, 1.2); l1.position.set(3, 4, 5);
+const l2 = new THREE.DirectionalLight(0x9fd0ff, 0.8); l2.position.set(-4, 2, 3);
+const l3 = new THREE.PointLight(0xff5a8a, 8, 12); l3.position.set(0, 1.5, -3.5);
+scene.add(l1, l2, l3);
+
+const letchi = creerLetchiPrecieux(THREE, { qualite, envMap: bijoutier, halo: false, tourne: fixe ? 0 : 0.75 });
+letchi.objet.rotation.set(0.12, +(p.get('angle') || 0.6), -0.1);
+scene.add(letchi.objet);
+
+function taille() {
+  const l = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, tactile ? 1.5 : 2));
+  renderer.setSize(l, h, false); camera.aspect = l / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', taille); taille();
+
+// on peut faire tourner le letchi du doigt
+let prise = null, elan = 0;
+canvas.addEventListener('pointerdown', e => { prise = e.clientX; });
+addEventListener('pointermove', e => { if (prise === null) return; elan = (e.clientX - prise) * 0.012; letchi.objet.rotation.y += elan; prise = e.clientX; });
+addEventListener('pointerup', () => { prise = null; });
+
+let avant = performance.now(), actif = true, t = 0;
+document.addEventListener('visibilitychange', () => { actif = !document.hidden; avant = performance.now(); });
+function boucle(maint) {
+  requestAnimationFrame(boucle);
+  if (!actif) return;
+  const dt = Math.min(0.05, (maint - avant) / 1000); avant = maint; t += dt;
+  letchi.maj(dt);
+  letchi.objet.position.y = Math.sin(t * 1.4) * 0.05;
+  elan *= 0.92; if (prise === null) letchi.objet.rotation.y += elan;
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(boucle);
+window.kwelafeLiberer = () => { actif = false; letchi.liberer(); if (scene.environment) scene.environment.dispose(); renderer.dispose(); const x = renderer.getContext().getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
+window.letchiPret = true;
+</script>
+</body>
+</html>

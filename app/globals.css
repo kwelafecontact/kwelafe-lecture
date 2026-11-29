@@ -1653,3 +1653,56 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .enf-abo-boutons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .pc-abo{margin-top:26px;text-align:center}.pc-abo p{margin:8px 0 16px}
 .enf-portes a, .enf-portes .porte-fermee{position:relative}
+
+/* ===== Letchis précieux (page Jeux) ===== */
+.letchis-panneau { position: relative; border-radius: var(--rayon-grand); padding: 18px; color: #fff; overflow: hidden;
+  background: radial-gradient(120% 90% at 0% 0%, #6a1030 0%, #3a0a1c 45%, var(--nuit-fonce) 100%); box-shadow: var(--ombre-haute); }
+.letchis-panneau::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, var(--bleu) 0 25%, var(--jaune) 25% 50%, var(--rouge) 50% 75%, var(--vert) 75%); }
+.lp-tete { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lp-letchi { width: 64px; height: 64px; filter: drop-shadow(0 0 12px rgba(255, 90, 140, .85)); animation: lpBrille 2.6s ease-in-out infinite; }
+@keyframes lpBrille { 50% { filter: drop-shadow(0 0 20px rgba(255, 150, 190, 1)) brightness(1.15); transform: rotate(-6deg) scale(1.05); } }
+.lp-solde { display: flex; flex-direction: column; line-height: 1; }
+.lp-solde b { font: 800 40px/1 var(--corps); color: #ffd6e4; text-shadow: 0 0 18px rgba(255, 80, 140, .6); }
+.lp-solde span { font-size: 14px; opacity: .85; margin-top: 4px; }
+.lp-serie { margin-left: auto; display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: center; padding: 8px 14px; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); }
+.lp-volcan { grid-row: span 2; font-size: 30px; }
+.lp-serie b { font: 800 22px/1 var(--corps); }
+.lp-serie span:not(.lp-volcan) { font-size: 12.5px; opacity: .85; grid-column: 2; }
+.lp-serie small { grid-column: 1 / -1; font-size: 12px; opacity: .85; margin-top: 4px; }
+.lp-corps { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1.4fr 1fr; }
+@media (max-width: 640px) { .lp-corps { grid-template-columns: 1fr; } }
+.lp-missions h3 { font: 800 17px var(--corps); color: #fff; margin: 0 0 8px; display: flex; justify-content: space-between; }
+.lp-missions h3 small { opacity: .7; }
+.lp-m { margin-bottom: 9px; }
+.lp-m-l { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.lp-m-l b { color: #ff9cc0; }
+.lp-m.fait .lp-m-l span { color: #9cf0a8; }
+.lp-m i { display: block; height: 7px; margin-top: 4px; border-radius: 7px; background: linear-gradient(90deg, #ff5a8e calc(var(--p) * 100%), rgba(255, 255, 255, .14) 0); }
+.lp-m.fait i { background: #5fd46e; }
+.lp-bonus { font-size: 13px; opacity: .8; margin: 2px 0 12px; }
+.lp-jouer { width: 100%; min-height: 48px; font-size: 15px; }
+.lp-bertel { display: flex; flex-direction: column; gap: 8px; }
+.lp-bertel-btn { flex: 1; min-height: 150px; border: 0; border-radius: 20px; cursor: pointer; color: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px;
+  background: linear-gradient(160deg, #fff4dc, #f2d6a2); box-shadow: 0 6px 0 #b08a4a, 0 14px 26px rgba(0, 0, 0, .35); font-family: var(--corps); }
+.lp-bertel-btn b { font-size: 17px; }
+.lp-bertel-btn small { font-size: 13px; color: var(--doux); }
+.lp-panier { font-size: 52px; line-height: 1; animation: lpRespire 2s ease-in-out infinite; }
+@keyframes lpRespire { 50% { transform: translateY(-4px) rotate(4deg); } }
+.lp-bertel-btn.secoue .lp-panier { animation: lpSecoue .18s linear infinite; }
+@keyframes lpSecoue { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+.lp-bertel-btn.vide { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; cursor: default; }
+.lp-bertel-btn.vide small { color: rgba(255, 255, 255, .7); }
+.lp-bertel-btn.vide .lp-panier { animation: none; opacity: .6; }
+.lp-chances { background: none; border: 0; color: #ffd6e4; text-decoration: underline; font: 600 13px var(--corps); cursor: pointer; min-height: 32px; }
+.lp-chances-liste { list-style: none; margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 13.5px; }
+.lp-chances-liste li { display: flex; justify-content: space-between; padding: 2px 0; }
+.lp-revele { position: fixed; inset: 0; z-index: 80; background: rgba(10, 4, 10, .72); display: flex; align-items: center; justify-content: center; padding: 20px; animation: lpFondu .3s ease-out; }
+@keyframes lpFondu { from { opacity: 0; } }
+.lp-revele-carte { width: min(92vw, 380px); text-align: center; color: #fff; padding: 10px 20px 22px; border-radius: 26px;
+  background: radial-gradient(100% 70% at 50% 20%, #7a1238, #2a0614 70%); box-shadow: 0 0 60px rgba(255, 60, 120, .45); animation: lpPop .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes lpPop { from { transform: scale(.6); opacity: 0; } }
+.lp-revele-3d { width: 100%; height: 240px; border: 0; background: transparent; display: block; }
+.lp-revele-gain { font: 800 54px/1 var(--corps); color: #ffd6e4; text-shadow: 0 0 24px rgba(255, 90, 150, .9); }
+.lp-revele-carte p { margin: 10px 0 0; font-size: 15px; opacity: .92; }
+.lp-revele-carte .btn { margin-top: 16px; }

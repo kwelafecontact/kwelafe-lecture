@@ -108,6 +108,7 @@
   <div class="sous" style="margin-top:0">Partie terminée</div>
   <div class="gros" id="scoreFin">0</div>
   <div class="sous" id="recordFin">Record : 0</div>
+  <div id="gainsFin" aria-live="polite"></div>
   <div class="defi" id="bilanFin"></div>
   <div class="consigne">Coupe la mangue pour rejouer</div>
   <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn autre zone-interactive" id="autreMode">Changer de mode</button></div>
@@ -135,6 +136,30 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 .modes .btn small{display:block;font:700 12px/1.2 "Baloo 2",system-ui,sans-serif;opacity:.75;margin-top:3px}
 .modes .btn.mode{background:linear-gradient(#fff1c2,#ffcf5a)}.modes .btn.mode.choisi{background:linear-gradient(#ffe27a,#ff9a1e);box-shadow:0 5px 0 #a8580a,0 0 0 3px #fff,0 10px 22px rgba(0,0,0,.4)}
 .modes .btn.autre{background:linear-gradient(#f4f1e8,#d9d2bf);box-shadow:0 5px 0 #8a8270,0 10px 22px rgba(0,0,0,.4)}#bilanFin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom),0px) + 88px);width:max-content;margin:0;font-size:clamp(13px,3.2vw,15px)}</style>
+<div id="pastilleLetchis" aria-label="Tes letchis précieux"></div>
+<style>
+/* Letchis précieux : le jeton des jeux Kwélafé */
+#pastilleLetchis{position:fixed;z-index:20;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:44px;padding:0 16px 0 6px;border-radius:999px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,rgba(70,8,28,.85),rgba(26,4,12,.85));border:1.5px solid rgba(255,140,180,.55);box-shadow:0 0 18px rgba(255,60,120,.35),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:800 19px/1 "Baloo 2",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#pastilleLetchis.on{display:flex} body.en-jeu #pastilleLetchis{display:none}
+#pastilleLetchis img{width:36px;height:36px;filter:drop-shadow(0 0 6px rgba(255,90,140,.8));animation:ltBrille 2.6s ease-in-out infinite}
+#pastilleLetchis .serie{font-size:15px;opacity:.95;padding-left:9px;margin-left:2px;border-left:1px solid rgba(255,255,255,.25)}
+#pastilleLetchis.gagne img{animation:ltSaute .5s ease-out 3}
+@keyframes ltBrille{50%{filter:drop-shadow(0 0 12px rgba(255,140,190,1)) brightness(1.18)}}
+@keyframes ltSaute{40%{transform:scale(1.35) rotate(-10deg)}}
+#gainsFin{display:none;pointer-events:auto;margin-top:12px;width:min(90vw,410px);padding:10px 16px 12px;border-radius:18px;background:rgba(32,6,16,.8);border:1.5px solid rgba(255,140,180,.45);box-shadow:0 0 24px rgba(255,60,120,.25);text-align:left;font:700 15px/1.3 "Baloo 2",system-ui,sans-serif;color:#fff;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#gainsFin.on{display:block}
+#gainsFin .g-total{display:flex;justify-content:center;font-size:32px;font-weight:800;color:#ffd0e0;text-shadow:0 0 16px rgba(255,80,140,.8)}
+#gainsFin .lt{display:inline-flex;align-items:center;gap:6px}#gainsFin .lt img{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(255,90,140,.9))}
+#gainsFin .g-ligne{display:flex;justify-content:space-between;gap:12px;opacity:0;animation:ltEntre .4s ease-out forwards}
+#gainsFin .g-ligne b{color:#ff9cc0}
+#gainsFin .g-info,#gainsFin .g-charge{margin-top:6px;font-size:13.5px;color:#ffe2ec;opacity:.9;text-align:center}
+#gainsFin .g-missions{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15);display:grid;gap:5px;font-size:13.5px}
+#gainsFin .g-m span{display:block;opacity:.92}#gainsFin .g-m.fait span{color:#9cf0a8}
+#gainsFin .g-m i{display:block;height:6px;margin-top:2px;border-radius:6px;background:linear-gradient(90deg,#ff5a8e calc(var(--p)*100%),rgba(255,255,255,.16) 0)}
+#gainsFin .g-m.fait i{background:#5fd46e}
+@keyframes ltEntre{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#fin.avec-gains .consigne{display:none}
+</style>
 <button class="btn-son zone-interactive" id="btnSon" aria-label="Couper ou remettre le son"></button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
@@ -151,6 +176,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { PasseSuperResolution, FACTEURS_SUPER_RESOLUTION } from '../commun/super-resolution.js';
+import { matiereLetchiPrecieux, environnementBijoutier, creerLetchiPrecieux, briserLetchi, fissureEcran, sonDiamantBrise } from '../commun/letchi-precieux.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
 {
@@ -171,7 +197,7 @@ const MOBILE = appareil.ios || appareil.tactile;
 const PARAMS = new URLSearchParams(location.search);
 const DOSSIER_MODELES = (MOBILE && !PARAMS.has('hd')) || PARAMS.has('mobile') ? './models/mobile/' : './models/';
 const MAX_CHARGES = +PARAMS.get('max') || (appareil.iphone ? 10 : MOBILE ? 14 : 20);
-const PROTEGES = new Set(['mangue', 'letchi']); // menu et letchi doré
+const PROTEGES = new Set(['mangue', 'letchi']); // menu et letchi précieux
 const ratioClassique = () => Math.min(dprCible(2), [1, 1.4, 1.75][QUALITE]);
 // Super résolution (l'équivalent web du DLSS) : la scène est calculée dans une image plus petite,
 // puis agrandie à la pleine définition de l'écran et affinée. Active sur les écrans denses
@@ -379,6 +405,13 @@ const _coupe = son.coupe, _roche = son.roche, _or = son.or;
 son.coupe = (id, rayon = 0.6) => { const v = Math.max(0.75, Math.min(1.25, 1.35 - rayon * 0.6)); const n = CROQUANTS.has(id) ? 'croquant-' + (1 + (Math.random() * 2 | 0)) : SOURDS.has(id) ? 'sourd' : 'juteux-' + (1 + (Math.random() * 2 | 0)); if (!jouer(n, 0.95, v)) _coupe(id); };
 son.roche = () => { if (!jouer('roche', 1)) _roche(); };
 son.or = () => { if (!jouer('or', 0.8)) _or(); else sTone(110, 1.2, 0.18, 'sine', 0, 0.5); };
+// son du diamant brisé : propre au letchi précieux, envoyé à part pour que le ralenti ne l'étouffe pas
+let sortieCristal = null;
+son.diamant = (force = 1) => {
+  if (!actx || sonCoupe) return;
+  if (!sortieCristal) { sortieCristal = actx.createGain(); sortieCristal.gain.value = 0.8; sortieCristal.connect(actx.destination); }
+  sonDiamantBrise(actx, sortieCristal, force);
+};
 let dernierPloc = 0;
 function ploc() { const t = performance.now(); if (t - dernierPloc > 70) { dernierPloc = t; son.ploc(); } }
 // Ambiance très légère de marché forain : brouhaha lointain sans paroles et quelques oiseaux
@@ -1062,7 +1095,10 @@ function finDeNiveau() {
   if (cache['vanille']) setTimeout(() => { if (etat === 'jeu') lancer(cache['vanille']); }, 1300);
   setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; niv++; majNiveauHud(); if (fx) fx.evenement('niveau', { niveau: niv }); bandeau('Accalmie… Niveau ' + niv, 3.2); }, 4200);
 } // points gagnés pendant le geste en cours
-const matOr = new THREE.MeshPhysicalMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x6a4200, emissiveIntensity: 0.55 });
+// Letchi précieux (le jeton Kwélafé) : la peau devient un rubis taillé à facettes, la chair reste blanche
+const envBijoutier = environnementBijoutier(THREE, renderer);
+const matOr = matiereLetchiPrecieux(THREE, QUALITE, envBijoutier, { couleursFacettes: false });
+{ const essai = creerLetchiPrecieux(THREE, { qualite: QUALITE, envMap: envBijoutier }); essai.objet.position.set(0, 0, -40); essai.objet.scale.setScalar(0.01); scene.add(essai.objet); setTimeout(() => essai.liberer(), 2500); }
 function dorer(obj) { obj.traverse(m => { if (m.isMesh && (!m.material.name || !m.material.name.endsWith('_chair'))) m.material = matOr; }); }
 try { record = +(localStorage.getItem('koupkoup_record') || 0); } catch (e) {}
 // ---------------------------------------------------------------- KwFX, le directeur d'effets Kwélafé
@@ -1091,6 +1127,13 @@ function lancer(fruit, opts = {}) {
   const grp = roche ? new THREE.Mesh(rocheGeo, rocheMat) : fruit.entier.clone();
   if (roche) grp.castShadow = true;
   if (opts.or) { dorer(grp); grp.scale.multiplyScalar(1.15); }
+  // en vol, on voit le letchi taillé comme un diamant ; le modèle reste dessous (invisible) pour la découpe
+  let vitrine = null;
+  if (opts.or) {
+    vitrine = creerLetchiPrecieux(THREE, { qualite: QUALITE, envMap: envBijoutier, tourne: 0, eclats: QUALITE > 0 ? 7 : 4, tailleEclats: 0.9 });
+    vitrine.objet.scale.setScalar(fruit.rayon * 1.25 / 1.05);
+    scene.add(vitrine.objet); grp.visible = false;
+  }
   const vanille = !roche && !opts.menu && fruit.d.id === 'vanille';
   const x0 = opts.x ?? rnd(-viewW * 0.38, viewW * 0.38);
   const y0 = -viewH / 2 - 1.2;
@@ -1102,7 +1145,7 @@ function lancer(fruit, opts = {}) {
   grp.position.set(x0, y0, rnd(-0.6, 0.6));
   grp.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
   scene.add(grp);
-  const o = { roche, fruit, obj: grp, vel: new THREE.Vector3(vx, vy, 0), axe: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), vrot: rnd(1.5, 4.5), rayon: roche ? 0.62 : fruit.rayon * (opts.or ? 1.25 : 1), g, vivant: true, menu: !!opts.menu, or: !!opts.or, vanille };
+  const o = { roche, fruit, obj: grp, vel: new THREE.Vector3(vx, vy, 0), axe: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), vrot: rnd(1.5, 4.5), rayon: roche ? 0.62 : fruit.rayon * (opts.or ? 1.25 : 1), g, vivant: true, menu: !!opts.menu, eclats: vitrine, or: !!opts.or, vanille };
   if (vanille) {
     // la gousse de vanille tombe toujours depuis le haut de l'écran, en virevoltant
     grp.position.set(rnd(-viewW * 0.36, viewW * 0.36), viewH / 2 + 1.2, rnd(-0.3, 0.3));
@@ -1145,7 +1188,7 @@ function couper(o, dir, precision = 1, decalage = 0) {
   arret = 0.04;                                   // très courte pause d'impact
   tremble = Math.max(tremble, 0.05 + f.rayon * 0.06);
   const n = new THREE.Vector3(-dir.y, dir.x, 0).normalize();
-  const jus = o.or ? new THREE.Color(0xffd23a) : f.jus;
+  const jus = o.or ? new THREE.Color(0xff4f86) : f.jus;
   // découpe réelle de la géométrie le long du geste : la lame passe exactement là où le doigt a coupé.
   // Si elle passe à côté de la matière (fruit fin ou morceau étroit : le doigt a traversé le rond de
   // détection mais pas le fruit lui-même), on la rapproche du centre, où la coupe réussit toujours.
@@ -1191,6 +1234,7 @@ function couper(o, dir, precision = 1, decalage = 0) {
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   if (o.menu) { demarrer(); return; }
   if (o.morceau) {
+    if (o.or) { son.diamant(0.55); brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 0.75, qualite: Math.min(QUALITE, 1), direction: dir })); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.36, duree: 700 }); }
     // recoupe d'un morceau : un point de plus
     if (etat === 'jeu') { const pts = frenesie > 0 ? 2 : 1; score += pts; coupeSwipe += pts; majScore(); popup('Recoupe ! +' + pts, pointCoupe, 'bonus');
       if (fx) fx.evenement('coupe', { x: s.x, y: s.y, couleur: '#' + jus.getHexString() }); }
@@ -1198,12 +1242,17 @@ function couper(o, dir, precision = 1, decalage = 0) {
   }
   let pts = 1;
   if (o.vanille) pts = 3;
+  if (!o.menu && etat === 'jeu') coupesPartie++;
   if (!o.menu && etat === 'jeu') { serie++; if (serie % 8 === 0) { if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ralenti ⏳'); } son.bonus(); majBonus(); } }
   if (o.or) {
     pts = 5;
     ralenti = Math.max(ralenti, 4); ralentiOr = 4;
-    son.or(); etincelles(pos, 90, 0xffd84a); etincelles(pos, 40, 0xffffff);
-    popup('Ralenti doré !', pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 'or');
+    son.diamant(1); etincelles(pos, 60, 0xff5a8e); etincelles(pos, 30, 0xffffff);
+    brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 1.3, qualite: QUALITE, direction: dir }));
+    fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.62 });
+    arret = Math.max(arret, 0.09); tremble = Math.max(tremble, 0.22); // petit arrêt sur image : le diamant vole en éclats
+    popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 'or');
+    if (etat === 'jeu') { precieuxPartie++; setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'bonus'), 450); }
   }
   const parfait = precision < 0.28 && !o.or;
   if (parfait) pts += 1;
@@ -1214,7 +1263,6 @@ function couper(o, dir, precision = 1, decalage = 0) {
     const d = fx.evenement('coupe', { x: s.x, y: s.y, couleur: '#' + jus.getHexString() });
     if (d.pepite) { score += 10; majScore(); setTimeout(() => popup('Pépite ! +10', pos.clone().add(new THREE.Vector3(0, 1.7, 0)), 'or'), 200); }
     if (o.or) {
-      fx.joue('pepite', { x: s.x, y: s.y, intensite: 1 });
       const ob = fx.tirerObjet();
       setTimeout(() => popup((ob.nouveau ? 'Nouveau : ' : '') + ob.nom + ' (' + ob.total + '/' + ob.sur + ')', pos.clone().add(new THREE.Vector3(0, -1.2, 0)), 'bonus'), 700);
     }
@@ -1255,6 +1303,7 @@ function demarrer(reprise) {
   if (etat === 'jeu') return;
   audio();
   etat = 'jeu'; score = 0; vies = 3; temps = 0; niveau = 0; prochainLancer = 1.0;
+  coupesPartie = 0; precieuxPartie = 0; multiMax = 0; document.body.classList.add('en-jeu');
   niv = 1; phase = 'actif'; phaseT = 0; charge = 0; serie = 0; ralentis = 0; frenesies = 0; frenesie = 0; ralentiBonus = 0;
   if (reprise) { score = reprise.score | 0; vies = Math.max(1, Math.min(3, reprise.vies | 0)); temps = +reprise.temps || 0; niv = Math.max(1, reprise.niv | 0 || 1); }
   if (reprise && reprise.mode) choisirMode(reprise.mode); else choisirMode(modeJeu);
@@ -1268,9 +1317,11 @@ function demarrer(reprise) {
   $('lien').classList.add('discret');
   for (const o of objets) if (o.menu && o.vivant) { o.vivant = false; scene.remove(o.obj); }
 }
-let recordDepart = 0, recordFete = false;
+const brisures = []; // éclats de diamant en vol
+let recordDepart = 0, recordFete = false, coupesPartie = 0, precieuxPartie = 0, multiMax = 0;
 function finPartie() {
-  etat = 'fin'; ralentiOr = 0; $('bonus').classList.remove('on'); $('bandeau').classList.remove('on');
+  etat = 'fin'; ralentiOr = 0; document.body.classList.remove('en-jeu');
+  envoyerLetchis(score); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on');
   try { localStorage.removeItem('koupkoup2_partie'); } catch (e) {}
   const nouveauRecord = score > record && score > 0;
   if (score > record) { record = score; try { localStorage.setItem(cleRecord(), record); } catch (e) {} }
@@ -1338,6 +1389,7 @@ function testerCoupe(a, b) {
 function finCombo() {
   // plusieurs fruits d'un seul geste : les points du geste sont multipliés
   if (comboN >= 2 && etat === 'jeu') {
+    multiMax = Math.max(multiMax, comboN);
     const bonus = coupeSwipe * (comboN - 1);
     score += bonus; majScore(); son.combo(comboN);
     popup(`Multi ×${comboN} ! +${bonus}`, comboPos, 'combo');
@@ -1497,17 +1549,18 @@ function boucle() {
     if (phase === 'actif') { prochainLancer -= dt; if (prochainLancer <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
     else if (phase === 'accalmie' && phaseT > 4) { phase = 'actif'; phaseT = 0; prochainLancer = 0.2; bandeau('Niveau ' + niv + ' ! Ça repart', 1.6); }
   }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
   if (comboN > 0 && performance.now() - comboT > 260) finCombo();
 
   for (let i = objets.length - 1; i >= 0; i--) {
     const o = objets[i];
-    if (!o.vivant) { objets.splice(i, 1); continue; }
+    if (!o.vivant) { if (o.eclats) { o.eclats.liberer(); o.eclats = null; } objets.splice(i, 1); continue; }
     if (o.menu) { o.obj.position.y += Math.sin(performance.now() / 600) * 0.004; o.obj.rotateOnWorldAxis(o.axe, o.vrot * dt); continue; }
     o.vel.y -= o.g * dt; o.obj.position.addScaledVector(o.vel, dt);
     o.obj.rotateOnWorldAxis(o.axe, o.vrot * dt);
-    if (o.or) o.obj.traverse(m => { if (m.isMesh && m.material === matOr) matOr.emissiveIntensity = 0.45 + Math.sin(performance.now() / 120) * 0.25; });
+    if (o.or) { matOr.emissiveIntensity = 0.18 + Math.sin(performance.now() / 140) * 0.1; if (o.eclats) { o.eclats.objet.position.copy(o.obj.position); o.eclats.objet.quaternion.copy(o.obj.quaternion); o.eclats.maj(dt); } }
     if (o.roche && Math.random() < 0.35 * qx()) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .3, 0)), new THREE.Vector3(rnd(-.4, .4), rnd(0.6, 1.4), 0), rnd(0.06, 0.12), new THREE.Color(0x3a3430), 1.1, -0.05);
-    if (o.or && Math.random() < 0.7) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.4, .4), rnd(-.4, .4), 0.3)), new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .8), 0), rnd(0.03, 0.06), new THREE.Color(0xffe27a).multiplyScalar(1.4), 0.6, 0.1);
+    if (o.or && Math.random() < 0.7) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.4, .4), rnd(-.4, .4), 0.3)), new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .8), 0), rnd(0.03, 0.06), new THREE.Color(0xffc2d8).multiplyScalar(1.4), 0.6, 0.1);
     if (o.roche && Math.random() < 0.5) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .5, 0)), new THREE.Vector3(rnd(-.5, .5), rnd(1, 2.5), 0), rnd(0.03, 0.06), fumee, 0.5, 0.15);
     if (o.vel.y < 0 && o.obj.position.y < -viewH / 2 - 1.5) {
       o.vivant = false; scene.remove(o.obj);
@@ -1533,6 +1586,75 @@ function boucle() {
   if (POSTFX && QUALITE > 0) composer.render(); else renderer.render(scene, camera);
   majTaches(vrai); dessinerTaches(vrai); majVitre(vrai); dessinerTrait(vrai); dessinerFanions(performance.now() / 1000);
 }
+
+// ---------------------------------------------------------------- Letchis précieux (le jeton des jeux Kwélafé)
+// Gagnés en jouant, jamais achetés. Le serveur compte la série de jours, les missions du jour et le plafond.
+const IMG_LETCHI = '/visuels/letchi-precieux.webp';
+const ATTENTE_LETCHIS = 'kw_letchis_attente';
+let etatLetchis = null;
+function pastilleLetchis(solde) {
+  const p = $('pastilleLetchis'); if (!etatLetchis) return;
+  p.innerHTML = `<img src="${IMG_LETCHI}" alt=""><b id="soldeLetchis">${solde}</b>` + (etatLetchis.serie > 0 ? `<span class="serie">🌋 ${etatLetchis.serie} j</span>` : '');
+  p.setAttribute('aria-label', `${etatLetchis.solde} letchis précieux, série de ${etatLetchis.serie} jours`);
+  p.classList.add('on');
+}
+function compterVers(el, de, a, duree) {
+  if (!el) return; const t0 = performance.now();
+  const pas = () => { const k = Math.min(1, (performance.now() - t0) / duree); el.textContent = Math.round(de + (a - de) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); };
+  requestAnimationFrame(pas);
+}
+async function posterLetchis(corps) {
+  const r = await fetch('/api/letchis', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  if (r.status === 401) return { actif: false };
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function chargerLetchis() {
+  // une partie jouée sans réseau est comptée dès que la connexion revient
+  try {
+    const attente = JSON.parse(localStorage.getItem(ATTENTE_LETCHIS) || '[]');
+    if (attente.length) { localStorage.removeItem(ATTENTE_LETCHIS); for (const c of attente.slice(-5)) { try { await posterLetchis(c); } catch (e) { mettreEnAttente(c); } } }
+  } catch (e) {}
+  try {
+    const r = await fetch('/api/letchis', { credentials: 'same-origin' });
+    if (!r.ok) return; const j = await r.json(); if (!j.actif) return;
+    etatLetchis = j; pastilleLetchis(j.solde);
+  } catch (e) {}
+}
+function mettreEnAttente(c) { try { const a = JSON.parse(localStorage.getItem(ATTENTE_LETCHIS) || '[]'); a.push(c); localStorage.setItem(ATTENTE_LETCHIS, JSON.stringify(a.slice(-5))); } catch (e) {} }
+async function envoyerLetchis(scoreFinal) {
+  if (!etatLetchis) return;
+  const box = $('gainsFin'), avant = etatLetchis.solde;
+  const corps = { action: 'partie', jeu: 'koup-koup', score: scoreFinal, coupes: coupesPartie, precieux: precieuxPartie, multi: multiMax };
+  box.innerHTML = '<div class="g-charge">Les letchis arrivent…</div>'; box.classList.add('on'); $('fin').classList.add('avec-gains');
+  let j;
+  try { j = await posterLetchis(corps); }
+  catch (e) { mettreEnAttente(corps); box.innerHTML = '<div class="g-charge">Pas de réseau pour le moment : les letchis de cette partie seront comptés à ton prochain passage.</div>'; return; }
+  if (!j.actif) { box.classList.remove('on'); $('fin').classList.remove('avec-gains'); return; }
+  etatLetchis = j.etat;
+  const g = j.gains, e = j.etat, lignes = [];
+  if (g.partie) lignes.push(['Ta partie', g.partie]);
+  if (g.premiere) lignes.push(['Première partie du jour', g.premiere]);
+  if (g.serie) lignes.push([`Série : ${e.serie} jour${e.serie > 1 ? 's' : ''} de suite${g.cyclone ? ' (jour cyclone utilisé)' : ''}`, g.serie]);
+  for (const m of g.missions) lignes.push(['Mission : ' + m.texte, m.gain]);
+  if (g.bonusMissions) lignes.push(['Les 3 missions du jour !', g.bonusMissions]);
+  let h = `<div class="g-total"><span class="lt"><img src="${IMG_LETCHI}" alt="">+<span id="gTotal">0</span></span></div>`;
+  h += lignes.map(([t, n], i) => `<div class="g-ligne" style="animation-delay:${0.25 + i * 0.18}s"><span>${t}</span><b>+${n}</b></div>`).join('');
+  if (g.jokerGagne) h += '<div class="g-info">Cadeau : un jour cyclone. Si tu manques un jour, ta série est gardée.</div>';
+  if (g.plein) h += '<div class="g-info">Tu as gagné tous les letchis de parties pour aujourd\'hui. Les missions restent ouvertes, et demain tout repart.</div>';
+  h += '<div class="g-missions">' + e.missions.map(m => `<div class="g-m${m.fait ? ' fait' : ''}"><span>${m.fait ? '✓ ' : ''}${m.texte} · ${m.valeur}/${m.cible}</span><i style="--p:${(m.valeur / m.cible).toFixed(3)}"></i></div>`).join('') + '</div>';
+  box.innerHTML = h;
+  compterVers($('gTotal'), 0, g.total, 1100);
+  pastilleLetchis(avant);
+  if (g.total > 0) setTimeout(() => {
+    const p = $('pastilleLetchis'); p.classList.remove('gagne'); void p.offsetWidth; p.classList.add('gagne');
+    compterVers($('soldeLetchis'), avant, e.solde, 1400);
+    if (fx) { const r = p.getBoundingClientRect(); fx.joue('etoiles', { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }
+  }, 1300);
+}
+chargerLetchis();
+// essais automatiques (?test) : faire apparaître un letchi précieux ou finir la partie
+if (TEST) window.essaiKoup = { precieux: () => cache['letchi'] && lancer(cache['letchi'], { or: true, x: 0 }), demarrer: () => demarrer(), brise: () => { audio(); const o = objets.find(x => x.or && x.vivant); if (o) couper(o, new THREE.Vector3(1, 0.25, 0).normalize(), 0.1, 0); return !!o; }, fin: () => { score = 96; coupesPartie = 41; precieuxPartie = 1; multiMax = 4; finPartie(); } };
 
 // ---------------------------------------------------------------- démarrage
 addEventListener('resize', resize); resize(); majVies(); majScore(); majBoutonSon();
@@ -1604,6 +1726,7 @@ function liberer() {
   scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   if (rocheMat.emissiveMap) rocheMat.emissiveMap.dispose();
   if (scene.environment) scene.environment.dispose();
+  envBijoutier.dispose(); brisures.forEach(b => b.liberer());
   passeSR.dispose();
   renderer.dispose(); renderer.forceContextLoss();
   [fond, taches, trace, vitre, couche, coucheVitre, fanions].forEach(libererCanvas);

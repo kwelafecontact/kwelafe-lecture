@@ -11,6 +11,7 @@ import { jeuGratuit } from "@/lib/jeux/gratuits";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
 import Ico from "@/components/Ico";
+import PanneauLetchis from "@/components/PanneauLetchis";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
@@ -82,6 +83,8 @@ export default async function PageJeux() {
           <Link href="/jeux/quiz" className="porte-jeu" style={{ background: "linear-gradient(135deg,#8fe0ff,#1e6ec8)" }}><Ico n="question" t={34} /><b>Quiz</b><small>Teste tes connaissances</small></Link>
           <Link href="/jeux/famille" className="porte-jeu" style={{ background: "linear-gradient(135deg,#bff0a8,#2f9a4a)" }}><Ico n="famille" t={34} /><b>En famille</b><small>Quiz et Dévine vite !</small></Link>
         </nav>
+
+        <PanneauLetchis />
 
         <JeuxHorsLigne urls={visible2D.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
 

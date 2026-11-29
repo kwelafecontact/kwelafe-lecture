@@ -1,0 +1,208 @@
+// Letchis précieux : le jeton des jeux Kwélafé.
+// Gagné uniquement en jouant, jamais acheté. Pas de minuteur, pas de message qui met la pression.
+// Pilote : Koup Koup 2 foi. Les autres jeux se brancheront sur la même API.
+import { premier, executer } from "./cf";
+import type { Session } from "./session";
+
+/** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
+export const JEUX_LETCHIS = new Set(["koup-koup"]);
+
+const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
+const MAX_PAR_PARTIE = 30;
+const GAIN_MISSION = 10;
+const BONUS_TROIS_MISSIONS = 15;
+const JOKERS_MAX = 2;
+
+/** Contenu possible du bertel du jour (gratuit, une fois par jour). Les chances sont affichées au joueur. */
+export const BERTEL = [
+  { gain: 5, chance: 40 },
+  { gain: 8, chance: 30 },
+  { gain: 12, chance: 18 },
+  { gain: 20, chance: 9 },
+  { gain: 50, chance: 3 },
+] as const;
+
+type Avancement = { coupes: number; precieux: number; multi: number; score: number; parties: number; faites: string[]; bonus: boolean };
+type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Avancement, "faites" | "bonus"> };
+
+const MISSIONS: Mission[][] = [
+  [
+    { id: "coupes60", texte: "Coupe 60 fruits péi", cible: 60, champ: "coupes" },
+    { id: "coupes120", texte: "Coupe 120 fruits péi", cible: 120, champ: "coupes" },
+    { id: "coupes90", texte: "Coupe 90 fruits péi", cible: 90, champ: "coupes" },
+  ],
+  [
+    { id: "multi4", texte: "Réussis un Multi ×4", cible: 4, champ: "multi" },
+    { id: "score80", texte: "Fais 80 points en une partie", cible: 80, champ: "score" },
+    { id: "multi5", texte: "Réussis un Multi ×5", cible: 5, champ: "multi" },
+    { id: "score150", texte: "Fais 150 points en une partie", cible: 150, champ: "score" },
+  ],
+  [
+    { id: "parties3", texte: "Joue 3 parties", cible: 3, champ: "parties" },
+    { id: "precieux2", texte: "Coupe 2 letchis précieux", cible: 2, champ: "precieux" },
+    { id: "parties2", texte: "Joue 2 parties", cible: 2, champ: "parties" },
+    { id: "precieux3", texte: "Coupe 3 letchis précieux", cible: 3, champ: "precieux" },
+  ],
+];
+
+type Ligne = {
+  client_id: string; solde: number; total: number; serie: number; meilleure_serie: number;
+  dernier_jour: string | null; jokers: number; jour: string | null; gagne_jour: number; bertel_jour: string | null; missions: string;
+};
+
+/** Jour en cours à l'heure de La Réunion (UTC+4), sous la forme AAAA-MM-JJ. */
+export function jourReunion(decalage = 0): string {
+  return new Date(Date.now() + 4 * 3600e3 + decalage * 86400e3).toISOString().slice(0, 10);
+}
+
+function numeroJour(jour: string): number {
+  return Math.floor(Date.parse(jour + "T00:00:00Z") / 86400e3);
+}
+
+/** Les 3 missions du jour : les mêmes pour tout le monde, elles changent chaque jour. */
+export function missionsDuJour(jour: string): Mission[] {
+  const n = numeroJour(jour);
+  return MISSIONS.map((groupe, i) => groupe[(n + i * 2) % groupe.length]);
+}
+
+const vide = (): Avancement => ({ coupes: 0, precieux: 0, multi: 0, score: 0, parties: 0, faites: [], bonus: false });
+
+let tablePrete = false;
+/** La table est créée à la première utilisation : pas de manipulation à faire au déploiement. */
+async function preparer() {
+  if (tablePrete) return;
+  await executer(`CREATE TABLE IF NOT EXISTS letchis (
+    client_id TEXT PRIMARY KEY, solde INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0,
+    serie INTEGER NOT NULL DEFAULT 0, meilleure_serie INTEGER NOT NULL DEFAULT 0, dernier_jour TEXT,
+    jokers INTEGER NOT NULL DEFAULT 0, jour TEXT, gagne_jour INTEGER NOT NULL DEFAULT 0, bertel_jour TEXT,
+    missions TEXT NOT NULL DEFAULT '{}', maj TEXT NOT NULL)`);
+  tablePrete = true;
+}
+
+async function lire(cid: string): Promise<{ l: Ligne; av: Avancement }> {
+  await preparer();
+  const l = (await premier<Ligne>("SELECT * FROM letchis WHERE client_id = ?", cid)) ||
+    { client_id: cid, solde: 0, total: 0, serie: 0, meilleure_serie: 0, dernier_jour: null, jokers: 0, jour: null, gagne_jour: 0, bertel_jour: null, missions: "{}" };
+  const aujourdhui = jourReunion();
+  let av = vide();
+  if (l.jour === aujourdhui) { try { av = { ...vide(), ...JSON.parse(l.missions || "{}") }; } catch { /* avancement illisible : on repart de zéro */ } }
+  else { l.jour = aujourdhui; l.gagne_jour = 0; }
+  return { l, av };
+}
+
+async function ecrire(l: Ligne, av: Avancement) {
+  await executer(
+    `INSERT INTO letchis (client_id, solde, total, serie, meilleure_serie, dernier_jour, jokers, jour, gagne_jour, bertel_jour, missions, maj)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(client_id) DO UPDATE SET solde = excluded.solde, total = excluded.total, serie = excluded.serie, meilleure_serie = excluded.meilleure_serie,
+       dernier_jour = excluded.dernier_jour, jokers = excluded.jokers, jour = excluded.jour, gagne_jour = excluded.gagne_jour,
+       bertel_jour = excluded.bertel_jour, missions = excluded.missions, maj = excluded.maj`,
+    l.client_id, l.solde, l.total, l.serie, l.meilleure_serie, l.dernier_jour, l.jokers, l.jour, l.gagne_jour, l.bertel_jour, JSON.stringify(av), new Date().toISOString()
+  );
+}
+
+/** Série telle qu'on l'affiche : elle tient si on a joué hier, ou avant-hier avec un jour cyclone en réserve. */
+function serieAffichee(l: Ligne): number {
+  if (!l.dernier_jour) return 0;
+  const ecart = numeroJour(jourReunion()) - numeroJour(l.dernier_jour);
+  if (ecart <= 1) return l.serie;
+  if (ecart === 2 && l.jokers > 0) return l.serie;
+  return 0;
+}
+
+/** Première activité du jour : fait avancer la série. Renvoie le petit bonus de série et si un jour cyclone a servi. */
+function avancerSerie(l: Ligne): { bonus: number; cyclone: boolean; jokerGagne: boolean } {
+  const aujourdhui = jourReunion();
+  if (l.dernier_jour === aujourdhui) return { bonus: 0, cyclone: false, jokerGagne: false };
+  const ecart = l.dernier_jour ? numeroJour(aujourdhui) - numeroJour(l.dernier_jour) : 99;
+  let cyclone = false;
+  if (ecart === 1) l.serie += 1;
+  else if (ecart === 2 && l.jokers > 0) { l.jokers -= 1; l.serie += 1; cyclone = true; }
+  else l.serie = 1;
+  l.dernier_jour = aujourdhui;
+  l.meilleure_serie = Math.max(l.meilleure_serie, l.serie);
+  let jokerGagne = false;
+  if (l.serie % 7 === 0 && l.jokers < JOKERS_MAX) { l.jokers += 1; jokerGagne = true; }
+  // le bonus grandit avec la série, jusqu'au 7e jour
+  return { bonus: Math.min(l.serie, 7) * 2, cyclone, jokerGagne };
+}
+
+function crediter(l: Ligne, n: number) { l.solde += n; l.total += n; }
+
+function vue(l: Ligne, av: Avancement) {
+  const aujourdhui = jourReunion();
+  const missions = missionsDuJour(aujourdhui).map((m) => ({
+    id: m.id, texte: m.texte, cible: m.cible, valeur: Math.min(m.cible, av[m.champ] || 0), fait: av.faites.includes(m.id), gain: GAIN_MISSION,
+  }));
+  return {
+    actif: true as const,
+    solde: l.solde, total: l.total,
+    serie: serieAffichee(l), meilleureSerie: l.meilleure_serie, jokers: l.jokers,
+    joueAujourdhui: l.dernier_jour === aujourdhui,
+    bertelDispo: l.bertel_jour !== aujourdhui,
+    bertelChances: BERTEL,
+    missions, bonusMissions: { gain: BONUS_TROIS_MISSIONS, fait: av.bonus },
+    plafond: { gagne: l.gagne_jour, max: PLAFOND_JOUR },
+  };
+}
+
+/** Les Letchis ne concernent pas l'espace école (élèves) : là-bas, pas de série ni de jeton. */
+export function letchisActifs(session: Session): boolean {
+  return !session.eleve;
+}
+
+export async function etatLetchis(session: Session) {
+  if (!letchisActifs(session)) return { actif: false as const };
+  const { l, av } = await lire(session.cid);
+  return vue(l, av);
+}
+
+const borne = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+
+/** Enregistre une partie terminée et calcule les Letchis gagnés. */
+export async function partieLetchis(session: Session, corps: { score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
+  if (!letchisActifs(session)) return { actif: false as const };
+  const score = borne(corps.score, 100_000), coupes = borne(corps.coupes, 5000), precieux = borne(corps.precieux, 5), multi = borne(corps.multi, 30);
+  const { l, av } = await lire(session.cid);
+  const serie = avancerSerie(l);
+  const premiere = av.parties === 0 ? 5 : 0;
+
+  // gain de la partie : le score, plus 3 par letchi précieux coupé ; plafonné par partie et par jour
+  let partie = Math.min(MAX_PAR_PARTIE, Math.floor(score / 12) + precieux * 3);
+  partie = Math.max(0, Math.min(partie, PLAFOND_JOUR - l.gagne_jour));
+  l.gagne_jour += partie;
+
+  av.parties += 1; av.coupes += coupes; av.precieux += precieux; av.multi = Math.max(av.multi, multi); av.score = Math.max(av.score, score);
+  const reussies: { id: string; texte: string; gain: number }[] = [];
+  const duJour = missionsDuJour(jourReunion());
+  for (const m of duJour) {
+    if (!av.faites.includes(m.id) && (av[m.champ] || 0) >= m.cible) { av.faites.push(m.id); reussies.push({ id: m.id, texte: m.texte, gain: GAIN_MISSION }); }
+  }
+  let bonusMissions = 0;
+  if (!av.bonus && duJour.every((m) => av.faites.includes(m.id))) { av.bonus = true; bonusMissions = BONUS_TROIS_MISSIONS; }
+
+  const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions;
+  crediter(l, total);
+  await ecrire(l, av);
+  return {
+    actif: true as const,
+    gains: { partie, premiere, serie: serie.bonus, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },
+    etat: vue(l, av),
+  };
+}
+
+/** Ouvre le bertel du jour : une surprise gratuite, une fois par jour. */
+export async function ouvrirBertel(session: Session) {
+  if (!letchisActifs(session)) return { actif: false as const };
+  const { l, av } = await lire(session.cid);
+  const aujourdhui = jourReunion();
+  if (l.bertel_jour === aujourdhui) return { actif: true as const, deja: true, gain: 0, serie: 0, etat: vue(l, av) };
+  const serie = avancerSerie(l);
+  const tirage = new Uint32Array(1); crypto.getRandomValues(tirage);
+  let reste = tirage[0] % 100, gain: number = BERTEL[0].gain;
+  for (const lot of BERTEL) { if (reste < lot.chance) { gain = lot.gain; break; } reste -= lot.chance; }
+  l.bertel_jour = aujourdhui;
+  crediter(l, gain + serie.bonus);
+  await ecrire(l, av);
+  return { actif: true as const, deja: false, gain, serie: serie.bonus, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, etat: vue(l, av) };
+}
