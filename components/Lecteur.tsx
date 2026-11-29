@@ -38,7 +38,7 @@ function ecrirePref(cle: string, v: unknown) {
   try { localStorage.setItem(cle, JSON.stringify(v)); } catch {}
 }
 
-const ZOOM_DEPART = 0.5;
+const ZOOM_DEPART = 0.25; // choix Kwélafé (29/11) : les livres s'ouvrent à 25 %
 
 export default function Lecteur({ livre, jetonInitial, positionInitiale, email, extrait, code, horsLigne, onFermer }: Props) {
   const m = livre.manifeste;
@@ -67,7 +67,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
   const raccourcis = useRef<{ marque: () => void; plein: () => void; tableau: boolean; quitterTableau: () => void }>({ marque: () => {}, plein: () => {}, tableau: false, quitterTableau: () => {} });
   const [taille, setTaille] = useState(115);
   const [theme, setTheme] = useState<Theme>("clair");
-  const [zoomNiv, setZoomNiv] = useState(ZOOM_DEPART); // à l'ouverture : 50 % (choix Kwélafé), jusqu'à 4
+  const [zoomNiv, setZoomNiv] = useState(ZOOM_DEPART); // à l'ouverture : 25 % (choix Kwélafé), jusqu'à 4
   const zoom = zoomNiv > 1.01;
   const zoomChange = Math.abs(zoomNiv - ZOOM_DEPART) > 0.01;
   const [cadrage, setCadrage] = useState<"page" | "largeur">("page");
@@ -140,7 +140,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
 
   const basculerBarre = useCallback(() => setBarre((b) => !b), []);
   const flash = (c: "g" | "d") => { setEclair(c); setTimeout(() => setEclair(""), 260); };
-  const changerZoom = useCallback((z: number) => setZoomNiv(Math.round(Math.min(4, Math.max(0.5, z)) * 100) / 100), []);
+  const changerZoom = useCallback((z: number) => setZoomNiv(Math.round(Math.min(4, Math.max(0.25, z)) * 100) / 100), []);
   const toucher = useCallback(
     (x: number) => {
       if (x < 0.25) { flash("g"); precedent(); }
@@ -243,7 +243,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
       if (e.key === "Escape") { setPanneau(null); setZoomNiv(ZOOM_DEPART); if (raccourcis.current.tableau) raccourcis.current.quitterTableau(); }
       if ((e.key === "n" || e.key === "N" || e.key === ".") && raccourcis.current.tableau) setEcranNoir((v) => !v);
       if (e.key === "+" || e.key === "=") setZoomNiv((z) => Math.min(4, z + 0.5));
-      if (e.key === "-") setZoomNiv((z) => Math.max(0.5, z - 0.25));
+      if (e.key === "-") setZoomNiv((z) => Math.max(0.25, z - 0.25));
       if (e.key === "b" || e.key === "B") raccourcis.current.marque();
       if (e.key === "f" || e.key === "F") raccourcis.current.plein();
     };

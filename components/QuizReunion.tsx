@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useModeActivite } from "@/lib/mode-activite";
 import { fx, preparerFx } from "@/lib/kwfx";
 import Link from "next/link";
 import { melanger } from "@/lib/quiz/questions";
@@ -21,6 +22,7 @@ const EMOJIS = ["🦜", "🐢", "🌋", "🍍"];
 export default function QuizReunion({ famille }: { famille?: boolean }) {
   const [joueurs, setJoueurs] = useState<string[]>(famille ? ["Joueur 1", "Joueur 2"] : ["Moi"]);
   const [phase, setPhase] = useState<"accueil" | "passe" | "question" | "fin">("accueil");
+  useModeActivite(phase === "question" || phase === "passe");
   const [serie, setSerie] = useState<Question[]>([]);
   const [n, setN] = useState(0);
   const [scores, setScores] = useState<number[]>([]);

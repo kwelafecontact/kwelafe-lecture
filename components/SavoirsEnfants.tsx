@@ -54,7 +54,7 @@ export default function SavoirsEnfants() {
   );
 
   const retour = <button className="col-retour doc-retour" onClick={() => setS(null)}>← Thèmes</button>;
-  if (quiz) return <div className="doc-lecture" style={{ ["--c" as any]: s.couleur }}><div className="doc-haut">{retour}<span>{s.titre}</span></div><Quiz s={s} onFin={() => setS(null)} /></div>;
+  if (quiz) return <div className="doc-quiz" style={{ ["--c" as any]: s.couleur }}><div className="doc-haut">{retour}<span>{s.titre}</span></div><Quiz s={s} onFin={() => setS(null)} /></div>;
 
   const f = s.fiches[i];
   const der = i >= s.fiches.length - 1;
