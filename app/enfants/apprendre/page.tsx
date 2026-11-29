@@ -1,14 +1,11 @@
-import { redirect } from "next/navigation";
 import { contexte } from "@/lib/contexte";
-import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import SavoirsEnfants from "@/components/SavoirsEnfants";
 
 export const metadata = { title: "Apprendre en m'amusant · Kwélafé" };
 
 export default async function Page() {
-  const { session, abonne } = await contexte();
-  if (!accesEnfants(session, abonne)) redirect("/enfants");
+  await contexte();
 
   return (
     <>

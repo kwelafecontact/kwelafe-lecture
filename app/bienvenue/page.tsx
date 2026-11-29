@@ -20,7 +20,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
         </p>
         <a className="btn secondaire large" href="/auth/visiteur">Essayer sans compte</a>
-        <p className="texte-doux" style={{ fontSize: 14, margin: "0" }}>Mode visiteur, sans inscription : tous les jeux péi, le chemin « Mon île, pas à pas », le début de huit livres et les leçons de créole.</p>
+        <p className="texte-doux" style={{ fontSize: 14, margin: "0" }}>Mode visiteur, sans inscription : tous les jeux péi, le Coin des enfants, les leçons de créole et le début de huit livres.</p>
         <a className="lien" href={config.abonnementUrl} style={{ marginTop: 6 }}>Découvrir l'abonnement</a>
         <a className="texte-doux" href="/test" style={{ fontSize: 14, marginTop: 10, textDecoration: "underline" }}>Accès équipe (code test)</a>
         </div>

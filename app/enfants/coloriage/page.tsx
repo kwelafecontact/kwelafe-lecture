@@ -1,14 +1,11 @@
-import { redirect } from "next/navigation";
 import { contexte } from "@/lib/contexte";
-import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import Coloriage from "@/components/Coloriage";
 
 export const metadata = { title: "Coloriages péi · Kwélafé" };
 
 export default async function Page() {
-  const { session, abonne } = await contexte();
-  if (!accesEnfants(session, abonne)) redirect("/enfants");
+  await contexte();
 
   return (
     <>

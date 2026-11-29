@@ -1,7 +1,8 @@
 // Mode découverte : ce qu'un visiteur peut vraiment essayer avant de s'abonner.
 // Décision du 29/11/2026 : les cadenas partout décourageaient les visiteurs de la page
-// abonnement. On ouvre donc un vrai avant-goût (une première étape, quelques jeux, le début
-// de huit livres), le reste reste dans l'abonnement.
+// abonnement. Sont ouverts à tous les jeux péi, le Coin des enfants (sauf « Mon premier
+// créole » et la Fabrique à zistoir), les leçons de créole et le début de huit livres.
+// L'abonnement, lui, ouvre toute la bibliothèque.
 
 /** Nombre de pages offertes au début de ces livres (5 depuis le 29/11/2026 au soir : 12 pages, c'est trop pour un roman). Les autres livres gardent couverture et résumé.
  *  Les deux formats d'un même livre (EPUB et PDF) sont listés, pour que l'extrait existe des deux côtés. */
@@ -24,7 +25,7 @@ export const extraitLivre = (slug?: string) => (slug && EXTRAITS[slug]) || 0;
 /** Ce que l'abonnement ouvre, en trois lignes, pour la fiche d'un livre. */
 export const AVANTAGES = [
   "Toute la bibliothèque Kwélafé, livres et nouveautés",
-  "Le Coin des enfants : cartes, coloriages, quiz et zistoir",
+  "« Mon premier créole » et la Fabrique à zistoir pour les enfants",
   "Sur téléphone, tablette et ordinateur, jusqu'à 3 appareils",
 ];
 
@@ -33,4 +34,4 @@ export const PRIX = { mois: "12,90 €", an: "115 €", anParMois: "9,58 €" };
 
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
-  "Essayez gratuitement : tous les jeux péi, la première étape de « Mon île, pas à pas », les cinq premières pages de huit livres et les leçons de créole.";
+  "Essayez gratuitement : tous les jeux péi, le Coin des enfants, les leçons de créole et les cinq premières pages de huit livres.";

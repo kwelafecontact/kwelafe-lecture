@@ -1,14 +1,11 @@
-import { redirect } from "next/navigation";
 import { contexte } from "@/lib/contexte";
-import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import Puzzle from "@/components/Puzzle";
 
 export const metadata = { title: "Puzzles de l'île · Kwélafé" };
 
 export default async function Page() {
-  const { session, abonne } = await contexte();
-  if (!accesEnfants(session, abonne)) redirect("/enfants");
+  await contexte();
 
   return (
     <>
