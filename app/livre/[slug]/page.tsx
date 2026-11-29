@@ -54,7 +54,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             <h1>{livre.titre}</h1>
             <div className="meta">
               <span className="badge format" style={{ background: f.clair, color: f.couleur }}>{f.emoji} {f.nom.replace("Livres ", "Livre ")}</span>
-              {nbPages && <span className="badge neutre">📑 {nbPages} pages</span>}
+              {nbPages && <span className="badge neutre"><Ico n="livres" t={15} /> {nbPages} pages</span>}
               {minutes && <span className="badge neutre">⏱ environ {minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`}</span>}
               {livre.inclus_abonnement && <span className="badge inclus">Inclus dans l'abonnement</span>}
             </div>
@@ -63,7 +63,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             {p && p.pourcentage > 0 && (
               <div className="progression-fiche">
                 <div className="barre"><i style={{ width: `${Math.min(100, p.pourcentage)}%` }} /></div>
-                <span>{p.termine ? "Terminé 🎉" : `Lu à ${Math.round(p.pourcentage)} %`}</span>
+                <span>{p.termine ? "Terminé" : `Lu à ${Math.round(p.pourcentage)} %`}</span>
               </div>
             )}
 
@@ -78,12 +78,12 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             <div className="actions-fiche">
               {deuxFormats ? (
                 <div className="choix-lecture" style={pdfDabord ? { flexDirection: "row-reverse" } : undefined}>
-                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any, vEpub!.slug) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📖 Lire en EPUB{acces.get(vEpub!.id) ? "" : " 🔒"}<small>Texte adapté à l'écran</small></Link>
-                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any, vPdf!.slug) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || config.abonnementUrl)}>📄 Lire en classique (PDF){acces.get(vPdf!.id) ? "" : " 🔒"}<small>Mise en page du livre</small></Link>
+                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any, vEpub!.slug) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || config.abonnementUrl)}><Ico n="lire" t={18} /> Lire en EPUB{acces.get(vEpub!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Texte adapté à l'écran</small></Link>
+                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any, vPdf!.slug) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || config.abonnementUrl)}><Ico n="livres" t={18} /> Lire en classique (PDF){acces.get(vPdf!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Mise en page du livre</small></Link>
                 </div>
               ) : ok ? (
                 <Link className="btn large" href={`/lire/${livre.slug}`}>
-                  {p && p.pourcentage > 0 && !p.termine ? `Reprendre la lecture` : p?.termine ? "Relire" : formatDe(livre) === "pdf" ? "📄 Lire en classique (PDF)" : "📖 Lire en EPUB"}
+                  {p && p.pourcentage > 0 && !p.termine ? `Reprendre la lecture` : p?.termine ? "Relire" : formatDe(livre) === "pdf" ? "Lire en classique (PDF)" : "Lire en EPUB"}
                 </Link>
               ) : (
                 <>

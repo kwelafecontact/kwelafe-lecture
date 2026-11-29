@@ -33,7 +33,7 @@ export function Couverture({ livre, verrouille }: { livre: Pick<Livre, "titre" |
 
 export function BadgeFormat({ livre }: { livre: Pick<Livre, "manifeste"> }) {
   const f = infoFormat(formatDe(livre));
-  return <span className="badge format" style={{ background: f.clair, color: f.couleur }}>{f.emoji} {f.court}</span>;
+  return <span className="badge format" style={{ background: f.clair, color: f.couleur }}><Ico n={f.ico} t={14} /> {f.court}</span>;
 }
 
 export default function CarteLivre({
