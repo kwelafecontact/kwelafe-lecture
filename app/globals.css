@@ -1560,3 +1560,52 @@ body.kw-activite .quiz{padding-top:0;gap:clamp(8px,1.6vh,14px)}
 body.kw-activite .quiz-question{font-size:clamp(17px,3.3vh,24px);padding:clamp(12px,2.4vh,20px)}
 body.kw-activite .quiz-reponses button{min-height:clamp(50px,9vh,74px);font-size:clamp(15px,2.3vh,17px)}
 body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
+
+/* ===== Découvrir La Réunion : rubriques (29/11) ===== */
+.dc-rubriques{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.dc-rub{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 12px 13px;border-radius:18px;background:#fff;border:2px solid transparent;box-shadow:var(--ombre);text-decoration:none;color:var(--encre,#1b2a4a);transition:transform .15s}
+.dc-rub:active{transform:scale(.97)}
+.dc-rub-ico{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 14%,#fff);margin-bottom:4px}
+.dc-rub b{font-size:15px;line-height:1.2}.dc-rub small{font-size:12px;color:var(--doux);font-weight:700}
+.dc-rub.sel{background:var(--c);color:#fff;border-color:var(--c)}.dc-rub.sel small{color:rgba(255,255,255,.85)}.dc-rub.sel .dc-rub-ico{background:#fff}
+.dc-rub.ferme{opacity:.6;filter:grayscale(.5)}
+@media (max-width:899px){.dc-rubriques{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.dc-rub{flex:0 0 132px}}
+.dc-verrou{text-align:center;background:#fff;border-radius:22px;padding:28px 20px;box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;gap:8px}
+.dc-verrou h2{margin:4px 0 0}.dc-verrou p{max-width:52ch;color:var(--doux);margin:0 0 6px}
+.dc-quiz{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#1b2a4a,#254b3d);color:#fff;border-radius:22px;padding:16px 18px;margin-top:22px}
+.dc-quiz div{flex:1;display:flex;flex-direction:column}.dc-quiz b{font-size:17px}.dc-quiz span{opacity:.85;font-size:14px}
+.dc-quiz .btn{background:#fff;color:#1b2a4a}
+.dc-tag{display:inline-block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);padding:2px 8px;border-radius:999px}
+/* frise */
+.dc-frise{list-style:none;margin:8px 0 0;padding:0 0 0 22px;position:relative}
+.dc-frise::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:4px;border-radius:4px;background:linear-gradient(#2e9d4f,#1f6fb2,#c8361d,#f08a24)}
+.dc-frise li{position:relative;margin:0 0 14px;display:grid;grid-template-columns:170px 1fr;gap:14px;align-items:start}
+.dc-point{position:absolute;left:-22px;top:10px;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--c)}
+.dc-date{font-family:var(--police-titre,inherit);font-weight:900;font-size:19px;color:var(--c);padding-top:6px}
+.dc-carte{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:var(--ombre);border-left:5px solid var(--c)}
+.dc-carte h3{margin:6px 0 4px;font-size:18px}.dc-carte p{margin:0;line-height:1.55}
+@media (max-width:699px){.dc-frise li{grid-template-columns:1fr;gap:4px}.dc-date{padding-top:4px;font-size:17px}}
+/* communes */
+.dc-communes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-items:start}
+.dc-commune{text-align:left;background:#fff;border:0;border-top:6px solid var(--c);border-radius:18px;padding:12px 14px 14px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:4px;cursor:pointer;font:inherit;color:inherit}
+.dc-commune b{font-size:18px}.dc-commune small{color:var(--doux);font-weight:700;line-height:1.4}
+.dc-zone{font-size:11px;font-weight:900;text-transform:uppercase;color:var(--c)}
+.dc-plus{margin-top:4px;font-size:13px;font-weight:800;color:var(--c)}
+.dc-commune ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.dc-commune li{display:flex;gap:6px;align-items:center;font-weight:700}
+.dc-commune.ouverte{background:color-mix(in srgb,var(--c) 7%,#fff)}
+/* ou té koné */
+.dc-kone-une{display:flex;gap:20px;align-items:center;background:linear-gradient(120deg,#fff4e6,#fff);border:2px solid #f6d3a8;border-radius:24px;padding:22px;margin-bottom:16px}
+.dc-kone-ico{flex:0 0 auto;width:110px;height:110px;border-radius:28px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--ombre)}
+.dc-kone-num{font-size:12px;font-weight:900;color:#f08a24}
+.dc-kone-une h3{margin:2px 0 6px;font-size:22px}.dc-kone-une p{margin:0 0 12px;line-height:1.6;font-size:16px}
+.dc-kone-nav{display:flex;gap:10px;align-items:center}
+.dc-kone-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.dc-kone{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid transparent;border-radius:16px;padding:10px 12px;box-shadow:var(--ombre);font:inherit;font-weight:800;font-size:14px;cursor:pointer;color:inherit}
+.dc-kone.sel{border-color:#f08a24}
+@media (max-width:599px){.dc-kone-une{flex-direction:column;align-items:flex-start;padding:16px}.dc-kone-ico{width:80px;height:80px}}
+/* portraits */
+.dc-portraits{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.dc-portrait{display:flex;gap:14px;background:#fff;border-radius:20px;padding:16px;box-shadow:var(--ombre)}
+.dc-medaillon{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;font-family:var(--police-titre,inherit)}
+.dc-portrait h3{margin:6px 0 2px;font-size:19px}.dc-meta{font-size:13px;font-weight:800;color:var(--doux);margin-bottom:6px}
+.dc-portrait p{margin:0;line-height:1.55}.dc-nuance{margin-top:6px!important;font-size:13px;font-style:italic;color:var(--doux)}
