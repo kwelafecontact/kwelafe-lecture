@@ -185,6 +185,7 @@
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son">🔊</button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
+<script src="../commun/kwelafe-fx.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -237,7 +238,7 @@ function resize() {
   sol = -viewH * (W < H ? 0.27 : 0.29); capteur.position.set(0, sol + 0.005, -2); planSol.constant = -sol; planFond.material.map = W < H ? texP : texL;
   const d2 = camera.position.z - planFond.position.z, hF = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d2, wF = hF * camera.aspect;
   const ar = 2720 / 1536; let pw = wF, ph = wF / ar; if (ph < hF) { ph = hF; pw = hF * ar; }
-  planFond.scale.set(pw * 1.04, ph * 1.04, 1); planFond.position.y = 0; fondDim.pw = pw * 1.04; fondDim.ph = ph * 1.04; construireChamp();
+  planFond.scale.set(pw * 1.04, ph * 1.04, 1); planFond.position.y = 0; fondDim.pw = pw * 1.04; fondDim.ph = ph * 1.04; construireChamp(); if (typeof placerPaysage === 'function') setTimeout(placerPaysage, 0);
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); const fb = PETIT ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
 }
 
@@ -329,7 +330,25 @@ function majChamp(dt) {
   const e = meteo.etat;
   champ.uNiveau.value = champ.niveau; champ.uTemps.value = performance.now() / 1000;
   champ.uAmp.value += ((e === 'averse' ? 0.17 : e === 'vent' ? 0.14 : e === 'nuages' ? 0.07 : 0.035) - champ.uAmp.value) * Math.min(1, dt * 1.5);
-  champ.uPente.value += ((e === 'averse' ? -0.09 : e === 'vent' ? -0.06 : 0) - champ.uPente.value) * Math.min(1, dt * 1.5);
+  champ.uPente.value += ((e === 'averse' ? -0.09 : e === 'vent' ? -0.07 : 0) - champ.uPente.value) * Math.min(1, dt * 1.5);
+}
+
+// ---------------------------------------------------------------- paysage vivant (KwFX) : fumée de l'usine, nuages, vent, pluie, poussière de terre, envol de paille-en-queue
+const fx = window.KwFX ? KwFX.init({ theme: 'fruits', public: 'enfant', manga: 0, mode: 'probleme', support: 'web', jeu: 'koup-kann',
+  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, dprMax: PETIT ? 1.5 : 2 }) : null;
+const posImage = (u, f) => toScreen(new THREE.Vector3((u - 0.5) * fondDim.pw, (0.5 - f) * fondDim.ph, Z_FOND));
+const USINE = { u: 0.5879, f: 0.1868 };   // haut de la cheminée de l'usine sur fond-champ.webp
+const paysage = { fumee: null, meteo: null };
+function placerPaysage() {
+  if (!fx) return;
+  const c = posImage(USINE.u, USINE.f);
+  if (!paysage.fumee) paysage.fumee = fx.panache(c.x, c.y, { type: 'vapeur', force: 1.3 }); else paysage.fumee.deplacer(c.x, c.y);
+}
+const METEO_FX = { soleil: [null, 40], nuages: ['alize', 70], vent: ['ventFort', -260], averse: ['pluie', -190] };
+function meteoPaysage() {
+  if (!fx || paysage.meteo === meteo.etat) return; paysage.meteo = meteo.etat;
+  const [nom, v] = METEO_FX[meteo.etat];
+  try { if (nom) fx.meteo(nom, { force: meteo.etat === 'vent' ? 0.75 : 0.9, vitre: false }); else fx.meteo(); fx.vent(v, { duree: 2500 }); } catch (e) {}
 }
 
 // ---------------------------------------------------------------- particules (copeaux, jus, poussière)
@@ -737,6 +756,7 @@ function jeterPierre(pr, k, sens) {
   const p = pr.obj.position.clone();
   volantes.push({ obj: pr.obj, vx: sens * rnd(4, 6.5), vy: rnd(4.5, 6.5), vr: rnd(-8, 8) });
   eclats(p, [[0.62, 0.28, 0.12], [0.45, 0.22, 0.1], [0.75, 0.42, 0.2]], 22, 2.6, 34, 6);
+  if (fx) { const sp = toScreen(p); fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 1 }); }
   if (!sfx('roche', 0.75, rnd(0.9, 1.15))) son.caillou();
   score += 2; majScore(); secousse = Math.max(secousse, 0.12);
   if (!pierres.length) { sais.propre = true; score += 10; majScore(); son.bonus(); bandeau('Sillons propres ! +10', 1.6); setTimeout(() => { if (phase === 'epierre') finEpierre(); }, 500); }
@@ -753,6 +773,7 @@ function planter(i) {
   // la bouture couchée dans le sillon, à peine recouverte de terre
   const b = tranche(0, 1, 0.1, 0.8); b.scale.set(0.35, 1, 1); b.rotation.z = Math.PI / 2 + rnd(-0.06, 0.06); b.position.set(sl.x + 0.35, sol + 0.05, 0.45); scene.add(b); sl.bouture = b;
   eclats(new THREE.Vector3(sl.x, sol + 0.08, 0.6), [[0.55, 0.26, 0.12], [0.4, 0.2, 0.1]], 14, 1.8, 28, 6);
+  if (fx) { const sp = toScreen(new THREE.Vector3(sl.x, sol + 0.05, 0.6)); fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 0.45 }); }
   if (!sfx('plante', 0.9, rnd(0.92, 1.08))) son.charge(1);
   score += 3; majScore();
   const libres = sillons.filter(s => s.libre && !s.plante).length;
@@ -787,7 +808,7 @@ function majSaison(dt) {
     if (meteo.etat === 'soleil') sais.richesse += dt * 0.16; else if (meteo.etat === 'averse') sais.richesse -= dt * 0.03;
     if (phaseT > dureeSaison('pousse') || sais.pousse >= 1) finPousse();
   }
-  else if (phase === 'balance' && phaseT > dureeSaison('balance')) { $('ticket').classList.remove('on'); debutSaison(); }
+  else if (phase === 'balance' && phaseT > dureeSaison('balance')) { $('ticket').classList.remove('on'); if (fx) { phase = 'envol'; phaseT = 0; Promise.resolve(fx.transition('pailleenqueue', () => { if (etat === 'jeu' && phase === 'envol') debutSaison(); })).catch(() => { if (etat === 'jeu' && phase === 'envol') debutSaison(); }); setTimeout(() => { if (etat === 'jeu' && phase === 'envol') debutSaison(); }, 2600); } else debutSaison(); }
   // touffes qui poussent, roches qui volent
   for (const t of touffes) { const k = sais ? Math.min(1, sais.pousse * 1.05) : 1; const cible = sol - t.h * (1 - 0.88 * (1 - Math.pow(1 - k, 2))); t.obj.position.y += (cible - t.obj.position.y) * Math.min(1, dt * 6); t.obj.rotation.z = Math.sin(performance.now() / 700 + t.sl.x) * 0.03 * (meteo.etat === 'averse' ? 2 : 1); }
   if (phase === 'pousse' || phase === 'plante') $('phaseBar').style.width = (100 * (phase === 'pousse' ? sais.pousse : Math.min(1, phaseT / dureeSaison(phase)))) + '%';
@@ -844,7 +865,7 @@ function majMeteo(dt) {
 const cvPluie = $('pluie'), ctxPluie = cvPluie.getContext('2d'); const gouttes = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(0.9, 1.4), l: rnd(0.025, 0.05) }));
 function dessinerPluie(dt) {
   if (cvPluie.width !== W || cvPluie.height !== H) { cvPluie.width = W; cvPluie.height = H; }
-  ctxPluie.clearRect(0, 0, W, H); if (meteo.pluie < 0.02) return;
+  ctxPluie.clearRect(0, 0, W, H); if (meteo.pluie < 0.02 || fx) return;
   ctxPluie.strokeStyle = `rgba(210,225,240,${0.42 * meteo.pluie})`; ctxPluie.lineWidth = 1.3; ctxPluie.beginPath();
   const n = Math.floor(gouttes.length * meteo.pluie);
   for (let i = 0; i < n; i++) { const g = gouttes[i]; g.y += g.v * dt * 1.6; g.x += dt * 0.12; if (g.y > 1) { g.y -= 1.05; g.x = Math.random(); } if (g.x > 1) g.x -= 1; const x = g.x * W, y = g.y * H; ctxPluie.moveTo(x, y); ctxPluie.lineTo(x - g.l * H * 0.12, y + g.l * H); }
@@ -957,7 +978,7 @@ function boucle() {
     if (phase === 'actif') $('phaseBar').style.width = Math.min(100, 100 * phaseT / dureePhase()) + '%';
   }
   else { ambiance -= dt; if (ambiance <= 0) { ambiance = 1.4; if (objets.filter(o => o.vivant).length < 3) surgir('canne'); } }
-  majVolantes(dt); majMeteo(dt); majChamp(dt); $('ciel').style.opacity = ((1 - meteo.lum) * 2.2).toFixed(3);
+  majVolantes(dt); majMeteo(dt); majChamp(dt); meteoPaysage(); $('ciel').style.opacity = fx ? 0 : ((1 - meteo.lum) * 2.2).toFixed(3);
   if (cachalot > 0) { cachalot -= dt; if (camion) { camion.position.x += dt * (viewW + camion.userData.w + 1) / 8; camion.position.y = versCouche(fracRoute(uDeX(camion.position.x, -1)) + 0.018, -1) + Math.abs(Math.sin(performance.now() / 90)) * 0.025; camion.rotation.z = -(fracRoute(uDeX(camion.position.x + 1, -1)) - fracRoute(uDeX(camion.position.x - 1, -1))) * fondDim.ph * 15 / 40 / 2; } if (cachalot <= 0) { if (camion) { scene.remove(camion); camion = null; } } }
   const dl = ralenti > 0 ? dt * 0.45 : dt;
   for (let i = objets.length - 1; i >= 0; i--) {
@@ -967,7 +988,7 @@ function boucle() {
     if (o.type === 'canne') {
       const cible = sol - 0.05, depart = sol - o.haut;
       if (o.t < o.monte) o.obj.position.y = depart + (cible - depart) * (1 - Math.pow(1 - o.t / o.monte, 3));
-      else if (o.t < o.monte + o.reste) { o.obj.position.y = cible; o.obj.rotation.z = Math.sin(o.t * 2 + o.n) * 0.03 * (meteo.etat === 'averse' ? 3 : meteo.etat === 'vent' ? 3.5 : 1) + (meteo.etat === 'averse' ? -0.04 : meteo.etat === 'vent' ? -0.03 : 0); }
+      else if (o.t < o.monte + o.reste) { o.obj.position.y = cible; o.obj.rotation.z = Math.sin(o.t * 2 + o.n) * 0.03 * (meteo.etat === 'averse' ? 3 : meteo.etat === 'vent' ? 3.5 : 1) + (meteo.etat === 'averse' ? 0.04 : meteo.etat === 'vent' ? 0.03 : 0); }
       else { o.obj.position.y -= dl * o.haut / 0.45; if (o.obj.position.y < depart) { o.vivant = false; scene.remove(o.obj); if (etat === 'jeu') { if (o.boss) { if (boss) boss.ratees++; } else if (!calme()) { son.rate(); serie = 0; popup('Ratée !', new THREE.Vector3(o.obj.position.x, sol + 0.6, 0), 'aie'); perdreVie(); } } } }
     } else if (o.type === 'letchi') {
       o.vy -= 6.5 * dl; o.obj.position.y += o.vy * dl; o.lp.maj(dt);
