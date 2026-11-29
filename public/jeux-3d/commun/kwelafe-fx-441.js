@@ -113,6 +113,7 @@
  *   fx.megaLumieres({ z: 3 })                  // place les calques de lumière sous l'interface du jeu
  *
  * Rivière vue de dessus (venue de Bichik Rush v4, intégrée en v4.2) :
+ *   v4.4.1 : fx.joue('gouttesBrillantes' | 'feuillesCrue' | 'bullesRiviere')
  *   v4.4.1 : lit de rochers de basalte (gros rochers, galets, petits galets dans les creux), par défaut. fx.riviere({ lit: 'rochers' | 'galets' }) ; riv.lit('galets') pour l'ancien lit
  *   const riv = fx.riviere({ decor: 'decor.webp' }) ; riv.onde(x, y, .6) ; riv.sillage(x1, y1, x2, y2) ; riv.obstacles([{ x, y, r }]) ; riv.crue(1, 3500) ; riv.ambiance('matin' | 'jour' | 'soir' | 'nuit')
  *
@@ -129,7 +130,8 @@
  *   dans resize : sr.taille(W, H)   // remplace renderer.setSize et composer.setSize
  *   sr.ratio()   // pixels dessinés par pixel d'écran (taille des particules en points) ; sr.regler({ mode: 'auto' | 'qualite' | 'equilibre' | 'performance' | 'natif' | 'coupe', nettete: .55 }) ; sr.etat()
  *   Le jeu dessine moins de pixels, le moteur reconstruit l'image en pleine définition, image après image, et s'adapte seul à l'appareil.
- *   Particules rapides (étincelles, fumée) : fx.superRes3d({ ..., scene, renderPass, pleineDef: [points, fumee] })   // elles restent nettes, dessinées en pleine définition avant le bloom
+ *   Particules rapides (étincelles, fumée) : fx.superRes3d({ ..., scene, renderPass, pleineDef: [points, fumee] })
+ *   v4.4.1 : canvas 3D transparent posé sur un décor ou sur la rivière KwFX : fx.superRes3d({ ..., alpha: true }) garde la transparence   // elles restent nettes, dessinées en pleine définition avant le bloom
  *
  * Nouveautés v4.3 « Sonotèk » (la sonothèque : tous les sons ElevenLabs des jeux Kwélafé, réutilisables partout) :
  *   <script src="kwelafe-fx-sonotheque.js"><\/script> avant le moteur (catalogue) + dossier kwfx-sons/biblio/ (fichiers .mp3)
@@ -6102,6 +6104,20 @@
     });
     return avert;
   }
+  /* v4.4.1 : effets d'eau venus de Bichik Rush (gouttes qui brillent quand on relève une nasse, feuilles emportées par la crue, bulles de rivière) */
+  SYSTEMES.gouttesBrillantes = [
+    { nb: 26, vie: [0.4, 0.9], vitesse: [90, 260], cone: [-90, 120], taille: [1, 2.2], sprite: 'goutte', etirement: 0.01, etirementMax: 1.6, couleur: '#E8FBFF', gravite: 900, frein: 0.5 },
+    { nb: 14, vie: [0.3, 0.8], vitesse: [20, 120], cone: [-90, 180], taille: [0.6, 1.4], sprite: 'etoile', couleur: '#FFF6C8', melange: 'add', gravite: 200, alphaVie: [1, 0] }
+  ];
+  SYSTEMES.feuillesCrue = [
+    { nb: 9, vie: [2.5, 4], vitesse: [40, 120], cone: [90, 40], taille: [3, 6], sprite: 'feuille', couleur: ['#5B8C3A', '#7FA34A', '#A07B3C', '#C9A24B'], gravite: 30, frein: 0.8, rotVitesse: [-200, 200], flipVitesse: 4, curl: { force: 120, freq: 0.01, vitesse: 0.5 } }
+  ];
+  SYSTEMES.bullesRiviere = [
+    { nb: 12, vie: [0.6, 1.4], vitesse: [10, 60], cone: [-90, 160], taille: [0.6, 1.6], sprite: 'bulle', couleur: '#DFF7FF', gravite: -60, frein: 1.2, alphaVie: [0.9, 0] }
+  ];
+  [['gouttesBrillantes', 'Gouttes qui brillent'], ['feuillesCrue', 'Feuilles emportées par la crue'], ['bullesRiviere', 'Bulles de rivière']].forEach(function (e) {
+    NOMS_EFFETS[e[0]] = e[1]; EFFETS[e[0]] = { nom: e[1], f: function (m, x, y, k, q) { m.systeme(e[0], x, y, k, q); } };
+  });
   var KwFX_definirSysteme = function (nom, couches, o) {
     o = o || {};
     var avert = verifierSysteme(nom, couches);
@@ -6558,7 +6574,7 @@
   /* accumulation : l'image du moment (petite, décalée) vient compléter l'image déjà reconstruite (grande) */
   var GLSL_SR_CUMUL = [
     'precision highp float;',
-    'varying vec2 vUv; uniform sampler2D tCourant, tHistoire; uniform vec2 uTaille, uJit, uSeuil; uniform float uBase, uAttaque, uNeuf;',
+    'varying vec2 vUv; uniform sampler2D tCourant, tHistoire; uniform vec2 uTaille, uJit, uSeuil; uniform float uBase, uAttaque, uNeuf, uAlpha;',
     'float kwL(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
     'uniform float uHdr;',
     'vec3 kwT(vec3 c){ return uHdr > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b))) : c; }',
@@ -6584,13 +6600,14 @@
     '  float a = uBase * (0.45 + 1.35 * (1.0 - clamp(length(dd) * 1.6, 0.0, 1.0)));',
     '  a = mix(a, uAttaque, smoothstep(0.03, 0.25, kwL(c) - kwL(h)));',
     '  a = max(a, bouge * 0.35);',   // ce qui bouge suit l\'image du moment plus vite
-    '  gl_FragColor = vec4(mix(h, c, clamp(max(a, uNeuf), 0.0, 1.0)), 1.0);',
+    '  float k = clamp(max(a, uNeuf), 0.0, 1.0), ca = texture2D(tCourant, uv).a, ha = texture2D(tHistoire, vUv).a;',
+    '  gl_FragColor = vec4(mix(h, c, k), uAlpha > 0.5 ? mix(ha, ca, max(k, max(bouge, 0.5))) : 1.0);',
     '}'
   ].join('\n');
   /* netteté adaptative au contraste : redonne du piqué sans halo ni grain */
   var GLSL_SR_NET = [
     'precision highp float;',
-    'varying vec2 vUv; uniform sampler2D tImage; uniform vec2 uPx; uniform float uNettete, uHdr;',
+    'varying vec2 vUv; uniform sampler2D tImage; uniform vec2 uPx; uniform float uNettete, uHdr, uAlpha;',
     'float kwH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     'void main(){',
     '  vec3 e = clamp(texture2D(tImage, vUv).rgb, 0.0, 1.0);',
@@ -6603,7 +6620,7 @@
     '  vec3 col = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);',
     '  if (uHdr > 0.5) { col = max(col, 0.0); col = col / max(1.0 - max(col.r, max(col.g, col.b)), 0.002); }',   // retour à l\'image HDR (le bloom et la mise en tons viennent après)
     '  else col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
-    '  gl_FragColor = vec4(col, 1.0);',
+    '  gl_FragColor = vec4(col, uAlpha > 0.5 ? texture2D(tImage, vUv).a : 1.0);',
     '}'
   ].join('\n');
   function srHalton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
@@ -6619,8 +6636,8 @@
     var typeH = T.HalfFloatType; try { if (comp.renderTarget1 && comp.renderTarget1.texture) typeH = comp.renderTarget1.texture.type; } catch (e) {}
     var optH = { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
     var hA = new T.WebGLRenderTarget(4, 4, optH), hB = new T.WebGLRenderTarget(4, 4, optH);
-    var Uc = { tCourant: { value: null }, tHistoire: { value: null }, uTaille: { value: new T.Vector2(1, 1) }, uJit: { value: new T.Vector2(0, 0) }, uBase: { value: o.memoire == null ? 0.1 : o.memoire }, uAttaque: { value: 0.85 }, uNeuf: { value: 1 }, uHdr: { value: 0 }, uSeuil: { value: new T.Vector2(0.45, 1.2) } };
-    var Un = { tImage: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uNettete: { value: nettete }, uHdr: { value: 0 } };
+    var Uc = { tCourant: { value: null }, tHistoire: { value: null }, uTaille: { value: new T.Vector2(1, 1) }, uJit: { value: new T.Vector2(0, 0) }, uBase: { value: o.memoire == null ? 0.1 : o.memoire }, uAttaque: { value: 0.85 }, uNeuf: { value: 1 }, uHdr: { value: 0 }, uSeuil: { value: new T.Vector2(0.45, 1.2) } , uAlpha: { value: o.alpha ? 1 : 0 } };
+    var Un = { tImage: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uNettete: { value: nettete }, uHdr: { value: 0 }, uAlpha: { value: o.alpha ? 1 : 0 } };
     var optM = { depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false };
     var matC = new T.ShaderMaterial({ uniforms: Uc, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_CUMUL, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
     var matN = new T.ShaderMaterial({ uniforms: Un, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_NET, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
