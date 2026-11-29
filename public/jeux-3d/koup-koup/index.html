@@ -140,7 +140,9 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 <style>
 /* Letchis précieux : le jeton des jeux Kwélafé */
 #pastilleLetchis{position:fixed;z-index:20;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:44px;padding:0 16px 0 6px;border-radius:999px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,rgba(70,8,28,.85),rgba(26,4,12,.85));border:1.5px solid rgba(255,140,180,.55);box-shadow:0 0 18px rgba(255,60,120,.35),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;font:800 19px/1 "Baloo 2",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-#pastilleLetchis.on{display:flex} body.en-jeu #pastilleLetchis{display:none}
+#pastilleLetchis.on{display:flex}
+#pastilleLetchis.aspire{box-shadow:0 0 30px rgba(255,90,150,.95),inset 0 1px 0 rgba(255,255,255,.3);border-color:#ffc0d6}
+#pastilleLetchis.tic b{animation:ltTic .22s ease-out}@keyframes ltTic{50%{transform:scale(1.35);color:#ffd0e0}}
 #pastilleLetchis img{width:36px;height:36px;filter:drop-shadow(0 0 6px rgba(255,90,140,.8));animation:ltBrille 2.6s ease-in-out infinite}
 #pastilleLetchis .serie{font-size:15px;opacity:.95;padding-left:9px;margin-left:2px;border-left:1px solid rgba(255,255,255,.25)}
 #pastilleLetchis.gagne img{animation:ltSaute .5s ease-out 3}
@@ -388,7 +390,7 @@ const son = {
 };
 const sons = {}; let sonsDemandes = false;
 // les fichiers sont téléchargés dès l'ouverture de la page (sans attendre le premier toucher)
-const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche'];
+const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche', 'diamant'];
 const fichiersSons = {}; NOMS_SONS.forEach(n => { fichiersSons[n] = fetch('./sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null); });
 function decoder(buf) { return new Promise((ok, ko) => { try { const p = actx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); } catch (e) { ko(e); } }); }
 async function chargerSons() {
@@ -409,8 +411,12 @@ son.or = () => { if (!jouer('or', 0.8)) _or(); else sTone(110, 1.2, 0.18, 'sine'
 let sortieCristal = null;
 son.diamant = (force = 1) => {
   if (!actx || sonCoupe) return;
-  if (!sortieCristal) { sortieCristal = actx.createGain(); sortieCristal.gain.value = 0.8; sortieCristal.connect(actx.destination); }
-  sonDiamantBrise(actx, sortieCristal, force);
+  if (!sortieCristal) { sortieCristal = actx.createGain(); sortieCristal.gain.value = 0.9; sortieCristal.connect(actx.destination); }
+  const b = sons['diamant'];
+  if (!b) { sonDiamantBrise(actx, sortieCristal, force); return; }
+  const src = actx.createBufferSource(); src.buffer = b; src.playbackRate.value = force < 0.8 ? 1.18 : 0.97 + Math.random() * 0.06;
+  const g = actx.createGain(); g.gain.value = force < 0.8 ? 0.55 : 1;
+  src.connect(g); g.connect(sortieCristal); src.start();
 };
 let dernierPloc = 0;
 function ploc() { const t = performance.now(); if (t - dernierPloc > 70) { dernierPloc = t; son.ploc(); } }
@@ -1247,8 +1253,8 @@ function couper(o, dir, precision = 1, decalage = 0) {
   if (o.or) {
     pts = 5;
     ralenti = Math.max(ralenti, 4); ralentiOr = 4;
-    son.diamant(1); etincelles(pos, 60, 0xff5a8e); etincelles(pos, 30, 0xffffff);
-    brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 1.3, qualite: QUALITE, direction: dir }));
+    son.diamant(1); etincelles(pos, 24, 0xffffff);
+    brisures.push(briserLetchi(THREE, scene, pointCoupe, { envMap: envBijoutier, echelle: f.rayon * 1.3, qualite: QUALITE, direction: dir, ...retourVersCompteur(pointCoupe.z) }));
     fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.62 });
     arret = Math.max(arret, 0.09); tremble = Math.max(tremble, 0.22); // petit arrêt sur image : le diamant vole en éclats
     popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 'or');
@@ -1549,7 +1555,7 @@ function boucle() {
     if (phase === 'actif') { prochainLancer -= dt; if (prochainLancer <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
     else if (phase === 'accalmie' && phaseT > 4) { phase = 'actif'; phaseT = 0; prochainLancer = 0.2; bandeau('Niveau ' + niv + ' ! Ça repart', 1.6); }
   }
-  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(vrai)) brisures.splice(i, 1);
   if (comboN > 0 && performance.now() - comboT > 260) finCombo();
 
   for (let i = objets.length - 1; i >= 0; i--) {
@@ -1591,11 +1597,33 @@ function boucle() {
 // Gagnés en jouant, jamais achetés. Le serveur compte la série de jours, les missions du jour et le plafond.
 const IMG_LETCHI = '/visuels/letchi-precieux.webp';
 const ATTENTE_LETCHIS = 'kw_letchis_attente';
-let etatLetchis = null;
+let etatLetchis = null, soldeVu = 0;
+// position du compteur de letchis dans la scène 3D, à la profondeur des éclats
+function versMonde(x, y, z) {
+  const v = new THREE.Vector3(x / W * 2 - 1, -(y / H) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+  return camera.position.clone().addScaledVector(v, (z - camera.position.z) / v.z);
+}
+function retourVersCompteur(z) {
+  const p = $('pastilleLetchis');
+  if (!p.classList.contains('on')) return {};
+  const depart = soldeVu; let donnes = 0, dernierTic = 0;
+  return {
+    cible: () => { const r = (p.querySelector('img') || p).getBoundingClientRect(); return versMonde(r.left + r.width / 2, r.top + r.height / 2, z); },
+    onArrivee: (n, total) => {
+      p.classList.add('aspire'); clearTimeout(p._aspire); p._aspire = setTimeout(() => p.classList.remove('aspire'), 350);
+      const t = performance.now();
+      if (t - dernierTic > 45 && actx && !sonCoupe) { dernierTic = t; sTone(2200 + Math.random() * 1600 + n * 12, 0.05, 0.035, 'sine'); }
+      const dus = Math.floor(3 * n / total);
+      if (dus > donnes) { donnes = dus; soldeVu = depart + dus; const b = $('soldeLetchis'); if (b) b.textContent = soldeVu; p.classList.remove('tic'); void p.offsetWidth; p.classList.add('tic'); }
+      if (n === total && fx) { const r = p.getBoundingClientRect(); fx.joue('etoiles', { x: r.left + 22, y: r.top + r.height / 2 }); }
+    },
+  };
+}
 function pastilleLetchis(solde) {
   const p = $('pastilleLetchis'); if (!etatLetchis) return;
+  soldeVu = solde;
   p.innerHTML = `<img src="${IMG_LETCHI}" alt=""><b id="soldeLetchis">${solde}</b>` + (etatLetchis.serie > 0 ? `<span class="serie">🌋 ${etatLetchis.serie} j</span>` : '');
-  p.setAttribute('aria-label', `${etatLetchis.solde} letchis précieux, série de ${etatLetchis.serie} jours`);
+  p.setAttribute('aria-label', `${solde} letchis précieux, série de ${etatLetchis.serie} jours`);
   p.classList.add('on');
 }
 function compterVers(el, de, a, duree) {
@@ -1617,14 +1645,15 @@ async function chargerLetchis() {
   } catch (e) {}
   try {
     const r = await fetch('/api/letchis', { credentials: 'same-origin' });
+    if (r.status === 401) { etatLetchis = { solde: 0, serie: 0, horsCompte: true }; pastilleLetchis(0); return; }
     if (!r.ok) return; const j = await r.json(); if (!j.actif) return;
     etatLetchis = j; pastilleLetchis(j.solde);
   } catch (e) {}
 }
 function mettreEnAttente(c) { try { const a = JSON.parse(localStorage.getItem(ATTENTE_LETCHIS) || '[]'); a.push(c); localStorage.setItem(ATTENTE_LETCHIS, JSON.stringify(a.slice(-5))); } catch (e) {} }
 async function envoyerLetchis(scoreFinal) {
-  if (!etatLetchis) return;
-  const box = $('gainsFin'), avant = etatLetchis.solde;
+  if (!etatLetchis || etatLetchis.horsCompte) return;
+  const box = $('gainsFin'), avant = soldeVu;
   const corps = { action: 'partie', jeu: 'koup-koup', score: scoreFinal, coupes: coupesPartie, precieux: precieuxPartie, multi: multiMax };
   box.innerHTML = '<div class="g-charge">Les letchis arrivent…</div>'; box.classList.add('on'); $('fin').classList.add('avec-gains');
   let j;
@@ -1646,6 +1675,7 @@ async function envoyerLetchis(scoreFinal) {
   box.innerHTML = h;
   compterVers($('gTotal'), 0, g.total, 1100);
   pastilleLetchis(avant);
+  soldeVu = e.solde;
   if (g.total > 0) setTimeout(() => {
     const p = $('pastilleLetchis'); p.classList.remove('gagne'); void p.offsetWidth; p.classList.add('gagne');
     compterVers($('soldeLetchis'), avant, e.solde, 1400);

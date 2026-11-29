@@ -203,6 +203,8 @@ export function creerLetchiPrecieux(THREE, opts = {}) {
 /**
  * Éclats de rubis et de cristal en 3D qui partent dans tous les sens, tournent, retombent et s'effacent.
  * briserLetchi(THREE, scene, centre (Vector3), { envMap, echelle, qualite, direction (Vector3 du geste) })
+ * Option retour : cible () => Vector3 (position du compteur de letchis dans la scène) et
+ * onArrivee(arrives, total) : après l'explosion, tous les éclats filent vers le compteur.
  * Renvoie { maj(dt) -> true tant que l'effet vit, liberer() }.
  */
 export function briserLetchi(THREE, scene, centre, opts = {}) {
@@ -210,7 +212,7 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
   const geo = new THREE.TetrahedronGeometry(1, 0);
   const rubis = matiereLetchiPrecieux(THREE, qualite, opts.envMap || null, { couleursFacettes: false });
   const cristal = new THREE.MeshPhysicalMaterial({ color: 0xffeef4, metalness: 0.85, roughness: 0.02, flatShading: true, envMap: opts.envMap || null, envMapIntensity: 1.6, clearcoat: 1, emissive: 0xff9cc0, emissiveIntensity: 0.25, transparent: true, opacity: 0.9 });
-  const groupes = [[rubis, qualite > 0 ? 34 : 18], [cristal, qualite > 0 ? 18 : 8]].map(([mat, n]) => {
+  const groupes = [[rubis, qualite > 0 ? 40 : 20], [cristal, qualite > 0 ? 20 : 10]].map(([mat, n]) => {
     const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.renderOrder = 15; scene.add(im);
     const morceaux = [];
     for (let i = 0; i < n; i++) {
@@ -222,7 +224,8 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
         p: centre.clone().add(v.clone().multiplyScalar(0.05)), v,
         q: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)),
         axe: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), tour: 6 + Math.random() * 14,
-        s: echelle * (0.07 + Math.random() * Math.random() * 0.2), vie: 0.9 + Math.random() * 0.8, t: 0,
+        s: echelle * (0.1 + Math.random() * Math.random() * 0.22), vie: 0.9 + Math.random() * 0.8, t: 0,
+        retour: 0.45 + Math.random() * 0.35, arrive: false,
       });
     }
     return { im, morceaux };
@@ -241,6 +244,9 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
   let te = 0;
   const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), dq = new THREE.Quaternion();
   let fini = false;
+  const cible = opts.cible || null, total = groupes.reduce((n, g) => n + g.morceaux.length, 0);
+  let arrives = 0;
+  const vers = new THREE.Vector3();
   const effet = {
     maj(dt) {
       if (fini) return false;
@@ -248,13 +254,27 @@ export function briserLetchi(THREE, scene, centre, opts = {}) {
       for (const { im, morceaux } of groupes) {
         morceaux.forEach((m, i) => {
           m.t += dt;
-          const k = m.t / m.vie;
-          if (k >= 1) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); return; }
-          vivant = true;
-          m.v.y -= 14 * echelle * dt; m.v.multiplyScalar(1 - 0.6 * dt);
-          m.p.addScaledVector(m.v, dt);
-          m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * dt));
-          const taille = m.s * (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+          if (m.arrive) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); return; }
+          let taille;
+          if (cible && m.t > m.retour) {
+            // retour vers le compteur : le morceau est aspiré de plus en plus vite
+            vivant = true;
+            vers.copy(cible()).sub(m.p);
+            const d = vers.length(), vitesse = echelle * (6 + (m.t - m.retour) * 60);
+            m.v.lerp(vers.normalize().multiplyScalar(vitesse), Math.min(1, dt * 7));
+            m.p.addScaledVector(m.v, dt);
+            m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * 1.6 * dt));
+            taille = m.s * Math.max(0.35, Math.min(1, d / (echelle * 2.5)));
+            if (d < echelle * 0.35 || m.t > m.retour + 2.2) { m.arrive = true; arrives++; if (opts.onArrivee) opts.onArrivee(arrives, total); }
+          } else {
+            const k = m.t / m.vie;
+            if (!cible && k >= 1) { m4.makeScale(0, 0, 0); im.setMatrixAt(i, m4); return; }
+            vivant = true;
+            m.v.y -= 14 * echelle * dt; m.v.multiplyScalar(1 - 0.6 * dt);
+            m.p.addScaledVector(m.v, dt);
+            m.q.multiply(dq.setFromAxisAngle(m.axe, m.tour * dt));
+            taille = cible ? m.s : m.s * (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+          }
           m4.compose(m.p, m.q, sc.setScalar(taille)); im.setMatrixAt(i, m4);
         });
         im.instanceMatrix.needsUpdate = true;
