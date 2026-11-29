@@ -1731,3 +1731,34 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
   .ci-panneau.ouvert .ci-panneau-in{max-width:none}
   .ci-panneau.ouvert .ci-fiche{max-height:94dvh;border-radius:24px 24px 0 0}
 }
+
+/* Tenir sur un écran. Beaucoup d'écrans d'ordinateur portable sont larges mais courts :
+   la carte, les bandeaux et les chemins sont réduits pour qu'on lise le haut et le bas ensemble. */
+@media(min-width:700px){
+  .ci-cadre{display:grid;place-items:center}
+  .ci-cadre .ci-svg{height:min(52dvh,470px);width:auto;max-width:100%}
+}
+@media(max-width:699px){ .ci-cadre .ci-svg{max-height:44dvh;width:auto} }
+@media(min-width:960px){ .ci-panneau{max-height:min(56dvh,500px)} }
+.carte-ile .bloc-editorial{margin-bottom:10px}
+
+/* Chemin « Mon île, pas à pas » : étapes plus compactes, trois par écran */
+.pc-chemin{gap:14px}
+.pc-rond{width:88px;height:88px;border-width:5px}
+.pc-nom{margin-top:6px;font-size:14px;max-width:180px}
+.pc-mascotte{width:76px;font-size:12px}
+.pc-mascotte img{width:58px;height:58px}
+
+@media(max-height:900px){
+  .ce-entete{padding:10px 14px;margin-bottom:10px}
+  .ce-entete img{width:64px;height:58px}
+  .ce-entete h1{font-size:23px;margin:2px 0}
+  .ce-entete p{font-size:14.5px}
+  .ce-entete.bd-creole,.ce-entete.bd-zistoir{min-height:120px}
+  .pc-stats{margin-bottom:8px}
+  .pc-chemin{gap:10px}
+  .pc-rond{width:76px;height:76px}
+  .pc-nom{font-size:13px}
+  .ce-themes button{padding:14px 10px;font-size:17px}
+  .ce-themes button span{font-size:36px}
+}
