@@ -270,10 +270,10 @@ export default async function Accueil() {
         {!abonne && (
           <section className="section panneau panneau-couleur" style={{ textAlign: "center" }}>
             <h2>Commencez gratuitement</h2>
-            <p style={{ margin: "8px 0 14px" }}>{PHRASE_DECOUVERTE} Ensuite, toute la bibliothèque est dans l'abonnement, à partir de {PRIX.anParMois} par mois ({PRIX.mois} par mois sans engagement).</p>
+            <p style={{ margin: "8px 0 14px" }}>{PHRASE_DECOUVERTE} Pour toute la bibliothèque, vos 7 premiers jours sont offerts, puis {PRIX.mois} par mois ({PRIX.anParMois} par mois avec l'abonnement annuel).</p>
             <div className="enf-abo-boutons">
               <Link className="btn" href="/enfants/mon-ile">Essayer maintenant</Link>
-              <a className="btn secondaire" href={config.abonnementUrl}>Voir l'abonnement</a>
+              <a className="btn secondaire" href={config.abonnementUrl}>Commencer mes 7 jours</a>
             </div>
           </section>
         )}

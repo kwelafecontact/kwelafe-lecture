@@ -1779,6 +1779,9 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .encart-extrait b{font-size:19px}
 .encart-extrait small{color:#5d6b60}
 .encart-abo{margin-top:16px;background:#fff;border:2px solid #eadfcf;border-radius:20px;padding:16px}
+.encart-abo .ea-essai{background:#f3f8f4;border:1.5px solid #cfe3d6;border-radius:14px;padding:11px 13px;margin-bottom:12px;font-size:14.5px;line-height:1.45;color:#254b3d}
+.encart-abo .ea-essai b{color:var(--lave)}
+.encart-abo .ea-note{display:block;margin-top:9px;color:#6b5d4d;font-size:13px;line-height:1.4}
 .encart-abo .ea-prix{display:flex;flex-direction:column;font-size:17px;margin-bottom:10px}
 .encart-abo .ea-prix b{font-family:var(--titre);font-size:30px;color:var(--lave)}
 .encart-abo .ea-prix small{color:#6b5d4d;font-size:13.5px}

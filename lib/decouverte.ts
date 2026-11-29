@@ -35,3 +35,16 @@ export const PRIX = { mois: "12,90 €", an: "115 €", anParMois: "9,58 €" };
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
   "Essayez gratuitement : tous les jeux péi, le Coin des enfants, les leçons de créole et les cinq premières pages de huit livres.";
+
+/** L'essai de 7 jours, décidé le 29/11/2026. Carte bancaire à l'inscription, accès complet
+ *  tout de suite, premier prélèvement au 7e jour. Il ne vaut que pour la formule mensuelle :
+ *  sur l'annuelle, un premier prélèvement de 115 € serait une mauvaise surprise. */
+export const ESSAI = {
+  jours: 7,
+  titre: "Vos 7 premiers jours sont offerts",
+  bouton: "Commencer mes 7 jours",
+  phrase:
+    "Toute la bibliothèque, le Coin des enfants et les nouveautés. Premier paiement au 7e jour, annulation en deux clics avant.",
+  note: `7 jours offerts, puis ${PRIX.mois} par mois. Annulez quand vous voulez.`,
+  rappel: "Un rappel par e-mail vous est envoyé deux jours avant le premier paiement.",
+};

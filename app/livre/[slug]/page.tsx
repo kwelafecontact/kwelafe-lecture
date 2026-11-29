@@ -9,7 +9,7 @@ import BoutonFavori from "@/components/BoutonFavori";
 import BoutonHorsLigne from "@/components/BoutonHorsLigne";
 import { contexte } from "@/lib/contexte";
 import { UNIVERS, config } from "@/lib/config";
-import { PRIX, AVANTAGES } from "@/lib/decouverte";
+import { PRIX, AVANTAGES, ESSAI } from "@/lib/decouverte";
 import { autresFormats, formatDe, infoFormat, sansDoublon, versions } from "@/lib/formats";
 import { leger } from "@/lib/leger";
 import { collectionDe, cleCollection } from "@/lib/organisation";
@@ -88,7 +88,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               ) : (
                 <>
                   {tailleExtrait(livre.manifeste as any, livre.slug) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}><Ico n="livres" t={20} /> Lire l'extrait</Link>}
-                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>Débloquer le livre</a>}
+                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>{ESSAI.bouton}</a>}
                   {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
                   {!livre.inclus_abonnement && !livre.url_boutique && <a className="btn large" href={config.abonnementUrl}>Découvrir l'abonnement</a>}
                 </>
@@ -103,9 +103,11 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             )}
             {!ok && livre.inclus_abonnement && (
               <div className="encart-abo">
+                <div className="ea-essai"><b>{ESSAI.titre}.</b> {ESSAI.phrase}</div>
                 <div className="ea-prix"><b>{PRIX.anParMois}</b> par mois<small>avec l'abonnement annuel à {PRIX.an}, ou {PRIX.mois} par mois sans engagement</small></div>
                 <ul>{AVANTAGES.map((a) => <li key={a}><Ico n="coche" t={16} />{a}</li>)}</ul>
-                <a className="btn" href={config.abonnementUrl}>Débloquer le livre</a>
+                <a className="btn" href={config.abonnementUrl}>{ESSAI.bouton}</a>
+                <small className="ea-note">{ESSAI.note}</small>
               </div>
             )}
 
