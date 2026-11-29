@@ -1736,10 +1736,10 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
    la carte, les bandeaux et les chemins sont réduits pour qu'on lise le haut et le bas ensemble. */
 @media(min-width:700px){
   .ci-cadre{display:grid;place-items:center}
-  .ci-cadre .ci-svg{height:min(52dvh,470px);width:auto;max-width:100%}
+  .ci-cadre .ci-svg{height:clamp(230px,calc(100dvh - 290px),470px);width:auto;max-width:100%}
 }
 @media(max-width:699px){ .ci-cadre .ci-svg{max-height:44dvh;width:auto} }
-@media(min-width:960px){ .ci-panneau{max-height:min(56dvh,500px)} }
+@media(min-width:960px){ .ci-panneau{max-height:clamp(260px,calc(100dvh - 250px),520px)} }
 .carte-ile .bloc-editorial{margin-bottom:10px}
 
 /* Chemin « Mon île, pas à pas » : étapes plus compactes, trois par écran */
