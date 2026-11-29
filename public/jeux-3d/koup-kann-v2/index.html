@@ -276,21 +276,45 @@ const versCouche = (frac, z) => (0.5 - frac) * fondDim.ph * (CAM_Z - z) / (CAM_Z
 const uDeX = (x, z) => 0.5 + x * (CAM_Z - Z_FOND) / (CAM_Z - z) / fondDim.pw;
 const matTouffe = new THREE.MeshBasicMaterial({ map: tex('touffe'), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false });
 const geoTouffe = new THREE.PlaneGeometry(1, 525 / 512); geoTouffe.translate(0, 525 / 1024, 0);
-const champ = { touffes: [], niveau: 1, R: 0 };
+// Les sillons du fond : relevés sur l'image (point de fuite et creux réguliers des sillons) pour que chaque touffe pousse dans un sillon.
+const SILLONS = { vx: 0.64, vy: 0.235, fr: 0.49, x0: 0.02784, pas: 0.031434 };
+const champ = { mesh: null, niveau: 1, uNiveau: { value: 1 }, uTemps: { value: 0 }, uAmp: { value: 0.035 }, uPente: { value: 0 } };
+matTouffe.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, { uNiveau: champ.uNiveau, uTemps: champ.uTemps, uAmp: champ.uAmp, uPente: champ.uPente });
+  sh.vertexShader = 'uniform float uNiveau, uTemps, uAmp, uPente;\nattribute vec2 aInfo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float kc = clamp(uNiveau * 1.3 - aInfo.y * 0.3, 0.1, 1.0);
+    transformed.y *= kc; transformed.x *= 0.75 + 0.25 * kc;
+    float hv = clamp(position.y / 1.0, 0.0, 1.0);
+    transformed.x += (sin(uTemps * 1.7 + aInfo.x) * uAmp + uPente) * hv * hv * 1.6 * kc;`);
+};
 function construireChamp() {
-  champ.touffes.forEach(t => scene.remove(t.m)); champ.touffes.length = 0;
-  const R = PETIT ? 9 : 12; champ.R = R;
-  for (let r = 0; r < R; r++) {
-    // profondeur « virtuelle » (perspective du sol peint) et couche réelle, devant le fond
-    const dv = 17 * Math.pow(5, r / (R - 1)), z = -3 - r * 21 / (R - 1), k = (CAM_Z - z) / dv;
-    const pasV = (PETIT ? 0.62 : 0.85) * dv / 17, largeV = viewW * dv / CAM_Z * 1.15, n = Math.ceil(largeV / pasV);
-    for (let i = 0; i < n; i++) {
-      const xv = -largeV / 2 + (i + rnd(0.1, 0.9)) * pasV, x = xv * k, fr = HORIZON + (fracRoute(uDeX(x, z)) - 0.035 - HORIZON) * 17 / dv;
-      const m = new THREE.Mesh(geoTouffe, matTouffe), h = rnd(1.9, 2.6) * k;
-      m.position.set(x, versCouche(fr, z) - 0.04 * k, z - rnd(0, 0.2)); scene.add(m);
-      champ.touffes.push({ m, h, sx: h * rnd(0.85, 1.15) * (Math.random() < 0.5 ? -1 : 1), ph: rnd(0, 6), r, x: xv });
+  if (champ.mesh) { scene.remove(champ.mesh); champ.mesh.dispose(); champ.mesh = null; }
+  const S = SILLONS, pts = [], fondW = fondDim.pw * 1.0;
+  const uVisible = x => 0.5 + x / fondW;   // fraction d'image au bord de l'écran (à la profondeur du fond)
+  const uMin = uVisible(-viewW / 2 * (CAM_Z - Z_FOND) / CAM_Z) - 0.03, uMax = uVisible(viewW / 2 * (CAM_Z - Z_FOND) / CAM_Z) + 0.03;
+  const pasGeo = PETIT ? 1.13 : 1.1, sauter = PETIT ? 1 : 1;
+  for (let n = -60; n <= 90; n += sauter) {
+    const xn = S.x0 + n * S.pas;
+    for (let dv = 17; dv < 230; dv *= pasGeo) {
+      const f = S.vy + (S.fr - S.vy) * 17 / dv;           // ligne de l'image à cette profondeur
+      const u = S.vx + (xn - S.vx) * (f - S.vy) / (S.fr - S.vy);
+      if (u < uMin || u > uMax || f < 0.248) continue;
+      if (f > fracRoute(u) - 0.036) continue;             // pas sur le chemin
+      pts.push({ u: u + rnd(-0.002, 0.002) * 17 / dv, f, dv });
     }
   }
+  pts.sort((a, b) => b.dv - a.dv);
+  const m = new THREE.InstancedMesh(geoTouffe, matTouffe, pts.length), info = new Float32Array(pts.length * 2), M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  const dmax = 230;
+  pts.forEach((o, i) => {
+    const prof = Math.log(o.dv / 17) / Math.log(dmax / 17), z = -3 - prof * 21, k = (CAM_Z - z) / o.dv;
+    const x = (o.u - 0.5) * fondDim.pw * (CAM_Z - z) / (CAM_Z - Z_FOND), h = rnd(1.9, 2.6) * k;
+    p.set(x, versCouche(o.f, z) - 0.03 * k, z); sc.set(h * rnd(0.85, 1.15) * (Math.random() < 0.5 ? -1 : 1), h, 1);
+    M.compose(p, q, sc); m.setMatrixAt(i, M);
+    info[i * 2] = -o.u * 18 + rnd(0, 1.2); info[i * 2 + 1] = prof;
+  });
+  geoTouffe.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 2));
+  m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; scene.add(m); champ.mesh = m; champ.n = pts.length;
 }
 // hauteur du champ selon la saison : repousses après la coupe, pousse visible, cannes mûres à la récolte
 function cibleChamp() {
@@ -302,14 +326,10 @@ function cibleChamp() {
 }
 function majChamp(dt) {
   champ.niveau += (cibleChamp() - champ.niveau) * Math.min(1, dt * (phase === 'balance' ? 3 : 1.6));
-  const t = performance.now() / 1000, e = meteo.etat;
-  const amp = e === 'averse' ? 0.15 : e === 'nuages' ? 0.07 : 0.035, pente = e === 'averse' ? -0.07 : 0;
-  for (const o of champ.touffes) {
-    const k = Math.max(0.1, Math.min(1, champ.niveau * 1.3 - o.r / champ.R * 0.3));
-    o.m.scale.set(o.sx * (0.75 + 0.25 * k), o.h * k, 1);
-    // une vague de vent traverse le champ, plus forte sous l'averse
-    o.m.rotation.z = (Math.sin(t * 1.7 - o.x * 0.55 + o.ph * 0.3) * amp + pente) * (0.4 + 0.6 * k);
-  }
+  const e = meteo.etat;
+  champ.uNiveau.value = champ.niveau; champ.uTemps.value = performance.now() / 1000;
+  champ.uAmp.value += ((e === 'averse' ? 0.16 : e === 'nuages' ? 0.07 : 0.035) - champ.uAmp.value) * Math.min(1, dt * 1.5);
+  champ.uPente.value += ((e === 'averse' ? -0.08 : 0) - champ.uPente.value) * Math.min(1, dt * 1.5);
 }
 
 // ---------------------------------------------------------------- particules (copeaux, jus, poussière)
@@ -964,7 +984,7 @@ function boucle() {
   majParticules(dt);
   for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
-  camera.position.x = Math.sin(tps * 0.2) * 0.3 + (Math.random() - .5) * secousse * 0.5; camera.position.y = Math.sin(tps * 0.14) * 0.14 + (Math.random() - .5) * secousse * 0.5; camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
+  camera.position.x = (Math.random() - .5) * secousse * 0.5; camera.position.y = (Math.random() - .5) * secousse * 0.5; camera.lookAt(camera.position.x, camera.position.y, 0);   // caméra fixe : le décor et le champ ne glissent plus
   majVitre(dt); dessinerVitre(); composer.render();
   dessinerTrait();
   requestAnimationFrame(boucle);
