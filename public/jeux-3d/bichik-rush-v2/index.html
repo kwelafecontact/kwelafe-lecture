@@ -23,6 +23,10 @@
   #arc { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity 2.5s; mix-blend-mode:screen;
     background:radial-gradient(circle at 50% 118%, transparent 52%, rgba(255,60,60,.55) 54%, rgba(255,170,40,.55) 56.5%, rgba(255,240,80,.5) 59%, rgba(80,220,90,.45) 61.5%, rgba(60,140,255,.45) 64%, rgba(150,80,255,.4) 66.5%, transparent 69%); }
   #arc.on { opacity:.75; }
+  #aspi { position:fixed; inset:0; width:100%; height:100%; z-index:11; pointer-events:none; }
+  .goni.avale img { animation:goniavale .32s ease-out; }
+  @keyframes goniavale { 0% { transform:scale(1,1); } 35% { transform:scale(1.16,.88); } 70% { transform:scale(.94,1.08); } 100% { transform:scale(1,1); } }
+  .goni.aspire img { filter:drop-shadow(0 0 8px rgba(190,240,255,.9)) drop-shadow(0 0 20px rgba(120,210,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
   #pluie { position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
   .hud, .niveau, .bandeau, .ecran, .bonus, .goni, .badge, .lien, #charge { z-index:12; }
   .pop, .grosniv { z-index:14; }
@@ -131,7 +135,7 @@
   .bonus { top:auto; transform:none; bottom:calc(16px + env(safe-area-inset-bottom)); right:max(14px, calc(env(safe-area-inset-right) + 14px)); flex-direction:row; gap:10px; }
   .bbtn { width:clamp(44px, 11vw, 54px); height:clamp(44px, 11vw, 54px); font-size:clamp(20px, 5vw, 25px); border-width:2px; }
   .bbtn i { right:3px; font-size:12px; }
-  .goni { left:max(14px, calc(env(safe-area-inset-left) + 14px)); bottom:calc(12px + env(safe-area-inset-bottom)); width:clamp(64px, 15vw, 116px); }
+  .goni { left:max(14px, calc(env(safe-area-inset-left) + 14px)); bottom:calc(max(120px, 19vh) + env(safe-area-inset-bottom)); width:clamp(64px, 15vw, 116px); }
   .goni span { font-size:clamp(12px, 2vw, 16px); } .goni .gl { font-size:clamp(15px, 2.4vw, 20px); margin-top:0; }
   .jauge { height:9px; border-width:1.5px; }
   .badge { padding:1px 8px; font-size:12px; }
@@ -154,6 +158,7 @@
 
 <div id="arc"></div>
 <canvas id="pluie"></canvas>
+<canvas id="aspi"></canvas>
 <div class="ecran" id="menu">
   <div class="titre">Bichik Rush</div>
   <div class="sous">Au lever du jour, à l'embouchure de la rivière</div>
@@ -713,7 +718,7 @@ function demarrer(m) {
   audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; score = 0; viesMax = 3 + save.amelio.lot; vies = viesMax; temps = 0; prochain = 0.5; peches = 0; niveau = 1; remontee = 0;
   phase = 'actif'; phaseT = 0; stats = {}; galetsPartie = 0; serie = 0; charge = 0; grandeVouve = 0; ralentis = 0; ondes = 0; ralenti = 0; prochainHeron = 14; nbDechets = 0; pause = false; goni = 0; goniVal = 0; passes = 0; passesPalier = 0; gestes = 0; precieuxPartie = 0; letchiVu = false; orageFait = false; waouh.remontee = waouh.paille = false; finirOrage(); arreterBoucles(); ciel.dernier = -1; niveau = 1 + Math.min(5, Math.floor((save.prog.niv - 1) / 3)); objectif = objectifDuNiveau(save.prog.niv); majObjectifHud();
   waouh.pailleT = Math.random() < (save.prog.waouh.paille ? 0.3 : 0.75) && save.prog.niv >= 2 ? rnd(0.35, 0.8) : -1;
-  precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Ta pêche : ' + texteObjectif(objectif), 3.2), 600);
+  precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); viderAspi(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Ta pêche : ' + texteObjectif(objectif), 3.2), 600);
   record = calme() ? 0 : save.record; etoilesC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
   bancs.length = 0; dechets.forEach(d => scene.remove(d.obj)); dechets.length = 0; herons.forEach(h => scene.remove(h.obj)); herons.length = 0; $('bandeau').classList.remove('on'); $('pause').classList.remove('on');
   majScore(); majVies(); majNiveau(); majGalets(); majBonus();
@@ -723,7 +728,7 @@ function finPartie(raison) {
   if (etat !== 'jeu') return; $('objHud').classList.remove('on');
   etat = 'fin'; finirOrage(); arreterBoucles(); musique('musique-calme'); pause = false; $('goni').classList.remove('on'); majObstacles();
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: gestes, precieux: precieuxPartie, multi: 0 }); } $('pause').classList.remove('on'); $('niveau').classList.remove('on'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('bandeau').classList.remove('on');
-  if (goniVal > 0) { score += Math.round(goniVal * 0.5); goni = 0; goniVal = 0; majScore(); }
+  viderAspi(); if (goniVal > 0) { score += Math.round(goniVal * 0.5); goni = 0; goniVal = 0; majScore(); }
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; save.record = score; }
   save.galets += galetsPartie;
@@ -892,13 +897,13 @@ function casser(n, raison) {
   if (c) { son.cass(); popup(raison || 'Le barrage cède ! Touche les ronds', new THREE.Vector3(0, yBarrage - 1.4, 0), 'aie'); majObstacles(); }
 }
 function restaurer(n) { let c = 0; for (const s of slots) { if (c >= n) break; if (!s.ok) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; c++; } } majObstacles(); }
-function majGoni() { const m = GONI_MAX(), plein = goni >= m; $('gonifill').style.width = Math.min(100, goni / m * 100) + '%'; $('gonitxt').textContent = KG(goni) + ' / 3 kg'; $('goni').classList.toggle('plein', plein); $('gonilbl').textContent = plein ? 'Le bazardier !' : 'Goni'; }
+function majGoni() { if (!aspis.length) goniAff = goni; const m = GONI_MAX(), plein = goniAff >= m && goni >= m; $('gonifill').style.width = Math.min(100, goniAff / m * 100) + '%'; $('gonitxt').textContent = KG(Math.round(goniAff)) + ' / 3 kg'; $('goni').classList.toggle('plein', plein); $('gonilbl').textContent = plein ? 'Le bazardier !' : 'Goni'; }
 function recolter(v) {
   if (v.charge <= 0) return false;
   if (goni >= GONI_MAX()) { bandeau('Tu as tes 3 kg : touche le goni, le bazardier passe le prendre', 2); return true; }
   const plein = v.charge >= capVouve();
   const n = Math.min(v.charge, GONI_MAX() - goni), pts = n * (remontee > 0 ? 2 : 1); v.charge -= n; goniVal += pts; peches += n; goni += n; gestes++; compter('bichiques', n); compter('goni', n);
-  son.goni(); v.secoue = 1; eclabousse(v.obj.position, Math.min(30, 6 + n)); ondeMonde(v.x, yBarrage + 0.3, 0.7, 2.4); compter('relevees');
+  v.secoue = 1; eclabousse(v.obj.position, Math.min(30, 6 + n)); ondeMonde(v.x, yBarrage + 0.3, 0.7, 2.4); compter('relevees'); aspirer(v, n, plein);
   if (fx) { const e = toScreen(v.obj.position); fx.joue('gouttesBrillantes', { x: e.x, y: e.y, intensite: plein ? 1 : 0.6 }); if (plein) fx.joue('bullesRiviere', { x: e.x, y: e.y + 30 }); }
   if (plein) compter('pleines');
   popup('+' + n + ' dans le goni', v.obj.position.clone().add(new THREE.Vector3(0, -1.2 * ECH, 0)), 'chaine');
@@ -906,6 +911,76 @@ function recolter(v) {
   if (goni >= GONI_MAX()) { bandeau('3 kg : c\'est la limite du jour. Touche le goni, le bazardier passe le prendre', 3.2); son.niveau(); compter('goni3kg'); }
   majGoni(); return true;
 }
+// ---------------------------------------------------------------- aspiration : les bichiques de la vouve filent dans le goni
+// Un courant d'air lumineux relie la vouve au goni ; chaque bichique (petit poisson translucide) est happé en tourbillonnant.
+const cvA = $('aspi'), cxA = cvA.getContext('2d'); let goniAff = 0, dprA = 1; const aspis = [], courants = [];
+function tailleAspi() { dprA = Math.min(2, devicePixelRatio || 1); cvA.width = innerWidth * dprA; cvA.height = innerHeight * dprA; }
+addEventListener('resize', tailleAspi); tailleAspi();
+function centreGoni() { const r = $('goni').querySelector('img').getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.42, w: r.width }; }
+function aspirer(v, n, plein) {
+  const e = toScreen(v.obj.position), g = centreGoni(), k = Math.max(6, Math.min(46, Math.round(n * 1.4))), part = n / k;
+  const dx = g.x - e.x, dy = g.y - e.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, cote = dx > 0 ? -1 : 1;
+  courants.push({ x0: e.x, y0: e.y, cx: (e.x + g.x) / 2 + nx * d * 0.22 * cote, cy: Math.min(e.y, g.y) - d * 0.18, t: 0, vie: 1.1 + k * 0.035 });
+  for (let i = 0; i < k; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * 26 * ECH;
+    aspis.push({ x0: e.x + Math.cos(a) * r, y0: e.y + Math.sin(a) * r * 0.6, cx: (e.x + g.x) / 2 + nx * d * rnd(0.1, 0.4) * cote, cy: Math.min(e.y, g.y) - d * rnd(0.08, 0.3),
+      t: -i * 0.035 - Math.random() * 0.05, dur: rnd(0.55, 0.8), taille: rnd(0.8, 1.25) * (plein ? 1.1 : 1), ph: Math.random() * 6.28, sp: rnd(9, 15), part, trace: [], x: e.x, y: e.y, ang: 0 });
+  }
+  sfx('aspire', 0.75, rnd(0.95, 1.08)) || son.goni();
+  $('goni').classList.add('aspire');
+}
+function majAspi(dt) {
+  cxA.setTransform(dprA, 0, 0, dprA, 0, 0); cxA.clearRect(0, 0, innerWidth, innerHeight);
+  if (!aspis.length && !courants.length) return;
+  const g = centreGoni(), now = performance.now() / 1000;
+  // le courant d'aspiration : un ruban clair et des filets qui défilent vers le goni
+  for (let i = courants.length - 1; i >= 0; i--) {
+    const c = courants[i]; c.t += dt; const f = c.t / c.vie; if (f >= 1) { courants.splice(i, 1); continue; }
+    const al = Math.min(1, c.t * 5) * (1 - Math.pow(f, 3));
+    cxA.save(); cxA.lineCap = 'round';
+    cxA.beginPath(); cxA.moveTo(c.x0, c.y0); cxA.quadraticCurveTo(c.cx, c.cy, g.x, g.y);
+    cxA.strokeStyle = `rgba(170,225,255,${0.16 * al})`; cxA.lineWidth = 34 * ECH; cxA.stroke();
+    cxA.strokeStyle = `rgba(220,245,255,${0.22 * al})`; cxA.lineWidth = 14 * ECH; cxA.stroke();
+    cxA.setLineDash([10, 22]); cxA.lineDashOffset = -now * 260; cxA.strokeStyle = `rgba(255,255,255,${0.55 * al})`; cxA.lineWidth = 2.5; cxA.stroke();
+    cxA.setLineDash([4, 30]); cxA.lineDashOffset = -now * 380; cxA.strokeStyle = `rgba(200,240,255,${0.45 * al})`; cxA.lineWidth = 5; cxA.stroke();
+    cxA.restore();
+    // tourbillon autour de la bouche du goni
+    cxA.save(); cxA.translate(g.x, g.y); cxA.lineCap = 'round';
+    for (let s = 0; s < 3; s++) { const r = g.w * (0.62 - s * 0.14); cxA.beginPath(); cxA.arc(0, 0, r, now * (6 + s * 2) + s * 2.1, now * (6 + s * 2) + s * 2.1 + 1.9); cxA.strokeStyle = `rgba(210,245,255,${0.5 * al})`; cxA.lineWidth = 2.2; cxA.stroke(); }
+    cxA.restore();
+  }
+  // les bichiques
+  let arrive = 0;
+  for (let i = aspis.length - 1; i >= 0; i--) {
+    const p = aspis[i]; p.t += dt / p.dur;
+    if (p.t < 0) { const w = Math.sin(now * 20 + p.ph) * 2; dessinerBichique(p.x0 + w, p.y0, Math.sin(now * 8 + p.ph) * 0.5, p.taille, 0, 0.9); continue; }
+    if (p.t >= 1) { goniAff = Math.min(goni, goniAff + p.part); arrive++; aspis.splice(i, 1); continue; }
+    const t = p.t * p.t * (1.6 - 0.6 * p.t), u = 1 - t;   // départ doux puis happé de plus en plus vite
+    let x = u * u * p.x0 + 2 * u * t * p.cx + t * t * g.x, y = u * u * p.y0 + 2 * u * t * p.cy + t * t * g.y;
+    const sw = Math.sin(p.t * p.sp + p.ph) * 22 * ECH * (1 - p.t); x += sw * 0.7; y += Math.cos(p.t * p.sp + p.ph) * 10 * ECH * (1 - p.t);
+    const vx = x - p.x, vy = y - p.y, vit = Math.hypot(vx, vy); if (vit > 0.1) p.ang = Math.atan2(vy, vx); p.x = x; p.y = y;
+    p.trace.push(x, y); if (p.trace.length > 14) p.trace.splice(0, 2);
+    if (p.trace.length > 3) { cxA.beginPath(); cxA.moveTo(p.trace[0], p.trace[1]); for (let j = 2; j < p.trace.length; j += 2) cxA.lineTo(p.trace[j], p.trace[j + 1]); cxA.strokeStyle = `rgba(215,245,255,${0.18 + 0.22 * p.t})`; cxA.lineWidth = 1.5 * p.taille * (1 - p.t * 0.5); cxA.lineCap = 'round'; cxA.stroke(); }
+    dessinerBichique(x, y, p.ang, p.taille * (1 - p.t * 0.45), Math.min(1.8, vit / 9), 1);
+  }
+  if (arrive) {
+    const gn = $('goni'); gn.classList.remove('avale'); void gn.offsetWidth; gn.classList.add('avale');
+    const ms = performance.now(); if (ms - (majAspi.tink || 0) > 70) { majAspi.tink = ms; sfx('tink', 0.22, rnd(1.1, 1.5)); }
+    majGoni();
+    if (!aspis.length) { goniAff = goni; majGoni(); sfx('absorbe', 0.7) || son.goni(); gn.classList.remove('aspire'); if (fx) fx.joue('gouttesBrillantes', { x: g.x, y: g.y, intensite: 0.7 }); }
+  }
+}
+// bichique : larve translucide, corps nacré, deux yeux noirs, queue qui ondule
+function dessinerBichique(x, y, ang, s, etire, al) {
+  const L = 21 * ECH * s * (1 + etire * 0.3), Hh = 4.8 * ECH * s / (1 + etire * 0.15), q = Math.sin(performance.now() / 45 + x) * 0.5;
+  cxA.save(); cxA.translate(x, y); cxA.rotate(ang); cxA.globalAlpha = al;
+  cxA.beginPath(); cxA.moveTo(L * 0.5, 0); cxA.quadraticCurveTo(L * 0.25, -Hh, -L * 0.3, -Hh * 0.45); cxA.lineTo(-L * 0.5, -Hh * 0.9 + q * Hh); cxA.lineTo(-L * 0.42, 0); cxA.lineTo(-L * 0.5, Hh * 0.9 + q * Hh); cxA.lineTo(-L * 0.3, Hh * 0.45); cxA.quadraticCurveTo(L * 0.25, Hh, L * 0.5, 0);
+  cxA.fillStyle = 'rgba(238,232,214,.82)'; cxA.fill(); cxA.strokeStyle = 'rgba(120,150,160,.6)'; cxA.lineWidth = 0.8; cxA.stroke();
+  cxA.fillStyle = 'rgba(255,255,255,.7)'; cxA.fillRect(-L * 0.25, -Hh * 0.18, L * 0.55, Hh * 0.22);
+  cxA.fillStyle = '#111'; cxA.beginPath(); cxA.arc(L * 0.3, -Hh * 0.38, Math.max(0.9, Hh * 0.26), 0, 6.28); cxA.arc(L * 0.3, Hh * 0.38, Math.max(0.9, Hh * 0.26), 0, 6.28); cxA.fill();
+  cxA.restore();
+}
+function viderAspi() { aspis.length = 0; courants.length = 0; goniAff = goni; $('goni').classList.remove('aspire'); }
 function vendre() {
   if (etat !== 'jeu' || pause || goni < GONI_MAX()) return;
   const gain = goniVal + 25 + 10 * (save.amelio.kaz || 0); score += gain; goni = 0; goniVal = 0; majScore(); majGoni(); compter('ventes'); gagnerGalets(2); son.niveau();
@@ -1145,7 +1220,7 @@ function boucle() {
   if (etat !== 'jeu') badges.forEach(b => b.style.display = 'none');
   majParticules(dt); majPluie(dt); majCiel(dt0); majPailleEnQueue(dt);
   if (sr) composer.render(); else renderer.render(scene, camera);
-  dessinerTrait();
+  majAspi(dt0); dessinerTrait();
   requestAnimationFrame(boucle);
 }
 
