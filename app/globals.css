@@ -1735,7 +1735,7 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 /* Tenir sur un écran. Beaucoup d'écrans d'ordinateur portable sont larges mais courts :
    la carte, les bandeaux et les chemins sont réduits pour qu'on lise le haut et le bas ensemble. */
 @media(min-width:700px){
-  .ci-cadre{display:grid;place-items:center}
+  .ci-cadre{display:grid;place-items:center;width:max-content;max-width:100%;justify-self:center}
   .ci-cadre .ci-svg{height:clamp(230px,calc(100dvh - 290px),470px);width:auto;max-width:100%}
 }
 @media(max-width:699px){ .ci-cadre .ci-svg{max-height:44dvh;width:auto} }
