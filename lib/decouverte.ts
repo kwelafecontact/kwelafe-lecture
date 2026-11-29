@@ -13,7 +13,7 @@ export const EXTRAITS: Record<string, number> = {
 export const extraitLivre = (slug?: string) => (slug && EXTRAITS[slug]) || 0;
 
 /** Prix de l'abonnement, tels qu'affichés sur la boutique. */
-export const PRIX = { mois: "12,90 €", an: "99 €", anParMois: "8,25 €" };
+export const PRIX = { mois: "12,90 €", an: "115 €", anParMois: "9,58 €" };
 
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
