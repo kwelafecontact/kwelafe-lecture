@@ -112,6 +112,7 @@
   .phaseJauge i { display:block; height:100%; width:0; background:linear-gradient(90deg,#9be05a,#ffd24a); transition:width .2s linear; }
   .meteoChip { margin-top:5px; font-size:13px; font-weight:800; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.9); white-space:nowrap; opacity:0; transition:opacity .3s; }
   .meteoChip.on { opacity:1; }
+  #ciel { position:fixed; left:0; right:0; top:0; height:55%; pointer-events:none; z-index:1; opacity:0; background:linear-gradient(rgba(70,78,90,.85), rgba(80,88,98,.45) 55%, rgba(90,95,100,0)); }
   #pluie { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; }
   .grosNiveau small { display:block; font-size:.3em; letter-spacing:.05em; color:#fff; text-shadow:0 3px 0 #3a1a00; margin-top:-.1em; }
   .bandeau { top:max(150px, calc(env(safe-area-inset-top) + 134px)) !important; }
@@ -137,7 +138,7 @@
   <div><div class="vies" id="vies"></div><div class="niveauHud" id="niveauHud">Niveau 1</div></div>
 </div>
 <div class="bandeau" id="bandeau"></div>
-<canvas id="pluie"></canvas>
+<div id="ciel"></div><canvas id="pluie"></canvas>
 <div class="phaseBox" id="phaseBox"><div class="phaseNom" id="phaseNom"></div><div class="phaseJauge"><i id="phaseBar"></i></div><div class="meteoChip" id="meteoChip"></div></div>
 <div class="ticket" id="ticket"><div class="tkTete"><b>Ticket de pesée</b><span id="tkLieu"></span><span id="tkSaison"></span></div>
   <div class="tkL"><span>Cannes coupées</span><b id="tkCannes"></b></div><div class="tkL"><span>Poids</span><b id="tkTonnes"></b></div>
@@ -214,8 +215,8 @@ Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const capteur = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), new THREE.ShadowMaterial({ opacity: 0.35, color: 0x2a1a08 })); capteur.rotation.x = -Math.PI / 2; capteur.receiveShadow = true; scene.add(capteur);
 const chargeur = new THREE.TextureLoader();
-const texP = chargeur.load('./fond-portrait.webp', () => { resize(); $('charge').textContent = ''; window.PRET = true; });
-const texL = chargeur.load('./fond-paysage.webp', () => resize());
+const texP = chargeur.load('./fond-champ.webp', () => { resize(); $('charge').textContent = ''; window.PRET = true; });
+const texL = texP;
 texP.colorSpace = texL.colorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 const planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // les cannes sortent de terre : tout ce qui est sous le sol est coupé
@@ -235,8 +236,8 @@ function resize() {
   viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; viewW = viewH * camera.aspect;
   sol = -viewH * (W < H ? 0.27 : 0.29); capteur.position.set(0, sol + 0.005, -2); planSol.constant = -sol; planFond.material.map = W < H ? texP : texL;
   const d2 = camera.position.z - planFond.position.z, hF = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d2, wF = hF * camera.aspect;
-  const ar = W < H ? 2 / 3 : 4 / 3; let pw = wF, ph = wF / ar; if (ph < hF) { ph = hF; pw = hF * ar; }
-  planFond.scale.set(pw * 1.04, ph * 1.04, 1); planFond.position.y = 0;
+  const ar = 2720 / 1536; let pw = wF, ph = wF / ar; if (ph < hF) { ph = hF; pw = hF * ar; }
+  planFond.scale.set(pw * 1.04, ph * 1.04, 1); planFond.position.y = 0; fondDim.pw = pw * 1.04; fondDim.ph = ph * 1.04; construireChamp();
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); const fb = PETIT ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
 }
 
@@ -262,7 +263,54 @@ function construireGuepe() {
 }
 function construireCaillou() { const w = 0.95; return new THREE.Mesh(new THREE.PlaneGeometry(w, w * 294 / 330), new THREE.MeshBasicMaterial({ map: tex('rocher'), transparent: true, alphaTest: 0.25, toneMapped: false })); }
 // camion cachalot : benne chargée de cannes (image réaliste), il passe de gauche à droite
-function construireCachalot(plein = true) { const w = Math.min(viewW * 1.1, 8), r = plein ? 340 / 1215 : 279 / 1203; const g = new THREE.Mesh(new THREE.PlaneGeometry(w, w * r), new THREE.MeshBasicMaterial({ map: tex(plein ? 'camion-plein' : 'camion-vide'), transparent: true, alphaTest: 0.2, toneMapped: false })); g.geometry.translate(0, w * r / 2, 0); g.userData.w = w; return g; }
+function construireCachalot(plein = true) { const w = Math.min(viewW * 0.95, 6.2), r = plein ? 340 / 1215 : 279 / 1203; const g = new THREE.Mesh(new THREE.PlaneGeometry(w, w * r), new THREE.MeshBasicMaterial({ map: tex(plein ? 'camion-plein' : 'camion-vide'), transparent: true, alphaTest: 0.2, toneMapped: false })); g.geometry.translate(0, w * r / 2, 0); g.userData.w = w; return g; }
+
+// ---------------------------------------------------------------- le décor vivant : le chemin du cachalot, le champ en profondeur, des cannes qui vivent avec la météo
+// Le fond (fond-champ.webp) est une terre labourée avec un chemin de terre rouge ; le champ est construit en vraie 3D, rang après rang,
+// pour que la canne pousse, se couche sous la pluie et soit récoltée au fil de la saison.
+const CAM_Z = 14, Z_FOND = -26, HORIZON = 0.225;
+const ROUTE = [[0, 0.53], [0.26, 0.552], [0.5, 0.566], [0.74, 0.592], [0.96, 0.64], [1, 0.65]];   // milieu du chemin dans l'image (x, y en fraction)
+const fracRoute = u => { u = Math.max(0, Math.min(1, u)); for (let i = 1; i < ROUTE.length; i++) { const a = ROUTE[i - 1], b = ROUTE[i]; if (u <= b[0]) return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return ROUTE[ROUTE.length - 1][1]; };
+const fondDim = { pw: 1, ph: 1 };
+const versCouche = (frac, z) => (0.5 - frac) * fondDim.ph * (CAM_Z - z) / (CAM_Z - Z_FOND);   // y du monde, à la profondeur z, qui tombe sur la ligne « frac » de l'image
+const uDeX = (x, z) => 0.5 + x * (CAM_Z - Z_FOND) / (CAM_Z - z) / fondDim.pw;
+const matTouffe = new THREE.MeshBasicMaterial({ map: tex('touffe'), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false });
+const geoTouffe = new THREE.PlaneGeometry(1, 525 / 512); geoTouffe.translate(0, 525 / 1024, 0);
+const champ = { touffes: [], niveau: 1, R: 0 };
+function construireChamp() {
+  champ.touffes.forEach(t => scene.remove(t.m)); champ.touffes.length = 0;
+  const R = PETIT ? 9 : 12; champ.R = R;
+  for (let r = 0; r < R; r++) {
+    // profondeur « virtuelle » (perspective du sol peint) et couche réelle, devant le fond
+    const dv = 17 * Math.pow(5, r / (R - 1)), z = -3 - r * 21 / (R - 1), k = (CAM_Z - z) / dv;
+    const pasV = (PETIT ? 0.62 : 0.85) * dv / 17, largeV = viewW * dv / CAM_Z * 1.15, n = Math.ceil(largeV / pasV);
+    for (let i = 0; i < n; i++) {
+      const xv = -largeV / 2 + (i + rnd(0.1, 0.9)) * pasV, x = xv * k, fr = HORIZON + (fracRoute(uDeX(x, z)) - 0.035 - HORIZON) * 17 / dv;
+      const m = new THREE.Mesh(geoTouffe, matTouffe), h = rnd(1.9, 2.6) * k;
+      m.position.set(x, versCouche(fr, z) - 0.04 * k, z - rnd(0, 0.2)); scene.add(m);
+      champ.touffes.push({ m, h, sx: h * rnd(0.85, 1.15) * (Math.random() < 0.5 ? -1 : 1), ph: rnd(0, 6), r, x: xv });
+    }
+  }
+}
+// hauteur du champ selon la saison : repousses après la coupe, pousse visible, cannes mûres à la récolte
+function cibleChamp() {
+  if (etat !== 'jeu') return 1;
+  if (phase === 'epierre' || phase === 'plante') return 0.14;
+  if (phase === 'pousse') return 0.14 + 0.86 * (sais ? sais.pousse : 1);
+  if (phase === 'balance') return 0.14;
+  return 1;
+}
+function majChamp(dt) {
+  champ.niveau += (cibleChamp() - champ.niveau) * Math.min(1, dt * (phase === 'balance' ? 3 : 1.6));
+  const t = performance.now() / 1000, e = meteo.etat;
+  const amp = e === 'averse' ? 0.15 : e === 'nuages' ? 0.07 : 0.035, pente = e === 'averse' ? -0.07 : 0;
+  for (const o of champ.touffes) {
+    const k = Math.max(0.1, Math.min(1, champ.niveau * 1.3 - o.r / champ.R * 0.3));
+    o.m.scale.set(o.sx * (0.75 + 0.25 * k), o.h * k, 1);
+    // une vague de vent traverse le champ, plus forte sous l'averse
+    o.m.rotation.z = (Math.sin(t * 1.7 - o.x * 0.55 + o.ph * 0.3) * amp + pente) * (0.4 + 0.6 * k);
+  }
+}
 
 // ---------------------------------------------------------------- particules (copeaux, jus, poussière)
 const MAXP = 1600, pPos = new Float32Array(MAXP * 3), pCol = new Float32Array(MAXP * 3), pAlp = new Float32Array(MAXP), pTai = new Float32Array(MAXP);
@@ -610,7 +658,7 @@ function couperCanne(o, yMonde, dir) {
 }
 function lancerCachalot() {
   prochainCachalot = cannes + 30; cachalot = 8; son.klaxon();
-  camion = construireCachalot(); camion.position.set(-viewW / 2 - camion.userData.w / 2 - 0.5, sol - 0.15, -2.5); scene.add(camion);
+  camion = construireCachalot(); camion.position.set(-viewW / 2 - camion.userData.w / 2 - 0.5, 0, -1); scene.add(camion);
 }
 // ---------------------------------------------------------------- la saison : épierrer, planter, pousse, coupe, cachalot, balance (Koup Kann, lot 1)
 // Une saison suit les vraies étapes du planteur : on dégage les roches des sillons, on couche les boutures,
@@ -758,7 +806,7 @@ function majMeteo(dt) {
   } else if (etat !== 'jeu' || PHASES_SAISON.includes(phase) && phase !== 'pousse') { meteo.etat = 'soleil'; meteo.vers = null; }
   const lumC = { soleil: 1, nuages: 0.74, averse: 0.6 }[meteo.etat], pluieC = meteo.etat === 'averse' ? 1 : 0;
   meteo.lum += (lumC - meteo.lum) * Math.min(1, dt * 1.2); meteo.pluie += (pluieC - meteo.pluie) * Math.min(1, dt * 1.5);
-  planFond.material.color.setScalar(meteo.lum); matsCanne.forEach(m => m.color.setScalar(0.35 + 0.65 * meteo.lum));
+  planFond.material.color.setScalar(meteo.lum); matsCanne.forEach(m => m.color.setScalar(0.35 + 0.65 * meteo.lum)); matTouffe.color.setScalar(0.4 + 0.6 * meteo.lum);
   const chip = $('meteoChip'); chip.textContent = METEO_TXT[meteo.etat] + (meteo.vers && meteo.vers !== meteo.etat ? '  ·  ' + METEO_TXT[meteo.vers].split(' ')[0] + ' dans ' + Math.max(1, Math.ceil(meteo.t)) + ' s' : '');
   chip.classList.toggle('on', etat === 'jeu' && !PHASES_SAISON.includes(phase) || phase === 'pousse');
   dessinerPluie(dt);
@@ -882,8 +930,8 @@ function boucle() {
     if (phase === 'actif') $('phaseBar').style.width = Math.min(100, 100 * phaseT / dureePhase()) + '%';
   }
   else { ambiance -= dt; if (ambiance <= 0) { ambiance = 1.4; if (objets.filter(o => o.vivant).length < 3) surgir('canne'); } }
-  majVolantes(dt); majMeteo(dt);
-  if (cachalot > 0) { cachalot -= dt; if (camion) { camion.position.x += dt * (viewW + camion.userData.w + 1) / 8; camion.position.y = sol - 0.15 + Math.abs(Math.sin(performance.now() / 90)) * 0.03; } if (cachalot <= 0) { if (camion) { scene.remove(camion); camion = null; } } }
+  majVolantes(dt); majMeteo(dt); majChamp(dt); $('ciel').style.opacity = ((1 - meteo.lum) * 2.2).toFixed(3);
+  if (cachalot > 0) { cachalot -= dt; if (camion) { camion.position.x += dt * (viewW + camion.userData.w + 1) / 8; camion.position.y = versCouche(fracRoute(uDeX(camion.position.x, -1)) + 0.018, -1) + Math.abs(Math.sin(performance.now() / 90)) * 0.025; camion.rotation.z = -(fracRoute(uDeX(camion.position.x + 1, -1)) - fracRoute(uDeX(camion.position.x - 1, -1))) * fondDim.ph * 15 / 40 / 2; } if (cachalot <= 0) { if (camion) { scene.remove(camion); camion = null; } } }
   const dl = ralenti > 0 ? dt * 0.45 : dt;
   for (let i = objets.length - 1; i >= 0; i--) {
     const o = objets[i];
