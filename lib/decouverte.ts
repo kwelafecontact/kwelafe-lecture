@@ -33,4 +33,4 @@ export const PRIX = { mois: "12,90 €", an: "115 €", anParMois: "9,58 €" };
 
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
-  "Essayez gratuitement : la première étape de « Mon île, pas à pas », les cinq premières pages de huit livres, les leçons de créole et trois jeux péi.";
+  "Essayez gratuitement : tous les jeux péi, la première étape de « Mon île, pas à pas », les cinq premières pages de huit livres et les leçons de créole.";
