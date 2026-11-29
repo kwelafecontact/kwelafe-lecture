@@ -7,14 +7,21 @@ import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
 import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain } from "@/lib/jeux/commun/progression";
 
-type Donnees = { etoiles?: Record<string, number>; record?: number };
+type Donnees = { etoiles?: Record<string, number>; record?: number; jour?: { date: string; score: number } };
+/** Gains de letchis précieux renvoyés par le serveur à la fin d'une partie. */
+type GainsLetchis = { total: number; partie: number; premiere: number; serie: number; missions: { texte: string; gain: number }[]; bonusMissions: number; plein: boolean };
+const ATTENTE_LETCHIS = "kw_letchis_attente";
+/** Jour à l'heure de La Réunion (UTC+4) : sert de graine à la grille du jour. */
+const jourReunion = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+const graineDuJour = () => { const j = jourReunion(); let h = 2166136261; for (const ch of j + "2048") { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /** Fusionne deux progressions : on garde toujours le meilleur des deux (étoiles par niveau, record). */
 function fusionner(a: Donnees, b: Donnees | undefined): Donnees {
   if (!b) return a;
   const etoiles: Record<string, number> = { ...(a.etoiles || {}) };
   for (const [n, e] of Object.entries(b.etoiles || {})) etoiles[n] = Math.max(etoiles[n] || 0, e);
-  return { ...a, ...b, etoiles, record: Math.max(a.record || 0, b.record || 0) };
+  const jour = [a.jour, b.jour].filter((j): j is { date: string; score: number } => !!j).sort((x, y) => (x.date === y.date ? y.score - x.score : x.date < y.date ? 1 : -1))[0];
+  return { ...a, ...b, etoiles, record: Math.max(a.record || 0, b.record || 0), jour };
 }
 type Ecran = "chargement" | "accueil" | "niveaux" | "jeu" | "pause" | "fin" | "erreur";
 
@@ -34,6 +41,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const [tour, setTour] = useState<TourGain | null>(null);
   const [panneau, setPanneau] = useState<"boutique" | "carnet" | null>(null);
   const [, rafraichir] = useState(0);
+  const [gains, setGains] = useState<GainsLetchis | null>(null);
+  const [solde, setSolde] = useState<number | null>(null);
   const etat = useRef({ donnees, record, niveau, def, mode });
   etat.current = { donnees, record, niveau, def, mode };
   /** Les étoiles du mode « Mi rode problèm » sont rangées à part (clé p1, p2…). */
@@ -95,9 +104,13 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     const { donnees: d, record: rec, niveau: n, def: df, mode: md } = etat.current;
     const etoiles = { ...(d.etoiles || {}) };
     const k = md === "probleme" ? "p" + n : String(n);
-    if (df && df.niveaux > 0 && r.gagne) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
+    if (df && df.niveaux > 0 && r.gagne && n > 0) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
     const nouveauRecord = r.score > rec;
-    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score) };
+    const auj = jourReunion();
+    const jour = n === 0 && df?.grilleDuJour ? { date: auj, score: Math.max(r.score, d.jour?.date === auj ? d.jour.score : 0) } : d.jour;
+    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), jour };
+    setGains(null);
+    if (df?.letchis && r.letchis) envoyerLetchis({ action: "partie", jeu: id, mode: md, score: r.score, ...r.letchis });
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
     setRes({ ...r, nouveauRecord });
@@ -109,13 +122,20 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) setTour(j.tour); });
   }
 
+  /** Partie envoyée aux letchis précieux ; sans réseau, elle attend dans la même file que les jeux 3D. */
+  function envoyerLetchis(corps: Record<string, unknown>) {
+    fetch("/api/letchis", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) })
+      .then((rep) => (rep.status === 401 ? null : rep.ok ? rep.json() : Promise.reject(new Error("HTTP " + rep.status))))
+      .then((j) => { if (j?.actif && j.gains) { setGains(j.gains); setSolde(j.etat?.solde ?? null); } })
+      .catch(() => { try { const a = JSON.parse(localStorage.getItem(ATTENTE_LETCHIS) || "[]"); a.push(corps); localStorage.setItem(ATTENTE_LETCHIS, JSON.stringify(a.slice(-5))); } catch { /* rien */ } });
+  }
   const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
   const jouer = (n: number, etatRepris?: unknown, m: Mode = etat.current.mode) => {
     if (m !== etat.current.mode) choisirMode(m);
     etat.current.niveau = n;
     setNiveau(n); setRes(null); setHud({});
     moteur.current?.setPause(false);
-    moteur.current?.lancer(n, m);
+    moteur.current?.lancer(n, m, n === 0 && etat.current.def?.grilleDuJour ? graineDuJour() : undefined);
     if (etatRepris != null) moteur.current?.restaurer(etatRepris);
     setReprise(null);
     setEcran("jeu");
@@ -133,6 +153,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   };
   const etoilesNiv = donnees.etoiles || {};
   const debloque = (n: number) => n === 1 || (etoilesNiv[cleNiv(n - 1)] || 0) > 0;
+  /** Le défi à jouer ensuite : le premier débloqué qui n'a pas encore ses 3 étoiles. */
+  const prochainDefi = () => { if (!def) return 1; for (let n = 1; n <= def.niveaux; n++) { if (!debloque(n)) return Math.max(1, n - 1); if ((etoilesNiv[cleNiv(n)] || 0) < 3) return n; } return def.niveaux; };
   const totalEtoiles = def ? Array.from({ length: def.niveaux }, (_, i) => etoilesNiv[cleNiv(i + 1)] || 0).reduce((s, x) => s + x, 0) : 0;
 
   return (
@@ -147,7 +169,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
         {(ecran === "jeu" || ecran === "pause") && (
           <div className="kk-score">
             <b>{hud.score ?? 0}</b>
-            <span>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? ` · ${hud.objectif}` : ""}</span>
+            <span>{def && def.niveaux > 0 ? (niveau === 0 ? "Grille du jour" : `${def.objectif ? "Défi" : "Niveau"} ${niveau}`) : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? ` · ${hud.objectif}` : ""}</span>
           </div>
         )}
         <div className="kk-groupe">
@@ -185,7 +207,9 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               {def.niveaux > 0
                 ? <button className={reprise ? "btn secondaire" : "btn"} onClick={() => setEcran("niveaux")}>Jouer · {totalEtoiles}/{def.niveaux * 3} ★</button>
                 : <button className={reprise ? "btn secondaire" : "btn"} onClick={() => jouer(1)}>{reprise ? "Nouvelle partie" : "Jouer"}{record ? ` · record ${record}` : ""}</button>}
+              {def.grilleDuJour && <button className="btn secondaire" onClick={() => jouer(0)}>🗓️ Grille du jour{donnees.jour?.date === jourReunion() ? ` · ${donnees.jour.score}` : ""}</button>}
             </div>
+            {def.objectif && def.niveaux > 0 && (() => { const p = prochainDefi(); return <p className="kw-defi">🎯 Défi {p} : {def.objectif!(p)}</p>; })()}
             {def.progression && (
               <div className="kw-progression">
                 <p className="kw-defi">🎯 {def.progression.defi()}</p>
@@ -228,12 +252,13 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             <h2>{def.titre}</h2>
             <div className="kw-grille">
               {Array.from({ length: def.niveaux }, (_, i) => i + 1).map((n) => (
-                <button key={n} className={`kw-niv ${debloque(n) ? "" : "verrou"}`} disabled={!debloque(n)} onClick={() => jouer(n)}>
+                <button key={n} className={`kw-niv ${debloque(n) ? "" : "verrou"}`} disabled={!debloque(n)} onClick={() => jouer(n)} title={def.objectif && debloque(n) ? def.objectif(n) : undefined}>
                   <b>{debloque(n) ? n : "🔒"}</b>
                   <span>{[1, 2, 3].map((k) => <i key={k} className={(etoilesNiv[cleNiv(n)] || 0) >= k ? "on" : ""}>★</i>)}</span>
                 </button>
               ))}
             </div>
+            {def.objectif && (() => { const p = prochainDefi(); return <p className="kw-defi" style={{ margin: "10px 0" }}>🎯 Défi {p} : {def.objectif!(p)}</p>; })()}
             <button className="btn secondaire" onClick={() => setEcran("accueil")}>Retour</button>
           </div>
         </div>
@@ -265,11 +290,26 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
                 <a href="/jeux/tour-ile">Mon tour de l&apos;île : {tour.debloquees}/{tour.total}{tour.prochaine ? ` · encore ${tour.prochaine.manque} ★ pour ${tour.prochaine.nom}` : ""} ›</a>
               </div>
             )}
+            {res.suivant && <p className="kw-defi" style={{ margin: "8px auto", maxWidth: 440 }}>👉 Prochain : {res.suivant}</p>}
+            {gains && gains.total > 0 && (
+              <div style={{ margin: "10px auto 4px", maxWidth: 420, padding: "10px 14px", borderRadius: 16, background: "rgba(32,6,16,.82)", border: "1.5px solid rgba(255,140,180,.5)", color: "#fff", fontSize: 14, textAlign: "left" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 26, fontWeight: 800, color: "#ffd0e0" }}>
+                  <img src="/visuels/letchi-precieux.webp" alt="" width={38} height={38} style={{ filter: "drop-shadow(0 0 8px rgba(255,90,140,.9))" }} />+{gains.total}
+                </div>
+                {gains.partie > 0 && <div>Partie : <b>+{gains.partie}</b></div>}
+                {gains.premiere > 0 && <div>Première partie du jour : <b>+{gains.premiere}</b></div>}
+                {gains.serie > 0 && <div>Série de jours : <b>+{gains.serie}</b></div>}
+                {gains.missions.map((m, i) => <div key={i} style={{ color: "#9cf0a8" }}>Mission réussie : {m.texte} <b>+{m.gain}</b></div>)}
+                {gains.bonusMissions > 0 && <div style={{ color: "#9cf0a8" }}>Les 3 missions du jour : <b>+{gains.bonusMissions}</b></div>}
+                {solde != null && <div style={{ textAlign: "center", marginTop: 4, opacity: 0.9 }}>Tu as {solde} letchis · <Link href="/jeux/album" style={{ color: "#ffd0e0" }}>mon album péi</Link></div>}
+                {gains.plein && <div style={{ textAlign: "center", marginTop: 4, opacity: 0.9 }}>Tu as bien joué aujourd'hui, la suite demain !</div>}
+              </div>
+            )}
             {res.savoir && <div style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
             <div className="kk-boutons">
-              {def.niveaux > 0 && res.gagne && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>Niveau suivant</button>}
-              <button className={def.niveaux > 0 && res.gagne ? "btn secondaire" : "btn"} onClick={() => jouer(niveau)}>Encore une !</button>
-              {def.niveaux > 0 && <button className="btn secondaire" onClick={() => setEcran("niveaux")}>Niveaux</button>}
+              {def.niveaux > 0 && res.gagne && niveau > 0 && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>{def.objectif ? "Défi suivant" : "Niveau suivant"}</button>}
+              <button className={def.niveaux > 0 && res.gagne && niveau > 0 ? "btn secondaire" : "btn"} onClick={() => jouer(niveau)}>{niveau === 0 && def.grilleDuJour ? "Rejouer la grille" : res.gagne && res.etoiles < 3 && niveau > 0 ? "Viser les 3 étoiles" : "Encore une !"}</button>
+              {def.niveaux > 0 && <button className="btn secondaire" onClick={() => setEcran("niveaux")}>{def.objectif ? "Défis" : "Niveaux"}</button>}
             </div>
           </div>
         </div>

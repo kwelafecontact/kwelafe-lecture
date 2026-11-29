@@ -4,7 +4,13 @@ import { PHOTOS } from "./photos";
 import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx } from "./pei";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
-export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string } };
+export type Resultat = {
+  gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string };
+  /** Prochain objectif, montré sur l'écran de fin pour donner envie de relancer. */
+  suivant?: string;
+  /** Jeux branchés sur les letchis précieux : gestes réussis, letchis précieux brisés, meilleur multiplicateur. */
+  letchis?: { coupes: number; precieux: number; multi: number };
+};
 /** Progression entre les parties (facultative) : monnaie, boutique, carnet, défi du jour. */
 export type ArticleBoutique = { id: string; ic: string; nom: string; txt: string; niveau: number; max: number; prix: number | null; peut: boolean };
 export type Progression = {
@@ -65,6 +71,12 @@ export type DefJeu = {
   visuels?: "photos";       // images photo des planches de KWélafé à la place des rendus 3D
   images?: Record<string, string>;   // images propres au jeu (id → chemin), préchargées avec lui
   creer: (c: Contexte, niveau: number) => Jeu;
+  /** Objectif du niveau tel qu'il s'affiche avant de jouer (jeux à défis). */
+  objectif?: (niveau: number) => string;
+  /** Grille du jour (niveau 0) : même graine pour tout le monde ce jour-là. */
+  grilleDuJour?: boolean;
+  /** Le jeu envoie ses parties aux letchis précieux (doit figurer dans JEUX_LETCHIS côté serveur). */
+  letchis?: boolean;
   progression?: Progression;
   /** Décor calé sur le jeu : pas de zoom ni de dérive, et position verticale choisie par le jeu (h = hauteur affichée). */
   fondHaut?: (L: number, H: number, h: number) => number;
@@ -331,8 +343,9 @@ export class Moteur2D {
     if (this.def.modes) this.kw.ambiance(n >= 0.5 ? "veillee" : this.def.decor?.lieu === "lagon" || this.def.themeFx === "lagon" ? "lagon" : "jardin");
     if (this.decorPei) this.decorPei.heure = n >= 0.5 ? "veillee" : n >= 0.2 ? "soir" : this.def.decor!.heure === "veillee" ? "soir" : this.def.decor!.heure;
   }
-  lancer(niveau: number, mode: Mode = "trankil") {
+  lancer(niveau: number, mode: Mode = "trankil", graine?: number) {
     this.sons.reveiller();
+    if (graine != null) this.seed = graine >>> 0;
     this.mode = mode;
     const refait = !!this.def.modes;
     const nuit0 = this.def.nuit ? this.def.nuit(mode, niveau) : this.def.decor?.heure === "veillee" ? 0.6 : this.def.decor?.heure === "soir" ? 0.22 : 0;
