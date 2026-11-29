@@ -126,6 +126,25 @@
   .tkL b.bon { color:#2f8a2a; } .tkL b.bas { color:#b0401a; }
   .tkSucre { border-top:2px dashed rgba(42,26,8,.35); margin-top:6px; padding-top:7px; font-size:18px; } .tkSucre b { color:#c27a00; }
   .ticket p { margin:8px 0 0; font-size:13px; font-weight:600; opacity:.85; text-align:center; }
+
+  /* ---- soins : arroseur, engrais, maturité ---- */
+  .outils { position:fixed; left:max(16px, calc(env(safe-area-inset-left) + 16px)); bottom:max(70px, calc(env(safe-area-inset-bottom) + 64px)); display:none; align-items:flex-end; gap:10px; z-index:8; }
+  .outils.on { display:flex; }
+  .bArrose { width:70px; height:70px; border-radius:50%; border:3px solid #fff; background:radial-gradient(circle at 35% 30%, #7fd0ff, #1f7fc4); font-size:34px; box-shadow:0 6px 16px rgba(0,0,0,.45); cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .bArrose.on { transform:scale(.92); box-shadow:0 0 22px #9be3ff, 0 4px 10px rgba(0,0,0,.4); }
+  .jaugeEau { position:relative; width:16px; height:70px; border-radius:9px; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.7); overflow:hidden; }
+  .jaugeEau i { position:absolute; left:0; right:0; bottom:0; background:linear-gradient(#7fd8ff, #2a8fd8); transition:height .15s linear; }
+  .jaugeEau i.sec { background:linear-gradient(#e0b070, #b07020); } .jaugeEau i.noye { background:linear-gradient(#4a6cff, #2030a0); }
+  .jaugeEau b { position:absolute; left:0; right:0; bottom:35%; height:50%; border-top:2px dashed rgba(160,255,140,.9); border-bottom:2px dashed rgba(160,255,140,.9); }
+  .sacs { font-weight:800; font-size:17px; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.9); padding-bottom:4px; }
+  .outilsT { position:absolute; left:0; top:-22px; font-size:12px; font-weight:800; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.9); white-space:nowrap; }
+  .murBox { position:fixed; left:50%; bottom:max(80px, calc(env(safe-area-inset-bottom) + 74px)); transform:translateX(-50%); width:min(86vw, 340px); padding:12px 14px 14px; border-radius:18px; background:rgba(30,16,4,.72); border:2px solid rgba(255,220,140,.6); text-align:center; display:none; z-index:8; }
+  .murBox.on { display:block; }
+  .murT { font-weight:800; color:#fff; font-size:15px; } .murT b { font-family:"Bangers", sans-serif; font-size:24px; color:#ffe27a; letter-spacing:.04em; margin-left:6px; }
+  .murJ { height:12px; margin:8px 0 10px; border-radius:8px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .murJ i { display:block; height:100%; width:30%; background:linear-gradient(90deg,#9be05a,#ffd24a); transition:width .2s linear; }
+  .murBox.fleur .murJ i { background:linear-gradient(90deg,#e0a040,#c05020); }
+  .bCouper { width:100%; padding:12px; border:none; border-radius:14px; font:800 19px/1 "Baloo 2", system-ui, sans-serif; color:#3a1a00; background:linear-gradient(#ffe27a, #f0a020); box-shadow:0 4px 0 #9a5a00; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -140,6 +159,8 @@
 <div class="bandeau" id="bandeau"></div>
 <div id="ciel"></div><canvas id="pluie"></canvas>
 <div class="phaseBox" id="phaseBox"><div class="phaseNom" id="phaseNom"></div><div class="phaseJauge"><i id="phaseBar"></i></div><div class="meteoChip" id="meteoChip"></div></div>
+<div class="outils" id="outils"><button class="bArrose zone-interactive" id="bArrose" aria-label="Arroser (maintenir)">🚿</button><div class="jaugeEau"><i id="eauBar"></i><b></b></div><div class="sacs" id="sacs">🌾 3</div><div class="outilsT">Maintiens pour arroser</div></div>
+<div class="murBox" id="murBox"><div class="murT">Richesse en sucre <b id="murVal">12,4</b></div><div class="murJ"><i id="murBar"></i></div><button class="bCouper zone-interactive" id="bCouper">🔪 Couper maintenant !</button></div>
 <div class="ticket" id="ticket"><div class="tkTete"><b>Ticket de pesée</b><span id="tkLieu"></span><span id="tkSaison"></span></div>
   <div class="tkL"><span>Cannes coupées</span><b id="tkCannes"></b></div><div class="tkL"><span>Poids</span><b id="tkTonnes"></b></div>
   <div class="tkL"><span>Richesse en sucre</span><b id="tkRichesse"></b></div><div class="tkL tkSucre"><span>Sucre gagné</span><b id="tkSucre"></b></div>
@@ -319,7 +340,7 @@ function construireChamp() {
 }
 // hauteur du champ selon la saison : repousses après la coupe, pousse visible, cannes mûres à la récolte
 function cibleChamp() {
-  if (etat !== 'jeu') return 1;
+  if (etat !== 'jeu' || phase === 'mur') return 1;
   if (phase === 'epierre' || phase === 'plante') return 0.14;
   if (phase === 'pousse') return 0.14 + 0.86 * (sais ? sais.pousse : 1);
   if (phase === 'balance') return 0.14;
@@ -429,7 +450,7 @@ try { sonCoupe = localStorage.getItem('kk2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('kk2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('kk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant', 'aspire', 'absorbe', 'tink', 'pluie', 'tonnerre', 'balance', 'caisse', 'oiseau', 'roche', 'plante', 'vent'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant', 'aspire', 'absorbe', 'tink', 'pluie', 'tonnerre', 'balance', 'caisse', 'oiseau', 'roche', 'plante', 'vent', 'eau'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -704,8 +725,8 @@ function lancerCachalot() {
 // la canne pousse au gré de la météo, on coupe, on charge le cachalot, puis le centre de réception pèse et paie selon la richesse.
 const COMMUNES = ['Sainte-Marie', 'Sainte-Suzanne', 'Saint-André', 'Bras-Panon', 'Saint-Benoît', 'Sainte-Rose'];
 const commune = () => COMMUNES[Math.min(5, Math.floor((niv - 1) / 4))];
-const PHASES_SAISON = ['epierre', 'plante', 'pousse', 'balance'];
-const DUREES = { epierre: [9, 13], plante: [11, 15], pousse: [8, 8], balance: [5, 5] };
+const PHASES_SAISON = ['epierre', 'plante', 'pousse', 'mur', 'balance'];
+const DUREES = { epierre: [9, 13], plante: [11, 15], pousse: [16, 18], balance: [5, 5] };
 const dureeSaison = p => DUREES[p][calme() ? 1 : 0];
 let sais = null; const pierres = [], volantes = [], sillons = [], touffes = [];
 // anneau doré qui montre où coucher une bouture
@@ -733,7 +754,7 @@ function passerPhase(p) {
   const txt = { epierre: 'Enlève les roches !', plante: 'Plante dans les sillons dorés', pousse: 'La canne pousse…', balance: '' }[p];
   if (txt) bandeau(txt, 2.6);
   $('phaseBox').classList.toggle('on', p !== 'balance');
-  $('phaseNom').textContent = { epierre: '🪨 Épierrage', plante: '🌱 Plantation', pousse: '☀ Pousse', actif: '🔪 Coupe', speciales: '🚚 Le cachalot', accalmie: '🚚 Chargement', balance: '⚖ Balance' }[p] || '';
+  $('phaseNom').textContent = { epierre: '🪨 Épierrage', plante: '🌱 Plantation', pousse: '☀ Pousse', mur: '🍬 Maturité', actif: '🔪 Coupe', speciales: '🚚 Le cachalot', accalmie: '🚚 Chargement', balance: '⚖ Balance' }[p] || '';
 }
 function grosTitre(a, b) { const e = $('grosNiveau'); e.innerHTML = a + (b ? '<small>' + b + '</small>' : ''); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); son.niveau(); }
 // toucher ou glisser sur une roche ou un sillon doré
@@ -749,6 +770,7 @@ function toucherSaison(a, b) {
     for (let i = 0; i < sillons.length; i++) { const sl = sillons[i]; if (!sl.libre || sl.plante) continue; const s = toScreen(new THREE.Vector3(sl.x, sol + 0.1, 0.5)); if (procheSeg(s, a, b, r)) planter(i); }
     return true;
   }
+  if (phase === 'pousse' || phase === 'mur') { toucherSoins(a, b); return true; }
   return false;
 }
 function jeterPierre(pr, k, sens) {
@@ -785,13 +807,15 @@ function finPlante() {
   if (sais.ordre && tous && sais.plantes >= 4) { score += 15; majScore(); son.combo(); bandeau('Ligne parfaite ! Rendement en plus', 2.2); sais.parfaite = true; }
   else if (!sais.plantes) bandeau('Aucune bouture… le champ sera maigre', 2.2);
   // une touffe naît de chaque bouture
-  for (const sl of sillons) if (sl.plante) { const g = construireCanne(7); g.scale.setScalar(0.62); const h = 7 * SEG * 0.62; g.position.set(sl.x + rnd(-0.1, 0.1), sol - h, -0.9); scene.add(g); touffes.push({ obj: g, h, sl }); }
+  for (const sl of sillons) if (sl.plante) { const g = construireCanne(7); g.traverse(m => { if (m.material) m.material = m.material.clone(); }); g.scale.setScalar(0.62); const h = 7 * SEG * 0.62; g.position.set(sl.x + rnd(-0.1, 0.1), sol - h, -0.9); scene.add(g); touffes.push({ obj: g, h, sl, pale: false, couche: false, inclin: 0 }); }
+  debutSoins(); $('outils').classList.add('on');
   meteo.t = 2.5; sfx('oiseau', 0.6);
   passerPhase('pousse');
 }
 function finPousse() {
   sillons.forEach(sl => { if (sl.bouture) { scene.remove(sl.bouture); sl.bouture = null; } });
-  passerPhase('actif'); prochain = 0.3; bandeau('À la coupe ! Au ras du sol', 1.8);
+  $('outils').classList.remove('on'); soin.arrose = false;
+  debutMur();
 }
 // la récolte suit le champ planté : les cannes sortent là où les boutures ont été couchées
 function xSaison() {
@@ -803,14 +827,19 @@ function majSaison(dt) {
   if (phase === 'epierre' && phaseT > dureeSaison('epierre')) finEpierre();
   else if (phase === 'plante') { sillons.forEach((sl, i) => { if (sl.anneau) { const k = 1 + Math.sin(performance.now() / 180 + i) * 0.12; sl.anneau.scale.set(k, 0.42 * k, 1); } }); if (phaseT > dureeSaison('plante')) finPlante(); }
   else if (phase === 'pousse') {
-    const croit = meteo.etat === 'averse' ? 1.5 : meteo.etat === 'nuages' ? 0.85 : 1;
+    majEau(dt); majPales(dt);
+    const croit = (meteo.etat === 'averse' ? 1.3 : meteo.etat === 'nuages' ? 0.9 : 1) * croissanceSoins();
     sais.pousse = Math.min(1, sais.pousse + dt / dureeSaison('pousse') * croit);
     if (meteo.etat === 'soleil') sais.richesse += dt * 0.16; else if (meteo.etat === 'averse') sais.richesse -= dt * 0.03;
-    if (phaseT > dureeSaison('pousse') || sais.pousse >= 1) finPousse();
+    if (soin.eau > 0.92) sais.richesse -= dt * 0.05;
+    if (phaseT > dureeSaison('pousse') * 1.6 || sais.pousse >= 1) finPousse();
+  }
+  else if (phase === 'mur') { majMur(dt);
   }
   else if (phase === 'balance' && phaseT > dureeSaison('balance')) { $('ticket').classList.remove('on'); if (fx) { phase = 'envol'; phaseT = 0; Promise.resolve(fx.transition('pailleenqueue', () => { if (etat === 'jeu' && phase === 'envol') debutSaison(); })).catch(() => { if (etat === 'jeu' && phase === 'envol') debutSaison(); }); setTimeout(() => { if (etat === 'jeu' && phase === 'envol') debutSaison(); }, 2600); } else debutSaison(); }
   // touffes qui poussent, roches qui volent
-  for (const t of touffes) { const k = sais ? Math.min(1, sais.pousse * 1.05) : 1; const cible = sol - t.h * (1 - 0.88 * (1 - Math.pow(1 - k, 2))); t.obj.position.y += (cible - t.obj.position.y) * Math.min(1, dt * 6); t.obj.rotation.z = Math.sin(performance.now() / 700 + t.sl.x) * 0.03 * (meteo.etat === 'averse' ? 2 : 1); }
+  for (const t of touffes) { const k = sais ? Math.min(1, sais.pousse * 1.05) : 1; const cible = sol - t.h * (1 - 0.88 * (1 - Math.pow(1 - k, 2))); t.obj.position.y += (cible - t.obj.position.y) * Math.min(1, dt * 6); }
+  soinsMeteo(dt);
   if (phase === 'pousse' || phase === 'plante') $('phaseBar').style.width = (100 * (phase === 'pousse' ? sais.pousse : Math.min(1, phaseT / dureeSaison(phase)))) + '%';
   else if (phase === 'epierre') $('phaseBar').style.width = Math.min(100, 100 * phaseT / dureeSaison('epierre')) + '%';
 }
@@ -843,7 +872,7 @@ const SUITE_METEO = { soleil: [['nuages', 0.6], ['vent', 0.25]], nuages: [['aver
 function meteoSuivante(e) { let r = Math.random(); for (const [n, p] of SUITE_METEO[e]) { if (r < p) return n; r -= p; } return 'soleil'; }
 const dureeMeteo = e => { const [a, b] = DUREE_METEO[e]; return rnd(a, b) * (calme() && (e === 'averse' || e === 'vent') ? 0.7 : 1); };
 function majMeteo(dt) {
-  const actif = etat === 'jeu' && (phase === 'pousse' || phase === 'actif' || phase === 'speciales');
+  const actif = etat === 'jeu' && (phase === 'pousse' || phase === 'mur' || phase === 'actif' || phase === 'speciales');
   if (actif) {
     meteo.t -= dt;
     if (!meteo.vers && meteo.t < 3.2 && meteo.t > 0) { const e = meteo.etat; meteo.vers = meteoSuivante(e); if (meteo.vers === e) { meteo.vers = null; meteo.t = dureeMeteo(e); } }
@@ -853,9 +882,9 @@ function majMeteo(dt) {
   } else if (etat !== 'jeu' || PHASES_SAISON.includes(phase) && phase !== 'pousse') { meteo.etat = 'soleil'; meteo.vers = null; }
   const lumC = { soleil: 1, nuages: 0.74, vent: 0.82, averse: 0.58 }[meteo.etat], pluieC = meteo.etat === 'averse' ? 1 : 0;
   meteo.lum += (lumC - meteo.lum) * Math.min(1, dt * 1.2); meteo.pluie += (pluieC - meteo.pluie) * Math.min(1, dt * 1.5);
-  planFond.material.color.setScalar(meteo.lum); matsCanne.forEach(m => m.color.setScalar(0.35 + 0.65 * meteo.lum)); matTouffe.color.setScalar(0.4 + 0.6 * meteo.lum);
+  planFond.material.color.setScalar(meteo.lum); matsCanne.forEach(m => m.color.setScalar(0.35 + 0.65 * meteo.lum)); matTouffe.color.setScalar(0.4 + 0.6 * meteo.lum); if (Math.random() < 0.1) touffes.forEach(teinteTouffe);
   const chip = $('meteoChip'); chip.textContent = METEO_TXT[meteo.etat] + (meteo.vers && meteo.vers !== meteo.etat ? '  ·  ' + METEO_TXT[meteo.vers].split(' ')[0] + ' dans ' + Math.max(1, Math.ceil(meteo.t)) + ' s' : '');
-  chip.classList.toggle('on', etat === 'jeu' && !PHASES_SAISON.includes(phase) || phase === 'pousse');
+  chip.classList.toggle('on', etat === 'jeu' && !PHASES_SAISON.includes(phase) || phase === 'pousse' || phase === 'mur');
   dessinerPluie(dt);
   // la pluie s'entend, et laisse des gouttes sur l'écran
   if (actx && SFX.vent) { if (!meteo.ventSrc) { meteo.ventSrc = actx.createBufferSource(); meteo.ventSrc.buffer = SFX.vent; meteo.ventSrc.loop = true; meteo.ventGain = actx.createGain(); meteo.ventGain.gain.value = 0; meteo.ventSrc.connect(meteo.ventGain).connect(fxG); meteo.ventSrc.start(); } const vC = meteo.etat === 'vent' ? 0.5 : meteo.etat === 'averse' ? 0.32 : 0; meteo.ventGain.gain.value += (vC - meteo.ventGain.gain.value) * Math.min(1, dt * 1.2); }
@@ -871,6 +900,98 @@ function dessinerPluie(dt) {
   for (let i = 0; i < n; i++) { const g = gouttes[i]; g.y += g.v * dt * 1.6; g.x += dt * 0.12; if (g.y > 1) { g.y -= 1.05; g.x = Math.random(); } if (g.x > 1) g.x -= 1; const x = g.x * W, y = g.y * H; ctxPluie.moveTo(x, y); ctxPluie.lineTo(x - g.l * H * 0.12, y + g.l * H); }
   ctxPluie.stroke();
 }
+// ---------------------------------------------------------------- soigner la canne (lot 2) : arroser, engrais, relever les cannes couchées, le bon moment de couper
+const soin = { eau: 0.5, arrose: false, sacs: 3, sucre: 12.4, pic: 0, fleur: false, couchees: 0, prochainPale: 5, eauSrc: null, eauGain: null };
+function debutSoins() { Object.assign(soin, { eau: 0.5, arrose: false, sacs: calme() ? 4 : 3, prochainPale: rnd(3.5, 5.5), couchees: 0 }); majOutils(); }
+function majOutils() {
+  $('eauBar').style.height = Math.round(soin.eau * 100) + '%';
+  $('eauBar').className = soin.eau < 0.25 ? 'sec' : soin.eau > 0.88 ? 'noye' : '';
+  $('sacs').textContent = '🌾 ' + soin.sacs;
+}
+// la touffe plantée dans le sillon de devant : chacune a sa propre matière pour pâlir quand elle manque d'engrais
+function teinteTouffe(t) { const lum = 0.35 + 0.65 * meteo.lum; t.obj.traverse(m => { if (m.material && m.material.color) { if (t.pale) m.material.color.setRGB(1.05 * lum, 0.98 * lum, 0.55 * lum); else m.material.color.setScalar(lum); } }); }
+const visees = new THREE.Vector3();
+function ecranTouffe(t, k = 0.35) { visees.set(t.obj.position.x, sol + t.h * k * (sais ? Math.max(0.25, sais.pousse) : 1), t.obj.position.z); return toScreen(visees); }
+function toucherSoins(a, b) {
+  const r = 0.7 * H / viewH, monte = (a.y - b.y) > 14 && Math.abs(b.x - a.x) < (a.y - b.y) * 1.2;
+  for (const t of touffes) {
+    const s = ecranTouffe(t);
+    if (t.couche && monte && procheSeg(s, a, b, r * 1.3)) { relever(t); continue; }
+    if (t.pale && !t.couche && procheSeg(s, a, b, r)) engrais(t);
+  }
+}
+function engrais(t) {
+  if (soin.sacs <= 0) { bandeau('Plus de sac d\'engrais', 1.6); return; }
+  soin.sacs--; t.pale = false; t.engraisT = temps; teinteTouffe(t); majOutils();
+  sais.richesse += 0.18; score += 4; majScore();
+  const s = ecranTouffe(t, 0.2), p = new THREE.Vector3(t.obj.position.x, sol + 0.3, 0.2);
+  eclats(p, [[1, 0.86, 0.35], [0.95, 0.75, 0.2], [1, 0.95, 0.7]], 26, 2.2, 30, 3);
+  if (fx) fx.nuagePoussiere(s.x, s.y, { couleur: 'sable', force: 0.5 });
+  if (!sfx('plante', 0.7, 1.35)) son.bonus();
+  popup('Engrais !', p.clone().add(new THREE.Vector3(0, 0.8, 0)), 'pts', '#ffe27a');
+}
+function relever(t) {
+  t.couche = false; score += 3; majScore();
+  sfx('coupe', 0.35, 0.6); popup('Relevée !', new THREE.Vector3(t.obj.position.x, sol + 1.2, 0.3), 'pts', '#b8f08a');
+}
+// le vent et la pluie couchent des touffes ; une averse juste après l'engrais le lave
+function soinsMeteo(dt) {
+  if (!sais || !touffes.length) return;
+  const e = meteo.etat, actifSoin = phase === 'pousse' || phase === 'mur' || phase === 'actif';
+  if (actifSoin && (e === 'vent' || e === 'averse') && Math.random() < dt * (e === 'vent' ? 0.3 : 0.2)) {
+    const debout = touffes.filter(t => !t.couche); if (debout.length) { const t = debout[Math.floor(Math.random() * debout.length)]; t.couche = true; t.sens = Math.random() < 0.5 ? 1 : -1; if (!soinsMeteo.dit) { soinsMeteo.dit = true; bandeau('Canne couchée : glisse vers le haut !', 2.4); } }
+  }
+  if (e === 'averse' && soinsMeteo.avant !== 'averse') for (const t of touffes) if (t.engraisT && temps - t.engraisT < 5) { t.pale = true; t.engraisT = 0; teinteTouffe(t); bandeau('La pluie a lavé l\'engrais…', 2); }
+  soinsMeteo.avant = e;
+  for (const t of touffes) { const cible = t.couche ? 1.25 * t.sens : 0; t.inclin = (t.inclin || 0) + (cible - (t.inclin || 0)) * Math.min(1, dt * (t.couche ? 2.5 : 6)); t.obj.rotation.z = t.inclin + Math.sin(performance.now() / 700 + t.sl.x) * 0.03 * (e === 'averse' ? 2 : 1); }
+}
+// l'eau du sol : le soleil et le vent la boivent, la pluie la rend ; l'arroseur se tient au doigt
+function majEau(dt) {
+  const e = meteo.etat, boit = { soleil: 0.055, nuages: 0.025, vent: 0.085, averse: -0.13 }[e] * (calme() ? 0.7 : 1);
+  soin.eau = Math.max(0, Math.min(1, soin.eau - boit * dt + (soin.arrose ? 0.34 * dt : 0)));
+  if (soin.arrose) {
+    for (let i = 0; i < 2; i++) { const t = touffes[Math.floor(Math.random() * touffes.length)]; if (t) { const q = PP[pI], k = pI; pI = (pI + 1) % MAXP; q.vie = q.max = rnd(0.5, 0.9); q.vx = rnd(-0.6, 0.6); q.vy = rnd(-1, 0.5); q.t0 = rnd(14, 24); q.g = 7; pPos[k * 3] = t.obj.position.x + rnd(-0.4, 0.4); pPos[k * 3 + 1] = sol + rnd(1.6, 2.6); pPos[k * 3 + 2] = 0.3; pCol[k * 3] = 0.65; pCol[k * 3 + 1] = 0.82; pCol[k * 3 + 2] = 1; } }
+  }
+  if (actx && SFX.eau) { if (!soin.eauSrc) { soin.eauSrc = actx.createBufferSource(); soin.eauSrc.buffer = SFX.eau; soin.eauSrc.loop = true; soin.eauGain = actx.createGain(); soin.eauGain.gain.value = 0; soin.eauSrc.connect(soin.eauGain).connect(fxG); soin.eauSrc.start(); } soin.eauGain.gain.value += ((soin.arrose ? 0.5 : 0) - soin.eauGain.gain.value) * Math.min(1, dt * 6); }
+  majOutils();
+  if (soin.eau < 0.18 && !majEau.sec) { majEau.sec = true; bandeau('Le sol est sec : arrose !', 1.8); } else if (soin.eau > 0.3) majEau.sec = false;
+  if (soin.eau > 0.92 && !majEau.noye) { majEau.noye = true; bandeau('Trop d\'eau : la canne se noie', 1.8); } else if (soin.eau < 0.85) majEau.noye = false;
+}
+// vitesse de pousse selon l'eau et l'engrais
+function croissanceSoins() {
+  const e = soin.eau, fe = e < 0.2 ? 0.35 : e < 0.35 ? 0.8 : e <= 0.85 ? 1.25 : e <= 0.92 ? 0.9 : 0.5;
+  const pales = touffes.filter(t => t.pale).length, couchees = touffes.filter(t => t.couche).length;
+  return fe * Math.max(0.4, 1 - 0.1 * pales - 0.08 * couchees);
+}
+function majPales(dt) {
+  soin.prochainPale -= dt;
+  if (soin.prochainPale <= 0) { soin.prochainPale = rnd(4, 6.5); const ok = touffes.filter(t => !t.pale && !t.couche); if (ok.length) { const t = ok[Math.floor(Math.random() * ok.length)]; t.pale = true; teinteTouffe(t); if (!majPales.dit) { majPales.dit = true; bandeau('Touffe pâle : touche-la (engrais)', 2.4); } } }
+}
+// le bon moment de couper : la richesse monte, puis la canne fleurit et perd du sucre ; la pluie la lave aussi
+function debutMur() {
+  soin.sucre = sais.richesse; soin.pic = sais.richesse + rnd(1.3, 1.9); soin.fleur = false; soin.tMont = rnd(5, 7);
+  $('murBox').classList.add('on'); $('outils').classList.remove('on'); soin.arrose = false;
+  passerPhase('mur'); bandeau('Coupe au meilleur moment !', 2.4);
+}
+function majMur(dt) {
+  if (phaseT < soin.tMont) soin.sucre += (soin.pic - sais.richesse) / soin.tMont * dt;
+  else { if (!soin.fleur) { soin.fleur = true; bandeau('La canne fleurit !', 2); } soin.sucre -= dt * 0.28; }
+  if (meteo.etat === 'averse') soin.sucre -= dt * 0.1;
+  soin.sucre = Math.max(10.5, Math.min(15.5, soin.sucre));
+  $('murVal').textContent = soin.sucre.toFixed(1).replace('.', ',');
+  $('murBar').style.width = ((soin.sucre - 10.5) / 5 * 100) + '%';
+  $('murBox').classList.toggle('fleur', soin.fleur);
+  if (phaseT > soin.tMont + 9) couperMaintenant();
+}
+function couperMaintenant() {
+  if (phase !== 'mur') return;
+  const couchees = touffes.filter(t => t.couche).length;
+  sais.richesse = soin.sucre - couchees * 0.25; sais.couchees = couchees;
+  if (couchees) bandeau(couchees + ' touffe' + (couchees > 1 ? 's' : '') + ' couchée' + (couchees > 1 ? 's' : '') + ' : moins de sucre', 2);
+  else if (!soin.fleur && soin.sucre > soin.pic - 0.35) { score += 20; majScore(); son.combo(); bandeau('Coupée au meilleur moment ! +20', 2); }
+  $('murBox').classList.remove('on');
+  passerPhase('actif'); prochain = 0.3;
+}
 function ambiancer() { if (calme()) { renderer.toneMappingExposure = 1.0; soleil.color.set(0xffe6b8); soleil.intensity = 2.4; bloom.strength = 0.36; } else { renderer.toneMappingExposure = 0.9; soleil.color.set(0xffd8a0); soleil.intensity = 2.8; bloom.strength = 0.3; } }
 function demarrer(m) {
   audio(); mode = m; etat = 'jeu'; score = 0; vieMax = 3 + [0, 1, 1, 2, 2][upv(1)]; vies = vieMax; RECHARGE = 12 - upv(2); nbRas = 0; serieMax = 0; sucreBonus = 0; pause = false; temps = 0; prochain = 0.6; cannes = 0; cachalot = 0; prochainCachalot = 1e9; niv = 1; etoilesC = 0; boss = null; $('faitBulle').classList.remove('on'); ambiancer(); charge = 0; serie = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vitre.length = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
@@ -885,7 +1006,7 @@ function demarrer(m) {
 }
 function finPartie() {
   if (etat === 'fin') return;
-  $('phaseBox').classList.remove('on'); $('ticket').classList.remove('on'); $('meteoChip').classList.remove('on');
+  $('phaseBox').classList.remove('on'); $('ticket').classList.remove('on'); $('meteoChip').classList.remove('on'); $('outils').classList.remove('on'); $('murBox').classList.remove('on'); soin.arrose = false;
   etat = 'fin'; if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: cannes, precieux: precieuxPartie, multi: 0 }); }
   musique('musique-calme'); boss = null; fermerRythme(); $('btnPause').classList.remove('on'); $('pauseEcran').classList.add('cache'); $('bandeau').classList.remove('on'); $('bonus').classList.remove('on'); bilanFin();
   const nouveau = !calme() && score > record && score > 0;
@@ -909,6 +1030,7 @@ const versMonde = (x, y) => { const v = new THREE.Vector3(x / W * 2 - 1, -(y / H
 function tester(a, b) {
   if (etat !== 'jeu' || pause) return;
   if (PHASES_SAISON.includes(phase)) { toucherSaison(a, b); return; }
+  if (phase === 'actif') { const monte = (a.y - b.y) > 14 && Math.abs(b.x - a.x) < (a.y - b.y) * 1.2; if (monte) for (const t of touffes) if (t.couche && procheSeg(ecranTouffe(t), a, b, 0.9 * H / viewH)) relever(t); }
   const dist = Math.hypot(b.x - a.x, b.y - a.y); if (dist < 4) return;
   if (dist > 25 && Math.random() < 0.3) son.sabre();
   const A = versMonde(a.x, a.y), B = versMonde(b.x, b.y), dir = B.clone().sub(A).normalize();
@@ -965,7 +1087,8 @@ if (TEST) window.essaiKK = { demarrer: () => demarrer('classique'), precieux: ()
   epierrer: (n = 99) => { while (pierres.length && n-- > 0) jeterPierre(pierres[0], 0, 1); },
   planter: (n = 99) => { for (let i = 0; i < sillons.length && n > 0; i++) if (sillons[i].libre && !sillons[i].plante) { planter(i); n--; } },
   tapPierre: () => { const s = toScreen(pierres[0].obj.position); return s; }, tapSillon: () => { const sl = sillons.find(x => x.libre && !x.plante); return sl && toScreen(new THREE.Vector3(sl.x, sol + 0.1, 0.5)); },
-  meteo: e => { meteo.etat = e; meteo.t = 30; }, finCoupe: () => { phaseT = 999; }, balance: () => { cannes += 18; lancerBalance(); } };
+  meteo: e => { meteo.etat = e; meteo.t = 30; },
+  arroser: v => { soin.arrose = v; }, get soin() { return soin; }, palir: () => { const t = touffes[1]; if (t) { t.pale = true; teinteTouffe(t); } }, coucher: () => { const t = touffes[2]; if (t) { t.couche = true; t.sens = 1; } }, finPousse: () => { if (sais) sais.pousse = 1; }, couper: () => couperMaintenant(), tapTouffe: i => ecranTouffe(touffes[i]), finCoupe: () => { phaseT = 999; }, balance: () => { cannes += 18; lancerBalance(); } };
 const horloge = new THREE.Clock(); let ambiance = 0;
 function boucle() {
   const dt = pause ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
@@ -975,6 +1098,7 @@ function boucle() {
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
     else if (phase === 'accalmie' && phaseT > 4) { fermerRythme(); lancerBalance(); if (calme()) montrerFait(); }
     else if (PHASES_SAISON.includes(phase)) majSaison(dt);
+    if (phase === 'actif' || phase === 'speciales') soinsMeteo(dt);
     if (phase === 'actif') $('phaseBar').style.width = Math.min(100, 100 * phaseT / dureePhase()) + '%';
   }
   else { ambiance -= dt; if (ambiance <= 0) { ambiance = 1.4; if (objets.filter(o => o.vivant).length < 3) surgir('canne'); } }
@@ -1031,7 +1155,9 @@ $('atelierFerme').onclick = () => { $('atelier').classList.add('cache'); majMenu
 $('atelierListe').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i, l = upv(i), c = UPS[i].cout[l]; if (l >= 4 || sv.sucre < c) return; sv.sucre -= c; sv.up[i] = l + 1; enreg(); son.achat(); ouvrirAtelier(); };
 $('rond').addEventListener('pointerdown', e => { e.stopPropagation(); toucheRond(); });
 const basculerPause = () => { if (etat !== 'jeu' || phase === 'accalmie') return; pause = !pause; $('pauseEcran').classList.toggle('cache', !pause); $('btnPause').textContent = pause ? '▶' : 'Ⅱ'; };
-$('btnPause').onclick = basculerPause; $('reprendre').onclick = basculerPause;
+$('btnPause').onclick = basculerPause;
+{ const b = $('bArrose'), on = v => { soin.arrose = v && phase === 'pousse'; b.classList.toggle('on', soin.arrose); }; b.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); on(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => on(false)); }
+$('bCouper').addEventListener('pointerdown', e => { e.stopPropagation(); couperMaintenant(); }); $('reprendre').onclick = basculerPause;
 $('quitterPause').onclick = () => { pause = false; $('pauseEcran').classList.add('cache'); $('btnPause').textContent = 'Ⅱ'; finPartie(); };
 $('jouerZen').onclick = () => demarrer('zen');
 $('rejouer').onclick = () => demarrer(mode);
