@@ -1850,3 +1850,21 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .tb-jours{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
 .tb-jours th,.tb-jours td{text-align:left;padding:7px 10px;border-bottom:1px solid #eee}
 .tb-jours th{font-weight:800;color:#1b2a4a}
+
+/* Zordi : le rendez-vous du jour, en haut de l'accueil */
+.zordi{background:#fff;border-radius:22px;padding:18px 20px 16px;margin:0 0 22px;box-shadow:0 10px 30px rgba(27,42,74,.08);border:2px solid #f0ece0}
+.zordi-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.zordi-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c8361d}
+.zordi-serie{display:inline-flex;align-items:center;gap:5px;background:#fff3e8;color:#c8361d;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
+.zordi h2{margin:8px 0 6px;font-size:23px;color:#1b2a4a}
+.zordi-question{margin:0;font-size:17.5px;line-height:1.5}
+.zordi-sous{margin:6px 0 0;color:#5a5a5a;font-style:italic}
+.zordi-indices{margin:10px 0 0;padding-left:20px;color:#444}
+.zordi-indices li{margin:3px 0}
+.zordi-btn{margin-top:14px}
+.zordi-reponse{margin-top:14px;background:#f3f8f3;border-radius:14px;padding:12px 14px}
+.zordi-reponse b{font-size:19px;color:#254b3d}
+.zordi-reponse p{margin:6px 0 0;font-size:15px;color:#444}
+.zordi-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #f0ece0}
+.zordi-bas small{color:#6a6a6a;font-size:13px}
+@media(max-width:600px){.zordi{padding:16px}.zordi h2{font-size:20px}.zordi-question{font-size:16.5px}}

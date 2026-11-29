@@ -18,10 +18,12 @@ import { livresPopulaires } from "@/lib/populaires";
 import PrevenirMoi from "@/components/PrevenirMoi";
 import ArrivesVu from "@/components/ArrivesVu";
 import Bienvenue from "@/components/Bienvenue";
+import Zordi from "@/components/Zordi";
 import EncartApprendre from "@/components/EncartApprendre";
 import Agenda from "@/components/Agenda";
 import CarteIle from "@/components/CarteIle";
 import { unites } from "@/lib/apprendre";
+import { zordiDuJour } from "@/lib/zordi";
 import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
@@ -127,6 +129,8 @@ export default async function Accueil() {
 
         {session.visiteur && <BandeauVisiteur />}
         <Bienvenue />
+
+        <Zordi z={zordiDuJour()} />
 
         {arrives.length > 0 && (
           <section className="arrives">

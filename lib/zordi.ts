@@ -1,0 +1,79 @@
+// « Zordi » : le rendez-vous quotidien de l'accueil. Une sirandane, un mot péi, un lieu à
+// deviner ou une chose étonnante sur l'île, tirés des livres Kwélafé. Rien n'est inventé ici :
+// tout vient de « Kosa in shoz ? », « OTÉ ! Les zarlor », « Où suis-je à La Réunion ? » et
+// « Ou té koné ? ». Le contenu change chaque jour à minuit, heure de La Réunion.
+import D from "./jeux/serie2/donnees";
+import { KONE } from "./decouvrir";
+
+export type Zordi = {
+  jour: string;
+  type: "sirandane" | "mot" | "ousuis" | "savais";
+  eyebrow: string;
+  titre: string;
+  question: string;
+  sous?: string;
+  indices?: string[];
+  reponse?: string;
+  source: string;
+  lien: { nom: string; href: string };
+};
+
+/** La Réunion vit à UTC+4 toute l'année : la journée change à minuit là-bas, pas à Paris. */
+function jourReunion(maintenant = Date.now()) {
+  const d = new Date(maintenant + 4 * 3600 * 1000);
+  return { jour: d.toISOString().slice(0, 10), n: Math.floor((maintenant + 4 * 3600 * 1000) / 86400000), jsem: d.getUTCDay() };
+}
+
+// dim, lun, mar, mer, jeu, ven, sam
+const SEMAINE: { type: Zordi["type"]; place: number; par: number }[] = [
+  { type: "savais", place: 0, par: 1 },
+  { type: "sirandane", place: 0, par: 2 },
+  { type: "mot", place: 0, par: 2 },
+  { type: "ousuis", place: 0, par: 2 },
+  { type: "sirandane", place: 1, par: 2 },
+  { type: "mot", place: 1, par: 2 },
+  { type: "ousuis", place: 1, par: 2 },
+];
+
+export function zordiDuJour(maintenant = Date.now()): Zordi {
+  const { jour, n, jsem } = jourReunion(maintenant);
+  const { type, place, par } = SEMAINE[jsem];
+  const semaine = Math.floor((n + 4) / 7); // les semaines commencent le dimanche
+  const rang = (liste: number) => ((semaine * par + place) % liste + liste) % liste;
+
+  if (type === "sirandane") {
+    const s = D.sirandanes[rang(D.sirandanes.length)];
+    return {
+      jour, type, eyebrow: "La sirandane du jour", titre: "Kosa in shoz ?",
+      question: s.q, sous: s.fr,
+      reponse: s.rep ? `${s.rep} (${s.repFr})` : s.repFr[0].toUpperCase() + s.repFr.slice(1),
+      source: "Kosa in shoz ? 80 devinettes de La Réunion",
+      lien: { nom: "Jouer aux sirandanes", href: "/jeux" },
+    };
+  }
+  if (type === "mot") {
+    const z = D.zarlor[rang(D.zarlor.length)];
+    return {
+      jour, type, eyebrow: "Le mot péi du jour", titre: z.mot,
+      question: z.indice, reponse: z.sens,
+      source: "OTÉ ! Les zarlor de la langue créole réunionnaise",
+      lien: { nom: "Apprendre le créole", href: "/apprendre" },
+    };
+  }
+  if (type === "ousuis") {
+    const l = D.lieux[rang(D.lieux.length)];
+    return {
+      jour, type, eyebrow: "Où suis-je ?", titre: "Devine l'endroit",
+      question: l.indices[0], indices: l.indices.slice(1),
+      reponse: l.nom, sous: l.info,
+      source: "Où suis-je à La Réunion ?",
+      lien: { nom: "Voir la carte de l'île", href: "/decouvrir?r=carte" },
+    };
+  }
+  const k = KONE[rang(KONE.length)];
+  return {
+    jour, type: "savais", eyebrow: "Ou té koné ?", titre: k.titre,
+    question: k.texte, source: "Ou té koné ? Les choses étonnantes de La Réunion",
+    lien: { nom: "En découvrir d'autres", href: "/decouvrir?r=kone" },
+  };
+}
