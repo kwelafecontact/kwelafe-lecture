@@ -1897,3 +1897,62 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .bandeau-noel span:nth-child(2){display:flex;flex-direction:column;flex:1}
 .bandeau-noel b{font-size:18px}
 .bandeau-noel small{opacity:.88;font-size:13.5px}
+
+/* ===== Mon tour de l'île (étoiles des objectifs de niveau) ===== */
+.tour-tete { padding: 18px 18px 22px; border-radius: var(--rayon-grand); color: #fff; margin-bottom: 16px; box-shadow: var(--ombre-haute);
+  background: radial-gradient(120% 90% at 0% 0%, #1e7a4f 0%, #12506e 50%, var(--nuit-fonce) 100%); }
+.tour-tete h1 { color: #fff; margin: 2px 0 4px; }
+.tour-tete p { margin: 0; font-size: 14px; opacity: .9; }
+.tour-tete .sur-titre { color: #ffe08a; }
+.tour-barre { margin-top: 12px; height: 10px; border-radius: 10px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.tour-barre i { display: block; height: 100%; border-radius: 10px; background: linear-gradient(90deg, #ffd23f, #ff9d3f); }
+.tour-ile h2 { margin: 18px 0 8px; }
+.tour-aide { margin: 0 0 10px; font-size: 14px; opacity: .85; }
+.tour-jeux-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.tour-jeu { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid rgba(23, 36, 30, .1); text-decoration: none; color: var(--encre); }
+.tour-jeu span { color: #c98a00; font-weight: 800; font-size: 18px; }
+.tour-jeu small { opacity: .7; }
+.tour-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.tour-commune { position: relative; padding: 12px 14px 12px 46px; border-radius: 16px; background: rgba(23, 36, 30, .06); border: 1px dashed rgba(23, 36, 30, .2); color: rgba(23, 36, 30, .6); }
+.tour-commune h3 { margin: 0 0 4px; font-size: 16px; }
+.tour-commune p { margin: 0; font-size: 13.5px; line-height: 1.35; }
+.tour-commune .tour-num { position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: rgba(23, 36, 30, .12); }
+.tour-commune.ok { background: #fff; border: 1px solid rgba(46, 157, 79, .45); color: var(--encre); box-shadow: 0 2px 10px rgba(23, 36, 30, .06); }
+.tour-commune.ok .tour-num { background: var(--vert); color: #fff; }
+.kw-tour-gain { margin: 10px auto 4px; max-width: 440px; padding: 10px 14px; border-radius: 16px; background: linear-gradient(90deg, #1e7a4f, #12506e); color: #fff; font-size: 14.5px; display: grid; gap: 4px; animation: kwTourEntre .5s ease-out .4s both; }
+.kw-tour-gain b { color: #ffe08a; }
+.kw-tour-gain .kw-tour-commune { display: block; }
+.kw-tour-gain a { color: #bfe3ff; font-size: 13.5px; }
+@keyframes kwTourEntre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Saison du mois (panneau Letchis) */
+.lp-saison { margin: 12px 0 4px; padding: 12px 14px 10px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, var(--teinte, #d6335e), #5a1030); }
+.lp-saison-l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lp-saison-l b { font-size: 17px; }
+.lp-saison p { margin: 4px 0 8px; font-size: 13.5px; opacity: .92; }
+.lp-saison small { opacity: .9; }
+.lp-saison-barre { position: relative; height: 12px; margin: 6px 6px 8px; border-radius: 12px; background: rgba(255, 255, 255, .2); }
+.lp-saison-barre i { position: absolute; inset: 0 auto 0 0; border-radius: 12px; background: linear-gradient(90deg, #ffd0e0, #fff6c8); }
+.lp-saison-barre span { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: rgba(255, 255, 255, .6); }
+.lp-saison-barre span.ok { color: #fff; text-shadow: 0 0 6px #fff; }
+
+/* ===== Ma kaz (trophées péi) ===== */
+.kaz-tete { position: relative; padding: 46px 18px 22px; border-radius: var(--rayon-grand); color: #3a2410; margin-bottom: 16px; overflow: hidden; box-shadow: var(--ombre-haute);
+  background: repeating-linear-gradient(90deg, #f6e6c4 0 38px, #efd9ae 38px 40px); }
+.kaz-toit { position: absolute; inset: 0 0 auto 0; height: 30px; background: linear-gradient(180deg, #c8321e, #9a2414); clip-path: polygon(0 100%, 6% 0, 94% 0, 100% 100%); }
+.kaz-tete h1 { margin: 2px 0 4px; color: #3a2410; }
+.kaz-tete p { margin: 0; font-size: 14px; }
+.kaz-tete .sur-titre { color: #9a2414; }
+.kaz-mur { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.kaz-trophee { display: grid; justify-items: center; gap: 3px; padding: 16px 12px 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(23, 36, 30, .1); text-align: center; color: var(--encre); text-decoration: none; }
+.kaz-medaille { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; margin-bottom: 4px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .15); }
+.kaz-medaille.vide { background: #e6e2da; filter: grayscale(1); opacity: .55; }
+.kaz-medaille.bronze { background: radial-gradient(circle at 35% 30%, #f0b27a, #a0592b); }
+.kaz-medaille.argent { background: radial-gradient(circle at 35% 30%, #ffffff, #9aa4ad); }
+.kaz-medaille.or { background: radial-gradient(circle at 35% 30%, #fff3b0, #d49a00); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 18px rgba(255, 200, 40, .6); }
+.kaz-rang { font-weight: 800; color: #9a6200; font-size: 14px; }
+.kaz-trophee small { opacity: .75; font-size: 12.5px; }
+.kaz-barre { display: block; width: 80%; height: 6px; border-radius: 6px; margin-top: 4px; background: linear-gradient(90deg, #ffb21e calc(var(--p) * 100%), rgba(23, 36, 30, .1) 0); }
+.kaz-titres { margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: #fff7e8; border: 1px solid #f0d9a8; }
+.kaz-titres h2 { margin: 0 0 6px; }
+.kaz-titres ul { margin: 0; padding-left: 18px; }
+.kaz-titres p { margin: 0; font-size: 14px; }

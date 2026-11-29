@@ -690,6 +690,12 @@ function confirmerNouvelle(b) { if (b.dataset.sur) return true; b.dataset.sur = 
 function demarrer(etat) {
   e = etat; tid = ORDRE_TERROIRS.find(x => x === e.dernierTerroir && e.terroirs[x].ouvert) || 'kaz'; sel = -1; precieuxSemaine = 0;
   if (!e.semaineStats) M.debutSemaine(e);
+  try { if (lt) lt.mode(e.mode === 'trankil' ? 'trankil' : 'probleme'); } catch (x) {}
+  // cadeau de retour : un nouveau jour, la famille vient donner un coup de main (le zardin a continué sans toi)
+  const aujourdhui = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+  const retour = e.dernierJour && e.dernierJour !== aujourdhui && e.semaine > 0;
+  e.dernierJour = aujourdhui;
+  if (retour) { e.coups += 2; setTimeout(() => { try { toast('Bon retour ! La famille est passée au zardin : +2 coups de main ✋ cette semaine'); } catch (x) {} if (fx) try { fx.joue('etoiles', { x: innerWidth / 2, y: innerHeight * 0.3 }); } catch (x) {} }, 900); }
   if (fx) try { fx.regler({ mode: e.mode === 'trankil' ? 'trankil' : 'probleme' }); fx.reinitialiser(); } catch (x) {}
   $('menu').classList.add('cache'); $('hud').classList.remove('cache'); $('barre').classList.remove('cache'); $('cases').classList.remove('cache');
   phase = 'jeu'; decorCle = ''; majTout(); sauver();

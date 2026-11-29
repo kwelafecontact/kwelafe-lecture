@@ -3,6 +3,10 @@
 // Pilote : Koup Koup 2 foi. Les autres jeux se brancheront sur la même API.
 import { premier, executer } from "./cf";
 import type { Session } from "./session";
+import { jourReunion } from "./jour";
+import { etatSaison, ajouterPointsSaison } from "./saisons";
+import { etatPousse, recolterPousse } from "./pousses";
+import { evaluerPartie, objectifsDuJeu, lireMode, JEUX_OBJECTIFS } from "./objectifs";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
 export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei", "bichik-rush-v2"]);
@@ -14,6 +18,8 @@ const MAX_PAR_PARTIE = 30;
 const GAIN_MISSION = 10;
 const BONUS_TROIS_MISSIONS = 15;
 const JOKERS_MAX = 2;
+export { jourReunion };
+const BONUS_ERUPTION = 25;     // tous les 7 jours de suite, le petit volcan entre en éruption
 
 /** Contenu possible du bertel du jour (gratuit, une fois par jour). Les chances sont affichées au joueur. */
 export const BERTEL = [
@@ -52,10 +58,6 @@ type Ligne = {
   dernier_jour: string | null; jokers: number; jour: string | null; gagne_jour: number; bertel_jour: string | null; missions: string;
 };
 
-/** Jour en cours à l'heure de La Réunion (UTC+4), sous la forme AAAA-MM-JJ. */
-export function jourReunion(decalage = 0): string {
-  return new Date(Date.now() + 4 * 3600e3 + decalage * 86400e3).toISOString().slice(0, 10);
-}
 
 function numeroJour(jour: string): number {
   return Math.floor(Date.parse(jour + "T00:00:00Z") / 86400e3);
@@ -113,9 +115,9 @@ function serieAffichee(l: Ligne): number {
 }
 
 /** Première activité du jour : fait avancer la série. Renvoie le petit bonus de série et si un jour cyclone a servi. */
-function avancerSerie(l: Ligne): { bonus: number; cyclone: boolean; jokerGagne: boolean } {
+function avancerSerie(l: Ligne): { bonus: number; cyclone: boolean; jokerGagne: boolean; eruption: number } {
   const aujourdhui = jourReunion();
-  if (l.dernier_jour === aujourdhui) return { bonus: 0, cyclone: false, jokerGagne: false };
+  if (l.dernier_jour === aujourdhui) return { bonus: 0, cyclone: false, jokerGagne: false, eruption: 0 };
   const ecart = l.dernier_jour ? numeroJour(aujourdhui) - numeroJour(l.dernier_jour) : 99;
   let cyclone = false;
   if (ecart === 1) l.serie += 1;
@@ -125,8 +127,9 @@ function avancerSerie(l: Ligne): { bonus: number; cyclone: boolean; jokerGagne: 
   l.meilleure_serie = Math.max(l.meilleure_serie, l.serie);
   let jokerGagne = false;
   if (l.serie % 7 === 0 && l.jokers < JOKERS_MAX) { l.jokers += 1; jokerGagne = true; }
-  // le bonus grandit avec la série, jusqu'au 7e jour
-  return { bonus: Math.min(l.serie, 7) * 2, cyclone, jokerGagne };
+  // le bonus grandit avec la série, jusqu'au 7e jour ; tous les 7 jours, éruption du volcan
+  const eruption = l.serie % 7 === 0 ? BONUS_ERUPTION : 0;
+  return { bonus: Math.min(l.serie, 7) * 2 + eruption, cyclone, jokerGagne, eruption };
 }
 
 function crediter(l: Ligne, n: number) { l.solde += n; l.total += n; }
@@ -153,21 +156,27 @@ export function letchisActifs(session: Session): boolean {
   return !session.eleve;
 }
 
-export async function etatLetchis(session: Session) {
+export async function etatLetchis(session: Session, jeu?: string) {
   if (!letchisActifs(session)) return { actif: false as const };
   const { l, av } = await lire(session.cid);
-  return vue(l, av);
+  const objectifs = jeu && JEUX_OBJECTIFS.has(jeu) ? await objectifsDuJeu(session.cid, jeu) : null;
+  const saison = await etatSaison(session.cid).catch(() => null);
+  const pousse = jeu ? await etatPousse(session.cid, jeu).catch(() => null) : null;
+  return { ...vue(l, av), objectifs, saison, pousse };
 }
 
 const borne = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
 /** Enregistre une partie terminée et calcule les Letchis gagnés. */
-export async function partieLetchis(session: Session, corps: { jeu?: unknown; score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
+export async function partieLetchis(session: Session, corps: { jeu?: unknown; mode?: unknown; score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
   if (!letchisActifs(session)) return { actif: false as const };
   const score = Math.round(borne(corps.score, 100_000) / (ECHELLE_SCORE[String(corps.jeu)] || 1)), coupes = borne(corps.coupes, 5000), precieux = borne(corps.precieux, 5), multi = borne(corps.multi, 30);
   const { l, av } = await lire(session.cid);
   const serie = avancerSerie(l);
   const premiere = av.parties === 0 ? 5 : 0;
+  // objectif du niveau : calculé sur le score brut du jeu (avant mise à l'échelle)
+  const objectif = await evaluerPartie(session.cid, String(corps.jeu), lireMode(corps.mode),
+    { score: borne(corps.score, 100_000), coupes, precieux, multi }).catch(() => null);
 
   // gain de la partie : le score, plus 3 par letchi précieux coupé ; plafonné par partie et par jour
   let partie = Math.min(MAX_PAR_PARTIE, Math.floor(score / 12) + precieux * 3);
@@ -183,12 +192,21 @@ export async function partieLetchis(session: Session, corps: { jeu?: unknown; sc
   let bonusMissions = 0;
   if (!av.bonus && duJour.every((m) => av.faites.includes(m.id))) { av.bonus = true; bonusMissions = BONUS_TROIS_MISSIONS; }
 
-  const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions;
+  const gainObjectif = objectif ? objectif.gainEtoiles + objectif.gainCommunes : 0;
+  // récolte qui a mûri pendant l'absence (une partie suffit, même courte)
+  const pousse = await recolterPousse(session.cid, String(corps.jeu)).catch(() => null);
+  // saison du mois : letchis précieux brisés + nouvelles étoiles
+  const saison = await ajouterPointsSaison(session.cid, precieux + (objectif?.nouvelles || 0)).catch(() => null)
+    ?? { gain: 0, paliers: [], ajoutes: 0, etat: await etatSaison(session.cid).catch(() => null) };
+  const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions + gainObjectif + saison.gain + (pousse?.gain || 0);
   crediter(l, total);
   await ecrire(l, av);
   return {
     actif: true as const,
-    gains: { partie, premiere, serie: serie.bonus, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },
+    gains: { partie, premiere, serie: serie.bonus - serie.eruption, eruption: serie.eruption, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },
+    objectif,
+    saison,
+    pousse,
     etat: vue(l, av),
   };
 }
@@ -206,13 +224,21 @@ export async function ouvrirBertel(session: Session) {
   l.bertel_jour = aujourdhui;
   crediter(l, gain + serie.bonus);
   await ecrire(l, av);
-  return { actif: true as const, deja: false, gain, serie: serie.bonus, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, etat: vue(l, av) };
+  return { actif: true as const, deja: false, gain, serie: serie.bonus, eruption: serie.eruption, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, etat: vue(l, av) };
 }
 
 /** Dépense des letchis si le solde suffit. Renvoie true si c'est fait (opération atomique). */
 export async function depenserLetchis(cid: string, n: number): Promise<boolean> {
   await preparer();
   return (await executer("UPDATE letchis SET solde = solde - ?, maj = ? WHERE client_id = ? AND solde >= ?", n, new Date().toISOString(), cid, n)) === 1;
+}
+
+/** Ajoute des letchis gagnés hors partie, en créant le portefeuille s'il n'existe pas encore (étoiles des jeux 2D). */
+export async function crediterLetchisCreer(cid: string, n: number): Promise<void> {
+  await preparer();
+  const maj = new Date().toISOString();
+  await executer(`INSERT INTO letchis (client_id, solde, total, maj) VALUES (?, ?, ?, ?)
+    ON CONFLICT(client_id) DO UPDATE SET solde = solde + excluded.solde, total = total + excluded.total, maj = excluded.maj`, cid, n, n, maj);
 }
 
 /** Ajoute des letchis gagnés hors partie (bonus d'album complet, par exemple). */
