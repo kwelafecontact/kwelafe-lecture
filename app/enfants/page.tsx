@@ -23,7 +23,7 @@ const PORTES = [
   { href: "#jouer", c: "#2e9d4f", img: "/kwelafe/portes/porte-jouer.webp", nom: "Jouer" },
   { href: "/jeux/famille", c: "#d6332a", img: "/kwelafe/portes/porte-famille.webp", nom: "En famille" },
   { href: "/enfants/creole", c: "#1f6fb2", img: "/kwelafe/portes/porte-creole.webp", nom: "Créole" },
-  { href: "/enfants/apprendre", c: "#1f8a7a", img: "/kwelafe/portes/porte-apprendre.webp", nom: "Apprendre" },
+  { href: "/enfants/mon-ile", c: "#1f8a7a", img: "/kwelafe/portes/porte-apprendre.webp", nom: "Apprendre" },
   { href: "/enfants/coloriage", c: "#f08a24", img: "/kwelafe/portes/porte-colorier.webp", nom: "Colorier" },
   { href: "/enfants/puzzle", c: "#9d4edd", img: "/kwelafe/portes/porte-puzzle.webp", nom: "Puzzle" },
   { href: "/decouvrir?enfants=1", c: "#0f7c99", img: "/kwelafe/portes/porte-videos.webp", nom: "Vidéos" },
