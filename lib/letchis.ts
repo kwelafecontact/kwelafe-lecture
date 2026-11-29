@@ -5,7 +5,7 @@ import { premier, executer } from "./cf";
 import type { Session } from "./session";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
-export const JEUX_LETCHIS = new Set(["koup-koup"]);
+export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2"]);
 
 const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
 const MAX_PAR_PARTIE = 30;
@@ -27,20 +27,20 @@ type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Ava
 
 const MISSIONS: Mission[][] = [
   [
-    { id: "coupes60", texte: "Coupe 60 fruits péi", cible: 60, champ: "coupes" },
-    { id: "coupes120", texte: "Coupe 120 fruits péi", cible: 120, champ: "coupes" },
-    { id: "coupes90", texte: "Coupe 90 fruits péi", cible: 90, champ: "coupes" },
+    { id: "coupes60", texte: "Fais 60 coupes (fruits ou cannes)", cible: 60, champ: "coupes" },
+    { id: "coupes120", texte: "Fais 120 coupes (fruits ou cannes)", cible: 120, champ: "coupes" },
+    { id: "coupes90", texte: "Fais 90 coupes (fruits ou cannes)", cible: 90, champ: "coupes" },
   ],
   [
-    { id: "multi4", texte: "Réussis un Multi ×4", cible: 4, champ: "multi" },
+    { id: "multi4", texte: "Réussis un Multi ×4 dans Koup Koup", cible: 4, champ: "multi" },
     { id: "score80", texte: "Fais 80 points en une partie", cible: 80, champ: "score" },
-    { id: "multi5", texte: "Réussis un Multi ×5", cible: 5, champ: "multi" },
+    { id: "multi5", texte: "Réussis un Multi ×5 dans Koup Koup", cible: 5, champ: "multi" },
     { id: "score150", texte: "Fais 150 points en une partie", cible: 150, champ: "score" },
   ],
   [
-    { id: "parties3", texte: "Joue 3 parties", cible: 3, champ: "parties" },
+    { id: "parties3", texte: "Joue 3 parties de Koup Koup ou Koup Kann", cible: 3, champ: "parties" },
     { id: "precieux2", texte: "Coupe 2 letchis précieux", cible: 2, champ: "precieux" },
-    { id: "parties2", texte: "Joue 2 parties", cible: 2, champ: "parties" },
+    { id: "parties2", texte: "Joue 2 parties de Koup Koup ou Koup Kann", cible: 2, champ: "parties" },
     { id: "precieux3", texte: "Coupe 3 letchis précieux", cible: 3, champ: "precieux" },
   ],
 ];
@@ -205,4 +205,16 @@ export async function ouvrirBertel(session: Session) {
   crediter(l, gain + serie.bonus);
   await ecrire(l, av);
   return { actif: true as const, deja: false, gain, serie: serie.bonus, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, etat: vue(l, av) };
+}
+
+/** Dépense des letchis si le solde suffit. Renvoie true si c'est fait (opération atomique). */
+export async function depenserLetchis(cid: string, n: number): Promise<boolean> {
+  await preparer();
+  return (await executer("UPDATE letchis SET solde = solde - ?, maj = ? WHERE client_id = ? AND solde >= ?", n, new Date().toISOString(), cid, n)) === 1;
+}
+
+/** Ajoute des letchis gagnés hors partie (bonus d'album complet, par exemple). */
+export async function crediterLetchis(cid: string, n: number): Promise<void> {
+  await preparer();
+  await executer("UPDATE letchis SET solde = solde + ?, total = total + ?, maj = ? WHERE client_id = ?", n, n, new Date().toISOString(), cid);
 }

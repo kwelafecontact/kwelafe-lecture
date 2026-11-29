@@ -49,6 +49,8 @@
   @keyframes monte { 0% { opacity:0; transform:translate(-50%,-30%) scale(.6); } 15% { opacity:1; transform:translate(-50%,-50%) scale(1.15); } 100% { opacity:0; transform:translate(-50%,-150%) scale(1); } }
   .lien { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(30px + env(safe-area-inset-bottom)); padding:9px 22px; border-radius:14px; background:#140a02; color:#ffd36a; font-weight:700; font-size:15px; text-decoration:none; pointer-events:auto; animation:feu 1.5s ease-in-out infinite alternate; white-space:nowrap; transition:opacity .3s; }
   .lien.discret { opacity:0; pointer-events:none; }
+  #fin.avec-gains #savoirFin, #fin.avec-gains #defiFin { display:none; }
+  #fin { overflow-y:auto; }
   @keyframes feu { from { box-shadow:0 0 10px 2px #ff8a1e, 0 0 24px 6px rgba(255,80,0,.45); } to { box-shadow:0 0 16px 4px #ffc23a, 0 0 42px 12px rgba(255,120,0,.65); } }
   .coin { position:fixed; z-index:20; top:max(22px, env(safe-area-inset-top)); min-height:44px; padding:0 18px; border-radius:999px; border:1.5px solid rgba(255,255,255,.25); background:rgba(10,8,30,.6); color:#fff; font:800 16px "Baloo 2", system-ui, sans-serif; cursor:pointer; }
   #retour { left:max(26px, env(safe-area-inset-left)); }
@@ -164,6 +166,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, fissureEcran } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
@@ -175,6 +179,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(0, 0, 14);
+const envBijoutier = environnementBijoutier(THREE, renderer); // reflets du letchi précieux
 const soleil = new THREE.DirectionalLight(0xffd8a0, 2.8); soleil.position.set(-6, 10, 9); soleil.castShadow = true;
 soleil.shadow.mapSize.set(PETIT ? 1024 : 2048, PETIT ? 1024 : 2048); soleil.shadow.radius = 4; soleil.shadow.bias = -0.0008; soleil.shadow.normalBias = 0.02;
 Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); scene.add(soleil);
@@ -309,7 +314,7 @@ try { sonCoupe = localStorage.getItem('kk2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('kk2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('kk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'coupe', 'guepe', 'caillou', 'camion', 'charge', 'or', 'achat', 'niveau', 'combo', 'bonus', 'grandchamp', 'diamant'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -455,6 +460,7 @@ function fermerRythme() { if (ryth) ryth.timers.forEach(clearTimeout); ryth = nu
 const calme = () => mode === 'zen';   // « Mi vé zoué trankil » ; 'classique' = « Mi rode problèm »
 let etoilesC = 0, boss = null;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, cannes = 0, cachalot = 0, camion = null, prochainCachalot = 1e9;
+const brisures = []; let precieuxPartie = 0, letchiVu = false; // letchis précieux
 let niv = 1, phase = 'actif', phaseT = 0, charge = 0, serie = 0, ralentis = 0, frenesies = 0, ralenti = 0, frenesie = 0;
 let RECHARGE = 12; const dureePhase = () => calme() ? 30 : Math.min(34, 20 + niv * 2);
 const objets = [], morceaux = [], flashes = [];
@@ -495,6 +501,12 @@ function surgir(type, opt = {}) {
     const dor = type === 'doree', n = dor ? 7 : Math.floor(rnd(6, 9)), g = construireCanne(n, dor ? 3 : undefined);
     g.position.set(x, sol - n * SEG, z); g.rotation.z = rnd(-0.08, 0.08); scene.add(g);
     objets.push({ type: 'canne', doree: dor, obj: g, n, haut: n * SEG, t: 0, boss: !!opt.boss, monte: opt.boss ? 0.35 : rnd(0.45, 0.6) / (1 + niveau() * 0.05), reste: opt.boss ? 1.5 : calme() ? Math.max(2.4, 3.4 - niveau() * 0.1) : Math.max(1.3, 2.6 - niveau() * 0.12), vivant: true });
+  } else if (type === 'letchi') {
+    // le letchi précieux jaillit du champ, monte, puis retombe : il faut le trancher en vol
+    const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.4, tailleEclats: 0.9 });
+    lp.objet.scale.setScalar(0.62); lp.objet.position.set(x * 0.8, sol - 0.6, 0.8); scene.add(lp.objet);
+    objets.push({ type, obj: lp.objet, lp, t: 0, vy: rnd(7.2, 8.4), vivant: true });
+    letchiVu = true;
   } else if (type === 'caillou') {
     const m = construireCaillou(); m.position.set(x, sol - 0.5, z + 0.5); scene.add(m);
     objets.push({ type, obj: m, t: 0, vy: rnd(6.5, 8), vivant: true });
@@ -510,13 +522,31 @@ function vague() {
     for (let i = 0; i < n; i++) setTimeout(() => { if (etat === 'jeu') surgir('canne'); }, i * rnd(200, 420));
     if (temps > 12 && Math.random() < 0.06) setTimeout(() => etat === 'jeu' && surgir('caillou'), rnd(200, 600));
     if (niv >= 2 && Math.random() < 0.06) setTimeout(() => etat === 'jeu' && surgir('doree'), 500);
+    tenterLetchi();
     prochain = Math.max(1.1, 2.3 - niveau() * 0.15) + rnd(0, 0.5); return;
   }
   const n = 1 + Math.floor(Math.random() * Math.min(1.3 + niveau() * 0.5, 6));
   for (let i = 0; i < n; i++) setTimeout(() => { if (etat === 'jeu') surgir('canne'); }, i * rnd(120, 300));
   if (temps > 6 && Math.random() < Math.min(0.18 + niveau() * 0.035, 0.5)) setTimeout(() => etat === 'jeu' && surgir(Math.random() < .55 ? 'guepe' : 'caillou'), rnd(200, 600));
   if (niv >= 2 && Math.random() < 0.05) setTimeout(() => etat === 'jeu' && surgir('doree'), 500);
+  tenterLetchi();
   prochain = Math.max(0.55, 1.8 - niveau() * 0.11) + rnd(0, 0.35);
+}
+// un letchi précieux de temps en temps (au moins un par partie), 5 au plus
+function tenterLetchi() {
+  if (precieuxPartie + objets.filter(o => o.type === 'letchi' && o.vivant).length >= 5) return;
+  if ((!letchiVu && temps > 18) || (temps > 8 && Math.random() < 0.035)) setTimeout(() => etat === 'jeu' && surgir('letchi'), rnd(300, 800));
+}
+function couperLetchi(o, dir) {
+  o.vivant = false;
+  const pos = o.obj.position.clone(); o.lp.liberer();
+  if (etat === 'jeu') precieuxPartie++;
+  if (!sfx('diamant', 1, 1)) son.or();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: dir, ...lt.retourVersCompteur(pos.z) }));
+  const s = toScreen(pos); fissureEcran(s.x, s.y, { taille: Math.min(W, H) * 0.6 });
+  secousse = Math.max(secousse, 0.3); score += 10; majScore();
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'pts', '#ffb0cc'), 420);
 }
 function couperCanne(o, yMonde, dir) {
   o.vivant = false;
@@ -559,14 +589,16 @@ function demarrer(m) {
   audio(); mode = m; etat = 'jeu'; score = 0; vieMax = 3 + [0, 1, 1, 2, 2][upv(1)]; vies = vieMax; RECHARGE = 12 - upv(2); nbRas = 0; serieMax = 0; sucreBonus = 0; pause = false; temps = 0; prochain = 0.6; cannes = 0; cachalot = 0; prochainCachalot = 1e9; niv = 1; etoilesC = 0; boss = null; $('faitBulle').classList.remove('on'); ambiancer(); phase = 'actif'; phaseT = 0; charge = 0; serie = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vitre.length = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
   record = 0; if (!calme()) { try { record = +localStorage.getItem('kk2_record_classique') || 0; } catch (e) {} }
   musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
-  [...objets, ...morceaux].forEach(o => scene.remove(o.obj)); objets.length = 0; morceaux.length = 0;
+  objets.forEach(o => o.lp && o.lp.liberer()); [...objets, ...morceaux].forEach(o => scene.remove(o.obj)); objets.length = 0; morceaux.length = 0;
+  precieuxPartie = 0; letchiVu = false; lt.cacherGains(); $('fin').classList.remove('avec-gains');
   if (camion) { scene.remove(camion); camion = null; } $('bandeau').classList.remove('on');
   majScore(); majVies();
   fermerRythme(); $('btnPause').classList.add('on'); $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('lien').classList.add('discret');
 }
 function finPartie() {
   if (etat === 'fin') return;
-  etat = 'fin'; musique('musique-calme'); boss = null; fermerRythme(); $('btnPause').classList.remove('on'); $('pauseEcran').classList.add('cache'); $('bandeau').classList.remove('on'); $('bonus').classList.remove('on'); bilanFin();
+  etat = 'fin'; if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: cannes, precieux: precieuxPartie, multi: 0 }); }
+  musique('musique-calme'); boss = null; fermerRythme(); $('btnPause').classList.remove('on'); $('pauseEcran').classList.add('cache'); $('bandeau').classList.remove('on'); $('bonus').classList.remove('on'); bilanFin();
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; try { localStorage.setItem('kk2_record_classique', record); } catch (e) {} }
   $('titreFin').textContent = calme() ? 'Belle récolte tranquille' : 'Fin de la coupe';
@@ -593,6 +625,12 @@ function tester(a, b) {
   for (const o of objets) {
     if (!o.vivant) continue;
     const p = o.obj.position;
+    if (o.type === 'letchi') {
+      const s = toScreen(p), r = 0.75 * H / viewH;
+      const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L));
+      if ((a.x + t * dx - s.x) ** 2 + (a.y + t * dy - s.y) ** 2 < r * r) couperLetchi(o, dir);
+      continue;
+    }
     if (o.type === 'canne') {
       // le geste doit traverser la tige (segment vertical visible au-dessus du sol)
       const bas = Math.max(p.y, sol), haut = p.y + o.haut;
@@ -625,6 +663,13 @@ function dessinerTrait() {
 }
 
 // ---------------------------------------------------------------- boucle
+// letchis précieux : onglet en haut, éclats aspirés, gains à la fin (module commun)
+const lt = brancherLetchis({ jeu: 'koup-kann-v2', THREE, camera, taille: () => ({ W, H }),
+  boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
+  tic: n => sfx('or', 0.18, 1.6 + Math.min(0.6, n * 0.01)) });
+if (TEST) window.essaiKK = { demarrer: () => demarrer('classique'), precieux: () => surgir('letchi'),
+  brise: () => { audio(); const o = objets.find(x => x.type === 'letchi' && x.vivant); if (o) couperLetchi(o, new THREE.Vector3(1, 0.3, 0).normalize()); return !!o; },
+  fin: () => { score = 132; cannes = 47; finPartie(); } };
 const horloge = new THREE.Clock(); let ambiance = 0;
 function boucle() {
   const dt = pause ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
@@ -646,6 +691,9 @@ function boucle() {
       if (o.t < o.monte) o.obj.position.y = depart + (cible - depart) * (1 - Math.pow(1 - o.t / o.monte, 3));
       else if (o.t < o.monte + o.reste) { o.obj.position.y = cible; o.obj.rotation.z = Math.sin(o.t * 2 + o.n) * 0.03; }
       else { o.obj.position.y -= dl * o.haut / 0.45; if (o.obj.position.y < depart) { o.vivant = false; scene.remove(o.obj); if (etat === 'jeu') { if (o.boss) { if (boss) boss.ratees++; } else if (!calme()) { son.rate(); serie = 0; popup('Ratée !', new THREE.Vector3(o.obj.position.x, sol + 0.6, 0), 'aie'); perdreVie(); } } } }
+    } else if (o.type === 'letchi') {
+      o.vy -= 6.5 * dl; o.obj.position.y += o.vy * dl; o.lp.maj(dt);
+      if (o.vy < 0 && o.obj.position.y < sol - 1.2) { o.vivant = false; o.lp.liberer(); }
     } else if (o.type === 'caillou') {
       o.vy -= 9 * dl; o.obj.position.y += o.vy * dl; o.obj.rotation.z += dt * 2.2;
       if (o.vy < 0 && o.obj.position.y < sol - 0.8) { o.vivant = false; scene.remove(o.obj); }
@@ -663,6 +711,7 @@ function boucle() {
   }
   for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.vie -= dt; const k = f.vie / f.max; f.m.material.opacity = k; f.m.scale.y = 1 + (1 - k) * 3; if (f.vie <= 0) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); flashes.splice(i, 1); } }
   majParticules(dt);
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
   camera.position.x = Math.sin(tps * 0.2) * 0.3 + (Math.random() - .5) * secousse * 0.5; camera.position.y = Math.sin(tps * 0.14) * 0.14 + (Math.random() - .5) * secousse * 0.5; camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
   majVitre(dt); dessinerVitre(); composer.render();
