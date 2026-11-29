@@ -61,7 +61,6 @@ export default async function PageJeux() {
   // Seuls les jeux publiés sont montrés ; l'éditeur voit aussi ceux en chantier pour les tester
   const visible2D = CATALOGUE.filter((j) => session.admin || jeuPublie(j.id));
   const visible3D = JEUX_3D.filter((j) => session.admin || jeuPublie(j.id, true));
-  const nouvelAn = visible3D.find((j) => j.id === "pete-petard-v3");
   const classes3D = FAMILLES_3D.map(([titre, sous, ids]) => ({
     titre, sous,
     jeux: ids.map((id) => visible3D.find((j) => j.id === id)).filter((j): j is (typeof JEUX_3D)[number] => !!j),
@@ -88,20 +87,14 @@ export default async function PageJeux() {
 
         <JeuxHorsLigne urls={visible2D.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
 
-        {!acces && nouvelAn && (
-          <section className="section jeu-offert">
-            <div className="bloc-editorial petit"><div className="eyebrow"><Ico n="fete" t={15} /> Pour essayer</div><h2>Un jeu offert à tout le monde</h2></div>
-            <div className="jeux-grille">
-              <CarteJeu j={nouvelAn} lien="/jeux/3d/pete-petard-v3" ouvert offert />
-            </div>
-          </section>
-        )}
-
         {!acces && (
           <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
-            <h2>Tous les autres jeux sont dans l'abonnement</h2>
-            <p style={{ margin: "8px 0 16px" }}>Les jeux péi, les quiz tirés des livres et les parties en famille, sur tous vos appareils. De nouveaux jeux arrivent chaque mois.</p>
-            <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+            <h2>Tous les jeux sont offerts</h2>
+            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Les livres, eux, s'ouvrent sur les premières pages, et en entier avec l'abonnement.</p>
+            <div className="enf-abo-boutons">
+              <Link className="btn" href="/">Commencer un livre</Link>
+              <a className="btn secondaire" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+            </div>
           </section>
         )}
 
