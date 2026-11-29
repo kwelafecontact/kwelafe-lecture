@@ -5,7 +5,7 @@ import type { DefJeu, Hud, Resultat } from "@/lib/jeux/commun/moteur2d";
 import type { Moteur2D } from "@/lib/jeux/commun/moteur2d";
 import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
-import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local } from "@/lib/jeux/commun/progression";
+import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain } from "@/lib/jeux/commun/progression";
 
 type Donnees = { etoiles?: Record<string, number>; record?: number };
 
@@ -31,6 +31,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const [son, setSon] = useState(true);
   const [reprise, setReprise] = useState<PartieEnCours | null>(null);
   const [mode, setMode] = useState<Mode>("trankil");
+  const [tour, setTour] = useState<TourGain | null>(null);
   const [panneau, setPanneau] = useState<"boutique" | "carnet" | null>(null);
   const [, rafraichir] = useState(0);
   const etat = useRef({ donnees, record, niveau, def, mode });
@@ -100,11 +101,12 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
     setRes({ ...r, nouveauRecord });
+    setTour(null);
     setReprise(null);
     setTimeout(() => setEcran("fin"), 700);
     // D'abord la copie locale (immédiate), puis le serveur (repart plus tard si le réseau manque)
     modifierLocal<Donnees>(id, (l) => ({ ...l, donnees: fusionner(suivantes, l.donnees), partie: null }));
-    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); });
+    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) setTour(j.tour); });
   }
 
   const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
@@ -255,6 +257,13 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             {res.nouveauRecord && <div className="kk-badge">Nouveau record !</div>}
             <div className="kk-gros-score">{res.score}</div>
             {res.lignes?.map((l, i) => <p key={i} style={{ margin: "4px 0", fontWeight: 700 }}>{l}</p>)}
+            {tour && (
+              <div className="kw-tour-gain">
+                <b>+{tour.gain} letchis précieux</b> pour {tour.nouvelles} nouvelle{tour.nouvelles > 1 ? "s" : ""} étoile{tour.nouvelles > 1 ? "s" : ""}
+                {tour.communes.map((c) => <span key={c} className="kw-tour-commune">Nouvelle commune sur ton tour de l&apos;île : <b>{c}</b> !</span>)}
+                <a href="/jeux/tour-ile">Mon tour de l&apos;île : {tour.debloquees}/{tour.total}{tour.prochaine ? ` · encore ${tour.prochaine.manque} ★ pour ${tour.prochaine.nom}` : ""} ›</a>
+              </div>
+            )}
             {res.savoir && <div style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
             <div className="kk-boutons">
               {def.niveaux > 0 && res.gagne && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>Niveau suivant</button>}

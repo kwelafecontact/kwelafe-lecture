@@ -5,10 +5,10 @@ import { etatLetchis, partieLetchis, ouvrirBertel, JEUX_LETCHIS } from "@/lib/le
 export const dynamic = "force-dynamic";
 
 /** Le portefeuille du joueur : solde, série de jours, missions du jour, bertel disponible. */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await lireSession();
   if (!session) return NextResponse.json({}, { status: 401 });
-  return NextResponse.json(await etatLetchis(session));
+  return NextResponse.json(await etatLetchis(session, req.nextUrl.searchParams.get("jeu") || undefined));
 }
 
 /** action « partie » : une partie terminée dans un jeu branché ; action « bertel » : ouvrir le bertel du jour. */
