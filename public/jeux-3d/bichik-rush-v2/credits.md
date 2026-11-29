@@ -12,3 +12,14 @@
 
 Plus aucun son synthétisé par le code. Aucun personnage, logo ou nom commercial protégé.
 Vigilance : jeu de balayage au doigt, mécanique générique ; pêche à la vouve, bichiques, hérons striés, goni et noms créoles sont propres à La Réunion.
+
+## Refonte KwFX (29/11/2026)
+
+| Ressource | Origine | Licence |
+|---|---|---|
+| Eau de la rivière (courant, lit de galets, caustiques, ondes, crue) | Moteur KwFX v4.4 (fx.riviere), Kwélafé | Propriété Kwélafé |
+| decor-paysage.webp, decor-portrait.webp | Fonds d'origine (ElevenLabs) dont la rivière a été détourée pour laisser KwFX dessiner l'eau | Idem fonds |
+| Alevins (corps transparent, yeux, queue qui ondule, ombre) | Shader écrit pour le jeu | Propriété Kwélafé |
+| Pluie vue du dessus, reflet des éclairs, arc-en-ciel | Code du jeu + KwFX (lumières megaLumieres, flash) | Propriété Kwélafé |
+| tonnerre, pluie, vent, diamant, aspire, absorbe, tink (mp3) | Sons ElevenLabs déjà utilisés dans Koup Kann | Usage commercial autorisé par l'abonnement |
+| Letchi précieux | Module commun letchi-precieux.js / letchis-jeu.js | Propriété Kwélafé |
