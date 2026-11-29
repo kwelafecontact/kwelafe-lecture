@@ -1841,3 +1841,12 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .enf-jeux .porte-cadenas{background:rgba(27,42,74,.9)}
 .couv .verrou{background:none}
 .couv .verrou span{background:rgba(255,255,255,.95)}
+
+/* Tableau de bord de l'éditeur : fréquentation de l'app */
+.tb-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.tb-stats div{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.tb-stats b{display:block;font-family:var(--titre,inherit);font-size:30px;line-height:1.1;color:#1b2a4a}
+.tb-stats span{font-size:13.5px;color:#5a5a5a}
+.tb-jours{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+.tb-jours th,.tb-jours td{text-align:left;padding:7px 10px;border-bottom:1px solid #eee}
+.tb-jours th{font-weight:800;color:#1b2a4a}

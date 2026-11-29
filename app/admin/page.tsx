@@ -17,6 +17,7 @@ import { sessionAdmin } from "@/lib/admin";
 import { tous } from "@/lib/cf";
 import { UNIVERS } from "@/lib/config";
 import { tousLesLivres } from "@/lib/donnees";
+import Ico from "@/components/Ico";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,20 @@ export default async function Admin() {
   const etabs = await tous("SELECT e.*, (SELECT COUNT(*) FROM groupes g WHERE g.etab_id = e.id) AS nb FROM etablissements e ORDER BY e.cree_le DESC").catch(() => []);
   const codesTest = await tous("SELECT empreinte, nom, fin, revoque, dernier_usage, apercu FROM codes_test ORDER BY cree_le DESC LIMIT 100").catch(() => []);
 
+  // Tableau de bord : fréquentation réelle, sans traqueur extérieur
+  const un = async <T,>(sql: string): Promise<T | null> => ((await tousSql<T>(sql).catch(() => [])) || [])[0] ?? null;
+  const il_y_a = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const mesure = {
+    installations: (await un<{ n: number }>("SELECT COUNT(*) AS n FROM installations"))?.n ?? 0,
+    installations7: (await un<{ n: number }>(`SELECT COUNT(*) AS n FROM installations WHERE premiere_fois >= '${il_y_a(7)}'`))?.n ?? 0,
+    plateformes: await tousSql<{ plateforme: string; n: number }>("SELECT plateforme, COUNT(*) AS n FROM installations GROUP BY plateforme ORDER BY n DESC").catch(() => []),
+    passages7: (await un<{ n: number }>(`SELECT COALESCE(SUM(appareils), 0) AS n FROM passages_jour WHERE jour >= '${il_y_a(7)}'`))?.n ?? 0,
+    passagesJour: await tousSql<{ jour: string; mode: string; appareils: number }>(`SELECT jour, mode, appareils FROM passages_jour WHERE jour >= '${il_y_a(14)}' ORDER BY jour DESC`).catch(() => []),
+    comptes: (await un<{ n: number }>("SELECT COUNT(*) AS n FROM clients"))?.n ?? 0,
+    abonnes: (await un<{ n: number }>("SELECT COUNT(*) AS n FROM clients WHERE abonne = 1"))?.n ?? 0,
+    lecteurs: (await un<{ n: number }>("SELECT COUNT(DISTINCT client_id) AS n FROM progression"))?.n ?? 0,
+  };
+
   const videos = await listeVideos();
   const motDuMois = (await tousSql<{ valeur: string }>("SELECT valeur FROM reglages WHERE cle = 'mot_du_mois'").catch(() => []))[0]?.valeur || "";
   return (
@@ -38,6 +53,40 @@ export default async function Admin() {
         <nav className="sommaire-admin" aria-label="Sommaire">
           <a href="#mes-livres">📚 Mes livres</a><a href="#importer">📥 Importer</a><a href="#etabs">🏫 Établissements</a><a href="#ressources">🗂️ Ressources</a><a href="#codes">🔑 Codes</a>
         </nav>
+
+        <section className="panneau" id="tableau-de-bord">
+          <h2><Ico n="loupe" t={22} /> Où en est l'app</h2>
+          <div className="tb-stats">
+            <div><b>{mesure.passages7}</b><span>passages sur 7 jours</span></div>
+            <div><b>{mesure.installations}</b><span>appareils où l'app est installée</span></div>
+            <div><b>{mesure.comptes}</b><span>personnes connectées</span></div>
+            <div><b>{mesure.abonnes}</b><span>abonnés</span></div>
+            <div><b>{mesure.lecteurs}</b><span>ont ouvert un livre</span></div>
+            <div><b>{mesure.installations7}</b><span>installations cette semaine</span></div>
+          </div>
+          {mesure.plateformes.length > 0 && (
+            <p className="texte-doux" style={{ marginTop: 10 }}>
+              Installée sur {mesure.plateformes.map((p) => `${p.n} ${p.plateforme}`).join(", ")}.
+            </p>
+          )}
+          {mesure.passagesJour.length > 0 && (
+            <table className="tb-jours">
+              <thead><tr><th>Jour</th><th>Depuis l'app</th><th>Dans le navigateur</th></tr></thead>
+              <tbody>
+                {[...new Set(mesure.passagesJour.map((p) => p.jour))].map((j) => (
+                  <tr key={j}>
+                    <td>{j.slice(8, 10)}/{j.slice(5, 7)}</td>
+                    <td>{mesure.passagesJour.find((p) => p.jour === j && p.mode === "app")?.appareils ?? 0}</td>
+                    <td>{mesure.passagesJour.find((p) => p.jour === j && p.mode === "navigateur")?.appareils ?? 0}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="texte-doux" style={{ marginTop: 10, fontSize: 13 }}>
+            Un appareil compte une fois par jour. Sur iPhone et iPad, Safari ne prévient pas d'une installation : elle apparaît au premier lancement depuis l'écran d'accueil.
+          </p>
+        </section>
 
         <section className="panneau" id="mot-du-mois">
           <h2>💬 Le mot du mois (affiché en haut de l'accueil)</h2>

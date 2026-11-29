@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import "./tokens.css";
 import "./globals.css";
 import EnregistrerSW from "@/components/EnregistrerSW";
+import Presence from "@/components/Presence";
 
 export const metadata: Metadata = {
   title: "Kwélafé",
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RetourGlobal />
         {children}
         <EnregistrerSW />
+        <Presence />
       </body>
     </html>
   );
