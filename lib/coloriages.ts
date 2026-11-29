@@ -3,8 +3,13 @@
 //  - dessins « image » : un PNG de traits noirs sur fond blanc (public/coloriages/*.png), créé avec ChatGPT,
 //    que l'atelier remplit au seau (remplissage par zone fermée).
 // Dans les deux cas l'atelier travaille sur une image : les dessins tracés sont convertis en SVG à la volée.
+export type Niveau = "petits" | "grands";
 export type Dessin = {
   id: string; titre: string; emoji: string;
+  /** « petits » : peu de zones, faciles à remplir au doigt. « grands » : dessin fouillé, beaucoup de petites zones. */
+  niveau?: Niveau;
+  /** Petite image légère pour la galerie (le dessin complet n'est chargé que dans l'atelier). */
+  vignette?: string;
   /** Dessin image : chemin du PNG (traits noirs, fond blanc, zones fermées). */
   image?: string;
   /** Petit mot pour les parents : ce que représente le dessin. */
@@ -24,21 +29,39 @@ export function sourceDessin(d: Dessin): string {
 }
 
 export const DESSINS: Dessin[] = [
-  {
-    id: "kaz", titre: "La kaz créole", emoji: "🏠", vb: "0 0 400 320",
-    zones: [
-      "M0 250 H400 V320 H0Z",                       // sol
-      "M60 60 L200 10 L340 60 L320 110 H80Z",       // toit
-      "M80 110 H320 V250 H80Z",                     // façade
-      "M110 140 H160 V200 H110Z",                   // fenêtre gauche
-      "M240 140 H290 V200 H240Z",                   // fenêtre droite
-      "M180 160 H220 V250 H180Z",                   // porte
-      "M60 230 H340 V250 H60Z",                     // varangue
-      "M20 250 Q30 170 50 250Z",                    // plante
-      "M350 250 C340 200 390 200 380 250Z",         // buisson
-    ],
-    traits: ["M80 110 Q90 122 100 110 Q110 122 120 110 Q130 122 140 110 Q150 122 160 110 Q170 122 180 110 Q190 122 200 110 Q210 122 220 110 Q230 122 240 110 Q250 122 260 110 Q270 122 280 110 Q290 122 300 110 Q310 122 320 110", "M135 140 V200 M110 170 H160 M265 140 V200 M240 170 H290"],
-  },
+  { id: "paille-en-queue", titre: "Le paille-en-queue", emoji: "🕊️", niveau: "petits",
+    image: "/coloriages/paille-en-queue.png", vignette: "/coloriages/vignettes/paille-en-queue.webp",
+    legende: "L'oiseau aux deux longues plumes blanches, celui du logo Kwélafé." },
+  { id: "tortue", titre: "La tortue marine", emoji: "🐢", niveau: "petits",
+    image: "/coloriages/tortue.png", vignette: "/coloriages/vignettes/tortue.webp",
+    legende: "Une tortue verte qui nage au-dessus des coraux du lagon." },
+  { id: "baleine", titre: "La baleine à bosse", emoji: "🐋", niveau: "petits",
+    image: "/coloriages/baleine.png", vignette: "/coloriages/vignettes/baleine.webp",
+    legende: "Elle saute hors de l'eau. On les voit passer de juin à octobre." },
+  { id: "margouillat", titre: "Le margouillat", emoji: "🦎", niveau: "petits",
+    image: "/coloriages/margouillat.png", vignette: "/coloriages/vignettes/margouillat.webp",
+    legende: "Le petit lézard de la kaz, celui qui court sur les murs le soir." },
+  { id: "vanille", titre: "La vanille", emoji: "🌼", niveau: "petits",
+    image: "/coloriages/vanille.png", vignette: "/coloriages/vignettes/vanille.webp",
+    legende: "La fleur, les gousses et une abeille. Il faut marier la fleur à la main." },
+  { id: "letchi", titre: "Les letchis", emoji: "🍒", niveau: "grands",
+    image: "/coloriages/letchi.png", vignette: "/coloriages/vignettes/letchi.webp",
+    legende: "La grappe de letchis, le fruit de Noël à La Réunion." },
+  { id: "volcan", titre: "Le Piton de la Fournaise", emoji: "🌋", niveau: "grands",
+    image: "/coloriages/volcan.png", vignette: "/coloriages/vignettes/volcan.webp",
+    legende: "Le volcan et ses coulées qui descendent jusqu'à la mer." },
+  { id: "marche-forain", titre: "Le marché forain", emoji: "🍍", niveau: "grands",
+    image: "/coloriages/marche-forain.png", vignette: "/coloriages/vignettes/marche-forain.webp",
+    legende: "L'étal du marché : ananas, mangues, bananes et le panier en vacoa." },
+  { id: "kaz-creole", titre: "La kaz créole", emoji: "🏠", niveau: "grands",
+    image: "/coloriages/kaz-creole.png", vignette: "/coloriages/vignettes/kaz-creole.webp",
+    legende: "La varangue, les lambrequins et les barreaux : la maison créole." },
+  { id: "case-mafate", titre: "La case à Mafate", emoji: "⛰️", niveau: "grands",
+    image: "/coloriages/case-mafate.png", vignette: "/coloriages/vignettes/case-mafate.webp",
+    legende: "Une petite case dans le cirque, avec le sentier et les remparts." },
+  { id: "cameleon", titre: "Le caméléon", emoji: "🐲", niveau: "grands",
+    image: "/coloriages/cameleon.png", vignette: "/coloriages/vignettes/cameleon.webp",
+    legende: "L'endormi, perché sur sa branche, la queue enroulée." },
   {
     id: "hibiscus", titre: "La fleur d'hibiscus", emoji: "🌺", vb: "0 0 300 300",
     zones: [
@@ -50,44 +73,6 @@ export const DESSINS: Dessin[] = [
       "M150 150 C145 165 155 175 150 150Z M140 150 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0",
       "M150 160 L160 290 L170 290 L158 160Z",
       "M162 230 C200 210 230 230 200 250 C185 255 170 245 162 230Z",
-    ],
-  },
-  {
-    id: "tortue", titre: "La tortue verte", emoji: "🐢", vb: "0 0 340 260",
-    zones: [
-      "M0 0 H340 V260 H0Z",
-      "M90 130 C90 60 250 60 250 130 C250 180 90 180 90 130Z",
-      "M250 120 C280 100 310 120 300 140 C290 160 260 150 250 140Z",
-      "M110 90 C80 50 50 60 60 80 C70 95 95 100 110 100Z",
-      "M110 170 C80 210 50 200 60 180 C70 165 95 160 110 160Z",
-      "M220 95 C240 60 265 70 258 88Z",
-      "M220 165 C240 200 265 190 258 172Z",
-      "M150 95 L190 95 L205 130 L190 165 L150 165 L135 130Z",
-    ],
-  },
-  {
-    id: "volcan", titre: "Le volcan", emoji: "🌋", vb: "0 0 360 280",
-    zones: [
-      "M0 0 H360 V280 H0Z",
-      "M20 280 L150 90 H210 L340 280Z",
-      "M150 90 C160 60 200 60 210 90Z",
-      "M172 92 C168 140 190 170 175 230 C200 200 205 150 190 92Z",
-      "M120 40 C130 15 165 20 160 45 C175 40 185 60 165 65 H120 C105 62 108 42 120 40Z",
-      "M0 250 H360 V280 H0Z",
-      "M290 40 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0",
-    ],
-  },
-  {
-    id: "pailleenqueue", titre: "Le paille-en-queue", emoji: "🕊️", vb: "0 0 360 260",
-    zones: [
-      "M0 0 H360 V260 H0Z",
-      "M120 130 C150 100 220 100 240 125 C220 150 150 155 120 130Z",
-      "M240 125 C255 112 275 115 278 128 C270 138 252 138 240 125Z",
-      "M278 128 L300 125 L280 133Z",
-      "M160 115 C140 60 110 40 90 50 C120 80 140 105 150 120Z",
-      "M180 140 C180 190 160 220 140 225 C160 190 165 165 170 140Z",
-      "M120 130 C80 150 40 200 20 240 L30 242 C55 205 90 160 125 136Z",
-      "M118 132 C90 160 70 210 62 250 L72 250 C82 212 100 168 124 138Z",
     ],
   },
 ];

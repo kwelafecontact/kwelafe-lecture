@@ -32,18 +32,30 @@ export default function Coloriage() {
     setFaits(f);
   }, [d]);
 
+  // La galerie est rangée en deux familles : les dessins simples, puis les dessins fouillés.
+  const rayon = (titre: string, sous: string, liste: Dessin[]) => liste.length === 0 ? null : (
+    <>
+      <div className="col-rayon"><b>{titre}</b><small>{sous}</small></div>
+      <div className="col-galerie">
+        {liste.map((x) => (
+          <button key={x.id} className="col-vignette" onClick={() => setD(x)}>
+            <span className="col-vignette-img">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.vignette || sourceDessin(x)} alt="" loading="lazy" />
+              {faits[x.id] && <span className="col-badge">Commencé ✓</span>}
+            </span>
+            <b>{x.titre}</b>
+            {x.legende && <small>{x.legende}</small>}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+
   if (!d) return (
-    <div className="col-galerie">
-      {DESSINS.map((x) => (
-        <button key={x.id} className="col-vignette" onClick={() => setD(x)}>
-          <span className="col-vignette-img">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sourceDessin(x)} alt="" loading="lazy" />
-            {faits[x.id] && <span className="col-badge">Commencé ✓</span>}
-          </span>
-          <b>{x.titre}</b>
-        </button>
-      ))}
+    <div className="col-rayons">
+      {rayon("Pour commencer", "De grandes zones, faciles à remplir", DESSINS.filter((x) => x.niveau !== "grands"))}
+      {rayon("Pour les grands", "Beaucoup de détails, on prend son temps", DESSINS.filter((x) => x.niveau === "grands"))}
     </div>
   );
 
