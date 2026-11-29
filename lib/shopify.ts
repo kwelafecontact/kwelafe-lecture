@@ -114,25 +114,31 @@ export type DroitsClient = {
   cadeaux: { commande: string; sku: string; quantite: number }[];
 };
 
+/** La requête du compte client. `lastPaymentStatus` n'est pas servi par toutes les versions
+ *  de l'API : on le demande, et on repart sans lui si Shopify le refuse. */
+const requeteClient = (avecPaiement: boolean) => `{
+  customer {
+    id firstName emailAddress { emailAddress }
+    subscriptionContracts(first: 20) { nodes { status${avecPaiement ? " lastPaymentStatus" : ""} } }
+    orders(first: 100, sortKey: PROCESSED_AT, reverse: true) {
+      nodes { id cancelledAt financialStatus lineItems(first: 50) { nodes { productId sku quantity } } }
+    }
+  }
+}`;
+
 /** Lit, avec le jeton du client lui-même, ses commandes payées et ses abonnements. */
 export async function droitsDepuisCompteClient(accessToken: string): Promise<DroitsClient> {
   const url = await urlGraphqlClient();
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: accessToken, "User-Agent": "KwelafeLecture/1.0", Origin: config.appUrl },
-    body: JSON.stringify({
-      query: `{
-        customer {
-          id firstName emailAddress { emailAddress }
-          subscriptionContracts(first: 20) { nodes { status } }
-          orders(first: 100, sortKey: PROCESSED_AT, reverse: true) {
-            nodes { id cancelledAt financialStatus lineItems(first: 50) { nodes { productId sku quantity } } }
-          }
-        }
-      }`,
-    }),
-  });
-  const j = await r.json();
+  const demander = async (avecPaiement: boolean) => {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: accessToken, "User-Agent": "KwelafeLecture/1.0", Origin: config.appUrl },
+      body: JSON.stringify({ query: requeteClient(avecPaiement) }),
+    });
+    return r.json();
+  };
+  let j = await demander(true);
+  if (!j?.data?.customer?.id) j = await demander(false); // repli si le champ de paiement est refusé
   const c = j?.data?.customer;
   if (!c?.id) throw new Error("Lecture du compte client impossible : " + JSON.stringify(j?.errors || j));
   const achats = new Set<string>();
@@ -144,7 +150,11 @@ export async function droitsDepuisCompteClient(accessToken: string): Promise<Dro
       if (l.sku && l.sku.startsWith("KW-BIB-CADEAU-")) cadeaux.push({ commande: o.id, sku: l.sku, quantite: l.quantity || 1 });
     }
   }
-  const abonne = (c.subscriptionContracts?.nodes || []).some((s: any) => s.status === "ACTIVE");
+  // Un contrat reste « actif » pendant que Shopify retente un paiement refusé (8 essais, environ
+  // une semaine). On ferme l'accès dès le premier échec, sans attendre la fin des relances.
+  const abonne = (c.subscriptionContracts?.nodes || []).some(
+    (s: { status?: string; lastPaymentStatus?: string | null }) => s.status === "ACTIVE" && s.lastPaymentStatus !== "FAILED"
+  );
   return { id: c.id, email: c.emailAddress?.emailAddress, prenom: c.firstName || "", achats: [...achats], abonne, cadeaux };
 }
 
