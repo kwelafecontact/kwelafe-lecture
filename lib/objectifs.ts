@@ -55,6 +55,17 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
       { champ: "coupes", libelle: "Attrape des bichiques sans rater la remontée", base: [20, 45, 80] },
     ],
   },
+  "cascade-pei-v2": {
+    trankil: [
+      { champ: "coupes", libelle: "Fais des alignements de fruits péi", base: [15, 35, 60] },
+      { champ: "precieux", libelle: "Libère des letchis précieux dans la grille", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Fais des points au bazar", base: [1500, 3500, 6000] },
+      { champ: "multi", libelle: "Enchaîne une grande cascade", base: [3, 4, 5], max: 9 },
+      { champ: "coupes", libelle: "Fais des alignements sans perdre tes cœurs", base: [20, 40, 70] },
+    ],
+  },
   "zardin-pei": {
     trankil: [
       { champ: "coupes", libelle: "Récolte cette semaine", base: [3, 6, 10] },
@@ -69,7 +80,7 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi" };
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "cascade-pei-v2": "Cascade Péi" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,
