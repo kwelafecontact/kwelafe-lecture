@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useModeActivite } from "@/lib/mode-activite";
 import BoutonEcouter from "./BoutonEcouter";
 import { useEffect } from "react";
 import { fx, preparerFx } from "@/lib/kwfx";
@@ -15,6 +16,7 @@ const ETAPES = [
 export default function FabriqueZistoir() {
   const [choix, setChoix] = useState<Choix[]>([]);
   const [page, setPage] = useState(0);
+  useModeActivite(choix.length > 0);
   const etape = choix.length;
   if (etape < 4) {
     const e = ETAPES[etape];

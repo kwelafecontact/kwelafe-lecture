@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useModeActivite } from "@/lib/mode-activite";
 import { fx, preparerFx } from "@/lib/kwfx";
 
 const IMAGES = [
@@ -22,6 +23,7 @@ export default function Puzzle() {
   const [sel, setSel] = useState<number | null>(null);
   const [coups, setCoups] = useState(0);
   const [ratio, setRatio] = useState(1);
+  useModeActivite(!!img);
   useEffect(() => { preparerFx({ theme: "lagon", public: "enfant" }); }, []);
   const fini = ordre.length > 0 && ordre.every((v, i) => v === i);
 
@@ -54,7 +56,7 @@ export default function Puzzle() {
   return (
     <div className="pz-zone">
       <p className="pz-aide">{fini ? `🎉 Bravo ! Puzzle fini en ${coups} coups.` : "Touche deux pièces pour les échanger."}</p>
-      <div className="pz-grille" style={{ gridTemplateColumns: `repeat(${taille}, 1fr)`, aspectRatio: String(ratio) }}>
+      <div className="pz-grille" style={{ gridTemplateColumns: `repeat(${taille}, 1fr)`, aspectRatio: String(ratio), ["--r" as any]: ratio }}>
         {ordre.map((piece, p) => {
           const x = piece % taille, y = Math.floor(piece / taille);
           return <button key={p} className={`pz-piece ${sel === p ? "sel" : ""} ${piece === p ? "bien" : ""}`} onClick={(e) => toucher(p, e)}

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DESSINS, PALETTE, sourceDessin, type Dessin } from "@/lib/coloriages";
 import { fx, preparerFx } from "@/lib/kwfx";
 import Ico from "./Ico";
+import { useModeActivite } from "@/lib/mode-activite";
 
 type Outil = "seau" | "pinceau" | "gomme";
 const LARGEUR_MAX = 1200;
@@ -61,6 +62,7 @@ function Atelier({ dessin, retour }: { dessin: Dessin; retour: () => void }) {
   const [taille, setTaille] = useState(18);
   const [nbAnnuler, setNbAnnuler] = useState(0);
   const [bravo, setBravo] = useState(false);
+  useModeActivite(true);
 
   // Chargement du dessin et de la peinture enregistrée
   useEffect(() => {

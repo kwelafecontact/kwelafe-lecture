@@ -1,6 +1,7 @@
 "use client";
 // Créole pour les enfants : une grande carte avec un dessin et un mot, trois grosses réponses. Pas de cœurs, que des encouragements.
 import { useEffect, useMemo, useState } from "react";
+import { useModeActivite } from "@/lib/mode-activite";
 import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
 import BarriereParentale from "./BarriereParentale";
@@ -35,6 +36,7 @@ export default function CreoleEnfant() {
   const [etoiles, setEtoiles] = useState(0);
   const [sens, setSens] = useState<"kr" | "fr">("kr");
   const [rates, setRates] = useState<string[]>([]);
+  useModeActivite(!!theme);
 
   const serie = useMemo(() => (theme ? melange(MOTS_ENFANTS.filter((m) => m.theme === theme)) : []), [theme]);
   const mot: MotEnfant | undefined = serie[i];

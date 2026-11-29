@@ -7,13 +7,14 @@ import { DOCS } from "@/lib/cartes-docs";
 import { fx, preparerFx } from "@/lib/kwfx";
 import BoutonEcouter from "./BoutonEcouter";
 import Ico from "./Ico";
+import { useModeActivite } from "@/lib/mode-activite";
 
 export default function SavoirsEnfants() {
   const [s, setS] = useState<Savoir | null>(null);
   const [i, setI] = useState(0);
   const [quiz, setQuiz] = useState(false);
   useEffect(() => { preparerFx({ theme: "reunion", public: "enfant" }); }, []);
-  useEffect(() => { if (s) window.scrollTo({ top: 0, behavior: "smooth" }); }, [s, i, quiz]);
+  useModeActivite(!!s);
 
   const ouvrir = (x: Savoir) => { setS(x); setI(0); setQuiz(false); };
 
@@ -52,8 +53,8 @@ export default function SavoirsEnfants() {
     </>
   );
 
-  const retour = <button className="col-retour doc-retour" onClick={() => setS(null)}>← Tous les thèmes</button>;
-  if (quiz) return <>{retour}<Quiz s={s} onFin={() => setS(null)} /></>;
+  const retour = <button className="col-retour doc-retour" onClick={() => setS(null)}>← Thèmes</button>;
+  if (quiz) return <div className="doc-lecture" style={{ ["--c" as any]: s.couleur }}><div className="doc-haut">{retour}<span>{s.titre}</span></div><Quiz s={s} onFin={() => setS(null)} /></div>;
 
   const f = s.fiches[i];
   const der = i >= s.fiches.length - 1;
@@ -69,9 +70,9 @@ export default function SavoirsEnfants() {
   // Carte documentaire avec photo
   if (f.photo) return (
     <div className="doc-lecture" style={{ ["--c" as any]: s.couleur }}>
-      {retour}
       <div className="doc-haut">
-        <span>{s.titre}</span>
+        {retour}
+        <span className="doc-nom">{s.titre}</span>
         <span className="doc-points" aria-label={`Carte ${i + 1} sur ${s.fiches.length}`}>
           {s.fiches.map((_, k) => <i key={k} className={k === i ? "on" : k < i ? "vu" : ""} />)}
         </span>
@@ -96,8 +97,7 @@ export default function SavoirsEnfants() {
   // Petite fiche à emoji
   return (
     <div className="sv-fiche" style={{ ["--c" as any]: s.couleur }}>
-      {retour}
-      <div className="sv-haut"><span>{s.emoji} {s.titre}</span><span>{i + 1} / {s.fiches.length}</span></div>
+      <div className="sv-haut">{retour}<span>{s.emoji} {s.titre}</span><span>{i + 1} / {s.fiches.length}</span></div>
       <div className="sv-carte">
         <div className="sv-emoji">{f.emoji}</div>
         <h2>{f.titre}</h2>
