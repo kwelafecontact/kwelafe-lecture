@@ -18,6 +18,9 @@ import { tous } from "@/lib/cf";
 import { UNIVERS } from "@/lib/config";
 import { tousLesLivres } from "@/lib/donnees";
 import Ico from "@/components/Ico";
+import { mesureJeux } from "@/lib/activite";
+import { JEUX_3D } from "@/lib/jeux/jeux3d";
+import { CATALOGUE } from "@/lib/jeux/catalogue";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +35,8 @@ export default async function Admin() {
   // Tableau de bord : fréquentation réelle, sans traqueur extérieur
   const un = async <T,>(sql: string): Promise<T | null> => ((await tousSql<T>(sql).catch(() => [])) || [])[0] ?? null;
   const il_y_a = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const jeux = await mesureJeux().catch(() => null);
+  const nomJeu = (id: string) => JEUX_3D.find((j) => j.id === id)?.titre || CATALOGUE.find((j) => j.id === id)?.titre || id;
   const mesure = {
     installations: (await un<{ n: number }>("SELECT COUNT(*) AS n FROM installations"))?.n ?? 0,
     installations7: (await un<{ n: number }>(`SELECT COUNT(*) AS n FROM installations WHERE premiere_fois >= '${il_y_a(7)}'`))?.n ?? 0,
@@ -87,6 +92,35 @@ export default async function Admin() {
             Un appareil compte une fois par jour. Sur iPhone et iPad, Safari ne prévient pas d'une installation : elle apparaît au premier lancement depuis l'écran d'accueil.
           </p>
         </section>
+
+        {jeux && (
+          <section className="panneau" id="mesure-jeux">
+            <h2>🎮 Les jeux : est-ce que les joueurs reviennent ?</h2>
+            <div className="tb-stats">
+              <div><b>{jeux.joueursJour}</b><span>joueurs aujourd'hui</span></div>
+              <div><b>{jeux.joueurs7}</b><span>joueurs sur 7 jours</span></div>
+              <div><b>{jeux.parties7}</b><span>parties sur 7 jours</span></div>
+              <div><b>{jeux.partiesParVisite}</b><span>parties par joueur et par jour</span></div>
+              <div><b>{jeux.j1.pct === null ? "…" : `${jeux.j1.pct} %`}</b><span>reviennent le lendemain{jeux.j1.total ? ` (sur ${jeux.j1.total})` : ""}</span></div>
+              <div><b>{jeux.j7.pct === null ? "…" : `${jeux.j7.pct} %`}</b><span>reviennent 7 jours après{jeux.j7.total ? ` (sur ${jeux.j7.total})` : ""}</span></div>
+            </div>
+            {jeux.parJeu.length > 0 && (
+              <table className="tb-jours">
+                <thead><tr><th>Jeu (7 jours)</th><th>Parties</th><th>Joueurs</th></tr></thead>
+                <tbody>{jeux.parJeu.map((j) => <tr key={j.jeu}><td>{nomJeu(j.jeu)}</td><td>{j.parties}</td><td>{j.joueurs}</td></tr>)}</tbody>
+              </table>
+            )}
+            {jeux.parJour.length > 0 && (
+              <table className="tb-jours">
+                <thead><tr><th>Jour</th><th>Joueurs</th><th>Parties</th></tr></thead>
+                <tbody>{jeux.parJour.map((j) => <tr key={j.jour}><td>{j.jour.slice(8, 10)}/{j.jour.slice(5, 7)}</td><td>{j.joueurs}</td><td>{j.parties}</td></tr>)}</tbody>
+              </table>
+            )}
+            <p className="texte-doux" style={{ marginTop: 10, fontSize: 13 }}>
+              Comptage depuis le 29/11/2026. Le retour au lendemain se lit après 2 jours, le retour à 7 jours après une semaine. Repère courant pour un jeu mobile : 30 à 40 % le lendemain, 10 à 15 % à 7 jours.
+            </p>
+          </section>
+        )}
 
         <section className="panneau" id="mot-du-mois">
           <h2>💬 Le mot du mois (affiché en haut de l'accueil)</h2>

@@ -4,6 +4,7 @@
 import { premier, executer } from "./cf";
 import type { Session } from "./session";
 import { jourReunion } from "./jour";
+import { noterPartie } from "./activite";
 import { etatSaison, ajouterPointsSaison } from "./saisons";
 import { etatPousse, recolterPousse } from "./pousses";
 import { evaluerPartie, objectifsDuJeu, lireMode, JEUX_OBJECTIFS } from "./objectifs";
@@ -18,6 +19,8 @@ const MAX_PAR_PARTIE = 30;
 const GAIN_MISSION = 10;
 const BONUS_TROIS_MISSIONS = 15;
 const JOKERS_MAX = 2;
+/** Un nouveau joueur commence avec 2 jours cyclone : un oubli ne fait jamais perdre sa série. */
+const JOKERS_DEPART = 2;
 export { jourReunion };
 const BONUS_ERUPTION = 25;     // tous les 7 jours de suite, le petit volcan entre en éruption
 
@@ -86,7 +89,7 @@ async function preparer() {
 async function lire(cid: string): Promise<{ l: Ligne; av: Avancement }> {
   await preparer();
   const l = (await premier<Ligne>("SELECT * FROM letchis WHERE client_id = ?", cid)) ||
-    { client_id: cid, solde: 0, total: 0, serie: 0, meilleure_serie: 0, dernier_jour: null, jokers: 0, jour: null, gagne_jour: 0, bertel_jour: null, missions: "{}" };
+    { client_id: cid, solde: 0, total: 0, serie: 0, meilleure_serie: 0, dernier_jour: null, jokers: JOKERS_DEPART, jour: null, gagne_jour: 0, bertel_jour: null, missions: "{}" };
   const aujourdhui = jourReunion();
   let av = vide();
   if (l.jour === aujourdhui) { try { av = { ...vide(), ...JSON.parse(l.missions || "{}") }; } catch { /* avancement illisible : on repart de zéro */ } }
@@ -110,7 +113,7 @@ function serieAffichee(l: Ligne): number {
   if (!l.dernier_jour) return 0;
   const ecart = numeroJour(jourReunion()) - numeroJour(l.dernier_jour);
   if (ecart <= 1) return l.serie;
-  if (ecart === 2 && l.jokers > 0) return l.serie;
+  if (ecart - 1 <= l.jokers) return l.serie; // jours manqués couverts par les jours cyclone
   return 0;
 }
 
@@ -121,7 +124,7 @@ function avancerSerie(l: Ligne): { bonus: number; cyclone: boolean; jokerGagne: 
   const ecart = l.dernier_jour ? numeroJour(aujourdhui) - numeroJour(l.dernier_jour) : 99;
   let cyclone = false;
   if (ecart === 1) l.serie += 1;
-  else if (ecart === 2 && l.jokers > 0) { l.jokers -= 1; l.serie += 1; cyclone = true; }
+  else if (ecart - 1 <= l.jokers) { l.jokers -= ecart - 1; l.serie += 1; cyclone = true; }
   else l.serie = 1;
   l.dernier_jour = aujourdhui;
   l.meilleure_serie = Math.max(l.meilleure_serie, l.serie);
@@ -201,6 +204,7 @@ export async function partieLetchis(session: Session, corps: { jeu?: unknown; mo
   const total = partie + premiere + serie.bonus + reussies.length * GAIN_MISSION + bonusMissions + gainObjectif + saison.gain + (pousse?.gain || 0);
   crediter(l, total);
   await ecrire(l, av);
+  await noterPartie(session.cid, String(corps.jeu));
   return {
     actif: true as const,
     gains: { partie, premiere, serie: serie.bonus - serie.eruption, eruption: serie.eruption, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },

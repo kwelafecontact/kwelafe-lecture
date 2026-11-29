@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { lireSession } from "@/lib/session";
+import { noterPartie } from "@/lib/activite";
 import { executer, premier } from "@/lib/cf";
 import { IDS_JEUX } from "@/lib/jeux/catalogue";
 import { JEUX_2D_ETOILES, sommeEtoiles, etoilesTotales, communesDebloquees, tourPour, COMMUNES, GAIN_ETOILE_2D, GAIN_COMMUNE_TOUR } from "@/lib/objectifs";
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
      ON CONFLICT(client_id, jeu) DO UPDATE SET record = MAX(record, excluded.record), parties = parties + 1, donnees = excluded.donnees, maj = excluded.maj`,
     session.cid, jeu, score, donnees, new Date().toISOString()
   );
+  await noterPartie(session.cid, jeu);
   const r = await premier<{ record: number; parties: number }>("SELECT record, parties FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu);
   let tour = null;
   if (compteEtoiles) {
