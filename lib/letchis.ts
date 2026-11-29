@@ -5,9 +5,9 @@ import { premier, executer } from "./cf";
 import type { Session } from "./session";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
-export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2"]);
+export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei"]);
 /** Les scores n'ont pas la même échelle d'un jeu à l'autre : on les ramène à celle de Koup Koup. */
-const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3 };
+const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3, "zardin-pei": 1.2 };
 
 const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
 const MAX_PAR_PARTIE = 30;
