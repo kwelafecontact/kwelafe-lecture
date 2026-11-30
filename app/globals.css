@@ -1893,11 +1893,12 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .kal-carte p.kal-sous{color:#5a5a5a;font-style:italic}
 .kal-reponse{background:#f3f8f3;border-radius:14px;padding:12px 14px;margin:10px 0 14px;font-weight:600;color:#254b3d}
 .kal-voir{display:inline-block;margin:6px 0 14px}
-.bandeau-noel{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1b2a4a,#254b3d);color:#fff;border-radius:20px;padding:14px 18px;margin:0 0 22px;text-decoration:none;box-shadow:0 10px 26px rgba(27,42,74,.18)}
-.bandeau-noel .bn-num{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#c8361d;display:grid;place-items:center;font-size:22px;font-weight:900}
+.bandeau-noel{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1b2a4a,#254b3d);color:#fff;border-radius:16px;padding:8px 12px;margin:0 0 14px;text-decoration:none;box-shadow:0 10px 26px rgba(27,42,74,.18)}
+.bandeau-noel .bn-num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#c8361d;display:grid;place-items:center;font-size:17px;font-weight:900}
 .bandeau-noel span:nth-child(2){display:flex;flex-direction:column;flex:1}
-.bandeau-noel b{font-size:18px}
-.bandeau-noel small{opacity:.88;font-size:13.5px}
+.bandeau-noel b{font-size:15px;line-height:1.2}
+.bandeau-noel small{opacity:.88;font-size:12px;line-height:1.25}
+.bandeau-noel svg{flex:0 0 auto;width:22px;height:22px}
 
 /* ===== Mon tour de l'île (étoiles des objectifs de niveau) ===== */
 .tour-tete { padding: 18px 18px 22px; border-radius: var(--rayon-grand); color: #fff; margin-bottom: 16px; box-shadow: var(--ombre-haute);
