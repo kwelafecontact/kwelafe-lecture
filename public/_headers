@@ -1,0 +1,6 @@
+# En-têtes des fichiers servis tels quels par Cloudflare, qui ne passent pas par Next.
+# Les polices du mode dys doivent être lisibles depuis les pages de livre : elles s'affichent
+# dans une iframe isolée, qui compte comme une autre origine.
+/polices/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
