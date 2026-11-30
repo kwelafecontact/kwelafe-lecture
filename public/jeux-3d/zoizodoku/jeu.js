@@ -5,6 +5,8 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, textureOuRepli, melanger, protegerZones, surAppui, attendre } from '../commun/kwelafe.js';
 import { texPlanches, ombrer, bruit2 } from '../commun/decor.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 
 // ---------- Les six oiseaux (noms usuels à La Réunion) ----------
 const OISEAUX = [
@@ -90,9 +92,9 @@ const monde = creerMonde({
   ombre: { taille: 10 }, intensiteEnv: 0.6, exposition: 0.9,
   brouillard: { couleur: 0xa9c4b4, pres: 18, loin: 70 },
   cadrer(cam, ratio) {
-    const dist = ratio < 1 ? Math.max(11, 10.6 / ratio) : 12.5;
+    const dist = ratio < 1 ? Math.max(11, 10.6 / ratio) : 15.5;
     cam.position.set(0, HAUT_PLATEAU + 1.2, dist);
-    cam.lookAt(0, HAUT_PLATEAU - (ratio < 1 ? 0.5 : 0.2), 0);
+    cam.lookAt(0, HAUT_PLATEAU - (ratio < 1 ? 0.5 : 0.35), 0);
   },
 });
 const { scene } = monde;
@@ -122,6 +124,7 @@ const posCase = (c, r) => new THREE.Vector3((c - 2.5) * CASE + (c >= 3 ? 0.08 : 
 // ---------- KwFX : le directeur d'effets (plumes, lumière, messages, record, défi du jour) ----------
 // Le jeu dit seulement ce qui se passe ; KwFX décide des effets. Ambiance calme (mode « trankil »), jamais de pression.
 let fx = null, score = 0, serieOk = 0, presqueFait = false, indicesUtilises = 0;
+let statsPartie = { coupes: 0, multi: 0, precieux: 0 }, apparus = 0; // chiffres de la grille pour les objectifs et les letchis
 function ecran(c, r, h = 0.3) {
   const v = plateau.localToWorld(posCase(c, r).setY(h)).project(monde.camera);
   return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
@@ -203,6 +206,7 @@ function nouvellePartie() {
   const p = genererPuzzle(indices);
   sol = p.sol; grille = p.depart; jetons = Array.from({ length: 6 }, () => new Array(6).fill(null));
   erreurs = 0; indicesRestants = 3; chrono = 0; fini = false;
+  statsPartie = { coupes: 0, multi: 0, precieux: 0 }; apparus = 0; if (typeof retirerLetchi === 'function') retirerLetchi();
   score = 0; serieOk = 0; presqueFait = false; indicesUtilises = 0;
   for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] >= 0) {
     const j = poserJeton(c, r, grille[r][c], true);
@@ -247,6 +251,7 @@ function montrerConflits(c, r, v) {
 }
 
 monde.renderer.domElement.addEventListener('pointerdown', e => {
+  if (touchePrecieux(e)) return;
   const hit = monde.toucher(e, tuiles.concat(jetons ? jetons.flat().filter(Boolean) : []));
   if (!hit) return;
   let o = hit.object; while (o && !o.userData.cellule && o.parent) o = o.parent;
@@ -295,8 +300,10 @@ function jouer(v, parIndice = false) {
   if (base) pointsPlus(base * mult);
   if (d && d.pepite) { pointsPlus(25); ui.bulle('Pépite ! +25', '#FFD23F'); }
   if (d && d.objet) setTimeout(() => ui.bulle(`Objet rare : ${d.objet.nom || d.objet}`, '#FFE9A8'), 900);
+  if (!parIndice) statsPartie.coupes++;
   verifierGroupes(c, r);
   if (compter(v) === 6) oiseauComplet(v);
+  tenterLetchi();
   const restantes = grille.flat().filter(x => x < 0).length;
   if (restantes === 0) victoire();
   else {
@@ -327,6 +334,7 @@ function verifierGroupes(c, r) {
   for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) bloc.push([c0 + k, r0 + i]);
   if (bloc.every(([x, y]) => grille[y][x] >= 0)) vagues.push(bloc);
   if (!vagues.length) return;
+  statsPartie.multi = Math.max(statsPartie.multi, vagues.length);
   son.combo(vagues.length * 2);
   if (vagues.length > 1) ui.bulle(`Combo x${vagues.length} !`);
   const centre = ecran(c, r);
@@ -370,7 +378,8 @@ async function victoire() {
     if (bilan.defi && bilan.defi.nouveau) extra += `<br>Défi du jour réussi : ${bilan.defi.texte}`;
     if (bilan.collection) extra += `<br>Collection d'objets rares péi : ${bilan.collection.obtenus}/${bilan.collection.total}`;
   }
-  await ui.ecran({ titre: 'Bravo !', sousTitre: `Grille ${niveau - 1} en ${Math.floor(temps / 60)} min ${temps % 60} s`, etoiles, info: `<b>${oiseau.nom}</b> (<i>${oiseau.latin}</i>) : ${oiseau.info}${extra}`, boutons: [{ id: 'ok', texte: 'Grille suivante' }] });
+  const carteFin = ui.ecran({ titre: 'Bravo !', sousTitre: `Grille ${niveau - 1} en ${Math.floor(temps / 60)} min ${temps % 60} s`, etoiles, info: `<b>${oiseau.nom}</b> (<i>${oiseau.latin}</i>) : ${oiseau.info}${extra}`, boutons: [{ id: 'ok', texte: 'Grille suivante' }] });
+  gainsLetchis(); await carteFin;
   // l'envol de paille-en-queue : la nouvelle grille se prépare pendant la transition
   if (fx) { try { fx.evenement('niveau', { niveau, transition: 'pailleenqueue', onMilieu: nouvellePartie }); return; } catch (e) { /* repli */ } }
   nouvellePartie();
@@ -379,7 +388,8 @@ async function defaite() {
   fini = true;
   E('defaite', { x: innerWidth / 2, y: innerHeight * 0.4 });
   try { if (fx) fx.finPartie(score); } catch (e) { /* rien */ }
-  await ui.ecran({ titre: 'Trois erreurs…', texte: 'Les oiseaux se sont envolés ! Ce n’est pas grave : regarde bien chaque ligne, chaque colonne et chaque bloc, et réessaie.', boutons: [{ id: 'ok', texte: 'Nouvelle grille' }] });
+  const carteFin = ui.ecran({ titre: 'Trois erreurs…', texte: 'Les oiseaux se sont envolés ! Ce n’est pas grave : regarde bien chaque ligne, chaque colonne et chaque bloc, et réessaie.', boutons: [{ id: 'ok', texte: 'Nouvelle grille' }] });
+  gainsLetchis(); await carteFin;
   nouvellePartie();
 }
 
@@ -416,7 +426,6 @@ const boutonIndice = ui.el('button', 'k-indice zone-interactive', 'Indice');
 surAppui(boutonIndice, indice);
 document.body.appendChild(boutonIndice);
 protegerZones();
-son.ambiance('foret');
 // KwFX : thème « oiseaux », ambiance calme (« trankil »), enfants ; plumes qui flottent, sons ElevenLabs seulement pour les moments forts
 fx = window.KwFX ? KwFX.init({
   theme: 'oiseaux', public: 'enfant', mode: 'trankil', support: 'web', manga: 1, jeu: 'zoizodoku',
@@ -478,6 +487,100 @@ monde.chaque(dt => {
     changerMeteo(k === meteoIdx ? (meteoIdx + 1) % METEOS_JEU.length : k);
   }
 });
+
+// ---------- Sons : bruitages du letchi et ambiance de sous-bois (jardin, musique douce) ----------
+const PETIT = innerWidth < 700, PAYSAGE = () => innerWidth > innerHeight * 1.15;
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+const tampons = {};
+['diamant', 'absorbe', 'aspire', 'tink'].forEach(n => fetch(`sons/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => actx.decodeAudioData(b, ok, ko))).then(d => { tampons[n] = d; }).catch(() => {}));
+function sfx(nom, vol = 0.8, vitesse = 1) {
+  if (!son.actif() || !tampons[nom]) return;
+  try { if (actx.state === 'suspended') actx.resume(); const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = tampons[nom]; s.playbackRate.value = vitesse; g.gain.value = vol; s.connect(g).connect(actx.destination); s.start(); } catch (e) { /* rien */ }
+}
+const boucles = ['jardin', 'musique-calme'].map(n => {
+  const a = new Audio(`sons/${n}.mp3`); a.loop = true; a.preload = 'auto';
+  const g = actx.createGain(); g.gain.value = 0;
+  try { actx.createMediaElementSource(a).connect(g).connect(actx.destination); } catch (e) { /* repli : volume direct */ }
+  return { a, g };
+});
+// volumes [jardin, musique] selon le temps : le jardin s'efface sous la pluie, la musique reste très douce
+const VOLUMES_TEMPS = [[0.55, 0.22], [0.42, 0.22], [0.3, 0.24], [0.1, 0.16], [0, 0.1]];
+let ambianceOn = false;
+function demarrerAmbiance() {
+  try { if (actx.state === 'suspended') actx.resume(); } catch (e) { /* rien */ }
+  if (ambianceOn) return; ambianceOn = true;
+  boucles.forEach(({ a }) => a.play().catch(() => { ambianceOn = false; }));
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(t => addEventListener(t, demarrerAmbiance, { capture: true, passive: true }));
+let feuilleT = 4;
+monde.chaque(dt => {
+  const v = VOLUMES_TEMPS[meteoIdx] || VOLUMES_TEMPS[0], actif = ambianceOn && son.actif();
+  boucles.forEach(({ g }, i) => { g.gain.value += ((actif ? v[i] : 0) - g.gain.value) * Math.min(1, dt * 1.5); });
+  // feuilles de sous-bois qui descendent doucement quand il ne pleut pas
+  feuilleT -= dt;
+  if (feuilleT <= 0) { feuilleT = 6 + Math.random() * 5; if (meteoIdx <= 2 && !fini) J('feuilles', { x: innerWidth * (0.15 + Math.random() * 0.7), y: innerHeight * 0.08, intensite: 0.3 }); }
+});
+
+// ---------- Letchis précieux : un letchi de rubis apparaît dans la forêt, un toucher le brise ----------
+const envBijoutier = environnementBijoutier(THREE, monde.renderer);
+const boiteGains = document.createElement('div'); // le module y range l'écran des gains ; on le déplace dans la carte de fin
+const lt = brancherLetchis({
+  jeu: 'zoizodoku', THREE, camera: monde.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: boiteGains, mode: 'trankil',
+  tic: (n, total) => sfx('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => sfx(n === 'absorbe' ? 'absorbe' : 'aspire', n === 'absorbe' ? 1 : 0.85, 1),
+  etoiles: (x, y) => J('etoiles', { x, y, intensite: 0.6 }),
+});
+const boxLt = boiteGains.firstElementChild;
+const stylePre = document.createElement('style');
+stylePre.textContent = `.k-titre{display:none}#ltObjectif{top:auto!important;bottom:20.5vh;z-index:12}#ltPousse{display:none!important}@media (min-aspect-ratio:23/20){#ltObjectif{bottom:auto!important;top:calc(max(18px,env(safe-area-inset-top)) + 178px)!important;left:calc(var(--marge) + 10px)!important;transform:none!important;max-width:250px;white-space:normal;border-radius:16px;flex-wrap:wrap}}#ltGains{width:auto!important;max-width:100%;box-sizing:border-box;margin-top:10px}.k-carte .k-boutons{position:sticky;bottom:-24px;margin-top:10px;padding:12px 0 2px;background:linear-gradient(rgba(12,26,62,0),rgba(12,26,62,.97) 35%)}`;
+document.head.appendChild(stylePre);
+let lp = null; const brisures = [];
+function pointMonde(x, y, z) {
+  const v = new THREE.Vector3(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(monde.camera).sub(monde.camera.position).normalize();
+  return monde.camera.position.clone().addScaledVector(v, (z - monde.camera.position.z) / v.z);
+}
+function retirerLetchi() { if (lp) { lp.obj.liberer(); lp = null; } }
+function tenterLetchi() {
+  if (fini || lp || apparus >= 2) return;
+  if (apparus === 0 ? statsPartie.coupes >= 4 : (statsPartie.coupes >= 10 && Math.random() < 0.08)) {
+    apparus++;
+    const obj = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
+    obj.objet.scale.setScalar(0.01); scene.add(obj.objet);
+    lp = { obj, t: 0 };
+    sfx('tink', 0.5, 1.4); ui.bulle('Un letchi précieux !', '#ffb0cc');
+    J('etoiles', { x: innerWidth * (PAYSAGE() ? 0.17 : 0.5), y: innerHeight * (PAYSAGE() ? 0.5 : 0.72), intensite: 0.5 });
+  }
+}
+function touchePrecieux(e) {
+  if (!lp || lp.t < 0.3 || fini) return false;
+  const q = monde.versEcran(lp.obj.objet.position);
+  if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 56) return false;
+  const pos = lp.obj.objet.position.clone();
+  retirerLetchi();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.6, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
+  statsPartie.precieux++; sfx('diamant', 0.9, 1);
+  ui.bulle('Letchi précieux ! +3', '#ffb0cc'); pointsPlus(30);
+  return true;
+}
+monde.chaque(dt => {
+  if (lp) {
+    lp.t += dt;
+    const apparition = lp.t < 0.5 ? ease.rebond(lp.t / 0.5) : 1, depart = lp.t > 11 ? Math.max(0, 1 - (lp.t - 11) / 0.8) : 1;
+    lp.obj.objet.scale.setScalar(Math.max(0.01, 0.55 * apparition * depart));
+    lp.obj.objet.position.copy(pointMonde(innerWidth * (PAYSAGE() ? 0.17 : 0.5) + Math.sin(lp.t * 1.3) * 26, innerHeight * (PAYSAGE() ? 0.5 : 0.715) + Math.sin(lp.t * 2) * 5, 0.9));
+    lp.obj.maj(dt);
+    if (lp.t > 11.8) retirerLetchi();
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+});
+// écran de fin : le module y range les gains de letchis, puis envoie la partie au serveur
+function gainsLetchis() {
+  retirerLetchi();
+  const carte = ui.voile.querySelector('.k-carte'), box = boxLt;
+  if (carte && box) carte.insertBefore(box, carte.querySelector('.k-boutons'));
+  lt.envoyerPartie({ score, coupes: statsPartie.coupes, precieux: statsPartie.precieux, multi: statsPartie.multi });
+}
+
 nouvellePartie();
 ui.chargementFini();
 ui.ecran({
