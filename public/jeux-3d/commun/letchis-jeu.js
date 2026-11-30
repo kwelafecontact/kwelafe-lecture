@@ -168,7 +168,7 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
   /** Centre de l'onglet à l'écran (pour envoyer des éclats vers lui). */
   const positionOnglet = () => { if (!p.classList.contains('on')) return null; const r = (p.querySelector('img') || p).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
-  return { pret, retourVersCompteur, gagnerVisuel, positionOnglet, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte,
+  return { pret, boite: box, retourVersCompteur, gagnerVisuel, positionOnglet, envoyerPartie, cacherGains: () => box.classList.remove('on'), actif: () => !!etat && !etat.horsCompte,
     /** Le joueur a choisi « trankil » ou « probleme » : la pastille montre l'objectif de cette piste. */
     mode: m => ob.maj(null, m), objectifs: ob };
 }

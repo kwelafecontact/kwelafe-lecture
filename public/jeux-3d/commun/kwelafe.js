@@ -708,3 +708,33 @@ export function melanger(t) { for (let i = t.length - 1; i > 0; i--) { const j =
     return ecran.call(this, o);
   };
 })();
+
+// ---------------------------------------------------------------------
+// 10. Letchis précieux et étoiles pour les jeux à écrans d'étoiles (Kar péi, Pixel péi, Tang i kour…)
+// Même système que Koup Koup et Cascade Péi : compteur en haut, gains en fin de partie, étoiles du tour de l'île.
+// Ces jeux envoient leurs étoiles (1 à 3) ; le serveur calcule les letchis et garde les plafonds par jour.
+// ---------------------------------------------------------------------
+const JEUX_LETCHIS_ETOILES = new Set(['kar-pei', 'mot-pei', 'pixel-pei', 'kaz-gramoun', 'route-littoral', 'tang-i-kour', 'apres-cyclone', 'blocs-de-kaz']);
+(function brancherLetchisEtoiles() {
+  if (!JEUX_LETCHIS_ETOILES.has(nomJeuCommun())) return;
+  let lt = null;
+  import('./letchis-jeu.js').then(m => {
+    if (window.__ltBranche) return;           // le jeu a déjà son propre branchement
+    document.body.classList.add('kw-lt-auto');
+    lt = m.brancherLetchis({ jeu: nomJeuCommun(), THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: null, mode: 'probleme' });
+  }).catch(() => { /* hors connexion : le jeu marche sans les letchis */ });
+  const ecran = ui.ecran;
+  ui.ecran = function (o) {
+    const r = ecran.call(this, o);
+    if (o && o.etoiles > 0 && lt) {
+      const e = o.etoiles | 0;
+      lt.pret.then(() => {
+        const carte = document.querySelector('.k-voile .k-carte'), boite = lt.boite;
+        if (carte && boite) carte.insertBefore(boite, carte.querySelector('.k-boutons'));
+        return lt.envoyerPartie({ score: e * 60, coupes: e, precieux: 0, multi: 0 });
+      }).catch(() => { /* rien */ });
+    }
+    return r;
+  };
+})();
+function nomJeuCommun() { return location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || ''; }
