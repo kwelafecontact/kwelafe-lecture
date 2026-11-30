@@ -4,6 +4,9 @@
 // Lis la devinette et touche le bon objet de La Réunion avant la fin du temps.
 // Les devinettes sont écrites en français par Kwélafé (ce ne sont pas des
 // sirandanes traditionnelles).
+// Les effets, sons, séries et récompenses sont gérés par le moteur KwFX.
+// Deux modes : « Mi vé zoué trankil » (temps large, effets doux) et
+// « Mi rode problèm » (temps court qui diminue, les socles changent de place).
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, melanger, attendre, protegerZones } from '../commun/kwelafe.js';
 import * as D from '../commun/decor.js';
@@ -56,7 +59,6 @@ const OBJETS = {
     info: 'La Rivière des Galets se jette dans la mer près du Port.' },
 };
 const CLES = Object.keys(OBJETS);
-const TEMPS = 15;
 const socles = [];
 
 const monde = creerMonde({
@@ -97,24 +99,89 @@ function disposer(portrait) {
   });
 }
 
+// ---------- Modes ----------
+const MODES = {
+  trankil: { nom: 'Mi vé zoué trankil', temps: 22, mini: 22, vies: 5, mult: 1, bonus: 0, change: 99 },
+  probleme: { nom: 'Mi rode problèm', temps: 12, mini: 7, vies: 3, mult: 1.5, bonus: 1.5, change: 3 },
+};
+let mode = stock.lire('kosa-mode', 'trankil'); if (!MODES[mode]) mode = 'trankil';
+const M = () => MODES[mode];
+
+// Une petite fête propre à chaque objet quand on le trouve
+const FETE = {
+  letchi: ['etoiles', '#e0314b'], payanke: ['plumes'], piton: ['eruption'], kaz: ['poussiereOr'], canne: ['feuilles'],
+  tangue: ['poussiere'], cocotier: ['feuilles'], kar: ['fumee'], flamboyant: ['petales'], vanille: ['poussiereOr'],
+  ananas: ['jus', '#f2c230'], piment: ['feu'], chouchou: ['feuilles'], tectec: ['plumes'], galet: ['bulles'],
+};
+
+// ---------- Effets KwFX ----------
+let fx = null;
+function E(type, opts) { if (!fx) return null; try { fx.regler({ sons: son.actif() }); return fx.evenement(type, opts); } catch (e) { return null; } }
+function J(nom, opts) { if (fx) try { fx.joue(nom, opts); } catch (e) { /* rien */ } }
+const ecran = v => monde.versEcran(v);
+const posSocle = (i, y = 1.3) => ecran(socles[i].g.position.clone().setY(y));
+function demarrerFx() {
+  if (!window.KwFX) return;
+  if (fx) { try { fx.regler({ mode }); } catch (e) { /* rien */ } return; }
+  try {
+    fx = KwFX.init({
+      theme: 'reunion', public: 'enfant', mode, support: 'web', manga: 1, jeu: 'kosa-in-shoz',
+      secousses: false, ambiance: false,
+      sons: true, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['pepite', 'niveau', 'record', 'presque', 'victoire', 'defaite'],
+      messages: true, messagesTypes: ['serie', 'record'], echelleMessages: 0.6, hautMessages: '24%',
+      cibleScore: ui.valeurs.score, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
+    });
+    if (fx && fx.calque) fx.calque.style.zIndex = '5';
+  } catch (e) { fx = null; }
+}
+function pointsPlus(n) {
+  score += Math.round(n);
+  if (ui.valeurs.score && fx) { try { fx.compteur(ui.valeurs.score, score); return; } catch (e) { /* repli */ } }
+  ui.maj('score', score);
+}
+
 // ---------- Carte de devinette ----------
 const style = document.createElement('style');
-style.textContent = `.devinette{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(max(18px,env(safe-area-inset-top)) + 124px);width:min(560px,calc(100% - 2*var(--marge) - 20px));background:rgba(255,250,236,.96);color:#2b1a0c;border-radius:22px;padding:14px 18px 16px;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+style.textContent = `.devinette{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(max(18px,env(safe-area-inset-top)) + 146px);width:min(560px,calc(100% - 2*var(--marge) - 20px));background:rgba(255,250,236,.96);color:#2b1a0c;border-radius:22px;padding:14px 18px 16px;box-shadow:0 12px 30px rgba(0,0,0,.3);transition:box-shadow .2s}
 .devinette b{display:block;font:800 22px var(--titre);color:#c0392b;margin-bottom:2px}.devinette p{margin:0;font:700 16px/1.45 var(--corps)}
-.temps{height:8px;border-radius:9px;background:rgba(0,0,0,.1);margin-top:10px;overflow:hidden}.temps div{height:100%;background:linear-gradient(90deg,#2fa84f,#ffc928,#e8402a);background-size:300% 100%;border-radius:9px}`;
+.devinette.bon{box-shadow:0 0 0 3px #5fd16a,0 0 34px rgba(95,209,106,.7)}.devinette.mauvais{box-shadow:0 0 0 3px #ff8a80,0 0 30px rgba(255,100,90,.55)}
+.devinette.urgent{animation:kzUrgent .5s ease-in-out infinite alternate}
+@keyframes kzUrgent{to{transform:translateX(-50%) scale(1.025)}}
+.temps{height:8px;border-radius:9px;background:rgba(0,0,0,.1);margin-top:10px;overflow:hidden}.temps div{height:100%;background:linear-gradient(90deg,#2fa84f,#ffc928,#e8402a);background-size:300% 100%;border-radius:9px}
+.kz-niveau{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(max(18px,env(safe-area-inset-top)) + 116px);font:800 13px var(--corps);color:#fff;background:rgba(20,40,60,.7);padding:2px 12px;border-radius:99px;pointer-events:none;white-space:nowrap}
+body.urgence::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9;box-shadow:inset 0 0 130px rgba(232,64,42,.6);animation:kzPouls .5s ease-in-out infinite alternate}
+@keyframes kzPouls{from{opacity:.35}to{opacity:1}}`;
 document.head.appendChild(style);
 const carte = ui.el('div', 'devinette', '<b>Kosa in shoz ?</b><p></p><div class="temps"><div></div></div>');
 document.body.appendChild(carte);
 const texte = carte.querySelector('p'), barre = carte.querySelector('.temps div');
+const etiquette = ui.el('div', 'kz-niveau', ''); document.body.appendChild(etiquette);
 
 // ---------- Partie ----------
-let pioche = [], bonne, score, vies, serie, restant, actif = false, meilleur = stock.lire('kosa-meilleur', 0);
+let pioche = [], bonne, score = 0, vies = 3, serie = 0, restant = 0, temps = 12, actif = false, bonnes = 0, niveau = 1, tictac = 0, change = false;
+let meilleur = stock.lire('kosa-meilleur-' + mode, 0);
+const portrait = () => innerWidth / innerHeight < 1;
+const viesTxt = () => '♥'.repeat(Math.max(vies, 0)) || '0';
+const tempsDuNiveau = () => mode === 'probleme' ? Math.max(M().mini, M().temps - (niveau - 1) * 0.6) : M().temps;
+function majEtiquette() { etiquette.textContent = `${M().nom} · niveau ${niveau}`; }
+
+function echanger() {
+  // mode « problème » : deux socles échangent leur place en cours de réflexion
+  const a = Math.floor(Math.random() * 4); let b = Math.floor(Math.random() * 4); if (b === a) b = (a + 1) % 4;
+  const pa = socles[a].g.position.clone(), pb = socles[b].g.position.clone();
+  anime(0.6, t => { socles[a].g.position.lerpVectors(pa, pb, t); socles[b].g.position.lerpVectors(pb, pa, t); socles[a].g.position.y = socles[b].g.position.y = Math.sin(t * Math.PI) * 0.7; }, ease.lin);
+  J('poussiere', { x: posSocle(a, 0.3).x, y: posSocle(a, 0.3).y, intensite: 0.6 });
+  ui.bulle('Ils changent de place !', '#ffd76e');
+}
+
 function nouvelleQuestion() {
+  disposer(portrait());
   if (!pioche.length) pioche = melanger(CLES.slice());
   const cle = pioche.pop();
   const autres = melanger(CLES.filter(c => c !== cle)).slice(0, 3);
   const choix = melanger([cle, ...autres]);
   bonne = choix.indexOf(cle);
+  carte.classList.remove('bon', 'mauvais', 'urgent'); document.body.classList.remove('urgence');
   socles.forEach((s, i) => {
     if (s.objet) s.g.remove(s.objet);
     const o = OBJETS[choix[i]];
@@ -126,17 +193,26 @@ function nouvelleQuestion() {
     s.g.children[0].material.color.set(0xfff6e6);
     obj.scale.multiplyScalar(0.01);
     const cible = obj.scale.clone().multiplyScalar(100);
-    setTimeout(() => anime(0.4, t => obj.scale.copy(cible).multiplyScalar(Math.max(t, 0.01)), ease.rebond), i * 80);
+    setTimeout(() => {
+      anime(0.4, t => obj.scale.copy(cible).multiplyScalar(Math.max(t, 0.01)), ease.rebond);
+      J('etincelles', { x: posSocle(i, 0.9).x, y: posSocle(i, 0.9).y, intensite: 0.35 });
+    }, i * 80);
   });
   texte.textContent = OBJETS[cle].devinette;
-  restant = TEMPS; actif = true;
+  temps = restant = tempsDuNiveau(); tictac = Math.ceil(restant); change = false;
+  majEtiquette(); actif = true;
 }
 monde.chaque((dt, t) => {
-  socles.forEach((s, i) => { if (s.objet) s.objet.rotation.y += dt * 0.6; });
+  socles.forEach((s, i) => { if (s.objet) { s.objet.rotation.y += dt * 0.6; } });
   if (!actif) return;
   restant -= dt;
-  barre.style.width = Math.max(0, restant / TEMPS * 100) + '%';
-  barre.style.backgroundPosition = `${(1 - restant / TEMPS) * 100}% 0`;
+  barre.style.width = Math.max(0, restant / temps * 100) + '%';
+  barre.style.backgroundPosition = `${(1 - restant / temps) * 100}% 0`;
+  if (mode === 'probleme' && niveau >= M().change && !change && restant < temps * 0.55) { change = true; echanger(); }
+  if (restant <= 3.5) {
+    carte.classList.add('urgent'); document.body.classList.add('urgence');
+    if (Math.ceil(restant) < tictac) { tictac = Math.ceil(restant); son.clic(); }
+  }
   if (restant <= 0) repondre(-1);
 });
 monde.renderer.domElement.addEventListener('pointerdown', e => {
@@ -145,23 +221,43 @@ monde.renderer.domElement.addEventListener('pointerdown', e => {
   if (hit && hit.object.userData.socle !== undefined) repondre(hit.object.userData.socle);
 });
 async function repondre(i) {
-  actif = false;
-  const s = socles[bonne], o = OBJETS[s.cle];
+  actif = false; carte.classList.remove('urgent'); document.body.classList.remove('urgence');
+  const s = socles[bonne], o = OBJETS[s.cle], p = posSocle(bonne);
   if (i === bonne) {
-    serie++;
-    const gain = Math.round(100 + restant * 10) * Math.min(serie, 5);
-    score += gain; ui.maj('score', score);
+    serie++; bonnes++;
+    const gain = Math.round((100 + restant * 10) * Math.min(serie, 5) * M().mult);
+    const justeLa = restant < 2;
     son.succes(); if (serie > 1) son.combo(serie);
-    s.g.children[0].material.color.set(0x8be08f);
-    monde.particules.confettis(s.g.position.clone().setY(1.5), 50);
+    s.g.children[0].material.color.set(0x8be08f); carte.classList.add('bon');
+    const d = E(justeLa ? 'presque' : 'bonne', { x: p.x, y: p.y, points: gain });
+    if (justeLa) E('bonne', { x: p.x, y: p.y, points: gain });
+    pointsPlus(gain);
+    const [nomFete, couleur] = FETE[s.cle] || ['etoiles'];
+    J(nomFete, { x: p.x, y: p.y, intensite: 1, couleur });
+    J('etoiles', { x: p.x, y: p.y, intensite: 0.8 });
+    monde.particules.confettis(s.g.position.clone().setY(1.5), 40);
+    if (d && d.pepite) { pointsPlus(300); ui.bulle('Pépite ! +300', '#ffe066'); J('pepite', { x: p.x, y: p.y }); }
     anime(0.8, t => { s.objet.position.y = 0.52 + (o.y ?? 0) + Math.sin(t * Math.PI) * 0.8; s.objet.rotation.y += 0.25; });
     ui.bulle(serie > 1 ? `${o.nom} ! x${Math.min(serie, 5)}` : `${o.nom} !`);
+    if (justeLa) ui.bulle('De justesse !', '#ffd76e');
+    // récompense de temps en mode problème : une bonne série rend du souffle
+    if (M().bonus && serie % 3 === 0) { vies = Math.min(vies + 1, M().vies); ui.maj('vies', viesTxt()); ui.bulle('Une vie en plus !', '#8be08f'); }
+    if (bonnes % 5 === 0) {
+      niveau++; E('niveau', { niveau }); ui.bulle(`Niveau ${niveau} !`, '#ffd76e');
+      J('anneau', { x: innerWidth / 2, y: innerHeight * 0.45, intensite: 1 });
+    }
   } else {
-    serie = 0; vies--; ui.maj('vies', '♥'.repeat(Math.max(vies, 0)) || '0');
+    serie = 0; vies--; ui.maj('vies', viesTxt());
     son.erreur();
-    if (i >= 0) { const m = socles[i]; m.g.children[0].material.color.set(0xff8a80); const x0 = m.g.position.x; anime(0.4, t => { m.g.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); }); }
-    s.g.children[0].material.color.set(0x8be08f);
-    ui.bulle(i < 0 ? 'Temps écoulé !' : 'Raté !', '#ff8a80');
+    if (i >= 0) {
+      const m = socles[i], pm = posSocle(i);
+      m.g.children[0].material.color.set(0xff8a80);
+      const x0 = m.g.position.x; anime(0.4, t => { m.g.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
+      E('erreur', { x: pm.x, y: pm.y });
+    } else E('erreur', { x: p.x, y: p.y });
+    s.g.children[0].material.color.set(0x8be08f); carte.classList.add('mauvais');
+    J('halo', { x: p.x, y: p.y, intensite: 1 }); J('anneau', { x: p.x, y: p.y, intensite: 0.8 });
+    ui.bulle(i < 0 ? 'Temps écoulé !' : 'Presque, regarde la bonne réponse !', '#ff8a80');
   }
   texte.innerHTML = `<b style="color:#2fa84f;font:800 18px var(--titre);display:inline">${o.nom}</b> : ${o.info}`;
   ui.maj('serie', serie);
@@ -170,11 +266,32 @@ async function repondre(i) {
   nouvelleQuestion();
 }
 async function finPartie() {
-  if (score > meilleur) { meilleur = score; stock.ecrire('kosa-meilleur', meilleur); }
-  await ui.ecran({ titre: 'Fin de partie', sousTitre: `Score : ${score}`, etoiles: score >= 4000 ? 3 : score >= 1500 ? 2 : 1, texte: `Meilleur score : ${meilleur}`, boutons: [{ id: 'ok', texte: 'Rejouer' }] });
+  const record = score > meilleur;
+  if (record) { meilleur = score; stock.ecrire('kosa-meilleur-' + mode, meilleur); }
+  E(record ? 'record' : 'defaite', { x: innerWidth / 2, y: innerHeight * 0.4 });
+  let bilan = null; try { if (fx) bilan = fx.finPartie(score); } catch (e) { bilan = null; }
+  let extra = `Meilleur score (${M().nom}) : ${meilleur}`;
+  if (bilan) {
+    if (bilan.defi && bilan.defi.nouveau) extra += `<br>Défi du jour réussi : ${bilan.defi.texte}`;
+    if (bilan.collection) extra += `<br>Collection d'objets rares péi : ${bilan.collection.obtenus}/${bilan.collection.total}`;
+  }
+  const choix = await ui.ecran({
+    titre: record ? 'Nouveau record !' : 'Fin de partie', sousTitre: `Score : ${score} · ${bonnes} bonne${bonnes > 1 ? 's' : ''} réponse${bonnes > 1 ? 's' : ''}`,
+    etoiles: score >= 4000 ? 3 : score >= 1500 ? 2 : 1, texte: extra,
+    boutons: [{ id: 'ok', texte: 'Rejouer' }, { id: 'mode', texte: mode === 'trankil' ? 'Essayer « Mi rode problèm »' : 'Passer à « Mi vé zoué trankil »' }],
+  });
+  if (choix === 'mode') changerMode(mode === 'trankil' ? 'probleme' : 'trankil');
   nouvellePartie();
 }
-function nouvellePartie() { score = 0; vies = 3; serie = 0; ui.maj('score', 0); ui.maj('vies', '♥♥♥'); ui.maj('serie', 0); nouvelleQuestion(); }
+function changerMode(m) {
+  mode = m; stock.ecrire('kosa-mode', m); meilleur = stock.lire('kosa-meilleur-' + m, 0);
+  if (fx) { try { fx.regler({ mode: m }); } catch (e) { /* rien */ } }
+}
+function nouvellePartie() {
+  score = 0; vies = M().vies; serie = 0; bonnes = 0; niveau = 1;
+  ui.maj('score', 0); ui.maj('vies', viesTxt()); ui.maj('serie', 0);
+  nouvelleQuestion();
+}
 
 ui.init({ titre: 'Kosa in shoz ?' });
 ui.stat('score', 'Score', 0);
@@ -186,6 +303,11 @@ ui.chargementFini();
 ui.ecran({
   titre: 'Kosa in shoz ?', sousTitre: 'Devinettes de La Réunion',
   texte: 'Lis la devinette et touche le bon objet avant la fin du temps. Plus tu réponds vite, plus tu gagnes de points. Enchaîne les bonnes réponses pour multiplier ton score !',
-  info: '« Kosa in shoz ? » est la formule qui lance traditionnellement les devinettes créoles. Les devinettes de ce jeu ont été écrites pour Kwélafé.',
-  boutons: [{ id: 'ok', texte: 'Jouer' }],
-}).then(nouvellePartie);
+  info: '<b>Mi vé zoué trankil</b> : beaucoup de temps, 5 vies, effets doux.<br><b>Mi rode problèm</b> : temps court qui diminue, les objets changent de place, points × 1,5.<br><br>« Kosa in shoz ? » est la formule qui lance traditionnellement les devinettes créoles. Les devinettes de ce jeu ont été écrites pour Kwélafé.',
+  boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
+}).then(id => {
+  changerMode(id === 'probleme' ? 'probleme' : 'trankil');
+  demarrerFx();
+  E('debut', { x: innerWidth / 2, y: innerHeight * 0.4 });
+  nouvellePartie();
+});
