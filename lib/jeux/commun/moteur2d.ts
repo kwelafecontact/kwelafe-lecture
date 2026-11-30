@@ -16,6 +16,9 @@ export type Progression = {
   /** Facultatif : nom du bouton du carnet (« Album »), et phrase d'en-tête selon le nombre de pages ouvertes. */
   nomCarnet?: string;
   texteCarnet?: (ouvertes: number, total: number) => string;
+  /** Facultatif : données de progression envoyées au serveur avec chaque partie (album, habitats…), et reprise de celles du serveur au chargement. */
+  exporter?: () => Record<string, unknown>;
+  importer?: (donnees: Record<string, unknown>) => void;
   /** Facultatif : niveau proposé chaque jour (bouton « Tableau du jour » sur l'accueil). */
   niveauDuJour?: () => { niveau: number; fait: boolean; titre: string };
 };

@@ -1,7 +1,7 @@
 // Les Gardiens de l'île : reconnaître les animaux qui vivent naturellement à La Réunion et ceux apportés par l'homme.
 // Lot 1 : missions générées (plus de répétition), 5 rencontres par niveau, série de bonnes réponses,
 // coup de pouce doux, retour au toucher, carte qui se retourne, fiche agrandie, presque-victoire.
-// Lot 2 : illustrations aquarelle des 29 animaux.
+// Lot 2 : illustrations aquarelle des animaux (41 avec le lot 5).
 // Lot 3 : deux modes (trankil / problèm avec sablier), effets KwFX, album des gardiens, défi du jour.
 // Lot 4 : six habitats qui retrouvent leurs couleurs (décor terne qui se colore, médaille à la fin),
 //         rencontres « Qui suis-je ? » (reconnaître l'animal à son ombre).
@@ -27,7 +27,7 @@ const GARDIENS = IDS.filter((id) => A[id].gardien);
 const INTRUS = IDS.filter((id) => !A[id].gardien);
 
 // Familles : aux niveaux difficiles, les fausses réponses ressemblent à la bonne (oiseau parmi des oiseaux).
-const OISEAUX = new Set(["tuittuit", "papang", "barau", "tektek", "zoizoblan", "zoizover", "merlepei", "zoizolavierz", "payanke", "martin", "merlemaurice", "moino", "cardinal"]);
+const OISEAUX = new Set(["pouledeau", "puffin", "tuittuit", "papang", "barau", "tektek", "zoizoblan", "zoizover", "merlepei", "zoizolavierz", "payanke", "martin", "merlemaurice", "moino", "cardinal"]);
 const REPTILES = new Set(["manapany", "geckohauts", "agame", "geckomada", "endormi", "kouleuv"]);
 const famille = (id: string) => (OISEAUX.has(id) ? "o" : REPTILES.has(id) ? "r" : "a");
 
@@ -39,8 +39,11 @@ const ILLUSTRES: string[] = [
   "baleine",
   "barau",
   "bishik",
+  "cabot",
   "cardinal",
   "cerf",
+  "chevrette",
+  "dauphin",
   "endormi",
   "geckohauts",
   "geckomada",
@@ -51,18 +54,27 @@ const ILLUSTRES: string[] = [
   "merlepei",
   "moino",
   "molosse",
+  "murene",
+  "oursin",
   "papang",
   "papiyon",
   "payanke",
+  "perroquet",
+  "pouledeau",
+  "puffin",
   "rat",
+  "requin",
   "shatmaron",
   "tang",
   "tektek",
+  "tortimbriquee",
   "tortivert",
   "tuittuit",
+  "zanguille",
   "zoizoblan",
   "zoizolavierz",
   "zoizover",
+  "zourite",
 ];
 const cle = (id: string) => `gardien:${id}`;
 
@@ -153,10 +165,18 @@ const progression: Progression = {
   acheter: () => false,
   carnet: () => { charger(); return { titre: "Album des gardiens de l'île", total: IDS.length, pages: IDS.map((id) => (save.pages.includes(id) ? pageAlbum(id) : null)) }; },
   nomCarnet: "Album",
+  exporter: () => { charger(); return { album: [...save.pages], hab: { ...save.hab } }; },
+  importer: (d) => {
+    charger();
+    if (Array.isArray(d.album)) for (const id of d.album) if (typeof id === "string" && IDS.includes(id) && !save.pages.includes(id)) save.pages.push(id);
+    const h = d.hab && typeof d.hab === "object" ? (d.hab as Record<string, unknown>) : {};
+    for (const x of HABITATS) { const v = Math.min(OBJ_HABITAT, Math.round(Number(h[x.id]) || 0)); if (v > (save.hab[x.id] || 0)) save.hab[x.id] = v; }
+    sauver();
+  },
   texteCarnet: (n, total) => {
     charger();
     const rendus = HABITATS.filter((h) => avancementHabitat(h.id) >= 1).length;
-    return (n >= total ? "Album complet : tu es un vrai gardien de l'île ! " : `${n}/${total} animaux découverts. Une page s'ouvre à ta première bonne réponse sur chaque animal. `) + `Habitats qui ont retrouvé leurs couleurs : ${rendus}/${HABITATS.length}.`;
+    return (n >= total ? "Album complet : tu es un vrai gardien de l'île ! " : `${n}/${total} animaux découverts. Une page s'ouvre à ta première bonne réponse sur chaque animal. `) + `Habitats qui ont retrouvé leurs couleurs : ${rendus}/${HABITATS.length}. Letchis précieux : 1 par nouvelle page, 10 par médaille d'habitat, 20 pour l'album complet.`;
   },
 };
 
