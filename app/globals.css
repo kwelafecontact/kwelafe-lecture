@@ -2409,3 +2409,4 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .fiche-infos div{background:rgba(255,255,255,.06);border-radius:16px;padding:16px 18px}
 .fiche-infos small{text-transform:uppercase;letter-spacing:.1em;font-weight:800;font-size:11px;color:#ffc400}
 .fiche-infos p{margin:6px 0 0;line-height:1.45;color:rgba(255,255,255,.88)}
+.arcade-fond{position:absolute;inset:0}
