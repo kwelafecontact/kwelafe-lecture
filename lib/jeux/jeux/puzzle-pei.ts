@@ -35,6 +35,18 @@ type Piece = {
   posee: boolean; eclat: number;
 };
 
+/** Distance minimale entre une pièce ou un bouton et le bord de l'écran (px). */
+const MARGE = 24;
+
+/** Photo d'une partie en cours (données simples, enregistrées sur l'appareil). */
+type EtatPuzzle = {
+  v: 1; tab: string;
+  bords: [number, number, number, number][];
+  pos: ([number, number] | null)[];     // position à l'écran (0 à 1) ; null = pièce déjà posée
+  ordre: number[];                       // ordre d'affichage, par numéro de pièce
+  score: number; temps: number;
+};
+
 class Puzzle implements Jeu {
   L: number; H: number;
   t: Tableau; cols: number; ligs: number;
@@ -43,6 +55,7 @@ class Puzzle implements Jeu {
   zone = { x: 0, y: 0, w: 0, h: 0 };                  // bac des pièces en vrac
   prise: Piece | null = null; dx = 0; dy = 0;
   posees = 0; score = 0; temps = 0; fini = false; modele = false; finAnim = 0;
+  minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
   aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H;
@@ -70,16 +83,17 @@ class Puzzle implements Jeu {
     const ancien = { bx: this.bx, by: this.by, pw: this.pw, ph: this.ph, z: { ...this.zone } };
     const haut = this.H * 0.155, paysage = this.L > this.H * 1.05;
     const ratio = 2 / 3;                                    // les tableaux sont en portrait 2:3
+    // Marges : pièces et bouton restent loin des bords (gestes du système sur iPhone et iPad)
     if (paysage) {
-      this.bh = this.H - haut - 20; this.bw = this.bh * ratio;
+      this.bh = this.H - haut - 28; this.bw = this.bh * ratio;
       if (this.bw > this.L * 0.5) { this.bw = this.L * 0.5; this.bh = this.bw / ratio; }
-      this.bx = 24; this.by = haut + (this.H - haut - 20 - this.bh) / 2;
-      this.zone = { x: this.bx + this.bw + 30, y: haut + 50, w: this.L - (this.bx + this.bw + 30) - 20, h: this.H - haut - 70 };
+      this.bx = 28; this.by = haut + (this.H - haut - 28 - this.bh) / 2;
+      this.zone = { x: this.bx + this.bw + 30, y: haut + 50, w: this.L - (this.bx + this.bw + 30) - 28, h: this.H - haut - 78 };
     } else {
       this.bh = Math.min(this.H * 0.5, (this.L - 40) / ratio); this.bw = this.bh * ratio;
       this.bx = (this.L - this.bw) / 2; this.by = haut + 8;
       const y0 = this.by + this.bh + 16;
-      this.zone = { x: 14, y: y0, w: this.L - 28, h: this.H - y0 - 14 };
+      this.zone = { x: MARGE, y: y0, w: this.L - MARGE * 2, h: this.H - y0 - 28 };
     }
     this.pw = this.bw / this.cols; this.ph = this.bh / this.ligs;
     // bouton « Modèle » en haut à droite du bac ; les pièces sont éparpillées sous lui
@@ -117,7 +131,8 @@ class Puzzle implements Jeu {
       const p = this.ordre[i];
       if (p.posee) continue;
       const e = this.echelle(p), cx = p.x + this.pw / 2, cy = p.y + this.ph / 2;
-      const hw = (this.pw / 2) * e * 1.15, hh = (this.ph / 2) * e * 1.15;
+      // zone de toucher : jamais moins de 44 px de large et de haut, même pour une pièce en miniature
+      const hw = Math.max((this.pw / 2) * e * 1.15, 22), hh = Math.max((this.ph / 2) * e * 1.15, 22);
       if (Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh) {
         this.prise = p;
         this.dx = this.pw / 2 + (x - cx) / e * 0.6; this.dy = this.ph / 2 + (y - cy) / e * 0.6;   // la pièce grandit sous le doigt
@@ -128,10 +143,15 @@ class Puzzle implements Jeu {
       }
     }
   }
+  /** Garde une pièce entièrement dans l'écran, à distance des bords. */
+  limiter(p: Piece) {
+    p.x = Math.max(MARGE, Math.min(Math.max(MARGE, this.L - this.pw - MARGE), p.x));
+    p.y = Math.max(this.H * 0.12, Math.min(Math.max(this.H * 0.12, this.H - this.ph - 28), p.y));
+  }
   move(x: number, y: number) {
     if (!this.prise) return;
-    this.prise.x = Math.max(-this.pw * 0.5, Math.min(this.L - this.pw * 0.5, x - this.dx));
-    this.prise.y = Math.max(this.H * 0.12, Math.min(this.H - this.ph * 0.5, y - this.dy));
+    this.prise.x = x - this.dx; this.prise.y = y - this.dy;
+    this.limiter(this.prise);
   }
   up() {
     this.aide.appui = 0; this.modele = false;
@@ -155,11 +175,56 @@ class Puzzle implements Jeu {
     this.score += e * 100;
     this.c.fx.texte(this.t.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
     const m = Math.floor(this.temps / 60), s = Math.floor(this.temps % 60);
-    setTimeout(() => this.c.fin({
-      gagne: true, score: this.score, etoiles: e,
-      lignes: [`« ${this.t.titre} » est complet : ${this.total} pièces en ${m ? `${m} min ` : ""}${s} s.`],
-      savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir },
-    }), 2200);
+    this.minuteurFin = setTimeout(() => {
+      this.minuteurFin = null;
+      this.c.fin({
+        gagne: true, score: this.score, etoiles: e,
+        lignes: [`« ${this.t.titre} » est complet : ${this.total} pièces en ${m ? `${m} min ` : ""}${s} s.`],
+        savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir },
+      });
+    }, 2200);
+  }
+  /** Appelé par le moteur quand la partie est abandonnée ou remplacée : on annule l'écran de fin différé. */
+  detruire() { if (this.minuteurFin) { clearTimeout(this.minuteurFin); this.minuteurFin = null; } }
+  /** Photo de la partie (formes des pièces, positions, pièces posées) pour la reprendre après une interruption. */
+  instantane(): EtatPuzzle | null {
+    if (this.fini) return null;
+    return {
+      v: 1, tab: this.t.id,
+      bords: this.pieces.map((p) => [...p.bords] as [number, number, number, number]),
+      pos: this.pieces.map((p) => (p.posee ? null : [p.x / this.L, p.y / this.H] as [number, number])),
+      ordre: this.ordre.map((p) => this.pieces.indexOf(p)),
+      score: this.score, temps: this.temps,
+    };
+  }
+  restaurer(etat: unknown) {
+    const e = etat as Partial<EtatPuzzle> | null;
+    const n = this.pieces.length;
+    const ok = !!e && e.v === 1 && e.tab === this.t.id && Array.isArray(e.bords) && Array.isArray(e.pos) && Array.isArray(e.ordre)
+      && e.bords.length === n && e.pos.length === n && e.ordre.length === n
+      && new Set(e.ordre).size === n && e.ordre.every((i) => Number.isInteger(i) && i >= 0 && i < n)
+      && e.bords.every((b) => Array.isArray(b) && b.length === 4 && b.every((v) => v === 0 || v === 1 || v === -1))
+      && e.pos.every((q) => q === null || (Array.isArray(q) && q.length === 2 && q.every((v) => Number.isFinite(v))));
+    if (!ok || !e) return;       // photo illisible : on garde la partie neuve
+    this.posees = 0;
+    this.pieces.forEach((p, i) => {
+      p.bords = e.bords![i];
+      const q = e.pos![i];
+      p.eclat = 0;
+      if (q === null) { p.posee = true; this.posees++; const c = this.cible(p); p.x = c.x; p.y = c.y; }
+      else { p.posee = false; p.x = q[0] * this.L; p.y = q[1] * this.H; this.limiter(p); }
+    });
+    this.ordre = e.ordre!.map((i) => this.pieces[i]);
+    this.score = Number.isFinite(e.score) ? Math.max(0, e.score as number) : 0;
+    this.temps = Number.isFinite(e.temps) ? Math.max(0, e.temps as number) : 0;
+    this.hud();
+  }
+  /** Partie de l'image qui couvre le plateau sans la déformer (rognée au centre si le format n'est pas 2:3). */
+  zoneImage(im: HTMLImageElement) {
+    const W = im.naturalWidth, Ht = im.naturalHeight, r = this.bw / this.bh;
+    let rw = W, rh = W / r;
+    if (rh > Ht) { rh = Ht; rw = Ht * r; }
+    return { rx: (W - rw) / 2, ry: (Ht - rh) / 2, rw, rh };
   }
   maj(dt: number) {
     if (!this.fini) this.temps += dt; else this.finAnim += dt;
@@ -188,7 +253,7 @@ class Puzzle implements Jeu {
     ctx.closePath();
   }
   dessinerPiece(ctx: CanvasRenderingContext2D, p: Piece, im: HTMLImageElement, levee: boolean) {
-    const w = this.pw, h = this.ph, sx = im.naturalWidth / this.bw, sy = im.naturalHeight / this.bh;
+    const w = this.pw, h = this.ph, z = this.zoneImage(im), sx = z.rw / this.bw, sy = z.rh / this.bh;
     const m = Math.min(w, h) * 0.3;
     ctx.save();
     const e = this.echelle(p);
@@ -201,7 +266,7 @@ class Puzzle implements Jeu {
     }
     ctx.save(); ctx.clip();
     const x0 = p.col * w - m, y0 = p.lig * h - m;
-    ctx.drawImage(im, Math.max(0, x0 * sx), Math.max(0, y0 * sy), (w + m * 2) * sx, (h + m * 2) * sy, Math.max(-m, -p.col * w), Math.max(-m, -p.lig * h), w + m * 2, h + m * 2);
+    ctx.drawImage(im, z.rx + Math.max(0, x0 * sx), z.ry + Math.max(0, y0 * sy), (w + m * 2) * sx, (h + m * 2) * sy, Math.max(-m, -p.col * w), Math.max(-m, -p.lig * h), w + m * 2, h + m * 2);
     ctx.restore();
     ctx.lineWidth = p.posee ? 0.8 : 1.6;
     ctx.strokeStyle = p.posee ? "rgba(60,36,18,0.18)" : "rgba(255,250,235,0.85)"; ctx.stroke();
@@ -215,7 +280,8 @@ class Puzzle implements Jeu {
     ctx.fillStyle = "rgba(90,60,30,0.12)"; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
     if (im && im.complete && (this.facile || this.modele || this.fini)) {
       ctx.save(); ctx.globalAlpha = this.fini ? Math.min(1, this.finAnim * 1.5) : this.modele ? 0.9 : 0.22;
-      ctx.drawImage(im, this.bx, this.by, this.bw, this.bh); ctx.restore();
+      const z = this.zoneImage(im);
+      ctx.drawImage(im, z.rx, z.ry, z.rw, z.rh, this.bx, this.by, this.bw, this.bh); ctx.restore();
     }
     ctx.strokeStyle = "rgba(90,60,30,0.18)"; ctx.lineWidth = 1;
     for (let k = 1; k < this.cols; k++) { ctx.beginPath(); ctx.moveTo(this.bx + k * this.pw, this.by); ctx.lineTo(this.bx + k * this.pw, this.by + this.bh); ctx.stroke(); }

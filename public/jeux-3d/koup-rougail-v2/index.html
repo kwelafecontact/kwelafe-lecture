@@ -23,7 +23,8 @@
   .vies svg { width:30px; height:30px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition:transform .3s, opacity .3s; }
   .vies svg.perdue { opacity:.35; transform:scale(.8); }
   .vies svg.perdue .x { opacity:1; }
-  .ecran { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:max(9vh, 60px); text-align:center; pointer-events:none; transition:opacity .45s; }
+  .ecran { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:max(9vh, 76px); text-align:center; pointer-events:none; transition:opacity .45s; }
+  #fin.avec-gains .defi, #fin.avec-gains .consigne { display:none; }
   .ecran.cache { opacity:0; } .ecran.cache * { pointer-events:none !important; }
   .titre { font-size:clamp(58px, 14vw, 120px); font-weight:800; line-height:.9; color:var(--or); letter-spacing:.01em; text-shadow:0 5px 0 #a8460a, 0 10px 0 #5a2406, 0 18px 30px rgba(0,0,0,.5); transform:rotate(-3deg); }
   .sous { margin-top:18px; font-size:clamp(17px, 3.6vw, 22px); font-weight:600; text-shadow:0 2px 8px rgba(0,0,0,.7); }
@@ -103,6 +104,11 @@
   .titre2 { font-size:48px; font-weight:800; color:var(--or); line-height:1; text-shadow:0 4px 0 #a8460a; } .petit { font-size:15px; font-weight:600; margin-top:6px; }
   .alb { display:grid; grid-template-columns:repeat(2,1fr); gap:6px 12px; text-align:left; font-size:14px; font-weight:600; margin-top:10px; } .alb .vide { opacity:.55; }
   .curs { display:flex; align-items:center; gap:10px; margin:12px 0; font-weight:700; text-align:left; } .curs span { width:78px; } .curs input { flex:1; accent-color:#ffb21e; height:30px; }
+  .etiq { position:fixed; pointer-events:none; transform:translate(-50%,0); font-weight:700; font-size:14px; padding:2px 9px; border-radius:10px; background:rgba(30,10,0,.55); color:#fff3d0; white-space:nowrap; z-index:4; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  .chaleur { height:7px; margin-top:5px; border-radius:6px; background:rgba(0,0,0,.4); overflow:hidden; }
+  .chaleur div { height:100%; width:100%; border-radius:6px; background:linear-gradient(90deg,#ffd23a,#ff9a1f); transition:background .4s; }
+  .chaleur.chaud div { background:linear-gradient(90deg,#ff9a1f,#ff4a1a); }
+  .coll { display:grid; grid-template-columns:repeat(2,1fr); gap:6px 12px; text-align:left; font-size:14px; font-weight:600; margin-top:10px; } .coll .vide { opacity:.5; }
   .cred { font-size:13px; font-weight:600; text-align:left; line-height:1.35; } .cred p { margin:7px 0; } .cred b { color:var(--or); }
 </style>
 </head>
@@ -126,7 +132,7 @@
   <div class="consigne">Coupe la tomate d'un coup de doigt pour jouer</div>
   <button class="btn mode calme zone-interactive" id="bCalme"><b>Mi vé zoué trankil</b><small>Sans pression : étoiles et carnet des recettes</small></button>
   <button class="btn mode defi zone-interactive" id="jouer"><b>Mi rode problèm</b><small>Minuteur, vies, grand repas du dimanche, records</small></button>
-  <div class="petits"><button class="btn mini zone-interactive" id="bAlbum">Carnet</button><button class="btn mini zone-interactive" id="bSonOpt">Son</button><button class="btn mini zone-interactive" id="bCredits">Crédits</button></div>
+  <div class="petits"><button class="btn mini zone-interactive" id="bAlbum">Carnet</button><button class="btn mini zone-interactive" id="bColl">Collection</button><button class="btn mini zone-interactive" id="bSonOpt">Son</button><button class="btn mini zone-interactive" id="bCredits">Crédits</button></div>
 </div>
 
 <div class="ecran cache" id="fin">
@@ -140,6 +146,7 @@
 </div>
 
 <div class="ecran cache" id="panAlbum"><div class="voile"><div class="titre2">CARNET</div><div class="petit" id="albCompte"></div><div id="albListe" class="alb"></div><button class="btn mini" id="bAlbFerme">Retour</button></div></div>
+<div class="ecran cache" id="panColl"><div class="voile"><div class="titre2">COLLECTION</div><div class="petit" id="collCompte"></div><div id="collListe" class="coll"></div><button class="btn mini zone-interactive" id="bCollFerme">Retour</button></div></div>
 <div class="ecran cache" id="panSon"><div class="voile"><div class="titre2">SON</div>
   <div class="curs"><span>Musique</span><input type="range" id="rMus" min="0" max="100"></div>
   <div class="curs"><span>Effets</span><input type="range" id="rFx" min="0" max="100"></div><button class="btn mini" id="bSonFerme">Retour</button></div></div>
@@ -152,9 +159,9 @@
   <p><b>Recettes</b> : repères tirés de reunion.fr, france.fr et ileauxepices.com, reformulés.</p>
   <p><b>Moteurs</b> : Three.js et PixiJS (licence MIT).</p>
   <p><b>Police</b> : Bangers, Baloo 2 (SIL Open Font License 1.1).</p></div><button class="btn mini" id="bCrFerme">Retour</button></div></div>
-<button class="btn mini zone-interactive" id="bTerminer" style="display:none;position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:max(22px,env(safe-area-inset-top))">Terminer</button>
+<button class="btn mini zone-interactive" id="bTerminer" style="display:none;position:fixed;z-index:20;left:max(30px,env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));margin-top:0">Terminer</button>
 <div class="bandeau" id="bandeau"></div>
-<div id="recette" class="ardoise"><div class="rt"><span id="recetteNom"></span><span id="recetteTemps"></span></div><div class="ri" id="recetteIng"></div></div>
+<div id="recette" class="ardoise"><div class="rt"><span id="recetteNom"></span><span id="recetteTemps"></span></div><div class="chaleur" id="chaleur"><div id="chaleurB"></div></div><div class="ri" id="recetteIng"></div></div>
 <div id="plat" class="plat"><div class="plat-bol">🍲</div><div class="plat-nom" id="platNom"></div><div class="plat-fait" id="platFait"></div></div>
 <div class="bonus" id="bonus">
   <button class="bbtn zone-interactive" id="bCoup" aria-label="Grand coup de lame">🔪</button>
@@ -187,6 +194,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
 {
@@ -232,6 +241,7 @@ function construireEnvironnement() {
   pmrem.dispose();
 }
 construireEnvironnement();
+const envBijoutier = environnementBijoutier(THREE, renderer); // reflets du letchi précieux
 scene.environmentIntensity = 0.8;
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
 camera.position.set(0, 0, 14);
@@ -399,7 +409,7 @@ const son = {
   ploc: () => { sTone(rnd(900, 1500) * hauteur(), 0.06, 0.03, 'sine', 0, 0.45); },
 };
 const sons = {}; let sonsDemandes = false;
-function chargerSons() { if (sonsDemandes || !actx) return; sonsDemandes = true; for (const n of ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'musique-calme', 'musique-intense', 'swoosh', 'lance', 'rate', 'combo', 'bonus', 'goutte', 'plat', 'brule', 'gong', 'tic']) fetch('./sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { sons[n] = d; if (n === musVoulue) musique(n); if (n === 'marche') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.22; s.connect(g); g.connect(fxG); s.start(); } }).catch(() => {}); }
+function chargerSons() { if (sonsDemandes || !actx) return; sonsDemandes = true; for (const n of ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'musique-calme', 'musique-intense', 'swoosh', 'lance', 'rate', 'combo', 'bonus', 'goutte', 'plat', 'brule', 'gong', 'tic', 'diamant', 'aspire', 'absorbe', 'tink']) fetch('./sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { sons[n] = d; if (n === musVoulue) musique(n); if (n === 'marche') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.22; s.connect(g); g.connect(fxG); s.start(); } }).catch(() => {}); }
 function jouer(n, vol = 1, vit = 1) { const b = sons[n]; if (!actx || !b) return false; const s = actx.createBufferSource(); s.buffer = b; s.playbackRate.value = vit * hauteur(); const g = actx.createGain(); g.gain.value = vol; s.connect(g); g.connect(fxG); s.start(); return true; }
 son.coupe = (id, rayon = 0.6) => { const v = Math.max(0.75, Math.min(1.25, 1.35 - rayon * 0.6)); const n = CROQUANTS.has(id) ? 'croquant-' + (1 + (Math.random() * 2 | 0)) : SOURDS.has(id) ? 'sourd' : 'juteux-' + (1 + (Math.random() * 2 | 0)); jouer(n, 0.95, v); };
 son.roche = () => { jouer('roche', 1); };
@@ -416,6 +426,7 @@ son.plat = () => { jouer('plat', 0.95); };
 son.brule = () => { jouer('brule', 0.9); };
 son.gong = () => { jouer('gong', 0.95); };
 son.tic = () => { jouer('tic', 0.55); };
+son.diamant = () => jouer('diamant', 1, 1);
 let musCur = null, musVoulue = 'musique-calme';
 function musique(n) {
   musVoulue = n; if (!actx || !musG) return; if (musCur && musCur.n === n) return;
@@ -826,8 +837,11 @@ const moities = [];  // moitiés coupées
 let etat = 'menu', score = 0, vies = 3, record = 0, temps = 0, niveau = 0;
 let arret = 0, ralenti = 0, ralentiOr = 0, tremble = 0, zoom = 0, prochainLancer = 1, mangueMenu = null;
 let coupeSwipe = 0;
+const letchis = [], brisures = []; let precieuxPartie = 0, letchiVu = false, coupesBonnes = 0, multiMax = 0; // letchis précieux
 let niv = 1, charge = 0, serie = 0, ralentis = 0, frenesies = 0, frenesie = 0, ralentiBonus = 0;
 const RECHARGE = 12;
+// ingrédients qui se ressemblent : en début de partie, on ne les lance pas comme intrus pour ne pas piéger le joueur
+const SOSIES = { piment: ['piment-vert'], 'piment-vert': ['piment', 'poivron-vert'], curcuma: ['gingembre'], gingembre: ['curcuma'], oignon: ['oignon-vert', 'ail'], 'oignon-vert': ['oignon', 'thym', 'persil'], ail: ['oignon'], combava: ['citron-vert', 'citron-galet'], 'citron-galet': ['citron-vert', 'combava'], 'citron-vert': ['combava', 'citron-galet'], 'poivron-vert': ['piment-vert', 'concombre'], concombre: ['poivron-vert'], 'chou-blanc': ['chou-rouge'], 'chou-rouge': ['chou-blanc'], thym: ['persil', 'oignon-vert'], persil: ['thym', 'oignon-vert'] };
 // Recettes vérifiées (reunion.fr, france.fr, ileauxepices.com) : rougail saucisse sans curcuma, cari au curcuma non pimenté, rougail tomate au gingembre ou au combava, variantes mangue verte et zavocat.
 const RECETTES = [
   { nom: 'Rougail saucisse', ing: { tomate: 3, oignon: 2, ail: 2, piment: 1 }, fait: "Le rougail saucisse est considéré comme l'emblème culinaire de La Réunion : saucisses boucanées, tomates, piment, servi avec du riz." },
@@ -847,20 +861,20 @@ const RECETTES = [
   { nom: "Cari ti'jacque", ing: { jacque: 2, tomate: 2, oignon: 1, ail: 1, gingembre: 1, curcuma: 1, thym: 1 }, fait: "Le cari ti'jacque se prépare avec le jeune fruit du jacquier, souvent avec du boucané." },
   { nom: 'Rougail poisson à la cive', ing: { tomate: 3, oignon: 1, ail: 1, gingembre: 1, 'oignon-vert': 1, piment: 1 }, fait: "La cive, c'est l'oignon vert. Hachée fin, elle parfume le rougail de poisson au dernier moment." },
 ];
-let recette = null, faits = {}, nbRecettes = 0, pauseRecette = 0, ordreRecettes = [], tempsRecette = Infinity, dernierTic = 0;
+let rejeu = null, tempsTotal = 1, recette = null, faits = {}, nbRecettes = 0, pauseRecette = 0, ordreRecettes = [], tempsRecette = Infinity, dernierTic = 0;
 const nomDe = id => { const d = cache[id] ? cache[id].d : catalogue.find(x => x.id === id); return d ? d.nom : id; };
 const besoins = () => recette ? Object.keys(recette.ing).filter(k => faits[k] < recette.ing[k]) : [];
 const ingredientsPrets = () => !recette || Object.keys(recette.ing).every(k => cache[k]);
 function tirerRecette() { if (!ordreRecettes.length) ordreRecettes = RECETTES.map((r, i) => i).sort(() => Math.random() - .5); return ordreRecettes.shift(); }
 function nouvelleRecette() {
-  const idx = tirerRecette(), base = RECETTES[idx];
+  const idx = rejeu != null ? rejeu : tirerRecette(), base = RECETTES[idx]; rejeu = null;
   // charge les ingrédients de cette recette, puis prépare déjà ceux de la suivante
   assurerIngredients(Object.keys(base.ing)).then(() => { if (!ordreRecettes.length) ordreRecettes = RECETTES.map((r, i) => i).sort(() => Math.random() - .5); const s = RECETTES[ordreRecettes[0]]; if (s) assurerIngredients(Object.keys(s.ing)); });
   const calme = modeJeu === 'calme', grand = !calme && (nbRecettes + 1) % 5 === 0;
   const x = (1 + Math.floor(nbRecettes / RECETTES.length) * 0.5) * (grand ? 2 : 1);
   recette = { idx, nom: grand ? base.nom + ' du dimanche' : base.nom, fait: base.fait, grand, ing: Object.fromEntries(Object.entries(base.ing).map(([k, n]) => [k, Math.ceil(n * x)])) };
   faits = Object.fromEntries(Object.keys(recette.ing).map(k => [k, 0]));
-  tempsRecette = calme ? Infinity : Math.max(22, 42 - nbRecettes * 1.5) * (grand ? 1.8 : 1); dernierTic = 99;
+  tempsRecette = calme ? Infinity : Math.max(22, 42 - nbRecettes * 1.5) * (grand ? 1.8 : 1); tempsTotal = tempsRecette; dernierTic = 99; majChaleur(); $('chaleur').style.display = calme ? 'none' : '';
   afficherRecette(); majNiveauHud();
   if (grand) { bandeau('GRAND REPAS DU DIMANCHE ! Quantités doublées', 3); son.gong(); if (fx) fx.evenement('niveau', { niveau: nbRecettes + 1, transition: 'pailleenqueue' }); }
   else if (fx && etat === 'jeu') { const r = $('recette').getBoundingClientRect(); fx.joue('anneau', { x: r.left + r.width / 2, y: r.top + r.height / 2, intensite: 0.5 }); }
@@ -882,9 +896,12 @@ function recetteFinie() {
   $('platFait').textContent = (calme || neuve) ? r.fait : '';
   pauseRecette = (calme || neuve) ? 4.4 : 2.2; $('plat').classList.add('on');
   setTimeout(() => $('plat').classList.remove('on'), pauseRecette * 1000 - 300);
+  if (r.grand && !calme && vies < 3) { vies++; majVies(); setTimeout(() => bandeau('Bravo ! Un cœur revient', 2.4), 1500); }
   recette = null; tempsRecette = Infinity; videEnVol(); majNiveauHud();
 }
 function recetteBrulee() {
+  const manque = Object.keys(recette.ing).filter(k => faits[k] < recette.ing[k]).map(k => { const n = recette.ing[k] - faits[k], nm = nomDe(k).toLowerCase(); return n + ' ' + nm + (n > 1 && !/[sxz]$/.test(nm) ? 's' : ''); });
+  rejeu = recette.idx; if (manque.length) setTimeout(() => bandeau('Il manquait ' + manque.join(', ') + '. On réessaie le même plat !', 3.2), 500);
   popup('Le plat a brûlé !', new THREE.Vector3(0, 0.5, 1), 'brule'); son.brule(); tremble = 0.4; serie = 0;
   if (fx) { fx.evenement('erreur', { x: W / 2, y: H * 0.46, grave: true }); fx.joue('fumee', { x: W / 2, y: H * 0.5, intensite: 0.9 }); }
   recette = null; tempsRecette = Infinity; videEnVol(); pauseRecette = 1.6; $('recetteIng').innerHTML = '';
@@ -892,6 +909,7 @@ function recetteBrulee() {
 }
 function bandeau(t, d = 1.8) { const e = $('bandeau'); e.textContent = t; e.classList.add('on'); clearTimeout(bandeau.t); bandeau.t = setTimeout(() => e.classList.remove('on'), d * 1000); }
 function majNiveauHud() { const e = $('niveauHud'); e.textContent = 'Plat ' + (nbRecettes + (recette ? 1 : 0) || 1); const t = $('recetteTemps'); t.textContent = recette && isFinite(tempsRecette) ? ' · ' + Math.max(0, Math.ceil(tempsRecette)) + ' s' : ''; t.style.color = recette && tempsRecette <= 8 ? '#ff7a4a' : ''; }
+function majChaleur() { const cb = $('chaleurB'); if (!cb) return; const ok = recette && isFinite(tempsRecette); cb.style.width = (ok ? Math.max(0, Math.min(100, tempsRecette / tempsTotal * 100)) : 100) + '%'; $('chaleur').classList.toggle('chaud', !!(ok && tempsRecette <= 8)); }
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (k * 100).toFixed(1);
   $('bCoup').style.background = `linear-gradient(to top, rgba(255,170,40,.75) ${pc}%, rgba(40,20,0,.55) ${pc}%)`; $('bCoup').classList.toggle('pret', k >= 1); $('bCoup').classList.toggle('vide', k < 1);
@@ -946,6 +964,11 @@ function lancer(fruit, opts = {}) {
   }
   if (opts.menu) { o.vel.set(0, 0, 0); grp.position.set(0, opts.y ?? 0.3, 0); o.vrot = 0.9; o.axe.set(0.2, 1, 0.1).normalize(); }
   objets.push(o);
+  if (!roche && !opts.menu && recette) {
+    const calmeE = modeJeu === 'calme', id = fruit.d.id;
+    const sosie = Object.keys(recette.ing).some(k => k === id ? (SOSIES[k] || []).length > 0 : (SOSIES[k] || []).includes(id));
+    if (calmeE || nbRecettes < 3 || sosie) { const e = document.createElement('div'); e.className = 'etiq'; e.textContent = fruit.d.nom; document.body.appendChild(e); o.etiq = e; }
+  }
   if (!opts.menu) son.lance();
   return o;
 }
@@ -999,7 +1022,7 @@ function couper(o, dir, precision = 1) {
       if (d.pepite) { if (!calme) { score += 10; setTimeout(() => popup('Pépite ! +10', pos.clone().add(new THREE.Vector3(0, 1.7, 0)), 'or'), 200); } else { etoilesC++; setTimeout(() => popup('Pépite ! ★', pos.clone().add(new THREE.Vector3(0, 1.7, 0)), 'or'), 200); } }
       if (parfait) fx.joue('etoiles', { x: sc.x, y: sc.y, intensite: 0.7 });
     }
-    faits[id]++; score += pts; coupeSwipe += pts; majScore(); afficherRecette(id);
+    coupesBonnes++; faits[id]++; if (o.or && faits[id] < recette.ing[id]) faits[id]++; score += pts; coupeSwipe += pts; if (o.or) fruitOr(pos); majScore(); afficherRecette(id);
     if (fx && !calme && !recordFete && recordDepart > 0 && score > recordDepart) { recordFete = true; fx.evenement('record', { x: sc.x, y: sc.y }); }
     if (!calme) popup('+' + pts, pos, 'pts', '#' + teinteTache(f.jus).offsetHSL(0, 0.15, 0.08).getHexString());
     if (parfait) setTimeout(() => popup('Pile au centre !', pos.clone().add(new THREE.Vector3(0, -0.9, 0)), 'bonus'), 120);
@@ -1019,6 +1042,35 @@ function couper(o, dir, precision = 1) {
   }
 }
 
+function fruitOr(pos) {
+  son.bonus(); if (modeJeu === 'calme') etoilesC++; else score += 10; majScore();
+  const ob = fx && fx.tirerObjet ? fx.tirerObjet() : null;
+  setTimeout(() => popup(ob ? (ob.nouveau ? 'Nouveau : ' : 'Fruit d\'or : ') + ob.nom : 'Fruit d\'or !', pos.clone().add(new THREE.Vector3(0, 1.7, 0)), 'or'), 220);
+}
+// letchi précieux : au moins un par partie, 5 au plus ; le manquer ne coûte jamais rien
+function tenterLetchi() {
+  if (precieuxPartie + letchis.filter(l => l.vivant).length >= 5) return;
+  if ((!letchiVu && temps > 18) || (temps > 8 && Math.random() < 0.035)) setTimeout(() => { if (etat === 'jeu') lancerLetchi(); }, rnd(300, 800));
+}
+function lancerLetchi() {
+  const lp = creerLetchiPrecieux(THREE, { qualite: QUALITE >= 2 ? 2 : 1, envMap: envBijoutier, tourne: 1.4, tailleEclats: 0.9 });
+  lp.objet.scale.setScalar(0.8);
+  const x0 = rnd(-viewW * 0.3, viewW * 0.3), y0 = -viewH / 2 - 1.2, g = 11, vy = Math.sqrt(2 * g * (rnd(viewH * 0.12, viewH * 0.32) - y0)), tVol = 2 * vy / g;
+  lp.objet.position.set(x0, y0, 0.5); scene.add(lp.objet);
+  letchis.push({ lp, obj: lp.objet, vel: new THREE.Vector3(-x0 * rnd(0.5, 0.9) / tVol, vy, 0), g, vivant: true, rayon: 0.9 });
+  letchiVu = true; son.lance();
+}
+function couperLetchi(l, dir) {
+  l.vivant = false; const pos = l.obj.position.clone(); l.lp.liberer();
+  if (etat === 'jeu') precieuxPartie++;
+  if (!son.diamant()) son.or();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: QUALITE >= 2 ? 2 : 1, direction: dir, ...lt.retourVersCompteur(pos.z) }));
+  tremble = Math.max(tremble, 0.3);
+  if (modeJeu === 'calme') etoilesC++; else score += 10; majScore();
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'or');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'pts', '#ffb0cc'), 420);
+}
+function viderLetchis() { for (const l of letchis) if (l.vivant) { l.vivant = false; l.lp.liberer(); } letchis.length = 0; }
 function perdreVie() {
   if (etat !== 'jeu' || modeJeu === 'calme') return;
   vies = Math.max(0, vies - 1); majVies();
@@ -1051,7 +1103,7 @@ function demarrer(reprise) {
   if (etat === 'jeu') return;
   audio();
   etat = 'jeu'; score = 0; vies = 3; temps = 0; niveau = 0; prochainLancer = 1.0;
-  niv = 1; charge = 0; serie = 0; ralentis = 0; frenesies = 0; frenesie = 0; ralentiBonus = 0; nbRecettes = 0; pauseRecette = 0; ordreRecettes = []; recette = null;
+  niv = 1; charge = 0; serie = 0; ralentis = 0; frenesies = 0; frenesie = 0; ralentiBonus = 0; nbRecettes = 0; pauseRecette = 0; ordreRecettes = []; recette = null; rejeu = null;
   if (reprise) { score = reprise.score | 0; vies = Math.max(1, Math.min(3, reprise.vies | 0)); temps = +reprise.temps || 0; nbRecettes = Math.max(0, (reprise.niv | 0) - 1); }
   etoilesC = 0; coupesC = 0;
   nouvelleRecette(); $('recette').classList.add('on'); majBonus(); $('bonus').classList.toggle('on', modeJeu !== 'calme');
@@ -1063,6 +1115,7 @@ function demarrer(reprise) {
   $('lien').classList.add('discret');
   for (const o of objets) if (o.menu && o.vivant) { o.vivant = false; scene.remove(o.obj); }
   recordDepart = record; recordFete = false; $('bilanFin').innerHTML = '';
+  viderLetchis(); precieuxPartie = 0; letchiVu = false; coupesBonnes = 0; multiMax = 0; try { lt.mode(modeJeu === 'calme' ? 'trankil' : 'probleme'); lt.cacherGains(); } catch (e) {} $('fin').classList.remove('avec-gains');
   if (fx) { fx.regler({ mode: modeFx() }); fx.evenement('debut'); }
 }
 function terminerCalme() {
@@ -1071,8 +1124,10 @@ function terminerCalme() {
   S.etoiles += etoilesC; sauveS();
   if (fx) { fx.evenement('victoire'); const b = fx.finPartie(); bilan(b); }
   $('scoreFin').textContent = '★ ' + etoilesC; $('recordFin').textContent = nbRecettes + (nbRecettes > 1 ? ' plats réussis' : ' plat réussi') + ' · carnet : ' + Object.keys(S.carnet).length + ' / ' + RECETTES.length;
+  envoyerLetchis();
   $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); menuMangue();
 }
+function envoyerLetchis() { viderLetchis(); if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: coupesBonnes, precieux: precieuxPartie, multi: multiMax }); } }
 function bilan(b) {
   $('bilanFin').innerHTML = '<b>Défi du jour :</b> ' + b.defi.texte + (b.defi.reussi ? ' ✓ réussi' : '') + '<br><b>Collection péi :</b> ' + b.collection.obtenus + ' / ' + b.collection.total + ' objets rares';
   majDefi();
@@ -1084,7 +1139,8 @@ function finPartie() {
   if (score > record) { record = score; try { localStorage.setItem('kr2_record', record); } catch (e) {} }
   S.recordD = record; sauveS();
   if (fx) { const nouveau = score > recordDepart && recordDepart > 0; setTimeout(() => fx.evenement(nouveau ? 'victoire' : 'defaite'), 350); bilan(fx.finPartie(score)); }
-  $('scoreFin').textContent = score; $('recordFin').textContent = 'Record : ' + record + ' · ' + nbRecettes + (nbRecettes > 1 ? ' plats' : ' plat');
+  $('scoreFin').textContent = score; $('recordFin').textContent = 'Record : ' + record + ' · ' + nbRecettes + (nbRecettes > 1 ? ' plats' : ' plat') + (recordDepart > 0 && score < recordDepart ? ' · Il te manquait ' + (recordDepart - score) + ' points pour ton record' : '');
+  envoyerLetchis();
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); menuMangue(); }, 1200);
 }
 
@@ -1107,6 +1163,11 @@ function testerCoupe(a, b) {
   const vit = L / Math.max(b.t - a.t, 1);
   if (L < 4 || vit < 0.1) return;
   if (performance.now() - swooshT > 150 && vit > 0.8) { son.swoosh(vit); swooshT = performance.now(); }
+  for (const l of letchis) {
+    if (!l.vivant) continue;
+    const c = toScreen(l.obj.position), r = pxRayon(l.rayon), t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / (L * L)));
+    if (Math.hypot(a.x + dx * t - c.x, a.y + dy * t - c.y) < r) couperLetchi(l, new THREE.Vector3(dx, -dy, 0).normalize());
+  }
   for (const o of objets) {
     if (!o.vivant) continue;
     const c = toScreen(o.obj.position), r = pxRayon(o.rayon);
@@ -1120,6 +1181,7 @@ function testerCoupe(a, b) {
   }
 }
 function finCombo() {
+  if (comboN >= 2 && etat === 'jeu') multiMax = Math.max(multiMax, comboN);
   // plusieurs fruits d'un seul geste : les points du geste sont multipliés
   if (comboN >= 2 && etat === 'jeu') {
     const bonus = coupeSwipe * (comboN - 1);
@@ -1177,7 +1239,8 @@ function vague() {
   niveau = Math.min(calme ? 3 : 12, nbRecettes + Math.floor(temps / 30));
   const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.5, calme ? 2.5 : 4));
   const utiles = besoins().filter(k => cache[k]);
-  const intrus = prets.filter(f => !recette.ing[f.d.id]);
+  const sosiesRequis = new Set(); if (!calme && (nbRecettes < 5 || Math.random() < 0.5)) for (const k of Object.keys(recette.ing)) for (const s of (SOSIES[k] || [])) sosiesRequis.add(s);
+  const intrus = prets.filter(f => !recette.ing[f.d.id] && !sosiesRequis.has(f.d.id));
   const pUtile = calme ? 0.8 : Math.max(0.45, 0.72 - niveau * 0.025);
   for (let i = 0; i < n; i++) {
     setTimeout(() => {
@@ -1186,6 +1249,9 @@ function vague() {
       else if (intrus.length) lancer(intrus[Math.floor(Math.random() * intrus.length)]);
     }, i * rnd(140, 320));
   }
+  tenterLetchi();
+  // fruit d'or : toujours un ingrédient utile, compte double, tire un objet rare de la collection
+  if (utiles.length && Math.random() < (calme ? 0.05 : 0.07)) setTimeout(() => { if (etat === 'jeu' && recette && !pauseRecette) { const u = besoins().filter(k => cache[k]); if (u.length) lancer(cache[u[Math.floor(Math.random() * u.length)]], { or: true }); } }, rnd(400, 1200));
   prochainLancer = calme ? 2.6 + rnd(0, 0.9) : (Math.max(0.85, 2.3 - niveau * 0.12) + rnd(0, 0.5)) * (recette.grand ? 0.7 : 1);
 }
 
@@ -1269,7 +1335,7 @@ function boucle() {
     else if (recette) {
       prochainLancer -= dt; if (prochainLancer <= 0) vague();
       if (isFinite(tempsRecette) && ingredientsPrets()) { // le minuteur attend que tous les ingrédients soient chargés
-        tempsRecette -= dt; const t = Math.ceil(tempsRecette);
+        tempsRecette -= dt; majChaleur(); const t = Math.ceil(tempsRecette);
         if (t !== dernierTic) { dernierTic = t; majNiveauHud(); if (t > 0 && t <= 5) son.tic(); }
         if (tempsRecette <= 0) recetteBrulee();
       }
@@ -1279,11 +1345,12 @@ function boucle() {
 
   for (let i = objets.length - 1; i >= 0; i--) {
     const o = objets[i];
-    if (!o.vivant) { objets.splice(i, 1); continue; }
+    if (!o.vivant) { if (o.etiq) o.etiq.remove(); objets.splice(i, 1); continue; }
     if (o.menu) { o.obj.position.y += Math.sin(performance.now() / 600) * 0.004; o.obj.rotateOnWorldAxis(o.axe, o.vrot * dt); continue; }
     o.vel.y -= o.g * dt; o.obj.position.addScaledVector(o.vel, dt);
     o.obj.rotateOnWorldAxis(o.axe, o.vrot * dt);
     if (o.or) o.obj.traverse(m => { if (m.isMesh && m.material === matOr) matOr.emissiveIntensity = 0.45 + Math.sin(performance.now() / 120) * 0.25; });
+    if (o.etiq) { const se = toScreen(o.obj.position), re = pxRayon(o.rayon); o.etiq.style.left = Math.min(Math.max(se.x, 60), W - 60) + 'px'; o.etiq.style.top = Math.min(se.y + re + 4, H - 30) + 'px'; }
     if (o.roche && Math.random() < 0.35 * qx()) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .3, 0)), new THREE.Vector3(rnd(-.4, .4), rnd(0.6, 1.4), 0), rnd(0.06, 0.12), new THREE.Color(0x3a3430), 1.1, -0.05);
     if (o.or && Math.random() < 0.7) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.4, .4), rnd(-.4, .4), 0.3)), new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .8), 0), rnd(0.03, 0.06), new THREE.Color(0xffe27a).multiplyScalar(1.4), 0.6, 0.1);
     if (o.roche && Math.random() < 0.5) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .5, 0)), new THREE.Vector3(rnd(-.5, .5), rnd(1, 2.5), 0), rnd(0.03, 0.06), fumee, 0.5, 0.15);
@@ -1298,6 +1365,12 @@ function boucle() {
     m.obj.position.addScaledVector(m.vel, dt); m.obj.rotateOnWorldAxis(m.axe, m.vrot * dt);
     if (m.vie <= 0 || m.obj.position.y < -viewH / 2 - 3) { scene.remove(m.obj); moities.splice(i, 1); }
   }
+  for (let i = letchis.length - 1; i >= 0; i--) {
+    const l = letchis[i]; if (!l.vivant) { letchis.splice(i, 1); continue; }
+    l.vel.y -= l.g * dt; l.obj.position.addScaledVector(l.vel, dt); l.lp.maj(dt);
+    if (l.vel.y < 0 && l.obj.position.y < -viewH / 2 - 1.5) { l.vivant = false; l.lp.liberer(); }
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
   majParticules(dt);
 
   if (zoom > 0) zoom = Math.max(0, zoom - vrai * 2.2);
@@ -1308,6 +1381,10 @@ function boucle() {
   majTaches(vrai); dessinerFanions(performance.now() / 1000); dessinerTaches(vrai); majVitre(vrai); dessinerTrait(vrai);
 }
 
+// letchis précieux : onglet en haut, éclats aspirés, gains à la fin (module commun)
+const lt = brancherLetchis({ jeu: 'koup-rougail-v2', THREE, camera, taille: () => ({ W, H }), boiteFin: $('fin'), avant: $('rejouer'),
+  tic: (n, total) => { jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)); },
+  son: n => { jouer(n, n === 'absorbe' ? 1 : 0.85, 1); } });
 // ---------------------------------------------------------------- démarrage
 initPixi(); addEventListener('resize', resize); resize(); majVies(); majScore(); majBoutonSon();
 $('btnSon').onclick = () => {
@@ -1325,6 +1402,14 @@ $('bAlbum').onclick = () => {
   $('panAlbum').classList.remove('cache');
 };
 $('bAlbFerme').onclick = () => $('panAlbum').classList.add('cache');
+$('bColl').onclick = () => {
+  const L = $('collListe'); L.innerHTML = ''; L.style.gridTemplateColumns = '1fr';
+  const c = fx && fx.collection ? fx.collection() : [];
+  $('collCompte').textContent = c.filter(o => o.obtenu).length + ' / ' + c.length + ' objets rares péi trouvés';
+  c.forEach(o => { const d = document.createElement('div'); if (o.obtenu) d.textContent = '★ ' + o.nom; else { d.className = 'vide'; d.textContent = '??? À trouver avec les pépites et les fruits d\'or'; } L.appendChild(d); });
+  $('panColl').classList.remove('cache');
+};
+$('bCollFerme').onclick = () => $('panColl').classList.add('cache');
 $('bSonOpt').onclick = () => { $('rMus').value = Math.round(S.mus * 100); $('rFx').value = Math.round(S.fx * 100); $('panSon').classList.remove('cache'); };
 $('bSonFerme').onclick = () => { $('panSon').classList.add('cache'); sauveS(); };
 $('rMus').oninput = e => { S.mus = e.target.value / 100; if (musG) musG.gain.value = S.mus; };
@@ -1407,7 +1492,7 @@ perf.boucle(boucle);
 // mode test : simuler une partie pour les captures
 if (TEST) {
   window.testCoupe = (ax, ay, bx, by) => { const t = performance.now(); testerCoupe({ x: ax, y: ay, t: t - 30 }, { x: bx, y: by, t }); };
-  window.jeu = { fx, set mode(m) { modeJeu = m; }, get S() { return S; }, terminerCalme, demarrer, lancer, prets, objets, cache, get etat() { return etat; }, toScreen, trait, renouveler, reserve: () => reserve, perf, couper, get recette() { return recette; }, get faits() { return faits; }, get score() { return score; }, get vies() { return vies; }, get nbRecettes() { return nbRecettes; }, get etoilesC() { return etoilesC; }, get tempsRecette() { return tempsRecette; }, set tempsRecette(v) { tempsRecette = v; }, set nbRecettes(v) { nbRecettes = v; }, besoins, forcerCoup: () => { charge = RECHARGE; activerCoup(); }, forcerRecette: i => { ordreRecettes.unshift(i); pauseRecette = 0; nouvelleRecette(); }, get pret() { return ingredientsPrets(); }, RECETTES };
+  window.jeu = { lt, letchis, brisures, lancerLetchi, couperLetchi, finPartie, get precieux() { return precieuxPartie; }, fx, set mode(m) { modeJeu = m; }, get S() { return S; }, terminerCalme, demarrer, lancer, prets, objets, cache, get etat() { return etat; }, toScreen, trait, renouveler, reserve: () => reserve, perf, couper, get recette() { return recette; }, get faits() { return faits; }, get score() { return score; }, get vies() { return vies; }, get nbRecettes() { return nbRecettes; }, get etoilesC() { return etoilesC; }, get tempsRecette() { return tempsRecette; }, set tempsRecette(v) { tempsRecette = v; }, set nbRecettes(v) { nbRecettes = v; }, besoins, forcerCoup: () => { charge = RECHARGE; activerCoup(); }, forcerRecette: i => { ordreRecettes.unshift(i); pauseRecette = 0; nouvelleRecette(); }, get pret() { return ingredientsPrets(); }, RECETTES };
 }
 }
 </script>

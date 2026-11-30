@@ -1,88 +1,297 @@
-// Ramasse les letchis ! : les letchis tombent du pied, on les attrape dans la tant (panier) en évitant guêpes et feuilles mortes.
-import { type Contexte, type DefJeu, type Jeu, THEMES, FONDS_AQUARELLE, sprite, etoilesPour } from "../commun/moteur2d";
+// Ramasse les letchis ! : les letchis tombent du pied, on les attrape dans la tant (panier).
+// Lot 1 : série visible, letchi doré, étoiles justes, guêpe annoncée, chute depuis le haut de l'écran,
+//         tant gardée dans l'écran, sons enregistrés, deux modes « Mi vé zoué trankil » et « Mi rode problèm » avec KwFX.
+// Lot 2 : événements dans la manche (coup de vent, averse, paille-en-queue, veillée, orage, pluie de letchis,
+//         dernière chance), défi du jour avec série de jours, et 10 premiers niveaux qui apportent chacun du nouveau.
+import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
 import { guepe } from "../commun/dessins";
 
-type Chute = { type: "letchi" | "grappe" | "guepe" | "feuille"; x: number; y: number; v: number; rot: number; vr: number; t: number };
+const SONS = "/jeux/sons/rekolt-la/";
+type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille";
+type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number };
+type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number };
+
+/** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
+export const objectifDe = (niveau: number, probleme: boolean) => Math.round((450 + 6 * niveau) * (probleme ? 1 : 1.25));
+/** Paliers de la 2e et de la 3e étoile, en multiples de l'objectif. */
+const PALIERS = { trankil: [1.5, 2.0], probleme: [1.6, 2.2] } as const;
+const ORDINAL: Record<number, string> = { 2: "2e", 3: "3e" };
+
+// ---------------------------------------------------------------- niveaux : chaque palier apporte quelque chose
+type Cfg = { grappes: boolean; feuilles: boolean; guepes: boolean; vent: boolean; dores: boolean; averse: boolean; oiseau: boolean; nuit: boolean; orage: boolean };
+const cfgDe = (n: number): Cfg => ({
+  grappes: n >= 2, feuilles: n >= 3, guepes: n >= 4, vent: n >= 5 && n % 10 !== 0, dores: n >= 6,
+  averse: n >= 7, oiseau: n >= 8, nuit: n >= 9, orage: n % 10 === 0,
+});
+/** Petit mot d'accueil du niveau : t = titre, l = ligne (mode problèm), lt = ligne pour le mode trankil si elle diffère. */
+type Intro = { t: string; l: string; tt?: string; lt?: string };
+const INTRO: Record<number, Intro> = {
+  1: { t: "Sous le pied de letchi", l: "Attrape les letchis !" },
+  2: { t: "Les grappes", l: "Une grappe vaut trois letchis" },
+  3: { t: "Les feuilles mortes", l: "Elles cassent ta série" },
+  4: { t: "La première guêpe", l: "Écarte-toi quand tu vois le « ! »", tt: "Ça accélère", lt: "Les fruits tombent un peu plus vite" },
+  5: { t: "Le coup de vent", l: "Le vent pousse les fruits" },
+  6: { t: "Le letchi doré", l: "Rare : il vaut 50 points" },
+  7: { t: "L'averse", l: "La pluie fait tomber les fruits plus vite" },
+  8: { t: "Le paille-en-queue", l: "Fais une série de 8 : il t'apporte un cadeau doré" },
+  9: { t: "La veillée", l: "La nuit tombe : les lucioles t'éclairent" },
+  10: { t: "Le grand orage de Noël", l: "Tiens bon : une pluie dorée t'attend" },
+};
+
+// ---------------------------------------------------------------- sauvegarde légère (défi du jour, jours de suite)
+const CLE_SAVE = "ramasse_letchis_v1";
+type Save = { defi?: { date: string; fait: boolean } | null; jours?: { dernier: string; n: number } };
+function lire(): Save { try { if (typeof localStorage === "undefined") return {}; return JSON.parse(localStorage.getItem(CLE_SAVE) || "{}") || {}; } catch { return {}; } }
+function ecrire(s: Save) { try { localStorage.setItem(CLE_SAVE, JSON.stringify(s)); } catch { /* rien */ } }
+const cleDate = (d: Date) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const DEFIS: { txt: string; ok: (s: Stats, fin: boolean) => boolean }[] = [
+  { txt: "Attrape 3 grappes dans la même manche", ok: (s) => s.grappes >= 3 },
+  { txt: "Fais une série de 12", ok: (s) => s.serieMax >= 12 },
+  { txt: "Attrape un letchi doré", ok: (s) => s.ors >= 1 },
+  { txt: "Attrape 40 fruits dans une manche", ok: (s) => s.fruits >= 40 },
+  { txt: "Finis une manche sans toucher une feuille morte", ok: (s, fin) => fin && s.fruits >= 20 && s.feuilles === 0 },
+];
+function defiDuJour(s: Save = lire()) {
+  const d = new Date(), date = cleDate(d);
+  const k = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DEFIS.length;
+  return { ...DEFIS[k], fait: !!(s.defi && s.defi.date === date && s.defi.fait), date };
+}
+/** Jours de suite : seulement une récompense, jamais un reproche si on saute un jour. Renvoie n (≥ 2) la première fois du jour. */
+function jourDeSuite(): number | null {
+  const s = lire(), auj = cleDate(new Date()), hier = cleDate(new Date(Date.now() - 86400000));
+  if (s.jours && s.jours.dernier === auj) return null;
+  const n = s.jours && s.jours.dernier === hier ? s.jours.n + 1 : 1;
+  ecrire({ ...s, jours: { dernier: auj, n } });
+  return n >= 2 ? n : null;
+}
+function lignesDefi(): string[] {
+  const s = lire(), d = defiDuJour(s), out = [(d.fait ? "🎯 Défi du jour réussi : " : "🎯 Défi du jour : ") + d.txt];
+  const auj = cleDate(new Date()), hier = cleDate(new Date(Date.now() - 86400000));
+  if (s.jours && s.jours.n >= 2 && (s.jours.dernier === auj || s.jours.dernier === hier)) out.push(`🌋 ${s.jours.n} jours de suite`);
+  return out;
+}
 
 class Letchis implements Jeu {
   L: number; H: number;
   px: number; cibleX: number; chutes: Chute[] = [];
   temps = 0; duree = 40; prochain = 0.4; score = 0; coeurs = 3; serie = 0; fini = false;
-  objectif: number; vitesse: number; ecrase = 0;
+  objectif: number; paliers: [number, number, number]; vitesse: number; ecrase = 0;
+  pb: boolean; cfg: Cfg; pGuepe: number; pFeuille: number; intervalle: number;
+  indice: number; bouge = false; dernierBzz = -9;
+  stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0 };
+  // événements de la manche
+  evs: { t: number; fait: boolean; fn: () => void }[] = [];
+  tPluie: number; dPluie: number; ventV = 0; ventFin = 0; averse = false; derniere = false; defiReussi = false;
+  intro = 0; introL: [string, string] | null = null;
+  oiseau: { t: number; sens: 1 | -1; lache: boolean } | null = null;
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.px = this.cibleX = c.L / 2;
-    this.objectif = 120 + niveau * 25;
-    this.vitesse = 170 + niveau * 9;
+    this.pb = c.mode === "probleme";
+    this.cfg = cfgDe(niveau);
+    this.objectif = objectifDe(niveau, this.pb);
+    const [p2, p3] = this.pb ? PALIERS.probleme : PALIERS.trankil;
+    this.paliers = [this.objectif, Math.round(this.objectif * p2), Math.round(this.objectif * p3)];
+    this.vitesse = Math.min(300, 170 + niveau * 4) * (this.pb ? 1 : 0.85);
+    this.pGuepe = this.pb && this.cfg.guepes ? Math.min(0.12, 0.05 + niveau * 0.003) * (this.cfg.orage ? 1.4 : 1) : 0;
+    this.pFeuille = this.cfg.feuilles ? Math.min(0.1, 0.04 + niveau * 0.002) : 0;
+    this.intervalle = Math.max(0.34, 0.85 - niveau * 0.012) * (this.pb ? 1 : 1.1);
+    this.indice = niveau === 1 ? 6 : 0;
+    this.tPluie = this.cfg.orage ? 31 : 27; this.dPluie = this.cfg.orage ? 8 : 6;
+    const it = INTRO[this.cfg.orage ? 10 : niveau];
+    if (it) { this.intro = 4; this.introL = this.pb ? [it.t, it.l] : [it.tt ?? it.t, it.lt ?? it.l]; }
+    // programme de la manche
+    const e = (t: number, fn: () => void) => this.evs.push({ t, fait: false, fn });
+    e(this.tPluie, () => this.debutPluie());
+    if (this.cfg.averse) { e(5, () => { this.averse = true; c.ciel({ meteo: "pluie", force: 0.6 }); }); e(12, () => { this.averse = false; c.ciel({ meteo: null }); }); }
+    if (this.cfg.vent) e(13, () => this.lancerVent());
+    if (this.cfg.orage) e(14, () => { c.ciel({ meteo: "orage", force: 0.9 }); c.kw.banniere("L'orage arrive !", 0.7); });
+    if (this.cfg.oiseau) { e(16, () => this.envol(1)); e(30, () => this.envol(-1)); }
+    if (this.cfg.nuit) e(18, () => { c.nuit(0.55, 2500); c.kw.lucioles(14); c.fx.texte("La veillée commence", this.L / 2, this.H * 0.2, "#D8FF6A", 22); });
+    if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));
+    c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "or", "trio"].map((n) => SONS + n + ".mp3"));
     this.hud();
   }
-  hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: "❤".repeat(this.coeurs) + "♡".repeat(Math.max(0, 3 - this.coeurs)) }); }
-  redim(L: number, H: number) { this.L = L; this.H = H; }
+  hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: this.pb && this.cfg.guepes ? "❤".repeat(this.coeurs) + "♡".repeat(Math.max(0, 3 - this.coeurs)) : "" }); }
+  redim(L: number, H: number) { this.L = L; this.H = H; this.cibleX = this.caler(this.cibleX); }
   get panierY() { return this.H - 110; }
   get panierW() { return Math.min(130, this.L * 0.3); }
-  down(x: number) { this.cibleX = x; }
-  move(x: number) { this.cibleX = x; }
+  get enPluie() { return this.temps >= this.tPluie && this.temps < this.tPluie + this.dPluie; }
+  /** La tant reste dans l'écran, avec une marge (les gestes de bord d'écran ne gênent plus). */
+  caler(x: number) { const m = this.panierW / 2 + 16; return Math.max(m, Math.min(this.L - m, x)); }
+  down(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
+  move(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
+  son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
+
+  // ---------------------------------------------------------------- événements
+  debutPluie() {
+    const c = this.c;
+    this.prochain = 0.1;
+    c.kw.banniere("Pluie de letchis !", 0.8); c.kw.joue("poussiereOr", this.L / 2, this.H * 0.3, { intensite: 0.9 });
+    if (!this.son("or", 0.8)) c.sons.piece();
+  }
+  lancerVent() {
+    const dir = this.c.rnd() < 0.5 ? -1 : 1;
+    this.ventV = dir * 55; this.ventFin = this.temps + 5;
+    this.c.kw.banniere("Coup de vent !", 0.7); this.c.ciel({ meteo: "ventFort", force: 0.8 });
+    this.c.fx.texte(dir > 0 ? "Le vent pousse vers la droite ›" : "‹ Le vent pousse vers la gauche", this.L / 2, this.H * 0.26, "#EAF2F5", 20);
+  }
+  envol(sens: 1 | -1) { this.oiseau = { t: 0, sens, lache: false }; this.c.sons.swoosh(); }
   lacher() {
-    const r = this.c.rnd(), pGuepe = Math.min(0.28, 0.1 + this.niveau * 0.007), pFeuille = Math.min(0.18, 0.06 + this.niveau * 0.004);
-    const type: Chute["type"] = r < pGuepe ? "guepe" : r < pGuepe + pFeuille ? "feuille" : r > 0.93 ? "grappe" : "letchi";
-    const v = this.vitesse * (type === "feuille" ? 0.55 : type === "guepe" ? 1.1 : 0.85 + this.c.rnd() * 0.35);
-    this.chutes.push({ type, x: 30 + this.c.rnd() * (this.L - 60), y: this.H * 0.12, v, rot: this.c.rnd() * 6, vr: (this.c.rnd() - 0.5) * 4, t: 0 });
+    const c = this.c, cf = this.cfg;
+    const pluie = this.enPluie, r = c.rnd();
+    let type: Type;
+    if (pluie) { const q = c.rnd(); type = q < 0.15 ? "or" : q < 0.4 ? "grappe" : "letchi"; }
+    else type = r < this.pGuepe ? "guepe" : r < this.pGuepe + this.pFeuille ? "feuille" : cf.dores && c.rnd() < 0.04 ? "or" : cf.grappes && c.rnd() < 0.075 ? "grappe" : "letchi";
+    const mult = this.averse ? 1.1 : 1;
+    const v = this.vitesse * mult * (type === "feuille" ? 0.55 : type === "guepe" ? 1.05 : type === "or" ? 1 : 0.85 + c.rnd() * 0.35);
+    // les fruits arrivent du haut de l'écran, sous le feuillage, au lieu d'apparaître en plein ciel
+    const x = 30 + c.rnd() * (this.L - 60);
+    this.chutes.push({ type, x, y: -40, v, rot: c.rnd() * 6, vr: (c.rnd() - 0.5) * 4, t: 0 });
+    if (type === "guepe" && this.temps - this.dernierBzz > 1.2) { this.dernierBzz = this.temps; this.son("guepe", 0.3, 1.45); }
+    if (!pluie && (type === "grappe" || type === "or")) c.fx.gerbe(x, 8, type === "or" ? "#ffe066" : "#9cff6a", 4, 70, 0, 150);
+  }
+
+  // ---------------------------------------------------------------- défi du jour
+  verifierDefi(fin: boolean) {
+    if (this.defiReussi) return;
+    const d = defiDuJour();
+    if (d.fait || !d.ok(this.stats, fin)) return;
+    this.defiReussi = true;
+    ecrire({ ...lire(), defi: { date: d.date, fait: true } });
+    this.c.kw.banniere("Défi du jour réussi !", 0.9); this.c.kw.joue("confettis", this.L / 2, this.H * 0.25, { intensite: 0.8 });
+    if (!this.son("or", 0.8)) this.c.sons.bon();
+  }
+
+  attraper(ch: Chute) {
+    const pw = this.panierW, py = this.panierY, c = this.c, st = this.stats;
+    if (ch.type === "guepe") {
+      this.coeurs--; this.serie = 0;
+      if (!this.son("guepe", 0.9)) c.sons.mauvais();
+      c.fx.secouer(0.35); c.fx.eclair("255,80,60", 0.35); c.kw.joue("impact", this.px, py, { intensite: 0.5 });
+      c.fx.texte("Aïe ! Piqûre !", this.px, py - 40, "#ff8a7a", 24);
+      if (this.coeurs <= 0) this.terminer(true);
+    } else if (ch.type === "feuille") {
+      const perdue = this.serie;
+      st.feuilles++;
+      if (this.pb) this.score = Math.max(0, this.score - 5);
+      this.serie = 0;
+      if (!this.son("gate", 0.6)) c.sons.clic();
+      c.fx.texte(this.pb ? "−5" : "Oups !", this.px, py - 30, "#c8a07a", 22);
+      if (perdue >= 5) c.fx.texte("Série perdue", this.px, py - 62, "#e8d0b0", 18);
+    } else {
+      this.serie++; st.serieMax = Math.max(st.serieMax, this.serie); this.ecrase = 1; st.fruits++;
+      const or = ch.type === "or", grappe = ch.type === "grappe";
+      if (or) st.ors++; if (grappe) st.grappes++;
+      const base = or ? 50 : grappe ? 30 : 10;
+      // pendant la pluie de letchis, c'est une fête : gains simples, sans bonus de série
+      const gain = this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15);
+      this.score += gain;
+      if (or) { if (!this.son("or", 0.85)) c.sons.piece(); }
+      else if (grappe) { if (!this.son("trio", 0.7)) c.sons.combo(3); }
+      else if (!this.son(c.rnd() < 0.5 ? "cueille-1" : "cueille-2", 0.7, 1 + Math.min(this.serie, 10) * 0.02)) c.sons.pop(Math.min(8, this.serie));
+      c.kw.joue(or || grappe ? "poussiereOr" : "feuilles", this.px, py, { intensite: or ? 0.9 : grappe ? 0.5 : 0.35 });
+      c.kw.eclat(this.px, py, or ? "#FFD23F" : grappe ? "#FFE9B5" : "#D8FF6A", pw * 0.7, 420);
+      c.fx.gerbe(this.px, py, or || grappe ? "#ffe066" : "#ff6a7a", or ? 18 : 10, or ? 260 : 200, or ? 1 : 0);
+      c.fx.texte(`+${gain}`, this.px, py - 30, or ? "#fff0a0" : "#ffe066", or ? 28 : 22);
+      if (or) c.fx.texte("Letchi doré !", this.px, py - 70, "#ffe066", 22);
+      if (this.serie === 8 || this.serie === 16) c.kw.comboMax(this.px, py - 40, this.serie === 8 ? "POKk !" : "OTÉ !");
+      if (this.serie === 5 || this.serie === 10 || this.serie === 15) c.fx.texte(`Série ${this.serie} !`, this.px, py - 62, "#9cff9c", 22);
+      this.verifierDefi(false);
+    }
+    this.hud();
+  }
+  /** Fin de manche : étoiles, et une phrase douce qui donne envie de réessayer. */
+  terminer(mort: boolean) {
+    if (this.fini) return;
+    this.fini = true; this.hud();
+    this.c.ciel({ meteo: null });
+    this.verifierDefi(true);
+    const etoiles = mort ? 0 : etoilesPour(this.score, this.paliers);
+    const gagne = etoiles >= 1;
+    const lignes: string[] = [];
+    if (mort) lignes.push("Trois piqûres : écarte-toi dès que tu vois le « ! » en haut de l'écran.");
+    else if (!gagne) { const m = this.objectif - this.score; lignes.push(m <= this.objectif * 0.4 ? `Il te manquait ${m} points. Tu y es presque !` : `Il te manquait ${m} points.`); }
+    else if (etoiles < 3) lignes.push(`Plus que ${this.paliers[etoiles as 1 | 2] - this.score} points pour la ${ORDINAL[etoiles + 1]} étoile !`);
+    if (this.stats.serieMax >= 5) lignes.push(`Ta plus longue série : ${this.stats.serieMax}`);
+    if (this.defiReussi) lignes.push("Défi du jour réussi !");
+    const jours = jourDeSuite();
+    if (jours) lignes.push(`${jours} jours de suite : bravo !`);
+    this.c.fin({ gagne, score: this.score, etoiles, lignes });
   }
   maj(dt: number) {
     if (this.fini) return;
-    const avant = Math.ceil(this.duree - this.temps);
+    const c = this.c, avant = Math.ceil(this.duree - this.temps);
     this.temps += dt; this.ecrase = Math.max(0, this.ecrase - dt * 4);
+    if (this.indice > 0) this.indice = this.bouge ? Math.min(this.indice, 0.6) - dt : this.indice - dt;
+    if (this.intro > 0) this.intro -= dt;
     if (Math.ceil(this.duree - this.temps) !== avant) this.hud();
-    if (this.temps >= this.duree) {
-      this.fini = true;
-      this.c.fin({ gagne: this.score >= this.objectif, score: this.score, etoiles: etoilesPour(this.score, [this.objectif, this.objectif * 1.3, this.objectif * 1.6]) });
-      return;
+    for (const ev of this.evs) if (!ev.fait && this.temps >= ev.t) { ev.fait = true; ev.fn(); }
+    // vent : un coup de vent de 5 s, ou un vent changeant pendant l'orage
+    if (this.cfg.orage && this.temps >= 14) this.ventV = Math.sin(this.temps * 0.9) * 45;
+    else if (this.ventFin && this.temps >= this.ventFin) { this.ventFin = 0; this.ventV = 0; c.ciel({ meteo: null }); }
+    // dernière chance : deux letchis dorés si on est tout près de l'objectif
+    if (!this.derniere && this.temps >= 33 && this.score >= this.objectif * 0.8 && this.score < this.objectif) {
+      this.derniere = true;
+      for (const d of [-70, 70]) this.chutes.push({ type: "or", x: Math.max(30, Math.min(this.L - 30, this.px + d)), y: -40, v: this.vitesse * 0.9, rot: 0, vr: 1, t: 0 });
+      c.fx.texte("Dernière chance !", this.L / 2, this.H * 0.26, "#ffe066", 26);
     }
+    // le paille-en-queue traverse le ciel et lâche un cadeau : doré si la série est bonne
+    if (this.oiseau) {
+      const o = this.oiseau; o.t += dt;
+      const x = o.sens > 0 ? -90 + (this.L + 180) * (o.t / 3.2) : this.L + 90 - (this.L + 180) * (o.t / 3.2);
+      if (!o.lache && o.t >= 1.6) {
+        o.lache = true; const or = this.serie >= 8, xc = Math.max(30, Math.min(this.L - 30, x));
+        this.chutes.push({ type: or ? "or" : "grappe", x: xc, y: this.H * 0.16, v: this.vitesse * 0.85, rot: 0, vr: 1, t: 0 });
+        c.fx.texte(or ? "Cadeau doré !" : "Un cadeau !", xc, this.H * 0.24, "#ffe066", 22);
+      }
+      if (o.t >= 3.2) this.oiseau = null;
+    }
+    if (this.temps >= this.duree) { this.terminer(false); return; }
     this.px += (this.cibleX - this.px) * Math.min(1, dt * 14);
     this.prochain -= dt;
-    if (this.prochain <= 0) { this.lacher(); this.prochain = Math.max(0.28, 0.85 - this.niveau * 0.018) * (0.6 + this.c.rnd() * 0.8); }
+    if (this.prochain <= 0) { this.lacher(); this.prochain = this.enPluie ? 0.22 : this.intervalle * (0.6 + c.rnd() * 0.8); }
     const pw = this.panierW, py = this.panierY;
     for (const ch of this.chutes) {
       ch.t += dt; ch.y += ch.v * dt; ch.rot += ch.vr * dt;
+      if (this.ventV) ch.x = Math.max(20, Math.min(this.L - 20, ch.x + this.ventV * dt));
       if (ch.type === "feuille") ch.x += Math.sin(ch.t * 3) * 60 * dt;
-      if (ch.type === "guepe") ch.x += Math.sin(ch.t * 6) * 90 * dt;
+      if (ch.type === "guepe") ch.x += Math.sin(ch.t * 4) * 60 * dt;
+      if (ch.type === "or" && c.rnd() < dt * 10) c.fx.gerbe(ch.x, ch.y, "#ffe066", 1, 40, 1, 0);
       if (ch.y > py - 10 && ch.y < py + 30 && Math.abs(ch.x - this.px) < pw / 2) {
         ch.y = this.H * 3;
-        if (ch.type === "guepe") {
-          this.coeurs--; this.serie = 0; this.c.sons.mauvais(); this.c.fx.secouer(0.35); this.c.fx.eclair("255,80,60", 0.35);
-          this.c.fx.texte("Aïe ! Piqûre !", this.px, py - 40, "#ff8a7a", 24);
-          if (this.coeurs <= 0) { this.fini = true; this.hud(); this.c.fin({ gagne: false, score: this.score, etoiles: 0 }); return; }
-        } else if (ch.type === "feuille") {
-          this.score = Math.max(0, this.score - 5); this.serie = 0; this.c.sons.clic(); this.c.fx.texte("−5", this.px, py - 30, "#c8a07a", 22);
-        } else {
-          this.serie++; this.ecrase = 1;
-          const gain = (ch.type === "grappe" ? 30 : 10) + Math.min(this.serie, 15);
-          this.score += gain; this.c.sons.pop(Math.min(8, this.serie));
-          this.c.fx.gerbe(this.px, py, ch.type === "grappe" ? "#ffe066" : "#ff6a7a", 10, 200, 1);
-          this.c.fx.texte(`+${gain}`, this.px, py - 30, "#ffe066", 22);
-        }
-        this.hud();
+        this.attraper(ch);
+        if (this.fini) return;
       }
     }
     this.chutes = this.chutes.filter((ch) => ch.y < this.H + 60);
   }
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H } = this;
-    if (!FONDS_AQUARELLE.has("ramasse-les-letchis")) {
-    // feuillage du pied de letchi
-    const verts = ["#2c6a2c", "#3a8a34", "#4aa63e"];
-    for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = verts[i % 3];
-      const x = (i / 15) * L, y = H * 0.05 + Math.sin(i * 1.7) * 18;
-      ctx.beginPath(); ctx.arc(x, y, 60 + (i % 4) * 12 + Math.sin(this.temps * 1.5 + i) * 2, 0, 7); ctx.fill();
-    }
-    for (let i = 0; i < 14; i++) { const x = ((i * 0.071 + 0.03) % 1) * L, y = H * 0.07 + ((i * 37) % 40); sprite(ctx, this.c.img("letchi"), x, y, 30, i, 1, false); }
-    }
     for (const ch of this.chutes) {
-      if (ch.type === "guepe") guepe(ctx, ch.x, ch.y, 48, this.temps);
-      else if (ch.type === "feuille") {
+      if (ch.type === "guepe") {
+        guepe(ctx, ch.x, ch.y, 48, this.temps);
+        // la guêpe est annoncée avant d'entrer dans l'écran
+        if (ch.y < 34) texteContour(ctx, "!", Math.max(22, Math.min(L - 22, ch.x)), 24, 26, "#ff8a7a");
+      } else if (ch.type === "feuille") {
         ctx.save(); ctx.translate(ch.x, ch.y); ctx.rotate(ch.rot); ctx.fillStyle = "#9a6a2a";
         ctx.beginPath(); ctx.ellipse(0, 0, 22, 10, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#6a4418"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(22, 0); ctx.stroke(); ctx.restore();
+      } else if (ch.type === "or") {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(ch.x, ch.y, 4, ch.x, ch.y, 40 + Math.sin(ch.t * 8) * 4);
+        g.addColorStop(0, "rgba(255,225,110,0.55)"); g.addColorStop(1, "rgba(255,200,60,0)");
+        ctx.fillStyle = g; ctx.fillRect(ch.x - 50, ch.y - 50, 100, 100); ctx.restore();
+        sprite(ctx, this.c.img("letchi-or"), ch.x, ch.y, 54, ch.rot * 0.3);
       } else sprite(ctx, this.c.img(ch.type === "grappe" ? "grappe" : "letchi"), ch.x, ch.y, ch.type === "grappe" ? 72 : 46, ch.rot * 0.3);
+    }
+    // le paille-en-queue (la mascotte), qui bat des ailes en traversant le ciel
+    if (this.oiseau) {
+      const o = this.oiseau, im = this.c.img("oiseau");
+      if (im && im.complete && im.naturalWidth) {
+        const w = 150, h = w * im.naturalHeight / im.naturalWidth;
+        const x = o.sens > 0 ? -90 + (L + 180) * (o.t / 3.2) : L + 90 - (L + 180) * (o.t / 3.2);
+        ctx.save(); ctx.translate(x, H * 0.16 + Math.sin(o.t * 5) * 8); ctx.scale(o.sens, 1);
+        ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 10; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+      }
     }
     // la tant (panier tressé)
     const pw = this.panierW, py = this.panierY, s = 1 + this.ecrase * 0.06;
@@ -92,18 +301,50 @@ class Letchis implements Jeu {
     for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-pw / 2 + k * 2, k * 11); ctx.lineTo(pw / 2 - k * 2, k * 11); ctx.stroke(); }
     for (let k = -4; k <= 4; k++) { ctx.beginPath(); ctx.moveTo((k * pw) / 9, 0); ctx.lineTo((k * pw * 0.8) / 9, 56); ctx.stroke(); }
     ctx.fillStyle = "#d8a84a"; ctx.fillRect(-pw / 2 - 4, -6, pw + 8, 10);
+    // la série se lit sur le bord de la tant : la jauge dorée se remplit jusqu'à 15
+    if (this.serie >= 2) {
+      const p = Math.min(this.serie, 15) / 15;
+      ctx.fillStyle = this.serie >= 15 ? "#ff9a3a" : "#ffe066"; ctx.fillRect(-pw / 2 - 4, -6, (pw + 8) * p, 10);
+    }
     ctx.restore();
+    if (this.serie >= 3) {
+      const t = this.serie;
+      texteContour(ctx, `Série ${t}`, this.px, py - 18, 17 + Math.min(t, 15) * 0.7, t >= 15 ? "#ff9a3a" : t >= 10 ? "#ffd23f" : t >= 5 ? "#ffe9a0" : "#ffffff");
+    }
+    // mot d'accueil du niveau : ce qu'il y a de nouveau
+    if (this.intro > 0.01 && this.introL) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, this.intro * 1.2);
+      texteContour(ctx, this.introL[0], L / 2, H * 0.36, 26, "#ffffff");
+      texteContour(ctx, this.introL[1], L / 2, H * 0.36 + 32, 17, "#ffe066");
+      ctx.restore();
+    }
+    // premier niveau : on explique le geste, puis le mot disparaît dès qu'on bouge
+    if (this.indice > 0.01) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, this.indice * 1.5);
+      texteContour(ctx, "Pose ton doigt n'importe où,", L / 2, H * 0.42, 22, "#ffffff");
+      texteContour(ctx, "la tant te suit !", L / 2, H * 0.42 + 30, 22, "#ffe066");
+      ctx.restore();
+    }
   }
 }
+
+const BASE_TRANKIL = ["Pose ton doigt n'importe où : la tant suit et attrape les letchis qui tombent.", "Les grappes et les letchis dorés rapportent plus. Garde ta série !", "Pas de guêpes ni de cœurs : seules les feuilles mortes cassent ta série."];
+const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et letchis dorés rapportent plus.", "Une guêpe est annoncée par un « ! » en haut de l'écran : écarte-toi. Trois piqûres et la manche s'arrête.", "Les feuilles mortes font perdre 5 points et ta série."];
 
 const def: DefJeu = {
   id: "ramasse-les-letchis",
   titre: "Ramasse les letchis !",
   accroche: "Sous le pied de letchi, attrape les fruits dans ta tant !",
-  regles: ["Fais glisser ton doigt pour déplacer la tant (le panier).", "Attrape les letchis ; les grappes rapportent plus.", "Évite les guêpes : une piqûre fait perdre un cœur.", "Les feuilles mortes font perdre des points."],
+  regles: ["Pose ton doigt n'importe où : la tant (le panier) te suit.", "Attrape les letchis ; les grappes et les letchis dorés rapportent plus.", "Évite les guêpes : une piqûre fait perdre un cœur.", "Les feuilles mortes cassent ta série."],
+  // le défi du jour s'ajoute aux règles, et se met à jour quand on revient à l'accueil
+  modes: {
+    get trankil() { return [...BASE_TRANKIL, ...lignesDefi()]; },
+    get probleme() { return [...BASE_PROBLEME, ...lignesDefi()]; },
+  },
+  themeFx: "flore",
   niveaux: 30,
   theme: THEMES.jardin,
-  images: { grappe: "/jeux/reunion/letchi-grappe.webp" },
+  images: { grappe: "/jeux/reunion/letchi-grappe.webp", oiseau: "/jeux-3d/marche-des-jus-v2/paille-en-queue.webp" },
   creer: (c, n) => new Letchis(c, n),
 };
 export default def;

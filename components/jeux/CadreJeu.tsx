@@ -224,16 +224,25 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
 
       {ecran === "niveaux" && def && (
         <div className="kk-centre">
-          <div className="kk-panneau kw-niveaux">
+          <div className="kk-panneau kw-niveaux" style={def.groupes ? { maxHeight: "84vh", overflowY: "auto" } : undefined}>
             <h2>{def.titre}</h2>
-            <div className="kw-grille">
-              {Array.from({ length: def.niveaux }, (_, i) => i + 1).map((n) => (
-                <button key={n} className={`kw-niv ${debloque(n) ? "" : "verrou"}`} disabled={!debloque(n)} onClick={() => jouer(n)}>
-                  <b>{debloque(n) ? n : "🔒"}</b>
-                  <span>{[1, 2, 3].map((k) => <i key={k} className={(etoilesNiv[cleNiv(n)] || 0) >= k ? "on" : ""}>★</i>)}</span>
-                </button>
-              ))}
-            </div>
+            {(def.groupes || [{ nom: "", emoji: "", debut: 1, fin: def.niveaux }]).map((g) => {
+              const nums = Array.from({ length: g.fin - g.debut + 1 }, (_, i) => g.debut + i);
+              const faits = nums.filter((n) => (etoilesNiv[cleNiv(n)] || 0) > 0).length;
+              return (
+                <div key={g.debut}>
+                  {def.groupes && <div className="kw-groupe-titre">{g.emoji} {g.nom} · {faits}/{nums.length}{faits === nums.length ? " ✔" : ""}</div>}
+                  <div className="kw-grille">
+                    {nums.map((n) => (
+                      <button key={n} className={`kw-niv ${debloque(n) ? "" : "verrou"}`} disabled={!debloque(n)} onClick={() => jouer(n)}>
+                        <b>{debloque(n) ? n : "🔒"}</b>
+                        <span>{[1, 2, 3].map((k) => <i key={k} className={(etoilesNiv[cleNiv(n)] || 0) >= k ? "on" : ""}>★</i>)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
             <button className="btn secondaire" onClick={() => setEcran("accueil")}>Retour</button>
           </div>
         </div>

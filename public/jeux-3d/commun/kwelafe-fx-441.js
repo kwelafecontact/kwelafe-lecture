@@ -1695,7 +1695,7 @@
     { texte: 'Termine une partie sans erreur (au moins 5 réussites)', test: function (e) { return e.bonnes >= 5 && e.erreurs === 0; } },
     { texte: 'Fais une série de 12', test: function (e) { return e.meilleure >= 12; } },
     { texte: 'Réussis 25 actions dans une partie', test: function (e) { return e.bonnes >= 25; } },
-    { texte: 'Fais une série de 5 trois fois de suite', test: function (e) { return e.meilleure >= 5; } }
+    { texte: 'Fais une série de 5', test: function (e) { return e.meilleure >= 5; } }
   ];
   function jourDuJour() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   Directeur.prototype.cle = function () { return 'kwfx:' + (this.opt.jeu || (global.location ? location.pathname : 'jeu')); };
