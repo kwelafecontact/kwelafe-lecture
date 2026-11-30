@@ -24,7 +24,7 @@ let e = null;                 // état du moteur
 let tid = 'kaz';              // terroir affiché
 let sel = -1;                 // case choisie
 let phase = 'menu';           // menu | jeu | semaine | mini | bilan
-let reglages = { son: true };
+let reglages = { son: true, flore3d: true };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem(REGLAGES) || '{}')); } catch (x) {}
 
 // ------------------------------------------------------------- sons
@@ -176,7 +176,8 @@ function dessiner() {
     ctx.globalAlpha = c.a;
     dessinerPlanche(c, cs, lum, Tz.paille > 0, sel === i && phase === 'jeu', pluie);
     const L = M.lirePlante(e, tid, i);
-    if (L) {
+    if (L && flore3dPour(i, L, c)) { stades[i] = tid + ':' + L.stade; }
+    else if (L) {
       // la plante se plie depuis le pied (le haut bouge, la base reste plantée) au lieu de pivoter d'un bloc.
       // Image mise en cache à la taille de la parcelle du milieu, puis réduite : pas de recalcul pendant le glissé.
       const im = planteImage(L, { w: C.w, seed: c.seed }, lum), h = c.w * 0.34, raide = L.c.type === 'arbre' ? 0.45 : L.c.type === 'bananier' ? 0.7 : 1;
@@ -190,6 +191,7 @@ function dessiner() {
     }
   }
   ctx.globalAlpha = 1;
+  cacher3dInutiles();
   if (trois) trois.boucle(dt);
 }
 
@@ -988,16 +990,17 @@ function initTrois() {
   const renderer = new THREE.WebGLRenderer({ canvas: $('gl3d'), antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
   renderer.setPixelRatio(Math.min(devicePixelRatio, PETIT ? 1.5 : 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene3 = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(0, 0, 14);
-  scene3.add(new THREE.HemisphereLight(0xffffff, 0x6a4a2a, 1.4)); const sun = new THREE.DirectionalLight(0xfff0d0, 2.2); sun.position.set(-4, 6, 8); scene3.add(sun);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a4a2a, 1.4); scene3.add(hemi); const sun = new THREE.DirectionalLight(0xfff0d0, 2.2); sun.position.set(-4, 6, 8); scene3.add(sun);
   const env = environnementBijoutier(THREE, renderer);
   const precieux = [], brisures = [];
   const T = {
-    renderer, scene: scene3, camera, env, precieux, brisures,
+    renderer, scene: scene3, camera, env, precieux, brisures, hemi, sun, flore: null, plantes3d: new Map(),
     taille() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); },
     versMonde(x, y, z = 0) { const v = new THREE.Vector3(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize(); return camera.position.clone().addScaledVector(v, (z - camera.position.z) / v.z); },
     versEcran(v) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
     boucle(dt) {
-      if (!precieux.length && !brisures.length) { if (T.vu) { renderer.clear(); T.vu = false; } return; }
+      majFlore3d(dt);
+      if (!precieux.length && !brisures.length && !T.plantes3d.size) { if (T.vu) { renderer.clear(); T.vu = false; } return; }
       T.vu = true;
       for (const l of precieux) { l.t += dt; l.lp.maj(dt); l.lp.objet.position.y = l.y0 + Math.sin(l.t * 1.6) * 0.18; const s = T.versEcran(l.lp.objet.position); l.bouton.style.left = s.x + 'px'; l.bouton.style.top = s.y + 'px'; }
       for (let k = brisures.length - 1; k >= 0; k--) if (!brisures[k].maj(dt)) brisures.splice(k, 1);
@@ -1005,6 +1008,53 @@ function initTrois() {
     },
   };
   T.taille(); return T;
+}
+
+// ------------------------------------------------------------- flore 3D (KwFX) : bananier, letchi, manguier, vanille
+// Quatre cultures du zardin existent en 3D dans la flore KwFX. Elles remplacent le dessin 2D tant que la plante
+// est vivante et plantée ; sinon (graine, plante morte, autres cultures, pas de WebGL, réglage coupé) le dessin d'origine reste.
+const FLORE_ESPECE = { banane: 'bananier', letchi: 'letchi', mangue: 'manguier', vanille: 'vanille' };
+const FLORE_TAILLE = { banane: 1.3, letchi: 1.5, mangue: 1.5, vanille: 1.1 };
+let flore3d = null, flore3dEssai = false, vus3d = new Set();
+function floreOk() {
+  if (!reglages.flore3d || !trois || !fx || !fx.flore3d || !window.KwFX_FLORE3D) return false;
+  if (!flore3dEssai) {
+    flore3dEssai = true;
+    try { flore3d = fx.flore3d({ THREE, scene: trois.scene, qualite: PETIT ? 0 : 'auto' }); trois.flore = flore3d; } catch (x) { flore3d = null; }
+  }
+  return !!flore3d;
+}
+function flore3dPour(i, L, c) {
+  const esp = FLORE_ESPECE[L.c.id];
+  if (!esp || L.stade === 'terre' || L.stade === 'mort' || !floreOk()) return false;
+  const cle = tid + ':' + i, fleurs = L.stade === 'fleur', fruits = L.stade === 'fruitVert' || L.stade === 'mur' || L.stade === 'tropMur';
+  const sig = [L.c.id, fleurs ? 1 : 0, fruits ? 1 : 0, c.seed].join('|');
+  let q = trois.plantes3d.get(cle);
+  if (!q || q.sig !== sig) {
+    if (q) q.p.liberer();
+    let p; try { p = flore3d.creer(esp, { graine: c.seed, fleurs, fruits }); } catch (x) { return false; }
+    q = { p, sig, t: q && q.t < 1 ? q.t : 0, id: L.c.id }; trois.plantes3d.set(cle, q);
+  }
+  vus3d.add(cle);
+  const prog = L.stade === 'jeune' || L.stade === 'adulte' ? Math.max(0, Math.min(1, L.p.prog || 0)) : 1;
+  const k = 0.32 + 0.68 * prog, pousse = Math.min(1, q.t); q.t += 0.03;
+  const ease = 1 - Math.pow(1 - pousse, 3), haut = c.w * FLORE_TAILLE[L.c.id] * k * (0.35 + 0.65 * ease);
+  const upp = 2 * trois.camera.position.z * Math.tan(trois.camera.fov * Math.PI / 360) / innerHeight;
+  const g = q.p._groupe, pop = popCase(i, L.stade);
+  g.position.copy(trois.versMonde(c.x, c.y - c.w * 0.34 * 0.42, 0)); g.position.y -= 0;
+  g.scale.setScalar(Math.max(0.001, haut * upp / (q.p.hauteur || 3) * (1 + pop * 0.12)));
+  g.visible = c.a > 0.15; g.rotation.y = 0.4 + c.seed;
+  return true;
+}
+function cacher3dInutiles() {
+  if (!trois) return;
+  for (const [cle, q] of trois.plantes3d) if (!vus3d.has(cle)) { q.p.liberer(); trois.plantes3d.delete(cle); }
+  vus3d.clear();
+}
+function majFlore3d(dt) {
+  if (!flore3d) return;
+  const l = lumiere(); trois.hemi.intensity = 1.4 * (0.45 + 0.55 * l); trois.sun.intensity = 2.2 * l;
+  flore3d.vent(0.12 + ventVue * 1.3); flore3d.maj(dt);
 }
 function lancerPrecieux(i) {
   if (!trois) return; const c = cases[i], pos = trois.versMonde(c.x, c.y - c.w * 1.1, 1.5);
@@ -1053,6 +1103,8 @@ function demarrer(etat) {
 }
 $('btnSon').onclick = () => { reglages.son = !reglages.son; $('btnSon').textContent = reglages.son ? '🔊 Son activé' : '🔇 Son coupé'; try { localStorage.setItem(REGLAGES, JSON.stringify(reglages)); } catch (x) {} if (fx) try { fx.regler({ sons: reglages.son }); } catch (x) {} };
 $('btnSon').textContent = reglages.son ? '🔊 Son activé' : '🔇 Son coupé';
+const majBtnFlore = () => { const b = $('btnFlore'); if (b) b.textContent = reglages.flore3d ? '🌴 Plantes en 3D : oui' : '🌴 Plantes en 3D : non'; };
+if ($('btnFlore')) { $('btnFlore').onclick = () => { reglages.flore3d = !reglages.flore3d; majBtnFlore(); try { localStorage.setItem(REGLAGES, JSON.stringify(reglages)); } catch (x) {} }; majBtnFlore(); }
 addEventListener('pagehide', sauver);
 document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
 
