@@ -16,6 +16,8 @@ export type Progression = {
   /** Facultatif : nom du bouton du carnet (« Album »), et phrase d'en-tête selon le nombre de pages ouvertes. */
   nomCarnet?: string;
   texteCarnet?: (ouvertes: number, total: number) => string;
+  /** Facultatif : niveau proposé chaque jour (bouton « Tableau du jour » sur l'accueil). */
+  niveauDuJour?: () => { niveau: number; fait: boolean; titre: string };
 };
 export type Hud = { score?: number; objectif?: string; temps?: number | null; info?: string };
 

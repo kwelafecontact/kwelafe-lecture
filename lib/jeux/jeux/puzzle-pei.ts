@@ -1,8 +1,9 @@
 // Puzzle péi : de vraies pièces de puzzle (avec tenons et mortaises) taillées dans les tableaux aquarelle
 // des jeux Kwélafé. On fait glisser chaque pièce à sa place ; elle s'aimante quand elle est bien posée.
-import { type Contexte, type DefJeu, type Jeu, THEMES, melanger, arrondi, cheminFond } from "../commun/moteur2d";
+import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, melanger, arrondi, cheminFond } from "../commun/moteur2d";
 import { paragraphe, panneau, POLICE } from "../commun/texte";
 import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
+import { jourReunion } from "../../jour";
 
 type Tableau = { id: string; titre: string; savoir: string };
 const TABLEAUX: Tableau[] = [
@@ -25,6 +26,42 @@ const TABLEAUX: Tableau[] = [
   { id: "fusion-pei", titre: "L'étal face au lagon", savoir: "Le plus grand lagon de l'île est celui de l'Hermitage, protégé par une barrière de corail." },
   { id: "case-bleue", titre: "Le chemin de la kaz", savoir: "Lontan, la cour (lakour) était la vraie pièce à vivre de la kaz : on y cuisinait, on y lavait, on y jouait." },
 ];
+
+// ---------------------------------------------------------------- progression : tableau du jour, album, jours de suite
+// Que des cadeaux : jamais de reproche. Une série ne se perd pas pour 2 jours d'oubli (2 jours cyclone).
+const CLE = "puzzlepei_v1";
+type Sauvegarde = { album: string[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
+let save: Sauvegarde = { album: [], serie: 0, dernier: "", jour: null };
+function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "null"); if (v && typeof v === "object") save = { ...save, ...v, album: Array.isArray(v.album) ? v.album : [] }; } catch { /* rien */ } }
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
+if (typeof window !== "undefined") charger();
+const jourNum = (d: string) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400e3);
+/** Le tableau du jour : le même pour tout le monde ce jour-là (niveau de 1 à 18), du plus doux au plus riche. */
+function niveauDuJour(): number { return (jourNum(jourReunion()) % TABLEAUX.length) + 1; }
+function jourFait(): boolean { const j = jourReunion(); return !!save.jour && save.jour.date === j && save.jour.fait; }
+/** Série affichée : elle tient encore si le dernier tableau du jour date de moins de 4 jours. */
+function serieVivante(): number { return save.dernier && jourNum(jourReunion()) - jourNum(save.dernier) <= 3 ? save.serie : 0; }
+/** Valide le tableau du jour ; renvoie la série du moment. */
+function validerJour(): number {
+  const auj = jourReunion();
+  const ecart = save.dernier ? jourNum(auj) - jourNum(save.dernier) : 99;
+  save.serie = ecart <= 3 ? save.serie + 1 : 1;
+  save.dernier = auj; save.jour = { date: auj, fait: true };
+  sauver();
+  return save.serie;
+}
+function ajouterAlbum(id: string): boolean { if (save.album.includes(id)) return false; save.album.push(id); sauver(); return true; }
+const progression: Progression = {
+  monnaie: () => { const n = serieVivante(); return n > 0 ? `🌋 ${n} jour${n > 1 ? "s" : ""} de suite` : "🌋 un nouveau départ"; },
+  defi: () => { const n = niveauDuJour(), t = TABLEAUX[n - 1]; return jourFait() ? `Tableau du jour réussi : « ${t.titre} ». À demain pour le suivant !` : `Tableau du jour : « ${t.titre} » (niveau ${n}) · une page d'album offerte`; },
+  boutique: () => [],
+  acheter: () => false,
+  nomCarnet: "Album des tableaux",
+  texteCarnet: (o, t) => `${o}/${t} tableaux dans ton album. Chaque tableau fini t'apprend une chose sur l'île.`,
+  carnet: () => ({ titre: "Album des tableaux", total: TABLEAUX.length, pages: TABLEAUX.map((t) => (save.album.includes(t.id) ? `${t.titre} : ${t.savoir}` : null)) }),
+  niveauDuJour: () => ({ niveau: niveauDuJour(), fait: jourFait(), titre: TABLEAUX[niveauDuJour() - 1].titre }),
+};
+const fmt = (s: number) => { const m = Math.floor(s / 60), r = Math.round(s % 60); return m ? `${m} min${r ? ` ${r} s` : ""}` : `${r} s`; };
 
 /** Grille selon le niveau : de 12 pièces au début à 35 pour les experts. */
 const grille = (n: number): [number, number] => (n <= 4 ? [3, 4] : n <= 9 ? [4, 5] : n <= 14 ? [4, 6] : [5, 7]);
@@ -58,6 +95,7 @@ class Puzzle implements Jeu {
   zone = { x: 0, y: 0, w: 0, h: 0 };                  // bac des pièces en vrac
   prise: Piece | null = null; dx = 0; dy = 0;
   posees = 0; score = 0; temps = 0; fini = false; modele = false; finAnim = 0;
+  modeleUtilise = false; dernierInfo = "";
   minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
   aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
   rangeur: Bouton = { x: 0, y: 0, w: 112, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
@@ -83,7 +121,14 @@ class Puzzle implements Jeu {
   }
   get total() { return this.pieces.length; }
   get facile() { return this.niveau <= 9; }
-  hud() { this.c.hud({ score: this.score, objectif: `${this.posees}/${this.total} pièces` }); }
+  /** Objectif de la partie : la meilleure étoile encore à portée (on ne montre pas de compte à rebours). */
+  texteObjectif(): string {
+    const t3 = this.total * 8, t2 = this.total * 15;
+    if (this.temps <= t3) return `Objectif ★★★ : fini en moins de ${fmt(t3)}`;
+    if (this.temps <= t2) return `Objectif ★★ : fini en moins de ${fmt(t2)}`;
+    return "Objectif ★ : finis le tableau, sans te presser";
+  }
+  hud() { this.dernierInfo = this.texteObjectif(); this.c.hud({ score: this.score, objectif: `${this.posees}/${this.total} pièces`, info: this.dernierInfo }); }
   /** Calcule le plateau et le bac, et range les pièces en vrac dans le bac. */
   disposer() {
     const haut = this.H * 0.155, paysage = this.L > this.H * 1.05;
@@ -147,7 +192,7 @@ class Puzzle implements Jeu {
   cible(p: Piece) { return { x: this.bx + p.col * this.pw, y: this.by + p.lig * this.ph }; }
   down(x: number, y: number) {
     if (this.fini) return;
-    if (dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.c.sons.clic(); return; }
+    if (dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.modeleUtilise = true; this.c.sons.clic(); return; }
     if (dans(x, y, this.rangeur)) { this.rangeur.appui = 1; this.ranger(true, true); this.c.sons.clic(); return; }
     // on prend la pièce dont le centre est le plus proche du doigt (les zones de toucher voisines peuvent se recouvrir)
     let choix = -1, proche = Infinity;
@@ -200,15 +245,21 @@ class Puzzle implements Jeu {
     const parPiece = this.temps / this.total;
     const e = parPiece <= 8 ? 3 : parPiece <= 15 ? 2 : 1;
     this.score += e * 100;
+    const lignes = [`« ${this.t.titre} » est complet : ${this.total} pièces en ${fmt(this.temps)}.`];
+    // défi de la partie : finir sans regarder le modèle (le tableau est d'abord dessiné en transparence aux niveaux 1 à 9)
+    if (!this.modeleUtilise) { this.score += 60; lignes.push("Défi réussi : sans regarder le modèle ! +60"); }
+    // prochaine étoile : toujours une invitation, jamais un reproche
+    if (e < 3) { const cible = this.total * (e === 2 ? 8 : 15); lignes.push(`Pour ${e === 2 ? "★★★" : "★★"} : finis en moins de ${fmt(cible)}.`); }
+    // tableau du jour, album et jours de suite
+    if (ajouterAlbum(this.t.id)) lignes.push("Une nouvelle page s'ouvre dans ton album des tableaux !");
+    if (this.niveau === niveauDuJour() && !jourFait()) {
+      const n = validerJour(); this.score += 100;
+      lignes.push(`Tableau du jour réussi ! +100 · ${n} jour${n > 1 ? "s" : ""} de suite`);
+    }
     this.c.fx.texte(this.t.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
-    const m = Math.floor(this.temps / 60), s = Math.floor(this.temps % 60);
     this.minuteurFin = setTimeout(() => {
       this.minuteurFin = null;
-      this.c.fin({
-        gagne: true, score: this.score, etoiles: e,
-        lignes: [`« ${this.t.titre} » est complet : ${this.total} pièces en ${m ? `${m} min ` : ""}${s} s.`],
-        savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir },
-      });
+      this.c.fin({ gagne: true, score: this.score, etoiles: e, lignes, savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir } });
     }, 2200);
   }
   /** Appelé par le moteur quand la partie est abandonnée ou remplacée : on annule l'écran de fin différé. */
@@ -259,7 +310,7 @@ class Puzzle implements Jeu {
     return { rx: (W - rw) / 2, ry: (Ht - rh) / 2, rw, rh };
   }
   maj(dt: number) {
-    if (!this.fini) this.temps += dt; else this.finAnim += dt;
+    if (!this.fini) { this.temps += dt; if (this.texteObjectif() !== this.dernierInfo) this.hud(); } else this.finAnim += dt;
     for (const p of this.pieces) if (p.eclat > 0) p.eclat = Math.max(0, p.eclat - dt * 1.6);
     // les pièces glissent vers leur place dans le bac et grossissent doucement quand il en reste moins
     const k = 1 - Math.exp(-dt * 12);
@@ -348,11 +399,12 @@ const def: DefJeu = {
     "Fais glisser chaque pièce à sa place sur le plateau : elle s'aimante quand elle est bien posée.",
     "Garde le doigt sur « Modèle » pour revoir le tableau entier. Touche « Ranger » pour remettre les pièces en ordre dans le bac.",
     "Le puzzle grandit avec les niveaux : de 12 à 35 pièces. Jusqu'au niveau 9, le tableau est dessiné en transparence.",
-    "Plus tu vas vite, plus tu gagnes d'étoiles. Chaque tableau fini t'apprend quelque chose sur l'île.",
+    "Plus tu vas vite, plus tu gagnes d'étoiles, et chaque nouvelle étoile rapporte des letchis. Un tableau du jour t'attend chaque matin.",
   ],
   niveaux: TABLEAUX.length,
   theme: THEMES.lagon,
   images: Object.fromEntries(TABLEAUX.map((t) => [t.id, cheminFond(t.id)])),
   creer: (c, n) => new Puzzle(c, n),
+  progression,
 };
 export default def;

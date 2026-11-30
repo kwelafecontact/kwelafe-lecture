@@ -189,7 +189,9 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             {def.progression && (
               <div className="kw-progression">
                 <p className="kw-defi">🎯 {def.progression.defi()}</p>
+                {def.progression.niveauDuJour && <p className="kw-defi">{def.progression.monnaie()}</p>}
                 <div className="kk-boutons">
+                  {def.progression.niveauDuJour && (() => { const j = def.progression!.niveauDuJour!(); return <button className="btn" onClick={() => jouer(j.niveau)}>{j.fait ? "🖼️ Rejouer le tableau du jour" : "🖼️ Tableau du jour"}</button>; })()}
                   {def.progression.boutique().length > 0 && <button className="btn secondaire" onClick={() => setPanneau("boutique")}>🧺 Boutique · {def.progression.monnaie()}</button>}
                   <button className="btn secondaire" onClick={() => setPanneau("carnet")}>📖 {def.progression.nomCarnet || "Carnet"}</button>
                 </div>
