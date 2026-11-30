@@ -27,3 +27,7 @@ Vigilance PI : le nom « Bazar Krush » ressemblait à « Candy Crush » (risque
 ## Ambiance sonore et paille-en-queue (nov. 2026)
 - Musiques instrumentales (calme et intense, inspirées du maloya et du séga), ambiances jour et orage, et bruitages (sélection, atterrissage, objectif, pétard, éclair, Piton prêt, battements d'ailes) : générés avec ElevenLabs, aucune voix.
 - Paille-en-queue dessiné en code (ailes articulées qui battent) dans le décor vivant.
+
+## Nouveaux fruits, minuteur et sons KwFX (nov. 2026)
+- Fruits péi entiers supplémentaires (corossol, pitaya, avocat, papaye, goyave, pomme cannelle, mandarine, jamalac, coco, chadèque, évis) : images ElevenLabs (seedream-5.5) de la bibliothèque `commun/fruits-reunion`, rendu 2.5D. La banane est maintenant un fruit unique.
+- Sons ajoutés depuis la sonothèque KwFX (ElevenLabs, aucune voix) : alerte, musique de stress, aspiration, absorption, constellation, tourbillon, fusion, foule, sifflet et autres.
