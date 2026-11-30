@@ -56,6 +56,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
     <button class="btn m1" id="bJouer">🌴 Mi vé zoué trankil</button>
     <button class="btn m2" id="bDefi">🔥 Mi rode problèm</button>
     <button class="btn btn2" id="bAtelier">🛒 Étal</button>
+    <button class="btn btn2" id="bDefis">🏅 Défis</button>
     <button class="btn btn2" id="bCarnet">📖 Carnet</button>
     <button class="btn btn2" id="bSon">🎚 Son</button>
     <button class="btn btn2" id="bCred">© Crédits</button>
@@ -90,9 +91,17 @@ input[type=range]{width:100%;accent-color:#ffb21e}
     <div class="petit" id="finInfo"></div>
     <div class="sav" id="finSav"></div>
     <div class="petit" id="finDefi"></div>
+    <div class="petit" id="finMis"></div>
     <div class="modes"><button class="btn" id="bRejouer">↻ Rejouer</button><button class="btn btn2" id="bMenu">Menu</button><button class="btn btn2" id="bAtelier2">🛒 Étal</button></div>
     <a class="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
   </div>
+</div>
+
+<div class="ecran cache" id="defis">
+  <div class="voile"><div class="gros" style="font-size:46px">DÉFIS</div>
+  <div class="petit">Missions du jour (elles changent chaque matin)</div><div class="liste" id="dMis"></div>
+  <div class="petit" style="margin-top:12px">Succès à collectionner</div><div class="liste" id="dSucc"></div>
+  <div class="modes"><button class="btn" id="bDefisFerme">Retour</button></div></div>
 </div>
 
 <div class="ecran cache" id="atelier">
@@ -126,7 +135,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 "use strict";
 const $=id=>document.getElementById(id);
 const cv=$("c"),fondEl=$("fond");let app=null;
-const V="?v=5";
+const V="?v=6";
 const NB=7,NR=8;
 
 /* ---------- Données : fruits (planche du Marché des jus, même style) ---------- */
@@ -295,7 +304,7 @@ const UPS=[
  {id:"mel",nom:"Mélangeurs",desc:"Un mélange de l'étal de plus par partie",max:2,cout:[30,60]}];
 
 /* ---------- Sauvegarde ---------- */
-let S={vm:.7,vf:.9,mute:false,stars:{},etoiles:0,bestC:0,best:0,pieces:0,up:[0,0,0,0],carnet:[],defi:{d:"",ok:false},aide:false};
+let S={vm:.7,vf:.9,mute:false,stars:{},etoiles:0,bestC:0,best:0,pieces:0,up:[0,0,0,0],carnet:[],defi:{d:"",ok:false},aide:false,tot:{},jour:{d:"",prog:{},done:[]},succ:[],starsD:{}};
 try{const r=JSON.parse(localStorage.getItem("cp2")||"null");if(r)S=Object.assign(S,r);}catch(e){}
 const sauve=()=>{try{localStorage.setItem("cp2",JSON.stringify(S));}catch(e){}};
 const upv=i=>S.up[i]||0;
@@ -366,12 +375,50 @@ function lance(){
   const ng=n<4?1:2;
   const ts=ids.slice().sort(()=>Math.random()-.5);
   for(let i=0;i<ng;i++)G.goals.push({t:ts[i],n:Math.round((10+Math.min(14,n)+ri(4))*(G.calme?.75:1)),got:0});
+  G.sc0=G.score;
+  if(!G.boss&&n>=2&&G.goals.length>=1){ // un objectif varié : score, cascade, fruits spéciaux, cristal, Piton, letchi précieux
+    const pool=n<4?[[-3,2],[-4,1]]:n<7?[[-3,3],[-4,2],[-6,2],[-2,500+n*200]]:[[-5,1],[-3,4],[-6,3],[-7,1],[-8,1],[-2,900+n*220],[-4,4],[-3,5]];
+    const ch=pool.filter(q=>q[0]!==G.lastSp);const q=pick(ch.length?ch:pool);G.lastSp=q[0];
+    const nn=G.calme&&q[0]===-2?Math.round(q[1]*.7):q[1];
+    if(G.goals.length>=2)G.goals[1]={t:q[0],n:nn,got:0};else G.goals.push({t:q[0],n:nn,got:0});
+  }
   if(n>=5||G.boss)G.goals.push({t:-1,n:(G.boss?8:3)+Math.min(7,Math.floor(n/2)),got:0});
   if(G.boss&&G.goals.length>2)G.goals.splice(0,1);
-  G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;
+  G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;if(!G.calme&&G.goals.some(x=>x.t<=-2)){G.coups+=3;G.par=G.coups;G.start=G.coups;}
   G.cascade=1;G.state="idle";G.sel=null;G.idle=0;G.hint=null;G.presque=false;G.fanfare=0;G.fanK=null;
   fabrique();ambianceNiveau();meteoNiveau();
   G.gros={txt:G.boss?"BOSS GONI !":"NIVEAU "+n,t:1.4};if(G.boss)sfx("goni");
+  const sg=G.goals.find(x=>x.t<=-2);if(sg)setTimeout(()=>{if(G&&G.goals&&mode==="play")pop("Objectif : "+descObj(sg),W/2,OY+CELL*1.7,"#ffe28c",26);},700);
+}
+function descObj(o){const n=o.n;switch(o.t){case -2:return "gagne "+n+" points";case -3:return "fais une cascade ×"+n;case -4:return "crée "+n+" fruit"+(n>1?"s":"")+" spécia"+(n>1?"ux":"l");case -5:return "crée un fruit cristal 💎";case -6:return "déclenche "+n+" fruits spéciaux";case -7:return "fais "+(n>1?n+" éruptions":"une éruption")+" du Piton";case -8:return "libère un letchi précieux";default:return "";}}
+const ICO={"-2":"🏆","-3":"⚡","-4":"✨","-5":"💎","-6":"💥","-7":"🌋","-8":"💗"};
+function lab(o){if(o.t===-3)return "×"+o.n;if(o.t===-2){const r=o.n-o.got;return r>=1000?(r/1000).toFixed(1)+"k":r+"";}return (o.n-o.got)+"";}
+function majObj(){
+  for(const o of G.goals){if(o.got>=o.n)continue;
+    if(o.t===-2)o.got=Math.max(0,Math.min(o.n,G.score-(G.sc0||0)));
+    else if(o.t===-3)o.got=Math.max(o.got,Math.min(o.n,G.cascade));
+    else continue;
+    if(o.got>=o.n){sfx("objectif",.8);pop("✔",W/2,OY-CELL*.2,"#b8ffb0",34);}}
+}
+/* ---------- Missions du jour, totaux et succès ---------- */
+const MIS=[{k:"casc",t:"Fais une cascade ×%",n:[4,5],mx:1},{k:"spec",t:"Crée % fruits spéciaux",n:[5,8]},{k:"cris",t:"Crée % fruits cristal",n:[1,2]},{k:"decl",t:"Déclenche % fruits spéciaux",n:[6,10]},{k:"pit",t:"Fais % éruptions du Piton",n:[1,2]},{k:"pre",t:"Libère % letchis précieux",n:[1,2]},{k:"fruit",t:"Ramasse % fruits",n:[60,90]},{k:"lvl",t:"Réussis % niveaux",n:[3,5]},{k:"score",t:"Marque % points en une partie",n:[4000,7000],mx:1}];
+const SUCC=[{id:"spec",nom:"Cueilleur d'éclats",k:"spec",n:50,r:40,t:"Crée 50 fruits spéciaux"},{id:"cris",nom:"Chasseur de cristaux",k:"cris",n:15,r:60,t:"Crée 15 fruits cristal"},{id:"casc",nom:"Roi de la cascade",k:"casc",n:6,r:50,mx:1,t:"Fais une cascade ×6"},{id:"pre",nom:"Gardien des letchis",k:"pre",n:10,r:60,t:"Libère 10 letchis précieux"},{id:"pit",nom:"Ami du Piton",k:"pit",n:10,r:50,t:"Fais 10 éruptions"},{id:"lvl",nom:"Marchand du bazar",k:"lvl",n:50,r:80,t:"Réussis 50 niveaux"},{id:"boss",nom:"Brise-goni",k:"boss",n:5,r:60,t:"Bats 5 boss gonis"},{id:"score",nom:"Roi du marché",k:"score",n:20000,r:80,mx:1,t:"Marque 20 000 points en une partie"}];
+function misDuJour(){
+  const d=jourStr();let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))%9973;
+  const idx=MIS.map((_,i)=>i),res=[];
+  for(let i=0;i<3;i++){const j=h%idx.length;h=(h*17+11)%9973;const m=MIS[idx.splice(j,1)[0]];res.push({k:m.k,mx:m.mx,txt:m.t.replace("%",m.n[h%2]).replace(m.n[h%2]===1?/ éruptions| letchis précieux| fruits cristal/:/$^/,x=>x.replace(/s(?= |$)/,"").replace("letchi précieux","letchi précieux")),n:m.n[h%2]});}
+  return res;
+}
+function toast(txt){if(G&&G.pops)pop(txt,W/2,H*.2+(G.pops.length%3)*34,"#ffe28c",24);}
+function evt(k,v=1,mx=false){
+  S.tot=S.tot||{};S.tot[k]=mx?Math.max(S.tot[k]||0,v):(S.tot[k]||0)+v;
+  const d=jourStr();if(S.jour.d!==d)S.jour={d,prog:{},done:[]};
+  for(const m of misDuJour()){if(m.k!==k||S.jour.done.includes(k))continue;
+    S.jour.prog[k]=mx?Math.max(S.jour.prog[k]||0,v):(S.jour.prog[k]||0)+v;
+    if(S.jour.prog[k]>=m.n){S.jour.done.push(k);S.pieces+=15;toast("🏅 Mission du jour : +15 🪙");sfx("tink",.8,1.2);
+      if(S.jour.done.length===3){S.pieces+=30;toast("🎉 3 missions ! +30 🪙 en plus");sfx("niveau",.6);}sauve();}}
+  for(const u of SUCC){if(u.k!==k||S.succ.includes(u.id))continue;
+    if((S.tot[k]||0)>=u.n){S.succ.push(u.id);S.pieces+=u.r;toast("🏆 Succès : "+u.nom+" +"+u.r+" 🪙");sfx("diamant",.8);sauve();}}
 }
 function cellule(c,r,fromAbove){
   return {t:pick(G.types),sp:0,bl:0,vx:c,vy:fromAbove?r-NR-rnd(0,4):r,v:0,die:false,sc:1,al:1};
@@ -387,7 +434,7 @@ function fabrique(){
   const goni=G.goals.find(x=>x.t===-1);
   if(goni){let n=goni.n,essais=0;while(n>0&&essais++<200){const c=ri(NB),r=ri(NR);const k=G.grid[c][r];if(!k.bl){k.bl=1;n--;}}}
   // un letchi précieux rare : un letchi de la grille se met à briller (aligne-le pour le libérer)
-  if(Math.random()<(G.calme?.8:.6)){const cand=[];for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k.t===0&&!k.bl&&!k.sp)cand.push(k);}if(cand.length)pick(cand).pr=1;}
+  if(G.goals.some(x=>x.t===-8)||Math.random()<(G.calme?.8:.6)){const cand=[];for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k.t===0&&!k.bl&&!k.sp)cand.push(k);}if(cand.length)pick(cand).pr=1;}
   const nz=upv(1);for(let i=0;i<nz;i++){const k=G.grid[ri(NB)][2+ri(NR-2)];if(!k.sp&&!k.bl)k.sp=1+ri(2);}
   G.state="falling";
 }
@@ -495,13 +542,13 @@ function nettoie(){
   for(let i=0;i<file.length;i++){
     const c=Math.floor(file[i]/NR),r=file[i]%NR,k=G.grid[c][r];
     if(!k)continue;
-    if(k.sp===1){sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(true,c,r,"#fff");secoue(5);G.bonus+=30;for(let x=0;x<NB;x++)if(!kill.has(key(x,r))){kill.add(key(x,r));file.push(key(x,r));}}
-    else if(k.sp===2){sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(false,c,r,"#fff");secoue(5);G.bonus+=30;for(let y=0;y<NR;y++)if(!kill.has(key(c,y))){kill.add(key(c,y));file.push(key(c,y));}}
+    if(k.sp===1){decl();sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(true,c,r,"#fff");secoue(5);G.bonus+=30;for(let x=0;x<NB;x++)if(!kill.has(key(x,r))){kill.add(key(x,r));file.push(key(x,r));}}
+    else if(k.sp===2){decl();sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(false,c,r,"#fff");secoue(5);G.bonus+=30;for(let y=0;y<NR;y++)if(!kill.has(key(c,y))){kill.add(key(c,y));file.push(key(c,y));}}
     else if(k.sp===3&&!k.used){k.used=true;const cnt={};for(let c2=0;c2<NB;c2++)for(let r2=0;r2<NR;r2++){const q=G.grid[c2][r2];if(q&&q.t>=0&&!kill.has(key(c2,r2)))cnt[q.t]=(cnt[q.t]||0)+1;}
       let best=-1,bn=0;for(const tt in cnt)if(cnt[tt]>bn){bn=cnt[tt];best=+tt;}
       if(best>=0){sfx("bombe",.8);G.tlong=true;const bx=OX+(c+.5)*CELL,by=OY+(r+.5)*CELL;eclatCristal(bx,by);let n2=0;
         for(let c2=0;c2<NB;c2++)for(let r2=0;r2<NR;r2++){const q=G.grid[c2][r2];if(q&&q.t===best&&!kill.has(key(c2,r2))){kill.add(key(c2,r2));file.push(key(c2,r2));arcDepuis(bx,by,c2,r2,n2++);}}}}
-    else if(k.sp===4){sfx("bombe",.9,1.2);sfx("petard",.8);fxRing(c,r,"#ffb23a",2.6);secoue(12);G.flash=Math.max(G.flash,.35);G.bonus+=50;for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){const a=c+x,b=r+y;if(a>=0&&a<NB&&b>=0&&b<NR&&!kill.has(key(a,b))){kill.add(key(a,b));file.push(key(a,b));}}}
+    else if(k.sp===4){decl();sfx("bombe",.9,1.2);sfx("petard",.8);fxRing(c,r,"#ffb23a",2.6);secoue(12);G.flash=Math.max(G.flash,.35);G.bonus+=50;for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){const a=c+x,b=r+y;if(a>=0&&a<NB&&b>=0&&b<NR&&!kill.has(key(a,b))){kill.add(key(a,b));file.push(key(a,b));}}}
   }
   {const adj=new Set();
    for(const kk of kill){const c=Math.floor(kk/NR),r=kk%NR;for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const k2=at(c+dc,r+dr);if(k2&&k2.bl>0&&!kill.has(key(c+dc,r+dr)))adj.add(key(c+dc,r+dr));}}
@@ -517,7 +564,7 @@ function nettoie(){
   }
   if(nb===0){G.state="falling";return;}
   remplitPiton(nb);
-  pts+=G.bonus;G.bonus=0;pts*=G.cascade;G.score+=pts;G.maxCasc=Math.max(G.maxCasc||1,G.cascade);
+  pts+=G.bonus;G.bonus=0;pts*=G.cascade;G.score+=pts;G.maxCasc=Math.max(G.maxCasc||1,G.cascade);majObj();if(G.cascade>1)evt("casc",G.cascade,true);evt("score",G.score,true);
   const mid=[...kill][0];const mc=Math.floor(mid/NR),mr=mid%NR;
   pop((G.cascade>1?"Cascade ×"+G.cascade+"  ":"")+"+"+pts,OX+(mc+.5)*CELL,OY+(mr+.5)*CELL,G.cascade>1?"#ffd24a":"#fff",G.cascade>1?34:28);
   sfx("pop",1,1+Math.min(.6,(G.cascade-1)*.12));sfx("popjus",.7,1+Math.min(.5,nb*.03));vib(10);
@@ -533,7 +580,7 @@ function remplitPiton(nb){
 }
 function eruption(){
   if(!G||mode!=="play"||G.state!=="idle"||G.fin||G.rythme||!G.pitonPret)return;
-  G.pitonPret=false;G.piton=0;G.sel=null;G.hint=null;G.last=null;G.cascade=1;
+  goal(-7);evt("pit");G.pitonPret=false;G.piton=0;G.sel=null;G.hint=null;G.last=null;G.cascade=1;
   const cnt={};for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k&&k.t>=0&&!k.bl)cnt[k.t]=(cnt[k.t]||0)+1;}
   let best=-1,bn=0;for(const t in cnt)if(cnt[t]>bn){bn=cnt[t];best=+t;}
   if(best<0)return;
@@ -543,7 +590,7 @@ function eruption(){
   G.forced.push({type:best});nettoie();
 }
 function precieuxLibere(c,r){
-  G.prCnt=(G.prCnt||0)+1;
+  G.prCnt=(G.prCnt||0)+1;goal(-8);evt("pre");
   const x=OX+(c+.5)*CELL,y=OY+(r+.5)*CELL;
   sfx("diamant",.9);pop("Letchi précieux !",x,y-CELL*1.6,"#ff9cc0",36);G.bonus+=80;secoue(5);
   if(fx){try{fx.joue("pepite",{x,y,intensite:1.2});fx.joue("etoiles",{x,y});ono("DING !",x,y-CELL*.5,.9);}catch(e){}}
@@ -559,11 +606,12 @@ function precieuxLibere(c,r){
 }
 function posCell(k){for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)if(G.grid[c][r]===k)return [c,r];return null;}
 function arcDepuis(x,y,c2,r2,i){G.fx.push({k:"arc",x,y,x2:OX+(c2+.5)*CELL,y2:OY+(r2+.5)*CELL,t:-Math.min(.2,i*.025),life:.42,col:hsvS(i*47),seed:Math.random()*100});}
-function eclatCristal(x,y){sfx("diamant",.9);sfx("cristal",.8);if(fx){try{fx.joue("etoiles",{x,y,intensite:1.3});fx.joue("eclat",{x,y,couleur:"#cfeaff",intensite:1.2});fx.joue("etincelles",{x,y,couleur:"#ffffff",intensite:1.4});}catch(e){}}lum(x,y,"#dff3ff",CELL*4,1.1,700);}
+function decl(){goal(-6);evt("decl");}
+function eclatCristal(x,y){decl();sfx("diamant",.9);sfx("cristal",.8);if(fx){try{fx.joue("etoiles",{x,y,intensite:1.3});fx.joue("eclat",{x,y,couleur:"#cfeaff",intensite:1.2});fx.joue("etincelles",{x,y,couleur:"#ffffff",intensite:1.4});}catch(e){}}lum(x,y,"#dff3ff",CELL*4,1.1,700);}
 function goal(t){for(const x of G.goals)if(x.t===t&&x.got<x.n){x.got++;if(x.got>=x.n){sfx("objectif",.8);pop("✔",W/2,OY-CELL*.2,"#b8ffb0",34);}}}
 function apresClear(){
   // retire les cellules mortes, place les spéciaux, gravité
-  for(const cr of G.creat){const k=G.grid[cr.c][cr.r];if(k&&k.die){sfx("rayure",.8);sfx("brillant",.8,cr.sp===3?.85:1);G.grid[cr.c][cr.r]={t:cr.t,vis:cr.t,sp:cr.sp,bl:0,vx:cr.c,vy:cr.r,v:0,die:false,sc:1.25,al:1};if(cr.sp===3){G.grid[cr.c][cr.r].t=-1;sfx("diamant",.8,1.25);}EV("naissance",{x:OX+(cr.c+.5)*CELL,y:OY+(cr.r+.5)*CELL,c:hx(FRUITS[cr.t].c),sp:cr.sp});}}
+  for(const cr of G.creat){const k=G.grid[cr.c][cr.r];if(k&&k.die){sfx("rayure",.8);sfx("brillant",.8,cr.sp===3?.85:1);goal(-4);evt("spec");if(cr.sp===3){goal(-5);evt("cris");}G.grid[cr.c][cr.r]={t:cr.t,vis:cr.t,sp:cr.sp,bl:0,vx:cr.c,vy:cr.r,v:0,die:false,sc:1.25,al:1};if(cr.sp===3){G.grid[cr.c][cr.r].t=-1;sfx("diamant",.8,1.25);}EV("naissance",{x:OX+(cr.c+.5)*CELL,y:OY+(cr.r+.5)*CELL,c:hx(FRUITS[cr.t].c),sp:cr.sp});}}
   G.creat=[];
   for(let c=0;c<NB;c++){
     const col=[];for(let r=NR-1;r>=0;r--){const k=G.grid[c][r];if(k&&!k.die)col.push(k);}
@@ -628,9 +676,10 @@ function gagne(){
   G.state="win";G.timer=1.4;
   const bonus=G.calme?0:G.coups*40;G.score+=bonus;
   if(G.calme){const u=G.start-G.coups,et=u<=G.par?3:(u<=G.par*1.5?2:1);G.etoilesN=(G.etoilesN||0)+et;const o=S.stars[G.niv]||0;if(et>o){S.etoiles+=et-o;S.stars[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",40);const m=FAITS.map((_,q)=>q).filter(q=>!S.carnet.includes(q));if(m.length){S.carnet.push(pick(m));pop("📖 Nouveau fait au carnet",W/2,H*.5,"#b8f0ff",26);}sauve();}
+  if(!G.calme){const q=G.coups/Math.max(1,G.start),et=q>=.4?3:(q>=.18?2:1);G.etoilesN=(G.etoilesN||0)+et;S.starsD=S.starsD||{};const o=S.starsD[G.niv]||0;if(et>o){S.etoiles+=et-o;S.starsD[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",36);}
   G.gros={txt:"BRAVO !",t:1.6};feuArtifice();sfx("niveau");if(fx)try{fx.evenement("niveau",{niveau:G.niv});}catch(e){}vib([20,40,20]);
   if(bonus)pop("+"+bonus+" coups restants",W/2,H*.5,"#ffd24a",30);
-  G.lvlOk++;
+  G.lvlOk++;evt("lvl");if(G.boss)evt("boss");sauve();
 }
 function perdu(){
   G.coeurs--;sfx("defaite");if(fx)try{fx.evenement("defaite");}catch(e){}G.gros={txt:G.coeurs>0?"RATÉ…":"FINI",t:1.4};
@@ -987,8 +1036,9 @@ function dessine(){
     const x=gx+i*cw,ok=o.got>=o.n;
     gHud.roundRect(x+4,gy,cw-8,52,16).fill({color:ok?0x3ca03c:0x0a1e05,alpha:ok?.8:.7}).stroke({width:2,color:0xffe28c,alpha:.85});
     if(o.t>=0)spr("hud",x+cw*.3,gy+26,40,1,o.t);
+    else if(o.t<=-2)T("ta",ICO[o.t],x+cw*.3,gy+27,32,"#fff",null,"center",1,1,true);
     else gHud.roundRect(x+cw*.3-14,gy+12,28,28,6).fill(0xb08040).stroke({width:2,color:0x6a4414});
-    T("ta",ok?"✔":(o.n-o.got)+"",x+cw*.68,gy+27,28,ok?"#fff":"#ffd24a","#000");
+    T("ta",ok?"✔":lab(o),x+cw*.68,gy+27,28,ok?"#fff":"#ffd24a","#000");
   });
   if(G.meteo)T("ta",G.meteo.e,W/2+50,CT+8,30,"#fff",null,"center",1,1,true);
   {const b=BTN.pit(),pu=.5+.5*Math.sin(G.t*7),pret=G.pitonPret;
@@ -1028,9 +1078,10 @@ const DE=["de letchis","de mangues","de grenadines","de citrons galets","de bana
 function majMenu(){
   const D=defiDuJour();
   $("defiMenu").textContent="⭐ Défi du jour : ramasse "+D.n+" fruits "+DE[D.t]+(S.defi.d===jourStr()&&S.defi.ok?" (réussi ✔)":" (+30 pièces)");
+  {const d0=jourStr();if(S.jour.d!==d0)S.jour={d:d0,prog:{},done:[]};$("defiMenu").textContent+=" · 🏅 Missions : "+S.jour.done.length+" / 3";}
   $("pieces").textContent="🪙 "+S.pieces+" pièces · ★ "+S.etoiles+" · Record défi : "+S.best+" · calme : "+S.bestC;
 }
-function compte(t){G.cnt[t]=(G.cnt[t]||0)+1;}
+function compte(t){G.cnt[t]=(G.cnt[t]||0)+1;evt("fruit");}
 function finJeu(){
   mode="fin";G.fin=true;musique(false);ambianceStop();
   const D=defiDuJour(),F=FRUITS[D.t];
@@ -1051,6 +1102,10 @@ function finJeu(){
   $("finInfo").innerHTML=(record?"🏆 Nouveau record !<br>":"")+(cal?"🌴 Mi vé zoué trankil · ★ "+S.etoiles+" étoiles au total<br>":"🔥 Mi rode problèm<br>")+G.lvlOk+" niveaux réussis · +"+gagne+" 🪙"+(nouv?"<br>"+nouv:"");
   $("finSav").innerHTML="<b>Le saviez-vous ?</b><br>"+pick(FAITS);
   $("finDefi").textContent=msg;
+  {const d0=jourStr();if(S.jour.d!==d0)S.jour={d:d0,prog:{},done:[]};
+   const ms=misDuJour(),fait=S.jour.done.length;
+   const reste=SUCC.filter(u=>!S.succ.includes(u.id)).map(u=>({u,f:Math.min(1,((S.tot||{})[u.k]||0)/u.n)})).sort((a,b)=>b.f-a.f)[0];
+   $("finMis").innerHTML="🏅 Missions du jour : "+fait+" / 3"+(reste?"<br>Prochain succès : <b>"+reste.u.nom+"</b> ("+Math.min(reste.u.n,(S.tot||{})[reste.u.k]||0)+" / "+reste.u.n+")":"<br>Tous les succès sont obtenus, bravo !");}
   $("fin").classList.remove("cache");
   if(fx&&record)setTimeout(()=>{try{fx.evenement("record",{x:W/2,y:H*.3});}catch(e){}},300);
   {const L=LTo();if(L&&L.actif()&&(G.gestes||0)>0){try{L.envoyerPartie({score:G.score,coupes:G.gestes||0,precieux:G.prCnt||0,multi:G.maxCasc||1});}catch(e){}}}
@@ -1076,7 +1131,7 @@ function ouvreCarnet(){
 }
 function demarre(calme){if(calme===undefined)calme=modeCalme;modeCalme=calme;
   {const L=LTo();if(L){try{L.mode(calme?"trankil":"probleme");L.cacherGains();}catch(e){}}}
-  ["menu","fin","pause","atelier","carnet","aide"].forEach(i=>$(i).classList.add("cache"));
+  ["menu","fin","pause","atelier","carnet","aide","defis"].forEach(i=>$(i).classList.add("cache"));
   nouvellePartie(calme);mode="play";musique(true);sfx("niveau",.5);ambianceJeu();if(fx)try{fx.evenement("debut");}catch(e){}
 }
 function pause(v){if(v){ambiance(false);mode="pause";$("pause").classList.remove("cache");}else{mode="play";ambiance(true);$("pause").classList.add("cache");}}
@@ -1087,6 +1142,14 @@ $("bAideOk").onclick=()=>demarre(modeCalme);
 $("bRejouer").onclick=()=>demarre(modeCalme);
 $("bAtelier").onclick=ouvreAtelier;$("bAtelier2").onclick=ouvreAtelier;
 $("bCarnet").onclick=ouvreCarnet;
+function ouvreDefis(){
+  const d=jourStr();if(S.jour.d!==d)S.jour={d,prog:{},done:[]};
+  $("dMis").innerHTML=misDuJour().map(m=>{const ok=S.jour.done.includes(m.k),v=Math.min(m.n,S.jour.prog[m.k]||0);return '<div class="fait">'+(ok?"✔ ":"▫️ ")+m.txt+" <b>("+(ok?"réussi":v+" / "+m.n)+")</b> · +15 🪙</div>";}).join("");
+  $("dSucc").innerHTML=SUCC.map(u=>{const ok=S.succ.includes(u.id),v=Math.min(u.n,(S.tot||{})[u.k]||0);return '<div class="fait">'+(ok?"🏆 ":"▫️ ")+"<b>"+u.nom+"</b> : "+u.t+" <b>("+(ok?"obtenu":v+" / "+u.n)+")</b> · +"+u.r+" 🪙</div>";}).join("");
+  $("menu").classList.add("cache");$("fin").classList.add("cache");$("defis").classList.remove("cache");
+}
+$("bDefis").onclick=ouvreDefis;
+$("bDefisFerme").onclick=()=>{$("defis").classList.add("cache");$("menu").classList.remove("cache");majMenu();};
 $("bAtFerme").onclick=()=>$("atelier").classList.add("cache");
 $("bCaFerme").onclick=()=>$("carnet").classList.add("cache");
 $("bReprendre").onclick=()=>pause(false);
