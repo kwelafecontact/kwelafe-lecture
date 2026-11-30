@@ -3,30 +3,11 @@ import { redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
-import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { JEUX_3D } from "@/lib/jeux/jeux3d";
-import { jeuPublie } from "@/lib/jeux/publies";
 import { CATEGORIES_STUDIO } from "@/lib/studio";
-import Ico from "@/components/Ico";
-import Carrousel from "@/components/Carrousel";
-import { ICO_JEU } from "@/lib/jeux/icones";
+import { jeuStudio, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé Studio · Les jeux péi" };
-
-type Carte = { id: string; titre: string; accroche: string; fond?: string; image?: string; vignette?: string; lien: string };
-
-/** Retrouve un jeu par son identifiant (« 3d:xxx » pour les jeux 3D). */
-function carte(id: string, admin: boolean): Carte | null {
-  if (id.startsWith("3d:")) {
-    const j = JEUX_3D.find((x) => x.id === id.slice(3));
-    if (!j || !(admin || jeuPublie(j.id, true))) return null;
-    return { id, titre: j.titre, accroche: j.accroche, fond: j.fond, image: j.image, lien: `/jeux/3d/${j.id}` };
-  }
-  const j = CATALOGUE.find((x) => x.id === id);
-  if (!j || !(admin || jeuPublie(j.id))) return null;
-  return { id, titre: j.titre, accroche: j.accroche, fond: j.fond, image: j.image, vignette: j.vignette, lien: `/jeux/${j.id}` };
-}
 
 export default async function AccueilStudio() {
   // Hors du mode Studio cette page n'existe pas : les jeux de Kwélafé sont sur /jeux
@@ -41,70 +22,75 @@ export default async function AccueilStudio() {
     }
   }
   const admin = !!session?.admin;
+  const vedettes = VEDETTES_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
 
   return (
-    <main className="page">
-      <header className="entete entete-jeux">
-        <div>
-          <div className="sur-titre">Les jeux péi de La Réunion</div>
-          <h1>Kwélafé Studio</h1>
-        </div>
-      </header>
+    <main className="page arcade">
+      <div className="arcade-marque">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/studio/logo.png" alt="" width={40} height={40} />
+        <b>Kwélafé Studio</b>
+      </div>
+
+      <div className="vedettes" aria-label="À la une">
+        {vedettes.map((j) => (
+          <Link key={j.id} href={`/studio/jeu/${j.id}`} className="vedette">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={j.image} alt="" width={1280} height={720} />
+            <div className="vedette-texte">
+              <small>À la une</small>
+              <h2>{j.titre}</h2>
+              <p>{j.accroche}</p>
+              <span className="pastille-jouer">Découvrir</span>
+            </div>
+          </Link>
+        ))}
+      </div>
 
       {!acces && (
-        <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
-          <h2>Tous les jeux, 2,99 € par mois</h2>
-          <p style={{ margin: "8px 0 16px" }}>Anti-stress, stratégie, quiz en famille et coin des enfants. Des jeux faits à La Réunion, pour La Réunion. Tu peux arrêter quand tu veux, en deux clics.</p>
-          <div className="enf-abo-boutons">
-            <a className="btn" href={config.studioAbonnementUrl}>Débloquer tous les jeux</a>
-            {!session && <a className="btn secondaire" href="/auth/login">J'ai déjà un abonnement</a>}
+        <section className="arcade-abo">
+          <div>
+            <h2>Tous les jeux, 2,99 € par mois</h2>
+            <p>Anti-stress, stratégie, quiz en famille et coin des enfants. Des jeux faits à La Réunion, pour La Réunion. Tu peux arrêter quand tu veux, en deux clics.</p>
+          </div>
+          <div className="arcade-abo-boutons">
+            <a className="pastille-jouer" href={config.studioAbonnementUrl}>S'abonner</a>
+            {!session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
           </div>
         </section>
       )}
 
       {CATEGORIES_STUDIO.map((cat) => {
-        const cartes = cat.jeux.map((id) => carte(id, admin)).filter((c): c is Carte => !!c);
-        if (!cartes.length) return null;
+        const jeux = cat.jeux.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
+        if (!jeux.length) return null;
         return (
-          <section key={cat.id} id={cat.id} style={{ marginBottom: 28 }}>
-            <div className="porte-jeu" style={{ background: cat.couleur, marginBottom: 12 }}>
-              <b>{cat.titre}</b><small>{cat.accroche}</small>
+          <section key={cat.id} id={cat.id}>
+            <div className="arcade-titre-rangee">
+              <h2>{cat.titre}</h2>
+              <span className="texte-doux">{cat.accroche}</span>
             </div>
-            <Carrousel libelle={cat.titre}><div className="jeux-rangee">
-              {cartes.map((j) => {
-                const contenu = (
-                  <>
-                    <div className="jeu-visuel" style={{ background: j.fond }} aria-hidden>
-                      {j.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className="jeu-photo" src={j.image} alt="" width={720} height={480} loading="lazy" />
-                      ) : j.vignette ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={`/jeux/fruits/${j.vignette}.webp`} alt="" width={120} height={120} />
-                      ) : (
-                        <Ico n={ICO_JEU[j.id.replace("3d:", "")] || "jeux"} t={76} className="jeu-ico" />
-                      )}
-                    </div>
-                    <div className="jeu-infos">
-                      <h3>{j.titre}</h3>
-                      <p className="texte-doux">{j.accroche}</p>
-                      <span className="jeu-etiquette">Jouer</span>
-                    </div>
-                  </>
-                );
-                return acces
-                  ? <Link key={j.id} href={j.lien} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>
-                  : <a key={j.id} href={config.studioAbonnementUrl} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</a>;
-              })}
-            </div></Carrousel>
+            <div className="arcade-rangee">
+              {jeux.map((j) => (
+                <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
+                  <div className="carte-arcade-img">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={j.image} alt="" width={640} height={400} loading="lazy" />
+                  </div>
+                  <h3>{j.titre}</h3>
+                  <p>{j.accroche}</p>
+                </Link>
+              ))}
+            </div>
           </section>
         );
       })}
 
-      <section className="panneau" style={{ textAlign: "center", marginBottom: 32 }}>
-        <h2>Tu aimes lire ?</h2>
-        <p style={{ margin: "8px 0 16px" }}>Découvre la bibliothèque Kwélafé : des centaines de livres sur La Réunion, le créole et le patrimoine.</p>
-        <a className="btn secondaire" href={config.kwelafeUrl}>Découvrir Kwélafé</a>
+      <section className="arcade-abo arcade-lire">
+        <div>
+          <h2>Tu aimes lire ?</h2>
+          <p>Découvre la bibliothèque Kwélafé : des centaines de livres sur La Réunion, le créole et le patrimoine.</p>
+        </div>
+        <a className="arcade-lien" href={config.kwelafeUrl}>Découvrir Kwélafé</a>
       </section>
     </main>
   );
