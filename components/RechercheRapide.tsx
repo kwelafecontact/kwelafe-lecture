@@ -5,21 +5,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Ico from "./Ico";
+import { ESPACES } from "@/lib/espaces";
 
 export type LivreRecherche = { slug: string; titre: string; resume?: string | null; univers?: string | null };
 export type JeuRecherche = { href: string; titre: string; accroche?: string };
 
-export const ESPACES = [
-  { href: "/enfants", nom: "Coin des enfants", sous: "Jeux, coloriages et histoires", mots: "enfants marmay jeux coloriages colorier histoires bebe petits" },
-  { href: "/apprendre", nom: "Apprendre le créole", sous: "Leçons ti pa ti pa", mots: "creole kreol apprendre lecons mots phrases vocabulaire traduire" },
-  { href: "/jeux", nom: "Jeux péi", sous: "Mini-jeux, quiz et 3D", mots: "jeux jeu pei bichik koup kann jus quiz 2048 memory" },
-  { href: "/decouvrir", nom: "Découvrir La Réunion", sous: "Vidéos et documentaires", mots: "decouvrir videos video documentaires volcan cirques cases lontan" },
-  { href: "/livres", nom: "Mes lectures", sous: "Reprendre où j'en suis", mots: "mes lectures en cours reprendre favoris finis telecharger hors connexion" },
-  { href: "/univers", nom: "Thèmes et âges", sous: "Choisir par thème ou par âge", mots: "themes theme ages age univers categories classer" },
-  { href: "/noel", nom: "Kalandriyé Kwélafé", sous: "Le calendrier de décembre", mots: "noel kalandriye calendrier avent decembre cases sirandanes" },
-  { href: "/compte", nom: "Mon compte", sous: "Abonnement et factures", mots: "compte abonnement abonne facture resilier annuler essai paiement" },
-  { href: "/reglages", nom: "Réglages", sous: "Confort de lecture", mots: "reglages parametres taille texte lecture confort notifications" },
-];
 
 const normal = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
