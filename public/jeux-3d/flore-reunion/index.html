@@ -74,7 +74,7 @@ const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -132,7 +132,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(cam
 
 /* ---------- plante affichée ---------- */
 const especes = flore.especes();
-let courante = null, foret = null, id = Q.get('e') || 'letchi', graine = +(Q.get('g') || 3), etat = { fleurs: Q.has('fleurs'), fruits: Q.has('fruits') }, tombes = [];
+let courante = null, foret = null, id = Q.get('e') || 'letchi', graine = +(Q.get('g') || 3), etat = { fleurs: !Q.has('sansfleurs'), fruits: !Q.has('sansfruits') }, tombes = [];
 const nomLe = { letchi: 'le letchi', manguier: 'le manguier', tamarin: 'le tamarin des Hauts' };
 
 function cadrer(H, large) {
@@ -176,7 +176,7 @@ document.getElementById('bForet').onclick = () => {
   if (foret) { foret.liberer(); foret = null; bt.classList.remove('on'); if (courante) courante.objet.visible = true; if (courante) cadrer(courante.hauteur, false); return; }
   const msg = document.getElementById('msg'); msg.style.display = 'block';
   setTimeout(() => {
-    foret = flore.foret({ especes: ['letchi', 'manguier', 'vacoa', 'palmiste', 'cocotier', 'bananier', 'fanjan', 'flamboyant', 'tamarin'], n: Q.has('q') && +Q.get('q') === 0 ? 40 : 80, zone: { x: 0, z: 0, rayon: 55 }, eviter: [{ x: 0, z: 0, r: 5 }], fruits: etat.fruits, fleurs: etat.fleurs, graine: 11 });
+    foret = flore.foret({ especes: ['letchi', 'manguier', 'vacoa', 'palmiste', 'cocotier', 'bananier', 'fanjan', 'flamboyant', 'tamarin', 'filao', 'badamier', 'boiscouleurs', 'fanjanmale'], n: Q.has('q') && +Q.get('q') === 0 ? 40 : 80, zone: { x: 0, z: 0, rayon: 55 }, eviter: [{ x: 0, z: 0, r: 5 }], fruits: etat.fruits, fleurs: etat.fleurs, graine: 11 });
     if (courante) courante.objet.visible = false; bt.classList.add('on'); cam.cible.set(0, 5, 0); cam.d = 62; cam.dMin = 8; cam.dMax = 120; cam.el = 0.3; msg.style.display = 'none';
   }, 30);
 };

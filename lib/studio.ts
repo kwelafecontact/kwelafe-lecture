@@ -7,11 +7,11 @@ export const CATEGORIES_STUDIO: CategorieStudio[] = [
   { id: "anti-stress", titre: "Anti-stress", accroche: "Se détendre, sans compter les points.", couleur: "linear-gradient(135deg,#8fe0c8,#2a9d8f)",
     jeux: ["ramasse-les-letchis", "fusion-pei", "3d:zardin-pei", "3d:koup-kann-v2", "puzzle-pei"] },
   { id: "strategie", titre: "Stratégie", accroche: "Réfléchir un coup à l'avance.", couleur: "linear-gradient(135deg,#9aa8ff,#4a4ab0)",
-    jeux: ["2048-pei", "3d:bouclier-volcan-v2", "3d:mariaz-la-vanille-v2", "rekolt-la"] },
+    jeux: ["2048-pei", "3d:bouclier-volcan-v2", "3d:mariaz-la-vanille-v2", "3d:kar-pei", "rekolt-la"] },
   { id: "quiz-famille", titre: "Quiz famille", accroche: "Qui connaît le mieux La Réunion ?", couleur: "linear-gradient(135deg,#ffb08a,#d9442b)",
     jeux: ["oussa-i-le", "marche-des-jus", "memory-pei"] },
   { id: "enfants", titre: "Coin des enfants", accroche: "Des jeux doux pour les petits.", couleur: "linear-gradient(135deg,#ffe08a,#e8a200)",
-    jeux: ["memory-pei", "puzzle-pei", "3d:koup-koup", "3d:pete-petard-v3"] },
+    jeux: ["memory-pei", "puzzle-pei", "3d:koup-koup", "3d:pete-petard-v3", "3d:kar-pei"] },
 ];
 
 /** Tous les jeux de Studio, sans doublon, dans l'ordre des catégories. */

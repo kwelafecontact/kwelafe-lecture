@@ -64,13 +64,11 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres pour tous`, couv: couvertures },
           { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers" },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
-          { href: "/jeux", nom: "Jeux en famille", ico: "de", c: "#e8a200", detail: `${nbJeux} jeux péi` },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
         ]
       : [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
-          { href: "/jeux", nom: "Jeux", ico: "jeux", c: "#e8a200", detail: `${nbJeux} jeux péi` },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
 

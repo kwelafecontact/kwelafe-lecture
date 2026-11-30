@@ -15,7 +15,7 @@ function charger(): Promise<void> {
   if (!chargement) {
     chargement = new Promise((ok) => {
       const s = document.createElement("script");
-      s.src = "/jeux-3d/commun/kwelafe-fx.js?v=46";
+      s.src = "/jeux-3d/commun/kwelafe-fx.js?v=47";
       s.async = true;
       s.onload = () => ok();
       s.onerror = () => ok();
@@ -37,6 +37,9 @@ export async function preparerFx(o: Opts = {}) {
     try { directeur = K.init(opts); } catch { directeur = null; }
   } else directeur.regler(opts);
 }
+
+/** Le directeur d'effets en cours (null si les animations sont coupées ou si KwFX n'est pas chargé). */
+export const directeurFx = () => directeur;
 
 /** bonne, erreur, presque, niveau, record, victoire, defaite, debut, clic */
 export function fx(nom: string, cible?: Element | null, extra: Record<string, unknown> = {}) {
