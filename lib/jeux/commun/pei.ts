@@ -1,5 +1,9 @@
 // Socle « péi » des jeux refaits (nov. 2026) : pont vers KwFX v4.1 et décor réunionnais en plusieurs plans.
 // Le jeu dit ce qui se passe ; KwFX choisit effets, lumières et sons.
+import { vibrer, lireProfil, REGLAGE_PROFIL } from "./profils";
+import { lireReglages } from "@/lib/reglages";
+/** Résolution des effets KwFX selon le profil choisi (1,5 par défaut, comme avant). */
+const dprKwfx = () => { const p = lireProfil(); return p === "auto" ? 1.5 : Math.min(1.5, REGLAGE_PROFIL[p].dpr) * (p === "ultra" ? 4 / 3 : 1); };
 import { DECORS_IMAGES } from "./decors";
 
 export type Mode = "trankil" | "probleme";
@@ -49,6 +53,8 @@ const SYSTEMES: [string, Record<string, unknown>[], string][] = [
 /** Effets signature d'un thème KwFX (listes de noms d'effets). */
 export type SigFx = Partial<Record<"succes" | "grand" | "erreur" | "victoire", string[]>>;
 
+const VIBRATIONS: Record<string, number | number[]> = { bonne: 12, trouve: 12, coupe: 12, pepite: [16, 40, 16], erreur: 28, niveau: [20, 50, 20], record: [20, 60, 20, 60, 30], victoire: [20, 60, 20, 60, 30] };
+
 export class Kw {
   d: any = null;
   ml: any = null;
@@ -72,7 +78,7 @@ export class Kw {
     for (const n of SONS_KW) pack[n] = SONS + n + ".mp3";
     for (const n of SONS_PEI) pack[n] = SONS + "pei/" + n + ".mp3";
     try {
-      if (!this.d) this.d = K.init({ theme: this.theme, public: "enfant", mode, support: "web", jeu: this.idJeu, conteneur: this.conteneur, sonsPack: pack, sons: this.sons, dprMax: 1.5, hautMessages: "30%", echelleMessages: 0.62, complement: this.complement });
+      if (!this.d) this.d = K.init({ theme: this.theme, public: "enfant", mode, support: "web", jeu: this.idJeu, conteneur: this.conteneur, sonsPack: pack, sons: this.sons, dprMax: dprKwfx(), reduireAnimations: !lireReglages().animations, hautMessages: "30%", echelleMessages: 0.62, complement: this.complement });
       else { this.d.regler({ mode, sons: this.sons }); this.d.reinitialiser(); }
       if (this.sig && !this.d._sigKw) {   // regler() recharge le thème : on réapplique la signature à chaque fois
         const regler = this.d.regler.bind(this.d);
@@ -93,6 +99,8 @@ export class Kw {
   }
   /** Signale un événement du jeu. Renvoie le multiplicateur et la pépite décidés par KwFX. */
   ev(type: string, x?: number, y?: number, extra: Record<string, unknown> = {}): Retour {
+    // Retour tactile léger (si l'appareil le permet et si le joueur ne l'a pas coupé)
+    const vib = VIBRATIONS[type]; if (vib) vibrer(vib);
     if (!this.d) return { m: 1, pepite: false, objet: null };
     try {
       const r = this.d.evenement(type, x == null ? extra : { x, y, ...extra }) || {};

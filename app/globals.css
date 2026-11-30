@@ -2166,3 +2166,21 @@ html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-a
 .kw-theme-memory-lontan .kw-niv span i.on, .kw-theme-memory-lontan .kw-etoiles-fin i.on { color: #FFD23F; }
 .kw-theme-memory-lontan .kw-groupe-titre { color: #FFD38A; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .kw-theme-memory-lontan .kk-vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(20,6,0,.6) 100%); }
+
+/* ===== Jeux : expérience premium (pictogrammes, réglages, accessibilité) ===== */
+.kw-picto { width: 24px; height: 24px; flex: none; display: inline-block; vertical-align: -.2em; }
+.kk-rond { min-width: 44px; min-height: 44px; }
+.kk-rond .kw-picto { width: 24px; height: 24px; }
+.kk-rond:focus-visible, .kw-profil:focus-visible, .kw-regl-ligne:focus-visible { outline: 3px solid #FFD84D; outline-offset: 2px; }
+.kw-regl { display: grid; gap: var(--fib-8, 8px); margin: var(--fib-13, 13px) 0; }
+.kw-regl-ligne { display: flex; align-items: center; gap: var(--fib-13, 13px); min-height: 55px; padding: var(--fib-8, 8px) var(--fib-13, 13px); border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kw-regl-ligne span { flex: 1; display: grid; gap: 2px; }
+.kw-regl-ligne i { font-style: normal; font-size: .8em; opacity: .8; }
+.kw-regl-ligne em { font-style: normal; font-weight: 800; min-width: 3em; text-align: right; }
+.kw-regl-ligne[aria-checked="true"] { border-color: #FFD84D; }
+.kw-regl-titre { font-weight: 800; margin-top: var(--fib-13, 13px); }
+.kw-profils { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--fib-8, 8px); margin: var(--fib-8, 8px) 0; }
+.kw-profil { display: grid; gap: 2px; min-height: 55px; padding: var(--fib-8, 8px); border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.kw-profil span { font-size: .78em; opacity: .8; }
+.kw-profil.on { border-color: #FFD84D; background: rgba(255,216,77,.18); }
+.kw-regl-note { font-size: .8em; opacity: .75; }
