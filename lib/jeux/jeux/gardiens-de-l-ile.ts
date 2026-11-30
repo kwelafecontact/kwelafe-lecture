@@ -23,6 +23,11 @@ const OISEAUX = new Set(["tuittuit", "papang", "barau", "tektek", "zoizoblan", "
 const REPTILES = new Set(["manapany", "geckohauts", "agame", "geckomada", "endormi", "kouleuv"]);
 const famille = (id: string) => (OISEAUX.has(id) ? "o" : REPTILES.has(id) ? "r" : "a");
 
+// Animaux qui ont une illustration aquarelle (public/jeux/gardiens/<id>.webp). Les autres gardent leur emoji.
+// Pour ajouter une illustration : déposer le fichier puis ajouter son identifiant ici.
+const ILLUSTRES: string[] = [];
+const cle = (id: string) => `gardien:${id}`;
+
 type Mission = { mode: "T" | "F"; ids: string[] };
 
 /** Nombre de cartes : 2 au niveau 1, 3 au niveau 2, puis 4. */
@@ -168,9 +173,18 @@ class Gardiens implements Jeu {
       const fond = ouvert && ca.etat === "bon" ? "#c8f0c0" : ouvert && ca.etat === "faux" ? "#f8c8b8" : "rgba(255,250,240,0.96)";
       panneau(ctx, ca.x, ca.y, ca.w, ca.h, fond, 20);
       // Une fois la carte retournée, le bandeau du haut prend de la place : l'emoji descend un peu.
-      ctx.font = `${ca.h * (ouvert ? 0.36 : 0.42)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(a.emoji, cx, ca.y + ca.h * (ouvert ? 0.5 : 0.38));
+      const im = this.c.img(cle(ca.id));
+      if (im && im.complete && im.naturalWidth > 0) {
+        // Illustration : tient dans une zone carrée sans être déformée.
+        const zone = Math.min(ca.w - 24, ca.h * (ouvert ? 0.46 : 0.62));
+        const k = Math.min(zone / im.naturalWidth, zone / im.naturalHeight);
+        const iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+        ctx.drawImage(im, cx - iw / 2, ca.y + ca.h * (ouvert ? 0.5 : 0.38) - ih / 2, iw, ih);
+      } else {
+        ctx.font = `${ca.h * (ouvert ? 0.36 : 0.42)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(a.emoji, cx, ca.y + ca.h * (ouvert ? 0.5 : 0.38));
+      }
       // Les noms longs (« Le gecko vert de Manapany ») passent sur deux lignes ou rapetissent, sans déborder.
       paragraphe(ctx, a.nom, cx, ca.y + ca.h * 0.72, ca.w - 16, 18, "#3a2412", "center", 800, ca.h * 0.25);
       if (ouvert) {
@@ -189,7 +203,9 @@ class Gardiens implements Jeu {
         ctx.save(); ctx.globalAlpha = alpha;
         panneau(ctx, (this.L - w) / 2, yb, w, hb);
         ctx.font = `800 20px ${POLICE}`; ctx.fillStyle = ab.gardien ? "#2e8a4a" : "#b8361d"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-        ctx.fillText(`${ab.emoji} ${ab.nom}`, this.L / 2, yb + 12);
+        const imf = this.c.img(cle(b.id));
+        const avecImage = !!(imf && imf.complete && imf.naturalWidth > 0);
+        ctx.fillText(avecImage ? ab.nom : `${ab.emoji} ${ab.nom}`, this.L / 2, yb + 12);
         let reste = hb - 50;
         let extra = "";
         if (this.touche >= 0 && this.touche !== this.bonne) {
@@ -231,6 +247,7 @@ const def: DefJeu = {
     "Sans erreur, tu gagnes 3 étoiles. Les rencontres changent à chaque partie.",
   ],
   niveaux: NIVEAUX,
+  images: Object.fromEntries(ILLUSTRES.map((id) => [cle(id), `/jeux/gardiens/${id}.webp`])),
   theme: THEMES.jardin,
   creer: (c, n) => new Gardiens(c, n),
 };
