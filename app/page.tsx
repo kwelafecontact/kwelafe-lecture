@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import NavBas from "@/components/NavBas";
 import CarteLivre, { Couverture } from "@/components/CarteLivre";
@@ -49,6 +50,7 @@ const ACCES = [
 ] as const;
 
 export default async function Accueil() {
+  if (config.studio) redirect("/studio"); // Kwélafé Studio n'a pas de bibliothèque : son accueil est /studio
   const { session, livres, progs, prog, acces, favoris, abonne } = await contexte();
   // Toutes ces lectures sont indépendantes : on les lance ensemble plutôt qu'à la file,
   // sinon chaque aller-retour vers la base s'ajoute au temps d'affichage de l'accueil.

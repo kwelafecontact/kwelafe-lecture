@@ -111,15 +111,17 @@ export type DroitsClient = {
   prenom: string;
   achats: string[];
   abonne: boolean;
+  /** Abonnement Kwélafé Studio actif (contrat dont le produit contient le mot Studio). */
+  studio?: boolean;
   cadeaux: { commande: string; sku: string; quantite: number }[];
 };
 
 /** La requête du compte client. `lastPaymentStatus` n'est pas servi par toutes les versions
  *  de l'API : on le demande, et on repart sans lui si Shopify le refuse. */
-const requeteClient = (avecPaiement: boolean) => `{
+const requeteClient = (avecPaiement: boolean, avecLignes = true) => `{
   customer {
     id firstName emailAddress { emailAddress }
-    subscriptionContracts(first: 20) { nodes { status${avecPaiement ? " lastPaymentStatus" : ""} } }
+    subscriptionContracts(first: 20) { nodes { status${avecPaiement ? " lastPaymentStatus" : ""}${avecLignes ? " lines(first: 5) { nodes { name } }" : ""} } }
     orders(first: 100, sortKey: PROCESSED_AT, reverse: true) {
       nodes { id cancelledAt financialStatus lineItems(first: 50) { nodes { productId sku quantity } } }
     }
@@ -129,16 +131,17 @@ const requeteClient = (avecPaiement: boolean) => `{
 /** Lit, avec le jeton du client lui-même, ses commandes payées et ses abonnements. */
 export async function droitsDepuisCompteClient(accessToken: string): Promise<DroitsClient> {
   const url = await urlGraphqlClient();
-  const demander = async (avecPaiement: boolean) => {
+  const demander = async (avecPaiement: boolean, avecLignes = true) => {
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: accessToken, "User-Agent": "KwelafeLecture/1.0", Origin: config.appUrl },
-      body: JSON.stringify({ query: requeteClient(avecPaiement) }),
+      body: JSON.stringify({ query: requeteClient(avecPaiement, avecLignes) }),
     });
     return r.json();
   };
   let j = await demander(true);
   if (!j?.data?.customer?.id) j = await demander(false); // repli si le champ de paiement est refusé
+  if (!j?.data?.customer?.id) j = await demander(false, false); // repli si les lignes du contrat sont refusées (Studio non détecté)
   const c = j?.data?.customer;
   if (!c?.id) throw new Error("Lecture du compte client impossible : " + JSON.stringify(j?.errors || j));
   const achats = new Set<string>();
@@ -152,10 +155,15 @@ export async function droitsDepuisCompteClient(accessToken: string): Promise<Dro
   }
   // Un contrat reste « actif » pendant que Shopify retente un paiement refusé (8 essais, environ
   // une semaine). On ferme l'accès dès le premier échec, sans attendre la fin des relances.
-  const abonne = (c.subscriptionContracts?.nodes || []).some(
+  const actifs = (c.subscriptionContracts?.nodes || []).filter(
     (s: { status?: string; lastPaymentStatus?: string | null }) => s.status === "ACTIVE" && s.lastPaymentStatus !== "FAILED"
   );
-  return { id: c.id, email: c.emailAddress?.emailAddress, prenom: c.firstName || "", achats: [...achats], abonne, cadeaux };
+  // Un contrat dont le produit s'appelle « Studio » ouvre Kwélafé Studio, pas la bibliothèque.
+  const estStudio = (s: { lines?: { nodes?: { name?: string }[] } }) =>
+    (s.lines?.nodes || []).some((l) => (l.name || "").toLowerCase().includes(config.studioMot));
+  const abonne = actifs.some((s: any) => !estStudio(s));
+  const studio = actifs.some((s: any) => estStudio(s));
+  return { id: c.id, email: c.emailAddress?.emailAddress, prenom: c.firstName || "", achats: [...achats], abonne, studio, cadeaux };
 }
 
 /* ---------- API Admin (facultative) ---------- */
@@ -207,7 +215,7 @@ export async function droitsDepuisShopify(customerId: string) {
     `query Droits($id: ID!) {
       customer(id: $id) {
         tags
-        subscriptionContracts(first: 20) { nodes { status } }
+        subscriptionContracts(first: 20) { nodes { status lines(first: 5) { nodes { title } } } }
         orders(first: 100, sortKey: CREATED_AT, reverse: true) {
           nodes {
             id name cancelledAt displayFinancialStatus
@@ -226,7 +234,9 @@ export async function droitsDepuisShopify(customerId: string) {
     for (const l of o.lineItems.nodes) if (l.product?.id) achats.add(l.product.id);
   }
   const tags: string[] = (c?.tags || []).map((t: string) => t.toLowerCase());
-  const contratActif = (c?.subscriptionContracts?.nodes || []).some((s: any) => s.status === "ACTIVE");
-  const abonne = contratActif || tags.some((t) => config.abonneTags.includes(t));
-  return { achats: [...achats], abonne };
+  const actifs = (c?.subscriptionContracts?.nodes || []).filter((s: any) => s.status === "ACTIVE");
+  const estStudio = (s: any) => (s.lines?.nodes || []).some((l: any) => (l.title || "").toLowerCase().includes(config.studioMot));
+  const abonne = actifs.some((s: any) => !estStudio(s)) || (actifs.length === 0 && tags.some((t) => config.abonneTags.includes(t)));
+  const studio = actifs.some(estStudio);
+  return { achats: [...achats], abonne, studio };
 }

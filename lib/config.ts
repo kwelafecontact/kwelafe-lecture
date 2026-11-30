@@ -1,5 +1,11 @@
 // Lecture centralisée des réglages (variables d'environnement).
 export const config = {
+  // Mode de l'application : « studio » pour Kwélafé Studio (jeux seuls, 2,99 €/mois), sinon Kwélafé.
+  studio: process.env.APP_MODE === "studio",
+  // Mot qui, dans le nom du produit d'un contrat d'abonnement, désigne l'abonnement Studio.
+  studioMot: (process.env.STUDIO_MOT || "studio").toLowerCase(),
+  studioAbonnementUrl: process.env.STUDIO_ABONNEMENT_URL || "https://kwelafeproduction.com/pages/kwelafe-studio",
+  kwelafeUrl: (process.env.KWELAFE_URL || "https://kwelafe-lecture.kwelafe-contact.workers.dev").replace(/\/$/, ""),
   appUrl: (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: process.env.SESSION_SECRET || "",
   demo: process.env.DEMO_MODE === "1",

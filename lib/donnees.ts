@@ -48,10 +48,14 @@ export type Client = {
   prenom: string | null;
   achats: string[];
   abonne: boolean;
+  /** Abonnement Kwélafé Studio (jeux seuls) */
+  studio?: boolean;
   cadeau_jusqu: string | null;
   maj: string | null;
 };
 
+/** Repère rangé dans la liste des achats : l'abonnement Studio n'a pas de colonne dédiée (pas de migration à passer). */
+const MARQUE_STUDIO = "kw:studio";
 const SIX_HEURES = 6 * 3600 * 1000;
 
 /* Conversion des lignes SQLite (0/1, JSON en texte) en objets */
@@ -59,23 +63,23 @@ export function versLivre(r: any): Livre {
   return { ...r, inclus_abonnement: !!r.inclus_abonnement, mystere_du_mois: !!r.mystere_du_mois, publie: !!r.publie, gratuit: !!r.gratuit, manifeste: JSON.parse(r.manifeste) };
 }
 function versClient(r: any): Client {
-  return { ...r, abonne: !!r.abonne, achats: JSON.parse(r.achats || "[]") };
+  return { ...r, abonne: !!r.abonne, studio: (JSON.parse(r.achats || "[]") as string[]).includes(MARQUE_STUDIO), achats: JSON.parse(r.achats || "[]") };
 }
 function versProgression(r: any): Progression {
   return { ...r, termine: !!r.termine, position: JSON.parse(r.position || '{"i":0,"f":0}') };
 }
 
-async function enregistrerClient(c: { id: string; email: string; prenom: string | null; achats: string[]; abonne: boolean; maj: string | null }) {
+async function enregistrerClient(c: { id: string; email: string; prenom: string | null; achats: string[]; abonne: boolean; studio?: boolean; maj: string | null }) {
   await executer(
     `INSERT INTO clients (id, email, prenom, achats, abonne, maj) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET email = excluded.email, prenom = excluded.prenom, achats = excluded.achats, abonne = excluded.abonne, maj = excluded.maj`,
-    c.id, c.email, c.prenom, JSON.stringify(c.achats), c.abonne ? 1 : 0, c.maj
+    c.id, c.email, c.prenom, JSON.stringify(c.studio ? [...c.achats.filter((a) => a !== MARQUE_STUDIO), MARQUE_STUDIO] : c.achats.filter((a) => a !== MARQUE_STUDIO)), c.abonne ? 1 : 0, c.maj
   );
 }
 
 /** Enregistre les droits lus dans le compte client Shopify (et crée les codes des cadeaux achetés). */
 export async function enregistrerDroitsClient(d: DroitsClient, refreshToken?: string) {
-  await enregistrerClient({ id: d.id, email: d.email, prenom: d.prenom || null, achats: d.achats, abonne: d.abonne, maj: new Date().toISOString() });
+  await enregistrerClient({ id: d.id, email: d.email, prenom: d.prenom || null, achats: d.achats, abonne: d.abonne, studio: d.studio, maj: new Date().toISOString() });
   if (refreshToken) await executer("UPDATE clients SET jeton_renouv = ? WHERE id = ?", await chiffrer(refreshToken), d.id);
   const parCommande = new Map<string, { sku: string; quantite: number }[]>();
   for (const c of d.cadeaux) parCommande.set(c.commande, [...(parCommande.get(c.commande) || []), c]);
@@ -107,7 +111,7 @@ export async function client(session: Session, forcer = false): Promise<Client> 
   } else if ((forcer || perime) && !config.demo && !session.visiteur && adminConfigure()) {
     try {
       const d = await droitsDepuisShopify(session.cid);
-      await enregistrerClient({ id: session.cid, email: session.email, prenom: session.prenom || null, achats: d.achats, abonne: d.abonne, maj: new Date().toISOString() });
+      await enregistrerClient({ id: session.cid, email: session.email, prenom: session.prenom || null, achats: d.achats, abonne: d.abonne, studio: d.studio, maj: new Date().toISOString() });
       c = versClient(await premier("SELECT * FROM clients WHERE id = ?", session.cid));
     } catch (e) {
       console.error("Rafraîchissement des droits impossible", e);

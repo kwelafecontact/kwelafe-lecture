@@ -5,18 +5,22 @@ import "./tokens.css";
 import "./globals.css";
 import EnregistrerSW from "@/components/EnregistrerSW";
 import Presence from "@/components/Presence";
+import { config } from "@/lib/config";
 
+const NOM = config.studio ? "Kwélafé Studio" : "Kwélafé";
 export const metadata: Metadata = {
-  title: "Kwélafé",
-  description: "La bibliothèque numérique de Kwélafé Production : culture, créole et patrimoine de La Réunion.",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Kwélafé", statusBarStyle: "default" },
-  applicationName: "Kwélafé",
+  title: NOM,
+  description: config.studio
+    ? "Tous les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants."
+    : "La bibliothèque numérique de Kwélafé Production : culture, créole et patrimoine de La Réunion.",
+  manifest: config.studio ? "/manifest-studio.webmanifest" : "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: config.studio ? "Studio" : "Kwélafé", statusBarStyle: "default" },
+  applicationName: NOM,
   icons: { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c8361d",
+  themeColor: config.studio ? "#1e6ec8" : "#c8361d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

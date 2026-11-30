@@ -1,3 +1,4 @@
+import { config } from "./config";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { lireSession } from "./session";
@@ -23,5 +24,5 @@ export async function contexte() {
   if (jar.get("kw_sans_horreur")?.value === "1") livres = livres.filter((l) => l.univers !== "horreur");
   const prog = new Map(progs.map((p) => [p.livre_id, p]));
   const acces = new Map(livres.map((l) => [l.id, aAcces(c, l, session)]));
-  return { session, client: c, livres, progs, prog, acces, favoris, abonne: abonnementActif(c) };
+  return { session, client: c, livres, progs, prog, acces, favoris, abonne: abonnementActif(c) || (config.studio && !!c.studio), studio: !!c.studio };
 }
