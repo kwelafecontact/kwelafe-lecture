@@ -22,4 +22,4 @@ export function jeuStudio(id: string, admin = false): JeuStudio | null {
 export const categoriesDe = (nom: string) => CATEGORIES_STUDIO.filter((c) => c.jeux.some((x) => x.replace("3d:", "") === nom));
 
 /** Les jeux mis en avant sur l'accueil. */
-export const VEDETTES_STUDIO = ["pete-petard-v3", "zardin-pei", "mariaz-la-vanille-v2"]; // Nouvel an, Zardin Péi, M. Edmond Albius : même trio que le bandeau Shopify
+export const VEDETTES_STUDIO = ["zardin-pei", "mariaz-la-vanille-v2", "pete-petard-v3"]; // Zardin Péi devant, M. Edmond Albius et Nouvel an de chaque côté : comme le bandeau Shopify
