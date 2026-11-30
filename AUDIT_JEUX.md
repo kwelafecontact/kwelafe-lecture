@@ -118,14 +118,14 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 | Typographie | 4 | Baloo 2 et Nunito partout, `display=swap` sur toutes les polices Google, Bangers en local pour 2 jeux. Créole non relu mot à mot |
 | Objectifs visibles | 4 | Pastille d'objectif et étoiles de fin dans les jeux reliés ; écran d'introduction dans le cadre 2D |
 | Rendu | à évaluer sur iPhone et iPad | Aucun changement visuel de décor dans ce lot |
-| Boutons et zones tactiles | 4 | Règle `touchend` présente dans tous les jeux 3D (4 ajoutés), cibles 44 px dans le cadre 2D et `kwelafe.css` |
+| Boutons et zones tactiles | 4 (lot 3 : cibles de 44 px mesurées dans 13 jeux) | Règle `touchend` présente dans tous les jeux 3D (4 ajoutés), cibles 44 px dans le cadre 2D et `kwelafe.css` |
 | Fluidité sans freeze | à évaluer sur iPhone et iPad | Pas de régression mesurée ; gestionnaire de performances déjà en place dans les jeux three.js ; arrière-plan corrigé pour 3 jeux |
 
 ## 8. Ce qui reste à faire
 
 1. **Sons ElevenLabs des 5 nouveaux événements** (letchi, objectif, bonus, pause, menu) : les outils ElevenLabs disponibles dans cette session ne génèrent que de la voix, pas de bruitages. Sons synthétisés en attendant ; à générer ensuite dans ElevenLabs et à déposer dans `kwfx-sons/`.
 2. ~~Letchis serveur pour les 6 derniers jeux 3D~~ : fait au lot 2 (testé avec une fausse réponse serveur).
-3. **Disposition des boutons identique partout** : le CSS commun existe pour les jeux 3D (`kwelafe.css`) et le cadre 2D, mais les 13 jeux 3D sur mesure gardent chacun leur barre. Les unifier demande de refaire leurs écrans un par un.
+3. **Disposition des boutons** : feuille commune `commun/kw-interface.css` ajoutée au lot 3 dans 13 jeux sur mesure (cibles de 44 px, curseurs de son plus faciles à saisir, rangées de boutons identiques, marges de sécurité, compteur de letchis rangé à gauche sur les menus et écrans de fin). Reste à faire : refaire les écrans de menu un par un pour une vraie barre identique (haut, zone de jeu, bas), et le menu du Marché des jus qui déborde en paysage sur téléphone.
 4. **Rendu plus beau, une amélioration visible par jeu** : non fait dans ce lot.
 5. **Un seul contexte audio** : KwFX et le jeu ont chacun le leur. Le partager demande de modifier les deux côtés.
 6. **Tests sur iPhone et iPad** (portrait et paysage) et mesure des images par seconde sur appareil réel.

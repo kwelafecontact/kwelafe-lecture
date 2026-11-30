@@ -1,0 +1,25 @@
+/* Kwélafé Production : règles d'interface communes aux jeux sur mesure.
+   Cibles tactiles d'au moins 44 px, curseurs faciles à saisir, pas de zoom au double toucher,
+   et marges de sécurité pour les boutons posés près des bords (iPhone, iPad). */
+button, .btn, [role="button"], a.lien {
+  min-height: 44px !important;
+  min-width: 44px !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+input[type="range"] {
+  box-sizing: content-box;
+  padding-block: 17px;
+  touch-action: manipulation;
+}
+/* les boutons fixes ne collent pas aux bords ni à l'encoche */
+.kw-coin-haut-gauche  { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); }
+.kw-coin-haut-droite  { position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+.kw-coin-bas-gauche   { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); }
+.kw-coin-bas-droite   { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
+/* rangées de boutons (menus, écrans de fin) : même écart partout, retour à la ligne si l'écran est étroit */
+.modes, .menu-boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+a.lien { display: inline-flex; align-items: center; justify-content: center; }
+/* le compteur de letchis reste en haut au centre pendant la partie ; sur les menus et écrans de fin il se range
+   à gauche sous le bouton retour, pour ne couvrir ni le titre ni le score */
+body:has(.ecran:not(.cache)) #ltPastille { left: max(14px, env(safe-area-inset-left)) !important; transform: none !important; top: calc(max(14px, env(safe-area-inset-top)) + 58px) !important; }
