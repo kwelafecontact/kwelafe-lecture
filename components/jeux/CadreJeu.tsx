@@ -120,7 +120,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     setTimeout(() => setEcran("fin"), 700);
     // D'abord la copie locale (immédiate), puis le serveur (repart plus tard si le réseau manque)
     modifierLocal<Donnees>(id, (l) => ({ ...l, donnees: fusionner(suivantes, l.donnees), partie: null }));
-    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) setTour(j.tour); if (j?.album) setAlbumGain(j.album); });
+    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) { setTour(j.tour); if (j.tour.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.tour.gain) }); } if (j?.album) { setAlbumGain(j.album); if (j.album.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.album.gain) }); } });
   }
 
   const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
