@@ -241,9 +241,8 @@ export default async function Accueil() {
         )}
 
         <section className="section univers-accueil" aria-label="Les livres">
-          <div className="bloc-editorial petit avec-lien">
-            <div><div className="eyebrow">Les livres</div><h2>Choisis ton univers</h2></div>
-            <Link className="lien-tout" href="/catalogue">Voir tous les livres ›</Link>
+          <div className="bloc-editorial petit">
+            <div className="eyebrow">Par thème</div><h2>Choisis ton univers</h2>
           </div>
           <div className="univers">
             {UNIVERS.map((u) => (
