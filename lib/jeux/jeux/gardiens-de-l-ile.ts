@@ -25,7 +25,26 @@ const famille = (id: string) => (OISEAUX.has(id) ? "o" : REPTILES.has(id) ? "r" 
 
 // Animaux qui ont une illustration aquarelle (public/jeux/gardiens/<id>.webp). Les autres gardent leur emoji.
 // Pour ajouter une illustration : déposer le fichier puis ajouter son identifiant ici.
-const ILLUSTRES: string[] = [];
+const ILLUSTRES: string[] = [
+  "baleine",
+  "barau",
+  "bishik",
+  "geckohauts",
+  "manapany",
+  "martin",
+  "merlemaurice",
+  "merlepei",
+  "molosse",
+  "papang",
+  "papiyon",
+  "payanke",
+  "tektek",
+  "tortivert",
+  "tuittuit",
+  "zoizoblan",
+  "zoizolavierz",
+  "zoizover",
+];
 const cle = (id: string) => `gardien:${id}`;
 
 type Mission = { mode: "T" | "F"; ids: string[] };
