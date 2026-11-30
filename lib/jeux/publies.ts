@@ -16,5 +16,6 @@ export const JEUX_PUBLIES = new Set([
   "oussa-i-le",              // Oussa i lé ?
   "ramasse-les-letchis",     // Ramasse les letchis ! (ouvert le 30/11/2026, lots 1 et 2)
   "puzzle-pei",              // Puzzle péi (ouvert le 30/11/2026 : image sans déformation, reprise de partie, bac rangé)
+  "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
 ]);
 export const jeuPublie = (id: string, troisD = false) => JEUX_PUBLIES.has(troisD ? `3d:${id}` : id);
