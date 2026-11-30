@@ -72,6 +72,8 @@ export type DefJeu = {
   fondHaut?: (L: number, H: number, h: number) => number;
   /** Zoom fixe du décor calé par fondHaut, pour lui laisser de la marge de glissement (par défaut 1). */
   fondZoom?: number;
+  /** Niveaux rangés par groupes (ex. les pièces d'une kaz) : l'écran des niveaux affiche un titre par groupe. */
+  groupes?: { nom: string; emoji?: string; debut: number; fin: number }[];
 };
 
 // ---------------------------------------------------------------------------
