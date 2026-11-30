@@ -10,9 +10,9 @@ import { etatPousse, recolterPousse } from "./pousses";
 import { evaluerPartie, objectifsDuJeu, lireMode, JEUX_OBJECTIFS } from "./objectifs";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
-export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei", "bichik-rush-v2", "cascade-pei-v2", "zoizodoku"]);
+export const JEUX_LETCHIS = new Set(["koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei", "bichik-rush-v2", "cascade-pei-v2", "zoizodoku", "koup-rougail-v2"]);
 /** Les scores n'ont pas la même échelle d'un jeu à l'autre : on les ramène à celle de Koup Koup. */
-const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3, "zardin-pei": 1.2, "bichik-rush-v2": 4, "cascade-pei-v2": 40, "zoizodoku": 8 };
+const ECHELLE_SCORE: Record<string, number> = { "koup-koup": 1, "koup-kann-v2": 1, "mariaz-la-vanille-v2": 3.3, "zardin-pei": 1.2, "bichik-rush-v2": 4, "cascade-pei-v2": 40, "zoizodoku": 8, "koup-rougail-v2": 1 };
 
 const PLAFOND_JOUR = 150;      // letchis gagnés en partie par jour : au-delà, on a bien joué, à demain
 const MAX_PAR_PARTIE = 30;
