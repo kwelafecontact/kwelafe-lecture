@@ -21,6 +21,8 @@ import Ico from "@/components/Ico";
 import { mesureJeux } from "@/lib/activite";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
+import NotifsAdmin from "@/components/NotifsAdmin";
+import { notificationsPretes } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,10 @@ export default async function Admin() {
   const ressources = await tous("SELECT id, titre, theme, niveau, type, format FROM ressources ORDER BY cree_le DESC").catch(() => []);
   const etabs = await tous("SELECT e.*, (SELECT COUNT(*) FROM groupes g WHERE g.etab_id = e.id) AS nb FROM etablissements e ORDER BY e.cree_le DESC").catch(() => []);
   const codesTest = await tous("SELECT empreinte, nom, fin, revoque, dernier_usage, apercu FROM codes_test ORDER BY cree_le DESC LIMIT 100").catch(() => []);
+
+  // Rappel du jour : combien d'appareils l'ont accepté
+  const abonnesNotif = (await tous<{ n: number }>("SELECT COUNT(*) AS n FROM notif_abos").catch(() => []))[0]?.n ?? 0;
+  const notifsPretes = notificationsPretes();
 
   // Tableau de bord : fréquentation réelle, sans traqueur extérieur
   const un = async <T,>(sql: string): Promise<T | null> => ((await tousSql<T>(sql).catch(() => [])) || [])[0] ?? null;
@@ -121,6 +127,11 @@ export default async function Admin() {
             </p>
           </section>
         )}
+
+        <section className="panneau" id="notifications">
+          <h2><Ico n="cloche" t={22} /> Le rappel du jour</h2>
+          <NotifsAdmin abonnes={abonnesNotif} prete={notifsPretes} />
+        </section>
 
         <section className="panneau" id="mot-du-mois">
           <h2>💬 Le mot du mois (affiché en haut de l'accueil)</h2>

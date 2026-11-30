@@ -34,6 +34,14 @@
     "SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID": "a39f7762-1bc3-4d95-9eba-86400c49f1ad",
     "SHOPIFY_BOUTIQUE_ABONNEMENT_URL": "https://kwelafeproduction.com/pages/abonnement-bibliotheque-creole",
     "SHOPIFY_API_VERSION": "2026-10",
-    "ABONNE_TAGS": "kwelafe-abonne,appstle_membership_active"
+    "ABONNE_TAGS": "kwelafe-abonne,appstle_membership_active",
+
+    // Rappel du jour (notifications). Clé publique à coller ici après
+    //   node outils/cles-vapid.mjs
+    // La clé privée et le mot de passe d'appel sont des secrets :
+    //   npx wrangler secret put VAPID_CLE_PRIVEE
+    //   npx wrangler secret put CRON_SECRET
+    "VAPID_CLE_PUBLIQUE": "",
+    "VAPID_CONTACT": "kwelafe.contact@gmail.com"
   }
 }

@@ -1,0 +1,24 @@
+# Rappel du jour : appelle une fois par jour la route qui envoie les notifications.
+# L'heure est en UTC ; La Réunion vit à UTC+4 toute l'année.
+# 14 h 05 UTC = 18 h 05 à La Réunion, le soir, quand on a le temps de lire.
+# Le secret CRON_SECRET doit être le même ici (Settings › Secrets › Actions)
+# et dans le Worker (npx wrangler secret put CRON_SECRET).
+name: Rappel du jour
+
+on:
+  schedule:
+    - cron: "5 14 * * *"
+  workflow_dispatch:
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer le rappel
+        run: |
+          code=$(curl -s -o reponse.json -w "%{http_code}" -X POST \
+            -H "x-kwelafe-cron: ${{ secrets.CRON_SECRET }}" \
+            https://kwelafe-lecture.kwelafe-contact.workers.dev/api/notifications/envoyer)
+          echo "HTTP $code"
+          cat reponse.json
+          test "$code" = "200"

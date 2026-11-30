@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 import Link from "next/link";
+import RappelDuJour from "./RappelDuJour";
 import { DEFAUT, ecrireReglages, lireReglages, type Reglages } from "@/lib/reglages";
 
 export default function PageReglages() {
@@ -28,6 +29,7 @@ export default function PageReglages() {
         <Bascule cle="dys" titre="Lecture facile (mode dys)" aide="Police OpenDyslexic, lettres et lignes plus espacées, texte aligné à gauche. Aide les lecteurs dys et les débutants." />
         <Bascule cle="animations" titre="Animations" aide="Coupe les mouvements si tu préfères une app plus calme." />
         <Bascule cle="sons" titre="Sons des jeux" />
+        <RappelDuJour />
       </section>
 
       <section className="rg-bloc"><h2><Ico n="lire" t={20} /> Lecture</h2>

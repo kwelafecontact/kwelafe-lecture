@@ -117,3 +117,36 @@ async function livreHorsLigne(chemin) {
     return new Response(clair, { headers: { "Content-Type": f.type, "Cache-Control": "no-store" } });
   } catch { return new Response("Erreur", { status: 500 }); }
 }
+
+/* ---------------------------------------------------------------------------
+   Rappel du jour (notifications). v1, 30 nov. 2026.
+   Le message arrive chiffré depuis le serveur Kwélafé ; on l'affiche, et le
+   toucher ouvre l'app à la bonne page. Rien n'est enregistré ici.
+   --------------------------------------------------------------------------- */
+self.addEventListener("push", (e) => {
+  let d = { titre: "Kwélafé", texte: "Votre rendez-vous du jour vous attend.", lien: "/" };
+  try { if (e.data) d = Object.assign(d, e.data.json()); } catch { try { d.texte = e.data.text(); } catch {} }
+  e.waitUntil(
+    self.registration.showNotification(d.titre, {
+      body: d.texte,
+      icon: "/icone-192.png?v=2",
+      badge: "/icone-192.png?v=2",
+      tag: "kwelafe-zordi",
+      renotify: true,
+      data: { lien: d.lien || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const lien = (e.notification.data && e.notification.data.lien) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((fenetres) => {
+      for (const f of fenetres) {
+        if (f.url.indexOf(self.location.origin) === 0 && "focus" in f) { f.navigate(lien); return f.focus(); }
+      }
+      return self.clients.openWindow(lien);
+    })
+  );
+});
