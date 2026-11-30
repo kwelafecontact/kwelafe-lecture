@@ -25,7 +25,7 @@ function chargerKwFX(): Promise<void> {
   if (w.KwFX && parseFloat(w.KwFX.version) >= 4) return Promise.resolve();
   if (!chargement) chargement = new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "/jeux-3d/commun/kwelafe-fx.js?v=45"; s.async = true;
+    s.src = "/jeux-3d/commun/kwelafe-fx.js?v=46"; s.async = true;
     s.onload = () => ok(); s.onerror = () => ok();
     document.head.appendChild(s);
   });

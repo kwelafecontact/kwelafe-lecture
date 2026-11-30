@@ -123,10 +123,10 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 
 ## 8. Ce qui reste à faire
 
-1. **Sons ElevenLabs des 5 nouveaux événements** (letchi, objectif, bonus, pause, menu) : les outils ElevenLabs disponibles dans cette session ne génèrent que de la voix, pas de bruitages. Sons synthétisés en attendant ; à générer ensuite dans ElevenLabs et à déposer dans `kwfx-sons/`.
+1. ~~Sons ElevenLabs des 5 nouveaux événements~~ : faits au lot 5 (modèle de bruitages `eleven_text_to_sound_v3`), déposés dans `commun/kwfx-sons/` (letchi, objectif, bonus, pause, menu). KwFX 4.6 les joue ; les sons synthétisés restent en secours.
 2. ~~Letchis serveur pour les 6 derniers jeux 3D~~ : fait au lot 2 (testé avec une fausse réponse serveur).
 3. **Disposition des boutons** : feuille commune `commun/kw-interface.css` ajoutée au lot 3 dans 13 jeux sur mesure (cibles de 44 px, curseurs de son plus faciles à saisir, rangées de boutons identiques, marges de sécurité, compteur de letchis rangé à gauche sur les menus et écrans de fin). Reste à faire : refaire les écrans de menu un par un pour une vraie barre identique (haut, zone de jeu, bas), et le menu du Marché des jus qui déborde en paysage sur téléphone.
-4. **Rendu plus beau, une amélioration visible par jeu** : fait pour 4 jeux pilotes (lot 4), à valider sur ton appareil puis à étendre aux 19 autres en ajoutant `kw-rendu.css`.
+4. **Rendu plus beau, une amélioration visible par jeu** : fait pour les 4 jeux pilotes (lot 4), validé par toi, puis étendu aux 8 autres jeux sur mesure (lot 5). Les 11 jeux sur la feuille `kwelafe.css` ne l'ont pas encore.
 5. **Un seul contexte audio** : KwFX et le jeu ont chacun le leur. Le partager demande de modifier les deux côtés.
 6. **Tests sur iPhone et iPad** (portrait et paysage) et mesure des images par seconde sur appareil réel.
 7. **Test des jeux 2D en exécution** avec un compte de test.
