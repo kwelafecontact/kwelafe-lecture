@@ -13,9 +13,9 @@ export function GET() {
     background_color: "#16264a",
     theme_color: "#ffc400",
     icons: [
-      { src: "/studio/icone-192.png?v=1", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/studio/icone-512.png?v=1", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/studio/icone-maskable-512.png?v=1", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/studio/icone-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/studio/icone-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/studio/icone-maskable-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   return new Response(JSON.stringify(manifeste), { headers: { "Content-Type": "application/manifest+json" } });

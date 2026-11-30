@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: config.studio ? "Studio" : "Kwélafé", statusBarStyle: "default" },
   applicationName: NOM,
   icons: config.studio
-    ? { icon: "/studio/favicon.png?v=1", shortcut: "/studio/favicon.png?v=1", apple: "/studio/icone-180.png?v=1" }
+    ? { icon: "/studio/favicon.png?v=2", shortcut: "/studio/favicon.png?v=2", apple: "/studio/icone-180.png?v=2" }
     : { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
 };
 
