@@ -4,8 +4,8 @@
 // Saint-Pierre, Saint-Paul…). Fais monter chacun dans le bon car jaune.
 // Un voyageur ne peut sortir de la foule que si un passage est libre.
 // =====================================================================
-import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, melanger, attendre } from '../commun/kwelafe.js';
-import { kar, personnage, flamboyant, kaz, montagnes, cocotier, etiquette, ombrer } from '../commun/decor.js';
+import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, melanger, attendre, qualite } from '../commun/kwelafe.js';
+import { kar, personnage, kaz, montagnes, cocotier, etiquette, ombrer } from '../commun/decor.js';
 
 const VILLES = [
   { nom: 'Saint-Denis', couleur: '#1f6fd1' },
@@ -26,14 +26,150 @@ const monde = creerMonde({
   brouillard: { couleur: 0xcfe6f3, pres: 60, loin: 220 },
   cadrer(cam, ratio) {
     const w = COLS * CASE + 3.5, d = ROWS * CASE + 7;
-    const dist = Math.max(d * 0.85, (w / ratio) * 1.0) + 2;
+    const large = ratio > 1.5; // paysage : on recule et on regarde plus loin pour voir le car, l'arrêt, le flamboyant et la kaz
+    const dist = Math.max(d * 0.85, (w / ratio) * 1.0) + (large ? 4.5 : 2);
     cam.position.set(0, dist * 0.72, dist * 0.72);
-    cam.lookAt(0, 0, -1.6);
+    cam.lookAt(0, 0, large ? -3.6 : -1.6);
   },
 });
 const { scene } = monde;
 const zBus = () => -(ROWS * CASE) / 2 - 3.4;
 const zBanc = () => -(ROWS * CASE) / 2 - 1.3;
+
+
+// ---------- Modèles 3D propres à Kar Péi ----------
+const Std = o => new THREE.MeshStandardMaterial(o);
+const boite = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
+
+/** Car jaune du réseau interurbain : roues repérées pour tourner quand il roule */
+function carJaune(v) {
+  const obj = kar(v.nom, v.couleur);
+  const noir = Std({ color: 0x1b1b1b, roughness: 0.7 }), blanc = Std({ color: 0xf4f4f0, roughness: 0.5 });
+  obj.add(boite(0.1, 0.14, 1.2, noir, 2.36, 0.34, 0));                // pare-chocs avant
+  obj.add(boite(0.1, 0.14, 1.2, noir, -2.36, 0.34, 0));               // pare-chocs arrière
+  for (const z of [-0.4, 0.4]) {
+    const ph = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), Std({ color: 0xfff3b0, emissive: 0xffe28a, emissiveIntensity: 1.2 }));
+    ph.scale.set(0.5, 1, 1); ph.position.set(2.34, 0.62, z); obj.add(ph);
+    const feu = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), Std({ color: 0xd22020, emissive: 0x801010, emissiveIntensity: 0.8 }));
+    feu.scale.set(0.5, 1, 1); feu.position.set(-2.34, 0.62, z); obj.add(feu);
+  }
+  obj.add(boite(0.9, 0.1, 0.6, blanc, -0.9, 1.9, 0)); obj.add(boite(0.7, 0.1, 0.5, blanc, 0.8, 1.9, 0)); // climatisation sur le toit
+  for (const s of [-1, 1]) {
+    const retro = boite(0.06, 0.32, 0.1, noir, 2.1, 1.1, s * 0.7); obj.add(retro);       // rétroviseurs
+    const porte = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.15), Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 }));
+    porte.position.set(1.6, 0.85, s * 0.6); if (s < 0) porte.rotation.y = Math.PI; obj.add(porte);   // porte d'accès
+    const marque = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.2), Std({ map: toile(256, 40, (c, w, h) => { c.fillStyle = '#ffc400'; c.fillRect(0, 0, w, h); c.fillStyle = '#10204a'; c.font = '900 30px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CAR JAUNE', w / 2, h / 2 + 2); }) }));
+    marque.position.set(-1.2, 0.36, s * 0.592); if (s < 0) marque.rotation.y = Math.PI; obj.add(marque);
+  }
+  // roues : repérées, avec des rayons visibles pour voir qu'elles tournent
+  obj.userData.roues = [];
+  obj.traverse(m => {
+    const p = m.geometry && m.geometry.type === 'CylinderGeometry' ? m.geometry.parameters : null;
+    if (!p) return;
+    m.userData.rayon = p.radiusTop; obj.userData.roues.push(m);
+    const largeur = p.height;
+    if (p.radiusTop > 0.25) { // pneu : crampons
+      for (let i = 0; i < 6; i++) { const c = boite(0.07, 0.09, largeur + 0.01, Std({ color: 0x2c2c2c }), 0, 0, 0); const a = i * Math.PI / 3; c.position.set(Math.cos(a) * p.radiusTop, Math.sin(a) * p.radiusTop, 0); c.rotation.z = a; m.add(c); }
+    } else { // jante : 5 rayons
+      for (let i = 0; i < 5; i++) for (const sz of [-1, 1]) { const r = boite(p.radiusTop * 1.9, 0.035, 0.015, Std({ color: 0x555a60, metalness: 0.6 }), 0, 0, sz * (largeur / 2 + 0.006)); r.rotation.z = i * Math.PI / 5; m.add(r); }
+    }
+  });
+  return obj;
+}
+/** déplace le car en x et fait tourner les roues de la bonne distance */
+function rouler(obj, x) {
+  const dx = x - obj.position.x; obj.position.x = x;
+  for (const r of obj.userData.roues) r.rotation.z -= dx / r.userData.rayon;
+}
+
+/** Voyageur 3D : chapeau de paille ; rouge = bertel (sac à bretelles en vacoa) ; violet = sac en jute */
+function voyageur3D(ville) {
+  const obj = personnage(new THREE.Color(VILLES[ville].couleur).getHex(), true);
+  const ruban = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.035, 16), Std({ color: VILLES[ville].couleur, roughness: 0.6 }));
+  ruban.position.y = 1.0; obj.add(ruban); // ruban du chapeau
+  if (ville === 1) { // bertel
+    const vacoa = Std({ color: 0xb98a4a, roughness: 0.95 });
+    obj.add(boite(0.3, 0.38, 0.14, vacoa, 0, 0.5, -0.24));
+    obj.add(boite(0.3, 0.05, 0.15, Std({ color: 0x8a6a34, roughness: 0.95 }), 0, 0.64, -0.24));
+    for (const x of [-0.11, 0.11]) obj.add(boite(0.04, 0.4, 0.04, vacoa, x, 0.55, -0.17)); // bretelles
+  } else if (ville === 3) { // sac en jute
+    const jute = Std({ color: 0xc8a96a, roughness: 1 });
+    const sac = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.34, 10), jute); sac.position.set(0.27, 0.34, 0.04); sac.rotation.z = -0.1; obj.add(sac);
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 12), Std({ color: 0x7a5a30 })); col.rotation.x = Math.PI / 2; col.position.set(0.27, 0.52, 0.04); obj.add(col);
+    obj.add(boite(0.03, 0.34, 0.03, jute, 0.2, 0.7, 0.03)); // anse sur l'épaule
+  }
+  return obj;
+}
+
+/** Arrêt de bus avec abribus, comme sur les routes de La Réunion (ouvert côté -z, vers le car) */
+function arretBus() {
+  const g = new THREE.Group();
+  const metal = Std({ color: 0x4a5560, metalness: 0.5, roughness: 0.5 });
+  g.add(boite(3.2, 0.1, 1.5, Std({ color: 0xb9b4a8, roughness: 0.9 }), 0, 0.05, 0));
+  for (const [x, z] of [[-1.4, -0.55], [1.4, -0.55], [-1.4, 0.6], [1.4, 0.6]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 8), metal); p.position.set(x, 1.3, z); g.add(p); }
+  const toit = boite(3.5, 0.1, 1.8, Std({ color: 0xffc400, roughness: 0.4 }), 0, 2.55, 0.02); toit.rotation.x = 0.05; g.add(toit);
+  g.add(boite(3.5, 0.06, 0.1, Std({ color: 0x10204a }), 0, 2.46, -0.9));
+  const verre = Std({ color: 0x9fd4e6, transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide });
+  g.add(boite(2.8, 1.5, 0.03, verre, 0, 1.4, 0.6));
+  for (const x of [-1.4, 1.4]) g.add(boite(0.03, 1.5, 1.1, verre, x, 1.4, 0.03));
+  g.add(boite(2.2, 0.07, 0.42, Std({ color: 0x8a5a30, roughness: 0.8 }), 0, 0.55, 0.32));
+  for (const x of [-0.95, 0.95]) g.add(boite(0.06, 0.5, 0.36, metal, x, 0.3, 0.32));
+  const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 8), metal); poteau.position.set(1.95, 1.55, -0.7); g.add(poteau);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), Std({ map: toile(256, 256, (c, w, h) => {
+    c.fillStyle = '#ffc400'; c.fillRect(0, 0, w, h); c.strokeStyle = '#10204a'; c.lineWidth = 12; c.strokeRect(8, 8, w - 16, h - 16);
+    c.fillStyle = '#10204a'; c.font = '900 50px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('CAR', w / 2, 70); c.fillText('JAUNE', w / 2, 128);
+    c.fillStyle = '#10204a'; c.fillRect(62, 160, 132, 50); c.fillStyle = '#ffc400'; c.fillRect(70, 168, 28, 20); c.fillRect(104, 168, 28, 20); c.fillRect(138, 168, 28, 20);
+    c.fillStyle = '#10204a'; c.beginPath(); c.arc(86, 214, 9, 0, 7); c.arc(170, 214, 9, 0, 7); c.fill();
+  }) }));
+  plaque.position.set(1.95, 2.95, -0.7 - 0.05); plaque.rotation.y = Math.PI; g.add(plaque);
+  const plaque2 = plaque.clone(); plaque2.position.z = -0.7 + 0.05; plaque2.rotation.y = 0; g.add(plaque2);
+  return ombrer(g);
+}
+
+/** Flamboyant (Delonix regia) : tronc gris lisse, couronne en parasol de feuillage plumeux, fleurs rouge orangé à 5 pétales, gousses brunes */
+function flamboyantFleuri(ech = 1) {
+  const g = new THREE.Group();
+  const bois = Std({ color: 0x7d6e5e, roughness: 0.95 });
+  const tronc = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.42, 2.3, 10), bois); tronc.position.y = 1.15; g.add(tronc);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3, b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 2.6, 7), bois);
+    b.position.set(Math.cos(a) * 0.9, 3.0, Math.sin(a) * 0.9); b.rotation.set(Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0); g.add(b);
+  }
+  const R = 3.5, haut = r => 3.5 + (1 - r / R) * 0.7;
+  const nF = [160, 300, 440][qualite], feuil = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), Std({ roughness: 0.8 }), nF);
+  const M = new THREE.Matrix4(), C = new THREE.Color(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  for (let i = 0; i < nF; i++) {
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, s = 0.7 + Math.random() * 0.7;
+    M.compose(new THREE.Vector3(Math.cos(a) * r, haut(r) + (Math.random() - 0.5) * 0.35, Math.sin(a) * r), Q.identity(), new THREE.Vector3(s, s * 0.5, s));
+    feuil.setMatrixAt(i, M); feuil.setColorAt(i, C.setHSL(0.24 + Math.random() * 0.06, 0.55, 0.34 + Math.random() * 0.14));
+  }
+  g.add(feuil);
+  // fleur : 5 pétales ondulés (contour polaire), lisse et plate, posée sur le feuillage
+  const pts = []; for (let k = 0; k < 60; k++) { const t = (k / 60) * 6.283, rr = 0.1 + 0.12 * Math.abs(Math.cos(2.5 * t)); pts.push(new THREE.Vector2(Math.cos(t) * rr, Math.sin(t) * rr)); }
+  const geoF = new THREE.ShapeGeometry(new THREE.Shape(pts)); geoF.rotateX(-Math.PI / 2);
+  const pet = [new THREE.Vector2(0, 0)]; for (let k = 0; k <= 16; k++) { const t = (k / 16) * 6.283; pet.push(new THREE.Vector2(Math.cos(t) * 0.06, Math.sin(t) * 0.1)); }
+  const geoS = new THREE.ShapeGeometry(new THREE.Shape(pet.slice(1))); geoS.rotateX(-Math.PI / 2);
+  const nFl = [320, 560, 820][qualite];
+  const fleurs = new THREE.InstancedMesh(geoF, Std({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.6, emissive: 0x3a0800 }), nFl);
+  const etendards = new THREE.InstancedMesh(geoS, Std({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.6 }), nFl);
+  for (let i = 0; i < nFl; i++) {
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (R + 0.2), s = 0.8 + Math.random() * 0.8;
+    const pos = new THREE.Vector3(Math.cos(a) * r, haut(r) + 0.3 + Math.random() * 0.15, Math.sin(a) * r);
+    Q.setFromEuler(E.set((Math.random() - .5) * 0.5, Math.random() * 6.283, (Math.random() - .5) * 0.5));
+    M.compose(pos, Q, new THREE.Vector3(s, s, s)); fleurs.setMatrixAt(i, M);
+    fleurs.setColorAt(i, C.setHSL(0.005 + Math.random() * 0.04, 0.92, 0.42 + Math.random() * 0.1));
+    M.compose(pos.clone().add(new THREE.Vector3(0, 0.012, 0)), Q, new THREE.Vector3(s, s, s)); etendards.setMatrixAt(i, M);
+    etendards.setColorAt(i, C.set(Math.random() < 0.5 ? 0xfff0d0 : 0xffd9a0)); // pétale dressé strié de blanc et de jaune
+  }
+  g.add(fleurs); g.add(etendards);
+  const gousse = Std({ color: 0x3a2a1c, roughness: 0.8 });
+  for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, r = 1.2 + Math.random() * 2.1, p = boite(0.1, 0.8, 0.16, gousse, Math.cos(a) * r, haut(r) - 0.4, Math.sin(a) * r); p.rotation.set(0.1, a, 0.15); g.add(p); }
+  const tombe = Std({ color: 0xd8321c, roughness: 0.8 });
+  for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 3.6, f = new THREE.Mesh(new THREE.CircleGeometry(0.09 + Math.random() * 0.05, 6), tombe); f.rotation.x = -Math.PI / 2; f.position.set(Math.cos(a) * r, 0.012, Math.sin(a) * r); g.add(f); } // pétales tombés
+  g.scale.setScalar(ech);
+  return ombrer(g, true, false);
+}
 
 // ---------- Décor de la gare routière ----------
 const texPave = toile(256, 256, (c, w, h) => {
@@ -68,8 +204,9 @@ function placerDecor() {
     p.position.copy(placeBanc(i)).setY(0.03); p.receiveShadow = true; decor.add(p);
   }
   // fond : flamboyants, kaz, cocotiers, montagnes
-  const f1 = flamboyant(0.9); f1.position.set(-8, 0, zBus() - 4); decor.add(f1);
-  const f2 = flamboyant(0.8); f2.position.set(8.5, 0, zBus() - 5); decor.add(f2);
+  const f1 = flamboyantFleuri(0.8); f1.position.set(-5.4, 0, zBus() - 8); decor.add(f1); // à gauche de la kaz créole
+  const f2 = flamboyantFleuri(0.7); f2.position.set(8.5, 0, zBus() - 5); decor.add(f2);
+  const arret = arretBus(); arret.position.set(-4.2, 0, zBus() + 2.9); arret.scale.setScalar(0.8); decor.add(arret);
   const k = kaz({ mur: '#f6d06a', toit: '#b8352a', volets: '#2f8f5b' }); k.position.set(1, 0, zBus() - 8); k.scale.setScalar(0.9); decor.add(k);
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
   for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) { const c = cocotier(6, 0.7); c.position.set(x, 0, z); decor.add(c); }
@@ -112,7 +249,7 @@ function lancerNiveau() {
       cellules[i] = 'X';
     } else if (k < sacs.length) {
       const ville = sacs[k++];
-      const obj = personnage(new THREE.Color(VILLES[ville].couleur).getHex());
+      const obj = voyageur3D(ville);
       const disque = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshStandardMaterial({ color: VILLES[ville].couleur, roughness: 0.6 }));
       disque.rotation.x = -Math.PI / 2; disque.position.y = 0.015; obj.add(disque);
       obj.position.copy(versMonde(c, r));
@@ -145,7 +282,7 @@ async function arriveeKar() {
   if (!fileKars.length) { karActuel = null; return; }
   const info = fileKars.shift();
   const v = VILLES[info.ville];
-  const obj = kar(v.nom, v.couleur);
+  const obj = carJaune(v);
   obj.position.set(-30, 0, zBus());
   // pastilles de places au-dessus du car
   const places = [];
@@ -159,7 +296,7 @@ async function arriveeKar() {
   karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false };
   majCompteur();
   son.moteur();
-  await anime(1.1, k => { obj.position.x = -30 * (1 - k); }, ease.sortie);
+  await anime(1.1, k => { rouler(obj, -30 * (1 - k)); }, ease.sortie);
   karActuel.pret = true;
   // les voyageurs du banc qui vont dans cette ville montent tout de suite
   for (let i = 0; i < PLACES_BANC; i++) {
@@ -186,7 +323,7 @@ async function monter(p, chemin) {
     await attendre(0.25);
     son.moteur();
     const x0 = k.obj.position.x;
-    anime(1.0, t => { k.obj.position.x = x0 + t * 32; }, ease.entree).then(() => scene.remove(k.obj));
+    anime(1.0, t => { rouler(k.obj, x0 + t * 32); }, ease.entree).then(() => scene.remove(k.obj));
     karActuel = null; majCompteur();
     await attendre(0.35);
     if (!fileKars.length) { victoire(); return; }
