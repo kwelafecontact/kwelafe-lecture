@@ -2338,4 +2338,9 @@ textarea.cn-papier:focus { box-shadow: inset 0 0 0 3px var(--lave); }
 /* Le titre de la zone « Les livres », plus haut que les sous-titres de rayon. */
 .bloc-editorial.avec-lien h2{font-size:30px}
 
-.bienvenue .logo.logo-studio{background:#fff}
+
+/* Kwélafé Studio : jaune vif et bleu nuit (le rouge reste celui de Kwélafé) */
+.mode-studio{--lave:#16264a;--lave-fonce:#0d1830}
+.mode-studio .btn:not(.secondaire):not(.sauge){background:#ffc400;color:#16264a}
+.mode-studio .btn:not(.secondaire):not(.sauge):hover{background:#e0ac00}
+.bienvenue .logo.logo-studio{background:#ffc400}
