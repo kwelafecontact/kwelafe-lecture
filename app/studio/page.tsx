@@ -54,7 +54,7 @@ export default async function AccueilStudio() {
       {!acces && (
         <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
           <h2>Tous les jeux, 2,99 € par mois</h2>
-          <p style={{ margin: "8px 0 16px" }}>Anti-stress, stratégie, quiz en famille et coin des enfants. Des jeux faits à La Réunion, pour La Réunion. Tu peux arrêter quand tu veux, en deux clics. Et pour te faire une idée, essaie gratuitement 2 jeux de ton choix, sans compte.</p>
+          <p style={{ margin: "8px 0 16px" }}>Anti-stress, stratégie, quiz en famille et coin des enfants. Des jeux faits à La Réunion, pour La Réunion. Tu peux arrêter quand tu veux, en deux clics.</p>
           <div className="enf-abo-boutons">
             <a className="btn" href={config.studioAbonnementUrl}>Débloquer tous les jeux</a>
             {!session && <a className="btn secondaire" href="/auth/login">J'ai déjà un abonnement</a>}
@@ -89,13 +89,13 @@ export default async function AccueilStudio() {
                     <div className="jeu-infos">
                       <h3>{j.titre}</h3>
                       <p className="texte-doux">{j.accroche}</p>
-                      <span className={"jeu-etiquette" + (acces ? "" : " verrou")}>{acces ? "Jouer" : "Essayer gratuitement"}</span>
+                      <span className={"jeu-etiquette" + (acces ? "" : " verrou")}>{acces ? "Jouer" : "2,99 € par mois"}</span>
                     </div>
                   </>
                 );
                 return acces
                   ? <Link key={j.id} href={j.lien} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>
-                  : <a key={j.id} href={`/studio/essai/${encodeURIComponent(j.id)}`} className="jeu-carte inactive" aria-label={`${j.titre} : essayer gratuitement`}>{contenu}</a>;
+                  : <a key={j.id} href={config.studioAbonnementUrl} className="jeu-carte inactive" aria-label={`${j.titre}, réservé aux abonnés Studio`}>{contenu}</a>;
               })}
             </div></Carrousel>
           </section>
