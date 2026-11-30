@@ -3,8 +3,36 @@ import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
 
 export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
-  if (await lireSession()) redirect("/portails");
+  if (await lireSession()) redirect(config.studio ? "/studio" : "/portails");
   const { erreur } = await searchParams;
+  if (config.studio) {
+    return (
+      <main className="bienvenue">
+        <div className="bv-carte">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="logo"><img src="/logo-kw-rond.webp" alt="" /></div>
+          <h1>Kwélafé Studio</h1>
+          <p className="devise">Les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants.</p>
+          <div className="actions">
+            <a className="btn large" href="/studio">Voir les jeux</a>
+            <a className="btn secondaire large" href="/auth/login">J'ai déjà un abonnement</a>
+            <p className="texte-doux" style={{ fontSize: 15, margin: "4px 0 0" }}>
+              Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
+            </p>
+            <a className="lien" href={config.studioAbonnementUrl} style={{ marginTop: 6 }}>S'abonner : 2,99 € par mois</a>
+          </div>
+          {erreur && (
+            <p className="message erreur" style={{ maxWidth: 360 }}>
+              La connexion n'a pas abouti. Ce n'est pas grave, tu peux réessayer dans un instant.
+            </p>
+          )}
+        </div>
+        <p className="liens-legaux" style={{ marginTop: 28 }}>
+          <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/cgu">Conditions d'utilisation</a>
+        </p>
+      </main>
+    );
+  }
   return (
     <main className="bienvenue">
       <div className="bv-carte">
