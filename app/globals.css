@@ -2028,7 +2028,13 @@ html[data-dys="oui"] p, html[data-dys="oui"] li, html[data-dys="oui"] dd, html[d
 html[data-dys="oui"] .texte-doux, html[data-dys="oui"] small {
   letter-spacing: .055em; word-spacing: .16em; line-height: 1.85; text-align: left;
   text-wrap: pretty; hyphens: none; font-style: normal; }
-html[data-dys="oui"] p, html[data-dys="oui"] li { max-width: 62ch; }
+html[data-dys="oui"] p { max-width: 64ch; }
+/* La navigation, les onglets et les boutons gardent leur espacement : les étirer les ferait
+   passer à la ligne. Le mode dys vise les textes qui se lisent, pas les commandes. */
+html[data-dys="oui"] .nav-bas li, html[data-dys="oui"] .nav-bas a, html[data-dys="oui"] .puces-age a,
+html[data-dys="oui"] .jeu-etiquette, html[data-dys="oui"] .stat-bulle span, html[data-dys="oui"] .eyebrow,
+html[data-dys="oui"] .btn, html[data-dys="oui"] button, html[data-dys="oui"] .etiquette
+  { letter-spacing: normal; word-spacing: normal; max-width: none; }
 html[data-dys="oui"] h1, html[data-dys="oui"] h2, html[data-dys="oui"] h3 { letter-spacing: .03em; line-height: 1.3; }
 html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-align: left !important; }
 .reglage-bascule{display:flex;align-items:center;gap:12px;justify-content:space-between;
