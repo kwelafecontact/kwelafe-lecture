@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.5 Letchi
+ * KwFX — Directeur d'effets Kwélafé  v4.7 Plant péi
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -149,7 +149,14 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
- *   KwFX.version vaut '4.5'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *   KwFX.version vaut '4.7'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *
+ * Nouveautés v4.7 « Plant péi » (la flore de La Réunion en 3D, module kwelafe-fx-flore3d.js à charger après le moteur) :
+ *   const flore = fx.flore3d({ THREE, scene, qualite: 'auto' }) ; flore.especes()        // 15 espèces : letchi, manguier, tamarin des Hauts, flamboyant, palmiste rouge, latanier rouge, cocotier, vacoa, fanjan, bananier, canne à sucre, choca, anthurium, vanille, géranium rosat
+ *   const arbre = flore.creer('vacoa', { graine: 3, fruits: true, fleurs: false, taille: 1, position: [x, y, z] }) ; scene.add vient d'être fait pour vous ; flore.maj(dt) dans la boucle de rendu
+ *   arbre.pousser(2500) ; arbre.regler({ fruits: true }) ; arbre.fruits() ; arbre.cueillir(i) ; arbre.secouer(1) ; arbre.liberer()
+ *   flore.vent(0.6) (0 calme, 1 gros vent, 2 cyclone) ; flore.foret({ especes: ['letchi', 'vacoa'], n: 60, zone: { x: 0, z: 0, rayon: 40 } }) ; flore.herbe({ zone: { x: 0, z: 0, l: 30, p: 30 } })
+
  *
  * Conseils pour un nouveau jeu :
  *   KwFX.conseiller({ type: 'quiz', theme: 'volcan', public: 'enfant', mode: 'trankil' })
@@ -6183,7 +6190,7 @@
    * 8. API PUBLIQUE
    * ==================================================================== */
   var KwFX = {
-    version: '4.6', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.7', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6595,6 +6602,20 @@
     };
     this._vie.restore(function () { ciel.detruire(); });
     return ciel;
+  };
+
+  /* ======================================================================
+   * v4.7 « Plant péi » : la flore de La Réunion en 3D
+   * Le module est dans kwelafe-fx-flore3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.flore3d({ THREE, scene, qualite }) : arbres, palmiers, fougères et fleurs fabriqués par le code, avec vent,
+   *   croissance, fruits à cueillir, forêts en instances et herbe. Voir l'en-tête de kwelafe-fx-flore3d.js.
+   * ====================================================================== */
+  Directeur.prototype.flore3d = function (o) {
+    var M = global.KwFX_FLORE3D;
+    if (!M) throw new Error('KwFX.flore3d : chargez kwelafe-fx-flore3d.js après kwelafe-fx.js');
+    var flore = M.creer(this, o || {});
+    this._vie.restore(function () { flore.liberer(); });
+    return flore;
   };
 
   /* ======================================================================

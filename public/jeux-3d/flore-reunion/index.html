@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>La flore de La Réunion en 3D · Kwélafé Production</title>
+<link rel="stylesheet" href="../commun/kw-interface.css">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#9ccfe8; font-family:"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif; color:#16301f; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .carte { position:fixed; background:rgba(255,252,240,.88); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); border-radius:18px; box-shadow:0 6px 24px rgba(20,50,30,.22); }
+  #fiche { left:max(22px, env(safe-area-inset-left)); top:max(22px, env(safe-area-inset-top)); max-width:min(330px, 56vw); padding:12px 16px 14px; }
+  #fiche h1 { margin:0; font-size:21px; line-height:1.15; }
+  #fiche .latin { font-style:italic; opacity:.75; font-size:14px; margin-top:2px; }
+  #fiche .meta { font-size:13px; margin-top:6px; opacity:.85; }
+  #fiche p { margin:8px 0 0; font-size:14px; line-height:1.35; }
+  #fiche .ctrl { display:inline-block; margin-top:8px; padding:2px 9px; border-radius:10px; font-size:12px; background:#dcead0; }
+  #fiche .ctrl.g { background:#f1e6c4; }
+  #reglages { right:max(26px, env(safe-area-inset-right)); top:max(22px, env(safe-area-inset-top)); padding:12px 16px; width:190px; display:flex; flex-direction:column; gap:8px; }
+  #reglages label { font-size:13px; display:flex; flex-direction:column; gap:0; }
+  #reglages input[type=range] { width:100%; margin:0; accent-color:#2f7d45; }
+  .bt { appearance:none; border:2px solid #fff; background:#2f7d45; color:#fff; font:700 14px/1 inherit; font-family:inherit; border-radius:22px; padding:0 14px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .bt.sec { background:#fff; color:#2f5a38; border-color:#cfe3c4; }
+  .bt.on { background:#e8b83a; color:#4a3000; border-color:#fff; }
+  .rang { display:flex; gap:8px; flex-wrap:wrap; }
+  #especes { left:50%; transform:translateX(-50%); bottom:max(26px, env(safe-area-inset-bottom)); padding:8px 12px; display:flex; gap:8px; max-width:calc(100vw - 80px); overflow-x:auto; scrollbar-width:none; }
+  #especes::-webkit-scrollbar { display:none; }
+  #especes .bt { flex:none; white-space:nowrap; background:#fff; color:#2f5a38; border-color:#cfe3c4; }
+  #especes .bt.on { background:#2f7d45; color:#fff; }
+  #pied { position:fixed; left:50%; transform:translateX(-50%); bottom:max(6px, env(safe-area-inset-bottom)); font-size:12px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); text-decoration:none; }
+  body.photo .carte, body.photo #pied { display:none !important; }
+  #msg { position:fixed; left:50%; top:46%; transform:translate(-50%,-50%); font-size:18px; background:rgba(255,252,240,.9); padding:10px 18px; border-radius:16px; display:none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="msg">Je prépare la forêt…</div>
+
+<div id="fiche" class="carte"></div>
+
+<div id="reglages" class="carte">
+  <label>Vent <input id="vent" type="range" min="0" max="2" step="0.05" value="0.25"></label>
+  <label>Heure <input id="heure" type="range" min="5" max="21" step="0.1" value="15"></label>
+  <div class="rang">
+    <button class="bt sec" id="bFleurs">Fleurs</button>
+    <button class="bt sec" id="bFruits">Fruits</button>
+  </div>
+  <div class="rang">
+    <button class="bt" id="bPousse">Pousser</button>
+    <button class="bt sec" id="bSecoue">Secouer</button>
+  </div>
+  <div class="rang">
+    <button class="bt sec" id="bAutre">Un autre</button>
+    <button class="bt sec" id="bCueille">Cueillir</button>
+  </div>
+  <button class="bt sec" id="bForet">Forêt</button>
+</div>
+
+<div id="especes" class="carte"></div>
+<a id="pied" href="https://kwelafeproduction.com">kwelafeproduction.com</a>
+
+<script src="../commun/kwelafe-fx.js"></script>
+<script src="../commun/kwelafe-fx-flore3d.js"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const Q = new URLSearchParams(location.search);
+if (Q.has('photo')) document.body.classList.add('photo');
+
+/* ---------- scène ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x4a6a35, 1.1); scene.add(hemi);
+const soleil = new THREE.DirectionalLight(0xfff0d0, 3.2); soleil.castShadow = true;
+soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.05;
+scene.add(soleil); scene.add(soleil.target);
+
+const sol = new THREE.Mesh(new THREE.CircleGeometry(90, 64), new THREE.MeshStandardMaterial({ color: 0x5b8a3c, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+
+/* ---------- KwFX et flore ---------- */
+const fx = KwFX.init({ theme: 'fruits', public: 'enfant', mode: 'trankil', support: 'web', complement: true, sons: false });
+const flore = fx.flore3d({ THREE, scene, qualite: Q.has('q') ? +Q.get('q') : 'auto' });
+const herbe = flore.herbe({ zone: { x: 0, z: 0, l: 26, p: 26 }, densite: 2.2, hauteur: 0.45 });
+
+/* ---------- ciel selon l'heure ---------- */
+const COUL = [[5, '#1b2547', '#f2a36b'], [7, '#7fb1d8', '#ffd9a0'], [12, '#5aa6dc', '#cfe8f5'], [17, '#7fb1d8', '#ffe2b0'], [19, '#a8587a', '#ffa860'], [21, '#10183a', '#3a3f6a']];
+function ciel(h) {
+  let a = COUL[0], b = COUL[COUL.length - 1];
+  for (let i = 0; i < COUL.length - 1; i++) if (h >= COUL[i][0] && h <= COUL[i + 1][0]) { a = COUL[i]; b = COUL[i + 1]; }
+  const t = (h - a[0]) / Math.max(0.001, b[0] - a[0]), haut = new THREE.Color(a[1]).lerp(new THREE.Color(b[1]), t), bas = new THREE.Color(a[2]).lerp(new THREE.Color(b[2]), t);
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#' + haut.getHexString()); gr.addColorStop(0.62, '#' + haut.clone().lerp(bas, 0.7).getHexString()); gr.addColorStop(1, '#' + bas.getHexString());
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = tex;
+  scene.fog = new THREE.Fog('#' + bas.getHexString(), 70, 220);
+  const k = Math.max(0, Math.sin(Math.PI * (h - 6) / 12)), ang = Math.PI * (h - 6) / 12;
+  soleil.position.set(Math.cos(ang) * 40, Math.max(6, Math.sin(ang) * 40), 22); soleil.intensity = 0.25 + 3.2 * k;
+  soleil.color.setHSL(0.1 - 0.03 * (1 - k), 0.7, 0.75 + 0.1 * k);
+  hemi.intensity = 0.25 + 0.95 * k; hemi.color.copy(haut).lerp(new THREE.Color(0xffffff), 0.5);
+}
+const heure = document.getElementById('heure'); heure.oninput = () => ciel(+heure.value);
+if (Q.has('h')) heure.value = Q.get('h'); ciel(+heure.value);
+
+/* ---------- caméra orbitale ---------- */
+const cam = { az: 0.6, el: 0.22, d: 12, cible: new THREE.Vector3(0, 3, 0), auto: !Q.has('photo') };
+if (Q.has('az')) cam.az = +Q.get('az'); if (Q.has('el')) cam.el = +Q.get('el');
+function placerCam() {
+  camera.position.set(cam.cible.x + Math.sin(cam.az) * Math.cos(cam.el) * cam.d, cam.cible.y + Math.sin(cam.el) * cam.d, cam.cible.z + Math.cos(cam.az) * Math.cos(cam.el) * cam.d);
+  camera.lookAt(cam.cible);
+}
+const pts = new Map(); let dist0 = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+canvas.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 1) { cam.az -= (e.clientX - p.x) * 0.006; cam.el = Math.max(-0.05, Math.min(1.3, cam.el + (e.clientY - p.y) * 0.005)); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (dist0) cam.d = Math.max(cam.dMin, Math.min(cam.dMax, cam.d * dist0 / d)); dist0 = d; }
+});
+const fin = e => { pts.delete(e.pointerId); dist0 = 0; };
+canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin);
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(cam.dMin, Math.min(cam.dMax, cam.d * (1 + e.deltaY * 0.001))); cam.auto = false; }, { passive: false });
+
+/* ---------- plante affichée ---------- */
+const especes = flore.especes();
+let courante = null, foret = null, id = Q.get('e') || 'letchi', graine = +(Q.get('g') || 3), etat = { fleurs: Q.has('fleurs'), fruits: Q.has('fruits') }, tombes = [];
+const nomLe = { letchi: 'le letchi', manguier: 'le manguier', tamarin: 'le tamarin des Hauts' };
+
+function cadrer(H, large) {
+  if (large) { cam.cible.set(0, H * 0.42, 0); cam.d = H * 3.4; cam.dMin = H * 0.8; cam.dMax = H * 9; return; }
+  /* on cadre selon la vraie taille de la plante : la hampe du choca ou la cime d'un palmier ne sont jamais coupées */
+  const b = new THREE.Box3().setFromObject(courante.objet), c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3());
+  const m = Math.max(t.y * 1.05, t.x * 0.8, t.z * 0.8, 0.5);
+  cam.cible.set(0, c.y, 0); cam.d = m * 1.9 + 1; cam.dMin = m * 0.6; cam.dMax = m * 6;
+}
+function afficherFiche(e) {
+  const f = document.getElementById('fiche');
+  f.innerHTML = `<h1>${e.nom}</h1><div class="latin">${e.latin}</div><div class="meta">${e.famille} · ${e.type}<br>${e.origine}</div><p>${e.fiche}</p><span class="ctrl ${e.controle === 'recherche' ? '' : 'g'}">${e.controle === 'recherche' ? 'Informations vérifiées dans des sources' : 'À faire vérifier avant publication'}</span>`;
+}
+function montrer(nouveau, pousse) {
+  if (foret) { foret.liberer(); foret = null; document.getElementById('bForet').classList.remove('on'); }
+  if (courante) courante.liberer();
+  tombes.forEach(t => scene.remove(t.m)); tombes = [];
+  const e = especes.find(x => x.id === id);
+  courante = flore.creer(id, { graine, fleurs: etat.fleurs, fruits: etat.fruits });
+  courante.objet.updateMatrixWorld(true); cadrer(courante.hauteur, false); afficherFiche(e);
+  document.querySelectorAll('#especes .bt').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  document.getElementById('bFleurs').classList.toggle('on', etat.fleurs); document.getElementById('bFruits').classList.toggle('on', etat.fruits);
+  if (pousse) courante.pousser(1900);
+}
+const barre = document.getElementById('especes');
+especes.forEach(e => { const b = document.createElement('button'); b.className = 'bt'; b.dataset.id = e.id; b.textContent = e.nom; b.onclick = () => { id = e.id; graine = 3; montrer(true, true); }; barre.appendChild(b); });
+
+document.getElementById('vent').oninput = ev => flore.vent(+ev.target.value);
+document.getElementById('bFleurs').onclick = () => { etat.fleurs = !etat.fleurs; courante && courante.regler({ fleurs: etat.fleurs }); document.getElementById('bFleurs').classList.toggle('on', etat.fleurs); };
+document.getElementById('bFruits').onclick = () => { etat.fruits = !etat.fruits; courante && courante.regler({ fruits: etat.fruits }); document.getElementById('bFruits').classList.toggle('on', etat.fruits); };
+document.getElementById('bPousse').onclick = () => courante && courante.pousser(2600);
+document.getElementById('bSecoue').onclick = () => courante && courante.secouer(1.2);
+document.getElementById('bAutre').onclick = () => { graine += 1; montrer(true, true); };
+document.getElementById('bCueille').onclick = () => {
+  if (!courante) return; if (!etat.fruits) { etat.fruits = true; courante.regler({ fruits: true }); document.getElementById('bFruits').classList.add('on'); }
+  const f = courante.cueillir(); if (!f) return;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), new THREE.MeshStandardMaterial({ color: f.couleur, roughness: 0.4 })); m.position.set(f.x, f.y, f.z); m.castShadow = true; scene.add(m); tombes.push({ m, v: 0 });
+};
+document.getElementById('bForet').onclick = () => {
+  const bt = document.getElementById('bForet');
+  if (foret) { foret.liberer(); foret = null; bt.classList.remove('on'); if (courante) courante.objet.visible = true; if (courante) cadrer(courante.hauteur, false); return; }
+  const msg = document.getElementById('msg'); msg.style.display = 'block';
+  setTimeout(() => {
+    foret = flore.foret({ especes: ['letchi', 'manguier', 'vacoa', 'palmiste', 'cocotier', 'bananier', 'fanjan', 'flamboyant', 'tamarin'], n: Q.has('q') && +Q.get('q') === 0 ? 40 : 80, zone: { x: 0, z: 0, rayon: 55 }, eviter: [{ x: 0, z: 0, r: 5 }], fruits: etat.fruits, fleurs: etat.fleurs, graine: 11 });
+    if (courante) courante.objet.visible = false; bt.classList.add('on'); cam.cible.set(0, 5, 0); cam.d = 62; cam.dMin = 8; cam.dMax = 120; cam.el = 0.3; msg.style.display = 'none';
+  }, 30);
+};
+
+/* ---------- boucle ---------- */
+function taille() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', taille); taille();
+let t0 = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+  if (cam.auto) cam.az += dt * 0.12;
+  placerCam(); flore.maj(dt);
+  tombes.forEach(t => { t.v -= 9.8 * dt; t.m.position.y += t.v * dt; if (t.m.position.y < 0.1) { t.m.position.y = 0.1; t.v *= -0.35; } });
+  const k = Math.max(0.15, Math.sin(Math.PI * (+heure.value - 6) / 12));
+  soleil.target.position.set(0, 2, 0); soleil.shadow.camera.left = soleil.shadow.camera.bottom = -(foret ? 60 : Math.max(8, (courante ? courante.hauteur : 8) * 1.3)); soleil.shadow.camera.right = soleil.shadow.camera.top = -soleil.shadow.camera.left; soleil.shadow.camera.far = 140; soleil.shadow.camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+});
+document.getElementById('vent').dispatchEvent(new Event('input'));
+montrer(false, Q.has('pousse'));
+if (Q.has('foret')) document.getElementById('bForet').click();
+window.__pret = true;
+</script>
+</body>
+</html>
