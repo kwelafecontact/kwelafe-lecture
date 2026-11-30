@@ -8,7 +8,6 @@ const ONGLETS_PUBLIC = [
   { href: "/", ico: "accueil", nom: "Accueil", c: "#d6332a" },
   { href: "/catalogue", ico: "biblio", nom: "Les livres", c: "#2e9d4f" },
   { href: "/livres", ico: "lectures", nom: "Mes lectures", c: "#1f6fb2" },
-  { href: "/jeux", ico: "jeux", nom: "Jeux", c: "#e8a200" },
   { href: "/compte", ico: "compte", nom: "Mon compte", c: "#4b3a78" },
 ];
 
