@@ -13,6 +13,7 @@ export const JEUX_PUBLIES = new Set([
   "2048-pei",                // 2048 péi
   "memory-pei",              // Memory péi
   "rekolt-la",               // Rékolt la !
+  "oussa-i-le",              // Oussa i lé ?
   "ramasse-les-letchis",     // Ramasse les letchis ! (ouvert le 30/11/2026, lots 1 et 2)
 ]);
 export const jeuPublie = (id: string, troisD = false) => JEUX_PUBLIES.has(troisD ? `3d:${id}` : id);
