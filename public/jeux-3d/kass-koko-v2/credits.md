@@ -9,6 +9,8 @@
 | sons/ (vert, sec, gros, pourri, swish, dore, sable, plage) | Générés ElevenLabs pour Kwélafé | Usage commercial (abonnement ElevenLabs) |
 | sons/ combo, bonus, niveau, grand | Générés ElevenLabs (text-to-sound v2) | Usage commercial (abonnement) |
 | musique-calme, musique-intense | Générées ElevenLabs (Music v2), vérifiées sans voix par transcription | Usage commercial (abonnement) |
+| Météo (nuages, pluie, vent, éclairs) | Moteur KwFX de Kwélafé Production ; arc-en-ciel et teintes calculés par le code | Propriété Kwélafé |
+| sons/ vent, tonnerre | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
 | Faits (fin de partie et bulles du mode calme) | Réserve naturelle marine, IRT, CIRAD, CGIAR | Texte reformulé |
 
 Aucune voix, aucun son synthétisé par le code, aucun personnage ou logo tiers. Aucun Canvas 2D (planches, bourre et halos calculés en DataTexture, traînée et jus pourri en SVG, gouttes sur l'écran en passe GPU).
