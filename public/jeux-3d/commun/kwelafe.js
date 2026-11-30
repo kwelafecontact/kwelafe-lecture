@@ -532,6 +532,13 @@ export const son = {
   piece: () => { bip(988, 0.07, 'square', 0.1); bip(1318, 0.16, 'square', 0.1, null, 0.06); },
   tir: () => bip(1200, 0.06, 'triangle', 0.08, 500),
   zoizo() { const f = 2200 + Math.random() * 1500; bip(f, 0.07, 'sine', 0.06, f * 1.4); bip(f * 1.1, 0.06, 'sine', 0.05, f * 0.8, 0.09); },
+  /** parapluie qui s'ouvre : souffle de toile puis claquement des baleines */
+  parapluie: () => { bruit(0.13, 1500, 0.16, 'bandpass'); bip(260, 0.07, 'triangle', 0.18, 540); bruit(0.05, 3400, 0.22, 'highpass', 0.1); },
+  parapluieFerme: () => { bruit(0.1, 900, 0.1, 'bandpass'); bip(430, 0.08, 'triangle', 0.1, 210); },
+  /** rafale de vent */
+  souffle: () => { bruit(1.6, 520, 0.14, 'bandpass'); bruit(1.1, 900, 0.07, 'bandpass', 0.35); },
+  /** croquer une bouchée croustillante */
+  croc: () => { bruit(0.05, 3800, 0.25, 'highpass'); bruit(0.05, 3000, 0.2, 'highpass', 0.09); },
   actif: () => sonActif,
   basculer() {
     sonActif = !sonActif;
