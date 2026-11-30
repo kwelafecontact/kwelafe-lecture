@@ -235,6 +235,8 @@ function placerDecor() {
   // fond : flamboyants, kaz, cocotiers, montagnes
   const f1 = flamboyantFleuri(0.8); f1.position.set(-5.4, 0, zBus() - 8); decor.add(f1); // à gauche de la kaz créole
   const f2 = flamboyantFleuri(0.7); f2.position.set(8.5, 0, zBus() - 5); decor.add(f2);
+  const f3 = flamboyantFleuri(0.75); f3.position.set(-10, 0, zBus() - 5.5); f3.rotation.y = 1.7; decor.add(f3); // deux flamboyants de plus, loin du car et de l'arrêt
+  const f4 = flamboyantFleuri(0.85); f4.position.set(15, 0, zBus() - 9); f4.rotation.y = 3.1; decor.add(f4);
   const arret = arretBus(); arret.position.set(-4.2, 0, zBus() + 2.9); arret.scale.setScalar(0.8); decor.add(arret);
   const k = kaz({ mur: '#f6d06a', toit: '#b8352a', volets: '#2f8f5b' }); k.position.set(1, 0, zBus() - 8); k.scale.setScalar(0.9); decor.add(k);
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
