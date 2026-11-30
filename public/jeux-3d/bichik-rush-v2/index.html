@@ -67,6 +67,8 @@
   .sous { margin-top:14px; font-size:clamp(17px, 3.6vw, 22px); font-weight:600; text-shadow:0 2px 8px rgba(0,0,0,.8); }
   .modes { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:24px; }
   .btn { pointer-events:auto; border:0; border-radius:999px; padding:14px 30px; font:800 20px/1 "Baloo 2", system-ui, sans-serif; color:#3a1a04; background:linear-gradient(#ffe27a, #ffb21e); box-shadow:0 5px 0 #a8580a, 0 10px 22px rgba(0,0,0,.45); cursor:pointer; }
+  .btn, .coin, .bbtn { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn:focus-visible, .coin:focus-visible, .bbtn:focus-visible { outline:3px solid #FFD84D; outline-offset:2px; }
   .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #a8580a; }
   .btn2 { background:linear-gradient(#b8f0ff, #3fb4e6); box-shadow:0 5px 0 #1f6f94, 0 10px 22px rgba(0,0,0,.45); color:#0b2a3a; }
   .consigne { margin-top:22px; font-size:clamp(16px, 3.6vw, 20px); font-weight:700; text-shadow:0 2px 8px rgba(0,0,0,.9); max-width:520px; }
@@ -124,8 +126,8 @@
   .grosniv { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%); pointer-events:none; z-index:8; text-align:center; font-family:"Bangers", sans-serif; letter-spacing:.06em; color:#ffe23a; text-shadow:0 0 24px #ff9a1f, 0 6px 0 #7a2a00, 0 0 4px #000; font-size:clamp(64px, 20vw, 190px); opacity:0; animation:gniv 2.4s ease-out forwards; white-space:nowrap; }
   @keyframes gniv { 0% { opacity:0; transform:translate(-50%,-50%) scale(.4); } 18% { opacity:1; transform:translate(-50%,-50%) scale(1.15); } 30% { transform:translate(-50%,-50%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-60%) scale(1.05); } }
   /* placement des commandes : l'interface du jeu reste sur les bords et en bas, la rivière et le barrage restent libres */
-  .coin { min-height:40px; padding:0 14px; font-size:15px; }
-  #btnSon, #btnPause { width:42px; padding:0; }
+  .coin { min-height:44px; padding:0 14px; font-size:15px; }
+  #btnSon, #btnPause { width:44px; padding:0; }
   #btnPause { right:max(76px, calc(env(safe-area-inset-right) + 76px)); }
   .hud { top:max(70px, calc(env(safe-area-inset-top) + 56px)); padding:0 max(20px, env(safe-area-inset-left)); }
   .score { font-size:clamp(30px, 6vw, 46px); }
@@ -167,8 +169,8 @@
   <div class="lune" id="saisonMenu"></div>
   <div class="defis" id="defisSite"></div>
   <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et carnet</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, crues, hérons, grosses remontées, records</small></button></div>
-  <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🪨 Atelier</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn btn2 zone-interactive" id="ouvrirCarte">🗺️ Rivières</button></div>
-  <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🪨 Atelier</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet" data-picto="livre">Carnet</button><button class="btn btn2 zone-interactive" id="ouvrirCarte">🗺️ Rivières</button></div>
+  <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirSon" data-picto="reglages">Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
   <div class="consigne">Les galets guident les bichiques vers tes trois vouves : touche une vouve pleine pour la vider dans le goni. Glisse le doigt pour attraper les gros bichiques, laisse passer les fines dorées. Gare à l'orage !</div>
 </div>
@@ -187,11 +189,11 @@
 </div></div>
 
 
-<button class="coin zone-interactive" id="btnPause" aria-label="Pause">⏸</button>
+<button class="coin zone-interactive" id="btnPause" aria-label="Pause"></button>
 <div class="bonus" id="bonus"><button class="bbtn zone-interactive" id="bGrande" aria-label="Grande vouve">🧺</button><button class="bbtn zone-interactive" id="bLent" aria-label="Courant lent">⏳<i id="nLent">0</i></button><button class="bbtn zone-interactive" id="bOnde" aria-label="Vouvée géante">🌊<i id="nOnde">0</i></button></div>
 <div class="panneau" id="pause"><h2>Pause</h2><p>La rivière attend.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Terminer</button></div></div>
 <div class="panneau" id="atelier"><h2>L'atelier</h2><div id="stock"></div><div id="amelios"></div><div class="modes"><button class="btn zone-interactive" id="fermerAtelier">Fermer</button></div></div>
-<div class="panneau" id="panSon"><h2>Réglages</h2><p>Image nette (super-résolution KwFX)<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px;font-size:16px;padding:9px 20px">Auto</button></p><p>Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets et rivière<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
+<div class="panneau" id="panSon"><h2>Réglages</h2><p>Image nette (super-résolution KwFX)<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px;font-size:16px;padding:9px 20px">Auto</button></p><div id="premReg"></div><p>Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets et rivière<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
 <div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Eau, orage et lumières : moteur KwFX (Kwélafé).<br>Moteur 3D : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Images (fonds, rochers, vouve, goni, déchets) : créées pour Kwélafé.<br>Sons et musiques : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Faits du carnet : DEAL, Direction de la mer, OFB.<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail : credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
 <div class="panneau" id="carte"><h2>Les embouchures de l'île</h2><p id="carteInfo" style="font-size:14px;margin:0 0 8px"></p><div id="rivieres"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarte">Fermer</button></div></div>
 <div class="panneau" id="repos"><h2>Un ti repos ?</h2><p>Ou la bien pêché ! Cela fait vingt minutes que tu es au bord de l'eau. La rivière sera encore là tout à l'heure.</p><div class="modes"><button class="btn zone-interactive" id="reposOk">D'accord</button><button class="btn btn2 zone-interactive" id="reposNon">Encore une pêche</button></div></div>
@@ -200,9 +202,10 @@
 
 <div id="charge">On installe la vouve…</div>
 <button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux">‹ Jeux</button>
-<button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son">🔊</button>
+<button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son" aria-pressed="false"></button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
+<script src="../commun/premium.js?v=1"></script>
 <script src="../commun/kwelafe-fx-441.js?v=1"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
@@ -220,7 +223,7 @@ const PETIT = Math.min(innerWidth, innerHeight) < 500 || /iPhone/.test(navigator
 
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, preserveDrawingBuffer: TEST });
-renderer.setPixelRatio(Math.min(devicePixelRatio, PETIT ? 1.75 : 2));
+renderer.setPixelRatio(KwPremium.dpr(Math.min(devicePixelRatio, PETIT ? 1.75 : 2)));
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -233,7 +236,7 @@ scene.add(new THREE.HemisphereLight(0xdff4ff, 0x203a3a, 0.9));
 // ---------------------------------------------------------------- KwFX : la rivière (eau, courant, galets, caustiques, ondes, crue), l'orage, les lumières
 // Le décor détouré (rivière transparente) est posé au-dessus du canvas d'eau de KwFX.
 const fx = window.KwFX ? KwFX.init({ theme: 'lagon', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'bichik-rush',
-  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: PETIT ? 1.5 : 2 }) : null;
+  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: !KwPremium.animations() }) : null;
 if (fx && fx.calque) fx.calque.style.zIndex = '11'; // la pluie et les effets KwFX restent sous l'interface du jeu
 const decorSrc = () => innerWidth > innerHeight ? './decor-paysage.webp?v=2' : './decor-portrait.webp?v=2';
 const riv = fx && fx.riviere ? fx.riviere({ decor: decorSrc(), z: 0, courant: 0.3, test: TEST }) : null;
@@ -690,6 +693,7 @@ function chasserHeron(h) {
 
 // ---------------------------------------------------------------- niveaux : prises, grosse remontée juste avant l'accalmie, barrage remis, niveau suivant
 function finDeNiveau() {
+  KwPremium.vibrer([20, 50, 20]);
   const boss = niveau % 5 === 0 && !calme(); phase = 'speciales'; phaseT = 0; remontee = boss ? 10 : 7; const tb = boss ? 'GRANDE REMONTÉE DU MATIN ! Points doublés' : 'Grosse remontée ! Points doublés'; $('bandeau').textContent = tb; bandeau(tb, 2.4); son.remontee(); if (boss) { gagnerGalets(3); setTimeout(() => etat === 'jeu' && lancerHeron(), 2500); }
   for (let i = 0; i < (boss ? 6 : 3); i++) setTimeout(() => etat === 'jeu' && nouveauBanc('gros', true), 200 + i * 700);
   if (riv) riv.crue(0.25, 2500);
@@ -725,6 +729,7 @@ function demarrer(m) {
   $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('niveau').classList.add('on'); $('objHud').classList.add('on'); $('carte').classList.remove('on'); $('bonus').classList.add('on'); $('btnPause').classList.add('on'); $('lien').classList.add('discret');
 }
 function finPartie(raison) {
+  KwPremium.vibrer(raison === 'tempete' ? 28 : [20, 60, 20]);
   if (etat !== 'jeu') return; $('objHud').classList.remove('on');
   etat = 'fin'; finirOrage(); arreterBoucles(); musique('musique-calme'); pause = false; $('goni').classList.remove('on'); majObstacles();
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: gestes, precieux: precieuxPartie, multi: 0 }); } $('pause').classList.remove('on'); $('niveau').classList.remove('on'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('bandeau').classList.remove('on');
@@ -914,7 +919,7 @@ function recolter(v) {
 // ---------------------------------------------------------------- aspiration : les bichiques de la vouve filent dans le goni
 // Un courant d'air lumineux relie la vouve au goni ; chaque bichique (petit poisson translucide) est happé en tourbillonnant.
 const cvA = $('aspi'), cxA = cvA.getContext('2d'); let goniAff = 0, dprA = 1; const aspis = [], courants = [];
-function tailleAspi() { dprA = Math.min(2, devicePixelRatio || 1); cvA.width = innerWidth * dprA; cvA.height = innerHeight * dprA; }
+function tailleAspi() { dprA = KwPremium.dpr(Math.min(2, devicePixelRatio || 1)); cvA.width = innerWidth * dprA; cvA.height = innerHeight * dprA; }
 addEventListener('resize', tailleAspi); tailleAspi();
 function centreGoni() { const r = $('goni').querySelector('img').getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.42, w: r.width }; }
 function aspirer(v, n, plein) {
@@ -1034,7 +1039,7 @@ function eclairSurRiviere(fort) {
   refletEclair(e.x, e.y); setTimeout(() => refletEclair(e.x + rnd(-20, 20), e.y), 130);
   if (ml) try { const l = ml.lumiere(e.x, e.y, { couleur: '#cfe0ff', rayon: fort ? 520 : 380, force: 1 }); setTimeout(() => { try { l.eteindre(); } catch (e3) {} }, 300); } catch (e2) {}
   ondeMonde(xm, ym, fort ? 1.6 : 1, fort ? 5 : 3.5); effrayer(xm, ym, fort ? 1.6 : 0.9);
-  if (fort) { eclabousse(new THREE.Vector3(xm, ym, 0.5), 50, [0.85, 0.92, 1], 4.5); if (fx) fx.joue('etincelles', { x: e.x, y: e.y }); }
+  if (fort) { KwPremium.vibrer(12); eclabousse(new THREE.Vector3(xm, ym, 0.5), 50, [0.85, 0.92, 1], 4.5); if (fx) fx.joue('etincelles', { x: e.x, y: e.y }); }
   setTimeout(() => sfx('tonnerre', fort ? 1 : 0.75, rnd(0.9, 1.05)), fort ? 60 : rnd(250, 900));
 }
 // pluie vue du dessus : les gouttes tombent vers nous (traits qui s'allongent depuis le centre), puis font un rond dans l'eau de KwFX
@@ -1225,7 +1230,12 @@ function boucle() {
 }
 
 // ---------------------------------------------------------------- boutons, boutique, carnet
-const majSon = () => { $('btnSon').textContent = sonCoupe ? '🔇' : '🔊'; }; majSon();
+(function () { const c = $('premReg'); let h = '<p>Qualité de l\'image<br><select id="rProf" class="zone-interactive" style="min-height:44px;font-size:17px;border-radius:12px;padding:0 10px;margin-top:6px">' + KwPremium.profils.map(p => '<option value="' + p[0] + '"' + (p[0] === KwPremium.profil() ? ' selected' : '') + '>' + p[1] + ' · ' + p[2] + '</option>').join('') + '</select></p>';
+  if (KwPremium.vibrationsPossibles()) h += '<p><label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="rVib" style="width:24px;height:24px"' + (KwPremium.vibrations() ? ' checked' : '') + '> Vibrations</label></p>';
+  h += '<p style="font-size:13px;opacity:.8">La qualité s\'applique à la prochaine ouverture du jeu.</p>'; c.innerHTML = h;
+  $('rProf').onchange = e => KwPremium.setProfil(e.target.value); const v = $('rVib'); if (v) v.onchange = e => { KwPremium.setVibrations(e.target.checked); if (e.target.checked) KwPremium.vibrer(15); }; })();
+KwPremium.appliquer(); $('btnPause').innerHTML = KwPremium.picto('pause', 22);
+const majSon = () => { $('btnSon').innerHTML = KwPremium.picto(sonCoupe ? 'sonCoupe' : 'son', 24); $('btnSon').setAttribute('aria-pressed', sonCoupe ? 'true' : 'false'); }; majSon();
 $('rMus').value = S.mus * 100; $('rFx').value = S.fx * 100;
 $('rMus').oninput = e => { S.mus = e.target.value / 100; if (musG) musG.gain.value = S.mus; sauveS(); }; $('rFx').oninput = e => { S.fx = e.target.value / 100; if (fxG) fxG.gain.value = S.fx; sauveS(); };
 $('ouvrirSon').onclick = () => $('panSon').classList.add('on'); $('fermerSon').onclick = () => $('panSon').classList.remove('on'); $('ouvrirCredits').onclick = () => $('panCredits').classList.add('on'); $('fermerCredits').onclick = () => $('panCredits').classList.remove('on');
