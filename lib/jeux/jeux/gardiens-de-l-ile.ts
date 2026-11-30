@@ -8,6 +8,7 @@
 import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, melanger, arrondi } from "../commun/moteur2d";
 import { paragraphe, panneau, dansTuile, POLICE } from "../commun/texte";
 import { dessinerBouton, dans, vers, type Bouton } from "../commun/dessins";
+import { VueInsectes } from "../commun/insectes3d";
 import D from "../serie2/donnees";
 
 const RENCONTRES = 5;
@@ -21,7 +22,16 @@ const BONUS_VITE = 60;   // mode problèm : points de rapidité au maximum
 const dureeSablier = (n: number) => Math.max(8, Math.round(14 - 0.35 * (n - 1)));
 
 type Info = { nom: string; emoji: string; gardien: boolean; info: string };
-const A = D.animaux as Record<string, Info>;
+// Insecte ajouté au jeu (statut vérifié : moustique tigre = espèce naturalisée et envahissante à La Réunion, vecteur de la dengue et du chikungunya).
+const SUPPL: Record<string, Info> = {
+  moustiktigre: { nom: "Le moustique tigre", emoji: "🦟", gardien: false, info: "Le moustique tigre s'est installé à La Réunion, où il est devenu envahissant. Il pique en journée et peut transmettre la dengue et le chikungunya. Vider les eaux qui stagnent l'empêche de se multiplier." },
+};
+const A = { ...(D.animaux as Record<string, Info>), ...SUPPL } as Record<string, Info>;
+// Animaux dessinés en 3D par KwFX (insectes qui bougent) : espèce du module, variante et taille.
+const INSECTES_3D: Record<string, { espece: string; variante?: string; echelle: number }> = {
+  papiyon: { espece: "papillon", variante: "phorbanta", echelle: 0.16 },
+  moustiktigre: { espece: "moustique", echelle: 0.7 },
+};
 const IDS = Object.keys(A);
 const GARDIENS = IDS.filter((id) => A[id].gardien);
 const INTRUS = IDS.filter((id) => !A[id].gardien);
@@ -77,6 +87,8 @@ const ILLUSTRES: string[] = [
   "zourite",
 ];
 const cle = (id: string) => `gardien:${id}`;
+// « Qui suis-je ? » demande une silhouette : seuls les animaux illustrés y participent.
+const IDS_Q = IDS.filter((id) => ILLUSTRES.includes(id));
 
 // ------------------------------------------------------------------ habitats qui retrouvent leurs couleurs
 // Chaque niveau se passe dans un habitat. Chaque bonne réponse lui rend un peu de couleur (OBJ_HABITAT bonnes réponses = toutes ses couleurs
@@ -193,10 +205,10 @@ function genererMissions(n: number, rnd: () => number): Mission[] {
   for (let i = 0; i < RENCONTRES; i++) {
     // « Qui suis-je ? » : à partir du niveau 3, une rencontre sur silhouettes (deux à partir du niveau 10)
     if (n >= 3 && (i === 2 || (n >= 10 && i === 4))) {
-      let dispoQ = IDS.filter((id) => !deja.has(id)); if (!dispoQ.length) dispoQ = IDS;
+      let dispoQ = IDS_Q.filter((id) => !deja.has(id)); if (!dispoQ.length) dispoQ = IDS_Q;
       const repQ = dispoQ[Math.floor(rnd() * dispoQ.length)];
       deja.add(repQ);
-      let fauxQ = melanger(IDS.filter((id) => id !== repQ), rnd);
+      let fauxQ = melanger(IDS_Q.filter((id) => id !== repQ), rnd);
       if (n >= 8) fauxQ = [...fauxQ.filter((id) => famille(id) === famille(repQ)), ...fauxQ.filter((id) => famille(id) !== famille(repQ))];
       sortie.push({ mode: "Q", ids: [repQ, ...fauxQ.slice(0, k - 1)] });
       continue;
@@ -227,6 +239,8 @@ class Gardiens implements Jeu {
   dur = 0; reste = 0; delai = false; nouvelles: string[] = []; defiFait = false; presqueDit = false;
   // habitat : couleur affichée (0 décor terne, 1 toutes ses couleurs), médaille gagnée pendant la partie
   hab = HABITATS[0]; col = 0; celeb = 0; medailleGagnee = false;
+  // insectes 3D des cartes : une petite vue par carte d'insecte, refaite à chaque rencontre
+  vues = new Map<string, VueInsectes>(); demandes = 0; detruit = false;
   get probleme() { return this.c.mode === "probleme"; }
   suite: Bouton = { x: 0, y: 0, w: 200, h: 54, texte: "Continuer", actif: true, appui: 0, couleur: "#2e8a4a" };
   indice: Bouton = { x: 0, y: 0, w: 250, h: 48, texte: "Un coup de pouce", actif: false, appui: 0, couleur: "#d9822b" };
@@ -248,7 +262,26 @@ class Gardiens implements Jeu {
     this.repondu = false; this.touche = -1; this.indiceUtilise = false; this.compact = 0;
     this.reste = this.dur; this.delai = false; this.presqueDit = false;
     this.disposer(); this.hud();
+    this.lancerInsectes();
   }
+  /** Les insectes des cartes sont dessinés en 3D (vol, pattes, ailes) ; sans WebGL ou animations coupées, l'illustration ou l'emoji reste. */
+  lancerInsectes() {
+    this.vues.forEach((v) => v.detruire()); this.vues.clear();
+    const num = ++this.demandes;
+    if (this.mission.mode === "Q") return;   // « Qui suis-je ? » : silhouette
+    for (const ca of this.cartes) {
+      const d = INSECTES_3D[ca.id]; if (!d) continue;
+      void VueInsectes.creer({ largeur: 256, hauteur: 256, camera: "face", echelle: d.echelle }).then((v) => {
+        if (!v) return;
+        if (this.detruit || num !== this.demandes) { v.detruire(); return; }
+        const o: Record<string, unknown> = { position: [0, 1.3, 0], graine: 3 + ca.id.length };
+        if (d.variante) o.variante = d.variante;
+        v.ajouter(d.espece, o);
+        this.vues.set(ca.id, v);
+      });
+    }
+  }
+  detruire() { this.detruit = true; this.vues.forEach((v) => v.detruire()); this.vues.clear(); }
   hud() {
     this.c.hud({ score: this.score, objectif: `Rencontre ${Math.min(this.m + 1, this.missions.length)}/${this.missions.length}`, info: this.serie >= 2 ? `Série ×${this.serie}` : "" });
   }
@@ -368,6 +401,7 @@ class Gardiens implements Jeu {
   }
   maj(dt: number) {
     this.temps += dt;
+    this.vues.forEach((v) => v.maj(dt));
     this.compact = this.repondu ? vers(this.compact, 1, 6, dt) : 0;
     this.col = vers(this.col, avancementHabitat(this.hab.id), 2.5, dt);
     if (this.celeb > 0) this.celeb = Math.max(0, this.celeb - dt);
@@ -452,7 +486,12 @@ class Gardiens implements Jeu {
       // Une fois la carte retournée, le bandeau du haut prend de la place : l'emoji descend un peu.
       const im = this.c.img(cle(ca.id));
       const masque = q && !ouvert;   // « Qui suis-je ? » : on ne voit que l'ombre, sans le nom
-      if (im && im.complete && im.naturalWidth > 0) {
+      const vue3d = masque ? undefined : this.vues.get(ca.id);
+      if (vue3d) {
+        // Insecte vivant en 3D : même zone carrée que l'illustration.
+        const zone = Math.min(ca.w - 24, ca.h * (ouvert ? 0.46 : 0.62));
+        vue3d.dessiner(ctx, cx - zone / 2, ca.y + ca.h * (ouvert ? 0.5 : 0.38) - zone / 2, zone, zone);
+      } else if (im && im.complete && im.naturalWidth > 0) {
         // Illustration : tient dans une zone carrée sans être déformée.
         const zone = Math.min(ca.w - 24, ca.h * (ouvert ? 0.46 : 0.62));
         const k = Math.min(zone / im.naturalWidth, zone / im.naturalHeight);
