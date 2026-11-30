@@ -67,9 +67,9 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 <div class="ecran cache" id="aide">
   <div class="voile"><div class="gros" style="font-size:52px">COMMENT JOUER</div>
   <div class="fait">• Glisse un fruit vers son voisin pour les échanger et aligner 3 fruits identiques ou plus.</div>
-  <div class="fait">• 4 alignés : un fruit à rayures vide toute une ligne ou une colonne.</div>
-  <div class="fait">• 5 alignés : une bombe péi 🌈 fait disparaître tous les fruits d'une sorte.</div>
-  <div class="fait">• Aligne 4 fruits : un fruit à rayures qui vide une ligne. 5 fruits : une bombe péi. Un L ou un T : un pétard qui explose en carré. Mélange deux spéciaux : combos géants !</div>
+  <div class="fait">• 4 alignés : le fruit devient brillant. Les petites flèches dorées montrent s'il vide une ligne ou une colonne.</div>
+  <div class="fait">• 5 alignés : un fruit cristal 💎. Glisse-le contre un fruit : tous les fruits de cette sorte explosent.</div>
+  <div class="fait">• Un L ou un T : un fruit pétard qui explose en carré. Mélange deux fruits spéciaux : combos géants ! Quand le niveau est gagné, tes coups restants partent en feu d'artifice.</div>
   <div class="fait">• Les gonis (sacs de jute) bloquent un fruit : fais-le partir dans un alignement pour le libérer.</div>
   <div class="fait">• Un letchi précieux rose brille parfois dans la grille : aligne-le avec d'autres letchis pour le libérer. Il te rapporte des letchis pour ton album péi.</div>
   <div class="fait">• Ramasse les fruits demandés avant la fin des coups. Tu as 3 ❤️.</div>
@@ -163,6 +163,7 @@ const EV=(t,o)=>{
       for(let i=0;i<5;i++){const f=i/4;lum(o.horiz?o.x0+(o.x1-o.x0)*f:o.x,o.horiz?o.y:o.y0+(o.y1-o.y0)*f,"#fff2b0",CELL*1.5,.9,450);}}
     else if(t==="cascade"){fx.evenement("combo",{n:o.niveau,x:o.x,y:o.y});}
     else if(t==="grand"){fx.joue("impact",{x:o.x,y:o.y});fx.joue("etincelles",{x:o.x,y:o.y,intensite:1.5*k});if(!doux())fx.joue("hitstop",{duree:90});lum(o.x,o.y,"#fff0c0",CELL*5,1.5,800);pulseNuit(.45,650);}
+    else if(t==="naissance"){const col=hexS(o.c),cr=o.sp===3;fx.joue("anneau",{x:o.x,y:o.y,couleur:cr?"#bfe8ff":col,intensite:cr?1.3:.9});fx.joue("etoiles",{x:o.x,y:o.y,intensite:(cr?1.2:.8)*k});if(cr)fx.joue("poussiereOr",{x:o.x,y:o.y,intensite:1});lum(o.x,o.y,cr?"#dff3ff":col,CELL*(cr?3.2:2.4),cr?1.3:1,600);}
     else if(t==="petales"){fx.joue("petales",{x:(o.x0+o.x1)/2,y:o.y0,intensite:.8});}
     else if(t==="feu"){fx.joue("etincelles",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:1.3});fx.joue("eclat",{x:o.x,y:o.y,couleur:hexS(o.c),intensite:1});lum(o.x,o.y,hexS(o.c),CELL*3,1,700);}
   }catch(e){}
@@ -324,7 +325,7 @@ function lance(){
   if(n>=5||G.boss)G.goals.push({t:-1,n:(G.boss?8:3)+Math.min(7,Math.floor(n/2)),got:0});
   if(G.boss&&G.goals.length>2)G.goals.splice(0,1);
   G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;
-  G.cascade=1;G.state="idle";G.sel=null;G.idle=0;G.hint=null;G.presque=false;
+  G.cascade=1;G.state="idle";G.sel=null;G.idle=0;G.hint=null;G.presque=false;G.fanfare=0;G.fanK=null;
   fabrique();ambianceNiveau();
   G.gros={txt:G.boss?"BOSS GONI !":"NIVEAU "+n,t:1.4};if(G.boss)sfx("goni");
 }
@@ -430,7 +431,7 @@ function nettoie(){
       if(!G.creat.some(q=>q.c===x[0]&&q.r===x[1])){G.creat.push({c:x[0],r:x[1],t:ref.t,sp:4});G.bonus+=60;pop("Pétard !",OX+(x[0]+.5)*CELL,OY+(x[1]+.5)*CELL-20,"#ffb23a",32);ono("POKk !",OX+(x[0]+.5)*CELL,OY+(x[1]+.5)*CELL-50,.7);}
     }
   }
-  for(const run of al){const n=run.cells.length;if(n===4){G.bonus+=40;}else if(n>=5){G.bonus+=100;pop("Bombe péi !",OX+(run.cells[2][0]+.5)*CELL,OY+(run.cells[2][1]+.5)*CELL-20,"#d28bff",34);ono("OTÉ !",OX+(run.cells[2][0]+.5)*CELL,OY+(run.cells[2][1]+.5)*CELL-50,.9);}}
+  for(const run of al){const n=run.cells.length;if(n===4){G.bonus+=40;pop("Fruit brillant !",OX+(run.cells[1][0]+.5)*CELL,OY+(run.cells[1][1]+.5)*CELL-20,"#fff3b0",30);}else if(n>=5){G.bonus+=100;pop("Fruit cristal !",OX+(run.cells[2][0]+.5)*CELL,OY+(run.cells[2][1]+.5)*CELL-20,"#d28bff",34);ono("OTÉ !",OX+(run.cells[2][0]+.5)*CELL,OY+(run.cells[2][1]+.5)*CELL-50,.9);}}
   for(const f of G.forced){
     if(f.combo){
       const [cc,cr]=f.at;
@@ -439,8 +440,8 @@ function nettoie(){
       else if(f.combo==="mega"){for(let x=-3;x<=3;x++)for(let y=-3;y<=3;y++){const a=cc+x,b=cr+y;if(a>=0&&a<NB&&b>=0&&b<NR)kill.add(key(a,b));}fxRing(cc,cr,"#ff7a2a",4.5);fxRing(cc,cr,"#fff",3);pop("Méga explosion !",OX+(cc+.5)*CELL,OY+(cr+.5)*CELL-30,"#ff7a2a",44);secoue(22);G.flash=.8;}
       G.bonus+=150;sfx("bombe");ono("PAF !",OX+(cc+.5)*CELL,OY+(cr+.5)*CELL-40,1);vib([30,20,30]);continue;
     }
-    if(f.all){for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)kill.add(key(c,r));sfx("bombe");}
-    else if(f.type!==undefined){for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k.t===f.type){if(f.conv)k.sp=f.conv===4?4:1+ri(2);kill.add(key(c,r));fxRing(c,r,FRUITS[f.type].c,.8);}}
+    if(f.all){G.tlong=true;let na=0;eclatCristal(W/2,OY+CELL*NR/2);for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){kill.add(key(c,r));arcDepuis(W/2,OY+CELL*NR/2,c,r,na++);}sfx("bombe");}
+    else if(f.type!==undefined){let nArc=0;if(f.cell)f.cell.used=true;G.tlong=true;const pb=f.cell?posCell(f.cell):null,bx=pb?OX+(pb[0]+.5)*CELL:W/2,by=pb?OY+(pb[1]+.5)*CELL:OY+CELL*NR/2;eclatCristal(bx,by);for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k.t===f.type){if(f.conv)k.sp=f.conv===4?4:1+ri(2);kill.add(key(c,r));fxRing(c,r,FRUITS[f.type].c,.8);arcDepuis(bx,by,c,r,nArc++);}}
       secoue(8);G.flash=.3;if(f.conv)pop(f.conv===4?"Jackpot !":"Pluie de rayures !",W/2,OY+CELL*2,"#d28bff",40);
       for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)if(G.grid[c][r]===f.cell)kill.add(key(c,r));sfx("bombe");}
     else if(f.cell){for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)if(G.grid[c][r]===f.cell)kill.add(key(c,r));}
@@ -452,6 +453,10 @@ function nettoie(){
     if(!k)continue;
     if(k.sp===1){sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(true,c,r,"#fff");secoue(5);G.bonus+=30;for(let x=0;x<NB;x++)if(!kill.has(key(x,r))){kill.add(key(x,r));file.push(key(x,r));}}
     else if(k.sp===2){sfx("zekler");ono("FIOUu !!!",OX+(c+.5)*CELL,OY+(r+.5)*CELL-30,.8);fxBeam(false,c,r,"#fff");secoue(5);G.bonus+=30;for(let y=0;y<NR;y++)if(!kill.has(key(c,y))){kill.add(key(c,y));file.push(key(c,y));}}
+    else if(k.sp===3&&!k.used){k.used=true;const cnt={};for(let c2=0;c2<NB;c2++)for(let r2=0;r2<NR;r2++){const q=G.grid[c2][r2];if(q&&q.t>=0&&!kill.has(key(c2,r2)))cnt[q.t]=(cnt[q.t]||0)+1;}
+      let best=-1,bn=0;for(const tt in cnt)if(cnt[tt]>bn){bn=cnt[tt];best=+tt;}
+      if(best>=0){sfx("bombe",.8);G.tlong=true;const bx=OX+(c+.5)*CELL,by=OY+(r+.5)*CELL;eclatCristal(bx,by);let n2=0;
+        for(let c2=0;c2<NB;c2++)for(let r2=0;r2<NR;r2++){const q=G.grid[c2][r2];if(q&&q.t===best&&!kill.has(key(c2,r2))){kill.add(key(c2,r2));file.push(key(c2,r2));arcDepuis(bx,by,c2,r2,n2++);}}}}
     else if(k.sp===4){sfx("bombe",.9,1.2);fxRing(c,r,"#ffb23a",2.6);secoue(12);G.flash=Math.max(G.flash,.35);G.bonus+=50;for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){const a=c+x,b=r+y;if(a>=0&&a<NB&&b>=0&&b<NR&&!kill.has(key(a,b))){kill.add(key(a,b));file.push(key(a,b));}}}
   }
   if(!kill.size){fin_cascade();return;}
@@ -469,7 +474,7 @@ function nettoie(){
   pop((G.cascade>1?"Cascade ×"+G.cascade+"  ":"")+"+"+pts,OX+(mc+.5)*CELL,OY+(mr+.5)*CELL,G.cascade>1?"#ffd24a":"#fff",G.cascade>1?34:28);
   sfx("pop",1,1+Math.min(.6,(G.cascade-1)*.12));vib(10);
   palierCascade(G.cascade);
-  G.state="clearing";G.timer=.24;
+  G.state="clearing";G.timer=G.tlong?.5:.24;G.tlong=false;
 }
 function precieuxLibere(c,r){
   G.prCnt=(G.prCnt||0)+1;
@@ -486,10 +491,13 @@ function precieuxLibere(c,r){
   const a=el.animate([{transform:"translate("+x+"px,"+y+"px) scale(1.5)",offset:0},{transform:"translate("+mx+"px,"+my+"px) scale(1.1) rotate(180deg)",offset:.55},{transform:"translate("+cible.x+"px,"+cible.y+"px) scale(.4) rotate(360deg)",offset:1}],{duration:950,easing:"cubic-bezier(.3,.1,.3,1)"});
   a.onfinish=()=>{el.remove();const o=L.gagnerVisuel(3);if(o&&fx){try{fx.joue("etoiles",o);}catch(e){}}sfx("tink",.8,1.2);};
 }
+function posCell(k){for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)if(G.grid[c][r]===k)return [c,r];return null;}
+function arcDepuis(x,y,c2,r2,i){G.fx.push({k:"arc",x,y,x2:OX+(c2+.5)*CELL,y2:OY+(r2+.5)*CELL,t:-Math.min(.2,i*.025),life:.42,col:hsvS(i*47),seed:Math.random()*100});}
+function eclatCristal(x,y){sfx("diamant",.9);if(fx){try{fx.joue("etoiles",{x,y,intensite:1.3});fx.joue("eclat",{x,y,couleur:"#cfeaff",intensite:1.2});fx.joue("etincelles",{x,y,couleur:"#ffffff",intensite:1.4});}catch(e){}}lum(x,y,"#dff3ff",CELL*4,1.1,700);}
 function goal(t){for(const x of G.goals)if(x.t===t&&x.got<x.n)x.got++;}
 function apresClear(){
   // retire les cellules mortes, place les spéciaux, gravité
-  for(const cr of G.creat){const k=G.grid[cr.c][cr.r];if(k&&k.die){sfx("rayure",.8);G.grid[cr.c][cr.r]={t:cr.t,sp:cr.sp,bl:0,vx:cr.c,vy:cr.r,v:0,die:false,sc:1.25,al:1};if(cr.sp===3)G.grid[cr.c][cr.r].t=-1;}}
+  for(const cr of G.creat){const k=G.grid[cr.c][cr.r];if(k&&k.die){sfx("rayure",.8);G.grid[cr.c][cr.r]={t:cr.t,vis:cr.t,sp:cr.sp,bl:0,vx:cr.c,vy:cr.r,v:0,die:false,sc:1.25,al:1};if(cr.sp===3){G.grid[cr.c][cr.r].t=-1;sfx("diamant",.8,1.25);}EV("naissance",{x:OX+(cr.c+.5)*CELL,y:OY+(cr.r+.5)*CELL,c:hx(FRUITS[cr.t].c),sp:cr.sp});}}
   G.creat=[];
   for(let c=0;c<NB;c++){
     const col=[];for(let r=NR-1;r>=0;r--){const k=G.grid[c][r];if(k&&!k.die)col.push(k);}
@@ -507,9 +515,37 @@ function fin_cascade(){
   testeFin();
 }
 function testeFin(){
-  if(G.goals.every(x=>x.got>=x.n)){gagne();return;}
+  if(G.goals.every(x=>x.got>=x.n)){if(!G.calme&&G.coups>0&&(G.fanfare||0)<7){fanfare();return;}gagne();return;}
   if(G.coups<=0&&!G.calme){perdu();return;}
   if(!trouveCoup())melange(true);
+}
+/* fin en fanfare : chaque coup restant transforme un fruit en fruit spécial qui explose, l'un après l'autre */
+function fanfare(){
+  G.fanfare=(G.fanfare||0)+1;
+  if(G.fanfare===1){pop("Fin en fanfare !",W/2,OY+CELL*2,"#ffd24a",40);ono("OTÉ !",W/2,OY+CELL*1.2,1);sfx("niveau",.6,1.1);}
+  const cand=[];for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(k&&!k.bl&&!k.sp&&!k.pr&&k.t>=0)cand.push(k);}
+  if(!cand.length){gagne();return;}
+  const k=pick(cand);k.sp=pick([1,2,4]);k.sc=1.4;G.coups--;G.bonus+=50;
+  const p=posCell(k);if(p)EV("naissance",{x:OX+(p[0]+.5)*CELL,y:OY+(p[1]+.5)*CELL,c:hx(FRUITS[k.t].c),sp:k.sp});
+  sfx("rayure",.8);G.fanK=k;G.state="fanfare";G.timer=.32;
+}
+/* indice : le meilleur coup (cristal, combo de spéciaux, 5 alignés, L ou T…), pas le premier venu */
+function meilleurCoup(){
+  let best=null,bs=-1;
+  for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)for(const [dc,dr] of [[1,0],[0,1]]){
+    const c2=c+dc,r2=r+dr;if(c2>=NB||r2>=NR)continue;
+    const A=G.grid[c][r],B=G.grid[c2][r2];if(!A||!B||A.bl||B.bl)continue;
+    let sc=0;
+    if(A.sp===3||B.sp===3)sc=(A.sp===3&&B.sp===3)?200:(A.sp&&B.sp?150:90);
+    else if(A.sp&&B.sp)sc=120;
+    else{echangeLogique([c,r],[c2,r2]);const al=trouveAlign();
+      for(const run of al)sc+=run.cells.length>=5?60:run.cells.length===4?30:10;
+      for(const h of al)if(h.horiz)for(const v of al)if(!v.horiz&&h.cells.some(a=>v.cells.some(b=>a[0]===b[0]&&a[1]===b[1])))sc+=40;
+      echangeLogique([c,r],[c2,r2]);
+      if(!al.length&&(A.sp||B.sp))sc=25;}
+    if(sc>bs){bs=sc;best=[[c,r],[c2,r2]];}
+  }
+  return best;
 }
 function melange(auto){
   const ks=[];for(let c=0;c<NB;c++)for(let r=0;r<NR;r++)ks.push(G.grid[c][r]);
@@ -591,6 +627,7 @@ function maj(dt){
   if(s==="swap"&&G.timer<=0)apresEchange();
   else if(s==="unswap"&&G.timer<=0)G.state="idle";
   else if(s==="clearing"&&G.timer<=0)apresClear();
+  else if(s==="fanfare"&&G.timer<=0){const k=G.fanK;G.fanK=null;G.state="idle";if(k&&!k.die){G.forced.push({cell:k});G.last=null;G.cascade=1;nettoie();}else testeFin();}
   else if(s==="falling"&&stable()){G.state="chain";}
   if(G.state==="chain"){
     if(G.fallSound)G.fallSound=false;
@@ -598,7 +635,7 @@ function maj(dt){
     if(al.length){G.cascade++;G.last=null;nettoie();}
     else fin_cascade();
   }
-  if(G.state==="idle"){G.idle+=dt;if(G.idle>(G.calme?3:6)&&!G.hint)G.hint=trouveCoup();}
+  if(G.state==="idle"){G.idle+=dt;if(G.idle>(G.calme?3:6)&&!G.hint)G.hint=meilleurCoup()||trouveCoup();}
   if((G.state==="win"||G.state==="lose")&&G.timer<=0)suite();
   lumieresCellules();
   for(const q of G.parts){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;}
@@ -660,6 +697,32 @@ const hx=c=>parseInt(c.slice(1),16);
 let fxA,fxN,gAdd,bloomF,shockF,world,gBoard,cellsC,gUnder,sprC,gOver,gFx,gHud,sprH,txtA,gDim,txtB,cellMask;
 const fruitTex=[];
 const POOL={cell:[],hud:[],ta:[],tb:[]},USED={cell:0,hud:0,ta:0,tb:0};
+/* Fruit brillant : le même fruit, plus lumineux. Fruit cristal : le même fruit en verre facetté (fabriqués une fois, au chargement). */
+function toile(im){const S=256,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
+  const k=Math.min(S/im.naturalWidth,S/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(S-w)/2,(S-h)/2,w,h);return [c,x,S];}
+function brillantCanvas(im){
+  const [c,x,S]=toile(im);
+  x.globalCompositeOperation="lighter";x.globalAlpha=.2;x.drawImage(c,0,0);x.globalAlpha=1;
+  x.globalCompositeOperation="source-atop";
+  const g=x.createRadialGradient(S*.36,S*.3,0,S*.36,S*.3,S*.5);g.addColorStop(0,"rgba(255,255,255,.42)");g.addColorStop(1,"rgba(255,255,255,0)");
+  x.fillStyle=g;x.fillRect(0,0,S,S);return c;
+}
+function cristalCanvas(im,idx,col){
+  const [c,x,S]=toile(im);let sd=idx*7919+13;const rng=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  x.globalCompositeOperation="source-atop";
+  x.fillStyle="rgba(214,238,255,.38)";x.fillRect(0,0,S,S);                       // verre laiteux
+  const cg=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S*.55);cg.addColorStop(0,col+"b0");cg.addColorStop(.7,col+"55");cg.addColorStop(1,col+"00");x.fillStyle=cg;x.fillRect(0,0,S,S); // cœur teinté de la couleur du fruit
+  let a=rng()*6;const fin=a+Math.PI*2;
+  while(a<fin){const d=.45+rng()*.75;                                              // facettes
+    x.fillStyle=rng()<.5?"rgba(255,255,255,"+(.2+rng()*.3)+")":"rgba(30,80,150,"+(.16+rng()*.26)+")";
+    x.beginPath();x.moveTo(S/2+(rng()-.5)*40,S/2+(rng()-.5)*40);x.lineTo(S/2+Math.cos(a)*S,S/2+Math.sin(a)*S);x.lineTo(S/2+Math.cos(a+d)*S,S/2+Math.sin(a+d)*S);x.closePath();x.fill();a+=d;}
+  const bord=x.createRadialGradient(S/2,S/2,S*.28,S/2,S/2,S*.52);bord.addColorStop(0,"rgba(20,70,130,0)");bord.addColorStop(1,"rgba(20,70,130,.45)");x.fillStyle=bord;x.fillRect(0,0,S,S); // bord plus sombre : le verre a de l'épaisseur
+  x.strokeStyle="rgba(255,255,255,.6)";x.lineWidth=2.2;                            // arêtes
+  for(let i=0;i<7;i++){const a1=rng()*6.28,a2=a1+1.5+rng()*1.6;x.beginPath();x.moveTo(S/2+Math.cos(a1)*S*.5,S/2+Math.sin(a1)*S*.5);x.lineTo(S/2+Math.cos(a2)*S*.5,S/2+Math.sin(a2)*S*.5);x.stroke();}
+  const hl=x.createRadialGradient(S*.34,S*.28,0,S*.34,S*.28,S*.34);hl.addColorStop(0,"rgba(255,255,255,.9)");hl.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=hl;x.fillRect(0,0,S,S); // reflet
+  return c;
+}
+function etoile4(g,x,y,s,col,al){g.poly([x,y-s*2,x+s*.6,y-s*.6,x+s*2,y,x+s*.6,y+s*.6,x,y+s*2,x-s*.6,y+s*.6,x-s*2,y,x-s*.6,y-s*.6]).fill({color:col,alpha:al});}
 function initPixi(){
   app=new PIXI.Application();
   return app.init({canvas:cv,width:W,height:H,backgroundAlpha:0,antialias:true,resolution:DPR,autoDensity:true,autoStart:false,powerPreference:"high-performance"}).then(()=>{
@@ -683,7 +746,7 @@ function initPixi(){
     txtA=new PIXI.Container();st.addChild(txtA);
     gDim=new PIXI.Graphics();st.addChild(gDim);
     txtB=new PIXI.Container();st.addChild(txtB);
-    IMG.fruits.forEach((im,i)=>{const mk=()=>{fruitTex[i]=PIXI.Texture.from(im);};if(im.complete&&im.naturalWidth)mk();else im.addEventListener("load",mk);});
+    IMG.fruits.forEach((im,i)=>{const mk=()=>{fruitTex[i]=PIXI.Texture.from(im);try{fruitTex[100+i]=PIXI.Texture.from(cristalCanvas(im,i,FRUITS[i].c));fruitTex[200+i]=PIXI.Texture.from(brillantCanvas(im));}catch(e){}};if(im.complete&&im.naturalWidth)mk();else im.addEventListener("load",mk);});
     {const pim=new Image();pim.src="/visuels/letchi-precieux.webp";const mk=()=>{fruitTex[99]=PIXI.Texture.from(pim);};if(pim.complete&&pim.naturalWidth)mk();else pim.addEventListener("load",mk);}
     resize();
   });
@@ -712,30 +775,32 @@ function debutImage(){
 function dessineCell(k,c,r){
   const x=OX+(k.vx+.5)*CELL,y=OY+(k.vy+.5)*CELL,h=CELL*.98*k.sc,al=k.al;
   if(h<=1)return;
-  if(k.sp===3){
-    const R0=h*.5;
-    gUnder.circle(x,y,R0).fill({color:0xb45cff,alpha:al});
-    gUnder.circle(x,y,R0*.7).fill({color:0xff6a3a,alpha:al});
-    gUnder.circle(x,y,R0*.4).fill({color:0xffe23a,alpha:al});
-    gUnder.circle(x,y,R0*.15).fill({color:0xffffff,alpha:al});
-    gUnder.circle(x,y,R0).stroke({width:3,color:0xffffff,alpha:al});
-    for(let i=0;i<4;i++){const a=G.t*2+i*1.57;gOver.circle(x+Math.cos(a)*R0*.6,y+Math.sin(a)*R0*.6,3).fill({color:0xffffff,alpha:al});}
+  if(k.sp===3){ // fruit cristal : le fruit en verre facetté, reflets prismatiques
+    const vis=k.vis!=null?k.vis:0,pulse=.5+.5*Math.sin(G.t*4+c),hue=G.t*140;
+    gAdd.circle(x,y,CELL*.66*k.sc).fill({color:hsv(hue,.55,1),alpha:(.14+.1*pulse)*al});
+    gAdd.circle(x,y,CELL*.46*k.sc).fill({color:0xe8f6ff,alpha:(.16+.1*pulse)*al});
+    spr("cell",x,y,h*(1.06+.03*pulse),al,100+vis);
+    for(let i=0;i<5;i++){const an=G.t*1.5+i*1.2566,R=CELL*(.34+.05*Math.sin(G.t*3+i)),sz=2.4+2.2*(.5+.5*Math.sin(G.t*6+i*2));etoile4(gOver,x+Math.cos(an)*R,y+Math.sin(an)*R,sz,hsv(hue+i*72,.3,1),al);}
+    etoile4(gOver,x-CELL*.14,y-CELL*.16,3+3*pulse,0xffffff,al);
     return;
   }
   if(k.t>=0){
     {const gl=.5+.5*Math.sin(G.t*3+c+r),cc=hx(FRUITS[k.t].c);gAdd.circle(x,y,CELL*.5*k.sc).fill({color:cc,alpha:(.07+.04*gl)*al});gAdd.circle(x,y,CELL*.38*k.sc).fill({color:cc,alpha:(.1+.05*gl)*al});}
   }
   if(k.pr){const gl=.5+.5*Math.sin(G.t*5+c);gAdd.circle(x,y,CELL*.66*k.sc).fill({color:0xff5a9a,alpha:(.16+.14*gl)*al});gAdd.circle(x,y,CELL*.46*k.sc).fill({color:0xffd0e0,alpha:(.12+.1*gl)*al});}
-  spr("cell",x,y,h*(k.pr?1.06:1),al,k.pr?99:k.t);
+  if(k.sp){const pu=.5+.5*Math.sin(G.t*6+c*.7+r),cc=hx(FRUITS[k.t].c);gAdd.circle(x,y,CELL*.62*k.sc).fill({color:cc,alpha:(.18+.12*pu)*al});gAdd.circle(x,y,CELL*.42*k.sc).fill({color:0xfff3b0,alpha:(.12+.08*pu)*al});}
+  spr("cell",x,y,h*(k.pr?1.06:1),al,k.pr?99:(k.sp&&fruitTex[200+k.t]?200+k.t:k.t));
   if(k.pr){for(let i=0;i<3;i++){const a=G.t*2.3+i*2.09,R=CELL*(.34+.06*Math.sin(G.t*3+i)),sx=x+Math.cos(a)*R,sy=y+Math.sin(a)*R,sz=2+1.8*(.5+.5*Math.sin(G.t*7+i*2));gOver.poly([sx,sy-sz*2,sx+sz*.6,sy-sz*.6,sx+sz*2,sy,sx+sz*.6,sy+sz*.6,sx,sy+sz*2,sx-sz*.6,sy+sz*.6,sx-sz*2,sy,sx-sz*.6,sy-sz*.6]).fill({color:0xffffff,alpha:al});}}
-  if(k.sp){
-    const pulse=.5+.5*Math.sin(G.t*8),Rr=CELL*.44*k.sc;
-    gOver.circle(x,y,Rr).stroke({width:9,color:0xffffff,alpha:.18+.18*pulse});
-    gOver.circle(x,y,Rr).stroke({width:3,color:0xffffff,alpha:al});
-    const a=CELL*.26;
-    if(k.sp===1){gOver.rect(x-a,y-2,a*2,4).fill(0xffffff);arrow(x-a,y,-1,0);arrow(x+a,y,1,0);}
-    else if(k.sp===2){gOver.rect(x-2,y-a,4,a*2).fill(0xffffff);arrow(x,y-a,0,-1);arrow(x,y+a,0,1);}
-    else if(k.sp===4){const pts=[];for(let i=0;i<16;i++){const ang=G.t*1.5+i*Math.PI/8,rad=(i%2?CELL*.3:CELL*.5)*k.sc;pts.push(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad);}gOver.poly(pts).fill({color:0xffb23a,alpha:.55}).stroke({width:2,color:0xffffff});}
+  if(k.sp){ // le fruit brillant garde son fruit ; les chevrons dorés disent ce qu'il va faire
+    const pulse=.5+.5*Math.sin(G.t*6+c*.7+r),cc=hx(FRUITS[k.t].c);
+    if(k.sp===1||k.sp===2){const hz=k.sp===1;
+      for(const sg of [-1,1]){const off=(.4+.08*((G.t*2.2+(sg>0?0:.5))%1))*CELL,ax=hz?x+sg*off:x,ay=hz?y:y+sg*off;
+        gOver.poly(hz?[ax+sg*8,ay,ax-sg*3,ay-9,ax-sg*3,ay+9]:[ax,ay+sg*8,ax-9,ay-sg*3,ax+9,ay-sg*3]).fill({color:0xfff3b0,alpha:al*(.5+.4*pulse)});}
+    }else if(k.sp===4){
+      gOver.circle(x,y,CELL*(.44+.06*pulse)*k.sc).stroke({width:3,color:0xfff3b0,alpha:al*(.6+.3*pulse)});
+      gOver.circle(x,y,CELL*(.52+.1*pulse)*k.sc).stroke({width:2,color:cc,alpha:al*.5});
+    }
+    for(let i=0;i<2;i++){const an=G.t*2.6+i*Math.PI+c,R=CELL*.36;etoile4(gOver,x+Math.cos(an)*R,y+Math.sin(an)*R,2.2+1.6*(.5+.5*Math.sin(G.t*9+i*3)),0xffffff,al);}
   }
   if(k.bl>0){
     gOver.roundRect(x-CELL*.4,y-CELL*.4,CELL*.8,CELL*.8,CELL*.12).fill({color:0xb08040,alpha:.62}).stroke({width:2,color:0x6a4414});
@@ -766,6 +831,10 @@ function dessine(){
   for(const f of G.fx){const p=f.t/f.life,al=Math.max(0,1-p),col=f.col.length===7?hx(f.col):0xffffff;
     if(f.t<0)continue;
     if(f.k==="ring"){const R=f.R*p+8;gFx.circle(f.x,f.y,R).stroke({width:26*(1-p)+4,color:col,alpha:al*.3});gFx.circle(f.x,f.y,R).stroke({width:10*(1-p)+2,color:col,alpha:al});}
+    else if(f.k==="arc"){const n=7,fl=Math.floor(G.t*22),pts=[f.x,f.y],dx=f.x2-f.x,dy=f.y2-f.y,L=Math.hypot(dx,dy)||1;
+      for(let i=1;i<n;i++){const u=i/n,j=Math.sin((fl*13.7+i*5.1+f.seed)*12.9898)*43758.5453,o=((j-Math.floor(j))-.5)*CELL*.7*Math.sin(u*Math.PI);pts.push(f.x+dx*u-dy/L*o,f.y+dy*u+dx/L*o);}
+      pts.push(f.x2,f.y2);
+      gFx.poly(pts,false).stroke({width:9*(1-p)+3,color:col,alpha:al*.5});gFx.poly(pts,false).stroke({width:3*(1-p)+1.5,color:0xffffff,alpha:al});}
     else{const th=CELL*.5*(1-p)+4;
       if(f.horiz){gFx.rect(OX-4,f.y-th,CELL*NB+8,th*2).fill({color:col,alpha:al*.3});gFx.rect(OX-4,f.y-th/2,CELL*NB+8,th).fill({color:col,alpha:al});}
       else{gFx.rect(f.x-th,OY,th*2,CELL*NR).fill({color:col,alpha:al*.3});gFx.rect(f.x-th/2,OY,th,CELL*NR).fill({color:col,alpha:al});}}}
