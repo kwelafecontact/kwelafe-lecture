@@ -135,7 +135,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 "use strict";
 const $=id=>document.getElementById(id);
 const cv=$("c"),fondEl=$("fond");let app=null;
-const V="?v=9";
+const V="?v=10";
 const NB=7,NR=8;
 
 /* ---------- Données : fruits (planche du Marché des jus, même style) ---------- */
@@ -424,20 +424,20 @@ function lance(){
   if(n>=4&&(n-1)%3===0){G.nouv=act[SLOTS[(Math.floor((n-1)/3)-1)%5]];G.nouvT=3.9;}
   const ids=act.slice().sort(()=>Math.random()-.5).slice(0,G.nt);if(!ids.includes(0))ids[ids.length-1]=0;if(G.nouv!==null&&!ids.includes(G.nouv))ids[ids.length-2]=G.nouv;G.types=ids;
   G.goals=[];
-  const ng=n<4?1:2;
+  const ng=n<3?1:2;
   const ts=ids.slice().sort(()=>Math.random()-.5);if(G.nouv!==null){ts.splice(ts.indexOf(G.nouv),1);ts.unshift(G.nouv);}
-  for(let i=0;i<ng;i++)G.goals.push({t:ts[i],n:Math.round((10+Math.min(14,n)+ri(4))*(G.calme?.75:1)),got:0});
+  for(let i=0;i<ng;i++)G.goals.push({t:ts[i],n:Math.round((18+Math.min(20,Math.floor(n*1.6))+ri(5))*(G.calme?.75:1)),got:0});
   G.sc0=G.score;
   if(!G.boss&&n>=2&&G.goals.length>=1){ // un objectif varié : score, cascade, fruits spéciaux, cristal, Piton, letchi précieux
-    const pool=n<4?[[-3,2],[-4,1]]:n<7?[[-3,3],[-4,2],[-6,2],[-2,500+n*200]]:[[-5,1],[-3,4],[-6,3],[-7,1],[-8,1],[-2,900+n*220],[-4,4],[-3,5]];
+    const pool=n<4?[[-3,2],[-4,1]]:n<7?[[-3,3],[-4,3],[-6,3],[-2,1100+n*300]]:[[-5,1],[-3,4],[-6,3],[-7,1],[-8,1],[-2,1800+n*320],[-4,5],[-3,5]];
     const ch=pool.filter(q=>q[0]!==G.lastSp);const q=pick(ch.length?ch:pool);G.lastSp=q[0];
     const nn=G.calme&&q[0]===-2?Math.round(q[1]*.7):q[1];
-    if(G.goals.length>=2)G.goals[1]={t:q[0],n:nn,got:0};else G.goals.push({t:q[0],n:nn,got:0});
+    if(n>=5&&G.goals.length>=2)G.goals[1]={t:q[0],n:nn,got:0};else G.goals.push({t:q[0],n:nn,got:0});
   }
   if(n>=5||G.boss)G.goals.push({t:-1,n:(G.boss?8:3)+Math.min(7,Math.floor(n/2)),got:0});
   if(G.boss&&G.goals.length>2)G.goals.splice(0,1);
   G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;if(!G.calme&&G.goals.some(x=>x.t<=-2)){G.coups+=3;G.par=G.coups;G.start=G.coups;}
-  G.tmax=G.calme?0:Math.max(50,92-3*(n-1))+(G.boss?10:0);G.tps=G.tmax;G.stress=false;G.tSec=99;G.tAdd=0;G.tAddT=0;
+  G.tmax=G.calme?0:Math.max(75,130-3*(n-1))+(G.boss?15:0);G.tps=G.tmax;G.stress=false;G.tSec=99;G.tAdd=0;G.tAddT=0;
   G.cascade=1;G.state="idle";G.sel=null;G.idle=0;G.hint=null;G.presque=false;G.fanfare=0;G.fanK=null;
   fabrique();ambianceNiveau();meteoNiveau();
   G.gros={txt:G.boss?"BOSS GONI !":"NIVEAU "+n,t:1.4};if(G.boss)sfx("goni");
@@ -800,8 +800,14 @@ function stable(){
   for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];if(!k)return false;if(Math.abs(k.vx-c)>.02||Math.abs(k.vy-r)>.02||k.sc<.98)return false;}
   return true;
 }
+function majScore(dt){
+  if(G.sDisp===undefined||G.score<G.sDisp){G.sDisp=G.score;G.sLast=G.score;}
+  if(G.score>G.sLast){const d=G.score-G.sLast;G.sLast=G.score;G.sGain={v:(G.sGainT>0&&G.sGain?G.sGain.v:0)+d};G.sGainT=1.3;G.sPop=1;G.sFlash=1;}
+  if(G.sDisp<G.score){const d=G.score-G.sDisp;G.sDisp=Math.min(G.score,G.sDisp+Math.max(1,Math.ceil(d*Math.min(1,dt*5.5))));}
+  G.sPop=Math.max(0,(G.sPop||0)-dt*2.4);G.sFlash=Math.max(0,(G.sFlash||0)-dt*2.2);G.sGainT=Math.max(0,(G.sGainT||0)-dt);
+}
 function maj(dt){
-  G.t+=dt;
+  G.t+=dt;majScore(dt);
   for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.life);G.shake=Math.max(0,G.shake-dt*40);G.flash=Math.max(0,G.flash-dt*2.2);
   if(G.rythme){majRythme(dt);animCells(dt);return;}
   animCells(dt);
@@ -1127,10 +1133,11 @@ function dessine(){
   {const pw=Math.min(230,W/2-34-(sx-10)),ph=court?44:66,py=court?CT-14:CT-24,pu=.5+.5*Math.sin(G.t*3);
    gHud.roundRect(sx-10,py,pw,ph,ph*.45).fill({color:0x0a1e05,alpha:.82}).stroke({width:4,color:0xffd24a});
    gAdd.roundRect(sx-10,py,pw,ph,ph*.45).stroke({width:9,color:0xffc83a,alpha:.14+.1*pu});
-   const sc=G.score+"",sz=Math.min(court?36:44,Math.max(22,(pw-26)/(sc.length*.55)));
-   G.sPop=Math.max(0,(G.sPop||0)-.05);if(G.sAff!==G.score){G.sAff=G.score;G.sPop=.5;}
-   T("ta",sc,sx+(pw-20)/2,py+ph*(court?.52:.62),sz*(1+G.sPop*.3),"#fff2a8","#7a3a08","center",1,1,false,0,sz*.16);
-   if(!court)T("tb","SCORE",sx+(pw-20)/2,py+11,13,"#ffd24a","#000","center",.95);}
+   const sc=Math.round(G.sDisp===undefined?G.score:G.sDisp)+"",avail=pw-34,zone=court?ph:ph-20,sz=Math.min(court?30:38,zone*.78,Math.max(18,avail/(sc.length*.58))),cy=court?py+ph/2:py+13+(ph-13)/2;
+   if(G.sFlash>0)gAdd.roundRect(sx-10,py,pw,ph,ph*.45).fill({color:0xfff0b0,alpha:.28*G.sFlash});
+   T("ta",sc,sx+pw/2-10,cy+(court?0:3),sz*(1+(G.sPop||0)*.28),G.sPop>.05?"#ffffff":"#fff2a8","#7a3a08","center",1,1,false,0,Math.max(3,sz*.12));
+   if(G.sGainT>0&&G.sGain)T("ta","+"+G.sGain.v,sx+pw-46,py+(court?9:15)-(1.3-G.sGainT)*6,Math.max(14,sz*.42),"#9dff7a","#0a2a05","center",Math.min(1,G.sGainT*1.6));
+   if(!court)T("tb","SCORE",sx+pw/2-10,py+11,13,"#ffd24a","#000","center",.95);}
   let vs="";if(G.calme)vs="🌴 "+(G.etoilesN||0)+" ★";else{for(let i=0;i<G.coeurs;i++)vs+="❤️";if(!vs)vs="🖤";}
   T("ta",vs,sx,CT+(court?44:58),24,"#fff",null,"left",1,1,true);
   {const ns=Math.max(28,Math.min(42,W*.075));manga("NIVEAU "+G.niv,W-sx-ns*1.85,CT+6,ns,-.05);}
