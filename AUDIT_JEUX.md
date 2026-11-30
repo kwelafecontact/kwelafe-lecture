@@ -139,3 +139,10 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 - Flamboyant fleuri à gauche de la kaz créole : couronne en parasol, fleurs rouge orangé à 5 pétales, gousses brunes, pétales tombés au sol (d'après les descriptions botaniques de Delonix regia).
 - Paysage : caméra reculée pour voir le car, l'arrêt et les flamboyants.
 - Testé en Chrome headless (captures), sans erreur de console. Non testé sur iPhone ni iPad.
+
+## Lot 8 : Kar Péi, nouvelles règles (30 nov. 2026)
+- Un car n'arrive qu'une fois le précédent parti (plus de collision) ; il klaxonne en arrivant et ouvre sa porte avant l'embarquement.
+- Chapeau de paille : uniquement les voyageurs verts. Bleus : béret. Rouges : bertel. Violets : sac en jute. Voyageurs plus espacés (grille et quai).
+- Météo dynamique (soleil, nuages, pluie) : ciel, lumière, brouillard, sol mouillé, gouttes, icône dans la barre. Sous la pluie, chacun ouvre un parapluie de la couleur de sa tenue.
+- Tickets : chacun a un ticket en main, sauf quelques resquilleurs. Un voyageur sans ticket bloque la file devant la porte : le bouton « Appeler l'agent » (utilisable toutes les 10 secondes) envoie un agent de sécurité qui l'emmène. Un car repart avec moins de 3 voyageurs s'il n'y en a plus pour lui.
+- Testé en Chrome headless (météo, blocage, agent, un seul car au quai), sans erreur de console. Non testé sur iPhone ni iPad.
