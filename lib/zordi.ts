@@ -4,6 +4,7 @@
 // « Ou té koné ? ». Le contenu change chaque jour à minuit, heure de La Réunion.
 import D from "./jeux/serie2/donnees";
 import { KONE } from "./decouvrir";
+import { identVoix } from "./cle-voix";
 
 export type Zordi = {
   jour: string;
@@ -15,6 +16,7 @@ export type Zordi = {
   indices?: string[];
   reponse?: string;
   source: string;
+  cleAudio?: string; // la voix enregistrée au studio, quand elle existe
   lien: { nom: string; href: string };
 };
 
@@ -45,6 +47,7 @@ export function zordiDuJour(maintenant = Date.now()): Zordi {
     const s = D.sirandanes[rang(D.sirandanes.length)];
     return {
       jour, type, eyebrow: "La sirandane du jour", titre: "Kosa in shoz ?",
+      cleAudio: `sirandanes/${identVoix(s.rep || s.q)}/kr`,
       question: s.q, sous: s.fr,
       reponse: s.rep ? `${s.rep} (${s.repFr})` : s.repFr[0].toUpperCase() + s.repFr.slice(1),
       source: "Kosa in shoz ? 80 devinettes de La Réunion",
@@ -57,6 +60,7 @@ export function zordiDuJour(maintenant = Date.now()): Zordi {
       jour, type, eyebrow: "Le mot péi du jour", titre: z.mot,
       question: z.indice, reponse: z.sens,
       source: "OTÉ ! Les zarlor de la langue créole réunionnaise",
+      cleAudio: `mots-pei/${identVoix(z.mot)}/kr`,
       lien: { nom: "Apprendre le créole", href: "/apprendre" },
     };
   }

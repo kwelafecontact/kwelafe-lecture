@@ -6,6 +6,8 @@ import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
 import BarriereParentale from "./BarriereParentale";
 import { MOTS_ENFANTS, THEMES_ENFANTS, type MotEnfant } from "@/lib/creole-enfants";
+import BoutonEcouter from "./BoutonEcouter";
+import { identVoix } from "@/lib/cle-voix";
 
 const melange = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 const BRAVO = ["Bravo !", "Super !", "Gayar !", "Trop fort !", "Bien joué !"];
@@ -103,7 +105,9 @@ export default function CreoleEnfant() {
       </div>
       <div className="ce-carte">
         <div className="ce-emoji">{mot.emoji}</div>
-        <div className="ce-mot">{sens === "kr" ? mot.kr : mot.fr}</div>
+        <div className="ce-mot">{sens === "kr" ? mot.kr : mot.fr}
+          {sens === "kr" && <BoutonEcouter texte={mot.kr} cle={`enfants/${identVoix(mot.kr)}/kr`} />}
+        </div>
         <div className="ce-question">{sens === "kr" ? "Qu'est-ce que ça veut dire ?" : "Comment on dit en créole ?"}</div>
       </div>
       <div className="ce-choix">
@@ -115,7 +119,7 @@ export default function CreoleEnfant() {
       </div>
       {choisi && (
         <div className={`ce-retour-msg ${ok ? "bien" : "encore"}`}>
-          {ok ? <><b>{BRAVO[i % BRAVO.length]}</b> {mot.kr} = {mot.fr}</> : <b>Presque ! Essaie encore 😊</b>}
+          {ok ? <><b>{BRAVO[i % BRAVO.length]}</b> {mot.kr} = {mot.fr} <BoutonEcouter texte={mot.kr} cle={`enfants/${identVoix(mot.kr)}/kr`} /></> : <b>Presque ! Essaie encore 😊</b>}
           {ok && <button className="ce-gros" onClick={() => { setI(i + 1); setChoisi(null); setRates([]); }}>Suivant ➜</button>}
         </div>
       )}

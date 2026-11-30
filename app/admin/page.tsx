@@ -128,6 +128,13 @@ export default async function Admin() {
           </section>
         )}
 
+        <section className="panneau" id="voix">
+          <h2><Ico n="bulles" t={22} /> Le studio des voix</h2>
+          <p className="texte-doux">Enregistrer les mots et les phrases de l'app avec de vraies voix :
+          le créole d'un côté, le français de l'autre.</p>
+          <Link className="btn" href="/admin/voix">Ouvrir le studio</Link>
+        </section>
+
         <section className="panneau" id="notifications">
           <h2><Ico n="cloche" t={22} /> Le rappel du jour</h2>
           <NotifsAdmin abonnes={abonnesNotif} prete={notifsPretes} />

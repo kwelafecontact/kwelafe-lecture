@@ -2041,3 +2041,82 @@ html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-a
   background:#faf7f1;border-radius:14px;padding:10px 14px;margin-bottom:6px;cursor:pointer}
 .reglage-bascule > span{display:flex;flex-direction:column;font-weight:800;font-size:15px}
 .reglage-bascule small{font-weight:500;color:var(--doux);font-size:12.5px}
+
+/* ====================================================================
+   Studio des voix (administration), 30/11/2026. Enregistrement des mots
+   et des phrases de l'app par de vraies voix réunionnaises : le créole
+   par le mari, le français par KWélafé.
+   ==================================================================== */
+.studio { display: grid; gap: 16px; }
+.st-intro { max-width: 760px; margin-bottom: 18px; }
+.st-intro p { margin: 0 0 8px; }
+
+.st-series { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.st-serie { display: grid; gap: 3px; text-align: left; background: var(--blanc); border: 2px solid var(--beige);
+  border-radius: 16px; padding: 12px 14px; cursor: pointer; font: inherit; color: var(--encre); }
+.st-serie.actif { border-color: var(--bourbon); background: #f3f8f4; }
+.st-serie b { font-size: 15px; }
+.st-serie small { color: var(--doux); font-size: 12.5px; }
+.st-jauge { display: block; height: 6px; border-radius: 99px; background: var(--sauge-clair); overflow: hidden; margin-top: 4px; }
+.st-jauge i { display: block; height: 100%; background: var(--bourbon); border-radius: 99px; transition: width .3s; }
+.st-pourquoi { margin: 0; color: var(--doux); font-size: 14.5px; max-width: 760px; }
+
+.st-reglages { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.st-reglages label { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.st-reglages select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--beige); background: var(--blanc); }
+.st-langues { display: inline-flex; background: var(--sauge-clair); border-radius: 999px; padding: 3px; }
+.st-langues button { border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 14px;
+  padding: 8px 16px; border-radius: 999px; cursor: pointer; color: var(--encre); }
+.st-langues button.actif { background: var(--blanc); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.st-case { font-weight: 600 !important; }
+
+.st-avancement { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: var(--doux); }
+.st-avancement b { color: var(--encre); }
+
+.st-cabine { background: var(--blanc); border: 2px solid var(--beige); border-radius: 22px; padding: 22px; text-align: center; }
+.st-cabine.st-rouge { border-color: var(--rouge, #c8361d); box-shadow: 0 0 0 4px rgba(200, 54, 29, .12); }
+.st-cabine.st-fini { text-align: left; color: var(--doux); }
+.st-compteur { font-size: 13px; color: var(--doux); }
+.st-texte { font-size: clamp(24px, 4.6vw, 40px); font-weight: 800; line-height: 1.25; margin: 10px 0 6px; }
+.st-aide, .st-autre { margin: 0 0 4px; color: var(--doux); font-size: 14px; }
+
+.st-vumetre { height: 12px; border-radius: 99px; background: var(--sauge-clair); overflow: hidden; margin: 16px auto; max-width: 420px; }
+.st-vumetre i { display: block; height: 100%; width: 0; background: #b9c7bd; transition: width .06s linear; }
+.st-vumetre i.bon { background: #2e9d4f; }
+.st-vumetre i.sature { background: #c8361d; }
+
+.st-boutons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.st-rec { border: 0; border-radius: 999px; padding: 14px 30px; font: inherit; font-weight: 800; font-size: 16px;
+  background: #c8361d; color: #fff; cursor: pointer; min-width: 170px; }
+.st-rec.stop { background: #1b2a4a; }
+.st-rec:disabled { opacity: .5; cursor: default; }
+
+.st-message { margin: 14px 0 0; font-weight: 700; font-size: 14.5px; }
+.st-message.bien { color: #2e9d4f; }
+.st-message.attention { color: #b9741a; }
+.st-message.refaire { color: #c8361d; }
+
+.st-outils { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sauge-clair); }
+.st-importer { font-size: 13.5px; font-weight: 700; cursor: pointer; color: var(--bourbon-fonce); }
+.st-importer input { display: none; }
+.st-effacer { border: 0; background: transparent; font: inherit; font-size: 13.5px; color: #c8361d; cursor: pointer; text-decoration: underline; }
+.st-touches { font-size: 12.5px; color: var(--doux); }
+
+.st-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 420px; overflow: auto;
+  border: 2px solid var(--beige); border-radius: 16px; background: var(--blanc); padding: 8px; }
+.st-liste li { display: flex; align-items: center; gap: 8px; border-radius: 10px; }
+.st-liste li.courant { background: #f3f8f4; }
+.st-aller { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; border: 0;
+  background: transparent; font: inherit; padding: 9px 10px; cursor: pointer; color: var(--encre); min-width: 0; }
+.st-puce { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--sauge-clair); font-size: 12px; font-weight: 700; color: var(--doux); }
+.st-liste li.fait .st-puce { background: #dff0e4; color: #2e9d4f; }
+.st-ligne-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-actions { display: flex; gap: 6px; padding-right: 8px; flex: none; }
+.st-actions button { border: 0; background: var(--sauge-clair); border-radius: 8px; font: inherit; font-size: 12.5px;
+  padding: 5px 10px; cursor: pointer; color: var(--encre); }
+@media (max-width: 560px) {
+  .st-touches { display: none; }
+  .st-rec { width: 100%; }
+}

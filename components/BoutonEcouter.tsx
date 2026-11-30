@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { urlVoix, voixDisponibles } from "@/lib/voix-client";
 
 // Lecture à voix haute. La voix intégrée à l'appareil (Google, Apple) sonne trop robotique :
 // le bouton est désactivé partout en attendant les voix ElevenLabs. Passer VOIX_ACTIVE à true
@@ -17,9 +18,43 @@ function choisirVoix(liste: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null
   return v.find((x) => /premium|enhanced|natural/i.test(x.name)) || v.find((x) => x.lang === "fr-FR") || v[0];
 }
 
-export default function BoutonEcouter({ texte }: { texte: string }) {
+export default function BoutonEcouter({ texte, cle }: { texte: string; cle?: string }) {
+  // Une vraie voix enregistrée passe toujours devant la voix de l'appareil.
+  if (cle) return <BoutonEcouterVoixReelle cle={cle} />;
   if (!VOIX_ACTIVE) return null;
   return <BoutonEcouterNavigateur texte={texte} />;
+}
+
+/** Joue l'enregistrement fait au studio. Si la ligne n'a pas encore de voix, rien ne s'affiche. */
+function BoutonEcouterVoixReelle({ cle }: { cle: string }) {
+  const [existe, setExiste] = useState(false);
+  const [joue, setJoue] = useState(false);
+  const son = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    let vivant = true;
+    voixDisponibles().then((s) => { if (vivant) setExiste(s.has(cle)); });
+    return () => { vivant = false; son.current?.pause(); };
+  }, [cle]);
+
+  if (!existe) return null;
+
+  function basculer() {
+    if (joue) { son.current?.pause(); setJoue(false); return; }
+    const a = son.current || new Audio(urlVoix(cle));
+    son.current = a;
+    a.currentTime = 0;
+    a.onended = () => setJoue(false);
+    a.onerror = () => setJoue(false);
+    a.play().then(() => setJoue(true)).catch(() => setJoue(false));
+  }
+
+  return (
+    <button type="button" className="bouton-ecouter" onClick={basculer} aria-pressed={joue}
+      aria-label={joue ? "Arrêter l'écoute" : "Écouter"}>
+      {joue ? "Arrêter" : "Écouter"}
+    </button>
+  );
 }
 
 function BoutonEcouterNavigateur({ texte }: { texte: string }) {

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Ico from "./Ico";
 import type { Zordi as Z } from "@/lib/zordi";
+import BoutonEcouter from "./BoutonEcouter";
 
 const ICO: Record<Z["type"], string> = { sirandane: "question", mot: "bulles", ousuis: "carte", savais: "etoile" };
 
@@ -33,7 +34,7 @@ export default function Zordi({ z }: { z: Z }) {
       </div>
 
       <h2>{z.titre}</h2>
-      <p className="zordi-question">{z.question}</p>
+      <p className="zordi-question">{z.question}{z.cleAudio && <> <BoutonEcouter texte={z.question} cle={z.cleAudio} /></>}</p>
       {z.type === "sirandane" && z.sous && <p className="zordi-sous">{z.sous}</p>}
 
       {z.indices && z.indices.length > 0 && (
