@@ -151,3 +151,7 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 - Chaque car a de 1 à 5 places (tirées au hasard, la somme par ville couvre exactement ses voyageurs) ; les pastilles de places s'adaptent.
 - Quai bloqué : si les 5 places du quai sont prises et que le car à quai ne peut plus rien embarquer (aucun de ses voyageurs ne peut sortir de la foule), la partie est terminée aussitôt.
 - Testé en Chrome headless (capacités 1 à 5, écran « Le quai est bloqué ! »), sans erreur de console.
+
+## Lot 10 — Kar Péi visible dans Kwélafé Studio
+- Cause : la page Studio ne montre que les jeux listés dans `lib/studio.ts` ; « 3d:kar-pei » n'y figurait pas (il était seulement dans `JEUX_PUBLIES`).
+- Correction : ajouté aux catégories « Stratégie » et « Coin des enfants ».
