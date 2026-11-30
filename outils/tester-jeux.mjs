@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Banc de test des jeux HTML Kwélafé (Chrome headless) : erreurs console, KwFX, images/s, tâches longues.
+// Usage : node outils/tester-jeux.mjs [jeu1 jeu2 ...] [--sortie fichier.json] [--duree 6]
+// Les chiffres viennent d'un Chrome sans carte graphique (rendu logiciel) : ils servent à comparer
+// « avant / après », pas à prédire les images par seconde d'un iPad.
+import http from "node:http";
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync } from "node:fs";
+import { join, extname } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire("/home/claude/.npm-global/lib/node_modules/");
+const { chromium } = require("playwright");
+
+const RACINE = new URL("..", import.meta.url).pathname;
+const PUBLIC = join(RACINE, "public");
+const args = process.argv.slice(2);
+const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i + 1] : d; };
+const DUREE = Number(opt("duree", 6)) * 1000;
+const SORTIE = opt("sortie", "");
+const demandes = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".webmanifest": "application/json" };
+const serveur = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.startsWith("/api/")) { res.writeHead(401, { "content-type": "application/json" }); return res.end('{"erreur":"hors connexion"}'); }
+  if (p.endsWith("/")) p += "index.html";
+  const f = join(PUBLIC, p);
+  if (!f.startsWith(PUBLIC) || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); return res.end("introuvable"); }
+  res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+  res.end(readFileSync(f));
+});
+await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+const BASE = `http://127.0.0.1:${serveur.address().port}`;
+
+const tous = readdirSync(join(PUBLIC, "jeux-3d"), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "commun" && existsSync(join(PUBLIC, "jeux-3d", e.name, "index.html"))).map((e) => e.name);
+const jeux = demandes.length ? demandes : tous;
+
+const navigateur = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const rapport = [];
+for (const nom of jeux) {
+  const page = await (await navigateur.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+  const erreurs = [], avert = [], echecs = [];
+  page.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text().slice(0, 200)); if (m.type() === "warning") avert.push(m.text().slice(0, 120)); });
+  page.on("pageerror", (e) => erreurs.push("EXC " + String(e.message).slice(0, 200)));
+  page.on("requestfailed", (r) => { if (!/googleapis|gstatic/.test(r.url())) echecs.push(r.url().replace(BASE, "").slice(0, 100)); });
+  page.on("response", (r) => { if (r.status() >= 400 && !/\/api\//.test(r.url()) && !/googleapis|gstatic/.test(r.url())) echecs.push(r.status() + " " + r.url().replace(BASE, "").slice(0, 100)); });
+  await page.addInitScript(() => {
+    window.__kw = { longues: [], frames: [], fin: 0 };
+    try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__kw.longues.push(Math.round(e.duration)))).observe({ entryTypes: ["longtask"] }); } catch {}
+    let dernier = 0;
+    const boucle = (t) => { if (dernier) window.__kw.frames.push(t - dernier); dernier = t; requestAnimationFrame(boucle); };
+    requestAnimationFrame(boucle);
+  });
+  const t0 = Date.now();
+  let charge = true;
+  try { await page.goto(`${BASE}/jeux-3d/${nom}/index.html`, { waitUntil: "load", timeout: 30000 }); } catch (e) { charge = false; erreurs.push("CHARGEMENT " + e.message.slice(0, 100)); }
+  const tCharge = Date.now() - t0;
+  await page.waitForTimeout(1500);
+  // un toucher au centre pour lancer le jeu (écran d'accueil)
+  try { await page.touchscreen.tap(422, 200); } catch {}
+  await page.evaluate(() => { window.__kw.frames.length = 0; window.__kw.longues.length = 0; });
+  await page.waitForTimeout(DUREE);
+  const m = await page.evaluate(() => {
+    const f = window.__kw.frames.slice(5), n = f.length || 1;
+    const moy = f.reduce((a, b) => a + b, 0) / n, tri = [...f].sort((a, b) => a - b);
+    return {
+      fps: Math.round(1000 / (moy || 16.7)), p95: Math.round(tri[Math.floor(n * 0.95)] || 0), pire: Math.round(tri[n - 1] || 0),
+      longues: window.__kw.longues.length, pireLongue: Math.max(0, ...window.__kw.longues),
+      kwfx: !!window.KwFX, version: window.KwFX && (window.KwFX.version || window.KwFX.VERSION) || null,
+      canvas: document.querySelectorAll("canvas").length, boutons: document.querySelectorAll("button").length,
+      mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+    };
+  });
+  rapport.push({ jeu: nom, charge, tCharge, ...m, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
+  console.log(`${nom.padEnd(22)} ${charge ? "ok " : "KO "} ${String(tCharge).padStart(5)}ms  ${String(m.fps).padStart(3)} i/s  p95 ${String(m.p95).padStart(3)}ms  longues ${m.longues} (max ${m.pireLongue})  KwFX ${m.kwfx ? "oui" : "non"}  erreurs ${erreurs.length}  ressources KO ${echecs.length}`);
+  for (const e of [...new Set(erreurs)].slice(0, 3)) console.log("      ! " + e);
+  await page.context().close();
+}
+await navigateur.close(); serveur.close();
+if (SORTIE) writeFileSync(SORTIE, JSON.stringify(rapport, null, 1));

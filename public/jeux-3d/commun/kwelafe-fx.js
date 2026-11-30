@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.1 Lumyèr
+ * KwFX — Directeur d'effets Kwélafé  v4.5 Letchi
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -111,6 +111,45 @@
  *   sonsEvenements: ['combo', 'pepite'], messagesTypes: ['serie', 'record'], echelleMessages: .55, hautMessages: '22%', dprMax: 1.5
  *   fx.evenement('combo', { n: 4, x, y })      // plusieurs cibles d'un seul geste
  *   fx.megaLumieres({ z: 3 })                  // place les calques de lumière sous l'interface du jeu
+ *
+ * Rivière vue de dessus (venue de Bichik Rush v4, intégrée en v4.2) :
+ *   v4.4.1 : fx.joue('gouttesBrillantes' | 'feuillesCrue' | 'bullesRiviere')
+ *   v4.4.1 : lit de rochers de basalte (gros rochers, galets, petits galets dans les creux), par défaut. fx.riviere({ lit: 'rochers' | 'galets' }) ; riv.lit('galets') pour l'ancien lit
+ *   const riv = fx.riviere({ decor: 'decor.webp' }) ; riv.onde(x, y, .6) ; riv.sillage(x1, y1, x2, y2) ; riv.obstacles([{ x, y, r }]) ; riv.crue(1, 3500) ; riv.ambiance('matin' | 'jour' | 'soir' | 'nuit')
+ *
+ * Nouveautés v4.2 « Lamèr » (la mer et la nuit, pour les jeux three.js) :
+ *   const mer = fx.mer3d({ THREE, renderer, scene, camera }) ; mer.placer({ x, haut, bas, largeur, z })   // la mer est dessinée par le moteur
+ *   à chaque image, avant le rendu : mer.rendre(dt)   // elle reflète vraiment la scène : feux, lune, lumières de la ville
+ *   mer.onde(positionMonde ou { x, y }, force) ; mer.eclair(couleur, force) ; mer.regler({ agitation, reflet, scintillement, compression, fond, brume })
+ *   const ciel = fx.ciel3d({ THREE, scene, lune: { u: .7, v: .8, rayon: .035 }, nuages: .5 }) ; ciel.placer({...}) ; ciel.cadre(vHaut, vHorizon) ; ciel.maj(dt)
+ *   ciel.lune(u, v, rayon) ; ciel.phase('croissant' | 'quartier' | 'pleine', halo) ; ciel.nuages(.4, { bande: .6, epaisseur: .1 }) ; ciel.eclair(couleur, force, u, v)   // les nuages s'allument avec les feux
+ *   Le décor (image) doit avoir le ciel et la mer TRANSPARENTS : le moteur les dessine derrière.
+ *
+ * Nouveautés v4.4 « Nèt » (super-résolution, le principe du DLSS adapté aux jeux three.js du site) :
+ *   const sr = fx.superRes3d({ THREE, renderer, composer, camera })   // à créer après les passes du jeu (RenderPass, bloom, OutputPass), sans passe SMAA
+ *   dans resize : sr.taille(W, H)   // remplace renderer.setSize et composer.setSize
+ *   sr.ratio()   // pixels dessinés par pixel d'écran (taille des particules en points) ; sr.regler({ mode: 'auto' | 'qualite' | 'equilibre' | 'performance' | 'natif' | 'coupe', nettete: .55 }) ; sr.etat()
+ *   Le jeu dessine moins de pixels, le moteur reconstruit l'image en pleine définition, image après image, et s'adapte seul à l'appareil.
+ *   Particules rapides (étincelles, fumée) : fx.superRes3d({ ..., scene, renderPass, pleineDef: [points, fumee] })
+ *   v4.4.1 : canvas 3D transparent posé sur un décor ou sur la rivière KwFX : fx.superRes3d({ ..., alpha: true }) garde la transparence   // elles restent nettes, dessinées en pleine définition avant le bloom
+ *
+ * Nouveautés v4.3 « Sonotèk » (la sonothèque : tous les sons ElevenLabs des jeux Kwélafé, réutilisables partout) :
+ *   <script src="kwelafe-fx-sonotheque.js"><\/script> avant le moteur (catalogue) + dossier kwfx-sons/biblio/ (fichiers .mp3)
+ *   KwFX.init({ sonotheque: 'kwfx-sons/biblio/' })                     // où se trouvent les fichiers (facultatif si le dossier est à côté de la page)
+ *   fx.sonBiblio('pete-petard/boum-geant')                             // joue un son de la sonothèque (chargé à la demande)
+ *   fx.sonBiblio('plouf', { vol: .8, demi: 2, varier: true, retard: .1 })   // nom court accepté quand il n'y a pas d'ambiguïté
+ *   const pluie = fx.sonBiblio('meteo/pluie-tole', { boucle: true, fondu: 1 }) ; pluie.volume(.3, 2) ; pluie.arreter(1.5)
+ *   fx.prechargerSons(['koup-koup/juteux-1', 'koup-koup/juteux-2'])    // pour qu'ils partent sans délai
+ *   KwFX.sonotheque.chercher('pluie') ; KwFX.sonotheque.liste({ categorie: 'ambiance', groupe: 'pei' }) ; KwFX.sonotheque.categories() ; KwFX.sonotheque.groupes()
+ *   sonsPack: { bonne: 'biblio:enquetes/juste', erreur: 'biblio:enquetes/faux' }   // remplacer un son d'événement par un son de la sonothèque
+ *   Aucune voix dans la sonothèque : uniquement des bruitages, des ambiances et des musiques instrumentales.
+ *
+ * Nouveautés v4.5 « Letchi » (moments clés communs à tous les jeux) :
+ *   fx.evenement('letchi', { element, n: 1 })            // un letchi gagné : éclats rouges, « +n », pop du compteur, son doux
+ *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
+ *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
+ *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
+ *   KwFX.version vaut '4.5'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
  *
  * Conseils pour un nouveau jeu :
  *   KwFX.conseiller({ type: 'quiz', theme: 'volcan', public: 'enfant', mode: 'trankil' })
@@ -967,8 +1006,8 @@
    *   1. option sonsPack : { bonne: 'url ou data:...', ... }  ou  un dossier 'kwfx-sons/'
    *   2. window.KwFX_SONS (fichier kwelafe-fx-sons.js, sons intégrés : idéal pour les EPUB)
    * Si un son manque ou ne charge pas, le son synthétisé prend le relais. */
-  var NOMS_SONS = ['bonne', 'combo', 'erreur', 'coupe', 'pepite', 'niveau', 'victoire', 'defaite', 'clic', 'presque', 'debut', 'eclat', 'bulles', 'volcan', 'impact', 'oiseau', 'vent', 'tonnerre'];
-  var VOLUME_SONS = { bonne: 0.8, combo: 0.85, erreur: 0.55, coupe: 0.8, pepite: 0.9, niveau: 0.85, victoire: 0.9, defaite: 0.6, clic: 0.35, presque: 0.6, debut: 0.8, eclat: 0.55, bulles: 0.45, volcan: 0.6, impact: 0.7, oiseau: 0.45, vent: 0.45, tonnerre: 0.75 };
+  var NOMS_SONS = ['bonne', 'combo', 'erreur', 'coupe', 'pepite', 'niveau', 'victoire', 'defaite', 'clic', 'presque', 'debut', 'eclat', 'bulles', 'volcan', 'impact', 'oiseau', 'vent'];
+  var VOLUME_SONS = { bonne: 0.8, combo: 0.85, erreur: 0.55, coupe: 0.8, pepite: 0.9, niveau: 0.85, victoire: 0.9, defaite: 0.6, clic: 0.35, presque: 0.6, debut: 0.8, eclat: 0.55, bulles: 0.45, volcan: 0.6, impact: 0.7, oiseau: 0.45, vent: 0.45, letchi: 0.7, objectif: 0.7, bonus: 0.7, pause: 0.4, menu: 0.4 };
   Sons.prototype.charger = function (pack) {
     var self = this; this.tampons = this.tampons || {}; this._abort = global.AbortController ? new AbortController() : null;
     var src = {};
@@ -977,7 +1016,8 @@
     else if (global.KwFX_SONS) src = global.KwFX_SONS;
     this.attendus = Object.keys(src).length;
     Object.keys(src).forEach(function (n) {
-      fetch(src[n], self._abort ? { signal: self._abort.signal } : undefined).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      var u = src[n]; if (typeof u === 'string' && u.indexOf('biblio:') === 0) { u = self.urlBiblio(u.slice(7)); if (!u) return; }
+      fetch(u, self._abort ? { signal: self._abort.signal } : undefined).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
         .then(function (ab) {
           var c = self.contexteSilencieux(); if (!c) return;
           return new Promise(function (ok, ko) { c.decodeAudioData(ab, ok, ko); });
@@ -1004,6 +1044,92 @@
     g.gain.value = (opt.vol == null ? 1 : opt.vol) * (VOLUME_SONS[nom] || 0.7) * this.fx.opt.volume * this.fx.pub.son;
     s.connect(g); g.connect(c.destination); s.start(c.currentTime + (opt.retard || 0));
     return true;
+  };
+
+  /* ---- SONOTHÈQUE (v4.3 « Sonotèk ») ----
+   * Tous les bruitages, ambiances et musiques ElevenLabs des jeux Kwélafé, rangés par jeu (groupe) et par catégorie.
+   * Catalogue : window.KwFX_SONOTHEQUE (fichier kwelafe-fx-sonotheque.js, chargé avant le moteur) ou KwFX.sonotheque.definir(catalogue).
+   * Fichiers  : dossier kwfx-sons/biblio/ (option sonotheque: 'chemin/vers/biblio/' dans KwFX.init).
+   * Un son n'est téléchargé qu'au moment où le jeu le demande (ou avec fx.prechargerSons). Jamais de voix. */
+  var SONOTHEQUE = null, ORDRE_GROUPES = ['base', 'pei', 'meteo'];
+  var VOLUME_CATEGORIE = { musique: 0.45, ambiance: 0.5, reussite: 0.8, echec: 0.6, impact: 0.8, objets: 0.75, animaux: 0.6 };
+  function sonotheque() { return SONOTHEQUE || global.KwFX_SONOTHEQUE || { base: 'kwfx-sons/biblio/', sons: {}, groupes: {}, categories: {} }; }
+  function sansAccent(t) { t = String(t == null ? '' : t).toLowerCase(); return t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '') : t; }
+  /* « jeu/nom » ou nom court : le pack de base passe d'abord, puis l'ordre alphabétique des jeux */
+  function ficheSon(id) {
+    var S = sonotheque().sons; id = String(id || '').replace(/\.mp3$/, '');
+    if (S[id]) return id;
+    var t = Object.keys(S).filter(function (k) { return k.split('/')[1] === id; });
+    if (!t.length) return null;
+    t.sort(function (a, b) { var ga = ORDRE_GROUPES.indexOf(a.split('/')[0]), gb = ORDRE_GROUPES.indexOf(b.split('/')[0]); return (ga < 0 ? 9 : ga) - (gb < 0 ? 9 : gb) || (a < b ? -1 : 1); });
+    return t[0];
+  }
+  function listeSons(q) {
+    var c = sonotheque(), S = c.sons; q = q || {};
+    var mots = q.texte ? sansAccent(q.texte).split(/\s+/).filter(Boolean) : [];
+    return Object.keys(S).filter(function (k) {
+      var e = S[k];
+      if (q.categorie && e.c !== q.categorie) return false;
+      if (q.groupe && e.g !== q.groupe) return false;
+      if (q.boucle != null && !!e.b !== !!q.boucle) return false;
+      if (q.dureeMax != null && e.d > q.dureeMax) return false;
+      if (!mots.length) return true;
+      var foin = sansAccent(k + ' ' + e.t + ' ' + ((c.groupes || {})[e.g] || '') + ' ' + ((c.categories || {})[e.c] || ''));
+      return mots.every(function (m) { return foin.indexOf(m) >= 0; });
+    }).map(function (k) { var e = S[k]; return { id: k, titre: e.t, groupe: e.g, jeu: (c.groupes || {})[e.g] || e.g, categorie: e.c, duree: e.d, boucle: !!e.b, fichier: e.f }; });
+  }
+  Sons.prototype.urlBiblio = function (id) {
+    var c = sonotheque(), k = ficheSon(id); if (!k) return null;
+    var b = this.fx.opt.sonotheque || c.base || '';
+    return (b ? String(b).replace(/\/?$/, '/') : '') + c.sons[k].f;
+  };
+  Sons.prototype.chargerBiblio = function (id) {
+    var self = this, k = ficheSon(id); if (!k || this.fx._detruit) return Promise.resolve(null);
+    this.biblio = this.biblio || {};
+    if (this.biblio[k]) return this.biblio[k];
+    if (!this._abort && global.AbortController) this._abort = new AbortController();
+    var p = fetch(this.urlBiblio(k), this._abort ? { signal: this._abort.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (ab) { var c = self.contexteSilencieux(); if (!c) return null; return new Promise(function (ok, ko) { c.decodeAudioData(ab, ok, ko); }); })
+      .catch(function () { if (self.biblio) delete self.biblio[k]; return null; });
+    this.biblio[k] = p; return p;
+  };
+  Sons.prototype.joueBiblio = function (id, opt) {
+    var self = this, k = ficheSon(id); opt = opt || {};
+    var h = { id: k, pret: false, fini: false, _arrete: false, _s: null, _g: null, _v: 0,
+      /* arreter(1.5) : s'éteint en fondu sur 1,5 seconde */
+      arreter: function (fondu) {
+        h._arrete = true; var s = h._s, g = h._g, c = self.ctx; if (!s || !c || c.state === 'closed') return h;
+        try {
+          if (fondu > 0) { var t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0002, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + fondu); s.stop(t + fondu + 0.03); }
+          else s.stop();
+        } catch (e) {}
+        return h;
+      },
+      /* volume(.3, 2) : glisse vers 30 % du volume en 2 secondes */
+      volume: function (v, duree) {
+        h._vol = v; var g = h._g, c = self.ctx; if (!g || !c || c.state === 'closed') return h;
+        var cible = Math.max(0.0001, v * self.fx.opt.volume * self.fx.pub.son), t = c.currentTime;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(cible, t + Math.max(0.02, duree || 0.05));
+        return h;
+      } };
+    if (!k) { h.fini = true; return h; }
+    var fiche = sonotheque().sons[k];
+    this.chargerBiblio(k).then(function (buf) {
+      if (!buf || h._arrete || self.fx._detruit) { h.fini = true; return; }
+      var c = self.pret(); if (!c) { h.fini = true; return; }
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = !!opt.boucle;
+      var demi = (opt.demi || 0) + (opt.varier ? hasard(-0.6, 0.6) : 0);
+      s.playbackRate.value = Math.pow(2, demi / 12);
+      var vol = h._vol != null ? h._vol : (opt.vol == null ? (VOLUME_CATEGORIE[fiche.c] || 0.7) : opt.vol);
+      var v = Math.max(0.0002, vol * self.fx.opt.volume * self.fx.pub.son);
+      var t = c.currentTime + (opt.retard || 0), f = opt.fondu == null ? (opt.boucle ? 0.6 : 0) : opt.fondu;
+      if (f > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + f); } else g.gain.value = v;
+      s.connect(g); g.connect(c.destination);
+      s.onended = function () { h.fini = true; if (opt.onFin && !self.fx._detruit) opt.onFin(); };
+      s.start(t); h._s = s; h._g = g; h._v = v; h.pret = true;
+    });
+    return h;
   };
   /* accents sonores propres à chaque thème, joués sur les grands moments */
   var ACCENTS = { lagon: 'bulles', volcan: 'volcan', oiseaux: 'oiseau', flore: 'vent', fruits: 'vent', noel: 'eclat' };
@@ -1038,6 +1164,11 @@
       case 'eclat': s.souffle(0.25, 1800, 400, 0.18); break;
       case 'presque': s.note(hz(7), 0.1, 'sine', 0.1); s.note(hz(5), 0.14, 'sine', 0.08, null, 0.08); break;
       case 'debut': s.note(hz(0), 0.1, 'triangle', 0.14); s.note(hz(7), 0.18, 'triangle', 0.14, null, 0.1); break;
+      case 'letchi': s.note(hz(12), 0.1, 'sine', 0.16); s.note(hz(19), 0.16, 'sine', 0.14, null, 0.07); s.note(hz(24), 0.22, 'triangle', 0.1, null, 0.14); break;
+      case 'objectif': [0, 4, 7, 11, 14].forEach(function (d, i) { s.note(hz(d + 5), 0.16, 'triangle', 0.15, null, i * 0.07); }); break;
+      case 'bonus': s.note(hz(7), 0.1, 'triangle', 0.15); s.note(hz(14), 0.2, 'sine', 0.14, null, 0.08); break;
+      case 'pause': s.note(hz(7), 0.12, 'sine', 0.1, hz(2)); break;
+      case 'menu': s.note(hz(2), 0.07, 'sine', 0.08, hz(9)); break;
     }
   };
 
@@ -1050,7 +1181,7 @@
     this._vie = new VieFX(); var _kwVie = this._vie;
     this.opt = {
       theme: opt.theme || 'reunion', public: opt.public || 'enfant', mode: opt.mode || 'trankil',
-      support: opt.support || 'web', sons: opt.sons !== false, volume: opt.volume == null ? 1 : opt.volume,
+      support: opt.support || 'web', sons: opt.sons !== false, sonotheque: opt.sonotheque || null, volume: opt.volume == null ? 1 : opt.volume,
       messages: opt.messages !== false, bonusRares: opt.bonusRares !== false, ambiance: !!opt.ambiance,
       secousses: opt.secousses !== false, manga: opt.manga == null ? null : opt.manga, jeu: opt.jeu || null, collection: opt.collection !== false,
       onHitStop: opt.onHitStop || null, cibleScore: opt.cibleScore || null, onArrivee: opt.onArrivee || null, rendu: opt.rendu || 'auto', bloom: opt.bloom == null ? null : opt.bloom, onDecision: opt.onDecision || null, zoneShake: opt.zoneShake || null,
@@ -1271,6 +1402,33 @@
         dec.intensite = 0.3; fait(th.sig.erreur[0], 0.4); dec.message = choisir(MESSAGES.defaite); this.banniere(dec.message, 0.4, '#9EC5FF', 'defaite'); this.son('defaite');
         dec.raison = 'Fin de partie : ton doux, on donne envie de rejouer.'; break;
 
+      case 'letchi': {
+        var nL = d.n || 1, kL = borne(0.5 + nL * 0.08, 0, 1), cL = ['#E63946', '#FF8FA3', '#FFD6DD'];
+        dec.intensite = kL;
+        if (!this.opt.complement) fait('eclat', kL, { couleurs: cL });
+        if (d.element && !this.opt.complement) this.pop(d.element, kL);
+        if (!this.opt.complement) this.texte('+' + nL, p, 0.7);
+        this.arrivee(); this.son('letchi');
+        dec.raison = 'Letchi gagné : éclats rouges, chiffre qui monte, compteur qui fait pop.'; break; }
+
+      case 'objectif': {
+        var etO = d.etat || 'avance';
+        if (etO === 'atteint') {
+          dec.intensite = 0.9; fait('anneau', 0.9); fait(this.varier(th.sig.grand), 0.8); this.halo(0.7);
+          dec.message = 'Objectif atteint !'; this.banniere(dec.message, 0.9, '#FFD23F', 'objectif'); this.son('objectif');
+          dec.raison = 'Objectif atteint : moment fort doux.';
+        } else if (etO === 'presque') {
+          dec.intensite = 0.5; fait('anneau', 0.5, { couleurs: th.doux }); dec.message = 'Tu y es presque !'; this.texte(dec.message, p, 0.6); this.son('presque');
+          dec.raison = 'Objectif presque atteint : encouragement.';
+        } else { dec.intensite = 0.3; fait('anneau', 0.3, { couleurs: th.doux }); this.son('clic'); dec.raison = 'L\'objectif avance.'; }
+        break; }
+
+      case 'bonus':
+        dec.intensite = 0.6; fait('etoiles', 0.6); this.son('bonus'); dec.raison = 'Bonus ramassé.'; break;
+
+      case 'pause': case 'menu':
+        dec.intensite = 0.1; this.son(type); dec.raison = 'Retour sonore discret (' + type + ').'; break;
+
       case 'debut':
         this.reinitialiser(); dec.message = MESSAGES.debut[0]; this.banniere(dec.message, 0.6, null, 'debut'); this.son('debut');
         dec.raison = 'Début de partie.'; break;
@@ -1297,6 +1455,10 @@
     var f = this.opt.sonsEvenements; if (f && f.indexOf(nom) < 0 && !(nom === 'erreurGrave' && f.indexOf('erreur') >= 0)) return; // le jeu choisit les sons qu'il laisse à KwFX
     this.audio.joue(nom, this.e.serie);
   };
+  /* v4.3 : un son de la sonothèque, par son identifiant « jeu/nom » (ou son nom court).
+   * Rend une poignée : .arreter(fondu) et .volume(v, duree). Fonctionne même avec sons: false (le jeu garde la main sur ses sons). */
+  Directeur.prototype.sonBiblio = function (id, o) { return this.audio.joueBiblio(id, o); };
+  Directeur.prototype.prechargerSons = function (ids) { var a = this.audio; return Promise.all([].concat(ids || []).map(function (i) { return a.chargerBiblio(i); })).then(function (r) { return r.filter(Boolean).length; }); };
   Directeur.prototype.secousse = function (k) { var _kwVie = this._vie;
     if (!this.opt.secousses || !this.pub.secousse) return;
     var cible = this.cibleEcran();
@@ -1374,7 +1536,6 @@
     else if (nom === 'halo') this.halo(k);
     else if (nom === 'banniere') this.banniere(d.texte || 'Bravo !', k);
     else if (nom === 'texte') this.texte(d.texte || '+1', p, k);
-    else if (nom === 'eclair') { if (d.x2 != null || d.y2 != null) this.eclairZigzag(d); else this.eclair(d); }
     else if (nom === 'ralenti') this.ralenti(d.duree);
     else if (nom === 'lignes') this.lignesVitesse(p, k);
     else if (nom === 'impact') this.impactImage(k);
@@ -1386,40 +1547,6 @@
     else if (nom === 'transition') return this.transition(d.type, d.onMilieu);
     return this;
   };
-  /* Éclair zigzag (v2.3, rétabli dans la v4.2) : zigzag lumineux ramifié qui crépite, flash bleuté et tonnerre.
-   * d.x, d.y : départ (par défaut en haut de l'écran) ; d.x2, d.y2 : point d'arrivée ; d.intensite 0 à 1 ; d.couleur ; d.branches */
-  Directeur.prototype.eclairZigzag = function (d) {
-    d = d || {}; var t = this.taille(), k = d.intensite == null ? 0.8 : borne(d.intensite, 0, 1), NS = 'http://www.w3.org/2000/svg';
-    var x1 = d.x != null ? d.x : t.l * hasard(0.2, 0.8), y1 = d.y != null ? d.y : -10;
-    var x2 = d.x2 != null ? d.x2 : x1 + hasard(-0.18, 0.18) * t.l, y2 = d.y2 != null ? d.y2 : t.h * hasard(0.3, 0.55);
-    function zig(ax, ay, bx, by, dep, prof, pts) {   // déplacement du point milieu : un tracé naturel, jamais deux fois le même
-      if (prof <= 0) { pts.push([bx, by]); return pts; }
-      var mx = (ax + bx) / 2 + hasard(-dep, dep), my = (ay + by) / 2 + hasard(-dep, dep) * 0.35;
-      zig(ax, ay, mx, my, dep / 2, prof - 1, pts); zig(mx, my, bx, by, dep / 2, prof - 1, pts); return pts;
-    }
-    var long = Math.hypot(x2 - x1, y2 - y1), tronc = zig(x1, y1, x2, y2, long * 0.22, 6, [[x1, y1]]);
-    var traces = [tronc], nb = d.branches == null ? 2 + Math.floor(Math.random() * 3) : d.branches;
-    for (var b = 0; b < nb; b++) {
-      var i0 = Math.floor(hasard(0.2, 0.75) * tronc.length), a = tronc[i0], ang = Math.atan2(y2 - y1, x2 - x1) + hasard(-0.9, 0.9), lb = long * hasard(0.15, 0.4);
-      traces.push(zig(a[0], a[1], a[0] + Math.cos(ang) * lb, a[1] + Math.sin(ang) * lb, lb * 0.25, 4, [[a[0], a[1]]]));
-    }
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + t.l + ' ' + t.h); svg.setAttribute('preserveAspectRatio', 'none');
-    svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;mix-blend-mode:screen;filter:drop-shadow(0 0 6px #bcd8ff) drop-shadow(0 0 16px #6aa0ff)';
-    var coul = d.couleur || '#f2f8ff';
-    traces.forEach(function (pts, n) {
-      var dd = 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L');
-      [[n ? 7 : 14, 'rgba(140,185,255,.35)'], [n ? 1.6 : 2.6 + 2.4 * k, coul]].forEach(function (c) {
-        var pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', dd); pa.setAttribute('fill', 'none'); pa.setAttribute('stroke', c[1]);
-        pa.setAttribute('stroke-width', c[0]); pa.setAttribute('stroke-linejoin', 'round'); pa.setAttribute('stroke-linecap', 'round'); svg.appendChild(pa);
-      });
-    });
-    this.calque.appendChild(svg);
-    var an = svg.animate([{ opacity: 1 }, { opacity: 0.15, offset: 0.18 }, { opacity: 1, offset: 0.32 }, { opacity: 0.5, offset: 0.55 }, { opacity: 0.9, offset: 0.65 }, { opacity: 0 }], { duration: 380 + 240 * k, easing: 'linear' });
-    an.onfinish = function () { svg.remove(); };
-    this.flash(d.flash || '#d8e8ff', (this.opt.support === 'epub' ? 0.18 : 0.28) + 0.3 * k);
-    var self = this; setTimeout(function () { self.son('tonnerre'); }, d.retardSon == null ? 60 : d.retardSon);
-    return { x: x2, y: y2 };
-  };
   Directeur.prototype.etat = function () {
     var e = this.e;
     return { serie: e.serie, meilleure: e.meilleure, bonnes: e.bonnes, erreurs: e.erreurs, pepites: e.pepites,
@@ -1430,7 +1557,7 @@
   Directeur.prototype.detruire = function () {
     if (this._detruit) return; this._detruit = true; this.enPause = true;
     this._vie.detruire();
-    if (this.audio) { if (this.audio._abort) this.audio._abort.abort(); if (this.audio.ctx && this.audio.ctx.state !== 'closed') promesseAudio(this.audio.ctx.close()); this.audio.ctx = null; this.audio.tampons = {}; }
+    if (this.audio) { if (this.audio._abort) this.audio._abort.abort(); if (this.audio.ctx && this.audio.ctx.state !== 'closed') promesseAudio(this.audio.ctx.close()); this.audio.ctx = null; this.audio.tampons = {}; this.audio.biblio = {}; }
     if (this.particules) { var m = this.particules; m.actif = false; m.n = 0; m.ambiances = []; Object.keys(m).forEach(function (k) { if (ArrayBuffer.isView(m[k])) m[k] = null; }); m.rendu = null; }
     this._ciel = this._prof = this._profStop = this._ondeSvg = null;
     this._mus = this._sonMeteo = this._eau = this._voute = this._brumes = this._sable = this._rt = this._foyer = this._scene = this._ml = this._mlCles = null;
@@ -1440,7 +1567,7 @@
   /* ======================================================================
    * 6 bis. EFFETS MANGA / ANIME et EFFETS « JEUX MOBILES À SUCCÈS »
    * ==================================================================== */
-  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOUu !!!'], grave: ['POKk !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
+  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOU !'], grave: ['BOUF !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
   /* 0 = aucun (3-6 ans), 1 = onomatopées seulement (7-12 ans), 2 = manga complet (ados, adultes) */
   Directeur.prototype.styleManga = function () {
     if (this.opt.manga != null) return this.opt.manga;
@@ -1486,7 +1613,8 @@
   /* Onomatopée géante sur un éclat en étoile tramé (halftone), contour épais, ombre franche */
   Directeur.prototype.onomatopee = function (txt, p, k) { var _kwVie = this._vie;
     k = k == null ? 0.8 : k;
-    var cs = this.theme.couleurs, taille = borne(Math.round((44 + 40 * k) * this.pub.texte), 38, 108), s = this.zoneSure();
+    var tOno = global.performance.now(); if (this._dernOno && tOno - this._dernOno < 500) return; this._dernOno = tOno; // en rafale (chaîne), une seule onomatopée à la fois
+    var cs = this.theme.couleurs, taille = Math.round(borne(Math.round((44 + 40 * k) * this.pub.texte), 38, 108) * (this.opt.echelleMessages || 1)), s = this.zoneSure();
     var x = borne(p.x + hasard(-20, 20), s.x1 + taille * 1.3, s.x2 - taille * 1.3), y = borne(p.y - taille * 0.7, s.y1 + taille, s.y2 - taille * 0.5);
     // ne jamais chevaucher la bannière centrale (à 38 % de la hauteur)
     if (Math.abs(y - s.h * 0.38) < taille * 1.3) y = Math.min(s.y2 - taille * 0.6, s.h * 0.38 + taille * 1.9);
@@ -1690,7 +1818,7 @@
       if (m >= 2 && k === 'coupe') noms.push('hit stop');
       if (m >= 1 && (k === 'bonne' || k === 'coupe' || k === 'trouve')) noms.push('onomatopée aux paliers');
       if (m >= 2 && k === 'erreur') noms.push('image d\'impact + hit stop si piège');
-      if (m >= 1 && k === 'erreur') noms.push('onomatopée POKk ! si piège');
+      if (m >= 1 && k === 'erreur') noms.push('onomatopée BOUF ! si piège');
       if (m >= 2 && (k === 'victoire' || k === 'record')) noms.push('plan dramatique');
       if (k === 'niveau') noms.push('transition ' + ({ lave: 'coulée de lave', vague: 'vague', cyclone: 'cyclone', pailleenqueue: 'envol de paille-en-queue' })[TRANSITION_THEME[q.theme] || 'pailleenqueue']);
       var SONS_EVT = { bonne: 'Bonne réponse, qui monte avec la série', trouve: 'Bonne réponse, qui monte avec la série', coupe: 'Lame + jus', erreur: 'Erreur douce (Piège si grave)', presque: 'Presque', clic: 'Clic', niveau: 'Niveau + accent du thème', record: 'Pépite', pepite: 'Pépite', victoire: 'Victoire + accent du thème', defaite: 'Défaite douce', debut: 'Début' };
@@ -5939,13 +6067,16 @@
     liste: function (v) { return Array.isArray(v) && v.length > 0; }, objet: function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   };
   var NOMS_TYPES = { texte: 'un texte', nombre: 'un nombre', booleen: 'vrai ou faux', couleur: 'une couleur du type #FFB000', liste: 'une liste non vide', objet: 'un objet' };
-  var EVTS_OUTIL = ['debut', 'bonne', 'coupe', 'trouve', 'erreur', 'presque', 'clic', 'niveau', 'record', 'pepite', 'victoire', 'defaite'];
+  var EVTS_OUTIL = ['letchi', 'objectif', 'bonus', 'pause', 'menu', 'debut', 'bonne', 'coupe', 'trouve', 'erreur', 'presque', 'clic', 'niveau', 'record', 'pepite', 'victoire', 'defaite'];
   var CLES_ML = {};
   var OUTILS = {
     evenement: { d: 'Signale un moment du jeu ; KwFX choisit les effets, les couleurs et le son', p: { type: 'texte*', x: 'nombre', y: 'nombre', points: 'nombre', couleur: 'couleur', grave: 'booleen', transition: 'booleen' },
       v: function (a) { return EVTS_OUTIL.indexOf(a.type) < 0 ? '« type » doit valoir : ' + EVTS_OUTIL.join(', ') : null; }, f: function (fx, a) { return fx.evenement(a.type, a); } },
     joue: { d: 'Joue un effet précis de la bibliothèque (KwFX.effets) ou un effet manga', p: { nom: 'texte*', x: 'nombre', y: 'nombre', intensite: 'nombre', couleur: 'couleur', texte: 'texte', duree: 'nombre', type: 'texte' },
       v: function (a) { return !EFFETS[a.nom] && ['secousse', 'flash', 'halo', 'banniere', 'texte', 'ralenti', 'lignes', 'impact', 'hitstop', 'onomatopee', 'aura', 'plan', 'aberration', 'transition'].indexOf(a.nom) < 0 ? 'effet inconnu « ' + a.nom + ' » (voir KwFX.effets)' : null; }, f: function (fx, a) { return fx.joue(a.nom, a); } },
+    sonBiblio: { d: 'Joue un son de la sonothèque (identifiant « jeu/nom », voir KwFX.sonotheque.chercher)', p: { nom: 'texte*', vol: 'nombre', demi: 'nombre', retard: 'nombre', boucle: 'booleen', fondu: 'nombre', cle: 'texte' }, v: function (a) { return !ficheSon(a.nom) ? 'son inconnu dans la sonothèque « ' + a.nom + ' » (voir KwFX.sonotheque.chercher)' : null; },
+      f: function (fx, a) { var h = fx.sonBiblio(a.nom, a); if (a.cle) { var t = fx._sonsCles = fx._sonsCles || {}; if (t[a.cle]) t[a.cle].arreter(0.3); t[a.cle] = h; } return h; } },
+    arreterSon: { d: 'Arrête un son de la sonothèque lancé avec une clé', p: { cle: 'texte*', fondu: 'nombre' }, f: function (fx, a) { var t = fx._sonsCles || {}; if (t[a.cle]) { t[a.cle].arreter(a.fondu == null ? 0.5 : a.fondu); delete t[a.cle]; } } },
     son: { d: 'Joue un bruitage du pack', p: { nom: 'texte*' }, v: function (a) { return NOMS_SONS.indexOf(a.nom) < 0 ? 'son inconnu « ' + a.nom + ' » (voir KwFX.nomsSons)' : null; }, f: function (fx, a) { return fx.son(a.nom); } },
     meteo: { d: 'Change la météo péi ; sans nom, le beau temps revient', p: { nom: 'texte', force: 'nombre' }, v: function (a) { return a.nom && !METEOS[a.nom] ? 'météo inconnue « ' + a.nom + ' »' : null; }, f: function (fx, a) { return fx.meteo(a.nom || null, { force: a.force }); } },
     heure: { d: 'Fait glisser la lumière vers une heure du jour', p: { nom: 'texte*' }, v: function (a) { return !HEURES[a.nom] ? '« nom » doit valoir : ' + Object.keys(HEURES).join(', ') : null; }, f: function (fx, a) { return fx.heure(a.nom); } },
@@ -6012,6 +6143,20 @@
     });
     return avert;
   }
+  /* v4.4.1 : effets d'eau venus de Bichik Rush (gouttes qui brillent quand on relève une nasse, feuilles emportées par la crue, bulles de rivière) */
+  SYSTEMES.gouttesBrillantes = [
+    { nb: 26, vie: [0.4, 0.9], vitesse: [90, 260], cone: [-90, 120], taille: [1, 2.2], sprite: 'goutte', etirement: 0.01, etirementMax: 1.6, couleur: '#E8FBFF', gravite: 900, frein: 0.5 },
+    { nb: 14, vie: [0.3, 0.8], vitesse: [20, 120], cone: [-90, 180], taille: [0.6, 1.4], sprite: 'etoile', couleur: '#FFF6C8', melange: 'add', gravite: 200, alphaVie: [1, 0] }
+  ];
+  SYSTEMES.feuillesCrue = [
+    { nb: 9, vie: [2.5, 4], vitesse: [40, 120], cone: [90, 40], taille: [3, 6], sprite: 'feuille', couleur: ['#5B8C3A', '#7FA34A', '#A07B3C', '#C9A24B'], gravite: 30, frein: 0.8, rotVitesse: [-200, 200], flipVitesse: 4, curl: { force: 120, freq: 0.01, vitesse: 0.5 } }
+  ];
+  SYSTEMES.bullesRiviere = [
+    { nb: 12, vie: [0.6, 1.4], vitesse: [10, 60], cone: [-90, 160], taille: [0.6, 1.6], sprite: 'bulle', couleur: '#DFF7FF', gravite: -60, frein: 1.2, alphaVie: [0.9, 0] }
+  ];
+  [['gouttesBrillantes', 'Gouttes qui brillent'], ['feuillesCrue', 'Feuilles emportées par la crue'], ['bullesRiviere', 'Bulles de rivière']].forEach(function (e) {
+    NOMS_EFFETS[e[0]] = e[1]; EFFETS[e[0]] = { nom: e[1], f: function (m, x, y, k, q) { m.systeme(e[0], x, y, k, q); } };
+  });
   var KwFX_definirSysteme = function (nom, couches, o) {
     o = o || {};
     var avert = verifierSysteme(nom, couches);
@@ -6038,7 +6183,7 @@
    * 8. API PUBLIQUE
    * ==================================================================== */
   var KwFX = {
-    version: '4.1', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.5', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6053,6 +6198,654 @@
       racine.addEventListener('touchend', touche, { passive: true });
       return function () { racine.removeEventListener('touchend', touche); };
     }
+  };
+
+  /* ======================================================================
+   * RIVIÈRE (intégrée en v4.2 depuis Bichik Rush v4) : l'eau vue de dessus, gérée par KwFX
+   *  Le décor (image PNG/WebP dont la rivière est TRANSPARENTE) se pose AU-DESSUS ; KwFX dessine l'eau EN DESSOUS :
+   *  courant, lit de galets, caustiques, reflets du soleil et du ciel, reflet des berges, écume le long des berges et des rochers,
+   *  ondulations qui se propagent, crue (eau trouble et rapide), brume du matin. Les berges peu profondes sont déduites de l'alpha du décor.
+   *
+   *    const riv = fx.riviere({ decor: 'decor-portrait.webp' });         // le canvas d'eau passe sous tout le reste de la page
+   *    riv.onde(x, y, 0.6);                    // un rond qui grandit (x, y en pixels)
+   *    riv.sillage(x1, y1, x2, y2, 0.3);       // sillage d'un objet qui glisse (doigt, vouve, poisson)
+   *    riv.obstacles([{ x, y, r }, ...]);      // rochers : écume autour, ombre sur le lit, sillage en aval (12 au plus)
+   *    riv.crue(1, 3500);                      // eau trouble et rapide pendant 3,5 s
+   *    riv.ambiance('matin' | 'jour' | 'soir' | 'nuit')   // lumière de KwFX + couleur de l'eau
+   *    riv.palette({ peu: '#5CE0C8', profond: '#0B6A78', ciel: '#BFE3FF' }) ; riv.courant(0.35) ; riv.brume(0.5) ; riv.decor('autre.webp')
+   * ==================================================================== */
+  var RIV_AMBIANCES = {
+    matin: { peu: [0.36, 0.92, 0.84], profond: [0.04, 0.5, 0.58], ciel: [1.0, 0.88, 0.7], brume: 0.12, expo: 1.08 },
+    jour: { peu: [0.26, 0.92, 0.86], profond: [0.02, 0.52, 0.64], ciel: [0.78, 0.92, 1.0], brume: 0.0, expo: 1.1 },
+    soir: { peu: [0.62, 0.78, 0.66], profond: [0.08, 0.28, 0.36], ciel: [1.0, 0.6, 0.36], brume: 0.15, expo: 0.9 },
+    nuit: { peu: [0.12, 0.34, 0.42], profond: [0.01, 0.08, 0.2], ciel: [0.3, 0.4, 0.7], brume: 0.1, expo: 0.55 }
+  };
+  var RIV_VS = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
+  var RIV_FS = [
+    'precision highp float;',
+    'uniform vec2 uRes; uniform float uT; uniform sampler2D uDecor; uniform sampler2D uOnde; uniform vec4 uCover; uniform float uDecorOk;',
+    'uniform vec2 uFlow; uniform float uCur; uniform vec3 uSun; uniform vec3 uPeu; uniform vec3 uProf; uniform vec3 uCiel; uniform float uTrouble; uniform float uBrume; uniform float uExpo;',
+    'uniform vec4 uObs[12]; uniform vec2 uTexel; uniform float uLit;',
+    'float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }',
+    'float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(7.1, 3.7); a *= 0.5; } return s; }',
+    'vec2 toDecor(vec2 uv) { return uv * uCover.xy + uCover.zw; }',
+    'float hgt(vec2 p, float t) { vec2 f = uFlow * t; return fbm(p * 3.0 - f) * 0.55 + fbm(p * vec2(7.0, 9.0) - f * 1.7 + 3.1) * 0.32; }',
+    // lit de la rivière : uniquement des rochers de basalte (gros rochers, galets entre eux, petits galets au fond des creux), arrondis et éclairés
+    'vec4 roche(vec2 g, float graine, float presence, float taille) {',
+    '  vec2 i = floor(g), f = fract(g); float hm = 0.0; vec2 rm = vec2(0.0), cm = i;',
+    '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 b = vec2(float(x), float(y)), c = i + b;',
+    '    if (hash(c + graine + 11.3) > presence) continue;',
+    '    vec2 o = vec2(hash(c + graine), hash(c + graine + 7.7)); vec2 r = b + 0.2 + o * 0.6 - f;',
+    '    float a = hash(c + 2.9) * 6.283, ca = cos(a), sa = sin(a); r = vec2(ca * r.x - sa * r.y, sa * r.x + ca * r.y) * vec2(1.0, 1.15 + 0.5 * hash(c + 4.4));',
+    '    float rr = taille * (0.75 + 0.45 * hash(c + 6.1)); float d = length(r) / rr; d += (noise(r * 6.0 + c) - 0.5) * 0.12;',
+    '    float h = 1.0 - d * d; if (h > hm) { hm = h; rm = r / rr; cm = c; } }',
+    '  if (hm <= 0.0) return vec4(0.0);',
+    '  float dome = sqrt(hm), k = hash(cm + graine * 3.1), k2 = hash(cm + 5.3);',
+    '  vec3 c = mix(vec3(0.15, 0.16, 0.17), vec3(0.38, 0.34, 0.29), k);',
+    '  c = mix(c, vec3(0.55, 0.53, 0.5), step(0.86, k2));',
+    '  c = mix(c, c * vec3(0.75, 1.08, 0.7), step(0.74, hash(cm + 9.1)) * 0.6 * smoothstep(0.2, 0.8, dome));',
+    '  c *= 0.68 + 0.5 * (noise(g * 13.0 + graine) * 0.5 + noise(g * 38.0 + graine) * 0.5); c *= 1.0 - 0.25 * smoothstep(0.78, 0.92, noise(g * 45.0 + graine * 2.0));',
+    '  vec3 n = normalize(vec3(rm * 1.1, dome));',
+    '  float l = clamp(dot(n, normalize(vec3(-0.5, 0.55, 0.68))), 0.0, 1.0);',
+    '  c *= 0.18 + 1.15 * l; c += pow(l, 18.0) * 0.22 * dome; c *= 0.55 + 0.45 * smoothstep(0.0, 0.35, hm);',
+    '  return vec4(c, smoothstep(0.0, 0.08, hm)); }',
+    'vec3 litRochers(vec2 p) {',
+    '  p *= max(1.0, 1.6 * uRes.y / uRes.x);',   // en portrait, les rochers gardent une taille juste par rapport à la largeur de la rivière
+    '  vec4 pet = roche(p * 22.0, 8.9, 1.0, 0.62), moy = roche(p * 10.0 + vec2(1.1, 5.9), 4.2, 0.8, 0.5), gros = roche(p * 4.4 + vec2(3.7, 1.3), 1.7, 0.55, 0.46);',
+    '  vec3 c = mix(vec3(0.07, 0.075, 0.07), pet.rgb, pet.a);',
+    '  c = mix(c * 0.7, moy.rgb, moy.a);',
+    '  c = mix(c * 0.6, gros.rgb, gros.a);',
+    '  return c * 1.35; }',
+    'vec3 litGalets(vec2 p) {',
+    '  vec2 g = p * 17.0; vec2 i = floor(g), f = fract(g); float md = 8.0; vec2 mid = i;',
+    '  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 b = vec2(float(x), float(y)); vec2 r = b + vec2(hash(i + b), hash(i + b + 7.7)) - f; float d = dot(r, r); if (d < md) { md = d; mid = i + b; } }',
+    '  float h1 = hash(mid); vec3 col = mix(vec3(0.46, 0.41, 0.31), vec3(0.18, 0.2, 0.19), h1); col = mix(col, vec3(0.68, 0.6, 0.45), step(0.82, hash(mid + 3.3)));',
+    '  col *= 0.5 + 0.7 * (1.0 - smoothstep(0.0, 0.62, sqrt(md))); col = mix(col, vec3(0.7, 0.64, 0.5), fbm(p * 2.2) * 0.35); return col; }',
+    'vec3 lit(vec2 p) { return uLit > 0.5 ? litRochers(p) : litGalets(p); }',
+    'float caus(vec2 p) { vec2 uv = mod(p * 6.28318 * 0.9, 6.28318) - 250.0; vec2 i = uv; float c = 1.0; float inten = 0.005; float tt = uT * 0.5 + 23.0;',
+    '  for (int n = 0; n < 4; n++) { float t2 = tt * (1.0 - (3.5 / float(n + 1))); i = uv + vec2(cos(t2 - i.x) + sin(t2 + i.y), sin(t2 - i.y) + cos(t2 + i.x)); c += 1.0 / length(vec2(uv.x / (sin(i.x + t2) / inten), uv.y / (cos(i.y + t2) / inten))); }',
+    '  c /= 4.0; c = 1.17 - pow(c, 1.4); return clamp(pow(abs(c), 8.0), 0.0, 1.0); }',
+    'float proche(vec2 uv, float asp) { if (uDecorOk < 0.5) return 0.0; float a = 0.0; vec2 k = vec2(1.0 / asp, 1.0);',
+    '  for (int i = 0; i < 8; i++) { float ang = float(i) * 0.785; vec2 d = vec2(cos(ang), sin(ang)) * k; a += texture2D(uDecor, toDecor(uv + d * 0.03)).a; a += texture2D(uDecor, toDecor(uv + d * 0.08)).a * 0.7; }',
+    '  return clamp(a / 13.6 * 1.9, 0.0, 1.0); }',
+    'void main() {',
+    '  vec2 uv = vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y); float asp = uRes.x / uRes.y; vec2 p = vec2(uv.x * asp, uv.y);',
+    '  float near = proche(uv, asp); float depth = smoothstep(0.0, 0.75, 1.0 - near);',
+    '  float e = 0.004; float h0 = hgt(p, uCur), hx = hgt(p + vec2(e, 0.0), uCur), hy = hgt(p + vec2(0.0, e), uCur);',
+    '  vec3 n = normalize(vec3((h0 - hx) * 0.9, (h0 - hy) * 0.9, 0.12));',
+    '  float r0 = texture2D(uOnde, uv).r * 2.0 - 1.0; float rx = texture2D(uOnde, uv + vec2(uTexel.x, 0.0)).r - texture2D(uOnde, uv - vec2(uTexel.x, 0.0)).r; float ry = texture2D(uOnde, uv + vec2(0.0, uTexel.y)).r - texture2D(uOnde, uv - vec2(0.0, uTexel.y)).r;',
+    '  n.xy -= vec2(rx, ry) * 1.6; n = normalize(n);',
+    '  vec2 off = n.xy * (0.05 + 0.04 * (1.0 - depth)) ; vec3 bed = lit(p + off + uFlow * 0.0);',
+    '  vec3 wcol = mix(uPeu, uProf, depth * 0.88);',
+    '  float clair = mix(0.95, 0.55, depth);',
+    '  vec3 col = uLit > 0.5 ? mix(wcol, bed * mix(vec3(1.0), uPeu * 1.3, 0.22), mix(0.96, 0.72, depth)) : mix(wcol, bed * uPeu * 1.7, clair * 0.7);',
+    '  col += caus(p + off * 2.0) * mix(vec3(0.55, 0.85, 0.75) * (0.6 + uSun.z * 2.2), vec3(0.5, 0.75, 0.62) * (0.35 + uSun.z * 1.3), uLit) * (1.0 - depth * 0.65);',
+    '  float foam = 0.0; float shade = 0.0;',
+    '  for (int i = 0; i < 12; i++) { vec4 o = uObs[i]; if (o.z > 0.0) { vec2 q = p - o.xy; float d = length(q) - o.z;',
+    '    float ring = smoothstep(0.075, 0.0, d); foam += ring * (0.45 + 0.55 * noise(p * 26.0 + vec2(0.0, uT * 1.6)));',
+    '    float below = clamp(q.y, 0.0, 1.0); float wake = exp(-below * 5.5) * exp(-pow(q.x / (o.z * (1.0 + below * 2.2) + 0.012), 2.0)) * step(0.0, q.y);',
+    '    foam += wake * 0.55 * (0.4 + 0.6 * noise(p * vec2(18.0, 9.0) - uFlow * uCur * 6.0));',
+    '    float sd = length(p - o.xy - vec2(0.012, 0.022)) - o.z; shade += smoothstep(0.07, 0.0, sd) * 0.3; } }',
+    '  col *= 1.0 - shade;',
+    '  float bf = smoothstep(0.5, 0.92, near) * (0.35 + 0.65 * fbm(p * vec2(22.0, 14.0) + vec2(0.0, uT * 0.5)));',
+    '  foam += bf * 0.85 + smoothstep(0.55, 0.95, abs(r0)) * 0.5;',
+    '  // reflet de la végétation et des rochers des berges (le décor se mire dans l\'eau, surtout près du bord)',
+    '  if (uDecorOk > 0.5) { vec2 dir = vec2(sign(0.5 - uv.x) * 0.045 / asp, 0.0); vec4 rf = texture2D(uDecor, toDecor(uv + dir + n.xy * 0.06)); col = mix(col, rf.rgb * 0.55 + uPeu * 0.15, rf.a * 0.34 * (0.35 + 0.65 * (1.0 - depth))); }',
+    '  vec3 L = normalize(vec3(uSun.x * 0.55, uSun.y * 0.55, 0.75)); vec3 Hh = normalize(L + vec3(0.0, 0.0, 1.0));',
+    '  float spec = pow(max(dot(n, Hh), 0.0), 160.0) * (0.4 + uSun.z * 7.0); spec *= 0.6 + 0.8 * noise(p * 40.0 + uT * 0.8);',
+    '  float fres = 0.1 + 0.55 * pow(1.0 - max(n.z, 0.0), 2.2);',
+    '  col = mix(col, uCiel, clamp(fres * 0.4, 0.0, 0.5)); col += uCiel * spec;',
+    '  col = mix(col, vec3(0.56, 0.4, 0.26) * (0.65 + 0.35 * fbm(p * 3.0 + uT * 0.2)), uTrouble * 0.88);',
+    '  foam *= 1.0 + uTrouble * 0.8;',
+    '  col = mix(col, vec3(0.97, 1.0, 1.0), clamp(foam, 0.0, 1.0) * 0.88);',
+    '  col = mix(col, uCiel, uBrume * 0.42 * (0.5 + 0.5 * fbm(p * 2.0 + uT * 0.05)));',
+    '  col *= uExpo;',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  Directeur.prototype.riviere = function (o) {
+    o = o || {}; var self = this;
+    if (this._riv) { this._riv.arreter(); this._riv = null; }
+    if (o.actif === false) return this;
+    var cont = o.conteneur || this.conteneur, plein = this.plein;
+    var c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:' + (plein ? 'fixed' : 'absolute') + ';left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:' + (o.z == null ? 0 : o.z) + ';background:#0b6a78';
+    cont.insertBefore(c, cont.firstChild);
+    var gl = null; try { gl = c.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: !!o.test, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
+    var vide = { lit: function () { return vide; }, onde: function () { }, sillage: function () { }, obstacles: function () { }, crue: function () { }, ambiance: function () { return vide; }, palette: function () { return vide; }, courant: function () { return vide; }, brume: function () { return vide; }, decor: function () { return vide; }, echelle: function () { return vide; }, etat: function () { return { webgl: false }; }, arreter: function () { c.remove(); } };
+    if (!gl) { this._riv = vide; return vide; }
+    function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { if (global.console) console.warn('KwFX rivière :', gl.getShaderInfoLog(s)); return null; } return s; }
+    var vs = shader(gl.VERTEX_SHADER, RIV_VS), fs = shader(gl.FRAGMENT_SHADER, RIV_FS), pg = gl.createProgram();
+    if (!vs || !fs) { this._riv = vide; return vide; }
+    gl.attachShader(pg, vs); gl.attachShader(pg, fs); gl.linkProgram(pg); gl.useProgram(pg);
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(pg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var U = {}; ['uRes', 'uT', 'uDecor', 'uOnde', 'uCover', 'uDecorOk', 'uFlow', 'uCur', 'uSun', 'uPeu', 'uProf', 'uCiel', 'uTrouble', 'uBrume', 'uExpo', 'uObs', 'uTexel', 'uLit'].forEach(function (k) { U[k] = gl.getUniformLocation(pg, k); });
+    function tex(unit) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
+    var tDecor = tex(0), tOnde = tex(1);
+    gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+    gl.uniform1i(U.uDecor, 0); gl.uniform1i(U.uOnde, 1);
+
+    var R = { actif: true, t: 0, dpr: 1, L: 1, H: 1, ech: o.echelle || (global.innerWidth < 600 ? 0.5 : 0.7), echMax: o.echelle || (global.innerWidth < 600 ? 0.6 : 0.85), ema: 16, dernier: 0, derEch: 0,
+      courant: o.courant == null ? 0.35 : o.courant, lit: o.lit === 'galets' ? 0 : 1, flow: 0.35, trouble: 0, troubleC: 0, tCrue: 0, brume: 0, brumeC: 0, expo: 1, decorOk: 0, imgA: 1, obs: new Float32Array(48), GW: 64, GH: 96, A: null, B: null, bytes: null };
+    var pal = { peu: RIV_AMBIANCES.jour.peu.slice(), profond: RIV_AMBIANCES.jour.profond.slice(), ciel: RIV_AMBIANCES.jour.ciel.slice() }, palC = { peu: pal.peu.slice(), profond: pal.profond.slice(), ciel: pal.ciel.slice() };
+    function rgbN(h) { var v = versRgb(h); return [v[0] / 255, v[1] / 255, v[2] / 255]; }
+    function grille() { R.GW = 64; R.GH = borne(Math.round(R.GW * R.H / R.L), 40, 150); R.A = new Float32Array(R.GW * R.GH); R.B = new Float32Array(R.GW * R.GH); R.bytes = new Uint8Array(R.GW * R.GH); }
+    function redim() {
+      var t = self.plein && cont === self.conteneur ? { l: global.innerWidth, h: global.innerHeight } : { l: cont.clientWidth || global.innerWidth, h: cont.clientHeight || global.innerHeight };
+      R.L = Math.max(1, t.l); R.H = Math.max(1, t.h); R.dpr = Math.min(2, global.devicePixelRatio || 1);
+      c.width = Math.max(2, Math.round(R.L * R.dpr * R.ech)); c.height = Math.max(2, Math.round(R.H * R.dpr * R.ech)); gl.viewport(0, 0, c.width, c.height); grille(); couvre();
+    }
+    function couvre() { // même cadrage que « object-fit: cover ; object-position: center bottom » du décor
+      var sa = R.L / R.H, ia = R.imgA, sx = 1, sy = 1, ox = 0, oy = 0;
+      if (sa > ia) { sy = ia / sa; oy = 1 - sy; } else { sx = sa / ia; ox = (1 - sx) / 2; }
+      gl.uniform4f(U.uCover, sx, sy, ox, oy);
+    }
+    function charge(src) {
+      var im = new Image(); im.onload = function () {
+        R.imgA = im.naturalWidth / im.naturalHeight; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tDecor); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); R.decorOk = 1; couvre();
+      }; im.src = src;
+    }
+    if (o.decor) charge(o.decor);
+    redim();
+    function onde(x, y, force, rayon) {
+      force = force == null ? 0.5 : force; var gx = x / R.L * R.GW, gy = y / R.H * R.GH, r = rayon || 1.6;
+      if (!isFinite(gx) || !isFinite(gy) || gx < -8 || gy < -8 || gx > R.GW + 8 || gy > R.GH + 8) return;
+      for (var j = Math.floor(gy - r - 1); j <= Math.ceil(gy + r + 1); j++) for (var i = Math.floor(gx - r - 1); i <= Math.ceil(gx + r + 1); i++) {
+        if (i < 1 || j < 1 || i >= R.GW - 1 || j >= R.GH - 1) continue; var d = Math.hypot(i - gx, j - gy); if (d > r + 1) continue;
+        R.A[j * R.GW + i] -= force * Math.exp(-d * d / (r * r * 0.7));
+      }
+    }
+    function sillage(x1, y1, x2, y2, force) {
+      var d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(d / 18));
+      for (var k = 0; k <= n; k++) onde(x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, (force == null ? 0.3 : force) / (1 + n * 0.25), 1.3);
+    }
+    function pasOndes() {
+      var A = R.A, B = R.B, W = R.GW, Hh = R.GH;
+      for (var j = 1; j < Hh - 1; j++) for (var i = 1; i < W - 1; i++) { var k = j * W + i; var n = (A[k - 1] + A[k + 1] + A[k - W] + A[k + W]) * 0.5 - B[k]; B[k] = n * 0.987; }
+      R.A = B; R.B = A;
+      var d = R.A, by = R.bytes; for (var q = 0; q < d.length; q++) { var v = d[q]; by[q] = 128 + (v > 1 ? 1 : v < -1 ? -1 : v) * 127; }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tOnde); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, W, Hh, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, by);
+    }
+    function obstacles(liste) {
+      R.obs.fill(0); var n = Math.min(12, (liste || []).length);
+      for (var i = 0; i < n; i++) { var q = liste[i]; R.obs[i * 4] = q.x / R.H; R.obs[i * 4 + 1] = q.y / R.H; R.obs[i * 4 + 2] = q.r / R.H; R.obs[i * 4 + 3] = 0; }
+    }
+    function majPalette(dt) {
+      var k = 1 - Math.exp(-dt * 1.4); ['peu', 'profond', 'ciel'].forEach(function (n) { for (var i = 0; i < 3; i++) palC[n][i] += (pal[n][i] - palC[n][i]) * k; });
+      R.brumeC += (R.brume - R.brumeC) * k; R.expoC = (R.expoC == null ? R.expo : R.expoC) + (R.expo - (R.expoC == null ? R.expo : R.expoC)) * k;
+    }
+    function boucle(now) {
+      if (!R.actif) return; R.raf = requestAnimationFrame(boucle);
+      var dt = Math.min(0.05, (now - (R.dernier || now)) / 1000); R.dernier = now; if (document.hidden) return;
+      if (self.enPause) dt = 0;
+      R.ema += (dt * 1000 - R.ema) * 0.05; R.t += dt;
+      if (dt > 0 && now - R.derEch > 2000) { if (R.ema > 30 && R.ech > 0.38) { R.ech *= 0.85; R.derEch = now; redim(); } else if (R.ema < 15 && R.ech < R.echMax) { R.ech = Math.min(R.echMax, R.ech * 1.1); R.derEch = now; redim(); } }
+      if (R.tCrue > 0) { R.tCrue -= dt; if (R.tCrue <= 0) R.troubleC = 0; }
+      R.trouble += (R.troubleC - R.trouble) * (1 - Math.exp(-dt * (R.troubleC > R.trouble ? 3.5 : 0.9)));
+      R.flow += (R.courant * (1 + R.trouble * 1.6) - R.flow) * (1 - Math.exp(-dt * 2));
+      R.cur = (R.cur || 0) + R.flow * dt; majPalette(dt);
+      if (!self.enPause) { pasOndes(); if (dt > 0.024) pasOndes(); }
+      var lu = self.lum || { angle: 135, force: 0.3 }, a = lu.angle * Math.PI / 180;
+      gl.uniform2f(U.uRes, c.width, c.height); gl.uniform1f(U.uT, R.t); gl.uniform1f(U.uDecorOk, R.decorOk);
+      gl.uniform2f(U.uFlow, 0, 1); gl.uniform1f(U.uCur, R.cur); // le courant descend vers le bas de l'écran
+      gl.uniform3f(U.uSun, Math.cos(a), -Math.sin(a), lu.force == null ? 0.3 : lu.force);
+      gl.uniform3f(U.uPeu, palC.peu[0], palC.peu[1], palC.peu[2]); gl.uniform3f(U.uProf, palC.profond[0], palC.profond[1], palC.profond[2]); gl.uniform3f(U.uCiel, palC.ciel[0], palC.ciel[1], palC.ciel[2]);
+      gl.uniform1f(U.uTrouble, R.trouble); gl.uniform1f(U.uBrume, R.brumeC); gl.uniform1f(U.uExpo, R.expoC);
+      gl.uniform4fv(U.uObs, R.obs); gl.uniform2f(U.uTexel, 1 / R.GW, 1 / R.GH); gl.uniform1f(U.uLit, R.lit);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    var api = {
+      onde: onde, sillage: sillage, obstacles: obstacles,
+      crue: function (k, ms) { R.troubleC = borne(k == null ? 1 : k, 0, 1); R.tCrue = (ms || 3500) / 1000; return api; },
+      ambiance: function (nom) { var a = RIV_AMBIANCES[nom] || RIV_AMBIANCES.jour; pal.peu = a.peu.slice(); pal.profond = a.profond.slice(); pal.ciel = a.ciel.slice(); R.brume = a.brume; R.expo = a.expo; if (self.heure) try { self.heure(nom === 'jour' ? 'midi' : nom); } catch (e) { } return api; },
+      palette: function (p) { if (p.peu) pal.peu = rgbN(p.peu); if (p.profond) pal.profond = rgbN(p.profond); if (p.ciel) pal.ciel = rgbN(p.ciel); return api; },
+      courant: function (v) { R.courant = v; return api; }, brume: function (v) { R.brume = borne(v, 0, 1); return api; },
+      decor: function (src) { charge(src); return api; }, lit: function (nom) { R.lit = nom === 'galets' ? 0 : 1; return api; }, echelle: function (v) { R.ech = R.echMax = v; redim(); return api; },
+      etat: function () { return { webgl: true, echelle: +R.ech.toFixed(2), msImage: +R.ema.toFixed(1), decor: !!R.decorOk, trouble: +R.trouble.toFixed(2) }; },
+      redimensionner: redim,
+      arreter: function () { R.actif = false; cancelAnimationFrame(R.raf); global.removeEventListener('resize', redim); c.remove(); }
+    };
+    global.addEventListener('resize', redim);
+    R.expoC = R.expo; R.raf = requestAnimationFrame(boucle);
+    this._riv = api; return api;
+  };
+
+  /* ======================================================================
+   * 9. NUIT 3D (v4.2 « Lamèr ») : pour les jeux three.js
+   *    fx.mer3d  : la mer dessinée par le moteur. Elle reflète vraiment la scène (feux, lune, ville),
+   *                avec vagues en perspective, traînées de lumière, scintillement et ondes.
+   *    fx.ciel3d : ciel de nuit, étoiles, lune et quelques nuages au loin, éclairés par les feux.
+   * ==================================================================== */
+  var GLSL_BRUIT = [
+    'float kwH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'float kwN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(kwH(i), kwH(i + vec2(1.0, 0.0)), f.x), mix(kwH(i + vec2(0.0, 1.0)), kwH(i + vec2(1.0, 1.0)), f.x), f.y); }',
+    'float kwF(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * kwN(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s / 0.9375; }'
+  ].join('\n');
+  var GLSL_SOMMET = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  var GLSL_SORTIE = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+
+  var GLSL_MER = [
+    'precision highp float;',
+    '#define NB_ONDES 6',
+    'uniform sampler2D tReflet; uniform vec2 uRes, uDecal; uniform float uFin, uLigne, uT, uK, uAgit, uReflet, uAspect, uScint;',
+    'uniform vec3 uFond, uBrume, uEclair; uniform vec4 uOndes[NB_ONDES];',
+    GLSL_BRUIT,
+    // coordonnées « au sol » : loin = serré, près = large (perspective d\'un plan d\'eau)
+    'vec3 kwSol(vec2 s){ float dd = max(0.0, (uLigne - s.y) / max(uLigne, 0.001)); float z = 1.0 / (dd + 0.035); return vec3((s.x - 0.5) * uAspect * z, z, dd); }',
+    'float kwHaut(vec2 g, float a1, float a2, float a3){',
+    '  return kwN(g + vec2(uT * 0.35, uT * 0.55)) * 0.55 * a1 + kwN(g * 2.7 + vec2(-uT * 0.5, uT * 0.9)) * 0.30 * a2 + kwN(g * 6.1 + vec2(uT * 0.8, -uT * 1.3)) * 0.15 * a3; }',
+    'void main(){',
+    '  vec2 s = (gl_FragCoord.xy + uDecal) / uRes; vec3 sol = kwSol(s); float dd = sol.z, z = sol.y; vec2 g = sol.xy * 14.0;',
+    // on efface les vagues trop fines pour l\'écran (sinon ça fourmille au loin)
+    '  float fy = 14.0 * z * z / (max(uLigne, 0.001) * uRes.y * uFin);',   // uFin : la super-résolution reconstruit les vagues plus fines que les pixels dessinés
+    '  float a1 = clamp(0.7 / fy, 0.0, 1.0), a2 = clamp(0.7 / (fy * 2.7), 0.0, 1.0), a3 = clamp(0.7 / (fy * 6.1), 0.0, 1.0);',
+    '  float e = 0.16, h0 = kwHaut(g, a1, a2, a3);',
+    '  vec2 pente = vec2(kwHaut(g + vec2(e, 0.0), a1, a2, a3) - h0, kwHaut(g + vec2(0.0, e), a1, a2, a3) - h0) / e;',
+    // au loin : fines rides horizontales
+    '  float loin = kwN(vec2(s.x * uAspect * 70.0 + uT * 0.4, z * 1.7 + uT * 0.22)) - 0.5; pente += vec2(loin * 0.5, loin * 1.4) * (1.0 - a2);',
+    // ondes rondes (départ de fusée, plouf)
+    '  for (int i = 0; i < NB_ONDES; i++) { vec4 o = uOndes[i]; if (o.w <= 0.0) continue;',
+    '    vec3 c = kwSol(o.xy); vec2 dv = sol.xy - c.xy; float dist = length(dv) + 1e-4, front = o.z * 0.11 * (0.6 + 0.4 * c.y);',
+    '    float env = exp(-pow((dist - front) / (0.035 + o.z * 0.012), 2.0)) * o.w * max(0.0, 1.0 - o.z / 3.2);',
+    '    pente += (dv / dist) * sin((dist - front) * 95.0) * env * 2.2; }',
+    '  pente *= uAgit;',
+    '  float dev = 0.010 + 0.085 * dd;',
+    '  vec2 r0 = vec2(s.x + pente.x * dev * 0.35, uLigne + (uLigne - s.y) * uK + pente.y * dev * 0.9);',
+    '  float jit = kwH(gl_FragCoord.xy + fract(uT) * 91.7) - 0.5, pas = (0.005 + 0.034 * dd) * (0.6 + 0.4 * uAgit);',
+    '  vec3 refl = vec3(0.0);',
+    '  for (int j = 0; j < 5; j++) { float fj = float(j) - 2.0 + jit; float w = j == 2 ? 0.30 : (j == 1 || j == 3) ? 0.22 : 0.13;',
+    '    vec2 r = r0 + vec2(pente.x * fj * 0.0015, fj * pas); r.y = clamp(r.y, uLigne + 0.002, 0.999); r.x = clamp(r.x, 0.001, 0.999);',
+    '    refl += texture2D(tReflet, r).rgb * w; }',
+    '  float F = mix(0.34, 0.80, pow(1.0 - dd, 3.0));',
+    '  refl = refl / (1.0 + 0.35 * max(refl.r, max(refl.g, refl.b)));',   // le reflet reste plus doux que le feu, et garde sa couleur
+    '  vec3 col = uFond * (1.0 - 0.45 * F) * (0.75 + 0.5 * h0) + refl * F * uReflet;',
+    // les crêtes accrochent la lumière qu\'elles reflètent : la mer scintille sous les feux et sous la lune
+    '  float sc = pow(max(0.0, kwN(g * 7.0 + vec2(uT * 1.7, -uT * 2.3)) * kwN(g * 4.3 - vec2(uT * 1.1, uT * 0.6)) * 1.7), 5.0) * a2;',
+    '  col += min(refl, vec3(1.2)) * sc * 1.5 * uScint;',
+    '  col += uEclair * (0.012 + 0.03 * (1.0 - dd));',
+    '  col = mix(col, uBrume, smoothstep(0.035, 0.0, dd) * 0.45);',
+    '  col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  gl_FragColor = vec4(max(col, 0.0), 1.0);',
+    GLSL_SORTIE, '}'
+  ].join('\n');
+
+  Directeur.prototype.mer3d = function (o) {
+    o = o || {}; var T = o.THREE, rd = o.renderer, scene = o.scene, cam = o.camera, self = this;
+    if (!T || !rd || !scene || !cam) throw new Error('KwFX.mer3d : il faut THREE, renderer, scene et camera');
+    var niv = profil().niveau, ech = o.echelle || (niv === 'leger' ? 0.4 : niv === 'moyen' ? 0.5 : 0.6), mort = false;
+    var cible = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
+    var ondes = []; for (var i = 0; i < 6; i++) ondes.push(new T.Vector4(0, 0, 0, 0));
+    var U = {
+      tReflet: { value: cible.texture }, uRes: { value: new T.Vector2(1, 1) }, uDecal: { value: new T.Vector2(0, 0) }, uFin: { value: 1 }, uLigne: { value: 0.4 }, uT: { value: 0 }, uK: { value: 1 },
+      uAgit: { value: o.agitation == null ? 1 : o.agitation }, uReflet: { value: o.reflet == null ? 1 : o.reflet }, uScint: { value: o.scintillement == null ? 1 : o.scintillement }, uAspect: { value: 1 },
+      uFond: { value: new T.Color(o.fond || '#050d24') }, uBrume: { value: new T.Color(o.brume || '#1b2a55') }, uEclair: { value: new T.Color(0, 0, 0) }, uOndes: { value: ondes }
+    };
+    var mat = new T.ShaderMaterial({ uniforms: U, vertexShader: GLSL_SOMMET, fragmentShader: GLSL_MER, depthWrite: false });
+    var mesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; mesh.renderOrder = o.ordre == null ? -2 : o.ordre; scene.add(mesh);
+    /* v4.4 : la mer se cale sur la taille réelle de l'image en cours de dessin (super-résolution, cible de rendu du jeu) */
+    mesh.onBeforeRender = function (r) { var ci = r.getRenderTarget(); if (ci && ci !== cible) U.uRes.value.set(ci.width, ci.height); var d = self._sr ? self._sr.decalage() : null; U.uDecal.value.set(d ? d.x : 0, d ? -d.y : 0); U.uFin.value = d && self._sr.echelle() < 1 ? Math.min(1.6, 1 / self._sr.echelle()) : 1; };
+    var haut = 0, zPlan = 0, compression = o.compression || 0, eclairF = 0, eclairC = new T.Color(0, 0, 0), tmp = new T.Vector3(), taille = new T.Vector2(), dernier = 0, iOnde = 0, cacher = o.cacher || [];
+    var mer = {
+      mesh: mesh, cible: cible, uniforms: U,
+      /* place le plan d'eau : haut = hauteur (monde) de la ligne d'eau, bas = bord inférieur, z = profondeur */
+      placer: function (p) { haut = p.haut; zPlan = p.z || 0; var h = Math.max(0.01, p.haut - p.bas); mesh.scale.set(p.largeur, h, 1); mesh.position.set(p.x || 0, p.haut - h / 2, zPlan); return mer; },
+      regler: function (r) { r = r || {}; if (r.agitation != null) U.uAgit.value = r.agitation; if (r.reflet != null) U.uReflet.value = r.reflet; if (r.scintillement != null) U.uScint.value = r.scintillement; if (r.compression != null) compression = r.compression; if (r.fond) U.uFond.value.set(r.fond); if (r.brume) U.uBrume.value.set(r.brume); return mer; },
+      /* une onde ronde : position monde (Vector3) ou écran ({ x, y } en pixels CSS) */
+      onde: function (p, force) {
+        var u, v; if (p && p.isVector3) { tmp.copy(p).project(cam); u = (tmp.x + 1) / 2; v = (tmp.y + 1) / 2; } else { var c = rd.domElement, r = c.getBoundingClientRect(); u = (p.x - r.left) / Math.max(1, r.width); v = 1 - (p.y - r.top) / Math.max(1, r.height); }
+        if (v > U.uLigne.value - 0.004) v = U.uLigne.value - 0.004;
+        ondes[iOnde].set(u, v, 0.0001, force == null ? 1 : force); iOnde = (iOnde + 1) % ondes.length; return mer;
+      },
+      /* un feu éclaire la mer */
+      eclair: function (couleur, force) { eclairC.set(couleur); eclairF = Math.min(1.2, Math.max(eclairF, force == null ? 1 : force)); return mer; },
+      ligneEcran: function () { return U.uLigne.value; },
+      /* à appeler à chaque image, juste avant le rendu du jeu : photographie la scène pour la refléter */
+      rendre: function (dt) {
+        if (mort) return;
+        var t = global.performance.now() / 1000; if (dt == null) dt = dernier ? Math.min(0.1, t - dernier) : 0.016; dernier = t;
+        U.uT.value += dt;
+        for (var k = 0; k < ondes.length; k++) if (ondes[k].w > 0) { ondes[k].z += dt; if (ondes[k].z > 3.2) ondes[k].w = 0; }
+        eclairF *= Math.pow(0.03, dt); U.uEclair.value.copy(eclairC).multiplyScalar(Math.min(2.5, eclairF));
+        rd.getDrawingBufferSize(taille); if (self._sr) taille.multiplyScalar(self._sr.echelle()).round(); U.uRes.value.copy(taille); U.uAspect.value = taille.x / Math.max(1, taille.y);
+        var lw = Math.max(2, Math.round(taille.x * ech)), lh = Math.max(2, Math.round(taille.y * ech)); if (cible.width !== lw || cible.height !== lh) cible.setSize(lw, lh);
+        tmp.set(cam.position.x * 0.6, haut, zPlan).project(cam); var L = borne((tmp.y + 1) / 2, 0.02, 0.98); U.uLigne.value = L;
+        // tout le ciel doit tenir dans l'eau visible : on tasse un peu le reflet si la mer est basse à l'écran
+        U.uK.value = compression || borne(0.9 * (1 - L) / L, 1, 2.6);
+        var av = rd.getRenderTarget(), i2; mesh.visible = false; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = false;
+        var mkR = cam.layers.mask; cam.layers.enableAll();   // v4.4 : les calques nets (étincelles) se reflètent aussi
+        rd.setRenderTarget(cible); rd.clear(); rd.render(scene, cam); rd.setRenderTarget(av); cam.layers.mask = mkR;
+        mesh.visible = true; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = true;
+      },
+      detruire: function () { if (mort) return; mort = true; scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); cible.dispose(); }
+    };
+    this._vie.restore(function () { mer.detruire(); });
+    return mer;
+  };
+
+  var GLSL_CIEL = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform float uT, uAspect, uRayon, uNuages, uBande, uEpais, uHaut, uHorizon, uEtoiles, uVent;',
+    'uniform vec2 uLune, uEclairPos; uniform vec3 uEclair, uLuneC, uVille, uLuneDir; uniform float uLuneHalo; uniform vec3 uC[6]; uniform float uS[6];',
+    GLSL_BRUIT,
+    'vec3 kwDegrade(float t){ vec3 c = uC[0]; for (int i = 1; i < 6; i++) c = mix(c, uC[i], clamp((t - uS[i - 1]) / max(1e-4, uS[i] - uS[i - 1]), 0.0, 1.0)); return c; }',
+    'float kwEtoiles(vec2 p, float n, float seuil){ vec2 q = p * n, id = floor(q); float pe = max(fwidth(q.x), fwidth(q.y)); float h = kwH(id); if (h < seuil) return 0.0;',
+    '  vec2 c = id + 0.5 + (vec2(kwH(id + 3.1), kwH(id + 7.7)) - 0.5) * 0.7; float d = length(q - c), r = clamp(1.25 * pe, 0.11, 0.3);',
+    '  return smoothstep(r, 0.0, d) * (0.11 / r) * (0.45 + 0.55 * sin(uT * (0.8 + h * 3.0) + h * 60.0)) * (0.5 + (h - seuil) / (1.0 - seuil)); }',
+    'void main(){',
+    '  vec2 p = vec2(vUv.x * uAspect, vUv.y); float t = clamp((uHaut - vUv.y) / max(1e-4, uHaut - uHorizon), 0.0, 1.0);',
+    '  vec3 ciel = kwDegrade(t), col = ciel;',
+    '  col += vec3(0.75, 0.82, 1.0) * (kwEtoiles(p, 95.0, 0.955) + kwEtoiles(p + 13.0, 46.0, 0.975) * 1.6) * uEtoiles * (1.0 - 0.6 * t);',
+    // la lune : un disque éclairé de côté, ses mers, son halo
+    '  vec2 dl = (vUv - uLune) * vec2(uAspect, 1.0); float d = length(dl), rr = d / uRayon;',
+    '  col += uLuneC * (exp(-rr * 0.95) * 0.16 + exp(-rr * 0.25) * 0.035) * uLuneHalo;',
+    '  if (rr < 1.0) { vec2 q = dl / uRayon; vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));',
+    '    float lum = smoothstep(-0.03, 0.16, dot(n, normalize(uLuneDir)));   // uLuneDir : d\'où vient la lumière du soleil (phase de la lune)',
+    '    float mers = kwF(q * 1.9 + 4.0); float alb = mix(0.62, 1.0, smoothstep(0.38, 0.62, mers)) * (0.82 + 0.18 * n.z);',
+    '    vec3 lune = uLuneC * alb * (0.035 + 1.15 * lum); col = mix(col, lune, smoothstep(1.0, 0.94, rr)); }',
+    // quelques nuages au loin, étirés par l\'alizé, bordés d\'argent près de la lune
+    '  vec2 cp = vec2(p.x * 2.4 + uT * uVent, (vUv.y - uBande) * 7.5);',
+    '  float nb = kwF(cp * 1.25 + vec2(0.0, 3.7)), bande = exp(-pow((vUv.y - uBande) / uEpais, 2.0));',
+    '  float couv = uNuages * (0.22 + 0.78 * bande), dens = smoothstep(1.0 - couv, 1.0 - couv + 0.26, nb + 0.12);',
+    '  if (dens > 0.001) { vec2 versLune = normalize(dl + 1e-4);',
+    '    float nb2 = kwF((cp - vec2(versLune.x * 0.22, versLune.y * 1.1)) * 1.25 + vec2(0.0, 3.7));',
+    '    float relief = clamp(0.55 + (nb - nb2) * 3.2, 0.0, 1.5), pres = exp(-d * 2.4 / max(uRayon * 9.0, 1e-4) * 2.0);',
+    '    vec3 nu = ciel * 1.25 + vec3(0.010, 0.014, 0.028) * (0.4 + 0.6 * uLuneHalo);',
+    '    nu += uLuneC * (0.10 + 0.5 * pres) * uLuneHalo * relief * (0.35 + 0.65 * (1.0 - dens));',
+    '    nu += uVille * smoothstep(0.55, 1.0, t) * 0.5;',
+    '    nu += uEclair * exp(-length((vUv - uEclairPos) * vec2(uAspect, 1.0)) * 2.6) * (0.25 + 0.3 * relief);',
+    '    col = mix(col, nu, dens * 0.92); }',
+    '  col += uEclair * 0.012 * exp(-length((vUv - uEclairPos) * vec2(uAspect, 1.0)) * 1.6);',
+    '  col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  gl_FragColor = vec4(max(col, 0.0), 1.0);',
+    GLSL_SORTIE, '}'
+  ].join('\n');
+
+  Directeur.prototype.ciel3d = function (o) {
+    o = o || {}; var T = o.THREE, scene = o.scene; if (!T || !scene) throw new Error('KwFX.ciel3d : il faut THREE et scene');
+    var deg = o.degrade || [[0, '#030f3b'], [0.34, '#06164a'], [0.51, '#081c56'], [0.675, '#0d2766'], [0.765, '#163172'], [1, '#283e7d']];
+    var C = [], S = [], i; for (i = 0; i < 6; i++) { var st = deg[Math.min(i, deg.length - 1)]; C.push(new T.Color(st[1])); S.push(i < deg.length ? st[0] : 1.0001 + i * 0.0001); }
+    var teinte = o.teinte ? new T.Color(o.teinte) : null; if (teinte) C.forEach(function (c) { c.multiply(teinte); });
+    var lu = o.lune || {}, nu = o.nuages == null ? 0.5 : o.nuages, mort = false, eclairF = 0, eclairC = new T.Color(0, 0, 0);
+    var U = {
+      uT: { value: Math.random() * 50 }, uAspect: { value: 1 }, uRayon: { value: lu.rayon || 0.035 }, uLune: { value: new T.Vector2(lu.u == null ? 0.7 : lu.u, lu.v == null ? 0.78 : lu.v) },
+      uLuneC: { value: new T.Color(lu.couleur || '#fff3d6') }, uLuneDir: { value: new T.Vector3().fromArray(lu.phase || [-0.42, 0.30, 0.86]) }, uLuneHalo: { value: lu.halo == null ? 1 : lu.halo }, uNuages: { value: nu }, uBande: { value: o.bande == null ? 0.62 : o.bande }, uEpais: { value: o.epaisseur || 0.1 },
+      uHaut: { value: 1 }, uHorizon: { value: 0.4 }, uEtoiles: { value: o.etoiles == null ? 1 : o.etoiles }, uVent: { value: o.vent == null ? 0.007 : o.vent },
+      uVille: { value: new T.Color(o.ville || '#3a2408') }, uEclair: { value: new T.Color(0, 0, 0) }, uEclairPos: { value: new T.Vector2(0.5, 0.6) }, uC: { value: C }, uS: { value: S }
+    };
+    var mat = new T.ShaderMaterial({ uniforms: U, vertexShader: GLSL_SOMMET, fragmentShader: GLSL_CIEL, depthWrite: false });
+    var mesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; mesh.renderOrder = o.ordre == null ? -3 : o.ordre; scene.add(mesh);
+    var ciel = {
+      mesh: mesh, uniforms: U,
+      placer: function (p) { mesh.scale.set(p.largeur, p.hauteur, 1); mesh.position.set(p.x || 0, p.y || 0, p.z || 0); U.uAspect.value = p.largeur / p.hauteur; return ciel; },
+      /* v (0 en bas du plan, 1 en haut) du haut du dégradé et de l'horizon */
+      cadre: function (vHaut, vHorizon) { U.uHaut.value = vHaut; U.uHorizon.value = vHorizon; return ciel; },
+      lune: function (u, v, rayon) { U.uLune.value.set(u, v); if (rayon) U.uRayon.value = rayon; return ciel; },
+      /* phase de la lune : direction de la lumière [x, y, z] ; 'croissant' (premier croissant du soir), 'quartier', 'pleine' ; halo 0..1 */
+      phase: function (p, halo) { var P = { croissant: [0.18, -0.85, -0.5], quartier: [-1, -0.1, 0.05], pleine: [-0.2, 0.1, 1] }; U.uLuneDir.value.fromArray(P[p] || p); if (halo != null) U.uLuneHalo.value = halo; return ciel; },
+      nuages: function (q, r) { if (q != null) U.uNuages.value = q; r = r || {}; if (r.bande != null) U.uBande.value = r.bande; if (r.epaisseur != null) U.uEpais.value = r.epaisseur; if (r.vent != null) U.uVent.value = r.vent; return ciel; },
+      eclair: function (couleur, force, u, v) { eclairC.set(couleur); eclairF = Math.min(1.2, Math.max(eclairF, force == null ? 1 : force)); if (u != null) U.uEclairPos.value.set(u, v); return ciel; },
+      maj: function (dt) { if (mort) return; U.uT.value += dt || 0.016; eclairF *= Math.pow(0.03, dt || 0.016); U.uEclair.value.copy(eclairC).multiplyScalar(Math.min(2.5, eclairF)); },
+      detruire: function () { if (mort) return; mort = true; scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); }
+    };
+    this._vie.restore(function () { ciel.detruire(); });
+    return ciel;
+  };
+
+  /* ======================================================================
+   * 10. SUPER-RÉSOLUTION 3D (v4.4 « Nèt ») : pour les jeux three.js
+   *    Le principe du DLSS des cartes graphiques (et de la super-résolution d'Unreal Engine), adapté au web :
+   *    le jeu dessine MOINS de pixels, en décalant très légèrement la caméra à chaque image ;
+   *    le moteur additionne les images successives pour reconstruire une image pleine définition,
+   *    puis lui redonne du piqué. Résultat : image plus nette, contours lisses, jeu plus fluide.
+   *    fx.superRes3d({ THREE, renderer, composer, camera }) ajoute ses deux passes au compositeur du jeu.
+   *    Il remplace la passe d'anticrénelage (SMAA, FXAA) : ne pas en ajouter.
+   * ==================================================================== */
+  var SR_ECHELLES = [1, 0.77, 0.67, 0.59, 0.5];
+  var SR_MODES = { natif: 0, ultra: 1, qualite: 2, equilibre: 3, performance: 4 };
+  var SR_NOMS = ['natif', 'ultra', 'qualite', 'equilibre', 'performance'];
+  var GLSL_SR_SOMMET = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  /* accumulation : l'image du moment (petite, décalée) vient compléter l'image déjà reconstruite (grande) */
+  var GLSL_SR_CUMUL = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tCourant, tHistoire; uniform vec2 uTaille, uJit, uSeuil; uniform float uBase, uAttaque, uNeuf, uAlpha;',
+    'float kwL(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
+    'uniform float uHdr;',
+    'vec3 kwT(vec3 c){ return uHdr > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b))) : c; }',
+    'void main(){',
+    '  vec2 uv = vUv + uJit, px = 1.0 / uTaille;',
+    // voisinage complet 3 x 3 de l\'image du moment : moyenne, écart, minimum, maximum
+    '#define KW_V(o) kwT(texture2D(tCourant, uv + (o) * px).rgb)',
+    '  vec3 c = KW_V(vec2(0.0)), a1 = KW_V(vec2(1.0, 0.0)), a2 = KW_V(vec2(-1.0, 0.0)), a3 = KW_V(vec2(0.0, 1.0)), a4 = KW_V(vec2(0.0, -1.0));',
+    '  vec3 d1 = KW_V(vec2(1.0, 1.0)), d2 = KW_V(vec2(-1.0, 1.0)), d3 = KW_V(vec2(1.0, -1.0)), d4 = KW_V(vec2(-1.0, -1.0));',
+    '  vec3 croix = a1 + a2 + a3 + a4, moy5 = (c + croix) * 0.2;',
+    '  vec3 mn = min(min(min(c, a1), min(a2, a3)), min(min(a4, d1), min(min(d2, d3), d4))), mx = max(max(max(c, a1), max(a2, a3)), max(max(a4, d1), max(max(d2, d3), d4)));',
+    '  vec3 m1 = (c + croix + d1 + d2 + d3 + d4) / 9.0, m2 = (c*c + a1*a1 + a2*a2 + a3*a3 + a4*a4 + d1*d1 + d2*d2 + d3*d3 + d4*d4) / 9.0;',
+    '  vec3 sig = sqrt(max(m2 - m1 * m1, 0.0));',
+    '  vec3 bmn = max(mn, m1 - 1.25 * sig), bmx = min(mx, m1 + 1.25 * sig);',   // boîte serrée : supprime croix et traînées autour des étincelles
+    '  vec3 h = texture2D(tHistoire, vUv).rgb;',
+    // a-t-on vraiment bougé ici ? (le simple décalage de caméra ne compte pas)
+    '  float bouge = smoothstep(uSeuil.x, uSeuil.y, abs(kwL(moy5) - kwL(h)) / (kwL(mx) - kwL(mn) + 0.015));',
+    '  float fantome = max(smoothstep(0.02, 0.08, kwL(h) - kwL(mx)), smoothstep(0.02, 0.08, kwL(mn) - kwL(h)));',
+    // immobile : on garde tout le détail accumulé (boîte large) ; en mouvement : boîte serrée
+    '  vec3 hl = clamp(h, mn - 0.02, mx + 0.02), hs = clamp(h, bmn, bmx);',
+    '  h = mix(mix(h, hl, fantome), hs, bouge);',
+    '  vec2 f = fract(uv * uTaille - 0.5), dd = min(f, 1.0 - f);',
+    '  float a = uBase * (0.45 + 1.35 * (1.0 - clamp(length(dd) * 1.6, 0.0, 1.0)));',
+    '  a = mix(a, uAttaque, smoothstep(0.03, 0.25, kwL(c) - kwL(h)));',
+    '  a = max(a, bouge * 0.35);',   // ce qui bouge suit l\'image du moment plus vite
+    '  float k = clamp(max(a, uNeuf), 0.0, 1.0), ca = texture2D(tCourant, uv).a, ha = texture2D(tHistoire, vUv).a;',
+    '  gl_FragColor = vec4(mix(h, c, k), uAlpha > 0.5 ? mix(ha, ca, max(k, max(bouge, 0.5))) : 1.0);',
+    '}'
+  ].join('\n');
+  /* netteté adaptative au contraste : redonne du piqué sans halo ni grain */
+  var GLSL_SR_NET = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tImage; uniform vec2 uPx; uniform float uNettete, uHdr, uAlpha;',
+    'float kwH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'void main(){',
+    '  vec3 e = clamp(texture2D(tImage, vUv).rgb, 0.0, 1.0);',
+    '  vec3 b = clamp(texture2D(tImage, vUv - vec2(0.0, uPx.y)).rgb, 0.0, 1.0), d = clamp(texture2D(tImage, vUv - vec2(uPx.x, 0.0)).rgb, 0.0, 1.0);',
+    '  vec3 f = clamp(texture2D(tImage, vUv + vec2(uPx.x, 0.0)).rgb, 0.0, 1.0), h = clamp(texture2D(tImage, vUv + vec2(0.0, uPx.y)).rgb, 0.0, 1.0);',
+    '  vec3 mn4 = min(min(b, d), min(f, h)), mx4 = max(max(b, d), max(f, h));',
+    '  vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-4), hitMax = (1.0 - max(mx4, e)) / (4.0 * mn4 - 4.0 - 1e-4);',
+    '  vec3 lobeRGB = max(-hitMin, hitMax);',
+    '  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * uNettete * (1.0 - 0.7 * smoothstep(0.6, 0.95, max(e.r, max(e.g, e.b))));',
+    '  vec3 col = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);',
+    '  if (uHdr > 0.5) { col = max(col, 0.0); col = col / max(1.0 - max(col.r, max(col.g, col.b)), 0.002); }',   // retour à l\'image HDR (le bloom et la mise en tons viennent après)
+    '  else col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  gl_FragColor = vec4(col, uAlpha > 0.5 ? texture2D(tImage, vUv).a : 1.0);',
+    '}'
+  ].join('\n');
+  function srHalton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+
+  Directeur.prototype.superRes3d = function (o) {
+    o = o || {}; var T = o.THREE, rd = o.renderer, comp = o.composer, cam = o.camera, self = this;
+    if (!T || !rd || !comp || !cam) throw new Error('KwFX.superRes3d : il faut THREE, renderer, composer et camera');
+    var pr = profil(), mobile = pr.mobile || pr.tablette, mort = false;
+    var sortieMax = o.ratioMax || 2.5, bride = 9, sortie = 1, idx = 2, depart = 2, mode = 'auto', actif = true;
+    var nettete = o.nettete == null ? 0.55 : o.nettete, ipsCible = o.ips || 60;
+    var Wc = 0, Hc = 0, image = 0, neuf = 1, jx = 0, jy = 0;
+    var tI = new T.Vector2(1, 1), tS = new T.Vector2(1, 1);
+    var typeH = T.HalfFloatType; try { if (comp.renderTarget1 && comp.renderTarget1.texture) typeH = comp.renderTarget1.texture.type; } catch (e) {}
+    var optH = { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+    var hA = new T.WebGLRenderTarget(4, 4, optH), hB = new T.WebGLRenderTarget(4, 4, optH);
+    var Uc = { tCourant: { value: null }, tHistoire: { value: null }, uTaille: { value: new T.Vector2(1, 1) }, uJit: { value: new T.Vector2(0, 0) }, uBase: { value: o.memoire == null ? 0.1 : o.memoire }, uAttaque: { value: 0.85 }, uNeuf: { value: 1 }, uHdr: { value: 0 }, uSeuil: { value: new T.Vector2(0.45, 1.2) } , uAlpha: { value: o.alpha ? 1 : 0 } };
+    var Un = { tImage: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uNettete: { value: nettete }, uHdr: { value: 0 }, uAlpha: { value: o.alpha ? 1 : 0 } };
+    var optM = { depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false };
+    var matC = new T.ShaderMaterial({ uniforms: Uc, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_CUMUL, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var matN = new T.ShaderMaterial({ uniforms: Un, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_NET, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var sceneQ = new T.Scene(), camQ = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2), matC); quad.frustumCulled = false; sceneQ.add(quad);
+    /* adaptation : on mesure la fluidité et on règle seul le nombre de pixels dessinés */
+    var tPrec = 0, somme = 0, nb = 0, mauvais = 0, bons = 0, attente = 10, plancher = 99, ipsNiv = [], verif = false, depuisMontee = 99, ips = 0;
+
+    function echelle() { return actif ? SR_ECHELLES[idx] : 1; }
+    function choisir() {
+      bride = 9; sortie = Math.min(global.devicePixelRatio || 1, sortieMax);
+      actif = mode !== 'coupe';
+      depart = SR_MODES[mode] != null ? SR_MODES[mode] : 0;   // Auto : pleine définition lissée ; le moteur ne baisse la définition que si le jeu ralentit
+      idx = depart; mauvais = bons = 0; attente = 10; plancher = 99; ipsNiv = []; verif = false;
+    }
+    function appliquer() {
+      if (!Wc || mort) return;
+      if (rd.getPixelRatio() !== sortie) rd.setPixelRatio(sortie);
+      rd.setSize(Wc, Hc, false);
+      comp.setPixelRatio(calques ? sortie : sortie * echelle()); comp.setSize(Wc, Hc);
+    }
+    function mesurer() {
+      var t = global.performance.now(), d = t - tPrec; tPrec = t;
+      if (!(d > 0 && d < 100)) return;
+      somme += d; nb++; if (nb < 90) return;
+      var moy = somme / nb, cible = 1000 / ipsCible; somme = nb = 0; ips = Math.round(1000 / moy); depuisMontee++;
+      if (mode !== 'auto' || !actif) return;
+      // si baisser la définition n'a rien fait gagner (appareil limité ailleurs), on revient et on s'arrête là
+      ipsNiv[idx] = ips;
+      if (idx > 0 && ipsNiv[idx - 1] && ips < ipsNiv[idx - 1] * 1.04 && verif) { verif = false; plancher = idx - 1; idx--; appliquer(); return; }
+      verif = false;
+      if (moy > cible * 1.22) {
+        bons = 0; if (++mauvais < 2) return; mauvais = 0;
+        if (depuisMontee < 5) attente = Math.min(80, attente * 2);   // la dernière montée était de trop : on attendra plus longtemps
+        if (idx >= plancher) return;
+        if (idx < SR_ECHELLES.length - 1 && sortie * SR_ECHELLES[idx + 1] >= 1) { idx++; verif = true; appliquer(); }
+        else if (sortie > 1.5) { bride = sortie = Math.max(1.5, sortie - 0.5); while (idx > 0 && sortie * SR_ECHELLES[idx] < 1) idx--; appliquer(); }
+        else if (idx < SR_ECHELLES.length - 1) { idx++; verif = true; appliquer(); }
+      } else {
+        mauvais = 0; bons = moy < cible * 1.08 ? bons + 1 : 0;
+        if (bons >= attente && idx > depart) { idx--; bons = 0; depuisMontee = 0; appliquer(); }
+      }
+    }
+    /* première passe : décale la caméra d'une fraction de pixel, différente à chaque image */
+    var passeDecalage = {
+      enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-decalage',
+      setSize: function () {}, dispose: function () {},
+      render: function () {
+        if (!actif || mort) { jx = jy = 0; return; }
+        image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5;
+        cam.setViewOffset(tI.x, tI.y, jx, jy, tI.x, tI.y);
+      }
+    };
+    /* dernière passe : reconstruit l'image en pleine définition, puis lui redonne du piqué */
+    var passeFinale = {
+      enabled: true, needsSwap: true, clear: false, renderToScreen: false, kwfx: 'superRes-finale',
+      setSize: function (w, h) { tI.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+      dispose: function () {},
+      render: function (r, ecriture, lecture) {
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();   // la caméra est rendue au jeu, bien droite
+        var jx0 = jx, jy0 = jy; jx = jy = 0;
+        r.getDrawingBufferSize(tS);
+        if (hA.width !== tS.x || hA.height !== tS.y) { hA.setSize(tS.x, tS.y); hB.setSize(tS.x, tS.y); neuf = 1; }
+        var av = r.autoClear; r.autoClear = false;
+        Uc.tCourant.value = lecture.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lecture.width, lecture.height);
+        Uc.uJit.value.set(-jx0 / lecture.width, jy0 / lecture.height); Uc.uNeuf.value = actif ? neuf : 1;
+        quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+        Un.tImage.value = hB.texture; Un.uPx.value.set(1 / tS.x, 1 / tS.y); Un.uNettete.value = actif ? nettete : 0;
+        quad.material = matN; r.setRenderTarget(this.renderToScreen ? null : ecriture); r.render(sceneQ, camQ);
+        r.autoClear = av;
+        var tmp = hA; hA = hB; hB = tmp; neuf = 0;
+        mesurer();
+      }
+    };
+    /* mode « calques nets » (option pleineDef) : la scène est dessinée en basse définition et reconstruite AVANT le bloom,
+       puis les objets listés (étincelles, fumée, particules rapides) sont dessinés en pleine définition par-dessus.
+       Comme dans les grands moteurs : les particules ne passent pas par la reconstruction, elles restent rondes et nettes. */
+    var calques = o.pleineDef && o.pleineDef.length ? o.pleineDef : null, rp = o.renderPass || null, sceneJ = o.scene || (rp && rp.scene);
+    var COUCHE = 31, cibleBasse = null;
+    if (calques) {
+      if (!sceneJ) throw new Error('KwFX.superRes3d : avec pleineDef, il faut scene (ou renderPass)');
+      calques.forEach(function (ob) { ob.traverse(function (n) { n.layers.set(COUCHE); }); });
+      cam.layers.enable(0); cam.layers.disable(COUCHE);
+      cibleBasse = new T.WebGLRenderTarget(4, 4, { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
+      Uc.uHdr.value = 1; Un.uHdr.value = 1;
+      if (rp) rp.enabled = false;
+      var passeScene = {
+        enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-scene',
+        setSize: function (w, h) { tS.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+        dispose: function () {},
+        render: function (r, ecriture, lecture) {
+          if (mort) return;
+          if (!actif) {   // super-résolution coupée : rendu direct, aucun surcoût
+            var av0 = r.autoClear; r.autoClear = false; var mk0 = cam.layers.mask; cam.layers.enableAll();
+            r.setRenderTarget(lecture); r.clear(); r.render(sceneJ, cam); cam.layers.mask = mk0; r.autoClear = av0;
+            tI.set(lecture.width, lecture.height); jx = jy = 0; neuf = 1; mesurer(); return;
+          }
+          var e = echelle(), lw = Math.max(2, Math.round(lecture.width * e)), lh = Math.max(2, Math.round(lecture.height * e));
+          tI.set(lw, lh);
+          if (cibleBasse.width !== lw || cibleBasse.height !== lh) { cibleBasse.setSize(lw, lh); neuf = 1; }
+          if (hA.width !== lecture.width || hA.height !== lecture.height) { hA.setSize(lecture.width, lecture.height); hB.setSize(lecture.width, lecture.height); neuf = 1; }
+          var av = r.autoClear, cc = r.getClearAlpha(); r.autoClear = false;
+          if (actif) { image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5; cam.setViewOffset(lw, lh, jx, jy, lw, lh); } else jx = jy = 0;
+          var mk = cam.layers.mask; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.setRenderTarget(cibleBasse); r.clear(); r.render(sceneJ, cam);
+          if (cam.view && cam.view.enabled) cam.clearViewOffset();
+          // reconstruction en pleine définition (image HDR), puis piqué, écrite là où la scène est attendue
+          Uc.tCourant.value = cibleBasse.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lw, lh);
+          Uc.uJit.value.set(-jx / lw, jy / lh); Uc.uNeuf.value = actif ? neuf : 1;
+          quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+          Un.tImage.value = hB.texture; Un.uPx.value.set(1 / lecture.width, 1 / lecture.height); Un.uNettete.value = actif ? nettete : 0;
+          quad.material = matN; r.setRenderTarget(lecture); r.render(sceneQ, camQ);
+          // les calques nets, en pleine définition
+          r.clearDepth(); cam.layers.set(COUCHE); r.render(sceneJ, cam); cam.layers.mask = mk; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.autoClear = av;
+          var tmp = hA; hA = hB; hB = tmp; neuf = 0; jx = jy = 0;
+          mesurer();
+        }
+      };
+      var iRp = rp ? comp.passes.indexOf(rp) : -1;
+      comp.insertPass(passeScene, iRp >= 0 ? iRp + 1 : 0);
+      passeDecalage.enabled = false; passeFinale.enabled = false;
+    }
+    comp.insertPass(passeDecalage, 0); comp.addPass(passeFinale);
+    if (calques) { passeFinale.enabled = false; passeDecalage.enabled = false; }
+    var calquesVisibles = function (oui) { if (calques) calques.forEach(function (ob) { ob.traverse(function (n) { if (oui) n.layers.enableAll(); else n.layers.set(COUCHE); }); }); };
+
+    var sr = {
+      passes: [passeDecalage, passeFinale], uniformes: Uc,
+      /* à appeler quand la fenêtre change de taille, à la place de renderer.setSize et composer.setSize */
+      taille: function (w, h) { Wc = w; Hc = h; sortie = Math.min(global.devicePixelRatio || 1, sortieMax, bride); appliquer(); return sr; },
+      /* nombre de pixels réellement dessinés par pixel d'écran (pour la taille des particules en points) */
+      ratio: function () { return calques ? sortie : sortie * echelle(); },
+      /* les calques nets sont visibles de toutes les caméras (reflets dans la mer) le temps d'un rendu annexe */
+      calquesVisibles: calquesVisibles,
+      echelle: echelle,
+      /* décalage de caméra de l'image en cours, en pixels dessinés (pour les effets calculés en coordonnées d'écran) */
+      decalage: function () { return { x: jx, y: jy }; },
+      /* mode : 'auto' (le moteur choisit et s'adapte), 'natif', 'ultra', 'qualite', 'equilibre', 'performance', 'coupe' */
+      regler: function (r) {
+        r = r || {};
+        if (r.nettete != null) nettete = borne(r.nettete, 0, 1);
+        if (r.memoire != null) Uc.uBase.value = borne(r.memoire, 0.04, 1);
+        if (r.ratioMax != null) { sortieMax = r.ratioMax; choisir(); neuf = 1; appliquer(); }
+        if (r.mode != null && r.mode !== mode && (r.mode === 'auto' || r.mode === 'coupe' || SR_MODES[r.mode] != null)) { mode = r.mode; choisir(); neuf = 1; appliquer(); }
+        return sr;
+      },
+      etat: function () { return { actif: actif, mode: mode, qualite: actif ? SR_NOMS[idx] : 'coupe', echelle: echelle(), ratioEcran: sortie, ratioDessin: Math.round(sortie * echelle() * 100) / 100, dessin: [tI.x, tI.y], ecran: [tS.x, tS.y], calquesNets: !!calques, pixelsEconomises: Math.round((1 - echelle() * echelle()) * 100), ips: ips, nettete: nettete }; },
+      detruire: function () {
+        if (mort) return; mort = true; comp.removePass(passeDecalage); comp.removePass(passeFinale); if (calques) { comp.removePass(passeScene); if (rp) rp.enabled = true; calquesVisibles(true); cibleBasse.dispose(); }
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();
+        hA.dispose(); hB.dispose(); matC.dispose(); matN.dispose(); quad.geometry.dispose(); if (self._sr === sr) self._sr = null;
+      }
+    };
+    mode = o.mode === 'coupe' || o.mode === 'auto' || SR_MODES[o.mode] != null ? o.mode : 'auto'; choisir();
+    this._sr = sr;
+    this._vie.restore(function () { sr.detruire(); });
+    return sr;
+  };
+
+  /* v4.3 : la sonothèque, consultable sans lancer de jeu */
+  KwFX.sonotheque = {
+    liste: function (q) { return listeSons(q); },
+    chercher: function (texte, q) { q = q || {}; var r = {}; for (var k in q) r[k] = q[k]; r.texte = texte; return listeSons(r); },
+    fiche: function (id) { var k = ficheSon(id); return k ? listeSons({}).filter(function (e) { return e.id === k; })[0] : null; },
+    categories: function () { var c = sonotheque().categories || {}, r = {}; for (var k in c) r[k] = c[k]; return r; },
+    groupes: function () { var c = sonotheque().groupes || {}, r = {}; for (var k in c) r[k] = c[k]; return r; },
+    url: function (id, base) { var c = sonotheque(), k = ficheSon(id); if (!k) return null; var b = base == null ? (c.base || '') : base; return (b ? String(b).replace(/\/?$/, '/') : '') + c.sons[k].f; },
+    definir: function (catalogue) { SONOTHEQUE = catalogue || null; return KwFX.sonotheque; },
+    nombre: function () { return Object.keys(sonotheque().sons).length; }
   };
   global.KwFX = KwFX;
 })(typeof window !== 'undefined' ? window : this);

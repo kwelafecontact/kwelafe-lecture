@@ -15,7 +15,7 @@ function charger(): Promise<void> {
   if (!chargement) {
     chargement = new Promise((ok) => {
       const s = document.createElement("script");
-      s.src = "/jeux-3d/commun/kwelafe-fx.js";
+      s.src = "/jeux-3d/commun/kwelafe-fx.js?v=45";
       s.async = true;
       s.onload = () => ok();
       s.onerror = () => ok();
