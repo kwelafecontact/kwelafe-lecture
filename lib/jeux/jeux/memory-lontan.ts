@@ -5,7 +5,10 @@ import { Memory, MODES_MEMORY, type OptsMemory } from "./memory-pei";
 import D from "../serie2/donnees";
 
 const IDS = D.objets.map((o) => o.id);
-const nom = (id: string) => D.objets.find((o) => o.id === id)?.nom;
+const LETCHI = "letchi";
+/** Aux niveaux 5, 10, 15 et 20, une paire de letchis est cachée : la trouver gagne le niveau. */
+const avecLetchi = (n: number) => n % 5 === 0;
+const nom = (id: string) => (id === LETCHI ? "Le letchi" : D.objets.find((o) => o.id === id)?.nom);
 const maj1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Petite phrase affichée sous le nom de l'objet (elle se lit après le nom : « Le réchaud : à pétrole et à gaz »). */
 const PRECIS: Record<string, string> = {
@@ -13,6 +16,7 @@ const PRECIS: Record<string, string> = {
   "obj-vesel": "Meuble de la salle", "obj-larmoir": "L'armoire", "obj-shezgol": "Paillée à la main", "obj-fotey": "Créole, en rotin",
   "obj-gerido": "Petite table, avec la sellette", "obj-radio": "À lampes", "obj-tele": "Arrivé en 1964", "obj-lanp": "À pétrole",
   "obj-ferblan": "Seau du porteur d'eau", "obj-fer": "À repasser, en fonte", "obj-bertel": "Sac tressé en vacoa", "obj-tant": "Panier en vacoa",
+  [LETCHI]: "Paire trouvée : niveau gagné !",
 };
 const fiche = (id: string) => { const f = PRECIS[id] ?? D.objets.find((o) => o.id === id)?.fr; return f ? maj1(f) : undefined; };
 
@@ -66,22 +70,23 @@ const def: DefJeu = {
   decor: { lieu: "kaz", heure: "soir" }, themeFx: "lontan",
   nuit: (mode) => (mode === "probleme" ? 0.72 : 0.12),
   theme: THEMES.marche,
-  images: Object.fromEntries(IDS.map((id) => [id, `/jeux/lontan/${id}.webp`])),
+  images: { ...Object.fromEntries(IDS.map((id) => [id, `/jeux/lontan/${id}.webp`])), [LETCHI]: "/jeux/fruits/letchi-or.webp" },
   creer: (c, n) => {
-    const piece = pieceDe(n), pool = poolDe(n);
-    const couples = n >= 8 ? JUMEAUX.filter((g) => g.every((id) => pool.includes(id))) : [];
+    const piece = pieceDe(n), objets = poolDe(n), lt = avecLetchi(n), pool = lt ? [...objets, LETCHI] : objets;
+    const couples = n >= 8 && !lt ? JUMEAUX.filter((g) => g.every((id) => pool.includes(id))) : [];
     const opts: OptsMemory = {
       paires: pairesDe(n, c.mode === "probleme"),
-      imposes: couples.length ? couples[Math.floor(c.rnd() * couples.length)] : [],
-      dos: "vacoa",
+      imposes: lt ? [LETCHI] : couples.length ? couples[Math.floor(c.rnd() * couples.length)] : [],
+      dos: "volcan", habillage: "lontan", apercu: 1.2,
+      gagnante: lt ? LETCHI : undefined,
       etiquette: piece.nom,
-      intro: INTROS[n],
+      intro: lt ? "Niveau spécial : une paire de letchis dorés se cache. Trouve-la pour gagner !" : INTROS[n],
       dorees: n >= 16 ? 2 : n >= 4 ? 1 : 0,
       eclair: n >= 12,
       info: fiche,
       fin: (ids) => ({
-        lignes: n === piece.fin ? [n === 20 ? "🏡 Ta kaz est entièrement meublée !" : `${piece.emoji} ${piece.nom} : pièce complète !`] : undefined,
-        savoir: { titre: "Dans ta kaz", texte: ids.slice(0, 3).map((id) => `${nom(id)} : ${(fiche(id) || "").toLowerCase()}.`).join(" ") },
+        lignes: lt ? ["Paire de letchis trouvée : niveau gagné !"] : n === piece.fin ? [n === 20 ? "🏡 Ta kaz est entièrement meublée !" : `${piece.emoji} ${piece.nom} : pièce complète !`] : undefined,
+        savoir: ids.some((id) => id !== LETCHI) ? { titre: "Dans ta kaz", texte: ids.filter((id) => id !== LETCHI).slice(0, 3).map((id) => `${nom(id)} : ${(fiche(id) || "").toLowerCase()}.`).join(" ") } : undefined,
       }),
     };
     return new Memory(c, n, pool, nom, 12, opts);
