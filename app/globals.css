@@ -2337,3 +2337,5 @@ textarea.cn-papier:focus { box-shadow: inset 0 0 0 3px var(--lave); }
 .encart-jeux .ee-emoji{flex:0 0 auto}
 /* Le titre de la zone « Les livres », plus haut que les sous-titres de rayon. */
 .bloc-editorial.avec-lien h2{font-size:30px}
+
+.bienvenue .logo.logo-studio{background:#fff}

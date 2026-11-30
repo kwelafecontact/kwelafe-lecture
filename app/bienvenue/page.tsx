@@ -10,7 +10,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
       <main className="bienvenue">
         <div className="bv-carte">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div className="logo"><img src="/logo-kw-rond.webp" alt="" /></div>
+          <div className="logo logo-studio"><img src="/studio-logo.png" alt="" /></div>
           <h1>Kwélafé Studio</h1>
           <p className="devise">Les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants.</p>
           <div className="actions">
