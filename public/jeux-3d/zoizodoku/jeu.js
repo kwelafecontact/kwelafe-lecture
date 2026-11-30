@@ -61,20 +61,26 @@ const textures = OISEAUX.map(o => portrait(o));
 const imagesPalette = textures.map(t => t.userData.canvas.toDataURL());
 function chargerImage(src) { return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
 // Jeton illustré : le support (anneau de bois sculpté) + une teinte douce propre à l'oiseau + son illustration, rognée dans le disque
+// Couleur de fond propre à chaque espèce : on reconnaît l'oiseau d'un coup d'œil, même de loin
+const COULEURS_JETON = { tectec: ['#3fc3d4', '#1f8fa3'], zoizoblan: ['#f06aa0', '#c43b78'], oiseauvert: ['#9a6ae0', '#6a3fb5'], merlepays: ['#f6cc3a', '#d9a010'], tuittuit: ['#f5923a', '#d9661a'], papangue: ['#86d25a', '#4f9e32'] };
 function dessinerJeton(i, support, oiseau) {
   const cv = textures[i].userData.canvas, c = cv.getContext('2d'), W = cv.width, o = OISEAUX[i];
+  const [c1, c2] = COULEURS_JETON[o.id];
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, W, W);
-  if (support) c.drawImage(support, 0, 0, W, W);
-  else { c.fillStyle = '#e9d9b8'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); }
-  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.45, 0, 7); c.clip();
-  c.globalAlpha = 0.28; c.fillStyle = '#fff6e2'; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
+  const m = W * 0.03, R = W * 0.2;
+  c.beginPath(); c.roundRect(m, m, W - 2 * m, W - 2 * m, R);
+  const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  c.fillStyle = g; c.fill();
+  c.lineWidth = W * 0.035; c.strokeStyle = '#fffaf0'; c.stroke();
   if (oiseau) {
-    const k = Math.min(W * 0.98 / oiseau.width, W * 0.98 / oiseau.height);
+    const k = Math.min(W * 0.9 / oiseau.width, W * 0.9 / oiseau.height);
     const w = oiseau.width * k, h = oiseau.height * k;
-    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2 + W * 0.02, w, h);
+    c.save(); c.shadowColor = '#ffffff'; c.shadowBlur = W * 0.05;
+    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2, w, h);
+    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2, w, h);
+    c.restore();
   }
-  c.restore();
   textures[i].needsUpdate = true;
 }
 Promise.all([chargerImage('images/support.png'), ...OISEAUX.map(o => chargerImage(`images/${o.id}.png`))]).then(([support, ...oiseaux]) => {
@@ -183,13 +189,13 @@ function genererPuzzle(indices) {
 
 // ---------- Partie ----------
 let niveau = stock.lire('zoizo-niveau', 1), sol, grille, jetons, choix = null, erreurs, indicesRestants, chrono, fini;
-const geoJeton = new THREE.CylinderGeometry(CASE * 0.36, CASE * 0.36, 0.12, 40);
+const geoJeton = new THREE.CylinderGeometry(CASE * 0.34, CASE * 0.34, 0.12, 24);
 const compter = v => grille.flat().filter(x => x === v).length;
 function poserJeton(c, r, v, donne) {
   const g = new THREE.Group();
   const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0x9a7a52 : 0xc98f55, roughness: 0.55, clearcoat: 0.5 }));
   g.add(base);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.47, 40), new THREE.MeshBasicMaterial({ map: textures[v], toneMapped: false, transparent: true, alphaTest: 0.05 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CASE * 0.96, CASE * 0.96), new THREE.MeshBasicMaterial({ map: textures[v], toneMapped: false, transparent: true, alphaTest: 0.05 }));
   face.rotation.x = -Math.PI / 2; face.position.y = 0.061; g.add(face);
   g.position.copy(posCase(c, r)); g.position.y = 0.2;
   g.userData.valeur = v;
@@ -391,7 +397,7 @@ ui.stat('erreurs', 'Erreurs', '0/3');
 const style = document.createElement('style');
 style.textContent = `.palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(560px,100%)}
 .zo{background:rgba(255,250,236,.95);border:0;border-radius:16px;padding:5px 2px 4px;color:#2b1a0c;font:800 11px/1.05 var(--corps);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
-.zo{position:relative}.zo img{width:min(13vw,58px);height:min(13vw,58px)}.zo:active{transform:translateY(3px)}
+.zo{position:relative}.zo img{width:min(14vw,64px);height:min(14vw,64px)}.zo:active{transform:translateY(3px)}
 .zo .reste{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#2e5a2a;color:#fff;font:800 12px/20px var(--corps);text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .zo.fini{opacity:.45}.zo.fini .reste{background:#8a8a8a}
 .k-indice{position:fixed;z-index:11;right:calc(var(--marge) + 10px);top:calc(max(18px,env(safe-area-inset-top)) + 124px);font:800 14px var(--titre);background:var(--verre);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:999px;min-height:44px;padding:0 16px}`;
