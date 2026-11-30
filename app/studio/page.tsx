@@ -30,6 +30,7 @@ export default async function AccueilStudio() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/studio/logo.png" alt="" width={40} height={40} />
         <b>Kwélafé Studio</b>
+        <Link href="/studio/reglages" className="arcade-reglages" aria-label="Réglages">⚙️ Réglages</Link>
       </div>
 
       <div className="vedettes" aria-label="À la une">
