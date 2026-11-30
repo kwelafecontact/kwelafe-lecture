@@ -263,10 +263,41 @@ export function parcelle(ctx, cs, L, rect, o) {
 // ------------------------------------------------------------- plantes
 const IMG_CACHE = new Map(); let DISPONIBLES = new Set();
 /** Liste des visuels fournis (fichier visuels/liste.json), pour ne pas demander d'images absentes. */
-export function visuelsDisponibles(liste) { DISPONIBLES = new Set(liste || []); IMG_CACHE.clear(); }
+export function visuelsDisponibles(liste) {
+  DISPONIBLES = new Set(liste || []); IMG_CACHE.clear();
+  for (const k of DISPONIBLES) { const m = /^(.+)-(\d\d)$/.exec(k); if (m) chargerEtage(m[1], +m[2]); }   // les stades illustrés sont chargés d'avance
+}
 export function visuelFourni(id, stade, base = './visuels/') {
   const cle = id + '-' + stade; if (!DISPONIBLES.has(cle)) return { ok: false }; if (IMG_CACHE.has(cle)) return IMG_CACHE.get(cle);
   const im = new Image(); im.ok = false; im.onload = () => { im.ok = true; }; im.onerror = () => {}; im.src = base + cle + '.webp'; IMG_CACHE.set(cle, im); return im;
+}
+// ---- Stades illustrés (refonte DA, lot 4) : 10 images par plante, de la graine ou du rejet à la plante adulte ou en production.
+// Fichiers visuels/<culture>-01.webp à -10.webp, manga 2,5D (ElevenLabs), pied de plante sur la même ligne. Listés dans liste.json.
+let SUR_VISUEL = null;
+export function surVisuel(f) { SUR_VISUEL = f; }
+const ETAGES = new Map(), TEINTES = new Map();
+function chargerEtage(id, n) {
+  const cle = id + '-' + String(n).padStart(2, '0'); if (ETAGES.has(cle)) return ETAGES.get(cle);
+  const im = new Image(); im.ok = false; im.onload = () => { im.ok = true; if (SUR_VISUEL) SUR_VISUEL(); }; im.onerror = () => {}; im.src = './visuels/' + cle + '.webp'; ETAGES.set(cle, im); return im;
+}
+/** Quelle image (1 à 10) montrer pour cette plante ? 1 à 8 : la pousse (prog 0 à 1) ; 9 : fleurs ou fruits verts ; 10 : prête à récolter. */
+export function indexEtage(L) {
+  const { c, p, stade } = L, prog = Math.max(0, Math.min(1, p.prog || 0));
+  if (stade === 'mur' || stade === 'tropMur') return 10;
+  if (stade === 'fruitVert') return 9;
+  // songe, lentille, safran : 9 stades de pousse (floraison, gousses ou jaunissement compris) puis la récolte
+  if (c.type === 'unique' && !c.tif) return 1 + Math.min(8, Math.floor(prog * 9));
+  // les autres : stades 1 à 6 = pousse, 7 = boutons, 8 = pleine fleur, 9 = fruits verts, 10 = fruits mûrs
+  if (stade === 'fleur') return c.type === 'continue' ? 7 : 8;
+  if (prog >= 1 && stade === 'adulte' && c.type !== 'arbre' && c.type !== 'continue') return 7;   // liane, bananier : prêt à fleurir
+  return 1 + Math.min(5, Math.floor(prog * 6));
+}
+function etageTeinte(im, lum, cle) {
+  const n = Math.round(lum * 20); if (n >= 20) return im;
+  const k = cle + '|' + n; if (TEINTES.has(k)) return TEINTES.get(k);
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(22,30,58,${(1 - n / 20) * 0.78})`; g.fillRect(0, 0, c.width, c.height);
+  TEINTES.set(k, c); return c;
 }
 const STADE_VISUEL = { terre: 'plantation', jeune: 'jeune', adulte: 'adulte', fleur: 'floraison', fruitVert: 'adulte', mur: 'mur', tropMur: 'mur', mort: 'mort' };
 
@@ -276,6 +307,13 @@ export function plante(ctx, L, x, y, w, o, seed) {
   try { planteInterne(ctx, L, x, y, w, o, seed, r, c, p, stade, lum); } finally { rngCourant = avant; }
 }
 function planteInterne(ctx, L, x, y, w, o, seed, r, c, p, stade, lum) {
+  if (o.visuels && stade !== 'mort' && DISPONIBLES.has(c.id + '-01')) {
+    const n = indexEtage(L), im = chargerEtage(c.id, n);
+    if (im.ok) {
+      const hh = w * 0.92, ww = hh * im.naturalWidth / im.naturalHeight, src = etageTeinte(im, lum, c.id + n);
+      ctx.drawImage(src, x - ww / 2, y - hh * 0.95 + w * 0.07, ww, hh); return;   // le pied de la plante (95 % de la hauteur) pose sur la terre
+    }
+  }
   if (o.visuels) { const im = visuelFourni(c.id, STADE_VISUEL[stade] || 'adulte'); if (im.ok) { const hh = w * 1.4, ww = hh * im.width / im.height; ctx.drawImage(im, x - ww / 2, y - hh + w * 0.1, ww, hh); return; } }
   const vent = o.fixe ? 0 : Math.sin(o.t * 1.6 + seed) * (0.02 + o.vent * 0.06);
   const k = stade === 'terre' ? 0.18 : Math.min(1, 0.25 + (p.prog || 0) * 0.85);   // taille selon la croissance
