@@ -40,6 +40,8 @@
   #coups .main.vide { background:#d8ccb0; filter:grayscale(1); opacity:.6; }
   #coups .main.part { animation:part .4s ease-out; }
   @keyframes part { 50% { transform:scale(1.5) rotate(-20deg); } }
+  /* compteur de letchis précieux (module commun) : sous les défis, à gauche, pour ne plus passer sur le bouton météo */
+  #ltPastille { top:calc(max(10px, env(safe-area-inset-top)) + 108px) !important; left:max(12px, env(safe-area-inset-left)) !important; transform:none !important; }
   #bandeau { position:fixed; z-index:9; left:50%; transform:translateX(-50%); top:calc(max(10px, env(safe-area-inset-top)) + 112px); max-width:min(92vw, 520px); padding:7px 16px; border-radius:14px; font-weight:800; font-size:14px; text-align:center; color:#fff; box-shadow:var(--ombre); }
   #bandeau.orange { background:#e8801a; } #bandeau.rouge { background:#c8282a; } #bandeau.violette { background:#7a2ab0; } #bandeau.sauvegarde { background:#2f7a5a; } #bandeau.pre { background:#c8a020; color:#3a2a00; } #bandeau.info { background:rgba(47,127,176,.92); }
 
