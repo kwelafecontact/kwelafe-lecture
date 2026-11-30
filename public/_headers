@@ -4,3 +4,8 @@
 /polices/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
+
+# Jeux 3D : le navigateur vérifie toujours s'il existe une version plus récente
+# (sinon un ancien jeu.js pouvait rester affiché après une mise à jour).
+/jeux-3d/*
+  Cache-Control: no-cache
