@@ -101,7 +101,7 @@ const especes = ins.especes();
 const ZONE = { centre: [0, 1.3, 0], rayon: 3.2 };
 let id = Q.get('e') || 'papillon', variante = Q.get('v') || null, courant = null, essaim = [], suivi = !Q.has('libre');
 
-const VARS = { papillon: ['phorbanta', 'phorbanta-f', 'monarque', 'citron', 'azur'], abeille: ['doree', 'noire'], sauterelle: ['verte', 'brune'], coccinelle: ['sept-points', 'sulphurea'] };
+const VARS = { papillon: ['phorbanta', 'phorbanta-f', 'monarque', 'citron', 'azur', 'morpho', 'vulcain', 'paon', 'machaon', 'belle'], abeille: ['doree', 'noire'], sauterelle: ['verte', 'brune'], coccinelle: ['sept-points', 'sulphurea'] };
 function optionsDe(i, v) {
   const o = {};
   if (i === 'papillon') { const [vv, s] = (v || 'phorbanta').split('-'); o.variante = vv; o.sexe = s === 'f' ? 'f' : 'm'; }

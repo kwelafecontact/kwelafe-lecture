@@ -187,7 +187,7 @@
 
   /* ------------------------------------------------------------------ peinture des ailes de papillon */
   function peindrePap(variante, sexe, role, face, px, R) {
-    var cmds = role === 'avant' ? CONTOURS.papAvant : (variante === 'queue' ? CONTOURS.papArriereQueue : CONTOURS.papArriere);
+    var cmds = role === 'avant' ? CONTOURS.papAvant : (variante === 'machaon' ? CONTOURS.papArriereQueue : CONTOURS.papArriere);
     var b = bornesCmds(cmds), c = toile(px, px), g = c.getContext('2d'), tr = trToile(b, px, px), hautD = face === 'haut';
     var av = role === 'avant', k = px / 256;
     g.save(); g.beginPath(); appliquer(g, cmds, tr); g.clip();
@@ -198,6 +198,11 @@
       } else fond = hautD ? ['#16121f', '#07060c'] : ['#5b3c22', '#33200f'];
     } else if (variante === 'monarque') fond = hautD ? ['#f0883a', '#c9561a'] : ['#f3b46c', '#d98a3a'];
     else if (variante === 'citron') fond = hautD ? ['#f6ee86', '#e8d94c'] : ['#dfd96e', '#bfb44a'];
+    else if (variante === 'morpho') fond = hautD ? ['#4fa0ff', '#0b3aa8'] : ['#75502e', '#3f2a16'];
+    else if (variante === 'vulcain') fond = hautD ? ['#1f1612', '#0b0706'] : ['#6a5238', '#35291c'];
+    else if (variante === 'paon') fond = hautD ? ['#cf5a1e', '#8d2511'] : ['#33281d', '#16100a'];
+    else if (variante === 'machaon') fond = hautD ? ['#f7e86c', '#e6c82e'] : ['#f3e47e', '#dcc43c'];
+    else if (variante === 'belle') fond = hautD ? ['#f3904f', '#d4611f'] : ['#ecd2aa', '#c2a67c'];
     else fond = hautD ? ['#8cb4f2', '#3e66bd'] : ['#c3c9d3', '#8d96a6'];
     var r0 = tr(0, av ? 0.1 : 0), r1 = tr(1, av ? 0.5 : -0.5);
     var gr = g.createLinearGradient(r0[0], r0[1], r1[0], r1[1]); gr.addColorStop(0, fond[0]); gr.addColorStop(1, fond[1]);
@@ -223,6 +228,34 @@
     } else if (variante === 'citron') {
       if (hautD && av) blob(g, tr, 0.55, 0.45, 0.05, 0.06, '#e19a31', 0.85);
       if (!hautD) { for (var z = 0; z < 5; z++) blob(g, tr, 0.3 + z * 0.12, (av ? 0.4 : -0.35) - z * 0.04, 0.015, 0.02, '#c8c8c0', 0.9); blob(g, tr, 0.58, av ? 0.25 : -0.5, 0.025, 0.03, '#a77637', 0.85); }
+    } else if (variante === 'morpho') {
+      if (hautD) {
+        degrade(g, tr, 0.5, av ? 0.35 : -0.35, 0.55, '#9be4ff', 0.45);
+        if (av) { blob(g, tr, 0.96, 0.72, 0.26, 0.3, '#0a0a16', 0.95); for (var a1 = 0; a1 < 4; a1++) blob(g, tr, 0.9 - a1 * 0.07, 0.8 - a1 * 0.03, 0.018, 0.022, '#e8f2ff', 0.9); }
+        else blob(g, tr, 0.97, -0.45, 0.14, 0.4, '#0a0a16', 0.8);
+      } else { for (var a2 = 0; a2 < 4; a2++) { var ex = 0.35 + a2 * 0.14, ey = (av ? 0.5 : -0.3) - a2 * 0.06; blob(g, tr, ex, ey, 0.05, 0.06, '#e9d29c', 0.95); blob(g, tr, ex, ey, 0.032, 0.04, '#2a1a10', 1); blob(g, tr, ex - 0.008, ey + 0.01, 0.01, 0.012, '#f4efe2', 0.9); } }
+    } else if (variante === 'vulcain') {
+      if (hautD && av) { for (var a3 = 0; a3 < 8; a3++) blob(g, tr, 0.42 + a3 * 0.06, 0.28 + a3 * 0.045, 0.06, 0.07, '#e5301c', 0.95); blob(g, tr, 0.88, 0.76, 0.03, 0.04, '#f6f2e8', 0.95); blob(g, tr, 0.8, 0.8, 0.028, 0.036, '#f6f2e8', 0.95); blob(g, tr, 0.74, 0.7, 0.03, 0.04, '#f6f2e8', 0.95); }
+      else if (hautD) { for (var a4 = 0; a4 < 7; a4++) blob(g, tr, 0.84, -0.04 - a4 * 0.08, 0.07, 0.05, '#e0451d', 0.95); blob(g, tr, 0.6, -0.3, 0.03, 0.03, '#0b0706', 1); blob(g, tr, 0.7, -0.5, 0.03, 0.03, '#0b0706', 1); }
+      else { degrade(g, tr, 0.6, av ? 0.4 : -0.4, 0.5, '#8a7352', 0.5); if (av) for (var a5 = 0; a5 < 6; a5++) blob(g, tr, 0.5 + a5 * 0.07, 0.3 + a5 * 0.05, 0.05, 0.06, '#d7452a', 0.7); }
+    } else if (variante === 'paon') {
+      if (hautD) {
+        var oc = function (x, y, r) { blob(g, tr, x, y, r * 1.25, r * 1.5, '#f0d46a', 0.95); blob(g, tr, x, y, r * 0.95, r * 1.15, '#1f3c94', 1); blob(g, tr, x, y, r * 0.5, r * 0.62, '#0c0c14', 1); blob(g, tr, x - r * 0.15, y + r * 0.15, r * 0.2, r * 0.25, '#7db0ff', 0.9); };
+        if (av) { oc(0.8, 0.58, 0.06); blob(g, tr, 0.95, 0.75, 0.14, 0.16, '#241812', 0.8); } else oc(0.62, -0.36, 0.08);
+        blob(g, tr, av ? 0.97 : 0.95, av ? 0.45 : -0.3, 0.06, av ? 0.45 : 0.4, '#2a1b13', 0.7);
+      } else { degrade(g, tr, 0.6, av ? 0.3 : -0.4, 0.5, '#5a4630', 0.55); }
+    } else if (variante === 'machaon') {
+      if (hautD) {
+        var bars = [0.3, 0.5, 0.7];
+        for (var bi = 0; bi < bars.length; bi++) for (var t = 0; t < 7; t++) blob(g, tr, bars[bi] + (av ? t * 0.025 : 0), av ? 0.08 + t * 0.12 : -0.04 - t * 0.1, 0.04, 0.075, '#15110c', 0.95);
+        if (!av) { for (var u = 0; u < 5; u++) blob(g, tr, 0.64 + u * 0.05, -0.74 + u * 0.02, 0.035, 0.045, '#4f86dc', 0.95); blob(g, tr, 0.5, -0.6, 0.055, 0.065, '#e2661a', 1); blob(g, tr, 0.5, -0.6, 0.03, 0.04, '#15110c', 1); }
+        else for (var w2 = 0; w2 < 6; w2++) blob(g, tr, 0.93, 0.15 + w2 * 0.1, 0.02, 0.03, '#f7ee9a', 0.9);
+      } else { blob(g, tr, 0.45, av ? 0.4 : -0.3, 0.08, 0.1, '#e2661a', 0.55); }
+    } else if (variante === 'belle') {
+      if (hautD) {
+        if (av) { blob(g, tr, 0.95, 0.73, 0.22, 0.27, '#1c130d', 0.95); blob(g, tr, 0.9, 0.78, 0.03, 0.04, '#f8f4ea', 0.95); blob(g, tr, 0.8, 0.72, 0.028, 0.038, '#f8f4ea', 0.95); blob(g, tr, 0.85, 0.62, 0.025, 0.03, '#f8f4ea', 0.95); blob(g, tr, 0.55, 0.38, 0.05, 0.06, '#1c130d', 0.9); blob(g, tr, 0.65, 0.28, 0.04, 0.05, '#1c130d', 0.9); }
+        else for (var a6 = 0; a6 < 4; a6++) blob(g, tr, 0.5 + a6 * 0.1, -0.5 + a6 * 0.02, 0.035, 0.04, '#1c130d', 0.9);
+      } else { if (av) blob(g, tr, 0.9, 0.7, 0.12, 0.16, '#d9c8a4', 0.7); for (var a7 = 0; a7 < 4; a7++) blob(g, tr, 0.45 + a7 * 0.1, av ? 0.3 : -0.45, 0.025, 0.03, '#6a5a44', 0.7); }
     } else {
       if (!hautD) { for (var y = 0; y < 6; y++) { blob(g, tr, 0.28 + y * 0.1, (av ? 0.52 : -0.4) - y * 0.07, 0.03, 0.035, '#f3f3f0', 0.9); blob(g, tr, 0.28 + y * 0.1, (av ? 0.52 : -0.4) - y * 0.07, 0.016, 0.02, '#1a1a1d', 1); } }
       else blob(g, tr, 0.4, av ? 0.3 : -0.3, 0.3, 0.3, '#9fc0ff', 0.25);
@@ -230,7 +263,7 @@
     veinesPap(g, tr, role, variante === 'monarque' && hautD ? '#17120f' : 'rgba(20,12,6,0.9)', 1.1 * k, hautD && variante === 'phorbanta' && sexe !== 'f' ? 0.18 : 0.38);
     ecailles(g, px, px, R, 'rgba(255,255,255,1)', 'rgba(0,0,0,1)', 900 * k);
     /* bord sombre */
-    g.strokeStyle = variante === 'phorbanta' && sexe !== 'f' && hautD ? 'rgba(4,3,8,0.85)' : 'rgba(30,18,10,0.55)'; g.lineWidth = (variante === 'citron' || variante === 'azur') ? 3 * k : 7 * k;
+    g.strokeStyle = variante === 'phorbanta' && sexe !== 'f' && hautD ? 'rgba(4,3,8,0.85)' : 'rgba(30,18,10,0.55)'; g.lineWidth = (variante === 'citron' || variante === 'azur' || variante === 'machaon' || variante === 'belle') ? (variante === 'machaon' ? 9 : 3) * k : 7 * k;
     g.beginPath(); appliquer(g, cmds, tr); g.stroke();
     g.restore();
     return c;
@@ -703,8 +736,8 @@
   /* ---------------------------------------------------------------- PAPILLON */
   ESPECES.papillon = {
     id: 'papillon', nom: 'Papillon', latin: 'Papilio phorbanta (papillon La Pâture) et autres', famille: 'Lépidoptères', type: 'papillon', L: 2.4, h: 0.4, controle: 'a-verifier',
-    fiche: 'Le papillon La Pâture (Papilio phorbanta) est un papillon protégé, propre à La Réunion : le mâle est noir à grandes taches bleues, la femelle brune à taches blanches sur le bord. Variantes : monarque africain, citron, azuré.',
-    variantes: ['phorbanta', 'monarque', 'citron', 'azur'],
+    fiche: 'Le papillon La Pâture (Papilio phorbanta) est un papillon protégé, propre à La Réunion : le mâle est noir à grandes taches bleues, la femelle brune à taches blanches sur le bord. Variantes : monarque africain, citron, azuré, morpho bleu, vulcain, paon du jour, machaon, belle-dame.',
+    variantes: ['phorbanta', 'monarque', 'citron', 'azur', 'morpho', 'vulcain', 'paon', 'machaon', 'belle'],
     vit: 3.2, accel: 2.2, virage: 3.2, bruit: 0.9, fBruit: 0.9, rebond: 0.22, tang: 0.2, fAile: 7.5, ampAile: 0.95, marche: 0.5, foulee: 0.2, levee: 0.12, repos: [4, 9], stationne: 0.9,
     hanches: [[0.1, -0.1, 0.2], [0.11, -0.11, 0.05], [0.1, -0.1, -0.1]],
     pattes: [[0.22, 0.28, 0.2], [0.26, 0.32, 0.22], [0.3, 0.36, 0.24]],
@@ -712,7 +745,7 @@
     batir: function (ins, o, R, M) {
       var T = ins.T, sp = this, s = ins.seg, v = o.variante || 'phorbanta', sexe = o.sexe || 'm';
       var q = ins.q, px = [192, 256, 384][q], cle = 'pap|' + v + '|' + sexe;
-      var cols = { phorbanta: sexe === 'f' ? ['#4a2f18', '#2a1a0c'] : ['#14111c', '#0a0810'], monarque: ['#2a1c10', '#1a1008'], citron: ['#b8b060', '#8a8238'], azur: ['#56688c', '#2d3a58'] }[v];
+      var cols = { phorbanta: sexe === 'f' ? ['#4a2f18', '#2a1a0c'] : ['#14111c', '#0a0810'], monarque: ['#2a1c10', '#1a1008'], citron: ['#b8b060', '#8a8238'], azur: ['#56688c', '#2d3a58'], morpho: ['#3a2a1a', '#22160c'], vulcain: ['#1c1410', '#0e0a08'], paon: ['#4a2a18', '#2a170c'], machaon: ['#2a2410', '#15110a'], belle: ['#6a4a2a', '#3c2812'] }[v];
       var mkWing = function (role, face) {
         var k = cle + '|' + role + '|' + face;
         return ins.mat(k, function () { return new T.MeshStandardMaterial({ map: ins.texDe(k, peindrePap(v, sexe, role, face, px, alea(60 + role.length + (face === 'haut' ? 1 : 2)))), roughness: v === 'phorbanta' && sexe !== 'f' && face === 'haut' ? 0.38 : 0.78, metalness: v === 'phorbanta' && sexe !== 'f' && face === 'haut' ? 0.12 : 0, side: T.FrontSide }); });
@@ -735,9 +768,9 @@
       M.parts.abdomen = new T.Group(); M.parts.abdomen.position.set(0, -0.01, -0.28); M.corps.add(M.parts.abdomen);
       meshe(ins, M.parts.abdomen, ins.geo('pa-ab|' + s, function () { return revolution(T, 1.75, interp([[0, 0.02], [0.08, 0.07], [0.3, 0.115], [0.6, 0.12], [0.9, 0.09], [1, 0.07]]), s, -1.75, 0.95, 1); }), mAb);
       var mdA = [mkWing('avant', 'haut'), mkWing('avant', 'bas')], mdB = [mkWing('arriere', 'haut'), mkWing('arriere', 'bas')];
-      var LA = (v === 'phorbanta' ? 3.3 : v === 'azur' ? 1.7 : 2.8), LB = LA * (v === 'azur' ? 0.9 : 0.82);
+      var LA = ({ phorbanta: 3.3, azur: 1.7, morpho: 3.8, machaon: 3.3, paon: 2.6, vulcain: 2.8, belle: 2.5 }[v] || 2.8), LB = LA * (v === 'azur' ? 0.9 : 0.82);
       ajouterAiles(ins, M, { role: 'avant', contour: 'papAvant', L: LA, pos: [0.1, 0.15, 0.13], camber: 0.07, faces: [{ face: 'haut', mat: mdA[0] }, { face: 'bas', mat: mdA[1] }] });
-      ajouterAiles(ins, M, { role: 'arriere', contour: v === 'phorbanta' ? 'papArriere' : 'papArriere', L: LB, pos: [0.1, 0.14, 0.0], camber: 0.07, faces: [{ face: 'haut', mat: mdB[0] }, { face: 'bas', mat: mdB[1] }] });
+      ajouterAiles(ins, M, { role: 'arriere', contour: v === 'machaon' ? 'papArriereQueue' : 'papArriere', L: LB, pos: [0.1, 0.14, 0.0], camber: 0.07, faces: [{ face: 'haut', mat: mdB[0] }, { face: 'bas', mat: mdB[1] }] });
       pattesStandard(ins, M, sp, mNoir, 0.012, { pli: [[0.6, 1, 0.3], [0.6, 1, 0], [0.5, 1, -0.3]], tarse: [0.4, 1, 0.1] });
       var ma = matOpaque(ins, 'pap-ant', { color: 0x1b1612, roughness: 0.6 });
       M.antennes.push(new Antenne(ins, M.parts.tete, { cote: 1, base: [0.045, 0.1, 0.14], n: 8, l: 0.17, r: 0.008, yaw: 0.28, pitch: 0.9, cour: -0.11, souple: 0.7, massue: true, mat: ma }));
