@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f4a1a;font-family:"B
 .titre{font-family:"Bangers",sans-serif;font-size:clamp(58px,14vw,116px);line-height:.95;letter-spacing:.04em;transform:rotate(-3deg);background:linear-gradient(90deg,#ff3b3b,#ff9a1f,#ffe23a,#5fe04a,#2fb4ff,#b45cff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #123a08) drop-shadow(0 0 22px rgba(255,220,60,.5))}
 .sous{margin-top:12px;font-size:clamp(16px,3.6vw,22px);font-weight:600;text-shadow:0 2px 8px #000}
 .modes{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:22px}
-.btn{pointer-events:auto;border:0;border-radius:999px;padding:13px 28px;font:800 20px/1 "Baloo 2",system-ui,sans-serif;color:#3a1a04;background:linear-gradient(#ffe27a,#ffb21e);box-shadow:0 5px 0 #a8580a,0 10px 22px rgba(0,0,0,.45);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;pointer-events:auto;border:0;border-radius:999px;padding:13px 28px;font:800 20px/1 "Baloo 2",system-ui,sans-serif;color:#3a1a04;background:linear-gradient(#ffe27a,#ffb21e);box-shadow:0 5px 0 #a8580a,0 10px 22px rgba(0,0,0,.45);cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a8580a}
 .btn2{background:linear-gradient(#b8f0ff,#3fb4e6);box-shadow:0 5px 0 #1f6f94,0 10px 22px rgba(0,0,0,.45);color:#0b2a3a}
 .consigne{margin-top:18px;font-size:clamp(15px,3.4vw,19px);font-weight:700;text-shadow:0 2px 8px #000;max-width:520px}
@@ -33,11 +33,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f4a1a;font-family:"B
 @keyframes feu{50%{box-shadow:0 0 24px 7px rgba(255,120,30,.95),inset 0 0 12px rgba(255,220,100,.7)}}
 .liste{display:grid;gap:8px;margin-top:12px;text-align:left}
 .lig{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 12px;font-size:15px;font-weight:600}
-.lig b{color:var(--or)}.lig .btn{padding:8px 16px;font-size:16px;margin-left:auto}
+.lig b{color:var(--or)}.lig .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;font-size:16px;margin-left:auto}
 .fait{font-size:15px;font-weight:600;text-align:left;margin:6px 0;line-height:1.3}
 .fait.vide{opacity:.35}
-#btnSon{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(10,30,5,.75);font-size:26px;z-index:30;color:#fff;pointer-events:auto;cursor:pointer}
-@media (max-height:520px){.titre{font-size:44px;margin-top:6px}.sous,.consigne{display:none}.modes{margin-top:8px;gap:8px}.btn{padding:9px 16px;font-size:16px}.petit{font-size:13px}.lien{margin-top:6px;padding:5px 12px}.voile{max-height:94vh;padding:12px 18px}.gros{font-size:44px!important}}
+#btnSon{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(10,30,5,.75);display:flex;align-items:center;justify-content:center;z-index:30;color:#fff;pointer-events:auto;cursor:pointer}
+#btnSon:focus-visible,.btn:focus-visible{outline:3px solid #FFD84D;outline-offset:2px}
+@media (max-height:520px){.titre{font-size:44px;margin-top:6px}.sous,.consigne{display:none}.modes{margin-top:8px;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;font-size:16px}.petit{font-size:13px}.lien{margin-top:6px;padding:5px 12px}.voile{max-height:94vh;padding:12px 18px}.gros{font-size:44px!important}}
 input[type=range]{width:100%;accent-color:#ffb21e}
 .m1{background:linear-gradient(#bff5a8,#4fbf3a);box-shadow:0 5px 0 #226a14,0 10px 22px rgba(0,0,0,.45);color:#06280a}
 .m2{background:linear-gradient(#ffb09a,#ff4a2a);box-shadow:0 5px 0 #8c1a08,0 10px 22px rgba(0,0,0,.45);color:#fff}
@@ -53,12 +54,12 @@ input[type=range]{width:100%;accent-color:#ffb21e}
   <div class="sous">Fais cascader les fruits péi, vide l'étal du bazar !</div>
   <div class="consigne" id="defiMenu"></div>
   <div class="modes">
-    <button class="btn m1" id="bJouer">🌴 Mi vé zoué trankil</button>
-    <button class="btn m2" id="bDefi">🔥 Mi rode problèm</button>
-    <button class="btn btn2" id="bAtelier">🛒 Étal</button>
-    <button class="btn btn2" id="bDefis">🏅 Défis</button>
-    <button class="btn btn2" id="bCarnet">📖 Carnet</button>
-    <button class="btn btn2" id="bSon">🎚 Son</button>
+    <button class="btn m1" id="bJouer" data-picto="vague">Mi vé zoué trankil</button>
+    <button class="btn m2" id="bDefi" data-picto="flamme">Mi rode problèm</button>
+    <button class="btn btn2" id="bAtelier" data-picto="panier">Étal</button>
+    <button class="btn btn2" id="bDefis" data-picto="etoile">Défis</button>
+    <button class="btn btn2" id="bCarnet" data-picto="livre">Carnet</button>
+    <button class="btn btn2" id="bSon" data-picto="reglages">Réglages</button>
     <button class="btn btn2" id="bCred">© Crédits</button>
   </div>
   <div class="petit" id="pieces"></div>
@@ -81,7 +82,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 
 <div class="ecran cache" id="pause">
   <div class="voile"><div class="gros" style="font-size:60px">PAUSE</div>
-  <div class="modes"><button class="btn" id="bReprendre">▶ Reprendre</button><button class="btn btn2" id="bTermine">Terminer</button><button class="btn btn2" id="bQuitter">Menu</button></div>
+  <div class="modes"><button class="btn" id="bReprendre" data-picto="lecture">Reprendre</button><button class="btn btn2" id="bTermine">Terminer</button><button class="btn btn2" id="bQuitter">Menu</button></div>
   <div class="sav" style="margin-top:14px">Musique<input type="range" id="rMus" min="0" max="100"> Effets<input type="range" id="rFx" min="0" max="100"></div></div>
 </div>
 
@@ -92,7 +93,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
     <div class="sav" id="finSav"></div>
     <div class="petit" id="finDefi"></div>
     <div class="petit" id="finMis"></div>
-    <div class="modes"><button class="btn" id="bRejouer">↻ Rejouer</button><button class="btn btn2" id="bMenu">Menu</button><button class="btn btn2" id="bAtelier2">🛒 Étal</button></div>
+    <div class="modes"><button class="btn" id="bRejouer" data-picto="rejouer">Rejouer</button><button class="btn btn2" id="bMenu">Menu</button><button class="btn btn2" id="bAtelier2">🛒 Étal</button></div>
     <a class="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
   </div>
 </div>
@@ -112,6 +113,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 
 <div class="ecran cache" id="sonP"><div class="voile"><div class="gros" style="font-size:52px">SON</div>
   <div class="sav">Musique<input type="range" id="rMus2" min="0" max="100"> Effets<input type="range" id="rFx2" min="0" max="100"></div>
+  <div class="sav" id="premReg" style="margin-top:14px"></div>
   <div class="modes"><button class="btn" id="bSonFerme">Retour</button></div></div></div>
 <div class="ecran cache" id="cred"><div class="voile"><div class="gros" style="font-size:52px">CRÉDITS</div>
   <div class="fait">• Jeu, code et interface : Kwélafé Production (création originale).</div>
@@ -120,7 +122,8 @@ input[type=range]{width:100%;accent-color:#ffb21e}
   <div class="fait">• PixiJS et pixi-filters : licence MIT. Police Bangers : SIL OFL 1.1. Police Baloo 2 : SIL OFL 1.1.</div>
   <div class="fait">• Faits du carnet : repères sur les fruits de La Réunion, reformulés par Kwélafé.</div>
   <div class="modes"><button class="btn" id="bCredFerme">Retour</button></div></div></div>
-<button id="btnSon" aria-label="Son">🔊</button>
+<script>document.addEventListener("DOMContentLoaded",function(){KwPremium.appliquer();});</script>
+<button id="btnSon" aria-label="Couper le son" aria-pressed="false"></button>
 <div class="ecran cache" id="carnet">
   <div class="voile"><div class="gros" style="font-size:52px">CARNET</div>
   <div class="petit" id="caCompte"></div><div id="caListe"></div>
@@ -128,6 +131,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 </div>
 
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../commun/premium.js?v=1"></script>
 <script src="../commun/kwelafe-fx-441.js?v=1"></script>
 <script src="../commun/pixi.min.js"></script>
 <script src="../commun/pixi-filters.js"></script>
@@ -156,7 +160,7 @@ const hsv=(h,s=.85,v=1)=>{h=((h%360)+360)%360/60;const i=Math.floor(h),f=h-i,p=v
 const hsvS=(h)=>"#"+hsv(h).toString(16).padStart(6,"0");
 /* ---------- KwFX : le directeur d'effets (jus aux couleurs du fruit, onomatopées, ralenti, impacts) ---------- */
 const fx=window.KwFX?KwFX.init({theme:"fruits",public:"enfant",manga:1,mode:"probleme",support:"web",jeu:"cascade-pei",
-  complement:true,secousses:false,bonusRares:false,collection:false,sons:false,messages:false,echelleMessages:.8,dprMax:Math.min(2,innerWidth<700?1.5:2)}):null;
+  complement:true,secousses:false,bonusRares:false,collection:false,sons:false,messages:false,echelleMessages:.8,dprMax:KwPremium.dpr(Math.min(2,innerWidth<700?1.5:2)),reduireAnimations:!KwPremium.animations()}):null;
 if(fx&&fx.calque)fx.calque.style.zIndex="5";
 let fxBudget=0,onoT=0;
 const hexS=c=>"#"+(c>>>0).toString(16).padStart(6,"0").slice(-6);
@@ -395,12 +399,12 @@ function pluieSon(on){ // ambiance de fond selon la météo : jour, pluie ou ora
   if(!pluieA||pluieF!==m[0]){if(pluieA)pluieA.pause();pluieA=new Audio("sons/"+m[0]+".mp3"+V);pluieA.loop=true;pluieF=m[0];}
   pluieA.volume=Math.min(1,m[1]*S.vf);pluieA.play().catch(()=>{});
 }
-function majVol(){if(musCur)musCur.volume=musVol();if(pluieA)pluieA.volume=S.mute?0:Math.min(1,(AMB[G&&G.meteo?G.meteo.id:"soleil"][1])*S.vf);$("btnSon").textContent=S.mute?"🔇":"🔊";["rMus","rMus2"].forEach(i=>$(i).value=Math.round(S.vm*100));["rFx","rFx2"].forEach(i=>$(i).value=Math.round(S.vf*100));}
+function majVol(){if(musCur)musCur.volume=musVol();if(pluieA)pluieA.volume=S.mute?0:Math.min(1,(AMB[G&&G.meteo?G.meteo.id:"soleil"][1])*S.vf);$("btnSon").innerHTML=KwPremium.picto(S.mute?"sonCoupe":"son",28);$("btnSon").setAttribute("aria-pressed",S.mute?"true":"false");$("btnSon").setAttribute("aria-label",S.mute?"Activer le son":"Couper le son");["rMus","rMus2"].forEach(i=>$(i).value=Math.round(S.vm*100));["rFx","rFx2"].forEach(i=>$(i).value=Math.round(S.vf*100));}
 
 /* ---------- Mise en page ---------- */
 let W,H,DPR,CT=0,CELL=50,OX=0,OY=0,tmrOn=false;
 function resize(){
-  DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;if(app)app.renderer.resize(W,H,DPR);
+  DPR=KwPremium.dpr(Math.min(2,devicePixelRatio||1));W=innerWidth;H=innerHeight;if(app)app.renderer.resize(W,H,DPR);
   const lp=document.getElementById("ltPastille");CT=Math.max(78,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+64)+(lp&&lp.classList.contains("on")?44:0);
   const court=H<520;if(court)CT=Math.max(44,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+40);
   const top=CT+(court?110:164)+(tmrOn&&!court?20:0),bas=H-(court?62:96);
@@ -872,7 +876,7 @@ function feuArtifice(){G.fw=1.8;sfx("petales",.7);sfx("montee",.5,.9);}
 function fxBeam(horiz,c,r,col){sfx("whoosh",.7);const x=OX+(c+.5)*CELL,y=OY+(r+.5)*CELL,bw=CELL*NB,bh=CELL*NR;EV("rayon",{horiz,x,y,cx:OX+bw/2,cy:OY+bh/2,len:horiz?bw+8:bh,x0:OX,x1:OX+bw,y0:OY,y1:OY+bh,u:CELL});}
 function secoue(v){G.shake=Math.max(G.shake,v);}
 function pop(txt,x,y,col="#fff",s=26){G.pops.push({txt,x,y,t:0,col,s});}
-function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+function vib(p){KwPremium.vibrer(p);}
 
 /* ---------- Entrées ---------- */
 function celluleSous(x,y){const c=Math.floor((x-OX)/CELL),r=Math.floor((y-OY)/CELL);return c>=0&&c<NB&&r>=0&&r<NR?[c,r]:null;}
@@ -1304,6 +1308,10 @@ $("bAtFerme").onclick=()=>$("atelier").classList.add("cache");
 $("bCaFerme").onclick=()=>$("carnet").classList.add("cache");
 $("bReprendre").onclick=()=>pause(false);
 $("bTermine").onclick=()=>{$("pause").classList.add("cache");finJeu();};
+(function(){const c=$("premReg");let h='<label style="display:block;margin:8px 0">Qualité de l\'image <select id="rProf" style="min-height:44px;font-size:18px;border-radius:12px;padding:0 10px">'+KwPremium.profils.map(p=>'<option value="'+p[0]+'"'+(p[0]===KwPremium.profil()?" selected":"")+'>'+p[1]+" · "+p[2]+'</option>').join("")+'</select></label>';
+  if(KwPremium.vibrationsPossibles())h+='<label style="display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0"><input type="checkbox" id="rVib" style="width:24px;height:24px"'+(KwPremium.vibrations()?" checked":"")+'> Vibrations</label>';
+  h+='<div style="font-size:14px;opacity:.8">La qualité s\'applique à la prochaine ouverture du jeu.</div>';c.innerHTML=h;
+  $("rProf").onchange=e=>KwPremium.setProfil(e.target.value);const v=$("rVib");if(v)v.onchange=e=>{KwPremium.setVibrations(e.target.checked);if(e.target.checked)KwPremium.vibrer(15);};})();
 $("bSon").onclick=()=>$("sonP").classList.remove("cache");$("bSonFerme").onclick=()=>$("sonP").classList.add("cache");
 $("bCred").onclick=()=>$("cred").classList.remove("cache");$("bCredFerme").onclick=()=>$("cred").classList.add("cache");
 $("btnSon").onclick=()=>{S.mute=!S.mute;sauve();majVol();if(!S.mute&&mode==="play")musique(true);};
