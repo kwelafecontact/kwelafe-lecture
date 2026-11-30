@@ -117,7 +117,7 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 | Letchis | 4 | 23 jeux 3D sur 23 reliés au serveur, 24 jeux 2D via les étoiles. Pas testé avec le vrai serveur |
 | Typographie | 4 | Baloo 2 et Nunito partout, `display=swap` sur toutes les polices Google, Bangers en local pour 2 jeux. Créole non relu mot à mot |
 | Objectifs visibles | 4 | Pastille d'objectif et étoiles de fin dans les jeux reliés ; écran d'introduction dans le cadre 2D |
-| Rendu | à évaluer sur iPhone et iPad | Aucun changement visuel de décor dans ce lot |
+| Rendu | à évaluer sur iPhone et iPad | Lot 4 : finitions visuelles (`commun/kw-rendu.css`) dans 4 jeux pilotes : Bouclier volcan, Kass Koko, Nouvel an, Tap Tap Moustik. Vignettage léger, écran de fin lumineux, étoiles qui arrivent une à une et brillent, score qui fait un bond, boutons avec reflet. À regarder sur ton appareil avant de généraliser |
 | Boutons et zones tactiles | 4 (lot 3 : cibles de 44 px mesurées dans 13 jeux) | Règle `touchend` présente dans tous les jeux 3D (4 ajoutés), cibles 44 px dans le cadre 2D et `kwelafe.css` |
 | Fluidité sans freeze | à évaluer sur iPhone et iPad | Pas de régression mesurée ; gestionnaire de performances déjà en place dans les jeux three.js ; arrière-plan corrigé pour 3 jeux |
 
@@ -126,7 +126,7 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 1. **Sons ElevenLabs des 5 nouveaux événements** (letchi, objectif, bonus, pause, menu) : les outils ElevenLabs disponibles dans cette session ne génèrent que de la voix, pas de bruitages. Sons synthétisés en attendant ; à générer ensuite dans ElevenLabs et à déposer dans `kwfx-sons/`.
 2. ~~Letchis serveur pour les 6 derniers jeux 3D~~ : fait au lot 2 (testé avec une fausse réponse serveur).
 3. **Disposition des boutons** : feuille commune `commun/kw-interface.css` ajoutée au lot 3 dans 13 jeux sur mesure (cibles de 44 px, curseurs de son plus faciles à saisir, rangées de boutons identiques, marges de sécurité, compteur de letchis rangé à gauche sur les menus et écrans de fin). Reste à faire : refaire les écrans de menu un par un pour une vraie barre identique (haut, zone de jeu, bas), et le menu du Marché des jus qui déborde en paysage sur téléphone.
-4. **Rendu plus beau, une amélioration visible par jeu** : non fait dans ce lot.
+4. **Rendu plus beau, une amélioration visible par jeu** : fait pour 4 jeux pilotes (lot 4), à valider sur ton appareil puis à étendre aux 19 autres en ajoutant `kw-rendu.css`.
 5. **Un seul contexte audio** : KwFX et le jeu ont chacun le leur. Le partager demande de modifier les deux côtés.
 6. **Tests sur iPhone et iPad** (portrait et paysage) et mesure des images par seconde sur appareil réel.
 7. **Test des jeux 2D en exécution** avec un compte de test.
