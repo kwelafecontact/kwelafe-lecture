@@ -33,6 +33,8 @@ type Piece = {
   col: number; lig: number; x: number; y: number;      // position actuelle (coin haut gauche du cœur de la pièce)
   bords: [number, number, number, number];            // haut, droite, bas, gauche : 0 plat, 1 tenon, -1 mortaise
   posee: boolean; eclat: number;
+  rang: number;                                       // place stable dans le bac (le bac reste dans le même ordre)
+  ax?: number; ay?: number;                           // destination en cours de glissement vers le bac
 };
 
 /** Distance minimale entre une pièce ou un bouton et le bord de l'écran (px). */
@@ -44,6 +46,7 @@ type EtatPuzzle = {
   bords: [number, number, number, number][];
   pos: ([number, number] | null)[];     // position à l'écran (0 à 1) ; null = pièce déjà posée
   ordre: number[];                       // ordre d'affichage, par numéro de pièce
+  rang?: number[];                       // place de chaque pièce dans le bac
   score: number; temps: number;
 };
 
@@ -57,6 +60,8 @@ class Puzzle implements Jeu {
   posees = 0; score = 0; temps = 0; fini = false; modele = false; finAnim = 0;
   minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
   aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
+  rangeur: Bouton = { x: 0, y: 0, w: 112, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
+  eBac = 0.6; eBacCible = 0.6;                         // échelle des pièces du bac (elles grossissent quand il en reste peu)
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H;
     this.t = TABLEAUX[(niveau - 1) % TABLEAUX.length];
@@ -67,20 +72,20 @@ class Puzzle implements Jeu {
     for (let l = 0; l < this.ligs - 1; l++) { ver[l] = []; for (let k = 0; k < this.cols; k++) ver[l][k] = c.rnd() < 0.5 ? 1 : -1; }
     for (let l = 0; l < this.ligs; l++) for (let k = 0; k < this.cols; k++) {
       this.pieces.push({
-        col: k, lig: l, x: 0, y: 0, posee: false, eclat: 0,
+        col: k, lig: l, x: 0, y: 0, posee: false, eclat: 0, rang: 0,
         bords: [l === 0 ? 0 : -ver[l - 1][k], k === this.cols - 1 ? 0 : hor[l][k], l === this.ligs - 1 ? 0 : ver[l][k], k === 0 ? 0 : -hor[l][k - 1]],
       });
     }
-    this.disposer(true);
     this.ordre = melanger([...this.pieces], c.rnd);
+    this.ordre.forEach((p, i) => { p.rang = i; });       // l'ordre mélangé donne la place de chaque pièce dans le bac
+    this.disposer();
     this.hud();
   }
   get total() { return this.pieces.length; }
   get facile() { return this.niveau <= 9; }
   hud() { this.c.hud({ score: this.score, objectif: `${this.posees}/${this.total} pièces` }); }
-  /** Calcule le plateau et le bac ; au premier appel, éparpille les pièces dans le bac. */
-  disposer(eparpiller = false) {
-    const ancien = { bx: this.bx, by: this.by, pw: this.pw, ph: this.ph, z: { ...this.zone } };
+  /** Calcule le plateau et le bac, et range les pièces en vrac dans le bac. */
+  disposer() {
     const haut = this.H * 0.155, paysage = this.L > this.H * 1.05;
     const ratio = 2 / 3;                                    // les tableaux sont en portrait 2:3
     // Marges : pièces et bouton restent loin des bords (gestes du système sur iPhone et iPad)
@@ -90,34 +95,50 @@ class Puzzle implements Jeu {
       this.bx = 28; this.by = haut + (this.H - haut - 28 - this.bh) / 2;
       this.zone = { x: this.bx + this.bw + 30, y: haut + 50, w: this.L - (this.bx + this.bw + 30) - 28, h: this.H - haut - 78 };
     } else {
-      this.bh = Math.min(this.H * 0.5, (this.L - 40) / ratio); this.bw = this.bh * ratio;
+      // plus il y a de pièces, plus le bac a besoin de place : le plateau rétrécit un peu
+      const part = this.total >= 30 ? 0.42 : this.total >= 20 ? 0.46 : 0.5;
+      this.bh = Math.min(this.H * part, (this.L - 40) / ratio); this.bw = this.bh * ratio;
       this.bx = (this.L - this.bw) / 2; this.by = haut + 8;
       const y0 = this.by + this.bh + 16;
       this.zone = { x: MARGE, y: y0, w: this.L - MARGE * 2, h: this.H - y0 - 28 };
     }
     this.pw = this.bw / this.cols; this.ph = this.bh / this.ligs;
-    // bouton « Modèle » en haut à droite du bac ; les pièces sont éparpillées sous lui
+    // boutons « Modèle » et « Ranger » en haut du bac ; les pièces sont rangées sous eux
     this.aide.x = this.zone.x + this.zone.w - this.aide.w; this.aide.y = paysage ? haut + 4 : this.zone.y;
+    this.rangeur.x = this.aide.x - 12 - this.rangeur.w; this.rangeur.y = this.aide.y;
     if (!paysage) { this.zone.y += this.aide.h + 6; this.zone.h -= this.aide.h + 6; }
-    const marge = Math.min(this.pw, this.ph) * 0.28;
-    for (const p of this.pieces) {
-      if (p.posee) { p.x = this.bx + p.col * this.pw; p.y = this.by + p.lig * this.ph; continue; }
-      if (eparpiller || !ancien.pw) {
-        const e = this.echelleBac, dw = this.pw * e, dh = this.ph * e, mg = marge * e;
-        const cx = this.zone.x + mg + dw / 2 + this.c.rnd() * Math.max(1, this.zone.w - dw - mg * 2);
-        const cy = this.zone.y + mg + dh / 2 + this.c.rnd() * Math.max(1, this.zone.h - dh - mg * 2);
-        p.x = cx - this.pw / 2; p.y = cy - this.ph / 2;
-      } else {
-        // garde la position relative dans le bac après un changement de taille d'écran
-        const rx = (p.x - ancien.z.x) / Math.max(1, ancien.z.w), ry = (p.y - ancien.z.y) / Math.max(1, ancien.z.h);
-        p.x = this.zone.x + Math.min(1, Math.max(0, rx)) * Math.max(1, this.zone.w - this.pw);
-        p.y = this.zone.y + Math.min(1, Math.max(0, ry)) * Math.max(1, this.zone.h - this.ph);
-      }
-    }
+    for (const p of this.pieces) if (p.posee) { p.x = this.bx + p.col * this.pw; p.y = this.by + p.lig * this.ph; }
+    this.ranger(true, false);                               // après un changement d'écran, tout retourne dans le bac
+    this.eBac = this.eBacCible;
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
-  /** Échelle d'une pièce : en miniature tant qu'elle est dans le bac, taille réelle dès qu'on la prend. */
-  get echelleBac() { return this.total >= 30 ? 0.55 : this.total >= 20 ? 0.62 : 0.78; }
+  /** Grille du bac : le nombre de colonnes qui donne les plus grosses pièces sans qu'elles se chevauchent. */
+  grilleBac = { c: 1, cw: 1, ch: 1 };
+  mesurer(n: number) {
+    const z = this.zone, lw = this.pw * 1.05, lh = this.ph * 1.05;   // une pièce avec ses tenons
+    let c = 1, s = 0;
+    for (let k = 1; k <= Math.max(1, n); k++) {
+      const r = Math.ceil(Math.max(1, n) / k);
+      const t = Math.min(z.w / k / lw, z.h / r / lh, 1);
+      if (t > s + 1e-6) { s = t; c = k; }
+    }
+    const r = Math.ceil(Math.max(1, n) / c);
+    this.grilleBac = { c, cw: z.w / c, ch: z.h / r };
+    this.eBacCible = Math.max(0.3, s);
+  }
+  /** Range les pièces en vrac dans le bac, en grille et toujours dans le même ordre.
+   *  tous = toutes les pièces non posées ; sinon seulement celles qui sont déjà dans le bac. */
+  ranger(tous: boolean, animer: boolean) {
+    const liste = this.pieces.filter((p) => !p.posee && p !== this.prise && (tous || this.dansBac(p))).sort((a, b) => a.rang - b.rang);
+    this.mesurer(liste.length);
+    const { c, cw, ch } = this.grilleBac;
+    liste.forEach((p, k) => {
+      const cx = this.zone.x + ((k % c) + 0.5) * cw, cy = this.zone.y + (Math.floor(k / c) + 0.5) * ch;
+      const x = cx - this.pw / 2, y = cy - this.ph / 2;
+      if (animer) { p.ax = x; p.ay = y; } else { p.x = x; p.y = y; p.ax = p.ay = undefined; }
+    });
+  }
+  get echelleBac() { return this.eBac; }
   dansBac(p: Piece) {
     const cx = p.x + this.pw / 2, cy = p.y + this.ph / 2;
     return this.L > this.H * 1.05 ? cx > this.bx + this.bw + 10 : cy > this.by + this.bh + 6;
@@ -127,21 +148,26 @@ class Puzzle implements Jeu {
   down(x: number, y: number) {
     if (this.fini) return;
     if (dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.c.sons.clic(); return; }
+    if (dans(x, y, this.rangeur)) { this.rangeur.appui = 1; this.ranger(true, true); this.c.sons.clic(); return; }
+    // on prend la pièce dont le centre est le plus proche du doigt (les zones de toucher voisines peuvent se recouvrir)
+    let choix = -1, proche = Infinity;
     for (let i = this.ordre.length - 1; i >= 0; i--) {
       const p = this.ordre[i];
       if (p.posee) continue;
       const e = this.echelle(p), cx = p.x + this.pw / 2, cy = p.y + this.ph / 2;
       // zone de toucher : jamais moins de 44 px de large et de haut, même pour une pièce en miniature
       const hw = Math.max((this.pw / 2) * e * 1.15, 22), hh = Math.max((this.ph / 2) * e * 1.15, 22);
-      if (Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh) {
-        this.prise = p;
-        this.dx = this.pw / 2 + (x - cx) / e * 0.6; this.dy = this.ph / 2 + (y - cy) / e * 0.6;   // la pièce grandit sous le doigt
-        this.move(x, y);
-        this.ordre.splice(i, 1); this.ordre.push(p);
-        this.c.sons.pop(1);
-        return;
-      }
+      if (Math.abs(x - cx) > hw || Math.abs(y - cy) > hh) continue;
+      const d = Math.hypot((x - cx) / hw, (y - cy) / hh);
+      if (d < proche - 1e-6) { proche = d; choix = i; }
     }
+    if (choix < 0) return;
+    const p = this.ordre[choix], e = this.echelle(p), cx = p.x + this.pw / 2, cy = p.y + this.ph / 2;
+    this.prise = p; p.ax = p.ay = undefined;
+    this.dx = this.pw / 2 + (x - cx) / e * 0.6; this.dy = this.ph / 2 + (y - cy) / e * 0.6;   // la pièce grandit sous le doigt
+    this.move(x, y);
+    this.ordre.splice(choix, 1); this.ordre.push(p);
+    this.c.sons.pop(1);
   }
   /** Garde une pièce entièrement dans l'écran, à distance des bords. */
   limiter(p: Piece) {
@@ -154,7 +180,7 @@ class Puzzle implements Jeu {
     this.limiter(this.prise);
   }
   up() {
-    this.aide.appui = 0; this.modele = false;
+    this.aide.appui = 0; this.rangeur.appui = 0; this.modele = false;
     const p = this.prise; if (!p) return;
     this.prise = null;
     const c = this.cible(p), tol = Math.min(this.pw, this.ph) * 0.3;
@@ -166,6 +192,7 @@ class Puzzle implements Jeu {
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
       this.hud();
       if (this.posees === this.total) this.terminer();
+      else this.ranger(false, true);                    // le bac se resserre : les pièces restantes glissent et grossissent
     } else this.c.sons.swoosh();
   }
   terminer() {
@@ -194,6 +221,7 @@ class Puzzle implements Jeu {
       bords: this.pieces.map((p) => [...p.bords] as [number, number, number, number]),
       pos: this.pieces.map((p) => (p.posee ? null : [p.x / this.L, p.y / this.H] as [number, number])),
       ordre: this.ordre.map((p) => this.pieces.indexOf(p)),
+      rang: this.pieces.map((p) => p.rang),
       score: this.score, temps: this.temps,
     };
   }
@@ -215,8 +243,12 @@ class Puzzle implements Jeu {
       else { p.posee = false; p.x = q[0] * this.L; p.y = q[1] * this.H; this.limiter(p); }
     });
     this.ordre = e.ordre!.map((i) => this.pieces[i]);
+    const r = e.rang;
+    if (Array.isArray(r) && r.length === n && new Set(r).size === n && r.every((v) => Number.isInteger(v) && v >= 0 && v < n)) this.pieces.forEach((p, i) => { p.rang = r[i]; });
     this.score = Number.isFinite(e.score) ? Math.max(0, e.score as number) : 0;
     this.temps = Number.isFinite(e.temps) ? Math.max(0, e.temps as number) : 0;
+    this.ranger(false, false);                              // les pièces du bac sont rangées en grille, comme en cours de partie
+    this.eBac = this.eBacCible;
     this.hud();
   }
   /** Partie de l'image qui couvre le plateau sans la déformer (rognée au centre si le format n'est pas 2:3). */
@@ -229,6 +261,15 @@ class Puzzle implements Jeu {
   maj(dt: number) {
     if (!this.fini) this.temps += dt; else this.finAnim += dt;
     for (const p of this.pieces) if (p.eclat > 0) p.eclat = Math.max(0, p.eclat - dt * 1.6);
+    // les pièces glissent vers leur place dans le bac et grossissent doucement quand il en reste moins
+    const k = 1 - Math.exp(-dt * 12);
+    for (const p of this.pieces) {
+      if (p.ax === undefined || p.ay === undefined) continue;
+      if (p === this.prise) { p.ax = p.ay = undefined; continue; }
+      p.x += (p.ax - p.x) * k; p.y += (p.ay - p.y) * k;
+      if (Math.abs(p.ax - p.x) < 0.3 && Math.abs(p.ay - p.y) < 0.3) { p.x = p.ax; p.y = p.ay; p.ax = p.ay = undefined; }
+    }
+    this.eBac += (this.eBacCible - this.eBac) * (1 - Math.exp(-dt * 8));
   }
   /** Contour d'une pièce (cœur w×h à l'origine), avec tenons et mortaises. */
   chemin(ctx: CanvasRenderingContext2D, p: Piece, w: number, h: number) {
@@ -292,6 +333,7 @@ class Puzzle implements Jeu {
     if (!im || !im.complete) { paragraphe(ctx, "Chargement du tableau…", this.L / 2, this.by + this.bh / 2, this.bw, 16, "#7a5a3a"); return; }
     if (!(this.modele && !this.fini)) for (const p of this.ordre) this.dessinerPiece(ctx, p, im, p === this.prise);
     if (!this.fini) {
+      dessinerBouton(ctx, this.rangeur, this.temps);
       dessinerBouton(ctx, this.aide, this.temps);
       if (this.modele) { ctx.fillStyle = "rgba(0,0,0,0.55)"; arrondi(ctx, this.bx + 10, this.by + 10, 190, 30, 15); ctx.fill(); ctx.font = `800 13px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Lâche le bouton pour jouer", this.bx + 22, this.by + 25); }
     }
@@ -304,7 +346,7 @@ const def: DefJeu = {
   accroche: "Reconstitue les tableaux de La Réunion : marchés, volcan, champs de cannes, varangue, kaz lontan…",
   regles: [
     "Fais glisser chaque pièce à sa place sur le plateau : elle s'aimante quand elle est bien posée.",
-    "Garde le doigt sur « Modèle » pour revoir le tableau entier.",
+    "Garde le doigt sur « Modèle » pour revoir le tableau entier. Touche « Ranger » pour remettre les pièces en ordre dans le bac.",
     "Le puzzle grandit avec les niveaux : de 12 à 35 pièces. Jusqu'au niveau 9, le tableau est dessiné en transparence.",
     "Plus tu vas vite, plus tu gagnes d'étoiles. Chaque tableau fini t'apprend quelque chose sur l'île.",
   ],
