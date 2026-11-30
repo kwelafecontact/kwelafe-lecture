@@ -4,6 +4,10 @@ import RayonLivres from "@/components/RayonLivres";
 import { UNIVERS } from "@/lib/config";
 import { sansDoublon } from "@/lib/formats";
 import NavBas from "@/components/NavBas";
+import Ico from "@/components/Ico";
+import RechercheRapide from "@/components/RechercheRapide";
+import { CATALOGUE } from "@/lib/jeux/catalogue";
+import { jeuPublie } from "@/lib/jeux/publies";
 import Bibliotheque from "@/components/Bibliotheque";
 import LienSite from "@/components/LienSite";
 import { contexte } from "@/lib/contexte";
@@ -21,6 +25,10 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
     livre: leger(l), acces: !!acces.get(l.id), pourcentage: prog.get(l.id)?.pourcentage || 0, termine: !!prog.get(l.id)?.termine, favori: favoris.has(l.id),
   }));
   const f = (["epub", "pdf", "interactif"].includes(format || "") ? format : "tous") as Format | "tous";
+  const pourRecherche = livres.map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
+  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
+    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
+  }));
 
   return (
     <>
@@ -31,10 +39,13 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
             <h1>Les livres</h1>
           </div>
         </header>
+        <section className="section section-recherche">
+          <RechercheRapide livres={pourRecherche} jeux={jeuxOuverts} />
+        </section>
         <nav className="puces-age">
-          <Link href="/catalogue" className={vue ? "" : "actif"}>📚 Par thème</Link>
-          <Link href="/univers">🧭 Thèmes et âges</Link>
-          <Link href="/catalogue?vue=recherche" className={vue ? "actif" : ""}>🔎 Recherche et filtres</Link>
+          <Link href="/catalogue" className={vue ? "" : "actif"}><Ico n="livres" t={16} /> Par thème</Link>
+          <Link href="/univers"><Ico n="carte" t={16} /> Thèmes et âges</Link>
+          <Link href="/catalogue?vue=recherche" className={vue ? "actif" : ""}><Ico n="grille" t={15} /> Trier et filtrer</Link>
         </nav>
         {!vue && livres.length ? UNIVERS.map((u) => {
           const l = sansDoublon(livres, acces).filter((x) => x.univers === u.id).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));

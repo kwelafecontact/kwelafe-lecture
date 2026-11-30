@@ -26,6 +26,9 @@ import { unites } from "@/lib/apprendre";
 import { zordiDuJour } from "@/lib/zordi";
 import { calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
+import RechercheRapide from "@/components/RechercheRapide";
+import { CATALOGUE } from "@/lib/jeux/catalogue";
+import { jeuPublie } from "@/lib/jeux/publies";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -101,6 +104,12 @@ export default async function Accueil() {
     if (top.length === 10) break;
   }
 
+  // Recherche : la liste légère des livres et des jeux ouverts, pour chercher sans aller-retour.
+  const pourRecherche = livres.map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
+  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
+    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
+  }));
+
   return (
     <>
       <VersPortails />
@@ -127,6 +136,10 @@ export default async function Accueil() {
             <div className="stat-bulle"><b>{lus}</b><span><Ico n="livres" t={15} /> livre{lus > 1 ? "s" : ""} fini{lus > 1 ? "s" : ""}</span></div>
           </div>
         </header>
+
+        <section className="section section-recherche">
+          <RechercheRapide livres={pourRecherche} jeux={jeuxOuverts} />
+        </section>
 
         {session.visiteur && <BandeauVisiteur />}
         <Bienvenue />

@@ -902,7 +902,7 @@ body { background: var(--ivoire); }
 .date-accueil{text-transform:capitalize}
 .retour-themes{display:inline-block;margin:6px 0 12px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #ddd;font-weight:600;text-decoration:none;color:inherit}
 .puces-age{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
-.puces-age a{padding:6px 12px;border-radius:999px;border:1px solid #ccc;text-decoration:none;color:inherit;font-size:.9rem;background:#fff}
+.puces-age a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid #ccc;text-decoration:none;color:inherit;font-size:.9rem;background:#fff}
 .puces-age a.actif{background:var(--bleu);color:#fff;border-color:var(--bleu)}
 .titre-rayon{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .titre-rayon small{font-weight:400;color:#888}
@@ -1961,3 +1961,46 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 .bloc-editorial.avec-lien{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .bloc-editorial.avec-lien .lien-tout{flex:none;color:var(--lave);font-weight:800;font-size:14.5px;text-decoration:none;white-space:nowrap;padding-bottom:2px}
 .bloc-editorial.avec-lien .lien-tout:hover{text-decoration:underline}
+
+/* ====================================================================
+   Recherche visible : barre en haut de l'accueil et des livres, et page
+   de résultats. Ajoutée le 30/11/2026 : les clients cherchaient les livres
+   sans trouver le champ de recherche, qui était caché dans un onglet.
+   ==================================================================== */
+.rech-rapide { position: relative; max-width: 900px; margin: 0 auto 4px; }
+.rr-champ { display: flex; align-items: center; gap: 10px; background: var(--blanc);
+  border: 2px solid var(--beige); border-radius: 999px; padding: 0 8px 0 18px; min-height: 54px; }
+.rr-champ:focus-within { border-color: var(--sauge); }
+.rr-champ input { flex: 1; min-width: 0; min-height: 50px; border: 0; background: transparent; font: inherit; color: var(--encre); }
+.rr-champ input:focus { outline: none; }
+.rr-champ input::-webkit-search-cancel-button { display: none; }
+.rr-loupe { display: flex; color: var(--sauge); flex: none; }
+.rr-vider { flex: none; border: 0; background: transparent; color: var(--doux); font-size: 24px;
+  line-height: 1; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; }
+.rr-vider:hover { background: var(--sauge-clair); }
+.rr-panneau { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 6px);
+  background: var(--blanc); border: 2px solid var(--beige); border-radius: 20px; overflow: hidden;
+  box-shadow: 0 16px 36px rgba(23, 36, 30, .16); }
+.rr-ligne { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 56px;
+  color: var(--encre); text-decoration: none; }
+.rr-ligne + .rr-ligne { border-top: 1px solid var(--sauge-clair); }
+.rr-ligne:hover, .rr-ligne:focus { background: var(--sauge-clair); }
+.rr-ico { display: flex; flex: none; color: var(--bourbon); }
+.rr-ligne > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.rr-ligne b { font-size: 15px; line-height: 1.25; }
+.rr-ligne small { color: var(--doux); font-size: 12.5px; }
+.rr-tout { display: block; padding: 13px 16px; text-align: center; font-weight: 700;
+  background: var(--sauge-clair); color: var(--bourbon-fonce); text-decoration: none; }
+.rr-rien { margin: 0; padding: 15px 18px; font-size: 14.5px; color: var(--doux); }
+.resultat-compte { max-width: 900px; margin: 10px auto 0; font-size: 15px; }
+.res-liens { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.res-lien { display: flex; align-items: center; gap: 12px; background: var(--blanc);
+  border: 2px solid var(--beige); border-radius: 16px; padding: 13px 15px; min-height: 62px;
+  color: var(--encre); text-decoration: none; }
+.res-lien:hover { border-color: var(--sauge); }
+.res-lien > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.res-lien b { font-size: 15px; }
+.res-lien small { color: var(--doux); font-size: 12.5px; }
+
+.section-recherche { margin-top: 18px; }
+@media (max-width: 560px) { .rr-champ { min-height: 50px; } .rr-champ input { min-height: 46px; } }
