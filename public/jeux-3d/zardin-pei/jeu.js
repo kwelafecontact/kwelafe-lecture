@@ -10,6 +10,8 @@ import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { TERROIRS, ORDRE_TERROIRS, CULTURES, ORDRE_CULTURES, ATELIERS, FICHES, MOIS, JOURS, saisonDe } from './donnees.js';
 import * as M from './moteur.js';
 import * as D from './dessin.js';
+import * as DF from './defis.js';
+import * as DP from './decor-peint.js';
 
 const $ = id => document.getElementById(id);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
@@ -56,28 +58,56 @@ try { if (fx && fx.cielVivant) ciel = fx.cielVivant({ heure: 9.5, vitesse: 0, nu
 
 // ------------------------------------------------------------- canvas et disposition
 const toile = $('toile'), ctx = toile.getContext('2d');
-let W = 0, H = 0, DPR = 1, sol = 0, horizon = 0, cases = [];
+let W = 0, H = 0, DPR = 1, sol = 0, horizon = 0, cases = [], papillons = [];
 const decorCache = document.createElement('canvas'); let decorCle = '';
 const plantesCache = new Map();
+// Refonte DA : les six parcelles défilent en carrousel. Celle du milieu est grande, ses voisines
+// rapetissent et reculent sur les côtés ; on glisse du doigt, on touche un point ou une flèche.
+// Chaque terroir garde sa position (carr[tid].pos, continue ; .cible, entière).
+const C = { w: 120, base: 400, esp: 150, paysage: false };
+const carr = {};
+const car = () => carr[tid] || (carr[tid] = { pos: 0, cible: 0, tire: false });
+const idxCase = () => Math.round(car().cible);
 function redimensionner() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, PETIT ? 1.75 : 2);
   toile.width = Math.round(W * DPR); toile.height = Math.round(H * DPR);
   decorCache.width = toile.width; decorCache.height = toile.height; decorCle = '';
   plantesCache.clear();
-  horizon = H * (W > H ? 0.37 : 0.4); sol = H * (W > H ? 0.43 : 0.47);
-  const barreH = W > H ? (H < 500 ? 80 : 175) : 150;
-  const haut = sol + H * 0.04, bas = H - barreH - 6, dispo = bas - haut;
-  const wBase = Math.min(W * (W > H ? 0.16 : 0.28), dispo * (W > H ? 0.6 : 0.62));
-  cases = [];
-  const xs = W > H ? [0.32, 0.5, 0.68] : [0.2, 0.5, 0.8], xsAv = W > H ? [0.28, 0.5, 0.72] : [0.18, 0.5, 0.82];
-  const yAr = W > H ? 0.42 : 0.46, yAv = W > H ? 0.9 : 0.98;
-  for (let i = 0; i < 3; i++) cases.push({ x: W * xs[i], y: haut + dispo * yAr, w: wBase * 0.82, seed: 11 + i * 7 });
-  for (let i = 0; i < 3; i++) cases.push({ x: W * xsAv[i], y: haut + dispo * yAv, w: wBase, seed: 41 + i * 5 });
-  placerCases();
+  const paysage = W > H, bas2 = paysage && H < 500;
+  horizon = H * (paysage ? (bas2 ? 0.3 : 0.34) : 0.3); sol = horizon + H * 0.06;
+  const barreH = paysage ? (bas2 ? 84 : 170) : 158, pointsH = bas2 ? 44 : 52;
+  C.paysage = paysage;
+  C.base = H - barreH - pointsH;                                   // bas des galets de la parcelle du milieu
+  C.w = paysage ? Math.min(H * (bas2 ? 0.33 : 0.27), W * 0.2) : Math.min(W * 0.5, H * 0.25, 330);
+  C.esp = paysage ? C.w * 1.55 : Math.min(W * 0.44, C.w * 1.18);   // écart entre le milieu et la voisine
+  cases = Array.from({ length: 6 }, (_, i) => ({ x: W / 2, y: C.base, w: C.w, s: 1, a: 1, d: 0, seed: 11 + i * 7 }));
+  disposer(); placerCases(true);
+  const pts = $('points'); if (pts) pts.style.top = (C.base + 4) + 'px';
   if (fx && fx.redimensionner) try { fx.redimensionner(); } catch (x) {}
   if (trois) trois.taille();
+  coachMaj();
 }
 addEventListener('resize', () => { redimensionner(); });
+/** Position de chaque parcelle selon le carrousel : x, base y, largeur, échelle et opacité. */
+function disposer() {
+  const k = car();
+  for (let i = 0; i < 6; i++) {
+    const c = cases[i], d = i - k.pos, ad = Math.abs(d);
+    const s = Math.max(0.42, 1 - 0.36 * Math.min(ad, 1.6));
+    const dx = Math.min(ad, 1) * C.esp + Math.max(0, ad - 1) * C.esp * 0.62;
+    c.d = d; c.s = s; c.w = C.w * s; c.x = W / 2 + Math.sign(d) * dx;
+    c.y = C.base - DP.basPlanche() * C.w - (1 - s) * C.w * 0.5;              // les voisines reculent un peu vers le fond
+    c.a = Math.max(0, Math.min(1, (2.7 - ad) / 1.1));
+  }
+  const m = cases[Math.max(0, Math.min(5, Math.round(k.pos)))];
+  papillons = [{ x: m.x - C.w * 0.5, y: m.y - C.w * 1.25, r: C.w * 0.5 }, { x: m.x + C.w * 0.7, y: m.y - C.w * 0.8, r: C.w * 0.35 }];
+}
+function allerCase(i, doux = true) {
+  const k = car(); i = Math.max(0, Math.min(5, i));
+  if (!doux) k.pos = i;
+  if (k.cible !== i) { k.cible = i; if (doux) jouer('tink', 0.12, 0.8 + i * 0.08); }
+  majPoints(); coachMaj();
+}
 
 // ------------------------------------------------------------- lumière du jour
 let heure = 9.5, meteoVue = null, ventVue = 0.2;
@@ -104,47 +134,214 @@ function planteImage(L, c, lum) {
   if (plantesCache.size > 160) plantesCache.clear();
   plantesCache.set(cle, im); return im;
 }
+let bouge = false;
+const PLUIE_VUE = { avalasse: 1, orage: 1, cyclone: 1, nuages: 0.35, brume: 0.55 };
 function dessiner() {
   const maintenant = performance.now(), dt = Math.min(0.05, (maintenant - t0) / 1000); t0 = maintenant; temps += dt;
   requestAnimationFrame(dessiner);
   if (!e || phase === 'menu' && !e) return;
-  const T = TERROIRS[tid], lum = lumiere(), saison = saisonDe(M.moisDeSemaine(e));
-  // décor mis en cache : redessiné seulement quand la lumière change vraiment
-  const cle = [tid, saison, Math.round(lum * 25), W, H].join('|');
-  if (cle !== decorCle) {
-    const g = decorCache.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-    D.decor(g, W, H, { terroir: T, saison, lum, t: 0, vent: 0, secheresse: 0 });
-    g.save(); g.beginPath(); g.rect(0, horizon - H * 0.12, W, H); g.clip(); D.grainPapier(g, W, H); g.restore();
-    decorCle = cle;
+  // le carrousel glisse vers sa cible (ressort amorti), sauf quand le doigt le tient
+  const k = car();
+  if (!k.tire && Math.abs(k.cible - k.pos) > 0.002) { k.pos += (k.cible - k.pos) * Math.min(1, dt * 9); bouge = true; }
+  else if (!k.tire && k.pos !== k.cible) k.pos = k.cible;
+  if (bouge && !k.tire && k.pos === k.cible) { bouge = false; coachMaj(); }   // la bulle se recale quand le carrousel s'arrête
+  if (k.tire) bouge = true;
+  disposer(); placerCases();
+  const T = TERROIRS[tid], lum = lumiere(), mois = M.moisDeSemaine(e), saison = saisonDe(mois), pluie = PLUIE_VUE[meteoVue] || 0;
+  // décor peint (zardin de la kaz) ou décor aquarelle d'origine (autres terroirs, ou image pas encore chargée)
+  const peint = tid === 'kaz' ? DP.peinture(saison) : null;
+  let hz = horizon;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, toile.width, toile.height);
+  if (peint) hz = dessinerPeinture(peint, lum, saison, pluie, k.pos);
+  else {
+    // décor mis en cache : redessiné seulement quand la lumière change vraiment
+    const cle = [tid, saison, D.flamboyantEnFleur(mois), Math.round(lum * 25), W, H].join('|');
+    if (cle !== decorCle) {
+      const g = decorCache.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+      D.decor(g, W, H, { terroir: T, saison, mois, lum, t: 0, vent: 0, secheresse: 0, horizon, sol });
+      g.save(); g.beginPath(); g.rect(0, horizon - H * 0.12, W, H); g.clip(); D.grainPapier(g, W, H); g.restore();
+      decorCle = cle;
+    }
+    ctx.drawImage(decorCache, 0, 0);
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, toile.width, toile.height); ctx.drawImage(decorCache, 0, 0);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const Tz = e.terroirs[tid];
-  for (let i = 0; i < 6; i++) {
+  // couche vivante : nuages, paille-en-queue, papillons (rien en semaine de cyclone ou d'orage)
+  const soleil = !meteoVue || meteoVue === 'soleil' || meteoVue === 'alize';
+  D.vie(ctx, W, H, { horizon: hz, lum, t: temps, vent: ventVue, couverture: { nuages: 0.8, brume: 0.9, avalasse: 1, orage: 1, cyclone: 1 }[meteoVue] || 0.3, soleil, papillons: phase === 'jeu' ? papillons : null });
+  // parcelles du carrousel, de la plus lointaine à celle du milieu
+  const Tz = e.terroirs[tid], ordre = [0, 1, 2, 3, 4, 5].sort((a, b) => Math.abs(cases[b].d) - Math.abs(cases[a].d));
+  for (const i of ordre) {
     const c = cases[i], cs = Tz.cases[i];
-    D.parcelle(ctx, cs, null, c, { lum, t: temps, vent: ventVue, paille: Tz.paille > 0, selection: sel === i && phase === 'jeu' });
+    if (c.a <= 0.01 || c.x < -c.w || c.x > W + c.w) { if (!M.lirePlante(e, tid, i)) stades[i] = null; continue; }
+    ctx.globalAlpha = c.a;
+    dessinerPlanche(c, cs, lum, Tz.paille > 0, sel === i && phase === 'jeu', pluie);
     const L = M.lirePlante(e, tid, i);
     if (L) {
-      const im = planteImage(L, c, lum), h = c.w * 0.34, sway = Math.sin(temps * 1.6 + c.seed) * (0.015 + ventVue * 0.05) * (L.c.type === 'arbre' ? 0.5 : 1);
-      ctx.save(); ctx.translate(c.x, c.y - h * 0.42); ctx.rotate(sway); ctx.drawImage(im, -im.ax, -im.ay, im.cw, im.ch); ctx.restore();
-    }
+      // la plante se plie depuis le pied (le haut bouge, la base reste plantée) au lieu de pivoter d'un bloc.
+      // Image mise en cache à la taille de la parcelle du milieu, puis réduite : pas de recalcul pendant le glissé.
+      const im = planteImage(L, { w: C.w, seed: c.seed }, lum), h = c.w * 0.34, raide = L.c.type === 'arbre' ? 0.45 : L.c.type === 'bananier' ? 0.7 : 1;
+      const sway = (Math.sin(temps * 1.6 + c.seed) + 0.35 * Math.sin(temps * 3.7 + c.seed * 2)) * (0.03 + ventVue * 0.09) * raide;
+      const pk = popCase(i, L.stade), sx = (1 + pk * 0.16) * c.s, sy = (1 + pk * 0.22) * c.s;
+      ctx.save(); ctx.translate(c.x, c.y - h * 0.42); ctx.transform(sx, 0, sway * c.s, sy, 0, 0); ctx.drawImage(im, -im.ax, -im.ay, im.cw, im.ch); ctx.restore();
+    } else stades[i] = null;
     if (Tz.piques > 0 && i === 4) { // fruits piqués tombés au sol
-      for (let k = 0; k < Math.min(6, Tz.piques); k++) { ctx.fillStyle = 'rgba(120,80,30,.85)'; ctx.beginPath(); ctx.ellipse(c.x - c.w * 0.3 + k * c.w * 0.12, c.y - 2, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.arc(c.x - c.w * 0.3 + k * c.w * 0.12 + 1, c.y - 3, 1.2, 0, 7); ctx.fill(); }
+      const r = 5 * c.s;
+      for (let n = 0; n < Math.min(6, Tz.piques); n++) { const fx0 = c.x - c.w * 0.3 + n * c.w * 0.12; ctx.fillStyle = 'rgba(120,80,30,.85)'; ctx.beginPath(); ctx.ellipse(fx0, c.y - 2, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.arc(fx0 + 1, c.y - 3, r * 0.25, 0, 7); ctx.fill(); }
     }
   }
+  ctx.globalAlpha = 1;
   if (trois) trois.boucle(dt);
 }
 
-// ------------------------------------------------------------- cases (boutons au-dessus du dessin)
+/**
+ * Le zardin de la kaz peint (ElevenLabs) : la peinture défile un peu quand on change de parcelle
+ * (la kaz à gauche pour les premières, le flamboyant pour les dernières), la nuit et la pluie la
+ * teintent, le ciel détouré laisse voir le ciel vivant de KwFX, et le sol continue sous l'image.
+ * Renvoie la hauteur de l'horizon peint (pour les nuages et les oiseaux).
+ */
+function dessinerPeinture(im, lum, saison, pluie, pos) {
+  const ratio = im.naturalWidth / im.naturalHeight;
+  const ih = C.paysage ? Math.max(H * 0.9, W * 1.16 / ratio) : Math.max(H * 0.62, W * 1.2 / ratio), iw = ih * ratio;
+  // portrait : la kaz au-dessus des parcelles ; paysage (écran bas) : les parcelles posées dans la cour, devant la kaz
+  const top = C.paysage ? C.base - ih * 0.8 : Math.max(H * 0.1 - ih * 0.24, C.base - C.w * 0.1 - ih), bas = top + ih;
+  const pan = (Math.max(0, Math.min(5, pos)) / 5) * (iw - W);
+  const cal = DP.calque(iw, ih, DPR, { lum, pluie, saison });
+  if (!cal) return horizon;
+  // sol sous la peinture : la même herbe, assombrie par la nuit et mouillée par la pluie
+  if (bas < H) {
+    const [r, v, b] = DP.couleurSol(im), f = lum * (1 - pluie * 0.18);
+    const col = a => `rgba(${Math.round(r * f)},${Math.round(v * f)},${Math.round(b * f * (1 + pluie * 0.1))},${a})`;
+    const g = ctx.createLinearGradient(0, (bas - ih * 0.05) * DPR, 0, H * DPR);
+    g.addColorStop(0, col(1)); g.addColorStop(1, `rgba(${Math.round(r * f * 0.78)},${Math.round(v * f * 0.8)},${Math.round(b * f * 0.75)},1)`);
+    ctx.fillStyle = g; ctx.fillRect(0, Math.floor((bas - 2) * DPR), toile.width, toile.height);
+  }
+  ctx.drawImage(cal, Math.round(-pan * DPR), Math.round(top * DPR));
+  if (bas < H) { // fondu entre le bas de la peinture et le sol
+    const [r, v, b] = DP.couleurSol(im), f = lum * (1 - pluie * 0.18), y0 = (bas - ih * 0.06) * DPR, y1 = bas * DPR;
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, `rgba(${Math.round(r * f)},${Math.round(v * f)},${Math.round(b * f * (1 + pluie * 0.1))},0)`); g.addColorStop(1, `rgba(${Math.round(r * f)},${Math.round(v * f)},${Math.round(b * f * (1 + pluie * 0.1))},1)`);
+    ctx.fillStyle = g; ctx.fillRect(0, y0, toile.width, y1 - y0 + 1);
+  }
+  return top + ih * 0.4;
+}
+
+/**
+ * Planche bordée de galets volcaniques (peinture ElevenLabs), à l'échelle de la parcelle.
+ * L'humidité teinte la terre (pâle et craquelée si sèche, sombre et brillante si mouillée), avec paille et flaque.
+ * Repli : la parcelle aquarelle d'origine.
+ */
+function dessinerPlanche(c, cs, lum, paille, choisie, pluie) {
+  const im = DP.plancheTeintee(lum);
+  if (!im) { D.parcelle(ctx, cs, null, c, { lum, t: temps, vent: ventVue, paille, selection: choisie }); return; }
+  const TE = DP.TERRE, bw = c.w * 1.3, bh = bw * DP.ratioPlanche(), sx = c.x, sy = c.y - c.w * 0.153;
+  const x0 = sx - TE.x * bw, y0 = sy - TE.y * bh, rx = TE.rx * bw, ry = TE.ry * bh;
+  if (choisie) { ctx.fillStyle = `rgba(255,236,150,${0.4 + 0.15 * Math.sin(temps * 4)})`; ctx.beginPath(); ctx.ellipse(sx, sy + bh * 0.06, bw * 0.55, bh * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(30,20,8,.2)'; ctx.beginPath(); ctx.ellipse(sx, y0 + bh * (DP.BAS - 0.06), bw * 0.47, bh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(im, x0, y0, bw, bh);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+  const eau = cs.eau;
+  if (eau < 0.38) { ctx.fillStyle = `rgba(222,180,118,${Math.min(0.55, (0.38 - eau) * 1.5)})`; ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2); }
+  else if (eau > 0.55) { ctx.fillStyle = `rgba(30,16,6,${Math.min(0.42, (eau - 0.55) * 0.95)})`; ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2); }
+  if (pluie > 0.5) { ctx.fillStyle = 'rgba(160,190,220,.12)'; ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2); }
+  if (eau < 0.12) { // craquelures
+    ctx.strokeStyle = 'rgba(96,62,30,.5)'; ctx.lineWidth = Math.max(1, c.w * 0.008); const r = D.hasard(9 + c.seed);
+    for (let n = 0; n < 9; n++) { const px = sx + (r() - 0.5) * rx * 1.6, py = sy + (r() - 0.5) * ry * 1.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * c.w * 0.12, py + (r() - 0.5) * c.w * 0.04); ctx.lineTo(px + (r() - 0.5) * c.w * 0.18, py + (r() - 0.5) * c.w * 0.06); ctx.stroke(); }
+  }
+  if (paille) { // paillage : brins de paille de canne
+    const r = D.hasard(13 + c.seed); ctx.strokeStyle = `rgb(${Math.round(216 * lum)},${Math.round(184 * lum)},${Math.round(96 * lum)})`; ctx.lineWidth = Math.max(1, c.w * 0.009);
+    for (let n = 0; n < 40; n++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()), px = sx + Math.cos(a) * d * rx, py = sy + Math.sin(a) * d * ry, l = c.w * (0.03 + r() * 0.04), an = r() * Math.PI; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(an) * l, py + Math.sin(an) * l * 0.4); ctx.stroke(); }
+  }
+  ctx.restore();
+  if (eau > 0.88) { // flaque au bord, avec le reflet du ciel
+    const fx0 = sx + rx * 0.55, fy = sy + ry * 0.35, a = Math.min(1, (eau - 0.88) * 8);
+    ctx.fillStyle = `rgba(${Math.round(111 * lum)},${Math.round(168 * lum)},${Math.round(208 * lum)},${0.62 * a})`; ctx.beginPath(); ctx.ellipse(fx0, fy, rx * 0.22, ry * 0.2, -0.1, 0, Math.PI * 2); ctx.ellipse(fx0 - rx * 0.15, fy + ry * 0.06, rx * 0.1, ry * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${0.6 * lum * a})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(fx0 + rx * 0.04, fy - ry * 0.04, rx * 0.12, ry * 0.08, -0.1, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+  }
+}
+
+// petit rebond quand une plante change de stade (elle « pousse » sous les yeux du joueur)
+const stades = [], pops = [];
+function popCase(i, stade) {
+  const cle = tid + ':' + stade;
+  if (stades[i] !== cle) { if (stades[i] && stades[i].split(':')[0] === tid) pops[i] = temps; stades[i] = cle; }
+  const d = pops[i] == null ? 9 : temps - pops[i];
+  return d < 0.9 ? Math.sin(d / 0.9 * Math.PI * 3) * (1 - d / 0.9) : 0;
+}
+
+// ------------------------------------------------------------- cases (boutons au-dessus du dessin) et carrousel
 const casesEl = $('cases'); const boutonsCases = [];
+let finGlisse = 0;
 for (let i = 0; i < 6; i++) {
   const b = document.createElement('button'); b.className = 'case'; b.setAttribute('aria-label', 'Case ' + (i + 1));
   b.innerHTML = '<div class="badges"></div><div class="jauge"><i></i><b></b></div><span class="vide-plus">＋</span>';
-  b.onclick = () => { audio(); if (phase !== 'jeu') return; choisirCase(i); };
+  b.onclick = () => {
+    audio(); if (phase !== 'jeu' || performance.now() - finGlisse < 350) return;
+    if (i !== idxCase()) { allerCase(i); return; }   // une voisine : elle vient au milieu
+    choisirCase(i);
+  };
   casesEl.appendChild(b); boutonsCases.push(b);
 }
-function placerCases() {
-  cases.forEach((c, i) => { const b = boutonsCases[i]; const hh = c.w * 0.34; b.style.left = c.x + 'px'; b.style.top = (c.y - hh * 0.9) + 'px'; b.style.width = c.w * 1.05 + 'px'; b.style.height = c.w * 1.0 + 'px'; });
+// points et flèches sous le carrousel
+const points = document.createElement('nav'); points.id = 'points'; points.setAttribute('aria-label', 'Parcelles');
+points.innerHTML = '<button class="fleche" data-pas="-1" aria-label="Parcelle précédente">‹</button><div class="liste"></div><button class="fleche" data-pas="1" aria-label="Parcelle suivante">›</button>';
+casesEl.appendChild(points);
+const boutonsPoints = [];
+for (let i = 0; i < 6; i++) {
+  const b = document.createElement('button'); b.className = 'point';
+  b.onclick = () => { audio(); if (performance.now() - finGlisse < 350) return; allerCase(i); };
+  points.querySelector('.liste').appendChild(b); boutonsPoints.push(b);
+}
+for (const f of points.querySelectorAll('.fleche')) f.onclick = () => { audio(); allerCase(idxCase() + +f.dataset.pas); };
+function majPoints() {
+  if (!e) return; const Tz = e.terroirs[tid], ix = idxCase();
+  boutonsPoints.forEach((b, i) => {
+    const L = M.lirePlante(e, tid, i);
+    let ic = '＋', etat = 'libre';
+    if (L && L.stade === 'mort') { ic = '🥀'; etat = 'à arracher'; }
+    else if (L && L.peutRecolter) { ic = '🧺'; etat = 'prêt à récolter'; }
+    else if (L && L.besoins.includes('soif')) { ic = '💧'; etat = 'a soif'; }
+    else if (L && L.fleurs > 0) { ic = '🌼'; etat = 'fleurs à polliniser'; }
+    else if (L) { ic = '🌱'; etat = nomStade(L); }
+    b.textContent = ic; b.classList.toggle('actif', i === ix); b.classList.toggle('vide', !L);
+    b.setAttribute('aria-label', `Parcelle ${i + 1}${L ? ' : ' + L.c.nom : ''}, ${etat}`); b.setAttribute('aria-current', i === ix ? 'true' : 'false');
+  });
+  const [g, d] = points.querySelectorAll('.fleche'); g.disabled = ix <= 0; d.disabled = ix >= 5;
+  boutonsCases.forEach((b, i) => { b.tabIndex = i === ix ? 0 : -1; });
+  void Tz;
+}
+// glisser du doigt : le carrousel suit, puis se pose sur la parcelle la plus proche (avec l'élan du geste)
+let glisse = null;
+casesEl.addEventListener('pointerdown', ev => {
+  if (phase !== 'jeu' || ev.target.closest('#points')) return;
+  glisse = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, p0: car().pos, bouge: false, vx: 0, lx: ev.clientX, lt: performance.now() };
+});
+addEventListener('pointermove', ev => {
+  if (!glisse || ev.pointerId !== glisse.id) return;
+  const dx = ev.clientX - glisse.x0, k = car();
+  if (!glisse.bouge && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - glisse.y0)) { glisse.bouge = true; k.tire = true; }
+  if (!glisse.bouge) return;
+  let p = glisse.p0 - dx / C.esp; if (p < 0) p *= 0.35; if (p > 5) p = 5 + (p - 5) * 0.35;   // résistance aux bords
+  k.pos = p;
+  const t = performance.now(); glisse.vx = 0.7 * glisse.vx + 0.3 * (ev.clientX - glisse.lx) / Math.max(1, t - glisse.lt); glisse.lx = ev.clientX; glisse.lt = t;
+});
+function lacher(ev) {
+  if (!glisse || ev.pointerId !== glisse.id) return;
+  if (glisse.bouge) { const k = car(); k.tire = false; finGlisse = performance.now(); allerCase(Math.round(k.pos - glisse.vx * 160 / C.esp)); }
+  glisse = null;
+}
+addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
+
+let posPlacee = null;
+function placerCases(force) {
+  // le bouton couvre la plante et sa planche ; sa base (avec la jauge) tombe juste sous les galets
+  const k = car(); if (!force && posPlacee === k.pos + tid) return; posPlacee = k.pos + tid;
+  cases.forEach((c, i) => {
+    const b = boutonsCases[i], st = b.style;
+    if (c.a < 0.08 || c.x < -c.w * 0.6 || c.x > W + c.w * 0.6) { st.display = 'none'; return; }
+    const bas = c.y + c.w * (DP.basPlanche() + 0.03), hb = c.w * 1.2 + (bas - c.y);
+    st.display = ''; st.left = c.x + 'px'; st.top = (bas - hb / 2) + 'px'; st.width = c.w * 1.22 + 'px'; st.height = hb + 'px'; st.opacity = c.a;
+    b.classList.toggle('milieu', Math.abs(c.d) < 0.5);
+  });
 }
 function majCases() {
   if (!e) return; const Tz = e.terroirs[tid];
@@ -160,12 +357,20 @@ function majCases() {
       if (L.besoins.includes('tuteur')) badges.push(['🪵', '']);
       if (L.besoins.includes('repiquer')) badges.push(['🌱', '']);
       if (L.gestes.some(g => ['tif', 'oeilleton', 'ombrage', 'glu'].includes(g)) && badges.length < 2) badges.push(['✋', '']);
-      j.style.display = ''; j.querySelector('i').style.left = L.c.eau[0] * 100 + '%'; j.querySelector('i').style.width = (L.c.eau[1] - L.c.eau[0]) * 100 + '%'; j.querySelector('b').style.width = cs.eau * 100 + '%';
-      b.setAttribute('aria-label', `${L.c.nom}, ${nomStade(L)}` + (L.peutRecolter ? ', prêt à récolter' : ''));
-    } else if (L) { badges.push(['🥀', 'alerte']); j.style.display = 'none'; b.setAttribute('aria-label', `${L.c.nom} mort`); }
+      const ee = etatEau(L, cs);
+      j.style.display = ''; j.className = 'jauge ' + ee.cle; j.querySelector('i').style.left = L.c.eau[0] * 100 + '%'; j.querySelector('i').style.width = (L.c.eau[1] - L.c.eau[0]) * 100 + '%'; j.querySelector('b').style.width = cs.eau * 100 + '%';
+      b.setAttribute('aria-label', `Case ${i + 1} : ${L.c.nom}, ${nomStade(L)}` + (L.peutRecolter && L.stade !== 'mur' ? ', prêt à récolter' : '') + `, terre ${ee.txt}` + (L.fleurs ? `, ${L.fleurs} fleurs à polliniser` : ''));
+    } else if (L) { badges.push(['🥀', 'alerte']); j.style.display = 'none'; b.setAttribute('aria-label', `Case ${i + 1} : ${L.c.nom} mort, à arracher`); }
     else { j.style.display = 'none'; b.setAttribute('aria-label', `Case ${i + 1} libre : planter`); }
     b.querySelector('.badges').innerHTML = badges.slice(0, 3).map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
   });
+}
+/** L'humidité de la terre lue pour cette plante : trop sèche, juste bien ou trop mouillée. */
+function etatEau(L, cs) {
+  const [mn, mx] = L.c.eau;
+  if (cs.eau < mn - 0.05) return { cle: 'sec', txt: 'trop sèche', court: 'Trop sec' };
+  if (cs.eau > mx + 0.08) return { cle: 'noye', txt: 'trop mouillée', court: 'Trop d\'eau' };
+  return { cle: 'bien', txt: 'juste comme il faut', court: 'Juste bien' };
 }
 function nomStade(L) {
   return { terre: 'tout juste planté', jeune: 'jeune plant', adulte: 'plant adulte', fleur: 'en fleur', fruitVert: 'fruits verts', mur: 'prêt à récolter', tropMur: 'un peu trop mûr', mort: 'mort' }[L.stade] || L.stade;
@@ -175,7 +380,9 @@ function nomStade(L) {
 function majHud() {
   if (!e) return;
   const T = TERROIRS[tid], m = M.moisDeSemaine(e), s = saisonDe(m), sem = e.semaine % 4;
-  $('lieu').innerHTML = `<b>${T.nom}</b><span>Semaine ${e.semaine + 1} · ${['début', 'mi', 'mi', 'fin'][sem]}-${MOIS[m]} · <i>${s === 'pluies' ? 'saison des pluies' : 'saison sèche'}</i></span>`.replace('mi-', 'mi-').replace('début-', 'début ').replace('fin-', 'fin ');
+  const moisCourt = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][m];
+  $('lieu').innerHTML = `<b>${T.nom}</b><span>Sem. ${e.semaine + 1} · ${['début', 'mi-', 'mi-', 'fin'][sem]}${sem === 1 || sem === 2 ? '' : ' '}${moisCourt} · <i>${s === 'pluies' ? '🌧️ pluies' : '☀️ saison sèche'}</i></span>`;
+  $('lieu').setAttribute('aria-label', `${T.nom}, semaine ${e.semaine + 1}, ${['début', 'mi', 'mi', 'fin'][sem]} ${MOIS[m]}, ${s === 'pluies' ? 'saison des pluies' : 'saison sèche'}. Changer de terroir`);
   const max = M.coupsMax(e); let h = ''; for (let k = 0; k < max; k++) h += `<span class="main${k < e.coups ? '' : ' vide'}">✋</span>`;
   $('coups').innerHTML = h + `<span style="margin-left:4px">${e.coups}</span>`; $('coups').setAttribute('aria-label', `${e.coups} coups de main sur ${max} cette semaine`);
   const prev = e.meteo.prevision[tid][0]; $('btnMeteo').textContent = M.CIEL[prev].icone;
@@ -203,7 +410,80 @@ function majActions() {
   $('actions').innerHTML = A.map(a => `<button class="act${a.alerte ? ' alerte' : ''}" data-a="${a.id}" ${a.off ? 'disabled' : ''} aria-label="${a.txt}">${a.em}<small>${a.txt}</small>${a.cout ? `<span class="cout">${a.cout}✋</span>` : ''}</button>`).join('');
   for (const b of $('actions').querySelectorAll('.act')) b.onclick = () => { audio(); actionParcelle(b.dataset.a); };
 }
-function majTout() { majHud(); majCases(); majActions(); }
+function majTout() { majHud(); majCases(); majActions(); majDefis(); majPoints(); coachMaj(); }
+
+// ------------------------------------------------------------- défis de la semaine (refonte)
+function majDefis() {
+  if (!e) return; const b = $('btnDefis'); if (!b) return;
+  const n = DF.nbFaits(e), tot = DF.defisDe(e).liste.length;
+  b.innerHTML = `🎯 <b>${n}/${tot}</b> défis`; b.classList.toggle('complet', n === tot);
+  b.setAttribute('aria-label', `Défis de la semaine : ${n} réussis sur ${tot}`);
+}
+function defi(id, n = 1) {
+  if (!e || phase === 'menu') return;
+  const faits = DF.signaler(e, id, n); if (!faits.length) return;
+  const tous = DF.tousFaits(e);
+  jouer('parfait', 0.45, 1.15);
+  const b = $('btnDefis').getBoundingClientRect();
+  if (fx) { fx.joue('etoiles', { x: b.left + b.width / 2, y: b.top + b.height / 2, intensite: 0.6 }); if (tous) fx.evenement('victoire', { x: W / 2, y: H * 0.35 }); }
+  setTimeout(() => toast(tous ? '🎯 Les 3 défis de la semaine sont réussis ! La famille viendra t\'aider : +1 ✋ la semaine prochaine.' : `🎯 Défi réussi : ${DF.texte(faits[0])}`, 3200), 650);
+  $('btnDefis').classList.remove('gagne'); void $('btnDefis').offsetWidth; $('btnDefis').classList.add('gagne');
+  majDefis(); sauver();
+}
+function ouvrirDefis() {
+  const D = DF.defisDe(e);
+  const lignes = D.liste.map(d => `<div class="fiche defi${d.fait ? ' fait' : ''}"><b>${d.fait ? '✅' : DF.DEFIS[d.id].icone} ${DF.texte(d)}</b>${d.n > 1 ? `<div class="barreInfo"><div class="piste"><b style="width:${d.prog / d.n * 100}%;background:#5fb84a"></b></div>${d.prog}/${d.n}</div>` : ''}</div>`).join('');
+  ouvrirPanneau(`<h2>Défis de la semaine</h2><div class="sous">Semaine ${e.semaine + 1} · réussis les trois et la famille vient t'aider : +1 coup de main ✋ la semaine prochaine.</div>${lignes}<p class="sous">Pas de pression : un défi raté ne fait rien perdre, de nouveaux arrivent chaque semaine.</p>`);
+}
+
+// ------------------------------------------------------------- récolte qui s'envole vers la kaz (refonte)
+function envolProduit(i, produit) {
+  const cid = CULTURES[produit] ? produit : produit === 'breds' ? 'chouchou' : Object.keys(CULTURES).find(k => produit && produit.includes(k)) || null;
+  if (!cid) return;
+  const p = ecranCase(i), cible = $('btnKaz').getBoundingClientRect(), im = new Image();
+  im.src = vignette(cid); im.alt = ''; im.className = 'envol'; im.style.left = p.x + 'px'; im.style.top = p.y + 'px';
+  document.body.appendChild(im);
+  requestAnimationFrame(() => requestAnimationFrame(() => { im.style.left = (cible.left + cible.width / 2) + 'px'; im.style.top = (cible.top + cible.height / 2) + 'px'; im.style.transform = 'translate(-50%,-50%) scale(.35) rotate(25deg)'; im.style.opacity = '.4'; }));
+  setTimeout(() => { im.remove(); const k = $('btnKaz'); k.classList.remove('rebond'); void k.offsetWidth; k.classList.add('rebond'); jouer('tink', 0.35, 1.3); }, 760);
+}
+
+// ------------------------------------------------------------- premiers pas guidés (refonte)
+// Une bulle montre quoi faire pendant la première semaine, puis explique la jauge d'eau. Elle ne bloque rien.
+let coachCible = null;
+function coachEtape() {
+  if (!e || phase !== 'jeu' || !panneau.classList.contains('cache') || e.vus.coachFini) return null;
+  const Tz = e.terroirs[tid];
+  if (e.semaine === 0 && tid === 'kaz') {
+    const nb = Tz.cases.filter(cs => cs.plante).length, ix = idxCase(), libre = !Tz.cases[ix].plante ? ix : Tz.cases.findIndex(cs => !cs.plante);
+    // la case libre est au milieu : on la montre ; sinon on montre son point sous le carrousel
+    const cible = libre === ix ? boutonsCases[ix] : boutonsPoints[libre];
+    if (nb === 0) return { cible, texte: libre === ix ? 'Touche la case ＋ pour planter ta première culture. Glisse du doigt pour voir les autres parcelles.' : 'Touche ce point pour aller à une parcelle libre.' };
+    if (nb < 3 && libre >= 0 && e.coups > 0) return { cible, texte: libre === ix ? `Bravo ! Plante encore ${3 - nb} culture${3 - nb > 1 ? 's' : ''} pour bien démarrer.` : `Bravo ! Glisse ou touche ce point : plante encore ${3 - nb} culture${3 - nb > 1 ? 's' : ''}.` };
+    return { cible: $('suivant'), texte: 'Touche « Semaine suivante » : la météo de l\'île fait pousser ton zardin.', haut: true };
+  }
+  if (e.semaine >= 1) {
+    const ix = idxCase(), i = Tz.cases[ix].plante && !Tz.cases[ix].plante.mort ? ix : -1;
+    if (i < 0) return null;
+    return { cible: boutonsCases[i].querySelector('.jauge'), texte: 'Sous chaque plante, la barre d\'eau : reste dans la zone claire. Trop sec, arrose 💧. Trop mouillé, attends le soleil.', fin: true };
+  }
+  return null;
+}
+function coachMaj() {
+  const bulle = $('coach'); if (!bulle) return;
+  if (coachCible) { coachCible.classList.remove('guide'); coachCible = null; }
+  if (Math.abs(car().cible - car().pos) > 0.01) { bulle.classList.add('cache'); return; }   // pendant que le carrousel tourne
+  const et = coachEtape();
+  if (!et || !et.cible || et.cible.offsetParent === null) { bulle.classList.add('cache'); return; }
+  const r = et.cible.getBoundingClientRect();
+  bulle.querySelector('.txt').textContent = et.texte; bulle.querySelector('.ok').classList.toggle('cache', !et.fin);
+  bulle.classList.remove('cache'); bulle.classList.toggle('bas', !et.haut && r.top < H * 0.5);
+  const bw = Math.min(300, W - 24), x = Math.max(12 + bw / 2, Math.min(W - 12 - bw / 2, r.left + r.width / 2));
+  bulle.style.width = bw + 'px'; bulle.style.left = x + 'px';
+  bulle.style.setProperty('--fleche', (r.left + r.width / 2 - (x - bw / 2)) + 'px');
+  if (bulle.classList.contains('bas')) { bulle.style.top = (r.bottom + 12) + 'px'; bulle.style.bottom = ''; }
+  else { bulle.style.top = ''; bulle.style.bottom = (H - r.top + 12) + 'px'; }
+  et.cible.classList.add('guide'); coachCible = et.cible;
+}
 
 // ------------------------------------------------------------- messages
 let toastT = 0;
@@ -221,10 +501,10 @@ function animerCoup() { const mains = $('coups').querySelectorAll('.main'); cons
 // ------------------------------------------------------------- actions de parcelle
 function actionParcelle(id) {
   if (phase !== 'jeu') return;
-  const p = { x: W / 2, y: (cases[1].y + cases[4].y) / 2 };
+  const m = cases[idxCase()], p = { x: m.x, y: m.y - m.w * 0.4 };
   switch (id) {
-    case 'arroser': { const r = M.arroser(e, tid); if (r.ok) { jouer('arrosoir', 0.6); if (fx) for (const c of cases) fx.joue('pluie', { x: c.x, y: c.y - c.w * 0.5, intensite: 0.35 }); } resultat(r); break; }
-    case 'pailler': resultat(M.pailler(e, tid)); if (e.terroirs[tid].paille === 6) jouer('bertel', 0.5); break;
+    case 'arroser': { const r = M.arroser(e, tid); if (r.ok) { jouer('arrosoir', 0.6); if (fx) for (const c of cases) if (c.a > 0.3 && c.x > 0 && c.x < W) fx.joue('pluie', { x: c.x, y: c.y - c.w * 0.5, intensite: 0.35 }); } resultat(r); break; }
+    case 'pailler': { const r = M.pailler(e, tid); resultat(r); if (e.terroirs[tid].paille === 6) jouer('bertel', 0.5); if (r.ok) defi('pailler'); break; }
     case 'fumer': { const r = M.fumer(e, tid); if (r.ok && fx) fx.joue('feuilles', { x: p.x, y: p.y, intensite: 0.5 }); resultat(r); break; }
     case 'ramasser': { const r = M.ramasser(e, tid); if (r.ok) { jouer('cueille2', 0.6); if (!e.fiches.includes('r:augmentorium')) {} } resultat(r); break; }
     case 'pieges': resultat(M.pieges(e, tid)); break;
@@ -236,11 +516,37 @@ function actionParcelle(id) {
 
 // ------------------------------------------------------------- panneaux
 const panneau = $('panneau'), voile = $('voilePanneau');
+let focusAvant = null, clavier = false;
+addEventListener('keydown', () => { clavier = true; }, true); addEventListener('pointerdown', () => { clavier = false; }, true);
 function ouvrirPanneau(html, apres) {
+  const dejaOuvert = !panneau.classList.contains('cache');
+  if (!dejaOuvert) focusAvant = document.activeElement;
   panneau.innerHTML = '<button class="fermer" aria-label="Fermer">✕</button>' + html; panneau.classList.remove('cache'); voile.classList.remove('cache');
+  const h2 = panneau.querySelector('h2'); if (h2) { h2.id = 'titrePanneau'; h2.tabIndex = -1; panneau.setAttribute('aria-labelledby', 'titrePanneau'); }
   panneau.querySelector('.fermer').onclick = fermerPanneau; panneau.scrollTop = 0; if (apres) apres(panneau);
+  // le focus entre dans le panneau (lecteur d'écran, clavier) sans faire défiler
+  try { (h2 || panneau.querySelector('button')).focus({ preventScroll: true }); } catch (x) {}   // h2 : pas d'anneau visible au toucher
+  coachMaj();
 }
-function fermerPanneau() { panneau.classList.add('cache'); voile.classList.add('cache'); sel = -1; }
+function fermerPanneau() {
+  const ouvert = !panneau.classList.contains('cache');
+  panneau.classList.add('cache'); voile.classList.add('cache'); sel = -1;
+  if (ouvert && focusAvant && document.contains(focusAvant)) try { focusAvant.focus({ preventScroll: true }); } catch (x) {}
+  focusAvant = null; coachMaj();
+}
+// clavier : Échap ferme, Tab reste dans le panneau, 1 à 6 ouvrent une case, flèches gauche et droite font tourner le carrousel
+addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { if (!panneau.classList.contains('cache')) { ev.preventDefault(); fermerPanneau(); } return; }
+  if (ev.key === 'Tab' && !panneau.classList.contains('cache')) {
+    const f = [...panneau.querySelectorAll('button:not([disabled]), a[href]')]; if (!f.length) return;
+    if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+    else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+    else if (!panneau.contains(document.activeElement)) { ev.preventDefault(); f[0].focus(); }
+    return;
+  }
+  if (phase === 'jeu' && panneau.classList.contains('cache') && /^[1-6]$/.test(ev.key) && !ev.metaKey && !ev.ctrlKey && !ev.altKey) { audio(); allerCase(+ev.key - 1, false); choisirCase(+ev.key - 1); }
+  else if (phase === 'jeu' && panneau.classList.contains('cache') && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); allerCase(idxCase() + (ev.key === 'ArrowLeft' ? -1 : 1)); const b = boutonsCases[idxCase()]; if (document.activeElement && document.activeElement.classList.contains('case')) try { b.focus({ preventScroll: true }); } catch (x) {} }
+});
 voile.onclick = fermerPanneau;
 
 const NOM_GESTE = { tuteur: 'Planter un tuteur', repiquer: 'Repiquer la motte', tif: 'Déclencher la floraison', pincer: 'Pincer des brèdes', oeilleton: 'Choisir le rejet successeur', ombrage: 'Couper l\'ombrage', glu: 'Poser un anneau de glu', polliniser: 'Polliniser les fleurs' };
@@ -267,13 +573,13 @@ function choisirCase(i) {
   else if (c.type === 'arbre' && p.prog >= 1) conseil = c.id === 'letchi' ? (p.inductionEnCours ? `L'hiver prépare la floraison : ${Math.round(p.induction)} nuits fraîches comptées. N'arrose pas trop.` : 'Il fleurira après un hiver frais et sec. Récolte de mi-novembre à fin décembre.') : (p.inductionEnCours ? `La saison sèche prépare la floraison : ${Math.round(p.induction)} jours secs comptés.` : 'Il fleurira après la saison sèche ; récolte en saison chaude.');
   else if (c.type === 'liane' && p.prog >= 1 && !p.fruits.length) conseil = c.id === 'vanille' ? 'Liane adulte. Elle fleurit de septembre à décembre, ou quelques semaines après qu\'on lui coupe l\'ombrage en saison sèche.' : 'Elle fleurit en saison chaude, de décembre à mai.';
   else conseil = c.signe;
-  const eauPct = Math.round(cs.eau * 100);
+  const eauPct = Math.round(cs.eau * 100), ee = etatEau(L, cs);
   const gestes = L.gestes.map(g => `<button class="btn${g === 'polliniser' ? ' or' : ''}" data-g="${g}">${NOM_GESTE[g]}${g === 'polliniser' ? ` (${L.fleurs})` : ''} <span class="cout">1✋</span></button>`).join('');
   const aide = L.gestes.filter(g => AIDE_GESTE[g]).map(g => `<p class="sous">${AIDE_GESTE[g]}</p>`).join('');
   ouvrirPanneau(`
     <h2>${c.nom} <span class="sous">· ${nomStade(L)}</span></h2>
-    <div class="sous">${terr}${p.petit ? ' · floraison lancée trop tôt' : ''}${c.type === 'continue' || c.type === 'liane' ? ` · ${L.mur} mûr${L.mur > 1 ? 's' : ''}, ${L.vert} en cours` : ''}</div>
-    <div class="barreInfo">💧 Eau <div class="piste"><i style="left:${c.eau[0] * 100}%;width:${(c.eau[1] - c.eau[0]) * 100}%"></i><b style="width:${eauPct}%;background:#4aa8e0"></b></div></div>
+    <div class="sous">${terr}${p.petit ? ' · floraison lancée trop tôt' : ''}${(c.type === 'continue' || c.type === 'liane') && (L.mur || L.vert) ? ` · ${L.mur} mûr${L.mur > 1 ? 's' : ''}, ${L.vert} en cours` : ''}</div>
+    <div class="barreInfo eau ${ee.cle}">💧 Eau <div class="piste" role="img" aria-label="Humidité ${eauPct} %, zone idéale de ${Math.round(c.eau[0] * 100)} à ${Math.round(c.eau[1] * 100)} %"><b style="width:${eauPct}%"></b><i style="left:${c.eau[0] * 100}%;width:${(c.eau[1] - c.eau[0]) * 100}%"></i></div><span class="etat">${ee.court}</span></div>
     <div class="barreInfo">💚 Santé <div class="piste"><b style="width:${Math.round(p.sante * 100)}%;background:${p.sante > 0.6 ? '#5fb84a' : p.sante > 0.35 ? '#e8b030' : '#d8502a'}"></b></div></div>
     <div class="barreInfo">🌱 Pousse <div class="piste"><b style="width:${Math.round(Math.min(1, p.prog) * 100)}%;background:#8ac850"></b></div></div>
     <div class="conseil">${conseil}</div>
@@ -292,8 +598,9 @@ function faireGeste(i, g) {
   if (g === 'polliniser') { const L = M.lirePlante(e, tid, i); return L.c.id === 'vanille' ? miniVanille(i, L.fleurs) : miniPitaya(i, L.fleurs); }
   if (g === 'oeilleton') return miniOeilleton(i);
   const r = M.geste(e, tid, i, g);
-  if (r.ok) { if (g === 'pincer') { jouer('cueille', 0.6); recolteFx(i, 1, 'breds'); } else jouer('tink', 0.5); }
+  if (r.ok) { if (g === 'pincer') { jouer('cueille', 0.6); recolteFx(i, 1, 'breds'); envolProduit(i, 'breds'); } else jouer('tink', 0.5); }
   resultat(r, i);
+  if (r.ok) defi('geste');
 }
 
 // ------------------------------------------------------------- sachet de plantation
@@ -336,6 +643,14 @@ function planterVraiment(i, cid) {
   const r = M.planter(e, tid, i, cid); fermerPanneau();
   if (r.ok) { jouer('bertel', 0.35, 1.3); if (fx) { const p = ecranCase(i); fx.joue('poussiere', { x: p.x, y: p.y + cases[i].w * 0.4, intensite: 0.4 }); } }
   resultat(r, i);
+  if (r.ok) {
+    defi('planter'); if (M.qualiteTerroir(CULTURES[cid], tid) === 1) defi('ideal');
+    // première semaine : le carrousel passe tout seul à la parcelle libre suivante
+    if (e.semaine === 0 && tid === 'kaz' && e.terroirs.kaz.cases.filter(cs => cs.plante).length < 3) {
+      const suiv = [1, 2, 3, 4, 5].map(d => (i + d) % 6).find(j => !e.terroirs.kaz.cases[j].plante);
+      if (suiv != null) setTimeout(() => { if (phase === 'jeu' && tid === 'kaz' && panneau.classList.contains('cache')) allerCase(suiv); }, 450);
+    }
+  }
 }
 
 // ------------------------------------------------------------- récolte
@@ -347,7 +662,9 @@ function recolter(i) {
   recolteFx(i, r.etoiles, r.produit);
   toast(`${r.msg}${r.raisons.length ? ' · ' + r.raisons.join(', ') : ''}`, 3400);
   if (r.etoiles === 3 && precieuxSemaine < 5 && Math.random() < 0.45) setTimeout(() => lancerPrecieux(i), 600);
+  envolProduit(i, r.produit);
   majTout(); sauver();
+  defi('recolter'); if (r.etoiles === 3) defi('parfait');
 }
 function recolteFx(i, etoiles, produit) {
   if (!fx) return; const p = ecranCase(i);
@@ -358,6 +675,7 @@ function recolteFx(i, etoiles, produit) {
 
 // ------------------------------------------------------------- bulletin météo
 function ouvrirMeteo() {
+  setTimeout(() => defi('meteo'), 400);
   const m = e.meteo, prev = m.prevision[tid], T = TERROIRS[tid];
   const jours = prev.map((s, k) => `<div><span>${M.CIEL[s].icone}</span>${JOURS[k]}<br><small>${M.CIEL[s].nom}</small></div>`).join('');
   const autres = ORDRE_TERROIRS.filter(x => x !== tid && e.terroirs[x].ouvert).map(x => `<div class="ligne"><span>${TERROIRS[x].nom}</span><span>${m.prevision[x].map(s => M.CIEL[s].icone).join(' ')}</span></div>`).join('');
@@ -383,6 +701,7 @@ function ouvrirCarnet(ouvrir) {
   }
   h += '<p class="src">Sources : CIRAD, DAAF et Chambre d\'agriculture de La Réunion, Météo-France, préfecture de La Réunion.</p>';
   ouvrirPanneau(h, P => { if (ouvrir) { const el = P.querySelector('#f-' + ouvrir.replace(':', '-')); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); } });
+  if (e.nouveautes.length) setTimeout(() => defi('carnet'), 400);
   e.nouveautes = []; majHud(); sauver();
 }
 
@@ -405,7 +724,7 @@ function ouvrirKaz() {
   h += `<h3>Outils</h3><p>${['🧺 bertel', '🪣 arrosoir', e.outils.tuyau ? '🚿 tuyau' : '', e.outils.goutte ? '💧 goutte-à-goutte' : ''].filter(Boolean).join(' · ')}</p>`;
   h += `<p class="sous">Score total : ${e.scoreTotal} · ${e.etoilesTotal} ★ · ${e.recoltesTotal} récoltes</p>`;
   ouvrirPanneau(h, P => {
-    const l = P.querySelector('#livrer'); if (l) l.onclick = () => { const r = M.livrerCommande(e); if (r.ok) { jouer('parfait', 0.6); if (fx) fx.evenement('bonne', { x: W / 2, y: H / 2, points: 20 }); } resultat(r); fermerPanneau(); };
+    const l = P.querySelector('#livrer'); if (l) l.onclick = () => { const r = M.livrerCommande(e); if (r.ok) { jouer('parfait', 0.6); if (fx) fx.evenement('bonne', { x: W / 2, y: H / 2, points: 20 }); } resultat(r); fermerPanneau(); if (r.ok) defi('livrer'); };
     for (const b of P.querySelectorAll('[data-at]')) b.onclick = () => { fermerPanneau(); miniAtelier(b.dataset.at); };
   });
 }
@@ -422,11 +741,13 @@ function ouvrirCarte() {
     for (const b of P.querySelectorAll('[data-t]')) b.onclick = () => { allerA(b.dataset.t); fermerPanneau(); };
   });
 }
-function allerA(x) { tid = x; sel = -1; decorCle = ''; majTout(); toast(`${TERROIRS[x].nom} · ${TERROIRS[x].lieu}`); if (!e.vus['t:' + x]) { e.vus['t:' + x] = 1; setTimeout(() => { if (tid === x && phase === 'jeu') toast(TERROIRS[x].texte, 4200); }, 1400); } sauver(); }
+function allerA(x) { if (x !== tid && e && phase === 'jeu') setTimeout(() => defi('visiter'), 300); tid = x; sel = -1; decorCle = ''; majTout(); toast(`${TERROIRS[x].nom} · ${TERROIRS[x].lieu}`); if (!e.vus['t:' + x]) { e.vus['t:' + x] = 1; setTimeout(() => { if (tid === x && phase === 'jeu') toast(TERROIRS[x].texte, 4200); }, 1400); } sauver(); }
 $('lieu').onclick = () => { audio(); if (phase === 'jeu') ouvrirCarte(); };
 $('btnMeteo').onclick = () => { audio(); if (phase === 'jeu') ouvrirMeteo(); };
 $('btnCarnet').onclick = () => { audio(); if (phase === 'jeu') ouvrirCarnet(); };
 $('btnKaz').onclick = () => { audio(); if (phase === 'jeu') ouvrirKaz(); };
+$('btnDefis').onclick = () => { audio(); if (phase === 'jeu') ouvrirDefis(); };
+$('coach').querySelector('.ok').onclick = () => { if (e) { e.vus.coachFini = 1; sauver(); } coachMaj(); };
 $('btnMenu').onclick = () => { audio(); if (phase === 'jeu') { sauver(); montrerMenu(); } };
 
 // ------------------------------------------------------------- mini-jeux
@@ -449,7 +770,7 @@ function dispositionFleurs(n) {
 // Vanille : soulever la languette (glisser vers le haut), puis presser (toucher)
 function miniVanille(i, n) {
   const fl = dispositionFleurs(Math.min(6, n)); let depart = null, cible = null, fini = false;
-  const terminer = () => { if (fini) return; fini = true; const ok = fl.filter(f => f.etat === 2).length; fermerMini(); const r = M.geste(e, tid, i, 'polliniser', ok); if (ok) { jouer('parfait', 0.5); if (fx) fx.evenement('bonne', { ...ecranCase(i), points: ok * 5, couleur: '#e8e8a0' }); } resultat(r, i); };
+  const terminer = () => { if (fini) return; fini = true; const ok = fl.filter(f => f.etat === 2).length; fermerMini(); const r = M.geste(e, tid, i, 'polliniser', ok); if (ok) { jouer('parfait', 0.5); if (fx) fx.evenement('bonne', { ...ecranCase(i), points: ok * 5, couleur: '#e8e8a0' }); } resultat(r, i); if (ok && r.ok) defi('polliniser', ok); };
   ouvrirMini('Marier les fleurs de vanille', 'Glisse vers le haut sur la fleur pour soulever la languette, puis touche le cœur pour presser, comme Edmond Albius en 1841.', [['J\'ai fini', terminer]]);
   mc.onpointerdown = ev => { audio(); const p = pt(ev); cible = fl.find(f => Math.hypot(p.x - f.x, p.y - f.y) < f.s * 1.1 && f.etat < 2 && !f.rate); depart = p; };
   mc.onpointerup = ev => {
@@ -464,7 +785,7 @@ function miniVanille(i, n) {
 // Pitaya : porter le pollen des étamines jusqu'au cœur d'un seul geste
 function miniPitaya(i, n) {
   const fl = dispositionFleurs(Math.min(4, n)); let trace = [], cible = null, fini = false;
-  const terminer = () => { if (fini) return; fini = true; const ok = fl.filter(f => f.etat === 2).length; fermerMini(); const r = M.geste(e, tid, i, 'polliniser', ok); if (ok) jouer('parfait', 0.5); resultat(r, i); };
+  const terminer = () => { if (fini) return; fini = true; const ok = fl.filter(f => f.etat === 2).length; fermerMini(); const r = M.geste(e, tid, i, 'polliniser', ok); if (ok) jouer('parfait', 0.5); resultat(r, i); if (ok && r.ok) defi('polliniser', ok); };
   ouvrirMini('Polliniser la pitaya', 'Pars des étamines jaunes et glisse jusqu\'au cœur vert de la fleur, sans lever le doigt.', [['J\'ai fini', terminer]]);
   mc.onpointerdown = ev => { audio(); const p = pt(ev); cible = fl.find(f => { const d = Math.hypot(p.x - f.x, p.y - f.y); return f.etat < 2 && d > f.s * 0.13 && d < f.s * 0.55; }); trace = [p]; };
   mc.onpointermove = ev => { if (cible) trace.push(pt(ev)); };
@@ -478,7 +799,7 @@ function miniOeilleton(i) {
     { ok: false, txt: 'Gros rejet aux feuilles larges, collé contre le pied : il donnera peu.' },
     { ok: false, txt: 'Rejet sorti trop profond, qui pousse vers le bananier voisin.' },
   ].sort(() => Math.random() - 0.5);
-  const fin = c => { fermerMini(); const r = M.geste(e, tid, i, 'oeilleton', c.ok); if (c.ok) jouer('parfait', 0.5); else jouer('fane', 0.4); resultat(r, i); };
+  const fin = c => { fermerMini(); const r = M.geste(e, tid, i, 'oeilleton', c.ok); if (c.ok) jouer('parfait', 0.5); else jouer('fane', 0.4); resultat(r, i); if (r.ok) defi('geste'); };
   ouvrirMini('Choisir le rejet successeur', 'Autour du bananier poussent plusieurs rejets. On n\'en garde qu\'un seul : lequel ?', choix.map((c, k) => [`${'ABC'[k]}. ${c.txt}`, () => fin(c), 'choix']));
   boucleMini(t => {
     mx.fillStyle = '#5a7a3a'; mx.fillRect(0, 0, innerWidth, innerHeight);
@@ -569,7 +890,8 @@ let accelere = false;
 const attendre = ms => new Promise(r => setTimeout(r, accelere ? 0 : ms));
 async function passerSemaine() {
   if (phase !== 'jeu') return;
-  fermerPanneau(); phase = 'semaine'; accelere = false;
+  fermerPanneau(); phase = 'semaine'; accelere = false; coachMaj();
+  const avant = photoPlantes();
   $('barre').classList.add('cache'); $('cases').classList.add('cache'); $('passer').classList.remove('cache');
   const evtsVus = [], info = $('jourInfo'); info.classList.remove('cache');
   if (fx) fx.evenement('debut');
@@ -600,13 +922,36 @@ async function passerSemaine() {
   heure = 9.5; meteoVue = null; ventVue = 0.2; if (ciel) try { ciel.heure(9.5); ciel.nuages(0.35); } catch (x) {}
   if (fx) try { fx.meteo(null); } catch (x) {}
   $('bandeau').className = 'cache'; info.classList.add('cache'); $('passer').classList.add('cache');
+  DF.verifierFinSemaine(e);
+  const defisSemaine = DF.defisDe(e), recompense = DF.tousFaits(e);
   const bilan = M.finSemaine(e); bilan.evts = [...evtsVus, ...bilan.evts];
+  if (recompense) { e.coups += 1; defisSemaine.recompense = true; }
+  bilan.defis = defisSemaine; bilan.pousse = changementsPlantes(avant);
+  if (e.semaine === 2) e.vus.coachFini = 1;
+  DF.nouveauxDefis(e);
   sauver(); montrerBilan(bilan);
 }
 $('suivant').onclick = () => { audio(); passerSemaine(); };
 $('passer').onclick = () => { accelere = true; };
 
 // ------------------------------------------------------------- bilan
+// photo des plantes avant la semaine, pour raconter au bilan ce qui a poussé
+function photoPlantes() {
+  const out = {};
+  for (const [x, T] of Object.entries(e.terroirs)) if (T.ouvert) T.cases.forEach((cs, i) => { const L = M.lirePlante(e, x, i); if (L) out[x + ':' + i] = { id: L.c.id, stade: L.stade, prog: L.p.prog || 0 }; });
+  return out;
+}
+function changementsPlantes(avant) {
+  const ordre = ['terre', 'jeune', 'adulte', 'fleur', 'fruitVert', 'mur', 'tropMur'], out = [];
+  for (const [x, T] of Object.entries(e.terroirs)) if (T.ouvert) T.cases.forEach((cs, i) => {
+    const L = M.lirePlante(e, x, i), a = avant[x + ':' + i]; if (!L || !a || a.id !== L.c.id) return;
+    const ici = x === tid ? '' : ` (${TERROIRS[x].nom.replace('Le zardin de la kaz', 'la kaz')})`;
+    if (L.stade === 'mort' && a.stade !== 'mort') out.push({ ok: false, txt: `${L.c.nom}${ici} n'a pas tenu.` });
+    else if (L.stade !== a.stade && ordre.indexOf(L.stade) > ordre.indexOf(a.stade)) out.push({ ok: true, pret: L.peutRecolter, txt: `${L.c.nom}${ici} : ${nomStade({ stade: a.stade })} → <b>${nomStade(L)}</b>` });
+    else if (L.stade === a.stade && (L.p.prog || 0) > a.prog + 0.04 && L.stade !== 'mur') out.push({ ok: true, txt: `${L.c.nom}${ici} a bien grandi (+${Math.round(((L.p.prog || 0) - a.prog) * 100)} %)` });
+  });
+  return out.sort((p, q) => (q.pret ? 1 : 0) - (p.pret ? 1 : 0)).slice(0, 5);
+}
 function montrerBilan(b) {
   phase = 'bilan';
   const evts = b.evts.filter(x => x.msg && ['terroir', 'guepes', 'atelier', 'cyclone', 'mort', 'perdu', 'fleur', 'fourmis', 'fane'].includes(x.type));
@@ -615,17 +960,22 @@ function montrerBilan(b) {
   const m = M.moisDeSemaine(e);
   $('bilanContenu').innerHTML = `<h2 style="margin:0">Semaine ${b.semaine + 1} terminée</h2>
     <div class="sous">Place à ${['début', 'mi', 'mi', 'fin'][e.semaine % 4]} ${MOIS[m]}</div>
-    <div class="score">${b.score} pts</div>
-    <div class="stat"><span>🧺 Récoltes</span><span>${b.recoltes}</span></div>
-    <div class="stat"><span>★ Étoiles</span><span>${b.etoiles}</span></div>
+    ${b.score > 0 ? `<div class="score">+${b.score} pts</div>` : `<div class="score doux">${b.pousse.length ? 'Ton zardin pousse 🌱' : 'Le zardin se repose'}</div>`}
+    ${b.pousse.length ? '<div class="pousse">' + b.pousse.map(x => `<div class="${x.ok ? (x.pret ? 'pret' : '') : 'perdu'}">${x.ok ? (x.pret ? '🧺' : '🌱') : '🥀'} ${x.txt}</div>`).join('') + '</div>' : ''}
+    ${b.recoltes ? `<div class="stat"><span>🧺 Récoltes</span><span>${b.recoltes}</span></div>` : ''}
+    ${b.etoiles ? `<div class="stat"><span>★ Étoiles</span><span>${b.etoiles}</span></div>` : ''}
+    ${b.defis ? `<div class="stat"><span>🎯 Défis réussis</span><span>${b.defis.liste.filter(d => d.fait).length}/${b.defis.liste.length}${b.defis.recompense ? ' · +1 ✋' : ''}</span></div>` : ''}
     ${b.fleurs ? `<div class="stat"><span>🌼 Fleurs pollinisées</span><span>${b.fleurs}</span></div>` : ''}
     ${b.produits ? `<div class="stat"><span>🏠 Produits préparés</span><span>${b.produits}</span></div>` : ''}
     ${b.commande ? '<div class="stat"><span>🤝 Commande livrée</span><span>+1 ✋</span></div>' : ''}
-    ${uniques.length ? '<ul>' + uniques.map(x => `<li>${x.msg}</li>`).join('') + '</ul>' : '<p class="sous">Une semaine tranquille au zardin.</p>'}
+    ${uniques.length ? '<ul>' + uniques.map(x => `<li>${x.msg}</li>`).join('') + '</ul>' : ''}
     ${neuves.length ? `<p class="sous">📒 Nouvelles fiches : ${neuves.map(f => f.titre).join(', ')}</p>` : ''}
     ${e.cyclone && e.cyclone.semaine === e.semaine ? `<div class="conseil">🌀 Pré-alerte : ${e.cyclone.nom} ${e.cyclone.auLarge ? 'passera au large' : 'arrive la semaine prochaine. Prépare tes parcelles !'}</div>` : ''}`;
+  const prev = e.meteo.prevision[tid].map(x => M.CIEL[x].icone).join(' ');
+  $('bilanContenu').insertAdjacentHTML('beforeend', `<p class="sous avenir">La semaine qui vient : ${prev}<br>Nouveaux défis : ${DF.defisDe(e).liste.map(d => DF.DEFIS[d.id].icone).join(' ')}</p>`);
   const acts = $('bilanActions'); acts.innerHTML = '<button class="btn vert" id="continuer">Semaine suivante ▶</button>';
   $('bilan').classList.remove('cache');
+  if (clavier) setTimeout(() => { try { $('continuer').focus({ preventScroll: true }); } catch (x) {} }, 50);
   if (fx) try { fx.finPartie(b.score); } catch (x) {}
   if (b.etoiles >= 6 && fx) fx.evenement('victoire', { x: W / 2, y: H * 0.35 });
   if (lt && b.score > 0) lt.envoyerPartie({ score: b.score, coupes: b.recoltes, precieux: precieuxSemaine, multi: Math.min(30, b.etoiles) }).catch(() => {});
@@ -698,8 +1048,8 @@ function demarrer(etat) {
   if (retour) { e.coups += 2; setTimeout(() => { try { toast('Bon retour ! La famille est passée au zardin : +2 coups de main ✋ cette semaine'); } catch (x) {} if (fx) try { fx.joue('etoiles', { x: innerWidth / 2, y: innerHeight * 0.3 }); } catch (x) {} }, 900); }
   if (fx) try { fx.regler({ mode: e.mode === 'trankil' ? 'trankil' : 'probleme' }); fx.reinitialiser(); } catch (x) {}
   $('menu').classList.add('cache'); $('hud').classList.remove('cache'); $('barre').classList.remove('cache'); $('cases').classList.remove('cache');
-  phase = 'jeu'; decorCle = ''; majTout(); sauver();
-  if (e.semaine === 0 && !e.vus.intro) { e.vus.intro = 1; setTimeout(() => ouvrirPanneau(`<h2>Bienvenue au zardin !</h2><p>Chaque semaine, tu as des <b>coups de main ✋</b> : planter, arroser, pailler, poser un tuteur, polliniser… Récolter est gratuit.</p><p>Quand tu as fini, touche <b>Semaine suivante</b> : la météo de La Réunion fait pousser (ou non) tes plantes.</p><div class="conseil">Commence par planter un <b>songe</b>, un <b>piment</b> et un <b>chouchou</b> : touche une case avec ＋.</div><p class="sous">C'est ${saisonDe(M.moisDeSemaine(e)) === 'pluies' ? 'la saison des pluies : bon moment pour planter le songe.' : 'la saison sèche : pense à arroser.'}</p><button class="btn vert" id="go">C'est parti</button>`, P => { P.querySelector('#go').onclick = fermerPanneau; }), 500); }
+  phase = 'jeu'; decorCle = ''; DF.defisDe(e); majTout(); sauver();
+  if (e.semaine === 0 && !e.vus.intro) { e.vus.intro = 1; setTimeout(() => ouvrirPanneau(`<h2>Bienvenue au zardin !</h2><p>Chaque semaine, tu as des <b>coups de main ✋</b> : planter, arroser, pailler, poser un tuteur, polliniser… Récolter est gratuit.</p><p>Quand tu as fini, touche <b>Semaine suivante</b> : la météo de La Réunion fait pousser (ou non) tes plantes.</p><div class="conseil">Commence par planter un <b>songe</b>, un <b>piment</b> et un <b>chouchou</b> : touche une case avec ＋. Une bulle te guidera.</div><p>Chaque semaine, 3 <b>défis 🎯</b> t'attendent : réussis-les tous pour un coup de main en plus.</p><p class="sous">C'est ${saisonDe(M.moisDeSemaine(e)) === 'pluies' ? 'la saison des pluies : bon moment pour planter le songe.' : 'la saison sèche : pense à arroser.'}</p><button class="btn vert" id="go">C'est parti</button>`, P => { P.querySelector('#go').onclick = fermerPanneau; }), 500); }
 }
 $('btnSon').onclick = () => { reglages.son = !reglages.son; $('btnSon').textContent = reglages.son ? '🔊 Son activé' : '🔇 Son coupé'; try { localStorage.setItem(REGLAGES, JSON.stringify(reglages)); } catch (x) {} if (fx) try { fx.regler({ sons: reglages.son }); } catch (x) {} };
 $('btnSon').textContent = reglages.son ? '🔊 Son activé' : '🔇 Son coupé';
@@ -710,6 +1060,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) sauve
 try { trois = initTrois(); } catch (x) { trois = null; }
 try { if (trois) lt = brancherLetchis({ jeu: 'zardin-pei', THREE, camera: trois.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: document.querySelector('#bilan .voile'), avant: $('bilanActions'),
   tic: (n, total) => jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)), son: n => { charger(n); jouer(n, n === 'absorbe' ? 1 : 0.85, 1); }, etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } }); } catch (x) { lt = null; }
+DP.prechargerDecor();
 fetch('./visuels/liste.json').then(r => r.ok ? r.json() : []).then(l => { D.visuelsDisponibles(l); plantesCache.clear(); }).catch(() => {});
 redimensionner();
 e = M.nouvellePartie('trankil'); // décor du menu
@@ -722,5 +1073,5 @@ setInterval(() => { if (e && phase === 'jeu') e.dernierTerroir = tid; }, 2000);
 if (TEST) window.zp = {
   get e() { return e; }, get phase() { return phase; }, M, demarrer: mode => demarrer(M.nouvellePartie(mode || 'trankil')), choisirCase, passerSemaine, allerA, recolter,
   accelerer: () => { accelere = true; }, ouvrirKaz, ouvrirCarnet, ouvrirMeteo, ouvrirCarte, miniVanille, miniPitaya, miniOeilleton, miniAtelier, miniGoyaviers, lancerPrecieux, briserPrecieux: () => trois && trois.precieux[0] && briserPrecieux(trois.precieux[0]),
-  fermerPanneau, fermerMini, majTout, get trois() { return trois; },
+  fermerPanneau, fermerMini, majTout, get trois() { return trois; }, DF, ouvrirDefis, coachEtape, allerCase, carrousel: () => car(), vue: (h, m) => { heure = h; meteoVue = m; if (ciel) try { ciel.heure(h); } catch (x) {} },
 };

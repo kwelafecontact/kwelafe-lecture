@@ -14,11 +14,23 @@ export function melange(c1, c2, k) {
 }
 function hex(c) { if (c.startsWith('rgb')) return c.match(/\d+/g).map(Number); const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 const rgba = (c, a) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${a})`; };
+/** Couleur plus saturée (k > 1) autour de sa luminosité, pour les aplats du style net. */
+function saturer(c, k) { const [r, g, b] = hex(c), l = (r + g + b) / 3, f = v => Math.max(0, Math.min(255, Math.round(l + (v - l) * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
 
 // ------------------------------------------------------------- pinceau aquarelle
 /** Peint une forme en plusieurs passes : lavis transparent, puis bord légèrement plus sombre. */
 let rngCourant = Math.random;   // hasard fixe pendant le dessin d'une plante : pas de scintillement d'une image à l'autre
+// Style du trait (refonte DA, lot 3) : 'net' = aplats francs et contour sombre, façon livre jeunesse,
+// assorti au décor peint ; 'aquarelle' = le lavis d'origine (plusieurs passes transparentes décalées).
+let STYLE = 'net';
+export function styleTrait(s) { STYLE = s === 'aquarelle' ? 'aquarelle' : 'net'; }
 export function lavis(ctx, forme, couleur, { passes = 3, flou = 1.6, alpha = 0.42, bord = 0.22, r = rngCourant } = {}) {
+  if (STYLE === 'net') {
+    ctx.save(); r(); r();
+    ctx.beginPath(); forme(ctx); ctx.fillStyle = rgba(saturer(couleur, 1.18), Math.min(1, alpha * (passes > 1 ? 2.3 : 1.6))); ctx.fill();
+    if (bord) { ctx.strokeStyle = rgba(melange(couleur, '#140a04', 0.6), Math.min(0.85, bord * 3.2)); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(); }
+    ctx.restore(); return;
+  }
   ctx.save();
   for (let k = 0; k < passes; k++) {
     ctx.save(); ctx.translate((r() - 0.5) * flou * 2, (r() - 0.5) * flou * 2);
@@ -54,7 +66,7 @@ function teinte(c, lum, froid = 0) { let x = melange(c, '#1c2440', 1 - lum); if 
  */
 export function decor(ctx, W, H, o) {
   const T = o.terroir, C = T.couleurs, lum = o.lum, r = hasard(31);
-  const horizon = H * (W > H ? 0.37 : 0.4);
+  const horizon = o.horizon != null ? o.horizon : H * (W > H ? 0.37 : 0.4);
   const vertSec = o.saison === 'seche' ? 0.28 : 0;              // l'herbe jaunit en saison sèche
   ctx.save();
   // mer à l'ouest
@@ -80,12 +92,16 @@ export function decor(ctx, W, H, o) {
   const pres = teinte(melange(melange(C.pres, '#c8b060', vertSec), '#5a7a4a', o.secheresse * -0), lum);
   lavis(ctx, c => crete(c, W, horizon + H * 0.03, H * 0.07, 1.3, 5, horizon + H * 0.08), melange(pres, loin, 0.35), { alpha: 0.6, r });
   // kaz créole au fond du zardin de la kaz
-  if (T.id === 'kaz') kaz(ctx, W * (W > H ? 0.14 : 0.2), horizon + H * 0.06, Math.min(W, H) * (W > H ? 0.16 : 0.22), lum, o.t);
+  if (T.id === 'kaz') {
+    // flamboyant derrière la kaz : rouge de novembre à janvier, vert le reste de l'année
+    flamboyant(ctx, W * (W > H ? 0.84 : 0.8), horizon + H * 0.075, Math.min(W, H) * (W > H ? 0.2 : 0.26), lum, o.mois, r);
+    kaz(ctx, W * (W > H ? 0.15 : 0.24), horizon + H * 0.07, Math.min(W, H) * (W > H ? 0.15 : 0.24), lum, o.t);
+  }
   if (T.id === 'ouest') { for (const fx of [0.08, 0.86, 0.94]) cocotier(ctx, W * fx, horizon + H * 0.07, H * 0.16, lum, o.t, o.vent); }
   if (T.id === 'est') { for (const fx of [0.06, 0.93]) arbreFond(ctx, W * fx, horizon + H * 0.07, H * 0.11, teinte('#2f6a3a', lum), r); }
   if (T.id === 'sud') { for (const fx of [0.05, 0.92]) arbreFond(ctx, W * fx, horizon + H * 0.07, H * 0.09, teinte('#4a7a3a', lum), r); }
   // le sol du jardin
-  const sol = H * (W > H ? 0.43 : 0.47);
+  const sol = o.sol != null ? o.sol : H * (W > H ? 0.43 : 0.47);
   const g = ctx.createLinearGradient(0, horizon, 0, H);
   g.addColorStop(0, teinte(melange(melange(C.pres, '#c8b060', vertSec * 1.2), '#ffffff', 0.05), lum));
   g.addColorStop(0.35, teinte(melange(C.pres, '#3a5a2a', 0.2 - vertSec * 0.3), lum));
@@ -94,7 +110,7 @@ export function decor(ctx, W, H, o) {
   ctx.bezierCurveTo(W * 0.3, horizon + H * 0.05, W * 0.7, horizon + H * 0.09, W, horizon + H * 0.06); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
   // touffes d'herbe
   ctx.strokeStyle = teinte(melange('#3f6a2a', '#b8a050', vertSec * 1.4), lum); ctx.lineWidth = 1.1;
-  for (let k = 0; k < 70; k++) { const x = r() * W, y = horizon + H * 0.08 + r() * (H - horizon - H * 0.08), h = 4 + r() * 7 * (y / H); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 2 + Math.sin(o.t * 2 + k) * o.vent * 3, y - h * 0.6, x + 3 + Math.sin(o.t * 2 + k) * o.vent * 5, y - h); ctx.stroke(); }
+  for (let k = 0; k < 110; k++) { const x = r() * W, y = horizon + H * 0.08 + r() * (H - horizon - H * 0.08), h = 4 + r() * 7 * (y / H); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 2 + Math.sin(o.t * 2 + k) * o.vent * 3, y - h * 0.6, x + 3 + Math.sin(o.t * 2 + k) * o.vent * 5, y - h); ctx.stroke(); }
   ctx.restore();
   return { horizon, sol };
 }
@@ -128,6 +144,76 @@ function kaz(ctx, x, y, L, lum, t) {
   lavis(ctx, c => c.ellipse(bx + L * 0.16, y - H * 0.16, L * 0.075, H * 0.16, 0.15, 0, TAU), teinte('#d8b060', lum), { alpha: 0.85, r });
   ctx.restore();
 }
+/** Flamboyant (Delonix regia) : large couronne en parasol, en fleurs rouges en pleine saison chaude. */
+export function flamboyantEnFleur(mois) { return mois === 10 || mois === 11 || mois === 0; }
+function flamboyant(ctx, x, y, L, lum, mois, r) {
+  const fleur = flamboyantEnFleur(mois == null ? 10 : mois), debut = mois === 9 || mois === 1;
+  ctx.save();
+  ctx.fillStyle = rgba('#1a2a10', 0.16); ctx.beginPath(); ctx.ellipse(x, y + 2, L * 0.55, L * 0.05, 0, 0, TAU); ctx.fill();
+  // tronc qui se divise en branches étalées
+  ctx.strokeStyle = teinte('#6a5038', lum); ctx.lineCap = 'round';
+  ctx.lineWidth = L * 0.06; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - L * 0.02, y - L * 0.25, x, y - L * 0.36); ctx.stroke();
+  ctx.lineWidth = L * 0.03;
+  for (const [dx, dy] of [[-0.42, -0.5], [-0.18, -0.6], [0.2, -0.6], [0.44, -0.48]]) { ctx.beginPath(); ctx.moveTo(x, y - L * 0.34); ctx.quadraticCurveTo(x + dx * L * 0.4, y - L * 0.5, x + dx * L, y + dy * L); ctx.stroke(); }
+  // couronne en parasol : feuillage fin, puis grappes de fleurs
+  const vert = teinte('#4f8a3a', lum), vert2 = teinte('#6aa040', lum);
+  for (let k = 0; k < 9; k++) { const a = -0.5 + k / 8; lavis(ctx, c => c.ellipse(x + a * L * 0.95, y - L * (0.58 + 0.08 * Math.cos(a * 3)) + (r() - 0.5) * L * 0.05, L * 0.2, L * 0.11, 0, 0, TAU), k % 2 ? vert : vert2, { alpha: 0.45, passes: 2, r }); }
+  if (fleur || debut) {
+    const n = fleur ? 70 : 20;
+    for (let k = 0; k < n; k++) {
+      const a = (r() - 0.5) * 1.95, px = x + a * L * 0.5, py = y - L * (0.62 + 0.08 * Math.cos(a * 2)) + (r() - 0.5) * L * 0.15;
+      lavis(ctx, c => c.arc(px, py, L * (0.018 + r() * 0.02), 0, TAU), teinte(r() < 0.2 ? '#f08a2a' : r() < 0.5 ? '#c8201a' : '#e8402a', lum), { alpha: 0.8, passes: 2, bord: 0.12, r });
+    }
+    if (fleur) { ctx.fillStyle = rgba(teinte('#e0301e', lum), 0.55); for (let k = 0; k < 10; k++) { ctx.beginPath(); ctx.ellipse(x + (r() - 0.5) * L * 0.9, y + (r() - 0.2) * L * 0.08, 2.4, 1.3, r() * 3, 0, TAU); ctx.fill(); } }
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------- vie du décor (dessinée à chaque image, très léger)
+/** Nuage aquarelle mis en cache. */
+const NUAGES = [];
+function imageNuage(k, l) {
+  if (NUAGES[k] && NUAGES[k].l === l) return NUAGES[k];
+  const c = document.createElement('canvas'), w = Math.ceil(l * 2), h = Math.ceil(l * 0.8); c.width = w; c.height = h; const g = c.getContext('2d'), r = hasard(70 + k);
+  for (let n = 0; n < 6; n++) lavis(g, q => q.ellipse(w * (0.25 + n * 0.1), h * (0.55 - Math.sin(n / 5 * Math.PI) * 0.18), l * (0.28 + r() * 0.12), l * 0.2, 0, 0, TAU), '#ffffff', { alpha: 0.32, passes: 2, bord: 0, r });
+  c.l = l; NUAGES[k] = c; return c;
+}
+/**
+ * Couche vivante au-dessus du décor : nuages qui dérivent avec l'alizé, paille-en-queue qui plane,
+ * papillons au soleil. o : { horizon, lum, t, vent, couverture (0..1), soleil (bool), terroir }
+ */
+export function vie(ctx, W, H, o) {
+  const { horizon, lum, t } = o, l = Math.min(W, H, 560) * 0.24;
+  ctx.save();
+  // nuages
+  const nb = 2 + Math.round((o.couverture || 0.3) * 3);
+  for (let k = 0; k < nb; k++) {
+    const im = imageNuage(k % 3, l * (0.8 + (k % 3) * 0.25)), v = 6 + k * 2.5 + (o.vent || 0) * 18;
+    const x = ((t * v + k * W * 0.47) % (W + im.width)) - im.width, y = horizon * (0.02 + (k * 0.19) % 0.4) - im.height * 0.3;
+    ctx.globalAlpha = Math.min(0.85, 0.4 + (o.couverture || 0) * 0.4) * (0.5 + lum * 0.5); ctx.drawImage(im, x, y);
+  }
+  ctx.globalAlpha = 1;
+  // paille-en-queue (Phaethon lepturus) : passe de temps en temps, avec ses deux longues plumes de queue
+  const cycle = 26, u = (t % cycle) / cycle;
+  if (o.soleil && u < 0.42 && lum > 0.6) {
+    const k = u / 0.42, x = -40 + k * (W + 80), y = horizon * 0.42 + Math.sin(k * 5) * horizon * 0.08, s = l * 0.09, battre = Math.sin(t * 9) * 0.5;
+    ctx.save(); ctx.translate(x, y); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(255,255,255,.98)'; ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.2, s * 0.22);
+    ctx.beginPath(); ctx.moveTo(-s * 1.1, -s * (0.5 + battre)); ctx.quadraticCurveTo(-s * 0.4, -s * 0.15, 0, 0); ctx.quadraticCurveTo(s * 0.4, -s * 0.15, s * 1.1, -s * (0.5 + battre)); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.16, 0, 0, TAU); ctx.fill();
+    ctx.lineWidth = Math.max(0.8, s * 0.07); ctx.beginPath(); ctx.moveTo(-s * 0.35, 0); ctx.quadraticCurveTo(-s * 1.2, s * 0.15 + Math.sin(t * 3) * s * 0.1, -s * 2.1, s * 0.05); ctx.stroke();
+    ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.arc(s * 0.46, -s * 0.02, s * 0.07, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // papillons au soleil, près des parcelles
+  if (o.soleil && lum > 0.7 && o.papillons) for (const [k, p] of o.papillons.entries()) {
+    const x = p.x + Math.sin(t * 0.7 + k * 2) * p.r, y = p.y + Math.sin(t * 1.3 + k) * p.r * 0.4 - Math.abs(Math.sin(t * 2 + k)) * 6, b = Math.abs(Math.sin(t * 14 + k * 3));
+    ctx.fillStyle = k % 2 ? 'rgba(242,182,50,.95)' : 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.ellipse(x - 3 * b, y, 3.2 * b + 0.6, 2.4, -0.4, 0, TAU); ctx.ellipse(x + 3 * b, y, 3.2 * b + 0.6, 2.4, 0.4, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function cocotier(ctx, x, y, h, lum, t, vent = 0.3) {
   ctx.save(); ctx.strokeStyle = teinte('#7a5a3a', lum); ctx.lineWidth = h * 0.05; ctx.lineCap = 'round';
   const tx = x + h * 0.18, ty = y - h; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + h * 0.02, y - h * 0.5, tx, ty); ctx.stroke();
@@ -161,7 +247,10 @@ export function parcelle(ctx, cs, L, rect, o) {
   ctx.strokeStyle = rgba(melange(terreSeche, '#000000', 0.5), 0.18); ctx.lineWidth = 1;
   for (let s = -2; s <= 2; s++) { ctx.beginPath(); ctx.ellipse(x, y - h * 0.45 + s * h * 0.14, w * 0.42 * (1 - Math.abs(s) * 0.15), h * 0.05, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); }
   // flaque si la terre est gorgée d'eau
-  if (cs.eau > 0.9) { ctx.fillStyle = rgba('#9fc8e0', 0.4 * lum + 0.1); ctx.beginPath(); ctx.ellipse(x + w * 0.12, y - h * 0.3, w * 0.16, h * 0.12, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = rgba('#ffffff', 0.35); ctx.stroke(); }
+  if (cs.eau > 0.9) { // flaque au bord de la planche, avec le reflet du ciel
+    const fx = x + w * 0.26, fy = y - h * 0.22;
+    ctx.fillStyle = rgba(teinte('#6fa8d0', lum), 0.6); ctx.beginPath(); ctx.ellipse(fx, fy, w * 0.11, h * 0.1, -0.1, 0, TAU); ctx.ellipse(fx - w * 0.07, fy + h * 0.03, w * 0.05, h * 0.06, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba('#ffffff', 0.6 * lum); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(fx + w * 0.02, fy - h * 0.02, w * 0.06, h * 0.04, -0.1, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke(); }
   // craquelures si la terre est très sèche
   if (cs.eau < 0.1) { ctx.strokeStyle = rgba('#6a4a2a', 0.4); const r = hasard(9); for (let n = 0; n < 7; n++) { const px = x + (r() - 0.5) * w * 0.7, py = y - h * 0.45 + (r() - 0.5) * h * 0.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * 14, py + (r() - 0.5) * 6); ctx.lineTo(px + (r() - 0.5) * 20, py + (r() - 0.5) * 8); ctx.stroke(); } }
   // paillage
