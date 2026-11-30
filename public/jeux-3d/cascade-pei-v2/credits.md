@@ -23,3 +23,7 @@ Vigilance PI : le nom « Bazar Krush » ressemblait à « Candy Crush » (risque
 - Fruits (letchi, mangue, grenadine, citron galet, banane, ananas Victoria) : rendus 3D générés pour Kwélafé avec ElevenLabs (Seedream 5.5), fond transparent, usage commercial.
 - Sons ajoutés (pop juteux, naissance brillante, éclair de cristal, whoosh, caillou, pluie, arpège de combo) : ElevenLabs Sound Effects v3, aucune voix. Tonnerre, volcan, vent et oiseau : pack KwFX.
 - Météo, décor vivant, lumières et effets : moteur KwFX (Kwélafé).
+
+## Ambiance sonore et paille-en-queue (nov. 2026)
+- Musiques instrumentales (calme et intense, inspirées du maloya et du séga), ambiances jour et orage, et bruitages (sélection, atterrissage, objectif, pétard, éclair, Piton prêt, battements d'ailes) : générés avec ElevenLabs, aucune voix.
+- Paille-en-queue dessiné en code (ailes articulées qui battent) dans le décor vivant.
