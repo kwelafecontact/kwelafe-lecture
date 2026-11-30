@@ -45,28 +45,28 @@ Légende : KwFX = version (natif) ou « pont » ; Letchis = lien serveur (avant 
 | apres-cyclone | aucun → 4.5 pont | non → oui | oui | oui | non | 268 |
 | bichik-rush-v2 | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1281 |
 | blocs-de-kaz | 4.4.1 → 4.5 natif | non → oui | oui | oui | non | 540 |
-| bouclier-volcan-v2 | 4.1 → 4.5 natif | non → non | oui | oui | oui | 1252 |
+| bouclier-volcan-v2 | 4.1 → 4.5 natif | non → oui | oui | oui | oui | 1252 |
 | cascade-pei-v2 | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1337 |
 | kar-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 313 |
-| kass-koko-v2 | 4.1 → 4.5 natif | non → non | oui | oui | oui | 767 |
+| kass-koko-v2 | 4.1 → 4.5 natif | non → oui | oui | oui | oui | 767 |
 | kaz-gramoun | aucun → 4.5 pont | non → oui | oui | oui | non | 334 |
 | kosa-in-shoz | 4.4.1 → 4.5 natif | oui → oui | oui | oui | non | 114 |
 | koup-kann-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1176 |
 | koup-koup | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 3168 |
 | koup-rougail-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1501 |
-| marche-des-jus-v2 | aucun → 4.5 pont | non → non | oui | oui | oui | 778 |
+| marche-des-jus-v2 | aucun → 4.5 pont | non → oui | oui | oui | oui | 778 |
 | mariaz-la-vanille-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1181 |
 | mot-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 228 |
-| pete-petard-v3 | 4.4 (copie) → 4.5 natif | non → non | oui | oui | oui | 1338 |
+| pete-petard-v3 | 4.4 (copie) → 4.5 natif | non → oui | oui | oui | oui | 1338 |
 | pixel-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 300 |
 | route-littoral | aucun → 4.5 pont | non → oui | oui | oui | non | 252 |
 | tang-i-kour | aucun → 4.5 pont | non → oui | oui | oui | non | 213 |
-| tap-tap-moustik-v2 | aucun → 4.5 pont | non → non | oui | oui | oui | 568 |
-| volcan-cycle3 | 3.2 (copie) → 4.5 natif | non → non | oui | oui | oui | 961 |
+| tap-tap-moustik-v2 | aucun → 4.5 pont | non → oui | oui | oui | oui | 568 |
+| volcan-cycle3 | 3.2 (copie) → 4.5 natif | non → oui | oui | oui | oui | 961 |
 | zardin-pei | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 2777 |
 | zoizodoku | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 611 |
 
-Remarque : « Safe-area » indique seulement la présence de `env(safe-area-inset-*)` dans le fichier du jeu ; les jeux qui utilisent `kwelafe.css` ont les marges par la feuille commune. Les jeux sans letchis serveur (Tap Tap Moustik v2, Marché des jus v2, Bouclier volcan v2, Kass Koko v2, Nouvel an, Volcan cycle 3) restent à brancher : il faut décider pour chacun comment ses résultats se traduisent en étoiles.
+Remarque : « Safe-area » indique seulement la présence de `env(safe-area-inset-*)` dans le fichier du jeu ; les jeux qui utilisent `kwelafe.css` ont les marges par la feuille commune. Les 6 derniers jeux sans letchis (Tap Tap Moustik v2, Marché des jus v2, Bouclier volcan v2, Kass Koko v2, Nouvel an, Volcan cycle 3) ont été reliés au lot 2 : les étoiles de fin de partie (0 à 3) alimentent les letchis, avec les seuils d'étoiles propres à chaque jeu.
 
 ## 5. Jeux 2D (24) : état
 
@@ -114,7 +114,7 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 | KwFX (une source, dernière version) | 5 | Un fichier, version 4.5, 0 copie, tous les jeux le chargent |
 | Branchement KwFX sur les moments clés | 3 | Complet dans les jeux refaits ; les 9 jeux en « pont » ne couvrent que succès, erreur, combo, victoire, défaite, bonus |
 | Sons et effets | 3 | Bibliothèque de sons ElevenLabs et sons synthétisés ; les 5 nouveaux événements n'ont qu'un son synthétisé (voir §8) |
-| Letchis | 4 | 17 jeux 3D reliés au serveur, 24 jeux 2D via les étoiles ; 6 jeux 3D restent à relier |
+| Letchis | 4 | 23 jeux 3D sur 23 reliés au serveur, 24 jeux 2D via les étoiles. Pas testé avec le vrai serveur |
 | Typographie | 4 | Baloo 2 et Nunito partout, `display=swap` sur toutes les polices Google, Bangers en local pour 2 jeux. Créole non relu mot à mot |
 | Objectifs visibles | 4 | Pastille d'objectif et étoiles de fin dans les jeux reliés ; écran d'introduction dans le cadre 2D |
 | Rendu | à évaluer sur iPhone et iPad | Aucun changement visuel de décor dans ce lot |
@@ -124,7 +124,7 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 ## 8. Ce qui reste à faire
 
 1. **Sons ElevenLabs des 5 nouveaux événements** (letchi, objectif, bonus, pause, menu) : les outils ElevenLabs disponibles dans cette session ne génèrent que de la voix, pas de bruitages. Sons synthétisés en attendant ; à générer ensuite dans ElevenLabs et à déposer dans `kwfx-sons/`.
-2. **Letchis serveur pour 6 jeux 3D** : Tap Tap Moustik v2, Le marché des jus v2, Bouclier volcan v2, Kass Koko v2, Nouvel an (Pété Pétard v3), Volcan cycle 3. Il faut choisir les étoiles et les objectifs de chacun.
+2. ~~Letchis serveur pour les 6 derniers jeux 3D~~ : fait au lot 2 (testé avec une fausse réponse serveur).
 3. **Disposition des boutons identique partout** : le CSS commun existe pour les jeux 3D (`kwelafe.css`) et le cadre 2D, mais les 13 jeux 3D sur mesure gardent chacun leur barre. Les unifier demande de refaire leurs écrans un par un.
 4. **Rendu plus beau, une amélioration visible par jeu** : non fait dans ce lot.
 5. **Un seul contexte audio** : KwFX et le jeu ont chacun le leur. Le partager demande de modifier les deux côtés.

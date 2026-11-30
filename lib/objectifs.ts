@@ -110,6 +110,54 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
       { champ: "multi", libelle: "Gagne des étoiles au zardin cette semaine", base: [3, 5, 8], max: 14 },
     ],
   },
+  "tap-tap-moustik-v2": {
+    trankil: [
+    { champ: "coupes", libelle: "Écrase les moustiques et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Écrase les moustiques et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
+  "marche-des-jus-v2": {
+    trankil: [
+    { champ: "coupes", libelle: "Sers les clients et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Sers les clients et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
+  "bouclier-volcan-v2": {
+    trankil: [
+    { champ: "coupes", libelle: "Protège les randonneurs et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Protège les randonneurs et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
+  "kass-koko-v2": {
+    trankil: [
+    { champ: "coupes", libelle: "Casse les cocos et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Casse les cocos et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
+  "pete-petard-v3": {
+    trankil: [
+    { champ: "coupes", libelle: "Allume les feux d'artifice et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Allume les feux d'artifice et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
+  "volcan-cycle3": {
+    trankil: [
+    { champ: "coupes", libelle: "Réussis les défis du volcan et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+    probleme: [
+    { champ: "coupes", libelle: "Réussis les défis du volcan et gagne des étoiles", base: [1, 2, 3], max: 3 },
+    ],
+  },
   "kar-pei": {
     trankil: [
     { champ: "coupes", libelle: "Fais monter les voyageurs et gagne des étoiles", base: [1, 2, 3], max: 3 },
@@ -178,7 +226,7 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz" };
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz", "tap-tap-moustik-v2": "Tap Tap Moustik", "marche-des-jus-v2": "Le marché des jus", "bouclier-volcan-v2": "Bouclier volcan", "kass-koko-v2": "Kass Koko", "pete-petard-v3": "Nouvel an", "volcan-cycle3": "Le volcan cycle 3" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,
