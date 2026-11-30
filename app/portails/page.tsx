@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { config } from "@/lib/config";
 import Portails from "@/components/Portails";
 import { contexte } from "@/lib/contexte";
 import { JEUX_PUBLIES } from "@/lib/jeux/publies";
@@ -9,6 +11,7 @@ export const metadata = { title: "Choisis ton espace · Kwélafé" };
 
 // Écran d'entrée façon Netflix : le logo, puis le choix de l'espace.
 export default async function PagePortails() {
+  if (config.studio) redirect("/studio"); // Studio n'a qu'un espace : les jeux
   const { session, livres, progs, acces } = await contexte();
   const enCours = progs.find((p) => !p.termine && p.pourcentage > 0);
   const livreEnCours = enCours ? livres.find((l) => l.id === enCours.livre_id) : undefined;
