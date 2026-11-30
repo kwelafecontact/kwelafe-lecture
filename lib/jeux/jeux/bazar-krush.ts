@@ -69,7 +69,7 @@ class Krush implements Jeu {
     const m = new Set<string>();
     for (let c = 0; c < this.C; c++) for (let r = 0; r < this.R; r++) if (this.g[c][r]?.t === this.sac.t) m.add(c + "," + r);
     this.c.kw.banniere("Koudmin !", 0.6);
-    if (m.size) { this.combo = 0; this.detruire(m, null); }
+    if (m.size) { this.combo = 0; this.detruireCases(m, null); }
   }
   chercherCoup(): { c: number; r: number }[] | null {
     for (let c = 0; c < this.C; c++) for (let r = 0; r < this.R; r++) for (const [dc, dr] of [[1, 0], [0, 1]]) {
@@ -122,7 +122,7 @@ class Krush implements Jeu {
       const marques = new Set<string>();
       for (let c = 0; c < this.C; c++) for (let r = 0; r < this.R; r++) if (this.g[c][r]?.t === cible) marques.add(c + "," + r);
       marques.add(a.c + "," + a.r); marques.add(b.c + "," + b.r);
-      this.combo = 0; this.detruire(marques, null); this.hud(); return;
+      this.combo = 0; this.detruireCases(marques, null); this.hud(); return;
     }
     if (this.trouver().size) { this.coups--; this.combo = 0; this.guide.fait(); this.avancerVent(); this.resoudre(b); this.hud(); }
     else { this.permuter(a, b); this.echange = { a: [a.c, a.r], b: [b.c, b.r], retour: true, t: 0.25 }; this.c.kw.ev("erreur", this.ox + (a.c + 0.5) * this.cell, this.oy + (a.r + 0.5) * this.cell); }
@@ -155,9 +155,12 @@ class Krush implements Jeu {
     }
     return crees;
   }
-  resoudre(pivot: { c: number; r: number } | null) { const m = this.trouver(); if (m.size) this.detruire(m, pivot); }
+  resoudre(pivot: { c: number; r: number } | null) { const m = this.trouver(); if (m.size) this.detruireCases(m, pivot); }
 
-  detruire(m: Set<string>, pivot: { c: number; r: number } | null) {
+  // Renommé le 30/11 : « detruire » est le nom que le moteur réserve au rangement de fin de
+  // partie, et il l'appelle sans argument. La collision cassait la compilation du site entier,
+  // et faisait planter l'arrêt du jeu.
+  detruireCases(m: Set<string>, pivot: { c: number; r: number } | null) {
     const crees = this.speciaux(m, pivot);
     // les spéciaux pris dans l'explosion déclenchent leur effet
     const pile = [...m];

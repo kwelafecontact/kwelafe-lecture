@@ -1,26 +1,30 @@
 "use client";
 // Le studio d'enregistrement des voix Kwélafé.
-// On choisit une série, une langue, et on lit. La prise est coupée, mise à niveau et
-// rangée toute seule. Le mari enregistre le créole, KWélafé le français.
+// Deux façons de dire une ligne : le mot seul, pour la prononciation, et le mot dans une
+// petite phrase, pour l'intonation. Un mot lu tout seul sonne sec : la phrase lui rend sa
+// musique. Le mari enregistre le créole, KWélafé le français.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Ico from "./Ico";
 import { avisPrise, ouvrirMicro, preparer, type Micro, type Prise } from "@/lib/enregistreur";
+import type { Langue } from "@/lib/cle-voix";
 
-type Ligne = { id: string; kr?: string; fr?: string; aide?: string };
+type Ligne = { id: string; kr?: string; fr?: string; aide?: string; exemple?: string; phrase?: boolean };
 type Groupe = { id: string; nom: string; lignes: Ligne[] };
 type Serie = { id: string; nom: string; pourquoi: string; ordre: number; groupes: Groupe[] };
 type Faits = Record<string, { duree: number; taille: number }>;
 
-const SILENCE_FIN = 1.3;   // on arrête tout seul après ce temps sans voix
+const SILENCE_FIN = 1.3;
 const DUREE_MAX = 20;
 
 export default function StudioVoix({ series, faits: faitsInitiaux }: { series: Serie[]; faits: Faits }) {
   const [faits, setFaits] = useState<Faits>(faitsInitiaux);
   const [serieId, setSerieId] = useState(series[0]?.id || "");
   const [groupeId, setGroupeId] = useState(series[0]?.groupes[0]?.id || "");
-  const [langue, setLangue] = useState<"kr" | "fr">("kr");
+  const [base, setBase] = useState<"kr" | "fr">("kr");
+  const [mode, setMode] = useState<"mot" | "phrase">("phrase");
   const [filtre, setFiltre] = useState<"tout" | "reste" | "faits">("reste");
   const [i, setI] = useState(0);
+  const [aDire, setADire] = useState("");       // la phrase à lire, modifiable
   const [enCours, setEnCours] = useState(false);
   const [niveau, setNiveau] = useState(0);
   const [prise, setPrise] = useState<Prise | null>(null);
@@ -38,43 +42,43 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
   const serie = series.find((s) => s.id === serieId) || series[0];
   const groupe = serie?.groupes.find((g) => g.id === groupeId) || serie?.groupes[0];
 
-  const cle = useCallback((l: Ligne) => `${serie.id}/${l.id}/${langue}`, [serie, langue]);
+  // Une ligne déjà écrite comme une phrase n'a pas de version « mot seul ».
+  const langueDe = useCallback(
+    (l: Ligne): Langue => (l.phrase || mode === "mot" ? base : (`${base}-p` as Langue)),
+    [base, mode],
+  );
+  const cle = useCallback((l: Ligne) => `${serie.id}/${l.id}/${langueDe(l)}`, [serie, langueDe]);
 
-  // Les lignes du groupe qui ont un texte dans la langue choisie, filtrées par l'état.
   const lignes = useMemo(() => {
-    const toutes = (groupe?.lignes || []).filter((l) => (langue === "kr" ? l.kr : l.fr));
-    if (filtre === "reste") return toutes.filter((l) => !faits[`${serie.id}/${l.id}/${langue}`]);
-    if (filtre === "faits") return toutes.filter((l) => faits[`${serie.id}/${l.id}/${langue}`]);
+    const toutes = (groupe?.lignes || []).filter((l) => (base === "kr" ? l.kr : l.fr));
+    if (filtre === "reste") return toutes.filter((l) => !faits[`${serie.id}/${l.id}/${langueDe(l)}`]);
+    if (filtre === "faits") return toutes.filter((l) => faits[`${serie.id}/${l.id}/${langueDe(l)}`]);
     return toutes;
-  }, [groupe, langue, filtre, faits, serie]);
+  }, [groupe, base, filtre, faits, serie, langueDe]);
 
   const courante = lignes[Math.min(i, Math.max(0, lignes.length - 1))];
-  const texte = courante ? (langue === "kr" ? courante.kr : courante.fr) || "" : "";
+  const motSeul = courante ? (base === "kr" ? courante.kr : courante.fr) || "" : "";
+  const enPhrase = !!courante && !courante.phrase && mode === "phrase";
+  const texte = enPhrase ? aDire : motSeul;
 
-  // Avancement : sur tout le groupe, pas seulement sur ce qui est affiché.
+  // Quand on change de ligne, on repropose la phrase du corpus, qu'elle peut réécrire.
+  useEffect(() => {
+    if (!courante) return;
+    setADire(courante.phrase ? motSeul : base === "kr" ? courante.exemple || "" : "");
+    setPrise(null); setApercu(null); setMessage("");
+  }, [courante?.id, base, mode, serieId, groupeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const avancement = useMemo(() => {
-    const toutes = (groupe?.lignes || []).filter((l) => (langue === "kr" ? l.kr : l.fr));
-    const ok = toutes.filter((l) => faits[`${serie.id}/${l.id}/${langue}`]).length;
+    const toutes = (groupe?.lignes || []).filter((l) => (base === "kr" ? l.kr : l.fr));
+    const ok = toutes.filter((l) => faits[`${serie.id}/${l.id}/${langueDe(l)}`]).length;
     return { ok, total: toutes.length };
-  }, [groupe, langue, faits, serie]);
-
-  const avancementSerie = useMemo(() => {
-    let ok = 0, total = 0;
-    for (const g of serie?.groupes || []) for (const l of g.lignes) {
-      for (const lg of ["kr", "fr"] as const) {
-        if (!(lg === "kr" ? l.kr : l.fr)) continue;
-        total++;
-        if (faits[`${serie.id}/${l.id}/${lg}`]) ok++;
-      }
-    }
-    return { ok, total };
-  }, [serie, faits]);
+  }, [groupe, base, faits, serie, langueDe]);
 
   useEffect(() => () => { micro.current?.fermer(); if (boucle.current) cancelAnimationFrame(boucle.current); }, []);
-  useEffect(() => { setI(0); setPrise(null); setApercu(null); setMessage(""); }, [serieId, groupeId, langue, filtre]);
+  useEffect(() => { setI(0); }, [serieId, groupeId, base, mode, filtre]);
 
   async function demarrer() {
-    if (enCours || occupe || !courante) return;
+    if (enCours || occupe || !courante || !texte.trim()) return;
     setPrise(null); setApercu(null); setMessage("");
     try {
       debut.current = performance.now();
@@ -108,8 +112,7 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
     const p = preparer(brut, m.tauxHz);
     setPrise(p);
     setApercu(URL.createObjectURL(p.mp3));
-    const a = avisPrise(p);
-    setMessage(a.texte);
+    setMessage(avisPrise(p).texte);
   }
 
   async function garder() {
@@ -161,8 +164,8 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
     } else setMessage("L'import a échoué.");
   }
 
-  const suivant = () => { setPrise(null); setApercu(null); setI((x) => Math.min(x + 1, Math.max(0, lignes.length - 1))); };
-  const precedent = () => { setPrise(null); setApercu(null); setI((x) => Math.max(0, x - 1)); };
+  const suivant = () => setI((x) => Math.min(x + 1, Math.max(0, lignes.length - 1)));
+  const precedent = () => setI((x) => Math.max(0, x - 1));
 
   function ecouter() {
     if (!courante) return;
@@ -171,7 +174,6 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
     if (src) new Audio(src).play().catch(() => {});
   }
 
-  // Raccourcis clavier : on enregistre à la barre d'espace, on garde avec Entrée.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const dans = (e.target as HTMLElement)?.tagName;
@@ -189,15 +191,17 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
   if (!serie) return <p>Aucune série à enregistrer.</p>;
   const avis = prise ? avisPrise(prise) : null;
   const pc = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 0);
+  const toutPhrases = (groupe?.lignes || []).every((l) => l.phrase);
 
   return (
     <div className="studio">
       <nav className="st-series">
         {series.map((s) => {
           let ok = 0, total = 0;
-          for (const g of s.groupes) for (const l of g.lignes) for (const lg of ["kr", "fr"] as const) {
-            if (!(lg === "kr" ? l.kr : l.fr)) continue;
-            total++; if (faits[`${s.id}/${l.id}/${lg}`]) ok++;
+          for (const g of s.groupes) for (const l of g.lignes) for (const b of ["kr", "fr"] as const) {
+            if (!(b === "kr" ? l.kr : l.fr)) continue;
+            total++;
+            if (faits[`${s.id}/${l.id}/${b}`] || faits[`${s.id}/${l.id}/${b}-p`]) ok++;
           }
           return (
             <button key={s.id} className={`st-serie ${s.id === serieId ? "actif" : ""}`}
@@ -221,9 +225,15 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
           </label>
         )}
         <div className="st-langues" role="group" aria-label="Langue">
-          <button className={langue === "kr" ? "actif" : ""} onClick={() => setLangue("kr")}>Créole</button>
-          <button className={langue === "fr" ? "actif" : ""} onClick={() => setLangue("fr")}>Français</button>
+          <button className={base === "kr" ? "actif" : ""} onClick={() => setBase("kr")}>Créole</button>
+          <button className={base === "fr" ? "actif" : ""} onClick={() => setBase("fr")}>Français</button>
         </div>
+        {!toutPhrases && (
+          <div className="st-langues" role="group" aria-label="Façon de dire">
+            <button className={mode === "phrase" ? "actif" : ""} onClick={() => setMode("phrase")}>Dans une phrase</button>
+            <button className={mode === "mot" ? "actif" : ""} onClick={() => setMode("mot")}>Le mot seul</button>
+          </div>
+        )}
         <div className="st-langues" role="group" aria-label="À afficher">
           <button className={filtre === "reste" ? "actif" : ""} onClick={() => setFiltre("reste")}>À faire</button>
           <button className={filtre === "faits" ? "actif" : ""} onClick={() => setFiltre("faits")}>Enregistrés</button>
@@ -236,21 +246,32 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
       </div>
 
       <div className="st-avancement">
-        <span>{groupe?.nom} : <b>{avancement.ok}</b> sur {avancement.total} en {langue === "kr" ? "créole" : "français"}</span>
-        <span>Série entière : <b>{avancementSerie.ok}</b> sur {avancementSerie.total}</span>
+        <span>{groupe?.nom} : <b>{avancement.ok}</b> sur {avancement.total}</span>
       </div>
 
       {!courante ? (
         <div className="st-cabine st-fini">
-          <p><b>Rien à enregistrer ici.</b> Tout est fait dans cette partie et cette langue, ou le filtre cache tout.</p>
+          <p><b>Rien à enregistrer ici.</b> Tout est fait dans cette partie, ou le filtre cache tout.</p>
         </div>
       ) : (
         <div className={`st-cabine ${enCours ? "st-rouge" : ""}`}>
           <div className="st-compteur">{Math.min(i + 1, lignes.length)} sur {lignes.length}</div>
-          <p className="st-texte" lang={langue === "kr" ? "rcf" : "fr"}>{texte}</p>
+
+          {enPhrase ? (
+            <>
+              <p className="st-consigne">Dites <b>{motSeul}</b> dans cette phrase :</p>
+              <textarea className="st-adire" rows={2} value={aDire} maxLength={200}
+                placeholder="Écrivez la petite phrase à dire, comme vous la diriez"
+                onChange={(e) => { setADire(e.target.value); setPrise(null); setApercu(null); }} />
+              {!aDire.trim() && <p className="st-aide">Aucune phrase trouvée dans vos livres pour ce mot. Écrivez celle que vous diriez.</p>}
+            </>
+          ) : (
+            <p className="st-texte" lang={base === "kr" ? "rcf" : "fr"}>{motSeul}</p>
+          )}
+
           {courante.aide && <p className="st-aide">{courante.aide}</p>}
-          {langue === "kr" && courante.fr && <p className="st-autre">en français : {courante.fr}</p>}
-          {langue === "fr" && courante.kr && <p className="st-autre">en créole : {courante.kr}</p>}
+          {base === "kr" && courante.fr && <p className="st-autre">en français : {courante.fr}</p>}
+          {base === "fr" && courante.kr && <p className="st-autre">en créole : {courante.kr}</p>}
 
           <div className="st-vumetre" aria-hidden="true">
             <i style={{ width: `${Math.min(100, Math.round(niveau * 320))}%` }}
@@ -258,7 +279,8 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
           </div>
 
           <div className="st-boutons">
-            <button className={`st-rec ${enCours ? "stop" : ""}`} onClick={() => (enCours ? arreter() : demarrer())} disabled={occupe}>
+            <button className={`st-rec ${enCours ? "stop" : ""}`} onClick={() => (enCours ? arreter() : demarrer())}
+              disabled={occupe || (!enCours && !texte.trim())}>
               {enCours ? "Arrêter" : "Enregistrer"}
             </button>
             <button className="btn secondaire" onClick={ecouter} disabled={!apercu && !faits[cle(courante)]}>Écouter</button>
@@ -289,9 +311,9 @@ export default function StudioVoix({ series, faits: faitsInitiaux }: { series: S
           const fait = faits[c];
           return (
             <li key={l.id} className={`${k === i ? "courant" : ""} ${fait ? "fait" : ""}`}>
-              <button className="st-aller" onClick={() => { setI(k); setPrise(null); setApercu(null); setMessage(""); }}>
+              <button className="st-aller" onClick={() => setI(k)}>
                 <span className="st-puce">{fait ? <Ico n="coche" t={15} /> : k + 1}</span>
-                <span className="st-ligne-texte">{(langue === "kr" ? l.kr : l.fr) || ""}</span>
+                <span className="st-ligne-texte">{(base === "kr" ? l.kr : l.fr) || ""}</span>
               </button>
               {fait && (
                 <span className="st-actions">

@@ -2123,3 +2123,9 @@ html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-a
 }
 .panneau-studio { border: 2px solid var(--bourbon); background: #f3f8f4; }
 .panneau-studio h2 { display: flex; align-items: center; gap: 8px; }
+.st-consigne { margin: 8px 0 10px; font-size: 16px; }
+.st-consigne b { font-size: 20px; }
+.st-adire { width: 100%; max-width: 640px; font: inherit; font-size: clamp(20px, 3.4vw, 30px); font-weight: 800;
+  line-height: 1.3; text-align: center; border: 2px dashed var(--beige); border-radius: 14px; padding: 12px;
+  background: #fffdf8; color: var(--encre); resize: vertical; }
+.st-adire:focus { outline: none; border-color: var(--sauge); border-style: solid; }
