@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.7 Plant péi
+ * KwFX — Directeur d'effets Kwélafé  v4.8 Papiyon
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -149,7 +149,13 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
- *   KwFX.version vaut '4.7'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *   KwFX.version vaut '4.8'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *
+ * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
+ *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
+ *   const a = ins.creer('papillon', { variante: 'phorbanta', sexe: 'm', position: [0, 1.5, 0], zone: { centre: [0, 1.5, 0], rayon: 4 }, fleurs: [[x, y, z]] }) ; ins.essaim('abeille', 8, { zone }) ; ins.maj(dt) dans la boucle de rendu
+ *   a.errer(zone) ; a.aller([x, y, z], { poser: true }) ; a.poser([x, y, z]) ; a.envoler() ; a.marcher([x, y, z]) ; a.sauter([x, y, z]) ; a.fuir([x, y, z]) ; a.autonome(false) ; a.position() ; a.liberer() ; ins.vent(0.6) ; ins.liberer()
+ *   Mouvements naturels : vol rebondissant ou planant du papillon, stationnaire de l'abeille, saccades de la mouche, marche en tripode, saut de la sauterelle, élytres de la coccinelle, toilette, atterrissage et décollage.
  *
  * Nouveautés v4.7 « Plant péi » (la flore de La Réunion en 3D, module kwelafe-fx-flore3d.js à charger après le moteur) :
  *   const flore = fx.flore3d({ THREE, scene, qualite: 'auto' }) ; flore.especes()        // 15 espèces : letchi, manguier, tamarin des Hauts, flamboyant, palmiste rouge, latanier rouge, cocotier, vacoa, fanjan, bananier, canne à sucre, choca, anthurium, vanille, géranium rosat
@@ -166,6 +172,12 @@
 
   /* v3.7 Stability — ressources propres à chaque instance, sans modification des API du navigateur. */
   var instancesEPUB = 0;
+  /* v4.8 Stabilité — une erreur dans un effet ne doit jamais figer le moteur ni casser le jeu. */
+  var journalErreurs = { n: 0, dernieres: [] };
+  function signaler(lieu, e) {
+    journalErreurs.n++; journalErreurs.dernieres.push(lieu + ' : ' + (e && e.message || e)); if (journalErreurs.dernieres.length > 10) journalErreurs.dernieres.shift();
+    if (journalErreurs.n <= 5 && global.console && console.error) console.error('KwFX ' + lieu, e);
+  }
   function VieFX() {
     var self = this, jobs = new Map(), listeners = [], observers = new Set(), roots = new Set(), animations = new Set(), gpu = new Map(), restorations = [];
     var seq = 0, paused = false, dead = false, pauseAt = 0, elapsedPause = 0;
@@ -173,12 +185,12 @@
     function arm(j) {
       if (paused || dead || !jobs.has(j.id)) return;
       if (j.kind === 'raf') j.native = global.requestAnimationFrame(function (t) {
-        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); j.fn(t - elapsedPause);
+        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); try { j.fn(t - elapsedPause); } catch (e) { signaler('image', e); }
       });
       else { j.due = clock() + j.remaining; j.native = global.setTimeout(function () {
         j.native = null; if (!jobs.has(j.id) || paused || dead) return;
         if (j.kind === 'interval') { j.remaining = j.delay; arm(j); } else jobs.delete(j.id);
-        j.fn.apply(null, j.args);
+        try { j.fn.apply(null, j.args); } catch (e) { signaler('minuterie', e); }
       }, j.remaining); }
     }
     function schedule(kind, fn, delay, args) {
@@ -382,7 +394,17 @@
     try { this.redim(); } catch (e) { if (!this.rendu.gl) throw e; repli(); }
     if (global.ResizeObserver && !fx.plein) { this.ro = _kwVie.observer(function () { self.redim(); }); this.ro.observe(fx.conteneur); }
     _kwVie.ecoute(global, 'resize', function () { self.redim(); });
-    this.boucle = function (t) { self.image(t); };
+    this.erreursSuite = 0;
+    this.boucle = function (t) {
+      try { self.image(t); self.erreursSuite = 0; }
+      catch (e) {
+        signaler('particules', e); self.erreursSuite++;
+        if (self.fx._detruit) return;
+        if (self.erreursSuite >= 8) { /* on abandonne proprement : on vide les particules et on repart à zéro au prochain effet */
+          self.erreursSuite = 0; self.actif = false; try { self.n = 0; self.ambiances = []; if (self.rendu && self.rendu.effacer) self.rendu.effacer(); } catch (_) {}
+        } else self.fx._vie.requestAnimationFrame(self.boucle);
+      }
+    };
   }
   Object.defineProperty(Moteur.prototype, 'liste', { get: function () { return { length: this.n }; } });
   Moteur.prototype.redim = function () {
@@ -1569,7 +1591,7 @@
     this._ciel = this._prof = this._profStop = this._ondeSvg = null;
     this._mus = this._sonMeteo = this._eau = this._voute = this._brumes = this._sable = this._rt = this._foyer = this._scene = this._ml = this._mlCles = null;
   };
-  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; return d; };
+  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; d.erreurs = journalErreurs.n; return d; };
 
   /* ======================================================================
    * 6 bis. EFFETS MANGA / ANIME et EFFETS « JEUX MOBILES À SUCCÈS »
@@ -6189,15 +6211,28 @@
   /* ======================================================================
    * 8. API PUBLIQUE
    * ==================================================================== */
+  /* Les méthodes appelées par les jeux ne lèvent plus d'exception : l'erreur est journalisée et le jeu continue. */
+  ['evenement', 'joue', 'lance', 'executer', 'finPartie', 'texte', 'banniere', 'onomatopee', 'flash', 'halo', 'secousse', 'transition', 'meteo', 'megaLumieres', 'musique', 'son', 'sonBiblio', 'compteur', 'etoilesFin', 'apparait', 'disparait', 'pop', 'tremble', 'aura', 'lignesVitesse', 'impactImage', 'hitStop', 'ralenti', 'aberration', 'planDramatique'].forEach(function (nom) {
+    var f = Directeur.prototype[nom]; if (typeof f !== 'function') return;
+    Directeur.prototype[nom] = function () {
+      try { return f.apply(this, arguments); }
+      catch (e) {
+        signaler(nom, e);
+        if (nom === 'evenement') return { type: arguments[0], effets: [], intensite: 0, message: null, pepite: false, multiplicateur: 1, serie: 0, raison: 'erreur' };
+        return this;
+      }
+    };
+  });
+
   var KwFX = {
-    version: '4.7', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
-    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    version: '4.8', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
     outils: function () { return Object.keys(OUTILS).map(function (n) { var P = {}; Object.keys(OUTILS[n].p).forEach(function (k) { var t = OUTILS[n].p[k], r = t.slice(-1) === '*'; P[k] = { type: r ? t.slice(0, -1) : t, requis: r }; }); return { outil: n, description: OUTILS[n].d, parametres: P }; }); },
     definirSysteme: function (nom, couches, o) { return KwFX_definirSysteme(nom, couches, o); },
     nomsSons: NOMS_SONS, onomatopees: ONOMATOPEES, collection: COLLECTION, defis: DEFIS, transitions: ['vague', 'lave', 'cyclone', 'pailleenqueue'],
-    themes: THEMES, effets: EFFETS, types: TYPES, publics: PUBLICS, modes: MODES, messages: MESSAGES,
+    themes: THEMES, effets: EFFETS, types: TYPES, publics: PUBLICS, modes: MODES, messages: MESSAGES, systemes: SYSTEMES,
     /* Bloque la propagation des touchers sur les zones interactives (règle EPUB Kwélafé) */
     proteger: function (racine) {
       racine = racine || document.body;
@@ -6616,6 +6651,20 @@
     var flore = M.creer(this, o || {});
     this._vie.restore(function () { flore.liberer(); });
     return flore;
+  };
+
+  /* ======================================================================
+   * v4.8 « Papiyon » : les insectes de La Réunion en 3D
+   * Le module est dans kwelafe-fx-insectes3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.insectes3d({ THREE, scene, qualite }) : papillons, abeilles, guêpes, sauterelles, mouches, moustiques et coccinelles
+   *   fabriqués par le code, avec vol, marche, saut et toilette naturels. Voir l'en-tête de kwelafe-fx-insectes3d.js.
+   * ====================================================================== */
+  Directeur.prototype.insectes3d = function (o) {
+    var M = global.KwFX_INSECTES3D;
+    if (!M) throw new Error('KwFX.insectes3d : chargez kwelafe-fx-insectes3d.js après kwelafe-fx.js');
+    var ins = M.creer(this, o || {});
+    this._vie.restore(function () { ins.liberer(); });
+    return ins;
   };
 
   /* ======================================================================
