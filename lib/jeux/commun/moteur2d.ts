@@ -44,6 +44,8 @@ export interface Jeu {
   instantane?(): unknown;
   /** Remet la partie dans l'état d'une photo prise par instantane(). */
   restaurer?(etat: unknown): void;
+  /** Appelé quand la partie est abandonnée ou remplacée (pas quand le jeu se termine lui-même) : annuler minuteurs et écrans différés. */
+  detruire?(): void;
 }
 
 export type Theme = { haut: string; bas: string; collines: string[]; soleil?: string };
@@ -360,11 +362,12 @@ export class Moteur2D {
       },
       hud: (h) => this.rappels.hud(h),
     };
+    this.jeu?.detruire?.();
     this.jeu = this.def.creer(c, niveau);
     // Essais automatiques en local : le jeu en cours est visible pour le robot de test
     if (typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost")) { (window as any).__kwJeu = this.jeu; (window as any).__kw = this.kw; }
   }
-  arreter() { this.jeu = null; }
+  arreter() { this.jeu?.detruire?.(); this.jeu = null; }
   setPause(p: boolean) { this.pause = p; this.dernier = performance.now(); this.kw.pause(p); }
   get enPause() { return this.pause; }
   get partieEnCours() { return !!this.jeu; }
@@ -462,6 +465,7 @@ export class Moteur2D {
   detruire() {
     this.perf.detruire();          // boucle, écouteurs et minuteries : tout est arrêté
     this.obs.disconnect();
+    this.jeu?.detruire?.();
     this.jeu = null;
     this.fx = new Effets();
     this.sons.detruire();
