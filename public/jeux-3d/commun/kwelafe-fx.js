@@ -6226,13 +6226,13 @@
 
   var KwFX = {
     version: '4.8', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
-    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
     outils: function () { return Object.keys(OUTILS).map(function (n) { var P = {}; Object.keys(OUTILS[n].p).forEach(function (k) { var t = OUTILS[n].p[k], r = t.slice(-1) === '*'; P[k] = { type: r ? t.slice(0, -1) : t, requis: r }; }); return { outil: n, description: OUTILS[n].d, parametres: P }; }); },
     definirSysteme: function (nom, couches, o) { return KwFX_definirSysteme(nom, couches, o); },
     nomsSons: NOMS_SONS, onomatopees: ONOMATOPEES, collection: COLLECTION, defis: DEFIS, transitions: ['vague', 'lave', 'cyclone', 'pailleenqueue'],
-    themes: THEMES, effets: EFFETS, types: TYPES, publics: PUBLICS, modes: MODES, messages: MESSAGES,
+    themes: THEMES, effets: EFFETS, types: TYPES, publics: PUBLICS, modes: MODES, messages: MESSAGES, systemes: SYSTEMES,
     /* Bloque la propagation des touchers sur les zones interactives (règle EPUB Kwélafé) */
     proteger: function (racine) {
       racine = racine || document.body;
