@@ -88,6 +88,18 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
       { champ: "coupes", libelle: "Pose des oiseaux sans te tromper", base: [10, 16, 22], max: 24 },
     ],
   },
+  "kosa-in-shoz": {
+    trankil: [
+      { champ: "coupes", libelle: "Trouve les bons objets", base: [8, 15, 25] },
+      { champ: "precieux", libelle: "Brise des letchis précieux", base: [1, 2, 3], max: 3 },
+      { champ: "multi", libelle: "Enchaîne des bonnes réponses d'affilée", base: [4, 7, 10], max: 30 },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Fais des points aux devinettes", base: [3000, 7000, 12000] },
+      { champ: "coupes", libelle: "Trouve les bons objets sans perdre tes vies", base: [8, 14, 22] },
+      { champ: "multi", libelle: "Enchaîne des bonnes réponses d'affilée", base: [4, 6, 9], max: 30 },
+    ],
+  },
   "zardin-pei": {
     trankil: [
       { champ: "coupes", libelle: "Récolte cette semaine", base: [3, 6, 10] },
@@ -102,7 +114,7 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail" };
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,

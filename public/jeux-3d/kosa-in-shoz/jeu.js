@@ -10,6 +10,8 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, melanger, attendre, protegerZones } from '../commun/kwelafe.js';
 import * as D from '../commun/decor.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 
 const OBJETS = {
   letchi: { nom: 'Le letchi', faire: () => D.grappeLetchis(8), echelle: 1.1,
@@ -158,6 +160,7 @@ const texte = carte.querySelector('p'), barre = carte.querySelector('.temps div'
 const etiquette = ui.el('div', 'kz-niveau', ''); document.body.appendChild(etiquette);
 
 // ---------- Partie ----------
+let statsPartie = { coupes: 0, multi: 0, precieux: 0 }, apparus = 0;
 let pioche = [], bonne, score = 0, vies = 3, serie = 0, restant = 0, temps = 12, actif = false, bonnes = 0, niveau = 1, tictac = 0, change = false;
 let meilleur = stock.lire('kosa-meilleur-' + mode, 0);
 const portrait = () => innerWidth / innerHeight < 1;
@@ -199,6 +202,7 @@ function nouvelleQuestion() {
     }, i * 80);
   });
   texte.textContent = OBJETS[cle].devinette;
+  tenterLetchi();
   temps = restant = tempsDuNiveau(); tictac = Math.ceil(restant); change = false;
   majEtiquette(); actif = true;
 }
@@ -216,6 +220,7 @@ monde.chaque((dt, t) => {
   if (restant <= 0) repondre(-1);
 });
 monde.renderer.domElement.addEventListener('pointerdown', e => {
+  if (touchePrecieux(e)) return;
   if (!actif) return;
   const hit = monde.toucher(e, socles.map(s => s.g));
   if (hit && hit.object.userData.socle !== undefined) repondre(hit.object.userData.socle);
@@ -224,7 +229,7 @@ async function repondre(i) {
   actif = false; carte.classList.remove('urgent'); document.body.classList.remove('urgence');
   const s = socles[bonne], o = OBJETS[s.cle], p = posSocle(bonne);
   if (i === bonne) {
-    serie++; bonnes++;
+    serie++; bonnes++; statsPartie.coupes++; statsPartie.multi = Math.max(statsPartie.multi, serie);
     const gain = Math.round((100 + restant * 10) * Math.min(serie, 5) * M().mult);
     const justeLa = restant < 2;
     son.succes(); if (serie > 1) son.combo(serie);
@@ -275,20 +280,23 @@ async function finPartie() {
     if (bilan.defi && bilan.defi.nouveau) extra += `<br>Défi du jour réussi : ${bilan.defi.texte}`;
     if (bilan.collection) extra += `<br>Collection d'objets rares péi : ${bilan.collection.obtenus}/${bilan.collection.total}`;
   }
-  const choix = await ui.ecran({
+  const carteFin = ui.ecran({
     titre: record ? 'Nouveau record !' : 'Fin de partie', sousTitre: `Score : ${score} · ${bonnes} bonne${bonnes > 1 ? 's' : ''} réponse${bonnes > 1 ? 's' : ''}`,
     etoiles: score >= 4000 ? 3 : score >= 1500 ? 2 : 1, texte: extra,
     boutons: [{ id: 'ok', texte: 'Rejouer' }, { id: 'mode', texte: mode === 'trankil' ? 'Essayer « Mi rode problèm »' : 'Passer à « Mi vé zoué trankil »' }],
   });
+  gainsLetchis();
+  const choix = await carteFin;
   if (choix === 'mode') changerMode(mode === 'trankil' ? 'probleme' : 'trankil');
   nouvellePartie();
 }
 function changerMode(m) {
   mode = m; stock.ecrire('kosa-mode', m); meilleur = stock.lire('kosa-meilleur-' + m, 0);
   if (fx) { try { fx.regler({ mode: m }); } catch (e) { /* rien */ } }
+  try { lt.mode(m); } catch (e) { /* rien */ }
 }
 function nouvellePartie() {
-  score = 0; vies = M().vies; serie = 0; bonnes = 0; niveau = 1;
+  score = 0; vies = M().vies; serie = 0; bonnes = 0; niveau = 1; statsPartie = { coupes: 0, multi: 0, precieux: 0 }; apparus = 0; retirerLetchi();
   ui.maj('score', 0); ui.maj('vies', viesTxt()); ui.maj('serie', 0);
   nouvelleQuestion();
 }
@@ -297,6 +305,69 @@ ui.init({ titre: 'Kosa in shoz ?' });
 ui.stat('score', 'Score', 0);
 ui.stat('serie', 'Série', 0);
 ui.stat('vies', 'Vies', '♥♥♥');
+
+// ---------- Letchis précieux : un letchi de rubis flotte entre les socles, un toucher le brise ----------
+const PETIT = innerWidth < 700;
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+const tampons = {};
+['diamant', 'absorbe', 'aspire', 'tink'].forEach(n => fetch(`sons/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, ko) => actx.decodeAudioData(b, ok, ko))).then(d => { tampons[n] = d; }).catch(() => {}));
+function sfx(nom, vol = 0.8, vitesse = 1) {
+  if (!son.actif() || !tampons[nom]) return;
+  try { if (actx.state === 'suspended') actx.resume(); const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = tampons[nom]; s.playbackRate.value = vitesse; g.gain.value = vol; s.connect(g).connect(actx.destination); s.start(); } catch (e) { /* rien */ }
+}
+const envBijoutier = environnementBijoutier(THREE, monde.renderer);
+const boiteGains = document.createElement('div'); // le module y range l'écran des gains ; on le déplace dans la carte de fin
+const lt = brancherLetchis({
+  jeu: 'kosa-in-shoz', THREE, camera: monde.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: boiteGains, mode,
+  tic: (n, total) => sfx('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => sfx(n === 'absorbe' ? 'absorbe' : 'aspire', n === 'absorbe' ? 1 : 0.85, 1),
+  etoiles: (x, y) => J('etoiles', { x, y, intensite: 0.6 }),
+});
+const boxLt = boiteGains.firstElementChild;
+const stylePre = document.createElement('style');
+stylePre.textContent = `.k-titre{display:none}#ltObjectif{top:auto!important;bottom:76px;z-index:12}#ltPousse{display:none!important}#ltGains{width:auto!important;max-width:100%;box-sizing:border-box;margin-top:10px}.k-carte .k-boutons{position:sticky;bottom:-24px;margin-top:10px;padding:12px 0 2px;background:linear-gradient(rgba(12,26,62,0),rgba(12,26,62,.97) 35%)}`;
+document.head.appendChild(stylePre);
+let lp = null; const brisures = [];
+function retirerLetchi() { if (lp) { lp.obj.liberer(); lp = null; } }
+function tenterLetchi() {
+  if (lp || apparus >= 2 || !boxLt) return;
+  if (apparus === 0 ? bonnes >= 3 : (bonnes >= 8 && Math.random() < 0.3)) {
+    apparus++;
+    const obj = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
+    obj.objet.scale.setScalar(0.01); scene.add(obj.objet);
+    lp = { obj, t: 0 };
+    sfx('tink', 0.5, 1.4); ui.bulle('Un letchi précieux !', '#ffb0cc');
+  }
+}
+function touchePrecieux(e) {
+  if (!lp || lp.t < 0.3) return false;
+  const q = monde.versEcran(lp.obj.objet.position);
+  if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 64) return false;
+  const pos = lp.obj.objet.position.clone();
+  retirerLetchi();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.6, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
+  statsPartie.precieux++; sfx('diamant', 0.9, 1);
+  ui.bulle('Letchi précieux ! +3', '#ffb0cc'); pointsPlus(30);
+  return true;
+}
+monde.chaque(dt => {
+  if (lp) {
+    lp.t += dt;
+    const apparition = lp.t < 0.5 ? ease.rebond(lp.t / 0.5) : 1, depart = lp.t > 11 ? Math.max(0, 1 - (lp.t - 11) / 0.8) : 1;
+    lp.obj.objet.scale.setScalar(Math.max(0.01, 0.6 * apparition * depart));
+    lp.obj.objet.position.set(Math.sin(lp.t * 1.1) * 0.25, 1.75 + Math.sin(lp.t * 2) * 0.12, 0.2);
+    lp.obj.maj(dt);
+    if (lp.t > 11.8) retirerLetchi();
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+});
+// écran de fin : le module y range les gains de letchis, puis envoie la partie au serveur
+function gainsLetchis() {
+  retirerLetchi();
+  const carte = ui.voile.querySelector('.k-carte');
+  if (carte && boxLt) carte.insertBefore(boxLt, carte.querySelector('.k-boutons'));
+  lt.envoyerPartie({ score, coupes: statsPartie.coupes, precieux: statsPartie.precieux, multi: statsPartie.multi });
+}
 protegerZones();
 son.ambiance('mer');
 ui.chargementFini();
@@ -308,6 +379,7 @@ ui.ecran({
 }).then(id => {
   changerMode(id === 'probleme' ? 'probleme' : 'trankil');
   demarrerFx();
+  try { actx.resume(); } catch (e) { /* rien */ }
   E('debut', { x: innerWidth / 2, y: innerHeight * 0.4 });
   nouvellePartie();
 });
