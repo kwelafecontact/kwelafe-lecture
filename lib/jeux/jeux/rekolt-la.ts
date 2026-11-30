@@ -30,7 +30,7 @@ const FAITS = [
   "Le goyavier se cueille surtout dans les Hauts humides, comme à la Plaine-des-Palmistes.",
 ];
 const CLE = "rekoltla_v2";
-type Sauvegarde = { graines: number; amelio: { gants: number; epouvantail: number; panier: number; arrosoir: number }; faits: number[]; defi: { date: string; k: number; fait: boolean } | null };
+type Sauvegarde = { graines: number; amelio: { gants: number; epouvantail: number; panier: number; arrosoir: number }; faits: number[]; defi: { date: string; k: number; fait: boolean } | null; jours?: { dernier: string; n: number } };
 let save: Sauvegarde = { graines: 0, amelio: { gants: 0, epouvantail: 0, panier: 0, arrosoir: 0 }, faits: [], defi: null };
 function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "null"); if (v) save = { ...save, ...v, amelio: { ...save.amelio, ...(v.amelio || {}) } }; } catch { /* rien */ } }
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
@@ -48,6 +48,15 @@ const DEFIS = [
   { type: "dores", cible: 8, txt: (n: number) => `Cueille ${n} letchis dorés` },
   { type: "fruits", cible: 80, txt: (n: number) => `Cueille ${n} fruits` },
 ];
+const cleDate = (d: Date) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+// série de jours : uniquement une récompense, jamais de reproche si on saute un jour
+function jourDeSuite(): { n: number; bonus: number } | null {
+  const auj = cleDate(new Date()), hier = cleDate(new Date(Date.now() - 86400000));
+  if (save.jours && save.jours.dernier === auj) return null;
+  const n = save.jours && save.jours.dernier === hier ? save.jours.n + 1 : 1;
+  save.jours = { dernier: auj, n };
+  return n >= 2 ? { n, bonus: Math.min(n, 5) } : null;
+}
 function defiDuJour() {
   const d = new Date(), cle = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
   if (!save.defi || save.defi.date !== cle) { save.defi = { date: cle, k: (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DEFIS.length, fait: false }; sauver(); }
@@ -69,7 +78,8 @@ function fondHaut(L: number, H: number, h: number) {
   const y = min <= max ? Math.min(max, Math.max(min, centre)) : centre;
   return Math.min(0, Math.max(H - h, y)); // jamais de bord vide
 }
-type Sortie = { trou: number; type: "fruit" | "gate" | "guepe" | "or" | "merle"; id: string; vie: number; max: number; touche: number; vole?: boolean };
+type Sortie = { trou: number; type: "fruit" | "gate" | "guepe" | "or" | "merle" | "coco"; id: string; vie: number; max: number; touche: number; vole?: boolean; coups?: number };
+const COCO = A_CUEILLIR.some((p) => p.id === "coco");
 
 class Rekolt implements Jeu {
   L: number; H: number;
@@ -93,6 +103,7 @@ class Rekolt implements Jeu {
   pb: boolean;
   brume: { rang: number; t: number } | null = null; brumeDans = 9;
   veillee = false;
+  frenesie = 0;             // secondes de frénésie restantes : points ×2 et jardin qui s'emballe
 
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
@@ -104,7 +115,7 @@ class Rekolt implements Jeu {
   }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
   redim(L: number, H: number) { this.L = L; this.H = H; }
-  hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
+  hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.frenesie > 0 ? "FRÉNÉSIE PÉI ×2 !" : this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
   dansBrume(trou: number) { return !!this.brume && Math.floor(trou / 3) === this.brume.rang; }
   compter(type: string, n = 1) {
     this.stats[type] = (this.stats[type] || 0) + n;
@@ -152,6 +163,13 @@ class Rekolt implements Jeu {
   }
 
   cueillir(s: Sortie) {
+    // noix de coco : il faut deux touches (risque contre récompense)
+    if (s.type === "coco" && (s.coups ?? 2) > 1) {
+      s.coups = 1; s.vie = Math.max(s.vie, 0.6); const q = this.posSortie(s);
+      this.c.fx.texte("Toc !", q.x, q.y - 10, "#fff", 20); this.c.kw.eclat(q.x, q.y, "#ffffff", q.t * 0.6, 250);
+      if (!this.son("cueille-1", 0.9, 0.7)) this.c.sons.pop(1);
+      return;
+    }
     s.touche = 0.01;
     const p = this.posSortie(s);
     if (s.type === "guepe") {
@@ -164,18 +182,26 @@ class Rekolt implements Jeu {
       this.score = Math.max(0, this.score - 15); this.serie = 0; this.derniers = []; if (!this.son("gate", 0.8)) this.c.sons.mauvais(); this.c.fx.texte("Gâté ! −15", p.x, p.y, "#c8a07a", 22);
     } else {
       this.serie++; this.compter("fruits");
-      const or = s.type === "or";
+      const or = s.type === "or", coco = s.type === "coco";
       const voile = this.dansBrume(s.trou);
-      const gain = ((or ? 40 : 10) + Math.min(this.serie, 10) * 2) * (voile ? 2 : 1);
+      const gain = ((or ? 40 : coco ? 35 : 10) + Math.min(this.serie, 10) * 2) * (voile ? 2 : 1) * (this.frenesie > 0 ? 2 : 1);
       this.score += gain;
       this.c.kw.joue(or ? "poussiereOr" : "feuilles", p.x, p.y, { intensite: or ? 0.7 : 0.4 }); this.c.kw.eclat(p.x, p.y, or ? "#FFD23F" : "#D8FF6A", p.t * 0.9, 420);
       if (voile) this.c.fx.texte("Dans la brume ×2", p.x, p.y - 46, "#EAF2F5", 16);
+      if (this.serie % 10 === 0 && this.frenesie <= 0) {
+        this.frenesie = 6; this.c.fx.texte("FRÉNÉSIE PÉI ! Points ×2", this.L / 2, this.H * 0.17, "#ffd23f", 30); this.c.fx.secouer(0.2); this.c.sons.combo(5);
+        this.c.kw.joue("poussiereOr", this.L / 2, this.H * 0.4, { intensite: 0.9 });
+      }
       if (this.serie === 8 || this.serie === 16) this.c.kw.comboMax(p.x, p.y, this.serie === 8 ? "POKk !" : "OTÉ !");
-      if (or) { this.compter("dores"); if (!this.son("or", 0.8)) this.c.sons.piece(); } else if (!this.son(this.c.rnd() < 0.5 ? "cueille-1" : "cueille-2", 0.75, 1 + Math.min(this.serie, 10) * 0.02)) this.c.sons.pop(Math.min(this.serie, 8));
+      if (or) {
+        this.compter("dores"); if (!this.son("or", 0.8)) this.c.sons.piece();
+        // mode problèm : un letchi doré rend 2 secondes (pas pendant la pluie dorée)
+        if (this.pb && this.phase === "jeu") { this.temps = Math.max(0, this.temps - 2); this.c.fx.texte("+2 s", p.x, p.y - 70, "#9cf0ff", 22); }
+      } else if (!this.son(this.c.rnd() < 0.5 ? "cueille-1" : "cueille-2", 0.75, 1 + Math.min(this.serie, 10) * 0.02)) this.c.sons.pop(Math.min(this.serie, 8));
       this.c.fx.gerbe(p.x, p.y, or ? "#ffe066" : "#9cff6a", 14, 220, or ? 1 : 0);
       this.c.fx.texte(`+${gain}`, p.x, p.y - 20, "#ffe066", 24);
       // trio : trois fois le même fruit d'affilée
-      this.derniers.push(s.id); if (this.derniers.length > 3) this.derniers.shift();
+      if (!coco) { this.derniers.push(s.id); if (this.derniers.length > 3) this.derniers.shift(); }
       if (this.derniers.length === 3 && this.derniers.every((d) => d === s.id)) {
         const bonus = Math.round(60 * (1 + save.amelio.panier * 0.25)); this.score += bonus; this.grainesPartie++; this.compter("trios"); this.derniers = [];
         this.c.fx.texte(`Trio ! +${bonus} · +1 🌱`, this.L / 2, this.H * 0.24, "#9cff9c", 30); this.c.fx.etoiles(p.x, p.y, 20);
@@ -215,11 +241,12 @@ class Rekolt implements Jeu {
     // mode problèm : points ; mode trankil (la partie s'arrête à l'objectif) : 1 étoile à l'objectif, +1 avec 2 trios, +1 avec 4 trios
     const trios = this.stats.trios || 0;
     const etoiles = !gagne ? 0 : this.pb ? etoilesPour(this.score, [this.objectif, this.objectif * 1.3, this.objectif * 1.6]) : etoilesPour(trios, [0, 2, 4]) || 1;
-    const g = Math.floor(this.grainesPartie) + etoiles; save.graines += g;
+    const jour = jourDeSuite(); const bonusJour = jour ? jour.bonus : 0;
+    const g = Math.floor(this.grainesPartie) + etoiles + bonusJour; save.graines += g;
     const restants = FAITS.map((_, i) => i).filter((i) => !save.faits.includes(i)); let idx: number, neuf = false;
     if (restants.length) { idx = restants[Math.floor(this.c.rnd() * restants.length)]; save.faits.push(idx); neuf = true; } else idx = Math.floor(this.c.rnd() * FAITS.length);
     sauver();
-    this.c.fin({ gagne, score: this.score, etoiles, lignes: [`+${g} 🌱 (réserve : ${save.graines})`, ...(this.pb ? [] : [`${trios} trio${trios > 1 ? "s" : ""} (2 pour la 2e étoile, 4 pour la 3e)`])],
+    this.c.fin({ gagne, score: this.score, etoiles, lignes: [`+${g} 🌱 (réserve : ${save.graines})`, ...(jour ? [`🔥 ${jour.n} jours de suite : +${jour.bonus} 🌱`] : []), ...(!gagne && this.score >= this.objectif * 0.6 ? [`Presque ! Il te manquait ${Math.max(1, this.objectif - this.score)} points : retente !`] : []), ...(this.pb ? [] : [`${trios} trio${trios > 1 ? "s" : ""} (2 pour la 2e étoile, 4 pour la 3e)`])],
       savoir: { titre: neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : "Le saviez-vous ?", texte: FAITS[idx] } });
   }
 
@@ -235,6 +262,7 @@ class Rekolt implements Jeu {
     const avant = Math.ceil(this.duree - this.temps);
     this.temps += dt;
     // brume des Hauts : elle se pose sur une rangée de buissons, on cueille à l'aveugle pour le double
+    if (this.frenesie > 0) { this.frenesie -= dt; if (this.frenesie <= 0) { this.frenesie = 0; this.hud(); } }
     if (this.brume) { this.brume.t -= dt; if (this.brume.t <= 0) { this.brume = null; this.hud(); } }
     else if ((this.brumeDans -= dt) <= 0 && this.phase === "jeu") { this.brumeDans = 12 + this.c.rnd() * 6; this.brume = { rang: Math.floor(this.c.rnd() * 3), t: 6 }; const q = this.trous()[this.brume.rang * 3 + 1]; this.c.kw.joue("brumePei", q.x, q.y, { intensite: 0.8 }); this.c.kw.son("vent"); this.c.fx.texte("La brume des Hauts descend", this.L / 2, this.H * 0.2, "#EAF2F5", 22); this.hud(); }
     // mode problèm : la veillée tombe aux deux tiers, chaque fruit qui sort allume une luciole un court instant
@@ -251,18 +279,18 @@ class Rekolt implements Jeu {
         if (libres.length) {
           const trou = libres[Math.floor(this.c.rnd() * libres.length)];
           const r = this.c.rnd(), pg = this.pb ? Math.min(0.28, 0.1 + this.niveau * 0.009) : -0.1, pm = this.niveau >= 2 ? Math.max(0.04, 0.12 - save.amelio.epouvantail * 0.035) : 0;
-          const type: Sortie["type"] = r < pg ? "guepe" : r < pg + 0.1 ? "gate" : r < pg + 0.1 + pm ? "merle" : r > 0.97 - this.pousse * 0.05 ? "or" : "fruit";
+          const type: Sortie["type"] = r < pg ? "guepe" : r < pg + 0.1 ? "gate" : r < pg + 0.1 + pm ? "merle" : r > 0.97 - this.pousse * 0.05 ? "or" : COCO && this.niveau >= 4 && r > 0.9 ? "coco" : "fruit";
           // peu de variétés à la fois pour que les trios restent possibles (3 au début, 5 au maximum)
           const choix = A_CUEILLIR.slice(0, 3 + Math.min(2, Math.floor(this.niveau / 4)));
           // coup de pouce du jardin : le dernier fruit cueilli revient plus souvent, surtout après deux pareils
           const dernier = this.derniers[this.derniers.length - 1];
           const deux = this.derniers.length >= 2 && this.derniers[this.derniers.length - 2] === dernier;
           const faveur: string | null = dernier && choix.some((x) => x.id === dernier) && this.c.rnd() < (deux ? 0.6 : 0.3) ? dernier : null;
-          const max = type === "merle" ? 2.2 : Math.max(0.7, 1.6 - this.niveau * 0.04);
-          this.sorties.push({ trou, type, id: type === "or" ? "letchi" : (faveur ?? choix[Math.floor(this.c.rnd() * choix.length)].id), vie: max, max, touche: 0 });
+          const max = type === "merle" ? 2.2 : type === "coco" ? Math.max(1.3, 2.1 - this.niveau * 0.04) : Math.max(0.7, 1.6 - this.niveau * 0.04);
+          this.sorties.push({ trou, type, id: type === "or" ? "letchi" : type === "coco" ? "coco" : (faveur ?? choix[Math.floor(this.c.rnd() * choix.length)].id), vie: max, max, touche: 0, coups: type === "coco" ? 2 : undefined });
           if (this.veillee) { const q = this.trous()[trou]; this.c.kw.eclat(q.x, q.y - q.t * 0.3, type === "guepe" ? "#FFB070" : "#D8FF6A", q.t * 0.8, 650); }
         }
-        this.prochain = Math.max(0.26, 0.85 - this.niveau * 0.025) * (0.6 + this.c.rnd() * 0.8) * (this.pousse ? 0.8 : 1);
+        this.prochain = Math.max(0.26, 0.85 - this.niveau * 0.025) * (0.6 + this.c.rnd() * 0.8) * (this.pousse ? 0.8 : 1) * (this.frenesie > 0 ? 0.65 : 1);
       }
     }
     for (const s of this.sorties) {
@@ -305,7 +333,8 @@ class Rekolt implements Jeu {
           if (!s.touche && !s.vole) { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.4 * Math.sin(this.temps * 10)})`; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(p.x - p.t * 0.4, y - p.t * 0.35); ctx.lineTo(p.x + p.t * 0.4, y + p.t * 0.05); ctx.stroke(); ctx.restore(); texteContour(ctx, "Glisse !", p.x, y - p.t * 0.45, 14, "#fff"); }
         } else {
           if (s.type === "or") { ctx.save(); const hg = ctx.createRadialGradient(p.x, y, 4, p.x, y, p.t * 0.45); hg.addColorStop(0, "rgba(255,230,120,0.8)"); hg.addColorStop(1, "rgba(255,230,120,0)"); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(p.x, y, p.t * 0.45, 0, 7); ctx.fill(); ctx.restore(); }
-          sprite(ctx, this.c.img(s.id), p.x, y, p.t * 0.62, Math.sin(this.temps * 4 + i) * 0.1);
+          sprite(ctx, this.c.img(s.id), p.x, y, p.t * (s.type === "coco" ? 0.78 : 0.62), Math.sin(this.temps * 4 + i) * 0.1);
+          if (s.type === "coco" && s.coups === 1) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x - p.t * 0.12, y - p.t * 0.15); ctx.lineTo(p.x, y); ctx.lineTo(p.x - p.t * 0.05, y + p.t * 0.14); ctx.stroke(); }
           if (s.type === "or") { for (let k = 0; k < 4; k++) { const a = this.temps * 3 + k * 1.57; ctx.fillStyle = "#fff6b0"; ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * p.t * 0.34, y + Math.sin(a) * p.t * 0.34, 3 + Math.sin(this.temps * 9 + k) * 1.5, 0, 7); ctx.fill(); } }
           if (s.type === "gate") {
             ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = "#4a3418";
@@ -330,6 +359,8 @@ class Rekolt implements Jeu {
       const id = this.derniers[k], x = px + 58 + k * 34, y = py + 23;
       if (id) sprite(ctx, this.c.img(id), x, y, 30, 0, 1, false); else { ctx.strokeStyle = "rgba(120,80,30,0.35)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     }
+    // frénésie : liseré doré qui pulse autour de l'écran
+    if (this.frenesie > 0) { ctx.save(); ctx.strokeStyle = `rgba(255,210,63,${0.35 + 0.25 * Math.sin(this.temps * 12)})`; ctx.lineWidth = 10; ctx.strokeRect(5, 5, this.L - 10, this.H - 10); ctx.restore(); }
     // trace du geste
     if (this.appui && this.trace.length > 1 && this.phase !== "arrosage") { ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); this.trace.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke(); ctx.restore(); }
     if (this.phase === "arrosage") this.dessinerArrosoir(ctx);
@@ -357,6 +388,7 @@ const def: DefJeu = {
     "Touche les fruits avant qu'ils ne se cachent. Trois fois le même fruit d'affilée : Trio !",
     "Le merle de Maurice vient voler tes fruits : glisse le doigt sur lui pour le chasser.",
     "Évite les guêpes (une piqûre = un cœur) et les fruits gâtés.",
+    "10 fruits d'affilée sans erreur : Frénésie péi, points doublés ! La noix de coco demande deux touches.",
     "À mi-niveau : pluie de letchis dorés, puis l'arrosoir. Garde le doigt appuyé et lâche dans la zone verte.",
   ],
   modes: {
