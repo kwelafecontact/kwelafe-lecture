@@ -24,7 +24,7 @@ import Agenda from "@/components/Agenda";
 import CarteIle from "@/components/CarteIle";
 import { unites } from "@/lib/apprendre";
 import { zordiDuJour } from "@/lib/zordi";
-import { calendrierOuvert, jourDecembre } from "@/lib/noel";
+import { bandeauNoelVisible, calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
 import RechercheRapide from "@/components/RechercheRapide";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
@@ -137,6 +137,14 @@ export default async function Accueil() {
           </div>
         </header>
 
+        {bandeauNoelVisible() && (
+          <Link href="/noel" className="bandeau-noel">
+            <span className="bn-num">{calendrierOuvert() ? Math.min(jourDecembre(), 24) : "1"}</span>
+            <span><b>Kalandriyé Kwélafé</b><small>{calendrierOuvert() ? "La case du jour vous attend, du 1er au 24 décembre." : "Le calendrier de l'Avent s'ouvre le 1er décembre."}</small></span>
+            <Ico n="lampion" t={26} />
+          </Link>
+        )}
+
         <section className="section section-recherche">
           <RechercheRapide livres={pourRecherche} jeux={jeuxOuverts} />
         </section>
@@ -146,13 +154,6 @@ export default async function Accueil() {
 
         <Zordi z={zordiDuJour()} />
 
-        {calendrierOuvert() && (
-          <Link href="/noel" className="bandeau-noel">
-            <span className="bn-num">{Math.min(jourDecembre(), 24)}</span>
-            <span><b>Kalandriyé Kwélafé</b><small>La case du jour vous attend, du 1er au 24 décembre.</small></span>
-            <Ico n="lampion" t={26} />
-          </Link>
-        )}
 
         <section className="section univers-accueil" aria-label="Les livres">
           <div className="bloc-editorial petit avec-lien">
