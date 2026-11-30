@@ -1061,6 +1061,7 @@ try { trois = initTrois(); } catch (x) { trois = null; }
 try { if (trois) lt = brancherLetchis({ jeu: 'zardin-pei', THREE, camera: trois.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: document.querySelector('#bilan .voile'), avant: $('bilanActions'),
   tic: (n, total) => jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)), son: n => { charger(n); jouer(n, n === 'absorbe' ? 1 : 0.85, 1); }, etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } }); } catch (x) { lt = null; }
 DP.prechargerDecor();
+D.surVisuel(() => plantesCache.clear());
 fetch('./visuels/liste.json').then(r => r.ok ? r.json() : []).then(l => { D.visuelsDisponibles(l); plantesCache.clear(); }).catch(() => {});
 redimensionner();
 e = M.nouvellePartie('trankil'); // décor du menu
