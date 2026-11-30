@@ -74,7 +74,7 @@ const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -132,7 +132,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(cam
 
 /* ---------- plante affichée ---------- */
 const especes = flore.especes();
-let courante = null, foret = null, id = Q.get('e') || 'letchi', graine = +(Q.get('g') || 3), etat = { fleurs: Q.has('fleurs'), fruits: Q.has('fruits') }, tombes = [];
+let courante = null, foret = null, id = Q.get('e') || 'letchi', graine = +(Q.get('g') || 3), etat = { fleurs: !Q.has('sansfleurs'), fruits: !Q.has('sansfruits') }, tombes = [];
 const nomLe = { letchi: 'le letchi', manguier: 'le manguier', tamarin: 'le tamarin des Hauts' };
 
 function cadrer(H, large) {

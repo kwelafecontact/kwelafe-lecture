@@ -1,5 +1,5 @@
 /*!
- * KwFX Flore 3D  v1.0 « Plant péi »
+ * KwFX Flore 3D  v1.1 « Plant péi » (fleurs et fruits bien visibles, couleurs plus vraies)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX : fabrique la flore de La Réunion en 3D, par le code (aucune image à charger).
@@ -327,6 +327,23 @@
         g.fillStyle = '#b8b8b8'; g.beginPath(); g.arc(x, y, r * 0.16, 0, TAU); g.fill();
       }
     },
+    /* panicules de petites fleurs (letchi, manguier) : des axes qui se ramifient, chargés de minuscules fleurs */
+    panicule: function (g, w, h) {
+      var R = alea(7), i, k, m;
+      for (i = 0; i < 5; i++) {
+        var bx = w * (0.12 + i * 0.19), by = h * 0.98, top = h * R.a(0.12, 0.34), lean = R.a(-10, 10);
+        g.strokeStyle = '#a4a4a4'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + lean, top); g.stroke();
+        for (k = 0; k < 7; k++) {
+          var u = 0.2 + 0.78 * k / 7, ax = bx + lean * u, ay = by - (by - top) * u, side = k % 2 ? 1 : -1, len = w * 0.12 * (1.15 - u * 0.75);
+          g.strokeStyle = '#b0b0b0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + side * len, ay - len * 0.55); g.stroke();
+          for (m = 0; m < 6; m++) {
+            var t = (m + 1) / 6, x = ax + side * len * t + R.a(-3, 3), y = ay - len * 0.55 * t + R.a(-3, 3), r = R.a(3.6, 6.4), gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.5, x, y, r);
+            gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cfcfcf'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+          }
+        }
+        for (m = 0; m < 9; m++) { var x2 = bx + lean + R.a(-9, 9), y2 = top + R.a(-6, 22), r2 = R.a(4, 7), g2 = g.createRadialGradient(x2 - r2 * 0.3, y2 - r2 * 0.3, 0.5, x2, y2, r2); g2.addColorStop(0, '#ffffff'); g2.addColorStop(1, '#cfcfcf'); g.fillStyle = g2; g.beginPath(); g.arc(x2, y2, r2, 0, TAU); g.fill(); }
+      }
+    },
     /* petites boules duveteuses (capitules du tamarin des Hauts) */
     pompons: function (g, w, h) {
       var R = alea(4), i;
@@ -380,7 +397,7 @@
       }
     }
   };
-  var DIM = { fleursAmas: [256, 256], pompons: [256, 256], amas: [256, 256], limbe: [128, 256], coeur: [128, 128], lobee: [128, 128], sabre: [64, 512], banane: [256, 512], penne: [256, 512], bipenne: [256, 512], eventail: [512, 512], petale: [64, 96], spathe: [128, 128], herbe: [128, 128] };
+  var DIM = { panicule: [256, 256], fleursAmas: [256, 256], pompons: [256, 256], amas: [256, 256], limbe: [128, 256], coeur: [128, 128], lobee: [128, 128], sabre: [64, 512], banane: [256, 512], penne: [256, 512], bipenne: [256, 512], eventail: [512, 512], petale: [64, 96], spathe: [128, 128], herbe: [128, 128] };
   var VARIANTES = {
     limbeLarge: ['limbe', { pm: 0.5, pw: 1.0, nerv: 6, lo: 0.1 }], limbeFin: ['limbe', { pm: 0.62, pw: 0.62, nerv: 9, lo: 0.2 }],
     limbeRonde: ['limbe', { pm: 0.4, pw: 1.05, nerv: 5, lo: 0.12 }],
@@ -525,6 +542,24 @@
     }
   }
 
+  /* inflorescence ou régime qui pend sous la couronne d'un palmier : tiges fines portant des fleurs ou des baies */
+  function regimePalmier(ctx, a, r, o) {
+    var G = ctx.geo(o.mat || 'fruit'), H = ctx.H, k, j, out = [], nb = o.nb, nbb = Math.round(o.baies * (0.55 + 0.45 * ctx.qf));
+    for (k = 0; k < nb; k++) {
+      if (ctx.manque[k]) continue;
+      var az = k / nb * TAU + r.a(0, 1), c = Math.cos(az), s = Math.sin(az), o0 = add(a.base, [c * H * 0.015, H * 0.01, s * H * 0.015]);
+      var pts = [o0, add(o0, [c * H * o.sortie * 0.5, -H * o.long * 0.3, s * H * o.sortie * 0.5]), add(o0, [c * H * o.sortie, -H * o.long, s * H * o.sortie])];
+      tube(ctx, G, pts, [H * o.ep, H * o.ep * 0.85, H * o.ep * 0.5], 4, function () { return o.tige; }, { k: H * 0.01 });
+      for (j = 0; j < nbb; j++) {
+        var u = r.a(0.12, 1), p = melange(melange(pts[0], pts[1], Math.min(1, u * 2)), pts[2], Math.max(0, u * 2 - 1));
+        var col = bruitCouleur(r.u() < o.p2 ? o.col2 : o.col, r, 0.18), e = H * o.etal;
+        boule(ctx, G, add(p, [r.a(-e, e), r.a(-e * 0.6, e * 0.6), r.a(-e, e)]), H * o.rb, H * o.rb, H * o.rb, col, { k: H * 0.01 });
+      }
+      out.push({ i: k, p: pts[2] });
+    }
+    return out;
+  }
+
   /* ------------------------------------------------------------------ les espèces */
   var ESPECES = {};
   function espece(id, f) { f.id = id; ESPECES[id] = f; }
@@ -534,17 +569,20 @@
     fiche: 'Couronne ronde et très dense, feuilles luisantes. Les fruits rouges à peau granuleuse pendent en grappes.',
     construire: function (ctx) {
       arbreCouronne(ctx, { tronc: 0.2, rayonTronc: 0.04, tortuTronc: 0.05, primaires: 5, elevation: 0.95, longueur: 0.42, rayonPrimaire: 0.62, niveaux: 2, enfants: [3, 4], ouvre: 0.7, reduit: 0.62, tortu: 0.28, photo: 0.18, grav: 0.25, centreCouronne: 0.38, bois: hex('#6a5040'), bois2: hex('#8a7058'),
-        feuille: { tex: 'amasLetchi', amas: true, L: 1.35, W: 1.35, n: 6, col: hex('#2f7a38'), col2: hex('#4f9a4a'), jeune: hex('#b0603f'), jeunes: 0.1, courbe: 0.25, suit: 0.7, melN: 0.75, segs: 2 } });
+        feuille: { tex: 'amasLetchi', amas: true, L: 1.35, W: 1.35, n: 6, col: hex('#2f8f3a'), col2: hex('#74bd4c'), jeune: hex('#c4623a'), jeunes: 0.12, courbe: 0.25, suit: 0.7, melN: 0.75, segs: 2 } });
     },
     decor: function (ctx, e) {
-      if (!e.fruits) return;
-      var G = ctx.geo('fruit'), self = this;
-      ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.55) return;
-        var nb = r.i(5, 9), j, c = add(a.p, [0, -ctx.H * 0.012, 0]);
-        tube(ctx, G, [a.p, add(a.p, [0, -ctx.H * 0.02, 0])], [0.004, 0.004], 4, function () { return hex('#7a5a36'); }, { k: ctx.H * 0.02 });
-        for (j = 0; j < nb; j++) { var q = add(c, [r.a(-0.12, 0.12), r.a(-0.12, 0.04), r.a(-0.12, 0.12)]); boule(ctx, G, q, 0.034, 0.04, 0.034, bruitCouleur(hex('#c4222b'), r, 0.15), { col2: hex('#a8181f'), bosses: 0.25, R: r, k: ctx.H * 0.02 }); }
-        ctx.fruitsPos.push({ i: i, p: c, couleur: '#c4222b' });
+      var Gf = ctx.geo('fleur', 'panicule'), G = ctx.geo('fruit');
+      if (e.fleurs) ctx.pourAncres(function (a, i, r) {
+        if (r.u() > (e.fruits ? 0.45 : 0.92)) return;
+        carteFleurs(ctx, Gf, a.p, r, { L: 1.7, col: hex('#ece6a2'), col2: hex('#fffbe0') }); carteFleurs(ctx, Gf, a.p, r, { L: 1.3, col: hex('#f2ecb4'), col2: hex('#e2dc90') });
+      });
+      if (e.fruits) ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.92) return;
+        var nb = r.i(10, 16), j, ou = norm(sub(a.p, ctx.centre)), c = add(add(a.p, mul(ou, ctx.H * 0.035)), [0, -ctx.H * 0.03, 0]);
+        tube(ctx, G, [add(a.p, [0, ctx.H * 0.01, 0]), c], [0.008, 0.008], 4, function () { return hex('#7a5a36'); }, { k: ctx.H * 0.02 });
+        for (j = 0; j < nb; j++) { var q = add(c, [r.a(-0.22, 0.22), r.a(-0.24, 0.04), r.a(-0.22, 0.22)]); boule(ctx, G, q, 0.11, 0.12, 0.11, bruitCouleur(hex('#e0242e'), r, 0.14), { col2: hex('#a8141c'), bosses: 0.22, R: r, k: ctx.H * 0.02 }); }
+        ctx.fruitsPos.push({ i: i, p: c, couleur: '#d8222c' });
       });
     }
   });
@@ -554,17 +592,23 @@
     fiche: 'Grand arbre à la couronne sombre et dense. Les mangues pendent au bout de longs pédoncules.',
     construire: function (ctx) {
       arbreCouronne(ctx, { tronc: 0.22, rayonTronc: 0.04, tortuTronc: 0.04, primaires: 5, elevation: 0.85, longueur: 0.4, rayonPrimaire: 0.6, niveaux: 2, enfants: [3, 4], ouvre: 0.72, reduit: 0.64, tortu: 0.25, photo: 0.16, grav: 0.3, centreCouronne: 0.34, bois: hex('#65503f'), bois2: hex('#85705a'),
-        feuille: { tex: 'amasManguier', amas: true, L: 1.9, W: 1.6, n: 6, col: hex('#2a6a32'), col2: hex('#46904a'), jeune: hex('#935037'), jeunes: 0.1, courbe: 0.35, suit: 0.6, melN: 0.75, segs: 2 } });
+        feuille: { tex: 'amasManguier', amas: true, L: 1.9, W: 1.6, n: 6, col: hex('#2f8a3a'), col2: hex('#6cb24a'), jeune: hex('#b8503c'), jeunes: 0.1, courbe: 0.35, suit: 0.6, melN: 0.75, segs: 2 } });
     },
     decor: function (ctx, e) {
-      if (!e.fruits) return;
-      var G = ctx.geo('fruit');
-      ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.4) return;
-        var L = r.a(0.3, 0.55), top = a.p, bot = add(top, [r.a(-0.05, 0.05), -L, r.a(-0.05, 0.05)]), c = add(bot, [0, -0.08, 0]);
-        tube(ctx, G, [top, bot], [0.006, 0.005], 4, function () { return hex('#6b5a3c'); }, { k: ctx.H * 0.02 });
-        var mur = r.u(); boule(ctx, G, c, 0.055, 0.075, 0.05, melange(hex('#5a9a3a'), hex('#e0a23a'), mur), { col2: melange(hex('#4a8a35'), hex('#cf4a2f'), mur), k: ctx.H * 0.02, axe: [0.2, 1, 0] });
-        ctx.fruitsPos.push({ i: i, p: c, couleur: mur > 0.5 ? '#e0a23a' : '#5a9a3a' });
+      var Gf = ctx.geo('fleur', 'panicule'), G = ctx.geo('fruit');
+      if (e.fleurs) ctx.pourAncres(function (a, i, r) {
+        if (r.u() > (e.fruits ? 0.45 : 0.9)) return;
+        carteFleurs(ctx, Gf, a.p, r, { L: 1.9, col: hex('#f2c878'), col2: hex('#f4a888') }); carteFleurs(ctx, Gf, a.p, r, { L: 1.4, col: hex('#f6dc98'), col2: hex('#ee8e72') });
+      });
+      if (e.fruits) ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.9) return;
+        var nb = r.i(1, 3), n, ou = norm(sub(a.p, ctx.centre));
+        for (n = 0; n < nb; n++) {
+          var L = r.a(0.35, 0.7), top = add(a.p, mul(ou, ctx.H * 0.03)), bot = add(top, [r.a(-0.2, 0.2), -L, r.a(-0.2, 0.2)]), c = add(bot, [0, -0.13, 0]);
+          tube(ctx, G, [top, bot], [0.01, 0.008], 4, function () { return hex('#6b5a3c'); }, { k: ctx.H * 0.02 });
+          var mur = r.u(); boule(ctx, G, c, 0.12, 0.17, 0.105, melange(hex('#6aa83a'), hex('#f2b02a'), mur), { col2: melange(hex('#58963a'), hex('#e0452a'), mur), k: ctx.H * 0.02, axe: [0.2, 1, 0] });
+          ctx.fruitsPos.push({ i: i, p: c, couleur: mur > 0.5 ? '#f2b02a' : '#6aa83a' });
+        }
       });
     }
   });
@@ -575,14 +619,14 @@
     fiche: 'Arbre des forêts de montagne, à la couronne aplatie. Ses fleurs sont de petites boules jaune pâle (capitules).',
     construire: function (ctx) {
       arbreCouronne(ctx, { tronc: 0.42, rayonTronc: 0.034, tortuTronc: 0.04, primaires: 6, elevation: 0.55, longueur: 0.4, rayonPrimaire: 0.55, niveaux: 2, enfants: [3, 3], ouvre: 0.6, reduit: 0.66, tortu: 0.32, photo: 0.04, grav: 0.12, centreCouronne: 0.25, bois: hex('#7a604b'), bois2: hex('#9c8268'),
-        feuille: { tex: 'amasTamarin', amas: true, L: 1.7, W: 1.7, n: 8, col: hex('#5a8a4a'), col2: hex('#86ac62'), jeune: hex('#9cba70'), jeunes: 0.15, courbe: 0.15, suit: 0.9, haut: 0.1, melN: 0.55, segs: 2 } });
+        feuille: { tex: 'amasTamarin', amas: true, L: 1.7, W: 1.7, n: 8, col: hex('#5a9a48'), col2: hex('#9cc668'), jeune: hex('#b8d47a'), jeunes: 0.2, courbe: 0.15, suit: 0.9, haut: 0.1, melN: 0.55, segs: 2 } });
     },
     decor: function (ctx, e) {
       if (!e.fleurs) return;
       var G = ctx.geo('fleur', 'pompons');
       ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.75) return;
-        carteFleurs(ctx, G, a.p, r, { L: 1.0, col: hex('#f0d86a'), col2: hex('#fff0a0') });
+        if (r.u() > 0.95) return;
+        carteFleurs(ctx, G, a.p, r, { L: 2.4, col: hex('#f2d447'), col2: hex('#fff0a0') }); carteFleurs(ctx, G, a.p, r, { L: 1.9, col: hex('#f6dc5a'), col2: hex('#ffe680') }); carteFleurs(ctx, G, a.p, r, { L: 1.4, col: hex('#eecb3a'), col2: hex('#fff4b0') });
       });
     }
   });
@@ -592,17 +636,17 @@
     fiche: 'Large couronne en parasol, feuilles très fines et fleurs rouge orangé. Les gousses sont longues et brunes.',
     construire: function (ctx) {
       arbreCouronne(ctx, { tronc: 0.3, rayonTronc: 0.042, tortuTronc: 0.04, primaires: 6, elevation: 0.4, longueur: 0.55, rayonPrimaire: 0.55, niveaux: 2, enfants: [3, 3], ouvre: 0.5, reduit: 0.62, tortu: 0.3, photo: 0.03, grav: 0.1, centreCouronne: 0.2, bois: hex('#7d6e60'), bois2: hex('#a89a88'),
-        feuille: { tex: 'fin', amas: true, L: 2.3, W: 1.25, n: 8, col: hex('#4c8a3a'), col2: hex('#6fa84a'), jeunes: 0, courbe: 0.5, suit: 0.9, haut: 0.1, melN: 0.55, segs: 3 } });
+        feuille: { tex: 'fin', amas: true, L: 2.3, W: 1.25, n: 8, col: hex('#58a63c'), col2: hex('#8cc850'), jeunes: 0, courbe: 0.5, suit: 0.9, haut: 0.1, melN: 0.55, segs: 3 } });
     },
     decor: function (ctx, e) {
       var G = ctx.geo('fleur', 'fleursAmas'), Gf = ctx.geo('fruit');
       if (e.fleurs) ctx.pourAncres(function (a, i, r) {
-        carteFleurs(ctx, G, a.p, r, { L: 1.15, col: hex('#e0301a'), col2: hex('#f06a22') }); carteFleurs(ctx, G, a.p, r, { L: 0.9, col: hex('#d9281a'), col2: hex('#f27a2a') });
+        carteFleurs(ctx, G, a.p, r, { L: 2.0, col: hex('#e8281a'), col2: hex('#f8661e') }); carteFleurs(ctx, G, a.p, r, { L: 1.6, col: hex('#d9201a'), col2: hex('#f98a2a') }); carteFleurs(ctx, G, a.p, r, { L: 1.2, col: hex('#f0401a'), col2: hex('#ffb040') });
       });
       if (e.fruits) ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.35) return; var L = r.a(0.35, 0.55), bas = add(a.p, [r.a(-0.1, 0.1), -L, 0]);
-        tube(ctx, Gf, [a.p, melange(a.p, bas, 0.5), bas], [0.02, 0.022, 0.018], 5, function () { return hex('#3f2b20'); }, { k: ctx.H * 0.02 });
-        ctx.fruitsPos.push({ i: i, p: bas, couleur: '#3f2b20' });
+        if (r.u() > 0.6) return; var L = r.a(0.6, 0.95), bas = add(a.p, [r.a(-0.15, 0.15), -L, 0]);
+        tube(ctx, Gf, [a.p, melange(a.p, bas, 0.5), bas], [0.035, 0.038, 0.03], 5, function () { return hex('#4a3022'); }, { k: ctx.H * 0.02 });
+        ctx.fruitsPos.push({ i: i, p: bas, couleur: '#4a3022' });
       });
     }
   });
@@ -611,18 +655,12 @@
     nom: 'Palmiste rouge', latin: 'Acanthophoenix rubra', famille: 'Arécacées', type: 'palmier', H: 12, origine: 'Endémique des Mascareignes', controle: 'recherche', creole: 'Palmiste rouge',
     fiche: 'Palmier élancé au stipe annelé, au sommet rougeâtre. Ses fruits sont noirs.',
     construire: function (ctx) {
-      palmier(ctx, { tronc: 0.8, rayon: 0.022, pente: 0.04, renfle: 0.2, anneaux: 0.04, bois: hex('#a49c8e'), bois2: hex('#8c8374'), gaine: 0.1, gaineCol: hex('#b44a2c'), gaineCol2: hex('#7c3f2d'), palmes: 15, elevMin: -0.25, elevMax: 1.25, longPalme: 0.36, largeur: 0.36, courbe: 1.15, tex: 'penneDense', col: hex('#3f8636'), col2: hex('#5ba046'), pointeCoeur: true });
+      palmier(ctx, { tronc: 0.8, rayon: 0.022, pente: 0.04, renfle: 0.2, anneaux: 0.04, bois: hex('#a49c8e'), bois2: hex('#8c8374'), gaine: 0.1, gaineCol: hex('#b44a2c'), gaineCol2: hex('#7c3f2d'), palmes: 15, elevMin: -0.25, elevMax: 1.25, longPalme: 0.36, largeur: 0.36, courbe: 1.15, tex: 'penneDense', col: hex('#3f9a38'), col2: hex('#6cba4c'), pointeCoeur: true });
     },
     decor: function (ctx, e) {
-      if (!e.fruits) return;
-      var G = ctx.geo('fruit'), a = ctx.ancres[0], r = ctx.RA(0), k, j;
-      for (k = 0; k < 5; k++) {
-        var az = k / 5 * TAU + r.a(0, 1); if (ctx.manque[k]) continue; var o = add(a.base, [Math.cos(az) * ctx.H * 0.015, ctx.H * 0.01, Math.sin(az) * ctx.H * 0.015]);
-        var pts = [o, add(o, [Math.cos(az) * 0.12, -0.1, Math.sin(az) * 0.12]), add(o, [Math.cos(az) * 0.2, -0.38, Math.sin(az) * 0.2])];
-        tube(ctx, G, pts, [0.012, 0.01, 0.006], 4, function () { return hex('#5a3a2a'); }, { k: ctx.H * 0.01 });
-        for (j = 0; j < 22; j++) { var u = r.a(0.15, 1), p = melange(melange(pts[0], pts[1], Math.min(1, u * 2)), pts[2], Math.max(0, u * 2 - 1)); boule(ctx, G, add(p, [r.a(-0.035, 0.035), r.a(-0.02, 0.02), r.a(-0.035, 0.035)]), 0.014, 0.014, 0.014, hex('#1a1416'), { k: ctx.H * 0.01 }); }
-        ctx.fruitsPos.push({ i: k, p: pts[2], couleur: '#1a1416' });
-      }
+      var a = ctx.ancres[0], res;
+      if (e.fleurs) regimePalmier(ctx, a, ctx.RA(5), { mat: 'fleur', nb: 7, sortie: 0.06, long: 0.12, ep: 0.0022, tige: hex('#d0c090'), baies: 60, rb: 0.0055, etal: 0.011, col: hex('#f3e8b0'), col2: hex('#e8c89a'), p2: 0.3 });
+      if (e.fruits) { res = regimePalmier(ctx, a, ctx.RA(0), { nb: 7, sortie: 0.05, long: 0.11, ep: 0.0026, tige: hex('#c03a2a'), baies: 56, rb: 0.0072, etal: 0.011, col: hex('#161018'), col2: hex('#b02228'), p2: 0.3 }); res.forEach(function (f) { ctx.fruitsPos.push({ i: f.i, p: f.p, couleur: '#1a1416' }); }); }
     }
   });
 
@@ -630,21 +668,29 @@
     nom: 'Latanier rouge', latin: 'Latania lontaroides', famille: 'Arécacées', type: 'palmier en éventail', H: 7, origine: 'Endémique de La Réunion', controle: 'recherche', creole: 'Latanier rouge',
     fiche: 'Palmier à grandes feuilles en éventail, bleu-vert, portées par des pétioles rouges. Il est en danger critique d\'extinction.',
     construire: function (ctx) {
-      palmier(ctx, { tronc: 0.55, rayon: 0.034, pente: 0.03, renfle: 0.1, anneaux: 0.02, bois: hex('#b0aa9c'), bois2: hex('#928b7c'), palmes: 12, elevMin: 0.15, elevMax: 1.05, longPalme: 0.45, eventail: true, petiole: hex('#9b3f23'), tex: 'eventail', col: hex('#4f8a72'), col2: hex('#6aa386') });
+      palmier(ctx, { tronc: 0.55, rayon: 0.034, pente: 0.03, renfle: 0.1, anneaux: 0.02, bois: hex('#b0aa9c'), bois2: hex('#928b7c'), palmes: 12, elevMin: 0.15, elevMax: 1.05, longPalme: 0.45, eventail: true, petiole: hex('#9b3f23'), tex: 'eventail', col: hex('#4a9a7e'), col2: hex('#78b898') });
     },
-    decor: function () { }
+    decor: function (ctx, e) {
+      var a = ctx.ancres[0], res;
+      if (e.fleurs) regimePalmier(ctx, a, ctx.RA(5), { mat: 'fleur', nb: 6, sortie: 0.08, long: 0.13, ep: 0.003, tige: hex('#d8c490'), baies: 50, rb: 0.0062, etal: 0.014, col: hex('#f6e48a'), col2: hex('#f0cf6a'), p2: 0.35 });
+      if (e.fruits) { res = regimePalmier(ctx, a, ctx.RA(0), { nb: 6, sortie: 0.08, long: 0.14, ep: 0.0034, tige: hex('#8a4a2a'), baies: 36, rb: 0.011, etal: 0.015, col: hex('#6a3420'), col2: hex('#a8602e'), p2: 0.35 }); res.forEach(function (f) { ctx.fruitsPos.push({ i: f.i, p: f.p, couleur: '#6a3420' }); }); }
+    }
   });
 
   espece('cocotier', {
     nom: 'Cocotier', latin: 'Cocos nucifera', famille: 'Arécacées', type: 'palmier', H: 14, origine: 'Introduit (régions tropicales)', controle: 'general',
     fiche: 'Palmier penché de bord de mer, aux palmes longues et arquées. Les noix de coco sont groupées sous la couronne.',
     construire: function (ctx) {
-      palmier(ctx, { tronc: 0.88, rayon: 0.019, pente: 0.3, renfle: 0.08, anneaux: 0.05, bois: hex('#b09c82'), bois2: hex('#8f7e66'), palmes: 18, elevMin: -0.3, elevMax: 1.2, longPalme: 0.34, largeur: 0.38, courbe: 1.0, tex: 'penneDense', col: hex('#609e3c'), col2: hex('#8ec24c') });
+      palmier(ctx, { tronc: 0.88, rayon: 0.019, pente: 0.3, renfle: 0.08, anneaux: 0.05, bois: hex('#b09c82'), bois2: hex('#8f7e66'), palmes: 18, elevMin: -0.3, elevMax: 1.2, longPalme: 0.34, largeur: 0.38, courbe: 1.0, tex: 'penneDense', col: hex('#5eaa3a'), col2: hex('#9ad04e') });
     },
     decor: function (ctx, e) {
-      if (!e.fruits) return;
       var G = ctx.geo('fruit'), a = ctx.ancres[0], r = ctx.RA(0), k;
-      for (k = 0; k < 9; k++) { if (ctx.manque[k]) continue; var p = add(a.base, [r.a(-0.3, 0.3), r.a(-0.5, -0.05), r.a(-0.3, 0.3)]); boule(ctx, G, p, 0.14, 0.17, 0.14, bruitCouleur(hex('#6f8a2f'), r, 0.15), { col2: hex('#8a7a2f'), k: ctx.H * 0.01 }); ctx.fruitsPos.push({ i: k, p: p, couleur: '#6f8a2f' }); }
+      if (e.fleurs) regimePalmier(ctx, a, ctx.RA(5), { mat: 'fleur', nb: 6, sortie: 0.05, long: 0.1, ep: 0.0022, tige: hex('#d8c898'), baies: 56, rb: 0.0042, etal: 0.009, col: hex('#f6ecb8'), col2: hex('#e8d890'), p2: 0.3 });
+      if (e.fruits) for (k = 0; k < 14; k++) {
+        if (ctx.manque[k]) continue;
+        var p = add(a.base, [r.a(-0.7, 0.7), r.a(-1.1, -0.2), r.a(-0.7, 0.7)]), m = r.u(), c1 = m < 0.5 ? hex('#7fae3a') : m < 0.8 ? hex('#cdb23a') : hex('#8a5a2a'), c2 = m < 0.5 ? hex('#a4c84a') : m < 0.8 ? hex('#d99a2e') : hex('#6a4220');
+        boule(ctx, G, p, 0.3, 0.36, 0.3, bruitCouleur(c1, r, 0.12), { col2: c2, k: ctx.H * 0.01 }); ctx.fruitsPos.push({ i: k, p: p, couleur: m < 0.5 ? '#7fae3a' : m < 0.8 ? '#cdb23a' : '#8a5a2a' });
+      }
     }
   });
 
@@ -671,25 +717,28 @@
         else tops.push({ p: end, d: d });
       })([0, H * 0.12, 0], [0, 1, 0], H * 0.34, H * 0.05, 0);
       tops.forEach(function (t, ti) {
-        rosette(ctx, Gf, t.p, 40 + ctx.q * 10, H * 0.4, H * 0.075, { elMax: 1.3, elMin: -0.3, courbe: 0.55, pli: 0.7, col: hex('#3c7a30'), col2: hex('#5f9340'), centre: ctx.centre, az: ti });
+        rosette(ctx, Gf, t.p, 40 + ctx.q * 10, H * 0.4, H * 0.075, { elMax: 1.3, elMin: -0.3, courbe: 0.55, pli: 0.7, col: hex('#3c8a32'), col2: hex('#6aa842'), centre: ctx.centre, az: ti });
         ctx.ancres.push({ p: add(t.p, [0, -H * 0.04, 0]), d: [0, -1, 0], k: ctx.ancres.length });
       });
     },
     decor: function (ctx, e) {
+      var G = ctx.geo('fruit'), Gf = ctx.geo('fleur', 'pompons');
+      if (e.fleurs) ctx.pourAncres(function (a, i, r) {
+        carteFleurs(ctx, Gf, add(a.p, [0, ctx.H * 0.05, 0]), r, { L: 0.9, col: hex('#f4ecc0'), col2: hex('#fffbe8') });
+      });
       if (!e.fruits) return;
-      var G = ctx.geo('fruit');
       ctx.pourAncres(function (a, i, r) {
         var p = add(a.p, [r.a(-0.05, 0.05), -ctx.H * 0.05, 0]);
         tube(ctx, G, [add(a.p, [0, ctx.H * 0.03, 0]), p], [0.012, 0.01], 4, function () { return hex('#7a6a4a'); }, { k: ctx.H * 0.02 });
-        boule(ctx, G, add(p, [0, -0.12, 0]), 0.1, 0.12, 0.1, bruitCouleur(hex('#d9622a'), r, 0.12), { col2: hex('#b8351f'), bosses: 0.3, R: r, k: ctx.H * 0.02 });
-        ctx.fruitsPos.push({ i: i, p: add(p, [0, -0.12, 0]), couleur: '#d9622a' });
+        boule(ctx, G, add(p, [0, -0.2, 0]), 0.2, 0.24, 0.2, bruitCouleur(hex('#ee7a2a'), r, 0.1), { col2: hex('#c8401f'), bosses: 0.3, R: r, k: ctx.H * 0.02 });
+        ctx.fruitsPos.push({ i: i, p: add(p, [0, -0.2, 0]), couleur: '#ee7a2a' });
       });
     }
   });
 
   espece('fanjan', {
     nom: 'Fanjan', latin: 'Cyathea glauca', famille: 'Cyathéacées', type: 'fougère arborescente', H: 4.5, origine: 'Endémique de La Réunion', controle: 'recherche', creole: 'Fanjan',
-    fiche: 'Fougère en arbre des forêts humides de montagne. Son tronc fibreux porte une couronne de grandes frondes.',
+    fiche: 'Fougère en arbre des forêts humides de montagne. Son tronc fibreux porte une couronne de grandes frondes. Comme toutes les fougères, il n\'a ni fleurs ni fruits.',
     construire: function (ctx) {
       var R = ctx.R, H = ctx.H, i, n = 12, pts = [], rad = [], az0 = R.a(0, TAU);
       for (i = 0; i <= n; i++) { var t = i / n; pts.push([Math.cos(az0) * 0.12 * H * t * t, H * 0.72 * t, Math.sin(az0) * 0.12 * H * t * t]); rad.push(H * 0.026 * (1 + 0.5 * Math.pow(1 - t, 5)) * (1 + 0.04 * Math.sin(i * 2))); }
@@ -730,13 +779,13 @@
       var tige = [add(top, [0, H * 0.02, 0]), add(top, [H * 0.07, H * 0.05, 0]), add(top, [H * 0.13, -H * 0.02, 0]), add(top, [H * 0.16, -H * 0.16, 0]), add(top, [H * 0.16, -H * 0.3, 0])];
       tube(ctx, G, tige, [H * 0.008, H * 0.008, H * 0.008, H * 0.007, H * 0.006], 5, function () { return hex('#7a8a45'); }, { k: H * 0.02 });
       var bout = tige[4];
-      if (e.fleurs) boule(ctx, G, add(bout, [0, -H * 0.05, 0]), H * 0.03, H * 0.07, H * 0.03, hex('#7a1f4a'), { col2: hex('#a02e5e'), k: H * 0.02 });
+      if (e.fleurs) boule(ctx, G, add(bout, [0, -H * 0.06, 0]), H * 0.045, H * 0.1, H * 0.045, hex('#8a1f55'), { col2: hex('#c0387a'), k: H * 0.02 });
       if (e.fruits && !ctx.manque[0]) {
         var m, j;
         for (m = 0; m < 5; m++) {
           var hp = add(tige[3], [H * 0.015, -H * m * 0.04, 0]);
           for (j = 0; j < 9; j++) { var an = j / 9 * TAU, o = add(hp, [Math.cos(an) * H * 0.016, 0, Math.sin(an) * H * 0.016]); var pts = [o, add(o, [Math.cos(an) * H * 0.012, -H * 0.012, Math.sin(an) * H * 0.012]), add(o, [Math.cos(an) * H * 0.02, -H * 0.04, Math.sin(an) * H * 0.02])];
-            tube(ctx, G, pts, [H * 0.011, H * 0.012, H * 0.009], 5, function (t) { return melange(hex('#7aae3a'), hex('#a6c545'), t); }, { k: H * 0.02, pointe: H * 0.006 }); }
+            tube(ctx, G, pts, [H * 0.017, H * 0.019, H * 0.014], 5, function (t) { return melange(hex('#8cc43a'), hex('#e8d03a'), t); }, { k: H * 0.02, pointe: H * 0.008 }); }
         }
         ctx.fruitsPos.push({ i: 0, p: add(tige[3], [0, -H * 0.1, 0]), couleur: '#7aae3a' });
       }
@@ -770,7 +819,7 @@
       var G = ctx.geo('fleur', 'fin'), r = ctx.RA(0), H = ctx.H;
       ctx.cannes.forEach(function (c, i) {
         if (r.u() > 0.55) return;
-        var k, nb = 7; for (k = 0; k < nb; k++) { var an = k / nb * TAU; lame(ctx, G, c.top, [Math.cos(an) * 0.35, 1, Math.sin(an) * 0.35], H * 0.28, H * 0.12, { col: hex('#d9d6d0'), col2: hex('#f4f2ee'), segs: 4, courbe: 0.45, amp: H * 0.03 }); }
+        var k, nb = 7; for (k = 0; k < nb; k++) { var an = k / nb * TAU; lame(ctx, G, c.top, [Math.cos(an) * 0.35, 1, Math.sin(an) * 0.35], H * 0.42, H * 0.18, { col: hex('#e6dcd0'), col2: hex('#fbf6ee'), segs: 4, courbe: 0.45, amp: H * 0.03 }); }
       });
     }
   });
@@ -793,7 +842,7 @@
       for (k = 0; k < 10; k++) {
         var base = pts[4 + Math.floor(k * 0.6)], az = k * 2.4 + r.a(-0.3, 0.3), pp = [base, add(base, [Math.cos(az) * H * 0.2, H * 0.1, Math.sin(az) * H * 0.2]), add(base, [Math.cos(az) * H * 0.4, H * 0.06, Math.sin(az) * H * 0.4])];
         tube(ctx, G, pp, [H * 0.008, H * 0.006, H * 0.004], 4, function () { return hex('#8a9660'); }, { k: H * 0.03 });
-        for (j = 0; j < 4; j++) { var q = melange(pp[1], pp[2], j / 3); carteFleurs({ H: H, centre: add(base, [0, -H * 0.3, 0]) }, Gf2, q, r, { L: 0.6, col: hex('#f4f1dc'), col2: hex('#d9e8b8') }); }
+        for (j = 0; j < 5; j++) { var q = melange(pp[1], pp[2], j / 4); carteFleurs({ H: H, centre: add(base, [0, -H * 0.3, 0]) }, Gf2, q, r, { L: 1.1, col: hex('#f8f2c4'), col2: hex('#dcec9a') }); }
       }
     }
   });
@@ -847,13 +896,13 @@
     decor: function (ctx, e) {
       var G = ctx.geo('fleur', 'pointue'), Gf = ctx.geo('fruit'), H = ctx.H;
       ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.45) return;
+        if (r.u() > 0.7) return;
         var out = norm([a.p[0], 0.1, a.p[2]]);
         if (e.fleurs && r.u() < 0.7) {
-          var c = add(a.p, mul(out, H * 0.04)), j; for (j = 0; j < 5; j++) { var an = j / 5 * TAU; lame(ctx, G, c, add(mul(out, 0.5), [Math.cos(an), Math.sin(an), 0.3]), H * 0.028, H * 0.014, { col: hex('#d9d98a'), col2: hex('#f1f0b0'), segs: 2, courbe: 0.2, amp: H * 0.03, haut: out }); }
+          var c = add(a.p, mul(out, H * 0.04)), j; for (j = 0; j < 5; j++) { var an = j / 5 * TAU; lame(ctx, G, c, add(mul(out, 0.5), [Math.cos(an), Math.sin(an), 0.3]), H * 0.05, H * 0.026, { col: hex('#e8e070'), col2: hex('#f8f4b8'), segs: 2, courbe: 0.2, amp: H * 0.03, haut: out }); }
         } else if (e.fruits) {
-          var tp = add(a.p, mul(out, H * 0.02)), bt = add(tp, [out[0] * H * 0.015, -H * 0.12, out[2] * H * 0.015]);
-          tube(ctx, Gf, [tp, melange(tp, bt, 0.5), bt], [H * 0.004, H * 0.0055, H * 0.0045], 5, function () { return hex('#5a9a3a'); }, { k: H * 0.03, pointe: H * 0.01 });
+          var tp = add(a.p, mul(out, H * 0.02)), bt = add(tp, [out[0] * H * 0.02, -H * 0.2, out[2] * H * 0.02]);
+          tube(ctx, Gf, [tp, melange(tp, bt, 0.5), bt], [H * 0.007, H * 0.0095, H * 0.0075], 5, function () { return hex('#68aa3a'); }, { k: H * 0.03, pointe: H * 0.014 });
           ctx.fruitsPos.push({ i: i, p: bt, couleur: '#5a9a3a' });
         }
       });
@@ -882,7 +931,7 @@
       if (!e.fleurs) return;
       var G = ctx.geo('fleur', 'petale'), H = ctx.H;
       ctx.pourAncres(function (a, i, r) {
-        var j, c = add(a.p, [r.a(-0.04, 0.04), H * 0.09, r.a(-0.04, 0.04)]); for (j = 0; j < 4; j++) { var c2 = add(c, [r.a(-0.06, 0.06), r.a(-0.04, 0.04), r.a(-0.06, 0.06)]), k, az = r.a(0, TAU); for (k = 0; k < 5; k++) { var an = az + k / 5 * TAU; lame(ctx, G, c2, [Math.cos(an), 0.35, Math.sin(an)], H * 0.04, H * 0.03, { col: hex('#e4709a'), col2: hex('#f7a6c4'), segs: 1, courbe: 0.3, amp: H * 0.04 }); } }
+        var j, c = add(a.p, [r.a(-0.04, 0.04), H * 0.09, r.a(-0.04, 0.04)]); for (j = 0; j < 8; j++) { var c2 = add(c, [r.a(-0.12, 0.12), r.a(-0.06, 0.06), r.a(-0.12, 0.12)]), k, az = r.a(0, TAU); for (k = 0; k < 5; k++) { var an = az + k / 5 * TAU; lame(ctx, G, c2, [Math.cos(an), 0.35, Math.sin(an)], H * 0.11, H * 0.08, { col: hex('#e8408a'), col2: hex('#fa9cc6'), segs: 1, courbe: 0.3, amp: H * 0.04 }); } }
       });
     }
   });
@@ -931,13 +980,16 @@
     if (tex) { var tx = this.texture(tex); if (tx) { m.map = tx; m.alphaTest = 0.45; m.alphaToCoverage = true; m.transparent = false; } }
     var uni = this.uni;
     var double = feuille || fleur;
+    var lift = feuille ? '0.30' : fleur ? '0.42' : mat === 'fruit' ? '0.14' : '0.06';
     m.onBeforeCompile = function (sh) {
       sh.uniforms.uT = uni.uT; sh.uniforms.uF = uni.uF;
       sh.vertexShader = SHADER_VENT.en + sh.vertexShader.replace('#include <begin_vertex>', SHADER_VENT.deb);
       /* le feuillage est éclairé pareil des deux côtés (normales de couronne), sans face arrière noire */
       if (double) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'));
+      /* éclairage de ciel : la couleur propre de la plante reste lisible à l'ombre, comme la lumière qui traverse les feuilles */
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * ' + lift + ';\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return 'kwfx-flore-vent'; };
+    m.customProgramCacheKey = function () { return 'kwfx-flore-vent-' + lift; };
     this.materiaux[key] = m;
     return m;
   };
