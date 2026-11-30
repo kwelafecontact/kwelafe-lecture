@@ -4,7 +4,7 @@
 import { lireReglages } from "./reglages";
 
 type Directeur = { evenement: (nom: string, d?: Record<string, unknown>) => unknown; regler: (o: Record<string, unknown>) => void };
-type Opts = { theme?: string; public?: "enfant" | "ado" | "adulte"; mode?: "trankil" | "probleme" };
+type Opts = { theme?: string; public?: "enfant" | "ado" | "adulte"; mode?: "trankil" | "probleme"; messages?: boolean };
 
 let directeur: Directeur | null = null;
 let chargement: Promise<void> | null = null;
@@ -32,7 +32,7 @@ export async function preparerFx(o: Opts = {}) {
   await charger();
   const K = (window as any).KwFX;
   if (!K) return;
-  const opts = { theme: o.theme || "reunion", public: o.public || "enfant", mode: o.mode || "trankil", support: "web", sons: r.sons, messages: true };
+  const opts = { theme: o.theme || "reunion", public: o.public || "enfant", mode: o.mode || "trankil", support: "web", sons: r.sons, messages: o.messages !== false };
   if (!directeur) {
     try { directeur = K.init(opts); } catch { directeur = null; }
   } else directeur.regler(opts);
