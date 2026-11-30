@@ -131,3 +131,11 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 6. **Tests sur iPhone et iPad** (portrait et paysage) et mesure des images par seconde sur appareil réel.
 7. **Test des jeux 2D en exécution** avec un compte de test.
 8. **Dossiers inutiles** `koup-koup-3` et `koup-rougail` (22 Mo) : à supprimer si tu es d'accord.
+
+## Lot 7 : Kar Péi, visuels de La Réunion (30 nov. 2026)
+- Car jaune modélisé (phares, pare-chocs, porte, inscription « CAR JAUNE ») avec roues qui tournent quand il arrive et quand il repart (crampons sur les pneus et rayons sur les jantes pour voir la rotation).
+- Un arrêt de bus 3D avec abribus, banc et poteau « CAR JAUNE ».
+- Voyageurs en 3D, tous avec un chapeau de paille ; ceux en rouge portent un bertel (sac à bretelles en vacoa), ceux en violet un sac en jute.
+- Flamboyant fleuri à gauche de la kaz créole : couronne en parasol, fleurs rouge orangé à 5 pétales, gousses brunes, pétales tombés au sol (d'après les descriptions botaniques de Delonix regia).
+- Paysage : caméra reculée pour voir le car, l'arrêt et les flamboyants.
+- Testé en Chrome headless (captures), sans erreur de console. Non testé sur iPhone ni iPad.
