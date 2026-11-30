@@ -156,3 +156,34 @@ html, body {
 /* Compteur de letchis des jeux à écrans d'étoiles : à droite du titre, sous les statistiques pour l'objectif */
 body.kw-lt-auto #ltPastille { left: auto; transform: none; right: calc(var(--marge) + 62px); top: max(18px, env(safe-area-inset-top)); }
 body.kw-lt-auto #ltObjectif { top: calc(max(18px, env(safe-area-inset-top)) + 110px); }
+
+/* Finitions visuelles (les mêmes que commun/kw-rendu.css, pour les jeux de cette feuille).
+   Les animations ignorent volontairement « Réduire les animations ». */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 58%, rgba(8,4,16,.34) 100%);
+}
+.k-voile.ouvert .k-carte {
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.16), 0 0 34px rgba(255,190,80,.2), 0 24px 70px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12);
+  animation: kCarte .5s cubic-bezier(.2,1.2,.4,1) both;
+}
+@keyframes kCarte { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.k-etoiles span { transition: transform .5s cubic-bezier(.2,1.7,.4,1), color .3s; }
+.k-etoiles span.on { animation: kBrille 2.4s ease-in-out .8s infinite; }
+@keyframes kBrille { 50% { filter: drop-shadow(0 0 12px rgba(255,214,90,.95)) brightness(1.12); } }
+.k-voile.ouvert h1 { animation: kTitre .6s cubic-bezier(.2,1.6,.4,1) .12s both; }
+@keyframes kTitre { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.k-boutons button, .k-boutons .k-btn { box-shadow: inset 0 2px 0 rgba(255,255,255,.3); transition: transform .12s ease-out, filter .12s; }
+.k-boutons button:active { transform: translateY(2px) scale(.98); filter: brightness(.96); }
+/* paysage sur téléphone : la carte de fin tient à l'écran, boutons visibles sans défiler */
+@media (max-height: 520px) {
+  .k-carte { padding: 12px 20px 12px; max-height: calc(100% - 16px); }
+  .k-carte h1 { font-size: 26px; }
+  .k-carte h2 { margin-bottom: 4px; }
+  .k-carte p { margin: 4px 0; font-size: 14px; }
+  .k-etoiles { font-size: 30px; margin: 0; }
+  .k-boutons { margin-top: 8px; gap: 8px; }
+  .k-carte #ltGains .g-missions, .k-carte #ltGains .g-album, .k-carte #ltGains .g-info { display: none; }
+  .k-carte #ltGains { margin-top: 6px; padding: 6px 14px 8px; }
+  .k-carte #ltGains .g-total { font-size: 24px; }
+}
