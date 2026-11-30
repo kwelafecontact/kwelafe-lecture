@@ -20,13 +20,13 @@ body{
   min-height:100vh; display:flex; flex-direction:column; overflow-x:hidden;
 }
 button{font:inherit;color:inherit;cursor:pointer;border:0}
-.barre{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px 14px;
+.barre{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));
   padding-top:max(10px,env(safe-area-inset-top));background:rgba(20,10,7,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,140,0,.18)}
 .marque{display:flex;flex-direction:column;line-height:1.05;flex:1;min-width:0}
 .marque b{font-size:15px;letter-spacing:.12em;background:linear-gradient(90deg,#4f8ff0,#ffd23f 45%,#ff5a4a 70%,#3cc27a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .marque span{font-size:12px;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pastille{display:flex;align-items:center;gap:6px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.35);padding:6px 10px;border-radius:999px;font-weight:800}
-.btn-ico{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:20px}
+.btn-ico{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:20px}
 .btn-ico:active{transform:scale(.94)}
 main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:16px 16px 30px}
 footer{text-align:center;padding:18px 12px calc(22px + env(safe-area-inset-bottom))}
@@ -169,6 +169,8 @@ textarea{width:100%;min-height:80px;border-radius:14px;border:2px solid rgba(255
 @media (max-width:620px){ .frise{grid-template-columns:1fr;gap:6px} .frise:after{display:none} .creneau{min-height:46px;flex-direction:row;gap:10px;justify-content:flex-start;font-size:14px;text-align:left} .creneau .an{font-size:18px} }
 @media (max-width:420px){ .niv{font-size:12px} }
 </style>
+<link rel="stylesheet" href="../commun/kw-interface.css">
+<style>.barre-alt button,.tuile,.choix button{min-height:0 !important}</style>
 </head>
 <body>
 <header class="barre">
