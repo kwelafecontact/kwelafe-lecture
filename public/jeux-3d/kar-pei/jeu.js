@@ -15,10 +15,11 @@ const VILLES = [
   { nom: 'Saint-André', couleur: '#ff8c1a' },
   { nom: 'Saint-Louis', couleur: '#13a6b8' },
 ];
-const CASE = 1.05, PLACES_BANC = 5, PLACES_KAR = 3;
+const CASE = 1.3, PLACES_BANC = 5, PLACES_KAR = 3;
 let COLS = 6, ROWS = 6;
 let niveau = stock.lire('kar-niveau', 1);
 let cellules = [], voyageurs = [], banc = [], fileKars = [], karActuel = null, fini = false, bancMax = 0;
+let session = 0, prochainAgent = 0, agentOccupe = false;
 
 const monde = creerMonde({
   soleil: { elevation: 42, azimut: 210, intensite: 2.4 },
@@ -56,8 +57,19 @@ function carJaune(v) {
   obj.add(boite(0.9, 0.1, 0.6, blanc, -0.9, 1.9, 0)); obj.add(boite(0.7, 0.1, 0.5, blanc, 0.8, 1.9, 0)); // climatisation sur le toit
   for (const s of [-1, 1]) {
     const retro = boite(0.06, 0.32, 0.1, noir, 2.1, 1.1, s * 0.7); obj.add(retro);       // rétroviseurs
-    const porte = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.15), Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 }));
-    porte.position.set(1.6, 0.85, s * 0.6); if (s < 0) porte.rotation.y = Math.PI; obj.add(porte);   // porte d'accès
+    const verreP = Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 });
+    if (s < 0) {
+      const porte = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.15), verreP);
+      porte.position.set(1.6, 0.85, -0.6); porte.rotation.y = Math.PI; obj.add(porte);
+    } else { // porte d'accès côté trottoir : deux battants qui s'écartent
+      const interieur = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.15), Std({ color: 0xffe6a8, emissive: 0xffd070, emissiveIntensity: 0.7 }));
+      interieur.position.set(1.6, 0.85, 0.599); obj.add(interieur);
+      const battants = [-1, 1].map(d => {
+        const pivot = new THREE.Group(); pivot.position.set(1.6 + d * 0.375, 0.85, 0.606);
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(0.375, 1.15), verreP); f.position.x = -d * 0.1875; pivot.add(f); obj.add(pivot); return pivot;
+      });
+      obj.userData.porte = k => battants.forEach(b => { b.scale.x = Math.max(0.001, 1 - k); });
+    }
     const marque = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.2), Std({ map: toile(256, 40, (c, w, h) => { c.fillStyle = '#ffc400'; c.fillRect(0, 0, w, h); c.fillStyle = '#10204a'; c.font = '900 30px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CAR JAUNE', w / 2, h / 2 + 2); }) }));
     marque.position.set(-1.2, 0.36, s * 0.592); if (s < 0) marque.rotation.y = Math.PI; obj.add(marque);
   }
@@ -82,22 +94,39 @@ function rouler(obj, x) {
   for (const r of obj.userData.roues) r.rotation.z -= dx / r.userData.rayon;
 }
 
-/** Voyageur 3D : chapeau de paille ; rouge = bertel (sac à bretelles en vacoa) ; violet = sac en jute */
-function voyageur3D(ville) {
-  const obj = personnage(new THREE.Color(VILLES[ville].couleur).getHex(), true);
-  const ruban = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.035, 16), Std({ color: VILLES[ville].couleur, roughness: 0.6 }));
-  ruban.position.y = 1.0; obj.add(ruban); // ruban du chapeau
-  if (ville === 1) { // bertel
+/** Voyageur 3D. Vert : chapeau de paille ; bleu : béret ; rouge : bertel (sac à bretelles en vacoa) ; violet : sac en jute.
+ *  Chacun a un ticket en main (sauf les resquilleurs) et un parapluie de la couleur de sa tenue pour les jours de pluie. */
+function voyageur3D(ville, ticket) {
+  const couleur = VILLES[ville].couleur;
+  const obj = personnage(new THREE.Color(couleur).getHex(), ville === 2); // chapeau de paille : uniquement les verts
+  if (ville === 2) {
+    const ruban = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.035, 16), Std({ color: couleur, roughness: 0.6 }));
+    ruban.position.y = 1.0; obj.add(ruban);
+  } else if (ville === 0) { // béret
+    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 8), Std({ color: 0x14325c, roughness: 0.9 }));
+    beret.scale.set(1, 0.4, 1); beret.position.set(0.03, 1.03, 0); beret.rotation.z = 0.15; obj.add(beret);
+    obj.add(boite(0.03, 0.04, 0.03, Std({ color: 0x0c2040 }), 0.03, 1.1, 0));
+  } else if (ville === 1) { // bertel
     const vacoa = Std({ color: 0xb98a4a, roughness: 0.95 });
     obj.add(boite(0.3, 0.38, 0.14, vacoa, 0, 0.5, -0.24));
     obj.add(boite(0.3, 0.05, 0.15, Std({ color: 0x8a6a34, roughness: 0.95 }), 0, 0.64, -0.24));
-    for (const x of [-0.11, 0.11]) obj.add(boite(0.04, 0.4, 0.04, vacoa, x, 0.55, -0.17)); // bretelles
+    for (const x of [-0.11, 0.11]) obj.add(boite(0.04, 0.4, 0.04, vacoa, x, 0.55, -0.17));
   } else if (ville === 3) { // sac en jute
     const jute = Std({ color: 0xc8a96a, roughness: 1 });
     const sac = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.34, 10), jute); sac.position.set(0.27, 0.34, 0.04); sac.rotation.z = -0.1; obj.add(sac);
     const col = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 12), Std({ color: 0x7a5a30 })); col.rotation.x = Math.PI / 2; col.position.set(0.27, 0.52, 0.04); obj.add(col);
-    obj.add(boite(0.03, 0.34, 0.03, jute, 0.2, 0.7, 0.03)); // anse sur l'épaule
+    obj.add(boite(0.03, 0.34, 0.03, jute, 0.2, 0.7, 0.03));
   }
+  if (ticket) { // ticket tenu à la main
+    const t = boite(0.06, 0.13, 0.015, Std({ color: 0xffffff, emissive: 0x444444 }), -0.26, 0.46, 0.1);
+    t.add(boite(0.062, 0.03, 0.018, Std({ color: 0x2fa84f }), 0, 0.03, 0));
+    obj.add(t); obj.userData.ticket = t;
+  }
+  const para = new THREE.Group(); para.position.y = 1.28; para.rotation.z = 0.12;
+  const toile = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), Std({ color: couleur, roughness: 0.55, side: THREE.DoubleSide }));
+  toile.scale.y = 0.55; para.add(toile);
+  const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6), Std({ color: 0x333333 })); manche.position.y = 0.0; para.add(manche);
+  para.visible = false; para.scale.setScalar(0.001); obj.add(para); obj.userData.parapluie = para;
   return obj;
 }
 
@@ -212,11 +241,12 @@ function placerDecor() {
   for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) { const c = cocotier(6, 0.7); c.position.set(x, 0, z); decor.add(c); }
   const m = montagnes(260, 45, 3); m.position.set(0, -0.5, zBus() - 75); decor.add(m);
 }
-function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.1, 0, zBanc()); }
+function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.25, 0, zBanc()); }
 function versMonde(c, r) { return new THREE.Vector3((c - (COLS - 1) / 2) * CASE, 0, (r - (ROWS - 1) / 2) * CASE); }
 
 // ---------- Génération du niveau ----------
 function lancerNiveau() {
+  session++; agentOccupe = false; prochainAgent = 0;
   voyageurs.forEach(v => scene.remove(v.obj)); banc.forEach(v => v && scene.remove(v.obj));
   if (karActuel) scene.remove(karActuel.obj);
   fileKars.forEach(k => k.obj && scene.remove(k.obj));
@@ -249,12 +279,14 @@ function lancerNiveau() {
       cellules[i] = 'X';
     } else if (k < sacs.length) {
       const ville = sacs[k++];
-      const obj = voyageur3D(ville);
+      const ticketOk = Math.random() >= Math.min(0.1 + niveau * 0.03, 0.3); // quelques resquilleurs sans ticket
+      const obj = voyageur3D(ville, ticketOk);
       const disque = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshStandardMaterial({ color: VILLES[ville].couleur, roughness: 0.6 }));
       disque.rotation.x = -Math.PI / 2; disque.position.y = 0.015; obj.add(disque);
       obj.position.copy(versMonde(c, r));
       obj.rotation.y = Math.PI + (Math.random() - .5) * 0.6;
-      const v = { ville, c, r, obj };
+      const v = { ville, c, r, obj, ticket: ticketOk };
+      if (meteo.parapluies) { const u = obj.userData.parapluie; u.visible = true; u.scale.setScalar(1); }
       obj.traverse(m => { m.userData.voyageur = v; });
       scene.add(obj); voyageurs.push(v); cellules[i] = v;
       const y0 = Math.random() * 0.4;
@@ -262,6 +294,7 @@ function lancerNiveau() {
       v.y0 = y0;
     }
   }
+  if (!voyageurs.some(x => !x.obstacle && !x.ticket)) { const x = choisirUn(); if (x) { x.ticket = false; if (x.obj.userData.ticket) x.obj.userData.ticket.visible = false; } }
   // ordre des cars : villes dont les voyageurs sont les plus proches du quai d'abord (avec un peu de hasard)
   const moyenne = parVille.map((n, v) => { const l = voyageurs.filter(x => x.ville === v); return l.reduce((s, x) => s + x.r, 0) / l.length + Math.random() * 1.5; });
   const restants = parVille.map(n => n / PLACES_KAR);
@@ -275,10 +308,21 @@ function lancerNiveau() {
   karActuel = null;
   arriveeKar();
 }
+function choisirUn() { const l = voyageurs.filter(x => !x.obstacle); return l[Math.floor(Math.random() * l.length)]; }
 function majCompteur() { ui.maj('kars', fileKars.length + (karActuel ? 1 : 0)); }
 
 // ---------- Les cars ----------
+const restantsVille = v => voyageurs.filter(x => !x.obstacle && x.ville === v && !x.monte && !x.expulse).length;
+const peutEmbarquer = ville => karActuel && karActuel.pret && !karActuel.parti && karActuel.ville === ville && karActuel.reserves < PLACES_KAR;
+/** le car suivant n'arrive qu'une fois le précédent parti (jamais de collision) */
+async function suite() {
+  while (fileKars.length && restantsVille(fileKars[0].ville) === 0) fileKars.shift();
+  majCompteur();
+  if (!fileKars.length) { victoire(); return; }
+  arriveeKar();
+}
 async function arriveeKar() {
+  const sid = session;
   if (!fileKars.length) { karActuel = null; return; }
   const info = fileKars.shift();
   const v = VILLES[info.ville];
@@ -292,43 +336,82 @@ async function arriveeKar() {
   }
   const nom = etiquette(v.nom, { fond: v.couleur, largeur: 2.6, police: 60 });
   nom.position.set(0, 2.95, 0); nom.rotation.x = -0.75; obj.add(nom);
+  obj.userData.porte(0);
   scene.add(obj);
-  karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false };
-  majCompteur();
+  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null };
+  majCompteur(); majBoutonAgent();
   son.moteur();
-  await anime(1.1, k => { rouler(obj, -30 * (1 - k)); }, ease.sortie);
-  karActuel.pret = true;
-  // les voyageurs du banc qui vont dans cette ville montent tout de suite
+  attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
+  await anime(1.1, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
+  if (sid !== session) return;
+  await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
+  if (sid !== session) return;
+  k.pret = true;
+  await rempliDepuisBanc(k);
+}
+/** les voyageurs du quai qui vont dans cette ville montent tout de suite */
+async function rempliDepuisBanc(k) {
   for (let i = 0; i < PLACES_BANC; i++) {
     const p = banc[i];
-    if (p && p.ville === karActuel.ville && karActuel.reserves < PLACES_KAR) {
-      banc[i] = null; karActuel.reserves++;
+    if (p && p.arrive && p.ville === k.ville && karActuel === k && peutEmbarquer(k.ville)) {
+      banc[i] = null; k.reserves++;
       monter(p, [p.obj.position.clone()]);
       await attendre(0.12);
     }
   }
 }
+function verifierDepart(k) {
+  if (k.parti || !karActuel || karActuel !== k) return;
+  if (k.montes >= PLACES_KAR || restantsVille(k.ville) === 0) partir(k);
+}
+async function partir(k) {
+  if (k.parti) return; k.parti = true;
+  const sid = session;
+  karActuel = null; majCompteur(); majBoutonAgent();
+  await anime(0.4, t => k.obj.userData.porte(1 - t), ease.douce);
+  if (sid !== session) return;
+  if (k.montes >= PLACES_KAR) son.succes();
+  await attendre(0.15);
+  son.moteur();
+  const x0 = k.obj.position.x;
+  await anime(1.0, t => { rouler(k.obj, x0 + t * 34); }, ease.entree);
+  scene.remove(k.obj);
+  if (sid !== session) return;
+  await attendre(0.25);
+  if (sid !== session) return;
+  suite();
+}
+/** file devant la porte : un seul voyageur à la fois contrôle son ticket ; sans ticket, il bloque la file jusqu'à l'arrivée de l'agent */
 async function monter(p, chemin) {
-  const k = karActuel;
-  const porte = new THREE.Vector3(1.6, 0, zBus() + 0.9);
-  await marcher(p, [...chemin, porte]);
+  const k = karActuel, sid = session;
+  const porte = new THREE.Vector3(1.6, 0, zBus() + 0.95);
+  const rang = k.file.length; k.file.push(p);
+  const precedent = k.chaine; let fin; k.chaine = new Promise(r => { fin = r; });
+  await marcher(p, [...chemin, new THREE.Vector3(1.6 - 0.85 * rang, 0, zBus() + 1.65)]);
+  await precedent;
+  if (sid !== session) return;
+  await marcher(p, [porte]);
+  if (!p.ticket) {
+    son.erreur(); ui.bulle('Pas de ticket !', '#e8402a');
+    const pan = etiquette('Sans ticket', { fond: '#e8402a', largeur: 1.5, police: 52 }); pan.position.set(0, 1.5, 0); pan.rotation.x = -0.75; p.obj.add(pan);
+    p.bloque = true; k.bloque = p; majBoutonAgent();
+    await new Promise(r => { p.liberer = r; }); // attend l'agent de sécurité
+    if (sid !== session) return;
+    k.file = k.file.filter(x => x !== p);
+    fin();
+    return;
+  }
+  son.clic();
+  monde.particules.jet(p.obj.position.clone().setY(1.1), 0x7dff9a, { n: 8, vitesse: 2, vie: 0.5, eclat: 2 });
+  if (p.obj.userData.ticket) p.obj.userData.ticket.visible = false;
   await anime(0.2, t => { p.obj.scale.setScalar(1 - t); p.obj.position.z = porte.z - t * 0.6; });
   scene.remove(p.obj);
+  p.monte = true; k.file = k.file.filter(x => x !== p); fin();
   k.places[k.montes].material = new THREE.MeshStandardMaterial({ color: VILLES[k.ville].couleur, emissive: VILLES[k.ville].couleur, emissiveIntensity: 1.6 });
   k.montes++;
   son.pop();
   monde.particules.jet(k.obj.position.clone().add(new THREE.Vector3(-0.45 + (k.montes - 1) * 0.45, 2.35, 0)), VILLES[k.ville].couleur, { n: 12, vitesse: 2.5, vie: 0.6, eclat: 2 });
-  if (k.montes === PLACES_KAR) {
-    son.succes();
-    await attendre(0.25);
-    son.moteur();
-    const x0 = k.obj.position.x;
-    anime(1.0, t => { rouler(k.obj, x0 + t * 32); }, ease.entree).then(() => scene.remove(k.obj));
-    karActuel = null; majCompteur();
-    await attendre(0.35);
-    if (!fileKars.length) { victoire(); return; }
-    arriveeKar();
-  }
+  verifierDepart(k);
 }
 async function marcher(p, points) {
   for (const pt of points) {
@@ -340,6 +423,113 @@ async function marcher(p, points) {
   }
   p.obj.position.y = 0;
 }
+
+// ---------- Agent de sécurité (appel possible toutes les 10 secondes) ----------
+function creerAgent() {
+  const g = personnage(0x1b2a4a, false);
+  g.add(boite(0.44, 0.3, 0.3, Std({ color: 0xd6ef18, roughness: 0.5, emissive: 0x3a4200 }), 0, 0.5, 0)); // gilet jaune fluo
+  g.add(boite(0.46, 0.04, 0.31, Std({ color: 0xdddddd }), 0, 0.48, 0));                                    // bande réfléchissante
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.1, 16), Std({ color: 0x10204a })); cap.position.y = 1.0; g.add(cap);
+  g.add(boite(0.2, 0.03, 0.12, Std({ color: 0x10204a }), 0, 0.97, 0.17));                                  // visière
+  g.add(boite(0.06, 0.06, 0.02, Std({ color: 0xffc928 }), 0.12, 0.62, 0.16));                              // badge
+  g.scale.setScalar(1.12);
+  return ombrer(g, true, false);
+}
+async function appelerAgent() {
+  if (agentOccupe || Date.now() < prochainAgent || fini) return;
+  prochainAgent = Date.now() + 10000; agentOccupe = true; majBoutonAgent();
+  const sid = session;
+  son.clic();
+  const ag = { obj: creerAgent() }, zr = zBus() + 0.95;
+  ag.obj.position.set(9, 0, zr); scene.add(ag.obj);
+  const k = karActuel, p = k && k.bloque;
+  await marcher(ag, [new THREE.Vector3(2.45, 0, zr)]);
+  if (sid !== session) { scene.remove(ag.obj); agentOccupe = false; return; }
+  if (p) {
+    ui.bulle('Il faut un ticket pour monter', '#ffc928');
+    await attendre(0.5);
+    p.expulse = true; k.bloque = null; k.reserves--;
+    await Promise.all([marcher(ag, [new THREE.Vector3(10.4, 0, zr)]), marcher(p, [new THREE.Vector3(9, 0, zr)])]);
+    scene.remove(ag.obj); scene.remove(p.obj);
+    p.liberer();
+    if (sid === session) { await rempliDepuisBanc(k); verifierDepart(k); }
+  } else {
+    ui.bulle('Tous les voyageurs ont un ticket', '#7dff9a');
+    await attendre(0.7);
+    await marcher(ag, [new THREE.Vector3(10.4, 0, zr)]);
+    scene.remove(ag.obj);
+  }
+  agentOccupe = false; majBoutonAgent();
+}
+const css = document.createElement('style');
+css.textContent = `.kp-agent{position:fixed;left:calc(env(safe-area-inset-left,0px) + 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);z-index:15;border:2px solid #ffc928;background:rgba(16,32,74,.92);color:#fff;font:800 16px Nunito,sans-serif;padding:12px 18px;min-height:48px;border-radius:999px;touch-action:manipulation;cursor:pointer}
+.kp-agent[disabled]{opacity:.55;cursor:default}.kp-agent.alerte{border-color:#ff5a3c;animation:kp-puls .7s infinite alternate}
+@keyframes kp-puls{from{box-shadow:0 0 0 0 rgba(255,90,60,.7)}to{box-shadow:0 0 18px 6px rgba(255,90,60,.85)}}`;
+document.head.appendChild(css);
+const boutonAgent = document.createElement('button');
+boutonAgent.className = 'kp-agent zone-interactive'; boutonAgent.type = 'button';
+boutonAgent.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); appelerAgent(); }, { passive: false });
+boutonAgent.addEventListener('click', appelerAgent);
+boutonAgent.addEventListener('pointerdown', e => e.stopPropagation());
+document.body.appendChild(boutonAgent);
+function majBoutonAgent() {
+  const reste = Math.ceil((prochainAgent - Date.now()) / 1000);
+  const attente = reste > 0 || agentOccupe;
+  boutonAgent.disabled = attente;
+  boutonAgent.textContent = attente ? (reste > 0 ? `Agent dans ${reste} s` : 'L’agent arrive…') : '🛡️ Appeler l’agent';
+  boutonAgent.classList.toggle('alerte', !!(karActuel && karActuel.bloque) && !attente);
+}
+setInterval(majBoutonAgent, 250);
+
+// ---------- Météo dynamique : soleil, nuages, pluie ----------
+const ENCHAINEMENT = [['soleil', 30, 55, 0, '☀️'], ['nuageux', 12, 20, 0.5, '⛅'], ['pluie', 25, 40, 1, '🌧️'], ['nuageux', 10, 16, 0.5, '⛅']];
+const meteo = { i: 0, etat: 'soleil', niveau: 0, cible: 0, reste: 25, parapluies: false };
+const FOG_SOL = new THREE.Color(0xcfe6f3), FOG_PLUIE = new THREE.Color(0x8795a3);
+const NB_GOUTTES = [350, 600, 900][qualite];
+const gPos = new Float32Array(NB_GOUTTES * 6), gVit = new Float32Array(NB_GOUTTES);
+function goutte(i, partout) {
+  const x = (Math.random() - 0.5) * 32, z = -24 + Math.random() * 42, y = partout ? Math.random() * 14 : 14 + Math.random() * 2;
+  gPos.set([x, y, z, x - 0.06, y + 0.55, z], i * 6); gVit[i] = 16 + Math.random() * 8;
+}
+for (let i = 0; i < NB_GOUTTES; i++) goutte(i, true);
+const geoPluie = new THREE.BufferGeometry(); geoPluie.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+const pluie = new THREE.LineSegments(geoPluie, new THREE.LineBasicMaterial({ color: 0xbcd4ee, transparent: true, opacity: 0 }));
+pluie.frustumCulled = false; pluie.visible = false; scene.add(pluie);
+function animerParapluie(u, ouvert) {
+  u.visible = true; const a = u.scale.x, b = ouvert ? 1 : 0.001;
+  anime(0.4, t => { u.scale.setScalar(Math.max(0.001, a + (b - a) * t)); }, ease.rebond).then(() => { if (!ouvert) u.visible = false; });
+}
+function basculerParapluies(ouvert) {
+  meteo.parapluies = ouvert;
+  for (const v of voyageurs) if (!v.obstacle && !v.monte && !v.expulse && v.obj.userData.parapluie) animerParapluie(v.obj.userData.parapluie, ouvert);
+}
+function changerMeteo() {
+  meteo.i = (meteo.i + 1) % ENCHAINEMENT.length;
+  const [etat, mini, maxi, cible, icone] = ENCHAINEMENT[meteo.i];
+  meteo.etat = etat; meteo.cible = cible; meteo.reste = mini + Math.random() * (maxi - mini);
+  ui.maj('meteo', icone);
+}
+function forcerMeteo(etat) { // utilisé par les tests (?debug)
+  const i = ENCHAINEMENT.findIndex(e => e[0] === etat); meteo.i = i; const e = ENCHAINEMENT[i];
+  meteo.etat = etat; meteo.cible = meteo.niveau = e[3]; meteo.reste = 999; ui.maj('meteo', e[4]);
+}
+monde.chaque(dt => {
+  meteo.reste -= dt; if (meteo.reste <= 0) changerMeteo();
+  meteo.niveau += (meteo.cible - meteo.niveau) * Math.min(1, dt * 0.6);
+  const n = meteo.niveau;
+  monde.soleil.intensity = 2.4 * (1 - 0.72 * n); monde.contour.intensity = 0.9 * (1 - 0.5 * n);
+  scene.environmentIntensity = 0.6 - 0.3 * n; monde.renderer.toneMappingExposure = 0.95 - 0.1 * n;
+  if (scene.fog) { scene.fog.color.copy(FOG_SOL).lerp(FOG_PLUIE, n); scene.fog.near = 60 - 38 * n; scene.fog.far = 220 - 110 * n; }
+  if (monde.ciel) { const u = monde.ciel.material.uniforms; u.turbidity.value = 3.2 + 18 * n; u.rayleigh.value = 1.4 - 0.9 * n; u.mieCoefficient.value = 0.004 + 0.02 * n; }
+  sol.material.color.setScalar(1 - 0.3 * n); sol.material.roughness = 0.9 - 0.4 * n;
+  pluie.visible = n > 0.55; pluie.material.opacity = Math.max(0, (n - 0.5) * 1.1);
+  if (pluie.visible) {
+    for (let i = 0; i < NB_GOUTTES; i++) { const d = gVit[i] * dt; gPos[i * 6 + 1] -= d; gPos[i * 6 + 4] -= d; if (gPos[i * 6 + 1] < 0) goutte(i, false); }
+    geoPluie.attributes.position.needsUpdate = true;
+  }
+  const pleut = meteo.etat === 'pluie' && n > 0.6;
+  if (pleut !== meteo.parapluies) basculerParapluies(pleut);
+});
 
 // ---------- Chemin dans la foule (parcours en largeur) ----------
 function chemin(depart) {
@@ -366,7 +556,7 @@ function chemin(depart) {
 // ---------- Toucher un voyageur ----------
 monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (fini) return;
-  const cibles = voyageurs.filter(v => !v.obstacle && !v.parti).map(v => v.obj);
+  const cibles = voyageurs.filter(v => !v.obstacle && !v.parti && !v.monte && !v.expulse).map(v => v.obj);
   const hit = monde.toucher(e, cibles);
   if (!hit) return;
   const p = hit.object.userData.voyageur;
@@ -379,7 +569,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     return;
   }
   pts.shift(); // la case de départ
-  const versKar = karActuel && karActuel.pret && karActuel.ville === p.ville && karActuel.reserves < PLACES_KAR;
+  const versKar = peutEmbarquer(p.ville);
   if (!versKar && banc.indexOf(null) < 0) { defaite(); return; }
   p.parti = true; cellules[p.r * COLS + p.c] = null;
   if (versKar) {
@@ -390,10 +580,10 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     banc[libre] = p;
     son.clic();
     await marcher(p, [...pts, placeBanc(libre)]);
-    p.obj.rotation.y = 0;
+    p.obj.rotation.y = 0; p.arrive = true;
     bancMax = Math.max(bancMax, banc.filter(Boolean).length);
     // si le car attendu est arrivé entre-temps
-    if (karActuel && karActuel.pret && karActuel.ville === p.ville && karActuel.reserves < PLACES_KAR && banc[libre] === p) {
+    if (peutEmbarquer(p.ville) && banc[libre] === p) {
       banc[libre] = null; karActuel.reserves++; monter(p, [p.obj.position.clone()]);
     } else if (banc.every(Boolean)) {
       ui.bulle('Quai plein !', '#ff8c1a');
@@ -420,6 +610,8 @@ async function defaite() {
 ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
+ui.stat('meteo', 'Météo', '☀️');
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { monde, forcerMeteo, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, fileKars: () => fileKars };
 son.ambiance('ville');
 lancerNiveau();
 ui.chargementFini();
