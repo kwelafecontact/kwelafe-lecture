@@ -69,21 +69,15 @@ function dessinerJeton(i, support, oiseau) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, W, W);
   const m = W * 0.03, R = W * 0.2;
+  c.save(); c.beginPath(); c.roundRect(m, m, W - 2 * m, W - 2 * m, R); c.clip();
+  if (oiseau) c.drawImage(oiseau, 0, 0, W, W); // illustration peinte avec son fond
+  else { const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.fillRect(0, 0, W, W); }
+  c.restore();
   c.beginPath(); c.roundRect(m, m, W - 2 * m, W - 2 * m, R);
-  const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, c1); g.addColorStop(1, c2);
-  c.fillStyle = g; c.fill();
   c.lineWidth = W * 0.035; c.strokeStyle = '#fffaf0'; c.stroke();
-  if (oiseau) {
-    const k = Math.min(W * 0.9 / oiseau.width, W * 0.9 / oiseau.height);
-    const w = oiseau.width * k, h = oiseau.height * k;
-    c.save(); c.shadowColor = '#ffffff'; c.shadowBlur = W * 0.05;
-    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2, w, h);
-    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2, w, h);
-    c.restore();
-  }
   textures[i].needsUpdate = true;
 }
-Promise.all([chargerImage('images/support.png'), ...OISEAUX.map(o => chargerImage(`images/${o.id}.png`))]).then(([support, ...oiseaux]) => {
+Promise.all([chargerImage('images/case.jpg'), ...OISEAUX.map(o => chargerImage(`images/${o.id}.jpg`))]).then(([support, ...oiseaux]) => {
   OISEAUX.forEach((o, i) => { if (!oiseaux[i]) return; dessinerJeton(i, support, oiseaux[i]); imagesPalette[i] = textures[i].userData.canvas.toDataURL(); });
   document.querySelectorAll('.zo img').forEach((img, i) => { img.src = imagesPalette[i]; });
 });
