@@ -4930,7 +4930,7 @@
     function grad(nom, stops, x2, y2) { var g = sv('linearGradient', { id: id + nom, x1: 0, y1: 0, x2: x2 == null ? 1 : x2, y2: y2 == null ? 0 : y2 }, defs); stops.forEach(function (s) { sv('stop', { offset: s[0], 'stop-color': s[1] }, g); }); return 'url(#' + id + nom + ')'; }
     var CUIVRE = grad('cu', [[0, '#6a2f12'], [0.3, '#e8a066'], [0.55, '#c26a34'], [1, '#5a2810']]), ACIER = grad('ac', [[0, '#5d6670'], [0.35, '#dfe5ea'], [0.6, '#9aa4ad'], [1, '#4c545c']]);
     var BOIS = grad('bo', [[0, '#5b3a22'], [0.5, '#9a6a40'], [1, '#5b3a22']]), BRIQUE = grad('br', [[0, '#7a3a26'], [1, '#a5543a']], 0, 1), VERRE = grad('ve', [[0, 'rgba(255,255,255,.55)'], [0.25, 'rgba(255,255,255,.12)'], [0.8, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,.35)']]);
-    var A = { el: racine, scene: scene, svg: svg, cv: cv, ctx: cv.getContext('2d'), hud: hud, barre: barre, guide: guide, app: [], tuyaux: [], t: 0, der: 0, raf: 0, vitesse: o.vitesse || 1, qualite: 100, notes: [], ecoute: {}, msgT: 0, puffs: [], gouttes: [], bulles: [], etincelles: [], recette: null, fini: false };
+    var A = { el: racine, scene: scene, svg: svg, cv: cv, ctx: cv.getContext('2d'), hud: hud, barre: barre, guide: guide, app: [], tuyaux: [], t: 0, der: 0, raf: 0, vitesse: o.vitesse || 1, qualite: 100, notes: [], ecoute: o._ecoute || {}, mult: 1, msgT: 0, puffs: [], gouttes: [], bulles: [], etincelles: [], recette: null, fini: false };
     function taille() { var r = scene.getBoundingClientRect(), d = Math.min(2, global.devicePixelRatio || 1); A.W = r.width; A.H = r.height; cv.width = Math.round(A.W * d); cv.height = Math.round(A.H * d); A.d = d; svg.setAttribute('viewBox', '0 0 ' + A.W + ' ' + A.H); A.app.forEach(placer); A.tuyaux.forEach(dessineTuyau); }
     function emettre(nom, d) { (A.ecoute[nom] || []).forEach(function (f) { try { f(d); } catch (e) { if (global.console) console.error(e); } }); }
     // message doux en bas de la scène
@@ -4949,11 +4949,11 @@
       },
       cuve: function (R, g) {
         R.foyer = R.opt.chauffe !== false; R.vue = 'coupe';
-        R.p.fond = sv('path', { fill: 'rgba(40,25,15,.55)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: R.opt.matiere === 'acier' ? ACIER : CUIVRE, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
+        R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: R.opt.matiere === 'acier' ? ACIER : CUIVRE, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
         if (R.foyer) { R.p.briques = sv('rect', { fill: BRIQUE, stroke: '#5a2616' }, g); R.p.bouche = sv('rect', { fill: '#1b0d07', rx: 6 }, g); }
       },
       fermenteur: function (R, g) {
-        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(40,25,15,.5)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: BOIS, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
+        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: BOIS, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
         R.p.cercles = [0.25, 0.75].map(function () { return sv('line', { stroke: '#3a3a3a', 'stroke-width': 4 }, g); });
       },
       serpentin: function (R, g) {
@@ -4976,7 +4976,7 @@
         R.p.cannes = sv('g', {}, g); R.p.bagasse = sv('path', { fill: '#c9b27a', stroke: '#9c8452' }, g); R.angle = 0;
       },
       cristallisoir: function (R, g) {
-        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(40,25,15,.5)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: ACIER, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
+        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: ACIER, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
         R.p.pale = sv('line', { stroke: '#555', 'stroke-width': 5, 'stroke-linecap': 'round' }, g); R.angle = 0;
       },
       turbine: function (R, g) {
@@ -5173,6 +5173,8 @@
       if (A.puffs.length > 220) A.puffs.splice(0, A.puffs.length - 220);
       // cristaux qui scintillent
       A.etincelles = A.etincelles.filter(function (e) { e.t += dt; if (e.t > 0.8) return false; var k = Math.sin(Math.PI * e.t / 0.8); x.fillStyle = 'rgba(255,250,220,' + k + ')'; x.fillRect(e.x - 3 * k, e.y - 0.5, 6 * k, 1); x.fillRect(e.x - 0.5, e.y - 3 * k, 1, 6 * k); return true; });
+      // cible de l'étape en cours : un anneau doux qui pulse
+      if (A.recette && !A.fini) { var ee = A.recette.etapes[A.recette.i]; if (ee && ee.ou) { var pt = ee.ou(), kp = 0.5 + 0.5 * Math.sin(A.t * 4); x.strokeStyle = 'rgba(255,196,60,' + (0.45 + 0.45 * kp) + ')'; x.lineWidth = 3; x.beginPath(); x.arc(pt[0], pt[1], 16 + 8 * kp, 0, 6.283); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.2; x.beginPath(); x.arc(pt[0], pt[1], 16 + 8 * kp, 0, 6.283); x.stroke(); } }
       // pales et jauges
       A.app.forEach(function (R) {
         if (R.p.pale && R.pc) sa(R.p.pale, { x1: R.pc[0] - Math.cos(R.angle) * R.pc[2], y1: R.pc[1] - Math.sin(R.angle) * R.pc[2] * 0.3, x2: R.pc[0] + Math.cos(R.angle) * R.pc[2], y2: R.pc[1] + Math.sin(R.angle) * R.pc[2] * 0.3 });
@@ -5186,7 +5188,7 @@
     }
     function boucle(ts) {
       var dt = A.der ? Math.min(0.05, (ts - A.der) / 1000) : 0.016; A.der = ts; if (self.enPause) dt = 0; A.t += dt;
-      if (dt > 0) { A.app.forEach(function (R) { pas(R, dt); }); if (A.recette) suivreRecette(dt); }
+      if (dt > 0) { for (var sp = 0; sp < A.mult; sp++) { A.app.forEach(function (R) { pas(R, dt); }); if (A.recette) suivreRecette(dt); } }
       rendu(dt); bouillon(dt);
       A.raf = _kwVie.requestAnimationFrame(boucle);
     }
@@ -5214,10 +5216,20 @@
       if (R.zone) { var Z = R.zone, v = Z.mesure(); Z.app.zone = { ok: v >= Z.min && v <= Z.max }; }
       if (e.verif(dt)) {
         e.fait = true; R.i++; var p = e.ou ? e.ou() : [A.W / 2, A.H / 2];
-        if (R.i >= R.etapes.length) { A.fini = true; var score = Math.round(A.qualite); dire(R.fin(score), 'bravo', 7000); evenementFx('victoire', p[0], p[1]); emettre('fini', { qualite: score, recette: R.nom }); }
+        if (R.i >= R.etapes.length) { A.fini = true; var score = Math.round(A.qualite), msgF = R.fin(score); dire(msgF, 'bravo', 7000); evenementFx('victoire', p[0], p[1]); carteFin(score, msgF); emettre('fini', { qualite: score, recette: R.nom }); }
         else { dire(R.etapes[R.i].conseil || R.etapes[R.i].texte, null, 5000); evenementFx('bonne', p[0], p[1], { points: 10 }); emettre('etape', { i: R.i, etape: R.etapes[R.i - 1] }); }
         majGuide();
       }
+    }
+    /* carte de fin : étoiles, résultat, un fait à retenir, et rejouer */
+    function carteFin(score, msg) {
+      var R = A.recette, n = score >= 85 ? 3 : score >= 60 ? 2 : 1, c = document.createElement('div');
+      c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,420px);background:rgba(255,250,240,.97);border-radius:18px;padding:16px 18px;text-align:center;box-shadow:0 12px 34px rgba(60,30,10,.35);pointer-events:auto;z-index:5';
+      var st = document.createElement('div'); st.style.cssText = 'font-size:34px;letter-spacing:6px;color:#e0a21c'; st.textContent = '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); st.setAttribute('aria-label', n + ' étoiles sur 3'); c.appendChild(st);
+      var t = document.createElement('div'); t.style.cssText = 'margin:.4em 0;font-weight:800;color:#2a1f17'; t.textContent = msg; c.appendChild(t);
+      if (R.savoir) { var sv2 = document.createElement('div'); sv2.style.cssText = 'margin:.5em 0;font-weight:600;font-size:13px;color:#6a4a2a;background:rgba(224,162,28,.14);border-radius:10px;padding:8px 10px'; sv2.textContent = 'Le saviez-vous ? ' + R.savoir; c.appendChild(sv2); }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'zone-interactive'; b.textContent = 'Rejouer'; b.style.cssText = STYLE_B + ';margin-top:6px'; _kwVie.ecoute(b, 'click', function () { A.api.recommencer(); }); c.appendChild(b);
+      scene.appendChild(c); A.carte = c; c.style.opacity = 0; c.style.transition = 'opacity .6s'; _kwVie.setTimeout(function () { c.style.opacity = 1; }, 900);
     }
     var RECETTES = {
       geranium: function () {
@@ -5242,6 +5254,7 @@
             { texte: 'Récolte au moins 8 g d\'essence sans laisser la vapeur s\'échapper.', verif: function () { return (es.c.essence || 0) >= 0.008; }, ou: function () { return [es.x + es.w / 2, es.y + es.h * 0.4]; } }
           ],
           resultat: function () { return 'essence : ' + ((es.c.essence || 0) * 1000).toFixed(1) + ' g · eau florale : ' + ((bi.c.eau || 0)).toFixed(1) + ' L'; },
+          savoir: 'Le géranium rosat se distille à La Réunion depuis le XIXe siècle : il faut des centaines de kilos de feuilles pour obtenir un seul kilo d\'huile essentielle.',
           fin: function (q) { return q >= 85 ? 'Essence de géranium Bourbon de belle qualité ! (' + q + ' %)' : 'Essence récoltée (' + q + ' %). La prochaine fois, garde un feu plus doux et assez d\'eau froide.'; } };
         // l'essencier déborde : l'eau florale part, l'essence reste
         A.surPas = function () { var m = masseLiquide(es.c); if (m > es.cap) { var exc = m - es.cap, e = es.c.eau || 0; if (e > 0) { var q = Math.min(e, exc); es.c.eau -= q; bi.c.eau = (bi.c.eau || 0) + q; A.filets.push({ a: es.ports.sortie, b: bi.ports.entree, t: 0.2, coul: [235, 240, 235] }); } } };
@@ -5254,7 +5267,7 @@
         tuyau(al, se); fe.sortie = al; var choix = 0; se.sortie = bt[0];
         bouton('Verser la mélasse', function (b) { fe.c.sucre = 14; fe.c.melasse = 2; b.disabled = true; b.style.opacity = 0.5; });
         bouton('Ajouter les levures', function (b) { if (!fe.c.sucre) { dire('Verse d\'abord la mélasse : les levures ont besoin de sucre.', 'doux'); return; } fe.levure = true; fe.c.levure = 0.1; b.disabled = true; b.style.opacity = 0.5; });
-        curseur('Chauffer la cuve (garder 30-34 °C)', function (v) { fe.chauffe = v * 0.25; fe.opt.puissance = 40; }, 0, { couleur: '#b98a2a' });
+        curseur('Chauffer la cuve (30-34 °C)', function (v) { fe.chauffe = v * 0.25; fe.opt.puissance = 40; }, 0, { couleur: '#b98a2a' });
         bouton('Vider la cuve dans l\'alambic', function (b) { fe.robinet = fe.robinet ? 0 : 1; b.textContent = fe.robinet ? 'Fermer le robinet' : 'Vider la cuve dans l\'alambic'; });
         curseur('Feu de l\'alambic', function (v) { A.feu(al, v); }, 0);
         curseur('Eau froide', function (v) { se.debitEau = v * 1.2; }, 0, { couleur: '#2e7fc2' });
@@ -5271,6 +5284,7 @@
             { texte: 'Quand le degré qui coule baisse sous 60 %, passe aux queues.', verif: function () { return masseLiquide(bt[2].c) > 0.3; }, ou: function () { return [bt[2].x, bt[2].y]; } }
           ],
           resultat: function () { return 'qui coule : ' + Math.round(se.degreSortie || 0) + ' % · cœur : ' + Math.round(degreDe(bt[1].c)) + ' %'; },
+          savoir: 'Les têtes contiennent des composés indésirables : on les écarte, comme les queues, pour ne garder que le cœur de la distillation.',
           fin: function () { var tc = (bt[1].c.tetes || 0) / Math.max(1e-6, (bt[1].c.alcool || 0) + (bt[1].c.tetes || 0)); if (tc > 0.004) A.qualite -= 15; var q = Math.round(Math.max(0, A.qualite)); return q >= 85 ? 'Beau rhum ! Cœur à ' + Math.round(degreDe(bt[1].c)) + ' %, têtes bien écartées. (' + q + ' %)' : 'Rhum obtenu (' + q + ' %). Écarte un peu plus de têtes au début pour un goût plus net.'; } };
         A.surPas = function () { if (A.recette.i === 4 && choix !== 0 && se.debitCond > 0 && (bt[0].c.alcool || 0) + (bt[0].c.tetes || 0) < 0.2 && !A.avT) { A.avT = true; perdre(10, se, 'Les têtes ne sont pas bonnes à boire : mets les premières gouttes dans la bouteille « Têtes ».'); } if (A.recette.i === 5 && choix === 1 && se.degreSortie < 45 && se.debitCond > 0 && !A.avQ) { A.avQ = true; perdre(6, se, 'Ce qui coule devient faible : il est temps de passer aux queues.'); } };
         A.vitesse = 2;
@@ -5302,6 +5316,7 @@
             { texte: 'Turbine pour séparer le sucre roux de la mélasse.', verif: function () { return (tu.sucreSec || 0) > 0.6; }, ou: function () { return [tu.x + tu.w / 2, tu.y + tu.h]; } }
           ],
           resultat: function () { return 'sucre roux : ' + (tu.sucreSec || 0).toFixed(2) + ' kg'; },
+          savoir: 'Le vesou est le jus qui sort de la canne écrasée. La mélasse séparée par la turbine sert ensuite à fabriquer le rhum.',
           fin: function (q) { return q >= 85 ? 'Beau sucre roux bien cristallisé ! (' + q + ' %)' : 'Sucre obtenu (' + q + ' %). Écume bien et cuis plus doucement pour un sucre plus clair.'; } };
         A.surPas = function () { if (cu.T > 60 && !cu.c.chaux && masseLiquide(cu.c) > 5 && !A.avC) { A.avC = true; dire('Pense à chauler le vesou : la chaux fait monter les impuretés en écume.', 'doux'); } };
         A.vitesse = 4; cr.cap = 10;
@@ -5320,22 +5335,31 @@
             { texte: 'Filtre le jus dans le verre.', verif: function () { return masseLiquide(ve.c) >= 0.5; }, ou: function () { return [ve.x + ve.w / 2, ve.y]; } },
             { texte: 'Ajoute un trait de citron vert, et à boire tout de suite !', verif: function () { return citron; }, ou: function () { return [ve.x + ve.w / 2, ve.y]; } }
           ],
+          savoir: 'Le jus de canne ne se garde pas : il fermente vite, c\'est pourquoi on le presse à la demande.',
           fin: function (q) { return 'Un bon verre de jus de canne bien frais ! (' + q + ' %)'; } };
         A.vitesse = 2;
       }
     };
     var suivreV = suivreRecette; suivreRecette = function (dt) { if (A.surPas) A.surPas(dt); suivreV(dt); };
 
+    function boutonsCommuns() {
+      var sep = document.createElement('span'); sep.style.cssText = 'flex:1 1 8px'; barre.appendChild(sep);
+      bouton('Aide', function () { var e = A.recette.etapes[A.recette.i]; if (e) dire(e.aide || e.conseil || e.texte, 'doux', 6000); }, { couleur: '#8a6a3a' });
+      var bv = bouton('Vitesse ×1', function () { var m = A.mult >= 4 ? 1 : A.mult * 2; A.mult = m; bv.textContent = 'Vitesse ×' + m; }, { couleur: '#8a6a3a' });
+      bouton('Recommencer', function () { A.api.recommencer(); }, { couleur: '#7a4a3a' });
+    }
     A.api = {
       appareil: appareil, tuyau: tuyau,
       feu: function (R, v) { A.feu(R, v); return A.api; },
-      recette: function (nom) { if (!RECETTES[nom]) return A.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); dire(A.recette.etapes[0].texte, null, 5000); evenementFx('debut', A.W / 2, A.H / 2); return A.api; },
+      recette: function (nom) { if (!RECETTES[nom]) return A.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); boutonsCommuns(); dire(A.recette.etapes[0].texte, null, 5000); evenementFx('debut', A.W / 2, A.H / 2); return A.api; },
       bouton: bouton, curseur: curseur, dire: dire,
       mesure: function (R) { return { temperature: R.T, brix: brixDe(R.c), alcool: degreDe(R.c), essence: R.c.essence || 0, masse: masseLiquide(R.c), contenu: R.c }; },
       sur: function (nom, f) { (A.ecoute[nom] = A.ecoute[nom] || []).push(f); return A.api; },
       qualite: function () { return A.qualite; },
       vitesse: function (v) { A.vitesse = v; return A.api; },
       etat: function () { return { recette: A.recette && A.recette.nom, etape: A.recette && A.recette.i, fini: A.fini, qualite: A.qualite, appareils: A.app.map(function (R) { return { nom: R.nom, T: Math.round(R.T), brix: Math.round(brixDe(R.c)), alcool: Math.round(degreDe(R.c)), masse: +masseLiquide(R.c).toFixed(2), essence: +(R.c.essence || 0).toFixed(4) }; }) }; },
+      recommencer: function () { var nom = A.recette && A.recette.nom, racineApi = o._api || A.api, o2 = {}; for (var k in o) o2[k] = o[k]; o2.recette = nom; o2._ecoute = A.ecoute; o2._api = racineApi; A.api.arreter(); var n = self.atelier(el, o2); for (var k2 in n) racineApi[k2] = n[k2]; emettre('recommence', { recette: nom }); return racineApi; },
+      vitesse: function (m) { A.mult = borne(Math.round(m) || 1, 1, 6); return A.api; },
       arreter: function () { _kwVie.cancelAnimationFrame(A.raf); _kwVie.clearTimeout(A.msgT); if (A.ro) _kwVie.oublieObserver(A.ro); _kwVie.oublie(global, 'resize', taille); racine.remove(); }
     };
     A.feu = function (R, v) { R.chauffe = borne(v, 0, 1); };
