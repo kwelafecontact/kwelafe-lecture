@@ -104,7 +104,7 @@ class Rekolt implements Jeu {
   }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
   redim(L: number, H: number) { this.L = L; this.H = H; }
-  hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : "Trois fruits pareils : trio") + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
+  hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
   dansBrume(trou: number) { return !!this.brume && Math.floor(trou / 3) === this.brume.rang; }
   compter(type: string, n = 1) {
     this.stats[type] = (this.stats[type] || 0) + n;
@@ -119,6 +119,13 @@ class Rekolt implements Jeu {
     const t = Math.min(w, (terre[1] - terre[0]) * 0.92);
     const x0 = (this.L - w * cols) / 2;
     return Array.from({ length: 9 }, (_, i) => ({ x: x0 + (i % cols) * w + w / 2, y: terre[Math.floor(i / cols)] - t * 0.22, t }));
+  }
+  // buissons réellement visibles : sur un écran bas (téléphone couché), la terrasse du bas sort de l'image
+  // et rien ne doit sortir d'un trou qu'on ne voit pas
+  visibles(): number[] {
+    const tr = this.trous();
+    const v = tr.map((p, i) => ({ p, i })).filter(({ p }) => p.y - p.t * 0.6 > 40 && p.y < this.H - 24).map(({ i }) => i);
+    return v.length >= 3 ? v : tr.map((_, i) => i);
   }
   posSortie(s: Sortie) { const p = this.trous()[s.trou]; return { x: p.x, y: p.y - p.t * 0.35, t: p.t }; }
 
@@ -191,7 +198,7 @@ class Rekolt implements Jeu {
   lancerPluie() {
     this.phase = "pluie"; this.phaseT = 0; this.sorties = [];
     this.c.fx.texte("Pluie de letchis dorés !", this.L / 2, this.H * 0.2, "#ffe066", 30);
-    for (let i = 0; i < 9; i++) this.sorties.push({ trou: i, type: "or", id: "letchi", vie: 1.8, max: 1.8, touche: 0 });
+    for (const i of this.visibles()) this.sorties.push({ trou: i, type: "or", id: "letchi", vie: 1.8, max: 1.8, touche: 0 });
   }
   lancerArrosage() { this.phase = "arrosage"; this.phaseT = 0; this.sorties = []; this.arrosoir = { niveau: 0, tient: false, fini: false, ok: false }; this.hud(); }
   zoneArrosage() { const l = 0.14 + save.amelio.arrosoir * 0.04; return [0.62 - l / 2, 0.62 + l / 2]; }
@@ -205,12 +212,14 @@ class Rekolt implements Jeu {
 
   terminer(gagne: boolean) {
     if (this.fini) return; this.fini = true;
-    const etoiles = gagne ? etoilesPour(this.score, [this.objectif, this.objectif * 1.3, this.objectif * 1.6]) : 0;
+    // mode problèm : points ; mode trankil (la partie s'arrête à l'objectif) : 1 étoile à l'objectif, +1 avec 2 trios, +1 avec 4 trios
+    const trios = this.stats.trios || 0;
+    const etoiles = !gagne ? 0 : this.pb ? etoilesPour(this.score, [this.objectif, this.objectif * 1.3, this.objectif * 1.6]) : etoilesPour(trios, [0, 2, 4]) || 1;
     const g = Math.floor(this.grainesPartie) + etoiles; save.graines += g;
     const restants = FAITS.map((_, i) => i).filter((i) => !save.faits.includes(i)); let idx: number, neuf = false;
     if (restants.length) { idx = restants[Math.floor(this.c.rnd() * restants.length)]; save.faits.push(idx); neuf = true; } else idx = Math.floor(this.c.rnd() * FAITS.length);
     sauver();
-    this.c.fin({ gagne, score: this.score, etoiles, lignes: [`+${g} 🌱 (réserve : ${save.graines})`],
+    this.c.fin({ gagne, score: this.score, etoiles, lignes: [`+${g} 🌱 (réserve : ${save.graines})`, ...(this.pb ? [] : [`${trios} trio${trios > 1 ? "s" : ""} (2 pour la 2e étoile, 4 pour la 3e)`])],
       savoir: { titre: neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : "Le saviez-vous ?", texte: FAITS[idx] } });
   }
 
@@ -238,15 +247,19 @@ class Rekolt implements Jeu {
     else {
       this.prochain -= dt;
       if (this.prochain <= 0) {
-        const libres = Array.from({ length: 9 }, (_, i) => i).filter((i) => !this.sorties.some((s) => s.trou === i));
+        const vis = this.visibles(), libres = Array.from({ length: 9 }, (_, i) => i).filter((i) => vis.includes(i) && !this.sorties.some((s) => s.trou === i));
         if (libres.length) {
           const trou = libres[Math.floor(this.c.rnd() * libres.length)];
           const r = this.c.rnd(), pg = this.pb ? Math.min(0.28, 0.1 + this.niveau * 0.009) : -0.1, pm = this.niveau >= 2 ? Math.max(0.04, 0.12 - save.amelio.epouvantail * 0.035) : 0;
           const type: Sortie["type"] = r < pg ? "guepe" : r < pg + 0.1 ? "gate" : r < pg + 0.1 + pm ? "merle" : r > 0.97 - this.pousse * 0.05 ? "or" : "fruit";
-          // peu de variétés à la fois pour que les trios soient possibles
-          const choix = A_CUEILLIR.slice(0, 3 + Math.min(4, Math.floor(this.niveau / 3)));
+          // peu de variétés à la fois pour que les trios restent possibles (3 au début, 5 au maximum)
+          const choix = A_CUEILLIR.slice(0, 3 + Math.min(2, Math.floor(this.niveau / 4)));
+          // coup de pouce du jardin : le dernier fruit cueilli revient plus souvent, surtout après deux pareils
+          const dernier = this.derniers[this.derniers.length - 1];
+          const deux = this.derniers.length >= 2 && this.derniers[this.derniers.length - 2] === dernier;
+          const faveur: string | null = dernier && choix.some((x) => x.id === dernier) && this.c.rnd() < (deux ? 0.6 : 0.3) ? dernier : null;
           const max = type === "merle" ? 2.2 : Math.max(0.7, 1.6 - this.niveau * 0.04);
-          this.sorties.push({ trou, type, id: type === "or" ? "letchi" : choix[Math.floor(this.c.rnd() * choix.length)].id, vie: max, max, touche: 0 });
+          this.sorties.push({ trou, type, id: type === "or" ? "letchi" : (faveur ?? choix[Math.floor(this.c.rnd() * choix.length)].id), vie: max, max, touche: 0 });
           if (this.veillee) { const q = this.trous()[trou]; this.c.kw.eclat(q.x, q.y - q.t * 0.3, type === "guepe" ? "#FFB070" : "#D8FF6A", q.t * 0.8, 650); }
         }
         this.prochain = Math.max(0.26, 0.85 - this.niveau * 0.025) * (0.6 + this.c.rnd() * 0.8) * (this.pousse ? 0.8 : 1);
@@ -347,7 +360,7 @@ const def: DefJeu = {
     "À mi-niveau : pluie de letchis dorés, puis l'arrosoir. Garde le doigt appuyé et lâche dans la zone verte.",
   ],
   modes: {
-    trankil: ["Touche les fruits qui sortent des buissons. Trois pareils d'affilée : trio !", "Glisse le doigt sur le merle de Maurice pour le chasser.", "Ni guêpes ni chrono. Dans la brume des Hauts, les fruits comptent double."],
+    trankil: ["Touche les fruits qui sortent des buissons. Trois pareils d'affilée : trio !", "Glisse le doigt sur le merle de Maurice pour le chasser.", "Ni guêpes ni chrono. Dans la brume des Hauts, les fruits comptent double. 2 trios : 2e étoile, 4 trios : 3e étoile."],
     probleme: ["Guêpes et fruits gâtés se mêlent aux fruits : une piqûre coûte un cœur.", "Dans la brume, on cueille à l'aveugle : double gain, double risque.", "La nuit tombe : chaque sortie allume une luciole un court instant."],
   },
   themeFx: "flore",
