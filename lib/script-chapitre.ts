@@ -137,3 +137,18 @@ export const SCRIPT_WEB = String.raw`
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 })();
 `;
+
+// Lecture facile (mode dys) dans les pages de livre : police OpenDyslexic, lettres et mots
+// espacés, lignes aérées, texte aligné à gauche et jamais coupé. Les pages de livre s'affichent
+// dans une iframe isolée : la police est donc servie avec l'en-tête qui autorise cette origine.
+export const STYLE_DYS = `
+@font-face{font-family:"OpenDyslexic";src:url("/polices/opendyslexic-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"OpenDyslexic";src:url("/polices/opendyslexic-700.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"OpenDyslexic";src:url("/polices/opendyslexic-400-italique.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+body,body *{font-family:"OpenDyslexic",Verdana,Tahoma,Arial,sans-serif!important}
+body{line-height:1.9!important}
+p,li,dd,blockquote,td{letter-spacing:.06em!important;word-spacing:.18em!important;line-height:1.9!important;
+text-align:left!important;hyphens:none!important;-webkit-hyphens:none!important;text-indent:0!important;margin-bottom:.9em!important}
+h1,h2,h3,h4,h5,h6{letter-spacing:.03em!important;line-height:1.35!important;text-align:left!important}
+i,em{font-style:normal!important;font-weight:700!important}
+`;

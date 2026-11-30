@@ -2004,3 +2004,34 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 
 .section-recherche { margin-top: 18px; }
 @media (max-width: 560px) { .rr-champ { min-height: 50px; } .rr-champ input { min-height: 46px; } }
+
+/* ====================================================================
+   Lecture facile (mode dys), ajoutée le 30/11/2026.
+   Police OpenDyslexic (licence SIL OFL 1.1, Abbie Gonzalez, fichier de
+   licence dans /public/polices), lettres et mots plus espacés, lignes plus
+   aérées, texte toujours aligné à gauche et jamais justifié, lignes moins
+   longues. L'espacement des lettres est l'aide la mieux établie pour les
+   lecteurs dys : il vient avant le choix de la police.
+   ==================================================================== */
+@font-face { font-family: "OpenDyslexic"; src: url("/polices/opendyslexic-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenDyslexic"; src: url("/polices/opendyslexic-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenDyslexic"; src: url("/polices/opendyslexic-400-italique.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap; }
+
+html[data-dys="oui"] body { font-family: "OpenDyslexic", Verdana, Tahoma, Arial, sans-serif; line-height: 1.75; }
+html[data-dys="oui"] h1, html[data-dys="oui"] h2, html[data-dys="oui"] h3, html[data-dys="oui"] h4,
+html[data-dys="oui"] b, html[data-dys="oui"] strong, html[data-dys="oui"] button, html[data-dys="oui"] input,
+html[data-dys="oui"] textarea, html[data-dys="oui"] select { font-family: inherit; }
+html[data-dys="oui"] p, html[data-dys="oui"] li, html[data-dys="oui"] dd, html[data-dys="oui"] blockquote,
+html[data-dys="oui"] .texte-doux, html[data-dys="oui"] small {
+  letter-spacing: .055em; word-spacing: .16em; line-height: 1.85; text-align: left;
+  text-wrap: pretty; hyphens: none; font-style: normal; }
+html[data-dys="oui"] p, html[data-dys="oui"] li { max-width: 62ch; }
+html[data-dys="oui"] h1, html[data-dys="oui"] h2, html[data-dys="oui"] h3 { letter-spacing: .03em; line-height: 1.3; }
+html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-align: left !important; }
+.reglage-bascule{display:flex;align-items:center;gap:12px;justify-content:space-between;
+  background:#faf7f1;border-radius:14px;padding:10px 14px;margin-bottom:6px;cursor:pointer}
+.reglage-bascule > span{display:flex;flex-direction:column;font-weight:800;font-size:15px}
+.reglage-bascule small{font-weight:500;color:var(--doux);font-size:12.5px}

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { lireJetonContenu } from "@/lib/jeton-contenu";
 import { livreParId } from "@/lib/donnees";
 import { stockage } from "@/lib/cf";
-import { SCRIPT_CHAPITRE, SCRIPT_WEB } from "@/lib/script-chapitre";
+import { SCRIPT_CHAPITRE, SCRIPT_WEB, STYLE_DYS } from "@/lib/script-chapitre";
 
 const TYPES: Record<string, string> = {
   xhtml: "application/xhtml+xml; charset=utf-8", html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8",
@@ -15,7 +15,7 @@ const TYPES: Record<string, string> = {
   ncx: "application/xml", opf: "application/xml",
 };
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ jeton: string; chemin: string[] }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ jeton: string; chemin: string[] }> }) {
   const { jeton, chemin } = await params;
   const droit = await lireJetonContenu(jeton);
   if (!droit) return new NextResponse("Lien expiré. Reviens à ta bibliothèque.", { status: 403 });
@@ -54,7 +54,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ jet
     let texte = await data.text();
     // Livre-application web : on garde son propre fonctionnement, on ajoute seulement la mémoire de lecture
     const script = relatif.startsWith("web/") ? SCRIPT_WEB : SCRIPT_CHAPITRE;
-    const bloc = `<script>//<![CDATA[\n${script}\n//]]></script>`;
+    // Lecture facile : le réglage est gardé dans un cookie, lu ici pour habiller la page du livre.
+    const dys = req.cookies.get("kw_dys")?.value === "1";
+    const styleDys = dys ? `<style>${STYLE_DYS}</style>` : "";
+    const bloc = `${styleDys}<script>//<![CDATA[\n${script}\n//]]></script>`;
     texte = /<\/head>/i.test(texte) ? texte.replace(/<\/head>/i, `${bloc}</head>`) : bloc + texte;
     // Les pages sont affichées dans une iframe isolée : elles ne peuvent pas lire l'application.
     // Un livre web affiche ses propres pages dans des cadres imbriqués (origine isolée) : pas de restriction d'ancêtres.

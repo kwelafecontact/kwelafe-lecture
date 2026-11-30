@@ -3,6 +3,7 @@
 // iPad / tablette : une page en portrait, deux pages en paysage.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MARQUE_PAGES } from "@/lib/marque-pages";
+import { ecrireReglages, lireReglages } from "@/lib/reglages";
 import Link from "next/link";
 import type { Manifeste } from "@/lib/donnees";
 
@@ -54,6 +55,8 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
   const [i, setI] = useState(() => Math.min(Math.max(0, positionInitiale.i || 0), total - 1));
   const [debutChapitre, setDebutChapitre] = useState<number | "fin">(positionInitiale.f || 0);
   const [etatTexte, setEtatTexte] = useState({ page: 0, pages: 1 });
+  const [dys, setDys] = useState(false); // lecture facile, réglage commun à toute l'app
+  const [recharge, setRecharge] = useState(0); // incrémenté quand il faut relire la page du livre
   const [barre, setBarre] = useState(true);
   const [panneau, setPanneau] = useState<null | "menu" | "aa">(null);
   const [ongletMenu, setOngletMenu] = useState<"sommaire" | "pages" | "marques">("sommaire");
@@ -95,6 +98,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
     maj();
     window.addEventListener("resize", maj);
     setTaille(lirePref("kw_taille", 115));
+    setDys(lireReglages().dys);
     setTheme(lirePref<Theme>("kw_theme", "clair"));
     setLumiere(lirePref("kw_lumiere", 1));
     setChaud(lirePref("kw_chaud", 0));
@@ -405,9 +409,19 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
   /* ---------- Adresse de la page de texte (rechargée seulement au changement de chapitre) ---------- */
   const srcTexte = useMemo(() => {
     if (m.type !== "epub" || mode !== "texte") return "";
-    return `/c/${jetonRef.current}/${encodeURI(m.pages[i].href)}#m=r&c=${colonnes}&t=${taille}&th=${theme}&f=${debutChapitre}`;
+    return `/c/${jetonRef.current}/${encodeURI(m.pages[i].href)}#m=r&c=${colonnes}&t=${taille}&th=${theme}&f=${debutChapitre}&r=${recharge}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, colonnes, mode]);
+  }, [i, colonnes, mode, recharge]);
+
+  // Lecture facile : le réglage est servi par le serveur dans la page du livre,
+  // il faut donc la relire. On reprend à l'endroit exact où la lecture en était.
+  const basculerDys = () => {
+    const n = { ...lireReglages(), dys: !dys };
+    ecrireReglages(n);
+    setDys(n.dys);
+    setDebutChapitre(etatTexte.pages > 1 ? etatTexte.page / etatTexte.pages : 0);
+    setRecharge((x) => x + 1);
+  };
 
   /* ---------- Gestes sur les pages PDF ---------- */
   const depart = useRef<{ x: number; y: number } | null>(null);
@@ -730,6 +744,11 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
                   <span>{taille} %</span>
                   <button className="btn secondaire" onClick={() => changerTaille(10)} aria-label="Texte plus grand" style={{ fontSize: 22 }}>A+</button>
                 </div>
+                <h3 className="titre-reglage">Lecture facile</h3>
+                <label className="reglage-bascule">
+                  <input type="checkbox" className="rg-bascule" checked={dys} onChange={basculerDys} />
+                  <span>Mode dys<small>Police OpenDyslexic, lettres et lignes espacées.</small></span>
+                </label>
                 <h3 className="titre-reglage">Couleur de la page</h3>
                 <div className="reglage">
                   {(Object.keys(THEMES) as Theme[]).map((th) => (

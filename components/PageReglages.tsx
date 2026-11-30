@@ -23,8 +23,9 @@ export default function PageReglages() {
 
       <section className="rg-bloc"><h2><Ico n="loupe" t={20} /> Affichage</h2>
         <div className="rg-ligne"><b>Taille du texte</b><Choix cle="taille" options={[["normal", "A"], ["grand", "A+"], ["tres-grand", "A++"]]} /></div>
-        <div className="rg-ligne"><b>Couleur de l'île</b><Choix cle="couleur" options={[["lave", "Volcan"], ["lagon", "Lagon"], ["cirques", "⛰️ Cirques"], ["flamboyant", "Flamboyant"], ["vanille", "Vanille"], ["bourbon", "Bourbon"]]} /></div>
+        <div className="rg-ligne"><b>Couleur de l'île</b><Choix cle="couleur" options={[["lave", "Volcan"], ["lagon", "Lagon"], ["cirques", "Cirques"], ["flamboyant", "Flamboyant"], ["vanille", "Vanille"], ["bourbon", "Bourbon"]]} /></div>
         <div className="rg-ligne"><b>Ambiance</b><Choix cle="theme" options={[["clair", "Clair"], ["sepia", "Sépia"], ["nuit", "Nuit"]]} /></div>
+        <Bascule cle="dys" titre="Lecture facile (mode dys)" aide="Police OpenDyslexic, lettres et lignes plus espacées, texte aligné à gauche. Aide les lecteurs dys et les débutants." />
         <Bascule cle="animations" titre="Animations" aide="Coupe les mouvements si tu préfères une app plus calme." />
         <Bascule cle="sons" titre="Sons des jeux" />
       </section>
