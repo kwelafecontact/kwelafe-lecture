@@ -81,6 +81,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#3a1a08;font-family:"B
 #audio button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(30,10,0,.65);padding:0;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 #audio svg{width:22px;height:22px}
 #audio button.coupe .on{display:none}#audio button:not(.coupe) .off{display:none}
+#fin.avec-gains #finSav,#fin.avec-gains #finDefi{display:none}
+@media (max-height:520px){#fin.avec-gains #ltGains .g-missions,#fin.avec-gains #ltGains .g-album,#fin.avec-gains #ltGains .g-info{display:none}#fin.avec-gains #ltGains .g-total{font-size:26px}}
+body:has(#fin.avec-gains) #ltPastille{left:calc(14px + env(safe-area-inset-left));transform:none;top:calc(max(18px,env(safe-area-inset-top)) + 54px)}
 </style>
 </head>
 <body>
@@ -166,6 +169,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#3a1a08;font-family:"B
 
 <script src="../commun/zones-interactives.js"></script>
 <script src="../commun/kw-pont-fx.js"></script>
+<script type="module" src="../commun/letchis-classique.js" data-jeu="marche-des-jus-v2"></script>
 <script src="../commun/pixi.min.js"></script>
 <script src="../commun/pixi-filters.js"></script>
 <script>
@@ -687,6 +691,8 @@ function finJeu(){
   $("finSav").innerHTML="<b>Le saviez-vous ?</b><br>"+pick(FAITS)[0];
   $("finDefi").textContent=msg;
   $("hud").classList.add("cache");
+  $("fin").classList.add("avec-gains");
+  if(window.KwLetchisFin){var et3=G.calm?(G.serv>=15?3:G.serv>=8?2:G.serv>=3?1:0):(G.score>=400?3:G.score>=200?2:G.score>=60?1:0);KwLetchisFin.envoyer(et3,G.calm?"trankil":"probleme",document.querySelector("#fin .voile"),document.querySelector("#fin .modes"));}
   $("fin").classList.remove("cache");
 }
 function ouvreAtelier(){
@@ -714,6 +720,7 @@ function ouvreCarnet(){
   $("carnet").classList.remove("cache");
 }
 function demarre(calm){
+  if(window.KwLetchisFin)KwLetchisFin.cacher();$("fin").classList.remove("avec-gains");
   ["menu","fin","pause","atelier","carnet","credits","son"].forEach(i=>$(i).classList.add("cache"));
   $("hud").classList.remove("cache");$("fait3").classList.add("cache");
   for(const k in HC)delete HC[k];
