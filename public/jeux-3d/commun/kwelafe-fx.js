@@ -172,6 +172,12 @@
 
   /* v3.7 Stability — ressources propres à chaque instance, sans modification des API du navigateur. */
   var instancesEPUB = 0;
+  /* v4.8 Stabilité — une erreur dans un effet ne doit jamais figer le moteur ni casser le jeu. */
+  var journalErreurs = { n: 0, dernieres: [] };
+  function signaler(lieu, e) {
+    journalErreurs.n++; journalErreurs.dernieres.push(lieu + ' : ' + (e && e.message || e)); if (journalErreurs.dernieres.length > 10) journalErreurs.dernieres.shift();
+    if (journalErreurs.n <= 5 && global.console && console.error) console.error('KwFX ' + lieu, e);
+  }
   function VieFX() {
     var self = this, jobs = new Map(), listeners = [], observers = new Set(), roots = new Set(), animations = new Set(), gpu = new Map(), restorations = [];
     var seq = 0, paused = false, dead = false, pauseAt = 0, elapsedPause = 0;
@@ -179,12 +185,12 @@
     function arm(j) {
       if (paused || dead || !jobs.has(j.id)) return;
       if (j.kind === 'raf') j.native = global.requestAnimationFrame(function (t) {
-        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); j.fn(t - elapsedPause);
+        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); try { j.fn(t - elapsedPause); } catch (e) { signaler('image', e); }
       });
       else { j.due = clock() + j.remaining; j.native = global.setTimeout(function () {
         j.native = null; if (!jobs.has(j.id) || paused || dead) return;
         if (j.kind === 'interval') { j.remaining = j.delay; arm(j); } else jobs.delete(j.id);
-        j.fn.apply(null, j.args);
+        try { j.fn.apply(null, j.args); } catch (e) { signaler('minuterie', e); }
       }, j.remaining); }
     }
     function schedule(kind, fn, delay, args) {
@@ -388,7 +394,17 @@
     try { this.redim(); } catch (e) { if (!this.rendu.gl) throw e; repli(); }
     if (global.ResizeObserver && !fx.plein) { this.ro = _kwVie.observer(function () { self.redim(); }); this.ro.observe(fx.conteneur); }
     _kwVie.ecoute(global, 'resize', function () { self.redim(); });
-    this.boucle = function (t) { self.image(t); };
+    this.erreursSuite = 0;
+    this.boucle = function (t) {
+      try { self.image(t); self.erreursSuite = 0; }
+      catch (e) {
+        signaler('particules', e); self.erreursSuite++;
+        if (self.fx._detruit) return;
+        if (self.erreursSuite >= 8) { /* on abandonne proprement : on vide les particules et on repart à zéro au prochain effet */
+          self.erreursSuite = 0; self.actif = false; try { self.n = 0; self.ambiances = []; if (self.rendu && self.rendu.effacer) self.rendu.effacer(); } catch (_) {}
+        } else self.fx._vie.requestAnimationFrame(self.boucle);
+      }
+    };
   }
   Object.defineProperty(Moteur.prototype, 'liste', { get: function () { return { length: this.n }; } });
   Moteur.prototype.redim = function () {
@@ -1575,7 +1591,7 @@
     this._ciel = this._prof = this._profStop = this._ondeSvg = null;
     this._mus = this._sonMeteo = this._eau = this._voute = this._brumes = this._sable = this._rt = this._foyer = this._scene = this._ml = this._mlCles = null;
   };
-  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; return d; };
+  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; d.erreurs = journalErreurs.n; return d; };
 
   /* ======================================================================
    * 6 bis. EFFETS MANGA / ANIME et EFFETS « JEUX MOBILES À SUCCÈS »
@@ -6195,8 +6211,21 @@
   /* ======================================================================
    * 8. API PUBLIQUE
    * ==================================================================== */
+  /* Les méthodes appelées par les jeux ne lèvent plus d'exception : l'erreur est journalisée et le jeu continue. */
+  ['evenement', 'joue', 'lance', 'executer', 'finPartie', 'texte', 'banniere', 'onomatopee', 'flash', 'halo', 'secousse', 'transition', 'meteo', 'megaLumieres', 'musique', 'son', 'sonBiblio', 'compteur', 'etoilesFin', 'apparait', 'disparait', 'pop', 'tremble', 'aura', 'lignesVitesse', 'impactImage', 'hitStop', 'ralenti', 'aberration', 'planDramatique'].forEach(function (nom) {
+    var f = Directeur.prototype[nom]; if (typeof f !== 'function') return;
+    Directeur.prototype[nom] = function () {
+      try { return f.apply(this, arguments); }
+      catch (e) {
+        signaler(nom, e);
+        if (nom === 'evenement') return { type: arguments[0], effets: [], intensite: 0, message: null, pepite: false, multiplicateur: 1, serie: 0, raison: 'erreur' };
+        return this;
+      }
+    };
+  });
+
   var KwFX = {
-    version: '4.8', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.8', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
