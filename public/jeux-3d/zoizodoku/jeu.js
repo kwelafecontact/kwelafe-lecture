@@ -104,6 +104,19 @@ for (let i = 0; i < 26; i++) {
 
 // ---------- Plateau 6 x 6 ----------
 const posCase = (c, r) => new THREE.Vector3((c - 2.5) * CASE + (c >= 3 ? 0.08 : -0.08), 0.02, (r - 2.5) * CASE + (r >= 2 && r < 4 ? 0 : r >= 4 ? 0.12 : -0.12));
+// ---------- KwFX : le directeur d'effets (plumes, lumière, messages, record, défi du jour) ----------
+// Le jeu dit seulement ce qui se passe ; KwFX décide des effets. Ambiance calme (mode « trankil »), jamais de pression.
+let fx = null, score = 0, serieOk = 0, presqueFait = false, indicesUtilises = 0;
+function ecran(c, r, h = 0.3) {
+  const v = posCase(c, r).setY(h).project(monde.camera);
+  return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+}
+function E(type, opts) { if (!fx) return null; try { fx.regler({ sons: son.actif() }); return fx.evenement(type, opts); } catch (e) { return null; } }
+function J(nom, opts) { if (fx) try { fx.joue(nom, opts); } catch (e) { /* rien */ } }
+function pointsPlus(n) {
+  score += Math.round(n);
+  if (ui.valeurs.score) { if (fx) try { fx.compteur(ui.valeurs.score, score); } catch (e) { ui.maj('score', score); } else ui.maj('score', score); }
+}
 const geoTuile = new THREE.BoxGeometry(CASE * 0.92, 0.12, CASE * 0.92);
 const tuiles = [];
 for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
@@ -156,6 +169,7 @@ function genererPuzzle(indices) {
 // ---------- Partie ----------
 let niveau = stock.lire('zoizo-niveau', 1), sol, grille, jetons, choix = null, erreurs, indicesRestants, chrono, fini;
 const geoJeton = new THREE.CylinderGeometry(CASE * 0.42, CASE * 0.42, 0.12, 40);
+const compter = v => grille.flat().filter(x => x === v).length;
 function poserJeton(c, r, v, donne) {
   const g = new THREE.Group();
   const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0xd8c7a6 : 0xffffff, roughness: 0.5, clearcoat: 0.6 }));
@@ -163,6 +177,7 @@ function poserJeton(c, r, v, donne) {
   const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.4, 40), new THREE.MeshStandardMaterial({ map: textures[v], roughness: 0.6 }));
   face.rotation.x = -Math.PI / 2; face.position.y = 0.061; g.add(face);
   g.position.copy(posCase(c, r)); g.position.y = 0.2;
+  g.userData.valeur = v;
   ombrer(g, true, false);
   scene.add(g); jetons[r][c] = g;
   return g;
@@ -173,17 +188,48 @@ function nouvellePartie() {
   const p = genererPuzzle(indices);
   sol = p.sol; grille = p.depart; jetons = Array.from({ length: 6 }, () => new Array(6).fill(null));
   erreurs = 0; indicesRestants = 3; chrono = 0; fini = false;
+  score = 0; serieOk = 0; presqueFait = false; indicesUtilises = 0;
   for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] >= 0) {
     const j = poserJeton(c, r, grille[r][c], true);
     j.scale.setScalar(0.01);
     setTimeout(() => anime(0.35, t => j.scale.setScalar(Math.max(t, 0.01)), ease.rebond), (r * 6 + c) * 25);
   }
   choisirCase(...premiereVide());
-  ui.maj('niveau', niveau); ui.maj('erreurs', '0/3'); majIndice();
+  ui.maj('niveau', niveau); ui.maj('erreurs', '0/3'); ui.maj('score', 0); majIndice(); majPalette();
 }
 function premiereVide() { for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] < 0) return [c, r]; return [0, 0]; }
 function choisirCase(c, r) { choix = { c, r }; curseur.position.x = posCase(c, r).x; curseur.position.z = posCase(c, r).z; }
 monde.chaque(dt => { if (!fini) chrono += dt; curseur.material.opacity = 0.7 + Math.sin(monde.temps() * 5) * 0.3; });
+
+// Petit saut d'un jeton, avec un anneau de lumière KwFX
+function sautJeton(j, c, r, haut = 0.45, delai = 0) {
+  setTimeout(() => {
+    if (!j) return;
+    anime(0.45, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * haut; });
+    const p = ecran(c, r); J('anneau', { x: p.x, y: p.y, intensite: 0.35, couleur: '#FFE9A8' });
+  }, delai);
+}
+// Touche un oiseau déjà posé : tous les oiseaux de la même espèce sautent, pour mieux voir où il manque
+function surbrillerOiseau(v) {
+  let n = 0;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] === v && jetons[r][c]) sautJeton(jetons[r][c], c, r, 0.35, (n++) * 60);
+  if (n) son.clic();
+}
+// Une erreur : on montre avec douceur les oiseaux qui gênent (même ligne, colonne ou bloc)
+function montrerConflits(c, r, v) {
+  const r0 = Math.floor(r / 2) * 2, c0 = Math.floor(c / 3) * 3;
+  let n = 0;
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
+    if (grille[y][x] !== v || !jetons[y][x]) continue;
+    if (y === r || x === c || (y >= r0 && y < r0 + 2 && x >= c0 && x < c0 + 3)) {
+      const j = jetons[y][x], p = ecran(x, y);
+      J('anneau', { x: p.x, y: p.y, intensite: 0.5, couleur: '#FF8A7A' });
+      anime(0.5, t => { j.position.x = posCase(x, y).x + Math.sin(t * 18) * 0.05 * (1 - t); });
+      n++;
+    }
+  }
+  return n;
+}
 
 monde.renderer.domElement.addEventListener('pointerdown', e => {
   const hit = monde.toucher(e, tuiles.concat(jetons ? jetons.flat().filter(Boolean) : []));
@@ -193,19 +239,28 @@ monde.renderer.domElement.addEventListener('pointerdown', e => {
   if (!cel) { // jeton touché : retrouver sa case
     for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (jetons[r][c] === o) cel = { c, r };
   }
-  if (cel) { choisirCase(cel.c, cel.r); son.clic(); }
+  if (cel) {
+    choisirCase(cel.c, cel.r); son.clic();
+    if (grille && grille[cel.r][cel.c] >= 0) surbrillerOiseau(grille[cel.r][cel.c]);
+  }
 });
 
-function jouer(v) {
+function jouer(v, parIndice = false) {
   if (fini || !choix) return;
   const { c, r } = choix;
   if (grille[r][c] >= 0) { son.erreur(); return; }
+  if (compter(v) >= 6) { ui.bulle('Les six sont déjà posés', '#ffffff'); son.erreur(); return; } // pas une erreur : on ne punit pas
+  const p = ecran(c, r);
   if (sol[r][c] !== v) {
     erreurs++; ui.maj('erreurs', `${erreurs}/3`); son.erreur();
+    serieOk = 0;
     const j = poserJeton(c, r, v, false);
     j.children[0].material.color.set(0xff6b6b);
     anime(0.6, t => { j.position.x = posCase(c, r).x + Math.sin(t * 25) * 0.08 * (1 - t); }).then(() => scene.remove(j));
     jetons[r][c] = null;
+    E('erreur', { x: p.x, y: p.y });
+    const gene = montrerConflits(c, r, v);
+    ui.bulle(gene ? 'Il est déjà là' : 'Pas celui-ci', '#ffd9d0');
     if (erreurs >= 3) defaite();
     return;
   }
@@ -215,11 +270,39 @@ function jouer(v) {
   anime(0.3, t => { j.position.y = 1.2 - t; }, ease.rebond);
   son.zoizo(); son.pose();
   monde.particules.jet(posCase(c, r).setY(0.4), OISEAUX[v].ventre, { n: 10, vitesse: 2.5, vie: 0.6 });
+  // KwFX : plumes à la couleur de l'oiseau, points, série
+  serieOk++;
+  const base = parIndice ? 0 : 10;
+  const d = E(parIndice ? 'clic' : 'bonne', { x: p.x, y: p.y, points: base, couleur: OISEAUX[v].ventre });
+  if (!parIndice) J('plumes', { x: p.x, y: p.y, intensite: 0.5, couleur: OISEAUX[v].ventre });
+  const mult = d && d.multiplicateur ? d.multiplicateur : 1;
+  if (base) pointsPlus(base * mult);
+  if (d && d.pepite) { pointsPlus(25); ui.bulle('Pépite ! +25', '#FFD23F'); }
+  if (d && d.objet) setTimeout(() => ui.bulle(`Objet rare : ${d.objet.nom || d.objet}`, '#FFE9A8'), 900);
   verifierGroupes(c, r);
-  if (grille.flat().every(x => x >= 0)) victoire();
-  else { const [nc, nr] = suivanteVide(c, r); choisirCase(nc, nr); }
+  if (compter(v) === 6) oiseauComplet(v);
+  const restantes = grille.flat().filter(x => x < 0).length;
+  if (restantes === 0) victoire();
+  else {
+    if (restantes <= 3 && !presqueFait) { presqueFait = true; E('presque', { x: p.x, y: p.y }); ui.bulle('Presque !', '#ffffff'); }
+    const [nc, nr] = suivanteVide(c, r); choisirCase(nc, nr);
+  }
+  majPalette();
 }
 function suivanteVide(c, r) { for (let k = 1; k <= 36; k++) { const i = (r * 6 + c + k) % 36; if (grille[Math.floor(i / 6)][i % 6] < 0) return [i % 6, Math.floor(i / 6)]; } return [c, r]; }
+// Les six oiseaux d'une espèce sont posés : ils font la ronde et chantent
+function oiseauComplet(v) {
+  let n = 0;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] === v && jetons[r][c]) {
+    const j = jetons[r][c], x = c, y = r, k = n++;
+    setTimeout(() => {
+      anime(0.5, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.6; j.rotation.y = t * Math.PI * 2; });
+      const p = ecran(x, y); J('plumes', { x: p.x, y: p.y, intensite: 0.45, couleur: OISEAUX[v].ventre });
+    }, 350 + k * 90);
+  }
+  setTimeout(() => { try { if (fx) fx.son('oiseau'); } catch (e) { /* rien */ } ui.bulle(`${OISEAUX[v].nom} au complet !`, '#FFE9A8'); }, 500);
+  pointsPlus(20);
+}
 function verifierGroupes(c, r) {
   const vagues = [];
   if (grille[r].every(x => x >= 0)) vagues.push([...Array(6).keys()].map(i => [i, r]));
@@ -230,10 +313,15 @@ function verifierGroupes(c, r) {
   if (!vagues.length) return;
   son.combo(vagues.length * 2);
   if (vagues.length > 1) ui.bulle(`Combo x${vagues.length} !`);
+  const centre = ecran(c, r);
+  E('trouve', { x: centre.x, y: centre.y, points: 30 * vagues.length });
+  J('poussiereOr', { x: centre.x, y: centre.y, intensite: 0.5 + vagues.length * 0.2 });
+  pointsPlus(30 * vagues.length * vagues.length);
   vagues.forEach(v => v.forEach(([x, y], i) => setTimeout(() => {
     const j = jetons[y][x]; if (!j) return;
     anime(0.4, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.5; j.rotation.y = t * Math.PI * 2; });
     monde.particules.jet(posCase(x, y).setY(0.6), 0xffe9a8, { n: 4, vitesse: 2, vie: 0.6, eclat: 2, taille: 0.05 });
+    const p = ecran(x, y); J('etoiles', { x: p.x, y: p.y, intensite: 0.3 });
   }, i * 60)));
 }
 function majIndice() { boutonIndice.textContent = `Indice (${indicesRestants})`; }
@@ -243,8 +331,8 @@ function indice() {
   for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] < 0) vides.push([c, r]);
   if (!vides.length) return;
   const [c, r] = choix && grille[choix.r][choix.c] < 0 ? [choix.c, choix.r] : vides[Math.floor(Math.random() * vides.length)];
-  indicesRestants--; majIndice();
-  choisirCase(c, r); jouer(sol[r][c]);
+  indicesRestants--; indicesUtilises++; majIndice();
+  choisirCase(c, r); jouer(sol[r][c], true);
 }
 async function victoire() {
   fini = true; son.victoire();
@@ -252,39 +340,76 @@ async function victoire() {
   const temps = Math.round(chrono);
   const etoiles = erreurs === 0 && temps < 240 ? 3 : erreurs <= 1 ? 2 : 1;
   const oiseau = OISEAUX[(niveau - 1) % 6];
+  // points de fin : étoiles, rapidité douce, grille sans indice
+  pointsPlus(etoiles * 50 + Math.max(0, Math.round((300 - temps) / 3)) + (indicesUtilises === 0 ? 40 : 0));
+  E('victoire', { x: innerWidth / 2, y: innerHeight * 0.35 });
+  J('plumes', { x: innerWidth / 2, y: innerHeight * 0.3, intensite: 1 });
+  let bilan = null; try { if (fx) bilan = fx.finPartie(score); } catch (e) { bilan = null; }
   niveau++; stock.ecrire('zoizo-niveau', niveau);
-  await attendre(0.8);
-  await ui.ecran({ titre: 'Bravo !', sousTitre: `Grille ${niveau - 1} en ${Math.floor(temps / 60)} min ${temps % 60} s`, etoiles, info: `<b>${oiseau.nom}</b> (<i>${oiseau.latin}</i>) : ${oiseau.info}`, boutons: [{ id: 'ok', texte: 'Grille suivante' }] });
+  await attendre(1.2);
+  let extra = `<br><br><b>Score : ${score}</b>`;
+  if (bilan) {
+    if (bilan.nouveauRecord) extra += ' · nouveau record !';
+    else if (bilan.record) extra += ` · record : ${bilan.record}`;
+    if (bilan.defi && bilan.defi.nouveau) extra += `<br>Défi du jour réussi : ${bilan.defi.texte}`;
+    if (bilan.collection) extra += `<br>Collection d'objets rares péi : ${bilan.collection.obtenus}/${bilan.collection.total}`;
+  }
+  await ui.ecran({ titre: 'Bravo !', sousTitre: `Grille ${niveau - 1} en ${Math.floor(temps / 60)} min ${temps % 60} s`, etoiles, info: `<b>${oiseau.nom}</b> (<i>${oiseau.latin}</i>) : ${oiseau.info}${extra}`, boutons: [{ id: 'ok', texte: 'Grille suivante' }] });
+  // l'envol de paille-en-queue : la nouvelle grille se prépare pendant la transition
+  if (fx) { try { fx.evenement('niveau', { niveau, transition: 'pailleenqueue', onMilieu: nouvellePartie }); return; } catch (e) { /* repli */ } }
   nouvellePartie();
 }
 async function defaite() {
   fini = true;
-  await ui.ecran({ titre: 'Trois erreurs…', texte: 'Les oiseaux se sont envolés ! Regarde bien chaque ligne, chaque colonne et chaque bloc avant de poser un oiseau.', boutons: [{ id: 'ok', texte: 'Nouvelle grille' }] });
+  E('defaite', { x: innerWidth / 2, y: innerHeight * 0.4 });
+  try { if (fx) fx.finPartie(score); } catch (e) { /* rien */ }
+  await ui.ecran({ titre: 'Trois erreurs…', texte: 'Les oiseaux se sont envolés ! Ce n’est pas grave : regarde bien chaque ligne, chaque colonne et chaque bloc, et réessaie.', boutons: [{ id: 'ok', texte: 'Nouvelle grille' }] });
   nouvellePartie();
 }
 
 // ---------- Palette d'oiseaux (en bas de l'écran) ----------
 ui.init({ titre: 'Zoizodoku' });
 ui.stat('niveau', 'Grille', niveau);
+ui.stat('score', 'Score', 0);
 ui.stat('erreurs', 'Erreurs', '0/3');
 const style = document.createElement('style');
 style.textContent = `.palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(560px,100%)}
 .zo{background:rgba(255,250,236,.95);border:0;border-radius:16px;padding:5px 2px 4px;color:#2b1a0c;font:800 11px/1.05 var(--corps);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
-.zo img{width:min(13vw,58px);height:min(13vw,58px)}.zo:active{transform:translateY(3px)}
+.zo{position:relative}.zo img{width:min(13vw,58px);height:min(13vw,58px)}.zo:active{transform:translateY(3px)}
+.zo .reste{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#2e5a2a;color:#fff;font:800 12px/20px var(--corps);text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.zo.fini{opacity:.45}.zo.fini .reste{background:#8a8a8a}
 .k-indice{position:fixed;z-index:11;right:calc(var(--marge) + 10px);top:calc(max(18px,env(safe-area-inset-top)) + 124px);font:800 14px var(--titre);background:var(--verre);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:999px;min-height:44px;padding:0 16px}`;
 document.head.appendChild(style);
 const bas = ui.el('div', 'k-bas'), palette = ui.el('div', 'palette');
 OISEAUX.forEach((o, i) => {
-  const b = ui.el('button', 'zo zone-interactive', `<img alt="" src="${imagesPalette[i]}">${o.nom}`);
+  const b = ui.el('button', 'zo zone-interactive', `<span class="reste">6</span><img alt="" src="${imagesPalette[i]}">${o.nom}`);
   surAppui(b, () => jouer(i));
   palette.appendChild(b);
 });
+// Compteur de chaque oiseau : combien il en reste à poser (grisé quand ils sont tous là)
+function majPalette() {
+  if (!grille) return;
+  [...palette.children].forEach((b, i) => {
+    const reste = 6 - compter(i);
+    b.querySelector('.reste').textContent = reste;
+    b.classList.toggle('fini', reste <= 0);
+  });
+}
 bas.appendChild(palette); document.body.appendChild(bas);
 const boutonIndice = ui.el('button', 'k-indice zone-interactive', 'Indice');
 surAppui(boutonIndice, indice);
 document.body.appendChild(boutonIndice);
 protegerZones();
 son.ambiance('foret');
+// KwFX : thème « oiseaux », ambiance calme (« trankil »), enfants ; plumes qui flottent, sons ElevenLabs seulement pour les moments forts
+fx = window.KwFX ? KwFX.init({
+  theme: 'oiseaux', public: 'enfant', mode: 'trankil', support: 'web', manga: 1, jeu: 'zoizodoku',
+  secousses: false, ambiance: true,
+  sons: true, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['pepite', 'niveau', 'record', 'presque', 'oiseau'],
+  messages: true, messagesTypes: ['serie', 'record'], echelleMessages: 0.6, hautMessages: '24%',
+  cibleScore: ui.valeurs.score, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
+}) : null;
+if (fx && fx.calque) fx.calque.style.zIndex = '5'; // sous l'interface du jeu, au-dessus de la scène 3D
 nouvellePartie();
 ui.chargementFini();
 ui.ecran({
