@@ -45,14 +45,14 @@ function CarteJeu({ j, lien, ouvert, offert }: {
         <h3>{j.titre}</h3>
         <p className="texte-doux">{j.accroche}</p>
         <span className={"jeu-etiquette" + (ouvert ? "" : " verrou")}>
-          {ouvert ? (offert ? "Offert · Jouer" : "Jouer") : "Abonnés"}
+          {ouvert ? (offert ? "Offert · Jouer" : "Jouer") : "Essayer 7 jours"}
         </span>
       </div>
     </>
   );
   return ouvert
     ? <Link href={lien} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>
-    : <div className="jeu-carte inactive" aria-label={`${j.titre}, réservé aux abonnés`}>{contenu}</div>;
+    : <a href={config.abonnementUrl} className="jeu-carte inactive" aria-label={`${j.titre}, réservé aux abonnés. Essayer 7 jours`}>{contenu}</a>;
 }
 
 export default async function PageJeux() {
@@ -89,11 +89,11 @@ export default async function PageJeux() {
 
         {!acces && (
           <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
-            <h2>Tous les jeux sont offerts</h2>
-            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Les livres, eux, s'ouvrent sur les premières pages, et en entier avec l'abonnement.</p>
+            <h2>Les jeux s'ouvrent avec l'abonnement</h2>
+            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Essaie 7 jours gratuitement : tous les jeux, toute la bibliothèque et le Coin des enfants, et tu peux arrêter avant le premier paiement.</p>
             <div className="enf-abo-boutons">
-              <Link className="btn" href="/">Commencer un livre</Link>
-              <a className="btn secondaire" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+              <a className="btn" href={config.abonnementUrl}>Essayer 7 jours</a>
+              <Link className="btn secondaire" href="/">Lire les premières pages d'un livre</Link>
             </div>
           </section>
         )}

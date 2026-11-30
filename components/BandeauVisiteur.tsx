@@ -6,7 +6,7 @@ export default function BandeauVisiteur() {
     <section className="bandeau-visiteur" aria-label="Mode visiteur">
       <div>
         <b>Mode visiteur</b>
-        <span>Tous les jeux péi et le Coin des enfants sont ouverts, et tu peux lire les premières pages de huit livres. Pour toute la bibliothèque, les 7 premiers jours sont offerts.</span>
+        <span>Le Coin des enfants est ouvert et tu peux lire les premières pages de huit livres. Pour les jeux et toute la bibliothèque, les 7 premiers jours sont offerts.</span>
       </div>
       <div className="actions-visiteur">
         <a className="btn" href="/auth/login">Me connecter</a>

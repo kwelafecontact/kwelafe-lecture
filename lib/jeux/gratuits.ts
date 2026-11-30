@@ -1,10 +1,8 @@
-// Mode découverte : décision du 29/11/2026 au soir, tous les jeux publiés sont ouverts sans
-// abonnement. Les jeux sont la porte d'entrée : on joue d'abord, on s'abonne ensuite pour les
-// livres, le Coin des enfants et les leçons de créole.
-import { JEUX_PUBLIES } from "./publies";
-
+// Jeux ouverts sans abonnement. Décision du 30/11/2026 au soir : les jeux sont réservés aux
+// abonnés. Les autres voient les couvertures avec un cadenas et l'invitation à essayer 7 jours.
+// (Avant, du 29/11 au 30/11, tous les jeux publiés étaient offerts comme porte d'entrée.)
+// Seul le mot péi du jour reste ouvert : il donne une raison de revenir chaque jour.
 export const JEUX_GRATUITS = new Set<string>([
-  ...JEUX_PUBLIES,
-  "3d:mot-pei", // le mot péi du jour, qui donne une raison de revenir chaque jour
+  "3d:mot-pei",
 ]);
 export const jeuGratuit = (id: string, troisD = false) => JEUX_GRATUITS.has(troisD ? `3d:${id}` : id);
