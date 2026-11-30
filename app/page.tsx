@@ -140,8 +140,15 @@ export default async function Accueil() {
         {bandeauNoelVisible() && (
           <Link href="/noel" className="bandeau-noel">
             <span className="bn-num">{calendrierOuvert() ? Math.min(jourDecembre(), 24) : "1"}</span>
-            <span><b>Kalandriyé Kwélafé</b><small>{calendrierOuvert() ? "La case du jour vous attend, du 1er au 24 décembre." : "Le calendrier de l'Avent s'ouvre le 1er décembre."}</small></span>
-            <Ico n="lampion" t={26} />
+            <span className="bn-txt">
+              <small className="bn-sur">Du 1er au 24 décembre</small>
+              <b>Kalandriyé Kwélafé</b>
+              <small>{calendrierOuvert()
+                ? "Une case par jour : une sirandane, un mot péi, un lieu à deviner."
+                : "Le calendrier de l'Avent s'ouvre le 1er décembre, à minuit."}</small>
+            </span>
+            <span className="bn-cta">{calendrierOuvert() ? "Ouvrir la case du jour" : "Voir le calendrier"}</span>
+            <span className="bn-lampion" aria-hidden="true"><Ico n="lampion" t={120} /></span>
           </Link>
         )}
 

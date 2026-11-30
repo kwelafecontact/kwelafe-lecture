@@ -1898,15 +1898,26 @@ body.kw-activite .quiz-info{padding:10px 14px;gap:8px}
 /* Bandeau du calendrier de l'Avent : violet profond vers rose, avec une lueur en haut à
    gauche pour l'effet magique. Seul endroit de l'app où l'on sort de la palette, le temps
    des 24 jours. */
-.bandeau-noel{display:flex;align-items:center;gap:10px;color:#fff;border-radius:16px;padding:8px 12px;margin:0 0 14px;text-decoration:none;
+.bandeau-noel{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;color:#fff;border-radius:22px;
+  padding:20px 24px;margin:0 0 18px;text-decoration:none;min-height:116px;
   background:radial-gradient(130% 170% at 12% -30%,rgba(255,255,255,.30),rgba(255,255,255,0) 55%),
     linear-gradient(135deg,#2d1152 0%,#6b2191 40%,#a8348c 70%,#e0609f 100%);
-  box-shadow:0 10px 26px rgba(90,25,120,.30)}
-.bandeau-noel .bn-num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#fff3fb;color:#6b2191;display:grid;place-items:center;font-size:17px;font-weight:900;box-shadow:0 0 0 3px rgba(255,255,255,.22),0 2px 8px rgba(45,17,82,.35)}
-.bandeau-noel span:nth-child(2){display:flex;flex-direction:column;flex:1}
-.bandeau-noel b{font-size:15px;line-height:1.2}
-.bandeau-noel small{opacity:.88;font-size:12px;line-height:1.25}
-.bandeau-noel svg{flex:0 0 auto;width:22px;height:22px}
+  box-shadow:0 14px 34px rgba(90,25,120,.32)}
+.bandeau-noel .bn-num{flex:0 0 auto;width:66px;height:66px;border-radius:50%;background:#fff3fb;color:#6b2191;
+  display:grid;place-items:center;font-size:32px;font-weight:900;line-height:1;
+  box-shadow:0 0 0 5px rgba(255,255,255,.20),0 4px 14px rgba(45,17,82,.40)}
+.bandeau-noel .bn-txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;position:relative;z-index:1}
+.bandeau-noel .bn-sur{text-transform:uppercase;letter-spacing:.09em;font-size:11.5px;opacity:.85;font-weight:700}
+.bandeau-noel b{font-size:clamp(20px,2.6vw,27px);line-height:1.15}
+.bandeau-noel small{opacity:.92;font-size:13.5px;line-height:1.3}
+.bandeau-noel .bn-cta{flex:0 0 auto;position:relative;z-index:1;background:#fff;color:#6b2191;font-weight:800;font-size:15px;
+  padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(45,17,82,.30);white-space:nowrap}
+.bandeau-noel .bn-lampion{position:absolute;right:-18px;bottom:-34px;opacity:.16;pointer-events:none;line-height:0}
+@media (max-width:720px){
+  .bandeau-noel{flex-wrap:wrap;gap:14px;padding:18px;min-height:0}
+  .bandeau-noel .bn-num{width:54px;height:54px;font-size:26px}
+  .bandeau-noel .bn-cta{width:100%;text-align:center}
+}
 
 /* ===== Mon tour de l'île (étoiles des objectifs de niveau) ===== */
 .tour-tete { padding: 18px 18px 22px; border-radius: var(--rayon-grand); color: #fff; margin-bottom: 16px; box-shadow: var(--ombre-haute);
