@@ -1,4 +1,5 @@
 import { sessionAdmin } from "@/lib/admin";
+import Ico from "@/components/Ico";
 import EspaceCreateur from "@/components/EspaceCreateur";
 import Link from "next/link";
 import { groupeDeSession } from "@/lib/etablissements";
@@ -66,6 +67,15 @@ export default async function Compte() {
           </div>
         </header>
         {editeur && <EspaceCreateur />}
+
+        {editeur && (
+          <section className="panneau panneau-studio">
+            <h2><Ico n="bulles" t={22} /> Studio des voix</h2>
+            <p className="texte-doux">Enregistrer les mots et les phrases de l'app avec vos vraies voix :
+            le créole d'un côté, le français de l'autre. Ce bloc n'apparaît que pour vous.</p>
+            <Link className="btn" href="/compte/voix">Ouvrir le studio</Link>
+          </section>
+        )}
 
         {session.visiteur && <BandeauVisiteur />}
         <a className="btn large" href="/reglages" style={{ marginBottom: 10 }}>⚙️ Réglages de l'app</a>

@@ -2120,3 +2120,5 @@ html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-a
   .st-touches { display: none; }
   .st-rec { width: 100%; }
 }
+.panneau-studio { border: 2px solid var(--bourbon); background: #f3f8f4; }
+.panneau-studio h2 { display: flex; align-items: center; gap: 8px; }
