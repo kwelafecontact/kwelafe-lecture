@@ -67,10 +67,10 @@ function dessinerJeton(i, support, oiseau) {
   c.clearRect(0, 0, W, W);
   if (support) c.drawImage(support, 0, 0, W, W);
   else { c.fillStyle = '#e9d9b8'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); }
-  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.375, 0, 7); c.clip();
-  c.globalAlpha = 0.5; c.fillStyle = o.fond; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
+  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.45, 0, 7); c.clip();
+  c.globalAlpha = 0.28; c.fillStyle = '#fff6e2'; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
   if (oiseau) {
-    const k = Math.min(W * 0.84 / oiseau.width, W * 0.84 / oiseau.height);
+    const k = Math.min(W * 0.98 / oiseau.width, W * 0.98 / oiseau.height);
     const w = oiseau.width * k, h = oiseau.height * k;
     c.drawImage(oiseau, (W - w) / 2, (W - h) / 2 + W * 0.02, w, h);
   }
@@ -84,31 +84,33 @@ Promise.all([chargerImage('images/support.png'), ...OISEAUX.map(o => chargerImag
 
 // ---------- Monde : forêt de bois de couleurs des hauts ----------
 const CASE = 1.25;
+const HAUT_PLATEAU = 3.4; // le plateau se dresse face au joueur, comme un tableau
 const monde = creerMonde({
   soleil: { elevation: 50, azimut: 200, intensite: 1.8 },
   ombre: { taille: 10 }, intensiteEnv: 0.6, exposition: 0.9,
   brouillard: { couleur: 0xa9c4b4, pres: 18, loin: 70 },
   cadrer(cam, ratio) {
-    const dist = ratio < 1 ? Math.max(13, 10.5 / ratio) : 14.5;
-    cam.position.set(0, dist * 0.95, dist * 0.36);
-    cam.lookAt(0, 0, ratio < 1 ? 0.9 : 0.6);
+    const dist = ratio < 1 ? Math.max(11, 10.6 / ratio) : 12.5;
+    cam.position.set(0, HAUT_PLATEAU + 1.2, dist);
+    cam.lookAt(0, HAUT_PLATEAU - (ratio < 1 ? 0.5 : 0.2), 0);
   },
 });
 const { scene } = monde;
 const solForet = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({
   map: toile(256, 256, (c, w, h) => { c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { c.fillStyle = `hsl(${80 + Math.random() * 40},${30 + Math.random() * 30}%,${15 + Math.random() * 20}%)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, { repeter: [30, 30] }), roughness: 1,
 }));
-solForet.rotation.x = -Math.PI / 2; solForet.receiveShadow = true; scene.add(solForet);
+solForet.visible = false;
 // Arrière-plan illustré : sous-bois des Hauts vu de dessus (un grand plan peint, posé juste au-dessus du sol)
 const chargeur = new THREE.TextureLoader();
+const plateau = new THREE.Group(); plateau.rotation.x = Math.PI / 2; plateau.position.y = HAUT_PLATEAU; scene.add(plateau);
 const fondPeint = new THREE.Mesh(new THREE.PlaneGeometry(44, 44 * 1084 / 1920), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }));
-fondPeint.rotation.x = -Math.PI / 2; fondPeint.position.y = 0.004; fondPeint.receiveShadow = true; scene.add(fondPeint);
+fondPeint.rotation.x = -Math.PI / 2; fondPeint.position.y = 0.004; fondPeint.receiveShadow = true; plateau.add(fondPeint);
 chargeur.load('images/fond-foret.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; fondPeint.material.map = t; fondPeint.material.needsUpdate = true; });
 // Support : grande tranche de tronc illustrée (cernes, écorce moussue) qui sert de plateau
 const matSouche = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.85 });
 const matBord = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.95 });
 const souche = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 0.8, 48), [matBord, matSouche, matBord]);
-souche.position.y = -0.37; souche.receiveShadow = true; scene.add(souche);
+souche.position.y = -0.37; souche.receiveShadow = true; plateau.add(souche);
 chargeur.load('images/souche.png', t => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   matSouche.map = t; matSouche.color.set(0xffffff); matSouche.transparent = true; matSouche.alphaTest = 0.4; matSouche.needsUpdate = true;
@@ -121,7 +123,7 @@ const posCase = (c, r) => new THREE.Vector3((c - 2.5) * CASE + (c >= 3 ? 0.08 : 
 // Le jeu dit seulement ce qui se passe ; KwFX décide des effets. Ambiance calme (mode « trankil »), jamais de pression.
 let fx = null, score = 0, serieOk = 0, presqueFait = false, indicesUtilises = 0;
 function ecran(c, r, h = 0.3) {
-  const v = posCase(c, r).setY(h).project(monde.camera);
+  const v = plateau.localToWorld(posCase(c, r).setY(h)).project(monde.camera);
   return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
 }
 function E(type, opts) { if (!fx) return null; try { fx.regler({ sons: son.actif() }); return fx.evenement(type, opts); } catch (e) { return null; } }
@@ -134,12 +136,12 @@ const geoTuile = new THREE.BoxGeometry(CASE * 0.92, 0.12, CASE * 0.92);
 const tuiles = [];
 for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
   const bloc = Math.floor(r / 2) * 2 + Math.floor(c / 3);
-  const t = new THREE.Mesh(geoTuile, new THREE.MeshStandardMaterial({ color: bloc % 2 ? 0xfff2dc : 0xdcb98c, roughness: 0.8 }));
+  const t = new THREE.Mesh(geoTuile, new THREE.MeshStandardMaterial({ color: bloc % 2 ? 0xfff2dc : 0xdcb98c, roughness: 0.8, emissive: 0x4a3420 }));
   t.position.copy(posCase(c, r)); t.position.y = 0.06; t.receiveShadow = true;
-  t.userData.cellule = { c, r }; scene.add(t); tuiles.push(t);
+  t.userData.cellule = { c, r }; plateau.add(t); tuiles.push(t);
 }
 const curseur = new THREE.Mesh(new THREE.RingGeometry(CASE * 0.44, CASE * 0.52, 4, 1, Math.PI / 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc928).multiplyScalar(1.6) }));
-curseur.rotation.x = -Math.PI / 2; curseur.position.y = 0.14; scene.add(curseur);
+curseur.rotation.x = -Math.PI / 2; curseur.position.y = 0.14; plateau.add(curseur);
 
 // ---------- Génération d'une grille à solution unique ----------
 function grilleSolution() {
@@ -181,22 +183,22 @@ function genererPuzzle(indices) {
 
 // ---------- Partie ----------
 let niveau = stock.lire('zoizo-niveau', 1), sol, grille, jetons, choix = null, erreurs, indicesRestants, chrono, fini;
-const geoJeton = new THREE.CylinderGeometry(CASE * 0.42, CASE * 0.42, 0.12, 40);
+const geoJeton = new THREE.CylinderGeometry(CASE * 0.36, CASE * 0.36, 0.12, 40);
 const compter = v => grille.flat().filter(x => x === v).length;
 function poserJeton(c, r, v, donne) {
   const g = new THREE.Group();
   const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0x9a7a52 : 0xc98f55, roughness: 0.55, clearcoat: 0.5 }));
   g.add(base);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.4, 40), new THREE.MeshStandardMaterial({ map: textures[v], roughness: 0.6 }));
+  const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.47, 40), new THREE.MeshBasicMaterial({ map: textures[v], toneMapped: false, transparent: true, alphaTest: 0.05 }));
   face.rotation.x = -Math.PI / 2; face.position.y = 0.061; g.add(face);
   g.position.copy(posCase(c, r)); g.position.y = 0.2;
   g.userData.valeur = v;
   ombrer(g, true, false);
-  scene.add(g); jetons[r][c] = g;
+  plateau.add(g); jetons[r][c] = g;
   return g;
 }
 function nouvellePartie() {
-  if (jetons) jetons.flat().forEach(j => j && scene.remove(j));
+  if (jetons) jetons.flat().forEach(j => j && plateau.remove(j));
   const indices = Math.max(20 - niveau, 12);
   const p = genererPuzzle(indices);
   sol = p.sol; grille = p.depart; jetons = Array.from({ length: 6 }, () => new Array(6).fill(null));
@@ -270,7 +272,7 @@ function jouer(v, parIndice = false) {
     const j = poserJeton(c, r, v, false);
     j.children[0].material.color.set(0xff6b6b);
     j.children[1].material.color.set(0xffb0a8);
-    anime(0.6, t => { j.position.x = posCase(c, r).x + Math.sin(t * 25) * 0.08 * (1 - t); }).then(() => scene.remove(j));
+    anime(0.6, t => { j.position.x = posCase(c, r).x + Math.sin(t * 25) * 0.08 * (1 - t); }).then(() => plateau.remove(j));
     jetons[r][c] = null;
     E('erreur', { x: p.x, y: p.y });
     const gene = montrerConflits(c, r, v);
@@ -283,7 +285,7 @@ function jouer(v, parIndice = false) {
   j.position.y = 1.2;
   anime(0.3, t => { j.position.y = 1.2 - t; }, ease.rebond);
   son.zoizo(); son.pose();
-  monde.particules.jet(posCase(c, r).setY(0.4), OISEAUX[v].ventre, { n: 10, vitesse: 2.5, vie: 0.6 });
+  monde.particules.jet(plateau.localToWorld(posCase(c, r).setY(0.4)), OISEAUX[v].ventre, { n: 10, vitesse: 2.5, vie: 0.6 });
   // KwFX : plumes à la couleur de l'oiseau, points, série
   serieOk++;
   const base = parIndice ? 0 : 10;
@@ -310,7 +312,7 @@ function oiseauComplet(v) {
   for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (grille[r][c] === v && jetons[r][c]) {
     const j = jetons[r][c], x = c, y = r, k = n++;
     setTimeout(() => {
-      anime(0.5, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.6; j.rotation.y = t * Math.PI * 2; });
+      anime(0.5, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.6; j.rotation.z = t * Math.PI * 2; });
       const p = ecran(x, y); J('plumes', { x: p.x, y: p.y, intensite: 0.45, couleur: OISEAUX[v].ventre });
     }, 350 + k * 90);
   }
@@ -333,8 +335,8 @@ function verifierGroupes(c, r) {
   pointsPlus(30 * vagues.length * vagues.length);
   vagues.forEach(v => v.forEach(([x, y], i) => setTimeout(() => {
     const j = jetons[y][x]; if (!j) return;
-    anime(0.4, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.5; j.rotation.y = t * Math.PI * 2; });
-    monde.particules.jet(posCase(x, y).setY(0.6), 0xffe9a8, { n: 4, vitesse: 2, vie: 0.6, eclat: 2, taille: 0.05 });
+    anime(0.4, t => { j.position.y = 0.2 + Math.sin(t * Math.PI) * 0.5; j.rotation.z = t * Math.PI * 2; });
+    monde.particules.jet(plateau.localToWorld(posCase(x, y).setY(0.6)), 0xffe9a8, { n: 4, vitesse: 2, vie: 0.6, eclat: 2, taille: 0.05 });
     const p = ecran(x, y); J('etoiles', { x: p.x, y: p.y, intensite: 0.3 });
   }, i * 60)));
 }
