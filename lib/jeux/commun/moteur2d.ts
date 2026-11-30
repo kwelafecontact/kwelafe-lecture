@@ -2,6 +2,7 @@
 import { toutesLesImages } from "./produits";
 import { PHOTOS } from "./photos";
 import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx } from "./pei";
+import { lireProfil, REGLAGE_PROFIL } from "./profils";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
 export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string } };
@@ -276,6 +277,7 @@ export class Moteur2D {
   private pause = false;
   private obs: ResizeObserver;
   private dpr = 1;
+  private plafondDpr = 2;
   private temps = 0;
   L = 1; H = 1;
   sons = new SonsJeu();
@@ -300,10 +302,13 @@ export class Moteur2D {
     this.kw = new Kw(conteneur, def.id, def.themeFx || "fruits", false, def.sigFx || null);
     if (def.decor) this.decorPei = new DecorPei(def.id, def.decor);
     // Résolution : 1,5 au plus sur iPhone, 2 ailleurs
-    this.dpr = dprCible(2);
+    // Profil graphique choisi par le joueur (Auto : le gestionnaire décide seul)
+    const profil = lireProfil(), rp = profil === "auto" ? null : REGLAGE_PROFIL[profil];
+    this.plafondDpr = rp ? rp.dpr : 2;
+    this.dpr = Math.min(dprCible(2), this.plafondDpr);
     this.perf = new GestionnairePerf({
       nom: "jeu-" + def.id,
-      niveauInitial: 2,
+      niveauInitial: rp ? rp.niveau : 2,
       surPause: (raison) => {
         // Arrière-plan, verrouillage : la partie se met en pause ET l'écran de pause s'affiche
         // (avant, le moteur se figeait sans que l'interface le sache : jeu « bloqué »).
@@ -318,7 +323,7 @@ export class Moteur2D {
       surSauvegarde: (raison) => this.rappels.sauvegarde?.(raison),
       surQualite: (niveau) => {
         // Niveau bas : résolution 1 ; le mode 30 i/s est appliqué par le gestionnaire.
-        const d = niveau >= 2 ? dprCible(2) : niveau === 1 ? Math.min(dprCible(2), 1.25) : 1;
+        const d = Math.min(this.plafondDpr, niveau >= 2 ? dprCible(2) : niveau === 1 ? Math.min(dprCible(2), 1.25) : 1);
         if (d !== this.dpr) { this.dpr = d; this.redim(); }
       },
     });

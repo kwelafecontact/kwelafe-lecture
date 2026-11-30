@@ -7,6 +7,8 @@
    sont ajoutés, pas d'or.
    ===================================================================== */
 :root {
+  /* Échelle de Fibonacci (px) : espacements et tailles des jeux */
+  --fib-5: 5px; --fib-8: 8px; --fib-13: 13px; --fib-21: 21px; --fib-34: 34px; --fib-55: 55px; --fib-89: 89px;
   /* Papier et fonds */
   --ivoire: #f7f5ee;
   --ivoire-chaud: #fbf8f2;

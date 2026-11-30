@@ -5,6 +5,9 @@ import type { DefJeu, Hud, Resultat } from "@/lib/jeux/commun/moteur2d";
 import type { Moteur2D } from "@/lib/jeux/commun/moteur2d";
 import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
+import Picto from "./Picto";
+import { PROFILS, lireProfil, ecrireProfil, vibrationsPossibles, vibrationsActives, ecrireVibrations, vibrer, type Profil } from "@/lib/jeux/commun/profils";
+import { lireReglages, ecrireReglages } from "@/lib/reglages";
 import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain, type AlbumGain } from "@/lib/jeux/commun/progression";
 
 type Donnees = { etoiles?: Record<string, number>; record?: number; album?: string[]; hab?: Record<string, number> };
@@ -36,7 +39,10 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const [mode, setMode] = useState<Mode>("trankil");
   const [tour, setTour] = useState<TourGain | null>(null);
   const [albumGain, setAlbumGain] = useState<AlbumGain | null>(null);
-  const [panneau, setPanneau] = useState<"boutique" | "carnet" | null>(null);
+  const [panneau, setPanneau] = useState<"boutique" | "carnet" | "reglages" | null>(null);
+  const [profil, setProfil] = useState<Profil>("auto");
+  const [vib, setVib] = useState(true);
+  const [anim, setAnim] = useState(true);
   const [, rafraichir] = useState(0);
   const etat = useRef({ donnees, record, niveau, def, mode });
   etat.current = { donnees, record, niveau, def, mode };
@@ -45,6 +51,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const ecranRef = useRef<Ecran>("chargement");
   ecranRef.current = ecran;
   const f = fiche(id);
+
+  useEffect(() => { setProfil(lireProfil()); setVib(vibrationsActives()); setAnim(lireReglages().animations); }, []);
 
   useEffect(() => {
     let annule = false;
@@ -147,8 +155,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
 
       <div className="kk-barre">
         <div className="kk-groupe">
-          <Link href="/jeux" className="kk-rond" aria-label="Retour aux jeux">←</Link>
-          {(ecran === "jeu" || ecran === "pause") && <button className="kk-rond" onClick={basculerPause} aria-label="Pause">{ecran === "pause" ? "▶" : "❚❚"}</button>}
+          <Link href="/jeux" className="kk-rond" aria-label="Retour aux jeux"><Picto nom="retour" /></Link>
+          {(ecran === "jeu" || ecran === "pause") && <button className="kk-rond" onClick={basculerPause} aria-label={ecran === "pause" ? "Reprendre" : "Pause"}><Picto nom={ecran === "pause" ? "lecture" : "pause"} /></button>}
         </div>
         {(ecran === "jeu" || ecran === "pause") && (
           <div className="kk-score">
@@ -158,7 +166,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
         )}
         <div className="kk-groupe">
           {(ecran === "jeu" || ecran === "pause") && hud.temps != null && <div className="kk-temps">{Math.ceil(hud.temps)}s</div>}
-          <button className="kk-rond" onClick={basculerSon} aria-label={son ? "Couper le son" : "Activer le son"}>{son ? "🔊" : "🔇"}</button>
+          {(ecran === "accueil" || ecran === "pause") && <button className="kk-rond" onClick={() => setPanneau("reglages")} aria-label="Réglages"><Picto nom="reglages" /></button>}
+          <button className="kk-rond" onClick={basculerSon} aria-label={son ? "Couper le son" : "Activer le son"} aria-pressed={!son}><Picto nom={son ? "son" : "sonCoupe"} /></button>
         </div>
       </div>
       {(ecran === "jeu") && hud.info && <div className="kw-info">{hud.info}</div>}
@@ -175,7 +184,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               <div className="kw-modes">
                 {(["trankil", "probleme"] as Mode[]).map((m) => (
                   <button key={m} className={`kw-mode ${m} ${mode === m ? "on" : ""}`} onClick={() => choisirMode(m)} aria-pressed={mode === m}>
-                    <b>{m === "trankil" ? "🌴" : "🌋"} {NOMS_MODE[m]}</b>
+                    <b><Picto nom={m === "trankil" ? "vague" : "flamme"} taille={20} /> {NOMS_MODE[m]}</b>
                     <span>{m === "trankil" ? "Simple et apaisant" : "Exigeant et technique"}</span>
                   </button>
                 ))}
@@ -194,12 +203,12 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             </div>
             {def.progression && (
               <div className="kw-progression">
-                <p className="kw-defi">🎯 {def.progression.defi()}</p>
+                <p className="kw-defi"><Picto nom="cible" taille={20} /> {def.progression.defi()}</p>
                 {def.progression.niveauDuJour && <p className="kw-defi">{def.progression.monnaie()}</p>}
                 <div className="kk-boutons">
-                  {def.progression.niveauDuJour && (() => { const j = def.progression!.niveauDuJour!(); return <button className="btn" onClick={() => jouer(j.niveau)}>{j.fait ? "🖼️ Rejouer le tableau du jour" : "🖼️ Tableau du jour"}</button>; })()}
-                  {def.progression.boutique().length > 0 && <button className="btn secondaire" onClick={() => setPanneau("boutique")}>🧺 Boutique · {def.progression.monnaie()}</button>}
-                  <button className="btn secondaire" onClick={() => setPanneau("carnet")}>📖 {def.progression.nomCarnet || "Carnet"}</button>
+                  {def.progression.niveauDuJour && (() => { const j = def.progression!.niveauDuJour!(); return <button className="btn" onClick={() => jouer(j.niveau)}><Picto nom="etoile" taille={20} /> {j.fait ? "Rejouer le tableau du jour" : "Tableau du jour"}</button>; })()}
+                  {def.progression.boutique().length > 0 && <button className="btn secondaire" onClick={() => setPanneau("boutique")}><Picto nom="panier" taille={20} /> Boutique · {def.progression.monnaie()}</button>}
+                  <button className="btn secondaire" onClick={() => setPanneau("carnet")}><Picto nom="livre" taille={20} /> {def.progression.nomCarnet || "Carnet"}</button>
                 </div>
               </div>
             )}
@@ -210,14 +219,30 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
       {panneau && def?.progression && (
         <div className="kk-centre" style={{ zIndex: 30 }}>
           <div className="kk-panneau" style={{ maxHeight: "78vh", overflowY: "auto", maxWidth: 480 }}>
-            {panneau === "boutique" ? (<>
+            {panneau === "reglages" ? (<>
+              <h2>Réglages</h2>
+              <div className="kw-regl">
+                <button className="kw-regl-ligne" role="switch" aria-checked={son} onClick={basculerSon}><Picto nom={son ? "son" : "sonCoupe"} /><span><b>Sons</b><i>Bruitages et ambiances, jamais de voix</i></span><em>{son ? "Oui" : "Non"}</em></button>
+                <button className="kw-regl-ligne" role="switch" aria-checked={anim} onClick={() => { const v = !anim; setAnim(v); ecrireReglages({ ...lireReglages(), animations: v }); }}><Picto nom="mouvement" /><span><b>Animations</b><i>Non : effets plus calmes, moins de mouvement</i></span><em>{anim ? "Oui" : "Non"}</em></button>
+                {vibrationsPossibles() && <button className="kw-regl-ligne" role="switch" aria-checked={vib} onClick={() => { const v = !vib; setVib(v); ecrireVibrations(v); if (v) vibrer(15); }}><Picto nom="vibration" /><span><b>Vibrations</b><i>Un petit retour tactile quand tu réussis</i></span><em>{vib ? "Oui" : "Non"}</em></button>}
+              </div>
+              <div className="kw-regl-titre">Qualité de l&apos;image</div>
+              <div className="kw-profils" role="radiogroup" aria-label="Qualité de l'image">
+                {PROFILS.map((p) => (
+                  <button key={p.id} role="radio" aria-checked={profil === p.id} className={`kw-profil ${profil === p.id ? "on" : ""}`} onClick={() => { setProfil(p.id); ecrireProfil(p.id); }}>
+                    <b>{p.nom}</b><span>{p.txt}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="kw-regl-note">La qualité choisie s&apos;applique à la prochaine partie.</p>
+            </>) : panneau === "boutique" ? (<>
               <h2>Boutique</h2>
               <p><b>Réserve : {def.progression.monnaie()}</b></p>
               {def.progression.boutique().map((a) => (
                 <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left", padding: 10, margin: "8px 0", borderRadius: 14, background: "rgba(0,0,0,.08)" }}>
                   <span style={{ fontSize: 30 }}>{a.ic}</span>
                   <span style={{ flex: 1, fontSize: 14, lineHeight: 1.25 }}><b>{a.nom}</b> · niveau {a.niveau}/{a.max}<br />{a.txt}</span>
-                  {a.prix == null ? <span>✔</span> : <button className="btn" style={{ padding: "8px 14px", fontSize: 14 }} disabled={!a.peut} onClick={() => { def.progression!.acheter(a.id); rafraichir((x) => x + 1); }}>{a.prix} 🪙</button>}
+                  {a.prix == null ? <span aria-label="Acheté"><Picto nom="coche" /></span> : <button className="btn" style={{ padding: "8px 14px", fontSize: 14 }} disabled={!a.peut} onClick={() => { def.progression!.acheter(a.id); rafraichir((x) => x + 1); }}>{a.prix} 🪙</button>}
                 </div>
               ))}
             </>) : (() => { const c = def.progression!.carnet(); const n = c.pages.filter(Boolean).length; return (<>
@@ -239,11 +264,11 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               const faits = nums.filter((n) => (etoilesNiv[cleNiv(n)] || 0) > 0).length;
               return (
                 <div key={g.debut}>
-                  {def.groupes && <div className="kw-groupe-titre">{g.emoji} {g.nom} · {faits}/{nums.length}{faits === nums.length ? " ✔" : ""}</div>}
+                  {def.groupes && <div className="kw-groupe-titre">{g.emoji} {g.nom} · {faits}/{nums.length}{faits === nums.length ? " (complet)" : ""}</div>}
                   <div className="kw-grille">
                     {nums.map((n) => (
                       <button key={n} className={`kw-niv ${debloque(n) ? "" : "verrou"}`} disabled={!debloque(n)} onClick={() => jouer(n)}>
-                        <b>{debloque(n) ? n : "🔒"}</b>
+                        <b>{debloque(n) ? n : <Picto nom="verrou" taille={22} />}</b>
                         <span>{[1, 2, 3].map((k) => <i key={k} className={(etoilesNiv[cleNiv(n)] || 0) >= k ? "on" : ""}>★</i>)}</span>
                       </button>
                     ))}
