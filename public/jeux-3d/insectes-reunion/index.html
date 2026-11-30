@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Les insectes de La Réunion en 3D · Kwélafé Production</title>
+<link rel="stylesheet" href="../commun/kw-interface.css">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#9ccfe8; font-family:"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif; color:#16301f; -webkit-user-select:none; user-select:none; touch-action:none; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .carte { position:fixed; background:rgba(255,252,240,.88); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); border-radius:18px; box-shadow:0 6px 24px rgba(20,50,30,.22); }
+  #fiche { left:max(22px, env(safe-area-inset-left)); top:max(22px, env(safe-area-inset-top)); max-width:min(340px, 56vw); padding:12px 16px 14px; }
+  #fiche h1 { margin:0; font-size:21px; line-height:1.15; }
+  #fiche .latin { font-style:italic; opacity:.75; font-size:14px; margin-top:2px; }
+  #fiche .meta { font-size:13px; margin-top:6px; opacity:.85; }
+  #fiche p { margin:8px 0 0; font-size:14px; line-height:1.35; }
+  #fiche .etat { display:inline-block; margin-top:8px; padding:2px 9px; border-radius:10px; font-size:12px; background:#dcead0; }
+  #reglages { right:max(26px, env(safe-area-inset-right)); top:max(22px, env(safe-area-inset-top)); padding:12px 16px; width:190px; display:flex; flex-direction:column; gap:8px; }
+  #reglages label { font-size:13px; display:flex; flex-direction:column; gap:0; }
+  #reglages input[type=range] { width:100%; margin:0; accent-color:#2f7d45; }
+  .bt { appearance:none; border:2px solid #fff; background:#2f7d45; color:#fff; font:700 14px/1 inherit; font-family:inherit; border-radius:22px; padding:8px 14px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .bt.sec { background:#fff; color:#2f5a38; border-color:#cfe3c4; }
+  .bt.on { background:#e8b83a; color:#4a3000; border-color:#fff; }
+  .rang { display:flex; gap:8px; flex-wrap:wrap; }
+  #especes { left:50%; transform:translateX(-50%); bottom:max(26px, env(safe-area-inset-bottom)); padding:8px 12px; display:flex; gap:8px; max-width:calc(100vw - 80px); overflow-x:auto; scrollbar-width:none; }
+  #especes::-webkit-scrollbar { display:none; }
+  #especes .bt { flex:none; white-space:nowrap; background:#fff; color:#2f5a38; border-color:#cfe3c4; }
+  #especes .bt.on { background:#2f7d45; color:#fff; }
+  #pied { position:fixed; left:50%; transform:translateX(-50%); bottom:max(6px, env(safe-area-inset-bottom)); font-size:12px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); text-decoration:none; }
+  body.photo .carte, body.photo #pied { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fiche" class="carte"></div>
+<div id="reglages" class="carte">
+  <label>Vent <input id="vent" type="range" min="0" max="2" step="0.05" value="0.2"></label>
+  <label>Vitesse <input id="vitesse" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+  <div class="rang"><button class="bt" id="bPoser">Poser</button><button class="bt sec" id="bVoler">Envoler</button></div>
+  <div class="rang"><button class="bt sec" id="bFuir">Faire peur</button><button class="bt sec" id="bVar">Variante</button></div>
+  <div class="rang"><button class="bt sec" id="bEssaim">Essaim</button><button class="bt sec" id="bSuivi">Suivre</button></div>
+</div>
+<div id="especes" class="carte"></div>
+<a id="pied" href="https://kwelafeproduction.com">kwelafeproduction.com</a>
+
+<script src="../commun/kwelafe-fx.js"></script>
+<script src="../commun/kwelafe-fx-insectes3d.js"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const Q = new URLSearchParams(location.search);
+if (Q.has('photo')) document.body.classList.add('photo');
+
+/* ---------- scène ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('photo') });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#a9d4ea'); scene.fog = new THREE.Fog('#cfe8d4', 14, 60);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x5a7a40, 1.15));
+const soleil = new THREE.DirectionalLight(0xfff0d0, 3.0); soleil.castShadow = true; soleil.position.set(6, 10, 4);
+soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0003; soleil.shadow.normalBias = 0.01;
+soleil.shadow.camera.left = soleil.shadow.camera.bottom = -4; soleil.shadow.camera.right = soleil.shadow.camera.top = 4; soleil.shadow.camera.far = 40;
+scene.add(soleil); scene.add(soleil.target);
+
+/* sol en herbe peinte */
+function texSol() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#5f8f3e'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { g.strokeStyle = ['#4d7d31', '#74a54a', '#68983f', '#82b055'][i & 3]; g.globalAlpha = 0.55; g.lineWidth = 1.2; const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 5, y - 3 - Math.random() * 6); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 28); t.anisotropy = 8; return t;
+}
+const sol = new THREE.Mesh(new THREE.CircleGeometry(80, 48), new THREE.MeshStandardMaterial({ map: texSol(), roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+
+/* fleurs simples à butiner (hibiscus, bougainvillée, tournesol...) */
+const fleursPos = [];
+const COUL = ['#e0302a', '#f06aa6', '#f5c518', '#ffffff', '#c04ad8', '#ff8a2a'];
+function fleur(x, z, h, coul) {
+  const g = new THREE.Group();
+  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, h, 6), new THREE.MeshStandardMaterial({ color: '#3f7a2c', roughness: 0.8 })); tige.position.y = h / 2; tige.castShadow = true; g.add(tige);
+  const f = new THREE.Group(); f.position.y = h; g.add(f);
+  const mp = new THREE.MeshStandardMaterial({ color: coul, roughness: 0.55, side: THREE.DoubleSide });
+  for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), mp); p.scale.set(0.6, 1, 1); p.position.set(Math.cos(i / 6 * 6.283) * 0.13, 0, Math.sin(i / 6 * 6.283) * 0.13); p.rotation.set(-Math.PI / 2 + 0.2, 0, -i / 6 * 6.283 + Math.PI / 2, 'YXZ'); p.castShadow = true; f.add(p); p.lookAt(new THREE.Vector3(0, 0.05, 0).add(f.position).add(g.position)); p.rotation.x = -Math.PI / 2 + 0.25; }
+  const cœur = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: '#f2b705', roughness: 0.7 })); cœur.scale.y = 0.6; f.add(cœur);
+  g.position.set(x, 0, z); scene.add(g); fleursPos.push([x, h + 0.02, z]);
+}
+const grains = [[1.4, 0.8, 0.8, 0], [-1.6, 0.6, 1.0, 1], [0.4, -1.8, 0.7, 2], [-0.6, -1.0, 0.9, 3], [2.2, -1.2, 0.85, 4], [-2.4, -0.4, 0.75, 5], [1.0, 2.0, 0.95, 1], [-1.2, 2.1, 0.7, 0]];
+grains.forEach(g => fleur(g[0], g[1], g[2], COUL[g[3]]));
+
+/* ---------- KwFX et insectes ---------- */
+const fx = KwFX.init({ theme: 'fruits', public: 'enfant', mode: 'trankil', support: 'web', complement: true, sons: false });
+const ins = fx.insectes3d({ THREE, scene, qualite: Q.has('q') ? +Q.get('q') : 'auto', echelle: Q.has('echelle') ? +Q.get('echelle') : 0.1 });
+const especes = ins.especes();
+const ZONE = { centre: [0, 1.3, 0], rayon: 3.2 };
+let id = Q.get('e') || 'papillon', variante = Q.get('v') || null, courant = null, essaim = [], suivi = !Q.has('libre');
+
+const VARS = { papillon: ['phorbanta', 'phorbanta-f', 'monarque', 'citron', 'azur'], abeille: ['doree', 'noire'], sauterelle: ['verte', 'brune'], coccinelle: ['sept-points', 'sulphurea'] };
+function optionsDe(i, v) {
+  const o = {};
+  if (i === 'papillon') { const [vv, s] = (v || 'phorbanta').split('-'); o.variante = vv; o.sexe = s === 'f' ? 'f' : 'm'; }
+  else if (v) o.variante = v;
+  return o;
+}
+function viderEssaim() { essaim.forEach(a => a.liberer()); essaim = []; }
+function montrer() {
+  viderEssaim(); if (courant) courant.liberer();
+  const e = especes.find(x => x.id === id);
+  const terre = id === 'sauterelle' || id === 'coccinelle';
+  const o = Object.assign({ position: [0.3, terre ? 0 : 1.4, 0.3], zone: ZONE, fleurs: fleursPos, graine: +(Q.get('g') || 3) }, optionsDe(id, variante));
+  if (Q.has('pose')) o.pose = true;
+  courant = ins.creer(id, o);
+  document.querySelectorAll('#especes .bt').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  document.getElementById('fiche').innerHTML = `<h1>${e.nom}</h1><div class="latin">${e.latin}</div><div class="meta">${e.famille} · ${e.longueurCm} cm</div><p>${e.fiche}</p><span class="etat" id="etat"></span>`;
+  cam.d = Math.max(0.8, courant.BL * 7);
+}
+const barre = document.getElementById('especes');
+especes.forEach(e => { const b = document.createElement('button'); b.className = 'bt'; b.dataset.id = e.id; b.textContent = e.nom; b.onclick = () => { id = e.id; variante = null; montrer(); }; barre.appendChild(b); });
+document.getElementById('vent').oninput = ev => ins.vent(+ev.target.value);
+document.getElementById('vitesse').oninput = ev => { const v = +ev.target.value; [courant, ...essaim].forEach(a => a && a.regler({ vitesse: v })); };
+document.getElementById('bPoser').onclick = () => { const f = fleursPos[(Math.random() * fleursPos.length) | 0]; const terre = id === 'sauterelle' || id === 'coccinelle'; if (terre) courant.marcher([courant.p.x + 1, null, courant.p.z + 1]); else courant.aller(f, { poser: true }); };
+document.getElementById('bVoler').onclick = () => courant.envoler();
+document.getElementById('bFuir').onclick = () => { courant.fuir([courant.p.x + (Math.random() - 0.5), courant.p.y, courant.p.z + (Math.random() - 0.5)]); essaim.forEach(a => a.fuir(courant.position())); };
+document.getElementById('bVar').onclick = () => { const l = VARS[id]; if (!l) return; const i = Math.max(0, l.indexOf(variante || l[0])); variante = l[(i + 1) % l.length]; montrer(); };
+document.getElementById('bEssaim').onclick = () => { if (essaim.length) { viderEssaim(); return; } essaim = ins.essaim(id, id === 'moustique' || id === 'mouche' ? 12 : 8, { zone: ZONE, fleurs: fleursPos, graine: 9, variantes: VARS[id] ? VARS[id].map(v => optionsDe(id, v).variante) : null }); };
+document.getElementById('bSuivi').onclick = (ev) => { suivi = !suivi; ev.target.classList.toggle('on', suivi); };
+document.getElementById('bSuivi').classList.toggle('on', suivi);
+if (Q.has('vent')) { ins.vent(+Q.get('vent')); document.getElementById('vent').value = Q.get('vent'); }
+
+/* ---------- caméra orbitale ---------- */
+const cam = { az: Q.has('az') ? +Q.get('az') : 0.7, el: Q.has('el') ? +Q.get('el') : 0.25, d: 3, cible: new THREE.Vector3(0, 1.2, 0) };
+if (Q.has('d')) cam.dFixe = +Q.get('d');
+function placerCam() {
+  camera.position.set(cam.cible.x + Math.sin(cam.az) * Math.cos(cam.el) * cam.d, cam.cible.y + Math.sin(cam.el) * cam.d, cam.cible.z + Math.cos(cam.az) * Math.cos(cam.el) * cam.d);
+  camera.lookAt(cam.cible);
+}
+const pts = new Map(); let dist0 = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+canvas.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 1) { cam.az -= (e.clientX - p.x) * 0.006; cam.el = Math.max(-0.05, Math.min(1.4, cam.el + (e.clientY - p.y) * 0.005)); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (dist0) cam.d = Math.max(0.3, Math.min(30, cam.d * dist0 / d)); dist0 = d; }
+});
+/* un simple toucher près de l'insecte lui fait peur */
+const fin = e => { const p = pts.get(e.pointerId); if (p && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6 && courant) { const v = new THREE.Vector3(courant.p.x, courant.p.y, courant.p.z).project(camera), sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight; if (Math.hypot(sx - e.clientX, sy - e.clientY) < 90) document.getElementById('bFuir').click(); } pts.delete(e.pointerId); dist0 = 0; };
+canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin);
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(0.3, Math.min(30, cam.d * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+/* ---------- boucle ---------- */
+function taille() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', taille); taille();
+let t0 = performance.now(), figer = Q.has('fige'), horloge = 0;
+window.__avancer = (s, pas) => { pas = pas || 1 / 60; for (let t = 0; t < s; t += pas) { ins.maj(pas); } };
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+  if (!figer) ins.maj(dt);
+  if (courant) {
+    if (suivi) { const k = 1 - Math.exp(-4 * dt); cam.cible.x += (courant.p.x - cam.cible.x) * k; cam.cible.y += (courant.p.y - cam.cible.y) * k; cam.cible.z += (courant.p.z - cam.cible.z) * k; }
+    if (cam.dFixe) cam.d = cam.dFixe;
+    soleil.target.position.set(courant.p.x, 0, courant.p.z); soleil.position.set(courant.p.x + 6, 10, courant.p.z + 4);
+    const el = document.getElementById('etat'); if (el) el.textContent = { vol: 'En vol', pose: 'Posé', marche: 'Marche', saut: 'Saute', atterrissage: "Se pose", decollage: "S'envole" }[courant.etatCourant()] || courant.etatCourant();
+  }
+  placerCam(); renderer.render(scene, camera);
+});
+window.__cam = (a, e, d) => { cam.az = a; cam.el = e; cam.dFixe = d; cam.d = d; if (courant) { cam.cible.set(courant.p.x, courant.p.y, courant.p.z); } };
+window.__ins = ins; window.__courant = () => courant; window.__montrer = (i, v) => { id = i; variante = v || null; montrer(); };
+montrer();
+window.__pret = true;
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.7 Plant péi
+ * KwFX — Directeur d'effets Kwélafé  v4.8 Papiyon
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -149,7 +149,13 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
- *   KwFX.version vaut '4.7'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *   KwFX.version vaut '4.8'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *
+ * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
+ *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
+ *   const a = ins.creer('papillon', { variante: 'phorbanta', sexe: 'm', position: [0, 1.5, 0], zone: { centre: [0, 1.5, 0], rayon: 4 }, fleurs: [[x, y, z]] }) ; ins.essaim('abeille', 8, { zone }) ; ins.maj(dt) dans la boucle de rendu
+ *   a.errer(zone) ; a.aller([x, y, z], { poser: true }) ; a.poser([x, y, z]) ; a.envoler() ; a.marcher([x, y, z]) ; a.sauter([x, y, z]) ; a.fuir([x, y, z]) ; a.autonome(false) ; a.position() ; a.liberer() ; ins.vent(0.6) ; ins.liberer()
+ *   Mouvements naturels : vol rebondissant ou planant du papillon, stationnaire de l'abeille, saccades de la mouche, marche en tripode, saut de la sauterelle, élytres de la coccinelle, toilette, atterrissage et décollage.
  *
  * Nouveautés v4.7 « Plant péi » (la flore de La Réunion en 3D, module kwelafe-fx-flore3d.js à charger après le moteur) :
  *   const flore = fx.flore3d({ THREE, scene, qualite: 'auto' }) ; flore.especes()        // 15 espèces : letchi, manguier, tamarin des Hauts, flamboyant, palmiste rouge, latanier rouge, cocotier, vacoa, fanjan, bananier, canne à sucre, choca, anthurium, vanille, géranium rosat
@@ -6190,7 +6196,7 @@
    * 8. API PUBLIQUE
    * ==================================================================== */
   var KwFX = {
-    version: '4.7', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.8', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6616,6 +6622,20 @@
     var flore = M.creer(this, o || {});
     this._vie.restore(function () { flore.liberer(); });
     return flore;
+  };
+
+  /* ======================================================================
+   * v4.8 « Papiyon » : les insectes de La Réunion en 3D
+   * Le module est dans kwelafe-fx-insectes3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.insectes3d({ THREE, scene, qualite }) : papillons, abeilles, guêpes, sauterelles, mouches, moustiques et coccinelles
+   *   fabriqués par le code, avec vol, marche, saut et toilette naturels. Voir l'en-tête de kwelafe-fx-insectes3d.js.
+   * ====================================================================== */
+  Directeur.prototype.insectes3d = function (o) {
+    var M = global.KwFX_INSECTES3D;
+    if (!M) throw new Error('KwFX.insectes3d : chargez kwelafe-fx-insectes3d.js après kwelafe-fx.js');
+    var ins = M.creer(this, o || {});
+    this._vie.restore(function () { ins.liberer(); });
+    return ins;
   };
 
   /* ======================================================================
