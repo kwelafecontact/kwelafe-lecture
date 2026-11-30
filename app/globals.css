@@ -2353,6 +2353,7 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .arcade-marque{display:flex;align-items:center;gap:10px;margin:2px 0 16px}
 .arcade-marque img{border-radius:50%;background:#ffc400}
 .arcade-marque b{font-size:20px;letter-spacing:.01em}
+.arcade-reglages{margin-left:auto;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font-weight:700;font-size:14px;text-decoration:none}
 .vedettes{scroll-padding:0 20px;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 10px;scrollbar-width:none}
 .vedettes::-webkit-scrollbar,.arcade-rangee::-webkit-scrollbar,.galerie::-webkit-scrollbar{display:none}
 .vedette{flex:0 0 min(90%,760px);aspect-ratio:16/9;border-radius:26px;overflow:hidden;position:relative;scroll-snap-align:center;display:block;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45)}
