@@ -85,17 +85,16 @@ export default async function AccueilStudio() {
                         <Ico n={ICO_JEU[j.id.replace("3d:", "")] || "jeux"} t={76} className="jeu-ico" />
                       )}
                     </div>
-                    {!acces && <span className="jeu-cadenas" aria-hidden><Ico n="cadenas" t={17} /></span>}
                     <div className="jeu-infos">
                       <h3>{j.titre}</h3>
                       <p className="texte-doux">{j.accroche}</p>
-                      <span className={"jeu-etiquette" + (acces ? "" : " verrou")}>{acces ? "Jouer" : "2,99 € par mois"}</span>
+                      <span className="jeu-etiquette">Jouer</span>
                     </div>
                   </>
                 );
                 return acces
                   ? <Link key={j.id} href={j.lien} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>
-                  : <a key={j.id} href={config.studioAbonnementUrl} className="jeu-carte inactive" aria-label={`${j.titre}, réservé aux abonnés Studio`}>{contenu}</a>;
+                  : <a key={j.id} href={config.studioAbonnementUrl} className="jeu-carte" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</a>;
               })}
             </div></Carrousel>
           </section>
