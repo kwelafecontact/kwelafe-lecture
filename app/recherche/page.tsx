@@ -25,7 +25,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
   const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
     href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
   }));
-  const pourBarre = livres.map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
+  const pourBarre = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
 
   const trouves = t.length >= 2
     ? sansDoublon(livres.filter((l) => normal(`${l.titre} ${l.resume || ""}`).includes(t)), acces)

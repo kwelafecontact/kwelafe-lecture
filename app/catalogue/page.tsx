@@ -25,7 +25,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
     livre: leger(l), acces: !!acces.get(l.id), pourcentage: prog.get(l.id)?.pourcentage || 0, termine: !!prog.get(l.id)?.termine, favori: favoris.has(l.id),
   }));
   const f = (["epub", "pdf", "interactif"].includes(format || "") ? format : "tous") as Format | "tous";
-  const pourRecherche = livres.map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
+  const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
   const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
     href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
   }));

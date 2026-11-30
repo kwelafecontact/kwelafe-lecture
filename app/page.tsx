@@ -105,7 +105,7 @@ export default async function Accueil() {
   }
 
   // Recherche : la liste légère des livres et des jeux ouverts, pour chercher sans aller-retour.
-  const pourRecherche = livres.map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
+  const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
   const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
     href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
   }));
