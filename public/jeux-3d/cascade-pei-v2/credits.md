@@ -18,3 +18,8 @@
 
 Aucune voix, aucun son synthétisé par le code. Aucun personnage, logo ou nom de marque tiers.
 Vigilance PI : le nom « Bazar Krush » ressemblait à « Candy Crush » (risque de confusion et de parasitisme) ; le jeu s'appelle désormais « Cascade Péi ». Mécanique « aligne 3 » générique ; identité propre (fruits péi, gonis, pétards, rythme kayamb, étal, carnet).
+
+## Version premium (nov. 2026)
+- Fruits (letchi, mangue, grenadine, citron galet, banane, ananas Victoria) : rendus 3D générés pour Kwélafé avec ElevenLabs (Seedream 5.5), fond transparent, usage commercial.
+- Sons ajoutés (pop juteux, naissance brillante, éclair de cristal, whoosh, caillou, pluie, arpège de combo) : ElevenLabs Sound Effects v3, aucune voix. Tonnerre, volcan, vent et oiseau : pack KwFX.
+- Météo, décor vivant, lumières et effets : moteur KwFX (Kwélafé).
