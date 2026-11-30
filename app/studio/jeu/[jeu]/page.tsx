@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
-import { ficheStudio, imageStudio } from "@/lib/studio-fiches";
+import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
 import { jeuStudio, categoriesDe, type JeuStudio } from "@/lib/studio-jeu";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +19,9 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
   const session = await lireSession();
   const admin = !!session?.admin;
   const j = jeuStudio(jeu, admin);
-  const f = ficheStudio(jeu);
-  if (!j || !f) notFound();
+  if (!j) notFound();
+  const f = ficheStudio(jeu) ?? ficheParDefaut(j.id, j.troisD, j.accroche);
+  const captures = aCaptures(j.id);
   let acces = false;
   if (session) {
     if (admin || config.demo) acces = true;
@@ -37,9 +38,9 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
 
   return (
     <main className="page arcade fiche-jeu">
-      <div className="fiche-hero">
+      <div className="fiche-hero" style={j.image ? undefined : { background: j.fond }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageStudio(j.id, f.vedette)} alt="" width={1280} height={720} />
+        {j.image && <img src={j.image} alt="" width={1280} height={720} />}
         <Link href="/studio" className="fiche-retour">‹ Studio</Link>
       </div>
 
@@ -57,8 +58,8 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
         </div>
       </div>
 
-      <h2 className="fiche-titre">En images</h2>
-      <div className="galerie">
+      {captures && <h2 className="fiche-titre">En images</h2>}
+      {captures && <div className="galerie">
         {([1, 2, 3] as const).map((n) => (
           <figure key={n}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -66,23 +67,25 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
             <figcaption>{f.legendes[n - 1]}</figcaption>
           </figure>
         ))}
-      </div>
+      </div>}
 
       <div className="fiche-colonnes">
         <section>
           <h2 className="fiche-titre">À propos</h2>
           <p className="fiche-texte">{f.intro}</p>
         </section>
-        <section>
-          <h2 className="fiche-titre">Comment on joue</h2>
-          <ol className="fiche-regles">
-            {f.regles.map((r, i) => <li key={i}><span>{i + 1}</span><p>{r}</p></li>)}
-          </ol>
-        </section>
+        {f.regles.length > 0 && (
+          <section>
+            <h2 className="fiche-titre">Comment on joue</h2>
+            <ol className="fiche-regles">
+              {f.regles.map((r, i) => <li key={i}><span>{i + 1}</span><p>{r}</p></li>)}
+            </ol>
+          </section>
+        )}
       </div>
 
       <section className="fiche-infos">
-        <div><small>Ambiances</small><p>{f.modes}</p></div>
+        {captures && <div><small>Ambiances</small><p>{f.modes}</p></div>}
         <div><small>Se joue</small><p>Au doigt ou à la souris, sur téléphone, tablette et ordinateur.</p></div>
         <div><small>Catégories</small><p>{cats.map((c) => c.titre).join(", ")}</p></div>
       </section>
@@ -93,9 +96,9 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
           <div className="arcade-rangee">
             {voisins.map((v) => (
               <Link key={v.id} href={`/studio/jeu/${v.id}`} className="carte-arcade">
-                <div className="carte-arcade-img">
+                <div className="carte-arcade-img" style={v.image ? undefined : { background: v.fond }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={v.image} alt="" width={640} height={400} loading="lazy" />
+                  {v.image && <img src={v.image} alt="" width={640} height={400} loading="lazy" />}
                 </div>
                 <h3>{v.titre}</h3>
                 <p>{v.accroche}</p>

@@ -73,3 +73,10 @@ export const FICHES_STUDIO: FicheStudio[] = [
 
 export const ficheStudio = (id: string) => FICHES_STUDIO.find((f) => f.id === id.replace("3d:", ""));
 export const imageStudio = (id: string, n: 1 | 2 | 3) => `/studio/jeux/${id.replace("3d:", "")}-${n}.webp`;
+
+/** Fiche provisoire d'un jeu ajouté à Studio sans fiche rédigée : il apparaît quand même, avec sa vignette. */
+export const ficheParDefaut = (id: string, troisD: boolean, accroche: string): FicheStudio => ({
+  id, troisD, intro: accroche, regles: [], modes: "Voir dans le jeu", vedette: 1,
+  legendes: ["", "", ""],
+});
+export const aCaptures = (id: string) => FICHES_STUDIO.some((f) => f.id === id);

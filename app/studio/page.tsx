@@ -35,8 +35,10 @@ export default async function AccueilStudio() {
       <div className="vedettes" aria-label="À la une">
         {vedettes.map((j) => (
           <Link key={j.id} href={`/studio/jeu/${j.id}`} className="vedette">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={j.image} alt="" width={1280} height={720} />
+            {j.image
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={j.image} alt="" width={1280} height={720} />
+              : <div className="arcade-fond" style={{ background: j.fond }} />}
             <div className="vedette-texte">
               <small>À la une</small>
               <h2>{j.titre}</h2>
@@ -72,9 +74,9 @@ export default async function AccueilStudio() {
             <div className="arcade-rangee">
               {jeux.map((j) => (
                 <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
-                  <div className="carte-arcade-img">
+                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={j.image} alt="" width={640} height={400} loading="lazy" />
+                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
                   </div>
                   <h3>{j.titre}</h3>
                   <p>{j.accroche}</p>
