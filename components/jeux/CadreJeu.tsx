@@ -190,8 +190,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               <div className="kw-progression">
                 <p className="kw-defi">🎯 {def.progression.defi()}</p>
                 <div className="kk-boutons">
-                  <button className="btn secondaire" onClick={() => setPanneau("boutique")}>🧺 Boutique · {def.progression.monnaie()}</button>
-                  <button className="btn secondaire" onClick={() => setPanneau("carnet")}>📖 Carnet</button>
+                  {def.progression.boutique().length > 0 && <button className="btn secondaire" onClick={() => setPanneau("boutique")}>🧺 Boutique · {def.progression.monnaie()}</button>}
+                  <button className="btn secondaire" onClick={() => setPanneau("carnet")}>📖 {def.progression.nomCarnet || "Carnet"}</button>
                 </div>
               </div>
             )}
@@ -214,7 +214,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               ))}
             </>) : (() => { const c = def.progression!.carnet(); const n = c.pages.filter(Boolean).length; return (<>
               <h2>{c.titre}</h2>
-              <p><b>{n}/{c.total}</b> pages découvertes. Une nouvelle page à chaque partie !</p>
+              {def.progression!.texteCarnet ? <p><b>{def.progression!.texteCarnet(n, c.total)}</b></p> : <p><b>{n}/{c.total}</b> pages découvertes. Une nouvelle page à chaque partie !</p>}
               {c.pages.map((t, i) => <div key={i} style={{ textAlign: "left", fontSize: 14, padding: "8px 10px", margin: "6px 0", borderRadius: 12, background: "rgba(0,0,0,.07)", opacity: t ? 1 : 0.45 }}>{t ? "🍃 " + t : "🔒 Page à découvrir"}</div>)}
             </>); })()}
             <div className="kk-boutons"><button className="btn" onClick={() => setPanneau(null)}>Fermer</button></div>
