@@ -67,8 +67,8 @@ function dessinerJeton(i, support, oiseau) {
   c.clearRect(0, 0, W, W);
   if (support) c.drawImage(support, 0, 0, W, W);
   else { c.fillStyle = '#e9d9b8'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); }
-  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.375, 0, 7); c.clip();
-  c.globalAlpha = 0.5; c.fillStyle = o.fond; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
+  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.4, 0, 7); c.clip();
+  c.globalAlpha = 0.28; c.fillStyle = '#fff6e2'; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
   if (oiseau) {
     const k = Math.min(W * 0.84 / oiseau.width, W * 0.84 / oiseau.height);
     const w = oiseau.width * k, h = oiseau.height * k;
@@ -181,13 +181,13 @@ function genererPuzzle(indices) {
 
 // ---------- Partie ----------
 let niveau = stock.lire('zoizo-niveau', 1), sol, grille, jetons, choix = null, erreurs, indicesRestants, chrono, fini;
-const geoJeton = new THREE.CylinderGeometry(CASE * 0.42, CASE * 0.42, 0.12, 40);
+const geoJeton = new THREE.CylinderGeometry(CASE * 0.36, CASE * 0.36, 0.12, 40);
 const compter = v => grille.flat().filter(x => x === v).length;
 function poserJeton(c, r, v, donne) {
   const g = new THREE.Group();
   const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0x9a7a52 : 0xc98f55, roughness: 0.55, clearcoat: 0.5 }));
   g.add(base);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.4, 40), new THREE.MeshStandardMaterial({ map: textures[v], roughness: 0.6 }));
+  const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.42, 40), new THREE.MeshBasicMaterial({ map: textures[v], toneMapped: false, transparent: true, alphaTest: 0.05 }));
   face.rotation.x = -Math.PI / 2; face.position.y = 0.061; g.add(face);
   g.position.copy(posCase(c, r)); g.position.y = 0.2;
   g.userData.valeur = v;
