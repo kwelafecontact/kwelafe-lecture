@@ -16,11 +16,13 @@ export const metadata: Metadata = {
   manifest: config.studio ? "/manifest-studio.webmanifest" : "/manifest.webmanifest",
   appleWebApp: { capable: true, title: config.studio ? "Studio" : "Kwélafé", statusBarStyle: "default" },
   applicationName: NOM,
-  icons: { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
+  icons: config.studio
+    ? { icon: "/studio/favicon.png?v=1", shortcut: "/studio/favicon.png?v=1", apple: "/studio/icone-180.png?v=1" }
+    : { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
 };
 
 export const viewport: Viewport = {
-  themeColor: config.studio ? "#1e6ec8" : "#c8361d",
+  themeColor: config.studio ? "#ffc400" : "#c8361d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -37,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&display=swap"
         />
       </head>
-      <body>
+      <body className={config.studio ? "mode-studio" : undefined}>
         <AppliquerReglages />
         <RetourGlobal />
         {children}
