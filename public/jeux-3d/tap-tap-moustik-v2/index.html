@@ -137,6 +137,7 @@
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
 <script src="../commun/pixi.min.js"></script>
+<script src="../commun/kw-pont-fx.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -339,6 +340,7 @@ const son = {
   etoile: () => jouer('etoile', 0.7),
   gong: () => jouer('gong', 0.9),
 };
+KwPontFx.lier(son, { tape: 'bonne', oups: 'erreur', pique: 'erreur', vide: 'bonne', niveau: 'niveau', etoile: 'bonus', gong: 'presque' });
 function majBoutonSon() {
   $('btnSon').innerHTML = sonCoupe
     ? '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -417,6 +419,7 @@ function finPartie() {
   if (calme) { S.etoiles = (S.etoiles || 0) + etoilesC; }
   else if (score > (S.recordD || 0) && score > 0) { S.recordD = score; record = score; nouveau = true; }
   sauveS();
+  KwPontFx.ev(calme || ecrases >= 8 ? 'victoire' : 'defaite');
   $('titreFin').textContent = calme ? 'Quel beau jardin tranquille' : 'Les moustiques ont gagné cette fois';
   $('scoreFin').textContent = calme ? '★ ' + etoilesC : score;
   $('recordFin').textContent = calme ? 'Conseils du carnet : ' + nbConseils() + ' / ' + CONSEILS.length : 'Record : ' + (S.recordD || 0);
