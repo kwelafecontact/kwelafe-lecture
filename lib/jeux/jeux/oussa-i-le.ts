@@ -17,12 +17,16 @@ function km(a: [number, number], b: [number, number]) {
 }
 const NIVEAUX_CHAUD: [number, string, string][] = [[6, "Brûlant !", "#ff3a1a"], [12, "Chaud", "#ff8a1a"], [20, "Tiède", "#ffd23a"], [30, "Froid", "#6ac8ff"], [999, "Glacé…", "#3a7aff"]];
 
-type Touche = { lat: number; lon: number; d: number; t: number };
+type Touche = { lat: number; lon: number; d: number; t: number; cap: number };
+type Zone = { lat: number; lon: number; r: number };
+// Rayon (en km) du cercle « c'est dans cette zone » après chaque essai raté : il se resserre à chaque fois.
+const RAYONS_ZONE = [22, 14, 9, 6, 4.5, 4.5];
+const KM_PAR_DEGRE = 111.32;
 
 class Oussa implements Jeu {
   L: number; H: number;
   lieux: (typeof D.lieux)[number][]; i = 0;
-  touches: Touche[] = []; etat: "cherche" | "trouve" | "rate" = "cherche";
+  touches: Touche[] = []; zone: Zone | null = null; aff: Zone | null = null; zoneT = 0; etat: "cherche" | "trouve" | "rate" = "cherche";
   carte = { x: 0, y: 0, w: 0, h: 0 };
   score = 0; trouves = 0; essaisTotal = 0; fini = false; temps = 0;
   suite: Bouton = { x: 0, y: 0, w: 200, h: 54, texte: "Continuer", actif: true, appui: 0, couleur: "#2e8a4a" };
@@ -43,6 +47,13 @@ class Oussa implements Jeu {
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
   vers(lat: number, lon: number) { const c = this.carte; return [c.x + ((lon - B.lonMin) / (B.lonMax - B.lonMin)) * c.w, c.y + ((B.latMax - lat) / (B.latMax - B.latMin)) * c.h] as const; }
   depuis(x: number, y: number) { const c = this.carte; return [B.latMax - ((y - c.y) / c.h) * (B.latMax - B.latMin), B.lonMin + ((x - c.x) / c.w) * (B.lonMax - B.lonMin)] as const; }
+  get pxParKm() { return this.carte.w / ((B.lonMax - B.lonMin) * KM_PAR_DEGRE * KX); }
+  /** Cercle qui contient toujours le lieu, mais jamais centré dessus : le centre bouge un peu à chaque essai. */
+  nouvelleZone(k: number): Zone {
+    const r = RAYONS_ZONE[Math.min(k, RAYONS_ZONE.length - 1)], off = r * 0.4, a = this.c.rnd() * Math.PI * 2;
+    const l = this.lieu;
+    return { lat: l.lat + (Math.sin(a) * off) / KM_PAR_DEGRE, lon: l.lon + (Math.cos(a) * off) / (KM_PAR_DEGRE * Math.cos((l.lat * Math.PI) / 180)), r };
+  }
   down(x: number, y: number) {
     if (this.fini) return;
     if (this.etat !== "cherche") { if (dans(x, y, this.suite)) { this.suite.appui = 1; this.suivant(); } return; }
@@ -50,7 +61,9 @@ class Oussa implements Jeu {
     if (x < c.x - 10 || x > c.x + c.w + 10 || y < c.y - 10 || y > c.y + c.h + 10) return;
     const [lat, lon] = this.depuis(x, y);
     const d = km([lat, lon], [this.lieu.lat, this.lieu.lon]);
-    this.touches.push({ lat, lon, d, t: 0 });
+    // cap : direction du lieu vue depuis la touche, sur l'écran (0 = vers la droite)
+    const [tx, ty] = this.vers(this.lieu.lat, this.lieu.lon), [ux, uy] = this.vers(lat, lon);
+    this.touches.push({ lat, lon, d, t: 0, cap: Math.atan2(ty - uy, tx - ux) });
     if (d <= TROUVE_KM) {
       this.etat = "trouve"; this.trouves++; this.essaisTotal += this.touches.length;
       const gain = 100 + (ESSAIS - this.touches.length) * 30; this.score += gain;
@@ -61,13 +74,16 @@ class Oussa implements Jeu {
       const [px, py] = this.vers(lat, lon);
       this.c.fx.texte(n[1], px, py - 24, n[2], 22);
       d < 12 ? this.c.sons.bon() : this.c.sons.clic();
+      this.zone = this.nouvelleZone(this.touches.length - 1);
+      if (!this.aff) this.aff = { lat, lon, r: 40 };   // le premier cercle part de la touche et se resserre
+      this.zoneT = 0;
       if (this.touches.length >= ESSAIS) { this.etat = "rate"; this.essaisTotal += ESSAIS + 2; this.c.sons.mauvais(); }
     }
     this.hud();
   }
   up() { this.suite.appui = 0; }
   suivant() {
-    this.i++; this.touches = []; this.etat = "cherche";
+    this.i++; this.touches = []; this.zone = this.aff = null; this.etat = "cherche";
     if (this.i >= this.lieux.length) {
       this.fini = true;
       const moy = this.essaisTotal / this.lieux.length;
@@ -77,7 +93,11 @@ class Oussa implements Jeu {
     }
     this.hud();
   }
-  maj(dt: number) { this.temps += dt; for (const t of this.touches) t.t += dt; }
+  maj(dt: number) {
+    this.temps += dt; this.zoneT += dt; for (const t of this.touches) t.t += dt;
+    // le cercle affiché glisse doucement vers sa nouvelle position et son nouveau rayon
+    if (this.zone && this.aff) { const k = 1 - Math.exp(-5 * dt); this.aff.lat += (this.zone.lat - this.aff.lat) * k; this.aff.lon += (this.zone.lon - this.aff.lon) * k; this.aff.r += (this.zone.r - this.aff.r) * k; }
+  }
   ile(ctx: CanvasRenderingContext2D) {
     const pts = COTE.map((p) => this.vers(p[0], p[1]));
     ctx.beginPath();
@@ -107,6 +127,30 @@ class Oussa implements Jeu {
     }
     ctx.restore();
     ctx.strokeStyle = "rgba(255,255,240,0.8)"; ctx.lineWidth = 3; this.ile(ctx); ctx.stroke();
+    // cercle « c'est dans cette zone » (visible tant qu'on cherche)
+    if (this.etat === "cherche" && this.aff) {
+      const [zx, zy] = this.vers(this.aff.lat, this.aff.lon), zr = Math.max(8, this.aff.r * this.pxParKm), pulse = 0.5 + 0.5 * Math.sin(this.temps * 3);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(zx, zy, zr, 0, 7);
+      ctx.fillStyle = `rgba(255,255,255,${0.10 + 0.05 * pulse})`; ctx.fill();
+      ctx.shadowColor = "rgba(255,240,160,0.9)"; ctx.shadowBlur = 10 + 8 * pulse;
+      ctx.strokeStyle = "rgba(255,246,190,0.95)"; ctx.lineWidth = 3; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -this.temps * 12; ctx.stroke();
+      ctx.restore();
+    }
+    // flèches de direction (aide du mode « Mi vé zoué trankil »)
+    if (this.c.mode !== "probleme") {
+      this.touches.forEach((t, k) => {
+        if (t.d <= TROUVE_KM) return;
+        const [x, y] = this.vers(t.lat, t.lon), recent = k === this.touches.length - 1 && this.etat === "cherche";
+        const n = NIVEAUX_CHAUD.find((v) => t.d < v[0])!, pop = Math.min(1, t.t * 5), len = (recent ? 34 : 24) * pop, a0 = 14;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t.cap); ctx.globalAlpha = recent ? 1 : 0.5;
+        ctx.strokeStyle = "rgba(40,20,10,0.85)"; ctx.fillStyle = n[2]; ctx.lineJoin = ctx.lineCap = "round"; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(a0, 0); ctx.lineTo(a0 + len, 0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(a0 + len + 10, 0); ctx.lineTo(a0 + len - 4, -9); ctx.lineTo(a0 + len - 4, 9); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.strokeStyle = n[2]; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(a0, 0); ctx.lineTo(a0 + len, 0); ctx.stroke();
+        ctx.restore();
+      });
+    }
     // touches
     for (const t of this.touches) {
       const [x, y] = this.vers(t.lat, t.lon), n = NIVEAUX_CHAUD.find((v) => t.d < v[0])!;
@@ -133,7 +177,7 @@ const def: DefJeu = {
   id: "oussa-i-le",
   titre: "Oussa i lé ?",
   accroche: "Retrouve les lieux de La Réunion sur la carte, en chaud ou froid.",
-  regles: ["Lis l'indice, puis touche la carte là où tu penses trouver le lieu.", "Brûlant, chaud, tiède, froid, glacé : la carte te guide.", "Chaque essai raté te donne un nouvel indice. Six essais par lieu.", "Cinq lieux par niveau : moins tu fais d'essais, plus tu gagnes."],
+  regles: ["Lis l'indice, puis touche la carte là où tu penses trouver le lieu.", "Brûlant, chaud, tiède, froid, glacé : la couleur te dit si tu es près.", "Une flèche te montre la direction, et un cercle doré se resserre autour du lieu à chaque essai raté. Six essais par lieu.", "Cinq lieux par niveau : moins tu fais d'essais, plus tu gagnes."],
   niveaux: Math.ceil(D.lieux.length / PAR_NIVEAU),
   theme: THEMES.lagon,
   creer: (c, n) => new Oussa(c, n),
