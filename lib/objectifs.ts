@@ -200,8 +200,8 @@ export const GAIN_COMMUNE_TOUR = GAIN_COMMUNE;
 // ------------------------------------------------------------------ Les Gardiens de l'île : album et médailles
 // Le jeu envoie dans ses données l'album (animaux découverts) et l'avancement des habitats (bonnes réponses, 15 = médaille).
 // Le serveur garde l'union des albums et le meilleur de chaque habitat, et ne paie que ce qui est nouveau :
-// 1 letchi précieux par nouvelle page, 10 par médaille d'habitat, 20 une seule fois à l'album complet (109 au total, une fois par compte).
-export const ANIMAUX_GARDIENS = ["tuittuit", "papang", "barau", "tektek", "zoizoblan", "zoizover", "merlepei", "zoizolavierz", "manapany", "geckohauts", "molosse", "papiyon", "payanke", "bishik", "tortivert", "baleine", "martin", "merlemaurice", "agame", "tang", "rat", "shatmaron", "achatine", "geckomada", "kouleuv", "endormi", "cerf", "moino", "cardinal"];
+// 1 letchi précieux par nouvelle page, 10 par médaille d'habitat, 20 une seule fois à l'album complet (121 au total avec 41 animaux et 6 habitats, une fois par compte).
+export const ANIMAUX_GARDIENS = ["tuittuit", "papang", "barau", "tektek", "zoizoblan", "zoizover", "merlepei", "zoizolavierz", "manapany", "geckohauts", "molosse", "papiyon", "payanke", "bishik", "tortivert", "baleine", "martin", "merlemaurice", "agame", "tang", "rat", "shatmaron", "achatine", "geckomada", "kouleuv", "endormi", "cerf", "moino", "cardinal", "pouledeau", "chevrette", "zanguille", "cabot", "puffin", "dauphin", "tortimbriquee", "requin", "zourite", "murene", "perroquet", "oursin"];
 export const HABITATS_GARDIENS = ["belouve", "lagon", "falaise", "riviere", "volcan", "cirques"];
 export const OBJ_HABITAT_GARDIENS = 15;
 export const GAIN_PAGE_ALBUM = 1;
