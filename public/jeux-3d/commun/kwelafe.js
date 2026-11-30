@@ -664,3 +664,47 @@ export function etoilesPour(valeur, seuil2, seuil3, inverse = false) {
 export const hasard = (a, b) => a + Math.random() * (b - a);
 export const choisir = t => t[Math.floor(Math.random() * t.length)];
 export function melanger(t) { for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; }
+
+// ---------------------------------------------------------------------
+// 9. Pont KwFX pour les jeux qui n'ont pas leur propre moteur d'effets
+// Si la page n'a pas chargé KwFX elle-même, on le charge ici (un seul fichier commun) et les sons
+// de la bibliothèque (succès, victoire, erreur, combo, pièce) et les écrans de fin déclenchent
+// les effets KwFX. Les sons restent ceux du jeu : KwFX ne rejoue aucun son (sons: false).
+// ---------------------------------------------------------------------
+(function pontFx() {
+  if (window.KwFX || new URLSearchParams(location.search).has('nofx')) return;
+  let directeur = null, essaye = false;
+  const file = [];
+  function charger() {
+    if (essaye) return; essaye = true;
+    const s = document.createElement('script');
+    s.src = new URL('./kwelafe-fx.js?v=45', import.meta.url).href; s.async = true;
+    s.onload = () => {
+      try {
+        directeur = window.KwFX.init({ theme: 'reunion', public: 'enfant', mode: 'trankil', support: 'web', sons: false, complement: false, messages: true, dprMax: 1.5 });
+        file.splice(0).forEach(([t, d]) => ev(t, d));
+      } catch (e) { directeur = null; }
+    };
+    document.head.appendChild(s);
+  }
+  function ev(type, d) {
+    if (!directeur) { if (file.length < 5) file.push([type, d]); return; }
+    try { directeur.evenement(type, d || {}); } catch (e) { /* un effet raté ne bloque jamais le jeu */ }
+  }
+  window.addEventListener('pointerdown', charger, { once: true, capture: true });
+  setTimeout(charger, 1500);
+  const lier = (objet, nom, type, donnees) => {
+    const f = objet[nom]; if (typeof f !== 'function') return;
+    objet[nom] = function (...a) { const r = f.apply(this, a); ev(type, donnees ? donnees(...a) : undefined); return r; };
+  };
+  lier(son, 'succes', 'bonne');
+  lier(son, 'victoire', 'victoire');
+  lier(son, 'erreur', 'erreur');
+  lier(son, 'combo', 'combo', n => ({ n: Math.max(2, Math.min(6, n | 0)) }));
+  lier(son, 'piece', 'bonus');
+  const ecran = ui.ecran;
+  ui.ecran = function (o) {
+    if (o && o.etoiles === 0) setTimeout(() => ev('defaite'), 500);   // la victoire est déjà fêtée par son.victoire()
+    return ecran.call(this, o);
+  };
+})();
