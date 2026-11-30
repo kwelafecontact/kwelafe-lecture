@@ -196,6 +196,59 @@ export const COMMUNES: Commune[] = [
 export const seuilCommune = (i: number) => 3 + 4 * i;
 export const GAIN_ETOILE_2D = 3;
 export const GAIN_COMMUNE_TOUR = GAIN_COMMUNE;
+
+// ------------------------------------------------------------------ Les Gardiens de l'île : album et médailles
+// Le jeu envoie dans ses données l'album (animaux découverts) et l'avancement des habitats (bonnes réponses, 15 = médaille).
+// Le serveur garde l'union des albums et le meilleur de chaque habitat, et ne paie que ce qui est nouveau :
+// 1 letchi précieux par nouvelle page, 10 par médaille d'habitat, 20 une seule fois à l'album complet (109 au total, une fois par compte).
+export const ANIMAUX_GARDIENS = ["tuittuit", "papang", "barau", "tektek", "zoizoblan", "zoizover", "merlepei", "zoizolavierz", "manapany", "geckohauts", "molosse", "papiyon", "payanke", "bishik", "tortivert", "baleine", "martin", "merlemaurice", "agame", "tang", "rat", "shatmaron", "achatine", "geckomada", "kouleuv", "endormi", "cerf", "moino", "cardinal"];
+export const HABITATS_GARDIENS = ["belouve", "lagon", "falaise", "riviere", "volcan", "cirques"];
+export const OBJ_HABITAT_GARDIENS = 15;
+export const GAIN_PAGE_ALBUM = 1;
+export const GAIN_MEDAILLE_HABITAT = 10;
+export const GAIN_ALBUM_COMPLET = 20;
+/** Au plus 8 nouvelles pages et 2 médailles payées par envoi : une partie en ouvre 6 au maximum. */
+const MAX_PAGES_PAR_ENVOI = 8, MAX_MEDAILLES_PAR_ENVOI = 2;
+export type AlbumGardiens = { album: string[]; hab: Record<string, number> };
+export type GainAlbum = { pages: number; medailles: string[]; complet: boolean; gain: number };
+
+/** Ne garde de données reçues que des identifiants connus et des nombres bornés. */
+export function nettoyerAlbum(d: unknown): AlbumGardiens {
+  const o = (d && typeof d === "object" ? d : {}) as { album?: unknown; hab?: unknown };
+  const album = Array.isArray(o.album) ? [...new Set(o.album.filter((x): x is string => typeof x === "string" && ANIMAUX_GARDIENS.includes(x)))] : [];
+  const hab: Record<string, number> = {};
+  if (o.hab && typeof o.hab === "object") for (const id of HABITATS_GARDIENS) {
+    const v = Math.round(Number((o.hab as Record<string, unknown>)[id]) || 0);
+    if (v > 0) hab[id] = Math.min(OBJ_HABITAT_GARDIENS, v);
+  }
+  return { album, hab };
+}
+/** Union des albums et meilleur de chaque habitat : un appareil en retard n'efface rien. */
+export function fusionAlbum(a: AlbumGardiens, b: AlbumGardiens): AlbumGardiens {
+  const hab: Record<string, number> = { ...a.hab };
+  for (const [id, v] of Object.entries(b.hab)) hab[id] = Math.max(hab[id] || 0, v);
+  return { album: [...new Set([...a.album, ...b.album])], hab };
+}
+/** Limite ce qui est accepté en une fois : 8 nouvelles pages et 2 nouvelles médailles par envoi. Le reste n'est pas perdu : le jeu le renvoie
+ *  avec la partie suivante (il garde tout sur l'appareil), donc un joueur resté hors ligne est payé en plusieurs fois. */
+export function accepterAlbum(avant: AlbumGardiens, fusion: AlbumGardiens): AlbumGardiens {
+  const nouvelles = fusion.album.filter((id) => !avant.album.includes(id)).slice(0, MAX_PAGES_PAR_ENVOI);
+  const hab = { ...fusion.hab };
+  let medailles = 0;
+  for (const id of HABITATS_GARDIENS) {
+    if ((hab[id] || 0) >= OBJ_HABITAT_GARDIENS && (avant.hab[id] || 0) < OBJ_HABITAT_GARDIENS) {
+      if (++medailles > MAX_MEDAILLES_PAR_ENVOI) hab[id] = Math.max(avant.hab[id] || 0, OBJ_HABITAT_GARDIENS - 1);
+    }
+  }
+  return { album: [...avant.album, ...nouvelles], hab };
+}
+/** Letchis dus pour ce qui est nouveau entre l'état enregistré (avant) et l'état fusionné (apres). */
+export function gainAlbum(avant: AlbumGardiens, apres: AlbumGardiens): GainAlbum {
+  const pages = Math.min(MAX_PAGES_PAR_ENVOI, apres.album.filter((id) => !avant.album.includes(id)).length);
+  const medailles = HABITATS_GARDIENS.filter((id) => (apres.hab[id] || 0) >= OBJ_HABITAT_GARDIENS && (avant.hab[id] || 0) < OBJ_HABITAT_GARDIENS).slice(0, MAX_MEDAILLES_PAR_ENVOI);
+  const complet = apres.album.length >= ANIMAUX_GARDIENS.length && avant.album.length < ANIMAUX_GARDIENS.length;
+  return { pages, medailles, complet, gain: pages * GAIN_PAGE_ALBUM + medailles.length * GAIN_MEDAILLE_HABITAT + (complet ? GAIN_ALBUM_COMPLET : 0) };
+}
 /** Étoiles totales du joueur (jeux 3D + jeux 2D). */
 export async function etoilesTotales(cid: string): Promise<number> { return totalEtoiles(await lignes(cid)) + await total2D(cid); }
 export { vueTour as tourPour };

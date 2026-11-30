@@ -5,16 +5,19 @@ import type { DefJeu, Hud, Resultat } from "@/lib/jeux/commun/moteur2d";
 import type { Moteur2D } from "@/lib/jeux/commun/moteur2d";
 import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
-import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain } from "@/lib/jeux/commun/progression";
+import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain, type AlbumGain } from "@/lib/jeux/commun/progression";
 
-type Donnees = { etoiles?: Record<string, number>; record?: number };
+type Donnees = { etoiles?: Record<string, number>; record?: number; album?: string[]; hab?: Record<string, number> };
 
 /** Fusionne deux progressions : on garde toujours le meilleur des deux (étoiles par niveau, record). */
 function fusionner(a: Donnees, b: Donnees | undefined): Donnees {
   if (!b) return a;
   const etoiles: Record<string, number> = { ...(a.etoiles || {}) };
   for (const [n, e] of Object.entries(b.etoiles || {})) etoiles[n] = Math.max(etoiles[n] || 0, e);
-  return { ...a, ...b, etoiles, record: Math.max(a.record || 0, b.record || 0) };
+  const album = [...new Set([...(a.album || []), ...(b.album || [])])];
+  const hab: Record<string, number> = { ...(a.hab || {}) };
+  for (const [h, v] of Object.entries(b.hab || {})) hab[h] = Math.max(hab[h] || 0, v);
+  return { ...a, ...b, etoiles, record: Math.max(a.record || 0, b.record || 0), ...(album.length ? { album } : {}), ...(Object.keys(hab).length ? { hab } : {}) };
 }
 type Ecran = "chargement" | "accueil" | "niveaux" | "jeu" | "pause" | "fin" | "erreur";
 
@@ -32,6 +35,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const [reprise, setReprise] = useState<PartieEnCours | null>(null);
   const [mode, setMode] = useState<Mode>("trankil");
   const [tour, setTour] = useState<TourGain | null>(null);
+  const [albumGain, setAlbumGain] = useState<AlbumGain | null>(null);
   const [panneau, setPanneau] = useState<"boutique" | "carnet" | null>(null);
   const [, rafraichir] = useState(0);
   const etat = useRef({ donnees, record, niveau, def, mode });
@@ -53,11 +57,13 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
         // Progression locale : protège contre une coupure réseau ou un arrêt brutal de l'onglet
         const local: Local<Donnees> = await lireLocal<Donnees>(id).catch(() => ({}));
         if (annule || !zone.current) return;
+        const base = local.donnees ? fusionner(etat.current.donnees, local.donnees) : etat.current.donnees;
         if (local.donnees) {
-          const fus = fusionner(etat.current.donnees, local.donnees);
-          setDonnees(fus);
-          setRecord((x) => Math.max(x, fus.record || 0));
+          setDonnees(base);
+          setRecord((x) => Math.max(x, base.record || 0));
         }
+        // album, habitats… : la copie du serveur (autre appareil) rejoint celle de cet appareil
+        try { d?.progression?.importer?.(base as Record<string, unknown>); } catch { /* rien */ }
         if (local.partie) setReprise(local.partie);
         renvoyerEnAttente<Donnees>(id).catch(() => {});
         const m = new Moteur2D(zone.current, d, {
@@ -97,16 +103,16 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     const k = md === "probleme" ? "p" + n : String(n);
     if (df && df.niveaux > 0 && r.gagne) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
     const nouveauRecord = r.score > rec;
-    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score) };
+    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), ...((df?.progression?.exporter?.() || {}) as Donnees) };
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
     setRes({ ...r, nouveauRecord });
-    setTour(null);
+    setTour(null); setAlbumGain(null);
     setReprise(null);
     setTimeout(() => setEcran("fin"), 700);
     // D'abord la copie locale (immédiate), puis le serveur (repart plus tard si le réseau manque)
     modifierLocal<Donnees>(id, (l) => ({ ...l, donnees: fusionner(suivantes, l.donnees), partie: null }));
-    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) setTour(j.tour); });
+    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) setTour(j.tour); if (j?.album) setAlbumGain(j.album); });
   }
 
   const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
@@ -266,6 +272,14 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
             {res.nouveauRecord && <div className="kk-badge">Nouveau record !</div>}
             <div className="kk-gros-score">{res.score}</div>
             {res.lignes?.map((l, i) => <p key={i} style={{ margin: "4px 0", fontWeight: 700 }}>{l}</p>)}
+            {albumGain && albumGain.gain > 0 && (
+              <div className="kw-tour-gain">
+                <b>+{albumGain.gain} letchis précieux</b> pour ton album des gardiens
+                <span className="kw-tour-commune">
+                  {[albumGain.pages > 0 ? `${albumGain.pages} nouvelle${albumGain.pages > 1 ? "s" : ""} page${albumGain.pages > 1 ? "s" : ""}` : "", albumGain.medailles.length > 0 ? `${albumGain.medailles.length} médaille${albumGain.medailles.length > 1 ? "s" : ""} d'habitat` : "", albumGain.complet ? "album complet" : ""].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+            )}
             {tour && (
               <div className="kw-tour-gain">
                 <b>+{tour.gain} letchis précieux</b> pour {tour.nouvelles} nouvelle{tour.nouvelles > 1 ? "s" : ""} étoile{tour.nouvelles > 1 ? "s" : ""}

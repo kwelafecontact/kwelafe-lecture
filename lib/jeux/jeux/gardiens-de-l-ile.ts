@@ -153,10 +153,18 @@ const progression: Progression = {
   acheter: () => false,
   carnet: () => { charger(); return { titre: "Album des gardiens de l'île", total: IDS.length, pages: IDS.map((id) => (save.pages.includes(id) ? pageAlbum(id) : null)) }; },
   nomCarnet: "Album",
+  exporter: () => { charger(); return { album: [...save.pages], hab: { ...save.hab } }; },
+  importer: (d) => {
+    charger();
+    if (Array.isArray(d.album)) for (const id of d.album) if (typeof id === "string" && IDS.includes(id) && !save.pages.includes(id)) save.pages.push(id);
+    const h = d.hab && typeof d.hab === "object" ? (d.hab as Record<string, unknown>) : {};
+    for (const x of HABITATS) { const v = Math.min(OBJ_HABITAT, Math.round(Number(h[x.id]) || 0)); if (v > (save.hab[x.id] || 0)) save.hab[x.id] = v; }
+    sauver();
+  },
   texteCarnet: (n, total) => {
     charger();
     const rendus = HABITATS.filter((h) => avancementHabitat(h.id) >= 1).length;
-    return (n >= total ? "Album complet : tu es un vrai gardien de l'île ! " : `${n}/${total} animaux découverts. Une page s'ouvre à ta première bonne réponse sur chaque animal. `) + `Habitats qui ont retrouvé leurs couleurs : ${rendus}/${HABITATS.length}.`;
+    return (n >= total ? "Album complet : tu es un vrai gardien de l'île ! " : `${n}/${total} animaux découverts. Une page s'ouvre à ta première bonne réponse sur chaque animal. `) + `Habitats qui ont retrouvé leurs couleurs : ${rendus}/${HABITATS.length}. Letchis précieux : 1 par nouvelle page, 10 par médaille d'habitat, 20 pour l'album complet.`;
   },
 };
 

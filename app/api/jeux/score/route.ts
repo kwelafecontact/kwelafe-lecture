@@ -3,7 +3,7 @@ import { lireSession } from "@/lib/session";
 import { noterPartie } from "@/lib/activite";
 import { executer, premier } from "@/lib/cf";
 import { IDS_JEUX } from "@/lib/jeux/catalogue";
-import { JEUX_2D_ETOILES, sommeEtoiles, etoilesTotales, communesDebloquees, tourPour, COMMUNES, GAIN_ETOILE_2D, GAIN_COMMUNE_TOUR } from "@/lib/objectifs";
+import { JEUX_2D_ETOILES, sommeEtoiles, etoilesTotales, communesDebloquees, tourPour, COMMUNES, GAIN_ETOILE_2D, GAIN_COMMUNE_TOUR, nettoyerAlbum, fusionAlbum, accepterAlbum, gainAlbum, type GainAlbum } from "@/lib/objectifs";
 import { letchisActifs, crediterLetchisCreer } from "@/lib/letchis";
 import { ajouterPointsSaison } from "@/lib/saisons";
 
@@ -29,14 +29,28 @@ export async function POST(req: NextRequest) {
   const jeu = String(corps?.jeu || "");
   if (!JEUX.has(jeu)) return NextResponse.json({ erreur: "Jeu inconnu" }, { status: 400 });
   const score = Math.max(0, Math.min(1_000_000, Math.round(Number(corps?.score) || 0)));
-  const donnees = JSON.stringify(corps?.donnees && typeof corps.donnees === "object" ? corps.donnees : {});
-  if (donnees.length > 8000) return NextResponse.json({ erreur: "Données trop volumineuses" }, { status: 413 });
+  let donneesObj: Record<string, unknown> = corps?.donnees && typeof corps.donnees === "object" ? corps.donnees : {};
   // étoiles des niveaux : les nouvelles rapportent des letchis et font avancer le tour de l'île
   const compteEtoiles = JEUX_2D_ETOILES.includes(jeu) && letchisActifs(session);
+  const estGardiens = jeu === "gardiens-de-l-ile";
+  const ancien = compteEtoiles || estGardiens
+    ? await premier<{ donnees: string }>("SELECT donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu).catch(() => null)
+    : null;
+  let anciennesDonnees: unknown = {};
+  try { anciennesDonnees = JSON.parse(ancien?.donnees || "{}"); } catch { anciennesDonnees = {}; }
+  // Les Gardiens de l'île : album et habitats fusionnés avec ce qui est déjà enregistré (un appareil en retard n'efface rien),
+  // et letchis seulement pour ce qui est nouveau.
+  let album: GainAlbum | null = null;
+  if (estGardiens) {
+    const avant = nettoyerAlbum(anciennesDonnees), fus = accepterAlbum(avant, fusionAlbum(avant, nettoyerAlbum(donneesObj)));
+    if (compteEtoiles) album = gainAlbum(avant, fus);
+    donneesObj = { ...donneesObj, album: fus.album, hab: fus.hab };
+  }
+  const donnees = JSON.stringify(donneesObj);
+  if (donnees.length > 8000) return NextResponse.json({ erreur: "Données trop volumineuses" }, { status: 413 });
   let avantJeu = 0, avantTotal = 0;
   if (compteEtoiles) {
-    const ancien = await premier<{ donnees: string }>("SELECT donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu).catch(() => null);
-    try { avantJeu = sommeEtoiles(JSON.parse(ancien?.donnees || "{}")); } catch { avantJeu = 0; }
+    avantJeu = sommeEtoiles(anciennesDonnees);
     avantTotal = await etoilesTotales(session.cid).catch(() => 0);
   }
   await executer(
@@ -59,5 +73,6 @@ export async function POST(req: NextRequest) {
       tour = { nouvelles, gain, communes, ...tourPour(apres), saison: saison ? { titre: saison.etat.titre, points: saison.etat.points, prochain: saison.etat.prochain, paliers: saison.paliers } : null };
     }
   }
-  return NextResponse.json({ ok: true, record: r?.record ?? score, parties: r?.parties ?? 1, tour });
+  if (album && album.gain > 0) await crediterLetchisCreer(session.cid, album.gain).catch(() => {});
+  return NextResponse.json({ ok: true, record: r?.record ?? score, parties: r?.parties ?? 1, tour, album: album && album.gain > 0 ? album : null });
 }
