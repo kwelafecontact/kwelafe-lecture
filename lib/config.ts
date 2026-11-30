@@ -13,6 +13,8 @@ export const config = {
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
+  // Empreinte (SHA-256) du code d'entrée administrateur de Studio : le code lui-même n'est écrit nulle part.
+  studioAdminEmpreinte: process.env.STUDIO_ADMIN_EMPREINTE || "",
   shopUrl: (process.env.SHOPIFY_SHOP_URL || "https://kwelafeproduction.com").replace(/\/$/, ""),
   storeDomain: process.env.SHOPIFY_STORE_DOMAIN || "",
   shopId: process.env.SHOPIFY_SHOP_ID || "",
