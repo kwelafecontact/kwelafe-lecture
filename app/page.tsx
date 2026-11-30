@@ -159,52 +159,26 @@ export default async function Accueil() {
         {session.visiteur && <BandeauVisiteur />}
         <Bienvenue />
 
-        <Zordi z={zordiDuJour()} />
 
 
-        <section className="section univers-accueil" aria-label="Les livres">
-          <div className="bloc-editorial petit avec-lien">
-            <div><div className="eyebrow">Les livres</div><h2>Choisis ton univers</h2></div>
-            <Link className="lien-tout" href="/catalogue">Voir tous les livres ›</Link>
-          </div>
-          <div className="univers">
-            {UNIVERS.map((u) => (
-              <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="vignette" src={u.image} alt="" width={68} height={68} />
-                <b>{u.nom}</b>
-                <small>{livres.filter((l) => l.univers === u.id).length ? `${sansDoublon(livres.filter((l) => l.univers === u.id)).length} livres` : "Bientôt"}</small>
-              </Link>
-            ))}
-          </div>
-        </section>
 
-        {arrives.length > 0 && (
-          <section className="arrives">
-            <ArrivesVu ids={arrives.map((l) => l.id)} />
-            <div><div className="eyebrow"><Ico n="cloche" t={15} /> Ils sont arrivés !</div><h2>{arrives.length > 1 ? "Les livres que vous attendiez sont là" : "Le livre que vous attendiez est là"}</h2></div>
-            <div className="arrives-liste">{arrives.map((l) => <Link key={l.id} href={`/livre/${l.slug}`}><Couverture livre={l} /></Link>)}</div>
-          </section>
-        )}
 
-        {motDuMois && (
-          <section className="mot-du-mois">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/apprendre/mascotte.webp" alt="" />
-            <div><div className="eyebrow">Le mot du mois</div><p>{motDuMois}</p><small>Kwélafé</small></div>
-          </section>
-        )}
 
-        <nav className="acces" aria-label="Accès rapides">
-          {ACCES.map((a) => (
-            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
-                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
-              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
-              <b>{a.titre}</b>
-              <small>{a.sous}</small>
-            </Link>
-          ))}
-        </nav>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        {/* 1. Ce que je faisais : reprendre sa lecture passe avant tout le reste. */}
 
         {premier ? (
           <section aria-label="Continuer ma lecture">
@@ -229,27 +203,26 @@ export default async function Accueil() {
           </section>
         )}
 
-        {!session.eleve && (
-          <EncartApprendre
-            serie={serieCreole}
-            xp={cr?.xp || 0}
-            finies={finiesCreole}
-            total={unitesCreole.length}
-            mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
-          />
+        {/* 2. Le rendez-vous du jour, court. */}
+
+        <Zordi z={zordiDuJour()} />
+
+        {/* 3. Les livres, le cœur de l'app : les couvertures d'abord, puis les thèmes. */}
+
+        <section className="section" aria-label="Les livres">
+          <div className="bloc-editorial avec-lien">
+            <div><div className="eyebrow">La bibliothèque</div><h2>Les livres</h2></div>
+            <Link className="lien-tout" href="/catalogue">Voir tous les livres ›</Link>
+          </div>
+        </section>
+
+        {arrives.length > 0 && (
+          <section className="arrives">
+            <ArrivesVu ids={arrives.map((l) => l.id)} />
+            <div><div className="eyebrow"><Ico n="cloche" t={15} /> Ils sont arrivés !</div><h2>{arrives.length > 1 ? "Les livres que vous attendiez sont là" : "Le livre que vous attendiez est là"}</h2></div>
+            <div className="arrives-liste">{arrives.map((l) => <Link key={l.id} href={`/livre/${l.slug}`}><Couverture livre={l} /></Link>)}</div>
+          </section>
         )}
-
-        <Agenda />
-
-        <CarteIle />
-
-        {mystere && (
-          <Link href={`/livre/${mystere.slug}`} className="mystere-mois">
-            <Couverture livre={mystere} />
-            <div><div className="eyebrow"><Ico n="loupe" t={15} /> Le mystère du mois</div><h2>{mystere.titre}</h2><p>Un nouveau mystère arrive dans <b>{finMois} jour{finMois > 1 ? "s" : ""}</b>.</p></div>
-          </Link>
-        )}
-
 
         {top.length >= 3 && (
           <section className="section">
@@ -264,6 +237,23 @@ export default async function Accueil() {
             </div></Carrousel>
           </section>
         )}
+
+        <section className="section univers-accueil" aria-label="Les livres">
+          <div className="bloc-editorial petit avec-lien">
+            <div><div className="eyebrow">Les livres</div><h2>Choisis ton univers</h2></div>
+            <Link className="lien-tout" href="/catalogue">Voir tous les livres ›</Link>
+          </div>
+          <div className="univers">
+            {UNIVERS.map((u) => (
+              <Link key={u.id} href={`/univers/${u.id}`} className="tuile" style={{ ["--c" as any]: u.couleur, ["--cc" as any]: u.clair }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="vignette" src={u.image} alt="" width={68} height={68} />
+                <b>{u.nom}</b>
+                <small>{livres.filter((l) => l.univers === u.id).length ? `${sansDoublon(livres.filter((l) => l.univers === u.id)).length} livres` : "Bientôt"}</small>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {bientot.length > 0 && (
           <section className="section">
@@ -282,15 +272,67 @@ export default async function Accueil() {
           </section>
         )}
 
-        <Link href="/decouvrir" className="encart-decouvrir">
-          <div><div className="eyebrow">Vidéos et documentaires</div><h2>Découvrir La Réunion</h2><p>Le volcan, les cirques, les coraux, la vanille, les objets lontan, les animaux de l'île : des vidéos éducatives choisies pour toute la famille.</p></div>
-          <Ico n="videos" t={54} className="ee-emoji" />
-        </Link>
+        {mystere && (
+          <Link href={`/livre/${mystere.slug}`} className="mystere-mois">
+            <Couverture livre={mystere} />
+            <div><div className="eyebrow"><Ico n="loupe" t={15} /> Le mystère du mois</div><h2>{mystere.titre}</h2><p>Un nouveau mystère arrive dans <b>{finMois} jour{finMois > 1 ? "s" : ""}</b>.</p></div>
+          </Link>
+        )}
+
+        {/* 4. Les grands espaces, chacun une fois. */}
 
         <Link href="/enfants" className="encart-enfants">
           <div><div className="eyebrow">Coin des enfants</div><h2>Grandir avec son île.</h2><p>Des activités simples, joyeuses et éducatives pour apprendre et transmettre en famille.</p></div>
           <Ico n="enfants" t={54} className="ee-emoji" />
         </Link>
+
+        {!session.eleve && (
+          <EncartApprendre
+            serie={serieCreole}
+            xp={cr?.xp || 0}
+            finies={finiesCreole}
+            total={unitesCreole.length}
+            mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
+          />
+        )}
+
+        <Link href="/jeux" className="encart-jeux">
+          <div><div className="eyebrow">Jeux péi</div><h2>Jouer, en famille.</h2><p>Mini-jeux, quiz et jeux en 3D tirés de La Réunion : les letchis, la canne, le volcan, le marché. Tous ouverts, sans abonnement.</p></div>
+          <Ico n="jeux" t={54} className="ee-emoji" />
+        </Link>
+
+        <Link href="/decouvrir" className="encart-decouvrir">
+          <div><div className="eyebrow">Vidéos et documentaires</div><h2>Découvrir La Réunion</h2><p>Le volcan, les cirques, les coraux, la vanille, les objets lontan, les animaux de l'île : des vidéos éducatives choisies pour toute la famille.</p></div>
+          <Ico n="videos" t={54} className="ee-emoji" />
+        </Link>
+
+        <CarteIle />
+
+        {/* 5. Ce qui vient, et le mot de l'éditrice. */}
+
+        <Agenda />
+
+        <section className="section">
+<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
+        <nav className="acces" aria-label="Accès rapides">
+          {ACCES.map((a) => (
+            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
+                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
+              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
+              <b>{a.titre}</b>
+              <small>{a.sous}</small>
+            </Link>
+          ))}
+        </nav>
+        </section>
+
+        {motDuMois && (
+          <section className="mot-du-mois">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/apprendre/mascotte.webp" alt="" />
+            <div><div className="eyebrow">Le mot du mois</div><p>{motDuMois}</p><small>Kwélafé</small></div>
+          </section>
+        )}
 
         {!abonne && (
           <section className="section panneau panneau-couleur" style={{ textAlign: "center" }}>
