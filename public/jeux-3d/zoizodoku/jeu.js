@@ -21,11 +21,12 @@ const OISEAUX = [
   { id: 'papangue', nom: 'Papangue', latin: 'Circus maillardi', corps: '#4e3a2c', tete: '#5d4636', ventre: '#d9c3a3', aile: '#3a2a1f', bec: '#2a2a2a', crochu: true, fond: '#efe1cc',
     info: 'Le papangue est le seul rapace qui niche à La Réunion. Il chasse en volant tout près de la végétation. C’est une espèce menacée et protégée.' },
 ];
-// Images fournies : ajouter l'identifiant (ex. 'tectec') quand images/tectec.png existe
-const IMAGES_FOURNIES = [];
+// Illustrations (images/<id>.png) : chaque oiseau est posé sur un support illustré (images/support.png).
+// Si une image manque, le dessin de secours ci-dessous reste affiché.
 
 function portrait(o) {
-  return toile(256, 256, (c, w, h) => {
+  return toile(512, 512, (c) => {
+    c.scale(2, 2);
     c.fillStyle = o.fond; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill();
     c.save(); c.translate(128, 140);
     // branche
@@ -56,8 +57,30 @@ function portrait(o) {
     c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 6; c.beginPath(); c.arc(128, 128, 123, 0, 7); c.stroke();
   });
 }
-const textures = OISEAUX.map(o => { const t = portrait(o); return IMAGES_FOURNIES.includes(o.id) ? textureOuRepli(`images/${o.id}.png`, t) : t; });
+const textures = OISEAUX.map(o => portrait(o));
 const imagesPalette = textures.map(t => t.userData.canvas.toDataURL());
+function chargerImage(src) { return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+// Jeton illustré : le support (anneau de bois sculpté) + une teinte douce propre à l'oiseau + son illustration, rognée dans le disque
+function dessinerJeton(i, support, oiseau) {
+  const cv = textures[i].userData.canvas, c = cv.getContext('2d'), W = cv.width, o = OISEAUX[i];
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, W, W);
+  if (support) c.drawImage(support, 0, 0, W, W);
+  else { c.fillStyle = '#e9d9b8'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); }
+  c.save(); c.beginPath(); c.arc(W / 2, W / 2, W * 0.375, 0, 7); c.clip();
+  c.globalAlpha = 0.5; c.fillStyle = o.fond; c.fillRect(0, 0, W, W); c.globalAlpha = 1;
+  if (oiseau) {
+    const k = Math.min(W * 0.84 / oiseau.width, W * 0.84 / oiseau.height);
+    const w = oiseau.width * k, h = oiseau.height * k;
+    c.drawImage(oiseau, (W - w) / 2, (W - h) / 2 + W * 0.02, w, h);
+  }
+  c.restore();
+  textures[i].needsUpdate = true;
+}
+Promise.all([chargerImage('images/support.png'), ...OISEAUX.map(o => chargerImage(`images/${o.id}.png`))]).then(([support, ...oiseaux]) => {
+  OISEAUX.forEach((o, i) => { if (!oiseaux[i]) return; dessinerJeton(i, support, oiseaux[i]); imagesPalette[i] = textures[i].userData.canvas.toDataURL(); });
+  document.querySelectorAll('.zo img').forEach((img, i) => { img.src = imagesPalette[i]; });
+});
 
 // ---------- Monde : forêt de bois de couleurs des hauts ----------
 const CASE = 1.25;
@@ -76,31 +99,21 @@ const solForet = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.Mes
   map: toile(256, 256, (c, w, h) => { c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { c.fillStyle = `hsl(${80 + Math.random() * 40},${30 + Math.random() * 30}%,${15 + Math.random() * 20}%)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, { repeter: [30, 30] }), roughness: 1,
 }));
 solForet.rotation.x = -Math.PI / 2; solForet.receiveShadow = true; scene.add(solForet);
-// grand tronc couché qui sert de plateau
-const souche = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 0.8, 40), new THREE.MeshStandardMaterial({
-  map: toile(512, 512, (c, w, h) => { c.fillStyle = '#b08a5a'; c.fillRect(0, 0, w, h); for (let r = 6; r < 256; r += 6 + Math.random() * 6) { c.strokeStyle = `rgba(90,55,25,${0.2 + Math.random() * 0.3})`; c.lineWidth = 2; c.beginPath(); c.arc(256, 256, r, 0, 7); c.stroke(); } }), roughness: 0.85,
-}));
-souche.position.y = -0.4; souche.receiveShadow = true; scene.add(souche);
-// arbres et fougères arborescentes autour
-const matTronc = new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.95 });
-const matFeuillage = new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.9 });
-const texFronde = toile(128, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#3f6a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2, 0); c.stroke(); for (let y = 8; y < h; y += 7) { const l = (w / 2 - 6) * Math.sin(y / h * Math.PI); c.strokeStyle = `hsl(${95 + Math.random() * 15},50%,${28 + Math.random() * 10}%)`; c.lineWidth = 4; c.beginPath(); c.moveTo(w / 2, y); c.lineTo(w / 2 - l, y - 8); c.moveTo(w / 2, y); c.lineTo(w / 2 + l, y - 8); c.stroke(); } });
-function fougere(h) {
-  const g = new THREE.Group();
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, h, 8), new THREE.MeshStandardMaterial({ color: 0x3a2a1f, roughness: 1 })); t.position.y = h / 2; g.add(t);
-  const geo = new THREE.PlaneGeometry(0.9, 3, 1, 8); const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 1.5; p.setY(i, y); p.setZ(i, -y * y * 0.12); }
-  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texFronde, alphaTest: 0.4, side: THREE.DoubleSide })); f.position.y = h; f.rotation.order = 'YXZ'; f.rotation.y = i * 0.7; f.rotation.x = -0.6; g.add(f); }
-  return ombrer(g, true, false);
-}
-for (let i = 0; i < 26; i++) {
-  const a = (i / 26) * Math.PI * 2 + Math.random() * 0.2, r = 9 + Math.random() * 12;
-  const x = Math.cos(a) * r, z = Math.sin(a) * r;
-  if (i % 3 === 0) { const f = fougere(2.5 + Math.random() * 2); f.position.set(x, 0, z); scene.add(f); continue; }
-  const h = 8 + Math.random() * 6;
-  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, h, 8), matTronc); tr.position.set(x, h / 2, z); tr.rotation.z = (Math.random() - .5) * 0.15; tr.castShadow = true; scene.add(tr);
-  for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8 + Math.random(), 1), matFeuillage); b.position.set(x + (Math.random() - .5) * 2.5, h + (Math.random() - .5) * 1.5, z + (Math.random() - .5) * 2.5); b.castShadow = true; scene.add(b); }
-}
+// Arrière-plan illustré : sous-bois des Hauts vu de dessus (un grand plan peint, posé juste au-dessus du sol)
+const chargeur = new THREE.TextureLoader();
+const fondPeint = new THREE.Mesh(new THREE.PlaneGeometry(44, 44 * 1084 / 1920), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }));
+fondPeint.rotation.x = -Math.PI / 2; fondPeint.position.y = 0.004; fondPeint.receiveShadow = true; scene.add(fondPeint);
+chargeur.load('images/fond-foret.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; fondPeint.material.map = t; fondPeint.material.needsUpdate = true; });
+// Support : grande tranche de tronc illustrée (cernes, écorce moussue) qui sert de plateau
+const matSouche = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.85 });
+const matBord = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.95 });
+const souche = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 0.8, 48), [matBord, matSouche, matBord]);
+souche.position.y = -0.37; souche.receiveShadow = true; scene.add(souche);
+chargeur.load('images/souche.png', t => {
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  matSouche.map = t; matSouche.color.set(0xffffff); matSouche.transparent = true; matSouche.alphaTest = 0.4; matSouche.needsUpdate = true;
+});
+const texCase = chargeur.load('images/case.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tuiles.forEach(m => { m.material.map = t; m.material.needsUpdate = true; }); });
 
 // ---------- Plateau 6 x 6 ----------
 const posCase = (c, r) => new THREE.Vector3((c - 2.5) * CASE + (c >= 3 ? 0.08 : -0.08), 0.02, (r - 2.5) * CASE + (r >= 2 && r < 4 ? 0 : r >= 4 ? 0.12 : -0.12));
@@ -121,7 +134,7 @@ const geoTuile = new THREE.BoxGeometry(CASE * 0.92, 0.12, CASE * 0.92);
 const tuiles = [];
 for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
   const bloc = Math.floor(r / 2) * 2 + Math.floor(c / 3);
-  const t = new THREE.Mesh(geoTuile, new THREE.MeshStandardMaterial({ color: bloc % 2 ? 0xd8c7a3 : 0xc4ad82, roughness: 0.85 }));
+  const t = new THREE.Mesh(geoTuile, new THREE.MeshStandardMaterial({ color: bloc % 2 ? 0xfff2dc : 0xdcb98c, roughness: 0.8 }));
   t.position.copy(posCase(c, r)); t.position.y = 0.06; t.receiveShadow = true;
   t.userData.cellule = { c, r }; scene.add(t); tuiles.push(t);
 }
@@ -172,7 +185,7 @@ const geoJeton = new THREE.CylinderGeometry(CASE * 0.42, CASE * 0.42, 0.12, 40);
 const compter = v => grille.flat().filter(x => x === v).length;
 function poserJeton(c, r, v, donne) {
   const g = new THREE.Group();
-  const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0xd8c7a6 : 0xffffff, roughness: 0.5, clearcoat: 0.6 }));
+  const base = new THREE.Mesh(geoJeton, new THREE.MeshPhysicalMaterial({ color: donne ? 0x9a7a52 : 0xc98f55, roughness: 0.55, clearcoat: 0.5 }));
   g.add(base);
   const face = new THREE.Mesh(new THREE.CircleGeometry(CASE * 0.4, 40), new THREE.MeshStandardMaterial({ map: textures[v], roughness: 0.6 }));
   face.rotation.x = -Math.PI / 2; face.position.y = 0.061; g.add(face);
@@ -256,6 +269,7 @@ function jouer(v, parIndice = false) {
     serieOk = 0;
     const j = poserJeton(c, r, v, false);
     j.children[0].material.color.set(0xff6b6b);
+    j.children[1].material.color.set(0xffb0a8);
     anime(0.6, t => { j.position.x = posCase(c, r).x + Math.sin(t * 25) * 0.08 * (1 - t); }).then(() => scene.remove(j));
     jetons[r][c] = null;
     E('erreur', { x: p.x, y: p.y });
@@ -410,6 +424,58 @@ fx = window.KwFX ? KwFX.init({
   cibleScore: ui.valeurs.score, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
 }) : null;
 if (fx && fx.calque) fx.calque.style.zIndex = '5'; // sous l'interface du jeu, au-dessus de la scène 3D
+
+// ---------- Météo : le temps change pendant la partie (grand soleil, alizé, brume des Hauts, pluie, orage) ----------
+// KwFX dessine la pluie, le vent, les éclairs et le son ; ici on règle aussi la lumière, la brume et la couleur du sous-bois.
+const METEOS_JEU = [
+  { id: 'soleil', nom: 'Grand soleil', icone: '☀️', soleil: 1, expo: 0.9, brume: [18, 70], couleurBrume: 0xa9c4b4, sombre: 1, fx: null },
+  { id: 'alize', nom: 'Alizé', icone: '🍃', soleil: 0.85, expo: 0.88, brume: [18, 70], couleurBrume: 0xa9c4b4, sombre: 0.96, fx: 'alize', force: 0.8 },
+  { id: 'brume', nom: 'Brume des Hauts', icone: '🌫️', soleil: 0.55, expo: 0.84, brume: [6, 30], couleurBrume: 0xd2dcd4, sombre: 0.92, fx: null },
+  { id: 'pluie', nom: 'Pluie tropicale', icone: '🌧️', soleil: 0.4, expo: 0.8, brume: [10, 42], couleurBrume: 0x8fa7a0, sombre: 0.8, fx: 'pluie', force: 0.8 },
+  { id: 'orage', nom: 'Orage', icone: '⛈️', soleil: 0.25, expo: 0.72, brume: [8, 34], couleurBrume: 0x6f8581, sombre: 0.64, fx: 'orage', force: 0.8 },
+];
+const SOLEIL_BASE = monde.soleil.intensity;
+let meteoIdx = 0, minuteurMeteo = 0, versMeteo = 0;
+const etatMeteo = { soleil: 1, expo: monde.renderer.toneMappingExposure, pres: 18, loin: 70, brume: new THREE.Color(0xa9c4b4), sombre: 1 };
+function appliquerEtatMeteo() {
+  monde.soleil.intensity = SOLEIL_BASE * etatMeteo.soleil;
+  monde.renderer.toneMappingExposure = etatMeteo.expo;
+  if (scene.fog) { scene.fog.near = etatMeteo.pres; scene.fog.far = etatMeteo.loin; scene.fog.color.copy(etatMeteo.brume); }
+  fondPeint.material.color.setScalar(etatMeteo.sombre);
+}
+async function changerMeteo(i, annoncer = true) {
+  meteoIdx = i; minuteurMeteo = 0;
+  const m = METEOS_JEU[i], jeton = ++versMeteo;
+  boutonMeteo.innerHTML = `<span>${m.icone}</span> ${m.nom}`;
+  if (fx) { try { fx.regler({ sons: son.actif() }); fx.meteo(m.fx, { force: m.force || 1 }); } catch (e) { /* rien */ } }
+  if (annoncer) ui.bulle(m.nom, '#ffffff');
+  const de = { soleil: etatMeteo.soleil, expo: etatMeteo.expo, pres: etatMeteo.pres, loin: etatMeteo.loin, brume: etatMeteo.brume.clone(), sombre: etatMeteo.sombre };
+  const cible = new THREE.Color(m.couleurBrume);
+  await anime(2.2, t => {
+    if (jeton !== versMeteo) return; // une autre météo a pris le relais
+    etatMeteo.soleil = de.soleil + (m.soleil - de.soleil) * t; etatMeteo.expo = de.expo + (m.expo - de.expo) * t;
+    etatMeteo.pres = de.pres + (m.brume[0] - de.pres) * t; etatMeteo.loin = de.loin + (m.brume[1] - de.loin) * t;
+    etatMeteo.brume.copy(de.brume).lerp(cible, t); etatMeteo.sombre = de.sombre + (m.sombre - de.sombre) * t;
+    appliquerEtatMeteo();
+  });
+}
+const styleMeteo = document.createElement('style');
+styleMeteo.textContent = `.k-meteo{position:fixed;z-index:11;left:calc(var(--marge) + 10px);top:calc(max(18px,env(safe-area-inset-top)) + 124px);font:800 14px var(--titre);background:var(--verre);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:999px;min-height:44px;padding:0 16px;display:flex;align-items:center;gap:8px}.k-meteo span{font-size:20px}`;
+document.head.appendChild(styleMeteo);
+const boutonMeteo = ui.el('button', 'k-meteo zone-interactive', `<span>${METEOS_JEU[0].icone}</span> ${METEOS_JEU[0].nom}`);
+surAppui(boutonMeteo, () => { son.clic(); changerMeteo((meteoIdx + 1) % METEOS_JEU.length); });
+document.body.appendChild(boutonMeteo);
+protegerZones();
+// le temps change tout seul de temps en temps (doucement, jamais pendant une fin de grille)
+monde.chaque(dt => {
+  if (fini) return;
+  minuteurMeteo += dt;
+  if (minuteurMeteo > 70) { // alternance d'éclaircies et de giboulées
+    const pool = Math.random() < 0.55 ? [0, 1, 2] : [3, 4, 2];
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    changerMeteo(k === meteoIdx ? (meteoIdx + 1) % METEOS_JEU.length : k);
+  }
+});
 nouvellePartie();
 ui.chargementFini();
 ui.ecran({
