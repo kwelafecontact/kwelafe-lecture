@@ -91,7 +91,8 @@ export function creerMonde(opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: qualite > 0, powerPreference: 'high-performance' });
   const ratioMax = [1.25, 1.75, 2][qualite];
   // DPR : plafonné par le gestionnaire commun (1,5 sur iPhone)
-  let ratioPixels = dprCible(ratioMax);
+  // ratioNet : un jeu léger peut demander une image plus nette que le plafond commun (Zoizodoku). Le palier de qualité auto la réduit si l'appareil peine.
+  let ratioPixels = opts.ratioNet ? Math.max(1, Math.min(window.devicePixelRatio || 1, opts.ratioNet)) : dprCible(ratioMax);
   renderer.setPixelRatio(ratioPixels);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
