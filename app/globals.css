@@ -321,6 +321,8 @@ body { background: var(--ivoire); }
 
 .bandeau-catalogue { background: var(--vert); }
 .bandeau-livres { background: var(--bleu); }
+/* Les pages de l'éditrice : bandeau bleu nuit, pour les distinguer des pages de lecture. */
+.bandeau-admin { background: #1b2a4a; }
 
 /* Accueil */
 .hero-accueil { position: relative; overflow: hidden; border-radius: 26px; padding: 24px 22px 20px; margin-bottom: 22px; color: #fff;

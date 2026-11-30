@@ -21,7 +21,10 @@ export type LigneVoix = {
 export type GroupeVoix = { id: string; nom: string; lignes: LigneVoix[] };
 export type SerieVoix = { id: string; nom: string; pourquoi: string; ordre: number; groupes: GroupeVoix[] };
 
-const estPhrase = (t: string) => t.trim().split(/\s+/).length >= 2;
+// Une phrase, c'est au moins deux vrais mots. « Oté ! » n'en est pas une : en typographie
+// française le point d'exclamation se détache du mot, mais il ne compte pas pour un mot.
+const estPhrase = (t: string) =>
+  t.trim().split(/\s+/).filter((m) => /[a-zA-Zà-öø-ÿ0-9]/.test(m)).length >= 2;
 
 function uniques(lignes: LigneVoix[]): LigneVoix[] {
   const vus = new Set<string>();
