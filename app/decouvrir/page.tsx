@@ -62,11 +62,6 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
           : rub.id === "kone" ? <Kone />
           : <Portraits />}
 
-        <section className="section dc-quiz">
-          <Ico n="question" t={40} />
-          <div><b>Tu crois tout savoir sur l'île ?</b><span>Teste-toi avec le quiz Réunion.</span></div>
-          <Link className="btn" href="/jeux/quiz">Jouer au quiz</Link>
-        </section>
       </main>
       <NavBas />
     </>
