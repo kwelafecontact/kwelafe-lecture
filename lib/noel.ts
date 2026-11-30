@@ -101,3 +101,9 @@ export function jourDecembre(maintenant = Date.now()) {
 
 /** Le calendrier s'affiche tout décembre, et reste consultable jusqu'au 31. */
 export const calendrierOuvert = (maintenant = Date.now()) => jourDecembre(maintenant) > 0;
+
+/** Le bandeau de l'accueil s'affiche dès la veille du lancement (fin novembre) et tout décembre. */
+export function bandeauNoelVisible(maintenant = Date.now()) {
+  const d = new Date(maintenant + 4 * 3600 * 1000);
+  return d.getUTCMonth() === 11 || (d.getUTCMonth() === 10 && d.getUTCDate() >= 25);
+}
