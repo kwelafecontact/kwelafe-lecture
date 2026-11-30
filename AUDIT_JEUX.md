@@ -146,3 +146,8 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 - Météo dynamique (soleil, nuages, pluie) : ciel, lumière, brouillard, sol mouillé, gouttes, icône dans la barre. Sous la pluie, chacun ouvre un parapluie de la couleur de sa tenue.
 - Tickets : chacun a un ticket en main, sauf quelques resquilleurs. Un voyageur sans ticket bloque la file devant la porte : le bouton « Appeler l'agent » (utilisable toutes les 10 secondes) envoie un agent de sécurité qui l'emmène. Un car repart avec moins de 3 voyageurs s'il n'y en a plus pour lui.
 - Testé en Chrome headless (météo, blocage, agent, un seul car au quai), sans erreur de console. Non testé sur iPhone ni iPad.
+
+## Lot 9 : Kar Péi, places variables et quai bloqué (30 nov. 2026)
+- Chaque car a de 1 à 5 places (tirées au hasard, la somme par ville couvre exactement ses voyageurs) ; les pastilles de places s'adaptent.
+- Quai bloqué : si les 5 places du quai sont prises et que le car à quai ne peut plus rien embarquer (aucun de ses voyageurs ne peut sortir de la foule), la partie est terminée aussitôt.
+- Testé en Chrome headless (capacités 1 à 5, écran « Le quai est bloqué ! »), sans erreur de console.
