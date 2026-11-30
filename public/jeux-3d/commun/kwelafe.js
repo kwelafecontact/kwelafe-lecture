@@ -678,7 +678,7 @@ export function melanger(t) { for (let i = t.length - 1; i > 0; i--) { const j =
   function charger() {
     if (essaye) return; essaye = true;
     const s = document.createElement('script');
-    s.src = new URL('./kwelafe-fx.js?v=45', import.meta.url).href; s.async = true;
+    s.src = new URL('./kwelafe-fx.js?v=46', import.meta.url).href; s.async = true;
     s.onload = () => {
       try {
         directeur = window.KwFX.init({ theme: 'reunion', public: 'enfant', mode: 'trankil', support: 'web', sons: false, complement: false, messages: true, dprMax: 1.5 });
