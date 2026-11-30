@@ -95,7 +95,7 @@ class Puzzle implements Jeu {
   zone = { x: 0, y: 0, w: 0, h: 0 };                  // bac des pièces en vrac
   prise: Piece | null = null; dx = 0; dy = 0;
   posees = 0; score = 0; temps = 0; fini = false; modele = false; finAnim = 0;
-  modeleUtilise = false; dernierInfo = "";
+  modeleUtilise = false; dernierInfo = ""; presqueDit = false;
   minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
   aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
   rangeur: Bouton = { x: 0, y: 0, w: 112, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
@@ -235,6 +235,12 @@ class Puzzle implements Jeu {
       this.ordre.splice(this.ordre.indexOf(p), 1); this.ordre.unshift(p);  // les pièces posées passent dessous
       this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
+      this.c.kw.ev("trouve", c.x + this.pw / 2, c.y + this.ph / 2);
+      // presque fini : un mot doux, une seule fois (jamais de pression)
+      if (!this.presqueDit && this.total - this.posees === 3) {
+        this.presqueDit = true;
+        this.c.kw.banniere(this.temps <= this.total * 8 ? "★★★ à portée !" : "Plus que 3 pièces !", 0.5);
+      }
       this.hud();
       if (this.posees === this.total) this.terminer();
       else this.ranger(false, true);                    // le bac se resserre : les pièces restantes glissent et grossissent
@@ -257,6 +263,7 @@ class Puzzle implements Jeu {
       lignes.push(`Tableau du jour réussi ! +100 · ${n} jour${n > 1 ? "s" : ""} de suite`);
     }
     this.c.fx.texte(this.t.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
+    this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.5 + e * 0.15, couleur: "#FFE066" });
     this.minuteurFin = setTimeout(() => {
       this.minuteurFin = null;
       this.c.fin({ gagne: true, score: this.score, etoiles: e, lignes, savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir } });
