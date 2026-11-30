@@ -13,6 +13,9 @@ export type Progression = {
   boutique(): ArticleBoutique[];
   acheter(id: string): boolean;
   carnet(): { titre: string; total: number; pages: (string | null)[] };
+  /** Facultatif : nom du bouton du carnet (« Album »), et phrase d'en-tête selon le nombre de pages ouvertes. */
+  nomCarnet?: string;
+  texteCarnet?: (ouvertes: number, total: number) => string;
 };
 export type Hud = { score?: number; objectif?: string; temps?: number | null; info?: string };
 
