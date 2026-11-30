@@ -7,7 +7,7 @@
 | Polices Bangers (fichier local), Baloo 2 | Google Fonts | SIL OFL 1.1 |
 | fond-portrait.webp, fond-paysage.webp | Images générées pour Kwélafé (ElevenLabs) | Usage commercial (abonnement ElevenLabs, confirmé le 26/11/2026) |
 | fruit-*.webp (letchi, mangue, grenadine, citron, banane, ananas : fruits entiers) | Images générées ElevenLabs (seedream-5.5, fond transparent), flow 5OxD4OdthL4FQTuNOVmw, détourées et recadrées | Usage commercial (abonnement ElevenLabs) |
-| kwelafe-fx-441.js : moteur d'effets KwFX (jus, étincelles, étoiles, confettis, impacts, onomatopées) | Code Kwélafé Production | Propriété Kwélafé |
+| kwelafe-fx.js : moteur d'effets KwFX (jus, étincelles, étoiles, confettis, impacts, onomatopées) | Code Kwélafé Production | Propriété Kwélafé |
 | Lumières KwFX (megaLumieres), lucioles, météo douce, paliers de cascade, transition paille-en-queue : fonctions du moteur KwFX, branchées dans index.html | Code Kwélafé Production | Propriété Kwélafé |
 | Fruits brillants et fruits cristal : versions générées par le code à partir des fruits ElevenLabs ci-dessus (éclaircissement, facettes, reflets), au chargement du jeu | Code Kwélafé Production | Propriété Kwélafé |
 | ../commun/fx-ia.js : chef d'orchestre des effets (vent en champ de flux, excitation, budget d'images, scénarios) | Code Kwélafé Production, entièrement local (pas de modèle de langage) | Propriété Kwélafé |

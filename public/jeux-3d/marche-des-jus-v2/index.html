@@ -164,6 +164,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#3a1a08;font-family:"B
   <div class="modes"><button class="btn" id="bCrFerme">Retour</button></div></div>
 </div>
 
+<script src="../commun/zones-interactives.js"></script>
+<script src="../commun/kw-pont-fx.js"></script>
 <script src="../commun/pixi.min.js"></script>
 <script src="../commun/pixi-filters.js"></script>
 <script>
@@ -252,6 +254,7 @@ function lanceAmb(){
   const s=AU.ac.createBufferSource();s.buffer=AU.buf.ambiance;s.loop=true;s.connect(AU.amb);s.start();AU.ambSrc=s;
 }
 function sfx(n,vol=1,rate=1){
+  try{KwPontFx.son(n);}catch(e){}
   if(!AU.ac||!AU.buf[n])return;
   try{const s=AU.ac.createBufferSource(),g=AU.ac.createGain();s.buffer=AU.buf[n];s.playbackRate.value=rate;g.gain.value=Math.min(1,(SONS[n]||.8)*vol);s.connect(g);g.connect(AU.fx);s.start();}catch(e){}
 }
@@ -678,6 +681,7 @@ function finJeu(){
   let nouv="";
   if(manq.length){const i=pick(manq);S.carnet.push(i);nouv="Nouveau fait dans ton album !";}
   sauve();
+  KwPontFx.ev(G.score>0?"victoire":"defaite");
   $("finScore").textContent=G.score+" €";
   $("finInfo").innerHTML=(record?"Nouveau record !<br>":"")+G.serv+" jus servis · niveau "+G.niv+" · +"+gagne+" pièces"+(nouv?"<br>"+nouv:"");
   $("finSav").innerHTML="<b>Le saviez-vous ?</b><br>"+pick(FAITS)[0];

@@ -1,0 +1,133 @@
+# AUDIT_JEUX : audit des jeux Kwélafé Lecture (30 novembre 2026)
+
+Branche `audit-jeux-kwfx`. Ce document dit ce qui a été vérifié, ce qui a été changé dans ce lot, et ce qui reste à faire. Rien n'est noté sans preuve : les cases « non évalué » sont à faire.
+
+## 1. Inventaire
+
+48 jeux trouvés dans le dépôt (23 + 24 + Koup Koup 2 foi en React), plus deux dossiers sans jeu :
+
+- **23 jeux HTML/3D** dans `public/jeux-3d/` (un dossier par jeu) : apres-cyclone, bichik-rush-v2, blocs-de-kaz, bouclier-volcan-v2, cascade-pei-v2, kar-pei, kass-koko-v2, kaz-gramoun, kosa-in-shoz, koup-kann-v2, koup-koup, koup-rougail-v2, marche-des-jus-v2, mariaz-la-vanille-v2, mot-pei, pete-petard-v3, pixel-pei, route-littoral, tang-i-kour, tap-tap-moustik-v2, volcan-cycle3, zardin-pei, zoizodoku.
+- **24 jeux 2D** sur le moteur commun (`lib/jeux/jeux/*.ts`, `lib/jeux/commun/moteur2d.ts`, cadre `components/jeux/CadreJeu.tsx`) : bazar-krush, cari-parfait, case-bleue, coulee-de-lave, deux-mille (2048 péi), expressions-a-recoller, fusion-pei, gardiens-de-l-ile, kabar-marmay, kel-fri-sa, kosa-in-shoz (2D), let-melanze, marchand-du-bazar, marche-des-jus (2D), memory-lontan, memory-pei, nout-leritaz, oussa-i-le, puzzle-pei, ramasse-les-letchis, rekolt-la, traces-des-libres, trie-le-bazar, zarlor.
+- **Koup Koup 2 foi en React** (`components/jeux/KoupKoup.tsx`, `lib/jeux/koupkoup/`) et les pages `app/jeux/` : quiz, devine-vite, tour-ile, ma-kaz, famille, album.
+- **Dossiers sans jeu** : `public/jeux-3d/koup-koup-3/` et `public/jeux-3d/koup-rougail/` (11 Mo chacun, pas d'index.html, absents du catalogue). Anciennes ressources probablement inutiles : à supprimer après ton accord.
+
+## 2. KwFX : les fonctions et les versions
+
+Historique : v2.1 (lame, compteur, étoiles de fin), 2.2 (météo, musique), 2.4 à 2.5 (ombres, lumières, reflets), 2.6 à 2.9 (eau, éclaboussures, fumées, verre), 3.0 à 3.1 (personnages), 3.2 (feu, étincelles), 3.3 (ciel vivant), 3.4 (brouillard), 3.5 (sable, rayons), 3.6 (atelier de procédés), 3.8 (cuisine), 4.0 Lumyèr (méga-lumières, transparence stable, `executer`), 4.1 (un moteur pour le studio et le site), 4.2 Lamèr (mer et ciel three.js), 4.3 Sonotèk (sonothèque ElevenLabs), 4.4 Nèt (super-résolution), 4.4.1 (rivière de rochers, effets d'eau de Bichik Rush).
+
+**Avant ce lot** : 4 copies différentes (3.2 dans Volcan cycle 3, 4.1 dans commun, 4.4 dans Pété Pétard v3, 4.4.1 dans `kwelafe-fx-441.js`), et 9 jeux HTML sans KwFX.
+**Après** : un seul fichier `public/jeux-3d/commun/kwelafe-fx.js`, version **4.5 « Letchi »**, utilisé par tous les jeux 3D, les 24 jeux 2D (via `lib/jeux/commun/pei.ts`) et le pont `lib/kwfx.ts`.
+
+Ajouts de la 4.5 (dans KwFX, pas dans les jeux) : événements `letchi` (éclats rouges, « +n », pop du compteur), `objectif` (`avance`, `presque`, `atteint`), `bonus`, `pause`, `menu`, avec sons synthétisés (aucun fichier à charger).
+
+Événements KwFX existants : bonne, coupe, trouve, erreur, rate, combo, presque, clic, niveau, record, pepite, victoire, defaite, debut. Les 5 nouveaux s'y ajoutent.
+
+## 3. Ce qui a été fait dans ce lot
+
+| Lot | Changement | Jeux concernés | Vérifié |
+|---|---|---|---|
+| KwFX | Fichier unique 4.5, copies supprimées, références avec `?v=45` | tous | Chrome headless : 23 jeux chargés sans erreur ; les 5 nouveaux événements répondent |
+| Pont KwFX commun | `kwelafe.js` section 9 : charge KwFX si la page ne l'a pas, relie succès, erreur, victoire, combo, pièce | Kar péi, Mot péi, Pixel péi, Kaz gramoun, Route du Littoral, Tang i kour, Après le cyclone | Chrome headless, aucune erreur |
+| Pont KwFX sur mesure | `commun/kw-pont-fx.js` | Tap Tap Moustik v2, Le marché des jus v2 | Chrome headless |
+| Letchis | `kwelafe.js` section 10 + serveur (`lib/letchis.ts`, `lib/objectifs.ts`) : compteur, gains de fin, objectifs à étoiles, tour de l'île | 8 jeux : Kar péi, Mot péi, Pixel péi, Kaz gramoun, Route du Littoral, Tang i kour, Après le cyclone, Blocs de kaz | Chrome headless avec **fausse** réponse serveur (envoi, compteur, gains affichés) ; compilation TypeScript propre. **Pas testé avec le vrai serveur.** |
+| Jeux 2D | `CadreJeu.tsx` : effet KwFX `letchi` quand des letchis sont gagnés en fin de partie | 24 jeux 2D | Compilation seule (voir limites) |
+| Zones tactiles | `commun/zones-interactives.js` : ton code `touchend` appliqué, avec rendu du click pour que les boutons marchent | Cascade Péi v2, Marché des jus v2, Volcan cycle 3, Zardin Péi | Test : un toucher donne exactement un clic, classe posée |
+| Arrière-plan | `commun/arriere-plan.js` : sons suspendus quand l'onglet se cache, relancés au retour | Kass Koko v2, Koup Kann v2, Volcan cycle 3 | Test : running, suspended, running |
+| Divers | Icône vide ajoutée à Volcan cycle 3 (404 supprimé) | Volcan cycle 3 | Chrome headless |
+| Outils | `outils/audit-jeux.mjs` (audit statique), `outils/tester-jeux.mjs` (banc Chrome), mesures dans `outils/mesures/` | | |
+
+## 4. Tableau récapitulatif des jeux HTML/3D (état après le lot)
+
+Légende : KwFX = version (natif) ou « pont » ; Letchis = lien serveur (avant → après) ; Zones = règle `touchend` ; Arrière-plan = pause/suspension du son ; Safe-area = marges iPhone dans le code du jeu.
+
+| Jeu | KwFX avant → après | Letchis avant → après | Zones tactiles | Arrière-plan | Safe-area | Lignes |
+|---|---|---|---|---|---|---|
+| apres-cyclone | aucun → 4.5 pont | non → oui | oui | oui | non | 268 |
+| bichik-rush-v2 | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1281 |
+| blocs-de-kaz | 4.4.1 → 4.5 natif | non → oui | oui | oui | non | 540 |
+| bouclier-volcan-v2 | 4.1 → 4.5 natif | non → non | oui | oui | oui | 1252 |
+| cascade-pei-v2 | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1337 |
+| kar-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 313 |
+| kass-koko-v2 | 4.1 → 4.5 natif | non → non | oui | oui | oui | 767 |
+| kaz-gramoun | aucun → 4.5 pont | non → oui | oui | oui | non | 334 |
+| kosa-in-shoz | 4.4.1 → 4.5 natif | oui → oui | oui | oui | non | 114 |
+| koup-kann-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1176 |
+| koup-koup | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 3168 |
+| koup-rougail-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1501 |
+| marche-des-jus-v2 | aucun → 4.5 pont | non → non | oui | oui | oui | 778 |
+| mariaz-la-vanille-v2 | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 1181 |
+| mot-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 228 |
+| pete-petard-v3 | 4.4 (copie) → 4.5 natif | non → non | oui | oui | oui | 1338 |
+| pixel-pei | aucun → 4.5 pont | non → oui | oui | oui | non | 300 |
+| route-littoral | aucun → 4.5 pont | non → oui | oui | oui | non | 252 |
+| tang-i-kour | aucun → 4.5 pont | non → oui | oui | oui | non | 213 |
+| tap-tap-moustik-v2 | aucun → 4.5 pont | non → non | oui | oui | oui | 568 |
+| volcan-cycle3 | 3.2 (copie) → 4.5 natif | non → non | oui | oui | oui | 961 |
+| zardin-pei | 4.1 → 4.5 natif | oui → oui | oui | oui | oui | 2777 |
+| zoizodoku | 4.4.1 → 4.5 natif | oui → oui | oui | oui | oui | 611 |
+
+Remarque : « Safe-area » indique seulement la présence de `env(safe-area-inset-*)` dans le fichier du jeu ; les jeux qui utilisent `kwelafe.css` ont les marges par la feuille commune. Les jeux sans letchis serveur (Tap Tap Moustik v2, Marché des jus v2, Bouclier volcan v2, Kass Koko v2, Nouvel an, Volcan cycle 3) restent à brancher : il faut décider pour chacun comment ses résultats se traduisent en étoiles.
+
+## 5. Jeux 2D (24) : état
+
+Tous passent par le cadre commun `CadreJeu.tsx` : barre du haut (retour, pause, score, réglages, son), écran d'accueil avec règles, deux modes pour les jeux refaits, pause automatique quand l'application passe en arrière-plan, écran de fin avec étoiles, letchis gagnés et lien vers le tour de l'île, réglages (sons, animations, vibrations, qualité), cibles de 44 px. KwFX 4.5 s'applique à tous. **Non testé en exécution** dans ce lot (le site demande une connexion et une base de données) : seule la compilation TypeScript a été vérifiée.
+
+## 6. Mesures avant / après (Chrome sans carte graphique)
+
+Chrome headless en rendu logiciel, écran 844 x 390 à 2x, 5 secondes de jeu après un toucher. **Ces chiffres ne représentent pas un iPad ou un iPhone** : ils servent à voir si un changement dégrade ou non. Résultat : aucune différence significative (les écarts sont du bruit de mesure), aucune régression. Les jeux sans WebGL lourd (Cascade Péi, Marché des jus, Volcan cycle 3, Zardin Péi) tournent à 60 i/s ; les jeux three.js sont lents en rendu logiciel (2 à 9 i/s), ce qui ne dit rien de leur vitesse sur un appareil réel.
+
+| Jeu | i/s avant → après | p95 (ms) | tâches > 50 ms | plus longue (ms) | chargement (ms) |
+|---|---|---|---|---|---|
+| apres-cyclone | 7 → 7 | 183 → 200 | 34 → 34 | 186 → 196 | 3890 → 2663 |
+| bichik-rush-v2 | 3 → 3 | 417 → 367 | 14 → 15 | 518 → 539 | 6479 → 4853 |
+| blocs-de-kaz | 9 → 9 | 133 → 150 | 46 → 45 | 155 → 165 | 2471 → 2249 |
+| bouclier-volcan-v2 | 3 → 3 | 367 → 350 | 15 → 16 | 639 → 372 | 3018 → 2932 |
+| cascade-pei-v2 | 60 → 60 | 17 → 17 | 0 → 0 | 0 → 0 | 1049 → 1225 |
+| kar-pei | 6 → 7 | 200 → 183 | 32 → 34 | 330 → 192 | 2780 → 2508 |
+| kass-koko-v2 | 3 → 3 | 317 → 333 | 18 → 18 | 304 → 332 | 2815 → 2722 |
+| kaz-gramoun | 8 → 8 | 150 → 167 | 42 → 41 | 191 → 168 | 2244 → 2241 |
+| kosa-in-shoz | 8 → 9 | 167 → 150 | 40 → 42 | 178 → 152 | 3264 → 3356 |
+| koup-kann-v2 | 2 → 2 | 483 → 433 | 12 → 13 | 477 → 491 | 4496 → 3459 |
+| koup-koup | 28 → 38 | 50 → 33 | 2 → 1 | 54 → 52 | 4161 → 3207 |
+| koup-rougail-v2 | 6 → 6 | 167 → 183 | 29 → 30 | 694 → 252 | 3798 → 3603 |
+| marche-des-jus-v2 | 60 → 60 | 17 → 17 | 0 → 0 | 0 → 0 | 606 → 565 |
+| mariaz-la-vanille-v2 | 3 → 3 | 383 → 383 | 14 → 14 | 396 → 469 | 4715 → 4265 |
+| mot-pei | 7 → 7 | 167 → 183 | 38 → 35 | 180 → 201 | 2561 → 2492 |
+| pete-petard-v3 | 3 → 3 | 550 → 383 | 15 → 16 | 543 → 378 | 2015 → 1456 |
+| pixel-pei | 7 → 7 | 200 → 200 | 35 → 35 | 217 → 205 | 2271 → 2341 |
+| route-littoral | 8 → 8 | 167 → 167 | 39 → 38 | 165 → 192 | 6520 → 6110 |
+| tang-i-kour | 5 → 4 | 250 → 367 | 25 → 21 | 257 → 356 | 15763 → 15080 |
+| tap-tap-moustik-v2 | 7 → 7 | 200 → 183 | 36 → 36 | 199 → 206 | 3098 → 2908 |
+| volcan-cycle3 | 60 → 60 | 17 → 17 | 0 → 0 | 0 → 0 | 240 → 185 |
+| zardin-pei | 59 → 59 | 17 → 17 | 1 → 0 | 61 → 0 | 1784 → 1782 |
+| zoizodoku | 9 → 9 | 133 → 150 | 46 → 46 | 161 → 185 | 4399 → 4197 |
+
+Erreurs console : aucune erreur de jeu avant ou après (les 401 sur `/api/letchis` sont normaux hors connexion). Avant le lot : une erreur 404 (icône) dans Volcan cycle 3, corrigée.
+À noter : Tang i kour met 15 s à charger en rendu logiciel (le plus lent), à regarder sur appareil réel.
+
+## 7. Notes de 1 à 5 par critère
+
+Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères qui demandent de jouer sur appareil réel sont marqués « à évaluer sur iPhone et iPad ».
+
+| Critère | Note | Preuve |
+|---|---|---|
+| KwFX (une source, dernière version) | 5 | Un fichier, version 4.5, 0 copie, tous les jeux le chargent |
+| Branchement KwFX sur les moments clés | 3 | Complet dans les jeux refaits ; les 9 jeux en « pont » ne couvrent que succès, erreur, combo, victoire, défaite, bonus |
+| Sons et effets | 3 | Bibliothèque de sons ElevenLabs et sons synthétisés ; les 5 nouveaux événements n'ont qu'un son synthétisé (voir §8) |
+| Letchis | 4 | 17 jeux 3D reliés au serveur, 24 jeux 2D via les étoiles ; 6 jeux 3D restent à relier |
+| Typographie | 4 | Baloo 2 et Nunito partout, `display=swap` sur toutes les polices Google, Bangers en local pour 2 jeux. Créole non relu mot à mot |
+| Objectifs visibles | 4 | Pastille d'objectif et étoiles de fin dans les jeux reliés ; écran d'introduction dans le cadre 2D |
+| Rendu | à évaluer sur iPhone et iPad | Aucun changement visuel de décor dans ce lot |
+| Boutons et zones tactiles | 4 | Règle `touchend` présente dans tous les jeux 3D (4 ajoutés), cibles 44 px dans le cadre 2D et `kwelafe.css` |
+| Fluidité sans freeze | à évaluer sur iPhone et iPad | Pas de régression mesurée ; gestionnaire de performances déjà en place dans les jeux three.js ; arrière-plan corrigé pour 3 jeux |
+
+## 8. Ce qui reste à faire
+
+1. **Sons ElevenLabs des 5 nouveaux événements** (letchi, objectif, bonus, pause, menu) : les outils ElevenLabs disponibles dans cette session ne génèrent que de la voix, pas de bruitages. Sons synthétisés en attendant ; à générer ensuite dans ElevenLabs et à déposer dans `kwfx-sons/`.
+2. **Letchis serveur pour 6 jeux 3D** : Tap Tap Moustik v2, Le marché des jus v2, Bouclier volcan v2, Kass Koko v2, Nouvel an (Pété Pétard v3), Volcan cycle 3. Il faut choisir les étoiles et les objectifs de chacun.
+3. **Disposition des boutons identique partout** : le CSS commun existe pour les jeux 3D (`kwelafe.css`) et le cadre 2D, mais les 13 jeux 3D sur mesure gardent chacun leur barre. Les unifier demande de refaire leurs écrans un par un.
+4. **Rendu plus beau, une amélioration visible par jeu** : non fait dans ce lot.
+5. **Un seul contexte audio** : KwFX et le jeu ont chacun le leur. Le partager demande de modifier les deux côtés.
+6. **Tests sur iPhone et iPad** (portrait et paysage) et mesure des images par seconde sur appareil réel.
+7. **Test des jeux 2D en exécution** avec un compte de test.
+8. **Dossiers inutiles** `koup-koup-3` et `koup-rougail` (22 Mo) : à supprimer si tu es d'accord.

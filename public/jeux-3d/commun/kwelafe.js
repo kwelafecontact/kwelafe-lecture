@@ -664,3 +664,77 @@ export function etoilesPour(valeur, seuil2, seuil3, inverse = false) {
 export const hasard = (a, b) => a + Math.random() * (b - a);
 export const choisir = t => t[Math.floor(Math.random() * t.length)];
 export function melanger(t) { for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; }
+
+// ---------------------------------------------------------------------
+// 9. Pont KwFX pour les jeux qui n'ont pas leur propre moteur d'effets
+// Si la page n'a pas chargé KwFX elle-même, on le charge ici (un seul fichier commun) et les sons
+// de la bibliothèque (succès, victoire, erreur, combo, pièce) et les écrans de fin déclenchent
+// les effets KwFX. Les sons restent ceux du jeu : KwFX ne rejoue aucun son (sons: false).
+// ---------------------------------------------------------------------
+(function pontFx() {
+  if (window.KwFX || new URLSearchParams(location.search).has('nofx')) return;
+  let directeur = null, essaye = false;
+  const file = [];
+  function charger() {
+    if (essaye) return; essaye = true;
+    const s = document.createElement('script');
+    s.src = new URL('./kwelafe-fx.js?v=45', import.meta.url).href; s.async = true;
+    s.onload = () => {
+      try {
+        directeur = window.KwFX.init({ theme: 'reunion', public: 'enfant', mode: 'trankil', support: 'web', sons: false, complement: false, messages: true, dprMax: 1.5 });
+        file.splice(0).forEach(([t, d]) => ev(t, d));
+      } catch (e) { directeur = null; }
+    };
+    document.head.appendChild(s);
+  }
+  function ev(type, d) {
+    if (!directeur) { if (file.length < 5) file.push([type, d]); return; }
+    try { directeur.evenement(type, d || {}); } catch (e) { /* un effet raté ne bloque jamais le jeu */ }
+  }
+  window.addEventListener('pointerdown', charger, { once: true, capture: true });
+  setTimeout(charger, 1500);
+  const lier = (objet, nom, type, donnees) => {
+    const f = objet[nom]; if (typeof f !== 'function') return;
+    objet[nom] = function (...a) { const r = f.apply(this, a); ev(type, donnees ? donnees(...a) : undefined); return r; };
+  };
+  lier(son, 'succes', 'bonne');
+  lier(son, 'victoire', 'victoire');
+  lier(son, 'erreur', 'erreur');
+  lier(son, 'combo', 'combo', n => ({ n: Math.max(2, Math.min(6, n | 0)) }));
+  lier(son, 'piece', 'bonus');
+  const ecran = ui.ecran;
+  ui.ecran = function (o) {
+    if (o && o.etoiles === 0) setTimeout(() => ev('defaite'), 500);   // la victoire est déjà fêtée par son.victoire()
+    return ecran.call(this, o);
+  };
+})();
+
+// ---------------------------------------------------------------------
+// 10. Letchis précieux et étoiles pour les jeux à écrans d'étoiles (Kar péi, Pixel péi, Tang i kour…)
+// Même système que Koup Koup et Cascade Péi : compteur en haut, gains en fin de partie, étoiles du tour de l'île.
+// Ces jeux envoient leurs étoiles (1 à 3) ; le serveur calcule les letchis et garde les plafonds par jour.
+// ---------------------------------------------------------------------
+const JEUX_LETCHIS_ETOILES = new Set(['kar-pei', 'mot-pei', 'pixel-pei', 'kaz-gramoun', 'route-littoral', 'tang-i-kour', 'apres-cyclone', 'blocs-de-kaz']);
+(function brancherLetchisEtoiles() {
+  if (!JEUX_LETCHIS_ETOILES.has(nomJeuCommun())) return;
+  let lt = null;
+  import('./letchis-jeu.js').then(m => {
+    if (window.__ltBranche) return;           // le jeu a déjà son propre branchement
+    document.body.classList.add('kw-lt-auto');
+    lt = m.brancherLetchis({ jeu: nomJeuCommun(), THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: null, mode: 'probleme' });
+  }).catch(() => { /* hors connexion : le jeu marche sans les letchis */ });
+  const ecran = ui.ecran;
+  ui.ecran = function (o) {
+    const r = ecran.call(this, o);
+    if (o && o.etoiles > 0 && lt) {
+      const e = o.etoiles | 0;
+      lt.pret.then(() => {
+        const carte = document.querySelector('.k-voile .k-carte'), boite = lt.boite;
+        if (carte && boite) carte.insertBefore(boite, carte.querySelector('.k-boutons'));
+        return lt.envoyerPartie({ score: e * 60, coupes: e, precieux: 0, multi: 0 });
+      }).catch(() => { /* rien */ });
+    }
+    return r;
+  };
+})();
+function nomJeuCommun() { return location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || ''; }
