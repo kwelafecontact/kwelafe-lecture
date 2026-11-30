@@ -136,7 +136,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const totalEtoiles = def ? Array.from({ length: def.niveaux }, (_, i) => etoilesNiv[cleNiv(i + 1)] || 0).reduce((s, x) => s + x, 0) : 0;
 
   return (
-    <div className="kk-ecran kw-jeu">
+    <div className={`kk-ecran kw-jeu${def ? ` kw-theme-${def.id}` : ""}`}>
       <div ref={zone} className="kk-scene" />
 
       <div className="kk-barre">
