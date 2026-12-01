@@ -14,6 +14,11 @@ export default function RetourGlobal() {
     return () => clearTimeout(t);
   }, [chemin]);
   if (SANS.some((r) => r.test(chemin)) || doublon) return null;
-  const retour = () => { if (window.history.length > 1) router.back(); else router.push("/"); };
+  // Studio : depuis l'accueil, Retour mène à l'écran de bienvenue (se connecter, se déconnecter) ; sans historique, retour à l'accueil Studio.
+  const retour = () => {
+    if (chemin === "/studio") return router.push("/bienvenue");
+    if (window.history.length > 1) router.back();
+    else router.push(chemin.startsWith("/studio") ? "/studio" : "/");
+  };
   return <button className="retour-global" onClick={retour} aria-label="Revenir à la page précédente">← Retour</button>;
 }
