@@ -64,6 +64,11 @@
   #barre { position:fixed; z-index:10; left:0; right:0; bottom:0; padding:6px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); display:flex; justify-content:center; pointer-events:none; }
   #graines { display:flex; gap:6px; overflow-x:auto; max-width:100%; padding:6px 10px 8px; pointer-events:auto; scrollbar-width:none; border-radius:24px; background:rgba(251,243,226,.86); box-shadow:var(--ombre); touch-action:pan-x; }
   #graines::-webkit-scrollbar { display:none; }
+  #graines { touch-action:pan-x; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #graines img { -webkit-user-drag:none; user-drag:none; pointer-events:none; }
+  #fantomeGraine { position:fixed; left:0; top:0; width:68px; height:68px; display:none; pointer-events:none; z-index:60; filter:drop-shadow(0 6px 6px rgba(0,0,0,.3)); opacity:.95; }
+  #fantomeGraine img { width:100%; height:100%; }
+  body.glisse #graines { overflow:visible; }
   .graine { position:relative; flex:0 0 auto; width:62px; height:68px; border-radius:16px; border:2px solid rgba(122,82,50,.28); background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px; }
   .graine img { width:38px; height:38px; } .graine small { font-size:12px; font-weight:800; color:var(--brun2); line-height:1; margin-top:2px; }
   .graine.actif { border-color:#f2b632; background:#fff4c8; box-shadow:0 0 0 3px rgba(242,182,50,.5), 0 6px 12px rgba(0,0,0,.2); transform:translateY(-4px); }
