@@ -9,6 +9,7 @@ import { ITEMS, CULTURES, ORDRE_CULTURES, ENCLOS, ORDRE_ENCLOS, nbBetes, ATELIER
   NIV_MAX, NB_PARCELLES_MAX, nivParcelle, zoneDe, ZONES, EAU, METEOS, xpPourNiveau, nbParcelles, capaciteGrenier, coutGrenier, nouveautes, itemsDispo, xpItem, MERCI, ASTUCES, PAROLES } from './donnees.js';
 import * as D from './dessin.js';
 import * as PERF from '../commun/performances.js';
+import { creerAmelio } from './amelio.js';
 import { creerSaga, BAT_PLUS, PARC_ZONES_PLUS, FORET_ZONE, nivBatPlus } from './saga.js';
 
 const $ = id => document.getElementById(id);
@@ -49,7 +50,7 @@ function jouer(k, vol = 0.7, vitesse = 1) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = t; s.playbackRate.value = vitesse; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(); return true;
 }
 function lancerAmbiance() {
-  if (!ac || !reglages.son || ambiance) return; const t = tampons.jardin; if (!t) { charger('jardin'); return; }
+  if (!ac || !reglages.son || ambiance || (AM && !AM.ambianceVoulue())) return; const t = tampons.jardin; if (!t) { charger('jardin'); return; }
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = t; s.loop = true; g.gain.value = 0.22; s.connect(g).connect(ac.destination); s.start(); ambiance = { s, g };
 }
 function coupeAmbiance() { if (ambiance) { try { ambiance.s.stop(); } catch (x) {} ambiance = null; } }
@@ -71,9 +72,9 @@ const fx = window.KwFX ? KwFX.init({
 try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) { /* jamais bloquant */ }
 // iakwfx : l'IA spécialiste du jeu vidéo de KwFX. Elle observe en silence (images par seconde, erreurs, événements), range les boutons
 // et ajoute ou retire de petits effets légers selon le plaisir de jeu. Jamais de voix, d'achat ni de pression. Ne bloque jamais le jeu.
-let IA = null;
+let IA = null, AM = null;
 try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
-const FX = (nom, o) => { if (fx) try { fx.joue(nom, o); } catch (x) {} };
+const FX = (nom, o) => { if (fx) try { if (AM && o && o.intensite) o = Object.assign({}, o, { intensite: o.intensite * AM.intensite() }); fx.joue(nom, o); } catch (x) {} };
 const EV = (nom, o) => { if (fx) try { fx.evenement(nom, o); } catch (x) {} };
 
 // ------------------------------------------------------------- disposition du monde (3600 x 2600)
@@ -174,8 +175,11 @@ function nouvellePartie(mode) {
   s.parcelles[0] = { c: 'mayi', t0: n - 14000 }; s.parcelles[1] = { c: 'mayi', t0: n - 8000 };
   return s;
 }
-function sauver() { if (!S || phase !== 'jeu') return; S.derniere = now(); try { localStorage.setItem(CLE(S.mode), JSON.stringify(S)); } catch (x) {} }
-function lire(mode) { try { const j = JSON.parse(localStorage.getItem(CLE(mode)) || 'null'); if (j && j.v === 1) return j; } catch (x) {} return null; }
+function sauver() { if (!S || phase !== 'jeu') return; S.derniere = now(); try { localStorage.setItem(CLE(S.mode), JSON.stringify(S)); if (AM) AM.apresSauvegarde(true); } catch (x) { if (AM) AM.apresSauvegarde(false); } }
+function lire(mode) {
+  try { const j = JSON.parse(localStorage.getItem(CLE(mode)) || 'null'); if (j && j.v === 1) return AM ? AM.reparer(j) : j; } catch (x) {}
+  const b = AM && AM.secours(mode); return b ? AM.reparer(b) : null; // sauvegarde de secours si la principale est abîmée
+}
 
 // ------------------------------------------------------------- toasts, bulles, flottants
 let toastT = 0;
@@ -208,6 +212,7 @@ function gagnerPieces(n, depuis) {
   if (depuis) { son('pieces', 0.6, 1, 700, 1100); voler(iconeCoin, depuis, centre($('pastPieces')), Math.min(6, 2 + Math.floor(n / 15)), () => pulse($('pastPieces'))); }
 }
 function niveauGagne() {
+  if (AM) AM.annoncer('Niveau ' + S.niv + ' gagné. Bravo !');
   son('niveau', 0.8, 1, 400, 1200); EV('victoire', { x: innerWidth / 2, y: innerHeight * 0.4 }); FX('confettis', { x: innerWidth / 2, y: innerHeight * 0.3, intensite: 1 });
   const nv = nouveautes(S.niv); let h = `<h2>Niveau ${S.niv} !</h2><p class="sous">Bravo, ta fèrm grandit. Tu reçois ${20 * S.niv} pièces.</p><div class="nouveautes">`;
   for (const n of nv) {
@@ -257,7 +262,7 @@ function majCommandes() {
   }
   zone.innerHTML = h;
   zone.querySelectorAll('.cmd[data-i]').forEach(el => { el.onclick = ev => { if (ev.target.closest('.jeter')) return; livrer(+el.dataset.i, el); }; });
-  zone.querySelectorAll('.jeter').forEach(el => { el.onclick = ev => { ev.stopPropagation(); const i = +el.dataset.x; S.commandes[i] = null; S.attente[i] = now() + 25000; majCommandes(); son('tink', 0.5, 0.8); }; });
+  zone.querySelectorAll('.jeter').forEach(el => { el.onclick = ev => { ev.stopPropagation(); if (reglages.confirme && !el.dataset.sur) { el.dataset.sur = '1'; toast('Touche encore × pour refuser cette commande.'); setTimeout(() => { delete el.dataset.sur; }, 2500); return; } const i = +el.dataset.x; S.commandes[i] = null; S.attente[i] = now() + 25000; majCommandes(); son('tink', 0.5, 0.8); }; });
 }
 function livrer(i, el) {
   const c = S.commandes[i]; if (!c) return; const m = manque(c);
@@ -275,7 +280,7 @@ function livrer(i, el) {
 // ------------------------------------------------------------- parcelles
 let drag = null, trace = [];
 function parcelleSous(wx, wy) { for (let i = 0; i < NB_PARCELLES_MAX; i++) { const p = parcPos(i); if (Math.abs(wx - p.x) <= PARC.w / 2 && Math.abs(wy - p.y) <= PARC.h / 2) return i; } return -1; }
-function toucherParcelle(i, balayage) { return SG.toucherParcelle(i, balayage); }
+function toucherParcelle(i, balayage) { const r = SG.toucherParcelle(i, balayage); if (r === 2 && AM) AM.apresRecolte(i); return r; }
 
 // ------------------------------------------------------------- enclos
 function toucherEnclos(id) {
@@ -420,10 +425,11 @@ function ouvrirMenu() {
   let h = `<h2>Ta fèrm</h2><p class="sous">${S.mode === 'trankil' ? 'Mi vé zoué trankil' : 'Mi rode problèm'} · niveau ${S.niv}</p>
   <div class="carte-j"><b>Ta journée : ${S.session.livrees} commande${S.session.livrees > 1 ? 's' : ''} livrée${S.session.livrees > 1 ? 's' : ''}</b><div class="etoiles">${'★'.repeat(e)}${'☆'.repeat(3 - e)}</div><small>Livre ${SEUILS[0]}, ${SEUILS[1]} et ${SEUILS[2]} commandes pour gagner 1, 2 et 3 étoiles, puis termine ta journée pour recevoir des letchis précieux.</small></div>
   <div class="rangee"><button class="bouton or" id="finJ">Terminer ma journée</button></div>
+  ${AM ? AM.menuHtml() : ''}
   <div class="rangee"><button class="bouton" id="bSon">${reglages.son ? 'Son activé' : 'Son coupé'}</button><button class="bouton" id="bMenu">Changer de mode</button></div>
   <p class="astuce">${choix(ASTUCES)}</p>`;
   panneau(h);
-  $('finJ').onclick = finDeJournee;
+  $('finJ').onclick = finDeJournee; if (AM) AM.menuBind();
   $('bSon').onclick = () => { reglages.son = !reglages.son; try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} if (fx) try { fx.regler({ sons: reglages.son && !window.FERME_AUTONOME }); } catch (x) {} if (reglages.son) lancerAmbiance(); else coupeAmbiance(); $('bSon').textContent = reglages.son ? 'Son activé' : 'Son coupé'; };
   $('bMenu').onclick = () => { fermerPanneau(); sauver(); montrerMenu(); };
 }
@@ -673,6 +679,7 @@ let nuagesDernier = 0;
 const dansVue = (x, y, m = 160) => x > vue.x0 - m && x < vue.x1 + m && y > vue.y0 - 40 && y < vue.y1 + m + 20;
 function dessiner(ts) {
   const t = ts / 1000, dtR = Math.min(0.1, t - nuagesDernier || 0.016), dt = dtR * accelere; nuagesDernier = t; T = t;
+  if (AM) AM.image();
   if (S) tick(dt);
   animerCam(dtR);
   vue.x0 = -ox / E; vue.x1 = (W - ox) / E; vue.y0 = -oy / E; vue.y1 = (H - oy) / E;
@@ -942,7 +949,7 @@ function demarrer(mode, neuf = false) {
   if (fx) try { fx.regler({ mode: mode === 'trankil' ? 'trankil' : 'probleme' }); fx.reinitialiser(); } catch (x) {}
   S.meteo.fin = Math.min(S.meteo.fin, now() + 20000); if (S.meteo.etat === 'orage' || S.meteo.etat === 'vent') S.meteo.etat = 'soleil';
   if (S.evt) { S.evt.actif = false; S.evt.prochain = now() + rnd(240, 360) * 1000; } $('bache').classList.add('cache'); $('bandeau').className = 'cache';
-  initBetes(); initPassants(); majMarche(); remplirCommandes(); majHud(); majGraines(); majCommandes(); majTuto(); majJournee(); recadrerFerme();
+  initBetes(); initPassants(); majMarche(); remplirCommandes(); majHud(); majGraines(); majCommandes(); majTuto(); majJournee(); recadrerFerme(); if (AM) { AM.appliquer(); AM.debut(); }
   if (fx) try { fx.evenement('debut'); } catch (x) {}
   if (!S.vu) { S.vu = true; setTimeout(() => toast('Ta fèrm est devenue grande ! Glisse le doigt sur le fond pour te déplacer, pince pour zoomer.', 5200), 1200); }
   if (retour && absent > 45) setTimeout(() => {
@@ -972,6 +979,12 @@ const SG = creerSaga({
   drag: () => drag, graine: () => graine, ctx: () => ctx, W: () => W, H: () => H, DPR: () => DPR,
 });
 SG.init();
+AM = creerAmelio({
+  S: () => S, phase: () => phase, reglages, sauverReglages: () => { try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} }, toile, drag: () => drag, monde,
+  cam: () => ({ E, ox, oy, W, H, EF }), allerA, zoomer, graine: () => graine, setGraine: v => { graine = v; }, toucherParcelle, nbParcelles, prog, toast, son, FX,
+  panneau, fermerPanneau, majGraines, sauver, now, lancerAmbiance, coupeAmbiance, ouvrirMenu, ASTUCES, MERCI, ORDRE_CULTURES, CULTURES, NIV_MAX, NB_PARCELLES_MAX,
+  total, cap, choix, cle: CLE,
+});
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };
 
@@ -979,6 +992,6 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); requestAnimationFrame(dessiner);
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
-  get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
+  get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };
