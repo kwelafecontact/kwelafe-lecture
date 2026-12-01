@@ -1,0 +1,8 @@
+/* V3 RC: navigation and editorial hierarchy, isolated from the shared engine. */
+.premium-section { margin:18px 0; padding:12px; border:1px solid #aebca4; border-radius:16px; background:#f4f5ea; }
+.premium-section h3 { margin:0 0 8px; font-size:17px; color:#263e30; }
+.premium-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.premium-grid .bouton { margin:0; width:100%; min-height:48px; white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
+.premium-kicker { font-size:11px; letter-spacing:.12em; font-weight:800; color:#435548; margin:0; }
+.premium-edition { font-size:13px; font-weight:700; color:#286345; margin:0 0 10px; }
+@media(max-width:440px){ .premium-grid { grid-template-columns:1fr; } .premium-section { padding:9px; margin:12px 0; } }

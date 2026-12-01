@@ -1,3 +1,6 @@
+import * as Env from './environment.js';
+import * as Saison from './seasonal.js';
+import * as Agri from './agriculture.js';
 // =====================================================================
 // Fèrm Péi · Kwélafé Production · la grande saga
 // Zones, sol vivant, eau, forêt, foyers, pêche, météo et cyclone,
@@ -35,7 +38,7 @@ export function creerSaga(A) {
   const S = () => A.S();
   const cultureOuTexte = id => (ITEMS[id] ? ITEMS[id].nom.toLowerCase() : id);
   const outil = () => OUTILS[Math.min(S().outil || 0, OUTILS.length - 1)];
-  const moisReel = () => new Date().getMonth() + 1;
+  const moisReel = () => Saison.moisReunion(A.now());
   const heureReelle = () => new Date(A.now()).getHours();
   let herbes = [], pluieEau = 0;
 
@@ -53,7 +56,7 @@ export function creerSaga(A) {
     s.parcelles.forEach(p => { if (p.vide == null) p.vide = n; });
     for (const id of Object.keys(ENCLOS)) { const e = s.enclos[id] = s.enclos[id] || { etat: 'vide', t0: 0 }; if (e.bonheur == null) e.bonheur = 0.5; if (e.extra == null) e.extra = 0; if (ENCLOS[id].construction && e.bati == null) e.bati = false; }
     s.ateliers.usine = s.ateliers.usine || { file: [], pret: [] }; if (s.ateliers.usine.bag == null) s.ateliers.usine.bag = 4;
-    if (!s.prev) { s.prev = []; while (s.prev.length < 4) s.prev.push(genMeteo()); }
+    if (!Array.isArray(s.prev) || s.saisonMois !== moisReel() || s.prev.length !== 4 || s.prev.some(p=>!p || !Object.hasOwn(METEOS,p.etat) || !Number.isFinite(p.dur) || p.dur<=0 || (s.mode==='trankil' && ['orage','canicule','secheresse'].includes(p.etat)))) { s.prev = Array.from({length:4},genMeteo); } s.saisonMois=moisReel();
     s.cycProch = (s.cycProch && s.cycProch > n) ? s.cycProch : n + R(5, 10) * 60000; s.cyc = s.cyc || null; s.apres = s.apres || null;
     s.chap = s.chap || chapitreDe(s.niv).id;
     // la progression hors ligne est plafonnée à 12 h
@@ -80,14 +83,12 @@ export function creerSaga(A) {
 
   // ------------------------------------------------------------ météo, prévisions, cyclone
   function genMeteo() {
-    const s = S(), pb = s && s.mode === 'probleme', m = moisReel(), ete = m >= 11 || m <= 3, sec = m >= 8 && m <= 11;
-    const poids = { soleil: 0.34, nuages: 0.2, pluie: ete ? 0.26 : 0.18, orage: ete ? 0.07 : 0.03, vent: pb ? 0.08 : 0.05, canicule: ete ? (pb ? 0.07 : 0.04) : 0, secheresse: sec ? (pb ? 0.07 : 0.04) : 0.01 };
-    let r = Math.random() * Object.values(poids).reduce((a, b) => a + b, 0), etat = 'soleil';
-    for (const k in poids) { r -= poids[k]; if (r <= 0) { etat = k; break; } }
+    const etat = Saison.tirerMeteo(moisReel(), S()?.mode === 'probleme');
     return { etat, dur: Math.round(R(70, 150)) * (etat === 'secheresse' || etat === 'canicule' ? 1.6 : 1) };
   }
   g.tickMeteo = dt => {
     const s = S(), n = A.now();
+    if(s.saisonMois!==moisReel()){s.saisonMois=moisReel();s.prev=Array.from({length:4},genMeteo);}
     if (s.cyc) { tickCyclone(dt); }
     else if (n >= s.meteo.fin) {
       const nxt = s.prev.shift() || genMeteo(); s.prev.push(genMeteo());
@@ -99,7 +100,7 @@ export function creerSaga(A) {
       A.majPuces(); void m;
     }
     // cyclone : apparaît dans la saison cyclonique
-    if (!s.cyc && n >= s.cycProch) { if (saisonCyclonique(new Date(n)) || s.mode === 'probleme' && Math.random() < 0.2) lancerCyclone(); else s.cycProch = n + R(10, 18) * 60000; }
+    if (!s.cyc && n >= s.cycProch) { if (s.mode === 'probleme' && Saison.calendrier(moisReel()).ete) lancerCyclone(); else s.cycProch = n + R(10, 18) * 60000; }
     if (s.meteo.etat === 'pluie' || s.meteo.etat === 'orage') for (const p of s.parcelles) if (p.c && A.prog(p) < 1) p.t0 -= dt * 300;
     pluieEau = (s.meteo.etat === 'pluie' || s.meteo.etat === 'orage') ? 1 : 0;
   };
@@ -150,8 +151,9 @@ export function creerSaga(A) {
     const s = S(), m = METEOS[s.meteo.etat];
     let h = `<h2>La météo</h2><p class="sous">Maintenant : ${m.emo} ${m.nom}${s.cyc ? ' · cyclone en cours' : ''}</p><h3>Les prochaines heures</h3>`;
     h += `<div class="file">${s.prev.slice(0, 4).map((p, i) => `<div class="fente"><span style="font-size:30px">${METEOS[p.etat].emo}</span><small>${i === 0 ? 'ensuite' : 'puis'} ${METEOS[p.etat].nom.toLowerCase()}</small></div>`).join('')}</div>`;
-    h += `<p class="astuce">${saisonCyclonique(new Date(A.now())) ? 'Nous sommes dans la saison cyclonique (novembre à avril). Une alerte jaune, puis orange, puis rouge est toujours annoncée à l\'avance.' : 'Hors de la saison cyclonique : les cyclones sont rares.'}</p>`;
+    h += `<p class="astuce">${Saison.calendrier(moisReel()).ete ? 'Nous sommes dans la saison cyclonique (novembre à avril). Une alerte jaune, puis orange, puis rouge est toujours annoncée à l\'avance.' : 'Hors de la saison cyclonique : les cyclones sont rares.'}</p>`;
     h += `<p class="sous">Pluie : les cultures poussent plus vite. Canicule et sécheresse : arrose et pailler aident. Un cyclone abîme sans rien détruire pour toujours.</p>`;
+    const cal=Saison.calendrier(moisReel()); h += `<div class="carte-j"><b>${Saison.MOIS[cal.mois-1]} · ${cal.nom}</b><p>${cal.conseil}${cal.transition?" Période de transition : le temps peut varier.":""}</p><p>Calendrier simplifié de La Réunion : novembre à avril, saison chaude ; mai à octobre, saison fraîche. La météo affichée est simulée.</p></div>`;
     A.panneau(h);
   };
 
@@ -185,7 +187,7 @@ export function creerSaga(A) {
   };
 
   // ------------------------------------------------------------ sol vivant : parcelles
-  const rendement = (p, i) => { const cu = CULTURES[p.c]; let n = cu.rend || 2; if (p.fum) n += 1; if (p.c === 'kann' && zoneParcelle(i) === 'littoral') n += 1; if (p.fane) n = Math.max(1, n - 1); return n; };
+  const rendement = (p, i) => { const cu = CULTURES[p.c]; let n = cu.rend || 2; if (p.fum) n += 1; if (p.c === 'kann' && zoneParcelle(i) === 'littoral') n += 1; if (p.fane) n = Math.max(1, n - 1); return n + Agri.bonus(p) + Env.bonusPollinisation(S(),p,A.parcPos(i)); };
   function defricher(i, p, pos, ec, balayage) {
     const s = S(), o = outil(); p.zerbaz = false; p.vide = A.now(); s.stats.fauche++; const gain = o.foin;
     if (A.place(gain)) A.ajouter('foin', gain); A.flotte(pos.x, pos.y - 24, '+' + gain + ' foin', '#e8f0a0');
@@ -203,18 +205,18 @@ export function creerSaga(A) {
       if (cu.niv > s.niv) { if (!balayage) A.toast(`${ITEMS[graine].nom} : niveau ${cu.niv}`); return 0; }
       if (cu.zones && !cu.zones.includes(zoneParcelle(i))) { if (!d || !d.zone) { A.toast(`${ITEMS[graine].nom} : cette plante pousse seulement dans ${cu.zones.map(z => ZONES[z].nom.toLowerCase()).join(' ou ')}.`, 2800); if (d) d.zone = true; } return 0; }
       if (s.coins < cu.graine) { if (!d || !d.argent) { A.toast('Pas assez de pièces pour cette graine.'); if (d) d.argent = true; } return 0; }
-      s.coins -= cu.graine; p.c = graine; p.t0 = A.now(); p.fum = 0; p.fane = false; p.mal = 0; A.majHud(); A.majGraines();
-      A.son('bertel', 0.45, 1 + R(-0.1, 0.15), 200, 320); A.FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.45 }); A.FX('feuilles', { x: ec.x, y: ec.y - 6, intensite: 0.25 });
+      s.coins -= cu.graine; p.c = graine; Agri.semer(p, graine); p.t0 = A.now(); p.fum = 0; p.fane = false; p.mal = 0; A.majHud(); A.majGraines();
+      A.son('bertel', 0.45, 1 + R(-0.1, 0.15), 200, 320); A.ACTION('semis', ec);
       if (s.tuto === 0) A.etapeTuto(1); return 1;
     }
     if (A.prog(p) >= 1) {
       const n = rendement(p, i);
       if (!A.place(n)) { if (!d || !d.plein) { A.toast('Le grenier est plein ! Vends ou livre pour faire de la place.'); if (d) d.plein = true; } return 0; }
-      const id = p.c; p.c = null; p.vide = A.now(); p.fum = 0; p.fane = false; p.mal = 0; p.paille = 0; A.ajouter(id, n); s.session.recoltes++; s.stats.recoltes++;
+      const id = p.c; Env.enregistrerPollinisation(s,Env.bonusPollinisation(s,p,pos)); Agri.recolter(p, id); p.c = null; p.vide = A.now(); p.fum = 0; p.fane = false; p.mal = 0; p.paille = 0; A.ajouter(id, n); s.session.recoltes++; s.stats.recoltes++;
       A.gagnerXP(CULTURES[id].xp); A.flotte(pos.x, pos.y - 30, '+' + n, '#fff');
       A.voler(A.D.icone(id, 40), ec, A.centre(A.$('pastGrenier')), Math.min(3, n), () => A.pulse(A.$('pastGrenier')));
       A.son(d && d.recolte % 2 ? 'cueille2' : 'cueille', 0.5, 1 + Math.min(0.5, (d ? d.recolte : 0) * 0.07), 500, 800);
-      A.EV('bonne', { x: ec.x, y: ec.y, points: n, couleur: CULTURES[id].couleur }); A.FX('etincelles', { x: ec.x, y: ec.y - 10, intensite: 0.4 }); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.3 });
+      A.EV('bonne', { x: ec.x, y: ec.y, points: n, couleur: CULTURES[id].couleur }); A.ACTION('recolte', { ...ec, couleur: CULTURES[id].couleur });
       if (s.tuto === 1) A.etapeTuto(2); A.majJournee(); return 2;
     }
     if (!balayage) g.ouvrirParcelle(i);
@@ -224,6 +226,9 @@ export function creerSaga(A) {
     const s = S(), p = s.parcelles[i]; if (!p.c) return; const cu = CULTURES[p.c], gr = A.prog(p), n = A.now();
     let h = `<h2>${ITEMS[p.c].nom}</h2><p class="sous">${gr >= 1 ? 'Mûr, prêt à récolter.' : 'Mûr dans ' + A.reste((1 - gr) * cu.temps * 1000)}${p.mal ? ' · malade' : ''}${p.fane ? ' · fané' : ''}</p>`;
     h += `<div class="jauge-gr"><i style="width:${Math.round(gr * 100)}%"></i></div><p>${cu.conseil}</p>${cu.hist ? `<p class="astuce">${cu.hist}</p>` : ''}`;
+    const sol = Agri.sol(p);
+    h += `<section class="agri-fiche"><h3>Suivi de la parcelle</h3><p>${Agri.stade(gr)} · ${Math.round(gr*100)} %</p><p>Fertilité ludique : ${sol.fertilite}/100</p><progress max="100" value="${sol.fertilite}" aria-label="Fertilité ludique"></progress><p>Sol : ${Agri.humidite(p,s.meteo.etat,s.eau.irrig,n)}</p><p>${sol.rotation ? 'Rotation des cultures active.' : 'Varie les cultures pour enrichir le sol.'} Bonus actuel : +${Agri.bonus(p)} produit(s).</p>${p.c==='vanilie'?`<p>La vanille est pollinisée à la main. Dans le jeu, cette action est facultative et donne un bonus.</p><button class="bouton vert" data-a="pollen" ${Agri.peutPolliniser(p,gr)?'':'disabled'}>${sol.pollen?'Pollinisation réalisée':'Polliniser à la main'}</button>`:''}</section>`;
+    h += `<section class="agri-fiche"><h3>Écologie</h3><p>Bonus de pollinisation simulée : +${Env.bonusPollinisation(s,p,A.parcPos(i))} produit(s). Les jardinières proches favorisent certaines cultures.</p><button class="bouton" data-a="compost" ${Env.peutComposter(s,p)?'':'disabled'}>Composter (1 foin + 1 fumier)</button><small>+20 fertilité ludique, remplace le fumier de ce cycle.</small></section>`;
     h += `<p class="sous">Rendement attendu : ${rendement(p, i)}${p.fum ? ' (fumier)' : ''}.${cu.maladie ? ' Menace : ' + cu.maladie + '.' : ''}</p><div class="rangee">`;
     if (p.mal) h += `<button class="bouton vert" data-a="soin">Soigner · 10 <span class="pi"></span></button>`;
     h += `<button class="bouton" data-a="eau" ${s.eau.seaux < 1 ? 'disabled' : ''}>💧 Arroser (${s.eau.seaux}/${capSeaux()})</button>`;
@@ -233,10 +238,12 @@ export function creerSaga(A) {
   };
   function agirParcelle(i, a) {
     const s = S(), p = s.parcelles[i], pos = A.parcPos(i), ec = A.ecran(pos.x, pos.y), cu = CULTURES[p.c];
-    if (a === 'eau') { if (s.eau.seaux < 1) return; s.eau.seaux--; s.stats.eauPortee++; p.arrose = A.now(); if (p.fane) p.fane = false; else if (A.prog(p) < 1) p.t0 -= cu.temps * 1000 * EAU.arrosage; A.son('arrosoir', 0.5, 1); A.FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); A.flotte(pos.x, pos.y - 40, '💧', '#bfe8ff'); A.majPuces(); }
-    if (a === 'fum') { if (A.avoir('fumier') < 1 || p.fum) return; A.retirer('fumier', 1); p.fum = 1; A.son('bertel', 0.4, 0.8); A.flotte(pos.x, pos.y - 40, 'Engrais !', '#e8d0a0'); }
-    if (a === 'paille') { if (A.avoir('foin') < 1) return; A.retirer('foin', 1); p.paille = A.now() + 12 * 60000; A.son('van', 0.4, 1.3); A.flotte(pos.x, pos.y - 40, 'Paillé', '#f0e090'); }
-    if (a === 'soin') { if (s.coins < 10) { A.toast('Il faut 10 pièces.'); return; } s.coins -= 10; p.mal = 0; A.majHud(); A.son('parfait', 0.4, 1.2); A.flotte(pos.x, pos.y - 40, 'Soigné', '#c8f0a0'); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); }
+    if (a === 'compost' && Env.composter(s,p)) { A.majHud(); A.majCommandes(); A.majGraines(); A.FX('feuilles',{...ec,intensite:0.4}); A.sauver(); }
+    if (a === 'pollen' && Agri.polliniser(p,A.prog(p))) { A.FX('etincelles', { ...ec, intensite: 0.4 }); A.flotte(pos.x,pos.y-40,'Pollinisé','#c8f0a0'); }
+    if (a === 'eau') { if (s.eau.seaux < 1) return; s.eau.seaux--; s.stats.eauPortee++; p.arrose = A.now(); if (p.fane) p.fane = false; else if (A.prog(p) < 1) p.t0 -= cu.temps * 1000 * EAU.arrosage; A.son('arrosoir', 0.5, 1); A.ACTION('eau', ec); A.flotte(pos.x, pos.y - 40, '💧', '#bfe8ff'); A.majPuces(); }
+    if (a === 'fum') { if (A.avoir('fumier') < 1 || p.fum) return; A.retirer('fumier', 1); p.fum = 1; Agri.nourrir(p); A.son('bertel', 0.4, 0.8); A.flotte(pos.x, pos.y - 40, 'Engrais !', '#e8d0a0'); }
+    if (a === 'paille') { if (A.avoir('foin') < 1 || p.paille > A.now()) return; A.retirer('foin', 1); p.paille = A.now() + 12 * 60000; A.son('van', 0.4, 1.3); A.flotte(pos.x, pos.y - 40, 'Paillé', '#f0e090'); }
+    if (a === 'soin') { if (!p.mal) return; if (s.coins < 10) { A.toast('Il faut 10 pièces.'); return; } s.coins -= 10; p.mal = 0; A.majHud(); A.son('parfait', 0.4, 1.2); A.flotte(pos.x, pos.y - 40, 'Soigné', '#c8f0a0'); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); }
   }
   // dessin du sol d'une parcelle ; renvoie true quand il n'y a rien à planter dessus
   g.sousParcelle = (i, p, pos, t) => {
@@ -508,13 +515,13 @@ export function creerSaga(A) {
         else {
           const protege = s.eau.irrig || (p.paille && p.paille > n) || (p.arrose && n - p.arrose < 120000);
           if ((s.meteo.etat === 'canicule' || s.meteo.etat === 'secheresse') && !protege && (cu.eau || 1) >= 2) p.t0 += pas * 400;
-          if (cu.mal && !p.mal && Math.random() < pas * cu.mal / cu.temps * (s.meteo.etat === 'pluie' ? 2 : 1) * (p.paille && p.paille > n ? 0.3 : 1)) { p.mal = n; A.toast(`${cu.maladie ? cu.maladie.charAt(0).toUpperCase() + cu.maladie.slice(1) : 'Une maladie'} touche une parcelle de ${ITEMS[p.c].nom.toLowerCase()}. Touche-la pour la soigner.`, 3600); }
+          if (s.mode !== 'trankil' && cu.mal && !p.mal && Math.random() < pas * cu.mal / cu.temps * (s.meteo.etat === 'pluie' ? 2 : 1) * (p.paille && p.paille > n ? 0.3 : 1)) { p.mal = n; A.toast(`${cu.maladie ? cu.maladie.charAt(0).toUpperCase() + cu.maladie.slice(1) : 'Une maladie'} touche une parcelle de ${ITEMS[p.c].nom.toLowerCase()}. Touche-la pour la soigner.`, 3600); }
         }
       } else if (!p.fane && n - (p.t0 + cu.temps * 1000) > FANE_DELAI * 1000) p.fane = true;
     }
-    for (const id of Object.keys(ENCLOS)) { const e = s.enclos[id], d = ENCLOS[id]; if (d.niv > s.niv) continue;
-      if (e.etat === 'pret' && !e.malade && n - (e.t0 + d.temps * 1000) > 8 * 60000) e.malade = true;
-      e.bonheur = B((e.bonheur == null ? 0.5 : e.bonheur) + (e.etat === 'pret' ? -0.0006 : -0.0002) * pas, 0, 1); }
+    for (const id of Object.keys(ENCLOS)) { const e = s.enclos[id], d = ENCLOS[id]; if (d.niv > s.niv || e.bati === false) continue;
+      if (s.mode !== 'trankil' && e.etat === 'pret' && !e.malade && n - (e.t0 + d.temps * 1000) > 8 * 60000) e.malade = true;
+      if (s.mode !== 'trankil') e.bonheur = B((e.bonheur == null ? 0.5 : e.bonheur) + (e.etat === 'pret' ? -0.0006 : -0.0002) * pas, 0, 1); }
     for (let i = 0; i < NB_FOYERS; i++) { const f = s.foyers[i]; if (s.niv < ZONES.bas.niv) continue; if (f.dem && n > f.dem.exp) { f.dem = null; f.prochain = n + R(30, 60) * 1000; } if (!f.dem && n >= f.prochain) { f.dem = genDemande(i); } }
     if (s.apres && n > s.apres.fin) s.apres = null;
     A.majPuces();

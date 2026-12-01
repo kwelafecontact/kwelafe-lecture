@@ -1,3 +1,8 @@
+import { reparerCommandes } from './stability.js';
+import * as Persist from './persistence.js';
+import * as Mobile from './mobile.js';
+import * as Imm from './immersive.js';
+import * as Env from './environment.js';
 // =====================================================================
 // Fèrm Péi · Kwélafé Production · le jeu
 // Une ferme réunionnaise : sème et récolte en glissant le doigt, nourris
@@ -8,7 +13,17 @@
 import { ITEMS, CULTURES, ORDRE_CULTURES, ENCLOS, ORDRE_ENCLOS, nbBetes, ATELIERS, ORDRE_ATELIERS, FILE_MAX, VILLAGEOIS, SOURCES, ORDRE_SOURCES, BATEAU,
   NIV_MAX, NB_PARCELLES_MAX, nivParcelle, zoneDe, ZONES, EAU, METEOS, xpPourNiveau, nbParcelles, capaciteGrenier, coutGrenier, nouveautes, itemsDispo, xpItem, MERCI, ASTUCES, PAROLES } from './donnees.js';
 import * as D from './dessin.js';
+import * as Eco from './economy.js';
+import * as Living from './living-farm.js';
+import * as Build from './construction.js';
+import * as Heritage from './heritage.js';
+import * as Education from './education.js';
+import * as Village from './village.js';
+import * as Workshops from './workshops.js';
+import * as Animal from './animal-life.js';
+import { creerFXPremium } from './kwfx-premium.js';
 import * as PERF from '../commun/performances.js';
+import { normaliser } from './foundation.js';
 import { creerAmelio } from './amelio.js';
 import { creerRegles } from './regles.js';
 import { creerSaga, BAT_PLUS, PARC_ZONES_PLUS, FORET_ZONE, nivBatPlus } from './saga.js';
@@ -16,23 +31,27 @@ import { creerSaga, BAT_PLUS, PARC_ZONES_PLUS, FORET_ZONE, nivBatPlus } from './
 const $ = id => document.getElementById(id);
 const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
 const PETIT = Math.min(innerWidth, innerHeight) < 500 || /iPhone/.test(navigator.userAgent);
+const mobileQuality = Mobile.controller(PETIT || navigator.maxTouchPoints > 1 && Math.min(innerWidth,innerHeight)<900);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const choix = a => a[Math.floor(Math.random() * a.length)];
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const CLE = mode => 'fermepei_v1_' + mode;
 const CLE_REGL = 'fermepei_reglages';
 
+const saveStorage = {getItem: k => window.localStorage.getItem(k), setItem: (k,v) => window.localStorage.setItem(k,v)};
+let saveBaseline = null, saveWarning = null;
 let decalage = 0; // pour les tests : avance l'horloge du jeu
 const now = () => Date.now() + decalage;
 
 // ------------------------------------------------------------- réglages et sons
 let reglages = { son: true };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem(CLE_REGL) || '{}')); } catch (x) {}
+mobileQuality.setMode(reglages.qualiteMobile);
 const SONS = {
-  pieces: '../commun/kwfx-sons/pei/pieces.mp3', cueille: '../zardin-pei/sons/cueille-1.mp3', cueille2: '../zardin-pei/sons/cueille.mp3', tink: '../zardin-pei/sons/tink.mp3',
-  niveau: '../zardin-pei/sons/niveau.mp3', parfait: '../zardin-pei/sons/parfait.mp3', arrosoir: '../zardin-pei/sons/arrosoir.mp3', bertel: '../commun/kwfx-sons/pei/bertel.mp3',
-  van: '../commun/kwfx-sons/pei/van.mp3', ouvre: '../zardin-pei/sons/ouvre.mp3', oiseau: '../zardin-pei/sons/oiseau.mp3', tonnerre: '../zardin-pei/sons/tonnerre.mp3',
-  vent: '../zardin-pei/sons/vent.mp3', jardin: '../commun/kwfx-sons/pei/jardin.mp3',
+  pieces: '../commun/kwfx-sons/pei/pieces.mp3', cueille: '../commun/kwfx-sons/coupe.mp3', cueille2: '../commun/kwfx-sons/bonne.mp3', tink: '../commun/kwfx-sons/clic.mp3',
+  niveau: '../commun/kwfx-sons/niveau.mp3', parfait: '../commun/kwfx-sons/victoire.mp3', arrosoir: '../commun/kwfx-sons/bulles.mp3', bertel: '../commun/kwfx-sons/pei/bertel.mp3',
+  van: '../commun/kwfx-sons/pei/van.mp3', ouvre: '../commun/kwfx-sons/menu.mp3', oiseau: '../commun/kwfx-sons/oiseau.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3',
+  vent: '../commun/kwfx-sons/vent.mp3', jardin: '../commun/kwfx-sons/pei/jardin.mp3',
 };
 let ac = null; const tampons = {}, enCharge = {}; let ambiance = null;
 function audio() {
@@ -42,9 +61,9 @@ function audio() {
   if (reglages.son) setTimeout(lancerAmbiance, 600);
 }
 function charger(k) {
-  if (!ac || tampons[k] || enCharge[k]) return; enCharge[k] = true;
-  const url = (window.FERME_SONS && window.FERME_SONS[k]) || SONS[k]; if (!url) return;
-  fetch(url).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(t => { tampons[k] = t; if (k === 'jardin') lancerAmbiance(); }).catch(() => {});
+  if (!ac || tampons[k] || enCharge[k]) return;
+  const url = (window.FERME_SONS && window.FERME_SONS[k]) || SONS[k]; if (!url) return; enCharge[k] = true;
+  fetch(url).then(r => { if (!r.ok) throw new Error(`Audio HTTP ${r.status}`); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(t => { tampons[k] = t; if (k === 'jardin') lancerAmbiance(); }).catch(() => {}).finally(() => { delete enCharge[k]; });
 }
 function jouer(k, vol = 0.7, vitesse = 1) {
   if (!reglages.son || !ac) return false; const t = tampons[k]; if (!t) { charger(k); return false; }
@@ -63,11 +82,12 @@ const son = (k, vol, v, f1 = 520, f2 = 880) => { if (!jouer(k, vol, v)) bip(f1, 
 
 // ------------------------------------------------------------- KwFX
 const scene = $('scene');
+const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
 const fx = window.KwFX ? KwFX.init({
   theme: 'flore', public: 'enfant', manga: 1, mode: 'trankil', support: 'web', jeu: 'ferme-pei', conteneur: scene,
   sons: reglages.son && !window.FERME_AUTONOME, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['victoire', 'debut', 'presque', 'pepite', 'combo', 'niveau'],
   messages: true, messagesTypes: ['serie', 'record', 'encourage'], echelleMessages: 0.5, hautMessages: '28%',
-  dprMax: PETIT ? 1.5 : 2, secousses: false, vibrations: false,
+  reduireAnimations: mouvementReduit.matches, dprMax: PETIT ? 1.5 : 2, secousses: false, vibrations: false,
 }) : null;
 // Gestionnaire de performances commun : journal de démarrage (distingue rechargement, plantage et perte graphique).
 try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) { /* jamais bloquant */ }
@@ -75,8 +95,11 @@ try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) 
 // et ajoute ou retire de petits effets légers selon le plaisir de jeu. Jamais de voix, d'achat ni de pression. Ne bloque jamais le jeu.
 let IA = null, AM = null, RG = null;
 try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
-const FX = (nom, o) => { if (fx) try { if (AM && o && o.intensite) o = Object.assign({}, o, { intensite: o.intensite * AM.intensite() }); fx.joue(nom, o); } catch (x) {} };
-const EV = (nom, o) => { if (fx) try { fx.evenement(nom, o); } catch (x) {} };
+const premiumFX = creerFXPremium(fx, { mobile: () => PETIT, reduit: () => mouvementReduit.matches, cache: () => document.hidden, intensite: () => AM ? AM.intensite() : 1 });
+const FX = premiumFX.joue, EV = premiumFX.evenement, ACTION = premiumFX.action;
+if (TEST) window.fermeFXDiagnostic = premiumFX.diagnostic;
+const majMouvement = () => { if (fx) try { fx.regler({ reduireAnimations: mouvementReduit.matches, manga: mouvementReduit.matches ? 0 : 1 }); if (S) premiumFX.meteo({ pluie:'pluie', orage:'orage', vent:'alize' }[S.meteo.etat] || null); } catch (x) {} };
+if (mouvementReduit.addEventListener) mouvementReduit.addEventListener('change', majMouvement); else if (mouvementReduit.addListener) mouvementReduit.addListener(majMouvement);
 
 // ------------------------------------------------------------- disposition du monde (3600 x 2600)
 // La ferme d'origine (1280 x 800) est au centre en haut. Autour : le verger à l'ouest, les champs à l'est et au sud,
@@ -176,10 +199,27 @@ function nouvellePartie(mode) {
   s.parcelles[0] = { c: 'mayi', t0: n - 14000 }; s.parcelles[1] = { c: 'mayi', t0: n - 8000 };
   return s;
 }
-function sauver() { if (!S || phase !== 'jeu') return; S.derniere = now(); try { localStorage.setItem(CLE(S.mode), JSON.stringify(S)); if (AM) AM.apresSauvegarde(true); } catch (x) { if (AM) AM.apresSauvegarde(false); } }
-function lire(mode) {
-  try { const j = JSON.parse(localStorage.getItem(CLE(mode)) || 'null'); if (j && j.v === 1) return AM ? AM.reparer(j) : j; } catch (x) {}
-  const b = AM && AM.secours(mode); return b ? AM.reparer(b) : null; // sauvegarde de secours si la principale est abîmée
+function sauver() {
+ if (!S || phase !== 'jeu') return false;
+ S.derniere = now(); const result=Persist.commit(saveStorage,S.mode,S,saveBaseline,{clock:now()});
+ if(result.ok){saveBaseline=result.baseline;if(!result.backupOK&&saveWarning!=='backup')toast('Partie enregistrée, mais secours incomplet. Exporte une copie.',5000);saveWarning=result.backupOK?null:'backup';if(AM)AM.apresSauvegarde(true);}
+ else if(saveWarning!==result.reason){saveWarning=result.reason;toast(result.reason==='conflict'?'Une autre session a modifié cette ferme. Exporte ta progression avant de recharger.':'Sauvegarde impossible. Exporte ta ferme pour la conserver.',5000);}
+ return result.ok;
+}
+function lire(mode) { const j = Persist.recover(saveStorage,mode); if (!j) return null; const s = normaliser(j, nouvellePartie(mode), CULTURES, ITEMS); reparerCommandes(s, ITEMS, VILLAGEOIS.length); return AM ? AM.reparer(s) : s; }
+function importerSauvegarde(t){
+ const j=Persist.decode(t,S.mode);if(!j){toast('Fichier invalide, incompatible ou destiné à un autre mode.');return;}
+ if(!confirm('Remplacer cette ferme par la sauvegarde importée ? La partie actuelle sera conservée en secours.'))return;
+ if(!sauver()){toast('Import annulé : sauvegarde actuelle impossible.');return;}
+ const r=Persist.commit(saveStorage,S.mode,j,saveBaseline,{forceBackup:true});if(!r.ok){toast('Import annulé : stockage ou sauvegarde de secours indisponible.');return;}
+ saveBaseline=r.baseline;phase='menu';location.reload();
+}
+function ouvrirPersistence(){
+ const list=Persist.candidates(saveStorage,S.mode);
+ panneau(`<h2>Mes sauvegardes</h2><p>Copie locale : ${list[0].state?'valide':'absente ou illisible'} · Secours valides : ${list.slice(1).filter(x=>x.state).length}/5</p><p>Les sauvegardes restent sur cet appareil. Exporte régulièrement une copie.</p><button class="bouton" id="saveExport">Exporter ma ferme</button><label for="saveFile">Importer un fichier JSON du même mode</label><input id="saveFile" type="file" accept=".json,application/json"><button class="bouton" id="saveBack">Retour</button>`);
+ $('saveExport').onclick=()=>{const blob=new Blob([Persist.exportSave(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ferme-pei-'+S.mode+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+ $('saveFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>Persist.MAX_BYTES){toast('Fichier trop volumineux.');return;}try{importerSauvegarde(await f.text());}catch{toast('Lecture du fichier impossible.');}};
+ $('saveBack').onclick=ouvrirMenu;
 }
 
 // ------------------------------------------------------------- toasts, bulles, flottants
@@ -240,10 +280,11 @@ function genCommande() {
     const cher = ITEMS[id].prix >= 30, maxN = cher ? 2 : 2 + Math.floor(niv / 4) + (ITEMS[id].prix <= 3 ? 2 : 0);
     lignes.push({ id, n: 1 + Math.floor(Math.random() * Math.min(5, maxN)) });
   }
+  const utilises = new Set(S.commandes.filter(Boolean).map(c => c.v)); const libres = VILLAGEOIS.map((_, i) => i).filter(i => !utilises.has(i));
+  const client=choix(libres.length?libres:VILLAGEOIS.map((_,i)=>i)); const pref=Village.preference(client,pool); if(pref&&!pris.has(pref)&&Math.random()<.5) lignes[0]={id:pref,n:1};
   let val = 0, xp = 0; for (const l of lignes) { val += ITEMS[l.id].prix * l.n; xp += xpItem(l.id) * l.n; }
   const special = niv >= 4 && Math.random() < 0.12;
-  const utilises = new Set(S.commandes.filter(Boolean).map(c => c.v)); const libres = VILLAGEOIS.map((_, i) => i).filter(i => !utilises.has(i));
-  return { v: choix(libres.length ? libres : VILLAGEOIS.map((_, i) => i)), lignes, coins: Math.round(val * (special ? 2.2 : 1.4)) + 2, xp: Math.round(xp * (special ? 1.8 : 1.3)) + 2, special };
+  return { v: client, lignes, coins: Math.round(val * (special ? 2.2 : 1.4)) + 2, xp: Math.round(xp * (special ? 1.8 : 1.3)) + 2, special };
 }
 function remplirCommandes() {
   const slots = nbSlots(S.niv); let change = false;
@@ -261,7 +302,8 @@ function majCommandes() {
       <img class="por" src="${D.portrait(v, 52)}" alt=""><div class="lignes">${c.lignes.map(l => { const ok = avoir(l.id) >= l.n; return `<div class="chip ${ok ? 'ok' : ''}"><img src="${D.icone(l.id, 34)}" alt=""><b>${ok ? '✓' : avoir(l.id) + '/' + l.n}</b>${ok ? `<i>${l.n}</i>` : ''}</div>`; }).join('')}</div>
       <div class="gain"><span class="pi"></span>${c.coins}<span class="xp">★${c.xp}</span></div><button class="jeter" data-x="${i}" aria-label="Refuser cette commande">×</button></div>`;
   }
-  zone.innerHTML = h;
+  const scrollCommandes = zone.scrollTop;
+  zone.innerHTML = h; zone.scrollTop = scrollCommandes;
   zone.querySelectorAll('.cmd[data-i]').forEach(el => { el.onclick = ev => { if (ev.target.closest('.jeter')) return; livrer(+el.dataset.i, el); }; });
   zone.querySelectorAll('.jeter').forEach(el => { el.onclick = ev => { ev.stopPropagation(); if (reglages.confirme && !el.dataset.sur) { el.dataset.sur = '1'; toast('Touche encore × pour refuser cette commande.'); setTimeout(() => { delete el.dataset.sur; }, 2500); return; } const i = +el.dataset.x; S.commandes[i] = null; S.attente[i] = now() + 25000; majCommandes(); son('tink', 0.5, 0.8); }; });
 }
@@ -270,12 +312,12 @@ function livrer(i, el) {
   if (m.length) { toast('Il te manque : ' + m.map(l => l.n + ' ' + ITEMS[l.id].nom.toLowerCase()).join(', ')); son('tink', 0.4, 0.7, 300, 220); return; }
   const de = el ? centre(el) : { x: 100, y: 200 };
   for (const l of c.lignes) { retirer(l.id, l.n); voler(D.icone(l.id, 40), de, centre($('pastGrenier')), 1); }
-  S.commandes[i] = null; S.attente[i] = now() + rnd(6, 14) * 1000; S.session.livrees++; S.stats.livrees++;
-  gagnerPieces(c.coins, de); gagnerXP(c.xp);
+  S.commandes[i] = null; S.attente[i] = now() + rnd(6, 14) * 1000; S.session.livrees++; S.stats.livrees++; Village.livraison(S,c.v);
+  gagnerPieces(c.coins, de); Eco.enregistrer(S,'commande',c.coins); gagnerXP(c.xp);
   son('parfait', 0.7, 1, 600, 1300); EV('bonne', { x: de.x + 90, y: de.y, points: c.coins, couleur: '#f2b632' }); FX('poussiereOr', { x: de.x + 70, y: de.y, intensite: 0.6 }); if (c.special) FX('etoiles', { x: de.x + 70, y: de.y, intensite: 1 });
   flotte((de.x - ox) / E + 60, (de.y - oy) / E, choix(MERCI), '#fff'); majCommandes(); majJournee();
   if (S.tuto === 2) etapeTuto(3);
-  setTimeout(remplirCommandes, 14500);
+  sauver(); setTimeout(remplirCommandes, 14500);
 }
 
 // ------------------------------------------------------------- parcelles
@@ -284,20 +326,29 @@ function parcelleSous(wx, wy) { for (let i = 0; i < NB_PARCELLES_MAX; i++) { con
 function toucherParcelle(i, balayage) { const sn = RG ? RG.avant(i, balayage) : null; let r = SG.toucherParcelle(i, balayage); if (RG) r = RG.apres(i, r, sn, balayage); if (r === 2 && AM) { AM.apresRecolte(i); AM.deux.recolteFaite(); } return r; }
 
 // ------------------------------------------------------------- enclos
+function carnetAnimal(id) {
+  const d=ENCLOS[id], e=S.enclos[id], b=BAT[id];
+  if(d.niv>S.niv || SG.enclosEtat(id,e)) return;
+  const a=Animal.soins(e), actif=['mange','pret'].includes(e.etat);
+  panneau(`<h2>${d.nom}</h2><p class="sous">${SG.nbBetes(id)} animaux · ${Animal.PROFILS[d.bete]?.info || ''}</p><p>Bien-être : ${Math.round(borne(e.bonheur ?? .5,0,1)*100)} %</p><p>Les soins sont facultatifs. Aucun nouveau malus en cas d’absence.</p><div class="rangee"><button class="bouton vert" id="animalEau" ${!actif||a.abreuve||!(S.eau?.seaux>=1)?'disabled':''}>${a.abreuve?'Eau apportée':'Apporter 1 seau d’eau'}</button><button class="bouton vert" id="animalVisite" ${!actif||a.visite?'disabled':''}>${a.visite?'Visite effectuée':'Passer un moment'}</button></div><div class="rangee"><button class="bouton or" id="animalProd">${e.etat==='pret'?'Récolter':e.etat==='vide'?'Nourrir':'Voir la production'}</button><button class="bouton" id="animalAgrandir">Agrandir</button></div>`);
+  const soin=action=>{if(!Animal.actionSoin(e,action,S.eau))return;const ec=ecran(b.x,b.y);ACTION(action==='eau'?'eau':'animal',ec);son(action==='eau'?'arrosoir':'tink',.35);for(const animal of betes[id]||[]){animal.heureux=1;if(action==='eau')animal.mange=2;}majHud();sauver();carnetAnimal(id);};
+  $('animalEau').onclick=()=>soin('eau');$('animalVisite').onclick=()=>soin('visite');$('animalProd').onclick=()=>{fermerPanneau();toucherEnclos(id);sauver();};$('animalAgrandir').onclick=()=>SG.agrandirEnclos(id);
+}
 function toucherEnclos(id) {
   const d = ENCLOS[id], b = BAT[id]; if (d.niv > S.niv) { toast(`${d.nom} : niveau ${d.niv}`); return; }
   const e = S.enclos[id], n = SG.nbBetes(id), ec = ecran(b.x, b.y - b.h * 0.6);
   if (SG.enclosEtat(id, e)) return;
   if (e.etat === 'pret') {
-    if (!place(n)) { toast('Le grenier est plein ! Vends ou livre pour faire de la place.'); return; }
-    e.etat = 'vide'; const nn = n + SG.bonheurProduit(id); ajouter(d.donne, nn); SG.collecte(id, nn); gagnerXP(Math.max(1, Math.round(n * ITEMS[d.donne].prix / 4)));
+    const nn = Animal.quantite(n, SG.bonheurProduit(id));
+    if (!place(nn)) { toast('Le grenier est plein ! Vends ou livre pour faire de la place.'); return; }
+    e.etat = 'vide'; ajouter(d.donne, nn); SG.collecte(id, nn); gagnerXP(Math.max(1, Math.round(n * ITEMS[d.donne].prix / 4)));
     voler(D.icone(d.donne, 40), ec, centre($('pastGrenier')), Math.min(n, 4), () => pulse($('pastGrenier'))); son('cueille', 0.5, 1.1, 500, 800); EV('bonne', { x: ec.x, y: ec.y, points: n, couleur: '#fff0c0' }); FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.5 });
-    flotte(b.x, b.y - b.h, '+' + n, '#fff'); betes[id].forEach(a => a.heureux = 1); if (S.tuto === 3) etapeTuto(4); return;
+    flotte(b.x, b.y - b.h, '+' + nn, '#fff'); (betes[id] || []).forEach(a => a.heureux = 1); if (S.tuto === 3) etapeTuto(4); return;
   }
   if (e.etat === 'vide') {
     const dispo = k => avoir(k) + (k === 'fouraj' ? avoir('foin') : 0), prendre = (k, v) => { if (k === 'fouraj') { const f = Math.min(avoir('fouraj'), v); if (f) retirer('fouraj', f); if (v - f > 0) retirer('foin', v - f); } else retirer(k, v); };
     const besoin = Object.entries(d.mange).map(([k, v]) => [k, v * n]);
-    if (besoin.every(([k, v]) => dispo(k) >= v)) { besoin.forEach(([k, v]) => prendre(k, v)); e.etat = 'mange'; e.t0 = now(); son('van', 0.4, 1.2, 300, 420); FX('poussiere', { x: ec.x, y: ec.y + 30, intensite: 0.3 }); FX('feuilles', { x: ec.x, y: ec.y + 30, intensite: 0.3 }); betes[id].forEach(a => a.mange = 4); flotte(b.x, b.y - b.h * 0.5, 'Miam !', '#fff'); }
+    if (besoin.every(([k, v]) => dispo(k) >= v)) { besoin.forEach(([k, v]) => prendre(k, v)); e.etat = 'mange'; e.t0 = now(); Animal.nourri(e); son('van', 0.4, 1.2, 300, 420); FX('poussiere', { x: ec.x, y: ec.y + 30, intensite: 0.3 }); FX('feuilles', { x: ec.x, y: ec.y + 30, intensite: 0.3 }); (betes[id] || []).forEach(a => a.mange = 4); flotte(b.x, b.y - b.h * 0.5, 'Miam !', '#fff'); }
     else { const m = besoin.filter(([k, v]) => dispo(k) < v).map(([k, v]) => (v - dispo(k)) + ' ' + ITEMS[k].nom.toLowerCase()); toast(`Les ${d.bete}s ont faim. Il te manque : ${m.join(', ')}`); son('tink', 0.4, 0.7, 300, 220); }
     return;
   }
@@ -313,6 +364,14 @@ function majAtelier(id) {
     if (now() < fin) break; a.pret.push(r.sort); SG.finRecette(id, r); a.file.shift(); if (a.file.length) a.file[0].t0 = fin;
   }
 }
+function ouvrirCarnetAtelier(id, retour) {
+  const g=Workshops.GUIDES[id], n=Workshops.progression(S,id); if(!g)return;
+  const fini=n>g.etapes.length;
+  panneau(`<h2>Les savoir-faire péi</h2><p class="sous">${id==='vacoa'?'Vannerie en vacoa':ATELIERS[id].nom} · découverte facultative</p><p>Parcours simplifié : les durées du jeu ne représentent pas les durées réelles.</p><ol class="atelier-etapes">${g.etapes.map((e,i)=>`<li class="${i<n?'acquis':''}">${e}</li>`).join('')}</ol>${fini?'<p role="status">Savoir-faire découvert !</p>':n<g.etapes.length?'<button class="bouton vert" id="atelierSuivant">Découvrir cette étape</button>':`<h3>${g.question}</h3>${g.choix.map((c,i)=>`<button class="bouton petit" data-reponse="${i}">${c}</button>`).join('')}<p role="status" id="atelierRetour"></p>`}<div class="rangee"><button class="bouton" id="atelierFermer">Retour à l’atelier</button></div>`);
+  $('atelierFermer').onclick=()=>ouvrirAtelier(retour);
+  const next=$('atelierSuivant');if(next)next.onclick=()=>{if(Workshops.avancer(S,id)){sauver();ouvrirCarnetAtelier(id,retour);}};
+  $('panneau').querySelectorAll('[data-reponse]').forEach(b=>b.onclick=()=>{if(Workshops.repondre(S,id,Number(b.dataset.reponse))){const bat=BAT[retour];ACTION('atelier',ecran(bat.x,bat.y-50));sauver();ouvrirCarnetAtelier(id,retour);}else $('atelierRetour').textContent='Essaie une autre réponse, à ton rythme.';});
+}
 function ouvrirAtelier(id) {
   const def = ATELIERS[id]; if (def.niv > S.niv) { toast(`${def.nom} : niveau ${def.niv}`); return; }
   majAtelier(id); const a = S.ateliers[id];
@@ -324,6 +383,9 @@ function ouvrirAtelier(id) {
     h += `<div class="fente"><img src="${D.icone(r.sort, 44)}" alt=""><div class="piste"><i style="width:${Math.round(g * 100)}%"></i></div><small>${k === 0 ? reste(f.t0 + SG.dureeRecette(id, r) * 1000 - now()) : 'en attente'}</small></div>`;
   }
   h += `</div>` + SG.noteAtelier(id);
+  if(Workshops.GUIDES[id]) h += '<button class="bouton vert" id="atelierGuide">Découvrir le savoir-faire</button>';
+  if(id==='ebenisterie') h += '<button class="bouton" id="atelierVacoa">Découvrir la vannerie en vacoa</button>';
+  if(a.file.length){const f=a.file[0],r=def.recettes.find(x=>x.id===f.r);if(r){const ph=Workshops.phaseRecette(r,f,SG.dureeRecette(id,r),now());h+=`<p class="astuce">Étape simulée : ${ph.etape}</p>`;}}
   if (a.pret.length) h += `<div class="rangee"><button class="bouton or" id="recup">Récupérer ${a.pret.length} produit${a.pret.length > 1 ? 's' : ''}</button></div>`;
   h += `<h3>Recettes</h3>`;
   for (const r of def.recettes) {
@@ -332,21 +394,24 @@ function ouvrirAtelier(id) {
   }
   panneau(h);
   $('panneau').querySelectorAll('[data-r]').forEach(b => b.onclick = () => lancerRecette(id, b.dataset.r));
+  if($('atelierGuide')) $('atelierGuide').onclick=()=>ouvrirCarnetAtelier(id,id);
+  if($('atelierVacoa')) $('atelierVacoa').onclick=()=>ouvrirCarnetAtelier('vacoa',id);
   const rc = $('recup'); if (rc) rc.onclick = () => { collecterAtelier(id); ouvrirAtelier(id); };
   const rafraichir = () => { const p = $('panneau'); if (p.classList.contains('cache') || p.dataset.id !== 'atelier:' + id || panneauTouche) return; const st = p.scrollTop; majAtelier(id); ouvrirAtelier(id); p.scrollTop = st; };
   $('panneau').dataset.id = 'atelier:' + id; clearInterval(tuyaux.panneau); tuyaux.panneau = setInterval(rafraichir, 1000);
 }
 function lancerRecette(id, rid) {
   const def = ATELIERS[id], a = S.ateliers[id], r = def.recettes.find(x => x.id === rid);
-  if (a.file.length >= FILE_MAX || !Object.entries(r.ent).every(([k, v]) => avoir(k) >= v) || !SG.peutLancer(id, r)) return;
+  if (!r || def.niv > S.niv || a.file.length >= FILE_MAX || !Object.entries(r.ent).every(([k, v]) => avoir(k) >= v) || !SG.peutLancer(id, r)) return;
   for (const [k, v] of Object.entries(r.ent)) retirer(k, v); SG.lancee(id, r);
-  a.file.push({ r: rid, t0: a.file.length ? null : now() }); son('ouvre', 0.5, 1, 300, 500);
-  const b = BAT[id], ec = ecran(b.x, b.y - 50); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.4 }); FX('etincelles', { x: ec.x, y: ec.y - 20, intensite: 0.3 }); ouvrirAtelier(id);
+  a.file.push({ r: rid, t0: a.file.length ? null : now() }); sauver(); son('ouvre', 0.5, 1, 300, 500);
+  const b = BAT[id], ec = ecran(b.x, b.y - 50); ACTION('atelier', ec); ouvrirAtelier(id);
 }
 function collecterAtelier(id) {
   const a = S.ateliers[id], b = BAT[id], ec = ecran(b.x, b.y - 80); let n = 0;
   while (a.pret.length && place(1)) { const it = a.pret.shift(); ajouter(it, 1); SG.apresCollecte(it); gagnerXP(xpItem(it)); n++; voler(D.icone(it, 40), ec, centre($('pastGrenier')), 1); }
   if (n) { son('parfait', 0.6, 1.1, 600, 1200); EV('bonne', { x: ec.x, y: ec.y, points: n, couleur: '#c8a050' }); FX('poussiereOr', { x: ec.x, y: ec.y, intensite: 0.6 }); flotte(b.x, b.y - 100, '+' + n, '#fff'); }
+  if (n) sauver();
   if (a.pret.length) toast('Le grenier est plein. Il reste des produits à récupérer.');
 }
 
@@ -400,11 +465,13 @@ function ouvrirStock() {
     S.coins -= c; S.ameliorations++; majHud(); son('niveau', 0.6, 1.2); EV('bonne', { x: innerWidth / 2, y: innerHeight / 2 }); ouvrirStock();
   };
 }
-function majMarche() { if (now() >= S.marche.jusqu || !S.marche.item) { const pool = itemsDispo(S.niv); S.marche.item = choix(pool); S.marche.jusqu = now() + rnd(240, 420) * 1000; } }
-const prixVente = id => Math.round(ITEMS[id].prix * (S.marche.item === id ? 1.5 : 1) * SG.bonusFete(id));
+function majMarche() { if (now() >= S.marche.jusqu || !Object.hasOwn(ITEMS,S.marche.item)) { const pool = itemsDispo(S.niv); S.marche.item = choix(pool); S.marche.jusqu = now() + rnd(240, 420) * 1000; } }
+const prixVente = id => Eco.tarif(ITEMS[id], S.marche.item === id, SG.bonusFete(id), Eco.demande(S,id));
 function ouvrirMarche() {
   majMarche(); const ids = Object.keys(ITEMS).filter(id => avoir(id) > 0);
-  let h = `<h2>L'étal du marché</h2><p class="sous">Aujourd'hui, on cherche <b>${ITEMS[S.marche.item].nom.toLowerCase()}</b> : payé 50 % de plus pendant ${reste(S.marche.jusqu - now())}.</p>`;
+  let h = `<h2>L'étal du marché</h2><p class="sous">Aujourd'hui, on cherche <b>${ITEMS[S.marche.item].nom.toLowerCase()}</b> : prime de marché de 50 %. Les produits demandés par les habitants bénéficient aussi d’une prime de 15 % (hors vedette). Aucun prix inférieur au tarif de base.</p>`;
+  const bilan=Eco.compte(S);
+  h += `<div class="carte-j"><b>Mon carnet commercial</b><br>Marché : ${bilan.ventes} pièces · Commandes du village : ${bilan.livraisons} pièces<br>${bilan.unites} produits vendus au marché<br><small>Depuis cette mise à jour · recettes brutes, hors autres revenus et dépenses.</small></div><p class="astuce">Compare les commandes et les prix du marché avant de vendre. Garde des ingrédients pour tes ateliers.</p>`;
   if (!ids.length) h += `<p>Tu n'as rien à vendre pour l'instant.</p>`;
   for (const id of ids) {
     h += `<div class="vente ${S.marche.item === id ? 'vedette' : ''}"><img src="${D.icone(id, 44)}" alt=""><span class="nom">${ITEMS[id].nom}<br><small>${avoir(id)} en stock · ${prixVente(id)} <span class="pi"></span> l'unité</small></span><button class="bouton vert petit" data-v="${id}" data-n="1">Vendre 1</button><button class="bouton or petit" data-v="${id}" data-n="all">Tout</button></div>`;
@@ -413,26 +480,102 @@ function ouvrirMarche() {
   $('panneau').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const id = b.dataset.v, n = b.dataset.n === 'all' ? avoir(id) : 1; vendre(id, n); ouvrirMarche(); });
 }
 function vendre(id, n) {
-  n = Math.min(n, avoir(id)); if (n <= 0) return; const gain = prixVente(id) * n; retirer(id, n);
-  const b = BAT.etal, ec = ecran(b.x, b.y - 60); gagnerPieces(gain, ec); FX('poussiereOr', { x: ec.x, y: ec.y, intensite: 0.5 }); flotte(b.x, b.y - 90, '+' + gain, '#ffe27a');
+  if (!Object.hasOwn(ITEMS,id)) return; n = Eco.quantite(n, avoir(id)); if (n <= 0) return; const gain = prixVente(id) * n; retirer(id, n);
+  const b = BAT.etal, ec = ecran(b.x, b.y - 60); gagnerPieces(gain, ec); Eco.enregistrer(S,'marche',gain,n); sauver(); FX('poussiereOr', { x: ec.x, y: ec.y, intensite: 0.5 }); flotte(b.x, b.y - 90, '+' + gain, '#ffe27a');
 }
 
 // ------------------------------------------------------------- menu, journée, bilan
 const SEUILS = [3, 6, 10];
 const etoilesJournee = () => SEUILS.filter(s => S.session.livrees >= s).length;
 function majJournee() { if (!S) return; const e = etoilesJournee(), prochain = SEUILS.find(s => S.session.livrees < s); $('journee').innerHTML = `<span>${'★'.repeat(e)}${'☆'.repeat(3 - e)}</span> <small>${prochain ? S.session.livrees + '/' + prochain : 'Bravo !'}</small>`; }
+// Zone d'aménagement volontairement limitée aux terrains libres des Bas.
+let buildDraft=null, buildIndex=-1, buildOK=false;
+function terrainBuild(b){
+  if(b.x<40||b.y<480||b.x+b.w>2080||b.y+b.h>1440)return false;
+  for(let x=b.x;x<=b.x+b.w+10;x+=10)for(let y=b.y;y<=b.y+b.h+10;y+=10){
+    if(!libre(x,y)||zoneDe(x,y)!=='bas')return false;
+    if(Math.abs(x-700)<30&&y<950||Math.abs(y-930)<30&&x>650&&x<1830||Math.abs(x-1010)<30&&y>900&&y<1270||Math.abs(x-780)<30&&y>1220&&y<1420||Math.abs(y-1250)<30&&x>750&&x<1030)return false;
+    if(x>390&&x<730&&y>900&&y<1030||x>1760&&x<2080&&y>900&&y<1350)return false;
+    if(DECOR.some(d=>Math.abs(d.x-x)<35&&Math.abs(d.y-y)<35))return false;
+  }return true;
+}
+function buildCancel(){buildDraft=null;buildIndex=-1;$('buildBar').hidden=true;}
+function buildStatus(){const ok=Build.valid(buildDraft,S.constructions.filter((_,i)=>i!==buildIndex),terrainBuild);buildOK=ok;$('buildConfirm').disabled=!ok||(buildIndex<0&&(S.coins<Build.CATALOG[buildDraft.type].prix||S.constructions.length>=Build.LIMIT));$('buildStatus').textContent=ok?'Terrain libre':'Terrain occupé ou protégé';}
+function startBuild(type,i=-1){buildIndex=i;buildDraft=i<0?{type,x:800,y:1160,rot:0}:{...S.constructions[i]};fermerPanneau();centrerSur(buildDraft.x,buildDraft.y);$('buildBar').hidden=false;buildStatus();}
+function ouvrirBuild(){buildCancel();panneau(`<h2>Aménager ma ferme</h2><p>Décorations uniquement · ${S.constructions.length}/${Build.LIMIT} · ${S.coins} pièces</p>${Object.entries(Build.CATALOG).map(([k,d])=>`<div class="carte-j">${d.nom} · ${d.prix} pièces <button class="bouton" data-build="${k}">Placer</button></div>`).join('')}${S.constructions.map((o,i)=>`<div class="carte-j">${Build.CATALOG[o.type].nom} <button class="bouton" data-move="${i}">Déplacer</button> <button class="bouton" data-remove="${i}">Retirer</button></div>`).join('')}<button class="bouton" id="buildBack">Retour</button>`);$('buildBack').onclick=ouvrirMenu; $('panneau').querySelectorAll('[data-build]').forEach(e=>e.onclick=()=>startBuild(e.dataset.build));$('panneau').querySelectorAll('[data-move]').forEach(e=>e.onclick=()=>startBuild(S.constructions[+e.dataset.move].type,+e.dataset.move));$('panneau').querySelectorAll('[data-remove]').forEach(e=>e.onclick=()=>{if(confirm('Retirer cette décoration sans remboursement ?')){Build.remove(S,+e.dataset.remove);sauver();ouvrirBuild();}});}
+$('buildCancel').onclick=()=>{buildCancel();ouvrirBuild();};$('buildRotate').onclick=()=>{if(buildDraft){buildDraft.rot=1-buildDraft.rot;buildStatus();}};
+$('buildConfirm').onclick=()=>{if(!buildDraft)return;const ok=buildIndex<0?Build.place(S,buildDraft,terrainBuild):Build.move(S,buildIndex,buildDraft,terrainBuild);if(ok){buildCancel();majHud();sauver();EV('bonne',{x:innerWidth/2,y:innerHeight/2,points:0});toast('Aménagement enregistré');}else buildStatus();};
 function ouvrirMenu() {
   const e = etoilesJournee();
   let h = `<h2>Ta fèrm</h2><p class="sous">${S.mode === 'trankil' ? 'Mi vé zoué trankil' : 'Mi rode problèm'} · niveau ${S.niv}</p>
   <div class="carte-j"><b>Ta journée : ${S.session.livrees} commande${S.session.livrees > 1 ? 's' : ''} livrée${S.session.livrees > 1 ? 's' : ''}</b><div class="etoiles">${'★'.repeat(e)}${'☆'.repeat(3 - e)}</div><small>Livre ${SEUILS[0]}, ${SEUILS[1]} et ${SEUILS[2]} commandes pour gagner 1, 2 et 3 étoiles, puis termine ta journée pour recevoir des letchis précieux.</small></div>
   <div class="rangee"><button class="bouton or" id="finJ">Terminer ma journée</button></div>
+  <section class="premium-section" aria-labelledby="premium-ferme"><h3 id="premium-ferme">Cultiver et aménager</h3><div class="premium-grid">
+  <button class="bouton vert" id="btnLiving">Vue d’ensemble de la ferme</button>
+  <button class="bouton" id="btnBuild">Aménager ma ferme</button>
+  <button class="bouton" id="btnSeason">Calendrier et météo péi</button>
+  <button class="bouton" id="btnEnvironment">Ma ferme écologique</button></div></section>
+  <section class="premium-section" aria-labelledby="premium-decouvrir"><h3 id="premium-decouvrir">Découvrir La Réunion</h3><div class="premium-grid">
+  <button class="bouton vert" id="btnEducation">Mon carnet pédagogique</button>
+  <button class="bouton" id="btnHeritage">Carnet du patrimoine</button>
+  <button class="bouton" id="btnVillage">Carnet du village</button></div></section>
+  <section class="premium-section" aria-labelledby="premium-reglages"><h3 id="premium-reglages">Réglages et progression</h3><div class="premium-grid">
+  <button class="bouton" id="btnMobile">Qualité graphique</button>
+  <button class="bouton" id="btnPersistence">Mes sauvegardes</button>
+  <button class="bouton" id="bSon">${reglages.son ? 'Son activé' : 'Son coupé'}</button><button class="bouton" id="bMenu">Changer de mode</button></div></section>
   ${AM ? AM.menuHtml() : ''}
-  <div class="rangee"><button class="bouton" id="bSon">${reglages.son ? 'Son activé' : 'Son coupé'}</button><button class="bouton" id="bMenu">Changer de mode</button></div>
   <p class="astuce">${choix(ASTUCES)}</p>`;
   panneau(h);
-  $('finJ').onclick = finDeJournee; if (AM) AM.menuBind();
+  $('btnPersistence').onclick=ouvrirPersistence; $('btnMobile').onclick=ouvrirMobile; $('btnEnvironment').onclick=ouvrirEnvironment; $('btnEducation').onclick=()=>ouvrirEducation(); $('btnBuild').onclick=ouvrirBuild; $('btnHeritage').onclick=()=>ouvrirHeritage(); $('btnLiving').onclick=ouvrirLiving; $('btnSeason').onclick=()=>SG.ouvrirPrevisions(); $('btnVillage').onclick=()=>carnetVillage(); $('finJ').onclick = finDeJournee; if (AM) AM.menuBind();
   $('bSon').onclick = () => { reglages.son = !reglages.son; try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} if (fx) try { fx.regler({ sons: reglages.son && !window.FERME_AUTONOME }); } catch (x) {} if (reglages.son) lancerAmbiance(); else coupeAmbiance(); $('bSon').textContent = reglages.son ? 'Son activé' : 'Son coupé'; };
   $('bMenu').onclick = () => { fermerPanneau(); sauver(); montrerMenu(); };
+}
+function ouvrirMobile(){
+ const q=Mobile.LEVELS[mobileQuality.level];
+ panneau(`<h2>Qualité graphique</h2><p>Profil actuel : ${q.nom} · ${mobileQuality.fps===null?'Mesure en cours':Math.round(mobileQuality.fps)+' images/s (rendu local)'}</p><p>Canvas : ${toile.width} × ${toile.height} pixels. La qualité ne change ni les récoltes ni les sauvegardes.</p>${[['auto','Automatique'],['eco','Économie'],['detail','Détaillé']].map(([k,n])=>`<button class="bouton" data-quality="${k}" aria-pressed="${mobileQuality.mode===k}">${n}</button>`).join('')}<button class="bouton" id="mobileBack">Retour</button>`);
+ $('panneau').querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{mobileQuality.setMode(b.dataset.quality);reglages.qualiteMobile=mobileQuality.mode;try{localStorage.setItem(CLE_REGL,JSON.stringify(reglages));}catch(e){}redimensionner();ouvrirMobile();});$('mobileBack').onclick=ouvrirMenu;
+}
+function ouvrirEnvironment(){
+ const b=Env.bilan(S,now(),parcPos);
+ panneau(`<h2>Ma ferme écologique</h2><p class="sous">Observe les sols, l’eau et les pollinisateurs sans objectif obligatoire.</p><div class="carte-j"><b>Sol vivant</b><p>Fertilité moyenne : ${b.fert}/100 · ${b.paillis} parcelles paillées</p><progress max="100" value="${b.fert}" aria-label="Fertilité moyenne"></progress><p>Compostages : ${b.compost}</p><small>Le compostage utilise ici du foin et du fumier ; la décomposition réelle prend du temps.</small></div><div class="carte-j"><b>Eau</b><p>${b.humides}/${b.actives} cultures sur sol humide</p><button class="bouton" id="envWater">Gestion de l’eau</button></div><div class="carte-j"><b>Pollinisateurs</b><p>${b.jardins} jardinières · ${b.couvertes} cultures bénéficiant du bonus · ${b.pollinisations} récoltes bonifiées</p><small>Dans cette simulation, les jardinières favorisent les fraises, letchis, giraumons et chouchous à proximité. La vanille conserve sa pollinisation manuelle.</small><button class="bouton" id="envBuild">Aménager</button></div><div class="carte-j"><b>De la rivière au lagon</b><p>Limiter le ruissellement et garder les déchets hors des cours d’eau aide à protéger les milieux aquatiques.</p></div><button class="bouton" id="envBack">Retour</button>`);
+ $('envWater').onclick=()=>SG.ouvrirEau(); $('envBuild').onclick=ouvrirBuild; $('envBack').onclick=ouvrirMenu;
+}
+function ouvrirEducation(id=null){
+  const r=Education.carnet(S), b=Education.bilan(S);
+  if(id===null){
+    panneau(`<h2>Mon carnet pédagogique</h2><p class="sous">Découvre à ton rythme · aucun chronomètre ni pénalité.</p><div class="carte-j"><b>${b.acquis}/${b.total} missions découvertes</b><p>${Object.entries(b.domaines).map(([k,v])=>`${k} : ${v.acquis}/${v.total}`).join(' · ')}</p>${b.acquis===b.total?'<p role="status">Badge Découvreur péi obtenu !</p>':''}</div>${Object.entries(Education.MISSIONS).map(([k,m])=>`<div class="carte-j"><small>${m.domaine}</small><p>${m.titre}</p><button class="bouton" data-edu="${k}">${r[k]?'Relire':'Découvrir'}</button></div>`).join('')}<div class="carte-j"><b>Patrimoine : ${b.patrimoine}/${b.patrimoineTotal}</b><p>Ateliers : ${b.ateliers}/${b.ateliersTotal}</p><button class="bouton" id="eduPat">Carnet du patrimoine</button></div><button class="bouton" id="eduBack">Retour</button>`);
+    $('eduBack').onclick=ouvrirMenu; $('eduPat').onclick=()=>ouvrirHeritage(); $('panneau').querySelectorAll('[data-edu]').forEach(e=>e.onclick=()=>ouvrirEducation(e.dataset.edu));return;
+  }
+  if(!Object.hasOwn(Education.MISSIONS,id))return;
+  const m=Education.MISSIONS[id];
+  panneau(`<h2>${m.titre}</h2><p class="sous">${m.domaine}</p><p>${m.texte}</p><h3>${m.question}</h3>${r[id]?`<p role="status">Découverte enregistrée : ${m.explication}</p>`:m.choix.map((c,i)=>`<button class="bouton" data-edu-answer="${i}">${c}</button>`).join('')+'<p id="eduFeedback" role="status" aria-live="polite"></p>'}<button class="bouton" id="eduBack">Retour au carnet</button>`);
+  $('eduBack').onclick=()=>ouvrirEducation(); $('panneau').querySelectorAll('[data-edu-answer]').forEach(e=>e.onclick=()=>{if(Education.repondre(S,id,Number(e.dataset.eduAnswer))){sauver();ouvrirEducation(id);EV('bonne',{x:innerWidth/2,y:innerHeight/2,points:0});}else $('eduFeedback').textContent='Relis la situation et essaie une autre réponse.';});
+}
+function ouvrirHeritage(id=null, habitant=null) {
+  const retour=()=>habitant===null?ouvrirMenu():carnetVillage(habitant);
+  const b=Heritage.bilan(S), r=Heritage.carnet(S);
+  if(id===null){const jour=Heritage.memoireDuJour(now());panneau(`<h2>Carnet du patrimoine</h2><p class="sous">${b.acquis}/${b.total} découvertes · sans délai</p>${jour?'<p>Le 20 décembre : une journée de mémoire et de liberté.</p>':''}${Object.entries(Heritage.FICHES).map(([k,f])=>`<div class="carte-j"><b>${f.categorie}</b><p>${f.titre}</p><button class="bouton" data-heritage="${k}">${r[k]?'Relire':'Découvrir'}</button></div>`).join('')}<button class="bouton" id="heritageBack">Retour</button>`);$('heritageBack').onclick=retour;$('panneau').querySelectorAll('[data-heritage]').forEach(el=>el.onclick=()=>ouvrirHeritage(el.dataset.heritage,habitant));return;}
+  if(!Object.hasOwn(Heritage.FICHES,id))return;
+  const f=Heritage.FICHES[id];panneau(`<h2>${f.titre}</h2><p class="sous">${f.categorie}</p><p>${f.texte}</p><p><small>Source : ${f.source}</small></p>${r[id]?'<p>Découverte enregistrée.</p>':`<h3>${f.question}</h3>${f.choix.map((c,i)=>`<button class="bouton" data-hrep="${i}">${c}</button>`).join(' ')}<p id="heritageFeedback" role="status" aria-live="polite"></p>`}<button class="bouton" id="heritageBack">Retour au carnet</button>`);
+  $('heritageBack').onclick=()=>ouvrirHeritage(null,habitant);$('panneau').querySelectorAll('[data-hrep]').forEach(el=>el.onclick=()=>{if(Heritage.repondre(S,id,Number(el.dataset.hrep))){sauver();ouvrirHeritage(id,habitant);}else $('heritageFeedback').textContent='Relis la fiche et essaie à ton rythme.';});
+}
+function ouvrirLiving() {
+  const b=Living.bilan(S,now()), actions=Living.priorites(b,cap());
+  const labels={commandes:'Voir les commandes prêtes',stock:'Gérer le grenier',collecte:'Localiser une production prête',eau:'Remplir les seaux',atelier:'Ouvrir un atelier utile',culture:'Localiser une parcelle libre'};
+  const besoins=Object.entries(b.besoin).slice(0,8).map(([id,q])=>`<li>${ITEMS[id].nom} : ${q}</li>`).join('');
+  panneau(`<h2>Ma ferme vivante</h2><p class="sous">Un aperçu de tes activités, sans obligation ni chronomètre.</p>
+  <div class="carte-j"><b>Terre et eau</b><p>${b.cultivees} cultures · ${b.mures} mûres · ${b.libres} parcelles libres</p><p>${METEOS[b.meteo]?.nom||"Météo variable"} · Fertilité moyenne : ${b.fertilite}/100 · ${b.humides} cultures humides · ${b.eau} seaux</p></div>
+  <div class="carte-j"><b>Productions</b><p>${b.animauxPrets} enclos prêts · ${b.ateliersPrets} produits artisanaux · ${b.sourcesPretes} sources prêtes</p><p>Grenier : ${b.stock}/${cap()}</p></div>
+  <div class="carte-j"><b>Village et patrimoine</b><p>${b.rencontres}/${VILLAGEOIS.length} habitants rencontrés · ${b.decouvertes}/7 parcours terminés</p><p>${b.commandesPretes} commandes livrables · ${b.recettesBrutes} pièces de recettes commerciales</p>${besoins?`<details><summary>Produits manquants (par commande)</summary><ul>${besoins}</ul></details>`:''}</div>
+  <h3>À ton rythme</h3>${actions.map(k=>`<button class="bouton" data-living="${k}">${labels[k]}</button>`).join(' ')||'<p>Explore la ferme à ton rythme.</p>'}<p><button class="bouton" id="livingRefresh">Actualiser</button> <button class="bouton" id="livingBack">Retour</button></p>`);
+  $('livingRefresh').onclick=ouvrirLiving; $('livingBack').onclick=ouvrirMenu;
+  $('panneau').querySelectorAll('[data-living]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.living; if(k==='stock')return ouvrirStock(); if(k==='eau')return SG.ouvrirEau();
+    if(k==='atelier'){const r=Living.bilan(S,now()).recettes[0];if(r)return ouvrirAtelier(r.id);return ouvrirLiving();}
+    fermerPanneau(); if(k==='collecte')allerPret();
+    if(k==='commandes'){const e=$('commandes');if(e){e.classList.add('ux-ouvert');$('uxCommandes').setAttribute('aria-expanded','true');e.scrollIntoView({block:'nearest'});}toast('Touche une commande dont tous les produits sont disponibles.');}
+    if(k==='culture'){const i=S.parcelles.findIndex((p,i)=>i<nbParcelles(S.niv)&&!p.c);if(i>=0){const p=parcPos(i);allerA(p.x,p.y,Math.max(E,EF*.85));}}
+  });
 }
 function finDeJournee() {
   const e = etoilesJournee(), s = S.session;
@@ -447,9 +590,11 @@ function finDeJournee() {
 }
 
 // ------------------------------------------------------------- panneaux
-function panneau(html) { const p = $('panneau'); p.innerHTML = `<button class="fermer" id="fermer" aria-label="Fermer">✕</button>` + html; p.classList.remove('cache'); $('voile').classList.remove('cache'); p.dataset.id = ''; clearInterval(tuyaux.panneau); $('fermer').onclick = fermerPanneau; p.scrollTop = 0; }
-function fermerPanneau() { $('panneau').classList.add('cache'); $('voile').classList.add('cache'); $('panneau').dataset.id = ''; clearInterval(tuyaux.panneau); }
+let retourFocusPanneau = null;
+function panneau(html) { if ($('panneau').classList.contains('cache')) retourFocusPanneau = document.activeElement; const p = $('panneau'); p.innerHTML = `<button class="fermer" id="fermer" aria-label="Fermer">✕</button>` + html; p.classList.remove('cache'); $('voile').classList.remove('cache'); p.dataset.id = ''; clearInterval(tuyaux.panneau); $('fermer').onclick = fermerPanneau; p.scrollTop = 0; p.focus({preventScroll:true}); }
+function fermerPanneau() { const ouvert = !$('panneau').classList.contains('cache'); $('panneau').classList.add('cache'); $('voile').classList.add('cache'); $('panneau').dataset.id = ''; clearInterval(tuyaux.panneau); if (ouvert && retourFocusPanneau?.isConnected) retourFocusPanneau.focus({preventScroll:true}); retourFocusPanneau=null; }
 $('voile').onclick = fermerPanneau;
+document.addEventListener('keydown', e => { const p=$('panneau'); if(p.classList.contains('cache')) return; if(e.key==='Escape'){e.preventDefault();fermerPanneau();} else if(e.key==='Tab'){const a=[...p.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary, [tabindex="0"]')].filter(el=>el.getClientRects().length); if(!a.length){e.preventDefault();p.focus();return;} if(!a.includes(document.activeElement)||(e.shiftKey&&document.activeElement===a[0])||(!e.shiftKey&&document.activeElement===a.at(-1))){e.preventDefault();(e.shiftKey?a.at(-1):a[0]).focus();}} });
 let panneauTouche = false; // on ne reconstruit pas le panneau d'un atelier pendant qu'un doigt est posé dessus
 $('panneau').addEventListener('pointerdown', () => { panneauTouche = true; });
 addEventListener('pointerup', () => setTimeout(() => { panneauTouche = false; }, 250)); addEventListener('pointercancel', () => { panneauTouche = false; });
@@ -475,9 +620,10 @@ function majGraines() {
   if (!S) return; let h = '';
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
-    h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
+    h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><span class="nom-graine">${ITEMS[id].nom}</span><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
   }
-  $('graines').innerHTML = h;
+  const scrollGraines = $('graines').scrollLeft;
+  $('graines').innerHTML = h; $('graines').scrollLeft = scrollGraines;
   $('graines').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const id = b.dataset.g; if (CULTURES[id].niv > S.niv) { toast(`${ITEMS[id].nom} : niveau ${CULTURES[id].niv}`); return; } graine = id; son('tink', 0.4, 1.2); majGraines(); });
 }
 
@@ -488,7 +634,7 @@ let glisse = null, supprimeClic = false, cibleGlisse = -1;
   const fin = () => { fant.style.display = 'none'; document.body.classList.remove('glisse'); glisse = null; };
   bar.addEventListener('dragstart', ev => ev.preventDefault());
   bar.addEventListener('pointerdown', ev => {
-    const b = ev.target.closest('[data-g]'); if (!b || phase !== 'jeu') return;
+    const b = ev.target.closest('[data-g]'); if (!b || phase !== 'jeu' || buildDraft) return;
     const id = b.dataset.g; if (CULTURES[id].niv > S.niv) return;
     glisse = { id, x0: ev.clientX, y0: ev.clientY, actif: false, pid: ev.pointerId, src: b.querySelector('img').src };
   });
@@ -503,14 +649,15 @@ let glisse = null, supprimeClic = false, cibleGlisse = -1;
       try { bar.setPointerCapture(ev.pointerId); } catch (x) {}
     }
     fant.style.transform = `translate(${ev.clientX - 34}px, ${ev.clientY - 74}px)`;
-    const p = monde(ev), i = parcelleSous(p.x, p.y); glisse.cible = i >= 0 && i < nbParcelles(S.niv) ? i : -1; cibleGlisse = glisse.cible;
+    const p = monde(ev), i = parcelleSous(p.x, p.y);
+    glisse.cible = i >= 0 && i < nbParcelles(S.niv) ? i : -1; cibleGlisse = glisse.cible;
   });
   const lacher = ev => {
     if (!glisse || ev.pointerId !== glisse.pid) return;
     if (glisse.actif) {
       supprimeClic = true; setTimeout(() => { supprimeClic = false; }, 120);
       const p = monde(ev), i = parcelleSous(p.x, p.y);
-      if (ev.type === 'pointerup' && i >= 0 && i < nbParcelles(S.niv)) { const r = toucherParcelle(i, false); if (r === 1) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 0.6 }); }
+      if (!buildDraft && phase === 'jeu' && ev.type === 'pointerup' && i >= 0 && i < nbParcelles(S.niv)) { const r = toucherParcelle(i, false); if (r === 1) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 0.6 }); }
       else if (ev.type === 'pointerup') toast('Dépose la graine sur une parcelle');
       majGraines();
     }
@@ -524,7 +671,7 @@ let glisse = null, supprimeClic = false, cibleGlisse = -1;
 function appliquerMeteo(etat) {
   S.meteo.etat = etat; if (!fx) return;
   const nom = { pluie: 'pluie', orage: 'orage', vent: 'alize' }[etat] || null;
-  try { fx.meteo(nom, { force: etat === 'pluie' ? 0.9 : 0.8 }); } catch (x) {}
+  premiumFX.meteo(nom);
   if (etat === 'orage') jouer('tonnerre', 0.4); else if (etat === 'vent') jouer('vent', 0.3); else if (etat === 'soleil') jouer('oiseau', 0.2);
 }
 function tickMeteo(dt) {
@@ -569,19 +716,14 @@ function initBetes() {
 }
 function tickBetes(dt) {
   for (const id of ORDRE_ENCLOS) {
-    const z = BAT[id].zone, d = ENCLOS[id];
-    for (const a of betes[id] || []) {
-      if (a.mange > 0) a.mange -= dt; if (a.heureux > 0) a.heureux -= dt * 0.8; if (a.saut > 0) a.saut -= dt * 2.2;
-      if (a.pause > 0) { a.pause -= dt; continue; }
-      const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy);
-      if (dist < 3) { a.tx = rnd(z[0], z[1]); a.ty = rnd(z[2], z[3]); a.pause = rnd(0.6, 3.2); if (Math.random() < 0.5) a.mange = rnd(0.8, 1.6); }
-      else { const v = d.bete === 'vache' ? 14 : d.bete === 'cabri' ? 24 : 30; a.x += dx / dist * v * dt; a.y += dy / dist * v * dt; a.dir = dx >= 0 ? 1 : -1; a.ph += dt * 9; }
-    }
+    const d = ENCLOS[id], e = S.enclos[id];
+    if (d.niv > S.niv || e.bati === false) continue;
+    for (const a of betes[id] || []) Animal.avancer(a, BAT[id].zone, d.bete, dt, Math.random, S.meteo.etat === 'orage');
   }
 }
 const passants = [];
-function initPassants() { passants.length = 0; for (let i = 0; i < 9; i++) passants.push({ look: VILLAGEOIS[(i * 3 + 1) % VILLAGEOIS.length], x: rnd(100, MW - 100), y: 408 + rnd(0, 26), dir: i % 2 ? -1 : 1, v: rnd(26, 44), ph: rnd(0, 6), pause: 0 }); }
-function tickPassants(dt) { for (const p of passants) { if (p.pause > 0) { p.pause -= dt; continue; } p.x += p.dir * p.v * dt; p.ph += dt * 7; if (p.x > MW + 60) { p.x = -60; p.y = 408 + rnd(0, 26); } if (p.x < -60) { p.x = MW + 60; p.y = 408 + rnd(0, 26); } } }
+function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
+function tickPassants(dt) { for(const p of passants) Village.avancer(p,dt,MW,S.meteo.etat==='orage'); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -600,7 +742,8 @@ const toile = $('toile'), ctx = toile.getContext('2d');
 const fond = document.createElement('canvas'), FS = PETIT ? 0.5 : 0.65;   // le fond de la carte entière est dessiné une fois, à 75 % de sa taille
 let fondFait = false, W = 0, H = 0, DPR = 1, E = 1, ox = 0, oy = 0, T = 0, EF = 1, EMIN = 0.3, EMAX = 3, zr = 1, camOK = false, anim = null, foyer = null;
 const vue = { x0: 0, x1: 0, y0: 0, y1: 0 };
-const zoneVue = () => { const jeu = phase === 'jeu'; return { pw: jeu ? $('commandes').offsetWidth + 6 : 0, bh: jeu ? $('barre').offsetHeight : 0, topH: jeu ? (H < 520 ? 46 : 60) : 0, rm: jeu ? ($('outils').offsetWidth || 150) + 16 : 0 }; };
+const zoneVue = () => { const jeu = phase === 'jeu', portrait = W <= 760 && H > W; return { pw: jeu && !portrait ? $('commandes').offsetWidth + 6 : 0, bh: jeu ? $('barre').offsetHeight : 0, topH: jeu ? (portrait ? 180 : H < 520 ? 56 : 70) : 0, rm: jeu && !portrait ? ($('outils').offsetWidth || 150) + 16 : 0 }; };
+$('uxCommandes').onclick = () => { const ouvert = $('commandes').classList.toggle('ux-ouvert'); $('uxCommandes').setAttribute('aria-expanded', String(ouvert)); };
 function calibrer() {
   const { pw, bh, topH, rm } = zoneVue();
   EF = Math.max(0.2, Math.min((H - bh - topH) / 665, (W - pw - rm) / 1090));            // la ferme d'origine remplit l'écran
@@ -617,18 +760,18 @@ function allerA(wx, wy, e1 = E) { const c = centreVue(); e1 = borne(e1, EMIN, EM
 function centrerSur(wx, wy) { const c = centreVue(); poserCam({ E, ox: c.x - wx * E, oy: c.y - wy * E }); }
 function zoomer(k) { const c = centreVue(), wx = (c.x - ox) / E, wy = (c.y - oy) / E, e1 = borne((anim ? anim.E : E) * k, EMIN, EMAX); anim = bornerCam({ E: e1, ox: c.x - wx * e1, oy: c.y - wy * e1 }); }
 function animerCam(dt) {
-  if (!anim) return; const k = 1 - Math.pow(0.0006, dt); E += (anim.E - E) * k; ox += (anim.ox - ox) * k; oy += (anim.oy - oy) * k; zr = E / EF;
+  if (!anim) return; if (mouvementReduit.matches || reglages.calme) { poserCam(anim); anim=null; return; } const k = 1 - Math.pow(0.0006, dt); E += (anim.E - E) * k; ox += (anim.ox - ox) * k; oy += (anim.oy - oy) * k; zr = E / EF;
   if (Math.abs(anim.ox - ox) < 0.4 && Math.abs(anim.oy - oy) < 0.4 && Math.abs(anim.E - E) < 0.002) { E = anim.E; ox = anim.ox; oy = anim.oy; anim = null; }
 }
 function redimensionner() {
   const avant = camOK ? { x: (centreVue().x - ox) / E, y: (centreVue().y - oy) / E } : null;
-  W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, PETIT ? 1.5 : 2);
-  toile.width = Math.round(W * DPR); toile.height = Math.round(H * DPR); toile.style.width = W + 'px'; toile.style.height = H + 'px';
+  W = innerWidth; H = innerHeight; DPR = Mobile.resolution(W,H,window.devicePixelRatio,mobileQuality.level);
+  const pw=Math.max(1,Math.floor(W*DPR)), ph=Math.max(1,Math.floor(H*DPR)); if(toile.width!==pw)toile.width=pw; if(toile.height!==ph)toile.height=ph; toile.style.width = W + 'px'; toile.style.height = H + 'px';
   calibrer();
   if (!camOK || !avant) { poserCam(camFerme()); camOK = true; }
   else { const c = centreVue(), e1 = EF * zr; poserCam({ E: e1, ox: c.x - avant.x * e1, oy: c.y - avant.y * e1 }); }
   if (!fondFait) { fondFait = true; dessinerFond(); }
-  $('tourne').classList.toggle('cache', !(H > W * 1.05 && !tourneVu));
+  $('tourne').classList.add('cache');
   if (fx && fx.redimensionner) try { fx.redimensionner(); } catch (x) {}
 }
 function recadrerFerme() { camOK = false; anim = null; redimensionner(); }
@@ -638,20 +781,22 @@ $('tourneOk').onclick = () => { tourneVu = true; $('tourne').classList.add('cach
 function dessinerFond() {
   fond.width = Math.round(MW * FS); fond.height = Math.round(MH * FS);
   const c = fond.getContext('2d'); c.setTransform(FS, 0, 0, FS, 0, 0);
-  let g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#74c4f0'); g.addColorStop(1, '#d4f0fa'); c.fillStyle = g; c.fillRect(0, 0, MW, HOR + 2);
+  let g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#91c4d2'); g.addColorStop(1, '#e5eee2'); c.fillStyle = g; c.fillRect(0, 0, MW, HOR + 2);
   c.save(); c.scale(MW / 2 / 1280, 1); D.dessinerMontagnes(c, 1280, HOR); c.restore();
   c.save(); c.translate(MW, 0); c.scale(-MW / 2 / 1280, 1); D.dessinerMontagnes(c, 1280, HOR); c.restore();
-  g = c.createLinearGradient(0, HOR, 0, MH); g.addColorStop(0, '#a6da62'); g.addColorStop(0.45, '#8cc84c'); g.addColorStop(1, '#6aa83a'); c.fillStyle = g; c.fillRect(0, HOR, MW, MH - HOR);
+  g = c.createLinearGradient(0, HOR, 0, MH); g.addColorStop(0, '#a8c77a'); g.addColorStop(0.45, '#8eaf65'); g.addColorStop(1, '#688b50'); c.fillStyle = g; c.fillRect(0, HOR, MW, MH - HOR);
   // grandes plaques d'herbe plus claires ou plus foncées
   for (let i = 0; i < 130; i++) { const x = D.bruit(i * 1.9 + 5) * MW, y = HOR + 60 + D.bruit(i * 3.3) * (MH - HOR - 80), r = 90 + D.bruit(i * 7.1) * 160; c.fillStyle = i % 2 ? 'rgba(230,250,150,.16)' : 'rgba(40,110,40,.12)'; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.fill(); }
+  // Grain pictural déterministe, mis en cache avec le fond.
+  for(let i=0;i<5200;i++){const x=D.bruit(i*2.7+12)*MW,y=HOR+D.bruit(i*6.1+4)*(MH-HOR); c.fillStyle=i%2?'rgba(245,238,193,.13)':'rgba(48,76,45,.11)'; c.fillRect(x,y,2+D.bruit(i+1)*4,1+D.bruit(i+2)*2);}
   // le verger : herbe plus riche
   c.fillStyle = 'rgba(60,140,50,.22)'; c.beginPath(); c.roundRect(40, 470, 840, 380, 120); c.fill();
   // touffes d'herbe et fleurs
   for (let i = 0; i < 2600; i++) { const x = D.bruit(i * 3.1) * MW, y = HOR + 14 + D.bruit(i * 7.7 + 1) * (MH - HOR - 14); c.strokeStyle = i % 3 ? 'rgba(60,120,30,.35)' : 'rgba(210,240,140,.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x - 4, y - 7); c.moveTo(x, y); c.lineTo(x, y - 9); c.moveTo(x + 3, y); c.lineTo(x + 4, y - 7); c.stroke(); }
   for (let i = 0; i < 450; i++) { const x = D.bruit(i * 5.3 + 9) * MW, y = HOR + 30 + D.bruit(i * 2.9 + 4) * (MH - HOR - 30); c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fillStyle = ['#fff', '#ffe27a', '#ff9ab0', '#c8a0ff'][i % 4]; c.fill(); }
   // routes de terre
-  const route = (pts, l) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [col, w] of [['#b88e58', l + 8], ['#d8b078', l]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } };
-  c.fillStyle = '#d8b078'; c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.lineTo(MW, 446); c.quadraticCurveTo(2100, 456, 1400, 444); c.quadraticCurveTo(700, 436, 0, 446); c.closePath(); c.fill();
+  const route = (pts, l) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [col, w] of [['#ad8966', l + 8], ['#d3b58a', l]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } };
+  c.fillStyle = '#d3b58a'; c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.lineTo(MW, 446); c.quadraticCurveTo(2100, 456, 1400, 444); c.quadraticCurveTo(700, 436, 0, 446); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(120,80,40,.4)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 446); c.quadraticCurveTo(700, 436, 1400, 444); c.quadraticCurveTo(2100, 456, MW, 446); c.stroke(); c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.stroke();
   route([[1240, 440], [1240, 930], [1240, 2200]], 42);
   route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
@@ -662,7 +807,7 @@ function dessinerFond() {
   // la mer : sable, eau, écume
   c.lineJoin = 'round'; c.beginPath(); MER.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
   c.strokeStyle = '#f2dfa8'; c.lineWidth = 70; c.stroke();
-  g = c.createLinearGradient(2100, 0, 3600, 0); g.addColorStop(0, '#8ae0e8'); g.addColorStop(0.35, '#4cb6d8'); g.addColorStop(1, '#1f7ab0'); c.fillStyle = g; c.fill();
+  g = c.createLinearGradient(2100, 0, 3600, 0); g.addColorStop(0, '#a1dfd5'); g.addColorStop(0.35, '#56b7bd'); g.addColorStop(1, '#347f9b'); c.fillStyle = g; c.fill();
   c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 8; c.stroke(); c.save(); c.clip(); c.strokeStyle = 'rgba(190,240,246,.5)'; c.lineWidth = 56; c.stroke(); c.restore();
   // ponton
   c.fillStyle = '#a8743a'; c.fillRect(2086, 1318, 230, 28); c.strokeStyle = '#5a3418'; c.lineWidth = 2.4; c.strokeRect(2086, 1318, 230, 28); c.lineWidth = 1.4; c.strokeStyle = 'rgba(60,30,8,.5)'; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(2086 + i * 19.2, 1318); c.lineTo(2086 + i * 19.2, 1346); c.stroke(); }
@@ -673,29 +818,37 @@ function dessinerFond() {
   D.dessinerCascade(c, 420, 985, 0); D.dessinerPaillote(c, 2020, 1190); D.dessinerPaillote(c, 2030, 1500);
   SG.dessinerFond(c);
 }
-function nuit() { const h = new Date(now()).getHours() + new Date(now()).getMinutes() / 60; if (h >= 7 && h < 18) return 0; if (h >= 18 && h < 20) return (h - 18) / 2 * 0.3; if (h >= 20 || h < 5) return 0.34; if (h >= 5 && h < 7) return (7 - h) / 2 * 0.3; return 0; }
+
 
 const nuages = Array.from({ length: 14 }, (_, i) => ({ x: i * 210 + D.bruit(i) * 120, y: 40 + D.bruit(i * 2 + 1) * 90, s: 0.8 + D.bruit(i * 3 + 2) * 0.7, v: 4 + D.bruit(i * 4 + 3) * 4 }));
-let nuagesDernier = 0;
+let nuagesDernier = 0, frameId = null;
+function planifierRendu(){if(frameId===null&&!document.hidden)frameId=requestAnimationFrame(dessiner);}
+function suspendreRendu(){if(frameId!==null)cancelAnimationFrame(frameId);frameId=null;mobileQuality.reset();nuagesDernier=0;}
 const dansVue = (x, y, m = 160) => x > vue.x0 - m && x < vue.x1 + m && y > vue.y0 - 40 && y < vue.y1 + m + 20;
 function dessiner(ts) {
-  const t = ts / 1000, dtR = Math.min(0.1, t - nuagesDernier || 0.016), dt = dtR * accelere; nuagesDernier = t; T = t;
+  frameId = null; if (document.hidden) return;
+  if (mobileQuality.sample(ts)) redimensionner();
+  const t = ts / 1000, dtR = Math.min(0.1, Math.max(0, nuagesDernier ? t - nuagesDernier : 0.016)), dt = dtR * accelere; nuagesDernier = t; T = t;
   if (AM) AM.image();
   if (S) tick(dt);
   animerCam(dtR);
   vue.x0 = -ox / E; vue.x1 = (W - ox) / E; vue.y0 = -oy / E; vue.y1 = (H - oy) / E;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#8cc84c'; ctx.fillRect(0, 0, toile.width, toile.height);
-  ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fond, 0, 0, MW, MH);
-  dessinerVagues(t);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#8eaf65'; ctx.fillRect(0, 0, toile.width, toile.height);
+  ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = mobileQuality.level===0?'low':'high'; ctx.drawImage(fond, 0, 0, MW, MH);
+  const reduit = mouvementReduit.matches || !!reglages.calme;
+  const meteo = S?.meteo?.etat || "soleil";
+  const qualite = Imm.profil({mobile:PETIT,reduit,zoom:E});
+  qualite.pas=Math.max(qualite.pas,Mobile.LEVELS[mobileQuality.level].pas); if(mobileQuality.level<2)qualite.reflets=false;
+  dessinerVagues(t,qualite);
   const couvert = S && (S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || S.meteo.etat === 'nuages');
-  for (const n of nuages) { n.x += n.v * dt * (couvert ? 2 : 1); if (n.x > MW + 200) n.x = -200; if (dansVue(n.x, n.y, 220)) D.dessinerNuage(ctx, n.x, n.y, n.s * (couvert ? 1.25 : 1), couvert ? 0.97 : 0.85); }
+  for (const n of nuages) { n.x += reduit ? 0 : n.v * dt * (couvert ? 2 : 1); if (n.x > MW + 200) n.x = -200; if (dansVue(n.x, n.y, 220)) D.dessinerNuage(ctx, n.x, n.y, n.s * (couvert ? 1.25 : 1), couvert ? 0.97 : 0.85); }
   if (S) {
     for (let i = 0; i < NB_PARCELLES_MAX; i++) dessinerParcelle(i, t);
     const objets = [], ajout = (x, y, f) => { if (dansVue(x, y)) objets.push({ y, f }); };
     SG.objets(ajout, t);
-    for (const d of DECOR) ajout(d.x, d.y, () => { if (d.sec > 0) { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(Math.sin(t * 30) * 0.05 * d.sec); ctx.translate(-d.x, -d.y); } D.dessinerArbre(ctx, d.t, d.x, d.y, d.s, t); if (d.sec > 0) ctx.restore(); });
+    for (const d of DECOR) ajout(d.x, d.y, () => { ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(Imm.vent(t,d.x,meteo,reduit)+(reduit?0:Math.sin(t*30)*0.05*(d.sec||0))); ctx.translate(-d.x,-d.y); D.dessinerArbre(ctx,d.t,d.x,d.y,d.s,reduit?0:t); ctx.restore(); });
     for (const id of ORDRE_ENCLOS) { const b = BAT[id], verrou = ENCLOS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + ENCLOS[id].niv); });
-      if (!verrou) for (const a of betes[id] || []) ajout(a.x, a.y, () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1))); }
+      if (!verrou && S.enclos[id].bati !== false) for (const a of betes[id] || []) ajout(a.x, a.y, () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1))); }
     for (const id of ORDRE_ATELIERS) { const b = BAT[id], verrou = ATELIERS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t, { actif: S.ateliers[id].file.length > 0 }); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + ATELIERS[id].niv); }); }
     ajout(BAT.grenier.x, BAT.grenier.y, () => { D.dessinerBatiment(ctx, 'grenier', BAT.grenier.x, BAT.grenier.y, t); const r = total() / cap(); rr(BAT.grenier.x - 30, BAT.grenier.y + 8, 60, 7, r > 0.92 ? '#e8402a' : '#5fb84a', r); });
     ajout(BAT.etal.x, BAT.etal.y, () => D.dessinerBatiment(ctx, 'etal', BAT.etal.x, BAT.etal.y, t));
@@ -703,21 +856,23 @@ function dessiner(ts) {
       ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; const sh = st.sec > 0 ? st.sec : 0; if (sh) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 30) * 0.045 * sh); ctx.translate(-b.x, -b.y); } D.dessinerSource(ctx, d.dessin, b.x, b.y, t, !verrou && srcPret(id)); if (sh) ctx.restore(); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + d.niv); }); }
     ajout(BAT.bateau.x, BAT.bateau.y, () => dessinerBateauJeu(t));
     for (const p of passants) ajout(p.x, p.y, () => D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph));
+    for(const o of S.constructions||[]) ajout(o.x,o.y,()=>Build.draw(ctx,o));
     objets.sort((a, b) => a.y - b.y); for (const o of objets) o.f();
+    if(buildDraft)Build.draw(ctx,buildDraft,true,buildOK);
     dessinerPepites(t);
     SG.voiles(t);
     dessinerBulles(t);
     dessinerTrace(t);
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const n = nuit(); if (n > 0) { ctx.fillStyle = `rgba(14,26,78,${n})`; ctx.fillRect(0, 0, W, H); }
+  Imm.eclairage(ctx,W,H,Imm.lumiere(now(),meteo));
   if (S) SG.overlay();
-  requestAnimationFrame(dessiner);
+  planifierRendu();
 }
-function dessinerVagues(t) {
-  if (vue.x1 < 2050 || vue.y1 < 980) return; ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  for (const [x, y] of VAGUES) { if (!dansVue(x, y, 40)) continue; const o = Math.sin(t * 1.2 + x * 0.013) * 9, a = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.8 + y * 0.02)); ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x - 26 + o, y); ctx.quadraticCurveTo(x - 13 + o, y - 6, x + o, y); ctx.quadraticCurveTo(x + 13 + o, y + 6, x + 26 + o, y); ctx.stroke(); }
-  ctx.restore();
+function dessinerVagues(t,qualite) {
+  if (vue.x1 < 2050 || vue.y1 < 980) return;
+  ctx.save(); ctx.beginPath(); MER.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p)); ctx.closePath(); ctx.clip();
+  Imm.vagues(ctx,VAGUES,dansVue,t,qualite); ctx.restore();
 }
 function dessinerBateauJeu(t) {
   const b = BAT.bateau, verrou = S.niv < BATEAU.niv, e = etatBateau();
@@ -731,9 +886,10 @@ const PLANTES_POS = [[-44, -14], [0, -14], [44, -14], [-44, 16], [0, 16], [44, 1
 function dessinerParcelle(i, t) {
   const pos = parcPos(i); if (!dansVue(pos.x, pos.y, 100)) return;
   if (i >= nbParcelles(S.niv)) { D.dessinerParcelleVerrouillee(ctx, pos.x, pos.y, PARC.w, PARC.h, nivParcelle(i)); return; }
-  D.dessinerParcelle(ctx, pos.x, pos.y, PARC.w, PARC.h, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' });
+  const p = S.parcelles[i];
+  D.dessinerParcelle(ctx, pos.x, pos.y, PARC.w, PARC.h, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || !!S.eau?.irrig || (p?.arrose > 0 && now()-p.arrose < 120000) });
   if (cibleGlisse === i) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(142,222,88,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(pos.x - PARC.w / 2, pos.y - PARC.h / 2, PARC.w, PARC.h, 14); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  const p = S.parcelles[i]; if (SG.sousParcelle(i, p, pos, t)) return; if (!p.c) return;
+  if (SG.sousParcelle(i, p, pos, t)) return; if (!p.c) return;
   const g = prog(p), mur = g >= 1, s = TAILLE_PLANTE[p.c];
   if (mur) { const a = 0.22 + 0.12 * Math.sin(t * 4 + i); ctx.fillStyle = `rgba(255,226,122,${a})`; ctx.beginPath(); ctx.ellipse(pos.x, pos.y - 4, PARC.w * 0.46, PARC.h * 0.42, 0, 0, 7); ctx.fill(); }
   const seul = p.c === 'letchi' ? [[0, 14]] : p.c === 'vanilie' ? [[-40, 14], [0, 14], [40, 14]] : PLANTES_POS;
@@ -806,7 +962,7 @@ function cibleSous(p) {
   if (!S) return null;
   for (const q of pepites) if (Math.hypot(p.x - q.x, p.y - (q.y - 16)) < 46) return { type: 'pepite', q };
   for (const a of passants) if (Math.abs(p.x - a.x) < 26 && p.y > a.y - 72 && p.y < a.y + 10) return { type: 'passant', a };
-  for (const id of ORDRE_ENCLOS) { if (ENCLOS[id].niv > S.niv) continue; const tb = TAILLE_BETE[ENCLOS[id].bete]; for (const a of betes[id] || []) if (Math.abs(p.x - a.x) < tb * 0.45 && p.y > a.y - tb * 0.95 && p.y < a.y + 10) return { type: 'bete', id, a }; }
+  for (const id of ORDRE_ENCLOS) { if (ENCLOS[id].niv > S.niv || S.enclos[id].bati === false) continue; const tb = TAILLE_BETE[ENCLOS[id].bete]; for (const a of betes[id] || []) if (Math.abs(p.x - a.x) < tb * 0.45 && p.y > a.y - tb * 0.95 && p.y < a.y + 10) return { type: 'bete', id, a }; }
   const sg = SG.cibleSous(p); if (sg) return sg;
   const id = batimentSous(p); if (id) return { type: 'bat', id };
   for (const d of DECOR) if ((d.t === 'manguier' || d.t === 'cocotier') && Math.abs(p.x - d.x) < 38 * d.s && p.y > d.y - 112 * d.s && p.y < d.y + 8) return { type: 'arbre', d };
@@ -818,7 +974,7 @@ function activerBat(id) {
 }
 function activer(c) {
   if (c.type === 'bat') activerBat(c.id);
-  else if (c.type === 'bete') { c.a.saut = 1; c.a.heureux = 0.8; son('tink', 0.22, 1.5 + rnd(0, 0.4), 700, 950); toucherEnclos(c.id); }
+  else if (c.type === 'bete') { c.a.saut = 1; c.a.heureux = 0.8; ACTION('animal', ecran(c.a.x, c.a.y - 20)); son('tink', 0.22, 1.5 + rnd(0, 0.4), 700, 950); carnetAnimal(c.id); }
   else if (c.type === 'pepite') ramasserPepite(c.q);
   else if (c.type === 'passant') parlerPassant(c.a);
   else if (c.type === 'arbre') secouer(c.d);
@@ -830,16 +986,18 @@ toile.addEventListener('pointerdown', ev => {
   anim = null; ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, E0: E, wx: (mx - ox) / E, wy: (my - oy) / E }; drag = null; trace = []; return; }
   if (ptrs.size > 2) return;
+  if(buildDraft){drag={mode:"build",x0:ev.clientX,y0:ev.clientY,ox0:ox,oy0:oy,bouge:false};return;}
   const p = monde(ev), i = parcelleSous(p.x, p.y);
   if (i >= 0 && i < nbParcelles(S.niv)) { drag = { mode: 'balaye', vus: new Set([i]), recolte: 0, seme: 0, x: p.x, y: p.y, premier: i }; const r = toucherParcelle(i, false); if (r === 2) drag.recolte++; if (r === 1) drag.seme++; trace = [{ x: p.x, y: p.y, t: performance.now() }]; return; }
   drag = { mode: 'tap', cible: i >= 0 ? { type: 'verrou', i } : cibleSous(p), x0: ev.clientX, y0: ev.clientY, ox0: ox, oy0: oy, bouge: false };
   trace = [];
 });
 toile.addEventListener('pointermove', ev => {
-  if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (!ptrs.has(ev.pointerId)) return;
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, e1 = borne(pinch.E0 * d / pinch.d0, EMIN, EMAX); poserCam({ E: e1, ox: mx - pinch.wx * e1, oy: my - pinch.wy * e1 }); return; }
   if (!drag) return;
-  if (drag.mode === 'tap') { const dxx = ev.clientX - drag.x0, dyy = ev.clientY - drag.y0; if (!drag.bouge && Math.hypot(dxx, dyy) > 9) drag.bouge = true; if (drag.bouge) poserCam({ E, ox: drag.ox0 + dxx, oy: drag.oy0 + dyy }); return; }
+  if (drag.mode === 'tap' || drag.mode === 'build') { const dxx = ev.clientX - drag.x0, dyy = ev.clientY - drag.y0; if (!drag.bouge && Math.hypot(dxx, dyy) > 9) drag.bouge = true; if (drag.bouge) poserCam({ E, ox: drag.ox0 + dxx, oy: drag.oy0 + dyy }); return; }
   if (drag.mode !== 'balaye') return; const p = monde(ev);
   trace.push({ x: p.x, y: p.y, t: performance.now() });
   const d = Math.hypot(p.x - drag.x, p.y - drag.y), pas = Math.max(1, Math.ceil(d / 14));
@@ -850,10 +1008,12 @@ toile.addEventListener('pointermove', ev => {
   drag.x = p.x; drag.y = p.y;
 });
 const finTouche = ev => {
+  if (!ptrs.has(ev.pointerId)) return;
   ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null;
   if (!drag) return;
-  if (drag.mode === 'tap') { if (!drag.bouge && drag.cible) activer(drag.cible); }
-  else if (drag.recolte >= 3) { EV('combo', { x: ev.clientX, y: ev.clientY, points: drag.recolte * 2 }); FX('onomatopee', { x: ev.clientX, y: ev.clientY - 40, texte: 'POKk !' }); if (drag.recolte >= 6) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 1 }); }
+  if(drag.mode==='build'){if(!drag.bouge&&buildDraft){const p=monde(ev);buildDraft.x=Build.snap(p.x);buildDraft.y=Build.snap(p.y);buildStatus();}}
+  else if (drag.mode === 'tap') { if (!drag.bouge && drag.cible) activer(drag.cible); }
+  else if (drag.recolte >= 3) { EV('combo', { x: ev.clientX, y: ev.clientY, n: drag.recolte }); FX('onomatopee', { x: ev.clientX, y: ev.clientY - 40, texte: 'POKk !' }); if (drag.recolte >= 6) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 1 }); }
   drag = null;
 };
 toile.addEventListener('pointerup', finTouche);
@@ -918,10 +1078,14 @@ function ramasserPepite(q) {
   else { const n = 6 + S.niv * 2 + Math.floor(rnd(0, 6)); gagnerPieces(n, ec); flotte(q.x, q.y - 50, '+' + n, '#ffe27a'); }
   FX('etoiles', { x: ec.x, y: ec.y, intensite: 0.7 }); son('pieces', 0.5, 1.2, 700, 1100); EV('bonne', { x: ec.x, y: ec.y, points: 3, couleur: '#ffe27a' }); S.stats.pepites = (S.stats.pepites || 0) + 1;
 }
-function parlerPassant(a) {
-  const ec = ecran(a.x, a.y - 70); a.pause = 3; bulle(a.x, a.y - 84, `<b>${a.look.nom}</b><br>${choix(PAROLES)}`, 2300); son('tink', 0.22, 1.1);
-  if (now() >= (a.cd || 0)) { a.cd = now() + 45000; if (Math.random() < 0.4) { const n = 3 + Math.floor(rnd(0, 4 + S.niv / 3)); gagnerPieces(n, ec); flotte(a.x, a.y - 96, '+' + n, '#ffe27a'); FX('poussiereOr', { x: ec.x, y: ec.y, intensite: 0.4 }); } }
+function carnetVillage(id=null) {
+  if(id===null){panneau(`<h2>Le village</h2><p class="sous">Des rencontres et de l’entraide, à ton rythme.</p>${VILLAGEOIS.map((v,i)=>{const r=Village.relation(S,i);return `<button class="bouton" data-village="${i}">${v.nom} · ${Village.PROFILS[i][0]} · ${Village.confiance(r)}/5</button>`;}).join(' ')}`);$('panneau').querySelectorAll('[data-village]').forEach(b=>b.onclick=()=>carnetVillage(+b.dataset.village));return;}
+  const v=VILLAGEOIS[id], r=Village.relation(S,id);if(!v||!r)return;
+  const profil=Village.PROFILS[id]; const commande=S.commandes.find(c=>c&&c.v===id);
+  panneau(`<h2>${v.nom}</h2><p class="sous">${profil[0]}</p><p>« Bonzour ! » — Bonjour !</p><p>${profil[1]}</p><p>Confiance : ${Village.confiance(r)}/5 · ${r.livraisons} livraison(s)</p><p>${commande?'Commande actuelle : '+commande.lignes.map(l=>l.n+' × '+ITEMS[l.id].nom).join(', '):'Pas de commande actuellement.'}</p><p>La confiance ne diminue jamais en ton absence.</p><button class="bouton vert" id="salutVillage" ${r.rencontre?'disabled':''}>${r.rencontre?'Déjà rencontré':'Dire bonjour'}</button> <button class="bouton" id="retourVillage">Tous les habitants</button>${Heritage.pourHabitant(id).map(k=>` <button class="bouton" data-habitant-heritage="${k}">${Heritage.FICHES[k].titre}</button>`).join('')}`);
+  $('salutVillage').onclick=()=>{if(Village.rencontrer(S,id)){sauver();EV('bonne',{x:innerWidth/2,y:innerHeight/2,points:0});son('tink',.25);carnetVillage(id);}};$('retourVillage').onclick=()=>carnetVillage();$('panneau').querySelectorAll('[data-habitant-heritage]').forEach(el=>el.onclick=()=>ouvrirHeritage(el.dataset.habitantHeritage,id));
 }
+function parlerPassant(a) { a.pause=3;son('tink',.22);carnetVillage(a.id); }
 function secouer(d) {
   d.sec = 1; const ec = ecran(d.x, d.y - 80 * d.s); FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.5 }); son('cueille2', 0.3, 1.2, 500, 700);
   if (now() < (d.cd || 0)) { flotte(d.x, d.y - 110, '…', '#fff'); return; } d.cd = now() + 30000;
@@ -933,17 +1097,20 @@ function secouer(d) {
 
 // ------------------------------------------------------------- écrans
 function montrerMenu() {
-  phase = 'menu'; $('menu').classList.remove('cache'); ['hud', 'commandes', 'barre', 'coach', 'bache', 'outils'].forEach(id => $(id).classList.add('cache')); fermerPanneau();
+  buildCancel(); phase = 'menu'; $('menu').classList.remove('cache'); ['hud', 'commandes', 'barre', 'coach', 'bache', 'outils'].forEach(id => $(id).classList.add('cache')); fermerPanneau();
   for (const m of ['trankil', 'probleme']) { const s = lire(m); $('reprise-' + m).textContent = s ? `Reprendre · niveau ${s.niv}` : 'Nouvelle ferme'; }
-  S = null; if (fx) try { fx.meteo(null); } catch (x) {} recadrerFerme();
+  S = null; premiumFX.meteo(null); recadrerFerme();
 }
 function demarrer(mode, neuf = false) {
-  audio(); let s = neuf ? null : lire(mode); let retour = false, absent = 0;
+  audio(); saveBaseline=Persist.snapshot(saveStorage,mode);saveWarning=null; let s = neuf ? null : lire(mode); let retour = false, absent = 0;
   if (s) { retour = true; absent = (Date.now() - s.derniere) / 1000; }
   S = s || nouvellePartie(mode); S.session = S.session || { livrees: 0, coins: 0, recoltes: 0 }; S.attente = S.attente || []; S.commandes = S.commandes || [];
   for (const id of ORDRE_ENCLOS) S.enclos[id] = S.enclos[id] || { etat: 'vide', t0: 0 }; for (const id of ORDRE_ATELIERS) S.ateliers[id] = S.ateliers[id] || { file: [], pret: [] };
   S.sources = S.sources || {}; for (const id of ORDRE_SOURCES) S.sources[id] = S.sources[id] || { t0: now() }; S.bateau = S.bateau || { etat: 'port' };
   while (S.parcelles.length < NB_PARCELLES_MAX) S.parcelles.push({ c: null, t0: 0 });
+  Education.carnet(S);
+  Build.normalize(S,terrainBuild);
+  Living.verifierFiles(S);
   SG.migrer(S, absent); if (RG) { RG.init(S); RG.majPuce(); }
   pepites.length = 0; proPepite = rnd(8, 16);
   phase = 'jeu'; ancienNiv = S.niv; $('menu').classList.add('cache'); ['hud', 'commandes', 'barre', 'outils'].forEach(id => $(id).classList.remove('cache'));
@@ -951,9 +1118,12 @@ function demarrer(mode, neuf = false) {
   S.meteo.fin = Math.min(S.meteo.fin, now() + 20000); if (S.meteo.etat === 'orage' || S.meteo.etat === 'vent') S.meteo.etat = 'soleil';
   if (S.evt) { S.evt.actif = false; S.evt.prochain = now() + rnd(240, 360) * 1000; } $('bache').classList.add('cache'); $('bandeau').className = 'cache';
   initBetes(); initPassants(); majMarche(); remplirCommandes(); majHud(); majGraines(); majCommandes(); majTuto(); majJournee(); recadrerFerme(); if (AM) { AM.appliquer(); AM.debut(); }
-  if (fx) try { fx.evenement('debut'); } catch (x) {}
+  sauver();
+  EV('debut'); appliquerMeteo(S.meteo.etat);
   if (!S.vu) { S.vu = true; setTimeout(() => toast('Ta fèrm est devenue grande ! Glisse le doigt sur le fond pour te déplacer, pince pour zoomer.', 5200), 1200); }
+  const partieRetour = S;
   if (retour && absent > 45) setTimeout(() => {
+    if (phase !== 'jeu' || S !== partieRetour) return;
     const mur = S.parcelles.filter(p => p.c && prog(p) >= 1).length, prets = ORDRE_ENCLOS.filter(id => S.enclos[id].etat === 'pret' && ENCLOS[id].niv <= S.niv).length;
     toast(`Bon retour ! ${mur ? mur + ' parcelle' + (mur > 1 ? 's sont mûres' : ' est mûre') : 'Rien n\'est mûr'}${prets ? ', ' + prets + ' enclos ont produit' : ''}.`, 4200);
   }, 700);
@@ -962,12 +1132,12 @@ $('mode-trankil').onclick = () => demarrer('trankil');
 $('mode-probleme').onclick = () => demarrer('probleme');
 $('neuf-trankil').onclick = ev => { ev.stopPropagation(); if (!lire('trankil') || confirm('Recommencer une nouvelle ferme en mode tranquille ?')) demarrer('trankil', true); };
 $('neuf-probleme').onclick = ev => { ev.stopPropagation(); if (!lire('probleme') || confirm('Recommencer une nouvelle ferme en mode problème ?')) demarrer('probleme', true); };
-$('btnMenu').onclick = () => { audio(); ouvrirMenu(); };
+$('btnMenu').onclick = () => { audio(); buildCancel(); ouvrirMenu(); };
 $('pastGrenier').onclick = () => { audio(); ouvrirStock(); };
 $('btnMarche').onclick = () => { audio(); ouvrirMarche(); };
 $('journee').onclick = () => { audio(); ouvrirMenu(); };
 addEventListener('resize', redimensionner); addEventListener('orientationchange', () => setTimeout(redimensionner, 250));
-addEventListener('pagehide', sauver); document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
+addEventListener('pagehide', () => { sauver(); suspendreRendu(); coupeAmbiance(); }); addEventListener('pageshow', () => { if(!document.hidden){planifierRendu();if(phase==='jeu')lancerAmbiance();} }); document.addEventListener('visibilitychange', () => { if (document.hidden) { sauver(); suspendreRendu(); } else { mobileQuality.reset(); planifierRendu(); } });
 
 // ------------------------------------------------------------- la grande saga (zones, sol vivant, eau, forêt, foyers, pêche, météo)
 function majPuces() {
@@ -975,8 +1145,8 @@ function majPuces() {
   $('puceEau').innerHTML = `💧<b>${e.seaux}/${EAU.seaux[e.niv].cap}</b>`; $('puceMeteo').innerHTML = `${S.cyc ? '🌀' : m.emo}`; $('puceMeteo').title = S.cyc ? 'Cyclone' : m.nom;
 }
 const SG = creerSaga({
-  S: () => S, now, rnd, choix, borne, toast, bulle, flotte, voler, centre, pulse, son, FX, EV, ecran, ajouter, retirer, avoir, place, gagnerXP, gagnerPieces, majHud, majCommandes, majGraines, majJournee,
-  etapeTuto, panneau, fermerPanneau, tuyaux, D, BAT, libre, MW, MH, PARC, parcPos, prog, reste, $, bruit: D.bruit, nbBetes, initBetes, appliquerMeteo, majPuces, etiquette, imgIcone, bullePastille, dansVue, vue,
+  S: () => S, now, rnd, choix, borne, toast, bulle, flotte, voler, centre, pulse, son, FX, EV, ACTION, ecran, ajouter, retirer, avoir, place, gagnerXP, gagnerPieces, majHud, majCommandes, majGraines, majJournee,
+  etapeTuto, panneau, fermerPanneau, sauver, tuyaux, D, BAT, libre, MW, MH, PARC, parcPos, prog, reste, $, bruit: D.bruit, nbBetes, initBetes, appliquerMeteo, majPuces, etiquette, imgIcone, bullePastille, dansVue, vue,
   drag: () => drag, graine: () => graine, ctx: () => ctx, W: () => W, H: () => H, DPR: () => DPR,
 });
 SG.init();
@@ -987,13 +1157,13 @@ AM = creerAmelio({
   S: () => S, phase: () => phase, reglages, sauverReglages: () => { try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} }, toile, drag: () => drag, monde,
   cam: () => ({ E, ox, oy, W, H, EF }), allerA, zoomer, graine: () => graine, setGraine: v => { graine = v; }, toucherParcelle, nbParcelles, prog, toast, son, FX,
   panneau, fermerPanneau, majGraines, sauver, now, lancerAmbiance, coupeAmbiance, ouvrirMenu, ASTUCES, MERCI, ORDRE_CULTURES, CULTURES, NIV_MAX, NB_PARCELLES_MAX,
-  total, cap, choix, cle: CLE, parcPos, IA,
+  total, cap, choix, cle: CLE, parcPos, IA, importerSauvegarde,
 });
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };
 
 // ------------------------------------------------------------- démarrage
-redimensionner(); montrerMenu(); requestAnimationFrame(dessiner);
+redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
