@@ -442,7 +442,7 @@ addEventListener('pointerup', () => setTimeout(() => { panneauTouche = false; },
 
 // ------------------------------------------------------------- tutoriel
 const TUTO = [
-  'Bienvenue à la fèrm ! Choisis une graine en bas, puis glisse ton doigt sur une parcelle vide pour semer.',
+  'Bienvenue à la fèrm ! Glisse une graine d’en bas vers une parcelle vide pour la semer. Tu peux aussi toucher la graine, puis balayer les parcelles.',
   'Bravo ! Le maïs pousse en 30 secondes. Quand il est doré, glisse ton doigt dessus pour le récolter.',
   'À gauche, les villageois passent commande. Touche une commande quand tu as tout ce qu\'il faut.',
   'Les poules ont faim : touche le poulailler pour les nourrir au maïs, puis reviens chercher les œufs.',
@@ -461,11 +461,50 @@ function majGraines() {
   if (!S) return; let h = '';
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
-    h += `<button class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" aria-pressed="${graine === id}"><img src="${D.icone(id, 46)}" alt=""><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</button>`;
+    h += `<button class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" aria-pressed="${graine === id}"><img src="${D.icone(id, 46)}" alt="" draggable="false"><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</button>`;
   }
   $('graines').innerHTML = h;
   $('graines').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const id = b.dataset.g; if (CULTURES[id].niv > S.niv) { toast(`${ITEMS[id].nom} : niveau ${CULTURES[id].niv}`); return; } graine = id; son('tink', 0.4, 1.2); majGraines(); });
 }
+
+/* Glisser-déposer d'une graine de la barre vers une parcelle */
+let glisse = null, supprimeClic = false, cibleGlisse = -1;
+(function () {
+  const bar = $('graines'), fant = document.createElement('div'); fant.id = 'fantomeGraine'; document.body.appendChild(fant);
+  const fin = () => { fant.style.display = 'none'; document.body.classList.remove('glisse'); glisse = null; };
+  bar.addEventListener('dragstart', ev => ev.preventDefault());
+  bar.addEventListener('pointerdown', ev => {
+    const b = ev.target.closest('[data-g]'); if (!b || phase !== 'jeu') return;
+    const id = b.dataset.g; if (CULTURES[id].niv > S.niv) return;
+    glisse = { id, x0: ev.clientX, y0: ev.clientY, actif: false, pid: ev.pointerId, src: b.querySelector('img').src };
+  });
+  addEventListener('pointermove', ev => {
+    if (!glisse || ev.pointerId !== glisse.pid) return;
+    const dx = ev.clientX - glisse.x0, dy = ev.clientY - glisse.y0;
+    if (!glisse.actif) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (ev.pointerType !== 'mouse' && Math.abs(dx) > Math.abs(dy) * 1.4) { glisse = null; return; } /* défilement horizontal de la barre */
+      glisse.actif = true; graine = glisse.id; son('tink', 0.4, 1.2); audio();
+      fant.innerHTML = `<img src="${glisse.src}" alt="">`; fant.style.display = 'block'; document.body.classList.add('glisse');
+      try { bar.setPointerCapture(ev.pointerId); } catch (x) {}
+    }
+    fant.style.transform = `translate(${ev.clientX - 34}px, ${ev.clientY - 74}px)`;
+    const p = monde(ev), i = parcelleSous(p.x, p.y); glisse.cible = i >= 0 && i < nbParcelles(S.niv) ? i : -1; cibleGlisse = glisse.cible;
+  });
+  const lacher = ev => {
+    if (!glisse || ev.pointerId !== glisse.pid) return;
+    if (glisse.actif) {
+      supprimeClic = true; setTimeout(() => { supprimeClic = false; }, 120);
+      const p = monde(ev), i = parcelleSous(p.x, p.y);
+      if (ev.type === 'pointerup' && i >= 0 && i < nbParcelles(S.niv)) { const r = toucherParcelle(i, false); if (r === 1) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 0.6 }); }
+      else if (ev.type === 'pointerup') toast('Dépose la graine sur une parcelle');
+      majGraines();
+    }
+    cibleGlisse = -1; fin();
+  };
+  addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
+  bar.addEventListener('click', ev => { if (supprimeClic) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+})();
 
 // ------------------------------------------------------------- météo et événements
 function appliquerMeteo(etat) {
@@ -678,6 +717,7 @@ function dessinerParcelle(i, t) {
   const pos = parcPos(i); if (!dansVue(pos.x, pos.y, 100)) return;
   if (i >= nbParcelles(S.niv)) { D.dessinerParcelleVerrouillee(ctx, pos.x, pos.y, PARC.w, PARC.h, nivParcelle(i)); return; }
   D.dessinerParcelle(ctx, pos.x, pos.y, PARC.w, PARC.h, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' });
+  if (cibleGlisse === i) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(142,222,88,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(pos.x - PARC.w / 2, pos.y - PARC.h / 2, PARC.w, PARC.h, 14); ctx.fill(); ctx.stroke(); ctx.restore(); }
   const p = S.parcelles[i]; if (SG.sousParcelle(i, p, pos, t)) return; if (!p.c) return;
   const g = prog(p), mur = g >= 1, s = TAILLE_PLANTE[p.c];
   if (mur) { const a = 0.22 + 0.12 * Math.sin(t * 4 + i); ctx.fillStyle = `rgba(255,226,122,${a})`; ctx.beginPath(); ctx.ellipse(pos.x, pos.y - 4, PARC.w * 0.46, PARC.h * 0.42, 0, 0, 7); ctx.fill(); }
@@ -926,6 +966,6 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); requestAnimationFrame(dessiner);
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
-  get S() { return S; }, get SG() { return SG; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
+  get S() { return S; }, get SG() { return SG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };
