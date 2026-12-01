@@ -33,6 +33,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:pete-petard-v3",       // Nouvel an
   "3d:mariaz-la-vanille-v2", // M. Edmond Albius
   "3d:koup-koup",            // Koup Koup 2 foi
+  "3d:bouclier-volcan-v2",   // Bouclier volcan
   "fusion-pei",              // Fusion péi
   "3d:koup-kann-v2",         // Koup Kann
   "3d:cascade-pei-v2",       // Cascade péi
