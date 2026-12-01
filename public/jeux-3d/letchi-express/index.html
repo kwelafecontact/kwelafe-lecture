@@ -1782,7 +1782,7 @@ function lavaMer(){
  var n=Math.max(2,Math.floor(best.r/.9)),segs=[];
  for(var i=0;i<=n;i++){var u=i/n,x=RC.pat.x+(best.x-RC.pat.x)*u,z=RC.pat.z+(best.z-RC.pat.z)*u;
   var d=new THREE.Mesh(new THREE.BoxGeometry(.95,.1,1.05),new THREE.MeshStandardMaterial({color:0x2b1d17,roughness:.95}));d.position.set(x,surf(x,z)+.06,z);d.rotation.y=Math.atan2(best.dx,best.dz)+(Math.random()-.5)*.4;g.add(d);
-  var o=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.8),B(0xe8541a));o.position.set(x,surf(x,z)+.15,z);o.rotation.y=d.rotation.y;g.add(o);segs.push(o)}
+  var om=B(0xe8541a);om.depthTest=false;var o=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.9),om);o.renderOrder=20;o.position.set(x,surf(x,z)+.5,z);o.rotation.y=d.rotation.y;g.add(o);segs.push(o)}
  var dl=new THREE.Mesh(new THREE.SphereGeometry(.9,10,6,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x2b1d17,roughness:.95}));dl.position.set(best.x,surf(best.x,best.z),best.z);g.add(dl);
  var puffs=[0,1,2,3].map(function(i){var p=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),B(0xdfe6ee,.45));p.userData={ph:i/4};g.add(p);return p});
  scene.add(g);RC.mer={g:g,segs:segs,puffs:puffs,x:best.x,z:best.z,t:0};CR.sv.mer=(CR.sv.mer||0)+1;cSave();
