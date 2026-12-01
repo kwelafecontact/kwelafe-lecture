@@ -63,7 +63,7 @@ html, body {
 /* Écrans (accueil, victoire, défaite) */
 .k-voile {
   position: fixed; inset: 0; z-index: 30; display: none;
-  align-items: center; justify-content: center; padding: 28px;
+  align-items: center; justify-content: center; padding: 28px 28px 76px; /* iakwfx : place pour le lien en bas */
   background: radial-gradient(ellipse at center, rgba(8,18,46,.55), rgba(8,18,46,.85));
 }
 .k-voile.ouvert { display: flex; animation: kApparait .35s ease-out; }
@@ -107,8 +107,8 @@ html, body {
 .k-lien {
   position: fixed; z-index: 12; left: 50%; transform: translateX(-50%);
   bottom: max(18px, env(safe-area-inset-bottom));
-  font: 800 13.5px var(--corps); color: #fff6dc; text-decoration: none;
-  padding: 8px 18px; border-radius: 999px; white-space: nowrap;
+  font: 800 14px var(--corps); color: #fff6dc; text-decoration: none;
+  display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; white-space: nowrap;
   background: rgba(40, 10, 0, .62);
   border: 1.5px solid #ffb347;
   box-shadow: 0 0 10px #ff7a00, 0 0 22px rgba(255,90,0,.55), inset 0 0 10px rgba(255,140,0,.45);
@@ -173,11 +173,17 @@ body::after {
 @keyframes kBrille { 50% { filter: drop-shadow(0 0 12px rgba(255,214,90,.95)) brightness(1.12); } }
 .k-voile.ouvert h1 { animation: kTitre .6s cubic-bezier(.2,1.6,.4,1) .12s both; }
 @keyframes kTitre { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+/* iakwfx : les boutons de la carte restent visibles même quand le texte défile */
+.k-carte .k-boutons { position: sticky; bottom: -22px; padding: 8px 0 4px; background: linear-gradient(rgba(12,26,62,0), rgba(12,26,62,.96) 28%); }
 .k-boutons button, .k-boutons .k-btn { box-shadow: inset 0 2px 0 rgba(255,255,255,.3); transition: transform .12s ease-out, filter .12s; }
 .k-boutons button:active { transform: translateY(2px) scale(.98); filter: brightness(.96); }
 /* paysage sur téléphone : la carte de fin tient à l'écran, boutons visibles sans défiler */
 @media (max-height: 520px) {
-  .k-carte { padding: 12px 20px 12px; max-height: calc(100% - 16px); }
+  /* iakwfx : la carte laisse la place au lien kwelafeproduction.com et garde ses boutons visibles */
+  .k-voile { padding: 8px 8px 72px; }
+  .k-carte { padding: 12px 20px 12px; max-height: 100%; }
+  .k-carte .k-boutons { bottom: -12px; padding: 6px 0 2px; }
+  .k-lien { bottom: max(8px, env(safe-area-inset-bottom)); }
   .k-carte h1 { font-size: 26px; }
   .k-carte h2 { margin-bottom: 4px; }
   .k-carte p { margin: 4px 0; font-size: 14px; }

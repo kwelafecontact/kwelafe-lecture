@@ -62,6 +62,13 @@ Le catalogue est établi en lisant le code des jeux (expressions régulières) :
 préfère toujours ce qu'elle voit (la pastille des letchis à l'écran, l'envoi au serveur, les textes affichés).
 À relancer après chaque nouveau jeu ou chaque refonte.
 
+## Règles de bon sens
+
+- Un bouton caché sous une fenêtre ouverte (voile plein écran) n'est pas mesuré : on ne peut pas le toucher.
+- Un bouton dans une liste qui défile peut dépasser de l'écran sans que ce soit un défaut.
+- Un clavier ou une grille (au moins 8 boutons dans le même parent) est jugé à part : touches d'au moins 24 × 36 px.
+- Sur un Chrome sans carte graphique (SwiftShader), les images par seconde ne sont pas jugées : verdict « À CONFIRMER ».
+
 ## Limites connues
 
 - Elle ne joue pas à la place du joueur : les événements (niveau, victoire, record…) ne comptent que s'ils sont arrivés pendant l'observation.

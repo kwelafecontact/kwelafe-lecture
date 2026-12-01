@@ -77,6 +77,14 @@
     return Array.prototype.some.call(doc.scripts, function (x) { return re.test(x.src || ''); }) ||
       essaye(function () { return global.performance.getEntriesByType('resource').some(function (e) { return re.test(e.name); }); }, false);
   }
+  /* Chrome sans carte graphique (SwiftShader, llvmpipe) : les images par seconde ne disent rien d'un iPad */
+  function renduLogiciel() {
+    return essaye(function () {
+      var c = doc.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl'); if (!gl) return false;
+      var e = gl.getExtension('WEBGL_debug_renderer_info'); if (!e) return false;
+      return /swiftshader|llvmpipe|software|mesa offscreen/i.test(String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)));
+    }, false);
+  }
   function jeuDepuisUrl() { var m = chemin().match(/jeux-3d\/([^\/]+)/) || chemin().match(/\/jeux\/([^\/?#]+)/); return m ? m[1] : ''; }
 
   /* ============================================================== la connaissance des autres jeux */
@@ -142,6 +150,23 @@
     var r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
   }
+  /* un bouton caché sous une fenêtre ou un voile ne peut pas être touché : il n'est pas un défaut tant que la fenêtre est là */
+  function masque(el) {
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > global.innerWidth || y > global.innerHeight) return false;
+    var p = doc.elementFromPoint(x, y);
+    if (!p || el.contains(p) || p.contains(el)) return false;
+    var v = voileDe(p); if (v && !v.contains(el)) return true;   // un bouton sous une fenêtre ouverte
+    return !(p.closest && p.closest(SEL_BOUTONS));
+  }
+  /* le voile (fenêtre plein écran) qui contient cet élément, s'il y en a un */
+  function voileDe(el) {
+    for (var n = el; n && n !== doc.body && n !== doc.documentElement; n = n.parentElement) {
+      var cs = global.getComputedStyle(n);
+      if (cs.position === 'fixed') { var r = n.getBoundingClientRect(); if (r.width >= global.innerWidth * 0.9 && r.height >= global.innerHeight * 0.9) return n; }
+    }
+    return null;
+  }
   /* un bouton dans une liste qui défile peut être hors de l'écran sans que ce soit un défaut */
   function dansDefilement(el) {
     var p = el.parentElement;
@@ -179,19 +204,25 @@
     var vw = global.innerWidth, vh = global.innerHeight, sure = zoneSure();
     var tactile = ('ontouchstart' in global) || (global.navigator && global.navigator.maxTouchPoints > 0);
     var bord = ERGO.bordMin, liste = [];
-    var tous = Array.prototype.slice.call(doc.querySelectorAll(SEL_BOUTONS)).filter(function (el) { return !el.closest('#kwia-panneau, #kwia-puce, .kwia-contour') && visible(el); });
+    var tous = Array.prototype.slice.call(doc.querySelectorAll(SEL_BOUTONS)).filter(function (el) { return !el.closest('#kwia-panneau, #kwia-puce, .kwia-contour') && visible(el) && !masque(el); });
     // enfants d'un bouton déjà pris : on ne garde que le parent
     tous = tous.filter(function (el) { var p = el.parentElement; while (p) { if (tous.indexOf(p) >= 0 && p.matches('button, a[href], [role="button"]')) return false; p = p.parentElement; } return true; });
     if (tous.length > 90) tous = tous.slice(0, 90);
     var pastille = doc.getElementById('ltPastille'), rp = pastille && pastille.offsetWidth ? pastille.getBoundingClientRect() : null;
 
+    // un clavier ou une grille : au moins 8 boutons de même hauteur dans le même parent (comme les touches d'un clavier iPhone)
+    var parents = [], touches = [];
+    tous.forEach(function (el) { var i = parents.indexOf(el.parentElement); if (i < 0) { parents.push(el.parentElement); touches.push([el]); } else touches[i].push(el); });
+    function enGroupe(el) { var i = parents.indexOf(el.parentElement), g = touches[i] || []; return g.length >= 8 && Math.abs(el.getBoundingClientRect().height - g[0].getBoundingClientRect().height) < 6; }
     tous.forEach(function (el) {
       var r = el.getBoundingClientRect(), nom = nomBouton(el), pb = [], cs = global.getComputedStyle(el);
       var b = { el: el, nom: nom || '(sans nom)', rect: { x: arrondi(r.left, 0), y: arrondi(r.top, 0), l: arrondi(r.width, 0), h: arrondi(r.height, 0) }, principal: RE_PRINCIPAL.test(nom), destructif: RE_DESTRUCTIF.test(nom), problemes: pb };
       // une zone de toucher agrandie par iakwfx compte : elle est invisible mais elle reçoit le doigt
       var exs = parseFloat(el.style.getPropertyValue('--kwia-ex')) || 0, eys = parseFloat(el.style.getPropertyValue('--kwia-ey')) || 0;
       var cote = Math.min(r.width + 2 * exs, r.height + 2 * eys);
-      if (cote < ERGO.cibleMin) pb.push({ code: 'petit', gravite: cote < 32 ? 'bloquant' : 'important', texte: 'Cible de ' + arrondi(r.width + 2 * exs, 0) + ' × ' + arrondi(r.height + 2 * eys, 0) + ' px : sous les ' + ERGO.cibleMin + ' px recommandés pour le doigt.' });
+      var touche = enGroupe(el);
+      if (touche) { if (r.width < 24 || r.height < 36) pb.push({ code: 'petit', gravite: 'important', texte: 'Touche de ' + arrondi(r.width, 0) + ' × ' + arrondi(r.height, 0) + ' px : trop petite, même pour un clavier (24 × 36 px au moins).' }); }
+      else if (cote < ERGO.cibleMin) pb.push({ code: 'petit', gravite: cote < 32 ? 'bloquant' : 'important', texte: 'Cible de ' + arrondi(r.width + 2 * exs, 0) + ' × ' + arrondi(r.height + 2 * eys, 0) + ' px : sous les ' + ERGO.cibleMin + ' px recommandés pour le doigt.' });
       var largeBarre = r.width > vw * 0.9, hautBarre = r.height > vh * 0.9;
       var dG = r.left - sure.gauche, dD = vw - sure.droite - r.right, dH = r.top - sure.haut, dB = vh - sure.bas - r.bottom;
       if ((r.left < -4 || r.right > vw + 4 || r.top < -4 || r.bottom > vh + 4) && !dansDefilement(el)) pb.push({ code: 'hors-ecran', gravite: 'important', texte: 'Le bouton dépasse de l\'écran.' });
@@ -213,7 +244,7 @@
       if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
       var ra = A.el.getBoundingClientRect(), rb = B.el.getBoundingClientRect(), rec = recouvrement(ra, rb);
       if (rec > 0.2) { A.problemes.push({ code: 'chevauche', gravite: 'important', texte: 'Chevauche « ' + B.nom + ' ».' }); B.problemes.push({ code: 'chevauche', gravite: 'important', texte: 'Chevauche « ' + A.nom + ' ».' }); }
-      else if (rec === 0 && ecart(ra, rb) < ERGO.espaceMin) { A.problemes.push({ code: 'proche', gravite: 'mineur', texte: 'À moins de ' + ERGO.espaceMin + ' px de « ' + B.nom + ' » : risque de toucher le mauvais.' }); B.problemes.push({ code: 'proche', gravite: 'mineur', texte: 'À moins de ' + ERGO.espaceMin + ' px de « ' + A.nom + ' ».' }); }
+      else if (rec === 0 && ecart(ra, rb) < ERGO.espaceMin && !(enGroupe(A.el) && enGroupe(B.el))) { A.problemes.push({ code: 'proche', gravite: 'mineur', texte: 'À moins de ' + ERGO.espaceMin + ' px de « ' + B.nom + ' » : risque de toucher le mauvais.' }); B.problemes.push({ code: 'proche', gravite: 'mineur', texte: 'À moins de ' + ERGO.espaceMin + ' px de « ' + A.nom + ' ».' }); }
       var dest = A.destructif && B.principal ? A : (B.destructif && A.principal ? B : null);
       if (dest && ecart(ra, rb) < ERGO.distanceDestructif && rec === 0) dest.problemes.push({ code: 'destructif-proche', gravite: 'important', texte: 'Bouton qui fait quitter ou recommencer collé au bouton principal : on risque de perdre sa partie.' });
     }
@@ -340,7 +371,7 @@
       images: n, secondes: arrondi(n ? d.reduce(function (a, b) { return a + b; }, 0) / 1000 : 0, 1), fps: arrondi(fps, 1), p95ms: arrondi(percentile(d, 0.95), 1), piresMs: arrondi(n ? Math.max.apply(null, d) : 0, 0),
       partSaccades: n ? lourdes / n : 0, tresLongues: tres, tachesLongues: S.longues,
       memoireMo: tas.length ? arrondi(tas[tas.length - 1], 1) : null, croissanceMo: arrondi(croissance, 1),
-      noeudsDom: doc.getElementsByTagName('*').length, canvas: canvases, pixelsCanvas: canvases.reduce(function (a, c) { return a + c.px; }, 0), renderer: info, kwfx: diag,
+      noeudsDom: doc.getElementsByTagName('*').length, logiciel: renduLogiciel(), canvas: canvases, pixelsCanvas: canvases.reduce(function (a, c) { return a + c.px; }, 0), renderer: info, kwfx: diag,
       erreurs: S.erreurs.slice(-8), nbErreurs: S.erreurs.length, ressourcesIntrouvables: S.ressources.slice(-8), nbRessources: S.ressources.length, contexteWebglPerdu: S.contexteChape
     };
   };
@@ -350,7 +381,7 @@
     var o = this.opt, f = fiche(this.id), M = this.mesures(), E = scannerBoutons(), bloq = [], cons = [], fx = this._fx();
     function conseil(prio, cat, texte, moyen) { cons.push({ priorite: prio, categorie: cat, texte: texte, moyen: moyen || null }); }
     function bloquant(texte) { bloq.push(texte); }
-    var notes = {}, details = {}, enCours = M.images < 60 || M.secondes < 3;
+    var notes = {}, details = {}, enCours = M.images < 60 || M.secondes < 3 || M.logiciel;
 
     /* 1. ergonomie */
     var pe = E.comptes.bloquant * 6 + Math.min(12, E.comptes.important * 3) + Math.min(6, E.comptes.mineur);
@@ -363,7 +394,8 @@
 
     /* 2. performance */
     var pp = 0;
-    if (M.images >= 15) {
+    if (M.logiciel) conseil(3, 'performance', 'Mesure faite sans carte graphique : les images par seconde ne sont pas fiables. Refaire la mesure sur un iPad ou un iPhone (?iakwfx=1).');
+    if (M.images >= 15 && !M.logiciel) {
       if (M.fps < 30) { pp += 20; bloquant('Moins de 30 images par seconde (' + M.fps + ') : le jeu n\'est pas fluide.'); }
       else if (M.fps < 40) pp += 12; else if (M.fps < 50) pp += 6; else if (M.fps < 55) pp += 2;
       if (M.p95ms > 50) pp += 6; else if (M.p95ms > 33) pp += 3;
@@ -377,7 +409,7 @@
     }
     if (M.pixelsCanvas > 8000000) { pp += 3; conseil(2, 'performance', 'Le dessin fait ' + Math.round(M.pixelsCanvas / 1e6) + ' millions de pixels : limiter la résolution (dprMax 1,5 sur téléphone).', "KwFX.init({ dprMax: 1.5 })"); }
     if (M.noeudsDom > 3000) { pp += 2; conseil(3, 'performance', M.noeudsDom + ' éléments dans la page : en retirer ou les recycler.'); }
-    if (M.images >= 15 && M.fps < 55) conseil(M.fps < 40 ? 1 : 2, 'performance', 'Seulement ' + M.fps + ' images par seconde (les 5 % pires images durent ' + M.p95ms + ' ms). Viser 60.', 'fx.particules.qualite plus bas, moins de lumières, moins de particules');
+    if (M.images >= 15 && !M.logiciel && M.fps < 55) conseil(M.fps < 40 ? 1 : 2, 'performance', 'Seulement ' + M.fps + ' images par seconde (les 5 % pires images durent ' + M.p95ms + ' ms). Viser 60.', 'fx.particules.qualite plus bas, moins de lumières, moins de particules');
     notes.performance = borne(NOTE.performance - pp, 0, NOTE.performance);
     details.performance = { fps: M.fps, p95ms: M.p95ms, saccades: arrondi(M.partSaccades * 100, 1) + ' %', mesure: enCours ? 'trop courte' : 'ok' };
 
