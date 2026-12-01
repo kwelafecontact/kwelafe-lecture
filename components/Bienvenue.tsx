@@ -6,7 +6,7 @@ import Icone from "./Icones";
 const ECRANS = [
   { img: "/visuels/accueil-reunion.webp", sur: "Bienvenue", titre: "Toute La Réunion dans une bibliothèque", texte: "Des livres sur l'île, le créole, le patrimoine et la nature, rangés par thème et par âge. Lisez sur téléphone, tablette ou ordinateur." },
   { img: "/visuels/coin-enfants.webp?v=2", sur: "Coin des enfants", titre: "Grandir avec son île", texte: "Des histoires à inventer, le créole en jeu, des coloriages, des puzzles et des fiches pour apprendre le volcan, les animaux ou les objets lontan." },
-  { img: "/visuels/jeux-famille.webp?v=4", sur: "Chaque mois", titre: "Une bibliothèque qui grandit", texte: "Nouveaux livres, mystère du mois et leçons de créole. Votre progression vous suit partout, et 5 livres restent lisibles sans connexion." },
+  { img: "/visuels/jeux-famille.webp?v=4", sur: "Chaque mois", titre: "Une bibliothèque qui grandit", texte: "Nouveaux livres, mystère du mois, quiz en famille et leçons de créole. Votre progression vous suit partout, et 5 livres restent lisibles sans connexion." },
 ];
 
 type Evt = Event & { prompt: () => Promise<void> };

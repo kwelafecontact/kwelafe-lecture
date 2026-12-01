@@ -12,6 +12,7 @@ import { jeuPublie } from "@/lib/jeux/publies";
 import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
 import Ico from "@/components/Ico";
 import PanneauLetchis from "@/components/PanneauLetchis";
+import EspaceJeuxLecture from "@/components/EspaceJeuxLecture";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
@@ -58,6 +59,21 @@ function CarteJeu({ j, lien, ouvert, offert }: {
 export default async function PageJeux() {
   const { session, abonne } = await contexte();
   const acces = abonne || session.admin || config.demo;
+
+  // L'app de lecture garde seulement les jeux qui apprennent quelque chose : quiz, mots,
+  // jardin, patrimoine et jeux de l'École. Les jeux d'arcade sont dans Kwélafé Studio.
+  if (!config.studio) {
+    return (
+      <>
+        <main className="page">
+          <EspaceJeuxLecture acces={acces} admin={!!session.admin} />
+          <LienSite />
+        </main>
+        <NavBas />
+      </>
+    );
+  }
+
   // Seuls les jeux publiés sont montrés ; l'éditeur voit aussi ceux en chantier pour les tester
   const visible2D = CATALOGUE.filter((j) => session.admin || jeuPublie(j.id));
   const visible3D = JEUX_3D.filter((j) => session.admin || jeuPublie(j.id, true));

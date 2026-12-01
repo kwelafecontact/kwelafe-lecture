@@ -2487,3 +2487,50 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .em-boutons button{flex:1;min-width:110px;min-height:48px;border:0;border-radius:14px;background:#fdf2d6;color:#7a4a00;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit}
 .em-boutons button.em-joue{background:var(--c);color:#fff}
 @media(max-width:560px){.zone-tete h2{font-size:28px}.rdv-tete h2{font-size:21px}}
+
+/* ---------- Espace Jeux de l'app de lecture (1er décembre 2026) ----------
+   Seulement les jeux qui apprennent quelque chose : quiz, mots, jardin, patrimoine,
+   et les neuf jeux de l'École. Les jeux d'arcade sont dans Kwélafé Studio. */
+.jeux-liens{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.jeu-lien{display:flex;flex-direction:column;gap:3px;background:#fff;border-radius:18px;padding:16px;text-decoration:none;color:var(--texte);box-shadow:var(--ombre)}
+.jeu-lien b{font-family:var(--titre);font-size:19px;margin-top:4px}
+.jeu-lien small{color:var(--doux);font-size:13px;line-height:1.35}
+.jeu-chantier{margin-left:7px;font-size:11px;font-weight:800;background:#ffe08a;color:#7a4a00;border-radius:999px;padding:2px 7px;vertical-align:middle}
+.encart-studio{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:26px 0;padding:22px;border-radius:24px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#16264a,#24375e 55%,#3d5a8c);box-shadow:var(--ombre)}
+.encart-studio .eyebrow{color:#ffc400}
+.encart-studio h2{font-family:var(--titre);color:#fff;margin:6px 0;font-size:26px}
+.encart-studio p{margin:0;opacity:.9}
+
+/* ---------- Mo fléshé : les mots fléchés en créole (1er décembre 2026) ---------- */
+.ce-entete.bd-mots{background:linear-gradient(135deg,#c9a8ff,#6a35b8)}
+.mf-grilles{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.mf-onglet{flex:none;background:#fff;border-radius:999px;padding:8px 16px;text-decoration:none;color:var(--texte);font-weight:700;font-size:14px;box-shadow:var(--ombre)}
+.mf-onglet.sel{background:#6a35b8;color:#fff}
+.mf{display:flex;flex-direction:column;gap:12px}
+.mf-barre{display:flex;align-items:center;gap:12px;background:#2d1152;color:#fff;border-radius:18px;padding:14px 16px;min-height:72px}
+.mf-indice{flex:1;min-width:0}
+.mf-indice b{display:block;font-size:17px;line-height:1.3}
+.mf-indice small{display:block;opacity:.7;font-size:13px;margin-top:3px}
+.mf-score{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border-radius:999px;padding:7px 13px;font-weight:800;white-space:nowrap}
+.mf-cache{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.mf-grille{display:grid;gap:2px;background:#2d1152;padding:3px;border-radius:12px;max-width:520px;margin:0 auto;width:100%}
+.mf-grille button,.mf-grille span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:0;padding:0;font:inherit}
+.mf-case{background:#fffdf6;color:#2d1152;font-family:var(--titre);font-size:clamp(14px,4.2vw,22px);font-weight:800;cursor:pointer;border-radius:3px}
+.mf-actif{background:#efe2ff}
+.mf-ici{background:#ffe08a;box-shadow:inset 0 0 0 2px #e0a000}
+.mf-mur{background:#3d2168;border-radius:3px}
+.mf-def{background:#4b2a7a;color:#ffd84a;cursor:pointer;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;gap:1px;font-size:13px}
+.mf-def-sel{background:#ffd84a;color:#2d1152}
+.mf-fleche{line-height:1}
+.mf-appris{display:flex;align-items:center;gap:10px;background:#e8f7ea;border-radius:16px;padding:12px 16px;color:#1d5c2c}
+.mf-appris b{font-family:var(--titre);font-size:20px;display:block}
+.mf-appris span{font-size:14px;opacity:.8}
+.mf-clavier{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.mf-clavier button{min-height:44px;border:0;border-radius:9px;background:#fff;color:#2d1152;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.12);font-family:inherit}
+.mf-clavier button:active{transform:translateY(1px)}
+.mf-clavier .mf-suppr{background:#e6ddf2;display:flex;align-items:center;justify-content:center}
+.mf-outils{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.mf-outils .btn{font-size:14px;padding:9px 14px}
+.mf-gagne{background:linear-gradient(135deg,#fff5d8,#ffe9c2);border-radius:22px;padding:22px;text-align:center;color:#7a4a00}
+.mf-gagne h2{font-family:var(--titre);font-size:28px;margin:8px 0}
+.mf-gagne p{margin:0 0 14px}

@@ -28,6 +28,9 @@ import { zordiDuJour } from "@/lib/zordi";
 import { bandeauNoelVisible, calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
 import RechercheRapide from "@/components/RechercheRapide";
+import { CATALOGUE } from "@/lib/jeux/catalogue";
+import { jeuPublie } from "@/lib/jeux/publies";
+import { jeuDeLecture } from "@/lib/jeux/educatifs";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -43,6 +46,7 @@ const ACCES = [
   { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f", img: "carte-lectures", mascotte: false },
   { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a", img: "carte-enfants", mascotte: false },
   { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12", img: "", mascotte: true },
+  { href: "/jeux", ico: "jeux", titre: "Jeux péi", sous: "Quiz, mots fléchés, jardin", a: "#e04a35", b: "#a3221b", img: "carte-jeux", mascotte: false },
   { href: "/decouvrir", ico: "videos", titre: "Découvrir La Réunion", sous: "Vidéos et documentaires", a: "#1b94b3", b: "#0a5468", img: "carte-decouvrir", mascotte: false },
 ] as const;
 
@@ -105,7 +109,9 @@ export default async function Accueil() {
 
   // Recherche : la liste légère des livres et des jeux ouverts, pour chercher sans aller-retour.
   const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
-  const jeuxOuverts: { href: string; titre: string; accroche: string }[] = []; // les jeux sont dans Kwélafé Studio
+  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD) && jeuDeLecture(j.id, !!j.troisD)).map((j) => ({
+    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
+  }));
 
   return (
     <>
@@ -291,6 +297,11 @@ export default async function Accueil() {
             mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
           />
         )}
+
+        <Link href="/jeux" className="encart-jeux">
+          <div><div className="eyebrow">Jeux péi</div><h2>Apprendre en s'amusant.</h2><p>Quiz sur l'île, mots fléchés en créole, jardin péi, sirandanes, mémoire des objets lontan, et les neuf jeux de l'École. Tous ouverts, sans abonnement.</p></div>
+          <Ico n="jeux" t={54} className="ee-emoji" />
+        </Link>
 
         <Link href="/decouvrir" className="encart-decouvrir">
           <div><div className="eyebrow">Vidéos et documentaires</div><h2>Découvrir La Réunion</h2><p>Le volcan, les cirques, les coraux, la vanille, les objets lontan, les animaux de l'île : des vidéos éducatives choisies pour toute la famille.</p></div>
