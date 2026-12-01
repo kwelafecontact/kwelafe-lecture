@@ -70,6 +70,8 @@ export type DefJeu = {
   themeFx?: string;
   /** Effets signature propres au jeu, à la place de ceux du thème (ex. { succes: ["etoiles", "eclat"] }). */
   sigFx?: SigFx;
+  /** Branche iakwfx (Maître de jeu) : l'IA de KwFX mesure le plaisir de jeu et améliore le jeu avec de petits effets réversibles. */
+  iakwfx?: boolean;
   /** Nuit de départ selon le mode (0 à 1). */
   nuit?: (mode: Mode, niveau: number) => number;
   theme: Theme;
@@ -299,7 +301,7 @@ export class Moteur2D {
     this.cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block";
     conteneur.appendChild(this.cv);
     this.ctx = this.cv.getContext("2d")!;
-    this.kw = new Kw(conteneur, def.id, def.themeFx || "fruits", false, def.sigFx || null);
+    this.kw = new Kw(conteneur, def.id, def.themeFx || "fruits", false, def.sigFx || null, !!def.iakwfx);
     if (def.decor) this.decorPei = new DecorPei(def.id, def.decor);
     // Résolution : 1,5 au plus sur iPhone, 2 ailleurs
     // Profil graphique choisi par le joueur (Auto : le gestionnaire décide seul)
