@@ -102,6 +102,8 @@ a.kw{color:#fff;text-decoration:none;font-size:11px;padding:4px 10px;border-radi
 #jbtn .b{padding:6px 9px}
 #jbtn{flex-wrap:wrap}#mline{font-size:12px;gap:6px}
 body.emb #titre{left:118px;max-width:min(260px,52vw)}
+
+#intro h1,#titre b{text-shadow:none!important}
 </style>
 </head>
 <body class="s2">
@@ -280,9 +282,9 @@ function buildSea(texM){
  'g+=vec2(.8,.6)*cos(dot(vec2(.8,.6),p)*5.1+uT*1.3)*.07;g+=vec2(-.5,.86)*cos(dot(vec2(-.5,.86),p)*8.3-uT*1.7)*.05;',
  'g+=vec2(.2,-.98)*cos(dot(vec2(.2,-.98),p)*13.7+uT*2.3)*.035;g+=vec2(-.9,-.4)*cos(dot(vec2(-.9,-.4),p)*21.-uT*2.9)*.02;',
  'float dd=length(vW-cameraPosition);g*=exp(-dd*.035);vec3 n=normalize(vec3(-g.x*uWave,1.,-g.y*uWave));vec3 V=normalize(cameraPosition-vW);',
- 'float fr=pow(1.-max(dot(n,V),0.),3.)*.85+.05;',
+ 'float fr=.05;',
  'vec3 shallow=vec3(.10,.56,.62),deep=vec3(.015,.10,.27);vec3 base=mix(shallow,deep,pow(dep,.42));',
- 'vec3 H=normalize(normalize(uSun)+V);float sp=pow(max(dot(n,H),0.),140.)*.7;',
+ 'vec3 H=normalize(normalize(uSun)+V);float sp=0.;',
  'vec3 col=mix(base,uSky,fr*.55)+vec3(1.,.95,.8)*sp;',
  'float fo=foam*smoothstep(.35,.95,sin(p.x*10.+uT*2.1)*sin(p.y*9.-uT*1.6)*.5+.5+foam*.5);col=mix(col,vec3(.92,.97,.97),fo*.16);',
  'float a=mix(.42,.96,pow(dep,.5));a=max(a,fr*.8);a=max(a,fo*.5);',
@@ -329,8 +331,8 @@ function ppInit(){
  ' float x=l*4.;float f0=floor(x);float sm=(f0+smoothstep(.3,.7,fract(x)))/4.;float lq=max(sm,.16);',
  ' vec3 q=c*(lq/max(l,.03));float ql=L(q);q=clamp(mix(vec3(ql),q,.88),0.,1.);',
  ' float sh=smoothstep(.5,.12,l);q=mix(q,q*vec3(.80,.76,1.1)+vec3(.02,0.,.07),sh*.65);',
- ' float hi=smoothstep(.72,.98,l);q=mix(q,q*vec3(1.06,1.02,.9)+vec3(.025,.018,0.),hi*.4);',
- ' vec3 gl=(S(vUv+px*3.5)+S(vUv-px*3.5)+S(vUv+vec2(px.x,-px.y)*3.5)+S(vUv+vec2(-px.x,px.y)*3.5))*.25;q+=max(gl-.82,0.)*.26*vec3(1.,.92,.72);',
+ ' float hi=smoothstep(.72,.98,l);q=mix(q,q*vec3(1.06,1.02,.9),hi*.15);',
+ ' vec3 gl=(S(vUv+px*3.5)+S(vUv-px*3.5)+S(vUv+vec2(px.x,-px.y)*3.5)+S(vUv+vec2(-px.x,px.y)*3.5))*.25;q+=max(gl-.82,0.)*0.*vec3(1.,.92,.72);',
  ' float de=dEdge(vUv,px*1.2)*(1.-sky)*(1.-smoothstep(120.,260.,lin(texture2D(tD,vUv).r)));float le=lEdge(vUv,px);',
  ' float ed=max(smoothstep(.025,.06,de),smoothstep(.2,.4,le)*.5);',
  ' vec3 ink=q*.3+vec3(.05,.03,.13);c=mix(q,ink,ed*.85);',
@@ -1184,6 +1186,15 @@ var jeuFrame3=jeuFrame;jeuFrame=function(dt,now){jeuFrame3(dt,now);VENTU.uTm.val
   var v=camera.position.clone().sub(controls.target),L=v.length(),nl=Math.max(controls.minDistance,Math.min(controls.maxDistance,L*r));
   v.multiplyScalar(nl/L);camera.position.copy(controls.target).add(v)},{passive:true});
  canvas.addEventListener('touchend',function(e){if(e.touches.length<2)d0=0},{passive:true})})();
+
+/* ===== v4 : aucune brillance (lueurs additives masquées, halos de rendu supprimés) ===== */
+var BRIL={l:[],n:0};
+function brillances(){
+ BRIL.n++;
+ if(BRIL.n%60===1){BRIL.l=[];scene.traverse(function(o){var m=o.material;if(!m||Array.isArray(m)||m.blending!==THREE.AdditiveBlending)return;
+  if(o.isSprite||o.isPoints)BRIL.l.push(o);else{m.blending=THREE.NormalBlending;m.needsUpdate=true}})}
+ for(var i=0;i<BRIL.l.length;i++)BRIL.l[i].visible=false}
+var jeuFrame4=jeuFrame;jeuFrame=function(dt,now){jeuFrame4(dt,now);try{brillances()}catch(e){}};
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
