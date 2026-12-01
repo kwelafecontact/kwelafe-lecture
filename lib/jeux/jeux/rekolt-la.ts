@@ -5,7 +5,6 @@ import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, sprite,
 import { PHOTOS } from "../commun/photos";
 import { guepe } from "../commun/dessins";
 import { nappeBrume } from "../commun/outils-pei";
-import { VueInsectes } from "../commun/insectes3d";
 // fruits péi du jardin, dans l'ordre où ils apparaissent avec les niveaux
 const PEI = ["letchi", "mangue", "goyavier", "papaye", "longani", "goyave", "mandarine", "grenadine", "coco"];
 const A_CUEILLIR = PEI.map((id) => PHOTOS.find((p) => p.id === id)).filter((p): p is (typeof PHOTOS)[number] => !!p);
@@ -105,37 +104,17 @@ class Rekolt implements Jeu {
   brume: { rang: number; t: number } | null = null; brumeDans = 9;
   veillee = false;
   frenesie = 0;             // secondes de frénésie restantes : points ×2 et jardin qui s'emballe
-  // papillons 3D de KwFX qui butinent par-dessus le jardin (décor vivant, sans effet sur le jeu)
-  vue: VueInsectes | null = null; papillons: { liberer: () => void }[] = []; extras: { liberer: () => void }[] = []; detruit = false;
 
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.objectif = 300 + niveau * 60;
     if (!this.pb) { this.duree = 99999; this.objectif = 240 + niveau * 40; }
     charger();
-    void this.lancerPapillons();
     this.c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "merle", "vol", "arrosoir", "or", "trio"].map((n) => SONS + n + ".mp3"));
     this.hud();
   }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
-  redim(L: number, H: number) { this.L = L; this.H = H; this.vue?.redim(L, H); }
-  /** Quelques papillons de La Réunion (la pâture, citron, paon...) qui volent au-dessus du jardin. Facultatif : sans WebGL, le jeu n'en a pas besoin. */
-  async lancerPapillons() {
-    const v = await VueInsectes.creer({ largeur: this.L, hauteur: this.H, camera: "dessus", echelle: 0.16 });
-    if (!v) return;
-    if (this.detruit) { v.detruire(); return; }
-    this.vue = v;
-    const vars = ["phorbanta", "citron", "monarque", "paon", "machaon", "belle"];
-    const n = this.pb ? 3 : 5;   // mode trankil : plus de papillons, jardin apaisant
-    for (let i = 0; i < n; i++) { const a = v.ajouter("papillon", { variante: vars[i % vars.length], sexe: i % 2 ? "f" : "m", graine: 11 + i * 7 }); if (a) this.papillons.push(a); }
-  }
-  /** En frénésie, le jardin s'emballe : deux papillons de plus, qui repartent ensuite. */
-  majPapillons() {
-    const v = this.vue; if (!v) return;
-    if (this.frenesie > 0 && this.extras.length < 2) { const a = v.ajouter("papillon", { variante: this.extras.length ? "morpho" : "vulcain", graine: 90 + this.extras.length }); if (a) this.extras.push(a); }
-    else if (this.frenesie <= 0 && this.extras.length) { const a = this.extras.pop()!; v.retirer(a); }
-  }
-  detruire() { this.detruit = true; this.vue?.detruire(); this.vue = null; this.papillons = []; this.extras = []; }
+  redim(L: number, H: number) { this.L = L; this.H = H; }
   hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.frenesie > 0 ? "FRÉNÉSIE PÉI ×2 !" : this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
   dansBrume(trou: number) { return !!this.brume && Math.floor(trou / 3) === this.brume.rang; }
   compter(type: string, n = 1) {
@@ -272,7 +251,6 @@ class Rekolt implements Jeu {
   }
 
   maj(dt: number) {
-    this.vue?.maj(dt); this.majPapillons();
     if (this.fini) return;
     this.phaseT += dt;
     if (this.phase === "arrosage") {
@@ -341,7 +319,6 @@ class Rekolt implements Jeu {
   }
 
   dessiner(ctx: CanvasRenderingContext2D) {
-    this.vue?.dessiner(ctx, 0, 0, this.L, this.H);   // papillons : au-dessus du décor, sous les fruits
     const tr = this.trous();
     tr.forEach((p, i) => {
       const s = this.sorties.find((x) => x.trou === i);
