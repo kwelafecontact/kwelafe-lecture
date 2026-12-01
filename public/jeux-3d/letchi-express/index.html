@@ -1196,6 +1196,33 @@ function brillances(){
  for(var i=0;i<BRIL.l.length;i++)BRIL.l[i].visible=false}
 var jeuFrame4=jeuFrame;jeuFrame=function(dt,now){jeuFrame4(dt,now);try{brillances()}catch(e){}};
 
+/* ===== v5 : directeur KwFX (IA des effets) : arrêt sur image, ambiances météo, record, adaptation à l'appareil ===== */
+var DIR={pluie:null,vent:null,dernier:'',score:-1,prof:'moyen'};
+try{DIR.prof=KwFX.profil&&KwFX.profil()||'moyen'}catch(e){}
+function dirSon(cle,vol){try{return fx.sonBiblio(cle,{boucle:true,fondu:1.5,vol:vol})}catch(e){return null}}
+function dirStop(h){try{h&&h.arreter(2)}catch(e){}}
+function dirMeteo(nom){
+ if(nom===DIR.dernier)return;DIR.dernier=nom;
+ var pluvieux=(nom==='averse'||nom==='orage'),venteux=(nom==='vent'||nom==='orage');
+ sur(function(){
+  if(pluvieux&&!DIR.pluie)DIR.pluie=dirSon('meteo/pluie-tole',nom==='orage'?.38:.26);
+  if(!pluvieux){dirStop(DIR.pluie);DIR.pluie=null}
+  if(venteux&&!DIR.vent)DIR.vent=dirSon('base/vent',.22);
+  if(!venteux){dirStop(DIR.vent);DIR.vent=null}
+  if(nom==='orage'){fx.joue('secousse',{intensite:.35});fx.joue('flash',{intensite:.25})}
+  if(nom==='beau'&&DIR.prof!=='leger')fx.joue('petales',{intensite:.35})})}
+var changerMeteo2=changerMeteo;changerMeteo=function(nom,sil){changerMeteo2(nom,sil);if(METEOS[nom])try{dirMeteo(nom)}catch(e){}};
+/* arrêt sur image : le jeu fait une courte pause quand KwFX joue un impact */
+var jeuFrame5=jeuFrame;jeuFrame=function(dt,now){try{if(fx&&fx.estFige&&fx.estFige())return}catch(e){}jeuFrame5(dt,now)};
+/* éclairs en orage : flash doux, jamais agressif */
+setInterval(function(){try{if(JEU.on&&METEO.etat==='orage'&&Math.random()<.5)sur(function(){fx.joue('flash',{intensite:.2});fx.sonBiblio('base/tonnerre',{vol:.3})})}catch(e){}},9000);
+/* record personnel et collection : enregistrés quand on quitte la page */
+function dirFin(){try{if(JEU.score>0&&JEU.score!==DIR.score){DIR.score=JEU.score;fx.finPartie(JEU.score)}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.hidden)dirFin()});addEventListener('pagehide',dirFin);
+/* appareils modestes : intensité des effets réduite */
+try{if(DIR.prof==='leger'&&fx.regler)fx.regler({intensite:.6})}catch(e){}
+window.__jeu.DIR=DIR;
+
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);ppSize();camera.aspect=w/h;camera.updateProjectionMatrix();places.forEach(function(p){p.w=0})}
