@@ -95,7 +95,7 @@ const PLANTES = {
     rr(c, -s * 0.05, -s * 0.5, s * 0.1, s * 0.5, 3, '#8a5a30');
     ell(c, 0, -s * 0.62, s * 0.4, s * 0.32, lg(c, 0, -s * 0.95, 0, -s * 0.3, '#5cb040', '#2f7a2a'), true, 2);
     ell(c, -s * 0.18, -s * 0.5, s * 0.22, s * 0.2, '#4a9a38', false); ell(c, s * 0.2, -s * 0.52, s * 0.22, s * 0.2, '#58aa3e', false);
-    if (mur || g > 0.8) for (const [dx, dy] of [[-0.2, -0.55], [0.15, -0.7], [0.24, -0.46], [-0.02, -0.5], [-0.28, -0.7], [0.0, -0.8]]) { ell(c, dx * s, dy * s, s * 0.065, s * 0.065, lg(c, dx * s, dy * s - 5, dx * s, dy * s + 6, '#ff6a7a', '#c81e3a'), true, 1.4); brillance(c, dx * s - 2, dy * s - 2, 2, 1.2, 0.7); }
+    if (mur || g > 0.8) for (const [dx, dy] of [[-0.2, -0.55], [0.15, -0.7], [0.24, -0.46], [-0.02, -0.5], [-0.28, -0.7], [0.0, -0.8]]) { const sp = SPRITES.get('letchi'); if (sp) { const d = s * 0.17; c.drawImage(sp, dx * s - d / 2, dy * s - d / 2, d, d); continue; } ell(c, dx * s, dy * s, s * 0.065, s * 0.065, lg(c, dx * s, dy * s - 5, dx * s, dy * s + 6, '#ff6a7a', '#c81e3a'), true, 1.4); brillance(c, dx * s - 2, dy * s - 2, 2, 1.2, 0.7); }
   },
   vanilie(c, s, g, mur) {
     c.lineWidth = 3; c.strokeStyle = CONTOUR; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -s * 1.0); c.stroke();
@@ -434,12 +434,17 @@ const ICONES = {
   jusletchi(c) { verre(c, '#ff8aa8', 0.72); },
 };
 const cacheIcones = new Map();
+// Objets rendus par l'Atelier d'iakwfx (atelier-sprites.js, seulement avec ?atelier=1) : canvas par identifiant.
+const SPRITES = new Map();
+export function surchargerObjet(id, canvas) { SPRITES.set(id, canvas); for (const k of [...cacheIcones.keys()]) if (k.startsWith(id + '@')) cacheIcones.delete(k); }
+export function objetAtelier(id) { return SPRITES.get(id) || null; }
 export function icone(id, taille = 64) {
   const cle = id + '@' + taille;
   if (cacheIcones.has(cle)) return cacheIcones.get(cle);
   const cv = document.createElement('canvas'); cv.width = cv.height = taille * 2; const c = cv.getContext('2d'); c.scale(taille * 2 / 64, taille * 2 / 64);
   c.lineJoin = 'round'; c.lineCap = 'round';
   c.save(); c.translate(0, 2); ombre(c, 32, 58, 16, 3.4, 0.3); c.restore();
+  const sp = SPRITES.get(id); if (sp) { c.drawImage(sp, 6, 4, 52, 52); const u = cv.toDataURL('image/png'); cacheIcones.set(cle, u); return u; }
   const f = ICONES[id]; if (f) f(c); else iconeAuto(c, id);
   const url = cv.toDataURL('image/png'); cacheIcones.set(cle, url); return url;
 }

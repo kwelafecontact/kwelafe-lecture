@@ -95,6 +95,7 @@ try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) 
 // et ajoute ou retire de petits effets légers selon le plaisir de jeu. Jamais de voix, d'achat ni de pression. Ne bloque jamais le jeu.
 let IA = null, AM = null, RG = null;
 try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
+if (/[?&]atelier=1/.test(location.search) || (() => { try { return localStorage.getItem('kwfx-atelier') === '1'; } catch (e) { return false; } })()) import('./atelier-sprites.js').then(m => m.brancherAtelier(IA)).catch(() => {});   // iakwfx Atelier : objets 3D détaillés (seulement sur demande)
 const premiumFX = creerFXPremium(fx, { mobile: () => PETIT, reduit: () => mouvementReduit.matches, cache: () => document.hidden, intensite: () => AM ? AM.intensite() : 1 });
 const FX = premiumFX.joue, EV = premiumFX.evenement, ACTION = premiumFX.action;
 if (TEST) window.fermeFXDiagnostic = premiumFX.diagnostic;

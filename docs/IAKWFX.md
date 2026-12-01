@@ -330,3 +330,7 @@ node outils/tester-atelier.mjs --image sortie.png   # dessine avant (haut) et ap
 - `lod` simplifie par regroupement de sommets (simple et robuste, moins précis qu'une simplification par erreur quadrique).
 - Les textures importées ne sont pas analysées (seule leur taille en mémoire est comptée).
 - Les jeux déjà publiés n'utilisent pas encore l'Atelier : il se charge avec `?atelier=1` ou depuis le code d'un jeu.
+
+### Premier jeu branché : Fèrm Péi
+
+`public/jeux-3d/ferme-pei/atelier-sprites.js` fait fabriquer le letchi par l'Atelier, le photographie une fois en vue de trois quarts de dessus (contour brun comme les dessins du jeu) et remplace le dessin du fruit : icône du letchi et fruits des letchiers. Actif seulement avec `?atelier=1` (ou `localStorage kwfx-atelier = 1`) ; sans cela, le jeu est identique. Le jeu étant dessiné en 2D, seuls les objets que l'Atelier sait fabriquer peuvent passer par ce chemin ; les rochers et les jarres n'y sont pas utilisés.
