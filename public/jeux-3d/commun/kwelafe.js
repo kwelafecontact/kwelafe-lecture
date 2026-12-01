@@ -489,6 +489,7 @@ function audio() {
   return actx;
 }
 window.addEventListener('pointerdown', () => audio(), { capture: true });
+window.addEventListener('pointerdown', () => { for (const x of ['pop', 'juste', 'faux', 'grandevent', 'cristal']) enreg(x, 0); }, { once: true, capture: true }); // précharge les bruitages enregistrés
 function bip(freq, duree = 0.12, type = 'sine', vol = 0.25, vers = null, retard = 0) {
   const a = audio(); if (!a) return;
   const t = a.currentTime + retard;
@@ -516,13 +517,28 @@ function bruit(duree = 0.2, filtre = 1200, vol = 0.3, type = 'lowpass', retard =
   s.connect(f).connect(g).connect(maitre);
   s.start(t, Math.random()); s.stop(t + duree + 0.05);
 }
+/** Sons enregistrés de la sonothèque KwFX (ElevenLabs). Rend vrai si le son a été joué ; sinon (pas encore décodé) le bip synthétisé prend le relais. */
+const tampons = new Map();
+function enreg(nom, vol = 0.9, vit = 1) {
+  const a = audio(); if (!a || !sonActif) return false;
+  const url = '/jeux-3d/commun/kwfx-sons/pei/' + nom + '.mp3';
+  const b = tampons.get(url);
+  if (!b) {
+    if (b === undefined) { tampons.set(url, null); fetch(url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(x => a.decodeAudioData(x)).then(d => tampons.set(url, d)).catch(() => tampons.set(url, false)); }
+    return false;
+  }
+  const src = a.createBufferSource(), g = a.createGain(); src.buffer = b; src.playbackRate.value = vit; g.gain.value = vol; src.connect(g).connect(maitre); src.start();
+  return true;
+}
 export const son = {
+  /** joue un bruitage enregistré par son nom (dossier kwfx-sons/pei) */
+  enreg,
   clic: () => bip(880, 0.06, 'triangle', 0.18, 660),
-  pop: () => { bip(520, 0.09, 'sine', 0.3, 980); },
+  pop: () => { if (enreg('pop', 0.8)) return; bip(520, 0.09, 'sine', 0.3, 980); },
   pose: () => { bip(220, 0.08, 'triangle', 0.25, 160); bruit(0.05, 2400, 0.12); },
-  succes: () => [523, 659, 784, 1046].forEach((f, i) => bip(f, 0.22, 'triangle', 0.2, null, i * 0.08)),
-  victoire: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => bip(f, 0.3, 'triangle', 0.22, null, i * 0.11)),
-  erreur: () => { bip(200, 0.22, 'sawtooth', 0.12, 120); },
+  succes: () => enreg('juste') || [523, 659, 784, 1046].forEach((f, i) => bip(f, 0.22, 'triangle', 0.2, null, i * 0.08)),
+  victoire: () => enreg('grandevent') || [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => bip(f, 0.3, 'triangle', 0.22, null, i * 0.11)),
+  erreur: () => { if (enreg('faux', 0.7)) return; bip(200, 0.22, 'sawtooth', 0.12, 120); },
   combo: n => [0, 1, 2].forEach(i => bip(660 * Math.pow(1.26, i + Math.min(n, 6) * 0.5), 0.15, 'square', 0.08, null, i * 0.05)),
   klaxon: () => { bip(415, 0.25, 'square', 0.1); bip(523, 0.25, 'square', 0.08); },
   moteur: () => { bip(70, 0.5, 'sawtooth', 0.12, 140); bruit(0.4, 500, 0.1); },
@@ -530,6 +546,8 @@ export const son = {
   frotte: () => bruit(0.09, 1800 + Math.random() * 1200, 0.07, 'bandpass'),
   saut: () => bip(300, 0.18, 'sine', 0.22, 700),
   piece: () => { bip(988, 0.07, 'square', 0.1); bip(1318, 0.16, 'square', 0.1, null, 0.06); },
+  /** note de gamme pentatonique montante (0 à 6) : une suite de bonnes réponses devient une petite mélodie */
+  note: i => bip(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.max(0, Math.min(6, i | 0))] / 12), 0.22, 'triangle', 0.2),
   tir: () => bip(1200, 0.06, 'triangle', 0.08, 500),
   zoizo() { const f = 2200 + Math.random() * 1500; bip(f, 0.07, 'sine', 0.06, f * 1.4); bip(f * 1.1, 0.06, 'sine', 0.05, f * 0.8, 0.09); },
   /** parapluie qui s'ouvre : souffle de toile puis claquement des baleines */

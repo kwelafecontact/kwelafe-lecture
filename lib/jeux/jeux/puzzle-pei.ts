@@ -235,7 +235,7 @@ class Puzzle implements Jeu {
       this.ordre.splice(this.ordre.indexOf(p), 1); this.ordre.unshift(p);  // les pièces posées passent dessous
       this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
-      this.c.kw.ev("trouve", c.x + this.pw / 2, c.y + this.ph / 2);
+      this.c.kw.ev("trouve", c.x + this.pw / 2, c.y + this.ph / 2); this.c.kw.son("plop");
       // presque fini : un mot doux, une seule fois (jamais de pression)
       if (!this.presqueDit && this.total - this.posees === 3) {
         this.presqueDit = true;

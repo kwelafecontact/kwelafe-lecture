@@ -92,7 +92,7 @@ class Zarlor implements Jeu {
     this.lignes.push(mot); this.etats.push(e); this.saisie = "";
     if (mot === this.cible) {
       const gain = (ESSAIS + 1 - this.lignes.length) * 60; this.score += gain; this.trouves++; this.essaisTotal += this.lignes.length;
-      this.c.sons.bon(); this.c.fx.confettis(this.L); this.c.fx.texte(`+${gain}`, this.L / 2, this.H * 0.3, "#ffe066", 34);
+      this.c.sons.bon(); this.c.kw.son("tink"); this.c.fx.confettis(this.L); this.c.fx.texte(`+${gain}`, this.L / 2, this.H * 0.3, "#ffe066", 34);
       this.resultat = { ok: true, t: 3 };
     } else if (this.lignes.length >= ESSAIS) {
       this.essaisTotal += ESSAIS + 2; this.c.sons.defaite(); this.resultat = { ok: false, t: 3.2 };
