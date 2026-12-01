@@ -261,10 +261,24 @@ const fctx = fond.getContext('2d'), tctx = taches.getContext('2d'), bctx = trace
 // calques hors écran qui gardent les taches (étal) et les traînées (vitre) d'une image à l'autre
 const couche = document.createElement('canvas'), cctx = couche.getContext('2d');
 const coucheVitre = document.createElement('canvas'), cvctx = coucheVitre.getContext('2d');
+// indicateurs pour ne redessiner les calques 2D que quand quelque chose a vraiment changé (fluidité)
+let tachesSales = true, flaqueVive = false, traitVide = false, vitreRestant = 0, fondTaches = 0, fondVitre = 0, imageN = 0;
 function resize() {
   W = innerWidth; H = innerHeight;
   const dpr = dprCible(2); // 1,5 au plus sur iPhone : 7 calques plein écran
+  // Les taches de jus (et les traînées sur la vitre) ne doivent JAMAIS disparaître parce que l'écran change de taille,
+  // que le jeu revient d'arrière-plan ou que la qualité baisse : on les copie avant de redimensionner, puis on les replace.
+  const sauvegarde = [couche, coucheVitre].map(c => {
+    if (c.width < 2 || c.height < 2) return null;
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); return t;
+  });
   for (const c of [fond, taches, trace, vitre, couche, coucheVitre, fanions]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
+  [[couche, cctx], [coucheVitre, cvctx]].forEach(([c, g], i) => {
+    const t = sauvegarde[i]; if (!t) return;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t, 0, 0, t.width, t.height, 0, 0, c.width, c.height); g.restore();
+    t.width = t.height = 0;
+  });
+  tachesSales = true; traitVide = false; vitreRestant = Math.max(vitreRestant, 0.5);
   renderer.setSize(W, H, false); passeSR.enabled = superReso(); composer.setPixelRatio(ratioCalcul()); composer.setSize(W, H); const fb = MOBILE ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
   camera.aspect = W / H;
   // garder une largeur jouable en portrait
@@ -461,6 +475,35 @@ const CORRECTIONS = {
   'goyave': { teinte: '#f4f0a6' },           // goyave rose : peau jaune pâle
   'citrouille': { teinte: '#f0c27a' }        // citrouille péi plus terne
 };
+// Dégradé radial de la chair d'un fruit sans texture, à partir des couleurs de sommets de sa face coupée (null si pas de couleurs)
+function chairSansTexture(geo) {
+  const c = geo.attributes.color, p = geo.attributes.position; if (!c || !p || !p.count) return null;
+  const bb = new THREE.Box3().setFromBufferAttribute(p), ctr = bb.getCenter(new THREE.Vector3()), tz = bb.getSize(new THREE.Vector3());
+  const dims = [tz.x, tz.y, tz.z].sort((a, b) => b - a);                 // la face est plate : on ignore le plus petit axe
+  const axeFin = tz.x <= tz.y && tz.x <= tz.z ? 'x' : tz.y <= tz.z ? 'y' : 'z';
+  const R = Math.max(1e-6, Math.hypot(dims[0], dims[1]) / 2);
+  const tr = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];                 // somme r, g, b et nombre : coeur, milieu, bord
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(ctr); v[axeFin] = 0;
+    const k = v.length() / R, z = k < 0.3 ? 0 : k < 0.65 ? 1 : 2;
+    tr[z][0] += c.getX(i); tr[z][1] += c.getY(i); tr[z][2] += c.getZ(i); tr[z][3]++;
+  }
+  const moy = tr.map(t => t[3] ? new THREE.Color(t[0] / t[3], t[1] / t[3], t[2] / t[3]) : null);
+  const base = moy[1] || moy[0] || moy[2]; if (!base) return null;
+  const [coeur, milieu, bord] = [moy[0] || base, moy[1] || base, moy[2] || base];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  gr.addColorStop(0, coeur.getStyle()); gr.addColorStop(0.45, milieu.getStyle()); gr.addColorStop(0.9, bord.getStyle()); gr.addColorStop(1, bord.getStyle());
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  // fines nervures plus claires et plus sombres pour éviter l'aplat
+  g.lineWidth = 1.2;
+  for (let k = 0; k < 14; k++) {
+    g.strokeStyle = k % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.07)'; g.beginPath();
+    g.arc(64, 64, 8 + k * 4.1 + Math.random() * 1.5, 0, 7); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function preparer(d, g) {
   const corr = CORRECTIONS[d.id] || {};
   g.scene.traverse(o => {
@@ -486,7 +529,10 @@ function preparer(d, g) {
   let chair = null, chairUV = [0, 1, 0, 1];
   A.traverse(o => { if (!o.isMesh || !/_chair$/.test(o.material.name || '')) return;
     // face de coupe : texture de chair seule (le relief de la chair d'origine éclaircit trop une coupe plane)
-    chair = new THREE.MeshStandardMaterial({ name: o.material.name, map: o.material.map, color: 0xcdcdcd, roughness: 0.42, metalness: 0, envMapIntensity: 0.35 }); const u = o.geometry.attributes.uv; if (!u) return;
+    // Fruits sans texture (chou, carotte, radis...) : la chair est colorée par les sommets du modèle. On en tire un dégradé
+    // (coeur, milieu, bord) pour que la face coupée garde la vraie couleur, au lieu d'un gris uniforme.
+    const carteChair = o.material.map || chairSansTexture(o.geometry);
+    chair = new THREE.MeshStandardMaterial({ name: o.material.name, map: carteChair, color: o.material.map ? 0xcdcdcd : 0xf2f2f2, roughness: 0.42, metalness: 0, envMapIntensity: 0.35 }); const u = o.geometry.attributes.uv; if (!u) return;
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); u0 = Math.min(u0, x); u1 = Math.max(u1, x); v0 = Math.min(v0, y); v1 = Math.max(v1, y); } chairUV = [u0, u1, v0, v1]; });
   return { d, gltf: g.scene, entier: make('entier'), A, B: make('moitie_B'), rayon, R: taille * 0.5, chair, chairUV, jus: new THREE.Color(d.couleur_jus), charge: performance.now() };
 }
@@ -505,6 +551,7 @@ function oublier(f) {
     if (o.material) { for (const v of Object.values(o.material)) if (v && v.isTexture) textures.add(v); o.material.dispose(); }
   });
   [f.gltf, f.entier, f.A, f.B].forEach(vider);
+  if (f.chair) { if (f.chair.map) textures.add(f.chair.map); f.chair.dispose(); }
   textures.forEach(t => { t.dispose(); if (t.image && t.image.close) t.image.close(); });
 }
 const enVol = f => objets.some(o => o.vivant && o.fruit === f) || moities.some(m => m.fruit === f);
@@ -538,26 +585,45 @@ const rocheMat = new THREE.MeshPhysicalMaterial({ color: 0x15110f, roughness: 0.
 // avec la chair du fruit. Un morceau peut être recoupé une deuxième fois.
 const _vA = new THREE.Vector3(), _mInv = new THREE.Matrix4(), _rel = new THREE.Matrix4();
 function trancherGeo(geo, plan) {
-  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, idx = geo.index;
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, col = geo.attributes.color, idx = geo.index;
+  // Les fruits sans texture (chou, carotte, betterave, radis, poivrons...) sont colorés par les couleurs des sommets :
+  // il faut les recopier dans chaque morceau, sinon la peau change de couleur dès la coupe.
+  const nC = col ? col.itemSize : 0, L = 8 + nC;
   const nV = pos.count, D = new Float32Array(nV);
   const pn = plan.normal, pc = plan.constant;
   for (let i = 0; i < nV; i++) D[i] = pn.x * pos.getX(i) + pn.y * pos.getY(i) + pn.z * pos.getZ(i) + pc;
-  const sortie = [{ p: [], n: [], u: [] }, { p: [], n: [], u: [] }], segs = [];
-  const sommet = i => [pos.getX(i), pos.getY(i), pos.getZ(i), nor ? nor.getX(i) : 0, nor ? nor.getY(i) : 0, nor ? nor.getZ(i) : 1, uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0];
-  const lerp = (a, b, t) => { const r = new Array(8); for (let k = 0; k < 8; k++) r[k] = a[k] + (b[k] - a[k]) * t; return r; };
-  const pousser = (s, v) => { const o = sortie[s]; o.p.push(v[0], v[1], v[2]); o.n.push(v[3], v[4], v[5]); o.u.push(v[6], v[7]); };
+  const sortie = [{ p: [], n: [], u: [], c: [] }, { p: [], n: [], u: [], c: [] }], segs = [];
+  // sommet copié tel quel depuis la géométrie (cas le plus courant : aucun tableau temporaire)
+  const pousserIdx = (s, i) => {
+    const o = sortie[s];
+    o.p.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+    if (nor) o.n.push(nor.getX(i), nor.getY(i), nor.getZ(i)); else o.n.push(0, 0, 1);
+    if (uv) o.u.push(uv.getX(i), uv.getY(i)); else o.u.push(0, 0);
+    for (let k = 0; k < nC; k++) o.c.push(col.getComponent(i, k));
+  };
+  const pousser = (s, v) => { const o = sortie[s]; o.p.push(v[0], v[1], v[2]); o.n.push(v[3], v[4], v[5]); o.u.push(v[6], v[7]); for (let k = 8; k < L; k++) o.c.push(v[k]); };
+  const lire = (i, o) => {
+    o[0] = pos.getX(i); o[1] = pos.getY(i); o[2] = pos.getZ(i);
+    if (nor) { o[3] = nor.getX(i); o[4] = nor.getY(i); o[5] = nor.getZ(i); } else { o[3] = 0; o[4] = 0; o[5] = 1; }
+    if (uv) { o[6] = uv.getX(i); o[7] = uv.getY(i); } else { o[6] = 0; o[7] = 0; }
+    for (let k = 0; k < nC; k++) o[8 + k] = col.getComponent(i, k);
+    return o;
+  };
+  const lerp = (a, b, t, r) => { for (let k = 0; k < L; k++) r[k] = a[k] + (b[k] - a[k]) * t; return r; };
+  const pool = Array.from({ length: 6 }, () => new Float64Array(L));   // 3 sommets du triangle + 2 points d'intersection
   const nT = (idx ? idx.count : nV) / 3;
   for (let t = 0; t < nT; t++) {
     const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
     const d0 = D[i0], d1 = D[i1], d2 = D[i2];
-    if (d0 >= 0 && d1 >= 0 && d2 >= 0) { pousser(0, sommet(i0)); pousser(0, sommet(i1)); pousser(0, sommet(i2)); continue; }
-    if (d0 < 0 && d1 < 0 && d2 < 0) { pousser(1, sommet(i0)); pousser(1, sommet(i1)); pousser(1, sommet(i2)); continue; }
+    if (d0 >= 0 && d1 >= 0 && d2 >= 0) { pousserIdx(0, i0); pousserIdx(0, i1); pousserIdx(0, i2); continue; }
+    if (d0 < 0 && d1 < 0 && d2 < 0) { pousserIdx(1, i0); pousserIdx(1, i1); pousserIdx(1, i2); continue; }
     // triangle coupé : on découpe le polygone de chaque côté du plan
-    const v = [sommet(i0), sommet(i1), sommet(i2)], d = [d0, d1, d2], cote = [[], []], inter = [];
+    const v = [lire(i0, pool[0]), lire(i1, pool[1]), lire(i2, pool[2])], d = [d0, d1, d2], cote = [[], []], inter = [];
+    let np = 3;
     for (let k = 0; k < 3; k++) {
       const a = v[k], b = v[(k + 1) % 3], da = d[k], db = d[(k + 1) % 3];
       cote[da >= 0 ? 0 : 1].push(a);
-      if ((da >= 0) !== (db >= 0)) { const x = lerp(a, b, da / (da - db)); cote[0].push(x); cote[1].push(x); inter.push(x); }
+      if ((da >= 0) !== (db >= 0)) { const x = lerp(a, b, da / (da - db), pool[np++]); cote[0].push(x); cote[1].push(x); inter.push(x); }
     }
     for (let s = 0; s < 2; s++) { const pg = cote[s]; for (let k = 1; k + 1 < pg.length; k++) { pousser(s, pg[0]); pousser(s, pg[k]); pousser(s, pg[k + 1]); } }
     if (inter.length === 2) segs.push([inter[0][0], inter[0][1], inter[0][2]], [inter[1][0], inter[1][1], inter[1][2]]);
@@ -568,6 +634,7 @@ function trancherGeo(geo, plan) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2));
+    if (nC) g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, nC));
     g.computeBoundingSphere(); return g;
   });
   return { geos, segs };
@@ -591,11 +658,11 @@ function capuchon(segs, n, repere) {
     if (b.length >= 3) boucles.push(b);
   }
   if (!boucles.length) return null;
-  // repère du plan de coupe pour plaquer la texture de chair (centrée sur le cœur du fruit)
+  // repère du plan de coupe pour plaquer la texture de chair (centrée sur le coeur du fruit)
   const a = new THREE.Vector3(), bb = new THREE.Vector3();
   a.set(Math.abs(n.x) < 0.9 ? 1 : 0, Math.abs(n.x) < 0.9 ? 0 : 1, 0).cross(n).normalize(); bb.crossVectors(n, a);
   // la texture de chair est une coupe transversale (chair autour, noyau ou pépins au centre) :
-  // on la cale sur l'étendue réelle de la coupe, centrée sur le cœur du fruit, grand axe à la verticale de la texture
+  // on la cale sur l'étendue réelle de la coupe, centrée sur le coeur du fruit, grand axe à la verticale de la texture
   const proj = (p, w) => (p[0] - repere.c.x) * w.x + (p[1] - repere.c.y) * w.y + (p[2] - repere.c.z) * w.z;
   let ea = 1e-4, eb = 1e-4;
   for (const b0 of boucles) for (const p of b0) { ea = Math.max(ea, Math.abs(proj(p, a))); eb = Math.max(eb, Math.abs(proj(p, bb))); }
@@ -908,7 +975,7 @@ function blob(ctx, x, y, r, ang, allonge, couleur, alpha, detail = false) {
 }
 const reflets = []; // reflets humides qui disparaissent en séchant
 function tache(sx, sy, color, taille, dir) {
-  const c = teinteTache(color);
+  const c = teinteTache(color); tachesSales = true;
   // dir : sens du geste à l'écran (y vers le bas)
   const ang = Math.atan2(-dir.y, dir.x);
   const cx = sx + Math.cos(ang) * taille * 0.45, cy = sy + Math.sin(ang) * taille * 0.45;
@@ -961,10 +1028,18 @@ function verserFlaque(x, quantite, c) {
   }
 }
 function majTaches(dt) {
-  // les vieilles taches pâlissent très lentement (environ 40 secondes)
-  cctx.globalCompositeOperation = 'destination-out';
-  cctx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 0.028)})`; cctx.fillRect(0, 0, W, H);
-  cctx.globalCompositeOperation = 'source-over';
+  // Les taches restent longtemps : un léger fondu par paliers toutes les 3 secondes (environ 2 minutes pour pâlir de moitié).
+  // Avant, le fondu était appliqué à chaque image avec une transparence minuscule : selon l'appareil, l'arrondi du canvas
+  // le rendait soit nul, soit très rapide, et les taches s'effaçaient d'un coup.
+  fondTaches += dt;
+  if (fondTaches >= 3) {
+    fondTaches = 0;
+    cctx.globalCompositeOperation = 'destination-out';
+    cctx.fillStyle = 'rgba(0,0,0,0.02)'; cctx.fillRect(0, 0, W, H);
+    cctx.globalCompositeOperation = 'source-over';
+    tachesSales = true;
+  }
+  if (coulures.length) tachesSales = true;
   cctx.lineCap = 'round';
   for (let i = coulures.length - 1; i >= 0; i--) {
     const k = coulures[i];
@@ -985,6 +1060,9 @@ function majTaches(dt) {
   }
 }
 function dessinerTaches(dt = 0.016) {
+  // rien n'a bougé (ni tache neuve, ni coulure, ni reflet, ni flaque) : on garde l'image précédente
+  if (!(tachesSales || coulures.length || reflets.length || flaqueVive || (!OMBRES && objets.length))) return;
+  tachesSales = false; flaqueVive = false;
   tctx.clearRect(0, 0, W, H);
   tctx.globalAlpha = 0.92; tctx.drawImage(couche, 0, 0, W, H); tctx.globalAlpha = 1;
   // ombres douces des fruits sur l'étal (le soleil vient d'en haut à droite)
@@ -1006,6 +1084,7 @@ function dessinerTaches(dt = 0.016) {
   for (let j = 0; j < nb; j++) {
     const h = flaque.h[j]; if (!h || h < 0.5) continue;
     flaque.h[j] = Math.max(0, h - dt * 0.35);   // la flaque s'évapore doucement
+    if (flaque.h[j] >= 0.5) flaqueVive = true;
     const x = j * 8, c = flaque.c[j];
     tctx.fillStyle = rgba(c, 0.85); tctx.beginPath(); tctx.roundRect(x - 1, H - h, 10, h + 2, [5, 5, 0, 0]); tctx.fill();
     tctx.fillStyle = 'rgba(255,255,255,.22)'; tctx.fillRect(x + 1, H - h + 1.5, 6, 1.5);
@@ -1031,9 +1110,17 @@ function gouttesEcran(sx, sy, color, dir) {
   son.goutte();
 }
 function majVitre(dt) {
-  cvctx.globalCompositeOperation = 'destination-out';
-  cvctx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 0.45)})`; cvctx.fillRect(0, 0, W, H);   // traînées qui sèchent vite
-  cvctx.globalCompositeOperation = 'source-over'; cvctx.lineCap = 'round';
+  // aucune goutte et traînées déjà séchées : rien à dessiner
+  if (!gouttesVitre.length && vitreRestant <= 0) return;
+  if (gouttesVitre.length) vitreRestant = 4; else vitreRestant -= dt;
+  fondVitre += dt;
+  if (fondVitre >= 0.2) {   // traînées qui sèchent vite, par petits paliers
+    fondVitre = 0;
+    cvctx.globalCompositeOperation = 'destination-out';
+    cvctx.fillStyle = 'rgba(0,0,0,0.09)'; cvctx.fillRect(0, 0, W, H);
+    cvctx.globalCompositeOperation = 'source-over';
+  }
+  cvctx.lineCap = 'round';
   vctx.clearRect(0, 0, W, H);
   vctx.drawImage(coucheVitre, 0, 0, W, H);
   for (let i = gouttesVitre.length - 1; i >= 0; i--) {
@@ -1059,7 +1146,7 @@ function majVitre(dt) {
       try { vctx.drawImage(taches, (g.x - sr) * dpr, (g.y - sr) * dpr, sr * 2 * dpr, sr * 2 * dpr, g.x - r, g.y - r, r * 2, r * 2); } catch (e) {}
       vctx.restore();
     }
-    // goutte en forme de lentille : bord sombre, cœur clair, reflet
+    // goutte en forme de lentille : bord sombre, coeur clair, reflet
     const grd = vctx.createRadialGradient(g.x - r * 0.3, g.y - r * 0.3, r * 0.1, g.x, g.y, r);
     grd.addColorStop(0, rgba(g.c.clone().offsetHSL(0, 0, 0.15), 0.55));
     grd.addColorStop(0.7, rgba(g.c, 0.62));
@@ -1081,6 +1168,7 @@ function majVitre(dt) {
       gouttesVitre.splice(j, 1); j--;
     }
   }
+  if (!gouttesVitre.length && vitreRestant <= 0) { cvctx.clearRect(0, 0, W, H); vctx.clearRect(0, 0, W, H); }
 }
 
 // ---------------------------------------------------------------- objets du jeu
@@ -1093,8 +1181,10 @@ let niv = 1, phase = 'actif', phaseT = 0, charge = 0, serie = 0, ralentis = 0, f
 const RECHARGE = 12, dureePhase = () => Math.min(34, 20 + niv * 2);
 function bandeau(t, d = 1.8) { const e = $('bandeau'); e.textContent = t; e.classList.add('on'); clearTimeout(bandeau.t); bandeau.t = setTimeout(() => e.classList.remove('on'), d * 1000); }
 function majNiveauHud() { const e = $('niveauHud'); e.textContent = 'Niveau ' + niv; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
+let _cleBonus = '';
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (k * 100).toFixed(1);
+  const cle = pc + '|' + ralentis + '|' + frenesies; if (cle === _cleBonus) return; _cleBonus = cle;
   $('bCoup').style.background = `linear-gradient(to top, rgba(255,170,40,.75) ${pc}%, rgba(40,20,0,.55) ${pc}%)`; $('bCoup').classList.toggle('pret', k >= 1); $('bCoup').classList.toggle('vide', k < 1);
   $('nRalenti').textContent = ralentis; $('bRalenti').classList.toggle('vide', !ralentis); $('bRalenti').classList.toggle('pret', ralentis > 0);
   $('nFrenesie').textContent = frenesies; $('bFrenesie').classList.toggle('vide', !frenesies); $('bFrenesie').classList.toggle('pret', frenesies > 0);
@@ -1107,7 +1197,8 @@ function finDeNiveau() {
   phase = 'speciales'; phaseT = 0; bandeau('Pluie de fruits péi !', 2.2);
   const n = 7 + Math.min(7, niv);
   for (let i = 0; i < n; i++) setTimeout(() => { if (etat !== 'jeu' || !prets.length) return; const x = -viewW * 0.38 + (i / (n - 1)) * viewW * 0.76; lancer(prets[Math.floor(Math.random() * prets.length)], { x }); }, 200 + i * 170);
-  setTimeout(() => { if (etat === 'jeu' && cache['letchi']) lancer(cache['letchi'], { or: true, x: rnd(-viewW * 0.2, viewW * 0.2) }); }, 900);
+  // la pluie de fin de niveau ne donne un letchi précieux que si les 3 minutes sont écoulées
+  if (cache['letchi'] && letchiOrPermis()) { letchiOrLance(); setTimeout(() => { if (etat === 'jeu' && cache['letchi']) lancer(cache['letchi'], { or: true, x: rnd(-viewW * 0.2, viewW * 0.2) }); }, 900); }
   if (cache['vanille']) setTimeout(() => { if (etat === 'jeu') lancer(cache['vanille']); }, 1300);
   setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; niv++; majNiveauHud(); if (fx) fx.evenement('niveau', { niveau: niv }); bandeau('Accalmie… Niveau ' + niv, 3.2); }, 4200);
 } // points gagnés pendant le geste en cours
@@ -1417,9 +1508,11 @@ function finCombo() {
 
 const eclats = []; // petits éclats lumineux à chaque fruit traversé
 function dessinerTrait(dt = 0.016) {
-  bctx.clearRect(0, 0, W, H);
   const now = performance.now();
   while (trait.length && now - trait[0].t > 150) trait.shift();
+  if (trait.length < 2) { if (!traitVide) { bctx.clearRect(0, 0, W, H); traitVide = true; } eclats.length = 0; return; }
+  traitVide = false;
+  bctx.clearRect(0, 0, W, H);
   if (trait.length >= 2) {
     // points lissés (Catmull-Rom) pour une traînée sans saccade
     const pts = [];
@@ -1471,6 +1564,15 @@ function choisirMode(m) {
   majScore();
 }
 // ---------------------------------------------------------------- vagues de lancers
+// Letchi précieux : au plus un toutes les 3 minutes de jeu. Le compteur compte le temps réellement joué
+// et se garde d'une partie à l'autre, pour qu'un joueur qui fait des parties courtes en voie aussi un de temps en temps.
+const DELAI_LETCHI_OR = 180;
+const CLE_OR = 'koupkoup2_or_attente';
+let attenteOr = (() => { try { const v = parseFloat(localStorage.getItem(CLE_OR)); return Number.isFinite(v) ? Math.max(0, Math.min(DELAI_LETCHI_OR, v)) : DELAI_LETCHI_OR - 60; } catch (e) { return DELAI_LETCHI_OR - 60; } })();
+let dernierSaveOr = 0;
+function letchiOrPermis() { return attenteOr >= DELAI_LETCHI_OR && !objets.some(x => x.or && x.vivant); }
+function letchiOrLance() { attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'); } catch (e) {} }
+function sauverAttenteOr() { try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
 function vague() {
   niveau = Math.min(14, Math.floor((niv - 1) * 1.3 + phaseT / 16));
   const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.6, 5)) + (modeJeu === 'probleme' ? 1 : 0);
@@ -1480,8 +1582,8 @@ function vague() {
       if (etat !== 'jeu' || !prets.length) return;
       if (Math.random() < chanceRoche) lancer(null);
       else lancer(prets[Math.floor(Math.random() * prets.length)]);
-      // de temps en temps, un letchi doré (un seul à la fois)
-      if (i === 0 && temps > 12 && cache['letchi'] && !objets.some(x => x.or && x.vivant) && Math.random() < 0.07) setTimeout(() => etat === 'jeu' && lancer(cache['letchi'], { or: true }), 350);
+      // un letchi précieux : au plus un toutes les 3 minutes de jeu (voir DELAI_LETCHI_OR)
+      if (i === 0 && temps > 12 && cache['letchi'] && letchiOrPermis() && Math.random() < 0.3) { letchiOrLance(); setTimeout(() => etat === 'jeu' && lancer(cache['letchi'], { or: true }), 350); }
     }, i * rnd(120, 300));
   }
   prochainLancer = (Math.max(0.7, 2.2 - niveau * 0.12) + rnd(0, 0.5)) * (modeJeu === 'trankil' ? 1.3 : modeJeu === 'probleme' ? 0.78 : 1);
@@ -1547,6 +1649,8 @@ if (partieSauvee) {
 // ---------------------------------------------------------------- boucle
 const horloge = new THREE.Clock();
 const fumee = new THREE.Color(0xff8a1e);
+let orPrecedent = false;
+const ROSE_OR = new THREE.Color(0xffc2d8).multiplyScalar(1.4), GRIS_ROCHE = new THREE.Color(0x3a3430);
 function boucle() {
   if (contextePerdu) return;
   const vrai = pauseAuto ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
@@ -1554,13 +1658,18 @@ function boucle() {
   if (ralentiOr > 0) ralentiOr -= vrai;
   let dt = vrai * (ralenti > 0 ? (ralentiOr > 0 ? 0.35 : 0.3) : 1);
   if (arret > 0) { arret -= vrai; dt = 0; }        // pause d'impact
-  document.body.classList.toggle('ralenti-or', ralentiOr > 0);
-  if (filtreRalenti) filtreRalenti.frequency.setTargetAtTime(ralentiOr > 0 ? 900 : 20000, actx.currentTime, 0.15);
-  $('dore').style.opacity = ralentiOr > 0 ? Math.min(1, ralentiOr * 2) : 0;
-  $('barreOr').style.opacity = ralentiOr > 0 ? 1 : 0;
-  if (ralentiOr > 0) $('barreOr').firstElementChild.style.width = (ralentiOr / 4 * 100) + '%';
+  const orOn = ralentiOr > 0;
+  if (orOn || orPrecedent) {
+    document.body.classList.toggle('ralenti-or', orOn);
+    if (orOn !== orPrecedent && filtreRalenti) filtreRalenti.frequency.setTargetAtTime(orOn ? 900 : 20000, actx.currentTime, 0.15);
+    $('dore').style.opacity = orOn ? Math.min(1, ralentiOr * 2) : 0;
+    $('barreOr').style.opacity = orOn ? 1 : 0;
+    if (orOn) $('barreOr').firstElementChild.style.width = (ralentiOr / 4 * 100) + '%';
+    orPrecedent = orOn;
+  }
   if (ralentiBonus > 0) { ralentiBonus -= vrai; if (ralenti < 0.05 && ralentiBonus > 0) ralenti = ralentiBonus; }
   if (etat === 'jeu') {
+    attenteOr = Math.min(DELAI_LETCHI_OR, attenteOr + vrai); if (attenteOr - dernierSaveOr > 10 || attenteOr < dernierSaveOr) { dernierSaveOr = attenteOr; sauverAttenteOr(); }
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + vrai); if (frenesie > 0) frenesie -= vrai; majBonus();
     if (phase === 'actif') { prochainLancer -= dt; if (prochainLancer <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
     else if (phase === 'accalmie' && phaseT > 4) { phase = 'actif'; phaseT = 0; prochainLancer = 0.2; bandeau('Niveau ' + niv + ' ! Ça repart', 1.6); }
@@ -1575,8 +1684,8 @@ function boucle() {
     o.vel.y -= o.g * dt; o.obj.position.addScaledVector(o.vel, dt);
     o.obj.rotateOnWorldAxis(o.axe, o.vrot * dt);
     if (o.or) { matOr.emissiveIntensity = 0.18 + Math.sin(performance.now() / 140) * 0.1; if (o.eclats) { o.eclats.objet.position.copy(o.obj.position); o.eclats.objet.quaternion.copy(o.obj.quaternion); o.eclats.maj(dt); } }
-    if (o.roche && Math.random() < 0.35 * qx()) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .3, 0)), new THREE.Vector3(rnd(-.4, .4), rnd(0.6, 1.4), 0), rnd(0.06, 0.12), new THREE.Color(0x3a3430), 1.1, -0.05);
-    if (o.or && Math.random() < 0.7) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.4, .4), rnd(-.4, .4), 0.3)), new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .8), 0), rnd(0.03, 0.06), new THREE.Color(0xffc2d8).multiplyScalar(1.4), 0.6, 0.1);
+    if (o.roche && Math.random() < 0.35 * qx()) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .3, 0)), new THREE.Vector3(rnd(-.4, .4), rnd(0.6, 1.4), 0), rnd(0.06, 0.12), GRIS_ROCHE, 1.1, -0.05);
+    if (o.or && Math.random() < 0.7) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.4, .4), rnd(-.4, .4), 0.3)), new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .8), 0), rnd(0.03, 0.06), ROSE_OR, 0.6, 0.1);
     if (o.roche && Math.random() < 0.5) goutte(o.obj.position.clone().add(new THREE.Vector3(rnd(-.3, .3), .5, 0)), new THREE.Vector3(rnd(-.5, .5), rnd(1, 2.5), 0), rnd(0.03, 0.06), fumee, 0.5, 0.15);
     if (o.vel.y < 0 && o.obj.position.y < -viewH / 2 - 1.5) {
       o.vivant = false; scene.remove(o.obj);
@@ -1600,7 +1709,7 @@ function boucle() {
   if (tremble > 0) { tremble -= vrai; camera.position.x = rnd(-.25, .25) * tremble * 3; camera.position.y = rnd(-.25, .25) * tremble * 3; } else { camera.position.x = camera.position.y = 0; }
 
   if (POSTFX && QUALITE > 0) composer.render(); else renderer.render(scene, camera);
-  majTaches(vrai); dessinerTaches(vrai); majVitre(vrai); dessinerTrait(vrai); dessinerFanions(performance.now() / 1000);
+  majTaches(vrai); dessinerTaches(vrai); majVitre(vrai); dessinerTrait(vrai); if ((imageN++ & 1) === 0) dessinerFanions(performance.now() / 1000);
 }
 
 // ---------------------------------------------------------------- Letchis précieux (le jeton des jeux Kwélafé)
@@ -1700,7 +1809,7 @@ async function envoyerLetchis(scoreFinal) {
 }
 chargerLetchis();
 // essais automatiques (?test) : faire apparaître un letchi précieux ou finir la partie
-if (TEST) window.essaiKoup = { precieux: () => cache['letchi'] && lancer(cache['letchi'], { or: true, x: 0 }), demarrer: () => demarrer(), brise: () => { audio(); const o = objets.find(x => x.or && x.vivant); if (o) couper(o, new THREE.Vector3(1, 0.25, 0).normalize(), 0.1, 0); return !!o; }, fin: () => { score = 96; coupesPartie = 41; precieuxPartie = 1; multiMax = 4; finPartie(); } };
+if (TEST) window.essaiKoup = { charger: async id => { const d = catalogue.find(x => x.id === id); return d ? !!(await charger(d)) : false; }, lancerId: (id, x = 0) => cache[id] && !!lancer(cache[id], { x }), couperVivant: (dx = 1, dy = 0.25, id = null) => { const o = objets.find(v => v.vivant && !v.or && !v.roche && !v.menu && (!id || (v.fruit && v.fruit.d.id === id))); if (o) couper(o, new THREE.Vector3(dx, dy, 0).normalize(), 0.1, 0); return !!o; }, etat: () => ({ taches: !!couche.width, attenteOr, objets: objets.length, moities: moities.length, partie: etat, temps, orVivant: objets.some(v => v.or && v.vivant), mode: modeJeu }), precieux: () => cache['letchi'] && lancer(cache['letchi'], { or: true, x: 0 }), demarrer: () => demarrer(), brise: () => { audio(); const o = objets.find(x => x.or && x.vivant); if (o) couper(o, new THREE.Vector3(1, 0.25, 0).normalize(), 0.1, 0); return !!o; }, fin: () => { score = 96; coupesPartie = 41; precieuxPartie = 1; multiMax = 4; finPartie(); } };
 
 // ---------------------------------------------------------------- démarrage
 addEventListener('resize', resize); resize(); majVies(); majScore(); majBoutonSon();
