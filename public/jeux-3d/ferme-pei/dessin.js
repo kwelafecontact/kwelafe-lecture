@@ -7,7 +7,7 @@
 // =====================================================================
 
 import { CULTURES, ITEMS } from './donnees.js';
-const CONTOUR = '#5a3418';
+const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
 
 // ------------------------------------------------------------ outils
@@ -19,11 +19,16 @@ function brillance(c, x, y, rx, ry, a = 0.55) { c.beginPath(); c.ellipse(x, y, r
 function feuille(c, x, y, long, angle, large, fill) {
   c.save(); c.translate(x, y); c.rotate(angle);
   c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.5, -large, long, 0); c.quadraticCurveTo(long * 0.5, large, 0, 0); c.closePath();
-  c.fillStyle = fill; c.fill(); c.lineWidth = 1.6; c.strokeStyle = CONTOUR; c.stroke();
+  c.fillStyle = fill; c.fill(); c.lineWidth = 1.3; c.strokeStyle = CONTOUR; c.stroke();
   c.beginPath(); c.moveTo(long * 0.08, 0); c.lineTo(long * 0.85, 0); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.stroke();
+  if (long > 18 && large > 2) { c.beginPath(); for(let i=1;i<=3;i++){const u=i/5; c.moveTo(long*u,0); c.lineTo(long*(u+.12),-large*.45); c.moveTo(long*u,0); c.lineTo(long*(u+.12),large*.45);} c.lineWidth=.65; c.strokeStyle='rgba(245,245,210,.24)'; c.stroke(); }
   c.restore();
 }
-function ombre(c, x, y, rx, ry, a = 0.22) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fillStyle = `rgba(30,50,10,${a})`; c.fill(); }
+function ombre(c, x, y, rx, ry, a = 0.22) {
+  c.save(); c.translate(x + rx * .12, y); c.scale(rx, ry);
+  const g = c.createRadialGradient(0,0,0,0,0,1); g.addColorStop(0,`rgba(35,42,26,${a})`); g.addColorStop(.55,`rgba(35,42,26,${a*.75})`); g.addColorStop(1,'rgba(35,42,26,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(0,0,1,0,TAU); c.fill(); c.restore();
+}
 export function bruit(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 
 // ------------------------------------------------------------ plantes
@@ -108,11 +113,11 @@ export function dessinerParcelle(c, x, y, w, h, etat = {}) {
   c.save(); c.translate(x, y);
   const r = h * 0.28;
   c.beginPath(); c.roundRect(-w / 2 + 2, -h / 2 + 5, w - 4, h - 4, r); c.fillStyle = 'rgba(40,24,8,.28)'; c.fill();
-  c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, r); c.fillStyle = lg(c, 0, -h / 2, 0, h / 2, etat.arrose ? '#6a4226' : '#9a6a3a', etat.arrose ? '#4e2f18' : '#7a4c28'); c.fill();
+  c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, r); c.fillStyle = lg(c, 0, -h / 2, 0, h / 2, etat.arrose ? '#625044' : '#a07b60', etat.arrose ? '#382d29' : '#70513e'); c.fill();
   c.lineWidth = 2.2; c.strokeStyle = '#5a3418'; c.stroke();
   c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, r); c.clip();
   for (let i = 0; i < 3; i++) { const yy = -h * 0.24 + i * h * 0.26; c.beginPath(); c.moveTo(-w / 2 + 8, yy); c.quadraticCurveTo(0, yy + 3, w / 2 - 8, yy); c.lineWidth = 3; c.strokeStyle = 'rgba(40,20,6,.35)'; c.stroke(); c.beginPath(); c.moveTo(-w / 2 + 8, yy - 3); c.quadraticCurveTo(0, yy, w / 2 - 8, yy - 3); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,220,160,.22)'; c.stroke(); }
-  for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(255,230,180,.16)'; c.fillRect(-w / 2 + bruit(i * 2) * w, -h / 2 + bruit(i * 5 + 1) * h, 2, 2); }
+  for (let i = 0; i < 38; i++) { const px=-w/2+bruit(i*2+x)*w, py=-h/2+bruit(i*5+y)*h; c.fillStyle=i%2?'rgba(246,219,177,.20)':'rgba(38,28,24,.23)'; c.fillRect(px,py,1+bruit(i+7)*2,1); }
   c.restore();
   c.restore();
 }
@@ -192,7 +197,7 @@ function planches(c, x, y, w, h, coul, coul2) {
   rr(c, x - w / 2, y - h, w, h, 3, lg(c, 0, y - h, 0, y, coul, coul2));
   c.save(); c.beginPath(); c.roundRect(x - w / 2, y - h, w, h, 3); c.clip(); c.strokeStyle = 'rgba(60,30,8,.3)'; c.lineWidth = 1.4; for (let i = 1; i < w / 14; i++) { c.beginPath(); c.moveTo(x - w / 2 + i * 14, y - h); c.lineTo(x - w / 2 + i * 14, y); c.stroke(); } c.restore();
 }
-function fenetre(c, x, y, w, h) { rr(c, x - w / 2, y - h / 2, w, h, 3, '#bfe6f6', true, 1.8); c.beginPath(); c.moveTo(x, y - h / 2); c.lineTo(x, y + h / 2); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineWidth = 1.4; c.strokeStyle = CONTOUR; c.stroke(); brillance(c, x - w * 0.2, y - h * 0.2, w * 0.12, h * 0.1, 0.6); }
+function fenetre(c, x, y, w, h) { rr(c, x - w / 2, y - h / 2, w, h, 3, lg(c,x,y-h/2,x,y+h/2,'#d9eee8','#8caeb0'), true, 1.8); c.beginPath(); c.moveTo(x, y - h / 2); c.lineTo(x, y + h / 2); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineWidth = 1.4; c.strokeStyle = CONTOUR; c.stroke(); brillance(c, x - w * 0.2, y - h * 0.2, w * 0.12, h * 0.1, 0.6); }
 function porte(c, x, y, w, h, coul = '#9a5a2a') { rr(c, x - w / 2, y - h, w, h, [w / 2, w / 2, 2, 2], coul, true, 1.8); ell(c, x + w * 0.22, y - h * 0.45, 2, 2, '#f2d060', false); }
 
 export function dessinerBatiment(c, id, x, y, t = 0, etat = {}) {
@@ -337,12 +342,15 @@ export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
 export function dessinerMontagnes(c, W, y0) {
   // le Piton des Neiges et la ligne de crête, en dégradés bleu-vert
   const g = c.createLinearGradient(0, y0 - 150, 0, y0);
-  g.addColorStop(0, '#8fb4c8'); g.addColorStop(1, '#a8cadc');
+  g.addColorStop(0, '#7896a0'); g.addColorStop(1, '#bfd0cc');
   c.fillStyle = g; c.beginPath(); c.moveTo(0, y0);
   c.lineTo(0, y0 - 70); c.lineTo(120, y0 - 100); c.lineTo(250, y0 - 78); c.lineTo(380, y0 - 130); c.lineTo(470, y0 - 150); c.lineTo(560, y0 - 112); c.lineTo(700, y0 - 92); c.lineTo(840, y0 - 120); c.lineTo(980, y0 - 84); c.lineTo(1120, y0 - 100); c.lineTo(W, y0 - 70); c.lineTo(W, y0); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(430, y0 - 134); c.lineTo(470, y0 - 150); c.lineTo(505, y0 - 128); c.lineTo(470, y0 - 120); c.closePath(); c.fill();
+  // Facettes rocheuses, sans sommet enneigé permanent.
+  poly(c, [[380,y0-130],[470,y0-150],[443,y0-78],[405,y0]], 'rgba(56,85,87,.18)', false);
+  poly(c, [[470,y0-150],[560,y0-112],[522,y0-54],[443,y0-78]], 'rgba(235,240,222,.18)', false);
+  poly(c, [[700,y0-92],[840,y0-120],[805,y0-35],[755,y0]], 'rgba(56,85,87,.15)', false);
   const g2 = c.createLinearGradient(0, y0 - 80, 0, y0);
-  g2.addColorStop(0, '#6a9a6a'); g2.addColorStop(1, '#7aaa6a');
+  g2.addColorStop(0, '#64856c'); g2.addColorStop(1, '#97ad83');
   c.fillStyle = g2; c.beginPath(); c.moveTo(0, y0);
   c.lineTo(0, y0 - 40); c.quadraticCurveTo(160, y0 - 78, 330, y0 - 44); c.quadraticCurveTo(520, y0 - 18, 690, y0 - 52); c.quadraticCurveTo(900, y0 - 84, 1080, y0 - 46); c.quadraticCurveTo(1200, y0 - 32, W, y0 - 50); c.lineTo(W, y0); c.closePath(); c.fill();
 }

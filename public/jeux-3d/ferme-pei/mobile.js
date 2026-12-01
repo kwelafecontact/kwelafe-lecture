@@ -1,0 +1,6 @@
+// Qualité adaptative locale : aucun accès réseau, aucune modification KwFX.
+export const LEVELS = Object.freeze([{nom:'Économie',dpr:1,pixels:1800000,pas:4},{nom:'Équilibré',dpr:1.5,pixels:3000000,pas:3},{nom:'Détaillé',dpr:2,pixels:5000000,pas:1}].map(Object.freeze));
+export function resolution(w,h,dpr,level){const p=LEVELS[level]||LEVELS[1];return Math.min(Math.max(0.1,Number(dpr)||1),p.dpr,Math.sqrt(p.pixels/Math.max(1,w*h)));}
+export function controller(mobile=false){let level=mobile?1:2, start=null, frames=0, low=0, high=0, fps=null, mode='auto';const max=mobile?1:2;
+ return {get level(){return level},get fps(){return fps},get mode(){return mode},reset(){start=null;frames=low=high=0;fps=null;},setMode(m){mode=['auto','eco','detail'].includes(m)?m:'auto';level=mode==='eco'?0:mode==='detail'?max:max;this.reset();},sample(t){if(!Number.isFinite(t))return false;if(start===null||t<start||t-start>8000){start=t;frames=0;low=high=0;fps=null;return false;}frames++;if(t-start<2000)return false;fps=frames*1000/(t-start);start=t;frames=0;if(mode!=='auto')return false;low=fps<38?low+1:0;high=fps>54?high+1:0;const old=level;if(low>=3&&level>0){level--;low=high=0;}else if(high>=6&&level<max){level++;low=high=0;}return old!==level;}};
+}

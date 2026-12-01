@@ -1,0 +1,83 @@
+/* V1.2 — isolated presentation layer; no shared KwFX modifications. */
+:root { --creme:#fffaf0; --creme2:#e8e8d8; --brun:#263e30; --brun2:#435548; --vert:#286345; --vert2:#397950; --or:#e3b65a; --ombre:0 4px 16px #16332430; --marge:max(16px, env(safe-area-inset-left)); }
+html,body { background:#bad4c2; }
+.pastille,.rond,.puce { background:#fffaf5f5; border:1px solid #536e5038; box-shadow:var(--ombre); }
+#niv { background:linear-gradient(145deg,#52886a,#24543d); text-shadow:none; }
+#xpFill { background:linear-gradient(90deg,#397950,#8bad68); }
+#commandes { width:clamp(150px, 16vw, 220px); overflow:visible; bottom:calc(120px + env(safe-area-inset-bottom)); gap:6px; }
+#commandes h2 { margin:0; color:#263e30; text-shadow:none; font-size:15px; background:#fffaf5f5; border-radius:12px; padding:6px 12px; }
+#liste { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; padding:4px; }
+#liste::-webkit-scrollbar { display:block; width:4px; }
+#liste::-webkit-scrollbar-thumb { background:#667c68; border-radius:8px; }
+.cmd { background:#fffaf0; border:1px solid #9aab90; box-shadow:0 3px 8px #18372325; grid-template-columns:44px minmax(0,1fr); padding:8px; }
+.cmd .gain { color:#263e30; text-shadow:none; padding-right:40px; }
+.cmd .gain .xp { color:#71551c; margin-right:0; }
+.cmd.pret { background:#e2f1d8; border:2px solid #397950; box-shadow:0 3px 10px #18372330; animation:none; }
+.cmd.attente { color:#435548; }
+.cmd .jeter { color:#435548; }
+.jeter::before { background:#e6e8df; color:#263e30; }
+#outils { max-width:min(36vw,330px); }
+#puces { flex-wrap:wrap; justify-content:flex-end; max-width:100%; }
+#boutonsVue { flex-wrap:wrap; justify-content:flex-start; max-width:100%; }
+#mini { border-color:#fffaf0; width:clamp(110px,13vw,180px); max-width:100%; }
+#graines { background:#fffaf5f5; border:1px solid #82947c66; padding:10px 12px; scrollbar-width:thin; }
+#graines::-webkit-scrollbar { display:block; height:4px; }
+#graines::-webkit-scrollbar-thumb { background:#667c68; border-radius:8px; }
+.graine { border:1px solid #bac9b3; width:70px; height:83px; background:#fff; }
+.graine.actif { border:2px solid #397950; background:#e6f0dc; box-shadow:0 0 0 2px #39795055; transform:none; }
+.graine small { font-size:12px!important; }
+.graine .nom-graine { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#263e30; font-size:11px; font-weight:800; line-height:1.15; }
+#panneau { width:min(94vw,640px); max-height:85vh; max-height:85dvh; padding:22px 24px max(22px,env(safe-area-inset-bottom)); border:1px solid #aebca4; overscroll-behavior:contain; }
+#panneau h2 { font-size:clamp(22px,3vw,30px); }
+.bouton,.mode>button.go { box-shadow:none; border-radius:14px; }
+.bouton.vert,.mode>button.go { background:#286345; }
+.mode.pb>button.go { background:#8b4e23; }
+.bouton.petit,.mode .neuf { min-height:44px; }
+#menu { background:#244f3b75; }
+#menu .carte { padding:clamp(16px,3vw,32px); background:#fffaf0f5; border-radius:26px; box-shadow:0 12px 40px #16332450; }
+#menu h1 { color:#24543d; -webkit-text-stroke:0; text-shadow:none; }
+#menu .accroche,#menu .pied { color:#435548; text-shadow:none; }
+.mode { background:#f3f5e9; border:1px solid #aebca4; box-shadow:none; }
+#uxCommandes { display:none; }
+@media (max-width:760px) and (orientation:portrait) {
+ #hud { display:grid; grid-template-columns:1fr; gap:5px; padding:var(--haut) 10px 0; }
+ #gauche { flex-direction:row; align-items:center; justify-content:space-between; }
+ #droite { justify-content:space-between; gap:5px; }
+ #xp { width:clamp(50px,21vw,120px); }
+ #outils { top:calc(var(--haut) + 108px); right:10px; max-width:46vw; }
+ #mini { display:none; }
+ #boutonsVue { gap:4px!important; }
+ #puces { gap:4px!important; }
+ #commandes { left:10px; top:calc(var(--haut) + 108px); width:min(46vw,205px); bottom:calc(112px + env(safe-area-inset-bottom)); }
+ #uxCommandes { display:block; min-height:44px; width:100%; border:1px solid #aebca4; border-radius:12px; background:#fffaf0; font-weight:800; }
+ #commandes h2 { display:none; }
+ #commandes:not(.ux-ouvert) #liste { display:none; }
+ #commandes:not(.ux-ouvert) { bottom:auto; }
+ #barre { padding-left:8px; padding-right:8px; }
+ #coach { bottom:calc(116px + env(safe-area-inset-bottom)); }
+ #bandeau { top:calc(var(--haut) + 200px); }
+ #toast,#sauveOk { top:calc(var(--haut) + 104px); }
+ #menu { align-items:flex-start; padding-top:max(12px,env(safe-area-inset-top)); }
+ #menu .carte { margin:auto 0; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+ #commandes { top:calc(var(--haut) + 96px); bottom:calc(88px + env(safe-area-inset-bottom)); }
+ #liste > .cmd:nth-child(n+3) { display:grid!important; }
+ .graine { width:62px; height:64px; }
+ .graine img { width:28px; height:28px; }
+ #mini { width:92px; }
+ #outils { max-width:29vw; }
+ #panneau { max-height:94vh; max-height:94dvh; }
+}
+body.contraste .cmd,body.contraste .graine,body.contraste #panneau { background:white; border-color:#1f1004; }
+body.calme *,body.calme *::before,body.calme *::after { animation:none!important; transition:none!important; }
+.agri-fiche{padding:12px 14px;margin:12px 0;border:1px solid #b9c9ad;border-radius:14px;background:#f1f5e9;color:#243f30;text-align:left}.agri-fiche h3{margin:0 0 8px;font-size:1.05rem}.agri-fiche p{margin:6px 0}.agri-fiche progress{width:100%;height:12px;accent-color:#52784d}.agri-fiche button{min-height:44px;margin-top:8px}
+.atelier-etapes {padding: 0 0 0 1.8rem;line-height:1.55}.atelier-etapes li{padding:.35rem .5rem;margin:.25rem 0;border-radius:.5rem;background:#f3eee1;color:#38463b}.atelier-etapes li.acquis{background:#dce9d9;color:#214b36}#atelierGuide,#atelierVacoa,#atelierSuivant,[data-reponse]{min-height:44px;margin:5px 0}
+/* V2.7 : panneaux tactiles et zones sûres */
+#panneau { touch-action:pan-y; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; max-height:80vh; max-height:80dvh; }
+#menu { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+#graines { touch-action:pan-x; -webkit-overflow-scrolling:touch; }
+#liste { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+[data-quality] { min-height:44px; margin:4px; }
+[data-quality][aria-pressed=true] { outline:2px solid #345e43; background:#dce9d9; color:#183e2b; }
+@media (max-width:760px) { #panneau .bouton,#buildBar button { min-height:44px; } }

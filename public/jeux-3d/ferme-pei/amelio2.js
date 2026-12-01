@@ -1,3 +1,4 @@
+import {exportSave} from './persistence.js';
 /* Fèrm Péi : 100 améliorations de plus (numéros 51 à 150), proposées par iakwfx.
  * Même esprit que amelio.js : douceur, aucun achat, aucune pression, jamais de voix.
  * creerAmelio2(A, g) reçoit les fonctions du jeu (A) et l'objet d'amelio.js (g). */
@@ -147,15 +148,12 @@ export function creerAmelio2(A, g) {
     $('rechStock').oninput = ev => { const v = ev.target.value; d.ma(v); const e = $('rechStock'); e.focus(); e.setSelectionRange(v.length, v.length); };
     $('sCop').onclick = d.copier; $('sTel').onclick = d.telecharger; $('sCol').onclick = d.coller; $('sVer').onclick = d.verifier;
   };
-  d.exporter = () => JSON.stringify(S());
+  d.exporter = () => exportSave(S());
   d.copier = async () => { try { await navigator.clipboard.writeText(d.exporter()); A.toast('Sauvegarde copiée. Garde-la bien au chaud.'); } catch (x) { A.toast('La copie n’a pas marché, essaie « Télécharger ».'); } };            /* 89 */
   d.telecharger = () => { try { const b = new Blob([d.exporter()], { type: 'application/json' }), a = doc.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ma-ferme-pei-sauvegarde.json'; doc.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); A.toast('Sauvegarde enregistrée.'); } catch (x) { A.toast('Le téléchargement n’a pas pu se faire.'); } };   /* 91 */
   d.coller = async () => {                                                                                         /* 90 */
     try {
-      const t = await navigator.clipboard.readText(), j = JSON.parse(t);
-      if (!j || j.v !== 1 || !Array.isArray(j.parcelles)) throw new Error('x');
-      if (!confirm('Remplacer ta fèrm actuelle par cette sauvegarde ?')) return;
-      localStorage.setItem(A.cle(j.mode || S().mode), JSON.stringify(j)); A.toast('Sauvegarde reprise. La page va se recharger.'); setTimeout(() => location.reload(), 1200);
+      const t = await navigator.clipboard.readText(); A.importerSauvegarde(t);
     } catch (x) { A.toast('Je n’ai pas trouvé de sauvegarde valide dans le presse-papiers.'); }
   };
   d.verifier = () => {                                                                                             /* 92 */
@@ -265,7 +263,7 @@ export function creerAmelio2(A, g) {
     const h = new Date().getHours(); if (R.ambNuit && (h >= 21 || h < 6)) A.coupeAmbiance();                         /* 68 */
     if (R.recentre && performance.now() - derniereAct > 180000) { derniereAct = performance.now(); cliquer('zMaison'); }  /* 129 */
   }, 1000);
-  setInterval(() => { if (A.phase() === 'jeu') { d.sauvegardeTournante(S().mode); d.stockage(); garde(); } }, 60000);
+  setInterval(() => { if (A.phase() === 'jeu') { d.stockage(); garde(); } }, 60000);
 
   d.debut = () => { d.accessibilite(); d.appliquer(); d.restaurerCam(); d.ecran(); d.batterie(); d.verifSouvenirs(); };
   return d;

@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Fèrm Péi · Kwélafé Production</title>
+<title>Fèrm Péi Premium · Kwélafé Production</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -191,6 +191,10 @@
   #commandes { bottom:calc(128px + env(safe-area-inset-bottom)); overflow:hidden; } #liste { overflow:hidden; }
   @media (max-height:520px) { #liste > .cmd:nth-child(n+3) { display:none !important; } .jeter { font-size:14px; } }
 </style>
+<style>button:focus-visible {outline:3px solid #fff; outline-offset:3px; box-shadow:0 0 0 5px #245a46} @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}} </style>
+<link rel="stylesheet" href="./premium-ux.css">
+<link rel="stylesheet" href="./premium-v3.css">
+<link rel="stylesheet" href="./correctifs-claude.css">
 </head>
 <body>
 <div id="charge">La fèrm se réveille…</div>
@@ -209,7 +213,7 @@
   </div>
 </header>
 
-<aside id="commandes" class="cache"><h2>Commandes</h2><div id="liste"></div></aside>
+<aside id="commandes" class="cache"><h2>Commandes</h2><button id="uxCommandes" aria-controls="liste" aria-expanded="false">Commandes</button><div id="liste"></div></aside>
 <div id="outils" class="cache">
   <canvas id="mini" width="300" height="217" aria-label="Carte de la ferme"></canvas>
   <div id="boutonsVue" class="ferme">
@@ -230,12 +234,13 @@
 <div id="coach" class="cache" role="status" aria-live="polite"><span></span><button id="coachOk">Compris</button></div>
 <footer id="barre" class="cache"><div id="graines"></div></footer>
 
+<div id="buildBar" hidden style="position:fixed;z-index:90;top:20%;left:50%;transform:translateX(-50%);background:#fffaf0;color:#253f32;padding:10px;border-radius:12px;max-width:90vw;text-align:center"><div id="buildStatus" role="status"></div><small>Touche le terrain pour placer · glisse pour déplacer la carte</small><div><button class="bouton" id="buildRotate">Tourner</button> <button class="bouton vert" id="buildConfirm">Confirmer</button> <button class="bouton" id="buildCancel">Annuler</button></div></div>
 <div id="bulle"></div><div id="toast" role="status"></div><div id="vols"></div>
-<div id="voile" class="cache"></div><div id="panneau" class="cache" role="dialog" aria-modal="true"></div>
+<div id="voile" class="cache"></div><div id="panneau" class="cache" role="dialog" aria-modal="true" aria-label="Détails de la ferme" tabindex="-1"></div>
 
 <div id="menu">
   <div class="carte">
-    <h1>Fèrm Péi</h1>
+    <p class="premium-kicker">KWÉLAFÉ · PATRIMOINE &amp; NATURE</p><h1>Fèrm Péi</h1><p class="premium-edition">Édition Premium · V3.0 RC</p>
     <div class="accroche">Sème, élève, transforme et livre : ta fèrm à La Réunion.</div>
     <div class="modes">
       <div class="mode"><button class="go" id="mode-trankil">Mi vé zoué trankil<small id="reprise-trankil"></small></button><p>Aucun risque : cultive, élève et livre à ton rythme.</p><button class="neuf" id="neuf-trankil">Nouvelle ferme</button></div>

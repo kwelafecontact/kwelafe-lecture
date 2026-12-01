@@ -1,0 +1,7 @@
+/* Correctifs iakwfx après la V3 : téléphone en paysage, la liste des commandes ne doit pas chevaucher la barre des graines. */
+@media (max-height:520px) {
+  #commandes { bottom:calc(118px + env(safe-area-inset-bottom)) !important; }
+  #liste > .cmd:nth-child(n+3) { display:none !important; }
+  #liste { overflow:hidden !important; }
+  #puces { gap:10px !important; } #puceProchaine, #puceDefi { display:none !important; }
+}
