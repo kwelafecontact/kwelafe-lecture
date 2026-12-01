@@ -41,6 +41,7 @@ export default async function AccueilStudio() {
         {session ? (
           <>
             <span>{admin ? "Connecté en mode éditeur" : "Connecté"}</span>
+            {admin && <a href="/studio/editeur">Outils de création</a>}
             <a href="/auth/logout">Se déconnecter</a>
           </>
         ) : (
