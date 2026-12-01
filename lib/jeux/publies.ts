@@ -7,7 +7,6 @@ export const JEUX_PUBLIES = new Set([
   "3d:bouclier-volcan-v2",   // Bouclier volcan
   "3d:mariaz-la-vanille-v2", // M.Edmond Albius
   "3d:koup-kann-v2",         // Koup Kann (ouvert le 29/11/2026, branché sur les letchis)
-  "3d:letchi-express",       // Letchi Express (ouvert le 1/12/2026 : carte 3D, coursier, hélico, météo, letchis)
   "3d:zardin-pei",           // Zardin Péi (ouvert le 29/11/2026, branché sur les letchis)
   "fusion-pei",              // Fusion péi
   "marche-des-jus",          // Le marché des jus
@@ -43,7 +42,6 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
-  "3d:letchi-express",       // Letchi Express (ouvert dans Studio le 1/12/2026 : carte 3D, crises, saisons, album)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
