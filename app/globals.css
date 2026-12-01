@@ -2616,3 +2616,29 @@ html[data-animations="non"] .sp-fete,html[data-animations="non"] .sp-barre i{ani
 .sp-coche{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;font-weight:700}.sp-coche input{width:24px;height:24px}
 .sp-compte{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:-6px 0 14px;font-size:15px}
 .sp-compte a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;font-weight:700;text-decoration:underline}
+
+/* ---- Kwélafé Studio, phase 3 : accessibilité, manette ---- */
+.mode-studio button,.mode-studio .btn,.mode-studio .pastille-jouer,.mode-studio .arcade-lien,.mode-studio .rg-lien,.mode-studio select,.mode-studio input[type="text"]{min-height:44px}
+.mode-studio .rg-bascule{min-width:44px;min-height:30px}
+.mode-studio a:focus-visible,.mode-studio button:focus-visible,.mode-studio input:focus-visible,.mode-studio select:focus-visible,.mode-studio [tabindex]:focus-visible,
+html[data-manette="oui"] .mode-studio a:focus,html[data-manette="oui"] .mode-studio button:focus{outline:4px solid #ffc400;outline-offset:3px;box-shadow:0 0 0 7px rgba(22,38,74,.9)}
+/* Contraste renforcé */
+html[data-contraste="oui"] .mode-studio{--texte:#000;--encre:#000;--doux:#1d1d1d}
+html[data-contraste="oui"] .mode-studio .arcade,html[data-contraste="oui"] .mode-studio .arcade p,html[data-contraste="oui"] .mode-studio .arcade small{color:#fff;opacity:1}
+html[data-contraste="oui"] .mode-studio .texte-doux,html[data-contraste="oui"] .mode-studio small{opacity:1}
+html[data-contraste="oui"] .mode-studio button,html[data-contraste="oui"] .mode-studio .btn,html[data-contraste="oui"] .mode-studio .pastille-jouer,html[data-contraste="oui"] .mode-studio .rg-choix button{border:3px solid currentColor}
+html[data-contraste="oui"] .mode-studio a:not(.btn):not(.pastille-jouer){text-decoration:underline}
+html[data-contraste="oui"] .mode-studio .sp-barre{outline:2px solid currentColor}
+/* Mode daltonien : palette sûre (Okabe-Ito) et un signe en plus de la couleur */
+html[data-daltonien="oui"] .mode-studio{--rouge:#d55e00;--vert:#0072b2;--jaune:#f0e442;--bleu:#56b4e9}
+html[data-daltonien="oui"] .sp-reponses button.bonne{border-color:#0072b2;background:rgba(0,114,178,.4)}
+html[data-daltonien="oui"] .sp-reponses button.fausse{border-color:#d55e00;background:rgba(213,94,0,.4);border-style:dashed}
+html[data-daltonien="oui"] .sp-reponses button.bonne::before{content:"\2713  ";font-weight:900}
+html[data-daltonien="oui"] .sp-reponses button.fausse::before{content:"\2717  ";font-weight:900}
+html[data-daltonien="oui"] .sp-defis li.reussi .sp-defi-haut span::before{content:"\2713  "}
+/* Mode une main : l'action principale reste en bas de l'écran */
+html[data-unemain="oui"] .mode-studio main{padding-bottom:130px}
+html[data-unemain="oui"] .mode-studio .fiche-action{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px calc(12px + var(--safe-b));background:linear-gradient(transparent,rgba(11,23,48,.96) 40%)}
+/* Moins de particules */
+html[data-particules="reduit"] .sp-fete,html[data-particules="reduit"] .sp-fete *{animation:none!important;transition:none!important}
+html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules="reduit"] .sp-fete i{display:none}
