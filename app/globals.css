@@ -2663,8 +2663,6 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 /* Studio : jeux pas encore terminés, visibles mais verrouillés */
 .carte-arcade{position:relative}
 .carte-arcade.verrouille{cursor:default}
-.carte-arcade.verrouille .carte-arcade-img img{filter:grayscale(.85) brightness(.55)}
-.carte-arcade.verrouille h3,.carte-arcade.verrouille p{opacity:.65}
 .carte-arcade.verrouille:hover img{transform:none}
 .carte-bientot{position:absolute;inset:auto auto 10px 10px;display:inline-flex;align-items:center;gap:6px;background:rgba(10,20,45,.85);color:#ffd84d;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px}
 .carte-arcade-img{position:relative}
