@@ -327,6 +327,7 @@
 
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-insectes3d.js?v=2"></script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1203,7 +1204,21 @@ const anneauRayon = f => 1 - ((f.t % f.periode) / f.periode); // 1 → 0 : l'ann
 // ---------------------------------------------------------------- papillons de la vanilleraie
 // Quelques papillons qui flânent devant le décor, filent avec le vent et battent des ailes. Purement décoratifs : ils ne gênent pas le toucher.
 const papillons = [];
-{
+// Vrais papillons 3D de KwFX (ailes qui se plient, écailles, bleu qui change avec l'angle). Si le module manque, l'ancien dessin plat sert de secours.
+let insectes = null;
+const ZONE_PAP = { x: 0.42, y: 0.36 };
+function cibleVol() { return [(Math.random() * 2 - 1) * ZONE_PAP.x * viewW, (Math.random() * 2 - 1) * ZONE_PAP.y * viewH, rnd(0.3, 1.8)]; }
+try {
+  if (fx && typeof fx.insectes3d === 'function' && window.KwFX_INSECTES3D) {
+    insectes = fx.insectes3d({ THREE, scene, qualite: PETIT ? 1 : 'auto', echelle: 0.15, ombres: false, sol: () => -50 });
+    const vars = ['monarque', 'citron', 'morpho', 'belle', 'paon'], nb3 = PETIT ? 3 : 5;
+    for (let i = 0; i < nb3; i++) {
+      const p = insectes.creer('papillon', { variante: vars[i % vars.length], sexe: 'm', graine: i + 3, autonome: false, position: cibleVol() });
+      p.aller(cibleVol()); papillons.push(p);
+    }
+  }
+} catch (e) { insectes = null; papillons.length = 0; }
+if (!insectes) {
   const formeAile = new THREE.Shape();
   formeAile.moveTo(0, 0.05); formeAile.bezierCurveTo(0.15, 0.55, 0.65, 0.62, 0.62, 0.22); formeAile.bezierCurveTo(0.6, 0.02, 0.3, -0.02, 0, 0.05);
   const formeBas = new THREE.Shape();
@@ -1231,6 +1246,12 @@ const papillons = [];
   }
 }
 function majPapillons(tps, dt) {
+  if (insectes) {
+    insectes.vent(0.15 + vent * 0.8);
+    insectes.maj(dt);
+    for (const p of papillons) if (p.mode !== 'cible') p.aller(cibleVol());
+    return;
+  }
   for (const p of papillons) {
     const u = p.userData, t = tps + u.ph * 10;
     // trajectoire de flânerie, légèrement poussée par le vent
