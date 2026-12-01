@@ -104,6 +104,14 @@ a.kw{color:#fff;text-decoration:none;font-size:11px;padding:4px 10px;border-radi
 body.emb #titre{left:118px;max-width:min(260px,52vw)}
 
 #intro h1,#titre b{text-shadow:none!important}
+
+#colP{position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:rgba(20,18,40,.55)}
+#colP .cc{position:relative;width:min(420px,92vw);max-height:84vh;overflow:auto;padding:18px;border-radius:20px;background:#2c2a5a;color:#fff;text-align:center;border:2px solid #ffd24a}
+#colP h3{margin:0 0 4px;font-size:19px;color:#ffd86b}#colP p{margin:0 0 12px;font-size:13px;opacity:.9}
+#colP .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#fff;font-size:26px;line-height:1}
+#colP .cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#colP .ci{padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.08);opacity:.55}#colP .ci.on{opacity:1;background:rgba(255,210,74,.16)}
+#colP .ci span{display:block;font-size:30px}#colP .ci small{display:block;font-size:11.5px;margin-top:2px}
 </style>
 </head>
 <body class="s2">
@@ -1222,6 +1230,26 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)dirFi
 /* appareils modestes : intensité des effets réduite */
 try{if(DIR.prof==='leger'&&fx.regler)fx.regler({intensite:.6})}catch(e){}
 window.__jeu.DIR=DIR;
+
+/* ===== v6 : collection d'objets rares péi (KwFX) ===== */
+var EMO={letchi:'🍒',vanille:'🌿',bertel:'👜',van:'🧺',kayamb:'🪇',plume:'🪶',flamboyant:'🌺',lambrequin:'🏠',lave:'🪨',coquillage:'🐚',galet:'⚪',goni:'🛍️'};
+var colBtn=document.createElement('button');colBtn.className='b';colBtn.id='bCol';colBtn.type='button';
+var colP=document.createElement('div');colP.id='colP';colP.style.display='none';document.body.appendChild(colP);
+function colListe(){try{return fx.collection()||[]}catch(e){return[]}}
+function colMaj(){var l=colListe(),n=l.filter(function(o){return o.obtenu}).length;colBtn.textContent='🏺 '+n+'/'+(l.length||12);return {l:l,n:n}}
+function colOuvrir(){var r=colMaj();
+ colP.innerHTML='<div class="cc"><button class="x" aria-label="Fermer" type="button">×</button><h3>🏺 Collection péi</h3><p>'+r.n+' objets sur '+(r.l.length||12)+'. Les étincelles et les panoramas t’en font gagner.</p><div class="cg">'+
+  r.l.map(function(o){return '<div class="ci'+(o.obtenu?' on':'')+'"><span>'+(o.obtenu?(EMO[o.id]||'🎁'):'❔')+'</span><small>'+(o.obtenu?o.nom:'À trouver')+'</small></div>'}).join('')+'</div></div>';
+ colP.style.display='flex';colP.querySelector('.x').onclick=function(){colP.style.display='none'}}
+colP.addEventListener('click',function(e){if(e.target===colP)colP.style.display='none'});
+colBtn.onclick=colOuvrir;
+var jb=document.getElementById('jbtn');if(jb)jb.appendChild(colBtn);colBtn.textContent='🏺 0/12';
+/* chaque étincelle ou panorama (pépite) fait gagner un objet rare, annoncé avec douceur */
+var colTimer=setInterval(function(){if(!fx||!fx.evenement)return;clearInterval(colTimer);colMaj();
+ var evt0=fx.evenement;
+ fx.evenement=function(type,o){var r=evt0.apply(this,arguments);
+  if(type==='pepite'){try{var ob=this.tirerObjet();if(ob){colMaj();var t=(ob.nouveau?'🏺 Nouveau : ':'🏺 ')+ob.nom+(ob.nouveau?' ('+ob.total+'/'+ob.sur+')':' (déjà dans ta collection)');setTimeout(function(){banniere(t,.6)},900)}}catch(e){}}
+  return r}},400);
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
