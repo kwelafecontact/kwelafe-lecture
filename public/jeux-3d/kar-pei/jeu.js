@@ -16,13 +16,83 @@ const VILLES = [
   { nom: 'Saint-André', couleur: '#ff8c1a' },
   { nom: 'Saint-Louis', couleur: '#13a6b8' },
 ];
-const CASE = 1.3, PLACES_BANC = 5, PLACES_MAX = 5; // chaque car a de 1 à 5 places
+const CASE = 1.3, PLACES_MAX = 5; // chaque car a de 1 à 5 places
 let COLS = 6, ROWS = 6;
 let niveau = stock.lire('kar-niveau', 1);
 let cellules = [], voyageurs = [], banc = [], fileKars = [], karActuel = null, fini = false, bancMax = 0;
 let session = 0, prochainAgent = 0, agentOccupe = false;
-let etal = null, anneauEtal = null, vendeurChoisi = false, balancants = [], parasVolants = [], tempsJeu = 0, dernierMot = 0, dernierSonPara = 0;
-const faim = { reste: 8, explique: false };
+let voitureQuai = null; // voiture garée sur la place du car : { obj, gare }
+let etal = null, anneauEtal = null, etalEau = null, anneauEau = null, vendeurChoisi = null, balancants = [], parasVolants = [], tempsJeu = 0, dernierMot = 0, dernierSonPara = 0;
+const faim = { reste: 8, explique: {} };
+
+// ---------- Gestion de la gare : pièces, améliorations, objectifs du jour (sauvegardés sur l'appareil) ----------
+const gare = Object.assign({ pieces: 0, total: 0, banc: 0, agent: 0, quai: 0, pourboire: 0, serie: 0, dernier: '', jour: null }, stock.lire('kar-gare', {}));
+const sauver = () => stock.ecrire('kar-gare', gare);
+const AMELIORATIONS = [
+  { id: 'banc', icone: '🪑', nom: 'Place de banc en plus', texte: '1 voyageur de plus peut attendre assis', max: 2, prix: [60, 120] },
+  { id: 'agent', icone: '🛡️', nom: 'Agent plus rapide', texte: 'Il revient plus vite : 8 s, puis 6 s, puis 4 s', max: 3, prix: [50, 90, 140] },
+  { id: 'quai', icone: '⏱️', nom: 'Quai plus long', texte: '10 secondes de stationnement en plus par car', max: 2, prix: [60, 100] },
+  { id: 'pourboire', icone: '💰', nom: 'Sourire de la gare', texte: '2 pièces de plus à chaque voyageur servi', max: 3, prix: [40, 80, 130] },
+];
+let PLACES_BANC = 5 + gare.banc, gainNiveau = 0;
+const DELAI_AGENT = () => [10, 8, 6, 4][gare.agent] * 1000;
+const jourCle = () => new Date().toLocaleDateString('sv-SE');
+const numJour = d => Math.round(Date.parse(d + 'T12:00:00Z') / 864e5);
+const POOL = [
+  { id: 'samoussa', icone: '🥟', texte: n => `Servir ${n} samoussas`, cibles: [3, 4, 5] },
+  { id: 'eau', icone: '💧', texte: n => `Servir ${n} bouteilles d’eau`, cibles: [3, 4, 5] },
+  { id: 'cars', icone: '🚌', texte: n => `Faire partir ${n} cars`, cibles: [6, 8, 10] },
+  { id: 'pleins', icone: '✅', texte: n => `Faire partir ${n} cars pleins`, cibles: [4, 5, 6] },
+  { id: 'pieces', icone: '🪙', texte: n => `Gagner ${n} pièces`, cibles: [40, 55, 70] },
+  { id: 'niveaux', icone: '🏁', texte: n => `Réussir ${n} niveaux`, cibles: [2, 3] },
+  { id: 'voitures', icone: '🚗', texte: n => n > 1 ? `Faire partir ${n} voitures du quai` : 'Faire partir une voiture du quai', cibles: [1, 2] },
+  { id: 'trois', icone: '⭐', texte: () => 'Réussir un niveau avec 3 étoiles', cibles: [1] },
+];
+function aleaDepuis(texte) {
+  let h = 2166136261; for (const c of texte) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
+  return () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+/** trois objectifs par jour, les mêmes toute la journée, tirés selon la date */
+function nouveauJour() {
+  const auj = jourCle();
+  if (gare.jour && gare.jour.date === auj) return;
+  const r = aleaDepuis(auj + 'kar'), ids = POOL.map((_, i) => i);
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  gare.jour = { date: auj, coffre: false, defis: ids.slice(0, 3).map(i => ({ id: POOL[i].id, cible: POOL[i].cibles[Math.floor(r() * POOL[i].cibles.length)], val: 0, fait: false })) };
+  sauver();
+}
+nouveauJour();
+function progres(id, n = 1) {
+  nouveauJour();
+  let change = false;
+  for (const d of gare.jour.defis) if (d.id === id && !d.fait) {
+    change = true; d.val = Math.min(d.cible, d.val + n);
+    if (d.val >= d.cible) { d.fait = true; recompenseDefi(); }
+  }
+  if (change) { sauver(); majPop(); }
+}
+function recompenseDefi() {
+  gare.pieces += 20; gare.total += 20; ui.maj('pieces', gare.pieces); son.succes();
+  ui.bulle('Objectif du jour réussi ! +20 pièces', '#ffc928');
+  if (gare.jour.defis.every(x => x.fait) && !gare.jour.coffre) {
+    gare.jour.coffre = true;
+    const ecart = gare.dernier ? numJour(gare.jour.date) - numJour(gare.dernier) : 99;
+    gare.serie = ecart <= 3 ? gare.serie + 1 : 1; // jusqu'à 2 jours sans jouer : la série continue
+    gare.dernier = gare.jour.date; gare.pieces += 50; gare.total += 50; ui.maj('pieces', gare.pieces);
+    setTimeout(() => { son.victoire(); ui.bulle(`Coffre du jour : +50 pièces ! 🌋 ${gare.serie}`, '#7dff9a'); }, 1300);
+  }
+}
+/** pièces gagnées : petit « +6 🪙 » qui monte au-dessus du voyageur */
+function gagner(m, pos) {
+  gare.pieces += m; gare.total += m; gainNiveau += m; ui.maj('pieces', gare.pieces); sauver();
+  if (pos) flotte(`+${m} 🪙`, pos);
+  progres('pieces', m); majPop();
+}
+function flotte(texte, pos) {
+  const e = etiquette(texte, { fond: '#10204a', couleur: '#ffc928', largeur: 1.3, police: 58 });
+  e.position.copy(pos).setY(2.0); e.rotation.x = -0.75; scene.add(e);
+  anime(0.9, t => { e.position.y = 2.0 + t * 0.9; }, ease.lin).then(() => scene.remove(e));
+}
 
 const monde = creerMonde({
   soleil: { elevation: 42, azimut: 210, intensite: 2.4 },
@@ -95,6 +165,26 @@ function carJaune(v) {
 function rouler(obj, x) {
   const dx = x - obj.position.x; obj.position.x = x;
   for (const r of obj.userData.roues) r.rotation.z -= dx / r.userData.rayon;
+}
+
+/** Petite voiture (bleue, rouge ou verte) qui peut se garer sur la place du car */
+function voiture3D() {
+  const coul = [0x2f6fd0, 0xd33a2c, 0x2e9a57, 0xf2f2ee][Math.floor(Math.random() * 4)];
+  const g = new THREE.Group();
+  const carros = Std({ color: coul, roughness: 0.45, metalness: 0.2 }), vitre = Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 }), noir = Std({ color: 0x1b1b1b, roughness: 0.7 });
+  g.add(boite(2.3, 0.5, 1.05, carros, 0, 0.52, 0));
+  g.add(boite(1.2, 0.42, 0.95, carros, -0.15, 0.98, 0));
+  g.add(boite(1.0, 0.3, 0.97, vitre, -0.15, 1.0, 0));
+  for (const sx of [-1, 1]) {
+    const ph = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), Std({ color: sx > 0 ? 0xfff3b0 : 0xd22020, emissive: sx > 0 ? 0xffe28a : 0x801010, emissiveIntensity: 1 }));
+    for (const z of [-0.35, 0.35]) { const c = ph.clone(); c.position.set(sx * 1.15, 0.58, z); g.add(c); }
+  }
+  g.userData.roues = [];
+  for (const x of [-0.75, 0.75]) for (const z of [-0.5, 0.5]) {
+    const geo = new THREE.CylinderGeometry(0.26, 0.26, 0.2, 14); geo.rotateX(Math.PI / 2);
+    const r = new THREE.Mesh(geo, noir); r.position.set(x, 0.26, z); r.userData.rayon = 0.26; g.add(r); g.userData.roues.push(r);
+  }
+  return ombrer(g, true, false);
 }
 
 /** Voyageur 3D. Vert : chapeau de paille ; bleu : béret ; rouge : bertel (sac à bretelles en vacoa) ; violet : sac en jute.
@@ -186,7 +276,7 @@ function etalSamoussas() {
   enseigne.position.set(0, 1.85, 1.08); enseigne.rotation.x = -0.25; g.add(enseigne);
   const zone = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 1.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   zone.position.set(0, 1.3, 0.3); g.add(zone);
-  g.traverse(m => { m.userData.vendeur = true; });
+  g.traverse(m => { m.userData.vendeur = 'samoussa'; });
   return g;
 }
 /** pastille « j'ai faim » : un samoussa dans une bulle, visible au-dessus du parapluie */
@@ -198,9 +288,60 @@ const texFaim = toile(128, 128, (c, w, h) => {
   c.strokeStyle = '#b8691c'; c.lineWidth = 3; c.beginPath(); c.moveTo(64, 46); c.lineTo(86, 84); c.moveTo(64, 46); c.lineTo(42, 84); c.moveTo(46, 90); c.lineTo(82, 90); c.stroke();
   c.fillStyle = '#b8691c'; for (const [x, y] of [[56, 70], [72, 72], [64, 60]]) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
 });
-function bulleFaim() {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFaim, transparent: true, depthTest: false }));
+/** pastille « j'ai soif » : une bouteille d'eau dans une bulle */
+const texSoif = toile(128, 128, (c, w, h) => {
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(64, 62, 54, 0, 7); c.fill();
+  c.strokeStyle = '#1f6fd1'; c.lineWidth = 8; c.stroke();
+  c.fillStyle = '#8fd8ff'; c.strokeStyle = '#1b5fa8'; c.lineWidth = 4; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(56, 34); c.lineTo(72, 34); c.lineTo(72, 44); c.quadraticCurveTo(88, 52, 88, 66); c.lineTo(88, 94); c.lineTo(40, 94); c.lineTo(40, 66); c.quadraticCurveTo(40, 52, 56, 44); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#1f6fd1'; c.fillRect(54, 26, 20, 10);
+  c.fillStyle = '#ffffff'; c.fillRect(42, 70, 44, 14);
+  c.fillStyle = '#4aa8f0'; c.beginPath(); c.arc(64, 77, 4, 0, 7); c.fill();
+});
+function bulleBesoin(type) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: type === 'eau' ? texSoif : texFaim, transparent: true, depthTest: false }));
   sp.scale.set(0.95, 0.95, 1); sp.position.y = 2.1; sp.renderOrder = 5; return sp;
+}
+/** pastille verte : ce voyageur assis peut monter dans le car à quai */
+const texMonte = toile(128, 128, (c, w, h) => {
+  c.fillStyle = '#2fae55'; c.beginPath(); c.arc(64, 62, 50, 0, 7); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.stroke();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(64, 30); c.lineTo(94, 66); c.lineTo(75, 66); c.lineTo(75, 94); c.lineTo(53, 94); c.lineTo(53, 66); c.lineTo(34, 66); c.closePath(); c.fill();
+});
+function bulleMonte() {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texMonte, transparent: true, depthTest: false }));
+  sp.scale.set(0.7, 0.7, 1); sp.position.y = 1.55; sp.renderOrder = 5; return sp;
+}
+/** Buvette, à droite de la gare : glacière, bouteilles d'eau fraîche, vendeur au tablier bleu */
+function etalBoissons() {
+  const g = new THREE.Group();
+  const bois = Std({ color: 0x8a5a30, roughness: 0.85 }), metal = Std({ color: 0x4a5560, metalness: 0.5, roughness: 0.5 });
+  g.add(boite(1.7, 0.09, 0.8, bois, 0, 0.8, 0.35));
+  g.add(boite(1.6, 0.72, 0.7, Std({ color: 0x1f6fd1, roughness: 0.7 }), 0, 0.42, 0.35));
+  for (const [x, z] of [[-0.9, -0.1], [0.9, -0.1], [-0.9, 0.8], [0.9, 0.8]]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 8), metal); po.position.set(x, 1.1, z); g.add(po); }
+  const rayures = toile(256, 128, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#1f6fd1'; c.fillRect(i * w / 8, 0, w / 8 + 1, h); } });
+  const toit = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.07, 1.4), Std({ map: rayures, roughness: 0.7 })); toit.position.set(0, 2.25, 0.35); toit.rotation.x = 0.14; g.add(toit);
+  const verre = Std({ color: 0x8fd8ff, transparent: true, opacity: 0.85, roughness: 0.15 }), bouchon = Std({ color: 0x1f6fd1, roughness: 0.5 });
+  for (let i = 0; i < 6; i++) {
+    const x = -0.62 + i * 0.2, z = 0.35 + (i % 2 ? 0.1 : -0.1);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.28, 10), verre); b.position.set(x, 1.0, z); g.add(b);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.06, 8), bouchon); c.position.set(x, 1.17, z); g.add(c);
+  }
+  const bonbonne = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 16), verre); bonbonne.position.set(0.72, 1.06, 0.35); g.add(bonbonne);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.1, 12), verre); col.position.set(0.72, 1.32, 0.35); g.add(col);
+  const vendeur = personnage(0x1f6fd1, false);
+  vendeur.position.set(0, 0, -0.25); vendeur.scale.setScalar(1.3);
+  vendeur.add(boite(0.4, 0.4, 0.05, Std({ color: 0xffffff, roughness: 0.8 }), 0, 0.42, 0.19));
+  const casquette = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.09, 14), Std({ color: 0xffffff, roughness: 0.8 })); casquette.position.y = 1.0; vendeur.add(casquette);
+  vendeur.add(boite(0.2, 0.03, 0.12, Std({ color: 0xffffff, roughness: 0.8 }), 0, 0.98, 0.17));
+  g.add(vendeur); g.userData.vendeur3d = vendeur;
+  ombrer(g, true, false);
+  const enseigne = etiquette('BOISSONS', { fond: '#1f6fd1', couleur: '#ffffff', largeur: 2.0, police: 66 });
+  enseigne.position.set(0, 1.85, 1.08); enseigne.rotation.x = -0.25; g.add(enseigne);
+  const zone = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 1.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  zone.position.set(0, 1.3, 0.3); g.add(zone);
+  g.traverse(m => { m.userData.vendeur = 'eau'; });
+  return g;
 }
 
 /** Flamboyant (Delonix regia) : tronc gris lisse, couronne en parasol de feuillage plumeux, fleurs rouge orangé à 5 pétales, gousses brunes */
@@ -274,10 +415,19 @@ function placerDecor() {
     map: toile(512, 96, (c, w, h) => { c.fillStyle = '#10204a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffc928'; c.font = '800 52px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GARE ROUTIÈRE', w / 2, h / 2 + 3); }),
   }));
   panneau.position.set(0, 3.0, zBus() - 2.25); decor.add(panneau);
-  // places du banc
-  for (let i = 0; i < PLACES_BANC; i++) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-    p.position.copy(placeBanc(i)).setY(0.03); p.receiveShadow = true; decor.add(p);
+  // bancs d'attente : les voyageurs s'y assoient en attendant leur car
+  {
+    const bois = Std({ color: 0xa8743e, roughness: 0.8 }), metal = Std({ color: 0x3f4a55, metalness: 0.5, roughness: 0.5 });
+    const n = PLACES_BANC, groupes = Math.ceil(n / 3); let debut = 0;
+    for (let g = 0; g < groupes; g++) {
+      const taille = Math.round((n - debut) / (groupes - g));
+      const cx = (placeBanc(debut).x + placeBanc(debut + taille - 1).x) / 2, L = taille * 1.25 - 0.14;
+      const b = new THREE.Group();
+      b.add(boite(L, 0.07, 0.56, bois, 0, 0.3, 0));
+      b.add(boite(L, 0.04, 0.5, Std({ color: 0x8a5e30, roughness: 0.85 }), 0, 0.25, 0));
+      for (const sx of [-1, 1]) b.add(boite(0.08, 0.26, 0.5, metal, sx * (L / 2 - 0.16), 0.13, 0));
+      b.position.set(cx, 0, zBanc()); decor.add(ombrer(b)); debut += taille;
+    }
   }
   // fond : flamboyants, kaz, cocotiers, montagnes
   const f1 = flamboyantFleuri(0.8); f1.position.set(-5.4, 0, zBus() - 8); decor.add(f1); balancants.push(f1); // à gauche de la kaz créole
@@ -289,21 +439,27 @@ function placerDecor() {
   etal = etalSamoussas(); etal.position.set(-4.4, 0, zBus() - 3.1); etal.scale.setScalar(1.1); decor.add(etal); // derrière l'abribus, de l'autre côté de la route
   anneauEtal = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
   anneauEtal.rotation.x = -Math.PI / 2; anneauEtal.position.set(etal.position.x, 0.03, etal.position.z + 0.4); anneauEtal.visible = false; decor.add(anneauEtal);
-  vendeurChoisi = false;
+  etalEau = etalBoissons(); etalEau.position.set(4.4, 0, zBus() - 3.1); etalEau.scale.setScalar(1.1); decor.add(etalEau); // à droite de la gare
+  anneauEau = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0x4aa8f0, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+  anneauEau.rotation.x = -Math.PI / 2; anneauEau.position.set(etalEau.position.x, 0.03, etalEau.position.z + 0.4); anneauEau.visible = false; decor.add(anneauEau);
+  vendeurChoisi = null;
   const k = kaz({ mur: '#f6d06a', toit: '#b8352a', volets: '#2f8f5b' }); k.position.set(1, 0, zBus() - 8); k.scale.setScalar(0.9); decor.add(k);
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
   for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) { const c = cocotier(6, 0.7); c.position.set(x, 0, z); decor.add(c); balancants.push(c); }
   const m = montagnes(260, 45, 3); m.position.set(0, -0.5, zBus() - 75); decor.add(m);
 }
 function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.25, 0, zBanc()); }
+const HAUTEUR_ASSIS = 0.2;
 function versMonde(c, r) { return new THREE.Vector3((c - (COLS - 1) / 2) * CASE, 0, (r - (ROWS - 1) / 2) * CASE); }
 
 // ---------- Génération du niveau ----------
 function lancerNiveau() {
-  session++; agentOccupe = false; prochainAgent = 0; faim.reste = 8; vendeurChoisi = false;
+  session++; agentOccupe = false; prochainAgent = 0; faim.reste = 8; vendeurChoisi = null;
+  PLACES_BANC = 5 + gare.banc; gainNiveau = 0; nouveauJour();
   parasVolants.forEach(o => scene.remove(o.u)); parasVolants = [];
   voyageurs.forEach(v => scene.remove(v.obj)); banc.forEach(v => v && scene.remove(v.obj));
   if (karActuel) scene.remove(karActuel.obj);
+  if (voitureQuai) scene.remove(voitureQuai.obj); voitureQuai = null;
   fileKars.forEach(k => k.obj && scene.remove(k.obj));
   const nbVilles = Math.min(3 + Math.floor((niveau - 1) / 2), 6);
   COLS = 6; ROWS = Math.min(5 + Math.floor(niveau / 3), 8);
@@ -337,7 +493,7 @@ function lancerNiveau() {
       const ticketOk = Math.random() >= Math.min(0.1 + niveau * 0.03, 0.3); // quelques resquilleurs sans ticket
       const obj = voyageur3D(ville, ticketOk);
       const disque = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshStandardMaterial({ color: VILLES[ville].couleur, roughness: 0.6 }));
-      disque.rotation.x = -Math.PI / 2; disque.position.y = 0.015; obj.add(disque);
+      disque.rotation.x = -Math.PI / 2; disque.position.y = 0.015; obj.add(disque); obj.userData.disque = disque;
       obj.position.copy(versMonde(c, r));
       obj.rotation.y = Math.PI + (Math.random() - .5) * 0.6;
       const v = { ville, c, r, obj, ticket: ticketOk, faim: false, sansPara: false };
@@ -376,7 +532,34 @@ async function suite() {
   while (fileKars.length && restantsVille(fileKars[0].ville) === 0) fileKars.shift();
   majCompteur();
   if (!fileKars.length) { victoire(); return; }
+  if (Math.random() < 0.35) { arriveeVoiture(); return; } // parfois une voiture se gare à la place du car
   arriveeKar();
+}
+async function arriveeVoiture() {
+  const sid = session;
+  const obj = voiture3D(); obj.position.set(-30, 0, zBus()); scene.add(obj);
+  const v = voitureQuai = { obj, gare: false };
+  son.moteur();
+  await anime(1.0, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
+  if (sid !== session || voitureQuai !== v) return;
+  v.gare = true;
+  son.klaxon(); son.erreur();
+  ui.bulle('Une voiture est garée à la place du car ! Appelle l’agent', '#ff8c1a');
+  majBoutonAgent();
+}
+/** l'agent fait partir la voiture, puis le car peut arriver */
+async function chasserVoiture(v, ag, zr, sid) {
+  ui.bulle('Cette place est réservée aux cars', '#ffc928');
+  await attendre(0.5);
+  if (sid !== session) return;
+  son.moteur();
+  const x0 = v.obj.position.x;
+  await Promise.all([anime(1.1, t => { rouler(v.obj, x0 + t * 34); }, ease.entree), marcher(ag, [new THREE.Vector3(10.4, 0, zr)])]);
+  scene.remove(v.obj); scene.remove(ag.obj);
+  if (sid !== session) return;
+  voitureQuai = null; majBoutonAgent(); progres('voitures'); gagner(3);
+  await attendre(0.3);
+  if (sid === session && !karActuel && fileKars.length) arriveeKar();
 }
 async function arriveeKar() {
   const sid = session;
@@ -394,8 +577,10 @@ async function arriveeKar() {
   const nom = etiquette(v.nom, { fond: v.couleur, largeur: 2.6, police: 60 });
   nom.position.set(0, 2.95, 0); nom.rotation.x = -0.75; obj.add(nom);
   obj.userData.porte(0);
+  const invite = etiquette('Touche pour partir', { fond: '#2fae55', largeur: 2.6, police: 54 });
+  invite.position.set(0, 3.55, 0); invite.rotation.x = -0.75; invite.visible = false; obj.add(invite);
   scene.add(obj);
-  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, reste: info.duree || dureeStation(info.capacite) };
+  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, pretDepart: false, invite, reste: info.duree || dureeStation(info.capacite) };
   majCompteur(); majBoutonAgent();
   son.moteur();
   attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
@@ -404,18 +589,13 @@ async function arriveeKar() {
   await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
   if (sid !== session) return;
   k.pret = true;
-  await rempliDepuisBanc(k);
+  indiceBanc(k);
   verifierBlocage();
 }
-/** les voyageurs du quai qui vont dans cette ville montent tout de suite */
-async function rempliDepuisBanc(k) {
-  for (let i = 0; i < PLACES_BANC; i++) {
-    const p = banc[i];
-    if (p && p.arrive && p.ville === k.ville && karActuel === k && peutEmbarquer(k.ville)) {
-      banc[i] = null; k.reserves++;
-      monter(p, [p.obj.position.clone()]);
-      await attendre(0.12);
-    }
+/** les voyageurs assis qui vont dans la ville du car à quai attendent qu'on les touche : on le rappelle une fois */
+function indiceBanc(k) {
+  if (!faim.explique.banc && banc.some(p => p && p.assis && p.ville === k.ville)) {
+    faim.explique.banc = true; ui.bulle('Touche un voyageur assis pour le faire monter dans le car', '#7dff9a');
   }
 }
 /** Quai bloqué : les 5 places sont prises, le car à quai ne peut plus rien embarquer et aucun de ses voyageurs ne peut sortir de la foule */
@@ -428,9 +608,24 @@ function verifierBlocage() {
   const accessible = voyageurs.some(v => !v.obstacle && !v.parti && !v.monte && !v.expulse && v.ville === k.ville && chemin(v));
   if (!accessible) defaite();
 }
+/** le car est plein (ou plus personne ne l'attend) : c'est au joueur de le faire partir en le touchant */
 function verifierDepart(k) {
-  if (k.parti || !karActuel || karActuel !== k) return;
-  if (k.montes >= k.capacite || restantsVille(k.ville) === 0) partir(k);
+  if (k.parti || !karActuel || karActuel !== k || k.pretDepart) return;
+  if (k.montes >= k.capacite || restantsVille(k.ville) === 0) signalerDepart(k, false);
+}
+function signalerDepart(k, enRetard) {
+  k.pretDepart = true; k.invite.visible = true;
+  if (enRetard) { son.klaxon(); ui.bulle('Le car est en retard ! Touche-le pour le faire partir', '#ff8c1a'); }
+  else { son.succes(); ui.bulle(k.montes >= k.capacite ? 'Car plein ! Touche-le pour le faire partir' : 'Tout le monde est monté ! Touche le car', '#7dff9a'); }
+}
+function departCar(k) {
+  if (k.parti || karActuel !== k) return;
+  if (k.bloque) { son.erreur(); ui.bulle('Un voyageur sans ticket bloque la porte : appelle l’agent', '#ff8c1a'); return; }
+  if (k.file.length || k.reserves > k.montes) { son.erreur(); ui.bulle('Les voyageurs montent encore', '#ffc928'); return; }
+  const reste = k.capacite - k.montes;
+  if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
+  son.klaxon();
+  partir(k);
 }
 async function partir(k) {
   if (k.parti) return; k.parti = true;
@@ -439,6 +634,7 @@ async function partir(k) {
   await anime(0.4, t => k.obj.userData.porte(1 - t), ease.douce);
   if (sid !== session) return;
   if (k.montes >= k.capacite) son.succes();
+  if (k.montes > 0) { progres('cars'); if (k.montes >= k.capacite) { progres('pleins'); gagner(4, k.obj.position); } }
   await attendre(0.15);
   son.moteur();
   const x0 = k.obj.position.x;
@@ -506,13 +702,13 @@ function creerAgent() {
 }
 async function appelerAgent() {
   if (agentOccupe || Date.now() < prochainAgent || fini) return;
-  prochainAgent = Date.now() + 10000; agentOccupe = true; majBoutonAgent();
+  prochainAgent = Date.now() + DELAI_AGENT(); agentOccupe = true; majBoutonAgent();
   const sid = session;
   son.clic();
   const ag = { obj: creerAgent() }, zr = zBus() + 0.95;
   ag.obj.position.set(9, 0, zr); scene.add(ag.obj);
-  const k = karActuel, p = k && k.bloque;
-  await marcher(ag, [new THREE.Vector3(2.45, 0, zr)]);
+  const k = karActuel, p = k && k.bloque, voit = !p && voitureQuai && voitureQuai.gare ? voitureQuai : null;
+  await marcher(ag, [new THREE.Vector3(voit ? 1.9 : 2.45, 0, zr)]);
   if (sid !== session) { scene.remove(ag.obj); agentOccupe = false; return; }
   if (p) {
     ui.bulle('Il faut un ticket pour monter', '#ffc928');
@@ -521,7 +717,9 @@ async function appelerAgent() {
     await Promise.all([marcher(ag, [new THREE.Vector3(10.4, 0, zr)]), marcher(p, [new THREE.Vector3(9, 0, zr)])]);
     scene.remove(ag.obj); scene.remove(p.obj);
     p.liberer();
-    if (sid === session) { await rempliDepuisBanc(k); verifierDepart(k); verifierBlocage(); }
+    if (sid === session) { gagner(3, k.obj.position); verifierDepart(k); verifierBlocage(); }
+  } else if (voit) {
+    await chasserVoiture(voit, ag, zr, sid);
   } else {
     ui.bulle('Tous les voyageurs ont un ticket', '#7dff9a');
     await attendre(0.7);
@@ -546,7 +744,7 @@ function majBoutonAgent() {
   const attente = reste > 0 || agentOccupe;
   boutonAgent.disabled = attente;
   boutonAgent.textContent = attente ? (reste > 0 ? `Agent dans ${reste} s` : 'L’agent arrive…') : '🛡️ Appeler l’agent';
-  boutonAgent.classList.toggle('alerte', !!(karActuel && karActuel.bloque) && !attente);
+  boutonAgent.classList.toggle('alerte', !!((karActuel && karActuel.bloque) || (voitureQuai && voitureQuai.gare)) && !attente);
 }
 setInterval(majBoutonAgent, 250);
 
@@ -706,13 +904,12 @@ function forcerMeteo(etat) { // utilisé par les tests (?debug)
 // et tant qu'un voyageur est en train de monter.
 const HORLOGE = { min: 7 * 60 + 30 };
 const MIN_PAR_S = 0.1, ECART_CARS = 1; // minutes de jeu par seconde réelle ; minutes entre deux cars
-function dureeStation(capacite) { return 30 + 10 * capacite; } // secondes réelles
+function dureeStation(capacite) { return 30 + 10 * capacite + 10 * gare.quai; } // secondes réelles
 const hhmm = m => { m = Math.floor(m) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const panneauH = document.createElement('div'); panneauH.id = 'kar-horaires'; panneauH.className = 'zone-interactive';
-panneauH.setAttribute('role', 'status'); panneauH.setAttribute('aria-label', 'Horaires des cars');
+panneauH.setAttribute('aria-label', 'Horaires des cars');
 const styleH = document.createElement('style');
-styleH.textContent = `#kar-horaires{position:fixed;z-index:9;left:calc(max(10px, env(safe-area-inset-left)) + 4px);top:calc(max(18px, env(safe-area-inset-top)) + 118px);width:min(212px,44vw);pointer-events:none;
- background:rgba(14,28,64,.74);border:1.5px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 9px 8px;color:#fff;font:700 12px/1.25 var(--titre, system-ui);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+styleH.textContent = `#kar-horaires{color:#fff;font:700 12px/1.25 var(--titre, system-ui)}
 #kar-horaires h4{margin:0 0 4px;display:flex;justify-content:space-between;font:800 12px/1.2 var(--titre, system-ui);color:#ffc928}
 #kar-horaires .l{display:grid;grid-template-columns:40px 1fr auto;gap:5px;align-items:center;padding:2px 0;border-top:1px solid rgba(255,255,255,.1)}
 #kar-horaires .l i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
@@ -722,18 +919,23 @@ styleH.textContent = `#kar-horaires{position:fixed;z-index:9;left:calc(max(10px,
 #kar-horaires .barre{height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:2px 0 4px;overflow:hidden}
 #kar-horaires .barre b{display:block;height:100%;background:#4ad66d;transition:width .4s linear}
 #kar-horaires .barre b.vite{background:#ff8c1a}
-@media (max-height:480px){#kar-horaires{top:calc(max(10px, env(safe-area-inset-top)) + 64px)}}`;
-document.head.appendChild(styleH); document.body.appendChild(panneauH);
+`;
+document.head.appendChild(styleH);
 let derniereMajH = 0;
 function majHoraires() {
+  if (popActif !== 'horaires') return;
   const maintenant = HORLOGE.min, k = karActuel;
   let t = maintenant, html = `<h4><span>🕐 Horaires des cars</span><span>${hhmm(maintenant)}</span></h4>`;
   if (k && !k.parti) {
     const v = VILLES[k.ville], pct = Math.max(0, Math.min(100, 100 * k.reste / (k.duree || dureeStation(k.capacite))));
     html += `<div class="quai"><div class="l" style="border:0;padding:0"><span>À quai</span><span><i style="background:${v.couleur}"></i>${v.nom}</span><em>${k.montes}/${k.capacite}</em></div>` +
       `<div class="barre"><b class="${pct < 25 ? 'vite' : ''}" style="width:${pct}%"></b></div>` +
-      `<div class="l" style="border:0;padding:0"><span></span><span>Départ vers ${hhmm(t + Math.max(0, k.reste) * MIN_PAR_S)}</span><em>${Math.max(0, Math.ceil(k.reste * MIN_PAR_S))} min</em></div></div>`;
-    t += Math.max(0, k.reste) * MIN_PAR_S;
+      (k.pretDepart ? `<div class="l" style="border:0;padding:0"><span></span><span style="color:#7dff9a">Touche le car : départ !</span><em></em></div></div>`
+        : `<div class="l" style="border:0;padding:0"><span></span><span>Départ vers ${hhmm(t + Math.max(0, k.reste) * MIN_PAR_S)}</span><em>${Math.max(0, Math.ceil(k.reste * MIN_PAR_S))} min</em></div></div>`);
+    t += k.pretDepart ? 0 : Math.max(0, k.reste) * MIN_PAR_S;
+  } else if (voitureQuai) {
+    html += `<div class="quai"><div class="l" style="border:0;padding:0"><span>Quai</span><span style="color:#ff8c1a">🚗 Voiture sur le quai</span><em></em></div><div class="l" style="border:0;padding:0"><span></span><span>Appelle l’agent</span><em></em></div></div>`;
+    t += 2;
   }
   const suivants = fileKars.slice(0, (k && !k.parti ? 3 : 4) - (innerWidth < 480 ? 1 : 0));
   for (const c of suivants) {
@@ -744,21 +946,99 @@ function majHoraires() {
   if (fileKars.length > suivants.length) html += `<div class="l"><span></span><span>+ ${fileKars.length - suivants.length} autres cars</span><em></em></div>`;
   panneauH.innerHTML = html;
 }
-function partirEnRetard(k) {
-  if (k.parti || karActuel !== k) return;
-  const reste = k.capacite - k.montes;
-  if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
-  son.klaxon();
-  partir(k);
-}
 monde.chaque(dt => {
-  if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert')) return;
+  if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert') || popActif === 'boutique') return;
   dt = Math.min(dt, 0.1);
   HORLOGE.min += dt * MIN_PAR_S;
   const k = karActuel;
-  if (k && k.pret && !k.parti && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) partirEnRetard(k); }
+  if (k && k.pret && !k.parti && !k.pretDepart && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) signalerDepart(k, true); }
+  if (k && k.invite && k.invite.visible) k.invite.scale.setScalar(1 + 0.08 * Math.sin(performance.now() / 180));
   derniereMajH += dt; if (derniereMajH > 0.4) { derniereMajH = 0; majHoraires(); }
 });
+
+// ---------- Tableau de bord : horaires, objectifs du jour, boutique de la gare ----------
+// Trois boutons ronds en haut à droite (sous le bouton du son). Une seule fenêtre à la fois s'ouvre à gauche des boutons,
+// pour ne jamais cacher les vendeurs, le car ni les voyageurs.
+const styleD = document.createElement('style');
+styleD.textContent = `.k-stat{min-width:62px;padding:3px 9px 4px;border-radius:12px}.k-stat small{font-size:10.5px}.k-stat b{font-size:17px}
+@media (min-width:560px){.k-stats{top:calc(max(18px, env(safe-area-inset-top)) + 4px)}}
+#kar-dock{position:fixed;z-index:16;right:calc(max(10px, env(safe-area-inset-right)) + 2px);top:calc(max(18px, env(safe-area-inset-top)) + 58px);display:flex;flex-direction:column;gap:8px}
+#kar-dock button{position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(14,28,64,.82);color:#fff;font:800 20px/1 system-ui;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#kar-dock button.on{border-color:#ffc928;box-shadow:0 0 12px rgba(255,201,40,.65)}
+#kar-dock button i{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:#e8402a;border:1.5px solid #fff;font:800 11px/16px system-ui;font-style:normal;text-align:center;padding:0 4px}
+#kar-pop{position:fixed;z-index:15;right:calc(max(10px, env(safe-area-inset-right)) + 56px);top:calc(max(18px, env(safe-area-inset-top)) + 58px);width:min(262px, calc(100vw - 80px));max-height:calc(100vh - 150px);overflow:auto;display:none;
+ background:rgba(14,28,64,.8);border:1.5px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 10px 9px;color:#fff;font:700 12.5px/1.3 var(--titre, system-ui);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#kar-pop h4{margin:0 0 5px;display:flex;justify-content:space-between;font:800 13px/1.2 var(--titre, system-ui);color:#ffc928}
+#kar-pop .od{position:relative;display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:6px 0 9px;border-top:1px solid rgba(255,255,255,.12)}
+#kar-pop .od i{position:absolute;left:0;bottom:3px;height:3px;border-radius:2px;background:#4ad66d;max-width:100%}
+#kar-pop .od.ok{opacity:.75}#kar-pop .od.ok b{color:#7dff9a}
+#kar-pop .note{margin:6px 0 0;font-weight:700;font-size:11.5px;opacity:.85}
+#kar-pop .sh{display:grid;grid-template-columns:26px 1fr auto;gap:7px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}
+#kar-pop .sh b{display:block;font-size:13px}#kar-pop .sh small{display:block;opacity:.8;font-weight:700;font-size:11px}#kar-pop .sh em{font-style:normal;color:#ffc928;letter-spacing:2px;font-size:10px}
+#kar-pop .sh button{border:0;border-radius:999px;background:#ffc928;color:#10204a;font:800 13px/1 var(--titre, system-ui);padding:9px 11px;min-height:36px;cursor:pointer;touch-action:manipulation}
+#kar-pop .sh button.non{background:rgba(255,255,255,.22);color:#fff}
+#kar-pop .sh u{text-decoration:none;color:#7dff9a;font-size:12px}
+@media (max-width:559px){
+#kar-dock{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);right:10px;flex-direction:row}
+#kar-pop{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 140px);right:10px;width:min(330px, calc(100vw - 20px));max-height:56vh}
+.kp-agent{bottom:calc(env(safe-area-inset-bottom, 0px) + 84px)}}`;
+document.head.appendChild(styleD);
+const dock = document.createElement('div'); dock.id = 'kar-dock';
+const pop = document.createElement('div'); pop.id = 'kar-pop';
+const panneauO = document.createElement('div'), panneauB = document.createElement('div');
+pop.append(panneauH, panneauO, panneauB);
+const boutonsDock = {};
+let popActif = innerWidth >= 900 && innerWidth > innerHeight ? 'horaires' : null; // grand écran en paysage : les horaires restent affichés
+for (const [id, icone, titre] of [['horaires', '🕐', 'Horaires des cars'], ['objectifs', '🎯', 'Objectifs du jour'], ['boutique', '🏪', 'Boutique de la gare']]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'zone-interactive'; b.setAttribute('aria-label', titre); b.innerHTML = icone + '<i></i>';
+  const f = () => { son.clic(); popActif = popActif === id ? null : id; majPop(); };
+  b.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false });
+  b.addEventListener('click', f);
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  dock.appendChild(b); boutonsDock[id] = b;
+}
+pop.addEventListener('pointerdown', e => e.stopPropagation());
+const clicAchat = e => { const b = e.target.closest && e.target.closest('[data-achat]'); if (b) { e.preventDefault(); e.stopPropagation(); acheterAmelio(b.dataset.achat); } };
+pop.addEventListener('click', clicAchat);
+pop.addEventListener('touchend', clicAchat, { passive: false });
+document.body.append(dock, pop);
+function acheterAmelio(id) {
+  const a = AMELIORATIONS.find(x => x.id === id), niv = gare[id];
+  if (!a || niv >= a.max) return;
+  const prix = a.prix[niv];
+  if (gare.pieces < prix) { son.erreur(); ui.bulle(`Il manque ${prix - gare.pieces} pièces`, '#ffc928'); return; }
+  gare.pieces -= prix; gare[id]++; sauver(); ui.maj('pieces', gare.pieces); son.succes();
+  ui.bulle(id === 'banc' ? 'La place s’ajoutera au prochain niveau' : `${a.nom} : niveau ${gare[id]}`, '#7dff9a');
+  majPop();
+}
+function majPop() {
+  nouveauJour();
+  panneauH.style.display = popActif === 'horaires' ? '' : 'none';
+  panneauO.style.display = popActif === 'objectifs' ? '' : 'none';
+  panneauB.style.display = popActif === 'boutique' ? '' : 'none';
+  pop.style.display = popActif ? 'block' : 'none';
+  for (const [id, b] of Object.entries(boutonsDock)) b.classList.toggle('on', popActif === id);
+  const faits = gare.jour.defis.filter(d => d.fait).length;
+  const ib = boutonsDock.objectifs.querySelector('i'); ib.textContent = faits + '/3'; ib.style.background = faits === 3 ? '#2fae55' : '#e8402a';
+  const ab = AMELIORATIONS.filter(a => gare[a.id] < a.max && gare.pieces >= a.prix[gare[a.id]]).length;
+  const ic = boutonsDock.boutique.querySelector('i'); ic.textContent = ab; ic.style.display = ab ? '' : 'none';
+  boutonsDock.horaires.querySelector('i').style.display = 'none';
+  if (popActif === 'horaires') majHoraires();
+  if (popActif === 'objectifs') {
+    const h = `<h4><span>🎯 Objectifs du jour</span><span>🌋 ${gare.serie}</span></h4>` + gare.jour.defis.map(d => {
+      const P = POOL.find(x => x.id === d.id);
+      return `<div class="od ${d.fait ? 'ok' : ''}"><span>${P.icone}</span><span>${P.texte(d.cible)}</span><b>${d.fait ? '✓' : d.val + '/' + d.cible}</b><i style="width:${Math.round(100 * d.val / d.cible)}%"></i></div>`;
+    }).join('') + `<p class="note">${gare.jour.coffre ? 'Coffre du jour ouvert : +50 pièces !' : 'Chaque objectif donne 20 pièces. Les trois réussis ouvrent le coffre du jour : +50 pièces.'}</p><p class="note">🌋 Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}. Si tu manques un ou deux jours, elle continue.</p>`;
+    if (panneauO._h !== h) { panneauO.innerHTML = h; panneauO._h = h; }
+  }
+  if (popActif === 'boutique') {
+    const h = `<h4><span>🏪 Boutique de la gare</span><span>🪙 ${gare.pieces}</span></h4>` + AMELIORATIONS.map(a => {
+      const niv = gare[a.id], plein = niv >= a.max, prix = plein ? 0 : a.prix[niv];
+      return `<div class="sh"><span>${a.icone}</span><span><b>${a.nom}</b><small>${a.texte}</small><em>${'●'.repeat(niv)}${'○'.repeat(a.max - niv)}</em></span>${plein ? '<u>Complet</u>' : `<button type="button" data-achat="${a.id}"${gare.pieces < prix ? ' class="non"' : ''}>${prix} 🪙</button>`}</div>`;
+    }).join('') + '<p class="note">Gagne des pièces en servant les voyageurs, en faisant partir les cars et en réussissant les objectifs. Le temps du jeu s’arrête pendant que tu fais tes achats.</p>';
+    if (panneauB._h !== h) { panneauB.innerHTML = h; panneauB._h = h; }
+  }
+}
 
 // ---------- Insectes de KwFX (papillons, abeilles, guêpe jaune) autour des flamboyants ----------
 let insectes = null;
@@ -766,15 +1046,15 @@ function placerInsectes(arbres) {
   if (insectes) { try { insectes.liberer(); } catch (e) { /* rien */ } insectes = null; }
   const M = window.KwFX_INSECTES3D; if (!M) return;
   try {
-    insectes = M.creer(null, { THREE, scene, qualite, echelle: 0.3 });
+    insectes = M.creer(null, { THREE, scene, qualite, echelle: 0.012 });
     const pos = a => [a.position.x, a.position.y, a.position.z];
     arbres.forEach((a, i) => {
       const [x, , z] = pos(a), h = 3.1 * a.scale.x;
-      insectes.creer('papillon', { variante: ['phorbanta', 'monarque', 'citron', 'azur'][i % 4], sexe: i % 2 ? 'f' : 'm', graine: 7 + i, position: [x + 1, h, z + 2], zone: { centre: [x, h - 0.3, z + 1.2], rayon: 3.4 } });
-      insectes.creer('abeille', { graine: 21 + i, position: [x - 0.6, h, z + 0.8], fleurs: [[x + 0.9 * a.scale.x, h, z + 0.6], [x - 0.8 * a.scale.x, h + 0.1, z - 0.2], [x + 0.2, h + 0.2, z + 1.1 * a.scale.x]], zone: { centre: [x, h, z + 0.6], rayon: 2.4 } });
+      insectes.creer('papillon', { taille: 3, variante: ['phorbanta', 'monarque', 'citron', 'azur'][i % 4], sexe: i % 2 ? 'f' : 'm', graine: 7 + i, position: [x + 1, h, z + 2], zone: { centre: [x, h - 0.3, z + 1.2], rayon: 3.4 } });
+      insectes.creer('abeille', { taille: 3, graine: 21 + i, position: [x - 0.6, h, z + 0.8], fleurs: [[x + 0.9 * a.scale.x, h, z + 0.6], [x - 0.8 * a.scale.x, h + 0.1, z - 0.2], [x + 0.2, h + 0.2, z + 1.1 * a.scale.x]], zone: { centre: [x, h, z + 0.6], rayon: 2.4 } });
     });
     const a0 = arbres[0], [x0, , z0] = pos(a0);
-    insectes.creer('guepe', { graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
+    insectes.creer('guepe', { taille: 2.6, graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
   } catch (e) { insectes = null; }
 }
 monde.chaque(dt => { if (insectes) { const n = meteo.niveau; insectes.vent(0.15 + n); insectes.maj(dt > 0 && n <= 0.6 ? Math.min(dt, 0.05) : 0); insectes.liste.forEach(a => { a.objet.visible = n < 0.6; }); } });
@@ -799,44 +1079,65 @@ monde.chaque(dt => {
   majFaim(dt);
 });
 
-// ---------- Faim : le vendeur de samoussas nourrit les voyageurs affamés ----------
+// ---------- Faim et soif : les vendeurs servent les voyageurs, ce qui rapporte des pièces ----------
 function majFaim(dt) {
-  if (anneauEtal) { anneauEtal.visible = vendeurChoisi; if (vendeurChoisi) anneauEtal.scale.setScalar(1 + Math.sin(tempsJeu * 8) * 0.07); }
-  for (const v of voyageurs) if (v.faim && v.signeFaim) { v.signeFaim.position.y = 2.1 + Math.sin(tempsJeu * 5 + v.c) * 0.07; const k = 1 + (vendeurChoisi ? Math.sin(tempsJeu * 9) * 0.12 : 0); v.signeFaim.scale.set(0.95 * k, 0.95 * k, 1); }
+  if (anneauEtal) { anneauEtal.visible = vendeurChoisi === 'samoussa'; if (anneauEtal.visible) anneauEtal.scale.setScalar(1 + Math.sin(tempsJeu * 8) * 0.07); }
+  if (anneauEau) { anneauEau.visible = vendeurChoisi === 'eau'; if (anneauEau.visible) anneauEau.scale.setScalar(1 + Math.sin(tempsJeu * 8) * 0.07); }
+  for (const v of voyageurs) if (v.faim && v.signeFaim) { v.signeFaim.position.y = 2.1 + Math.sin(tempsJeu * 5 + v.c) * 0.07; const k = 1 + (vendeurChoisi === v.besoin ? Math.sin(tempsJeu * 9) * 0.12 : 0); v.signeFaim.scale.set(0.95 * k, 0.95 * k, 1); }
+  // voyageurs assis : pastille verte quand leur car est à quai et qu'il reste une place
+  for (const p of banc) if (p) {
+    const ok = !!p.assis && peutEmbarquer(p.ville);
+    if (ok && !p.signe) { p.signe = bulleMonte(); p.obj.add(p.signe); }
+    else if (!ok && p.signe) { p.obj.remove(p.signe); p.signe = null; }
+    if (p.signe) { p.signe.position.y = 1.5 + Math.sin(tempsJeu * 6 + p.obj.position.x) * 0.06; }
+  }
   if (fini) return;
   faim.reste -= dt;
   if (faim.reste > 0) return;
-  faim.reste = 11 + Math.random() * 8;
-  if (voyageurs.filter(x => x.faim).length >= (niveau < 3 ? 1 : 2)) return;
+  faim.reste = 9 + Math.random() * 7;
+  if (voyageurs.filter(x => x.faim).length >= (niveau < 2 ? 1 : niveau < 6 ? 2 : 3)) return;
   const dispo = voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && !x.faim && cellules[x.r * COLS + x.c] === x);
   if (!dispo.length) return;
   const v = dispo[Math.floor(Math.random() * dispo.length)];
-  v.faim = true; v.signeFaim = bulleFaim(); v.obj.add(v.signeFaim); v.signeFaim.userData.voyageur = v;
+  const pSoif = meteo.etat === 'soleil' ? 0.7 : meteo.etat === 'pluie' ? 0.25 : 0.5; // il fait chaud : on a plus soif
+  const type = Math.random() < pSoif ? 'eau' : 'samoussa';
+  v.faim = true; v.besoin = type; v.signeFaim = bulleBesoin(type); v.obj.add(v.signeFaim); v.signeFaim.userData.voyageur = v;
   son.clic();
-  if (!faim.explique) { faim.explique = true; ui.bulle('Un voyageur a faim ! Touche le vendeur de samoussas, puis lui', '#ffc928'); }
+  if (!faim.explique[type]) { faim.explique[type] = true; ui.bulle(type === 'eau' ? 'Un voyageur a soif ! Touche le vendeur de boissons, puis lui' : 'Un voyageur a faim ! Touche le vendeur de samoussas, puis lui', '#ffc928'); }
 }
-function toucherVendeur() {
+function toucherVendeur(type) {
   son.clic();
-  const u = etal.userData.vendeur3d; if (u) { anime(0.3, t => { u.position.y = Math.sin(t * Math.PI) * 0.15; }, ease.lin); }
-  if (!voyageurs.some(x => x.faim)) { vendeurChoisi = false; ui.bulle('Personne n’a faim pour l’instant', '#ffc928'); return; }
-  vendeurChoisi = !vendeurChoisi;
-  if (vendeurChoisi) ui.bulle('Touche le voyageur affamé', '#ffc928');
+  const e = type === 'eau' ? etalEau : etal, u = e && e.userData.vendeur3d; if (u) { anime(0.3, t => { u.position.y = Math.sin(t * Math.PI) * 0.15; }, ease.lin); }
+  if (!voyageurs.some(x => x.faim && x.besoin === type)) { vendeurChoisi = null; ui.bulle(type === 'eau' ? 'Personne n’a soif pour l’instant' : 'Personne n’a faim pour l’instant', '#ffc928'); return; }
+  vendeurChoisi = vendeurChoisi === type ? null : type;
+  if (vendeurChoisi) ui.bulle(type === 'eau' ? 'Touche le voyageur qui a soif' : 'Touche le voyageur affamé', '#ffc928');
 }
 async function nourrir(p) {
-  const sid = session;
-  vendeurChoisi = false; p.faim = false;
-  const sam = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.07, 3), new THREE.MeshStandardMaterial({ color: 0xd9962b, roughness: 0.6 }));
-  const a = new THREE.Vector3(); etal.getWorldPosition(a); a.y = 1.1; a.z += 0.4;
+  const sid = session, type = vendeurChoisi;
+  if (type !== p.besoin) {
+    vendeurChoisi = null; son.erreur();
+    ui.bulle(p.besoin === 'eau' ? 'J’ai soif ! Il me faut de l’eau' : 'J’ai faim ! Je veux un samoussa', '#ffc928');
+    const x0 = p.obj.position.x; anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
+    return;
+  }
+  vendeurChoisi = null; p.faim = false; p.besoin = null;
+  const eau = type === 'eau', source = eau ? etalEau : etal;
+  const objet = eau
+    ? new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.9, roughness: 0.2 }))
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.07, 3), new THREE.MeshStandardMaterial({ color: 0xd9962b, roughness: 0.6 }));
+  const a = new THREE.Vector3(); source.getWorldPosition(a); a.y = 1.1; a.z += 0.4;
   const b = p.obj.position.clone().setY(0.95);
-  sam.position.copy(a); scene.add(sam); son.pop();
-  await anime(0.55, t => { sam.position.lerpVectors(a, b, t); sam.position.y += Math.sin(t * Math.PI) * 1.7; sam.rotation.y += 0.35; }, ease.lin);
-  scene.remove(sam);
+  objet.position.copy(a); scene.add(objet); son.pop();
+  await anime(0.55, t => { objet.position.lerpVectors(a, b, t); objet.position.y += Math.sin(t * Math.PI) * 1.7; objet.rotation.y += 0.35; if (eau) objet.rotation.z += 0.3; }, ease.lin);
+  scene.remove(objet);
   if (sid !== session) return;
   if (p.signeFaim) { p.obj.remove(p.signeFaim); p.signeFaim = null; }
   son.croc(); setTimeout(() => { if (sid === session) son.succes(); }, 220);
-  monde.particules.jet(p.obj.position.clone().setY(1.2), 0xffc928, { n: 14, vitesse: 2.4, vie: 0.6, eclat: 2 });
-  ui.bulle('Miam, merci !', '#7dff9a');
+  monde.particules.jet(p.obj.position.clone().setY(1.2), eau ? 0x8fd8ff : 0xffc928, { n: 14, vitesse: 2.4, vie: 0.6, eclat: 2 });
+  ui.bulle(eau ? 'Glou glou, merci !' : 'Miam, merci !', '#7dff9a');
   anime(0.4, t => { const k = Math.sin(t * Math.PI); p.obj.scale.set(1 + k * 0.14, 1 - k * 0.1, 1 + k * 0.14); }, ease.lin);
+  gagner((eau ? 5 : 6) + 2 * gare.pourboire, p.obj.position);
+  progres(type);
 }
 
 // ---------- Chemin dans la foule (parcours en largeur) ----------
@@ -865,20 +1166,39 @@ function chemin(depart) {
 monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (fini) return;
   const cibles = voyageurs.filter(v => !v.obstacle && !v.parti && !v.monte && !v.expulse).map(v => v.obj);
-  if (etal) cibles.push(etal);
+  banc.forEach(q => { if (q && q.assis) cibles.push(q.obj); });
+  if (etal) cibles.push(etal); if (etalEau) cibles.push(etalEau);
+  const kar = karActuel && karActuel.pret && !karActuel.parti ? karActuel.obj : null, voit = voitureQuai && voitureQuai.gare ? voitureQuai.obj : null;
+  if (kar) cibles.push(kar); if (voit) cibles.push(voit);
   const hit = monde.toucher(e, cibles);
   if (!hit) return;
-  if (hit.object.userData.vendeur) { toucherVendeur(); return; }
+  const dans = (o, racine) => { while (o && o !== racine) o = o.parent; return !!o; };
+  if (kar && dans(hit.object, kar)) { departCar(karActuel); return; }
+  if (voit && dans(hit.object, voit)) { son.erreur(); ui.bulle('Une voiture bloque le quai : appelle l’agent', '#ff8c1a'); return; }
+  if (hit.object.userData.vendeur) { toucherVendeur(hit.object.userData.vendeur); return; }
   const p = hit.object.userData.voyageur;
-  if (!p || p.parti) return;
+  if (!p) return;
+  if (p.assis) { // voyageur assis sur un banc : on le touche pour qu'il rejoigne la file du car
+    if (!peutEmbarquer(p.ville)) {
+      son.erreur(); ui.bulle(karActuel && karActuel.pret ? (karActuel.ville === p.ville ? 'Le car est plein' : 'Ce n’est pas mon car') : 'Mon car n’est pas encore là', '#ffc928');
+      const x0 = p.obj.position.x; anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
+      return;
+    }
+    banc[banc.indexOf(p)] = null; p.assis = false; p.arrive = false;
+    if (p.signe) { p.obj.remove(p.signe); p.signe = null; }
+    p.obj.position.y = 0; karActuel.reserves++; son.clic();
+    monter(p, [p.obj.position.clone()]);
+    return;
+  }
+  if (p.parti) return;
   if (p.faim) { // un voyageur affamé ne bouge pas tant qu'on ne l'a pas nourri
     if (vendeurChoisi) { nourrir(p); return; }
-    son.erreur(); ui.bulle('J’ai faim ! Va voir le vendeur', '#ffc928');
+    son.erreur(); ui.bulle(p.besoin === 'eau' ? 'J’ai soif ! Va voir le vendeur de boissons' : 'J’ai faim ! Va voir le vendeur de samoussas', '#ffc928');
     const x0 = p.obj.position.x;
     anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
     return;
   }
-  if (vendeurChoisi) { vendeurChoisi = false; ui.bulle('Il n’a pas faim', '#ffc928'); return; }
+  if (vendeurChoisi) { vendeurChoisi = null; ui.bulle('Il n’a besoin de rien', '#ffc928'); return; }
   const pts = chemin(p);
   if (!pts) {
     son.erreur();
@@ -899,13 +1219,10 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     son.clic();
     await marcher(p, [...pts, placeBanc(libre)]);
     p.obj.rotation.y = 0; p.arrive = true;
+    await anime(0.22, t => { p.obj.position.y = HAUTEUR_ASSIS * t; }, ease.douce); // il s'assoit
+    p.obj.position.y = HAUTEUR_ASSIS; p.assis = true; if (p.obj.userData.disque) p.obj.userData.disque.visible = false;
     bancMax = Math.max(bancMax, banc.filter(Boolean).length);
-    // si le car attendu est arrivé entre-temps
-    if (peutEmbarquer(p.ville) && banc[libre] === p) {
-      banc[libre] = null; karActuel.reserves++; monter(p, [p.obj.position.clone()]);
-    } else if (banc.every(Boolean)) {
-      ui.bulle('Quai plein !', '#ff8c1a');
-    }
+    if (banc.every(Boolean)) ui.bulle('Bancs pleins !', '#ff8c1a');
     verifierBlocage();
   }
 });
@@ -916,7 +1233,14 @@ async function victoire() {
   monde.particules.confettis(new THREE.Vector3(0, 2.5, zBanc()), 90);
   const etoiles = bancMax <= 2 ? 3 : bancMax <= 4 ? 2 : 1;
   niveau++; stock.ecrire('kar-niveau', niveau);
-  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles, texte: 'Les cars jaunes roulent vers toute l’île.', boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
+  gagner(10 * etoiles); progres('niveaux'); if (etoiles === 3) progres('trois');
+  nouveauJour();
+  const defi = gare.jour.defis.find(d => !d.fait), restant = gare.jour.defis.filter(d => !d.fait).length;
+  const P = POOL.find(x => defi && x.id === defi.id);
+  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles,
+    texte: `Les cars jaunes roulent vers toute l’île. Tu as gagné ${gainNiveau} pièces dans ce niveau : ${gare.pieces} pièces en tout.`,
+    info: P ? `🎯 Objectif du jour : ${P.texte(defi.cible)} (${defi.val} sur ${defi.cible}). Encore ${restant} à réussir pour ouvrir le coffre du jour.` : `🌋 Les trois objectifs du jour sont réussis, bravo ! Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}.`,
+    boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
   lancerNiveau();
 }
 async function defaite() {
@@ -929,14 +1253,16 @@ async function defaite() {
 ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
+ui.stat('pieces', 'Pièces', gare.pieces);
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
 son.ambiance('ville');
+majPop();
 lancerNiveau();
 ui.chargementFini();
 ui.ecran({
   titre: 'Kar Péi', sousTitre: 'La gare routière est pleine de voyageurs',
-  texte: 'Touche un voyageur pour le faire sortir de la foule. S’il va dans la ville du car à quai, il monte. Sinon, il attend sur une des 5 places du quai. Si le quai est plein, c’est perdu !',
-  info: 'Un voyageur a faim ? Touche le vendeur de samoussas, puis le voyageur. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
+  texte: 'Touche un voyageur pour le faire sortir de la foule. S’il va dans la ville du car à quai, il monte. Sinon, il s’assoit sur un banc. Quand son car est à quai, touche-le pour le faire monter. Si les bancs sont pleins, c’est perdu !',
+  info: 'Un voyageur a faim ou soif ? Touche le vendeur de samoussas ou celui des boissons, puis le voyageur : tu gagnes des pièces à dépenser dans la boutique de la gare 🏪. Relève aussi les trois objectifs du jour 🎯. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Quand le car est plein, touche-le pour le faire partir. Si une voiture se gare à sa place, appelle l’agent pour la faire partir. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
   boutons: [{ id: 'ok', texte: 'Jouer' }],
 });
