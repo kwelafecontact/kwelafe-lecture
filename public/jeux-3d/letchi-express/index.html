@@ -600,7 +600,7 @@ function construireRoutes(){
  JEU.idx=idx;JEU.base=idx[norm('Aéroport Roland-Garros')];
 }
 function dijk(src){var n=JEU.N.length,d=[],prev=[],done=[];for(var i=0;i<n;i++){d[i]=1e9;prev[i]=-1;done[i]=0}d[src]=0;
- for(var k=0;k<n;k++){var u=-1,b=1e9;for(var i=0;i<n;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}if(u<0)break;done[u]=1;var du=d[u];JEU.adj[u].forEach(function(a){var nd=du+a.e.len;if(nd<d[a.to]){d[a.to]=nd;prev[a.to]=u}})}
+ for(var k=0;k<n;k++){var u=-1,b=1e9;for(var i=0;i<n;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}if(u<0)break;done[u]=1;var du=d[u];JEU.adj[u].forEach(function(a){if(a.e.cut)return;var nd=du+a.e.len;if(nd<d[a.to]){d[a.to]=nd;prev[a.to]=u}})}
  return {d:d,prev:prev}}
 function chemin(src,dst){var r=dijk(src);if(r.d[dst]>=1e9)return null;var p=[],c=dst;while(c>=0){p.unshift(c);c=r.prev[c]}return {p:p,len:r.d[dst]}}
 function ptAt(e,rev,s){var L=e.len;if(rev)s=L-s;s=Math.max(0,Math.min(L,s));var c=e.cum,lo=0,hi=c.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
@@ -1657,6 +1657,42 @@ var dem10=demarrerJeu;demarrerJeu=function(){var r=dem10.apply(this,arguments);T
 $('bGo').onclick=function(){demarrerJeu()};
 ia('Deuxième crise : un voleur à rattraper avec la voiture de police');ia('Voiture de police 🚓 avec gyrophare bleu et rouge');ia('Le voleur fuit quand la police approche, puis se calme');ia('Arrestation douce : le voleur rend le sac, sans violence');ia('Flèche 🦹 vers le voleur hors écran');ia('Jauge de sérénité de l’île');ia('Titres Agent de quartier, Brigadier, Protecteur de l’île');ia('Raccourci clavier 5 pour la police');ia('Feux et voleur peuvent arriver en même temps (3 crises au plus)');
 window.__pol=POL;window.__th=TH;window.__jeu.lancerVoleur=lancerVoleur;
+
+/* ========= v11 : la lave coupe la RN2 (Grand Brûlé) + déviation ========= */
+var RC={e:null,on:false,g:null,t:0,pat:null,tOuv:0,a4:null,n:0};
+function aretePar(n1,n2){var a=JEU.idx[norm(n1)],b=JEU.idx[norm(n2)],r=null;JEU.E.forEach(function(e){if((e.a===a&&e.b===b)||(e.a===b&&e.b===a))r=e});return r}
+function construireCoupure(e){
+ var m=Math.floor(e.xs.length/2),x=e.xs[m],z=e.zs[m],tx=e.xs[Math.min(e.xs.length-1,m+1)]-e.xs[Math.max(0,m-1)],tz=e.zs[Math.min(e.zs.length-1,m+1)]-e.zs[Math.max(0,m-1)],ang=Math.atan2(tx,tz);
+ var g=new THREE.Group(),B=function(c,o){return new THREE.MeshBasicMaterial({color:c,transparent:o!=null,opacity:o==null?1:o,depthWrite:o==null})};
+ var roche=new THREE.Mesh(new THREE.BoxGeometry(3.6,.14,1.7),new THREE.MeshStandardMaterial({color:0x2b1d17,roughness:.95}));roche.position.y=.07;g.add(roche);
+ g.coul=[0,1,2].map(function(i){var c=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,1.5),B(0xe8541a));c.position.set(-1.1+i*1.1,.17,0);c.rotation.y=(i-1)*.15;g.add(c);return c});
+ [-1,1].forEach(function(s){var p=new THREE.Group();p.position.set(s*2.3,0,0);[0,1,2].forEach(function(k){var b=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.7),B(k%2?0xffffff:0xd8402f));b.position.set(0,.32+k*.0,-.35+k*.35);p.add(b)});
+  var po=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.7,6),B(0x666666));po.position.set(0,.35,0);p.add(po);g.add(p)});
+ g.position.set(x,surf(x,z)+.04,z);g.rotation.y=ang;g.scale.setScalar(1.05);scene.add(g);return {g:g,x:x,z:z}}
+function coupeRoute(){
+ if(RC.on||!JEU.on)return;var e=aretePar('Grand Brûlé','Saint-Philippe');if(!e)return;
+ RC.e=e;e.cut=true;RC.on=true;RC.t=0;RC.n++;var o=construireCoupure(e);RC.g=o.g;RC.pat={x:o.x,z:o.z};
+ var c=JEU.cour,obj=objectif('road');
+ if(c&&obj&&obj.node!=null){var seq=[c.cur?c.cur.to:c.node].concat(c.queue||[]),crosse=false;for(var i=0;i<seq.length-1;i++){var a=seq[i],b=seq[i+1];if((a===e.a&&b===e.b)||(a===e.b&&b===e.a))crosse=true}
+  if(crosse&&!(c.cur&&c.cur.e===e))allerA(obj.node)}
+ var q=ecran(RC.g.position);sur(function(){fx.sonBiblio('bouclier-volcan/grondement',{vol:.7});fx.joue('secousse',{intensite:.45});if(q)fx.joue('fumee',{x:q.x,y:q.y,intensite:.7})});vib(80);crHud();
+ banniere('🚧 La lave coupe la RN2 au Grand Brûlé ! Passe par la Plaine-des-Palmistes et Le Tampon',.9);
+ setTimeout(function(){if(RC.on)banniere('ℹ️ C’est arrivé pour de vrai en mars 2026 : la lave a coupé la RN2, une première depuis 2007',.5)},5200)}
+function rouvrirRoute(){
+ if(!RC.on)return;RC.on=false;if(RC.e)RC.e.cut=false;if(RC.g){scene.remove(RC.g);RC.g=null}RC.pat=null;crHud();
+ banniere('✅ La RN2 est rouverte : les équipes ont dégagé la route',.7);gainer(10)}
+var pLand11=pLand;pLand=function(x,z){if(RC.on&&RC.pat&&Math.hypot(x-RC.pat.x,z-RC.pat.z)<2.2)return false;return pLand11(x,z)};
+var crHud11=crHud;crHud=function(){crHud11();var t=$('jct');if(t&&JEU.on&&RC.on)t.textContent+=' · 🚧 RN2 coupée'};
+D9.a4=(function(){var d=document.createElement('div');d.id='jfl4';d.textContent='🚧';d.style.cssText='position:fixed;z-index:11;display:none;pointer-events:none;font-size:26px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;background:#2c2a5acc;border:2px solid #e8541a';document.body.appendChild(d);return d})();
+function frame11(dt,now){
+ if(!JEU.on)return;var er=JEU.erup;
+ if(er&&!RC.on&&er.t>14&&!RC.fait){RC.fait=true;coupeRoute()}
+ if(!er){RC.fait=false;if(RC.on){RC.tOuv+=dt;if(RC.tOuv>25){RC.tOuv=0;rouvrirRoute()}}else RC.tOuv=0}
+ if(RC.on&&RC.g){RC.t+=dt;var k=.5+.5*Math.sin(RC.t*3);RC.g.coul.forEach(function(c,i){c.material.color.setHex(Math.sin(RC.t*3+i*2)>0?0xe8541a:0xf27a22);c.scale.z=1+Math.sin(RC.t*2+i)*.06});indic(D9.a4,RC.pat.x,RC.pat.z,RC.g.position.y+1.5)}else D9.a4.style.display='none'}
+var jeuFrame11=jeuFrame;jeuFrame=function(dt,now){jeuFrame11(dt,now);try{frame11(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame11',e)}};
+ia('Éruption : la lave coupe la RN2 au Grand Brûlé (fait réel de mars 2026)');ia('Route barrée avec lave animée, sans lueur, et barrières');ia('Itinéraire recalculé automatiquement par la Plaine-des-Palmistes et Le Tampon');ia('Livraison en cours déroutée si elle passait par la lave');ia('Les véhicules ne traversent plus la lave');ia('Flèche 🚧 vers la coupure hors écran');ia('Réouverture de la route après l’éruption, avec bonus de 10 letchis');
+window.__jeu.coupeRoute=coupeRoute;window.__jeu.rouvrirRoute=rouvrirRoute;window.__jeu.chemin=chemin;window.__jeu.idx=function(n){return JEU.idx[norm(n)]};window.__rc=RC;
+window.__jeu.vue=function(x,z){JEU.suivi=false;controls.target.set(x,surf(x,z),z);camera.position.set(x+3,surf(x,z)+7,z+8)};
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
