@@ -43,6 +43,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
+  "3d:letchi-express",       // Letchi Express (ouvert dans Studio le 1/12/2026 : carte 3D, crises, saisons, album)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
