@@ -169,6 +169,7 @@
  */
 (function (global) {
   'use strict';
+  var KWFX_BASE = (function () { try { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/[^\/]*$/, '') : ''; } catch (e) { return ''; } })();
 
   /* v3.7 Stability — ressources propres à chaque instance, sans modification des API du navigateur. */
   var instancesEPUB = 0;
@@ -4914,6 +4915,33 @@
   function sv(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
   var ATELIER_N = 0;
 
+  /* ---------- illustrations de l'atelier (images peintes, avec repli sur le dessin vectoriel) ---------- */
+  var IMG_CACHE = {};
+  function chargeImg(nom, ok) {
+    if (!KWFX_BASE) return; var c = IMG_CACHE[nom];
+    if (c) { if (c.ok) ok(c); else if (!c.err) c.cb.push(ok); return; }
+    c = IMG_CACHE[nom] = { cb: [ok], ok: false, err: false, img: new Image() };
+    c.img.onload = function () { c.ok = true; c.ar = c.img.naturalWidth / c.img.naturalHeight; var l = c.cb; c.cb = []; l.forEach(function (f) { f(c); }); };
+    c.img.onerror = function () { c.err = true; c.cb = []; };
+    c.img.src = KWFX_BASE + 'atelier/' + nom + '.webp';
+  }
+  // positions en fractions de l'image découpée : liq = zone du liquide, flamme = [centre x, bas y, largeur, hauteur de la bouche du foyer]
+  var SPEC_IMG = {
+    alambic: { f: 'alambic', liq: { t: 'cercle', cx: 0.305, cy: 0.49, r: 0.068 }, haut: [0.93, 0.6], entree: [0.3, 0.15], sortie: [0.5, 0.9], flamme: [0.3, 0.965, 0.23, 0.16], jx: 0.3, jy: 0.64 },
+    cuivre: { f: 'cuve-cuivre', liq: { t: 'surf', cx: 0.5, cy: 0.155, rx: 0.385, ry: 0.115 }, entree: [0.5, 0], sortie: [0.97, 0.5], flamme: [0.495, 0.93, 0.25, 0.17] },
+    acier: { f: 'cuve-acier', liq: { t: 'surf', cx: 0.5, cy: 0.12, rx: 0.37, ry: 0.075 }, entree: [0.5, 0], sortie: [0.98, 0.45] },
+    fermenteur: { f: 'fermenteur', liq: { t: 'surf', cx: 0.5, cy: 0.14, rx: 0.43, ry: 0.105 }, entree: [0.5, 0], sortie: [0.98, 0.55] },
+    cristallisoir: { f: 'cristallisoir', liq: { t: 'surf', cx: 0.5, cy: 0.46, rx: 0.37, ry: 0.16 }, entree: [0.5, 0.1], sortie: [0.98, 0.45] },
+    serpentin: { f: 'serpentin', tint: { x: 0.2, y: 0.2, w: 0.62, h: 0.58 }, entree: [0.04, 0.1], sortie: [0.945, 0.8] },
+    essencier: { f: 'essencier', liq: { t: 'poly', pts: [[0.12, 0.5], [0.3, 0.38], [0.6, 0.38], [0.8, 0.5], [0.9, 0.7], [0.8, 0.9], [0.45, 0.99], [0.1, 0.9], [0.0, 0.7]] }, entree: [0.38, 0], sortie: [0.99, 0.1] },
+    bouteille: { f: 'bouteille', liq: { t: 'poly', pts: [[0.08, 0.34], [0.92, 0.34], [0.95, 0.5], [0.95, 0.96], [0.05, 0.96], [0.05, 0.5]] }, entree: [0.5, 0] },
+    verre: { f: 'verre', liq: { t: 'poly', pts: [[0.1, 0.05], [0.9, 0.05], [0.84, 0.93], [0.16, 0.93]] }, entree: [0.5, 0] },
+    moulin: { f: 'moulin', sortie: [0.47, 0.97] },
+    turbine: { f: 'turbine', entree: [0.5, 0.05], sortie: [0.98, 0.6], tas: [0.5, 0.3] }
+  };
+  function specImg(R) { var t = R.type; if (t === 'cuve') return SPEC_IMG[R.opt.matiere === 'acier' ? 'acier' : 'cuivre']; return SPEC_IMG[t]; }
+  function pathEllipse(cx, cy, rx, ry) { return 'M' + (cx - rx) + ',' + cy + ' a' + rx + ',' + ry + ' 0 1,0 ' + (2 * rx) + ',0 a' + rx + ',' + ry + ' 0 1,0 ' + (-2 * rx) + ',0 Z'; }
+
   Directeur.prototype.atelier = function (el, o) { var _kwVie = this._vie;
     o = o || {}; var self = this, id = 'kwat' + (++ATELIER_N);
     el = el || this.conteneur; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
@@ -4936,6 +4964,7 @@
     // message doux en bas de la scène
     var bulleMsg = document.createElement('div'); bulleMsg.setAttribute('role', 'status'); bulleMsg.style.cssText = 'position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:min(92%,560px);background:rgba(255,250,240,.95);border-radius:14px;padding:8px 14px;box-shadow:0 6px 20px rgba(60,30,10,.18);font-weight:700;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none';
     scene.appendChild(bulleMsg);
+    function fond(nom) { chargeImg(nom, function (c) { scene.style.background = 'url(' + c.img.src + ') center bottom / cover no-repeat'; }); }
     function dire(txt, ton, duree) { bulleMsg.textContent = txt; bulleMsg.style.color = ton === 'doux' ? '#8a4b1a' : ton === 'bravo' ? '#1d6b3a' : '#2a1f17'; bulleMsg.style.opacity = 1; _kwVie.clearTimeout(A.msgT); A.msgT = _kwVie.setTimeout(function () { bulleMsg.style.opacity = 0; }, duree || 4200); }
     function evenementFx(type, x, y, extra) { var r = scene.getBoundingClientRect(), b = self.plein ? { left: 0, top: 0 } : self.conteneur.getBoundingClientRect(); var d = { x: r.left - b.left + x, y: r.top - b.top + y }; for (var k in extra || {}) d[k] = extra[k]; return self.evenement(type, d); }
 
@@ -5025,7 +5054,40 @@
         Array.prototype.forEach.call(p.raies.children, function (r, i) { sa(r, { x: x + w * 0.12, y: y + h * 0.22, width: w * 0.06, height: h * 0.41 }); });
         R.ports = { entree: [x + w / 2, y + h * 0.12], sortie: [x + w + 4, y + h * 0.6] }; R.tasP = [x + w * 0.5, y + h]; R.int = null;
       }
+      if (R.asset && R.asset.c.ok) geometrie(R); else if (R.jauge) placeJauge(R);
+    }
+
+    /* habillage : une illustration remplace le dessin vectoriel (qui reste en repli si l'image ne charge pas) */
+    var GARDER = { liq: 1, couche: 1, tas: 1, bagasse: 1 };
+    function habille(R) {
+      if (R.p.img) return; var g = R.g, im = sv('image', { href: R.asset.c.img.src, preserveAspectRatio: 'none' });
+      Object.keys(R.p).forEach(function (k) { if (GARDER[k] || (k === 'eau' && R.type === 'serpentin')) return; var v = R.p[k]; (Array.isArray(v) ? v : [v]).forEach(function (e) { if (e && e.style) e.style.display = 'none'; }); });
+      var verre = R.type === 'bouteille' || R.type === 'verre' || R.type === 'essencier';
+      if (verre) g.appendChild(im); else g.insertBefore(im, g.firstChild);
+      R.p.img = im;
+      if (R.p.tas) g.appendChild(R.p.tas);
+      if (R.p.eau && R.type === 'serpentin') g.appendChild(R.p.eau);
+      if (R.p.bagasse) g.appendChild(R.p.bagasse);
+      var L = R.asset.s.liq;
+      if (L && L.t === 'surf' && R.p.liq && R.p.liq.parentNode) { var ne = sv('ellipse', { fill: 'transparent' }); R.p.liq.parentNode.replaceChild(ne, R.p.liq); R.p.liq = ne; }
+    }
+    function geometrie(R) {
+      habille(R);
+      var S = R.asset.s, ar = R.asset.c.ar, bw = R.fw * A.W, bh = R.fh * A.H, iw = Math.min(bw, bh * ar), ih = iw / ar, ix = R.fx * A.W + (bw - iw) / 2, iy = R.fy * A.H + bh - ih;
+      R.x = ix; R.y = iy; R.w = iw; R.h = ih; sa(R.p.img, { x: ix, y: iy, width: iw, height: ih });
+      function P(a) { return [ix + a[0] * iw, iy + a[1] * ih]; }
+      R.ports = { entree: P(S.entree || [0.5, 0]), sortie: P(S.sortie || [0.97, 0.7]) }; if (S.haut) R.ports.haut = P(S.haut);
+      R.flamme = S.flamme ? [ix + S.flamme[0] * iw, iy + S.flamme[1] * ih, S.flamme[2] * iw, S.flamme[3] * ih] : null;
+      var L = S.liq; R.surf = null;
+      if (L) {
+        if (L.t === 'surf') { var cx = ix + L.cx * iw, cy = iy + L.cy * ih, rx = L.rx * iw, ry = L.ry * ih; R.surf = { cx: cx, cy: cy, rx: rx, ry: ry }; R.int = { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry, verre: pathEllipse(cx, cy, rx, ry) }; }
+        else if (L.t === 'cercle') { var c2 = P([L.cx, L.cy]), r2 = L.r * iw; R.int = { x: c2[0] - r2, y: c2[1] - r2, w: 2 * r2, h: 2 * r2, verre: pathEllipse(c2[0], c2[1], r2, r2) }; }
+        else { var pts = L.pts.map(P), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }); R.int = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, verre: 'M' + pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' L') + ' Z' }; }
+      } else R.int = null;
+      if (S.tint) { var T = S.tint; R.int = { x: ix + T.x * iw, y: iy + T.y * ih, w: T.w * iw, h: T.h * ih }; sa(R.p.eau, { x: R.int.x, y: R.int.y, width: R.int.w, height: R.int.h }); }
+      if (S.tas) R.tasP = P(S.tas);
       if (R.jauge) placeJauge(R);
+      A.tuyaux.forEach(dessineTuyau);
     }
     function sa(e, at) { for (var k in at) e.setAttribute(k, typeof at[k] === 'number' ? Math.round(at[k] * 10) / 10 : at[k]); }
     function dessineBagasse(R) { if (!R.p.bagasse) return; var k = Math.min(1, (R.c.bagasse || 0) / 40), bx = R.x + R.w * 1.02, by = R.y + R.h, bw = R.w * (0.25 + 0.4 * k), bh = R.h * 0.35 * k; R.p.bagasse.setAttribute('d', k > 0.01 ? 'M' + bx + ',' + by + ' Q' + (bx + bw * 0.5) + ',' + (by - bh * 2) + ' ' + (bx + bw) + ',' + by + ' Z' : ''); }
@@ -5038,9 +5100,11 @@
       DESSINS[type](R, g);
       if (R.vue === 'verre' || R.vue === 'coupe' || R.vue === 'hublot' || R.vue === 'eau') { R.p.liq = sv('rect', { fill: 'transparent' }, null); R.clip = sv('clipPath', { id: id + 'c' + A.app.length }, defs); R.clipEl = sv('path', {}, R.clip); var gl = sv('g', { 'clip-path': 'url(#' + id + 'c' + A.app.length + ')' }, g); gl.appendChild(R.p.liq); if (R.p.couche) gl.appendChild(R.p.couche); if (R.vue === 'verre') g.appendChild(R.p.fiole); }
       if (o2.mesure !== false && type !== 'moulin' && type !== 'turbine') { R.jauge = document.createElement('div'); R.jauge.style.cssText = 'position:absolute;transform:translateX(-50%);background:rgba(255,250,240,.92);border-radius:10px;padding:3px 8px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(60,30,10,.15)'; hud.appendChild(R.jauge); }
-      A.app.push(R); placer(R); return R;
+      A.app.push(R); placer(R);
+      var spI = specImg(R); if (spI && o2.image !== false) chargeImg(spI.f, function (c) { R.asset = { s: spI, c: c }; geometrie(R); });
+      return R;
     }
-    function placeJauge(R) { var j = R.jauge; j.style.left = (R.x + R.w / 2) + 'px'; j.style.top = Math.max(2, R.y - (R.type === 'alambic' ? -R.h * 0.02 : 26)) + 'px'; if (R.type === 'alambic') { j.style.top = (R.y + R.h * 0.5) + 'px'; j.style.left = (R.x + R.w * 0.2) + 'px'; } }
+    function placeJauge(R) { var j = R.jauge; if (R.asset && R.asset.c.ok) { j.style.left = (R.x + R.w * (R.asset.s.jx || 0.5)) + 'px'; j.style.top = (R.asset.s.jy ? R.y + R.h * R.asset.s.jy : Math.max(2, R.y - 26)) + 'px'; return; } j.style.left = (R.x + R.w / 2) + 'px'; j.style.top = Math.max(2, R.y - (R.type === 'alambic' ? -R.h * 0.02 : 26)) + 'px'; if (R.type === 'alambic') { j.style.top = (R.y + R.h * 0.5) + 'px'; j.style.left = (R.x + R.w * 0.2) + 'px'; } }
     function mesures(R) {
       var C = R.c, m = masseLiquide(C), out = [];
       if (R.type === 'serpentin') return [Math.round(R.eauT) + ' °C eau'];
@@ -5052,7 +5116,7 @@
       if (!out.length && m > 0.05) out.push(m.toFixed(1) + ' kg');
       return out;
     }
-    function tuyau(a, b, o2) { o2 = o2 || {}; var T = { a: a, b: b, type: o2.type || 'vapeur', el: sv('path', { fill: 'none', stroke: o2.type === 'liquide' ? ACIER : CUIVRE, 'stroke-width': o2.type === 'liquide' ? 5 : 7, 'stroke-linecap': 'round' }, svg), flux: 0 }; svg.insertBefore(T.el, svg.firstChild.nextSibling); if (T.type === 'vapeur') a.vapeurVers = b; else a.sortie = b; A.tuyaux.push(T); dessineTuyau(T); return T; }
+    function tuyau(a, b, o2) { o2 = o2 || {}; var T = { a: a, b: b, type: o2.type || 'vapeur', el: sv('path', { fill: 'none', stroke: o2.type === 'liquide' ? '#8d98a2' : '#c16a35', 'stroke-width': o2.type === 'liquide' ? 5 : 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg), flux: 0 }; svg.appendChild(T.el); if (T.type === 'vapeur') a.vapeurVers = b; else a.sortie = b; A.tuyaux.push(T); dessineTuyau(T); return T; }
     function dessineTuyau(T) { var p0 = T.type === 'vapeur' ? T.a.ports.haut : T.a.ports.sortie, p1 = T.b.ports.entree; if (!p0 || !p1) return; var mx = (p0[0] + p1[0]) / 2; T.p0 = p0; T.p1 = p1; T.el.setAttribute('d', 'M' + p0[0] + ',' + p0[1] + ' C' + mx + ',' + p0[1] + ' ' + mx + ',' + p1[1] + ' ' + p1[0] + ',' + p1[1]); }
 
     /* ---------- physique ---------- */
@@ -5131,10 +5195,11 @@
       A.app.forEach(function (R) {
         if (R.p.liq && R.int) {
           var I = R.int, lv = niveau(R), col = couleurContenu(R.c);
-          if (R.type === 'serpentin') { var tw = borne((R.eauT - 15) / 70, 0, 1); R.p.eau.setAttribute('fill', 'rgba(' + Math.round(90 + 150 * tw) + ',' + Math.round(160 - 40 * tw) + ',' + Math.round(220 - 120 * tw) + ',.55)'); }
+          if (R.type === 'serpentin') { var tw = borne((R.eauT - 15) / 70, 0, 1); R.p.eau.setAttribute('fill', R.asset ? 'rgba(255,110,40,' + (tw * 0.45).toFixed(2) + ')' : 'rgba(' + Math.round(90 + 150 * tw) + ',' + Math.round(160 - 40 * tw) + ',' + Math.round(220 - 120 * tw) + ',.55)'); }
           var hL = I.h * lv, yL = I.y + I.h - hL;
           if (R.clipEl.getAttribute('data-k') !== I.x + ',' + I.y + ',' + I.w) { R.clipEl.setAttribute('data-k', I.x + ',' + I.y + ',' + I.w); R.clipEl.setAttribute('d', I.verre ? I.verre : 'M' + I.x + ',' + I.y + ' h' + I.w + ' v' + (I.h - (I.rr || 0)) + ' q0,' + (I.rr || 0) + ' ' + (-(I.rr || 0)) + ',' + (I.rr || 0) + ' h' + (-(I.w - 2 * (I.rr || 0))) + ' q' + (-(I.rr || 0)) + ',0 ' + (-(I.rr || 0)) + ',' + (-(I.rr || 0)) + ' Z'); }
-          if (R.type !== 'serpentin') { sa(R.p.liq, { x: I.x - 20, y: yL, width: I.w + 40, height: hL + 30, fill: col ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + col[3] + ')' : 'transparent' }); }
+          if (R.surf) { var Sf = R.surf, vS = lv < 0.004 ? 0 : Math.min(1, 0.3 + lv * 1.2), cyS = Sf.cy + (1 - vS) * 1.7 * Sf.ry; sa(R.p.liq, { cx: Sf.cx, cy: cyS, rx: Sf.rx * (1 - (1 - vS) * 0.08), ry: Sf.ry, fill: col && vS > 0 ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + Math.max(0.55, col[3]) + ')' : 'transparent' }); yL = cyS; hL = vS > 0 ? Math.max(hL, 8) : 0; x.save(); x.beginPath(); x.ellipse(Sf.cx, Sf.cy, Sf.rx, Sf.ry, 0, 0, 6.283); x.clip(); }
+          else if (R.type !== 'serpentin') { sa(R.p.liq, { x: I.x - 20, y: yL, width: I.w + 40, height: hL + 30, fill: col ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + col[3] + ')' : 'transparent' }); }
           if (R.p.couche) { var ep = Math.min(I.h * 0.5, (R.c.essence || 0) * 500 / Math.max(1, R.cap) * I.h * 0.9 + (R.c.essence > 0.0005 ? 2 : 0)); sa(R.p.couche, { x: I.x - 20, y: yL, width: I.w + 40, height: ep }); }
           // feuilles dans la chaudière (vues par le hublot), cannes dans la trémie
           if (R.c.feuilles > 0) { x.fillStyle = 'rgba(70,110,50,' + (0.5 * Math.min(1, R.c.feuilles / 30)) + ')'; for (var i = 0; i < 6; i++) { x.beginPath(); x.ellipse(I.x + I.w * (0.2 + 0.6 * ((i * 37) % 10) / 10), I.y + I.h * (0.15 + 0.12 * i), I.w * 0.18, 3, i, 0, 6.283); x.fill(); } }
@@ -5145,9 +5210,14 @@
           if (R.ecume > 0.05 && hL > 2) { x.fillStyle = 'rgba(232,220,170,.95)'; var eh = Math.min(16, 3 + R.ecume * 2); x.beginPath(); x.moveTo(I.x, yL); for (var k = 0; k <= 12; k++) x.lineTo(I.x + I.w * k / 12, yL - eh * (0.5 + 0.5 * Math.sin(k * 1.7 + A.t * 2))); x.lineTo(I.x + I.w, yL + 3); x.lineTo(I.x, yL + 3); x.fill(); }
           // vaguelettes de surface
           if (hL > 2 && col) { x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 1.2; x.beginPath(); for (var k2 = 0; k2 <= 10; k2++) { var yy = yL + Math.sin(k2 * 1.3 + A.t * (2 + R.ebul * 8)) * (0.6 + R.ebul * 2); if (k2) x.lineTo(I.x + I.w * k2 / 10, yy); else x.moveTo(I.x, yy); } x.stroke(); }
+          if (R.surf) x.restore();
         }
         // feu sous la chaudière
-        if (R.flamme && R.chauffe > 0.01) {
+        var FL = IMG_CACHE.flammes;
+        if (R.flamme && R.chauffe > 0.01 && R.asset && R.flamme.length > 3 && FL && FL.ok) {
+          var fk0 = R.chauffe, fr = Math.floor(A.t * 7 + R.fx * 10) % 3, SR = [[0, 453], [499, 484], [1034, 466]][fr], F = R.flamme, dh0 = F[3] * (0.75 + 0.55 * fk0) * (0.94 + 0.06 * Math.sin(A.t * 17 + R.fx * 9)), dw0 = dh0 * SR[1] / 505;
+          x.save(); x.beginPath(); x.rect(F[0] - F[2] / 2, F[1] - F[3], F[2], F[3]); x.clip(); x.globalAlpha = Math.min(1, 0.35 + fk0 * 1.1); x.drawImage(FL.img, SR[0], 0, SR[1], 505, F[0] - dw0 / 2, F[1] - dh0, dw0, dh0); x.restore();
+        } else if (R.flamme && R.chauffe > 0.01) {
           var f = R.flamme, n = 5, fk = R.chauffe; x.globalCompositeOperation = 'lighter';
           for (var j = 0; j < n; j++) { var fx2 = f[0] + (j - (n - 1) / 2) * f[2] / n * 1.6, hh = (12 + 30 * fk) * (0.75 + 0.25 * Math.sin(A.t * 13 + j * 2.1)) * (j === 2 ? 1.2 : 0.9), g = x.createRadialGradient(fx2, f[1] - hh * 0.3, 1, fx2, f[1] - hh * 0.3, hh);
             g.addColorStop(0, 'rgba(255,240,170,' + (0.9 * fk + 0.1) + ')'); g.addColorStop(0.4, 'rgba(255,140,30,' + (0.7 * fk + 0.1) + ')'); g.addColorStop(1, 'rgba(180,30,0,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(fx2, f[1] - hh * 0.35, hh * 0.32, hh * 0.75, 0, 0, 6.283); x.fill(); }
@@ -5159,11 +5229,11 @@
         if (R.c._brule > 0.25 && R.chauffe > 0 && Math.random() < dt * 4) A.puffs.push({ x: R.x + R.w / 2, y: R.y, r: 8, vx: hasard(-5, 5), vy: -30, t: 0, vie: 2, c: 70 });
       });
       // gouttes qui tombent du bec du serpentin
-      A.gouttesDe.forEach(function (S) { if (!S.sortie) return; S.accG = (S.accG || 0) + Math.min(20, S.debitCond * 1500) * dt; while (S.accG > 1) { S.accG--; A.gouttes.push({ x: S.ports.sortie[0], y: S.ports.sortie[1], vy: 0, cible: S.sortie.int ? S.sortie.int.y + S.sortie.int.h * (1 - niveau(S.sortie)) : S.ports.sortie[1] + 80, c: S.vap ? 240 : 240 }); } });
+      A.gouttesDe.forEach(function (S) { if (!S.sortie) return; S.accG = (S.accG || 0) + Math.min(20, S.debitCond * 1500) * dt; while (S.accG > 1) { S.accG--; A.gouttes.push({ x: S.ports.sortie[0], y: S.ports.sortie[1], tx: S.sortie.ports && S.sortie.ports.entree ? S.sortie.ports.entree[0] : S.ports.sortie[0], vy: 0, cible: S.sortie.int ? S.sortie.int.y + S.sortie.int.h * (1 - niveau(S.sortie)) : S.ports.sortie[1] + 80, c: S.vap ? 240 : 240 }); } });
       A.gouttesDe = [];
-      x.fillStyle = 'rgba(200,230,255,.95)'; A.gouttes = A.gouttes.filter(function (g) { g.vy += 900 * dt; g.y += g.vy * dt; if (g.y > g.cible) return false; x.beginPath(); x.ellipse(g.x, g.y, 1.8, 2.8, 0, 0, 6.283); x.fill(); return true; });
+      x.fillStyle = 'rgba(200,230,255,.95)'; A.gouttes = A.gouttes.filter(function (g) { g.vy += 900 * dt; g.y += g.vy * dt; if (g.tx != null) g.x += (g.tx - g.x) * Math.min(1, 5 * dt); if (g.y > g.cible) return false; x.beginPath(); x.ellipse(g.x, g.y, 1.8, 2.8, 0, 0, 6.283); x.fill(); return true; });
       // bulles
-      A.bulles = A.bulles.filter(function (b) { var I = b.R.int, top = I.y + I.h * (1 - niveau(b.R)); b.y -= b.v * dt; b.x += Math.sin(A.t * 6 + b.w) * 0.4; if (b.y < top) return false; x.save(); x.beginPath(); x.rect(I.x, I.y, I.w, I.h); x.clip(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.stroke(); x.restore(); return true; });
+      A.bulles = A.bulles.filter(function (b) { var I = b.R.int, top = I.y + I.h * (1 - niveau(b.R)); b.y -= b.v * dt; b.x += Math.sin(A.t * 6 + b.w) * 0.4; if (b.y < top) return false; x.save(); x.beginPath(); if (b.R.surf) x.ellipse(b.R.surf.cx, b.R.surf.cy, b.R.surf.rx, b.R.surf.ry, 0, 0, 6.283); else x.rect(I.x, I.y, I.w, I.h); x.clip(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.stroke(); x.restore(); return true; });
       if (A.bulles.length > 300) A.bulles.splice(0, A.bulles.length - 300);
       // filets de liquide entre deux appareils
       A.filets = A.filets.filter(function (f) { f.t -= dt; var a = f.a, b = f.b; x.strokeStyle = 'rgba(' + f.coul.join(',') + ',.85)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(a[0] + (b[0] - a[0]) * 0.35, a[1] - 6, b[0], b[1]); x.setLineDash([6, 4]); x.lineDashOffset = -A.t * 60; x.stroke(); x.setLineDash([]); return f.t > 0; });
@@ -5233,10 +5303,11 @@
     }
     var RECETTES = {
       geranium: function () {
-        var ch = appareil('alambic', { x: 0.05, y: 0.18, l: 0.3, h: 0.72, contenance: 110, contenu: { eau: 45, feuilles: 0 }, nom: 'Chaudière', puissance: 80 });
-        var se = appareil('serpentin', { x: 0.47, y: 0.22, l: 0.22, h: 0.42, nom: 'Serpentin' });
-        var es = appareil('essencier', { x: 0.7, y: 0.69, l: 0.12, h: 0.24, contenance: 6, nom: 'Essencier' });
-        var bi = appareil('bouteille', { x: 0.87, y: 0.66, l: 0.1, h: 0.25, contenance: 10, etiquette: 'Eau florale' });
+        fond('fond-geranium');
+        var ch = appareil('alambic', { x: 0.03, y: 0.06, l: 0.37, h: 0.72, contenance: 110, contenu: { eau: 45, feuilles: 0 }, nom: 'Chaudière', puissance: 80 });
+        var se = appareil('serpentin', { x: 0.45, y: 0.34, l: 0.19, h: 0.44, nom: 'Serpentin' });
+        var es = appareil('essencier', { x: 0.59, y: 0.71, l: 0.1, h: 0.24, contenance: 6, nom: 'Essencier' });
+        var bi = appareil('bouteille', { x: 0.77, y: 0.74, l: 0.05, h: 0.21, contenance: 10, etiquette: 'Eau florale' });
         tuyau(ch, se); se.sortie = es; es.sortie = bi;
         var feu = 0;
         bouton('Charger les feuilles de géranium', function (b) { ch.c.feuilles = 60; ch.essF = 60 * 0.004; b.disabled = true; b.style.opacity = 0.5; });
@@ -5260,10 +5331,10 @@
         A.surPas = function () { var m = masseLiquide(es.c); if (m > es.cap) { var exc = m - es.cap, e = es.c.eau || 0; if (e > 0) { var q = Math.min(e, exc); es.c.eau -= q; bi.c.eau = (bi.c.eau || 0) + q; A.filets.push({ a: es.ports.sortie, b: bi.ports.entree, t: 0.2, coul: [235, 240, 235] }); } } };
       },
       rhum: function () {
-        var fe = appareil('fermenteur', { x: 0.03, y: 0.3, l: 0.2, h: 0.58, contenance: 120, contenu: { eau: 60, melasse: 0, sucre: 0 }, nom: 'Cuve de fermentation', temperature: 26 });
-        var al = appareil('alambic', { x: 0.27, y: 0.2, l: 0.24, h: 0.7, contenance: 120, nom: 'Alambic à colonne', puissance: 75, plateaux: 2 });
-        var se = appareil('serpentin', { x: 0.57, y: 0.2, l: 0.18, h: 0.4, nom: 'Serpentin' });
-        var bt = [['Têtes', 0.75], ['Cœur', 0.84], ['Queues', 0.93]].map(function (q) { return appareil('bouteille', { x: q[1], y: 0.7, l: 0.065, h: 0.2, contenance: 8, etiquette: q[0] }); });
+        var fe = appareil('fermenteur', { x: 0.02, y: 0.3, l: 0.22, h: 0.44, contenance: 120, contenu: { eau: 60, melasse: 0, sucre: 0 }, nom: 'Cuve de fermentation', temperature: 26 });
+        var al = appareil('alambic', { x: 0.26, y: 0.04, l: 0.28, h: 0.7, contenance: 120, nom: 'Alambic à colonne', puissance: 75, plateaux: 2 });
+        var se = appareil('serpentin', { x: 0.56, y: 0.28, l: 0.2, h: 0.46, nom: 'Serpentin' });
+        var bt = [['Têtes', 0.72], ['Cœur', 0.8], ['Queues', 0.88]].map(function (q) { return appareil('bouteille', { x: q[1], y: 0.74, l: 0.05, h: 0.21, contenance: 8, etiquette: q[0] }); });
         tuyau(al, se); fe.sortie = al; var choix = 0; se.sortie = bt[0];
         bouton('Verser la mélasse', function (b) { fe.c.sucre = 14; fe.c.melasse = 2; b.disabled = true; b.style.opacity = 0.5; });
         bouton('Ajouter les levures', function (b) { if (!fe.c.sucre) { dire('Verse d\'abord la mélasse : les levures ont besoin de sucre.', 'doux'); return; } fe.levure = true; fe.c.levure = 0.1; b.disabled = true; b.style.opacity = 0.5; });
@@ -5290,11 +5361,11 @@
         A.vitesse = 2;
       },
       sucre: function () {
-        var mo = appareil('moulin', { x: 0.02, y: 0.22, l: 0.16, h: 0.46, nom: 'Moulin', contenu: { cannes: 0 } });
-        var cu = appareil('cuve', { x: 0.21, y: 0.42, l: 0.2, h: 0.48, contenance: 40, nom: 'Grande cuve', puissance: 90 });
-        var ev = appareil('cuve', { x: 0.45, y: 0.5, l: 0.16, h: 0.4, contenance: 25, nom: 'Batterie', puissance: 120 });
-        var cr = appareil('cristallisoir', { x: 0.65, y: 0.58, l: 0.15, h: 0.24, contenance: 10, nom: 'Cristallisoir', chauffe: false });
-        var tu = appareil('turbine', { x: 0.84, y: 0.4, l: 0.13, h: 0.38, nom: 'Turbine' });
+        var mo = appareil('moulin', { x: 0.01, y: 0.36, l: 0.17, h: 0.5, nom: 'Moulin', contenu: { cannes: 0 } });
+        var cu = appareil('cuve', { x: 0.2, y: 0.36, l: 0.2, h: 0.5, contenance: 40, nom: 'Grande cuve', puissance: 90 });
+        var ev = appareil('cuve', { x: 0.41, y: 0.36, l: 0.17, h: 0.5, contenance: 25, nom: 'Batterie', puissance: 120 });
+        var cr = appareil('cristallisoir', { x: 0.6, y: 0.62, l: 0.18, h: 0.24, contenance: 10, nom: 'Cristallisoir', chauffe: false });
+        var tu = appareil('turbine', { x: 0.81, y: 0.36, l: 0.17, h: 0.5, nom: 'Turbine' });
         mo.sortie = cu; cu.sortie = ev; ev.sortie = cr; cr.sortie = tu; tu.sortie = null;
         bouton('Donner des cannes au moulin', function () { mo.c.cannes = (mo.c.cannes || 0) + 20; mo.tourne = true; });
         bouton('Chauler (un peu de chaux)', function (b) { if (masseLiquide(cu.c) < 2) { dire('Il faut d\'abord du vesou dans la grande cuve.', 'doux'); return; } cu.c.chaux = 0.05; b.disabled = true; b.style.opacity = 0.5; });
@@ -5322,9 +5393,9 @@
         A.vitesse = 4; cr.cap = 10;
       },
       jus: function () {
-        var mo = appareil('moulin', { x: 0.1, y: 0.2, l: 0.24, h: 0.6, nom: 'Moulin', contenu: { cannes: 0 } });
-        var fi = appareil('cuve', { x: 0.42, y: 0.5, l: 0.18, h: 0.3, contenance: 6, nom: 'Passoire', chauffe: false, matiere: 'acier' });
-        var ve = appareil('verre', { x: 0.72, y: 0.55, l: 0.1, h: 0.26, contenance: 0.6, nom: 'Verre' });
+        var mo = appareil('moulin', { x: 0.06, y: 0.14, l: 0.3, h: 0.72, nom: 'Moulin', contenu: { cannes: 0 } });
+        var fi = appareil('cuve', { x: 0.42, y: 0.55, l: 0.2, h: 0.31, contenance: 6, nom: 'Passoire', chauffe: false, matiere: 'acier' });
+        var ve = appareil('verre', { x: 0.72, y: 0.6, l: 0.12, h: 0.26, contenance: 0.6, nom: 'Verre' });
         mo.sortie = fi; fi.sortie = ve; var citron = false, t0 = 0;
         bouton('Passer une canne', function () { mo.c.cannes = (mo.c.cannes || 0) + 3; mo.tourne = true; });
         bouton('Filtrer dans le verre', function (b) { fi.robinet = 0.25; fi.c.impuretes = 0; b.disabled = true; b.style.opacity = 0.5; });
@@ -5363,6 +5434,7 @@
       arreter: function () { _kwVie.cancelAnimationFrame(A.raf); _kwVie.clearTimeout(A.msgT); if (A.ro) _kwVie.oublieObserver(A.ro); _kwVie.oublie(global, 'resize', taille); racine.remove(); }
     };
     A.feu = function (R, v) { R.chauffe = borne(v, 0, 1); };
+    chargeImg('flammes', function () { });
     taille(); _kwVie.ecoute(global, 'resize', taille);
     if (global.ResizeObserver) { A.ro = _kwVie.observer(taille); A.ro.observe(scene); }
     A.raf = _kwVie.requestAnimationFrame(boucle);
