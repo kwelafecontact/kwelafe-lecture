@@ -121,7 +121,7 @@ class Rekolt implements Jeu {
   redim(L: number, H: number) { this.L = L; this.H = H; this.vue?.redim(L, H); }
   /** Quelques papillons de La Réunion (la pâture, citron, paon...) qui volent au-dessus du jardin. Facultatif : sans WebGL, le jeu n'en a pas besoin. */
   async lancerPapillons() {
-    const v = await VueInsectes.creer({ largeur: this.L, hauteur: this.H, camera: "dessus", echelle: 0.16 });
+    const v = await VueInsectes.creer({ largeur: this.L, hauteur: this.H, camera: "dessus", echelle: 0.085 });
     if (!v) return;
     if (this.detruit) { v.detruire(); return; }
     this.vue = v;
@@ -341,7 +341,6 @@ class Rekolt implements Jeu {
   }
 
   dessiner(ctx: CanvasRenderingContext2D) {
-    this.vue?.dessiner(ctx, 0, 0, this.L, this.H);   // papillons : au-dessus du décor, sous les fruits
     const tr = this.trous();
     tr.forEach((p, i) => {
       const s = this.sorties.find((x) => x.trou === i);
@@ -373,6 +372,7 @@ class Rekolt implements Jeu {
       if (im && im.naturalWidth) { ctx.save(); ctx.translate(p.x, p.y + p.t * 0.34); ctx.rotate(Math.sin(this.temps * 1.6 + i) * 0.015); ctx.drawImage(im, -bw / 2, -bh, bw, bh); ctx.restore(); }
       if (this.pousse && Math.sin(this.temps * 5 + i) > 0.7) { ctx.fillStyle = "rgba(255,255,200,0.9)"; ctx.beginPath(); ctx.arc(p.x + Math.cos(this.temps + i) * bw * 0.3, p.y - p.t * 0.05, 2.5, 0, 7); ctx.fill(); }
     });
+    this.vue?.dessiner(ctx, 0, 0, this.L, this.H);   // papillons : devant le décor et les buissons, jamais derrière
     if (this.brume) { const q = tr[this.brume.rang * 3], k = Math.min(1, this.brume.t, (6 - this.brume.t) * 2); nappeBrume(ctx, -20, q.y - q.t * 0.72, this.L + 40, q.t * 1.08, this.temps, 0.82 * Math.max(0, k)); }
     // panier des trois derniers fruits (pour viser le trio)
     const pw = 150, px = this.L / 2 - pw / 2, py = Math.max(96, tr[0].y - tr[0].t * 0.75 - 50);
