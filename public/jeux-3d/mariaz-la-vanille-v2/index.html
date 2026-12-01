@@ -181,6 +181,7 @@
   .prepa .fabScene svg { display:block; width:100%; height:auto; max-height:34vh; }
   .prepa .fabTxt { font-size:17px; font-weight:700; line-height:1.35; margin:8px 4px 10px; color:#fff6dc; min-height:46px; }
   .prepa .fabFin { font-size:15px; font-weight:600; line-height:1.4; margin:6px 4px 8px; color:#f3e6c2; text-align:left; background:rgba(255,255,255,.07); border-radius:12px; padding:8px 12px; }
+  .prepa .fabAlbum { font-size:13px; font-weight:700; color:#d8c08a; margin-top:6px; }
   .prepa .fabPas { margin-top:12px; } .prepa .fabPas .btn { font-size:14px; padding:8px 18px; opacity:.85; }
   .prepa .fabPts { display:flex; justify-content:center; gap:7px; margin-top:10px; } .prepa .fabPts i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.2); } .prepa .fabPts i.on { background:#ffd24a; box-shadow:0 0 8px #ffd24a; }
   .prepa .btn.fait { opacity:.55; pointer-events:none; filter:saturate(.5); }
@@ -1043,7 +1044,7 @@ function lancerFabrique() {
     score += 25; majScore(); sauver(); compter('atelier');
     z.innerHTML = `<div class="etape">Atelier d’Edmond</div><div class="t">${R.ic} ${R.titre}</div><div class="etoilesP">★★★</div>
       <div class="but">${neuf ? 'Une recette de plus dans ton carnet !' : 'Beau travail, Edmond serait fier !'}</div>
-      <div class="fabFin">${R.fin}</div><div class="gainP">+25 points</div>
+      <div class="fabFin">${R.fin}</div><div class="gainP">+25 points</div><div class="fabAlbum">📒 Une carte « ${R.titre} » t’attend dans ton album péi.</div>
       <div class="fabPas"><button class="btn zone-interactive" id="fOk">Continuer</button></div>`;
     $('fOk').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (vivant()) sortir(); };
     son.bonus(); if (fx) { fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.4, intensite: 0.8 }); fx.evenement('bonne', { x: innerWidth / 2, y: innerHeight * 0.4, points: 25, couleur: '#c8a050' }); }

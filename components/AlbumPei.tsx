@@ -81,7 +81,7 @@ export default function AlbumPei({ themes, obtenuesDepart, soldeDepart, prix, bo
         );
       })}
 
-      <p className="album-pied">Les letchis se gagnent en jouant à <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/3d/zardin-pei">Zardin Péi</Link>, avec les missions du jour et le bertel.</p>
+      <p className="album-pied">Les letchis se gagnent en jouant à <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link>, <Link href="/jeux/3d/zardin-pei">Zardin Péi</Link> et <Link href="/jeux/3d/mariaz-la-vanille-v2">M. Edmond Albius</Link>, avec les missions du jour et le bertel.</p>
 
       {ouverte && (
         <div className="album-fiche-fond" role="dialog" aria-label={ouverte.carte.nom} onClick={() => setOuverte(null)}>
