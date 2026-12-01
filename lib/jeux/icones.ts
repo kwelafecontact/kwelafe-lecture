@@ -40,7 +40,7 @@ export const ICO_JEU: Record<string, string> = {
 export const FAMILLES_3D: [string, string, string[]][] = [
   ["Fête et volcan", "Les grands moments de l'île", ["pete-petard-v3", "bouclier-volcan-v2"]],
   ["Saveurs péi", "Fruits, cari, canne, vanille et jardin", [
-    "koup-koup", "mariaz-la-vanille-v2", "koup-kann-v2", "zardin-pei", "koup-rougail-v2", "cascade-pei-v2",
+    "koup-koup", "mariaz-la-vanille-v2", "koup-kann-v2", "zardin-pei", "ferme-pei", "koup-rougail-v2", "cascade-pei-v2",
     "kass-koko-v2", "marche-des-jus-v2", "bichik-rush-v2",
   ]],
   ["La vie péi", "La route, la kaz, le cyclone", [
