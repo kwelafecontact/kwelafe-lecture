@@ -291,11 +291,11 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.94); composer.addPass(bloom);
 composer.addPass(new OutputPass());
-const smaa = new SMAAPass(); composer.addPass(smaa);
+const smaa = new SMAAPass(); composer.addPass(smaa); smaa.enabled = renderer.getPixelRatio() < 1.5;   // inutile en haute définition
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 let secousse = 0;
 const lueurLave = new THREE.DirectionalLight(0xffa060, 2.6); lueurLave.position.set(3, 12, 9); lueurLave.castShadow = true;
-lueurLave.shadow.mapSize.set(PETIT ? 1024 : 2048, PETIT ? 1024 : 2048); lueurLave.shadow.radius = 4; lueurLave.shadow.bias = -0.0008; lueurLave.shadow.normalBias = 0.02;
+lueurLave.shadow.mapSize.set(1024, 1024); lueurLave.shadow.radius = 4; lueurLave.shadow.bias = -0.0008; lueurLave.shadow.normalBias = 0.02;
 Object.assign(lueurLave.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); scene.add(lueurLave);
 const capteur = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), new THREE.ShadowMaterial({ opacity: 0.5, color: 0x200800 })); capteur.rotation.x = -Math.PI / 2; capteur.receiveShadow = true; scene.add(capteur);
 const lumLave = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xff6a1a, 0, 7, 1.6); scene.add(l); return l; });
@@ -1099,8 +1099,20 @@ let impactBulle = 0;
 const horloge = new THREE.Clock(); let ambiance = 0;
 const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x7ad0ff, transparent: true, opacity: 0.22, roughness: 0.1, emissive: 0x2a8aff, emissiveIntensity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
 bulle.visible = false; scene.add(bulle);
+// fluidité : la définition de l'image s'adapte seule à l'appareil (baisse vite si ça saccade, remonte doucement quand tout va bien)
+const RATIO_MAX = renderer.getPixelRatio(), RATIO_MIN = Math.min(RATIO_MAX, 0.8);
+const gouv = { r: RATIO_MAX, ema: 16.7, t: 0, stable: 0, attente: 0, baisses: 0 };
+function appliquerRatio(r) { gouv.r = r; renderer.setPixelRatio(r); composer.setPixelRatio(r); composer.setSize(W, H); smaa.enabled = r < 1.5; }
+function gouverner(brut) {
+  if (pause || document.hidden || brut > 0.5 || brut <= 0) return;
+  gouv.ema += (brut * 1000 - gouv.ema) * 0.06; gouv.t += brut; if (gouv.t < 2.5) return; gouv.t = 0; gouv.attente = Math.max(0, gouv.attente - 2.5);
+  if (gouv.ema > 23 && gouv.r > RATIO_MIN + 0.01) { appliquerRatio(Math.max(RATIO_MIN, gouv.r * 0.85)); gouv.baisses++; gouv.attente = Math.min(120, 20 * gouv.baisses); gouv.stable = 0; gouv.ema = 16.7; }
+  else if (gouv.ema < 18.5 && gouv.r < RATIO_MAX - 0.01) { gouv.stable += 2.5; if (gouv.stable >= 10 && gouv.attente <= 0) { appliquerRatio(Math.min(RATIO_MAX, gouv.r * 1.12)); gouv.stable = 0; gouv.ema = 16.7; } }
+  else gouv.stable = 0;
+}
 function boucle() {
-  let dt = pause ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
+  const brut = horloge.getDelta(); gouverner(brut);
+  let dt = pause ? 0 : Math.min(brut, 0.05);
   if (arret > 0) { arret -= dt; dt = 0; }   // hit stop KwFX : le coup se fige un instant
   matP.uniforms.echelle.value = matF.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
   const joue = etat === 'jeu' && !pause, fige = etat === 'fiche' || pause;
@@ -1257,7 +1269,7 @@ addEventListener('resize', resize); resize(); majVies(); majScore();
 
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { crier, voixBuf, blesser, foudreAuSol, majPhoto, briserAuSol, eclatsSol, lancerBombe, majPause, cratere, rochesFond, finDeNiveau, poserOlivine, helico, lancerHelico, get sauves() { return sauves; }, eclair, orage, lancerSismo, arreterSismo, tapper, get phase() { return phase; }, save, bombes, marcheurs, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, forcerBouclier: () => { charge = RECHARGE_BOUCLIER; activerBouclier(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get S() { return S; }, get vies() { return vies; }, get score() { return score; }, get coupees() { return coupees; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, oiseaux, lancerOiseau, get actx() { return actx; }, fx, get arret() { return arret; } };
+if (TEST) window.jeu = { gouv, appliquerRatio, smaa, crier, voixBuf, blesser, foudreAuSol, majPhoto, briserAuSol, eclatsSol, lancerBombe, majPause, cratere, rochesFond, finDeNiveau, poserOlivine, helico, lancerHelico, get sauves() { return sauves; }, eclair, orage, lancerSismo, arreterSismo, tapper, get phase() { return phase; }, save, bombes, marcheurs, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, forcerBouclier: () => { charge = RECHARGE_BOUCLIER; activerBouclier(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get S() { return S; }, get vies() { return vies; }, get score() { return score; }, get coupees() { return coupees; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, oiseaux, lancerOiseau, get actx() { return actx; }, fx, get arret() { return arret; } };
 </script>
 </body>
 </html>
