@@ -45,6 +45,9 @@ const POOL = [
   { id: 'pleins', icone: '✅', texte: n => `Faire partir ${n} cars pleins`, cibles: [4, 5, 6] },
   { id: 'pieces', icone: '🪙', texte: n => `Gagner ${n} pièces`, cibles: [40, 55, 70] },
   { id: 'niveaux', icone: '🏁', texte: n => `Réussir ${n} niveaux`, cibles: [2, 3] },
+  { id: 'sauves', icone: '🚑', texte: n => n > 1 ? `Sauver ${n} voyageurs en malaise` : 'Sauver un voyageur en malaise', cibles: [1, 2] },
+  { id: 'tickets', icone: '🎫', texte: n => `Faire acheter ${n} tickets`, cibles: [3, 4, 5] },
+  { id: 'voleurs', icone: '👮', texte: () => 'Faire arrêter un voleur', cibles: [1] },
   { id: 'voitures', icone: '🚗', texte: n => n > 1 ? `Faire partir ${n} voitures du quai` : 'Faire partir une voiture du quai', cibles: [1, 2] },
   { id: 'trois', icone: '⭐', texte: () => 'Réussir un niveau avec 3 étoiles', cibles: [1] },
 ];
@@ -86,7 +89,7 @@ function recompenseDefi() {
 function gagner(m, pos) {
   gare.pieces += m; gare.total += m; gainNiveau += m; ui.maj('pieces', gare.pieces); sauver();
   if (pos) flotte(`+${m} 🪙`, pos);
-  progres('pieces', m); majPop();
+  progres('pieces', m); majPop(); majGain();
 }
 function flotte(texte, pos) {
   const e = etiquette(texte, { fond: '#10204a', couleur: '#ffc928', largeur: 1.3, police: 58 });
@@ -430,11 +433,9 @@ function placerDecor() {
     }
   }
   // fond : flamboyants, kaz, cocotiers, montagnes
-  const f1 = flamboyantFleuri(0.8); f1.position.set(-5.4, 0, zBus() - 8); decor.add(f1); balancants.push(f1); // à gauche de la kaz créole
-  const f2 = flamboyantFleuri(0.7); f2.position.set(8.5, 0, zBus() - 5); decor.add(f2); balancants.push(f2);
-  const f3 = flamboyantFleuri(0.75); f3.position.set(-10, 0, zBus() - 5.5); f3.rotation.y = 1.7; decor.add(f3); balancants.push(f3); // deux flamboyants de plus, loin du car et de l'arrêt
-  const f4 = flamboyantFleuri(0.85); f4.position.set(15, 0, zBus() - 9); f4.rotation.y = 3.1; decor.add(f4); balancants.push(f4);
-  placerInsectes([f1, f2, f3, f4]);
+  plantesKw.forEach(p => { try { p.liberer(); } catch (e) { /* rien */ } }); plantesKw = [];
+  const arbres = [[-5.4, -8, 0.8, 0, 3], [8.5, -5, 0.7, 0, 11], [-10, -5.5, 0.75, 1.7, 5], [15, -9, 0.85, 3.1, 8]].map(([x, dz, e, r, g]) => flamboyantKw(x, zBus() + dz, e, r, g));
+  placerInsectes(arbres);
   const arret = arretBus(); arret.position.set(-4.2, 0, zBus() + 2.9); arret.scale.setScalar(0.8); decor.add(arret);
   etal = etalSamoussas(); etal.position.set(-4.4, 0, zBus() - 3.1); etal.scale.setScalar(1.1); decor.add(etal); // derrière l'abribus, de l'autre côté de la route
   anneauEtal = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -445,7 +446,8 @@ function placerDecor() {
   vendeurChoisi = null;
   const k = kaz({ mur: '#f6d06a', toit: '#b8352a', volets: '#2f8f5b' }); k.position.set(1, 0, zBus() - 8); k.scale.setScalar(0.9); decor.add(k);
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
-  for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) { const c = cocotier(6, 0.7); c.position.set(x, 0, z); decor.add(c); balancants.push(c); }
+  for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) cocotierKw(x, z);
+  placerNuit();
   const m = montagnes(260, 45, 3); m.position.set(0, -0.5, zBus() - 75); decor.add(m);
 }
 function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.25, 0, zBanc()); }
@@ -455,7 +457,7 @@ function versMonde(c, r) { return new THREE.Vector3((c - (COLS - 1) / 2) * CASE,
 // ---------- Génération du niveau ----------
 function lancerNiveau() {
   session++; agentOccupe = false; prochainAgent = 0; faim.reste = 8; vendeurChoisi = null;
-  PLACES_BANC = 5 + gare.banc; gainNiveau = 0; nouveauJour();
+  PLACES_BANC = 5 + gare.banc; gainNiveau = 0; nouveauJour(); resetEvenements();
   parasVolants.forEach(o => scene.remove(o.u)); parasVolants = [];
   voyageurs.forEach(v => scene.remove(v.obj)); banc.forEach(v => v && scene.remove(v.obj));
   if (karActuel) scene.remove(karActuel.obj);
@@ -516,7 +518,7 @@ function lancerNiveau() {
     restants[v] -= capacite; moyenne[v] += 1.2;
     fileKars.push({ ville: v, capacite, duree: dureeStation(capacite) });
   }
-  ui.maj('niveau', niveau); majCompteur();
+  ui.maj('niveau', niveau); majCompteur(); majGain();
   HORLOGE.min = 7 * 60 + 30;
   karActuel = null;
   arriveeKar();
@@ -543,6 +545,7 @@ async function arriveeVoiture() {
   await anime(1.0, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
   if (sid !== session || voitureQuai !== v) return;
   v.gare = true;
+  demarrerMusique(v, sid);
   son.klaxon(); son.erreur();
   ui.bulle('Une voiture est garée à la place du car ! Appelle l’agent', '#ff8c1a');
   majBoutonAgent();
@@ -579,7 +582,7 @@ async function arriveeKar() {
   obj.userData.porte(0);
   const invite = etiquette('Touche pour partir', { fond: '#2fae55', largeur: 2.6, police: 54 });
   invite.position.set(0, 3.55, 0); invite.rotation.x = -0.75; invite.visible = false; obj.add(invite);
-  scene.add(obj);
+  scene.add(obj); ajouterPhares(obj);
   const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, pretDepart: false, invite, reste: info.duree || dureeStation(info.capacite) };
   majCompteur(); majBoutonAgent();
   son.moteur();
@@ -589,6 +592,7 @@ async function arriveeKar() {
   await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
   if (sid !== session) return;
   k.pret = true;
+  descendre(k, sid);
   indiceBanc(k);
   verifierBlocage();
 }
@@ -729,22 +733,30 @@ async function appelerAgent() {
   agentOccupe = false; majBoutonAgent();
 }
 const css = document.createElement('style');
-css.textContent = `.kp-agent{position:fixed;left:calc(env(safe-area-inset-left,0px) + 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);z-index:15;border:2px solid #ffc928;background:rgba(16,32,74,.92);color:#fff;font:800 16px Nunito,sans-serif;padding:12px 18px;min-height:48px;border-radius:999px;touch-action:manipulation;cursor:pointer}
+css.textContent = `#kp-actions{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:15;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 40px);gap:6px}
+.kp-agent{border:2px solid #ffc928;background:rgba(16,32,74,.92);color:#fff;font:800 14px Nunito,sans-serif;padding:9px 12px;min-height:44px;border-radius:999px;touch-action:manipulation;cursor:pointer}
 .kp-agent[disabled]{opacity:.55;cursor:default}.kp-agent.alerte{border-color:#ff5a3c;animation:kp-puls .7s infinite alternate}
 @keyframes kp-puls{from{box-shadow:0 0 0 0 rgba(255,90,60,.7)}to{box-shadow:0 0 18px 6px rgba(255,90,60,.85)}}`;
 document.head.appendChild(css);
-const boutonAgent = document.createElement('button');
-boutonAgent.className = 'kp-agent zone-interactive'; boutonAgent.type = 'button';
-boutonAgent.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); appelerAgent(); }, { passive: false });
-boutonAgent.addEventListener('click', appelerAgent);
-boutonAgent.addEventListener('pointerdown', e => e.stopPropagation());
-document.body.appendChild(boutonAgent);
+const barreActions = document.createElement('div'); barreActions.id = 'kp-actions'; document.body.appendChild(barreActions);
+function creerBouton(fn) {
+  const b = document.createElement('button'); b.className = 'kp-agent zone-interactive'; b.type = 'button';
+  b.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+  b.addEventListener('click', fn);
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  barreActions.appendChild(b); return b;
+}
+const boutonAgent = creerBouton(() => appelerAgent());
+const boutonAmbu = creerBouton(() => appelerAmbulance());
+const boutonControle = creerBouton(() => appelerControle());
+const boutonPolice = creerBouton(() => appelerPolice());
 function majBoutonAgent() {
   const reste = Math.ceil((prochainAgent - Date.now()) / 1000);
   const attente = reste > 0 || agentOccupe;
   boutonAgent.disabled = attente;
-  boutonAgent.textContent = attente ? (reste > 0 ? `Agent dans ${reste} s` : 'L’agent arrive…') : '🛡️ Appeler l’agent';
+  boutonAgent.textContent = attente ? (reste > 0 ? `Agent ${reste} s` : 'L’agent arrive…') : '🛡️ Agent';
   boutonAgent.classList.toggle('alerte', !!((karActuel && karActuel.bloque) || (voitureQuai && voitureQuai.gare)) && !attente);
+  majAutresBoutons();
 }
 setInterval(majBoutonAgent, 250);
 
@@ -806,7 +818,7 @@ function majVent(dt) {
     if (vent.reste <= 0) { if (meteo.etat === 'soleil') vent.reste = 5; else lancerRafale(); }
   }
   vent.v += (cible - vent.v) * Math.min(1, dt * (cible > vent.v ? 1.8 : 0.8));
-  const ic = vent.duree > 0 ? '💨' : meteo.icone;
+  const ic = nuit.niveau > 0.5 ? '🌙' : vent.duree > 0 ? '💨' : meteo.icone;
   if (ic !== vent.icone) { vent.icone = ic; ui.maj('meteo', ic); }
 }
 // feuilles : vertes, jaunies, quelques pétales de flamboyant, emportées vers la droite
@@ -979,9 +991,10 @@ styleD.textContent = `.k-stat{min-width:62px;padding:3px 9px 4px;border-radius:1
 #kar-pop .sh button.non{background:rgba(255,255,255,.22);color:#fff}
 #kar-pop .sh u{text-decoration:none;color:#7dff9a;font-size:12px}
 @media (max-width:559px){
-#kar-dock{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);right:10px;flex-direction:row}
-#kar-pop{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 140px);right:10px;width:min(330px, calc(100vw - 20px));max-height:56vh}
-.kp-agent{bottom:calc(env(safe-area-inset-bottom, 0px) + 84px)}}`;
+#kar-dock{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 142px);right:10px;flex-direction:row}
+#kar-pop{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 198px);right:10px;width:min(330px, calc(100vw - 20px));max-height:56vh}
+#kp-actions{left:6px;right:6px;max-width:none;flex-wrap:nowrap;justify-content:center;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);gap:5px}.kp-agent{font-size:12px;padding:8px 8px;min-height:42px;white-space:nowrap}
+.k-stats{gap:6px;padding:0 6px}.k-stat{min-width:0;padding:5px 9px 6px}.k-stat small{font-size:11px}.k-stat b{font-size:19px}}`;
 document.head.appendChild(styleD);
 const dock = document.createElement('div'); dock.id = 'kar-dock';
 const pop = document.createElement('div'); pop.id = 'kar-pop';
@@ -1049,9 +1062,9 @@ function placerInsectes(arbres) {
     insectes = M.creer(null, { THREE, scene, qualite, echelle: 0.012 });
     const pos = a => [a.position.x, a.position.y, a.position.z];
     arbres.forEach((a, i) => {
-      const [x, , z] = pos(a), h = 3.1 * a.scale.x;
+      const [x, , z] = pos(a), h = a.userData.hf || 3.1 * (a.userData.sx || a.scale.x);
       insectes.creer('papillon', { taille: 3, variante: ['phorbanta', 'monarque', 'citron', 'azur'][i % 4], sexe: i % 2 ? 'f' : 'm', graine: 7 + i, position: [x + 1, h, z + 2], zone: { centre: [x, h - 0.3, z + 1.2], rayon: 3.4 } });
-      insectes.creer('abeille', { taille: 3, graine: 21 + i, position: [x - 0.6, h, z + 0.8], fleurs: [[x + 0.9 * a.scale.x, h, z + 0.6], [x - 0.8 * a.scale.x, h + 0.1, z - 0.2], [x + 0.2, h + 0.2, z + 1.1 * a.scale.x]], zone: { centre: [x, h, z + 0.6], rayon: 2.4 } });
+      insectes.creer('abeille', { taille: 3, graine: 21 + i, position: [x - 0.6, h, z + 0.8], fleurs: [[x + 0.9 * (a.userData.sx || a.scale.x), h, z + 0.6], [x - 0.8 * (a.userData.sx || a.scale.x), h + 0.1, z - 0.2], [x + 0.2, h + 0.2, z + 1.1 * (a.userData.sx || a.scale.x)]], zone: { centre: [x, h, z + 0.6], rayon: 2.4 } });
     });
     const a0 = arbres[0], [x0, , z0] = pos(a0);
     insectes.creer('guepe', { taille: 2.6, graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
@@ -1094,15 +1107,17 @@ function majFaim(dt) {
   if (fini) return;
   faim.reste -= dt;
   if (faim.reste > 0) return;
-  faim.reste = 9 + Math.random() * 7;
-  if (voyageurs.filter(x => x.faim).length >= (niveau < 2 ? 1 : niveau < 6 ? 2 : 3)) return;
-  const dispo = voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && !x.faim && cellules[x.r * COLS + x.c] === x);
+  const chaud = meteo.etat === 'soleil' && meteo.niveau < 0.25 && nuit.niveau < 0.3; // fort soleil : on a très soif
+  faim.reste = (9 + Math.random() * 7) * (chaud ? 0.55 : 1);
+  if (voyageurs.filter(x => x.faim).length >= (niveau < 2 ? 1 : niveau < 6 ? 2 : 3) + (chaud ? 1 : 0)) return;
+  const dispo = voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && !x.faim && !x.occupe && cellules[x.r * COLS + x.c] === x);
   if (!dispo.length) return;
   const v = dispo[Math.floor(Math.random() * dispo.length)];
-  const pSoif = meteo.etat === 'soleil' ? 0.7 : meteo.etat === 'pluie' ? 0.25 : 0.5; // il fait chaud : on a plus soif
+  const pSoif = chaud ? 0.88 : meteo.etat === 'soleil' ? 0.7 : meteo.etat === 'pluie' ? 0.25 : 0.5; // il fait chaud : on a plus soif
   const type = Math.random() < pSoif ? 'eau' : 'samoussa';
   v.faim = true; v.besoin = type; v.signeFaim = bulleBesoin(type); v.obj.add(v.signeFaim); v.signeFaim.userData.voyageur = v;
   son.clic();
+  if (chaud && !faim.explique.chaud) { faim.explique.chaud = true; ui.bulle('Il fait très chaud : les voyageurs ont soif', '#ffb347'); }
   if (!faim.explique[type]) { faim.explique[type] = true; ui.bulle(type === 'eau' ? 'Un voyageur a soif ! Touche le vendeur de boissons, puis lui' : 'Un voyageur a faim ! Touche le vendeur de samoussas, puis lui', '#ffc928'); }
 }
 function toucherVendeur(type) {
@@ -1178,6 +1193,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (hit.object.userData.vendeur) { toucherVendeur(hit.object.userData.vendeur); return; }
   const p = hit.object.userData.voyageur;
   if (!p) return;
+  if (p.occupe) { son.erreur(); ui.bulle(p.malaise ? 'Il faut appeler l’ambulance !' : 'Il est occupé pour l’instant', '#ffc928'); return; }
   if (p.assis) { // voyageur assis sur un banc : on le touche pour qu'il rejoigne la file du car
     if (!peutEmbarquer(p.ville)) {
       son.erreur(); ui.bulle(karActuel && karActuel.pret ? (karActuel.ville === p.ville ? 'Le car est plein' : 'Ce n’est pas mon car') : 'Mon car n’est pas encore là', '#ffc928');
@@ -1231,14 +1247,15 @@ async function victoire() {
   if (fini) return; fini = true;
   son.victoire();
   monde.particules.confettis(new THREE.Vector3(0, 2.5, zBanc()), 90);
-  const etoiles = bancMax <= 2 ? 3 : bancMax <= 4 ? 2 : 1;
+  const cible = cibleNiveau(), etoiles = gainNiveau >= cible * 1.6 ? 3 : gainNiveau >= cible ? 2 : 1; // le but : faire un maximum d’argent
+  const record = gainNiveau > (gare.meilleur || 0); if (record) { gare.meilleur = gainNiveau; sauver(); }
   niveau++; stock.ecrire('kar-niveau', niveau);
   gagner(10 * etoiles); progres('niveaux'); if (etoiles === 3) progres('trois');
   nouveauJour();
   const defi = gare.jour.defis.find(d => !d.fait), restant = gare.jour.defis.filter(d => !d.fait).length;
   const P = POOL.find(x => defi && x.id === defi.id);
   await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles,
-    texte: `Les cars jaunes roulent vers toute l’île. Tu as gagné ${gainNiveau} pièces dans ce niveau : ${gare.pieces} pièces en tout.`,
+    texte: `Les cars jaunes roulent vers toute l’île. Tu as gagné ${gainNiveau} pièces dans ce niveau (objectif ${cible}) : ${gare.pieces} pièces en tout.${record ? ' Nouveau record !' : ''}`,
     info: P ? `🎯 Objectif du jour : ${P.texte(defi.cible)} (${defi.val} sur ${defi.cible}). Encore ${restant} à réussir pour ouvrir le coffre du jour.` : `🌋 Les trois objectifs du jour sont réussis, bravo ! Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}.`,
     boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
   lancerNiveau();
@@ -1250,12 +1267,403 @@ async function defaite() {
   lancerNiveau();
 }
 
+// =====================================================================================================
+// Gare de nuit : flamboyants KwFX, billetterie, contrôleurs, ambulance, voleur et police, argent par niveau
+// =====================================================================================================
+let flore = null, plantesKw = [];
+const tempo = new Set(); // objets temporaires de la scène (ambulance, contrôleurs, voleur…) : retirés à chaque niveau
+const ajt = o => { scene.add(o); tempo.add(o); return o; };
+const ret = o => { scene.remove(o); tempo.delete(o); };
+const cibleNiveau = () => 30 + niveau * 10;
+function majGain() { ui.maj('gain', `${gainNiveau}/${cibleNiveau()}`); }
+function perdre(m, pos) {
+  const r = Math.min(m, gare.pieces); gare.pieces -= r; gainNiveau = Math.max(0, gainNiveau - m);
+  ui.maj('pieces', gare.pieces); sauver(); majGain(); majPop(); if (pos && r) flotte(`-${r} 🪙`, pos);
+}
+function pastille(pos, texte, fond, dy = 1.9) {
+  const e = etiquette(texte, { fond, couleur: '#fff', largeur: 1.5, police: 54 });
+  e.position.copy(pos).setY(dy); e.rotation.x = -0.75; ajt(e);
+  anime(1.0, t => { e.position.y = dy + t * 0.5; }, ease.lin).then(() => ret(e));
+}
+function marque(obj, texte, fond, y, largeur = 1.6) {
+  const e = etiquette(texte, { fond, couleur: '#fff', largeur, police: 52 }); e.position.set(0, y, 0); e.rotation.x = -0.75; obj.add(e); return e;
+}
+
+// ---------- Flamboyants et cocotiers de KwFX ----------
+function planteKw(id, x, z, ech, rot, graine) {
+  const M = window.KwFX_FLORE3D; if (!M) return null;
+  try {
+    if (!flore) flore = M.creer(null, { THREE, scene, qualite });
+    const p = flore.creer(id, { graine, fleurs: id === 'flamboyant', fruits: false, position: [x, 0, z], rotation: rot, echelle: ech });
+    decor.add(p.objet); plantesKw.push(p); return p.objet;
+  } catch (e) { return null; }
+}
+function flamboyantKw(x, z, e, rot, graine) {
+  const o = planteKw('flamboyant', x, z, e * 0.42, rot, graine);
+  if (o) { o.userData.hf = 3.4 * e; o.userData.sx = e; return o; }
+  const f = flamboyantFleuri(e); f.position.set(x, 0, z); f.rotation.y = rot; decor.add(f); balancants.push(f); return f;
+}
+function cocotierKw(x, z) {
+  if (planteKw('cocotier', x, z, 0.42, x * 0.7, Math.round(x + 20))) return;
+  const c = cocotier(6, 0.7); c.position.set(x, 0, z); decor.add(c); balancants.push(c);
+}
+monde.chaque(dt => { if (flore && dt > 0) { flore.vent(0.12 + meteo.niveau * 0.7 + vent.v * 2); flore.maj(Math.min(dt, 0.05)); } });
+
+// ---------- Lampadaires, billetterie, phares ----------
+let lampes = [];
+function lampadaire(x, z, avecLumiere) {
+  const g = new THREE.Group(), sens = z < zBus() ? 1 : -1, metal = Std({ color: 0x2c3138, metalness: 0.6, roughness: 0.5 });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.6, 8), metal); pot.position.y = 1.8; g.add(pot);
+  g.add(boite(0.1, 0.08, 0.95, metal, 0, 3.62, sens * 0.42));
+  g.add(boite(0.3, 0.05, 0.44, metal, 0, 3.68, sens * 0.88));
+  const mat = Std({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 0.1, roughness: 0.4 });
+  const bulbe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), mat); bulbe.scale.set(1, 0.7, 1.4); bulbe.position.set(0, 3.55, sens * 0.88); g.add(bulbe);
+  g.position.set(x, 0, z); decor.add(ombrer(g, true, false));
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(2.3, 32), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.rotation.x = -Math.PI / 2; halo.position.set(x, 0.04, z + sens * 0.88); decor.add(halo);
+  let lumiere = null;
+  if (avecLumiere) { lumiere = new THREE.PointLight(0xffd9a0, 0, 13, 1.4); lumiere.position.set(x, 3.4, z + sens * 0.88); decor.add(lumiere); }
+  return { mat, min: 0.1, k: 2.6, halo, lumiere };
+}
+/** Billetterie : kiosque bleu avec guichet, vendeur et enseigne qui s'allume la nuit */
+function billetterie() {
+  const g = new THREE.Group();
+  const bleu = Std({ color: 0x1e5fa8, roughness: 0.6 }), blanc = Std({ color: 0xf4f1e8, roughness: 0.7 }), bois = Std({ color: 0x8a5a30, roughness: 0.8 });
+  g.add(boite(0.12, 1.4, 1.05, bleu, -0.93, 0.7, 0)); g.add(boite(0.12, 1.4, 1.05, bleu, 0.93, 0.7, 0));
+  g.add(boite(1.9, 1.4, 0.1, bleu, 0, 0.7, -0.48)); g.add(boite(1.9, 0.82, 0.1, bleu, 0, 0.41, 0.48));
+  g.add(boite(2.15, 0.12, 1.3, blanc, 0, 1.47, 0.02));
+  g.add(boite(1.5, 0.07, 0.4, bois, 0, 0.84, 0.66));
+  const vend = personnage(0x1e5fa8, false); vend.position.set(0, 0, -0.05); g.add(vend);
+  const enseigne = toile(256, 80, (c, w, h) => { c.fillStyle = '#ffc400'; c.fillRect(0, 0, w, h); c.strokeStyle = '#10204a'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#10204a'; c.font = '900 44px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎫 BILLETS', w / 2, h / 2 + 3); });
+  const mat = Std({ map: enseigne, emissive: 0xffffff, emissiveMap: enseigne, emissiveIntensity: 0.05 });
+  const pan = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.53), mat); pan.position.set(0, 1.86, 0.5); g.add(pan);
+  g.add(boite(0.05, 0.4, 0.05, bleu, -0.7, 1.7, 0.5)); g.add(boite(0.05, 0.4, 0.05, bleu, 0.7, 1.7, 0.5));
+  lampes.push({ mat, min: 0.05, k: 0.95 });
+  return ombrer(g);
+}
+function placerNuit() {
+  lampes = [];
+  const z0 = zBus() - 1.95, z1 = zBanc() + 0.2;
+  [[-9.5, z0, 1], [9.5, z0, 1], [-15, z0, 0], [15, z0, 0], [-7, z1, 1], [7, z1, 1]].forEach(([x, z, l]) => lampes.push(lampadaire(x, z, !!l)));
+  const b = billetterie(); b.position.set(5.4, 0, zBus() + 2.9); b.scale.setScalar(0.88); decor.add(b);
+}
+const bussPhares = [];
+function ajouterPhares(obj) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const z of [-0.38, 0.38]) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.8, 5.2, 18, 1, true), mat);
+    c.rotation.z = Math.PI / 2; c.position.set(2.4 + 2.6, 0.62, z); c.renderOrder = 3; obj.add(c);
+  }
+  obj.userData.faisceaux = mat; bussPhares.push(obj);
+}
+
+// ---------- La nuit tombe de temps en temps ----------
+const nuit = { niveau: 0, cible: 0, reste: 70 + Math.random() * 35 };
+const SOLEIL_JOUR = monde.soleil.color.clone(), SOLEIL_NUIT = new THREE.Color(0x6f86d8), BROUILLARD_NUIT = new THREE.Color(0x0a1230);
+monde.chaque(dt => {
+  if (!(dt > 0)) return; dt = Math.min(dt, 0.1);
+  if (!fini && !ui.voile.classList.contains('ouvert') && popActif !== 'boutique') {
+    nuit.reste -= dt;
+    if (nuit.reste <= 0) {
+      nuit.cible = nuit.cible ? 0 : 1; nuit.reste = nuit.cible ? 40 + Math.random() * 25 : 85 + Math.random() * 40;
+      ui.bulle(nuit.cible ? 'La nuit tombe : les lampadaires s’allument et le car allume ses phares' : 'Le jour se lève', nuit.cible ? '#9fb4ff' : '#ffc928');
+    }
+  }
+  nuit.niveau += (nuit.cible - nuit.niveau) * Math.min(1, dt * 0.45);
+  const n = nuit.niveau;
+  monde.soleil.intensity *= 1 - 0.9 * n; monde.soleil.color.copy(SOLEIL_JOUR).lerp(SOLEIL_NUIT, n);
+  monde.contour.intensity *= 1 - 0.6 * n;
+  scene.environmentIntensity *= 1 - 0.78 * n;
+  if (scene.fog) { scene.fog.color.lerp(BROUILLARD_NUIT, n * 0.92); }
+  if (monde.ciel) { const u = monde.ciel.material.uniforms; u.rayleigh.value *= 1 - 0.95 * n; u.mieCoefficient.value *= 1 - 0.9 * n; }
+  sol.material.color.multiplyScalar(1 - 0.35 * n);
+  for (const l of lampes) {
+    l.mat.emissiveIntensity = l.min + l.k * n;
+    if (l.halo) l.halo.material.opacity = 0.3 * n;
+    if (l.lumiere) l.lumiere.intensity = 28 * n;
+  }
+  for (let i = bussPhares.length - 1; i >= 0; i--) { const o = bussPhares[i]; if (!o.parent) { bussPhares.splice(i, 1); continue; } o.userData.faisceaux.opacity = 0.2 * n; }
+});
+
+// ---------- Contrôleurs : ils vérifient les tickets du quai, les fraudeurs vont à la billetterie ----------
+const ctl = { occupe: false, prochain: 0, service: 0, agents: [] };
+function creerControleur() {
+  const g = creerAgent();
+  g.traverse(m => { if (m.material && m.material.emissive && m.material.emissive.getHex() === 0x3a4200) { m.material = m.material.clone(); m.material.color.set(0x2f8fe0); m.material.emissive.set(0x0a2a4a); } });
+  return g;
+}
+async function acheterTicket(p, sid) {
+  p.occupe = true;
+  const o = p.obj, depart = o.position.clone();
+  const pan = marque(o, 'Sans ticket', '#e8402a', 1.55, 1.5);
+  const guichet = new THREE.Vector3(5.4 + (Math.random() - 0.5) * 0.6, 0, zBus() + 2.9 + 1.15);
+  o.userData.hop = true;
+  await marcher(p, [guichet]);
+  if (sid !== session) return;
+  o.rotation.y = Math.PI; await attendre(0.5);
+  if (sid !== session) return;
+  son.succes(); gagner(8, o.position); progres('tickets'); o.remove(pan);
+  p.ticket = true; if (o.userData.ticket) o.userData.ticket.visible = true;
+  pastille(o.position, '🎫 Billet acheté', '#2fae55');
+  await attendre(0.35);
+  await marcher(p, [depart]);
+  if (sid !== session) return;
+  o.position.y = depart.y; p.occupe = false;
+}
+async function appelerControle() {
+  if (ctl.occupe || Date.now() < ctl.prochain || fini) return;
+  ctl.occupe = true; ctl.prochain = Date.now() + 24000; majAutresBoutons(); son.clic();
+  const sid = session, zc = zBus() + 1.35;
+  if (!ctl.agents.length) {
+    ctl.agents = [-1, 1].map(s => { const o = creerControleur(); o.position.set(s * 12, 0, zc); ajt(o); marque(o, 'Contrôle', '#2f8fe0', 1.75, 1.3); return { obj: o, s }; });
+    ui.bulle('Les contrôleurs arrivent sur le quai', '#7ec8ff');
+    await Promise.all(ctl.agents.map(a => marcher(a, [new THREE.Vector3(a.s * 4.6, 0, zc)])));
+    if (sid !== session) return;
+    ctl.agents.forEach(a => { a.obj.rotation.y = 0; });
+  }
+  const liste = [...voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && cellules[x.r * COLS + x.c] === x), ...banc.filter(p => p && p.assis)];
+  let fraude = 0;
+  for (let i = 0; i < liste.length; i++) {
+    const p = liste[i]; if (p.monte || p.expulse || p.occupe) continue;
+    if (p.ticket) pastille(p.obj.position, '✔', '#2fae55', 1.8);
+    else { pastille(p.obj.position, '✖ Sans ticket', '#e8402a', 1.8); fraude++; acheterTicket(p, sid); }
+    if (i % 3 === 2) { son.clic(); await attendre(0.16); if (sid !== session) return; }
+  }
+  ui.bulle(fraude ? `${fraude} voyageur${fraude > 1 ? 's' : ''} sans ticket : direction la billetterie !` : 'Tous les tickets sont en règle', fraude ? '#ffb347' : '#7dff9a');
+  ctl.service = Date.now() + 24000; ctl.occupe = false; majAutresBoutons();
+  await attendre(24.3);
+  if (sid !== session || Date.now() < ctl.service - 100 || !ctl.agents.length) return;
+  const ags = ctl.agents; ctl.agents = [];
+  await Promise.all(ags.map(a => marcher(a, [new THREE.Vector3(a.s * 13, 0, zc)])));
+  ags.forEach(a => ret(a.obj));
+}
+/** quand un car arrive, quelques voyageurs descendent : les contrôleurs, s'ils sont là, vérifient leur ticket et donnent des amendes */
+async function descendre(k, sid) {
+  const n = 1 + Math.floor(Math.random() * 3), couleurs = [0xc0392b, 0x2980b9, 0x8e44ad, 0x16a085, 0xd35400, 0xe0a82e];
+  for (let i = 0; i < n; i++) {
+    if (sid !== session || karActuel !== k) return;
+    descendre1(i, sid, couleurs[Math.floor(Math.random() * couleurs.length)]);
+    await attendre(0.8);
+  }
+}
+async function descendre1(i, sid, couleur) {
+  const o = personnage(couleur, Math.random() < 0.3), d = { obj: o }, fraude = Math.random() < 0.45;
+  const valise = boite(0.22, 0.3, 0.12, Std({ color: 0x5a3a22 }), 0.28, 0.2, 0.05); o.add(valise);
+  o.position.set(1.6, 0, zBus() + 0.6); o.scale.setScalar(0.01); ajt(o);
+  anime(0.25, t => o.scale.setScalar(Math.max(0.01, t)), ease.douce);
+  await marcher(d, [new THREE.Vector3(1.8, 0, zBus() + 1.4), new THREE.Vector3(3.2 + i * 0.45, 0, zBus() + 1.4)]);
+  if (sid !== session) return;
+  if (ctl.agents.length && Date.now() < ctl.service + 3000) {
+    await attendre(0.3);
+    if (fraude) { son.erreur(); pastille(o.position, '✖ Amende !', '#e8402a'); gagner(12, o.position); ui.bulle('Un voyageur descendu sans ticket reçoit une amende', '#ffb347'); }
+    else pastille(o.position, '✔', '#2fae55');
+    await attendre(0.5);
+  } else if (fraude && !faim.explique.fraude) { faim.explique.fraude = true; ui.bulle('Un voyageur est descendu sans ticket : appelle les contrôleurs', '#ffb347'); }
+  await marcher(d, [new THREE.Vector3(13, 0, zBus() + 1.4)]);
+  ret(o);
+}
+
+// ---------- Malaise et ambulance ----------
+const mal = { reste: 30, actif: null, occupe: false, prochain: 0 };
+function ambulance3D() {
+  const g = new THREE.Group(), blanc = Std({ color: 0xf6f6f2, roughness: 0.45 }), rouge = Std({ color: 0xd32f2f, roughness: 0.5 }), noir = Std({ color: 0x1b1b1b, roughness: 0.7 });
+  g.add(boite(3.0, 1.45, 1.05, blanc, -0.35, 0.95, 0)); g.add(boite(1.1, 0.95, 1.03, blanc, 1.7, 0.72, 0));
+  g.add(boite(0.05, 0.4, 0.95, Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 }), 2.27, 0.95, 0));
+  g.add(boite(3.0, 0.16, 1.07, rouge, -0.35, 0.62, 0));
+  for (const s of [-1, 1]) { g.add(boite(0.55, 0.14, 0.02, rouge, -0.4, 1.2, s * 0.53)); g.add(boite(0.14, 0.55, 0.02, rouge, -0.4, 1.2, s * 0.53)); }
+  const m1 = Std({ color: 0x2a6bff, emissive: 0x2a6bff, emissiveIntensity: 1.4 }), m2 = Std({ color: 0xff3030, emissive: 0xff3030, emissiveIntensity: 1.4 });
+  g.add(boite(0.3, 0.14, 0.4, m1, -0.3, 1.75, -0.28)); g.add(boite(0.3, 0.14, 0.4, m2, -0.3, 1.75, 0.28));
+  g.userData.sirene = [m1, m2];
+  for (const z of [-0.35, 0.35]) { const ph = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), Std({ color: 0xfff3b0, emissive: 0xffe28a, emissiveIntensity: 1 })); ph.position.set(2.27, 0.6, z); g.add(ph); }
+  g.userData.roues = [];
+  for (const x of [-1.2, 1.5]) for (const z of [-0.5, 0.5]) {
+    const geo = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14); geo.rotateX(Math.PI / 2);
+    const r = new THREE.Mesh(geo, noir); r.position.set(x, 0.3, z); r.userData.rayon = 0.3; g.add(r); g.userData.roues.push(r);
+  }
+  g.scale.setScalar(1.05);
+  return ombrer(g, true, false);
+}
+function declencherMalaise() {
+  const l = [...voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && !x.occupe && !x.faim && cellules[x.r * COLS + x.c] === x), ...banc.filter(p => p && p.assis && !p.occupe)];
+  if (!l.length) return;
+  const p = l[Math.floor(Math.random() * l.length)];
+  p.occupe = true; p.malaise = { reste: 26, sec: 26, sign: null }; mal.actif = p;
+  anime(0.4, t => { p.obj.rotation.z = 1.45 * t; p.obj.position.y = 0.05 + 0.17 * t; }, ease.douce);
+  son.erreur(); ui.bulle('Un voyageur fait un malaise ! Appelle l’ambulance 🚑', '#ff5a3c');
+  majAutresBoutons();
+}
+function signeMalaise(p) {
+  const m = p.malaise; if (m.sign) ret(m.sign);
+  const e = etiquette(`🚑 ${m.sec}`, { fond: '#e8402a', couleur: '#fff', largeur: 1.5, police: 58 });
+  e.position.copy(p.obj.position).add(new THREE.Vector3(-0.4, 1.35, 0)); e.rotation.x = -0.75; ajt(e); m.sign = e;
+}
+function perdreMalade(p) {
+  const m = p.malaise; if (m && m.sign) ret(m.sign);
+  p.malaise = null; mal.actif = null;
+  son.erreur(); ui.bulle('Le voyageur est emmené à l’hôpital…', '#ff5a3c'); perdre(10, p.obj.position);
+  p.expulse = true;
+  const bi = banc.indexOf(p); if (bi >= 0) banc[bi] = null; else if (cellules[p.r * COLS + p.c] === p) cellules[p.r * COLS + p.c] = null;
+  anime(0.5, t => p.obj.scale.setScalar(Math.max(0.01, 1 - t))).then(() => scene.remove(p.obj));
+  if (karActuel) verifierDepart(karActuel); verifierBlocage(); majAutresBoutons();
+}
+async function appelerAmbulance() {
+  if (mal.occupe || fini || Date.now() < mal.prochain) return;
+  const p = mal.actif;
+  if (!p) { ui.bulle('Personne n’a de malaise pour l’instant', '#ffc928'); return; }
+  mal.occupe = true; mal.prochain = Date.now() + 12000; majAutresBoutons();
+  const sid = session, amb = ambulance3D(), px = p.obj.position.x;
+  const xs = Math.abs(px) < 3.4 ? (px < 0 ? -3.6 : 3.6) : Math.max(-9, Math.min(9, px));
+  amb.position.set(-30, 0, zBus() - 1.15); ajt(amb); son.moteur(); son.klaxon();
+  await anime(1.5, t => { rouler(amb, -30 + (xs + 30) * t); }, ease.sortie);
+  if (sid !== session) return;
+  const medecins = [0, 1].map(i => {
+    const o = personnage(0xf4f4f4, false); o.add(boite(0.16, 0.16, 0.02, Std({ color: 0xd32f2f }), 0, 0.5, -0.19));
+    o.position.set(xs + (i ? 0.5 : -0.3), 0, zBus() - 0.55); ajt(o); return { obj: o };
+  });
+  if (mal.actif === p && p.malaise) {
+    p.malaise.soin = true;
+    const c = p.obj.position;
+    await Promise.all(medecins.map((m, i) => marcher(m, [new THREE.Vector3(c.x + (i ? 0.6 : -1.0), 0, c.z + 0.1)])));
+    if (sid !== session) return;
+    son.pop(); monde.particules.jet(c.clone().setY(0.6), 0x7dff9a, { n: 14, vitesse: 2, vie: 0.7, eclat: 2 });
+    await attendre(0.8);
+    if (sid !== session) return;
+    const yBase = banc.includes(p) ? HAUTEUR_ASSIS : 0;
+    await anime(0.4, t => { p.obj.rotation.z = 1.45 * (1 - t); p.obj.position.y = 0.22 + (yBase - 0.22) * t; }, ease.douce);
+    if (p.malaise.sign) ret(p.malaise.sign);
+    p.malaise = null; p.occupe = false; mal.actif = null; mal.reste = 30 + Math.random() * 25;
+    son.succes(); gagner(20, p.obj.position); progres('sauves'); ui.bulle('Voyageur sauvé ! +20 🪙', '#7dff9a');
+  }
+  await Promise.all(medecins.map(m => marcher(m, [new THREE.Vector3(xs + 0.3, 0, zBus() - 0.7)])));
+  medecins.forEach(m => ret(m.obj));
+  son.moteur(); await anime(1.3, t => { rouler(amb, xs + t * 36); }, ease.entree);
+  ret(amb); mal.occupe = false; majAutresBoutons();
+}
+
+// ---------- Voiture avec musique, voleur au bandana et police ----------
+const vol = { thief: null, police: null, prochain: 0 };
+function voleur3D() {
+  const g = personnage(0x25252b, false);
+  g.add(boite(0.3, 0.1, 0.2, Std({ color: 0xc0392b, roughness: 0.7 }), 0, 0.82, 0.04)); // bandana sur le visage
+  g.add(boite(0.34, 0.07, 0.34, Std({ color: 0x15151a }), 0, 1.0, 0));                  // bonnet noir
+  g.scale.setScalar(1.08);
+  return g;
+}
+function creerPolicier() {
+  const g = personnage(0x1d3f9f, false);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.1, 16), Std({ color: 0x10204a })); cap.position.y = 1.0; g.add(cap);
+  g.add(boite(0.2, 0.03, 0.12, Std({ color: 0x10204a }), 0, 0.97, 0.17));
+  g.add(boite(0.1, 0.06, 0.1, Std({ color: 0x2a6bff, emissive: 0x2a6bff, emissiveIntensity: 1.6 }), 0, 1.08, 0));
+  g.add(boite(0.06, 0.06, 0.02, Std({ color: 0xffc928 }), 0.12, 0.62, 0.17));
+  g.scale.setScalar(1.12);
+  return g;
+}
+function demarrerMusique(v, sid) {
+  const melodie = [0, 2, 4, 2, 0, 3, 5, 3, 1, 3, 5, 6]; let i = 0;
+  v.musique = setInterval(() => {
+    if (sid !== session || voitureQuai !== v || !v.gare || fini) { clearInterval(v.musique); return; }
+    son.combo(melodie[i++ % melodie.length]);
+    if (i % 4 === 0) pastille(v.obj.position, '♪', '#7b3fd0', 1.9);
+  }, 320);
+  if (niveau >= 2 && Math.random() < 0.45) lancerVoleur(v, sid);
+}
+async function lancerVoleur(v, sid) {
+  await attendre(1.8 + Math.random());
+  if (sid !== session || voitureQuai !== v || fini || vol.thief) return;
+  const cibles = [...banc.filter(p => p && p.assis && !p.occupe), ...voyageurs.filter(x => !x.obstacle && !x.parti && !x.monte && !x.expulse && !x.occupe && x.r <= 1 && cellules[x.r * COLS + x.c] === x)];
+  if (!cibles.length) return;
+  const victime = cibles[Math.floor(Math.random() * cibles.length)];
+  const o = ajt(voleur3D()); o.position.set(v.obj.position.x + 0.2, 0, zBus() + 0.95);
+  const t = vol.thief = { obj: o, fuite: false, vit: 2.6 };
+  ui.bulle('Un homme masqué sort de la voiture…', '#ff8c1a');
+  victime.occupe = true;
+  const cible = victime.obj.position.clone(); cible.z -= 0.65;
+  await marcher(t, [cible]);
+  if (sid !== session || vol.thief !== t) return;
+  son.erreur(); ui.bulle('Au voleur ! Appelle la police 👮', '#ff5a3c');
+  pastille(victime.obj.position, 'Au voleur !', '#e8402a', 1.7);
+  victime.occupe = false; t.fuite = true; majAutresBoutons();
+}
+async function finCapture(t, p, sid) {
+  t.fuite = false; son.victoire(); ui.bulle('Voleur attrapé ! +25 🪙', '#7dff9a');
+  gagner(25, t.obj.position); progres('voleurs');
+  monde.particules.jet(t.obj.position.clone().setY(1), 0xffc928, { n: 18, vitesse: 3, vie: 0.8, eclat: 2 });
+  await attendre(0.9);
+  if (sid !== session) return;
+  await Promise.all([marcher(t, [new THREE.Vector3(14, 0, zBus() + 1.0)]), marcher(p, [new THREE.Vector3(14.8, 0, zBus() + 1.0)])]);
+  ret(t.obj); ret(p.obj); if (vol.thief === t) vol.thief = null; vol.police = null; majAutresBoutons();
+}
+function majVoleur(dt) {
+  const t = vol.thief; if (!t || !t.fuite) return;
+  const o = t.obj, p = vol.police;
+  o.position.x -= t.vit * dt; o.position.z += (zBus() + 1.0 - o.position.z) * Math.min(1, dt * 2);
+  o.position.y = Math.abs(Math.sin(tempsJeu * 10)) * 0.12; o.rotation.y = -Math.PI / 2;
+  if (p) {
+    const po = p.obj, d = o.position.clone().sub(po.position); d.y = 0; const L = d.length();
+    po.rotation.y = Math.atan2(d.x, d.z); po.position.addScaledVector(d.normalize(), Math.min(L, 8.5 * dt)); po.position.y = Math.abs(Math.sin(tempsJeu * 12)) * 0.1;
+    if (L < 0.8) { finCapture(t, p, session); return; }
+  }
+  if (o.position.x < -13.5) {
+    t.fuite = false; ret(o); vol.thief = null;
+    perdre(10); ui.bulle('Le voleur s’est enfui avec 10 pièces…', '#ff5a3c'); son.erreur();
+    if (p) { vol.police = null; marcher(p, [new THREE.Vector3(14, 0, zBus() + 1.0)]).then(() => ret(p.obj)); }
+    majAutresBoutons();
+  }
+}
+function appelerPolice() {
+  if (fini || vol.police) return;
+  const t = vol.thief;
+  if (!t || !t.fuite) { ui.bulle('Aucun voleur à poursuivre', '#ffc928'); return; }
+  if (Date.now() < vol.prochain) return;
+  vol.prochain = Date.now() + 14000; son.klaxon();
+  const o = ajt(creerPolicier()); o.position.set(Math.min(13, t.obj.position.x + 9), 0, zBus() + 1.0);
+  vol.police = { obj: o }; ui.bulle('La police arrive !', '#7ec8ff'); majAutresBoutons();
+}
+
+// ---------- Événements aléatoires, boutons d'action et remise à zéro à chaque niveau ----------
+monde.chaque(dt => {
+  if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert') || popActif === 'boutique') return;
+  dt = Math.min(dt, 0.1);
+  mal.reste -= dt;
+  if (mal.reste <= 0) { mal.reste = 32 + Math.random() * 28; if (niveau >= 2 && !mal.actif) declencherMalaise(); }
+  const p = mal.actif;
+  if (p && p.malaise) {
+    const m = p.malaise;
+    if (!m.soin) {
+      m.reste -= dt;
+      if (m.reste <= 0) { perdreMalade(p); }
+      else if (Math.ceil(m.reste) !== m.sec) { m.sec = Math.ceil(m.reste); signeMalaise(p); }
+    }
+  }
+  majVoleur(dt);
+  for (const o of tempo) if (o.userData.sirene) { const on = Math.floor(tempsJeu * 5) % 2; o.userData.sirene[0].emissiveIntensity = on ? 2 : 0.2; o.userData.sirene[1].emissiveIntensity = on ? 0.2 : 2; }
+});
+function majAutresBoutons() {
+  const r = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
+  const a = r(mal.prochain), c = r(ctl.prochain), po = r(vol.prochain);
+  boutonAmbu.disabled = mal.occupe || a > 0; boutonAmbu.textContent = mal.occupe ? '🚑 En route…' : a > 0 ? `🚑 ${a} s` : '🚑 Ambulance';
+  boutonAmbu.classList.toggle('alerte', !!mal.actif && !mal.occupe && a === 0);
+  boutonControle.disabled = ctl.occupe || c > 0; boutonControle.textContent = ctl.occupe ? '🎫 Contrôle…' : c > 0 ? `🎫 ${c} s` : '🎫 Contrôle';
+  const chasse = !!vol.police, fuite = !!(vol.thief && vol.thief.fuite);
+  boutonPolice.disabled = chasse || (po > 0 && !fuite); boutonPolice.textContent = chasse ? '👮 En route…' : po > 0 ? `👮 ${po} s` : '👮 Police';
+  boutonPolice.classList.toggle('alerte', fuite && !chasse && po === 0);
+}
+function resetEvenements() {
+  tempo.forEach(o => scene.remove(o)); tempo.clear();
+  mal.reste = 30 + Math.random() * 20; mal.actif = null; mal.occupe = false; mal.prochain = 0;
+  ctl.occupe = false; ctl.prochain = 0; ctl.service = 0; ctl.agents = [];
+  vol.thief = null; vol.police = null; vol.prochain = 0;
+  majAutresBoutons(); majGain();
+}
+setInterval(majAutresBoutons, 400);
+
 ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
 ui.stat('pieces', 'Pièces', gare.pieces);
+ui.stat('gain', 'Objectif', '0');
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
 son.ambiance('ville');
 majPop();
 lancerNiveau();
