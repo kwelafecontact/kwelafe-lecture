@@ -2076,6 +2076,26 @@ ev.forEach(function(x){var a=x.split('|'),v={e:a[0],t:a[1],k:a[2]};EVF.push(v);i
 window.__v16={poi:NP.length,ev:ev.length};
 })();
 
+/* ========= v17 : activités par type de lieu, produits et plats, événements de saison (sources : DAAF, Réussir, préfecture, France.fr) ========= */
+(function(){
+var VAR={B:['📸 Photo panoramique','🔭 Observation du paysage','🌄 Pause point de vue'],N:['🔍 Observation de la nature','🍃 Écoute des oiseaux','🌿 Promenade douce'],H:['🕯️ Moment de souvenir','📖 Lecture du panneau d’histoire','🏛️ Visite tranquille'],P:['🌅 Pause face à la mer','🐚 Coquillages sur la plage','🌊 Écoute des vagues'],E:['💦 Pause fraîcheur','📸 Photo de la cascade','🪨 Pause sur les rochers'],F:['🥾 Balade en forêt','🌲 Pause sous les arbres','🐦 Observation des oiseaux'],V:['☕ Pause café lontan','🧁 Gâteau du village','🗣️ Discussion avec un habitant'],S:['🥾 Petite marche','⛰️ Pause au sommet','📸 Photo en altitude']};
+Object.keys(VAR).forEach(function(t){var A=POIA[t],f=A[2];A[2]=function(){A[1]=VAR[t][Math.floor(Math.random()*3)].replace(/^\S+\s/,'');A[0]=VAR[t][0].split(' ')[0];f()};VAR[t].forEach(function(v){ia('Activité ('+POIT[t][1]+') : '+v)})});
+FRUITS.push({e:'🥭',n:'mangues José',u:null,c:0xf59e0b},{e:'🥭',n:'mangues Carotte',u:null,c:0xfb923c},{e:'🥭',n:'mangues Cogshall',u:null,c:0xeab308},{e:'🍍',n:'ananas Victoria',u:null,c:0xfacc15},{e:'🍈',n:'longanis',u:null,c:0xc08457},{e:'🍑',n:'pêches',u:null,c:0xfb923c},{e:'🍌',n:'bananes',u:null,c:0xfacc15},{e:'🍊',n:'mandarines',u:null,c:0xf97316},{e:'🥑',n:'avocats',u:null,c:0x4d7c0f},{e:'🍓',n:'fraises',u:null,c:0xdc2626},{e:'🍈',n:'pitayas',u:null,c:0xdb2777});
+['mangues José','mangues Carotte','mangues Cogshall','ananas Victoria','longanis','pêches','bananes','mandarines','avocats','fraises','pitayas'].forEach(function(n){ia('Produit à livrer : '+n)});
+CARRY.push({e:'🦆',n:'canard à la vanille'},{e:'🍛',n:'rougail saucisses'},{e:'🍚',n:'riz-grains'},{e:'🥘',n:'cari poisson'},{e:'🍲',n:'bouillon bredes'});
+['canard à la vanille','rougail saucisses','riz-grains','cari poisson','bouillon bredes'].forEach(function(n){ia('Plat à livrer : '+n)});
+[
+'Le letchi est de saison de mi-novembre à fin décembre.','La floraison de l’ananas Victoria a lieu de fin novembre à fin décembre.','L’ananas Victoria est arrivé à La Réunion en 1668 et porte le Label rouge depuis 2006.','La « Vanille de l’île de La Réunion » est une indication géographique protégée.','Les vergers de letchis sont surtout à l’est et au sud-est, la mangue pousse surtout à l’ouest.','Parmi les mangues de l’île : José, Cogshall, Carotte, Auguste.','Le canard à la vanille est un plat célèbre de la cuisine réunionnaise.','Les baleines à bosse sont observées surtout de juin à octobre, l’observation encadrée va du 1er juillet au 30 septembre.','Les bateaux doivent rester à plus de 100 m d’une baleine.','En 2023, le record de 1 271 baleines à bosse a été recensé par Globice.'
+].forEach(function(f){FAITS.push(f);ia('Le savais-tu ? '+f)});
+var SE={
+0:['🔥|La saison des feux demande de la prudence : pas de mégot, pas de flamme.|F3','🚒|Les pompiers s’entraînent près de la forêt.|S4','🌲|Les gardes forestiers surveillent les crêtes.|F4','💧|Des réservoirs d’eau sont vérifiés dans les hauts.|F3','🧯|Un panneau rappelle les gestes qui protègent la forêt.|S4','☀️|Le soleil est fort, pense à l’ombre.|S3','🍍|Les premiers ananas Victoria fleurissent.|L5','🥭|Les manguiers commencent à charger.|L4','🍒|Les premiers letchis rougissent sur les arbres.|L6','🌬️|Un vent sec souffle sur les hauts.|S3'],
+1:['🌀|Le ciel se couvre, on vérifie les provisions.|S3','🌧️|De grosses gouttes tombent sur les toits en tôle.|F4','🔦|Un voisin prépare sa lampe et ses piles.|S4','📻|La radio donne les consignes de la météo.|S3','🥫|Les familles font le plein de conserves.|L4','🌊|La houle monte doucement sur la côte.|S3','☂️|Un passant t’abrite sous son parapluie.|S5','🏠|Les volets sont fermés dans le village.|S3','🌤️|Une accalmie laisse passer un rayon de soleil.|B','💪|Les voisins s’entraident pour ranger la cour.|S5'],
+2:['🐋|Une baleine à bosse saute au large.|S6','🐋|Un baleineau nage près de sa mère.|S6','🛥️|Un bateau d’observation reste à bonne distance.|S4','📸|Des familles guettent les souffles au loin.|L4','🐬|Des dauphins accompagnent un bateau.|S5','🧥|Une fraîcheur d’hiver austral descend des hauts.|F3','🌫️|Une brume légère couvre la forêt.|F4','🍊|Les agrumes de l’hiver sont au marché.|L5','🐳|Un chant de baleine est diffusé à Kélonia.|S4','🔭|Un guide explique comment observer sans déranger.|S5']};
+Object.keys(SE).forEach(function(k){SE[k]=SE[k].map(function(x){var a=x.split('|');ia('Événement de saison : '+a[1]);return{e:a[0],t:a[1],k:a[2]}})});
+var ev0=evSuivant;evSuivant=function(){if(Math.random()<.4){var s=SE[D13.sai];if(s){var v=s[Math.floor(Math.random()*s.length)];EVF.push(v);var n=EVF.length-1;D15.evBag.push(n);ev0();EVF.pop();return}}ev0()};
+window.__jeu.evenement=evSuivant;
+})();
+
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);ppSize();camera.aspect=w/h;camera.updateProjectionMatrix();places.forEach(function(p){p.w=0})}
