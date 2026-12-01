@@ -148,13 +148,6 @@
   .fait { text-align:left; font-size:14px; padding:8px 10px; margin:6px 0; border-radius:12px; background:rgba(122,78,36,.10); }
   .fait.cache { color:rgba(58,36,16,.35); }
   .defi { margin-top:14px; padding:8px 16px; border-radius:14px; background:rgba(10,30,10,.6); font-weight:700; font-size:clamp(14px, 3.4vw, 17px); }
-  .jauge { position:fixed; left:50%; top:46%; transform:translate(-50%,-50%); width:min(80vw, 420px); padding:14px 16px 16px; border-radius:20px; background:rgba(20,12,4,.78); text-align:center; z-index:9; opacity:0; pointer-events:none; transition:opacity .25s; }
-  .jauge.on { opacity:1; pointer-events:auto; }
-  .jauge .barre { position:relative; height:26px; margin:10px 0 6px; border-radius:13px; background:linear-gradient(90deg, #3a7ad8, #6ad0e8 30%, #f0d040 60%, #f06a20 85%, #d81a10); }
-  .jauge .zone { position:absolute; top:-4px; bottom:-4px; border:3px solid #fff; border-radius:8px; box-shadow:0 0 12px #fff; }
-  .jauge .aiguille { position:absolute; top:-8px; bottom:-8px; width:5px; margin-left:-2px; border-radius:3px; background:#fff; box-shadow:0 0 8px #000; }
-  .jauge .t { font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:24px; color:#ffe27a; }
-  .jauge .p { font-size:14px; font-weight:600; }
   .prepa { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 480px); max-height:88vh; overflow-y:auto; padding:16px 18px 18px; border-radius:22px; background:rgba(26,16,6,.9); border:2px solid #c8a050; box-shadow:0 0 22px rgba(200,160,80,.35); text-align:center; z-index:12; opacity:0; pointer-events:none; transition:opacity .25s; }
   .prepa.on { opacity:1; pointer-events:auto; }
   .prepa.juste { animation:juste .35s; } .prepa.faux { animation:faux .35s; }
@@ -294,7 +287,6 @@
   <button class="bbtn zone-interactive vide" id="bFrenesie" aria-label="Points doublés"><img src="icones/gousses.webp" alt=""><span class="nb" id="nFrenesie">0</span></button>
 </div>
 <div class="prepa zone-interactive" id="prepa"></div>
-<div class="jauge zone-interactive" id="jauge"><div class="t">Échaudage</div><div class="p">Touche quand l'aiguille est dans la zone (eau vers 60-65 °C)</div><div class="barre"><div class="zone" id="jZone"></div><div class="aiguille" id="jAig"></div></div></div>
 
 <div class="ecran" id="menu">
   <img class="titreFleur" src="icones/fleur.webp" alt=""><div class="titre">M.Edmond Albius</div>
@@ -310,7 +302,7 @@
   <div class="gros" id="scoreFin">0</div>
   <div class="etoiles" id="etoilesFin"></div>
   <div class="nouveau" id="nouveauRecord"></div>
-  <div class="sous" id="goussesFin"></div>
+  <div class="sous" id="goussesFin"></div><div class="sous" id="bilanGousses" style="margin-top:6px;line-height:1.45"></div>
   <div class="sous" id="recordFin">Record : 0</div>
   <div class="savoir"><b id="savoirTitre">Le saviez-vous ?</b><span id="savoirTexte"></span></div>
   <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button></div>
@@ -686,14 +678,14 @@ function fermer(f) { f.vivant = false; f.etat = 'fane'; f.t = 0; f.vise.visible 
 // la gousse pousse depuis l'ovaire de la fleur mariée et pend en balai sous la grappe
 // vanille d'exception : gousse dorée qui scintille, produite par la fleur royale
 const matExc = new THREE.MeshPhysicalMaterial({ color: 0xffc830, roughness: 0.22, metalness: 0.7, clearcoat: 1, clearcoatRoughness: 0.15, emissive: 0xb07800, emissiveIntensity: 0.9 });
-function pousserGousse(f, exception = false) {
+function pousserGousse(f, exception = false, taille = 1) {
   const gr = f.gr, idx = gr.gousses.length;
   const m = new THREE.Mesh(geoGousse, exception ? matExc.clone() : matGousse()); m.add(new THREE.Mesh(geoPedoncule, matOvaire)); m.add(new THREE.Mesh(geoFleurSeche, matFleurSeche));
-  m.position.set(gr.cote * (0.02 + idx * 0.1) - gr.cote * 0.05, 0.05, 0.05 + idx * 0.04); m.rotation.z = gr.cote * (-0.1 + idx * 0.13) + rnd(-0.04, 0.04); m.rotation.y = rnd(-0.6, 0.6); /* les gousses s’écartent en « balai » */ m.userData.rz0 = m.rotation.z; m.scale.set(1, 0.01, 1); m.castShadow = true;
+  m.position.set(gr.cote * (0.02 + idx * 0.1) - gr.cote * 0.05, 0.05, 0.05 + idx * 0.04); m.rotation.z = gr.cote * (-0.1 + idx * 0.13) + rnd(-0.04, 0.04); m.rotation.y = rnd(-0.6, 0.6); /* les gousses s’écartent en « balai » */ m.userData.rz0 = m.rotation.z; m.scale.set(TAILLES[taille].x, 0.01, TAILLES[taille].x); m.castShadow = true;
   const pointe = new THREE.Mesh(geoPointe, new THREE.MeshStandardMaterial({ color: 0xf2d040, roughness: 0.45, transparent: true, opacity: 0 })); pointe.position.y = -1.42; pointe.visible = false; m.add(pointe);
   gr.g.add(m);
   const vitesse = Math.max(0.7, 1 - (niveau - 1) * 0.04);
-  const g = { obj: m, pointe, gr, t: 0, etat: 'pousse', mur: rnd(7, 10) * vitesse, fenetre: (calme() ? 7 : 4.2) * (exception ? 1.5 : 1), fendue: (calme() ? 6 : 3.5) * (exception ? 1.5 : 1), exception };
+  const g = { obj: m, pointe, gr, t: 0, etat: 'pousse', mur: rnd(7, 10) * vitesse, fenetre: (calme() ? 7 : 4.2) * (exception ? 1.5 : 1), fendue: (calme() ? 6 : 3.5) * (exception ? 1.5 : 1), exception, taille };
   gr.gousses.push(g); gousses.push(g);
 }
 function retirerGousse(g) { g.obj.parent && g.obj.parent.remove(g.obj); const i = gousses.indexOf(g); if (i >= 0) gousses.splice(i, 1); const j = g.gr.gousses.indexOf(g); if (j >= 0) g.gr.gousses.splice(j, 1); }
@@ -821,11 +813,13 @@ function lumiereMatin(k) {
   if (pluieK > 0) { soleil.intensity *= 1 - 0.35 * pluieK; hemi.intensity *= 1 - 0.12 * pluieK; planFond.material.color.multiplyScalar(1 - 0.2 * pluieK); }
 }
 function heureTexte(k) { const m = Math.round((6 + 6 * k) * 4) / 4, h = Math.floor(m), mn = Math.round((m - h) * 60); return h >= 12 ? 'Midi' : h + ' h' + (mn ? ' ' + mn : ''); }
-function midi() { for (const f of fleurs) if (f.vivant && f.etat === 'ouvre' && !f.boss) fermer(f); bandeau('Midi : les fleurs se referment. Place à l\'échaudage', 2.4); }
+function midi() { for (const f of fleurs) if (f.vivant && f.etat === 'ouvre' && !f.boss) fermer(f); bandeau('Midi : les fleurs se referment. La récolte est préparée', 2.4); }
 function ambiancer() { renderer.toneMappingExposure = calme() ? 0.92 : 0.85; bloom.strength = calme() ? 0.28 : 0.22; }
 function majScore() { const e = $('score'); e.textContent = score; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); $('meilleurHud').textContent = calme() ? '' : 'Record : ' + Math.max(record, score); majPanier(); }
 // les compteurs affichent ce qui est arrivé dans le panier : la gousse cueillie s'envole d'abord jusqu'au compteur
 let affVert = 0, affNoire = 0, affExc = 0, excPartie = 0;
+let bilan = { n: 0, grandes: 0, moyennes: 0, petites: 0, exc: 0, pts: 0, poids: 0 };   // gousses récoltées pendant la partie
+const TAILLES = [{ nom: 'petite', k: 0.6, y: 0.68, x: 0.8 }, { nom: 'moyenne', k: 1, y: 0.88, x: 0.95 }, { nom: 'grande', k: 1.3, y: 1.12, x: 1.12 }];
 function majPanier() { $('nVert').textContent = Math.round(affVert) + ' g'; $('nNoir').textContent = Math.round(affNoire) + ' g'; $('nExc').textContent = Math.round(affExc) + ' g'; }
 function voler(type, g, x, y) {
   const cible = $(type === 'verte' ? 'pVert' : type === 'exception' ? 'pExc' : 'pNoir'), r = cible.getBoundingClientRect(), e = document.createElement('img');
@@ -864,131 +858,21 @@ function ouvrirFleurRoyale() {
 function finDeNiveau() {
   if (!calme() && niveau % 5 === 0) {   // fleur royale : géante, plusieurs touchers
     phase = 'speciales'; phaseT = 0; bandeau('FLEUR ROYALE ! Touche-la vite, elle donne une vanille d\'exception', 3); son.grand(); ouvrirFleurRoyale(); if (fx) fx.joue('anneau', { x: innerWidth / 2, y: innerHeight / 2, intensite: 0.8 });
-    setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); lancerEchaudage(); }), (dureeRoyale() + 1.4) * 1000); return;
+    setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); recolterVanille(); }), (dureeRoyale() + 1.4) * 1000); return;
   }
   phase = 'speciales'; phaseT = 0; bandeau('Bientôt midi : dernières fleurs !', 2.2);
   const n = Math.min(6, 3 + Math.floor(niveau / 2));
   for (let i = 0; i < n; i++) setTimeout(() => { if (etat === 'jeu') ouvrirFleur(); }, 150 + i * 220);
   setTimeout(() => { if (etat === 'jeu') ouvrirFleur(true); }, 600);
-  setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); lancerEchaudage(); }), 4500);
+  setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); recolterVanille(); }), 4500);
 }
-// mini-jeu d'échaudage : l'aiguille de température va et vient, il faut l'arrêter dans la bonne zone
-let jauge = null;
-function lancerEchaudage() {
-  if (vertJour <= 0) { jauge = null; bandeau('Accalmie… pas de vanille verte à préparer aujourd\'hui', 2.6); return; }
-  const largeur = (0.12 + save.amelio.baguette * 0.01) * (calme() ? 1.6 : 1), debut = calme() ? 0.42 : 0.47;
-  $('jZone').style.left = debut * 100 + '%'; $('jZone').style.width = largeur * 100 + '%';
-  jauge = { t: 0, v: calme() ? 0.8 : 1.1 + niveau * 0.08, debut, largeur, fini: false };
-  $('jauge').classList.add('on'); son.eau();
-}
-// Après l'échaudage viennent l'étuvage (24 à 48 h en caisse sous couvertures), le séchage lent, puis le calibrage par longueur.
-// Un mini-jeu par journée, à tour de rôle ; il ajoute de la vanille noire selon la qualité du travail.
-let prepa = null, dernierGain = 0;
-const PREPAS = ['etuvage', 'sechage', 'tri'];
-const pcT = t => (t - 30) / 50 * 100;   // thermomètre de 30 à 80 °C
-// Chaque mini-jeu suit le même déroulé, pensé pour être compris sans lire un pavé :
-// 1. une carte d'explication (but en une phrase, petit schéma animé, « C'est parti ! ») : le temps ne court pas pendant la lecture ;
-// 2. le jeu, avec une seule action, un message d'état en direct (vert = bien, rouge = agis vite) et une jauge de réussite ;
-// 3. une carte de résultat (étoiles, vanille noire gagnée).
-const PREPA_INFO = {
-  etuvage: { titre: 'Étuvage', but: 'Garde la caisse bien chaude.', geste: 'Touche le bouton pour border la couverture : la chaleur monte. Si tu ne fais rien, elle redescend.', reussir: 'Garde l’aiguille dans la zone verte (48 à 58 °C).',
-    demo: '<div class="demo dEtuve"><div class="dThermo"><i class="dZone"></i><i class="dAig"></i></div><div class="dDoigt">👆</div></div>' },
-  sechage: { titre: 'Séchage au soleil', but: 'Fais sécher les gousses sans les mouiller.', geste: 'Un seul bouton : il sort ou rentre les claies.', reussir: '☀ Soleil : claies dehors. 🌧 Pluie : claies à l’abri. Le nuage te prévient juste avant.',
-    demo: '<div class="demo dSeche"><div class="dCiel"></div><div class="dClaie"></div></div>' },
-  tri: { titre: 'Le tri des gousses', but: 'Range chaque gousse dans la bonne caisse.', geste: 'Regarde où s’arrête la gousse sur la règle, puis touche sa caisse.', reussir: 'Moins de 14 cm : courte. De 14 à 17 cm : moyenne. 17 cm et plus : longue.',
-    demo: '<div class="demo dTri"><div class="dRegle"><b style="left:60.9%">14</b><b style="left:73.9%">17</b><i class="dGousse"></i></div></div>' },
-};
-function lancerPrepa() {
-  const type = PREPAS[(niveau - 1) % 3], z = $('prepa'), I = PREPA_INFO[type];
-  prepa = { type, intro: true };
-  z.innerHTML = `<div class="etape">Préparation de la vanille noire · étape ${(niveau - 1) % 3 + 2} sur 4</div><div class="t">${I.titre}</div>
-    <div class="but">${I.but}</div>${I.demo}
-    <ul class="regles"><li><b>Comment :</b> ${I.geste}</li><li><b>Pour réussir :</b> ${I.reussir}</li></ul>
-    <button class="btn zone-interactive" id="pGo">C’est parti !</button>`;
-  $('pGo').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); demarrerPrepa(type); };
-  z.classList.add('on'); son.ouvre();
-}
-function demarrerPrepa(type) {
-  const z = $('prepa'), doux = calme(), I = PREPA_INFO[type];
-  jouer('cueille', 0.4, 1.2);
-  if (type === 'etuvage') {
-    prepa = { type, t: 0, duree: doux ? 8 : 7, temp: 56, dans: 0, chute: doux ? 4 : 5.5, monte: doux ? 4.5 : 3.8 };
-    z.innerHTML = `<div class="t">${I.titre}</div><div class="etat" id="pEtat">Parfait, continue !</div>
-      <div class="thermo2"><span class="lb froid">trop froid</span><div class="barre thermo"><div class="zone vert" style="left:${pcT(48)}%;width:${pcT(58) - pcT(48)}%"></div><div class="aiguille" id="pAig"></div></div><span class="lb chaud">trop chaud</span></div>
-      <div class="deg" id="pDeg">56 °C</div>
-      <button class="btn gros zone-interactive" id="pBtn">👆 Border la couverture</button>
-      <div class="suivi"><span>Temps dans la zone verte</span><div class="minuteur"><i id="pScore" style="width:0"></i></div><span id="pRest"></span></div>`;
-    $('pBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (prepa && prepa.type === 'etuvage' && !prepa.fini) { prepa.temp = Math.min(80, prepa.temp + prepa.monte); jouer('rate', 0.22, 1.5); $('pBtn').classList.remove('tape'); void $('pBtn').offsetWidth; $('pBtn').classList.add('tape'); } };
-  } else if (type === 'sechage') {
-    prepa = { type, t: 0, duree: doux ? 10 : 9, ciel: 'soleil', prochain: rnd(1.8, 2.6), dehors: false, bon: 0, mauvais: 0 };
-    z.innerHTML = `<div class="t">${I.titre}</div><div class="ciel" id="pCiel"></div>
-      <div class="etat" id="pEtat"></div>
-      <button class="btn gros zone-interactive" id="pBtn"></button>
-      <div class="suivi"><span>Gousses bien séchées</span><div class="minuteur"><i id="pScore" style="width:0"></i></div><span id="pRest"></span></div>`;
-    $('pBtn').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (prepa && prepa.type === 'sechage' && !prepa.fini) { prepa.dehors = !prepa.dehors; jouer('cueille', 0.4, 0.8); majSechage(); } };
-    majSechage();
-  } else {
-    prepa = { type, t: 0, n: 0, total: 6, ok: 0, tg: 0, max: doux ? 5 : 3.5, lecture: 0 };
-    z.innerHTML = `<div class="t">${I.titre}</div><div class="compte" id="pCompte"></div>
-      <div class="regleTri"><div class="graduations">${[10, 12, 14, 16, 18, 20, 22].map(c => `<b style="left:${c / 23 * 100}%">${c}</b>`).join('')}</div><i class="seuil" style="left:${14 / 23 * 100}%"></i><i class="seuil" style="left:${17 / 23 * 100}%"></i><div class="gousseBarre" id="pG"></div></div>
-      <div class="cm" id="pCm"></div><div class="etat" id="pEtat">Où s’arrête la gousse ?</div>
-      <div class="choix"><button class="btn caisse c0 zone-interactive" data-c="0">Courte<br><small>moins de 14 cm</small></button><button class="btn caisse c1 zone-interactive" data-c="1">Moyenne<br><small>14 à 17 cm</small></button><button class="btn caisse c2 zone-interactive" data-c="2">Longue<br><small>17 cm et plus</small></button></div>
-      <div class="minuteur"><i id="pMin"></i></div>`;
-    z.querySelectorAll('[data-c]').forEach(b => b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); trier(+b.dataset.c); });
-    nouvelleGousseTri();
-  }
-}
-function etatPrepa(txt, cls) { const e = $('pEtat'); if (!e) return; if (e.textContent !== txt) e.textContent = txt; e.className = 'etat ' + (cls || ''); }
-function majSechage() {
-  const p = prepa, ciel = $('pCiel'); if (!ciel) return;
-  ciel.className = 'ciel ' + p.ciel; ciel.innerHTML = p.ciel === 'soleil' ? '☀ Grand soleil' : p.ciel === 'nuage' ? '☁ Nuage : la pluie arrive !' : '🌧 Il pleut !';
-  $('pBtn').innerHTML = p.dehors ? '🏠 Rentrer les claies' : '☀ Sortir les claies';
-  $('pBtn').className = 'btn gros zone-interactive ' + (p.dehors ? 'dehors' : 'dedans');
-}
-function nouvelleGousseTri() { const p = prepa; p.cm = Math.round(rnd(11.5, 21.5) * 2) / 2; p.tg = 0; $('pG').style.width = (p.cm / 23 * 100) + '%'; $('pCm').textContent = p.cm.toString().replace('.', ',') + ' cm'; $('pCompte').textContent = `Gousse ${p.n + 1} sur ${p.total}`; etatPrepa('Où s’arrête la gousse ?'); }
-const NOMS_TRI = ['courte', 'moyenne', 'longue'];
-function trier(c) {
-  const p = prepa; if (!p || p.type !== 'tri' || p.n >= p.total || p.lecture > 0) return;
-  const bon = p.cm < 14 ? 0 : p.cm < 17 ? 1 : 2, juste = c === bon;
-  if (juste) { p.ok++; jouer('cueille', 0.6, 1.1); etatPrepa(`✔ Bien vu : ${p.cm.toString().replace('.', ',')} cm, c’est une ${NOMS_TRI[bon]}`, 'bien'); }
-  else { son.rate(); etatPrepa(`✘ ${p.cm.toString().replace('.', ',')} cm : c’était une ${NOMS_TRI[bon]}`, 'mal'); }
-  $('prepa').classList.remove('juste', 'faux'); void $('prepa').offsetWidth; $('prepa').classList.add(juste ? 'juste' : 'faux');
-  p.n++; p.lecture = 0.9;   // le temps de lire la correction
-}
-function majPrepa(dt) {
-  const p = prepa; if (p.intro || p.fini) return; p.t += dt;
-  if (p.type === 'etuvage') {
-    p.temp = Math.max(30, p.temp - p.chute * dt); const ok = p.temp >= 48 && p.temp <= 58; if (ok) p.dans += dt;
-    $('pAig').style.left = pcT(p.temp) + '%'; $('pDeg').textContent = Math.round(p.temp) + ' °C';
-    if (ok) etatPrepa('Parfait, continue !', 'bien'); else if (p.temp < 48) etatPrepa('Trop froid ! Borde vite la couverture', 'froid'); else etatPrepa('Trop chaud ! Attends un peu', 'mal');
-    $('pScore').style.width = Math.min(100, p.dans / (p.duree * 0.8) * 100) + '%'; $('pRest').textContent = Math.ceil(p.duree - p.t) + ' s';
-    if (p.t >= p.duree) finPrepa(Math.min(1, p.dans / (p.duree * 0.8)));
-  } else if (p.type === 'sechage') {
-    p.prochain -= dt;
-    if (p.prochain <= 0) { if (p.ciel === 'soleil') { p.ciel = 'nuage'; p.prochain = calme() ? 1.6 : 1.2; } else if (p.ciel === 'nuage') { p.ciel = 'pluie'; p.prochain = rnd(1.4, 2); } else { p.ciel = 'soleil'; p.prochain = rnd(1.8, 2.6); } majSechage(); }
-    if (p.dehors && p.ciel === 'pluie') { p.mauvais += dt; etatPrepa('Ça mouille ! Rentre les claies', 'mal'); }
-    else if (p.dehors) { p.bon += dt; etatPrepa(p.ciel === 'nuage' ? 'Prépare-toi à rentrer les claies…' : 'Bien ! Les gousses sèchent au soleil', p.ciel === 'nuage' ? 'froid' : 'bien'); }
-    else etatPrepa(p.ciel === 'pluie' ? 'Bien à l’abri, attends le soleil' : 'Le soleil est là : sors les claies !', p.ciel === 'pluie' ? 'bien' : 'froid');
-    const q = Math.max(0, Math.min(1, (p.bon - 1.5 * p.mauvais) / (p.duree * 0.5)));
-    $('pScore').style.width = q * 100 + '%'; $('pRest').textContent = Math.ceil(p.duree - p.t) + ' s';
-    if (p.t >= p.duree) finPrepa(q);
-  } else {
-    if (p.lecture > 0) { p.lecture -= dt; if (p.lecture <= 0) { if (p.n >= p.total) finPrepa(p.ok / p.total); else nouvelleGousseTri(); } return; }
-    p.tg += dt; $('pMin').style.width = Math.max(0, 100 - p.tg / p.max * 100) + '%';
-    if (p.tg > p.max) { son.rate(); const bon = p.cm < 14 ? 0 : p.cm < 17 ? 1 : 2; etatPrepa(`Trop tard : c’était une ${NOMS_TRI[bon]}`, 'mal'); p.n++; p.lecture = 0.9; }
-  }
-}
-function finPrepa(q) {
-  const p = prepa; if (!p || p.fini) return; p.fini = true;
-  const bonus = dernierGain * 0.3 * q, pts = Math.round(40 * q), et = q >= 0.8 ? 3 : q >= 0.5 ? 2 : q >= 0.2 ? 1 : 0;
-  noireGagnee += bonus; score += pts; majScore(); if (bonus > 0.05) voler('noire', bonus, innerWidth / 2, innerHeight * 0.5);
-  const msg = et === 3 ? 'Travail de maître !' : et === 2 ? 'Bien joué !' : et === 1 ? 'Pas mal, tu feras mieux demain' : 'Ce sera pour demain !';
-  $('prepa').innerHTML = `<div class="t">${PREPA_INFO[p.type].titre}</div><div class="etoilesP">${[0, 1, 2].map(i => `<span class="${i < et ? '' : 'vide'}">★</span>`).join('')}</div>
-    <div class="but">${msg}</div><div class="gainP">+${pts} points${bonus >= 0.05 ? ` · +${bonus.toFixed(1)} g de vanille noire` : ''}</div>`;
-  if (q >= 0.5) { son.bonus(); if (fx) { fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.45, intensite: 0.5 + 0.5 * q }); fx.evenement('bonne', { x: innerWidth / 2, y: innerHeight * 0.45, points: pts, couleur: '#c8a050' }); } }
-  else { son.fane(); if (fx) fx.evenement('presque', { x: innerWidth / 2, y: innerHeight * 0.45 }); }
-  compter('prepa');
-  setTimeout(() => { $('prepa').classList.remove('on'); prepa = null; phaseT = Math.min(phaseT, 3.4); }, 2200);
+// Plus de mini-jeux : à midi, la récolte verte du jour est préparée toute seule et devient de la vanille noire.
+let prepa = null;   // état de l'atelier d'Edmond (la vanilleraie est en pause pendant qu'il s'affiche)
+function recolterVanille() {
+  if (vertJour <= 0) { bandeau('Accalmie… pas de vanille verte à préparer aujourd\'hui', 2.6); return; }
+  const gain = vertJour * (1 + save.amelio.malle * 0.1) / 4.6;   // 4,2 à 5 kg de vert pour 1 kg de noire
+  noireGagnee += gain; vertJour = 0; voler('noire', gain, innerWidth / 2, innerHeight * 0.46); son.eau();
+  bandeau(`Récolte préparée : +${gain.toFixed(1)} g de vanille noire`, 2.4);
 }
 // ---------------------------------------------------------------- l'atelier d'Edmond
 // À chaque changement de jour, une fenêtre montre un procédé de fabrication (ouvrir une gousse, huile, extrait, sucre, poudre, rhum arrangé).
@@ -1100,18 +984,9 @@ function lancerFabrique() {
   };
   etape(); z.classList.add('on'); son.ouvre();
 }
-function arreterJauge() {
-  if (!jauge || jauge.fini) return; jauge.fini = true;
-  const pos = 0.5 - 0.5 * Math.cos(jauge.t * jauge.v * Math.PI), ok = pos >= jauge.debut && pos <= jauge.debut + jauge.largeur;
-  const ratio = (ok ? 1.15 : 0.85) * (1 + save.amelio.malle * 0.1) / 4.6; // 4,2 à 5 kg de vert pour 1 kg de noire
-  const gain = vertJour * ratio; noireGagnee += gain; vertJour = 0; dernierGain = gain; voler('noire', gain, innerWidth / 2, innerHeight * 0.46);
-  prepa = { attente: true }; setTimeout(apresPause(() => { if (etat === 'jeu' && phase === 'accalmie') lancerPrepa(); else prepa = null; }), 1500);
-  if (ok) { score += 40; majScore(); son.mariage(true); bandeau(`Échaudage réussi ! +${gain.toFixed(1)} g de vanille noire`, 2.4); } else { son.rate(); bandeau(`Eau ${pos < jauge.debut ? 'trop froide' : 'trop chaude'}… +${gain.toFixed(1)} g de vanille noire`, 2.4); }
-  setTimeout(() => $('jauge').classList.remove('on'), 500);
-}
 function demarrer(m) {
   audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
-  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; affExc = 0; excPartie = 0; $('pExc').style.display = calme() ? 'none' : ''; reinitMeteo(); stats = {}; prepa = null; $('prepa').classList.remove('on');
+  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; affExc = 0; excPartie = 0; bilan = { n: 0, grandes: 0, moyennes: 0, petites: 0, exc: 0, pts: 0, poids: 0 }; $('pExc').style.display = calme() ? 'none' : ''; reinitMeteo(); stats = {}; prepa = null; $('prepa').classList.remove('on');
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
@@ -1122,7 +997,7 @@ function demarrer(m) {
 function finPartie() {
   if (etat !== 'jeu') return;
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: maries, precieux: precieuxPartie, multi: 0 }); }
-  if (enPause) pause(false); $('btnPause').style.display = 'none'; prepa = null; $('prepa').classList.remove('on'); etat = 'fin'; musique('musique-calme'); $('btnFin').style.display = 'none'; $('faitBulle').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on'); $('jauge').classList.remove('on'); jauge = null;
+  if (enPause) pause(false); $('btnPause').style.display = 'none'; prepa = null; $('prepa').classList.remove('on'); etat = 'fin'; musique('musique-calme'); $('btnFin').style.display = 'none'; $('faitBulle').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on');
   if (vertJour > 0) { noireGagnee += vertJour * (1 + save.amelio.malle * 0.1) / 4.6 * 0.85; vertJour = 0; }
   const gain = Math.round(noireGagnee); save.noire += gain;
   const nouveau = !calme() && score > record && score > 0;
@@ -1136,6 +1011,7 @@ function finPartie() {
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? (etoilesC ? '★ ' + etoilesC + (etoilesC > 1 ? ' étoiles' : ' étoile') : 'Pas de record, juste le plaisir') : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
   $('goussesFin').textContent = `Jour ${niveau} · +${gain} g de vanille noire (réserve : ${Math.round(save.noire)} g)` + (excPartie > 0 ? ` · ✨ +${Math.round(excPartie)} g de vanille d'exception (total : ${Math.round(save.exception)} g)` : '');
+  $('bilanGousses').innerHTML = bilan.n ? `🌿 <b>${bilan.n} gousse${bilan.n > 1 ? 's' : ''} récoltée${bilan.n > 1 ? 's' : ''}</b> · ${bilan.grandes} grande${bilan.grandes > 1 ? 's' : ''} · ${bilan.moyennes} moyenne${bilan.moyennes > 1 ? 's' : ''} · ${bilan.petites} petite${bilan.petites > 1 ? 's' : ''}${bilan.exc ? ` · ✨ ${bilan.exc} d'exception` : ''}<br><b>Score des gousses : ${bilan.pts} points</b> · ${Math.round(bilan.poids)} g` : '🌿 Aucune gousse récoltée cette fois';
   $('savoirTitre').textContent = neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : 'Le saviez-vous ?';
   $('savoirTexte').textContent = FAITS[idx];
   const et = calme() ? (maries >= 30 ? 3 : maries >= 15 ? 2 : maries >= 5 ? 1 : 0) : (score >= 1500 ? 3 : score >= 700 ? 2 : score >= 250 ? 1 : 0);
@@ -1164,7 +1040,9 @@ function marier(f, parfait) {
   else if (parfait) setTimeout(() => popup('Mariage parfait !', wp.clone().add(new THREE.Vector3(0, 2.3, 0)), 'chaine'), 100);
   if (serie % 8 === 0) { if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ombre fraîche ⏳'); } son.combo(); majBonus(); }
   if (fx) { const s0 = fxEcran(wp); fx.evenement('bonne', { x: s0.x, y: s0.y, points: pts, couleur: f.or ? '#ffd24a' : '#f4e7a0' }); fx.joue('etoiles', { x: s0.x, y: s0.y, intensite: 1 }); fx.joue('etoiles', { x: s0.x, y: s0.y - 30, intensite: parfait || f.or ? 1 : 0.7 }); fx.joue('etincelles', { x: s0.x, y: s0.y, intensite: 0.9 }); /* gerbe d'étoiles large : elle dépasse du doigt */ if (f.or) fx.joue('poussiereOr', { x: s0.x, y: s0.y, intensite: 0.8 }); if (serie % 8 === 0) fx.evenement('combo', { n: serie, x: s0.x, y: s0.y }); }
-  fermer(f); f.marie = true; pousserGousse(f, !!f.boss);
+  const kr = anneauRayon(f), taille = f.boss ? 2 : parfait ? 2 : kr < 0.6 ? 1 : 0;   // bon moment = grande gousse, trop tôt = petite, entre les deux = moyenne
+  if (!f.boss) { const wq = f.obj.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 2.3, 0)); if (taille === 1) setTimeout(() => popup('Gousse moyenne', wq, 'chaine'), 100); else if (taille === 0) setTimeout(() => popup('Petite gousse… trop tôt', wq, 'aie'), 100); }
+  fermer(f); f.marie = true; pousserGousse(f, !!f.boss, taille);
   maries++; if (calme() && Math.floor(maries / 10) > etoilesC) { etoilesC = Math.floor(maries / 10); bandeau('★ Une étoile de plus !', 1.6); son.bonus(); majVies(); }
 }
 function cueillir(g) {
@@ -1174,12 +1052,14 @@ function cueillir(g) {
   else if (g.etat === 'serin') { poids = 15; pts = 25; txt = 'Queue de serin !'; compter('serin'); }
   else if (g.etat === 'fendue') { poids = 10; pts = 8; txt = 'Fendue'; }
   else return;
-  const exc = !!g.exception;
+  const exc = !!g.exception, tl = TAILLES[g.taille ?? 1];
+  if (!exc) { poids = Math.round(poids * tl.k); pts = Math.round(pts * tl.k); }
   if (exc) { poids = g.etat === 'serin' ? 20 : 12; pts = g.etat === 'serin' ? 120 : 50; txt = g.etat === 'serin' ? 'Vanille d\'exception !' : 'Exception, un peu tôt'; compter('exception'); }
   if (g.maigre && !exc) { poids = Math.round(poids * 0.55); pts = Math.round(pts * 0.6); if (g.etat === 'serin') txt = 'Gousse maigre…'; }
   if (frenesie > 0) pts *= 2;
   if (exc) { save.exception = (save.exception || 0) + poids; excPartie += poids; sauver(); } else { vert += poids; vertJour += poids; }
   score += pts; majScore();
+  bilan.n++; bilan.pts += pts; bilan.poids += poids; if (exc) bilan.exc++; else if (tl.nom === 'grande') bilan.grandes++; else if (tl.nom === 'moyenne') bilan.moyennes++; else bilan.petites++;
   son.cueille(g.etat === 'serin');
   grain(wp, g.etat === 'serin' ? [1, 0.9, 0.3] : [0.6, 0.9, 0.4], g.etat === 'serin' ? 30 : 12, 1, 50);
   popup(`+${pts} · ${poids} g`, wp, 'pts', exc ? '#ffd24a' : g.etat === 'serin' ? '#ffe27a' : '#cfe8b0');
@@ -1324,12 +1204,8 @@ let ambiance = 0;
 function boucle() {
   let dt = Math.min(horloge.getDelta(), 0.05);
   if (enPause) { composer.render(); requestAnimationFrame(boucle); return; }
-  // pendant un mini-jeu (échaudage, étuvage, séchage, tri), la vanilleraie est en pause : seul le mini-jeu avance
-  if (etat === 'jeu' && (prepa || (jauge && !jauge.fini))) {
-    if (jauge && !jauge.fini) { jauge.t += dt; $('jAig').style.left = (50 - 50 * Math.cos(jauge.t * jauge.v * Math.PI)) + '%'; if (jauge.t > 4) arreterJauge(); }
-    if (prepa && !prepa.attente) majPrepa(dt);
-    composer.render(); requestAnimationFrame(boucle); return;
-  }
+  // pendant l'atelier d'Edmond, la vanilleraie est en pause
+  if (etat === 'jeu' && prepa) { composer.render(); requestAnimationFrame(boucle); return; }
   if (arret > 0) { arret -= dt; dt *= 0.05; }   // arrêt sur image demandé par KwFX
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
   majPrecieux(dt); majMeteo(dt);
@@ -1343,8 +1219,6 @@ function boucle() {
       if (niveau >= (calme() ? 3 : 2)) { prochaineTache -= dt; if (prochaineTache <= 0) { lancerTache(); prochaineTache = calme() ? 16 + rnd(0, 6) : Math.max(4, 11 - niveau) + rnd(0, 4); } }
       if (phaseT > dureePhase()) finDeNiveau();
     } else if (phase === 'accalmie') {
-      if (jauge && !jauge.fini) { jauge.t += dt; $('jAig').style.left = (50 - 50 * Math.cos(jauge.t * jauge.v * Math.PI)) + '%'; if (jauge.t > 4) arreterJauge(); }
-      if (prepa && !prepa.attente) majPrepa(dt);
       if (phaseT > 4.6 && !prepa && !fabVue) { fabVue = true; lancerFabrique(); }
       else if (phaseT > 4.6 && !prepa) { fabVue = false; phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
     }
@@ -1372,7 +1246,7 @@ function boucle() {
   for (let i = gousses.length - 1; i >= 0; i--) {
     const g = gousses[i]; g.t += dt; const c = g.obj.material.color;
     if (g.exception && g.etat !== 'cueillie' && g.etat !== 'pousse') { g.obj.material.emissiveIntensity = 0.85 + 0.5 * Math.sin(g.t * 6); if (Math.random() < dt * 12) grain(g.obj.localToWorld(new THREE.Vector3(rnd(-0.12, 0.12), -rnd(0.1, 1.3), 0.12)), [1, 0.92, 0.45], 1, 0.5, 30); }
-    if (g.etat === 'pousse') { g.obj.scale.y = Math.min(1, 0.01 + g.t / 1.4); if (g.t > 1.4) { g.etat = 'verte'; g.t = 0; } }
+    if (g.etat === 'pousse') { g.obj.scale.y = TAILLES[g.taille ?? 1].y * Math.min(1, 0.01 + g.t / 1.4); if (g.t > 1.4) { g.etat = 'verte'; g.t = 0; } }
     else if (g.etat === 'verte') { if (g.t > g.mur) { g.etat = 'serin'; g.t = 0; } g.pointe.material.opacity = Math.max(0, (g.t - g.mur + 1.5) / 1.5) * 0.6; }
     else if (g.etat === 'serin') { g.obj.rotation.z = g.obj.userData.rz0 + 0.03 * Math.sin(g.t * 11) * (0.6 + 0.4 * Math.sin(g.t * 1.7)); g.pointe.material.opacity = 1; g.pointe.scale.setScalar(1 + 0.15 * Math.sin(g.t * 8)); if (g.t > g.fenetre) { g.etat = 'fendue'; g.t = 0; } }
     else if (g.etat === 'fendue') { g.obj.rotation.z = g.obj.userData.rz0; if (g.t > g.fendue) { g.etat = 'tombe'; g.t = 0; if (etat === 'jeu') { serie = 0; } } }
@@ -1437,14 +1311,13 @@ $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('o
 $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); };
 $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
-$('jauge').onclick = arreterJauge;
 $('bMain').onclick = activerMain; $('bRalenti').onclick = activerRalenti; $('bFrenesie').onclick = activerFrenesie;
 $('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
 addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { lancerFabrique, FAB, get save() { return save; }, creerFleur, epuiser, lancerPrepa, trier, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, arreterJauge, lancerEchaudage, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
+if (TEST) window.jeu = { lancerFabrique, FAB, recolterVanille, get save() { return save; }, creerFleur, epuiser, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, get bilan() { return bilan; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
 </script>
 </body>
 </html>
