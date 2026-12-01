@@ -1,5 +1,5 @@
 /*!
- * KwFX Insectes 3D  v1.0 « Papiyon » (papillons, abeilles, guêpes, sauterelles, mouches, moustiques, coccinelles)
+ * KwFX Insectes 3D  v1.1 « Papiyon » (papillons, abeilles, guêpes, sauterelles, mouches, moustiques, coccinelles)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX : fabrique des insectes détaillés en 3D, par le code (aucune image à charger),
@@ -185,12 +185,88 @@
     ligne(g, tr, [[0.02, 0.1], [0.5, role === 'avant' ? 0.5 : 0.08, role === 'avant' ? 1.0 : 0.88, role === 'avant' ? 0.8 : -0.1]], col, lw * 1.6, alpha);
   }
 
+
+  /* points le long d'un contour (coordonnées d'aile) : sert à placer la frange du bord */
+  function pointsContour(cmds, n) {
+    var pts = [], cur = [0, 0];
+    cmds.forEach(function (c) {
+      if (c[0] === 'M') { cur = [c[1], c[2]]; }
+      else if (c[0] === 'C') {
+        for (var i = 1; i <= n; i++) {
+          var t = i / n, u = 1 - t, x = u * u * u * cur[0] + 3 * u * u * t * c[1] + 3 * u * t * t * c[3] + t * t * t * c[5], y = u * u * u * cur[1] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6];
+          pts.push([x, y]);
+        }
+        cur = [c[5], c[6]];
+      } else if (c[0] === 'L') {
+        for (var j = 1; j <= 3; j++) pts.push([cur[0] + (c[1] - cur[0]) * j / 3, cur[1] + (c[2] - cur[1]) * j / 3]);
+        cur = [c[1], c[2]];
+      }
+    });
+    return pts;
+  }
+
+  /* géométrie d'une aile de papillon en grille fine : elle peut se plier (le bout traîne), et porte un relief de nervures */
+  function geoAileGrille(T, cmds, L, cote, face, camber, nu, nv, relief) {
+    var b = bornesCmds(cmds), n = (nu + 1) * (nv + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [], i, j, k = 0, ry = cmds[0][2];
+    for (j = 0; j <= nv; j++) {
+      var v = j / nv, y = b.y0 + v * (b.y1 - b.y0);
+      for (i = 0; i <= nu; i++) {
+        var u = i / nu, x = b.x0 + u * (b.x1 - b.x0), r = Math.hypot(x, y - ry), ang = Math.atan2(y - ry, x);
+        var rel = relief ? relief * L * Math.sin(ang * 11 + 0.5) * lisse((r - 0.1) / 0.45) * (0.4 + 0.6 * lisse(r / 0.9)) : 0;
+        pos[k * 3] = cote * x * L; pos[k * 3 + 1] = -(camber || 0.05) * x * x * L + rel; pos[k * 3 + 2] = y * L;
+        uv[k * 2] = u; uv[k * 2 + 1] = v; k++;
+      }
+    }
+    var swap = face === 'haut' ? cote > 0 : face === 'bas' ? cote < 0 : false;
+    for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) {
+      var a = j * (nu + 1) + i, bb = a + 1, c = bb + nu + 1, d = a + nu + 1;
+      if (swap) idx.push(a, c, bb, a, d, c); else idx.push(a, bb, c, a, c, d);
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals(); g.computeBoundingSphere();
+    return g;
+  }
+
+  /* couches de l'aile de papillon : masque de découpe, écailles peintes une à une (couleur), relief des écailles et des nervures,
+     et masque du bleu « structurel » (celui qui change de couleur selon l'angle, comme chez les morphos) */
+  function couchesPap(src, cmds, b, px, R, q, structurel, role) {
+    var tr = trToile(b, px, px), ca = toile(px, px), ga = ca.getContext('2d');
+    ga.fillStyle = '#000'; ga.fillRect(0, 0, px, px); ga.fillStyle = '#fff'; ga.beginPath(); appliquer(ga, cmds, tr); ga.fill();
+    var out = { alpha: ca, couleur: src, bosse: null, masque: null };
+    if (q < 1) return out;
+    var sd = src.getContext('2d').getImageData(0, 0, px, px).data, ad = ga.getImageData(0, 0, px, px).data;
+    var cc = toile(px, px), g = cc.getContext('2d'); g.drawImage(src, 0, 0);
+    var cb = toile(px, px), gb = cb.getContext('2d'); gb.fillStyle = '#767676'; gb.fillRect(0, 0, px, px);
+    var cm = null, gm = null; if (structurel) { cm = toile(px, px); gm = cm.getContext('2d'); gm.fillStyle = '#000'; gm.fillRect(0, 0, px, px); }
+    var ro = tr(0, cmds[0][2]), sl = px / (q === 2 ? 60 : 48), sw = sl * 0.74, rmax = px * 1.2, row = 0, fin = q === 2;
+    g.lineWidth = 0.8; gb.lineWidth = 1.1; g.strokeStyle = 'rgba(0,0,0,0.07)'; gb.strokeStyle = 'rgba(25,25,25,0.4)';
+    for (var r = rmax; r > sl; r -= sl * 0.5, row++) {
+      var da = (sw * 0.78) / r, off = (row & 1) * da * 0.5;
+      for (var a = -1.75 + off; a < 1.75; a += da) {
+        var x = ro[0] + Math.cos(a) * r + R.a(-0.18, 0.18) * sl, y = ro[1] + Math.sin(a) * r + R.a(-0.18, 0.18) * sl;
+        if (x < 0 || y < 0 || x >= px || y >= px) continue;
+        var ix = ((y | 0) * px + (x | 0)) * 4; if (ad[ix] < 110) continue;
+        var f = R.a(0.9, 1.1), cr = sd[ix], cg = sd[ix + 1], cbl = sd[ix + 2], rot = a + R.a(-0.12, 0.12);
+        g.fillStyle = 'rgb(' + Math.min(255, cr * f) + ',' + Math.min(255, cg * f) + ',' + Math.min(255, cbl * f) + ')';
+        g.beginPath(); g.ellipse(x, y, sl * 0.5, sw * 0.5, rot, 0, TAU); g.fill(); if (fin) g.stroke();
+        var h = 170 + R.u() * 50; gb.fillStyle = 'rgb(' + (h | 0) + ',' + (h | 0) + ',' + (h | 0) + ')';
+        gb.beginPath(); gb.ellipse(x, y, sl * 0.5, sw * 0.5, rot, 0, TAU); gb.fill(); gb.stroke();
+        if (gm) { var st = borne(((cbl - Math.max(cr, cg)) - 28) / 75, 0, 1); if (st > 0.02) { var gv = (st * 255 * R.a(0.72, 1)) | 0; gm.fillStyle = 'rgb(' + gv + ',' + gv + ',' + gv + ')'; gm.beginPath(); gm.ellipse(x, y, sl * 0.52, sw * 0.56, rot, 0, TAU); gm.fill(); } }
+      }
+    }
+    veinesPap(g, tr, role, 'rgba(18,10,6,1)', 0.9 * px / 256, 0.2);
+    veinesPap(gb, tr, role, '#000', 2.4 * px / 256, 0.6);
+    out.couleur = cc; out.bosse = cb; out.masque = cm;
+    return out;
+  }
+
   /* ------------------------------------------------------------------ peinture des ailes de papillon */
   function peindrePap(variante, sexe, role, face, px, R) {
     var cmds = role === 'avant' ? CONTOURS.papAvant : (variante === 'machaon' ? CONTOURS.papArriereQueue : CONTOURS.papArriere);
     var b = bornesCmds(cmds), c = toile(px, px), g = c.getContext('2d'), tr = trToile(b, px, px), hautD = face === 'haut';
     var av = role === 'avant', k = px / 256;
-    g.save(); g.beginPath(); appliquer(g, cmds, tr); g.clip();
+    g.save();
     var fond, bord;
     if (variante === 'phorbanta') {
       if (sexe === 'f') {
@@ -261,10 +337,19 @@
       else blob(g, tr, 0.4, av ? 0.3 : -0.3, 0.3, 0.3, '#9fc0ff', 0.25);
     }
     veinesPap(g, tr, role, variante === 'monarque' && hautD ? '#17120f' : 'rgba(20,12,6,0.9)', 1.1 * k, hautD && variante === 'phorbanta' && sexe !== 'f' ? 0.18 : 0.38);
-    ecailles(g, px, px, R, 'rgba(255,255,255,1)', 'rgba(0,0,0,1)', 900 * k);
-    /* bord sombre */
-    g.strokeStyle = variante === 'phorbanta' && sexe !== 'f' && hautD ? 'rgba(4,3,8,0.85)' : 'rgba(30,18,10,0.55)'; g.lineWidth = (variante === 'citron' || variante === 'azur' || variante === 'machaon' || variante === 'belle') ? (variante === 'machaon' ? 9 : 3) * k : 7 * k;
-    g.beginPath(); appliquer(g, cmds, tr); g.stroke();
+    /* poussière sombre et poilue près du corps */
+    degrade(g, tr, 0.0, cmds[0][2], 0.42, variante === 'citron' || variante === 'machaon' ? '#6b5a1a' : '#120a05', hautD ? 0.42 : 0.3);
+    ecailles(g, px, px, R, 'rgba(255,255,255,1)', 'rgba(0,0,0,1)', 260 * k);
+    /* bord adouci : une bande sombre qui s'estompe vers l'intérieur */
+    var clair = variante === 'citron' || variante === 'azur' || variante === 'machaon' || variante === 'belle';
+    var bandeRgb = variante === 'phorbanta' && sexe !== 'f' && hautD ? '4,3,8' : '28,16,9', poids = clair ? (variante === 'machaon' ? 0.9 : 0.4) : 1;
+    g.save(); g.beginPath(); appliquer(g, cmds, tr); g.clip();
+    [[30, 0.1], [19, 0.16], [11, 0.26], [5.5, 0.42]].forEach(function (z) { g.strokeStyle = 'rgba(' + bandeRgb + ',' + (z[1] * poids) + ')'; g.lineWidth = z[0] * k; g.beginPath(); appliquer(g, cmds, tr); g.stroke(); });
+    g.restore();
+    /* frange du bord : petits poils clairs qui dépassent entre les nervures */
+    var fr = variante === 'morpho' ? '#dbe9ff' : (variante === 'citron' || variante === 'machaon') ? '#fff6a8' : variante === 'azur' ? '#ffffff' : '#f2eadb';
+    var ptsB = pointsContour(cmds, 16);
+    for (var fi = 0; fi < ptsB.length; fi += 2) if (ptsB[fi][0] > 0.12) blob(g, tr, ptsB[fi][0] * 0.994, ptsB[fi][1], 0.013, 0.011, fr, variante === 'vulcain' || variante === 'paon' ? 0.4 : 0.62);
     g.restore();
     return c;
   }
@@ -395,8 +480,12 @@
       var ent = { hanche: hanche, pivot: pivot, cote: cote, role: o.role, L: o.L, meshes: [], echelle: 1 };
       if (o.faces) {
         o.faces.forEach(function (f) {
-          var geo = ins.geo('aile|' + o.contour + '|' + o.L + '|' + cote + '|' + f.face, function () { return geoAile(T, CONTOURS[o.contour], o.L, cote, f.face, o.camber, ins.seg > 10 ? 12 : 8); });
-          var m = new T.Mesh(geo, f.mat); m.castShadow = false; pivot.add(m); ent.meshes.push(m);
+          var geo = o.grille
+            ? ins.geo('aileG|' + o.contour + '|' + o.L + '|' + cote + '|' + f.face + '|' + ins.q, function () { return geoAileGrille(T, CONTOURS[o.contour], o.L, cote, f.face, o.camber, [10, 16, 24][ins.q], [12, 20, 30][ins.q], o.relief); })
+            : ins.geo('aile|' + o.contour + '|' + o.L + '|' + cote + '|' + f.face, function () { return geoAile(T, CONTOURS[o.contour], o.L, cote, f.face, o.camber, ins.seg > 10 ? 12 : 8); });
+          var mat = f.mkMat ? f.mkMat(o.L) : f.mat;
+          if (f.mkMat) { (M.matsPerso = M.matsPerso || []).push(mat); (ent.mats = ent.mats || []).push(mat); }
+          var m = new T.Mesh(geo, mat); m.castShadow = !!(o.grille && ins.ombres); if (o.grille) m.frustumCulled = false; pivot.add(m); ent.meshes.push(m);
         });
       }
       if (o.flou) {
@@ -409,6 +498,59 @@
     });
     return res;
   }
+
+  /* matériau d'aile de papillon : écailles veloutées (sheen), relief, lumière qui traverse l'aile, bleu structurel qui change avec l'angle.
+     La déformation (le bout de l'aile traîne, se tord, vibre) se fait dans le vertex shader ; ses réglages sont dans userData.u. */
+  function matAilePap(ins, bun, o, L, face) {
+    var T = ins.T, phys = ins.q > 0 && !!T.MeshPhysicalMaterial, M = phys ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
+    var p = { map: bun.map, alphaMap: bun.alpha, alphaTest: 0.5, roughness: o.rug, metalness: 0, side: T.FrontSide };
+    if (T.REVISION && +T.REVISION >= 150) p.alphaToCoverage = true;
+    if (bun.bosse) { p.bumpMap = bun.bosse; p.bumpScale = o.bosse * 0.4; }
+    var m = new M(p);
+    if (phys && o.sheen) { m.sheen = face === 'bas' ? o.sheen * 0.35 : o.sheen; m.sheenRoughness = 0.45; m.sheenColor = new T.Color(face === 'bas' ? '#9a7c55' : (o.sheenCol || '#ffffff')); }
+    var irid = !!(bun.masque && o.irid);
+    if (irid) m.defines = { KW_IRID: '' };
+    var u = {
+      uL: { value: L }, uBend: { value: 0 }, uTwist: { value: 0 }, uCup: { value: 0 }, uFlut: { value: 0 }, uT: { value: 0 }, uTrans: { value: o.trans || 0 },
+      uMaskMap: { value: bun.masque || null }, uIridA: { value: new T.Color(irid ? o.irid[0] : '#000000') }, uIridB: { value: new T.Color(irid ? o.irid[1] : '#000000') }, uIridC: { value: new T.Color(irid ? o.irid[2] : '#000000') },
+      uIridK: { value: irid ? o.irid[3] : 0 }, uIridP: { value: irid ? o.irid[4] : 1 }
+    };
+    m.userData.u = u;
+    m.onBeforeCompile = function (sh) {
+      for (var k in u) sh.uniforms[k] = u[k];
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uL; uniform float uBend; uniform float uTwist; uniform float uCup; uniform float uFlut; uniform float uT;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' +
+          'float kwsx = abs(position.x) / uL; float kwcz = position.z / uL;\n' +
+          'float kwdx = (2.0 * (uBend - uCup) * kwsx + 0.6 * uTwist * kwcz) * sign(position.x);\n' +
+          'float kwdz = 0.6 * uTwist * kwsx;\n' +
+          'objectNormal = normalize(objectNormal + sign(objectNormal.y) * vec3(-kwdx, 0.0, -kwdz));')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
+          'transformed.y += uL * (uBend * kwsx * kwsx + 0.6 * uTwist * kwcz * kwsx - uCup * kwsx * kwsx);\n' +
+          'transformed.y += uFlut * uL * kwsx * kwsx * 0.05 * sin(uT * 22.0 + position.x / uL * 9.0 + position.z / uL * 7.0);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uTrans;\n#ifdef KW_IRID\nuniform sampler2D uMaskMap; uniform vec3 uIridA; uniform vec3 uIridB; uniform vec3 uIridC; uniform float uIridK; uniform float uIridP;\n#endif')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+          '#ifdef KW_IRID\n{\n' +
+          '  float kwm = texture2D(uMaskMap, vMapUv).r;\n' +
+          '  float kwn = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);\n' +
+          '  float kwa = pow(1.0 - kwn, uIridP);\n' +
+          '  vec3 kwi = mix(uIridA, uIridB, smoothstep(0.0, 1.0, kwa));\n' +
+          '  kwi = mix(kwi, uIridC, smoothstep(0.55, 1.0, kwa) * 0.6);\n' +
+          '  float kwl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n' +
+          '  diffuseColor.rgb = mix(diffuseColor.rgb, kwi * (0.55 + 0.9 * kwl), kwm * uIridK);\n' +
+          '  totalEmissiveRadiance += kwi * kwm * (0.04 + 0.3 * kwa) * uIridK;\n' +
+          '}\n#endif')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' +
+          '#if NUM_DIR_LIGHTS > 0\n{\n' +
+          '  float kwb = max(0.0, -dot(normal, directionalLights[0].direction));\n' +
+          '  reflectedLight.directDiffuse += pow(diffuseColor.rgb, vec3(0.75)) * directionalLights[0].color * kwb * uTrans * 0.6;\n' +
+          '}\n#endif');
+    };
+    m.customProgramCacheKey = function () { return 'kwpap' + (irid ? 'i' : '') + (phys ? 'p' : 's'); };
+    return m;
+  }
+
   function pattesStandard(ins, M, sp, mat, r, opts) {
     opts = opts || {};
     for (var p = 0; p < 3; p++) for (var c = 0; c < 2; c++) {
@@ -744,12 +886,33 @@
     sol: [[0.32, 0.3], [0.44, 0.02], [0.36, -0.4]], vol: [[0.1, -0.4, 0.3], [0.12, -0.46, 0.0], [0.12, -0.5, -0.4]],
     batir: function (ins, o, R, M) {
       var T = ins.T, sp = this, s = ins.seg, v = o.variante || 'phorbanta', sexe = o.sexe || 'm';
-      var q = ins.q, px = [192, 256, 384][q], cle = 'pap|' + v + '|' + sexe;
+      var q = ins.q, px = [224, 384, 512][q], cle = 'pap|' + v + '|' + sexe;
       var cols = { phorbanta: sexe === 'f' ? ['#4a2f18', '#2a1a0c'] : ['#14111c', '#0a0810'], monarque: ['#2a1c10', '#1a1008'], citron: ['#b8b060', '#8a8238'], azur: ['#56688c', '#2d3a58'], morpho: ['#3a2a1a', '#22160c'], vulcain: ['#1c1410', '#0e0a08'], paon: ['#4a2a18', '#2a170c'], machaon: ['#2a2410', '#15110a'], belle: ['#6a4a2a', '#3c2812'] }[v];
-      var mkWing = function (role, face) {
+      /* réglages de matière par espèce : rugosité, velours (sheen), relief, lumière qui traverse l'aile, bleu structurel [A de face, B de biais, C rasant, force, courbe] */
+      var PAR = {
+        phorbanta: sexe === 'f' ? { rug: 0.85, sheen: 0.4, sheenCol: '#d8c79a', bosse: 1.3, trans: 0.3 } : { rug: 0.8, sheen: 0.7, sheenCol: '#3a5fb0', bosse: 1.4, trans: 0.25, irid: ['#1f6bff', '#7b3cff', '#2fd6ff', 0.85, 1.2] },
+        monarque: { rug: 0.8, sheen: 0.35, sheenCol: '#ffd9a0', bosse: 1.2, trans: 0.65 },
+        citron: { rug: 0.75, sheen: 0.3, sheenCol: '#fffbc0', bosse: 1.0, trans: 0.55 },
+        azur: { rug: 0.7, sheen: 0.5, sheenCol: '#cfe0ff', bosse: 1.0, trans: 0.45, irid: ['#4f86ff', '#a58dff', '#7fe8ff', 0.6, 1.1] },
+        morpho: { rug: 0.55, sheen: 0.4, sheenCol: '#8fe0ff', bosse: 1.2, trans: 0.3, irid: ['#1a5cff', '#6a35ff', '#38e0ff', 0.95, 1.3] },
+        vulcain: { rug: 0.85, sheen: 0.5, sheenCol: '#c0a080', bosse: 1.3, trans: 0.2 },
+        paon: { rug: 0.85, sheen: 0.45, sheenCol: '#e8a060', bosse: 1.3, trans: 0.22 },
+        machaon: { rug: 0.75, sheen: 0.3, sheenCol: '#fff3a0', bosse: 1.0, trans: 0.5 },
+        belle: { rug: 0.8, sheen: 0.4, sheenCol: '#ffc890', bosse: 1.2, trans: 0.4 }
+      }[v] || { rug: 0.8, sheen: 0.3, bosse: 1.2, trans: 0.4 };
+      /* peinture, écailles, relief et masques d'une aile : faits une fois par variante, puis partagés */
+      var paquet = function (role, face) {
         var k = cle + '|' + role + '|' + face;
-        return ins.mat(k, function () { return new T.MeshStandardMaterial({ map: ins.texDe(k, peindrePap(v, sexe, role, face, px, alea(60 + role.length + (face === 'haut' ? 1 : 2)))), roughness: v === 'phorbanta' && sexe !== 'f' && face === 'haut' ? 0.38 : 0.78, metalness: v === 'phorbanta' && sexe !== 'f' && face === 'haut' ? 0.12 : 0, side: T.FrontSide }); });
+        ins.cB = ins.cB || {};
+        if (!ins.cB[k]) {
+          var cmds = role === 'avant' ? CONTOURS.papAvant : (v === 'machaon' ? CONTOURS.papArriereQueue : CONTOURS.papArriere);
+          var cv = peindrePap(v, sexe, role, face, px, alea(60 + role.length + (face === 'haut' ? 1 : 2)));
+          var cs = couchesPap(cv, cmds, bornesCmds(cmds), px, alea(80 + role.length + (face === 'haut' ? 1 : 2)), ins.q, face === 'haut' && !!PAR.irid, role);
+          ins.cB[k] = { map: ins.texDe(k + '|c', cs.couleur), alpha: ins.texLin(k + '|a', cs.alpha), bosse: cs.bosse ? ins.texLin(k + '|b', cs.bosse) : null, masque: cs.masque ? ins.texLin(k + '|m', cs.masque) : null };
+        }
+        return ins.cB[k];
       };
+      var mkWing = function (role, face) { return function (Lw) { return matAilePap(ins, paquet(role, face), PAR, Lw, face); }; };
       var tTh = ins.texToile(cle + '|th', 64, 64, function (g, w, h) { g.fillStyle = cols[0]; g.fillRect(0, 0, w, h); poils(g, w, h, 600, [cols[1], '#e8e4d8', cols[0]], 2, 6, 0.55, alea(61), 0); if (v === 'monarque') { g.fillStyle = '#f4f0e2'; for (var i = 0; i < 9; i++) { g.beginPath(); g.arc(R.u() * w, R.u() * h, 1.6, 0, TAU); g.fill(); } } });
       var tAb = ins.texToile(cle + '|ab', 64, 128, function (g, w, h) { g.fillStyle = cols[1]; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.1)'; for (var i = 0; i < 11; i++) g.fillRect(0, h * i / 11, w, 1.5); poils(g, w, h, 300, [cols[0], '#d8d2c0'], 2, 4, 0.4, alea(62), 0); });
       var mTh = matOpaque(ins, cle + '|mth', { map: ins.texDe(cle + '|th', tTh), roughness: 0.9 });
@@ -769,8 +932,8 @@
       meshe(ins, M.parts.abdomen, ins.geo('pa-ab|' + s, function () { return revolution(T, 1.75, interp([[0, 0.02], [0.08, 0.07], [0.3, 0.115], [0.6, 0.12], [0.9, 0.09], [1, 0.07]]), s, -1.75, 0.95, 1); }), mAb);
       var mdA = [mkWing('avant', 'haut'), mkWing('avant', 'bas')], mdB = [mkWing('arriere', 'haut'), mkWing('arriere', 'bas')];
       var LA = ({ phorbanta: 3.3, azur: 1.7, morpho: 3.8, machaon: 3.3, paon: 2.6, vulcain: 2.8, belle: 2.5 }[v] || 2.8), LB = LA * (v === 'azur' ? 0.9 : 0.82);
-      ajouterAiles(ins, M, { role: 'avant', contour: 'papAvant', L: LA, pos: [0.1, 0.15, 0.13], camber: 0.07, faces: [{ face: 'haut', mat: mdA[0] }, { face: 'bas', mat: mdA[1] }] });
-      ajouterAiles(ins, M, { role: 'arriere', contour: v === 'machaon' ? 'papArriereQueue' : 'papArriere', L: LB, pos: [0.1, 0.14, 0.0], camber: 0.07, faces: [{ face: 'haut', mat: mdB[0] }, { face: 'bas', mat: mdB[1] }] });
+      ajouterAiles(ins, M, { role: 'avant', contour: 'papAvant', L: LA, pos: [0.1, 0.15, 0.13], camber: 0.07, grille: true, relief: 0.006, faces: [{ face: 'haut', mkMat: mdA[0] }, { face: 'bas', mkMat: mdA[1] }] });
+      ajouterAiles(ins, M, { role: 'arriere', contour: v === 'machaon' ? 'papArriereQueue' : 'papArriere', L: LB, pos: [0.1, 0.14, 0.0], camber: 0.07, grille: true, relief: 0.006, faces: [{ face: 'haut', mkMat: mdB[0] }, { face: 'bas', mkMat: mdB[1] }] });
       pattesStandard(ins, M, sp, mNoir, 0.012, { pli: [[0.6, 1, 0.3], [0.6, 1, 0], [0.5, 1, -0.3]], tarse: [0.4, 1, 0.1] });
       var ma = matOpaque(ins, 'pap-ant', { color: 0x1b1612, roughness: 0.6 });
       M.antennes.push(new Antenne(ins, M.parts.tete, { cote: 1, base: [0.045, 0.1, 0.14], n: 8, l: 0.17, r: 0.008, yaw: 0.28, pitch: 0.9, cour: -0.11, souple: 0.7, massue: true, mat: ma }));
@@ -1085,9 +1248,18 @@
       e = M.ailes[i]; var c = e.cote, R2 = e.role;
       if (sp.type === 'papillon') {
         lag = R2 === 'arriere' ? -0.4 : 0; var pp = ph + lag;
+        var sk = pp + 0.34 * Math.sin(pp) * amp, wv = Math.sin(sk), cvit = Math.cos(sk);
         var base = lerp(1.5, 0.3, ouv), ampl = 0.92 * amp * ouv * (R2 === 'arriere' ? 0.85 : 1);
-        th = base + ampl * Math.sin(pp) + (ouv < 0.1 ? Math.sin(this.t * 1.7 + this.sd[1]) * 0.02 : 0);
+        th = base + ampl * wv + (ouv < 0.1 ? Math.sin(this.t * 1.7 + this.sd[1]) * 0.02 : 0);
         e.pivot.rotation.set(0.22 * amp * ouv * Math.cos(pp), -c * (0.16 * amp * ouv * Math.cos(pp) + (R2 === 'arriere' ? -0.06 : 0.1) * (1 - ouv)), c * th, 'XYZ');
+        if (e.mats) {
+          var vv = cvit * amp * ouv, calme = 1 - Math.min(1, amp * ouv * 1.4), vent = this.ins.ventV || 0;
+          for (var mi = 0; mi < e.mats.length; mi++) {
+            var uu = e.mats[mi].userData.u;
+            uu.uBend.value = -0.2 * vv; uu.uTwist.value = 0.38 * vv; uu.uCup.value = 0.1 * (1 - ouv) + 0.04 * ouv * (1 - amp);
+            uu.uFlut.value = calme * (0.35 + vent * 1.2) + 0.12; uu.uT.value = this.t + c * 0.7;
+          }
+        }
       } else if (sp.type === 'elytres' && R2 === 'elytre') {
         var oe = lisse(ouv * 1.15); e.pivot.rotation.set(0.1 * oe, -c * 1.05 * oe + c * Math.sin(ph) * 0.05 * amp, c * 0.5 * oe, 'XYZ');
       } else {
@@ -1198,6 +1370,10 @@
     if (!this.cT[k]) { var T = this.T, t = new T.CanvasTexture(typeof c === 'function' ? c() : c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; this.cT[k] = t; }
     return this.cT[k];
   };
+  Insectes.prototype.texLin = function (k, c) {
+    if (!this.cT[k]) { var T = this.T, t = new T.CanvasTexture(c); t.anisotropy = 4; this.cT[k] = t; }
+    return this.cT[k];
+  };
   Insectes.prototype.tex = function (k, fn) { return this.cT[k] || this.texDe(k, fn()); };
   Insectes.prototype.flouMat = function (teinte) {
     var T = this.T, k = 'flou|' + teinte, self = this;
@@ -1233,6 +1409,7 @@
   Insectes.prototype.retirer = function (a) {
     var i = this.liste.indexOf(a); if (i >= 0) this.liste.splice(i, 1);
     if (a.objet.parent) a.objet.parent.remove(a.objet);
+    if (a.M && a.M.matsPerso) { a.M.matsPerso.forEach(function (m) { m.dispose(); }); a.M.matsPerso = []; }
   };
   Insectes.prototype.liberer = function () {
     var self = this; this.mort = true;
@@ -1240,7 +1417,7 @@
     Object.keys(this.cG).forEach(function (k) { self.cG[k].dispose(); });
     Object.keys(this.cM).forEach(function (k) { self.cM[k].dispose(); });
     Object.keys(this.cT).forEach(function (k) { self.cT[k].dispose(); });
-    this.cG = {}; this.cM = {}; this.cT = {}; this.cC = {}; this.liste = [];
+    this.cG = {}; this.cM = {}; this.cT = {}; this.cC = {}; this.cB = {}; this.liste = [];
   };
 
   global.KwFX_INSECTES3D = {
