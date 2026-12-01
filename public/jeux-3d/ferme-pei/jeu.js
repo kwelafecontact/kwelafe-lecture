@@ -778,7 +778,6 @@ function recadrerFerme() { camOK = false; anim = null; redimensionner(); }
 let tourneVu = false;
 $('tourneOk').onclick = () => { tourneVu = true; $('tourne').classList.add('cache'); };
 
-D.surVisuels(() => { fondFait = false; });
 function dessinerFond() {
   fond.width = Math.round(MW * FS); fond.height = Math.round(MH * FS);
   const c = fond.getContext('2d'); c.setTransform(FS, 0, 0, FS, 0, 0);
