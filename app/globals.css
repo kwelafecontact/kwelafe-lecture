@@ -2548,3 +2548,9 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .mf-liste button.sel{background:#efe2ff;box-shadow:inset 0 0 0 2px #6a35b8}
 .mf-liste button.ok{background:#e8f7ea;color:#1d5c2c}
 .mf-liste button.ok b{color:#2e9d4f}
+
+/* Médaillons illustrés des jeux (planches du 1er décembre 2026) : nets à 60 et 80 px */
+.medaillon{display:block;object-fit:contain;flex:none;image-rendering:auto}
+.portes-jeux .medaillon{margin-bottom:4px}
+.enf-jeux .medaillon,.ej-ico.medaillon{margin-bottom:2px}
+.pastille .medaillon{display:inline-block;vertical-align:-7px;margin-right:2px}

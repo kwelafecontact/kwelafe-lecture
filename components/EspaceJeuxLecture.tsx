@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Ico from "@/components/Ico";
+import Medaillon from "@/components/Medaillon";
 import Carrousel from "@/components/Carrousel";
 import { config } from "@/lib/config";
 import { CATEGORIES_JEUX } from "@/lib/jeux/educatifs";
@@ -73,11 +74,11 @@ export default function EspaceJeuxLecture({ acces, admin }: { acces: boolean; ad
       <nav className="portes-jeux" aria-label="Types de jeux">
         {CATEGORIES_JEUX.map((c) => (
           <a key={c.id} href={`#${c.id}`} className="porte-jeu" style={{ background: c.couleur }}>
-            <Ico n={c.ico} t={34} /><b>{c.titre}</b><small>{c.sous}</small>
+            <Medaillon illu={c.illu} ico={c.ico} t={46} /><b>{c.titre}</b><small>{c.sous}</small>
           </a>
         ))}
         <a href="#ecole" className="porte-jeu" style={{ background: "linear-gradient(135deg,#ffd98a,#e08a00)" }}>
-          <Ico n="ecole" t={34} /><b>Jeux éducatifs</b><small>Les jeux de l'École</small>
+          <Medaillon illu="icon-jeux-educatifs" t={46} /><b>Jeux éducatifs</b><small>Les jeux de l'École</small>
         </a>
       </nav>
 
@@ -112,7 +113,7 @@ export default function EspaceJeuxLecture({ acces, admin }: { acces: boolean; ad
         <div className="enf-jeux">
           {JEUX_ECOLE.map((j) => (
             <Link key={j.id} href={`/ecole/jeux/${j.id}`} style={{ ["--c" as never]: j.couleur }}>
-              <Ico n={ICO_ECOLE[j.id] || "jeux"} t={40} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
+              <Medaillon illu={j.illu} ico={ICO_ECOLE[j.id] || "jeux"} t={56} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
             </Link>
           ))}
         </div>

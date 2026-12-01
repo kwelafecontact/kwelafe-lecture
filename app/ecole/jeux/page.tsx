@@ -1,6 +1,7 @@
 import Link from "next/link";
 import NavBas from "@/components/NavBas";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
+import Medaillon from "@/components/Medaillon";
 import { THEMES } from "@/lib/ecole";
 export const metadata = { title: "Jeux de l'école · Kwélafé" };
 export default function Page() {
@@ -18,7 +19,7 @@ export default function Page() {
               <div className="jeux-grille">
                 {jeux.map((j) => (
                   <Link key={j.id} href={`/ecole/jeux/${j.id}`} className="jeu-carte">
-                    <div className="jeu-visuel" style={{ background: j.couleur }} aria-hidden><span className="jeu-emoji">{j.emoji}</span></div>
+                    <div className="jeu-visuel" style={{ background: j.couleur }} aria-hidden>{j.illu ? <Medaillon illu={j.illu} t={118} /> : <span className="jeu-emoji">{j.emoji}</span>}</div>
                     <div className="jeu-infos"><h3>{j.titre}</h3><p className="texte-doux">{j.desc}</p><span className="jeu-etiquette">Jouer</span></div>
                   </Link>
                 ))}

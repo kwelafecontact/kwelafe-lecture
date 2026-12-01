@@ -13,6 +13,7 @@ import { publicsDe } from "@/lib/organisation";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
 import { tirage, joursAvantMercredi } from "@/lib/rdv-mercredi";
 import Ico from "@/components/Ico";
+import Medaillon from "@/components/Medaillon";
 
 const ICO_ECOLE: Record<string, string> = {
   "mots-creoles": "bulles", paires: "cartes", sirandanes: "question", "qui-mange-qui": "gecko",
@@ -143,7 +144,7 @@ export default async function CoinEnfants() {
             )}
             {jeuRdv && (
               <Link href={`/ecole/jeux/${jeuRdv.id}`} className="rdv-carte rdv-simple" style={{ ["--c" as never]: jeuRdv.couleur }}>
-                <span className="rdv-ico"><Ico n={ICO_ECOLE[jeuRdv.id] || "jeux"} t={38} /></span>
+                <span className="rdv-ico" style={jeuRdv.illu ? { background: "none" } : undefined}><Medaillon illu={jeuRdv.illu} ico={ICO_ECOLE[jeuRdv.id] || "jeux"} t={jeuRdv.illu ? 58 : 38} /></span>
                 <div><small>Le jeu</small><b>{jeuRdv.titre}</b></div>
               </Link>
             )}
@@ -184,7 +185,7 @@ export default async function CoinEnfants() {
               <div className="enf-jeux">
                 {JEUX_ECOLE.map((j) => (
                   <Link key={j.id} href={`/ecole/jeux/${j.id}`} style={{ ["--c" as never]: j.couleur }}>
-                    <Ico n={ICO_ECOLE[j.id] || "jeux"} t={40} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
+                    <Medaillon illu={j.illu} ico={ICO_ECOLE[j.id] || "jeux"} t={56} className="ej-ico" /><b>{j.titre}</b><small>{j.desc}</small>
                   </Link>
                 ))}
               </div>

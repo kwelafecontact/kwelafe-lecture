@@ -3,6 +3,7 @@ import { tous } from "@/lib/cf";
 import { livresPublies } from "@/lib/donnees";
 import { TYPES_DEVOIR, lienDevoir, dateDevoir, type Devoir } from "@/lib/devoirs";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
+import Medaillon from "@/components/Medaillon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import NavBas from "@/components/NavBas";
@@ -117,7 +118,11 @@ export default async function Classe() {
         <section className="section">
           <h2>🎮 Apprendre en jouant</h2>
           <div className="ecole-jeux">
-            {jeux.map((j) => <Link key={j.id} className="pastille" href={`/ecole/jeux/${j.id}`}>{j.emoji} {j.titre}</Link>)}
+            {jeux.map((j) => (
+              <Link key={j.id} className="pastille" href={`/ecole/jeux/${j.id}`}>
+                {j.illu ? <Medaillon illu={j.illu} t={26} /> : <span aria-hidden>{j.emoji}</span>} {j.titre}
+              </Link>
+            ))}
           </div>
         </section>
         <p className="texte-doux" style={{ textAlign: "center", fontSize: 13, marginTop: 24 }}>Accès offert par {etab.nom} · Kwélafé Academy</p>

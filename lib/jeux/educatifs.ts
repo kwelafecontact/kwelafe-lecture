@@ -9,6 +9,8 @@ export type CategorieJeux = {
   sous: string;
   couleur: string;
   ico: string;
+  /** Médaillon illustré, servi depuis public/pictos/jeux. */
+  illu?: string;
   /** Jeux du catalogue, 2D ou 3D. */
   jeux?: string[];
   /** Pages de jeux qui ne sont pas dans le catalogue (quiz, famille, École…). */
@@ -17,7 +19,7 @@ export type CategorieJeux = {
 
 export const CATEGORIES_JEUX: CategorieJeux[] = [
   {
-    id: "quiz", titre: "Quiz et devinettes", sous: "Ce que tu sais de La Réunion",
+    id: "quiz", illu: "icon-quiz-devinettes", titre: "Quiz et devinettes", sous: "Ce que tu sais de La Réunion",
     couleur: "linear-gradient(135deg,#8fe0ff,#1e6ec8)", ico: "question",
     liens: [
       { href: "/jeux/quiz", titre: "Quiz Réunion", txt: "Des questions sur l'île, par thème.", ico: "question" },
@@ -27,7 +29,7 @@ export const CATEGORIES_JEUX: CategorieJeux[] = [
     jeux: ["kosa-in-shoz", "3d:kosa-in-shoz"],
   },
   {
-    id: "mots", titre: "Mots et créole", sous: "Jouer avec la langue",
+    id: "mots", illu: "icon-mots-creole", titre: "Mots et créole", sous: "Jouer avec la langue",
     couleur: "linear-gradient(135deg,#c9a8ff,#6a35b8)", ico: "lettres",
     liens: [
       { href: "/jeux/mots-fleches", titre: "Mo fléshé", txt: "Les mots fléchés en créole réunionnais.", ico: "grille" },
@@ -35,12 +37,12 @@ export const CATEGORIES_JEUX: CategorieJeux[] = [
     jeux: ["zarlor", "let-melanze", "3d:mot-pei", "expressions-a-recoller"],
   },
   {
-    id: "jardin", titre: "Jardin et nature", sous: "Les fruits, les plantes, les animaux",
+    id: "jardin", illu: "icon-jardin-nature", titre: "Jardin et nature", sous: "Les fruits, les plantes, les animaux",
     couleur: "linear-gradient(135deg,#bff0a8,#2f9a4a)", ico: "feuille",
     jeux: ["3d:zardin-pei", "trie-le-bazar", "kel-fri-sa", "gardiens-de-l-ile", "3d:zoizodoku"],
   },
   {
-    id: "patrimoine", titre: "Mémoire et patrimoine", sous: "Ce que les gramoun nous ont laissé",
+    id: "patrimoine", illu: "icon-memoire-patrimoine", titre: "Mémoire et patrimoine", sous: "Ce que les gramoun nous ont laissé",
     couleur: "linear-gradient(135deg,#f4c27a,#8a4b1f)", ico: "kaz",
     jeux: ["memory-lontan", "oussa-i-le", "traces-des-libres", "nout-leritaz", "kabar-marmay", "case-bleue", "puzzle-pei", "3d:blocs-de-kaz", "3d:kaz-gramoun"],
   },
