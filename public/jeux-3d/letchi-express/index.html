@@ -135,6 +135,14 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 #bilP .al span{font-size:20px}#bilP .al small{opacity:.85;font-size:11px;line-height:1.3}
 #bilP .al.lk{opacity:.5}
 #bilP .b.on{background:#ffd23f;color:#2c2a5a}
+#thOv{position:fixed;inset:0;z-index:2;pointer-events:none;display:none}
+#thP{position:fixed;inset:0;z-index:31;background:#0008;align-items:center;justify-content:center;padding:14px;display:none}
+#thP .bc{background:#2c2a5a;color:#fff;border:2px solid #ffd23f;border-radius:18px;padding:14px;max-width:420px;width:100%;max-height:88vh;overflow:auto}
+#thP h3{margin:0 0 8px;font-size:17px}
+#thP .thg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#thP .thb{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;min-height:44px;border-radius:14px;background:#3b3a74;color:#fff;border:2px solid transparent;font:inherit;cursor:pointer}
+#thP .thb span{font-size:22px}#thP .thb b{font-size:13px}#thP .thb small{font-size:11px;opacity:.85}
+#thP .thb.on{border-color:#ffd23f;background:#4a4890}
 </style>
 </head>
 <body class="s2">
@@ -1566,7 +1574,7 @@ function frame9(dt,now){
  /* sauvegarde + résolution adaptative */
  D9.sv=(D9.sv||0)+dt;if(D9.sv>10){D9.sv=0;CR.sv.s=Math.round(CR.sante);cSave()}
  D9.ema+=(dt-D9.ema)*.03;D9.tDpr+=dt;
- if(D9.tDpr>4){D9.tDpr=0;var pr=renderer.getPixelRatio();if(D9.ema>.036&&pr>.85){renderer.setPixelRatio(Math.max(.85,pr-.15));dispatchEvent(new Event('resize'))}}
+ if(D9.tDpr>4){D9.tDpr=0;var pr=renderer.getPixelRatio();if(D9.ema>.036&&pr>.85&&!(window.__d14&&window.__d14.px)){renderer.setPixelRatio(Math.max(.85,pr-.15));dispatchEvent(new Event('resize'))}}
 }
 var jeuFrame9=jeuFrame;jeuFrame=function(dt,now){jeuFrame9(dt,now);try{frame9(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame9',e)}};
 function rapport(){try{localStorage.setItem('kwrapport',JSON.stringify({feux:CR.eteints,trouv:FOOT.sv.tot,jour:D9.jour,t:Date.now()}))}catch(e){}}
@@ -1865,6 +1873,44 @@ var jeuFrame13=jeuFrame;jeuFrame=function(dt,now){jeuFrame13(dt,now);try{frame13
 var dem13=demarrerJeu;demarrerJeu=function(){var r=dem13.apply(this,arguments);D13.niv=nivDe(pointsIle());CR.sv.sai=(CR.sv.sai||0)|(1<<D13.sai);crHud();return r};
 $('bGo').onclick=function(){demarrerJeu()};
 window.__d13=D13;window.__jeu.setSaison=setSaison;window.__jeu.bilan=bilan13;
+
+/* ========= v14 : réglage Thème (6 ambiances visuelles) ========= */
+var D14={cur:0,px:false,solAvant:null,btn:null};window.__d14=D14;
+SOL.push({nom:'🌙 Nuit',haut:'#0a1230',mi:'#1c3358',bas:'#355a86',dir:[-.3,.75,.3],I:.28,col:0x9fb4ff,hemi:.34});
+var THEMES=[
+ {k:'disney',e:'🏰',n:'Disney (d’origine)',d:'Doux, couleurs vives',mode:2,sol:null,css:'',ov:''},
+ {k:'aqua',e:'🎨',n:'Aquarelle douce',d:'Pastel, papier, rêverie',mode:3,sol:0,css:'saturate(.95) brightness(1.03)',ov:''},
+ {k:'manga',e:'💥',n:'Manga',d:'Encre, trame, impact',mode:1,sol:null,css:'saturate(1.35) contrast(1.12)',ov:''},
+ {k:'papier',e:'✂️',n:'Papier découpé',d:'Couches de papier, kaz pop-up',mode:2,sol:null,css:'saturate(1.6) contrast(1.22) brightness(1.02)',ov:'repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,rgba(0,0,0,.035) 2px 4px)'},
+ {k:'nuit',e:'🌙',n:'Nuit sur le lagon',d:'Lumières, lave brillante',mode:2,sol:3,css:'saturate(1.3) contrast(1.15) brightness(.82)',ov:'rgba(18,34,96,.55)',blend:'multiply'},
+ {k:'gravure',e:'🗺️',n:'Gravure ancienne',d:'Carte d’explorateur',mode:3,sol:0,css:'sepia(.95) saturate(.75) contrast(1.2) brightness(1.02)',ov:'repeating-linear-gradient(0deg,rgba(80,55,25,.10) 0 1px,transparent 1px 4px)'},
+ {k:'pixel',e:'👾',n:'Pixel rétro',d:'Jeu vidéo des années 90',mode:2,sol:null,css:'saturate(1.35) contrast(1.15)',ov:'',px:true}];
+var ov14=document.createElement('div');ov14.id='thOv';document.body.appendChild(ov14);
+function appliquerTheme(i,silencieux){
+ var t=THEMES[i];if(!t)return;
+ if(D14.solAvant==null&&t.sol!=null)D14.solAvant=state.soleil;
+ /* style de rendu : on réutilise le sélecteur de style de la carte */
+ var b=document.querySelector('#styles button[data-s="'+t.mode+'"]');if(b)b.click();
+ /* lumière */
+ if(t.sol!=null){state.soleil=t.sol;appliquerSoleil()}else if(D14.solAvant!=null){state.soleil=D14.solAvant;D14.solAvant=null;appliquerSoleil()}
+ /* filtre et grain */
+ canvas.style.filter=t.css||'';ov14.style.background=t.ov||'';ov14.style.mixBlendMode=t.blend||'normal';ov14.style.display=t.ov?'block':'none';
+ /* pixel : résolution basse, agrandie sans lissage */
+ var wasPx=D14.px;D14.px=!!t.px;canvas.style.imageRendering=t.px?'pixelated':'';
+ if(t.px||wasPx){renderer.setPixelRatio(t.px?.3:Math.min(devicePixelRatio||1,('ontouchstart' in window)?1.5:1.75));dispatchEvent(new Event('resize'))}
+ D14.cur=i;try{localStorage.setItem('kwtheme',String(i))}catch(e){}
+ if(!silencieux)banniere(t.e+' Thème : '+t.n,.7)}
+function panneauTheme(){
+ var p=$('thP');if(!p){p=document.createElement('div');p.id='thP';document.body.appendChild(p)}
+ p.innerHTML='<div class="bc"><h3>🎨 Thème du jeu</h3><div class="thg">'+THEMES.map(function(t,i){return'<button type="button" class="thb'+(i===D14.cur?' on':'')+'" data-th="'+i+'"><span>'+t.e+'</span><b>'+t.n+'</b><small>'+t.d+'</small></button>'}).join('')+'</div><button class="b feu" id="thX" type="button">Fermer</button></div>';
+ p.style.display='flex';$('thX').onclick=function(){p.style.display='none'};
+ [].forEach.call(p.querySelectorAll('[data-th]'),function(x){x.onclick=function(){appliquerTheme(+x.dataset.th);[].forEach.call(p.querySelectorAll('.thb'),function(y){y.classList.toggle('on',y===x)})}})}
+(function(){var jc=$('jcrise'),b=document.createElement('button');b.className='b';b.id='bTheme';b.type='button';b.textContent='🎨 Thème';b.setAttribute('aria-label','Thème');jc.appendChild(b);b.onclick=panneauTheme;D14.btn=b;
+ /* bouton aussi dans le panneau principal pour les écrans où la barre du bas est cachée */
+ var rang=$('jbtn');if(rang){var b2=b.cloneNode(true);b2.id='bTheme2';b2.onclick=panneauTheme;rang.appendChild(b2)}})();
+ia('Réglage Thème : Disney, Aquarelle, Manga, Papier découpé, Nuit sur le lagon, Gravure, Pixel');
+window.__jeu.theme=appliquerTheme;
+try{var t0=parseInt(localStorage.getItem('kwtheme')||'0',10);if(t0>0)setTimeout(function(){appliquerTheme(t0,true)},1500)}catch(e){}
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
