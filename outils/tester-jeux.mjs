@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Banc de test des jeux HTML Kwélafé (Chrome headless) : erreurs console, KwFX, images/s, tâches longues.
-// Usage : node outils/tester-jeux.mjs [jeu1 jeu2 ...] [--sortie fichier.json] [--duree 6]
+// Usage : node outils/tester-jeux.mjs [jeu1 jeu2 ...] [--sortie fichier.json] [--duree 6] [--iakwfx]
+// --iakwfx : fait passer chaque jeu devant l'IA iakwfx (gendarme qualité AAA : boutons, stabilité, letchis, conception) et affiche sa note.
 // Les chiffres viennent d'un Chrome sans carte graphique (rendu logiciel) : ils servent à comparer
 // « avant / après », pas à prédire les images par seconde d'un iPad.
 import http from "node:http";
@@ -17,7 +18,8 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i + 1] : d; };
 const DUREE = Number(opt("duree", 6)) * 1000;
 const SORTIE = opt("sortie", "");
-const demandes = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+const IAKWFX = args.includes("--iakwfx");
+const demandes = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && args[i - 1] !== "--iakwfx"));
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".webmanifest": "application/json" };
 const serveur = http.createServer((req, res) => {
@@ -71,9 +73,18 @@ for (const nom of jeux) {
       mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
     };
   });
-  rapport.push({ jeu: nom, charge, tCharge, ...m, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
+  let ia = null;
+  if (IAKWFX && m.kwfx) {
+    try {
+      await page.addScriptTag({ url: `${BASE}/jeux-3d/commun/kwelafe-fx-iakwfx-catalogue.js` });
+      await page.addScriptTag({ url: `${BASE}/jeux-3d/commun/kwelafe-fx-iakwfx.js` });
+      ia = await page.evaluate(async (id) => { const r = await window.KwFX.iakwfx.auditer({ jeu: id, duree: 2500 }); return { total: r.total, verdict: r.verdict, bloquants: r.bloquants, notes: r.notes.map((n) => n.categorie + " " + n.note + "/" + n.sur).join(" · ") }; }, nom);
+    } catch (e) { ia = { total: 0, verdict: "ERREUR iakwfx", bloquants: [String(e.message).slice(0, 100)], notes: "" }; }
+  } else if (IAKWFX) ia = { total: 0, verdict: "REFUSÉ", bloquants: ["KwFX n'est pas utilisé dans ce jeu"], notes: "" };
+  rapport.push({ jeu: nom, charge, tCharge, ...m, iakwfx: ia, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
   console.log(`${nom.padEnd(22)} ${charge ? "ok " : "KO "} ${String(tCharge).padStart(5)}ms  ${String(m.fps).padStart(3)} i/s  p95 ${String(m.p95).padStart(3)}ms  longues ${m.longues} (max ${m.pireLongue})  KwFX ${m.kwfx ? "oui" : "non"}  erreurs ${erreurs.length}  ressources KO ${echecs.length}`);
   for (const e of [...new Set(erreurs)].slice(0, 3)) console.log("      ! " + e);
+  if (ia) { console.log(`      iakwfx ${ia.total}/100 ${ia.verdict}  ${ia.notes}`); for (const b of ia.bloquants.slice(0, 3)) console.log("        ✗ " + b); }
   await page.context().close();
 }
 await navigateur.close(); serveur.close();

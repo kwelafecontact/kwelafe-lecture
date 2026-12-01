@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v4.8 Papiyon
+ * KwFX — Directeur d'effets Kwélafé  v4.9 Gardien
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -149,7 +149,14 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
- *   KwFX.version vaut '4.8'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *   KwFX.version vaut '4.9'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *
+ * Nouveautés v4.9 « Gardien » (iakwfx : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfx.js à charger après le moteur) :
+ *   const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer })       // observe en silence : images par seconde, erreurs, événements, sons
+ *   const r = await ia.auditer()                                   // note sur 100 : ergonomie, performance, stabilité, effets, conception, letchis
+ *   ia.corrigerBoutons() ; ia.appliquer(['brillanceBoutons', 'ambiance']) ; const p = await ia.porte()   // la porte « qualité AAA »
+ *   ia.panneau()                                                   // tableau de bord à l'écran (ou ouvrir le jeu avec ?iakwfx=1 : chargé tout seul)
+ *   Elle connaît tous les autres jeux (kwelafe-fx-iakwfx-catalogue.js, généré par scripts/iakwfx-catalogue.mjs) et exige le letchi dans chaque jeu.
  *
  * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
  *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
@@ -6321,7 +6328,7 @@
   });
 
   var KwFX = {
-    version: '4.8', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '4.9', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); return c; },
     profil: function () { var p = profil(), c = {}; for (var k in p) c[k] = p[k]; return c; },
@@ -6764,6 +6771,18 @@
   };
 
   /* ======================================================================
+   * v4.9 « Gardien » : iakwfx, l'IA spécialiste du jeu vidéo (ergonomie des boutons, performance, stabilité, effets, conception, letchis)
+   * Le module est dans kwelafe-fx-iakwfx.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.iakwfx({ jeu, renderer }) : voir l'en-tête de kwelafe-fx-iakwfx.js. Une seule IA par partie.
+   * ==================================================================== */
+  Directeur.prototype.iakwfx = function (o) {
+    var M = global.KwFX && global.KwFX.iakwfx;
+    if (!M || !M.creer) throw new Error('KwFX.iakwfx : chargez kwelafe-fx-iakwfx.js après kwelafe-fx.js');
+    if (!this._iakwfx || this._iakwfx._mort) this._iakwfx = M.creer(this, o || {});
+    return this._iakwfx;
+  };
+
+  /* ======================================================================
    * 10. SUPER-RÉSOLUTION 3D (v4.4 « Nèt ») : pour les jeux three.js
    *    Le principe du DLSS des cartes graphiques (et de la super-résolution d'Unreal Engine), adapté au web :
    *    le jeu dessine MOINS de pixels, en décalant très légèrement la caméra à chaque image ;
@@ -7014,4 +7033,20 @@
     nombre: function () { return Object.keys(sonotheque().sons).length; }
   };
   global.KwFX = KwFX;
+  /* v4.9 : ouvrir n'importe quel jeu avec ?iakwfx=1 (ou localStorage kwfx-iakwfx = 1) charge l'IA iakwfx toute seule.
+     Le joueur n'est jamais concerné : sans ce réglage, rien n'est chargé. Un échec ne gêne jamais le jeu. */
+  (function () {
+    try {
+      if (!global.document || !global.location) return;
+      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1';
+      if (!voulu || global.KwFX.iakwfx) return;
+      var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
+      if (!base) return;
+      function charger(nom, apres) {
+        var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
+        s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
+      }
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js'); });
+    } catch (e) { /* jamais bloquant */ }
+  })();
 })(typeof window !== 'undefined' ? window : this);
