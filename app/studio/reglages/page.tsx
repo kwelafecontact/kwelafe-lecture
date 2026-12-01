@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
+import { lireSession } from "@/lib/session";
 import PageReglages from "@/components/PageReglages";
 
 export const metadata = { title: "Réglages · Kwélafé Studio" };
 
-export default function ReglagesStudio() {
+export default async function ReglagesStudio() {
   if (!config.studio) notFound();
   return (
     <main className="page">
