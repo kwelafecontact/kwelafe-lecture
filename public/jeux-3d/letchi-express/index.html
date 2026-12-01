@@ -584,7 +584,8 @@ var FRUITS=[
  {e:'🥔',n:'patates douces',u:null,c:0xb45309},{e:'🍆',n:'bringelles',u:null,c:0x6d28d9},{e:'🍋',n:'citrons',u:null,c:0xeab308},
  {e:'🥑',n:'avocats',u:null,c:0x4d7c0f},{e:'🌶️',n:'piments',u:null,c:0xdc2626},{e:'🥕',n:'carottes',u:null,c:0xf97316}
 ];
-var CARRY=[{e:'🍛',n:'carry poulet'},{e:'🍛',n:'carry saucisses'},{e:'🍛',n:'rougail saucisses'},{e:'🍛',n:'carry poisson'},{e:'🍛',n:'carry cabri'},{e:'🍛',n:'carry zourit'},{e:'🥟',n:'samoussas et bouchons'},{e:'🍚',n:'bol renversé'}];
+FRUITS.push({e:'🍊',n:'oranges',u:null,c:0xf97316},{e:'🥥',n:'noix de coco',u:null,c:0x8b5a2b},{e:'🍈',n:'goyaves',u:null,c:0x9acd32},{e:'🥭',n:'mangues Auguste',u:null,c:0xf59e0b},{e:'🍈',n:'fruits de la passion',u:null,c:0x7e22ce},{e:'🍐',n:'papayes',u:null,c:0xfb923c},{e:'🌽',n:'épis de maïs',u:null,c:0xfacc15},{e:'🧅',n:'oignons péi',u:null,c:0xd97706},{e:'🧄',n:'têtes d’ail',u:null,c:0xf5f5f4},{e:'🫚',n:'gingembre',u:null,c:0xd6a85a},{e:'🥒',n:'concombres',u:null,c:0x65a30d},{e:'🍠',n:'camanioc',u:null,c:0xa16207},{e:'🍋',n:'combavas',u:null,c:0x84cc16},{e:'🌿',n:'brèdes mafane',u:null,c:0x4d9a3c},{e:'🍉',n:'pastèques',u:null,c:0x16a34a},{e:'🍇',n:'raisins',u:null,c:0x7c3aed},{e:'🥜',n:'pistaches péi',u:null,c:0xc08457},{e:'🍯',n:'pots de miel',u:null,c:0xf59e0b},{e:'🫙',n:'bocaux de piments confits',u:null,c:0xdc2626},{e:'🍰',n:'gâteaux patate',u:null,c:0xb45309});
+var CARRY=[{e:'🍲',n:'cari de cabri'},{e:'🍚',n:'riz chauds'},{e:'🍛',n:'rougail morue'},{e:'🍛',n:'rougail tomates'},{e:'🍜',n:'mines sautées'},{e:'🥟',n:'bouchons vapeur'},{e:'🍛',n:'cari ti-jacques'},{e:'🥘',n:'civet de lièvre'},{e:'🍛',n:'carry poulet'},{e:'🍛',n:'carry saucisses'},{e:'🍛',n:'rougail saucisses'},{e:'🍛',n:'carry poisson'},{e:'🍛',n:'carry cabri'},{e:'🍛',n:'carry zourit'},{e:'🥟',n:'samoussas et bouchons'},{e:'🍚',n:'bol renversé'}];
 var MAFATE=['La Nouvelle','Marla','Roche Plate','Aurère','Grand Place','Îlet à Bourse','Îlet à Malheur'];
 var SPOTS=[['Piton des Neiges','au Piton des Neiges'],['Gros Morne','au Gros Morne'],['Grand Bénare','au Grand Bénare'],['Roche Écrite','à la Roche Écrite'],['Cimendef','au Cimendef'],['Piton Maïdo','au Maïdo'],['Plaine des Sables','à la Plaine des Sables'],['Cirque de Mafate','dans le cirque de Mafate'],['Hell-Bourg','au-dessus de Hell-Bourg'],['Cilaos','au-dessus de Cilaos']];
 var BLESSES=['un randonneur blessé','une touriste blessée à la cheville','un couple de touristes épuisés','un randonneur qui a fait une chute'];
@@ -1875,7 +1876,7 @@ $('bGo').onclick=function(){demarrerJeu()};
 window.__d13=D13;window.__jeu.setSaison=setSaison;window.__jeu.bilan=bilan13;
 
 /* ========= v14 : réglage Thème (6 ambiances visuelles) ========= */
-var D14={cur:0,px:false,solAvant:null,btn:null};window.__d14=D14;
+var D14={cur:0,px:false,solAvant:null,btn:null};var BASEF='contrast(1.12) saturate(1.1)',BGS={disney:'#10263f',aqua:'#e6e1d3',manga:'#1a1a2c',papier:'#3d405b',nuit:'#040a1a',gravure:'#e8d8b0',pixel:'#10263f'};D14.bg='#10263f';window.__d14=D14;
 SOL.push({nom:'🌙 Nuit',haut:'#0a1230',mi:'#1c3358',bas:'#355a86',dir:[-.3,.75,.3],I:.28,col:0x9fb4ff,hemi:.34});
 var THEMES=[
  {k:'disney',e:'🏰',n:'Disney (d’origine)',d:'Doux, couleurs vives',mode:2,sol:null,css:'',ov:''},
@@ -1894,7 +1895,7 @@ function appliquerTheme(i,silencieux){
  /* lumière */
  if(t.sol!=null){state.soleil=t.sol;appliquerSoleil()}else if(D14.solAvant!=null){state.soleil=D14.solAvant;D14.solAvant=null;appliquerSoleil()}
  /* filtre et grain */
- canvas.style.filter=t.css||'';ov14.style.background=t.ov||'';ov14.style.mixBlendMode=t.blend||'normal';ov14.style.display=t.ov?'block':'none';
+ canvas.style.filter=(BASEF+' '+(t.css||'')).trim();D14.bg=BGS[t.k]||'#10263f';ov14.style.background=t.ov||'';ov14.style.mixBlendMode=t.blend||'normal';ov14.style.display=t.ov?'block':'none';
  /* pixel : résolution basse, agrandie sans lissage */
  var wasPx=D14.px;D14.px=!!t.px;canvas.style.imageRendering=t.px?'pixelated':'';
  if(t.px||wasPx){renderer.setPixelRatio(t.px?.3:Math.min(devicePixelRatio||1,('ontouchstart' in window)?1.5:1.75));dispatchEvent(new Event('resize'))}
@@ -1911,6 +1912,144 @@ function panneauTheme(){
 ia('Réglage Thème : Disney, Aquarelle, Manga, Papier découpé, Nuit sur le lagon, Gravure, Pixel');
 window.__jeu.theme=appliquerTheme;
 try{var t0=parseInt(localStorage.getItem('kwtheme')||'0',10);if(t0>0)setTimeout(function(){appliquerTheme(t0,true)},1500)}catch(e){}
+
+/* ========= v15 : île seule (sans océan), contraste, circulation à deux voies, points d'intérêt, activités, événements, stabilité ========= */
+var D15={tEv:45,evBag:[],evLog:[],nEv:0,poi:[],dw:{},tPoi:0,boost:0,combo:[],cir:1};
+try{D15.cir=parseFloat(localStorage.getItem('kwcirc'))||1}catch(e){}
+/* --- île seule : mer, fond et ciel masqués, fond uni contrasté --- */
+function ileSeule(){try{if(typeof sea!=='undefined'&&sea)sea.visible=false;if(typeof floor!=='undefined'&&floor)floor.visible=false;sky.visible=false;scene.background=new THREE.Color(D14.bg||'#10263f');scene.fog.color.set(D14.bg||'#10263f');scene.fog.density*=.55;var c=$('ciel');if(c)c.style.display='none'}catch(e){}}
+canvas.style.filter=BASEF;
+ia('Océan retiré : on ne voit plus que l’île, sur un fond uni');ia('Contraste renforcé (filtre de base + fond contrasté selon le thème)');ia('Brouillard allégé pour garder l’île nette');
+/* --- circulation à deux voies sur toute l'île --- */
+var TR={cars:[],N:isMob?56:84,mesh:null,roof:null,tmp:new THREE.Object3D(),q:new THREE.Quaternion(),col:new THREE.Color(),ready:false};
+function trPoint(e,s,o){var c=e.cum,lo=0,hi=c.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}var u=(s-c[lo])/Math.max(1e-6,c[hi]-c[lo]);o.x=e.xs[lo]+(e.xs[hi]-e.xs[lo])*u;o.z=e.zs[lo]+(e.zs[hi]-e.zs[lo])*u;var l=Math.hypot(e.xs[hi]-e.xs[lo],e.zs[hi]-e.zs[lo])||1;o.dx=(e.xs[hi]-e.xs[lo])/l;o.dz=(e.zs[hi]-e.zs[lo])/l}
+function trSpawn(c){var tot=0;JEU.E.forEach(function(e){if(!e.cut)tot+=e.len});var r=Math.random()*tot,e=JEU.E[0];for(var i=0;i<JEU.E.length;i++){if(JEU.E[i].cut)continue;r-=JEU.E[i].len;if(r<=0){e=JEU.E[i];break}}c.e=e;c.fwd=Math.random()<.5;c.s=Math.random()*e.len;c.v=1.3+Math.random()*1.3;c.t=0}
+function trInit(){
+ if(TR.ready||!JEU.E.length)return;TR.ready=true;
+ var g=new THREE.BoxGeometry(.5,.14,.22),g2=new THREE.BoxGeometry(.24,.1,.19);
+ var m=new THREE.MeshStandardMaterial({roughness:.55,metalness:.1}),m2=new THREE.MeshStandardMaterial({color:0xdfe8f0,roughness:.4});
+ TR.mesh=new THREE.InstancedMesh(g,m,TR.N);TR.roof=new THREE.InstancedMesh(g2,m2,TR.N);
+ TR.mesh.frustumCulled=false;TR.roof.frustumCulled=false;
+ var pal=[0xe63946,0x2a7de1,0xf4f4f4,0x222222,0xf2c94c,0x2a9d8f,0x9b5de5,0xff8c42,0x8d99ae,0x6a994e];
+ for(var i=0;i<TR.N;i++){var c={};trSpawn(c);TR.cars.push(c);TR.mesh.setColorAt(i,TR.col.setHex(pal[i%pal.length]))}
+ TR.mesh.instanceColor.needsUpdate=true;scene.add(TR.mesh,TR.roof)}
+var P3={x:0,z:0,dx:1,dz:0};
+function trFrame(dt){
+ if(!JEU.on)return;trInit();if(!TR.mesh)return;
+ var conf=(typeof cyConfine==='function')&&cyConfine(),nVis=conf?0:Math.round(TR.N*Math.min(1,D15.cir/1.4)),lane=.12;
+ TR.mesh.visible=TR.roof.visible=!conf;if(conf)return;
+ TR.mesh.count=TR.roof.count=nVis;
+ for(var i=0;i<nVis;i++){var c=TR.cars[i];
+  if(c.e.cut){trSpawn(c)}
+  var v=c.v*dt;
+  for(var j=0;j<nVis;j++){if(j===i)continue;var o=TR.cars[j];if(o.e===c.e&&o.fwd===c.fwd){var gap=(o.s-c.s)*(c.fwd?1:-1);if(gap>0&&gap<.8){v=Math.min(v,o.v*dt*.92);if(gap<.4)v=0}}}
+  c.s+=c.fwd?v:-v;
+  if(c.s>c.e.len||c.s<0){
+   var nd=c.fwd?c.e.b:c.e.a,ch=JEU.adj[nd].filter(function(x){return !x.e.cut&&x.e!==c.e}),pk=ch.length?ch[Math.floor(Math.random()*ch.length)]:null;
+   if(!pk){c.fwd=!c.fwd;c.s=Math.max(0,Math.min(c.e.len,c.s))}else{c.e=pk.e;c.fwd=!pk.rev;c.s=c.fwd?0:pk.e.len}}
+  trPoint(c.e,Math.max(0,Math.min(c.e.len,c.s)),P3);
+  var dx=c.fwd?P3.dx:-P3.dx,dz=c.fwd?P3.dz:-P3.dz,x=P3.x-dz*lane,z=P3.z+dx*lane,y=surf(x,z)+.09,th=Math.atan2(-dz,dx);
+  TR.tmp.position.set(x,y,z);TR.tmp.rotation.set(0,th,0);TR.tmp.scale.set(1,1,1);TR.tmp.updateMatrix();TR.mesh.setMatrixAt(i,TR.tmp.matrix);
+  TR.tmp.position.set(x-dx*.04,y+.11,z-dz*.04);TR.tmp.updateMatrix();TR.roof.setMatrixAt(i,TR.tmp.matrix)}
+ TR.mesh.instanceMatrix.needsUpdate=true;TR.roof.instanceMatrix.needsUpdate=true}
+ia('Circulation à deux voies sur toutes les routes de l’île, voitures de 10 couleurs');ia('Les voitures roulent à droite, s’espacent et ralentissent derrière une autre');ia('Les voitures évitent la route coupée par la lave');ia('Les voitures s’arrêtent pendant le confinement du cyclone');ia('Densité de circulation réglable : Calme, Normal, Dense (dans le Bilan)');
+/* --- points d'intérêt réels, ancrés sur des lieux de la carte --- */
+var POIS=[
+['Barachois','Saint-Denis','P','Promenade de front de mer de Saint-Denis.'],['Jardin de l’État','Saint-Denis','N','Jardin botanique au cœur de Saint-Denis.'],['Musée Léon Dierx','Saint-Denis','H','Musée d’art de Saint-Denis.'],['Grande Chaloupe','Saint-Denis','H','Ancien lieu de quarantaine, devenu site de mémoire.'],
+['Anse des Cascades','Sainte-Rose','E','Petite anse bordée de cascades, à l’est de l’île.'],['Notre-Dame-des-Laves','Sainte-Rose','H','L’église devant laquelle la coulée de 1977 s’est arrêtée.'],
+['Cap Méchant','Saint-Philippe','P','Côte sauvage du sud, battue par les vagues.'],['Forêt de Mare Longue','Saint-Philippe','F','Forêt de basse altitude, riche en espèces endémiques.'],['Puits Arabe','Saint-Philippe','H','Puits creusé dans la roche, sur la côte sud.'],
+['Voile de la Mariée','Salazie','E','Cascade célèbre du cirque de Salazie.'],['Trou de Fer','Salazie','E','Gouffre où se jette une cascade spectaculaire.'],['Forêt de Bélouve','Salazie','F','Forêt de tamarins des hauts, au-dessus de Salazie.'],
+['Roche Merveilleuse','Cilaos','N','Rocher remarquable au-dessus de Cilaos.'],['Thermes de Cilaos','Cilaos','H','Cilaos est connue pour ses sources thermales.'],['Îlet à Cordes','Cilaos','V','Village isolé du cirque de Cilaos.'],
+['Belvédère du Maïdo','Piton Maïdo','B','À 2 205 m, un panorama sur le cirque de Mafate.'],
+['Cimetière marin','Saint-Paul','H','Cimetière face à la mer, célèbre à Saint-Paul.'],['Grotte des Premiers Français','Saint-Paul','H','Lieu lié aux premiers temps du peuplement de l’île.'],['Étang de Saint-Paul','Saint-Paul','N','Zone humide, refuge pour les oiseaux.'],['Cap La Houssaye','Saint-Paul','P','Savane et côte rocheuse de l’ouest.'],
+['Kélonia','Saint-Leu','N','Observatoire consacré aux tortues marines.'],
+['Gouffre de l’Étang-Salé','Étang-Salé-les-Bains','P','Là où la mer s’engouffre dans la roche.'],['Plage de sable noir','Étang-Salé-les-Bains','P','Sable noir d’origine volcanique.'],
+['Lagon de l’Hermitage','L’Hermitage-les-Bains','P','Lagon protégé par la barrière de corail.'],['Récif de la Saline','La Saline-les-Bains','P','Récif corallien de la côte ouest.'],
+['Front de mer de Saint-Pierre','Saint-Pierre','P','Promenade de front de mer de Saint-Pierre.'],
+['Cascade du Grand Galet','Langevin','E','Cascade de la rivière Langevin.'],['Vierge au Parasol','Saint-Joseph','H','Chapelle de la Vierge au Parasol, dans le sud.'],
+['Grand Étang','Saint-Benoît','E','Lac entouré de forêt, dans l’est.'],['Bassin la Paix','Saint-Benoît','E','Bassin d’eau douce au cœur de la forêt.'],
+['Forêt de Bébour','La Plaine-des-Palmistes','F','Grande forêt des hauts de l’est.'],['Plaine des Cafres','Le Tampon','N','Haut plateau d’élevage entre le Tampon et le volcan.'],['Dimitile','Entre-Deux','S','Montagne qui domine l’Entre-Deux.'],
+['Piton des Neiges','Piton des Neiges','S','À environ 3 070 m, le point le plus haut de l’océan Indien.'],['Plaine des Sables','Plaine des Sables','N','Désert d’altitude aux couleurs de Mars, près du volcan.'],['Pas de Bellecombe','Pas de Bellecombe','B','Belvédère sur l’Enclos Fouqué, départ vers le cratère.'],['Cratère Dolomieu','Cratère Dolomieu','S','Le cratère sommital du Piton de la Fournaise.'],['Hell-Bourg','Hell-Bourg','V','Village créole du cirque de Salazie.']];
+var POIT={B:['🔭','Belvédère',0x4aa3df],N:['🌿','Nature',0x56a85a],H:['🏛️','Patrimoine',0xc77d3a],P:['🌊','Mer',0x2a9d8f],E:['💧','Eau',0x3aa6d8],F:['🌲','Forêt',0x2f8f4a],V:['🏘️','Village',0xe0a030],S:['⛰️','Sommet',0x9b6a4a]};
+var POIA={B:['📸','Photo souvenir',function(){gainer(6)}],N:['🔍','Observation',function(){gainer(4)}],H:['🕯️','Moment de souvenir',function(){gainer(8)}],P:['🌅','Pause face à la mer',function(){CR.seren=Math.min(100,CR.seren+8)}],E:['💦','Pause fraîcheur',function(){CR.seren=Math.min(100,CR.seren+6);gainer(3)}],F:['🥾','Balade en forêt',function(){CR.sante=Math.min(100,CR.sante+3);gainer(3)}],V:['☕','Pause café lontan',function(){gainer(5);CR.seren=Math.min(100,CR.seren+4)}],S:['🥾','Petite marche',function(){gainer(8)}]};
+var poiG=new THREE.Group();scene.add(poiG);D15.poi=[];
+function buildPois(){if(D15.poi.length||!places.length)return;var h=function(s){var k=0;for(var i=0;i<s.length;i++)k=(k*31+s.charCodeAt(i))>>>0;return k};
+ POIS.forEach(function(p,i){var pl=placeNom(p[1]);if(!pl)return;var k=h(p[0]),an=(k%628)/100,r=p[1]===p[0]?0:.9+(k%7)/8,x=pl.x+Math.cos(an)*r,z=pl.z+Math.sin(an)*r;if(mAt(x,z)<=8){x=pl.x;z=pl.z}
+  var T=POIT[p[2]],g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,6),new THREE.MeshBasicMaterial({color:0xffffff})),ball=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshBasicMaterial({color:T[2]}));
+  pole.position.y=.28;ball.position.y=.62;g.add(pole,ball);g.position.set(x,surf(x,z),z);poiG.add(g);
+  D15.poi.push({i:i,n:p[0],t:p[2],f:p[3],x:x,z:z,g:g,ball:ball,k:k,cd:0})})}
+function poiVus(){return CR.sv.pois||(CR.sv.pois=[])}
+ia('38 points d’intérêt réels placés sur l’île (cascades, belvédères, plages, forêts, sommets, patrimoine)');
+POIS.forEach(function(p){ia('Point d’intérêt : '+p[0]+' ('+p[1]+')')});
+ia('8 types d’activités à faire sur place (photo, observation, souvenir, pause mer, pause fraîcheur, balade, café lontan, marche)');
+/* --- événements aléatoires --- */
+var EV=[
+'🎶|Un groupe de maloya répète au coin de la rue.|S5','🧁|Mamie t’offre un gâteau patate.|L6','🌈|Un arc-en-ciel apparaît au-dessus de la forêt.|S6','🐦|Un paille-en-queue plane au-dessus de toi.|L4','🛵|Un livreur te fait signe de la main.|L3','🥭|Un voisin te donne des mangues.|L5','☀️|Une belle éclaircie illumine la route.|B','🌺|Des bougainvilliers fleurissent au bord de la route.|S4',
+'🧺|Un marché de quartier s’installe sur la place.|L7','👦|Des enfants te saluent depuis la varangue.|S5','🐢|Une tortue marine est signalée sur la côte.|L6','🌊|Les vagues sont belles ce matin.|S4','🍃|Une petite brise rafraîchit l’île.|F3','🎈|Une fête d’école anime le village.|L5','🚲|Un cycliste te laisse passer.|S3','🛶|Un pêcheur ramène sa pêche du jour.|L6',
+'🌄|Le lever du soleil colore les sommets.|S6','🪁|Un cerf-volant danse dans le vent.|S4','📻|La radio joue une chanson que tu aimes.|S5','🥁|Des tambours résonnent depuis la plage.|S5','🍍|Un camion d’ananas Victoria passe.|L5','🌴|Un coup de vent agite les cocotiers.|S3','☕|Un café lontan t’est offert.|B','🕊️|Des tourterelles s’envolent des champs.|S4',
+'🏐|Un match de volley a lieu sur la plage.|S4','🧘|La matinée est calme, l’île respire.|S6','🍧|Un marchand de glaces passe.|L4','🦋|Des papillons volent autour de toi.|S4','🌾|Les champs de cannes ondulent.|S3','🌧️|Une courte averse rafraîchit la forêt.|F4','🎨|Un artiste peint le paysage.|S5','🔔|La cloche de l’église sonne midi.|S4',
+'🐕|Un chien joyeux t’accompagne un moment.|S4','🌼|Un champ de fleurs attire les abeilles.|F3','🍯|Un apiculteur partage un peu de miel.|L6','🥖|La boulangerie sent bon le pain chaud.|S4','📸|Des touristes te demandent une photo.|L5','🧭|Un randonneur te conseille un beau sentier.|P','🏞️|Un sentier fraîchement entretenu s’ouvre.|F4','🌙|Des lucioles s’allument au bord du chemin.|S5',
+'🍉|Une charrette de pastèques passe.|L5','🛖|Une vieille case lontan embaume le bois.|S5','🥥|Un vendeur te tend une noix de coco.|L5','🌿|Des plantes médicinales sèchent au soleil.|S3','🎣|Une famille pêche à la ligne.|S3','🧵|Une couturière brode une nappe.|S3','🪘|Un joueur de rouleur accompagne la route.|S4','💐|Un bouquet d’anthuriums t’est offert.|L5',
+'🏖️|Des familles pique-niquent près du lagon.|S5','🥘|Une odeur de cari flotte dans l’air.|S4','🎤|Un concert improvisé a lieu en ville.|L6','🌅|Le soir tombe sur un ciel rose.|S5','🚌|Un car scolaire passe, les enfants chantent.|S4','🦜|Un oiseau chante sur une branche.|S3','🍬|Un marchand de bonbons piment fait la tournée.|L4','🧴|La vanille sèche sur des claies.|S4',
+'🧑‍🌾|Un agriculteur te salue depuis son champ.|S3','🛒|Un petit marché de légumes péi anime la route.|L6','🌲|Les arbres respirent après la pluie.|F5','🌤️|Le ciel se dégage sur les hauts.|B','🪴|Un jardin créole fleurit devant une kaz.|S4','🥁|Une fête de quartier bat son plein.|L7','🫖|Une tisane péi t’est offerte.|S5','🏵️|Des fleurs de flamboyant couvrent la route.|S4',
+'🍋|Des combavas parfument un jardin.|S3','🪁|Les enfants lancent des cerfs-volants.|S4','🐠|Des poissons colorés nagent dans le lagon.|S4','🌋|Le volcan fume doucement au loin.|S3','🧑‍🎓|Une classe visite le village.|L4','💬|Deux voisins discutent sur la varangue.|S3','🥳|Un anniversaire se fête dans la rue.|L6','🐓|Un coq chante au loin.|S3',
+'🚰|Une source fraîche coule au bord du chemin.|S4','🛠️|Une équipe répare la chaussée.|P','🎁|Un colis oublié t’attend sur un banc.|L8','📮|Le facteur te salue.|L3','🏡|Une famille t’invite à prendre le thé.|S6','🍓|Des fraises des hauts sont en vente.|L5','🥔|Une récolte de patates douces est en cours.|L4','🌳|Un grand arbre offre son ombre.|S4'];
+var EVF=EV.map(function(x){var a=x.split('|');return{e:a[0],t:a[1],k:a[2]}});
+EVF.forEach(function(v){ia('Événement : '+v.t)});
+ia('Les événements aléatoires apparaissent toutes les 40 à 90 secondes, sans jamais se répéter avant d’avoir tous été vus');ia('Effets possibles : letchis, sérénité, santé de la forêt, vitesse (40 secondes), indice vers un point d’intérêt');
+function evSuivant(){
+ if(!D15.evBag.length)D15.evBag=EVF.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
+ var v=EVF[D15.evBag.pop()],k=v.k,eff='';
+ if(k[0]==='L'){var n=+k.slice(1);gainer(n);eff='+'+n+' letchis'}
+ else if(k[0]==='S'){var n2=+k.slice(1);CR.seren=Math.min(100,CR.seren+n2);eff='sérénité +'+n2}
+ else if(k[0]==='F'){var n3=+k.slice(1);CR.sante=Math.min(100,CR.sante+n3);eff='forêt +'+n3}
+ else if(k==='B'){D15.boost=40;eff='un petit coup de pouce : plus vite pendant 40 s'}
+ else if(k==='P'){var r=poiProche(true);eff=r?'indice : '+r.n+' est '+(r.d<14?'tout près':r.d<30?'assez proche':'plus loin'):'tout est découvert'}
+ D15.nEv++;D15.evLog.unshift(v.e+' '+v.t+(eff?' ('+eff+')':''));D15.evLog.length=Math.min(D15.evLog.length,12);
+ banniere(v.e+' '+v.t+(eff?' · '+eff:''),.55);crHud()}
+function poiProche(nonVus){var a=cyActeur(),vus=poiVus(),b=null,d=1e9;D15.poi.forEach(function(p){if(nonVus&&vus.indexOf(p.i)>=0)return;var dd=Math.hypot(p.x-a.x,p.z-a.z);if(dd<d){d=dd;b=p}});return b?{n:b.n,d:d,p:b}:null}
+/* --- boost de vitesse --- */
+var fr15=facteurRoute;facteurRoute=function(){var f=fr15();return D15.boost>0?f*1.35:f};
+ia('Coup de pouce : vitesse +35 % pendant 40 secondes après certains événements');
+/* --- découverte et activités --- */
+function poiFrame(dt){
+ var a=cyActeur(),vus=poiVus(),t=performance.now()/1000;
+ D15.poi.forEach(function(p){
+  var d=Math.hypot(p.x-a.x,p.z-a.z),nv=vus.indexOf(p.i)<0;
+  p.ball.position.y=.62+Math.sin(t*2+p.k)*.05;p.ball.scale.setScalar(nv?1.15:.8);p.g.visible=true;
+  if(d<1.5&&!(typeof cyConfine==='function'&&cyConfine())){
+   if(nv){vus.push(p.i);gainer(12);CR.sv.pois=vus;cSave();var T=POIT[p.t];banniere(T[0]+' Découverte : '+p.n+' · '+p.f,.8);sur(function(){fx.sonBiblio('base/bonne',{vol:.5})});vib(25);
+    D15.evLog.unshift(T[0]+' Découverte de '+p.n);D15.evLog.length=Math.min(D15.evLog.length,12);
+    D15.combo.push(t);D15.combo=D15.combo.filter(function(x){return t-x<240});if(D15.combo.length>=3){D15.combo=[];gainer(30);setTimeout(function(){banniere('🥾 Randonneur : 3 découvertes en 4 minutes ! +30 letchis',.9)},2600)}
+    if(vus.length===D15.poi.length)setTimeout(function(){gainer(150);banniere('🧭 Tous les points d’intérêt sont découverts ! +150 letchis',1)},2600);crHud()}
+   else{D15.dw[p.i]=(D15.dw[p.i]||0)+dt;p.cd-=dt;
+    if(D15.dw[p.i]>3&&p.cd<=0){p.cd=150;D15.dw[p.i]=0;var A=POIA[p.t];A[2]();banniere(A[0]+' '+A[1]+' à '+p.n,.5);CR.sv.act=(CR.sv.act||0)+1;cSave();crHud()}}}
+  else D15.dw[p.i]=0})}
+/* --- stabilité --- */
+var ERR15={n:0,p:false};
+addEventListener('error',function(){ERR15.n++;if(ERR15.n===3)banniere('⚠️ Un petit souci, le jeu continue',.4);if(ERR15.n>25&&!ERR15.p){ERR15.p=true;banniere('🔄 Si le jeu ralentit, recharge la page : ta partie est sauvegardée',.7)}});
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();cSave();banniere('🔄 Image perdue : partie sauvegardée, recharge la page',.9)});
+document.addEventListener('visibilitychange',function(){if(document.hidden){cSave();try{sauver()}catch(e){}}});
+setInterval(function(){if(JEU.on)cSave()},20000);
+ia('Sauvegarde automatique toutes les 20 secondes et quand la page passe en arrière-plan');ia('Filet de sécurité : le jeu continue après une erreur et prévient seulement si elles se répètent');ia('Si l’image WebGL est perdue, la partie est sauvegardée et un message propose de recharger');
+/* --- boucle --- */
+function frame15(dt){
+ if(!JEU.on)return;
+ buildPois();ileSeule();trFrame(dt);poiFrame(dt);
+ if(D15.boost>0)D15.boost-=dt;
+ D15.tEv-=dt*(D13.rythme||1);if(D15.tEv<=0){D15.tEv=rnd(40,90);if(!(CY.on&&cyConfine())&&!CAM.on&&JEU.on)evSuivant()}}
+var jeuFrame15=jeuFrame;jeuFrame=function(dt,now){jeuFrame15(dt,now);try{frame15(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame15',e)}};
+var crHud15=crHud;crHud=function(){crHud15();var t=$('jct');if(t&&JEU.on)t.textContent+=' · 🧭 '+poiVus().length+'/'+D15.poi.length};
+var dem15=demarrerJeu;demarrerJeu=function(){var r=dem15.apply(this,arguments);D15.tEv=rnd(25,45);crHud();return r};
+$('bGo').onclick=function(){demarrerJeu()};
+/* --- Bilan : cartes, journal, circulation --- */
+var bil15=bilan13;bilan13=function(){bil15();var bc=$('bilP').querySelector('.bc'),vus=poiVus(),x=document.createElement('div'),cb=function(f,n){return'<button class="b'+(Math.abs(D15.cir-f)<.01?' on':'')+'" data-ci="'+f+'" type="button">'+n+'</button>'};
+ x.innerHTML='<p><b>Circulation</b><br>'+cb(.5,'🚗 Calme')+' '+cb(1,'🚙 Normal')+' '+cb(1.4,'🚌 Dense')+'</p><p><b>🧭 Points d’intérêt : '+vus.length+'/'+D15.poi.length+'</b> · '+(CR.sv.act||0)+' activités faites</p><div class="alb">'+D15.poi.map(function(p){var o=vus.indexOf(p.i)>=0,T=POIT[p.t];return'<div class="al'+(o?'':' lk')+'"><span>'+(o?T[0]:'❔')+'</span><b>'+(o?p.n:'À découvrir')+'</b>'+(o?'<small>'+p.f+'</small>':'')+'</div>'}).join('')+'</div><p><b>📰 Journal de l’île</b> ('+D15.nEv+' événements)</p><ol>'+(D15.evLog.map(function(l){return'<li>'+l+'</li>'}).join('')||'<li>Rien encore, patience…</li>')+'</ol>';
+ bc.insertBefore(x,$('bilX'));
+ [].forEach.call(x.querySelectorAll('[data-ci]'),function(b){b.onclick=function(){D15.cir=parseFloat(b.dataset.ci);try{localStorage.setItem('kwcirc',String(D15.cir))}catch(e){}bilan13()}})};
+$('bBilan').onclick=bilan13;window.__jeu.bilan=bilan13;
+window.__d15=D15;window.__tr=TR;window.__jeu.evenement=evSuivant;window.__jeu.poiProche=poiProche;
+window.__pl=places.map(function(p){return p.n});
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
