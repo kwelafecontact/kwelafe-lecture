@@ -2556,3 +2556,39 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .pastille .medaillon{display:inline-block;vertical-align:-7px;margin-right:2px}
 .themes-quiz button{padding:7px 16px 7px 7px}
 .themes-quiz .medaillon{margin:0}
+
+/* Kwélafé Studio : profil, badges, carnet de l'île (déc. 2026). Pas d'emoji ; les visuels PNG viendront plus tard. */
+.arcade-reglages{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.sp-nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.sp-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.12);color:inherit;font-weight:800;text-decoration:none}
+.sp-reprendre{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 16px;margin:0 0 16px;border-radius:18px;background:rgba(255,196,0,.16);border:2px solid rgba(255,196,0,.6);color:inherit;text-decoration:none}
+.sp-reprendre small{display:block;opacity:.8}
+.sp-page{max-width:880px;margin:0 auto}
+.sp-bloc{background:rgba(255,255,255,.08);border-radius:20px;padding:18px;margin:0 0 16px}
+.sp-bloc h2{margin:0 0 8px}.sp-bloc h2 small{font-weight:600;opacity:.75;font-size:.7em}
+.sp-champ{display:block;font-weight:800;margin:10px 0 6px}
+.sp-saisie{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.95);color:#1b2a4a;font:inherit;font-size:18px}
+.sp-avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.sp-avatar{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:8px;border-radius:16px;border:3px solid transparent;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.sp-avatar.actif{border-color:#ffc400;background:rgba(255,196,0,.2)}
+.sp-avatar:focus-visible,.sp-saisie:focus-visible,.sp-fete button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sp-etat{min-height:1.4em;margin:8px 0 0;font-weight:700}
+.sp-barre{height:14px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden;margin:8px 0}
+.sp-barre i{display:block;height:100%;background:linear-gradient(90deg,#ffc400,#2e9d4f);border-radius:999px;transition:width .5s}
+.sp-chiffres{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.sp-chiffres li{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}.sp-chiffres b{display:block;font-size:22px}
+.sp-liens{display:flex;flex-wrap:wrap;gap:12px}
+.sp-liste{list-style:none;padding:0;margin:0}.sp-liste li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.sp-grille{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.sp-carte{background:rgba(255,255,255,.08);border-radius:20px;padding:16px;text-align:center}
+.sp-carte.debloque{background:rgba(255,196,0,.16);border:2px solid rgba(255,196,0,.6)}
+.sp-carte h2{font-size:18px;margin:8px 0 4px}.sp-cond{font-size:14px}
+.sp-visuel{border-radius:50%;flex:none}.sp-verrou{filter:grayscale(1);opacity:.55}
+.sp-fiches{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.sp-fiche{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.08);border-radius:16px;padding:14px}
+.sp-fiche.verrou{opacity:.8}.sp-fiche h3{margin:0 0 4px}.sp-fiche p{margin:0 0 6px}.sp-fiche small{display:block;opacity:.75}
+.sp-fete{position:sticky;top:8px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;margin:0 0 12px;border-radius:16px;background:#ffc400;color:#1b2a4a;font-weight:800;animation:sp-pop .5s ease-out}
+.sp-fete button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#1b2a4a;color:#fff;font:inherit;font-weight:800;margin-left:auto;cursor:pointer}
+@keyframes sp-pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+html[data-animations="non"] .sp-fete,html[data-animations="non"] .sp-barre i{animation:none;transition:none}
+@media (prefers-reduced-motion:reduce){.sp-fete,.sp-barre i{animation:none;transition:none}}

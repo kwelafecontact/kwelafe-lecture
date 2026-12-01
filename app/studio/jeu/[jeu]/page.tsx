@@ -4,6 +4,7 @@ import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
+import LienJouer from "@/components/studio/LienJouer";
 import { jeuStudio, categoriesDe, type JeuStudio } from "@/lib/studio-jeu";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
         </div>
         <div className="fiche-action">
           {acces
-            ? <Link className="pastille-jouer grand" href={j.lien}>Jouer</Link>
+            ? <LienJouer className="pastille-jouer grand" href={j.lien} jeu={j.id} titre={j.titre}>Jouer</LienJouer>
             : <a className="pastille-jouer grand" href={config.studioAbonnementUrl}>S'abonner · 2,99 € par mois</a>}
           {!acces && !session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
         </div>
