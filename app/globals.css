@@ -2411,3 +2411,79 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .fiche-infos small{text-transform:uppercase;letter-spacing:.1em;font-weight:800;font-size:11px;color:#ffc400}
 .fiche-infos p{margin:6px 0 0;line-height:1.45;color:rgba(255,255,255,.88)}
 .arcade-fond{position:absolute;inset:0}
+/* ---------- Coin des enfants, version rangée par gestes (1er décembre 2026) ----------
+   Un enfant qui ne lit pas encore reconnaît le geste avant le mot : Écouter, Lire,
+   Jouer, Créer, Apprendre. Gros boutons (au moins 75 px), texte grand, couleurs vives. */
+
+/* « Qui joue ? » */
+.qui-joue{background:#fff;border-radius:22px;padding:14px 16px;margin:0 0 16px;box-shadow:var(--ombre)}
+.qj-titre{font-family:var(--titre);font-size:22px;color:#24402f;display:block;margin-bottom:10px}
+.qj-liste{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.qj-profil{flex:none;width:84px;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--texte);font:inherit}
+.qj-avatar{width:68px;height:68px;border-radius:50%;background:#fdf2d6;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:inset 0 0 0 3px transparent;transition:box-shadow .15s}
+.qj-profil small{font-size:13px;font-weight:700;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qj-actif .qj-avatar{box-shadow:inset 0 0 0 3px var(--vert),0 4px 12px rgba(46,157,79,.3)}
+.qj-ajout .qj-avatar{background:#eef3f7;color:var(--doux);font-size:30px;font-weight:900}
+.qj-progres{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:15px;color:var(--doux)}
+.qj-progres span{display:inline-flex;align-items:center;gap:5px}
+.qj-progres b{color:var(--texte)}
+.qj-invite{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qj-invite p{margin:0;flex:1;min-width:200px;color:var(--doux)}
+.qj-lien{font-weight:800;color:var(--lave)}
+
+/* Pause écran */
+.pause-ecran{position:fixed;inset:0;z-index:300;background:rgba(27,42,74,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.pe-carte{background:var(--fond,#fdf8ee);border-radius:28px;padding:30px 24px;max-width:420px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.pe-carte h2{font-family:var(--titre);font-size:30px;margin:12px 0 8px;color:#24402f}
+.pe-carte p{color:var(--doux);margin:0 0 20px;font-size:17px}
+.pe-boutons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* Le rendez-vous du mercredi */
+.rdv-mercredi{background:linear-gradient(135deg,#fff5d8,#ffe9c2);border-radius:24px;padding:18px;margin:0 0 20px;box-shadow:var(--ombre)}
+.rdv-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rdv-tete h2{font-family:var(--titre);font-size:25px;margin:4px 0 0;color:#7a4a00}
+.rdv-jours{background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;color:#a05a00;white-space:nowrap}
+.rdv-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.rdv-carte{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;text-decoration:none;color:var(--texte);box-shadow:0 3px 10px rgba(0,0,0,.07)}
+.rdv-carte img{width:54px;height:auto;border-radius:6px;flex:none}
+.rdv-carte small{display:block;font-size:12px;font-weight:800;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+.rdv-carte b{font-size:16px;line-height:1.25;display:block;margin-top:2px}
+.rdv-ico{width:58px;height:58px;border-radius:16px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+
+/* Les cinq zones */
+.zone-enf{margin:0 0 24px}
+.zone-tete{border-left:6px solid var(--c);padding-left:14px;margin-bottom:14px}
+.zone-tete h2{font-family:var(--titre);font-size:34px;margin:0;color:var(--c);line-height:1.05}
+.zone-tete p{margin:2px 0 0;color:var(--doux);font-size:16px}
+.zone-portes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.zone-portes a,.zone-portes .porte-fermee{display:flex;flex-direction:column;background:#fff;border-radius:22px;padding:16px;text-decoration:none;color:var(--texte);box-shadow:var(--ombre);border-bottom:6px solid var(--c);min-height:150px}
+.zone-portes .porte-fermee{opacity:.72}
+.zone-portes img{width:84px;height:84px;object-fit:contain;margin-bottom:6px}
+.zp-ico{width:84px;height:84px;border-radius:24px;color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.zone-portes b{font-family:var(--titre);font-size:21px;line-height:1.15;display:flex;align-items:center;gap:6px}
+.zone-portes small{color:var(--doux);font-size:14px;margin-top:4px;line-height:1.35}
+.zone-portes .porte-cadenas{display:inline-flex;align-items:center;background:#e6e1d6;color:#6b6356;border-radius:999px;padding:3px 6px}
+.zone-rayons{margin-top:16px}
+.zone-rayons .enf-titre{font-size:20px;margin:16px 0 8px}
+.zone-enf .enf-jeux{margin-top:14px}
+
+/* Mot aux parents en bas du Coin */
+.enf-parents{background:#eef3f7;border-radius:24px;padding:20px;margin:26px 0 0}
+.enf-parents h2{font-family:var(--titre);font-size:24px;margin:0 0 8px;color:var(--nuit);display:flex;align-items:center;gap:8px}
+.enf-parents p{margin:0 0 16px;color:var(--doux)}
+.enf-parents-liens{display:flex;gap:10px;flex-wrap:wrap}
+.enf-parents-liens .btn{display:inline-flex;align-items:center;gap:7px}
+
+/* Coin Écouter */
+.ce-entete.bd-ecouter{background:linear-gradient(135deg,#1f6fb2,#0f7c99)}
+.ecoute-compte{color:var(--doux);margin:0 0 14px}
+.ecoute-theme{margin:0 0 22px}
+.ecoute-theme h2{font-family:var(--titre);font-size:26px;color:var(--c);margin:0 0 10px;border-left:5px solid var(--c);padding-left:12px}
+.ecoute-mots{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.ecoute-mot{background:#fff;border-radius:18px;padding:14px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:10px}
+.em-texte b{font-family:var(--titre);font-size:22px;display:block;line-height:1.15}
+.em-texte small{color:var(--doux);font-size:15px}
+.em-boutons{display:flex;gap:8px;flex-wrap:wrap}
+.em-boutons button{flex:1;min-width:110px;min-height:48px;border:0;border-radius:14px;background:#fdf2d6;color:#7a4a00;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit}
+.em-boutons button.em-joue{background:var(--c);color:#fff}
+@media(max-width:560px){.zone-tete h2{font-size:28px}.rdv-tete h2{font-size:21px}}

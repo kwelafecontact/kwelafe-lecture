@@ -3,6 +3,7 @@ import { contexte } from "@/lib/contexte";
 import { accesEnfants } from "@/lib/acces-enfants";
 import NavBas from "@/components/NavBas";
 import FabriqueZistoir from "@/components/FabriqueZistoir";
+import Ico from "@/components/Ico";
 export const metadata = { title: "Fabrique à zistoir · Kwélafé" };
 export default async function Page() {
   const { session, abonne } = await contexte();
@@ -10,7 +11,7 @@ export default async function Page() {
 
   return (<><main className="page page-creole-enfant">
     <header className="ce-entete bd-zistoir">
-      <div style={{ fontSize: 60 }}>📖</div>
+      <Ico n="lire" t={56} />
       <div><div className="eyebrow">Coin des enfants</div><h1>Fabrique à zistoir</h1><p>Choisis ton héros, ton lieu, ton compagnon et ton objet : ton histoire péi est prête !</p></div>
     </header>
     <FabriqueZistoir />
