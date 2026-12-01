@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Banc de test des jeux HTML Kwélafé (Chrome headless) : erreurs console, KwFX, images/s, tâches longues.
 // Usage : node outils/tester-jeux.mjs [jeu1 jeu2 ...] [--sortie fichier.json] [--duree 6] [--iakwfx]
+// --maitre : un joueur automatique joue (touchers et glissés au hasard) et le Maître de jeu (iakwfx v2) mesure le plaisir de jeu : note du jeu seul, note avec le Maître, faiblesses, ajouts.
+//            Ajouter --sans-maitre pour mesurer sans que le Maître ajoute quoi que ce soit (observation seule). Durée conseillée : --duree 25.
+// --bot : le joueur automatique joue SANS le Maître (référence pour mesurer le coût du Maître : comparer les images par seconde avec --maitre)
 // --iakwfx : fait passer chaque jeu devant l'IA iakwfx (gendarme qualité AAA : boutons, stabilité, letchis, conception) et affiche sa note.
 // Les chiffres viennent d'un Chrome sans carte graphique (rendu logiciel) : ils servent à comparer
 // « avant / après », pas à prédire les images par seconde d'un iPad.
@@ -19,6 +22,9 @@ const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i
 const DUREE = Number(opt("duree", 6)) * 1000;
 const SORTIE = opt("sortie", "");
 const IAKWFX = args.includes("--iakwfx");
+const MAITRE = args.includes("--maitre");
+const SANS_MAITRE = args.includes("--sans-maitre");
+const BOT = args.includes("--bot");   // le joueur automatique joue sans le Maître : sert de référence pour mesurer le coût du Maître
 const demandes = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && args[i - 1] !== "--iakwfx"));
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".webmanifest": "application/json" };
@@ -55,13 +61,25 @@ for (const nom of jeux) {
   });
   const t0 = Date.now();
   let charge = true;
-  try { await page.goto(`${BASE}/jeux-3d/${nom}/index.html`, { waitUntil: "load", timeout: 30000 }); } catch (e) { charge = false; erreurs.push("CHARGEMENT " + e.message.slice(0, 100)); }
+  try { await page.goto(`${BASE}/jeux-3d/${nom}/index.html${MAITRE ? "?maitre=1" : ""}`, { waitUntil: "load", timeout: 30000 }); } catch (e) { charge = false; erreurs.push("CHARGEMENT " + e.message.slice(0, 100)); }
   const tCharge = Date.now() - t0;
   await page.waitForTimeout(1500);
   // un toucher au centre pour lancer le jeu (écran d'accueil)
   try { await page.touchscreen.tap(422, 200); } catch {}
   await page.evaluate(() => { window.__kw.frames.length = 0; window.__kw.longues.length = 0; });
-  await page.waitForTimeout(DUREE);
+  if (MAITRE || BOT) {
+    // le joueur automatique : touchers et glissés partout sur l'écran, sauf sous la pastille de l'IA (en bas à gauche)
+    if (MAITRE && SANS_MAITRE) await page.evaluate(() => { if (window.kwmaitre) window.kwmaitre.opt.auto = false; });
+    const fin = Date.now() + DUREE;
+    while (Date.now() < fin) {
+      const x = 110 + Math.random() * 640, y = 60 + Math.random() * 270;
+      try {
+        if (Math.random() < 0.7) await page.touchscreen.tap(x, y);
+        else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + (Math.random() - 0.5) * 220, y + (Math.random() - 0.5) * 120, { steps: 6 }); await page.mouse.up(); }
+      } catch {}
+      await page.waitForTimeout(250 + Math.random() * 350);
+    }
+  } else await page.waitForTimeout(DUREE);
   const m = await page.evaluate(() => {
     const f = window.__kw.frames.slice(5), n = f.length || 1;
     const moy = f.reduce((a, b) => a + b, 0) / n, tri = [...f].sort((a, b) => a - b);
@@ -81,9 +99,22 @@ for (const nom of jeux) {
       ia = await page.evaluate(async (id) => { const r = await window.KwFX.iakwfx.auditer({ jeu: id, duree: 2500 }); return { total: r.total, verdict: r.verdict, bloquants: r.bloquants, notes: r.notes.map((n) => n.categorie + " " + n.note + "/" + n.sur).join(" · ") }; }, nom);
     } catch (e) { ia = { total: 0, verdict: "ERREUR iakwfx", bloquants: [String(e.message).slice(0, 100)], notes: "" }; }
   } else if (IAKWFX) ia = { total: 0, verdict: "REFUSÉ", bloquants: ["KwFX n'est pas utilisé dans ce jeu"], notes: "" };
-  rapport.push({ jeu: nom, charge, tCharge, ...m, iakwfx: ia, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
+  let maitre = null;
+  if (MAITRE) {
+    maitre = await page.evaluate(() => { const m = window.kwmaitre; if (!m) return { erreur: "Maître absent (KwFX ou iakwfx non chargé dans ce jeu)" }; const r = m.rapport(); return { plaisir: r.plaisir, naturel: r.plaisirNaturel, verdict: r.verdict, insuffisant: r.mesureInsuffisante, faiblesses: r.faiblesses.map((f) => f.constat + (f.remedeNom ? " → " + f.remedeNom + (f.applique ? " (fait)" : "") : "")), ajouts: r.journal.filter((j) => j.action === "ajoute").map((j) => j.id), mesures: r.mesures }; });
+  }
+  rapport.push({ jeu: nom, maitre, charge, tCharge, ...m, iakwfx: ia, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
   console.log(`${nom.padEnd(22)} ${charge ? "ok " : "KO "} ${String(tCharge).padStart(5)}ms  ${String(m.fps).padStart(3)} i/s  p95 ${String(m.p95).padStart(3)}ms  longues ${m.longues} (max ${m.pireLongue})  KwFX ${m.kwfx ? "oui" : "non"}  erreurs ${erreurs.length}  ressources KO ${echecs.length}`);
   for (const e of [...new Set(erreurs)].slice(0, 3)) console.log("      ! " + e);
+  if (maitre) {
+    if (maitre.erreur) console.log("      maître : " + maitre.erreur);
+    else {
+      const mm = maitre.mesures;
+      console.log(`      maître  plaisir ${maitre.naturel}→${maitre.plaisir}/100 ${maitre.verdict}${maitre.insuffisant ? " (mesure courte)" : ""}  réactivité ${mm.reactivite ?? "?"}  rythme ${mm.recompensesParMin ?? "?"}/min  plus long silence ${(mm.plusLongSilenceMs / 1000).toFixed(1)}s  variété ${mm.varietes}  entrées ${mm.entrees}`);
+      if (maitre.ajouts.length) console.log("        + ajouts : " + maitre.ajouts.join(", "));
+      for (const f of maitre.faiblesses.slice(0, 3)) console.log("        · " + f);
+    }
+  }
   if (ia) { console.log(`      iakwfx ${ia.total}/100 ${ia.verdict}  ${ia.notes}`); for (const b of ia.bloquants.slice(0, 3)) console.log("        ✗ " + b); }
   await page.context().close();
 }
