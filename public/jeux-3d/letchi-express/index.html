@@ -130,6 +130,11 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 #jct{flex:1 1 100%;text-align:center;white-space:normal}
 #jcy{position:fixed;top:10px;right:10px;z-index:13;max-width:58vw;padding:8px 12px;border-radius:16px;background:#2c2a5af2;border:3px solid #ffd23f;color:#fff;font-size:13px;text-align:center;line-height:1.35}
 #jcy span{opacity:.92}
+#bilP .alb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#bilP .al{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:12px;background:#3b3a74;font-size:12px}
+#bilP .al span{font-size:20px}#bilP .al small{opacity:.85;font-size:11px;line-height:1.3}
+#bilP .al.lk{opacity:.5}
+#bilP .b.on{background:#ffd23f;color:#2c2a5a}
 </style>
 </head>
 <body class="s2">
@@ -1442,7 +1447,7 @@ function cFrame(dt,now){
  if(!CAM.on||!CAM.grp){gouttes();CAM.gout.forEach(function(o){o.m.visible=false});if(CAM.grp&&CAM.grp.visible){CAM.grp.position.y=CAM.y}return}
  CAM.t+=dt;var f0=Math.max(.4,1-.35*METEO.vent-.05*METEO.pluie),v=0;
  if(CAM.tgt){var dx=CAM.tgt.x-CAM.x,dz=CAM.tgt.z-CAM.z,d=Math.hypot(dx,dz);
-  if(d<.15)CAM.tgt=null;else{var sp=4.6*(JEU.turbo?1.5:1)*f0,st=Math.min(d,sp*dt),nx=CAM.x+dx/d*st,nz=CAM.z+dz/d*st;
+  if(d<.15)CAM.tgt=null;else{var sp=4.6*(JEU.turbo?1.5:1)*f0*surRoute(CAM.x,CAM.z),st=Math.min(d,sp*dt),nx=CAM.x+dx/d*st,nz=CAM.z+dz/d*st;
    var pen=Math.abs(surf(nx,nz)-surf(CAM.x,CAM.z))/Math.max(1e-3,st);sp/=1+Math.max(0,pen-.5);
    st=Math.min(d,sp*dt);nx=CAM.x+dx/d*st;nz=CAM.z+dz/d*st;
    if(!pLand(nx,nz))CAM.tgt=null;else{CAM.x=nx;CAM.z=nz;v=sp;var ty=Math.atan2(dx,dz),dy=ty-CAM.yaw;while(dy>Math.PI)dy-=6.2832;while(dy<-Math.PI)dy+=6.2832;CAM.yaw+=dy*Math.min(1,dt*6)}}}
@@ -1466,7 +1471,7 @@ window.__crise=CR;window.__cam=CAM;window.__jeu.lancerFeu=lancerFeu;window.__jeu
 var IA=[];function ia(n){IA.push(n)}
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 function fxs(nom,o){sur(function(){try{fx.joue(nom,o||{})}catch(e){}})}
-var FAITS=['Le Piton de la Fournaise est l’un des volcans les plus actifs du monde.','Le Piton des Neiges culmine à 3 070 m, c’est le point haut de l’océan Indien occidental.','La Réunion a trois cirques : Mafate, Salazie et Cilaos.','La saison des letchis commence en novembre et dure jusqu’en janvier environ.','Le paille-en-queue est l’oiseau emblème de La Réunion.','La vanille Bourbon pousse à La Réunion depuis le XIXe siècle.','Le Maïdo offre l’un des plus beaux points de vue sur le cirque de Mafate.','Mafate n’a pas de route : on y accède à pied ou en hélicoptère.'];
+var FAITS=['Le Piton de la Fournaise est l’un des volcans les plus actifs du monde.','Le Piton des Neiges culmine à environ 3 070 m : c’est le point haut de l’océan Indien.','Mafate, Salazie et Cilaos : trois cirques en as de trèfle autour du Piton des Neiges.','Mafate n’a pas de route : on n’y accède qu’à pied.','Le belvédère du Maïdo, à 2 205 m, offre un panorama sur le cirque de Mafate.','Les baleines passent au large de La Réunion de juin à octobre.','Les cirques ont servi de refuge aux marrons, des esclaves en fuite.','La Réunion détient des records mondiaux de pluie sur 12 h et 24 h (1996), puis 72 h et 96 h (2007).'];
 var CONSEILS=['Astuce : ne jette jamais un mégot dans la nature.','Astuce : un barbecue se surveille toujours et s’éteint complètement.','Astuce : en saison sèche, évite tout feu près de la forêt.','Astuce : en cas de fumée, appelle le 18 ou le 112.'];
 var D9={fait:0,conseil:0,jour:1,tJour:0,tFait:70,tOis:rnd(25,40),dpr:0,ema:.016,tDpr:0,rain:false,alert:0,spray:null,crack:null,sc:[],bad:0,lastYaw:0,pas:0};
 try{var s9=JSON.parse(localStorage.getItem('kwcrise')||'{}');CR.sv.s=s9.s;CR.sv.jour=s9.jour||1;CR.calme=localStorage.getItem('kwcalme')==='1';if(s9.s)CR.sante=Math.max(20,Math.min(100,s9.s));D9.jour=CR.sv.jour}catch(e){}
@@ -1649,7 +1654,7 @@ function frame10(dt,now){
   if(TH.on&&TH.age>170)finVoleur(false);
   if(TH.on)indic(D9.a3,TH.x,TH.z,TH.y+2)}else D9.a3.style.display='none';
  /* voiture */
- if(POL.on&&POL.grp){POL.t+=dt;var v=bouger(POL,dt,5.4*(JEU.turbo?1.5:1)*Math.max(.4,1-.35*METEO.vent-.05*METEO.pluie),0);
+ if(POL.on&&POL.grp){POL.t+=dt;var v=bouger(POL,dt,surRoute(POL.x,POL.z)*5.4*(JEU.turbo?1.5:1)*Math.max(.4,1-.35*METEO.vent-.05*METEO.pluie),0);
   POL.y+=(surf(POL.x,POL.z)-POL.y)*Math.min(1,dt*14);var g=POL.grp;g.position.set(POL.x,POL.y+Math.sin(POL.t*14)*.012*Math.min(1,v),POL.z);g.rotation.y=POL.yaw;
   var on=Math.sin(POL.t*10)>0;g.l1.material.color.setHex(on?0x2a7de1:0x222244);g.l2.material.color.setHex(on?0x442222:0xe0372c)}
 }
@@ -1743,7 +1748,7 @@ function frame12(dt,now){
  if(cyConfine()){FOOT.tgt=null;CAM.tgt=null;POL.tgt=null;if(JEU.heli)JEU.heli.tgt=null;JEU.turbo=false}
  if(CY.ph<4){if(CY.t>=p.d*CY.k)cyPhase(CY.ph+1)}
  else{
-  var a=cyActeur();for(var i=CY.deb.length-1;i>=0;i--){var d=CY.deb[i];if(Math.hypot(d.x-a.x,d.z-a.z)<1.5){CY.deb.splice(i,1);scene.remove(d.m);gainer(8);vib(30);var q=ecran(d.m.position);if(q)fxs('poussiere',{x:q.x,y:q.y,intensite:.5});banniere('🌳 Route dégagée ! +8 letchis',.5)}}
+  var a=cyActeur();for(var i=CY.deb.length-1;i>=0;i--){var d=CY.deb[i];if(Math.hypot(d.x-a.x,d.z-a.z)<1.5){CY.deb.splice(i,1);scene.remove(d.m);gainer(8);CR.sv.deg=(CR.sv.deg||0)+1;vib(30);var q=ecran(d.m.position);if(q)fxs('poussiere',{x:q.x,y:q.y,intensite:.5});banniere('🌳 Route dégagée ! +8 letchis',.5)}}
   if(CY.ph===4&&CY.deb.length===0&&!CY.fini){CY.fini=true;gainer(40);CR.sante=Math.min(100,CR.sante+15);banniere('✅ Tout est remis en état · +40 letchis',.8);setTimeout(function(){CY.fini=false;if(CY.on)finCyclone()},2500)}
   else if(CY.t>p.d*CY.k&&CY.on){finCyclone()}
   var nd=null,dm=1e9;CY.deb.forEach(function(d){var s=Math.hypot(d.x-a.x,d.z-a.z);if(s<dm){dm=s;nd=d}});if(nd)indic(D9.a5,nd.x,nd.z,nd.m.position.y+1);else D9.a5.style.display='none'}
@@ -1756,6 +1761,110 @@ var dem12=demarrerJeu;demarrerJeu=function(){var r=dem12.apply(this,arguments);C
 $('bGo').onclick=function(){demarrerJeu()};
 ia('Cyclone : les 5 niveaux d’alerte réels (vigilance, orange, rouge, violette, sauvegarde)');ia('Bandeau d’alerte coloré avec compte à rebours');ia('Confinement : plus aucun véhicule ne bouge en alerte rouge et violette');ia('Bonus si tu es déjà à l’abri dans une ville au passage en rouge');ia('La météo suit les phases du cyclone');ia('Les pluies du cyclone éteignent les feux, plus de nouveaux feux ni voleurs');ia('Phase de sauvegarde : arbres tombés à dégager sur les routes');ia('Flèche 🌳 vers le dégât le plus proche, bonus de remise en état');ia('Infos réelles sur les alertes (Météo-France, préfecture)');ia('Cyclones traversés comptés dans la barre');
 window.__cy=CY;window.__jeu.lancerCyclone=lancerCyclone;
+
+/* ========= v13 : lave à la mer, routes rapides, sirène, rythme, saisons, album, niveau de l'île ========= */
+try{var all13=JSON.parse(localStorage.getItem('kwcrise')||'{}');for(var k13 in all13)if(CR.sv[k13]==null)CR.sv[k13]=all13[k13]}catch(e){}
+var D13={er:false,tAu:0,sir:null,crack:0,roads:0,rythme:1,tSai:0,sai:0,whale:false,pts:0,niv:1,bruit:null};
+try{D13.rythme=parseFloat(localStorage.getItem('kwrythme'))||1}catch(e){}
+/* routes : sur la route on va vite, hors route on ralentit */
+var SR={g:null};
+function surRoute(x,z){
+ if(!SR.g){SR.g={};JEU.E.forEach(function(e){for(var i=0;i<e.xs.length;i+=1){var k=Math.floor(e.xs[i])+','+Math.floor(e.zs[i]);(SR.g[k]||(SR.g[k]=[])).push(e.xs[i],e.zs[i])}})}
+ var cx=Math.floor(x),cz=Math.floor(z);
+ for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var l=SR.g[(cx+a)+','+(cz+b)];if(l)for(var i=0;i<l.length;i+=2)if(Math.hypot(l[i]-x,l[i+1]-z)<1)return 1}
+ return .6}
+ia('Sur la route le camion et la voiture vont vite, hors route ils ralentissent');
+/* lave jusqu'à la mer */
+function lavaMer(){
+ if(!RC.on||!RC.pat||RC.mer)return;var best=null;
+ for(var a=0;a<28;a++){var an=a/28*6.2832,dx=Math.cos(an),dz=Math.sin(an);for(var r=1;r<60;r+=.6){var x=RC.pat.x+dx*r,z=RC.pat.z+dz*r;if(mAt(x,z)<=8){if(!best||r<best.r)best={r:r,x:RC.pat.x+dx*(r-.8),z:RC.pat.z+dz*(r-.8),dx:dx,dz:dz};break}}}
+ if(!best)return;var g=new THREE.Group(),B=function(c,o){return new THREE.MeshBasicMaterial({color:c,transparent:o!=null,opacity:o==null?1:o,depthWrite:o==null})};
+ var n=Math.max(2,Math.floor(best.r/.9)),segs=[];
+ for(var i=0;i<=n;i++){var u=i/n,x=RC.pat.x+(best.x-RC.pat.x)*u,z=RC.pat.z+(best.z-RC.pat.z)*u;
+  var d=new THREE.Mesh(new THREE.BoxGeometry(.95,.1,1.05),new THREE.MeshStandardMaterial({color:0x2b1d17,roughness:.95}));d.position.set(x,surf(x,z)+.06,z);d.rotation.y=Math.atan2(best.dx,best.dz)+(Math.random()-.5)*.4;g.add(d);
+  var o=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.8),B(0xe8541a));o.position.set(x,surf(x,z)+.15,z);o.rotation.y=d.rotation.y;g.add(o);segs.push(o)}
+ var dl=new THREE.Mesh(new THREE.SphereGeometry(.9,10,6,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x2b1d17,roughness:.95}));dl.position.set(best.x,surf(best.x,best.z),best.z);g.add(dl);
+ var puffs=[0,1,2,3].map(function(i){var p=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),B(0xdfe6ee,.45));p.userData={ph:i/4};g.add(p);return p});
+ scene.add(g);RC.mer={g:g,segs:segs,puffs:puffs,x:best.x,z:best.z,t:0};CR.sv.mer=(CR.sv.mer||0)+1;cSave();
+ var q=ecran(new THREE.Vector3(best.x,surf(best.x,best.z),best.z));sur(function(){fx.sonBiblio('bouclier-volcan/grondement',{vol:.5});if(q)fx.joue('fumee',{x:q.x,y:q.y,intensite:.8})});
+ banniere('🌊 La lave atteint la mer : un panache de vapeur se forme',.9);
+ setTimeout(function(){if(RC.on)banniere('ℹ️ En vrai, la lave a rejoint l’océan le 16 mars 2026 et a construit une plateforme pendant une dizaine de jours',.5)},5200)}
+var rou13=rouvrirRoute;rouvrirRoute=function(){if(RC.mer){scene.remove(RC.mer.g);RC.mer=null}CR.sv.rn2=(CR.sv.rn2||0)+1;cSave();rou13()};
+var cou13=coupeRoute;coupeRoute=function(){var was=RC.on;cou13();if(!was&&RC.on){CR.sv.cut=(CR.sv.cut||0)+1;cSave()}};
+window.__jeu.coupeRoute=coupeRoute;
+ia('La lave atteint la mer avec panache de vapeur (fait réel du 16 mars 2026)');
+/* sirène et crépitement synthétisés (bruitages, sans voix) */
+function auOn(){var b=$('bSnd');return b&&b.classList.contains('on')}
+function auCtx(){if(!D13.ctx){try{D13.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(D13.ctx&&D13.ctx.state==='suspended')try{D13.ctx.resume()}catch(e){}return D13.ctx}
+function sirene(on){
+ if(on&&!D13.sir){var c=auCtx();if(!c)return;var o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='triangle';o.frequency.value=800;l.frequency.value=.8;lg.gain.value=150;l.connect(lg);lg.connect(o.frequency);g.gain.value=0;g.gain.linearRampToValueAtTime(.03,c.currentTime+.4);o.connect(g);g.connect(c.destination);o.start();l.start();D13.sir={o:o,l:l,g:g}}
+ else if(!on&&D13.sir){var s=D13.sir,c2=D13.ctx;D13.sir=null;try{s.g.gain.cancelScheduledValues(c2.currentTime);s.g.gain.linearRampToValueAtTime(0,c2.currentTime+.3);setTimeout(function(){try{s.o.stop();s.l.stop()}catch(e){}},400)}catch(e){}}}
+function crepiter(){var c=auCtx();if(!c)return;if(!D13.nb){var n=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);D13.nb=b}
+ var s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=D13.nb;s.playbackRate.value=.7+Math.random()*1.2;f.type='highpass';f.frequency.value=1200;g.gain.value=.02+Math.random()*.035;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}
+ia('Vraie sirène (bruitage synthétisé) quand le camion ou la voiture se précipitent vers une crise');ia('Crépitement du feu quand on s’en approche');
+/* rythme réglable */
+function rythmeK(){return D13.rythme}
+function setRythme(f){D13.rythme=f;try{localStorage.setItem('kwrythme',String(f))}catch(e){}CY.k=f<1?.7:f>1?1.25:1}
+setRythme(D13.rythme);
+ia('Rythme des crises réglable : Doux, Normal, Intense (dans le Bilan)');
+/* saisons réelles */
+var SAIS=[{k:'feux',e:'🔥',n:'Saison des feux',t:'De mi-septembre à fin décembre, les départs de feu sont plus fréquents à La Réunion',fire:1.5,cyc:0},
+ {k:'cyc',e:'🌀',n:'Saison cyclonique',t:'La saison des pluies et des cyclones va de novembre à avril, avec un pic en janvier-février',fire:.5,cyc:1.7},
+ {k:'hiver',e:'🐋',n:'Hiver austral',t:'De mai à octobre, c’est la saison fraîche et sèche ; les baleines passent au large de juin à octobre',fire:.8,cyc:0}];
+(function(){var m=new Date().getMonth()+1;D13.sai=(m>=9||m<=0)?0:(m>=1&&m<=4)?1:2;if(m>=9)D13.sai=0}());
+function saison(){return SAIS[D13.sai]}
+function setSaison(i,silencieux){D13.sai=i;D13.tSai=0;D13.whale=false;var s=SAIS[i];CR.sv.sai=(CR.sv.sai||0)|(1<<i);cSave();crHud();
+ if(!silencieux){banniere(s.e+' '+s.n+' commence',.8);setTimeout(function(){banniere('ℹ️ '+s.t,.5)},3500);if(i===1)CY.next=Math.min(CY.next,150)}}
+var crHud13=crHud;crHud=function(){crHud13();var t=$('jct');if(t&&JEU.on)t.textContent+=' · '+saison().e+' '+saison().n+' · 🏝️ Niv '+D13.niv};
+ia('Saisons réelles : saison des feux, saison cyclonique, hiver austral (elles changent les crises)');
+/* niveau de l'île + album */
+var NIV=[0,10,25,45,70,100,140,190,250,320],NIVN=['Visiteur','Voisin','Habitant','Gardien','Guide','Protecteur','Veilleur','Ami de l’île','Sage de l’île','Cœur de l’île'];
+function pointsIle(){var s=CR.sv;return (s.tot||0)*3+(s.arr||0)*3+(s.cyc||0)*5+(s.rn2||0)*2+(s.deg||0)+Math.floor(FOOT.sv.tot/2)+(s.eru||0)*2}
+function nivDe(p){var n=1;for(var i=0;i<NIV.length;i++)if(p>=NIV[i])n=i+1;return n}
+var ALBUM=[['🔥','Premier feu éteint',function(s){return s.tot>0},'Les pompiers de La Réunion protègent les forêts, surtout de septembre à décembre.'],
+ ['🚓','Premier voleur rattrapé',function(s){return s.arr>0},'Grâce à toi, le sac est revenu à son propriétaire.'],
+ ['🌋','Première éruption vue',function(s){return s.eru>0},'Le Piton de la Fournaise est l’un des volcans les plus actifs du monde.'],
+ ['🚧','RN2 coupée par la lave',function(s){return s.cut>0},'La lave a coupé la RN2 le 13 mars 2026, une première depuis 2007.'],
+ ['🌊','Lave jusqu’à la mer',function(s){return s.mer>0},'La coulée a atteint l’océan le 16 mars 2026.'],
+ ['🌀','Premier cyclone traversé',function(s){return s.cyc>0},'Vigilance, orange, rouge, violette, sauvegarde : tu connais les alertes.'],
+ ['🌳','Route dégagée après la tempête',function(s){return s.deg>0},'Après un cyclone, on dégage les routes avant de repartir.'],
+ ['🔴','Première trouvaille en forêt',function(s){return FOOT.sv.tot>0},'La forêt cache de bonnes surprises.'],
+ ['🔥','Saison des feux vécue',function(s){return(s.sai||0)&1},'De mi-septembre à fin décembre.'],
+ ['🌀','Saison cyclonique vécue',function(s){return(s.sai||0)&2},'De novembre à avril.'],
+ ['🐋','Hiver austral vécu',function(s){return(s.sai||0)&4},'Les baleines passent de juin à octobre.']];
+function bilan13(){var p=$('bilP'),s=CR.sv,T=s.tot||0,nx=T<5?5:T<15?15:T<30?30:null,pts=pointsIle(),nv=nivDe(pts),pn=nv<NIV.length?NIV[nv]:null,ok=ALBUM.filter(function(a){return a[2](s)}).length;
+ var rb=function(f,n){return'<button class="b'+(D13.rythme===f?' on':'')+'" data-ry="'+f+'" type="button">'+n+'</button>'};
+ p.innerHTML='<div class="bc"><h3>📋 Bilan de l’île</h3><p>🏝️ Niveau <b>'+nv+'</b> · '+NIVN[nv-1]+(pn?' (prochain niveau à '+pn+' points, tu en as '+pts+')':' · niveau maximum')+'<br>'+saison().e+' <b>'+saison().n+'</b><br>🌲 Forêt : <b>'+Math.round(CR.sante)+'%</b> · 🕊 Sérénité : <b>'+Math.round(CR.seren)+'%</b><br>🔥 Feux éteints : <b>'+T+'</b>'+(nx?' (prochain titre à '+nx+')':'')+' · 🚓 Arrestations : <b>'+(s.arr||0)+'</b><br>🌀 Cyclones : <b>'+(s.cyc||0)+'</b> · 🚧 Routes rouvertes : <b>'+(s.rn2||0)+'</b><br>🚶 Trouvailles : <b>'+FOOT.sv.tot+'</b> · 📅 Jour <b>'+D9.jour+'</b></p>'
+  +'<p><b>Rythme des crises</b><br>'+rb(.6,'😌 Doux')+' '+rb(1,'⚖️ Normal')+' '+rb(1.5,'⚡ Intense')+'</p>'
+  +'<p><b>📖 Album : '+ok+'/'+ALBUM.length+'</b></p><div class="alb">'+ALBUM.map(function(a){var o=a[2](s);return'<div class="al'+(o?'':' lk')+'"><span>'+(o?a[0]:'❔')+'</span><b>'+(o?a[1]:'À découvrir')+'</b>'+(o?'<small>'+a[3]+'</small>':'')+'</div>'}).join('')+'</div>'
+  +'<details><summary>✨ '+IA.length+' améliorations de KwFX</summary><ol>'+IA.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ol></details><button class="b feu" id="bilX" type="button">Fermer</button></div>';
+ p.style.display='flex';$('bilX').onclick=function(){p.style.display='none'};
+ [].forEach.call(p.querySelectorAll('[data-ry]'),function(b){b.onclick=function(){setRythme(parseFloat(b.dataset.ry));bilan13()}})}
+$('bBilan').onclick=bilan13;
+ia('Niveau de l’île (10 niveaux) qui monte avec le soin apporté');ia('Album de 11 souvenirs à débloquer, avec les vrais faits associés');
+function frame13(dt,now){
+ if(!JEU.on)return;
+ /* rythme : ralentit ou accélère les compteurs de crises */
+ var f=D13.rythme;if(f!==1){var e=dt*(1-1/f);if(CR.t>3)CR.t+=e;if(TH.t>3)TH.t+=e;if(!CY.on&&CY.next>3)CY.next+=e}
+ /* saisons */
+ var s=saison();D13.tSai+=dt;if(D13.tSai>480)setSaison((D13.sai+1)%3);
+ if(s.fire>1)CR.t-=dt*(s.fire-1);else if(s.fire<1&&CR.t>3)CR.t+=dt*(1-s.fire);
+ if(!CY.on){if(s.cyc===0)CY.next=Math.max(CY.next,20);else if(s.cyc>1)CY.next-=dt*(s.cyc-1)}
+ if(s.k==='hiver'&&!D13.whale&&D13.tSai>60){D13.whale=true;gainer(5);banniere('🐋 Des baleines passent au large ! +5 letchis',.6)}
+ /* éruption vue, lave à la mer */
+ if(JEU.erup&&!D13.er){D13.er=true;CR.sv.eru=(CR.sv.eru||0)+1;cSave()}if(!JEU.erup)D13.er=false;
+ if(RC.on&&!RC.mer&&RC.t>10)lavaMer();
+ if(RC.mer){RC.mer.t+=dt;RC.mer.segs.forEach(function(o,i){o.material.color.setHex(Math.sin(RC.mer.t*3+i)>0?0xe8541a:0xf27a22)});RC.mer.puffs.forEach(function(p){var u=p.userData;u.ph=(u.ph+dt*.3)%1;p.position.set(RC.mer.x+u.ph*.8,surf(RC.mer.x,RC.mer.z)+.8+u.ph*3,RC.mer.z);p.scale.setScalar(.6+u.ph*1.6);p.material.opacity=.45*(1-u.ph)})}
+ /* niveau */
+ var pts=pointsIle(),nv=nivDe(pts);if(nv>D13.niv){D13.niv=nv;gainer(20*nv);banniere('🏝️ Niveau '+nv+' : '+NIVN[nv-1]+' ! +'+(20*nv)+' letchis',.9);sur(function(){fx.evenement('niveau',{x:innerWidth/2,y:innerHeight*.4})});vib([40,40,40]);crHud()}else if(D13.niv===1&&nv>1)D13.niv=nv;
+ /* sons : sirène et crépitement */
+ var go=auOn()&&((CAM.on&&CAM.tgt&&CR.fires.length)||(POL.on&&POL.tgt&&TH.on));sirene(!!go);
+ D13.crack-=dt;if(auOn()&&D13.crack<=0&&CR.fires.length){var nf=1e9;CR.fires.forEach(function(ff){nf=Math.min(nf,Math.hypot(ff.x-controls.target.x,ff.z-controls.target.z))});if(nf<18){D13.crack=.1+Math.random()*.15;crepiter()}}
+}
+var jeuFrame13=jeuFrame;jeuFrame=function(dt,now){jeuFrame13(dt,now);try{frame13(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame13',e)}};
+var dem13=demarrerJeu;demarrerJeu=function(){var r=dem13.apply(this,arguments);D13.niv=nivDe(pointsIle());CR.sv.sai=(CR.sv.sai||0)|(1<<D13.sai);crHud();return r};
+$('bGo').onclick=function(){demarrerJeu()};
+window.__d13=D13;window.__jeu.setSaison=setSaison;window.__jeu.bilan=bilan13;
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
