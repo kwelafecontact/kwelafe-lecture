@@ -65,3 +65,39 @@ export function portrait(c, nom) {
 export function precharger() { Object.keys(TAILLE_BAT).forEach((i) => charger('bat-' + i)); Object.keys(HAUT_ARBRE).forEach((i) => charger('arbre-' + i)); ['poule', 'canard', 'cabri', 'cochon', 'brebis', 'vache', 'zebu'].forEach((i) => { charger('bete-' + i + '-1'); charger('bete-' + i + '-2'); }); }
 precharger();
 Object.keys(GENS).forEach((n) => charger('gens-' + GENS[n]));
+
+// ---- montagnes de l'horizon : 7 bandes peintes fondues vers le bas
+const NB_MONT = 7;
+for (let i = 0; i < NB_MONT; i++) charger('mont-' + i);
+export function surPret(fn) {
+  const t0 = Date.now();
+  const iv = setInterval(() => {
+    const os = [...Array(NB_MONT).keys()].map((i) => charger('mont-' + i)), ok = os.every((o) => o.ok), fini = os.every((o) => o.ok || o.err);
+    if (fini || Date.now() - t0 > 15000) { clearInterval(iv); if (ok) fn(); }
+  }, 200);
+}
+export function montagnes(c, W, y0, echelleX = 1.406) {
+  const os = [...Array(NB_MONT).keys()].map((i) => charger('mont-' + i));
+  if (!os.every((o) => o.ok)) return false;
+  const H = 168, cv = document.createElement('canvas'); cv.width = Math.round(W * echelleX); cv.height = Math.round(H * echelleX);
+  const g = cv.getContext('2d'); g.scale(echelleX, echelleX);
+  const ordre = [0, 3, 1, 5, 2, 4, 6]; let x = -40;
+  for (let k = 0; x < W + 40 && k < 14; k++) {
+    const o = os[ordre[k % 7]], h = H * 0.95, w = h * o.im.naturalWidth / o.im.naturalHeight / echelleX;
+    g.drawImage(o.im, x, H - h, w, h); x += w * 0.84;
+  }
+  g.globalCompositeOperation = 'destination-out';
+  const d = g.createLinearGradient(0, H * 0.55, 0, H); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = d; g.fillRect(0, 0, W, H);
+  c.save(); c.scale(1 / echelleX, 1); c.drawImage(cv, 0, y0 - H + 18); c.restore();
+  return true;
+}
+// ---- terre des parcelles
+let MOTIFS = null;
+export function motifSol(c, arrose) {
+  const o = charger(arrose ? 'sol-humide' : 'sol-sec'); if (!o.ok) return null;
+  MOTIFS = MOTIFS || {}; const k = arrose ? 'h' : 's';
+  if (!MOTIFS[k]) MOTIFS[k] = c.createPattern(o.im, 'repeat');
+  return MOTIFS[k];
+}
+charger('sol-sec'); charger('sol-humide');

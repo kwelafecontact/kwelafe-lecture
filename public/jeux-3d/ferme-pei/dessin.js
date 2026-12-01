@@ -117,6 +117,7 @@ export function dessinerParcelle(c, x, y, w, h, etat = {}) {
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, r); c.fillStyle = lg(c, 0, -h / 2, 0, h / 2, etat.arrose ? '#625044' : '#a07b60', etat.arrose ? '#382d29' : '#70513e'); c.fill();
   c.lineWidth = 2.2; c.strokeStyle = '#5a3418'; c.stroke();
   c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, r); c.clip();
+  { const m = VIS.motifSol(c, etat.arrose); if (m) { c.save(); c.translate(-w / 2, -h / 2); c.globalAlpha = 0.92; c.fillStyle = m; c.fillRect(0, 0, w, h); c.restore(); } }
   for (let i = 0; i < 3; i++) { const yy = -h * 0.24 + i * h * 0.26; c.beginPath(); c.moveTo(-w / 2 + 8, yy); c.quadraticCurveTo(0, yy + 3, w / 2 - 8, yy); c.lineWidth = 3; c.strokeStyle = 'rgba(40,20,6,.35)'; c.stroke(); c.beginPath(); c.moveTo(-w / 2 + 8, yy - 3); c.quadraticCurveTo(0, yy, w / 2 - 8, yy - 3); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,220,160,.22)'; c.stroke(); }
   for (let i = 0; i < 38; i++) { const px=-w/2+bruit(i*2+x)*w, py=-h/2+bruit(i*5+y)*h; c.fillStyle=i%2?'rgba(246,219,177,.20)':'rgba(38,28,24,.23)'; c.fillRect(px,py,1+bruit(i+7)*2,1); }
   c.restore();
@@ -343,7 +344,9 @@ export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
   c.restore();
 }
 
+export const surVisuels = VIS.surPret;
 export function dessinerMontagnes(c, W, y0) {
+  if (VIS.montagnes(c, W, y0)) return;
   // le Piton des Neiges et la ligne de crête, en dégradés bleu-vert
   const g = c.createLinearGradient(0, y0 - 150, 0, y0);
   g.addColorStop(0, '#7896a0'); g.addColorStop(1, '#bfd0cc');
