@@ -6,6 +6,7 @@ import "./globals.css";
 import EnregistrerSW from "@/components/EnregistrerSW";
 import Presence from "@/components/Presence";
 import { config } from "@/lib/config";
+import ManetteStudio from "@/components/studio/ManetteStudio";
 
 const NOM = config.studio ? "Kwélafé Studio" : "Kwélafé";
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <EnregistrerSW />
         <Presence />
+        {config.studio && <ManetteStudio />}
       </body>
     </html>
   );

@@ -8,11 +8,14 @@
 // v3 (26 nov. 2026) : seuls les FICHIERS (images, sons…) de /jeux/ sont gardés « cache d'abord ».
 //  Avant, les pages et données des jeux 2D (/jeux/fusion-pei, ?_rsc=…) l'étaient aussi :
 //  une mise à jour d'un jeu n'arrivait jamais sur un appareil qui l'avait déjà ouvert.
-const CACHE = "kwelafe-v13";
+// v14 (1 déc. 2026) : Kwélafé Studio. Les pages /studio sont gardées pour le hors connexion (jamais une page de connexion
+//  atteinte par redirection), avec leur propre page « pas de connexion ». Les jeux 3D restent exclus du cache.
+const CACHE = "kwelafe-v14";
 const CACHE_PAGES = "kwelafe-pages-v2";
 // v5 : livres hors connexion, lus chiffrés depuis IndexedDB (/c/hl/<livre>/<fichier>) // pages et jeux gardés pour le hors connexion (jamais les livres)
 const PAGE_HORS_LIGNE = "/hors-ligne"; // servie par Cloudflare à partir de public/hors-ligne.html
-const COQUILLE = ["/manifest.webmanifest", "/icone-192.png?v=2", "/icone-512.png?v=2", PAGE_HORS_LIGNE];
+const PAGE_HORS_LIGNE_STUDIO = "/studio-hors-ligne"; // public/studio-hors-ligne.html
+const COQUILLE = ["/manifest.webmanifest", "/icone-192.png?v=2", "/icone-512.png?v=2", PAGE_HORS_LIGNE, PAGE_HORS_LIGNE_STUDIO];
 const MAX_ENTREES = 160;
 
 self.addEventListener("install", (e) => {
@@ -61,12 +64,13 @@ self.addEventListener("fetch", (e) => {
   }
   if (e.request.mode === "navigate") {
     // Pages de l'app (jamais le lecteur ni les livres) : réseau d'abord, copie gardée pour le hors connexion
-    const gardable = /^\/($|portails|jeux|ecole|classe|catalogue|livres|compte|mes-livres-hors-ligne)/.test(url.pathname);
+    const gardable = /^\/($|portails|jeux|ecole|classe|catalogue|livres|compte|mes-livres-hors-ligne|studio)/.test(url.pathname);
+    const studio = url.pathname.startsWith("/studio");
     e.respondWith(
       fetch(e.request).then((rep) => {
-        if (gardable && rep.ok && rep.type === "basic") { const copie = rep.clone(); e.waitUntil(caches.open(CACHE_PAGES).then((c) => c.put(url.pathname, copie))); }
+        if (gardable && rep.ok && rep.type === "basic" && !(studio && rep.redirected)) { const copie = rep.clone(); e.waitUntil(caches.open(CACHE_PAGES).then((c) => c.put(url.pathname, copie))); }
         return rep;
-      }).catch(() => caches.match(url.pathname, { cacheName: CACHE_PAGES }).then((r) => r || caches.match(PAGE_HORS_LIGNE)).then((r) => r || Response.error()))
+      }).catch(() => caches.match(url.pathname, { cacheName: CACHE_PAGES }).then((r) => r || caches.match(studio ? PAGE_HORS_LIGNE_STUDIO : PAGE_HORS_LIGNE)).then((r) => r || Response.error()))
     );
   }
 });
@@ -82,7 +86,7 @@ self.addEventListener("message", (e) => {
     for (const u of d.urls) {
       try {
         const rep = await fetch(u, { credentials: "same-origin" });
-        if (!rep.ok) continue;
+        if (!rep.ok || (rep.redirected && u.startsWith("/studio"))) continue; // jamais une page de connexion gardée à la place d'une page Studio
         const html = await rep.clone().text();
         await pages.put(new URL(u, location.origin).pathname, rep);
         const fichiers = [...new Set(html.match(/\/(_next\/static|jeux|avatars)\/[^"'\s)\\]+/g) || [])];
