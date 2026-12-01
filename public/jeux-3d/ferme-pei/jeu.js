@@ -8,6 +8,7 @@
 import { ITEMS, CULTURES, ORDRE_CULTURES, ENCLOS, ORDRE_ENCLOS, nbBetes, ATELIERS, ORDRE_ATELIERS, FILE_MAX, VILLAGEOIS, SOURCES, ORDRE_SOURCES, BATEAU,
   NIV_MAX, NB_PARCELLES_MAX, nivParcelle, zoneDe, ZONES, EAU, METEOS, xpPourNiveau, nbParcelles, capaciteGrenier, coutGrenier, nouveautes, itemsDispo, xpItem, MERCI, ASTUCES, PAROLES } from './donnees.js';
 import * as D from './dessin.js';
+import * as PERF from '../commun/performances.js';
 import { creerSaga, BAT_PLUS, PARC_ZONES_PLUS, FORET_ZONE, nivBatPlus } from './saga.js';
 
 const $ = id => document.getElementById(id);
@@ -66,6 +67,12 @@ const fx = window.KwFX ? KwFX.init({
   messages: true, messagesTypes: ['serie', 'record', 'encourage'], echelleMessages: 0.5, hautMessages: '28%',
   dprMax: PETIT ? 1.5 : 2, secousses: false, vibrations: false,
 }) : null;
+// Gestionnaire de performances commun : journal de démarrage (distingue rechargement, plantage et perte graphique).
+try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) { /* jamais bloquant */ }
+// iakwfx : l'IA spécialiste du jeu vidéo de KwFX. Elle observe en silence (images par seconde, erreurs, événements), range les boutons
+// et ajoute ou retire de petits effets légers selon le plaisir de jeu. Jamais de voix, d'achat ni de pression. Ne bloque jamais le jeu.
+let IA = null;
+try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
 const FX = (nom, o) => { if (fx) try { fx.joue(nom, o); } catch (x) {} };
 const EV = (nom, o) => { if (fx) try { fx.evenement(nom, o); } catch (x) {} };
 
@@ -461,7 +468,7 @@ function majGraines() {
   if (!S) return; let h = '';
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
-    h += `<button class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" aria-pressed="${graine === id}"><img src="${D.icone(id, 46)}" alt="" draggable="false"><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</button>`;
+    h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
   }
   $('graines').innerHTML = h;
   $('graines').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const id = b.dataset.g; if (CULTURES[id].niv > S.niv) { toast(`${ITEMS[id].nom} : niveau ${CULTURES[id].niv}`); return; } graine = id; son('tink', 0.4, 1.2); majGraines(); });
@@ -966,6 +973,6 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); requestAnimationFrame(dessiner);
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
-  get S() { return S; }, get SG() { return SG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
+  get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };
