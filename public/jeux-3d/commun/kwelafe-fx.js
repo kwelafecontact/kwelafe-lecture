@@ -85,7 +85,7 @@
  *   fx.nuagePoussiere(x, y, { couleur: 'terre', force: 1.5 }) ; fx.poussiereLumiere({ x, y: 0, angle: 65 })
  *   const rt = fx.lancerRayons({ objets: '.perso, .arbre', solMouille: true }) ; rt.lumiere(x, y, { couleur: '#FFB347' })
  *
- * Nouveautés v3.6 (atelier de fabrication, jeux de procédés) :
+ * Nouveautés v3.6 (atelier de fabrication, jeux de procédés ; v4.9 : illustrations peintes dans le dossier atelier/ avec repli sur le dessin vectoriel, flammes animées, at.recommencer(), at.vitesse(n), boutons Aide et Recommencer, carte de fin à étoiles) :
  *   const at = fx.atelier(el, { recette: 'geranium' | 'rhum' | 'sucre' | 'jus' }) ; at.sur('fini', d => fx.finPartie(d.qualite))
  *   à la main : const ch = at.appareil('alambic', { x: .05, y: .2, l: .3, h: .7, contenu: { eau: 40, feuilles: 60 } }) ; const s = at.appareil('serpentin', {...}) ; at.tuyau(ch, s) ; at.feu(ch, .6)
  *   appareils : moulin, cuve, alambic, serpentin, essencier, bouteille, verre, fermenteur, cristallisoir, turbine ; at.mesure(app) → °C, °Brix, % alcool, essence
@@ -5129,7 +5129,7 @@
       R.evap = 0;
       if (m > 0.05) {
         if (R.T < Tb || P <= perte) R.T += (P - perte) / mT * dt * 2.2; else { R.T = Tb + Math.min(1.5, (P - perte) * 0.01); R.evap = Math.min((C.eau || 0) + (C.alcool || 0) + (C.tetes || 0), (P - perte) / 1500 * dt * A.vitesse); }
-      } else if (P > 0) R.T += P / mT * dt * 3; else R.T += (25 - R.T) * dt * 0.05;
+      } else if (P > 0) R.T = Math.min(200, R.T + (P - (R.T - 25) * 0.3) / mT * dt * 3); else R.T += (25 - R.T) * dt * 0.05;
       R.ebul = R.evap > 0 ? Math.min(1, R.evap / dt * 6) : Math.max(0, (R.T - Tb + 8) / 8) * 0.25 * (R.chauffe > 0 ? 1 : 0);
       if (R.evap > 0) {
         var eau = C.eau || 0, alc = C.alcool || 0, tet = C.tetes || 0, liq = eau + alc + tet, x = liq > 0 ? (alc + tet) / liq : 0;
