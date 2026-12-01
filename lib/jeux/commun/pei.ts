@@ -14,7 +14,7 @@ type Etape = Record<string, unknown> & { outil: string };
 const SONS = "/jeux-3d/commun/kwfx-sons/";
 const SONS_KW = ["bonne", "combo", "erreur", "coupe", "pepite", "niveau", "victoire", "defaite", "clic", "presque", "debut", "eclat", "bulles", "volcan", "impact", "oiseau", "vent"];
 /** Bruitages propres aux jeux refaits (fichiers ajoutés dans kwfx-sons/pei/). */
-export const SONS_PEI: string[] = ["van", "mixeur", "pieces", "bertel"];
+export const SONS_PEI: string[] = ["van", "mixeur", "pieces", "bertel", "pop", "echange", "plop", "petales", "tink", "cueille", "juste", "faux", "decouverte", "parchemin", "souffle", "parfait", "doux", "mariage", "grandevent", "caisse", "etoile", "cristal", "tresor"];
 /** Ambiances en boucle (ElevenLabs, sans voix) : jardin créole, lagon, veillée. */
 export type Ambiance = "jardin" | "lagon" | "veillee";
 

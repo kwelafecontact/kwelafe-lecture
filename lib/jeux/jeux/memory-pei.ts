@@ -184,14 +184,14 @@ export class Memory implements Jeu {
     if (i < 0) return;
     const ca = this.cartes[i];
     if (ca.trouvee || ca.cible === 1 || this.choix.includes(i)) return;
-    ca.cible = 1; ca.vue = true; this.choix.push(i); this.c.kw.ev("clic", x, y); this.guide.fait(); if (this.choix.length === 1) this.t0 = this.temps;
+    ca.cible = 1; ca.vue = true; this.choix.push(i); this.c.kw.ev("clic", x, y); this.c.kw.son("pop"); this.guide.fait(); if (this.choix.length === 1) this.t0 = this.temps;
     const p = this.centre(i);
     if (this.pb && !ca.lampe) ca.lampe = this.c.kw.lampe(p.x, p.y, { rayon: this.w * 1.5, couleur: "#FFD9A0" });
     if (this.choix.length < 2) return;
     this.coups++;
     const [ia, ib] = this.choix, a = this.cartes[ia], b = this.cartes[ib];
     if (a.id === b.id) {
-      a.trouvee = b.trouvee = true; this.trouvees++; this.suite++; this.choix = []; this.ratesSuite = 0; this.liens.push({ a: ia, b: ib, t: 0.8 }); this.c.kw.son("eclat");
+      a.trouvee = b.trouvee = true; this.trouvees++; this.suite++; this.choix = []; this.ratesSuite = 0; this.liens.push({ a: ia, b: ib, t: 0.8 }); this.c.kw.son("eclat"); this.c.kw.son("tink");
       const vite = this.temps - this.t0 <= 3;
       const q = this.centre(ia);
       this.apres(() => {

@@ -123,7 +123,7 @@ async function valider() {
     const t = tuiles[ligne][i];
     await anime(0.14, k => { t.rotation.x = k * Math.PI / 2; });
     peindre(t, essai[i], etats[i]);
-    if (etats[i] === 'bon') son.pop(); else if (etats[i] === 'place') son.clic();
+    if (etats[i] === 'bon') { (son.enreg('cristal', 0.7, 1 + i * 0.12) || son.note(i)); anime(0.22, k => t.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.2)); } else if (etats[i] === 'place') son.clic();
     await anime(0.14, k => { t.rotation.x = Math.PI / 2 * (1 - k); });
   }
   const connu = {};
@@ -131,6 +131,7 @@ async function valider() {
   Object.assign(etatClavier, Object.fromEntries(Object.entries(connu).filter(([l, e]) => !(l in etatClavier) || { absent: 0, place: 1, bon: 2 }[e] > { absent: 0, place: 1, bon: 2 }[etatClavier[l]])));
   majClavier(etatClavier);
   if (etats.every(e => e === 'bon')) { gagne(); return; }
+  if (etats.filter(e => e === 'bon').length === longueur - 1) ui.bulle('Presque ! Plus qu’une lettre', '#f0b323');
   ligne++; saisie = [];
   if (ligne >= ESSAIS) { perdu(); return; }
   fini = false;
@@ -138,7 +139,7 @@ async function valider() {
 let etatClavier = {};
 
 async function gagne() {
-  son.victoire();
+  son.victoire(); setTimeout(() => son.enreg('decouverte', 0.7), 500);
   tuiles[ligne].forEach((t, i) => setTimeout(() => anime(0.4, k => { t.position.y += Math.sin(k * Math.PI) * 0.02; t.position.z = Math.sin(k * Math.PI) * 0.6; }), i * 90));
   monde.particules.confettis(new THREE.Vector3(0, 4, 1), 100);
   const serie = stock.lire('motpei-serie', 0) + (modeLibre ? 0 : 1);
