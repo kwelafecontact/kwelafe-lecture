@@ -2085,7 +2085,7 @@ FRUITS.push({e:'🥭',n:'mangues José',u:null,c:0xf59e0b},{e:'🥭',n:'mangues 
 CARRY.push({e:'🦆',n:'canard à la vanille'},{e:'🍛',n:'rougail saucisses'},{e:'🍚',n:'riz-grains'},{e:'🥘',n:'cari poisson'},{e:'🍲',n:'bouillon bredes'});
 ['canard à la vanille','rougail saucisses','riz-grains','cari poisson','bouillon bredes'].forEach(function(n){ia('Plat à livrer : '+n)});
 [
-'Le letchi est de saison de mi-novembre à fin décembre.','La floraison de l’ananas Victoria a lieu de fin novembre à fin décembre.','L’ananas Victoria est arrivé à La Réunion en 1668 et porte le Label rouge depuis 2006.','La « Vanille de l’île de La Réunion » est une indication géographique protégée.','Les vergers de letchis sont surtout à l’est et au sud-est, la mangue pousse surtout à l’ouest.','Parmi les mangues de l’île : José, Cogshall, Carotte, Auguste.','Le canard à la vanille est un plat célèbre de la cuisine réunionnaise.','Les baleines à bosse sont observées surtout de juin à octobre, l’observation encadrée va du 1er juillet au 30 septembre.','Les bateaux doivent rester à plus de 100 m d’une baleine.','En 2023, le record de 1 271 baleines à bosse a été recensé par Globice.'
+'Le letchi est de saison de mi-novembre à fin décembre.','La floraison de l’ananas Victoria a lieu de fin novembre à fin décembre.','L’ananas Victoria est arrivé à La Réunion en 1668 et porte le Label rouge depuis 2006.','La « Vanille de l’île de La Réunion » est une indication géographique protégée.','Les vergers de letchis sont surtout à l’est et au sud-est, la mangue pousse surtout à l’ouest.','Parmi les mangues de l’île : José, Cogshall, Carotte, Auguste.','Le canard à la vanille est un plat célèbre de la cuisine réunionnaise.','Les baleines à bosse sont observées surtout de juin à octobre, l’observation encadrée va du 1er juillet au 30 septembre.','Pour observer une baleine, un bateau ne doit pas s’approcher à moins de 100 m.','En 2023, le record de 1 271 baleines à bosse a été recensé par Globice.'
 ].forEach(function(f){FAITS.push(f);ia('Le savais-tu ? '+f)});
 var SE={
 0:['🔥|La saison des feux demande de la prudence : pas de mégot, pas de flamme.|F3','🚒|Les pompiers s’entraînent près de la forêt.|S4','🌲|Les gardes forestiers surveillent les crêtes.|F4','💧|Des réservoirs d’eau sont vérifiés dans les hauts.|F3','🧯|Un panneau rappelle les gestes qui protègent la forêt.|S4','☀️|Le soleil est fort, pense à l’ombre.|S3','🍍|Les premiers ananas Victoria fleurissent.|L5','🥭|Les manguiers commencent à charger.|L4','🍒|Les premiers letchis rougissent sur les arbres.|L6','🌬️|Un vent sec souffle sur les hauts.|S3'],
@@ -2095,6 +2095,52 @@ Object.keys(SE).forEach(function(k){SE[k]=SE[k].map(function(x){var a=x.split('|
 var ev0=evSuivant;evSuivant=function(){if(Math.random()<.4){var s=SE[D13.sai];if(s){var v=s[Math.floor(Math.random()*s.length)];EVF.push(v);var n=EVF.length-1;D15.evBag.push(n);ev0();EVF.pop();return}}ev0()};
 window.__jeu.evenement=evSuivant;
 })();
+
+/* ========= v18 : succès, défis du jour, confort, diagnostic, stabilité, scènes ========= */
+(function(){
+var TYP=['B','N','H','P','E','F','V','S'];
+var S=function(){return CR.sv};
+/* compteurs persistants */
+var g0=gainer;gainer=function(n){g0(n);if(n>0){S().ltot=(S().ltot||0)+n}};
+var e0=evSuivant;evSuivant=function(){e0();S().nev=(S().nev||0)+1};window.__jeu.evenement=evSuivant;
+function stat(k){var s=S();return k==='tot'?(s.ltot||0):k==='poi'?(s.pois||[]).length:k==='act'?(s.act||0):k==='ev'?(s.nev||0):0}
+/* succès */
+var BD=[];
+[[50,'Premier panier'],[100,'Cueilleur'],[250,'Grand cueilleur'],[500,'Maître des letchis'],[1000,'Lontan letchi'],[2500,'Roi du marché'],[5000,'Trésor de l’île'],[10000,'Légende péi']].forEach(function(x){BD.push({k:'tot',n:x[0],t:'🍒 '+x[1],d:x[0]+' letchis gagnés au total'})});
+[5,10,15,20,25,30,35,40,45,50,53].forEach(function(n){BD.push({k:'poi',n:n,t:'🧭 Explorateur '+n,d:n+' points d’intérêt découverts'})});
+[1,5,10,25,50,100].forEach(function(n){BD.push({k:'act',n:n,t:'🌿 Activités '+n,d:n+' activités faites sur place'})});
+[5,10,25,50,100,200].forEach(function(n){BD.push({k:'ev',n:n,t:'📰 Témoin '+n,d:n+' événements vus sur l’île'})});
+var TN={B:'Belvédères',N:'Nature',H:'Patrimoine',P:'Mer',E:'Eau',F:'Forêts',V:'Villages',S:'Sommets'};
+TYP.forEach(function(t){BD.push({k:'typ',t:t,tt:'🏅 Tous les lieux : '+TN[t],d:'Tous les points d’intérêt de type '+TN[t]})});
+BD.forEach(function(b,i){b.id=i;ia('Succès : '+(b.t||b.tt)+' ('+b.d+')')});
+function ok(b){if(b.k==='typ'){var l=D15.poi.filter(function(p){return p.t===b.t});return l.length>0&&l.every(function(p){return(S().pois||[]).indexOf(p.i)>=0})}return stat(b.k)>=b.n}
+function badges(){var h=S().bad||(S().bad=[]);BD.forEach(function(b){if(h.indexOf(b.id)<0&&ok(b)){h.push(b.id);banniere('🏆 Succès : '+(b.t||b.tt),.8);gainer(10);cSave()}})}
+/* défis du jour */
+var DF=[];var T4={tot:[30,60,100,150],poi:[1,2,3,4],act:[1,2,3,5],ev:[3,5,8,12],tot2:[40,80,120,200]};
+['tot','poi','act','ev','tot2'].forEach(function(k){T4[k].forEach(function(n){var kk=k==='tot2'?'tot':k;DF.push({k:kk,n:n,t:{tot:'Gagne '+n+' letchis',poi:'Découvre '+n+' point'+(n>1?'s':'')+' d’intérêt',act:'Fais '+n+' activité'+(n>1?'s':''),ev:'Vois '+n+' événements'}[kk]})})});
+DF.forEach(function(d){ia('Défi du jour : '+d.t)});
+function jour(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function defi(){var s=S(),j=jour();if(!s.defi||s.defi.d!==j){var i=Math.floor(Date.now()/864e5)%DF.length;s.defi={d:j,i:i,b:stat(DF[i].k),ok:false}}return s.defi}
+function defiMaj(){var f=defi(),d=DF[f.i];if(!f.ok&&stat(d.k)-f.b>=d.n){f.ok=true;gainer(40);banniere('⭐ Défi du jour réussi : '+d.t+' · +40 letchis',.9);cSave()}}
+/* confort */
+var CF={gros:false,vib:true};try{CF=JSON.parse(localStorage.getItem('kwconf'))||CF}catch(e){}
+function cfApp(){document.documentElement.style.setProperty('--gros',CF.gros?'1.18':'1');var st=document.getElementById('cf18')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'cf18'}));st.textContent=CF.gros?'#jcrise,#jbtn,#bilP{font-size:118%}':'';try{localStorage.setItem('kwconf',JSON.stringify(CF))}catch(e){}}
+var v0=vib;vib=function(n){if(CF.vib)v0(n)};cfApp();
+ia('Réglage de confort : texte plus grand');ia('Réglage de confort : vibrations activables ou non');ia('Les réglages de confort sont gardés d’une visite à l’autre');
+/* stabilité : si l'image ralentit beaucoup, moins de voitures */
+var lent=0;var wd=jeuFrame;jeuFrame=function(dt,now){wd(dt,now);if(!JEU.on)return;if(dt>.09)lent++;else lent=Math.max(0,lent-.02);if(lent>40&&D15.cir>.5){D15.cir=.5;lent=0;banniere('🚗 Circulation réduite pour garder le jeu fluide',.4)}};
+ia('Veille de fluidité : la circulation baisse seule si le jeu devient lent');
+var t18=0;var f18=jeuFrame;jeuFrame=function(dt,now){f18(dt,now);t18+=dt||0;if(JEU.on&&t18>2){t18=0;try{badges();defiMaj()}catch(e){}}};
+/* Bilan */
+var b18=bilan13;bilan13=function(){b18();var bc=$('bilP').querySelector('.bc'),h=S().bad||[],f=defi(),d=DF[f.i],pr=Math.min(d.n,stat(d.k)-f.b),x=document.createElement('div');
+x.innerHTML='<p><b>⭐ Défi du jour</b> : '+d.t+' · '+(f.ok?'réussi ✅':pr+'/'+d.n)+'</p><p><b>🏆 Succès : '+h.length+'/'+BD.length+'</b></p><div class="alb">'+BD.map(function(b){var o=h.indexOf(b.id)>=0;return'<div class="al'+(o?'':' lk')+'"><span>'+(o?'🏆':'🔒')+'</span><b>'+(o?(b.t||b.tt):'À gagner')+'</b><small>'+b.d+'</small></div>'}).join('')+'</div><p><b>Confort</b><br><button class="b'+(CF.gros?' on':'')+'" data-cf="gros" type="button">🔠 Texte plus grand</button> <button class="b'+(CF.vib?' on':'')+'" data-cf="vib" type="button">📳 Vibrations</button></p><p><b>Diagnostic</b><br><small>Version v18 · erreurs : '+ERR15.n+' · voitures : '+TR.mesh.count+' · lieux : '+D15.poi.length+' · événements vus : '+stat('ev')+' · image nette : '+(window.__d14&&window.__d14.px?'pixel':'normale')+'</small></p>';
+bc.insertBefore(x,$('bilX'));[].forEach.call(x.querySelectorAll('[data-cf]'),function(b){b.onclick=function(){CF[b.dataset.cf]=!CF[b.dataset.cf];cfApp();bilan13()}})};
+$('bBilan').onclick=bilan13;window.__jeu.bilan=bilan13;window.__d18={BD:BD,DF:DF};ia('Diagnostic dans le Bilan : version, erreurs, voitures, lieux, événements vus');ia('Défi du jour : 20 défis différents, +40 letchis à la clé');ia('Chaque succès débloqué donne 10 letchis');
+/* scènes supplémentaires */
+var sc=['🎷|Un saxophoniste joue sur le trottoir.|S5','🧩|Des enfants font un puzzle sous une varangue.|S4','🍋|Une marchande presse des citrons frais.|L4','🛍️|Un étal de sacs en vacoa attire les regards.|L5','🪡|Une brodeuse te montre son travail.|S4','🐈|Un chat dort sur un muret au soleil.|S3','🌾|La brise couche les herbes des hauts.|S3','🔔|Une cloche d’école annonce la récréation.|S4','🥣|Une grand-mère prépare un bouillon.|L5','🎠|Un petit manège tourne sur la place.|S5','🍃|Des feuilles de thé séchent au soleil.|S3','🎣|Un enfant attrape son premier poisson.|L5','🏸|Un match de badminton anime la cour.|S4','🥳|Une famille fête une réussite scolaire.|S5','🌺|Un bouquet de roses est posé sur un balcon.|S4','🧑‍🎨|Un peintre expose ses toiles au bord de la route.|L5','🍪|Des biscuits au gingembre sortent du four.|L5','🪶|Une plume rouge tombe devant toi.|S4','🚏|Un arrêt de bus fleuri attend les passagers.|S3','🛠️|Un artisan répare un toit de tôle.|S3','🍵|Un thé à la vanille t’est proposé.|L6','🌞|Une belle matinée dégage tout le ciel.|B','🧵|Des drapeaux colorés ornent une rue.|S4','🐇|Un lapin traverse un jardin.|S3','🪁|Un grand cerf-volant rouge s’élève.|S4','🥁|Des élèves répètent un spectacle.|S5','🍧|Un granité à la fraise rafraîchit la route.|L4','🧴|Une savonnerie sent la vanille.|S4','📖|Un conteur réunit les enfants.|S6','🪕|Un joueur de bobre accompagne ton chemin.|S5','🌴|Des enfants grimpent sur un tronc couché.|S3','🍍|Un camion transporte des ananas.|L4','🧑‍🌾|Une agricultrice répare sa clôture.|S3','🛶|Des kayakistes passent sur la rivière.|S4','🌿|Un jardin d’herbes aromatiques embaume.|S4','🏖️|Des mouettes survolent la plage.|S3','🎽|Des coureurs t’encouragent au passage.|S4','🥭|Un vendeur te tend une mangue coupée.|L5','🌄|Les montagnes se détachent dans la lumière du matin.|S5','☂️|Une courte pluie fait fuir les chats.|F3','🍽️|Une table dressée attend les invités.|S3','🚶|Un couple se promène main dans la main.|S4','🧁|Un anniversaire se prépare à la boulangerie.|L5','🏺|Un potier modèle une jarre.|S4','🪂|Un parapente descend doucement vers la vallée.|S5','🛰️|Un ciel clair promet une belle nuit étoilée.|S4','🎼|Un orchestre d’école répète à l’ombre.|S5','🥕|Des enfants récoltent des carottes au potager.|L4','🌸|Les premiers flamboyants s’ouvrent.|S4','🪑|Un banc offre une pause à l’ombre.|S4','📷|Un photographe cherche la bonne lumière.|S3','🍫|Un chocolatier partage un carré.|L5','🐝|Une ruche bourdonne dans le verger.|S3','🏡|Une kaz repeinte brille au soleil.|S4','🧭|Un panneau indique un chemin à découvrir.|P','🌊|La mer est d’huile ce matin.|S5','🍃|Un petit vent frais descend des cimes.|F4','🥥|Des noix de coco tombent doucement.|L4','🎈|Un ballon rouge flotte au-dessus d’un champ.|S3','🪴|Une jeune pousse sort d’un vieux pot.|S4'];
+sc.forEach(function(x){var a=x.split('|');EVF.push({e:a[0],t:a[1],k:a[2]});ia('Événement : '+a[1])});
+})();
+['🌺|Des fleurs d’alamanda ornent un portail.|S4','🍃|Une brise parfumée passe sur un jardin de vanille.|S4','🎶|Une chanson d’enfants sort de l’école.|S5','🥭|Un panier de mangues attend sur un muret.|L5','🧑‍🍳|Un cuisinier t’invite à goûter son carry.|L6'].forEach(function(x){var a=x.split('|');EVF.push({e:a[0],t:a[1],k:a[2]});ia('Événement : '+a[1])});
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
