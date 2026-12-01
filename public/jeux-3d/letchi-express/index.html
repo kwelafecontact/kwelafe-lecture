@@ -1012,7 +1012,7 @@ addEventListener('resize',function(){if(JEU.on)placerJeu()});
 var feuOrig=$('bFeu').onclick;$('bFeu').onclick=function(){feuOrig&&feuOrig.call(this);if(JEU.on&&!JEU.erup)setTimeout(startEruption,1400)};
 // toucher sur la carte : une ville, une balise ou (en hélico) n'importe quel endroit
 (function(){var d0=null;canvas.addEventListener('pointerdown',function(e){d0={x:e.clientX,y:e.clientY,t:performance.now()}});
- canvas.addEventListener('pointerup',function(e){if(!d0||!JEU.on||(window.__foot&&window.__foot.on)||(window.__cam&&window.__cam.on))return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>400)return;
+ canvas.addEventListener('pointerup',function(e){if(!d0||!JEU.on||(window.__foot&&window.__foot.on)||(window.__cam&&window.__cam.on)||(window.__pol&&window.__pol.on))return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>400)return;
   var best=null,bd=40*40,ex=e.clientX,ey=e.clientY;
   function essai(x,y,z,payload){var s=scr(new THREE.Vector3(x,y,z));if(!s)return;var dd=(s.x-ex)*(s.x-ex)+(s.y-ey)*(s.y-ey);if(dd<bd){bd=dd;best=payload}}
   var v=JEU.veh,m=JEU.M[v];
@@ -1505,7 +1505,7 @@ var et9=eteindre;eteindre=function(i){var f=CR.fires[i];et9(i);if(!f)return;
 var lf9=lancerFeu;lancerFeu=function(x,z){var f=lf9(x,z);if(f){if(CR.sv.tot===0)f.hp=.2;sur(function(){fx.sonBiblio('bouclier-volcan/grondement',{vol:.3})});vib(60)}return f};
 ia('Premier feu plus petit pour apprendre');ia('Grondement sonore à l’apparition d’un feu');
 /* 24 raccourcis clavier */
-addEventListener('keydown',function(e){if(!JEU.on||e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;var m={'1':'road','2':'air','3':'foot','4':'fire'}[e.key];if(m)setVeh(m)});ia('Raccourcis clavier 1 2 3 4 (coursier, hélico, à pied, pompiers)');
+addEventListener('keydown',function(e){if(!JEU.on||e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;var m={'1':'road','2':'air','3':'foot','4':'fire','5':'police'}[e.key];if(m)setVeh(m)});ia('Raccourcis clavier 1 2 3 4 (coursier, hélico, à pied, pompiers)');
 /* 25 mode calme, 26 panneau réductible, 38-43 interface, 50 bilan */
 (function(){var jc=$('jcrise'),b=document.createElement('button');b.className='b';b.id='bCalme';b.type='button';b.setAttribute('aria-label','Mode calme');jc.appendChild(b);
  function maj(){b.textContent=CR.calme?'😌 Calme : oui':'😌 Calme : non'}maj();b.onclick=function(){CR.calme=!CR.calme;try{localStorage.setItem('kwcalme',CR.calme?'1':'0')}catch(e){}maj();banniere(CR.calme?'😌 Mode calme : plus de nouveaux feux':'🔥 Les feux peuvent revenir',.4)};
@@ -1526,7 +1526,7 @@ try{if(KwFX.profil&&KwFX.profil()==='leger'){renderer.setPixelRatio(Math.min(ren
 function frame9(dt,now){
  if(!JEU.on)return;var t=now/1000;
  /* repères */
- var act=FOOT.on?FOOT:CAM.on?CAM:null;
+ var act=FOOT.on?FOOT:CAM.on?CAM:(window.__pol&&__pol.on)?__pol:null;
  if(act){D9.ring.visible=true;D9.ring.position.set(act.x,act.y+.06,act.z);var s=Math.max(1,camera.position.distanceTo(controls.target)/12);D9.ring.scale.setScalar(CAM.on&&!FOOT.on?s*1.6:s)}else D9.ring.visible=false;
  var nf=null,nd=1e9;CR.fires.forEach(function(f){var d=Math.hypot(f.x-controls.target.x,f.z-controls.target.z);if(d<nd){nd=d;nf=f}});
  if(nf)indic(D9.a1,nf.x,nf.z,nf.m.position.y+2);else D9.a1.style.display='none';
@@ -1565,6 +1565,98 @@ var jeuFrame9=jeuFrame;jeuFrame=function(dt,now){jeuFrame9(dt,now);try{frame9(Ma
 function rapport(){try{localStorage.setItem('kwrapport',JSON.stringify({feux:CR.eteints,trouv:FOOT.sv.tot,jour:D9.jour,t:Date.now()}))}catch(e){}}
 addEventListener('pagehide',rapport);document.addEventListener('visibilitychange',function(){if(document.hidden)rapport()});
 ia('Effets protégés : une erreur d’effet ne bloque jamais le jeu');window.__jeu.lancerFeu=lancerFeu;window.__ia=IA;window.__d9=D9;
+
+/* ========= v10 : voleur + voiture de police (deuxième crise) ========= */
+var POL={on:false,grp:null,x:0,z:0,y:0,yaw:0,tgt:null,t:0,inited:false};
+var TH={on:false,m:null,mk:null,x:0,z:0,y:0,yaw:0,tgt:null,age:0,t:rnd(45,70),c:0,wt:0,nom:'',marche:0};
+CR.seren=100;CR.sv.arr=CR.sv.arr||0;try{CR.sv.arr=(JSON.parse(localStorage.getItem('kwcrise')||'{}').arr)||0}catch(e){}
+function construirePolice(){
+ var g=new THREE.Group(),M=function(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.55:r})},B=function(c){return new THREE.MeshBasicMaterial({color:c})};
+ var ba=new THREE.Mesh(new THREE.BoxGeometry(.6,.26,1.25),M(0xf4f6f8));ba.position.y=.3;g.add(ba);
+ var ca=new THREE.Mesh(new THREE.BoxGeometry(.52,.24,.62),M(0xf4f6f8));ca.position.set(0,.55,-.05);g.add(ca);
+ var vi=new THREE.Mesh(new THREE.BoxGeometry(.54,.16,.64),M(0x2b3a52,.2));vi.position.set(0,.56,-.05);g.add(vi);
+ var bd=new THREE.Mesh(new THREE.BoxGeometry(.62,.08,1.0),M(0x2a62d9));bd.position.set(0,.32,0);g.add(bd);
+ var l1=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.1),B(0x2a7de1));l1.position.set(-.1,.72,-.05);g.add(l1);
+ var l2=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.1),B(0xe0372c));l2.position.set(.1,.72,-.05);g.add(l2);g.l1=l1;g.l2=l2;
+ [[-.32,-.45],[.32,-.45],[-.32,.45],[.32,.45]].forEach(function(p){var r=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.12,12),M(0x222222,.9));r.rotation.z=Math.PI/2;r.position.set(p[0],.15,p[1]);g.add(r)});
+ g.scale.setScalar(1.7);g.visible=false;scene.add(g);return g}
+function construireVoleur(){
+ var g=new THREE.Group(),M=function(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.7:r})};
+ var to=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.46,10),M(0x3a3a4a));to.position.y=.62;g.add(to);
+ var he=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),M(0xe0b090));he.position.y=1.0;g.add(he);
+ var bo=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8,0,Math.PI*2,0,Math.PI/2),M(0x2a2a2a));bo.position.y=1.03;g.add(bo);
+ var sac=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.18),M(0xd8402f));sac.position.set(0,.66,-.2);g.add(sac);
+ g.legs=[-1,1].map(function(s){var p=new THREE.Group();p.position.set(s*.07,.4,0);var l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.4,8),M(0x2a2a3a));l.position.y=-.2;p.add(l);g.add(p);return p});
+ g.scale.setScalar(1.6);return g}
+function lancerVoleur(){
+ if(TH.on||!DEC.n)return null;var v=null,n=0;
+ while(n++<80){var nd=JEU.N[Math.floor(Math.random()*JEU.N.length)];if(!nd||!pLand(nd.x,nd.z))continue;var c=JEU.cour.grp.position;if(Math.hypot(nd.x-c.x,nd.z-c.z)<8)continue;v=nd;break}
+ if(!v)return null;if(!TH.m){TH.m=construireVoleur();TH.mk=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,8),new THREE.MeshBasicMaterial({color:0xffd23f}));TH.mk.rotation.x=Math.PI}
+ TH.x=v.x+1;TH.z=v.z+1;if(!pLand(TH.x,TH.z)){TH.x=v.x;TH.z=v.z}TH.y=surf(TH.x,TH.z);TH.on=true;TH.age=0;TH.c=0;TH.tgt=null;TH.nom=v.n||v.name||v.nom||villeProche(v.x,v.z);
+ scene.add(TH.m);scene.add(TH.mk);TH.m.visible=true;crHud();vib(60);
+ sur(function(){fx.sonBiblio('base/clic',{vol:.5});fx.joue('secousse',{intensite:.12})});
+ banniere('🦹 Un voleur a pris un sac près de '+TH.nom+' ! Prends la voiture de police 🚓',.8);return TH}
+function finVoleur(pris){
+ var q=ecran(TH.m.position);TH.on=false;scene.remove(TH.m);scene.remove(TH.mk);TH.t=rnd(90,140);
+ if(pris){CR.sv.arr++;cSave();gainer(30);sur(function(){if(q){fx.evenement('victoire',{x:q.x,y:q.y});fx.joue('etoiles',{x:q.x,y:q.y,intensite:.8})}fx.sonBiblio('base/bonne',{vol:.5})});vib([30,40,30]);
+  banniere('🚓 Rattrapé ! Le voleur rend le sac · +30 letchis',.8);
+  if(CR.sv.arr%2===0)sur(function(){fx.evenement('pepite',{x:innerWidth/2,y:innerHeight*.4})});
+  var T=CR.sv.arr,nom=T===3?'Agent de quartier':T===10?'Brigadier':T===25?'Protecteur de l’île':null;if(nom)setTimeout(function(){banniere('🏅 Nouveau titre : '+nom,.9)},2500)}
+ else banniere('🌴 Le voleur s’est perdu dans les bois… pas de souci, l’île reste calme',.5);
+ crHud()}
+function polEntrer(){
+ if(!JEU.on)return;if(FOOT.on)pSortir(true);if(CAM.on)cSortir();
+ if(!POL.grp)POL.grp=construirePolice();
+ if(!POL.inited){var c=JEU.cour.grp.position,a=JEU.cour.yaw-Math.PI/2,x=c.x+Math.sin(a)*1.8,z=c.z+Math.cos(a)*1.8;if(!pLand(x,z)){x=c.x-Math.sin(a)*1.8;z=c.z-Math.cos(a)*1.8}POL.x=x;POL.z=z;POL.y=surf(x,z);POL.inited=true}
+ POL.on=true;POL.tgt=null;POL.grp.visible=true;JEU.suivi=true;$('bSuivi').classList.add('on');volerVers(POL.grp,9);
+ [].forEach.call($('jveh').children,function(x){x.classList.toggle('on',x.dataset.v==='police')});
+ banniere(TH.on?'🚓 Touche le sol pour poursuivre le voleur, approche-toi pour l’arrêter':'🚓 Voiture prête · aucun voleur pour l’instant',.6);crHud()}
+function polSortir(){if(!POL.on)return;POL.on=false;POL.tgt=null;var b=document.querySelector('#jveh [data-v="police"]');if(b)b.classList.remove('on');crHud()}
+var setVeh10=setVeh;setVeh=function(v,sans){if(v==='police'){POL.on?(polSortir(),setVeh10('road')):polEntrer();return}if(POL.on)polSortir();setVeh10(v,sans)};
+var suivreObj10=suivreObj;suivreObj=function(){return(POL.on&&POL.grp)?POL.grp:suivreObj10()};
+(function(){var jv=$('jveh'),b=document.createElement('button');b.className='b';b.dataset.v='police';b.textContent='🚓 Police';b.setAttribute('aria-label','Police');jv.appendChild(b);
+ var jc=$('jcrise'),g=document.createElement('button');g.className='b';g.id='bPolGo';g.type='button';g.style.display='none';jc.insertBefore(g,$('bCalme'));
+ g.onclick=function(){if(!POL.on){polEntrer();return}if(!TH.on)return;var d=Math.hypot(TH.x-POL.x,TH.z-POL.z),k=Math.max(0,d-1.2)/Math.max(d,.01);POL.tgt={x:POL.x+(TH.x-POL.x)*k,z:POL.z+(TH.z-POL.z)*k}}})();
+(function(){var d0=null;canvas.addEventListener('pointerdown',function(e){d0={x:e.clientX,y:e.clientY,t:performance.now()}});
+ canvas.addEventListener('pointerup',function(e){if(!d0||!POL.on)return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>450)return;
+  var q=pick(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);if(!q)return;if(!pLand(q.x,q.z)){banniere('🌊 La voiture ne roule pas sur la mer',.4);return}POL.tgt={x:q.x,z:q.z}})})();
+var crHud10=crHud;crHud=function(){crHud10();var h=$('jcrise');if(!h||!JEU.on)return;var t=$('jct'),b=$('bPolGo');
+ t.textContent+=' · 🕊 Sérénité '+Math.round(CR.seren)+'%'+(CR.sv.arr?' · 🚓 '+CR.sv.arr:'');
+ b.style.display=TH.on||POL.on?'':'none';b.textContent=POL.on?'🦹 Au voleur':'🚓 Voiture de police';b.classList.toggle('pulse',TH.on&&!POL.on);
+ var pb=document.querySelector('#jveh [data-v="police"]');if(pb)pb.classList.toggle('pulse',TH.on&&!POL.on);
+ if(TH.on&&!CR.fires.length)h.style.borderColor='#ffd23f'};
+function bouger(o,dt,sp0,cherche){
+ if(!o.tgt)return 0;var dx=o.tgt.x-o.x,dz=o.tgt.z-o.z,d=Math.hypot(dx,dz);if(d<.15){o.tgt=null;return 0}
+ var sp=sp0,st=Math.min(d,sp*dt),nx=o.x+dx/d*st,nz=o.z+dz/d*st,pen=Math.abs(surf(nx,nz)-surf(o.x,o.z))/Math.max(1e-3,st);sp/=1+Math.max(0,pen-.5);
+ st=Math.min(d,sp*dt);nx=o.x+dx/d*st;nz=o.z+dz/d*st;if(!pLand(nx,nz)){o.tgt=null;return 0}
+ o.x=nx;o.z=nz;var ty=Math.atan2(dx,dz),dy=ty-o.yaw;while(dy>Math.PI)dy-=6.2832;while(dy<-Math.PI)dy+=6.2832;o.yaw+=dy*Math.min(1,dt*7);return sp}
+function frame10(dt,now){
+ if(!JEU.on)return;
+ /* sérénité */
+ CR.seren=Math.max(30,Math.min(100,CR.seren+(TH.on?-dt*.25:dt*.8)));
+ /* ordonnanceur : le voleur arrive en plus des feux (jamais plus de 3 crises) */
+ if(!TH.on){TH.t-=dt;if(CR.calme&&TH.t<3)TH.t=60;if(TH.t<=0){TH.t=rnd(90,140);if(CR.fires.length<3)lancerVoleur()}}
+ /* voleur */
+ if(TH.on){TH.age+=dt;var vp=0;
+  var dP=POL.on?Math.hypot(TH.x-POL.x,TH.z-POL.z):99;TH.wt-=dt;
+  if(POL.on&&dP<8){if(TH.wt<=0||!TH.tgt){TH.wt=.8;var a0=Math.atan2(TH.x-POL.x,TH.z-POL.z);for(var k=0;k<14;k++){var a=a0+(Math.random()-.5)*1.8,r=rnd(5,9),x=TH.x+Math.sin(a)*r,z=TH.z+Math.cos(a)*r;if(pLand(x,z)){TH.tgt={x:x,z:z};break}}}vp=bouger(TH,dt,(JEU.turbo?3.4:2.9)*Math.max(.5,1-.3*METEO.vent),1)}
+  else{if(TH.wt<=0||!TH.tgt){TH.wt=rnd(3,6);for(var k2=0;k2<14;k2++){var a2=Math.random()*6.28,r2=rnd(3,7),x2=TH.x+Math.sin(a2)*r2,z2=TH.z+Math.cos(a2)*r2;if(pLand(x2,z2)){TH.tgt={x:x2,z:z2};break}}}vp=bouger(TH,dt,1.3,0)}
+  TH.y+=(surf(TH.x,TH.z)-TH.y)*Math.min(1,dt*14);TH.marche+=vp*dt*5;TH.m.position.set(TH.x,TH.y,TH.z);TH.m.rotation.y=TH.yaw;var sw=Math.sin(TH.marche)*.7*Math.min(1,vp/1.2);TH.m.legs[0].rotation.x=sw;TH.m.legs[1].rotation.x=-sw;
+  TH.mk.position.set(TH.x,TH.y+3.2+Math.sin(now/300)*.15,TH.z);TH.mk.rotation.y+=dt*2;
+  if(POL.on&&dP<1.7){TH.c+=dt;if(TH.c>1.1)finVoleur(true)}else TH.c=Math.max(0,TH.c-dt);
+  if(TH.on&&TH.age>170)finVoleur(false);
+  if(TH.on)indic(D9.a3,TH.x,TH.z,TH.y+2)}else D9.a3.style.display='none';
+ /* voiture */
+ if(POL.on&&POL.grp){POL.t+=dt;var v=bouger(POL,dt,5.4*(JEU.turbo?1.5:1)*Math.max(.4,1-.35*METEO.vent-.05*METEO.pluie),0);
+  POL.y+=(surf(POL.x,POL.z)-POL.y)*Math.min(1,dt*14);var g=POL.grp;g.position.set(POL.x,POL.y+Math.sin(POL.t*14)*.012*Math.min(1,v),POL.z);g.rotation.y=POL.yaw;
+  var on=Math.sin(POL.t*10)>0;g.l1.material.color.setHex(on?0x2a7de1:0x222244);g.l2.material.color.setHex(on?0x442222:0xe0372c)}
+}
+D9.a3=(function(){var d=document.createElement('div');d.id='jfl3';d.textContent='🦹';d.style.cssText='position:fixed;z-index:11;display:none;pointer-events:none;font-size:26px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;background:#2c2a5acc;border:2px solid #ffd23f';document.body.appendChild(d);return d})();
+var jeuFrame10=jeuFrame;jeuFrame=function(dt,now){jeuFrame10(dt,now);try{frame10(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame10',e)}};
+var dem10=demarrerJeu;demarrerJeu=function(){var r=dem10.apply(this,arguments);TH.t=rnd(45,70);crHud();return r};
+$('bGo').onclick=function(){demarrerJeu()};
+ia('Deuxième crise : un voleur à rattraper avec la voiture de police');ia('Voiture de police 🚓 avec gyrophare bleu et rouge');ia('Le voleur fuit quand la police approche, puis se calme');ia('Arrestation douce : le voleur rend le sac, sans violence');ia('Flèche 🦹 vers le voleur hors écran');ia('Jauge de sérénité de l’île');ia('Titres Agent de quartier, Brigadier, Protecteur de l’île');ia('Raccourci clavier 5 pour la police');ia('Feux et voleur peuvent arriver en même temps (3 crises au plus)');
+window.__pol=POL;window.__th=TH;window.__jeu.lancerVoleur=lancerVoleur;
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
