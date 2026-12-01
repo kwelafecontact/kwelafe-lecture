@@ -176,6 +176,43 @@
   .prepa .caisse { flex:1; min-width:94px; padding:10px 8px; font-size:16px; } .prepa .caisse.c0 { background:linear-gradient(#ffd2b8, #e88a5a); } .prepa .caisse.c1 { background:linear-gradient(#fff0b0, #e8c040); } .prepa .caisse.c2 { background:linear-gradient(#c8f0b0, #6ab84a); }
   .prepa .etoilesP { font-size:46px; color:#ffd24a; letter-spacing:6px; text-shadow:0 3px 0 #8a5a00; } .prepa .etoilesP .vide { color:rgba(255,255,255,.18); text-shadow:none; }
   .prepa .gainP { font-weight:800; color:#ffe27a; margin-top:4px; }
+  /* l'atelier d'Edmond : un procédé de fabrication au changement de jour (les animations ignorent « réduire les animations », comme le reste du jeu) */
+  .prepa .fabScene { margin:6px auto 4px; max-width:340px; border-radius:16px; background:linear-gradient(#3a2a14, #24170a); border:1px solid rgba(200,160,80,.35); overflow:hidden; }
+  .prepa .fabScene svg { display:block; width:100%; height:auto; max-height:34vh; }
+  .prepa .fabTxt { font-size:17px; font-weight:700; line-height:1.35; margin:8px 4px 10px; color:#fff6dc; min-height:46px; }
+  .prepa .fabFin { font-size:15px; font-weight:600; line-height:1.4; margin:6px 4px 8px; color:#f3e6c2; text-align:left; background:rgba(255,255,255,.07); border-radius:12px; padding:8px 12px; }
+  .prepa .fabPas { margin-top:12px; } .prepa .fabPas .btn { font-size:14px; padding:8px 18px; opacity:.85; }
+  .prepa .fabPts { display:flex; justify-content:center; gap:7px; margin-top:10px; } .prepa .fabPts i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.2); } .prepa .fabPts i.on { background:#ffd24a; box-shadow:0 0 8px #ffd24a; }
+  .prepa .btn.fait { opacity:.55; pointer-events:none; filter:saturate(.5); }
+  .fabScene .go .podFerme { animation:fFondre .2s .75s forwards; } .fabScene .podOuvert { opacity:0; } .fabScene .go .podOuvert { animation:fApparait .3s .7s forwards; }
+  .fabScene .podOuvert.vu { opacity:1; }
+  .fabScene .go .couteau { animation:fCoupe 1s ease-in-out forwards; } .fabScene .go .couteauP { animation:fRacle 1.3s ease-in-out forwards; }
+  .fabScene .tas { transform-box:fill-box; transform-origin:50% 100%; transform:scale(0); } .fabScene .go .tas { animation:fTas 1.3s ease-out forwards; }
+  .fabScene .chute { transform:translateY(-84px); } .fabScene .go .chute { animation:fChute .8s cubic-bezier(.4,0,.9,.6) forwards; }
+  .fabScene .liq { transform-box:fill-box; transform-origin:50% 100%; } .fabScene .liq.monte { transform:scaleY(0); } .fabScene .go .liq.monte { animation:fMonte 1.1s .9s ease-out forwards; }
+  .fabScene .verseur { opacity:0; } .fabScene .go .verseur { animation:fVerse 1.6s .8s ease-in-out forwards; }
+  .fabScene .filet { transform-box:fill-box; transform-origin:50% 0; transform:scaleY(0); } .fabScene .go .filet { animation:fFilet 1.1s 1s ease-in forwards; }
+  .fabScene .couvercle { transform:translateY(-60px); } .fabScene .go .couvercle { animation:fChute .7s cubic-bezier(.4,0,.9,.6) forwards; }
+  .fabScene .badge { opacity:0; } .fabScene .go .badge { animation:fApparait .5s .9s forwards; }
+  .fabScene .soleil .rayons { transform-box:fill-box; transform-origin:50% 50%; animation:fTourne 14s linear infinite; }
+  .fabScene circle.coeur { transform-box:fill-box; transform-origin:50% 50%; }
+  .fabScene .go .podSeche { animation:fSeche 1.6s ease-in-out forwards; } .fabScene .go .soleil circle.coeur { animation:fPulse .8s 2; }
+  .fabScene .go .pilon { animation:fPile 1.5s ease-in-out forwards; } .fabScene .morceau { opacity:1; } .fabScene .go .morceau { animation:fFondre .3s 1.2s forwards; }
+  .fabScene .poudre { transform-box:fill-box; transform-origin:50% 100%; transform:scale(.1); opacity:0; } .fabScene .go .poudre { animation:fTas 1.5s .3s ease-out forwards; }
+  .fabScene .go .tamis { animation:fSecoue 1.6s ease-in-out forwards; } .fabScene .grain { opacity:0; } .fabScene .go .grain { animation:fTombe 1s ease-in infinite; }
+  @keyframes fFondre { to { opacity:0; } } @keyframes fApparait { to { opacity:1; } }
+  @keyframes fCoupe { 0% { transform:translateX(0); } 100% { transform:translateX(214px); } }
+  @keyframes fRacle { 0% { transform:translateX(0); } 100% { transform:translateX(150px); } }
+  @keyframes fTas { to { transform:scale(1); opacity:1; } }
+  @keyframes fChute { to { transform:translateY(0); } }
+  @keyframes fMonte { to { transform:scaleY(1); } }
+  @keyframes fVerse { 0% { opacity:0; transform:translate(70px,-10px); } 22% { opacity:1; transform:translate(0,0); } 78% { opacity:1; transform:translate(0,0); } 100% { opacity:0; transform:translate(70px,-10px); } }
+  @keyframes fFilet { 0% { transform:scaleY(0); opacity:1; } 55% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
+  @keyframes fTourne { to { transform:rotate(360deg); } } @keyframes fPulse { 50% { transform:scale(1.25); } }
+  @keyframes fSeche { 0% { stroke:#8a6238; stroke-width:9; } 100% { stroke:#3a2410; stroke-width:6; } }
+  @keyframes fPile { 0%,100% { transform:translateY(0); } 20%,60% { transform:translateY(44px); } 40%,80% { transform:translateY(8px); } }
+  @keyframes fSecoue { 0%,100% { transform:translateX(0); } 15%,45%,75% { transform:translateX(-7px); } 30%,60%,90% { transform:translateX(7px); } }
+  @keyframes fTombe { 0% { opacity:0; transform:translateY(0); } 15% { opacity:1; } 100% { opacity:0; transform:translateY(46px); } }
   .demo { position:relative; height:70px; margin:6px auto 4px; max-width:300px; }
   .dEtuve .dThermo { position:absolute; left:10%; right:10%; top:22px; height:20px; border-radius:10px; background:linear-gradient(90deg, #3a7ad8, #f0d040 50%, #d81a10); }
   .dEtuve .dZone { position:absolute; left:36%; width:20%; top:-3px; bottom:-3px; border:3px solid #b8ff9a; border-radius:6px; }
@@ -333,7 +370,7 @@ const FAITS = [
 
 // ---------------------------------------------------------------- sauvegarde (progression entre les parties)
 const CLE = 'mz2_save';
-let save = { noire: 0, amelio: { baguette: 0, ombriere: 0, tuteur: 0, malle: 0 }, faits: [], defi: null, record: 0, recordZen: 0 };
+let save = { noire: 0, amelio: { baguette: 0, ombriere: 0, tuteur: 0, malle: 0 }, faits: [], recettes: [], defi: null, record: 0, recordZen: 0 };
 try { const s = JSON.parse(localStorage.getItem(CLE) || 'null'); if (s) save = Object.assign(save, s, { amelio: Object.assign(save.amelio, s.amelio || {}) }); } catch (e) {}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch (e) {} };
 const AMELIOS = [
@@ -903,6 +940,116 @@ function finPrepa(q) {
   compter('prepa');
   setTimeout(() => { $('prepa').classList.remove('on'); prepa = null; phaseT = Math.min(phaseT, 3.4); }, 2200);
 }
+// ---------------------------------------------------------------- l'atelier d'Edmond
+// À chaque changement de jour, une fenêtre montre un procédé de fabrication (ouvrir une gousse, huile, extrait, sucre, poudre, rhum arrangé).
+// Trois gestes à faire du doigt, une petite scène animée par geste, puis une recette de plus dans le carnet.
+const FAB_CHEMIN = 'M62,98 C104,90 150,104 196,97 S262,92 270,99';
+const FAB_GRAINES = Array.from({ length: 24 }, (_, i) => [Math.cos(i * 2.4) * (3 + (i % 5) * 2.4) * 1.5, -Math.abs(Math.sin(i * 2.4)) * (2 + (i % 4) * 2) - 1]);
+const svgFab = c => `<svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${c}</svg>`;
+const FAB_PLANCHE = '<rect x="14" y="106" width="292" height="32" rx="9" fill="#8a5a2c"/><rect x="14" y="106" width="292" height="8" rx="4" fill="#b07a42"/>';
+const fabGousse = () => `<path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="13" stroke-linecap="round"/><path d="${FAB_CHEMIN}" fill="none" stroke="#6a4726" stroke-width="2.5" stroke-linecap="round" transform="translate(0,-3)" opacity=".8"/>`;
+const fabOuverte = () => `<path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="6" stroke-linecap="round" transform="translate(0,-5)"/><path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="6" stroke-linecap="round" transform="translate(0,5)"/><path d="${FAB_CHEMIN}" fill="none" stroke="#eadfbf" stroke-width="5"/>`
+  + Array.from({ length: 26 }, (_, i) => { const x = 72 + i * 7.4; return `<circle cx="${x.toFixed(1)}" cy="${(97 + 2.5 * Math.sin((x - 62) / 30) + (i % 2 ? 1 : -1) * 0.9).toFixed(1)}" r="1.5" fill="#150a04"/>`; }).join('');
+const fabCouteau = () => `<g class="couteau"><g transform="translate(56,0)"><path d="M-5,64 L5,64 L5,98 L0,108 L-5,98Z" fill="#d6dde3" stroke="#8d98a1"/><rect x="-6" y="40" width="12" height="26" rx="4" fill="#5a3a1c"/></g></g>`;
+const fabRacloir = () => `<g class="couteauP"><g transform="translate(60,0)"><rect x="0" y="78" width="14" height="11" rx="4" fill="#5a3a1c"/><rect x="12" y="80" width="52" height="6" rx="2" fill="#d6dde3" stroke="#8d98a1"/></g></g>`;
+function fabBocal(o) {   // o : liq (couleur), monte, pods (0 à 2), fine (gousse vidée), chute, verse, couvercle, badge
+  const J = 'M112,34 h96 v8 q8,6 8,18 v62 q0,14 -14,14 h-84 q-14,0 -14,-14 v-62 q0,-12 8,-18z', col = o.fine ? '#7a5530' : '#2a160a', ep = o.fine ? 5 : 7;
+  let s = '';
+  if (o.liq) s += `<rect class="liq${o.monte ? ' monte' : ''}" x="110" y="64" width="100" height="68" rx="10" fill="${o.liq}" opacity=".8"/>`;
+  if (o.pods) s += `<g class="${o.chute ? 'chute' : ''}"><path d="M120,112 C140,104 170,120 202,108" fill="none" stroke="${col}" stroke-width="${ep}" stroke-linecap="round"/>${o.pods > 1 ? `<path d="M122,124 C146,116 172,128 200,120" fill="none" stroke="${col}" stroke-width="${ep}" stroke-linecap="round"/>` : ''}</g>`;
+  s += `<path d="${J}" fill="rgba(255,255,255,.10)" stroke="#dff0ff" stroke-width="3"/><path d="M120,72 v46" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>`;
+  if (o.verse) s += `<rect class="filet" x="168.5" y="38" width="3.5" height="70" fill="${o.liq}"/><g class="verseur"><g transform="translate(170,36) rotate(-125)"><rect x="-5" y="0" width="10" height="10" rx="3" fill="#6a8a58"/><rect x="-12" y="10" width="24" height="40" rx="7" fill="#6a8a58"/><rect x="-8" y="20" width="16" height="22" rx="3" fill="${o.liq}" opacity=".9"/></g></g>`;
+  if (o.couvercle) s += `<g class="couvercle"><rect x="104" y="24" width="112" height="14" rx="6" fill="#c8a050" stroke="#8a6a28"/></g>`;
+  if (o.badge) s += `<g class="badge"><rect x="70" y="0" width="180" height="22" rx="11" fill="rgba(0,0,0,.5)"/><text x="160" y="16" text-anchor="middle" font-size="14" font-weight="800" fill="#ffe27a" font-family="Baloo 2, sans-serif">${o.badge}</text></g>`;
+  return s;
+}
+const FAB_HUILE = '#f0c030', FAB_RHUM = '#c47a28', FAB_SUCRE = '#f4efe2';
+const FAB_SCENES = {
+  pose: () => FAB_PLANCHE + `<g class="chute">${fabGousse()}</g>`,
+  fend: () => FAB_PLANCHE + `<g class="podFerme">${fabGousse()}</g><g class="podOuvert">${fabOuverte()}</g>${fabCouteau()}`,
+  gratte: () => FAB_PLANCHE + `<g class="podOuvert vu">${fabOuverte()}</g><g class="tas" transform="translate(238,124)">${FAB_GRAINES.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="#150a04"/>`).join('')}</g>${fabRacloir()}`,
+  remplis: o => fabBocal({ liq: o.col, monte: true, pods: o.pods || 2, chute: true, verse: true }),
+  ferme: o => fabBocal({ liq: o.col, pods: o.pods || 2, fine: o.fine, couvercle: true, badge: o.badge }),
+  sucrepot: () => fabBocal({ liq: FAB_SUCRE, pods: 1, fine: true, chute: true }),
+  seche: () => `<g class="soleil"><g transform="translate(262,34)"><g class="rayons">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(Math.cos(a) * 22).toFixed(1)}" y1="${(Math.sin(a) * 22).toFixed(1)}" x2="${(Math.cos(a) * 31).toFixed(1)}" y2="${(Math.sin(a) * 31).toFixed(1)}" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle class="coeur" r="16" fill="#ffd24a"/></g></g>`
+    + `<rect x="40" y="128" width="190" height="7" rx="3" fill="#b07a42"/>` + [0, 1, 2].map(i => `<path class="podSeche" d="M52,${88 + i * 12} C96,${82 + i * 12} 168,${92 + i * 12} 220,${86 + i * 12}" stroke="#8a6238" stroke-width="9" fill="none" stroke-linecap="round"/>`).join(''),
+  broie: () => `<path d="M92,88 h136 q0,50 -68,50 q-68,0 -68,-50z" fill="#7b6a58" stroke="#4a3b2c" stroke-width="3"/><ellipse cx="160" cy="88" rx="68" ry="8" fill="#3a2e22"/>`
+    + [[130, 90], [150, 94], [172, 91], [190, 95], [160, 98]].map(([x, y]) => `<rect class="morceau" x="${x - 9}" y="${y - 3}" width="18" height="6" rx="3" fill="#2a160a" transform="rotate(${(x % 4) * 12 - 18} ${x} ${y})"/>`).join('')
+    + `<ellipse class="poudre" cx="160" cy="92" rx="46" ry="9" fill="#6b4a2a"/><g class="pilon"><rect x="152" y="-10" width="16" height="70" rx="8" fill="#c9a36a" stroke="#8a6a38"/><circle cx="160" cy="60" r="11" fill="#c9a36a" stroke="#8a6a38"/></g>`,
+  tamise: () => `<path d="M100,110 h120 q0,26 -60,26 q-60,0 -60,-26z" fill="#d8c8a8" stroke="#8a7a58" stroke-width="3"/><ellipse class="poudre" cx="160" cy="112" rx="38" ry="9" fill="#6b4a2a"/>`
+    + Array.from({ length: 9 }, (_, i) => `<circle class="grain" cx="${126 + i * 8.5}" cy="64" r="1.8" fill="#6b4a2a" style="animation-delay:${(i * 0.13).toFixed(2)}s"/>`).join('')
+    + `<g class="tamis"><ellipse cx="160" cy="58" rx="62" ry="12" fill="rgba(255,255,255,.14)" stroke="#c8a050" stroke-width="5"/><path d="M110,58 h100 M126,50 v16 M146,47 v22 M166,47 v22 M186,50 v16" stroke="rgba(200,160,80,.7)" stroke-width="1.5" fill="none"/></g>`,
+};
+const FAB = [
+  { id: 'graines', titre: 'Ouvrir une gousse', ic: '🔪', etapes: [
+      { k: 'pose', txt: 'Pose la gousse bien à plat sur la planche.', btn: '👆 Poser la gousse' },
+      { k: 'fend', txt: 'Fends-la dans la longueur, avec la pointe du couteau.', btn: '🔪 Fendre la gousse' },
+      { k: 'gratte', txt: 'Gratte l’intérieur avec le dos du couteau : voici les graines !', btn: '🥄 Gratter les graines' } ],
+    fin: 'Les petites graines noires sont un concentré de parfum, pour les crèmes, les glaces et les gâteaux. Une recette qui demande « une gousse » compte les graines d’une gousse entière. Garde la gousse vidée : elle peut encore parfumer du sucre ou du rhum.' },
+  { id: 'huile', titre: 'L’huile de vanille', ic: '🫙', etapes: [
+      { k: 'fend', txt: 'Fends deux gousses dans la longueur.', btn: '🔪 Fendre les gousses' },
+      { k: 'remplis', o: { col: FAB_HUILE }, txt: 'Glisse-les dans un bocal propre et couvre-les d’une huile neutre.', btn: '🫗 Verser l’huile' },
+      { k: 'ferme', o: { col: FAB_HUILE, badge: '⏳ quelques semaines' }, txt: 'Ferme le bocal. Garde-le au frais, à l’abri de la lumière.', btn: '🔒 Fermer le bocal' } ],
+    fin: 'Secoue doucement le bocal de temps en temps : l’huile prend peu à peu le parfum de la vanille. Quelques gouttes suffisent pour parfumer une pâte à gâteau.' },
+  { id: 'extrait', titre: 'L’extrait de vanille', ic: '🧪', etapes: [
+      { k: 'fend', txt: 'Fends quelques gousses dans la longueur.', btn: '🔪 Fendre les gousses' },
+      { k: 'remplis', o: { col: FAB_RHUM }, txt: 'Mets-les dans un bocal et couvre-les d’alcool à 40°, du rhum par exemple.', btn: '🫗 Verser l’alcool' },
+      { k: 'ferme', o: { col: FAB_RHUM, badge: '⏳ 2 à 3 mois' }, txt: 'Ferme et laisse macérer au frais, à l’abri de la lumière.', btn: '🔒 Fermer le bocal' } ],
+    fin: 'On le secoue de temps en temps. Pas de sucre dans le bocal, car il pourrait faire fermenter le mélange. L’extrait est préparé avec de l’alcool : il est réservé aux grands.' },
+  { id: 'sucre', titre: 'Le sucre vanillé', ic: '🍚', etapes: [
+      { k: 'gratte', txt: 'Gratte d’abord les graines de ta gousse. Garde-les pour une crème.', btn: '🥄 Gratter les graines' },
+      { k: 'sucrepot', txt: 'Enfouis la gousse vidée dans un pot de sucre.', btn: '👆 Enfouir la gousse' },
+      { k: 'ferme', o: { col: FAB_SUCRE, pods: 1, fine: true, badge: '⏳ environ 2 semaines' }, txt: 'Ferme bien le pot et attends : le sucre se parfume tout seul.', btn: '🔒 Fermer le pot' } ],
+    fin: 'Ce sucre parfumé remplace le sucre ordinaire dans les gâteaux et les crèmes. On peut remettre du sucre dans le pot quand il baisse : la gousse parfume encore.' },
+  { id: 'poudre', titre: 'La poudre de vanille', ic: '✨', etapes: [
+      { k: 'seche', txt: 'Laisse sécher les gousses vidées, à l’air sec.', btn: '☀ Les mettre à sécher' },
+      { k: 'broie', txt: 'Coupe-les en morceaux et broie-les dans un mortier.', btn: '🔨 Broyer' },
+      { k: 'tamise', txt: 'Tamise pour garder une poudre bien fine.', btn: '🤲 Tamiser' } ],
+    fin: 'Dans le commerce, la poudre est souvent faite de gousses déjà vidées de leurs graines, parfois mélangée à du sucre. La poudre d’une gousse entière, avec ses graines, est la plus parfumée.' },
+  { id: 'rhum', titre: 'Le rhum arrangé à la vanille', ic: '🍹', etapes: [
+      { k: 'fend', txt: 'Fends une gousse dans la longueur.', btn: '🔪 Fendre la gousse' },
+      { k: 'remplis', o: { col: FAB_RHUM, pods: 1 }, txt: 'Glisse-la dans une bouteille de rhum.', btn: '🫗 Verser le rhum' },
+      { k: 'ferme', o: { col: FAB_RHUM, pods: 1, badge: '⏳ plusieurs semaines' }, txt: 'Bouche la bouteille et laisse reposer, au frais et à l’abri de la lumière.', btn: '🔒 Boucher' } ],
+    fin: 'Le rhum arrangé est une tradition de La Réunion : le rhum prend le goût de la vanille en reposant. À déguster avec modération, et seulement par les grands.' },
+];
+const FAB_SONS = { pose: ['cueille', 0.5, 0.9], fend: ['coupe', 0.7, 1], gratte: ['cueille', 0.5, 1.3], remplis: ['eau', 0.7, 1], ferme: ['ouvre', 0.6, 0.8], sucrepot: ['cueille', 0.5, 0.9], seche: ['vent', 0.5, 1], broie: ['coupe', 0.5, 0.7], tamise: ['cueille', 0.4, 1.5] };
+let fabVue = false;
+function lancerFabrique() {
+  const z = $('prepa'), libre = FAB.findIndex(r => !save.recettes.includes(r.id)), R = FAB[libre >= 0 ? libre : (niveau - 1) % FAB.length];
+  const jeton = {}; prepa = { fab: true, intro: true, jeton }; let i = 0;
+  const vivant = () => prepa && prepa.jeton === jeton;
+  const sortir = () => { z.classList.remove('on'); prepa = null; phaseT = Math.max(phaseT, 5); };
+  const etape = () => {
+    const E = R.etapes[i], n = R.etapes.length; let fait = false;
+    z.innerHTML = `<div class="etape">Atelier d’Edmond · fin du jour ${niveau}</div><div class="t">${R.ic} ${R.titre}</div>
+      <div class="fabScene" id="fScene">${svgFab(FAB_SCENES[E.k](E.o || {}))}</div>
+      <div class="fabTxt">${E.txt}</div>
+      <button class="btn gros zone-interactive" id="fGo">${E.btn}</button>
+      <div class="fabPts">${R.etapes.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="fabPas"><button class="btn mini btn2 zone-interactive" id="fPasse">Passer ›</button></div>`;
+    $('fGo').onpointerdown = e => {
+      e.preventDefault(); e.stopPropagation(); if (fait || !vivant()) return; fait = true; $('fGo').classList.add('fait');
+      $('fScene').firstElementChild.classList.add('go');
+      const S = FAB_SONS[E.k]; jouer(S[0], S[1], S[2]);
+      if (E.k === 'broie' || E.k === 'tamise') { setTimeout(() => vivant() && jouer(S[0], S[1], S[2] * 1.1), 450); setTimeout(() => vivant() && jouer(S[0], S[1], S[2] * 0.9), 900); }
+      if (E.k === 'remplis') setTimeout(() => vivant() && jouer('aspire', 0.25, 1.6), 1000);
+      if (fx) fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.4, intensite: 0.35 });
+      setTimeout(apresPause(() => { if (!vivant()) return; i++; if (i >= n) fin(); else etape(); }), E.k === 'remplis' || E.k === 'ferme' || E.k === 'broie' || E.k === 'tamise' ? 2300 : 1900);
+    };
+    $('fPasse').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (vivant()) sortir(); };
+  };
+  const fin = () => {
+    const neuf = !save.recettes.includes(R.id); if (neuf) save.recettes.push(R.id);
+    score += 25; majScore(); sauver(); compter('atelier');
+    z.innerHTML = `<div class="etape">Atelier d’Edmond</div><div class="t">${R.ic} ${R.titre}</div><div class="etoilesP">★★★</div>
+      <div class="but">${neuf ? 'Une recette de plus dans ton carnet !' : 'Beau travail, Edmond serait fier !'}</div>
+      <div class="fabFin">${R.fin}</div><div class="gainP">+25 points</div>
+      <div class="fabPas"><button class="btn zone-interactive" id="fOk">Continuer</button></div>`;
+    $('fOk').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (vivant()) sortir(); };
+    son.bonus(); if (fx) { fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.4, intensite: 0.8 }); fx.evenement('bonne', { x: innerWidth / 2, y: innerHeight * 0.4, points: 25, couleur: '#c8a050' }); }
+  };
+  etape(); z.classList.add('on'); son.ouvre();
+}
 function arreterJauge() {
   if (!jauge || jauge.fini) return; jauge.fini = true;
   const pos = 0.5 - 0.5 * Math.cos(jauge.t * jauge.v * Math.PI), ok = pos >= jauge.debut && pos <= jauge.debut + jauge.largeur;
@@ -914,7 +1061,7 @@ function arreterJauge() {
 }
 function demarrer(m) {
   audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
-  phase = 'actif'; phaseT = 0; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; stats = {}; prepa = null; $('prepa').classList.remove('on');
+  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; stats = {}; prepa = null; $('prepa').classList.remove('on');
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
@@ -1124,7 +1271,8 @@ function boucle() {
     } else if (phase === 'accalmie') {
       if (jauge && !jauge.fini) { jauge.t += dt; $('jAig').style.left = (50 - 50 * Math.cos(jauge.t * jauge.v * Math.PI)) + '%'; if (jauge.t > 4) arreterJauge(); }
       if (prepa && !prepa.attente) majPrepa(dt);
-      if (phaseT > 4.6 && !prepa) { phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
+      if (phaseT > 4.6 && !prepa && !fabVue) { fabVue = true; lancerFabrique(); }
+      else if (phaseT > 4.6 && !prepa) { fabVue = false; phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
     }
   } else if (etat === 'menu') { lumiereMatin(0.55); ambiance -= dt; if (ambiance <= 0 && grappes.length) { ambiance = 1.4; if (fleurs.length < 4) { const l = grappes.filter(g => !g.fleur); if (l.length) creerFleur(l[Math.floor(Math.random() * l.length)], 3.5); } } }
   for (let i = fleurs.length - 1; i >= 0; i--) {
@@ -1195,7 +1343,7 @@ function majAtelier() {
   $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.noire < prix ? 'disabled' : ''}>${prix} g</button>` : '<span>✔</span>'}</div>`; }).join('');
   $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.noire >= a.prix[n]) { save.noire -= a.prix[n]; save.amelio[a.id]++; sauver(); son.niveau(); majAtelier(); } });
 }
-function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> faits découverts. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">📜 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
+function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> faits découverts. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">📜 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join('') + `<p style="margin-top:14px"><b>${save.recettes.length}/${FAB.length}</b> recettes de l’atelier. Une nouvelle à chaque changement de jour !</p>` + FAB.map(r => save.recettes.includes(r.id) ? `<div class="fait">${r.ic} <b>${r.titre}</b><br>${r.etapes.map((e, j) => (j + 1) + '. ' + e.txt).join(' ')}<br><i>${r.fin}</i></div>` : `<div class="fait cache">🔒 Recette à découvrir</div>`).join(''); }
 function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +30 g'); }
 
 // ---------------------------------------------------------------- boutons
@@ -1221,7 +1369,7 @@ document.querySelectorAll('.zone-interactive').forEach(element => { element.addE
 addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { creerFleur, epuiser, lancerPrepa, trier, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, arreterJauge, lancerEchaudage, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
+if (TEST) window.jeu = { lancerFabrique, FAB, get save() { return save; }, creerFleur, epuiser, lancerPrepa, trier, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, arreterJauge, lancerEchaudage, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
 </script>
 </body>
 </html>
