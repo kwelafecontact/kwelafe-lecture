@@ -21,6 +21,7 @@ let COLS = 6, ROWS = 6;
 let niveau = stock.lire('kar-niveau', 1);
 let cellules = [], voyageurs = [], banc = [], fileKars = [], karActuel = null, fini = false, bancMax = 0;
 let session = 0, prochainAgent = 0, agentOccupe = false;
+let voitureQuai = null; // voiture garée sur la place du car : { obj, gare }
 let etal = null, anneauEtal = null, vendeurChoisi = false, balancants = [], parasVolants = [], tempsJeu = 0, dernierMot = 0, dernierSonPara = 0;
 const faim = { reste: 8, explique: false };
 
@@ -95,6 +96,26 @@ function carJaune(v) {
 function rouler(obj, x) {
   const dx = x - obj.position.x; obj.position.x = x;
   for (const r of obj.userData.roues) r.rotation.z -= dx / r.userData.rayon;
+}
+
+/** Petite voiture (bleue, rouge ou verte) qui peut se garer sur la place du car */
+function voiture3D() {
+  const coul = [0x2f6fd0, 0xd33a2c, 0x2e9a57, 0xf2f2ee][Math.floor(Math.random() * 4)];
+  const g = new THREE.Group();
+  const carros = Std({ color: coul, roughness: 0.45, metalness: 0.2 }), vitre = Std({ color: 0x0b1620, roughness: 0.1, metalness: 0.4 }), noir = Std({ color: 0x1b1b1b, roughness: 0.7 });
+  g.add(boite(2.3, 0.5, 1.05, carros, 0, 0.52, 0));
+  g.add(boite(1.2, 0.42, 0.95, carros, -0.15, 0.98, 0));
+  g.add(boite(1.0, 0.3, 0.97, vitre, -0.15, 1.0, 0));
+  for (const sx of [-1, 1]) {
+    const ph = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), Std({ color: sx > 0 ? 0xfff3b0 : 0xd22020, emissive: sx > 0 ? 0xffe28a : 0x801010, emissiveIntensity: 1 }));
+    for (const z of [-0.35, 0.35]) { const c = ph.clone(); c.position.set(sx * 1.15, 0.58, z); g.add(c); }
+  }
+  g.userData.roues = [];
+  for (const x of [-0.75, 0.75]) for (const z of [-0.5, 0.5]) {
+    const geo = new THREE.CylinderGeometry(0.26, 0.26, 0.2, 14); geo.rotateX(Math.PI / 2);
+    const r = new THREE.Mesh(geo, noir); r.position.set(x, 0.26, z); r.userData.rayon = 0.26; g.add(r); g.userData.roues.push(r);
+  }
+  return ombrer(g, true, false);
 }
 
 /** Voyageur 3D. Vert : chapeau de paille ; bleu : béret ; rouge : bertel (sac à bretelles en vacoa) ; violet : sac en jute.
@@ -304,6 +325,7 @@ function lancerNiveau() {
   parasVolants.forEach(o => scene.remove(o.u)); parasVolants = [];
   voyageurs.forEach(v => scene.remove(v.obj)); banc.forEach(v => v && scene.remove(v.obj));
   if (karActuel) scene.remove(karActuel.obj);
+  if (voitureQuai) scene.remove(voitureQuai.obj); voitureQuai = null;
   fileKars.forEach(k => k.obj && scene.remove(k.obj));
   const nbVilles = Math.min(3 + Math.floor((niveau - 1) / 2), 6);
   COLS = 6; ROWS = Math.min(5 + Math.floor(niveau / 3), 8);
@@ -376,7 +398,34 @@ async function suite() {
   while (fileKars.length && restantsVille(fileKars[0].ville) === 0) fileKars.shift();
   majCompteur();
   if (!fileKars.length) { victoire(); return; }
+  if (Math.random() < 0.35) { arriveeVoiture(); return; } // parfois une voiture se gare à la place du car
   arriveeKar();
+}
+async function arriveeVoiture() {
+  const sid = session;
+  const obj = voiture3D(); obj.position.set(-30, 0, zBus()); scene.add(obj);
+  const v = voitureQuai = { obj, gare: false };
+  son.moteur();
+  await anime(1.0, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
+  if (sid !== session || voitureQuai !== v) return;
+  v.gare = true;
+  son.klaxon(); son.erreur();
+  ui.bulle('Une voiture est garée à la place du car ! Appelle l’agent', '#ff8c1a');
+  majBoutonAgent();
+}
+/** l'agent fait partir la voiture, puis le car peut arriver */
+async function chasserVoiture(v, ag, zr, sid) {
+  ui.bulle('Cette place est réservée aux cars', '#ffc928');
+  await attendre(0.5);
+  if (sid !== session) return;
+  son.moteur();
+  const x0 = v.obj.position.x;
+  await Promise.all([anime(1.1, t => { rouler(v.obj, x0 + t * 34); }, ease.entree), marcher(ag, [new THREE.Vector3(10.4, 0, zr)])]);
+  scene.remove(v.obj); scene.remove(ag.obj);
+  if (sid !== session) return;
+  voitureQuai = null; majBoutonAgent();
+  await attendre(0.3);
+  if (sid === session && !karActuel && fileKars.length) arriveeKar();
 }
 async function arriveeKar() {
   const sid = session;
@@ -394,8 +443,10 @@ async function arriveeKar() {
   const nom = etiquette(v.nom, { fond: v.couleur, largeur: 2.6, police: 60 });
   nom.position.set(0, 2.95, 0); nom.rotation.x = -0.75; obj.add(nom);
   obj.userData.porte(0);
+  const invite = etiquette('Touche pour partir', { fond: '#2fae55', largeur: 2.6, police: 54 });
+  invite.position.set(0, 3.55, 0); invite.rotation.x = -0.75; invite.visible = false; obj.add(invite);
   scene.add(obj);
-  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, reste: info.duree || dureeStation(info.capacite) };
+  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, pretDepart: false, invite, reste: info.duree || dureeStation(info.capacite) };
   majCompteur(); majBoutonAgent();
   son.moteur();
   attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
@@ -428,9 +479,24 @@ function verifierBlocage() {
   const accessible = voyageurs.some(v => !v.obstacle && !v.parti && !v.monte && !v.expulse && v.ville === k.ville && chemin(v));
   if (!accessible) defaite();
 }
+/** le car est plein (ou plus personne ne l'attend) : c'est au joueur de le faire partir en le touchant */
 function verifierDepart(k) {
-  if (k.parti || !karActuel || karActuel !== k) return;
-  if (k.montes >= k.capacite || restantsVille(k.ville) === 0) partir(k);
+  if (k.parti || !karActuel || karActuel !== k || k.pretDepart) return;
+  if (k.montes >= k.capacite || restantsVille(k.ville) === 0) signalerDepart(k, false);
+}
+function signalerDepart(k, enRetard) {
+  k.pretDepart = true; k.invite.visible = true;
+  if (enRetard) { son.klaxon(); ui.bulle('Le car est en retard ! Touche-le pour le faire partir', '#ff8c1a'); }
+  else { son.succes(); ui.bulle(k.montes >= k.capacite ? 'Car plein ! Touche-le pour le faire partir' : 'Tout le monde est monté ! Touche le car', '#7dff9a'); }
+}
+function departCar(k) {
+  if (k.parti || karActuel !== k) return;
+  if (k.bloque) { son.erreur(); ui.bulle('Un voyageur sans ticket bloque la porte : appelle l’agent', '#ff8c1a'); return; }
+  if (k.file.length || k.reserves > k.montes) { son.erreur(); ui.bulle('Les voyageurs montent encore', '#ffc928'); return; }
+  const reste = k.capacite - k.montes;
+  if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
+  son.klaxon();
+  partir(k);
 }
 async function partir(k) {
   if (k.parti) return; k.parti = true;
@@ -511,8 +577,8 @@ async function appelerAgent() {
   son.clic();
   const ag = { obj: creerAgent() }, zr = zBus() + 0.95;
   ag.obj.position.set(9, 0, zr); scene.add(ag.obj);
-  const k = karActuel, p = k && k.bloque;
-  await marcher(ag, [new THREE.Vector3(2.45, 0, zr)]);
+  const k = karActuel, p = k && k.bloque, voit = !p && voitureQuai && voitureQuai.gare ? voitureQuai : null;
+  await marcher(ag, [new THREE.Vector3(voit ? 1.9 : 2.45, 0, zr)]);
   if (sid !== session) { scene.remove(ag.obj); agentOccupe = false; return; }
   if (p) {
     ui.bulle('Il faut un ticket pour monter', '#ffc928');
@@ -522,6 +588,8 @@ async function appelerAgent() {
     scene.remove(ag.obj); scene.remove(p.obj);
     p.liberer();
     if (sid === session) { await rempliDepuisBanc(k); verifierDepart(k); verifierBlocage(); }
+  } else if (voit) {
+    await chasserVoiture(voit, ag, zr, sid);
   } else {
     ui.bulle('Tous les voyageurs ont un ticket', '#7dff9a');
     await attendre(0.7);
@@ -546,7 +614,7 @@ function majBoutonAgent() {
   const attente = reste > 0 || agentOccupe;
   boutonAgent.disabled = attente;
   boutonAgent.textContent = attente ? (reste > 0 ? `Agent dans ${reste} s` : 'L’agent arrive…') : '🛡️ Appeler l’agent';
-  boutonAgent.classList.toggle('alerte', !!(karActuel && karActuel.bloque) && !attente);
+  boutonAgent.classList.toggle('alerte', !!((karActuel && karActuel.bloque) || (voitureQuai && voitureQuai.gare)) && !attente);
 }
 setInterval(majBoutonAgent, 250);
 
@@ -732,8 +800,12 @@ function majHoraires() {
     const v = VILLES[k.ville], pct = Math.max(0, Math.min(100, 100 * k.reste / (k.duree || dureeStation(k.capacite))));
     html += `<div class="quai"><div class="l" style="border:0;padding:0"><span>À quai</span><span><i style="background:${v.couleur}"></i>${v.nom}</span><em>${k.montes}/${k.capacite}</em></div>` +
       `<div class="barre"><b class="${pct < 25 ? 'vite' : ''}" style="width:${pct}%"></b></div>` +
-      `<div class="l" style="border:0;padding:0"><span></span><span>Départ vers ${hhmm(t + Math.max(0, k.reste) * MIN_PAR_S)}</span><em>${Math.max(0, Math.ceil(k.reste * MIN_PAR_S))} min</em></div></div>`;
-    t += Math.max(0, k.reste) * MIN_PAR_S;
+      (k.pretDepart ? `<div class="l" style="border:0;padding:0"><span></span><span style="color:#7dff9a">Touche le car : départ !</span><em></em></div></div>`
+        : `<div class="l" style="border:0;padding:0"><span></span><span>Départ vers ${hhmm(t + Math.max(0, k.reste) * MIN_PAR_S)}</span><em>${Math.max(0, Math.ceil(k.reste * MIN_PAR_S))} min</em></div></div>`);
+    t += k.pretDepart ? 0 : Math.max(0, k.reste) * MIN_PAR_S;
+  } else if (voitureQuai) {
+    html += `<div class="quai"><div class="l" style="border:0;padding:0"><span>Quai</span><span style="color:#ff8c1a">🚗 Voiture sur le quai</span><em></em></div><div class="l" style="border:0;padding:0"><span></span><span>Appelle l’agent</span><em></em></div></div>`;
+    t += 2;
   }
   const suivants = fileKars.slice(0, (k && !k.parti ? 3 : 4) - (innerWidth < 480 ? 1 : 0));
   for (const c of suivants) {
@@ -744,19 +816,13 @@ function majHoraires() {
   if (fileKars.length > suivants.length) html += `<div class="l"><span></span><span>+ ${fileKars.length - suivants.length} autres cars</span><em></em></div>`;
   panneauH.innerHTML = html;
 }
-function partirEnRetard(k) {
-  if (k.parti || karActuel !== k) return;
-  const reste = k.capacite - k.montes;
-  if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
-  son.klaxon();
-  partir(k);
-}
 monde.chaque(dt => {
   if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert')) return;
   dt = Math.min(dt, 0.1);
   HORLOGE.min += dt * MIN_PAR_S;
   const k = karActuel;
-  if (k && k.pret && !k.parti && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) partirEnRetard(k); }
+  if (k && k.pret && !k.parti && !k.pretDepart && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) signalerDepart(k, true); }
+  if (k && k.invite && k.invite.visible) k.invite.scale.setScalar(1 + 0.08 * Math.sin(performance.now() / 180));
   derniereMajH += dt; if (derniereMajH > 0.4) { derniereMajH = 0; majHoraires(); }
 });
 
@@ -866,8 +932,13 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (fini) return;
   const cibles = voyageurs.filter(v => !v.obstacle && !v.parti && !v.monte && !v.expulse).map(v => v.obj);
   if (etal) cibles.push(etal);
+  const kar = karActuel && karActuel.pret && !karActuel.parti ? karActuel.obj : null, voit = voitureQuai && voitureQuai.gare ? voitureQuai.obj : null;
+  if (kar) cibles.push(kar); if (voit) cibles.push(voit);
   const hit = monde.toucher(e, cibles);
   if (!hit) return;
+  const dans = (o, racine) => { while (o && o !== racine) o = o.parent; return !!o; };
+  if (kar && dans(hit.object, kar)) { departCar(karActuel); return; }
+  if (voit && dans(hit.object, voit)) { son.erreur(); ui.bulle('Une voiture bloque le quai : appelle l’agent', '#ff8c1a'); return; }
   if (hit.object.userData.vendeur) { toucherVendeur(); return; }
   const p = hit.object.userData.voyageur;
   if (!p || p.parti) return;
@@ -930,13 +1001,13 @@ ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
 son.ambiance('ville');
 lancerNiveau();
 ui.chargementFini();
 ui.ecran({
   titre: 'Kar Péi', sousTitre: 'La gare routière est pleine de voyageurs',
   texte: 'Touche un voyageur pour le faire sortir de la foule. S’il va dans la ville du car à quai, il monte. Sinon, il attend sur une des 5 places du quai. Si le quai est plein, c’est perdu !',
-  info: 'Un voyageur a faim ? Touche le vendeur de samoussas, puis le voyageur. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
+  info: 'Un voyageur a faim ? Touche le vendeur de samoussas, puis le voyageur. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Quand le car est plein, touche-le pour le faire partir. Si une voiture se gare à sa place, appelle l’agent pour la faire partir. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
   boutons: [{ id: 'ok', texte: 'Jouer' }],
 });
