@@ -17,5 +17,11 @@ export const JEUX_PUBLIES = new Set([
   "ramasse-les-letchis",     // Ramasse les letchis ! (ouvert le 30/11/2026, lots 1 et 2)
   "puzzle-pei",              // Puzzle péi (ouvert le 30/11/2026 : image sans déformation, reprise de partie, bac rangé)
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
+  // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
+  "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
+  "zarlor",                  // Zarlor, le mot caché
+  "let-melanze",             // Lèt mélanzé (remettre les lettres dans l'ordre)
+  "expressions-a-recoller",  // Expressions à recoller
+  "3d:mot-pei",              // Le mot péi du jour (déjà gratuit, mais encore caché)
 ]);
 export const jeuPublie = (id: string, troisD = false) => JEUX_PUBLIES.has(troisD ? `3d:${id}` : id);

@@ -299,7 +299,7 @@ export default async function Accueil() {
         )}
 
         <Link href="/jeux" className="encart-jeux">
-          <div><div className="eyebrow">Jeux péi</div><h2>Apprendre en s'amusant.</h2><p>Quiz sur l'île, mots fléchés en créole, jardin péi, sirandanes, mémoire des objets lontan, et les neuf jeux de l'École. Tous ouverts, sans abonnement.</p></div>
+          <div><div className="eyebrow">Jeux péi</div><h2>Apprendre en s'amusant.</h2><p>Quiz sur l'île, mots fléchés en créole, sirandanes, jardin péi, mémoire des objets lontan. Les mots fléchés, le mot péi du jour et les neuf jeux de l'École sont ouverts à tous.</p></div>
           <Ico n="jeux" t={54} className="ee-emoji" />
         </Link>
 
