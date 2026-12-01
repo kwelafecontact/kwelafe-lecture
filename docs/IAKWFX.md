@@ -1,6 +1,8 @@
 # iakwfx : l'IA spécialiste du jeu vidéo de KwFX
 
 > **v2.0 « Maître de jeu »** (1er déc. 2026) : en plus du Gardien AAA ci-dessous, iakwfx regarde jouer, mesure le plaisir de jeu et **ajoute ou retire des choses** avec KwFX. Voir la section « Le Maître de jeu » plus bas.
+>
+> **v3.0 « Mécaniques »** (1er déc. 2026) : le Maître a appris, sur le net, les mécaniques qui font revenir les joueurs ailleurs. Il analyse chaque jeu, repère ce qui manque et **ajoute de vraies mécaniques** (défi de la partie, étoiles, série visible, record à rattraper, maîtrise et médailles péi, partage). Voir la section « Les mécaniques » tout en bas.
 
 Un concepteur de jeux exigeant, intégré au moteur KwFX (v4.9 « Gardien »). Elle est le gendarme de la qualité AAA :
 **aucun jeu ne devrait sortir tant que la porte AAA est fermée.**
@@ -161,3 +163,77 @@ Le Maître est fait pour s'affiner avec les vraies parties : la mesure se fait e
 - Il ne voit pas les pixels d'une scène WebGL (coût GPU) : le mouvement du décor n'est mesuré que sur les canvas 2D.
 - Les paliers de la barre se calculent à partir des points envoyés à KwFX (`points`), d'une fonction `score` donnée par le jeu, ou du nombre de réussites ; sans aucune de ces trois informations la barre compte les réussites.
 - `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : le chargement par `?maitre=1` n'y fonctionne qu'après y avoir copié le bloc v5.0 du chargeur.
+
+
+---
+
+# Les mécaniques (iakwfx v3.0)
+
+Le Maître v2 règle le « feeling » du jeu. Le Maître v3 ajoute des **mécaniques de jeu**, choisies parmi ce qui fonctionne dans les jeux et applications qui retiennent leurs joueurs.
+Fichier : `public/jeux-3d/commun/kwelafe-fx-iakwfx-mecaniques.js` (chargé après le Maître ; avec `?maitre=1` tout se charge seul).
+
+## Ce qu'il a appris (bibliothèque de 12 principes, sources nommées)
+
+`KwFX.iakwfx.maitre.mecaniques.savoir` : chaque principe a sa source, ce que les autres jeux en font, son gain (1 à 3), et la mécanique qui l'applique quand elle existe.
+
+| Principe | Vu chez | Mécanique ajoutée |
+|---|---|---|
+| Voir sa série grandir | Candy Crush, Wordle, Duolingo | `serieVisible` |
+| Un petit défi à portée de main | missions du jour des puzzles, objectif de Duolingo | `defiDePartie` |
+| Une à trois étoiles par partie | Angry Birds | `etoilesDeFin` |
+| Une collection à compléter (7 à 12 pièces, moitié = élan) | cartes à collectionner des puzzles, Octalysis | `maitriseDuJeu` (12 médailles péi) |
+| Une progression sur la durée | progression linéaire des puzzles qui retiennent | `maitriseDuJeu` (6 titres) |
+| Un record à rattraper, en vue | classements bâtis sur ce que le joueur fait déjà | `recordFantome` |
+| Partager sans rien révéler | Wordle | `partageSansSpoiler` |
+| Un rendez-vous par jour | Wordle, Spelling Bee | conseil (défi du jour via `fx.finPartie`) |
+| Une série de jours qui pardonne | gel de série de Duolingo | conseil (jour de grâce côté serveur des letchis) |
+| Le joueur choisit son défi | paliers de difficulté | conseil (les deux modes) |
+| Du neuf qui suit le calendrier | événements et saisons | conseil (météo KwFX) |
+| Rejouer en un toucher | jeux casual | conseil (bouton Rejouer) |
+
+## Ce qu'il fait
+
+```js
+const m = fx.iakwfx({ jeu }).maitre({ auto: true, score: () => etat.score });
+m.mecaniques();            // analyse : mécaniques présentes, manquantes, à ajouter, à concevoir ; part des autres jeux qui l'ont
+console.log(m.texteMecaniques());
+m.appliquer('defiDePartie');   // à la main ; m.retirer('defiDePartie') pour l'enlever
+```
+En mode `auto`, quand plus aucune faiblesse de « feeling » n'est à traiter, le Maître ajoute **une mécanique manquante à la fois** (au moins 25 s de jeu, 12 touchers, 25 s entre deux ajouts, jamais si le jeu rame). `{ mecaniques: false }` les coupe, `{ sans: ['partageSansSpoiler'] }` en refuse une.
+
+| Mécanique | Ce qu'elle montre | Où |
+|---|---|---|
+| `serieVisible` | « Série ×N » dès 3, qui chauffe en couleur ; disparaît doucement à la rupture | pastille |
+| `defiDePartie` | « Défi : 8 réussites · 3/8 », puis un défi plus haut à chaque réussite (réussites, série, réussites…) ; s'efface s'il n'est pas atteint | pastille |
+| `recordFantome` | « Record 140 · plus que 11 », seulement si le score est vrai et proche (60 % du record) ; « Record battu ! » | pastille |
+| `etoilesDeFin` | 1 étoile (partie jouée), 2 (au moins la médiane des 8 dernières), 3 (au moins 90 % du record ou nouveau record) | carte de fin |
+| `maitriseDuJeu` | titre (Ti zoizo → Maître du péi), XP, 12 médailles péi (une tous les 3 étoiles), « plus que 1 étoile » | carte de fin |
+| `partageSansSpoiler` | bouton « Partager mon score » (texte court avec kwelafeproduction.com) ; jamais pour les petits | carte de fin |
+
+La **carte de fin** est une seule petite carte, posée à un endroit libre, qui s'efface au premier événement de la partie suivante (ou après 14 s). Tout est gardé **sur l'appareil**
+(`kwfx-meca:global` pour la maîtrise partagée entre les jeux, `kwfx-meca:<jeu>` pour le record et l'historique) : rien n'est envoyé.
+
+## Règles qu'il ne casse jamais
+Aucun achat, aucune perte de série, aucun minuteur, aucun message de pression, aucune voix. Les mécaniques **ne changent jamais le score ni les règles** du jeu : elles s'ajoutent par-dessus
+(le record n'est affiché que s'il est connu et que son échelle correspond au score du jeu, donc `score: () => ...` est utile). Les effets respectent les interdits du jeu (`PROFILS`).
+
+## Lui enseigner autre chose
+
+```js
+KwFX.iakwfx.maitre.mecaniques.apprendre({
+  id: 'ma-mecanique', titre: 'Titre court', source: 'où je l\'ai lu', vuChez: 'dans quels jeux',
+  principe: 'ce que ça apporte', gain: 2, detecte: 'mot|autre mot',   // texte qui prouve que le jeu l'a déjà
+  remede: 'defiDePartie',                                              // facultatif : une mécanique existante qui l'applique
+  conseil: 'ce qu\'il faut concevoir dans le jeu si aucune mécanique ne peut l\'ajouter' });
+KwFX.iakwfx.maitre.mecaniques.oublier('ma-mecanique');
+```
+Le principe est gardé sur l'appareil et apparaît dans `m.mecaniques()`. Pour qu'il devienne permanent, l'ajouter dans `SAVOIR_MECA` du fichier ; pour qu'il **ajoute** quelque chose, écrire sa mécanique avec `mecanique(id, nom, pourquoi, fn)`.
+
+## Le catalogue
+`scripts/iakwfx-catalogue.mjs` repère aussi, pour chaque jeu : étoiles, série affichée, objectifs, collection, maîtrise, partage. Le Maître s'en sert pour dire « 45 % des jeux ont les étoiles ».
+La détection se fait par expressions régulières : c'est une aide, pas une preuve ; sur la page, il préfère toujours ce qu'il voit à l'écran.
+
+## Limites connues
+- Il ne joue pas : sur un jeu où rien n'est envoyé à KwFX (pas d'événements), il ne peut ni compter les réussites ni noter les étoiles.
+- Le « record à rattraper » exige un score fiable (`score: () => ...` donné au Maître, ou points envoyés à KwFX qui correspondent au score final).
+- Le banc de test (`--maitre`) jouent au hasard sur un Chrome sans carte graphique : les jeux lents désactivent volontairement les ajouts.

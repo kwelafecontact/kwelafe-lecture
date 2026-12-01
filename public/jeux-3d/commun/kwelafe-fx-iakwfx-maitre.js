@@ -475,6 +475,7 @@
       var rap = moi.rapport(), choisi = null;
       rap.faiblesses.forEach(function (f) { if (!choisi && f.remede && REMEDES[f.remede] && !moi.actifs[f.remede] && !(moi.opt.sans && moi.opt.sans.indexOf(f.remede) >= 0) && !(f.remede === 'vie' && (!moi.opt.vie || moi._lent))) choisi = f; });
       if (choisi) { dernierAjout = n; moi.appliquer(choisi.remede, choisi.constat); }
+      else if (typeof moi._mecaniqueSuivante === 'function' && essaye(function () { return moi._mecaniqueSuivante(); }, false)) dernierAjout = n;   /* v3.0 : plus rien à régler, il ajoute une mécanique manquante (kwelafe-fx-iakwfx-mecaniques.js) */
     }, 1000);
   };
 
@@ -507,7 +508,7 @@
     if (this._maitre) { if (o) for (var k in o) this._maitre.opt[k] = o[k]; return this._maitre; }
     var m = new Maitre(this, o || {}); this._maitre = m; return m;
   };
-  IA.maitre = { version: VERSION, savoir: SAVOIR, remedes: Object.keys(REMEDES), composantes: COMPOSANTES.map(function (c) { return { id: c.id, nom: c.nom, poids: c.poids, remede: c.remede }; }), profils: PROFILS, creer: function (ia, o) { return ia.maitre(o); } };
+  IA.maitre = { etendre: { PROTO: Maitre.prototype, REMEDES: REMEDES, remede: remede, RECOMPENSES: RECOMPENSES, habiller: habiller }, version: VERSION, savoir: SAVOIR, remedes: Object.keys(REMEDES), composantes: COMPOSANTES.map(function (c) { return { id: c.id, nom: c.nom, poids: c.poids, remede: c.remede }; }), profils: PROFILS, creer: function (ia, o) { return ia.maitre(o); } };
 
   /* ?maitre=1 : le Maître se met au travail seul avec le moteur du jeu en cours (comme ?iakwfx=1) */
   (function () {

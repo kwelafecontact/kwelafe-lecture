@@ -7047,7 +7047,7 @@
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', maitre ? function () { charger('kwelafe-fx-iakwfx-maitre.js'); } : null); });
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', maitre ? function () { charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js'); }); } : null); });
     } catch (e) { /* jamais bloquant */ }
   })();
 })(typeof window !== 'undefined' ? window : this);
