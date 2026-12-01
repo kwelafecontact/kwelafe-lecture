@@ -19,7 +19,13 @@
    "sons": false,
    "zones": true,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "bichik-rush-v2",
@@ -38,7 +44,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "blocs-de-kaz",
@@ -57,7 +69,13 @@
    "sons": true,
    "zones": false,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": false,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "bouclier-volcan-v2",
@@ -76,7 +94,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "cascade-pei-v2",
@@ -95,7 +119,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "ferme-pei",
@@ -114,7 +144,13 @@
    "sons": true,
    "zones": false,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": true,
+   "partage": false
   },
   {
    "id": "flore-reunion",
@@ -133,7 +169,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "insectes-reunion",
@@ -152,7 +194,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kar-pei",
@@ -171,7 +219,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kass-koko-v2",
@@ -190,7 +244,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": true,
+   "partage": false
   },
   {
    "id": "kaz-gramoun",
@@ -209,7 +269,13 @@
    "sons": false,
    "zones": true,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kosa-in-shoz",
@@ -228,7 +294,13 @@
    "sons": true,
    "zones": false,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "koup-kann-v2",
@@ -247,7 +319,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "koup-koup",
@@ -266,7 +344,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "koup-rougail-v2",
@@ -285,7 +369,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "letchi-express",
@@ -304,7 +394,13 @@
    "sons": true,
    "zones": true,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "marche-des-jus-v2",
@@ -323,7 +419,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "mariaz-la-vanille-v2",
@@ -342,7 +444,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "mot-pei",
@@ -361,7 +469,13 @@
    "sons": false,
    "zones": true,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "pete-petard-v3",
@@ -380,7 +494,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": true,
+   "partage": false
   },
   {
    "id": "pixel-pei",
@@ -399,7 +519,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "route-littoral",
@@ -418,7 +544,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "tang-i-kour",
@@ -437,7 +569,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "tap-tap-moustik-v2",
@@ -456,7 +594,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "volcan-cycle3",
@@ -475,7 +619,13 @@
    "sons": true,
    "zones": true,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": false,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": true
   },
   {
    "id": "zardin-pei",
@@ -494,7 +644,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "zoizodoku",
@@ -513,7 +669,13 @@
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "bazar-krush",
@@ -532,7 +694,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "cari-parfait",
@@ -551,7 +719,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "case-bleue",
@@ -570,7 +744,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "case-bleue-salles",
@@ -589,7 +769,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "coulee-de-lave",
@@ -608,7 +794,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "deux-mille",
@@ -627,7 +819,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "expressions-a-recoller",
@@ -646,7 +844,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "fusion-pei",
@@ -665,7 +869,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "gardiens-de-l-ile",
@@ -684,7 +894,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": true
+   "album": true,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": true,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kabar-marmay",
@@ -703,7 +919,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kel-fri-sa",
@@ -722,7 +944,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "kosa-in-shoz",
@@ -741,7 +969,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "koupkoup-site",
@@ -760,7 +994,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "let-melanze",
@@ -779,7 +1019,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "marchand-du-bazar",
@@ -798,7 +1044,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "marche-des-jus",
@@ -817,7 +1069,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "memory-lontan",
@@ -836,7 +1094,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": false,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "memory-pei",
@@ -855,7 +1119,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "oussa-i-le",
@@ -874,7 +1144,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "puzzle-pei",
@@ -893,7 +1169,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": true
+   "album": true,
+   "etoiles": true,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "ramasse-les-letchis",
@@ -912,7 +1194,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "rekolt-la",
@@ -931,7 +1219,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "traces-des-libres",
@@ -950,7 +1244,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "trie-le-bazar",
@@ -969,7 +1269,13 @@
    "sons": true,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": true,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   },
   {
    "id": "zarlor",
@@ -988,7 +1294,13 @@
    "sons": false,
    "zones": false,
    "perf": false,
-   "album": false
+   "album": false,
+   "etoiles": false,
+   "serie": false,
+   "objectifs": true,
+   "collection": false,
+   "maitrise": false,
+   "partage": false
   }
  ]
 }; })(typeof window !== 'undefined' ? window : this);

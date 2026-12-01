@@ -68,6 +68,13 @@ function empreinte(texte, id) {
     zones: c(/zones-interactives|KwZones|zone-interactive|touchend/),
     perf: c(/performances\.js|dprMax|kwelafe-perf|visibilitychange/),
     album: c(/album/i),
+    // mécaniques de rétention (v3.0, pour que le Maître sache ce que font les autres jeux)
+    etoiles: c(/ob-etoiles|objectifs-ui|installerObjectifs|[★⭐]|étoiles? gagn/i),
+    serie: c(/id="[^"]*(serie|combo)|class="[^"]*(serie|combo)|s[ée]rie\s*[:×x]|combo\s*[:×x]|innerText[^;]*(s[ée]rie|combo)|textContent[^;]*(s[ée]rie|combo)/i),
+    objectifs: c(/objectif|mission|qu[eê]te|palier/i),
+    collection: c(/collection|m[ée]daille/i),
+    maitrise: c(/ma[iî]trise|niveau de ma|\bxp\b/i),
+    partage: c(/navigator\.share|partager/i),
   };
 }
 
