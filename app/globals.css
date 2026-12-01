@@ -2642,3 +2642,13 @@ html[data-unemain="oui"] .mode-studio .fiche-action{position:fixed;left:0;right:
 /* Moins de particules */
 html[data-particules="reduit"] .sp-fete,html[data-particules="reduit"] .sp-fete *{animation:none!important;transition:none!important}
 html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules="reduit"] .sp-fete i{display:none}
+
+/* ---- Kwélafé Studio, phase 4 : outils de création (éditeur) ---- */
+.sp-ed-champ{display:grid;gap:4px;margin:0 0 12px;font-weight:700}
+.sp-ed-champ .sp-saisie,.sp-ed-ligne .sp-saisie{width:100%;font:inherit;font-weight:400}
+.sp-ed-ligne{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
+.sp-ed-ligne label{display:grid;gap:4px;font-weight:700}
+.sp-ed-erreurs{margin:0 0 12px;padding:10px 14px 10px 30px;border-radius:12px;border:2px solid #ffc400;background:rgba(255,196,0,.14)}
+.sp-ed-export a{color:inherit;font-weight:700}
+.sp-ed-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sp-ed-chemin{display:block;opacity:.7;font-family:ui-monospace,monospace}
