@@ -161,6 +161,20 @@
   #btnVue { position:relative; } .badge-pret { position:absolute; top:-4px; right:-4px; min-width:20px; height:20px; border-radius:10px; background:#f2b632; color:#4a2e18; font-size:12px; font-weight:800; display:none; place-items:center; padding:0 4px; }
   #commandes { gap:10px; } #liste { gap:10px !important; } .graine, .cmd, .pasti, .rond { font-size:14px; } .cmd { margin:0 !important; } #graines { gap:10px; } .puce, #coach button, .graine small, .graine em { font-size:14px !important; } #boutonsVue, #puces { gap:10px !important; } #outils { gap:10px; }
   .puce { min-width:44px; justify-content:center; } .pasti, .rond { min-height:44px; min-width:44px; } #droite { gap:10px; }
+  /* iakwfx : les 50 améliorations (amelio.js) */
+  html, body, #hud, #outils, #puces, #barre, #commandes, #panneau, button { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  button:focus-visible, .cmd:focus-visible, [role=button]:focus-visible { outline:3px solid #2f7fb0; outline-offset:2px; }
+  body.grand #panneau, body.grand .cmd, body.grand .puce, body.grand #coach, body.grand #toast, body.grand .graine small { zoom:1.15; }
+  body.contraste { --creme:#ffffff; --brun:#1f1004; --brun2:#3a2210; } body.contraste .pastille, body.contraste .puce, body.contraste .rond { border-color:#1f1004; border-width:2px; }
+  body.calme *, body.calme *::before, body.calme *::after { animation:none !important; transition:none !important; }
+  body.gros-graines .graine { width:72px; height:80px; } body.gros-graines .graine img { width:44px; height:44px; }
+  body.zen #hud, body.zen #commandes, body.zen #barre, body.zen #outils, body.zen #toast, body.zen #coach { display:none !important; }
+  #sauveOk { position:fixed; left:50%; top:calc(var(--haut) + 56px); transform:translateX(-50%); z-index:12; padding:4px 12px; border-radius:12px; background:rgba(251,243,226,.92); color:#3f7a32; font-size:14px; font-weight:800; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #sauveOk.on { opacity:1; }
+  #fpsIa { position:fixed; left:8px; bottom:4px; z-index:70; display:none; font:700 12px monospace; color:#fff; background:rgba(0,0,0,.55); padding:2px 6px; border-radius:6px; pointer-events:none; }
+  #annonceIa { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .reglages { display:flex; flex-direction:column; gap:8px; margin:10px 0; } .reglages .bouton.on { background:#e2f3d0; }
+  #puceProchaine { font-size:14px; padding:0 12px; }
 </style>
 </head>
 <body>
