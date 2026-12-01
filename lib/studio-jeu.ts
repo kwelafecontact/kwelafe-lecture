@@ -2,12 +2,12 @@ import { CATALOGUE } from "@/lib/jeux/catalogue";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { ficheStudio, imageStudio, aCaptures } from "@/lib/studio-fiches";
-import { CATEGORIES_STUDIO } from "@/lib/studio";
+import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 
 export type JeuStudio = { id: string; titre: string; accroche: string; lien: string; image: string | null; fond: string; troisD: boolean; verrouille: boolean };
 
 /** Un jeu de Studio à partir de son identifiant (avec ou sans « 3d: »). Les jeux pas terminés sont renvoyés avec verrouille = true. */
-export function jeuStudio(id: string, _admin = false): JeuStudio | null {
+export function jeuStudio(id: string, admin = false): JeuStudio | null {
   const nom = id.replace("3d:", "");
   const f = ficheStudio(id);
   // Sans fiche rédigée, l'identifiant « 3d: » dit s'il s'agit d'un jeu 3D ; sinon on cherche dans les deux listes.
@@ -15,7 +15,7 @@ export function jeuStudio(id: string, _admin = false): JeuStudio | null {
   const j = troisD ? JEUX_3D.find((x) => x.id === nom) : CATALOGUE.find((x) => x.id === nom);
   if (!j) return null;
   const image = aCaptures(nom) ? imageStudio(nom, f!.vedette) : (j as { image?: string }).image || null;
-  return { id: nom, titre: j.titre, accroche: j.accroche, lien: troisD ? `/jeux/3d/${nom}` : `/jeux/${nom}`, image, fond: j.fond, troisD, verrouille: !jeuPublie(nom, troisD) };
+  return { id: nom, titre: j.titre, accroche: j.accroche, lien: troisD ? `/jeux/3d/${nom}` : `/jeux/${nom}`, image, fond: j.fond, troisD, verrouille: !admin && !jeuPublie(nom, troisD) };
 }
 
 /** Catégories (sans le « 3d: ») où figure un jeu. */
@@ -23,3 +23,13 @@ export const categoriesDe = (nom: string) => CATEGORIES_STUDIO.filter((c) => c.j
 
 /** Les jeux mis en avant sur l'accueil. */
 export const VEDETTES_STUDIO = ["pete-petard-v3", "mariaz-la-vanille-v2", "koup-koup"]; // Nouvel an, M. Edmond Albius, Koup Koup 2 foi (demande du 1/12/2026)
+
+/** Pour l'éditeur : tous les jeux du code (2D et 3D) qui ne sont dans aucune catégorie de Studio. */
+export function jeuxHorsCategories(): JeuStudio[] {
+  const deja = new Set(JEUX_STUDIO.map((x) => x.replace("3d:", "") + (x.startsWith("3d:") ? "#3d" : "")));
+  const ids = [
+    ...CATALOGUE.map((j) => j.id).filter((id) => !deja.has(id)),
+    ...JEUX_3D.map((j) => `3d:${j.id}`).filter((id) => !deja.has(id.replace("3d:", "") + "#3d")),
+  ];
+  return ids.map((id) => jeuStudio(id, true)).filter((j): j is JeuStudio => !!j);
+}
