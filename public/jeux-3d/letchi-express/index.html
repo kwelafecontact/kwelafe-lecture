@@ -115,6 +115,8 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 
 #jpied{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:12;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;background:#2c2a5a;border:2px solid #ffd24a;color:#fff;font-size:13px;max-width:92vw}
 #jpied .b{white-space:nowrap}
+#jcrise{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:12;align-items:center;gap:10px;padding:7px 12px;border-radius:18px;background:#2c2a5a;border:2px solid #ff8a3d;color:#fff;font-size:13px;max-width:92vw}
+#jcrise .b{white-space:nowrap}
 </style>
 </head>
 <body class="s2">
@@ -999,7 +1001,7 @@ addEventListener('resize',function(){if(JEU.on)placerJeu()});
 var feuOrig=$('bFeu').onclick;$('bFeu').onclick=function(){feuOrig&&feuOrig.call(this);if(JEU.on&&!JEU.erup)setTimeout(startEruption,1400)};
 // toucher sur la carte : une ville, une balise ou (en hélico) n'importe quel endroit
 (function(){var d0=null;canvas.addEventListener('pointerdown',function(e){d0={x:e.clientX,y:e.clientY,t:performance.now()}});
- canvas.addEventListener('pointerup',function(e){if(!d0||!JEU.on||(window.__foot&&window.__foot.on))return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>400)return;
+ canvas.addEventListener('pointerup',function(e){if(!d0||!JEU.on||(window.__foot&&window.__foot.on)||(window.__cam&&window.__cam.on))return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>400)return;
   var best=null,bd=40*40,ex=e.clientX,ey=e.clientY;
   function essai(x,y,z,payload){var s=scr(new THREE.Vector3(x,y,z));if(!s)return;var dd=(s.x-ex)*(s.x-ex)+(s.y-ey)*(s.y-ey);if(dd<bd){bd=dd;best=payload}}
   var v=JEU.veh,m=JEU.M[v];
@@ -1337,6 +1339,115 @@ function pFrame(dt,now){
 }
 var jeuFrame7=jeuFrame;jeuFrame=function(dt,now){jeuFrame7(dt,now);try{pFrame(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('pFrame',e)}};
 window.__foot=FOOT;window.__jeu.pEntrer=pEntrer;
+
+/* ========= v8 : PRENDRE SOIN DE L'ÎLE — feu de forêt + camion de pompiers ========= */
+var CR={fires:[],cap:2,t:30,sante:100,eteints:0,sv:{tot:0},_hp:0};
+try{CR.sv.tot=(JSON.parse(localStorage.getItem('kwcrise')||'{}').tot)||0}catch(e){}
+var CAM={on:false,grp:null,x:0,z:0,y:0,yaw:0,tgt:null,t:0,gout:[],arro:0,son:0,inited:false};
+function cSave(){try{localStorage.setItem('kwcrise',JSON.stringify(CR.sv))}catch(e){}}
+function construireCamion(){
+ var g=new THREE.Group(),M=function(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.6:r})},B=function(c){return new THREE.MeshBasicMaterial({color:c})};
+ var ch=new THREE.Mesh(new THREE.BoxGeometry(.62,.2,1.3),M(0x555555));ch.position.y=.2;g.add(ch);
+ var co=new THREE.Mesh(new THREE.BoxGeometry(.58,.48,.9),M(0xc8312b));co.position.set(0,.5,.12);g.add(co);
+ var ca=new THREE.Mesh(new THREE.BoxGeometry(.58,.5,.4),M(0xd8402f));ca.position.set(0,.52,-.55);g.add(ca);
+ var vi=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.05),M(0xbfe4f5,.2));vi.position.set(0,.6,-.76);g.add(vi);
+ var bd=new THREE.Mesh(new THREE.BoxGeometry(.6,.07,.92),M(0xffffff));bd.position.set(0,.42,.12);g.add(bd);
+ var ec=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,1.0),M(0xcfd3d8));ec.position.set(0,.8,.1);g.add(ec);
+ var lb=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.12),B(0x2a7de1));lb.position.set(0,.84,-.55);g.add(lb);g.lb=lb;
+ [[-.32,-.5],[.32,-.5],[-.32,.5],[.32,.5]].forEach(function(p){var r=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,12),M(0x222222,.9));r.rotation.z=Math.PI/2;r.position.set(p[0],.17,p[1]);g.add(r)});
+ g.scale.setScalar(1.7);g.visible=false;scene.add(g);return g}
+function cPlacer(x,z){CAM.x=x;CAM.z=z;CAM.y=surf(x,z)}
+function villeProche(x,z){var b=null,bd=1e9;JEU.N.forEach(function(n){var d=Math.hypot(n.x-x,n.z-z);if(d<bd){bd=d;b=n}});return b&&(b.n||b.name||b.nom)||'la forêt'}
+function creerFeu(x,z){
+ var g=new THREE.Group(),Bm=function(c,o){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o==null?.92:o,depthWrite:false})};
+ var sol=new THREE.Mesh(new THREE.CircleGeometry(1,20),Bm(0x2a1a10,.55));sol.rotation.x=-Math.PI/2;sol.position.y=.03;g.add(sol);
+ var fl=[[0xd83a14,0,0,.55,1.5],[0xff6a1a,.25,.1,.42,1.2],[0xffb02e,-.2,.18,.32,.95],[0xff8a22,.05,-.28,.3,.85]].map(function(d){
+  var c=new THREE.Mesh(new THREE.ConeGeometry(d[3],d[4],9),Bm(d[0]));c.position.set(d[1],d[4]/2,d[2]);g.add(c);c.userData={h:d[4],ph:Math.random()*6};return c});
+ var fu=[0,1,2].map(function(i){var s=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),Bm(0x4a4a4a,.32));g.add(s);s.userData={ph:i/3};return s});
+ var mk=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,8),new THREE.MeshBasicMaterial({color:0xff3b30}));mk.rotation.x=Math.PI;g.add(mk);
+ g.position.set(x,surf(x,z),z);scene.add(g);
+ return {m:g,sol:sol,fl:fl,fu:fu,mk:mk,x:x,z:z,hp:.4,age:0,spread:0,nom:villeProche(x,z)}}
+function lancerFeu(x,z){
+ if(x==null){var essais=0;while(essais++<300&&DEC.n){var i=Math.floor(Math.random()*DEC.n),tx=DEC.tx[i],tz=DEC.tz[i];
+   if(!pLand(tx,tz)||mAt(tx,tz)<10)continue;
+   if(CR.fires.some(function(f){return Math.hypot(f.x-tx,f.z-tz)<6}))continue;
+   var c=JEU.cour.grp.position;if(Math.hypot(tx-c.x,tz-c.z)<7)continue;x=tx;z=tz;break}}
+ if(x==null)return null;var f=creerFeu(x,z);CR.fires.push(f);crHud();
+ sur(function(){fx.sonBiblio('base/vent',{vol:.3});fx.joue('secousse',{intensite:.2})});
+ banniere('🔥 Feu de forêt près de '+f.nom+' ! Prends le camion 🚒 pour l’éteindre',.8);return f}
+function eteindre(i){
+ var f=CR.fires[i];CR.fires.splice(i,1);scene.remove(f.m);CR.eteints++;CR.sv.tot++;cSave();gainer(25);
+ var q=ecran(f.m.position);sur(function(){if(q){fx.evenement('victoire',{x:q.x,y:q.y});fx.joue('etoiles',{x:q.x,y:q.y,intensite:.8});fx.joue('bulles',{x:q.x,y:q.y,intensite:.6})}});
+ banniere('✅ Feu éteint à '+f.nom+' ! +25 letchis · la forêt respire',.8);
+ if(CR.sv.tot%2===0)sur(function(){fx.evenement('pepite',{x:innerWidth/2,y:innerHeight*.4})});
+ if(!CR.fires.length)CR.t=rnd(70,110);crHud()}
+function crHud(){var h=$('jcrise');if(!h)return;if(!JEU.on){h.style.display='none';return}
+ h.style.display='flex';var n=CR.fires.length;
+ $('jct').textContent=(n?'🔥 '+n+' feu'+(n>1?'x':'')+' · ':'🌴 L’île est calme · ')+'🌲 Forêt '+Math.round(CR.sante)+'%';
+ $('bFeuGo').style.display=n?'':'none';$('bFeuGo').textContent=CAM.on?'🔥 Au feu le plus proche':'🚒 Camion de pompiers'}
+function cEntrer(){
+ if(!JEU.on)return;if(FOOT.on)pSortir(true);
+ if(!CAM.grp)CAM.grp=construireCamion();
+ if(!CAM.inited){var c=JEU.cour.grp.position,a=JEU.cour.yaw+Math.PI/2,x=c.x+Math.sin(a)*1.4,z=c.z+Math.cos(a)*1.4;if(!pLand(x,z)){x=c.x-Math.sin(a)*1.4;z=c.z-Math.cos(a)*1.4}cPlacer(x,z);CAM.inited=true}
+ CAM.on=true;CAM.tgt=null;CAM.grp.visible=true;
+ JEU.suivi=true;$('bSuivi').classList.add('on');volerVers(CAM.grp,9);
+ var b=document.querySelector('#jveh [data-v="fire"]');if(b)b.classList.add('on');[].forEach.call($('jveh').children,function(x){if(x.dataset.v!=='fire')x.classList.remove('on')});
+ banniere(CR.fires.length?'🚒 Touche le sol pour rouler vers le feu, le camion arrose tout seul':'🚒 Camion prêt · aucun feu pour l’instant',.6);crHud()}
+function cSortir(){if(!CAM.on)return;CAM.on=false;CAM.tgt=null;var b=document.querySelector('#jveh [data-v="fire"]');if(b)b.classList.remove('on');crHud()}
+var setVeh8=setVeh;setVeh=function(v,sans){if(v==='fire'){CAM.on?(cSortir(),setVeh8('road')):cEntrer();return}if(CAM.on)cSortir();setVeh8(v,sans)};
+var suivreObj8=suivreObj;suivreObj=function(){return(CAM.on&&CAM.grp)?CAM.grp:suivreObj8()};
+(function(){var jv=$('jveh');if(!jv)return;var b=document.createElement('button');b.className='b';b.dataset.v='fire';b.textContent='🚒 Pompiers';jv.appendChild(b);
+ var h=document.createElement('div');h.id='jcrise';h.style.display='none';h.innerHTML='<span id="jct"></span><button class="b" id="bFeuGo" type="button"></button>';document.body.appendChild(h);
+ $('bFeuGo').onclick=function(){if(!CAM.on){cEntrer();return}var b=null,bd=1e9;CR.fires.forEach(function(f){var d=Math.hypot(f.x-CAM.x,f.z-CAM.z);if(d<bd){bd=d;b=f}});
+  if(b){var d=Math.hypot(b.x-CAM.x,b.z-CAM.z),k=Math.max(0,d-1.8)/d;CAM.tgt={x:CAM.x+(b.x-CAM.x)*k,z:CAM.z+(b.z-CAM.z)*k}}}})();
+/* toucher sur le sol : le camion roule jusque là */
+(function(){var d0=null;canvas.addEventListener('pointerdown',function(e){d0={x:e.clientX,y:e.clientY,t:performance.now()}});
+ canvas.addEventListener('pointerup',function(e){if(!d0||!CAM.on)return;var mv=Math.hypot(e.clientX-d0.x,e.clientY-d0.y),dt=performance.now()-d0.t;d0=null;if(mv>8||dt>450)return;
+  var q=pick(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);if(!q)return;
+  if(!pLand(q.x,q.z)){banniere('🌊 Le camion ne roule pas sur la mer',.4);return}
+  CAM.tgt={x:q.x,z:q.z}})})();
+/* gouttes d'eau (sans lueur) */
+function gouttes(){if(CAM.gout.length)return;var m=new THREE.MeshBasicMaterial({color:0x8fd0ff,transparent:true,opacity:.85,depthWrite:false});
+ for(var i=0;i<14;i++){var s=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),m);s.visible=false;scene.add(s);CAM.gout.push({m:s,t:i/14})}}
+function cFrame(dt,now){
+ if(!JEU.on)return;var t=now/1000;
+ /* — feux : croissance, flammes, propagation, santé de la forêt — */
+ var tot=0;
+ for(var i=CR.fires.length-1;i>=0;i--){var f=CR.fires[i];f.age+=dt;
+  f.hp=Math.min(1,f.hp+dt*.012*(1+METEO.vent*2));f.hp-=dt*.03*METEO.pluie;tot+=f.hp;
+  var sc=.9+f.hp*1.3;f.sol.scale.setScalar(1.2+f.hp*1.8);
+  f.fl.forEach(function(c,k){var u=c.userData,fl=1+Math.sin(t*9+u.ph+k)*.18;c.scale.set(sc*fl,sc*(1+Math.sin(t*7+u.ph)*.25),sc*fl);c.position.y=u.h*c.scale.y/2;c.rotation.z=Math.sin(t*5+u.ph)*.1+METEO.vent*.5});
+  f.fu.forEach(function(s){var u=s.userData;u.ph=(u.ph+dt*.35)%1;s.position.set(METEO.vent*u.ph*2.5,1.8+u.ph*3.2*sc,0);s.scale.setScalar(.5+u.ph*1.4*sc);s.material.opacity=.34*(1-u.ph)});
+  f.mk.position.y=5.2+Math.sin(t*3)*.15;f.mk.rotation.y+=dt*2;
+  f.spread+=dt;if(f.spread>55&&CR.fires.length<3&&f.hp>.8){f.spread=0;for(var k=0;k<40;k++){var a=Math.random()*6.28,r=rnd(3,6),x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;if(pLand(x,z)&&mAt(x,z)>10){CR.fires.push(creerFeu(x,z));banniere('🔥 Le feu s’étend près de '+f.nom+' !',.7);break}}}
+  if(f.hp<=0){eteindre(i)}}
+ CR.sante=Math.max(20,Math.min(100,CR.sante-dt*.28*tot+(tot===0?dt*.9:0)));
+ CR._hp+=dt;if(CR._hp>.5){CR._hp=0;crHud()}
+ /* — ordonnanceur de crises — */
+ if(!CR.fires.length||CR.fires.length<CR.cap){CR.t-=dt;if(CR.t<=0){CR.t=rnd(80,130);if(!METEO||!JEU.erup)lancerFeu()}}
+ /* — camion — */
+ if(!CAM.on||!CAM.grp){gouttes();CAM.gout.forEach(function(o){o.m.visible=false});if(CAM.grp&&CAM.grp.visible){CAM.grp.position.y=CAM.y}return}
+ CAM.t+=dt;var f0=Math.max(.4,1-.35*METEO.vent-.05*METEO.pluie),v=0;
+ if(CAM.tgt){var dx=CAM.tgt.x-CAM.x,dz=CAM.tgt.z-CAM.z,d=Math.hypot(dx,dz);
+  if(d<.15)CAM.tgt=null;else{var sp=4.6*(JEU.turbo?1.5:1)*f0,st=Math.min(d,sp*dt),nx=CAM.x+dx/d*st,nz=CAM.z+dz/d*st;
+   var pen=Math.abs(surf(nx,nz)-surf(CAM.x,CAM.z))/Math.max(1e-3,st);sp/=1+Math.max(0,pen-.5);
+   st=Math.min(d,sp*dt);nx=CAM.x+dx/d*st;nz=CAM.z+dz/d*st;
+   if(!pLand(nx,nz))CAM.tgt=null;else{CAM.x=nx;CAM.z=nz;v=sp;var ty=Math.atan2(dx,dz),dy=ty-CAM.yaw;while(dy>Math.PI)dy-=6.2832;while(dy<-Math.PI)dy+=6.2832;CAM.yaw+=dy*Math.min(1,dt*6)}}}
+ CAM.y+=(surf(CAM.x,CAM.z)-CAM.y)*Math.min(1,dt*14);
+ var g=CAM.grp;g.position.set(CAM.x,CAM.y+Math.sin(CAM.t*14)*.012*Math.min(1,v),CAM.z);g.rotation.y=CAM.yaw;
+ g.lb.material.color.setHex(Math.sin(CAM.t*10)>0?0x2a7de1:0xe0372c);
+ /* arrosage automatique près d'un feu */
+ gouttes();var cible=null,cd=1e9;CR.fires.forEach(function(f){var d=Math.hypot(f.x-CAM.x,f.z-CAM.z);if(d<cd){cd=d;cible=f}});
+ var arrose=cible&&cd<3.4;
+ if(arrose){cible.hp-=dt*.2;CAM.arro+=dt;CAM.son-=dt;if(CAM.son<=0){CAM.son=2.6;sur(function(){fx.sonBiblio('meteo/pluie-tole',{vol:.3})})}}
+ CAM.gout.forEach(function(o){if(!arrose){o.m.visible=false;return}o.t=(o.t+dt*1.1)%1;var u=o.t,sx=CAM.x,sz=CAM.z,tx=cible.x,tz=cible.z;
+  o.m.visible=true;o.m.position.set(sx+(tx-sx)*u,CAM.y+1.3+Math.sin(u*Math.PI)*1.1-u*.9,sz+(tz-sz)*u)});
+ if(!CR.fires.length&&CAM.tgt==null){}
+}
+var jeuFrame8=jeuFrame;jeuFrame=function(dt,now){jeuFrame8(dt,now);try{cFrame(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('cFrame',e)}};
+var demarrerJeu8=demarrerJeu;demarrerJeu=function(){var r=demarrerJeu8.apply(this,arguments);CR.t=rnd(25,40);crHud();return r};
+$('bGo').onclick=function(){demarrerJeu()};
+window.__crise=CR;window.__cam=CAM;window.__jeu.lancerFeu=lancerFeu;window.__jeu.cEntrer=cEntrer;
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
