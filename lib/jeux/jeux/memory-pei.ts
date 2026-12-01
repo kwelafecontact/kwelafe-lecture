@@ -341,7 +341,7 @@ export const MODES_MEMORY = {
 const def: DefJeu = {
   id: "memory-pei", titre: "Memory péi", accroche: "Retrouve les paires de fruits et légumes, de jour ou à la veillée.",
   regles: [], niveaux: 20, theme: THEMES.case, visuels: "photos",
-  modes: MODES_MEMORY, decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits",
+  modes: MODES_MEMORY, decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits", iakwfx: true,
   // Une paire trouvée fait jaillir des étoiles (plus de jus qui éclabousse : on ne coupe pas de fruit ici)
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   nuit: (mode) => (mode === "probleme" ? 0.72 : 0),

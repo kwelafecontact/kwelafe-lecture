@@ -61,7 +61,22 @@ export class Kw {
   mode: Mode = "trankil";
   private sons = true;
   private amb: HTMLAudioElement | null = null; private ambNom = "";
-  constructor(private conteneur: HTMLElement, private idJeu: string, private theme = "fruits", private complement = false, private sig: SigFx | null = null) {}
+  constructor(private conteneur: HTMLElement, private idJeu: string, private theme = "fruits", private complement = false, private sig: SigFx | null = null, private ia = false) {}
+  private iaBranchee = false;
+  /** iakwfx v2 « Maître de jeu » (jeux qui le demandent) : mesure le plaisir de jeu et ajoute de petits effets légers et réversibles.
+   *  Réglage prudent : filtres de sécurité seulement, jamais de voix, d'achat ni de pression ; ne bloque jamais le jeu.
+   *  Pour l'éditeur : ouvrir le jeu avec ?iakwfx=1 affiche le tableau de bord (note sur 100, boutons à problème). */
+  private async brancherIa() {
+    if (!this.ia || this.iaBranchee || !this.d || typeof document === "undefined") return;
+    this.iaBranchee = true;
+    try {
+      if (!(window as any).KwFX?.iakwfx?.maitre) for (const n of ["kwelafe-fx-iakwfx-catalogue.js", "kwelafe-fx-iakwfx.js", "kwelafe-fx-iakwfx-maitre.js"]) {
+        await new Promise<void>((ok) => { const s = document.createElement("script"); s.src = "/jeux-3d/commun/" + n + "?v=1"; s.async = false; s.onload = () => ok(); s.onerror = () => ok(); document.head.appendChild(s); });
+      }
+      if (!this.conteneur.isConnected || !this.d.iakwfx || !(window as any).KwFX?.iakwfx?.maitre) return;
+      this.d.iakwfx({ jeu: this.idJeu }).maitre({ auto: true, journal: false, sans: ["echoTouche", "relanceCreux", "etincelleSurprise", "barreObjectif"] });
+    } catch (e) { console.error(e); this.iaBranchee = false; }
+  }
   /** Remplace les effets signature du thème pour ce jeu seulement (ex. étoiles au lieu du jus). */
   private signature() {
     if (!this.d || !this.sig) return;
@@ -88,6 +103,7 @@ export class Kw {
       this.signature();
     } catch (e) { console.error(e); this.d = null; return; }
     this.eclairage(nuit);
+    void this.brancherIa();
   }
   /** megaLumieres : nuit de 0 (plein jour) à 1 ; les calques restent sous l'interface du jeu. */
   eclairage(nuit: number, duree = 1200) {
