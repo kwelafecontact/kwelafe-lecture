@@ -16,8 +16,8 @@ const jeuDefi = (id: string, jeu: string, n: number): Omit<Defi, "periode" | "cl
   id, titre: `Jouer ${n} partie${n > 1 ? "s" : ""} à ${nom(jeu)}`, regle: { genre: "jeu", jeu, n },
 });
 
-// Jeux utilisés pour les défis du jour (tous sont dans Studio)
-const JEUX_JOUR = ["memory-pei", "zardin-pei", "mariaz-la-vanille-v2", "bouclier-volcan-v2", "oussa-i-le", "ramasse-les-letchis", "koup-kann-v2", "marche-des-jus", "puzzle-pei", "fusion-pei", "kar-pei", "2048-pei", "rekolt-la", "koup-koup", "pete-petard-v3"];
+// Jeux utilisés pour les défis du jour : uniquement les jeux terminés et jouables dans Studio
+const JEUX_JOUR = ["memory-pei", "mariaz-la-vanille-v2", "koup-kann-v2", "puzzle-pei", "fusion-pei", "2048-pei", "rekolt-la", "koup-koup", "pete-petard-v3", "cascade-pei-v2", "kass-koko-v2", "bichik-rush-v2", "route-littoral", "blocs-de-kaz", "zoizodoku", "kel-fri-sa", "let-melanze"];
 
 /** Numéro du jour (compte les jours depuis le 1er janvier 2026, heure de La Réunion). */
 const numJour = (jour: string) => Math.floor((Date.parse(jour + "T00:00:00Z") - Date.parse("2026-01-01T00:00:00Z")) / 86400e3);

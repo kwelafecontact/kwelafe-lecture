@@ -100,7 +100,9 @@ export default async function AccueilStudio() {
       )}
 
       {CATEGORIES_STUDIO.map((cat) => {
-        const jeux = cat.jeux.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
+        // Les jeux terminés d'abord, les jeux pas encore terminés (verrouillés) à la suite
+        const tous = cat.jeux.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
+        const jeux = [...tous.filter((j) => !j.verrouille), ...tous.filter((j) => j.verrouille)];
         if (!jeux.length) return null;
         return (
           <section key={cat.id} id={cat.id}>
@@ -109,16 +111,21 @@ export default async function AccueilStudio() {
               <span className="texte-doux">{cat.accroche}</span>
             </div>
             <RangeeFleches className="arcade-rangee" label={cat.titre}>
-              {jeux.map((j) => (
-                <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
-                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
-                  </div>
-                  <h3>{j.titre}</h3>
-                  <p>{j.accroche}</p>
-                </Link>
-              ))}
+              {jeux.map((j) => {
+                const contenu = (
+                  <>
+                    <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
+                      {j.verrouille && <span className="carte-bientot"><Ico n="cadenas" t={16} /> Bientôt</span>}
+                    </div>
+                    <h3>{j.titre}</h3>
+                    <p>{j.verrouille ? "Ce jeu est en préparation." : j.accroche}</p>
+                  </>
+                );
+                if (j.verrouille) return <div key={j.id} className="carte-arcade verrouille" aria-label={`${j.titre} : bientôt disponible`}>{contenu}</div>;
+                return <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>{contenu}</Link>;
+              })}
             </RangeeFleches>
           </section>
         );

@@ -15,7 +15,7 @@ const PAGES_HL = ["/studio", "/studio/profil", "/studio/badges", "/studio/carnet
 export default async function ReglagesStudio() {
   if (!config.studio) notFound();
   const session = await lireSession();
-  const jeux2D = JEUX_STUDIO.filter((id) => !id.startsWith("3d:") && jeuStudio(id)).map((id) => `/jeux/${id}`);
+  const jeux2D = JEUX_STUDIO.filter((id) => !id.startsWith("3d:") && jeuStudio(id) && !jeuStudio(id)!.verrouille).map((id) => `/jeux/${id}`);
   return (
     <main className="page">
       <Link href="/studio" className="lien">← Retour aux jeux</Link>
