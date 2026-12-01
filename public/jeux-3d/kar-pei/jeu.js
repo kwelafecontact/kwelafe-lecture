@@ -284,6 +284,7 @@ function placerDecor() {
   const f2 = flamboyantFleuri(0.7); f2.position.set(8.5, 0, zBus() - 5); decor.add(f2); balancants.push(f2);
   const f3 = flamboyantFleuri(0.75); f3.position.set(-10, 0, zBus() - 5.5); f3.rotation.y = 1.7; decor.add(f3); balancants.push(f3); // deux flamboyants de plus, loin du car et de l'arrêt
   const f4 = flamboyantFleuri(0.85); f4.position.set(15, 0, zBus() - 9); f4.rotation.y = 3.1; decor.add(f4); balancants.push(f4);
+  placerInsectes([f1, f2, f3, f4]);
   const arret = arretBus(); arret.position.set(-4.2, 0, zBus() + 2.9); arret.scale.setScalar(0.8); decor.add(arret);
   etal = etalSamoussas(); etal.position.set(-4.4, 0, zBus() - 3.1); etal.scale.setScalar(1.1); decor.add(etal); // derrière l'abribus, de l'autre côté de la route
   anneauEtal = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -357,9 +358,10 @@ function lancerNiveau() {
     const ordre = restants.map((n, v) => v).filter(v => restants[v] > 0).sort((a, b) => moyenne[a] - moyenne[b] + (Math.random() - .5) * 2.2);
     const v = ordre[0], capacite = Math.min(restants[v], 1 + Math.floor(Math.random() * PLACES_MAX));
     restants[v] -= capacite; moyenne[v] += 1.2;
-    fileKars.push({ ville: v, capacite });
+    fileKars.push({ ville: v, capacite, duree: dureeStation(capacite) });
   }
   ui.maj('niveau', niveau); majCompteur();
+  HORLOGE.min = 7 * 60 + 30;
   karActuel = null;
   arriveeKar();
 }
@@ -393,7 +395,7 @@ async function arriveeKar() {
   nom.position.set(0, 2.95, 0); nom.rotation.x = -0.75; obj.add(nom);
   obj.userData.porte(0);
   scene.add(obj);
-  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null };
+  const k = karActuel = { ...info, obj, places, montes: 0, reserves: 0, pret: false, parti: false, file: [], chaine: Promise.resolve(), bloque: null, reste: info.duree || dureeStation(info.capacite) };
   majCompteur(); majBoutonAgent();
   son.moteur();
   attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
@@ -696,6 +698,86 @@ function forcerMeteo(etat) { // utilisé par les tests (?debug)
   const i = ENCHAINEMENT.findIndex(e => e[0] === etat); meteo.i = i; const e = ENCHAINEMENT[i];
   meteo.etat = etat; meteo.cible = meteo.niveau = e[3]; meteo.reste = 999; meteo.icone = e[4]; vent.icone = '';
 }
+
+// ---------- Horloge de la gare, tableau des horaires et durée de stationnement ----------
+// 1 seconde réelle = 6 secondes dans le jeu. Chaque car reste à quai un temps limité (de 4 à 8 minutes de jeu,
+// selon son nombre de places) : le temps écoulé, il repart avec ceux qui sont montés, et un car de la même ville
+// revient un peu plus tard pour les places restantes. Le temps s'arrête pendant les écrans, quand le quai est bloqué
+// et tant qu'un voyageur est en train de monter.
+const HORLOGE = { min: 7 * 60 + 30 };
+const MIN_PAR_S = 0.1, ECART_CARS = 1; // minutes de jeu par seconde réelle ; minutes entre deux cars
+function dureeStation(capacite) { return 30 + 10 * capacite; } // secondes réelles
+const hhmm = m => { m = Math.floor(m) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const panneauH = document.createElement('div'); panneauH.id = 'kar-horaires'; panneauH.className = 'zone-interactive';
+panneauH.setAttribute('role', 'status'); panneauH.setAttribute('aria-label', 'Horaires des cars');
+const styleH = document.createElement('style');
+styleH.textContent = `#kar-horaires{position:fixed;z-index:9;left:calc(max(10px, env(safe-area-inset-left)) + 4px);top:calc(max(18px, env(safe-area-inset-top)) + 118px);width:min(212px,44vw);pointer-events:none;
+ background:rgba(14,28,64,.74);border:1.5px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 9px 8px;color:#fff;font:700 12px/1.25 var(--titre, system-ui);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#kar-horaires h4{margin:0 0 4px;display:flex;justify-content:space-between;font:800 12px/1.2 var(--titre, system-ui);color:#ffc928}
+#kar-horaires .l{display:grid;grid-template-columns:40px 1fr auto;gap:5px;align-items:center;padding:2px 0;border-top:1px solid rgba(255,255,255,.1)}
+#kar-horaires .l i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+#kar-horaires .l span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kar-horaires .l em{font-style:normal;opacity:.8;font-weight:700}
+#kar-horaires .quai{background:rgba(255,201,40,.16);border-radius:8px;padding:3px 5px;margin:0 -5px 3px;border-top:0}
+#kar-horaires .barre{height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:2px 0 4px;overflow:hidden}
+#kar-horaires .barre b{display:block;height:100%;background:#4ad66d;transition:width .4s linear}
+#kar-horaires .barre b.vite{background:#ff8c1a}
+@media (max-height:480px){#kar-horaires{top:calc(max(10px, env(safe-area-inset-top)) + 64px)}}`;
+document.head.appendChild(styleH); document.body.appendChild(panneauH);
+let derniereMajH = 0;
+function majHoraires() {
+  const maintenant = HORLOGE.min, k = karActuel;
+  let t = maintenant, html = `<h4><span>🕐 Horaires des cars</span><span>${hhmm(maintenant)}</span></h4>`;
+  if (k && !k.parti) {
+    const v = VILLES[k.ville], pct = Math.max(0, Math.min(100, 100 * k.reste / (k.duree || dureeStation(k.capacite))));
+    html += `<div class="quai"><div class="l" style="border:0;padding:0"><span>À quai</span><span><i style="background:${v.couleur}"></i>${v.nom}</span><em>${k.montes}/${k.capacite}</em></div>` +
+      `<div class="barre"><b class="${pct < 25 ? 'vite' : ''}" style="width:${pct}%"></b></div>` +
+      `<div class="l" style="border:0;padding:0"><span></span><span>Départ vers ${hhmm(t + Math.max(0, k.reste) * MIN_PAR_S)}</span><em>${Math.max(0, Math.ceil(k.reste * MIN_PAR_S))} min</em></div></div>`;
+    t += Math.max(0, k.reste) * MIN_PAR_S;
+  }
+  const suivants = fileKars.slice(0, (k && !k.parti ? 3 : 4) - (innerWidth < 480 ? 1 : 0));
+  for (const c of suivants) {
+    t += ECART_CARS; const v = VILLES[c.ville], d = (c.duree || dureeStation(c.capacite)) * MIN_PAR_S;
+    html += `<div class="l"><span>${hhmm(t)}</span><span><i style="background:${v.couleur}"></i>${v.nom}</span><em>${Math.round(d)} min</em></div>`;
+    t += d;
+  }
+  if (fileKars.length > suivants.length) html += `<div class="l"><span></span><span>+ ${fileKars.length - suivants.length} autres cars</span><em></em></div>`;
+  panneauH.innerHTML = html;
+}
+function partirEnRetard(k) {
+  if (k.parti || karActuel !== k) return;
+  const reste = k.capacite - k.montes;
+  if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
+  son.klaxon();
+  partir(k);
+}
+monde.chaque(dt => {
+  if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert')) return;
+  dt = Math.min(dt, 0.1);
+  HORLOGE.min += dt * MIN_PAR_S;
+  const k = karActuel;
+  if (k && k.pret && !k.parti && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) partirEnRetard(k); }
+  derniereMajH += dt; if (derniereMajH > 0.4) { derniereMajH = 0; majHoraires(); }
+});
+
+// ---------- Insectes de KwFX (papillons, abeilles, guêpe jaune) autour des flamboyants ----------
+let insectes = null;
+function placerInsectes(arbres) {
+  if (insectes) { try { insectes.liberer(); } catch (e) { /* rien */ } insectes = null; }
+  const M = window.KwFX_INSECTES3D; if (!M) return;
+  try {
+    insectes = M.creer(null, { THREE, scene, qualite, echelle: 0.3 });
+    const pos = a => [a.position.x, a.position.y, a.position.z];
+    arbres.forEach((a, i) => {
+      const [x, , z] = pos(a), h = 3.1 * a.scale.x;
+      insectes.creer('papillon', { variante: ['phorbanta', 'monarque', 'citron', 'azur'][i % 4], sexe: i % 2 ? 'f' : 'm', graine: 7 + i, position: [x + 1, h, z + 2], zone: { centre: [x, h - 0.3, z + 1.2], rayon: 3.4 } });
+      insectes.creer('abeille', { graine: 21 + i, position: [x - 0.6, h, z + 0.8], fleurs: [[x + 0.9 * a.scale.x, h, z + 0.6], [x - 0.8 * a.scale.x, h + 0.1, z - 0.2], [x + 0.2, h + 0.2, z + 1.1 * a.scale.x]], zone: { centre: [x, h, z + 0.6], rayon: 2.4 } });
+    });
+    const a0 = arbres[0], [x0, , z0] = pos(a0);
+    insectes.creer('guepe', { graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
+  } catch (e) { insectes = null; }
+}
+monde.chaque(dt => { if (insectes) { const n = meteo.niveau; insectes.vent(0.15 + n); insectes.maj(dt > 0 && n <= 0.6 ? Math.min(dt, 0.05) : 0); insectes.liste.forEach(a => { a.objet.visible = n < 0.6; }); } });
 monde.chaque(dt => {
   meteo.reste -= dt; if (meteo.reste <= 0) changerMeteo();
   meteo.niveau += (meteo.cible - meteo.niveau) * Math.min(1, dt * 0.6);
@@ -848,13 +930,13 @@ ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, verifierBlocage, fileKars: () => fileKars };
 son.ambiance('ville');
 lancerNiveau();
 ui.chargementFini();
 ui.ecran({
   titre: 'Kar Péi', sousTitre: 'La gare routière est pleine de voyageurs',
   texte: 'Touche un voyageur pour le faire sortir de la foule. S’il va dans la ville du car à quai, il monte. Sinon, il attend sur une des 5 places du quai. Si le quai est plein, c’est perdu !',
-  info: 'Un voyageur a faim ? Touche le vendeur de samoussas, puis le voyageur. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
+  info: 'Un voyageur a faim ? Touche le vendeur de samoussas, puis le voyageur. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
   boutons: [{ id: 'ok', texte: 'Jouer' }],
 });
