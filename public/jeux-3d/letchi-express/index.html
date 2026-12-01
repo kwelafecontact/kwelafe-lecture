@@ -128,6 +128,8 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 #bilP h3{margin:0 0 8px}#bilP ol{padding-left:20px;margin:8px 0}#bilP summary{cursor:pointer;margin:8px 0}
 #jcrise{flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}
 #jct{flex:1 1 100%;text-align:center;white-space:normal}
+#jcy{position:fixed;top:10px;right:10px;z-index:13;max-width:58vw;padding:8px 12px;border-radius:16px;background:#2c2a5af2;border:3px solid #ffd23f;color:#fff;font-size:13px;text-align:center;line-height:1.35}
+#jcy span{opacity:.92}
 </style>
 </head>
 <body class="s2">
@@ -1693,6 +1695,67 @@ var jeuFrame11=jeuFrame;jeuFrame=function(dt,now){jeuFrame11(dt,now);try{frame11
 ia('Éruption : la lave coupe la RN2 au Grand Brûlé (fait réel de mars 2026)');ia('Route barrée avec lave animée, sans lueur, et barrières');ia('Itinéraire recalculé automatiquement par la Plaine-des-Palmistes et Le Tampon');ia('Livraison en cours déroutée si elle passait par la lave');ia('Les véhicules ne traversent plus la lave');ia('Flèche 🚧 vers la coupure hors écran');ia('Réouverture de la route après l’éruption, avec bonus de 10 letchis');
 window.__jeu.coupeRoute=coupeRoute;window.__jeu.rouvrirRoute=rouvrirRoute;window.__jeu.chemin=chemin;window.__jeu.idx=function(n){return JEU.idx[norm(n)]};window.__rc=RC;
 window.__jeu.vue=function(x,z){JEU.suivi=false;controls.target.set(x,surf(x,z),z);camera.position.set(x+3,surf(x,z)+7,z+8)};
+
+/* ========= v12 : cyclone — vigilance, confinement, sauvegarde, réparations ========= */
+var CY={on:false,ph:0,t:0,k:1,n:0,next:rnd(240,330),deb:[],dn:0,tap:0};
+var CY_PH=[{n:'Vigilance cyclonique',e:'🟡',c:'#ffd23f',d:30,m:'vent'},{n:'Alerte orange',e:'🟠',c:'#ff8a3d',d:40,m:'averse'},{n:'Alerte rouge · confinement',e:'🔴',c:'#e0372c',d:35,m:'orage'},{n:'Alerte violette · confinement total',e:'🟣',c:'#8a3fd0',d:22,m:'orage'},{n:'Phase de sauvegarde',e:'🟢',c:'#5bd16a',d:150,m:'nuageux'}];
+try{CY.n=(JSON.parse(localStorage.getItem('kwcrise')||'{}').cyc)||0}catch(e){}
+function cyConfine(){return CY.on&&(CY.ph===2||CY.ph===3)}
+var fR12=facteurRoute;facteurRoute=function(){return cyConfine()?0:fR12()};
+D9.a5=(function(){var d=document.createElement('div');d.id='jfl5';d.textContent='🌳';d.style.cssText='position:fixed;z-index:11;display:none;pointer-events:none;font-size:26px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;background:#2c2a5acc;border:2px solid #5bd16a';document.body.appendChild(d);return d})();
+(function(){var d=document.createElement('div');d.id='jcy';d.style.display='none';document.body.appendChild(d)})();
+function cyAfficher(){var d=$('jcy');if(!CY.on){d.style.display='none';return}var p=CY_PH[CY.ph],reste=Math.max(0,Math.ceil(p.d*CY.k-CY.t));
+ d.style.display='block';d.style.borderColor=p.c;
+ d.innerHTML='<b>'+p.e+' '+p.n+'</b><br><span>'+(CY.ph===4?(CY.deb.length?'🌳 Dégâts à dégager : '+CY.deb.length:'Tout est remis en état'):(CY.ph===0||CY.ph===1?'Rejoins une ville : le confinement approche':'🏠 On reste à l’abri · '+reste+' s'))+'</span>'}
+function cyPhase(i){
+ CY.ph=i;CY.t=0;var p=CY_PH[i];changerMeteo(p.m,true);cyAfficher();vib(i>=2?[60,40,60]:40);
+ sur(function(){fx.sonBiblio(i>=2?'bouclier-volcan/grondement':'base/vent',{vol:i>=2?.5:.4});if(i>=2)fx.joue('secousse',{intensite:.3})});
+ if(i===0){banniere('🌀 Un cyclone approche de La Réunion : '+p.e+' vigilance. Prépare-toi',.8)}
+ if(i===1){banniere('🟠 Alerte orange : termine ta course et rejoins une ville avant l’alerte rouge',.8);
+  setTimeout(function(){if(CY.on)banniere('ℹ️ En vrai pour Belal en janvier 2024 : jaune le vendredi, orange le samedi, rouge le dimanche, violette le lundi',.5)},4500)}
+ if(i===2){var a=cyActeur(),ab=false;JEU.N.forEach(function(n){if(Math.hypot(n.x-a.x,n.z-a.z)<3.5)ab=true});
+  banniere(ab?'🔴 Alerte rouge : confinement ! Tu es bien à l’abri · +20 letchis':'🔴 Alerte rouge : confinement ! Tu t’abrites là où tu es',.9);if(ab)gainer(20);
+  if(TH.on){TH.on=false;scene.remove(TH.m);scene.remove(TH.mk);TH.t=rnd(120,180);crHud()}
+  setTimeout(function(){if(CY.on)banniere('ℹ️ En vrai : l’alerte rouge est annoncée 3 h à l’avance, puis la circulation est interdite',.5)},4500)}
+ if(i===3){banniere('🟣 Alerte violette : confinement total, ne sors pas',.9);
+  if(CR.fires.length){CR.fires.forEach(function(f){scene.remove(f.m)});CR.fires.length=0;setTimeout(function(){banniere('🌧️ Les pluies du cyclone ont éteint les feux',.5)},3000);crHud()}}
+ if(i===4){banniere('🟢 Phase de sauvegarde : retour progressif à la normale. Dégage les routes !',.9);CR.sante=Math.max(20,CR.sante-8);creerDegats()}
+}
+function cyActeur(){if(FOOT.on)return FOOT;if(CAM.on)return CAM;if(POL.on)return POL;var p=JEU.cour.grp.position;return {x:p.x,z:p.z}}
+function creerDegats(){
+ var nb=CY.n>1?5:4,k=0;while(CY.deb.length<nb&&k++<200&&JEU.E.length){var e=JEU.E[Math.floor(Math.random()*JEU.E.length)],i=Math.floor(Math.random()*e.xs.length),x=e.xs[i],z=e.zs[i];
+  if(!pLand(x,z)||CY.deb.some(function(d){return Math.hypot(d.x-x,d.z-z)<5}))continue;
+  var g=new THREE.Group(),M=function(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})};
+  [0,1,2].forEach(function(j){var l=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,1.1,7),M(0x6b4a2b));l.rotation.z=Math.PI/2;l.rotation.y=j*.9;l.position.set(0,.12+j*.1,0);g.add(l)});
+  var f=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),M(0x3f8a4a));f.position.set(.1,.4,.05);g.add(f);
+  g.position.set(x,surf(x,z),z);g.scale.setScalar(1.5);scene.add(g);CY.deb.push({m:g,x:x,z:z})}
+ cyAfficher()}
+function lancerCyclone(){if(CY.on||!JEU.on)return;CY.on=true;CY.n++;CR.sv.cyc=CY.n;cSave();cyPhase(0)}
+function finCyclone(){CY.on=false;CY.next=rnd(480,720);CY.deb.forEach(function(d){scene.remove(d.m)});CY.deb=[];cyAfficher();
+ banniere('☀️ Le cyclone est passé. L’île reprend vie',.7);changerMeteo('nuageux',true);crHud()}
+var crHud12=crHud;crHud=function(){crHud12();var t=$('jct');if(t&&JEU.on&&CY.n)t.textContent+=' · 🌀 '+CY.n+(CY.on?' '+CY_PH[CY.ph].e:'')};
+function frame12(dt,now){
+ if(!JEU.on)return;
+ if(!CY.on){if(!CR.calme&&!JEU.erup&&!RC.on){CY.next-=dt;if(CY.next<=0)lancerCyclone()}else if(CY.next<5)CY.next=5;return}
+ CY.t+=dt;var p=CY_PH[CY.ph];
+ if(CY.ph<4)METEO.t=0;
+ if(CY.ph>=1){CR.t=Math.max(CR.t,30);TH.t=Math.max(TH.t,30)}
+ if(cyConfine()){FOOT.tgt=null;CAM.tgt=null;POL.tgt=null;if(JEU.heli)JEU.heli.tgt=null;JEU.turbo=false}
+ if(CY.ph<4){if(CY.t>=p.d*CY.k)cyPhase(CY.ph+1)}
+ else{
+  var a=cyActeur();for(var i=CY.deb.length-1;i>=0;i--){var d=CY.deb[i];if(Math.hypot(d.x-a.x,d.z-a.z)<1.5){CY.deb.splice(i,1);scene.remove(d.m);gainer(8);vib(30);var q=ecran(d.m.position);if(q)fxs('poussiere',{x:q.x,y:q.y,intensite:.5});banniere('🌳 Route dégagée ! +8 letchis',.5)}}
+  if(CY.ph===4&&CY.deb.length===0&&!CY.fini){CY.fini=true;gainer(40);CR.sante=Math.min(100,CR.sante+15);banniere('✅ Tout est remis en état · +40 letchis',.8);setTimeout(function(){CY.fini=false;if(CY.on)finCyclone()},2500)}
+  else if(CY.t>p.d*CY.k&&CY.on){finCyclone()}
+  var nd=null,dm=1e9;CY.deb.forEach(function(d){var s=Math.hypot(d.x-a.x,d.z-a.z);if(s<dm){dm=s;nd=d}});if(nd)indic(D9.a5,nd.x,nd.z,nd.m.position.y+1);else D9.a5.style.display='none'}
+ if(CY.ph<4)D9.a5.style.display='none';
+ D9.cyT=(D9.cyT||0)+dt;if(D9.cyT>.5){D9.cyT=0;cyAfficher();crHud()}
+}
+var jeuFrame12=jeuFrame;jeuFrame=function(dt,now){jeuFrame12(dt,now);try{frame12(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame12',e)}};
+canvas.addEventListener('pointerup',function(){if(cyConfine()&&performance.now()-CY.tap>3000){CY.tap=performance.now();banniere('🏠 Confinement : on reste à l’abri',.4)}});
+var dem12=demarrerJeu;demarrerJeu=function(){var r=dem12.apply(this,arguments);CY.next=rnd(240,330);return r};
+$('bGo').onclick=function(){demarrerJeu()};
+ia('Cyclone : les 5 niveaux d’alerte réels (vigilance, orange, rouge, violette, sauvegarde)');ia('Bandeau d’alerte coloré avec compte à rebours');ia('Confinement : plus aucun véhicule ne bouge en alerte rouge et violette');ia('Bonus si tu es déjà à l’abri dans une ville au passage en rouge');ia('La météo suit les phases du cyclone');ia('Les pluies du cyclone éteignent les feux, plus de nouveaux feux ni voleurs');ia('Phase de sauvegarde : arbres tombés à dégager sur les routes');ia('Flèche 🌳 vers le dégât le plus proche, bonus de remise en état');ia('Infos réelles sur les alertes (Météo-France, préfecture)');ia('Cyclones traversés comptés dans la barre');
+window.__cy=CY;window.__jeu.lancerCyclone=lancerCyclone;
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
