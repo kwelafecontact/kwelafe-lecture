@@ -117,6 +117,17 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 #jpied .b{white-space:nowrap}
 #jcrise{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:12;align-items:center;gap:10px;padding:7px 12px;border-radius:18px;background:#2c2a5a;border:2px solid #ff8a3d;color:#fff;font-size:13px;max-width:92vw}
 #jcrise .b{white-space:nowrap}
+#jveh .b,#jcrise .b,#jpied .b,#jbtn .b{min-height:44px}
+#jpied{bottom:calc(18px + env(safe-area-inset-bottom))}
+.b:active{transform:scale(.95)}
+@keyframes kpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.b.pulse{animation:kpulse 1s ease-in-out infinite;border-color:#ff8a3d}
+#jeu.mini>*:not(.jt){display:none}
+#bilP{position:fixed;inset:0;z-index:30;background:#0008;align-items:center;justify-content:center;padding:14px}
+#bilP .bc{background:#2c2a5a;border:2px solid #ffd24a;border-radius:18px;color:#fff;padding:16px;max-width:520px;max-height:84vh;overflow:auto;font-size:14px}
+#bilP h3{margin:0 0 8px}#bilP ol{padding-left:20px;margin:8px 0}#bilP summary{cursor:pointer;margin:8px 0}
+#jcrise{flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}
+#jct{flex:1 1 100%;text-align:center;white-space:normal}
 </style>
 </head>
 <body class="s2">
@@ -1329,7 +1340,7 @@ function pFrame(dt,now){
  var g=FOOT.grp;g.position.set(FOOT.x,FOOT.y+Math.abs(Math.sin(FOOT.marche))*.03*Math.min(1,v),FOOT.z);g.rotation.y=FOOT.yaw;
  var sw=Math.sin(FOOT.marche)*.7*Math.min(1,v/1.2);g.legs[0].rotation.x=sw;g.legs[1].rotation.x=-sw;
  for(var i=FOOT.items.length-1;i>=0;i--){var o=FOOT.items[i];o.fl.position.y=.9+Math.sin(FOOT.t*3+o.ph)*.06;o.fl.rotation.y+=dt*2;
-  if(Math.hypot(o.x-FOOT.x,o.z-FOOT.z)<.55){FOOT.items.splice(i,1);scene.remove(o.m);FOOT.pris++;FOOT.sv.tot++;pSave();gainer(o.tr.g);
+  if(Math.hypot(o.x-FOOT.x,o.z-FOOT.z)<.8){FOOT.items.splice(i,1);scene.remove(o.m);FOOT.pris++;FOOT.sv.tot++;pSave();gainer(o.tr.g);
    var q=ecran(g.position);sur(function(){if(q){fx.evenement('trouve',{x:q.x,y:q.y});fx.joue('etoiles',{x:q.x,y:q.y,intensite:.6})}fx.sonBiblio('base/bonne',{vol:.5})});
    banniere(o.tr.e+' Tu as trouvé '+o.tr.n+' ! +'+o.tr.g+' letchis',.7);
    if(FOOT.sv.tot%4===0)sur(function(){fx.evenement('pepite',{x:innerWidth/2,y:innerHeight*.4})});
@@ -1343,7 +1354,7 @@ window.__foot=FOOT;window.__jeu.pEntrer=pEntrer;
 /* ========= v8 : PRENDRE SOIN DE L'ÎLE — feu de forêt + camion de pompiers ========= */
 var CR={fires:[],cap:2,t:30,sante:100,eteints:0,sv:{tot:0},_hp:0};
 try{CR.sv.tot=(JSON.parse(localStorage.getItem('kwcrise')||'{}').tot)||0}catch(e){}
-var CAM={on:false,grp:null,x:0,z:0,y:0,yaw:0,tgt:null,t:0,gout:[],arro:0,son:0,inited:false};
+var CAM={eau:100,on:false,grp:null,x:0,z:0,y:0,yaw:0,tgt:null,t:0,gout:[],arro:0,son:0,inited:false};
 function cSave(){try{localStorage.setItem('kwcrise',JSON.stringify(CR.sv))}catch(e){}}
 function construireCamion(){
  var g=new THREE.Group(),M=function(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.6:r})},B=function(c){return new THREE.MeshBasicMaterial({color:c})};
@@ -1438,8 +1449,8 @@ function cFrame(dt,now){
  g.lb.material.color.setHex(Math.sin(CAM.t*10)>0?0x2a7de1:0xe0372c);
  /* arrosage automatique près d'un feu */
  gouttes();var cible=null,cd=1e9;CR.fires.forEach(function(f){var d=Math.hypot(f.x-CAM.x,f.z-CAM.z);if(d<cd){cd=d;cible=f}});
- var arrose=cible&&cd<3.4;
- if(arrose){cible.hp-=dt*.2;CAM.arro+=dt;CAM.son-=dt;if(CAM.son<=0){CAM.son=2.6;sur(function(){fx.sonBiblio('meteo/pluie-tole',{vol:.3})})}}
+ var arrose=cible&&cd<3.4&&CAM.eau>0;
+ if(arrose){cible.hp-=dt*.2;CAM.arro+=dt;}
  CAM.gout.forEach(function(o){if(!arrose){o.m.visible=false;return}o.t=(o.t+dt*1.1)%1;var u=o.t,sx=CAM.x,sz=CAM.z,tx=cible.x,tz=cible.z;
   o.m.visible=true;o.m.position.set(sx+(tx-sx)*u,CAM.y+1.3+Math.sin(u*Math.PI)*1.1-u*.9,sz+(tz-sz)*u)});
  if(!CR.fires.length&&CAM.tgt==null){}
@@ -1448,6 +1459,112 @@ var jeuFrame8=jeuFrame;jeuFrame=function(dt,now){jeuFrame8(dt,now);try{cFrame(Ma
 var demarrerJeu8=demarrerJeu;demarrerJeu=function(){var r=demarrerJeu8.apply(this,arguments);CR.t=rnd(25,40);crHud();return r};
 $('bGo').onclick=function(){demarrerJeu()};
 window.__crise=CR;window.__cam=CAM;window.__jeu.lancerFeu=lancerFeu;window.__jeu.cEntrer=cEntrer;
+
+/* ========= v9 : 50 AMÉLIORATIONS lancées par l'IA KwFX ========= */
+var IA=[];function ia(n){IA.push(n)}
+function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function fxs(nom,o){sur(function(){try{fx.joue(nom,o||{})}catch(e){}})}
+var FAITS=['Le Piton de la Fournaise est l’un des volcans les plus actifs du monde.','Le Piton des Neiges culmine à 3 070 m, c’est le point haut de l’océan Indien occidental.','La Réunion a trois cirques : Mafate, Salazie et Cilaos.','La saison des letchis commence en novembre et dure jusqu’en janvier environ.','Le paille-en-queue est l’oiseau emblème de La Réunion.','La vanille Bourbon pousse à La Réunion depuis le XIXe siècle.','Le Maïdo offre l’un des plus beaux points de vue sur le cirque de Mafate.','Mafate n’a pas de route : on y accède à pied ou en hélicoptère.'];
+var CONSEILS=['Astuce : ne jette jamais un mégot dans la nature.','Astuce : un barbecue se surveille toujours et s’éteint complètement.','Astuce : en saison sèche, évite tout feu près de la forêt.','Astuce : en cas de fumée, appelle le 18 ou le 112.'];
+var D9={fait:0,conseil:0,jour:1,tJour:0,tFait:70,tOis:rnd(25,40),dpr:0,ema:.016,tDpr:0,rain:false,alert:0,spray:null,crack:null,sc:[],bad:0,lastYaw:0,pas:0};
+try{var s9=JSON.parse(localStorage.getItem('kwcrise')||'{}');CR.sv.s=s9.s;CR.sv.jour=s9.jour||1;CR.calme=localStorage.getItem('kwcalme')==='1';if(s9.s)CR.sante=Math.max(20,Math.min(100,s9.s));D9.jour=CR.sv.jour}catch(e){}
+/* 1 flèches hors écran, 18 boussole des trouvailles */
+(function(){function mk(id,t){var d=document.createElement('div');d.id=id;d.textContent=t;d.style.cssText='position:fixed;z-index:11;display:none;pointer-events:none;font-size:26px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;background:#2c2a5acc;border:2px solid #ff8a3d';document.body.appendChild(d);return d}
+ D9.a1=mk('jfl','🔥');D9.a2=mk('jfl2','📦');ia('Flèche vers le feu hors écran');ia('Boussole vers la trouvaille la plus proche')})();
+function indic(el,x,z,y){var v=new THREE.Vector3(x,y,z).project(camera),sx=(v.x*.5+.5)*innerWidth,sy=(-v.y*.5+.5)*innerHeight;if(v.z>1){sx=innerWidth-sx;sy=innerHeight-sy;v.x=-v.x;v.y=-v.y}
+ if(v.z<=1&&sx>50&&sx<innerWidth-50&&sy>120&&sy<innerHeight-120){el.style.display='none';return}
+ var cx=innerWidth/2,cy=innerHeight/2,dx=sx-cx,dy=sy-cy,k=Math.min((innerWidth/2-34)/Math.max(1,Math.abs(dx)),(innerHeight/2-130)/Math.max(1,Math.abs(dy)));
+ el.style.display='block';el.style.left=(cx+dx*k-22)+'px';el.style.top=(cy+dy*k-22)+'px'}
+/* 15 anneau de repérage sous le personnage */
+D9.ring=(function(){var m=new THREE.Mesh(new THREE.RingGeometry(.5,.66,28),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.85,depthTest:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=999;m.visible=false;scene.add(m);ia('Anneau jaune de repérage visible à travers les arbres');return m})();
+/* 20 anneaux au sol des trouvailles */
+var gT9=genererTrouvailles;genererTrouvailles=function(){gT9();FOOT.items.forEach(function(o){var r=new THREE.Mesh(new THREE.RingGeometry(.32,.42,18),new THREE.MeshBasicMaterial({color:0xffc928,transparent:true,opacity:.8,depthTest:false,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.05;r.renderOrder=998;o.m.add(r)})};ia('Anneau au sol autour de chaque trouvaille');ia('Rayon de ramassage agrandi (plus facile au doigt)');
+/* 21 vibration */
+var gn9=gainer;gainer=function(n){gn9(n);if(n>=5)vib(25)};ia('Vibration légère à chaque récompense');
+/* 3 réservoir, 2 distance, 13 vent, 8 couleur jauge, 12 bouton qui pulse, 40 position */
+var crHud9=crHud;crHud=function(){crHud9();var h=$('jcrise');if(!h||!JEU.on)return;var t=$('jct');
+ var ex=[];if(CAM.on)ex.push('💧 '+Math.round(CAM.eau)+'%');var v=METEO.vent;ex.push('🌬 '+(v<.2?'calme':v<.5?'brise':'fort'));
+ if(CR.sv.tot)ex.push('🏅 '+CR.sv.tot);t.textContent+=' · '+ex.join(' · ');
+ h.style.borderColor=CR.sante>70?'#5bd16a':CR.sante>45?'#ffb02e':'#ff4d3d';
+ var b=$('bFeuGo');if(CR.fires.length&&CAM.on){var d=1e9;CR.fires.forEach(function(f){d=Math.min(d,Math.hypot(f.x-CAM.x,f.z-CAM.z))});b.textContent+=' · '+(d<12?'proche':d<30?'moyen':'loin')}
+ b.classList.toggle('pulse',!!CR.fires.length&&!CAM.on);var vb2=document.querySelector('#jveh [data-v="fire"]');if(vb2)vb2.classList.toggle('pulse',!!CR.fires.length&&!CAM.on);
+ h.style.bottom=FOOT.on?'calc(118px + env(safe-area-inset-bottom))':'calc(62px + env(safe-area-inset-bottom))'};
+['Réservoir d’eau du camion (se remplit près d’une ville)','Distance au feu affichée sur le bouton (proche, moyen, loin)','Indicateur de vent dans la barre','Couleur de la barre selon la santé de la forêt','Bouton Pompiers qui pulse quand un feu brûle','Barre déplacée automatiquement quand on est à pied'].forEach(ia);
+/* 4 brûlis, 5 vapeur, 6 hit-stop, 9 intervention rapide, 10 badges, 32 conseils, 45 son */
+var et9=eteindre;eteindre=function(i){var f=CR.fires[i];et9(i);if(!f)return;
+ var m=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshBasicMaterial({color:0x1d1510,transparent:true,opacity:.5,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(f.x,surf(f.x,f.z)+.04,f.z);scene.add(m);D9.sc.push({m:m,t:0});
+ var q=ecran(m.position);if(q){fxs('fumee',{x:q.x,y:q.y,intensite:.6});fxs('hitstop',{intensite:.4})}
+ sur(function(){fx.sonBiblio('base/bonne',{vol:.5})});vib([30,40,30]);
+ if(f.age<70){gainer(15);setTimeout(function(){banniere('⚡ Intervention rapide ! +15 letchis',.6)},1700)}
+ var T=CR.sv.tot,nom=T===5?'Apprenti pompier':T===15?'Pompier confirmé':T===30?'Gardien de la forêt':null;
+ if(nom)setTimeout(function(){banniere('🏅 Nouveau titre : '+nom,.9);sur(function(){fx.evenement('pepite',{x:innerWidth/2,y:innerHeight*.4})})},3400);
+ else setTimeout(function(){banniere('🌿 '+CONSEILS[D9.conseil++%CONSEILS.length],.4)},3400);
+ CR.cap=T>=5?3:2};
+['Traces de brûlé qui s’estompent après un feu','Vapeur à l’extinction','Petit arrêt sur image (hit-stop) à l’extinction','Bonus « intervention rapide » (moins de 70 s)','Titres : Apprenti pompier, Pompier confirmé, Gardien de la forêt','Conseil de prévention après chaque feu','Son de réussite à l’extinction','Plus de feux simultanés après 5 extinctions','Vibration spéciale à l’extinction'].forEach(ia);
+/* 12 premier feu doux, 44 alerte sonore, 14 */
+var lf9=lancerFeu;lancerFeu=function(x,z){var f=lf9(x,z);if(f){if(CR.sv.tot===0)f.hp=.2;sur(function(){fx.sonBiblio('bouclier-volcan/grondement',{vol:.3})});vib(60)}return f};
+ia('Premier feu plus petit pour apprendre');ia('Grondement sonore à l’apparition d’un feu');
+/* 24 raccourcis clavier */
+addEventListener('keydown',function(e){if(!JEU.on||e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;var m={'1':'road','2':'air','3':'foot','4':'fire'}[e.key];if(m)setVeh(m)});ia('Raccourcis clavier 1 2 3 4 (coursier, hélico, à pied, pompiers)');
+/* 25 mode calme, 26 panneau réductible, 38-43 interface, 50 bilan */
+(function(){var jc=$('jcrise'),b=document.createElement('button');b.className='b';b.id='bCalme';b.type='button';b.setAttribute('aria-label','Mode calme');jc.appendChild(b);
+ function maj(){b.textContent=CR.calme?'😌 Calme : oui':'😌 Calme : non'}maj();b.onclick=function(){CR.calme=!CR.calme;try{localStorage.setItem('kwcalme',CR.calme?'1':'0')}catch(e){}maj();banniere(CR.calme?'😌 Mode calme : plus de nouveaux feux':'🔥 Les feux peuvent revenir',.4)};
+ var bl=document.createElement('button');bl.className='b';bl.id='bBilan';bl.type='button';bl.textContent='📋';bl.setAttribute('aria-label','Bilan');jc.appendChild(bl);
+ var p=document.createElement('div');p.id='bilP';p.style.display='none';document.body.appendChild(p);
+ bl.onclick=function(){var T=CR.sv.tot,nx=T<5?5:T<15?15:T<30?30:null;
+  p.innerHTML='<div class="bc"><h3>📋 Bilan de l’île</h3><p>🌲 Forêt : <b>'+Math.round(CR.sante)+'%</b><br>🔥 Feux éteints : <b>'+T+'</b>'+(nx?' (prochain titre à '+nx+')':' · titre maximum atteint')+'<br>🚶 Trouvailles ramassées : <b>'+FOOT.sv.tot+'</b><br>📅 Jour <b>'+D9.jour+'</b> sur l’île</p><details><summary>✨ '+IA.length+' améliorations de KwFX</summary><ol>'+IA.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ol></details><button class="b feu" id="bilX" type="button">Fermer</button></div>';p.style.display='flex';$('bilX').onclick=function(){p.style.display='none'}};
+ var jt=document.querySelector('#jeu .jt'),r=document.createElement('button');r.className='b';r.id='bRed';r.type='button';r.textContent='▾';r.setAttribute('aria-label','Réduire le panneau');r.style.marginLeft='6px';jt.appendChild(r);r.onclick=function(){var m=$('jeu').classList.toggle('mini');r.textContent=m?'▸':'▾'};
+ [].forEach.call(document.querySelectorAll('#jveh .b,#jbtn .b'),function(x){if(!x.getAttribute('aria-label'))x.setAttribute('aria-label',x.textContent.replace(/[^\wÀ-ÿ ]/g,'').trim()||'Bouton')})})();
+['Mode calme : couper les nouveaux feux (réglage gardé)','Panneau de mission réductible (▾) pour mieux voir la carte','Bilan de l’île : forêt, feux, trouvailles, jours','Boutons plus grands (44 px) pour les doigts','Marges de sécurité pour l’encoche de l’iPad et de l’iPhone','Retour visuel quand on appuie sur un bouton','Textes alternatifs sur les boutons','Les 50 améliorations visibles dans le Bilan'].forEach(ia);
+/* 31 le savais-tu, 33 jours, 28 retour, 47 oiseaux, 35 pluie, 7 pluie ralentit, 14 éruption, 11 rythme, 25 calme, 27 sauvegarde */
+var oldDem=demarrerJeu;demarrerJeu=function(){var r=oldDem.apply(this,arguments);D9.tFait=70;if(CR.sv.tot>0)setTimeout(function(){banniere('🌴 Content de te revoir ! '+CR.sv.tot+' feu'+(CR.sv.tot>1?'x':'')+' éteint'+(CR.sv.tot>1?'s':'')+' à ton actif',.5)},4200);return r};
+$('bGo').onclick=function(){demarrerJeu()};
+['Message de bienvenue avec le total de feux éteints','Le savais-tu ? : 8 vrais faits sur La Réunion','Compteur de jours sur l’île (un jour toutes les 5 min)','Chants d’oiseaux aléatoires par beau temps','La pluie ralentit l’apparition des feux','La pluie redonne de la santé à la forêt','L’éruption augmente le risque de feu','Rythme des feux qui s’accélère un peu avec l’expérience','Santé de la forêt et jour sauvegardés','Rapport de la dernière session enregistré'].forEach(ia);
+/* 16 poussière des pas, 19 poussière du camion, 22-23 résolution adaptative, 46 son d'arrosage, 48 crépitement, 49 inclinaison */
+ia('Poussière sous les pas du coursier');ia('Poussière sous les roues du camion');ia('Résolution adaptative selon la fluidité');ia('Plafond de résolution sur appareil léger');ia('Son d’arrosage en boucle qui s’arrête avec le jet');ia('Crépitement du feu quand on s’en approche');ia('Camion qui s’incline dans les virages');
+try{if(KwFX.profil&&KwFX.profil()==='leger'){renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));dispatchEvent(new Event('resize'))}}catch(e){}
+function frame9(dt,now){
+ if(!JEU.on)return;var t=now/1000;
+ /* repères */
+ var act=FOOT.on?FOOT:CAM.on?CAM:null;
+ if(act){D9.ring.visible=true;D9.ring.position.set(act.x,act.y+.06,act.z);var s=Math.max(1,camera.position.distanceTo(controls.target)/12);D9.ring.scale.setScalar(CAM.on&&!FOOT.on?s*1.6:s)}else D9.ring.visible=false;
+ var nf=null,nd=1e9;CR.fires.forEach(function(f){var d=Math.hypot(f.x-controls.target.x,f.z-controls.target.z);if(d<nd){nd=d;nf=f}});
+ if(nf)indic(D9.a1,nf.x,nf.z,nf.m.position.y+2);else D9.a1.style.display='none';
+ if(FOOT.on&&FOOT.items.length){var ni=null,nd2=1e9;FOOT.items.forEach(function(o){var d=Math.hypot(o.x-FOOT.x,o.z-FOOT.z);if(d<nd2){nd2=d;ni=o}});indic(D9.a2,ni.x,ni.z,ni.m.position.y+.5)}else D9.a2.style.display='none';
+ /* brûlis */
+ for(var i=D9.sc.length-1;i>=0;i--){var o=D9.sc[i];o.t+=dt;o.m.material.opacity=.5*Math.max(0,1-o.t/40);if(o.t>40){scene.remove(o.m);D9.sc.splice(i,1)}}
+ /* réservoir */
+ var spr=CAM.on&&CAM.gout.length&&CAM.gout[0].m.visible;
+ if(spr){CAM.eau=Math.max(0,CAM.eau-dt*9);if(CAM.eau===0&&!D9.vide){D9.vide=true;banniere('💧 Réservoir vide : va te remplir dans une ville',.6)}}
+ else if(CAM.on){var vil=null;JEU.N.forEach(function(n){if(Math.hypot(n.x-CAM.x,n.z-CAM.z)<3.2)vil=n});if(vil&&CAM.eau<100){CAM.eau=Math.min(100,CAM.eau+dt*25);if(CAM.eau>=100){D9.vide=false;banniere('💧 Réservoir plein !',.4)}}}
+ /* son d'arrosage et de crépitement en boucle */
+ if(spr&&!D9.spray){D9.spray=fx.sonBiblio('meteo/pluie-tole',{boucle:true,fondu:.5,vol:.35})}
+ if(!spr&&D9.spray){try{D9.spray.arreter(.8)}catch(e){}D9.spray=null}
+ if(nf&&nd<26&&!D9.crack){D9.crack=fx.sonBiblio('bouclier-volcan/grondement',{boucle:true,fondu:1,vol:.12})}
+ if((!nf||nd>=26)&&D9.crack){try{D9.crack.arreter(1.2)}catch(e){}D9.crack=null}
+ /* poussières et inclinaison */
+ D9.pas-=dt;
+ if(FOOT.on&&FOOT.tgt&&D9.pas<=0){D9.pas=.35;var q=ecran(FOOT.grp.position);if(q)fxs('poussiere',{x:q.x,y:q.y,intensite:.15})}
+ if(CAM.on&&CAM.tgt&&D9.pas<=0){D9.pas=.3;var q2=ecran(CAM.grp.position);if(q2)fxs('poussiere',{x:q2.x,y:q2.y,intensite:.25})}
+ if(CAM.grp){var dy=CAM.yaw-D9.lastYaw;while(dy>Math.PI)dy-=6.2832;while(dy<-Math.PI)dy+=6.2832;D9.lastYaw=CAM.yaw;CAM.grp.rotation.z+=((-dy/Math.max(dt,.001))*.06-CAM.grp.rotation.z)*Math.min(1,dt*6)}
+ /* directeur : pluie, éruption, rythme, calme */
+ if(METEO.pluie>.3)CR.t+=dt*.6;if(JEU.erup)CR.t-=dt*.5;
+ CR.t=Math.min(CR.t,Math.max(55,130-CR.sv.tot*4));if(CR.calme&&CR.t<3)CR.t=60;
+ if(METEO.pluie>.5&&!D9.rain){D9.rain=true;if(CR.fires.length)banniere('🌧️ La pluie aide les pompiers',.4);else banniere('🌧️ La pluie fait du bien à la forêt',.3)}if(METEO.pluie<.3)D9.rain=false;
+ if(METEO.pluie>.4&&!CR.fires.length)CR.sante=Math.min(100,CR.sante+dt*.5);
+ /* ambiances */
+ D9.tOis-=dt;if(D9.tOis<=0){D9.tOis=rnd(25,45);if(METEO.pluie<.2)sur(function(){fx.sonBiblio('base/oiseau',{vol:.2})})}
+ D9.tFait-=dt;if(D9.tFait<=0){D9.tFait=rnd(90,130);if(!CR.fires.length)banniere('💡 Le savais-tu ? '+FAITS[D9.fait++%FAITS.length],.3)}
+ D9.tJour+=dt;if(D9.tJour>300){D9.tJour=0;D9.jour++;CR.sv.jour=D9.jour;banniere('📅 Jour '+D9.jour+' sur l’île',.4)}
+ /* sauvegarde + résolution adaptative */
+ D9.sv=(D9.sv||0)+dt;if(D9.sv>10){D9.sv=0;CR.sv.s=Math.round(CR.sante);cSave()}
+ D9.ema+=(dt-D9.ema)*.03;D9.tDpr+=dt;
+ if(D9.tDpr>4){D9.tDpr=0;var pr=renderer.getPixelRatio();if(D9.ema>.036&&pr>.85){renderer.setPixelRatio(Math.max(.85,pr-.15));dispatchEvent(new Event('resize'))}}
+}
+var jeuFrame9=jeuFrame;jeuFrame=function(dt,now){jeuFrame9(dt,now);try{frame9(Math.min(dt||0,.05),now)}catch(e){if(_errN++<5)console.warn('frame9',e)}};
+function rapport(){try{localStorage.setItem('kwrapport',JSON.stringify({feux:CR.eteints,trouv:FOOT.sv.tot,jour:D9.jour,t:Date.now()}))}catch(e){}}
+addEventListener('pagehide',rapport);document.addEventListener('visibilitychange',function(){if(document.hidden)rapport()});
+ia('Effets protégés : une erreur d’effet ne bloque jamais le jeu');window.__jeu.lancerFeu=lancerFeu;window.__ia=IA;window.__d9=D9;
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
