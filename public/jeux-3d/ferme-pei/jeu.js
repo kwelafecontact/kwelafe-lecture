@@ -10,6 +10,7 @@ import { ITEMS, CULTURES, ORDRE_CULTURES, ENCLOS, ORDRE_ENCLOS, nbBetes, ATELIER
 import * as D from './dessin.js';
 import * as PERF from '../commun/performances.js';
 import { creerAmelio } from './amelio.js';
+import { creerRegles } from './regles.js';
 import { creerSaga, BAT_PLUS, PARC_ZONES_PLUS, FORET_ZONE, nivBatPlus } from './saga.js';
 
 const $ = id => document.getElementById(id);
@@ -72,7 +73,7 @@ const fx = window.KwFX ? KwFX.init({
 try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) { /* jamais bloquant */ }
 // iakwfx : l'IA spécialiste du jeu vidéo de KwFX. Elle observe en silence (images par seconde, erreurs, événements), range les boutons
 // et ajoute ou retire de petits effets légers selon le plaisir de jeu. Jamais de voix, d'achat ni de pression. Ne bloque jamais le jeu.
-let IA = null, AM = null;
+let IA = null, AM = null, RG = null;
 try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
 const FX = (nom, o) => { if (fx) try { if (AM && o && o.intensite) o = Object.assign({}, o, { intensite: o.intensite * AM.intensite() }); fx.joue(nom, o); } catch (x) {} };
 const EV = (nom, o) => { if (fx) try { fx.evenement(nom, o); } catch (x) {} };
@@ -280,7 +281,7 @@ function livrer(i, el) {
 // ------------------------------------------------------------- parcelles
 let drag = null, trace = [];
 function parcelleSous(wx, wy) { for (let i = 0; i < NB_PARCELLES_MAX; i++) { const p = parcPos(i); if (Math.abs(wx - p.x) <= PARC.w / 2 && Math.abs(wy - p.y) <= PARC.h / 2) return i; } return -1; }
-function toucherParcelle(i, balayage) { const r = SG.toucherParcelle(i, balayage); if (r === 2 && AM) { AM.apresRecolte(i); AM.deux.recolteFaite(); } return r; }
+function toucherParcelle(i, balayage) { const sn = RG ? RG.avant(i, balayage) : null; let r = SG.toucherParcelle(i, balayage); if (RG) r = RG.apres(i, r, sn, balayage); if (r === 2 && AM) { AM.apresRecolte(i); AM.deux.recolteFaite(); } return r; }
 
 // ------------------------------------------------------------- enclos
 function toucherEnclos(id) {
@@ -943,7 +944,7 @@ function demarrer(mode, neuf = false) {
   for (const id of ORDRE_ENCLOS) S.enclos[id] = S.enclos[id] || { etat: 'vide', t0: 0 }; for (const id of ORDRE_ATELIERS) S.ateliers[id] = S.ateliers[id] || { file: [], pret: [] };
   S.sources = S.sources || {}; for (const id of ORDRE_SOURCES) S.sources[id] = S.sources[id] || { t0: now() }; S.bateau = S.bateau || { etat: 'port' };
   while (S.parcelles.length < NB_PARCELLES_MAX) S.parcelles.push({ c: null, t0: 0 });
-  SG.migrer(S, absent);
+  SG.migrer(S, absent); if (RG) { RG.init(S); RG.majPuce(); }
   pepites.length = 0; proPepite = rnd(8, 16);
   phase = 'jeu'; ancienNiv = S.niv; $('menu').classList.add('cache'); ['hud', 'commandes', 'barre', 'outils'].forEach(id => $(id).classList.remove('cache'));
   if (fx) try { fx.regler({ mode: mode === 'trankil' ? 'trankil' : 'probleme' }); fx.reinitialiser(); } catch (x) {}
@@ -979,6 +980,9 @@ const SG = creerSaga({
   drag: () => drag, graine: () => graine, ctx: () => ctx, W: () => W, H: () => H, DPR: () => DPR,
 });
 SG.init();
+RG = creerRegles({
+  S: () => S, phase: () => phase, now, rnd, choix, toast, gagnerPieces, gagnerXP, ajouter, flotte, place, parcPos, prog, nbParcelles, FX, ITEMS, CULTURES, graine: () => graine, setGraine: v => { graine = v; majGraines(); },
+});
 AM = creerAmelio({
   S: () => S, phase: () => phase, reglages, sauverReglages: () => { try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} }, toile, drag: () => drag, monde,
   cam: () => ({ E, ox, oy, W, H, EF }), allerA, zoomer, graine: () => graine, setGraine: v => { graine = v; }, toucherParcelle, nbParcelles, prog, toast, son, FX,
@@ -992,6 +996,6 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); requestAnimationFrame(dessiner);
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
-  get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
+  get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };
