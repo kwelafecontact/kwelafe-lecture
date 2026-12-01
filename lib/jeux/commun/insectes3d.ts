@@ -23,7 +23,7 @@ function chargerModule(): Promise<boolean> {
   if (!promesseModule) {
     promesseModule = new Promise((ok) => {
       const s = document.createElement("script");
-      s.src = "/jeux-3d/commun/kwelafe-fx-insectes3d.js?v=1";
+      s.src = "/jeux-3d/commun/kwelafe-fx-insectes3d.js?v=2";
       s.async = true;
       s.onload = () => ok(!!(window as any).KwFX_INSECTES3D);
       s.onerror = () => ok(false);
