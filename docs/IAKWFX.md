@@ -2,6 +2,8 @@
 
 > **v2.0 « Maître de jeu »** (1er déc. 2026) : en plus du Gardien AAA ci-dessous, iakwfx regarde jouer, mesure le plaisir de jeu et **ajoute ou retire des choses** avec KwFX. Voir la section « Le Maître de jeu » plus bas.
 >
+> **v4.0 « Atelier »** (2 déc. 2026) : iakwfx a appris à produire des **objets 3D plus détaillés** : il mesure la richesse d'un objet, l'enrichit sans l'alourdir, en fabrique de nouveaux par le code et s'entraîne pour trouver les bons réglages. Voir la section « L'Atelier » tout en bas.
+>
 > **v3.0 « Mécaniques »** (1er déc. 2026) : le Maître a appris, sur le net, les mécaniques qui font revenir les joueurs ailleurs. Il analyse chaque jeu, repère ce qui manque et **ajoute de vraies mécaniques** (défi de la partie, étoiles, série visible, record à rattraper, maîtrise et médailles péi, partage). Voir la section « Les mécaniques » tout en bas.
 
 Un concepteur de jeux exigeant, intégré au moteur KwFX (v4.9 « Gardien »). Elle est le gendarme de la qualité AAA :
@@ -237,3 +239,94 @@ La détection se fait par expressions régulières : c'est une aide, pas une pre
 - Il ne joue pas : sur un jeu où rien n'est envoyé à KwFX (pas d'événements), il ne peut ni compter les réussites ni noter les étoiles.
 - Le « record à rattraper » exige un score fiable (`score: () => ...` donné au Maître, ou points envoyés à KwFX qui correspondent au score final).
 - Le banc de test (`--maitre`) jouent au hasard sur un Chrome sans carte graphique : les jeux lents désactivent volontairement les ajouts.
+
+
+---
+
+# L'Atelier (iakwfx v4.0)
+
+Le Gardien juge les boutons et la stabilité, le Maître règle le plaisir de jeu, les Mécaniques ajoutent des mécaniques. L'**Atelier** s'occupe des **objets 3D** :
+il sait mesurer la richesse d'un objet, l'enrichir sans l'alourdir, en fabriquer de très détaillés par le code (aucune image à charger) et s'entraîner.
+Fichier : `public/jeux-3d/commun/kwelafe-fx-iakwfx-atelier.js` (marche aussi seul, sous `KwFX.atelier`). Réglages appris : `kwelafe-fx-iakwfx-atelier-appris.js` (généré).
+
+## Utilisation
+
+```js
+const at = fx.iakwfx({ jeu }).atelier({ THREE, renderer });     // ou KwFX.atelier.creer({ THREE }) ; sans THREE : at.pret donne THREE du plan d'import de la page
+const r0 = at.inspecter(objet, { role: 'principal' });          // 'principal' (30 000 triangles), 'decor' (8 000), 'fond' (2 000) ; budgets ×0,6 sur mobile
+const r  = at.enrichir(objet, { role: 'principal' });           // r.avant.score, r.apres.score, r.fait, r.notes ; r.defaire() remet tout comme avant
+const letchi = at.fabriquer('letchi', { graine: 3, qualite: 2 });   // 'letchi', 'caillou', 'jarre' ; même graine, même objet ; déjà enrichi
+at.porte(objet);                                                // prêt pour le jeu : note d'au moins 75 et aucun point bloquant
+at.auditerScene(scene);                                         // tous les objets, les plus lourds et les plus pauvres d'abord, et le total par rapport au budget de la scène
+```
+**Sans toucher au jeu** : ouvrir n'importe quel jeu avec `?atelier=1` (ou `localStorage.setItem('kwfx-atelier','1')`) : `window.kwatelier` est prêt. Sans ce réglage rien n'est chargé et **aucun jeu publié ne change**.
+
+## La note de richesse (100 points)
+
+| Partie | Pts | Ce qu'elle mesure |
+|---|---|---|
+| Budget | 25 | triangles, appels de dessin, mémoire des textures, par rapport au budget du rôle (au-delà de 3 fois : point bloquant) |
+| Hygiène | 15 | positions valides (NaN : bloquant), triangles dégénérés, normales, UV quand il y a une texture |
+| Détail à trois échelles | 30 | relief mesuré à D/3 (forme), D/10 (relief moyen), D/32 (grain) : écart des sommets à leur cellule, le long de la normale |
+| Relief des surfaces | 10 | variété des angles entre faces voisines ; un maillage tout en facettes ou tout plat vaut moins |
+| Matière | 10 | variation de couleur, occlusion cuite, micro-relief ou texture, variété de rugosité |
+| Silhouette | 10 | irrégularité du contour (périmètre sur racine de l'aire, vu de trois côtés) |
+
+Verdicts : RICHE (85 et plus), CORRECT (65), PAUVRE, ou À RÉPARER (point bloquant). Un objet de **fond** n'est jugé que sur le budget et l'hygiène.
+Chaque faiblesse donne une ligne de plan avec la technique à appliquer et sa source.
+
+## Ce que fait `enrichir` (tout est réversible, dans cet ordre, dans le budget)
+
+| Étape | Effet | Coût |
+|---|---|---|
+| `lisserNormales` | normales à angle de pli : courbes lisses, arêtes vives gardées | maillage éclaté (3 sommets par triangle) |
+| `subdiviser` | subdivision de Phong (Boubekeur et Alexa 2008) : formes plus rondes, arêtes vives droites ; seulement si le budget permet ×4 | ×4 triangles |
+| `varier` | taches lentes, léger changement de teinte, grain fin dans les couleurs des sommets | aucun à l'affichage |
+| `occlusion` | occlusion ambiante cuite dans les sommets (grille de voxels, 10 à 16 rayons par sommet) | aucun à l'affichage |
+| `usure` | arêtes éclaircies, creux assombris, d'après la courbure | aucun à l'affichage |
+| `microRelief` | relief fin calculé dans le shader (normale perturbée par un bruit 3D et les dérivées d'écran, estompé à distance, rugosité modulée) | un peu de calcul par pixel, sans texture |
+
+Les originales ne bougent pas : la géométrie est copiée, les matières sont copiées quand elles doivent recevoir des couleurs de sommets. Autres outils : `lod` (trois niveaux par regroupement de sommets),
+`regrouper` (fusion des maillages de même matière, nouvel objet), `instancier` (≥ 3 maillages identiques en un `InstancedMesh`, variation de teinte par instance, réversible), `occlusion`, `varier`, `usure`, `lisserNormales`, `subdiviser`, `microRelief` à la carte.
+
+## Ce qu'il a appris (16 techniques, sources nommées)
+
+`KwFX.atelier.savoir` : budget de triangles pour mobile, appels de dessin, instancing, niveaux de détail, occlusion cuite, usure par courbure, variation de matière, micro-relief,
+normales à angle de pli, subdivision de Phong, détail à trois échelles, silhouette d'abord, fabrication par règles (L-systèmes, grammaires, bruit, champs de distance), textures KTX2 et maillages Meshopt ou Draco,
+WebGPU et TSL, modélisation dans Blender pour les pièces maîtresses. Pour en enseigner une : `KwFX.atelier.apprendre({ id, titre, source, principe, gain, action, conseil })` (gardée sur l'appareil), `oublier(id)`.
+
+## Les recettes (objets fabriqués par le code)
+
+| Recette | Détails |
+|---|---|
+| `letchi` | peau en plaques à dessus plat et sillons clairs (bruit cellulaire), pic central, dégradé vert jaune près de la queue, queue courbe, feuille |
+| `caillou` | rocher de lave : forme, crêtes, cassure, strates, rouille, mousse sur les faces tournées vers le haut |
+| `jarre` | récipient creux au tour, bord arrondi, irrégularité de fabrication, bande crème à l'épaule, fond noirci |
+
+Chaque recette a trois niveaux de qualité (0 léger, 1 moyen, 2 beau, choisi tout seul selon l'appareil) et une grille de réglages.
+
+## L'entraînement
+
+```
+node outils/tester-atelier.mjs --entrainer      # écrit public/jeux-3d/commun/kwelafe-fx-iakwfx-atelier-appris.js (environ 20 s)
+await at.entrainer()                            // sur l'appareil, réglages gardés dans localStorage (kwfx-atelier-appris) ; at.oublierEntrainement() les efface
+```
+Pour chaque recette et chaque qualité, il fabrique l'objet avec tous les réglages de la grille sur 3 graines, le fait noter par l'inspecteur et garde le meilleur qui tient dans le budget de triangles
+(12 %, 35 % et 100 % du budget du rôle pour les niveaux 0, 1, 2) et dans un temps de fabrication raisonnable. À note égale (0,2 point), il préfère le plus léger.
+
+## Le banc de test
+
+```
+node outils/tester-atelier.mjs                      # 39 vérifications dans un vrai Chrome : fabrication, notes, bloquants, defaire, lod, fusion, instancing, subdivision, shader sans erreur WebGL, intégration
+node outils/tester-atelier.mjs --image sortie.png   # dessine avant (haut) et après enrichissement (bas)
+```
+
+## Limites connues
+
+- La note est un **repère**, pas un juge : elle mesure ce qu'un programme peut mesurer. Le dernier regard reste le vôtre, sur l'iPad. L'entraînement optimise cette note.
+- Les temps du banc viennent d'un Chrome sans carte graphique : ils servent à comparer, pas à prédire un iPad.
+- Le micro-relief modifie le shader (`onBeforeCompile`) : il ne s'applique pas aux matériaux à nœuds ni au moteur WebGPU (l'Atelier le dit dans `notes`). À réécrire en TSL le jour où KwFX passera à WebGPU.
+- L'occlusion cuite est calculée par géométrie : une géométrie partagée par plusieurs instances garde l'occlusion de la première. Elle ne voit pas les autres objets de la scène.
+- `lod` simplifie par regroupement de sommets (simple et robuste, moins précis qu'une simplification par erreur quadrique).
+- Les textures importées ne sont pas analysées (seule leur taille en mémoire est comptée).
+- Les jeux déjà publiés n'utilisent pas encore l'Atelier : il se charge avec `?atelier=1` ou depuis le code d'un jeu.

@@ -157,6 +157,9 @@
  *   ia.corrigerBoutons() ; ia.appliquer(['brillanceBoutons', 'ambiance']) ; const p = await ia.porte()   // la porte « qualité AAA »
  *   ia.panneau()                                                   // tableau de bord à l'écran (ou ouvrir le jeu avec ?iakwfx=1 : chargé tout seul)
  *   Elle connaît tous les autres jeux (kwelafe-fx-iakwfx-catalogue.js, généré par scripts/iakwfx-catalogue.mjs) et exige le letchi dans chaque jeu.
+ * Nouveautés v5.1 « Atelier » (iakwfx v4 : les objets 3D détaillés, module kwelafe-fx-iakwfx-atelier.js ; ouvrir un jeu avec ?atelier=1 le charge) :
+ *   const at = fx.iakwfx({ jeu }).atelier({ THREE })                // inspecter(objet) : note de richesse sur 100 ; enrichir(objet) : occlusion cuite, matière, usure, micro-relief ; fabriquer('letchi' | 'caillou' | 'jarre')
+ *   at.lod(objet) · at.regrouper(objet) · at.instancier(objet) · at.subdiviser(objet) · at.auditerScene(scene) · await at.entrainer()   (voir docs/IAKWFX.md)
  *
  * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
  *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
@@ -7039,7 +7042,8 @@
     try {
       if (!global.document || !global.location) return;
       var maitre = /[?&]maitre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-maitre') === '1';   /* v5.0 : le Maître de jeu (iakwfx v2) */
-      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1' || maitre;
+      var atelier = /[?&]atelier=1/.test(global.location.search) || global.localStorage.getItem('kwfx-atelier') === '1';   /* v5.1 : l'Atelier (iakwfx v4, objets 3D détaillés) */
+      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1' || maitre || atelier;
       if (!voulu || global.KwFX.iakwfx) return;
       var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
       if (!base) return;
@@ -7047,7 +7051,8 @@
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', maitre ? function () { charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js'); }); } : null); });
+      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js'); }); }
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', leAtelier); }); else leAtelier(); }); });
     } catch (e) { /* jamais bloquant */ }
   })();
 })(typeof window !== 'undefined' ? window : this);
