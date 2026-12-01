@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Ico from "@/components/Ico";
 import type { GrilleFlechee } from "@/lib/jeux/mots-fleches";
 
-type Mot = { cle: string; r: number; c: number; sens: "h" | "v"; cases: { r: number; c: number }[]; grille: string; mot: string; sensFr: string; indice: string; defR: number; defC: number };
+type Mot = { cle: string; n: number; r: number; c: number; sens: "h" | "v"; cases: { r: number; c: number }[]; grille: string; mot: string; sensFr: string; indice: string; defR: number; defC: number };
 
 const LETTRES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -15,10 +15,12 @@ export default function MotsFleches({ grille, suivante }: { grille: GrilleFleche
   const H = grille.lignes.length;
   const L = grille.lignes[0].length;
 
-  const mots: Mot[] = useMemo(() => grille.defs.map((d) => {
+  const mots: Mot[] = useMemo(() => [...grille.defs]
+    .sort((a, b) => a.r - b.r || a.c - b.c || (a.sens === "h" ? -1 : 1))
+    .map((d, n) => {
     const cases = Array.from({ length: d.grille.length }, (_, k) =>
       d.sens === "h" ? { r: d.r, c: d.c + 1 + k } : { r: d.r + 1 + k, c: d.c });
-    return { cle: `${d.r}-${d.c}-${d.sens}`, r: cases[0].r, c: cases[0].c, sens: d.sens, cases, grille: d.grille, mot: d.mot, sensFr: d.sensFr, indice: d.indice, defR: d.r, defC: d.c };
+    return { cle: `${d.r}-${d.c}-${d.sens}`, n: n + 1, r: cases[0].r, c: cases[0].c, sens: d.sens, cases, grille: d.grille, mot: d.mot, sensFr: d.sensFr, indice: d.indice, defR: d.r, defC: d.c };
   }), [grille]);
 
   // Les cases à lettre, et les mots qui passent par chacune
@@ -128,7 +130,7 @@ export default function MotsFleches({ grille, suivante }: { grille: GrilleFleche
     <div className="mf">
       <div className="mf-barre">
         <div className="mf-indice">
-          {mot ? (<><b>{mot.indice}</b><small>{mot.grille.length} lettres · {mot.sens === "h" ? "vers la droite" : "vers le bas"}</small></>)
+          {mot ? (<><b><span className="mf-num">{mot.n}</span>{mot.indice}</b><small>{mot.grille.length} lettres · {mot.sens === "h" ? "vers la droite" : "vers le bas"}</small></>)
                : <b>Touche une case de définition pour commencer.</b>}
         </div>
         <div className="mf-score"><Ico n="coche" t={16} />{nbTrouves}/{mots.length}</div>
@@ -146,7 +148,11 @@ export default function MotsFleches({ grille, suivante }: { grille: GrilleFleche
               <button key={k} type="button" className={`mf-def${ds.some((d) => d.cle === choisi) ? " mf-def-sel" : ""}`}
                 onClick={() => prendreMot(ds[0].cle === choisi && ds[1] ? ds[1] : ds[0])}
                 aria-label={ds.map((d) => d.indice).join(" ; ")}>
-                {ds.map((d) => <span key={d.cle} className={`mf-fleche mf-${d.sens}`} aria-hidden>{d.sens === "h" ? "▸" : "▾"}</span>)}
+                {ds.map((d) => (
+                  <span key={d.cle} className={`mf-fleche mf-${d.sens}`} aria-hidden>
+                    <i>{d.n}</i>{d.sens === "h" ? "▸" : "▾"}
+                  </span>
+                ))}
               </button>
             );
           }
@@ -180,6 +186,29 @@ export default function MotsFleches({ grille, suivante }: { grille: GrilleFleche
       <div className="mf-clavier">
         {LETTRES.map((l) => <button key={l} type="button" onClick={() => ecrire(l)}>{l}</button>)}
         <button type="button" className="mf-suppr" onClick={effacer} aria-label="Effacer"><Ico n="gomme" t={18} /></button>
+      </div>
+
+      <div className="mf-listes">
+        {(["h", "v"] as const).map((sens) => (
+          <div key={sens} className="mf-liste">
+            <h3>{sens === "h" ? "Vers la droite" : "Vers le bas"}</h3>
+            <ol>
+              {mots.filter((m) => m.sens === sens).map((m) => {
+                const ok = trouve(m);
+                return (
+                  <li key={m.cle}>
+                    <button type="button" onClick={() => prendreMot(m)}
+                      className={`${m.cle === choisi ? "sel" : ""}${ok ? " ok" : ""}`}>
+                      <b>{m.n}</b>
+                      <span>{ok ? `${m.mot} · ${m.sensFr}` : m.indice}</span>
+                      <small>{m.grille.length}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
       </div>
 
       <div className="mf-outils">

@@ -2534,3 +2534,17 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .mf-gagne{background:linear-gradient(135deg,#fff5d8,#ffe9c2);border-radius:22px;padding:22px;text-align:center;color:#7a4a00}
 .mf-gagne h2{font-family:var(--titre);font-size:28px;margin:8px 0}
 .mf-gagne p{margin:0 0 14px}
+.mf-def{flex-direction:column;gap:0;line-height:1}
+.mf-fleche{display:flex;align-items:center;gap:1px;font-size:11px}
+.mf-fleche i{font-style:normal;font-size:10px;font-weight:800;opacity:.85}
+.mf-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:7px;background:#ffd84a;color:#2d1152;font-size:13px;font-weight:900;margin-right:8px;vertical-align:1px}
+.mf-listes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mf-liste h3{font-family:var(--titre);font-size:17px;color:#4b2a7a;margin:0 0 6px}
+.mf-liste ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px}
+.mf-liste button{width:100%;display:flex;align-items:flex-start;gap:8px;text-align:left;background:#fff;border:0;border-radius:12px;padding:9px 11px;cursor:pointer;font:inherit;font-size:14px;color:var(--texte);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.mf-liste button b{color:#6a35b8;font-weight:900;flex:none;min-width:18px}
+.mf-liste button span{flex:1;line-height:1.35}
+.mf-liste button small{color:var(--doux);flex:none}
+.mf-liste button.sel{background:#efe2ff;box-shadow:inset 0 0 0 2px #6a35b8}
+.mf-liste button.ok{background:#e8f7ea;color:#1d5c2c}
+.mf-liste button.ok b{color:#2e9d4f}
