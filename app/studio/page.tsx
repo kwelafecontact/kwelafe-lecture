@@ -7,6 +7,7 @@ import { CATEGORIES_STUDIO } from "@/lib/studio";
 import { jeuStudio, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
+import BienvenueInstallee from "@/components/studio/BienvenueInstallee";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé Studio · Les jeux péi" };
@@ -33,6 +34,21 @@ export default async function AccueilStudio() {
         <img src="/studio/logo.png" alt="" width={40} height={40} />
         <b>Kwélafé Studio</b>
         <Link href="/studio/reglages" className="arcade-reglages" aria-label="Réglages"><Ico n="reglages" t={20} /> Réglages</Link>
+      </div>
+
+      {!session && <BienvenueInstallee />}
+      <div className="sp-compte">
+        {session ? (
+          <>
+            <span>{admin ? "Connecté en mode éditeur" : "Connecté"}</span>
+            <a href="/auth/logout">Se déconnecter</a>
+          </>
+        ) : (
+          <>
+            <a href="/auth/login">Se connecter</a>
+            <a href="/admin-studio">Code éditeur</a>
+          </>
+        )}
       </div>
 
       {session && acces && (

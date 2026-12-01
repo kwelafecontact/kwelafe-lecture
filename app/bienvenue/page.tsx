@@ -20,6 +20,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
               Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
             </p>
             <a className="lien" href={config.studioAbonnementUrl} style={{ marginTop: 6 }}>S'abonner : 2,99 € par mois</a>
+            <a className="texte-doux" href="/admin-studio" style={{ fontSize: 14, marginTop: 10, textDecoration: "underline" }}>Entrée éditeur (code)</a>
           </div>
           {erreur && (
             <p className="message erreur" style={{ maxWidth: 360 }}>
