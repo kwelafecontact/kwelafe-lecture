@@ -178,6 +178,8 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1237,6 +1239,9 @@ function majDefi() {
   $('defiMenu').innerHTML = '<b>Défi du jour :</b> ' + d.texte + (d.reussi ? ' ✓' : '');
 }
 majDefi();
+// iakwfx v2 « Maître de jeu » : mesure le plaisir de jeu et ajoute ou retire de petits effets légers, tout se retire (jamais de voix, d'achat ni de pression).
+// Ici le jeu a déjà son jus et ses letchis précieux (un seul toutes les 3 minutes) : pas d'étincelles dorées ni d'éclats sur chaque glissé.
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'koup-koup' }).maitre({ auto: true, journal: false, sans: ['echoTouche', 'relanceCreux', 'etincelleSurprise'] }); } catch (e) { /* jamais bloquant */ }
 
 function lancer(fruit, opts = {}) {
   const roche = !fruit;

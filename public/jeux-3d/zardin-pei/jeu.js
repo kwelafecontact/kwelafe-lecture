@@ -53,6 +53,9 @@ const fx = window.KwFX ? KwFX.init({
   messages: true, messagesTypes: ['serie', 'record', 'encourage'], echelleMessages: 0.5, hautMessages: '28%',
   dprMax: PETIT ? 1.5 : 2, secousses: false, vibrations: false,
 }) : null;
+// iakwfx v2 « Maître de jeu » : mesure le plaisir de jeu et ajoute ou retire de petits effets légers, tout se retire (jamais de voix, d'achat ni de pression).
+// Jeu calme : pas de lumières pendant que le joueur réfléchit, pas d'étincelles-surprises.
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'zardin-pei' }).maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } catch (e) { /* jamais bloquant */ }
 let ciel = null;
 try { if (fx && fx.cielVivant) ciel = fx.cielVivant({ heure: 9.5, vitesse: 0, nuages: 0.35, lune: 'auto' }); } catch (x) { ciel = null; }
 
