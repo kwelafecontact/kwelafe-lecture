@@ -86,6 +86,30 @@ export const THEMES: Theme[] = [
         sources: ["PROTA, Pandanus utilis", "Outremers 360, fête du vacoa 2025"] },
     ],
   },
+  {
+    id: "vanille-atelier", titre: "La vanille, de la gousse au bocal", couleur: "#7a4a1e",
+    livre: { titre: "Saveurs de La Réunion", recherche: "vanille" },
+    cartes: [
+      { id: "ouvrir-gousse", nom: "Ouvrir une gousse",
+        fait: "Pour récupérer les graines, on fend la gousse dans la longueur avec la pointe d'un couteau, puis on gratte l'intérieur avec le dos de la lame. Les petites graines noires concentrent le parfum. Une recette qui demande « une gousse » compte les graines d'une gousse entière.",
+        sources: ["Île aux épices, comment utiliser les gousses de vanille"] },
+      { id: "huile-vanille", nom: "L'huile de vanille",
+        fait: "On fait infuser des gousses fendues dans une huile neutre, au frais et à l'abri de la lumière. Au repos, l'huile prend peu à peu le parfum de la vanille. Le même principe sert pour parfumer un rhum.",
+        sources: ["Valrhona, les usages de la vanille (aromatisation dans huile ou rhum)"] },
+      { id: "extrait-vanille", nom: "L'extrait de vanille",
+        fait: "L'extrait de vanille est une macération de gousses dans de l'alcool. Il faut compter au moins deux mois, idéalement trois, au frais et à l'abri de la lumière, en secouant de temps en temps. On n'y ajoute pas de sucre, qui ferait fermenter le mélange. Préparation réservée aux grands.",
+        sources: ["Île aux épices, extrait de vanille maison", "Du bocal à l'assiette, extrait de vanille maison"] },
+      { id: "sucre-vanille", nom: "Le sucre vanillé",
+        fait: "Une gousse vidée de ses graines, glissée dans un pot de sucre, le parfume en deux semaines environ. On peut aussi la sécher puis la mixer avec le sucre pour un parfum plus marqué.",
+        sources: ["Noovo Moi, la vanille", "Cuisine d'Aubéry, le sucre vanillé maison"] },
+      { id: "poudre-vanille", nom: "La poudre de vanille",
+        fait: "La poudre vendue dans le commerce est souvent faite de gousses déjà vidées de leurs graines, séchées puis broyées, parfois mélangées à du sucre. La poudre faite avec la gousse entière et ses graines est plus parfumée.",
+        sources: ["Île aux épices, bien choisir sa vanille"] },
+      { id: "rhum-vanille", nom: "Le rhum à la vanille",
+        fait: "Une gousse fendue glissée dans une bouteille de rhum, et le temps fait le reste : l'alcool prend peu à peu le goût de la vanille. Une préparation pour les adultes, à déguster avec modération.",
+        sources: ["Valrhona, les usages de la vanille", "Du bocal à l'assiette, extrait de vanille maison"] },
+    ],
+  },
 ];
 
 export const TOUTES = THEMES.flatMap((t) => t.cartes.map((c) => ({ ...c, theme: t.id })));
