@@ -175,6 +175,21 @@
   #annonceIa { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .reglages { display:flex; flex-direction:column; gap:8px; margin:10px 0; } .reglages .bouton.on { background:#e2f3d0; }
   #puceProchaine { font-size:14px; padding:0 12px; }
+  /* iakwfx : 100 améliorations de plus (amelio2.js) */
+  body.teinteChaud #toile { filter:sepia(.22) saturate(1.1) hue-rotate(-6deg); } body.teinteFrais #toile { filter:saturate(1.05) hue-rotate(10deg) brightness(1.02); } body.teinteDouce #toile { filter:saturate(.82) brightness(1.05) contrast(.95); }
+  body.adapte #toile { filter:contrast(1.12) saturate(.9); } body.sombre #toile { filter:brightness(.82); } body.nuitAutoOn #toile { filter:sepia(.3) brightness(.9) hue-rotate(-10deg); }
+  body.vignette #scene::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 90px rgba(30,16,4,.35); }
+  body.police, body.police button { font-family:"Atkinson Hyperlegible", Verdana, "Trebuchet MS", system-ui, sans-serif; letter-spacing:.02em; }
+  body.interligne #panneau, body.interligne .cmd, body.interligne #toast, body.interligne #coach { line-height:1.7; }
+  body.gros .rond, body.gros .bouton, body.gros .pastille { min-width:52px; min-height:52px; }
+  body.cacheXp #xpBar, body.cacheXp #xpTxt { display:none; } body.cacheMeteo #puceMeteo { display:none; } body.cacheEau #puceEau { display:none; }
+  body.net #panneau { background:#fff; box-shadow:0 -8px 30px rgba(0,0,0,.5); }
+  #toile:focus-visible { outline:3px solid #2f7fb0; outline-offset:-3px; }
+  /* iakwfx : commandes sans chevauchement, bouton refuser accessible au doigt */
+  .jeter { width:44px; height:44px; right:0; bottom:0; background:transparent !important; }
+  .jeter::before { content:"×"; position:absolute; right:5px; bottom:5px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.32); line-height:22px; font-size:15px; }
+  #commandes { bottom:calc(128px + env(safe-area-inset-bottom)); overflow:hidden; } #liste { overflow:hidden; }
+  @media (max-height:520px) { #liste > .cmd:nth-child(n+3) { display:none !important; } .jeter { font-size:14px; } }
 </style>
 </head>
 <body>
