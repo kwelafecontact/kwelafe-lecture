@@ -6,6 +6,7 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, melanger, attendre, qualite } from '../commun/kwelafe.js';
 import { kar, personnage, kaz, montagnes, cocotier, etiquette, ombrer } from '../commun/decor.js';
+import './sons.js?v=1'; // vrais bruitages ElevenLabs (repli : sons de synthèse)
 
 const VILLES = [
   { nom: 'Saint-Denis', couleur: '#1f6fd1' },
