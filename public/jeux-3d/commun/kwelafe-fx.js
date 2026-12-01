@@ -151,12 +151,12 @@
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
  *   KwFX.version vaut '4.9'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
  *
- * Nouveautés v4.9 « Gardien » (iakwfs : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfs.js à charger après le moteur) :
- *   const ia = fx.iakwfs({ jeu: 'koup-kann-v2', renderer })       // observe en silence : images par seconde, erreurs, événements, sons
+ * Nouveautés v4.9 « Gardien » (iakwfx : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfx.js à charger après le moteur) :
+ *   const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer })       // observe en silence : images par seconde, erreurs, événements, sons
  *   const r = await ia.auditer()                                   // note sur 100 : ergonomie, performance, stabilité, effets, conception, letchis
  *   ia.corrigerBoutons() ; ia.appliquer(['brillanceBoutons', 'ambiance']) ; const p = await ia.porte()   // la porte « qualité AAA »
- *   ia.panneau()                                                   // tableau de bord à l'écran (ou ouvrir le jeu avec ?iakwfs=1 : chargé tout seul)
- *   Elle connaît tous les autres jeux (kwelafe-fx-iakwfs-catalogue.js, généré par scripts/iakwfs-catalogue.mjs) et exige le letchi dans chaque jeu.
+ *   ia.panneau()                                                   // tableau de bord à l'écran (ou ouvrir le jeu avec ?iakwfx=1 : chargé tout seul)
+ *   Elle connaît tous les autres jeux (kwelafe-fx-iakwfx-catalogue.js, généré par scripts/iakwfx-catalogue.mjs) et exige le letchi dans chaque jeu.
  *
  * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
  *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
@@ -6771,15 +6771,15 @@
   };
 
   /* ======================================================================
-   * v4.9 « Gardien » : iakwfs, l'IA spécialiste du jeu vidéo (ergonomie des boutons, performance, stabilité, effets, conception, letchis)
-   * Le module est dans kwelafe-fx-iakwfs.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
-   *   fx.iakwfs({ jeu, renderer }) : voir l'en-tête de kwelafe-fx-iakwfs.js. Une seule IA par partie.
+   * v4.9 « Gardien » : iakwfx, l'IA spécialiste du jeu vidéo (ergonomie des boutons, performance, stabilité, effets, conception, letchis)
+   * Le module est dans kwelafe-fx-iakwfx.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.iakwfx({ jeu, renderer }) : voir l'en-tête de kwelafe-fx-iakwfx.js. Une seule IA par partie.
    * ==================================================================== */
-  Directeur.prototype.iakwfs = function (o) {
-    var M = global.KwFX && global.KwFX.iakwfs;
-    if (!M || !M.creer) throw new Error('KwFX.iakwfs : chargez kwelafe-fx-iakwfs.js après kwelafe-fx.js');
-    if (!this._iakwfs || this._iakwfs._mort) this._iakwfs = M.creer(this, o || {});
-    return this._iakwfs;
+  Directeur.prototype.iakwfx = function (o) {
+    var M = global.KwFX && global.KwFX.iakwfx;
+    if (!M || !M.creer) throw new Error('KwFX.iakwfx : chargez kwelafe-fx-iakwfx.js après kwelafe-fx.js');
+    if (!this._iakwfx || this._iakwfx._mort) this._iakwfx = M.creer(this, o || {});
+    return this._iakwfx;
   };
 
   /* ======================================================================
@@ -7033,20 +7033,20 @@
     nombre: function () { return Object.keys(sonotheque().sons).length; }
   };
   global.KwFX = KwFX;
-  /* v4.9 : ouvrir n'importe quel jeu avec ?iakwfs=1 (ou localStorage kwfx-iakwfs = 1) charge l'IA iakwfs toute seule.
+  /* v4.9 : ouvrir n'importe quel jeu avec ?iakwfx=1 (ou localStorage kwfx-iakwfx = 1) charge l'IA iakwfx toute seule.
      Le joueur n'est jamais concerné : sans ce réglage, rien n'est chargé. Un échec ne gêne jamais le jeu. */
   (function () {
     try {
       if (!global.document || !global.location) return;
-      var voulu = /[?&]iakwfs=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfs') === '1';
-      if (!voulu || global.KwFX.iakwfs) return;
+      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1';
+      if (!voulu || global.KwFX.iakwfx) return;
       var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
       if (!base) return;
       function charger(nom, apres) {
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      charger('kwelafe-fx-iakwfs-catalogue.js', function () { charger('kwelafe-fx-iakwfs.js'); });
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js'); });
     } catch (e) { /* jamais bloquant */ }
   })();
 })(typeof window !== 'undefined' ? window : this);

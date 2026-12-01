@@ -1,5 +1,5 @@
-/* iakwfs : catalogue des jeux Kwélafé. FICHIER GÉNÉRÉ par scripts/iakwfs-catalogue.mjs, ne pas modifier à la main. */
-(function (g) { g.KwFX_IAKWFS_CATALOGUE = {
+/* iakwfx : catalogue des jeux Kwélafé. FICHIER GÉNÉRÉ par scripts/iakwfx-catalogue.mjs, ne pas modifier à la main. */
+(function (g) { g.KwFX_IAKWFX_CATALOGUE = {
  "genere": "2026-12-01",
  "jeux": [
   {

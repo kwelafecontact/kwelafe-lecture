@@ -1,5 +1,5 @@
 /*!
- * iakwfs v1.0 « Gardien AAA » — l'IA spécialiste du jeu vidéo de KwFX
+ * iakwfx v1.0 « Gardien AAA » — l'IA spécialiste du jeu vidéo de KwFX
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un concepteur de jeux exigeant, qui veut l'excellence pour chaque jeu Kwélafé et qui est le gendarme de la qualité
@@ -13,29 +13,29 @@
  *   5. EFFETS      : événements KwFX réellement joués, sons, ambiance ; propose et applique des effets KwFX.
  *   6. LETCHIS     : le letchi est l'objet commun à TOUS les jeux Kwélafé. Sans letchi, la porte AAA reste fermée.
  *
- * Elle connaît tous les autres jeux (catalogue généré par scripts/iakwfs-catalogue.mjs).
+ * Elle connaît tous les autres jeux (catalogue généré par scripts/iakwfx-catalogue.mjs).
  * Elle note le jeu sur 100 ; « AAA » à partir de 90 et sans aucun point bloquant.
  *
  * Utilisation (après kwelafe-fx.js, sans jamais gêner le jeu) :
- *   <script src="../commun/kwelafe-fx-iakwfs-catalogue.js"></script>   (facultatif : la connaissance des autres jeux)
- *   <script src="../commun/kwelafe-fx-iakwfs.js"></script>
- *   const ia = fx.iakwfs({ jeu: 'koup-kann-v2', renderer });   // renderer Three.js facultatif ; observe tout de suite, en silence
+ *   <script src="../commun/kwelafe-fx-iakwfx-catalogue.js"></script>   (facultatif : la connaissance des autres jeux)
+ *   <script src="../commun/kwelafe-fx-iakwfx.js"></script>
+ *   const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer });   // renderer Three.js facultatif ; observe tout de suite, en silence
  *   const r = await ia.auditer();          // rapport complet : r.total, r.verdict, r.bloquants, r.conseils, r.plan
  *   ia.corrigerBoutons();                  // range les boutons (zones de toucher, bords, noms)
  *   ia.appliquer(['brillanceBoutons', 'ambiance'])   // ajoute des effets KwFX sûrs
  *   const p = await ia.porte();            // la porte AAA : p.ok vrai seulement si le jeu peut sortir
  *   ia.panneau();                          // le tableau de bord à l'écran, avec les boutons à problème entourés
  *
- * Sans lancer de jeu :  KwFX.iakwfs.auditer({ jeu: '...' })  /  KwFX.iakwfs.catalogue()  /  KwFX.iakwfs.comparer('kar-pei')
- * Pour l'éditeur : ouvrir n'importe quel jeu avec  ?iakwfs=1  (kwelafe-fx.js charge alors ce fichier tout seul).
+ * Sans lancer de jeu :  KwFX.iakwfx.auditer({ jeu: '...' })  /  KwFX.iakwfx.catalogue()  /  KwFX.iakwfx.comparer('kar-pei')
+ * Pour l'éditeur : ouvrir n'importe quel jeu avec  ?iakwfx=1  (kwelafe-fx.js charge alors ce fichier tout seul).
  * Le joueur ne voit jamais rien : le panneau n'apparaît que sur demande de l'éditeur.
  */
 (function (global) {
   'use strict';
   var KwFX = global.KwFX;
   var doc = global.document;
-  if (!KwFX) { if (global.console) console.error('iakwfs : chargez kwelafe-fx.js avant ce fichier.'); return; }
-  if (KwFX.iakwfs && KwFX.iakwfs.version) return;
+  if (!KwFX) { if (global.console) console.error('iakwfx : chargez kwelafe-fx.js avant ce fichier.'); return; }
+  if (KwFX.iakwfx && KwFX.iakwfx.version) return;
 
   var VERSION = '1.0';
   var SEUIL_AAA = 90;
@@ -80,7 +80,7 @@
   function jeuDepuisUrl() { var m = chemin().match(/jeux-3d\/([^\/]+)/) || chemin().match(/\/jeux\/([^\/?#]+)/); return m ? m[1] : ''; }
 
   /* ============================================================== la connaissance des autres jeux */
-  function cat() { return global.KwFX_IAKWFS_CATALOGUE || { jeux: [], genere: null }; }
+  function cat() { return global.KwFX_IAKWFX_CATALOGUE || { jeux: [], genere: null }; }
   function fiche(id) {
     if (!id) return null; var l = cat().jeux;
     for (var i = 0; i < l.length; i++) if (l[i].id === id || l[i].cle === id) return l[i];
@@ -188,7 +188,7 @@
     tous.forEach(function (el) {
       var r = el.getBoundingClientRect(), nom = nomBouton(el), pb = [], cs = global.getComputedStyle(el);
       var b = { el: el, nom: nom || '(sans nom)', rect: { x: arrondi(r.left, 0), y: arrondi(r.top, 0), l: arrondi(r.width, 0), h: arrondi(r.height, 0) }, principal: RE_PRINCIPAL.test(nom), destructif: RE_DESTRUCTIF.test(nom), problemes: pb };
-      // une zone de toucher agrandie par iakwfs compte : elle est invisible mais elle reçoit le doigt
+      // une zone de toucher agrandie par iakwfx compte : elle est invisible mais elle reçoit le doigt
       var exs = parseFloat(el.style.getPropertyValue('--kwia-ex')) || 0, eys = parseFloat(el.style.getPropertyValue('--kwia-ey')) || 0;
       var cote = Math.min(r.width + 2 * exs, r.height + 2 * eys);
       if (cote < ERGO.cibleMin) pb.push({ code: 'petit', gravite: cote < 32 ? 'bloquant' : 'important', texte: 'Cible de ' + arrondi(r.width + 2 * exs, 0) + ' × ' + arrondi(r.height + 2 * eys, 0) + ' px : sous les ' + ERGO.cibleMin + ' px recommandés pour le doigt.' });
@@ -286,7 +286,7 @@
   }
 
   /* ============================================================== l'IA */
-  function IAKWFS(fx, opt) {
+  function IAKWFX(fx, opt) {
     this.fx = fx || null; this.opt = opt || {}; this.id = this.opt.jeu || jeuDepuisUrl();
     this.S = sonde(); this.t0 = Date.now(); this.dts = []; this.tas = [];
     this.evts = {}; this.nEvts = 0; this.nJoue = 0; this.appliques = []; this._pan = null; this._mort = false; this._lie = null;
@@ -294,14 +294,14 @@
     this._lier();
     if (this.opt.observer !== false) this._boucle();
     if (this.opt.corriger) { global.setTimeout(function () { if (!moi._mort) essaye(corrigerBoutons); }, 1200); }
-    if (/[?&]iakwfs=1/.test(global.location && global.location.search || '') || essaye(function () { return global.localStorage.getItem('kwfx-iakwfs') === '1'; }, false)) {
+    if (/[?&]iakwfx=1/.test(global.location && global.location.search || '') || essaye(function () { return global.localStorage.getItem('kwfx-iakwfx') === '1'; }, false)) {
       global.setTimeout(function () { if (!moi._mort) moi.panneau(); }, 1500);
     }
   }
-  var P = IAKWFS.prototype;
+  var P = IAKWFX.prototype;
   P.version = VERSION;
 
-  /* le moteur KwFX du jeu : celui qu'on m'a donné, ou le dernier créé (quand je suis chargée avec ?iakwfs=1) */
+  /* le moteur KwFX du jeu : celui qu'on m'a donné, ou le dernier créé (quand je suis chargée avec ?iakwfx=1) */
   P._fx = function () { return this.fx || KwFX._derniere || null; };
   /* j'écoute les événements et les sons que le jeu envoie à KwFX, sans rien changer à leur comportement */
   P._lier = function () {
@@ -356,7 +356,7 @@
     var pe = E.comptes.bloquant * 6 + Math.min(12, E.comptes.important * 3) + Math.min(6, E.comptes.mineur);
     notes.ergonomie = borne(NOTE.ergonomie - pe, 0, NOTE.ergonomie);
     if (E.comptes.bloquant) { bloquant('Bouton trop petit pour être touché sans se tromper (moins de 32 px).'); }
-    E.problemes.slice(0, 12).forEach(function (p) { conseil(p.gravite === 'mineur' ? 3 : 2, 'ergonomie', '« ' + p.bouton + ' » : ' + p.texte, 'iakwfs.corrigerBoutons()'); });
+    E.problemes.slice(0, 12).forEach(function (p) { conseil(p.gravite === 'mineur' ? 3 : 2, 'ergonomie', '« ' + p.bouton + ' » : ' + p.texte, 'iakwfx.corrigerBoutons()'); });
     if (E.nombre > 14) { notes.ergonomie = Math.max(0, notes.ergonomie - 2); conseil(2, 'ergonomie', E.nombre + ' boutons à l\'écran en même temps : c\'est trop. Regrouper ou cacher les réglages derrière un seul bouton.'); }
     if (global.KwZones === undefined && !doc.querySelector('.zone-interactive') && !charge(/zones-interactives|\/kwelafe\.js/) && E.ecran.tactile && E.nombre) conseil(3, 'ergonomie', 'zones-interactives.js n\'est pas chargé : les touchers peuvent tourner la page dans Apple Books.', "<script src=\"../commun/zones-interactives.js\">");
     details.ergonomie = { boutons: E.nombre, problemes: E.comptes };
@@ -435,7 +435,7 @@
     if (N.enCours && verdict === 'AAA') verdict = 'À CONFIRMER';
     var plan = N.conseils.slice(0, 14).map(function (c, i) { return { n: i + 1, priorite: c.priorite === 1 ? 'critique' : c.priorite === 2 ? 'important' : 'amélioration', categorie: c.categorie, action: c.texte, moyen: c.moyen }; });
     return {
-      iakwfs: VERSION, jeu: this.id || null, date: new Date().toISOString(), total: total, sur: 100, verdict: verdict, seuilAAA: SEUIL_AAA,
+      iakwfx: VERSION, jeu: this.id || null, date: new Date().toISOString(), total: total, sur: 100, verdict: verdict, seuilAAA: SEUIL_AAA,
       notes: Object.keys(N.notes).map(function (c) { return { categorie: c, nom: NOMS[c], note: arrondi(N.notes[c], 1), sur: NOTE[c] }; }),
       bloquants: N.bloquants, conseils: N.conseils, plan: plan, mesures: N.mesures, boutons: { nombre: N.ergonomie.nombre, problemes: N.ergonomie.problemes, ecran: N.ergonomie.ecran }, details: N.details,
       autresJeux: comparer(this.id), mesureTropCourte: N.enCours
@@ -486,7 +486,7 @@
   /* un texte lisible pour l'éditeur */
   P.texte = function (r) {
     r = r || this.rapport();
-    var l = ['iakwfs — ' + (r.jeu || 'jeu') + ' : ' + r.total + '/100 · ' + r.verdict];
+    var l = ['iakwfx — ' + (r.jeu || 'jeu') + ' : ' + r.total + '/100 · ' + r.verdict];
     r.notes.forEach(function (n) { l.push('  ' + n.nom + ' : ' + n.note + '/' + n.sur); });
     if (r.bloquants.length) { l.push('', 'BLOQUANTS'); r.bloquants.forEach(function (b) { l.push('  ✗ ' + b); }); }
     if (r.plan.length) { l.push('', 'PLAN'); r.plan.forEach(function (p) { l.push('  ' + p.n + '. [' + p.priorite + '] ' + p.action); }); }
@@ -508,7 +508,7 @@
     var moi = this; if (!doc.body) return this;
     if (!doc.getElementById('kwia-css-panneau')) { var st = doc.createElement('style'); st.id = 'kwia-css-panneau'; st.textContent = CSS_PANNEAU; doc.head.appendChild(st); }
     var puce = doc.getElementById('kwia-puce');
-    if (!puce) { puce = doc.createElement('button'); puce.id = 'kwia-puce'; puce.type = 'button'; puce.setAttribute('aria-label', 'Ouvrir iakwfs'); puce.textContent = 'IA'; doc.body.appendChild(puce); puce.addEventListener('click', function () { moi._ouvrir(); }); }
+    if (!puce) { puce = doc.createElement('button'); puce.id = 'kwia-puce'; puce.type = 'button'; puce.setAttribute('aria-label', 'Ouvrir iakwfx'); puce.textContent = 'IA'; doc.body.appendChild(puce); puce.addEventListener('click', function () { moi._ouvrir(); }); }
     this._puce = puce; this._rafraichirPuce();
     if (!this._timerPuce) this._timerPuce = global.setInterval(function () { if (!moi._mort) moi._rafraichirPuce(); }, 5000);
     return this;
@@ -517,7 +517,7 @@
   P._ouvrir = function () {
     var moi = this, ex = doc.getElementById('kwia-panneau'); if (ex) { ex.remove(); this._contours(false); this._pan = null; return; }
     var r = this.rapport(), p = doc.createElement('div'); p.id = 'kwia-panneau'; this._pan = p;
-    var h = '<h3>iakwfs · ' + (r.jeu || 'jeu') + '</h3><div class="gros">' + r.total + '<small style="font-size:15px"> / 100 · ' + r.verdict + '</small></div>';
+    var h = '<h3>iakwfx · ' + (r.jeu || 'jeu') + '</h3><div class="gros">' + r.total + '<small style="font-size:15px"> / 100 · ' + r.verdict + '</small></div>';
     h += '<button type="button" data-a="boutons">Corriger les boutons</button><button type="button" data-a="effets">Ajouter des effets</button><button type="button" data-a="copier">Copier</button><button type="button" data-a="fermer">Fermer</button><div style="height:8px"></div>';
     r.notes.forEach(function (n) { h += '<div class="ligne"><span>' + n.nom + '</span><b>' + n.note + ' / ' + n.sur + '</b></div>'; });
     if (r.bloquants.length) { h += '<h3 style="margin-top:10px">Bloquants</h3>'; r.bloquants.forEach(function (b) { h += '<div class="bloq">✗ ' + b.replace(/</g, '&lt;') + '</div>'; }); }
@@ -526,8 +526,8 @@
     p.innerHTML = h; doc.body.appendChild(p); this._contours(true);
     p.addEventListener('click', function (e) {
       var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
-      if (a === 'boutons') { var c = moi.corrigerBoutons(); if (global.console) console.log('iakwfs', c); moi._ouvrir(); moi._ouvrir(); }
-      if (a === 'effets') { console.log('iakwfs', moi.appliquer()); }
+      if (a === 'boutons') { var c = moi.corrigerBoutons(); if (global.console) console.log('iakwfx', c); moi._ouvrir(); moi._ouvrir(); }
+      if (a === 'effets') { console.log('iakwfx', moi.appliquer()); }
       if (a === 'copier') essaye(function () { global.navigator.clipboard.writeText(moi.texte(r)); });
       if (a === 'fermer') moi._ouvrir();
     });
@@ -544,7 +544,7 @@
   };
 
   /* ============================================================== branchement à KwFX */
-  function creer(fx, opt) { return new IAKWFS(fx, opt); }
+  function creer(fx, opt) { return new IAKWFX(fx, opt); }
   var API = {
     version: VERSION, seuilAAA: SEUIL_AAA, ergonomie: ERGO, piliers: PILIERS.map(function (p) { return { id: p.id, nom: p.nom, poids: p.poids }; }),
     creer: creer,
@@ -555,24 +555,24 @@
     catalogue: cat, jeu: fiche, comparer: comparer,
     snippetLetchis: function (id) { return SNIPPET_LETCHIS.replace('<id-du-jeu>', id || 'mon-jeu'); }
   };
-  KwFX.iakwfs = API;
+  KwFX.iakwfx = API;
 
-  // fx.iakwfs(opt) : une seule IA par partie (la méthode du moteur est dans kwelafe-fx.js ; ceci couvre un moteur plus ancien)
+  // fx.iakwfx(opt) : une seule IA par partie (la méthode du moteur est dans kwelafe-fx.js ; ceci couvre un moteur plus ancien)
   function installerSur(fx) {
-    if (!fx || fx.iakwfs) return fx;
-    fx.iakwfs = function (opt) { if (!fx._iakwfs || fx._iakwfs._mort) fx._iakwfs = new IAKWFS(fx, opt); return fx._iakwfs; };
+    if (!fx || fx.iakwfx) return fx;
+    fx.iakwfx = function (opt) { if (!fx._iakwfx || fx._iakwfx._mort) fx._iakwfx = new IAKWFX(fx, opt); return fx._iakwfx; };
     return fx;
   }
-  API.sur = function (fx, opt) { return installerSur(fx).iakwfs(opt); };
+  API.sur = function (fx, opt) { return installerSur(fx).iakwfx(opt); };
   if (typeof KwFX.init === 'function' && !KwFX.init.__kwia) {
     var init0 = KwFX.init;
     KwFX.init = function () { var fx = init0.apply(this, arguments); installerSur(fx); return fx; };
     KwFX.init.__kwia = true;
   }
   installerSur(KwFX._derniere);
-  // chargée par ?iakwfs=1 : l'IA se met au travail toute seule, avec le moteur du jeu en cours
-  if (/[?&]iakwfs=1/.test(global.location && global.location.search || '') && !(KwFX._derniere && KwFX._derniere._iakwfs)) {
-    var seule = creer(null, {}); if (KwFX._derniere) KwFX._derniere._iakwfs = seule; global.kwiakwfs = seule;
+  // chargée par ?iakwfx=1 : l'IA se met au travail toute seule, avec le moteur du jeu en cours
+  if (/[?&]iakwfx=1/.test(global.location && global.location.search || '') && !(KwFX._derniere && KwFX._derniere._iakwfx)) {
+    var seule = creer(null, {}); if (KwFX._derniere) KwFX._derniere._iakwfx = seule; global.kwiakwfx = seule;
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

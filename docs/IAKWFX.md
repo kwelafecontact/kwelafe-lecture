@@ -1,4 +1,4 @@
-# iakwfs : l'IA spécialiste du jeu vidéo de KwFX
+# iakwfx : l'IA spécialiste du jeu vidéo de KwFX
 
 Un concepteur de jeux exigeant, intégré au moteur KwFX (v4.9 « Gardien »). Elle est le gendarme de la qualité AAA :
 **aucun jeu ne devrait sortir tant que la porte AAA est fermée.**
@@ -25,28 +25,28 @@ Elle connaît tous les autres jeux (catalogue généré) : elle dit ce qui manqu
 Dans un jeu (après `kwelafe-fx.js`) :
 
 ```html
-<script src="../commun/kwelafe-fx-iakwfs-catalogue.js"></script>
-<script src="../commun/kwelafe-fx-iakwfs.js"></script>
+<script src="../commun/kwelafe-fx-iakwfx-catalogue.js"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js"></script>
 ```
 ```js
-const ia = fx.iakwfs({ jeu: 'koup-kann-v2', renderer });  // observe en silence
+const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer });  // observe en silence
 const r = await ia.auditer();       // r.total, r.verdict, r.bloquants, r.plan
 ia.corrigerBoutons();               // zones de toucher agrandies (invisibles), boutons écartés des bords, noms
 ia.appliquer(['brillanceBoutons', 'apparitionHud', 'ambiance']);   // effets KwFX sûrs
 const p = await ia.porte();         // p.ok vrai seulement si le jeu peut sortir
 ```
 
-**Sans rien modifier dans le jeu** : ouvrir n'importe quel jeu avec `?iakwfs=1`. `kwelafe-fx.js` charge alors l'IA toute seule
+**Sans rien modifier dans le jeu** : ouvrir n'importe quel jeu avec `?iakwfx=1`. `kwelafe-fx.js` charge alors l'IA toute seule
 et une pastille ronde « IA » (note sur 100) apparaît en bas à gauche ; elle ouvre le tableau de bord, entoure en pointillés les
 boutons à problème et propose « Corriger les boutons » et « Ajouter des effets ». Le joueur ne voit jamais rien : sans
-`?iakwfs=1`, aucun fichier de l'IA n'est chargé. `localStorage.setItem('kwfx-iakwfs','1')` a le même effet.
+`?iakwfx=1`, aucun fichier de l'IA n'est chargé. `localStorage.setItem('kwfx-iakwfx','1')` a le même effet.
 
-Sans lancer de jeu : `KwFX.iakwfs.comparer('kar-pei')`, `KwFX.iakwfs.catalogue()`, `KwFX.iakwfs.snippetLetchis('mon-jeu')`.
+Sans lancer de jeu : `KwFX.iakwfx.comparer('kar-pei')`, `KwFX.iakwfx.catalogue()`, `KwFX.iakwfx.snippetLetchis('mon-jeu')`.
 
 ## Le banc de test
 
 ```
-node outils/tester-jeux.mjs koup-koup kar-pei --iakwfs
+node outils/tester-jeux.mjs koup-koup kar-pei --iakwfx
 ```
 Chaque jeu passe devant l'IA ; la note et les points bloquants s'affichent. Les images par seconde viennent d'un Chrome sans carte
 graphique : elles servent à comparer, pas à prédire un iPad. Tant que la mesure est courte (moins de 60 images ou 3 secondes), le
@@ -55,8 +55,8 @@ verdict reste « À CONFIRMER » au lieu de « AAA ».
 ## Le catalogue des jeux
 
 ```
-node scripts/iakwfs-catalogue.mjs            # met à jour public/jeux-3d/commun/kwelafe-fx-iakwfs-catalogue.js
-node scripts/iakwfs-catalogue.mjs --verifie  # code de sortie 1 si un jeu PUBLIÉ n'a pas de letchis
+node scripts/iakwfx-catalogue.mjs            # met à jour public/jeux-3d/commun/kwelafe-fx-iakwfx-catalogue.js
+node scripts/iakwfx-catalogue.mjs --verifie  # code de sortie 1 si un jeu PUBLIÉ n'a pas de letchis
 ```
 Le catalogue est établi en lisant le code des jeux (expressions régulières) : c'est une aide, pas une preuve. Sur la page, l'IA
 préfère toujours ce qu'elle voit (la pastille des letchis à l'écran, l'envoi au serveur, les textes affichés).
@@ -66,4 +66,4 @@ préfère toujours ce qu'elle voit (la pastille des letchis à l'écran, l'envoi
 
 - Elle ne joue pas à la place du joueur : les événements (niveau, victoire, record…) ne comptent que s'ils sont arrivés pendant l'observation.
 - Elle ne voit pas ce qui est dessiné dans un canvas (texte, boutons dessinés) : seuls les éléments HTML sont mesurés.
-- `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : `?iakwfs=1` n'y charge l'IA qu'après y avoir copié le bloc v4.9.
+- `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : `?iakwfx=1` n'y charge l'IA qu'après y avoir copié le bloc v4.9.

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* iakwfs : met à jour le CATALOGUE des jeux Kwélafé que l'IA connaît.
+/* iakwfx : met à jour le CATALOGUE des jeux Kwélafé que l'IA connaît.
  *
  * Il lit tous les jeux du dépôt (jeux 3D statiques dans public/jeux-3d/<jeu>/ et jeux du site dans lib/jeux/),
  * repère ce que chaque jeu possède (KwFX, letchis, deux modes, défi du jour, record, pause, météo, sons...)
- * et écrit public/jeux-3d/commun/kwelafe-fx-iakwfs-catalogue.js, que l'IA iakwfs charge.
+ * et écrit public/jeux-3d/commun/kwelafe-fx-iakwfx-catalogue.js, que l'IA iakwfx charge.
  *
- *   node scripts/iakwfs-catalogue.mjs            met à jour le catalogue et affiche le tableau
- *   node scripts/iakwfs-catalogue.mjs --verifie  ne modifie rien ; code de sortie 1 si un jeu PUBLIÉ n'a pas de letchis
+ *   node scripts/iakwfx-catalogue.mjs            met à jour le catalogue et affiche le tableau
+ *   node scripts/iakwfx-catalogue.mjs --verifie  ne modifie rien ; code de sortie 1 si un jeu PUBLIÉ n'a pas de letchis
  *
  * À relancer après chaque nouveau jeu ou chaque refonte. Rien ici ne touche aux jeux eux-mêmes.
  */
@@ -110,9 +110,9 @@ if (publiesSansLetchis.length) console.log('  publiés sans letchis : ' + publie
 
 if (VERIFIE) process.exit(publiesSansLetchis.length ? 1 : 0);
 
-const sortie = join(D3, 'commun', 'kwelafe-fx-iakwfs-catalogue.js');
-const corps = `/* iakwfs : catalogue des jeux Kwélafé. FICHIER GÉNÉRÉ par scripts/iakwfs-catalogue.mjs, ne pas modifier à la main. */
-(function (g) { g.KwFX_IAKWFS_CATALOGUE = ${JSON.stringify({ genere: new Date().toISOString().slice(0, 10), jeux }, null, 1)}; })(typeof window !== 'undefined' ? window : this);
+const sortie = join(D3, 'commun', 'kwelafe-fx-iakwfx-catalogue.js');
+const corps = `/* iakwfx : catalogue des jeux Kwélafé. FICHIER GÉNÉRÉ par scripts/iakwfx-catalogue.mjs, ne pas modifier à la main. */
+(function (g) { g.KwFX_IAKWFX_CATALOGUE = ${JSON.stringify({ genere: new Date().toISOString().slice(0, 10), jeux }, null, 1)}; })(typeof window !== 'undefined' ? window : this);
 `;
 writeFileSync(sortie, corps);
 console.log(`\nCatalogue écrit : ${sortie.replace(RACINE + '/', '')}`);
