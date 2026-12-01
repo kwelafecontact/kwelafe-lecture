@@ -2554,3 +2554,5 @@ body.mode-studio:has(.arcade){background:#0b1730}
 .portes-jeux .medaillon{margin-bottom:4px}
 .enf-jeux .medaillon,.ej-ico.medaillon{margin-bottom:2px}
 .pastille .medaillon{display:inline-block;vertical-align:-7px;margin-right:2px}
+.themes-quiz button{padding:7px 16px 7px 7px}
+.themes-quiz .medaillon{margin:0}

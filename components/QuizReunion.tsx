@@ -1,4 +1,5 @@
 "use client";
+import Medaillon from "@/components/Medaillon";
 import { useState } from "react";
 import { useModeActivite } from "@/lib/mode-activite";
 import { fx, preparerFx } from "@/lib/kwfx";
@@ -8,12 +9,12 @@ import { BANQUE, type QuestionLivre } from "@/lib/quiz/banque";
 
 type Question = QuestionLivre & { ok: number };
 export const THEMES_QUIZ = [
-  { id: "tout", nom: "Tout mélangé", emoji: "🎲" },
-  { id: "creole", nom: "Mots créoles", emoji: "💬" },
-  { id: "devinettes", nom: "Sirandanes", emoji: "❓" },
-  { id: "animaux", nom: "Animaux", emoji: "🦎" },
-  { id: "plantes", nom: "Plantes péi", emoji: "🌿" },
-  { id: "tradition", nom: "Mots lontan", emoji: "🏡" },
+  { id: "tout", nom: "Tout mélangé", emoji: "🎲", illu: "icon-jeux-educatifs" },
+  { id: "creole", nom: "Mots créoles", emoji: "💬", illu: "icon-mots-creoles" },
+  { id: "devinettes", nom: "Sirandanes", emoji: "❓", illu: "icon-sirandanes" },
+  { id: "animaux", nom: "Animaux", emoji: "🦎", illu: "icon-chaine-alimentaire" },
+  { id: "plantes", nom: "Plantes péi", emoji: "🌿", illu: "icon-plantes-pei" },
+  { id: "tradition", nom: "Mots lontan", emoji: "🏡", illu: "icon-memoire-patrimoine" },
 ];
 
 const COULEURS = ["#e8283a", "#1e6ec8", "#f3b512", "#2f9a4a"];
@@ -63,7 +64,7 @@ export default function QuizReunion({ famille }: { famille?: boolean }) {
       <h1>{famille ? "Quiz en famille" : "Quiz péi"}</h1>
       <p className="texte-doux">{famille ? "De 2 à 4 joueurs sur le même écran. Chacun son tour, on se passe l'appareil." : "10 questions tirées des livres Kwélafé."}</p>
       <div className="themes-quiz">
-        {THEMES_QUIZ.map((t) => <button key={t.id} className={theme === t.id ? "actif" : ""} onClick={() => setTheme(t.id)}><span>{t.emoji}</span>{t.nom}</button>)}
+        {THEMES_QUIZ.map((t) => <button key={t.id} className={theme === t.id ? "actif" : ""} onClick={() => setTheme(t.id)}><Medaillon illu={t.illu} t={40} />{t.nom}</button>)}
       </div>
       {famille && (
         <div className="quiz-joueurs">
