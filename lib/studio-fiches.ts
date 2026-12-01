@@ -13,6 +13,10 @@ export type FicheStudio = {
 const DEUX_MODES = "Mi vé zoué trankil (simple et apaisant) ou Mi rode problèm (exigeant et technique)";
 
 export const FICHES_STUDIO: FicheStudio[] = [
+  { id: "letchi-express", troisD: true, vedette: 2, modes: "Une seule ambiance : balade libre sur l'île, sans chrono ni vies",
+    intro: "La carte de La Réunion en 3D, façon dessin animé. Tu es coursier : suis les vraies routes pour récupérer des letchis chez les producteurs, livrer les clients, puis saute dans l'hélicoptère de l'aéroport pour les missions de Mafate et du volcan. Le vent te ralentit, la pluie change tout, et l'île cache des surprises à découvrir.",
+    regles: ["Touche « Y aller » pour partir : le coursier suit les routes jusqu'à la prochaine mission.", "Prends l'hélico pour Mafate, les touristes blessés et le volcan.", "Le vent ralentit le coursier. Récolte les letchis et découvre les secrets de l'île."],
+    legendes: ["Les consignes avant de jouer", "Le coursier sur la route", "Une île pleine de surprises"] },
   { id: "ramasse-les-letchis", vedette: 2, modes: DEUX_MODES,
     intro: "La tant a son panier et le letchi tombe de l'arbre. Un jeu tout doux pour se détendre : tu poses le doigt, le panier suit, et tu rattrapes les grappes qui dégringolent. Les letchis dorés valent plus, et ta série grandit tant que tu ne rates rien.",
     regles: ["Pose ton doigt n'importe où : la tant suit et attrape les letchis qui tombent.", "Les grappes et les letchis dorés rapportent plus. Garde ta série !", "Pas de guêpes ni de cœurs : seules les feuilles mortes cassent ta série."],
