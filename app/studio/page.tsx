@@ -40,6 +40,8 @@ export default async function AccueilStudio() {
           <Link href="/studio/profil"><Ico n="compte" t={22} /> Mon profil</Link>
           <Link href="/studio/carnet"><Ico n="carte" t={22} /> Mon carnet de l'île</Link>
           <Link href="/studio/badges"><Ico n="trophee" t={22} /> Mes badges</Link>
+          <Link href="/studio/defis"><Ico n="etoile" t={22} /> Défis du jour</Link>
+          <Link href="/studio/famille"><Ico n="famille" t={22} /> Jouer en famille</Link>
         </nav>
       )}
       {session && acces && <BoutonReprendre />}

@@ -30,7 +30,7 @@ function deAlbum(id: string, collection: string, jeu: string, parties: number): 
 export const FICHES: Fiche[] = [
   // Fruits : faits de l'album
   deAlbum("letchi", "fruits", "ramasse-les-letchis", 1),
-  deAlbum("ananas-victoria", "fruits", "marche-des-jus-v2", 1),
+  deAlbum("ananas-victoria", "fruits", "marche-des-jus", 1),
   deAlbum("goyavier", "fruits", "memory-pei", 1),
   // Légumes
   { id: "chouchou", collection: "legumes", titre: "Le chouchou", jeu: "zardin-pei", parties: 2, aVerifier: true, sources: [],

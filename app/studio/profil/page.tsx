@@ -6,6 +6,9 @@ import { lireProfil, bilanStudio } from "@/lib/studio-profil";
 import { COLLECTIONS, FICHES } from "@/lib/studio-carnet-donnees";
 import { BADGES } from "@/lib/studio-badges";
 import ProfilStudio from "@/components/studio/ProfilStudio";
+import CartePartage, { type Reussite } from "@/components/studio/CartePartage";
+import { BADGES as TOUS_BADGES } from "@/lib/studio-badges";
+import { totalDefisReussis } from "@/lib/studio-defis";
 import FeteBadges from "@/components/studio/FeteBadges";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +20,12 @@ export default async function PageProfil() {
   if (!session || !acces) redirect("/studio");
   const profil = await lireProfil(session.cid);
   const b = await bilanStudio(session.cid);
+  const defis = await totalDefisReussis(session.cid);
+  const reussites: Reussite[] = [
+    ...b.meilleurs.map((m) => ({ id: "s-" + m.jeu, sorte: "Meilleur score" as const, titre: m.titre, detail: `${m.record} points` })),
+    ...TOUS_BADGES.filter((x) => b.badges.includes(x.id)).map((x) => ({ id: "b-" + x.id, sorte: "Badge" as const, titre: x.nom, detail: x.description })),
+    ...FICHES.filter((f) => b.fiches.includes(f.id)).map((f) => ({ id: "f-" + f.id, sorte: "Découverte" as const, titre: f.titre, detail: "Fiche de mon carnet de l'île" })),
+  ];
   const noms = Object.fromEntries(BADGES.map((x) => [x.id, x.nom]));
   return (
     <main className="page arcade sp-page">
@@ -37,8 +46,9 @@ export default async function PageProfil() {
           <li><b>{b.badges.length} / {BADGES.length}</b><span>badges</span></li>
           <li><b>{b.fiches.length} / {FICHES.length}</b><span>fiches du carnet</span></li>
           <li><b>{b.progression} %</b><span>progression globale</span></li>
+          <li><b>{defis}</b><span>défis réussis</span></li>
         </ul>
-        <div className="sp-liens"><Link className="arcade-lien" href="/studio/badges">Mes badges</Link><Link className="arcade-lien" href="/studio/carnet">Mon carnet de l'île</Link></div>
+        <div className="sp-liens"><Link className="arcade-lien" href="/studio/badges">Mes badges</Link><Link className="arcade-lien" href="/studio/carnet">Mon carnet de l'île</Link><Link className="arcade-lien" href="/studio/defis">Défis</Link><Link className="arcade-lien" href="/studio/parent">Espace parent</Link></div>
       </section>
 
       <section className="sp-bloc" aria-label="Découvertes par collection">
@@ -46,6 +56,11 @@ export default async function PageProfil() {
         <ul className="sp-liste">
           {b.collections.map((c) => <li key={c.id}><span>{COLLECTIONS.find((x) => x.id === c.id)?.titre}</span><b>{c.faites} / {c.total}</b></li>)}
         </ul>
+      </section>
+
+      <section className="sp-bloc" aria-label="Partager une réussite">
+        <h2>Partager une réussite</h2>
+        <CartePartage reussites={reussites} pseudo={profil?.pseudo || ""} />
       </section>
 
       <section className="sp-bloc" aria-label="Meilleurs scores">
