@@ -17,48 +17,47 @@
 .chm-info { min-height: 1.5em; margin: 4px 0 8px; font-weight: 700; color: var(--lave-fonce); }
 .chm-aide { margin: 8px 4px 0; font-size: 14px; color: var(--doux); }
 .chm-glisse { display: none; }
-.chm-bouton:focus-visible, .chm-pt:focus-visible, .chm-ligne:focus-visible, .chm-lien:focus-visible,
+.chm-bouton:focus-visible, .chm-case:focus-visible, .chm-ligne:focus-visible, .chm-lien:focus-visible,
 .chm-fenetre .btn:focus-visible { outline: 3px solid var(--jaune); outline-offset: 3px; box-shadow: 0 0 0 6px var(--nuit); }
 
-/* Le paysage : sur grand écran il tient en entier, sur téléphone il défile */
+/* Le paysage découpé en 24 cases : sur grand écran il tient en entier, sur téléphone il défile */
 .chm-defile { overflow-x: auto; overflow-y: hidden; border-radius: var(--rayon-grand); box-shadow: var(--ombre-haute); background: var(--nuit); overscroll-behavior-x: contain; }
-.chm-scene { position: relative; width: 100%; aspect-ratio: 16 / 9; }
-.chm-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.chm-ombre { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 28, 51, 0) 55%, rgba(17, 28, 51, .28) 100%); pointer-events: none; }
-.chm-voie { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.chm-trait { fill: none; stroke: rgba(255, 246, 220, .6); stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.chm-trait-lumiere { fill: none; stroke: var(--vanille); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 7px rgba(244, 220, 155, .95)); }
-.chm-lucioles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.chm-scene { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--nuit); }
+.chm-grille { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; margin: 0; padding: 6px; list-style: none; }
+.chm-grille li { position: relative; min-width: 0; min-height: 0; }
+.chm-lucioles { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
 
-/* Les trois enfants, à l'étape du jour */
-.chm-trio { position: absolute; display: flex; transform: translate(-50%, -205%); pointer-events: none; transition: left .8s ease, top .8s ease; z-index: 1; }
-.chm-trio img { width: 40px; height: 40px; margin-left: -10px; border-radius: 50%; background: var(--ivoire); border: 3px solid var(--ivoire); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); object-fit: cover; }
-.chm-trio img:first-child { margin-left: 0; }
-
-/* Les 24 étapes */
-.chm-etapes { list-style: none; margin: 0; padding: 0; }
-.chm-etapes li { position: absolute; transform: translate(-50%, -50%); z-index: 2; }
-.chm-pt { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 3px solid var(--ivoire); font: inherit; cursor: pointer; background: var(--nuit); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); transition: transform .2s ease; }
-.chm-pt:hover:not([aria-disabled]) { transform: scale(1.1); }
-.chm-n { font-size: 20px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.chm-final .chm-pt { width: 64px; height: 64px; border-width: 4px; }
-.chm-final .chm-n { font-size: 26px; }
+/* Chaque case montre son morceau du paysage (6 colonnes x 4 lignes) */
+.chm-case { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: pointer; font: inherit; color: #fff;
+  background-image: url(/kwelafe/noel/chemin-panorama.webp); background-repeat: no-repeat; background-size: 600% 400%;
+  background-position: calc(var(--col) * 20%) calc(var(--row) * 33.3333%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); transition: transform .15s ease, filter .15s ease; }
+.chm-case::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: background .3s ease; }
+.chm-case:hover:not([aria-disabled]) { transform: scale(1.03); z-index: 1; }
+.chm-n { position: relative; font-size: clamp(22px, 3.4vw, 44px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.chm-final .chm-case { box-shadow: 0 0 0 3px var(--vanille), 0 4px 14px rgba(0, 0, 0, .45); }
+.chm-final .chm-n { font-size: clamp(26px, 4vw, 52px); }
 
 /* États : jamais la couleur seule (cadenas, coche, pastille, bord en pointillé) */
-.chm-verrouille { background: rgba(17, 28, 51, .88); color: var(--ivoire); border-style: dashed; cursor: not-allowed; }
-.chm-attend { background: var(--lave); color: #fff; }
-.chm-jour { background: var(--vanille); color: var(--nuit); border-color: #fff; animation: chm-pouls 1.8s ease-in-out infinite; }
-.chm-ouvert { background: var(--bourbon); color: #fff; box-shadow: 0 0 0 4px rgba(244, 220, 155, .55), 0 0 22px 6px rgba(244, 220, 155, .75); }
-.chm-badge { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ivoire); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.chm-case.chm-verrouille { cursor: not-allowed; outline: 2px dashed rgba(255, 246, 220, .55); outline-offset: -7px; }
+.chm-case.chm-verrouille::before { background: linear-gradient(160deg, rgba(17, 28, 51, .66), rgba(17, 28, 51, .50)); }
+.chm-case.chm-attend::before { background: linear-gradient(160deg, rgba(180, 54, 28, .62), rgba(120, 30, 20, .55)); }
+.chm-case.chm-jour { animation: chm-pouls 1.8s ease-in-out infinite; outline: 3px solid var(--vanille); outline-offset: -4px; }
+.chm-case.chm-jour::before { background: linear-gradient(160deg, rgba(244, 220, 155, .42), rgba(244, 220, 155, .22)); }
+.chm-case.chm-jour .chm-n { color: #fff; }
+.chm-case.chm-ouvert::before { background: transparent; }
+.chm-case.chm-ouvert .chm-n { position: absolute; left: 8px; top: 6px; font-size: 15px; padding: 3px 8px; border-radius: 99px; background: rgba(17, 28, 51, .72); text-shadow: none; }
+.chm-badge { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ivoire); color: var(--nuit); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
 .chm-badge-ok { background: var(--vanille); }
-.chm-puce { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 4px 11px; border-radius: 99px; background: var(--nuit); color: var(--vanille); border: 2px solid var(--vanille); font-size: 13px; font-weight: 800; }
+.chm-puce { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 1; white-space: nowrap; padding: 3px 10px; border-radius: 99px; background: var(--nuit); color: var(--vanille); border: 2px solid var(--vanille); font-size: 12.5px; font-weight: 800; }
 .chm-puce-final { background: var(--lave); color: #fff; border-color: #fff; }
-.chm-final .chm-puce { bottom: calc(100% + 10px); }
-@keyframes chm-pouls { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 220, 155, .9), 0 4px 12px rgba(0, 0, 0, .4); } 50% { box-shadow: 0 0 0 14px rgba(244, 220, 155, 0), 0 4px 12px rgba(0, 0, 0, .4); } }
+@keyframes chm-pouls { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 220, 155, .9), 0 2px 8px rgba(0, 0, 0, .35); } 50% { box-shadow: 0 0 0 10px rgba(244, 220, 155, 0), 0 2px 8px rgba(0, 0, 0, .35); } }
 
 /* Téléphone : le paysage est plus large que l'écran et se fait glisser */
 @media (max-width: 760px) {
-  .chm-scene { width: 980px; }
+  .chm-scene { width: 800px; }
+  .chm-case { background-image: url(/kwelafe/noel/chemin-panorama-1000.webp); }
+  .chm-grille { gap: 5px; padding: 5px; }
   .chm-glisse { display: inline; }
   .chm-defile { scroll-snap-type: x proximity; }
   .chm-barre { align-items: stretch; }

@@ -30,7 +30,7 @@ export const AVANTAGES = [
 ];
 
 /** Prix de l'abonnement, tels qu'affichés sur la boutique. */
-export const PRIX = { mois: "12,90 €", an: "115 €", anParMois: "9,58 €" };
+export const PRIX = { mois: "5,99 €", an: "53,90 €", anParMois: "4,49 €" };
 
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
@@ -38,7 +38,7 @@ export const PHRASE_DECOUVERTE =
 
 /** L'essai de 7 jours, décidé le 29/11/2026. Carte bancaire à l'inscription, accès complet
  *  tout de suite, premier prélèvement au 7e jour. Il ne vaut que pour la formule mensuelle :
- *  sur l'annuelle, un premier prélèvement de 115 € serait une mauvaise surprise. */
+ *  sur l'annuelle, un premier prélèvement de 53,90 € serait une mauvaise surprise. */
 export const ESSAI = {
   jours: 7,
   titre: "Vos 7 premiers jours sont offerts",

@@ -6,67 +6,18 @@ import type { Case } from "@/lib/noel";
 import "./chemin-enchante.css";
 
 /**
- * « Le chemin enchanté de La Réunion » : le calendrier de l'Avent sur un paysage panoramique.
- * 24 étapes réparties sur un chemin lumineux qui part de la case créole et monte vers le volcan.
+ * Le calendrier de l'Avent « paysage » : une image de La Réunion découpée en 24 cases cliquables.
  * Le contenu des cadeaux vient de lib/noel.ts (rien n'est dupliqué ici).
- * Règles : une étape future reste verrouillée, celle du jour et les jours passés s'ouvrent,
+ * Règles : une case future reste verrouillée, celle du jour et les jours passés s'ouvrent,
  * la progression est mémorisée sur l'appareil, le jour vient du serveur (pas de l'horloge du téléphone).
  */
 
 type Abo = { url: string; mois: string; anParMois: string };
 
-// Courbe du chemin, en pourcentages du paysage (16/9). Les ancres suivent les sections d'or :
-// départ au bas de la véranda, large boucle sur la pelouse, montée vers les crêtes, arrivée au volcan.
-const ANCRES: [number, number][] = [
-  [31, 76], [38, 89], [50, 93], [62, 91], [74, 87], [85, 80], [89, 69], [80, 63], [67, 66], [55, 71],
-  [50, 62], [57, 54], [67, 52], [73, 46], [81, 44], [87, 39], [84, 32], [88, 27], [91.5, 21.5],
-];
-
-type Pt = { x: number; y: number };
-
-/** Catmull-Rom : une courbe douce qui passe par toutes les ancres. */
-function courbe(): Pt[] {
-  const P = [ANCRES[0], ...ANCRES, ANCRES[ANCRES.length - 1]];
-  const out: Pt[] = [];
-  for (let i = 1; i < P.length - 2; i++) {
-    for (let t = 0; t < 1; t += 1 / 40) {
-      const t2 = t * t, t3 = t2 * t;
-      const f = (k: 0 | 1) =>
-        0.5 * (2 * P[i][k] + (-P[i - 1][k] + P[i + 1][k]) * t + (2 * P[i - 1][k] - 5 * P[i][k] + 4 * P[i + 1][k] - P[i + 2][k]) * t2 + (-P[i - 1][k] + 3 * P[i][k] - 3 * P[i + 1][k] + P[i + 2][k]) * t3);
-      out.push({ x: f(0), y: f(1) });
-    }
-  }
-  const d = ANCRES[ANCRES.length - 1];
-  out.push({ x: d[0], y: d[1] });
-  return out;
-}
-
-const DENSE = courbe();
-// Longueur cumulée, avec l'aspect 16/9 pour que les distances soient égales à l'œil
-const CUM: number[] = DENSE.reduce<number[]>((acc, p, i) => {
-  if (i === 0) return [0];
-  const a = DENSE[i - 1];
-  acc.push(acc[i - 1] + Math.hypot((p.x - a.x) * 16, (p.y - a.y) * 9));
-  return acc;
-}, []);
-const TOTAL = CUM[CUM.length - 1];
-
-/** Position de l'étape i (0 à 23), à égale distance le long du chemin. */
-const ETAPES: (Pt & { s: number })[] = Array.from({ length: 24 }, (_, i) => {
-  const s = (i / 23) * TOTAL;
-  let k = CUM.findIndex((c) => c >= s);
-  if (k < 0) k = CUM.length - 1;
-  const p = DENSE[k];
-  return { x: p.x, y: p.y, s };
-});
-
-const trace = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ");
-const D_COMPLET = trace(DENSE);
-const dJusquA = (jour: number) => {
-  if (jour <= 0) return "";
-  const s = ETAPES[Math.min(jour, 24) - 1].s;
-  return trace(DENSE.filter((_, i) => CUM[i] <= s));
-};
+// Le paysage est découpé en 24 cases (6 colonnes sur 4 lignes). Chaque case montre son morceau de l'image :
+// elle reste voilée tant qu'elle est fermée, et dévoile son morceau du paysage une fois ouverte.
+const COLS = 6;
+const centreX = (n: number) => (((n - 1) % COLS) + 0.5) / COLS;
 
 const CLE = "kwelafe-noel-ouverts";
 const CLE_ANIM = "kwelafe-noel-anim";
@@ -140,8 +91,7 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
   useEffect(() => {
     const el = refDefile.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
-    const e = ETAPES[Math.max(aujourdhui, 1) - 1];
-    el.scrollLeft = (e.x / 100) * el.scrollWidth - el.clientWidth / 2;
+    el.scrollLeft = centreX(Math.max(aujourdhui, 1)) * el.scrollWidth - el.clientWidth / 2;
   }, [aujourdhui, vueListe]);
 
   // Lucioles : un canvas léger, en pause quand il n'est pas à l'écran
@@ -188,7 +138,7 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
 
   const ouvrirFenetre = (n: number, el: HTMLElement | null) => {
     if (n > aujourdhui) {
-      setInfo(`Le cadeau ${n} s'ouvrira le ${nomJour(n)}. Un peu de patience, le chemin continue.`);
+      setInfo(`Le cadeau ${n} s'ouvrira le ${nomJour(n)}. Un peu de patience, elle arrive vite.`);
       return;
     }
     setInfo("");
@@ -251,11 +201,9 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
       : `Cadeau ${n}, disponible, ouvrir`;
   };
 
-  const e0 = ETAPES[Math.max(aujourdhui, 1) - 1];
-  const dProgres = dJusquA(aujourdhui);
 
   return (
-    <section className="chm" data-anim={anim ? "1" : "0"} aria-label="Le chemin enchanté de La Réunion, calendrier de l'Avent">
+    <section className="chm" data-anim={anim ? "1" : "0"} aria-label="Le calendrier de l'Avent de La Réunion, 24 cases">
       <div className="chm-barre">
         <div className="chm-etat">
           <p className="chm-date">{dateJour}</p>
@@ -279,41 +227,21 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
         <>
           <div className="chm-defile" ref={refDefile} tabIndex={-1}>
             <div className="chm-scene">
-              <img
-                className="chm-img"
-                src="/kwelafe/noel/chemin-panorama.webp"
-                srcSet="/kwelafe/noel/chemin-panorama-1000.webp 1000w, /kwelafe/noel/chemin-panorama.webp 1672w"
-                sizes="(max-width: 760px) 980px, 1180px"
-                width={1672} height={941}
-                alt="Paysage de La Réunion au coucher du soleil : une case créole décorée pour Noël, des flamboyants et des jacarandas en fleurs, les cirques et le volcan au loin."
-              />
-              <div className="chm-ombre" aria-hidden="true" />
-              <svg className="chm-voie" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <path d={D_COMPLET} className="chm-trait" />
-                {dProgres && <path d={dProgres} className="chm-trait-lumiere" />}
-              </svg>
-              <canvas className="chm-lucioles" ref={refToile} aria-hidden="true" />
-
-              <div className="chm-trio" role="img" aria-label="Lina, Noa et Timéo parcourent le chemin" style={{ left: `${e0.x}%`, top: `${e0.y}%` }}>
-                <img src="/kwelafe/heros/heros-lina.webp" alt="" width={40} height={40} />
-                <img src="/kwelafe/heros/heros-noa.webp" alt="" width={40} height={40} />
-                <img src="/kwelafe/heros/heros-timeo.webp" alt="" width={40} height={40} />
-              </div>
-
-              <ol className="chm-etapes">
-                {ETAPES.map((p, i) => {
-                  const n = i + 1, e = etat(n);
+              <ol className="chm-grille" aria-label="24 cadeaux cachés dans un paysage de La Réunion au coucher du soleil : une case créole décorée pour Noël, des flamboyants, les cirques et le volcan">
+                {Array.from({ length: 24 }, (_, i) => i + 1).map((n) => {
+                  const e = etat(n);
                   return (
-                    <li key={n} style={{ left: `${p.x}%`, top: `${p.y}%` }} className={n === 24 ? "chm-final" : undefined}>
-                      {n === aujourdhui && <span className="chm-puce">Aujourd&apos;hui</span>}
-                      {n === 24 && n !== aujourdhui && <span className="chm-puce chm-puce-final">Cadeau final</span>}
+                    <li key={n} className={n === 24 ? "chm-final" : undefined}>
                       <button
                         type="button"
-                        className={"chm-pt chm-" + e}
+                        className={"chm-case chm-" + e}
+                        style={{ ["--col" as any]: (n - 1) % COLS, ["--row" as any]: Math.floor((n - 1) / COLS) }}
                         aria-label={phrase(n)}
                         aria-disabled={e === "verrouille" || undefined}
                         onClick={(ev) => ouvrirFenetre(n, ev.currentTarget)}
                       >
+                        {n === aujourdhui && <span className="chm-puce">Aujourd&apos;hui</span>}
+                        {n === 24 && n !== aujourdhui && <span className="chm-puce chm-puce-final">Cadeau final</span>}
                         <span className="chm-n">{n}</span>
                         {e === "verrouille" && <span className="chm-badge" aria-hidden="true"><Ico n="cadenas" t={13} /></span>}
                         {e === "ouvert" && <span className="chm-badge chm-badge-ok" aria-hidden="true"><Ico n="coche" t={13} /></span>}
@@ -322,9 +250,10 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
                   );
                 })}
               </ol>
+              <canvas className="chm-lucioles" ref={refToile} aria-hidden="true" />
             </div>
           </div>
-          <p className="chm-aide"><span className="chm-glisse">Fais glisser le paysage pour suivre le chemin. </span>Les étapes avec un cadenas s&apos;ouvrent le jour venu.</p>
+          <p className="chm-aide"><span className="chm-glisse">Fais glisser le paysage pour voir toutes les cases. </span>Touche une case pour la découvrir : chaque cadeau ouvert dévoile un morceau du paysage. Les cases avec un cadenas s&apos;ouvrent le jour venu.</p>
         </>
       ) : (
         <ol className="chm-liste">
@@ -354,10 +283,10 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
               <div className="chm-f-corps chm-f-ferme">
                 <DessinCadeau />
                 <h2 id="chm-f-titre">Cadeau numéro {c.jour}</h2>
-                <p>Un petit cadeau t&apos;attend sur le chemin. Touche le bouton pour l&apos;ouvrir.</p>
+                <p>Un petit cadeau t&apos;attend derrière cette case. Touche le bouton pour l&apos;ouvrir.</p>
                 <div className="chm-f-actions">
                   <button type="button" className="btn" data-focus onClick={decouvrir}>Ouvrir le cadeau</button>
-                  <button type="button" className="btn secondaire" onClick={fermer}>Retour au chemin</button>
+                  <button type="button" className="btn secondaire" onClick={fermer}>Retour au calendrier</button>
                 </div>
               </div>
             ) : (
@@ -375,7 +304,7 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
                 )}
                 <div className="chm-f-actions">
                   {c.lien && <Link className={c.jour === 24 ? "btn secondaire" : "btn"} href={c.lien.href} data-focus={c.jour === 24 ? undefined : true}>{c.lien.nom}</Link>}
-                  <button type="button" className="btn secondaire" onClick={fermer} data-focus={c.jour === 24 || !c.lien ? true : undefined}>Retour au chemin</button>
+                  <button type="button" className="btn secondaire" onClick={fermer} data-focus={c.jour === 24 || !c.lien ? true : undefined}>Retour au calendrier</button>
                 </div>
               </div>
             )}
