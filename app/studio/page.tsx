@@ -5,6 +5,8 @@ import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO } from "@/lib/studio";
 import { jeuStudio, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
+import Ico from "@/components/Ico";
+import BoutonReprendre from "@/components/studio/BoutonReprendre";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé Studio · Les jeux péi" };
@@ -30,8 +32,17 @@ export default async function AccueilStudio() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/studio/logo.png" alt="" width={40} height={40} />
         <b>Kwélafé Studio</b>
-        <Link href="/studio/reglages" className="arcade-reglages" aria-label="Réglages">⚙️ Réglages</Link>
+        <Link href="/studio/reglages" className="arcade-reglages" aria-label="Réglages"><Ico n="reglages" t={20} /> Réglages</Link>
       </div>
+
+      {session && acces && (
+        <nav className="sp-nav" aria-label="Mon espace">
+          <Link href="/studio/profil"><Ico n="compte" t={22} /> Mon profil</Link>
+          <Link href="/studio/carnet"><Ico n="carte" t={22} /> Mon carnet de l'île</Link>
+          <Link href="/studio/badges"><Ico n="trophee" t={22} /> Mes badges</Link>
+        </nav>
+      )}
+      {session && acces && <BoutonReprendre />}
 
       <div className="vedettes" aria-label="À la une">
         {vedettes.map((j) => (
