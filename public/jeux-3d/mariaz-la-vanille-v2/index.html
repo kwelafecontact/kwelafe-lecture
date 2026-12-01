@@ -148,40 +148,9 @@
   .fait { text-align:left; font-size:14px; padding:8px 10px; margin:6px 0; border-radius:12px; background:rgba(122,78,36,.10); }
   .fait.cache { color:rgba(58,36,16,.35); }
   .defi { margin-top:14px; padding:8px 16px; border-radius:14px; background:rgba(10,30,10,.6); font-weight:700; font-size:clamp(14px, 3.4vw, 17px); }
-  .prepa { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 480px); max-height:88vh; overflow-y:auto; padding:16px 18px 18px; border-radius:22px; background:rgba(26,16,6,.9); border:2px solid #c8a050; box-shadow:0 0 22px rgba(200,160,80,.35); text-align:center; z-index:12; opacity:0; pointer-events:none; transition:opacity .25s; }
-  .prepa.on { opacity:1; pointer-events:auto; }
-  .prepa.juste { animation:juste .35s; } .prepa.faux { animation:faux .35s; }
   @keyframes juste { 40% { box-shadow:0 0 34px #9be06a; } } @keyframes faux { 25% { transform:translate(calc(-50% - 8px),-50%); } 75% { transform:translate(calc(-50% + 8px),-50%); } }
-  .prepa .etape { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#d8c08a; }
-  .prepa .but { font-size:19px; font-weight:800; margin:2px 0 8px; color:#fff6dc; }
-  .prepa .regles { list-style:none; padding:0; margin:8px 0 12px; text-align:left; font-size:14px; font-weight:600; line-height:1.4; }
-  .prepa .regles li { background:rgba(255,255,255,.07); border-radius:10px; padding:6px 10px; margin:5px 0; } .prepa .regles b { color:#ffe27a; }
-  .prepa .etat { min-height:26px; margin:8px 0; padding:6px 10px; border-radius:12px; font-weight:800; font-size:17px; background:rgba(255,255,255,.08); transition:background .2s; }
-  .prepa .etat.bien { background:rgba(80,170,60,.55); } .prepa .etat.mal { background:rgba(210,50,30,.7); animation:clignote .5s infinite alternate; } .prepa .etat.froid { background:rgba(50,110,210,.6); }
   @keyframes clignote { to { filter:brightness(1.35); } }
-  .prepa .btn { font-family:"Baloo 2", system-ui, sans-serif; font-weight:800; letter-spacing:0; }
-  .prepa .btn.gros { font-size:21px; padding:16px 26px; width:100%; max-width:360px; } .prepa .btn.gros.dehors { background:linear-gradient(#8fd0ff, #3a8ad8); color:#06223a; }
-  .prepa .thermo2 { display:flex; align-items:center; gap:8px; } .prepa .thermo2 .barre { flex:1; } .prepa .lb { font-size:12px; font-weight:800; width:46px; } .prepa .lb.froid { color:#8ac8ff; } .prepa .lb.chaud { color:#ff9a7a; }
-  .prepa .zone.vert { background:rgba(110,220,90,.35); border-color:#b8ff9a; box-shadow:0 0 12px #9be06a; }
-  .prepa .deg { font-family:"Bangers", sans-serif; font-size:24px; margin:-4px 0 6px; }
-  .prepa .suivi { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:12px; font-weight:700; } .prepa .suivi .minuteur { flex:1; margin:0; } .prepa .suivi .minuteur i { background:#7ad860; transition:width .2s; }
-  .prepa .compte { font-weight:800; color:#d8c08a; }
-  .prepa .regleTri { position:relative; height:54px; margin:22px 6px 6px; border-radius:8px; background:rgba(255,255,255,.1); }
-  .prepa .graduations b { position:absolute; top:-20px; transform:translateX(-50%); font-size:12px; color:#d8c08a; }
-  .prepa .seuil { position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1px; background:#ff6a4a; }
-  .prepa .regleTri .gousseBarre { top:18px; }
-  .prepa .caisse { flex:1; min-width:94px; padding:10px 8px; font-size:16px; } .prepa .caisse.c0 { background:linear-gradient(#ffd2b8, #e88a5a); } .prepa .caisse.c1 { background:linear-gradient(#fff0b0, #e8c040); } .prepa .caisse.c2 { background:linear-gradient(#c8f0b0, #6ab84a); }
-  .prepa .etoilesP { font-size:46px; color:#ffd24a; letter-spacing:6px; text-shadow:0 3px 0 #8a5a00; } .prepa .etoilesP .vide { color:rgba(255,255,255,.18); text-shadow:none; }
-  .prepa .gainP { font-weight:800; color:#ffe27a; margin-top:4px; }
   /* l'atelier d'Edmond : un procédé de fabrication au changement de jour (les animations ignorent « réduire les animations », comme le reste du jeu) */
-  .prepa .fabScene { margin:6px auto 4px; max-width:340px; border-radius:16px; background:linear-gradient(#3a2a14, #24170a); border:1px solid rgba(200,160,80,.35); overflow:hidden; }
-  .prepa .fabScene svg { display:block; width:100%; height:auto; max-height:34vh; }
-  .prepa .fabTxt { font-size:17px; font-weight:700; line-height:1.35; margin:8px 4px 10px; color:#fff6dc; min-height:46px; }
-  .prepa .fabFin { font-size:15px; font-weight:600; line-height:1.4; margin:6px 4px 8px; color:#f3e6c2; text-align:left; background:rgba(255,255,255,.07); border-radius:12px; padding:8px 12px; }
-  .prepa .fabAlbum { font-size:13px; font-weight:700; color:#d8c08a; margin-top:6px; }
-  .prepa .fabPas { margin-top:12px; } .prepa .fabPas .btn { font-size:14px; padding:8px 18px; opacity:.85; }
-  .prepa .fabPts { display:flex; justify-content:center; gap:7px; margin-top:10px; } .prepa .fabPts i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.2); } .prepa .fabPts i.on { background:#ffd24a; box-shadow:0 0 8px #ffd24a; }
-  .prepa .btn.fait { opacity:.55; pointer-events:none; filter:saturate(.5); }
   .fabScene .go .podFerme { animation:fFondre .2s .75s forwards; } .fabScene .podOuvert { opacity:0; } .fabScene .go .podOuvert { animation:fApparait .3s .7s forwards; }
   .fabScene .podOuvert.vu { opacity:1; }
   .fabScene .go .couteau { animation:fCoupe 1s ease-in-out forwards; } .fabScene .go .couteauP { animation:fRacle 1.3s ease-in-out forwards; }
@@ -227,24 +196,6 @@
   .dTri .dRegle b { position:absolute; top:-18px; transform:translateX(-50%); font-size:12px; color:#ff9a7a; } .dTri .dRegle b::after { content:""; position:absolute; left:50%; top:16px; width:2px; height:34px; background:#ff6a4a; }
   .dTri .dGousse { position:absolute; left:0; top:8px; height:14px; border-radius:7px 40% 40% 7px; background:linear-gradient(#9a6a34, #4a2a10); animation:dGousse 3s ease-in-out infinite; }
   @keyframes dGousse { 0%, 100% { width:52%; } 50% { width:82%; } }
-  .prepa .t { font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:28px; color:#ffe27a; }
-  .prepa .p { font-size:15px; font-weight:600; margin:4px 0 10px; }
-  .prepa .barre { position:relative; height:28px; margin:10px 0 14px; border-radius:14px; }
-  .prepa .thermo { background:linear-gradient(90deg, #3a7ad8, #6ad0e8 25%, #f0d040 50%, #f06a20 75%, #d81a10); }
-  .prepa .zone { position:absolute; top:-4px; bottom:-4px; border:3px solid #fff; border-radius:8px; box-shadow:0 0 12px #fff; }
-  .prepa .aiguille { position:absolute; top:-9px; bottom:-9px; width:6px; margin-left:-3px; border-radius:3px; background:#fff; box-shadow:0 0 8px #000; }
-  .prepa .btn { pointer-events:auto; }
-  .prepa .btn.tape { animation:saute .2s; }
-  .prepa .minuteur { height:6px; margin-top:12px; border-radius:3px; background:rgba(255,255,255,.15); overflow:hidden; } .prepa .minuteur i { display:block; height:100%; width:100%; background:#ffd24a; }
-  .prepa .ciel { padding:12px; border-radius:14px; font-weight:800; font-size:19px; margin-bottom:8px; transition:background .3s; }
-  .prepa .ciel.soleil { background:linear-gradient(#ffd86a, #f0a030); color:#5a2a00; } .prepa .ciel.nuage { background:linear-gradient(#a8b4c0, #6a7884); } .prepa .ciel.pluie { background:linear-gradient(#5a6a80, #2a3444); }
-  .prepa .claies { margin:6px auto 12px; padding:8px; width:70%; border-radius:10px; font-weight:800; border:3px dashed #8a6a3a; }
-  .prepa .claies.dehors { background:#6a4a20; } .prepa .claies.dedans { background:rgba(255,255,255,.08); opacity:.8; }
-  .prepa .gousseTri { position:relative; height:34px; margin:8px 4px; border-radius:8px; background-color:rgba(255,255,255,.1); background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 1px, transparent 1px calc(100% / 23)); }
-  .prepa .regle14 { position:absolute; left:calc(14 / 23 * 100%); top:-4px; bottom:-4px; width:3px; background:#ff6a4a; }
-  .prepa .gousseBarre { position:absolute; left:0; top:8px; height:18px; border-radius:9px 40% 40% 9px; background:linear-gradient(#9a6a34, #4a2a10); border:1px solid #c89a5a; box-shadow:0 0 10px rgba(255,210,120,.35), inset 0 2px 2px rgba(255,255,255,.3); transition:width .15s; }
-  .prepa .cm { font-family:"Bangers", sans-serif; font-size:26px; color:#fff1c8; }
-  .prepa .choix { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px; } .prepa .choix .btn small { font-size:12px; font-weight:700; }
 
   /* ---- disposition en jeu : tout tient dans une bande fine en haut, la légende et les bonus en bas ---- */
   .hud { top:max(76px, calc(env(safe-area-inset-top) + 62px)) !important; padding:0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right)); align-items:flex-start; }
@@ -286,7 +237,6 @@
   <button class="bbtn zone-interactive vide" id="bRalenti" aria-label="Ombre fraîche"><img src="icones/feuille.webp" alt=""><span class="nb" id="nRalenti">0</span></button>
   <button class="bbtn zone-interactive vide" id="bFrenesie" aria-label="Points doublés"><img src="icones/gousses.webp" alt=""><span class="nb" id="nFrenesie">0</span></button>
 </div>
-<div class="prepa zone-interactive" id="prepa"></div>
 
 <div class="ecran" id="menu">
   <img class="titreFleur" src="icones/fleur.webp" alt=""><div class="titre">M.Edmond Albius</div>
@@ -777,7 +727,6 @@ let vent = 0, ventCible = 0, prochainVent = 5;
 function rafale() {
   ventCible = rnd(0.65, 1); setTimeout(() => { ventCible = 0; }, rnd(2400, 3600));
   jouer('vent', 0.55, rnd(0.9, 1.1));
-  if (fx && etat === 'jeu') fx.joue('feuilles', { x: innerWidth * 0.15, y: innerHeight * 0.3, intensite: 0.45 });
 }
 const fx = window.KwFX ? KwFX.init({
   theme: 'flore', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'mariaz-la-vanille-2',
@@ -867,126 +816,15 @@ function finDeNiveau() {
   setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); recolterVanille(); }), 4500);
 }
 // Plus de mini-jeux : à midi, la récolte verte du jour est préparée toute seule et devient de la vanille noire.
-let prepa = null;   // état de l'atelier d'Edmond (la vanilleraie est en pause pendant qu'il s'affiche)
 function recolterVanille() {
   if (vertJour <= 0) { bandeau('Accalmie… pas de vanille verte à préparer aujourd\'hui', 2.6); return; }
   const gain = vertJour * (1 + save.amelio.malle * 0.1) / 4.6;   // 4,2 à 5 kg de vert pour 1 kg de noire
   noireGagnee += gain; vertJour = 0; voler('noire', gain, innerWidth / 2, innerHeight * 0.46); son.eau();
   bandeau(`Récolte préparée : +${gain.toFixed(1)} g de vanille noire`, 2.4);
 }
-// ---------------------------------------------------------------- l'atelier d'Edmond
-// À chaque changement de jour, une fenêtre montre un procédé de fabrication (ouvrir une gousse, huile, extrait, sucre, poudre, rhum arrangé).
-// Trois gestes à faire du doigt, une petite scène animée par geste, puis une recette de plus dans le carnet.
-const FAB_CHEMIN = 'M62,98 C104,90 150,104 196,97 S262,92 270,99';
-const FAB_GRAINES = Array.from({ length: 24 }, (_, i) => [Math.cos(i * 2.4) * (3 + (i % 5) * 2.4) * 1.5, -Math.abs(Math.sin(i * 2.4)) * (2 + (i % 4) * 2) - 1]);
-const svgFab = c => `<svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${c}</svg>`;
-const FAB_PLANCHE = '<rect x="14" y="106" width="292" height="32" rx="9" fill="#8a5a2c"/><rect x="14" y="106" width="292" height="8" rx="4" fill="#b07a42"/>';
-const fabGousse = () => `<path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="13" stroke-linecap="round"/><path d="${FAB_CHEMIN}" fill="none" stroke="#6a4726" stroke-width="2.5" stroke-linecap="round" transform="translate(0,-3)" opacity=".8"/>`;
-const fabOuverte = () => `<path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="6" stroke-linecap="round" transform="translate(0,-5)"/><path d="${FAB_CHEMIN}" fill="none" stroke="#2a160a" stroke-width="6" stroke-linecap="round" transform="translate(0,5)"/><path d="${FAB_CHEMIN}" fill="none" stroke="#eadfbf" stroke-width="5"/>`
-  + Array.from({ length: 26 }, (_, i) => { const x = 72 + i * 7.4; return `<circle cx="${x.toFixed(1)}" cy="${(97 + 2.5 * Math.sin((x - 62) / 30) + (i % 2 ? 1 : -1) * 0.9).toFixed(1)}" r="1.5" fill="#150a04"/>`; }).join('');
-const fabCouteau = () => `<g class="couteau"><g transform="translate(56,0)"><path d="M-5,64 L5,64 L5,98 L0,108 L-5,98Z" fill="#d6dde3" stroke="#8d98a1"/><rect x="-6" y="40" width="12" height="26" rx="4" fill="#5a3a1c"/></g></g>`;
-const fabRacloir = () => `<g class="couteauP"><g transform="translate(60,0)"><rect x="0" y="78" width="14" height="11" rx="4" fill="#5a3a1c"/><rect x="12" y="80" width="52" height="6" rx="2" fill="#d6dde3" stroke="#8d98a1"/></g></g>`;
-function fabBocal(o) {   // o : liq (couleur), monte, pods (0 à 2), fine (gousse vidée), chute, verse, couvercle, badge
-  const J = 'M112,34 h96 v8 q8,6 8,18 v62 q0,14 -14,14 h-84 q-14,0 -14,-14 v-62 q0,-12 8,-18z', col = o.fine ? '#7a5530' : '#2a160a', ep = o.fine ? 5 : 7;
-  let s = '';
-  if (o.liq) s += `<rect class="liq${o.monte ? ' monte' : ''}" x="110" y="64" width="100" height="68" rx="10" fill="${o.liq}" opacity=".8"/>`;
-  if (o.pods) s += `<g class="${o.chute ? 'chute' : ''}"><path d="M120,112 C140,104 170,120 202,108" fill="none" stroke="${col}" stroke-width="${ep}" stroke-linecap="round"/>${o.pods > 1 ? `<path d="M122,124 C146,116 172,128 200,120" fill="none" stroke="${col}" stroke-width="${ep}" stroke-linecap="round"/>` : ''}</g>`;
-  s += `<path d="${J}" fill="rgba(255,255,255,.10)" stroke="#dff0ff" stroke-width="3"/><path d="M120,72 v46" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>`;
-  if (o.verse) s += `<rect class="filet" x="168.5" y="38" width="3.5" height="70" fill="${o.liq}"/><g class="verseur"><g transform="translate(170,36) rotate(-125)"><rect x="-5" y="0" width="10" height="10" rx="3" fill="#6a8a58"/><rect x="-12" y="10" width="24" height="40" rx="7" fill="#6a8a58"/><rect x="-8" y="20" width="16" height="22" rx="3" fill="${o.liq}" opacity=".9"/></g></g>`;
-  if (o.couvercle) s += `<g class="couvercle"><rect x="104" y="24" width="112" height="14" rx="6" fill="#c8a050" stroke="#8a6a28"/></g>`;
-  if (o.badge) s += `<g class="badge"><rect x="70" y="0" width="180" height="22" rx="11" fill="rgba(0,0,0,.5)"/><text x="160" y="16" text-anchor="middle" font-size="14" font-weight="800" fill="#ffe27a" font-family="Baloo 2, sans-serif">${o.badge}</text></g>`;
-  return s;
-}
-const FAB_HUILE = '#f0c030', FAB_RHUM = '#c47a28', FAB_SUCRE = '#f4efe2';
-const FAB_SCENES = {
-  pose: () => FAB_PLANCHE + `<g class="chute">${fabGousse()}</g>`,
-  fend: () => FAB_PLANCHE + `<g class="podFerme">${fabGousse()}</g><g class="podOuvert">${fabOuverte()}</g>${fabCouteau()}`,
-  gratte: () => FAB_PLANCHE + `<g class="podOuvert vu">${fabOuverte()}</g><g class="tas" transform="translate(238,124)">${FAB_GRAINES.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="#150a04"/>`).join('')}</g>${fabRacloir()}`,
-  remplis: o => fabBocal({ liq: o.col, monte: true, pods: o.pods || 2, chute: true, verse: true }),
-  ferme: o => fabBocal({ liq: o.col, pods: o.pods || 2, fine: o.fine, couvercle: true, badge: o.badge }),
-  sucrepot: () => fabBocal({ liq: FAB_SUCRE, pods: 1, fine: true, chute: true }),
-  seche: () => `<g class="soleil"><g transform="translate(262,34)"><g class="rayons">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(Math.cos(a) * 22).toFixed(1)}" y1="${(Math.sin(a) * 22).toFixed(1)}" x2="${(Math.cos(a) * 31).toFixed(1)}" y2="${(Math.sin(a) * 31).toFixed(1)}" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle class="coeur" r="16" fill="#ffd24a"/></g></g>`
-    + `<rect x="40" y="128" width="190" height="7" rx="3" fill="#b07a42"/>` + [0, 1, 2].map(i => `<path class="podSeche" d="M52,${88 + i * 12} C96,${82 + i * 12} 168,${92 + i * 12} 220,${86 + i * 12}" stroke="#8a6238" stroke-width="9" fill="none" stroke-linecap="round"/>`).join(''),
-  broie: () => `<path d="M92,88 h136 q0,50 -68,50 q-68,0 -68,-50z" fill="#7b6a58" stroke="#4a3b2c" stroke-width="3"/><ellipse cx="160" cy="88" rx="68" ry="8" fill="#3a2e22"/>`
-    + [[130, 90], [150, 94], [172, 91], [190, 95], [160, 98]].map(([x, y]) => `<rect class="morceau" x="${x - 9}" y="${y - 3}" width="18" height="6" rx="3" fill="#2a160a" transform="rotate(${(x % 4) * 12 - 18} ${x} ${y})"/>`).join('')
-    + `<ellipse class="poudre" cx="160" cy="92" rx="46" ry="9" fill="#6b4a2a"/><g class="pilon"><rect x="152" y="-10" width="16" height="70" rx="8" fill="#c9a36a" stroke="#8a6a38"/><circle cx="160" cy="60" r="11" fill="#c9a36a" stroke="#8a6a38"/></g>`,
-  tamise: () => `<path d="M100,110 h120 q0,26 -60,26 q-60,0 -60,-26z" fill="#d8c8a8" stroke="#8a7a58" stroke-width="3"/><ellipse class="poudre" cx="160" cy="112" rx="38" ry="9" fill="#6b4a2a"/>`
-    + Array.from({ length: 9 }, (_, i) => `<circle class="grain" cx="${126 + i * 8.5}" cy="64" r="1.8" fill="#6b4a2a" style="animation-delay:${(i * 0.13).toFixed(2)}s"/>`).join('')
-    + `<g class="tamis"><ellipse cx="160" cy="58" rx="62" ry="12" fill="rgba(255,255,255,.14)" stroke="#c8a050" stroke-width="5"/><path d="M110,58 h100 M126,50 v16 M146,47 v22 M166,47 v22 M186,50 v16" stroke="rgba(200,160,80,.7)" stroke-width="1.5" fill="none"/></g>`,
-};
-const FAB = [
-  { id: 'graines', titre: 'Ouvrir une gousse', ic: '🔪', etapes: [
-      { k: 'pose', txt: 'Pose la gousse bien à plat sur la planche.', btn: '👆 Poser la gousse' },
-      { k: 'fend', txt: 'Fends-la dans la longueur, avec la pointe du couteau.', btn: '🔪 Fendre la gousse' },
-      { k: 'gratte', txt: 'Gratte l’intérieur avec le dos du couteau : voici les graines !', btn: '🥄 Gratter les graines' } ],
-    fin: 'Les petites graines noires sont un concentré de parfum, pour les crèmes, les glaces et les gâteaux. Une recette qui demande « une gousse » compte les graines d’une gousse entière. Garde la gousse vidée : elle peut encore parfumer du sucre ou du rhum.' },
-  { id: 'huile', titre: 'L’huile de vanille', ic: '🫙', etapes: [
-      { k: 'fend', txt: 'Fends deux gousses dans la longueur.', btn: '🔪 Fendre les gousses' },
-      { k: 'remplis', o: { col: FAB_HUILE }, txt: 'Glisse-les dans un bocal propre et couvre-les d’une huile neutre.', btn: '🫗 Verser l’huile' },
-      { k: 'ferme', o: { col: FAB_HUILE, badge: '⏳ quelques semaines' }, txt: 'Ferme le bocal. Garde-le au frais, à l’abri de la lumière.', btn: '🔒 Fermer le bocal' } ],
-    fin: 'Secoue doucement le bocal de temps en temps : l’huile prend peu à peu le parfum de la vanille. Quelques gouttes suffisent pour parfumer une pâte à gâteau.' },
-  { id: 'extrait', titre: 'L’extrait de vanille', ic: '🧪', etapes: [
-      { k: 'fend', txt: 'Fends quelques gousses dans la longueur.', btn: '🔪 Fendre les gousses' },
-      { k: 'remplis', o: { col: FAB_RHUM }, txt: 'Mets-les dans un bocal et couvre-les d’alcool à 40°, du rhum par exemple.', btn: '🫗 Verser l’alcool' },
-      { k: 'ferme', o: { col: FAB_RHUM, badge: '⏳ 2 à 3 mois' }, txt: 'Ferme et laisse macérer au frais, à l’abri de la lumière.', btn: '🔒 Fermer le bocal' } ],
-    fin: 'On le secoue de temps en temps. Pas de sucre dans le bocal, car il pourrait faire fermenter le mélange. L’extrait est préparé avec de l’alcool : il est réservé aux grands.' },
-  { id: 'sucre', titre: 'Le sucre vanillé', ic: '🍚', etapes: [
-      { k: 'gratte', txt: 'Gratte d’abord les graines de ta gousse. Garde-les pour une crème.', btn: '🥄 Gratter les graines' },
-      { k: 'sucrepot', txt: 'Enfouis la gousse vidée dans un pot de sucre.', btn: '👆 Enfouir la gousse' },
-      { k: 'ferme', o: { col: FAB_SUCRE, pods: 1, fine: true, badge: '⏳ environ 2 semaines' }, txt: 'Ferme bien le pot et attends : le sucre se parfume tout seul.', btn: '🔒 Fermer le pot' } ],
-    fin: 'Ce sucre parfumé remplace le sucre ordinaire dans les gâteaux et les crèmes. On peut remettre du sucre dans le pot quand il baisse : la gousse parfume encore.' },
-  { id: 'poudre', titre: 'La poudre de vanille', ic: '✨', etapes: [
-      { k: 'seche', txt: 'Laisse sécher les gousses vidées, à l’air sec.', btn: '☀ Les mettre à sécher' },
-      { k: 'broie', txt: 'Coupe-les en morceaux et broie-les dans un mortier.', btn: '🔨 Broyer' },
-      { k: 'tamise', txt: 'Tamise pour garder une poudre bien fine.', btn: '🤲 Tamiser' } ],
-    fin: 'Dans le commerce, la poudre est souvent faite de gousses déjà vidées de leurs graines, parfois mélangée à du sucre. La poudre d’une gousse entière, avec ses graines, est la plus parfumée.' },
-  { id: 'rhum', titre: 'Le rhum arrangé à la vanille', ic: '🍹', etapes: [
-      { k: 'fend', txt: 'Fends une gousse dans la longueur.', btn: '🔪 Fendre la gousse' },
-      { k: 'remplis', o: { col: FAB_RHUM, pods: 1 }, txt: 'Glisse-la dans une bouteille de rhum.', btn: '🫗 Verser le rhum' },
-      { k: 'ferme', o: { col: FAB_RHUM, pods: 1, badge: '⏳ plusieurs semaines' }, txt: 'Bouche la bouteille et laisse reposer, au frais et à l’abri de la lumière.', btn: '🔒 Boucher' } ],
-    fin: 'Le rhum arrangé est une tradition de La Réunion : le rhum prend le goût de la vanille en reposant. À déguster avec modération, et seulement par les grands.' },
-];
-const FAB_SONS = { pose: ['cueille', 0.5, 0.9], fend: ['coupe', 0.7, 1], gratte: ['cueille', 0.5, 1.3], remplis: ['eau', 0.7, 1], ferme: ['ouvre', 0.6, 0.8], sucrepot: ['cueille', 0.5, 0.9], seche: ['vent', 0.5, 1], broie: ['coupe', 0.5, 0.7], tamise: ['cueille', 0.4, 1.5] };
-let fabVue = false;
-function lancerFabrique() {
-  const z = $('prepa'), libre = FAB.findIndex(r => !save.recettes.includes(r.id)), R = FAB[libre >= 0 ? libre : (niveau - 1) % FAB.length];
-  const jeton = {}; prepa = { fab: true, intro: true, jeton }; let i = 0;
-  const vivant = () => prepa && prepa.jeton === jeton;
-  const sortir = () => { z.classList.remove('on'); prepa = null; phaseT = Math.max(phaseT, 5); };
-  const etape = () => {
-    const E = R.etapes[i], n = R.etapes.length; let fait = false;
-    z.innerHTML = `<div class="etape">Atelier d’Edmond · fin du jour ${niveau}</div><div class="t">${R.ic} ${R.titre}</div>
-      <div class="fabScene" id="fScene">${svgFab(FAB_SCENES[E.k](E.o || {}))}</div>
-      <div class="fabTxt">${E.txt}</div>
-      <button class="btn gros zone-interactive" id="fGo">${E.btn}</button>
-      <div class="fabPts">${R.etapes.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="fabPas"><button class="btn mini btn2 zone-interactive" id="fPasse">Passer ›</button></div>`;
-    $('fGo').onpointerdown = e => {
-      e.preventDefault(); e.stopPropagation(); if (fait || !vivant()) return; fait = true; $('fGo').classList.add('fait');
-      $('fScene').firstElementChild.classList.add('go');
-      const S = FAB_SONS[E.k]; jouer(S[0], S[1], S[2]);
-      if (E.k === 'broie' || E.k === 'tamise') { setTimeout(() => vivant() && jouer(S[0], S[1], S[2] * 1.1), 450); setTimeout(() => vivant() && jouer(S[0], S[1], S[2] * 0.9), 900); }
-      if (E.k === 'remplis') setTimeout(() => vivant() && jouer('aspire', 0.25, 1.6), 1000);
-      if (fx) fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.4, intensite: 0.35 });
-      setTimeout(apresPause(() => { if (!vivant()) return; i++; if (i >= n) fin(); else etape(); }), E.k === 'remplis' || E.k === 'ferme' || E.k === 'broie' || E.k === 'tamise' ? 2300 : 1900);
-    };
-    $('fPasse').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (vivant()) sortir(); };
-  };
-  const fin = () => {
-    const neuf = !save.recettes.includes(R.id); if (neuf) save.recettes.push(R.id);
-    score += 25; majScore(); sauver(); compter('atelier');
-    z.innerHTML = `<div class="etape">Atelier d’Edmond</div><div class="t">${R.ic} ${R.titre}</div><div class="etoilesP">★★★</div>
-      <div class="but">${neuf ? 'Une recette de plus dans ton carnet !' : 'Beau travail, Edmond serait fier !'}</div>
-      <div class="fabFin">${R.fin}</div><div class="gainP">+25 points</div><div class="fabAlbum">📒 Une carte « ${R.titre} » t’attend dans ton album péi.</div>
-      <div class="fabPas"><button class="btn zone-interactive" id="fOk">Continuer</button></div>`;
-    $('fOk').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (vivant()) sortir(); };
-    son.bonus(); if (fx) { fx.joue('poussiereOr', { x: innerWidth / 2, y: innerHeight * 0.4, intensite: 0.8 }); fx.evenement('bonne', { x: innerWidth / 2, y: innerHeight * 0.4, points: 25, couleur: '#c8a050' }); }
-  };
-  etape(); z.classList.add('on'); son.ouvre();
-}
 function demarrer(m) {
   audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
-  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; affExc = 0; excPartie = 0; bilan = { n: 0, grandes: 0, moyennes: 0, petites: 0, exc: 0, pts: 0, poids: 0 }; $('pExc').style.display = calme() ? 'none' : ''; reinitMeteo(); stats = {}; prepa = null; $('prepa').classList.remove('on');
+  phase = 'actif'; phaseT = 0; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; affExc = 0; excPartie = 0; bilan = { n: 0, grandes: 0, moyennes: 0, petites: 0, exc: 0, pts: 0, poids: 0 }; $('pExc').style.display = calme() ? 'none' : ''; reinitMeteo(); stats = {};
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
@@ -997,7 +835,7 @@ function demarrer(m) {
 function finPartie() {
   if (etat !== 'jeu') return;
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: maries, precieux: precieuxPartie, multi: 0 }); }
-  if (enPause) pause(false); $('btnPause').style.display = 'none'; prepa = null; $('prepa').classList.remove('on'); etat = 'fin'; musique('musique-calme'); $('btnFin').style.display = 'none'; $('faitBulle').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on');
+  if (enPause) pause(false); $('btnPause').style.display = 'none'; etat = 'fin'; musique('musique-calme'); $('btnFin').style.display = 'none'; $('faitBulle').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on');
   if (vertJour > 0) { noireGagnee += vertJour * (1 + save.amelio.malle * 0.1) / 4.6 * 0.85; vertJour = 0; }
   const gain = Math.round(noireGagnee); save.noire += gain;
   const nouveau = !calme() && score > record && score > 0;
@@ -1086,7 +924,7 @@ function lancerPrecieux() {
   letchisPrecieux.push({ lp, x0: x, t: 0, vivant: true, vy: rnd(1.1, 1.5) });
 }
 function majPrecieux(dt) {
-  if (etat === 'jeu' && phase === 'actif' && !prepa) {
+  if (etat === 'jeu' && phase === 'actif') {
     prochainPrecieux -= dt;
     if (prochainPrecieux <= 0 && precieuxPartie + letchisPrecieux.length < 5) { lancerPrecieux(); prochainPrecieux = rnd(28, 45); }
   }
@@ -1143,10 +981,11 @@ const ZONE_PAP = { x: 0.42, y: 0.36 };
 function cibleVol() { return [(Math.random() * 2 - 1) * ZONE_PAP.x * viewW, (Math.random() * 2 - 1) * ZONE_PAP.y * viewH, rnd(0.3, 1.8)]; }
 try {
   if (fx && typeof fx.insectes3d === 'function' && window.KwFX_INSECTES3D) {
-    insectes = fx.insectes3d({ THREE, scene, qualite: PETIT ? 1 : 'auto', echelle: 0.15, ombres: false, sol: () => -50 });
+    insectes = fx.insectes3d({ THREE, scene, qualite: PETIT ? 1 : 'auto', echelle: 0.1, ombres: false, sol: () => -50 });
     const vars = ['monarque', 'citron', 'morpho', 'belle', 'paon'], nb3 = PETIT ? 3 : 5;
     for (let i = 0; i < nb3; i++) {
       const p = insectes.creer('papillon', { variante: vars[i % vars.length], sexe: 'm', graine: i + 3, autonome: false, position: cibleVol() });
+      p.esp = Object.assign({}, p.esp, { fAile: 3.4 });   // battements d'ailes plus lents (copie propre à ce papillon)
       p.aller(cibleVol()); papillons.push(p);
     }
   }
@@ -1204,8 +1043,6 @@ let ambiance = 0;
 function boucle() {
   let dt = Math.min(horloge.getDelta(), 0.05);
   if (enPause) { composer.render(); requestAnimationFrame(boucle); return; }
-  // pendant l'atelier d'Edmond, la vanilleraie est en pause
-  if (etat === 'jeu' && prepa) { composer.render(); requestAnimationFrame(boucle); return; }
   if (arret > 0) { arret -= dt; dt *= 0.05; }   // arrêt sur image demandé par KwFX
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
   majPrecieux(dt); majMeteo(dt);
@@ -1219,8 +1056,7 @@ function boucle() {
       if (niveau >= (calme() ? 3 : 2)) { prochaineTache -= dt; if (prochaineTache <= 0) { lancerTache(); prochaineTache = calme() ? 16 + rnd(0, 6) : Math.max(4, 11 - niveau) + rnd(0, 4); } }
       if (phaseT > dureePhase()) finDeNiveau();
     } else if (phase === 'accalmie') {
-      if (phaseT > 4.6 && !prepa && !fabVue) { fabVue = true; lancerFabrique(); }
-      else if (phaseT > 4.6 && !prepa) { fabVue = false; phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
+      if (phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
     }
   } else if (etat === 'menu') { lumiereMatin(0.55); ambiance -= dt; if (ambiance <= 0 && grappes.length) { ambiance = 1.4; if (fleurs.length < 4) { const l = grappes.filter(g => !g.fleur); if (l.length) creerFleur(l[Math.floor(Math.random() * l.length)], 3.5); } } }
   for (let i = fleurs.length - 1; i >= 0; i--) {
@@ -1271,7 +1107,6 @@ function boucle() {
   vent += (ventCible - vent) * Math.min(1, dt * 1.6);
   for (const l of lianes) { l.uVent.value = vent * (0.75 + 0.35 * Math.sin(tps * 2.4 + l.ph)) + 0.08 * Math.sin(tps * 0.7 + l.ph); }
   for (const gr of grappes) { const l = lianes[gr.tut]; if (!l) continue; gr.g.position.x = gr.pos.x + l.uVent.value * gr.hV * gr.hV * 0.07 * l.m.scale.x; gr.g.rotation.z = vent * 0.03 * Math.sin(tps * 2.8 + gr.pos.x * 1.7); }
-  if (vent > 0.2 && Math.random() < dt * 25 * vent) grain(new THREE.Vector3(-viewW * 0.55, rnd(-viewH / 2, viewH / 2), rnd(-1, 1)), [0.9, 0.95, 0.7], 1, 0.4, 22);
   for (const g of gousses) { const u = g.obj.material.userData; if (!u.uSerin) continue;
     if (g.etat === 'verte') { u.uClair.value = Math.min(1, g.t / g.mur) * 0.22; u.uSerin.value = Math.max(0, (g.t - g.mur + 1.5) / 1.5) * 0.35; }   // la gousse s'éclaircit, la pointe commence à jaunir
     else if (g.etat === 'serin') { u.uClair.value = 0.25; u.uSerin.value = Math.min(1, 0.4 + g.t / 1.2) * (0.94 + 0.06 * Math.sin(g.t * 8)); }
@@ -1292,7 +1127,7 @@ function majAtelier() {
   $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.noire < prix ? 'disabled' : ''}>${prix} g</button>` : '<span>✔</span>'}</div>`; }).join('');
   $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.noire >= a.prix[n]) { save.noire -= a.prix[n]; save.amelio[a.id]++; sauver(); son.niveau(); majAtelier(); } });
 }
-function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> faits découverts. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">📜 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join('') + `<p style="margin-top:14px"><b>${save.recettes.length}/${FAB.length}</b> recettes de l’atelier. Une nouvelle à chaque changement de jour !</p>` + FAB.map(r => save.recettes.includes(r.id) ? `<div class="fait">${r.ic} <b>${r.titre}</b><br>${r.etapes.map((e, j) => (j + 1) + '. ' + e.txt).join(' ')}<br><i>${r.fin}</i></div>` : `<div class="fait cache">🔒 Recette à découvrir</div>`).join(''); }
+function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> faits découverts. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">📜 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
 function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +30 g'); }
 
 // ---------------------------------------------------------------- boutons
@@ -1317,7 +1152,7 @@ document.querySelectorAll('.zone-interactive').forEach(element => { element.addE
 addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { lancerFabrique, FAB, recolterVanille, get save() { return save; }, creerFleur, epuiser, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, get bilan() { return bilan; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
+if (TEST) window.jeu = { recolterVanille, get save() { return save; }, creerFleur, epuiser, rafale, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, get bilan() { return bilan; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
 </script>
 </body>
 </html>
