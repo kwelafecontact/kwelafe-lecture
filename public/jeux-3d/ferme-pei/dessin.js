@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { CULTURES, ITEMS } from './donnees.js';
+import * as VIS from './visuels.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
 
@@ -137,6 +138,7 @@ export function dessinerBete(c, type, x, y, s, dir = 1, marche = 0, mange = 0, h
   const rebond = Math.abs(Math.sin(marche)) * s * 0.06;
   ombre(c, 0, 1, s * 0.34, s * 0.07, 0.25);
   c.translate(0, -rebond);
+  if (VIS.bete(c, type, s, marche)) { c.restore(); return; }
   if (BETES_PLUS[type]) { BETES_PLUS[type](c, s, marche, mange); }
   else if (type === 'poule') {
     const pat = Math.sin(marche) * 3;
@@ -202,6 +204,7 @@ function porte(c, x, y, w, h, coul = '#9a5a2a') { rr(c, x - w / 2, y - h, w, h, 
 
 export function dessinerBatiment(c, id, x, y, t = 0, etat = {}) {
   c.save(); c.translate(x, y);
+  if (VIS.batiment(c, id)) { c.restore(); return; }
   const B = BATIMENTS[id]; if (B) B(c, t, etat); else if (GEN[id]) batGen(c, t, etat, GEN[id]);
   c.restore();
 }
@@ -307,6 +310,7 @@ const BATIMENTS = {
 // ------------------------------------------------------------ décor
 export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
   c.save(); c.translate(x, y); c.scale(s, s);
+  if (VIS.arbre(c, type)) { c.restore(); return; }
   ombre(c, 0, 3, 34, 8, 0.25);
   if (ARBRES_PLUS[type]) { ARBRES_PLUS[type](c, t, x); }
   else if (type === 'cocotier') {
@@ -388,6 +392,7 @@ export function dessinerPersonne(c, look, x, y, s, humeur = 0, t = 0) {
 export function dessinerPassant(c, look, x, y, s, dir, marche) {
   c.save(); c.translate(x, y); c.scale(dir, 1);
   ombre(c, 0, 1, s * 0.5, s * 0.12, 0.25);
+  if (VIS.passant(c, look.nom, s, marche)) { c.restore(); return; }
   const p = Math.sin(marche) * s * 0.35;
   c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = '#3a4a6a'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.8); c.lineTo(-s * 0.12 + p, 0); c.moveTo(s * 0.12, -s * 0.8); c.lineTo(s * 0.12 - p, 0); c.stroke();
   rr(c, -s * 0.34, -s * 1.5, s * 0.68, s * 0.8, s * 0.2, look.chemise, true, 1.6);
@@ -452,9 +457,10 @@ export function portrait(look, taille = 56) {
   c.fillStyle = 'rgba(255,248,226,.0)'; c.fillRect(0, 0, 64, 64);
   c.save(); c.beginPath(); c.roundRect(0, 0, 64, 64, 12); c.clip();
   const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#bfe6f6'); g.addColorStop(1, '#d8f0c8'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  dessinerPersonne(c, look, 32, 66, 20, 1, 0);
+  const et = VIS.etatPersonne(look.nom);
+  if (!(et === 'oui' && VIS.portrait(c, look.nom))) dessinerPersonne(c, look, 32, 66, 20, 1, 0);
   c.restore();
-  const url = cv.toDataURL('image/png'); cacheIcones.set(cle, url); return url;
+  const url = cv.toDataURL('image/png'); if (et !== 'attente') cacheIcones.set(cle, url); return url;
 }
 
 
