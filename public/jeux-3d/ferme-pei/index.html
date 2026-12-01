@@ -147,6 +147,17 @@
   #btnPret.vide { filter:grayscale(.7); opacity:.75; }
   #btnPret i { position:absolute; top:-6px; right:-5px; min-width:20px; height:20px; border-radius:10px; background:var(--rouge); color:#fff; font-size:12px; font-style:normal; font-weight:800; display:grid; place-items:center; padding:0 4px; box-shadow:0 2px 4px rgba(0,0,0,.3); }
   @media (max-height:520px) { .puce { min-height:30px; font-size:12.5px; padding:0 9px; } #puces { gap:3px; } #outils { top:calc(var(--haut) + 48px); } #mini { width:112px; } #boutonsVue .rond { width:30px; height:30px; font-size:19px; } #boutonsVue { gap:4px; } }
+  /* iakwfx : ergonomie, cibles de 44 px au moins et marges de 20 px loin des bords (Apple Books tourne la page près d'un bord) */
+  #hud { padding-left:max(24px, env(safe-area-inset-left)); padding-right:max(24px, env(safe-area-inset-right)); padding-top:max(var(--haut), 14px); gap:10px; }
+  #commandes { left:max(24px, env(safe-area-inset-left)); }
+  #outils { right:max(24px, env(safe-area-inset-right)); }
+  #journee { min-height:44px !important; }
+  .puce { min-height:44px !important; }
+  #boutonsVue .rond { width:44px !important; height:44px !important; }
+  #coach button { min-height:44px; padding:6px 16px; }
+  div.graine { cursor:default; }
+  #commandes { gap:10px; } #liste { gap:10px !important; } .graine, .cmd, .pasti, .rond { font-size:14px; } .cmd { margin:0 !important; } #graines { gap:10px; } .puce, #coach button, .graine small, .graine em { font-size:14px !important; } #boutonsVue, #puces { gap:10px !important; } #outils { gap:10px; }
+  .puce { min-width:44px; justify-content:center; } .pasti, .rond { min-height:44px; min-width:44px; } #droite { gap:10px; }
 </style>
 </head>
 <body>
@@ -205,6 +216,9 @@
 <script src="../commun/premium.js"></script>
 <script type="module" src="../commun/letchis-classique.js" data-jeu="ferme-pei"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx-catalogue.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
 <script type="module" src="./jeu.js"></script>
 </body>
 </html>
