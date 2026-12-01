@@ -108,7 +108,7 @@ export default function EspaceJeuxLecture({ acces, admin }: { acces: boolean; ad
       <section id="ecole" className="section enf-apprendre">
         <div className="eyebrow"><Ico n="ecole" t={16} />Les jeux de l'École</div>
         <h2>Neuf jeux pour apprendre.</h2>
-        <p>Tirés de nos livres, utilisés en classe, ouverts à tout le monde et gratuits.</p>
+        <p>Tirés de nos livres, utilisés en classe, ouverts à tout le monde et offerts.</p>
         <div className="enf-jeux">
           {JEUX_ECOLE.map((j) => (
             <Link key={j.id} href={`/ecole/jeux/${j.id}`} style={{ ["--c" as never]: j.couleur }}>

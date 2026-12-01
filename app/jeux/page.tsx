@@ -106,7 +106,7 @@ export default async function PageJeux() {
         {!acces && (
           <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
             <h2>Les jeux s'ouvrent avec l'abonnement</h2>
-            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Essaie 7 jours gratuitement : tous les jeux, toute la bibliothèque et le Coin des enfants, et tu peux arrêter avant le premier paiement.</p>
+            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Essaie 7 jours offerts : tous les jeux, toute la bibliothèque et le Coin des enfants, et tu peux arrêter avant le premier paiement.</p>
             <div className="enf-abo-boutons">
               <a className="btn" href={config.abonnementUrl}>Essayer 7 jours</a>
               <Link className="btn secondaire" href="/">Lire les premières pages d'un livre</Link>

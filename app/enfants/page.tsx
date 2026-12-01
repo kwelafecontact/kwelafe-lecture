@@ -38,7 +38,7 @@ const ZONES: { id: string; verbe: string; phrase: string; c: string; portes: Por
     ],
   },
   {
-    id: "jouer", verbe: "Jouer", phrase: "Des jeux péi, tous gratuits.", c: "#2e9d4f",
+    id: "jouer", verbe: "Jouer", phrase: "Des jeux péi, tous offerts.", c: "#2e9d4f",
     portes: [
       { href: "/jeux", c: "#2e9d4f", img: "/kwelafe/portes/porte-jouer.webp", nom: "Les jeux péi", txt: "Letchis, canne, volcan, marché : tout est ouvert." },
       { href: "/jeux/famille", c: "#d6332a", img: "/kwelafe/portes/porte-famille.webp", nom: "En famille", txt: "À deux sur le même écran, ou tous ensemble." },
@@ -159,9 +159,9 @@ export default async function CoinEnfants() {
         {!ouvert && (
           <section className="panneau panneau-couleur enf-abo">
             <h2>Presque tout le Coin est déjà ouvert</h2>
-            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, les jeux péi, les vidéos et le chemin « Mon île, pas à pas » sont gratuits, sans rien payer et sans carte bancaire. Deux ateliers s'ouvrent avec l'abonnement, « Mon premier créole » et la Fabrique à zistoir, en même temps que toute la bibliothèque, à partir de {PRIX.anParMois} par mois.</p>
+            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, les jeux péi, les vidéos et le chemin « Mon île, pas à pas » sont offerts, sans rien payer et sans carte bancaire. Deux ateliers s'ouvrent avec l'abonnement, « Mon premier créole » et la Fabrique à zistoir, en même temps que toute la bibliothèque, à partir de {PRIX.anParMois} par mois.</p>
             <div className="enf-abo-boutons">
-              <Link className="btn" href="/enfants/mon-ile">Commencer gratuitement</Link>
+              <Link className="btn" href="/enfants/mon-ile">Commencer, c’est offert</Link>
               <a className="btn secondaire" href={config.abonnementUrl}>Voir l'abonnement</a>
             </div>
           </section>

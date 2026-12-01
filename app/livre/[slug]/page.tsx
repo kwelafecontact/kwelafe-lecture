@@ -69,7 +69,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
 
             {!ok && tailleExtrait(livre.manifeste as any, livre.slug) > 0 && (
               <div className="encart-extrait">
-                <span className="badge-extrait gros">Extrait gratuit</span>
+                <span className="badge-extrait gros">Extrait offert</span>
                 <b>{tailleExtrait(livre.manifeste as any, livre.slug)} pages offertes</b>
                 <small>Sans compte, sans carte bancaire. La suite s'ouvre avec l'abonnement.</small>
               </div>

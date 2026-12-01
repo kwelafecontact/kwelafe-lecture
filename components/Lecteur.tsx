@@ -611,7 +611,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
       )}
       <div className={`progression-fine ${barre ? "cachee" : ""}`} aria-hidden><i style={{ width: `${Math.min(100, fin ? 100 : pourcentage)}%` }} /></div>
       {toast && <div className="toast-lecteur" role="status">{toast}</div>}
-      {extrait && <div className="bandeau-extrait">Extrait gratuit · {extrait.pages} {m.type === "epub" && mode === "texte" ? "chapitres offerts" : "pages offertes"}</div>}
+      {extrait && <div className="bandeau-extrait">Extrait offert · {extrait.pages} {m.type === "epub" && mode === "texte" ? "chapitres offerts" : "pages offertes"}</div>}
 
       {/* ----- Barre du haut ----- */}
       <header className={`barre-haut ${barre ? "visible" : ""}`}>
@@ -828,7 +828,7 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
           <div className="panneau-lecteur" style={{ textAlign: "center" }}>
             {extrait ? (
               <>
-                <span className="badge-extrait gros">Extrait gratuit</span>
+                <span className="badge-extrait gros">Extrait offert</span>
                 <h2>Fin de l'extrait</h2>
                 <p className="texte-doux" style={{ margin: "8px 0 20px" }}>
                   Tu viens de découvrir un extrait de ce livre.<br />

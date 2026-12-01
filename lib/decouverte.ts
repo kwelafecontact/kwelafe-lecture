@@ -34,7 +34,7 @@ export const PRIX = { mois: "5,99 €", an: "53,90 €", anParMois: "4,49 €" }
 
 /** Ce qui est offert, en une phrase, pour les encarts de l'app. */
 export const PHRASE_DECOUVERTE =
-  "Essayez gratuitement : tous les jeux péi, le Coin des enfants, les leçons de créole et les cinq premières pages de huit livres.";
+  "Essayez, c’est offert : tous les jeux péi, le Coin des enfants, les leçons de créole et les cinq premières pages de huit livres.";
 
 /** L'essai de 7 jours, décidé le 29/11/2026. Carte bancaire à l'inscription, accès complet
  *  tout de suite, premier prélèvement au 7e jour. Il ne vaut que pour la formule mensuelle :

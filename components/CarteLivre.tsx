@@ -21,7 +21,7 @@ export function Couverture({ livre, verrouille }: { livre: Pick<Livre, "titre" |
       )}
       {nouveau && <span className="badge-nouveau">Nouveau</span>}
       {/* La couverture reste en couleurs : seul un petit cadenas dit que le livre est dans l'abonnement. */}
-      {verrouille && extraitLivre(livre.slug) > 0 && <span className="badge-extrait">Extrait gratuit</span>}
+      {verrouille && extraitLivre(livre.slug) > 0 && <span className="badge-extrait">Extrait offert</span>}
       {verrouille && (
         <div className="verrou" aria-label="Dans l'abonnement">
           <span><Ico n="cadenas" t={18} /></span>
@@ -62,7 +62,7 @@ export default function CarteLivre({
       )}
       <div className="badges">
         {montrerFormat && <BadgeFormat livre={livre} />}
-        {livre.gratuit ? <span className="badge gratuit">Gratuit</span> : acces && livre.inclus_abonnement && <span className="badge inclus">Inclus</span>}
+        {livre.gratuit ? <span className="badge gratuit">Offert</span> : acces && livre.inclus_abonnement && <span className="badge inclus">Inclus</span>}
       </div>
     </Link>
   );
