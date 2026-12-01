@@ -155,3 +155,12 @@ Les notes ci-dessous ne portent que sur ce que j'ai pu vérifier. Les critères 
 ## Lot 10 — Kar Péi visible dans Kwélafé Studio
 - Cause : la page Studio ne montre que les jeux listés dans `lib/studio.ts` ; « 3d:kar-pei » n'y figurait pas (il était seulement dans `JEUX_PUBLIES`).
 - Correction : ajouté aux catégories « Stratégie » et « Coin des enfants ».
+
+## Lot 11 : jeux de Kwélafé Studio, stabilité et niveaux (1er déc. 2026)
+Périmètre : les 16 jeux listés dans `lib/studio.ts` (8 en 3D : Zardin péi, Koup Kann v2, Letchi Express, Bouclier volcan v2, Mariaz la vanille v2, Kar péi, Koup Koup, Pété Pétard v3 ; 8 en 2D : Ramasse les letchis, Fusion péi, Puzzle péi, 2048 péi, Rékolt la, Oussa i lé, Marché des jus, Memory péi).
+- **Défaut corrigé** : Koup Kann v2 ne se mettait pas en pause quand l'app passait en arrière-plan ou que l'écran se verrouillait. Pause automatique ajoutée (testée : l'écran de pause s'affiche quand la page est masquée).
+- **Letchi Express** : icône de page manquante (erreur 404 au chargement), corrigée.
+- **Nouveau module `commun/kw-confort.js`** dans les 8 jeux 3D : message doux avec bouton « Reprendre » si le contexte WebGL est perdu (testé), message « Petit souci » si le jeu enchaîne plus de 20 erreurs en 3 s (au lieu d'un écran figé), nouveau calcul de la taille après rotation de l'appareil et au retour du cache de page, pas de zoom au pincement, pas de menu contextuel au toucher long.
+- **Défi du jour pour les jeux 2D à niveaux** (Ramasse les letchis, Rékolt la, Memory péi, Marché des jus, Oussa i lé, et tout jeu à niveaux sans « tableau du jour » propre) : un niveau différent chaque jour (heure de La Réunion) avec bouton sur l'accueil, marqué « réussi » dès qu'il est gagné. Compilation TypeScript propre ; pas testé en exécution (le site demande une connexion).
+- Banc de test (8 jeux 3D, joueur automatique) : aucune erreur de jeu, pas de régression d'images par seconde.
+- Non fait : aucun test sur iPhone ou iPad réels ; les notes de rendu et de fluidité restent « à évaluer sur appareil ».

@@ -208,6 +208,7 @@
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son">🔊</button>
 <a class="lien zone-interactive" id="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
 
+<script src="../commun/kw-confort.js?v=1"></script>
 <script src="../commun/arriere-plan.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -1160,6 +1161,9 @@ $('atelierListe').onclick = e => { const b = e.target.closest('button[data-i]');
 $('rond').addEventListener('pointerdown', e => { e.stopPropagation(); toucheRond(); });
 const basculerPause = () => { if (etat !== 'jeu' || phase === 'accalmie') return; pause = !pause; $('pauseEcran').classList.toggle('cache', !pause); $('btnPause').textContent = pause ? '▶' : 'Ⅱ'; };
 $('btnPause').onclick = basculerPause;
+// Arrière-plan, verrouillage, changement d'app : la partie se met en pause toute seule (avant, elle continuait)
+const pauseAuto = () => { if (etat === 'jeu' && !pause && phase !== 'accalmie') basculerPause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAuto(); }); addEventListener('pagehide', pauseAuto);
 { const b = $('bArrose'), on = v => { soin.arrose = v && phase === 'pousse'; b.classList.toggle('on', soin.arrose); }; b.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); on(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => on(false)); }
 $('bCouper').addEventListener('pointerdown', e => { e.stopPropagation(); couperMaintenant(); }); $('reprendre').onclick = basculerPause;
 $('quitterPause').onclick = () => { pause = false; $('pauseEcran').classList.add('cache'); $('btnPause').textContent = 'Ⅱ'; finPartie(); };
