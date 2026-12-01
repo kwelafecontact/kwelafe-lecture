@@ -4,7 +4,7 @@ import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO } from "@/lib/studio";
-import { jeuStudio, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
+import { jeuStudio, jeuxHorsCategories, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
 import RangeeFleches from "@/components/studio/RangeeFleches";
@@ -130,6 +130,31 @@ export default async function AccueilStudio() {
           </section>
         );
       })}
+
+      {admin && (() => {
+        const autres = jeuxHorsCategories();
+        if (!autres.length) return null;
+        return (
+          <section id="editeur-tous">
+            <div className="arcade-titre-rangee">
+              <h2>Tous les autres jeux</h2>
+              <span className="texte-doux">Visible seulement en mode éditeur : jeux hors catégories, pour les tester.</span>
+            </div>
+            <RangeeFleches className="arcade-rangee" label="Tous les autres jeux">
+              {autres.map((j) => (
+                <Link key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
+                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
+                  </div>
+                  <h3>{j.titre}{j.troisD ? " (3D)" : ""}</h3>
+                  <p>{j.accroche}</p>
+                </Link>
+              ))}
+            </RangeeFleches>
+          </section>
+        );
+      })()}
 
       <section className="arcade-abo arcade-lire">
         <div>
