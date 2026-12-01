@@ -7,6 +7,7 @@ import { CATEGORIES_STUDIO } from "@/lib/studio";
 import { jeuStudio, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
+import RangeeFleches from "@/components/studio/RangeeFleches";
 import BienvenueInstallee from "@/components/studio/BienvenueInstallee";
 
 export const dynamic = "force-dynamic";
@@ -61,9 +62,14 @@ export default async function AccueilStudio() {
           <Link href="/studio/famille"><Ico n="famille" t={22} /> Jouer en famille</Link>
         </nav>
       )}
+      {!acces && (
+        <nav className="sp-nav" aria-label="Pour commencer">
+          <Link href="/studio/profil"><Ico n="compte" t={22} /> Choisis ton avatar</Link>
+        </nav>
+      )}
       {session && acces && <BoutonReprendre />}
 
-      <div className="vedettes" aria-label="À la une">
+      <RangeeFleches className="vedettes" label="À la une">
         {vedettes.map((j) => (
           <Link key={j.id} href={`/studio/jeu/${j.id}`} className="vedette">
             {j.image
@@ -78,7 +84,7 @@ export default async function AccueilStudio() {
             </div>
           </Link>
         ))}
-      </div>
+      </RangeeFleches>
 
       {!acces && (
         <section className="arcade-abo">
@@ -102,7 +108,7 @@ export default async function AccueilStudio() {
               <h2>{cat.titre}</h2>
               <span className="texte-doux">{cat.accroche}</span>
             </div>
-            <div className="arcade-rangee">
+            <RangeeFleches className="arcade-rangee" label={cat.titre}>
               {jeux.map((j) => (
                 <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
                   <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
@@ -113,7 +119,7 @@ export default async function AccueilStudio() {
                   <p>{j.accroche}</p>
                 </Link>
               ))}
-            </div>
+            </RangeeFleches>
           </section>
         );
       })}
