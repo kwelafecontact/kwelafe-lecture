@@ -5,6 +5,7 @@ import { executer, premier } from "./cf";
 
 const DELAI_H = 20;
 const POUSSES: Record<string, { mur: string; pousse: string; gain: number }> = {
+  "ferme-pei": { mur: "Ta fèrm a produit pendant ton absence", pousse: "Ta fèrm travaille", gain: 6 },
   "koup-kann-v2": { mur: "Ta canne a mûri pendant ton absence", pousse: "Ta canne pousse au champ", gain: 8 },
   "mariaz-la-vanille-v2": { mur: "Tes gousses de vanille ont fini de sécher", pousse: "Tes gousses sèchent au soleil", gain: 8 },
   "zardin-pei": { mur: "Ton zardin a donné pendant ton absence", pousse: "Ton zardin pousse", gain: 6 },
