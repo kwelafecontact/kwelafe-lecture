@@ -162,6 +162,7 @@
 <div class="ecran" id="menu">
   <div class="titre">Bouclier volcan</div>
   <div class="sous">Dans l'Enclos Fouqué du Piton de la Fournaise</div>
+  <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, carnet, faits à découvrir</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, bombe-mère toutes les 5 vagues, records</small></button></div>
   <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini btn2 zone-interactive" id="ouvrirAtelier">🎒 Équipement</button><button class="btn mini btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
@@ -634,7 +635,7 @@ const DUREE_ZEN = 90, RECHARGE_BOUCLIER = 12; let DUREE_BOUCLIER = 5;
 let phase = 'actif', phaseT = 0, stats = {}, olivPartie = 0, sauves = 0; const olivines = [], balises = [];
 const dureePhase = () => calme() ? 30 : Math.min(34, 20 + niveau * 2);
 const calme = () => mode === 'zen';   // « Mi vé zoué trankil » ; 'classique' = « Mi rode problèm »
-const nD = () => calme() ? Math.min(niveau, 3) : niveau;
+const nD = () => calme() ? Math.min(niveau, 3) : niveau <= 4 ? niveau : 4 + (niveau - 4) * 1.9;   // « difficulté » : comme avant jusqu'au niveau 4, puis nettement plus exigeant
 let etoilesC = 0;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, coupees = 0, niveau = 1, ficheIdx = 0, bouclier = 0, charge = 0, serie = 0, ralentis = 0, ondes = 0, ralenti = 0;
 const bombes = [], marcheurs = [], oiseaux = []; let prochainOiseau = 6;
@@ -693,7 +694,7 @@ function lancerBombe(fuseau = false, cristal = false, boss = false) {
   const cible = Math.max(-viewW * 0.46, Math.min(viewW * 0.46, vise ? vise.x + rnd(-0.6, 0.6) : rnd(-viewW * .45, viewW * .45)));
   if (vise && etat === 'jeu' && Math.random() < 0.35) setTimeout(() => crier(vise), 400);
   const x0 = cratere.jx + rnd(-0.25, 0.25), y0 = cratere.jy, haut = viewH / 2 + 1.1;
-  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 + rnd(0, 0.5) : Math.max(0.85, (Math.max(1.05, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
+  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 + rnd(0, 0.5) : Math.max(0.68, (Math.max(0.9, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
   const g = boss ? 1.6 : calme() ? 3.0 : 3.8 + nd * 0.22;
   const vyChute = ((sol + 0.6) - haut + 0.5 * g * duree * duree) / duree;
   const m = cristal ? pierreCristal() : new THREE.Mesh(rocheGeo, rocheMat); const s = boss ? 2.0 : cristal ? rnd(1.1, 1.25) : fuseau ? 1.1 : rnd(0.7, 1.15); m.scale.setScalar(s); if (fuseau) m.scale.set(0.75, 1.6, 0.75);
@@ -824,7 +825,7 @@ function majHelico(dt) {
     h.x = Math.sin(h.t * 1.3) * 0.12; h.y = hy + Math.sin(h.t * 2.1) * 0.06; h.obj.rotation.z = Math.sin(h.t * 1.7) * 0.03;
     h.corde = Math.min(1, h.corde + dt * 2.5);
     const reste = STATION - h.t; majJauge(reste / STATION, '🚁 Touche-les ! ' + Math.ceil(Math.max(0, reste)), true);
-    if (!calme() && niveau >= 2) { h.bombe = (h.bombe || 0) - dt; if (h.bombe <= 0) { h.bombe = Math.max(0.9, 1.6 - niveau * 0.05); lancerBombe(); } }
+    if (!calme() && niveau >= 2) { h.bombe = (h.bombe || 0) - dt; if (h.bombe <= 0) { h.bombe = Math.max(0.55, 1.6 - nD() * 0.05); lancerBombe(); } }
     if (h.t >= STATION) { h.etat = 'depart'; h.t = 0; paniquer(false); const n = helico.enChaine; bandeau(n ? n + (n > 1 ? ' touristes sauvés !' : ' touriste sauvé !') : 'L\'hélicoptère repart…', 2); }
   } else if (h.etat === 'depart') {
     const k = Math.min(1, h.t / DEPART), ke = k * k;
@@ -884,9 +885,9 @@ function vague() {
     for (let i = 0; i < n; i++) { const cr = Math.random() < 0.12; setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(250, 480)); }
     prochain = Math.max(1.2, 2.4 - nD() * 0.08) + rnd(0, 0.5); return;
   }
-  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + niveau * 0.55, 6));
-  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.28, 0.08 + niveau * 0.025); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
-  prochain = Math.max(0.5, 1.6 - niveau * 0.1) + rnd(0, 0.35);
+  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + nD() * 0.55, 8));
+  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.36, 0.08 + nD() * 0.025); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
+  prochain = Math.max(0.32, 1.6 - nD() * 0.1) + rnd(0, 0.3);
 }
 function ambiancer() { if (calme()) { renderer.toneMappingExposure = 1.08; lueurLave.intensity = 2.2; bloom.strength = 0.6; } else { renderer.toneMappingExposure = 1.0; lueurLave.intensity = 2.6; bloom.strength = 0.75; } }
 function montrerFait() {
@@ -990,7 +991,7 @@ function lancerOiseau() {
   obj.rotation.order = 'YXZ'; obj.rotation.y = dir > 0 ? -0.3 : Math.PI + 0.3; obj.rotation.x = 0.55;
   const y0 = rnd(-viewH * 0.05, viewH * 0.25);
   obj.position.set(-dir * (viewW / 2 + 2), y0, 0.7); scene.add(obj);
-  oiseaux.push({ obj, vx: dir * rnd(2.2, 3.2 + niveau * 0.12), y0, t: rnd(0, 6), chute: false });
+  oiseaux.push({ obj, vx: dir * rnd(2.2, 3.2 + nD() * 0.12), y0, t: rnd(0, 6), chute: false });
 }
 function toucheOiseau(o, b) {
   o.chute = true; o.vy = 2; eclater(b, new THREE.Vector3(0, 1, 0)); son.impact(b.obj.scale.x);
@@ -1203,7 +1204,7 @@ function boucle() {
   for (let i = anneaux.length - 1; i >= 0; i--) { const a = anneaux[i]; a.vie -= dt; const k = 1 - a.vie / 0.45; a.m.scale.setScalar(1 + k * 2.6); a.m.material.opacity = (1 - k) * (1 - k); if (a.vie <= 0) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); anneaux.splice(i, 1); } }
   if (joue && bouclier <= 0) for (const b of bombes) { if (!b.vivant || b.morceau || b.montee || b.vy > 0 || b.obj.position.y > sol + 4.5) continue; const m = marcheurs.find(mm => Math.abs(mm.x - b.obj.position.x) < 1.8); if (m && Math.random() < dt * 2.5) crier(m); }
   if (joue && marcheurs.length && Math.random() < dt * (helico.etat === 'station' ? 1.6 : 0.2)) crier(marcheurs[Math.floor(Math.random() * marcheurs.length)]);
-  if (joue) { prochainOiseau -= dt; if (prochainOiseau <= 0) { prochainOiseau = Math.max(4, 11 - niveau * 0.6) + rnd(0, 4); lancerOiseau(); } }
+  if (joue) { prochainOiseau -= dt; if (prochainOiseau <= 0) { prochainOiseau = Math.max(3.2, 11 - nD() * 0.6) + rnd(0, 4); lancerOiseau(); } }
   for (let i = oiseaux.length - 1; i >= 0; i--) {
     const o = oiseaux[i], u = o.obj.userData; if (fige) continue;
     o.t += dt;
@@ -1245,7 +1246,7 @@ $('menuFin').onclick = () => { musique('musique-calme'); etat = 'menu'; viderTou
 $('jauge').onclick = arreterSismo;
 function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.oliv} olivine${save.oliv > 1 ? 's' : ''} 💚</b>`; $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.oliv < prix ? 'disabled' : ''}>${prix} 💚</button>` : '<span>✔</span>'}</div>`; }).join(''); $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.oliv >= a.prix[n]) { save.oliv -= a.prix[n]; save.amelio[a.id]++; sauver(); son.niveau(); majAtelier(); } }); }
 function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🌋 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
-function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 💚'); }
+function majMenu() { $('recordMenu').textContent = '🏆 Meilleur score : ' + (save.record || 0) + ' · 3 vies'; const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 💚'); }
 $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('on'); }; $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
