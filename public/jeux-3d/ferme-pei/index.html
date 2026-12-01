@@ -156,6 +156,9 @@
   #boutonsVue .rond { width:44px !important; height:44px !important; }
   #coach button { min-height:44px; padding:6px 16px; }
   div.graine { cursor:default; }
+  #boutonsVue { flex-direction:row-reverse; align-items:center; }
+  #boutonsVue.ferme .rond:not(#btnVue) { display:none; }
+  #btnVue { position:relative; } .badge-pret { position:absolute; top:-4px; right:-4px; min-width:20px; height:20px; border-radius:10px; background:#f2b632; color:#4a2e18; font-size:12px; font-weight:800; display:none; place-items:center; padding:0 4px; }
   #commandes { gap:10px; } #liste { gap:10px !important; } .graine, .cmd, .pasti, .rond { font-size:14px; } .cmd { margin:0 !important; } #graines { gap:10px; } .puce, #coach button, .graine small, .graine em { font-size:14px !important; } #boutonsVue, #puces { gap:10px !important; } #outils { gap:10px; }
   .puce { min-width:44px; justify-content:center; } .pasti, .rond { min-height:44px; min-width:44px; } #droite { gap:10px; }
 </style>
@@ -180,7 +183,8 @@
 <aside id="commandes" class="cache"><h2>Commandes</h2><div id="liste"></div></aside>
 <div id="outils" class="cache">
   <canvas id="mini" width="300" height="217" aria-label="Carte de la ferme"></canvas>
-  <div id="boutonsVue">
+  <div id="boutonsVue" class="ferme">
+    <button class="rond" id="btnVue" aria-label="Outils de la carte" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg><span id="pastPret" class="badge-pret"></span></button>
     <button class="rond" id="zMoins" aria-label="Voir plus loin">−</button>
     <button class="rond" id="zPlus" aria-label="Voir de plus près">+</button>
     <button class="rond" id="zMaison" aria-label="Revenir à la ferme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button>
