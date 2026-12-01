@@ -108,6 +108,10 @@
   .panier .chip b { font-family:"Bangers", sans-serif; letter-spacing:.04em; font-size:22px; color:#ffe27a; min-width:44px; text-align:right; }
   .panier .chip span { font-size:13px; opacity:.85; }
   .panier .chip.saute { animation:saute .35s ease-out; }
+  .panier .chip.exc { border-color:rgba(255,215,90,.85); box-shadow:0 0 14px rgba(255,200,60,.5); background:rgba(40,26,2,.7); }
+  .panier .chip.exc img { filter:sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.25) drop-shadow(0 0 5px #ffd24a); }
+  .panier .chip.exc b { color:#fff1a8; }
+  .vole.or { filter:sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.3) drop-shadow(0 0 9px #ffd24a); }
   .legende { margin-top:2px; padding:6px 8px 6px; border-radius:14px; background:rgba(10,14,6,.62); border:1.5px solid rgba(255,230,160,.35); text-align:center; }
   .lgT { font-size:11px; font-weight:800; color:#e8d49a; margin-bottom:3px; }
   .lgL { display:flex; gap:8px; justify-content:center; }
@@ -279,7 +283,7 @@
 
 <div class="hud" id="hud">
   <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div></div>
-  <div class="panier" id="panier"><div class="chip" id="pVert"><img src="icones/gousses.webp" alt="" class="verte"><b id="nVert">0 g</b><span>verte</span></div><div class="chip" id="pNoir"><img src="icones/gousses.webp" alt=""><b id="nNoir">0 g</b><span>noire</span></div></div>
+  <div class="panier" id="panier"><div class="chip" id="pVert"><img src="icones/gousses.webp" alt="" class="verte"><b id="nVert">0 g</b><span>verte</span></div><div class="chip" id="pNoir"><img src="icones/gousses.webp" alt=""><b id="nNoir">0 g</b><span>noire</span></div><div class="chip exc" id="pExc" title="Vanille d'exception"><img src="icones/gousses.webp" alt=""><b id="nExc">0 g</b><span>exception</span></div></div>
 </div>
 <div class="legende" id="legende" aria-label="Quand cueillir la gousse"><div class="lgT">Quand cueillir ?</div><div class="lgL"><div class="lg"><i class="gs tot"></i><span>Trop tôt</span></div><div class="lg bon"><i class="gs serin"></i><span>Parfait</span></div><div class="lg"><i class="gs tard"></i><span>Trop tard</span></div></div></div>
 <div class="haut" id="haut"><div class="vies" id="vies"></div><div class="jourHeure"><span class="niveauHud" id="niveau">Jour 1</span><span class="heureHud" id="heure"></span></div></div>
@@ -372,7 +376,7 @@ const FAITS = [
 
 // ---------------------------------------------------------------- sauvegarde (progression entre les parties)
 const CLE = 'mz2_save';
-let save = { noire: 0, amelio: { baguette: 0, ombriere: 0, tuteur: 0, malle: 0 }, faits: [], recettes: [], defi: null, record: 0, recordZen: 0 };
+let save = { noire: 0, amelio: { baguette: 0, ombriere: 0, tuteur: 0, malle: 0 }, faits: [], recettes: [], defi: null, record: 0, recordZen: 0, exception: 0 };
 try { const s = JSON.parse(localStorage.getItem(CLE) || 'null'); if (s) save = Object.assign(save, s, { amelio: Object.assign(save.amelio, s.amelio || {}) }); } catch (e) {}
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch (e) {} };
 const AMELIOS = [
@@ -416,6 +420,46 @@ const texRayon = (() => {   // rayon de lumière calculé par le code (aucun Can
   const t = new THREE.DataTexture(d, WW, HH, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const rayons = [];
 for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 22), new THREE.MeshBasicMaterial({ map: texRayon, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.1, toneMapped: false })); m.position.set(-8 + i * 4 + rnd(-1, 1), 2, -6 - i * 0.5); m.rotation.z = 0.32; scene.add(m); rayons.push({ m, ph: rnd(0, 6) }); }
+// ---------------------------------------------------------------- brouillard et averses
+// Brume : voiles qui dérivent entre le décor et les lianes. Averse : 30 s, qui revient toutes les 1 min 10 (70 s) de partie.
+const PLUIE = { debut: 25, duree: 30, cycle: 70 };
+const pluieActive = t => t >= PLUIE.debut && ((t - PLUIE.debut) % PLUIE.cycle) < PLUIE.duree;
+let pluieK = 0, meteoT = 0, sonPluie = null, pluieAnnoncee = false;
+const texBrume = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  for (let i = 0; i < 18; i++) { const r = rnd(22, 44), cx = rnd(r, 256 - r), cy = rnd(r, 128 - r), g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const brumes = [];
+for (let i = 0; i < (PETIT ? 2 : 3); i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texBrume, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, color: 0xdfe8ee }));
+  m.renderOrder = 0; scene.add(m); brumes.push({ m, z: -7 - i * 6, fy: -0.06 + i * 0.1, v: 0.11 + i * 0.05, ph: rnd(0, 6), base: 0.34 - i * 0.07 });
+}
+function calerMeteo() { for (const b of brumes) { const k = (camera.position.z - b.z) / camera.position.z; b.k = k; b.m.scale.set(viewW * k * 2.5, viewH * k * 0.55, 1); b.m.position.set(0, viewH * k * b.fy, b.z); } rainGeom(); }
+const NG = PETIT ? 150 : 260, pluieGeo = new THREE.BufferGeometry(), pluiePos = new Float32Array(NG * 6), gouttes = Array.from({ length: NG }, () => ({ x: 0, y: 0, v: 0, l: 0 }));
+pluieGeo.setAttribute('position', new THREE.BufferAttribute(pluiePos, 3)); pluieGeo.setDrawRange(0, 0);
+const pluieMat = new THREE.LineBasicMaterial({ color: 0xd2e6f6, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, toneMapped: false });
+const pluieMesh = new THREE.LineSegments(pluieGeo, pluieMat); pluieMesh.frustumCulled = false; pluieMesh.renderOrder = 9; pluieMesh.position.z = 1.2; scene.add(pluieMesh);
+function rainGeom() { for (const g of gouttes) { g.x = (Math.random() * 2 - 1) * viewW * 0.75; g.y = (Math.random() * 2 - 1) * viewH * 0.65; g.v = rnd(0.9, 1.5) * viewH * 1.1; g.l = rnd(0.5, 0.95); } }
+function reinitMeteo() { pluieK = 0; pluieAnnoncee = false; sonPluieVol(false); pluieGeo.setDrawRange(0, 0); }
+function sonPluieVol(on) {
+  try { if (on) { if (!sonPluie && fx && fx.sonBiblio && !sonCoupe) sonPluie = fx.sonBiblio('meteo/pluie-tole', { boucle: true, fondu: 1 }); if (sonPluie) sonPluie.volume(0.28, 1.5); }
+    else if (sonPluie) { sonPluie.arreter(1.5); sonPluie = null; } } catch (e) { sonPluie = null; }
+}
+function majMeteo(dt) {
+  meteoT += dt;
+  const veut = etat === 'jeu' && pluieActive(temps);
+  if (veut && !pluieAnnoncee) { pluieAnnoncee = true; bandeau('Une averse arrive sur la vanilleraie…', 2.2); }
+  if (!veut) pluieAnnoncee = false;
+  const cible = veut ? 1 : 0; pluieK += Math.sign(cible - pluieK) * Math.min(Math.abs(cible - pluieK), dt / (veut ? 2 : 3));
+  sonPluieVol(pluieK > 0.05 && veut);
+  // brume : toujours là, plus épaisse et plus vive sous l'averse
+  for (const b of brumes) { b.m.position.x = Math.sin(meteoT * b.v * (1 + 0.5 * pluieK) + b.ph) * viewW * (b.k || 1) * 0.5; b.m.material.opacity = Math.min(0.78, b.base * (1 + 1.1 * pluieK)) * (0.9 + 0.1 * Math.sin(meteoT * 0.5 + b.ph)); b.m.material.color.copy(soleil.color).lerp(new THREE.Color(0.82, 0.89, 0.95), 0.6); }
+  // gouttes : de fines lignes obliques qui tombent
+  const n = Math.floor(NG * Math.min(1, pluieK)); pluieGeo.setDrawRange(0, n * 2); pluieMat.opacity = 0.55 * Math.min(1, pluieK * 1.5);
+  if (n > 0) { for (let i = 0; i < n; i++) { const g = gouttes[i]; g.y -= g.v * dt; g.x -= g.v * dt * 0.14; if (g.y < -viewH * 0.62) { g.y = viewH * 0.62; g.x = (Math.random() * 2 - 1) * viewW * 0.75 + viewW * 0.08; }
+      const o = i * 6, L = g.l * 0.9; pluiePos[o] = g.x; pluiePos[o + 1] = g.y; pluiePos[o + 2] = 0; pluiePos[o + 3] = g.x + L * 0.14; pluiePos[o + 4] = g.y + L; pluiePos[o + 5] = 0; }
+    pluieGeo.attributes.position.needsUpdate = true; }
+}
+
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.35, 1.2); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(new SMAAPass());
 let W = 0, H = 0, viewH = 10, viewW = 10;
@@ -580,7 +624,7 @@ function resize() {
   camera.aspect = W / H; camera.updateProjectionMatrix();
   viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; viewW = viewH * camera.aspect;
   const d2 = camera.position.z - planFond.position.z, hF = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d2, wF = hF * camera.aspect;
-  let pw = wF, ph = wF / (16 / 9); if (ph < hF) { ph = hF; pw = hF * 16 / 9; } planFond.scale.set(pw * 1.08, ph * 1.08, 1); planFond.position.y = (ph - hF) / 2;
+  let pw = wF, ph = wF / (16 / 9); if (ph < hF) { ph = hF; pw = hF * 16 / 9; } planFond.scale.set(pw * 1.08, ph * 1.08, 1); planFond.position.y = (ph - hF) / 2; calerMeteo();
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); const fb = PETIT ? 0.5 : 1; bloom.resolution.set(W * fb, H * fb);
   vider(); construireVanilleraie();
 }
@@ -640,14 +684,16 @@ function menager(f) {
 function reposerLianes() { for (const l of lianes) { l.fatigue = 0; if (l.epuisee) { l.epuisee = false; l.m.material.color.setScalar(l.c0); } } }
 function fermer(f) { f.vivant = false; f.etat = 'fane'; f.t = 0; f.vise.visible = false; }
 // la gousse pousse depuis l'ovaire de la fleur mariée et pend en balai sous la grappe
-function pousserGousse(f) {
+// vanille d'exception : gousse dorée qui scintille, produite par la fleur royale
+const matExc = new THREE.MeshPhysicalMaterial({ color: 0xffc830, roughness: 0.22, metalness: 0.7, clearcoat: 1, clearcoatRoughness: 0.15, emissive: 0xb07800, emissiveIntensity: 0.9 });
+function pousserGousse(f, exception = false) {
   const gr = f.gr, idx = gr.gousses.length;
-  const m = new THREE.Mesh(geoGousse, matGousse()); m.add(new THREE.Mesh(geoPedoncule, matOvaire)); m.add(new THREE.Mesh(geoFleurSeche, matFleurSeche));
+  const m = new THREE.Mesh(geoGousse, exception ? matExc.clone() : matGousse()); m.add(new THREE.Mesh(geoPedoncule, matOvaire)); m.add(new THREE.Mesh(geoFleurSeche, matFleurSeche));
   m.position.set(gr.cote * (0.02 + idx * 0.1) - gr.cote * 0.05, 0.05, 0.05 + idx * 0.04); m.rotation.z = gr.cote * (-0.1 + idx * 0.13) + rnd(-0.04, 0.04); m.rotation.y = rnd(-0.6, 0.6); /* les gousses s’écartent en « balai » */ m.userData.rz0 = m.rotation.z; m.scale.set(1, 0.01, 1); m.castShadow = true;
   const pointe = new THREE.Mesh(geoPointe, new THREE.MeshStandardMaterial({ color: 0xf2d040, roughness: 0.45, transparent: true, opacity: 0 })); pointe.position.y = -1.42; pointe.visible = false; m.add(pointe);
   gr.g.add(m);
   const vitesse = Math.max(0.7, 1 - (niveau - 1) * 0.04);
-  const g = { obj: m, pointe, gr, t: 0, etat: 'pousse', mur: rnd(7, 10) * vitesse, fenetre: calme() ? 7 : 4.2, fendue: calme() ? 6 : 3.5 };
+  const g = { obj: m, pointe, gr, t: 0, etat: 'pousse', mur: rnd(7, 10) * vitesse, fenetre: (calme() ? 7 : 4.2) * (exception ? 1.5 : 1), fendue: (calme() ? 6 : 3.5) * (exception ? 1.5 : 1), exception };
   gr.gousses.push(g); gousses.push(g);
 }
 function retirerGousse(g) { g.obj.parent && g.obj.parent.remove(g.obj); const i = gousses.indexOf(g); if (i >= 0) gousses.splice(i, 1); const j = g.gr.gousses.indexOf(g); if (j >= 0) g.gr.gousses.splice(j, 1); }
@@ -772,20 +818,21 @@ function lumiereMatin(k) {
   soleil.color.lerpColors(cAube, cMidi, k); soleil.intensity = 1.3 + 1.5 * k; soleil.position.set(-9 + 13 * k, 2 + 7 * k, 9);
   hemi.intensity = 0.55 + 0.4 * k; planFond.material.color.lerpColors(fondAube, fondMidi, k);
   for (const r_ of rayons) r_.m.material.color.setRGB(1, 0.8 + 0.2 * k, 0.55 + 0.45 * k);
+  if (pluieK > 0) { soleil.intensity *= 1 - 0.35 * pluieK; hemi.intensity *= 1 - 0.12 * pluieK; planFond.material.color.multiplyScalar(1 - 0.2 * pluieK); }
 }
 function heureTexte(k) { const m = Math.round((6 + 6 * k) * 4) / 4, h = Math.floor(m), mn = Math.round((m - h) * 60); return h >= 12 ? 'Midi' : h + ' h' + (mn ? ' ' + mn : ''); }
 function midi() { for (const f of fleurs) if (f.vivant && f.etat === 'ouvre' && !f.boss) fermer(f); bandeau('Midi : les fleurs se referment. Place à l\'échaudage', 2.4); }
 function ambiancer() { renderer.toneMappingExposure = calme() ? 0.92 : 0.85; bloom.strength = calme() ? 0.28 : 0.22; }
 function majScore() { const e = $('score'); e.textContent = score; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); $('meilleurHud').textContent = calme() ? '' : 'Record : ' + Math.max(record, score); majPanier(); }
 // les compteurs affichent ce qui est arrivé dans le panier : la gousse cueillie s'envole d'abord jusqu'au compteur
-let affVert = 0, affNoire = 0;
-function majPanier() { $('nVert').textContent = Math.round(affVert) + ' g'; $('nNoir').textContent = Math.round(affNoire) + ' g'; }
+let affVert = 0, affNoire = 0, affExc = 0, excPartie = 0;
+function majPanier() { $('nVert').textContent = Math.round(affVert) + ' g'; $('nNoir').textContent = Math.round(affNoire) + ' g'; $('nExc').textContent = Math.round(affExc) + ' g'; }
 function voler(type, g, x, y) {
-  const cible = $(type === 'verte' ? 'pVert' : 'pNoir'), r = cible.getBoundingClientRect(), e = document.createElement('img');
-  e.src = 'icones/gousses.webp'; e.className = 'vole' + (type === 'verte' ? ' verte' : ''); e.style.left = (x - 23) + 'px'; e.style.top = (y - 23) + 'px';
+  const cible = $(type === 'verte' ? 'pVert' : type === 'exception' ? 'pExc' : 'pNoir'), r = cible.getBoundingClientRect(), e = document.createElement('img');
+  e.src = 'icones/gousses.webp'; e.className = 'vole' + (type === 'verte' ? ' verte' : '') + (type === 'exception' ? ' or' : ''); e.style.left = (x - 23) + 'px'; e.style.top = (y - 23) + 'px';
   document.body.appendChild(e);
   requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transform = `translate(${r.left + 20 - x}px, ${r.top + r.height / 2 - y}px) scale(0.7) rotate(${type === 'verte' ? 200 : -160}deg)`; e.style.opacity = '0'; }));
-  setTimeout(() => { e.remove(); if (type === 'verte') affVert += g; else affNoire += g; majPanier(); cible.classList.remove('saute'); void cible.offsetWidth; cible.classList.add('saute'); jouer('cueille', 0.25, 1.4); }, 760);
+  setTimeout(() => { e.remove(); if (type === 'verte') affVert += g; else if (type === 'exception') affExc += g; else affNoire += g; majPanier(); cible.classList.remove('saute'); void cible.offsetWidth; cible.classList.add('saute'); jouer('cueille', 0.25, 1.4); }, 760);
 }
 function majVies() { if (calme()) { $('vies').innerHTML = `<div class="temps" style="color:#ffd24a;text-shadow:0 3px 0 #8a5a00">★ ${etoilesC}</div>`; return; } $('vies').innerHTML = [0, 1, 2].map(i => `<img src="icones/fleur.webp" alt="" class="${i >= vies ? 'perdue' : ''}">`).join(''); }
 function majNiveau() { $('niveau').textContent = 'Jour ' + niveau; const e = $('niveau'); e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
@@ -805,18 +852,19 @@ function ouvrirFleur(or = false) {
   const libres = grappes.filter(g => !g.fleur && g.gousses.length < 4 && !(lianes[g.tut] && lianes[g.tut].epuisee));
   if (!libres.length) return;
   const gr = libres[Math.floor(Math.random() * libres.length)];
-  const duree = Math.max(1.6, 4.4 - (niveau - 1) * 0.26) * (1 + save.amelio.ombriere * 0.15) * (or ? 0.85 : 1) * (calme() ? 1.6 : 1);
+  const duree = (calme() ? Math.max(1.6, 4.4 - (niveau - 1) * 0.26) : Math.max(1.2, 4.4 - (niveau - 1) * 0.34)) * (1 + save.amelio.ombriere * 0.15) * (or ? 0.85 : 1) * (calme() ? 1.6 : 1);
   creerFleur(gr, duree, or); son.ouvre();
 }
 // fin de journée : une grappe de fleurs et une fleur d'or, puis l'accalmie avec l'échaudage de la récolte du jour
+const dureeRoyale = () => Math.max(5.5, 9 - niveau * 0.2);   // la fleur royale se referme plus vite à chaque palier
 function ouvrirFleurRoyale() {
   const libres = grappes.filter(g => !g.fleur && g.gousses.length < 3).sort((a, b) => Math.abs(a.pos.x) - Math.abs(b.pos.x)); if (!libres.length) return;
-  const f = creerFleur(libres[0], 11, true); f.boss = true; f.pv = 4 + Math.floor(niveau / 5); f.echelle = 2.2; f.garde = 0; son.ouvre();
+  const f = creerFleur(libres[0], dureeRoyale(), true); f.boss = true; f.pv = 4 + Math.floor(niveau / 5); f.echelle = 2.2; f.garde = 0; son.ouvre();
 }
 function finDeNiveau() {
   if (!calme() && niveau % 5 === 0) {   // fleur royale : géante, plusieurs touchers
-    phase = 'speciales'; phaseT = 0; bandeau('FLEUR ROYALE ! Touche-la plusieurs fois', 3); son.grand(); ouvrirFleurRoyale(); if (fx) fx.joue('anneau', { x: innerWidth / 2, y: innerHeight / 2, intensite: 0.8 });
-    setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); lancerEchaudage(); }), 12000); return;
+    phase = 'speciales'; phaseT = 0; bandeau('FLEUR ROYALE ! Touche-la vite, elle donne une vanille d\'exception', 3); son.grand(); ouvrirFleurRoyale(); if (fx) fx.joue('anneau', { x: innerWidth / 2, y: innerHeight / 2, intensite: 0.8 });
+    setTimeout(apresPause(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; midi(); lancerEchaudage(); }), (dureeRoyale() + 1.4) * 1000); return;
   }
   phase = 'speciales'; phaseT = 0; bandeau('Bientôt midi : dernières fleurs !', 2.2);
   const n = Math.min(6, 3 + Math.floor(niveau / 2));
@@ -1063,7 +1111,7 @@ function arreterJauge() {
 }
 function demarrer(m) {
   audio(); mode = m; try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {} etat = 'jeu'; maries = 0; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; prochaineTache = 14; niveau = 1; serie = 0;
-  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; stats = {}; prepa = null; $('prepa').classList.remove('on');
+  phase = 'actif'; phaseT = 0; fabVue = false; charge = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0; vert = 0; vertJour = 0; noireGagnee = 0; affVert = 0; affNoire = 0; affExc = 0; excPartie = 0; $('pExc').style.display = calme() ? 'none' : ''; reinitMeteo(); stats = {}; prepa = null; $('prepa').classList.remove('on');
   record = calme() ? 0 : save.record;
   vider(); construireVanilleraie();
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; prochainPrecieux = rnd(18, 26); lt.cacherGains(); $('fin').classList.remove('avec-gains');
@@ -1087,7 +1135,7 @@ function finPartie() {
   sauver();
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? (etoilesC ? '★ ' + etoilesC + (etoilesC > 1 ? ' étoiles' : ' étoile') : 'Pas de record, juste le plaisir') : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
-  $('goussesFin').textContent = `Jour ${niveau} · +${gain} g de vanille noire (réserve : ${Math.round(save.noire)} g)`;
+  $('goussesFin').textContent = `Jour ${niveau} · +${gain} g de vanille noire (réserve : ${Math.round(save.noire)} g)` + (excPartie > 0 ? ` · ✨ +${Math.round(excPartie)} g de vanille d'exception (total : ${Math.round(save.exception)} g)` : '');
   $('savoirTitre').textContent = neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : 'Le saviez-vous ?';
   $('savoirTexte').textContent = FAITS[idx];
   const et = calme() ? (maries >= 30 ? 3 : maries >= 15 ? 2 : maries >= 5 ? 1 : 0) : (score >= 1500 ? 3 : score >= 700 ? 2 : score >= 250 ? 1 : 0);
@@ -1096,10 +1144,10 @@ function finPartie() {
 }
 function marier(f, parfait) {
   if (f.boss && f.pv > 1) {
-    if (f.garde > 0) return; f.pv--; f.garde = 0.35; const q = f.obj.getWorldPosition(new THREE.Vector3());
+    if (f.garde > 0) return; f.pv--; f.touchee = true; f.garde = 0.35; const q = f.obj.getWorldPosition(new THREE.Vector3());
     son.mariage(true); grain(q, [1, 0.85, 0.3], 40, 1.6, 70); score += 12; majScore(); popup('Encore ' + f.pv + ' !', q.clone().add(new THREE.Vector3(0, -1.2, 0)), 'chaine'); f.t = Math.max(0, f.t - f.duree * 0.08); return;
   }
-  if (f.boss) { score += 100; majScore(); son.bonus(); bandeau('Fleur royale mariée ! +100', 2.4); maries += 2; }
+  if (f.boss) { score += 100; majScore(); son.bonus(); bandeau('Fleur royale mariée ! +100 · une vanille d\'exception dorée pousse', 3); maries += 2; }
   const vite = f.t < f.duree * 0.5;
   let pts = (f.or ? 30 : 10) + (parfait ? 8 : 0) + (vite ? 3 : 0) + Math.min(serie, 12);
   if (frenesie > 0) pts *= 2;
@@ -1116,7 +1164,7 @@ function marier(f, parfait) {
   else if (parfait) setTimeout(() => popup('Mariage parfait !', wp.clone().add(new THREE.Vector3(0, 2.3, 0)), 'chaine'), 100);
   if (serie % 8 === 0) { if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ombre fraîche ⏳'); } son.combo(); majBonus(); }
   if (fx) { const s0 = fxEcran(wp); fx.evenement('bonne', { x: s0.x, y: s0.y, points: pts, couleur: f.or ? '#ffd24a' : '#f4e7a0' }); fx.joue('etoiles', { x: s0.x, y: s0.y, intensite: 1 }); fx.joue('etoiles', { x: s0.x, y: s0.y - 30, intensite: parfait || f.or ? 1 : 0.7 }); fx.joue('etincelles', { x: s0.x, y: s0.y, intensite: 0.9 }); /* gerbe d'étoiles large : elle dépasse du doigt */ if (f.or) fx.joue('poussiereOr', { x: s0.x, y: s0.y, intensite: 0.8 }); if (serie % 8 === 0) fx.evenement('combo', { n: serie, x: s0.x, y: s0.y }); }
-  fermer(f); f.marie = true; pousserGousse(f);
+  fermer(f); f.marie = true; pousserGousse(f, !!f.boss);
   maries++; if (calme() && Math.floor(maries / 10) > etoilesC) { etoilesC = Math.floor(maries / 10); bandeau('★ Une étoile de plus !', 1.6); son.bonus(); majVies(); }
 }
 function cueillir(g) {
@@ -1126,14 +1174,18 @@ function cueillir(g) {
   else if (g.etat === 'serin') { poids = 15; pts = 25; txt = 'Queue de serin !'; compter('serin'); }
   else if (g.etat === 'fendue') { poids = 10; pts = 8; txt = 'Fendue'; }
   else return;
-  if (g.maigre) { poids = Math.round(poids * 0.55); pts = Math.round(pts * 0.6); if (g.etat === 'serin') txt = 'Gousse maigre…'; }
+  const exc = !!g.exception;
+  if (exc) { poids = g.etat === 'serin' ? 20 : 12; pts = g.etat === 'serin' ? 120 : 50; txt = g.etat === 'serin' ? 'Vanille d\'exception !' : 'Exception, un peu tôt'; compter('exception'); }
+  if (g.maigre && !exc) { poids = Math.round(poids * 0.55); pts = Math.round(pts * 0.6); if (g.etat === 'serin') txt = 'Gousse maigre…'; }
   if (frenesie > 0) pts *= 2;
-  vert += poids; vertJour += poids; score += pts; majScore();
+  if (exc) { save.exception = (save.exception || 0) + poids; excPartie += poids; sauver(); } else { vert += poids; vertJour += poids; }
+  score += pts; majScore();
   son.cueille(g.etat === 'serin');
   grain(wp, g.etat === 'serin' ? [1, 0.9, 0.3] : [0.6, 0.9, 0.4], g.etat === 'serin' ? 30 : 12, 1, 50);
-  popup(`+${pts} · ${poids} g`, wp, 'pts', g.etat === 'serin' ? '#ffe27a' : '#cfe8b0');
+  popup(`+${pts} · ${poids} g`, wp, 'pts', exc ? '#ffd24a' : g.etat === 'serin' ? '#ffe27a' : '#cfe8b0');
   if (g.etat === 'serin') setTimeout(() => popup(txt, wp.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80); else popup(txt, wp.clone().add(new THREE.Vector3(0, 0.9, 0)), 'aie');
-  { const s0 = toScreen(wp); voler('verte', poids, s0.x, s0.y); }
+  { const s0 = toScreen(wp); voler(exc ? 'exception' : 'verte', poids, s0.x, s0.y); }
+  if (exc) { grain(wp, [1, 0.88, 0.3], 70, 1.8, 75); if (fx) { const s1 = fxEcran(wp); fx.joue('poussiereOr', { x: s1.x, y: s1.y, intensite: 1 }); } }
   if (fx) { const s0 = fxEcran(wp); if (g.etat === 'serin' && !g.maigre) fx.evenement('bonne', { x: s0.x, y: s0.y, points: pts, couleur: '#f2d040' }); else fx.evenement('presque', { x: s0.x, y: s0.y }); }
   g.etat = 'cueillie'; g.t = 0;
 }
@@ -1280,7 +1332,7 @@ function boucle() {
   }
   if (arret > 0) { arret -= dt; dt *= 0.05; }   // arrêt sur image demandé par KwFX
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
-  majPrecieux(dt);
+  majPrecieux(dt); majMeteo(dt);
   if (etat === 'jeu') {
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (frenesie > 0) frenesie -= dt; majBonus();
     const kMatin = phase === 'actif' ? Math.min(1, phaseT / dureePhase()) * 0.92 : phase === 'speciales' ? 0.96 : 1;
@@ -1308,7 +1360,7 @@ function boucle() {
       else { const r = anneauRayon(f); f.vise.scale.setScalar((0.22 + r * 0.8) * (f.echelle || 1)); f.vise.material.opacity = (r < fenetreParfait() ? 0.95 : 0.4) * (etat === 'jeu' ? 1 : 0);
       f.vise.material.color.setHex(r < fenetreParfait() ? 0xffe050 : 0xfff2c0); }
       const reste = 1 - f.t / f.duree; teinte(f, reste);
-      if (f.t >= f.duree) { fermer(f); if (etat === 'jeu') { if (f.trop) menager(f); else { son.fane(); serie = 0; popup('Fanée…', f.obj.getWorldPosition(new THREE.Vector3()), 'aie'); if (fx) { const s0 = fxEcran(f); fx.evenement('erreur', { x: s0.x, y: s0.y }); } perdreVie(); } } }
+      if (f.t >= f.duree) { fermer(f); if (etat === 'jeu') { if (f.trop) menager(f); else { son.fane(); serie = 0; popup(f.touchee ? 'Trop lent…' : 'Fanée… −1 vie', f.obj.getWorldPosition(new THREE.Vector3()), 'aie'); if (fx) { const s0 = fxEcran(f); fx.evenement('erreur', { x: s0.x, y: s0.y }); } if (!f.touchee) perdreVie(); } } }
     } else if (f.etat === 'fane') {
       const k = Math.min(1, f.t / (f.marie ? 0.6 : 0.5));
       if (f.marie) f.ant.rotation.x = -0.9 * Math.sin(Math.min(1, k * 2.5) * Math.PI); else for (const p of f.pieces) p.rotation.x = p.userData.inc + (1.1 - p.userData.inc) * k;   // geste d'Edmond : l'opercule se soulève ; sinon la fleur se referme
@@ -1319,6 +1371,7 @@ function boucle() {
   // gousses : poussent, mûrissent, la pointe jaunit (queue de serin), puis se fendent et tombent
   for (let i = gousses.length - 1; i >= 0; i--) {
     const g = gousses[i]; g.t += dt; const c = g.obj.material.color;
+    if (g.exception && g.etat !== 'cueillie' && g.etat !== 'pousse') { g.obj.material.emissiveIntensity = 0.85 + 0.5 * Math.sin(g.t * 6); if (Math.random() < dt * 12) grain(g.obj.localToWorld(new THREE.Vector3(rnd(-0.12, 0.12), -rnd(0.1, 1.3), 0.12)), [1, 0.92, 0.45], 1, 0.5, 30); }
     if (g.etat === 'pousse') { g.obj.scale.y = Math.min(1, 0.01 + g.t / 1.4); if (g.t > 1.4) { g.etat = 'verte'; g.t = 0; } }
     else if (g.etat === 'verte') { if (g.t > g.mur) { g.etat = 'serin'; g.t = 0; } g.pointe.material.opacity = Math.max(0, (g.t - g.mur + 1.5) / 1.5) * 0.6; }
     else if (g.etat === 'serin') { g.obj.rotation.z = g.obj.userData.rz0 + 0.03 * Math.sin(g.t * 11) * (0.6 + 0.4 * Math.sin(g.t * 1.7)); g.pointe.material.opacity = 1; g.pointe.scale.setScalar(1 + 0.15 * Math.sin(g.t * 8)); if (g.t > g.fenetre) { g.etat = 'fendue'; g.t = 0; } }
@@ -1361,7 +1414,7 @@ function teinte(f, reste) {
 
 // ---------------------------------------------------------------- atelier (améliorations) et carnet
 function majAtelier() {
-  $('stock').innerHTML = `<b>Réserve : ${Math.round(save.noire)} g de vanille noire</b>`;
+  $('stock').innerHTML = `<b>Réserve : ${Math.round(save.noire)} g de vanille noire</b>` + ((save.exception || 0) > 0 ? `<br><b style="color:#ffd24a">✨ Vanille d'exception : ${Math.round(save.exception)} g</b>` : '');
   $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id], max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.noire < prix ? 'disabled' : ''}>${prix} g</button>` : '<span>✔</span>'}</div>`; }).join('');
   $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id]; if (save.noire >= a.prix[n]) { save.noire -= a.prix[n]; save.amelio[a.id]++; sauver(); son.niveau(); majAtelier(); } });
 }
@@ -1391,7 +1444,7 @@ document.querySelectorAll('.zone-interactive').forEach(element => { element.addE
 addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { lancerFabrique, FAB, get save() { return save; }, creerFleur, epuiser, lancerPrepa, trier, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, arreterJauge, lancerEchaudage, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
+if (TEST) window.jeu = { lancerFabrique, FAB, get save() { return save; }, creerFleur, epuiser, lancerPrepa, trier, rafale, get prepa() { return prepa; }, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, arreterJauge, lancerEchaudage, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
 </script>
 </body>
 </html>
