@@ -17,6 +17,7 @@ export const JEUX_PUBLIES = new Set([
   "oussa-i-le",              // Oussa i lé ?
   "ramasse-les-letchis",     // Ramasse les letchis ! (ouvert le 30/11/2026, lots 1 et 2)
   "puzzle-pei",              // Puzzle péi (ouvert le 30/11/2026 : image sans déformation, reprise de partie, bac rangé)
+  "3d:ferme-pei",           // Fèrm Péi (ouvert le 1/12/2026 : grande carte à six zones, pêche, enclos, cyclone, iakwfx 97/100)
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
   // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
   "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
