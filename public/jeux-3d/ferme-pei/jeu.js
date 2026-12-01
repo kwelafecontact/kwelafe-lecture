@@ -851,6 +851,12 @@ const finTouche = ev => {
 toile.addEventListener('pointerup', finTouche);
 toile.addEventListener('pointercancel', ev => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; drag = null; });
 toile.addEventListener('wheel', ev => { if (phase !== 'jeu') return; ev.preventDefault(); anim = null; const k = Math.exp(-ev.deltaY * 0.0016), e1 = borne(E * k, EMIN, EMAX), wx = (ev.clientX - ox) / E, wy = (ev.clientY - oy) / E; poserCam({ E: e1, ox: ev.clientX - wx * e1, oy: ev.clientY - wy * e1 }); }, { passive: false });
+{ // les petits boutons de la carte sont regroupés derrière un seul bouton (moins de boutons à l'écran, moins de risque de toucher le mauvais)
+  const bv = $('boutonsVue'); let tVue = 0;
+  const ouvrirVue = o => { bv.classList.toggle('ferme', !o); $('btnVue').setAttribute('aria-expanded', String(o)); clearTimeout(tVue); if (o) tVue = setTimeout(() => ouvrirVue(false), 7000); };
+  $('btnVue').onclick = () => { audio(); ouvrirVue(bv.classList.contains('ferme')); };
+  bv.addEventListener('click', ev => { const b = ev.target.closest('.rond'); if (b && b.id !== 'btnVue') { clearTimeout(tVue); tVue = setTimeout(() => ouvrirVue(false), 7000); if (b.id === 'zMaison' || b.id === 'btnPret') ouvrirVue(false); } });
+}
 $('zPlus').onclick = () => { audio(); zoomer(1.4); }; $('zMoins').onclick = () => { audio(); zoomer(1 / 1.4); };
 $('zMaison').onclick = () => { audio(); anim = bornerCam(camFerme()); };
 $('btnPret').onclick = () => { audio(); allerPret(); };
@@ -877,7 +883,7 @@ function dessinerMini() {
   const l = cibles(); for (const c of l) { mc.fillStyle = '#ffd24a'; mc.strokeStyle = '#7a3a10'; mc.lineWidth = 2; mc.beginPath(); mc.arc(c.x * k, c.y * k, 7, 0, 7); mc.fill(); mc.stroke(); }
   mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.strokeRect(vue.x0 * k, Math.max(0, vue.y0) * k, (vue.x1 - vue.x0) * k, (Math.min(MH, vue.y1) - Math.max(0, vue.y0)) * k);
   mc.strokeStyle = 'rgba(40,24,8,.55)'; mc.lineWidth = 1; mc.strokeRect(vue.x0 * k - 2, Math.max(0, vue.y0) * k - 2, (vue.x1 - vue.x0) * k + 4, (Math.min(MH, vue.y1) - Math.max(0, vue.y0)) * k + 4);
-  $('nbPret').textContent = l.length; $('nbPret').style.display = l.length ? '' : 'none'; $('btnPret').classList.toggle('vide', !l.length);
+  $('nbPret').textContent = l.length; $('pastPret').textContent = l.length; $('pastPret').style.display = l.length ? 'grid' : 'none'; $('nbPret').style.display = l.length ? '' : 'none'; $('btnPret').classList.toggle('vide', !l.length);
 }
 setInterval(dessinerMini, 250);
 let miniTire = false;
