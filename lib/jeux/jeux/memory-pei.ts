@@ -1,10 +1,32 @@
 // Memory péi (refonte KwFX v4.1) : retrouver les paires.
+// 50 améliorations (1er déc. 2026, guidées par iakwfx) :
+//  AIDE : 1 zone de toucher qui couvre l'écart entre les cartes · 2 un toucher passe le coup d'œil de départ · 3 clavier (flèches, Entrée, Espace)
+//   · 4 curseur clavier visible · 5 indice doux après des erreurs de suite (une paire déjà vue) · 6 même indice si le joueur hésite 9 s
+//   · 7 pastille « déjà vue » au dos des cartes retournées (mode tranquille) · 8 coup d'œil plus long avec beaucoup de cartes
+//   · 9 première erreur pardonnée pour la série (mode tranquille) · 10 encouragements qui changent · 11 carte en attente entourée d'un halo qui pulse
+//   · 12 reprise de la partie après une interruption · 13 compte à rebours du coup d'œil · 14 bulle d'aide sur la paire dorée
+//  RETOURS : 15 la carte se soulève en se retournant · 16 ombre qui s'approfondit · 17 lueur dorée sous la carte ouverte
+//   · 18 lien lumineux entre les deux cartes d'une paire · 19 coche ✓ sur les paires trouvées · 20 paires trouvées qui respirent
+//   · 21 paires trouvées un peu atténuées · 22 secousse des cartes ratées · 23 teinte chaude sur les cartes ratées
+//   · 24 nom de l'objet sur la carte retournée · 25 dégradé intérieur des faces · 26 reflet qui glisse sur les dos
+//   · 27 pétales de deux couleurs sur les dos · 28 arrivée des cartes avec un petit rebond · 29 coins arrondis proportionnels à la carte
+//   · 30 dernière paire : cartes restantes qui pulsent · 31 flamme près de la série · 32 étincelles qui montent pendant une série
+//  SONS : 33 son de départ · 34 son « combo » dès 3 paires d'affilée · 35 éclat doux au lien d'une paire · 36 son de niveau pour une partie sans faute
+//  SCORE : 37 bonus éclair · 38 bonus sans faute · 39 bonus dernière paire · 40 meilleure série en fin de partie · 41 temps en fin de partie
+//   · 42 erreurs en fin de partie · 43 étoiles en vue dans l'objectif · 44 nombre de coups dans l'objectif
+//  ÉCRAN : 45 écart entre cartes qui s'adapte · 46 nombre de colonnes choisi selon la forme de l'écran · 47 cartes plus grandes sur grand écran
+//   · 48 cartes qui se replacent proprement quand l'écran change
+//  SOLIDITÉ : 49 temps plafonné après un retour sur l'onglet · 50 minuteurs, écouteurs et lampes nettoyés + une seule fin possible
 // Inventions péi : à la veillée, les lucioles laissent voir un instant les cartes qu'elles survolent ; l'alizé échange deux cartes sous tes yeux.
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteContour, melanger, etoile } from "../commun/moteur2d";
 import { PHOTOS, photo, couleurDe } from "../commun/photos";
 import { Combo, Choix, Guide, plateau, traitsAlize, marge } from "../commun/outils-pei";
 
-type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number };
+type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number; sec: number; vue: boolean };
+type Lien = { a: number; b: number; t: number };
+type Etincelle = { x: number; y: number; v: number; ph: number; t: number };
+const ENCOURAGEMENTS = ["Courage, tu y es presque !", "Respire, regarde bien les cartes.", "Chaque essai t'aide à retenir."];
+const bornes = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 type Luciole = { a: number; b: number; ph: number; x: number; y: number; lampe: any };
 
 /** Pause (en secondes) après deux cartes différentes : un toucher sur une autre carte la coupe tout de suite. */
@@ -36,6 +58,12 @@ export class Memory implements Jeu {
   combo: Combo; bonus: Choix; guide: Guide; bonusFait = false;
   idsPartie: string[] = []; dorees = new Set<string>();
   fiche: { nom: string; txt: string; t: number } | null = null;
+  g = 10; cur = -1; clavier = false;                       // écart entre cartes, curseur clavier
+  tIdle = 0; indice: number[] = []; tIndice = 0;           // indices doux
+  ratesSuite = 0; pardon = false; msgI = 0; t0 = -1;       // erreurs de suite, première erreur pardonnée, message suivant, début du coup
+  liens: Lien[] = []; etincelles: Etincelle[] = []; tEt = 0;
+  minuteurs: number[] = []; fini2 = false; apercuDepart = false; onKey: ((e: KeyboardEvent) => void) | null = null;
+  noms = new Map<string, string>();
   prog = 0;   // avancée affichée de la rainure de progression (0 à 1), qui glisse doucement
   constructor(private c: Contexte, private niveau: number, private pool: string[] = PHOTOS.map((p) => p.id), private nomDe: (id: string) => string | undefined = (id) => photo(id)?.nom, paireMax = 12, private opts: OptsMemory = {}) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
@@ -46,13 +74,64 @@ export class Memory implements Jeu {
     const ids = [...imposes, ...melanger(pool.filter((id) => !imposes.includes(id)), c.rnd)].slice(0, this.paires);
     this.idsPartie = ids;
     if (opts.dorees) this.dorees = new Set(melanger(ids.filter((id) => id !== opts.gagnante), c.rnd).slice(0, opts.dorees));
-    this.cartes = melanger([...ids, ...ids], c.rnd).map((id, i) => ({ id, ouverte: 0, cible: 0, trouvee: false, x: 0, y: 0, vol: -i * 0.04, lampe: null, ph: (i * 0.618) % 1 }));
+    this.cartes = melanger([...ids, ...ids], c.rnd).map((id, i) => ({ id, ouverte: 0, cible: 0, trouvee: false, x: 0, y: 0, vol: -i * 0.04, lampe: null, ph: (i * 0.618) % 1, sec: 0, vue: false }));
     this.combo = new Combo(c, 4); this.bonus = new Choix(c); this.guide = new Guide(niveau === 1 || !!opts.intro);
     this.disposer(); this.cartes.forEach((ca, i) => { const p = this.pos(i); ca.x = p.x; ca.y = p.y; });
     if (this.pb) { for (let i = 0; i < 2; i++) this.lucioles.push({ a: 0.31 + i * 0.17, b: 0.23 + i * 0.11, ph: i * 2.4, x: 0, y: 0, lampe: null }); }
-    else this.montrer(opts.apercu != null ? opts.apercu + this.cartes.length * 0.04 + 0.4 : 2.4);   // le temps d'arriver des cartes, puis le coup d'œil
+    else { this.apercuDepart = true; this.montrer(opts.apercu != null ? opts.apercu + this.cartes.length * 0.04 + 0.4 : 2.4 + Math.max(0, n - 12) * 0.12); }   // le temps d'arriver des cartes, puis le coup d'œil
     this.guide.dire("paires", this.pb ? "C'est la veillée : suis les lucioles, elles laissent voir les cartes." : "Regarde bien les cartes, puis retrouve les paires.");
     if (opts.intro) this.guide.dire("intro", opts.intro);
+    else if (this.dorees.size) this.guide.dire("doree", "Une paire dorée vaut trois fois plus de points.");
+    this.hud(); this.initClavier(); this.c.kw.son("debut");
+  }
+  /** Minuteur suivi : annulé si la partie est abandonnée. */
+  apres(fn: () => void, ms: number) {
+    const id = window.setTimeout(() => { this.minuteurs = this.minuteurs.filter((m) => m !== id); fn(); }, ms);
+    this.minuteurs.push(id);
+  }
+  nom(id: string) { let n = this.noms.get(id); if (n === undefined) { n = this.nomDe(id) || ""; this.noms.set(id, n); } return n; }
+  initClavier() {
+    if (typeof window === "undefined") return;
+    this.onKey = (e: KeyboardEvent) => {
+      if (this.fini || this.fini2 || this.bonus.ouvert) return;
+      const t = e.target as HTMLElement | null; if (t && /^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName)) return;
+      const k = e.key, n = this.cartes.length;
+      const bouge = (d: number) => { this.clavier = true; this.cur = this.cur < 0 ? 0 : bornes(this.cur + d, 0, n - 1); e.preventDefault(); };
+      if (k === "ArrowRight") bouge(1); else if (k === "ArrowLeft") bouge(-1); else if (k === "ArrowDown") bouge(this.cols); else if (k === "ArrowUp") bouge(-this.cols);
+      else if ((k === "Enter" || k === " ") && this.cur >= 0) { e.preventDefault(); const p = this.centre(this.cur), i = this.cur; this.down(p.x, p.y); this.cur = i; this.clavier = true; }
+    };
+    window.addEventListener("keydown", this.onKey);
+  }
+  quitterClavier() { if (this.onKey && typeof window !== "undefined") window.removeEventListener("keydown", this.onKey); this.onKey = null; }
+  /** Indice doux : montre une paire dont le joueur a déjà vu les deux cartes. */
+  donnerIndice(texte: string) {
+    const vues = this.cartes.map((ca, i) => i).filter((i) => this.cartes[i].vue && !this.cartes[i].trouvee && !this.choix.includes(i));
+    for (const i of vues) { const j = vues.find((k) => k !== i && this.cartes[k].id === this.cartes[i].id); if (j != null) { this.indice = [i, j]; this.tIndice = 3.2; this.c.fx.texte(texte, this.L / 2, this.oy - 22, "#BFF3FF", 18); return true; } }
+    return false;
+  }
+  finApercu() {
+    this.coupDoeil = 0; this.apercuDepart = false;
+    this.cartes.forEach((ca, k) => { if (!ca.trouvee && !this.choix.includes(k)) ca.cible = 0; });
+    this.c.kw.ev("clic", this.L / 2, this.oy);
+  }
+  detruire() {
+    this.minuteurs.forEach((m) => clearTimeout(m)); this.minuteurs = []; this.quitterClavier();
+    for (const ca of this.cartes) { ca.lampe?.eteindre(200); ca.lampe = null; }
+    for (const l of this.lucioles) { l.lampe?.eteindre(200); l.lampe = null; }
+  }
+  /** Photo de la partie pour la reprendre après une interruption. */
+  instantane() {
+    if (this.fini || this.fini2) return null;
+    return { v: 1, ids: this.cartes.map((c) => c.id), tr: this.cartes.map((c) => (c.trouvee ? 1 : 0)), vu: this.cartes.map((c) => (c.vue ? 1 : 0)), coups: this.coups, rates: this.rates, trouvees: this.trouvees, score: this.score, suite: this.suite, temps: this.temps, defiFait: this.defiFait ? 1 : 0, bonusFait: this.bonusFait ? 1 : 0, dorees: [...this.dorees] };
+  }
+  restaurer(e: unknown) {
+    const o = e as any;
+    if (!o || o.v !== 1 || !Array.isArray(o.ids) || !Array.isArray(o.tr) || o.ids.length !== this.cartes.length) return;
+    this.cartes.forEach((ca, i) => { ca.id = String(o.ids[i]); ca.trouvee = !!o.tr[i]; ca.cible = ca.trouvee ? 1 : 0; ca.ouverte = ca.cible; ca.vue = !!(o.vu && o.vu[i]); ca.vol = 1; ca.x = this.pos(i).x; ca.y = this.pos(i).y; });
+    this.choix = []; this.attente = 0; this.coupDoeil = 0; this.apercuDepart = false;
+    this.coups = Number(o.coups) || 0; this.rates = Number(o.rates) || 0; this.trouvees = this.cartes.filter((c) => c.trouvee).length / 2;
+    this.score = Number(o.score) || 0; this.suite = Number(o.suite) || 0; this.temps = Number(o.temps) || 0; this.defiFait = !!o.defiFait; this.bonusFait = !!o.bonusFait;
+    this.idsPartie = [...new Set(this.cartes.map((c) => c.id))]; this.dorees = new Set((o.dorees || []).map(String));
     this.hud();
   }
   montrer(duree: number) { this.coupDoeil = duree; for (const ca of this.cartes) if (!ca.trouvee) ca.cible = 1; }
@@ -65,20 +144,35 @@ export class Memory implements Jeu {
     if (this.pb && this.rates % 3 === 0) this.alize();
   }
   disposer() {
-    const m = marge(this.L, this.H), haut = Math.max(140, this.H * 0.17), W = this.L - m * 2, Hh = this.H - haut - Math.max(70, this.H * 0.09);
-    this.w = Math.min(W / this.cols - 10, (Hh / this.lignes - 10) * 0.8, 124); this.h = this.w * 1.25;
-    this.ox = (this.L - (this.w + 10) * this.cols) / 2 + 5; this.oy = haut + Math.max(0, (Hh - (this.h + 10) * this.lignes) / 2);
+    const m = marge(this.L, this.H), haut = Math.max(140, this.H * 0.17), W = this.L - m * 2, Hh = this.H - haut - Math.max(70, this.H * 0.09), n = this.cartes.length;
+    // colonnes : on garde celles qui donnent les plus grandes cartes pour la forme de l'écran
+    let meilleur = { cols: this.cols, w: 0, vide: 99 };
+    for (let cols = Math.min(n, 8); cols >= 2; cols--) {
+      const lignes = Math.ceil(n / cols), w0 = Math.min(W / cols - 10, (Hh / lignes - 10) * 0.8, 150), vide = cols * lignes - n;
+      if (w0 > meilleur.w + 0.5 || (Math.abs(w0 - meilleur.w) <= 0.5 && vide < meilleur.vide)) meilleur = { cols, w: w0, vide };
+    }
+    this.cols = meilleur.cols; this.lignes = Math.ceil(n / this.cols);
+    const g = bornes(meilleur.w * 0.09, 6, 12); this.g = g;
+    this.w = Math.max(30, Math.min(W / this.cols - g, (Hh / this.lignes - g) * 0.8, 150)); this.h = this.w * 1.25;
+    this.ox = (this.L - (this.w + g) * this.cols) / 2 + g / 2; this.oy = haut + Math.max(0, (Hh - (this.h + g) * this.lignes) / 2);
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
-  hud() { this.c.hud({ score: this.score, objectif: `${this.opts.etiquette ? this.opts.etiquette + " · " : ""}${this.trouvees}/${this.paires} paires`, info: this.opts.gagnante ? "Trouve les letchis pour gagner" : this.defiFait ? "Défi réussi : 3 paires d'affilée" : `Défi : 3 paires d'affilée (${Math.min(3, this.suite)}/3)` }); }
-  pos(i: number) { return { x: this.ox + (i % this.cols) * (this.w + 10), y: this.oy + Math.floor(i / this.cols) * (this.h + 10) }; }
+  etoilesVisees() { const r = this.coups / Math.max(1, this.trouvees); return r <= 1.7 ? 3 : r <= 2.4 ? 2 : 1; }
+  hud() {
+    const defi = this.opts.gagnante ? "Trouve les letchis pour gagner" : this.defiFait ? "Défi réussi : 3 paires d'affilée" : `Défi : 3 paires d'affilée (${Math.min(3, this.suite)}/3)`;
+    const etoiles = this.trouvees >= 2 ? ` · ${"★".repeat(this.etoilesVisees())}${"☆".repeat(3 - this.etoilesVisees())}` : "";
+    this.c.hud({ score: this.score, objectif: `${this.opts.etiquette ? this.opts.etiquette + " · " : ""}${this.trouvees}/${this.paires} paires${this.coups ? ` · ${this.coups} coup${this.coups > 1 ? "s" : ""}` : ""}`, info: defi + etoiles });
+  }
+  pos(i: number) { return { x: this.ox + (i % this.cols) * (this.w + this.g), y: this.oy + Math.floor(i / this.cols) * (this.h + this.g) }; }
   centre(i: number) { const ca = this.cartes[i]; return { x: ca.x + this.w / 2, y: ca.y + this.h / 2 }; }
   voisines(i: number, j: number) { return Math.abs((i % this.cols) - (j % this.cols)) + Math.abs(Math.floor(i / this.cols) - Math.floor(j / this.cols)) === 1; }
 
   down(x: number, y: number) {
     if (this.fini || this.bonus.down(x, y, this.L, this.H)) return;
-    if (this.coupDoeil > 0) return;
-    const sous = () => this.cartes.findIndex((ca) => x >= ca.x && x <= ca.x + this.w && y >= ca.y && y <= ca.y + this.h);
+    this.tIdle = 0; this.indice = []; this.clavier = false;
+    if (this.coupDoeil > 0) { if (this.apercuDepart && this.temps > 0.9) this.finApercu(); return; }
+    const pad = this.g / 2;
+    const sous = () => this.cartes.findIndex((ca) => x >= ca.x - pad && x <= ca.x + this.w + pad && y >= ca.y - pad && y <= ca.y + this.h + pad);
     if (this.attente > 0) {
       // Pendant la pause : un toucher sur une autre carte referme tout de suite les deux cartes, sans attendre
       const k = sous();
@@ -90,21 +184,24 @@ export class Memory implements Jeu {
     if (i < 0) return;
     const ca = this.cartes[i];
     if (ca.trouvee || ca.cible === 1 || this.choix.includes(i)) return;
-    ca.cible = 1; this.choix.push(i); this.c.kw.ev("clic", x, y); this.guide.fait();
+    ca.cible = 1; ca.vue = true; this.choix.push(i); this.c.kw.ev("clic", x, y); this.guide.fait(); if (this.choix.length === 1) this.t0 = this.temps;
     const p = this.centre(i);
     if (this.pb && !ca.lampe) ca.lampe = this.c.kw.lampe(p.x, p.y, { rayon: this.w * 1.5, couleur: "#FFD9A0" });
     if (this.choix.length < 2) return;
     this.coups++;
     const [ia, ib] = this.choix, a = this.cartes[ia], b = this.cartes[ib];
     if (a.id === b.id) {
-      a.trouvee = b.trouvee = true; this.trouvees++; this.suite++; this.choix = [];
+      a.trouvee = b.trouvee = true; this.trouvees++; this.suite++; this.choix = []; this.ratesSuite = 0; this.liens.push({ a: ia, b: ib, t: 0.8 }); this.c.kw.son("eclat");
+      const vite = this.temps - this.t0 <= 3;
       const q = this.centre(ia);
-      setTimeout(() => {
+      this.apres(() => {
         let gain = this.combo.bon(p.x, p.y, 60, couleurDe(a.id), "trouve");
         if (this.dorees.has(a.id)) {   // paire dorée : trois fois plus de points
           gain *= 3; this.c.fx.texte("Paire dorée ! ×3", p.x, p.y - 46, "#FFD23F", 24);
           this.c.kw.son("pepite"); this.c.kw.joue("etoiles", q.x, q.y, { intensite: 1, couleur: "#FFD23F" });
         }
+        if (this.suite >= 3) this.c.kw.son("combo");
+        if (vite && !this.opts.gagnante) { gain += 25; this.c.fx.texte("Éclair ! +25", p.x, p.y + this.h * 0.4, "#9FE8FF", 18); }
         this.score += gain;
         this.c.kw.joue("etoiles", q.x, q.y, { intensite: 0.65, couleur: "#FFE066" });
         this.poussiereEtoiles(q.x, q.y);
@@ -117,15 +214,19 @@ export class Memory implements Jeu {
         if (this.opts.gagnante && a.id === this.opts.gagnante) {   // la paire de letchis gagne le niveau tout de suite
           this.poussiereEtoiles(q.x, q.y, true); this.c.fx.secouer(0.3);
           this.c.kw.banniere("Letchis trouvés ! Niveau gagné", 1.2); this.c.kw.son("pepite");
-          this.fini = true; setTimeout(() => this.finir(), 1300); return;
+          this.fini = true; this.apres(() => this.finir(), 1300); return;
         }
-        if (this.trouvees === this.paires) { this.fini = true; setTimeout(() => this.finir(), 900); }
+        if (this.trouvees === this.paires) { this.fini = true; if (this.paires >= 3 && !this.opts.gagnante) { this.score += 50; this.c.fx.texte("Dernière paire ! +50", this.L / 2, this.oy - 22, "#FFE066", 20); } this.apres(() => this.finir(), 900); }
         else if (!this.bonusFait && this.trouvees >= Math.ceil(this.paires / 2)) this.proposer();
       }, 320);
     } else {
       const vraie = this.cartes.findIndex((o, k) => o.id === a.id && k !== ia);
-      if (this.voisines(vraie, ib)) setTimeout(() => this.combo.presque(p.x, p.y, "Juste à côté !"), 300);
-      this.suite = 0; this.combo.n = 0; this.rates++; this.attente = ATTENTE_RATE;
+      if (this.voisines(vraie, ib)) this.apres(() => this.combo.presque(p.x, p.y, "Juste à côté !"), 300);
+      this.rates++; this.ratesSuite++; this.attente = ATTENTE_RATE; a.sec = b.sec = 0.45;
+      if (this.rates === 1 && !this.pb) this.c.fx.texte("Pas grave, ta série continue !", this.L / 2, this.oy - 22, "#fff", 18);   // première erreur pardonnée
+      else { this.suite = 0; this.combo.n = 0; }
+      if (this.ratesSuite >= (this.pb ? 4 : 3) && this.ratesSuite % 3 === (this.pb ? 1 : 0)) { if (!this.donnerIndice("Tu as déjà vu ces deux-là !")) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.oy - 22, "#fff", 18); }
+      else if (this.ratesSuite === 2) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.oy - 22, "#fff", 18);
     }
     this.hud();
   }
@@ -140,7 +241,7 @@ export class Memory implements Jeu {
           const libre = (k: number) => !this.cartes[k].trouvee && !this.choix.includes(k) && this.cartes[k].id !== this.opts.gagnante;
           const i = this.cartes.findIndex((ca, k) => libre(k) && this.cartes.some((o, m) => m !== k && o.id === ca.id && libre(m)));
           if (i < 0) return;
-          const j = this.cartes.findIndex((ca, k) => k !== i && ca.id === this.cartes[i].id); for (const k of [i, j]) { this.cartes[k].trouvee = true; this.cartes[k].cible = 1; } this.trouvees++; const p = this.centre(i); this.c.kw.ev("trouve", p.x, p.y); this.hud(); if (this.trouvees === this.paires) { this.fini = true; setTimeout(() => this.finir(), 900); }
+          const j = this.cartes.findIndex((ca, k) => k !== i && ca.id === this.cartes[i].id); for (const k of [i, j]) { this.cartes[k].trouvee = true; this.cartes[k].cible = 1; } this.trouvees++; const p = this.centre(i); this.c.kw.ev("trouve", p.x, p.y); this.hud(); if (this.trouvees === this.paires) { this.fini = true; this.apres(() => this.finir(), 900); }
         }
       });
   }
@@ -154,19 +255,31 @@ export class Memory implements Jeu {
     this.c.kw.joue("alizePei", 0, p.y, { intensite: 0.7 }); this.c.kw.son("vent"); this.c.fx.texte("L'alizé échange deux cartes", this.L / 2, this.oy - 22, "#fff", 18);
   }
   finir() {
+    if (this.fini2) return; this.fini2 = true; this.quitterClavier();
     const ratio = this.coups / Math.max(1, this.trouvees);   // sur les paires trouvées : gagner tôt grâce aux letchis n'est pas injuste
     for (const ca of this.cartes) ca.lampe?.eteindre(600);
     for (const l of this.lucioles) l.lampe?.eteindre(600);
+    const sans = this.rates === 0 && !this.opts.gagnante && this.paires >= 3;
+    if (sans) { this.score += 200; this.c.kw.son("niveau"); }
     const plus = this.opts.fin?.([...new Set(this.cartes.filter((ca) => ca.trouvee).map((ca) => ca.id))]);
-    this.c.fin({ gagne: true, score: this.score, etoiles: ratio <= 1.7 ? 3 : ratio <= 2.4 ? 2 : 1, lignes: [`${this.coups} coup${this.coups > 1 ? "s" : ""} pour ${this.trouvees} paire${this.trouvees > 1 ? "s" : ""}`, ...(plus?.lignes || [])], ...(plus?.savoir ? { savoir: plus.savoir } : {}) });
+    const min = Math.floor(this.temps / 60), sec = String(Math.floor(this.temps % 60)).padStart(2, "0");
+    this.c.fin({ gagne: true, score: this.score, etoiles: ratio <= 1.7 ? 3 : ratio <= 2.4 ? 2 : 1, lignes: [`${this.coups} coup${this.coups > 1 ? "s" : ""} pour ${this.trouvees} paire${this.trouvees > 1 ? "s" : ""}`, ...(plus?.lignes || []),
+      sans ? "Sans faute : +200 !" : `${this.rates} erreur${this.rates > 1 ? "s" : ""}`, ...(this.combo.meilleur >= 2 ? [`Meilleure série : ${this.combo.meilleur}`] : []), `Temps : ${min}:${sec}`], ...(plus?.savoir ? { savoir: plus.savoir } : {}) });
   }
   maj(dt: number) {
+    dt = Math.min(dt, 0.05);   // retour sur l'onglet : pas de saut
     this.bonus.maj(dt); if (this.bonus.ouvert) return;
+    if (!this.fini && this.coupDoeil <= 0 && this.attente <= 0) { this.tIdle += dt; if (this.tIdle > 9) { this.tIdle = 0; this.donnerIndice("Tu connais déjà ces deux-là…"); } }
+    if (this.tIndice > 0) { this.tIndice -= dt; if (this.tIndice <= 0) this.indice = []; }
+    for (const l of this.liens) l.t -= dt; this.liens = this.liens.filter((l) => l.t > 0);
+    if (this.combo.n >= 3 && !this.fini) { this.tEt -= dt; if (this.tEt <= 0) { this.tEt = 0.12; this.etincelles.push({ x: this.ox + this.c.rnd() * (this.w + this.g) * this.cols, y: this.oy + (this.h + this.g) * this.lignes, v: 50 + this.c.rnd() * 60, ph: this.c.rnd() * 6.28, t: 1.4 }); } }
+    for (const e of this.etincelles) { e.t -= dt; e.y -= e.v * dt; e.x += Math.sin(e.ph + e.t * 4) * 12 * dt; }
+    this.etincelles = this.etincelles.filter((e) => e.t > 0);
     this.temps += dt; this.combo.maj(dt); this.souffle = Math.max(0, this.souffle - dt);
     this.prog += (this.trouvees / Math.max(1, this.paires) - this.prog) * Math.min(1, dt * 6);
     if (this.fiche) { this.fiche.t -= dt; if (this.fiche.t <= 0) this.fiche = null; }
     // Fin du coup d'œil : les cartes se recachent, sauf celle que le joueur vient de retourner
-    if (this.coupDoeil > 0) { this.coupDoeil -= dt; if (this.coupDoeil <= 0) this.cartes.forEach((ca, k) => { if (!ca.trouvee && !this.choix.includes(k)) ca.cible = 0; }); }
+    if (this.coupDoeil > 0) { this.coupDoeil -= dt; if (this.coupDoeil <= 0) this.apercuDepart = false; if (this.coupDoeil <= 0) this.cartes.forEach((ca, k) => { if (!ca.trouvee && !this.choix.includes(k)) ca.cible = 0; }); }
     if (this.attente > 0) {
       this.attente -= dt;
       if (this.attente <= 0) this.refermer();
@@ -174,10 +287,10 @@ export class Memory implements Jeu {
     this.cartes.forEach((ca, i) => {
       const p = this.pos(i), v = Math.min(1, dt * 7);
       ca.x += (p.x - ca.x) * v; ca.y += (p.y - ca.y) * v;
-      ca.ouverte += (ca.cible - ca.ouverte) * Math.min(1, dt * 12); ca.vol = Math.min(1, ca.vol + dt * 2.5);
+      ca.ouverte += (ca.cible - ca.ouverte) * Math.min(1, dt * 12); ca.vol = Math.min(1, ca.vol + dt * 2.5); if (ca.sec > 0) ca.sec = Math.max(0, ca.sec - dt);
       if (ca.lampe) ca.lampe.deplacer(ca.x + this.w / 2, ca.y + this.h / 2);
     });
-    const W = (this.w + 10) * this.cols, Hh = (this.h + 10) * this.lignes;
+    const W = (this.w + this.g) * this.cols, Hh = (this.h + this.g) * this.lignes;
     for (const l of this.lucioles) {
       l.x = this.ox + W / 2 + Math.sin(this.temps * l.a + l.ph) * W * 0.48; l.y = this.oy + Hh / 2 + Math.sin(this.temps * l.b + l.ph * 1.7) * Hh * 0.48;
       if (!l.lampe) l.lampe = this.c.kw.lampe(l.x, l.y, { couleur: "#D8FF6A", rayon: this.w * 1.1, scintille: 0.4 });
@@ -259,7 +372,7 @@ export class Memory implements Jeu {
   }
   /** Plateau en bois sombre, planches, clous, et rainure de progression dorée au-dessus. */
   dessinerBois(ctx: CanvasRenderingContext2D) {
-    const x = this.ox - 14, y = this.oy - 14, w = (this.w + 10) * this.cols + 18, h = (this.h + 10) * this.lignes + 18;
+    const x = this.ox - 14, y = this.oy - 14, w = (this.w + this.g) * this.cols + 18, h = (this.h + this.g) * this.lignes + 18;
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
     const bois = ctx.createLinearGradient(0, y, 0, y + h); bois.addColorStop(0, "#6B4423"); bois.addColorStop(1, "#4A2D17");
     ctx.fillStyle = bois; arrondi(ctx, x, y, w, h, 22); ctx.fill(); ctx.restore();
@@ -288,46 +401,82 @@ export class Memory implements Jeu {
     ctx.restore();
   }
   dessiner(ctx: CanvasRenderingContext2D) {
-    if (this.opts.habillage) this.dessinerBois(ctx); else plateau(ctx, this.ox - 14, this.oy - 14, (this.w + 10) * this.cols + 18, (this.h + 10) * this.lignes + 18, this.pb);
-    this.cartes.forEach((ca) => {
-      const v = Math.max(0, ca.vol), e = v * v * (3 - 2 * v);
-      const cx = ca.x + this.w / 2, cy = ca.y + this.h / 2 + (1 - e) * this.H * 0.4;
+    if (this.opts.habillage) this.dessinerBois(ctx); else plateau(ctx, this.ox - 14, this.oy - 14, (this.w + this.g) * this.cols + 18, (this.h + this.g) * this.lignes + 18, this.pb);
+    this.cartes.forEach((ca, i) => {
+      const v = Math.min(1, Math.max(0, ca.vol)), e = v * v * (3 - 2 * v);
+      const bk = 1 + 2.70158 * Math.pow(v - 1, 3) + 1.70158 * Math.pow(v - 1, 2);   // arrivée avec un petit rebond
+      const tremble = ca.sec > 0 ? Math.sin(ca.sec * 42) * 6 * (ca.sec / 0.45) : 0;
+      const cx = ca.x + this.w / 2 + tremble, cy = ca.y + this.h / 2 + (1 - bk) * this.H * 0.3 + (ca.trouvee ? Math.sin(this.temps * 2 + ca.ph * 6.28) * 2 : 0);
       const k = Math.cos(ca.ouverte * Math.PI), face = ca.ouverte > 0.5, sx = Math.max(0.04, Math.abs(k));
+      const flip = Math.sin(ca.ouverte * Math.PI);   // 0 carte posée, 1 en plein retournement
+      const derniere = this.trouvees === this.paires - 1 && !ca.trouvee ? 1 + Math.sin(this.temps * 4 + ca.ph * 6.28) * 0.018 : 1;
+      const lift = (1 + flip * 0.08) * derniere, rr = Math.max(8, this.w * 0.1);
       let vue = 0;   // carte cachée qu'une luciole laisse deviner
       if (!face) for (const l of this.lucioles) vue = Math.max(vue, 1 - Math.hypot(l.x - cx, l.y - cy) / (this.w * 0.85));
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(sx * (ca.trouvee ? 0.96 : 1), ca.trouvee ? 0.96 : 1); ctx.globalAlpha = e;
-      ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
-      ctx.fillStyle = face ? "#FFF8EA" : this.opts.dos === "volcan" ? "#7A1530" : "#1FA3C4"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, 12); ctx.fill(); ctx.shadowColor = "transparent";
+      if (face && !ca.trouvee && e > 0.5) {   // lueur dorée sous la carte ouverte
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; const lu = ctx.createRadialGradient(cx, cy, 0, cx, cy, this.w * 0.85); lu.addColorStop(0, "rgba(255,224,130,0.32)"); lu.addColorStop(1, "rgba(255,224,130,0)");
+        ctx.fillStyle = lu; ctx.fillRect(cx - this.w, cy - this.w, this.w * 2, this.w * 2); ctx.restore();
+      }
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(sx * lift * (ca.trouvee ? 0.96 : 1), lift * (ca.trouvee ? 0.96 : 1)); ctx.globalAlpha = e * (ca.trouvee ? 0.88 : 1);
+      ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 8 + flip * 10; ctx.shadowOffsetY = 4 + flip * 6;
+      ctx.fillStyle = face ? "#FFF8EA" : this.opts.dos === "volcan" ? "#7A1530" : "#1FA3C4"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill(); ctx.shadowColor = "transparent";
       if (face) {
+        const gr = ctx.createLinearGradient(0, -this.h / 2, 0, this.h / 2); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(230,200,150,0.35)");
+        ctx.fillStyle = gr; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill();
         sprite(ctx, this.c.img(ca.id), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false);
         if (this.opts.gagnante && ca.id === this.opts.gagnante) {   // les letchis : halo doré qui respire
           ctx.save(); ctx.globalCompositeOperation = "lighter"; const hl = ctx.createRadialGradient(0, 0, 0, 0, 0, this.w * 0.75); hl.addColorStop(0, `rgba(255,214,80,${0.45 + Math.sin(this.temps * 4) * 0.15})`); hl.addColorStop(1, "rgba(255,214,80,0)");
           ctx.fillStyle = hl; ctx.fillRect(-this.w, -this.h, this.w * 2, this.h * 2); ctx.restore();
         }
         if (this.opts.habillage) { ctx.strokeStyle = "#C99A4E"; ctx.lineWidth = 2; arrondi(ctx, -this.w / 2 + 4, -this.h / 2 + 4, this.w - 8, this.h - 8, 9); ctx.stroke(); }
-        if (ca.trouvee) { ctx.strokeStyle = "#3aa85a"; ctx.lineWidth = 4; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, 12); ctx.stroke(); }
+        const nom = this.w >= 64 ? this.nom(ca.id) : "";   // nom de l'objet sur la carte retournée
+        if (nom) {
+          const fs = Math.max(10, Math.min(14, this.w * 0.13)); ctx.font = `800 ${fs}px Nunito, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(58,36,16,0.82)"; arrondi(ctx, -this.w / 2 + 6, this.h / 2 - fs - 13, this.w - 12, fs + 7, 8); ctx.fill();
+          ctx.fillStyle = "#FFF8EA"; ctx.fillText(nom, 0, this.h / 2 - fs / 2 - 9.5, this.w - 20);
+        }
+        if (ca.sec > 0) { ctx.fillStyle = `rgba(255,120,80,${0.28 * (ca.sec / 0.45)})`; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill(); }   // teinte chaude sur une erreur
+        if (ca.trouvee) {
+          ctx.strokeStyle = "#3aa85a"; ctx.lineWidth = 4; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.stroke();
+          const br = Math.max(7, this.w * 0.1), bx = this.w * 0.36, by = -this.h * 0.4;   // coche ✓
+          ctx.fillStyle = "#3aa85a"; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, br * 0.28); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(bx - br * 0.45, by); ctx.lineTo(bx - br * 0.1, by + br * 0.38); ctx.lineTo(bx + br * 0.5, by - br * 0.35); ctx.stroke();
+        }
       } else {
         if (this.opts.dos === "volcan") this.dosVolcan(ctx, ca.ph);
         else {
           ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; arrondi(ctx, -this.w / 2 + 6, -this.h / 2 + 6, this.w - 12, this.h - 12, 8); ctx.stroke();
-          ctx.fillStyle = "#FFD23F"; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + this.temps * 0.3; ctx.beginPath(); ctx.ellipse(Math.cos(a) * this.w * 0.14, Math.sin(a) * this.w * 0.14, this.w * 0.12, this.w * 0.07, a, 0, 7); ctx.fill(); }
+          ctx.fillStyle = ca.ph > 0.5 ? "#FFB02E" : "#FFD23F"; for (let q = 0; q < 5; q++) { const an = (q / 5) * Math.PI * 2 + this.temps * 0.3; ctx.beginPath(); ctx.ellipse(Math.cos(an) * this.w * 0.14, Math.sin(an) * this.w * 0.14, this.w * 0.12, this.w * 0.07, an, 0, 7); ctx.fill(); }
           ctx.fillStyle = "#E63946"; ctx.beginPath(); ctx.arc(0, 0, this.w * 0.07, 0, 7); ctx.fill();
+          const bal = ((this.temps * 0.35 + ca.ph) % 1.8) - 0.4;   // reflet qui glisse sur le dos
+          if (bal > -0.3 && bal < 1.3) { ctx.save(); arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.clip(); const gx = (bal - 0.5) * this.w * 2, rf = ctx.createLinearGradient(gx - this.w * 0.2, -this.h / 2, gx + this.w * 0.2, this.h / 2); rf.addColorStop(0, "rgba(255,255,255,0)"); rf.addColorStop(0.5, "rgba(255,255,255,0.24)"); rf.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = rf; ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h); ctx.restore(); }
         }
+        if (ca.vue && !this.pb && !ca.trouvee) { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(0, this.h * 0.39, Math.max(2.5, this.w * 0.035), 0, 7); ctx.fill(); }   // pastille « déjà vue »
         if (this.dorees.has(ca.id) && !ca.trouvee) {   // paire dorée : un liseré qui respire et une étoile
           ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 3 + Math.sin(this.temps * 4) * 1.2; arrondi(ctx, -this.w / 2 + 2, -this.h / 2 + 2, this.w - 4, this.h - 4, 10); ctx.stroke();
           ctx.fillStyle = "#FFD23F"; etoile(ctx, this.w * 0.24, -this.h * 0.3, this.w * 0.13, this.temps);
         }
-        if (vue > 0.05) { ctx.globalAlpha = e * Math.min(0.8, vue * 1.4); ctx.fillStyle = "#FFF8EA"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, 12); ctx.fill(); sprite(ctx, this.c.img(ca.id), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false); }
+        if (vue > 0.05) { ctx.globalAlpha = e * Math.min(0.8, vue * 1.4); ctx.fillStyle = "#FFF8EA"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill(); sprite(ctx, this.c.img(ca.id), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false); ctx.globalAlpha = e; }
       }
+      if (!ca.trouvee && this.choix.includes(i)) { ctx.strokeStyle = "#FFE066"; ctx.lineWidth = 3 + Math.sin(this.temps * 8) * 1.2; arrondi(ctx, -this.w / 2 - 3, -this.h / 2 - 3, this.w + 6, this.h + 6, rr + 2); ctx.stroke(); }   // carte en attente de sa jumelle
+      if (this.indice.includes(i)) { const pl = 0.55 + 0.45 * Math.sin(this.temps * 7); ctx.strokeStyle = `rgba(150,230,255,${0.5 + pl * 0.5})`; ctx.lineWidth = 3 + pl * 2.5; arrondi(ctx, -this.w / 2 - 4, -this.h / 2 - 4, this.w + 8, this.h + 8, rr + 3); ctx.stroke(); }   // indice doux
+      if (this.clavier && this.cur === i) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -this.temps * 20; arrondi(ctx, -this.w / 2 - 6, -this.h / 2 - 6, this.w + 12, this.h + 12, rr + 4); ctx.stroke(); ctx.setLineDash([]); }   // curseur clavier
       ctx.restore();
     });
+    for (const l of this.liens) {   // lien lumineux entre les deux cartes d'une paire
+      const pa = this.centre(l.a), pb = this.centre(l.b), al = Math.min(1, l.t / 0.5);
+      ctx.save(); ctx.globalAlpha = al; ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.strokeStyle = "#FFE066"; ctx.lineWidth = Math.max(3, this.w * 0.05);
+      ctx.setLineDash([6, 10]); ctx.lineDashOffset = -this.temps * 60; ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); ctx.restore();
+    }
     for (const l of this.lucioles) {
       const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 22); g.addColorStop(0, "rgba(240,255,150,0.95)"); g.addColorStop(1, "rgba(216,255,106,0)");
       ctx.fillStyle = g; ctx.fillRect(l.x - 22, l.y - 22, 44, 44);
     }
+    ctx.save(); ctx.fillStyle = "#FFE9A0"; for (const e of this.etincelles) { ctx.globalAlpha = Math.min(1, e.t) * 0.8; etoile(ctx, e.x, e.y, 3 + (e.ph % 2), e.ph + e.t * 2); } ctx.restore();   // étincelles d'une série
     if (this.souffle > 0) traitsAlize(ctx, this.L, this.H, this.temps * 3, this.souffle, this.oy / this.H, 0.9);
-    if (this.coupDoeil > 0) texteContour(ctx, "Regarde bien…", this.L / 2, this.oy - 24, 20, "#FFE066");
+    if (this.coupDoeil > 0) texteContour(ctx, this.apercuDepart ? `Regarde bien… ${Math.ceil(this.coupDoeil)}${this.temps > 0.9 ? " · touche pour passer" : ""}` : "Regarde bien…", this.L / 2, this.oy - 24, this.apercuDepart ? 18 : 20, "#FFE066");   // compte à rebours du coup d'œil
     this.combo.dessiner(ctx, this.L / 2, Math.max(96, this.H * 0.118));
+    if (this.combo.n >= 4) { const fy = Math.max(96, this.H * 0.118); ctx.save(); ctx.translate(this.L / 2 + 82, fy + 2); ctx.scale(1 + Math.sin(this.temps * 9) * 0.1, 1 + Math.sin(this.temps * 9) * 0.1); ctx.font = "24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🔥", 0, 0); ctx.restore(); }   // flamme près de la série
     this.dessinerFiche(ctx);
     this.guide.dessiner(ctx, this.L, this.H, this.temps, this.H - Math.max(84, this.H * 0.11));
     this.bonus.dessiner(ctx, this.L, this.H);
