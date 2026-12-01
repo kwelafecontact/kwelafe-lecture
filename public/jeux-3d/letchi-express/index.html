@@ -2051,6 +2051,31 @@ $('bBilan').onclick=bilan13;window.__jeu.bilan=bilan13;
 window.__d15=D15;window.__tr=TR;window.__jeu.evenement=evSuivant;window.__jeu.poiProche=poiProche;
 window.__pl=places.map(function(p){return p.n});
 
+/* ========= v16 : lot de contenu vérifié (sources : france.fr, routard, Air Caraïbes, UNESCO) ========= */
+(function(){
+var NP=[
+['Grand Bénare','Piton Maïdo','S','Troisième sommet de l’île, à 2 898 m.'],
+['Cirque de Mafate','Piton Maïdo','N','Cœur habité du Parc national, accessible à pied ou en hélicoptère.'],
+['Stella Matutina','Saint-Leu','H','Musée de la canne à sucre et de l’histoire de l’île.'],
+['Cité du Volcan','Le Tampon','H','Musée interactif consacré au volcan.'],
+['Route des Laves','Sainte-Rose','P','Les coulées figées descendent jusqu’à l’océan Indien.'],
+['Grand Brûlé','Saint-Philippe','N','Zone des grandes coulées du Piton de la Fournaise.'],
+['Caverne Dufour','Piton des Neiges','B','Refuge pour voir le lever du soleil sur les trois cirques.'],
+['Jardin des Épices et des Parfums','Saint-Philippe','N','Jardin consacré à la biodiversité tropicale, dans le sud sauvage.'],
+['Boucan-Canot','Saint-Paul','P','Plage de la côte ouest, très appréciée.'],
+['Route de Cilaos','Cilaos','V','Une route aux quelque 400 virages mène au village.'],
+['Sentiers balisés','Hell-Bourg','N','Près de 1 000 km de sentiers balisés sillonnent l’île.'],
+['Patrimoine mondial','Pas de Bellecombe','B','Pitons, cirques et remparts sont classés à l’UNESCO depuis 2010.'],
+['Conservatoire botanique','Saint-Denis','N','Un lieu pour admirer la richesse végétale de l’île.'],
+['Fresques du Port','Le Port','H','Le port est connu pour ses fresques de street art.'],
+['Rivière des Galets','La Possession','N','Point de départ d’un accès vers Mafate.']];
+var n0=POIS.length;NP.forEach(function(p){POIS.push(p);ia('Point d’intérêt : '+p[0]+' ('+p[1]+')')});
+['Le Grand Bénare, 2 898 m, est le troisième sommet de l’île.','Le Piton de la Fournaise culmine à 2 632 m.','Pitons, cirques et remparts sont au patrimoine mondial de l’UNESCO depuis 2010.','La route de Cilaos compte environ 400 virages.','L’île compte près de 1 000 km de sentiers balisés.','En 1977, la lave a pénétré dans l’église de Notre-Dame-des-Laves avant de se figer.','Mafate n’est accessible qu’à pied ou en hélicoptère.','Kélonia, à Saint-Leu, présente les tortues marines et leur protection.'].forEach(function(f){FAITS.push(f);ia('Le savais-tu ? '+f)});
+var ev=['🌬️|Une brise tiède passe sur les champs de cannes.|S3','🐝|Les abeilles bourdonnent autour des fleurs de letchi.|S4','🍃|Les feuilles de vétiver sentent bon.|S3','🛣️|La route est dégagée, bon voyage.|B','🐟|Les pêcheurs rentrent au port.|L4','🧡|Un sourire d’un passant te réchauffe.|S5','🍰|Une boulangère te glisse un petit gâteau.|L5','🧢|Un enfant te prête sa casquette pour le soleil.|S4','🎵|Un air de séga sort d’une fenêtre.|S5','🌤️|Quelques nuages passent, la lumière est douce.|S3','🥭|Une pluie de mangues tombe d’un arbre.|L6','🚶|Des randonneurs te saluent.|S3','🧃|Un vendeur de jus frais passe.|L4','🌴|Les palmiers se balancent doucement.|S3','🍍|Un marché d’ananas s’installe.|L5','🪻|Des fleurs violettes bordent le chemin.|S3','🛖|Une famille te fait signe depuis sa varangue.|S4','🐔|Les poules traversent la route sans se presser.|S3','📚|Une classe de lecture est installée sous un arbre.|S5','🌈|Un double arc-en-ciel apparaît.|S6','🍯|Un pot de miel péi t’est offert.|L6','🥁|Un rythme de maloya anime la place.|S5','🧁|Un stand de gâteaux créoles ouvre.|L5','🚲|Un groupe de cyclistes te dépasse en riant.|S3','🌊|Une grande vague s’écrase sur les rochers.|S4','🧭|Un habitant t’indique un beau point de vue.|P','🏞️|Un petit sentier plein d’ombre t’invite à ralentir.|F4','☕|Un vendeur de café te fait goûter.|L4','🌸|Des fleurs d’hibiscus s’ouvrent au soleil.|S3','🐦|Un cardinal rouge chante dans un arbre.|S4','🍃|L’air des hauts est frais ce matin.|F3','🪁|Un vent léger porte les cerfs-volants.|S3','🥥|Un enfant partage de la noix de coco.|L4','🌅|Le ciel du soir devient orange.|S4','🧺|Un panier de fruits t’attend près d’un portail.|L6','🎈|Un ballon s’envole au-dessus de la fête.|S3','🚌|Un car de touristes s’arrête pour une photo.|L3','🌳|Un vieux manguier donne une belle ombre.|S4','🎶|Un joueur de ukulélé accompagne ta route.|S5','🏡|Une kaz fleurie sent bon le bois chaud.|S4','💧|Une petite cascade rafraîchit le bord du chemin.|F4','🪴|Un jardin de vanille est soigné avec patience.|S3','🚤|Un bateau de pêche rentre au port.|S3','🍬|Des enfants partagent leurs bonbons.|S4','🧑‍🍳|Un cuisinier te laisse goûter son rougail.|L6','🕊️|Une volée de pigeons traverse la place.|S3','🌻|Un champ de tournesols attire les regards.|S4','📻|Une chanson créole passe à la radio.|S4','🥖|Du pain tout chaud sort du four.|L4','🛶|Une pirogue glisse sur le lagon.|S4'];
+ev.forEach(function(x){var a=x.split('|'),v={e:a[0],t:a[1],k:a[2]};EVF.push(v);ia('Événement : '+v.t)});
+window.__v16={poi:NP.length,ev:ev.length};
+})();
+
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);ppSize();camera.aspect=w/h;camera.updateProjectionMatrix();places.forEach(function(p){p.w=0})}
