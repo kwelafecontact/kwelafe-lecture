@@ -21,7 +21,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
   const session = await lireSession();
   const admin = !!session?.admin;
   const j = jeuStudio(jeu, admin);
-  if (!j) notFound();
+  if (!j || (j.verrouille && !admin)) notFound();
   const f = ficheStudio(jeu) ?? ficheParDefaut(j.id, j.troisD, j.accroche);
   const captures = aCaptures(j.id);
   let acces = false;
@@ -36,7 +36,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
   const voisins = (cats[0] ? cats[0].jeux : [])
     .filter((x) => x.replace("3d:", "") !== j.id)
     .map((x) => jeuStudio(x, admin))
-    .filter((x): x is JeuStudio => !!x);
+    .filter((x): x is JeuStudio => !!x && !x.verrouille);
 
   return (
     <main className="page arcade fiche-jeu">

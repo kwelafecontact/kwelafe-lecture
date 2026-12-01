@@ -2659,3 +2659,12 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 .rangee-fleches .fleche:hover,.rangee-fleches .fleche:focus-visible{background:#ffc400;color:#16264a}
 .rangee-fleches .fleche-g{left:6px}.rangee-fleches .fleche-d{right:6px}
 .fiche-video{display:block;width:100%;max-height:480px;border-radius:22px;background:#0b1730;box-shadow:0 10px 26px rgba(0,0,0,.4);aspect-ratio:16/9}
+
+/* Studio : jeux pas encore terminés, visibles mais verrouillés */
+.carte-arcade{position:relative}
+.carte-arcade.verrouille{cursor:default}
+.carte-arcade.verrouille .carte-arcade-img img{filter:grayscale(.85) brightness(.55)}
+.carte-arcade.verrouille h3,.carte-arcade.verrouille p{opacity:.65}
+.carte-arcade.verrouille:hover img{transform:none}
+.carte-bientot{position:absolute;inset:auto auto 10px 10px;display:inline-flex;align-items:center;gap:6px;background:rgba(10,20,45,.85);color:#ffd84d;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px}
+.carte-arcade-img{position:relative}

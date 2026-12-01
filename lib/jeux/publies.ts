@@ -26,4 +26,29 @@ export const JEUX_PUBLIES = new Set([
   "expressions-a-recoller",  // Expressions à recoller
   "3d:mot-pei",              // Le mot péi du jour (déjà gratuit, mais encore caché)
 ]);
-export const jeuPublie = (id: string, troisD = false) => JEUX_PUBLIES.has(troisD ? `3d:${id}` : id);
+
+// Kwélafé Studio : seuls les jeux terminés sont jouables (décision du 1/12/2026).
+// Les autres restent visibles dans Studio, mais verrouillés. Cette liste ne touche pas l'app Kwélafé.
+export const JEUX_STUDIO_OUVERTS = new Set([
+  "3d:pete-petard-v3",       // Nouvel an
+  "3d:mariaz-la-vanille-v2", // M. Edmond Albius
+  "3d:koup-koup",            // Koup Koup 2 foi
+  "fusion-pei",              // Fusion péi
+  "3d:koup-kann-v2",         // Koup Kann
+  "3d:cascade-pei-v2",       // Cascade péi
+  "3d:kass-koko-v2",         // Kass Koko (casse-coco)
+  "3d:bichik-rush-v2",       // Bichik Rush
+  "3d:route-littoral",       // Route du Littoral
+  "puzzle-pei",              // Puzzle péi
+  "2048-pei",                // 2048 péi
+  "rekolt-la",               // Rékolt la !
+  "3d:blocs-de-kaz",         // Blocs de kaz
+  "3d:zoizodoku",            // Zoizodoku
+  "memory-pei",              // Memory péi
+  "kel-fri-sa",              // Kel fri sa ?
+  "let-melanze",             // Lèt mélanzé
+]);
+export const jeuPublie = (id: string, troisD = false) => {
+  const cle = troisD ? `3d:${id}` : id;
+  return (process.env.APP_MODE === "studio" ? JEUX_STUDIO_OUVERTS : JEUX_PUBLIES).has(cle);
+};
