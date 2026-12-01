@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { accesStudio } from "@/lib/studio-acces";
 import { lireProfil, bilanStudio } from "@/lib/studio-profil";
@@ -17,7 +17,23 @@ export const metadata = { title: "Mon profil · Kwélafé Studio" };
 export default async function PageProfil() {
   if (!config.studio) notFound();
   const { session, acces } = await accesStudio();
-  if (!session || !acces) redirect("/studio");
+  if (!session || !acces) {
+    // Sans abonnement : on peut déjà choisir son avatar et son pseudo (gardés sur l'appareil, envoyés à l'abonnement).
+    return (
+      <main className="page arcade sp-page">
+        <Link href="/studio" className="lien">← Retour aux jeux</Link>
+        <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1><p>Choisis ton pseudo et ton avatar. Ils t'attendent dans les jeux dès que tu rejoins Kwélafé Studio.</p></header>
+        <ProfilStudio pseudo="" avatar="paille-en-queue" invite />
+        <section className="arcade-abo">
+          <div><h2>Tous les jeux, 2,99 € par mois</h2><p>Défis du jour, badges, carnet de l'île et jeux en famille. Sans engagement.</p></div>
+          <div className="arcade-abo-boutons">
+            <a className="pastille-jouer" href={config.studioAbonnementUrl}>S'abonner</a>
+            {!session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
+          </div>
+        </section>
+      </main>
+    );
+  }
   const profil = await lireProfil(session.cid);
   const b = await bilanStudio(session.cid);
   const defis = await totalDefisReussis(session.cid);

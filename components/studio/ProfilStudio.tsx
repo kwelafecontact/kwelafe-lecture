@@ -5,7 +5,7 @@ import { AVATARS } from "@/lib/avatars";
 import { urlAvatar } from "@/lib/studio-visuels";
 import { lire, sauverProfil, synchroniser } from "@/lib/studio-sauvegarde";
 
-export default function ProfilStudio({ pseudo: p0, avatar: a0 }: { pseudo: string; avatar: string }) {
+export default function ProfilStudio({ pseudo: p0, avatar: a0, invite = false }: { pseudo: string; avatar: string; invite?: boolean }) {
   const [pseudo, setPseudo] = useState(p0);
   const [avatar, setAvatar] = useState(a0);
   const [etat, setEtat] = useState<"" | "ok" | "attente" | "erreur">("");
@@ -37,7 +37,7 @@ export default function ProfilStudio({ pseudo: p0, avatar: a0 }: { pseudo: strin
       </div>
       <p className="sp-etat" role="status">
         {etat === "ok" && "Enregistré sur ton compte."}
-        {etat === "attente" && "Gardé sur cet appareil. Il sera envoyé dès que le réseau revient."}
+        {etat === "attente" && (invite ? "Gardé sur cet appareil. Il sera sur ton compte dès que tu rejoins Kwélafé Studio." : "Gardé sur cet appareil. Il sera envoyé dès que le réseau revient.")}
         {etat === "erreur" && "Choisis un pseudo."}
       </p>
     </div>

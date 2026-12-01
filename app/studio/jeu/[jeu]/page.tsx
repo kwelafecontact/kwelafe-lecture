@@ -4,6 +4,7 @@ import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
+import { urlVideo } from "@/lib/studio-videos";
 import LienJouer from "@/components/studio/LienJouer";
 import { jeuStudio, categoriesDe, type JeuStudio } from "@/lib/studio-jeu";
 
@@ -58,6 +59,13 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
           {!acces && !session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
         </div>
       </div>
+
+      {urlVideo(j.id) && <h2 className="fiche-titre">En vidéo</h2>}
+      {urlVideo(j.id) && (
+        <video className="fiche-video" controls muted playsInline preload="none" poster={imageStudio(j.id, f.vedette)} aria-label={`Extrait de ${j.titre}`}>
+          <source src={urlVideo(j.id)!} type="video/mp4" />
+        </video>
+      )}
 
       {captures && <h2 className="fiche-titre">En images</h2>}
       {captures && <div className="galerie">
