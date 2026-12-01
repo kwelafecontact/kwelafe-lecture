@@ -7038,7 +7038,8 @@
   (function () {
     try {
       if (!global.document || !global.location) return;
-      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1';
+      var maitre = /[?&]maitre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-maitre') === '1';   /* v5.0 : le Maître de jeu (iakwfx v2) */
+      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1' || maitre;
       if (!voulu || global.KwFX.iakwfx) return;
       var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
       if (!base) return;
@@ -7046,7 +7047,7 @@
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js'); });
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', maitre ? function () { charger('kwelafe-fx-iakwfx-maitre.js'); } : null); });
     } catch (e) { /* jamais bloquant */ }
   })();
 })(typeof window !== 'undefined' ? window : this);
