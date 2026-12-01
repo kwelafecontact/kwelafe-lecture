@@ -183,7 +183,7 @@ function lire(mode) {
 
 // ------------------------------------------------------------- toasts, bulles, flottants
 let toastT = 0;
-function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 2200) { if (AM && AM.deux && !AM.deux.toastOk(msg)) return; if (AM && AM.deux) ms *= AM.deux.dureeToast(); const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 function ecran(wx, wy) { return { x: ox + wx * E, y: oy + wy * E }; }
 let bulleT = 0;
 function bulle(wx, wy, html, ms = 1900) { const b = $('bulle'), p = ecran(wx, wy); b.innerHTML = html; b.style.left = p.x + 'px'; b.style.top = p.y + 'px'; b.classList.add('on'); clearTimeout(bulleT); bulleT = setTimeout(() => b.classList.remove('on'), ms); }
@@ -212,7 +212,7 @@ function gagnerPieces(n, depuis) {
   if (depuis) { son('pieces', 0.6, 1, 700, 1100); voler(iconeCoin, depuis, centre($('pastPieces')), Math.min(6, 2 + Math.floor(n / 15)), () => pulse($('pastPieces'))); }
 }
 function niveauGagne() {
-  if (AM) AM.annoncer('Niveau ' + S.niv + ' gagné. Bravo !');
+  if (AM) { AM.annoncer('Niveau ' + S.niv + ' gagné. Bravo !'); AM.niveauGagne(); }
   son('niveau', 0.8, 1, 400, 1200); EV('victoire', { x: innerWidth / 2, y: innerHeight * 0.4 }); FX('confettis', { x: innerWidth / 2, y: innerHeight * 0.3, intensite: 1 });
   const nv = nouveautes(S.niv); let h = `<h2>Niveau ${S.niv} !</h2><p class="sous">Bravo, ta fèrm grandit. Tu reçois ${20 * S.niv} pièces.</p><div class="nouveautes">`;
   for (const n of nv) {
@@ -280,7 +280,7 @@ function livrer(i, el) {
 // ------------------------------------------------------------- parcelles
 let drag = null, trace = [];
 function parcelleSous(wx, wy) { for (let i = 0; i < NB_PARCELLES_MAX; i++) { const p = parcPos(i); if (Math.abs(wx - p.x) <= PARC.w / 2 && Math.abs(wy - p.y) <= PARC.h / 2) return i; } return -1; }
-function toucherParcelle(i, balayage) { const r = SG.toucherParcelle(i, balayage); if (r === 2 && AM) AM.apresRecolte(i); return r; }
+function toucherParcelle(i, balayage) { const r = SG.toucherParcelle(i, balayage); if (r === 2 && AM) { AM.apresRecolte(i); AM.deux.recolteFaite(); } return r; }
 
 // ------------------------------------------------------------- enclos
 function toucherEnclos(id) {
@@ -983,7 +983,7 @@ AM = creerAmelio({
   S: () => S, phase: () => phase, reglages, sauverReglages: () => { try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {} }, toile, drag: () => drag, monde,
   cam: () => ({ E, ox, oy, W, H, EF }), allerA, zoomer, graine: () => graine, setGraine: v => { graine = v; }, toucherParcelle, nbParcelles, prog, toast, son, FX,
   panneau, fermerPanneau, majGraines, sauver, now, lancerAmbiance, coupeAmbiance, ouvrirMenu, ASTUCES, MERCI, ORDRE_CULTURES, CULTURES, NIV_MAX, NB_PARCELLES_MAX,
-  total, cap, choix, cle: CLE,
+  total, cap, choix, cle: CLE, parcPos, IA,
 });
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };

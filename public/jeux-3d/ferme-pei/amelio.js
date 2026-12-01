@@ -2,6 +2,8 @@
  * Tout est doux : aucun achat, aucune pression, jamais de voix. Chaque amélioration est numérotée dans le code et dans AMELIORATIONS.
  * creerAmelio(A) reçoit les fonctions du jeu (même principe que saga.js). */
 
+import { creerAmelio2, AMELIORATIONS2 } from './amelio2.js';
+
 export const AMELIORATIONS = [
   /* Réglages et confort (panneau « Réglages ») */
   '1 Texte plus grand', '2 Contraste renforcé', '3 Effets doux', '4 Moins de mouvements', '5 Ambiance sonore séparée des effets',
@@ -25,6 +27,7 @@ export const AMELIORATIONS = [
   '49 Pause bien-être après 45 minutes', '50 Rappel doux d’arroser quand la sécheresse arrive',
 ];
 
+export const TOUTES = () => AMELIORATIONS.concat(AMELIORATIONS2);
 const CLE_BAK = 'fp-sauvegarde-secours';
 
 export function creerAmelio(A) {
@@ -33,16 +36,18 @@ export function creerAmelio(A) {
   const S = () => A.S();
   const reste = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'; };
   const defauts = { grand: false, contraste: false, doux: false, calme: false, amb: true, conseils: true, confirme: false, grosGraines: false, resemer: false };
+  g.defauts = defauts;
   for (const k in defauts) if (R[k] === undefined) R[k] = defauts[k];
 
   /* ---------- classes d'apparence (1, 2, 4, 9) ---------- */
   g.appliquer = () => {
     body.classList.toggle('grand', !!R.grand); body.classList.toggle('contraste', !!R.contraste);
     body.classList.toggle('calme', !!R.calme); body.classList.toggle('gros-graines', !!R.grosGraines);
+    if (g.deux) g.deux.appliquer();
   };
 
   /* ---------- 3 effets doux : le jeu appelle g.intensite() avant chaque effet ---------- */
-  g.intensite = () => (R.doux || g.eco ? 0.5 : 1) * (R.calme ? 0.6 : 1);
+  g.intensite = () => (R.doux || R.qualiteDouce || g.eco ? 0.5 : 1) * (R.calme ? 0.6 : 1);
 
   /* ---------- panneau Réglages (1 à 12) ---------- */
   const LIGNES = [
@@ -53,16 +58,17 @@ export function creerAmelio(A) {
   g.ouvrirReglages = () => {
     let h = '<h2>Réglages</h2><p class="sous">Tout se règle en douceur, tu peux changer quand tu veux.</p><div class="reglages">';
     for (const [k, nom] of LIGNES) h += `<button class="bouton reg ${R[k] ? 'on' : ''}" data-r="${k}" role="switch" aria-checked="${!!R[k]}">${nom} : ${R[k] ? 'oui' : 'non'}</button>`;
-    h += '</div><div class="rangee"><button class="bouton" id="rZen">Mode zen</button><button class="bouton" id="rPhoto">Photo souvenir</button><button class="bouton" id="rRaz">Réinitialiser</button></div>';
+    h += '</div><div class="rangee"><button class="bouton" id="rZen">Mode zen</button><button class="bouton" id="rPhoto">Photo souvenir</button><button class="bouton" id="rRaz">Réinitialiser</button></div>' + (g.plusReglages ? g.plusReglages() : '');
     A.panneau(h);
     $('panneau').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
       const k = b.dataset.r; R[k] = !R[k]; A.sauverReglages(); g.appliquer();
       if (k === 'amb') { if (R.amb && R.son) A.lancerAmbiance(); else A.coupeAmbiance(); }
       A.son('tink', 0.35, 1.2); g.ouvrirReglages();
     });
+    if (g.plusReglagesBind) g.plusReglagesBind();
     $('rZen').onclick = () => { A.fermerPanneau(); g.zen(true); };               /* 8 */
     $('rPhoto').onclick = () => g.photo();                                       /* 12 */
-    $('rRaz').onclick = () => { for (const k in defauts) R[k] = defauts[k]; A.sauverReglages(); g.appliquer(); A.toast('Réglages remis comme au début.'); g.ouvrirReglages(); }; /* 11 */
+    $('rRaz').onclick = () => { for (const k in defauts) R[k] = defauts[k]; A.sauverReglages(); g.appliquer(); if (g.deux) g.deux.appliquer(); A.toast('Réglages remis comme au début.'); g.ouvrirReglages(); }; /* 11 */
   };
   /* 5 : l'ambiance suit son propre réglage, en plus du son général */
   g.ambianceVoulue = () => R.son !== false && R.amb !== false;
@@ -70,6 +76,7 @@ export function creerAmelio(A) {
   /* 8 mode zen */
   g.zen = on => {
     body.classList.toggle('zen', on);
+    if (on && g.deux) g.deux.zenFait();
     if (on) { A.toast('Mode zen : touche l’écran avec deux doigts ou appuie sur Échap pour revenir.', 3200); }
   };
   doc.addEventListener('touchstart', ev => { if (body.classList.contains('zen') && ev.touches.length > 1) g.zen(false); }, { passive: true });
@@ -79,7 +86,7 @@ export function creerAmelio(A) {
     try {
       const c = A.toile, u = c.toDataURL('image/png'), a = doc.createElement('a');
       a.href = u; a.download = 'ma-ferme-pei.png'; doc.body.appendChild(a); a.click(); a.remove();
-      A.toast('Photo enregistrée, bravo pour ta jolie fèrm !');
+      A.toast('Photo enregistrée, bravo pour ta jolie fèrm !'); if (g.deux) g.deux.photoFaite();
     } catch (x) { A.toast('La photo n’a pas pu être enregistrée, essaie encore.'); }
   };
 
@@ -154,7 +161,7 @@ export function creerAmelio(A) {
     else if (zerb) t = 'Du zerbaz a poussé sur une parcelle : défriche-la avec ta faucille pour la remettre en culture.';
     else if (s.commandes.some(c => c)) t = 'Regarde les commandes à gauche : un villageois t’attend peut-être.';
     else t = A.choix(A.ASTUCES);
-    if (demande || R.conseils) A.toast(t, 3600); return t;
+    if (demande || (R.conseils && (!g.deux || g.deux.autoOk()))) A.toast(t, 3600); return t;
   };
   let derniereAction = A.now();
   ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => { derniereAction = A.now(); }, { passive: true }));
@@ -164,12 +171,12 @@ export function creerAmelio(A) {
     const s = S(), ss = s.session;
     return `<div class="carte-j"><b>Aujourd’hui : ${ss.recoltes} récolte${ss.recoltes > 1 ? 's' : ''}, ${ss.coins} pièces gagnées</b></div>
     <div class="rangee"><button class="bouton vert" id="aRec">Tout récolter</button><button class="bouton" id="aSem">Tout semer</button></div>
-    <div class="rangee"><button class="bouton" id="aReg">Réglages</button><button class="bouton" id="aCon">Un conseil</button></div>`;
+    <div class="rangee"><button class="bouton" id="aReg">Réglages</button><button class="bouton" id="aCon">Un conseil</button></div>${g.menuPlus ? g.menuPlus() : ''}`;
   };
   g.menuBind = () => {
     $('aRec').onclick = () => { A.fermerPanneau(); g.toutRecolter(); };
     $('aSem').onclick = () => { A.fermerPanneau(); g.toutSemer(); };
-    $('aReg').onclick = g.ouvrirReglages; $('aCon').onclick = () => { A.fermerPanneau(); g.conseil(true); };
+    if (g.menuPlusBind) g.menuPlusBind(); $('aReg').onclick = g.ouvrirReglages; $('aCon').onclick = () => { A.fermerPanneau(); g.conseil(true); };
   };
 
   /* ---------- 30 « Sauvegardé » discret, 32 sauvegarde de secours, 38 mémoire pleine ---------- */
@@ -225,6 +232,7 @@ export function creerAmelio(A) {
   /* ---------- 42 carte annoncée, 43 niveau annoncé ---------- */
   A.toile.setAttribute('role', 'application'); A.toile.setAttribute('aria-label', 'Ta fèrm. Glisse une graine sur une parcelle pour la semer. Flèches pour te déplacer, plus et moins pour zoomer.');
   const annonce = doc.createElement('div'); annonce.id = 'annonceIa'; annonce.setAttribute('aria-live', 'polite'); body.appendChild(annonce);
+  g.niveauGagne = () => { if (g.deux) g.deux.niveauGagne(); };
   g.annoncer = t => { annonce.textContent = ''; setTimeout(() => { annonce.textContent = t; }, 50); };
 
   /* ---------- 44 astuces, 45 mercis ---------- */
@@ -245,9 +253,9 @@ export function creerAmelio(A) {
 
   /* ---------- 46 salutation, 47 son doux, 48 mot doux, 49 pause bien-être, 50 rappel d'arroser ---------- */
   g.salut = () => { const h = new Date().getHours(); return h < 5 ? 'Bonne nuit de travail à la fèrm !' : h < 12 ? 'Bonjour, ta fèrm t’attend.' : h < 18 ? 'Bon après-midi à la fèrm !' : 'Bonsoir, ta fèrm est paisible.'; };
-  doc.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('#hud button, #outils button, #puces button'); if (b && A.phase() === 'jeu') A.son('tink', 0.2, 1.3, 120, 160); }, true);
+  doc.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('#hud button, #outils button, #puces button'); if (b && A.phase() === 'jeu' && !R.sonsBoutons) A.son('tink', 0.2, 1.3, 120, 160); }, true);
   let recoltesVues = 0, debutJeu = 0, pauseDite = false, arroseDit = 0;
-  g.debut = () => { debutJeu = A.now(); recoltesVues = S().stats ? S().stats.recoltes : 0; pauseDite = false; setTimeout(() => A.toast(g.salut(), 2600), 1800); };
+  g.debut = () => { if (g.deux) g.deux.debut(); debutJeu = A.now(); recoltesVues = S().stats ? S().stats.recoltes : 0; pauseDite = false; setTimeout(() => A.toast(g.salut(), 2600), 1800); };
 
   /* ---------- tour d'horloge : une fois par seconde, très léger ---------- */
   setInterval(() => {
@@ -257,7 +265,7 @@ export function creerAmelio(A) {
     if (p.prets || p.mini < Infinity) pastille.textContent = p.prets ? `${p.prets} prêt${p.prets > 1 ? 's' : ''}` : `Prochain : ${reste(p.mini)}`;
     doc.title = (p.prets ? `(${p.prets}) ` : '') + titre0;                                         /* 29 */
     if (A.total() >= A.cap() * 0.9) { if (!grenierDit) { grenierDit = true; A.toast('Ton grenier est presque plein. Vends ou livre quand tu veux.', 3200); } } else if (A.total() < A.cap() * 0.7) grenierDit = false; /* 25 */
-    if (R.conseils && n - derniereAction > 45000 && !panneauOuvert() && !body.classList.contains('zen')) { derniereAction = n; g.conseil(false); }     /* 27 */
+    if (R.conseils && (!g.deux || g.deux.autoOk()) && n - derniereAction > 45000 && !panneauOuvert() && !body.classList.contains('zen')) { derniereAction = n; g.conseil(false); }     /* 27 */
     const r = s.stats ? s.stats.recoltes : 0;
     if (r > recoltesVues && Math.floor(r / 10) > Math.floor(recoltesVues / 10)) { A.toast(A.choix(['Déjà dix récoltes de plus, quel beau travail.', 'Tes mains vertes font des merveilles.', 'La terre te dit merci.']), 2800); A.FX('etoiles', { x: innerWidth / 2, y: innerHeight * 0.35, intensite: 0.5 * g.intensite() }); }
     recoltesVues = r;                                                                              /* 48 */
@@ -266,5 +274,6 @@ export function creerAmelio(A) {
   }, 1000);
 
   g.appliquer();
+  g.deux = creerAmelio2(A, g); g.deux.appliquer();
   return g;
 }
