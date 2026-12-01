@@ -733,7 +733,7 @@ async function appelerAgent() {
   agentOccupe = false; majBoutonAgent();
 }
 const css = document.createElement('style');
-css.textContent = `#kp-actions{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:15;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 40px);gap:6px}
+css.textContent = `#kp-actions{position:fixed;left:calc(env(safe-area-inset-left,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:15;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 40px);gap:6px}
 .kp-agent{border:2px solid #ffc928;background:rgba(16,32,74,.92);color:#fff;font:800 14px Nunito,sans-serif;padding:9px 12px;min-height:44px;border-radius:999px;touch-action:manipulation;cursor:pointer}
 .kp-agent[disabled]{opacity:.55;cursor:default}.kp-agent.alerte{border-color:#ff5a3c;animation:kp-puls .7s infinite alternate}
 @keyframes kp-puls{from{box-shadow:0 0 0 0 rgba(255,90,60,.7)}to{box-shadow:0 0 18px 6px rgba(255,90,60,.85)}}`;
@@ -974,7 +974,7 @@ monde.chaque(dt => {
 const styleD = document.createElement('style');
 styleD.textContent = `.k-stat{min-width:62px;padding:3px 9px 4px;border-radius:12px}.k-stat small{font-size:10.5px}.k-stat b{font-size:17px}
 @media (min-width:560px){.k-stats{top:calc(max(18px, env(safe-area-inset-top)) + 4px)}}
-#kar-dock{position:fixed;z-index:16;right:calc(max(10px, env(safe-area-inset-right)) + 2px);top:calc(max(18px, env(safe-area-inset-top)) + 58px);display:flex;flex-direction:column;gap:8px}
+#kar-dock{position:fixed;z-index:16;right:calc(max(20px, env(safe-area-inset-right)) + 2px);top:calc(max(18px, env(safe-area-inset-top)) + 58px);display:flex;flex-direction:column;gap:8px}
 #kar-dock button{position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(14,28,64,.82);color:#fff;font:800 20px/1 system-ui;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #kar-dock button.on{border-color:#ffc928;box-shadow:0 0 12px rgba(255,201,40,.65)}
 #kar-dock button i{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:#e8402a;border:1.5px solid #fff;font:800 11px/16px system-ui;font-style:normal;text-align:center;padding:0 4px}
@@ -991,7 +991,7 @@ styleD.textContent = `.k-stat{min-width:62px;padding:3px 9px 4px;border-radius:1
 #kar-pop .sh button.non{background:rgba(255,255,255,.22);color:#fff}
 #kar-pop .sh u{text-decoration:none;color:#7dff9a;font-size:12px}
 @media (max-width:559px){
-#kar-dock{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 142px);right:10px;flex-direction:row}
+#kar-dock{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 142px);right:20px;flex-direction:row}
 #kar-pop{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 198px);right:10px;width:min(330px, calc(100vw - 20px));max-height:56vh}
 #kp-actions{left:6px;right:6px;max-width:none;flex-wrap:nowrap;justify-content:center;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);gap:5px}.kp-agent{font-size:12px;padding:8px 8px;min-height:42px;white-space:nowrap}
 .k-stats{gap:6px;padding:0 6px}.k-stat{min-width:0;padding:5px 9px 6px}.k-stat small{font-size:11px}.k-stat b{font-size:19px}}`;
