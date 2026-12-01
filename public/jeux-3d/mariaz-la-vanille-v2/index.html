@@ -368,11 +368,13 @@ const PLUIE = { debut: 25, duree: 30, cycle: 70 };
 const pluieActive = t => t >= PLUIE.debut && ((t - PLUIE.debut) % PLUIE.cycle) < PLUIE.duree;
 let pluieK = 0, meteoT = 0, sonPluie = null, pluieAnnoncee = false;
 const texBrume = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  /* fond noir opaque : la brume sert d'alphaMap (niveaux de gris). Un canvas transparent donnait des RVB instables sur les bords très pâles = paillettes. */
+  x.fillStyle = '#000'; x.fillRect(0, 0, 256, 128);
   for (let i = 0; i < 18; i++) { const r = rnd(22, 44), cx = rnd(r, 256 - r), cy = rnd(r, 128 - r), g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 1; return t; })();
 const brumes = [];
 for (let i = 0; i < (PETIT ? 2 : 3); i++) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texBrume, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, color: 0xdfe8ee }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ alphaMap: texBrume, transparent: true, dithering: true, opacity: 0.3, depthWrite: false, toneMapped: false, color: 0xdfe8ee }));
   m.renderOrder = 0; scene.add(m); brumes.push({ m, z: -7 - i * 6, fy: -0.06 + i * 0.1, v: 0.11 + i * 0.05, ph: rnd(0, 6), base: 0.34 - i * 0.07 });
 }
 function calerMeteo() { for (const b of brumes) { const k = (camera.position.z - b.z) / camera.position.z; b.k = k; b.m.scale.set(viewW * k * 2.5, viewH * k * 0.55, 1); b.m.position.set(0, viewH * k * b.fy, b.z); } rainGeom(); }
