@@ -1,0 +1,35 @@
+# Déploiement à la demande : GitHub > Actions > « Déploiement » > Run workflow.
+# Ne se lance jamais tout seul. Choisir : lecture, studio, ou les deux.
+# Secrets à créer dans Settings > Secrets and variables > Actions :
+#   CLOUDFLARE_API_TOKEN (droits « Edit Cloudflare Workers ») et CLOUDFLARE_ACCOUNT_ID.
+# Les secrets du Worker (SESSION_SECRET, etc.) restent posés dans Cloudflare.
+name: Déploiement
+
+on:
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: "Quoi déployer"
+        type: choice
+        default: les-deux
+        options: [les-deux, lecture, studio]
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Déployer Kwélafé Lecture
+        if: inputs.cible == 'les-deux' || inputs.cible == 'lecture'
+        run: npm run deploy
+      - name: Déployer Kwélafé Studio
+        if: inputs.cible == 'les-deux' || inputs.cible == 'studio'
+        run: npm run deploy:studio
