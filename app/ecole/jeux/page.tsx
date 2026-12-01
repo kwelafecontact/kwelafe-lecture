@@ -15,7 +15,7 @@ export default function Page() {
           if (!jeux.length) return null;
           return (
             <section key={t.id} className="section">
-              <h2>{t.emoji} {t.nom}</h2>
+              <h2>{t.nom}</h2>
               <div className="jeux-grille">
                 {jeux.map((j) => (
                   <Link key={j.id} href={`/ecole/jeux/${j.id}`} className="jeu-carte">
