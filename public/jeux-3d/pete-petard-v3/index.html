@@ -150,6 +150,7 @@
 <div class="ecran" id="menu">
   <div class="titre">Nouvel an</div>
   <div class="sous">La nuit du 31 au Barachois : les feux se mirent dans la mer</div>
+  <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
   <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et album du ciel</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 cœurs, dynamites, bombes, chaînes, records</small></button></div>
   <div class="modes" style="margin-top:12px"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🧨 Ma boutique</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
   <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
@@ -631,6 +632,8 @@ function verifierCommande(e, enChaine) {
 }
 let communeNiv = 0, communeT = -1;   // une fusée de commune par niveau
 let RECHARGE = 12; let niveauJeu = 1, phase = 'actif', phaseT = 0;
+// tension : comme avant jusqu'au niveau 4, puis nettement plus exigeante
+const tension = () => Math.min(22, (niveauJeu <= 4 ? (niveauJeu - 1) * 1.6 : 4.8 + (niveauJeu - 4) * 3.2) + phaseT / 12);
 const dureePhase = () => Math.min(32, 18 + niveauJeu * 2);
 const RECHARGE_ = 0; let charge = 0, serie = 0, ralentis = 0, vents = 0, ralenti = 0, vent = 0;
 let etoilesC = 0, eclatsC = 0;
@@ -674,7 +677,7 @@ function lancer(type, opt = {}) {
   const r0 = Math.random(), z = W < H ? (r0 < 0.35 ? -3 : r0 < 0.72 ? -7 : -13) : (r0 < 0.2 ? 3 : r0 < 0.55 ? 0 : r0 < 0.82 ? -6 : -13) /* en vertical, aucune fusée tout près de l'écran */, f = (camera.position.z - z) / camera.position.z;
   const loin = false, yBas = (-viewH / 2 - 1) * f;   // toutes les fusées partent du bas de l'écran, jamais de l'eau
   const x0 = rnd(-viewW * 0.4, viewW * 0.4) * f * (loin ? 0.8 : 1) + (loin ? viewW * 0.1 * f : 0), y0 = loin ? yEau(z, z === -13 ? 0.10 : 0.30) : yBas; // les fusées lointaines partent de barges sur la mer
-  const niveau = Math.min(16, (niveauJeu - 1) * 1.6 + phaseT / 12);
+  const niveau = tension();
   const sommet = (effet === 'queueCheval' ? rnd(-viewH * 0.1, viewH * 0.04) : rnd(viewH * 0.12, viewH * 0.42)) * f;   // la queue de cheval éclate bas
   const gRef = (type === 'petard' ? 5.5 : type === 'rapide' ? 10 : type === 'siffleur' ? 5.2 : 4.2) * f;
   const g = loin ? gRef * (sommet - y0) / (sommet - yBas) : gRef;   // même temps de montée qu'avant, pour garder la même difficulté
@@ -699,20 +702,20 @@ function bouquetFinal() {
   setTimeout(() => { if (etat === 'jeu' && vies >= v0) { score += 150; majScore(); popup('Bouquet réussi ! +150', new THREE.Vector3(0, viewH * 0.1, 0), 'chaine'); son.chaine(5); publicHeureux(); finale = Math.max(finale, 2); } }, 400 + types.length * 260 + 4200);
 }
 function vague() {
-  const niveau = Math.min(16, (niveauJeu - 1) * 1.6 + phaseT / 12);
-  const n = calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1.5 + niveau * 0.5, 7));
+  const niveau = tension();
+  const n = calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1.5 + niveau * 0.5, 8));
   for (let i = 0; i < n; i++) setTimeout(() => {
     if (etat !== 'jeu') return;
-    const r = Math.random(), pB = calme() || temps < 6 || vent > 0 ? 0 : Math.min(0.12 + niveau * 0.018, 0.28);
+    const r = Math.random(), pB = calme() || temps < 6 || vent > 0 ? 0 : Math.min(0.12 + niveau * 0.018, 0.34);
     const q = Math.random(), speciaux = niveauJeu >= 2 ? 1 : 0.5;
     if (Math.random() < 0.04) { lancer('reunion'); return; }
     if (Math.random() < 0.014 && !engins.some(e => e.vivant && e.type === 'kwelafe')) { lancer('kwelafe'); return; }
     if (Math.random() < 0.11) { lancer('pyro'); return; }
     if (niveauJeu >= 1 && Math.random() < 0.07) { const ks = Object.keys(EFFETS_FUSEES); lancer(ks[Math.floor(Math.random() * ks.length)]); return; }
     if (Math.random() < 0.035 && !engins.some(e => e.vivant && e.type === 'brillante')) { const sp = lancer('brillante'); const t = Math.random() < 0.5 ? MESSAGES : FORMES; sp.cle = t[Math.floor(Math.random() * t.length)]; return; }
-    lancer(r < pB ? (Math.random() < 0.5 ? 'dynamite' : 'bombe') : r < pB + 0.05 && !engins.some(e => e.vivant && e.type === 'doree') ? 'doree' : q < 0.012 ? 'f1848' : q < 0.1 * speciaux ? 'tourbillon' : q < 0.18 * speciaux ? 'siffleur' : q < 0.25 * speciaux ? 'crossette' : q < 0.25 * speciaux + Math.min(0.25, 0.08 + niveauJeu * 0.03) ? 'rapide' : r < pB + 0.45 ? 'petard' : 'fusee');
+    lancer(r < pB ? (Math.random() < 0.5 ? 'dynamite' : 'bombe') : r < pB + 0.05 && !engins.some(e => e.vivant && e.type === 'doree') ? 'doree' : q < 0.012 ? 'f1848' : q < 0.1 * speciaux ? 'tourbillon' : q < 0.18 * speciaux ? 'siffleur' : q < 0.25 * speciaux ? 'crossette' : q < 0.25 * speciaux + Math.min(0.32, 0.08 + niveauJeu * 0.03) ? 'rapide' : r < pB + 0.45 ? 'petard' : 'fusee');
   }, i * rnd(120, 300));
-  prochain = calme() ? 2.4 + rnd(0, 0.8) : Math.max(0.5, 1.7 - niveau * 0.11) + rnd(0, 0.4);
+  prochain = calme() ? 2.4 + rnd(0, 0.8) : Math.max(0.36, 1.7 - niveau * 0.11) + rnd(0, 0.4);
 }
 
 // ---------------------------------------------------------------- éclats
@@ -1322,7 +1325,7 @@ function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.etinc} éti
 function majCarnet() { $('album').innerHTML = `<p><b>Album du ciel : ${save.album.length}/${ALBUM.length}</b></p><p>` + ALBUM.map(k => save.album.includes(k) ? `🎆 ${DESSINS[k].nom.replace(' !', '')}` : '🔒 ?').join(' · ') + '</p>'
     + `<p><b>Les 24 communes : ${save.communes.length}/24</b></p><p>` + COMMUNES.map(c => save.communes.includes(c.id) ? `🎇 ${c.nom}` : '🔒 ?').join(' · ') + '</p>'
     + `<p><b>Effets d'artificier : ${save.effets.length}/${Object.keys(PYRO).length}</b></p><p>` + Object.keys(PYRO).map(k => save.effets.includes(k) ? `✨ ${PYRO[k][0]}` : '🔒 ?').join(' · ') + '</p>'; $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🎇 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
-function majMenu() { const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 ✨'); }
+function majMenu() { $('recordMenu').textContent = '🏆 Meilleur score : ' + (save.record || 0) + ' · 3 cœurs'; const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 ✨'); }
 function pause() { if (etat !== 'jeu') return; etat = 'pause'; $('ecranPause').classList.remove('cache'); $('bonus').classList.remove('on'); if (actx) actx.suspend(); fx.pause(); }
 function reprendre() { if (etat !== 'pause') return; etat = 'jeu'; $('ecranPause').classList.add('cache'); $('bonus').classList.add('on'); if (actx) actx.resume(); fx.reprendre(); horloge.getDelta(); }
 $('btnPause').onclick = pause; $('reprendre').onclick = reprendre;
@@ -1342,7 +1345,7 @@ resize();
 majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
+if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, set niveauJeu(v) { niveauJeu = v; }, get score() { return score; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
 </script>
 </body>
 </html>
