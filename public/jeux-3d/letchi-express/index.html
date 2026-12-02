@@ -2210,6 +2210,13 @@ Promise.all([charger('relief.png'),tex('couleur.jpg'),tex('mer.png')]).then(func
   camera.position.set(0,150,210);controls.target.set(0,0,2);
   sur(function(){fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'carte-disney-coursier',manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'})});
   resize();boucle();VUES.ile();
+  // KwFX v5.6 : qualité qui s'adapte seule à l'appareil (Gouvèrnèr), secousses à traumatisme (Sensation) et son mixé avec réverbération (Mixaj)
+  sur(function(){KwFX.v5(['sensation','mixage','gouverneur']).then(function(){sur(function(){
+   var g=fx&&fx.gouverneur&&fx.gouverneur();if(!g)return;g.renderer(renderer);
+   var DPR0=renderer.getPixelRatio(),CAP=[1,1,1.25,1.5,1.75,1.75];
+   g.surPalier(function(p){if(window.__d14&&window.__d14.px)return;var t=Math.min(DPR0,CAP[p]);if(Math.abs(renderer.getPixelRatio()-t)>.01){renderer.setPixelRatio(t);dispatchEvent(new Event('resize'))}});
+   var mx=fx.mixage&&fx.mixage();if(mx&&mx.piece)mx.piece('plein-air');
+  })})});
   // v2 : écran d'accueil sur un paysage vivant (KwFX Paysage vivant) : heure réelle, météo au hasard, il s'arrête dès que la partie commence
   sur(function(){
    var zone=$('introPays'),intro=$('intro'),pa=null;

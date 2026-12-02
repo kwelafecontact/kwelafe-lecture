@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v5.5 Vi
+ * KwFX — Directeur d'effets Kwélafé  v5.6 Gouvèrnèr (+ v5.5 Vi)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -157,6 +157,15 @@
  *   ec.poissons(cfg) ; ec.effrayer(x, y) ; ec.sur('fuite', f)
  *
  * Nouveautés v5.2 « Imaz vivan » (illustrations cliquables et animées) :
+ * Nouveautés v5.2 à v5.6 (les cinq grandes versions du 2 déc. 2026, un module chacune, voir docs/KWFX-V5.md) :
+ *   v5.2 « Rendu » (kwelafe-fx-rendu.js) : fx.rendu2d({ etalonnage: 'pei', vignette, grain }) · r.heure(17.5) · r.impact(.8) ; fx.rendu3d({ THREE, renderer, scene, camera, composer }) : ACES, étalonnage, aberration, grain, ombres douces
+ *   v5.3 « Tourbillon » (kwelafe-fx-champs.js) : const ch = fx.champs() ; ch.vortex(x, y) · ch.attracteur(x, y) · ch.repulseur · ch.souffle · ch.turbulence · ch.trou · ch.obstacle · ch.souris(true) ; fx.joue('tornade' | 'galaxie' | 'nebuleuse' | 'aurore')
+ *   v5.4 « Sensation » (kwelafe-fx-sensation.js) : fx.sensation() : secousse à traumatisme, coup de zoom, arrêt sur image, ralenti, écrasement/étirement, retour haptique ; branché tout seul sur les événements du jeu
+ *   v5.5 « Mixaj » (kwelafe-fx-mixage.js) : fx.mixage() : compresseur + limiteur, réverbération, pièces (kaz, grotte, lagon), ducking de l'ambiance, panoramique selon x, étouffement du menu
+ *   v5.6 « Gouvèrnèr » (kwelafe-fx-gouverneur.js) : fx.gouverneur() : qualité qui s'adapte seule (images/s, batterie, chaleur), paliers, budget d'effets, tableau de bord ; KwFX.sante()
+ *   Sensation, Mixaj et Gouvèrnèr se chargent tout seuls dans chaque jeu (les trois sont « invisibles » : aucune API ne change) ; Rendu et Tourbillon se chargent avec KwFX.v5() ou KwFX.init({ v5: true }) (ou ?kwfx5=1).
+ *   Pour tout couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse ou localStorage.setItem('kwfx-v5', '0').
+ *
  *   const ill = fx.illustration(el, { image: 'kaz.webp', alt, nuit, indices, zones: [{ id, nom, effet, x, y, l, h, … }] })   (x, y, l, h en % de l'image)
  *   effets : volets, volet (charniere g|d|h|b), porte, glisse (sens), feu (type), lumiere, fumee, balance, rebond, apparait, bulle
  *   chaque zone découpe son morceau de l'image : les persiennes peintes pivotent en 3D, la porte peinte s'ouvre vers l'intérieur,
@@ -233,6 +242,13 @@
  */
 (function (global) {
   'use strict';
+  /* v5.2 : base des modules (même dossier que ce fichier), journal d'erreurs : une erreur dans un effet ne fige jamais le moteur. */
+  var KWFX_BASE = (function () { try { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/[^\/]*$/, '') : ''; } catch (e) { return ''; } })();
+  var journalErreurs = { n: 0, dernieres: [] };
+  function signaler(lieu, e) {
+    journalErreurs.n++; journalErreurs.dernieres.push(lieu + ' : ' + (e && e.message || e)); if (journalErreurs.dernieres.length > 10) journalErreurs.dernieres.shift();
+    if (journalErreurs.n <= 5 && global.console && console.error) console.error('KwFX ' + lieu, e);
+  }
 
   /* v3.7 Stability — ressources propres à chaque instance, sans modification des API du navigateur. */
   var instancesEPUB = 0;
@@ -556,7 +572,7 @@
     // qualité adaptative (comme le « scalability » des moteurs) : moins de particules, puis plus de bloom, puis résolution réduite
     this.dtMoy = this.dtMoy * 0.92 + dtms * 0.08; this.fps = Math.round(1000 / this.dtMoy);
     var q0 = this.qualite;
-    if (this.dtMoy > 24) this.qualite = Math.max(0.3, this.qualite - 0.01); else if (this.dtMoy < 18) this.qualite = Math.min(1, this.qualite + 0.003);
+    if (this.dtMoy > 24) this.qualite = Math.max(0.3, this.qualite - 0.01); else if (this.dtMoy < 18) this.qualite = Math.min(this.qualiteMax || 1, this.qualite + 0.003);
     if ((q0 >= 0.6) !== (this.qualite >= 0.6)) this.redim();
     this.temps += (this.tempsCible - this.temps) * 0.12;
     var dt = dtms / 1000 * this.temps; this.horloge += dt;
@@ -581,6 +597,7 @@
       if (d.vortex) { var ox = this.X[i] - this.OX[i], oy = this.Y[i] - this.OY[i], od = Math.hypot(ox, oy) + 1; vx += -oy / od * d.vortex * dt; vy += ox / od * d.vortex * dt; }
       if (d.attracteur) { var axx = this.OX[i] - this.X[i], ayy = this.OY[i] - this.Y[i], ad = Math.hypot(axx, ayy) + 1; vx += axx / ad * d.attracteur * dt; vy += ayy / ad * d.attracteur * dt; }
       if (d.frein) { var fr = Math.exp(-d.frein * dt); vx *= fr; vy *= fr; }
+      if (this.champs && this.champs.length && !d.sansChamps) { var cd = this.champs.appliquer(this, i, vx, vy, dt); if (cd) { vx = cd[0]; vy = cd[1]; if (cd[2]) { morts.push(i); continue; } } } // v5.3 Tourbillon
       if (d.versCible && tv > d.versCible.apres) {
         if (!cibleLue) { cible = this.cibleScore(); cibleLue = true; }
         if (cible) {
@@ -1202,7 +1219,7 @@
       var v = Math.max(0.0002, vol * self.fx.opt.volume * self.fx.pub.son);
       var t = c.currentTime + (opt.retard || 0), f = opt.fondu == null ? (opt.boucle ? 0.6 : 0) : opt.fondu;
       if (f > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + f); } else g.gain.value = v;
-      s.connect(g); g.connect(c.destination);
+      s.connect(g); g.connect(self.sortie ? self.sortie(c, fiche.c) : c.destination);
       s.onended = function () { h.fini = true; if (opt.onFin && !self.fx._detruit) opt.onFin(); };
       s.start(t); h._s = s; h._g = g; h._v = v; h.pret = true;
     });
@@ -8864,9 +8881,23 @@
   /* ======================================================================
    * 8. API PUBLIQUE
    * ==================================================================== */
+  var EXTENSIONS = [];
+  function appliquerExtensions(fx) {
+    fx._extensions = fx._extensions || {};
+    EXTENSIONS.forEach(function (e) { if (fx._extensions[e.nom]) return; try { e.fn(fx); fx._extensions[e.nom] = true; } catch (err) { signaler('extension ' + e.nom, err); } });
+  }
+
   var KwFX = {
-    version: '5.4', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
-    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    version: '5.6', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; appliquerExtensions(fx); if (v5Voulu(opt)) KwFX.v5(opt && Array.isArray(opt.v5) ? opt.v5 : (opt && opt.v5 === true ? null : V5_DEFAUT)); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    /* v5.2 : un module (rendu, champs, sensation, mixage, gouverneur) s'ajoute avec KwFX.extension('nom', fx => { fx.maMethode = ... }).
+       Elle s'applique à chaque KwFX.init, et tout de suite à l'instance courante si elle existe. Un échec ne gêne jamais le jeu. */
+    extension: function (nom, fn) {
+      if (typeof fn !== 'function') return;
+      EXTENSIONS = EXTENSIONS.filter(function (e) { return e.nom !== nom; }); EXTENSIONS.push({ nom: nom, fn: fn });
+      var fx = KwFX._derniere; if (fx && !fx._detruit) { try { fn(fx); (fx._extensions = fx._extensions || {})[nom] = true; } catch (e) { signaler('extension ' + nom, e); } }
+    },
+    extensions: function () { return EXTENSIONS.map(function (e) { return e.nom; }); },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); c.mecaniques = KwFX_mecaniques.conseils(q && q.type); return c; },
     illustrations: KwFX_illustration, illustrationHTML: function (cfg) { return illuHTML(cfg); },
     mecaniques: KwFX_mecaniques, _brancherMecaniques: function (C) { MK_CAT = C; },
@@ -9292,6 +9323,48 @@
     definir: function (catalogue) { SONOTHEQUE = catalogue || null; return KwFX.sonotheque; },
     nombre: function () { return Object.keys(sonotheque().sons).length; }
   };
+  /* v5.2 à v5.6 : chargeur des cinq modules. KwFX.v5() charge tout ; KwFX.v5(['sensation', 'mixage']) en charge une partie.
+     Rend une promesse qui se résout (jamais ne rejette) quand les fichiers sont chargés. Un fichier manquant n'empêche pas le jeu. */
+  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur'], chargesV5 = {};
+  KwFX.modulesV5 = MODULES_V5.slice();
+  KwFX.v5 = function (liste) {
+    var noms = (Array.isArray(liste) && liste.length ? liste : MODULES_V5).filter(function (n) { return MODULES_V5.indexOf(n) >= 0; });
+    return Promise.all(noms.map(function (nom) {
+      if (chargesV5[nom]) return chargesV5[nom];
+      return (chargesV5[nom] = new Promise(function (ok) {
+        try {
+          if (!KWFX_BASE || !global.document) return ok(false);
+          var sc = global.document.createElement('script'); sc.src = KWFX_BASE + 'kwelafe-fx-' + nom + '.js'; sc.async = true;
+          sc.onload = function () { ok(true); }; sc.onerror = function () { delete chargesV5[nom]; ok(false); };
+          global.document.head.appendChild(sc);
+        } catch (e) { ok(false); }
+      }));
+    })).then(function (r) { return r.every(Boolean); });
+  };
+  /* Bilan de santé de tout le moteur : version, modules, erreurs journalisées, palier de qualité et images par seconde. */
+  KwFX.sante = function () {
+    var fx = KwFX._derniere, g = fx && fx._gouverneur, er = KwFX.erreurs();
+    return { version: KwFX.version, modules: KwFX.extensions(), actif: !!(fx && !fx._detruit), erreurs: er.total, dernieresErreurs: er.dernieres,
+      palier: g ? g.palier() : null, mesure: g ? g.mesure() : null,
+      particules: fx && fx.particules ? { n: fx.particules.n, qualite: Math.round(fx.particules.qualite * 100), rendu: fx.particules.rendu ? fx.particules.rendu.nom : null } : null };
+  };
+  /* Les trois modules « invisibles » (sensation, mixage, gouverneur) se chargent tout seuls dans chaque jeu : ils ne changent aucune API.
+     Pour les couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse, ou localStorage.setItem('kwfx-v5', '0'). */
+  var V5_DEFAUT = ['sensation', 'mixage', 'gouverneur'];
+  function v5Voulu(opt) {
+    try {
+      if (opt && opt.v5 === false) return false;
+      if (opt && opt.v5) return true;
+      if (opt && opt.support === 'epub') return false;
+      if (global.location && /[?&]kwfx5=0/.test(global.location.search)) return false;
+      if (global.localStorage && global.localStorage.getItem('kwfx-v5') === '0') return false;
+      return true;
+    } catch (e) { return true; }
+  }
   global.KwFX = KwFX;
+  try {
+    var q5 = global.location && /[?&]kwfx5=([^&]*)/.exec(global.location.search);   /* ?kwfx5=1 : les cinq modules ; ?kwfx5=sensation,mixage : seulement ceux-là */
+    if (q5) KwFX.v5(q5[1] === '1' ? null : q5[1].split(',').map(function (n) { return n.trim(); }));
+  } catch (e) { /* jamais bloquant */ }
 })(typeof window !== 'undefined' ? window : this);
 
