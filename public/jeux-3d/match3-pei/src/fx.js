@@ -1,0 +1,207 @@
+/* Adaptateur KwFX : relie les événements du jeu au moteur réel « KwFX Next 6.0 Lot Nivo » (vendor/kwelafe-fx-next.js).
+   - Le moteur est copié tel quel (somme de contrôle dans docs/REGISTRE-KWFX.md) : il n'est jamais modifié ici.
+   - Seules les méthodes constatées dans le code du moteur sont appelées (liste REQUIS ci-dessous, vérifiée au démarrage).
+   - Si le moteur est absent ou si une méthode manque, l'adaptateur devient un « no-op » et le jeu reste jouable.
+   - Profils : Safe = aucune particule ; Low à Ultra = profils LOW, MEDIUM, HIGH, ULTRA du moteur ; Auto = le moteur mesure et s'adapte.
+   - Mouvement réduit : aucune particule, aucune secousse, aucun flash (réglage « reducedMotion.particles: 0 » du pack). */
+(function (root) {
+  'use strict';
+  var M = root.KwM3 = root.KwM3 || {};
+
+  // Méthodes de KwFXNext (instance) et de la façade utilisées par le jeu : chacune a été relevée dans le code source du moteur.
+  var REQUIS_INSTANCE = ['effet', 'match', 'evenement', 'fusionPouvoirs', 'collecter', 'jauge', 'regler', 'detruire', 'etat', 'suspendre', 'reprendre', 'vider', 'secousse', 'preset'];
+  var REQUIS_SONS = ['debloquer', 'joue'];
+  var NOM_POUVOIR = { fusee_h: 'fuseeH', fusee_v: 'fuseeV', volcan: 'bombe', eclair: 'eclair', prisme: 'prisme' };
+  var MATERIAU = { letchi: 'fruit', mangue: 'fruit', citron: 'fruit', ananas: 'fruit', passion: 'fruit', papaye: 'fruit', jamblon: 'fruit', vanille: 'vegetal', feuille: 'vegetal', cristal: 'cristal' };
+  var MAT_OBSTACLE = { roche: 'pierre', cagette: 'bois', liane: 'vegetal', caisse_lagon: 'verre', cadenas: 'metal' };
+  var BUDGET_DETRUIRE = { safe: 0, low: 5, medium: 10, high: 16, ultra: 24 }; // pièces animées individuellement par vague (le reste est couvert par l'effet de groupe)
+  var FEEDBACK = ['', '', 'Joli !', 'Superbe !', 'Magnifique !', 'Éblouissant !'];
+
+  function Fx(opts) {
+    this.opts = opts || {}; this.nx = null; this.disponible = false; this.journal = []; this.manquants = [];
+    this.qualite = 'auto'; this.reduit = false; this.cfg = { destruction: 'organique', theme: 'tropical' }; this.chapitre = null;
+    this.stage = opts.stage; this.couleurs = opts.couleurs || {};
+    this.stats = { appels: 0, ignores: 0, erreurs: 0 };
+    var K = opts.moteur || (typeof root.KwFXNext !== 'undefined' ? root.KwFXNext : null);
+    if (!K || typeof K.creer !== 'function') { this.manquants.push('KwFXNext'); return; }
+    try {
+      var qmax = this._plafond();
+      this.nx = K.creer({ dans: this.stage, camera: opts.camera || null, qualite: 'auto', qualiteMax: qmax, zIndex: 40, mouvementReduit: !!opts.reduit });
+      var self = this;
+      REQUIS_INSTANCE.forEach(function (m) { if (typeof self.nx[m] !== 'function') self.manquants.push('nx.' + m); });
+      REQUIS_SONS.forEach(function (m) { if (!self.nx.sons || typeof self.nx.sons[m] !== 'function') self.manquants.push('nx.sons.' + m); });
+      if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
+      this.disponible = true;
+    } catch (e) { this.manquants.push('erreur création : ' + (e && e.message)); this.nx = null; }
+  }
+  // Plafond de qualité selon l'appareil (le moteur ajuste ensuite à la baisse d'après les temps d'image mesurés).
+  Fx.prototype._plafond = function () {
+    var ua = (root.navigator && root.navigator.userAgent) || '', mobile = /iPhone|iPad|Android|Mobile/i.test(ua) || (root.navigator && root.navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
+    return mobile ? 'HIGH' : 'ULTRA';
+  };
+  Fx.prototype.brancherIA = function (ia) { this.ia = ia; if (ia) ia.regler({ reduit: this.reduit }); };
+  Fx.prototype.regler = function (o) {
+    if (o.reduit != null) { this.reduit = !!o.reduit; if (this.ia) this.ia.regler({ reduit: this.reduit }); if (this.nx) this.nx.regler({ mouvementReduit: this.reduit }); }
+    if (o.qualite != null) {
+      this.qualite = o.qualite;
+      if (this.nx && o.qualite !== 'safe') this.nx.regler({ qualite: o.qualite === 'auto' ? 'auto' : o.qualite.toUpperCase() });
+    }
+    if (this.nx) { if (o.son != null) this.nx.regler({ son: !!o.son }); if (o.vibrations != null) this.nx.regler({ vibrations: !!o.vibrations }); }
+  };
+  Fx.prototype.chapitreActif = function (chap) {
+    this.chapitre = chap;
+    if (!this.nx || !chap) return;
+    try { var c = this.nx.preset(chap.preset, { jouer: false }); if (c && c.destruction) this.cfg.destruction = c.destruction; this.nx.theme = chap.theme; } catch (e) { this._err(e); }
+  };
+  // Effets visuels autorisés ? (ni Safe ni mouvement réduit)
+  Fx.prototype.visuel = function () { return !!this.nx && this.qualite !== 'safe' && !this.reduit; };
+  Fx.prototype.debloquerSon = function () { if (this.nx) try { this.nx.sons.debloquer(); } catch (e) { this._err(e); } };
+  Fx.prototype._err = function (e) { this.stats.erreurs++; if (this.opts.debug && root.console) root.console.warn('KwFX', e); };
+  Fx.prototype._noter = function (evt, api) { this.stats.appels++; if (this.journal.length < 400) this.journal.push({ t: Math.round((root.performance ? root.performance.now() : Date.now())), jeu: evt, kwfx: api }); };
+  Fx.prototype._appel = function (evt, api, fn) {
+    if (!this.nx) { this.stats.ignores++; return null; }
+    try { var r = fn(); this._noter(evt, api); return r; } catch (e) { this._err(e); return null; }
+  };
+  // Son seul (Safe et mouvement réduit) : note montante discrète, jamais de voix.
+  Fx.prototype.note = function (degre, volume) {
+    if (!this.nx || !this.nx.sons) return;
+    try { this.nx.sons.joue('note', { degre: degre | 0, force: false, volume: volume == null ? 0.5 : volume }); this._noter('note', 'sons.joue(note)'); } catch (e) { this._err(e); }
+  };
+  Fx.prototype.matiere = function (t) { var p = M.DATA && M.DATA.assets.pieces.find(function(x){return x.id===t;}); return (p && p.material) || MATERIAU[t] || 'fruit'; };
+  Fx.prototype.couleur = function (t) { return this.couleurs[t] || '#FFD27A'; };
+
+  // Forme de match pour KwFX : '3', '4h', '4v', '5', 'T', 'L', 'carre'.
+  Fx.prototype.formeDe = function (g, cols) {
+    switch (g.kind) {
+      case 'fusee_h': return '4h'; case 'fusee_v': return '4v'; case 'prisme': return '5'; case 'eclair': return 'carre';
+      case 'volcan': { // T si le croisement est au milieu d'une des deux lignes, sinon L
+        var c = g.cells, rows = {}, cs = {};
+        c.forEach(function (i) { var r = Math.floor(i / cols), k = i % cols; (rows[r] = rows[r] || []).push(k); (cs[k] = cs[k] || []).push(r); });
+        var hr = Object.keys(rows).filter(function (r) { return rows[r].length >= 3; })[0], vc = Object.keys(cs).filter(function (k) { return cs[k].length >= 3; })[0];
+        if (hr == null || vc == null) return 'T';
+        var hx = rows[hr].slice().sort(function (a, b) { return a - b; }), vy = cs[vc].slice().sort(function (a, b) { return a - b; });
+        var bout = (+vc === hx[0] || +vc === hx[hx.length - 1]) && (+hr === vy[0] || +hr === vy[vy.length - 1]);
+        return bout ? 'L' : 'T';
+      }
+    }
+    return '3';
+  };
+
+  // Joue les effets d'une vague. ctx = { px(idx) -> [x, y] en pixels de la scène, cols, cible(type) -> [x, y] ou null }
+  Fx.prototype.vague = function (v, ctx) {
+    var self = this, n = v.index;
+    if (!this.visuel()) { this.note(Math.min(7, n * 2 - 1), 0.45); return; }
+    var budget = BUDGET_DETRUIRE[this.qualite === 'auto' ? 'high' : this.qualite] || 10;
+    var plan = this.ia ? this.ia.planVague(v, ctx, this) : null; // l'IA KwFX décide de l'ampleur et des effets en plus
+    // 1. combinaisons
+    v.groupes.forEach(function (g) {
+      var xy = ctx.centre(g.cells), forme = self.formeDe(g, ctx.cols);
+      self._appel('match:' + g.kind, 'match({forme:' + forme + '})', function () {
+        return self.nx.match({ forme: forme, x: xy[0], y: xy[1], couleur: self.couleur(g.type), materiau: self.matiere(g.type), cascade: n - 1, nb: g.cells.length, echelle: Math.min(1.3, 0.9 + 0.1 * (n - 1)) });
+      });
+    });
+    // 2. pouvoirs et fusions
+    v.activations.forEach(function (a) {
+      var xy = ctx.px(a.idx), col = '#FFE08A';
+      if (a.power.indexOf('fusion:') === 0) {
+        self._appel('fusion', 'fusionPouvoirs(' + NOM_POUVOIR[a.sa] + ',' + NOM_POUVOIR[a.sb] + ')', function () { return self.nx.fusionPouvoirs(NOM_POUVOIR[a.sa], NOM_POUVOIR[a.sb], { x: xy[0], y: xy[1], couleur: col }); });
+        self._appel('fusion', 'secousse', function () { self.nx.secousse({ force: 0.45, duree: 500 }); });
+        self._appel('fusion', 'effet(superExplosion)', function () { return self.nx.effet('superExplosion', { x: xy[0], y: xy[1], echelle: 0.7 }); });
+        return;
+      }
+      var pts = a.zone.slice(0, 6).map(function (i) { var p = ctx.px(i); return { x: p[0], y: p[1] }; });
+      if ((a.power === 'fusee_h' || a.power === 'fusee_v') && plan && plan.fusee) self._appel('fusee', 'effet(' + plan.fusee + ')', function () { return self.nx.effet(plan.fusee, { x: xy[0], y: xy[1], couleur: col, points: pts, cible: pts[pts.length - 1] }); });
+      else if (a.power === 'fusee_h') self._appel('fusee', 'effet(pouvoir:projectileH)', function () { return self.nx.effet('pouvoir:projectileH', { x: xy[0], y: xy[1], couleur: col }); });
+      else if (a.power === 'fusee_v') self._appel('fusee', 'effet(pouvoir:projectileV)', function () { return self.nx.effet('pouvoir:projectileV', { x: xy[0], y: xy[1], couleur: col }); });
+      else if (a.power === 'volcan') { self._appel('volcan', 'effet(pouvoir:bombeMulticouche)', function () { return self.nx.effet('pouvoir:bombeMulticouche', { x: xy[0], y: xy[1], couleur: '#FF7A1A' }); }); }
+      else if (a.power === 'prisme') self._appel('prisme', 'effet(pouvoir:boulePrismatique)', function () { return self.nx.effet('pouvoir:boulePrismatique', { x: xy[0], y: xy[1], couleur: col, points: pts }); });
+      else if (a.power === 'eclair') {
+        pts.unshift({ x: xy[0], y: xy[1] });
+        self._appel('eclair', 'effet(pouvoir:chaineElectrique)', function () { return self.nx.effet('pouvoir:chaineElectrique', { x: xy[0], y: xy[1], points: pts, couleur: '#7FE9FF' }); });
+      }
+    });
+    // 3. destruction des pièces (plafonnée par profil) : celles des groupes sont déjà couvertes par l'effet de combinaison
+    var dansGroupe = {}; v.groupes.forEach(function (g) { g.cells.forEach(function (i) { dansGroupe[i] = 1; }); });
+    var reste = v.cleared.filter(function (c) { return !dansGroupe[c.idx]; }), pas = Math.max(1, Math.ceil(reste.length / Math.max(1, budget)));
+    reste.forEach(function (c, k) {
+      if (k % pas) return;
+      var xy = ctx.px(c.idx);
+      var destr = plan ? plan.destruction(c, self.cfg.destruction) : (v.activations.length ? 'multicouche' : (v.groupes.some(function (g) { return g.kind === 'prisme'; }) ? 'prismatique' : self.cfg.destruction));
+      self._appel('destruction', 'effet(detruire:' + destr + ')', function () { return self.nx.effet('detruire:' + destr, { x: xy[0], y: xy[1], couleur: self.couleur(c.t), materiau: self.matiere(c.t), echelle: 0.55, rarete: 0 }); });
+    });
+    // 4. obstacles
+    v.degats.forEach(function (d) {
+      var xy = ctx.px(d.idx), mat = MAT_OBSTACLE[d.k] || 'pierre';
+      self._appel(d.detruit ? 'obstacle_detruit' : 'obstacle_touche', 'effet(detruire:' + (d.detruit ? 'fragmentation' : 'poussiere') + ')', function () { return self.nx.effet(d.detruit ? 'detruire:fragmentation' : 'detruire:poussiere', { x: xy[0], y: xy[1], materiau: mat, echelle: d.detruit ? 0.8 : 0.45 }); });
+    });
+    // 5. collecte vers l'objectif
+    Object.keys(v.collecte).forEach(function (t) {
+      var cible = ctx.cible(t); if (!cible || !v.cleared.length) return;
+      var src = v.cleared.filter(function (c) { return c.t === t; })[0]; if (!src) return;
+      var de = ctx.px(src.idx);
+      self._appel('collecte', 'collecter()', function () { return self.nx.collecter(de, cible, { nb: Math.min(6, v.collecte[t]) }); });
+    });
+    // 5b. décisions de l'IA KwFX : effets en plus (double, triple, chaîne, signature du chapitre, objet rare, super combo) et caméra
+    if (plan) {
+      plan.extras.forEach(function (e) {
+        var o = { x: e.pos[0], y: e.pos[1], echelle: e.echelle, couleur: '#FFE08A', n: n, jours: Math.min(7, n) };
+        if (e.signature) self._appel('ia_signature', 'signature(' + e.signature + ')', function () { return self.nx.signature(e.signature, o); });
+        else self._appel('ia_' + e.nom, 'effet(' + e.nom + ')', function () { return self.nx.effet(e.nom, o); });
+      });
+      if (plan.zoom) self._appel('ia_camera', 'zoomImpact', function () { self.nx.zoomImpact({ force: plan.zoom }); });
+      if (plan.hitstop) self._appel('ia_camera', 'hitStop', function () { self.nx.hitStop(plan.hitstop); });
+      if (plan.aberration) self._appel('ia_camera', 'aberration', function () { self.nx.aberration(plan.aberration, 260); });
+    }
+    // 6. séries
+    if (n >= 3) self._appel('cascade', 'effet(recompense:serie)', function () { var c = ctx.centrePlateau(); return self.nx.effet('recompense:serie', { x: c[0], y: c[1] * 0.35, jours: Math.min(7, n) }); });
+  };
+  Fx.prototype.texteSerie = function (n) { return n >= 2 ? FEEDBACK[Math.min(n, FEEDBACK.length - 1)] : ''; };
+
+  Fx.prototype.refus = function () {
+    var self = this;
+    if (this.reduit || this.qualite === 'safe') { this.note(0, 0.35); return; }
+    if (this.ia) this.ia.erreur();
+    this._appel('invalidSwap', "evenement('erreur')", function () { return self.nx.evenement('erreur', {}); });
+  };
+  Fx.prototype.melange = function (c) {
+    var self = this; if (!this.visuel()) { this.note(3, 0.4); return; }
+    this._appel('melange', 'effet(KWFX_ISLAND_MAGIC)', function () { return self.nx.effet('KWFX_ISLAND_MAGIC', { x: c[0], y: c[1] }); });
+  };
+  Fx.prototype.victoire = function (c, etoiles) {
+    var self = this, sig = this.chapitre && this.chapitre.signature, dec = this.ia ? this.ia.fin('win', { precision: 1 }) : { k: 0.8 };
+    if (!this.nx) return;
+    if (this.reduit || this.qualite === 'safe') { [0, 2, 4, 7].forEach(function (d, i) { root.setTimeout(function () { self.note(d, 0.5); }, i * 140); }); return; }
+    this._appel('victory', 'effet(recompense:finNiveau)', function () { return self.nx.effet('recompense:finNiveau', { x: c[0], y: c[1] }); });
+    root.setTimeout(function () {
+      self._appel('victory', 'effet(recompense:victoire)', function () { return self.nx.effet('recompense:victoire', { x: c[0], y: c[1] }); });
+      if (sig) self._appel('victory', 'signature(' + sig + ')', function () { return self.nx.signature(sig, { x: c[0], y: c[1] * 0.6 }); });
+      // l'IA décide de la suite de la fête selon l'intensité et les étoiles
+      if (dec.k >= 0.7 || etoiles === 3) self._appel('victory', 'effet(recompense:pluieRecompenses)', function () { return self.nx.effet('recompense:pluieRecompenses', { x: c[0], y: c[1] * 0.4 }); });
+      if (etoiles === 3) self._appel('victory', 'effet(recompense:celebration)', function () { return self.nx.effet('recompense:celebration', { x: c[0], y: c[1] }); });
+    }, 900);
+  };
+  Fx.prototype.defaite = function (c) {
+    var self = this; if (this.ia) this.ia.fin('lose'); if (!this.visuel()) { this.note(0, 0.3); return; }
+    this._appel('defaite', 'effet(KWFX_FRANGIPANI_RAIN)', function () { return self.nx.effet('KWFX_FRANGIPANI_RAIN', { x: c[0], y: 40 }); });
+  };
+  // « Presque » : l'IA décide d'inviter doucement à finir (pulsation douce sur les objectifs restants)
+  Fx.prototype.presque = function (els) {
+    var self = this, d = this.ia && this.ia.presque(); if (!d || !this.visuel() || !els.length) return;
+    this.arreterPresque();
+    this._appel('presque', 'pulsationAttente()', function () { self._stopPresque = self.nx.pulsationAttente(els, { periode: 2200 }); });
+  };
+  Fx.prototype.arreterPresque = function () { if (this._stopPresque) { try { this._stopPresque(); } catch (e) {} this._stopPresque = null; } };
+  Fx.prototype.jauge = function (el, de, vers) {
+    var self = this; if (!this.nx) return;
+    if (!this.visuel()) { el.style.width = (vers * 100).toFixed(1) + '%'; return; }
+    this._appel('score', 'jauge()', function () { return self.nx.jauge(el, de, vers, { duree: 500 }); });
+  };
+  Fx.prototype.suspendre = function () { if (this.ia) this.ia.suspendre(); if (this.nx) try { this.nx.suspendre(); } catch (e) { this._err(e); } };
+  Fx.prototype.reprendre = function () { if (this.ia) this.ia.reprendre(); if (this.nx) try { this.nx.reprendre(); } catch (e) { this._err(e); } };
+  Fx.prototype.vider = function () { this.arreterPresque(); if (this.nx) try { this.nx.vider(); } catch (e) { this._err(e); } };
+  Fx.prototype.etat = function () { return this.nx ? this.nx.etat() : null; };
+  Fx.prototype.detruire = function () { this.arreterPresque(); if (this.ia) this.ia.detruire(); if (this.nx) { try { this.nx.detruire(); } catch (e) {} this.nx = null; this.disponible = false; } };
+
+  M.Fx = Fx; M.Fx.REQUIS_INSTANCE = REQUIS_INSTANCE; M.Fx.REQUIS_SONS = REQUIS_SONS;
+  if (typeof module !== 'undefined' && module.exports) module.exports = M;
+})(typeof window !== 'undefined' ? window : globalThis);
