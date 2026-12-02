@@ -761,7 +761,7 @@ function tickBetes(dt) {
 const passants = [];
 function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,y0:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
 const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
-function tickPassants(dt) { brancherKw(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
+function tickPassants(dt) { brancherKw(dt); maitreOeuvre(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -1095,6 +1095,22 @@ function deleguerBat(id) {
     envoyer('bat' + id, [{ x: g.x, y: g.y + 16, icone: '📦', duree: 0.8 }, { x: b.x, y: b.y + 16, icone: '🏠', duree: 0.9 }], () => SG.donner(n), tap); return true;
   }
   return false;
+}
+
+// ------------------------------------------------------------- Maître d'œuvre : les villageois s'organisent seuls (réglage facultatif)
+let moT = 0;
+function maitreOeuvre(dt) {
+  if (!reglages.maitre || !OUV.peut() || !S) return;
+  moT -= dt; if (moT > 0) return; moT = 1.6;
+  if (OUV.file.length >= 3 || OUV.occupes() >= passants.length) return;
+  try {
+    for (let i = 0; i < nbParcelles(S.niv); i++) { const p = S.parcelles[i]; if (p && p.c && prog(p) >= 1) { if (!OUV.file.some(j => j.cle === 'p' + i)) deleguerParcelle(i, true); return; } }
+    for (const id of ORDRE_ENCLOS) { const e = S.enclos[id]; if (e && e.etat === 'pret' && ENCLOS[id].niv <= S.niv && e.bati !== false) { if (deleguerBat(id)) return; } }
+    for (const id of Object.keys(SOURCES)) { if (SOURCES[id].niv <= S.niv && srcPret(id)) { if (deleguerBat(id)) return; } }
+    for (const id of ORDRE_ATELIERS) { if (ATELIERS[id].niv <= S.niv) { majAtelier(id); if (S.ateliers[id].pret.length && place(1) && deleguerBat(id)) return; } }
+    if (S.niv >= BATEAU.niv && etatBateau() === 'retour' && deleguerBat('bateau')) return;
+    for (let i = 0; i < S.commandes.length; i++) { const c = S.commandes[i]; if (c && manque(c).length === 0 && !OUV.file.some(j => j.cle === 'cmd' + i)) { livrer(i); return; } }
+  } catch (e) { /* le maître d'œuvre ne doit jamais bloquer le jeu */ }
 }
 function activerBat(id) {
   if (deleguerBat(id)) return;

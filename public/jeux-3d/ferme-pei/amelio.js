@@ -35,7 +35,7 @@ export function creerAmelio(A) {
   const $ = id => doc.getElementById(id);
   const S = () => A.S();
   const reste = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'; };
-  const defauts = { grand: false, contraste: false, doux: false, calme: false, amb: true, conseils: true, confirme: false, grosGraines: false, resemer: false, ouvriers: true };
+  const defauts = { grand: false, contraste: false, doux: false, calme: false, amb: true, conseils: true, confirme: false, grosGraines: false, resemer: false, ouvriers: true, maitre: false };
   g.defauts = defauts;
   for (const k in defauts) if (R[k] === undefined) R[k] = defauts[k];
 
@@ -53,7 +53,7 @@ export function creerAmelio(A) {
   const LIGNES = [
     ['grand', 'Texte plus grand'], ['contraste', 'Contraste renforcé'], ['doux', 'Effets doux'], ['calme', 'Moins de mouvements'],
     ['amb', 'Ambiance sonore'], ['conseils', 'Conseils automatiques'], ['confirme', 'Confirmer avant de refuser une commande'],
-    ['ouvriers', 'Les villageois font les gestes pour moi'], ['grosGraines', 'Grandes graines'], ['resemer', 'Resemer automatiquement après la récolte'],
+    ['ouvriers', 'Les villageois font les gestes pour moi'], ['maitre', 'Maître d’œuvre : les villageois récoltent et livrent seuls'], ['grosGraines', 'Grandes graines'], ['resemer', 'Resemer automatiquement après la récolte'],
   ];
   g.ouvrirReglages = () => {
     let h = '<h2>Réglages</h2><p class="sous">Tout se règle en douceur, tu peux changer quand tu veux.</p><div class="reglages">';
