@@ -259,7 +259,7 @@ export function creerVie(A) {
     if (OUTIL_DE[a.k]) { const m = manque(F, a.k); if (m) { p.bulle = { txt: `Il me faut ${nomDe(m)} !`, t: 0, d: 6 }; return decorer(p, rest('🙁', `Sans ${nomDe(m).toLowerCase()}, je ne peux pas travailler`, 10)); } useOutil(F, a.k); p.travailJ = (p.travailJ || 0) + 1; }
     return decorer(p, a);
   };
-  const cargo = () => epoque() === 'cafe' ? 'cafe' : 'canne';
+  const cargo = () => { const sm = sim(); if (sm && campagne(sm) && (sm.stock.canne || 0) >= 3) return 'canne'; return epoque() === 'cafe' ? 'cafe' : 'canne'; };   // en campagne, la charrette porte la canne à l'usine
   const near = (e, p) => ({ x: e.x + (p.id % 5 - 2) * 34, y: e.y + 40 + Math.floor(p.id / 5) * 22 });
   // les barques de pêche : échouées sur la plage, mises à l'eau par les pêcheurs
   let plageBq = null;
@@ -580,12 +580,25 @@ export function creerVie(A) {
     const c = V.cart;
     if (!c && s.stock[cargo()] >= 3 && f === 'travail' && !V.evt) {
       const cond = A.passants().find(p => !p.job && !p.dort && METIERS[p.id % METIERS.length].m.includes('charrette'));
-      if (cond) { const ct = cargo(); s.stock[ct] -= 3; const u = A.BAT.rhumerie; V.cart = { x: CHAMP.x, y: CHAMP.y + 14, dir: -1, wp: [{ x: CHAMP.x, y: 1360 }, { x: 1240, y: 1360 }, { x: 1240, y: u.y + 40 }, { x: u.x + 110, y: u.y + 40 }], i: 0, bloque: false, ph: 0, charge: 3, type: ct }; A.toast(ct === 'cafe' ? 'La charrette à bœufs porte les sacs de café au grenier.' : 'La charrette à bœufs part livrer la canne à la rhumerie.', 2600); }
+      if (cond) { const ct = cargo(); s.stock[ct] -= 3; const u = A.BAT.rhumerie, us = A.BAT.usine;
+        V.cart = ct === 'canne'
+          ? { x: CHAMP.x, y: CHAMP.y + 14, dir: 1, wp: [{ x: CHAMP.x - 40, y: us.y + 86 }, { x: us.x + 80, y: us.y + 86 }], i: 0, bloque: false, ph: 0, charge: 3, type: ct, usine: true }
+          : { x: CHAMP.x, y: CHAMP.y + 14, dir: -1, wp: [{ x: CHAMP.x, y: 1360 }, { x: 1240, y: 1360 }, { x: 1240, y: u.y + 40 }, { x: u.x + 110, y: u.y + 40 }], i: 0, bloque: false, ph: 0, charge: 3, type: ct };
+        A.toast(ct === 'cafe' ? 'La charrette à bœufs porte les sacs de café au grenier.' : 'La charrette à bœufs part livrer la canne à l’usine.', 2600); }
     } else if (c && !c.bloque && !(V.evt && V.evt.type === 'arbre') && f !== 'nuit') {
       const w = c.wp[c.i], dx = w.x - c.x, dy = w.y - c.y, d = Math.hypot(dx, dy), pas = 62 * dt;
-      if (d < 8) { c.i++; if (c.i >= c.wp.length) { if (c.type === 'cafe') { A.gagner(14, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, '3 sacs de café livrés', '#f0d8b0'); } else { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, `+${c.charge} canne livrée`, '#e8f8c0'); } A.xp(2); V.cart = null; } }
+      if (d < 8) { c.i++; if (c.i >= c.wp.length && c.usine && !c.retour) { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, `+${c.charge} canne à l’usine`, '#e8f8c0'); A.xp(2); c.retour = true; c.charge = 0; c.wp = [...c.wp].reverse().slice(1).concat([{ x: CHAMP.x, y: CHAMP.y + 14 }]); c.i = 0; } else if (c.i >= c.wp.length) { if (c.type === 'cafe') { A.gagner(14, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, '3 sacs de café livrés', '#f0d8b0'); } else { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, `+${c.charge} canne livrée`, '#e8f8c0'); } A.xp(2); V.cart = null; } }
       else { c.x += dx / d * pas; c.y += dy / d * pas; c.dir = Math.sign(dx) || c.dir; c.ph += dt * 3; }
     }
+    // la brouette : un paysan coupe de la canne au champ et la pousse jusqu'à l'usine, puis revient (aller-retour)
+    { const us = A.BAT.usine, B0 = V.brou, jour = f !== 'nuit' && f !== 'orage';
+      if (!jour) V.brou = null;
+      else if (!B0 && us) { const ch = CHAMPS_CANNE[3]; V.brou = { x: ch.x1 + 20, y: 1500, dir: 1, ph: 0, charge: 0, pause: 4, etat: 'coupe', i: 0, wp: [{ x: 1240, y: 1500 }, { x: 1240, y: us.y + 70 }, { x: us.x - 50, y: us.y + 70 }] }; }
+      else if (B0) {
+        if (B0.pause > 0) { B0.pause -= dt; if (B0.pause <= 0 && B0.etat === 'coupe') { B0.etat = 'va'; B0.charge = 3; B0.i = 0; B0.dir = 1; } else if (B0.pause <= 0 && B0.etat === 'decharge') { B0.etat = 'retour'; B0.charge = 0; B0.i = 0; B0.wp = [{ x: 1240, y: us.y + 70 }, { x: 1240, y: 1500 }, { x: CHAMPS_CANNE[3].x1 + 20, y: 1500 }]; B0.dir = -1; } }
+        else { const w = B0.wp[B0.i], dx = w.x - B0.x, dy = w.y - B0.y, d = Math.hypot(dx, dy), pas = 78 * dt;
+          if (d < 6) { B0.i++; if (B0.i >= B0.wp.length) { if (B0.etat === 'va') { B0.etat = 'decharge'; B0.pause = 3; A.ajouter('kann', 1); A.gagner(4, A.ecran(B0.x, B0.y)); A.flotte(B0.x, B0.y - 70, '+1 canne à l’usine', '#e8f8c0'); } else { B0.etat = 'coupe'; B0.pause = 4; B0.wp = [{ x: 1240, y: 1500 }, { x: 1240, y: us.y + 70 }, { x: us.x - 50, y: us.y + 70 }]; B0.i = 0; B0.dir = 1; } } }
+          else { B0.x += dx / d * pas; B0.y += dy / d * pas; B0.dir = Math.sign(dx) || B0.dir; B0.ph += dt * 6; } } } }
     vivre(dt, s, f);
     // pastilles de l'écran
     chipT -= dt; if (chipT > 0) return; chipT = 0.5;
@@ -619,6 +632,20 @@ export function creerVie(A) {
 
   // ------------------------------------------------------------- dessin
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const dessinerBrouette = (c, x, y, dir, ph, charge, coupe, t) => {
+    c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 6, 30, 7, 0, 0, 7); c.fill(); c.scale(dir, 1);
+    const pas = Math.sin(ph) * 3;
+    c.fillStyle = '#4a3a2a'; c.fillRect(-14 + pas, -34, 6, 18); c.fillRect(-4 - pas, -34, 6, 18);      // jambes
+    c.fillStyle = '#c8402a'; rr(c, -17, -56, 22, 26, 6); c.fill();                                      // chemise
+    c.fillStyle = '#b07a4a'; c.beginPath(); c.arc(-6, -64, 7, 0, 7); c.fill();                          // tête
+    c.fillStyle = '#e8c868'; c.beginPath(); c.ellipse(-6, -68, 13, 4, 0, 0, 7); c.fill(); c.beginPath(); c.arc(-6, -70, 7, Math.PI, 0); c.fill();   // chapeau de paille
+    if (coupe) { c.strokeStyle = '#9aa0a8'; c.lineWidth = 3; c.beginPath(); c.moveTo(4, -48); c.lineTo(20 + Math.sin(t * 9) * 8, -30); c.stroke(); }
+    else { c.strokeStyle = '#6a4a22'; c.lineWidth = 3; c.beginPath(); c.moveTo(-10, -46); c.lineTo(16, -30); c.stroke(); }
+    c.fillStyle = '#8a5a28'; c.beginPath(); c.moveTo(14, -34); c.lineTo(52, -34); c.lineTo(46, -14); c.lineTo(20, -14); c.closePath(); c.fill(); c.strokeStyle = '#4a2c12'; c.lineWidth = 2; c.stroke();
+    for (let i = 0; i < charge; i++) { c.strokeStyle = '#7ea83a'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(20 + i * 9, -34); c.lineTo(28 + i * 9, -56 - (i % 2) * 5); c.stroke(); }
+    c.save(); c.translate(54, -8); c.rotate(ph); c.strokeStyle = '#2a1a0a'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.moveTo(-8, 0); c.lineTo(8, 0); c.stroke(); c.restore();
+    c.restore();
+  };
   const dessinerCharrette = (c, x, y, dir, ph, charge, D) => {
     c.save(); c.translate(x, y);
     c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 10, 66, 12, 0, 0, 7); c.fill();
@@ -768,6 +795,7 @@ export function creerVie(A) {
     });
     ajout(CHAMP.x, CHAMP.y + 14, () => { if (!V.cart) dessinerCharrette(c, CHAMP.x, CHAMP.y + 14, -1, 0, Math.min(2, s.stock[cargo()]), D); });   // la charrette attend au champ
     if (V.cart) { const k = V.cart; ajout(k.x, k.y, () => dessinerCharrette(c, k.x, k.y, k.dir, k.ph, k.charge, D)); }
+    if (V.brou) { const k = V.brou; ajout(k.x, k.y, () => dessinerBrouette(c, k.x, k.y, k.dir, k.ph, k.charge, k.etat === 'coupe' && k.pause > 0, t)); }
     if (V.evt) { const e = V.evt; ajout(e.x, e.y + 2, () => {
       c.save(); c.translate(e.x, e.y);
       if (e.type === 'arbre') { c.fillStyle = '#6a3e1a'; rr(c, -90, -22, 180, 30, 14); c.fill(); c.fillStyle = '#4a8a3a'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-80 + i * 32, -26 + (i % 2) * 8, 22, 0, 7); c.fill(); } }

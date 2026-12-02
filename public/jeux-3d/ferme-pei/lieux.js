@@ -100,7 +100,7 @@ export function dessinerTemple(c, t, fete) {
 }
 
 // ------------------------------------------------------------------ la boutique chinoise (boutik shinoi) et son tableau de prix
-export const BOUTIQUE = { x: 1500, y: 484 };
+export const BOUTIQUE = { x: 1500, y: 570 };
 export function dessinerBoutique(c, t, prix, ouvert) {
   ombre(c, 100);
   c.fillStyle = '#8a5a30'; c.fillRect(-84, -78, 168, 78); c.fillStyle = '#2e6a4a'; c.fillRect(-80, -74, 160, 70);
