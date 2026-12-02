@@ -38,6 +38,7 @@ export function dessinerPlante(c, id, g, x, y, s, t = 0, mur = false) {
   const k = 0.3 + 0.7 * Math.min(1, g);
   c.save(); c.translate(x, y); c.rotate(v);
   ombre(c, 0, 1, s * 0.22 * k + 2, s * 0.06 * k + 1);
+  if (VEG.size) { const st = mur ? 3 : g < 0.22 ? -1 : g < 0.5 ? 0 : g < 0.78 ? 1 : 2, v = st >= 2 ? variante(x, y) : 0, sp = st < 0 ? VEG.get('p:pousse:-1:' + variante(x, y)) : VEG.get('p:' + id + ':' + st + ':' + v); if (sp) { poser(c, sp, s); c.restore(); return; } }
   if (g < 0.22) { // jeune pousse commune
     const h = s * 0.16 * (0.6 + g * 3);
     c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -h); c.lineWidth = 2.2; c.strokeStyle = '#4a8a2a'; c.stroke();
@@ -308,6 +309,7 @@ const BATIMENTS = {
 export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
   c.save(); c.translate(x, y); c.scale(s, s);
   ombre(c, 0, 3, 34, 8, 0.25);
+  if (VEG.size) { const sp = VEG.get('a:' + type + ':' + variante(x, y)) || VEG.get('a:' + type + ':0'); if (sp) { poser(c, sp, 100); c.restore(); return; } }
   if (ARBRES_PLUS[type]) { ARBRES_PLUS[type](c, t, x); }
   else if (type === 'cocotier') {
     const bal = Math.sin(t * 0.9 + x) * 0.03;
@@ -438,6 +440,12 @@ const cacheIcones = new Map();
 const SPRITES = new Map();
 export function surchargerObjet(id, canvas) { SPRITES.set(id, canvas); for (const k of [...cacheIcones.keys()]) if (k.startsWith(id + '@')) cacheIcones.delete(k); }
 export function objetAtelier(id) { return SPRITES.get(id) || null; }
+// Végétation 3D de l'Atelier (vegetation-3d.js) : { cv, ax, ay, ppu } par clé ; le dessin vectoriel reste le repli.
+const VEG = new Map();
+export function poserVegetation(cle, sp) { VEG.set(cle, sp); }
+export function nbVegetation() { return VEG.size; }
+function poser(c, sp, unite) { const k = unite / sp.ppu; c.drawImage(sp.cv, -sp.ax * k, -sp.ay * k, sp.cv.width * k, sp.cv.height * k); }
+const variante = (x, y) => Math.abs(Math.floor(x * 0.1 + y * 0.07)) % 2;
 export function icone(id, taille = 64) {
   const cle = id + '@' + taille;
   if (cacheIcones.has(cle)) return cacheIcones.get(cle);
@@ -679,6 +687,7 @@ export function dessinerPoint(c, type, x, y, t = 0, plein = 1) {
 }
 // herbe : g de 0 (coupée) à 1 (haute) ; zerbaz : mauvaises herbes touffues et sombres
 export function dessinerHerbe(c, x, y, g, t = 0, s = 1) {
+  if (VEG.size) { const sp = VEG.get('h:' + Math.max(0, Math.min(4, Math.round(g * 4)))); if (sp) { c.save(); c.translate(x, y); poser(c, sp, 100 * s); c.restore(); return; } }
   c.save(); c.translate(x, y); c.lineCap = 'round';
   const n = 7, h = (8 + 26 * g) * s;
   for (let i = -n; i <= n; i += 2) { const o = Math.sin(t * 1.8 + i + x * 0.05) * 3 * g; c.beginPath(); c.moveTo(i * 2.2 * s, 0); c.quadraticCurveTo(i * 2.6 * s + o, -h * 0.6, i * 3 * s + o * 1.8, -h * (0.7 + 0.3 * Math.abs(Math.sin(i * 7)))); c.lineWidth = 2.6; c.strokeStyle = i % 4 ? '#4f9a30' : '#7cc040'; c.stroke(); }
@@ -687,6 +696,7 @@ export function dessinerHerbe(c, x, y, g, t = 0, s = 1) {
 export function dessinerZerbaz(c, x, y, w, h, t = 0) {
   c.save(); c.translate(x, y);
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, h * 0.28); c.fillStyle = 'rgba(60,110,40,.55)'; c.fill();
+  { const sp = VEG.get('z'); if (sp) { c.save(); c.translate(0, h * 0.14); poser(c, sp, w); c.restore(); c.restore(); return; } }
   c.lineCap = 'round';
   for (let i = 0; i < 26; i++) { const bx = (bruit(i * 3.1) - 0.5) * (w - 16), by = (bruit(i * 5.7 + 2) - 0.5) * (h - 20) + 10, hh = 18 + bruit(i * 1.7) * 20, o = Math.sin(t * 1.6 + i) * 2.6; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + o, by - hh * 0.5, bx + o * 2 + (i % 2 ? 6 : -6), by - hh); c.lineWidth = 3; c.strokeStyle = i % 3 ? '#3f8a28' : '#6aa83a'; c.stroke(); }
   c.restore();
