@@ -25,7 +25,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "bichik-rush-v2",
@@ -50,7 +51,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "blocs-de-kaz",
@@ -75,7 +77,8 @@
    "objectifs": false,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "bouclier-volcan-v2",
@@ -100,7 +103,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "cascade-pei-v2",
@@ -125,7 +129,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "ferme-pei",
@@ -150,7 +155,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": true,
-   "partage": true
+   "partage": true,
+   "ouvriers": true
   },
   {
    "id": "flore-reunion",
@@ -175,7 +181,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "insectes-reunion",
@@ -200,7 +207,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kar-pei",
@@ -225,7 +233,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kass-koko-v2",
@@ -250,7 +259,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": true,
-   "partage": true
+   "partage": true,
+   "ouvriers": false
   },
   {
    "id": "kaz-gramoun",
@@ -275,7 +285,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kosa-in-shoz",
@@ -300,7 +311,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "koup-kann-v2",
@@ -325,7 +337,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "koup-koup",
@@ -350,7 +363,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "koup-rougail-v2",
@@ -375,7 +389,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "letchi-express",
@@ -400,7 +415,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "marche-des-jus-v2",
@@ -425,7 +441,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "mariaz-la-vanille-v2",
@@ -450,7 +467,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "mot-pei",
@@ -475,7 +493,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "pete-petard-v3",
@@ -500,7 +519,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": true,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "pixel-pei",
@@ -525,7 +545,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "plas-pei",
@@ -540,17 +561,18 @@
    "record": true,
    "pause": true,
    "niveaux": true,
-   "meteo": false,
+   "meteo": true,
    "sons": true,
    "zones": true,
    "perf": true,
-   "album": false,
+   "album": true,
    "etoiles": true,
    "serie": true,
    "objectifs": false,
    "collection": true,
-   "maitrise": true,
-   "partage": true
+   "maitrise": false,
+   "partage": true,
+   "ouvriers": false
   },
   {
    "id": "route-littoral",
@@ -575,7 +597,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "tang-i-kour",
@@ -600,7 +623,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "tap-tap-moustik-v2",
@@ -625,7 +649,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "volcan-cycle3",
@@ -650,7 +675,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": true
+   "partage": true,
+   "ouvriers": false
   },
   {
    "id": "zardin-pei",
@@ -675,7 +701,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "zoizodoku",
@@ -700,7 +727,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "bazar-krush",
@@ -725,7 +753,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "cari-parfait",
@@ -750,7 +779,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "case-bleue",
@@ -775,7 +805,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "case-bleue-salles",
@@ -800,7 +831,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "coulee-de-lave",
@@ -825,7 +857,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "deux-mille",
@@ -850,7 +883,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "expressions-a-recoller",
@@ -875,7 +909,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "fusion-pei",
@@ -900,7 +935,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "gardiens-de-l-ile",
@@ -925,7 +961,8 @@
    "objectifs": true,
    "collection": true,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kabar-marmay",
@@ -950,7 +987,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kel-fri-sa",
@@ -975,7 +1013,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "kosa-in-shoz",
@@ -1000,7 +1039,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "koupkoup-site",
@@ -1025,7 +1065,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "let-melanze",
@@ -1050,7 +1091,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "marchand-du-bazar",
@@ -1075,7 +1117,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "marche-des-jus",
@@ -1100,7 +1143,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "memory-lontan",
@@ -1125,7 +1169,8 @@
    "objectifs": false,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "memory-pei",
@@ -1150,7 +1195,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "oussa-i-le",
@@ -1175,7 +1221,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "puzzle-pei",
@@ -1200,7 +1247,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "ramasse-les-letchis",
@@ -1225,7 +1273,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "rekolt-la",
@@ -1250,7 +1299,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "traces-des-libres",
@@ -1275,7 +1325,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "trie-le-bazar",
@@ -1300,7 +1351,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   },
   {
    "id": "zarlor",
@@ -1325,7 +1377,8 @@
    "objectifs": true,
    "collection": false,
    "maitrise": false,
-   "partage": false
+   "partage": false,
+   "ouvriers": false
   }
  ]
 }; })(typeof window !== 'undefined' ? window : this);

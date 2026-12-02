@@ -19,6 +19,7 @@ import * as Build from './construction.js';
 import * as Heritage from './heritage.js';
 import * as Education from './education.js';
 import * as Village from './village.js';
+import { creerOuvriers } from './ouvriers.js';
 import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
 import { creerFXPremium } from './kwfx-premium.js';
@@ -308,10 +309,14 @@ function majCommandes() {
   zone.querySelectorAll('.cmd[data-i]').forEach(el => { el.onclick = ev => { if (ev.target.closest('.jeter')) return; livrer(+el.dataset.i, el); }; });
   zone.querySelectorAll('.jeter').forEach(el => { el.onclick = ev => { ev.stopPropagation(); if (reglages.confirme && !el.dataset.sur) { el.dataset.sur = '1'; toast('Touche encore × pour refuser cette commande.'); setTimeout(() => { delete el.dataset.sur; }, 2500); return; } const i = +el.dataset.x; S.commandes[i] = null; S.attente[i] = now() + 25000; majCommandes(); son('tink', 0.5, 0.8); }; });
 }
-function livrer(i, el) {
+function livrer(i, el, direct, de0) {
   const c = S.commandes[i]; if (!c) return; const m = manque(c);
   if (m.length) { toast('Il te manque : ' + m.map(l => l.n + ' ' + ITEMS[l.id].nom.toLowerCase()).join(', ')); son('tink', 0.4, 0.7, 300, 220); return; }
-  const de = el ? centre(el) : { x: 100, y: 200 };
+  const de = de0 || (el ? centre(el) : { x: 100, y: 200 });
+  if (!direct && OUV.peut() && BAT.grenier && passants[c.v]) {   // un villageois prend les produits au grenier et les apporte à celui qui les attend
+    const g = BAT.grenier, h = passants[c.v];
+    envoyer('cmd' + i, [{ x: g.x, y: g.y + 16, icone: '📦', duree: 0.8 }, { x: h.abri, y: h.y0 + 14, icone: '🎁', duree: 1 }], () => livrer(i, null, true, de), de); return;
+  }
   for (const l of c.lignes) { retirer(l.id, l.n); voler(D.icone(l.id, 40), de, centre($('pastGrenier')), 1); }
   S.commandes[i] = null; S.attente[i] = now() + rnd(6, 14) * 1000; S.session.livrees++; S.stats.livrees++; Village.livraison(S,c.v);
   gagnerPieces(c.coins, de); Eco.enregistrer(S,'commande',c.coins); gagnerXP(c.xp);
@@ -324,6 +329,13 @@ function livrer(i, el) {
 // ------------------------------------------------------------- parcelles
 let drag = null, trace = [];
 function parcelleSous(wx, wy) { for (let i = 0; i < NB_PARCELLES_MAX; i++) { const p = parcPos(i); if (Math.abs(wx - p.x) <= PARC.w / 2 && Math.abs(wy - p.y) <= PARC.h / 2) return i; } return -1; }
+function deleguerParcelle(i, balayage) {
+  const p = S.parcelles[i], pos = parcPos(i), g0 = graine; if (!p || !OUV.peut()) return toucherParcelle(i, balayage);
+  let icone;
+  if (!p.c && p.zerbaz) icone = '🌾'; else if (!p.c) { if (!g0) return toucherParcelle(i, balayage); icone = '🌱'; } else if (prog(p) >= 1) icone = '🧺'; else icone = '💧';
+  envoyer('p' + i, [{ x: pos.x, y: pos.y + PARC.h / 2 + 8, icone, duree: 0.9 }], () => { const avant = graine; graine = g0; try { toucherParcelle(i, balayage); } finally { graine = avant; } }, balayage ? null : ecran(pos.x, pos.y));
+  return 0;
+}
 function toucherParcelle(i, balayage) { const sn = RG ? RG.avant(i, balayage) : null; let r = SG.toucherParcelle(i, balayage); if (RG) r = RG.apres(i, r, sn, balayage); if (r === 2 && AM) { AM.apresRecolte(i); AM.deux.recolteFaite(); } return r; }
 
 // ------------------------------------------------------------- enclos
@@ -658,7 +670,7 @@ let glisse = null, supprimeClic = false, cibleGlisse = -1;
     if (glisse.actif) {
       supprimeClic = true; setTimeout(() => { supprimeClic = false; }, 120);
       const p = monde(ev), i = parcelleSous(p.x, p.y);
-      if (!buildDraft && phase === 'jeu' && ev.type === 'pointerup' && i >= 0 && i < nbParcelles(S.niv)) { const r = toucherParcelle(i, false); if (r === 1) FX('etoiles', { x: ev.clientX, y: ev.clientY, intensite: 0.6 }); }
+      if (!buildDraft && phase === 'jeu' && ev.type === 'pointerup' && i >= 0 && i < nbParcelles(S.niv)) { deleguerParcelle(i, false); }
       else if (ev.type === 'pointerup') toast('Dépose la graine sur une parcelle');
       majGraines();
     }
@@ -724,8 +736,9 @@ function tickBetes(dt) {
   }
 }
 const passants = [];
-function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
-function tickPassants(dt) { for(const p of passants) Village.avancer(p,dt,MW,S.meteo.etat==='orage'); }
+function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,y0:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
+const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
+function tickPassants(dt) { for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -817,8 +830,37 @@ function dessinerFond() {
   route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
   route([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32);
   route([[1010, 930], [1010, 1250]], 26);
+  // routes vivantes : ornières, bande centrale, cailloux, bords herbeux
+  const echant = (pts, pas = 12) => { const o = []; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / pas)), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; for (let i = 0; i < n; i++) o.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n, nx, ny }); } return o; };
+  const decor = (pts, l, gr) => {
+    const P = echant(pts), tr = (s, w, col, off) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x + p.nx * off, p.y + p.ny * off) : c.moveTo(p.x + p.nx * off, p.y + p.ny * off)); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    tr(0, l * 0.34, 'rgba(255,238,200,.20)', 0);
+    for (const s of [-1, 1]) { tr(0, 6, 'rgba(112,76,42,.30)', s * l * 0.24); tr(0, 1.8, 'rgba(255,240,208,.30)', s * l * 0.24 + s * 3.4); }
+    for (const s of [-1, 1]) tr(0, 7, 'rgba(78,104,44,.22)', s * (l / 2 + 3));
+    P.forEach((p, i) => {
+      const k = gr * 1000 + i;
+      if (i % 2 === 0) { const off = (D.bruit(k * 1.3) - 0.5) * l * 0.8; c.fillStyle = D.bruit(k * 2.1) > 0.5 ? 'rgba(150,118,86,.55)' : 'rgba(246,230,200,.65)'; c.beginPath(); c.ellipse(p.x + p.nx * off, p.y + p.ny * off, 1.6 + D.bruit(k) * 2.2, 1.1 + D.bruit(k + 3) * 1.2, 0, 0, 7); c.fill(); }
+      if (i % 3 === 0) for (const s of [-1, 1]) {
+        const off = s * (l / 2 + 4 + D.bruit(k * 3.7 + s) * 5), bx = p.x + p.nx * off, by = p.y + p.ny * off, h = 7 + D.bruit(k + s) * 9;
+        for (let b = -1; b <= 1; b++) { c.beginPath(); c.moveTo(bx + b * 2, by); c.quadraticCurveTo(bx + b * 3, by - h * 0.6, bx + b * 5 + (D.bruit(k + b) - 0.5) * 4, by - h); c.strokeStyle = (b + i) % 2 ? '#5c9a40' : '#86be56'; c.lineWidth = 1.5; c.stroke(); }
+        if (D.bruit(k * 9.1 + s) > 0.86) { c.fillStyle = ['#fff6d8', '#ffd84a', '#ffa0b8'][i % 3]; c.beginPath(); c.arc(bx + 5, by - h, 2.4, 0, 7); c.fill(); }
+      }
+    });
+  };
+  const gb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 0 + 2 * a * t * 700 + t * t * 1400, a * a * 417 + 2 * a * t * 408 + t * t * 418]); }
+  for (let i = 1; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 1400 + 2 * a * t * 2100 + t * t * MW, a * a * 418 + 2 * a * t * 430 + t * t * 419]); }
+  decor(gb, 54, 1);
+  decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
+  decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
-  for (const z of PARC_ZONES.slice(1)) { const x = z.x0 - 92, y = z.y0 - 60, w = 3 * PARC.dx + 184, h = 2 * PARC.dy + 120; c.fillStyle = 'rgba(190,150,90,.28)'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.strokeStyle = '#8a5a30'; c.lineWidth = 4; c.setLineDash([4, 18]); c.lineCap = 'round'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.stroke(); c.setLineDash([]); }
+  for (const z of PARC_ZONES.slice(1)) { const x = z.x0 - 92, y = z.y0 - 60, w = 3 * PARC.dx + 184, h = 2 * PARC.dy + 120; c.fillStyle = 'rgba(190,150,90,.28)'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.lineCap = 'round'; c.beginPath(); c.roundRect(x, y + 3, w, h, 26); c.strokeStyle = 'rgba(40,24,8,.20)'; c.lineWidth = 6; c.stroke();
+    c.beginPath(); c.roundRect(x, y - 8, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 5.6; c.stroke(); c.strokeStyle = '#b98a50'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = 'rgba(255,236,190,.4)'; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.roundRect(x, y - 1, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 4.8; c.stroke(); c.strokeStyle = '#a8743a'; c.lineWidth = 2.8; c.stroke();
+    const pts = []; for (let px = x + 30; px <= x + w - 30; px += 46) { pts.push([px, y], [px, y + h]); } for (let py = y + 30; py <= y + h - 30; py += 46) { pts.push([x, py], [x + w, py]); } pts.push([x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]);
+    pts.sort((a, b) => a[1] - b[1]);
+    for (const [px, py] of pts) { c.fillStyle = 'rgba(40,24,8,.24)'; c.beginPath(); c.ellipse(px + 2, py + 2, 5, 2, 0, 0, 7); c.fill(); c.fillStyle = '#7a4f26'; c.fillRect(px - 3, py - 17, 6, 19); c.fillStyle = '#b98a50'; c.fillRect(px - 3, py - 17, 2.6, 19); c.fillStyle = '#d6b078'; c.beginPath(); c.ellipse(px, py - 17, 3, 1.6, 0, 0, 7); c.fill(); c.strokeStyle = '#4a2c12'; c.lineWidth = 1; c.strokeRect(px - 3, py - 17, 6, 19); }
+  }
   // la mer : sable, eau, écume
   c.lineJoin = 'round'; c.beginPath(); MER.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
   c.strokeStyle = '#f2dfa8'; c.lineWidth = 70; c.stroke();
@@ -881,7 +923,8 @@ function dessiner(ts) {
     for (const id of ORDRE_SOURCES) { const b = BAT[id], d = SOURCES[id], verrou = d.niv > S.niv, st = S.sources[id];
       ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; const sh = st.sec > 0 ? st.sec : 0; if (sh) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 30) * 0.045 * sh); ctx.translate(-b.x, -b.y); } D.dessinerSource(ctx, d.dessin, b.x, b.y, t, !verrou && srcPret(id)); if (sh) ctx.restore(); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + d.niv); }); }
     ajout(BAT.bateau.x, BAT.bateau.y, () => dessinerBateauJeu(t));
-    for (const p of passants) ajout(p.x, p.y, () => D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph));
+    for (const p of passants) ajout(p.x, p.y, () => { ctx.save(); if (p.trav > 0 && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * 9)) * 3); D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph); ctx.restore(); OUV.dessiner(ctx, p, t); });
+    for (const m of OUV.marques()) ajout(m.y - 1, () => OUV.dessinerMarque(ctx, m, t));
     for(const o of S.constructions||[]) ajout(o.x,o.y,()=>Build.draw(ctx,o));
     objets.sort((a, b) => a.y - b.y); for (const o of objets) o.f();
     if(buildDraft)Build.draw(ctx,buildDraft,true,buildOK);
@@ -994,17 +1037,55 @@ function cibleSous(p) {
   for (const d of DECOR) if ((d.t === 'manguier' || d.t === 'cocotier') && Math.abs(p.x - d.x) < 38 * d.s && p.y > d.y - 112 * d.s && p.y < d.y + 8) return { type: 'arbre', d };
   return null;
 }
+// ------------------------------------------------------------- les villageois font les gestes (ouvriers.js)
+let premierEnvoi = true;
+function envoyer(cle, etapes, fin, tap) {
+  if (tap) { FX('anneau', { x: tap.x, y: tap.y, intensite: 0.5 }); son('tink', 0.18, 1.3, 600, 900); }   // la réponse au toucher est immédiate, le geste suit à l'arrivée
+  const ok = OUV.envoyer({ cle, etapes, fin });
+  if (ok && premierEnvoi && OUV.peut()) { premierEnvoi = false; toast('Un villageois s’en occupe. Tu peux continuer à jouer !', 2600); }
+}
+const aupres = (x, y) => ({ x: x + (Math.round(x) % 2 ? 22 : -22), y: y + 12 });
+function deleguerBat(id) {
+  const b = BAT[id]; if (!b || !OUV.peut()) return false;
+  const tap = ecran(b.x, b.y - 30);
+  if (ENCLOS[id]) {
+    if (ENCLOS[id].niv > S.niv || S.enclos[id].bati === false) return false;
+    envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: S.enclos[id].etat === 'pret' ? '🧺' : '🌾', duree: 1.1 }], () => toucherEnclos(id), tap); return true;
+  }
+  if (SOURCES[id]) {
+    if (SOURCES[id].niv > S.niv) return false;
+    envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: srcPret(id) ? '🧺' : '💧', duree: 1.1 }], () => toucherSource(id), tap); return true;
+  }
+  if (['puits', 'citerne', 'ravine', 'riviere'].includes(id)) {
+    envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: '🪣', duree: 1.2 }], () => SG.activerBat(id), tap); return true;
+  }
+  if (id.startsWith('foyer') && SG.peutDonner && SG.peutDonner(+id.slice(5))) {
+    const n = +id.slice(5), g = BAT.grenier;
+    envoyer('bat' + id, [{ x: g.x, y: g.y + 16, icone: '📦', duree: 0.8 }, { x: b.x, y: b.y + 16, icone: '🏠', duree: 0.9 }], () => SG.donner(n), tap); return true;
+  }
+  return false;
+}
 function activerBat(id) {
+  if (deleguerBat(id)) return;
   if (SG.possede(id)) { SG.activerBat(id); return; }
   if (ENCLOS[id]) toucherEnclos(id); else if (ATELIERS[id]) ouvrirAtelier(id); else if (SOURCES[id]) toucherSource(id); else if (id === 'bateau') toucherBateau(); else if (id === 'grenier') ouvrirStock(); else if (id === 'etal') ouvrirMarche();
+}
+function deleguerSG(c) {
+  if (!OUV.peut()) { SG.activer(c); return; }
+  if (c.k === 'arbre' && S.foret && S.foret[c.i] && S.foret[c.i].etat === 'pousse' && SG.posArbre) {
+    const p = SG.posArbre(c.i), q = aupres(p.x, p.y);
+    envoyer('foret' + c.i, [{ x: q.x, y: q.y, icone: '🪓', duree: 1.6 }], () => SG.activer(c), ecran(p.x, p.y - 60)); return;
+  }
+  if (c.k === 'herbe' && c.h) { const q = aupres(c.h.x, c.h.y); envoyer('herbe' + Math.round(c.h.x) + '_' + Math.round(c.h.y), [{ x: q.x, y: q.y, icone: '🌾', duree: 0.8 }], () => SG.activer(c), ecran(c.h.x, c.h.y - 20)); return; }
+  SG.activer(c);
 }
 function activer(c) {
   if (c.type === 'bat') activerBat(c.id);
   else if (c.type === 'bete') { c.a.saut = 1; c.a.heureux = 0.8; ACTION('animal', ecran(c.a.x, c.a.y - 20)); son('tink', 0.22, 1.5 + rnd(0, 0.4), 700, 950); carnetAnimal(c.id); }
   else if (c.type === 'pepite') ramasserPepite(c.q);
   else if (c.type === 'passant') parlerPassant(c.a);
-  else if (c.type === 'arbre') secouer(c.d);
-  else if (c.type === 'sg') SG.activer(c);
+  else if (c.type === 'arbre') { if (OUV.peut()) { const q = aupres(c.d.x, c.d.y); envoyer('arbre' + DECOR.indexOf(c.d), [{ x: q.x, y: q.y, icone: '🧺', duree: 1.1 }], () => secouer(c.d), ecran(c.d.x, c.d.y - 60)); } else secouer(c.d); }
+  else if (c.type === 'sg') deleguerSG(c);
   else if (c.type === 'verrou') toast(`Cette parcelle s'ouvre au niveau ${nivParcelle(c.i)}`);
 }
 toile.addEventListener('pointerdown', ev => {
@@ -1014,7 +1095,7 @@ toile.addEventListener('pointerdown', ev => {
   if (ptrs.size > 2) return;
   if(buildDraft){drag={mode:"build",x0:ev.clientX,y0:ev.clientY,ox0:ox,oy0:oy,bouge:false};return;}
   const p = monde(ev), i = parcelleSous(p.x, p.y);
-  if (i >= 0 && i < nbParcelles(S.niv)) { drag = { mode: 'balaye', vus: new Set([i]), recolte: 0, seme: 0, x: p.x, y: p.y, premier: i }; const r = toucherParcelle(i, false); if (r === 2) drag.recolte++; if (r === 1) drag.seme++; trace = [{ x: p.x, y: p.y, t: performance.now() }]; return; }
+  if (i >= 0 && i < nbParcelles(S.niv)) { drag = { mode: 'balaye', vus: new Set([i]), recolte: 0, seme: 0, x: p.x, y: p.y, premier: i }; const r = deleguerParcelle(i, false); if (r === 2) drag.recolte++; if (r === 1) drag.seme++; trace = [{ x: p.x, y: p.y, t: performance.now() }]; return; }
   drag = { mode: 'tap', cible: i >= 0 ? { type: 'verrou', i } : cibleSous(p), x0: ev.clientX, y0: ev.clientY, ox0: ox, oy0: oy, bouge: false };
   trace = [];
 });
@@ -1029,7 +1110,7 @@ toile.addEventListener('pointermove', ev => {
   const d = Math.hypot(p.x - drag.x, p.y - drag.y), pas = Math.max(1, Math.ceil(d / 14));
   for (let k = 1; k <= pas; k++) {
     const x = drag.x + (p.x - drag.x) * k / pas, y = drag.y + (p.y - drag.y) * k / pas, i = parcelleSous(x, y);
-    if (i >= 0 && !drag.vus.has(i)) { drag.vus.add(i); const r = toucherParcelle(i, true); if (r === 2) drag.recolte++; if (r === 1) drag.seme++; }
+    if (i >= 0 && !drag.vus.has(i)) { drag.vus.add(i); const r = deleguerParcelle(i, true); if (r === 2) drag.recolte++; if (r === 1) drag.seme++; }
   }
   drag.x = p.x; drag.y = p.y;
 });
@@ -1192,6 +1273,7 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
+  get OUV() { return OUV; }, get passants() { return passants; },
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };

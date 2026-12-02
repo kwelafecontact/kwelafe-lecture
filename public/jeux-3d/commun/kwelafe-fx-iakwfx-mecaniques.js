@@ -78,6 +78,10 @@
     { id: 'saison-et-fetes', titre: 'Du neuf qui suit le calendrier de l\'île', vuChez: 'événements et saisons des jeux casual', source: 'Supersonic, « LiveOps » (à doser : beaucoup de jeux en abusent)',
       principe: 'Un décor ou une récompense de saison (cyclone, fêtes, Noël) renouvelle un jeu sans en changer la règle. À doser, sans pression.', gain: 1, remede: null,
       conseil: 'Décor ou album de saison à ajouter via la météo KwFX.', present: function (c) { return c.catalogue.meteo || /saison|f[êe]te|no[eë]l/i.test(c.texte); } },
+    { id: 'delegation-villageois', titre: 'Je touche, un villageois fait le geste', vuChez: 'jeux de ferme et de gestion où le joueur décide et les personnages agissent', source: 'principe de jeu de gestion (le joueur commande, le monde travaille) ; choix de conception Kwélafé, décembre 2026',
+      principe: 'Un toucher envoie un villageois : il marche jusqu\'à la cible, travaille un instant, puis le geste se produit. Le monde paraît vivant et le joueur garde le plaisir de choisir. Trois règles : le toucher reçoit tout de suite une réponse (anneau, son), un repère au sol et une pastille montrent qui fait quoi, et rien ne bloque ni ne punit pendant la marche.', gain: 3, remede: null,
+      conseil: 'À concevoir dans le jeu : une file de tâches, le villageois libre le plus proche, étapes marche puis travail puis effet à l\'arrivée (couper, planter, récolter, apporter), et un interrupteur dans les réglages pour reprendre la main. Modèle : ferme-pei/ouvriers.js.',
+      present: function (c) { return c.catalogue.ouvriers || /villageois au travail|font les gestes/i.test(c.texte); } },
     { id: 'rejouer-en-un-toucher', titre: 'Rejouer en un seul toucher', vuChez: 'jeux casual à parties courtes', source: 'Google Play, « Understanding games that retain »',
       principe: 'Une partie courte et un bouton Rejouer immédiat créent la boucle « encore une ».', gain: 2, remede: null,
       conseil: 'Mettre un bouton Rejouer bien visible sur l\'écran de fin.', present: function (c) { return /rejouer|encore une|rejoue|recommencer/i.test(c.texte); } }
@@ -288,7 +292,7 @@
     var connus = base.filter(function (j) { return j[drapeau] !== undefined; }); if (connus.length < 5) return null;
     return Math.round(100 * connus.filter(function (j) { return j[drapeau]; }).length / connus.length);
   }
-  var DRAPEAU = { 'serie-visible': 'serie', 'defi-court': 'objectifs', 'etoiles-par-partie': 'etoiles', 'collection': 'album', 'progression-de-maitrise': 'maitrise', 'partage-sans-spoiler': 'partage', 'rituel-du-jour': 'defiDuJour', 'serie-de-jours-douce': 'letchis', 'deux-niveaux-de-defi': 'modes', 'saison-et-fetes': 'meteo', 'record-a-rattraper': 'record' };
+  var DRAPEAU = { 'serie-visible': 'serie', 'defi-court': 'objectifs', 'etoiles-par-partie': 'etoiles', 'collection': 'album', 'progression-de-maitrise': 'maitrise', 'partage-sans-spoiler': 'partage', 'rituel-du-jour': 'defiDuJour', 'serie-de-jours-douce': 'letchis', 'deux-niveaux-de-defi': 'modes', 'delegation-villageois': 'ouvriers', 'saison-et-fetes': 'meteo', 'record-a-rattraper': 'record' };
 
   function analyser(M) {
     var texte = ((doc.body && doc.body.innerText) || '').replace(/\s+/g, ' ').slice(0, 6000), ctx = { texte: texte, catalogue: catalogueDe(M.id), M: M }, interdits = M.interdits || [];

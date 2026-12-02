@@ -598,6 +598,7 @@ export function creerSaga(A) {
     for (const h of herbes) if (Math.abs(p.x - h.x) < 34 && p.y > h.y - 40 && p.y < h.y + 12) return { type: 'sg', k: 'herbe', h };
     return null;
   };
+  g.posArbre = i => posArbre(i); g.peutDonner = i => { const f = S().foyers[i]; return !!(f && f.dem && aLaDemande(f.dem)); }; g.donner = i => donnerFoyer(i);
   g.activer = c => { if (c.k === 'arbre') toucherArbre(c.i); else if (c.k === 'herbe') couperHerbe(c.h); };
   g.activerBat = id => {
     const s = S(); if (s.niv < nivBatPlus(id)) { A.toast(`${(ZONES[zoneDe(A.BAT[id].x, A.BAT[id].y)] || ZONES.bas).nom} : niveau ${nivBatPlus(id)}`); return; }
