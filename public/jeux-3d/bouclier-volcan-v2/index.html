@@ -908,7 +908,8 @@ function demarrer(m) {
 }
 function finPartie() {
   if (etat !== 'jeu') return;
-  try { fetch('/api/jeux/activite', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeu: 'bouclier-volcan-v2' }) }).catch(() => {}); } catch (e) {}
+  // partie comptée par le serveur des letchis quand ils sont actifs ; sinon, simple comptage
+  if (!lt.actif()) try { fetch('/api/jeux/activite', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeu: 'bouclier-volcan-v2' }) }).catch(() => {}); } catch (e) {}
   etat = 'fin'; musique('musique-calme'); $('faitBulle').classList.remove('on'); $('btnPause').classList.remove('on'); $('bonus').classList.remove('on'); $('bandeau').classList.remove('on'); $('jauge').classList.remove('on'); sismo = null;
   $('hJauge').classList.remove('on'); son.helico(false); if (helico.etat !== 'loin') { helico.etat = 'depart'; helico.t = 0; } paniquer(false);
   $('causeFin').textContent = causeFin === 'mort' ? 'Un randonneur a reçu deux cailloux sur la tête. Protège-les mieux !' : '';
