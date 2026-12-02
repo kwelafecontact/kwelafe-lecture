@@ -15,7 +15,8 @@ export function creerOuvriers(A) {
   };
   O.attribuer = () => {
     for (const p of ps()) {
-      if (!O.file.length) break; if (p.job || p.ret) continue;
+      if (!O.file.length) break; if (p.job || p.ret || (p.vie && p.vie.k === 'culte') || (p.ame && (p.ame.emo.peur >= 0.55 || p.ame.emo.fatigue >= 0.9))) continue;     // le Maître d'œuvre respecte aussi les sentiments : pas de travail pour quelqu'un de terrorisé ou épuisé
+      ;     // le maître d'œuvre respecte la messe, la prière et le temple
       let k = 0, best = Infinity; O.file.forEach((j, n) => { const e = j.etapes[0], d = Math.hypot(e.x - p.x, e.y - p.y); if (d < best) { best = d; k = n; } });
       const j = O.file.splice(k, 1)[0]; j.i = 0; j.p = p; p.job = j; p.trav = 0; p.pause = 0; A.flotte(p.x, p.y - 96, 'J’y vais !', '#fff');
     }

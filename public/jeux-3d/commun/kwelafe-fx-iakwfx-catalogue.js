@@ -27,7 +27,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "bichik-rush-v2",
@@ -54,7 +55,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "blocs-de-kaz",
@@ -81,7 +83,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "bouclier-volcan-v2",
@@ -108,7 +111,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "cascade-pei-v2",
@@ -135,7 +139,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "ferme-pei",
@@ -162,7 +167,8 @@
    "maitrise": true,
    "partage": true,
    "ouvriers": true,
-   "simulation": true
+   "simulation": true,
+   "ame": true
   },
   {
    "id": "flore-reunion",
@@ -189,7 +195,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "insectes-reunion",
@@ -216,7 +223,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kar-pei",
@@ -243,7 +251,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kass-koko-v2",
@@ -270,7 +279,8 @@
    "maitrise": true,
    "partage": true,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kaz-gramoun",
@@ -297,7 +307,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kosa-in-shoz",
@@ -324,7 +335,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "koup-kann-v2",
@@ -351,7 +363,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "koup-koup",
@@ -378,7 +391,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "koup-rougail-v2",
@@ -405,7 +419,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "letchi-express",
@@ -432,7 +447,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "marche-des-jus-v2",
@@ -459,7 +475,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "mariaz-la-vanille-v2",
@@ -486,7 +503,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "match3-pei",
@@ -513,7 +531,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "mot-pei",
@@ -540,7 +559,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "pete-petard-v3",
@@ -567,7 +587,8 @@
    "maitrise": true,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "pixel-pei",
@@ -594,7 +615,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "plas-pei",
@@ -621,7 +643,8 @@
    "maitrise": false,
    "partage": true,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "route-littoral",
@@ -648,7 +671,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "tang-i-kour",
@@ -675,7 +699,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "tap-tap-moustik-v2",
@@ -702,7 +727,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "volcan-cycle3",
@@ -729,7 +755,8 @@
    "maitrise": false,
    "partage": true,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "zardin-pei",
@@ -756,7 +783,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "zoizodoku",
@@ -783,7 +811,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "bazar-krush",
@@ -810,7 +839,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "cari-parfait",
@@ -837,7 +867,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "case-bleue",
@@ -864,7 +895,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "case-bleue-salles",
@@ -891,7 +923,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "coulee-de-lave",
@@ -918,7 +951,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "deux-mille",
@@ -945,7 +979,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "expressions-a-recoller",
@@ -972,7 +1007,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "fusion-pei",
@@ -999,7 +1035,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "gardiens-de-l-ile",
@@ -1026,7 +1063,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kabar-marmay",
@@ -1053,7 +1091,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kel-fri-sa",
@@ -1080,7 +1119,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "kosa-in-shoz",
@@ -1107,7 +1147,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "koupkoup-site",
@@ -1134,7 +1175,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "let-melanze",
@@ -1161,7 +1203,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "marchand-du-bazar",
@@ -1188,7 +1231,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "marche-des-jus",
@@ -1215,7 +1259,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "memory-lontan",
@@ -1242,7 +1287,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "memory-pei",
@@ -1269,7 +1315,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "oussa-i-le",
@@ -1296,7 +1343,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "puzzle-pei",
@@ -1323,7 +1371,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "ramasse-les-letchis",
@@ -1350,7 +1399,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "rekolt-la",
@@ -1377,7 +1427,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "traces-des-libres",
@@ -1404,7 +1455,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "trie-le-bazar",
@@ -1431,7 +1483,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   },
   {
    "id": "zarlor",
@@ -1458,7 +1511,8 @@
    "maitrise": false,
    "partage": false,
    "ouvriers": false,
-   "simulation": false
+   "simulation": false,
+   "ame": false
   }
  ]
 }; })(typeof window !== 'undefined' ? window : this);

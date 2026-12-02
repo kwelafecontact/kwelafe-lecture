@@ -20,7 +20,8 @@ import * as Heritage from './heritage.js';
 import * as Education from './education.js';
 import * as Village from './village.js';
 import { creerOuvriers } from './ouvriers.js';
-import { creerVie, CHAMPS_CANNE, KAZ_X, KAZ_Y, KAZ_DE } from './vie.js';
+import { creerVie, CHAMPS_CANNE, CHAMPS_VIVRIERS, KAZ_X, KAZ_Y, KAZ_DE } from './vie.js';
+import { dessinerChampVivrier } from './lieux.js';
 import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
 import { creerFXPremium } from './kwfx-premium.js';
@@ -166,6 +167,7 @@ const prochMer = (x, y) => dansMer(x, y) || dansMer(x - 70, y) || dansMer(x + 70
 // un point est « libre » quand rien d'important n'y est posé : pour le décor et les pépites
 function libre(x, y) {
   if (x < 40 || x > MW - 40 || y < 470 || y > MH - 40) return false;
+  for (const f of CHAMPS_VIVRIERS) if (x > f.x0 - 40 && x < f.x1 + 40 && y > f.y0 - 60 && y < f.y1 + 40) return false;
   for (const f of CHAMPS_CANNE) if (x > f.x0 - 50 && x < f.x1 + 50 && y > f.y0 - 90 && y < f.y1 + 50) return false;   // les grands champs de canne
   if (prochMer(x, y)) return false;
   if (y > 365 && y < 470) return false;                                  // route principale
@@ -183,7 +185,7 @@ function libre(x, y) {
 const DECOR = [
   { t: 'cocotier', x: 1248 + DX, y: 372, s: 1.05 }, { t: 'cocotier', x: 1262 + DX, y: 470, s: 0.9 }, { t: 'cocotier', x: 120 + DX, y: 330, s: 1.0 },
   { t: 'manguier', x: 205 + DX, y: 480, s: 1.0 }, { t: 'manguier', x: 640 + DX, y: 792, s: 0.85 }, { t: 'filao', x: 150 + DX, y: 600, s: 1.0 }, { t: 'filao', x: 1240 + DX, y: 700, s: 0.9 },
-  { t: 'flamboyant', x: 300, y: 322, s: 1.05 }, { t: 'flamboyant', x: 700, y: 322, s: 0.95 }, { t: 'flamboyant', x: 2300, y: 322, s: 1.1 }, { t: 'flamboyant', x: 2700, y: 322, s: 1.0 }, { t: 'flamboyant', x: 3100, y: 322, s: 1.05 },
+  { t: 'flamboyant', x: 300, y: 322, s: 1.05 }, { t: 'flamboyant', x: 2700, y: 322, s: 1.0 }, 
   { t: 'buisson', x: 505 + DX, y: 790, s: 1 }, { t: 'buisson', x: 1110 + DX, y: 790, s: 1 }, { t: 'buisson', x: 235 + DX, y: 450, s: 1 }, { t: 'buisson', x: 190 + DX, y: 760, s: 1 }, { t: 'buisson', x: 1130 + DX, y: 450, s: 0.9 },
 ];
 (() => { // décor du reste de la carte, toujours le même
@@ -881,6 +883,12 @@ function dessinerFond() {
   decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
   decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
+  // de vrais champs : chaque zone est un seul grand champ labouré, bordé d'un talus d'herbe et de touffes
+  for (const z of PARC_ZONES) { const x = z.x0 - PARC.dx / 2 - 11, y = z.y0 - PARC.dy / 2 - 11, w = 4 * PARC.dx + 22, h = 3 * PARC.dy + 22;
+    c.fillStyle = 'rgba(30,50,16,.30)'; c.beginPath(); c.roundRect(x - 8, y - 4, w + 16, h + 16, 22); c.fill();
+    c.fillStyle = '#6fa23c'; c.beginPath(); c.roundRect(x - 8, y - 8, w + 16, h + 14, 20); c.fill();
+    const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#8a6446'); gr.addColorStop(1, '#5e4230'); c.fillStyle = gr; c.beginPath(); c.roundRect(x, y, w, h, 12); c.fill();
+    for (let i = 0; i < 26; i++) { const tx = x - 6 + D.bruit(i * 3.7 + z.x0) * (w + 12), ty = D.bruit(i * 5.3 + z.y0) < 0.5 ? y - 8 : y + h + 4; c.fillStyle = i % 2 ? '#4f8a2c' : '#86b84a'; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(tx + k * 4 - 2, ty + 8); c.lineTo(tx + k * 5, ty - 4 - D.bruit(i + k) * 6); c.lineTo(tx + k * 4 + 3, ty + 8); c.fill(); } } }
   for (const z of PARC_ZONES.slice(1)) { const x = z.x0 - 92, y = z.y0 - 60, w = 3 * PARC.dx + 184, h = 2 * PARC.dy + 120; c.fillStyle = 'rgba(190,150,90,.28)'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.lineCap = 'round'; c.beginPath(); c.roundRect(x, y + 3, w, h, 26); c.strokeStyle = 'rgba(40,24,8,.20)'; c.lineWidth = 6; c.stroke();
     c.beginPath(); c.roundRect(x, y - 8, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 5.6; c.stroke(); c.strokeStyle = '#b98a50'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = 'rgba(255,236,190,.4)'; c.lineWidth = 1; c.stroke();
     c.beginPath(); c.roundRect(x, y - 1, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 4.8; c.stroke(); c.strokeStyle = '#a8743a'; c.lineWidth = 2.8; c.stroke();
@@ -911,6 +919,7 @@ function dessinerFond() {
   // la cascade et ses rochers, la plage
   D.dessinerCascade(c, 420, 985, 0); D.dessinerPaillote(c, 2020, 1190); D.dessinerPaillote(c, 2030, 1500);
   for (const f of CHAMPS_CANNE) D.dessinerChampCanne(c, f.x0, f.y0, f.x1, f.y1);
+  for (const f of CHAMPS_VIVRIERS) dessinerChampVivrier(c, f.c, f.x0, f.y0, f.x1, f.y1);
   SG.dessinerFond(c);
 }
 
@@ -932,6 +941,23 @@ function dessiner(ts) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#8eaf65'; ctx.fillRect(0, 0, toile.width, toile.height);
   ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = niveauQ()===0?'low':'high'; ctx.drawImage(fond, 0, 0, MW, MH);
   const reduit = mouvementReduit.matches || !!reglages.calme;
+  // petites fleurs sauvages : elles germent au hasard sur la carte, s'ouvrent, vivent quelques minutes puis se fanent
+  { const COUL = [['#ff6fa8', '#ffe27a'], ['#ffd23f', '#d2691e'], ['#ffffff', '#f2b705'], ['#b07cff', '#ffe27a'], ['#ff8a3c', '#fff1a8'], ['#5fc8ff', '#ffe27a'], ['#ff4d4d', '#ffe27a'], ['#fff06a', '#e8892b']];
+    FLEURS_SAUV.dt = Math.min(0.1, (t - (FLEURS_SAUV.t0 || t)) || 0.016); FLEURS_SAUV.t0 = t;
+    const vit = FLEURS_SAUV.dt;
+    FLEURS_SAUV.cd = (FLEURS_SAUV.cd || 0) - vit;
+    if (FLEURS_SAUV.cd <= 0 && FLEURS_SAUV.length < 170) { FLEURS_SAUV.cd = 0.35 + Math.random() * 0.8;
+      for (let e = 0; e < 8; e++) { const x = vue.x0 - 40 + Math.random() * (vue.x1 - vue.x0 + 80), y = vue.y0 + Math.random() * (vue.y1 - vue.y0), mx = Math.max(60, Math.min(MW - 60, x)), my = Math.max(60, Math.min(MH - 60, y));
+        if (!libre(mx, my) || dansMer(mx, my)) continue; FLEURS_SAUV.push({ x: mx, y: my, a: 0, vie: 150 + Math.random() * 240, c: COUL[Math.floor(Math.random() * COUL.length)], r: 3.2 + Math.random() * 3, k: Math.floor(Math.random() * 3), ph: Math.random() * 6 }); break; } }
+    for (let i = FLEURS_SAUV.length - 1; i >= 0; i--) { const f = FLEURS_SAUV[i]; f.vie -= vit; f.a = f.vie < 0 ? f.a - vit * 0.2 : Math.min(1, f.a + vit * 0.06); if (f.a <= 0 && f.vie < 0) FLEURS_SAUV.splice(i, 1); }
+    for (const f of FLEURS_SAUV) { if (!dansVue(f.x, f.y, 20)) continue; const g = Math.min(1, f.a), r = f.r * (0.35 + 0.65 * g), bal = reduit ? 0 : Math.sin(t * 1.6 + f.ph) * 1.4 * g, haut = 6 + 8 * g;
+      ctx.save(); ctx.globalAlpha = Math.min(1, f.a * 1.4); ctx.strokeStyle = '#3f7a2a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.quadraticCurveTo(f.x + bal * 0.4, f.y - haut * 0.5, f.x + bal, f.y - haut); ctx.stroke();
+      ctx.fillStyle = '#58a03a'; ctx.beginPath(); ctx.ellipse(f.x - 2.5, f.y - haut * 0.3, 3, 1.3, -0.6, 0, 7); ctx.fill();
+      const cx = f.x + bal, cy = f.y - haut; ctx.fillStyle = f.c[0];
+      if (f.k === 0) { for (let p = 0; p < 5; p++) { const an = p * 1.2566 + f.ph; ctx.beginPath(); ctx.ellipse(cx + Math.cos(an) * r * 0.8, cy + Math.sin(an) * r * 0.8, r * 0.62, r * 0.45, an, 0, 7); ctx.fill(); } }
+      else if (f.k === 1) { for (let p = 0; p < 8; p++) { const an = p * 0.785; ctx.beginPath(); ctx.ellipse(cx + Math.cos(an) * r * 0.9, cy + Math.sin(an) * r * 0.9, r * 0.5, r * 0.22, an, 0, 7); ctx.fill(); } }
+      else { ctx.beginPath(); ctx.arc(cx - r * 0.5, cy, r * 0.62, 0, 7); ctx.arc(cx + r * 0.5, cy, r * 0.62, 0, 7); ctx.arc(cx, cy - r * 0.55, r * 0.62, 0, 7); ctx.arc(cx, cy + r * 0.5, r * 0.62, 0, 7); ctx.fill(); }
+      ctx.fillStyle = f.c[1]; ctx.beginPath(); ctx.arc(cx, cy, r * 0.38, 0, 7); ctx.fill(); ctx.restore(); } }
   const meteo = S?.meteo?.etat || "soleil";
   const qualite = Imm.profil({mobile:PETIT,reduit,zoom:E});
   qualite.pas=Math.max(qualite.pas,Mobile.LEVELS[niveauQ()].pas); if(niveauQ()<2)qualite.reflets=false;
@@ -981,12 +1007,27 @@ function dessinerBateauJeu(t) {
 }
 function rr(x, y, w, h, coul, r) { ctx.fillStyle = 'rgba(60,40,20,.5)'; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, w + 2, h + 2, 4); ctx.fill(); ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x, y, Math.max(2, w * r), h, 3); ctx.fill(); }
 function etiquette(x, y, txt) { ctx.save(); ctx.font = '800 15px "Baloo 2", system-ui, sans-serif'; const w = ctx.measureText(txt).width + 22; ctx.fillStyle = 'rgba(251,243,226,.95)'; ctx.strokeStyle = '#7a5232'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 14, w, 28, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5a3418'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1); ctx.restore(); }
+// un morceau de vrai champ : terre continue, longs sillons alignés d'une parcelle à l'autre, buttes, piquets aux coins
+function champParcelle(x, y, i, etat = {}) {
+  const w = PARC.dx, h = PARC.dy, m = etat.arrose; ctx.save(); ctx.translate(x, y);
+  const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, m ? '#61493a' : '#a07a58'); g.addColorStop(1, m ? '#3d2e26' : '#7c5a42'); ctx.fillStyle = g; ctx.fillRect(-w / 2 - 0.5, -h / 2 - 0.5, w + 1, h + 1);
+  ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
+  const n = 7, pas = h / n;
+  for (let k = 0; k < n; k++) { const yy = -h / 2 + pas * (k + 0.5);
+    ctx.fillStyle = m ? 'rgba(20,10,4,.42)' : 'rgba(46,24,8,.36)'; ctx.fillRect(-w / 2, yy + pas * 0.12, w, pas * 0.3);
+    ctx.fillStyle = m ? 'rgba(150,126,108,.30)' : 'rgba(240,206,160,.34)'; ctx.fillRect(-w / 2, yy - pas * 0.38, w, pas * 0.2); }
+  for (let k = 0; k < 20; k++) { const px = -w / 2 + D.bruit(k * 2.1 + i * 9) * w, py = -h / 2 + D.bruit(k * 3.3 + i * 4) * h; ctx.fillStyle = k % 2 ? 'rgba(250,224,186,.28)' : 'rgba(34,22,14,.30)'; ctx.fillRect(px, py, 2 + D.bruit(k) * 2, 1.4); }
+  ctx.restore();
+  ctx.fillStyle = '#6a4220'; ctx.fillRect(-w / 2 - 1, -h / 2 - 7, 3, 12); ctx.fillStyle = '#d8b070'; ctx.fillRect(-w / 2 - 1, -h / 2 - 7, 3, 3);
+  ctx.restore();
+}
+const FLEURS_SAUV = [];
 const PLANTES_POS = [[-44, -14], [0, -14], [44, -14], [-44, 16], [0, 16], [44, 16]];
 function dessinerParcelle(i, t) {
   const pos = parcPos(i); if (!dansVue(pos.x, pos.y, 100)) return;
   if (i >= nbParcelles(S.niv)) { D.dessinerParcelleVerrouillee(ctx, pos.x, pos.y, PARC.w, PARC.h, nivParcelle(i)); return; }
   const p = S.parcelles[i];
-  D.dessinerParcelle(ctx, pos.x, pos.y, PARC.w, PARC.h, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || !!S.eau?.irrig || (p?.arrose > 0 && now()-p.arrose < 120000) });
+  champParcelle(pos.x, pos.y, i, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || !!S.eau?.irrig || (p?.arrose > 0 && now()-p.arrose < 120000) });
   if (cibleGlisse === i) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(142,222,88,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(pos.x - PARC.w / 2, pos.y - PARC.h / 2, PARC.w, PARC.h, 14); ctx.fill(); ctx.stroke(); ctx.restore(); }
   if (SG.sousParcelle(i, p, pos, t)) return; if (!p.c) return;
   const g = prog(p), mur = g >= 1, s = TAILLE_PLANTE[p.c];
@@ -1247,7 +1288,7 @@ function carnetVillage(id=null) {
   if(id===null){panneau(`<h2>Le village</h2><p class="sous">Des rencontres et de l’entraide, à ton rythme.</p>${VILLAGEOIS.map((v,i)=>{const r=Village.relation(S,i);return `<button class="bouton" data-village="${i}">${v.nom} · ${Village.PROFILS[i][0]} · ${Village.confiance(r)}/5</button>`;}).join(' ')}`);$('panneau').querySelectorAll('[data-village]').forEach(b=>b.onclick=()=>carnetVillage(+b.dataset.village));return;}
   const v=VILLAGEOIS[id], r=Village.relation(S,id);if(!v||!r)return;
   const profil=Village.PROFILS[id]; const commande=S.commandes.find(c=>c&&c.v===id);
-  panneau(`<h2>${v.nom}</h2><p class="sous">${profil[0]}</p><p>« Bonzour ! » — Bonjour !</p><p>${profil[1]}</p><p>Confiance : ${Village.confiance(r)}/5 · ${r.livraisons} livraison(s)</p><p>${commande?'Commande actuelle : '+commande.lignes.map(l=>l.n+' × '+ITEMS[l.id].nom).join(', '):'Pas de commande actuellement.'}</p><p>La confiance ne diminue jamais en ton absence.</p><button class="bouton vert" id="salutVillage" ${r.rencontre?'disabled':''}>${r.rencontre?'Déjà rencontré':'Dire bonjour'}</button> <button class="bouton" id="retourVillage">Tous les habitants</button>${Heritage.pourHabitant(id).map(k=>` <button class="bouton" data-habitant-heritage="${k}">${Heritage.FICHES[k].titre}</button>`).join('')}`);
+  panneau(`<h2>${v.nom}</h2><p class="sous">${profil[0]}</p><p>« Bonzour ! » — Bonjour !</p><p>${profil[1]}</p>${(()=>{const m=VIE.ameDe&&VIE.ameDe(id);if(!m)return '';const e=m.emo,n=x=>Math.round(x*100)+'%';return `<p><b>Caractère :</b> ${m.caractere} · <b>Ressent :</b> ${m.dom.ic} ${m.dom.txt}</p><p class="sous">Joie ${n(e.joie)} · Peur ${n(e.peur)} · Fatigue ${n(e.fatigue)} · Faim ${n(e.faim)}</p>${m.souvenirs[0]?'<p class="sous">Souvenir : '+m.souvenirs[0].txt+'</p>':''}`;})()}<p>Confiance : ${Village.confiance(r)}/5 · ${r.livraisons} livraison(s)</p><p>${commande?'Commande actuelle : '+commande.lignes.map(l=>l.n+' × '+ITEMS[l.id].nom).join(', '):'Pas de commande actuellement.'}</p><p>La confiance ne diminue jamais en ton absence.</p><button class="bouton vert" id="salutVillage" ${r.rencontre?'disabled':''}>${r.rencontre?'Déjà rencontré':'Dire bonjour'}</button> <button class="bouton" id="retourVillage">Tous les habitants</button>${Heritage.pourHabitant(id).map(k=>` <button class="bouton" data-habitant-heritage="${k}">${Heritage.FICHES[k].titre}</button>`).join('')}`);
   $('salutVillage').onclick=()=>{if(Village.rencontrer(S,id)){sauver();EV('bonne',{x:innerWidth/2,y:innerHeight/2,points:0});son('tink',.25);carnetVillage(id);}};$('retourVillage').onclick=()=>carnetVillage();$('panneau').querySelectorAll('[data-habitant-heritage]').forEach(el=>el.onclick=()=>ouvrirHeritage(el.dataset.habitantHeritage,id));
 }
 function parlerPassant(a) { a.pause=3;son('tink',.22);carnetVillage(a.id); }
