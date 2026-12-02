@@ -2666,3 +2666,90 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 .carte-arcade.verrouille:hover img{transform:none}
 .carte-bientot{position:absolute;inset:auto auto 10px 10px;display:inline-flex;align-items:center;gap:6px;background:rgba(10,20,45,.85);color:#ffd84d;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px}
 .carte-arcade-img{position:relative}
+
+/* Gratuit chaque jour (02/12/2026) : la porte d'entrée sans compte et sans carte bancaire */
+.page-gratuit .gr-entete{display:flex;align-items:center;justify-content:space-between;gap:18px;background:linear-gradient(135deg,#143a63,#0d2746);color:#fff;border-radius:24px;padding:26px 26px 24px;margin-bottom:26px;box-shadow:0 12px 34px rgba(13,39,70,.26)}
+.page-gratuit .gr-entete .eyebrow{color:#ffd84d}
+.page-gratuit .gr-entete h1{margin:6px 0 8px;font-size:30px;color:#fff}
+.page-gratuit .gr-entete p{margin:0;max-width:62ch;color:#e5ecf6;line-height:1.55}
+.gr-entete-ico{flex:0 0 auto;color:#ffd84d;opacity:.9}
+@media(max-width:700px){.page-gratuit .gr-entete{padding:20px}.page-gratuit .gr-entete h1{font-size:25px}.gr-entete-ico{display:none}}
+
+.gr-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.gr-carte{background:#fff;border:2px solid #f0ece0;border-radius:22px;padding:16px 18px 14px;box-shadow:0 10px 30px rgba(27,42,74,.07);display:flex;flex-direction:column}
+.gr-carte-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gr-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c8361d}
+.gr-carte h3{margin:8px 0 6px;font-size:21px;color:#1b2a4a}
+.gr-question{margin:0;font-size:16.5px;line-height:1.5}
+.gr-sous{margin:6px 0 0;color:#5a5a5a;font-style:italic;font-size:15px}
+.gr-indices{margin:10px 0 0;padding-left:20px;color:#444;font-size:15px}
+.gr-indices li{margin:3px 0}
+.gr-btn{margin-top:12px;align-self:flex-start}
+.gr-reponse{margin-top:12px;background:#f3f8f3;border-radius:14px;padding:11px 13px}
+.gr-reponse b{font-size:18px;color:#254b3d}
+.gr-reponse p{margin:6px 0 0;font-size:14.5px;color:#444}
+.gr-carte-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid #f0ece0}
+.gr-carte-bas small{color:#6a6a6a;font-size:12.5px}
+.gr-partage{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #e7e0cf;background:#fdfbf5;color:#8a3a26;font-family:inherit;font-weight:700;font-size:13px;padding:5px 11px;border-radius:999px;cursor:pointer}
+.gr-partage:hover,.gr-partage:focus-visible{background:#fff3e8;border-color:#e7c9b4}
+
+/* Le mini-quiz du jour */
+.mqj{background:#fff;border:2px solid #f0ece0;border-radius:22px;padding:18px 20px;box-shadow:0 10px 30px rgba(27,42,74,.07)}
+.mqj-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#6a6a6a}
+.mqj-points{color:#2f8a12}
+.mqj-question{margin:10px 0 14px;font-size:19px;line-height:1.45;color:#1b2a4a;font-weight:700}
+.mqj-choix{display:grid;gap:9px}
+.mqj-reponse{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;border:2px solid #ece6d7;background:#fdfbf5;border-radius:14px;padding:12px 14px;font-family:inherit;font-size:16px;color:#2b2b2b;cursor:pointer}
+.mqj-reponse:hover:not(:disabled){border-color:#c8361d;background:#fff}
+.mqj-reponse:disabled{cursor:default}
+.mqj-reponse.juste{border-color:#2f8a12;background:#eff8ea;color:#1f5f0c;font-weight:700}
+.mqj-reponse.faux{border-color:#c8361d;background:#fdeeea;color:#8f2316}
+.mqj-reponse.pale{opacity:.5}
+.mqj-info{margin-top:14px;background:#f5f2e8;border-radius:14px;padding:13px 15px}
+.mqj-info p{margin:0 0 4px;font-size:15.5px;line-height:1.5}
+.mqj-info small{display:block;color:#6a6a6a;font-size:12.5px;margin-bottom:12px}
+.mqj-fin{text-align:center}
+.mqj-score{font-size:15px;color:#6a6a6a;margin-bottom:8px}
+.mqj-score b{font-size:42px;color:#2f8a12;line-height:1}
+.mqj-fin p{margin:0 0 14px}
+
+/* L'extrait offert, le coloriage, l'activité, la fiche */
+.gr-extrait{display:flex;gap:20px;align-items:flex-start;background:#fff;border:2px solid #f0ece0;border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(27,42,74,.07)}
+.gr-extrait h3{margin:0 0 8px;font-size:21px;color:#1b2a4a}
+.gr-extrait p{margin:0 0 10px;line-height:1.55}
+.gr-promesse{display:flex;align-items:center;gap:7px;color:#2f8a12;font-weight:700;font-size:15px}
+@media(max-width:620px){.gr-extrait{flex-direction:column;align-items:center;text-align:center}.gr-promesse{justify-content:center}}
+
+.gr-deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.gr-bloc{background:#fff;border:2px solid #f0ece0;border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(27,42,74,.07);display:flex;flex-direction:column}
+.gr-bloc h3{margin:8px 0 10px;font-size:20px;color:#1b2a4a}
+.gr-bloc p{margin:0 0 12px;line-height:1.55}
+.gr-coloriage img{width:100%;max-width:280px;align-self:center;border-radius:16px;background:#fff;border:1px solid #efe9db;margin-bottom:12px}
+.gr-coloriage .btn,.gr-activite .lien{align-self:flex-start}
+.gr-activite-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:auto}
+
+.gr-fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.gr-fiche-item{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid #f0ece0;border-radius:18px;padding:14px}
+.gr-fiche-item img{flex:0 0 auto;border-radius:12px}
+.gr-fiche-emoji{flex:0 0 auto;font-size:34px;line-height:1}
+.gr-fiche-item b{display:block;color:#1b2a4a;margin-bottom:4px}
+.gr-fiche-item p{margin:0;font-size:14.5px;line-height:1.5;color:#444}
+.gr-suite{margin-top:14px;display:inline-flex}
+
+.gr-ouvert{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.gr-ouvert-carte{display:flex;flex-direction:column;gap:4px;background:#fff;border:2px solid #f0ece0;border-radius:18px;padding:16px;text-decoration:none;color:inherit}
+.gr-ouvert-carte:hover,.gr-ouvert-carte:focus-visible{border-color:#c8361d;transform:translateY(-2px)}
+.gr-ouvert-ico{color:#c8361d;margin-bottom:4px}
+.gr-ouvert-carte b{color:#1b2a4a;font-size:16.5px}
+.gr-ouvert-carte small{color:#6a6a6a;font-size:13.5px;line-height:1.45}
+.gr-abo{text-align:center}
+.gr-abo p{max-width:62ch;margin:8px auto 16px;line-height:1.6}
+
+/* Le lien vers la page Gratuit, depuis l'accueil */
+.bandeau-gratuit{display:flex;align-items:center;gap:14px;background:#fff8e8;border:2px solid #f3dca6;border-radius:20px;padding:14px 18px;margin:0 0 22px;text-decoration:none;color:inherit}
+.bandeau-gratuit:hover,.bandeau-gratuit:focus-visible{border-color:#e2b23c;background:#fff3d6}
+.bandeau-gratuit .bg-ico{flex:0 0 auto;color:#c8361d}
+.bandeau-gratuit b{display:block;color:#1b2a4a;font-size:17px}
+.bandeau-gratuit small{color:#6a5a3a;font-size:14px;line-height:1.45}
+.bandeau-gratuit .bg-cta{margin-left:auto;flex:0 0 auto;font-weight:800;color:#c8361d;white-space:nowrap}
+@media(max-width:560px){.bandeau-gratuit{flex-wrap:wrap}.bandeau-gratuit .bg-cta{margin-left:0}}

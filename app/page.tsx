@@ -162,6 +162,18 @@ export default async function Accueil() {
         {session.visiteur && <BandeauVisiteur />}
         <Bienvenue />
 
+        {/* La porte « gratuit » : pour qui n'est pas abonné, une raison de revenir chaque jour. */}
+        {!abonne && (
+          <Link href="/gratuit" className="bandeau-gratuit">
+            <span className="bg-ico"><Ico n="fete" t={34} /></span>
+            <span>
+              <b>Gratuit chaque jour</b>
+              <small>Une sirandane, un mot créole, un quiz, un coloriage. Sans compte et sans carte bancaire.</small>
+            </span>
+            <span className="bg-cta">Voir ›</span>
+          </Link>
+        )}
+
 
 
 

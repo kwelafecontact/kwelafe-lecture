@@ -4,8 +4,9 @@ import Coloriage from "@/components/Coloriage";
 
 export const metadata = { title: "Coloriages péi · Kwélafé" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   await contexte();
+  const { d } = await searchParams;
 
   return (
     <>
@@ -15,7 +16,7 @@ export default async function Page() {
           <img src="/apprendre/mascotte.webp" alt="" />
           <div><div className="eyebrow">Coin des enfants</div><h1>Coloriages péi</h1><p>Choisis une couleur, puis touche une zone du dessin.</p></div>
         </header>
-        <Coloriage />
+        <Coloriage depart={d} />
       </main>
       <NavBas />
     </>

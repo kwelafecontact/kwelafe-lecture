@@ -37,12 +37,8 @@ const SEMAINE: { type: Zordi["type"]; place: number; par: number }[] = [
   { type: "ousuis", place: 1, par: 2 },
 ];
 
-export function zordiDuJour(maintenant = Date.now()): Zordi {
-  const { jour, n, jsem } = jourReunion(maintenant);
-  const { type, place, par } = SEMAINE[jsem];
-  const semaine = Math.floor((n + 4) / 7); // les semaines commencent le dimanche
-  const rang = (liste: number) => ((semaine * par + place) % liste + liste) % liste;
-
+/** Construit un rendez-vous d'un type donné. `rang` dit quel élément de la liste prendre. */
+function construire(type: Zordi["type"], jour: string, rang: (longueur: number) => number): Zordi {
   if (type === "sirandane") {
     const s = D.sirandanes[rang(D.sirandanes.length)];
     return {
@@ -80,4 +76,26 @@ export function zordiDuJour(maintenant = Date.now()): Zordi {
     question: k.texte, source: "Ou té koné ? Les choses étonnantes de La Réunion",
     lien: { nom: "En découvrir d'autres", href: "/decouvrir?r=kone" },
   };
+}
+
+export function zordiDuJour(maintenant = Date.now()): Zordi {
+  const { jour, n, jsem } = jourReunion(maintenant);
+  const { type, place, par } = SEMAINE[jsem];
+  const semaine = Math.floor((n + 4) / 7); // les semaines commencent le dimanche
+  return construire(type, jour, (l) => (((semaine * par + place) % l) + l) % l);
+}
+
+/** Les quatre rendez-vous du jour, pour la page « Gratuit chaque jour ». Celui qui est aussi
+ *  à l'accueil garde exactement le même contenu : les deux écrans ne doivent pas se contredire.
+ *  Les trois autres changent chaque jour, avec un décalage propre à chacun. */
+export function zordiTous(maintenant = Date.now()): Zordi[] {
+  const { jour, n, jsem } = jourReunion(maintenant);
+  const semaine = Math.floor((n + 4) / 7);
+  const accueil = SEMAINE[jsem];
+  const ORDRE: Zordi["type"][] = ["sirandane", "mot", "ousuis", "savais"];
+  return ORDRE.map((type, k) =>
+    type === accueil.type
+      ? construire(type, jour, (l) => (((semaine * accueil.par + accueil.place) % l) + l) % l)
+      : construire(type, jour, (l) => (((n + k * 11) % l) + l) % l),
+  );
 }

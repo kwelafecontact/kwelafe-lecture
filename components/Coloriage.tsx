@@ -22,10 +22,16 @@ function hexRgb(h: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export default function Coloriage() {
+export default function Coloriage({ depart }: { depart?: string }) {
   const [d, setD] = useState<Dessin | null>(null);
   const [faits, setFaits] = useState<Record<string, boolean>>({});
   useEffect(() => { preparerFx({ theme: "flore", public: "enfant" }); }, []);
+  // Arrivée depuis « le coloriage de la semaine » : on ouvre directement le bon dessin.
+  useEffect(() => {
+    if (!depart) return;
+    const x = DESSINS.find((y) => y.id === depart);
+    if (x) setD(x);
+  }, [depart]);
   useEffect(() => {
     const f: Record<string, boolean> = {};
     try { for (const x of DESSINS) if (localStorage.getItem(CLE(x.id))) f[x.id] = true; } catch {}
