@@ -303,6 +303,7 @@
   Plateau.prototype.animerEchange = function (step) {
     // après l'échange logique, la pièce idA est en step.b et idB en step.a
     var ra = this.recs[step.idA], rb = this.recs[step.idB], d = Mo.DUREES.swap, ps = [], self = this, nx = this._nx();
+    if (this.fx) this.fx.son('echange', { force: true });
     this.grille[step.a] = rb || null; this.grille[step.b] = ra || null;
     if (nx && ra && rb) { // échange en arc avec traînée lumineuse (comportement du Studio) : le corps KwFX voyage, la case ne change qu'à l'arrivée
       this.moteur.annuler(ra.v, 'def'); this.moteur.annuler(rb.v, 'def');
@@ -320,6 +321,7 @@
   Plateau.prototype.animerRefus = function (a, b) {
     var ra = this.grille[a], rb = this.grille[b], ps = [], self = this;
     if (!ra || !rb) return Promise.resolve();
+    if (this.fx) { this.fx.son('erreur', { force: true }); }
     var nx = this._nx();
     if (nx) { // refus : avance à mi-chemin, retour élastique, son « non », petite secousse (Studio)
       return this._attendreCorps(function (fin) { nx.permuterInvalide(ra.h, rb.h, { materiau: self._mat(ra), fin: fin }); self.fx._noter('refus', 'permuterInvalide()'); }, 560).then(function () { nx.reinitialiser(ra.h); nx.reinitialiser(rb.h); });
@@ -389,6 +391,7 @@
   // Gravité et recharge : chute de 130 à 380 ms selon la distance, écrasement et rebond à l'atterrissage.
   Plateau.prototype.animerGravite = function (step) {
     var self = this, mo = this.moteur, ps = [], nx = this._nx();
+    if (this.fx && step && step.moves && step.moves.length) root.setTimeout(function () { if (self.fx) self.fx.son('atterrissage', { demi: -1 }); }, 320);
     var atterrir = function (rec, dist) {
       var k = rec.e * Math.min(1, 0.5 + dist * 0.12);
       return mo.imagesCles(rec.v, [{ t: 0, sx: 1, sy: 1, rot: 0, ox: 0, oy: 0 }, { t: 0.28, sx: 1 + 0.1 * k, sy: 1 - 0.12 * k, rot: 0, ox: 0, oy: 0 }, { t: 0.62, sx: 1 - 0.04 * k, sy: 1 + 0.05 * k, rot: 0, ox: 0, oy: 0 }, { t: 1, sx: 1, sy: 1, rot: 0, ox: 0, oy: 0 }], Mo.DUREES.land);
