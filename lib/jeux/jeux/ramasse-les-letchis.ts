@@ -1,15 +1,17 @@
 // Ramasse les letchis ! : les letchis tombent du pied, on les attrape dans la tant (panier).
 // Lot 1 : série visible, letchi doré, étoiles justes, guêpe annoncée, chute depuis le haut de l'écran,
 //         tant gardée dans l'écran, sons enregistrés, deux modes « Mi vé zoué trankil » et « Mi rode problèm » avec KwFX.
+// Lot 3 (passe d'amélioration iakwfx, 2 déc. 2026) : vraie tant en image avec les letchis qui s'empilent dedans, letchi précieux
+//         (rare, branché sur le portefeuille commun de letchis), aimant, brise douce, tant dorée, 100 niveaux en 10 chapitres.
 // Lot 2 : événements dans la manche (coup de vent, averse, paille-en-queue, veillée, orage, pluie de letchis,
 //         dernière chance), défi du jour avec série de jours, et 10 premiers niveaux qui apportent chacun du nouveau.
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
 import { guepe } from "../commun/dessins";
 
 const SONS = "/jeux/sons/rekolt-la/";
-type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille";
+type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille" | "precieux" | "aimant" | "brise";
 type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number };
-type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number };
+type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
 export const objectifDe = (niveau: number, probleme: boolean) => Math.round((450 + 6 * niveau) * (probleme ? 1 : 1.25));
@@ -18,17 +20,17 @@ const PALIERS = { trankil: [1.5, 2.0], probleme: [1.6, 2.2] } as const;
 const ORDINAL: Record<number, string> = { 2: "2e", 3: "3e" };
 
 // ---------------------------------------------------------------- niveaux : chaque palier apporte quelque chose
-type Cfg = { grappes: boolean; feuilles: boolean; guepes: boolean; vent: boolean; dores: boolean; averse: boolean; oiseau: boolean; nuit: boolean; orage: boolean };
+type Cfg = { grappes: boolean; feuilles: boolean; guepes: boolean; vent: boolean; dores: boolean; averse: boolean; oiseau: boolean; nuit: boolean; orage: boolean; precieux: boolean; aimant: boolean; brise: boolean };
 const cfgDe = (n: number): Cfg => ({
   grappes: n >= 2, feuilles: n >= 3, guepes: n >= 4, vent: n >= 5 && n % 10 !== 0, dores: n >= 6,
   averse: n >= 7, oiseau: n >= 8, nuit: n >= 9, orage: n % 10 === 0,
+  precieux: n >= 3, aimant: n >= 11, brise: n >= 21,
 });
 /** Petit mot d'accueil du niveau : t = titre, l = ligne (mode problèm), lt = ligne pour le mode trankil si elle diffère. */
 type Intro = { t: string; l: string; tt?: string; lt?: string };
 const INTRO: Record<number, Intro> = {
   1: { t: "Sous le pied de letchi", l: "Attrape les letchis !" },
   2: { t: "Les grappes", l: "Une grappe vaut trois letchis" },
-  3: { t: "Les feuilles mortes", l: "Elles cassent ta série" },
   4: { t: "La première guêpe", l: "Écarte-toi quand tu vois le « ! »", tt: "Ça accélère", lt: "Les fruits tombent un peu plus vite" },
   5: { t: "Le coup de vent", l: "Le vent pousse les fruits" },
   6: { t: "Le letchi doré", l: "Rare : il vaut 50 points" },
@@ -36,7 +38,14 @@ const INTRO: Record<number, Intro> = {
   8: { t: "Le paille-en-queue", l: "Fais une série de 8 : il t'apporte un cadeau doré" },
   9: { t: "La veillée", l: "La nuit tombe : les lucioles t'éclairent" },
   10: { t: "Le grand orage de Noël", l: "Tiens bon : une pluie dorée t'attend" },
+  3: { t: "Les feuilles mortes", l: "Un letchi précieux peut apparaître : il est rare" },
+  11: { t: "L'aimant", l: "Attrape-le : les fruits viennent à ta tant" },
+  15: { t: "La tant dorée", l: "Série de 15 : tout vaut le double un instant" },
+  21: { t: "La brise douce", l: "Attrape-la : les fruits tombent plus doucement" },
 };
+/** Les 100 niveaux, en 10 chapitres de 10 : un titre par chapitre dans l'écran des niveaux. */
+const CHAPITRES = ["Les premiers fruits", "Le vent se lève", "Les grappes mûres", "Les vergers du matin", "Les lucioles", "La saison des pluies", "Les paille-en-queue", "Les fêtes de fin d'année", "La grande récolte", "Le verger doré"];
+const IMG_ASPECT = 352 / 520, OUVERTURE = 0.8, Y_OUVERTURE = 0.3, Y_BORD = 0.5;
 
 // ---------------------------------------------------------------- sauvegarde légère (défi du jour, jours de suite)
 const CLE_SAVE = "ramasse_letchis_v1";
@@ -78,11 +87,12 @@ class Letchis implements Jeu {
   objectif: number; paliers: [number, number, number]; vitesse: number; ecrase = 0;
   pb: boolean; cfg: Cfg; pGuepe: number; pFeuille: number; intervalle: number;
   indice: number; bouge = false; dernierBzz = -9;
-  stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0 };
+  stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0, precieux: 0 };
   // événements de la manche
   evs: { t: number; fait: boolean; fn: () => void }[] = [];
   tPluie: number; dPluie: number; ventV = 0; ventFin = 0; averse = false; derniere = false; defiReussi = false;
   intro = 0; introL: [string, string] | null = null;
+  aimantFin = 0; briseFin = 0; doreeFin = 0; palier = 0; lueur = 0;
   oiseau: { t: number; sens: 1 | -1; lache: boolean } | null = null;
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.px = this.cibleX = c.L / 2;
@@ -107,14 +117,19 @@ class Letchis implements Jeu {
     if (this.cfg.orage) e(14, () => { c.ciel({ meteo: "orage", force: 0.9 }); c.kw.banniere("L'orage arrive !", 0.7); });
     if (this.cfg.oiseau) { e(16, () => this.envol(1)); e(30, () => this.envol(-1)); }
     if (this.cfg.nuit) e(18, () => { c.nuit(0.55, 2500); c.kw.lucioles(14); c.fx.texte("La veillée commence", this.L / 2, this.H * 0.2, "#D8FF6A", 22); });
+    if (this.cfg.precieux && c.rnd() < 0.55) e(8 + c.rnd() * 16, () => { if (!this.enPluie) this.chutes.push({ type: "precieux", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse * 0.7, rot: 0, vr: 1, t: 0 }); });
+    if (this.cfg.aimant) { e(9, () => this.bonus("aimant")); e(24, () => { if (c.rnd() < 0.6) this.bonus("aimant"); }); }
+    if (this.cfg.brise) e(20, () => this.bonus("brise"));
     if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));
     c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "or", "trio"].map((n) => SONS + n + ".mp3"));
     this.hud();
   }
   hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: this.pb && this.cfg.guepes ? "❤".repeat(this.coeurs) + "♡".repeat(Math.max(0, 3 - this.coeurs)) : "" }); }
   redim(L: number, H: number) { this.L = L; this.H = H; this.cibleX = this.caler(this.cibleX); }
-  get panierY() { return this.H - 110; }
+  get panierY() { return this.H - 132; }
   get panierW() { return Math.min(130, this.L * 0.3); }
+  get imgW() { return this.panierW / OUVERTURE; }
+  get imgH() { return this.imgW * IMG_ASPECT; }
   get enPluie() { return this.temps >= this.tPluie && this.temps < this.tPluie + this.dPluie; }
   /** La tant reste dans l'écran, avec une marge (les gestes de bord d'écran ne gênent plus). */
   caler(x: number) { const m = this.panierW / 2 + 16; return Math.max(m, Math.min(this.L - m, x)); }
@@ -129,6 +144,7 @@ class Letchis implements Jeu {
     c.kw.banniere("Pluie de letchis !", 0.8); c.kw.joue("poussiereOr", this.L / 2, this.H * 0.3, { intensite: 0.9 });
     if (!this.son("or", 0.8)) c.sons.piece();
   }
+  bonus(type: "aimant" | "brise") { this.chutes.push({ type, x: 50 + this.c.rnd() * (this.L - 100), y: -40, v: this.vitesse * 0.75, rot: 0, vr: 1, t: 0 }); }
   lancerVent() {
     const dir = this.c.rnd() < 0.5 ? -1 : 1;
     this.ventV = dir * 55; this.ventFin = this.temps + 5;
@@ -164,6 +180,22 @@ class Letchis implements Jeu {
 
   attraper(ch: Chute) {
     const pw = this.panierW, py = this.panierY, c = this.c, st = this.stats;
+    if (ch.type === "precieux") {
+      st.precieux++; this.score += 40; this.lueur = 1;
+      c.kw.ev("letchi", this.px, py, { n: 1 });
+      c.kw.joue("poussiereOr", this.px, py, { intensite: 1 }); c.kw.eclat(this.px, py, "#FF7AA8", pw, 520);
+      c.fx.gerbe(this.px, py, "#ff8ab4", 22, 280, 1);
+      c.fx.texte("Letchi précieux !", this.px, py - 74, "#ffb0cc", 26); c.fx.texte("+40", this.px, py - 36, "#ffe0ec", 26);
+      if (!this.son("or", 0.9)) c.sons.piece();
+      this.hud(); return;
+    }
+    if (ch.type === "aimant" || ch.type === "brise") {
+      const am = ch.type === "aimant";
+      if (am) this.aimantFin = this.temps + 6; else this.briseFin = this.temps + 7;
+      c.kw.banniere(am ? "Aimant !" : "Brise douce", 0.6); c.kw.joue("etoiles", this.px, py, { intensite: 0.6 });
+      if (!this.son("trio", 0.6)) c.sons.combo(3);
+      return;
+    }
     if (ch.type === "guepe") {
       this.coeurs--; this.serie = 0;
       if (!this.son("guepe", 0.9)) c.sons.mauvais();
@@ -184,7 +216,7 @@ class Letchis implements Jeu {
       if (or) st.ors++; if (grappe) st.grappes++;
       const base = or ? 50 : grappe ? 30 : 10;
       // pendant la pluie de letchis, c'est une fête : gains simples, sans bonus de série
-      const gain = this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15);
+      const gain = (this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15)) * (this.temps < this.doreeFin ? 2 : 1);
       this.score += gain;
       if (or) { if (!this.son("or", 0.85)) c.sons.piece(); }
       else if (grappe) { if (!this.son("trio", 0.7)) c.sons.combo(3); }
@@ -195,7 +227,11 @@ class Letchis implements Jeu {
       c.fx.texte(`+${gain}`, this.px, py - 30, or ? "#fff0a0" : "#ffe066", or ? 28 : 22);
       if (or) c.fx.texte("Letchi doré !", this.px, py - 70, "#ffe066", 22);
       if (this.serie === 8 || this.serie === 16) c.kw.comboMax(this.px, py - 40, this.serie === 8 ? "POKk !" : "OTÉ !");
-      if (this.serie === 5 || this.serie === 10 || this.serie === 15) c.fx.texte(`Série ${this.serie} !`, this.px, py - 62, "#9cff9c", 22);
+      if (this.serie > 0 && this.serie % 15 === 0) {
+        this.doreeFin = this.temps + 6; this.lueur = 1;
+        c.kw.banniere("Tant dorée !", 0.8); c.kw.joue("confettis", this.px, py - 40, { intensite: 0.7 }); c.kw.joue("poussiereOr", this.px, py, { intensite: 1 });
+        if (!this.son("or", 0.9)) c.sons.piece();
+      } else if (this.serie === 5 || this.serie === 10) c.fx.texte(`Série ${this.serie} !`, this.px, py - 62, "#9cff9c", 22);
       this.verifierDefi(false);
     }
     this.hud();
@@ -216,12 +252,13 @@ class Letchis implements Jeu {
     if (this.defiReussi) lignes.push("Défi du jour réussi !");
     const jours = jourDeSuite();
     if (jours) lignes.push(`${jours} jours de suite : bravo !`);
-    this.c.fin({ gagne, score: this.score, etoiles, lignes });
+    if (this.stats.precieux > 0) lignes.push(`💎 ${this.stats.precieux} letchi${this.stats.precieux > 1 ? "s" : ""} précieux attrapé${this.stats.precieux > 1 ? "s" : ""}`);
+    this.c.fin({ gagne, score: this.score, etoiles, lignes, extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.stats.precieux) } });
   }
   maj(dt: number) {
     if (this.fini) return;
     const c = this.c, avant = Math.ceil(this.duree - this.temps);
-    this.temps += dt; this.ecrase = Math.max(0, this.ecrase - dt * 4);
+    this.temps += dt; this.ecrase = Math.max(0, this.ecrase - dt * 4); this.lueur = Math.max(0, this.lueur - dt * 1.6);
     if (this.indice > 0) this.indice = this.bouge ? Math.min(this.indice, 0.6) - dt : this.indice - dt;
     if (this.intro > 0) this.intro -= dt;
     if (Math.ceil(this.duree - this.temps) !== avant) this.hud();
@@ -252,7 +289,10 @@ class Letchis implements Jeu {
     if (this.prochain <= 0) { this.lacher(); this.prochain = this.enPluie ? 0.22 : this.intervalle * (0.6 + c.rnd() * 0.8); }
     const pw = this.panierW, py = this.panierY;
     for (const ch of this.chutes) {
-      ch.t += dt; ch.y += ch.v * dt; ch.rot += ch.vr * dt;
+      const lent = this.temps < this.briseFin && ch.type !== "guepe" ? 0.6 : 1;
+      ch.t += dt; ch.y += ch.v * lent * dt; ch.rot += ch.vr * dt;
+      // aimant : les fruits (jamais les guêpes ni les feuilles) glissent vers la tant
+      if (this.temps < this.aimantFin && (ch.type === "letchi" || ch.type === "grappe" || ch.type === "or" || ch.type === "precieux") && ch.y > this.H * 0.12) ch.x += (this.px - ch.x) * Math.min(1, dt * 3.2);
       if (this.ventV) ch.x = Math.max(20, Math.min(this.L - 20, ch.x + this.ventV * dt));
       if (ch.type === "feuille") ch.x += Math.sin(ch.t * 3) * 60 * dt;
       if (ch.type === "guepe") ch.x += Math.sin(ch.t * 4) * 60 * dt;
@@ -281,6 +321,19 @@ class Letchis implements Jeu {
         g.addColorStop(0, "rgba(255,225,110,0.55)"); g.addColorStop(1, "rgba(255,200,60,0)");
         ctx.fillStyle = g; ctx.fillRect(ch.x - 50, ch.y - 50, 100, 100); ctx.restore();
         sprite(ctx, this.c.img("letchi-or"), ch.x, ch.y, 54, ch.rot * 0.3);
+      } else if (ch.type === "precieux") {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(ch.x, ch.y, 4, ch.x, ch.y, 52 + Math.sin(ch.t * 7) * 6);
+        g.addColorStop(0, "rgba(255,120,170,0.6)"); g.addColorStop(1, "rgba(255,60,120,0)");
+        ctx.fillStyle = g; ctx.fillRect(ch.x - 60, ch.y - 60, 120, 120); ctx.restore();
+        sprite(ctx, this.c.img("precieux"), ch.x, ch.y, 58, Math.sin(ch.t * 3) * 0.2);
+      } else if (ch.type === "aimant" || ch.type === "brise") {
+        const am = ch.type === "aimant";
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(ch.x, ch.y, 3, ch.x, ch.y, 34);
+        g.addColorStop(0, am ? "rgba(255,120,110,0.55)" : "rgba(130,230,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(ch.x - 40, ch.y - 40, 80, 80); ctx.restore();
+        ctx.save(); ctx.font = "34px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.translate(ch.x, ch.y); ctx.rotate(Math.sin(ch.t * 4) * 0.15); ctx.fillText(am ? "🧲" : "🍃", 0, 0); ctx.restore();
       } else sprite(ctx, this.c.img(ch.type === "grappe" ? "grappe" : "letchi"), ch.x, ch.y, ch.type === "grappe" ? 72 : 46, ch.rot * 0.3);
     }
     // le paille-en-queue (la mascotte), qui bat des ailes en traversant le ciel
@@ -293,23 +346,53 @@ class Letchis implements Jeu {
         ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 10; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
       }
     }
-    // la tant (panier tressé)
-    const pw = this.panierW, py = this.panierY, s = 1 + this.ecrase * 0.06;
-    ctx.save(); ctx.translate(this.px, py); ctx.scale(s, 1 / s);
-    ctx.fillStyle = "#b8862e"; ctx.beginPath(); ctx.moveTo(-pw / 2, 0); ctx.lineTo(pw / 2, 0); ctx.lineTo(pw * 0.4, 56); ctx.lineTo(-pw * 0.4, 56); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#8a5a1a"; ctx.lineWidth = 2;
-    for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-pw / 2 + k * 2, k * 11); ctx.lineTo(pw / 2 - k * 2, k * 11); ctx.stroke(); }
-    for (let k = -4; k <= 4; k++) { ctx.beginPath(); ctx.moveTo((k * pw) / 9, 0); ctx.lineTo((k * pw * 0.8) / 9, 56); ctx.stroke(); }
-    ctx.fillStyle = "#d8a84a"; ctx.fillRect(-pw / 2 - 4, -6, pw + 8, 10);
-    // la série se lit sur le bord de la tant : la jauge dorée se remplit jusqu'à 15
+    // la tant (vraie tant en image) : les letchis attrapés s'empilent dedans, et la jauge de série se lit sur son bord
+    const pw = this.panierW, py = this.panierY, w = this.imgW, h = this.imgH, haut = py - h * Y_OUVERTURE, yBord = haut + h * Y_BORD;
+    const im = this.c.img("panier"), doree = this.temps < this.doreeFin;
+    const s = 1 + this.ecrase * 0.06;
+    ctx.save(); ctx.translate(this.px, py + h * (1 - Y_OUVERTURE)); ctx.scale(s, 1 / s); ctx.translate(-this.px, -(py + h * (1 - Y_OUVERTURE)));
+    if (doree || this.lueur > 0.02) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const k = doree ? 0.55 + Math.sin(this.temps * 9) * 0.1 : this.lueur * 0.5, g = ctx.createRadialGradient(this.px, py, 6, this.px, py, w * 0.8);
+      g.addColorStop(0, `rgba(255,214,90,${k})`); g.addColorStop(1, "rgba(255,170,40,0)");
+      ctx.fillStyle = g; ctx.fillRect(this.px - w, py - w, w * 2, w * 2); ctx.restore();
+    }
+    if (im && im.complete && im.naturalWidth) {
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+      ctx.drawImage(im, this.px - w / 2, haut, w, h); ctx.restore();
+    } else {
+      ctx.fillStyle = "#c9a35a"; ctx.beginPath(); ctx.moveTo(this.px - pw / 2, py); ctx.lineTo(this.px + pw / 2, py); ctx.lineTo(this.px + pw * 0.4, py + 56); ctx.lineTo(this.px - pw * 0.4, py + 56); ctx.closePath(); ctx.fill();
+    }
+    // la pile de letchis, qui dépasse du bord avant de la tant (découpée au-dessus du bord)
+    const n = Math.min(12, this.stats.fruits), lt = this.c.img(doree ? "letchi-or" : "letchi");
+    if (n > 0 && lt) {
+      ctx.save(); ctx.beginPath(); ctx.rect(this.px - w, haut - 40, w * 2, yBord - (haut - 40) - 2); ctx.clip();
+      const rangs = [[-0.27, -0.09, 0.09, 0.27, 0], [-0.18, 0, 0.18], [-0.09, 0.09], [0]];
+      let k = 0;
+      for (let r = 0; r < rangs.length && k < n; r++) for (const dx of rangs[r]) {
+        if (k++ >= n) break;
+        sprite(ctx, lt, this.px + dx * pw + (r % 2 ? 2 : -2), yBord - 9 - r * 11, 30, (dx * 3 + r) * 0.4, 1, false);
+      }
+      ctx.restore();
+    }
+    // jauge de série : un liseré doré le long du bord avant
     if (this.serie >= 2) {
-      const p = Math.min(this.serie, 15) / 15;
-      ctx.fillStyle = this.serie >= 15 ? "#ff9a3a" : "#ffe066"; ctx.fillRect(-pw / 2 - 4, -6, (pw + 8) * p, 10);
+      const p = Math.min(this.serie % 15 || 15, 15) / 15;
+      ctx.fillStyle = doree ? "#ff9a3a" : "#ffe066"; ctx.globalAlpha = 0.9;
+      ctx.fillRect(this.px - pw * 0.48, yBord + 3, pw * 0.96 * p, 5); ctx.globalAlpha = 1;
     }
     ctx.restore();
     if (this.serie >= 3) {
       const t = this.serie;
-      texteContour(ctx, `Série ${t}`, this.px, py - 18, 17 + Math.min(t, 15) * 0.7, t >= 15 ? "#ff9a3a" : t >= 10 ? "#ffd23f" : t >= 5 ? "#ffe9a0" : "#ffffff");
+      texteContour(ctx, `Série ${t}`, this.px, haut - 4, 17 + Math.min(t, 15) * 0.7, t >= 15 ? "#ff9a3a" : t >= 10 ? "#ffd23f" : t >= 5 ? "#ffe9a0" : "#ffffff");
+    }
+    // état des bonus : une petite pastille qui se vide
+    const bon: [string, number, number][] = [["🧲", this.aimantFin, 6], ["🍃", this.briseFin, 7], ["✨", this.doreeFin, 6]];
+    let by = 70;
+    for (const [e, fin, d] of bon) {
+      const r = (fin - this.temps) / d; if (r <= 0) continue;
+      ctx.save(); ctx.fillStyle = "rgba(20,10,4,0.45)"; ctx.fillRect(14, by, 44, 30); ctx.fillStyle = "#ffe066"; ctx.fillRect(14, by + 26, 44 * r, 4);
+      ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); ctx.restore(); by += 36;
     }
     // mot d'accueil du niveau : ce qu'il y a de nouveau
     if (this.intro > 0.01 && this.introL) {
@@ -342,9 +425,11 @@ const def: DefJeu = {
     get probleme() { return [...BASE_PROBLEME, ...lignesDefi()]; },
   },
   themeFx: "flore",
-  niveaux: 30,
+  niveaux: 100,
   theme: THEMES.jardin,
-  images: { grappe: "/jeux/reunion/letchi-grappe.webp", oiseau: "/jeux-3d/marche-des-jus-v2/paille-en-queue.webp" },
+  images: { grappe: "/jeux/reunion/letchi-grappe.webp", oiseau: "/jeux-3d/marche-des-jus-v2/paille-en-queue.webp", panier: "/jeux/reunion/panier-tant.webp", precieux: "/visuels/letchi-precieux.webp" },
+  iakwfx: true,
+  groupes: CHAPITRES.map((nom, i) => ({ nom, emoji: ["🌱", "🍃", "🍒", "🌅", "✨", "🌧️", "🐦", "🎄", "🧺", "🏆"][i], debut: i * 10 + 1, fin: i * 10 + 10 })),
   creer: (c, n) => new Letchis(c, n),
 };
 export default def;

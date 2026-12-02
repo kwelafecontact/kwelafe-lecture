@@ -21,6 +21,7 @@ import Ico from "@/components/Ico";
 import { mesureJeux } from "@/lib/activite";
 import { JEUX_3D } from "@/lib/jeux/jeux3d";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
+import { SQL_PAS_INTERNE } from "@/lib/interne";
 import NotifsAdmin from "@/components/NotifsAdmin";
 import { notificationsPretes } from "@/lib/notifications";
 
@@ -54,6 +55,21 @@ export default async function Admin() {
     lecteurs: (await un<{ n: number }>("SELECT COUNT(DISTINCT client_id) AS n FROM progression"))?.n ?? 0,
   };
 
+  // L'entonnoir de lecture, sans nos propres essais. Les comptes de l'équipe, les codes de test
+  // et les démonstrations d'école sont écartés : sinon on confond nos essais avec de vrais lecteurs.
+  const entonnoir = {
+    ouvert: (await un<{ n: number }>(`SELECT COUNT(DISTINCT client_id) AS n FROM lectures_extrait WHERE interne = 0`))?.n ?? 0,
+    finExtrait: (await un<{ n: number }>(`SELECT COUNT(DISTINCT client_id) AS n FROM lectures_extrait WHERE interne = 0 AND fin = 1`))?.n ?? 0,
+    sansCompte: (await un<{ n: number }>(`SELECT COUNT(DISTINCT client_id) AS n FROM lectures_extrait WHERE interne = 0 AND visiteur = 1`))?.n ?? 0,
+    lecteursVrais: (await un<{ n: number }>(`SELECT COUNT(DISTINCT p.client_id) AS n FROM progression p JOIN clients c ON c.id = p.client_id WHERE ${SQL_PAS_INTERNE}`))?.n ?? 0,
+    finis: (await un<{ n: number }>(`SELECT COUNT(*) AS n FROM progression p JOIN clients c ON c.id = p.client_id WHERE p.termine = 1 AND ${SQL_PAS_INTERNE}`))?.n ?? 0,
+    parLivre: await tousSql<{ livre_id: string; titre: string; ouvertures: number; aufond: number; pages: number; offertes: number }>(
+      `SELECT e.livre_id, COALESCE(l.titre, e.livre_id) AS titre, COUNT(*) AS ouvertures,
+              SUM(e.fin) AS aufond, MAX(e.pages) AS pages, MAX(e.pages_offertes) AS offertes
+         FROM lectures_extrait e LEFT JOIN livres l ON l.id = e.livre_id
+        WHERE e.interne = 0 GROUP BY e.livre_id ORDER BY ouvertures DESC LIMIT 10`).catch(() => []),
+  };
+
   const videos = await listeVideos();
   const motDuMois = (await tousSql<{ valeur: string }>("SELECT valeur FROM reglages WHERE cle = 'mot_du_mois'").catch(() => []))[0]?.valeur || "";
   return (
@@ -72,7 +88,7 @@ export default async function Admin() {
             <div><b>{mesure.installations}</b><span>appareils où l'app est installée</span></div>
             <div><b>{mesure.comptes}</b><span>personnes connectées</span></div>
             <div><b>{mesure.abonnes}</b><span>abonnés</span></div>
-            <div><b>{mesure.lecteurs}</b><span>ont ouvert un livre</span></div>
+            <div><b>{entonnoir.lecteursVrais}</b><span>ont ouvert un livre (hors nous)</span></div>
             <div><b>{mesure.installations7}</b><span>installations cette semaine</span></div>
           </div>
           {mesure.plateformes.length > 0 && (
@@ -97,6 +113,40 @@ export default async function Admin() {
           <p className="texte-doux" style={{ marginTop: 10, fontSize: 13 }}>
             Un appareil compte une fois par jour. Sur iPhone et iPad, Safari ne prévient pas d'une installation : elle apparaît au premier lancement depuis l'écran d'accueil.
           </p>
+        </section>
+
+        <section className="panneau">
+          <h2><Ico n="lire" t={22} /> Qui lit vraiment</h2>
+          <p className="texte-doux" style={{ marginTop: 0 }}>
+            Nos propres comptes, les codes de test et les démonstrations d'école sont retirés de ces chiffres.
+          </p>
+          <div className="tb-stats">
+            <div><b>{entonnoir.ouvert}</b><span>ont ouvert un extrait</span></div>
+            <div><b>{entonnoir.finExtrait}</b><span>sont allés au bout de l'extrait</span></div>
+            <div><b>{entonnoir.sansCompte}</b><span>dont sans compte</span></div>
+            <div><b>{entonnoir.lecteursVrais}</b><span>ont ouvert un livre entier</span></div>
+            <div><b>{entonnoir.finis}</b><span>livres terminés</span></div>
+            <div><b>{mesure.abonnes}</b><span>abonnés</span></div>
+          </div>
+          {entonnoir.parLivre.length > 0 ? (
+            <table className="tb-jours" style={{ marginTop: 14 }}>
+              <thead><tr><th>Livre</th><th>Extraits ouverts</th><th>Lus jusqu'au bout</th><th>Page la plus loin</th></tr></thead>
+              <tbody>
+                {entonnoir.parLivre.map((l) => (
+                  <tr key={l.livre_id}>
+                    <td>{l.titre.length > 42 ? l.titre.slice(0, 42) + "…" : l.titre}</td>
+                    <td>{l.ouvertures}</td>
+                    <td>{l.aufond}</td>
+                    <td>{l.pages} sur {l.offertes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="texte-doux" style={{ marginTop: 12, fontSize: 13 }}>
+              Aucun extrait ouvert depuis que la mesure existe (2 décembre 2026). Avant cette date, le lecteur n'enregistrait rien pour les extraits : c'est pour cela qu'on ne savait pas où les visiteurs s'arrêtaient.
+            </p>
+          )}
         </section>
 
         {jeux && (

@@ -39,6 +39,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
   const [mode, setMode] = useState<Mode>("trankil");
   const [tour, setTour] = useState<TourGain | null>(null);
   const [albumGain, setAlbumGain] = useState<AlbumGain | null>(null);
+  const [ltGain, setLtGain] = useState<{ gain: number; precieux: number } | null>(null);
   const [panneau, setPanneau] = useState<"boutique" | "carnet" | "reglages" | null>(null);
   const [profil, setProfil] = useState<Profil>("auto");
   const [vib, setVib] = useState(true);
@@ -111,16 +112,16 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     const k = md === "probleme" ? "p" + n : String(n);
     if (df && df.niveaux > 0 && r.gagne) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
     const nouveauRecord = r.score > rec;
-    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), ...((df?.progression?.exporter?.() || {}) as Donnees) };
+    const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), ...((df?.progression?.exporter?.() || {}) as Donnees), ...((r.extra || {}) as Donnees) };
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
     setRes({ ...r, nouveauRecord });
-    setTour(null); setAlbumGain(null);
+    setTour(null); setAlbumGain(null); setLtGain(null);
     setReprise(null);
     setTimeout(() => setEcran("fin"), 700);
     // D'abord la copie locale (immédiate), puis le serveur (repart plus tard si le réseau manque)
     modifierLocal<Donnees>(id, (l) => ({ ...l, donnees: fusionner(suivantes, l.donnees), partie: null }));
-    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) { setTour(j.tour); if (j.tour.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.tour.gain) }); } if (j?.album) { setAlbumGain(j.album); if (j.album.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.album.gain) }); } });
+    envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) { setTour(j.tour); if (j.tour.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.tour.gain) }); } if (j?.lt && j.lt.gain > 0) { setLtGain(j.lt); moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.lt.gain) }); } if (j?.album) { setAlbumGain(j.album); if (j.album.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.album.gain) }); } });
   }
 
   const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
@@ -305,6 +306,11 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
                 <span className="kw-tour-commune">
                   {[albumGain.pages > 0 ? `${albumGain.pages} nouvelle${albumGain.pages > 1 ? "s" : ""} page${albumGain.pages > 1 ? "s" : ""}` : "", albumGain.medailles.length > 0 ? `${albumGain.medailles.length} médaille${albumGain.medailles.length > 1 ? "s" : ""} d'habitat` : "", albumGain.complet ? "album complet" : ""].filter(Boolean).join(" · ")}
                 </span>
+              </div>
+            )}
+            {ltGain && ltGain.gain > 0 && (
+              <div className="kw-tour-gain">
+                <b>+{ltGain.gain} letchis précieux</b> pour {ltGain.precieux} letchi{ltGain.precieux > 1 ? "s" : ""} précieux attrapé{ltGain.precieux > 1 ? "s" : ""}, ajouté{ltGain.gain > 1 ? "s" : ""} à ton total commun
               </div>
             )}
             {tour && (

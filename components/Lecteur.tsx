@@ -286,7 +286,14 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
       ? ((i + (etatTexte.pages > 1 ? (etatTexte.page + 1) / etatTexte.pages : 1)) / total) * 100
       : ((affichees[affichees.length - 1] + 1) / total) * 100;
   const aEnvoyer = useRef({ cle: "", corps: "", secondes: 0 });
-  aEnvoyer.current.corps = JSON.stringify({ livre: livre.id, position: { i, f: fraction }, pourcentage: fin ? 100 : pourcentage });
+  // Page atteinte dans l'extrait, pour la mesure : la dernière page affichée, comptée à partir de 1.
+  const pageExtrait = (mode === "texte" ? i : affichees[affichees.length - 1] ?? i) + 1;
+  aEnvoyer.current.corps = JSON.stringify({
+    livre: livre.id,
+    position: { i, f: fraction },
+    pourcentage: fin ? 100 : pourcentage,
+    ...(extrait ? { extrait: { page: pageExtrait, offertes: extrait.pages } } : {}),
+  });
 
   /* ---------- Temps de lecture : compté seulement quand l'écran est visible ---------- */
   useEffect(() => {
@@ -300,11 +307,12 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
 
   useEffect(() => {
     const envoyer = (beacon = false) => {
-      if (extrait) return; // un extrait ne compte pas comme une lecture
       const sec = aEnvoyer.current.secondes;
       if (aEnvoyer.current.corps === aEnvoyer.current.cle && sec < 5) return;
       aEnvoyer.current.cle = aEnvoyer.current.corps;
       aEnvoyer.current.secondes = 0;
+      // Un extrait ne compte toujours pas comme une lecture : la route le range dans la table
+      // de mesure, pas dans la progression, donc ni la reprise de lecture ni la série ne bougent.
       const corps = JSON.stringify({ ...JSON.parse(aEnvoyer.current.corps), secondes: sec });
       if (beacon && navigator.sendBeacon) navigator.sendBeacon("/api/progression", new Blob([corps], { type: "application/json" }));
       else fetch("/api/progression", { method: "POST", headers: { "Content-Type": "application/json" }, body: corps, keepalive: true }).catch(() => {});
