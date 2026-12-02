@@ -33,6 +33,8 @@
       if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
       // Gain global des effets (+50 % demandé par KWélafé le 2 décembre 2026). Appliqué ici, sur l'instance, sans modifier le moteur KwFX Next.
       this.gain = (opts.gain != null ? opts.gain : GAIN_EFFETS);
+      this.fines = (opts.fines != null ? opts.fines : GAIN_FINES); // +50 % de particules fines (étincelles, scintillements, poussière d'étoile)
+      this.chaine = 1; // multiplicateur de la chaîne en cours (x1,5 par vague, remis à 1 à chaque coup)
       this.duree = (opts.duree != null ? opts.duree : DUREE_EFFETS); // allongement de la durée des effets (1 = durée d'origine)
       this._amplifier();
       // les bruitages enregistrés de la sonothèque KwFX mènent ; les sons synthétisés du moteur restent en fond, plus discrets
@@ -51,13 +53,19 @@
   // Durée des effets x1,4 (2 décembre 2026, demande de KWélafé) : à chaque effet, l'échelle de temps du moteur descend à 1/1,4 (particules, séquences et corps
   // durent donc 40 % plus longtemps) sans toucher au moteur KwFX Next. Un ralenti plus fort demandé par un effet est conservé.
   var DUREE_EFFETS = 1.4;
+  // Particules fines +50 % (demande de KWélafé, 2 décembre 2026) : après chaque émission d'étincelles, de scintillements, d'étoiles ou de
+  // poussière, on en émet la moitié en plus. Les plafonds de particules du moteur (par qualité) restent le garde-fou.
+  var GAIN_FINES = 1.5, FINES = { etincelle: 1, scintille: 1, etoile: 1, poussiere: 1 }, EXTRA_MAX = 24;
+  // Chaîne : l'intensité des effets monte de x1,5 à chaque vague d'une même série (vague 1 : x1, vague 2 : x1,5, vague 3 : x2,25...), plafonnée à x5.
+  var CHAINE_PAS = 1.5, CHAINE_MAX = 5;
   var GAIN_EFFETS = 2.25; // 1,5 x 1,5 : second palier +50 % demandé le 2 décembre 2026 (1,5 = palier précédent)
   Fx.prototype._amplifier = function () {
     var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
     var G = function () { return self.gain == null ? 1 : self.gain; };
     var cp = function (o) { var r = {}; if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; };
     var gros = function (o, cle) { o = cp(o); o[cle] = (o[cle] == null ? 1 : o[cle]) * G(); return o; };
-    var ech = function (o) { o = gros(o, 'intensite'); o.echelle = Math.min(3.2, (o.echelle == null ? 1 : o.echelle) * G()); return o; };
+    var CH = function () { return self.chaine || 1; };
+    var ech = function (o) { o = cp(o); o.intensite = (o.intensite == null ? 1 : o.intensite) * G() * CH(); o.echelle = Math.min(3.6, (o.echelle == null ? 1 : o.echelle) * G() * Math.sqrt(CH())); return o; };
     var enrober = function (nom, f) { var orig = nx[nom]; if (typeof orig !== 'function') return; nx[nom] = function () { return orig.apply(nx, f.apply(null, arguments)); }; };
     // signature, match et fusionPouvoirs passent tous par effet() dans le moteur : un seul point d'amplification, sans doublon
     enrober('effet', function (n, o) { return [n, ech(o)]; });
@@ -67,6 +75,20 @@
     // l'arrêt sur image est un gel volontaire : jamais amplifié, plafonné à 45 ms, et supprimé dès que la machine a du mal
     enrober('hitStop', function (ms) { return [self.delestage >= 2 || self.reduit ? 0 : Math.min(45, ms || 0)]; });
     enrober('aberration', function (v, ms) { return [v * G(), ms]; });
+    // particules fines : on ajoute la moitié de ce que le moteur vient d'émettre (jamais pour les gros sprites fixes)
+    var P = nx.particules, emettre = P && P.emettre;
+    if (typeof emettre === 'function') P.emettre = function (e, o, nb) {
+      var avant = P.emises || 0, r = emettre.apply(P, arguments);
+      try {
+        var k = (self.fines || 1) - 1;
+        var cap = (nx.qualite && nx.qualite.p && nx.qualite.p.particules) || 0, plein = cap > 0 && P.n > cap * 0.5; // garde-fou : plus de bonus quand l'écran est déjà bien rempli
+        if (k > 0 && !plein && e && !e.fixe && FINES[e.sprite] && !self.reduit && !(self.delestage >= 2)) {
+          var emis = (P.emises || 0) - avant, extra = Math.min(EXTRA_MAX, Math.round(emis * (self.delestage >= 1 ? k / 2 : k)));
+          if (extra > 0) emettre.call(P, e, o, extra);
+        }
+      } catch (er) { self._err(er); }
+      return r;
+    };
     // allongement : après chaque effet, le moteur passe en léger ralenti (jamais si mouvement réduit, ni quand l'appareil peine)
     var effet = nx.effet;
     if (typeof effet === 'function') nx.effet = function () {
@@ -158,8 +180,15 @@
   };
 
   // Joue les effets d'une vague. ctx = { px(idx) -> [x, y] en pixels de la scène, cols, cible(type) -> [x, y] ou null }
+  // Multiplicateur de chaîne : x1,5 par vague, plafonné ; plus bas quand l'appareil peine, absent en mouvement réduit.
+  Fx.prototype._chaine = function (n) {
+    var max = this.delestage >= 2 || this.reduit ? 1 : this.delestage >= 1 ? 2.25 : this.mobile ? 3.4 : CHAINE_MAX; // sur téléphone : plafond x3,4 (vague 4)
+    this.chaine = Math.max(1, Math.min(max, Math.pow(CHAINE_PAS, Math.max(0, (n || 1) - 1))));
+    if (this.chaine > 1 && this.journal.length < 400) this.journal.push({ ty: 'chaine', vague: n, x: Math.round(this.chaine * 100) / 100 });
+  };
   Fx.prototype.vague = function (v, ctx) {
     var self = this, n = v.index;
+    this._chaine(n);
     this._sonsVague(v); this._aJoue = (this._aJoue || 0) + 1;
     if (!this.visuel()) { this.note(Math.min(7, n * 2 - 1), 0.45); return; }
     var budget = BUDGET_DETRUIRE[this.qualite === 'auto' ? 'high' : this.qualite] || 10;
