@@ -45,6 +45,10 @@ button.b.feu{background:linear-gradient(135deg,#e63946,#ff8a3d);border-color:#ff
 .curs{display:flex;align-items:center;gap:8px;font-size:12px;padding:0 4px;flex:0 0 auto}
 .curs input{width:110px;accent-color:#ffd23f}
 #fiche{left:10px;right:10px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 170px);max-width:430px;padding:12px 14px;display:none}
+#paysLieu{position:fixed;left:10px;top:56px;width:min(290px,64vw);padding:6px 6px 7px;z-index:9;display:none}
+#paysLieu .x{position:absolute;right:8px;top:8px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(20,24,60,.55);color:#fff;font-size:17px;line-height:1;cursor:pointer;z-index:3}
+#fPays{position:relative;height:100px;border-radius:12px;overflow:hidden;background:#6fb0e6}
+#plNom{margin:5px 4px 0;font-size:13px;font-weight:800;color:#ffd86b;text-shadow:0 1px 0 #3b2a7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fiche h2{margin:0 26px 2px 0;font-size:17px}
 #fiche .tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
 #fiche p{margin:6px 0 0;font-size:13px;line-height:1.4;opacity:.95}
@@ -81,8 +85,9 @@ a.kw{color:#fff;text-decoration:none;font-size:11px;padding:4px 10px;border-radi
 #jmis .mt{font-size:13.5px;margin-bottom:2px}
 #jmis .et{opacity:.65}#jmis .et.now{opacity:1;color:#fff}#jmis .et.now b{color:var(--or)}#jmis .et.ok{color:#9ff2c0;opacity:.9}
 #jbtn{padding-bottom:0!important}#jbtn .b{padding:6px 10px;font-size:12.5px}
-#intro{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 35%,rgba(120,70,200,.35),rgba(10,16,40,.78))}
-#intro .carte{max-width:430px;width:100%;padding:18px 18px 16px;border-radius:22px;text-align:center;background:linear-gradient(160deg,rgba(66,46,140,.95),rgba(36,70,150,.93));border:2px solid #ffd86b;box-shadow:0 0 28px rgba(255,216,107,.5),inset 0 0 14px rgba(255,255,255,.12);touch-action:auto}
+#intro{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(10,16,40,.25),rgba(10,16,40,.05) 40%,rgba(10,16,40,.35))}
+#introPays{position:absolute;inset:0;z-index:0;overflow:hidden;box-shadow:inset 0 0 120px rgba(10,16,40,.55)}
+#intro .carte{position:relative;z-index:1;max-width:430px;width:100%;padding:18px 18px 16px;border-radius:22px;text-align:center;background:linear-gradient(160deg,rgba(66,46,140,.95),rgba(36,70,150,.93));border:2px solid #ffd86b;box-shadow:0 0 28px rgba(255,216,107,.5),inset 0 0 14px rgba(255,255,255,.12);touch-action:auto}
 #intro h1{margin:0 0 6px;font-size:21px;color:#ffd86b;text-shadow:0 0 10px rgba(255,216,107,.7)}
 #intro p{margin:6px 0;font-size:14px;line-height:1.45}
 #intro .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
@@ -161,13 +166,14 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
  <div class="rang" id="jveh"><button class="b on" data-v="road">🛵 Coursier</button><button class="b" data-v="air">🚁 Hélico</button></div>
  <div id="jmeteo"></div><div id="jalerte"></div><div id="jmis"></div>
  <div class="rang" id="jbtn"><button class="b feu" id="bAller">🛵 Y aller</button><button class="b" id="bTurbo">⚡ Turbo</button><button class="b on" id="bSuivi">🎥 Suivi</button><button class="b" id="bVue">🧭</button><button class="b on" id="bSnd">🔊</button></div></div>
-<div id="intro"><div class="carte"><h1><span class="let big"></span> Letchi Express</h1>
+<div id="intro"><div id="introPays" aria-hidden="true"></div><div class="carte"><h1><span class="let big"></span> Letchi Express</h1>
  <p>C’est la saison des <b>letchis</b> ! Récolte les arbres aux fruits rouges, enchaîne les cueillettes pour faire monter le combo, puis livre les paniers aux clients de l’île.</p>
  <p>Touche une ville ou un village de la carte (ou le bouton <b>Y aller</b>) : le coursier suit la route pour s’y rendre. Ramasse le colis, puis livre-le : fruits et légumes, carry, courses pour des clients…</p>
  <p>Tu as aussi un <b>hélicoptère</b> parti de l’aéroport : courses pour Mafate, randonneurs blessés, secours au volcan quand il s’éveille… Attention à la <b>météo</b> : le vent ralentit tout le monde !</p>
  <p style="opacity:.85;font-size:13px">Pas de chrono, prends ton temps. Chaque récolte et chaque livraison te rapportent des letchis. Explore : étincelles, coffres et balcons secrets t’attendent !</p>
  <div class="row"><button class="b feu" id="bGo">C’est parti !</button><button class="b" id="bVoir">🗺️ Juste explorer</button></div><div class="cred2">Relief : Terrain Tiles (Mapzen/AWS : SRTM, GMTED, ETOPO1) · fonds marins simplifiés · lieux-dits approximatifs</div></div></div>
 
+<div id="paysLieu" class="pan"><button class="x" aria-label="Fermer">×</button><div id="fPays" aria-hidden="true"></div><div id="plNom"></div></div>
 <div id="fiche" class="pan" role="dialog" aria-live="polite"><button class="x" aria-label="Fermer">×</button><div class="tag" id="ft"></div><h2 id="fh"></h2><div class="al" id="fa"></div><p id="fp"></p></div>
 
 <div id="ctrl" class="pan">
@@ -460,6 +466,33 @@ function majLabels(){
   if(ok){if(el.style.display!=='block'){el.style.display='block'}}else if(el.style.display!=='none')el.style.display='none';
  }
 }
+/* ========= paysage vivant dans la fiche d'un lieu (KwFX) : le décor suit l'altitude, l'heure et la météo du jeu ========= */
+var PL={pa:null,prof:'',tim:0};
+var PL_METEO={beau:'soleil',nuageux:'nuageux',vent:'ventFort',averse:'pluie',orage:'orage'},PL_HEURE=[12.5,7.5,17.8,17.1];
+function plProfil(p){
+ var a=p.alt||0;
+ if(p.t==='V'||a>=1800)return{id:'volcan',el:{cannes:false,cocotiers:0,flamboyant:false,bananier:false,kaz:false,herbes:true},meteo:'brume'};
+ if(a>=900)return{id:'haut',el:{cannes:false,cocotiers:0,flamboyant:false,bananier:false,kaz:true,herbes:true}};
+ if(a>=250)return{id:'mi',el:{cannes:true,cocotiers:1,flamboyant:true,bananier:true,kaz:true,herbes:true}};
+ return{id:'cote',el:{cannes:true,cocotiers:3,flamboyant:true,bananier:true,kaz:true,herbes:true}};
+}
+function arreterPaysageLieu(){clearInterval(PL.tim);PL.tim=0;$('paysLieu').style.display='none';if(PL.pa){try{PL.pa.arreter()}catch(e){}PL.pa=null;PL.prof=''}var z=$('fPays');if(z)z.innerHTML=''}
+function plSync(){
+ if(!PL.pa)return;var m=PL_METEO[METEO.etat]||'soleil',pr=PL.profil;if(pr&&pr.meteo&&(m==='soleil'||m==='nuageux'))m=pr.meteo;
+ if(PL.m!==m){PL.m=m;PL.pa.meteo(m)}
+ var h=PL_HEURE[state.soleil]||12.5;if(PL.h!==h){PL.h=h;PL.pa.heure(h,2500)}
+}
+function paysageLieu(p){
+ if(!fx||!fx.paysage)return;var pr=plProfil(p),z=$('fPays');var nomLieu=p.n+' · '+(p.alt||0).toLocaleString('fr-FR')+' m';
+ if(!PL.pa||PL.prof!==pr.id){
+  arreterPaysageLieu();
+  var m=PL_METEO[METEO.etat]||'soleil';if(pr.meteo&&(m==='soleil'||m==='nuageux'))m=pr.meteo;
+  PL.m=m;PL.h=PL_HEURE[state.soleil]||12.5;PL.profil=pr;PL.prof=pr.id;
+  PL.pa=fx.paysage({dans:z,heure:PL.h,meteo:m,saison:'ete',elements:pr.el});
+ }
+ $('plNom').textContent=nomLieu;$('paysLieu').style.display='block';
+ clearInterval(PL.tim);PL.tim=setInterval(function(){if($('paysLieu').style.display==='none'){arreterPaysageLieu();return}plSync()},1200);
+}
 /* ========= sélection ========= */
 function choisir(p,sx,sy){
  var nv=!decouv[p.n];
@@ -470,11 +503,12 @@ function choisir(p,sx,sy){
  if(p.n==='Piton de la Fournaise'||p.n==='Cratère Dolomieu')sur(function(){fx.joue('braises',{x:sx,y:sy,intensite:.8});fx.joue('secousse',{intensite:.25});fx.sonBiblio('bouclier-volcan/grondement',{vol:.5})});
  $('ft').textContent=TYPES[p.t];$('fh').textContent=p.n;
  $('fa').innerHTML=p.t==='C'||p.t==='V'||p.t==='L'||p.t==='S'||p.t==='Z'?'Altitude : <b>'+(p.alt||0).toLocaleString('fr-FR')+' m</b>':'';
- $('fp').textContent=p.d;$('fp').style.display=p.d?'block':'none';$('fiche').style.display='block';majFicheGo(p);
+ $('fp').textContent=p.d;$('fp').style.display=p.d?'block':'none';$('fiche').style.display='block';majFicheGo(p);sur(function(){paysageLieu(p)});
  var cd=camera.position.distanceTo(controls.target);
  vol(new THREE.Vector3(p.x,p.y,p.z),Math.max(6,Math.min(cd,p.t==='S'?18:26)),camera.position.clone().sub(controls.target).normalize(),900);
 }
-$('fiche').querySelector('.x').onclick=function(){$('fiche').style.display='none'};
+$('fiche').querySelector('.x').onclick=function(){$('fiche').style.display='none';sur(arreterPaysageLieu)};
+$('paysLieu').querySelector('.x').onclick=function(){sur(arreterPaysageLieu)};
 /* ========= caméra ========= */
 var tween=null;
 function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
@@ -2176,6 +2210,18 @@ Promise.all([charger('relief.png'),tex('couleur.jpg'),tex('mer.png')]).then(func
   camera.position.set(0,150,210);controls.target.set(0,0,2);
   sur(function(){fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'carte-disney-coursier',manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'})});
   resize();boucle();VUES.ile();
+  // v2 : écran d'accueil sur un paysage vivant (KwFX Paysage vivant) : heure réelle, météo au hasard, il s'arrête dès que la partie commence
+  sur(function(){
+   var zone=$('introPays'),intro=$('intro'),pa=null;
+   function montrer(){
+    if(pa||!fx||!fx.paysage||intro.style.display==='none'||!intro.style.display)return;
+    var h=new Date().getHours()+new Date().getMinutes()/60,mt=['soleil','soleil','nuageux','alize'][Math.floor(Math.random()*4)];
+    try{pa=fx.paysage({dans:zone,heure:h,meteo:mt,saison:'ete'})}catch(e){pa=null}
+   }
+   function cacher(){if(pa){try{pa.arreter()}catch(e){}pa=null}}
+   new MutationObserver(function(){if(intro.style.display==='none')cacher();else montrer()}).observe(intro,{attributes:true,attributeFilter:['style']});
+   montrer();
+  });
   var ch=$('charge');ch.style.opacity=0;setTimeout(function(){ch.style.display='none';$('lien').style.display='block';$('intro').style.display='flex'},900);
   window.__carte={camera:camera,controls:controls,places:places,VUES:VUES,JEU:JEU,DEC:DEC,allerA:allerA,demarrer:demarrerJeu,fx:function(){return fx}};
  },30);

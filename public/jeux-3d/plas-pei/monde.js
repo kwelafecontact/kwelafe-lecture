@@ -227,6 +227,90 @@ export function creerLigne(a, b, couleur, largeur = 0.25, pas = 26) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
   m.renderOrder = 7; m.frustumCulled = false;
+  m.userData.total = idx.length; geo.setDrawRange(0, idx.length);
   return m;
 }
+/** Fait « se dessiner » une ligne de creerLigne : p va de 0 à 1. */
+export function tracerLigne(ligne, p) { const n = ligne.userData.total || 0; ligne.geometry.setDrawRange(0, Math.max(0, Math.floor(n * p / 6) * 6)); }
 export const poserSurSol = (obj, x, z, h = 0) => obj.position.set(x, surf(x, z) + h, z);
+
+
+// ---------- altitude, nettoyage, onde de choc ----------
+/** Altitude du relief en mètres (0 sur la mer). */
+export const altitudeM = (x, z) => Math.max(0, Math.round(hauteurM(x, z)));
+/** Libère la mémoire graphique d'un objet retiré de la scène. */
+export function disposer(obj) {
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+  });
+}
+/** Un anneau lumineux posé sur le sol qui grandit et s'efface (onde de choc). */
+export function lancerOnde(x, z, couleur, rayonFinal = 4, duree = 0.9, h = 0.2) {
+  const anneau = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  anneau.rotation.x = -Math.PI / 2; anneau.renderOrder = 8; poserSurSol(anneau, x, z, h); anneau.scale.setScalar(0.01); scene.add(anneau);
+  ondes.push({ anneau, t: 0, duree, rayonFinal });
+}
+const ondes = [];
+function majOndes(dt) {
+  for (let i = ondes.length - 1; i >= 0; i--) {
+    const o = ondes[i]; o.t += dt; const k = Math.min(1, o.t / o.duree), e = 1 - Math.pow(1 - k, 3);
+    o.anneau.scale.setScalar(Math.max(0.01, o.rayonFinal * e)); o.anneau.material.opacity = 0.9 * (1 - k);
+    if (k >= 1) { scene.remove(o.anneau); disposer(o.anneau); ondes.splice(i, 1); }
+  }
+}
+
+// ---------- la vie de la carte : volcan qui respire, bateaux, paille-en-queue ----------
+const vie = { volcan: null, bateaux: [], oiseau: null, fumee: 0 };
+/** Lueur pulsante au sommet du Piton de la Fournaise (x, z en km). */
+export function creerVolcan(x, z) {
+  const g = new THREE.Group();
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.rotation.x = -Math.PI / 2;
+  const coeur = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  coeur.rotation.x = -Math.PI / 2; coeur.position.y = 0.02;
+  g.add(halo, coeur); poserSurSol(g, x, z, 0.3); g.renderOrder = 4; scene.add(g);
+  vie.volcan = { g, halo, coeur, x, z };
+}
+/** Quelques bateaux à voile qui dérivent lentement au large. */
+export function creerBateaux(n = 4) {
+  const rnd = (() => { let a = 12345; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
+  let essais = 0;
+  while (vie.bateaux.length < n && essais++ < 400) {
+    const ang = rnd() * Math.PI * 2, r = 36 + rnd() * 30, x = Math.cos(ang) * r * 1.2, z = Math.sin(ang) * r * 0.9;
+    if (hauteurM(x, z) > -60) continue;                 // seulement en eau assez profonde
+    const g = new THREE.Group();
+    const coque = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: 0xf4efe3, roughness: 0.6 }));
+    const voile = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.0, 3), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide }));
+    voile.position.set(0.05, 0.62, 0); voile.scale.z = 0.12;
+    g.add(coque, voile); g.position.set(x, 0.1, z); g.rotation.y = rnd() * Math.PI * 2; g.scale.setScalar(1.6);
+    scene.add(g); vie.bateaux.push({ g, v: 0.05 + rnd() * 0.05, t: rnd() * 10 });
+  }
+}
+/** Un paille-en-queue (la mascotte) qui survole l'île en larges cercles. */
+export function creerOiseau() {
+  const g = new THREE.Group();
+  const blanc = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, side: THREE.DoubleSide });
+  const rouge = new THREE.MeshStandardMaterial({ color: 0xe8402a, roughness: 0.5 });
+  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), blanc); corps.scale.set(2.2, 0.8, 0.8);
+  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), blanc); tete.position.set(0.5, 0.04, 0);
+  const bec = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.18, 6), rouge); bec.rotation.z = -Math.PI / 2; bec.position.set(0.66, 0.03, 0);
+  const queue = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 5), rouge); queue.rotation.z = Math.PI / 2; queue.position.set(-0.95, 0, 0);
+  const aileG = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), blanc), aileD = aileG.clone();
+  aileG.position.set(0, 0.02, 0.45); aileD.position.set(0, 0.02, -0.45); aileG.rotation.x = aileD.rotation.x = -Math.PI / 2;
+  g.add(corps, tete, bec, queue, aileG, aileD); g.scale.setScalar(1.3); scene.add(g);
+  vie.oiseau = { g, aileG, aileD, t: Math.random() * 20 };
+}
+export function majVie(dt, fumee) {
+  const t = temps.value;
+  if (vie.volcan) { const k = 0.5 + 0.5 * Math.sin(t * 1.6); vie.volcan.halo.material.opacity = 0.3 + 0.25 * k; vie.volcan.halo.scale.setScalar(0.9 + 0.25 * k); vie.volcan.coeur.material.opacity = 0.55 + 0.3 * Math.sin(t * 3.1); }
+  for (const b of vie.bateaux) { b.t += dt; b.g.position.x += Math.cos(b.g.rotation.y) * b.v * dt; b.g.position.z -= Math.sin(b.g.rotation.y) * b.v * dt; b.g.position.y = 0.1 + Math.sin(b.t * 1.4) * 0.03; b.g.rotation.z = Math.sin(b.t * 1.1) * 0.05; }
+  if (vie.oiseau) {
+    const o = vie.oiseau; o.t += dt * 0.08; const R = 34, x = Math.cos(o.t) * R * 1.15, z = 1 + Math.sin(o.t * 1.3) * R * 0.7;
+    const nx = Math.cos(o.t + 0.01) * R * 1.15, nz = 1 + Math.sin((o.t + 0.01) * 1.3) * R * 0.7;
+    o.g.position.set(x, 9 + Math.sin(o.t * 5) * 0.8, z); o.g.rotation.y = -Math.atan2(nz - z, nx - x);
+    const f = Math.sin(t * 4.5) * 0.35; o.aileG.rotation.x = -Math.PI / 2 + f; o.aileD.rotation.x = -Math.PI / 2 - f;
+  }
+  majOndes(dt);
+  if (fumee && vie.volcan) { vie.fumee -= dt; if (vie.fumee <= 0) { vie.fumee = 0.9 + Math.random() * 0.8; fumee(vie.volcan.x, vie.volcan.z); } }
+}

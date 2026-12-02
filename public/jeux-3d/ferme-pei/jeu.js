@@ -796,6 +796,19 @@ function dessinerFond() {
   // touffes d'herbe et fleurs
   for (let i = 0; i < 2600; i++) { const x = D.bruit(i * 3.1) * MW, y = HOR + 14 + D.bruit(i * 7.7 + 1) * (MH - HOR - 14); c.strokeStyle = i % 3 ? 'rgba(60,120,30,.35)' : 'rgba(210,240,140,.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x - 4, y - 7); c.moveTo(x, y); c.lineTo(x, y - 9); c.moveTo(x + 3, y); c.lineTo(x + 4, y - 7); c.stroke(); }
   for (let i = 0; i < 450; i++) { const x = D.bruit(i * 5.3 + 9) * MW, y = HOR + 30 + D.bruit(i * 2.9 + 4) * (MH - HOR - 30); c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fillStyle = ['#fff', '#ffe27a', '#ff9ab0', '#c8a0ff'][i % 4]; c.fill(); }
+  // herbe peinte : bandes de lumière, touffes à plusieurs lames, trèfles, marguerites
+  c.save(); c.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 26; i++) { const y = HOR + 40 + i * ((MH - HOR - 60) / 26), a = i % 2 ? 'rgba(255,255,190,.045)' : 'rgba(30,70,30,.04)'; c.fillStyle = a; c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(MW * 0.3, y + 26 * ((i % 3) - 1), MW * 0.6, y - 18); c.quadraticCurveTo(MW * 0.85, y + 22, MW, y + 4); c.lineTo(MW, y + 52); c.lineTo(0, y + 52); c.closePath(); c.fill(); }
+  const verts = ['#4f8a3c', '#6aa84a', '#8cc45c', '#a6d870'];
+  for (let i = 0; i < 1500; i++) {
+    const x = D.bruit(i * 4.3 + 31) * MW, y = HOR + 26 + D.bruit(i * 6.9 + 17) * (MH - HOR - 30), h = 9 + D.bruit(i * 1.7) * 13, n = 3 + (i % 3);
+    c.fillStyle = 'rgba(30,60,26,.16)'; c.beginPath(); c.ellipse(x + 1, y + 1.5, 5 + n, 1.8, 0, 0, 7); c.fill();
+    c.lineCap = 'round';
+    for (let b = 0; b < n; b++) { const dx = (b - (n - 1) / 2) * 3.2, lean = dx * 0.55 + (D.bruit(i + b * 2.1) - 0.5) * 4; c.beginPath(); c.moveTo(x + dx * 0.4, y); c.quadraticCurveTo(x + dx + lean * 0.4, y - h * 0.6, x + dx + lean, y - h * (0.8 + D.bruit(i + b) * 0.3)); c.strokeStyle = verts[(i + b) % 4]; c.lineWidth = 1.5; c.stroke(); }
+  }
+  for (let i = 0; i < 260; i++) { const x = D.bruit(i * 8.1 + 3) * MW, y = HOR + 40 + D.bruit(i * 2.3 + 9) * (MH - HOR - 50); c.fillStyle = 'rgba(70,150,64,.5)'; for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3]]) { c.beginPath(); c.arc(x + dx, y + dy, 2.6, 0, 7); c.fill(); } }
+  for (let i = 0; i < 160; i++) { const x = D.bruit(i * 5.7 + 71) * MW, y = HOR + 40 + D.bruit(i * 3.1 + 5) * (MH - HOR - 50); for (let p = 0; p < 6; p++) { const a = p * 1.047; c.fillStyle = 'rgba(255,255,248,.92)'; c.beginPath(); c.ellipse(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 2.1, 1.1, a, 0, 7); c.fill(); } c.fillStyle = '#f6c83a'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }
+  c.restore();
   // routes de terre
   const route = (pts, l) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [col, w] of [['#ad8966', l + 8], ['#d3b58a', l]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } };
   c.fillStyle = '#d3b58a'; c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.lineTo(MW, 446); c.quadraticCurveTo(2100, 456, 1400, 444); c.quadraticCurveTo(700, 436, 0, 446); c.closePath(); c.fill();
@@ -811,6 +824,16 @@ function dessinerFond() {
   c.strokeStyle = '#f2dfa8'; c.lineWidth = 70; c.stroke();
   g = c.createLinearGradient(2100, 0, 3600, 0); g.addColorStop(0, '#a1dfd5'); g.addColorStop(0.35, '#56b7bd'); g.addColorStop(1, '#347f9b'); c.fillStyle = g; c.fill();
   c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 8; c.stroke(); c.save(); c.clip(); c.strokeStyle = 'rgba(190,240,246,.5)'; c.lineWidth = 56; c.stroke(); c.restore();
+  // mer peinte : profondeur, crêtes de vagues, éclats de soleil, frange d'écume et sable mouillé
+  c.save(); c.beginPath(); MER.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();
+  g = c.createLinearGradient(0, HOR, 0, MH); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(10,50,110,.16)'); c.fillStyle = g; c.fillRect(2000, HOR, MW - 2000, MH - HOR);
+  c.lineCap = 'round';
+  for (let i = 0; i < 420; i++) { const x = 2160 + D.bruit(i * 3.7 + 2) * (MW - 2160), y = 330 + D.bruit(i * 5.9 + 8) * (MH - 400), w = 22 + D.bruit(i + 4) * 46; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w * 0.5, y - 6 - D.bruit(i) * 5, x + w, y); c.strokeStyle = i % 4 ? 'rgba(255,255,255,.34)' : 'rgba(30,110,150,.22)'; c.lineWidth = i % 4 ? 2 : 3; c.stroke(); }
+  for (let i = 0; i < 140; i++) { const x = 2200 + D.bruit(i * 7.3 + 6) * (MW - 2200), y = 330 + D.bruit(i * 2.9 + 1) * (MH - 400), r = 2 + D.bruit(i) * 4; c.fillStyle = 'rgba(255,255,236,.75)'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.3, y - r * 0.3); c.lineTo(x + r, y); c.lineTo(x + r * 0.3, y + r * 0.3); c.lineTo(x, y + r); c.lineTo(x - r * 0.3, y + r * 0.3); c.lineTo(x - r, y); c.lineTo(x - r * 0.3, y - r * 0.3); c.closePath(); c.fill(); }
+  c.restore();
+  c.beginPath(); MER.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+  c.setLineDash([26, 14]); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 5; c.stroke(); c.setLineDash([]);
+  c.strokeStyle = 'rgba(196,164,104,.35)'; c.lineWidth = 96; c.globalCompositeOperation = 'destination-over'; c.stroke(); c.globalCompositeOperation = 'source-over';
   // ponton
   c.fillStyle = '#a8743a'; c.fillRect(2086, 1318, 230, 28); c.strokeStyle = '#5a3418'; c.lineWidth = 2.4; c.strokeRect(2086, 1318, 230, 28); c.lineWidth = 1.4; c.strokeStyle = 'rgba(60,30,8,.5)'; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(2086 + i * 19.2, 1318); c.lineTo(2086 + i * 19.2, 1346); c.stroke(); }
   for (let i = 0; i < 5; i++) { c.fillStyle = '#6a4220'; c.fillRect(2092 + i * 52, 1346, 8, 16); }
