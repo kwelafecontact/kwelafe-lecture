@@ -420,7 +420,7 @@ La base est écrite à partir de jeux et d'analyses publiés ; l'agent qui const
 ## Le banc de test
 
 ```
-node outils/tester-oeuvre.mjs                       # 47 vérifications dans Node : plan, expériences, simulation, veille, cahier, porte
+node outils/tester-oeuvre.mjs                       # 48 vérifications dans Node : plan, expériences, simulation, veille, cahier, porte
 node outils/tester-oeuvre.mjs --jeu zardin-pei      # et le rapport complet d'un jeu du catalogue
 node outils/tester-jeux.mjs koup-koup --oeuvre --duree 25   # dans un vrai Chrome : le joueur automatique joue, puis le Maître d'œuvre note le jeu avec les vraies mesures
 ```

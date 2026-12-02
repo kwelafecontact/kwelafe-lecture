@@ -102,6 +102,8 @@ const faibleGardien = { ...gardienOk, total: 82, verdict: "PRESQUE" }; const f =
 verifie("livraison : refusée si la porte AAA est fermée", f.livraison().ok === false && /Gardien/.test(f.livraison().message));
 const peu = A.creer({ jeu: "banc-peu", def: { ...pret.def, niveauxCrees: 40, experiencesCreees: 30 } }); peu.chaine.tout(); peu._gardien = gardienOk; peu._maitreRapport = maitreOk;
 verifie("livraison : refusée si les 100 niveaux ne sont pas réellement créés dans le jeu", peu.livraison().ok === false && peu.cahier().aMesurer.some((x) => x.id === "niveaux100"));
+const court = A.creer({ jeu: "banc-court", def: { ...pret.def } }); court.chaine.tout(); court._gardien = { ...gardienOk, mesureTropCourte: true, verdict: "À CONFIRMER" }; court._maitreRapport = maitreOk;
+verifie("mesure : une mesure trop courte du Gardien n'est jamais une preuve", court.etapes().filter((e) => ["stabilite", "tactile", "gendarme"].includes(e.id)).every((e) => e.statut === "à confirmer") && court.livraison().ok === false);
 const texte = pret.texte();
 verifie("rapport : le texte contient les étapes, le cahier et la durée de vie", /ÉTAPES/.test(texte) && /CAHIER DES CHARGES/.test(texte) && /DURÉE DE VIE/.test(texte));
 verifie("rapport : le journal garde la trace des décisions", pret.rapport().journal.length > 3);
