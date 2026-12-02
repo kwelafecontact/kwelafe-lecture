@@ -22,7 +22,8 @@ import * as Village from './village.js';
 import { creerOuvriers } from './ouvriers.js';
 import { creerVie, CHAMPS_CANNE, CHAMPS_VIVRIERS, KAZ_X, KAZ_Y, KAZ_DE, MARCHE } from './vie.js';
 import { dessinerChampVivrier, EGLISE, MOSQUEE, TEMPLE, BOUTIQUE } from './lieux.js';
-import { EMPRISES_COMM } from './commerces.js';
+import { EMPRISES_COMM, COMM as COMMERCES } from './commerces.js';
+import { ROUTES_NEUVES, EMPRISES_PARCS, PARCS as PARCS_FLEURIS, colline, escalier, lueur } from './parcs.js';
 import { creerPlacement } from './placement.js';
 import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
@@ -142,18 +143,18 @@ const BAT = {
   etable:     { x: 870 + DX,  y: 316, w: 190, h: 150, zone: [800 + DX, 940 + DX, 326, 352] },
   cabris:     { x: 610 + DX,  y: 312, w: 250, h: 105, zone: [515 + DX, 700 + DX, 276, 302] },
   mare:       { x: 330 + DX,  y: 316, w: 260, h: 95,  zone: [270 + DX, 390 + DX, 276, 304] },
-  moulin:     { x: 290 + DX,  y: 596, w: 190, h: 125 },
-  fournil:    { x: 425 + DX,  y: 596, w: 130, h: 125 },
-  fromagerie: { x: 290 + DX,  y: 752, w: 130, h: 115 },
-  pressoir:   { x: 425 + DX,  y: 752, w: 150, h: 115 },
+  moulin:     { x: 935,  y: 820, w: 190, h: 125 },
+  fournil:    { x: 1115,  y: 820, w: 130, h: 125 },
+  fromagerie: { x: 2430,  y: 2010, w: 130, h: 115 },
+  pressoir:   { x: 2640,  y: 2010, w: 150, h: 115 },
   grenier:    { x: 1195 + DX, y: 575, w: 100, h: 140 },
   etal:       { x: 1195 + DX, y: 745, w: 140, h: 105 },
   rhumerie:   { x: 1010, y: 1040, w: 200, h: 125 },
   kazcari:    { x: 1010, y: 1250, w: 190, h: 115 },
   // sources : verger, ruches, bassin, filets
-  banan1: { x: 200, y: 560, w: 90, h: 130 }, mang1: { x: 350, y: 505, w: 100, h: 115 }, kok1: { x: 510, y: 560, w: 80, h: 150 },
-  mang2:  { x: 270, y: 720, w: 100, h: 115 }, banan2: { x: 440, y: 730, w: 90, h: 130 }, kok2: { x: 630, y: 690, w: 80, h: 150 },
-  ruche1: { x: 740, y: 560, w: 70, h: 72 },  ruche2: { x: 790, y: 720, w: 70, h: 72 },
+  banan1: { x: 200, y: 560, w: 90, h: 130 }, mang1: { x: 350, y: 505, w: 100, h: 115 }, kok1: { x: 490, y: 560, w: 80, h: 150 },
+  mang2:  { x: 270, y: 720, w: 100, h: 115 }, banan2: { x: 440, y: 730, w: 90, h: 130 }, kok2: { x: 575, y: 620, w: 80, h: 150 },
+  ruche1: { x: 640, y: 410, w: 70, h: 72 },  ruche2: { x: 780, y: 790, w: 70, h: 72 },
   bassin: { x: 420, y: 1110, w: 220, h: 80 },
   filet1: { x: 2190, y: 1130, w: 120, h: 70 }, filet2: { x: 2215, y: 1520, w: 120, h: 70 },
   bateau: { x: 2350, y: 1330, w: 150, h: 100 },
@@ -162,7 +163,7 @@ const BAT = {
 const TAILLE_BETE = { poule: 46, canard: 44, vache: 74, cabri: 54, cochon: 52, zebu: 78, brebis: 54 };
 const TAILLE_PLANTE = new Proxy({ mayi: 60, fouraj: 46, patat: 44, kann: 66, frez: 42, anana: 56, letchi: 70, vanilie: 62, tomat: 52, piman: 50 }, { get: (o, k) => o[k] || 52 });
 // la mer et ses vagues
-const MER = [[3600, 985], [2480, 990], [2300, 1030], [2170, 1110], [2110, 1220], [2090, 1330], [2110, 1450], [2170, 1570], [2290, 1680], [2450, 1760], [2500, 1900], [2400, 2100], [2300, 2300], [2200, 2600], [3600, 2600]];
+const MER = [[3600, 985], [2480, 990], [2300, 1030], [2170, 1110], [2110, 1220], [2090, 1330], [2110, 1450], [2170, 1570], [2290, 1680], [2450, 1760], [2640, 1790], [2900, 1770], [3250, 1710], [3600, 1650]];
 function dansPoly(pts, x, y) { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; }
 const dansMer = (x, y) => dansPoly(MER, x, y);
 const prochMer = (x, y) => dansMer(x, y) || dansMer(x - 70, y) || dansMer(x + 70, y) || dansMer(x, y - 60) || dansMer(x, y + 60);
@@ -171,6 +172,7 @@ const prochMer = (x, y) => dansMer(x, y) || dansMer(x - 70, y) || dansMer(x + 70
 const EMPRISES = (() => { const r = [[MARCHE.x - 440, MARCHE.y - 140, MARCHE.x + 440, MARCHE.y + 260], [BOUTIQUE.x - 130, BOUTIQUE.y - 150, BOUTIQUE.x + 160, BOUTIQUE.y + 60]];
   for (const L of [EGLISE, MOSQUEE, TEMPLE]) r.push([L.x - L.w / 2 - 30, L.y - 260, L.x + L.w / 2 + 30, L.y + 60]);
   for (const e of EMPRISES_COMM) r.push(e);
+  for (const e of EMPRISES_PARCS) r.push(e);
   KAZ_X.forEach(x => r.push([x - 200, KAZ_Y - 190, x + 230, KAZ_Y + 110])); return r; })();
 const dansEmprise = (x, y, m = 0) => EMPRISES.some(([a, b, c, d]) => x > a - m && x < c + m && y > b - m && y < d + m);
 // un point est « libre » quand rien d'important n'y est posé : pour le décor et les pépites
@@ -782,7 +784,8 @@ const passants = [];
 function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=KAZ_X[KAZ_DE[id%KAZ_DE.length]], autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:KAZ_Y+44+id%3*6,y0:KAZ_Y+40+id%3*6,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
 const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
 const PLACE = creerPlacement();
-const VIE = creerVie({ S: () => S, passants: () => passants, BAT, betes: () => betes, nbParcelles: () => nbParcelles(S.niv), parcPos, posArbre: i => SG.posArbre(i), place, ajouter, gagner: (n, de) => gagnerPieces(n, de), xp: n => gagnerXP(n), ecran, flotte, toast, FX, son, centrer: (x, y) => centrerSur(x, y), orage: () => !!(S && S.meteo && S.meteo.etat === 'orage'), meteo: () => (S && S.meteo && S.meteo.etat) || 'soleil', cyc: () => !!(S && S.cyc), dansMer });
+const lampeOK = (x, y) => { if (x < 40 || x > MW - 40 || y < 60 || y > MH - 60 || dansMer(x, y) || prochMer(x, y)) return false; for (const f of CHAMPS_VIVRIERS) if (x > f.x0 - 20 && x < f.x1 + 20 && y > f.y0 - 30 && y < f.y1 + 20) return false; for (const f of CHAMPS_CANNE) if (x > f.x0 - 20 && x < f.x1 + 20 && y > f.y0 - 60 && y < f.y1 + 20) return false; for (const z of PARC_ZONES) if (x > z.x0 - 70 && x < z.x0 + 3 * PARC.dx + 70 && y > z.y0 - 50 && y < z.y0 + 2 * PARC.dy + 40) return false; for (const id in BAT) { const b = BAT[id]; if (Math.abs(x - b.x) < b.w / 2 + 18 && y > b.y - b.h - 10 && y < b.y + 24) return false; } return true; };
+const VIE = creerVie({ lampeOK, S: () => S, passants: () => passants, BAT, betes: () => betes, nbParcelles: () => nbParcelles(S.niv), parcPos, posArbre: i => SG.posArbre(i), place, ajouter, gagner: (n, de) => gagnerPieces(n, de), xp: n => gagnerXP(n), ecran, flotte, toast, FX, son, centrer: (x, y) => centrerSur(x, y), orage: () => !!(S && S.meteo && S.meteo.etat === 'orage'), meteo: () => (S && S.meteo && S.meteo.etat) || 'soleil', cyc: () => !!(S && S.cyc), dansMer });
 let tLiv=0;
 function tickPassants(dt) { PLACE.maj(dt); brancherKw(dt); maitreOeuvre(dt); if (S && phase === 'jeu' && reglages.maitre && VIE.livrerUrgent && (tLiv += dt) > 25) { tLiv = 0; const n = VIE.livrerUrgent(); if (n) toast(`🤝 Le Maître d’œuvre a livré ${n} urgence(s) (faim ou kaz en danger).`, 2600); } if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
@@ -876,7 +879,9 @@ function dessinerFond() {
   route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
   route([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32);
   route([[1010, 930], [1010, 1250]], 26);
-  route([[1800, 930], [2200, 962], [2760, 962]], 30);          // la route du centre-bourg : boulangerie, mairie, pompiers, police
+  for (const r of ROUTES_NEUVES) route(r.pts, r.l);                 // centre-bourg, route sinueuse du sud-est, sentiers en lacets
+  colline(c, 1700, 2030, 150, 58); colline(c, 1180, 1640, 120, 46); colline(c, 2860, 760, 130, 50);   // collines : relief
+  for (const r of ROUTES_NEUVES) if (r.montee) escalier(c, r.pts);
   // routes vivantes : ornières, bande centrale, cailloux, bords herbeux
   const echant = (pts, pas = 12) => { const o = []; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / pas)), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; for (let i = 0; i < n; i++) o.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n, nx, ny }); } return o; };
   const decor = (pts, l, gr) => {
@@ -898,7 +903,7 @@ function dessinerFond() {
   const gb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 0 + 2 * a * t * 700 + t * t * 1400, a * a * 417 + 2 * a * t * 408 + t * t * 418]); }
   for (let i = 1; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 1400 + 2 * a * t * 2100 + t * t * MW, a * a * 418 + 2 * a * t * 430 + t * t * 419]); }
   decor(gb, 54, 1);
-  decor([[1800, 930], [2200, 962], [2760, 962]], 30, 7);
+  for (const r of ROUTES_NEUVES) decor(r.pts, r.l, r.gr);
   decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
   decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
@@ -1010,6 +1015,7 @@ function dessiner(ts) {
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   Imm.eclairage(ctx,W,H,Imm.lumiere(VIE.ms(now()),meteo));
+  if (VIE.glows && VIE.glows.length) { ctx.save(); ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.globalCompositeOperation = 'lighter'; for (const g of VIE.glows) lueur(ctx, g[0], g[1], g[2], g[3]); ctx.restore(); VIE.glows.length = 0; }
   if (S) SG.overlay();
   planifierRendu();
 }
@@ -1399,7 +1405,30 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 // ------------------------------------------------------------- démarrage
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
-if (TEST) window.fp = { ouvrirCommandes, carnetVillage, audit: () => { PLACE.passe(); return PLACE.audit(); }, nbDecor: () => DECOR.length,
+// RÈGLE ANTI-COLLISION : l'emprise visible de chaque bâtiment, lieu, parc et champ. fp.collisions() doit renvoyer [].
+function empreintes() {
+  const R = [], add = (id, k, x0, y0, x1, y1) => R.push({ id, k, x0, y0, x1, y1 });
+  for (const id in BAT) { const b = BAT[id]; if (['mare', 'cabris', 'poulailler', 'etable', 'bassin', 'bateau', 'filet1', 'filet2'].includes(id) && id !== 'poulailler' && id !== 'etable' && id !== 'mare' && id !== 'cabris') continue; add(id, 'bat', b.x - b.w / 2, b.y - b.h, b.x + b.w / 2, b.y + 24); }
+  for (const [id, L] of [['eglise', EGLISE], ['mosquee', MOSQUEE], ['temple', TEMPLE]]) add(id, 'bat', L.x - L.w / 2, L.y - 230, L.x + L.w / 2, L.y + 6);
+  add('boutique', 'bat', BOUTIQUE.x - 100, BOUTIQUE.y - 112, BOUTIQUE.x + 170, BOUTIQUE.y + 4);
+  add('stands-marche', 'bat', MARCHE.x - 230, MARCHE.y - 98, MARCHE.x + 230, MARCHE.y + 10);
+  R.push({ id: 'place-marche', k: 'bat', ell: true, cx: MARCHE.x, cy: MARCHE.y + 95, rx: 340, ry: 120, x0: MARCHE.x - 340, y0: MARCHE.y - 25, x1: MARCHE.x + 340, y1: MARCHE.y + 215 });
+  KAZ_X.forEach((x, i) => { const W = D.KAZ_STYLES[i % D.KAZ_STYLES.length].W; add('kaz' + i, 'bat', x - W / 2, KAZ_Y - 130, x + W / 2, KAZ_Y + 6); });
+  for (const id in COMMERCES) { const b = COMMERCES[id]; add(id, 'bat', b.x - b.w / 2, b.y - 190, b.x + b.w / 2, b.y + 6); }
+  for (const p of PARCS_FLEURIS) add('parc-' + p.id, 'bat', p.x - p.rx, p.y - p.ry - 10, p.x + p.rx, p.y + p.ry + 20);
+  PARC_ZONES.forEach((z, i) => add('champs' + i, 'champ', z.x0 - PARC.w / 2, z.y0 - PARC.h / 2, z.x0 + 3 * PARC.dx + PARC.w / 2, z.y0 + 2 * PARC.dy + PARC.h / 2));
+  CHAMPS_VIVRIERS.forEach((f, i) => add('vivrier' + i, 'champ', f.x0, f.y0, f.x1, f.y1));
+  CHAMPS_CANNE.forEach((f, i) => add('canne' + i, 'champ', f.x0, f.y0, f.x1, f.y1));
+  return R;
+}
+function collisions(m = 4) {
+  const R = empreintes(), o = [];
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j]; if (a.k === 'champ' && b.k === 'champ') continue; const mm = a.k === 'champ' || b.k === 'champ' ? -30 : m;
+    if (a.ell || b.ell) { const e = a.ell ? a : b, r = a.ell ? b : a; if (e.id === 'place-marche' && r.id === 'stands-marche') continue; const nx = Math.max(r.x0 - mm, Math.min(e.cx, r.x1 + mm)), ny = Math.max(r.y0 - mm, Math.min(e.cy, r.y1 + mm)); if (((nx - e.cx) / e.rx) ** 2 + ((ny - e.cy) / e.ry) ** 2 < 1) o.push(a.id + ' x ' + b.id); continue; }
+    if (a.x0 < b.x1 + mm && a.x1 > b.x0 - mm && a.y0 < b.y1 + mm && a.y1 > b.y0 - mm) o.push(a.id + ' x ' + b.id); }
+  return o;
+}
+if (TEST) window.fp = { collisions, empreintes, ouvrirCommandes, carnetVillage, audit: () => { PLACE.passe(); return PLACE.audit(); }, nbDecor: () => DECOR.length,
   get OUV() { return OUV; }, get VIE() { return VIE; }, libre, dansMer, CC: CHAMPS_CANNE, get passants() { return passants; },
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,

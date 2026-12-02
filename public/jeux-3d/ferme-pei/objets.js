@@ -23,6 +23,7 @@ const CATS = [
   ['secours', 'Pompiers et secours', '🚒', 14, 'Lance à incendie|Tuyau d’incendie|Casque de pompier|Extincteur|Bidon d’eau de réserve|Hache de pompier|Échelle|Couverture anti-feu|Trousse de secours|Brancard|Gants de protection|Bottes de pompier|Combinaison de protection|Corde de secours|Pompe à eau|Lampe frontale'],
   ['police', 'Police et sécurité', '🚓', 11, 'Radio|Pile de radio|Carnet de procès-verbaux|Uniforme|Gilet jaune|Cônes de signalisation|Barrières|Sifflet|Essence pour la voiture|Lampe torche police|Jumelles|Tampon encreur|Registre des plaintes'],
   ['mairie', 'Mairie et administration', '🏛️', 5, 'Timbres fiscaux|Ramette de papier|Encre|Tampon officiel|Registre d’état civil|Drapeau tricolore|Drapeau de La Réunion|Écharpe tricolore|Stylos|Classeurs|Cachet de cire|Ruban tricolore|Urne|Affiches|Registre des mariages|Agrafeuse|Panneaux de signalisation'],
+  ['usine', 'Usine sucrière', '🏭', 16, 'Moulin à rouleaux|Chaudière|Cuves de décantation|Cristallisoir|Presse à jus|Courroie|Bouteilles de jus|Sacs de sucre|Huile de graissage|Étiquettes|Balance à cannes|Wagonnet|Bagasse'],
 ];
 export const OBJETS = [];
 export const OBJ = {};
