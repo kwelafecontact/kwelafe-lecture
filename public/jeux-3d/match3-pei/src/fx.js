@@ -31,8 +31,11 @@
       REQUIS_INSTANCE.forEach(function (m) { if (typeof self.nx[m] !== 'function') self.manquants.push('nx.' + m); });
       REQUIS_SONS.forEach(function (m) { if (!self.nx.sons || typeof self.nx.sons[m] !== 'function') self.manquants.push('nx.sons.' + m); });
       if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
+      // Gain global des effets (+50 % demandé par KWélafé le 2 décembre 2026). Appliqué ici, sur l'instance, sans modifier le moteur KwFX Next.
+      this.gain = (opts.gain != null ? opts.gain : GAIN_EFFETS);
+      this._amplifier();
       // les bruitages enregistrés de la sonothèque KwFX mènent ; les sons synthétisés du moteur restent en fond, plus discrets
-      try { this.nx.sons.regler(0.3); } catch (e2) {}
+      try { this.nx.sons.regler(0.45); } catch (e2) {}
       this.disponible = true;
     } catch (e) { this.manquants.push('erreur création : ' + (e && e.message)); this.nx = null; }
   }
@@ -40,6 +43,24 @@
   Fx.prototype._plafond = function () {
     var ua = (root.navigator && root.navigator.userAgent) || '', mobile = /iPhone|iPad|Android|Mobile/i.test(ua) || (root.navigator && root.navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
     return mobile ? 'HIGH' : 'ULTRA';
+  };
+  // Multiplie l'intensité et la taille de tous les effets, la force des secousses, zooms, arrêts sur image et aberrations.
+  // Les options sont copiées : aucun objet de l'appelant n'est modifié. Un gain de 1 rend le comportement d'origine.
+  var GAIN_EFFETS = 1.5;
+  Fx.prototype._amplifier = function () {
+    var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
+    var G = function () { return self.gain == null ? 1 : self.gain; };
+    var cp = function (o) { var r = {}; if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; };
+    var gros = function (o, cle) { o = cp(o); o[cle] = (o[cle] == null ? 1 : o[cle]) * G(); return o; };
+    var ech = function (o) { o = gros(o, 'intensite'); o.echelle = Math.min(2.4, (o.echelle == null ? 1 : o.echelle) * G()); return o; };
+    var enrober = function (nom, f) { var orig = nx[nom]; if (typeof orig !== 'function') return; nx[nom] = function () { return orig.apply(nx, f.apply(null, arguments)); }; };
+    // signature, match et fusionPouvoirs passent tous par effet() dans le moteur : un seul point d'amplification, sans doublon
+    enrober('effet', function (n, o) { return [n, ech(o)]; });
+    enrober('collecter', function (de, cible, o) { o = cp(o); if (o.nb != null) o.nb = Math.min(12, Math.round(o.nb * G())); return [de, cible, o]; });
+    enrober('secousse', function (o) { o = gros(o, 'force'); o.force = Math.min(1, o.force); return [o]; });
+    enrober('zoomImpact', function (o) { return [gros(o, 'force')]; });
+    enrober('hitStop', function (ms) { return [Math.round(ms * G())]; });
+    enrober('aberration', function (v, ms) { return [v * G(), ms]; });
   };
   // Sonothèque KwFX (vrais bruitages) : jamais bloquant, jamais d'erreur visible.
   Fx.prototype.son = function (nom, o) { if (this.sono) try { this.sono.jouer(nom, o); } catch (e) { this._err(e); } };
