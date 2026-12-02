@@ -22,7 +22,7 @@ export function jeuStudio(id: string, admin = false): JeuStudio | null {
 export const categoriesDe = (nom: string) => CATEGORIES_STUDIO.filter((c) => c.jeux.some((x) => x.replace("3d:", "") === nom));
 
 /** Les jeux mis en avant sur l'accueil. */
-export const VEDETTES_STUDIO = ["pete-petard-v3", "mariaz-la-vanille-v2", "koup-koup"]; // Nouvel an, M. Edmond Albius, Koup Koup 2 foi (demande du 1/12/2026)
+export const VEDETTES_STUDIO = ["fusion-pei", "koup-koup", "cascade-pei-v2"]; // Fusion Péi, Koup Koup 2 foi, Cascade Péi : jeux terminés (demande du 2/12/2026, remplace Nouvel an et M. Edmond Albius)
 
 /** Pour l'éditeur : tous les jeux du code (2D et 3D) qui ne sont dans aucune catégorie de Studio. */
 export function jeuxHorsCategories(): JeuStudio[] {
