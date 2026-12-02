@@ -35,7 +35,7 @@ export function creerAmelio(A) {
   const $ = id => doc.getElementById(id);
   const S = () => A.S();
   const reste = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'; };
-  const defauts = { grand: false, contraste: false, doux: false, calme: false, amb: true, conseils: true, confirme: false, grosGraines: false, resemer: false, ouvriers: true, maitre: false };
+  const defauts = { grand: false, contraste: false, doux: false, calme: false, amb: true, conseils: true, confirme: false, grosGraines: false, resemer: false, ouvriers: true, maitre: true };
   g.defauts = defauts;
   for (const k in defauts) if (R[k] === undefined) R[k] = defauts[k];
 
