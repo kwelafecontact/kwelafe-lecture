@@ -33,6 +33,7 @@
       if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
       // Gain global des effets (+50 % demandé par KWélafé le 2 décembre 2026). Appliqué ici, sur l'instance, sans modifier le moteur KwFX Next.
       this.gain = (opts.gain != null ? opts.gain : GAIN_EFFETS);
+      this.duree = (opts.duree != null ? opts.duree : DUREE_EFFETS); // allongement de la durée des effets (1 = durée d'origine)
       this._amplifier();
       // les bruitages enregistrés de la sonothèque KwFX mènent ; les sons synthétisés du moteur restent en fond, plus discrets
       try { this.nx.sons.regler(0.45); } catch (e2) {}
@@ -47,6 +48,9 @@
   };
   // Multiplie l'intensité et la taille de tous les effets, la force des secousses, zooms, arrêts sur image et aberrations.
   // Les options sont copiées : aucun objet de l'appelant n'est modifié. Un gain de 1 rend le comportement d'origine.
+  // Durée des effets x1,4 (2 décembre 2026, demande de KWélafé) : à chaque effet, l'échelle de temps du moteur descend à 1/1,4 (particules, séquences et corps
+  // durent donc 40 % plus longtemps) sans toucher au moteur KwFX Next. Un ralenti plus fort demandé par un effet est conservé.
+  var DUREE_EFFETS = 1.4;
   var GAIN_EFFETS = 2.25; // 1,5 x 1,5 : second palier +50 % demandé le 2 décembre 2026 (1,5 = palier précédent)
   Fx.prototype._amplifier = function () {
     var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
@@ -63,6 +67,19 @@
     // l'arrêt sur image est un gel volontaire : jamais amplifié, plafonné à 45 ms, et supprimé dès que la machine a du mal
     enrober('hitStop', function (ms) { return [self.delestage >= 2 || self.reduit ? 0 : Math.min(45, ms || 0)]; });
     enrober('aberration', function (v, ms) { return [v * G(), ms]; });
+    // allongement : après chaque effet, le moteur passe en léger ralenti (jamais si mouvement réduit, ni quand l'appareil peine)
+    var effet = nx.effet;
+    if (typeof effet === 'function') nx.effet = function () {
+      var r = effet.apply(nx, arguments);
+      try {
+        var d = self.duree == null ? 1 : self.duree;
+        if (d > 1 && !self.reduit && !(self.delestage >= 2)) {
+          var f = 1 / d, ms = 900, now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+          if (nx._tempsCible >= f && now + ms > (nx._ralentiFin || 0)) nx.ralenti(f, ms);
+        }
+      } catch (e) { self._err(e); }
+      return r;
+    };
   };
   // Sonothèque KwFX (vrais bruitages) : jamais bloquant, jamais d'erreur visible.
   Fx.prototype.son = function (nom, o) { if (this.sono) try { this.sono.jouer(nom, o); } catch (e) { this._err(e); } };
@@ -281,9 +298,9 @@
   };
   Fx.prototype._delester = function (lentes) {
     this.delestage++; var n = this.delestage;
-    if (n === 1) this.gain = Math.min(this.gain, 1.5);
-    else if (n === 2) this.gain = 1;
-    else { try { this.nx.regler({ qualite: 'LOW' }); } catch (e) { this._err(e); } this.gain = 1; }
+    if (n === 1) { this.gain = Math.min(this.gain, 1.5); this.duree = Math.min(this.duree, 1.2); }
+    else if (n === 2) { this.gain = 1; this.duree = 1; }
+    else { try { this.nx.regler({ qualite: 'LOW' }); } catch (e) { this._err(e); } this.gain = 1; this.duree = 1; }
     this.journal.push({ ty: 'delestage', cran: n, lentes: lentes, gain: this.gain });
     if (this.journal.length > 300) this.journal.shift();
   };
