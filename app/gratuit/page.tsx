@@ -15,6 +15,7 @@ import { sourceDessin } from "@/lib/coloriages";
 import { activiteSemaine, coloriageSemaine, ficheSemaine, quizDuJour, rangDuJour } from "@/lib/gratuit";
 import { extraitLivre } from "@/lib/decouverte";
 import { UNIVERS } from "@/lib/config";
+import { bandeauNoelVisible } from "@/lib/noel";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -147,6 +148,13 @@ export default async function PageGratuit() {
             <h2>Ce qui ne demande pas d'abonnement</h2>
           </div>
           <nav className="gr-ouvert" aria-label="Contenus ouverts à tous">
+            {bandeauNoelVisible() && (
+              <Link href="/noel" className="gr-ouvert-carte">
+                <span className="gr-ouvert-ico"><Ico n="lampion" t={26} /></span>
+                <b>Kalandriyé Kwélafé</b>
+                <small>Une case par jour jusqu'au 24 décembre</small>
+              </Link>
+            )}
             {OUVERT.map((o) => (
               <Link key={o.href + o.titre} href={o.href} className="gr-ouvert-carte">
                 <span className="gr-ouvert-ico"><Ico n={o.ico} t={26} /></span>

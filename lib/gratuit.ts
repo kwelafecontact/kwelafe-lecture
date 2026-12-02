@@ -65,7 +65,7 @@ export const ACTIVITES: Activite[] = [
     lien: { nom: "Les kaz créoles", href: "/decouvrir" } },
   { titre: "Une sirandane à table", ico: "question",
     texte: "Au repas, chacun pose une devinette. Celui qui trouve pose la suivante. On arrête quand plus personne ne trouve.",
-    lien: { nom: "La sirandane du jour", href: "/gratuit" } },
+    lien: { nom: "Le livre des sirandanes", href: "/livre/kosa-in-shoz-80-devinettes-de-la-reunion" } },
   { titre: "Écouter les oiseaux cinq minutes", ico: "oiseau",
     texte: "Asseyez-vous dehors et taisez-vous cinq minutes. Comptez combien d'oiseaux différents vous entendez.",
     lien: { nom: "Les animaux de l'île", href: "/enfants/apprendre" } },
@@ -105,25 +105,28 @@ function melangeStable<T>(liste: T[], graine: number): T[] {
   return a;
 }
 
-/** Les cinq questions offertes aujourd'hui, de cinq thèmes différents quand c'est possible. */
+// L'ordre des thèmes du mini-quiz. On commence par une devinette, on finit par la botanique :
+// la première question doit donner envie, pas faire peur.
+const THEMES_QUIZ = ["devinettes", "creole", "animaux", "tradition", "plantes"];
+
+/** Les cinq questions offertes aujourd'hui, une par thème, dans un ordre qui met en confiance. */
 export function quizDuJour(maintenant = Date.now(), combien = 5): QuestionJour[] {
   const { n } = reperes(maintenant);
   const ouvertes: QuestionLivre[] = BANQUE.filter((q) => q.public === "tous" && q.r.length >= 3);
   if (ouvertes.length === 0) return [];
-  const depart = ((n * 13) % ouvertes.length + ouvertes.length) % ouvertes.length;
+
   const prises: QuestionLivre[] = [];
-  const themes = new Set<string>();
-  // Premier tour : un seul thème chacun. Deuxième tour : on complète avec ce qui reste.
-  for (let tour = 0; tour < 2 && prises.length < combien; tour++) {
-    for (let k = 0; k < ouvertes.length && prises.length < combien; k++) {
-      const q = ouvertes[(depart + k) % ouvertes.length];
-      if (prises.includes(q)) continue;
-      if (tour === 0 && themes.has(q.theme)) continue;
-      prises.push(q);
-      themes.add(q.theme);
-    }
+  THEMES_QUIZ.forEach((theme, k) => {
+    const duTheme = ouvertes.filter((q) => q.theme === theme);
+    if (duTheme.length > 0) prises.push(duTheme[(((n + k * 7) % duTheme.length) + duTheme.length) % duTheme.length]);
+  });
+  // S'il manque un thème dans la banque, on complète avec ce qui reste.
+  for (let k = 0; k < ouvertes.length && prises.length < combien; k++) {
+    const q = ouvertes[(((n * 13 + k) % ouvertes.length) + ouvertes.length) % ouvertes.length];
+    if (!prises.includes(q)) prises.push(q);
   }
-  return prises.map((q, i) => {
+
+  return prises.slice(0, combien).map((q, i) => {
     const bonne = q.r[0];
     const choix = melangeStable(q.r.slice(0, 4), n + i * 31);
     return { q: q.q, choix, ok: choix.indexOf(bonne), info: q.info, source: q.source, theme: q.theme };
