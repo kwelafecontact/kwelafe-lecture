@@ -20,36 +20,44 @@
   function clair(c, k) { return [c[0] * k, c[1] * k, c[2] * k]; }
 
   /* ------------------------------------------------------------ le constructeur de maillage */
-  function Maille(T) { this.T = T; this.p = []; this.c = []; this.i = []; }
-  Maille.prototype.v = function (x, y, z, c) { var n = this.p.length / 3; this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]); return n; };
+  function Maille(T) { this.T = T; this.p = []; this.c = []; this.i = []; this.uv = []; }
+  Maille.prototype.v = function (x, y, z, c, u, w) { var n = this.p.length / 3; this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]); this.uv.push(u == null ? 0.5 : u, w == null ? 0.02 : w); return n; };
   Maille.prototype.quad = function (a, b, c, d) { this.i.push(a, b, c, a, c, d); };
   Maille.prototype.geo = function () {
     var T = this.T, g = new T.BufferGeometry(), n = this.p.length / 3;
-    g.setAttribute('position', new T.BufferAttribute(Float32Array.from(this.p), 3)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(this.c), 3));
+    g.setAttribute('position', new T.BufferAttribute(Float32Array.from(this.p), 3)); g.setAttribute('color', new T.BufferAttribute(Float32Array.from(this.c), 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(this.uv), 2));
     g.setIndex(new T.BufferAttribute(n > 65535 ? Uint32Array.from(this.i) : Uint16Array.from(this.i), 1)); g.computeVertexNormals(); return g;
   };
+  /* hasard stable tiré d'une position : chaque feuille a sa propre teinte, comme dans la nature */
+  function hs(a, b, c) { var h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return h - Math.floor(h); }
   /* une feuille : colonne vertébrale qui se courbe (droop), largeur qui suit le profil, pli au milieu */
   Maille.prototype.lame = function (o) {
-    var seg = o.seg || 6, hx = Math.cos(o.az), hz = Math.sin(o.az), rx = -hz, rz = hx, fold = o.fold == null ? 0.18 : o.fold, tw = o.twist || 0;
-    var x = o.x, y = o.y, z = o.z, rows = [], step = o.len / seg;
+    var seg = o.seg || 6, hx = Math.cos(o.az), hz = Math.sin(o.az), rx = -hz, rz = hx, fold = o.fold == null ? 0.18 : o.fold, tw = o.twist || 0, ruf = o.ruf == null ? 0.06 : o.ruf, nerv = o.nerv || 0, jit = o.jit == null ? 0.12 : o.jit;
+    var h1 = hs(o.x, o.y, o.z + o.az), h2 = hs(o.z, o.az, o.y), kj = 1 + jit * (h1 - 0.5) * 2, tj = [1 + jit * 0.5 * (h2 - 0.5), kj, 1 - jit * 0.5 * (h2 - 0.5)];
+    var S = [-1, -0.5, 0, 0.5, 1], x = o.x, y = o.y, z = o.z, rows = [], step = o.len / seg;
     for (var i = 0; i <= seg; i++) {
       var t = i / seg, pitch = o.pitch - (o.droop || 0) * t * t;
       if (i > 0) { var dh = Math.cos(pitch) * step; x += hx * dh; z += hz * dh; y += Math.sin(pitch) * step; }
       var wt = o.ovale ? o.w * (Math.sin(PI * Math.pow(t, 0.7)) * 0.5 + 0.03) : o.w * Math.pow(1 - t, 0.85) * (0.35 + 0.65 * Math.min(1, t * 6)) * 0.5 + 0.0015;
-      var ca = Math.cos(tw * t), sa = Math.sin(tw * t), col = mix(o.c0, o.c1, t), lx = rx * ca, ly = sa, lz = rz * ca;
-      rows.push([this.v(x - lx * wt, y - ly * wt, z - lz * wt, clair(col, 0.92)), this.v(x + 0.0, y + fold * wt, z + 0.0, clair(col, 1.1)), this.v(x + lx * wt, y + ly * wt, z + lz * wt, clair(col, 0.92))]);
+      var ca = Math.cos(tw * t), sa = Math.sin(tw * t), lx = rx * ca, ly = sa, lz = rz * ca, base = mix(o.c0, o.c1, t), row = [];
+      for (var k = 0; k < 5; k++) {
+        var s0 = S[k], as = Math.abs(s0), cur = fold * wt * (1 - as), vag = ruf * wt * Math.sin(t * 9 + s0 * 2 + o.az * 3) * as, sh = 0.84 + 0.26 * (1 - as * as) + 0.06 * t;
+        var col = [base[0] * sh * tj[0], base[1] * sh * tj[1], base[2] * sh * tj[2]];
+        row.push(this.v(x + lx * wt * s0, y + ly * wt * s0 + cur + vag, z + lz * wt * s0, col, (nerv + (s0 + 1) / 2 * 0.96 + 0.02) / 3, 0.06 + 0.9 * t));
+      }
+      rows.push(row);
     }
-    for (var j = 0; j < seg; j++) { var a = rows[j], b = rows[j + 1]; this.quad(a[0], a[1], b[1], b[0]); this.quad(a[1], a[2], b[2], b[1]); }
+    for (var j = 0; j < seg; j++) for (var k2 = 0; k2 < 4; k2++) { var a = rows[j], b = rows[j + 1]; this.quad(a[k2], a[k2 + 1], b[k2 + 1], b[k2]); }
   };
   /* un tube (tige, tronc) le long d'une suite de points */
-  Maille.prototype.tube = function (pts, r0, r1, sides, c0, c1, anneaux) {
+  Maille.prototype.tube = function (pts, r0, r1, sides, c0, c1, anneaux, evase) {
     sides = sides || 7; var rings = [], n = pts.length;
     for (var i = 0; i < n; i++) {
       var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2], tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
       var ux = Math.abs(ty) < 0.9 ? 0 : 1, uy = Math.abs(ty) < 0.9 ? 1 : 0, sx = uy * tz - 0 * ty, sy = 0 * tx - ux * tz, sz = ux * ty - uy * tx, sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
-      var qx = ty * sz - tz * sy, qy = tz * sx - tx * sz, qz = tx * sy - ty * sx, t = i / (n - 1), r = r0 + (r1 - r0) * t, col = mix(c0, c1, t);
+      var qx = ty * sz - tz * sy, qy = tz * sx - tx * sz, qz = tx * sy - ty * sx, t = i / (n - 1), r = r0 + (r1 - r0) * t + (evase || 0) * Math.pow(1 - t, 4), col = mix(c0, c1, t);
       if (anneaux) col = clair(col, 0.82 + 0.28 * (0.5 + 0.5 * Math.sin(t * anneaux * PI * 2)));
-      var ring = []; for (var k = 0; k < sides; k++) { var an = k / sides * PI * 2, ca = Math.cos(an), sa = Math.sin(an); ring.push(this.v(pts[i][0] + (sx * ca + qx * sa) * r, pts[i][1] + (sy * ca + qy * sa) * r, pts[i][2] + (sz * ca + qz * sa) * r, clair(col, 0.86 + 0.2 * ca))); }
+      var ring = []; for (var k = 0; k < sides; k++) { var an = k / sides * PI * 2, ca = Math.cos(an), sa = Math.sin(an); var ec = 0.8 + 0.4 * fbm3(k * 3.1, pts[i][1] * 14, pts[i][0] * 5 + 7, 5, 2), rr = r * (1 + (evase ? 0.06 * (ec - 1) : 0)); ring.push(this.v(pts[i][0] + (sx * ca + qx * sa) * rr, pts[i][1] + (sy * ca + qy * sa) * rr, pts[i][2] + (sz * ca + qz * sa) * rr, clair(col, (0.84 + 0.2 * ca) * ec))); }
       rings.push(ring);
     }
     for (var i2 = 0; i2 < n - 1; i2++) for (var k2 = 0; k2 < sides; k2++) { var k3 = (k2 + 1) % sides; this.quad(rings[i2][k2], rings[i2][k3], rings[i2 + 1][k3], rings[i2 + 1][k2]); }
@@ -63,7 +71,7 @@
       for (var b = 0; b <= lon; b++) {
         var ph = (b % lon) / lon * PI * 2, nx = Math.sin(th) * Math.cos(ph), ny = Math.cos(th), nz = Math.sin(th) * Math.sin(ph);
         var no = 1 + (amp ? amp * (fbm3(nx * fr + cx * 3 + 40, ny * fr + cy * 3 + 40, nz * fr + cz * 3 + 40, s, 3) - 0.5) * 2 : 0);
-        var col = mix(c0, c1, 0.5 + 0.55 * ny + (no - 1) * 1.6 + (o.eclat || 0) * nx * 0.2); if (o.col) col = o.col(nx, ny, nz, col, a, b);
+        var col = mix(c0, c1, 0.5 + 0.55 * ny + (no - 1) * 1.6 + (o.eclat || 0) * nx * 0.2), vj = 1 + 0.16 * (fbm3(nx * 4 + cx * 9, ny * 4 + cy * 9, nz * 4 + cz * 9, s + 99, 2) - 0.5); col = [col[0] * vj, col[1] * vj, col[2] * (2 - vj)]; if (o.col) col = o.col(nx, ny, nz, col, a, b);
         row.push(this.v(cx + nx * rx * no, cy + ny * ry * no, cz + nz * rz * no, col));
       }
       rows.push(row);
@@ -90,12 +98,12 @@
     vanilie:   { famille: 'liane', sous: 'vanilie' },
     kristofin: { famille: 'liane', sous: 'kristofin' },
     pwav:      { famille: 'liane', sous: 'pwav' },
-    kafecerize:{ famille: 'arbuste', forme: 'ovale', h: 0.9, tronc: '#6a4a30', f0: '#2f7a34', f1: '#62b04a', fruit: '#d8242c', nfruit: 22, rfruit: 0.028 },
-    mizkad:    { famille: 'arbuste', forme: 'ovale', h: 1.0, tronc: '#6a4a2e', f0: '#2a6e30', f1: '#58a846', fruit: '#e8a43a', nfruit: 6, rfruit: 0.06 },
-    jirof:     { famille: 'arbuste', forme: 'pyramide', h: 1.0, tronc: '#6e4e34', f0: '#2a7436', f1: '#5eac4e', fruit: '#c4343a', nfruit: 26, rfruit: 0.024 },
+    kafecerize:{ famille: 'arbuste', forme: 'ovale', h: 0.9, tronc: '#6a4a30', f0: '#2f7a34', f1: '#62b04a', fruit: '#d8242c', nfruit: 36, rfruit: 0.034 },
+    mizkad:    { famille: 'arbuste', forme: 'ovale', h: 1.0, tronc: '#6a4a2e', f0: '#2a6e30', f1: '#58a846', fruit: '#e8a43a', nfruit: 9, rfruit: 0.07 },
+    jirof:     { famille: 'arbuste', forme: 'pyramide', h: 1.0, tronc: '#6e4e34', f0: '#2a7436', f1: '#5eac4e', fruit: '#c4343a', nfruit: 34, rfruit: 0.03 },
     kanel:     { famille: 'arbuste', forme: 'ovale', h: 0.95, tronc: '#8a5a38', f0: '#3a8038', f1: '#78b850', fruit: '#8a4a6a', nfruit: 5, rfruit: 0.028 },
     ylang:     { famille: 'arbuste', forme: 'retombant', h: 1.0, tronc: '#7a5a3a', f0: '#3a8a3e', f1: '#74c050', fruit: '#f2dc3a', nfruit: 14, rfruit: 0.03 },
-    baierose:  { famille: 'arbuste', forme: 'ovale', h: 0.9, tronc: '#7a5232', f0: '#3a8a3c', f1: '#78c050', fruit: '#e8506e', nfruit: 28, rfruit: 0.024 },
+    baierose:  { famille: 'arbuste', forme: 'ovale', h: 0.9, tronc: '#7a5232', f0: '#3a8a3c', f1: '#78c050', fruit: '#e8506e', nfruit: 38, rfruit: 0.03 },
     letchi:    { famille: 'letchi' }
   };
   var HAUTEURS = [0.16, 0.34, 0.6, 0.85, 1];   /* stade -1 (pousse), 0, 1, 2, 3 (mûr) */
@@ -110,7 +118,7 @@
       for (var i = 0; i <= 6; i++) pts.push([ox + 0.02 * Math.sin(i * 0.9 + k), h * i / 6, oz]);
       M.tube(pts, P.r, P.r * 0.55, 7, t0, t1, P.noeuds ? 6 : 0);
       var nf = Math.max(3, Math.round(P.nf * (0.4 + 0.6 * H)));
-      for (var j = 0; j < nf; j++) { var t = 0.2 + 0.72 * j / Math.max(1, nf - 1); M.lame({ x: ox, y: h * t, z: oz, az: j * 2.4 + k * 1.1, pitch: 1.0 - 0.35 * t, len: P.lf * (0.55 + 0.45 * H) * (1 - 0.25 * t), w: P.wf, droop: 1.1 + 0.5 * t, c0: f0, c1: f1, seg: 6, fold: 0.22 }); }
+      for (var j = 0; j < nf; j++) { var t = 0.2 + 0.72 * j / Math.max(1, nf - 1); M.lame({ x: ox, y: h * t, z: oz, az: j * 2.4 + k * 1.1, pitch: 1.0 - 0.35 * t, len: P.lf * (0.55 + 0.45 * H) * (1 - 0.25 * t), w: P.wf, droop: 1.1 + 0.5 * t, c0: f0, c1: f1, seg: 6, fold: 0.3, ruf: 0.22, nerv: 1 }); }
       if (st >= 3 && P.epi) {
         var az = k * 1.7 + 0.6, ex = ox + Math.cos(az) * 0.075, ez = oz + Math.sin(az) * 0.075, ey = h * 0.52;
         M.blob(ex, ey, ez, 0.05, 0.15, 0.05, { amp: 0.04, c0: C('#d89a1c'), c1: C('#ffe46a'), lat: 8, lon: 10, col: function (nx, ny, nz, c, a, b) { return ((a + b) % 2) ? clair(c, 0.9) : c; } });
@@ -122,7 +130,7 @@
   };
   FAM.touffe = function (M, P, R, st, H) {
     var nb = Math.max(5, Math.round(P.nb * (0.3 + 0.7 * H))), f0 = C(P.f0), f1 = C(P.f1);
-    for (var i = 0; i < nb; i++) M.lame({ x: R.a(-0.04, 0.04), y: 0, z: R.a(-0.04, 0.04), az: i * 2.4 + R.a(-0.3, 0.3), pitch: R.a(P.large ? 0.9 : 1.1, 1.45), len: P.lf * H * R.a(0.7, 1.1) + 0.06, w: P.wf, droop: R.a(0.3, P.large ? 0.9 : 1.2), c0: f0, c1: f1, seg: 6, ovale: !!P.large, fold: 0.2 });
+    for (var i = 0; i < nb; i++) M.lame({ x: R.a(-0.04, 0.04), y: 0, z: R.a(-0.04, 0.04), az: i * 2.4 + R.a(-0.3, 0.3), pitch: R.a(P.large ? 0.9 : 1.1, 1.45), len: P.lf * H * R.a(0.7, 1.1) + 0.06, w: P.wf, droop: R.a(0.3, P.large ? 0.9 : 1.2), c0: f0, c1: f1, seg: 6, ovale: !!P.large, fold: 0.25, nerv: P.large ? 0 : 1, ruf: 0.1 });
     if (st >= 3 && P.fleur) for (var k = 0; k < 7; k++) {
       var az = k * 2.4, d = R.a(0.06, 0.2), fy = 0.5 * H + R.a(0, 0.14), fx = Math.cos(az) * d, fz = Math.sin(az) * d;
       M.tube([[fx * 0.3, 0.1, fz * 0.3], [fx * 0.7, fy * 0.6, fz * 0.7], [fx, fy, fz]], 0.007, 0.005, 4, C('#4a8a3a'), C('#6aaa4a'));
@@ -131,7 +139,7 @@
   };
   FAM.rosette = function (M, P, R, st, H) {
     var nf = Math.max(8, Math.round(22 * (0.4 + 0.6 * H))), f0 = C('#4f8a50'), f1 = C('#a8c878');
-    for (var i = 0; i < nf; i++) { var u = i / nf; M.lame({ x: 0, y: 0.04 + 0.1 * u, z: 0, az: i * 2.4, pitch: 1.25 - 0.85 * (1 - u * 0.5) * (0.6 + 0.4 * (i % 3) / 2), len: (0.36 + 0.2 * u) * (0.5 + 0.5 * H), w: 0.1, droop: 0.55, c0: f0, c1: f1, seg: 6, fold: 0.3 }); }
+    for (var i = 0; i < nf; i++) { var u = i / nf; M.lame({ x: 0, y: 0.04 + 0.1 * u, z: 0, az: i * 2.4, pitch: 1.25 - 0.85 * (1 - u * 0.5) * (0.6 + 0.4 * (i % 3) / 2), len: (0.36 + 0.2 * u) * (0.5 + 0.5 * H), w: 0.1, droop: 0.55, c0: f0, c1: f1, seg: 6, fold: 0.5, nerv: 1, ruf: 0.04 }); }
     if (st >= 3) {
       M.blob(0, 0.26, 0, 0.15, 0.23, 0.15, { amp: 0.04, lat: 10, lon: 14, c0: C('#c8841c'), c1: C('#f6c43a'), col: function (nx, ny, nz, c, a, b) { var d = ((a + (b >> 1)) % 2) ? 0.82 : 1.05; return clair(c, d); } });
       for (var k = 0; k < 9; k++) M.lame({ x: 0, y: 0.46, z: 0, az: k * 0.7, pitch: 1.1 + (k % 3) * 0.15, len: 0.2, w: 0.06, droop: 0.4, c0: C('#4f8a50'), c1: C('#9ac870'), seg: 4 });
@@ -186,7 +194,7 @@
     M.tube(pts, 0.011, 0.008, 4, C('#5a8a34'), C('#78a844'));
     var nl = Math.max(4, Math.round(12 * (0.4 + 0.6 * H)));
     for (var j = 0; j < nl; j++) { var p = pts[Math.min(nt, 1 + Math.round(j / nl * (nt - 1)))], az = j * 2.4;
-      if (s === 'vanilie') M.lame({ x: p[0], y: p[1], z: p[2], az: az, pitch: 0.55, len: 0.3, w: 0.13, droop: 0.6, c0: C('#3a8a3c'), c1: C('#7cc458'), seg: 5, ovale: true, fold: 0.3 });
+      if (s === 'vanilie') M.lame({ x: p[0], y: p[1], z: p[2], az: az, pitch: 0.55, len: 0.3, w: 0.13, droop: 0.6, c0: C('#3a8a3c'), c1: C('#7cc458'), seg: 5, ovale: true, fold: 0.4, nerv: 1 });
       else if (s === 'kristofin') M.lame({ x: p[0], y: p[1], z: p[2], az: az, pitch: 0.5, len: 0.26, w: 0.27, droop: 0.5, c0: C('#4a9a42'), c1: C('#88cc5e'), seg: 5, ovale: true, fold: 0.2 });
       else M.lame({ x: p[0], y: p[1], z: p[2], az: az, pitch: 0.6, len: 0.2, w: 0.1, droop: 0.5, c0: C('#1f6a30'), c1: C('#4a9a48'), seg: 4, ovale: true }); }
     if (st >= 3) for (var k = 0; k < 4; k++) { var pk = pts[3 + k * 2], ak = k * 1.9;
@@ -196,25 +204,28 @@
   };
   /* un feuillage : couronne de masses arrondies + feuilles brillantes en surface + fruits ou fleurs */
   function couronne(M, R, cx, cy, cz, rx, ry, rz, f0, f1, n, seed, nfeuilles, graine) {
-    var b0 = clair(f0, 0.9);
-    for (var i = 0; i < n; i++) { var a = i * 2.4 + seed, d = i === 0 ? 0 : 0.5 + 0.2 * R.u(), hy = i === 0 ? 0.12 : R.a(-0.3, 0.35); M.blob(cx + Math.cos(a) * rx * d, cy + hy * ry, cz + Math.sin(a) * rz * d, rx * R.a(0.55, 0.78), ry * R.a(0.6, 0.82), rz * R.a(0.55, 0.78), { amp: 0.14, freq: 2.6, seed: seed + i, c0: b0, c1: f1, lat: 9, lon: 13 }); }
-    for (var k = 0; k < (nfeuilles || 0); k++) { var u = R.a(0, PI * 2), v = R.a(0.1, 1.3), nx = Math.cos(u) * Math.sin(v), ny = Math.cos(v) * 0.9 + 0.2, nz = Math.sin(u) * Math.sin(v);
-      M.lame({ x: cx + nx * rx * 0.85, y: cy + ny * ry * 0.7, z: cz + nz * rz * 0.85, az: u, pitch: 0.35 + 0.5 * (ny > 0 ? 1 : 0), len: 0.13, w: 0.07, droop: 0.4, c0: f0, c1: clair(f1, 1.15), seg: 3, ovale: true }); }
+    var b0 = clair(f0, 0.62), b1 = clair(f1, 0.78);   /* la masse intérieure est à l'ombre : les feuilles du dessus la couvrent */
+    for (var i = 0; i < n; i++) { var a = i * 2.4 + seed, d = i === 0 ? 0 : 0.45 + 0.2 * R.u(), hy = i === 0 ? 0.1 : R.a(-0.3, 0.3); M.blob(cx + Math.cos(a) * rx * d, cy + hy * ry, cz + Math.sin(a) * rz * d, rx * R.a(0.45, 0.62), ry * R.a(0.5, 0.66), rz * R.a(0.45, 0.62), { amp: 0.16, freq: 2.8, seed: seed + i, c0: b0, c1: b1, lat: 8, lon: 12 }); }
+    feuillage(M, R, cx, cy, cz, rx, ry, rz, f0, f1, nfeuilles || 0);
   }
-  function surFace(R, cx, cy, cz, rx, ry, rz) { var u = R.a(0, PI * 2), v = R.a(0.35, 1.5); return [cx + Math.cos(u) * Math.sin(v) * rx * 0.88, cy + Math.cos(v) * ry * 0.85 - ry * 0.05, cz + Math.sin(u) * Math.sin(v) * rz * 0.88]; }
+  function feuillage(M, R, cx, cy, cz, rx, ry, rz, f0, f1, n) {
+    for (var k = 0; k < n; k++) { var u = R.a(0, PI * 2), v = R.a(0.05, 1.5), nx = Math.cos(u) * Math.sin(v), ny = Math.cos(v) * 0.9 + 0.1, nz = Math.sin(u) * Math.sin(v), L = R.a(0.13, 0.23), ra = R.a(0.8, 1.02);
+      M.lame({ x: cx + nx * rx * ra, y: cy + ny * ry * ra * 0.9, z: cz + nz * rz * ra, az: u + R.a(-0.6, 0.6), pitch: 0.5 * Math.cos(v) + R.a(-0.2, 0.35), len: L, w: L * 0.5, droop: R.a(0.3, 1.0), c0: clair(f0, 0.9), c1: clair(f1, R.a(0.95, 1.25)), seg: 3, ovale: true, fold: 0.3, ruf: 0.05, nerv: 0 }); }
+  }
+  function surFace(R, cx, cy, cz, rx, ry, rz, k) { k = k || 1.0; var u = R.a(0, PI * 2), v = R.a(0.35, 1.5); return [cx + Math.cos(u) * Math.sin(v) * rx * 0.9 * k, cy + Math.cos(v) * ry * 0.85 * k - ry * 0.05, cz + Math.sin(u) * Math.sin(v) * rz * 0.9 * k]; }
   FAM.arbuste = function (M, P, R, st, H) {
-    var h = H * P.h, f0 = C(P.f0), f1 = C(P.f1), tr = C(P.tronc), cy = h * 0.62, rx = 0.3 * (0.45 + 0.55 * H), ry = h * 0.3, nf = Math.round(26 * (0.4 + 0.6 * H));
+    var h = H * P.h, f0 = C(P.f0), f1 = C(P.f1), tr = C(P.tronc), cy = h * 0.62, rx = 0.3 * (0.45 + 0.55 * H), ry = h * 0.3, nf = Math.round(230 * (0.4 + 0.6 * H));
     var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.015 * Math.sin(i), h * 0.55 * i / 4, 0]); M.tube(pts, 0.04 * (0.5 + H * 0.5), 0.028, 6, clair(tr, 0.8), tr);
-    if (P.forme === 'pyramide') { for (var t = 0; t < 4; t++) { var f = t / 3; M.blob(0, h * (0.3 + 0.2 * t), 0, rx * (1 - 0.55 * f) * 1.15, ry * 0.62, rx * (1 - 0.55 * f) * 1.15, { amp: 0.12, seed: 5 + t, c0: clair(f0, 0.9), c1: f1, lat: 8, lon: 12 }); } }
+    if (P.forme === 'pyramide') { for (var t = 0; t < 4; t++) { var f = t / 3; M.blob(0, h * (0.3 + 0.2 * t), 0, rx * (1 - 0.55 * f) * 1.15, ry * 0.62, rx * (1 - 0.55 * f) * 1.15, { amp: 0.12, seed: 5 + t, c0: clair(f0, 0.62), c1: clair(f1, 0.78), lat: 8, lon: 12 }); feuillage(M, R, 0, h * (0.3 + 0.2 * t), 0, rx * (1 - 0.55 * f) * 1.1, ry * 0.6, rx * (1 - 0.55 * f) * 1.1, f0, f1, 70); } }
     else couronne(M, R, 0, cy, 0, rx, ry, rx, f0, f1, Math.max(3, Math.round(6 * (0.5 + 0.5 * H))), 3, nf, 0);
     if (P.forme === 'retombant') for (var k = 0; k < 10; k++) { var a = k * 2.4; M.lame({ x: Math.cos(a) * rx * 0.6, y: cy, z: Math.sin(a) * rx * 0.6, az: a, pitch: 0.2, len: 0.3, w: 0.07, droop: 1.9, c0: f0, c1: f1, seg: 5, ovale: true }); }
-    if (st >= 3) for (var j = 0; j < P.nfruit; j++) { var p = surFace(R, 0, P.forme === 'pyramide' ? h * 0.5 : cy, 0, P.forme === 'pyramide' ? rx * 0.8 : rx, P.forme === 'pyramide' ? h * 0.35 : ry, P.forme === 'pyramide' ? rx * 0.8 : rx); M.blob(p[0], p[1], p[2], P.rfruit, P.rfruit * 1.1, P.rfruit, { amp: 0.04, lat: 6, lon: 8, c0: clair(C(P.fruit), 0.75), c1: clair(C(P.fruit), 1.15) }); }
+    if (st >= 3) for (var j = 0; j < P.nfruit; j++) { var p = surFace(R, 0, P.forme === 'pyramide' ? h * 0.5 : cy, 0, P.forme === 'pyramide' ? rx * 0.8 : rx, P.forme === 'pyramide' ? h * 0.35 : ry, P.forme === 'pyramide' ? rx * 0.8 : rx, 1.12); M.blob(p[0], p[1], p[2], P.rfruit, P.rfruit * 1.1, P.rfruit, { amp: 0.04, lat: 6, lon: 8, c0: clair(C(P.fruit), 0.75), c1: clair(C(P.fruit), 1.15) }); }
   };
   FAM.letchi = function (M, P, R, st, H) {
     var h = 0.7 * H, f0 = C('#2a6a2e'), f1 = C('#5cb040'), pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i * 1.5), h * 0.55 * i / 4, 0]);
     M.tube(pts, 0.06 * (0.5 + H * 0.5), 0.04, 7, C('#6a4a2c'), C('#8a6034'));
     var rx = 0.4 * (0.45 + 0.55 * H), ry = 0.32 * (0.5 + 0.5 * H), cy = h * 0.88;
-    couronne(M, R, 0, cy, 0, rx, ry, rx, f0, f1, Math.max(3, Math.round(6 * (0.5 + 0.5 * H))), 11, Math.round(34 * (0.4 + 0.6 * H)), 0);
+    couronne(M, R, 0, cy, 0, rx, ry, rx, f0, f1, Math.max(3, Math.round(6 * (0.5 + 0.5 * H))), 11, Math.round(300 * (0.4 + 0.6 * H)), 0);
     if (st >= 3) for (var g = 0; g < 7; g++) { var c = surFace(R, 0, cy, 0, rx, ry, rx), rr = 0.034; M.tube([[c[0], c[1] + 0.04, c[2]], [c[0], c[1] + 0.02, c[2]]], 0.004, 0.004, 3, C('#6a8a3a'), C('#6a8a3a'));
       M.blob(c[0], c[1] - 0.01, c[2], rr, rr, rr, { amp: 0.05, lat: 7, lon: 9, c0: C('#b01824'), c1: C('#f2505a'), col: function (nx, ny, nz, c2, a, b) { return ((a + b) % 2) ? clair(c2, 0.9) : c2; } }); }
   };
@@ -227,23 +238,31 @@
   var ARBRES = {
     cocotier: 1.18, manguier: 0.98, bananier: 0.84, filao: 1.0, buisson: 0.36, tamarin: 1.5, couleur: 1.18, eucalyptus: 1.04, pousse: 0.26, souche: 0.18
   };
+  /* une palme : nervure centrale courbe et deux rangées de folioles qui pendent */
+  function palme(M, o) {
+    var n = o.n || 16, hx = Math.cos(o.az), hz = Math.sin(o.az), x = o.x, y = o.y, z = o.z, step = o.len / n, pts = [[x, y, z]], rx = -hz, rz = hx;
+    for (var i = 1; i <= n; i++) { var t = i / n, pitch = o.pitch - o.droop * t * t, dh = Math.cos(pitch) * step; x += hx * dh; z += hz * dh; y += Math.sin(pitch) * step; pts.push([x, y, z]); }
+    M.tube(pts, 0.011, 0.004, 4, C('#6a7a3a'), C('#8aa24a'));
+    for (var k = 2; k <= n; k++) { var u = k / n, L = o.fol * Math.pow(Math.sin(PI * (0.08 + 0.9 * u)), 0.7), p = pts[k - 1];
+      for (var sd = -1; sd <= 1; sd += 2) M.lame({ x: p[0], y: p[1], z: p[2], az: o.az + sd * (1.25 - 0.5 * u), pitch: -0.15 - 0.3 * u, len: L, w: 0.034, droop: 1.0 + 0.5 * u, c0: o.c0, c1: o.c1, seg: 3, nerv: 1, fold: 0.5, ruf: 0, jit: 0.1 }); }
+  }
   var ARB = {};
   ARB.cocotier = function (M, R) {
-    var pts = []; for (var i = 0; i <= 10; i++) { var t = i / 10; pts.push([-0.05 * (1 - t) * (1 - t) + 2 * 0.12 * (1 - t) * t + 0.04 * t * t, 1.15 * t, 0.0]); }
-    M.tube(pts, 0.058, 0.034, 8, C('#8a7050'), C('#b8966a'), 14);
-    var top = pts[10];
-    for (var f = 0; f < 10; f++) { var az = f * 2.4 + 0.3, up = f % 3; M.lame({ x: top[0], y: top[1], z: top[2], az: az, pitch: 0.75 - up * 0.22, len: 0.62, w: 0.15, droop: 1.55 + up * 0.2, c0: C('#2f7a34'), c1: C('#62b44c'), seg: 8, fold: 0.35, twist: 0.5 }); }
-    for (var c = 0; c < 3; c++) M.blob(top[0] + (c - 1) * 0.04, top[1] - 0.05, top[2] + 0.03 * (c % 2), 0.045, 0.045, 0.045, { amp: 0.04, lat: 6, lon: 8, c0: C('#5a3a20'), c1: C('#9a6a3a') });
+    var pts = []; for (var i = 0; i <= 12; i++) { var t = i / 12; pts.push([-0.05 * (1 - t) * (1 - t) + 2 * 0.12 * (1 - t) * t + 0.04 * t * t, 1.15 * t, 0.0]); }
+    M.tube(pts, 0.05, 0.03, 9, C('#8a7456'), C('#b09a76'), 22, 0.035);
+    var top = pts[12];
+    for (var f = 0; f < 11; f++) { var az = f * 2.4 + 0.3, up = f % 3; palme(M, { x: top[0], y: top[1] + 0.01, z: top[2], az: az, pitch: 0.95 - up * 0.3, len: 0.62 + 0.08 * (f % 2), droop: 1.7 + up * 0.25, fol: 0.2, n: 15, c0: C('#2c7432'), c1: C('#6cb048') }); }
+    for (var c = 0; c < 4; c++) M.blob(top[0] + (c - 1.5) * 0.035, top[1] - 0.04, top[2] + 0.03 * (c % 2), 0.045, 0.05, 0.045, { amp: 0.04, lat: 7, lon: 9, c0: C('#4a7a2a'), c1: C('#8ab04a') });
   };
   ARB.manguier = function (M, R) {
-    var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i * 1.3), 0.34 * i / 4, 0]); M.tube(pts, 0.065, 0.045, 8, C('#6a4a2c'), C('#8a6034'));
-    couronne(M, R, 0, 0.64, 0, 0.5, 0.37, 0.5, C('#256a2c'), C('#58a83e'), 7, 21, 46, 0);
+    var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i * 1.3), 0.34 * i / 4, 0]); M.tube(pts, 0.06, 0.042, 9, C('#5e4a38'), C('#7a6244'), 0, 0.03);
+    couronne(M, R, 0, 0.64, 0, 0.5, 0.37, 0.5, C('#256a2c'), C('#58a83e'), 7, 21, 420, 0);
     for (var k = 0; k < 6; k++) { var p = surFace(R, 0, 0.64, 0, 0.5, 0.37, 0.5); M.blob(p[0], p[1] - 0.04, p[2], 0.05, 0.062, 0.05, { amp: 0.03, lat: 7, lon: 9, c0: C('#e07a1c'), c1: C('#f8c04a') }); }
   };
   ARB.bananier = function (M, R) {
     var pts = []; for (var i = 0; i <= 5; i++) pts.push([-0.06 * (i / 5) + 0.02, 0.84 * i / 5, 0]); M.tube(pts, 0.075, 0.05, 8, C('#98ae58'), C('#bccf74'));
     var top = pts[5];
-    for (var f = 0; f < 7; f++) M.lame({ x: top[0], y: top[1], z: top[2], az: f * 2.4 + 0.2, pitch: 1.0 - (f % 3) * 0.3, len: 0.68, w: 0.34, droop: 1.3 + (f % 2) * 0.3, c0: C('#3a8a38'), c1: C('#78c452'), seg: 8, ovale: true, fold: 0.3 });
+    for (var f = 0; f < 7; f++) M.lame({ x: top[0], y: top[1], z: top[2], az: f * 2.4 + 0.2, pitch: 1.0 - (f % 3) * 0.3, len: 0.68, w: 0.34, droop: 1.3 + (f % 2) * 0.3, c0: C('#3a8a38'), c1: C('#78c452'), seg: 8, ovale: true, fold: 0.35, nerv: 2, ruf: 0.12 });
     M.tube([[top[0], top[1] - 0.04, top[2]], [top[0] + 0.14, top[1] - 0.08, 0.04], [top[0] + 0.2, top[1] - 0.24, 0.05]], 0.012, 0.01, 5, C('#7a5a30'), C('#7a5a30'));
     for (var r = 0; r < 3; r++) for (var k = 0; k < 4 - r; k++) M.blob(top[0] + 0.16 + k * 0.032 - r * 0.012, top[1] - 0.14 + r * -0.05, 0.05 + k * 0.004, 0.026, 0.07, 0.026, { amp: 0.03, lat: 6, lon: 7, c0: C('#d8a81c'), c1: C('#ffe05a') });
     M.blob(top[0] + 0.22, top[1] - 0.3, 0.05, 0.04, 0.06, 0.04, { amp: 0.03, c0: C('#7a2a4a'), c1: C('#b8506e') });
@@ -251,10 +270,10 @@
   ARB.filao = function (M, R) {
     var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i), 0.5 * i / 4, 0]); M.tube(pts, 0.045, 0.028, 6, C('#7a5a38'), C('#9a7a50'));
     for (var t = 0; t < 5; t++) { var w = 0.3 - t * 0.045, y = 0.52 + t * 0.16; M.blob(0, y, 0, w, 0.07, w, { amp: 0.1, seed: 40 + t, c0: C('#3a7a42'), c1: C('#6aaa5a'), lat: 6, lon: 12 });
-      for (var k = 0; k < 14; k++) { var a = k / 14 * PI * 2 + t; M.lame({ x: Math.cos(a) * w * 0.8, y: y, z: Math.sin(a) * w * 0.8, az: a, pitch: -0.2, len: 0.17, w: 0.03, droop: 0.9, c0: C('#3a7a42'), c1: C('#78b866'), seg: 3 }); } }
+      for (var k = 0; k < 46; k++) { var a = k / 46 * PI * 2 + t, rr = w * R.a(0.5, 1.0); M.lame({ x: Math.cos(a) * rr, y: y + R.a(-0.03, 0.04), z: Math.sin(a) * rr, az: a, pitch: R.a(-0.1, 0.4), len: R.a(0.14, 0.24), w: 0.022, droop: R.a(0.9, 1.6), c0: C('#3a7a42'), c1: C('#8cc070'), seg: 3, nerv: 1, fold: 0.4, ruf: 0 }); } }
   };
   ARB.buisson = function (M, R) {
-    couronne(M, R, 0, 0.17, 0, 0.3, 0.2, 0.3, C('#2f7a34'), C('#62b048'), 4, 61, 18, 0);
+    couronne(M, R, 0, 0.17, 0, 0.3, 0.2, 0.3, C('#2f7a34'), C('#62b048'), 4, 61, 160, 0);
     for (var k = 0; k < 5; k++) { var p = surFace(R, 0, 0.17, 0, 0.3, 0.2, 0.3); M.blob(p[0], p[1], p[2], 0.032, 0.026, 0.032, { amp: 0.15, lat: 5, lon: 7, c0: C('#d8386a'), c1: C('#ff8aaa') }); }
   };
   ARB.tamarin = function (M, R) {
@@ -264,12 +283,12 @@
   };
   ARB.couleur = function (M, R) {
     var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i), 0.56 * i / 4, 0]); M.tube(pts, 0.065, 0.045, 8, C('#6a4a2c'), C('#8a6a40'));
-    couronne(M, R, 0, 0.86, 0, 0.42, 0.34, 0.42, C('#2a6a34'), C('#5aaa4c'), 6, 81, 40, 0);
+    couronne(M, R, 0, 0.86, 0, 0.42, 0.34, 0.42, C('#2a6a34'), C('#5aaa4c'), 6, 81, 340, 0);
     for (var k = 0; k < 7; k++) { var p = surFace(R, 0, 0.86, 0, 0.42, 0.34, 0.42); M.blob(p[0], p[1], p[2], 0.04, 0.03, 0.04, { amp: 0.15, lat: 5, lon: 7, c0: C('#e090b0'), c1: C('#fcc8dc') }); }
   };
   ARB.eucalyptus = function (M, R) {
     var pts = []; for (var i = 0; i <= 8; i++) pts.push([0.04 * Math.sin(i * 0.5), 1.0 * i / 8, 0]); M.tube(pts, 0.052, 0.024, 8, C('#c8c0b0'), C('#e4dccb'));
-    var top = pts[8]; for (var f = 0; f < 12; f++) M.lame({ x: top[0], y: top[1] - 0.04 * (f % 3), z: top[2], az: f * 2.4, pitch: 0.55 + (f % 3) * 0.12, len: 0.54, w: 0.1, droop: 1.35, c0: C('#5a8a5c'), c1: C('#98b890'), seg: 7, fold: 0.25 });
+    var top = pts[8]; for (var f = 0; f < 12; f++) M.lame({ x: top[0], y: top[1] - 0.04 * (f % 3), z: top[2], az: f * 2.4, pitch: 0.55 + (f % 3) * 0.12, len: 0.54, w: 0.1, droop: 1.35, c0: C('#5a8a5c'), c1: C('#98b890'), seg: 7, fold: 0.3, nerv: 1 });
   };
   ARB.pousse = function (M, R) { FAM.pousse(M, {}, R); };
   ARB.souche = function (M, R) {
@@ -282,17 +301,35 @@
   function herbe(M, P, R) {
     var zer = !!P.zerbaz;
     if (zer) {
-      for (var i = 0; i < 90; i++) { var x = R.a(-0.5, 0.5), z = R.a(-0.36, 0.36), h = R.a(0.15, 0.4); M.lame({ x: x, y: 0, z: z, az: R.a(0, PI * 2), pitch: R.a(1.1, 1.5), len: h, w: 0.05, droop: R.a(0.3, 1.2), c0: C('#2a6a2c'), c1: i % 3 ? C('#5a9a3a') : C('#7ab04a'), seg: 4 }); }
+      for (var i = 0; i < 90; i++) { var x = R.a(-0.5, 0.5), z = R.a(-0.36, 0.36), h = R.a(0.15, 0.4); M.lame({ x: x, y: 0, z: z, az: R.a(0, PI * 2), pitch: R.a(1.1, 1.5), len: h, w: 0.05, droop: R.a(0.3, 1.2), c0: C('#2a6a2c'), c1: i % 3 ? C('#5a9a3a') : C('#7ab04a'), seg: 4, nerv: 1 }); }
       for (var k = 0; k < 8; k++) M.blob(R.a(-0.4, 0.4), 0.2, R.a(-0.25, 0.25), 0.03, 0.025, 0.03, { amp: 0.15, lat: 5, lon: 6, c0: C('#c8a020'), c1: C('#f2d24a') });
       return;
     }
     var g = P.g == null ? 1 : P.g, n = 10 + Math.round(14 * g), h = 0.08 + 0.26 * g;
-    for (var j = 0; j < n; j++) M.lame({ x: R.a(-0.13, 0.13), y: 0, z: R.a(-0.07, 0.07), az: R.a(0, PI * 2), pitch: R.a(1.1, 1.5), len: h * R.a(0.7, 1.1), w: 0.045, droop: R.a(0.3, 1.1) * (0.4 + g), c0: C('#3f8a2a'), c1: j % 3 ? C('#78bc40') : C('#9ed458'), seg: 4 });
+    for (var j = 0; j < n; j++) M.lame({ x: R.a(-0.13, 0.13), y: 0, z: R.a(-0.07, 0.07), az: R.a(0, PI * 2), pitch: R.a(1.1, 1.5), len: h * R.a(0.7, 1.1), w: 0.045, droop: R.a(0.3, 1.1) * (0.4 + g), c0: C('#3f8a2a'), c1: j % 3 ? C('#78bc40') : C('#9ed458'), seg: 4, nerv: 1 });
   }
 
   /* ------------------------------------------------------------ les recettes */
   function reglagesPlante(id, stade) { var e = ESPECES[id]; if (!e) return null; var o = {}; for (var k in e) o[k] = e[k]; o.id = id; o.stade = stade; return o; }
-  function materiau(T) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: T.DoubleSide }); }
+  /* texture des feuilles : nervures et grain, en trois motifs côte à côte (penné, parallèle, presque perpendiculaire) ; une bande blanche en bas pour tout ce qui n'est pas une feuille */
+  var TEX = null;
+  function texFeuille(T) {
+    if (TEX || typeof document === 'undefined' || !T.CanvasTexture) return TEX;
+    var W = 510, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d'), rw = W / 3;
+    c.fillStyle = '#ebebeb'; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 5000; i++) { var a = hs(i, 1.3, 7.7), b = hs(i, 4.1, 2.9), g = Math.round(150 + 105 * hs(i, 8.8, 1.1)); c.fillStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + (0.1 + 0.18 * hs(i, 2, 3)) + ')'; c.fillRect(a * W, b * H, 1 + 2 * hs(i, 5, 5), 1 + 3 * hs(i, 6, 6)); }
+    for (var r = 0; r < 3; r++) {
+      var x0 = r * rw, cx = x0 + rw / 2; c.lineCap = 'round';
+      if (r === 1) { for (var x = x0 + 4; x < x0 + rw - 3; x += 5) { c.beginPath(); c.moveTo(x, H * 0.95); c.lineTo(cx + (x - cx) * 0.55, H * 0.05); c.strokeStyle = (Math.round(x) % 10 < 5) ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.55)'; c.lineWidth = 1.3; c.stroke(); } }
+      else { var pas = r === 0 ? 34 : 12, dy = rw / 2 * (r === 0 ? 0.72 : 0.2);
+        for (var y = H * 0.93; y > H * 0.08; y -= pas) for (var sd = -1; sd <= 1; sd += 2) { c.beginPath(); c.moveTo(cx, y); c.quadraticCurveTo(cx + sd * rw * 0.25, y - dy * 0.35, cx + sd * (rw / 2 - 3), y - dy); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = r === 0 ? 1.8 : 1.1; c.stroke(); c.beginPath(); c.moveTo(cx, y + 2); c.quadraticCurveTo(cx + sd * rw * 0.25, y - dy * 0.35 + 2, cx + sd * (rw / 2 - 3), y - dy + 2); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.stroke(); } }
+      c.beginPath(); c.moveTo(cx, H * 0.95); c.lineTo(cx, H * 0.04); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = r === 1 ? 4 : 5; c.stroke();
+      c.beginPath(); c.moveTo(cx - 4, H * 0.95); c.lineTo(cx - 4, H * 0.04); c.moveTo(cx + 4, H * 0.95); c.lineTo(cx + 4, H * 0.04); c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 1.5; c.stroke();
+    }
+    c.fillStyle = '#ffffff'; c.fillRect(0, H * 0.96, W, H * 0.04);
+    var t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; TEX = t; return t;
+  }
+  function materiau(T) { return new T.MeshStandardMaterial({ vertexColors: true, map: texFeuille(T) || null, roughness: 0.6, metalness: 0, side: T.DoubleSide }); }
   function monter(T, M, nom) { var g = M.geo(), m = new T.Mesh(g, materiau(T)), o = new T.Group(); m.name = nom; o.add(m); return o; }
 
   KwFX.atelier.ajouterRecette('plante', {
