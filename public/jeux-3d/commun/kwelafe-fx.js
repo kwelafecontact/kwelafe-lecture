@@ -7051,7 +7051,7 @@
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js'); }); }
+      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js', function () { charger('kwelafe-fx-iakwfx-atelier-flore.js'); }); }); }
       charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', leAtelier); }); else leAtelier(); }); });
     } catch (e) { /* jamais bloquant */ }
   })();

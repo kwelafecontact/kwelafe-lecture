@@ -953,6 +953,7 @@
   var API = {
     version: VERSION, creer: creer, budgets: ROLES, budgetScene: BUDGET_SCENE, savoir: SAVOIR, seuilsEchelle: SEUILS_ECHELLE,
     recettes: function () { return Object.keys(RECETTES); },
+    ajouterRecette: function (id, def) { if (!id || !def || RECETTES[id] || typeof def.construire !== 'function' || !def.defaut) return false; RECETTES[id] = def; return true; },   /* d'autres modules (la flore) enseignent de nouvelles recettes */
     inspecter: inspecter,
     apprendre: function (e) {
       if (!e || !e.id || !e.titre || SAVOIR.some(function (s) { return s.id === e.id; })) return false;
