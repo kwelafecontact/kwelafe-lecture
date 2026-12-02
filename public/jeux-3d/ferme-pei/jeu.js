@@ -817,8 +817,37 @@ function dessinerFond() {
   route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
   route([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32);
   route([[1010, 930], [1010, 1250]], 26);
+  // routes vivantes : ornières, bande centrale, cailloux, bords herbeux
+  const echant = (pts, pas = 12) => { const o = []; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / pas)), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; for (let i = 0; i < n; i++) o.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n, nx, ny }); } return o; };
+  const decor = (pts, l, gr) => {
+    const P = echant(pts), tr = (s, w, col, off) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x + p.nx * off, p.y + p.ny * off) : c.moveTo(p.x + p.nx * off, p.y + p.ny * off)); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    tr(0, l * 0.34, 'rgba(255,238,200,.20)', 0);
+    for (const s of [-1, 1]) { tr(0, 6, 'rgba(112,76,42,.30)', s * l * 0.24); tr(0, 1.8, 'rgba(255,240,208,.30)', s * l * 0.24 + s * 3.4); }
+    for (const s of [-1, 1]) tr(0, 7, 'rgba(78,104,44,.22)', s * (l / 2 + 3));
+    P.forEach((p, i) => {
+      const k = gr * 1000 + i;
+      if (i % 2 === 0) { const off = (D.bruit(k * 1.3) - 0.5) * l * 0.8; c.fillStyle = D.bruit(k * 2.1) > 0.5 ? 'rgba(150,118,86,.55)' : 'rgba(246,230,200,.65)'; c.beginPath(); c.ellipse(p.x + p.nx * off, p.y + p.ny * off, 1.6 + D.bruit(k) * 2.2, 1.1 + D.bruit(k + 3) * 1.2, 0, 0, 7); c.fill(); }
+      if (i % 3 === 0) for (const s of [-1, 1]) {
+        const off = s * (l / 2 + 4 + D.bruit(k * 3.7 + s) * 5), bx = p.x + p.nx * off, by = p.y + p.ny * off, h = 7 + D.bruit(k + s) * 9;
+        for (let b = -1; b <= 1; b++) { c.beginPath(); c.moveTo(bx + b * 2, by); c.quadraticCurveTo(bx + b * 3, by - h * 0.6, bx + b * 5 + (D.bruit(k + b) - 0.5) * 4, by - h); c.strokeStyle = (b + i) % 2 ? '#5c9a40' : '#86be56'; c.lineWidth = 1.5; c.stroke(); }
+        if (D.bruit(k * 9.1 + s) > 0.86) { c.fillStyle = ['#fff6d8', '#ffd84a', '#ffa0b8'][i % 3]; c.beginPath(); c.arc(bx + 5, by - h, 2.4, 0, 7); c.fill(); }
+      }
+    });
+  };
+  const gb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 0 + 2 * a * t * 700 + t * t * 1400, a * a * 417 + 2 * a * t * 408 + t * t * 418]); }
+  for (let i = 1; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 1400 + 2 * a * t * 2100 + t * t * MW, a * a * 418 + 2 * a * t * 430 + t * t * 419]); }
+  decor(gb, 54, 1);
+  decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
+  decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
-  for (const z of PARC_ZONES.slice(1)) { const x = z.x0 - 92, y = z.y0 - 60, w = 3 * PARC.dx + 184, h = 2 * PARC.dy + 120; c.fillStyle = 'rgba(190,150,90,.28)'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.strokeStyle = '#8a5a30'; c.lineWidth = 4; c.setLineDash([4, 18]); c.lineCap = 'round'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.stroke(); c.setLineDash([]); }
+  for (const z of PARC_ZONES.slice(1)) { const x = z.x0 - 92, y = z.y0 - 60, w = 3 * PARC.dx + 184, h = 2 * PARC.dy + 120; c.fillStyle = 'rgba(190,150,90,.28)'; c.beginPath(); c.roundRect(x, y, w, h, 26); c.fill(); c.lineCap = 'round'; c.beginPath(); c.roundRect(x, y + 3, w, h, 26); c.strokeStyle = 'rgba(40,24,8,.20)'; c.lineWidth = 6; c.stroke();
+    c.beginPath(); c.roundRect(x, y - 8, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 5.6; c.stroke(); c.strokeStyle = '#b98a50'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = 'rgba(255,236,190,.4)'; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.roundRect(x, y - 1, w, h, 26); c.strokeStyle = '#5a3a1c'; c.lineWidth = 4.8; c.stroke(); c.strokeStyle = '#a8743a'; c.lineWidth = 2.8; c.stroke();
+    const pts = []; for (let px = x + 30; px <= x + w - 30; px += 46) { pts.push([px, y], [px, y + h]); } for (let py = y + 30; py <= y + h - 30; py += 46) { pts.push([x, py], [x + w, py]); } pts.push([x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]);
+    pts.sort((a, b) => a[1] - b[1]);
+    for (const [px, py] of pts) { c.fillStyle = 'rgba(40,24,8,.24)'; c.beginPath(); c.ellipse(px + 2, py + 2, 5, 2, 0, 0, 7); c.fill(); c.fillStyle = '#7a4f26'; c.fillRect(px - 3, py - 17, 6, 19); c.fillStyle = '#b98a50'; c.fillRect(px - 3, py - 17, 2.6, 19); c.fillStyle = '#d6b078'; c.beginPath(); c.ellipse(px, py - 17, 3, 1.6, 0, 0, 7); c.fill(); c.strokeStyle = '#4a2c12'; c.lineWidth = 1; c.strokeRect(px - 3, py - 17, 6, 19); }
+  }
   // la mer : sable, eau, écume
   c.lineJoin = 'round'; c.beginPath(); MER.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
   c.strokeStyle = '#f2dfa8'; c.lineWidth = 70; c.stroke();
