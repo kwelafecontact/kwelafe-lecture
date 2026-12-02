@@ -29,6 +29,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -58,6 +59,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -87,6 +89,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -116,6 +119,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -145,6 +149,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -174,6 +179,7 @@
    "ouvriers": true,
    "simulation": true,
    "ame": true,
+   "placement": true,
    "besoins": true
   },
   {
@@ -203,6 +209,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -232,6 +239,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -261,6 +269,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -290,6 +299,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -319,6 +329,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -348,6 +359,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -377,6 +389,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -406,6 +419,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -435,6 +449,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -464,6 +479,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -493,6 +509,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -522,6 +539,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -551,6 +569,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -580,6 +599,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -609,6 +629,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -638,6 +659,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -667,6 +689,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -696,6 +719,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -725,6 +749,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -754,6 +779,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -783,6 +809,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -812,6 +839,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -841,6 +869,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -870,6 +899,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -899,6 +929,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -928,6 +959,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -957,6 +989,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -986,6 +1019,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1015,6 +1049,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1044,6 +1079,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1073,6 +1109,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1102,6 +1139,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1131,6 +1169,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1160,6 +1199,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1189,6 +1229,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1218,6 +1259,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1247,6 +1289,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1276,6 +1319,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1305,6 +1349,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1334,6 +1379,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1363,6 +1409,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1392,6 +1439,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1421,6 +1469,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1450,6 +1499,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1479,6 +1529,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1508,6 +1559,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1537,6 +1589,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   },
   {
@@ -1566,6 +1619,7 @@
    "ouvriers": false,
    "simulation": false,
    "ame": false,
+   "placement": false,
    "besoins": false
   }
  ]

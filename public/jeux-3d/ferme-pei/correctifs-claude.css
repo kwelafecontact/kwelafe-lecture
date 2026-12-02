@@ -5,3 +5,6 @@
   #liste { overflow:hidden !important; }
   #puces { gap:10px !important; } #puceProchaine, #puceDefi { display:none !important; }
 }
+
+/* Couleurs plus vives et plus de contraste : le monde était terne et pâle */
+#toile { filter: saturate(1.38) contrast(1.16) brightness(1.02); }

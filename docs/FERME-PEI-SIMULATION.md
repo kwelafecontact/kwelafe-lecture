@@ -29,3 +29,18 @@ Sources de conception : Stardew Valley (routines et versions de routine), RimWor
 - **Conséquences** : sans outil, la tâche est impossible ; sans nourriture, faim puis mort (tombe) ; sans arrosoir, jardin flétri puis abandonné ; sans entretien, la kaz tombe en ruine et sa reconstruction demande des planches. Le Maître d'œuvre ne livre que les urgences.
 - **Calendrier** : douze mois de 28 jours ; Pandialé, Nouvel an chinois, Cavadee, Aïd, choca, La Salette, lentilles, Dipavali, 20 désanm, Noël (en plus des fêtes vakoa et chouchou du week-end). Le feu d'artifice demande d'avoir été livré à la place.
 - **À valider** : dates en jeu des fêtes, textes créoles, sources des fêtes Aïd, lentilles, choca, Salette (déroulé), 20 désanm et Noël.
+
+
+## Mise à jour : règle d'espace, horloge et couleurs
+
+- **Règle d'espace** (`placement.js`) : les éléments fixes ont leur place ; l'horloge et les messages passagers (toast, sauvegarde, ouvriers, alerte) prennent la première place libre ; l'aide se pose au-dessus de la barre de graines ; le moins important s'efface en cas de conflit. Test : `fp.audit()` renvoie une liste vide.
+- **Règle d'espace du monde** (`jeu.js`, EMPRISES) : le décor et les pépites évitent la place, les lieux de culte, la boutique, les kaz, les bâtiments et les champs ; deux arbres ne se superposent pas.
+- **Horloge** : heure, jour, date du mois de jeu, nombre d'habitants et fête du jour ; version compacte sur téléphone.
+- **Couleurs** : saturation et contraste augmentés sur la scène. Les messages de patrimoine sont raccourcis (première phrase).
+
+## Centre-bourg : boulangerie péi, mairie, pompiers, police
+
+- Les villageois viennent demander un produit (boulangerie, mairie, boutik shinoi, marché forain) : c'est le joueur qui le leur vend depuis le carnet des commandes. Une commande non servie expire au bout de 8 heures de jeu et le villageois repart déçu.
+- Les quatre services ont leurs besoins (`SERVICES` dans `commerces.js`) : le joueur doit les fournir. Sans eux : boulangerie fermée, mairie fermée, feu de cuisine non éteint (kaz détruite), voleur non arrêté.
+- Boulangerie : gâteau patate, gâteau ti'son, gâteau manioc, bonbon piment, samoussa, bouchon, macatia... (sources : France.fr, Réunion Tourisme, Wikipédia). Textes de la mairie, des pompiers et de la police : à valider.
+- Quartier est, route prolongée de la ferme (x 2200 à 2745, y 925). Emprises déclarées dans `EMPRISES_COMM`.
