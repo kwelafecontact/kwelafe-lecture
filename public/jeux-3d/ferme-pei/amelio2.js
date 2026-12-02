@@ -248,6 +248,7 @@ export function creerAmelio2(A, g) {
   d.diagnostic = async () => {
     let t = 'Fèrm Péi, diagnostic\nÉcran : ' + innerWidth + 'x' + innerHeight + ' ratio ' + devicePixelRatio + '\nQualité douce : ' + (g.eco ? 'oui' : 'non');
     try { if (A.IA) { const r = await A.IA.auditer(); t += '\niakwfx : ' + r.total + '/100, ' + r.verdict; } } catch (x) { t += '\niakwfx : indisponible'; }
+    try { if (window.KwFX && KwFX.sante) { const s = KwFX.sante(); t += '\nKwFX : ' + (s && s.version ? 'v' + s.version : '') + (s && s.palier != null ? ' · palier ' + s.palier : '') + (s && s.fps != null ? ' · ' + s.fps + ' i/s' : ''); } } catch (x) { t += '\nKwFX : bilan indisponible'; }
     t += '\nPetits soucis : ' + (journal.length ? '\n' + journal.join('\n') : 'aucun');
     A.panneau('<h2>Diagnostic</h2><pre class="astuce" style="white-space:pre-wrap;font-size:14px">' + t.replace(/</g, '&lt;') + '</pre><div class="rangee"><button class="bouton" id="dCop">Copier</button></div>');
     $('dCop').onclick = async () => { try { await navigator.clipboard.writeText(t); A.toast('Diagnostic copié.'); } catch (x) { A.toast('La copie n’a pas marché.'); } };
