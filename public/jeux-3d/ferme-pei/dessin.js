@@ -331,20 +331,237 @@ const BATIMENTS = {
   },
 };
 
+
+// ---- arbres modelés une fois puis recopiés (cocotier, flamboyant) : beaucoup plus de détails sans coût par image
+const hz = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const CACHE_ARBRE = new Map();
+function spriteArbre(type, v, dessiner, o = {}) {
+  const cle = type + v; let e = CACHE_ARBRE.get(cle);
+  if (!e) {
+    const K = 2, W = o.W || 260, H = o.H || 270, cx = o.cx ?? W / 2, bas = o.bas ?? 14, cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W * K, H * K) : Object.assign(document.createElement('canvas'), { width: W * K, height: H * K }), g = cv.getContext('2d');
+    g.scale(K, K); g.translate(cx, H - bas); dessiner(g, v); e = { cv, K, W, H, cx, bas }; CACHE_ARBRE.set(cle, e);
+  }
+  return e;
+}
+function poserSprite(c, e) { c.drawImage(e.cv, -e.cx, -(e.H - e.bas), e.W, e.H); }
+function frondePalme(g, ox, oy, ang, L, tomb, vert1, vert2, f) {
+  // un palme : nervure arquée puis folioles qui retombent de chaque côté
+  const ex = ox + Math.cos(ang) * L, ey = oy + Math.sin(ang) * L * 0.55 + tomb, cx = ox + Math.cos(ang) * L * 0.55, cy = oy + Math.sin(ang) * L * 0.9 - 8;
+  g.lineCap = 'round'; g.strokeStyle = '#4a6a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox, oy); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+  const n = 15;
+  for (let i = 1; i <= n; i++) {
+    const u = i / (n + 1), px = (1 - u) * (1 - u) * ox + 2 * u * (1 - u) * cx + u * u * ex, py = (1 - u) * (1 - u) * oy + 2 * u * (1 - u) * cy + u * u * ey;
+    const tx = 2 * (1 - u) * (cx - ox) + 2 * u * (ex - cx), ty = 2 * (1 - u) * (cy - oy) + 2 * u * (ey - cy), tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
+    const lf = (15 - u * 7) * f; g.lineWidth = 3; g.strokeStyle = i % 2 ? vert1 : vert2;
+    for (const sg of [1, -1]) { g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + nx * sg * lf * 0.7 + tx / tl * 3, py + ny * sg * lf * 0.7 + 3, px + nx * sg * lf * 0.8 + tx / tl * 6, py + ny * sg * lf + 9 + u * 4); g.stroke(); }
+  }
+}
+function dessinerCocotierSprite(g, v) {
+  const lean = (v - 1.5) * 16, top = { x: lean, y: -132 };
+  // fût : conique, courbe, annelé
+  const bords = [];
+  for (let i = 0; i <= 14; i++) { const u = i / 14, x = lean * u * u + 6 * Math.sin(u * 2.2) * (1 - u * 0.4), y = -132 * u, w = 8.5 - u * 3.4 + (u < 0.1 ? (0.1 - u) * 26 : 0); bords.push([x, y, w]); }
+  g.beginPath(); bords.forEach(([x, y, w], i) => i ? g.lineTo(x - w, y) : g.moveTo(x - w, y)); for (let i = bords.length - 1; i >= 0; i--) g.lineTo(bords[i][0] + bords[i][2], bords[i][1]); g.closePath();
+  const gr = g.createLinearGradient(-12, 0, 12, 0); gr.addColorStop(0, '#8a6a42'); gr.addColorStop(0.5, '#c4a068'); gr.addColorStop(1, '#8a6a42'); g.fillStyle = gr; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(60,36,14,.8)'; g.stroke();
+  g.strokeStyle = 'rgba(70,44,18,.5)'; g.lineWidth = 1.4; for (let i = 1; i < 14; i++) { const [x, y, w] = bords[i]; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y + 3.2, x + w, y); g.stroke(); }
+  // couronne de palmes : vieilles retombantes derrière, jeunes dressées devant
+  const cols = [['#1f6a2a', '#2f8230'], ['#2a7a30', '#3f9a3a'], ['#38903a', '#52ae44']];
+  for (let i = 0; i < 12; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 12 + (hz(i, v) - 0.5) * 0.25, L = 70 + hz(i * 3, v) * 20, haut = Math.sin(a) < -0.7; const k = cols[i % 3]; frondePalme(g, top.x, top.y, a, L * (haut ? 0.8 : 1), haut ? -4 : 14 + hz(i, 9) * 12, k[0], k[1], haut ? 0.8 : 1); }
+  for (const a of [Math.PI + 0.12, 2 * Math.PI - 0.12]) { g.strokeStyle = '#9a8a40'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(top.x, top.y); g.quadraticCurveTo(top.x + Math.cos(a) * 26, top.y + 6, top.x + Math.cos(a) * 34, top.y + 30); g.stroke(); }   // palmes sèches
+  // régimes de noix de coco
+  for (const [dx, dy, r] of [[-5, 5, 6.5], [5, 6, 6.5], [0, 11, 6.5], [-9, 12, 5.5], [8, 13, 5.5]]) { const gg = g.createRadialGradient(top.x + dx - 2, top.y + dy - 2, 1, top.x + dx, top.y + dy, r); gg.addColorStop(0, '#9aa850'); gg.addColorStop(1, '#5a6a2a'); g.fillStyle = gg; g.beginPath(); g.arc(top.x + dx, top.y + dy, r, 0, 7); g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(40,40,10,.7)'; g.stroke(); }
+}
+function dessinerFlamboyantSprite(g, v) {
+  const brun = '#6a4426';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // tronc et grosses branches en candélabre
+  for (const [w, pts] of [[13, [[0, 4], [-3, -34], [-6, -60]]], [8, [[-3, -38], [-24, -62], [-42, -80]]], [8, [[-4, -52], [24, -68], [46, -86]]], [6, [[-6, -60], [-8, -88], [-4, -104]]]]) {
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]); g.lineWidth = w + 3; g.strokeStyle = CONTOUR; g.stroke(); g.lineWidth = w; g.strokeStyle = brun; g.stroke();
+  }
+  // contreforts
+  g.fillStyle = brun; g.beginPath(); g.moveTo(-14, 4); g.quadraticCurveTo(-8, -6, -5, -26); g.lineTo(5, -26); g.quadraticCurveTo(8, -6, 14, 4); g.closePath(); g.fill();
+  // ombrelle de feuillage fin, large et plate
+  const verts = ['#3f8a34', '#4f9c3c', '#62ad46', '#2f7a30'];
+  for (let i = 0; i < 26; i++) { const a = hz(i, v) * 6.283, r = Math.sqrt(hz(i, v + 5)) * 92, x = Math.cos(a) * r, y = -96 + Math.sin(a) * r * 0.34 - Math.max(0, 1 - r / 92) * 14; g.fillStyle = verts[i % 4]; g.beginPath(); g.ellipse(x, y, 26 + hz(i, 7) * 12, 13 + hz(i, 8) * 5, (hz(i, 3) - 0.5) * 0.4, 0, 7); g.fill(); }
+  // folioles fines sur le dessus (bipennées)
+  g.lineWidth = 1.5; for (let i = 0; i < 70; i++) { const a = hz(i, v + 2) * 6.283, r = Math.sqrt(hz(i, v + 9)) * 96, x = Math.cos(a) * r, y = -100 + Math.sin(a) * r * 0.32 - Math.max(0, 1 - r / 96) * 14; g.strokeStyle = i % 2 ? '#7cc255' : '#4a9a3a'; g.beginPath(); g.moveTo(x - 8, y + 2); g.lineTo(x + 8, y - 2); g.stroke(); }
+  // fleurs rouge orangé, par grappes sur tout le dessus
+  const fl = ['#e8281c', '#f0401c', '#ff6a1c', '#d81e1e', '#ff8a24'];
+  for (let i = 0; i < 150; i++) {
+    const a = hz(i, v + 11) * 6.283, r = Math.sqrt(hz(i, v + 13)) * 92, x = Math.cos(a) * r, y = -104 + Math.sin(a) * r * 0.33 - Math.max(0, 1 - r / 92) * 14 + hz(i, 4) * 6;
+    g.fillStyle = fl[i % 5]; for (let k = 0; k < 5; k++) { const b = k * 1.2566 + hz(i, 6), px = x + Math.cos(b) * 3.2, py = y + Math.sin(b) * 2.4; g.beginPath(); g.ellipse(px, py, 3.2, 2.4, b, 0, 7); g.fill(); }
+    if (i % 4 === 0) { g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); }
+  }
+  // pétales tombés au sol
+  for (let i = 0; i < 26; i++) { g.fillStyle = fl[i % 5]; g.globalAlpha = 0.75; g.beginPath(); g.ellipse((hz(i, v + 21) - 0.5) * 120, 4 + hz(i, v + 22) * 12, 3, 1.8, hz(i, 1), 0, 7); g.fill(); } g.globalAlpha = 1;
+}
+
+// ------------------------------------------------------------ les kaz créoles (cases réunionnaises)
+// Sept maisons différentes : bois sous tôle, case pavillon à quatre pentes, case à varangue. Chacune a ses lambrequins,
+// ses fenêtres à petits bois et volets à Z, sa porte à Z, son jardin avec barrière et son parc animal.
+export const KAZ_STYLES = [
+  { mur: '#f4d870', clin: '#d8b24a', toit: '#b8402c', bois: '#fff4dc', volet: '#2f8a5a', forme: 'tole',     lamb: 0, W: 128, fen: [-42, 42], fleur: '#e8348a', plante: 'banane' },
+  { mur: '#8ec8d8', clin: '#62a4ba', toit: '#6a7a86', bois: '#fffaf0', volet: '#c8402a', forme: 'varangue', lamb: 1, W: 152, fen: [-52, 52], fleur: '#ff7a1c', plante: 'papaye' },
+  { mur: '#f2b8c0', clin: '#d890a0', toit: '#a84030', bois: '#ffffff', volet: '#3a7ab0', forme: 'pavillon', lamb: 2, W: 140, fen: [-46, 46], fleur: '#c82a2a', plante: 'banane' },
+  { mur: '#a8d890', clin: '#78b060', toit: '#c8503a', bois: '#fff8e0', volet: '#8a4a9a', forme: 'tole',     lamb: 3, W: 118, fen: [-38, 38], fleur: '#ffd02a', plante: 'papaye' },
+  { mur: '#f6efe0', clin: '#d4c8a8', toit: '#2f6a8a', bois: '#c8402a', volet: '#2f8a5a', forme: 'varangue', lamb: 4, W: 146, fen: [-50, 50], fleur: '#d83a8a', plante: 'banane' },
+  { mur: '#e8a868', clin: '#c08040', toit: '#8a3a2a', bois: '#fff4dc', volet: '#2a6a9a', forme: 'pavillon', lamb: 0, W: 134, fen: [-44, 44], fleur: '#f04a2a', plante: 'papaye' },
+  { mur: '#c8b8e0', clin: '#a090c0', toit: '#a8402e', bois: '#fffaf0', volet: '#e8a020', forme: 'tole',     lamb: 1, W: 124, fen: [-40, 40], fleur: '#ff5a8a', plante: 'banane' },
+];
+function lambrequin(g, x0, x1, y, style, col, h = 12) {
+  g.save(); g.fillStyle = col; g.strokeStyle = 'rgba(90,60,30,.55)'; g.lineWidth = 0.9;
+  g.fillRect(x0, y, x1 - x0, 3); g.strokeRect(x0, y, x1 - x0, 3);
+  const p = [10, 12, 12, 14, 9][style]; const n = Math.max(1, Math.floor((x1 - x0) / p)), st = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * st, yy = y + 3; g.beginPath();
+    if (style === 0) { g.moveTo(x, yy); g.lineTo(x + st, yy); g.lineTo(x + st / 2, yy + h); }                                           // dents
+    else if (style === 1) { g.moveTo(x, yy); g.quadraticCurveTo(x + st / 2, yy + h * 1.5, x + st, yy); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(x + st / 2, yy + h * 0.78, 1.6, 0, 7); }   // ogives et perle
+    else if (style === 2) { g.moveTo(x + st / 2, yy); g.lineTo(x + st, yy + h / 2); g.lineTo(x + st / 2, yy + h); g.lineTo(x, yy + h / 2); }  // losanges
+    else if (style === 3) { g.moveTo(x + 1, yy); g.lineTo(x + st - 1, yy); g.lineTo(x + st - 1, yy + h * 0.45); g.quadraticCurveTo(x + st / 2, yy + h * 1.15, x + 1, yy + h * 0.45); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(x + st / 2, yy + h * 0.4, 2, 0, 7); g.fillStyle = 'rgba(120,80,40,.5)'; g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x + st / 2, yy + h * 0.95, 1.4, 0, 7); }   // dentelle florale
+    else { g.moveTo(x + 1, yy); g.lineTo(x + st - 1, yy); g.lineTo(x + st - 1, yy + h * 0.8); g.arc(x + st / 2, yy + h * 0.8, st / 2 - 1, 0, Math.PI); g.closePath(); }   // balustres
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.restore();
+}
+function zBrace(g, x, y, w, h, col) {
+  g.save(); g.strokeStyle = col; g.lineWidth = 2.4; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x + 1.5, y + 3.5); g.lineTo(x + w - 1.5, y + 3.5); g.lineTo(x + 1.5, y + h - 3.5); g.lineTo(x + w - 1.5, y + h - 3.5); g.stroke(); g.restore();   // le Z : barre haute, diagonale, barre basse
+}
+function porteZ(g, x, y, w, h, st) {
+  g.fillStyle = st.volet; g.fillRect(x - 2, y - 2, w + 4, h + 2); g.fillStyle = '#7a4a28'; g.fillRect(x, y, w, h);
+  g.strokeStyle = 'rgba(40,20,8,.45)'; g.lineWidth = 0.9; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x + i * w / 5, y); g.lineTo(x + i * w / 5, y + h); g.stroke(); }   // planches
+  zBrace(g, x, y, w, h, st.bois); g.fillStyle = '#e8c04a'; g.beginPath(); g.arc(x + w - 4, y + h / 2, 1.8, 0, 7); g.fill();
+  g.fillStyle = st.bois; g.strokeStyle = 'rgba(90,60,30,.55)'; g.beginPath(); g.arc(x + w / 2, y - 3, w / 2 + 1, Math.PI, 0); g.fill(); g.stroke();   // imposte en éventail
+  g.strokeStyle = 'rgba(90,60,30,.5)'; for (let i = 0; i < 4; i++) { const a = Math.PI + (i + 1) * Math.PI / 5; g.beginPath(); g.moveTo(x + w / 2, y - 3); g.lineTo(x + w / 2 + Math.cos(a) * (w / 2 + 1), y - 3 + Math.sin(a) * (w / 2 + 1)); g.stroke(); }
+}
+function dessinerKazSprite(g, i) {
+  const st = KAZ_STYLES[i % KAZ_STYLES.length], W = st.W, hm = 56, v = hz(i, 3);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // jardin : sol, allée, plantes du fond
+  g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(0, 6, W / 2 + 18, 9, 0, 0, 7); g.fill();
+  if (st.plante === 'banane') { for (const px of [-W / 2 - 22, -W / 2 - 4]) { g.strokeStyle = '#a8c060'; g.lineWidth = 6; g.beginPath(); g.moveTo(px, 4); g.lineTo(px + 2, -52); g.stroke(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.7; g.strokeStyle = k % 2 ? '#4aa03a' : '#5cb040'; g.lineWidth = 6; g.beginPath(); g.moveTo(px + 2, -52); g.quadraticCurveTo(px + Math.cos(a) * 18, -52 + Math.sin(a) * 14 - 6, px + Math.cos(a) * 34, -50 + Math.sin(a) * 22 + 12); g.stroke(); } } }
+  else { const px = -W / 2 - 14; g.strokeStyle = '#9a7a4a'; g.lineWidth = 5; g.beginPath(); g.moveTo(px, 4); g.lineTo(px, -50); g.stroke(); for (let k = 0; k < 6; k++) { const a = k * 1.047; g.strokeStyle = '#4a9a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, -50); g.lineTo(px + Math.cos(a) * 22, -54 + Math.sin(a) * 8 - 4); g.stroke(); g.fillStyle = '#d8a030'; g.beginPath(); g.arc(px + Math.cos(a) * 5, -46 + Math.sin(a) * 2, 3.4, 0, 7); g.fill(); } }
+  // murs en clins de bois
+  g.fillStyle = '#9a8a7a'; g.fillRect(-W / 2 - 2, -4, W + 4, 6);
+  g.fillStyle = st.mur; g.fillRect(-W / 2, -hm, W, hm - 3); g.strokeStyle = st.clin; g.lineWidth = 1; for (let y = -hm + 5; y < -4; y += 5) { g.beginPath(); g.moveTo(-W / 2, y); g.lineTo(W / 2, y); g.stroke(); }
+  g.strokeStyle = 'rgba(70,40,20,.6)'; g.lineWidth = 1.6; g.strokeRect(-W / 2, -hm, W, hm - 3);
+  g.fillStyle = st.bois; g.fillRect(-W / 2 - 2, -hm, 4, hm - 3); g.fillRect(W / 2 - 2, -hm, 4, hm - 3);   // planches de rive
+  // toit selon la forme
+  const tl = (x, y, w, h) => { g.fillStyle = st.toit; g.fill(); g.strokeStyle = 'rgba(40,20,10,.6)'; g.lineWidth = 1.8; g.stroke(); void x; void y; void w; void h; };
+  if (st.forme === 'tole') {
+    g.beginPath(); g.moveTo(-W / 2 - 14, -hm + 2); g.lineTo(0, -hm - 46); g.lineTo(W / 2 + 14, -hm + 2); g.closePath(); tl();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.2; for (let k = -W / 2 - 8; k < W / 2 + 10; k += 5) { const t0 = (k + W / 2 + 14) / (W + 28), ya = -hm + 2 - Math.min(t0, 1 - t0) * 2 * 48; g.beginPath(); g.moveTo(k, -hm + 2); g.lineTo(k, ya + 2); g.stroke(); }   // tôle ondulée
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-W / 2 - 14, -hm, W + 28, 3);
+    g.fillStyle = st.bois; g.beginPath(); g.moveTo(-14, -hm - 18); g.lineTo(0, -hm - 34); g.lineTo(14, -hm - 18); g.closePath(); g.fill(); g.fillStyle = '#9fd0e8'; g.beginPath(); g.arc(0, -hm - 22, 4, 0, 7); g.fill();   // lucarne de pignon
+    lambrequin(g, -W / 2 - 10, W / 2 + 10, -hm + 1, st.lamb, st.bois, 12);
+  } else if (st.forme === 'pavillon') {
+    g.beginPath(); g.moveTo(-W / 2 - 14, -hm + 2); g.lineTo(-W / 4, -hm - 44); g.lineTo(W / 4, -hm - 44); g.lineTo(W / 2 + 14, -hm + 2); g.closePath(); tl();
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-W / 2 - 14, -hm + 2); g.lineTo(-W / 4, -hm - 44); g.moveTo(W / 2 + 14, -hm + 2); g.lineTo(W / 4, -hm - 44); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1.2; for (let k = -W / 2 + 4; k < W / 2; k += 6) { g.beginPath(); g.moveTo(k, -hm + 2); g.lineTo(k * 0.55, -hm - 43); g.stroke(); }
+    for (const sx of [-W / 4, W / 4]) { g.fillStyle = '#5a3a1a'; g.beginPath(); g.moveTo(sx - 3, -hm - 44); g.lineTo(sx, -hm - 62); g.lineTo(sx + 3, -hm - 44); g.closePath(); g.fill(); g.fillStyle = st.bois; g.beginPath(); g.arc(sx, -hm - 62, 2.6, 0, 7); g.fill(); }   // bonnets de poinçon
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-W / 2 - 14, -hm, W + 28, 3);
+    lambrequin(g, -W / 2 - 10, W / 2 + 10, -hm + 1, st.lamb, st.bois, 12);
+  } else {  // varangue : grand auvent soutenu par des piliers, balustrade et marches
+    g.beginPath(); g.moveTo(-W / 2 - 10, -hm - 2); g.lineTo(-W / 3, -hm - 38); g.lineTo(W / 3, -hm - 38); g.lineTo(W / 2 + 10, -hm - 2); g.closePath(); tl();
+    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1.2; for (let k = -W / 2; k < W / 2; k += 6) { g.beginPath(); g.moveTo(k, -hm - 2); g.lineTo(k * 0.66, -hm - 37); g.stroke(); }
+    g.fillStyle = st.toit; g.fillRect(-W / 2 - 14, -hm - 4, W + 28, 8); g.strokeStyle = 'rgba(40,20,10,.6)'; g.lineWidth = 1.6; g.strokeRect(-W / 2 - 14, -hm - 4, W + 28, 8);
+    lambrequin(g, -W / 2 - 12, W / 2 + 12, -hm + 4, st.lamb, st.bois, 13);
+  }
+  // porte à Z au centre, deux fenêtres à petits bois et volets à Z
+  if (st.forme === 'varangue') {
+    for (const px of [-W / 2 + 4, -W / 6, W / 6, W / 2 - 4]) { g.fillStyle = st.bois; g.fillRect(px - 3, -hm + 8, 6, hm - 4); g.strokeStyle = 'rgba(90,60,30,.6)'; g.lineWidth = 1; g.strokeRect(px - 3, -hm + 8, 6, hm - 4); g.fillRect(px - 5, -hm + 6, 10, 3); }
+    g.fillStyle = st.bois; g.fillRect(-W / 2 + 4, -18, W - 8, 2.4); g.fillRect(-W / 2 + 4, -4, W - 8, 2.4); for (let x = -W / 2 + 8; x < W / 2 - 4; x += 5) { if (Math.abs(x) < 14) continue; g.beginPath(); g.ellipse(x, -11, 1.5, 7, 0, 0, 7); g.fill(); }   // balustres tournés
+    g.fillStyle = '#c8b090'; for (let k = 0; k < 3; k++) g.fillRect(-16 - k * 3, -3 + k * 3, 32 + k * 6, 3);   // marches
+  } else { g.fillStyle = '#c8b090'; g.fillRect(-18, -4, 36, 4); g.fillRect(-22, 0, 44, 3); }
+  // chat sur le muret ? (dessiné en direct) — jardin : allée, barrière créole et parterres
+  g.fillStyle = '#e8d8a8'; g.beginPath(); g.moveTo(-14, 3); g.lineTo(14, 3); g.lineTo(22, 26); g.lineTo(-22, 26); g.closePath(); g.fill();
+  const bx0 = -W / 2 - 30, bx1 = W / 2 + 134, fy = 26, gx = W / 2 + 73;
+  g.fillStyle = st.bois; g.strokeStyle = 'rgba(90,60,30,.6)'; g.lineWidth = 0.9;
+  for (let x = bx0; x < bx1; x += 7.5) { if ((x > -22 && x < 22) || (x > gx - 10 && x < gx + 8)) continue; g.beginPath(); g.moveTo(x, fy + 2); g.lineTo(x, fy - 12); g.lineTo(x + 2.2, fy - 15); g.lineTo(x + 4.4, fy - 12); g.lineTo(x + 4.4, fy + 2); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = st.bois; g.fillRect(bx0, fy - 8, -22 - bx0, 2.2); g.fillRect(22, fy - 8, gx - 10 - 22, 2.2); g.fillRect(gx + 8, fy - 8, bx1 - gx - 8, 2.2);
+  for (const sx of [gx - 11, gx + 9]) { g.fillStyle = st.volet; g.fillRect(sx - 2, fy - 17, 4, 21); }
+  for (const sg of [-1, 1]) { g.fillStyle = st.volet; g.fillRect(sg * 24 - 3, fy - 18, 6, 22); g.fillStyle = st.bois; g.beginPath(); g.arc(sg * 24, fy - 19, 3.6, 0, 7); g.fill(); }   // piliers du portail
+  // parterres de fleurs devant la maison
+  for (let k = 0; k < 7; k++) { const fx = (k - 3) * 17 + (k > 3 ? 14 : -14), fyy = 14 + (k % 2) * 4; if (Math.abs(fx) < 20) continue; g.fillStyle = '#3f8a30'; g.beginPath(); g.ellipse(fx, fyy, 9, 6, 0, 0, 7); g.fill(); g.fillStyle = k % 2 ? st.fleur : '#fff2d0'; for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(fx - 5 + q * 3.4, fyy - 3 + (q % 2) * 3, 2.2, 0, 7); g.fill(); } }
+  // parc animal : grillage, piquets, poulailler, abreuvoir, paille
+  const px0 = W / 2 + 28, px1 = W / 2 + 118, py0 = 2, py1 = 24;
+  g.fillStyle = 'rgba(214,190,120,.55)'; g.fillRect(px0, py0, px1 - px0, py1 - py0);
+  g.strokeStyle = 'rgba(70,50,30,.5)'; g.lineWidth = 0.8; for (let x = px0; x < px1; x += 5) { g.beginPath(); g.moveTo(x, py0); g.lineTo(x + 8, py1); g.stroke(); }
+  g.fillStyle = '#8a6a40'; for (const x of [px0, (px0 + px1) / 2, px1]) g.fillRect(x - 1.6, py0 - 8, 3.2, py1 - py0 + 12); g.fillRect(px0, py0 - 5, px1 - px0, 1.8);
+  g.fillStyle = '#b8884a'; g.fillRect(px1 - 26, py0 - 14, 22, 16); g.fillStyle = '#8a3a2a'; g.beginPath(); g.moveTo(px1 - 29, py0 - 14); g.lineTo(px1 - 15, py0 - 23); g.lineTo(px1 - 1, py0 - 14); g.closePath(); g.fill(); g.fillStyle = '#4a2a10'; g.fillRect(px1 - 18, py0 - 8, 6, 10);   // poulailler
+  g.fillStyle = '#6aa8c8'; g.beginPath(); g.ellipse(px0 + 14, py1 - 5, 9, 3.4, 0, 0, 7); g.fill(); g.strokeStyle = '#4a6a80'; g.lineWidth = 1.2; g.stroke();   // abreuvoir
+  void v;
+}
+export function dessinerKaz(c, i) {
+  poserSprite(c, spriteArbre('kaz', i % KAZ_STYLES.length, dessinerKazSprite, { W: 420, H: 200, cx: 140, bas: 40 }));
+}
+export const kazGeom = i => { const st = KAZ_STYLES[i % KAZ_STYLES.length]; return { W: st.W, px0: st.W / 2 + 28, px1: st.W / 2 + 118, py0: 2, py1: 24, gx: st.W / 2 + 73, gy: 26, fen: st.fen }; };
+// les parties qui bougent : porte, fenêtres, portail du parc (dessinées en direct)
+export function dessinerKazVivant(c, i, e) {
+  const st = KAZ_STYLES[i % KAZ_STYLES.length], gm = kazGeom(i); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const fx of st.fen) fenetreVivante(c, fx, -44, st, e.fen, e.lit);
+  porteVivante(c, -11, -42, 22, 40, st, e.porte, e.lit);
+  // portail du parc animal : un vantail qui pivote
+  c.save(); c.translate(gm.gx - 9, gm.gy); c.rotate(-e.portail * 1.45); c.fillStyle = st.bois; c.strokeStyle = 'rgba(90,60,30,.7)'; c.lineWidth = 1; c.fillRect(0, -12, 17, 13); c.strokeRect(0, -12, 17, 13); c.strokeStyle = st.volet; c.lineWidth = 1.6; c.beginPath(); c.moveTo(1, -2); c.lineTo(16, -11); c.stroke(); c.restore();
+  c.restore();
+}
+function porteVivante(g, x, y, w, h, st, o, lit) {
+  g.fillStyle = st.volet; g.fillRect(x - 2, y - 2, w + 4, h + 2);
+  g.fillStyle = lit ? '#6a4a20' : '#2a1a10'; g.fillRect(x, y, w, h);
+  if (lit && o > 0.05) { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(255,214,120,.9)'); gr.addColorStop(1, 'rgba(255,170,70,.5)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+  g.save(); g.translate(x, y); g.scale(Math.max(0.12, 1 - 0.88 * o), 1);          // le vantail pivote sur ses gonds
+  g.fillStyle = '#7a4a28'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,20,8,.45)'; g.lineWidth = 0.9; for (let i2 = 1; i2 < 5; i2++) { g.beginPath(); g.moveTo(i2 * w / 5, 0); g.lineTo(i2 * w / 5, h); g.stroke(); }
+  zBrace(g, 0, 0, w, h, st.bois); g.fillStyle = '#e8c04a'; g.beginPath(); g.arc(w - 4, h / 2, 1.8 / Math.max(0.3, 1 - 0.88 * o), 0, 7); g.fill(); g.restore();
+  g.fillStyle = st.bois; g.strokeStyle = 'rgba(90,60,30,.55)'; g.lineWidth = 0.9; g.beginPath(); g.arc(x + w / 2, y - 3, w / 2 + 1, Math.PI, 0); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(90,60,30,.5)'; for (let i2 = 0; i2 < 4; i2++) { const a = Math.PI + (i2 + 1) * Math.PI / 5; g.beginPath(); g.moveTo(x + w / 2, y - 3); g.lineTo(x + w / 2 + Math.cos(a) * (w / 2 + 1), y - 3 + Math.sin(a) * (w / 2 + 1)); g.stroke(); }
+}
+function fenetreVivante(g, cx, y, st, o, lit) {
+  const w = 22, h = 28, x = cx - w / 2;
+  g.fillStyle = st.bois; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+  g.fillStyle = lit ? '#ffd878' : '#9fd0e8'; g.fillRect(x, y, w, h); if (!lit) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 2, y + 2, 5, h - 4); }
+  g.strokeStyle = st.bois; g.lineWidth = 1.6; for (const [a, b, c2, d] of [[x + w / 2, y, x + w / 2, y + h], [x, y + h / 3, x + w, y + h / 3], [x, y + 2 * h / 3, x + w, y + 2 * h / 3]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); }
+  for (const sg of [-1, 1]) { const sx = sg < 0 ? x - 11 * o : x + 11 + 11 * o; g.fillStyle = st.volet; g.fillRect(sx, y - 1, 11, h + 2); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 0.8; g.strokeRect(sx, y - 1, 11, h + 2); zBrace(g, sx, y - 1, 11, h + 2, st.bois); }   // volets à Z qui s'ouvrent ou se ferment
+  g.fillStyle = '#8a5a30'; g.fillRect(x - 4, y + h + 3, w + 8, 3); g.fillStyle = '#4a9a38'; g.beginPath(); g.arc(x + 4, y + h + 1, 3.4, Math.PI, 0); g.arc(x + w - 4, y + h + 1, 3.4, Math.PI, 0); g.fill();
+  lambrequin(g, x - 5, x + w + 5, y - 9, 0, st.bois, 5);
+}
+export function dessinerAnimalKaz(c, k, x, y, dir, ph, t, haut = 0) {
+  c.save(); c.translate(x, y - haut); c.scale(dir, 1); const m = Math.sin(ph) * 1.2;
+  const ell2 = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); };
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 1, 7, 2, 0, 0, 7); c.fill();
+  if (k.t === 'poule') { c.strokeStyle = '#d89a3a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-1, -3); c.lineTo(-1 + m * 0.4, 0); c.moveTo(2, -3); c.lineTo(2 - m * 0.4, 0); c.stroke(); ell2(0, -6, 5.6, 4.4, k.c); c.fillStyle = k.c; c.beginPath(); c.moveTo(-5, -7); c.lineTo(-9, -12 + m * 0.3); c.lineTo(-4, -4); c.fill(); ell2(5, -10 - m * 0.2, 2.5, 2.5, k.c); ell2(5.4, -13, 1.1, 1.6, '#d8281c'); c.fillStyle = '#f0b020'; c.beginPath(); c.moveTo(7.4, -10.4); c.lineTo(10, -9.6); c.lineTo(7.4, -9); c.fill(); }
+  else if (k.t === 'canard') { ell2(0, -5, 6.4, 3.8, k.c); ell2(-6, -7, 2.2, 2, k.c); ell2(5.4, -9, 2.6, 2.6, k.c === '#f6f2e6' ? '#f6f2e6' : '#2a6a4a'); c.fillStyle = '#f09a1c'; c.beginPath(); c.moveTo(7.6, -9.4); c.lineTo(11, -8.6); c.lineTo(7.6, -7.6); c.fill(); c.fillStyle = '#f09a1c'; c.fillRect(-2, -2, 1.6, 2); c.fillRect(1.4, -2, 1.6, 2 + m * 0.2); }
+  else if (k.t === 'oie') { ell2(0, -8, 8.6, 5.4, '#fafaf4'); ell2(-8, -11, 3, 2.4, '#fafaf4'); c.strokeStyle = '#fafaf4'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, -10); c.quadraticCurveTo(10, -16, 8.6, -21); c.stroke(); ell2(8.8, -22, 2.8, 2.5, '#fafaf4'); c.fillStyle = '#f08a1c'; c.beginPath(); c.moveTo(10.8, -22.4); c.lineTo(14, -21.4); c.lineTo(10.8, -20.4); c.fill(); c.strokeStyle = '#f08a1c'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-1, -3); c.lineTo(-1 + m * 0.5, 1); c.moveTo(3, -3); c.lineTo(3 - m * 0.5, 1); c.stroke(); c.strokeStyle = 'rgba(80,80,70,.5)'; c.lineWidth = 0.8; c.beginPath(); c.ellipse(0, -8, 8.6, 5.4, 0, 0, 7); c.stroke(); }
+  else if (k.t === 'chien') { ell2(0, -9, 9, 4.6, k.c); c.fillStyle = k.c; c.fillRect(-6, -6, 2.6, 6 + m * 0.3); c.fillRect(4, -6, 2.6, 6 - m * 0.3); ell2(9, -13, 4, 3.6, k.c); ell2(12.6, -12, 2, 1.6, '#f2e0c8'); ell2(8, -17, 1.8, 3, '#3a2410'); ell2(13, -13.4, 0.9, 0.9, '#1a1008'); c.strokeStyle = k.c; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-9, -10); c.quadraticCurveTo(-13, -16 + Math.sin(t * 9) * 2, -11, -18); c.stroke(); ell2(-1, -9, 3.4, 2.4, '#f2e0c8'); }
+  else { ell2(0, -6, 6, 3.4, k.c); c.fillStyle = k.c; c.fillRect(-4, -4, 2, 4); c.fillRect(3, -4, 2, 4 - m * 0.2); ell2(6, -9, 3, 2.8, k.c); c.beginPath(); c.moveTo(4.4, -11); c.lineTo(5, -14.4); c.lineTo(6.6, -11.4); c.fill(); c.beginPath(); c.moveTo(6.6, -11); c.lineTo(8, -14.2); c.lineTo(8.6, -10.4); c.fill(); c.strokeStyle = k.c; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, -6); c.quadraticCurveTo(-11, -9 + Math.sin(t * 3) * 3, -10, -14); c.stroke(); ell2(7.8, -9.4, 0.7, 0.7, '#2a8a3a'); }
+  c.restore();
+}
+
+export function dessinerChampCanne(c, x0, y0, x1, y1) {
+  // un très grand champ de canne à sucre : sol rouge brun, rangs serrés, tiges et feuilles, flèches mauves
+  c.save(); c.lineCap = 'round';
+  const sol = c.createLinearGradient(0, y0, 0, y1); sol.addColorStop(0, '#6a4528'); sol.addColorStop(1, '#85603a'); c.fillStyle = sol; c.fillRect(x0 - 16, y0 - 6, x1 - x0 + 32, y1 - y0 + 22);
+  c.fillStyle = 'rgba(0,0,0,.14)'; for (let y = y0 + 8; y < y1 + 10; y += 20) c.fillRect(x0 - 10, y, x1 - x0 + 20, 3);
+  for (let y = y0 + 34; y <= y1 + 6; y += 17) {
+    for (let x = x0 + 4; x < x1; x += 7.5) {
+      const h1 = hz(x, y), h2 = hz(y, x), ht = 52 + h1 * 30, lean = (h2 - 0.5) * 12, bx = x + (h1 - 0.5) * 4, by = y + h2 * 3, tx = bx + lean, ty = by - ht;
+      c.lineWidth = 3.2; c.strokeStyle = h1 > 0.5 ? '#7aa832' : '#9ab83c'; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty + 8); c.stroke();
+      c.lineWidth = 2.3; c.strokeStyle = h2 > 0.5 ? '#3f7a24' : '#5a9a30';
+      for (const sg of [-1, 1, 0.5]) { c.beginPath(); c.moveTo(tx, ty + 12 + (sg === 0.5 ? 14 : 0)); c.quadraticCurveTo(tx + sg * 12, ty - 6, tx + sg * 26, ty + 16 + h1 * 6); c.stroke(); }
+      if (h1 > 0.82) { c.strokeStyle = '#cfc6e0'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx, ty + 6); c.lineTo(tx + lean * 0.3, ty - 22); c.stroke(); c.fillStyle = 'rgba(214,200,232,.9)'; c.beginPath(); c.ellipse(tx + lean * 0.3, ty - 28, 2.8, 9, 0, 0, 7); c.fill(); }
+    }
+  }
+  c.strokeStyle = '#5aa030'; c.lineWidth = 2.2; for (let x = x0 - 10; x < x1 + 14; x += 6) { const h = hz(x, y1); c.beginPath(); c.moveTo(x, y1 + 14); c.lineTo(x + (h - 0.5) * 8, y1 + 4 - h * 8); c.stroke(); }
+  c.restore();
+}
+
 // ------------------------------------------------------------ décor
 export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
   c.save(); c.translate(x, y); c.scale(s, s);
   ombre(c, 0, 3, 34, 8, 0.25);
   if (VEG.size) { const sp = VEG.get('a:' + type + ':' + variante(x, y)) || VEG.get('a:' + type + ':0'); if (sp) { poser(c, sp, 100); c.restore(); return; } }
   if (ARBRES_PLUS[type]) { ARBRES_PLUS[type](c, t, x); }
-  else if (type === 'cocotier') {
-    const bal = Math.sin(t * 0.9 + x) * 0.03;
-    c.save(); c.rotate(bal);
-    c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(12, -60, 4, -118); c.lineWidth = 11; c.strokeStyle = CONTOUR; c.stroke(); c.lineWidth = 7; c.strokeStyle = '#b08850'; c.stroke();
-    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.62; feuille(c, 4, -118, 62, a, 9, i % 2 ? '#4aa04a' : '#3a8a3e'); }
-    ell(c, 6, -112, 5, 5, '#7a5230', true, 1.4); ell(c, 0, -110, 5, 5, '#7a5230', true, 1.4);
-    c.restore();
-  } else if (type === 'manguier') {
+  else if (type === 'cocotier') { const v = Math.floor(hz(x, y) * 4); poserSprite(c, spriteArbre('cocotier', v, dessinerCocotierSprite)); }
+  else if (type === 'flamboyant') { const v = Math.floor(hz(x, y) * 3); poserSprite(c, spriteArbre('flamboyant', v, dessinerFlamboyantSprite)); }
+  else if (type === 'manguier') {
     rr(c, -6, -34, 12, 36, 3, '#8a5a30');
     ell(c, 0, -62, 44, 36, lg(c, 0, -98, 0, -26, '#4a9a38', '#2a6a2a'));
     ell(c, -18, -54, 22, 18, '#3a8a30', false); ell(c, 20, -58, 22, 18, '#58aa3e', false);
