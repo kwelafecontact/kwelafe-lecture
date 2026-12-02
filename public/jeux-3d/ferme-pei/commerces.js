@@ -2,6 +2,7 @@
 // Le joueur possède tous les produits : les villageois viennent « acheter » et c'est lui qui vend (carnet des commandes).
 // Les services (mairie, pompiers, police, boulangerie) ont aussi leurs besoins : sans matériel ils cessent de fonctionner.
 // Faits culinaires sourcés : france.fr, reunion.fr, Wikipédia « Cuisine de La Réunion » (gâteau patate, gâteau ti'son, bonbon piment, samoussa, bouchon, macatia). Noms créoles à valider.
+import { dateJeu } from './besoins.js';
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const ombre = (c, w) => { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 4, w, 12, 0, 0, 7); c.fill(); };
 const poly = (c, pts, f, s = '#5a3a1c', lw = 1.6) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = s; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); };
@@ -12,10 +13,11 @@ const lambr = (c, x0, x1, y, col) => { c.fillStyle = col; c.strokeStyle = 'rgba(
 
 // ------------------------------------------------------------------ emplacements (le quartier est, sur la route qui prolonge celle de la ferme)
 export const COMM = {
-  boulangerie: { x: 2200, y: 925, w: 150, nom: 'Boulangerie péi', ic: '🥖', foyer: 'boulangerie' },
-  mairie:      { x: 2400, y: 925, w: 190, nom: 'Mairie',          ic: '🏛️', foyer: 'mairie' },
-  pompiers:    { x: 2590, y: 925, w: 150, nom: 'Pompiers',        ic: '🚒', foyer: 'pompiers' },
-  police:      { x: 2745, y: 925, w: 130, nom: 'Police',          ic: '🚓', foyer: 'police' },
+  boulangerie: { x: 2165, y: 937, w: 150, nom: 'Boulangerie péi', ic: '🥖', foyer: 'boulangerie' },
+  mairie:      { x: 2355, y: 937, w: 190, nom: 'Mairie',          ic: '🏛️', foyer: 'mairie' },
+  pompiers:    { x: 2540, y: 937, w: 150, nom: 'Pompiers',        ic: '🚒', foyer: 'pompiers' },
+  police:      { x: 2700, y: 937, w: 150, nom: 'Police',          ic: '🚓', foyer: 'police' },
+  usine:       { x: 3020, y: 2270, w: 280, nom: 'Usine sucrière',  ic: '🏭', foyer: 'usine' },
 };
 export const EMPRISES_COMM = Object.values(COMM).map(b => [b.x - b.w / 2 - 75, b.y - 200, b.x + b.w / 2 + 75, b.y + 70]);
 
@@ -26,7 +28,9 @@ export const OUVERT = {
   mairie: s => ![0, 6].includes(jsem(s)) && s.h >= 8 && s.h < 16.5,
   pompiers: () => true,
   police: () => true,
+  usine: s => dateJeu(s.jour).mois >= 6 && s.h >= 4 && s.h < 22,      // campagne sucrière : de juillet à décembre
 };
+export const campagne = s => dateJeu(s.jour).mois >= 6;
 
 // ------------------------------------------------------------------ la boulangerie péi : produits vendus par le joueur
 // [identifiant objet, quantité habituelle]. Spécialités : gâteau patate, gâteau ti'son (maïs), gâteau manioc, bonbon piment, samoussa, bouchon, macatia...
@@ -43,6 +47,7 @@ export const SERVICES = {
   mairie: { ess: ['ramette-de-papier', 'encre', 'tampon-officiel', 'registre-d-etat-civil'], conso: { 'ramette-de-papier': 0.7, 'encre': 0.5, 'stylos': 0.4, 'timbres-fiscaux': 0.3 }, equip: ['tampon-officiel', 'registre-d-etat-civil', 'drapeau-tricolore', 'drapeau-de-la-reunion', 'echarpe-tricolore'], texte: 'Pour la mairie et l’état civil' },
   pompiers: { ess: ['lance-a-incendie', 'tuyau-d-incendie', 'casque-de-pompier', 'extincteur', 'pompe-a-eau'], conso: { 'extincteur': 0.2, 'trousse-de-secours': 0.2, 'bidon-d-eau-de-reserve': 0.15 }, equip: ['lance-a-incendie', 'tuyau-d-incendie', 'casque-de-pompier', 'extincteur', 'pompe-a-eau', 'echelle', 'hache-de-pompier', 'couverture-anti-feu', 'bottes-de-pompier', 'brancard'], texte: 'Pour éteindre les incendies et secourir' },
   police: { ess: ['radio', 'carnet-de-proces-verbaux', 'uniforme', 'essence-pour-la-voiture'], conso: { 'essence-pour-la-voiture': 0.6, 'pile-de-radio': 0.3, 'carnet-de-proces-verbaux': 0.2 }, equip: ['radio', 'uniforme', 'sifflet', 'lampe-torche-police', 'jumelles', 'gilet-jaune'], texte: 'Pour la sécurité du village (voleurs, chiens errants)' },
+  usine: { ess: ['moulin-a-rouleaux', 'chaudiere', 'cuves-de-decantation', 'cristallisoir', 'presse-a-jus', 'sacs-de-sucre', 'bouteilles-de-jus'], conso: { 'sacs-de-sucre': 0, 'bouteilles-de-jus': 0, 'huile-de-graissage': 0.4, 'etiquettes': 0.4 }, equip: ['moulin-a-rouleaux', 'chaudiere', 'cuves-de-decantation', 'cristallisoir', 'presse-a-jus', 'courroie', 'balance-a-cannes'], texte: 'Pour broyer la canne, faire le sucre et le jus' },
 };
 export const nomService = id => { const b = COMM[id]; return b ? b.ic + ' ' + b.nom : id; };
 
@@ -101,6 +106,29 @@ export function dessinerPolice(c, t, ok, alerte) {
   texte(c, 'POLICE', 0, -71, 11, '#fff');
   boite(c, -14, -60, 28, 52, '#4a3a2a'); fen(c, -38, -42, 16, 20, '#2a4aa8'); fen(c, 40, -42, 16, 20, '#2a4aa8');
   // voiture de patrouille
-  if (ok) { boite(c, 64, -26, 54, 18, '#f2f2f2'); boite(c, 74, -38, 30, 14, '#bfe4ea'); c.fillStyle = '#2a4aa8'; c.fillRect(64, -20, 54, 5); c.fillStyle = '#222'; for (const x of [76, 106]) { c.beginPath(); c.arc(x, -7, 6, 0, 7); c.fill(); } c.fillStyle = (alerte && Math.sin(t * 12) > 0) ? '#3a6aff' : '#2a3a6a'; c.fillRect(84, -42, 10, 4); }
+  if (ok) { boite(c, 16, -24, 52, 17, '#f2f2f2'); boite(c, 26, -36, 28, 13, '#bfe4ea'); c.fillStyle = '#2a4aa8'; c.fillRect(16, -18, 52, 5); c.fillStyle = '#222'; for (const x of [28, 56]) { c.beginPath(); c.arc(x, -7, 6, 0, 7); c.fill(); } c.fillStyle = (alerte && Math.sin(t * 12) > 0) ? '#3a6aff' : '#2a3a6a'; c.fillRect(36, -40, 10, 4); }
   c.fillStyle = ok ? '#7aea8a' : '#ea8a7a'; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText(ok ? 'EN SERVICE' : 'MANQUE DE MATÉRIEL', -54, -12);
+}
+export function dessinerUsine(c, t, ouvert, ok, cannes) {
+  ombre(c, 150);
+  boite(c, -140, -10, 280, 10, '#8a8a8a');
+  // grand hall en briques rouges et tôle, cheminée haute (la bagasse chauffe la chaudière)
+  boite(c, -130, -92, 190, 84, '#b8523a'); for (let y = -86; y < -12; y += 7) { c.strokeStyle = 'rgba(80,30,20,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-129, y); c.lineTo(59, y); c.stroke(); }
+  poly(c, [[-140, -92], [-110, -128], [40, -128], [70, -92]], '#7a8288'); for (let x = -128; x < 60; x += 11) { c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, -94); c.lineTo(x + 3, -126); c.stroke(); }
+  for (const x of [-100, -60, -20, 20]) fen(c, x, -58, 18, 24, '#2f6a8a');
+  boite(c, -100, -118, 120, 18, '#7a2a1a'); texte(c, 'USINE SUCRIÈRE', -40, -109, 12, '#ffe9b0');
+  boite(c, 70, -176, 22, 168, '#9a4a32'); boite(c, 66, -182, 30, 10, '#6a2a1a');
+  if (ouvert && ok) for (let i = 0; i < 5; i++) { const p = (t * 0.35 + i / 5) % 1; c.fillStyle = `rgba(200,200,200,${0.55 - p * 0.5})`; c.beginPath(); c.ellipse(81 + Math.sin(p * 4 + i) * 10 + p * 24, -190 - p * 70, 9 + p * 16, 7 + p * 11, 0, 0, 7); c.fill(); }
+  // réception des cannes : tapis incliné, tas de cannes, charrette
+  poly(c, [[60, -40], [96, -40], [140, -10], [110, -10]], '#5a4a3a');
+  boite(c, 96, -60, 40, 20, '#4a4a4a');
+  for (let k = 0; k < 14; k++) { c.strokeStyle = k % 2 ? '#9ab84a' : '#7a9a3a'; c.lineWidth = 3; c.beginPath(); const x = 100 + k * 3, a = ouvert ? ((t * 40 + k * 17) % 40) : 0; c.moveTo(x - 10 + a * 0.4, -14 - a * 0.7); c.lineTo(x + 12 + a * 0.4, -20 - a * 0.7); c.stroke(); }
+  // cuves de décantation, silo à sucre
+  for (const x of [-120, -92]) { c.fillStyle = '#c8ccd0'; rr(c, x, -34, 22, 26, 4); c.fill(); c.strokeStyle = '#5a6268'; c.lineWidth = 1.4; c.stroke(); }
+  boite(c, -14, -104, 32, 14, '#f2e8c8'); texte(c, 'SUCRE', 2, -97, 8, '#7a4a22');
+  // porte de chargement, quai
+  boite(c, -60, -44, 44, 36, ok ? '#3a2410' : '#7a5a30');
+  if (ok) for (let k = 0; k < 4; k++) { boite(c, -56 + k * 10, -26, 8, 16, k % 2 ? '#f6f0e0' : '#f2e8c8'); }
+  c.fillStyle = ouvert && ok ? '#7aea8a' : '#ea8a7a'; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left';
+  c.fillText(!ok ? 'MANQUE DE MATÉRIEL' : ouvert ? 'EN CAMPAGNE · ' + cannes + ' canne' + (cannes > 1 ? 's' : '') : 'HORS CAMPAGNE (juil. à déc.)', -128, -14);
 }

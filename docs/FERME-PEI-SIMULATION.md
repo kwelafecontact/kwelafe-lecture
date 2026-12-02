@@ -44,3 +44,11 @@ Sources de conception : Stardew Valley (routines et versions de routine), RimWor
 - Les quatre services ont leurs besoins (`SERVICES` dans `commerces.js`) : le joueur doit les fournir. Sans eux : boulangerie fermée, mairie fermée, feu de cuisine non éteint (kaz détruite), voleur non arrêté.
 - Boulangerie : gâteau patate, gâteau ti'son, gâteau manioc, bonbon piment, samoussa, bouchon, macatia... (sources : France.fr, Réunion Tourisme, Wikipédia). Textes de la mairie, des pompiers et de la police : à valider.
 - Quartier est, route prolongée de la ferme (x 2200 à 2745, y 925). Emprises déclarées dans `EMPRISES_COMM`.
+
+## Routes, lampadaires, parcs, mer réduite, sucrerie et anti-collision
+
+- Lampadaires le long des routes principales, allumés de 18 h à 6 h (halo de lumière posé après la teinte de nuit). Trois parcs fleuris : fontaine à l'ouest, square à fontaine, grand jardin avec bassin au sud-est (`parcs.js`).
+- Routes sinueuses (courbes lissées), sentiers en lacets, collines et montée à escalier.
+- La mer est réduite : toute la côte sud-est devient terre (nouveaux champs de canne, fromagerie, pressoir, usine sucrière). Les points de pêche sont recalculés depuis la rive ouest.
+- Usine sucrière du village : reçoit les cannes coupées, fait sucre et jus de canne pendant la campagne (juillet à décembre, source : Connaissance des énergies, DAAF) ; hors campagne la canne ne se stocke pas. Le joueur doit fournir le matériel (carnet des commandes). Ne pas confondre avec l'atelier « usine » du joueur (`saga.js`).
+- Règle anti-collision : `fp.collisions()` renvoie `[]`. Toutes les maisonnettes sont en kaz créole avec un jardin fleuri devant.

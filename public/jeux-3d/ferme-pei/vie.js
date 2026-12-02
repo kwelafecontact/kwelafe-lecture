@@ -8,7 +8,8 @@ import { KAZ_STYLES, kazGeom } from './dessin.js';
 import { FAITS } from './patrimoine.js';
 import { creerFoyer, jourSuivant, aOutil, useOutil, manque, livrer, liste, urgence, demander, libDate, dateJeu, MOIS, OUTIL_DE, a as stockDe } from './besoins.js';
 import { nomDe, icDe, OBJ } from './objets.js';
-import { COMM, OUVERT, PRODUITS_BOULANGERIE, PRODUITS_MAIRIE, PRODUITS_MARCHE, SERVICES, nomService, dessinerBoulangerie, dessinerMairie, dessinerPompiers, dessinerPolice } from './commerces.js';
+import { lampadaires, dessinerLampadaire, dessinerParc, PARCS } from './parcs.js';
+import { COMM, OUVERT, PRODUITS_BOULANGERIE, PRODUITS_MAIRIE, PRODUITS_MARCHE, SERVICES, nomService, dessinerBoulangerie, dessinerMairie, dessinerPompiers, dessinerPolice, dessinerUsine, campagne } from './commerces.js';
 import { creerAme, majAme, dominante, souvenir, climat, PAROLES_EMO } from './ame.js';
 import { EGLISE, MOSQUEE, TEMPLE, BOUTIQUE, dessinerEglise, dessinerMosquee, dessinerTemple, dessinerBoutique, dessinerVouve, dessinerFumoir, dessinerBarque, BARQUES } from './lieux.js';
 
@@ -68,10 +69,10 @@ const PRIX = { canne: 3, cafe: 9, girofle: 12, geranium: 14, ...PRIX_NEW };
 const PRODUIT = ['canne', 'cafe', 'girofle', 'geranium', 'mais', 'patate', 'chouchou', 'boucane'], NOM_P = { canne: 'canne', cafe: 'café', girofle: 'girofle', geranium: 'géranium', mais: 'maïs', patate: 'patate douce', chouchou: 'chouchou', boucane: 'boucané' };
 const CULT = { canne: 'kann', girofle: 'jirof' };
 export const MARCHE = { x: 960, y: 452 }, CHAMP = { x: 1534, y: 1556 };
-export const CHAMPS_CANNE = [{ x0: 58, y0: 700, x1: 200, y1: 1800 }, { x0: 70, y0: 2240, x1: 540, y1: 2530 }, { x0: 1560, y0: 1470, x1: 2000, y1: 1630 }, { x0: 1062, y0: 1430, x1: 1190, y1: 1930 }, { x0: 2762, y0: 520, x1: 2990, y1: 840 }, { x0: 712, y0: 2370, x1: 1090, y1: 2540 }];
+export const CHAMPS_CANNE = [{ x0: 58, y0: 700, x1: 200, y1: 1800 }, { x0: 70, y0: 2240, x1: 540, y1: 2530 }, { x0: 1560, y0: 1470, x1: 2000, y1: 1630 }, { x0: 1062, y0: 1430, x1: 1190, y1: 1930 }, { x0: 2762, y0: 520, x1: 2990, y1: 840 }, { x0: 712, y0: 2370, x1: 1090, y1: 2540 }, { x0: 2330, y0: 2090, x1: 2640, y1: 2230 }, { x0: 2900, y0: 2370, x1: 3300, y1: 2500 }];
 const JOUR_S = 720, LONG_JOUR = 24;
 // les sept kaz du village : chaque kaz a son parc animal avec ses propres animaux (jamais la même quantité d'une kaz à l'autre)
-export const KAZ_X = [160, 470, 2120, 2430, 2740, 3050, 3360], KAZ_Y = 374;
+export const KAZ_X = [160, 470, 2060, 2430, 2740, 3190, 3360], KAZ_Y = 374;
 export const KAZ_DE = [0, 1, 2, 3, 4, 4, 5, 0, 1, 6, 5, 6, 3, 2];     // Zélie et Maëva, Jo et Kévin, Marcel et Josiane partagent leur kaz
 const KAZ_ANIMAUX = [
   { poule: 5, canard: 0, oie: 2, chien: 1, chat: 0 }, { poule: 3, canard: 2, oie: 0, chien: 0, chat: 1 }, { poule: 2, canard: 4, oie: 1, chien: 1, chat: 0 },
@@ -156,7 +157,7 @@ export function creerVie(A) {
     const q = A.parcPos(i); return { x: q.x + rnd(-30, 30), y: q.y + 40 };
   };
   let rivage = null;
-  const rivages = () => { if (rivage) return rivage; rivage = []; try { for (let y = 520; y < 2400; y += 60) for (let x = 3560; x > 1500; x -= 20) if (!A.dansMer(x, y)) { if (x < 3540) rivage.push({ x: x - 14, y }); break; } } catch (e) { /* pas de mer */ } return rivage; };
+  const rivages = () => { if (rivage) return rivage; rivage = []; try { for (let y = 520; y < 2400; y += 60) for (let x = 1500; x < 3560; x += 20) if (A.dansMer(x, y)) { rivage.push({ x: x - 34, y }); break; } } catch (e) { /* pas de mer */ } return rivage; };
   const eco = () => { const sm = sim(); if (!sm.eco) sm.eco = { prix: { ...PRIX_BASE }, stock: { luil: 12, farine: 14, ris: 16, sik: 12 }, caisse: 0, jour: -1 };
     if (!sm.garde) { sm.garde = KAZ_X.map((_, i) => ({ luil: 1 + (i % 3), farine: (i + 1) % 3 + 1, ris: 2 + (i % 2), sik: 1 + (i % 2) })); sm.bourse = KAZ_X.map(() => 25); }
     if (!sm.vouves) sm.vouves = [];
@@ -169,7 +170,7 @@ export function creerVie(A) {
   const mood = (p, d) => { p.humeur = Math.max(0, Math.min(1, (p.humeur ?? 0.6) + d)); };
   const casse = () => { const S = A.S(), sm = sim(); return sm ? (sm.casse = sm.casse || {}) : {}; };
   const foyers = () => { const sm = sim(); if (!sm) return {}; return (sm.foyers = sm.foyers || {}); };
-  const foyer = id => { const fo = foyers(); if (!fo[id]) { fo[id] = creerFoyer(id); if (id === 'place' || SERVICES[id]) { fo[id].stock = {}; fo[id].outils = {}; fo[id].argent = id === 'place' ? 120 : 160; } } return fo[id]; };
+  const foyer = id => { const fo = foyers(); if (!fo[id]) { fo[id] = creerFoyer(id); if (id === 'place' || SERVICES[id]) { fo[id].stock = {}; fo[id].outils = {}; fo[id].argent = id === 'place' ? 120 : 160; } if (SERVICES[id]) { const S2 = SERVICES[id]; for (const k of S2.ess) { if (S2.equip.includes(k) && !S2.conso[k]) fo[id].outils[k] = 1; else fo[id].stock[k] = 3; } } } return fo[id]; };
   V.foyerDe = foyer; V.stockDe = stockDe;
   const home = p => { const c = casse(); let i = KAZ_DE[p.id]; for (let k = 0; k < KAZ_X.length && c[i] != null; k++) i = (i + 1) % KAZ_X.length; return i; };   // une kaz cassée : on dort chez un voisin
   V.ameDe = id => { const p = A.passants().find(q => q.id === id); return p && p.ame ? { ...p.ame, dom: dominante(p.ame) } : null; };
@@ -289,6 +290,17 @@ export function creerVie(A) {
       for (const k of S2.equip) if (!S2.conso[k] && !(F.outils[k] > 0.2)) demander(F, k, 1, S2.texte);
       F.service = { ok: svcOK(id) };
     }
+    // usine sucrière : reçoit les cannes coupées, fait du sucre et du jus (campagne de juillet à décembre) ; la canne ne se stocke pas
+    { const st = s.stock, n0 = st.canne || 0;
+      if (n0 > 0) {
+        if (campagne(s) && svcOK('usine')) {
+          const F = svcF('usine'), n = Math.min(n0, 18), sucre = Math.min(Math.floor(n / 3), stockDe(F, 'sacs-de-sucre')), jus = Math.min(n - sucre * 3, stockDe(F, 'bouteilles-de-jus'));
+          st.canne -= n; F.stock['sacs-de-sucre'] -= sucre; F.stock['bouteilles-de-jus'] -= jus; eco().stock.sik += sucre;
+          const gain = sucre * 10 + jus * 5; if (gain > 0) { s.vendu += gain; A.gagner(gain); }
+          A.toast(`🏭 L’usine a broyé ${n} cannes : ${sucre} sac(s) de sucre et ${jus} bouteille(s) de jus de canne (+${gain} ☆). La bagasse chauffe la chaudière.`, 4200); V.savoir('usine');
+        } else if (!campagne(s)) { st.canne = Math.floor(n0 * 0.6); }
+        else A.toast('🏭 Les cannes attendent : l’usine manque de matériel (📦 commandes du village).', 3400);
+      } }
     // une commande non servie expire : le villageois repart déçu
     const now = s.jour * 24 + s.h;
     for (const p of A.passants()) { const F = foyer(p.id); let rate = false; for (const k in F.demandes) { const d = F.demandes[k]; if (d.lieu && d.exp && d.exp < now) { delete F.demandes[k]; rate = true; } } if (rate) { mood(p, -0.06); p.bulle = { txt: 'Personne pour me servir, tant pis…', t: 0, d: 5 }; } }
@@ -302,7 +314,7 @@ export function creerVie(A) {
 
   const fin = (p, v) => {      // ce que produit un geste de travail terminé
     const s = sim(), ec = A.ecran(p.x, p.y - 70);
-    savoir({ boulangerie: 'boulangerie', mairie: 'mairie', gep: 'gep', tangue: 'tangue', vouve: 'vouve', releve: 'vouve', boutique: 'boutique', jardin: 'jardin', culte: v.lieuC, cuisine: 'carry', fumer: 'carry', bois: null }[v.k]);
+    savoir({ usine: 'usine', boulangerie: 'boulangerie', mairie: 'mairie', gep: 'gep', tangue: 'tangue', vouve: 'vouve', releve: 'vouve', boutique: 'boutique', jardin: 'jardin', culte: v.lieuC, cuisine: 'carry', fumer: 'carry', bois: null }[v.k]);
     if (PRODUIT.includes(v.k)) { s.stock[v.k] = (s.stock[v.k] || 0) + 1; A.flotte(p.x, p.y - 96, '+1 ' + NOM_P[v.k], '#e8f8c0'); mood(p, 0.03); }
     else if (v.k === 'bois') { if (A.place(1)) { A.ajouter('boiseuca', 1); A.flotte(p.x, p.y - 96, '+1 bois', '#f0d8b0'); } }
     else if (v.k === 'soins') { if (v.pen == null) for (const id of ['poulailler', 'etable', 'cabris']) (A.betes()[id] || []).forEach(b => b.heureux = 1); A.flotte(p.x, p.y - 96, '♥', '#ffc0d0'); mood(p, 0.04); }
@@ -326,7 +338,7 @@ export function creerVie(A) {
     A.son('tink', 0.12, 1.1 + Math.random() * 0.5, 500, 700); void ec;
   };
   const vendre = p => {
-    const s = sim(), ouv = marcheOuvert(s), liste = ouv ? ['boucane', 'chouchou', 'patate', 'mais', 'geranium', 'girofle', 'cafe', 'canne'] : ['geranium', 'girofle', 'cafe'];
+    const s = sim(), ouv = marcheOuvert(s), liste = ouv ? ['boucane', 'chouchou', 'patate', 'mais', 'geranium', 'girofle', 'cafe'] : ['geranium', 'girofle', 'cafe'];
     const k = liste.find(c => (s.stock[c] || 0) >= (c === 'canne' && epoque() !== 'cafe' ? 6 : c === 'canne' ? 4 : 1)); if (!k) return;
     s.stock[k]--; const gain = PRIX[k]; s.vendu += gain; eco(); s.bourse[KAZ_DE[p.id]] += Math.round(gain * 0.6); A.gagner(gain, A.ecran(MARCHE.x, MARCHE.y - 40));
     A.flotte(MARCHE.x, MARCHE.y - 70, '+' + gain + ' ☆ ' + NOM_P[k], '#fff2b0');
@@ -691,10 +703,17 @@ export function creerVie(A) {
     ajout(EGLISE.x, EGLISE.y, () => { c.save(); c.translate(EGLISE.x, EGLISE.y); dessinerEglise(c, t, V.cloche); c.restore(); });
     ajout(MOSQUEE.x, MOSQUEE.y, () => { c.save(); c.translate(MOSQUEE.x, MOSQUEE.y); dessinerMosquee(c, t, V.priere); c.restore(); });
     ajout(TEMPLE.x, TEMPLE.y, () => { c.save(); c.translate(TEMPLE.x, TEMPLE.y); dessinerTemple(c, t, V.fetet); c.restore(); });
+    { // lampadaires (allumés de 18 h à 6 h) et parcs fleuris
+      const h = s.h, lum = h >= 17.6 ? Math.min(1, (h - 17.6) / 1.2) : h < 6.4 ? Math.min(1, (6.4 - h) / 1.0) : 0, on = lum > 0.08;
+      V.glows = V.glows || []; if (!V.lamp) V.lamp = [...lampadaires((x, y) => A.lampeOK(x, y)), ...PARCS.flatMap(p => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: p.x + a * (p.rx - 10), y: p.y + b * (p.ry - 6) })))];
+      for (const L of V.lamp) ajout(L.x, L.y, () => { dessinerLampadaire(c, L.x, L.y, on); if (on) V.glows.push([L.x + 10, L.y - 62, 120, lum]); });
+      for (const P of PARCS) ajout(P.x, P.y + P.ry * 0.6, () => dessinerParc(c, P, t));
+    }
     { const nw = performance.now(), B = COMM;
       ajout(B.boulangerie.x, B.boulangerie.y, () => { c.save(); c.translate(B.boulangerie.x, B.boulangerie.y); dessinerBoulangerie(c, t, OUVERT.boulangerie(s) && svcOK('boulangerie'), s.h < 9); c.restore(); });
       ajout(B.mairie.x, B.mairie.y, () => { c.save(); c.translate(B.mairie.x, B.mairie.y); dessinerMairie(c, t, OUVERT.mairie(s), svcOK('mairie')); c.restore(); });
       ajout(B.pompiers.x, B.pompiers.y, () => { c.save(); c.translate(B.pompiers.x, B.pompiers.y); dessinerPompiers(c, t, svcOK('pompiers'), (V.pompierT || 0) > nw); c.restore(); });
+      ajout(B.usine.x, B.usine.y, () => { c.save(); c.translate(B.usine.x, B.usine.y); dessinerUsine(c, t, OUVERT.usine(s), svcOK('usine'), s.stock.canne || 0); c.restore(); });
       ajout(B.police.x, B.police.y, () => { c.save(); c.translate(B.police.x, B.police.y); dessinerPolice(c, t, svcOK('police'), (V.policeT || 0) > nw); c.restore(); }); }
     ajout(BOUTIQUE.x, BOUTIQUE.y, () => { c.save(); c.translate(BOUTIQUE.x, BOUTIQUE.y); dessinerBoutique(c, t, eco().prix, boutiqueOuverte(s)); c.restore(); });
     for (const q of s.vouves || []) ajout(q.x, q.y, () => dessinerVouve(c, q.x, q.y, t, q.pret ? 1 : 0));

@@ -1014,6 +1014,18 @@ function kazCreole(c, t, e, o) {
   if (o.cheminee) { rr(c, hw * 0.55, -h - 44, 15, 32, 2, '#9a8a7a', true, 1.8); if (e.actif) for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; ell(c, hw * 0.55 + 8 + Math.sin(p * 5 + i) * 5, -h - 54 - p * 40, 6 + p * 9, 5 + p * 7, `rgba(230,230,230,${0.5 - p * 0.45})`, false); } }
   if (o.txt) { rr(c, -hw * 0.42, -h - 24, hw * 0.84, 13, 3, '#fff4d8', true, 1.4); c.fillStyle = '#7a4a22'; c.font = '800 9px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.txt, 0, -h - 17); }
   if (e.actif && !o.cheminee) { ell(c, hw * 0.7, -h - 40, 5, 5, '#ffd84a', false); }
+  // jardin fleuri devant chaque kaz : massifs d'hibiscus, bougainvilliers et roses de Chine, petite barrière blanche, allée vers la porte
+  const gx0 = -hw - 6, gx1 = hw + 6, gy = 6;
+  c.fillStyle = '#86c85a'; c.beginPath(); c.roundRect(gx0, gy, gx1 - gx0, 16, 6); c.fill();
+  c.fillStyle = '#e8d4a8'; c.fillRect(-hw * 0.3 - 2, gy - 4, 24, 20);
+  const FL = ['#ff3a5a', '#ff8ab0', '#ffd02a', '#ffffff', '#c05ad8', '#ff7a2a'];
+  const n = Math.round((gx1 - gx0) / 7);
+  for (let i = 0; i < n; i++) { const x = gx0 + 5 + i * ((gx1 - gx0 - 10) / (n - 1)); if (x > -hw * 0.3 - 6 && x < -hw * 0.3 + 28) continue; const k = bruit(i * 3.7 + o.w), y = gy + 5 + (i % 2) * 6 + k * 3, col = FL[Math.floor(bruit(i * 1.9 + o.h) * FL.length)];
+    c.strokeStyle = '#3f8a3c'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x, y - 3); c.stroke();
+    c.fillStyle = col; for (let q = 0; q < 5; q++) { const a2 = q * 1.256; c.beginPath(); c.arc(x + Math.cos(a2) * 2.4, y - 4 + Math.sin(a2) * 2, 1.8, 0, 7); c.fill(); } c.fillStyle = '#ffe070'; c.beginPath(); c.arc(x, y - 4, 1.2, 0, 7); c.fill(); }
+  c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(90,60,30,.5)'; c.lineWidth = 0.8;
+  for (let x = gx0; x <= gx1; x += 8) { if (x > -hw * 0.3 - 6 && x < -hw * 0.3 + 28) continue; c.fillRect(x, gy + 11, 3, 9); c.strokeRect(x, gy + 11, 3, 9); }
+  c.fillRect(gx0, gy + 13, gx1 - gx0, 2);
 }
 {
   const K = (i, o) => (c, t, e) => kazCreole(c, t, e || {}, { ...KAZ_STYLES[i % KAZ_STYLES.length], ...o });
@@ -1023,5 +1035,6 @@ function kazCreole(c, t, e, o) {
   BATIMENTS.pressoir = K(3, { w: 140, h: 66, txt: 'PRESSOIR' });
   BATIMENTS.rhumerie = K(4, { w: 190, h: 84, txt: 'RHUMERIE', cheminee: true });
   BATIMENTS.kazcari = K(5, { w: 176, h: 72, txt: 'KAZ CARI', cheminee: true });
+  BATIMENTS.foyer = K(2, { w: 112, h: 72 });
   let n = 0; for (const k in GEN) { const d = GEN[k]; if (!d) continue; BATIMENTS[k] = K(n++ + 1, { w: d.w, h: d.h, txt: d.txt, cheminee: d.cheminee }); }
 }
