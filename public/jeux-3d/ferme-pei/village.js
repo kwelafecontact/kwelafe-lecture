@@ -9,7 +9,11 @@ export const PROFILS = [
  ['Élevage','Les animaux ont besoin d’eau et de soins.','oeuf'],
  ['Marché','Je choisis les produits disponibles à la ferme.','letchi'],
  ['Eau','Je fais attention aux réserves d’eau.','chouchou'],
- ['Biodiversité','J’observe les fleurs et leurs pollinisateurs.','miel']
+ ['Biodiversité','J’observe les fleurs et leurs pollinisateurs.','miel'],
+ ['Jardin fleuri','Mon jardin créole est toujours fleuri : anthuriums, roses et hibiscus.','bred'],
+ ['Jardin fleuri','J’arrose mes fleurs tous les matins, il faut les chouchouter.','chouchou'],
+ ['Jardin fleuri','Un vieux jardin créole se transmet de gramoun en gramoun.','patate'],
+ ['Jardin fleuri','Les roses de mon jardin sentent bon la Réunion d’autrefois.','tomate']
 ];
 const valid = i => Number.isInteger(i)&&i>=0&&i<PROFILS.length;
 export function relation(s,i){if(!valid(i))return null;if(!s.village||typeof s.village!=='object'||Array.isArray(s.village))s.village={};let r=s.village[i];if(!r||typeof r!=='object'||Array.isArray(r))r={};r.rencontre=r.rencontre===true;r.livraisons=Number.isSafeInteger(r.livraisons)?Math.max(0,Math.min(9999,r.livraisons)):0;s.village[i]=r;return r;}

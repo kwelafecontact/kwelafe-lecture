@@ -142,6 +142,10 @@ export const VILLAGEOIS = [
   { nom: 'Maëva',          peau: '#dcaa78', cheveux: '#1a1008', chapeau: null, chemise: '#2aa8a0' },
   { nom: 'Kévin',          peau: '#c08a5a', cheveux: '#2a1a10', chapeau: null, chemise: '#c8a020' },
   { nom: 'Zoé',            peau: '#e8bc90', cheveux: '#8a4a20', chapeau: 'paille', chemise: '#d8406a' },
+  { nom: 'Gran-mèr Rosette', peau: '#c48a60', cheveux: '#f0f0f0', chapeau: 'foulard', chemise: '#b04a8a' },
+  { nom: 'Gran-pèr Ernest',  peau: '#8a5a38', cheveux: '#e8e8e8', chapeau: 'paille', chemise: '#5a7a3a' },
+  { nom: 'Gran-mèr Tine',    peau: '#d4a070', cheveux: '#dcdcdc', chapeau: 'foulard', chemise: '#2a8a8a' },
+  { nom: 'Gran-pèr Léon',    peau: '#a07048', cheveux: '#d0d0d0', chapeau: 'casquette', chemise: '#a0522a' },
 ];
 
 // Niveaux
