@@ -22,7 +22,7 @@
     this.store = new P.Stockage((function () { try { if (!TEST_NIVEAUX) return root.localStorage; var m = {}; return { getItem: function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;}, setItem: function(k,v){m[k]=String(v);}, removeItem: function(k){delete m[k];} }; } catch (e) { return null; } })());
     this.profil = this.store.charger();
     this.ecran = 'accueil'; this.etat = 'PRET'; this.state = null; this.niveau = null; this.mode = null; this.occupe = false;
-    this.journal = []; this.essais = {}; this.timerIndice = 0; this.libre = false; this.dialog = null; this.fx = null; this.plateau = null; this.sons = new M.Sons('assets/audio/');
+    this.journal = []; this.essais = {}; this.timerIndice = 0; this.libre = false; this.dialog = null; this.fx = null; this.plateau = null; this.sons = new M.Sons('assets/audio/'); this.sono = new M.Sonotheque('assets/audio/kwfx/');
     this.reduitSysteme = false; // décision KWélafé : le réglage système « Réduire les animations » est ignoré (sinon aucun effet sur ses appareils). Le réglage du jeu « Mouvement réduit » reste disponible.
     this.sessionId = 0;
     this._construire();
@@ -85,6 +85,7 @@
   };
   App.prototype.afficher = function (nom) {
     this.ecran = nom;
+    if (nom !== 'jeu' && this.sono) this.sono.arreterBoucles(0.8);
     this.eAccueil.hidden = nom !== 'accueil'; this.eNiveaux.hidden = nom !== 'niveaux'; this.eJeu.hidden = nom !== 'jeu';
     if (nom === 'accueil') {
       var n = this.store.partieEnCours(); this.bReprendre.hidden = !n; if (n) this.bReprendre.textContent = 'Reprendre le niveau ' + n;
@@ -113,7 +114,7 @@
   };
   App.prototype._appliquerReglages = function () {
     var r = this.profil.reglages, red = this._reduit();
-    this.sons.regler({ actif: r.son });
+    this.sons.regler({ actif: r.son }); this.sono.regler({ actif: r.son });
     if (this.plateau) this.plateau.moteur.regler({ reduit: red });
     if (this.moteur) this.moteur.regler({ reduit: red });
     if (this.fx) this.fx.regler({ reduit: red, qualite: r.qualite, son: r.son, vibrations: r.vibrations });
@@ -181,7 +182,7 @@
       else { if (self.fx) self.fx.reprendre(); self.armerIndice(); }
     });
     root.addEventListener('pagehide', function () { if (self.state && self.state.status === 'playing') self._sauverPartie(); });
-    var debloque = function () { self.sons.debloquer(); if (self.fx) self.fx.debloquerSon(); };
+    var debloque = function () { var avant = self.sono.pret(); self.sons.debloquer(); self.sono.debloquer(); if (self.fx) self.fx.debloquerSon(); if (!avant && self.ecran === 'jeu' && self.chapitre) self._ambiance(self.chapitre); };
     DOC.addEventListener('pointerdown', debloque, { capture: true, passive: true }); DOC.addEventListener('keydown', debloque, { capture: true, passive: true });
     DOC.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !self.dialog) return; if (self.dialog.echap) self.dialog.echap(); else if (self.dialog.titre === 'Réglages') self._fermerDialog(); });
     if (root.matchMedia) { var mq = root.matchMedia('(prefers-reduced-motion: reduce)'); var f = function (e) { self.reduitSysteme = false; }; if (mq.addEventListener) mq.addEventListener('change', f); }
@@ -204,8 +205,8 @@
       this.plateau = new M.Plateau(this.eHote, {
         moteur: this.moteur, stage: this.eScene, fx: null,
         onEvt: {
-          premierContact: function () { self.sons.debloquer(); if (self.fx) self.fx.debloquerSon(); },
-          appui: function () { self.sons.jouer('press', 0.7); self.clearIndice(); },
+          premierContact: function () { self.sons.debloquer(); self.sono.debloquer(); if (self.fx) self.fx.debloquerSon(); },
+          appui: function () { if (self.sono.pret()) self.sono.jouer('tink', { force: true }); else self.sons.jouer('press', 0.7); self.clearIndice(); },
           geste: function (a, b) { self.surGeste(a, b); }, tap: function (i) { self.surTap(i); }, annule: function () { },
           curseur: function () { }, echap: function () { self.pause(); }, son: function (n) { if (!(self.fx && self.fx.visuel())) self.sons.jouer(n); },
           vague: function (v) { self._surVague(v); }
@@ -213,11 +214,12 @@
       });
     }
     if (!this.fx) { this.fx = new M.Fx({ stage: this.eScene, camera: this.eHote, couleurs: COULEURS, reduit: this._reduit(), debug: QS.get('debug') === '1' }); }
-    this.plateau.fx = this.fx;
+    this.plateau.fx = this.fx; this.fx.sono = this.sono;
     if (!this.ia) { this.ia = new M.IA({ fx: this.fx, hote: this.eScene, debug: QS.get('debug') === '1' }); this.fx.brancherIA(this.ia); }
     this._appliquerReglages();
     var chap = D.chapitres.filter(function (c) { return c.id === lv.chapter; })[0] || D.chapitres[0];
     this.chapitre = chap; this.fx.chapitreActif(chap); this.fx.vider(); if (this.ia) this.ia.debut();
+    this._ambiance(chap);
     this.eFond.style.backgroundImage = 'url(' + (chap.image || ('assets/decors/' + lv.decor + '.svg')) + ')';
     var state = null, reprise = false;
     if (opts.reprise) { state = this.store.chargerPartie(lv, M.Rng); reprise = !!state; if (!state) this.toast('La partie sauvegardée ne peut pas être reprise : nouvelle partie.'); }
@@ -231,6 +233,13 @@
     this.journalAjouter('niveau', { n: n, seed: state.seed, reprise: reprise });
     this._tutosDebut();
     if (QS.get('debug') === '1') root.__kw = this;
+  };
+  // Ambiance du chapitre et musique douce (sonothèque KwFX), toutes deux sous le réglage « Sons ».
+  var AMBIANCE = { lagon: 'ambiance-jour', hauts: 'vent', cascade: 'pluie', cirque: 'vent', volcan: 'volcan', canne: 'ambiance-jour' };
+  App.prototype._ambiance = function (chap) {
+    var s = this.sono; if (!s || !s.pret()) return;
+    s.boucle('musique', 'musique-calme', 0.16, 2.5); s.boucle('ambiance', AMBIANCE[chap.decor] || 'vent', 0.14, 2);
+    s.prechargerTout(); if (this.fx) this.fx.son('montee', { vol: 0.8 });
   };
   App.prototype._don = function () { // cadeau unique de départ, jamais acheté ni conditionné
     if (!this.profil.tutos.cadeau) { this.profil.tutos.cadeau = true; this.profil.boosters.maillet = Math.max(this.profil.boosters.maillet, 2); this.profil.boosters.echange = Math.max(this.profil.boosters.echange, 2); this.sauverProfil(); }

@@ -31,6 +31,8 @@
       REQUIS_INSTANCE.forEach(function (m) { if (typeof self.nx[m] !== 'function') self.manquants.push('nx.' + m); });
       REQUIS_SONS.forEach(function (m) { if (!self.nx.sons || typeof self.nx.sons[m] !== 'function') self.manquants.push('nx.sons.' + m); });
       if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
+      // les bruitages enregistrés de la sonothèque KwFX mènent ; les sons synthétisés du moteur restent en fond, plus discrets
+      try { this.nx.sons.regler(0.3); } catch (e2) {}
       this.disponible = true;
     } catch (e) { this.manquants.push('erreur création : ' + (e && e.message)); this.nx = null; }
   }
@@ -38,6 +40,34 @@
   Fx.prototype._plafond = function () {
     var ua = (root.navigator && root.navigator.userAgent) || '', mobile = /iPhone|iPad|Android|Mobile/i.test(ua) || (root.navigator && root.navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
     return mobile ? 'HIGH' : 'ULTRA';
+  };
+  // Sonothèque KwFX (vrais bruitages) : jamais bloquant, jamais d'erreur visible.
+  Fx.prototype.son = function (nom, o) { if (this.sono) try { this.sono.jouer(nom, o); } catch (e) { this._err(e); } };
+  Fx.prototype._sonsVague = function (v) {
+    var self = this, n = v.index, cap = Math.min(10, (n - 1) * 2);
+    // 1. combinaisons : un « pop » par groupe, de plus en plus aigu dans une série
+    v.groupes.forEach(function (g, i) {
+      var gros = g.kind !== 'trio' && g.kind !== 'match3' && g.cells.length >= 4;
+      self.son('pop', { demi: cap + i, vol: gros ? 1 : 0.8, retard: i * 70, force: true });
+      if (gros) self.son('brillant', { demi: i, retard: 80 + i * 70 });
+      if (g.cells.length >= 5) self.son('kw-trio', { retard: 120 });
+    });
+    // 2. pouvoirs et fusions
+    v.activations.forEach(function (a, i) {
+      var d = i * 140;
+      if (a.power.indexOf('fusion:') === 0) { self.son('kw-fusiongros', { retard: d, force: true }); self.son('kw-explosion', { retard: d + 120 }); if (self.sono) self.sono.creux(1600); return; }
+      if (a.power === 'fusee_h' || a.power === 'fusee_v') { self.son('whoosh', { retard: d, force: true }); self.son('petard', { retard: d + 160 }); }
+      else if (a.power === 'volcan') { self.son('kw-grondement', { retard: d, force: true }); self.son('kw-explosion', { retard: d + 260 }); }
+      else if (a.power === 'prisme') { self.son('cristal', { retard: d, force: true }); self.son('kw-diamant', { retard: d + 120 }); }
+      else if (a.power === 'eclair') self.son('eclair', { retard: d, force: true });
+    });
+    // 3. obstacles
+    v.degats.forEach(function (d, i) { self.son(d.detruit ? 'caillou' : 'impact', { retard: 60 + i * 60, demi: d.detruit ? 0 : -2 }); });
+    // 4. collecte vers l'objectif
+    var nbCol = Object.keys(v.collecte).length; if (nbCol) { self.son('piece', { retard: 260, demi: Math.min(6, n) }); }
+    // 5. séries
+    if (n === 3) self.son('montee', { retard: 200 });
+    if (n >= 4) self.son('arpege', { retard: 200 });
   };
   Fx.prototype.brancherIA = function (ia) { this.ia = ia; if (ia) ia.regler({ reduit: this.reduit }); };
   Fx.prototype.regler = function (o) {
@@ -90,6 +120,7 @@
   // Joue les effets d'une vague. ctx = { px(idx) -> [x, y] en pixels de la scène, cols, cible(type) -> [x, y] ou null }
   Fx.prototype.vague = function (v, ctx) {
     var self = this, n = v.index;
+    this._sonsVague(v);
     if (!this.visuel()) { this.note(Math.min(7, n * 2 - 1), 0.45); return; }
     var budget = BUDGET_DETRUIRE[this.qualite === 'auto' ? 'high' : this.qualite] || 10;
     var plan = this.ia ? this.ia.planVague(v, ctx, this) : null; // l'IA KwFX décide de l'ampleur et des effets en plus
@@ -145,6 +176,9 @@
     if (plan) {
       plan.extras.forEach(function (e) {
         var o = { x: e.pos[0], y: e.pos[1], echelle: e.echelle, couleur: '#FFE08A', n: n, jours: Math.min(7, n) };
+        if (e.signature) { self.son('kw-constellation', { retard: 100 }); }
+        else if (/recompense|objetRare/.test(e.nom)) self.son('kw-dore', { retard: 100 });
+        else if (/superCombo/.test(e.nom)) self.son('kw-bonus', { retard: 80 });
         if (e.signature) self._appel('ia_signature', 'signature(' + e.signature + ')', function () { return self.nx.signature(e.signature, o); });
         else self._appel('ia_' + e.nom, 'effet(' + e.nom + ')', function () { return self.nx.effet(e.nom, o); });
       });
@@ -169,6 +203,8 @@
   };
   Fx.prototype.victoire = function (c, etoiles) {
     var self = this, sig = this.chapitre && this.chapitre.signature, dec = this.ia ? this.ia.fin('win', { precision: 1 }) : { k: 0.8 };
+    this.son('niveau', { force: true }); this.son('kw-etoile', { retard: 500, demi: 0 }); if (etoiles >= 2) this.son('kw-etoile', { retard: 800, demi: 4 }); if (etoiles === 3) this.son('kw-etoile', { retard: 1100, demi: 7 });
+    root.setTimeout(function () { self.son('kw-pluieletchis'); }, 900); if (this.sono) this.sono.creux(3200);
     if (!this.nx) return;
     if (this.reduit || this.qualite === 'safe') { [0, 2, 4, 7].forEach(function (d, i) { root.setTimeout(function () { self.note(d, 0.5); }, i * 140); }); return; }
     this._appel('victory', 'effet(recompense:finNiveau)', function () { return self.nx.effet('recompense:finNiveau', { x: c[0], y: c[1] }); });
@@ -181,12 +217,13 @@
     }, 900);
   };
   Fx.prototype.defaite = function (c) {
-    var self = this; if (this.ia) this.ia.fin('lose'); if (!this.visuel()) { this.note(0, 0.3); return; }
+    var self = this; if (this.ia) this.ia.fin('lose'); this.son('defaite', { force: true }); if (this.sono) this.sono.creux(2400); if (!this.visuel()) { this.note(0, 0.3); return; }
     this._appel('defaite', 'effet(KWFX_FRANGIPANI_RAIN)', function () { return self.nx.effet('KWFX_FRANGIPANI_RAIN', { x: c[0], y: 40 }); });
   };
   // « Presque » : l'IA décide d'inviter doucement à finir (pulsation douce sur les objectifs restants)
   Fx.prototype.presque = function (els) {
     var self = this, d = this.ia && this.ia.presque(); if (!d || !this.visuel() || !els.length) return;
+    this.son('pitonpret', { retard: 0 });
     this.arreterPresque();
     this._appel('presque', 'pulsationAttente()', function () { self._stopPresque = self.nx.pulsationAttente(els, { periode: 2200 }); });
   };
@@ -196,8 +233,8 @@
     if (!this.visuel()) { el.style.width = (vers * 100).toFixed(1) + '%'; return; }
     this._appel('score', 'jauge()', function () { return self.nx.jauge(el, de, vers, { duree: 500 }); });
   };
-  Fx.prototype.suspendre = function () { if (this.ia) this.ia.suspendre(); if (this.nx) try { this.nx.suspendre(); } catch (e) { this._err(e); } };
-  Fx.prototype.reprendre = function () { if (this.ia) this.ia.reprendre(); if (this.nx) try { this.nx.reprendre(); } catch (e) { this._err(e); } };
+  Fx.prototype.suspendre = function () { if (this.sono) this.sono.suspendre(true); if (this.ia) this.ia.suspendre(); if (this.nx) try { this.nx.suspendre(); } catch (e) { this._err(e); } };
+  Fx.prototype.reprendre = function () { if (this.sono) this.sono.suspendre(false); if (this.ia) this.ia.reprendre(); if (this.nx) try { this.nx.reprendre(); } catch (e) { this._err(e); } };
   Fx.prototype.vider = function () { this.arreterPresque(); if (this.nx) try { this.nx.vider(); } catch (e) { this._err(e); } };
   Fx.prototype.etat = function () { return this.nx ? this.nx.etat() : null; };
   Fx.prototype.detruire = function () { this.arreterPresque(); if (this.ia) this.ia.detruire(); if (this.nx) { try { this.nx.detruire(); } catch (e) {} this.nx = null; this.disponible = false; } };
