@@ -25,7 +25,9 @@ export default function AccueilProjet({ studio }: { studio: boolean }) {
     if (!ouvert) return;
     const avant = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    bouton.current?.focus();
+    // preventScroll : sans lui, donner le focus au bouton fait défiler la carte jusqu'en bas
+    // et la personne arrive au milieu du texte au lieu du début.
+    bouton.current?.focus({ preventScroll: true });
     const touche = (e: KeyboardEvent) => { if (e.key === "Escape") fermer(); };
     window.addEventListener("keydown", touche);
     return () => { document.body.style.overflow = avant; window.removeEventListener("keydown", touche); };
