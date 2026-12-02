@@ -9,6 +9,8 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, text
 import { guepe } from "../commun/dessins";
 
 const SONS = "/jeux/sons/rekolt-la/";
+/** Sons récupérés dans la sonothèque KwFX : kayamb, pluie sur tôle, cloche de fin, étoile. */
+const SONS_KW = "/jeux/sons/ramasse-letchis/";
 type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille" | "precieux" | "aimant" | "brise";
 type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number };
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number };
@@ -112,9 +114,9 @@ class Letchis implements Jeu {
     // programme de la manche
     const e = (t: number, fn: () => void) => this.evs.push({ t, fait: false, fn });
     e(this.tPluie, () => this.debutPluie());
-    if (this.cfg.averse) { e(5, () => { this.averse = true; c.ciel({ meteo: "pluie", force: 0.6 }); }); e(12, () => { this.averse = false; c.ciel({ meteo: null }); }); }
+    if (this.cfg.averse) { e(5, () => { this.averse = true; c.ciel({ meteo: "pluie", force: 0.6 }); this.sonKw("pluie-tole", 0.45); }); e(12, () => { this.averse = false; c.ciel({ meteo: null }); }); }
     if (this.cfg.vent) e(13, () => this.lancerVent());
-    if (this.cfg.orage) e(14, () => { c.ciel({ meteo: "orage", force: 0.9 }); c.kw.banniere("L'orage arrive !", 0.7); });
+    if (this.cfg.orage) e(14, () => { c.ciel({ meteo: "orage", force: 0.9 }); c.kw.banniere("L'orage arrive !", 0.7); this.sonKw("pluie-tole-longue", 0.5); });
     if (this.cfg.oiseau) { e(16, () => this.envol(1)); e(30, () => this.envol(-1)); }
     if (this.cfg.nuit) e(18, () => { c.nuit(0.55, 2500); c.kw.lucioles(14); c.fx.texte("La veillée commence", this.L / 2, this.H * 0.2, "#D8FF6A", 22); });
     if (this.cfg.precieux && c.rnd() < 0.55) e(8 + c.rnd() * 16, () => { if (!this.enPluie) this.chutes.push({ type: "precieux", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse * 0.7, rot: 0, vr: 1, t: 0 }); });
@@ -122,6 +124,7 @@ class Letchis implements Jeu {
     if (this.cfg.brise) e(20, () => this.bonus("brise"));
     if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));
     c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "or", "trio"].map((n) => SONS + n + ".mp3"));
+    c.sons.prechargerFichiers(["kayamb", "pluie-tole", "pluie-tole-longue", "cloche-fin", "etoile"].map((n) => SONS_KW + n + ".mp3"));
     this.hud();
   }
   hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: this.pb && this.cfg.guepes ? "❤".repeat(this.coeurs) + "♡".repeat(Math.max(0, 3 - this.coeurs)) : "" }); }
@@ -135,6 +138,7 @@ class Letchis implements Jeu {
   caler(x: number) { const m = this.panierW / 2 + 16; return Math.max(m, Math.min(this.L - m, x)); }
   down(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
   move(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
+  sonKw(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS_KW + n + ".mp3", vol, vit); }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
 
   // ---------------------------------------------------------------- événements
@@ -229,7 +233,7 @@ class Letchis implements Jeu {
       if (this.serie === 8 || this.serie === 16) c.kw.comboMax(this.px, py - 40, this.serie === 8 ? "POKk !" : "OTÉ !");
       if (this.serie > 0 && this.serie % 15 === 0) {
         this.doreeFin = this.temps + 6; this.lueur = 1;
-        c.kw.banniere("Tant dorée !", 0.8); c.kw.joue("confettis", this.px, py - 40, { intensite: 0.7 }); c.kw.joue("poussiereOr", this.px, py, { intensite: 1 });
+        c.kw.banniere("Tant dorée !", 0.8); this.sonKw("kayamb", 0.8); setTimeout(() => { if (!this.fini) this.sonKw("kayamb", 0.6, 1.12); }, 420); c.kw.joue("confettis", this.px, py - 40, { intensite: 0.7 }); c.kw.joue("poussiereOr", this.px, py, { intensite: 1 });
         if (!this.son("or", 0.9)) c.sons.piece();
       } else if (this.serie === 5 || this.serie === 10) c.fx.texte(`Série ${this.serie} !`, this.px, py - 62, "#9cff9c", 22);
       this.verifierDefi(false);
@@ -253,6 +257,7 @@ class Letchis implements Jeu {
     const jours = jourDeSuite();
     if (jours) lignes.push(`${jours} jours de suite : bravo !`);
     if (this.stats.precieux > 0) lignes.push(`💎 ${this.stats.precieux} letchi${this.stats.precieux > 1 ? "s" : ""} précieux attrapé${this.stats.precieux > 1 ? "s" : ""}`);
+    if (gagne) { this.sonKw("cloche-fin", 0.7); for (let k = 1; k <= etoiles; k++) setTimeout(() => this.sonKw("etoile", 0.7, 1 + k * 0.08), 500 + k * 380); }
     this.c.fin({ gagne, score: this.score, etoiles, lignes, extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.stats.precieux) } });
   }
   maj(dt: number) {
