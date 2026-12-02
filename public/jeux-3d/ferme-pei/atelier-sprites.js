@@ -9,33 +9,13 @@ import * as D from './dessin.js';
 
 const actif = () => /[?&]atelier=1/.test(location.search) || (() => { try { return localStorage.getItem('kwfx-atelier') === '1'; } catch (e) { return false; } })();
 
-async function photographier(THREE, objet, taille = 256) {
-  const rendu = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  rendu.setPixelRatio(1); rendu.setSize(taille, taille, false); rendu.setClearColor(0x000000, 0);
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x7a5a48, 1.9));
-  const soleil = new THREE.DirectionalLight(0xffffff, 2.2); soleil.position.set(-2.5, 4, 3); scene.add(soleil);
-  scene.add(objet);
-  // contour : coque inversée brune (même teinte que le trait des dessins du jeu)
-  const contours = [];
-  objet.traverse(m => { if (m.isMesh && m.geometry) { const o = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0x594535, side: THREE.BackSide })); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale).multiplyScalar(1.05); contours.push([m, o]); } });
-  contours.forEach(([m, o]) => m.parent.add(o));
-  const boite = new THREE.Box3().setFromObject(objet), centre = boite.getCenter(new THREE.Vector3()), dim = boite.getSize(new THREE.Vector3());
-  const r = Math.max(dim.x, dim.y, dim.z) * 0.62;
-  const cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.01, 100);
-  const el = 35 * Math.PI / 180, dist = 10; cam.position.set(centre.x, centre.y + Math.sin(el) * dist, centre.z + Math.cos(el) * dist); cam.lookAt(centre);
-  rendu.render(scene, cam);
-  const cv = document.createElement('canvas'); cv.width = cv.height = taille; cv.getContext('2d').drawImage(rendu.domElement, 0, 0);
-  contours.forEach(([, o]) => { o.parent.remove(o); o.material.dispose(); });
-  rendu.dispose(); if (rendu.forceContextLoss) rendu.forceContextLoss();
-  return cv;
-}
-
 // ---------------------------------------------------------------- la végétation (recettes 'plante', 'arbre', 'herbe' de la flore)
-const CLASSES = { plante: { taille: 160, R: 0.95, cy: 0.42, ep: 2.4 }, arbre: { taille: 352, R: 2.0, cy: 0.8, ep: 3.8 }, herbe: { taille: 128, R: 0.5, cy: 0.12, ep: 1.8 }, zerbaz: { taille: 256, R: 0.75, cy: 0.12, ep: 2.4 } };
+const PETIT = /iPhone|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 600, MULT = PETIT ? 0.75 : 1;
+const CLASSES = { plante: { taille: Math.round(224 * MULT), R: 0.95, cy: 0.42, ep: 0 }, arbre: { taille: Math.round(416 * MULT), R: 2.0, cy: 0.8, ep: 0 }, herbe: { taille: Math.round(160 * MULT), R: 0.5, cy: 0.12, ep: 0 }, zerbaz: { taille: Math.round(288 * MULT), R: 0.75, cy: 0.12, ep: 0 }, fruit: { taille: 256, R: 0.62, cy: 0, ep: 0 } };
 const ELEV = 35 * Math.PI / 180;
 
 function contourer(cv, ep) {
+  if (!ep) return cv;
   const w = cv.width, h = cv.height, sil = document.createElement('canvas'); sil.width = w; sil.height = h;
   const s = sil.getContext('2d'); s.drawImage(cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = '#594535'; s.fillRect(0, 0, w, h);
   const out = document.createElement('canvas'); out.width = w; out.height = h; const c = out.getContext('2d');
@@ -54,11 +34,14 @@ function rogner(sp) {
 
 function Studio(THREE) {
   const rendu = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); rendu.setPixelRatio(1); rendu.setClearColor(0x000000, 0);
-  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a7a5a, 1.7));
-  const soleil = new THREE.DirectionalLight(0xffffff, 1.9); soleil.position.set(-1.5, 3, 2); scene.add(soleil);
+  rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap; rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.15;
+  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xdfeeff, 0x6a5a3a, 1.05));   // ciel clair, sol brun : la lumière rebondit
+  const soleil = new THREE.DirectionalLight(0xfff0d0, 2.6); soleil.position.set(-3, 6, 4); soleil.castShadow = true;   // soleil chaud venant de la gauche, devant
+  soleil.shadow.mapSize.set(2048, 2048); const sc = soleil.shadow.camera; sc.left = -3; sc.right = 3; sc.top = 3; sc.bottom = -3; sc.near = 0.5; sc.far = 20; soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.012; soleil.shadow.radius = 3;
+  scene.add(soleil); const remplissage = new THREE.DirectionalLight(0xbcd4ff, 0.55); remplissage.position.set(4, 2, 1); scene.add(remplissage);
   return {
     photo(objet, cl) {
-      rendu.setSize(cl.taille, cl.taille, false); scene.add(objet);
+      rendu.setSize(cl.taille, cl.taille, false); objet.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); scene.add(objet);
       const cam = new THREE.OrthographicCamera(-cl.R, cl.R, cl.R, -cl.R, 0.01, 100), cible = new THREE.Vector3(0, cl.cy, 0);
       cam.position.set(0, cl.cy + Math.sin(ELEV) * 10, Math.cos(ELEV) * 10); cam.lookAt(cible); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
       rendu.render(scene, cam);
@@ -103,7 +86,7 @@ export async function brancherAtelier(IA) {
     if (!(window.KwFX && KwFX.atelier && IA && IA.atelier)) return false;
     const at = IA.atelier({ THREE });
     const letchi = at.fabriquer('letchi', { graine: 7, qualite: 2 });
-    const cv = await photographier(THREE, letchi);
+    const st = Studio(THREE); let cv; try { cv = st.photo(letchi, CLASSES.fruit).cv; } finally { st.fin(); }
     D.surchargerObjet('letchi', cv);
     window.kwFermeAtelier = { note: letchi.userData.kwRapport && letchi.userData.kwRapport.apres, objets: ['letchi'] };
     if (KwFX.atelier.flore) await brancherVegetation(IA, THREE);
