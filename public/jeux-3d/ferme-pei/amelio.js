@@ -135,9 +135,12 @@ export function creerAmelio(A) {
 
   /* 23 bouton retour du téléphone : ferme le panneau au lieu de quitter le jeu */
   const panneauOuvert = () => !$('panneau').classList.contains('cache');
-  new MutationObserver(() => { if (panneauOuvert() && !g._hist) { g._hist = true; try { history.pushState({ fp: 1 }, ''); } catch (x) {} } if (!panneauOuvert()) g._hist = false; })
-    .observe($('panneau'), { attributes: true, attributeFilter: ['class'] });
-  addEventListener('popstate', () => { if (panneauOuvert()) { g._hist = false; A.fermerPanneau(); } });
+  let silence = false;
+  new MutationObserver(() => {
+    if (panneauOuvert() && !g._hist) { g._hist = true; try { history.pushState({ fp: 1 }, ''); } catch (x) { g._hist = false; } }
+    else if (!panneauOuvert() && g._hist) { g._hist = false; silence = true; try { history.back(); } catch (x) { silence = false; } setTimeout(() => { silence = false; }, 600); }
+  }).observe($('panneau'), { attributes: true, attributeFilter: ['class'] });
+  addEventListener('popstate', () => { if (silence) { silence = false; return; } if (panneauOuvert()) { g._hist = false; A.fermerPanneau(); } });
 
   /* ---------- 24 pastille de la prochaine récolte ---------- */
   g.prochaine = () => {
