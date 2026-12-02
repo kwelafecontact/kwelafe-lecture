@@ -44,7 +44,7 @@ export function lueur(c, x, y, r, a) {      // halo de lumière, posé après la
 // ------------------------------------------------------------------ les parcs fleuris : pelouse, massifs, allées, fontaine ou bassin, bancs
 export const PARCS = [
   { id: 'ouest',   nom: 'Parc fleuri de la fontaine', x: 470,  y: 1142,  rx: 175, ry: 48, type: 'fontaine' },
-  { id: 'bourg',   nom: 'Square fleuri',              x: 1560, y: 855,  rx: 80,  ry: 44, type: 'fontaine' },
+  { id: 'bourg',   nom: 'Square fleuri',              x: 1560, y: 875,  rx: 80,  ry: 44, type: 'fontaine' },
   { id: 'sudest',  nom: 'Grand jardin du bassin',     x: 2010, y: 2450, rx: 180, ry: 80, type: 'bassin' },
 ];
 export const EMPRISES_PARCS = PARCS.map(p => [p.x - p.rx - 30, p.y - p.ry - 60, p.x + p.rx + 30, p.y + p.ry + 30]);
