@@ -13,4 +13,7 @@
 | sons/ vent, tonnerre | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
 | Faits (fin de partie et bulles du mode calme) | Réserve naturelle marine, IRT, CIRAD, CGIAR | Texte reformulé |
 
-Aucune voix, aucun son synthétisé par le code, aucun personnage ou logo tiers. Aucun Canvas 2D (planches, bourre et halos calculés en DataTexture, traînée et jus pourri en SVG, gouttes sur l'écran en passe GPU).
+Aucune voix, aucun son synthétisé par le code, aucun personnage ou logo tiers. Le jeu lui-même n'utilise aucun Canvas 2D (planches, bourre et halos calculés en DataTexture, traînée et jus pourri en SVG, gouttes sur l'écran en passe GPU) ; seul le module commun du letchi précieux crée deux petites textures de halo.
+| Letchi précieux (module commun letchi-precieux.js) | Code Kwélafé Production, rendu 3D calculé par le code | Propriété Kwélafé |
+| sons/ diamant, aspire, absorbe, tink | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
+| Défi du jour | Code Kwélafé Production (aucune ressource externe) | Propriété Kwélafé |

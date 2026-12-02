@@ -236,7 +236,7 @@
    "kwfx": true,
    "letchis": true,
    "modes": true,
-   "defiDuJour": false,
+   "defiDuJour": true,
    "record": true,
    "pause": true,
    "niveaux": true,
@@ -250,7 +250,7 @@
    "objectifs": true,
    "collection": true,
    "maitrise": true,
-   "partage": false
+   "partage": true
   },
   {
    "id": "kaz-gramoun",
@@ -532,7 +532,7 @@
    "cle": "3d:plas-pei",
    "titre": "Plas Péi",
    "type": "3d",
-   "publie": false,
+   "publie": true,
    "kwfx": true,
    "letchis": true,
    "modes": true,
