@@ -27,8 +27,11 @@
       var p = root.document.getElementById('ltPastille'), obj = root.document.querySelector('.ecran.jeu .objectifs'), pl = root.document.querySelector('.ecran.jeu .plateau');
       if (!p) return;
       if (!obj || !pl) { p.style.top = ''; return; }
-      var o = obj.getBoundingClientRect(), r = pl.getBoundingClientRect(), h = p.offsetHeight || 44, haut = o.bottom + 6;
-      if (o.width && r.top - haut >= h + 8 && !root.document.querySelector('.ecran.jeu.paysage')) p.style.top = haut + 'px'; else p.style.top = '';
+      var paysage = !!root.document.querySelector('.ecran.jeu.paysage'), h = p.offsetHeight || 44, mb = (paysage || !p.classList.contains('on')) ? '' : (h + 10) + 'px';
+      // on réserve la place sous les objectifs : la pastille ne les recouvre plus jamais, la grille se redimensionne en conséquence
+      if (obj.style.marginBottom !== mb) { obj.style.marginBottom = mb; try { root.dispatchEvent(new root.Event('resize')); } catch (e) {} }
+      var o = obj.getBoundingClientRect(), haut = o.bottom + 6;
+      if (o.width && !paysage) p.style.top = haut + 'px'; else p.style.top = '';
     } catch (e) {}
   };
   /** Nouveau niveau : on repart de zéro (les gains affichés de la partie d'avant disparaissent). */
