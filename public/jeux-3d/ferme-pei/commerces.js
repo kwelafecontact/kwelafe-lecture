@@ -17,7 +17,6 @@ export const COMM = {
   mairie:      { x: 2355, y: 937, w: 190, nom: 'Mairie',          ic: '🏛️', foyer: 'mairie' },
   pompiers:    { x: 2540, y: 937, w: 150, nom: 'Pompiers',        ic: '🚒', foyer: 'pompiers' },
   police:      { x: 2700, y: 937, w: 150, nom: 'Police',          ic: '🚓', foyer: 'police' },
-  usine:       { x: 3020, y: 2270, w: 280, nom: 'Usine sucrière',  ic: '🏭', foyer: 'usine' },
 };
 export const EMPRISES_COMM = Object.values(COMM).map(b => [b.x - b.w / 2 - 75, b.y - 200, b.x + b.w / 2 + 75, b.y + 70]);
 
@@ -28,9 +27,9 @@ export const OUVERT = {
   mairie: s => ![0, 6].includes(jsem(s)) && s.h >= 8 && s.h < 16.5,
   pompiers: () => true,
   police: () => true,
-  usine: s => dateJeu(s.jour).mois >= 6 && s.h >= 4 && s.h < 22,      // campagne sucrière : de juillet à décembre
+  usine: s => dateJeu(s.jour).mois >= 5 && s.h >= 4 && s.h < 22,      // campagne sucrière : de juin à décembre (l'atelier usine du joueur)
 };
-export const campagne = s => dateJeu(s.jour).mois >= 6;
+export const campagne = s => dateJeu(s.jour).mois >= 5;      // juin à décembre, comme l'atelier usine
 
 // ------------------------------------------------------------------ la boulangerie péi : produits vendus par le joueur
 // [identifiant objet, quantité habituelle]. Spécialités : gâteau patate, gâteau ti'son (maïs), gâteau manioc, bonbon piment, samoussa, bouchon, macatia...
@@ -49,7 +48,7 @@ export const SERVICES = {
   police: { ess: ['radio', 'carnet-de-proces-verbaux', 'uniforme', 'essence-pour-la-voiture'], conso: { 'essence-pour-la-voiture': 0.6, 'pile-de-radio': 0.3, 'carnet-de-proces-verbaux': 0.2 }, equip: ['radio', 'uniforme', 'sifflet', 'lampe-torche-police', 'jumelles', 'gilet-jaune'], texte: 'Pour la sécurité du village (voleurs, chiens errants)' },
   usine: { ess: ['moulin-a-rouleaux', 'chaudiere', 'cuves-de-decantation', 'cristallisoir', 'presse-a-jus', 'sacs-de-sucre', 'bouteilles-de-jus'], conso: { 'sacs-de-sucre': 0, 'bouteilles-de-jus': 0, 'huile-de-graissage': 0.4, 'etiquettes': 0.4 }, equip: ['moulin-a-rouleaux', 'chaudiere', 'cuves-de-decantation', 'cristallisoir', 'presse-a-jus', 'courroie', 'balance-a-cannes'], texte: 'Pour broyer la canne, faire le sucre et le jus' },
 };
-export const nomService = id => { const b = COMM[id]; return b ? b.ic + ' ' + b.nom : id; };
+export const nomService = id => { const b = COMM[id]; return b ? b.ic + ' ' + b.nom : id === 'usine' ? '🏭 Usine sucrière' : id; };
 
 // ------------------------------------------------------------------ dessins (origine = centre du bas du bâtiment)
 export function dessinerBoulangerie(c, t, ouvert, chaud) {

@@ -13,9 +13,9 @@ export function lisse(pts, n = 12) {
 export const ROUTES_NEUVES = [
   { pts: lisse([[1800, 930], [1960, 948], [2200, 962], [2480, 958], [2760, 962]]), l: 30, gr: 7 },                       // centre-bourg
   { pts: lisse([[1240, 2190], [1480, 2150], [1700, 2112], [1880, 2146], [1990, 2236], [2080, 2336]]), l: 30, gr: 8 },     // route sinueuse du sud-est
-  { pts: lisse([[700, 640], [610, 700], [660, 770], [560, 770], [480, 826]]), l: 18, gr: 9 },                            // sentier vers le parc de l'ouest
+  { pts: lisse([[700, 930], [668, 985], [640, 1060], [600, 1120]]), l: 18, gr: 9 },                            // sentier vers le parc de l'ouest
   { pts: lisse([[1010, 1250], [1120, 1330], [1070, 1420], [1160, 1500], [1240, 1560]]), l: 18, gr: 10 },                 // sentier en lacets
-  { pts: lisse([[2080, 2336], [2300, 2372], [2520, 2336], [2740, 2300], [2900, 2290]]), l: 30, gr: 12 },                 // jusqu'à l'usine sucrière
+  { pts: lisse([[2080, 2336], [2300, 2372], [2520, 2336], [2740, 2300], [2900, 2290]]), l: 30, gr: 12 },                 // jusqu'aux grands champs de canne
   { pts: lisse([[1600, 2126], [1640, 2078], [1700, 2050], [1770, 2044]]), l: 16, gr: 11, montee: true },                 // montée de la colline
 ];
 // routes principales (pour poser les lampadaires) : [points, côté]
@@ -43,7 +43,7 @@ export function lueur(c, x, y, r, a) {      // halo de lumière, posé après la
 
 // ------------------------------------------------------------------ les parcs fleuris : pelouse, massifs, allées, fontaine ou bassin, bancs
 export const PARCS = [
-  { id: 'ouest',   nom: 'Parc fleuri de la fontaine', x: 470,  y: 828,  rx: 175, ry: 48, type: 'fontaine' },
+  { id: 'ouest',   nom: 'Parc fleuri de la fontaine', x: 470,  y: 1142,  rx: 175, ry: 48, type: 'fontaine' },
   { id: 'bourg',   nom: 'Square fleuri',              x: 1560, y: 855,  rx: 80,  ry: 44, type: 'fontaine' },
   { id: 'sudest',  nom: 'Grand jardin du bassin',     x: 2010, y: 2450, rx: 180, ry: 80, type: 'bassin' },
 ];

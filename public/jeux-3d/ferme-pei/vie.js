@@ -290,12 +290,12 @@ export function creerVie(A) {
       for (const k of S2.equip) if (!S2.conso[k] && !(F.outils[k] > 0.2)) demander(F, k, 1, S2.texte);
       F.service = { ok: svcOK(id) };
     }
-    // usine sucrière : reçoit les cannes coupées, fait du sucre et du jus (campagne de juillet à décembre) ; la canne ne se stocke pas
+    // usine sucrière : reçoit les cannes coupées, fait du sucre et du jus (campagne de juin à décembre) : c'est l'atelier usine du joueur, une seule usine ; la canne ne se stocke pas
     { const st = s.stock, n0 = st.canne || 0;
       if (n0 > 0) {
         if (campagne(s) && svcOK('usine')) {
           const F = svcF('usine'), n = Math.min(n0, 18), sucre = Math.min(Math.floor(n / 3), stockDe(F, 'sacs-de-sucre')), jus = Math.min(n - sucre * 3, stockDe(F, 'bouteilles-de-jus'));
-          st.canne -= n; F.stock['sacs-de-sucre'] -= sucre; F.stock['bouteilles-de-jus'] -= jus; eco().stock.sik += sucre;
+          st.canne -= n; F.stock['sacs-de-sucre'] -= sucre; F.stock['bouteilles-de-jus'] -= jus; eco().stock.sik += sucre; { const at = A.S().ateliers; if (at && at.usine) at.usine.bag = (at.usine.bag || 0) + n; }   // la canne broyée donne la bagasse de l'atelier
           const gain = sucre * 10 + jus * 5; if (gain > 0) { s.vendu += gain; A.gagner(gain); }
           A.toast(`🏭 L’usine a broyé ${n} cannes : ${sucre} sac(s) de sucre et ${jus} bouteille(s) de jus de canne (+${gain} ☆). La bagasse chauffe la chaudière.`, 4200); V.savoir('usine');
         } else if (!campagne(s)) { st.canne = Math.floor(n0 * 0.6); }
@@ -657,9 +657,9 @@ export function creerVie(A) {
           for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#fff6e0' : E.ban; c.fillRect(x - 46 + k * 15.4, -38, 15.4, 22); }
           c.fillStyle = '#b07a3a'; c.fillRect(x - 44, 2, 88, 10); c.fillStyle = '#8a5a28'; c.fillRect(x - 44, 12, 88, 18);
           c.font = '22px serif'; c.textAlign = 'center'; E.stand.forEach((e, k) => c.fillText(e, x - 26 + k * 26, 0)); }
-        c.fillStyle = '#5a3a1c'; c.fillRect(-300, -96, 5, 126); c.fillRect(300, -96, 5, 126);
-        c.fillStyle = E.ban; c.strokeStyle = '#3a2410'; c.lineWidth = 3; rr(c, -296, -104, 600, 34, 8); c.fill(); c.stroke();
-        c.fillStyle = '#fff6e0'; c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(E.nom.slice(2).trim().toUpperCase() + '  ' + E.nom.slice(0, 2), 2, -87); c.restore(); }); }
+        c.fillStyle = '#5a3a1c'; c.fillRect(-300, -96, 5, 126); c.fillRect(150, -96, 5, 126);
+        c.fillStyle = E.ban; c.strokeStyle = '#3a2410'; c.lineWidth = 3; rr(c, -296, -104, 446, 34, 8); c.fill(); c.stroke();
+        c.fillStyle = '#fff6e0'; c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(E.nom.slice(2).trim().toUpperCase() + '  ' + E.nom.slice(0, 2), -73, -87); c.restore(); }); }
       if (E && V.evtK) { const K = V.evtK; ajout(MARCHE.x, MARCHE.y + 92, () => { c.save(); c.translate(MARCHE.x, MARCHE.y + 92); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         if (K === 'pandiale') { c.fillStyle = '#3a2a22'; rr(c, -110, 0, 180, 34, 6); c.fill(); for (let k = 0; k < 36; k++) { const x = -104 + (k % 12) * 14.6, y = 6 + Math.floor(k / 12) * 10, fl = 0.5 + 0.5 * Math.sin(t * 5 + k * 1.7); c.fillStyle = `rgba(255,${90 + fl * 110 | 0},20,${0.65 + fl * 0.35})`; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
           c.fillStyle = '#f4f0e6'; rr(c, 84, 4, 56, 28, 8); c.fill(); c.font = '16px serif'; c.fillStyle = '#7a5a3a'; c.fillText('lait', 112, 23); c.font = '28px serif'; c.fillText('🔥', -60, -6 + Math.sin(t * 6) * 2); c.fillText('🔥', 10, -6 + Math.cos(t * 6) * 2); }
@@ -693,9 +693,12 @@ export function creerVie(A) {
         for (let k = 0; k < 6; k++) { c.fillStyle = (k + i) % 2 ? '#fff6e0' : ['#c8402a', '#e8a020', '#2f9a5a'][i]; c.beginPath(); c.moveTo(x - 60 + k * 20, -70); c.lineTo(x - 40 + k * 20, -70); c.lineTo(x - 40 + k * 20, -44); c.quadraticCurveTo(x - 50 + k * 20, -36, x - 60 + k * 20, -44); c.fill(); }
         c.fillStyle = '#b07a3a'; c.fillRect(x - 52, -4, 104, 14); c.fillStyle = '#8a5a28'; c.fillRect(x - 52, 10, 104, 28);
         c.font = '22px serif'; c.textAlign = 'center'; c.fillText(['☕', '🌿', '🎋'][i], x - 22, -10); c.fillText(['🥭', '🍌', '🍍'][i], x + 22, -10); }
-      if (!marcheOuvert(s)) { c.fillStyle = 'rgba(70,60,50,.45)'; c.fillRect(-190, -70, 380, 110); c.fillStyle = '#fff6e0'; c.strokeStyle = '#8a3a2a'; c.lineWidth = 3; rr(c, -120, -40, 240, 46, 10); c.fill(); c.stroke(); c.fillStyle = '#8a3a2a'; c.font = '700 14px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Fermé · marché le mardi, jeudi, samedi', 0, -17); }
-      c.fillStyle = '#fff6e0'; c.strokeStyle = '#5a3a1c'; c.lineWidth = 3; rr(c, -90, -112, 180, 30, 10); c.fill(); c.stroke();
-      c.fillStyle = '#5a3a1c'; c.font = '700 17px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Marché lontan', 0, -97); c.restore();
+      const ferme = !marcheOuvert(s);
+      if (ferme) { c.fillStyle = 'rgba(70,60,50,.45)'; c.fillRect(-190, -70, 380, 110); }
+      c.fillStyle = '#fff6e0'; c.strokeStyle = ferme ? '#8a3a2a' : '#5a3a1c'; c.lineWidth = 3; rr(c, -130, ferme ? -128 : -112, 260, ferme ? 54 : 30, 10); c.fill(); c.stroke();
+      c.fillStyle = '#5a3a1c'; c.font = '700 17px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Marché lontan', 0, ferme ? -112 : -97);
+      if (ferme) { c.fillStyle = '#8a3a2a'; c.font = '700 12px system-ui,sans-serif'; c.fillText('Fermé · mardi, jeudi, samedi', 0, -88); }
+      c.restore();
     });
     for (const b of barquesPlage()) { const pe = A.passants().find(q => q.vie && q.vie.barque === b.i && q.vie.k === 'peche'); const nuitB = s.h >= 18.8 || s.h < 5.6;
       if (pe) { const enMer = A.dansMer(pe.x, pe.y) || Math.hypot(pe.x - b.x, pe.y - b.y) < 70; if (enMer) ajout(pe.x, pe.y - 3, () => dessinerBarque(c, pe.x - pe.dir * 6, pe.y + 12, pe.dir || 1, t, b, { moteurOn: !pe.agit || (pe.vie.etape || 0) < 1, nuit: nuitB })); else ajout(b.x, b.y, () => dessinerBarque(c, b.x, b.y + 8, 1, t, b, { echouee: true, nuit: nuitB })); }
@@ -713,7 +716,6 @@ export function creerVie(A) {
       ajout(B.boulangerie.x, B.boulangerie.y, () => { c.save(); c.translate(B.boulangerie.x, B.boulangerie.y); dessinerBoulangerie(c, t, OUVERT.boulangerie(s) && svcOK('boulangerie'), s.h < 9); c.restore(); });
       ajout(B.mairie.x, B.mairie.y, () => { c.save(); c.translate(B.mairie.x, B.mairie.y); dessinerMairie(c, t, OUVERT.mairie(s), svcOK('mairie')); c.restore(); });
       ajout(B.pompiers.x, B.pompiers.y, () => { c.save(); c.translate(B.pompiers.x, B.pompiers.y); dessinerPompiers(c, t, svcOK('pompiers'), (V.pompierT || 0) > nw); c.restore(); });
-      ajout(B.usine.x, B.usine.y, () => { c.save(); c.translate(B.usine.x, B.usine.y); dessinerUsine(c, t, OUVERT.usine(s), svcOK('usine'), s.stock.canne || 0); c.restore(); });
       ajout(B.police.x, B.police.y, () => { c.save(); c.translate(B.police.x, B.police.y); dessinerPolice(c, t, svcOK('police'), (V.policeT || 0) > nw); c.restore(); }); }
     ajout(BOUTIQUE.x, BOUTIQUE.y, () => { c.save(); c.translate(BOUTIQUE.x, BOUTIQUE.y); dessinerBoutique(c, t, eco().prix, boutiqueOuverte(s)); c.restore(); });
     for (const q of s.vouves || []) ajout(q.x, q.y, () => dessinerVouve(c, q.x, q.y, t, q.pret ? 1 : 0));
