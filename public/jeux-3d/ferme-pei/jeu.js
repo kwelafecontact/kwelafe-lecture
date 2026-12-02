@@ -102,10 +102,22 @@ const gouv = () => { try { return fx && fx._gouverneur || null; } catch (e) { re
 const palierKw = () => { try { const g = gouv(); return g ? g.palier() : 5; } catch (e) { return 5; } };
 const facteurKw = () => { try { const g = gouv(); return g ? g.facteur() : 1; } catch (e) { return 1; } };
 const niveauQ = () => Math.min(mobileQuality.level, palierKw() >= 4 ? 2 : palierKw() >= 2 ? 1 : 0);
-let kwBranche = { gouv: false, mixage: false, t: 0 };
+let kwBranche = { gouv: false, mixage: false, t: 0, v5: false, rendu: null, champ: null, etal: 'pei' };
+// KwFX Rendu (étalonnage, vignette) et Tourbillon (vent dans les particules) : seulement quand l'appareil les supporte (palier 3 ou plus)
+function majV5() {
+  if (!fx) return; const p = palierKw(), ok = p >= 3;
+  if (ok && !kwBranche.v5 && window.KwFX && KwFX.v5) { kwBranche.v5 = true; KwFX.v5(['rendu', 'champs']).then(() => { try { majV5(); } catch (e) { /* jamais bloquant */ } }); return; }
+  try {
+    if (ok && !kwBranche.rendu && typeof fx.rendu2d === 'function') { kwBranche.rendu = fx.rendu2d({ cible: $('scene'), etalonnage: 'pei', vignette: 0.2, grain: p >= 5 ? 0.04 : 0 }); kwBranche.etal = 'pei'; }
+    if (!ok && kwBranche.rendu) { kwBranche.rendu.liberer(); kwBranche.rendu = null; }
+    if (ok && !kwBranche.champ && typeof fx.champs === 'function') { const c = fx.champs(); kwBranche.champ = { c, h: [c.turbulence({ force: 55, echelle: 0.008 }), c.souffle({ angle: 0.2, force: 40 })] }; }
+    if (!ok && kwBranche.champ) { for (const h of kwBranche.champ.h) { try { h.retirer(); } catch (e) { /* rien */ } } kwBranche.champ = null; }
+    if (kwBranche.rendu && S && S.meteo) { const e = S.meteo.etat === 'orage' ? 'cyclone' : 'pei'; if (e !== kwBranche.etal) { kwBranche.etal = e; kwBranche.rendu.etalonnage(e, 1500); } }
+  } catch (e) { /* jamais bloquant */ }
+}
 function brancherKw(dt) {        // les modules KwFX se chargent après le jeu : on les branche dès qu'ils sont là
-  kwBranche.t -= dt; if (kwBranche.t > 0 || (kwBranche.gouv && kwBranche.mixage)) return; kwBranche.t = 1;
-  try { const g = gouv(); if (g && !kwBranche.gouv) { kwBranche.gouv = true; g.surPalier(() => { try { redimensionner(); } catch (e) { /* jamais bloquant */ } }); redimensionner(); } } catch (e) { /* jamais bloquant */ }
+  kwBranche.t -= dt; if (kwBranche.t > 0) return; kwBranche.t = 1; majV5(); if (kwBranche.gouv && kwBranche.mixage) return;
+  try { const g = gouv(); if (g && !kwBranche.gouv) { kwBranche.gouv = true; g.surPalier(() => { try { majV5(); redimensionner(); } catch (e) { /* jamais bloquant */ } }); redimensionner(); } } catch (e) { /* jamais bloquant */ }
   try { if (!kwBranche.mixage && fx && typeof fx.mixage === 'function') { kwBranche.mixage = true; fx.mixage().piece('plein-air'); } } catch (e) { /* jamais bloquant */ }
 }
 const premiumFX = creerFXPremium(fx, { facteur: facteurKw, mobile: () => PETIT, reduit: () => mouvementReduit.matches, cache: () => document.hidden, intensite: () => AM ? AM.intensite() : 1 });
@@ -1066,6 +1078,14 @@ function deleguerBat(id) {
   if (SOURCES[id]) {
     if (SOURCES[id].niv > S.niv) return false;
     envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: srcPret(id) ? '🧺' : '💧', duree: 1.1 }], () => toucherSource(id), tap); return true;
+  }
+  if (ATELIERS[id] && ATELIERS[id].niv <= S.niv) {   // un produit est prêt : le villageois va le chercher ; sinon le panneau s'ouvre comme avant
+    majAtelier(id); const a = S.ateliers[id];
+    if (a && a.pret && a.pret.length) { envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: '📦', duree: 1 }], () => collecterAtelier(id), tap); return true; }
+    return false;
+  }
+  if (id === 'bateau' && S.niv >= BATEAU.niv && etatBateau() === 'retour') {
+    envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: '🐟', duree: 1.2 }], () => collecterBateau(), tap); return true;
   }
   if (['puits', 'citerne', 'ravine', 'riviere'].includes(id)) {
     envoyer('bat' + id, [{ x: b.x, y: b.y + 16, icone: '🪣', duree: 1.2 }], () => SG.activerBat(id), tap); return true;
