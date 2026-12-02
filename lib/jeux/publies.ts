@@ -18,6 +18,7 @@ export const JEUX_PUBLIES = new Set([
   "puzzle-pei",              // Puzzle péi (ouvert le 30/11/2026 : image sans déformation, reprise de partie, bac rangé)
   "3d:ferme-pei",           // Fèrm Péi (ouvert le 1/12/2026 : grande carte à six zones, pêche, enclos, cyclone, iakwfx 97/100)
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
+  "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 : carte inclinée, 18 niveaux, défi du jour, carnet)
   // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
   "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
   "zarlor",                  // Zarlor, le mot caché
