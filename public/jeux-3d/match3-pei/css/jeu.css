@@ -113,3 +113,6 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--ivoire);font-f
 
 /* L'onglet d'objectif letchis (« Niv. 5 Enchaîne une grande cascade ») est supprimé dans ce jeu : il cachait les objectifs de fruits (2 déc. 2026) */
 #ltObjectif,#ltObjectif.on{display:none!important}
+
+/* Défi 60 secondes : pastille du temps restant */
+.chip.defi{padding:4px 18px 4px 12px;min-width:150px;justify-content:center}.chip.defi .ic{font-size:1.4rem}.chip.defi .t{font-size:1.45rem;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:center}

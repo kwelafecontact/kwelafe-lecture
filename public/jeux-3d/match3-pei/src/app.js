@@ -43,8 +43,9 @@
     this.bJouer = h('button', 'btn grand', 'Jouer', ac); this.bJouer.id = 'btn-jouer';
     this.bReprendre = h('button', 'btn clair', 'Reprendre la partie', ac); this.bReprendre.id = 'btn-reprendre';
     this.bNiveaux = h('button', 'btn clair', 'Niveaux', ac); this.bNiveaux.id = 'btn-niveaux';
+    this.bDefi = h('button', 'btn clair', 'Défi 60 secondes', ac); this.bDefi.id = 'btn-defi60'; // mode choisi par le joueur : faire le maximum de points en une minute
     this.bReglagesA = h('button', 'btn discret', 'Réglages', ac); this.bReglagesA.id = 'btn-reglages';
-    h('p', 'mention', (TEST_NIVEAUX ? 'Mode test : tous les niveaux ouverts, sauvegarde de session uniquement. ' : 'Édition candidate : 100 niveaux. ') + 'Aucun achat, aucune publicité, aucun minuteur.', ac);
+    h('p', 'mention', (TEST_NIVEAUX ? 'Mode test : tous les niveaux ouverts, sauvegarde de session uniquement. ' : 'Édition candidate : 100 niveaux. ') + 'Aucun achat, aucune publicité. Le seul chronomètre est le Défi 60 secondes, que tu choisis toi-même.', ac);
     // niveaux
     var nv = this.eNiveaux = h('section', 'ecran niveaux', null, rac); nv.setAttribute('aria-label', 'Choix du niveau');
     var enteteN = h('header', 'entete', null, nv); this.bRetourN = h('button', 'btn rond', '‹', enteteN); this.bRetourN.setAttribute('aria-label', 'Retour'); h('h2', '', 'Niveaux', enteteN);
@@ -72,6 +73,7 @@
     this.bJouer.onclick = function () { self.jouerProchain(); };
     this.bReprendre.onclick = function () { var n = self.store.partieEnCours(); if (n) self.lancer(n, { reprise: true }); };
     this.bNiveaux.onclick = function () { self.afficher('niveaux'); };
+    this.bDefi.onclick = function () { self.lancer('defi60'); };
     this.bReglagesA.onclick = function () { self.reglages(); };
     this.bRetourN.onclick = function () { self.afficher('accueil'); };
     this.bPause.onclick = function () { self.pause(); };
@@ -89,8 +91,10 @@
     if (nom !== 'jeu' && this.sono) this.sono.arreterBoucles(0.8);
     this.eAccueil.hidden = nom !== 'accueil'; this.eNiveaux.hidden = nom !== 'niveaux'; this.eJeu.hidden = nom !== 'jeu';
     if (this.bocal) this.bocal.afficher(nom === 'jeu');
+    if (nom !== 'jeu') { this._defiArreter(); this.defi = null; if (this.eJeu) this.eJeu.classList.remove('defi60'); }
     if (nom === 'accueil') {
       var n = this.store.partieEnCours(); this.bReprendre.hidden = !n; if (n) this.bReprendre.textContent = 'Reprendre le niveau ' + n;
+      this.bDefi.textContent = 'Défi 60 secondes' + (this.profil.record60 ? ' · record ' + this.profil.record60 : '');
       var prochain = Math.min(this.profil.debloque, NB_JOUABLES); this.bJouer.textContent = prochain > 1 || this.profil.etoiles['1'] ? 'Jouer le niveau ' + prochain : 'Jouer';
     }
     if (nom === 'niveaux') this._grilleNiveaux();
@@ -196,11 +200,20 @@
     var n = this.store.partieEnCours();
     this.lancer(Math.min(this.profil.debloque, NB_JOUABLES), { });
   };
-  App.prototype._niveauDef = function (n) { return D.niveaux.filter(function (l) { return l.id === n; })[0]; };
+  // Défi 60 secondes : un plateau 7 x 7 de 5 fruits, sans obstacle, sans limite de coups ; l'objectif factice n'est jamais atteint (le chrono décide de la fin).
+  App.prototype._niveauDef = function (n) {
+    if (n === 'defi60') {
+      var base = D.niveaux.filter(function (l) { return l.id === 3; })[0]; if (!base) return null;
+      var essai = this.essais.defi60 || 0;
+      return Object.assign({}, base, { id: 'defi60', moves: 9999, objectives: [{ type: 'collect', piece: base.pool[0], count: 99999999 }], obstacles: [], seed: (Date.now() % 1000003) + essai * 7919 });
+    }
+    return D.niveaux.filter(function (l) { return l.id === n; })[0];
+  };
 
   App.prototype.lancer = function (n, opts) {
     opts = opts || {}; var self = this, lv = this._niveauDef(n); if (!lv) return;
     this._fermerDialog(true); this.sessionId++; this.libre = false; this.mode = null; this.occupe = false; this.clearIndice();
+    this._defiArreter(); this.defi = (n === 'defi60') ? { actif: true, restant: 60, demarre: false, fini: false, termine: false } : null; this.eJeu.classList.toggle('defi60', !!this.defi);
     this.niveau = lv; this.afficher('jeu'); if (this.letchis) this.letchis.debut(); if (this.bocal) this.bocal.reset();
     if (!this.moteur) this.moteur = new Mo.Moteur({});
     this.moteur.regler({ reduit: this._reduit() });
@@ -227,9 +240,11 @@
     this.eFond.style.backgroundImage = 'url(' + (chap.image || ('assets/decors/' + lv.decor + '.svg')) + ')';
     var state = null, reprise = false;
     if (opts.reprise) { state = this.store.chargerPartie(lv, M.Rng); reprise = !!state; if (!state) this.toast('La partie sauvegardée ne peut pas être reprise : nouvelle partie.'); }
-    if (!state) { var seed = lv.seed + (this.essais[n] || 0) * 7919; if (QS.get('seed')) seed = +QS.get('seed') || seed; state = R.creerPartie(lv, { seed: seed }); this.store.effacerPartie(); }
+    if (opts.reprise && this.defi) { this.defi = null; }
+    if (!state) { var seed = lv.seed + (this.defi ? 0 : (this.essais[n] || 0) * 7919); if (QS.get('seed')) seed = +QS.get('seed') || seed; state = R.creerPartie(lv, { seed: seed }); this.store.effacerPartie(); }
     this.state = state; this.depart = { movesTotal: state.movesTotal };
-    this.eTitreN.textContent = 'Niveau ' + n + (opts.brouillon ? ' (brouillon)' : '') + ' · ' + chap.nom;
+    if (this.defi) this._defiPreparer();
+    this.eTitreN.textContent = this.defi ? 'Défi 60 secondes' : 'Niveau ' + n + (opts.brouillon ? ' (brouillon)' : '') + ' · ' + chap.nom;
     this._construireObjectifs(); this._majHud(true);
     this.plateau.charger(state, lv); this._layout();
     this.plateau.activer(true); this.etat = 'PRET'; this.armerIndice();
@@ -240,6 +255,23 @@
   };
   // Ambiance du chapitre et musique douce (sonothèque KwFX), toutes deux sous le réglage « Sons ».
   var AMBIANCE = { lagon: 'ambiance-jour', hauts: 'vent', cascade: 'pluie', cirque: 'vent', volcan: 'volcan', canne: 'ambiance-jour' };
+  /* ---------- Défi 60 secondes ---------- */
+  // Le temps ne s'écoule qu'après le premier coup, s'arrête pendant une pause, une réglage ou quand l'application est en arrière-plan.
+  App.prototype._defiPreparer = function () { this._majDefi(); };
+  App.prototype._defiDemarrer = function () {
+    var self = this, d = this.defi; if (!d || d.demarre) return; d.demarre = true; var dernier = root.performance.now();
+    this._tDefi = root.setInterval(function () {
+      var now = root.performance.now(), dt = (now - dernier) / 1000; dernier = now;
+      if (!self.defi || self.dialog || DOC.hidden || self.ecran !== 'jeu') return;
+      d.restant = Math.max(0, d.restant - Math.min(dt, 0.25)); self._majDefi();
+      if (d.restant <= 0 && !d.fini) { d.fini = true; if (!self.occupe) self._terminer('temps'); }
+    }, 100);
+  };
+  App.prototype._defiArreter = function () { if (this._tDefi) { root.clearInterval(this._tDefi); this._tDefi = null; } };
+  App.prototype._majDefi = function () {
+    var d = this.defi; if (!d || !d.t) return;
+    d.t.textContent = Math.ceil(d.restant) + ' s'; if (d.barre) d.barre.style.width = (d.restant / 60 * 100).toFixed(1) + '%';
+  };
   App.prototype._ambiance = function (chap) {
     var self = this, s = this.sono; if (!s || !s.pret()) return;
     s.boucle('ambiance', AMBIANCE[chap.decor] || 'vent', 0.14, 2);
@@ -270,6 +302,9 @@
   /* ---------- HUD ---------- */
   App.prototype._construireObjectifs = function () {
     var self = this, c = this.eObjectifs; c.textContent = ''; this.chips = {};
+    if (this.defi) { // Défi 60 secondes : une seule pastille, le temps restant, avec une barre douce
+      var ch = h('div', 'chip defi', null, c); h('span', 'ic', '⏱', ch); this.defi.t = h('span', 't', '60 s', ch); var br = h('i', 'bar', null, ch); this.defi.barre = h('b', '', null, br); return;
+    }
     this.state.objectives.forEach(function (o, k) {
       var chip = h('div', 'chip', null, c); chip.setAttribute('data-obj', o.type + ':' + (o.piece || ''));
       if (o.type === 'collect') { var im = h('img', '', null, chip); im.src = 'assets/pieces/256/' + o.piece + '.png'; im.alt = ''; im.draggable = false; }
@@ -280,7 +315,7 @@
   };
   App.prototype._majHud = function (init) {
     var s = this.state, prog = R.progression(s), self = this;
-    this.eCoups.textContent = s.movesLeft + (s.movesLeft > 1 ? ' coups' : ' coup');
+    this.eCoups.textContent = this.defi ? 'Un maximum de points !' : s.movesLeft + (s.movesLeft > 1 ? ' coups' : ' coup');
     this.eScore.textContent = String(s.score);
     prog.forEach(function (p, k) {
       var c = self.chips[k]; if (!c) return;
@@ -370,7 +405,7 @@
 
   App.prototype._surVague = function (v) {
     var self = this, p = this.plateau;
-    if (this.bocal) this.bocal.vague(v, function (cells) { return p.centre(cells); }, function (t) { return self.fx ? self.fx.couleur(t) : '#FFD27A'; }, self.state && self.state.movesTotal);
+    if (this.bocal) this.bocal.vague(v, function (cells) { return p.centre(cells); }, function (t) { return self.fx ? self.fx.couleur(t) : '#FFD27A'; }, (self.defi ? 14 : self.state && self.state.movesTotal));
     if (this.fx) this.fx.vague(v, {
       cols: p.cols, px: function (i) { return p.px(i); }, centre: function (c) { return p.centre(c); }, centrePlateau: function () { return p.centrePlateau(); },
       cible: function (t) {
@@ -390,6 +425,7 @@
   App.prototype._jouerEtapes = async function (steps) {
     var self = this, sid = this.sessionId, p = this.plateau, fin = null;
     this.occupe = true; this.etat = 'ANIMATION'; p.activer(false);
+    if (this.defi && this.defi.actif && !this.defi.demarre) this._defiDemarrer();
     this._majBoosters();
     var progres = R.progression(this.state);
     try {
@@ -415,6 +451,7 @@
     if (fin === 'win') return this._terminer('win');
     if (fin === 'lose') return this._terminer('lose');
     if (fin === 'impasse') return this._terminer('impasse');
+    if (this.defi && this.defi.fini) return this._terminer('temps'); // le temps est écoulé : la série en cours est allée jusqu'au bout et compte
     p.activer(true); this._sauverPartie(); this._presque(); this.armerIndice();
   };
   App.prototype._ecart = function () {
@@ -422,7 +459,7 @@
     for (var i = 0; i < b.p.length; i++) { var r = p.grille[i], q = b.p[i]; if ((!!r) !== (!!q) || (r && (r.id !== q.id))) n++; }
     return n;
   };
-  App.prototype._sauverPartie = function () { if (this.state && this.state.status === 'playing') this.store.sauverPartie(this.state); };
+  App.prototype._sauverPartie = function () { if (this.state && this.state.status === 'playing' && !this.defi) this.store.sauverPartie(this.state); };
 
   /* ---------- fin de partie ---------- */
   // Moment « presque » : l'IA KwFX décide d'inviter à finir quand il reste peu de coups et des objectifs à remplir
@@ -434,9 +471,22 @@
   };
   App.prototype._etoiles = function (s) { var r = s.movesLeft / s.movesTotal; return r >= 0.35 ? 3 : r >= 0.15 ? 2 : 1; };
   App.prototype._terminer = async function (res) {
+    if (this.defi && this.defi.actif) { if (this.defi.termine) return; this.defi.termine = true; res = 'temps'; this._defiArreter(); }
     var self = this, s = this.state, n = this.niveau.id, c = this.plateau.centrePlateau(), sid = this.sessionId;
     this.plateau.activer(false); this.clearIndice(); this.store.effacerPartie(); if (this.fx) this.fx.arreterPresque();
     this.journalAjouter('fin', { resultat: res, coups: s.movesLeft, score: s.score });
+    if (res === 'temps') {
+      s.status = 'temps'; var nouveau = s.score > (this.profil.record60 || 0), ancien = this.profil.record60 || 0;
+      if (nouveau) this.profil.record60 = s.score; this.sauverProfil();
+      this.fx.victoire(c, nouveau ? 3 : 2); if (this.bocal) this.bocal.gagne();
+      await attente(this._reduit() ? 300 : 1200); if (sid !== this.sessionId) return;
+      var dt = this._dialog('Temps écoulé !'); h('p', 'score-defi', 'Score : ' + s.score, dt.corps).id = 'score-defi';
+      h('p', '', nouveau ? (ancien ? 'Nouveau record ! Ton ancien record était de ' + ancien + '.' : 'Premier record enregistré !') : 'Ton record : ' + ancien + ' points.', dt.corps);
+      var q1 = h('button', 'btn grand', 'Rejouer le défi', dt.corps); q1.id = 'btn-rejouer-defi'; q1.onclick = function () { self.essais.defi60 = (self.essais.defi60 || 0) + 1; self.lancer('defi60'); };
+      var q2 = h('button', 'btn discret', 'Accueil', dt.corps); q2.onclick = function () { self._fermerDialog(true); self._defiArreter(); self.afficher('accueil'); };
+      if (this.letchis) this.letchis.fin(s.score, dt.corps);
+      return;
+    }
     if (res === 'win') {
       var et = this._etoiles(s), prem = !this.profil.deja[n]; this.fx.victoire(c, et); if (this.bocal) this.bocal.gagne();
       if (et > (this.profil.etoiles[n] || 0)) this.profil.etoiles[n] = et;

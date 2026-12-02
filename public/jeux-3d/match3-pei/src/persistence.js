@@ -11,7 +11,7 @@
   var QUALITES = ['auto', 'safe', 'low', 'medium', 'high', 'ultra'];
 
   function profilDefaut() {
-    return { v: VERSION, debloque: 1, etoiles: {}, meilleur: {}, boosters: { maillet: 0, echange: 0 }, deja: {}, tutos: {}, reglages: Object.assign({}, REGLAGES_DEFAUT) };
+    return { v: VERSION, debloque: 1, etoiles: {}, meilleur: {}, boosters: { maillet: 0, echange: 0 }, record60: 0, deja: {}, tutos: {}, reglages: Object.assign({}, REGLAGES_DEFAUT) };
   }
   function entier(v, min, max, def) { v = Math.floor(Number(v)); return isFinite(v) && v >= min && v <= max ? v : def; }
   function dictNombres(o, max) {
@@ -26,6 +26,7 @@
     d.debloque = entier(o.debloque, 1, 100, 1);
     d.etoiles = dictNombres(o.etoiles, 3);
     d.meilleur = dictNombres(o.meilleur, 99999999);
+    d.record60 = entier(o.record60, 0, 99999999, 0); // meilleur score du Défi 60 secondes
     if (o.boosters && typeof o.boosters === 'object') {
       d.boosters.maillet = entier(o.boosters.maillet, 0, 99, 0);
       d.boosters.echange = entier(o.boosters.echange, 0, 99, 0);
