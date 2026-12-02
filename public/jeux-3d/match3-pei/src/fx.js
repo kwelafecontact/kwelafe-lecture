@@ -42,7 +42,8 @@
   // Plafond de qualité selon l'appareil (le moteur ajuste ensuite à la baisse d'après les temps d'image mesurés).
   Fx.prototype._plafond = function () {
     var ua = (root.navigator && root.navigator.userAgent) || '', mobile = /iPhone|iPad|Android|Mobile/i.test(ua) || (root.navigator && root.navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
-    return mobile ? 'HIGH' : 'ULTRA';
+    this.mobile = mobile;
+    return mobile ? 'MEDIUM' : 'ULTRA'; // stabilité : sur téléphone le moteur ne monte plus à HIGH (les montées et descentes de qualité faisaient saccader)
   };
   // Multiplie l'intensité et la taille de tous les effets, la force des secousses, zooms, arrêts sur image et aberrations.
   // Les options sont copiées : aucun objet de l'appelant n'est modifié. Un gain de 1 rend le comportement d'origine.
@@ -59,7 +60,8 @@
     enrober('collecter', function (de, cible, o) { o = cp(o); if (o.nb != null) o.nb = Math.min(12, Math.round(o.nb * G())); return [de, cible, o]; });
     enrober('secousse', function (o) { o = gros(o, 'force'); o.force = Math.min(1, o.force); return [o]; });
     enrober('zoomImpact', function (o) { return [gros(o, 'force')]; });
-    enrober('hitStop', function (ms) { return [Math.round(ms * G())]; });
+    // l'arrêt sur image est un gel volontaire : jamais amplifié, plafonné à 45 ms, et supprimé dès que la machine a du mal
+    enrober('hitStop', function (ms) { return [self.delestage >= 2 || self.reduit ? 0 : Math.min(45, ms || 0)]; });
     enrober('aberration', function (v, ms) { return [v * G(), ms]; });
   };
   // Sonothèque KwFX (vrais bruitages) : jamais bloquant, jamais d'erreur visible.
@@ -141,7 +143,7 @@
   // Joue les effets d'une vague. ctx = { px(idx) -> [x, y] en pixels de la scène, cols, cible(type) -> [x, y] ou null }
   Fx.prototype.vague = function (v, ctx) {
     var self = this, n = v.index;
-    this._sonsVague(v);
+    this._sonsVague(v); this._aJoue = (this._aJoue || 0) + 1;
     if (!this.visuel()) { this.note(Math.min(7, n * 2 - 1), 0.45); return; }
     var budget = BUDGET_DETRUIRE[this.qualite === 'auto' ? 'high' : this.qualite] || 10;
     var plan = this.ia ? this.ia.planVague(v, ctx, this) : null; // l'IA KwFX décide de l'ampleur et des effets en plus
@@ -203,6 +205,7 @@
         if (e.signature) self._appel('ia_signature', 'signature(' + e.signature + ')', function () { return self.nx.signature(e.signature, o); });
         else self._appel('ia_' + e.nom, 'effet(' + e.nom + ')', function () { return self.nx.effet(e.nom, o); });
       });
+      if (self.delestage >= 2) { plan.zoom = 0; plan.aberration = 0; plan.hitstop = 0; }
       if (plan.zoom) self._appel('ia_camera', 'zoomImpact', function () { self.nx.zoomImpact({ force: plan.zoom }); });
       if (plan.hitstop) self._appel('ia_camera', 'hitStop', function () { self.nx.hitStop(plan.hitstop); });
       if (plan.aberration) self._appel('ia_camera', 'aberration', function () { self.nx.aberration(plan.aberration, 260); });
@@ -254,8 +257,38 @@
     if (!this.visuel()) { el.style.width = (vers * 100).toFixed(1) + '%'; return; }
     this._appel('score', 'jauge()', function () { return self.nx.jauge(el, de, vers, { duree: 500 }); });
   };
-  Fx.prototype.suspendre = function () { if (this.sono) this.sono.suspendre(true); if (this.ia) this.ia.suspendre(); if (this.nx) try { this.nx.suspendre(); } catch (e) { this._err(e); } };
-  Fx.prototype.reprendre = function () { if (this.sono) this.sono.suspendre(false); if (this.ia) this.ia.reprendre(); if (this.nx) try { this.nx.reprendre(); } catch (e) { this._err(e); } };
+  // Garde-fou de fluidité : mesure les images lentes et allège les effets d'un cran quand l'appareil peine.
+  // Jamais de remontée pendant la session : mieux vaut un jeu stable qu'un jeu qui saccade par à-coups.
+  // Cran 1 : gain 1,25. Cran 2 : gain 1, plus de zoom, d'aberration ni d'arrêt sur image. Cran 3 : qualité LOW.
+  Fx.prototype.surveiller = function () {
+    var self = this; if (this._surv || !this.nx || typeof root.requestAnimationFrame !== 'function') return; this._surv = true; this.delestage = 0; this.gainMax = this.gain;
+    var last = 0, lentes = 0, fenetre = 0, calme = 0;
+    var boucle = function (t) {
+      if (!self.nx) { self._surv = false; return; }
+      if (last && !self._susp && !(root.document && root.document.hidden)) {
+        var dt = t - last;
+        if (dt < 1000) { // au-delà : onglet caché ou pause, pas une lenteur du jeu
+          if (dt > 55) lentes++; fenetre += dt;
+          if (fenetre >= 1500) {
+            if (lentes >= 3 && self.delestage < 3 && (self._aJoue || 0) > 0) self._delester(lentes);
+            lentes = 0; fenetre = 0;
+          }
+        }
+      }
+      last = t; root.requestAnimationFrame(boucle);
+    };
+    root.requestAnimationFrame(boucle);
+  };
+  Fx.prototype._delester = function (lentes) {
+    this.delestage++; var n = this.delestage;
+    if (n === 1) this.gain = Math.min(this.gain, 1.25);
+    else if (n === 2) this.gain = 1;
+    else { try { this.nx.regler({ qualite: 'LOW' }); } catch (e) { this._err(e); } this.gain = 1; }
+    this.journal.push({ ty: 'delestage', cran: n, lentes: lentes, gain: this.gain });
+    if (this.journal.length > 300) this.journal.shift();
+  };
+  Fx.prototype.suspendre = function () { this._susp = true; if (this.sono) this.sono.suspendre(true); if (this.ia) this.ia.suspendre(); if (this.nx) try { this.nx.suspendre(); } catch (e) { this._err(e); } };
+  Fx.prototype.reprendre = function () { this._susp = false; if (this.sono) this.sono.suspendre(false); if (this.ia) this.ia.reprendre(); if (this.nx) try { this.nx.reprendre(); } catch (e) { this._err(e); } };
   Fx.prototype.vider = function () { this.arreterPresque(); if (this.nx) try { this.nx.vider(); } catch (e) { this._err(e); } };
   Fx.prototype.etat = function () { return this.nx ? this.nx.etat() : null; };
   Fx.prototype.detruire = function () { this.arreterPresque(); if (this.ia) this.ia.detruire(); if (this.nx) { try { this.nx.detruire(); } catch (e) {} this.nx = null; this.disponible = false; } };
