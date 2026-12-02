@@ -12,9 +12,18 @@ const TAU = Math.PI * 2;
 
 // ------------------------------------------------------------ outils
 function lg(c, x0, y0, x1, y1, a, b) { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function ell(c, x, y, rx, ry, fill, trait = true, lw = 2) { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (trait) { c.lineWidth = lw; c.strokeStyle = CONTOUR; c.stroke(); } }
-function rr(c, x, y, w, h, r, fill, trait = true, lw = 2) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (trait) { c.lineWidth = lw; c.strokeStyle = CONTOUR; c.stroke(); } }
-function poly(c, pts, fill, trait = true, lw = 2) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (trait) { c.lineWidth = lw; c.strokeStyle = CONTOUR; c.lineJoin = 'round'; c.stroke(); } }
+// relief : lumière chaude en haut à gauche, ombre douce bleutée en bas à droite (refait le remplissage du chemin courant)
+export const rendu = { relief: true }; // coupé automatiquement en mode économie
+function relief(c, x, y, w, h, fill) {
+  if (!rendu.relief || w < 9 || h < 9 || typeof fill !== 'string' && !fill) return;
+  if (typeof fill === 'string' && fill.charCodeAt(0) === 114 && fill.indexOf('rgba') === 0) return;
+  const g = c.createLinearGradient(x, y, x + w * 0.45, y + h);
+  g.addColorStop(0, 'rgba(255,246,214,.22)'); g.addColorStop(0.4, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(36,28,70,.22)');
+  c.fillStyle = g; c.fill();
+}
+function ell(c, x, y, rx, ry, fill, trait = true, lw = 2) { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); relief(c, x - rx, y - ry, rx * 2, ry * 2, fill); if (rendu.relief && rx > 7 && ry > 7) { c.beginPath(); c.ellipse(x - rx * 0.28, y - ry * 0.36, rx * 0.42, ry * 0.26, -0.5, 0, TAU); c.fillStyle = 'rgba(255,255,240,.16)'; c.fill(); } } if (trait) { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); c.lineWidth = lw; c.strokeStyle = CONTOUR; c.stroke(); } }
+function rr(c, x, y, w, h, r, fill, trait = true, lw = 2) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); relief(c, x, y, w, h, fill); } if (trait) { c.lineWidth = lw; c.strokeStyle = CONTOUR; c.stroke(); } }
+function poly(c, pts, fill, trait = true, lw = 2) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of pts) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } relief(c, x0, y0, x1 - x0, y1 - y0, fill); } if (trait) { c.lineWidth = lw; c.strokeStyle = CONTOUR; c.lineJoin = 'round'; c.stroke(); } }
 function brillance(c, x, y, rx, ry, a = 0.55) { c.beginPath(); c.ellipse(x, y, rx, ry, -0.5, 0, TAU); c.fillStyle = `rgba(255,255,255,${a})`; c.fill(); }
 function feuille(c, x, y, long, angle, large, fill) {
   c.save(); c.translate(x, y); c.rotate(angle);

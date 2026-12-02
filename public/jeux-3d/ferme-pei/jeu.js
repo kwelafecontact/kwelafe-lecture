@@ -830,6 +830,7 @@ const dansVue = (x, y, m = 160) => x > vue.x0 - m && x < vue.x1 + m && y > vue.y
 function dessiner(ts) {
   frameId = null; if (document.hidden) return;
   if (mobileQuality.sample(ts)) redimensionner();
+  D.rendu.relief = mobileQuality.level > 0;
   const t = ts / 1000, dtR = Math.min(0.1, Math.max(0, nuagesDernier ? t - nuagesDernier : 0.016)), dt = dtR * accelere; nuagesDernier = t; T = t;
   if (AM) AM.image();
   if (S) tick(dt);
