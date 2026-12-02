@@ -2776,3 +2776,8 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 @keyframes accueil-fond{from{opacity:0}to{opacity:1}}
 @keyframes accueil-carte{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.accueil-projet,.accueil-projet-carte{animation:none}}
+/* Fenêtre de bienvenue : les arguments et la devise (02/12/2026) */
+.bienvenue-promesses{list-style:none;margin:-6px 0 16px;padding:0;display:grid;gap:8px}
+.bienvenue-promesses li{display:flex;align-items:flex-start;gap:9px;font-size:15.5px;line-height:1.5}
+.bienvenue-promesses li :first-child{flex:0 0 auto;margin-top:2px;color:#2f8a12}
+.bienvenue-devise{font-style:italic;color:#8a8275;font-size:14.5px!important;text-align:center}

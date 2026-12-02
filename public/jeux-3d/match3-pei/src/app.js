@@ -170,7 +170,8 @@
     var p = this.plateau, dpr = Math.min(3, root.devicePixelRatio || 1);
     this.eJeu.classList.toggle('paysage', root.innerWidth >= root.innerHeight * 1.15); // l'orientation décide avant la mesure
     var r = this.eHote.getBoundingClientRect();
-    var cs = Math.floor(Math.min((r.width - 8) / p.cols, (r.height - 8) / p.rows));
+    // grille un peu plus petite : marge de 20 px de chaque côté et une demi-case de respiration en hauteur, pour laisser de la place au zoom des combos
+    var cs = Math.floor(Math.min((r.width - 8 - 40) / p.cols, (r.height - 8) / (p.rows + 0.6)));
     if (cs < 20) cs = 20;
     if (cs !== p.cs || dpr !== p.dpr) p.redimensionner(cs, dpr);
   };

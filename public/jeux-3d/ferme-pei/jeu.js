@@ -136,7 +136,7 @@ if (mouvementReduit.addEventListener) mouvementReduit.addEventListener('change',
 // la rhumerie et la kaz à cari au sud-ouest, le bassin à camarons plus bas, le lagon et son bateau au sud-est.
 const MW = 3600, MH = 2600, DX = 760, HOR = 172;
 const PARC = { dx: 148, dy: 98, w: 140, h: 84 };
-const PARC_ZONES = [{ x0: 590 + DX, y0: 500 }, { x0: 2200, y0: 500 }, { x0: 1330, y0: 1000 }, ...PARC_ZONES_PLUS];
+const PARC_ZONES = [{ x0: 590 + DX, y0: 600 }, { x0: 2200, y0: 500 }, { x0: 1330, y0: 1000 }, ...PARC_ZONES_PLUS];
 const parcPos = i => { const z = PARC_ZONES[Math.floor(i / 12)], k = i % 12; return { x: z.x0 + (k % 4) * PARC.dx, y: z.y0 + Math.floor(k / 4) * PARC.dy }; };
 const BAT = {
   poulailler: { x: 1100 + DX, y: 312, w: 170, h: 135, zone: [1030 + DX, 1170 + DX, 324, 352] },
@@ -147,14 +147,14 @@ const BAT = {
   fournil:    { x: 1115,  y: 820, w: 130, h: 125 },
   fromagerie: { x: 2430,  y: 2010, w: 130, h: 115 },
   pressoir:   { x: 2640,  y: 2010, w: 150, h: 115 },
-  grenier:    { x: 1195 + DX, y: 575, w: 100, h: 140 },
+  grenier:    { x: 1195 + DX, y: 600, w: 100, h: 140 },
   etal:       { x: 1195 + DX, y: 745, w: 140, h: 105 },
-  rhumerie:   { x: 1010, y: 1040, w: 200, h: 125 },
-  kazcari:    { x: 1010, y: 1250, w: 190, h: 115 },
+  rhumerie:   { x: 880, y: 1070, w: 200, h: 125 },
+  kazcari:    { x: 890, y: 1236, w: 190, h: 115 },
   // sources : verger, ruches, bassin, filets
-  banan1: { x: 200, y: 560, w: 90, h: 130 }, mang1: { x: 350, y: 505, w: 100, h: 115 }, kok1: { x: 490, y: 560, w: 80, h: 150 },
+  banan1: { x: 160, y: 640, w: 90, h: 130 }, mang1: { x: 230, y: 1160, w: 100, h: 115 }, kok1: { x: 300, y: 1400, w: 80, h: 150 },
   mang2:  { x: 270, y: 720, w: 100, h: 115 }, banan2: { x: 440, y: 730, w: 90, h: 130 }, kok2: { x: 575, y: 620, w: 80, h: 150 },
-  ruche1: { x: 640, y: 410, w: 70, h: 72 },  ruche2: { x: 780, y: 790, w: 70, h: 72 },
+  ruche1: { x: 560, y: 740, w: 70, h: 72 },  ruche2: { x: 780, y: 790, w: 70, h: 72 },
   bassin: { x: 420, y: 1110, w: 220, h: 80 },
   filet1: { x: 2190, y: 1130, w: 120, h: 70 }, filet2: { x: 2215, y: 1520, w: 120, h: 70 },
   bateau: { x: 2350, y: 1330, w: 150, h: 100 },
@@ -658,15 +658,37 @@ $('panneau').addEventListener('pointerdown', () => { panneauTouche = true; });
 addEventListener('pointerup', () => setTimeout(() => { panneauTouche = false; }, 250)); addEventListener('pointercancel', () => { panneauTouche = false; });
 
 // ------------------------------------------------------------- tutoriel
-const TUTO = [
-  'Bienvenue à la fèrm ! Glisse une graine d’en bas vers une parcelle vide pour la semer. Tu peux aussi toucher la graine, puis balayer les parcelles.',
-  'Bravo ! Le maïs pousse en 30 secondes. Quand il est doré, glisse ton doigt dessus pour le récolter.',
-  'À gauche, les villageois passent commande. Touche une commande quand tu as tout ce qu\'il faut.',
-  'Les poules ont faim : touche le poulailler pour les nourrir au maïs, puis reviens chercher les œufs.',
-];
+// Le guide : un seul objectif à la fois, calculé d'après ce que le joueur a vraiment fait (jamais périmé).
+function guide() {
+  if (!S) return null;
+  const E = [
+    [S.stats.recoltes >= 1, 'Récolte le maïs doré : glisse ton doigt dessus.'],
+    [S.parcelles.slice(0, 4).filter(p => p.c).length >= 4, 'Sème : glisse une graine du bas vers une parcelle vide.'],
+    [S.stats.livrees >= 1, 'Touche « Commandes » à gauche, puis livre une commande.'],
+    [S.tuto >= 4, 'Nourris les poules : touche le poulailler, puis ramasse les œufs.'],
+    [S.session.livrees >= 3, `Livre 3 commandes pour ta première étoile (${S.session.livrees}/3).`],
+    [S.niv >= 3, 'Gagne de l’expérience pour monter de niveau : de nouvelles cultures s’ouvrent.'],
+  ];
+  const i = E.findIndex(q => !q[0]);
+  return i < 0 ? { n: E.length, total: E.length, txt: 'Continue : livre, soigne tes animaux et regarde le village vivre.' } : { n: i + 1, total: E.length, txt: E[i][1] };
+}
+const AIDE = `<h2>Comment jouer</h2>
+<div class="carte-j"><b>1. Cultiver</b><br>Glisse une graine (en bas) sur une parcelle vide. Quand la plante est dorée, glisse ton doigt dessus pour la récolter.</div>
+<div class="carte-j"><b>2. Livrer</b><br>Les villageois passent commande (bouton « Commandes »). Touche une commande quand tu as tout : tu gagnes des pièces et de l’expérience.</div>
+<div class="carte-j"><b>3. Soigner</b><br>Poules, vaches et autres animaux ont faim : touche leur enclos pour les nourrir, puis récupère les produits.</div>
+<div class="carte-j"><b>4. Transformer</b><br>Les ateliers (moulin, usine sucrière, rhumerie…) transforment tes récoltes. La charrette et la brouette apportent la canne à l’usine.</div>
+<div class="carte-j"><b>5. Le village vit seul</b><br>Les villageois travaillent, dorment et font la fête. Tu n’interviens que si une alerte ⚠ bloque le village.</div>
+<p class="sous">Le menu ☰ contient tout le reste. L’objectif en bas te dit toujours quoi faire ensuite.</p>`;
+let guideTxt = '';
+function majTuto() {
+  const c = $('coach'), g = guide(); if (!S || !g) { c.classList.add('cache'); return; }
+  const t = g.n >= g.total && g.txt.startsWith('Continue') ? '🎯 ' + g.txt : `🎯 Étape ${g.n}/${g.total} · ${g.txt}`;
+  if (t !== guideTxt) { guideTxt = t; c.querySelector('span').textContent = t; }
+  $('coachOk').textContent = 'Aide'; c.classList.remove('cache');
+}
 function etapeTuto(n) { if (!S || S.tuto >= n) return; S.tuto = n; majTuto(); }
-function majTuto() { const c = $('coach'); if (!S || S.tuto >= TUTO.length) { c.classList.add('cache'); return; } c.querySelector('span').textContent = TUTO[S.tuto]; c.classList.remove('cache'); }
-$('coachOk').onclick = () => { if (S) { S.tuto = TUTO.length; majTuto(); } };
+$('coachOk').onclick = () => { panneau(AIDE); };
+setInterval(() => { if (S && phase === 'jeu') majTuto(); }, 1000);
 
 // ------------------------------------------------------------- HUD
 function majHud() {
@@ -995,7 +1017,7 @@ function dessiner(ts) {
     SG.objets(ajout, t);
     for (const d of DECOR) ajout(d.x, d.y, () => { ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(Imm.vent(t,d.x,meteo,reduit)+(reduit?0:Math.sin(t*30)*0.05*(d.sec||0))); ctx.translate(-d.x,-d.y); D.dessinerArbre(ctx,d.t,d.x,d.y,d.s,reduit?0:t); ctx.restore(); });
     for (const id of ORDRE_ENCLOS) { const b = BAT[id], verrou = ENCLOS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + ENCLOS[id].niv); });
-      if (!verrou && S.enclos[id].bati !== false) for (const a of betes[id] || []) ajout(a.x, a.y, () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1))); }
+      if (!verrou && S.enclos[id].bati !== false) for (const a of betes[id] || []) ajout(a.x, a.y + (id === 'mare' ? 70 : 0), () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1))); }
     for (const id of ORDRE_ATELIERS) { const b = BAT[id], verrou = ATELIERS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t, { actif: S.ateliers[id].file.length > 0 }); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + ATELIERS[id].niv); }); }
     ajout(BAT.grenier.x, BAT.grenier.y, () => { D.dessinerBatiment(ctx, 'grenier', BAT.grenier.x, BAT.grenier.y, t); const r = total() / cap(); rr(BAT.grenier.x - 30, BAT.grenier.y + 8, 60, 7, r > 0.92 ? '#e8402a' : '#5fb84a', r); });
     ajout(BAT.etal.x, BAT.etal.y, () => D.dessinerBatiment(ctx, 'etal', BAT.etal.x, BAT.etal.y, t));
@@ -1406,6 +1428,14 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 // ------------------------------------------------------------- démarrage
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
+// RÈGLE ROUTES : aucun bâtiment (ni ruche) ne doit recouvrir une route. fp.routesCachees() doit renvoyer [].
+const ROUTES_TOUTES = () => [{ pts: [[0, 417], [700, 408], [1400, 418], [2100, 430], [3600, 419]], l: 58 }, { pts: [[1240, 440], [1240, 930], [1240, 2200]], l: 42 }, { pts: [[1240, 930], [700, 930], [420, 1000]], l: 32 }, { pts: [[700, 440], [700, 930]], l: 30 }, { pts: [[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], l: 32 }, { pts: [[1010, 930], [1010, 1250]], l: 26 }, ...ROUTES_NEUVES.map(r => ({ pts: r.pts, l: r.l }))];
+function routesCachees(m = 0) {
+  const o = [], R = empreintes().filter(e => e.k === 'bat' && !['stands-marche', 'cascade'].includes(e.id) && !e.id.startsWith('parc-') && !e.ell);
+  for (const rt of ROUTES_TOUTES()) { const demi = rt.l / 2 - 4 - m; for (let i = 0; i < rt.pts.length - 1; i++) { const [x0, y0] = rt.pts[i], [x1, y1] = rt.pts[i + 1], d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(d / 8));
+    for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; for (const r of R) if (x > r.x0 - demi && x < r.x1 + demi && y > r.y0 - demi && y < r.y1 + demi) { const s = r.id + ' sur route'; if (!o.includes(s)) o.push(s); } } } }
+  return o;
+}
 // RÈGLE ANTI-COLLISION : l'emprise visible de chaque bâtiment, lieu, parc et champ. fp.collisions() doit renvoyer [].
 function empreintes() {
   const R = [], add = (id, k, x0, y0, x1, y1) => R.push({ id, k, x0, y0, x1, y1 });
@@ -1430,7 +1460,7 @@ function collisions(m = 4) {
     if (a.x0 < b.x1 + mm && a.x1 > b.x0 - mm && a.y0 < b.y1 + mm && a.y1 > b.y0 - mm) o.push(a.id + ' x ' + b.id); }
   return o;
 }
-if (TEST) window.fp = { collisions, empreintes, lampesSurObjets: () => (VIE.lamp || []).map(l => [Math.round(l.x), Math.round(l.y), lampeSurObjet(l.x, l.y)]).filter(q => q[2] && !String(q[2]).startsWith('parc-')), ouvrirCommandes, carnetVillage, audit: () => { PLACE.passe(); return PLACE.audit(); }, nbDecor: () => DECOR.length,
+if (TEST) window.fp = { collisions, empreintes, routesCachees, routesToutes: ROUTES_TOUTES, lampesSurObjets: () => (VIE.lamp || []).map(l => [Math.round(l.x), Math.round(l.y), lampeSurObjet(l.x, l.y)]).filter(q => q[2] && !String(q[2]).startsWith('parc-')), ouvrirCommandes, carnetVillage, audit: () => { PLACE.passe(); return PLACE.audit(); }, nbDecor: () => DECOR.length,
   get OUV() { return OUV; }, get VIE() { return VIE; }, libre, dansMer, CC: CHAMPS_CANNE, get passants() { return passants; },
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
