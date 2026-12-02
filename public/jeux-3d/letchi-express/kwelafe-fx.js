@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v5.4 Fon rivyèr
+ * KwFX — Directeur d'effets Kwélafé  v5.5 Vi
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -173,6 +173,12 @@
  *   miroir au loin), fond plus flou en profondeur, plage mouillée et écume, ombres des objets flottants, ondes GPU au toucher.
  *   ec.goutte / sillage / objets / regler / fond / carte / sur('toucher') ; suit fx.meteo et fx.heure. fx.riviere et fx.eau plus
  *   transparents (même absorption et Fresnel). Repli EPUB : .kwfx-eau-claire (.lagon .riviere .mer .ravine)
+ *
+ * Nouveautés v5.5 « Vi » (le Paysage vivant respire) :
+ *   nuages de beau temps qui voyagent avec le vent (haut éclairé, ventre dans l'ombre, liseré doré au couchant) ; paille-en-queue qui plane en grandes
+ *   boucles (brins rouges, battements par moments, il se met à l'abri sous la pluie et le vent fort) ; papillons dans l'herbe ; chauves-souris au crépuscule ;
+ *   rayons de soleil à travers les nuages (soleil bas, après la pluie) ; brume de vallée à l'aube et après la pluie ; sommet du morne arrondi, sans coupure verticale.
+ *   Tout se règle ou se coupe : fx.paysage({ elements: { nuages: false, oiseaux: false, papillons: false, chauves: false, rayons: false, brumeVallee: false } }) ou fx.paysage({ vie: false }).
  *
  * Nouveautés v5.0 « Matyèr » (le Paysage vivant gagne des matières réalistes) :
  *   écorces calculées pixel par pixel : cocotier annelé et fissuré avec lichen, flamboyant gris à lenticelles, mousse et contreforts,
@@ -7540,11 +7546,14 @@
       var voile = Math.min(0.92, S.p.pluie * 0.55 + S.p.brume * 0.7), hz = pMix(L.hor, L.zen, 0.2), sunDx = (L.sx - 0.5);
       [[0.62, 0.33, 0.004, 11, [70, 110, 120], 0.7], [0.5, 0.23, 0.007, 23, [60, 108, 72], 0.48], [0.36, 0.14, 0.011, 37, [56, 112, 54], 0.28]].forEach(function (R, j) {
         var base = yH - S.H * R[1] * 0.5, amp = S.H * R[1], pas = 2, pts = [];
-        for (var X = -2; X <= S.W + 2; X += pas) { var n = pFbm(X * R[2], R[3]); if (j === 0) n = Math.max(n, 1 - Math.abs(X / S.W - 0.72) * 3.2) * 0.9 + 0.1 * n; pts.push([X, base - n * amp + amp * 0.35]); }
+        for (var X = -2; X <= S.W + 2; X += pas) { var n = pFbm(X * R[2], R[3]); if (j === 0) { var dpk = Math.abs(X / S.W - 0.72), cone = 1 - dpk * 3.2 + 0.5 * dpk * dpk * 3.2 * 3.2 * (dpk < 0.31 ? 0.35 : 0); n = Math.max(n, cone) * 0.9 + 0.1 * n; } pts.push([X, base - n * amp + amp * 0.35]); }
         for (var i = 0; i < pts.length - 1; i++) {
-          var p = pts[i], q = pts[i + 1], a0 = pts[Math.max(0, i - 4)], a1 = pts[Math.min(pts.length - 1, i + 4)], pente = (a1[1] - a0[1]) / (a1[0] - a0[0]), ori = 0.55 + pente * 1.1 * Math.sign(sunDx || 1);
+          var p = pts[i], q = pts[i + 1], a0 = pts[Math.max(0, i - 10)], a1 = pts[Math.min(pts.length - 1, i + 10)], pente = (a1[1] - a0[1]) / (a1[0] - a0[0]), ori = 0.55 + pente * 1.1 * Math.sign(sunDx || 1);
           var col = teinte(R[4], L, borne(ori, -1, 1) * 0.8 + 0.2), lointain = R[5] + voile * (1 - R[5]);
-          g.fillStyle = pRgb(pMix(col, hz, lointain)); g.fillRect(p[0], Math.min(p[1], q[1]), pas + 0.6, yH + 4 - Math.min(p[1], q[1]));
+          var colN = teinte(R[4], L, 0.64), top = Math.min(p[1], q[1]), bande = Math.max(8, amp * 0.5);
+          // v5.5 : la face éclairée ou ombrée s'estompe sous la crête (plus de coupure verticale sous les sommets)
+          g.fillStyle = pRgb(pMix(colN, hz, lointain)); g.fillRect(p[0], top, pas + 0.6, yH + 4 - top);
+          var gf = g.createLinearGradient(0, top, 0, top + bande), cf = pMix(col, hz, lointain); gf.addColorStop(0, pRgb(cf, 1)); gf.addColorStop(1, pRgb(cf, 0)); g.fillStyle = gf; g.fillRect(p[0], top, pas + 0.6, bande);
           // forêt sur les crêtes : petites bosses plus sombres
           if (j === 2 && (i % 3 === 0)) { g.fillStyle = pRgb(pMix(pMix(col, [20, 50, 25], 0.25), hz, lointain)); g.beginPath(); g.arc(p[0], p[1] + 2, 2.6 + pHash(i) * 2.4, 0, 6.283); g.fill(); }
         }
@@ -7768,6 +7777,146 @@
       // éclair : flash bleuté
       if (S.flash > 0.02) { x.fillStyle = 'rgba(225,232,255,' + S.flash * 0.35 + ')'; x.fillRect(0, 0, S.W, S.H); }
     }
+    // ----- v5.5 « Vi » : le paysage respire (nuages qui voyagent, paille-en-queue, papillons, chauves-souris, rayons de soleil, brume de vallée) -----
+    var VIE = { nuages: null, tint: {}, brumeSp: null, oiseaux: null, papillons: null, chauves: null, kNuage: '', kBrume: '' };
+    function bosseH(h, c, l) { return lisse(c - l, c, h) * (1 - lisse(c, c + l, h)); }
+    // sprite de nuage (forme seule, blanc) : base plate, dôme de petites boules, bords effilochés
+    function formeNuage(sd, w, h) {
+      var c = toile(w, h), g = c.getContext('2d'), n = 26 + Math.floor(h2(sd, 1) * 10), i;
+      for (i = 0; i < n; i++) {
+        var u = h2(sd, i * 2 + 3), v = h2(sd, i * 2 + 4), px = w * (0.14 + u * 0.72), dome = Math.sin(Math.PI * (px / w)), r = h * (0.16 + 0.2 * h2(sd, i + 40)) * (0.55 + dome * 0.75);
+        var py = h * 0.78 - v * h * 0.62 * dome - r * 0.15; if (py + r * 0.5 > h * 0.9) py = h * 0.9 - r * 0.5; if (py - r < 1) py = r + 1; if (px - r < 1) px = r + 1; if (px + r > w - 1) px = w - r - 1;
+        var gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.2832); g.fill();
+      }
+      // base à peu près plate : on efface en douceur sous la ligne de flottaison
+      g.globalCompositeOperation = 'destination-out'; var gb = g.createLinearGradient(0, h * 0.78, 0, h * 0.97); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gb; g.fillRect(0, h * 0.78, w, h * 0.22); g.globalCompositeOperation = 'source-over';
+      return c;
+    }
+    // colore une forme selon la lumière (haut éclairé par le soleil, ventre dans l'ombre de l'ambiance)
+    function teinter(src, haut, bas) {
+      var c = toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-atop'; var gr = g.createLinearGradient(0, 0, 0, c.height * 0.9); gr.addColorStop(0, pRgb(haut)); gr.addColorStop(1, pRgb(bas)); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+      // liseré de lumière côté soleil, très léger
+      return c;
+    }
+    function nuagesVie(L, dt) {
+      if (E.nuages === false || o.vie === false) return;
+      var vis = 1 - lisse(0.55, 0.95, S.p.couv) * 0.9; if (vis < 0.03) return;
+      if (!VIE.nuages) { VIE.nuages = []; for (var i = 0; i < 6; i++) VIE.nuages.push({ f: formeNuage(i * 7.7 + 2, 300, 120), w: 300, h: 120 }); VIE.pos = []; var nb = mobile ? 5 : 8; for (i = 0; i < nb; i++) VIE.pos.push({ s: i % 6, x: pHash(i * 5.3 + 1) * 1.4, z: 0.25 + pHash(i * 2.7 + 5) * 0.75, y: pHash(i * 8.1 + 2) }); }
+      var key = Math.round(S.h * 5) + '|' + Math.round(S.p.couv * 6) + '|' + Math.round(S.p.pluie * 4) + '|' + Math.round(S.flash * 2);
+      if (key !== VIE.kNuage) {
+        VIE.kNuage = key; var sombre = lisse(0, 0.5, S.p.couv) * 0.45 + S.p.pluie * 0.25, j = L.jour;
+        var haut = pMix(pMix([255, 255, 255], L.sol, 0.55 * (1 - S.p.couv)), L.amb, 0.15 + sombre * 0.8), bas = pMix(pMix(L.amb, L.hor, 0.5), [70, 78, 92], sombre);
+        haut = [haut[0] * (0.5 + 0.5 * Math.min(1, L.I)), haut[1] * (0.5 + 0.5 * Math.min(1, L.I)), haut[2] * (0.5 + 0.5 * Math.min(1, L.I))]; bas = [bas[0] * (0.55 + 0.45 * Math.min(1, L.I + 0.1)), bas[1] * (0.55 + 0.45 * Math.min(1, L.I + 0.1)), bas[2] * (0.6 + 0.4 * Math.min(1, L.I + 0.1))];
+        if (j < 0.5) { haut = pMix(haut, pMix(L.hor, [90, 100, 140], 0.5), 0.35 * (1 - j * 2)); }
+        VIE.tint = VIE.nuages.map(function (n) { return teinter(n.f, haut, bas); });
+      }
+      var v = ventEn(S.W / 2, S.t), vit = (4 + Math.abs(v) * 38) * (v < 0 ? -1 : 1), tot = S.W * 1.5;
+      VIE.pos.forEach(function (p) {
+        var sc = (0.45 + p.z * 0.95) * Math.max(0.6, S.H / 560), ww = 300 * sc, hh = 120 * sc;
+        p.x += vit * p.z * dt / tot; p.x = ((p.x % 1.4) + 1.4) % 1.4;
+        var px = p.x * tot - ww - S.W * 0.2, py = yH * (0.04 + p.y * 0.42) + (1 - p.z) * yH * 0.12 - hh * 0.4;
+        if (px > S.W || px < -ww) return;
+        var loin = 1 - p.z, a = vis * (0.9 - loin * 0.25) * lisse(0, 0.12, px + ww) * (1 - lisse(S.W - 40, S.W + ww * 0.3, px));
+        x.globalAlpha = Math.max(0, a * (0.35 + 0.65 * Math.min(1, L.jour + 0.25))); x.drawImage(VIE.tint[p.s], px, py, ww, hh);
+        // reflet doré en bordure quand le soleil est bas
+        if (L.elev > -0.05 && L.elev < 0.35 && S.p.couv < 0.75) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = x.globalAlpha * 0.22 * (1 - L.elev / 0.4); x.drawImage(VIE.tint[p.s], px - 1, py - 1.5, ww, hh); x.globalCompositeOperation = 'source-over'; }
+      });
+      x.globalAlpha = 1;
+    }
+    // brume de vallée : l'aube et l'après-pluie, des nappes douces glissent entre les mornes
+    function brumeVallee(L, dt) {
+      if (E.brumeVallee === false || o.vie === false) return;
+      var k = Math.max(bosseH(((S.h % 24) + 24) % 24, 6.1, 1.9) * 0.95, S.apres * 0.55 * lisse(0.1, 0.5, L.jour)) * (1 - S.p.cyclone) * (1 - S.p.brume * 0.5); if (k < 0.02) return;
+      if (!VIE.brumeSp) { var c = toile(256, 96), g = c.getContext('2d'), gr = g.createRadialGradient(128, 48, 0, 128, 48, 128); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.scale(1, 0.375); g.translate(0, 80); g.fillStyle = gr; g.beginPath(); g.arc(128, 48, 128, 0, 6.2832); g.fill(); g.restore(); VIE.brumeSp = c; }
+      var kk = Math.round(S.h * 4) + '|' + Math.round(S.p.couv * 4); if (kk !== VIE.kBrume) { VIE.kBrume = kk; var hc = pMix(pMix(L.hor, [255, 255, 255], 0.45), L.sol, 0.25 * L.jour); VIE.brumeT = teinter(VIE.brumeSp, hc, pMix(hc, L.amb, 0.3)); }
+      var v = ventEn(S.W / 2, S.t); VIE.bx = (VIE.bx || 0) + v * 14 * dt;
+      for (var i = 0; i < 9; i++) {
+        var ww = S.W * (0.38 + pHash(i * 3.3) * 0.3), hh = S.H * (0.07 + pHash(i * 5.1) * 0.05), px = ((pHash(i * 7.9) * (S.W + ww) + VIE.bx * (0.6 + pHash(i) * 0.8)) % (S.W + ww) + (S.W + ww)) % (S.W + ww) - ww,
+          py = yH - S.H * (0.03 + pHash(i * 2.2) * 0.1) + Math.sin(S.t * 0.15 + i) * 3;
+        x.globalAlpha = k * (0.35 + 0.35 * pHash(i * 1.7)); x.drawImage(VIE.brumeT, px, py, ww, hh);
+      }
+      x.globalAlpha = 1;
+    }
+    // paille-en-queue : planeur blanc aux deux longs brins rouges, il décrit de grands cercles dans le ciel
+    function oiseauxVie(L, dt) {
+      if (E.oiseaux === false || o.vie === false) return;
+      var vis = L.jour * (1 - lisse(0.6, 0.95, S.p.couv)) * (1 - borne(S.p.pluie * 1.6, 0, 1)) * (1 - S.p.cyclone) * (1 - S.p.brume) * (1 - lisse(0.8, 1.6, Math.abs(ventEn(S.W / 2, S.t)))); if (vis < 0.04) return;
+      if (!VIE.oiseaux) { VIE.oiseaux = []; for (var i = 0; i < (mobile ? 2 : 3); i++) VIE.oiseaux.push({ x: pHash(i * 9.1) * S.W, y: yH * (0.18 + 0.2 * i) * 0.8, dir: i % 2 ? -1 : 1, ph: i * 2.1, bat: 0, vol: 0, sc: 1 - i * 0.18, cy: yH * (0.16 + 0.2 * i) * 0.9, bk: pHash(i) * 6 }); }
+      var sc0 = Math.max(0.6, S.H / 560), col = teinte([255, 255, 255], L, 0.7, 0), blanc = [Math.min(255, col[0] * 1.15 + 8), Math.min(255, col[1] * 1.15 + 8), Math.min(255, col[2] * 1.15 + 8)], noir = pMix([20, 22, 28], L.amb, 0.25), rouge = teinte([226, 40, 40], L, 0.7, 0);
+      VIE.oiseaux.forEach(function (b, idx) {
+        var sc = sc0 * b.sc * 1.05, vent = ventEn(b.x, S.t);
+        b.bk += dt * 0.35; b.ph += dt * (b.bat > 0 ? 6.5 : 1.2); if (b.bat > 0) b.bat -= dt; else if (Math.random() < dt * 0.12) b.bat = 1.4 + Math.random() * 1.6;
+        // plané : grandes boucles douces, il monte un peu avec le vent
+        var vx = b.dir * (28 + 10 * Math.sin(b.bk * 1.3)) * sc0 + vent * 55; b.x += vx * dt; b.y = b.cy + Math.sin(b.bk * 1.7 + idx) * yH * 0.07 - Math.min(1, Math.abs(vent)) * 8;
+        if (b.x > S.W + 80) { b.x = -80; b.cy = yH * (0.14 + Math.random() * 0.4); b.dir = 1; } else if (b.x < -80) { b.x = S.W + 80; b.cy = yH * (0.14 + Math.random() * 0.4); b.dir = -1; }
+        var dir = vx >= 0 ? 1 : -1, ail = b.bat > 0 ? Math.sin(b.ph) * 0.55 : 0.08 + Math.sin(b.ph) * 0.05, inc = (Math.cos(b.bk * 1.7 + idx) * 0.12 + ail * 0.15) * dir, bx = b.x, by = b.y;
+        x.save(); x.translate(bx, by); x.scale(dir * sc, sc); x.rotate(-inc); x.globalAlpha = vis * (0.95 - idx * 0.08);
+        // brins de queue (longs, légèrement flottants)
+        var qs = Math.sin(S.t * 2.4 + idx * 1.7) * 3; x.strokeStyle = pRgb(rouge); x.lineWidth = 1.5; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-9, 1); x.quadraticCurveTo(-34, 3 + qs * 0.4, -62, 5 + qs); x.stroke(); x.lineWidth = 1.1; x.beginPath(); x.moveTo(-9, 1.5); x.quadraticCurveTo(-30, 6 + qs * 0.4, -54, 9 + qs * 0.8); x.stroke();
+        // queue blanche en éventail
+        x.fillStyle = pRgb(blanc); x.beginPath(); x.moveTo(-8, -1); x.lineTo(-22, 0.5); x.lineTo(-8, 3.2); x.closePath(); x.fill();
+        // ailes (deux, dessus puis dessous), pointes noires
+        var up = -ail * 26, wl = 34;
+        function aile(ofs, k) { x.fillStyle = pRgb(k > 0 ? blanc : pMix(blanc, L.amb, 0.25)); x.beginPath(); x.moveTo(-5, ofs); x.quadraticCurveTo(2, up * k - 7, wl * 0.55, up * k * 1.4 - 2 * k); x.lineTo(wl, up * k * 1.8 + 1 * k); x.quadraticCurveTo(wl * 0.5, up * k * 0.6 + 4 * k, 7, ofs + 2); x.closePath(); x.fill(); x.fillStyle = pRgb(noir, 0.9); x.beginPath(); x.moveTo(wl * 0.55, up * k * 1.4 - 2 * k); x.lineTo(wl, up * k * 1.8 + 1 * k); x.lineTo(wl * 0.74, up * k * 1.2 + 1.5 * k); x.closePath(); x.fill(); }
+        aile(-1, 1); 
+        // corps
+        x.fillStyle = pRgb(blanc); x.beginPath(); x.ellipse(0, 1.5, 11, 3.6, 0, 0, 6.2832); x.fill(); x.beginPath(); x.ellipse(11, 0.6, 3.6, 2.8, 0, 0, 6.2832); x.fill();
+        x.fillStyle = pRgb(noir); x.beginPath(); x.ellipse(12.2, 0.2, 2.1, 0.9, 0, 0, 6.2832); x.fill();
+        x.fillStyle = pRgb(rouge); x.beginPath(); x.moveTo(14.2, 0.2); x.lineTo(19, 1.1); x.lineTo(14.4, 2.2); x.closePath(); x.fill();
+        aile(0.5, -0.5);
+        x.restore();
+      });
+      x.globalAlpha = 1;
+    }
+    // chauves-souris du crépuscule (petites silhouettes aux battements nerveux)
+    function chauvesVie(L, dt) {
+      if (E.chauves === false || o.vie === false) return; var h = ((S.h % 24) + 24) % 24, k = Math.max(bosseH(h, 18.9, 1.1) * (1 - lisse(19.4, 21, h)), bosseH(h, 5.4, 0.7)) * (1 - S.p.pluie) * (1 - S.p.cyclone); if (k < 0.05) return;
+      if (!VIE.chauves) { VIE.chauves = []; for (var i = 0; i < 5; i++) VIE.chauves.push({ x: pHash(i * 4.4) * S.W, y: yH * (0.25 + pHash(i * 6.3) * 0.5), a: pHash(i) * 6.28, v: 40 + pHash(i * 2.2) * 40, ph: pHash(i * 8) * 6, t: 0 }); }
+      var col = pMix([10, 12, 20], L.zen, 0.15); x.fillStyle = pRgb(col, 0.8 * k);
+      VIE.chauves.forEach(function (b) {
+        b.t += dt; b.a += Math.sin(b.t * 2.3 + b.ph) * dt * 3.2; b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt * 0.6; b.ph += dt * 22;
+        if (b.x < -20) b.x = S.W + 10; if (b.x > S.W + 20) b.x = -10; b.y = borne(b.y, yH * 0.12, yH * 1.05); var f = Math.sin(b.ph) * 0.9, s = (0.8 + 0.4 * (b.y / yH)) * Math.max(0.6, S.H / 560) * 4.2;
+        x.save(); x.translate(b.x, b.y); x.scale(s, s); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-1.4, -1.6 - f, -3.2, -0.4 - f * 1.2); x.quadraticCurveTo(-2.2, 0.2, -1.4, 0.5); x.quadraticCurveTo(-0.7, 0.2, 0, 0.9); x.quadraticCurveTo(0.7, 0.2, 1.4, 0.5); x.quadraticCurveTo(2.2, 0.2, 3.2, -0.4 - f * 1.2); x.quadraticCurveTo(1.4, -1.6 - f, 0, 0); x.fill(); x.restore();
+      });
+    }
+    // papillons du premier plan (la Pâture, citron, blanc) dans l'herbe et près du flamboyant
+    function papillonsVie(L, dt) {
+      if (E.papillons === false || o.vie === false) return; var vent = Math.abs(ventEn(S.W / 2, S.t)), vis = lisse(0.15, 0.6, L.jour) * (1 - borne(S.p.pluie * 3, 0, 1)) * (1 - lisse(0.5, 1.1, vent)) * (1 - S.p.cyclone) * (1 - S.p.brume * 0.6); if (vis < 0.05) return;
+      if (!VIE.papillons) { VIE.papillons = []; var cs = [[[240, 140, 40], [60, 40, 30]], [[250, 230, 90], [90, 70, 30]], [[245, 245, 245], [90, 90, 100]], [[40, 40, 60], [255, 215, 60]], [[250, 120, 150], [120, 50, 60]]]; for (var i = 0; i < (mobile ? 3 : 5); i++) VIE.papillons.push({ x: pHash(i * 6.1) * S.W, y: ySol + (S.H - ySol) * (0.15 + pHash(i * 3.9) * 0.6), tx: 0, ty: 0, ph: i * 1.7, c: cs[i % cs.length], t: 0, v: 0 }); }
+      VIE.papillons.forEach(function (b, i) {
+        b.t -= dt; if (b.t <= 0) { b.t = 1.2 + Math.random() * 2.4; b.tx = Math.max(20, Math.min(S.W - 20, b.x + (Math.random() - 0.5) * S.W * 0.35)); b.ty = ySol - S.H * 0.02 + (Math.random() * 0.75) * (S.H - ySol) * 0.9; }
+        var dx = b.tx - b.x, dy = b.ty - b.y, dd = Math.sqrt(dx * dx + dy * dy) + 0.01, sp = 38 + 16 * Math.sin(S.t * 3 + i);
+        b.x += dx / dd * sp * dt + Math.sin(S.t * 2.9 + i * 4) * 22 * dt; b.y += dy / dd * sp * 0.6 * dt + Math.sin(S.t * 5.3 + i) * 26 * dt; b.ph += dt * (14 + 4 * Math.sin(i + S.t));
+        var f = Math.abs(Math.sin(b.ph)), sc = Math.max(0.65, S.H / 560) * (0.9 + (b.y - ySol) / (S.H - ySol) * 0.9), dir = dx >= 0 ? 1 : -1, col = teinte(b.c[0], L, 0.8, 0), dk = teinte(b.c[1], L, 0.8, 0);
+        x.save(); x.translate(b.x, b.y); x.globalAlpha = vis; x.scale(sc * dir, sc);
+        var wl = 7.5 * (0.25 + 0.75 * f), wh = 6.5;
+        for (var s = -1; s <= 1; s += 2) {
+          x.fillStyle = pRgb(col); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(wl * 0.4, -wh * 1.05 * s * 0.5 - wh * 0.45, wl * 1.0, -wh * 0.7 * 0.5 * s - 2.5); x.quadraticCurveTo(wl * 1.1, -wh * 0.1, wl * 0.2, 0.6); x.closePath(); x.fill();
+          x.fillStyle = pRgb(col); x.beginPath(); x.moveTo(0, 1); x.quadraticCurveTo(wl * 0.8, 1 + wh * 0.3, wl * 0.55, wh * 0.95); x.quadraticCurveTo(wl * 0.1, wh * 0.9, 0, 1.6); x.fill();
+          x.strokeStyle = pRgb(dk, 0.85); x.lineWidth = 0.9; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(wl * 0.4, -wh * 0.5, wl, -wh * 0.2); x.stroke();
+          if (f < 0.01) break;
+        }
+        x.fillStyle = pRgb(dk); x.beginPath(); x.ellipse(0, 0.2, 1.1, 3.2, 1.45, 0, 6.2832); x.fill();
+        x.restore();
+      });
+      x.globalAlpha = 1;
+    }
+    // rayons de lumière à travers les nuages (soleil bas, après la pluie)
+    function rayons(L) {
+      if (E.rayons === false || o.vie === false || L.elev < 0.015 || L.direct < 0.08) return;
+      var bas = 1 - lisse(0.1, 0.7, L.elev), nua = lisse(0.04, 0.4, S.p.couv) * (1 - lisse(0.82, 1, S.p.couv)), k = (bas * 0.55 + 0.12) * (nua * 0.9 + (1 - S.p.couv) * 0.18) + S.apres * 0.45 * bas; k *= (1 - S.p.cyclone) * (1 - S.p.brume * 0.5); if (k < 0.02) return;
+      var sx = L.sx * S.W, sy = L.sy; if (sx < -S.W * 0.2 || sx > S.W * 1.2) return;
+      x.save(); x.globalCompositeOperation = 'lighter'; var n = mobile ? 6 : 9, long = S.H * 1.1;
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI * (0.18 + 0.64 * (i + pHash(i * 3.3) * 0.6) / n) + Math.sin(S.t * 0.12 + i * 1.7) * 0.025, wd = 0.05 + pHash(i * 6.1) * 0.07, br = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(S.t * 0.3 + i * 2.1)), ex = sx + Math.cos(a) * long, ey = sy + Math.sin(a) * long, lx = Math.cos(a + wd) * long, ly = Math.sin(a + wd) * long, mx = Math.cos(a - wd) * long, my = Math.sin(a - wd) * long;
+        var g = x.createLinearGradient(sx, sy, ex, ey); g.addColorStop(0, pRgb(L.sol, 0.17 * k * br)); g.addColorStop(0.35, pRgb(L.sol, 0.07 * k * br)); g.addColorStop(0.7, pRgb(L.sol, 0.015 * k * br)); g.addColorStop(1, pRgb(L.sol, 0));
+        x.fillStyle = g; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + lx, sy + ly); x.lineTo(sx + mx, sy + my); x.closePath(); x.fill();
+      }
+      x.restore();
+    }
     // ----- boucle -----
     function rendu(dt) {
       // transitions douces de la météo (τ ≈ 3 s), de l'heure, de l'humidité
@@ -7777,8 +7926,9 @@
       S.apres = S.c.pluie > 0.2 ? 0 : Math.max(0, S.apres - dt / 45); S.flash = Math.max(0, S.flash - dt * 3.5);
       var L = lumiere(); S.ld = L.direct;
       x.setTransform(S.d, 0, 0, S.d, 0, 0);
-      if (o.ciel !== false) ciel(L); else x.clearRect(0, 0, S.W, S.H);
+      if (o.ciel !== false) { ciel(L); nuagesVie(L, dt); } else x.clearRect(0, 0, S.W, S.H);
       x.drawImage(fond(L), 0, 0, S.W, ySol + 2 / S.d);
+      brumeVallee(L, dt); oiseauxVie(L, dt); chauvesVie(L, dt);
       sol(L);
       S.plantes.forEach(function (p) { ombrePlante(p, L); });
       var kazFait = false;
@@ -7790,6 +7940,7 @@
         if (p.t === 'canne') canne(p, L, w); else if (p.t === 'coco') cocotier(p, L, w); else if (p.t === 'flamb') flamboyant(p, L, w); else if (p.t === 'banane') bananier(p, L, w); else herbe(p, L, w);
       });
       viderLots(L); if (!kazFait) kaz(L);
+      papillonsVie(L, dt); rayons(L);
       effets(L, dt);
     }
     function boucle(ts) { var dt = S.der ? Math.min(0.05, (ts - S.der) / 1000) : 0.016; S.der = ts; S.t += dt; rendu(dt); S.raf = _kwVie.requestAnimationFrame(boucle); }
