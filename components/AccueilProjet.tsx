@@ -53,7 +53,8 @@ export default function AccueilProjet({ studio }: { studio: boolean }) {
           <li><b>Nout' kiltir.</b> Du volcan au lagon, des cirques aux marchés, tout parle de La Réunion.</li>
           <li><b>Le créole à l'honneur.</b> Il est écrit avec soin, comme le recommande l'Académie de La Réunion.</li>
           <li><b>Une façon de transmettre.</b> On {studio ? "joue" : "lit et on joue"} en famille, et les petits apprennent sans s'en rendre compte.</li>
-        </ul>
+                  <li><b>Un abonnement qui soutient le projet.</b> Chaque abonné nous aide à créer de nouveaux {studio ? "jeux" : "livres et de nouveaux jeux"} et à faire vivre la culture réunionnaise, en toute indépendance.</li>
+</ul>
         <p className="accueil-projet-signature">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
         <button ref={bouton} type="button" className="accueil-projet-bouton" onClick={fermer}>
           {studio ? "Découvrir les jeux" : "Entrer"}
