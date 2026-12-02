@@ -47,8 +47,11 @@ export default function Bienvenue() {
       const vu = revoir ? null : localStorage.getItem("kw-bienvenue");
       const visites = Number(localStorage.getItem("kw-visites") || 0) + 1;
       localStorage.setItem("kw-visites", String(visites));
-      // Pas au premier lancement : AccueilProjet parle déjà, on ne superpose pas.
-      if (!vu && (revoir || visites >= 2)) setEtape(0);
+      // Pas au premier lancement : AccueilProjet parle déjà, on ne superpose pas. On attend
+      // qu'il ait été fermé lors d'un chargement précédent, pas celui-ci : les deux fenêtres
+      // se montent en même temps, donc cette clé n'existe encore que si on revient.
+      const projetVu = !!localStorage.getItem("kw-accueil-projet-v1");
+      if (!vu && (revoir || (projetVu && visites >= 2))) setEtape(0);
       const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
       const refuse = localStorage.getItem("kw-installer-non");
       if (vu && !standalone && !refuse && visites >= 2) setInstaller(true);
