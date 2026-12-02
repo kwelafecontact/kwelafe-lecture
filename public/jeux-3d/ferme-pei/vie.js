@@ -6,6 +6,8 @@
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
 import { FAITS } from './patrimoine.js';
+import { creerFoyer, jourSuivant, aOutil, useOutil, manque, livrer, liste, urgence, demander, libDate, dateJeu, MOIS, OUTIL_DE, a as stockDe } from './besoins.js';
+import { nomDe, icDe } from './objets.js';
 import { creerAme, majAme, dominante, souvenir, climat, PAROLES_EMO } from './ame.js';
 import { EGLISE, MOSQUEE, TEMPLE, BOUTIQUE, dessinerEglise, dessinerMosquee, dessinerTemple, dessinerBoutique, dessinerVouve, dessinerFumoir, dessinerBarque, BARQUES } from './lieux.js';
 
@@ -87,10 +89,22 @@ const CAUSERIES_PLUIE = [['I tonm lo lapli, pran out parapli !', 'Mèrsi, mi lé
 const AIDES = ['fann du bois', 'arrozé lo zardin', 'répar la barièr', 'porté de l\'o'];
 const fase = (h, jour) => h < 5.5 || h >= 22 ? 'nuit' : h < 7 ? 'reveil' : h < 12 ? 'travail' : h < 13.5 ? 'dej' : h < 17 ? 'travail' : h < 19 ? 'visite' : h < 22 ? (jour % 7 === 6 ? 'fete' : 'soir') : 'nuit';
 const NOM_FASE = { nuit: '🌙 Nuit', reveil: '🐓 Réveil', travail: '⚒ Au travail', dej: '🍲 Déjeuner', visite: '🤝 Visites', soir: '🏠 Soirée', fete: '🎶 Bal du samedi' };
-const evtDuJour = s => { if (V0.forceEvt) return V0.forceEvt; const j = jsem(s); if (j !== 6 && j !== 0) return null; const sem = Math.floor((s.jour + 1) / 7) % 4; return sem === 1 ? 'vacoa' : sem === 2 ? 'chouchou' : null; };
+// calendrier des fêtes (mois de jeu de 28 jours ; dates simplifiées, à valider) : mois:jour -> fête
+const CAL = { '0:1': 'pandiale', '1:12': 'chinois', '1:20': 'cavadee', '5:8': 'aid', '7:15': 'choca', '8:19': 'salette', '9:16': 'lentilles', '10:8': 'dipavali', '11:20': 'desanm', '11:25': 'noel' };
+const evtDuJour = s => { if (V0.forceEvt) return V0.forceEvt; const d = dateJeu(s.jour), c = CAL[d.mois + ':' + d.jm]; if (c) return c; const j = jsem(s); if (j !== 6 && j !== 0) return null; const sem = Math.floor((s.jour + 1) / 7) % 4; return sem === 1 ? 'vacoa' : sem === 2 ? 'chouchou' : null; };
 const V0 = {};
 const EVT = {
   vacoa: { nom: '🧺 Fèt Vakoa', titre: 'FÈT VAKOA', stand: ['🧺', '👜', '🎩'], tresse: 'Je tresse un panier en vacoa', mange: 'Je goûte le carry saucisse et le palmiste', danse: 'On danse au bal de la fête du vacoa !', ban: '#8a6a2a' },
+  pandiale: { nom: '🔥 Marche sur le feu (Pandialé)', titre: 'PANDIALÉ', stand: ['🔥', '🌺', '🥥'], tresse: 'Je prépare les fleurs d’offrande', mange: 'Je mange le repas végétarien du temple', danse: 'On chante et on danse pour Pandialé !', ban: '#b3401a', besoin: ['fleurs-d-offrande', 'bois-de-brasier', 'noix-de-coco-d-offrande'] },
+  chinois: { nom: '🐉 Nouvel an chinois', titre: 'NOUVEL AN CHINOIS', stand: ['🏮', '🥟', '🧧'], tresse: 'J’accroche les lanternes rouges', mange: 'Je mange des nems et des gâteaux de riz', danse: 'On regarde la danse du dragon !', ban: '#c4202a', besoin: ['lanternes-rouges', 'dragon-en-tissu', 'petards'] },
+  cavadee: { nom: '🦚 Cavadee', titre: 'CAVADEE', stand: ['🦚', '🌼', '🥛'], tresse: 'Je prépare le cavadee de fleurs', mange: 'Je mange après le jeûne', danse: 'On suit la procession en chantant !', ban: '#d19a1b', besoin: ['guirlandes-de-fleurs', 'encens', 'bananes-d-offrande'] },
+  dipavali: { nom: '🪔 Dipavali', titre: 'DIPAVALI', stand: ['🪔', '🌸', '🍬'], tresse: 'Je dessine un rangoli devant la porte', mange: 'Je goûte les gâteaux du Dipavali', danse: 'On danse sous les lampes du Dipavali !', ban: '#e08a1e', besoin: ['lampes-diya', 'poudre-de-rangoli', 'huile-de-lampe'] },
+  aid: { nom: '🌙 Aïd', titre: 'AÏD', stand: ['🌙', '🍬', '🌴'], tresse: 'Je prépare les sucreries', mange: 'Je partage le repas de l’Aïd', danse: 'On se retrouve en famille pour l’Aïd !', ban: '#1f7a55', besoin: ['dattes', 'sucreries', 'tapis-de-priere'] },
+  salette: { nom: '⛪ Notre-Dame de la Salette', titre: 'LA SALETTE', stand: ['⛪', '🕯️', '🌹'], tresse: 'Je prépare les cierges', mange: 'Je mange un pique-nique en famille', danse: 'On chante après la grande messe !', ban: '#3b6ea8', besoin: ['cierges', 'bougies-de-procession', 'chapelet'] },
+  lentilles: { nom: '🫘 Fête des lentilles', titre: 'FÈT LANTIY', stand: ['🫘', '🍲', '🧺'], tresse: 'Je trie les lentilles', mange: 'Je mange un carry lentilles', danse: 'On danse à la fête des lentilles !', ban: '#7a5a2a', besoin: ['lentilles-de-cilaos', 'marmite-en-fonte', 'tables'] },
+  choca: { nom: '🌿 Fête du choca', titre: 'FÈT CHOKA', stand: ['🌿', '🧶', '🪢'], tresse: 'Je tresse la fibre de choca', mange: 'Je goûte le rougail et le riz', danse: 'On danse à la fête du choca !', ban: '#5f8a3a', besoin: ['fibre-de-choca', 'tables', 'chaises'] },
+  desanm: { nom: '🎆 20 désanm', titre: '20 DÉSANM', stand: ['🎆', '🍚', '🥁'], tresse: 'J’accroche les banderoles', mange: 'Je mange un bon carry', danse: 'On danse le maloya pour le 20 désanm !', ban: '#a02a2a', besoin: ['banderoles', 'sono', 'kayamb'] },
+  noel: { nom: '🎄 Noël', titre: 'NOËL', stand: ['🎄', '🎁', '🍫'], tresse: 'Je décore le sapin', mange: 'Je mange le repas de Noël', danse: 'On chante des chants de Noël !', ban: '#2a7a3a', besoin: ['sapin', 'guirlandes-de-noel', 'creche'] },
   chouchou: { nom: '🥒 Fèt Shoushou', titre: 'FÈT SHOUSHOU', stand: ['🥒', '🥘', '🌿'], tresse: 'Je tresse la paille de chouchou', mange: 'Je mange du gratin de chouchou', danse: 'On danse à la fête du chouchou !', ban: '#3e7a34' },
 };
 const rnd = (a, b) => a + Math.random() * (b - a), choix = l => l[Math.floor(Math.random() * l.length)];
@@ -153,6 +167,9 @@ export function creerVie(A) {
   const vAme = p => p.ame ? (1 + p.ame.emo.peur * 0.55) * (1 - p.ame.emo.fatigue * 0.22) * (p.ame.emo.joie > 0.8 ? 1.06 : 1) : 1;
   const mood = (p, d) => { p.humeur = Math.max(0, Math.min(1, (p.humeur ?? 0.6) + d)); };
   const casse = () => { const S = A.S(), sm = sim(); return sm ? (sm.casse = sm.casse || {}) : {}; };
+  const foyers = () => { const sm = sim(); if (!sm) return {}; return (sm.foyers = sm.foyers || {}); };
+  const foyer = id => { const fo = foyers(); if (!fo[id]) { fo[id] = creerFoyer(id); if (id === 'place') { fo[id].stock = {}; fo[id].outils = {}; fo[id].argent = 120; } } return fo[id]; };
+  V.foyerDe = foyer; V.stockDe = stockDe;
   const home = p => { const c = casse(); let i = KAZ_DE[p.id]; for (let k = 0; k < KAZ_X.length && c[i] != null; k++) i = (i + 1) % KAZ_X.length; return i; };   // une kaz cassée : on dort chez un voisin
   V.ameDe = id => { const p = A.passants().find(q => q.id === id); return p && p.ame ? { ...p.ame, dom: dominante(p.ame) } : null; };
   V.climat = () => V.climatNow || climat(V.ames || []);
@@ -230,7 +247,13 @@ export function creerVie(A) {
     else a.pts = [...sortie, { x: a.x, y: a.y }];
     return a;
   };
-  const choisir = (p, fo) => decorer(p, choisir0(p, fo));
+  const choisir = (p, fo) => {
+    const a = choisir0(p, fo), F = foyer(p.id); if (F.mort) return a;
+    const rest = (ic, txt, d) => ({ fase: a.fase, t: 0, k: 'abri', x: p.abri, y: p.y0 + 14, maison: true, ic, txt, d });
+    if (F.faim >= 4 && a.k !== 'abri') return decorer(p, rest('🥣', 'J’ai trop faim pour travailler…', 12));
+    if (OUTIL_DE[a.k]) { const m = manque(F, a.k); if (m) { p.bulle = { txt: `Il me faut ${nomDe(m)} !`, t: 0, d: 6 }; return decorer(p, rest('🙁', `Sans ${nomDe(m).toLowerCase()}, je ne peux pas travailler`, 10)); } useOutil(F, a.k); p.travailJ = (p.travailJ || 0) + 1; }
+    return decorer(p, a);
+  };
   const cargo = () => epoque() === 'cafe' ? 'cafe' : 'canne';
   const near = (e, p) => ({ x: e.x + (p.id % 5 - 2) * 34, y: e.y + 40 + Math.floor(p.id / 5) * 22 });
   // les barques de pêche : échouées sur la plage, mises à l'eau par les pêcheurs
@@ -259,7 +282,7 @@ export function creerVie(A) {
     else if (v.k === 'tangue') { A.gagner(8, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 tangue', '#e8d0b0'); mood(p, 0.07); A.xp(1); }
     else if (v.k === 'peche' && v.barque != null) { A.gagner(11, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+2 poissons de la barque', '#c0e8ff'); mood(p, 0.08); A.xp(2); }
     else if (v.k === 'peche') { A.gagner(5, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 poisson', '#c0e8ff'); mood(p, 0.05); A.xp(1); }
-    else if (v.k === 'recons') { const c = casse(); if (c[v.kaz] != null) { c[v.kaz] += 0.2; mood(p, 0.04); A.flotte(p.x, p.y - 96, '🔨', '#fff'); A.son('tink', 0.14, 0.8, 300, 500); if (c[v.kaz] >= 1) { delete c[v.kaz]; A.toast('🏠 La kaz est reconstruite, mèrsi tout le monde !', 2600); A.xp(4); A.gagner(12, A.ecran(KAZ_X[v.kaz], KAZ_Y - 40)); } } }
+    else if (v.k === 'recons') { const c = casse(); if (c[v.kaz] != null) { const F = foyer(p.id), pF = foyer('place'); const src = stockDe(F, 'planches-de-bois') > 0 ? F : (A.passants().map(q => foyer(q.id)).find(q => stockDe(q, 'planches-de-bois') > 0)); if (!src && !V.forceMat) { demander(F, 'planches-de-bois', 6, 'Pour reconstruire la kaz'); demander(F, 'clous', 6, 'Pour reconstruire la kaz'); A.flotte(p.x, p.y - 96, '🪵 Il me faut des planches !', '#ffd6a0'); return; } if (src) src.stock['planches-de-bois']--; c[v.kaz] += 0.2; mood(p, 0.04); A.flotte(p.x, p.y - 96, '🔨', '#fff'); A.son('tink', 0.14, 0.8, 300, 500); if (c[v.kaz] >= 1) { delete c[v.kaz]; A.passants().forEach(q => { if (KAZ_DE[q.id] === v.kaz) foyer(q.id).kaz = 0.85; }); A.toast('🏠 La kaz est reconstruite, mèrsi tout le monde !', 2600); A.xp(4); A.gagner(12, A.ecran(KAZ_X[v.kaz], KAZ_Y - 40)); } } }
     A.son('tink', 0.12, 1.1 + Math.random() * 0.5, 500, 700); void ec;
   };
   const vendre = p => {
@@ -450,17 +473,39 @@ export function creerVie(A) {
 
   // ------------------------------------------------------------- le temps, les événements, la charrette
   let chipH = null, chipA = null, chipT = 0;
+  V.demandeFete = ev => { const pl = foyer('place'), E = EVT[ev]; pl.argent += 200; demander(pl, 'feu-d-artifice', 1, 'Feu d’artifice de ' + (E ? E.titre : 'la fête')); (E && E.besoin || []).forEach(k => demander(pl, k, 2, 'Décor : ' + (E ? E.titre : 'fête'))); };
+  V.feuOK = s => { if (V.forceFete) return true; if (V.feuJour === s.jour) return V.feuVal; V.feuJour = s.jour; const pl = foyer('place'); if (stockDe(pl, 'feu-d-artifice') > 0) { pl.stock['feu-d-artifice']--; V.feuVal = true; } else { V.feuVal = false; if (V.evtK) A.toast('🎆 Pas de feu d’artifice ce soir : la place n’en a pas reçu. Livre-en depuis le carnet du village (📦).', 4200); } return V.feuVal; };
+  V.passeJour = s => {
+    const sm = sim(); let neuf = 0; sm.tombes = sm.tombes || [];
+    for (const p of A.passants()) {
+      const F = foyer(p.id); if (F.mort) continue; const nom = p.look.nom, avant = Object.keys(F.demandes).length;
+      const ev = jourSuivant(F, p.id, { travail: p.travailJ || 0, pluie: A.meteo() !== 'soleil' }); p.travailJ = 0; neuf += Math.max(0, Object.keys(F.demandes).length - avant);
+      for (const e of ev) {
+        if (e.t === 'remb' && e.n > 0) A.gagner(e.n);
+        else if (e.t === 'faim') { A.toast(`😟 ${nom} a faim depuis ${Math.floor(e.n)} jour(s) ! Livre-lui à manger (📦 carnet du village).`, 4200); p.bulle = { txt: 'J’ai faim… du riz, s’il vous plaît !', t: 0, d: 8 }; V.savoir('besoins'); }
+        else if (e.t === 'mort') { sm.tombes.push({ x: p.x, y: p.y, nom, jour: s.jour }); A.toast(`🕯️ ${nom} est mort de faim… Le village est en deuil.`, 5200); const am = p.ame; if (am) souvenir(am, 'Un voisin est mort de faim', -0.6); }
+        else if (e.t === 'ruine') { const c = casse(), i = KAZ_DE[p.id]; if (c[i] == null) { c[i] = 0; A.toast(`🏚️ La kaz de ${nom} tombe en ruine ! Il faut des planches et des clous.`, 4200); } }
+        else if (e.t === 'repare') A.flotte(p.x, p.y - 96, '🔨 Kaz réparée', '#d8f0c0');
+      }
+      if (F.abandon >= 3) { jardins().forEach((J, j) => { if (PLOTS[j].owner === p.id) J.forEach(q => { q.w = 0; q.g = Math.max(0.05, q.g - 0.2); }); }); }
+    }
+    if (neuf > 0) A.toast(`📦 ${neuf} nouvelle(s) demande(s) au village. Ouvre le carnet du village pour livrer.`, 3200);
+  };
+  V.demandes = () => { const fo = foyers(), out = []; for (const id in fo) { const F = fo[id]; if (F.mort) continue; const l = liste(F); if (!l.length) continue; const pp = id === 'place' ? null : A.passants().find(q => String(q.id) === id); out.push({ id, nom: id === 'place' ? '🎪 Place du village (fête)' : (pp ? pp.look.nom : 'Villageois ' + id), urgent: urgence(F), faim: F.faim, kaz: F.kaz, argent: F.argent, dette: F.dette, liste: l }); } return out; };
+  V.livrer = (id, k) => { const F = foyer(id), r = livrer(F, k); if (!r) return null; if (r.paye > 0) A.gagner(r.paye); A.son('tink', 0.2, 1, 500, 800); const pp = A.passants().find(q => String(q.id) === String(id)); if (pp) { pp.bulle = { txt: 'Mèrsi ! ' + nomDe(k) + ' !', t: 0, d: 6 }; if (pp.ame) souvenir(pp.ame, 'Le patron m’a livré ' + nomDe(k), 0.3); } return r; };
+  V.livrerUrgent = () => { let n = 0; for (const d of V.demandes()) if (d.urgent) for (const it of d.liste) if (V.livrer(d.id, it.k)) n++; return n; };
   V.maj = dt => {
+    { const ps = A.passants(); for (let i = ps.length - 1; i >= 0; i--) if (foyer(ps[i].id).mort) ps.splice(i, 1); }
     V0.forceEvt = V.forceEvt;
     const s = sim(); if (!s) return; dt = Math.max(0, Math.min(0.1, dt));
     const avant = s.h; s.h += dt * LONG_JOUR / JOUR_S;
-    if (s.h >= 24) { s.h -= 24; s.jour++; A.toast(`Jour ${s.jour} : le village a gagné ${s.vendu} ☆ au marché hier.`, 3200); s.vendu = 0; }
+    if (s.h >= 24) { s.h -= 24; s.jour++; V.passeJour(s); A.toast(`Jour ${s.jour} · ${libDate(s.jour)} : le village a gagné ${s.vendu} ☆ au marché hier.`, 3200); s.vendu = 0; }
     const f = fase(s.h, s.jour), fa = fase(avant, s.jour);
     { const ev = evtDuJour(s); V.evtK = ev && s.h >= 9.5 && s.h < 22.5 ? ev : null;
-      if (ev && V.evtVu !== s.jour && s.h >= 9.5) { V.evtVu = s.jour; A.toast(EVT[ev].nom + ' à la place du village : tressage, bonne cuisine, bal… et feu d’artifice ce soir !', 4200); V.savoir(ev); }
+      if (ev && V.evtVu !== s.jour && s.h >= 9.5) { V.evtVu = s.jour; V.demandeFete(ev); A.toast(EVT[ev].nom + ' à la place du village : tressage, bonne cuisine, bal… et feu d’artifice ce soir !', 4200); V.savoir(ev); }
       const fet = V.evtK || ((V.forceFete || (d => d.getMonth() === 11 && d.getDate() === 20)(new Date())) && s.h >= 10 && s.h < 22) || f === 'fete';
       V.feux = V.feux || []; V.fusees = V.fusees || [];
-      if (fet && s.h >= 20 && s.h < 22.2 && (V.evtK || V.forceFete) && !A.orage()) { V.feuCd = (V.feuCd || 0) - dt; if (V.feuCd <= 0) { V.feuCd = rnd(0.9, 2.2); V.fusees.push({ x: MARCHE.x + rnd(-300, 300), y: MARCHE.y + 40, ty: MARCHE.y - rnd(190, 320), t: 0, c: choix(['#ff4d6d', '#ffd23f', '#5fc8ff', '#7dff9b', '#ff9a3c', '#c58aff', '#ffffff']) }); } }
+      if (fet && s.h >= 20 && s.h < 22.2 && (V.evtK || V.forceFete) && !A.orage() && V.feuOK(s)) { V.feuCd = (V.feuCd || 0) - dt; if (V.feuCd <= 0) { V.feuCd = rnd(0.9, 2.2); V.fusees.push({ x: MARCHE.x + rnd(-300, 300), y: MARCHE.y + 40, ty: MARCHE.y - rnd(190, 320), t: 0, c: choix(['#ff4d6d', '#ffd23f', '#5fc8ff', '#7dff9b', '#ff9a3c', '#c58aff', '#ffffff']) }); } }
       for (let i = V.fusees.length - 1; i >= 0; i--) { const q = V.fusees[i]; q.t += dt; q.y -= 330 * dt; if (q.y <= q.ty) { V.fusees.splice(i, 1); const n = 46; for (let k = 0; k < n; k++) { const an = k / n * 6.2832, v = 70 + Math.random() * 90; V.feux.push({ x: q.x, y: q.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, t: 0, vie: 1.3 + Math.random() * 0.7, c: Math.random() < 0.25 ? '#fff6c8' : q.c }); } const e = A.ecran(q.x, q.y); A.FX('etincelles', { x: e.x, y: e.y, intensite: 0.5 }); A.son('parfait', 0.2, 0.7 + Math.random() * 0.5, 180, 520); } }
       for (let i = V.feux.length - 1; i >= 0; i--) { const q = V.feux[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 75 * dt; q.vx *= 0.985; if (q.t > q.vie) V.feux.splice(i, 1); } }
     if (f !== fa && f === 'fete') A.toast('Samedi soir : bal au marché, tout le village danse !', 3200);
@@ -612,6 +657,7 @@ export function creerVie(A) {
         c.fillStyle = '#9a9a92'; for (let k = 0; k < 9; k++) { c.beginPath(); c.ellipse(pl.x0 - 3 + k * (pl.x1 - pl.x0 + 6) / 8, pl.y + 24, 4, 2.4, 0, 0, 7); c.fill(); }   // bordure de pierres
         J[j].forEach((q, m) => { const o = pPos(pl, m); D_plante(c, q, o.x, o.y + 10, t, m + j); }); c.restore(); })); }
     for (const g of V.gouttes) ajout(g.x, g.y + 400, () => { c.fillStyle = 'rgba(160,210,255,.85)'; c.beginPath(); c.ellipse(g.x, g.y, 1.4, 2.6, 0, 0, 7); c.fill(); });
+    for (const tb of (s.tombes || [])) ajout(tb.x, tb.y, () => { c.save(); c.translate(tb.x, tb.y); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 2, 14, 4, 0, 0, 7); c.fill(); c.fillStyle = '#9a9690'; c.fillRect(-9, -22, 18, 24); c.beginPath(); c.arc(0, -22, 9, Math.PI, 0); c.fill(); c.fillStyle = '#5a5650'; c.fillRect(-1.5, -26, 3, 14); c.fillRect(-6, -21, 12, 3); c.fillStyle = '#e07a9a'; c.fillRect(-8, 0, 4, 3); c.fillStyle = '#f6d34a'; c.fillRect(4, 0, 4, 3); c.restore(); });
     const casses = casse();
     V.kz.forEach((kz, i) => {
       const x = KAZ_X[i], cassee = casses[i] != null, st = KAZ_STYLES[i % KAZ_STYLES.length];

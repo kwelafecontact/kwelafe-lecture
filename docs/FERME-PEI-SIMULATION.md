@@ -20,3 +20,12 @@ Sources de conception : Stardew Valley (routines et versions de routine), RimWor
 - **Âme des villageois** (`ame.js`) : caractère (courage, sociabilité, ardeur au travail, goût de la fête, piété, gourmandise), besoins (faim, fatigue), sentiments (peur, joie, tristesse, colère), souvenirs. Peur pendant l'orage et le cyclone, joie pendant les fêtes. Les sentiments changent les choix, la vitesse et les paroles. Le Maître d'œuvre ne donne pas de travail à quelqu'un de terrorisé ou épuisé. Tout tourne dans le navigateur, sans réseau.
 - **iakwfx** connaît cinq nouveaux principes : âme des villageois, place et fêtes, patrimoine et coutumes, économie locale, vrais champs.
 - **À valider** : tous les textes créoles (paroles des sentiments, fêtes, boutique) avec la graphie de l'Académie de La Réunion ; le calendrier de fêtes en jeu est une abstraction (une semaine de jeu), pas les dates réelles.
+
+
+## Mise à jour : besoins, livraisons et calendrier des fêtes
+
+- **Catalogue** (`objets.js`) : environ 485 objets en 14 catégories (alimentation, légumes, fruits, viandes, épices, boissons, outils, semences, bois, matériaux, cuisine, linge, pêche et élevage, santé, fêtes et culte). Le joueur les possède tous.
+- **Besoins** (`besoins.js`) : chaque foyer mange, brûle du bois, use ses outils et sa kaz. Il demande ce qui manque ; le joueur livre depuis « Commandes du village » (carnet du village) et est payé avec une marge de 25 %, à crédit si le foyer n'a plus de sous.
+- **Conséquences** : sans outil, la tâche est impossible ; sans nourriture, faim puis mort (tombe) ; sans arrosoir, jardin flétri puis abandonné ; sans entretien, la kaz tombe en ruine et sa reconstruction demande des planches. Le Maître d'œuvre ne livre que les urgences.
+- **Calendrier** : douze mois de 28 jours ; Pandialé, Nouvel an chinois, Cavadee, Aïd, choca, La Salette, lentilles, Dipavali, 20 désanm, Noël (en plus des fêtes vakoa et chouchou du week-end). Le feu d'artifice demande d'avoir été livré à la place.
+- **À valider** : dates en jeu des fêtes, textes créoles, sources des fêtes Aïd, lentilles, choca, Salette (déroulé), 20 désanm et Noël.
