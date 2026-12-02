@@ -52,3 +52,8 @@ Sources de conception : Stardew Valley (routines et versions de routine), RimWor
 - La mer est réduite : toute la côte sud-est devient terre (nouveaux champs de canne, fromagerie, pressoir, usine sucrière). Les points de pêche sont recalculés depuis la rive ouest.
 - Usine sucrière du village : reçoit les cannes coupées, fait sucre et jus de canne pendant la campagne (juillet à décembre, source : Connaissance des énergies, DAAF) ; hors campagne la canne ne se stocke pas. Le joueur doit fournir le matériel (carnet des commandes). Ne pas confondre avec l'atelier « usine » du joueur (`saga.js`).
 - Règle anti-collision : `fp.collisions()` renvoie `[]`. Toutes les maisonnettes sont en kaz créole avec un jardin fleuri devant.
+
+## Règle des lampadaires et usine unique (2 déc. 2026)
+- Un lampadaire ne se pose jamais sur un bâtiment, une place, la cascade ou un parc qui n'est pas le sien : `fp.lampesSurObjets()` doit renvoyer `[]`, comme `fp.collisions()`.
+- La cascade a maintenant son emprise ; le parc de l'ouest est placé sous elle.
+- L'usine du village et l'atelier usine du joueur ne font plus qu'une : la canne coupée est broyée à l'atelier (campagne de juin à décembre) et alimente sa réserve de bagasse.
