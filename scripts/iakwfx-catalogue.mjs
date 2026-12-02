@@ -77,6 +77,7 @@ function empreinte(texte, id) {
     partage: c(/navigator\.share|partager/i),
     // v3.1 : le joueur touche, un personnage fait le geste (file de tâches, marche, travail, effet à l'arrivée)
     ouvriers: c(/creerOuvriers|villageois font les gestes|OUV\.envoyer/i),
+    simulation: c(/creerVie|vie du village|VIE\.maj/i),
   };
 }
 

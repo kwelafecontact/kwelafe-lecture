@@ -20,6 +20,7 @@ import * as Heritage from './heritage.js';
 import * as Education from './education.js';
 import * as Village from './village.js';
 import { creerOuvriers } from './ouvriers.js';
+import { creerVie } from './vie.js';
 import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
 import { creerFXPremium } from './kwfx-premium.js';
@@ -761,7 +762,8 @@ function tickBetes(dt) {
 const passants = [];
 function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,y0:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
 const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
-function tickPassants(dt) { brancherKw(dt); maitreOeuvre(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
+const VIE = creerVie({ S: () => S, passants: () => passants, BAT, betes: () => betes, nbParcelles: () => nbParcelles(S.niv), parcPos, posArbre: i => SG.posArbre(i), place, ajouter, gagner: (n, de) => gagnerPieces(n, de), xp: n => gagnerXP(n), ecran, flotte, toast, FX, son, centrer: (x, y) => centrerSur(x, y), orage: () => !!(S && S.meteo && S.meteo.etat === 'orage') });
+function tickPassants(dt) { brancherKw(dt); maitreOeuvre(dt); if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -946,7 +948,8 @@ function dessiner(ts) {
     for (const id of ORDRE_SOURCES) { const b = BAT[id], d = SOURCES[id], verrou = d.niv > S.niv, st = S.sources[id];
       ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; const sh = st.sec > 0 ? st.sec : 0; if (sh) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 30) * 0.045 * sh); ctx.translate(-b.x, -b.y); } D.dessinerSource(ctx, d.dessin, b.x, b.y, t, !verrou && srcPret(id)); if (sh) ctx.restore(); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y - 40, 'Niv ' + d.niv); }); }
     ajout(BAT.bateau.x, BAT.bateau.y, () => dessinerBateauJeu(t));
-    for (const p of passants) ajout(p.x, p.y, () => { ctx.save(); if (p.trav > 0 && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * 9)) * 3); D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph); ctx.restore(); OUV.dessiner(ctx, p, t); });
+    VIE.dessiner(ctx, ajout, t, D);
+    for (const p of passants) if (!(p.dort && !p.job)) ajout(p.x, p.y, () => { ctx.save(); if ((p.trav > 0 || p.agit || p.danse) && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * (p.danse ? 7 : 9))) * (p.danse ? 6 : 3)); if (false && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * 9)) * 3); D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph); ctx.restore(); OUV.dessiner(ctx, p, t); VIE.pastille(ctx, p, t, E >= 0.85); });
     for (const m of OUV.marques()) ajout(m.y - 1, () => OUV.dessinerMarque(ctx, m, t));
     for(const o of S.constructions||[]) ajout(o.x,o.y,()=>Build.draw(ctx,o));
     objets.sort((a, b) => a.y - b.y); for (const o of objets) o.f();
@@ -957,7 +960,7 @@ function dessiner(ts) {
     dessinerTrace(t);
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  Imm.eclairage(ctx,W,H,Imm.lumiere(now(),meteo));
+  Imm.eclairage(ctx,W,H,Imm.lumiere(VIE.ms(now()),meteo));
   if (S) SG.overlay();
   planifierRendu();
 }
@@ -1052,6 +1055,7 @@ function batimentSous(p) {
 }
 function cibleSous(p) {
   if (!S) return null;
+  { const ev = VIE.evtSous(p); if (ev) return { type: 'evt' }; }
   for (const q of pepites) if (Math.hypot(p.x - q.x, p.y - (q.y - 16)) < 46) return { type: 'pepite', q };
   for (const a of passants) if (Math.abs(p.x - a.x) < 26 && p.y > a.y - 72 && p.y < a.y + 10) return { type: 'passant', a };
   for (const id of ORDRE_ENCLOS) { if (ENCLOS[id].niv > S.niv || S.enclos[id].bati === false) continue; const tb = TAILLE_BETE[ENCLOS[id].bete]; for (const a of betes[id] || []) if (Math.abs(p.x - a.x) < tb * 0.45 && p.y > a.y - tb * 0.95 && p.y < a.y + 10) return { type: 'bete', id, a }; }
@@ -1132,6 +1136,7 @@ function activer(c) {
   else if (c.type === 'pepite') ramasserPepite(c.q);
   else if (c.type === 'passant') parlerPassant(c.a);
   else if (c.type === 'arbre') { if (OUV.peut()) { const q = aupres(c.d.x, c.d.y); envoyer('arbre' + DECOR.indexOf(c.d), [{ x: q.x, y: q.y, icone: '🧺', duree: 1.1 }], () => secouer(c.d), ecran(c.d.x, c.d.y - 60)); } else secouer(c.d); }
+  else if (c.type === 'evt') VIE.resoudre();
   else if (c.type === 'sg') deleguerSG(c);
   else if (c.type === 'verrou') toast(`Cette parcelle s'ouvre au niveau ${nivParcelle(c.i)}`);
 }
@@ -1320,7 +1325,7 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
 if (TEST) window.fp = {
-  get OUV() { return OUV; }, get passants() { return passants; },
+  get OUV() { return OUV; }, get VIE() { return VIE; }, get passants() { return passants; },
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,
 };
