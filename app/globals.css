@@ -2804,3 +2804,17 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .accueil-projet-carte .accueil-projet-signature{font-size:15.5px;margin:12px 0 14px}
   .accueil-projet-bouton{font-size:16px;padding:11px 28px;min-height:46px}
 }
+
+/* Fenêtre d'ordinateur peu haute (portable, navigateur avec barres) : on gagne de la hauteur
+   sur l'image plutôt que sur le texte, et sous 560 px l'image s'efface pour que le bouton
+   reste visible sans faire défiler. */
+@media (min-width:700px) and (max-height:700px){
+  .bienvenue-carte img{aspect-ratio:12/5}
+  .bienvenue-carte p{margin-bottom:10px}
+  .bienvenue-promesses li{font-size:14px}
+  .accueil-projet-drapeau{width:min(150px,44%)}
+}
+@media (min-width:700px) and (max-height:560px){
+  .bienvenue-carte img{display:none}
+  .bienvenue-carte .eyebrow{margin-top:0}
+}
