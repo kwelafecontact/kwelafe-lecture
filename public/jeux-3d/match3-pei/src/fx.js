@@ -33,7 +33,7 @@
       if (this.manquants.length) { try { this.nx.detruire(); } catch (e) {} this.nx = null; return; }
       // Gain global des effets (+50 % demandé par KWélafé le 2 décembre 2026). Appliqué ici, sur l'instance, sans modifier le moteur KwFX Next.
       this.gain = (opts.gain != null ? opts.gain : GAIN_EFFETS);
-      this.fines = (opts.fines != null ? opts.fines : GAIN_FINES); // +50 % de particules fines (étincelles, scintillements, poussière d'étoile)
+      this.fines = (opts.fines != null ? opts.fines : GAIN_FINES); this.apparition = (opts.apparition != null ? opts.apparition : VITESSE_APPARITION); // +50 % de particules fines (étincelles, scintillements, poussière d'étoile)
       this.chaine = 1; // multiplicateur de la chaîne en cours (x1,5 par vague, remis à 1 à chaque coup)
       this.duree = (opts.duree != null ? opts.duree : DUREE_EFFETS); // allongement de la durée des effets (1 = durée d'origine)
       this._amplifier();
@@ -58,6 +58,9 @@
   var GAIN_FINES = 1.5, FINES = { etincelle: 1, scintille: 1, etoile: 1, poussiere: 1 }, EXTRA_MAX = 24;
   // Chaîne : l'intensité des effets monte de x1,5 à chaque vague d'une même série (vague 1 : x1, vague 2 : x1,5, vague 3 : x2,25...), plafonnée à x5.
   var CHAINE_PAS = 1.5, CHAINE_MAX = 5;
+  // Vitesse d'apparition des effets +50 % (demande de KWélafé, 2 décembre 2026) : la gerbe de chaque émission jaillit 1,5 fois plus vite
+  // (vitesse initiale des particules) et le ralenti de durée ne démarre qu'après 110 ms : le début de chaque effet garde donc la pleine vitesse du moteur.
+  var VITESSE_APPARITION = 1.5, DELAI_RALENTI = 110;
   var GAIN_EFFETS = 2.25; // 1,5 x 1,5 : second palier +50 % demandé le 2 décembre 2026 (1,5 = palier précédent)
   Fx.prototype._amplifier = function () {
     var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
@@ -78,7 +81,9 @@
     // particules fines : on ajoute la moitié de ce que le moteur vient d'émettre (jamais pour les gros sprites fixes)
     var P = nx.particules, emettre = P && P.emettre;
     if (typeof emettre === 'function') P.emettre = function (e, o, nb) {
-      var avant = P.emises || 0, r = emettre.apply(P, arguments);
+      var ap = self.apparition || 1;
+      if (ap !== 1 && e && !e.fixe && !self.reduit) { var o2 = {}; if (o) Object.keys(o).forEach(function (k) { o2[k] = o[k]; }); o2.forceVitesse = (o2.forceVitesse || 1) * ap; o = o2; }
+      var avant = P.emises || 0, r = emettre.call(P, e, o, nb);
       try {
         var k = (self.fines || 1) - 1;
         var cap = (nx.qualite && nx.qualite.p && nx.qualite.p.particules) || 0, plein = cap > 0 && P.n > cap * 0.5; // garde-fou : plus de bonus quand l'écran est déjà bien rempli
@@ -96,8 +101,13 @@
       try {
         var d = self.duree == null ? 1 : self.duree;
         if (d > 1 && !self.reduit && !(self.delestage >= 2)) {
-          var f = 1 / d, ms = 900, now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
-          if (nx._tempsCible >= f && now + ms > (nx._ralentiFin || 0)) nx.ralenti(f, ms);
+          var f = 1 / d, ms = 900, lancer = function () {
+            try {
+              var now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+              if (!self.reduit && !(self.delestage >= 2) && nx._tempsCible >= f && now + ms > (nx._ralentiFin || 0)) nx.ralenti(f, ms);
+            } catch (e2) { self._err(e2); }
+          };
+          if (self.apparition > 1) root.setTimeout(lancer, DELAI_RALENTI); else lancer();
         }
       } catch (e) { self._err(e); }
       return r;
