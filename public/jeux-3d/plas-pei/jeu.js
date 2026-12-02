@@ -17,7 +17,7 @@ import { LIEUX, CHAPITRES, NIVEAUX, TYPES, QUESTIONS, niveauInfini, niveauDuJour
 import {
   monde, scene, camera, canvas, PITCH, temps, chargerImage, chargerTexture, construireTerrain, construireMer,
   cam, calculerCadrage, allerVers, vueIle, majCamera, pointerSol, versEcran, distanceKm,
-  creerRepere, creerDrapeau, creerZone, creerLigne, poserSurSol, surf,
+  creerRepere, creerDrapeau, creerZone, creerLigne, poserSurSol, surf, creerLimites, communeSous,
   tracerLigne, altitudeM, disposer, lancerOnde, creerVolcan, creerBateaux, creerOiseau, majVie,
 } from './monde.js';
 
@@ -33,7 +33,7 @@ const fmtKm = d => (d < 10 ? d.toFixed(1) : String(Math.round(d))).replace('.', 
 // ---------------------------------------------------------------------
 // Sauvegarde (sur l'appareil)
 // ---------------------------------------------------------------------
-const prog = Object.assign({ mode: 'trankil', etoiles: { trankil: {}, probleme: {} }, trouves: {}, record: { trankil: 0, probleme: 0 }, jour: null, parties: 0, infini: 1, stats: {}, recordNiveau: { trankil: {}, probleme: {} }, serieJours: { dernier: null, n: 0 }, gaucher: false, maitres: 0 }, stock.lire('plas-prog', {}));
+const prog = Object.assign({ mode: 'trankil', etoiles: { trankil: {}, probleme: {} }, trouves: {}, record: { trankil: 0, probleme: 0 }, jour: null, parties: 0, infini: 1, stats: {}, recordNiveau: { trankil: {}, probleme: {} }, serieJours: { dernier: null, n: 0 }, gaucher: false, maitres: 0, limites: true }, stock.lire('plas-prog', {}));
 prog.etoiles = Object.assign({ trankil: {}, probleme: {} }, prog.etoiles);
 prog.record = Object.assign({ trankil: 0, probleme: 0 }, prog.record);
 prog.recordNiveau = Object.assign({ trankil: {}, probleme: {} }, prog.recordNiveau);
@@ -182,13 +182,14 @@ const outils = ui.el('div', 'pp-outils');
 const SVG = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  limites: '<path d="M4 8l6-4 8 2 2 7-5 7-8-1-4-6z"/><path d="M10 4l2 8 8-1M12 12l-3 8"/>',
   moins: '<path d="M5 12h14"/>',
   centre: '<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
   cible: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   main: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6a1.5 1.5 0 0 1 3 0v8c0 3.5-2.2 6-5.500 6-2.700 0-4-1.200-5.500-3.500L4.500 13.500a1.500 1.500 0 0 1 2.500-1.700L8 13"/>',
 };
 const icone = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SVG[n]}</svg>`;
-outils.innerHTML = [['menu', 'Pause et menu'], ['plus', 'Zoom avant'], ['moins', 'Zoom arrière'], ['centre', 'Voir toute l’île'], ['cible', 'Retrouver mon repère'], ['main', 'Déplacer la carte']]
+outils.innerHTML = [['menu', 'Pause et menu'], ['plus', 'Zoom avant'], ['moins', 'Zoom arrière'], ['centre', 'Voir toute l’île'], ['cible', 'Retrouver mon repère'], ['limites', 'Limites des villes'], ['main', 'Déplacer la carte']]
   .map(([n, nom]) => `<button class="pp-rond zone-interactive" data-a="${n}" aria-label="${nom}" title="${nom}">${icone(n)}</button>`).join('');
 const eti = ui.el('div', 'pp-etiquettes');
 const boussole = ui.el('div', 'pp-boussole', '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="rgba(10,24,50,.6)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/><path d="M27 7 32 27 27 24 22 27Z" fill="#ff4d3d"/><path d="M27 47 22 27 27 30 32 27Z" fill="#fff"/><text x="27" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="sans-serif">N</text></svg>');
@@ -198,6 +199,15 @@ outils.classList.toggle('gauche', !!prog.gaucher);
 protegerZones();
 
 const $ = s => bas.querySelector(s);
+// Limites des villes : visibles pendant que le joueur cherche où poser son repère, la commune sous le repère s'illumine.
+let limites = null;
+function majLimites() {
+  if (!limites) return;
+  limites.visible = prog.limites !== false && (phase === 'jeu' || phase === 'pose');
+  limites.userData.choisir(repereSol ? communeSous(repereSol.x, repereSol.z) : null);
+  const b = outils.querySelector('[data-a=limites]'); if (b) { b.classList.toggle('on', prog.limites !== false); b.setAttribute('aria-pressed', prog.limites !== false ? 'true' : 'false'); }
+}
+function basculerLimites() { prog.limites = prog.limites === false; sauver(); majLimites(); }
 surAppui($('.pp-valider'), () => { J('clic'); valider(); });
 surAppui($('.pp-suite'), () => suivant());
 surAppui($('.pp-bi'), () => { if (phase === 'jeu' || phase === 'pose') afficherIndice(false); });
@@ -214,6 +224,7 @@ outils.querySelectorAll('button').forEach(b => surAppui(b, () => {
     else vueIle();
   }
   else if (a === 'main') { modeMain = !modeMain; b.classList.toggle('on', modeMain); }
+  else if (a === 'limites') basculerLimites();
   J('clic');
   if (a !== 'main') son.clic();
 }));
@@ -243,7 +254,7 @@ function poserRepereSous(e, type) {
   repereSol = p;
   if (!repere) { repere = creerRepere(ROUGE); scene.add(repere); }
   poserSurSol(repere, p.x, p.z);
-  majVisee();
+  majVisee(); majLimites();
   if (premier) {
     repere.userData.pop = 1;
     J('clic'); son.pose(); celebrer(p, 8, '#ffd0c8');
@@ -341,6 +352,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && (phase === 'jeu' || phase === 'pose' || phase === 'revele')) ouvrirPause();
   else if (e.key === 'Escape' && phase === 'explorer') ouvrirMenu();
   else if ((e.key === 'i' || e.key === 'I') && (phase === 'jeu' || phase === 'pose')) afficherIndice(false);
+  else if ((e.key === 'b' || e.key === 'B') && (phase === 'jeu' || phase === 'pose')) basculerLimites();
   else if ((e.key === 'h' || e.key === 'H') && enJeu) { modeMain = !modeMain; const b = outils.querySelector('[data-a=main]'); if (b) b.classList.toggle('on', modeMain); }
   else if (e.key === '+' || e.key === '=') { if (enJeu) allerVers(cam.gx, cam.gz, cam.gd / 1.4); }
   else if (e.key === '-' || e.key === '_') { if (enJeu) allerVers(cam.gx, cam.gz, cam.gd * 1.4); }
@@ -349,12 +361,12 @@ window.addEventListener('keydown', e => {
     const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dz = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (phase === 'pose' && repereSol) {                // affiner la position du repère, à la touche près
       const pas = Math.max(0.12, cam.d * 0.0035) * (e.shiftKey ? 4 : 1);
-      repereSol = { x: repereSol.x + dx * pas, z: repereSol.z + dz * pas }; poserSurSol(repere, repereSol.x, repereSol.z); majVisee();
+      repereSol = { x: repereSol.x + dx * pas, z: repereSol.z + dz * pas }; poserSurSol(repere, repereSol.x, repereSol.z); majVisee(); majLimites();
     } else { deplacerCamera(dx * cam.d * 0.06, dz * cam.d * 0.06); }
   }
 });
 
-function retirerRepere() { if (repere) { scene.remove(repere); disposer(repere); repere = null; } repereSol = null; attente = null; retirerVisee(); }
+function retirerRepere() { if (repere) { scene.remove(repere); disposer(repere); repere = null; } repereSol = null; attente = null; retirerVisee(); majLimites(); }
 
 // ---------------------------------------------------------------------
 // Noms affichés sur la carte
@@ -407,7 +419,7 @@ function nettoyerCarte() {
   if (zoneIndice) { scene.remove(zoneIndice); disposer(zoneIndice); zoneIndice = null; }
   traces.splice(0).forEach(t => { scene.remove(t.drapeau); disposer(t.drapeau); retirerEtiquette(t.eti); });
 }
-function majPhase() { bas.dataset.phase = phase; }
+function majPhase() { bas.dataset.phase = phase; majLimites(); }
 function majPoints() {
   const box = $('.pp-points');
   box.innerHTML = etat.liste.map((id, k) => {
@@ -900,6 +912,7 @@ monde.chaque(dt => {
   }
   majCamera(dt);
   majVie(dt, fumeeVolcan);
+  if (limites && limites.visible) limites.userData.maj(cam.d, temps.value);
   majExplorer();
   if (phase !== 'menu' && (tEchelle -= dt) < 0) { tEchelle = 0.2; majEchelle(); }
   if (repere) {
@@ -924,6 +937,7 @@ async function demarrer() {
   construireMer(texMer);
   const cratere = LIEUX['cratere-dolomieu']; creerVolcan(cratere.x, cratere.z);
   creerBateaux(4); creerOiseau();
+  limites = creerLimites(); scene.add(limites); majLimites();
   const oceanIndien = ajouterEtiquette('Océan Indien', -46, 40, '#fff', false, 'mer'); oceanIndien.h = 0;
   calculerCadrage();
   cam.d = cam.dFit * 1.6; cam.gd = cam.dFit * 1.02; cam.pitch = 1.32; cam.gpitch = PITCH;
@@ -947,7 +961,7 @@ if (DEBUG) {
   window.__plas = {
     IA: () => IA, etat: () => etat, phase: () => phase, prog, LIEUX, NIVEAUX, cam, monde,
     lancer: (n, mode = 'trankil') => lancerNiveau(typeof n === 'number' ? NIVEAUX[n - 1] : n, mode),
-    poser: (x, z) => { repereSol = { x, z }; if (!repere) { repere = creerRepere(ROUGE); scene.add(repere); } poserSurSol(repere, x, z); if (phase === 'jeu') { phase = 'pose'; majPhase(); } },
+    poser: (x, z) => { repereSol = { x, z }; if (!repere) { repere = creerRepere(ROUGE); scene.add(repere); } poserSurSol(repere, x, z); if (phase === 'jeu') { phase = 'pose'; majPhase(); } majLimites(); },
     valider, suivant, menu: ouvrirMenu, versEcran, pointerSol,
   };
 }
