@@ -2818,3 +2818,13 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .bienvenue-carte img{display:none}
   .bienvenue-carte .eyebrow{margin-top:0}
 }
+
+/* Studio : jeu du jour gratuit et essai */
+.jeu-du-jour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center;margin:14px 0 8px;padding:14px;border-radius:22px;background:linear-gradient(135deg,#17306b,#1f4aa0);color:#fff;box-shadow:0 10px 26px rgba(10,20,45,.35)}
+.jeu-du-jour-img{border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:#0b1530}
+.jeu-du-jour-img img{width:100%;height:100%;object-fit:cover;display:block}
+.jeu-du-jour-texte small{display:inline-block;background:#ffd84d;color:#16264a;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px}
+.jeu-du-jour-texte h2{font-family:"Fraunces",Georgia,serif;font-size:clamp(20px,5vw,26px);margin:8px 0 6px}
+.jeu-du-jour-texte p{font-size:14px;line-height:1.45;margin:0 0 12px;opacity:.92}
+@media (max-width:560px){.jeu-du-jour{grid-template-columns:1fr}}
+.fiche-essai{display:block;margin:8px 0 6px;font-size:13px;opacity:.85}

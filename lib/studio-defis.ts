@@ -17,12 +17,17 @@ const jeuDefi = (id: string, jeu: string, n: number): Omit<Defi, "periode" | "cl
 });
 
 // Jeux utilisés pour les défis du jour : uniquement les jeux terminés et jouables dans Studio
-const JEUX_JOUR = ["memory-pei", "mariaz-la-vanille-v2", "koup-kann-v2", "puzzle-pei", "fusion-pei", "2048-pei", "rekolt-la", "koup-koup", "pete-petard-v3", "cascade-pei-v2", "kass-koko-v2", "bichik-rush-v2", "route-littoral", "blocs-de-kaz", "zoizodoku", "kel-fri-sa", "let-melanze"];
+export const JEUX_JOUR = ["memory-pei", "mariaz-la-vanille-v2", "koup-kann-v2", "puzzle-pei", "fusion-pei", "2048-pei", "rekolt-la", "koup-koup", "pete-petard-v3", "cascade-pei-v2", "kass-koko-v2", "bichik-rush-v2", "route-littoral", "blocs-de-kaz", "zoizodoku", "kel-fri-sa", "let-melanze"];
 
 /** Numéro du jour (compte les jours depuis le 1er janvier 2026, heure de La Réunion). */
 const numJour = (jour: string) => Math.floor((Date.parse(jour + "T00:00:00Z") - Date.parse("2026-01-01T00:00:00Z")) / 86400e3);
 /** Lundi de la semaine d'un jour AAAA-MM-JJ. */
 function lundi(jour: string) { const d = new Date(jour + "T00:00:00Z"); const k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); }
+
+/** Le jeu du jour : jouable en entier, sans abonnement ni compte (c'est le premier défi du jour). */
+export function jeuGratuitDuJour(jour = jourRun()): string {
+  return JEUX_JOUR[numJour(jour) % JEUX_JOUR.length];
+}
 
 export function defisDuJour(jour = jourRun()): Defi[] {
   const k = numJour(jour);

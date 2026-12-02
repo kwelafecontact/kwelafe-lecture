@@ -24,7 +24,9 @@ function fusionner(a: Donnees, b: Donnees | undefined): Donnees {
 }
 type Ecran = "chargement" | "accueil" | "niveaux" | "jeu" | "pause" | "fin" | "erreur";
 
-export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: string; recordInitial: number; donneesInitiales: Donnees }) {
+export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = false, urlAbonnement = "" }: { id: string; recordInitial: number; donneesInitiales: Donnees; essai?: boolean; urlAbonnement?: string }) {
+  // Essai gratuit (Kwélafé Studio) : premier niveau, ou une seule partie pour les jeux sans niveaux
+  const [partiesEssai, setPartiesEssai] = useState(0);
   const zone = useRef<HTMLDivElement>(null);
   const moteur = useRef<Moteur2D | null>(null);
   const [def, setDef] = useState<DefJeu | null>(null);
@@ -116,6 +118,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
     setRes({ ...r, nouveauRecord });
+    setPartiesEssai((x) => x + 1);
     setTour(null); setAlbumGain(null); setLtGain(null);
     setReprise(null);
     setTimeout(() => setEcran("fin"), 700);
@@ -147,7 +150,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
     try { localStorage.setItem("kw-son", v ? "1" : "0"); } catch { /* rien */ }
   };
   const etoilesNiv = donnees.etoiles || {};
-  const debloque = (n: number) => n === 1 || (etoilesNiv[cleNiv(n - 1)] || 0) > 0;
+  const debloque = (n: number) => n === 1 || (!essai && (etoilesNiv[cleNiv(n - 1)] || 0) > 0);
   const totalEtoiles = def ? Array.from({ length: def.niveaux }, (_, i) => etoilesNiv[cleNiv(i + 1)] || 0).reduce((s, x) => s + x, 0) : 0;
 
   return (
@@ -322,9 +325,16 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales }: { id: 
               </div>
             )}
             {res.savoir && <div style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
+            {essai && (def.niveaux > 0 ? (res.gagne || partiesEssai >= 3) : partiesEssai >= 1) && (
+              <div className="kw-tour-gain" style={{ textAlign: "center" }}>
+                <b>{def.niveaux > 0 ? "Tu as fini le premier niveau gratuit !" : "Tu as fait ta partie gratuite !"}</b>
+                <span className="kw-tour-commune">Abonne-toi pour continuer, ou reviens demain : le jeu du jour est offert.</span>
+                <a className="btn" href={urlAbonnement} style={{ marginTop: 8, display: "inline-block" }}>S&apos;abonner · 2,99 € par mois</a>
+              </div>
+            )}
             <div className="kk-boutons">
-              {def.niveaux > 0 && res.gagne && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>Niveau suivant</button>}
-              <button className={def.niveaux > 0 && res.gagne ? "btn secondaire" : "btn"} onClick={() => jouer(niveau)}>Encore une !</button>
+              {!essai && def.niveaux > 0 && res.gagne && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>Niveau suivant</button>}
+              {!(essai && def.niveaux === 0 && partiesEssai >= 1) && <button className={def.niveaux > 0 && res.gagne ? "btn secondaire" : "btn"} onClick={() => jouer(niveau)}>Encore une !</button>}
               {def.niveaux > 0 && <button className="btn secondaire" onClick={() => setEcran("niveaux")}>Niveaux</button>}
             </div>
           </div>
