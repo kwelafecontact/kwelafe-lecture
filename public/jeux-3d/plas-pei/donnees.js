@@ -22,6 +22,13 @@ export function ll2xz(lat, lon) {
   return { x: (px - W / 2) * KM, z: (py - H / 2) * KM };
 }
 
+export const QUESTIONS = {
+  C: 'Trouve la commune', S: 'Trouve le sommet', Z: 'Trouve ce lieu des Hauts', V: 'Trouve ce village', M: 'Trouve ce bord de mer', L: 'Trouve ce site', Q: 'Trouve ce quartier',
+};
+/** Les rangs du cartographe : plus on gagne d'étoiles, plus le titre grandit. */
+export const RANGS = [[0, 'Moussaillon'], [6, 'Marin'], [15, 'Pilote'], [27, 'Navigateur'], [38, 'Cartographe'], [50, 'Grand cartographe']];
+export const rangPour = e => RANGS.filter(r => e >= r[0]).pop()[1];
+
 export const TYPES = {
   C: 'Commune', S: 'Sommet', Z: 'Cirque · plaine', V: 'Village · îlet', M: 'Bord de mer', L: 'Site', Q: 'Quartier',
 };
@@ -39,7 +46,7 @@ const BRUT = [
   ['le-port', 'Le Port', 'C', -20.9372, 55.2917, 3.5, 'Le principal port de l’île.'],
   ['sainte-marie', 'Sainte-Marie', 'C', -20.8975, 55.5497, 4, 'Commune du Nord, où se trouve l’aéroport Roland-Garros.'],
   ['sainte-suzanne', 'Sainte-Suzanne', 'C', -20.9092, 55.6078, 4, 'Commune du Nord-Est, avec son phare de Bel-Air.'],
-  ['bras-panon', 'Bras-Panon', 'C', -20.9986, 55.6844, 3.5],
+  ['bras-panon', 'Bras-Panon', 'C', -20.9986, 55.6844, 3.5, 'Commune de l’Est, tournée vers la vanille et la canne.'],
   ['salazie', 'Salazie', 'C', -21.0275, 55.5378, 5, 'Le cirque le plus vert de l’île, riche en cascades dont le Voile de la Mariée.'],
   ['la-plaine-des-palmistes', 'La Plaine-des-Palmistes', 'C', -21.1333, 55.6333, 4, 'Haut plateau humide, porte d’entrée du volcan côté est.'],
   ['sainte-rose', 'Sainte-Rose', 'C', -21.1275, 55.7944, 6, 'Sur la côte est : en 1977, la coulée de lave s’est arrêtée devant l’église.'],
@@ -48,10 +55,10 @@ const BRUT = [
   ['petite-ile', 'Petite-Île', 'C', -21.3547, 55.5683, 3.5, 'Commune du Sud, connue pour son vignoble.'],
   ['entre-deux', 'Entre-Deux', 'C', -21.2436, 55.4719, 3.5, 'Son nom vient de sa place entre deux rivières : le Bras de Cilaos et le Bras de la Plaine.'],
   ['l-etang-sale', 'L’Étang-Salé', 'C', -21.2667, 55.3333, 3.5, 'Célèbre pour sa plage de sable noir d’origine volcanique.'],
-  ['les-avirons', 'Les Avirons', 'C', -21.2417, 55.3342, 3.5],
+  ['les-avirons', 'Les Avirons', 'C', -21.2417, 55.3342, 3.5, 'Petite commune de l’Ouest, voisine de l’Étang-Salé.'],
   ['cilaos', 'Cilaos', 'C', -21.1333, 55.4708, 4.5, 'Cirque et station thermale, connue pour ses lentilles, sa broderie et son vin.'],
   ['saint-leu', 'Saint-Leu', 'C', -21.1708, 55.2889, 5, 'Commune de l’Ouest, célèbre pour son spot de surf.'],
-  ['trois-bassins', 'Trois-Bassins', 'C', -21.1056, 55.3039, 4],
+  ['trois-bassins', 'Trois-Bassins', 'C', -21.1056, 55.3039, 4, 'Commune de l’Ouest, entre Saint-Paul et Saint-Leu.'],
   ['la-possession', 'La Possession', 'C', -20.9267, 55.3361, 5, 'Commune du Nord-Ouest, que la route du Littoral relie à Saint-Denis.'],
 
   // ---- Cirques, sommets et plaines ----
@@ -106,6 +113,9 @@ const BRUT = [
   ['sainte-clotilde', 'Sainte-Clotilde', 'Q', -20.899, 55.493, 2, 'Quartier de l’est de Saint-Denis, vers l’aéroport.'],
   ['bellepierre', 'Bellepierre', 'Q', -20.906, 55.458, 2, 'Quartier des hauteurs de Saint-Denis, avec son grand hôpital.'],
   ['barachois', 'Le Barachois', 'Q', -20.8768, 55.444, 1.6, 'La promenade de front de mer de Saint-Denis.'],
+  ['voile-de-la-mariee', 'Voile de la Mariée', 'L', -21.0333, 55.5333, 2.4, 'Cascade célèbre du cirque de Salazie.'],
+  ['col-des-boeufs', 'Col des Bœufs', 'L', -21.0889, 55.5667, 2.6, 'Passage entre les cirques de Salazie et de la Plaine-des-Palmistes.'],
+  ['grand-etang', 'Grand Étang', 'L', -21.0667, 55.6717, 2.4, 'Le plus grand lac naturel de l’île, dans les Hauts de l’Est.'],
 ];
 
 export const LIEUX = {};
@@ -127,7 +137,7 @@ export const CHAPITRES = [
   { id: 'littoral', nom: 'Bords de mer et stations', niveaux: 3, echelle: 0.9,
     lieux: ['saint-gilles-les-bains', 'l-hermitage-les-bains', 'boucan-canot', 'la-saline-les-bains', 'etang-sale-les-bains', 'terre-sainte', 'manapany', 'grande-anse', 'vincendo', 'cap-mechant', 'anse-des-cascades', 'cap-la-houssaye'] },
   { id: 'quartiers', nom: 'Lieux-dits et quartiers', niveaux: 2, echelle: 0.85,
-    lieux: ['kelonia', 'grande-chaloupe', 'les-makes', 'ravine-des-cabris', 'sainte-clotilde', 'bellepierre', 'barachois'] },
+    lieux: ['kelonia', 'grande-chaloupe', 'les-makes', 'ravine-des-cabris', 'sainte-clotilde', 'bellepierre', 'barachois', 'voile-de-la-mariee', 'col-des-boeufs', 'grand-etang'] },
 ];
 
 // Générateur pseudo-aléatoire reproductible (même niveau = mêmes lieux pour tout le monde)
@@ -166,14 +176,25 @@ export const TOUS_LES_IDS = Object.keys(LIEUX);
 export function niveauInfini(n) {
   const rnd = graine(n * 104729 + 7);
   return { n: 'inf' + n, chapitre: 'tour', chapitreNom: 'Tour de l’île', rang: n, nbDuChapitre: 0,
-    lieux: melangerGraine(TOUS_LES_IDS, rnd).slice(0, 10), echelle: Math.max(0.5, 0.9 * Math.pow(0.97, n - 1)) };
+    lieux: melangerGraine(TOUS_LES_IDS, rnd).slice(0, Math.min(14, 9 + Math.floor((n - 1) / 3))), echelle: Math.max(0.5, 0.9 * Math.pow(0.97, n - 1)) };
 }
-/** Défi du jour : mêmes lieux pour tout le monde ce jour-là. */
-export function niveauDuJour(jour) {
+/** Défi du jour : mêmes lieux pour tout le monde ce jour-là, avec des types variés.
+ *  « faibles » : les ids que le joueur rate le plus (jusqu'à 2 y sont ajoutés, sur cet appareil seulement). */
+export function niveauDuJour(jour, faibles = []) {
   let h = 0; for (const c of jour) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const rnd = graine(h);
+  const parType = {};
+  for (const id of melangerGraine(TOUS_LES_IDS, rnd)) (parType[LIEUX[id].type] = parType[LIEUX[id].type] || []).push(id);
+  const choisis = [];
+  for (const t of ['C', 'C', 'S', 'Z', 'V', 'M', 'L', 'Q']) { const id = (parType[t] || []).shift(); if (id) choisis.push(id); }
+  for (const id of faibles.slice(0, 2)) { if (!choisis.includes(id) && LIEUX[id]) { choisis.pop(); choisis.unshift(id); } }
   return { n: 'jour', chapitre: 'jour', chapitreNom: 'Défi du jour', rang: 1, nbDuChapitre: 1,
-    lieux: melangerGraine(TOUS_LES_IDS, rnd).slice(0, 8), echelle: 0.85 };
+    lieux: melangerGraine(choisis, rnd), echelle: 0.85 };
+}
+/** Révision : les lieux les plus difficiles pour ce joueur. */
+export function niveauRevision(ids) {
+  return { n: 'revision', chapitre: 'revision', chapitreNom: 'Mes points faibles', rang: 1, nbDuChapitre: 1,
+    lieux: ids.slice(0, 8), echelle: 1.0 };
 }
 
 /** « Au nord-est de l'île », « dans les cirques »… : un indice en mots, déduit de la position. */

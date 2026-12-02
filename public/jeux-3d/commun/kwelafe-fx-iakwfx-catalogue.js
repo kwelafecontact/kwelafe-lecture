@@ -548,8 +548,8 @@
    "etoiles": true,
    "serie": true,
    "objectifs": false,
-   "collection": false,
-   "maitrise": false,
+   "collection": true,
+   "maitrise": true,
    "partage": true
   },
   {
