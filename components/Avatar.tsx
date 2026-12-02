@@ -22,9 +22,11 @@ export default function Avatar({ taille = 56, cle = "kw-avatar", modifiable = tr
             {[true, false].map((illustres) => {
               const liste = AVATARS.filter((a) => !!a.illu === illustres);
               if (liste.length === 0) return null;
+              // Le titre de rayon n'a de sens que tant que les deux sortes coexistent.
+              const melange = AVATARS.some((a) => a.illu) && AVATARS.some((a) => !a.illu);
               return (
                 <div key={String(illustres)}>
-                  <div className="avatar-rayon">{illustres ? "Les illustrés" : "Les autres"}</div>
+                  {melange && <div className="avatar-rayon">{illustres ? "Les illustrés" : "Les autres"}</div>}
                   <div className="avatar-grille">
                     {liste.map((a) => (
                       <button key={a.id} type="button" className={id === a.id ? "actif" : ""} onClick={() => choisir(a.id)}>
