@@ -79,6 +79,7 @@ function empreinte(texte, id) {
     ouvriers: c(/creerOuvriers|villageois font les gestes|OUV\.envoyer/i),
     simulation: c(/creerVie|vie du village|VIE\.maj/i),
     ame: c(/creerAme|majAme|âme des villageois/i),
+    besoins: c(/creerFoyer|jourSuivant|ouvrirCommandes/i),
   };
 }
 
