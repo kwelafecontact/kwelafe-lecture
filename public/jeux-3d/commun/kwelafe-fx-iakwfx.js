@@ -567,7 +567,7 @@
     var moi = this, ex = doc.getElementById('kwia-panneau'); if (ex) { ex.remove(); this._contours(false); this._pan = null; return; }
     var r = this.rapport(), p = doc.createElement('div'); p.id = 'kwia-panneau'; this._pan = p;
     var h = '<h3>iakwfx · ' + (r.jeu || 'jeu') + '</h3><div class="gros">' + r.total + '<small style="font-size:15px"> / 100 · ' + r.verdict + '</small></div>';
-    h += '<button type="button" data-a="boutons">Corriger les boutons</button><button type="button" data-a="effets">Ajouter des effets</button><button type="button" data-a="copier">Copier</button>' + (API.maitre ? '<button type="button" data-a="maitre">Maître de jeu</button>' : '') + '<button type="button" data-a="fermer">Fermer</button><div style="height:8px"></div>';
+    h += '<button type="button" data-a="boutons">Corriger les boutons</button><button type="button" data-a="effets">Ajouter des effets</button><button type="button" data-a="copier">Copier</button>' + (API.maitre ? '<button type="button" data-a="maitre">Maître de jeu</button>' : '') + (API.oeuvre ? '<button type="button" data-a="oeuvre">Maître d\'œuvre</button>' : '') + '<button type="button" data-a="fermer">Fermer</button><div style="height:8px"></div>';
     r.notes.forEach(function (n) { h += '<div class="ligne"><span>' + n.nom + '</span><b>' + n.note + ' / ' + n.sur + '</b></div>'; });
     if (r.bloquants.length) { h += '<h3 style="margin-top:10px">Bloquants</h3>'; r.bloquants.forEach(function (b) { h += '<div class="bloq">✗ ' + b.replace(/</g, '&lt;') + '</div>'; }); }
     if (r.plan.length) { h += '<h3 style="margin-top:10px">Plan</h3>'; r.plan.slice(0, 8).forEach(function (q) { h += '<div class="plan"><b>' + q.n + '.</b> [' + q.priorite + '] ' + q.action.replace(/</g, '&lt;') + '</div>'; }); }
@@ -579,6 +579,7 @@
       if (a === 'boutons') { var c = moi.corrigerBoutons(); if (global.console) console.log('iakwfx', c); moi._ouvrir(); moi._ouvrir(); }
       if (a === 'effets') { console.log('iakwfx', moi.appliquer()); }
       if (a === 'maitre') { moi.maitre({ auto: true }); moi._ouvrir(); moi._ouvrir(); }
+      if (a === 'oeuvre') { var oe = moi.oeuvre({}); oe.mesurer().then(function () { oe.chaine.tout(); moi._ouvrir(); moi._ouvrir(); if (global.console) console.log(oe.texte()); }); }
       if (a === 'copier') essaye(function () { global.navigator.clipboard.writeText(moi.texte(r)); });
       if (a === 'fermer') moi._ouvrir();
     });

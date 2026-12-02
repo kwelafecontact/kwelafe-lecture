@@ -3,6 +3,7 @@
 // Usage : node outils/tester-jeux.mjs [jeu1 jeu2 ...] [--sortie fichier.json] [--duree 6] [--iakwfx]
 // --maitre : un joueur automatique joue (touchers et glissés au hasard) et le Maître de jeu (iakwfx v2) mesure le plaisir de jeu : note du jeu seul, note avec le Maître, faiblesses, ajouts.
 //            Ajouter --sans-maitre pour mesurer sans que le Maître ajoute quoi que ce soit (observation seule). Durée conseillée : --duree 25.
+// --oeuvre : comme --maitre, puis le Maître d'œuvre (iakwfx v5) mène la chaîne sur le jeu : cahier des charges noté avec les vraies mesures, durée de vie, porte de livraison.
 // --bot : le joueur automatique joue SANS le Maître (référence pour mesurer le coût du Maître : comparer les images par seconde avec --maitre)
 // --iakwfx : fait passer chaque jeu devant l'IA iakwfx (gendarme qualité AAA : boutons, stabilité, letchis, conception) et affiche sa note.
 // Les chiffres viennent d'un Chrome sans carte graphique (rendu logiciel) : ils servent à comparer
@@ -22,7 +23,8 @@ const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i
 const DUREE = Number(opt("duree", 6)) * 1000;
 const SORTIE = opt("sortie", "");
 const IAKWFX = args.includes("--iakwfx");
-const MAITRE = args.includes("--maitre");
+const OEUVRE = args.includes("--oeuvre");
+const MAITRE = args.includes("--maitre") || OEUVRE;
 const SANS_MAITRE = args.includes("--sans-maitre");
 const BOT = args.includes("--bot");   // le joueur automatique joue sans le Maître : sert de référence pour mesurer le coût du Maître
 const demandes = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && args[i - 1] !== "--iakwfx"));
@@ -61,7 +63,7 @@ for (const nom of jeux) {
   });
   const t0 = Date.now();
   let charge = true;
-  try { await page.goto(`${BASE}/jeux-3d/${nom}/index.html${MAITRE ? "?maitre=1" : ""}`, { waitUntil: "load", timeout: 30000 }); } catch (e) { charge = false; erreurs.push("CHARGEMENT " + e.message.slice(0, 100)); }
+  try { await page.goto(`${BASE}/jeux-3d/${nom}/index.html${OEUVRE ? "?oeuvre=1" : MAITRE ? "?maitre=1" : ""}`, { waitUntil: "load", timeout: 30000 }); } catch (e) { charge = false; erreurs.push("CHARGEMENT " + e.message.slice(0, 100)); }
   const tCharge = Date.now() - t0;
   await page.waitForTimeout(1500);
   // un toucher au centre pour lancer le jeu (écran d'accueil)
@@ -103,7 +105,15 @@ for (const nom of jeux) {
   if (MAITRE) {
     maitre = await page.evaluate(() => { const m = window.kwmaitre; if (!m) return { erreur: "Maître absent (KwFX ou iakwfx non chargé dans ce jeu)" }; const r = m.rapport(); return { plaisir: r.plaisir, naturel: r.plaisirNaturel, verdict: r.verdict, insuffisant: r.mesureInsuffisante, faiblesses: r.faiblesses.map((f) => f.constat + (f.remedeNom ? " → " + f.remedeNom + (f.applique ? " (fait)" : "") : "")), ajouts: r.journal.filter((j) => j.action === "ajoute").map((j) => j.id), mesures: r.mesures }; });
   }
-  rapport.push({ jeu: nom, maitre, charge, tCharge, ...m, iakwfx: ia, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
+  let oeuvre = null;
+  if (OEUVRE) {
+    oeuvre = await page.evaluate(async () => {
+      const o = window.kwoeuvre; if (!o) return { erreur: "Maître d'œuvre absent (KwFX ou iakwfx non chargé dans ce jeu)" };
+      await o.mesurer(); o.chaine.tout(); const c = o.cahier(), l = o.livraison(), h = o.etat.sim ? o.etat.sim.heures.total : null;
+      return { moyenne: c.moyenne, verdict: c.verdict, aMesurer: c.aMesurer.length, faibles: c.faibles.map((x) => x.texte + " : " + x.note), parSection: c.parSection.map((x) => x.section + " " + (x.moyenne ?? "?")), heures: h, livrable: l.ok, message: l.message, etapes: o.etapes().map((e) => e.nom + " : " + e.statut) };
+    });
+  }
+  rapport.push({ jeu: nom, maitre, oeuvre, charge, tCharge, ...m, iakwfx: ia, erreurs: [...new Set(erreurs)].slice(0, 6), echecs: [...new Set(echecs)].slice(0, 6) });
   console.log(`${nom.padEnd(22)} ${charge ? "ok " : "KO "} ${String(tCharge).padStart(5)}ms  ${String(m.fps).padStart(3)} i/s  p95 ${String(m.p95).padStart(3)}ms  longues ${m.longues} (max ${m.pireLongue})  KwFX ${m.kwfx ? "oui" : "non"}  erreurs ${erreurs.length}  ressources KO ${echecs.length}`);
   for (const e of [...new Set(erreurs)].slice(0, 3)) console.log("      ! " + e);
   if (maitre) {
@@ -114,6 +124,10 @@ for (const nom of jeux) {
       if (maitre.ajouts.length) console.log("        + ajouts : " + maitre.ajouts.join(", "));
       for (const f of maitre.faiblesses.slice(0, 3)) console.log("        · " + f);
     }
+  }
+  if (oeuvre) {
+    if (oeuvre.erreur) console.log("      œuvre : " + oeuvre.erreur);
+    else { console.log(`      œuvre   cahier ${oeuvre.moyenne}/10 ${oeuvre.verdict}  durée de vie ${oeuvre.heures ?? "?"} h  ${oeuvre.livrable ? "LIVRABLE" : "pas livrable"}`); console.log("        " + oeuvre.parSection.join(" · ")); for (const f of oeuvre.faibles.slice(0, 4)) console.log("        · sous 8 : " + f); console.log("        → " + oeuvre.message); }
   }
   if (ia) { console.log(`      iakwfx ${ia.total}/100 ${ia.verdict}  ${ia.notes}`); for (const b of ia.bloquants.slice(0, 3)) console.log("        ✗ " + b); }
   await page.context().close();
