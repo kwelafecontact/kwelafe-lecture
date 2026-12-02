@@ -41,9 +41,9 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--ivoire);font-f
 .btn.booster img{width:30px;height:30px;pointer-events:none}.btn.booster .nom{font-size:.85rem}.btn.booster .n{font-style:normal;position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--corail);color:#fff;font-size:.75rem;display:grid;place-items:center}
 .btn.booster.actif{background:var(--or);outline:3px solid #fff}
 /* plateau */
-.plateau{position:relative;border-radius:18px;background:rgba(6,22,34,.55);box-shadow:0 0 0 3px rgba(255,248,232,.18),0 14px 40px rgba(0,0,0,.45);touch-action:none;outline-offset:6px;flex:none}
+.plateau{position:relative;border-radius:18px;background:#0a1d2e;box-shadow:0 0 0 3px rgba(255,248,232,.18),0 14px 40px rgba(0,0,0,.45);touch-action:none;outline-offset:6px;flex:none}
 .plateau.inactif{cursor:default}
-.tuiles{position:absolute;inset:0;display:grid;border-radius:18px;overflow:hidden}.tuile.a{background:rgba(255,248,232,.07)}.tuile.b{background:rgba(255,248,232,.14)}
+.tuiles{position:absolute;inset:0;display:grid;border-radius:18px;overflow:hidden}.tuile.a{background:#0c2236}.tuile.b{background:#12304a;box-shadow:inset 0 0 0 1px rgba(255,248,232,.05)}/* fonds opaques bleu nuit : les effets lumineux ressortent mieux */
 .bloqueurs,.couvrants,.sur{position:absolute;inset:0;pointer-events:none}
 .pieces{position:absolute;pointer-events:none;overflow:visible}
 .p{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);will-change:transform,opacity;pointer-events:none}
