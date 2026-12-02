@@ -66,7 +66,7 @@
   .faitBulle { position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(88vw, 480px); box-sizing:border-box; padding:12px 16px; border-radius:16px; background:rgba(0,40,60,.82); font-size:15px; line-height:1.35; font-weight:600; text-align:left; pointer-events:none; opacity:0; transition:opacity .5s; z-index:9; }
   .faitBulle.on { opacity:1; }
   @media (max-height:500px) { #menu .titre { font-size:54px; } #menu .sous { margin-top:4px; font-size:15px; } #menu .consigne { display:none; } #menu .modes { flex-direction:row !important; margin-top:10px !important; gap:10px !important; } #menu .btn { padding:9px 18px; font-size:16px; } #menu .btn small { display:none; } #menu { padding-top:46px; justify-content:flex-start; } }
-  @media (max-height:500px) { #fin .gros { font-size:54px; } #fin .etoiles { font-size:34px; } #fin .sous { margin-top:4px; font-size:14px; } #fin .savoir { display:none; } #fin .voile { padding:10px 20px 14px; } #fin .modes { margin-top:8px; } }
+  @media (max-height:500px) { body:has(#fin:not(.cache)) .lien { left:auto; right:calc(12px + env(safe-area-inset-right)); transform:none; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:12px; padding:6px 12px; } #fin #cocoFin { display:none; } #fin .gros { font-size:54px; } #fin .etoiles { font-size:34px; } #fin .sous { margin-top:4px; font-size:14px; } #fin .savoir { display:none; } #fin .voile { padding:10px 20px 14px; } #fin .modes { margin-top:8px; } }
   #retour { left:max(26px, env(safe-area-inset-left)); }
   #btnSon { right:max(26px, env(safe-area-inset-right)); width:48px; padding:0; }
   #charge { position:fixed; left:0; right:0; bottom:calc(100px + env(safe-area-inset-bottom)); text-align:center; font-weight:600; opacity:.85; }
@@ -95,6 +95,13 @@
   .niveauHud.saute { animation:saute .5s; }
   .savoir { margin:12px auto 0; max-width:420px; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); font-size:clamp(12px, 3vw, 14px); line-height:1.35; text-align:left; opacity:.85; }
   .savoir b { display:block; font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:16px; color:#ffe23a; margin-bottom:2px; }
+  .defiMenu { margin:12px auto 0; padding:6px 16px; max-width:min(88vw,430px); border-radius:999px; background:rgba(20,40,60,.62); border:1px solid rgba(255,214,110,.55); font:700 clamp(13px,3.2vw,15.5px)/1.25 "Baloo 2", system-ui, sans-serif; color:#fff6d8; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .defiMenu.ok { border-color:rgba(150,240,140,.7); color:#eaffdf; }
+  .defiMenu:empty, .defiFin:empty { display:none; }
+  .defiHud { color:#ffe9a8; font-size:13px; }
+  .defiHud.ok { color:#bff5b0; }
+  .defiFin { margin:8px auto 0; padding:6px 14px; max-width:420px; border-radius:14px; background:rgba(40,120,60,.45); border:1px solid rgba(160,240,140,.55); font:700 clamp(13px,3.2vw,15px)/1.3 "Baloo 2", system-ui, sans-serif; color:#eaffdf; }
+  @media (max-height:500px) { .defiMenu { margin-top:6px; padding:3px 12px; } .defiFin { margin-top:4px; padding:3px 10px; } }
   .objectif { font-size:14px; font-weight:600; opacity:.92; margin-top:3px; max-width:48vw; text-shadow:0 2px 6px rgba(0,0,0,.75); }
   .meteoHud { text-align:left; font-size:15px; font-weight:700; margin-top:3px; text-shadow:0 2px 6px rgba(0,0,0,.75); }
   #fin.avec-gains .voile { padding-top:26px; }
@@ -112,7 +119,7 @@
 <svg id="eclab" xmlns="http://www.w3.org/2000/svg"></svg>
 
 <div class="hud" id="hud">
-  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="objectif" id="objectif"></div><div class="meteoHud" id="meteoHud"></div></div>
+  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="objectif" id="objectif"></div><div class="objectif defiHud" id="defiHud"></div><div class="meteoHud" id="meteoHud"></div></div>
   <div><div class="vies" id="vies"></div><div class="niveauHud" id="niveauHud">Niveau 1</div></div>
 </div>
 <div class="bandeau" id="bandeau"></div>
@@ -125,6 +132,7 @@
 <div class="ecran" id="menu">
   <div class="titre">Kass Koko</div>
   <div class="sous">Sur une plage de l'Ouest, à l'ombre des cocotiers</div>
+  <div class="defiMenu" id="defiMenu"></div>
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, faits sur les cocotiers</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 vies, séries, coco géant, records</small></button></div>
   <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="consigne">Tranche les cocos d'un geste avant qu'ils ne tombent ! Attention aux cocos pourris.</div>
@@ -139,9 +147,10 @@
   <div class="etoiles" id="etoilesFin"></div>
   <div class="nouveau" id="nouveauRecord"></div>
   <div class="nouveau" id="presque" style="font-size:clamp(20px,5vw,28px);color:#ffe27a;text-shadow:0 0 14px rgba(255,170,40,.7)"></div>
+  <div class="defiFin" id="defiFin"></div>
   <div class="sous" id="cocoFin"></div>
   <div class="sous" id="recordFin">Record : 0</div>
-  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button></div>
+  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button><button class="btn btn2 zone-interactive" id="partagerFin">Partager</button></div>
   <div class="savoir"><b>Le saviez-vous ?</b><span id="savoirTexte"></span></div>
 </div></div>
 
@@ -157,6 +166,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -425,8 +435,8 @@ function musique(n) {
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveau - 1) * 0.025), actx.currentTime, 0.5); }
 function chargerSons() {
   if (sonsDemandes || !actx) return; sonsDemandes = true;
-  for (const n of ['vert-1', 'vert-2', 'sec-1', 'sec-2', 'gros-1', 'gros-2', 'pourri-1', 'pourri-2', 'swish-1', 'swish-2', 'dore', 'sable-1', 'sable-2', 'plage', 'musique-calme', 'musique-intense', 'combo', 'bonus', 'niveau', 'grand', 'vent', 'tonnerre'])
-    fetch('./sons/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
+  for (const n of ['vert-1', 'vert-2', 'sec-1', 'sec-2', 'gros-1', 'gros-2', 'pourri-1', 'pourri-2', 'swish-1', 'swish-2', 'dore', 'sable-1', 'sable-2', 'plage', 'musique-calme', 'musique-intense', 'combo', 'bonus', 'niveau', 'grand', 'vent', 'tonnerre', 'diamant', 'aspire', 'absorbe', 'tink'])
+    fetch('./sons/' + n + '.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
       sons[n] = d; if (n === musVoulue) musique(n);
       if (n === 'vent') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; ventG = actx.createGain(); ventG.gain.value = 0; s.connect(ventG).connect(fxG); s.start(); sonVent(); }
       if (n === 'plage') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.28; s.connect(g).connect(fxG); s.start(); } }).catch(() => {});
@@ -482,7 +492,8 @@ function vague() {
 }
 // fin de niveau : pluie de cocos spéciaux (doré + gros), puis 4 secondes d'accalmie
 function niveauSuivant() {
-  niveau++; majNiveauHud(); son.niveau(); vitesseMusique();
+  niveau++; majNiveauHud(); son.niveau(); vitesseMusique(); defiEvt('niveau', niveau);
+  if (fx) try { fx.joue('anneau', { x: W / 2, y: H * 0.45, intensite: 0.6 }); } catch (e) {}
   const mn = meteoPour(niveau), change = mn !== meteoNom; if (change) changerMeteo(mn);
   bandeau('Accalmie… Niveau ' + niveau + (change ? ' · ' + METEO[mn].annonce : ''), 3.2);
 }
@@ -521,12 +532,16 @@ function majBonus() {
 function activerSabre() { if (etat !== 'jeu' || charge < RECHARGE) return; charge = 0; let n = 0; for (const c of cocos) if (c.vivant && c.t !== 'pourri') { couper(c, new THREE.Vector3(1, 0.2, 0).normalize(), true); n++; } bandeau('Coup de sabre ! ' + n + ' cocos'); secousse = 0.4; majBonus(); }
 function activerRalenti() { if (etat !== 'jeu' || !ralentis) return; ralentis--; ralenti = 5; bandeau('Ralenti !', 5); majBonus(); }
 function activerFrenesie() { if (etat !== 'jeu' || !frenesies) return; frenesies--; frenesie = 8; bandeau('Points doublés !', 8); majBonus(); }
-const lt = brancherLetchis({ jeu: 'kass-koko-v2', THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme' });
+const lt = brancherLetchis({ jeu: 'kass-koko-v2', THREE, camera, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme',
+  tic: (n, total) => jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => jouer(n, n === 'absorbe' ? 1 : 0.85, 1),
+  etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } });
 window.__ltBranche = true;
 function demarrer(m) {
   lt.cacherGains(); $('fin').classList.remove('avec-gains');
   partie++; audio(); mode = m; etat = 'jeu'; etoilesC = 0; $('faitBulle').classList.remove('on'); $('btnFin').style.display = calme() ? '' : 'none'; ambiancer(); musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique(); score = 0; vies = 3; temps = 0; prochain = 0.6; coupes = 0; niveau = 1; phase = 'actif'; phaseT = 0;
   charge = 0; serie = 0; ralentis = 0; frenesies = 0; ralenti = 0; frenesie = 0;
+  precieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; meilleurCombo = 0; defiDuJour(); majDefi();
   record = 0; if (!calme()) try { record = +localStorage.getItem('kasskoko2_record') || 0; } catch (e) {}
   changerMeteo(meteoPour(1), true); bonusArc = 0; arcT = 0; eclairT = 0; objTxt = '';
   cocos.forEach(c => scene.remove(c.obj)); cocos.length = 0; tachesEcran.splice(0).forEach(g => g.el && g.el.remove()); vitre.length = 0; nettoyerDebris();
@@ -546,8 +561,9 @@ function finPartie() {
     if (et < 3) { const reste = seuils[et] - val; p = 'Plus que ' + pl(reste, unite) + ' pour la ' + (et === 0 ? '1re' : (et + 1) + 'e') + ' étoile !'; } else p = 'Trois étoiles, bravo !';
     if (!calme() && !nouveau && record > 0 && score >= record * 0.7) p = 'Plus que ' + pl(record - score + 1, 'point') + ' pour battre ton record !';
     $('presque').textContent = p; }
+  { const D = defiDuJour(); $('defiFin').textContent = defi.ok ? defiTexte(false) + '. Un nouveau défi arrive demain.' : defiTexte(false) + '. Tu peux continuer dans une autre partie.'; }
   $('savoirTexte').textContent = FICHES[Math.floor(Math.random() * FICHES.length)];
-  if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.mode(calme() ? 'trankil' : 'probleme'); lt.envoyerPartie({ score: et * 60, coupes: et, precieux: 0, multi: 0 }); }
+  if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.mode(calme() ? 'trankil' : 'probleme'); lt.envoyerPartie({ score: et * 60, coupes: et, precieux: Math.min(5, precieuxPartie), multi: Math.min(30, meilleurCombo) }); }
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); }, 900);
 }
 
@@ -590,7 +606,7 @@ function couper(c, dir, auto = false) {
     eclabousser(s.x, s.y, 1.2, 'pourri'); popup('Beurk ! Coco pourri', p, 'aie'); serie = 0; secousse = 0.5;
     perdreVie();
   } else {
-    coupes++; serie++;
+    coupes++; serie++; defiEvt('coupe:' + (c.t === 'jaune' || c.t === 'orange' ? 'nain' : c.t)); defiEvt('serie', serie);
     const mult = (frenesie > 0 ? 2 : 1) * (eclairT > 0 ? 2 : 1), pts = T.pts * mult; score += pts; majScore();
     popup(T.nom, p.clone().add(new THREE.Vector3(0, 1.1 * T.taille, 0)), 'nom');
     if (serie % 8 === 0) { if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ralenti ⏳'); } majBonus(); }
@@ -605,6 +621,7 @@ function couper(c, dir, auto = false) {
     for (let i = 0; i < nEau; i++) { const a = Math.atan2(-dir.x, dir.y) + (Math.random() < .5 ? 0 : Math.PI) + rnd(-0.7, 0.7), v = rnd(1.5, 6.5) * (0.6 + T.eau * 0.4); gouttes.ajoute(p.x, p.y, p.z + 0.6, Math.cos(a) * v, Math.sin(a) * v + 2, c.t === 'dore' ? [1, 0.85, 0.35] : [0.55, 0.8, 1], rnd(0.6, 1.3), rnd(26, 62)); }
     // 4) étincelles de lumière (chair blanche qui brille au soleil)
     for (let i = 0; i < (PETIT ? 30 : 50); i++) { const a = Math.random() * Math.PI * 2, v = rnd(1, 5); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a) * v, Math.sin(a) * v + 1, c.t === 'dore' ? [1, 0.8, 0.3] : [1, 1, 0.95], rnd(0.3, 0.8), rnd(14, 30), 2); }
+    if (c.t === 'dore' && fx) try { fx.joue('etoiles', { x: s.x, y: s.y, intensite: 0.8 }); } catch (e) {}
     if (c.t === 'dore') { for (let i = 0; i < 160; i++) { const a = Math.random() * Math.PI * 2, v = rnd(2, 9); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? [1, 0.8, 0.2] : [1, 1, 0.8], rnd(0.8, 1.6), rnd(24, 50), 1.5); } secousse = 0.5; ralenti = Math.max(ralenti, 1.2); }
     // 5) les deux moitiés montrent la chair et l'eau coule encore
     const ang = Math.atan2(dir.y, dir.x), nrm = new THREE.Vector3(-dir.y, dir.x, 0);
@@ -623,7 +640,8 @@ const pointeur = e => ({ x: e.clientX, y: e.clientY, t: performance.now() });
 addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')) return; audio(); appui = true; dernier = pointeur(e); trait.length = 0; trait.push(dernier); chaine = 0; });
 addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e); trait.push(p); if (trait.length > 16) trait.shift(); const d = Math.hypot(p.x - dernier.x, p.y - dernier.y); if (d > 40 && etat === 'jeu' && Math.random() < 0.25) son.swish(); trancher(dernier, p); dernier = p; });
 addEventListener('pointerup', () => { appui = false; finChaine(); }); addEventListener('pointercancel', () => { appui = false; });
-function finChaine() { if (chaine >= 3 && etat === 'jeu') { const bonus = chaine * 4 * (frenesie > 0 ? 2 : 1); score += bonus; majScore(); popup('Combo ×' + chaine + ' ! +' + bonus, new THREE.Vector3(0, 1, 0), 'chaine'); son.combo(chaine); for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; eclats.ajoute(0, 1, 1, Math.cos(a) * 5, Math.sin(a) * 5, hsl(i / 90, 1, 0.6), 1, 36, 0); } } chaine = 0; }
+function finChaine() { if (etat === 'jeu' && chaine > 0) { meilleurCombo = Math.max(meilleurCombo, chaine); defiEvt('combo', chaine); }
+  if (chaine >= 3 && etat === 'jeu') { if (fx && dernier) try { fx.joue('onomatopee', { texte: 'POKk !', x: dernier.x, y: Math.max(120, dernier.y - 60), intensite: Math.min(1, 0.45 + chaine * 0.08) }); } catch (e) {} const bonus = chaine * 4 * (frenesie > 0 ? 2 : 1); score += bonus; majScore(); popup('Combo ×' + chaine + ' ! +' + bonus, new THREE.Vector3(0, 1, 0), 'chaine'); son.combo(chaine); for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; eclats.ajoute(0, 1, 1, Math.cos(a) * 5, Math.sin(a) * 5, hsl(i / 90, 1, 0.6), 1, 36, 0); } } chaine = 0; }
 function trancher(a, b) {
   if (etat !== 'jeu') return;
   const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; if (L < 16) return;
@@ -632,6 +650,11 @@ function trancher(a, b) {
     const s = toScreen(c.obj.position), r = c.rayon * H / viewH + 14;
     const t = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L));
     if ((a.x + t * dx - s.x) ** 2 + (a.y + t * dy - s.y) ** 2 < r * r) { couper(c, new THREE.Vector3(dx, -dy, 0).normalize()); if (c.t !== 'pourri') chaine++; }
+  }
+  for (const l of precieux) {
+    if (!l.vivant) continue;
+    const s = toScreen(l.lp.objet.position), r = 0.85 * H / viewH + 18, t = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L));
+    if ((a.x + t * dx - s.x) ** 2 + (a.y + t * dy - s.y) ** 2 < r * r) { briserPrecieux(l); chaine++; }
   }
 }
 function dessinerTrait() {
@@ -712,6 +735,91 @@ function majObjectif() {
   if (t !== objTxt) { objTxt = t; $('objectif').textContent = t; }
 }
 
+// ---------------------------------------------------------------- letchi précieux : au plus un toutes les 3 minutes de jeu
+// Le compteur compte le temps réellement joué et se garde d'une partie à l'autre : un joueur qui fait des parties courtes en voit aussi un de temps en temps.
+const DELAI_OR = 180, CLE_OR = 'kasskoko2_or_attente';
+let attenteOr = (() => { try { const v = parseFloat(localStorage.getItem(CLE_OR)); return Number.isFinite(v) ? Math.max(0, Math.min(DELAI_OR, v)) : DELAI_OR - 60; } catch (e) { return DELAI_OR - 60; } })();
+let dernierSaveOr = 0, precieuxPartie = 0, meilleurCombo = 0, envBijoutier = null;
+const precieux = [], brisures = [];
+function lancerPrecieux() {
+  if (!envBijoutier) envBijoutier = environnementBijoutier(THREE, renderer);
+  const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });
+  const x0 = rnd(-viewW * 0.28, viewW * 0.28), haut = viewH * rnd(0.62, 0.76), g = 4.2;
+  lp.objet.scale.setScalar(0.62); lp.objet.position.set(x0, -viewH / 2 - 1, 1.5); lp.objet.traverse(m => { m.renderOrder = 20; }); scene.add(lp.objet);
+  precieux.push({ lp, vivant: true, vy: Math.sqrt(2 * g * haut), g, vx: rnd(-0.5, 0.5) });
+  attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'); } catch (e) {}
+  jouer('tink', 0.5, 1.5); bandeau('Un letchi précieux !', 2);
+}
+function briserPrecieux(l) {
+  l.vivant = false; const pos = l.lp.objet.position.clone(); l.lp.liberer(); precieuxPartie++;
+  if (!jouer('diamant', 1, 1)) son.bonus();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
+  score += 30; majScore(); secousse = 0.3;
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'chaine', '#ffb0cc'), 420);
+  if (fx) { const s = toScreen(pos); try { fx.joue('anneau', { x: s.x, y: s.y, intensite: 0.85, couleur: '#ff7aa8' }); fx.joue('etoiles', { x: s.x, y: s.y, intensite: 0.8 }); } catch (e) {} }
+}
+function majPrecieux(dt, dc, joue) {
+  if (joue && phase === 'actif') {
+    attenteOr = Math.min(DELAI_OR, attenteOr + dt);
+    if (attenteOr >= DELAI_OR && temps > 12 && precieuxPartie < 3 && !precieux.some(l => l.vivant)) lancerPrecieux();
+    const t = performance.now(); if (t - dernierSaveOr > 5000) { dernierSaveOr = t; try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
+  }
+  for (let i = precieux.length - 1; i >= 0; i--) {
+    const l = precieux[i]; if (!l.vivant) { precieux.splice(i, 1); continue; }
+    const o = l.lp.objet; l.vy -= l.g * dc; o.position.y += l.vy * dc; o.position.x += (l.vx + ventEff() * 0.6) * dc; l.lp.maj(dt);
+    if (Math.random() < 0.5) eclats.ajoute(o.position.x + rnd(-0.3, 0.3), o.position.y + rnd(-0.3, 0.3), 1.2, rnd(-0.4, 0.4), rnd(-0.4, 0.4), [1, 0.55, 0.75], rnd(0.4, 0.8), rnd(14, 24), 0);
+    if ((l.vy < 0 && o.position.y < -viewH / 2 - 1.3) || etat !== 'jeu') { l.vivant = false; l.lp.liberer(); precieux.splice(i, 1); }
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+}
+
+// ---------------------------------------------------------------- défi du jour : le même pour tous, un par jour, qui se joue sur plusieurs parties
+// Sans pression : pas de compte à rebours, la réussite donne un petit bonus tout de suite, et un nouveau défi arrive demain.
+const DEFIS = [
+  { txt: 'Coupe 25 cocos verts', cible: 25, evt: 'coupe:vert' },
+  { txt: 'Coupe 20 cocos secs', cible: 20, evt: 'coupe:sec' },
+  { txt: 'Coupe 14 cocos nains', cible: 14, evt: 'coupe:nain' },
+  { txt: 'Coupe 6 gros cocos', cible: 6, evt: 'coupe:gros' },
+  { txt: 'Coupe 2 cocos dorés', cible: 2, evt: 'coupe:dore' },
+  { txt: 'Fais un combo de 4 cocos d\'un seul geste', cible: 4, evt: 'combo', max: true },
+  { txt: 'Coupe 12 cocos de suite', cible: 12, evt: 'serie', max: true },
+  { txt: 'Atteins le niveau 4', cible: 4, evt: 'niveau', max: true },
+];
+const CLE_DEFI = 'kasskoko2_defi';
+const cleJour = (dec = 0) => { const d = new Date(); d.setDate(d.getDate() - dec); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const numJour = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+let defi = (() => { let e = null; try { e = JSON.parse(localStorage.getItem(CLE_DEFI) || 'null'); } catch (x) {} return e && typeof e === 'object' ? e : { j: '', p: 0, ok: false, serie: 0, dernier: '' }; })();
+function defiDuJour() {
+  if (defi.j !== cleJour()) defi = { j: cleJour(), p: 0, ok: false, serie: +defi.serie || 0, dernier: defi.dernier || '' };
+  return DEFIS[numJour() % DEFIS.length];
+}
+const defiSerie = () => defi.dernier === cleJour() || defi.dernier === cleJour(1) ? (+defi.serie || 0) : 0;
+function defiTexte(court) {
+  const D = defiDuJour();
+  if (defi.ok) return '✅ Défi du jour réussi' + (defiSerie() > 1 ? ' · ' + defiSerie() + ' jours de suite' : '');
+  return '🎯 ' + (court ? '' : 'Défi du jour : ') + D.txt + ' (' + Math.min(defi.p, D.cible) + '/' + D.cible + ')';
+}
+function majDefi() {
+  const m = $('defiMenu'), h = $('defiHud'); m.textContent = defiTexte(false); h.textContent = defiTexte(true);
+  m.classList.toggle('ok', !!defi.ok); h.classList.toggle('ok', !!defi.ok);
+}
+function defiEvt(evt, v = 1) {
+  const D = defiDuJour(); if (D.evt !== evt || defi.ok) return;
+  defi.p = D.max ? Math.max(defi.p, v) : defi.p + v;
+  if (defi.p >= D.cible) {
+    defi.p = D.cible; defi.ok = true; defi.serie = (defi.dernier === cleJour(1) ? (+defi.serie || 0) : 0) + 1; defi.dernier = cleJour();
+    if (etat === 'jeu') {
+      ralentis = Math.min(3, ralentis + 1); frenesies = Math.min(3, frenesies + 1); majBonus();
+      son.bonus(); bandeau('Défi du jour réussi ! Un ralenti et des points doublés en cadeau', 3);
+      if (fx) try { fx.joue('etoiles', { x: W / 2, y: H * 0.3, intensite: 0.9 }); } catch (e) {}
+    }
+  }
+  try { localStorage.setItem(CLE_DEFI, JSON.stringify(defi)); } catch (e) {}
+  majDefi();
+}
+majDefi();
+
 // ---------------------------------------------------------------- boucle
 const horloge = new THREE.Clock(); let ambiance = 0;
 function boucle() {
@@ -747,7 +855,7 @@ function boucle() {
     if (m.obj.position.y < -viewH / 2 - 2) { scene.remove(m.obj); morceaux.splice(i, 1); }
   }
   for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.vie -= dt; const k = f.vie / f.max; f.m.material.opacity = k; f.m.scale.y = 1 + (1 - k) * 3; f.m.scale.x = 1 + (1 - k) * 0.4; if (f.vie <= 0) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); flashes.splice(i, 1); } }
-  majMeteo(dt, joue); majObjectif();
+  majMeteo(dt, joue); majObjectif(); majPrecieux(dt, dc, joue);
   gouttes.maj(dt); eclats.maj(dt);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
   camera.position.x = Math.sin(tps * 0.2) * 0.3 + (Math.random() - .5) * secousse * 0.5; camera.position.y = Math.sin(tps * 0.14) * 0.14 + (Math.random() - .5) * secousse * 0.5; camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
@@ -766,12 +874,18 @@ $('bSabre').onclick = activerSabre; $('bRalenti').onclick = activerRalenti; $('b
 $('jouer').onclick = () => demarrer('classique');
 $('jouerZen').onclick = () => demarrer('zen');
 $('rejouer').onclick = () => demarrer(mode);
+$('partagerFin').onclick = async () => {
+  const texte = (calme() ? 'J\'ai coupé ' + coupes + (coupes > 1 ? ' cocos' : ' coco') : 'J\'ai fait ' + score + ' points') + ' à Kass Koko, le jeu de La Réunion ! 🥥', url = 'https://kwelafeproduction.com', b = $('partagerFin');
+  try { if (navigator.share) { await navigator.share({ title: 'Kass Koko', text: texte, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(texte + ' ' + url); b.textContent = 'Copié !'; setTimeout(() => { b.textContent = 'Partager'; }, 1800); } catch (e) { b.style.display = 'none'; }
+};
 $('menuFin').onclick = () => { musique('musique-calme'); etat = 'menu'; changerMeteo('soleil', true); arcT = 0; bonusArc = 0; $('fin').classList.add('cache'); $('menu').classList.remove('cache'); };
 $('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
 addEventListener('resize', resize); resize(); majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { if (fx && fx.detruire) fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
+if (TEST) window.essaiKK = { lancerPrecieux, precieux, get precieuxPartie() { return precieuxPartie; }, get attenteOr() { return attenteOr; }, set attenteOr(v) { attenteOr = v; }, briserPrecieux, defiEvt, get defi() { return defi; }, DEFIS };
 if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get vies() { return vies; }, get score() { return score; }, get coupes() { return coupes; }, get S() { return S; }, set niveau(v) { niveau = v; }, tachesEcran, eclabousser, vitre, cocos, changerMeteo, niveauSuivant, eclairOrage, get meteo() { return meteoNom; }, get arcT() { return arcT; }, get bonusArc() { return bonusArc; }, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, lancer, finDeNiveau, get niveau() { return niveau; }, get phase() { return phase; } };
 </script>
 </body>
