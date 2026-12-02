@@ -47,13 +47,13 @@
   };
   // Multiplie l'intensité et la taille de tous les effets, la force des secousses, zooms, arrêts sur image et aberrations.
   // Les options sont copiées : aucun objet de l'appelant n'est modifié. Un gain de 1 rend le comportement d'origine.
-  var GAIN_EFFETS = 1.5;
+  var GAIN_EFFETS = 2.25; // 1,5 x 1,5 : second palier +50 % demandé le 2 décembre 2026 (1,5 = palier précédent)
   Fx.prototype._amplifier = function () {
     var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
     var G = function () { return self.gain == null ? 1 : self.gain; };
     var cp = function (o) { var r = {}; if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; };
     var gros = function (o, cle) { o = cp(o); o[cle] = (o[cle] == null ? 1 : o[cle]) * G(); return o; };
-    var ech = function (o) { o = gros(o, 'intensite'); o.echelle = Math.min(2.4, (o.echelle == null ? 1 : o.echelle) * G()); return o; };
+    var ech = function (o) { o = gros(o, 'intensite'); o.echelle = Math.min(3.2, (o.echelle == null ? 1 : o.echelle) * G()); return o; };
     var enrober = function (nom, f) { var orig = nx[nom]; if (typeof orig !== 'function') return; nx[nom] = function () { return orig.apply(nx, f.apply(null, arguments)); }; };
     // signature, match et fusionPouvoirs passent tous par effet() dans le moteur : un seul point d'amplification, sans doublon
     enrober('effet', function (n, o) { return [n, ech(o)]; });
@@ -259,7 +259,7 @@
   };
   // Garde-fou de fluidité : mesure les images lentes et allège les effets d'un cran quand l'appareil peine.
   // Jamais de remontée pendant la session : mieux vaut un jeu stable qu'un jeu qui saccade par à-coups.
-  // Cran 1 : gain 1,25. Cran 2 : gain 1, plus de zoom, d'aberration ni d'arrêt sur image. Cran 3 : qualité LOW.
+  // Cran 1 : gain 1,5 (palier précédent). Cran 2 : gain 1, plus de zoom, d'aberration ni d'arrêt sur image. Cran 3 : qualité LOW.
   Fx.prototype.surveiller = function () {
     var self = this; if (this._surv || !this.nx || typeof root.requestAnimationFrame !== 'function') return; this._surv = true; this.delestage = 0; this.gainMax = this.gain;
     var last = 0, lentes = 0, fenetre = 0, calme = 0;
@@ -281,7 +281,7 @@
   };
   Fx.prototype._delester = function (lentes) {
     this.delestage++; var n = this.delestage;
-    if (n === 1) this.gain = Math.min(this.gain, 1.25);
+    if (n === 1) this.gain = Math.min(this.gain, 1.5);
     else if (n === 2) this.gain = 1;
     else { try { this.nx.regler({ qualite: 'LOW' }); } catch (e) { this._err(e); } this.gain = 1; }
     this.journal.push({ ty: 'delestage', cran: n, lentes: lentes, gain: this.gain });
