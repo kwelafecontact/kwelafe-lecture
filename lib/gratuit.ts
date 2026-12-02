@@ -112,7 +112,9 @@ const THEMES_QUIZ = ["devinettes", "creole", "animaux", "tradition", "plantes"];
 /** Les cinq questions offertes aujourd'hui, une par thème, dans un ordre qui met en confiance. */
 export function quizDuJour(maintenant = Date.now(), combien = 5): QuestionJour[] {
   const { n } = reperes(maintenant);
-  const ouvertes: QuestionLivre[] = BANQUE.filter((q) => q.public === "tous" && q.r.length >= 3);
+  // Le Quiz péi ne trie pas par public, et les questions marquées « enfant » (les devinettes et
+  // les animaux) sont justement les plus accueillantes : on les garde toutes.
+  const ouvertes: QuestionLivre[] = BANQUE.filter((q) => q.r.length >= 3);
   if (ouvertes.length === 0) return [];
 
   const prises: QuestionLivre[] = [];
