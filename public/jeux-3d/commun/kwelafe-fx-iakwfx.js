@@ -507,6 +507,7 @@
     liste.push({ id: 'brillanceBoutons', texte: 'Un éclat discret sur les boutons principaux (fx.brillance).', utile: !!(fx && fx.brillance) });
     liste.push({ id: 'apparitionHud', texte: 'Les boutons apparaissent en rebondissant (fx.apparait).', utile: !!(fx && fx.apparait) });
     liste.push({ id: 'ambiance', texte: 'Un alizé léger sur le décor (fx.meteo).', utile: !!(fx && fx.meteo) && !pil.meteo.present });
+    liste.push({ id: 'etalonnage', texte: 'Un étalonnage « péi » doux avec une vignette légère et un peu de grain (KwFX v5.2, fx.rendu2d).', utile: !!(fx && (fx.rendu2d || (global.KwFX && global.KwFX.v5))) && !(fx && fx._rendu2d) });
     return liste;
   };
   P.appliquer = function (ids) {
@@ -517,6 +518,12 @@
         if (id === 'brillanceBoutons' && fx.brillance) { var n = 0; Array.prototype.forEach.call(doc.querySelectorAll(SEL_BOUTONS), function (el) { if (RE_PRINCIPAL.test(nomBouton(el)) && visible(el) && !el.closest('#kwia-panneau') && n < 4) { fx.brillance(el); n++; } }); return n > 0; }
         if (id === 'apparitionHud' && fx.apparait) { var m = 0; Array.prototype.forEach.call(doc.querySelectorAll('button, [role="button"]'), function (el) { if (visible(el) && !el.closest('#kwia-panneau, #kwia-puce') && m < 6) { fx.apparait(el, 'rebond'); m++; } }); return m > 0; }
         if (id === 'ambiance' && fx.meteo) { fx.meteo('alize', { force: 0.35 }); return true; }
+        if (id === 'etalonnage') {
+          var poser = function () { if (fx.rendu2d && !fx._rendu2d) fx.rendu2d({ etalonnage: 'pei', vignette: 0.2, grain: 0.03 }); };
+          if (fx.rendu2d) { poser(); return true; }
+          if (global.KwFX && global.KwFX.v5) { global.KwFX.v5(['rendu']).then(poser); return true; }
+          return false;
+        }
         return false;
       }, false);
       (ok ? faits : saute).push(id);
