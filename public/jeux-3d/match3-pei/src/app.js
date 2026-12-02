@@ -22,7 +22,7 @@
     this.store = new P.Stockage((function () { try { if (!TEST_NIVEAUX) return root.localStorage; var m = {}; return { getItem: function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;}, setItem: function(k,v){m[k]=String(v);}, removeItem: function(k){delete m[k];} }; } catch (e) { return null; } })());
     this.profil = this.store.charger();
     this.ecran = 'accueil'; this.etat = 'PRET'; this.state = null; this.niveau = null; this.mode = null; this.occupe = false;
-    this.journal = []; this.essais = {}; this.timerIndice = 0; this.libre = false; this.dialog = null; this.fx = null; this.plateau = null; this.sons = new M.Sons('assets/audio/'); this.sono = new M.Sonotheque('assets/audio/kwfx/');
+    this.journal = []; this.essais = {}; this.timerIndice = 0; this.libre = false; this.dialog = null; this.fx = null; this.plateau = null; this.sons = new M.Sons('assets/audio/'); this.sono = new M.Sonotheque('assets/audio/kwfx/'); this.letchis = M.Letchis ? new M.Letchis() : null;
     this.reduitSysteme = false; // décision KWélafé : le réglage système « Réduire les animations » est ignoré (sinon aucun effet sur ses appareils). Le réglage du jeu « Mouvement réduit » reste disponible.
     this.sessionId = 0;
     this._construire();
@@ -66,6 +66,7 @@
     this.bEchange = this._bouton('echange', 'Échange libre', 'assets/boosters/echange.svg');
     this.eToast = h('div', 'toast', '', this.eScene); this.eToast.setAttribute('role', 'status'); this.eToast.setAttribute('aria-live', 'polite');
     this.eCombo = h('div', 'combo', '', this.eScene); this.eCombo.setAttribute('aria-hidden', 'true');
+    this.bocal = M.Bocal ? new M.Bocal({ scene: this.eScene, plateau: function () { return self.plateau; }, barre: this.eBarre, reduit: function () { return self._reduit(); } }) : null; // le bocal magique (décor)
     this.eDialogs = h('div', 'dialogs', null, rac);
     // événements
     this.bJouer.onclick = function () { self.jouerProchain(); };
@@ -87,6 +88,7 @@
     this.ecran = nom;
     if (nom !== 'jeu' && this.sono) this.sono.arreterBoucles(0.8);
     this.eAccueil.hidden = nom !== 'accueil'; this.eNiveaux.hidden = nom !== 'niveaux'; this.eJeu.hidden = nom !== 'jeu';
+    if (this.bocal) this.bocal.afficher(nom === 'jeu');
     if (nom === 'accueil') {
       var n = this.store.partieEnCours(); this.bReprendre.hidden = !n; if (n) this.bReprendre.textContent = 'Reprendre le niveau ' + n;
       var prochain = Math.min(this.profil.debloque, NB_JOUABLES); this.bJouer.textContent = prochain > 1 || this.profil.etoiles['1'] ? 'Jouer le niveau ' + prochain : 'Jouer';
@@ -198,7 +200,7 @@
   App.prototype.lancer = function (n, opts) {
     opts = opts || {}; var self = this, lv = this._niveauDef(n); if (!lv) return;
     this._fermerDialog(true); this.sessionId++; this.libre = false; this.mode = null; this.occupe = false; this.clearIndice();
-    this.niveau = lv; this.afficher('jeu');
+    this.niveau = lv; this.afficher('jeu'); if (this.letchis) this.letchis.debut(); if (this.bocal) this.bocal.reset();
     if (!this.moteur) this.moteur = new Mo.Moteur({});
     this.moteur.regler({ reduit: this._reduit() });
     if (!this.plateau) {
@@ -214,6 +216,7 @@
       });
     }
     if (!this.fx) { this.fx = new M.Fx({ stage: this.eScene, camera: this.eHote, couleurs: COULEURS, reduit: this._reduit(), debug: QS.get('debug') === '1' }); }
+    if (this.bocal) this.bocal.fx = this.fx;
     this.plateau.fx = this.fx; this.fx.sono = this.sono; this.fx.surveiller(); this._garde();
     if (!this.ia) { this.ia = new M.IA({ fx: this.fx, hote: this.eScene, debug: QS.get('debug') === '1' }); this.fx.brancherIA(this.ia); }
     this._appliquerReglages();
@@ -366,6 +369,7 @@
 
   App.prototype._surVague = function (v) {
     var self = this, p = this.plateau;
+    if (this.bocal) this.bocal.vague(v, function (cells) { return p.centre(cells); }, function (t) { return self.fx ? self.fx.couleur(t) : '#FFD27A'; }, self.state && self.state.movesTotal);
     if (this.fx) this.fx.vague(v, {
       cols: p.cols, px: function (i) { return p.px(i); }, centre: function (c) { return p.centre(c); }, centrePlateau: function () { return p.centrePlateau(); },
       cible: function (t) {
@@ -392,7 +396,7 @@
         if (sid !== this.sessionId) return;
         var st = steps[k];
         if (st.type === 'echange') await p.animerEchange(st);
-        else if (st.type === 'vague') await p.animerVague(st);
+        else if (st.type === 'vague') { if (self.letchis) self.letchis.vague(st); await p.animerVague(st); }
         else if (st.type === 'gravite') await p.animerGravite(st);
         else if (st.type === 'melange') { this.toast('Pas de coup possible : les fruits se mélangent.'); this.fx.melange(p.centrePlateau()); await p.animerMelange(st); this.journalAjouter('melange', {}); }
         else if (st.type === 'impasse') { this.journalAjouter('impasse', {}); fin = 'impasse'; }
@@ -401,6 +405,7 @@
       }
     } catch (e) { this.journalAjouter('erreur', { m: String(e && e.message) }); }
     if (sid !== this.sessionId) return;
+    if (this.fx) this.fx.chaine = 1; // la série est finie : le prochain coup repart de l'intensité normale
     // Sécurité : l'affichage doit refléter exactement l'état logique (compté dans le journal si ce n'est pas le cas)
     var ecart = this._ecart(); if (ecart) this.journalAjouter('desync', { cases: ecart });
     p.synchroniser(this.state);
@@ -432,7 +437,7 @@
     this.plateau.activer(false); this.clearIndice(); this.store.effacerPartie(); if (this.fx) this.fx.arreterPresque();
     this.journalAjouter('fin', { resultat: res, coups: s.movesLeft, score: s.score });
     if (res === 'win') {
-      var et = this._etoiles(s), prem = !this.profil.deja[n]; this.fx.victoire(c, et);
+      var et = this._etoiles(s), prem = !this.profil.deja[n]; this.fx.victoire(c, et); if (this.bocal) this.bocal.gagne();
       if (et > (this.profil.etoiles[n] || 0)) this.profil.etoiles[n] = et;
       if (s.score > (this.profil.meilleur[n] || 0)) this.profil.meilleur[n] = s.score;
       if (D.slice.niveaux.indexOf(n + 1) >= 0) this.profil.debloque = Math.max(this.profil.debloque, n + 1);
@@ -447,6 +452,7 @@
       else h('p', 'mention', 'Bravo, tu as terminé les 100 niveaux de Match-3 Péi !', d.corps);
       var b2 = h('button', 'btn clair', 'Rejouer', d.corps); b2.onclick = function () { self.essais[n] = (self.essais[n] || 0) + 1; self.lancer(n); };
       var b3 = h('button', 'btn discret', 'Niveaux', d.corps); b3.onclick = function () { self._fermerDialog(true); self.afficher('niveaux'); };
+      if (this.letchis) this.letchis.fin(s.score, d.corps);
     } else {
       this.fx.defaite(c); this.essais[n] = (this.essais[n] || 0) + 1;
       await attente(this._reduit() ? 200 : 900); if (sid !== this.sessionId) return;
@@ -454,6 +460,7 @@
       h('p', '', res === 'impasse' ? 'Le plateau est bloqué. On repart sur un nouveau plateau !' : 'Il t’en manquait un peu. On réessaie, sans rien perdre.', d2.corps);
       var r1 = h('button', 'btn grand', 'Rejouer', d2.corps); r1.id = 'btn-rejouer'; r1.onclick = function () { self.lancer(n); };
       var r2 = h('button', 'btn discret', 'Niveaux', d2.corps); r2.onclick = function () { self._fermerDialog(true); self.afficher('niveaux'); };
+      if (this.letchis) this.letchis.fin(s.score, d2.corps);
     }
   };
 

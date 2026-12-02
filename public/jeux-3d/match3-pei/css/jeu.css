@@ -100,3 +100,13 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--ivoire);font-f
 @keyframes eclair{0%,100%{scale:1;rotate:0deg}20%{scale:1.08;rotate:-3deg}40%{scale:.98;rotate:2deg}60%{scale:1.06;rotate:-2deg}}
 @keyframes eclat{0%{opacity:.35}12%{opacity:1}24%{opacity:.5}36%{opacity:.95}60%{opacity:.45}100%{opacity:.7}}
 .mouvement-reduit .p::before,.mouvement-reduit .p .b,.mouvement-reduit .p .f{animation:none!important}
+
+/* Letchis précieux (site Kwélafé Lecture) : la boîte des gains tient dans la fenêtre ; la pastille se place sous les objectifs (voir src/letchis.js) */
+.dialog #ltGains{width:auto;max-width:100%;box-sizing:border-box;margin:10px 0 12px}
+#ltPastille{transform:translateX(-50%)}
+
+/* Bocal magique : posé sous le plateau, ne bloque jamais les touchers (voir src/bocal.js) */
+.scene>.bocal{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.bocal-cv{display:block}
+.scene>.bocal-vol{position:absolute;left:0;top:0;z-index:7;pointer-events:none}
+.bocal[hidden]{display:none}
