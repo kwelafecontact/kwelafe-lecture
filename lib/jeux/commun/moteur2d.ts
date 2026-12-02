@@ -5,7 +5,7 @@ import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx } from "./pei";
 import { lireProfil, REGLAGE_PROFIL } from "./profils";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
-export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string } };
+export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string }; /** Données propres au jeu, envoyées au serveur avec la partie (ex. letchis précieux attrapés). */ extra?: Record<string, unknown> };
 /** Progression entre les parties (facultative) : monnaie, boutique, carnet, défi du jour. */
 export type ArticleBoutique = { id: string; ic: string; nom: string; txt: string; niveau: number; max: number; prix: number | null; peut: boolean };
 export type Progression = {
