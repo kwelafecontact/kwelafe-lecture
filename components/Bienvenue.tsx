@@ -3,21 +3,16 @@ import { useEffect, useState } from "react";
 import Icone from "./Icones";
 import Ico from "./Ico";
 
-// Premier lancement : trois écrans de bienvenue, puis une invitation discrète à installer l'app.
-// Refaits le 2/12/2026 pour dire d'abord POURQUOI Kwélafé existe, et seulement ensuite ce que
-// l'app contient. On peut les revoir à tout moment avec /?presentation=1.
-const ECRANS: { img: string; sur: string; titre: string; texte: string; points?: string[]; devise?: boolean }[] = [
-  {
-    img: "/visuels/jeux-famille.webp?v=4",
-    sur: "Pourquoi Kwélafé existe",
-    titre: "Les mots s'en vont sans bruit",
-    texte: "Il y a des mots que nos gramoun disaient tous les jours et que nos enfants n'entendent plus. Des objets de la kaz, des devinettes du soir, des façons de nommer les plantes et le temps qu'il fait. Rien ne s'efface d'un coup : ça part doucement, une génération après l'autre.",
-  },
+// La visite guidée de l'app, en trois écrans. Elle ne parle QUE du contenu : le pourquoi du
+// projet est dit par AccueilProjet, qui s'ouvre au tout premier lancement. Pour ne pas empiler
+// deux fenêtres le même jour, celle-ci n'arrive qu'à partir de la deuxième visite.
+// On peut la revoir à tout moment avec /?presentation=1.
+const ECRANS: { img: string; sur: string; titre: string; texte: string; points?: string[] }[] = [
   {
     img: "/visuels/accueil-reunion.webp",
-    sur: "Une maison d'édition réunionnaise",
+    sur: "Bienvenue",
     titre: "Toute La Réunion dans une bibliothèque",
-    texte: "Le créole réunionnais est la langue régionale la plus parlée de France. Elle mérite une bibliothèque à elle. Ici, les livres, les mots du jour, les sirandanes et les jeux viennent tous du même endroit : notre île.",
+    texte: "Des livres sur l'île, le créole, le patrimoine et la nature, rangés par thème et par âge. Lisez sur téléphone, tablette ou ordinateur.",
     points: [
       "Tout est écrit ici, à La Réunion.",
       "Rien n'est inventé : les mots et les devinettes sortent de nos livres.",
@@ -26,10 +21,15 @@ const ECRANS: { img: string; sur: string; titre: string; texte: string; points?:
   },
   {
     img: "/visuels/coin-enfants.webp?v=2",
-    sur: "Pour les enfants, et pour vous",
-    titre: "Transmettre en s'amusant",
-    texte: "Un Coin des enfants avec des histoires, des coloriages et le créole en jeu. Une part est offerte chaque jour, sans compte et sans carte bancaire. L'abonnement, lui, fait vivre la maison et permet de publier le livre suivant.",
-    devise: true,
+    sur: "Coin des enfants",
+    titre: "Grandir avec son île",
+    texte: "Des histoires à inventer, le créole en jeu, des coloriages, des puzzles et des fiches pour apprendre le volcan, les animaux ou les objets lontan.",
+  },
+  {
+    img: "/visuels/jeux-famille.webp?v=4",
+    sur: "Chaque jour, chaque mois",
+    titre: "Une bibliothèque qui grandit",
+    texte: "Une sirandane, un mot péi et un quiz offerts chaque jour, sans compte et sans carte bancaire. Et chaque mois de nouveaux livres, un mystère et des leçons de créole. Votre progression vous suit partout, et 5 livres restent lisibles sans connexion.",
   },
 ];
 
@@ -47,7 +47,8 @@ export default function Bienvenue() {
       const vu = revoir ? null : localStorage.getItem("kw-bienvenue");
       const visites = Number(localStorage.getItem("kw-visites") || 0) + 1;
       localStorage.setItem("kw-visites", String(visites));
-      if (!vu) setEtape(0);
+      // Pas au premier lancement : AccueilProjet parle déjà, on ne superpose pas.
+      if (!vu && (revoir || visites >= 2)) setEtape(0);
       const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
       const refuse = localStorage.getItem("kw-installer-non");
       if (vu && !standalone && !refuse && visites >= 2) setInstaller(true);
@@ -77,7 +78,6 @@ export default function Bienvenue() {
               {e.points.map((x) => <li key={x}><Ico n="coche" t={17} /> <span>{x}</span></li>)}
             </ul>
           )}
-          {e.devise && <p className="bienvenue-devise">« Préserver aujourd'hui ce que nous voulons transmettre demain. »</p>}
           <div className="bienvenue-points">{ECRANS.map((_, k) => <i key={k} className={k === etape ? "on" : ""} />)}</div>
           <div className="bienvenue-actions">
             <button className="app-lien" onClick={finir}>Passer</button>
