@@ -512,7 +512,7 @@
 
   /* ?maitre=1 : le Maître se met au travail seul avec le moteur du jeu en cours (comme ?iakwfx=1) */
   (function () {
-    var voulu = /[?&]maitre=1/.test(global.location && global.location.search || '') || essaye(function () { return global.localStorage.getItem('kwfx-maitre') === '1'; }, false);
+    var voulu = /[?&](maitre|oeuvre)=1/.test(global.location && global.location.search || '') || essaye(function () { return global.localStorage.getItem('kwfx-maitre') === '1' || global.localStorage.getItem('kwfx-oeuvre') === '1'; }, false);   /* le Maître d'œuvre a besoin du Maître */
     if (!voulu) return;
     var ia = global.kwiakwfx || (KwFX._derniere && KwFX._derniere._iakwfx);
     if (!ia) { ia = IA.creer(null, {}); if (KwFX._derniere) KwFX._derniere._iakwfx = ia; global.kwiakwfx = ia; }

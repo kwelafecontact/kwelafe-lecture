@@ -2,6 +2,8 @@
 
 > **v2.0 « Maître de jeu »** (1er déc. 2026) : en plus du Gardien AAA ci-dessous, iakwfx regarde jouer, mesure le plaisir de jeu et **ajoute ou retire des choses** avec KwFX. Voir la section « Le Maître de jeu » plus bas.
 >
+> **v5.0 « Maître d'œuvre »** (2 déc. 2026) : l'agent qui mène un jeu **de l'idée à la livraison** : veille mondiale des mécaniques, plan de **100 niveaux au minimum**, catalogue de **plus de 100 expériences**, équilibrage par simulation, cahier des charges « Premium » noté, porte de livraison. Voir la section « Le Maître d'œuvre » tout en bas.
+>
 > **v4.0 « Atelier »** (2 déc. 2026) : iakwfx a appris à produire des **objets 3D plus détaillés** : il mesure la richesse d'un objet, l'enrichit sans l'alourdir, en fabrique de nouveaux par le code et s'entraîne pour trouver les bons réglages. Voir la section « L'Atelier » tout en bas.
 >
 > **v3.0 « Mécaniques »** (1er déc. 2026) : le Maître a appris, sur le net, les mécaniques qui font revenir les joueurs ailleurs. Il analyse chaque jeu, repère ce qui manque et **ajoute de vraies mécaniques** (défi de la partie, étoiles, série visible, record à rattraper, maîtrise et médailles péi, partage). Voir la section « Les mécaniques » tout en bas.
@@ -343,3 +345,91 @@ Dans Fèrm Péi, `atelier-sprites.js` photographie ces objets une fois au démar
 
 #### Rendu réaliste (v4.2)
 Les feuilles ont cinq colonnes de sommets (creux et ondulation), des nervures (texture en trois motifs : penné, parallèle, presque perpendiculaire), une teinte propre à chacune ; les arbres ont des centaines de feuilles sur une masse sombre, le cocotier de vraies palmes à folioles, les troncs un écorçage et un évasement. L'éclairage est celui d'un jour de soleil : soleil chaud avec ombres portées sur l'objet lui-même, ciel qui rebondit, lumière de remplissage, tons ACES. Plus de contour dessiné. Sur petit appareil, les images sont 25 % plus petites.
+
+
+---
+
+# Le Maître d'œuvre (iakwfx v5.0)
+
+Le Gardien juge, le Maître règle le plaisir, les Mécaniques ajoutent, l'Atelier fabrique. Le **Maître d'œuvre** est le chef de projet qui les coordonne et qui mène un jeu **du premier jour à la livraison**.
+Priorité numéro 1 : un jeu **irrésistible et sain** (jamais d'achat caché, de minuteur qui culpabilise, de pression, de voix). Fichier : `public/jeux-3d/commun/kwelafe-fx-iakwfx-oeuvre.js` (marche aussi seul, sous `KwFX.oeuvre`).
+
+## Utilisation
+
+```js
+const o = fx.iakwfx({ jeu: 'mon-jeu' }).oeuvre({ def: { signature: 'une phrase', theme: 'village', public: 'tous' } });
+o.chaine.tout();      // exécute toutes les étapes possibles ; celles qui attendent le jeu ouvert restent « à confirmer »
+o.texte();            // rapport complet ; o.cahier() : le cahier noté ; o.rapport() : tout en données
+await o.mesurer();    // fait passer le Gardien sur le jeu ouvert (images par seconde, stabilité, ergonomie, letchis)
+const p = await o.porte();   // « prêt à sortir ? » : p.ok, p.raisons, p.notesDeVersion, p.ameliorations
+o.fiche({ niveauxCrees: 100, experiencesCreees: 120, integreKwFX: true, voix: false });   // la fiche de production que l'agent tient à jour
+o.confirmer('mixage', 9, 'écouté sur l\'iPad');   // une ligne qu'on ne peut juger qu'à l'œil ou à l'oreille ; une preuve est obligatoire
+```
+**Sans toucher au jeu** : ouvrir n'importe quel jeu avec `?oeuvre=1` (ou `localStorage.setItem('kwfx-oeuvre','1')`). Le moteur charge le Gardien, le Maître, les Mécaniques puis le Maître d'œuvre ; `window.kwoeuvre` est prêt et le bouton rond « IA » propose « Maître d'œuvre ».
+Sans ce réglage rien n'est chargé : **les jeux publiés ne changent pas**. Sans iakwfx : `KwFX.oeuvre.creer({ jeu, def })` (par exemple dans Node).
+
+## Les 14 étapes
+
+| Étape | Ce qui se fait tout seul | Ce qui reste à confirmer |
+|---|---|---|
+| 1 Brief | vérifie signature, thème, public | la signature elle-même (une phrase) |
+| 2 Veille mondiale | choisit 12 mécaniques parmi la bibliothèque (36 entrées, jeux nommés), de plusieurs familles, en évitant celles du jeu | compléter par une recherche sur le net : `veille.apprendre()` |
+| 3 Cahier des charges | génère et note 34 lignes | |
+| 4 Game design | plan de 100 niveaux et catalogue de plus de 200 expériences | les niveaux réellement créés (`niveauxCrees`) |
+| 5 Direction artistique | palette du logo, décors des 10 chapitres | |
+| 6 Production par KwFX | | `integreKwFX` : le jeu doit être monté sur KwFX |
+| 7 Effets | paliers d'intensité, 12 moments wahou | |
+| 8 Son | plan sonore (5 couches, mixage), liste des sons à produire avec ElevenLabs, aucune voix | le mixage à l'oreille |
+| 9 Équilibrage | difficulté recalée par simulation, durée de vie estimée | |
+| 10 à 12 Stabilité, ergonomie, gendarme | rien : **mesurés par le Gardien dans le jeu ouvert** (`o.mesurer()`) | la porte AAA doit être ouverte |
+| 13 Playtest simulé | cinq joueurs types (débutant, normal, pressé, enfant, expert) | le vrai plaisir, mesuré par le Maître |
+| 14 Livraison | `o.livraison()` ouvre ou ferme la porte et donne les notes de version | |
+
+Une étape qui a besoin du jeu ouvert n'est **jamais inventée** : elle reste « à confirmer ».
+
+## Le plan des niveaux (100 au minimum)
+
+`KwFX.oeuvre.planNiveaux({ total, graine, minutesParNiveau })` : dix chapitres de dix niveaux, chacun dans un lieu de l'île (lagon, Saint-Denis, canne, Cilaos, Salazie, Mafate, volcan, plaines, marché, fêtes et cyclone), plus une extension prévue (chapitres de saison).
+Une demande de moins de 100 niveaux est portée à 100. Règles vérifiées par `validerPlan` : une nouveauté tous les 3 niveaux, un boss tous les 10, une respiration après chaque boss, jamais deux niveaux de suite avec la même nouveauté et le même objectif,
+jamais plus de 3 retours de la même nouveauté (avec une intensité qui monte). Même graine, même plan.
+
+## Le catalogue des expériences (plus de 100)
+
+Une expérience se distingue par sa règle, son décor, son défi, son émotion ou sa surprise. Le catalogue (`o.experiences()`) réunit les niveaux, 80 clins d'œil réunionnais (noms propres réels, une fiche vraie chacun), 12 moments wahou, 10 moments qui touchent, 6 mini-jeux, 12 événements de saison et 5 modes.
+Il refuse les doublons et toute expérience répétée plus de 3 fois à l'identique. Les clins d'œil sont à **vérifier** avant publication, comme tout fait culturel du jeu.
+
+## La simulation d'équilibrage
+
+`equilibrer` recale la difficulté de chaque niveau pour viser un taux de réussite au premier essai : environ 80 % au début, 58 % à la fin, 45 % puis 32 % pour les boss, 93 % pour les niveaux de détente.
+`simuler` fait jouer 300 parties à cinq profils (hasard fixé : résultat identique à chaque fois) et rend : niveau atteint, part qui termine, heures, niveau où l'on abandonne le plus, niveaux presque impossibles ou trop faciles, courbe début/fin.
+**Durée de vie** : l'histoire ne fait qu'un tiers du total ; le reste vient des étoiles, de l'album, des secrets, du défi du jour, du second mode, du mode sans fin et des saisons. Le total est un **modèle** (minutes par niveau et part de joueurs ambitieux supposées) : à recaler sur de vraies parties.
+
+## Le cahier des charges « Premium »
+
+34 lignes, 9 sections (Addictif et Durée de vie comptent double ou triple). Chaque ligne est **mesurée** (Gardien, Maître, plan, simulation), **déclarée** dans la fiche du jeu, ou **confirmée** avec preuve. Une ligne qu'on ne peut pas mesurer reste « à confirmer » et bloque la livraison.
+**Seuil de livraison** : moyenne de 9 / 10, aucune ligne sous 8, aucune ligne bloquante en échec (pression, letchi, stabilité, porte AAA, voix). La porte demande en plus : Gardien AAA, plaisir de jeu d'au moins 80, 100 niveaux, plus de 100 expériences.
+Ce qui n'est que **prévu dans le plan** (variété, récompenses, clins d'œil, heures…) plafonne à 7 tant que `niveauxCrees` et `experiencesCreees` n'atteignent pas le plan : un plan n'est pas un jeu.
+
+## La veille et l'originalité
+
+`KwFX.oeuvre.bibliotheque()` : 36 mécaniques avec le jeu où on les a vues, pourquoi elles marchent, leur adaptation à La Réunion et la part des jeux Kwélafé qui les ont déjà. `KwFX.oeuvre.eviter` : les pratiques à ne jamais reprendre.
+`o.originalite()` compare les mécaniques choisies à celles de chaque jeu de référence : refus si plus de la moitié se retrouve dans un seul jeu. Pour enseigner une mécanique de plus (gardée sur l'appareil) :
+`KwFX.oeuvre.veille.apprendre({ id, nom, vuChez, pourquoi, adaptation, gain, famille, jeux: [...] })`.
+La base est écrite à partir de jeux et d'analyses publiés ; l'agent qui construit un jeu la complète par une recherche sur le net et la fait entrer avec `apprendre`.
+
+## Le banc de test
+
+```
+node outils/tester-oeuvre.mjs                       # 47 vérifications dans Node : plan, expériences, simulation, veille, cahier, porte
+node outils/tester-oeuvre.mjs --jeu zardin-pei      # et le rapport complet d'un jeu du catalogue
+node outils/tester-jeux.mjs koup-koup --oeuvre --duree 25   # dans un vrai Chrome : le joueur automatique joue, puis le Maître d'œuvre note le jeu avec les vraies mesures
+```
+
+## Limites connues
+
+- Il **ne construit pas le jeu à la place du développeur** : il planifie, mesure, note et ferme la porte. Les niveaux et les expériences doivent être réellement créés dans le jeu puis déclarés (`niveauxCrees`, `experiencesCreees`).
+- Le plaisir de jeu, les images par seconde et l'ergonomie viennent du Gardien et du Maître dans le jeu ouvert ; un joueur automatique dans un Chrome sans carte graphique donne des notes basses : seul un vrai joueur sur iPad tranche.
+- La simulation est un modèle (courbe de réussite logistique, apprentissage du joueur) : elle repère les murs de difficulté et la durée, pas le plaisir.
+- Les graphies créoles ne sont pas contrôlées par le module : `creoleVerifie` se confirme après vérification avec l'Académie de La Réunion et Lofis la lang kréol.
+- `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : `?oeuvre=1` n'y fonctionne qu'après y avoir copié le bloc v5.2 du chargeur.
+

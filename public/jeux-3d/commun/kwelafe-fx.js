@@ -7884,6 +7884,8 @@
       if (!global.document || !global.location) return;
       var maitre = /[?&]maitre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-maitre') === '1';   /* v5.0 : le Maître de jeu (iakwfx v2) */
       var atelier = /[?&]atelier=1/.test(global.location.search) || global.localStorage.getItem('kwfx-atelier') === '1';   /* v5.1 : l'Atelier (iakwfx v4, objets 3D détaillés) */
+      var oeuvre = /[?&]oeuvre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-oeuvre') === '1';   /* v5.2 : le Maître d'œuvre (iakwfx v5, de l'idée à la livraison) : il charge aussi le Gardien et le Maître */
+      if (oeuvre) maitre = true;
       var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1' || maitre || atelier;
       if (!voulu || global.KwFX.iakwfx) return;
       var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
@@ -7892,7 +7894,8 @@
         var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
         s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
       }
-      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js', function () { charger('kwelafe-fx-iakwfx-atelier-flore.js'); }); }); }
+      function lOeuvre() { if (oeuvre) charger('kwelafe-fx-iakwfx-oeuvre.js', function () { try { if (global.KwFX.iakwfx && global.KwFX._derniere && global.KwFX._derniere.iakwfx) global.kwoeuvre = global.KwFX._derniere.iakwfx().oeuvre({}); else if (global.kwiakwfx) global.kwoeuvre = global.kwiakwfx.oeuvre({}); } catch (e) { /* jamais bloquant */ } }); }
+      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js', function () { charger('kwelafe-fx-iakwfx-atelier-flore.js', lOeuvre); }); }); else lOeuvre(); }
       charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', leAtelier); }); else leAtelier(); }); });
     } catch (e) { /* jamais bloquant */ }
   })();
