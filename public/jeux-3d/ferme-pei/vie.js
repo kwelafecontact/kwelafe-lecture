@@ -5,6 +5,9 @@
 // Des événements bloquent la vie du village (arbre tombé, roue cassée) : seul le joueur peut les lever.
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
+import { FAITS } from './patrimoine.js';
+import { creerAme, majAme, dominante, souvenir, climat, PAROLES_EMO } from './ame.js';
+import { EGLISE, MOSQUEE, TEMPLE, BOUTIQUE, dessinerEglise, dessinerMosquee, dessinerTemple, dessinerBoutique, dessinerVouve, dessinerFumoir, dessinerBarque, BARQUES } from './lieux.js';
 
 export const METIERS = [   // un ou plusieurs métiers par villageois
   { m: ['cafe', 'soins'], nom: 'cueille le café et soigne les bêtes' },
@@ -22,11 +25,16 @@ const ACT = {
   canne: { ic: '🪓', txt: 'Je coupe la canne', d: 13 }, cafe: { ic: '☕', txt: 'Je cueille le café', d: 14 },
   girofle: { ic: '🌿', txt: 'Je cueille le girofle', d: 14 }, bois: { ic: '🪓', txt: 'Je coupe du bois', d: 14 },
   geranium: { ic: '🌸', txt: 'Je coupe le géranium', d: 14 },
+  mais: { ic: '🌽', txt: 'Je cueille le maïs', d: 13 }, patate: { ic: '🍠', txt: 'J’arrache les patates douces', d: 13 }, chouchou: { ic: '🥒', txt: 'Je cueille les chouchous', d: 13 },
+  fumer: { ic: '🍖', txt: 'Je fume le boucané', d: 18 }, vouve: { ic: '🪝', txt: 'Je pose ma vouve', d: 14 }, releve: { ic: '🐟', txt: 'Je relève ma vouve', d: 12 },
   jardin: { ic: '🌺', txt: 'J’arrose mes fleurs', d: 6 },
   gep: { ic: '🐝', txt: 'Rod lo gèp : je cherche un nid de guêpes', d: 16 }, tangue: { ic: '🐕', txt: 'Je chasse le tangue avec mon chien', d: 18 }, peche: { ic: '🎣', txt: 'Je pêche', d: 18 }, soins: { ic: '🌾', txt: 'Je soigne les bêtes', d: 12 }, marche: { ic: '🧺', txt: 'Je vends au marché', d: 18 },
 };
 // chasse aux guêpes (rod lo gèp), chasse au tangue avec un chien, pêche : étapes par fraction du temps de l'activité
 const ETAPES = {
+  fumer: [[0, 'Je sale et j’épice la viande'], [0.34, 'J’allume le feu de bois sous le fumoir'], [0.7, 'La viande boucane dans la fumée']],
+  vouve: [[0, 'Je choisis le canal de la rivière'], [0.4, 'Je plante les piquets'], [0.75, 'Je tends le filet de la vouve']],
+  releve: [[0, 'Je vais voir ma vouve'], [0.4, 'Je soulève la nasse'], [0.75, 'Des bichiques ! Je les verse dans le panier']],
   gep: [[0, 'Je repère le nid de guêpes'], [0.34, 'J’enfume le nid : les guêpes s’éloignent'], [0.7, 'Je prélève le nid et ses larves']],
   tangue: [[0, 'Mon chien cherche la piste'], [0.4, 'Le chien aboie : un tangue !'], [0.72, 'Je prends le tangue à la main']],
   peche: [[0, 'Je lance la ligne'], [0.3, 'J’attends que ça morde'], [0.75, 'Ça mord ! Je remonte le poisson']],
@@ -35,8 +43,26 @@ const ETAPES = {
 const FLEURS = ['anthurium', 'hibiscus', 'bougainvillier', 'rose', 'geranium', 'orchidee', 'aloe', 'basilic'];
 const NOM_FLEUR = { anthurium: 'anthurium', hibiscus: 'hibiscus', bougainvillier: 'bougainvillier', rose: 'rose ancienne', geranium: 'géranium rosat', orchidee: 'orchidée', aloe: 'aloe vera', basilic: 'basilic' };
 const JARDINIERS = [0, 2, 5, 7, 10, 11, 12, 13];
-const PRIX = { canne: 3, cafe: 9, girofle: 12, geranium: 14 };
-const PRODUIT = ['canne', 'cafe', 'girofle', 'geranium'], NOM_P = { canne: 'canne', cafe: 'café', girofle: 'girofle', geranium: 'géranium' };
+// semaine : le jour 1 est un lundi ; samedi = jour % 7 === 6 ; marché de fruits et légumes les mardi, jeudi et samedi (6 h à 13 h)
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const jsem = s => s.jour % 7;
+const marcheOuvert = s => [2, 4, 6].includes(jsem(s)) && s.h >= 6 && s.h < 13;
+const boutiqueOuverte = s => s.h >= 7 && s.h < 18 && !(jsem(s) === 0 && s.h >= 12);
+export const CHAMPS_VIVRIERS = [{ c: 'mais', x0: 1900, y0: 840, x1: 2100, y1: 990 }, { c: 'patate', x0: 2020, y0: 2000, x1: 2220, y1: 2150 }, { c: 'chouchou', x0: 260, y0: 1640, x1: 460, y1: 1790 }, { c: 'mais', x0: 2140, y0: 1800, x1: 2340, y1: 1950 }];
+// la boutique chinoise : économie locale (prix qui bougent selon le stock), monnaie du jeu = ☆
+const PANTRY = ['luil', 'farine', 'ris', 'sik'], NOM_PAN = { luil: 'huile', farine: 'farine', ris: 'riz', sik: 'sucre' }, DON_PAN = { luil: 'in boutèy luil', farine: 'in sak farine', ris: 'in sak ri', sik: 'in ti sak sik' };
+const PRIX_BASE = { luil: 8, farine: 5, ris: 6, sik: 4 };
+const FUMOIRS = [0, 3, 5];
+// vraies recettes réunionnaises, étape par étape
+const RECETTES = [
+  { nom: 'carry poulet', e: ['Je coupe l’oignon, l’ail et le gingembre', 'Je fais dorer le poulet avec l’oignon', 'Le carry mijote avec le thym et le safran péi', 'Carry poulet, riz et rougail tomate : à table !'] },
+  { nom: 'carry cochon', e: ['Je coupe le cochon en morceaux', 'Je fais revenir l’oignon, l’ail et le gingembre', 'Le carry cochon mijote doucement avec le thym', 'Carry cochon, riz et grains : à table !'] },
+  { nom: 'rougail saucisse', e: ['Je fais griller les saucisses sur le feu de bois', 'Je fais revenir l’oignon et les tomates', 'Je mélange avec le gingembre et le piment', 'Rougail saucisse et riz blanc : à table !'] },
+  { nom: 'carry boucané', e: ['Je fais bouillir le boucané pour le dessaler', 'Je fais revenir l’oignon, la tomate et le thym', 'Le boucané mijote dans le carry', 'Carry boucané, riz et brèdes : à table !'] },
+];
+const PRIX_NEW = { mais: 3, patate: 4, chouchou: 3, boucane: 11 };
+const PRIX = { canne: 3, cafe: 9, girofle: 12, geranium: 14, ...PRIX_NEW };
+const PRODUIT = ['canne', 'cafe', 'girofle', 'geranium', 'mais', 'patate', 'chouchou', 'boucane'], NOM_P = { canne: 'canne', cafe: 'café', girofle: 'girofle', geranium: 'géranium', mais: 'maïs', patate: 'patate douce', chouchou: 'chouchou', boucane: 'boucané' };
 const CULT = { canne: 'kann', girofle: 'jirof' };
 export const MARCHE = { x: 960, y: 452 }, CHAMP = { x: 1534, y: 1556 };
 export const CHAMPS_CANNE = [{ x0: 58, y0: 700, x1: 200, y1: 1800 }, { x0: 70, y0: 2240, x1: 540, y1: 2530 }, { x0: 1560, y0: 1470, x1: 2000, y1: 1630 }, { x0: 1062, y0: 1430, x1: 1190, y1: 1930 }, { x0: 2762, y0: 520, x1: 2990, y1: 840 }, { x0: 712, y0: 2370, x1: 1090, y1: 2540 }];
@@ -61,6 +87,12 @@ const CAUSERIES_PLUIE = [['I tonm lo lapli, pran out parapli !', 'Mèrsi, mi lé
 const AIDES = ['fann du bois', 'arrozé lo zardin', 'répar la barièr', 'porté de l\'o'];
 const fase = (h, jour) => h < 5.5 || h >= 22 ? 'nuit' : h < 7 ? 'reveil' : h < 12 ? 'travail' : h < 13.5 ? 'dej' : h < 17 ? 'travail' : h < 19 ? 'visite' : h < 22 ? (jour % 7 === 6 ? 'fete' : 'soir') : 'nuit';
 const NOM_FASE = { nuit: '🌙 Nuit', reveil: '🐓 Réveil', travail: '⚒ Au travail', dej: '🍲 Déjeuner', visite: '🤝 Visites', soir: '🏠 Soirée', fete: '🎶 Bal du samedi' };
+const evtDuJour = s => { if (V0.forceEvt) return V0.forceEvt; const j = jsem(s); if (j !== 6 && j !== 0) return null; const sem = Math.floor((s.jour + 1) / 7) % 4; return sem === 1 ? 'vacoa' : sem === 2 ? 'chouchou' : null; };
+const V0 = {};
+const EVT = {
+  vacoa: { nom: '🧺 Fèt Vakoa', titre: 'FÈT VAKOA', stand: ['🧺', '👜', '🎩'], tresse: 'Je tresse un panier en vacoa', mange: 'Je goûte le carry saucisse et le palmiste', danse: 'On danse au bal de la fête du vacoa !', ban: '#8a6a2a' },
+  chouchou: { nom: '🥒 Fèt Shoushou', titre: 'FÈT SHOUSHOU', stand: ['🥒', '🥘', '🌿'], tresse: 'Je tresse la paille de chouchou', mange: 'Je mange du gratin de chouchou', danse: 'On danse à la fête du chouchou !', ban: '#3e7a34' },
+};
 const rnd = (a, b) => a + Math.random() * (b - a), choix = l => l[Math.floor(Math.random() * l.length)];
 
 function D_plante(c, q, x, y, t, seed) {
@@ -93,6 +125,10 @@ export function creerVie(A) {
   const epoque = () => { const n = (A.S() || {}).niv || 1; return n < 14 ? 'cafe' : n < 18 ? 'canne' : 'geranium'; };
   const lieu = (cle, p) => {
     const nb = Math.max(1, A.nbParcelles());
+    if (cle === 'mais' || cle === 'patate' || cle === 'chouchou') { const f = choix(CHAMPS_VIVRIERS.filter(q => q.c === cle)); return { x: rnd(f.x0 + 24, f.x1 - 24), y: f.y1 + 22 }; }
+    if (cle === 'fumer') { const i = KAZ_DE[p.id], st = KAZ_STYLES[i % KAZ_STYLES.length]; return { x: KAZ_X[i] - st.W / 2 - 40 + 26, y: KAZ_Y + 12, fum: i }; }
+    if (cle === 'vouve') { const l = rivages(); if (l.length) { const q = choix(l); return { x: q.x, y: q.y }; } cle = 'bois'; }
+    if (cle === 'releve') { const q = sim().vouves.find(v => v.pret); if (q) return { x: q.x - 36, y: q.y, vv: q }; cle = 'bois'; }
     if (cle === 'peche') { const l = rivages(); if (l.length) { const q = choix(l); return { x: q.x, y: q.y }; } cle = 'bois'; }
     if (cle === 'tangue') { const q = A.posArbre((p.id * 5 + Math.floor(Math.random() * 6)) % 8); return { x: q.x - 60, y: q.y + 30 }; }
     if (cle === 'gep') { const q = A.posArbre((p.id * 2 + 1 + Math.floor(Math.random() * 5)) % 8); return { x: q.x + 30, y: q.y + 24, nid: { x: q.x, y: q.y - 70 } }; }
@@ -106,21 +142,46 @@ export function creerVie(A) {
   };
   let rivage = null;
   const rivages = () => { if (rivage) return rivage; rivage = []; try { for (let y = 520; y < 2400; y += 60) for (let x = 3560; x > 1500; x -= 20) if (!A.dansMer(x, y)) { if (x < 3540) rivage.push({ x: x - 14, y }); break; } } catch (e) { /* pas de mer */ } return rivage; };
+  const eco = () => { const sm = sim(); if (!sm.eco) sm.eco = { prix: { ...PRIX_BASE }, stock: { luil: 12, farine: 14, ris: 16, sik: 12 }, caisse: 0, jour: -1 };
+    if (!sm.garde) { sm.garde = KAZ_X.map((_, i) => ({ luil: 1 + (i % 3), farine: (i + 1) % 3 + 1, ris: 2 + (i % 2), sik: 1 + (i % 2) })); sm.bourse = KAZ_X.map(() => 25); }
+    if (!sm.vouves) sm.vouves = [];
+    if (sm.eco.jour !== sm.jour) { sm.eco.jour = sm.jour; for (const k of PANTRY) { const st = sm.eco.stock[k]; if (st < 8) sm.eco.stock[k] += 8; const rar = st < 5 ? 1.3 : st > 14 ? 0.85 : 1; sm.eco.prix[k] = Math.max(2, Math.round(PRIX_BASE[k] * rar * (0.9 + Math.random() * 0.25))); } }
+    return sm.eco; };
+  V.eco = eco;
+  const savoir = cle => { const f = FAITS[cle]; if (!f) return; V.vus = V.vus || {}; const n = performance.now(); if (V.vus[cle] && n - V.vus[cle] < 240000) return; if (V.dernierSavoir && n - V.dernierSavoir < 20000) return; V.vus[cle] = n; V.dernierSavoir = n; A.toast('📜 ' + f.titre + ' : ' + f.texte, 7000); };
+  V.savoir = savoir;
+  const vAme = p => p.ame ? (1 + p.ame.emo.peur * 0.55) * (1 - p.ame.emo.fatigue * 0.22) * (p.ame.emo.joie > 0.8 ? 1.06 : 1) : 1;
   const mood = (p, d) => { p.humeur = Math.max(0, Math.min(1, (p.humeur ?? 0.6) + d)); };
   const casse = () => { const S = A.S(), sm = sim(); return sm ? (sm.casse = sm.casse || {}) : {}; };
   const home = p => { const c = casse(); let i = KAZ_DE[p.id]; for (let k = 0; k < KAZ_X.length && c[i] != null; k++) i = (i + 1) % KAZ_X.length; return i; };   // une kaz cassée : on dort chez un voisin
+  V.ameDe = id => { const p = A.passants().find(q => q.id === id); return p && p.ame ? { ...p.ame, dom: dominante(p.ame) } : null; };
+  V.climat = () => V.climatNow || climat(V.ames || []);
   V.casser = (i, n) => { const c = casse(); c[i] = 0; A.toast('🌀 Le cyclone a cassé une kaz !', 2600); };
   const feuPos = i => { const st = KAZ_STYLES[i % KAZ_STYLES.length]; return { x: KAZ_X[i] - st.W / 2 - 20, y: KAZ_Y + 16 }; };
   const choisir0 = (p, fo) => {
     const s = sim(), f = fo || fase(s.h, s.jour), mt = METIERS[p.id % METIERS.length], base = { fase: f, t: 0 };
     const maison = { x: p.abri, y: p.y0 + 14 }, iK = home(p);
     if (f === 'orage' || f === 'pluie') return { ...base, k: 'abri', ...maison, maison: true, ic: '🌧️', txt: 'Je m’abrite de la pluie', d: 1e9 };
+    { const a = p.ame, e = a && a.emo;
+      if (e && (e.peur > 0.72 || A.cyc())) return { ...base, k: 'abri', ...maison, maison: true, ic: '😨', txt: 'J’ai peur, je reste chez moi', d: 14 };
+      if (e && e.fatigue > 0.85 && (f === 'travail' || f === 'visite') && !p.job) return { ...base, k: 'abri', ...maison, maison: true, ic: '😴', txt: 'Je me repose un peu, je suis fatigué', d: 12 };
+      if (e && f === 'soir' && a.traits.fetard > 0.72 && e.joie > 0.55 && !evtDuJour(sim())) return { ...base, k: 'fete', x: MARCHE.x + rnd(-120, 220), y: MARCHE.y + 120 + rnd(0, 40), ic: '💃', txt: 'Une petite danse sur la place !', danse: true, d: rnd(14, 24) }; }
     if (V.evt && V.evt.type === 'arbre' && (f === 'travail')) { mood(p, -0.08); return { ...base, k: 'attente', ...near(V.evt, p), ic: '⛔', txt: 'La route est bloquée !', d: 1e9 }; }
     if (f === 'nuit') return { ...base, k: 'dormir', ...maison, maison: true, dort: true, ic: '💤', txt: 'Je dors', d: 1e9 };
     if (f === 'reveil') return { ...base, k: 'reveil', x: KAZ_X[iK], y: KAZ_Y + 34, ic: '🐓', txt: 'Bonjour le jour !', d: 1e9 };
+    eco();
+    if ((V.forceFete || (d => d.getMonth() === 11 && d.getDate() === 20)(new Date())) && s.h >= 10 && s.h < 20) { V.savoir('fetkaf'); return { ...base, k: 'fete', x: MARCHE.x + (p.id % 5 - 2) * 46 + rnd(-8, 8), y: MARCHE.y + 120 + Math.floor(p.id / 5) * 34, ic: '🥁', txt: 'Fét kaf : on fête la liberté avec un kabar !', danse: true, d: 1e9 }; }
+    { const ev = evtDuJour(s); if (ev && s.h >= 9.5 && s.h < 22) { V.savoir(ev); const E = EVT[ev], r = Math.random();
+      if (r < 0.28) return { ...base, k: 'fete', x: MARCHE.x - 220 + (p.id % 4) * 150 + rnd(-14, 14), y: MARCHE.y + 176, ic: '🧺', txt: E.tresse, d: rnd(14, 24) };
+      if (r < 0.56) return { ...base, k: 'fete', x: MARCHE.x + rnd(-250, 250), y: MARCHE.y + 196 + rnd(0, 20), ic: '🍽️', txt: E.mange, d: rnd(10, 18) };
+      return { ...base, k: 'fete', x: MARCHE.x + 140 + (p.id % 5) * 34 + rnd(-8, 8), y: MARCHE.y + 138 + Math.floor(p.id / 5) * 30, ic: '💃', txt: E.danse, danse: true, d: rnd(16, 28) }; } }
+    const js = jsem(s), culte = (lieu, ic, txt) => ({ ...base, k: 'culte', x: lieu.x + rnd(-62, 62), y: lieu.y + 52 + rnd(0, 16), ic, txt, d: 9, lieuC: lieu === EGLISE ? 'eglise' : lieu === MOSQUEE ? 'mosquee' : 'temple' });
+    if (js === 0 && s.h >= 7.5 && s.h < 10.5 && p.id % 3 === 0) return culte(EGLISE, '⛪', 'Je vais à la messe du dimanche');
+    if (js === 5 && s.h >= 12 && s.h < 13.5 && p.id % 3 === 1) return culte(MOSQUEE, '🕌', 'Je vais prier à la mosquée');
+    if (js === 5 && s.h >= 17 && s.h < 19 && p.id % 3 === 2) return culte(TEMPLE, '🛕', 'Je vais au temple tamoul');
     if (f === 'dej' || f === 'soir') {
       mood(p, 0.12);
-      if (p.id % 2 === (f === 'dej' ? 0 : 1) && !(V.evt)) { const fp = feuPos(iK); return { ...base, k: 'cuisine', x: fp.x + 16, y: fp.y + 8, ic: '🍲', txt: 'Je fais le cari au feu de bois', feu: iK, d: 1e9 }; }   // cuisine au feu de bois dans le jardin
+      if (p.id % 2 === (f === 'dej' ? 0 : 1) && !(V.evt)) { const fp = feuPos(iK); const rc = RECETTES[(s.jour + p.id) % RECETTES.length]; return { ...base, k: 'cuisine', x: fp.x + 16, y: fp.y + 8, ic: '🍲', txt: 'Je prépare un ' + rc.nom, feu: iK, rc, d: 1e9 }; }   // cuisine au feu de bois dans le jardin
       return { ...base, k: 'repas', ...maison, maison: true, ic: '🍛', txt: f === 'dej' ? 'Je déjeune' : 'Je soupe en famille', d: 1e9 };
     }
     if (f === 'visite') { const ami = passantsAutre(p), ik = KAZ_DE[ami.id]; return { ...base, k: 'visite', x: KAZ_X[ik] + 26, y: KAZ_Y + 46, ic: '🤝', txt: 'Je rends visite à ' + VILLAGEOIS[ami.id].nom.split(' ')[0], d: 1e9, ami: ami.id }; }
@@ -131,15 +192,22 @@ export function creerVie(A) {
     const cs = Object.keys(casse());
     if (cs.length && Math.random() < 0.7) { const j = +choix(cs), st = KAZ_STYLES[j % KAZ_STYLES.length]; return { ...base, k: 'recons', x: KAZ_X[j] + rnd(-st.W / 2, st.W / 2), y: KAZ_Y + 44, ic: '🔨', txt: 'Nous reconstruisons une kaz ensemble', d: 7, kaz: j }; }
     // travail : parfois les courses ou un coup de main aux voisins
-    const r = Math.random();
-    if (r < 0.14 && (s.h >= 8 && s.h < 12 || s.h >= 14 && s.h < 17)) return { ...base, k: 'courses', x: MARCHE.x + rnd(-110, 110), y: MARCHE.y + 40, ic: '🧺', txt: 'Je fais les courses au marché', d: 9 };
+    const r = Math.random(), gard = s.garde[iK], manque = PANTRY.find(k => gard[k] < 1);
+    if (manque && boutiqueOuverte(s) && Math.random() < 0.7) return { ...base, k: 'boutique', x: BOUTIQUE.x + rnd(-40, 40), y: BOUTIQUE.y + 40 + rnd(0, 10), ic: '🛒', txt: 'J’achète ' + NOM_PAN[manque] + ' à la boutik shinoi', d: 8, item: manque };
+    if (r < 0.14 && marcheOuvert(s)) return { ...base, k: 'courses', x: MARCHE.x + rnd(-110, 110), y: MARCHE.y + 40, ic: '🧺', txt: 'Je fais les courses au marché de fruits et légumes', d: 9 };
+    if (r < 0.27) { const don = PANTRY.find(k => gard[k] >= 2), voisin = don && KAZ_X.map((_, j) => j).find(j => j !== iK && PANTRY.some(k => s.garde[j][k] < 1 && gard[k] >= 2)); if (voisin != null) { const k2 = PANTRY.find(k => s.garde[voisin][k] < 1 && gard[k] >= 2), st2 = KAZ_STYLES[voisin % KAZ_STYLES.length]; return { ...base, k: 'aide', x: KAZ_X[voisin] - st2.W / 2 - 4, y: KAZ_Y + 36, ic: '🤲', txt: 'Je porte ' + NOM_PAN[k2] + ' à mon voisin', d: 7, voisin, don: k2 }; } }
     if (r < 0.27) { const j = (iK + 1 + Math.floor(Math.random() * (KAZ_X.length - 1))) % KAZ_X.length, st = KAZ_STYLES[j % KAZ_STYLES.length]; return { ...base, k: 'aide', x: KAZ_X[j] - st.W / 2 - 4, y: KAZ_Y + 36, ic: '🤲', txt: 'J’aide mon voisin à ' + choix(AIDES), d: 10, voisin: j }; }
-    if (r >= 0.27 && r < 0.4 && !A.orage() && (s.h >= 7 && s.h < 17)) { const cle2 = ['gep', 'tangue', 'peche'][(p.id + s.jour) % 3]; const lg = lieu(cle2, p); return { ...base, k: cle2, ...lg, ...ACT[cle2], d: ACT[cle2].d * (1.5 - (p.humeur ?? 0.6)), nid: lg.nid }; }
+    if (r >= 0.4 && r < 0.5 && !A.orage() && s.h >= 6 && s.h < 16) { const pret = s.vouves.some(v => v.pret), cle3 = pret ? 'releve' : (s.vouves.length < 4 && s.h < 11 ? 'vouve' : null); if (cle3) { const lg = lieu(cle3, p); return { ...base, k: cle3, ...lg, ...ACT[cle3], d: ACT[cle3].d * (1.5 - (p.humeur ?? 0.6)) }; } }
+    if (r >= 0.5 && r < 0.62) { const cle4 = ['mais', 'patate', 'chouchou'][(p.id + s.jour) % 3], lg = lieu(cle4, p); return { ...base, k: cle4, ...lg, ...ACT[cle4], d: ACT[cle4].d * (1.5 - (p.humeur ?? 0.6)) }; }
+    if (r >= 0.62 && r < 0.72 && FUMOIRS.includes(iK)) { const lg = lieu('fumer', p); return { ...base, k: 'fumer', ...lg, ...ACT.fumer, d: ACT.fumer.d * (1.5 - (p.humeur ?? 0.6)) }; }
+    if ((V.forceBarque || (r >= 0.27 && r < 0.4)) && !A.orage() && (s.h >= 7 && s.h < 17)) { const cle2 = V.forceBarque ? 'peche' : ['gep', 'tangue', 'peche'][(p.id + s.jour) % 3]; let lg = lieu(cle2, p), bq = null;
+      if (cle2 === 'peche' && (V.forceBarque || Math.random() < 0.65)) { const b = barqueLibre(); if (b) { let ox = b.x + 60; for (let k = 0; k < 14 && !A.dansMer(ox, b.y); k++) ox += 30; ox += 90 + Math.random() * 160; const oy = b.y + (Math.random() - 0.5) * 120; if (A.dansMer(ox, oy)) { lg = { x: ox, y: oy }; bq = b.i; V.savoir('barque'); } } }
+      if (bq != null) return { ...base, k: 'peche', ...lg, ...ACT.peche, txt: 'Je sors en barque pêcher', barque: bq, d: ACT.peche.d * 1.8 }; return { ...base, k: cle2, ...lg, ...ACT[cle2], d: ACT[cle2].d * (1.5 - (p.humeur ?? 0.6)), nid: lg.nid }; }
     let cle = choix(mt.m); const ep = epoque();
     if (ep === 'cafe' && (cle === 'girofle' || (cle === 'canne' && Math.random() < 0.7))) cle = 'cafe';       // 1715 à 1815 : le café domine
     else if (ep === 'canne' && cle === 'cafe' && Math.random() < 0.6) cle = 'canne';
     else if (ep === 'geranium' && (cle === 'girofle' || cle === 'cafe') && Math.random() < 0.6) cle = 'geranium';
-    if (cle === 'marche' && !(s.h >= 8 && s.h < 12 || s.h >= 14 && s.h < 17)) cle = mt.m.find(x => x !== 'marche') || 'soins';
+    if (cle === 'marche' && !marcheOuvert(s)) cle = mt.m.find(x => x !== 'marche') || 'soins';
     if (cle === 'charrette') {
       if (V.cart || s.stock[cargo()] >= 3 && !V.cart) return { ...base, k: 'charrette', x: CHAMP.x - 40, y: CHAMP.y + 40, ic: '🐂', txt: 'La charrette est prête', d: 1e9 };
       cle = 'canne';
@@ -165,27 +233,39 @@ export function creerVie(A) {
   const choisir = (p, fo) => decorer(p, choisir0(p, fo));
   const cargo = () => epoque() === 'cafe' ? 'cafe' : 'canne';
   const near = (e, p) => ({ x: e.x + (p.id % 5 - 2) * 34, y: e.y + 40 + Math.floor(p.id / 5) * 22 });
+  // les barques de pêche : échouées sur la plage, mises à l'eau par les pêcheurs
+  let plageBq = null;
+  const barquesPlage = () => { if (plageBq) return plageBq; const l = rivages(); plageBq = []; if (!l.length) return plageBq; BARQUES.forEach((b, i) => { const q = l[Math.min(l.length - 1, Math.floor((i + 0.5) * l.length / BARQUES.length))]; plageBq.push({ ...b, x: q.x - 40, y: q.y, i }); }); return plageBq; };
+  const barqueLibre = () => { const util = new Set(A.passants().filter(q => q.vie && q.vie.barque != null).map(q => q.vie.barque)); return barquesPlage().find(b => !util.has(b.i)); };
   const passantsAutre = p => { const l = A.passants().filter(q => q !== p); return l[(p.id + 1 + (sim().jour % 4)) % l.length] || p; };
 
   const fin = (p, v) => {      // ce que produit un geste de travail terminé
     const s = sim(), ec = A.ecran(p.x, p.y - 70);
-    if (PRODUIT.includes(v.k)) { s.stock[v.k]++; A.flotte(p.x, p.y - 96, '+1 ' + NOM_P[v.k], '#e8f8c0'); mood(p, 0.03); }
+    savoir({ gep: 'gep', tangue: 'tangue', vouve: 'vouve', releve: 'vouve', boutique: 'boutique', jardin: 'jardin', culte: v.lieuC, cuisine: 'carry', fumer: 'carry', bois: null }[v.k]);
+    if (PRODUIT.includes(v.k)) { s.stock[v.k] = (s.stock[v.k] || 0) + 1; A.flotte(p.x, p.y - 96, '+1 ' + NOM_P[v.k], '#e8f8c0'); mood(p, 0.03); }
     else if (v.k === 'bois') { if (A.place(1)) { A.ajouter('boiseuca', 1); A.flotte(p.x, p.y - 96, '+1 bois', '#f0d8b0'); } }
     else if (v.k === 'soins') { if (v.pen == null) for (const id of ['poulailler', 'etable', 'cabris']) (A.betes()[id] || []).forEach(b => b.heureux = 1); A.flotte(p.x, p.y - 96, '♥', '#ffc0d0'); mood(p, 0.04); }
     else if (v.k === 'marche') vendre(p);
+    else if (v.k === 'boutique') { const e = eco(), pr = e.prix[v.item], iK2 = KAZ_DE[p.id]; if (e.stock[v.item] > 0 && s.bourse[iK2] >= pr) { s.bourse[iK2] -= pr; e.stock[v.item]--; e.caisse += pr; s.garde[iK2][v.item] += 2; A.flotte(p.x, p.y - 96, '-' + pr + ' ☆ ' + NOM_PAN[v.item], '#ffe0b0'); A.son('tink', 0.14, 1.3, 600, 900); mood(p, 0.03); } else A.flotte(p.x, p.y - 96, e.stock[v.item] > 0 ? 'Pu assé d’sou !' : 'Plis d’' + NOM_PAN[v.item] + ' !', '#ffd0d0'); }
+    else if (v.k === 'culte') { mood(p, 0.1); A.flotte(p.x, p.y - 96, v.lieuC === 'eglise' ? '🙏 Amen' : v.lieuC === 'mosquee' ? '🤲 Allahou akbar' : '🪔 Om', '#fff'); }
+    else if (v.k === 'fumer') { s.stock.boucane = (s.stock.boucane || 0) + 1; A.flotte(p.x, p.y - 96, '+1 boucané fumé', '#f0d0b0'); mood(p, 0.05); A.xp(1); }
+    else if (v.k === 'vouve') { s.vouves.push({ x: v.x + 34, y: v.y, t0: s.jour * 24 + s.h, pret: false }); A.flotte(p.x, p.y - 96, '🪝 Vouve posée', '#c0e8ff'); A.xp(1); }
+    else if (v.k === 'releve') { const q = v.vv; if (q && s.vouves.includes(q)) { s.vouves.splice(s.vouves.indexOf(q), 1); s.vendu += 7; A.gagner(7, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+ bichiques de la vouve', '#e0f4ff'); mood(p, 0.06); A.xp(2); } }
     else if (v.k === 'courses') { vendre(p); mood(p, 0.05); A.flotte(p.x, p.y - 96, '🧺 Mèrsi !', '#fff'); }
-    else if (v.k === 'aide') { mood(p, 0.08); const q = A.passants().find(o => KAZ_DE[o.id] === v.voisin); if (q) mood(q, 0.1); A.flotte(p.x, p.y - 96, 'Mèrsi voizin !', '#fff'); A.xp(1); }
+    else if (v.k === 'aide') { mood(p, 0.08); const q = A.passants().find(o => KAZ_DE[o.id] === v.voisin); if (v.don) { s.garde[KAZ_DE[p.id]][v.don] -= 1; s.garde[v.voisin][v.don] += 1; if (q) q.bulle = { txt: 'Mèrsi pou ' + DON_PAN[v.don] + ' !', t: 3.4, d: 0 }; A.flotte(p.x, p.y - 96, 'Tyin, ' + DON_PAN[v.don] + ' pou ou !', '#fff'); } if (q) mood(q, 0.1); A.flotte(p.x, p.y - 96, 'Mèrsi voizin !', '#fff'); A.xp(1); }
     else if (v.k === 'cuisine') { mood(p, 0.1); }
     else if (v.k === 'jardin') { mood(p, 0.08); A.flotte(p.x, p.y - 96, '🌺 Mon jardin est beau !', '#ffd0e0'); A.xp(1); }
     else if (v.k === 'gep') { s.vendu += 6; A.gagner(6, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 nid de guêpes (larves)', '#ffe8a0'); mood(p, 0.06); A.xp(1); }
     else if (v.k === 'tangue') { A.gagner(8, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 tangue', '#e8d0b0'); mood(p, 0.07); A.xp(1); }
+    else if (v.k === 'peche' && v.barque != null) { A.gagner(11, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+2 poissons de la barque', '#c0e8ff'); mood(p, 0.08); A.xp(2); }
     else if (v.k === 'peche') { A.gagner(5, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 poisson', '#c0e8ff'); mood(p, 0.05); A.xp(1); }
     else if (v.k === 'recons') { const c = casse(); if (c[v.kaz] != null) { c[v.kaz] += 0.2; mood(p, 0.04); A.flotte(p.x, p.y - 96, '🔨', '#fff'); A.son('tink', 0.14, 0.8, 300, 500); if (c[v.kaz] >= 1) { delete c[v.kaz]; A.toast('🏠 La kaz est reconstruite, mèrsi tout le monde !', 2600); A.xp(4); A.gagner(12, A.ecran(KAZ_X[v.kaz], KAZ_Y - 40)); } } }
     A.son('tink', 0.12, 1.1 + Math.random() * 0.5, 500, 700); void ec;
   };
   const vendre = p => {
-    const s = sim(), k = ['geranium', 'girofle', 'cafe', 'canne'].find(c => s.stock[c] >= (c === 'canne' && epoque() !== 'cafe' ? 6 : c === 'canne' ? 4 : 1)); if (!k) return;
-    s.stock[k]--; const gain = PRIX[k]; s.vendu += gain; A.gagner(gain, A.ecran(MARCHE.x, MARCHE.y - 40));
+    const s = sim(), ouv = marcheOuvert(s), liste = ouv ? ['boucane', 'chouchou', 'patate', 'mais', 'geranium', 'girofle', 'cafe', 'canne'] : ['geranium', 'girofle', 'cafe'];
+    const k = liste.find(c => (s.stock[c] || 0) >= (c === 'canne' && epoque() !== 'cafe' ? 6 : c === 'canne' ? 4 : 1)); if (!k) return;
+    s.stock[k]--; const gain = PRIX[k]; s.vendu += gain; eco(); s.bourse[KAZ_DE[p.id]] += Math.round(gain * 0.6); A.gagner(gain, A.ecran(MARCHE.x, MARCHE.y - 40));
     A.flotte(MARCHE.x, MARCHE.y - 70, '+' + gain + ' ☆ ' + NOM_P[k], '#fff2b0');
   };
 
@@ -197,7 +277,7 @@ export function creerVie(A) {
     let v = p.vie; const f = fase(s.h, s.jour);
     if (!v || v.fini || v.fase !== f || (V.evt && V.evt.type === 'arbre' && v.k !== 'attente' && v.k !== 'dormir' && f === 'travail')) { if (v && v.dort && f !== 'nuit') p.dort = false; v = p.vie = choisir(p); }
     if (v.k === 'charrette' && V.cart) { const c = V.cart; v.x = c.x - 52 * c.dir; v.y = c.y + 14; }
-    const dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy), vit = (v.k === 'charrette' && V.cart ? 60 : 92);
+    const dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy), vit = (v.k === 'charrette' && V.cart ? 60 : 92) * vAme(p);
     if (d > 6) { const pas = Math.min(d, vit * dt); p.x += dx / d * pas; p.y += dy / d * pas; if (Math.abs(dx) > 2) p.dir = Math.sign(dx); p.ph += dt * 9; p.pause = 0; p.agit = false; p.danse = false; return true; }
     p.pause = 1; if (v.k === 'visite' && !v.salue) { v.salue = true; mood(p, 0.1); A.flotte(p.x, p.y - 96, choix(['Bonjour !', 'Ça va ?', 'Un ti café ?', 'Mi arrive !']), '#fff'); }
     v.t += dt; p.agit = v.k !== 'dormir' && v.k !== 'repas' && v.k !== 'reveil' && v.k !== 'attente' && v.k !== 'charrette'; p.danse = !!v.danse;
@@ -219,7 +299,7 @@ export function creerVie(A) {
     if (v.k === 'charrette' && V.cart) { const c = V.cart; v.x = c.x - 52 * c.dir; v.y = c.y + 14; }
     let cur = null, tx = v.x, ty = v.y; if (v.pts && v.i < v.pts.length) { cur = v.pts[v.i]; tx = cur.x; ty = cur.y; }
     v.ouvre = cur && cur.ouvre || null;
-    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), boue = (A.S().boue || 0), vit = (v.k === 'charrette' && V.cart ? 60 : 92) * (1 - 0.18 * boue) * (pluie && !p.para ? 1.25 : 1);
+    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), boue = (A.S().boue || 0), vit = (v.k === 'charrette' && V.cart ? 60 : 92) * vAme(p) * (1 - 0.18 * boue) * (pluie && !p.para ? 1.25 : 1);
     if (cur && p.dedans) p.dedans = false;
     if (d > 6) { const pas = Math.min(d, vit * dt); p.x += dx / d * pas; p.y += dy / d * pas; if (Math.abs(dx) > 2) p.dir = Math.sign(dx); p.ph += dt * 9; p.pause = 0; p.agit = false; p.danse = false; return true; }
     if (cur) { if (cur.plante) V.arroser(cur.plante[0], cur.plante[1], p); v.i++; return true; }
@@ -230,7 +310,8 @@ export function creerVie(A) {
     if (ETAPES[v.k]) { const fr = v.t / v.d; let e = ETAPES[v.k][0][1]; for (const [a, tx2] of ETAPES[v.k]) if (fr >= a) e = tx2; v.txt = e; v.etape = ETAPES[v.k].filter(q => fr >= q[0]).length - 1; p.agit = v.k !== 'tangue' || v.etape === 2;
       if (v.k === 'tangue') { const dg = v.dog = v.dog || { x: p.x - 30, y: p.y + 6, dir: 1, ph: 0, tx: p.x, ty: p.y }; dg.ph += dt * 11; const tx3 = v.etape === 0 ? p.x + Math.sin(v.t * 1.3) * 110 : p.x + p.dir * 44, ty3 = v.etape === 0 ? p.y + 10 + Math.cos(v.t * 2.1) * 22 : p.y + 6; const dx3 = tx3 - dg.x, dy3 = ty3 - dg.y, d3 = Math.hypot(dx3, dy3); if (d3 > 3) { dg.x += dx3 / d3 * 78 * dt; dg.y += dy3 / d3 * 78 * dt; dg.dir = Math.sign(dx3) || dg.dir; } if (v.etape === 1 && Math.sin(v.t * 14) > 0.3) v.aboie = true; else v.aboie = false; }
       if (v.k === 'peche') p.agit = false; }
-    if (v.k === 'cuisine') { v.t = Math.min(v.t, 1e8); p.agit = true; const kz = V.kz[v.feu]; if (kz) kz.feu = 2; if (v.fase === 'dej' || v.fase === 'soir') { v.mange = v.mange || 0; v.mange += dt; if (v.mange > 18) { v.k = 'repas'; p.agit = false; v.ic = '🍛'; v.txt = 'Je mange le cari'; } } }
+    if (v.k === 'cuisine') { v.t = Math.min(v.t, 1e8); p.agit = true; const kz = V.kz[v.feu]; if (kz) kz.feu = 2; if (v.fase === 'dej' || v.fase === 'soir') { v.mange = v.mange || 0; v.mange += dt; if (v.rc) v.txt = v.rc.nom[0].toUpperCase() + v.rc.nom.slice(1) + ' : ' + v.rc.e[Math.min(3, Math.floor(v.mange / 4.6))]; if (v.mange > 18) { v.k = 'repas'; p.agit = false; v.ic = '🍛'; v.txt = 'Je mange le ' + (v.rc ? v.rc.nom : 'cari'); const g = sim().garde[KAZ_DE[p.id]]; g.luil = Math.max(0, g.luil - 0.5); g.ris = Math.max(0, g.ris - 0.5); g.farine = Math.max(0, g.farine - 0.2); g.sik = Math.max(0, g.sik - 0.2); } } }
+    if (v.k === 'fumer' && v.fum != null && V.kz[v.fum]) V.kz[v.fum].fumeT = 2;
     if (v.pen != null && !v.sorti && V.kz[v.pen]) { v.gather = (v.gather || 0) - dt; if (v.gather <= 0) { v.gather = 1.1; const kz = V.kz[v.pen], g = kazGeom(v.pen); for (const a of kz.animaux) if (a.pen) { a.tx = Math.max(KAZ_X[v.pen] + g.px0 + 6, Math.min(KAZ_X[v.pen] + g.px1 - 6, p.x + rnd(-16, 16))); a.ty = Math.max(KAZ_Y + g.py0 + 4, Math.min(KAZ_Y + g.py1 - 3, p.y + rnd(-2, 10))); } } }
     if (v.out) {
       if (!v.sorti) { if (v.t >= v.d) { v.sorti = true; v.pts = v.out; v.i = 0; v.t = 0; fin(p, v); } return true; }
@@ -314,7 +395,7 @@ export function creerVie(A) {
         const v = { type: nuitV ? 'voleur' : 'chien', kaz: i, x: gauche ? -40 : 3640, y: KAZ_Y + 62, dir: gauche ? 1 : -1, ph: 0, st: 'entre', tx: px, ty: py, taps: 0, need: nuitV ? 3 : 1, loot: null, sortie: gauche ? -60 : 3660, secousse: 0 };
         if (nuitV && Math.random() < 0.45) { const k = ['canne', 'cafe', 'girofle', 'geranium'].find(c2 => s.stock[c2] > 0); const objets = ['une bêche', 'une lanterne', 'une marmite', 'un panier', 'une machette']; v.cible = 'objet'; v.tx = KAZ_X[i] + 26; v.ty = KAZ_Y + 40; v.objet = k ? { stock: k } : { nom: choix(objets) }; }
         V.vols.push(v); V.coolVol = nuitV ? rnd(70, 130) : rnd(90, 160);
-        A.toast(nuitV ? '🌙 Un voleur rôde près des kaz !' : '🐕 Un chien errant s’approche d’un parc !', 2600);
+        V.volT = V.t || 0; A.toast(nuitV ? '🌙 Un voleur rôde près des kaz !' : '🐕 Un chien errant s’approche d’un parc !', 2600);
       } else V.coolVol = 20;
     }
     for (const v of V.vols) {
@@ -334,11 +415,22 @@ export function creerVie(A) {
     }
     V.vols = V.vols.filter(v => !v.fini);
     for (const kz of V.kz) if (kz.perdus && kz.perdus.length) { const r = kz.perdus.find(q => V.t >= q.t); if (r) { kz.perdus.splice(kz.perdus.indexOf(r), 1); const a = r.a, rg = regionPen(kz.i); a.vole = false; a.x = rnd(rg.x0, rg.x1); a.y = rnd(rg.y0, rg.y1); a.tx = a.x; a.ty = a.y; kz.animaux.push(a); } }   // un voisin ramène un animal plus tard
+    // cloche de l'église le dimanche, vouves prêtes, marché
+    V.cloche = jsem(s) === 0 && s.h >= 7.6 && s.h < 8.3; V.priere = jsem(s) === 5 && s.h >= 12 && s.h < 13.5; V.fetet = jsem(s) === 5 && s.h >= 17 && s.h < 19;
+    for (const q of s.vouves || []) if (!q.pret && s.jour * 24 + s.h - q.t0 >= 6) q.pret = true;
+    for (const kz of V.kz) kz.fumeT = Math.max(0, (kz.fumeT || 0) - dt);
+    eco();
     // le jardin pousse : l'eau fait grandir, la pluie arrose, les fleurs se renouvellent
     { const J = jardins(); for (let j = 0; j < J.length; j++) for (const q of J[j]) { if (pluie || orage) q.w = 1; if (q.w > 0.05) q.g = Math.min(1, q.g + dt / 140); q.w = Math.max(0, q.w - dt / 80); q.r += dt; if (q.g >= 1 && q.r > 150 + (j * 17) % 40) { q.r = 0; q.g = 0.2; } } }
     for (const g of V.gouttes) { g.y += g.vy * dt; g.t -= dt; } V.gouttes = V.gouttes.filter(g => g.t > 0);
     // la boue : la pluie détrempe les chemins de terre, le soleil les sèche
     const cy = !!A.cyc(); if (V.cycPrev && !cy) { const c = casse(), n = 1 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) { const i = Math.floor(Math.random() * KAZ_X.length); if (c[i] == null) c[i] = 0; } A.toast('🌀 Le cyclone a cassé ' + Object.keys(c).length + ' kaz. Il faut les reconstruire !', 3200); } V.cycPrev = cy;
+    { const ev = V.evtK, cz = !!A.cyc(), ca = casse(); V.ames = [];
+      for (const p of A.passants()) { const a = p.ame || (p.ame = creerAme(p.id)); V.ames.push(a); const v = p.vie, k = v && v.k;
+        const monde = { orage, cyclone: cz, pluie, fete: !!ev || f === 'fete' || (k === 'fete'), danse: !!p.danse, nuit: s.h >= 19.2 || s.h < 5.8, marche: k === 'marche' || k === 'courses', culte: k === 'culte', volRecent: V.volT != null && (V.t || 0) - V.volT < 25, kazCassee: ca[home(p)] != null, dort: !!p.dort, travaille: !!p.agit && !p.danse && k !== 'fete', mange: k === 'repas' || k === 'boutique' || (k === 'fete' && v.ic === '🍽️'), repos: k === 'abri' || k === 'visite', abrite: !!p.dedans || k === 'abri', entoure: !!p.causer || k === 'visite' };
+        const avant = a.dernier; majAme(a, monde, dt); const d = dominante(a); a.dernier = d.k;
+        a.bulleCd -= dt; if (a.bulleCd <= 0 && d.k !== 'calme' && d.k !== avant && !p.bulle && !p.dedans && !p.dort && PAROLES_EMO[d.k]) { const L = PAROLES_EMO[d.k]; p.bulle = { txt: L[Math.floor(Math.random() * L.length)], t: 3.4, d: 0 }; a.bulleCd = rnd(14, 30); if (d.k === 'peur') souvenir(a, 'j’ai eu peur pendant le gros temps'); if (d.k === 'joie') souvenir(a, 'quelle belle fête, j’étais heureux'); }
+        if (cz && avant !== 'peur' && d.k === 'peur') souvenir(a, 'le cyclone m’a fait très peur', 0.9); } V.climatNow = climat(V.ames); }
     const S = A.S(); for (const p of A.passants()) p.para = (pluie || orage) && p.id % 2 === 0; S.boue = Math.max(0, Math.min(1, (S.boue || 0) + dt * (orage ? 0.02 : pluie ? 0.012 : -0.004)));
     // oiseaux, papillons et abeilles
     if (!faneInit) { faneInit = true; initFaune(); }
@@ -359,10 +451,18 @@ export function creerVie(A) {
   // ------------------------------------------------------------- le temps, les événements, la charrette
   let chipH = null, chipA = null, chipT = 0;
   V.maj = dt => {
+    V0.forceEvt = V.forceEvt;
     const s = sim(); if (!s) return; dt = Math.max(0, Math.min(0.1, dt));
     const avant = s.h; s.h += dt * LONG_JOUR / JOUR_S;
     if (s.h >= 24) { s.h -= 24; s.jour++; A.toast(`Jour ${s.jour} : le village a gagné ${s.vendu} ☆ au marché hier.`, 3200); s.vendu = 0; }
     const f = fase(s.h, s.jour), fa = fase(avant, s.jour);
+    { const ev = evtDuJour(s); V.evtK = ev && s.h >= 9.5 && s.h < 22.5 ? ev : null;
+      if (ev && V.evtVu !== s.jour && s.h >= 9.5) { V.evtVu = s.jour; A.toast(EVT[ev].nom + ' à la place du village : tressage, bonne cuisine, bal… et feu d’artifice ce soir !', 4200); V.savoir(ev); }
+      const fet = V.evtK || ((V.forceFete || (d => d.getMonth() === 11 && d.getDate() === 20)(new Date())) && s.h >= 10 && s.h < 22) || f === 'fete';
+      V.feux = V.feux || []; V.fusees = V.fusees || [];
+      if (fet && s.h >= 20 && s.h < 22.2 && (V.evtK || V.forceFete) && !A.orage()) { V.feuCd = (V.feuCd || 0) - dt; if (V.feuCd <= 0) { V.feuCd = rnd(0.9, 2.2); V.fusees.push({ x: MARCHE.x + rnd(-300, 300), y: MARCHE.y + 40, ty: MARCHE.y - rnd(190, 320), t: 0, c: choix(['#ff4d6d', '#ffd23f', '#5fc8ff', '#7dff9b', '#ff9a3c', '#c58aff', '#ffffff']) }); } }
+      for (let i = V.fusees.length - 1; i >= 0; i--) { const q = V.fusees[i]; q.t += dt; q.y -= 330 * dt; if (q.y <= q.ty) { V.fusees.splice(i, 1); const n = 46; for (let k = 0; k < n; k++) { const an = k / n * 6.2832, v = 70 + Math.random() * 90; V.feux.push({ x: q.x, y: q.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, t: 0, vie: 1.3 + Math.random() * 0.7, c: Math.random() < 0.25 ? '#fff6c8' : q.c }); } const e = A.ecran(q.x, q.y); A.FX('etincelles', { x: e.x, y: e.y, intensite: 0.5 }); A.son('parfait', 0.2, 0.7 + Math.random() * 0.5, 180, 520); } }
+      for (let i = V.feux.length - 1; i >= 0; i--) { const q = V.feux[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 75 * dt; q.vx *= 0.985; if (q.t > q.vie) V.feux.splice(i, 1); } }
     if (f !== fa && f === 'fete') A.toast('Samedi soir : bal au marché, tout le village danse !', 3200);
     if (f === 'fete' && Math.random() < dt * 0.8) { const e = A.ecran(MARCHE.x + rnd(-100, 100), MARCHE.y + 80); A.FX('etincelles', { x: e.x, y: e.y, intensite: 0.4 }); }
     // événement qui bloque la vie du village
@@ -387,7 +487,7 @@ export function creerVie(A) {
     vivre(dt, s, f);
     // pastilles de l'écran
     chipT -= dt; if (chipT > 0) return; chipT = 0.5;
-    const h = `${heureTxt(s)} · Jour ${s.jour} · ${NOM_FASE[f]}`;
+    const h = `${JOURS[jsem(s)][0].toUpperCase() + JOURS[jsem(s)].slice(1)} ${heureTxt(s)} · Jour ${s.jour} · ${evtDuJour(s) && s.h >= 9.5 && s.h < 22 ? EVT[evtDuJour(s)].nom : NOM_FASE[f]}${marcheOuvert(s) ? ' · 🛒 marché' : ''}`;
     if (!chipH) { chipH = document.createElement('div'); chipH.id = 'vie-horloge'; chipH.style.cssText = 'position:fixed;right:10px;top:112px;z-index:5;background:rgba(255,252,240,.94);border:2px solid #5a3a1c;border-radius:16px;padding:4px 12px;font:700 13px system-ui,sans-serif;color:#4a2c12;pointer-events:none'; document.body.appendChild(chipH); }
     if (h !== chipH.textContent) chipH.textContent = h;
     const a = V.evt ? '⚠ ' + V.evt.txt : '';
@@ -426,6 +526,44 @@ export function creerVie(A) {
   };
   V.dessiner = (c, ajout, t, D) => {
     const s = sim(); if (!s) return;
+    // la place du village : pavés, kiosque à musique, guirlandes, stands de fête, feu d'artifice
+    ajout(MARCHE.x, MARCHE.y - 195, () => { c.save(); c.translate(MARCHE.x, MARCHE.y + 95);
+      c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(0, 8, 350, 128, 0, 0, 7); c.fill();
+      const g = c.createRadialGradient(0, 0, 40, 0, 0, 340); g.addColorStop(0, '#e6d3a8'); g.addColorStop(1, '#cdb584'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 340, 120, 0, 0, 7); c.fill();
+      c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.stroke();
+      c.save(); c.beginPath(); c.ellipse(0, 0, 336, 116, 0, 0, 7); c.clip(); c.strokeStyle = 'rgba(120,90,50,.28)'; c.lineWidth = 1.2;
+      for (let y = -118; y <= 118; y += 14) { c.beginPath(); c.moveTo(-340, y); c.lineTo(340, y); c.stroke(); const off = ((y + 118) / 14) % 2 ? 0 : 18; for (let x = -340 + off; x < 340; x += 36) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 14); c.stroke(); } }
+      c.strokeStyle = 'rgba(176,60,40,.35)'; c.lineWidth = 8; c.beginPath(); c.ellipse(0, 0, 300, 98, 0, 0, 7); c.stroke(); c.restore(); c.restore(); });
+    ajout(MARCHE.x + 250, MARCHE.y + 66, () => { c.save(); c.translate(MARCHE.x + 250, MARCHE.y + 66);
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 18, 74, 20, 0, 0, 7); c.fill();
+      c.fillStyle = '#9a6a3a'; c.beginPath(); c.ellipse(0, 12, 66, 18, 0, 0, 7); c.fill(); c.fillStyle = '#c69456'; c.beginPath(); c.ellipse(0, 6, 66, 18, 0, 0, 7); c.fill();
+      for (const px of [-52, -26, 26, 52]) { c.fillStyle = '#f4ead2'; c.fillRect(px - 3, -58, 6, 62); c.fillStyle = '#c8402a'; c.fillRect(px - 3, -36, 6, 6); }
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#7a3a22'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-78, -56); c.lineTo(0, -108); c.lineTo(78, -56); c.closePath(); c.fill(); c.stroke();
+      for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? '#ffffff' : '#c8402a'; const x0 = -78 + k * 31; c.beginPath(); c.moveTo(x0, -56); c.lineTo(Math.max(-78, Math.min(78, x0 + 31)), -56); c.lineTo(0, -108); c.closePath(); c.fill(); }
+      c.strokeStyle = '#7a3a22'; c.beginPath(); c.moveTo(-78, -56); c.lineTo(0, -108); c.lineTo(78, -56); c.closePath(); c.stroke();
+      c.fillStyle = '#2f9a5a'; c.fillRect(-1.5, -126, 3, 20); c.fillStyle = '#e8a020'; c.beginPath(); c.moveTo(1.5, -126); c.lineTo(20, -120 + Math.sin(t * 4) * 2); c.lineTo(1.5, -114); c.fill();
+      c.fillStyle = '#5a3a1c'; c.fillRect(-26, 2, 52, 6); c.font = '17px serif'; c.textAlign = 'center'; c.fillText('🎺', -12, 0); c.fillText('🪘', 12, 0); c.restore(); });
+    { const E = EVT[V.evtK || ''], nuit = s.h >= 18.4 || s.h < 5.8, fete = V.evtK || V.fetet === 'x' || (V.forceFete);
+      if (E) { ajout(MARCHE.x, MARCHE.y + 150, () => { c.save(); c.translate(MARCHE.x, MARCHE.y + 150);
+        for (let i = 0; i < 3; i++) { const x = -220 + i * 150; c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(x, 30, 56, 10, 0, 0, 7); c.fill();
+          c.fillStyle = '#7a4a22'; c.fillRect(x - 46, -34, 5, 62); c.fillRect(x + 41, -34, 5, 62);
+          for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#fff6e0' : E.ban; c.fillRect(x - 46 + k * 15.4, -38, 15.4, 22); }
+          c.fillStyle = '#b07a3a'; c.fillRect(x - 44, 2, 88, 10); c.fillStyle = '#8a5a28'; c.fillRect(x - 44, 12, 88, 18);
+          c.font = '22px serif'; c.textAlign = 'center'; E.stand.forEach((e, k) => c.fillText(e, x - 26 + k * 26, 0)); }
+        c.fillStyle = '#5a3a1c'; c.fillRect(-300, -96, 5, 126); c.fillRect(300, -96, 5, 126);
+        c.fillStyle = E.ban; c.strokeStyle = '#3a2410'; c.lineWidth = 3; rr(c, -296, -104, 600, 34, 8); c.fill(); c.stroke();
+        c.fillStyle = '#fff6e0'; c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(E.nom.slice(2).trim().toUpperCase() + '  ' + E.nom.slice(0, 2), 2, -87); c.restore(); }); }
+      if (E || fete || jsem(s) === 6) ajout(MARCHE.x, MARCHE.y - 60, () => { c.save(); c.translate(MARCHE.x, MARCHE.y);
+        const A1 = [-196, -62], A2 = [250, -20]; const col = ['#ff4d6d', '#ffd23f', '#5fc8ff', '#7dff9b', '#ff9a3c', '#c58aff'];
+        for (const [dy, sag] of [[0, 34], [-14, 24]]) { c.strokeStyle = '#3a2a1a'; c.lineWidth = 1.4; c.beginPath(); for (let k = 0; k <= 30; k++) { const u = k / 30, x = A1[0] + (A2[0] - A1[0]) * u, y = A1[1] + dy + (A2[1] - A1[1]) * u + Math.sin(u * Math.PI) * sag; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+          for (let k = 1; k < 20; k++) { const u = k / 20, x = A1[0] + (A2[0] - A1[0]) * u, y = A1[1] + dy + (A2[1] - A1[1]) * u + Math.sin(u * Math.PI) * sag, cc = col[k % 6]; const on = !nuit || (Math.sin(t * 3 + k) > -0.7);
+            if (nuit && on) { c.globalCompositeOperation = 'lighter'; c.fillStyle = cc; c.globalAlpha = 0.28; c.beginPath(); c.arc(x, y + 3, 11, 0, 7); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } c.fillStyle = on ? cc : '#444'; c.beginPath(); c.arc(x, y + 3, 3.4, 0, 7); c.fill(); } }
+        c.restore(); }); }
+    ajout(MARCHE.x, MARCHE.y + 200, () => { if (!(V.fusees && V.fusees.length) && !(V.feux && V.feux.length)) return; c.save(); c.globalCompositeOperation = 'lighter';
+      for (const q of V.fusees) { c.strokeStyle = q.c; c.globalAlpha = 0.85; c.lineWidth = 3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + Math.sin(q.t * 18) * 2, q.y + 26); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, q.y, 3, 0, 7); c.fill(); }
+      c.globalCompositeOperation = 'source-over'; for (const q of V.feux) { const a = Math.max(0, 1 - q.t / q.vie); c.globalAlpha = a * 0.5; c.fillStyle = q.c; c.beginPath(); c.arc(q.x - q.vx * 0.05, q.y - q.vy * 0.05, 3.2, 0, 7); c.fill(); c.globalAlpha = a; c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, 4.4 * (0.5 + a), 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(q.x, q.y, 1.8 * (0.4 + a), 0, 7); c.fill(); }
+      c.globalCompositeOperation = 'lighter'; for (const q of V.feux) { const a = Math.max(0, 1 - q.t / q.vie); c.globalAlpha = a * 0.16; c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, 14, 0, 7); c.fill(); }
+      c.restore(); });
     ajout(MARCHE.x, MARCHE.y, () => {          // le marché lontan
       c.save(); c.translate(MARCHE.x, MARCHE.y);
       c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 40, 190, 20, 0, 0, 7); c.fill();
@@ -434,9 +572,19 @@ export function creerVie(A) {
         for (let k = 0; k < 6; k++) { c.fillStyle = (k + i) % 2 ? '#fff6e0' : ['#c8402a', '#e8a020', '#2f9a5a'][i]; c.beginPath(); c.moveTo(x - 60 + k * 20, -70); c.lineTo(x - 40 + k * 20, -70); c.lineTo(x - 40 + k * 20, -44); c.quadraticCurveTo(x - 50 + k * 20, -36, x - 60 + k * 20, -44); c.fill(); }
         c.fillStyle = '#b07a3a'; c.fillRect(x - 52, -4, 104, 14); c.fillStyle = '#8a5a28'; c.fillRect(x - 52, 10, 104, 28);
         c.font = '22px serif'; c.textAlign = 'center'; c.fillText(['☕', '🌿', '🎋'][i], x - 22, -10); c.fillText(['🥭', '🍌', '🍍'][i], x + 22, -10); }
+      if (!marcheOuvert(s)) { c.fillStyle = 'rgba(70,60,50,.45)'; c.fillRect(-190, -70, 380, 110); c.fillStyle = '#fff6e0'; c.strokeStyle = '#8a3a2a'; c.lineWidth = 3; rr(c, -120, -40, 240, 46, 10); c.fill(); c.stroke(); c.fillStyle = '#8a3a2a'; c.font = '700 14px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Fermé · marché le mardi, jeudi, samedi', 0, -17); }
       c.fillStyle = '#fff6e0'; c.strokeStyle = '#5a3a1c'; c.lineWidth = 3; rr(c, -90, -112, 180, 30, 10); c.fill(); c.stroke();
       c.fillStyle = '#5a3a1c'; c.font = '700 17px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Marché lontan', 0, -97); c.restore();
     });
+    for (const b of barquesPlage()) { const pe = A.passants().find(q => q.vie && q.vie.barque === b.i && q.vie.k === 'peche'); const nuitB = s.h >= 18.8 || s.h < 5.6;
+      if (pe) { const enMer = A.dansMer(pe.x, pe.y) || Math.hypot(pe.x - b.x, pe.y - b.y) < 70; if (enMer) ajout(pe.x, pe.y - 3, () => dessinerBarque(c, pe.x - pe.dir * 6, pe.y + 12, pe.dir || 1, t, b, { moteurOn: !pe.agit || (pe.vie.etape || 0) < 1, nuit: nuitB })); else ajout(b.x, b.y, () => dessinerBarque(c, b.x, b.y + 8, 1, t, b, { echouee: true, nuit: nuitB })); }
+      else ajout(b.x, b.y, () => dessinerBarque(c, b.x, b.y + 8, 1, t, b, { echouee: true, nuit: nuitB })); }
+    ajout(EGLISE.x, EGLISE.y, () => { c.save(); c.translate(EGLISE.x, EGLISE.y); dessinerEglise(c, t, V.cloche); c.restore(); });
+    ajout(MOSQUEE.x, MOSQUEE.y, () => { c.save(); c.translate(MOSQUEE.x, MOSQUEE.y); dessinerMosquee(c, t, V.priere); c.restore(); });
+    ajout(TEMPLE.x, TEMPLE.y, () => { c.save(); c.translate(TEMPLE.x, TEMPLE.y); dessinerTemple(c, t, V.fetet); c.restore(); });
+    ajout(BOUTIQUE.x, BOUTIQUE.y, () => { c.save(); c.translate(BOUTIQUE.x, BOUTIQUE.y); dessinerBoutique(c, t, eco().prix, boutiqueOuverte(s)); c.restore(); });
+    for (const q of s.vouves || []) ajout(q.x, q.y, () => dessinerVouve(c, q.x, q.y, t, q.pret ? 1 : 0));
+    for (const i of FUMOIRS) { const st = KAZ_STYLES[i % KAZ_STYLES.length], fx = KAZ_X[i] - st.W / 2 - 40, fy = KAZ_Y - 8; ajout(fx, fy, () => { c.save(); c.translate(fx, fy); dessinerFumoir(c, t, V.kz[i].fumeT > 0); c.restore(); }); }
     const hz2 = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
     // boue sur les chemins de terre quand il pleut
     const bo = A.S().boue || 0;
@@ -538,7 +686,7 @@ export function creerVie(A) {
     if (p.dedans) { const x0 = KAZ_X[home(p)] + (p.id % 2 ? 22 : -22), y0 = KAZ_Y - 112; c.save(); c.globalAlpha = 0.92; c.fillStyle = '#fff'; c.beginPath(); c.arc(x0, y0, 12, 0, 7); c.fill(); c.font = '14px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.ic, x0, y0 + 1); c.restore(); return; }
     const y = p.y - 76 - Math.sin(t * 3 + p.id) * 1.5;
     c.save(); c.globalAlpha = 0.92; c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x, y, 12, 0, 7); c.fill(); c.font = '14px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.ic, p.x, y + 1);
-    if (zoomOK) { const n = Math.round((p.humeur ?? 0.6) * 3); c.font = '10px serif'; c.fillText('♥'.repeat(n) || '·', p.x, y + 17); }
+    if (zoomOK) { const d = p.ame ? dominante(p.ame) : null; if (d && d.k !== 'calme') { c.font = '13px serif'; c.fillText(d.ic, p.x, y + 18); } else { const n = Math.round((p.humeur ?? 0.6) * 3); c.font = '10px serif'; c.fillText('♥'.repeat(n) || '·', p.x, y + 17); } }
     if (zoomOK) { c.font = '700 11px system-ui,sans-serif'; const w = c.measureText(v.txt).width + 12; c.fillStyle = 'rgba(255,252,240,.92)'; rr(c, p.x - w / 2, y - 40, w, 20, 8); c.fill(); c.fillStyle = '#4a2c12'; c.fillText(v.txt, p.x, y - 30); }
     c.restore();
   };
