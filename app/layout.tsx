@@ -1,3 +1,4 @@
+import AccueilProjet from "@/components/AccueilProjet";
 import AppliquerReglages from "@/components/AppliquerReglages";
 import RetourGlobal from "@/components/RetourGlobal";
 import type { Metadata, Viewport } from "next";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppliquerReglages />
         <RetourGlobal />
         {children}
+        <AccueilProjet studio={config.studio} />
         <EnregistrerSW />
         <Presence />
         {config.studio && <ManetteStudio />}
