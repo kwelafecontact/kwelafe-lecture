@@ -3,7 +3,8 @@
 // 1 unité du monde = 1 km. La carte vient du relief de Letchi Express.
 // =====================================================================
 import { THREE, creerMonde, qualite } from '../commun/kwelafe.js';
-import { KM, W, H } from './donnees.js';
+import { KM, W, H, ll2xz } from './donnees.js';
+import { COMMUNES } from './limites.js';
 
 export const EX = 1.35;                            // exagération du relief
 export const PITCH = 60 * Math.PI / 180;           // carte inclinée de 30° : vue à 60° au-dessus de l'horizon
@@ -313,4 +314,70 @@ export function majVie(dt, fumee) {
   }
   majOndes(dt);
   if (fumee && vie.volcan) { vie.fumee -= dt; if (vie.fumee <= 0) { vie.fumee = 0.9 + Math.random() * 0.8; fumee(vie.volcan.x, vie.volcan.z); } }
+}
+
+
+// ---------- les limites des communes (aide visuelle pendant la pose du repère) ----------
+const COUL_LIMITE = new THREE.Color('#ffffff'), COUL_ACTIVE = new THREE.Color('#ffd54a');
+const largeurLimite = { value: 0.3 };
+const anneauxXZ = COMMUNES.map(c => ({ nom: c.nom, anneaux: c.anneaux.map(r => r.map(([la, lo]) => ll2xz(la, lo))) }));
+/** Nom de la commune qui contient le point (x, z), ou null en mer. */
+export function communeSous(x, z) {
+  for (const c of anneauxXZ) for (const r of c.anneaux) {
+    let dedans = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i].z > z) !== (r[j].z > z) && x < (r[j].x - r[i].x) * (z - r[i].z) / (r[j].z - r[i].z) + r[i].x) dedans = !dedans;
+    }
+    if (dedans) return c.nom;
+  }
+  return null;
+}
+function rubanLimite(anneau) {
+  const pts = [];                                   // on coupe les longs côtés pour que le ruban suive le relief
+  for (let i = 0; i < anneau.length; i++) {
+    const a = anneau[i], b = anneau[(i + 1) % anneau.length], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.5));
+    for (let k = 0; k < n; k++) pts.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n });
+  }
+  const n = pts.length, pos = [], nrm = [], side = [], idx = [];
+  pts.forEach((p, i) => {
+    const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, y = surf(p.x, p.z) + 0.25;
+    for (const s of [-1, 1]) { pos.push(p.x, y, p.z); nrm.push(-dz / l, dx / l); side.push(s); }
+    const k = i * 2, k2 = ((i + 1) % n) * 2; idx.push(k, k + 1, k2, k + 1, k2 + 1, k2);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('nrm', new THREE.Float32BufferAttribute(nrm, 2)); geo.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); geo.setIndex(idx);
+  return geo;
+}
+function matLimite(facteur) {
+  return new THREE.ShaderMaterial({
+    uniforms: { w: largeurLimite, f: { value: facteur }, couleur: { value: COUL_LIMITE.clone() }, opacite: { value: 0.3 } },
+    vertexShader: 'uniform float w; uniform float f; attribute vec2 nrm; attribute float side; void main(){ vec3 p = position; p.xz += nrm * side * w * f * 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'uniform vec3 couleur; uniform float opacite; void main(){ gl_FragColor = vec4(couleur, opacite); }',
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+}
+/** Les 24 contours posés sur le relief : fins et pâles partout, éclatants autour de la commune où se trouve le repère. */
+export function creerLimites() {
+  const g = new THREE.Group(); g.visible = false; g.renderOrder = 5;
+  const parNom = {};
+  for (const c of anneauxXZ) {
+    const o = parNom[c.nom] = { halo: [], coeur: [] };
+    for (const r of c.anneaux) {
+      const geo = rubanLimite(r);
+      const halo = new THREE.Mesh(geo, matLimite(5)), coeur = new THREE.Mesh(geo, matLimite(1));
+      halo.renderOrder = 5; coeur.renderOrder = 6; halo.frustumCulled = coeur.frustumCulled = false;
+      g.add(halo, coeur); o.halo.push(halo); o.coeur.push(coeur);
+    }
+  }
+  let active = null;
+  g.userData.choisir = nom => { active = nom; };
+  g.userData.maj = (distance, t) => {
+    largeurLimite.value = Math.max(0.1, distance * 0.0032);
+    for (const nom in parNom) {
+      const on = nom === active, p = 0.8 + 0.2 * Math.sin(t * 4);
+      for (const m of parNom[nom].halo) { m.material.uniforms.couleur.value.copy(on ? COUL_ACTIVE : COUL_LIMITE); m.material.uniforms.opacite.value = on ? 0.2 * p : 0.035; }
+      for (const m of parNom[nom].coeur) { m.material.uniforms.couleur.value.copy(on ? COUL_ACTIVE : COUL_LIMITE); m.material.uniforms.opacite.value = on ? 0.95 : 0.3; m.material.uniforms.f.value = on ? 1.8 : 1; }
+    }
+  };
+  return g;
 }
