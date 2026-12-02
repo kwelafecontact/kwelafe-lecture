@@ -342,13 +342,14 @@
   Plateau.prototype._viderCase = function (idx, id) { if (this.grille[idx] && this.grille[idx].id === id) this.grille[idx] = null; };
 
   // Une vague : anticipation (60 ms), effets KwFX, puis disparition (210 ms) ; pouvoirs créés ; obstacles abîmés.
+  var DELAI_EFFETS = 10; // millisecondes entre le début de la vague et le premier effet
   Plateau.prototype.animerVague = async function (v) {
     var self = this, mo = this.moteur, fort = v.activations.length > 0;
     // 1. anticipation : la pièce gonfle et s'éclaire avant d'éclater
     var cibles = v.cleared.slice();
     v.groupes.forEach(function (g) { g.cells.forEach(function (i) { if (!cibles.some(function (c) { return c.idx === i; })) { var r = self.grille[i]; if (r) cibles.push({ idx: i, id: r.id, ancre: true }); } }); });
     cibles.forEach(function (c) { var r = self.recs[c.id]; if (r) { r.p.classList.add('eclat'); mo.deformer(r.v, { sx: 1.1, sy: 1.1, rot: 0, ox: 0, oy: 0 }, Mo.DUREES.anticipation, Mo.EASE.sortieQuad); } });
-    await attente(mo.reduit ? 40 : Mo.DUREES.anticipation);
+    await attente(mo.reduit ? 40 : DELAI_EFFETS); // les effets débutent 0,01 s après l'éclat (demande de KWélafé, 2 déc. 2026) ; l'anticipation visuelle continue en parallèle
     if (this.detruit) return;
     // 2. effets et sons au moment de l'éclat
     if (this.onEvt.vague) this.onEvt.vague(v);
