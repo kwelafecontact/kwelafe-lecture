@@ -12,8 +12,7 @@ type Bat = Etat["batiments"][number];
 
 const IMG_LETCHI = "/visuels/letchi-precieux.webp";
 const VUS = "kw-ile-finis-vus";
-// position de chaque terrain sur la scène (viewBox 360 x 230)
-const PLACE: Record<string, { x: number; y: number }> = { kaz: { x: 78, y: 158 }, canne: { x: 178, y: 164 }, verger: { x: 276, y: 158 } };
+const SCENE_3D = "/jeux-3d/mon-ile/index.html";
 
 /** Fait voler quelques letchis d'un élément à un autre (Web Animations, sans dépendance). */
 function envol(de: Element | null, vers: Element | null, n = 8) {
@@ -41,106 +40,36 @@ function lireVus(): string[] {
 }
 function ecrireVus(ids: string[]) { try { localStorage.setItem(VUS, JSON.stringify(ids)); } catch { /* stockage indisponible : sans conséquence */ } }
 
-/** Le dessin d'un terrain selon son état : terrain libre, chantier ou bâtiment fini. */
-function Terrain({ id, etat }: { id: string; etat: Bat["etat"] }) {
-  const p = PLACE[id];
-  return (
-    <g transform={`translate(${p.x} ${p.y})`} className={"ile-terrain " + etat}>
-      {etat === "libre" && (
-        <g>
-          <ellipse cx="0" cy="6" rx="34" ry="9" fill="rgba(255,255,255,.18)" stroke="#fff" strokeWidth="1.6" strokeDasharray="5 4" />
-          <text x="0" y="3" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff">+</text>
-        </g>
-      )}
-      {etat === "chantier" && (
-        <g>
-          <ellipse cx="0" cy="8" rx="34" ry="8" fill="#b88a4a" opacity=".55" />
-          <path d="M-26 8 V-22 M26 8 V-22 M-26 -22 H26 M-26 -4 H26 M-26 -22 L26 -4 M26 -22 L-26 -4" stroke="#8a5a28" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <rect x="-12" y="-4" width="24" height="12" fill="#e0a64a" stroke="#8a5a28" strokeWidth="2" />
-          <circle className="ile-poussiere p1" cx="-18" cy="4" r="5" fill="#f2d8a0" />
-          <circle className="ile-poussiere p2" cx="14" cy="2" r="4" fill="#f2d8a0" />
-          <circle className="ile-poussiere p3" cx="0" cy="-2" r="3" fill="#fff3d0" />
-        </g>
-      )}
-      {etat === "fini" && id === "kaz" && (
-        <g className="ile-fini">
-          <ellipse cx="0" cy="8" rx="38" ry="8" fill="rgba(0,0,0,.18)" />
-          <rect x="-26" y="-20" width="52" height="28" fill="#f6e6bf" stroke="#b88a4a" strokeWidth="2" />
-          <polygon points="-32,-20 0,-44 32,-20" fill="#d6332a" stroke="#8f1e18" strokeWidth="2" strokeLinejoin="round" />
-          <polygon points="-32,-20 -24,-26 24,-26 32,-20" fill="#b32620" opacity=".5" />
-          <rect x="-26" y="-6" width="52" height="14" fill="#fff1d2" opacity=".65" />
-          <path d="M-22 8 V-6 M-8 8 V-6 M8 8 V-6 M22 8 V-6" stroke="#8a5a28" strokeWidth="2.4" />
-          <rect x="-5" y="-14" width="10" height="22" fill="#7a4a1e" rx="1.5" />
-          <rect x="-22" y="-16" width="11" height="9" fill="#7fc8e8" stroke="#8a5a28" strokeWidth="1.6" />
-          <rect x="11" y="-16" width="11" height="9" fill="#7fc8e8" stroke="#8a5a28" strokeWidth="1.6" />
-          <circle className="ile-fumee" cx="20" cy="-48" r="3" fill="#fff" opacity=".6" />
-        </g>
-      )}
-      {etat === "fini" && id === "canne" && (
-        <g className="ile-fini">
-          <ellipse cx="0" cy="8" rx="38" ry="8" fill="#6a4a2a" opacity=".55" />
-          {[-28, -20, -12, -4, 4, 12, 20, 28].map((x, i) => (
-            <g key={x} className="ile-canne" style={{ animationDelay: `${i * 0.18}s` }}>
-              <path d={`M${x} 8 V${-30 + (i % 3) * 5}`} stroke="#5aa83a" strokeWidth="3.4" strokeLinecap="round" />
-              <path d={`M${x} ${-26 + (i % 3) * 5} q10 -6 16 -2 M${x} ${-20 + (i % 3) * 5} q-10 -6 -16 -2`} stroke="#3f8a2a" strokeWidth="2" fill="none" strokeLinecap="round" />
-            </g>
-          ))}
-          <path d="M-34 8 H34" stroke="#8a5a28" strokeWidth="2" opacity=".5" />
-        </g>
-      )}
-      {etat === "fini" && id === "verger" && (
-        <g className="ile-fini">
-          <ellipse cx="0" cy="8" rx="38" ry="8" fill="rgba(0,0,0,.18)" />
-          <rect x="-4" y="-12" width="8" height="20" fill="#7a4a1e" rx="2" />
-          <circle cx="0" cy="-28" r="25" fill="#2e7d32" />
-          <circle cx="-14" cy="-20" r="14" fill="#388e3c" />
-          <circle cx="14" cy="-22" r="14" fill="#2f8636" />
-          {[[-14, -32], [4, -40], [16, -26], [-4, -20], [-20, -18], [10, -14]].map(([x, y]) => (
-            <circle key={`${x}${y}`} className="ile-letchi" cx={x} cy={y} r="4.4" fill="#e8283f" stroke="#a01428" strokeWidth="1" />
-          ))}
-        </g>
-      )}
-    </g>
-  );
-}
+/** Le village en 3D : la vraie carte de La Réunion (même île que Plas Péi), où le jeu dessine les trois terrains.
+ *  La page 3D ne connaît pas les règles : on lui envoie l'état, elle prévient quand on touche un terrain. */
+function Village3D({ batiments, recolte, onClic, envoyerRecolte }: { batiments: Bat[]; recolte: number; onClic: (id: string) => void; envoyerRecolte: React.MutableRefObject<(() => void) | null> }) {
+  const cadre = useRef<HTMLIFrameElement>(null);
+  const pret = useRef(false);
+  const dernier = useRef<{ batiments: Bat[]; recolte: number }>({ batiments, recolte });
+  dernier.current = { batiments, recolte };
 
-function Scene({ batiments, refs }: { batiments: Bat[]; refs: React.MutableRefObject<Record<string, SVGGElement | null>> }) {
+  const envoyer = () => {
+    const f = cadre.current?.contentWindow;
+    if (!f || !pret.current) return;
+    const { batiments: bs, recolte: r } = dernier.current;
+    f.postMessage({ kw: "ile", type: "etat", recolte: r, batiments: bs.map((b) => ({ id: b.id, nom: b.nom, etat: b.etat, points: b.points, cible: b.cible })) }, window.location.origin);
+  };
+
+  useEffect(() => {
+    const ecouter = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== cadre.current?.contentWindow || !e.data || e.data.kw !== "ile") return;
+      if (e.data.type === "pret") { pret.current = true; envoyer(); }
+      else if (e.data.type === "clic" && typeof e.data.id === "string") onClic(e.data.id);
+    };
+    window.addEventListener("message", ecouter);
+    envoyerRecolte.current = () => cadre.current?.contentWindow?.postMessage({ kw: "ile", type: "recolte" }, window.location.origin);
+    return () => { window.removeEventListener("message", ecouter); envoyerRecolte.current = null; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(envoyer, [batiments, recolte]);
+
   return (
-    <svg className="ile-scene" viewBox="0 0 360 230" role="img" aria-label="Ton île avec la kaz, le champ de canne et le verger de letchis" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="ileCiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fd6f0" /><stop offset="1" stopColor="#fff0c8" /></linearGradient>
-        <linearGradient id="ileMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#25b3d4" /><stop offset="1" stopColor="#0c6a93" /></linearGradient>
-        <linearGradient id="ileTerre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5cbc4c" /><stop offset="1" stopColor="#3a8f3c" /></linearGradient>
-        <radialGradient id="ileSoleil"><stop offset="0" stopColor="#fff6b0" /><stop offset="1" stopColor="#ffd24a" stopOpacity="0" /></radialGradient>
-      </defs>
-      <rect width="360" height="230" fill="url(#ileCiel)" />
-      <circle cx="58" cy="44" r="46" fill="url(#ileSoleil)" />
-      <circle cx="58" cy="44" r="15" fill="#ffe27a" />
-      {/* nuages */}
-      <g fill="#fff" opacity=".85"><ellipse className="ile-nuage n1" cx="150" cy="34" rx="26" ry="7" /><ellipse className="ile-nuage n2" cx="215" cy="54" rx="20" ry="5.5" /></g>
-      {/* montagnes et volcan */}
-      <path d="M0 150 L38 108 L70 128 L108 92 L150 132 L190 150 Z" fill="#6f9f8a" />
-      <path d="M205 152 L248 78 L262 72 L276 78 L322 152 Z" fill="#6f4a3c" />
-      <path d="M248 78 L262 72 L276 78 L268 88 L262 82 L254 90 Z" fill="#e8452c" />
-      <ellipse className="ile-lueur" cx="262" cy="74" rx="14" ry="5" fill="#ffb21e" opacity=".55" />
-      <circle className="ile-fumee v1" cx="262" cy="64" r="5" fill="#d8d0c8" opacity=".7" />
-      <circle className="ile-fumee v2" cx="268" cy="52" r="6.5" fill="#d8d0c8" opacity=".5" />
-      {/* mer */}
-      <rect y="150" width="360" height="80" fill="url(#ileMer)" />
-      <path className="ile-vague v1" d="M0 190 q22 -7 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V230 H0 Z" fill="#fff" opacity=".12" />
-      <path className="ile-vague v2" d="M0 208 q22 -7 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V230 H0 Z" fill="#fff" opacity=".1" />
-      {/* l'île : plage puis terre */}
-      <path d="M12 176 Q40 150 100 154 Q180 142 260 152 Q330 150 350 178 Q330 192 180 192 Q40 194 12 176 Z" fill="#f2d8a0" />
-      <path d="M30 172 Q60 148 110 152 Q180 140 255 150 Q318 148 334 172 Q300 182 180 182 Q60 184 30 172 Z" fill="url(#ileTerre)" />
-      {batiments.map((b) => (
-        <g key={b.id} ref={(el) => { refs.current[b.id] = el; }}><Terrain id={b.id} etat={b.etat} /></g>
-      ))}
-      {/* le paille-en-queue, mascotte de l'île */}
-      <g className="ile-oiseau">
-        <path d="M0 0 q8 -7 16 0 q-8 -2 -16 0 Z" fill="#fff" stroke="#e8e0d0" strokeWidth=".8" />
-        <path d="M14 1 L40 -4 M14 2 L38 3" stroke="#e8283f" strokeWidth="1.4" strokeLinecap="round" />
-      </g>
-    </svg>
+    <iframe ref={cadre} className="ile-scene ile-scene-3d" src={SCENE_3D} title="Ton village sur la carte de La Réunion : la kaz, le champ de canne et le verger de letchis" allow="autoplay" loading="eager" />
   );
 }
 
@@ -150,7 +79,8 @@ export default function MonIle({ depart }: { depart: Etat }) {
   const [occupe, setOccupe] = useState<string | null>(null);
   const compteur = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
-  const terrains = useRef<Record<string, SVGGElement | null>>({});
+  const envoyerRecolte = useRef<(() => void) | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
 
   useEffect(() => {
     void preparerFx({ theme: "reunion", public: "enfant", mode: "trankil", jeu: "mon-ile", maitre: false });
@@ -160,10 +90,17 @@ export default function MonIle({ depart }: { depart: Etat }) {
     ecrireVus(depart.batiments.filter((b) => b.etat === "fini").map((b) => b.id));
     if (nouveaux.length) {
       setMessage({ texte: nouveaux.length === 1 ? `Ton chantier est terminé : ${nouveaux[0].nom.toLowerCase()} est prêt !` : "Tes chantiers sont terminés, ton île a grandi !", bon: true });
-      window.setTimeout(() => fx("niveau", terrains.current[nouveaux[0].id] as unknown as Element, { transition: false }), 700);
+      window.setTimeout(() => fx("niveau", scene.current, { transition: false }), 700);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Un terrain touché sur la carte : on amène sa carte sous les yeux, avec un petit clignotement. */
+  function montrerCarte(id: string) {
+    setFocus(id);
+    document.getElementById("ile-carte-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => setFocus((f) => (f === id ? null : f)), 1600);
+  }
 
   async function appeler(corps: Record<string, unknown>) {
     return fetch("/api/ile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) }).then((r) => r.json()).catch(() => null);
@@ -184,9 +121,9 @@ export default function MonIle({ depart }: { depart: Etat }) {
       setMessage({ texte: rep?.raison === "solde" ? "Il te manque quelques letchis : une petite partie et c'est bon !" : "Le chantier n'a pas pu démarrer. Réessaie dans un instant." });
       return;
     }
-    envol(compteur.current, terrains.current[b.id] as unknown as Element, 7);
-    fx("clic", terrains.current[b.id] as unknown as Element);
-    window.setTimeout(() => fx("bonne", terrains.current[b.id] as unknown as Element), 500);
+    envol(compteur.current, scene.current, 7);
+    fx("clic", scene.current);
+    window.setTimeout(() => fx("bonne", scene.current), 500);
     setEtat(rep);
     setMessage({ texte: `Le chantier de ${b.nom.toLowerCase()} est lancé. Joue à ${b.jeuTitre} pour le terminer !`, bon: true });
   }
@@ -201,9 +138,9 @@ export default function MonIle({ depart }: { depart: Etat }) {
       setMessage({ texte: "Rien à ramasser pour l'instant : tes bâtiments travaillent pour toi." });
       return;
     }
-    const sources = etat.batiments.filter((b) => b.etat === "fini").map((b) => terrains.current[b.id]);
-    sources.forEach((s, i) => window.setTimeout(() => envol(s as unknown as Element, compteur.current, 5), i * 220));
-    window.setTimeout(() => fx("pepite", compteur.current), 900);
+    envoyerRecolte.current?.();
+    window.setTimeout(() => envol(scene.current, compteur.current, 8), 900);
+    window.setTimeout(() => fx("pepite", compteur.current), 1900);
     setEtat(rep);
     setMessage({ texte: `+${rep.gain} letchis ramassés sur ton île !`, bon: true });
   }
@@ -227,7 +164,7 @@ export default function MonIle({ depart }: { depart: Etat }) {
       </header>
 
       <div className="ile-cadre" ref={scene}>
-        <Scene batiments={etat.batiments} refs={terrains} />
+        <Village3D batiments={etat.batiments} recolte={etat.recolte.dispo} onClic={montrerCarte} envoyerRecolte={envoyerRecolte} />
         <div className="ile-etiquette"><b>{etat.commune.nom}</b><span>{etat.commune.region}</span></div>
       </div>
       <p className="ile-fait">{etat.commune.fait}</p>
@@ -250,7 +187,7 @@ export default function MonIle({ depart }: { depart: Etat }) {
 
       <section className="ile-liste" aria-label="Les bâtiments">
         {etat.batiments.map((b) => (
-          <article key={b.id} className={"ile-carte " + b.etat}>
+          <article key={b.id} id={"ile-carte-" + b.id} className={"ile-carte " + b.etat + (focus === b.id ? " focus" : "")}>
             <div className="ile-carte-tete">
               <h3>{b.nom}</h3>
               <span className="ile-puce">{b.etat === "fini" ? "Terminé" : b.etat === "chantier" ? "Chantier" : "À construire"}</span>
