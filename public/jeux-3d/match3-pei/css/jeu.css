@@ -110,3 +110,6 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--ivoire);font-f
 .bocal-cv{display:block}
 .scene>.bocal-vol{position:absolute;left:0;top:0;z-index:7;pointer-events:none}
 .bocal[hidden]{display:none}
+
+/* L'onglet d'objectif letchis (« Niv. 5 Enchaîne une grande cascade ») est supprimé dans ce jeu : il cachait les objectifs de fruits (2 déc. 2026) */
+#ltObjectif,#ltObjectif.on{display:none!important}

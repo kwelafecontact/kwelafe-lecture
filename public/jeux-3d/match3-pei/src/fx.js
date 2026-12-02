@@ -59,8 +59,8 @@
   // Chaîne : l'intensité des effets monte de x1,5 à chaque vague d'une même série (vague 1 : x1, vague 2 : x1,5, vague 3 : x2,25...), plafonnée à x5.
   var CHAINE_PAS = 1.5, CHAINE_MAX = 5;
   // Vitesse d'apparition des effets +50 % (demande de KWélafé, 2 décembre 2026) : la gerbe de chaque émission jaillit 1,5 fois plus vite
-  // (vitesse initiale des particules) et le ralenti de durée ne démarre qu'après 110 ms : le début de chaque effet garde donc la pleine vitesse du moteur.
-  var VITESSE_APPARITION = 1.5, DELAI_RALENTI = 110;
+  // (vitesse initiale des particules) et le ralenti de durée ne démarre qu'après 10 ms : le début de chaque effet garde donc la pleine vitesse du moteur.
+  var VITESSE_APPARITION = 1.5, DELAI_RALENTI = 10;
   var GAIN_EFFETS = 2.25; // 1,5 x 1,5 : second palier +50 % demandé le 2 décembre 2026 (1,5 = palier précédent)
   Fx.prototype._amplifier = function () {
     var nx = this.nx, self = this; if (!nx || nx._gainFx) return; nx._gainFx = true;
