@@ -19,6 +19,7 @@ import { livresPopulaires } from "@/lib/populaires";
 import PrevenirMoi from "@/components/PrevenirMoi";
 import ArrivesVu from "@/components/ArrivesVu";
 import Bienvenue from "@/components/Bienvenue";
+import Presentation from "@/components/Presentation";
 import Zordi from "@/components/Zordi";
 import EncartApprendre from "@/components/EncartApprendre";
 import Agenda from "@/components/Agenda";
@@ -161,6 +162,7 @@ export default async function Accueil() {
 
         {session.visiteur && <BandeauVisiteur />}
         <Bienvenue />
+        <Presentation />
 
         {/* La porte « gratuit » : pour qui n'est pas abonné, une raison de revenir chaque jour. */}
         {!abonne && (
