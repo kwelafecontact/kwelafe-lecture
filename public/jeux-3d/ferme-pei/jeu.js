@@ -676,7 +676,8 @@ function appliquerMeteo(etat) {
   if (etat === 'orage') jouer('tonnerre', 0.4); else if (etat === 'vent') jouer('vent', 0.3); else if (etat === 'soleil') jouer('oiseau', 0.2);
 }
 function tickMeteo(dt) {
-  if (now() >= S.meteo.fin) {
+  if (S.cyc) { if (S.meteo.fin < now() + 5000) S.meteo.fin = now() + 5000; }
+  else if (now() >= S.meteo.fin) {
     const r = Math.random(), pb = S.mode === 'probleme';
     const etat = r < (pb ? 0.4 : 0.55) ? 'soleil' : r < 0.7 ? 'nuages' : r < (pb ? 0.88 : 1) ? 'pluie' : 'orage';
     S.meteo.fin = now() + rnd(60, 150) * 1000; appliquerMeteo(etat);
