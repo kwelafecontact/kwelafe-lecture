@@ -97,7 +97,18 @@ try { window.KwPerf = PERF; PERF.journal('demarrage', 'ferme-pei'); } catch (e) 
 let IA = null, AM = null, RG = null;
 try { if (fx && fx.iakwfx) { IA = fx.iakwfx({ jeu: 'ferme-pei' }); if (window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } } catch (e) { IA = null; }
 if (/[?&]atelier=1/.test(location.search) || (() => { try { return localStorage.getItem('kwfx-atelier') === '1'; } catch (e) { return false; } })()) import('./atelier-sprites.js').then(m => m.brancherAtelier(IA)).catch(() => {});   // iakwfx Atelier : objets 3D détaillés (seulement sur demande)
-const premiumFX = creerFXPremium(fx, { mobile: () => PETIT, reduit: () => mouvementReduit.matches, cache: () => document.hidden, intensite: () => AM ? AM.intensite() : 1 });
+// KwFX v5.6 : le Gouvèrnèr mesure l'appareil et choisit un palier (0 à 5). Le jeu le suit : relief, résolution et budget d'effets baissent ensemble.
+const gouv = () => { try { return fx && fx._gouverneur || null; } catch (e) { return null; } };
+const palierKw = () => { try { const g = gouv(); return g ? g.palier() : 5; } catch (e) { return 5; } };
+const facteurKw = () => { try { const g = gouv(); return g ? g.facteur() : 1; } catch (e) { return 1; } };
+const niveauQ = () => Math.min(mobileQuality.level, palierKw() >= 4 ? 2 : palierKw() >= 2 ? 1 : 0);
+let kwBranche = { gouv: false, mixage: false, t: 0 };
+function brancherKw(dt) {        // les modules KwFX se chargent après le jeu : on les branche dès qu'ils sont là
+  kwBranche.t -= dt; if (kwBranche.t > 0 || (kwBranche.gouv && kwBranche.mixage)) return; kwBranche.t = 1;
+  try { const g = gouv(); if (g && !kwBranche.gouv) { kwBranche.gouv = true; g.surPalier(() => { try { redimensionner(); } catch (e) { /* jamais bloquant */ } }); redimensionner(); } } catch (e) { /* jamais bloquant */ }
+  try { if (!kwBranche.mixage && fx && typeof fx.mixage === 'function') { kwBranche.mixage = true; fx.mixage().piece('plein-air'); } } catch (e) { /* jamais bloquant */ }
+}
+const premiumFX = creerFXPremium(fx, { facteur: facteurKw, mobile: () => PETIT, reduit: () => mouvementReduit.matches, cache: () => document.hidden, intensite: () => AM ? AM.intensite() : 1 });
 const FX = premiumFX.joue, EV = premiumFX.evenement, ACTION = premiumFX.action;
 if (TEST) window.fermeFXDiagnostic = premiumFX.diagnostic;
 const majMouvement = () => { if (fx) try { fx.regler({ reduireAnimations: mouvementReduit.matches, manga: mouvementReduit.matches ? 0 : 1 }); if (S) premiumFX.meteo({ pluie:'pluie', orage:'orage', vent:'alize' }[S.meteo.etat] || null); } catch (x) {} };
@@ -738,7 +749,7 @@ function tickBetes(dt) {
 const passants = [];
 function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=140+id*(MW-280)/VILLAGEOIS.length, autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:408+id%3*12,y0:408+id%3*12,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
 const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
-function tickPassants(dt) { for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
+function tickPassants(dt) { brancherKw(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -780,7 +791,7 @@ function animerCam(dt) {
 }
 function redimensionner() {
   const avant = camOK ? { x: (centreVue().x - ox) / E, y: (centreVue().y - oy) / E } : null;
-  W = innerWidth; H = innerHeight; DPR = Mobile.resolution(W,H,window.devicePixelRatio,mobileQuality.level);
+  W = innerWidth; H = innerHeight; DPR = Mobile.resolution(W,H,window.devicePixelRatio,niveauQ());
   const pw=Math.max(1,Math.floor(W*DPR)), ph=Math.max(1,Math.floor(H*DPR)); if(toile.width!==pw)toile.width=pw; if(toile.height!==ph)toile.height=ph; toile.style.width = W + 'px'; toile.style.height = H + 'px';
   calibrer();
   if (!camOK || !avant) { poserCam(camFerme()); camOK = true; }
@@ -895,18 +906,18 @@ const dansVue = (x, y, m = 160) => x > vue.x0 - m && x < vue.x1 + m && y > vue.y
 function dessiner(ts) {
   frameId = null; if (document.hidden) return;
   if (mobileQuality.sample(ts)) redimensionner();
-  D.rendu.relief = mobileQuality.level > 0;
+  D.rendu.relief = niveauQ() > 0;
   const t = ts / 1000, dtR = Math.min(0.1, Math.max(0, nuagesDernier ? t - nuagesDernier : 0.016)), dt = dtR * accelere; nuagesDernier = t; T = t;
   if (AM) AM.image();
   if (S) tick(dt);
   animerCam(dtR);
   vue.x0 = -ox / E; vue.x1 = (W - ox) / E; vue.y0 = -oy / E; vue.y1 = (H - oy) / E;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#8eaf65'; ctx.fillRect(0, 0, toile.width, toile.height);
-  ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = mobileQuality.level===0?'low':'high'; ctx.drawImage(fond, 0, 0, MW, MH);
+  ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = niveauQ()===0?'low':'high'; ctx.drawImage(fond, 0, 0, MW, MH);
   const reduit = mouvementReduit.matches || !!reglages.calme;
   const meteo = S?.meteo?.etat || "soleil";
   const qualite = Imm.profil({mobile:PETIT,reduit,zoom:E});
-  qualite.pas=Math.max(qualite.pas,Mobile.LEVELS[mobileQuality.level].pas); if(mobileQuality.level<2)qualite.reflets=false;
+  qualite.pas=Math.max(qualite.pas,Mobile.LEVELS[niveauQ()].pas); if(niveauQ()<2)qualite.reflets=false;
   dessinerVagues(t,qualite);
   const couvert = S && (S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || S.meteo.etat === 'nuages');
   for (const n of nuages) { n.x += reduit ? 0 : n.v * dt * (couvert ? 2 : 1); if (n.x > MW + 200) n.x = -200; if (dansVue(n.x, n.y, 220)) D.dessinerNuage(ctx, n.x, n.y, n.s * (couvert ? 1.25 : 1), couvert ? 0.97 : 0.85); }

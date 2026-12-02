@@ -6,6 +6,7 @@ export function creerFXPremium(fx, options = {}) {
   const mobile = options.mobile || (() => false);
   const cache = options.cache || (() => false);
   const intensite = options.intensite || (() => 1);
+  const facteur = options.facteur || (() => 1);   // KwFX v5.6 Gouvèrnèr : 0,3 à 1, le budget d'effets suit l'appareil
   let debut = -Infinity, cout = 0;
   const stats = {joues:0, filtres:0, erreurs:0};
   function autorise(d, poids=1) {
@@ -13,7 +14,7 @@ export function creerFXPremium(fx, options = {}) {
     const {width,height} = vue();
     if ((d.x != null && (!Number.isFinite(d.x)||d.x<0||d.x>width)) || (d.y != null && (!Number.isFinite(d.y)||d.y<0||d.y>height))) { stats.filtres++; return false; }
     const t=horloge(); if(t-debut>=250){debut=t;cout=0;}
-    const max=reduit()?3:mobile()?7:12;
+    const max=Math.max(2,Math.round((reduit()?3:mobile()?7:12)*Math.max(0.3,Math.min(1,Number(facteur())||1))));
     if(cout+poids>max){stats.filtres++;return false;} cout+=poids;return true;
   }
   function appel(fn){try{fn();stats.joues++;}catch(e){stats.erreurs++;}}
