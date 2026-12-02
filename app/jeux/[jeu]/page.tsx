@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import CadreJeu from "@/components/jeux/CadreJeu";
 import { contexte } from "@/lib/contexte";
 import { config } from "@/lib/config";
-import { jeuGratuit } from "@/lib/jeux/gratuits";
+import { modeAcces } from "@/lib/jeux/gratuits";
+import { jeuGratuitDuJour } from "@/lib/studio-defis";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { premier } from "@/lib/cf";
 import { fiche } from "@/lib/jeux/catalogue";
@@ -15,11 +16,12 @@ export default async function PageJeu({ params }: { params: Promise<{ jeu: strin
   if (!f || f.troisD) notFound();
   const { session, abonne } = await contexte();
   if (!session.admin && !jeuPublie(jeu)) redirect("/jeux");
-  if (!(abonne || session.admin || config.demo || jeuGratuit(jeu))) redirect("/jeux");
+  const acces = modeAcces(jeu, false, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
+  if (acces === "ferme") redirect("/jeux");
   const r = await premier<{ record: number; donnees: string }>(
     "SELECT record, donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu
   ).catch(() => null);
   let donnees = {};
   try { donnees = r ? JSON.parse(r.donnees || "{}") : {}; } catch { /* données illisibles */ }
-  return <CadreJeu id={jeu} recordInitial={r?.record ?? 0} donneesInitiales={donnees} />;
+  return <CadreJeu id={jeu} recordInitial={r?.record ?? 0} donneesInitiales={donnees} essai={acces === "essai"} urlAbonnement={config.studioAbonnementUrl} />;
 }

@@ -5,6 +5,7 @@ import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxHorsCategories, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
+import { jeuGratuitDuJour } from "@/lib/studio-defis";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
 import RangeeFleches from "@/components/studio/RangeeFleches";
@@ -26,6 +27,7 @@ export default async function AccueilStudio() {
     }
   }
   const admin = !!session?.admin;
+  const jourGratuit = !acces ? jeuStudio(jeuGratuitDuJour(), admin) : null;
   const vedettes = VEDETTES_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
 
   return (
@@ -41,7 +43,8 @@ export default async function AccueilStudio() {
       <div className="sp-compte">
         {session ? (
           <>
-            <span>{admin ? "Connecté en mode éditeur" : "Connecté"}</span>
+            <span>{admin ? "Connecté en mode éditeur" : session.visiteur ? "Mode visiteur" : "Connecté"}</span>
+            {session.visiteur && <a href="/auth/login">Se connecter</a>}
             {admin && <a href="/studio/editeur">Outils de création</a>}
             <a href="/auth/logout">Se déconnecter</a>
           </>
@@ -68,6 +71,21 @@ export default async function AccueilStudio() {
         </nav>
       )}
       {session && acces && <BoutonReprendre />}
+
+      {jourGratuit && !jourGratuit.verrouille && (
+        <section className="jeu-du-jour" aria-label="Le jeu du jour gratuit">
+          <div className="jeu-du-jour-img" style={jourGratuit.image ? undefined : { background: jourGratuit.fond }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {jourGratuit.image && <img src={jourGratuit.image} alt="" width={640} height={400} />}
+          </div>
+          <div className="jeu-du-jour-texte">
+            <small>Offert aujourd&apos;hui, sans compte</small>
+            <h2>{jourGratuit.titre}</h2>
+            <p>Le jeu du jour se joue en entier, gratuitement. Un nouveau jeu chaque jour. Tous les autres jeux s&apos;essaient aussi : un premier niveau, ou trois minutes.</p>
+            <a className="pastille-jouer grand" href={session ? jourGratuit.lien : `/auth/visiteur?suite=${encodeURIComponent(jourGratuit.lien)}`}>Jouer gratuitement</a>
+          </div>
+        </section>
+      )}
 
       <RangeeFleches className="vedettes" label="À la une">
         {vedettes.map((j) => (

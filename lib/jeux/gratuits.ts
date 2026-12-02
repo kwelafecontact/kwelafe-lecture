@@ -6,3 +6,16 @@ export const JEUX_GRATUITS = new Set<string>([
   "3d:mot-pei",
 ]);
 export const jeuGratuit = (id: string, troisD = false) => JEUX_GRATUITS.has(troisD ? `3d:${id}` : id);
+
+/**
+ * Kwélafé Studio (2 décembre 2026) : pour que les visiteurs puissent goûter avant de s'abonner,
+ *  - le jeu du jour est jouable en entier, sans abonnement ;
+ *  - tous les autres jeux terminés s'essaient : premier niveau (jeux en niveaux), une partie
+ *    (jeux sans niveaux) ou trois minutes (jeux 3D).
+ * Renvoie "complet", "essai" ou "ferme".
+ */
+export function modeAcces(id: string, troisD: boolean, o: { abonne: boolean; admin: boolean; demo: boolean; studio: boolean; jeuDuJour: string }): "complet" | "essai" | "ferme" {
+  if (o.abonne || o.admin || o.demo || jeuGratuit(id, troisD)) return "complet";
+  if (!o.studio) return "ferme";
+  return id === o.jeuDuJour ? "complet" : "essai";
+}
