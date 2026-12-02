@@ -20,8 +20,10 @@ import * as Heritage from './heritage.js';
 import * as Education from './education.js';
 import * as Village from './village.js';
 import { creerOuvriers } from './ouvriers.js';
-import { creerVie, CHAMPS_CANNE, CHAMPS_VIVRIERS, KAZ_X, KAZ_Y, KAZ_DE } from './vie.js';
-import { dessinerChampVivrier } from './lieux.js';
+import { creerVie, CHAMPS_CANNE, CHAMPS_VIVRIERS, KAZ_X, KAZ_Y, KAZ_DE, MARCHE } from './vie.js';
+import { dessinerChampVivrier, EGLISE, MOSQUEE, TEMPLE, BOUTIQUE } from './lieux.js';
+import { EMPRISES_COMM } from './commerces.js';
+import { creerPlacement } from './placement.js';
 import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
 import { creerFXPremium } from './kwfx-premium.js';
@@ -164,8 +166,16 @@ const MER = [[3600, 985], [2480, 990], [2300, 1030], [2170, 1110], [2110, 1220],
 function dansPoly(pts, x, y) { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; }
 const dansMer = (x, y) => dansPoly(MER, x, y);
 const prochMer = (x, y) => dansMer(x, y) || dansMer(x - 70, y) || dansMer(x + 70, y) || dansMer(x, y - 60) || dansMer(x, y + 60);
+// RÈGLE D'ESPACE DU MONDE : rien ne se pose sur une emprise (place du village, lieux de culte, boutique, kaz et leur parc).
+// Le décor et les pépites évitent ces zones ; deux arbres ne se superposent pas.
+const EMPRISES = (() => { const r = [[MARCHE.x - 440, MARCHE.y - 140, MARCHE.x + 440, MARCHE.y + 260], [BOUTIQUE.x - 130, BOUTIQUE.y - 150, BOUTIQUE.x + 160, BOUTIQUE.y + 60]];
+  for (const L of [EGLISE, MOSQUEE, TEMPLE]) r.push([L.x - L.w / 2 - 30, L.y - 260, L.x + L.w / 2 + 30, L.y + 60]);
+  for (const e of EMPRISES_COMM) r.push(e);
+  KAZ_X.forEach(x => r.push([x - 200, KAZ_Y - 190, x + 230, KAZ_Y + 110])); return r; })();
+const dansEmprise = (x, y, m = 0) => EMPRISES.some(([a, b, c, d]) => x > a - m && x < c + m && y > b - m && y < d + m);
 // un point est « libre » quand rien d'important n'y est posé : pour le décor et les pépites
 function libre(x, y) {
+  if (dansEmprise(x, y, 30)) return false;
   if (x < 40 || x > MW - 40 || y < 470 || y > MH - 40) return false;
   for (const f of CHAMPS_VIVRIERS) if (x > f.x0 - 40 && x < f.x1 + 40 && y > f.y0 - 60 && y < f.y1 + 40) return false;
   for (const f of CHAMPS_CANNE) if (x > f.x0 - 50 && x < f.x1 + 50 && y > f.y0 - 90 && y < f.y1 + 50) return false;   // les grands champs de canne
@@ -196,6 +206,11 @@ const DECOR = [
     DECOR.push({ t, x, y, s: 0.85 + D.bruit(i * 1.3) * 0.35 }); n++;
   }
 })();
+(() => { // règle d'espace : pas de décor sur un bâtiment, un champ, une emprise, ni sur un autre arbre
+  const ok = [], surBat = (x, y) => { for (const id in BAT) { const b = BAT[id]; if (Math.abs(x - b.x) < b.w / 2 + 30 && y > b.y - b.h - 20 && y < b.y + 40) return true; } return false; };
+  const surChamp = (x, y) => CHAMPS_VIVRIERS.some(f => x > f.x0 - 30 && x < f.x1 + 30 && y > f.y0 - 50 && y < f.y1 + 30) || CHAMPS_CANNE.some(f => x > f.x0 - 40 && x < f.x1 + 40 && y > f.y0 - 70 && y < f.y1 + 40) || PARC_ZONES.some(z => x > z.x0 - 60 && x < z.x0 + 3 * PARC.dx + 60 && y > z.y0 - 50 && y < z.y0 + 2 * PARC.dy + 50);
+  for (const d of DECOR) { if (dansEmprise(d.x, d.y, d.t === 'buisson' ? 20 : 70) || surBat(d.x, d.y) || surChamp(d.x, d.y)) continue; const pt = d.t === 'buisson' ? 40 : 75; if (ok.some(o => Math.hypot(o.x - d.x, (o.y - d.y) * 1.4) < (o.t === 'buisson' || d.t === 'buisson' ? 40 : pt))) continue; ok.push(d); }
+  DECOR.length = 0; DECOR.push(...ok); })();
 const VAGUES = []; for (let i = 0; i < 420 && VAGUES.length < 130; i++) { const x = 2100 + D.bruit(i * 2.3) * 1500, y = 1000 + D.bruit(i * 4.1 + 3) * 1600; if (dansMer(x - 40, y) && dansMer(x + 40, y)) VAGUES.push([x, y]); }
 
 // ------------------------------------------------------------- état
@@ -766,9 +781,10 @@ function tickBetes(dt) {
 const passants = [];
 function initPassants() { passants.length = 0; VILLAGEOIS.forEach((look,id)=>{const abri=KAZ_X[KAZ_DE[id%KAZ_DE.length]], autre=Math.min(MW-80,abri+160+id%3*70);passants.push({id,look,x:abri,y:KAZ_Y+44+id%3*6,y0:KAZ_Y+40+id%3*6,abri,autre,destination:autre,dir:1,v:26+id%5*4,ph:0,pause:0});}); }
 const OUV = creerOuvriers({ passants: () => passants, flotte, son, toast, debut: (e, p) => { const ec = ecran(e.x, e.y - 8); FX('poussiere', { x: ec.x, y: ec.y, intensite: 0.3 }); son('tink', 0.12, 0.9, 300, 420); }, actif: () => reglages.ouvriers !== false && phase === 'jeu' && !!S });
+const PLACE = creerPlacement();
 const VIE = creerVie({ S: () => S, passants: () => passants, BAT, betes: () => betes, nbParcelles: () => nbParcelles(S.niv), parcPos, posArbre: i => SG.posArbre(i), place, ajouter, gagner: (n, de) => gagnerPieces(n, de), xp: n => gagnerXP(n), ecran, flotte, toast, FX, son, centrer: (x, y) => centrerSur(x, y), orage: () => !!(S && S.meteo && S.meteo.etat === 'orage'), meteo: () => (S && S.meteo && S.meteo.etat) || 'soleil', cyc: () => !!(S && S.cyc), dansMer });
 let tLiv=0;
-function tickPassants(dt) { brancherKw(dt); maitreOeuvre(dt); if (S && phase === 'jeu' && reglages.maitre && VIE.livrerUrgent && (tLiv += dt) > 25) { tLiv = 0; const n = VIE.livrerUrgent(); if (n) toast(`🤝 Le Maître d’œuvre a livré ${n} urgence(s) (faim ou kaz en danger).`, 2600); } if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
+function tickPassants(dt) { PLACE.maj(dt); brancherKw(dt); maitreOeuvre(dt); if (S && phase === 'jeu' && reglages.maitre && VIE.livrerUrgent && (tLiv += dt) > 25) { tLiv = 0; const n = VIE.livrerUrgent(); if (n) toast(`🤝 Le Maître d’œuvre a livré ${n} urgence(s) (faim ou kaz en danger).`, 2600); } if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
@@ -860,6 +876,7 @@ function dessinerFond() {
   route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
   route([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32);
   route([[1010, 930], [1010, 1250]], 26);
+  route([[1800, 930], [2200, 962], [2760, 962]], 30);          // la route du centre-bourg : boulangerie, mairie, pompiers, police
   // routes vivantes : ornières, bande centrale, cailloux, bords herbeux
   const echant = (pts, pas = 12) => { const o = []; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / pas)), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; for (let i = 0; i < n; i++) o.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n, nx, ny }); } return o; };
   const decor = (pts, l, gr) => {
@@ -881,6 +898,7 @@ function dessinerFond() {
   const gb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 0 + 2 * a * t * 700 + t * t * 1400, a * a * 417 + 2 * a * t * 408 + t * t * 418]); }
   for (let i = 1; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 1400 + 2 * a * t * 2100 + t * t * MW, a * a * 418 + 2 * a * t * 430 + t * t * 419]); }
   decor(gb, 54, 1);
+  decor([[1800, 930], [2200, 962], [2760, 962]], 30, 7);
   decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
   decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
@@ -1381,7 +1399,7 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 // ------------------------------------------------------------- démarrage
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
-if (TEST) window.fp = { ouvrirCommandes, carnetVillage,
+if (TEST) window.fp = { ouvrirCommandes, carnetVillage, audit: () => { PLACE.passe(); return PLACE.audit(); }, nbDecor: () => DECOR.length,
   get OUV() { return OUV; }, get VIE() { return VIE; }, libre, dansMer, CC: CHAMPS_CANNE, get passants() { return passants; },
   get S() { return S; }, get SG() { return SG; }, get IA() { return IA; }, get AM() { return AM; }, get RG() { return RG; }, parcPos, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get graine() { return graine; }, centrerSur, allerA, placerCam: (e, x, y) => { const c = centreVue(); poserCam({ E: e, ox: c.x - x * e, oy: c.y - y * e }); }, majPuces, get phase() { return phase; }, demarrer, avancer: s => { decalage += s * 1000; }, toucherParcelle, toucherEnclos, ouvrirAtelier, ouvrirMarche, ouvrirStock, ouvrirMenu, livrer, finDeJournee, lancerRecette,
   gagnerXP, gagnerPieces, ajouter, set graine(v) { graine = v; majGraines(); }, majTout: () => { majHud(); majGraines(); majCommandes(); }, remplirCommandes, appliquerMeteo, fond, get E() { return E; }, get ox() { return ox; }, get oy() { return oy; }, get EF() { return EF; }, get EMIN() { return EMIN; }, get vue() { return vue; }, poserCam, allerA, zoomer, cibles, pepites, BAT, parcPos, toucherSource, toucherBateau, partirPecher, collecterBateau, cibleSous, activer, ramasserPepite, secouer, parlerPassant, allerPret, dessinerMini, ecran, fermerPanneau, niveauGagne, DECOR, passants,

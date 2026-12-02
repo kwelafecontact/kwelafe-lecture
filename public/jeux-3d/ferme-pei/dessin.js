@@ -992,3 +992,36 @@ const BETES_PLUS = {
     const th = mange ? s * 0.14 : 0; ell(c, s * 0.3, -s * 0.44 + th, s * 0.11, s * 0.1, '#4a3a2a'); poly(c, [[s * 0.27, -s * 0.52 + th], [s * 0.22, -s * 0.46 + th], [s * 0.3, -s * 0.46 + th]], '#3a2a1c', true, 1.1); c.fillStyle = '#fff'; c.beginPath(); c.arc(s * 0.33, -s * 0.46 + th, 1.5, 0, TAU); c.fill();
   },
 };
+
+// ------------------------------------------------------------- toutes les maisonnettes : style kaz créole de La Réunion
+// murs en bardeaux de bois peints, toit de tôle à nervures, lambrequins sculptés, fenêtres à persiennes, varangue et marches.
+function kazCreole(c, t, e, o) {
+  const hw = o.w / 2, h = o.h, ombreT = 'rgba(60,30,10,.32)';
+  ombre(c, 0, 6, hw * 0.98, 12, 0.28);
+  rr(c, -hw - 2, -7, o.w + 4, 9, 2, '#a89c8c', true, 1.4);                                     // soubassement en pierre
+  rr(c, -hw, -h, o.w, h - 4, 2, lg(c, 0, -h, 0, 0, o.mur, o.clin), true, 2);                    // murs
+  for (let y = -h + 7; y < -8; y += 7) { c.beginPath(); c.moveTo(-hw + 1, y); c.lineTo(hw - 1, y); c.strokeStyle = 'rgba(90,60,30,.30)'; c.lineWidth = 1; c.stroke(); }   // bardeaux
+  poly(c, [[-hw - 12, -h + 4], [-hw + 8, -h - 34], [hw - 8, -h - 34], [hw + 12, -h + 4]], lg(c, 0, -h - 34, 0, -h + 4, o.toit, 'rgba(60,20,10,.9)'), true, 2);   // toit de tôle
+  for (let x = -hw + 2; x < hw - 2; x += 9) { c.beginPath(); c.moveTo(x, -h - 32); c.lineTo(x - 2.5, -h + 2); c.strokeStyle = 'rgba(255,255,255,.24)'; c.lineWidth = 2; c.stroke(); }
+  rr(c, -hw + 4, -h - 36, o.w - 8, 4, 2, 'rgba(255,255,255,.35)', false);                      // faîtage luisant
+  lambrequin(c, -hw - 8, hw + 8, -h + 4, o.lamb || 0, o.bois || '#fff6e2', 10);                 // dentelle de bois sous le toit
+  const fen = (x) => { rr(c, x - 17, -h * 0.74, 7, 22, 2, o.volet, true, 1.4); rr(c, x + 10, -h * 0.74, 7, 22, 2, o.volet, true, 1.4); for (const dx of [-17, 10]) for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(x + dx + 1, -h * 0.74 + 4 + k * 5); c.lineTo(x + dx + 6, -h * 0.74 + 4 + k * 5); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1; c.stroke(); } fenetre(c, x, -h * 0.74 + 11, 16, 20); };
+  const pos = hw > 70 ? [-hw * 0.62, hw * 0.62] : [hw * 0.55];
+  pos.forEach(fen);
+  porte(c, hw > 70 ? 0 : -hw * 0.3, -4, 24, Math.min(40, h * 0.72), o.volet);
+  for (const sx of [-1, 1]) { rr(c, sx * (hw * 0.28) - 2, -h * 0.5, 4, h * 0.5 - 4, 1, o.bois || '#fff6e2', true, 1.2); }   // poteaux de varangue
+  rr(c, -hw * 0.3, -2, hw * 0.6, 4, 1, '#d8c8a8', true, 1.2);                                    // marche
+  if (o.cheminee) { rr(c, hw * 0.55, -h - 44, 15, 32, 2, '#9a8a7a', true, 1.8); if (e.actif) for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; ell(c, hw * 0.55 + 8 + Math.sin(p * 5 + i) * 5, -h - 54 - p * 40, 6 + p * 9, 5 + p * 7, `rgba(230,230,230,${0.5 - p * 0.45})`, false); } }
+  if (o.txt) { rr(c, -hw * 0.42, -h - 24, hw * 0.84, 13, 3, '#fff4d8', true, 1.4); c.fillStyle = '#7a4a22'; c.font = '800 9px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.txt, 0, -h - 17); }
+  if (e.actif && !o.cheminee) { ell(c, hw * 0.7, -h - 40, 5, 5, '#ffd84a', false); }
+}
+{
+  const K = (i, o) => (c, t, e) => kazCreole(c, t, e || {}, { ...KAZ_STYLES[i % KAZ_STYLES.length], ...o });
+  BATIMENTS.moulin = K(0, { w: 170, h: 78, txt: 'MOULIN' });
+  BATIMENTS.fournil = K(1, { w: 120, h: 70, txt: 'FOURNIL', cheminee: true });
+  BATIMENTS.fromagerie = K(2, { w: 120, h: 66, txt: 'FROMAGE' });
+  BATIMENTS.pressoir = K(3, { w: 140, h: 66, txt: 'PRESSOIR' });
+  BATIMENTS.rhumerie = K(4, { w: 190, h: 84, txt: 'RHUMERIE', cheminee: true });
+  BATIMENTS.kazcari = K(5, { w: 176, h: 72, txt: 'KAZ CARI', cheminee: true });
+  let n = 0; for (const k in GEN) { const d = GEN[k]; if (!d) continue; BATIMENTS[k] = K(n++ + 1, { w: d.w, h: d.h, txt: d.txt, cheminee: d.cheminee }); }
+}
