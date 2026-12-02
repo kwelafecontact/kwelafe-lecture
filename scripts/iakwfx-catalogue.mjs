@@ -75,6 +75,8 @@ function empreinte(texte, id) {
     collection: c(/collection|m[ée]daille/i),
     maitrise: c(/ma[iî]trise|niveau de ma|\bxp\b/i),
     partage: c(/navigator\.share|partager/i),
+    // v3.1 : le joueur touche, un personnage fait le geste (file de tâches, marche, travail, effet à l'arrivée)
+    ouvriers: c(/creerOuvriers|villageois font les gestes|OUV\.envoyer/i),
   };
 }
 
