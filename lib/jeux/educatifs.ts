@@ -44,11 +44,12 @@ export const CATEGORIES_JEUX: CategorieJeux[] = [
   {
     id: "patrimoine", illu: "icon-memoire-patrimoine", titre: "Mémoire et patrimoine", sous: "Ce que les gramoun nous ont laissé",
     couleur: "linear-gradient(135deg,#f4c27a,#8a4b1f)", ico: "kaz",
-    jeux: ["memory-lontan", "oussa-i-le", "traces-des-libres", "nout-leritaz", "kabar-marmay", "case-bleue", "puzzle-pei", "3d:blocs-de-kaz", "3d:kaz-gramoun"],
+    jeux: ["memory-lontan", "oussa-i-le", "traces-des-libres", "nout-leritaz", "kabar-marmay", "case-bleue", "puzzle-pei", "3d:blocs-de-kaz", "3d:kaz-gramoun", "3d:letchi-express"],
   },
 ];
 
 /** Tous les jeux du catalogue gardés dans l'app de lecture, sans doublon. */
+// Letchi Express n'est pas encore publié : la carte n'apparaît que pour un administrateur (voir publies.ts).
 export const JEUX_LECTURE: string[] = [...new Set(CATEGORIES_JEUX.flatMap((c) => c.jeux || []))];
 
 /** Ce jeu du catalogue reste-t-il dans l'app de lecture ? */
