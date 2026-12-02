@@ -658,15 +658,37 @@ $('panneau').addEventListener('pointerdown', () => { panneauTouche = true; });
 addEventListener('pointerup', () => setTimeout(() => { panneauTouche = false; }, 250)); addEventListener('pointercancel', () => { panneauTouche = false; });
 
 // ------------------------------------------------------------- tutoriel
-const TUTO = [
-  'Bienvenue à la fèrm ! Glisse une graine d’en bas vers une parcelle vide pour la semer. Tu peux aussi toucher la graine, puis balayer les parcelles.',
-  'Bravo ! Le maïs pousse en 30 secondes. Quand il est doré, glisse ton doigt dessus pour le récolter.',
-  'À gauche, les villageois passent commande. Touche une commande quand tu as tout ce qu\'il faut.',
-  'Les poules ont faim : touche le poulailler pour les nourrir au maïs, puis reviens chercher les œufs.',
-];
+// Le guide : un seul objectif à la fois, calculé d'après ce que le joueur a vraiment fait (jamais périmé).
+function guide() {
+  if (!S) return null;
+  const E = [
+    [S.stats.recoltes >= 1, 'Récolte le maïs doré : glisse ton doigt dessus.'],
+    [S.parcelles.slice(0, 4).filter(p => p.c).length >= 4, 'Sème : glisse une graine du bas vers une parcelle vide.'],
+    [S.stats.livrees >= 1, 'Touche « Commandes » à gauche, puis livre une commande.'],
+    [S.tuto >= 4, 'Nourris les poules : touche le poulailler, puis ramasse les œufs.'],
+    [S.session.livrees >= 3, `Livre 3 commandes pour ta première étoile (${S.session.livrees}/3).`],
+    [S.niv >= 3, 'Gagne de l’expérience pour monter de niveau : de nouvelles cultures s’ouvrent.'],
+  ];
+  const i = E.findIndex(q => !q[0]);
+  return i < 0 ? { n: E.length, total: E.length, txt: 'Continue : livre, soigne tes animaux et regarde le village vivre.' } : { n: i + 1, total: E.length, txt: E[i][1] };
+}
+const AIDE = `<h2>Comment jouer</h2>
+<div class="carte-j"><b>1. Cultiver</b><br>Glisse une graine (en bas) sur une parcelle vide. Quand la plante est dorée, glisse ton doigt dessus pour la récolter.</div>
+<div class="carte-j"><b>2. Livrer</b><br>Les villageois passent commande (bouton « Commandes »). Touche une commande quand tu as tout : tu gagnes des pièces et de l’expérience.</div>
+<div class="carte-j"><b>3. Soigner</b><br>Poules, vaches et autres animaux ont faim : touche leur enclos pour les nourrir, puis récupère les produits.</div>
+<div class="carte-j"><b>4. Transformer</b><br>Les ateliers (moulin, usine sucrière, rhumerie…) transforment tes récoltes. La charrette et la brouette apportent la canne à l’usine.</div>
+<div class="carte-j"><b>5. Le village vit seul</b><br>Les villageois travaillent, dorment et font la fête. Tu n’interviens que si une alerte ⚠ bloque le village.</div>
+<p class="sous">Le menu ☰ contient tout le reste. L’objectif en bas te dit toujours quoi faire ensuite.</p>`;
+let guideTxt = '';
+function majTuto() {
+  const c = $('coach'), g = guide(); if (!S || !g) { c.classList.add('cache'); return; }
+  const t = g.n >= g.total && g.txt.startsWith('Continue') ? '🎯 ' + g.txt : `🎯 Étape ${g.n}/${g.total} · ${g.txt}`;
+  if (t !== guideTxt) { guideTxt = t; c.querySelector('span').textContent = t; }
+  $('coachOk').textContent = 'Aide'; c.classList.remove('cache');
+}
 function etapeTuto(n) { if (!S || S.tuto >= n) return; S.tuto = n; majTuto(); }
-function majTuto() { const c = $('coach'); if (!S || S.tuto >= TUTO.length) { c.classList.add('cache'); return; } c.querySelector('span').textContent = TUTO[S.tuto]; c.classList.remove('cache'); }
-$('coachOk').onclick = () => { if (S) { S.tuto = TUTO.length; majTuto(); } };
+$('coachOk').onclick = () => { panneau(AIDE); };
+setInterval(() => { if (S && phase === 'jeu') majTuto(); }, 1000);
 
 // ------------------------------------------------------------- HUD
 function majHud() {

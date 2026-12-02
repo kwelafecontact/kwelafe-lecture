@@ -255,7 +255,8 @@ export function creerAmelio(A) {
     'Bravo, c’est parfait.', 'Voilà du bon travail.', 'Tu régales tout le village.', 'Je repasserai avec plaisir.', 'On a de la chance de t’avoir.', 'Quelle générosité !', 'C’est exactement ce qu’il me fallait.', 'Le village te remercie.');
 
   /* ---------- 46 salutation, 47 son doux, 48 mot doux, 49 pause bien-être, 50 rappel d'arroser ---------- */
-  g.salut = () => { const h = new Date().getHours(); return h < 5 ? 'Bonne nuit de travail à la fèrm !' : h < 12 ? 'Bonjour, ta fèrm t’attend.' : h < 18 ? 'Bon après-midi à la fèrm !' : 'Bonsoir, ta fèrm est paisible.'; };
+  g.salut = () => { const sm = S() && S().sim, h = sm ? Math.floor(sm.h) % 24 : new Date().getHours();   // l'heure du jeu, pas celle du téléphone
+    return h < 5 ? 'Bonne nuit de travail à la fèrm !' : h < 12 ? 'Bonjour, ta fèrm t’attend.' : h < 18 ? 'Bon après-midi à la fèrm !' : 'Bonsoir, ta fèrm est paisible.'; };
   doc.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('#hud button, #outils button, #puces button'); if (b && A.phase() === 'jeu' && !R.sonsBoutons) A.son('tink', 0.2, 1.3, 120, 160); }, true);
   let recoltesVues = 0, debutJeu = 0, pauseDite = false, arroseDit = 0;
   g.debut = () => { if (g.deux) g.deux.debut(); debutJeu = A.now(); recoltesVues = S().stats ? S().stats.recoltes : 0; pauseDite = false; setTimeout(() => A.toast(g.salut(), 2600), 1800); };
