@@ -17,9 +17,9 @@ type Props = {
 type Profil = "individuel" | "famille";
 
 const PROFILS = [
-  { id: "individuel", nom: "Compte individuel", detail: "Pour moi", ico: "compte", c: "#1f6fb2" },
-  { id: "famille", nom: "Compte famille", detail: "Petits et grands ensemble", ico: "famille", c: "#e8a200" },
-  { id: "ecole", nom: "École et collectivité", detail: "Classe, médiathèque, commune", ico: "ecole", c: "#2e9d4f" },
+  { id: "individuel", nom: "Compte individuel", detail: "Pour moi", ico: "compte", c: "#1f6fb2", img: "/kwelafe/portes/porte-lire.webp" },
+  { id: "famille", nom: "Compte famille", detail: "Petits et grands ensemble", ico: "famille", c: "#e8a200", img: "/kwelafe/portes/porte-famille.webp" },
+  { id: "ecole", nom: "École et collectivité", detail: "Classe, médiathèque, commune", ico: "ecole", c: "#2e9d4f", img: "/kwelafe/portes/porte-colorier.webp" },
 ] as const;
 
 export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, enCours, couvertures }: Props) {
@@ -51,26 +51,26 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
     setPhase("choix");
   }
 
-  type Carte = { href: string; nom: string; ico: string; c: string; detail: string; couv?: string[]; bientot?: boolean; img?: string };
+  type Carte = { href: string; nom: string; ico: string; c: string; detail: string; couv?: string[]; bientot?: boolean; img?: string; illu?: string };
   const portails: Carte[] = eleve
     ? [
-        { href: "/classe", nom: "Ma classe", ico: "classe", c: "#2e9d4f", detail: "La sélection de mon enseignant" },
+        { href: "/classe", nom: "Ma classe", ico: "classe", c: "#2e9d4f", detail: "La sélection de mon enseignant", illu: "/kwelafe/portes/porte-colorier.webp" },
         { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
-        { href: "/ecole", nom: "Apprendre", ico: "crayon", c: "#4b3a78", detail: "Par niveau et par thème" },
-        { href: "/ecole/jeux", nom: "Jeux pour apprendre", ico: "jeux", c: "#e8a200", detail: "Jeux pédagogiques de l'école" },
+        { href: "/ecole", nom: "Apprendre", ico: "crayon", c: "#4b3a78", detail: "Par niveau et par thème", illu: "/kwelafe/portes/porte-apprendre.webp" },
+        { href: "/ecole/jeux", nom: "Jeux pour apprendre", ico: "jeux", c: "#e8a200", detail: "Jeux pédagogiques de l'école", illu: "/kwelafe/portes/porte-puzzle.webp" },
       ]
     : profil === "famille"
       ? [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres pour tous`, couv: couvertures },
-          { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers" },
+          { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers", illu: "/kwelafe/portes/porte-famille.webp" },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
-          { href: "/jeux", nom: "Jeux péi", ico: "de", c: "#e8a200", detail: "Quiz, mots, jardin" },
+          { href: "/jeux", nom: "Jeux péi", ico: "de", c: "#e8a200", detail: "Quiz, mots, jardin", illu: "/kwelafe/portes/porte-puzzle.webp" },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
         ]
       : [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
-          { href: "/jeux", nom: "Jeux péi", ico: "jeux", c: "#e8a200", detail: "Quiz, mots, jardin" },
+          { href: "/jeux", nom: "Jeux péi", ico: "jeux", c: "#e8a200", detail: "Quiz, mots, jardin", illu: "/kwelafe/portes/porte-puzzle.webp" },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
 
@@ -90,7 +90,8 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
             {PROFILS.map((p, i) => (
               <li key={p.id} style={{ ["--c" as any]: p.c, ["--i" as any]: i }}>
                 <button type="button" className="portail" onClick={() => choisirProfil(p.id)}>
-                  <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="portail-illu" src={p.img} alt="" />
                   <b>{p.nom}</b>
                   <small>{p.detail}</small>
                   {dernier === p.id && <em>Mon dernier choix</em>}
@@ -127,6 +128,9 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
                   ) : p.img ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img className="portail-mascotte" src={p.img} alt="" />
+                  ) : p.illu ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img className="portail-illu" src={p.illu} alt="" />
                   ) : (
                     <span className="portail-ico" aria-hidden><Ico n={p.ico} t={44} /></span>
                   )}

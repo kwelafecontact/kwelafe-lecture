@@ -6,6 +6,8 @@ import type { Unite, Mot } from "@/lib/apprendre";
 import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
 import Ico from "./Ico";
+import AvatarProfil from "./AvatarProfil";
+import { AVATARS as AVATARS_APP } from "@/lib/avatars";
 
 type Progres = { xp: number; serie: number; jour: string; finies: Record<number, number>; coeurs: number; jourCoeurs: string; xpSemaine?: number };
 type Rang = { rang: number; prenom: string; xp: number; moi: boolean };
@@ -27,7 +29,8 @@ function lire(cle = CLE): Progres {
 }
 function ecrire(p: Progres, cle = CLE) { try { localStorage.setItem(cle, JSON.stringify(p)); } catch {} }
 type ProfilApp = { id: string; nom: string; avatar: string | null };
-const AVATARS = ["🐢", "🦎", "🐦", "🐬", "🌺", "🍍", "🦋", "🐠"];
+// Les avatars proposés à la création d'un profil : les illustrés de lib/avatars.ts.
+const AVATARS = AVATARS_APP.filter((a) => a.illu).map((a) => a.id);
 
 function preparer(u: Unite, toutes: Unite[]): Exo[] {
   const pool = toutes.flatMap((x) => x.mots);
@@ -111,7 +114,7 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
             <button className="app-profil" onClick={() => charger("")}><span>⭐</span><b>{prenom || "Moi"}</b><small>titulaire du compte</small></button>
             {profils.map((x) => (
               <div key={x.id} className="app-profil-case">
-                <button className="app-profil" onClick={() => !gerer && charger(x.id)}><span>{x.avatar || "🐢"}</span><b>{x.nom}</b></button>
+                <button className="app-profil" onClick={() => !gerer && charger(x.id)}><span><AvatarProfil v={x.avatar} t={42} /></span><b>{x.nom}</b></button>
                 {gerer && <ConfirmerSuppr nom={x.nom} onOui={() => supprimerProfil(x.id)} />}
               </div>
             ))}
@@ -122,7 +125,7 @@ export default function Apprendre({ unites }: { unites: Unite[] }) {
       ) : (
         <div className="app-ajout">
           <label>Prénom<input value={nouveau.nom} maxLength={24} onChange={(e) => setNouveau({ ...nouveau, nom: e.target.value })} placeholder="ex. Lina" autoFocus /></label>
-          <div className="app-avatars">{AVATARS.map((a) => <button key={a} className={nouveau.avatar === a ? "sel" : ""} onClick={() => setNouveau({ ...nouveau, avatar: a })}>{a}</button>)}</div>
+          <div className="app-avatars">{AVATARS.map((a) => <button key={a} className={nouveau.avatar === a ? "sel" : ""} onClick={() => setNouveau({ ...nouveau, avatar: a })}><AvatarProfil v={a} t={42} /></button>)}</div>
           <button className="app-btn" disabled={!nouveau.nom.trim()} onClick={ajouterProfil}>Créer le profil</button>
           <button className="app-lien" onClick={() => setAjout(false)}>Annuler</button>
         </div>

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Ico from "@/components/Ico";
+import AvatarProfil from "@/components/AvatarProfil";
 
 type Profil = { id: string; nom: string; avatar: string | null };
 type Progres = { xp: number; serie: number } | null;
@@ -61,7 +62,7 @@ export default function QuiJoue() {
       <div className="qj-liste">
         {profils.map((p) => (
           <button key={p.id} type="button" onClick={() => prendre(p.id)} className={`qj-profil${choisi === p.id ? " qj-actif" : ""}`}>
-            <span className="qj-avatar" aria-hidden>{p.avatar || "🐢"}</span>
+            <span className="qj-avatar" aria-hidden><AvatarProfil v={p.avatar} t={56} /></span>
             <small>{p.nom}</small>
           </button>
         ))}
