@@ -15,7 +15,7 @@
   var ESSENTIELS = ['pop', 'echange', 'erreur', 'selection', 'tink', 'atterrissage'];
   function Sonotheque(base) {
     this.base = base || 'assets/audio/kwfx/'; this.actif = true; this.ctx = null; this.master = null; this.buffers = {}; this.chargement = {};
-    this.boucles = {}; this.derniere = {}; this.joues = 0; this.refuses = 0; this.journal = []; this.suspendu = false; this.muetBoucles = false;
+    this.boucles = {}; this.derniere = {}; this.joues = 0; this.refuses = 0; this.journal = []; this.suspendu = false; this.muetBoucles = false; this.gain = 1.5; // +50 % sur les bruitages (pas sur la musique ni les ambiances), plafonné à 1
     var self = this;
     if (root.document) root.document.addEventListener('visibilitychange', function () { self.suspendre(!!root.document.hidden); });
   }
@@ -48,7 +48,7 @@
     var self = this, buf = this.buffers[nom];
     var lancer = function (b) {
       if (!b || !self.ctx || !self.actif) return;
-      var s = self.ctx.createBufferSource(), g = self.ctx.createGain(), v = (o.vol == null ? 1 : o.vol) * (VOL[nom] == null ? 0.5 : VOL[nom]);
+      var s = self.ctx.createBufferSource(), g = self.ctx.createGain(), v = (o.vol == null ? 1 : o.vol) * (VOL[nom] == null ? 0.5 : VOL[nom]) * self.gain;
       s.buffer = b; s.playbackRate.value = Math.pow(2, (o.demi || 0) / 12); g.gain.value = Math.min(1, v);
       s.connect(g); g.connect(self.master); try { s.start(self.ctx.currentTime + (o.retard || 0) / 1000); } catch (e) { return; }
       self.joues++; if (self.journal.length > 120) self.journal.shift(); self.journal.push(nom);
