@@ -37,12 +37,12 @@ export function modifierLocal<D>(jeu: string, f: (l: Local<D>) => Local<D>) {
 }
 
 /** Envoie le score au serveur ; en cas d'échec, il reste en attente et repartira plus tard. */
-export async function envoyerScore<D>(jeu: string, score: number, donnees: D): Promise<{ record?: number; tour?: TourGain | null; album?: AlbumGain | null } | null> {
+export async function envoyerScore<D>(jeu: string, score: number, donnees: D): Promise<{ record?: number; tour?: TourGain | null; album?: AlbumGain | null; lt?: { gain: number; precieux: number } | null } | null> {
   await modifierLocal<D>(jeu, (l) => ({ ...l, aEnvoyer: { score: Math.max(score, l.aEnvoyer?.score ?? 0), donnees } }));
   try {
     const rep = await fetch("/api/jeux/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jeu, score, donnees }) });
     if (!rep.ok) throw new Error("HTTP " + rep.status);
-    const j = (await rep.json().catch(() => ({}))) as { record?: number; tour?: TourGain | null; album?: AlbumGain | null };
+    const j = (await rep.json().catch(() => ({}))) as { record?: number; tour?: TourGain | null; album?: AlbumGain | null; lt?: { gain: number; precieux: number } | null };
     await modifierLocal<D>(jeu, (l) => ({ ...l, aEnvoyer: null }));
     return j;
   } catch (e) {

@@ -8,6 +8,9 @@ import { letchisActifs, crediterLetchisCreer } from "@/lib/letchis";
 import { ajouterPointsSaison } from "@/lib/saisons";
 
 const JEUX = IDS_JEUX;
+/** Jeux 2D où l'on attrape de vrais letchis précieux en jouant. */
+const JEUX_2D_PRECIEUX = new Set(["ramasse-les-letchis"]);
+const GAIN_PRECIEUX_2D = 3;
 
 /** Renvoie le record, le nombre de parties et les données (fruits découverts…) du joueur. */
 export async function GET(req: NextRequest) {
@@ -33,7 +36,8 @@ export async function POST(req: NextRequest) {
   // étoiles des niveaux : les nouvelles rapportent des letchis et font avancer le tour de l'île
   const compteEtoiles = JEUX_2D_ETOILES.includes(jeu) && letchisActifs(session);
   const estGardiens = jeu === "gardiens-de-l-ile";
-  const ancien = compteEtoiles || estGardiens
+  const estPrecieux = JEUX_2D_PRECIEUX.has(jeu) && letchisActifs(session);
+  const ancien = compteEtoiles || estGardiens || estPrecieux
     ? await premier<{ donnees: string }>("SELECT donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu).catch(() => null)
     : null;
   let anciennesDonnees: unknown = {};
@@ -73,6 +77,19 @@ export async function POST(req: NextRequest) {
       tour = { nouvelles, gain, communes, ...tourPour(apres), saison: saison ? { titre: saison.etat.titre, points: saison.etat.points, prochain: saison.etat.prochain, paliers: saison.paliers } : null };
     }
   }
+  // letchis précieux attrapés en jeu : même portefeuille que tous les autres jeux, une seule fois par partie (identifiant de partie), 3 par letchi, 9 au plus
+  let lt: { gain: number; precieux: number } | null = null;
+  if (estPrecieux) {
+    const idPartie = String(donneesObj.ltPartie || "").slice(0, 40);
+    const n = Math.max(0, Math.min(3, Math.round(Number(donneesObj.ltPrecieux) || 0)));
+    const vu = String((anciennesDonnees as { ltPartie?: unknown } | null)?.ltPartie || "");
+    if (n > 0 && idPartie && idPartie !== vu) {
+      const gain = n * GAIN_PRECIEUX_2D;
+      await crediterLetchisCreer(session.cid, gain).catch(() => {});
+      await ajouterPointsSaison(session.cid, n).catch(() => null);
+      lt = { gain, precieux: n };
+    }
+  }
   if (album && album.gain > 0) await crediterLetchisCreer(session.cid, album.gain).catch(() => {});
-  return NextResponse.json({ ok: true, record: r?.record ?? score, parties: r?.parties ?? 1, tour, album: album && album.gain > 0 ? album : null });
+  return NextResponse.json({ ok: true, record: r?.record ?? score, parties: r?.parties ?? 1, tour, lt, album: album && album.gain > 0 ? album : null });
 }
