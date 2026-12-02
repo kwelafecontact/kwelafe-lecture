@@ -15,6 +15,7 @@ export const ICO_JEU: Record<string, string> = {
   "kass-koko-v2": "coco",
   "route-littoral": "voiture",
   "kar-pei": "bus",
+  "plas-pei": "carte",
   "blocs-de-kaz": "kaz",
   "pixel-pei": "palette",
   "kaz-gramoun": "lampion",
@@ -44,7 +45,7 @@ export const FAMILLES_3D: [string, string, string[]][] = [
     "kass-koko-v2", "marche-des-jus-v2", "bichik-rush-v2",
   ]],
   ["La vie péi", "La route, la kaz, le cyclone", [
-    "route-littoral", "kar-pei", "blocs-de-kaz", "kaz-gramoun",
+    "route-littoral", "kar-pei", "plas-pei", "blocs-de-kaz", "kaz-gramoun",
     "pixel-pei", "apres-cyclone", "tap-tap-moustik-v2",
   ]],
   ["Mots et réflexion", "Faire marcher sa tête", ["mot-pei", "zoizodoku", "kosa-in-shoz", "tang-i-kour"]],

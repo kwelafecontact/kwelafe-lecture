@@ -18,6 +18,7 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "bouclier-volcan-v2", titre: "Bouclier volcan", image: "/jeux-3d/bouclier-volcan-v2/vignette.webp", accroche: "Deux modes : balade tranquille ou éruption majeure avec bombe-mère toutes les 5 vagues.", emoji: "🌋", fond: "linear-gradient(135deg,#5a2a6a,#ff6a1a 55%,#2a1a14)" },
   { id: "kass-koko-v2", titre: "Kass Koko v2", accroche: "Deux modes : plage tranquille ou coco géant à briser toutes les 5 vagues.", emoji: "🥥", fond: "linear-gradient(135deg,#3ac8e8,#f4e2b0 55%,#2a8a3a)" },
   { id: "route-littoral", titre: "Route du Littoral", accroche: "Libère les voitures coincées entre la falaise et l'océan.", emoji: "🚗", fond: "linear-gradient(135deg,#6a655d,#1f8fc4)" },
+  { id: "plas-pei", titre: "Plas Péi", image: "/jeux-3d/plas-pei/vignette.webp", accroche: "Place les villes, les cirques et les lieux-dits sur la carte de La Réunion, de plus en plus loin.", emoji: "📍", fond: "linear-gradient(135deg,#2fb4c9,#2f8f4a)" },
   { id: "kar-pei", titre: "Kar Péi", accroche: "Fais monter chaque voyageur dans le bon car jaune.", emoji: "🚌", fond: "linear-gradient(135deg,#ffd84a,#e0a000)" },
   { id: "blocs-de-kaz", titre: "Blocs de kaz", accroche: "Reconstruis de vraies kaz de La Réunion, partie après partie.", emoji: "🏠", fond: "linear-gradient(135deg,#f4c95d,#5fae46)" },
   { id: "pixel-pei", titre: "Pixel Péi", accroche: "Peins les images de l'île sur le tapis roulant.", emoji: "🎨", fond: "linear-gradient(135deg,#6ec6f0,#ff4b1f)" },
