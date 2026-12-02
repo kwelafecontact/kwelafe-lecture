@@ -28,7 +28,9 @@ function brillance(c, x, y, rx, ry, a = 0.55) { c.beginPath(); c.ellipse(x, y, r
 function feuille(c, x, y, long, angle, large, fill) {
   c.save(); c.translate(x, y); c.rotate(angle);
   c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.5, -large, long, 0); c.quadraticCurveTo(long * 0.5, large, 0, 0); c.closePath();
-  c.fillStyle = fill; c.fill(); c.lineWidth = 1.3; c.strokeStyle = CONTOUR; c.stroke();
+  c.fillStyle = fill; c.fill();
+  if (rendu.relief && long > 9) { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.5, -large, long, 0); c.quadraticCurveTo(long * 0.5, -large * 0.25, 0, 0); c.fillStyle = 'rgba(255,255,210,.2)'; c.fill(); }
+  c.lineWidth = 1.3; c.strokeStyle = CONTOUR; c.stroke();
   c.beginPath(); c.moveTo(long * 0.08, 0); c.lineTo(long * 0.85, 0); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.stroke();
   if (long > 18 && large > 2) { c.beginPath(); for(let i=1;i<=3;i++){const u=i/5; c.moveTo(long*u,0); c.lineTo(long*(u+.12),-large*.45); c.moveTo(long*u,0); c.lineTo(long*(u+.12),large*.45);} c.lineWidth=.65; c.strokeStyle='rgba(245,245,210,.24)'; c.stroke(); }
   c.restore();
@@ -55,7 +57,10 @@ export function dessinerPlante(c, id, g, x, y, s, t = 0, mur = false) {
     feuille(c, 0, -h, h * 0.9, -2.6, h * 0.28, '#7ccc4a'); feuille(c, 0, -h, h * 0.9, -0.55, h * 0.28, '#8ede58');
     c.restore(); return;
   }
+  const mure = !mur && g >= 0.995;
+  if (mure && rendu.relief) { const hr = s * 0.55, gr = c.createRadialGradient(0, -s * 0.4, 0, 0, -s * 0.4, hr); gr.addColorStop(0, 'rgba(255,236,150,.42)'); gr.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, -s * 0.4, hr, 0, TAU); c.fill(); }
   const f = PLANTES[id] || ((c2, s2, g2, m2) => plantegen(c2, s2, g2, m2, id)); f(c, s * k, g, mur, t);
+  if (mure && rendu.relief) { const ph = (t * 1.3 + x * 0.07) % 3.2; if (ph < 1) { const a = Math.sin(ph * Math.PI), px = s * 0.16, py = -s * 0.62; c.save(); c.translate(px, py); c.rotate(ph * 1.6); c.fillStyle = `rgba(255,252,220,${0.9 * a})`; const r = 2 + 3.2 * a; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.28, -r * 0.28); c.lineTo(r, 0); c.lineTo(r * 0.28, r * 0.28); c.lineTo(0, r); c.lineTo(-r * 0.28, r * 0.28); c.lineTo(-r, 0); c.lineTo(-r * 0.28, -r * 0.28); c.closePath(); c.fill(); c.restore(); } }
   c.restore();
 }
 const PLANTES = {
@@ -585,12 +590,30 @@ export function dessinerBateau(c, x, y, t, echelle = 1) {
 
 export function dessinerCascade(c, x, y, t = 0) {
   c.save(); c.translate(x, y);
-  poly(c, [[-120, 0], [-100, -90], [-60, -120], [-14, -150], [40, -140], [90, -108], [120, -60], [130, 0]], lg(c, 0, -150, 0, 0, '#a89a88', '#6a5e52'));
-  poly(c, [[-30, -146], [-4, -150], [14, -146], [20, 0], [-40, 0]], lg(c, 0, -150, 0, 0, '#e4f6fc', '#7ac8e8'), false);
-  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; for (let i = 0; i < 5; i++) { const p = (t * 0.6 + i * 0.2) % 1; c.beginPath(); c.moveTo(-24 + i * 8, -146 + p * 80); c.lineTo(-24 + i * 8, -116 + p * 80); c.stroke(); }
-  ell(c, -8, 2, 52, 12, 'rgba(255,255,255,.7)', false);
-  for (const [dx, dy, r] of [[-96, -6, 14], [-70, 2, 10], [66, -4, 16], [96, 0, 11]]) ell(c, dx, dy, r, r * 0.7, '#8a7a68', true, 1.6);
-  for (let i = 0; i < 7; i++) feuille(c, -110 + i * 36, -20 - (i % 3) * 20, 22, -1.2 - (i % 2) * 0.5, 5, '#4aa04a');
+  // bassin d'écume et brume au pied
+  ell(c, -4, 6, 150, 26, lg(c, 0, -14, 0, 30, '#9fe0e8', '#4aa6c0'), false);
+  ell(c, -4, 4, 118, 17, 'rgba(255,255,255,.28)', false);
+  // falaise : trois strates de roche
+  poly(c, [[-124, 2], [-106, -92], [-62, -124], [-14, -154], [42, -144], [92, -110], [124, -62], [136, 2]], lg(c, -90, -150, 90, 0, '#b3a592', '#6a5e52'));
+  poly(c, [[-124, 2], [-112, -50], [-76, -70], [-40, -40], [-30, 2]], lg(c, -110, -70, -30, 0, 'rgba(255,240,215,.22)', 'rgba(60,48,40,.28)'), false);
+  poly(c, [[136, 2], [124, -62], [96, -40], [60, -30], [52, 2]], 'rgba(40,34,48,.26)', false);
+  c.strokeStyle = 'rgba(70,56,44,.45)'; c.lineWidth = 1.6; c.lineCap = 'round';
+  for (const [a, b, e, f] of [[-96, -80, -60, -70], [-70, -46, -40, -38], [60, -90, 96, -78], [70, -52, 108, -44], [-90, -20, -62, -14], [74, -16, 110, -10]]) { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo((a + e) / 2, b - 6, e, f); c.stroke(); }
+  // mousse sur les rochers
+  for (const [mx, my, r] of [[-100, -60, 16], [-60, -112, 14], [88, -92, 14], [112, -40, 12], [-80, -10, 12]]) ell(c, mx, my, r, r * 0.45, 'rgba(78,142,58,.55)', false);
+  // chute : trois filets d'eau avec reflets
+  const fil = [[-28, 14, '#e8f9fd', '#6cc4e6'], [-6, 20, '#ffffff', '#8ad2ee'], [18, 16, '#e1f6fc', '#62bee2']];
+  for (const [dx, w, a, b] of fil) { poly(c, [[dx - w * 0.38, -148], [dx + w * 0.38, -148], [dx + w * 0.55, 2], [dx - w * 0.55, 2]], lg(c, 0, -150, 0, 2, a, b), false); }
+  c.lineCap = 'round';
+  for (let i = 0; i < 9; i++) { const p = (t * 0.6 + i * 0.113) % 1, dx = -30 + i * 7; c.strokeStyle = i % 2 ? 'rgba(255,255,255,.85)' : 'rgba(190,232,250,.8)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(dx, -146 + p * 96); c.lineTo(dx, -146 + p * 96 + 22); c.stroke(); }
+  // éclaboussures, anneaux et brume
+  for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(-6, 8, 18 + i * 20, 4 + i * 3.2, 0, 0, TAU); c.strokeStyle = `rgba(255,255,255,${0.55 - i * 0.09})`; c.lineWidth = 2.2 - i * 0.28; c.stroke(); }
+  for (const [mx, my, r, a] of [[-30, -4, 34, 0.5], [18, -8, 38, 0.46], [-6, -22, 30, 0.34], [-52, 0, 24, 0.3], [40, 0, 26, 0.3]]) { const g = c.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill(); }
+  // rochers du bord éclairés en haut à gauche
+  for (const [dx, dy, r] of [[-104, -4, 16], [-76, 4, 11], [70, -2, 18], [102, 2, 12], [-4, 14, 9]]) { ell(c, dx, dy, r, r * 0.68, lg(c, dx - r, dy - r, dx + r, dy + r, '#a8988a', '#5e5248'), true, 1.6); ell(c, dx - r * 0.3, dy - r * 0.3, r * 0.4, r * 0.22, 'rgba(255,248,230,.45)', false); }
+  // fougères et feuillage
+  for (let i = 0; i < 8; i++) feuille(c, -118 + i * 33, -18 - (i % 3) * 18, 24, -1.15 - (i % 2) * 0.55, 5.5, i % 2 ? '#3f9a46' : '#56b24c');
+  for (let i = 0; i < 4; i++) feuille(c, -112 + i * 7, -8 - i * 5, 16, -0.4 - i * 0.2, 3.4, '#6cc05a');
   c.restore();
 }
 
