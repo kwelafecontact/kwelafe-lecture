@@ -2760,20 +2760,8 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 .portail-illu{width:96px;height:96px;object-fit:cover;border-radius:20px;display:block;margin:0 auto 6px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 @media(max-width:520px){.portail-illu{width:78px;height:78px;border-radius:17px}}
 
-/* La présentation du projet, à la première ouverture (02/12/2026) */
-.pres-voile{position:fixed;inset:0;z-index:80;background:rgba(10,20,40,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
-.pres-panneau{background:#fdfbf5;border-radius:26px;width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.pres-liseré{flex:0 0 auto;height:7px;background:linear-gradient(90deg,#1f6fb2 0 25%,#f2b705 25% 50%,#c8361d 50% 75%,#2e9d4f 75% 100%)}
-.pres-corps{padding:22px 24px 24px;overflow-y:auto}
-.pres-haut{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.pres-haut img{flex:0 0 auto;border-radius:50%}
-.pres-haut h2{margin:2px 0 0;font-size:25px;color:#1b2a4a}
-.pres-corps p{margin:0 0 14px;line-height:1.62;font-size:16px;color:#33312c}
-.pres-fort{background:#eef5fc;border-left:4px solid #1f6fb2;border-radius:0 12px 12px 0;padding:12px 14px;font-weight:600;color:#14416b}
-.pres-promesses{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}
-.pres-promesses li{display:flex;align-items:flex-start;gap:9px;font-size:15.5px;line-height:1.5}
-.pres-promesses li :first-child{flex:0 0 auto;margin-top:2px;color:#2f8a12}
-.pres-fin{color:#5a564e}
-.pres-boutons{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.pres-devise{margin:0;text-align:center;font-style:italic;font-size:14.5px;color:#8a8275}
-@media(max-width:560px){.pres-corps{padding:18px}.pres-haut h2{font-size:22px}.pres-corps p{font-size:15.5px}.pres-boutons .btn{flex:1 1 100%;text-align:center}}
+/* Fenêtre de bienvenue : les arguments et la devise (02/12/2026) */
+.bienvenue-promesses{list-style:none;margin:-6px 0 16px;padding:0;display:grid;gap:8px}
+.bienvenue-promesses li{display:flex;align-items:flex-start;gap:9px;font-size:15.5px;line-height:1.5}
+.bienvenue-promesses li :first-child{flex:0 0 auto;margin-top:2px;color:#2f8a12}
+.bienvenue-devise{font-style:italic;color:#8a8275;font-size:14.5px!important;text-align:center}
