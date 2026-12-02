@@ -13,6 +13,7 @@
 // =====================================================================
 import { THREE, anime, ease, son, ui, stock, surAppui, protegerZones } from '../commun/kwelafe.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
+import { creerMonument, SYMBOLES } from './monuments.js';
 import { LIEUX, CHAPITRES, NIVEAUX, TYPES, QUESTIONS, niveauInfini, niveauDuJour, niveauRevision, regionTexte, rangPour } from './donnees.js';
 import {
   monde, scene, camera, canvas, PITCH, temps, chargerImage, chargerTexture, construireTerrain, construireMer,
@@ -546,13 +547,27 @@ async function valider() {
     anime(0.7, k => tracerLigne(ligne, k), ease.lin).then(() => { if (etiqDist) { etiqDist.el.style.opacity = 1; } if (resultat && resultat.ligne === ligne) celebrer({ x: mx, z: mz }, 10, couleur === ROUGE ? '#ffb09e' : '#ffe08a'); });
   }
   lancerOnde(vrai.x, vrai.z, new THREE.Color(couleur).getHex(), Math.max(tol * 1.3, 3), 1.0);
+  const aMonument = reussi && l.type === 'C' && SYMBOLES[l.id];
   if (classe === 'pile') {
     setTimeout(() => lancerOnde(vrai.x, vrai.z, 0xffd84a, Math.max(tol * 1.9, 4.5), 1.2), 260);
+    if (!aMonument) {
     const faisceau = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
     faisceau.position.set(vrai.x, surf(vrai.x, vrai.z) + 4.5, vrai.z); faisceau.renderOrder = 6; scene.add(faisceau); objets.push(faisceau);
+    }
   }
   const etiq = ajouterEtiquette(l.nom, vrai.x, vrai.z, couleur);
   resultat = { objets, eti: etiq, eti2: etiqDist, ligne, zone, drapeau, couleur, tol, t: 0 };
+  // le monument de la commune, qui surgit du sol quand elle est trouvée
+  let symbole = null;
+  if (aMonument) {
+    const mon = creerMonument(l.id);
+    if (mon) {
+      const ech = Math.min(8, Math.max(2.6, (Math.max(cam.dMin + 6, Math.max(d * 1.2, tol * 1.4) * 2.6 + 8)) * 0.2));
+      poserSurSol(mon, vrai.x, vrai.z, 0.05); mon.scale.setScalar(0.01); mon.renderOrder = 5; scene.add(mon); objets.push(mon);
+      resultat.monument = mon; symbole = SYMBOLES[l.id];
+      anime(0.8, k => mon.scale.setScalar(Math.max(0.01, ech * Math.min(1, k * 1.1))), ease.rebond);
+    }
+  }
   anime(0.55, k => { const s = Math.max(0.6, cam.gd * 0.012) * Math.min(1, k * 1.15); drapeau.scale.setScalar(Math.max(0.01, s)); }, ease.rebond);
 
   // la caméra cadre le repère et le vrai lieu
@@ -572,6 +587,7 @@ async function valider() {
   const res = $('.pp-res'); res.className = 'pp-res ' + classe;
   res.innerHTML = `<b>${icones[classe]} ${titres[classe]}</b><span>${details[classe]}</span>` + (l.fiche ? `<span>${l.fiche}</span>` : '')
     + (alt > 50 ? `<span>Altitude : environ ${alt.toLocaleString('fr-FR')} m.</span>` : '')
+    + (symbole ? `<span>${symbole[0]} : ${symbole[1]}</span>` : '')
     + (pts ? `<span class="pp-pts">+${pts} points${etat.serie >= 2 && reussi ? ' · série de ' + etat.serie : ''}${bonus.length ? ' · ' + bonus.join(' · ') : ''}</span>` : '');
   const fin = etat.i >= etat.liste.length - 1 || (etat.viesMax && etat.vies === 0);
   $('.pp-suite').textContent = fin ? 'Voir mon résultat' : 'Suite';
@@ -913,6 +929,7 @@ monde.chaque(dt => {
   majCamera(dt);
   majVie(dt, fumeeVolcan);
   if (limites && limites.visible) limites.userData.maj(cam.d, temps.value);
+  if (resultat && resultat.monument) resultat.monument.rotation.y += dt * 0.6;
   majExplorer();
   if (phase !== 'menu' && (tEchelle -= dt) < 0) { tEchelle = 0.2; majEchelle(); }
   if (repere) {
