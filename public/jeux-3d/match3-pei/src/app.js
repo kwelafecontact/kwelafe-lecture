@@ -214,7 +214,7 @@
       });
     }
     if (!this.fx) { this.fx = new M.Fx({ stage: this.eScene, camera: this.eHote, couleurs: COULEURS, reduit: this._reduit(), debug: QS.get('debug') === '1' }); }
-    this.plateau.fx = this.fx; this.fx.sono = this.sono;
+    this.plateau.fx = this.fx; this.fx.sono = this.sono; this.fx.surveiller(); this._garde();
     if (!this.ia) { this.ia = new M.IA({ fx: this.fx, hote: this.eScene, debug: QS.get('debug') === '1' }); this.fx.brancherIA(this.ia); }
     this._appliquerReglages();
     var chap = D.chapitres.filter(function (c) { return c.id === lv.chapter; })[0] || D.chapitres[0];
@@ -237,9 +237,21 @@
   // Ambiance du chapitre et musique douce (sonothèque KwFX), toutes deux sous le réglage « Sons ».
   var AMBIANCE = { lagon: 'ambiance-jour', hauts: 'vent', cascade: 'pluie', cirque: 'vent', volcan: 'volcan', canne: 'ambiance-jour' };
   App.prototype._ambiance = function (chap) {
-    var s = this.sono; if (!s || !s.pret()) return;
-    s.boucle('musique', 'musique-calme', 0.16, 2.5); s.boucle('ambiance', AMBIANCE[chap.decor] || 'vent', 0.14, 2);
+    var self = this, s = this.sono; if (!s || !s.pret()) return;
+    s.boucle('ambiance', AMBIANCE[chap.decor] || 'vent', 0.14, 2);
+    root.setTimeout(function () { if (self.ecran === 'jeu') s.boucle('musique', 'musique-calme', 0.16, 2.5); }, 1800); // décodage de la musique après le départ, pas pendant
     s.prechargerTout(); if (this.fx) this.fx.son('montee', { vol: 0.8 });
+  };
+  // Garde-fou : si le jeu reste « occupé » plus de 15 s (animation bloquée), on resynchronise l'affichage et on rend la main.
+  App.prototype._garde = function () {
+    var self = this; if (this._tGarde) return; var depuis = 0;
+    this._tGarde = root.setInterval(function () {
+      if (!self.occupe || self.ecran !== 'jeu' || self.dialog) { depuis = 0; return; }
+      depuis += 2; if (depuis < 15) return; depuis = 0;
+      self.journalAjouter('garde', { etat: self.etat });
+      try { self.plateau.synchroniser(self.state); self._majHud(false); } catch (e) {}
+      self.occupe = false; self.etat = 'PRET'; self.plateau.activer(true); self.armerIndice();
+    }, 2000);
   };
   App.prototype._don = function () { // cadeau unique de départ, jamais acheté ni conditionné
     if (!this.profil.tutos.cadeau) { this.profil.tutos.cadeau = true; this.profil.boosters.maillet = Math.max(this.profil.boosters.maillet, 2); this.profil.boosters.echange = Math.max(this.profil.boosters.echange, 2); this.sauverProfil(); }

@@ -38,7 +38,10 @@
     this.chargement[nom] = p; return p;
   };
   // Précharge le reste au calme (après le début du niveau).
-  Sonotheque.prototype.prechargerTout = function () { var self = this; Object.keys(VOL).forEach(function (n, i) { root.setTimeout(function () { self.charger(n); }, 120 * i); }); };
+  Sonotheque.prototype.prechargerTout = function () {
+    if (this._prech) return; this._prech = true; var self = this; // une seule fois, très étalé : jamais de décodage en rafale pendant une animation
+    Object.keys(VOL).forEach(function (n, i) { root.setTimeout(function () { self.charger(n); }, 2500 + 400 * i); });
+  };
   // jouer('pop', { vol: 0.8, demi: 3, retard: 80 }) : demi = demi-tons de décalage de hauteur
   Sonotheque.prototype.jouer = function (nom, o) {
     o = o || {}; if (!this.actif || !this.ctx || this.suspendu) return false;
