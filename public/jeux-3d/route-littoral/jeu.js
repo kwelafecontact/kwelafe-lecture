@@ -3,16 +3,27 @@
 // La route entre Saint-Denis et La Possession est bouchée, coincée entre
 // la falaise et l'océan. Chaque voiture ne peut avancer que dans le sens
 // de sa flèche : touche-les dans le bon ordre pour libérer la route.
+//
+// Refonte avec KwFX (directeur d'effets Kwélafé) :
+//  - chaque geste a sa réaction : départ, série, klaxon, presque, niveau, record ;
+//  - un jour qui passe (matin, midi, après-midi, coucher, nuit étoilée) avec phares ;
+//  - météo (alizé, avalasse), houle qui éclabousse l'enrochement, chutes de pierres
+//    sur les filets, indice doux quand le joueur hésite ;
+//  - deux pistes : « Mi vé zoué trankil » et « Mi rode problèm ».
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, etoilesPour, choisir, hasard } from '../commun/kwelafe.js';
-import { voiture, falaise, ocean, payanke, galet, cocotier, texAsphalte, ombrer } from '../commun/decor.js';
+import { voiture, falaise, ocean, payanke, galet, cocotier, texAsphalte } from '../commun/decor.js';
 
 const CASE = 1.3;
 const COULEURS = [0xd32f2f, 0xffffff, 0x1f6fd1, 0x2c2c2c, 0xbfc5cc, 0xffc928, 0x2fa84f, 0xff7a1a, 0x7b4bd6, 0x18a5a0];
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // (dx, dz) : +x, -x, +z, -z
+const PETIT = innerWidth < 700;
 
 let grille = { C: 5, R: 5 };
 let monde, plateau, voitures = [], coeurs = 3, niveau = stock.lire('route-niveau', 1), occupe = false;
+let mode = stock.lire('route-mode', 'trankil'); // 'trankil' | 'probleme'
+const KLAXONS = () => (mode === 'trankil' ? 5 : 3);
+let score = 0, serie = 0, meilleureSerie = 0, sansKlaxon = true, record = stock.lire('route-record', 0);
 
 monde = creerMonde({
   soleil: { elevation: 38, azimut: 235, intensite: 2.5 },
@@ -62,6 +73,159 @@ monde.chaque((dt, t) => oiseaux.forEach((o, i) => {
   o.position.set(Math.cos(a) * 12, 7 + i * 2 + Math.sin(t) * 0.5, -6 + Math.sin(a) * 5);
   o.rotation.y = -a; o.rotation.z = 0.25; o.maj(t + i);
 }));
+
+// ---------- KwFX : le moteur d'effets de Kwélafé ----------
+let fx = null, IA = null;
+const ecranDe = (cible, dy = 1.2) => {
+  try {
+    const v = new THREE.Vector3();
+    if (cible && cible.isObject3D) cible.getWorldPosition(v); else if (cible) v.copy(cible);
+    v.y += dy; return monde.versEcran(v);
+  } catch (e) { return null; }
+};
+/** un événement KwFX placé à l'écran sur un objet 3D ; un effet raté ne bloque jamais le jeu */
+function E(type, cible, opts) {
+  if (!fx) return null;
+  try { const pt = cible ? ecranDe(cible) : null; fx.regler({ sons: son.actif() }); return fx.evenement(type, Object.assign(pt ? { x: pt.x, y: pt.y } : {}, opts || {})); } catch (e) { return null; }
+}
+function J(nom, cible, opts) {
+  if (!fx) return;
+  try { const pt = cible ? ecranDe(cible, 1.0) : null; fx.joue(nom, Object.assign(pt ? { x: pt.x, y: pt.y } : {}, opts || {})); } catch (e) { /* rien */ }
+}
+function SON(nom) { try { if (fx && son.actif()) fx.son(nom); } catch (e) { /* rien */ } }
+function demarrerFx() {
+  if (fx || !window.KwFX) return;
+  try {
+    fx = KwFX.init({
+      theme: 'reunion', public: 'enfant', mode, support: 'web', manga: 1, jeu: 'route-littoral',
+      secousses: false, ambiance: false,
+      sons: true, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['combo', 'pepite', 'niveau', 'record', 'presque', 'letchi', 'bonus', 'impact', 'vent', 'oiseau', 'victoire'],
+      messages: true, messagesTypes: ['serie', 'record'], echelleMessages: 0.6, hautMessages: '24%',
+      dprMax: Math.min(2, PETIT ? 1.5 : 2),
+    });
+    if (fx && fx.calque) fx.calque.style.zIndex = '15';
+  } catch (e) { fx = null; }
+  try { // iakwfx : l'IA spécialiste du jeu vidéo veille sur la qualité (boutons, fluidité)
+    if (fx && fx.iakwfx) {
+      IA = fx.iakwfx({ jeu: 'route-littoral', renderer: monde.renderer });
+      if (window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, score: () => score, sans: ['relanceCreux', 'etincelleSurprise'] });
+    }
+  } catch (e) { IA = null; }
+}
+
+// ---------- Un jour sur la route : matin, midi, après-midi, coucher de soleil, nuit étoilée ----------
+const PHASES = [
+  { nom: 'Plein soleil', elev: 52, azi: 200, lum: 0xfff0d0, inten: 2.7, fog: 0xbfe0f2, expo: 0.95, env: 0.6, nuit: 0, ciel: [52, 200] },
+  { nom: 'Après-midi', elev: 30, azi: 235, lum: 0xffe0b0, inten: 2.5, fog: 0xc8e3f2, expo: 0.95, env: 0.6, nuit: 0, ciel: [30, 235] },
+  { nom: 'Coucher de soleil', elev: 5, azi: 262, lum: 0xff8a4a, inten: 2.0, fog: 0xf0a070, expo: 1.0, env: 0.45, nuit: 0.2, ciel: [3, 262] },
+  { nom: 'La nuit tombe sur l\'océan', elev: 35, azi: 130, lum: 0x9db4ff, inten: 0.8, fog: 0x16233f, expo: 1.1, env: 0.22, nuit: 1, ciel: [-6, 262] },
+  { nom: 'Matin sur le Littoral', elev: 20, azi: 95, lum: 0xffd2a8, inten: 2.4, fog: 0xf4d9c8, expo: 0.95, env: 0.5, nuit: 0, ciel: [20, 95] },
+];
+let phaseActuelle = null;
+const etat = { elev: 38, azi: 235, inten: 2.5, expo: 0.95, env: 0.6, nuit: 0, cielElev: 38, cielAzi: 235 };
+const couleurLum = new THREE.Color(0xffe0b0), couleurFog = new THREE.Color(0xbfe0f2);
+const dirTmp = new THREE.Vector3();
+function poserSoleil() {
+  dirTmp.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - etat.elev), THREE.MathUtils.degToRad(etat.azi));
+  monde.soleil.position.copy(dirTmp).multiplyScalar(60); monde.soleil.intensity = etat.inten; monde.soleil.color.copy(couleurLum);
+  monde.contour.intensity = 0.9 - 0.5 * etat.nuit;
+  dirTmp.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - etat.cielElev), THREE.MathUtils.degToRad(etat.cielAzi));
+  if (monde.ciel && monde.ciel.material.uniforms.sunPosition) monde.ciel.material.uniforms.sunPosition.value.copy(dirTmp);
+  if (scene.fog) scene.fog.color.copy(couleurFog);
+  monde.renderer.toneMappingExposure = etat.expo; scene.environmentIntensity = etat.env;
+  etoilesCiel.material.opacity = Math.max(0, (etat.nuit - 0.35) / 0.65); etoilesCiel.visible = etoilesCiel.material.opacity > 0.01;
+  lune.material.opacity = etoilesCiel.material.opacity; lune.visible = etoilesCiel.visible;
+  phares.forEach(p => { p.visible = etat.nuit > 0.12; p.userData.k = etat.nuit; });
+  lueur.opacity = 0.5 * Math.min(1, etat.nuit * 1.4);
+}
+// étoiles et lune (au-dessus de l'océan) : visibles seulement la nuit
+const etoilesCiel = (() => {
+  const n = 360, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, h = 0.08 + Math.random() * 0.92, r = 3200;
+    pos[i * 3] = Math.cos(a) * Math.sqrt(1 - h * h) * r; pos[i * 3 + 1] = h * r; pos[i * 3 + 2] = Math.sin(a) * Math.sqrt(1 - h * h) * r;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 11, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  p.visible = false; p.renderOrder = -1; scene.add(p); return p;
+})();
+const lune = (() => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, fog: false, toneMapped: false }));
+  m.position.setFromSphericalCoords(3000, THREE.MathUtils.degToRad(90 - 24), THREE.MathUtils.degToRad(215)); m.visible = false; scene.add(m); return m;
+})();
+// phares des voitures (visibles au coucher et la nuit) : deux lampes et une lueur sur la chaussée
+const geoLampe = new THREE.SphereGeometry(0.07, 8, 6); geoLampe.userData.garder = true;
+const matLampe = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.8, 2.1), toneMapped: false }); matLampe.userData.garder = true;
+const texLueur = toile(128, 64, (c, w, h) => {
+  // lueur douce en cône : forte près du phare, nulle sur les bords (aucun bord dur)
+  const im = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / (w - 1), v = Math.abs(y / (h - 1) - 0.5) * 2;
+    const large = 0.12 + 0.88 * u, a = Math.max(0, 1 - v / large) * Math.pow(1 - u, 1.6);
+    const i = (y * w + x) * 4; im.data[i] = 255; im.data[i + 1] = 240; im.data[i + 2] = 190; im.data[i + 3] = Math.round(255 * a * a);
+  }
+  c.putImageData(im, 0, 0);
+});
+const matLueur = new THREE.MeshBasicMaterial({ map: texLueur, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, fog: false });
+matLueur.userData.garder = true; texLueur.userData.garder = true;
+const geoLueur = new THREE.PlaneGeometry(2.4, 1.3); geoLueur.userData.garder = true;
+const lueur = matLueur;
+const phares = [];
+function ajouterPhares(obj) {
+  const g = new THREE.Group();
+  for (const z of [-0.3, 0.3]) { const l = new THREE.Mesh(geoLampe, matLampe); l.position.set(1.03, 0.5, z); g.add(l); }
+  const sol = new THREE.Mesh(geoLueur, matLueur); sol.rotation.x = -Math.PI / 2; sol.position.set(2.2, 0.04, 0); g.add(sol);
+  g.visible = etat.nuit > 0.12; obj.add(g); phares.push(g);
+  obj.userData.phares = g;
+}
+function appliquerPhase(ph, instant) {
+  const de = Object.assign({}, etat), cLum = couleurLum.clone(), cFog = couleurFog.clone();
+  const versLum = new THREE.Color(ph.lum), versFog = new THREE.Color(ph.fog);
+  const poser = k => {
+    for (const c of ['elev', 'azi', 'inten', 'expo', 'env', 'nuit']) etat[c] = de[c] + (ph[c] - de[c]) * k;
+    etat.cielElev = de.cielElev + (ph.ciel[0] - de.cielElev) * k; etat.cielAzi = de.cielAzi + (ph.ciel[1] - de.cielAzi) * k;
+    couleurLum.copy(cLum).lerp(versLum, k); couleurFog.copy(cFog).lerp(versFog, k);
+    poserSoleil();
+  };
+  if (instant) poser(1); else anime(2.2, poser, ease.douce);
+}
+function meteoDuNiveau(n) { return n % 4 === 3 ? 'pluie' : n % 6 === 0 ? 'ventFort' : 'alize'; }
+function lancerAmbiance(n) {
+  const ph = PHASES[(n - 1) % PHASES.length];
+  if (ph !== phaseActuelle) { phaseActuelle = ph; appliquerPhase(ph, n === niveau && !voitures.length); }
+  if (fx && fx.meteo) {
+    const m = meteoDuNiveau(n);
+    try { fx.meteo(m, { force: m === 'pluie' ? 0.55 : m === 'ventFort' ? 0.4 : PETIT ? 0.18 : 0.28, vitre: false }); } catch (e) { /* rien */ }
+    if (m === 'pluie') ui.bulle('Avalasse sur la route !', '#bfe3ff'); else if (m === 'ventFort') ui.bulle('Coup de vent !', '#e8f4ff');
+  }
+}
+
+// ---------- La houle éclabousse l'enrochement ; des pierres tombent sur les filets ----------
+let houleT = 3, caillouT = hasard(8, 14);
+function eclaboussure() {
+  const demi = Math.max(grille.C * CASE * 0.5 + 5, 11);
+  const x = hasard(-demi, demi);
+  monde.particules.jet(new THREE.Vector3(x, 0.2, 11.6), 0xffffff, { n: 22, vitesse: 4.2, haut: 1.8, gravite: 8, vie: 1.1, taille: 0.1, dispersion: 0.8, eclat: 1.2 });
+  monde.particules.jet(new THREE.Vector3(x, 0.4, 11.4), 0xcfeaff, { n: 12, vitesse: 2.4, haut: 2.2, gravite: 5, vie: 1.4, taille: 0.06, dispersion: 0.5, eclat: 1.4 });
+}
+function chutePierre() {
+  const demi = Math.max(grille.C * CASE * 0.5 + 4, 9);
+  const x = hasard(-demi, demi);
+  const g = galet(0.35 + Math.random() * 0.3); g.position.set(x, 15, -18); scene.add(g);
+  const impact = new THREE.Vector3(x, 1.4, -13.2);
+  anime(0.85, k => { g.position.set(x, 15 + (impact.y - 15) * k, -18 + (impact.z + 18) * k); g.rotation.x += 0.35; g.rotation.z += 0.2; }, ease.entree).then(() => {
+    monde.particules.jet(impact, 0x9a9388, { n: 20, vitesse: 2.6, gravite: 3, vie: 1.1, taille: 0.14, dispersion: 0.4, frein: 1.4 });
+    J('poussiere', impact, { intensite: 0.4 }); SON('impact');
+    anime(0.5, k => { g.position.set(x + 0.4 * k, impact.y - 1.9 * ease.entree(k), impact.z + 1.1 * k); g.rotation.x += 0.2; }).then(() => scene.remove(g));
+  });
+}
+monde.chaque(dt => {
+  if (occupe && !voitures.length) return;
+  houleT -= dt; if (houleT <= 0) { houleT = hasard(3.5, 7.5); eclaboussure(); }
+  caillouT -= dt; if (caillouT <= 0) { caillouT = mode === 'probleme' ? hasard(5, 10) : hasard(11, 20); chutePierre(); }
+  // phares : une petite scintillation naturelle
+  for (const g of phares) if (g.visible) g.children.forEach((c, i) => { if (i < 2) c.scale.setScalar(1 + Math.sin(monde.temps() * 9 + i) * 0.04); });
+});
 
 // ---------- Flèche peinte sur le toit ----------
 const texFleche = toile(128, 128, (c, w, h) => {
@@ -121,7 +285,6 @@ function generer(n) {
       if (tc < 0 || tc >= grille.C || tr < 0 || tr >= grille.R) continue;
       const g = grilleOccupation(liste);
       if (g.has(c + ',' + r) || g.has(tc + ',' + tr)) continue;
-      // éviter deux voitures face à face sur la même ligne (blocage définitif)
       liste.push({ c, r, dir });
     }
     if (liste.length < n) continue;
@@ -140,35 +303,62 @@ function parametresNiveau(n) {
   return { C, R, nb };
 }
 
+const majKlaxons = () => ui.maj('coeurs', coeurs > 0 ? '♥'.repeat(coeurs) : '0');
+const majScore = () => ui.maj('score', score);
 function lancerNiveau() {
   voitures.forEach(v => scene.remove(v.obj)); voitures = [];
+  phares.length = 0;
   const p = parametresNiveau(niveau);
   grille = { C: p.C, R: p.R };
   monde.redimensionner();
   construirePlateau();
   const liste = generer(p.nb) || generer(p.nb - 3);
-  coeurs = 3; occupe = false;
+  coeurs = KLAXONS(); occupe = false; sansKlaxon = true; idle = 0; indiceT = 0;
+  lancerAmbiance(niveau);
   liste.forEach((v, i) => {
-    const obj = voiture(choisir(COULEURS));
+    const col = choisir(COULEURS), obj = voiture(col);
     obj.scale.setScalar(1.13);
     const fleche = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), matFleche);
     fleche.rotation.x = -Math.PI / 2; fleche.position.set(-0.15, 1.06, 0); obj.add(fleche);
+    ajouterPhares(obj);
     const [dx, dz] = DIRS[v.dir];
     obj.rotation.y = Math.atan2(-dz, dx);
     const centre = versMonde(v.c - dx / 2, v.r - dz / 2);
     obj.position.copy(centre).add(new THREE.Vector3(0, 6, 0));
     obj.traverse(m => { m.userData.voiture = v; });
     scene.add(obj);
-    v.obj = obj; v.centre = centre;
+    v.obj = obj; v.centre = centre; v.couleur = col;
     voitures.push(v);
-    // arrivée en cascade
-    setTimeout(() => anime(0.45, k => { obj.position.y = 6 * (1 - k); }, ease.rebond), i * 45);
+    // arrivée en cascade : une petite poussière à chaque pose
+    setTimeout(() => anime(0.45, k => { obj.position.y = 6 * (1 - k); }, ease.rebond).then(() => {
+      monde.particules.jet(centre.clone().setY(0.1), 0xd8d4cc, { n: 4, vitesse: 1, gravite: 0.5, vie: 0.5, taille: 0.1, dispersion: 0.6 });
+    }), i * 45);
   });
-  ui.maj('niveau', niveau); ui.maj('coeurs', '♥'.repeat(coeurs));
+  setTimeout(() => E('debut'), 80);
+  ui.maj('niveau', niveau); majKlaxons(); majScore();
   ui.maj('reste', voitures.length);
 }
 
+// ---------- Indice doux : si le joueur hésite, une voiture libre respire et brille ----------
+let idle = 0, indiceT = 0;
+function voituresLibres() { return voitures.filter(v => !v.parti && !v.bouge && cheminLibre(v, voitures) === Infinity); }
+function indice() {
+  const l = voituresLibres(); if (!l.length) return;
+  const v = choisir(l), o = v.obj;
+  anime(0.7, k => { const s = 1.13 + 0.14 * Math.sin(k * Math.PI); o.scale.setScalar(s); }, ease.lin);
+  J('anneau', o, { couleur: '#ffe9a8', intensite: 0.6 });
+  J('etincelles', o, { intensite: 0.35 });
+}
+monde.chaque(dt => {
+  if (occupe || !voitures.length) return;
+  idle += dt;
+  const seuil = mode === 'trankil' ? 6 : 13;
+  if (idle > seuil) { indiceT -= dt; if (indiceT <= 0) { indiceT = 4.5; indice(); } }
+});
+addEventListener('pointerdown', () => { idle = 0; indiceT = 0; }, true);
+
 // ---------- Toucher une voiture ----------
+const coulHex = v => '#' + new THREE.Color(v.couleur != null ? v.couleur : 0xffc928).getHexString();
 monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (occupe) return;
   const hit = monde.toucher(e, voitures.filter(v => !v.parti).map(v => v.obj));
@@ -182,39 +372,67 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (libre === Infinity) {
     son.moteur();
     v.parti = true;
+    serie++; meilleureSerie = Math.max(meilleureSerie, serie);
+    const mult = Math.min(5, 1 + Math.floor(serie / 3));
+    const gain = 10 * mult; score += gain; majScore();
     ui.maj('reste', voitures.filter(x => !x.parti).length);
     const depart = v.obj.position.clone();
     const distance = (Math.max(grille.C, grille.R) + 6) * CASE;
+    E('bonne', v.obj, { points: gain, couleur: coulHex(v) });
+    if (serie >= 3 && serie % 3 === 0) { E('combo', v.obj, { n: Math.min(6, serie / 3 + 1 | 0) }); }
+    if (serie >= 2 && Math.random() < 0.6) J('onomatopee', v.obj, { texte: choisir(['VROUM !', 'VRRR !', 'FIOUu !!!']) });
+    // le pot d'échappement fume au démarrage
     monde.particules.jet(depart.clone().add(dirV.clone().multiplyScalar(-1.2)).setY(0.3), 0xd8d8d8, { n: 10, vitesse: 1.2, gravite: -1, vie: 0.8, taille: 0.12 });
-    await anime(0.75, k => { v.obj.position.copy(depart).addScaledVector(dirV, distance * k); }, ease.entree);
+    let derniere = 0;
+    await anime(0.75, k => {
+      v.obj.position.copy(depart).addScaledVector(dirV, distance * k);
+      if (k - derniere > 0.07 && k < 0.8) { derniere = k; monde.particules.jet(v.obj.position.clone().addScaledVector(dirV, -1.1).setY(0.25), 0xeeeeee, { n: 2, vitesse: 0.8, gravite: -0.6, vie: 0.6, taille: 0.1 }); }
+    }, ease.entree);
     scene.remove(v.obj);
     if (voitures.every(x => x.parti)) victoire();
   } else {
     son.klaxon();
+    serie = 0; sansKlaxon = false;
     const depart = v.obj.position.clone();
     const avance = libre * CASE + 0.25;
     await anime(0.16 + libre * 0.05, k => { v.obj.position.copy(depart).addScaledVector(dirV, avance * k); }, ease.entree);
-    monde.particules.jet(v.obj.position.clone().addScaledVector(dirV, 1.1).setY(0.8), 0xffc928, { n: 14, vitesse: 3, vie: 0.4, eclat: 2 });
+    const choc = v.obj.position.clone().addScaledVector(dirV, 1.1).setY(0.8);
+    monde.particules.jet(choc, 0xffc928, { n: 14, vitesse: 3, vie: 0.4, eclat: 2 });
+    J('onomatopee', v.obj, { texte: 'TUUUT !' });
     await anime(0.3, k => { v.obj.position.copy(depart).addScaledVector(dirV, avance * (1 - k)); }, ease.sortie);
-    coeurs--; ui.maj('coeurs', coeurs > 0 ? '♥'.repeat(coeurs) : '0');
+    coeurs--; majKlaxons();
     son.erreur();
-    if (coeurs <= 0) defaite();
+    if (coeurs === 1) E('presque', v.obj); // dernier klaxon : on garde la tête froide
+    else E('erreur', v.obj);
+    if (coeurs <= 0) { E('erreur', v.obj, { grave: true }); defaite(); }
   }
   v.bouge = false;
 });
 
 async function victoire() {
   occupe = true; son.victoire();
+  const bonus = sansKlaxon ? 50 + niveau * 5 : 0;
+  if (bonus) { score += bonus; majScore(); }
   monde.particules.confettis(new THREE.Vector3(0, 2, 0), 90);
-  const etoiles = etoilesPour(coeurs, 2, 3);
+  if (bonus) { E('pepite'); ui.bulle(`Route libre sans klaxon ! +${bonus}`, '#ffe9a8'); }
+  E('niveau', null, { niveau, transition: true });
+  const etoiles = etoilesPour(coeurs, Math.ceil(KLAXONS() * 0.6), KLAXONS(), false);
   niveau++; stock.ecrire('route-niveau', niveau);
-  await ui.ecran({ titre: 'Route libre !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles, texte: 'Tout le monde roule enfin vers La Possession.', boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
+  if (score > record) { record = score; stock.ecrire('route-record', record); E('record'); }
+  await ui.ecran({ titre: 'Route libre !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles, texte: `Tout le monde roule enfin vers La Possession. Score : ${score}. Meilleure série : ${meilleureSerie}.`, boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
   lancerNiveau();
 }
 async function defaite() {
-  occupe = true;
-  await ui.ecran({ titre: 'Gros bouchon…', texte: 'Trois coups de klaxon de trop ! Regarde bien les flèches avant de toucher une voiture.', boutons: [{ id: 'ok', texte: 'Réessayer' }] });
-  lancerNiveau();
+  occupe = true; E('defaite');
+  let nouveau = false;
+  if (score > record) { record = score; stock.ecrire('route-record', record); nouveau = true; }
+  try { if (fx) fx.finPartie(score); } catch (e) { /* rien */ }
+  await ui.ecran({
+    titre: 'Gros bouchon…',
+    texte: `${mode === 'trankil' ? 'Cinq' : 'Trois'} coups de klaxon, ça fait beaucoup ! Regarde bien les flèches avant de toucher une voiture. Score : ${score}${nouveau ? ' (nouveau record !)' : ` · record : ${record}`}.`,
+    boutons: [{ id: 'ok', texte: 'Réessayer' }],
+  });
+  score = 0; serie = 0; lancerNiveau();
 }
 
 // ---------- Démarrage ----------
@@ -222,12 +440,20 @@ ui.init({ titre: 'Route du Littoral' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('reste', 'Voitures', 0);
 ui.stat('coeurs', 'Klaxons', '♥♥♥');
+ui.stat('score', 'Score', 0);
 son.ambiance('mer');
+demarrerFx();
 lancerNiveau();
 ui.chargementFini();
-ui.ecran({
-  titre: 'Route du Littoral', sousTitre: 'Libère la route entre Saint-Denis et La Possession',
-  texte: 'Chaque voiture ne peut avancer que dans le sens de sa flèche. Touche-la : si la voie est libre, elle s’en va. Si elle est bloquée, elle klaxonne… et tu perds un cœur.',
-  info: 'La route du Littoral longe une haute falaise de basalte, au bord de l’océan Indien. Des filets la protègent des chutes de pierres, et ses embouteillages sont bien connus des Réunionnais.',
-  boutons: [{ id: 'ok', texte: 'Jouer' }],
-});
+(async () => {
+  const choix = await ui.ecran({
+    titre: 'Route du Littoral', sousTitre: 'Libère la route entre Saint-Denis et La Possession',
+    texte: 'Chaque voiture ne peut avancer que dans le sens de sa flèche. Touche-la : si la voie est libre, elle s’en va. Si elle est bloquée, elle klaxonne… et tu perds un cœur. Enchaîne les départs sans klaxon pour gagner des séries !',
+    info: 'La route du Littoral longe une haute falaise de basalte, au bord de l’océan Indien. Des filets la protègent des chutes de pierres, et ses embouteillages sont bien connus des Réunionnais. Le jour passe : matin, plein soleil, coucher de soleil, puis la nuit étoilée.',
+    boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
+  });
+  mode = choix === 'probleme' ? 'probleme' : 'trankil'; stock.ecrire('route-mode', mode);
+  try { if (fx) fx.regler({ mode }); } catch (e) { /* rien */ }
+  score = 0; serie = 0; lancerNiveau();
+})();
+if (new URLSearchParams(location.search).has('debug')) window.__route = { monde, fx: () => fx, voitures: () => voitures, lancerNiveau, appliquerPhase, PHASES, set: (n) => { niveau = n; lancerNiveau(); }, eclaboussure, chutePierre, indice, cheminLibre, etat };
