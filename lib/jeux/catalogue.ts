@@ -50,6 +50,14 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
   { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
   { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
+  { id: "mo-du-jour", titre: "Mo du jour", accroche: "Un mot créole par jour, à trouver en 6 essais.", vignette: "", emoji: "🔤", fond: "linear-gradient(135deg,#8fe0d0,#1e6e6e)", serie: "reunion" },
+  { id: "sirandane-duel", titre: "Sirandane Duel", accroche: "Devinettes créoles en duel contre Ti Zan.", vignette: "", emoji: "🥊", fond: "linear-gradient(135deg,#ffb08a,#7a2e8f)", serie: "reunion" },
+  { id: "tisaneur", titre: "Tisaneur", accroche: "Compose la tisane qui convient avec les plantes péi.", vignette: "", emoji: "🍵", fond: "linear-gradient(135deg,#bff0a8,#3f8a3a)", serie: "reunion" },
+  { id: "zistoir-dominos", titre: "Zistoir Dominos", accroche: "Relie chaque expression créole à son sens.", vignette: "", emoji: "🁢", fond: "linear-gradient(135deg,#f0d08a,#b8643a)", serie: "reunion" },
+  { id: "cyclone-alerte", titre: "Cyclone Alerte", accroche: "Prépare ta case avant l'arrivée du cyclone.", vignette: "", emoji: "🌀", fond: "linear-gradient(135deg,#7a9ab0,#3a3a5a)", serie: "reunion" },
+  { id: "traversee-gr-r2", titre: "Traversée GR R2", accroche: "Traverse l'île à pied, de Saint-Denis à Basse-Vallée.", vignette: "", emoji: "🥾", fond: "linear-gradient(135deg,#a8d8e8,#4a8a5a)", serie: "reunion" },
+  { id: "safari-endemique", titre: "Safari endémique", accroche: "Photographie les animaux de l'île et complète ton album.", vignette: "", emoji: "📷", fond: "linear-gradient(135deg,#bfe8b0,#3f8a48)", serie: "reunion" },
+  { id: "baleines-de-saint-gilles", titre: "Baleines de Saint-Gilles", accroche: "Photographie la saison des baleines depuis ton bateau.", vignette: "", emoji: "🐋", fond: "linear-gradient(135deg,#bfe8f8,#14507a)", serie: "reunion" },
 ];
 
 export const fiche = (id: string) => CATALOGUE.find((f) => f.id === id);
@@ -93,6 +101,14 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "rougail-master": return (await import("./jeux/rougail-master")).default;
     case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
     case "ti-train-lontan": return (await import("./jeux/ti-train-lontan")).default;
+    case "mo-du-jour": return (await import("./jeux/mo-du-jour")).default;
+    case "sirandane-duel": return (await import("./jeux/sirandane-duel")).default;
+    case "tisaneur": return (await import("./jeux/tisaneur")).default;
+    case "zistoir-dominos": return (await import("./jeux/zistoir-dominos")).default;
+    case "cyclone-alerte": return (await import("./jeux/cyclone-alerte")).default;
+    case "traversee-gr-r2": return (await import("./jeux/traversee-gr-r2")).default;
+    case "safari-endemique": return (await import("./jeux/safari-endemique")).default;
+    case "baleines-de-saint-gilles": return (await import("./jeux/baleines-de-saint-gilles")).default;
     default: return null;
   }
 }
