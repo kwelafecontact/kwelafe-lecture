@@ -8,6 +8,7 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, choisir, attendre } from '../commun/kwelafe.js';
 import { cocotier, bananier, montagnes, solHerbe, flamboyant, texPlanches } from '../commun/decor.js';
+import { construireKaz3D, STYLES } from './kaz3d.js';
 
 const N = 8, CASE = 1;
 const TEINTES = ['#f4c95d', '#8fd3e8', '#f28db2', '#7bc96f', '#e8573f', '#b48be0', '#ffa24c'];
@@ -43,6 +44,8 @@ const lignesNecessaires = (n, mode) => Math.max(4, Math.round((5 + 2.6 * n) * (m
 
 let grille, pieces, score, meilleur = stock.lire('blocs-meilleur', 0), serie, lignesTotal, numeroKaz, fini, mode = 'trankil';
 let chantier = null, bloque = false, fx = null;
+// Vue des kaz : '3d' (kaz construite en pièces 3D) ou 'photo' (photo découpée)
+let vue = stock.lire('blocs-vue', '3d') === 'photo' ? 'photo' : '3d';
 let portrait = true;
 const monde = creerMonde({
   soleil: { elevation: 40, azimut: 215, intensite: 2.4 },
@@ -155,6 +158,7 @@ function decouper(tex, aspect, cible) {
   return meilleur;
 }
 async function construireChantier(n) {
+  if (vue === '3d') return construireChantier3D(n);
   const tex = await chargerImage(imageKaz(n));
   const aspect = tex.image.width / tex.image.height;
   const cible = partiesVisees(n);
@@ -196,37 +200,78 @@ async function construireChantier(n) {
   majParties();
   return chantier;
 }
+// ---------- Chantier en 3D : la kaz est une vraie maquette posée au fond de la varangue ----------
+function construireChantier3D(n) {
+  const cible = partiesVisees(n);
+  const k = construireKaz3D(n, STYLES[(n - 1) % STYLES.length], cible);
+  const d = k.dims;
+  const Lk = portrait ? 9.2 : 6.4;
+  const echelle = Math.min(Lk / d.L, 1.7, (portrait ? 9.5 : 8) / d.haut);
+  const cadre = new THREE.Group();
+  const pente = k.kaz;                       // groupe de la kaz (même rôle que le tableau penché de la vue photo)
+  pente.scale.setScalar(echelle);
+  pente.position.z = 0.2 - d.zmax * echelle; // le bord de la varangue reste derrière la grille de jeu
+  cadre.add(pente);
+  const parts = k.parts.map(p => ({ q: 0, r: p.cle, x: p.x, y: p.y, z: p.z, mesh: p.w, ghost: p.ghost, groupe: p.groupe, dernier: p.dernier, cle: p.cle }));
+  chantier = { n, est3d: true, k, cadre, pente, fantome: { visible: true }, lignes: { visible: true }, parts, posees: 0, total: parts.length, Lk, Hk: d.haut, besoin: lignesNecessaires(n, mode), faites: 0, secousse: 0, groupesFaits: new Set(), echelle };
+  scene.add(cadre); placerChantier();
+  majParties();
+  return chantier;
+}
 function placerChantier() {
   if (!chantier) return;
   const c = chantier.cadre;
-  if (portrait) { c.position.set(0, 0, -N / 2 - 1.5); c.rotation.y = 0; }
-  else { c.position.set(-N / 2 - 4.6, 0, -0.6); c.rotation.y = 0.3; }
+  if (portrait) { c.position.set(0, 0, -N / 2 - 1.5); c.rotation.y = 0; chantier.rotBase = 0; }
+  else { c.position.set(-N / 2 - (chantier.est3d ? 4.4 : 4.6), 0, chantier.est3d ? 3.0 : -0.6); c.rotation.y = 0.3; chantier.rotBase = 0.3; }
 }
 function majParties() { ui.maj('parties', chantier ? `${chantier.posees}/${chantier.total}` : '0'); }
 function retirerChantier() {
   if (!chantier) return;
   const c = chantier; chantier = null;
   scene.remove(c.cadre);
+  if (c.est3d) {
+    c.k.libs.forEach(g => g.dispose()); c.k.matsPart.forEach(m => m.dispose()); c.k.ghostMat.dispose();
+    return;
+  }
   c.parts.forEach(p => { p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
   c.tex.dispose();
 }
 // Une partie quitte la ligne complétée, vole jusqu'à sa place et s'emboîte
+// Éclat d'une pièce qui s'emboîte : photo = couleur surexposée, 3D = lueur chaude
+function eclatPartie(p, v) {
+  const m = p.mesh;
+  if (m.material) { m.material.color.setScalar(v); return; }
+  m.traverse(o => { if (o.isMesh && o.material && o.material.emissive && !o.userData.vitre) { o.material.emissive.setHex(0xffd27a); o.material.emissiveIntensity = Math.max(0, (v - 1) * 0.45); } });
+}
+// Une étape de la construction est finie (fondations, murs, toit...) : petite fête KwFX
+const ETAPES = { 'Fondations': 'Fondations posées', 'Piliers': 'Piliers plantés', 'Plancher': 'Plancher posé', 'Murs': 'Murs montés', 'Étage': 'Étage monté', 'Portes et fenêtres': 'Portes et fenêtres en place', 'Varangue': 'Varangue terminée', 'Toit': 'Toit en tôle posé', 'Lambrequins': 'Lambrequins accrochés', 'Jardin': 'Jardin planté' };
+function etapeTerminee(p, s) {
+  const c = chantier; if (!c || c.groupesFaits.has(p.groupe + ':' + c.n)) return;
+  c.groupesFaits.add(p.groupe + ':' + c.n);
+  ui.bulle(ETAPES[p.groupe] || p.groupe);
+  E('trouve', { x: s.x, y: s.y });
+  J('etoiles', { x: s.x, y: s.y, intensite: 0.7 });
+  if (p.groupe === 'Toit') J('poussiereOr', { x: s.x, y: s.y, intensite: 0.8 });
+  if (p.groupe === 'Jardin') J('petales', { x: s.x, y: s.y, intensite: 0.8 });
+}
 function atterrir(p) {
   const m = p.mesh;
-  m.material.color.setScalar(2.2);
-  anime(0.4, k => { m.material.color.setScalar(2.2 - 1.2 * k); m.scale.setScalar(1 + 0.16 * Math.sin(k * Math.PI)); }, ease.sortie);
+  if (p.ghost) p.ghost.visible = false;
+  eclatPartie(p, 2.2);
+  anime(0.4, k => { eclatPartie(p, 2.2 - 1.2 * k); m.scale.setScalar(1 + 0.16 * Math.sin(k * Math.PI)); }, ease.sortie);
   const w = new THREE.Vector3(); m.getWorldPosition(w);
   const s = ecran(w);
   J('poussiere', { x: s.x, y: s.y, intensite: 0.5 });
   J('etincelles', { x: s.x, y: s.y, intensite: 0.6 });
   if (chantier) chantier.secousse = 0.1;
+  if (chantier && chantier.est3d) { J('anneau', { x: s.x, y: s.y, intensite: 0.45 }); if (p.dernier) etapeTerminee(p, s); }
   if (!atterrir.dernier || performance.now() - atterrir.dernier > 90) { son.pose(); atterrir.dernier = performance.now(); }
 }
 function volerPartie(p, depart, delai) {
   const c = chantier;
   return attendre(delai).then(() => {
     if (c !== chantier) return;
-    const m = p.mesh, a = c.pente.worldToLocal(depart.clone()), b = new THREE.Vector3(p.x, p.y, 0);
+    const m = p.mesh, a = c.pente.worldToLocal(depart.clone()), b = new THREE.Vector3(p.x, p.y, p.z || 0);
     const mi = a.clone().lerp(b, 0.5); mi.y += 2.5 + Math.random() * 1.5; mi.z += 2.4;
     const spin = (Math.random() - 0.5) * 7;
     m.visible = true; m.position.copy(a); m.scale.setScalar(0.4);
@@ -237,6 +282,7 @@ function volerPartie(p, depart, delai) {
     }, ease.douce).then(() => {
       if (c !== chantier) return;
       m.position.copy(b); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
+      if (c.est3d) eclatPartie(p, 1);
       c.posees++; majParties(); atterrir(p);
     });
   });
@@ -347,19 +393,20 @@ function sauverPartie() {
   const cases = [];
   grille.forEach((l, r) => l.forEach((b, c) => { if (b) cases.push([r, c, materiaux.indexOf(b.material)]); }));
   stock.ecrire('blocs-partie', {
-    v: 2, mode, cases, score, serie, lignesTotal, numeroKaz, posees: chantier.posees, faites: chantier.faites,
+    v: 2, mode, vue, cases, score, serie, lignesTotal, numeroKaz, posees: chantier.posees, faites: chantier.faites,
     pieces: pieces.map(p => ({ f: FORMES.indexOf(p.forme), t: p.teinte, u: p.utilisee })), t: Date.now(),
   });
 }
 async function restaurerPartie(e) {
   try {
     mode = e.mode === 'probleme' ? 'probleme' : 'trankil';
+    vue = e.vue === 'photo' ? 'photo' : '3d';
     score = e.score | 0; serie = e.serie | 0; lignesTotal = e.lignesTotal | 0; numeroKaz = Math.max(1, e.numeroKaz | 0);
     grille = Array.from({ length: N }, () => new Array(N).fill(null));
     for (const [r, c, t] of e.cases) { const b = bloc(Math.max(0, t)); b.position.copy(centreCase(c, r)); scene.add(b); grille[r][c] = b; }
     await construireChantier(numeroKaz);
     const k = Math.min(chantier.total, e.posees | 0);
-    for (let i = 0; i < k; i++) { chantier.parts[i].mesh.visible = true; chantier.parts[i].enVol = true; }
+    for (let i = 0; i < k; i++) { chantier.parts[i].mesh.visible = true; chantier.parts[i].enVol = true; if (chantier.parts[i].ghost) chantier.parts[i].ghost.visible = false; }
     chantier.posees = k; chantier.faites = e.faites | 0;
     pieces = e.pieces.map((q, i) => { const p = creerPiece(i, q); if (q.u) { p.utilisee = true; scene.remove(p.g); } return p; });
     if (pieces.every(q => q.utilisee)) nouvellesPieces();
@@ -416,8 +463,9 @@ async function finKaz() {
   J('etoiles', { x: s.x, y: s.y, intensite: 1.2 });
   monde.particules.confettis(centre.clone(), 90);
   // la kaz s'illumine
-  c.parts.forEach((p, i) => setTimeout(() => { if (c === chantier) anime(0.5, k => p.mesh.material.color.setScalar(1 + 0.9 * Math.sin(k * Math.PI)), ease.lin); }, i * 8));
+  c.parts.forEach((p, i) => setTimeout(() => { if (c === chantier) anime(0.5, k => eclatPartie(p, 1 + 0.9 * Math.sin(k * Math.PI)), ease.lin).then(() => { if (c === chantier) eclatPartie(p, 1); }); }, i * 8));
   c.fantome.visible = false; c.lignes.visible = false;
+  if (c.est3d) allumerKaz(c, s);
   pointsPlus(100 * n);
   stock.ecrire('blocs-niveau-max', Math.max(stock.lire('blocs-niveau-max', 1), n + 1));
   await attendre(1.8);
@@ -434,6 +482,18 @@ async function finKaz() {
     aller();
   });
   bloque = false;
+}
+// La kaz terminée s'illumine : fenêtres allumées, lampe chaude, lucioles et poussière d'or (KwFX)
+function allumerKaz(c, s) {
+  c.k.vitres.forEach(m => { m.emissiveIntensity = 0; });
+  anime(1.6, t => {
+    c.k.lampe.intensity = 14 * t;
+    c.k.vitres.forEach(m => { m.emissiveIntensity = 1.6 * t; });
+  }, ease.douce);
+  J('poussiereOr', { x: s.x, y: s.y, intensite: 1.2 });
+  J('halo', { x: s.x, y: s.y, intensite: 1 });
+  try { if (fx) fx.megaLumieres({ nuit: 0.12 }).lucioles(10); } catch (e) { /* rien */ }
+  c.tourne = true;
 }
 async function niveauSuivant() {
   numeroKaz++;
@@ -465,8 +525,9 @@ async function finPartie() {
     titre: 'Plus de place sur la varangue !',
     sousTitre: c ? `${defKaz(numeroKaz).nom} : ${c.posees}/${c.total} parties` : '',
     texte: `${extra}<br>Ce n'est pas grave : chaque ligne fait avancer le chantier. On reprend ?`,
-    boutons: [{ id: 'meme', texte: 'Reprendre cette kaz' }, { id: 'debut', texte: 'Recommencer au début' }],
+    boutons: [{ id: 'meme', texte: 'Reprendre cette kaz' }, { id: 'debut', texte: 'Recommencer au début' }, { id: 'vue', texte: vue === '3d' ? 'Voir les kaz en photo' : 'Voir les kaz en 3D' }],
   });
+  if (choix === 'vue') { vue = vue === '3d' ? 'photo' : '3d'; stock.ecrire('blocs-vue', vue); }
   await nouvellePartie(choix === 'debut' ? 1 : numeroKaz);
 }
 
@@ -506,6 +567,15 @@ if (reprise) {
     boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
   });
   mode = choix === 'probleme' ? 'probleme' : 'trankil';
+  if (stock.lire('blocs-vue', null) === null) {
+    const v = await ui.ecran({
+      titre: 'Comment veux-tu voir les kaz ?', sousTitre: 'Tu pourras changer à la fin de chaque partie',
+      texte: 'En 3D, la kaz se construit pièce par pièce : fondations, murs, volets, varangue, toit en tôle, lambrequins et jardin. En photo, une vraie kaz de La Réunion se reconstitue morceau par morceau.',
+      boutons: [{ id: '3d', texte: 'Kaz en 3D' }, { id: 'photo', texte: 'Kaz en photo' }],
+    });
+    stock.ecrire('blocs-vue', v === 'photo' ? 'photo' : '3d');
+    if ((v === 'photo' ? 'photo' : '3d') !== vue) { vue = v === 'photo' ? 'photo' : '3d'; retirerChantier(); await construireChantier(numeroKaz); }
+  }
   if (chantier) chantier.besoin = lignesNecessaires(numeroKaz, mode);
   demarrerFx();
   E('debut', { x: innerWidth / 2, y: innerHeight * 0.4 });
@@ -513,8 +583,10 @@ if (reprise) {
 // petite secousse du chantier quand une partie s'emboîte
 monde.chaque(dt => {
   if (!chantier) return;
+  // la kaz 3D oscille doucement pour qu'on voie ses côtés ; plus vite quand elle est terminée
+  if (chantier.est3d) { chantier.tpsVue = (chantier.tpsVue || 0) + dt * (chantier.tourne ? 0.9 : 0.35); chantier.cadre.rotation.y = (chantier.rotBase || 0) + (chantier.tourne ? 0.55 : 0.3) * Math.sin(chantier.tpsVue); }
   if (chantier.secousse > 0) { chantier.secousse = Math.max(0, chantier.secousse - dt * 0.6); chantier.pente.position.y = Math.sin(performance.now() / 18) * chantier.secousse * 0.25; }
   else chantier.pente.position.y = 0;
 });
 
-if (new URLSearchParams(location.search).has('debug')) window.__blocs = { get chantier() { return chantier; }, envoyerParties, finKaz, niveauSuivant, departs: () => [centreCase(2, 3), centreCase(5, 3)], set bloque(v) { bloque = v; } };
+if (new URLSearchParams(location.search).has('debug')) window.__blocs = { get chantier() { return chantier; }, set vue(v) { vue = v; }, nouvellePartie, get monde() { return monde; }, envoyerParties, finKaz, niveauSuivant, departs: () => [centreCase(2, 3), centreCase(5, 3)], set bloque(v) { bloque = v; } };
