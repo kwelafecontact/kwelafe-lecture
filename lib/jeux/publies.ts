@@ -19,6 +19,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:ferme-pei",           // Fèrm Péi (ouvert le 1/12/2026 : grande carte à six zones, pêche, enclos, cyclone, iakwfx 97/100)
   "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 à sa demande : placer les villes sur la carte inclinée)
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
+  "3d:bichik-rush-v2",       // Bichik Rush (ouvert le 3/12/2026 à sa demande : essai gratuit de 3 minutes pour les non abonnés dans Studio)
   "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 : carte inclinée, 18 niveaux, défi du jour, carnet)
   // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
   "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
