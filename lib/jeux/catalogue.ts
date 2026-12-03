@@ -49,6 +49,7 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
   { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
   { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
+  { id: "peche-riviere", titre: "Pêche de rivière", accroche: "Lance sous la cascade, ferre et ramène cabots, chevaquines et tilapias.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#9fdcf2,#14606e)", serie: "reunion" },
   { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
   { id: "mo-du-jour", titre: "Mo du jour", accroche: "Un mot créole par jour, à trouver en 6 essais.", vignette: "", emoji: "🔤", fond: "linear-gradient(135deg,#8fe0d0,#1e6e6e)", serie: "reunion" },
   { id: "sirandane-duel", titre: "Sirandane Duel", accroche: "Devinettes créoles en duel contre Ti Zan.", vignette: "", emoji: "🥊", fond: "linear-gradient(135deg,#ffb08a,#7a2e8f)", serie: "reunion" },
@@ -100,6 +101,7 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "marche-forain": return (await import("./jeux/marche-forain")).default;
     case "rougail-master": return (await import("./jeux/rougail-master")).default;
     case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
+    case "peche-riviere": return (await import("./jeux/peche-riviere")).default;
     case "ti-train-lontan": return (await import("./jeux/ti-train-lontan")).default;
     case "mo-du-jour": return (await import("./jeux/mo-du-jour")).default;
     case "sirandane-duel": return (await import("./jeux/sirandane-duel")).default;
