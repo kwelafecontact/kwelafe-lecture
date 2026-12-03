@@ -119,6 +119,32 @@ export default async function AccueilStudio() {
         </section>
       )}
 
+      {admin && (() => {
+        // Jeux en test, réservés aux administrateurs : en haut de l'accueil, jamais montrés aux visiteurs
+        const enTest = ["3d:peche-riviere"].map((id) => jeuStudio(id, true)).filter((j): j is JeuStudio => !!j);
+        if (!enTest.length) return null;
+        return (
+          <section id="en-test">
+            <div className="arcade-titre-rangee">
+              <h2>En test</h2>
+              <span className="texte-doux">Visible seulement en mode éditeur : jeux pas encore ouverts au public.</span>
+            </div>
+            <RangeeFleches className="arcade-rangee" label="En test">
+              {enTest.map((j) => (
+                <Link key={j.id} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
+                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
+                  </div>
+                  <h3>{j.titre}</h3>
+                  <p>{j.accroche}</p>
+                </Link>
+              ))}
+            </RangeeFleches>
+          </section>
+        );
+      })()}
+
       {CATEGORIES_STUDIO.map((cat) => {
         // Seuls les jeux terminés figurent dans les catégories : les autres sont dans « Bientôt disponibles »
         const jeux = cat.jeux.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && !j.verrouille);
