@@ -16,7 +16,7 @@ const CSS = `
 #ltObjectif .niv{color:#ffd76e;font-weight:800}
 #ltObjectif .cib{opacity:.92;font-size:12.5px}
 #ltObjectif .cib i{font-style:normal;color:#ffd76e}
-#ltPousse{position:fixed;z-index:19;top:calc(max(22px,env(safe-area-inset-top)) + 82px);left:50%;transform:translateX(-50%);padding:3px 11px;border-radius:999px;display:none;background:rgba(30,90,40,.8);border:1px solid rgba(160,240,140,.5);color:#eaffdf;font:700 12.5px/1.2 "Baloo 2",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#ltPousse{position:fixed;z-index:19;top:calc(max(22px,env(safe-area-inset-top)) + 82px);left:50%;transform:translateX(-50%);padding:3px 11px;border-radius:999px;display:none;background:rgba(30,90,40,.8);border:1px solid rgba(160,240,140,.5);color:#eaffdf;font:700 12.5px/1.25 "Baloo 2",system-ui,sans-serif;pointer-events:none;white-space:normal;text-align:center;width:max-content;max-width:min(92vw,460px);box-sizing:border-box;border-radius:16px}
 #ltPousse.on{display:block}#ltPousse.mur{background:rgba(40,130,50,.9);box-shadow:0 0 12px rgba(150,255,120,.5)}
 @media (max-width:420px){#ltPousse{top:calc(max(22px,env(safe-area-inset-top)) + 72px);font-size:11.5px}#ltObjectif{top:calc(max(22px,env(safe-area-inset-top)) + 45px);font-size:12px;padding:4px 10px}#ltObjectif .cib{font-size:11.5px}}
 .ob-fin{margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.15);text-align:center}

@@ -167,6 +167,16 @@
   .bPaille.on { transform:scale(.92); box-shadow:0 0 22px #ffe7a0, 0 4px 10px rgba(0,0,0,.4); }
   .bPaille.vide { opacity:.45; }
   .tkL.tkSoins { font-size:14px; }
+  /* pastilles letchis (compteur, objectif, « ta canne a mûri ») : le jeu se place dessous, jamais dessus */
+  :root { --S:max(22px, env(safe-area-inset-top)); }
+  .hud { top:calc(var(--S) + 92px) !important; }
+  .phaseBox { top:calc(var(--S) + 90px) !important; }
+  #ltPousse { top:calc(var(--S) + 162px) !important; }
+  .bandeau { top:calc(var(--S) + 204px) !important; }
+  @media (max-height:500px) {
+    .hud { top:calc(var(--S) + 84px) !important; } .phaseBox { top:calc(var(--S) + 82px) !important; }
+    #ltPousse { top:calc(var(--S) + 140px) !important; } .bandeau { top:calc(var(--S) + 172px) !important; }
+  }
 </style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
@@ -1372,6 +1382,7 @@ $('quitterPause').onclick = () => { pause = false; $('pauseEcran').classList.add
 $('jouerZen').onclick = () => demarrer('zen');
 $('rejouer').onclick = () => demarrer(mode);
 $('menuFin').onclick = () => { musique('musique-calme'); etat = 'menu'; $('fin').classList.add('cache'); $('menu').classList.remove('cache'); majMenu(); };
+try { if (window.top !== window) $('retour').style.display = 'none'; } catch (e) {}
 $('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
 addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
