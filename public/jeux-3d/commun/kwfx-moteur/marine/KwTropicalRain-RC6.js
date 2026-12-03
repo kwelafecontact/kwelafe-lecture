@@ -1,0 +1,13 @@
+class KwTropicalRain {
+ constructor(){this.seed=1729;this.drops=Array.from({length:420},()=>({x:this.random(),z:this.random(),phase:this.random(),speed:.65+this.random()*.8}));}
+ random(){this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;return this.seed/4294967296;}
+ visibility(r){return Math.exp(-2.1*Math.max(0,Math.min(1,r)));}
+ impact(d,t,wind){const cycle=t*d.speed+d.phase,age=cycle-Math.floor(cycle),n=Math.floor(cycle);return {x:((d.x+n*.381966+wind*.0007*t)%1+1)%1,z: .08+.85*d.z*d.z,age};}
+ draw(c,w,h,hor,t,rain,wind,flash,budget,reduced){if(rain<.025)return;const r=Math.min(1,rain),vis=this.visibility(r),span=h-hor;c.save();let fog=c.createLinearGradient(0,Math.max(0,hor-span*.42),0,hor+span*.42);fog.addColorStop(0,'rgba(134,157,171,0)');fog.addColorStop(.5,`rgba(139,160,172,${(1-vis)*.52})`);fog.addColorStop(1,'rgba(134,157,171,0)');c.fillStyle=fog;c.fillRect(-100,hor-span*.42,w+200,span*.84);if(reduced){c.restore();return;}
+ // Distance-dependent rain curtains, three layers of falling drops.
+ for(let i=0;i<9;i++){let x=((i*131+t*wind*.8)%(w+240))-120;let g=c.createLinearGradient(x,0,x+85,0);g.addColorStop(0,'rgba(159,180,191,0)');g.addColorStop(.5,`rgba(159,180,191,${r*.055})`);g.addColorStop(1,'rgba(159,180,191,0)');c.fillStyle=g;c.fillRect(x,0,85,hor+span*.15);}
+ const count=Math.min(this.drops.length,budget(Math.round(420*r)));c.beginPath();c.rect(-80,hor,w+160,span+100);c.clip();for(let i=0;i<count;i++){const d=this.drops[i],a=this.impact(d,t,wind),x=a.x*w,y=hor+span*a.z,p=a.age,rad=(1+18*a.z)*p,alpha=r*(1-p)*(.12+.48*a.z);c.strokeStyle=`rgba(211,235,240,${alpha})`;c.lineWidth=.45+a.z*.7;c.beginPath();c.ellipse(x,y,Math.max(.1,rad),Math.max(.1,rad*(.09+.36*a.z)),0,0,Math.PI*2);c.stroke();if(p<.15&&a.z>.35){let lift=(1-p/.15)*a.z*7;c.beginPath();c.moveTo(x-3*a.z,y);c.quadraticCurveTo(x-2*a.z,y-lift,x,y);c.quadraticCurveTo(x+2*a.z,y-lift,x+3*a.z,y);c.stroke();}}c.restore();
+ c.save();for(let layer=0;layer<3;layer++){let n=budget(Math.round(r*(55+layer*32)));c.strokeStyle=`rgba(190,215,230,${r*(.10+layer*.075)+flash*.10})`;c.lineWidth=.5+layer*.35;c.beginPath();for(let i=0;i<n;i++){const d=this.drops[(i+layer*113)%420],y=((d.z+t*(.65+layer*.5)*d.speed)%1)*h,x=((d.x+t*wind*.002*(1+layer*.5))%1)*w,len=5+layer*9;c.moveTo(x,y);c.lineTo(x+len*wind*.012,y+len);}c.stroke();}c.restore();}
+ deck(c,w,h,t,r,budget,reduced){if(reduced||r<.03)return;c.save();c.strokeStyle=`rgba(220,240,247,${r*.42})`;c.lineWidth=.7;for(let i=0;i<budget(Math.round(38*r));i++){let a=this.impact(this.drops[i],t,0),x=a.x*w,y=h*(.86+a.z*.13);if(a.age>.32)continue;c.beginPath();c.ellipse(x,y,1+a.age*9,.4+a.age*2,0,0,7);c.stroke();}c.restore();}
+}
+if(typeof module!=='undefined')module.exports=KwTropicalRain;

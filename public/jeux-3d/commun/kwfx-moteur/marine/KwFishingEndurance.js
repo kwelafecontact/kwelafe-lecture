@@ -1,0 +1,9 @@
+class KwFishingEndurance {
+ constructor(){this.reset();this.mode='normal';}
+ reset(){this.energy=100;this.muscle=0;this.grip=100;this.balance=100;this.heat=0;this.wear=0;this.rhythm=0;this.surge=0;this.surgeDone=false;this.cooldown=0;this.braceTime=0;}
+ pump(){if(this.energy<12)return false;this.energy-=12;this.muscle=Math.min(100,this.muscle+8);return true;}
+ brace(){if(this.cooldown>0)return false;this.cooldown=1.2;this.braceTime=2;this.balance=Math.min(100,this.balance+24);return true;}
+ step(dt,i){dt=Math.max(0,Math.min(.05,dt));const clamp=(v)=>Math.max(0,Math.min(100,v));const d={debutant:.65,normal:1,expert:1.35}[this.mode]||1;this.cooldown=Math.max(0,this.cooldown-dt);this.braceTime=Math.max(0,this.braceTime-dt);if(i.progress>=.88&&!this.surgeDone){this.surgeDone=true;this.surge=2.4;}const surge=this.surge>0;this.surge=Math.max(0,this.surge-dt);const effort=i.reel?(i.pull?12:5)*d:0;this.energy=clamp(this.energy+dt*(i.reel?-effort:13));this.muscle=clamp(this.muscle+dt*(i.reel?effort*.65:-9));this.grip=clamp(this.grip+dt*(i.reel&&i.tension>.72?-12*d:7));this.balance=clamp(this.balance+dt*(i.pull&&this.braceTime===0?-(4+i.weather*4)*d:10));this.heat=clamp(this.heat+dt*(i.reel?7*d:-12));this.wear=clamp(this.wear+dt*Math.max(0,i.tension-.78)*14*d);this.rhythm=clamp(this.rhythm+dt*(i.reel&&!i.pull&&i.tension>=.35&&i.tension<=.75?12:-5));return {force:(surge?1.25:1)*(1+(100-this.balance)*.002+this.wear*.0015),reelFactor:Math.max(.45,1-this.muscle*.003-this.heat*.002-(100-this.energy)*.002-(100-this.grip)*.001+this.rhythm*.0015),surge};}
+ cue(){if(this.surge>0)return 'Dernier rush ! Relâche et contrôle le frein.';if(this.balance<60)return 'Stabilise tes appuis (R).';if(this.energy<30||this.heat>75||this.grip<50)return 'Relâche pour récupérer et refroidir le moulinet.';return '';}
+}
+if(typeof module!=="undefined")module.exports={KwFishingEndurance};
