@@ -96,12 +96,16 @@ class Puzzle implements Jeu {
   prise: Piece | null = null; dx = 0; dy = 0;
   posees = 0; score = 0; temps = 0; fini = false; modele = false; finAnim = 0;
   modeleUtilise = false; dernierInfo = ""; presqueDit = false;
+  pb: boolean;                                         // « Mi rode problèm » : pas de tableau en transparence, pièces plus exigeantes
+  serie = 0; meilleureSerie = 0;                       // pièces posées d'affilée, sans lâcher une pièce à côté
+  indice: { p: Piece; t: number } | null = null;       // la place d'une pièce lâchée tout près : elle brille un instant
+  brillance = 0;                                       // reflet qui traverse le tableau terminé
   minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
   aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
   rangeur: Bouton = { x: 0, y: 0, w: 112, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
   eBac = 0.6; eBacCible = 0.6;                         // échelle des pièces du bac (elles grossissent quand il en reste peu)
   constructor(private c: Contexte, private niveau: number) {
-    this.L = c.L; this.H = c.H;
+    this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.t = TABLEAUX[(niveau - 1) % TABLEAUX.length];
     [this.cols, this.ligs] = grille(niveau);
     // bords : chaque bord intérieur reçoit un tenon d'un côté et la mortaise correspondante de l'autre
@@ -120,10 +124,13 @@ class Puzzle implements Jeu {
     this.hud();
   }
   get total() { return this.pieces.length; }
-  get facile() { return this.niveau <= 9; }
+  /** Tableau dessiné en transparence : tout le long en « trankil », jamais en « problèm ». */
+  get facile() { return !this.pb; }
+  /** Temps accordé par pièce pour ★★★ et ★★ (plus de temps en « trankil », où personne ne se presse). */
+  get rythme() { return this.pb ? 1 : 1.6; }
   /** Objectif de la partie : la meilleure étoile encore à portée (on ne montre pas de compte à rebours). */
   texteObjectif(): string {
-    const t3 = this.total * 8, t2 = this.total * 15;
+    const t3 = this.total * 8 * this.rythme, t2 = this.total * 15 * this.rythme;
     if (this.temps <= t3) return `Objectif ★★★ : fini en moins de ${fmt(t3)}`;
     if (this.temps <= t2) return `Objectif ★★ : fini en moins de ${fmt(t2)}`;
     return "Objectif ★ : finis le tableau, sans te presser";
@@ -228,34 +235,54 @@ class Puzzle implements Jeu {
     this.aide.appui = 0; this.rangeur.appui = 0; this.modele = false;
     const p = this.prise; if (!p) return;
     this.prise = null;
-    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * 0.3;
+    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * (this.pb ? 0.26 : 0.4);
     if (Math.abs(p.x - c.x) < tol && Math.abs(p.y - c.y) < tol) {
       p.x = c.x; p.y = c.y; p.posee = true; p.eclat = 1; this.posees++;
-      this.score += 50 + Math.max(0, 30 - Math.floor(this.temps / 10));
+      this.serie++; this.meilleureSerie = Math.max(this.meilleureSerie, this.serie);
+      const mult = Math.min(4, 1 + Math.floor(this.serie / 4));
+      this.score += 50 + Math.max(0, 30 - Math.floor(this.temps / 10)) + (mult - 1) * 10;
       this.ordre.splice(this.ordre.indexOf(p), 1); this.ordre.unshift(p);  // les pièces posées passent dessous
       this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
-      this.c.kw.ev("trouve", c.x + this.pw / 2, c.y + this.ph / 2);
+      const cx = c.x + this.pw / 2, cy = c.y + this.ph / 2;
+      const r = this.c.kw.ev("trouve", cx, cy);
+      // série : toutes les 4 pièces posées d'affilée, un combo ; une pépite rare offre un petit bonus
+      if (this.serie >= 4 && this.serie % 4 === 0) { this.c.kw.ev("combo", cx, cy, { n: Math.min(6, this.serie / 4 + 1 | 0) }); this.c.kw.onoma("POKk !", cx, cy - this.ph * 0.4, 0.6); }
+      if (r.pepite) { this.score += 25; this.c.kw.ev("pepite", cx, cy); this.c.kw.banniere("Pépite ! +25", 0.5); }
+      // les quatre coins et le dernier bord posés : un petit éclat doux
+      else if (this.serie === 1 && this.posees > 1) this.c.kw.joue("anneau", cx, cy, { intensite: 0.3 });
       // presque fini : un mot doux, une seule fois (jamais de pression)
       if (!this.presqueDit && this.total - this.posees === 3) {
         this.presqueDit = true;
-        this.c.kw.banniere(this.temps <= this.total * 8 ? "★★★ à portée !" : "Plus que 3 pièces !", 0.5);
+        this.c.kw.banniere(this.temps <= this.total * 8 * this.rythme ? "★★★ à portée !" : "Plus que 3 pièces !", 0.5);
       }
       this.hud();
       if (this.posees === this.total) this.terminer();
       else this.ranger(false, true);                    // le bac se resserre : les pièces restantes glissent et grossissent
-    } else this.c.sons.swoosh();
+    } else {
+      this.c.sons.swoosh();
+      // lâchée sur le plateau mais pas à sa place : la série repart de zéro, sans reproche ;
+      // tout près de sa place, un « presque » doux et sa place brille un instant
+      const mx = p.x + this.pw / 2, my = p.y + this.ph / 2;
+      if (mx > this.bx && mx < this.bx + this.bw && my > this.by && my < this.by + this.bh) {
+        this.serie = 0;
+        if (Math.hypot(p.x - c.x, p.y - c.y) < Math.min(this.pw, this.ph) * 0.85) {
+          this.indice = { p, t: 1.4 };
+          this.c.kw.ev("presque", c.x + this.pw / 2, c.y + this.ph / 2);
+        }
+      }
+    }
   }
   terminer() {
     this.fini = true; this.finAnim = 0.001;
     const parPiece = this.temps / this.total;
-    const e = parPiece <= 8 ? 3 : parPiece <= 15 ? 2 : 1;
+    const e = parPiece <= 8 * this.rythme ? 3 : parPiece <= 15 * this.rythme ? 2 : 1;
     this.score += e * 100;
     const lignes = [`« ${this.t.titre} » est complet : ${this.total} pièces en ${fmt(this.temps)}.`];
     // défi de la partie : finir sans regarder le modèle (le tableau est d'abord dessiné en transparence aux niveaux 1 à 9)
     if (!this.modeleUtilise) { this.score += 60; lignes.push("Défi réussi : sans regarder le modèle ! +60"); }
     // prochaine étoile : toujours une invitation, jamais un reproche
-    if (e < 3) { const cible = this.total * (e === 2 ? 8 : 15); lignes.push(`Pour ${e === 2 ? "★★★" : "★★"} : finis en moins de ${fmt(cible)}.`); }
+    if (e < 3) { const cible = this.total * (e === 2 ? 8 : 15) * this.rythme; lignes.push(`Pour ${e === 2 ? "★★★" : "★★"} : finis en moins de ${fmt(cible)}.`); }
     // tableau du jour, album et jours de suite
     if (ajouterAlbum(this.t.id)) lignes.push("Une nouvelle page s'ouvre dans ton album des tableaux !");
     if (this.niveau === niveauDuJour() && !jourFait()) {
@@ -264,6 +291,9 @@ class Puzzle implements Jeu {
     }
     this.c.fx.texte(this.t.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
     this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.5 + e * 0.15, couleur: "#FFE066" });
+    this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.3, { intensite: 0.5 + e * 0.15 });
+    if (e === 3) this.c.kw.onoma("FIOUu !!!", this.L / 2, this.by + this.bh * 0.15, 0.8);
+    if (this.meilleureSerie >= 8) lignes.push(`Meilleure série : ${this.meilleureSerie} pièces d'affilée !`);
     this.minuteurFin = setTimeout(() => {
       this.minuteurFin = null;
       this.c.fin({ gagne: true, score: this.score, etoiles: e, lignes, savoir: { titre: "Le saviez-vous ?", texte: this.t.savoir } });
@@ -319,6 +349,8 @@ class Puzzle implements Jeu {
   maj(dt: number) {
     if (!this.fini) { this.temps += dt; if (this.texteObjectif() !== this.dernierInfo) this.hud(); } else this.finAnim += dt;
     for (const p of this.pieces) if (p.eclat > 0) p.eclat = Math.max(0, p.eclat - dt * 1.6);
+    if (this.indice) { this.indice.t -= dt; if (this.indice.t <= 0 || this.indice.p.posee) this.indice = null; }
+    if (this.fini) this.brillance = Math.min(1, this.finAnim / 1.6);
     // les pièces glissent vers leur place dans le bac et grossissent doucement quand il en reste moins
     const k = 1 - Math.exp(-dt * 12);
     for (const p of this.pieces) {
@@ -372,6 +404,34 @@ class Puzzle implements Jeu {
     if (p.eclat > 0) { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,224,102,${p.eclat})`; ctx.stroke(); }
     ctx.restore();
   }
+  /** La place d'une pièce brille doucement quand on l'approche (ou juste après un « presque ») : une aide, jamais une obligation. */
+  dessinerPlaceQuiBrille(ctx: CanvasRenderingContext2D) {
+    if (this.fini) return;
+    let p: Piece | null = null, force = 0;
+    if (this.prise) {
+      const c = this.cible(this.prise), d = Math.hypot(this.prise.x - c.x, this.prise.y - c.y), rayon = Math.min(this.pw, this.ph) * (this.pb ? 0.7 : 1.15);
+      if (d < rayon) { p = this.prise; force = 1 - d / rayon; }
+    } else if (this.indice) { p = this.indice.p; force = Math.min(1, this.indice.t / 0.6); }
+    if (!p) return;
+    const c = this.cible(p), pulse = 0.75 + 0.25 * Math.sin(this.temps * 9);
+    ctx.save(); ctx.translate(c.x, c.y);
+    this.chemin(ctx, p, this.pw, this.ph);
+    ctx.fillStyle = `rgba(255,224,102,${0.16 * force * pulse})`; ctx.fill();
+    ctx.shadowColor = "rgba(255,214,90,0.95)"; ctx.shadowBlur = 16 * force;
+    ctx.lineWidth = 2.5 + 1.5 * pulse; ctx.strokeStyle = `rgba(255,236,150,${0.85 * force})`; ctx.stroke();
+    ctx.restore();
+  }
+  /** Quand le tableau est complet, un reflet de soleil le traverse en diagonale. */
+  dessinerReflet(ctx: CanvasRenderingContext2D) {
+    if (!this.fini || this.brillance >= 1) return;
+    const k = this.brillance, larg = this.bw * 0.35, x = this.bx - larg + (this.bw + larg * 2) * k;
+    ctx.save(); ctx.beginPath(); ctx.rect(this.bx, this.by, this.bw, this.bh); ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    const g = ctx.createLinearGradient(x - larg, this.by, x + larg, this.by + this.bh * 0.5);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,244,200,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
+    ctx.restore();
+  }
   dessiner(ctx: CanvasRenderingContext2D) {
     const im = this.c.img(this.t.id);
     // plateau
@@ -389,7 +449,9 @@ class Puzzle implements Jeu {
     ctx.font = `900 14px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "left"; ctx.textBaseline = "top";
     if (this.L > this.H * 1.05) ctx.fillText(this.t.titre, this.zone.x, this.H * 0.155 + 14);
     if (!im || !im.complete) { paragraphe(ctx, "Chargement du tableau…", this.L / 2, this.by + this.bh / 2, this.bw, 16, "#7a5a3a"); return; }
+    this.dessinerPlaceQuiBrille(ctx);
     if (!(this.modele && !this.fini)) for (const p of this.ordre) this.dessinerPiece(ctx, p, im, p === this.prise);
+    this.dessinerReflet(ctx);
     if (!this.fini) {
       dessinerBouton(ctx, this.rangeur, this.temps);
       dessinerBouton(ctx, this.aide, this.temps);
@@ -405,10 +467,16 @@ const def: DefJeu = {
   regles: [
     "Fais glisser chaque pièce à sa place sur le plateau : elle s'aimante quand elle est bien posée.",
     "Garde le doigt sur « Modèle » pour revoir le tableau entier. Touche « Ranger » pour remettre les pièces en ordre dans le bac.",
-    "Le puzzle grandit avec les niveaux : de 12 à 35 pièces. Jusqu'au niveau 9, le tableau est dessiné en transparence.",
+    "Le puzzle grandit avec les niveaux : de 12 à 35 pièces. Quand une pièce approche de sa place, la place se met à briller.",
     "Plus tu vas vite, plus tu gagnes d'étoiles, et chaque nouvelle étoile rapporte des letchis. Un tableau du jour t'attend chaque matin.",
   ],
   niveaux: TABLEAUX.length,
+  modes: {
+    trankil: ["Le tableau est dessiné en transparence : tu peux t'en servir comme guide.", "Les pièces s'aimantent largement, et la place brille quand tu approches.", "Pas de course : le temps pour les étoiles est plus généreux."],
+    probleme: ["Plus de tableau en transparence : garde le doigt sur « Modèle » pour regarder.", "Les pièces ne s'aimantent que très près de leur place.", "Pose-les d'affilée sans en lâcher une à côté : les séries rapportent des points."],
+  },
+  themeFx: "lagon", iakwfx: true,
+  sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   theme: THEMES.lagon,
   images: Object.fromEntries(TABLEAUX.map((t) => [t.id, cheminFond(t.id)])),
   creer: (c, n) => new Puzzle(c, n),
