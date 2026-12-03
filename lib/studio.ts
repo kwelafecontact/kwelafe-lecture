@@ -5,7 +5,7 @@ export type CategorieStudio = { id: string; titre: string; accroche: string; cou
 
 export const CATEGORIES_STUDIO: CategorieStudio[] = [
   { id: "anti-stress", titre: "Anti-stress", accroche: "Se détendre, sans compter les points.", couleur: "linear-gradient(135deg,#8fe0c8,#2a9d8f)",
-    jeux: ["ramasse-les-letchis", "fusion-pei", "3d:zardin-pei", "3d:koup-kann-v2", "puzzle-pei", "3d:cascade-pei-v2", "3d:match3-pei", "3d:kass-koko-v2", "3d:bichik-rush-v2"] },
+    jeux: ["ramasse-les-letchis", "fusion-pei", "3d:zardin-pei", "3d:koup-kann-v2", "puzzle-pei", "3d:cascade-pei-v2", "3d:match3-pei", "3d:kass-koko-v2", "3d:bichik-rush-v2", "3d:peche-riviere"] },
   { id: "strategie", titre: "Stratégie", accroche: "Réfléchir un coup à l'avance.", couleur: "linear-gradient(135deg,#9aa8ff,#4a4ab0)",
     jeux: ["2048-pei", "3d:bouclier-volcan-v2", "3d:mariaz-la-vanille-v2", "3d:kar-pei", "rekolt-la", "3d:zoizodoku", "3d:blocs-de-kaz", "3d:route-littoral", "3d:plas-pei"] },
   { id: "quiz-famille", titre: "Quiz famille", accroche: "Qui connaît le mieux La Réunion ?", couleur: "linear-gradient(135deg,#ffb08a,#d9442b)",
