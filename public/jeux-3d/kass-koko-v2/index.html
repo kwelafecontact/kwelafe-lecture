@@ -87,7 +87,6 @@
   .bandeau { position:fixed; left:50%; top:max(176px, calc(env(safe-area-inset-top) + 160px)); transform:translateX(-50%); font-family:"Bangers", sans-serif; letter-spacing:.06em; font-size:clamp(22px, 5vw, 32px);
     padding:6px 20px; border-radius:14px; background:rgba(0,30,60,.55); color:#9ff0ff; text-shadow:0 2px 0 #003a5a; pointer-events:none; opacity:0; transition:opacity .3s; text-align:center; max-width:88vw; box-sizing:border-box; }
   .bandeau.on { opacity:1; }
-  @media (max-width:600px) and (orientation:portrait) { .bandeau { top:max(300px, calc(env(safe-area-inset-top) + 284px)); max-width:92vw; text-align:center; } }
 
 
   #trace, #eclab { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -109,6 +108,20 @@
   body:has(#fin.avec-gains) .lien { left:auto; right:calc(12px + env(safe-area-inset-right)); transform:none; animation:none; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:12px; padding:6px 12px; }
   #fin.avec-gains .savoir, #fin.avec-gains #presque, #fin.avec-gains #cocoFin, #fin.avec-gains #sauvesFin, #fin.avec-gains #bombesFin, #fin.avec-gains #collectionFin, #fin.avec-gains #causeFin, #fin.avec-gains #gainFin { display:none; }
   @media (max-height:520px){ #fin.avec-gains #ltGains .g-missions, #fin.avec-gains #ltGains .g-album, #fin.avec-gains #ltGains .g-info { display:none; } #fin.avec-gains #ltGains .g-total{font-size:26px} #fin.avec-gains .voile > .sous:first-child{display:none} #fin.avec-gains .gros{font-size:clamp(34px,9vh,56px)} }
+
+  /* positionnement : aucun chevauchement entre HUD, bandeau, boutons bonus, bulle de fait, panneaux et lien (vérifié du 375 x 667 au 1366 x 1024) */
+  .fiche { box-sizing:border-box; max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; }
+  body:has(.panneau.on) .lien { opacity:0; pointer-events:none; }
+  @media (orientation:portrait) { .bandeau { top:max(300px, calc(env(safe-area-inset-top) + 284px)); max-width:92vw; text-align:center; } }
+  @media (orientation:landscape) { .objectif { max-width:24vw; } .bandeau { top:max(100px, calc(env(safe-area-inset-top) + 90px)); max-width:38vw; text-align:center; } }
+  @media (orientation:landscape) and (max-height:500px) {
+    .bbtn { width:46px; height:46px; font-size:21px; } .bbtn .nb { min-width:18px; height:18px; font:700 12px/18px system-ui; }
+    .bonus { top:auto; bottom:calc(14px + env(safe-area-inset-bottom)); transform:none; gap:10px; }
+    .faitBulle { width:min(88vw, 480px, calc(100vw - 270px)); }
+  }
+  @media (orientation:portrait) and (max-height:760px) { #fin .savoir { display:none; } #fin .voile { margin-top:12px; margin-bottom:64px; } }
+  body:has(#fin:not(.cache)) #fin .voile { margin-bottom:64px; }
+  @media (orientation:landscape) and (max-height:500px) { body:has(#fin:not(.cache)) #fin .voile { margin-bottom:50px; } }
 </style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
@@ -644,11 +657,33 @@ function couper(c, dir, auto = false) {
     const ang = Math.atan2(dir.y, dir.x), nrm = new THREE.Vector3(-dir.y, dir.x, 0);
     for (const cote of [1, -1]) {
       const m = demiNoix(c.t, cote); m.position.copy(p); m.rotation.set(0, 0, ang - Math.PI / 2); scene.add(m);
-      morceaux.push({ obj: m, vx: nrm.x * cote * rnd(1.5, 2.6) + c.vx * 0.3, vy: nrm.y * cote * rnd(1.5, 2.6) + 2.2, vr: cote * rnd(1.5, 3.5), ouvre: 0, cote, eau: T.eau, t: c.t });
+      morceaux.push({ obj: m, vx: nrm.x * cote * rnd(1.5, 2.6) + c.vx * 0.3, vy: nrm.y * cote * rnd(1.5, 2.6) + 2.2, vr: cote * rnd(1.5, 3.5), ouvre: 0, cote, eau: T.eau, t: c.t, niv: 1, vivant: true, libre: performance.now() + 260 });
     }
     eclabousser(s.x, s.y, 0.4 + T.eau * 0.8, c.t);
     arret = auto ? 0 : 0.06; // micro-arrêt sur image : la coupe « claque »
   }
+}
+
+// un coco se coupe jusqu'à 3 fois : entier, moitié, quart, huitième (chaque morceau vaut moins de points)
+const MAX_COUPES = 3, GRAV_MORCEAU = 4.2;
+const rayonMorceau = m => 0.62 * TYPES[m.t].taille * Math.pow(0.74, m.niv - 1);
+function couperMorceau(m, dir) {
+  if (!m.vivant || m.niv >= MAX_COUPES) return;
+  m.vivant = false; scene.remove(m.obj);
+  const T = TYPES[m.t], p = m.obj.position.clone(), s = toScreen(p), niv = m.niv + 1, k = Math.pow(0.74, m.niv), pts = Math.max(1, Math.round(T.pts * 0.5 * Math.pow(0.6, m.niv - 1)) * (frenesie > 0 ? 2 : 1) * (eclairT > 0 ? 2 : 1));
+  score += pts; majScore(); son.coupe(m.t, T.taille * 0.8, chaine + 2 * m.niv); jouer(deux('swish'), 0.5, 1.3 + m.niv * 0.1);
+  const nrm = new THREE.Vector3(-dir.y, dir.x, 0), ang = Math.atan2(dir.y, dir.x);
+  for (const cote of [1, -1]) {
+    const g = demiNoix(m.t, cote); g.scale.multiplyScalar(k * 0.8); g.position.copy(p); g.rotation.set(0, 0, ang - Math.PI / 2); scene.add(g);
+    morceaux.push({ obj: g, vx: m.vx * 0.4 + nrm.x * cote * rnd(1.2, 2.2), vy: Math.max(m.vy, 0) * 0.3 + nrm.y * cote * rnd(1.2, 2.2) + 1.6, vr: cote * rnd(2, 4), ouvre: 0.4, cote, eau: T.eau * 0.6, t: m.t, niv, vivant: true, libre: performance.now() + 260 });
+  }
+  const col = m.t === 'dore' ? [1, 0.85, 0.35] : m.t === 'pourri' ? [0.3, 0.25, 0.1] : [0.55, 0.8, 1], n = Math.round((PETIT ? 18 : 30) * (0.5 + T.eau * 0.5));
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(1, 4.5); gouttes.ajoute(p.x, p.y, p.z + 0.6, Math.cos(a) * v, Math.sin(a) * v + 1.2, col, rnd(0.4, 0.9), rnd(16, 38)); }
+  anneauEclats(p, COUL[m.t] || [1, 1, 1], PETIT ? 12 : 18, 2.6, 0.35, 20);
+  for (let i = 0; i < 14; i++) eclats.ajoute(p.x, p.y, p.z + 0.8, rnd(-3, 3), rnd(-2, 3.5), [1, 1, 0.95], rnd(0.25, 0.55), rnd(12, 22), 2);
+  popup('+' + pts, p.clone().add(new THREE.Vector3(0, 0.8, 0)), 'pts', niv === MAX_COUPES ? '#ffd24a' : '#ffffff');
+  eclabousser(s.x, s.y, 0.25 + T.eau * 0.3, m.t === 'pourri' ? 'vert' : m.t);
+  arret = Math.max(arret, 0.03);
 }
 
 // ---------------------------------------------------------------- geste
@@ -667,6 +702,12 @@ function trancher(a, b) {
     const s = toScreen(c.obj.position), r = c.rayon * H / viewH + 14;
     const t = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L));
     if ((a.x + t * dx - s.x) ** 2 + (a.y + t * dy - s.y) ** 2 < r * r) { couper(c, new THREE.Vector3(dx, -dy, 0).normalize()); if (c.t !== 'pourri') chaine++; }
+  }
+  const maintenant = performance.now();
+  for (const m of morceaux.slice()) {
+    if (!m.vivant || m.niv >= MAX_COUPES || maintenant < m.libre) continue;
+    const s = toScreen(m.obj.position), r = rayonMorceau(m) * H / viewH + 12, t = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L));
+    if ((a.x + t * dx - s.x) ** 2 + (a.y + t * dy - s.y) ** 2 < r * r) { couperMorceau(m, new THREE.Vector3(dx, -dy, 0).normalize()); chaine++; }
   }
   for (const l of precieux) {
     if (!l.vivant) continue;
@@ -865,7 +906,7 @@ function boucle() {
     }
   }
   for (let i = morceaux.length - 1; i >= 0; i--) {
-    const m = morceaux[i]; m.vy -= 7 * dt; m.obj.position.x += m.vx * dt; m.obj.position.y += m.vy * dt; m.obj.rotation.z += m.vr * dt * 0.5;
+    const m = morceaux[i]; if (!m.vivant) { morceaux.splice(i, 1); continue; } m.vy -= (m.niv < MAX_COUPES ? GRAV_MORCEAU : 7) * dt; m.obj.position.x += m.vx * dt; m.obj.position.y += m.vy * dt; m.obj.rotation.z += m.vr * dt * 0.5;
     m.ouvre = Math.min(1, m.ouvre + dt * 3); m.obj.rotation.y = -m.cote * m.ouvre * 1.1; // les moitiés pivotent pour montrer la chair
     if (m.eau > 0.2 && m.ouvre < 1.6 && Math.random() < m.eau * 0.9) { const p = m.obj.position; gouttes.ajoute(p.x + rnd(-.2, .2), p.y, p.z + 0.5, rnd(-.4, .4) + m.vx * 0.3, rnd(-1, 0.5), m.t === 'dore' ? [1, 0.85, 0.35] : [0.6, 0.82, 1], rnd(0.5, 0.9), rnd(18, 32), 6); } // l'eau de coco coule
     m.ouvre += dt * 0.25;
@@ -903,7 +944,7 @@ addEventListener('resize', resize); resize(); majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { if (fx && fx.detruire) fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.essaiKK = { lancerPrecieux, precieux, get precieuxPartie() { return precieuxPartie; }, get attenteOr() { return attenteOr; }, set attenteOr(v) { attenteOr = v; }, briserPrecieux, defiEvt, get defi() { return defi; }, DEFIS };
-if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get vies() { return vies; }, get score() { return score; }, get coupes() { return coupes; }, get S() { return S; }, set niveau(v) { niveau = v; }, tachesEcran, eclabousser, vitre, cocos, changerMeteo, niveauSuivant, eclairOrage, get meteo() { return meteoNom; }, get arcT() { return arcT; }, get bonusArc() { return bonusArc; }, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, lancer, finDeNiveau, get niveau() { return niveau; }, get phase() { return phase; } };
+if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get vies() { return vies; }, get score() { return score; }, get coupes() { return coupes; }, get S() { return S; }, set niveau(v) { niveau = v; }, tachesEcran, eclabousser, vitre, cocos, morceaux, couperMorceau, changerMeteo, niveauSuivant, eclairOrage, get meteo() { return meteoNom; }, get arcT() { return arcT; }, get bonusArc() { return bonusArc; }, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, lancer, finDeNiveau, get niveau() { return niveau; }, get phase() { return phase; } };
 </script>
 </body>
 </html>
