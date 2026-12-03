@@ -383,7 +383,15 @@ const paysage = { fumee: null, meteo: null };
 function placerPaysage() {
   if (!fx) return;
   const c = posImage(USINE.u, USINE.f);
-  if (!paysage.fumee) paysage.fumee = fx.panache(c.x, c.y, { type: 'vapeur', force: 1.3 }); else paysage.fumee.deplacer(c.x, c.y);
+  if (!paysage.fumee) paysage.fumee = fumeeLente(c.x, c.y); else paysage.fumee.deplacer(c.x, c.y);
+}
+/* fumée de l'usine au ralenti : même rendu que le panache « vapeur » de KwFX, mais ~2,5 fois plus lente (KwFX non modifié) */
+function fumeeLente(x, y) {
+  const m = fx.particules; if (!m || !m.def) return fx.panache(x, y, { type: 'vapeur', force: 0.6 });
+  const di = m.def('kk:fumee-lente', { nb: 1, vie: [3.4, 5], zone: 'cercle', rayon: 6, vitesse: [22, 42], cone: [-90, 16], taille: [9, 14], tailleVie: [0.4, 1.6, 2.8], alphaVie: [0, 0.5, 0.22, 0], sprite: 'volute', couleur: '#FFFFFF', couleurVie: ['#FFFFFF', '#EEF3F7'], gravite: -32, frein: 1, rotVitesse: [-12, 12], curl: { force: 90, freq: 0.01, vitesse: 0.22 }, vent: 0.9 });
+  const p = { x, y }; let actif = true;
+  (function jet() { if (!actif) return; if (!fx.enPause) { m.emettre(di, p.x, p.y, 0.5, {}, 1); m.demarre(); } setTimeout(jet, 230); })();
+  return { deplacer: (nx, ny) => { p.x = nx; p.y = ny; }, arreter: () => { actif = false; } };
 }
 const METEO_FX = { soleil: [null, 40], nuages: ['alize', 70], vent: ['ventFort', -260], averse: ['pluie', -190] };
 function meteoPaysage() {
