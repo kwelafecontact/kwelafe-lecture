@@ -27,9 +27,11 @@ const monde = creerMonde({
   cadrer(cam, ratio) {
     const portrait = ratio < 1;
     cam.fov = 45;
-    const dist = portrait ? Math.max(11, 8.4 / ratio) : 11.5;
+    // Téléphone en paysage : la grille à gauche, le clavier à droite (rien ne se chevauche)
+    if (!portrait && window.innerHeight < 520) { cam.position.set(6, 3.7, 10.5); cam.lookAt(6, 3.7, 0); return; }
+    const dist = portrait ? Math.max(11, 8.4 / ratio) : 15;
     cam.position.set(0, 3.2 + (portrait ? 1.2 : 0), dist);
-    cam.lookAt(0, portrait ? 2.2 : 2.4, 0);
+    cam.lookAt(0, portrait ? 2.2 : 2.9, 0);
   },
 });
 const { scene } = monde;
@@ -175,6 +177,7 @@ style.textContent = `.clavier{display:flex;flex-direction:column;gap:6px;width:m
 .rang{display:flex;gap:5px;justify-content:center}
 .touche{flex:1;max-width:48px;min-height:46px;border:0;border-radius:10px;background:#f6efe0;color:#10204a;font:800 17px var(--titre);box-shadow:0 4px 0 rgba(0,0,0,.25);padding:0}
 .touche.large{flex:1.7;max-width:84px;font-size:13px}.touche:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+@media (max-height:520px) and (orientation:landscape){.k-bas{left:auto;width:52%;padding:0 12px}.touche{min-height:38px;font-size:15px}.clavier{gap:5px;width:100%}.rang{gap:4px}}
 .touche.bon{background:#2fa84f;color:#fff}.touche.place{background:#f0b323;color:#fff}.touche.absent{background:#5d6670;color:#fff}`;
 document.head.appendChild(style);
 const bas = ui.el('div', 'k-bas'), clavier = ui.el('div', 'clavier');
