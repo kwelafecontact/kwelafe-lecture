@@ -2,6 +2,6 @@
 (function (root) {
   'use strict';
   var M = root.KwM3 = root.KwM3 || {};
-  M.Version = { produit: 'KwMatch3', version: '1.0.0-rc1', etape: 'V1.0 Stability & Premium Foundation', statut: 'Release Candidate', date: '2026-12-03', base: 'kwelafe-lecture@7751f71', suivante: null };
+  M.Version = { produit: 'KwMatch3', version: '1.0.1-rc1', etape: 'V1.0 Stability & Premium Foundation + niveaux 101 à 150', statut: 'Release Candidate', date: '2026-12-03', base: 'kwelafe-lecture@7751f71', suivante: null };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

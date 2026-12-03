@@ -1,0 +1,405 @@
+{
+ "note": "Robot glouton (R.indice), 40 parties par niveau, sans pouvoir ajouté à la main. Indicateur technique : un équilibrage humain reste nécessaire.",
+ "niveaux": [
+  {
+   "id": 101,
+   "chapitre": 11,
+   "coups": 26,
+   "cible": 0.88,
+   "tauxRobot": 0.9,
+   "obstacles": 0
+  },
+  {
+   "id": 102,
+   "chapitre": 11,
+   "coups": 22,
+   "cible": 0.87,
+   "tauxRobot": 0.75,
+   "obstacles": 0
+  },
+  {
+   "id": 103,
+   "chapitre": 11,
+   "coups": 24,
+   "cible": 0.87,
+   "tauxRobot": 0.9,
+   "obstacles": 5
+  },
+  {
+   "id": 104,
+   "chapitre": 11,
+   "coups": 26,
+   "cible": 0.86,
+   "tauxRobot": 0.85,
+   "obstacles": 3
+  },
+  {
+   "id": 105,
+   "chapitre": 11,
+   "coups": 32,
+   "cible": 0.85,
+   "tauxRobot": 0.95,
+   "obstacles": 5
+  },
+  {
+   "id": 106,
+   "chapitre": 11,
+   "coups": 30,
+   "cible": 0.85,
+   "tauxRobot": 0.9,
+   "obstacles": 6
+  },
+  {
+   "id": 107,
+   "chapitre": 11,
+   "coups": 28,
+   "cible": 0.84,
+   "tauxRobot": 0.88,
+   "obstacles": 4
+  },
+  {
+   "id": 108,
+   "chapitre": 11,
+   "coups": 29,
+   "cible": 0.83,
+   "tauxRobot": 0.8,
+   "obstacles": 5
+  },
+  {
+   "id": 109,
+   "chapitre": 11,
+   "coups": 31,
+   "cible": 0.83,
+   "tauxRobot": 0.8,
+   "obstacles": 6
+  },
+  {
+   "id": 110,
+   "chapitre": 11,
+   "coups": 24,
+   "cible": 0.82,
+   "tauxRobot": 0.82,
+   "obstacles": 4
+  },
+  {
+   "id": 111,
+   "chapitre": 12,
+   "coups": 24,
+   "cible": 0.81,
+   "tauxRobot": 0.88,
+   "obstacles": 0
+  },
+  {
+   "id": 112,
+   "chapitre": 12,
+   "coups": 30,
+   "cible": 0.81,
+   "tauxRobot": 0.93,
+   "obstacles": 0
+  },
+  {
+   "id": 113,
+   "chapitre": 12,
+   "coups": 32,
+   "cible": 0.8,
+   "tauxRobot": 0.82,
+   "obstacles": 7
+  },
+  {
+   "id": 114,
+   "chapitre": 12,
+   "coups": 30,
+   "cible": 0.79,
+   "tauxRobot": 0.85,
+   "obstacles": 5
+  },
+  {
+   "id": 115,
+   "chapitre": 12,
+   "coups": 28,
+   "cible": 0.79,
+   "tauxRobot": 0.85,
+   "obstacles": 6
+  },
+  {
+   "id": 116,
+   "chapitre": 12,
+   "coups": 36,
+   "cible": 0.78,
+   "tauxRobot": 0.72,
+   "obstacles": 7
+  },
+  {
+   "id": 117,
+   "chapitre": 12,
+   "coups": 31,
+   "cible": 0.77,
+   "tauxRobot": 0.88,
+   "obstacles": 5
+  },
+  {
+   "id": 118,
+   "chapitre": 12,
+   "coups": 34,
+   "cible": 0.77,
+   "tauxRobot": 0.85,
+   "obstacles": 6
+  },
+  {
+   "id": 119,
+   "chapitre": 12,
+   "coups": 28,
+   "cible": 0.76,
+   "tauxRobot": 0.8,
+   "obstacles": 8
+  },
+  {
+   "id": 120,
+   "chapitre": 12,
+   "coups": 29,
+   "cible": 0.75,
+   "tauxRobot": 0.88,
+   "obstacles": 6
+  },
+  {
+   "id": 121,
+   "chapitre": 13,
+   "coups": 26,
+   "cible": 0.75,
+   "tauxRobot": 0.78,
+   "obstacles": 0
+  },
+  {
+   "id": 122,
+   "chapitre": 13,
+   "coups": 25,
+   "cible": 0.74,
+   "tauxRobot": 0.68,
+   "obstacles": 0
+  },
+  {
+   "id": 123,
+   "chapitre": 13,
+   "coups": 34,
+   "cible": 0.73,
+   "tauxRobot": 0.72,
+   "obstacles": 8
+  },
+  {
+   "id": 124,
+   "chapitre": 13,
+   "coups": 30,
+   "cible": 0.73,
+   "tauxRobot": 0.78,
+   "obstacles": 6
+  },
+  {
+   "id": 125,
+   "chapitre": 13,
+   "coups": 43,
+   "cible": 0.72,
+   "tauxRobot": 0.85,
+   "obstacles": 7
+  },
+  {
+   "id": 126,
+   "chapitre": 13,
+   "coups": 26,
+   "cible": 0.71,
+   "tauxRobot": 0.78,
+   "obstacles": 9
+  },
+  {
+   "id": 127,
+   "chapitre": 13,
+   "coups": 30,
+   "cible": 0.7,
+   "tauxRobot": 0.72,
+   "obstacles": 7
+  },
+  {
+   "id": 128,
+   "chapitre": 13,
+   "coups": 37,
+   "cible": 0.7,
+   "tauxRobot": 0.78,
+   "obstacles": 8
+  },
+  {
+   "id": 129,
+   "chapitre": 13,
+   "coups": 34,
+   "cible": 0.69,
+   "tauxRobot": 0.8,
+   "obstacles": 9
+  },
+  {
+   "id": 130,
+   "chapitre": 13,
+   "coups": 31,
+   "cible": 0.68,
+   "tauxRobot": 0.63,
+   "obstacles": 7
+  },
+  {
+   "id": 131,
+   "chapitre": 14,
+   "coups": 25,
+   "cible": 0.68,
+   "tauxRobot": 0.7,
+   "obstacles": 0
+  },
+  {
+   "id": 132,
+   "chapitre": 14,
+   "coups": 32,
+   "cible": 0.67,
+   "tauxRobot": 0.75,
+   "obstacles": 0
+  },
+  {
+   "id": 133,
+   "chapitre": 14,
+   "coups": 31,
+   "cible": 0.66,
+   "tauxRobot": 0.63,
+   "obstacles": 10
+  },
+  {
+   "id": 134,
+   "chapitre": 14,
+   "coups": 30,
+   "cible": 0.66,
+   "tauxRobot": 0.75,
+   "obstacles": 8
+  },
+  {
+   "id": 135,
+   "chapitre": 14,
+   "coups": 30,
+   "cible": 0.65,
+   "tauxRobot": 0.57,
+   "obstacles": 9
+  },
+  {
+   "id": 136,
+   "chapitre": 14,
+   "coups": 30,
+   "cible": 0.64,
+   "tauxRobot": 0.6,
+   "obstacles": 10
+  },
+  {
+   "id": 137,
+   "chapitre": 14,
+   "coups": 35,
+   "cible": 0.64,
+   "tauxRobot": 0.68,
+   "obstacles": 8
+  },
+  {
+   "id": 138,
+   "chapitre": 14,
+   "coups": 34,
+   "cible": 0.63,
+   "tauxRobot": 0.7,
+   "obstacles": 9
+  },
+  {
+   "id": 139,
+   "chapitre": 14,
+   "coups": 39,
+   "cible": 0.62,
+   "tauxRobot": 0.68,
+   "obstacles": 10
+  },
+  {
+   "id": 140,
+   "chapitre": 14,
+   "coups": 28,
+   "cible": 0.62,
+   "tauxRobot": 0.53,
+   "obstacles": 9
+  },
+  {
+   "id": 141,
+   "chapitre": 15,
+   "coups": 27,
+   "cible": 0.61,
+   "tauxRobot": 0.6,
+   "obstacles": 0
+  },
+  {
+   "id": 142,
+   "chapitre": 15,
+   "coups": 30,
+   "cible": 0.6,
+   "tauxRobot": 0.68,
+   "obstacles": 0
+  },
+  {
+   "id": 143,
+   "chapitre": 15,
+   "coups": 30,
+   "cible": 0.6,
+   "tauxRobot": 0.72,
+   "obstacles": 11
+  },
+  {
+   "id": 144,
+   "chapitre": 15,
+   "coups": 33,
+   "cible": 0.59,
+   "tauxRobot": 0.6,
+   "obstacles": 9
+  },
+  {
+   "id": 145,
+   "chapitre": 15,
+   "coups": 36,
+   "cible": 0.58,
+   "tauxRobot": 0.6,
+   "obstacles": 10
+  },
+  {
+   "id": 146,
+   "chapitre": 15,
+   "coups": 42,
+   "cible": 0.58,
+   "tauxRobot": 0.72,
+   "obstacles": 11
+  },
+  {
+   "id": 147,
+   "chapitre": 15,
+   "coups": 30,
+   "cible": 0.57,
+   "tauxRobot": 0.53,
+   "obstacles": 10
+  },
+  {
+   "id": 148,
+   "chapitre": 15,
+   "coups": 45,
+   "cible": 0.56,
+   "tauxRobot": 0.47,
+   "obstacles": 11
+  },
+  {
+   "id": 149,
+   "chapitre": 15,
+   "coups": 34,
+   "cible": 0.56,
+   "tauxRobot": 0.68,
+   "obstacles": 12
+  },
+  {
+   "id": 150,
+   "chapitre": 15,
+   "coups": 31,
+   "cible": 0.55,
+   "tauxRobot": 0.6,
+   "obstacles": 10
+  }
+ ]
+}

@@ -49,7 +49,7 @@ t('EV11 le suivi n\'altère jamais les étapes du moteur', (function () { var s 
 /* ---- profils de fruits ---- */
 var FP = M.FruitPhysics, nb = FP.charger();
 t('FP01 un profil complet (10 champs) pour chacune des ' + D.assets.pieces.length + ' pièces du catalogue', nb === D.assets.pieces.length && !FP.verifier().length, FP.verifier().slice(0, 4));
-t('FP02 pièces sans donnée d\'élasticité dans le pack : repli explicite et tracé (ananas, passion, papaye, volcan, éclair)', FP.sansDonneesPack().sort().join() === 'ananas,eclair,papaye,passion,volcan', FP.sansDonneesPack());
+t('FP02 pièces sans donnée d\'élasticité dans le pack : repli explicite et tracé (ananas, passion, papaye, volcan, éclair + les 3 pièces ajoutées le 3 déc. 2026)', FP.sansDonneesPack().sort().join() === 'ananas,eclair,goyavier_coupe,mangue_coupee,noyau_letchi,papaye,passion,volcan', FP.sansDonneesPack());
 t('FP03 chaque champ porte sa source (aucune valeur conçue ne se fait passer pour une donnée)', FP.tous().every(function (p) { return FP.CHAMPS.every(function (c) { return !!p.sources[c]; }); }));
 t('FP04 élasticité du pack reprise telle quelle (letchi 1, mangue 1.1)', FP.profil('letchi').elasticite === 1 && FP.profil('mangue').elasticite === 1.1);
 t('FP05 pièce inconnue : profil par défaut, jamais undefined ni exception', FP.profil('licorne').elasticite === 1 && FP.profil(undefined).id === 'undefined');

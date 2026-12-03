@@ -23,7 +23,7 @@
   function assainir(o) {
     var d = profilDefaut();
     if (!o || typeof o !== 'object') return d;
-    d.debloque = entier(o.debloque, 1, 100, 1);
+    d.debloque = entier(o.debloque, 1, 150, 1);
     d.etoiles = dictNombres(o.etoiles, 3);
     d.meilleur = dictNombres(o.meilleur, 99999999);
     d.record60 = entier(o.record60, 0, 99999999, 0); // meilleur score du Défi 60 secondes
@@ -31,7 +31,7 @@
       d.boosters.maillet = entier(o.boosters.maillet, 0, 99, 0);
       d.boosters.echange = entier(o.boosters.echange, 0, 99, 0);
     }
-    d.deja = {}; if (o.deja && typeof o.deja === 'object') Object.keys(o.deja).slice(0, 100).forEach(function (k) { if (/^\d{1,3}$/.test(k) && o.deja[k] === true) d.deja[k] = true; });
+    d.deja = {}; if (o.deja && typeof o.deja === 'object') Object.keys(o.deja).slice(0, 150).forEach(function (k) { if (/^\d{1,3}$/.test(k) && o.deja[k] === true) d.deja[k] = true; });
     d.tutos = {}; if (o.tutos && typeof o.tutos === 'object') Object.keys(o.tutos).slice(0, 30).forEach(function (k) { if (/^[a-z0-9_]{1,24}$/.test(k) && o.tutos[k] === true) d.tutos[k] = true; });
     var r = o.reglages;
     if (r && typeof r === 'object') {

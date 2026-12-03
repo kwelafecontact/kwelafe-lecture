@@ -45,7 +45,7 @@
     this.bNiveaux = h('button', 'btn clair', 'Niveaux', ac); this.bNiveaux.id = 'btn-niveaux';
     this.bDefi = h('button', 'btn clair', 'Défi 60 secondes', ac); this.bDefi.id = 'btn-defi60'; // mode choisi par le joueur : faire le maximum de points en une minute
     this.bReglagesA = h('button', 'btn discret', 'Réglages', ac); this.bReglagesA.id = 'btn-reglages';
-    h('p', 'mention', (TEST_NIVEAUX ? 'Mode test : tous les niveaux ouverts, sauvegarde de session uniquement. ' : 'Édition candidate : 100 niveaux. ') + 'Aucun achat, aucune publicité. Le seul chronomètre est le Défi 60 secondes, que tu choisis toi-même.', ac);
+    h('p', 'mention', (TEST_NIVEAUX ? 'Mode test : tous les niveaux ouverts, sauvegarde de session uniquement. ' : 'Édition candidate : 150 niveaux. ') + 'Aucun achat, aucune publicité. Le seul chronomètre est le Défi 60 secondes, que tu choisis toi-même.', ac);
     // niveaux
     var nv = this.eNiveaux = h('section', 'ecran niveaux', null, rac); nv.setAttribute('aria-label', 'Choix du niveau');
     var enteteN = h('header', 'entete', null, nv); this.bRetourN = h('button', 'btn rond', '‹', enteteN); this.bRetourN.setAttribute('aria-label', 'Retour'); h('h2', '', 'Niveaux', enteteN);
@@ -518,7 +518,7 @@
       h('p', '', 'Score : ' + s.score, d.corps); if (gain) h('p', '', gain, d.corps);
       var suite = D.slice.niveaux.indexOf(n + 1) >= 0;
       if (suite) { var b1 = h('button', 'btn grand', 'Niveau suivant', d.corps); b1.id = 'btn-suivant'; b1.onclick = function () { self.lancer(n + 1); }; }
-      else h('p', 'mention', 'Bravo, tu as terminé les 100 niveaux de Match-3 Péi !', d.corps);
+      else h('p', 'mention', 'Bravo, tu as terminé les 150 niveaux de Match-3 Péi !', d.corps);
       var b2 = h('button', 'btn clair', 'Rejouer', d.corps); b2.onclick = function () { self.essais[n] = (self.essais[n] || 0) + 1; self.lancer(n); };
       var b3 = h('button', 'btn discret', 'Niveaux', d.corps); b3.onclick = function () { self._fermerDialog(true); self.afficher('niveaux'); };
       if (this.letchis) this.letchis.fin(s.score, d.corps);
