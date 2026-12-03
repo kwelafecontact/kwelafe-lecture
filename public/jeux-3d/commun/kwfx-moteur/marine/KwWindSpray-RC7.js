@@ -1,0 +1,8 @@
+class KwWindSpray {
+ constructor(){this.reset();this.seeds=Array.from({length:180},(_,i)=>[(i*.61803398875)%1,(i*.754877666)%1,(i*.414213562)%1]);}
+ reset(){this.speed=9;this.angle=.65;this.gust=0;this.cross=0;this.last=-1;}
+ step(dt,t,base,rough){if(t<this.last)this.reset();this.last=t;dt=Math.max(0,Math.min(.25,dt));const target=Math.max(0,base)*(1+.22*Math.sin(t*.37)+.12*Math.sin(t*1.17+1.8));const k=1-Math.exp(-dt*2);this.speed+=(target-this.speed)*k;this.angle+=(.65+.48*Math.sin(t*.11)+.17*Math.sin(t*.51)-this.angle)*k;this.gust=Math.max(0,this.speed-base);this.cross=this.speed*Math.sin(this.angle);return this;}
+ draw(c,w,h,hor,t,rough,flash,budget,reduced){if(reduced)return;const span=h-hor, strength=Math.max(0,Math.min(1,(this.speed-8)/40)), dir=Math.sin(this.angle);c.save();c.beginPath();c.rect(-100,hor,w+200,span+100);c.clip();c.lineCap='round';let n=Math.min(180,budget(Math.round(180*strength)));for(let i=0;i<n;i++){const [u,v,p]=this.seeds[i],age=(t*(.45+p*.9)+p)%1,z=.07+.85*v*v,x=((u*w+t*this.cross*(.2+z)*2+100)%(w+200)+(w+200))%(w+200)-100,y=hor+span*z,fade=Math.sin(Math.PI*age);c.strokeStyle=`rgba(216,239,245,${strength*fade*(.08+.28*z)})`;c.lineWidth=.4+z*.8;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dir*10*z,y-z*2,x+dir*(12+this.speed*.8)*z,y+z*2);c.stroke();if(rough>1.2&&i%2===0){const a=age,flight=4*a*(1-a),sx=x+dir*a*this.speed*z*1.8,sy=y-flight*(7+rough*12)*z;c.fillStyle=`rgba(226,244,251,${strength*fade*z*(.45+flash*.25)})`;c.beginPath();c.ellipse(sx,sy,.6+z*1.6,.4+z*.8,dir*.3,0,Math.PI*2);c.fill();}}c.restore();}
+ lineOffset(slack){return this.cross*.85*Math.max(.12,Math.min(1,slack+.12));}
+}
+if(typeof module!=='undefined')module.exports=KwWindSpray;

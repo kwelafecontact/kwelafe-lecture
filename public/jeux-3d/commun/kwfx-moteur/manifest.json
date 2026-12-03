@@ -1,36 +1,265 @@
 {
- "version": "Engine-only RC1",
- "source": "KwFX-Moteur-Graphique-Mis-a-jour-Sans-Jeux-RC1.zip (3 d\u00e9cembre 2026)",
- "files": [
-  {
-   "file": "extensions/kwelafe-fx-next.js",
-   "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/match3-pei/vendor/kwelafe-fx-next.js",
-   "sha256": "161c0cea3630cc3350ffbc9e9818053f33cbb86dd639640cfb44e5006e44ff70",
-   "bytes": 249258
-  },
-  {
-   "file": "river/kwriver-graphics.js",
-   "origin": "Extraction et adaptation scripts 9,19,20,23 de kw-fishing-release/complete.html; sans gameplay",
-   "sha256": "aefd901c71edd76bffb7a5910b9b723a5ce7601ebb905bf4c388b4ebb9ef5ca4",
-   "bytes": 72358
-  },
-  {
-   "file": "aquatic/kw-aquatic-2d.js",
-   "origin": "Aventure infinie complete.html script 11: renderer only, no gallery or gameplay",
-   "bytes": 17355,
-   "sha256": "c98010440c1f15392d4ce0d5840772b7e04df5966cc23bcda459f433236c1403"
-  },
-  {
-   "file": "aquatic/kw-aquatic-3d.js",
-   "origin": "Aventure infinie complete.html script 12: rasterizer and anatomical renderer; no combat or worker/UI hooks",
-   "bytes": 33323,
-   "sha256": "61a8f046a9f7ff8c42994673ac5021d808b50edb61b0b2cd20b5eec36f9f1c1b"
-  },
-  {
-   "file": "runtime/kw-render-clock.js",
-   "origin": "Adaptation RC1 Frame Stability, no game dependencies",
-   "bytes": 1227,
-   "sha256": "16f798bd708c6b4f7350f570abeaabec07bd2c99a442eb0cea416a7839318383"
-  }
- ]
+  "version": "Engine-only RC1",
+  "source_base": "KwFX-INTEGRAL-Marine-RC1.zip",
+  "source_river": "kw-fishing-release/complete.html",
+  "files": [
+    {
+      "file": "legacy/kwfx-studio/kwelafe-fx.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/legacy/kwfx-studio/kwelafe-fx.js",
+      "sha256": "bbb34600dff598dc9fe288bc70dc6c1a22fc8a0816aed6e1fa5c419a6b373604",
+      "bytes": 968657
+    },
+    {
+      "file": "legacy/kwfx-studio/kaz-kreol.svg",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/legacy/kwfx-studio/kaz-kreol.svg",
+      "sha256": "e40c52e9678ce629889e64e5fb0cb0cdf04f4cb8d3ec42d8e6486dee48d84142",
+      "bytes": 18151
+    },
+    {
+      "file": "legacy/kwfx-studio/kwelafe-fx-sonotheque.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/legacy/kwfx-studio/kwelafe-fx-sonotheque.js",
+      "sha256": "6185af7b3edf97029703b9f919c6c09f79497ecdbb938dbea2446b48de08e9e2",
+      "bytes": 35094
+    },
+    {
+      "file": "legacy/kwfx-studio/kwelafe-fx-sons.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/legacy/kwfx-studio/kwelafe-fx-sons.js",
+      "sha256": "6f437fda94906885226c366cf347401c46e3668434e9b6a871c896239d736ed3",
+      "bytes": 336707
+    },
+    {
+      "file": "legacy/kwfx-studio/kwelafe-fx-mecaniques.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/legacy/kwfx-studio/kwelafe-fx-mecaniques.js",
+      "sha256": "32960b9c0f341be1289314b4bd5a38b63bd15db90dc35c31e65082b3fc126be8",
+      "bytes": 74033
+    },
+    {
+      "file": "iakwfx/iakwfx.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/iakwfx.js",
+      "sha256": "b1df63599448a37209b8d85cb785e9856212955f3c8b1132e9360610e6fabe74",
+      "bytes": 53286
+    },
+    {
+      "file": "iakwfx/catalogue.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/catalogue.js",
+      "sha256": "1bdd6e39b585b5d5cb119a9fdc6d3b0663800a5b379c63d0791d4ff269a90a86",
+      "bytes": 27231
+    },
+    {
+      "file": "iakwfx/maitre.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/maitre.js",
+      "sha256": "bf179ff5445cd7e48b64318481cadcebe70233dfb19853e1cfa70ac774771aea",
+      "bytes": 48888
+    },
+    {
+      "file": "iakwfx/oeuvre.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/oeuvre.js",
+      "sha256": "4ea8f4bd819903ec56cdceb6cdba02d2c7f22ec048075f483e45cd5caec99c47",
+      "bytes": 75911
+    },
+    {
+      "file": "iakwfx/studio.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/studio.js",
+      "sha256": "b13b1a351cec3599a4f0b6e4d2e754955e92ca3eab67dd465eefa477e59105e9",
+      "bytes": 2192
+    },
+    {
+      "file": "iakwfx/mecaniques.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/iakwfx/mecaniques.js",
+      "sha256": "404e487afc66b23e926d7b2824619d6a21b3521b2664d2857ce99e8e61a91130",
+      "bytes": 38751
+    },
+    {
+      "file": "ile/juice.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/juice.js",
+      "sha256": "0cd4ed20a40e8ee1e61e0aadedbcf3beda546877acb1cedad9aeca156e60a712",
+      "bytes": 20144
+    },
+    {
+      "file": "ile/reunion-data.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/reunion-data.js",
+      "sha256": "3fc67796682bb77ee762751c788b63091547a50bd0852e43604311d27e0b7ae4",
+      "bytes": 40127
+    },
+    {
+      "file": "ile/climat.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/climat.js",
+      "sha256": "945879f2003dd16e9407596dbef2c7b0b93a2ff323525e8494ce89e216a2579c",
+      "bytes": 5489
+    },
+    {
+      "file": "ile/runtime.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/runtime.js",
+      "sha256": "df770716d17da618576a3320f371c5a7e2820b67f3ae6fd0997d2d0619e22e82",
+      "bytes": 10193
+    },
+    {
+      "file": "ile/agents.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/agents.js",
+      "sha256": "7a0cb4cc557625418ffa87b1fc248e9e43714ee2c031378d29e5d83daca9b660",
+      "bytes": 21840
+    },
+    {
+      "file": "ile/cheveux.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/cheveux.js",
+      "sha256": "c482b5bc15df373bc40676c6ca8b3e855eb6a586cc3f4c326f0cbae1938020f6",
+      "bytes": 12528
+    },
+    {
+      "file": "ile/vegetal.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/ile/vegetal.js",
+      "sha256": "6f166d5f2297b9776d18c0903c9ea2457c53fd518e64f1804b11aac8e6826016",
+      "bytes": 24117
+    },
+    {
+      "file": "extensions/kwelafe-fx-next.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/match3-pei/vendor/kwelafe-fx-next.js",
+      "sha256": "161c0cea3630cc3350ffbc9e9818053f33cbb86dd639640cfb44e5006e44ff70",
+      "bytes": 249258
+    },
+    {
+      "file": "marine/KwLighting-RC3.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwLighting-RC3.js",
+      "sha256": "2d4af5365286043662a4ab2421ce8d4451a04ce03e00f52d9121d7c9dc74f20f",
+      "bytes": 3292
+    },
+    {
+      "file": "marine/KwRodReel.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwRodReel.js",
+      "sha256": "6d8886af1a9d701bcf6a818d279c784dcf475f45717253a507c50edb4f7effe1",
+      "bytes": 2529
+    },
+    {
+      "file": "marine/KwFishingAudioImmersion.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwFishingAudioImmersion.js",
+      "sha256": "455686505fa193b1ca614fd3bc17c9f10e41020db810f47adc06262b68baaa47",
+      "bytes": 4600
+    },
+    {
+      "file": "marine/KwWeatherDynamic.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwWeatherDynamic.js",
+      "sha256": "dbfc242c6e25ca5a4e17bbc55426d8ee81dd7780576b8ce2433ac8d73537c908",
+      "bytes": 3746
+    },
+    {
+      "file": "marine/KwFirstPersonCamera.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwFirstPersonCamera.js",
+      "sha256": "6c70ed60e32fd4aa33d9770780ecd0981ddb802fbbd6cd078c7c32e1db2be21c",
+      "bytes": 690
+    },
+    {
+      "file": "marine/KwCatchCinematic.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwCatchCinematic.js",
+      "sha256": "b767c66d50a1349d1713fa35dc221eb176be267df898c10c5dfe2692cc3c07f3",
+      "bytes": 546
+    },
+    {
+      "file": "marine/KwTropicalRain-RC6.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwTropicalRain-RC6.js",
+      "sha256": "bd258606799835cd78ea2bf966e62cbaa801e953b4ba1daaa0390c34a253b126",
+      "bytes": 2738
+    },
+    {
+      "file": "marine/KwFoam-RC4.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwFoam-RC4.js",
+      "sha256": "4b44b12367a171f53e0d878f671967420cae9a713fdc623b79300ea14808dadb",
+      "bytes": 4594
+    },
+    {
+      "file": "marine/KwMarineGPU-RC4.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwMarineGPU-RC4.js",
+      "sha256": "3e631c9471ea57af83a7ce6c2396c290ad6245d9a9cbae34ab4df3474405100d",
+      "bytes": 6314
+    },
+    {
+      "file": "marine/KwStorm-RC9.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwStorm-RC9.js",
+      "sha256": "02a53e373e3f314bb054d1283b7e3aeb089ff97f9f1768e56740375c3c4bef2b",
+      "bytes": 4077
+    },
+    {
+      "file": "marine/KwAdvancedCombat.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwAdvancedCombat.js",
+      "sha256": "2166cc27195f47556e1be37d33872f3ded80cde9b7392731fc7020fd3c9a2736",
+      "bytes": 2050
+    },
+    {
+      "file": "marine/KwGerstner-RC2.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwGerstner-RC2.js",
+      "sha256": "86a785aa1b55bfa415e7494b80f841fe05ebf938828407a38a8b4d46aadbbc1a",
+      "bytes": 1124
+    },
+    {
+      "file": "marine/KwSky-RC8.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwSky-RC8.js",
+      "sha256": "8796da9c89e441f7bc170d3ece7c6a41012e68b390bf709da4272a28bd7677c0",
+      "bytes": 2807
+    },
+    {
+      "file": "marine/KwMobilePerformance.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwMobilePerformance.js",
+      "sha256": "f96e38dff485a9dbddd286aaed2ff2949a0564963349523b2907db672bd14897",
+      "bytes": 1451
+    },
+    {
+      "file": "marine/KwFishingEndurance.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwFishingEndurance.js",
+      "sha256": "86a6a4bab51722f9fa70f675fad269d6f4319e27feedf9a07850c8b69d61e360",
+      "bytes": 1885
+    },
+    {
+      "file": "marine/KwWindSpray-RC7.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwWindSpray-RC7.js",
+      "sha256": "7d936240bc3112bdb96521e546f016c905a46e70b6af758d70036e3ae6bf5868",
+      "bytes": 1707
+    },
+    {
+      "file": "marine/KwOceanPerspective.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwOceanPerspective.js",
+      "sha256": "15836c7ca42c2f2e068db16f1ba2a1e0ba1790bde871fd4f3d1c16dba6d3ba2d",
+      "bytes": 5735
+    },
+    {
+      "file": "marine/KwBoatBuoyancy-RC5.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwBoatBuoyancy-RC5.js",
+      "sha256": "3fa5847fdfaa2af8b34cbdc409ef2b748f2de39e3fd5af956420c3b0b6c855f7",
+      "bytes": 1754
+    },
+    {
+      "file": "marine/KwHull-RC10.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwHull-RC10.js",
+      "sha256": "1d3b7ea0eb2d29244ce4a3a48e89e71d2e4fecf7882c282b774099cbebbbf9c8",
+      "bytes": 2688
+    },
+    {
+      "file": "marine/KwMobileMultitouch-RC10.js",
+      "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/marine/KwMobileMultitouch-RC10.js",
+      "sha256": "0bac3e537ca880971d3c65536f5fe7a518739029d23296b40a84230779bec3f7",
+      "bytes": 509
+    },
+    {
+      "file": "river/kwriver-graphics.js",
+      "origin": "Extraction et adaptation scripts 9,19,20,23 de kw-fishing-release/complete.html; sans gameplay",
+      "sha256": "aefd901c71edd76bffb7a5910b9b723a5ce7601ebb905bf4c388b4ebb9ef5ca4",
+      "bytes": 72358
+    },
+    {
+      "file": "aquatic/kw-aquatic-2d.js",
+      "origin": "Aventure infinie complete.html script 11: renderer only, no gallery or gameplay",
+      "bytes": 17355,
+      "sha256": "c98010440c1f15392d4ce0d5840772b7e04df5966cc23bcda459f433236c1403"
+    },
+    {
+      "file": "aquatic/kw-aquatic-3d.js",
+      "origin": "Aventure infinie complete.html script 12: rasterizer and anatomical renderer; no combat or worker/UI hooks",
+      "bytes": 33323,
+      "sha256": "61a8f046a9f7ff8c42994673ac5021d808b50edb61b0b2cd20b5eec36f9f1c1b"
+    },
+    {
+      "file": "runtime/kw-render-clock.js",
+      "origin": "Adaptation RC1 Frame Stability, no game dependencies",
+      "bytes": 1227,
+      "sha256": "16f798bd708c6b4f7350f570abeaabec07bd2c99a442eb0cea416a7839318383"
+    }
+  ]
 }
