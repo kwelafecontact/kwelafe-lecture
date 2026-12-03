@@ -1,0 +1,302 @@
+[
+ {
+  "id": "M3-V1-001",
+  "titre": "Inventorier tous les fichiers du Match-3.",
+  "statut": "Fait (livrable)",
+  "preuve": "Documentation/gen/INVENTAIRE.json (205 fichiers, octets, catégories)"
+ },
+ {
+  "id": "M3-V1-002",
+  "titre": "Identifier les véritables versions de KwFX utilisées.",
+  "statut": "Fait (livrable)",
+  "preuve": "AUDIT.json : KwFX Next 6.0 (vendor, KwFXNext) + KwFX 5.4 (vendor, KwFX) ; copie commune du site = 5.6, différente"
+ },
+ {
+  "id": "M3-V1-003",
+  "titre": "Identifier les modules de KwRender disponibles.",
+  "statut": "Fait (livrable)",
+  "preuve": "AUDIT.json : aucun module KwRender dans le dossier du jeu"
+ },
+ {
+  "id": "M3-V1-004",
+  "titre": "Cartographier les dépendances du jeu.",
+  "statut": "Fait (livrable)",
+  "preuve": "AUDIT.json : ordre de chargement et arêtes de dépendance"
+ },
+ {
+  "id": "M3-V1-005",
+  "titre": "Identifier les moteurs concurrents ou dupliqués.",
+  "statut": "Fait (livrable)",
+  "preuve": "AUDIT.json : deux moteurs KwFX coexistent (5.4 utilisé par ia.js, Next 6.0 par fx.js/plateau.js) ; signalé, non fusionné"
+ },
+ {
+  "id": "M3-V1-006",
+  "titre": "Identifier le moteur logique du plateau.",
+  "statut": "Fait (livrable)",
+  "preuve": "src/rules.js (KwM3.Rules), pur et déterministe ; test unit A02"
+ },
+ {
+  "id": "M3-V1-007",
+  "titre": "Séparer clairement logique, rendu et audio.",
+  "statut": "Partiel",
+  "preuve": "Séparation logique/rendu/audio vérifiée (rules.js indépendant, test A02) ; app.js reste un orchestrateur mixte, non refactoré"
+ },
+ {
+  "id": "M3-V1-008",
+  "titre": "Documenter les événements disponibles.",
+  "statut": "Fait (livrable)",
+  "preuve": "Documentation/EVENEMENTS.md + src/kw/events.js (17 événements, statut couvert/partiel par événement)"
+ },
+ {
+  "id": "M3-V1-009",
+  "titre": "Inventorier les ressources graphiques et sonores.",
+  "statut": "Partiel",
+  "preuve": "Inventaire des fichiers par catégorie (INVENTAIRE.json) ; pas de revue artistique ni de contrôle des droits"
+ },
+ {
+  "id": "M3-V1-010",
+  "titre": "Créer une sauvegarde de référence vérifiable.",
+  "statut": "Fait (livrable)",
+  "preuve": "Reference/ + Reference-SHA256.txt (205 fichiers) + Reference-COMMIT.txt (7751f71)"
+ },
+ {
+  "id": "M3-V1-011",
+  "titre": "Vérifier toutes les dimensions de grille.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/levels.js + Tests/grilles.js : dimensions 7 à 8 sur les 100 niveaux"
+ },
+ {
+  "id": "M3-V1-012",
+  "titre": "Vérifier les échanges autorisés.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : 10 036 échanges valides, 51 637 tentatives invalides, 0 invalide accepté"
+ },
+ {
+  "id": "M3-V1-013",
+  "titre": "Annuler proprement les échanges invalides.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Tests/sim.js (51 637 refus) + navigateur B04"
+ },
+ {
+  "id": "M3-V1-014",
+  "titre": "Empêcher les doubles manipulations.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B05 (deux gestes simultanés : un seul coup)"
+ },
+ {
+  "id": "M3-V1-015",
+  "titre": "Empêcher les interactions pendant les résolutions incompatibles.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B17 (geste pointeur pendant animation ignoré), B06"
+ },
+ {
+  "id": "M3-V1-016",
+  "titre": "Détecter tous les alignements valides.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/unit.js + sim (0 violation d'invariant)"
+ },
+ {
+  "id": "M3-V1-017",
+  "titre": "Empêcher les destructions multiples d'une même pièce.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : invariants du plateau sur 14 932 vagues"
+ },
+ {
+  "id": "M3-V1-018",
+  "titre": "Vérifier la résolution des correspondances simultanées.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/unit.js (correspondances simultanées, fusions P12 à P16)"
+ },
+ {
+  "id": "M3-V1-019",
+  "titre": "Détecter les grilles sans mouvement possible.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : 0 impasse non traitée, 0 grille insoluble au départ ; Tests/grilles.js"
+ },
+ {
+  "id": "M3-V1-020",
+  "titre": "Garantir un mélange valide ou une récupération contrôlée.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : 13 mélanges, tous valides ; 0 impasse"
+ },
+ {
+  "id": "M3-V1-021",
+  "titre": "Vérifier la gravité des pièces.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : invariants après chaque vague"
+ },
+ {
+  "id": "M3-V1-022",
+  "titre": "Empêcher les cases vides après résolution.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : aucune case vide après résolution (hors obstacles)"
+ },
+ {
+  "id": "M3-V1-023",
+  "titre": "Vérifier le remplissage des colonnes.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : remplissage vérifié à chaque vague"
+ },
+ {
+  "id": "M3-V1-024",
+  "titre": "Vérifier les cascades multiples.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/sim.js : cascades jusqu'à 9 vagues"
+ },
+ {
+  "id": "M3-V1-025",
+  "titre": "Détecter les boucles infinies.",
+  "statut": "Partiel",
+  "preuve": "Drapeau garde_resolution/garde_chaine ajouté (rules.js) ; non déclenchable par les parties simulées (garde200 = 0), donc jamais exercé"
+ },
+ {
+  "id": "M3-V1-026",
+  "titre": "Introduire une limite de sécurité des résolutions.",
+  "statut": "Partiel",
+  "preuve": "Limite de sécurité présente (200 itérations) mais non exercée par un test"
+ },
+ {
+  "id": "M3-V1-027",
+  "titre": "Préserver les objectifs pendant les cascades.",
+  "statut": "Partiel",
+  "preuve": "Indirect : 306 victoires et 94 défaites simulées cohérentes ; pas de test dédié objectif-pendant-cascade"
+ },
+ {
+  "id": "M3-V1-028",
+  "titre": "Synchroniser les événements logiques et graphiques.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B14 à B14e : ordre piece.swap, match.resolved, piece.land en jeu réel"
+ },
+ {
+  "id": "M3-V1-029",
+  "titre": "Vérifier les interruptions d'animation.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B06, B06b, B17"
+ },
+ {
+  "id": "M3-V1-030",
+  "titre": "Restaurer un état cohérent après une erreur.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Correction app.js (restauration d'état) ; navigateur B16, B16b, B09 (B09 échoue sur la Reference)"
+ },
+ {
+  "id": "M3-V1-031",
+  "titre": "Créer un registre central des profils physiques des fruits.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/fruitphysics.js, Tests/modules.js FP01 à FP* : profil par fruit, champ « sources » (données du pack ou valeurs provisoires)"
+ },
+ {
+  "id": "M3-V1-032",
+  "titre": "Préparer l'interface publique de KwJuicy.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/juicy.js, tests J01 à J09 ; interface préparée, non branchée au rendu"
+ },
+ {
+  "id": "M3-V1-033",
+  "titre": "Préparer le système de déformation visuelle.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/juicy.js (déformation) ; préparé, non branché au rendu"
+ },
+ {
+  "id": "M3-V1-034",
+  "titre": "Préparer le système de signatures de destruction.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/destruction.js, tests DE* ; préparé, non branché au rendu"
+ },
+ {
+  "id": "M3-V1-035",
+  "titre": "Préparer les événements destinés à KwFX.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "src/kw/events.js branché dans app.js ; navigateur B14 ; tests EV*"
+ },
+ {
+  "id": "M3-V1-036",
+  "titre": "Préparer le système de synchronisation audiovisuelle.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/sync.js, tests SY01 à SY09 ; plan produit, rendu actuel non dépendant"
+ },
+ {
+  "id": "M3-V1-037",
+  "titre": "Préparer les profils graphiques adaptatifs.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/accessibility.js, tests AC* (budgets de particules 160/100/60/24/0) ; non mesuré sur appareils"
+ },
+ {
+  "id": "M3-V1-038",
+  "titre": "Préparer la réduction des animations.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/accessibility.js ; « Mouvement réduit » du jeu respecté (B10) ; réglage système ignoré volontairement (décision à confirmer)"
+ },
+ {
+  "id": "M3-V1-039",
+  "titre": "Préparer le système de réutilisation des particules.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "src/kw/pool.js, tests dédiés ; non branché aux particules existantes"
+ },
+ {
+  "id": "M3-V1-040",
+  "titre": "Préparer le système de diagnostic KwGameDoctor.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "src/kw/doctor.js ; navigateur B15 (?doctor=1)"
+ },
+ {
+  "id": "M3-V1-041",
+  "titre": "Vérifier les 100 niveaux existants.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/levels.js : 100 niveaux Game vs Reference identiques"
+ },
+ {
+  "id": "M3-V1-042",
+  "titre": "Vérifier la compatibilité des sauvegardes.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/persistence.js (18 tests) + navigateur B07, B08"
+ },
+ {
+  "id": "M3-V1-043",
+  "titre": "Tester les pouvoirs existants.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/unit.js : pouvoirs existants"
+ },
+ {
+  "id": "M3-V1-044",
+  "titre": "Tester les combinaisons existantes.",
+  "statut": "Validé (test automatisé)",
+  "preuve": "Tests/unit.js : combinaisons existantes, fusions P12 à P16"
+ },
+ {
+  "id": "M3-V1-045",
+  "titre": "Tester les erreurs de chargement des ressources.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B11, B11b, B11c, B11d, B12"
+ },
+ {
+  "id": "M3-V1-046",
+  "titre": "Tester les interruptions de partie.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B06, B06b, B08"
+ },
+ {
+  "id": "M3-V1-047",
+  "titre": "Tester les interactions tactiles.",
+  "statut": "Validé (navigateur headless)",
+  "preuve": "Navigateur B17, B18, B18b, B18c, B18d (événements tactiles CDP). Pas d'appareil réel ni Safari"
+ },
+ {
+  "id": "M3-V1-048",
+  "titre": "Mesurer les performances dans les environnements accessibles.",
+  "statut": "Partiel",
+  "preuve": "Chromium headless, rendu logiciel : 54,7 images/s en moyenne, p95 33,3 ms, mémoire JS 7,6 à 10,3 Mo sur 40 coups ; objectifs 60/30 FPS NON mesurés sur appareil ; fuite longue durée non testée"
+ },
+ {
+  "id": "M3-V1-049",
+  "titre": "Exécuter tous les tests de non-régression disponibles.",
+  "statut": "Fait (livrable)",
+  "preuve": "Tests/run-all.js : 7 suites Node + 37 tests navigateur, tous passent"
+ },
+ {
+  "id": "M3-V1-050",
+  "titre": "Produire le rapport de certification V1.0.",
+  "statut": "Fait (livrable)",
+  "preuve": "Documentation/CERTIFICATION-V1.0.md : verdict Release Candidate"
+ }
+]

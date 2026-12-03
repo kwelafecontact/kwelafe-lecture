@@ -214,6 +214,7 @@
     opts = opts || {}; var self = this, lv = this._niveauDef(n); if (!lv) return;
     this._fermerDialog(true); this.sessionId++; this.libre = false; this.mode = null; this.occupe = false; this.clearIndice();
     this._defiArreter(); this.defi = (n === 'defi60') ? { actif: true, restant: 60, demarre: false, fini: false, termine: false } : null; this.eJeu.classList.toggle('defi60', !!this.defi);
+    var memeNiveau = !!(this.niveau && this.niveau.id === lv.id && this.ecran === 'jeu');
     this.niveau = lv; this.afficher('jeu'); if (this.letchis) this.letchis.debut(); if (this.bocal) this.bocal.reset();
     if (!this.moteur) this.moteur = new Mo.Moteur({});
     this.moteur.regler({ reduit: this._reduit() });
@@ -250,6 +251,7 @@
     this.plateau.activer(true); this.etat = 'PRET'; this.armerIndice();
     this._don();
     this.journalAjouter('niveau', { n: n, seed: state.seed, reprise: reprise });
+    if (memeNiveau && !reprise) this._evt('level.restarted', { n: n, seed: state.seed });
     this._tutosDebut();
     if (QS.get('debug') === '1') root.__kw = this;
   };
@@ -367,7 +369,7 @@
     if (this.occupe || !this.state || this.state.status !== 'playing' || this.dialog) return;
     if (this.mode === 'maillet') { this.jouerMaillet(idx); return; }
     var sel = this.plateau._sel;
-    if (sel == null) { if (!this.plateau.rec(idx)) return; if (!R.echangeable(this.state.board, idx)) { this.plateau.selection(null); return; } this.plateau.selection(idx); return; }
+    if (sel == null) { if (!this.plateau.rec(idx)) return; if (!R.echangeable(this.state.board, idx)) { this.plateau.selection(null); return; } this.plateau.selection(idx); this._evt('piece.selected', { idx: idx }); return; }
     if (sel === idx) { this.plateau.selection(null); return; }
     if (R.adjacentes(this.state.board, sel, idx)) { var a = sel; this.plateau.selection(null); this.jouerEchange(a, idx); }
     else if (this.plateau.rec(idx) && R.echangeable(this.state.board, idx)) this.plateau.selection(idx);
@@ -381,26 +383,39 @@
     this.jouerEchange(a, b);
   };
 
+  // KwMatch3 V1.0 : diffusion d'événements nommés (KwFXBridge). Jamais bloquant : une erreur d'auditeur est absorbée.
+  App.prototype._evt = function (nom, data) { try { if (M.Events) M.Events.emit(nom, data); } catch (e) { } };
+  App.prototype._evts = function (liste) { try { if (M.Events && liste) M.Events.publier(liste); } catch (e) { } };
   App.prototype.jouerEchange = async function (a, b) {
-    var s = this.state, libre = this.libre, res = R.jouerEchange(s, a, b, { libre: libre });
+    // KwMatch3 V1.0 (M3-V1-029/030) : instantané de l'état logique, restauré si le moteur de règles lève une exception.
+    var s = this.state, libre = this.libre, res, instantane = R.cloneState(s), progAvant = R.progression(s);
+    try { res = R.jouerEchange(s, a, b, { libre: libre }); }
+    catch (e) {
+      Object.assign(s, instantane); this.journalAjouter('erreur', { m: 'moteur de règles : ' + String(e && e.message), restaure: true });
+      this.occupe = false; this.etat = 'PRET'; if (this.plateau) { this.plateau.synchroniser(s); this.plateau.activer(true); } this.armerIndice(); return;
+    }
     this.clearIndice();
     if (!res.ok) {
-      this.journalAjouter('refus', { a: a, b: b, raison: res.raison });
+      this.journalAjouter('refus', { a: a, b: b, raison: res.raison }); this._evt('piece.swap.invalid', { a: a, b: b, raison: res.raison });
       this.occupe = true; this.etat = 'ANIMATION';
-      if (res.raison === 'aucun_match') { if (!this.fx.visuel()) this.fx.refus(); else if (this.ia) this.ia.erreur(); await this.plateau.animerRefus(a, b); }
-      this.occupe = false; this.etat = 'PRET'; this.armerIndice(); return;
+      // KwMatch3 V1.0 (M3-V1-014/029) : le verrou est toujours libéré, même si l'animation de refus échoue.
+      try {
+        if (res.raison === 'aucun_match') { if (!this.fx.visuel()) this.fx.refus(); else if (this.ia) this.ia.erreur(); await this.plateau.animerRefus(a, b); }
+      } catch (e) { this.journalAjouter('erreur', { m: 'animation de refus : ' + String(e && e.message) }); }
+      finally { this.occupe = false; this.etat = 'PRET'; this.armerIndice(); }
+      return;
     }
     if (libre) { this.profil.boosters.echange--; this.libre = false; this.sauverProfil(); }
     this.journalAjouter('coup', { a: a, b: b, libre: libre, etapes: res.steps.length });
-    await this._jouerEtapes(res.steps);
+    await this._jouerEtapes(res.steps, progAvant);
   };
   App.prototype.jouerMaillet = async function (i) {
     var s = this.state; this.mode = null; this.plateau.cibleMaillet(null);
-    var res = R.jouerMaillet(s, i);
+    var progAvantM = R.progression(s), res = R.jouerMaillet(s, i);
     if (!res.ok) { this._majBoosters(); return; }
     this.profil.boosters.maillet--; this.sauverProfil();
     this.journalAjouter('maillet', { i: i });
-    await this._jouerEtapes(res.steps);
+    await this._jouerEtapes(res.steps, progAvantM);
   };
 
   App.prototype._surVague = function (v) {
@@ -422,16 +437,17 @@
   };
 
   // Rejoue la liste d'étapes du moteur de règles. Le verrou empêche tout geste pendant l'animation.
-  App.prototype._jouerEtapes = async function (steps) {
+  App.prototype._jouerEtapes = async function (steps, progAvant) {
     var self = this, sid = this.sessionId, p = this.plateau, fin = null;
     this.occupe = true; this.etat = 'ANIMATION'; p.activer(false);
     if (this.defi && this.defi.actif && !this.defi.demarre) this._defiDemarrer();
     this._majBoosters();
-    var progres = R.progression(this.state);
+    var progres = R.progression(this.state), suivi = M.Events ? new M.Events.Suivi(progAvant || progres) : null;
     try {
       for (var k = 0; k < steps.length; k++) {
         if (sid !== this.sessionId) return;
         var st = steps[k];
+        if (suivi) this._evts(suivi.debut(st));
         if (st.type === 'echange') await p.animerEchange(st);
         else if (st.type === 'vague') { if (self.letchis) self.letchis.vague(st); await p.animerVague(st); }
         else if (st.type === 'gravite') await p.animerGravite(st);
@@ -439,9 +455,11 @@
         else if (st.type === 'impasse') { this.journalAjouter('impasse', {}); fin = 'impasse'; }
         else if (st.type === 'maillet') { p.cibleMaillet(st.idx); this.sons.jouer('press'); if (this.fx.visuel()) { var xy = p.px(st.idx); this.fx.nx.secousse({ force: 0.25, duree: 220 }); } await attente(this._reduit() ? 50 : 180); p.cibleMaillet(null); }
         else if (st.type === 'fin') fin = st.resultat;
+        if (suivi) this._evts(suivi.fin(st));
       }
-    } catch (e) { this.journalAjouter('erreur', { m: String(e && e.message) }); }
+    } catch (e) { this.journalAjouter('erreur', { m: String(e && e.message), pile: String(e && e.stack).split('\n').slice(0, 4).join(' | ') }); }
     if (sid !== this.sessionId) return;
+    if (suivi) this._evts(suivi.finSerie());
     if (this.fx) this.fx.chaine = 1; // la série est finie : le prochain coup repart de l'intensité normale
     // Sécurité : l'affichage doit refléter exactement l'état logique (compté dans le journal si ce n'est pas le cas)
     var ecart = this._ecart(); if (ecart) this.journalAjouter('desync', { cases: ecart });
