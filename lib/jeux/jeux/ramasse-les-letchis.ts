@@ -3,6 +3,8 @@
 //         tant gardée dans l'écran, sons enregistrés, deux modes « Mi vé zoué trankil » et « Mi rode problèm » avec KwFX.
 // Lot 3 (passe d'amélioration iakwfx, 2 déc. 2026) : vraie tant en image avec les letchis qui s'empilent dedans, letchi précieux
 //         (rare, branché sur le portefeuille commun de letchis), aimant, brise douce, tant dorée, 100 niveaux en 10 chapitres.
+// Lot 4 (3 déc. 2026) : barre de progression avec les 3 étoiles, annonce de chaque étoile gagnée en cours de manche,
+//         guêpe frôlée (+8), letchis ratés qui éclatent au sol, tant qui s'incline quand on la déplace.
 // Lot 2 : événements dans la manche (coup de vent, averse, paille-en-queue, veillée, orage, pluie de letchis,
 //         dernière chance), défi du jour avec série de jours, et 10 premiers niveaux qui apportent chacun du nouveau.
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
@@ -21,7 +23,7 @@ const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string;
   ambre: { depuis: 26, points: 35, couleur: "#FFB020", halo: "255,170,40", nom: "Goutte d'ambre" },
 };
 const gouttesDispo = (n: number): Goutte[] => (Object.keys(GOUTTES) as Goutte[]).filter((g) => n >= GOUTTES[g].depuis);
-type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number };
+type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean };
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
@@ -151,17 +153,20 @@ class Letchis implements Jeu {
   }
   /** Un fruit attrapé se pose dans la tant : 15 places, puis les fruits du dessus sont remplacés. */
   empiler(id: string) { if (this.pile.length < PLACES.length) this.pile.push(id); else this.pile[10 + (this.stats.fruits % 5)] = id; }
-  hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: this.pb && this.cfg.degats ? "❤".repeat(Math.max(0, this.coeurs)) + "♡".repeat(Math.max(0, VIES - this.coeurs)) : "" }); }
-  redim(L: number, H: number) { this.L = L; this.H = H; this.cibleX = this.caler(this.cibleX); }
-  get panierY() { return this.H - 132; }
+  hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: "" }); }
+  redim(L: number, H: number) { this.L = L; this.H = H; this.cibleX = this.caler(this.cibleX); this.cibleY = this.py0 = this.calerY(this.cibleY + 60); }
+  py0 = 0; cibleY = 0;
+  get panierY() { return this.py0 || (this.py0 = this.cibleY = this.H - 132); }
+  /** La tant se déplace partout dans l'écran : elle se place un peu au-dessus du doigt pour rester visible. */
+  calerY(y: number) { return Math.max(190, Math.min(this.H - 70, y - 60)); }
   get panierW() { return Math.min(130, this.L * 0.3); }
   get imgW() { return this.panierW / OUVERTURE; }
   get imgH() { return this.imgW * IMG_ASPECT; }
   get enPluie() { return this.temps >= this.tPluie && this.temps < this.tPluie + this.dPluie; }
   /** La tant reste dans l'écran, avec une marge (les gestes de bord d'écran ne gênent plus). */
   caler(x: number) { const m = this.panierW / 2 + 16; return Math.max(m, Math.min(this.L - m, x)); }
-  down(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
-  move(x: number) { this.bouge = true; this.cibleX = this.caler(x); }
+  down(x: number, y?: number) { this.bouge = true; this.cibleX = this.caler(x); if (y != null) this.cibleY = this.calerY(y); }
+  move(x: number, y?: number) { this.bouge = true; this.cibleX = this.caler(x); if (y != null) this.cibleY = this.calerY(y); }
   sonKw(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS_KW + n + ".mp3", vol, vit); }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
 
@@ -288,6 +293,18 @@ class Letchis implements Jeu {
       this.verifierDefi(false);
     }
     this.hud();
+    this.verifierPaliers();
+  }
+  /** Annonce chaque étoile dès qu'elle est gagnée : on voit le but avancer et on a envie d'aller chercher la suivante. */
+  verifierPaliers() {
+    const c = this.c;
+    while (this.palier < 3 && this.score >= this.paliers[this.palier]) {
+      this.palier++;
+      const nom = this.palier === 1 ? "1re étoile !" : this.palier === 2 ? "2e étoile !" : "3e étoile !";
+      c.kw.banniere(nom, 0.8); this.lueur = 1;
+      c.kw.joue(this.palier === 3 ? "confettis" : "etoiles", this.L / 2, this.H * 0.3, { intensite: 0.6 + this.palier * 0.15 });
+      this.sonKw("etoile", 0.7, 1 + this.palier * 0.1);
+    }
   }
   /** Fin de manche : étoiles, et une phrase douce qui donne envie de réessayer. */
   terminer(mort: boolean) {
@@ -339,6 +356,7 @@ class Letchis implements Jeu {
     }
     if (this.temps >= this.duree) { this.terminer(false); return; }
     this.px += (this.cibleX - this.px) * Math.min(1, dt * 14);
+    this.py0 += (this.cibleY - this.panierY) * Math.min(1, dt * 14);
     this.prochain -= dt;
     if (this.prochain <= 0) { this.lacher(); this.prochain = this.enPluie ? 0.22 : this.intervalle * (0.6 + c.rnd() * 0.8); }
     const pw = this.panierW, py = this.panierY;
@@ -355,6 +373,16 @@ class Letchis implements Jeu {
         ch.y = this.H * 3;
         this.attraper(ch);
         if (this.fini) return;
+      } else if (!ch.sol && ch.y >= py + 30) {
+        ch.sol = true;
+        const d = Math.abs(ch.x - this.px);
+        if (ch.type === "guepe") {
+          // guêpe évitée de justesse : une petite récompense pour le sang-froid
+          if (d < pw / 2 + 46) { this.score += 8; c.fx.texte("Frôlé ! +8", ch.x, py - 20, "#ffd9a0", 20); c.kw.joue("etoiles", ch.x, py, { intensite: 0.3 }); this.hud(); this.verifierPaliers(); }
+        } else if (ch.type === "letchi" || ch.type === "grappe" || ch.type === "or") {
+          // un fruit raté éclate doucement au sol (sans pénalité)
+          c.fx.gerbe(ch.x, Math.min(this.H - 20, py + 70), ch.type === "or" ? "#ffe066" : "#ff6a7a", 4, 90, 0, 120);
+        }
       }
     }
     this.chutes = this.chutes.filter((ch) => ch.y < this.H + 60);
@@ -424,6 +452,9 @@ class Letchis implements Jeu {
     const im = this.c.img("panier"), doree = this.temps < this.doreeFin;
     const s = 1 + this.ecrase * 0.06;
     ctx.save(); ctx.translate(this.px, py + h * (1 - Y_OUVERTURE)); ctx.scale(s, 1 / s); ctx.translate(-this.px, -(py + h * (1 - Y_OUVERTURE)));
+    // la tant s'incline un peu dans le sens du déplacement
+    const incl = Math.max(-0.14, Math.min(0.14, (this.cibleX - this.px) * 0.0035));
+    ctx.translate(this.px, py + h * (1 - Y_OUVERTURE)); ctx.rotate(incl); ctx.translate(-this.px, -(py + h * (1 - Y_OUVERTURE)));
     if (doree || this.lueur > 0.02) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       const k = doree ? 0.55 + Math.sin(this.temps * 9) * 0.1 : this.lueur * 0.5, g = ctx.createRadialGradient(this.px, py, 6, this.px, py, w * 0.8);
@@ -463,11 +494,27 @@ class Letchis implements Jeu {
     }
     // état des bonus : une petite pastille qui se vide
     const bon: [string, number, number][] = [["🧲", this.aimantFin, 6], ["🍃", this.briseFin, 7], ["✨", this.doreeFin, 6]];
-    let by = 70;
+    let by = 100;
     for (const [e, fin, d] of bon) {
       const r = (fin - this.temps) / d; if (r <= 0) continue;
       ctx.save(); ctx.fillStyle = "rgba(20,10,4,0.45)"; ctx.fillRect(14, by, 44, 30); ctx.fillStyle = "#ffe066"; ctx.fillRect(14, by + 26, 44 * r, 4);
       ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); ctx.restore(); by += 36;
+    }
+    // barre de progression : le score avance vers les trois étoiles
+    {
+      const bw = Math.min(L * 0.6, 260), bx = (L - bw) / 2, by0 = L < 500 ? 152 : 140, max = this.paliers[2], r = Math.min(1, this.score / max);
+      // les cœurs (mode problèm) sont dessinés ici, au-dessus de la barre : plus de pastille qui recouvre le titre
+      if (this.pb && this.cfg.degats) texteContour(ctx, "❤".repeat(Math.max(0, this.coeurs)) + "♡".repeat(Math.max(0, VIES - this.coeurs)), L / 2, by0 - 20, 24, "#ff7a7a");
+      ctx.save();
+      ctx.fillStyle = "rgba(20,10,4,0.5)"; ctx.fillRect(bx - 2, by0 - 2, bw + 4, 12);
+      ctx.fillStyle = this.palier >= 3 ? "#ffb03a" : "#ffe066"; ctx.fillRect(bx, by0, bw * r, 8);
+      for (let k = 0; k < 3; k++) {
+        const sx = bx + bw * (this.paliers[k] / max), ok = this.palier > k;
+        ctx.font = (ok ? 22 : 18) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.globalAlpha = ok ? 1 : 0.55; ctx.fillStyle = ok ? "#ffe066" : "#ffffff";
+        ctx.fillText(ok ? "★" : "☆", Math.min(bx + bw, sx), by0 + 4);
+      }
+      ctx.restore();
     }
     // mot d'accueil du niveau : ce qu'il y a de nouveau
     if (this.intro > 0.01 && this.introL) {
