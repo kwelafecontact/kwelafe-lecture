@@ -142,6 +142,58 @@
   .jauge { height:9px; border-width:1.5px; }
   .badge { padding:1px 8px; font-size:12px; }
   .bandeau { top:auto; bottom:calc(max(92px, 14vh) + env(safe-area-inset-bottom)); font-size:clamp(16px, 4vw, 26px); max-width:min(90vw, 620px); }
+
+  /* menu en paysage : on libère la hauteur pour que rien ne se chevauche */
+  .infos { display:contents; } .petits { display:contents; }
+  @media (min-aspect-ratio: 1/1) {
+    #menu { padding-top:max(52px, calc(env(safe-area-inset-top) + 44px)); padding-bottom:84px; }
+    #menu .titre { font-size:clamp(40px, 9vw, 84px); }
+    #menu .sous, #menu .consigne { display:none; }
+    #menu .carteobj { margin-top:8px; padding:7px 14px; }
+    #menu .infos { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px; }
+    #menu .infos .lune { margin-top:0; padding:5px 12px; }
+    #menu .defis { margin-top:6px; }
+    #menu .modes { margin-top:12px; }
+    #menu .petits { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
+    #menu .petits .modes { margin-top:0; }
+    #menu .defi { margin-top:10px; padding:6px 14px; }
+  }
+  @media (min-aspect-ratio: 1/1) and (max-height:560px) {
+    .lien { left:auto; right:max(14px, env(safe-area-inset-right)); transform:none; bottom:calc(10px + env(safe-area-inset-bottom)); padding:6px 14px; font-size:13px; }
+    #menu { padding-bottom:64px; }
+  }
+  /* série en cours : multiplicateur visible pendant la partie */
+  .serieHud { margin-top:4px; font:800 14px "Baloo 2", sans-serif; color:#fff6c8; text-shadow:0 2px 4px #000, 0 0 10px rgba(255,190,60,.6); opacity:0; transition:opacity .25s; white-space:nowrap; }
+  .serieHud.on { opacity:1; }
+  .serieHud b { font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:17px; color:#ffd24a; margin-left:4px; }
+  .serieHud .jser { width:78px; height:5px; margin-top:3px; border-radius:4px; background:rgba(0,30,50,.65); overflow:hidden; }
+  .serieHud .jser i { display:block; height:100%; width:0; background:linear-gradient(90deg, #ffe27a, #ff9a1f); transition:width .2s; }
+  .serieHud.pal { animation:saute .35s ease-out; }
+
+  /* écrans de fin : le Jeux du haut ne recouvre plus le cadre */
+  #fin { padding-top:max(60px, calc(env(safe-area-inset-top) + 54px)); padding-bottom:max(24px, env(safe-area-inset-bottom)); box-sizing:border-box; }
+  #fin .voile { max-height:calc(100vh - 100px); max-height:calc(100dvh - 100px); }
+  .fgauche, .fdroite { display:contents; }
+  /* téléphone en paysage : peu de hauteur, tout doit tenir sans défiler */
+  @media (min-aspect-ratio: 1/1) and (max-height:560px) {
+    #menu { padding-top:max(46px, calc(env(safe-area-inset-top) + 40px)); padding-bottom:58px; }
+    #menu .titre { font-size:clamp(32px, 9vh, 50px); }
+    #menu .infos { display:none; }
+    #menu .carteobj { margin-top:6px; padding:5px 12px; font-size:13px; }
+    #menu .defis { display:none; }
+    #menu .gros-boutons { flex-direction:row !important; gap:12px; margin-top:10px; }
+    #menu .gros-boutons .btn { padding:11px 22px; font-size:17px; } #menu .gros-boutons small { display:none; }
+    #menu .petits { margin-top:10px; gap:8px; } #menu .petits .btn { padding:9px 16px; font-size:14px; }
+    #menu .defi { margin-top:8px; padding:4px 12px; font-size:13px; }
+    .goni { width:clamp(44px, 9vw, 64px); bottom:calc(12px + env(safe-area-inset-bottom)); }
+    .goni span { font-size:11px; } .goni .gl { font-size:13px; } .jauge { height:7px; }
+    #fin { padding-top:max(52px, calc(env(safe-area-inset-top) + 46px)); }
+    #fin .voile { display:flex; flex-direction:row; align-items:center; gap:18px; padding:10px 18px; max-width:min(94vw, 780px); max-height:calc(100vh - 84px); max-height:calc(100dvh - 84px); box-sizing:border-box; }
+    #fin .fgauche, #fin .fdroite { display:flex; flex-direction:column; align-items:center; flex:1 1 0; min-width:0; }
+    #fin .gros { font-size:clamp(46px, 14vh, 64px); } #fin .etoiles { font-size:clamp(30px, 8vh, 40px); }
+    #fin .savoir, #fin .suite { display:none; } #fin .sous { font-size:14px; margin-top:4px; } #fin .objfin { font-size:14px; }
+    #fin .modes { margin-top:8px; } #fin .modes .btn { padding:10px 22px; font-size:17px; }
+  }
 </style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
@@ -153,7 +205,7 @@
 <svg id="reflets" xmlns="http://www.w3.org/2000/svg"><defs><filter id="lueurEclair" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 
 <div class="hud" id="hud">
-  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="galets" id="galetsHud"></div></div>
+  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="galets" id="galetsHud"></div><div class="serieHud" id="serieHud"></div></div>
   <div class="vies" id="vies"></div>
 </div>
 <div class="niveau" id="niveau"></div>
@@ -167,27 +219,34 @@
   <div class="titre">Bichik Rush</div>
   <div class="sous">Au lever du jour, à l'embouchure de la rivière</div>
   <div class="carteobj" id="objMenu"></div>
-  <div class="lune" id="luneMenu"></div>
-  <div class="lune" id="saisonMenu"></div>
+  <div class="infos"><div class="lune" id="luneMenu"></div>
+  <div class="lune" id="saisonMenu"></div></div>
   <div class="defis" id="defisSite"></div>
-  <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et carnet</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, crues, hérons, grosses remontées, records</small></button></div>
+  <div class="modes gros-boutons" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et carnet</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, crues, hérons, grosses remontées, records</small></button></div>
+  <div class="petits">
   <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🪨 Atelier</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet" data-picto="livre">Carnet</button><button class="btn btn2 zone-interactive" id="ouvrirCarte">🗺️ Rivières</button></div>
   <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirSon" data-picto="reglages">Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  </div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne">Les galets guident les bichiques vers tes trois vouves : touche une vouve pleine pour la vider dans le goni. Glisse le doigt pour attraper les gros bichiques, laisse passer les fines dorées. Gare à l'orage !</div>
+  <div class="consigne">Glisse le doigt pour attraper les gros bichiques. Touche une vouve pleine pour la vider. Laisse passer les fines dorées.</div>
 </div>
 
 <div class="ecran cache" id="fin"><div class="voile">
+  <div class="fgauche">
   <div class="sous" style="margin-top:0" id="titreFin">La vouve est remontée</div>
   <div class="objfin" id="objFin"></div>
   <div class="gros" id="scoreFin">0</div>
   <div class="etoiles" id="etoilesFin"></div>
+  </div>
+  <div class="fdroite">
   <div class="suite" id="suiteFin"></div>
   <div class="nouveau" id="nouveauRecord"></div>
   <div class="sous" id="bichiquesFin"></div>
+  <div class="sous" id="serieFin" style="margin-top:4px"></div>
   <div class="savoir"><b id="savoirTitre"></b><span id="savoirTexte"></span></div>
   <div class="sous" id="recordFin">Record : 0</div>
   <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button></div>
+  </div>
 </div></div>
 
 
@@ -637,6 +696,16 @@ const dureePhase = () => Math.min(40, 20 + niveau * 2.5);
 function popup(txt, pos, cls, couleur) { const s = toScreen(pos), e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = txt; if (couleur) e.style.color = couleur; e.style.left = Math.min(Math.max(s.x, 110), W - 110) + 'px'; e.style.top = Math.min(Math.max(s.y, 150), H - 160) + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 1900); }
 function popupPx(txt, x, y, cls) { const e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = txt; e.style.left = Math.min(Math.max(x, 110), W - 110) + 'px'; e.style.top = Math.max(y, 120) + 'px'; document.body.appendChild(e); e.style.animationDuration = '2.8s'; setTimeout(() => e.remove(), 2900); }
 function majScore() { if (calme()) majVies(); const e = $('score'); e.textContent = score; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); $('meilleurHud').textContent = calme() ? '' : 'Record : ' + Math.max(record, score); }
+function majSerie() {
+  const e = $('serieHud'); const vis = etat === 'jeu' && serie >= 2, cle = vis ? serie : -1;
+  if (majSerie.cle === cle) return;
+  const avant = majSerie.cle; majSerie.cle = cle;
+  if (!vis) { e.classList.remove('on'); return; }
+  const m = 1 + Math.min(3, Math.floor(serie / 6)), reste = m >= 4 ? 1 : (serie % 6) / 6;
+  const cibleS = objectif && objectif.m === 'serie' ? ` / ${objectif.c}` : '';
+  e.innerHTML = `Série ${serie}${cibleS}<b>×${m}</b><div class="jser"><i style="width:${(reste * 100).toFixed(0)}%"></i></div>`; e.classList.add('on');
+  if (avant > 0 && serie % 6 === 0) { e.classList.remove('pal'); void e.offsetWidth; e.classList.add('pal'); }
+}
 function majGalets() { $('galetsHud').textContent = `🪨 ${galetsPartie} galet${galetsPartie > 1 ? 's' : ''}`; }
 function majVies() {
   if (calme()) { $('vies').innerHTML = `<div class="temps">${KG(peches)} kg</div>`; return; }
@@ -745,7 +814,7 @@ function finPartie(raison) {
   $('savoirTitre').textContent = neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : 'Le saviez-vous ?'; $('savoirTexte').textContent = FAITS[idx];
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? `★ ${etoilesC} étoile${etoilesC > 1 ? 's' : ''} · aucun record, juste le plaisir` : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
-  $('bichiquesFin').textContent = KG(peches) + ' kg de bichiques · ' + passes + ' partis vers les montagnes' + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
+  $('serieFin').textContent = (stats.serie || 0) >= 6 ? 'Meilleure série : ' + stats.serie + ' bichiques de suite' : ''; $('bichiquesFin').textContent = KG(peches) + ' kg de bichiques · ' + passes + ' partis vers les montagnes' + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
   $('titreFin').textContent = raison === 'matinee' ? 'Le soleil est haut : la matinée est finie' : 'La vouve est remontée';
   bilanProgression();
   pauseEnfant();
@@ -1225,7 +1294,7 @@ function boucle() {
   obsT -= dt0; if (obsT <= 0) { obsT = 0.5; majObstacles(); }
   vouves.forEach((v, k) => { const bd = badges[k]; if (etat === 'jeu') { const sv = toScreen(v.obj.position.clone().add(new THREE.Vector3(0, v.h * 0.62, 0))); bd.style.display = 'block'; bd.style.left = sv.x + 'px'; bd.style.top = sv.y + 'px'; const c = capVouve(); bd.textContent = v.charge >= c ? 'Pleine !' : v.charge + '/' + c; bd.classList.toggle('plein', v.charge >= c); } else bd.style.display = 'none'; });
   if (etat !== 'jeu') badges.forEach(b => b.style.display = 'none');
-  majParticules(dt); majPluie(dt); majCiel(dt0); majPailleEnQueue(dt);
+  majSerie(); majParticules(dt); majPluie(dt); majCiel(dt0); majPailleEnQueue(dt);
   if (sr) composer.render(); else renderer.render(scene, camera);
   majAspi(dt0); dessinerTrait();
   requestAnimationFrame(boucle);
