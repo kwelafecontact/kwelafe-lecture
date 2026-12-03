@@ -121,11 +121,11 @@ export class Guide {
   constructor(private actif: boolean) {}
   dire(cle: string, texte: string, cible?: { x: number; y: number }) { if (!this.actif || this.vus.has(cle)) return; this.vus.add(cle); this.texte = texte; this.cible = cible || null; }
   fait(cle?: string) { if (cle && !this.vus.has(cle)) return; this.texte = null; this.cible = null; }
-  dessiner(ctx: CanvasRenderingContext2D, L: number, H: number, temps: number, yBulle?: number) {
+  dessiner(ctx: CanvasRenderingContext2D, L: number, H: number, temps: number, yBulle?: number, depuisBas = false) {
     if (!this.texte) return;
     if (this.cible) { const r = 26 + Math.sin(temps * 5) * 6; ctx.strokeStyle = "#FFE066"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(this.cible.x, this.cible.y, r, 0, 7); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.cible.x, this.cible.y, r + 9, 0, 7); ctx.stroke(); }
     ctx.font = "800 16px Nunito, system-ui, sans-serif";
-    const ls = lignes(ctx, this.texte, Math.min(L * 0.84, 420)), w = Math.min(L * 0.9, 450), h = 22 + ls.length * 21, x = L / 2 - w / 2, y = yBulle ?? H * 0.115;
+    const ls = lignes(ctx, this.texte, Math.min(L * 0.84, 420)), w = Math.min(L * 0.9, 450), h = 22 + ls.length * 21, x = L / 2 - w / 2, y = depuisBas && yBulle != null ? yBulle - h : (yBulle ?? H * 0.115);   // depuisBas : yBulle est le bord bas de la bulle
     ctx.fillStyle = "rgba(255,244,220,0.96)"; arrondi(ctx, x, y, w, h, 16); ctx.fill();
     ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 3; arrondi(ctx, x, y, w, h, 16); ctx.stroke();
     ctx.fillStyle = "#3A2410"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
