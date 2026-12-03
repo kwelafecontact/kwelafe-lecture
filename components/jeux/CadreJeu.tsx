@@ -6,6 +6,9 @@ import type { Moteur2D } from "@/lib/jeux/commun/moteur2d";
 import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
 import Picto from "./Picto";
+import { JEUX_ESSAI_3_MIN } from "@/lib/jeux/gratuits";
+
+const ESSAI_SECONDES = 180;
 import { PROFILS, lireProfil, ecrireProfil, vibrationsPossibles, vibrationsActives, ecrireVibrations, vibrer, type Profil } from "@/lib/jeux/commun/profils";
 import { lireReglages, ecrireReglages } from "@/lib/reglages";
 import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain, type AlbumGain } from "@/lib/jeux/commun/progression";
@@ -27,6 +30,23 @@ type Ecran = "chargement" | "accueil" | "niveaux" | "jeu" | "pause" | "fin" | "e
 export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = false, urlAbonnement = "" }: { id: string; recordInitial: number; donneesInitiales: Donnees; essai?: boolean; urlAbonnement?: string }) {
   // Essai gratuit (Kwélafé Studio) : premier niveau, ou une seule partie pour les jeux sans niveaux
   const [partiesEssai, setPartiesEssai] = useState(0);
+  // Essai gratuit de 3 minutes (jeux listés dans JEUX_ESSAI_3_MIN) : compté seulement quand la page est visible, par appareil.
+  const essaiTemps = essai && JEUX_ESSAI_3_MIN.has(id);
+  const cleEssai = `kw-essai-${id}`;
+  const lireEssai = () => { try { return Math.min(ESSAI_SECONDES, Number(localStorage.getItem(cleEssai)) || 0); } catch { return 0; } };
+  const [utilise, setUtilise] = useState(0);
+  useEffect(() => { if (essaiTemps) setUtilise(lireEssai()); }, [essaiTemps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!essaiTemps) return;
+    const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      const v = lireEssai() + 1;
+      try { localStorage.setItem(cleEssai, String(v)); } catch { /* rien */ }
+      setUtilise(v);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [essaiTemps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const essaiFini = essaiTemps && utilise >= ESSAI_SECONDES;
   const zone = useRef<HTMLDivElement>(null);
   const moteur = useRef<Moteur2D | null>(null);
   const [def, setDef] = useState<DefJeu | null>(null);
@@ -150,12 +170,27 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
     try { localStorage.setItem("kw-son", v ? "1" : "0"); } catch { /* rien */ }
   };
   const etoilesNiv = donnees.etoiles || {};
-  const debloque = (n: number) => n === 1 || (!essai && (etoilesNiv[cleNiv(n - 1)] || 0) > 0);
+  const debloque = (n: number) => n === 1 || ((!essai || essaiTemps) && (etoilesNiv[cleNiv(n - 1)] || 0) > 0);
   const totalEtoiles = def ? Array.from({ length: def.niveaux }, (_, i) => etoilesNiv[cleNiv(i + 1)] || 0).reduce((s, x) => s + x, 0) : 0;
 
   return (
     <div className={`kk-ecran kw-jeu${def ? ` kw-theme-${def.id}` : ""}`}>
       <div ref={zone} className="kk-scene" />
+      {essaiTemps && !essaiFini && utilise > 0 && (
+        <div style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", zIndex: 55, background: "rgba(20,10,4,.75)", color: "#ffe066", fontWeight: 800, fontSize: 13, padding: "6px 12px", borderRadius: 999, pointerEvents: "none" }}>
+          Essai gratuit · {Math.floor((ESSAI_SECONDES - utilise) / 60)}:{String((ESSAI_SECONDES - utilise) % 60).padStart(2, "0")}
+        </div>
+      )}
+      {essaiFini && (
+        <div role="dialog" aria-modal="true" aria-label="Essai gratuit terminé" style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 16, background: "rgba(20,12,6,.94)" }}>
+          <div style={{ width: "min(440px,100%)", background: "#fffdf8", color: "#3a2410", borderRadius: 24, padding: "24px 22px", textAlign: "center", boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}>
+            <h2 style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: 24, margin: "0 0 10px" }}>Ton essai gratuit est terminé</h2>
+            <p style={{ fontSize: 16, lineHeight: 1.5, margin: "0 0 16px" }}>Tu as joué trois minutes. Abonne-toi pour jouer sans limite à tous les jeux péi, ou reviens demain : le jeu du jour est offert.</p>
+            <a href={urlAbonnement} style={{ display: "inline-block", background: "#ffc400", color: "#3a2410", fontWeight: 800, fontSize: 18, padding: "14px 30px", borderRadius: 999, textDecoration: "none" }}>S&apos;abonner · 2,99 € par mois</a>
+            <div style={{ marginTop: 14 }}><Link href="/jeux" style={{ color: "#3a2410", fontWeight: 700 }}>Retour aux jeux</Link></div>
+          </div>
+        </div>
+      )}
 
       <div className="kk-barre">
         <div className="kk-groupe">
@@ -325,7 +360,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
               </div>
             )}
             {res.savoir && <div style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
-            {essai && (def.niveaux > 0 ? (res.gagne || partiesEssai >= 3) : partiesEssai >= 1) && (
+            {essai && !essaiTemps && (def.niveaux > 0 ? (res.gagne || partiesEssai >= 3) : partiesEssai >= 1) && (
               <div className="kw-tour-gain" style={{ textAlign: "center" }}>
                 <b>{def.niveaux > 0 ? "Tu as fini le premier niveau gratuit !" : "Tu as fait ta partie gratuite !"}</b>
                 <span className="kw-tour-commune">Abonne-toi pour continuer, ou reviens demain : le jeu du jour est offert.</span>
