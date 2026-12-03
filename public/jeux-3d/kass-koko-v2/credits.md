@@ -1,4 +1,4 @@
-# Crédits et licences : Kass Koko v2 (Kwélafé Production)
+# Crédits et licences : Kass Koko (Kwélafé Production)
 
 | Ressource | Source | Licence |
 |---|---|---|
