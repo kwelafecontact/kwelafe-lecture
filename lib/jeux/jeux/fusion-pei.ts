@@ -95,6 +95,9 @@ class Fusion implements Jeu {
   actuelGate = false; suivantGate = false; actuelJoker = false; suivantJoker = false; lacher = 0; jokerNiveau = 0;
   accalmie = 0; pesee: { t: number; fini: boolean; ok: boolean } | null = null;
   stats: Record<string, number> = {}; sousPartie = 0;
+  // letchi précieux (KwFX) : rare, il flotte au-dessus des fruits quelques secondes ; on le touche pour le briser, 3 au plus par partie
+  lt: { x: number; t: number; vie: number } | null = null; ltDans = 75; ltPris = 0; ltRate = 0;
+  ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
 
   // refonte KwFX v4.1 : deux modes ; en mode problèm, l'alizé pousse le fruit qui tombe et la marée fait flotter le bas de la tante
   pb = false; vent = 0; ventCible = 0; ventDans = 7; maree = 0; mareeDans = 22; mareeT = 0; record = 0;
@@ -176,6 +179,20 @@ class Fusion implements Jeu {
     this.prochaineCommande = 4 + this.c.rnd() * 4;
     this.ajouter(pts);
   }
+  // ----- letchi précieux : brisé, il s'envole vers le total de letchis (KwFX)
+  ltY() { return this.boite.y + this.boite.h * 0.13 + Math.sin((this.lt?.t ?? 0) * 2.4) * 8; }
+  casserLetchi() {
+    const l = this.lt; if (!l) return;
+    const x = l.x, y = this.ltY(); this.lt = null; this.ltPris++;
+    this.c.kw.ev("letchi", x, y, { n: 1 });
+    this.c.kw.joue("poussiereOr", x, y, { intensite: 1 }); this.c.kw.eclat(x, y, "#FF7AA8", 140, 520);
+    this.c.kw.banniere("Letchi précieux !", 1);
+    this.c.fx.gerbe(x, y, "#ff8ab4", 26, 300, 1); this.c.fx.etoiles(x, y, 18); this.c.fx.secouer(0.2);
+    this.c.fx.texte("+40", x, y - 44, "#ffe0ec", 26);
+    this.c.sons.piece();
+    this.ondes.push({ x, y, r: 20, max: 110, vie: 0.45, c: "#ff8ab4" });
+    this.score += 40; this.ajouter(0);
+  }
   // ----- pause entre deux niveaux : la pesée sur la balance du marchand
   lancerPesee() { this.accalmie = 4.6; this.pesee = { t: 0, fini: false, ok: false }; }
   aiguille() { return this.pesee ? Math.sin(this.pesee.t * (2.6 + this.niveau * 0.15)) : 0; }
@@ -193,6 +210,7 @@ class Fusion implements Jeu {
     const b = this.bouton(x, y);
     if (b) { this.appuiBouton = true; if (b.id === "secoue") this.secouer(); else this.cueillir(); return; }
     if (this.pesee && !this.pesee.fini) { this.appuiBouton = true; this.peser(); return; }
+    if (this.lt && Math.hypot(x - this.lt.x, y - this.ltY()) < 46) { this.appuiBouton = true; this.casserLetchi(); return; }
     const cible = this.boules.find((o) => this.livrable(o) && Math.hypot(x - o.x, y - o.y) < o.r + 6);
     if (cible) { this.appuiBouton = true; this.livrer(cible); return; }
     this.appuiBouton = false; this.visee = x;
@@ -275,6 +293,16 @@ class Fusion implements Jeu {
     }
     if (this.commandes.some((c) => c.t <= 0)) { const parti = this.commandes.find((c) => c.t <= 0)!; this.c.fx.texte(`${parti.nom} s'en va…`, this.L / 2, this.boite.y - 30, "#ddd", 20); this.commandes = this.commandes.filter((c) => c.t > 0); this.placerCommandes(); this.prochaineCommande = 3; }
     if (this.commandes.length < (this.niveau >= 3 ? 2 : 1)) { this.prochaineCommande -= dt; if (this.prochaineCommande <= 0) { this.nouvelleCommande(); this.prochaineCommande = 8; } }
+    if (this.lt) {
+      this.lt.t += dt; this.lt.vie -= dt;
+      if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
+      if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; this.ltRate++; this.ltDans = 70 + this.c.rnd() * 40; }
+    } else if (this.niveau >= 2 && this.ltPris < 3 && this.accalmie <= 0 && this.attente <= 0) {
+      if ((this.ltDans -= dt) <= 0) {
+        const B = this.boite; this.lt = { x: B.x + B.w * (0.2 + this.c.rnd() * 0.6), t: 0, vie: 9 };
+        this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
+      }
+    }
     if (this.chaineT > 0) { this.chaineT -= dt; if (this.chaineT <= 0) this.chaine = 0; }
     const g = 1500, B = this.boite;
     const sous = 3, h = dt / sous;
@@ -324,7 +352,8 @@ class Fusion implements Jeu {
       if (restants.length) { idx = restants[Math.floor(this.c.rnd() * restants.length)]; save.faits.push(idx); neuf = true; } else idx = Math.floor(this.c.rnd() * FAITS.length);
       sauver();
       this.c.fin({ gagne: true, score: this.score, etoiles: etoilesPour(this.score, [400, 1200, 2500]),
-        lignes: [`Niveau ${this.niveau} · +${this.sousPartie} 🪙 (réserve : ${save.sous})`],
+        lignes: [`Niveau ${this.niveau} · +${this.sousPartie} 🪙 (réserve : ${save.sous})`, ...(this.ltPris ? [`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux brisé${this.ltPris > 1 ? "s" : ""}`] : [])],
+        extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) },
         savoir: { titre: neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : "Le saviez-vous ?", texte: FAITS[idx] } });
     }
   }
@@ -490,6 +519,16 @@ class Fusion implements Jeu {
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (const o of this.ondes) { const k = o.vie / 0.45; ctx.globalAlpha = k * 0.8; ctx.strokeStyle = o.c; ctx.lineWidth = 2 + 8 * k; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = k * 0.5; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 0.82, 0, Math.PI * 2); ctx.stroke(); }
     ctx.restore();
+    // letchi précieux : halo rose qui respire, étincelles, il clignote avant de disparaître
+    if (this.lt && !this.fini) {
+      const x = this.lt.x, y = this.ltY(), clig = this.lt.vie < 2.5 ? 0.55 + 0.45 * Math.sin(this.lt.t * 16) : 1;
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = clig;
+      const hg = ctx.createRadialGradient(x, y, 4, x, y, 58 + Math.sin(this.lt.t * 7) * 7); hg.addColorStop(0, "rgba(255,130,175,0.65)"); hg.addColorStop(1, "rgba(255,60,120,0)");
+      ctx.fillStyle = hg; ctx.fillRect(x - 70, y - 70, 140, 140);
+      for (let i = 0; i < 4; i++) { const a = this.lt.t * 2.2 + i * 1.57; ctx.fillStyle = "#fff0f6"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 36, y + Math.sin(a) * 30, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = clig; sprite(ctx, this.c.img("precieux"), x, y, 62, Math.sin(this.lt.t * 3) * 0.2); ctx.restore();
+    }
     // jus qui gicle (gouttes brillantes avec reflet)
     for (const g of this.gouttes) {
       const a = Math.min(1, (g.vie / g.max) * 1.6); ctx.globalAlpha = a; ctx.fillStyle = g.c;
@@ -558,6 +597,7 @@ const def: DefJeu = {
     "🧺 Secoue la tante : se recharge toutes les 12 secondes. ✂️ Cueillette : gagnée toutes les 8 fusions, elle retire les plus petits fruits.",
     "🛒 Commandes : un client attend un fruit. Touche ce fruit dans la tante (cerclé d'or) pour le livrer : il libère de la place et rapporte des sous.",
     "Fruits gâtés : ils ne fusionnent pas. Fais une fusion juste à côté pour les jeter. La vanille magique fait grandir le fruit qu'elle touche.",
+    "💎 Dès le niveau 2, un letchi précieux flotte un instant au-dessus des fruits : touche-le avant qu'il disparaisse. Il rapporte 40 points et des letchis (3 au plus par partie).",
     "Entre deux niveaux, pèse les fruits sur la balance : touche quand l'aiguille est dans le vert. Si un fruit reste au-dessus de la ligne, c'est fini.",
   ],
   modes: {
@@ -568,6 +608,7 @@ const def: DefJeu = {
   niveaux: 0,
   theme: THEMES.lagon,
   visuels: "photos",
+  images: { precieux: "/visuels/letchi-precieux.webp" },
   creer: (c) => new Fusion(c),
   progression,
   fondHaut,
