@@ -448,8 +448,7 @@ ui.chargementFini();
 (async () => {
   const choix = await ui.ecran({
     titre: 'Route du Littoral', sousTitre: 'Libère la route entre Saint-Denis et La Possession',
-    texte: 'Chaque voiture ne peut avancer que dans le sens de sa flèche. Touche-la : si la voie est libre, elle s’en va. Si elle est bloquée, elle klaxonne… et tu perds un cœur. Enchaîne les départs sans klaxon pour gagner des séries !',
-    info: 'La route du Littoral longe une haute falaise de basalte, au bord de l’océan Indien. Des filets la protègent des chutes de pierres, et ses embouteillages sont bien connus des Réunionnais. Le jour passe : matin, plein soleil, coucher de soleil, puis la nuit étoilée.',
+    texte: 'Touche une voiture : si la voie est libre, elle part. Sinon elle klaxonne et tu perds un cœur. Enchaîne les départs sans klaxon !',
     boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
   });
   mode = choix === 'probleme' ? 'probleme' : 'trankil'; stock.ecrire('route-mode', mode);
