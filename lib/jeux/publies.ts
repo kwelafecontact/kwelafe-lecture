@@ -30,7 +30,10 @@ export const JEUX_PUBLIES = new Set([
 ]);
 
 // Kwélafé Studio : seuls les jeux terminés sont jouables (décision du 1/12/2026).
-// Les autres restent visibles dans Studio, mais verrouillés. Cette liste ne touche pas l'app Kwélafé.
+// Les autres (tous les jeux des catégories de lib/studio.ts qui ne sont pas dans cette liste) sont réunis
+// dans la section « Bientôt disponibles » de l'accueil Studio, avec leur visuel, verrouillés.
+// POUR PUBLIER UN JEU TERMINÉ : ajouter son identifiant ci-dessous. Il quitte « Bientôt disponibles » et
+// rejoint ses catégories. Cette liste ne touche pas l'app Kwélafé.
 export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:pete-petard-v3",       // Nouvel an
   "3d:mariaz-la-vanille-v2", // M. Edmond Albius

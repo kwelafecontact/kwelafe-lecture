@@ -21,7 +21,7 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "route-littoral", titre: "Route du Littoral", image: "/jeux-3d/route-littoral/vignette.webp", accroche: "Libère les voitures coincées entre la falaise et l'océan.", emoji: "🚗", fond: "linear-gradient(135deg,#6a655d,#1f8fc4)" },
   { id: "plas-pei", titre: "Plas Péi", image: "/jeux-3d/plas-pei/vignette.webp", accroche: "Place les villes, les cirques et les lieux-dits sur la carte de La Réunion, de plus en plus loin.", emoji: "📍", fond: "linear-gradient(135deg,#2fb4c9,#2f8f4a)" },
   { id: "kar-pei", titre: "Kar Péi", image: "/jeux-3d/kar-pei/vignette.webp", accroche: "Fais monter chaque voyageur dans le bon car jaune.", emoji: "🚌", fond: "linear-gradient(135deg,#ffd84a,#e0a000)" },
-  { id: "blocs-de-kaz", titre: "Blocs de kaz", accroche: "Reconstruis de vraies kaz de La Réunion, partie après partie.", emoji: "🏠", fond: "linear-gradient(135deg,#f4c95d,#5fae46)" },
+  { id: "blocs-de-kaz", titre: "Blocs de kaz", image: "/jeux-3d/blocs-de-kaz/vignette.webp", accroche: "Reconstruis de vraies kaz de La Réunion, partie après partie.", emoji: "🏠", fond: "linear-gradient(135deg,#f4c95d,#5fae46)" },
   { id: "pixel-pei", titre: "Pixel Péi", accroche: "Peins les images de l'île sur le tapis roulant.", emoji: "🎨", fond: "linear-gradient(135deg,#6ec6f0,#ff4b1f)" },
   { id: "kaz-gramoun", titre: "La kaz gramoun", accroche: "Fusionne les objets lontan et restaure la kaz.", emoji: "🏮", fond: "linear-gradient(135deg,#e8c89a,#8a4b1f)" },
   { id: "zoizodoku", titre: "Zoizodoku", accroche: "Le sudoku des oiseaux endémiques.", emoji: "🐦", image: "/jeux-3d/zoizodoku/vignette.webp", fond: "linear-gradient(135deg,#b6d98a,#2e5a2a)" },
