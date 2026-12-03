@@ -88,7 +88,7 @@ function recompenseDefi() {
 /** pièces gagnées : petit « +6 🪙 » qui monte au-dessus du voyageur */
 function gagner(m, pos) {
   gare.pieces += m; gare.total += m; gainNiveau += m; ui.maj('pieces', gare.pieces); sauver();
-  if (pos) flotte(`+${m} 🪙`, pos);
+  if (pos) { flotte(`+${m} 🪙`, pos); E('bonus', pos, { points: m }); }
   progres('pieces', m); majPop(); majGain();
 }
 function flotte(texte, pos) {
@@ -112,6 +112,55 @@ const monde = creerMonde({
 const { scene } = monde;
 const zBus = () => -(ROWS * CASE) / 2 - 3.4;
 const zBanc = () => -(ROWS * CASE) / 2 - 1.3;
+
+// ---------- KwFX : le moteur d'effets de Kwélafé (événements placés sur les voyageurs et les cars, séries, pétales) ----------
+let fx = null, IA = null, serie = 0, meilleureSerie = 0;
+const ecranDe = (cible, dy = 1.2) => {
+  try {
+    const v = new THREE.Vector3();
+    if (cible && cible.isObject3D) { cible.getWorldPosition(v); } else if (cible) v.copy(cible);
+    v.y += dy; return monde.versEcran(v);
+  } catch (e) { return null; }
+};
+/** un événement KwFX, placé à l'écran sur un objet 3D ; un effet raté ne bloque jamais le jeu */
+function E(type, cible, opts) {
+  if (!fx) return null;
+  try { const pt = cible ? ecranDe(cible) : null; fx.regler({ sons: son.actif() }); return fx.evenement(type, Object.assign(pt ? { x: pt.x, y: pt.y } : {}, opts || {})); } catch (e) { return null; }
+}
+function J(nom, cible, opts) {
+  if (!fx) return;
+  try { const pt = cible ? ecranDe(cible, 1.0) : null; fx.joue(nom, Object.assign(pt ? { x: pt.x, y: pt.y } : {}, opts || {})); } catch (e) { /* rien */ }
+}
+function demarrerFx() {
+  if (fx || !window.KwFX) return;
+  try {
+    fx = KwFX.init({
+      theme: 'reunion', public: 'enfant', mode: 'trankil', support: 'web', manga: 0, jeu: 'kar-pei',
+      secousses: false, ambiance: false,
+      sons: true, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['combo', 'pepite', 'niveau', 'record', 'presque', 'letchi', 'bonus'],
+      messages: true, messagesTypes: ['serie', 'record'], echelleMessages: 0.6, hautMessages: '24%',
+      cibleScore: ui.valeurs.pieces, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
+    });
+    if (fx && fx.calque) fx.calque.style.zIndex = '15';
+    if (fx && fx.meteo) fx.meteo('alize', { force: innerWidth < 700 ? 0.18 : 0.28, vitre: false }); // un alizé léger : des pétales de flamboyant passent
+  } catch (e) { fx = null; }
+  try { // iakwfx : l'IA spécialiste du jeu vidéo veille sur la qualité (boutons, fluidité)
+    if (fx && fx.iakwfx) {
+      IA = fx.iakwfx({ jeu: 'kar-pei', renderer: monde.renderer });
+      if (window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) IA.maitre({ auto: true, journal: false, score: () => gare.total, sans: ['relanceCreux', 'etincelleSurprise'] });
+    }
+  } catch (e) { IA = null; }
+}
+/** série de voyageurs montés sans erreur : combo visible et petite prime de pièces */
+function monteSerie(p) {
+  serie++; meilleureSerie = Math.max(meilleureSerie, serie);
+  const couleur = VILLES[p.ville] ? VILLES[p.ville].couleur : '#ffc928';
+  E('bonne', p.obj, { couleur });
+  if (serie >= 3 && serie % 3 === 0) {
+    E('combo', p.obj, { n: Math.min(6, serie / 3 + 1 | 0) });
+    if (serie % 6 === 0) { gagner(2, p.obj.position); ui.bulle(`Série de ${serie} voyageurs ! +2 pièces`, '#ffc928'); }
+  }
+}
 
 
 // ---------- Modèles 3D propres à Kar Péi ----------
@@ -456,6 +505,7 @@ function versMonde(c, r) { return new THREE.Vector3((c - (COLS - 1) / 2) * CASE,
 
 // ---------- Génération du niveau ----------
 function lancerNiveau() {
+  serie = 0; meilleureSerie = 0;
   session++; agentOccupe = false; prochainAgent = 0; faim.reste = 8; vendeurChoisi = null;
   PLACES_BANC = 5 + gare.banc; gainNiveau = 0; nouveauJour(); resetEvenements();
   parasVolants.forEach(o => scene.remove(o.u)); parasVolants = [];
@@ -637,7 +687,7 @@ async function partir(k) {
   karActuel = null; majCompteur(); majBoutonAgent();
   await anime(0.4, t => k.obj.userData.porte(1 - t), ease.douce);
   if (sid !== session) return;
-  if (k.montes >= k.capacite) son.succes();
+  if (k.montes >= k.capacite) { son.succes(); E('niveau', k.obj, { transition: false }); J('confettis', k.obj, { n: 40 }); }
   if (k.montes > 0) { progres('cars'); if (k.montes >= k.capacite) { progres('pleins'); gagner(4, k.obj.position); } }
   await attendre(0.15);
   son.moteur();
@@ -679,6 +729,7 @@ async function monter(p, chemin) {
   k.montes++;
   son.pop();
   monde.particules.jet(k.obj.position.clone().add(k.places[k.montes - 1].position), VILLES[k.ville].couleur, { n: 12, vitesse: 2.5, vie: 0.6, eclat: 2 });
+  monteSerie(p); if (k.montes >= k.capacite) { J('etoiles', k.obj); }
   verifierDepart(k);
   verifierBlocage();
 }
@@ -803,7 +854,7 @@ const SEUIL_FORT = 0.82;
 function lancerRafale() {
   const forte = meteo.etat === 'pluie';
   vent.force = forte ? 1 : 0.7; vent.total = vent.duree = 3.2 + Math.random() * 1.6; vent.reste = 8 + Math.random() * 7;
-  son.souffle();
+  son.souffle(); J('petales', null, { n: forte ? 40 : 24 });
   if (forte && meteo.parapluies) ui.bulle('Rafale ! Attention aux parapluies', '#bcd4ee');
 }
 function majVent(dt) {
@@ -1238,7 +1289,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     await anime(0.22, t => { p.obj.position.y = HAUTEUR_ASSIS * t; }, ease.douce); // il s'assoit
     p.obj.position.y = HAUTEUR_ASSIS; p.assis = true; if (p.obj.userData.disque) p.obj.userData.disque.visible = false;
     bancMax = Math.max(bancMax, banc.filter(Boolean).length);
-    if (banc.every(Boolean)) ui.bulle('Bancs pleins !', '#ff8c1a');
+    if (banc.every(Boolean)) { ui.bulle('Bancs pleins !', '#ff8c1a'); E('presque'); }
     verifierBlocage();
   }
 });
@@ -1247,6 +1298,7 @@ async function victoire() {
   if (fini) return; fini = true;
   son.victoire();
   monde.particules.confettis(new THREE.Vector3(0, 2.5, zBanc()), 90);
+  E('victoire'); J('petales', null, { n: 50 });
   const cible = cibleNiveau(), etoiles = gainNiveau >= cible * 1.6 ? 3 : gainNiveau >= cible ? 2 : 1; // le but : faire un maximum d’argent
   const record = gainNiveau > (gare.meilleur || 0); if (record) { gare.meilleur = gainNiveau; sauver(); }
   niveau++; stock.ecrire('kar-niveau', niveau);
@@ -1262,7 +1314,7 @@ async function victoire() {
 }
 async function defaite() {
   if (fini) return; fini = true;
-  son.erreur();
+  son.erreur(); E('defaite', null, { grave: true });
   await ui.ecran({ titre: 'Le quai est bloqué !', texte: 'Plus personne ne peut monter ni attendre : la partie est terminée. La prochaine fois, fais d’abord sortir les voyageurs du car qui est à quai.', boutons: [{ id: 'ok', texte: 'Réessayer' }] });
   lancerNiveau();
 }
@@ -1657,14 +1709,23 @@ function resetEvenements() {
 }
 setInterval(majAutresBoutons, 400);
 
+// une erreur casse la série : le son d'erreur du jeu déclenche aussi l'effet KwFX
+const erreurOrigine = son.erreur;
+let dernierEffetErreur = 0;
+son.erreur = function () {
+  const r = erreurOrigine.apply(this, arguments); serie = 0;
+  const now = performance.now(); if (now - dernierEffetErreur > 600) { dernierEffetErreur = now; E('erreur'); }
+  return r;
+};
 ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
 ui.stat('pieces', 'Pièces', gare.pieces);
 ui.stat('gain', 'Objectif', '0');
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { fx: () => fx, serie: () => serie, THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
 son.ambiance('ville');
+demarrerFx();
 majPop();
 lancerNiveau();
 ui.chargementFini();
