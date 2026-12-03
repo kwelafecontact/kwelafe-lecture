@@ -470,8 +470,10 @@ async function finKaz() {
   stock.ecrire('blocs-niveau-max', Math.max(stock.lire('blocs-niveau-max', 1), n + 1));
   await attendre(1.8);
   const suivante = partiesVisees(n + 1);
+  // Étoiles de fin de kaz : elles alimentent les letchis (pont commun kwelafe.js, section 10)
+  const etoilesKaz = score >= 150 * n ? 3 : score >= 80 * n ? 2 : 1;
   await ui.ecran({
-    titre: `Kaz n° ${n} terminée !`, sousTitre: def.nom,
+    titre: `Kaz n° ${n} terminée !`, sousTitre: def.nom, etoiles: etoilesKaz,
     info: `${def.info}<br><br><b>${c.total} parties</b> posées · Score : ${score}<br>Prochaine kaz : <b>${suivante} parties</b> à reconstruire.`,
     boutons: [{ id: 'ok', texte: 'Kaz suivante' }],
   });
@@ -521,7 +523,10 @@ async function finPartie() {
     if (bilan.collection) extra += `<br>Collection d'objets rares péi : ${bilan.collection.obtenus}/${bilan.collection.total}`;
   }
   const c = chantier;
+  const avance = c && c.total ? c.posees / c.total : 0;
+  const etoilesPerdu = avance >= 0.66 ? 2 : avance >= 0.33 ? 1 : 0;
   const choix = await ui.ecran({
+    etoiles: etoilesPerdu,
     titre: 'Plus de place sur la varangue !',
     sousTitre: c ? `${defKaz(numeroKaz).nom} : ${c.posees}/${c.total} parties` : '',
     texte: `${extra}<br>Ce n'est pas grave : chaque ligne fait avancer le chantier. On reprend ?`,
@@ -562,8 +567,8 @@ if (reprise) {
   ui.chargementFini();
   const choix = await ui.ecran({
     titre: 'Blocs de kaz', sousTitre: 'Reconstruis de vraies kaz de La Réunion',
-    texte: 'Fais glisser les pièces sur la varangue. Chaque ligne ou colonne pleine envoie des parties de la kaz vers le chantier. Plus tu montes de niveau, plus la kaz a de parties à reconstruire : de 12 parties pour la petite case lontan à plus de 100 pour la grande demeure.',
-    info: 'Deux façons de jouer : « Mi vé zoué trankil » pour des pièces qui trouvent toujours leur place et un chantier plus court, « Mi rode problèm » pour des pièces plus grosses et un chantier plus exigeant.',
+    texte: 'Glisse les pièces sur la varangue. Chaque ligne pleine envoie des parties de la kaz vers le chantier.',
+    info: 'Trankil : chantier plus court. Problèm : pièces plus grosses.',
     boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
   });
   mode = choix === 'probleme' ? 'probleme' : 'trankil';

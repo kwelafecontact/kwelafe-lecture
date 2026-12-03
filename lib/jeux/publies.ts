@@ -27,6 +27,14 @@ export const JEUX_PUBLIES = new Set([
   "let-melanze",             // Lèt mélanzé (remettre les lettres dans l'ordre)
   "expressions-a-recoller",  // Expressions à recoller
   "3d:mot-pei",              // Le mot péi du jour (déjà gratuit, mais encore caché)
+  // Ouverts le 4/12/2026 à sa demande (audit des jeux, priorité 1)
+  "3d:cascade-pei-v2",       // Cascade Péi
+  "3d:kass-koko-v2",         // Kass Koko
+  "3d:match3-pei",           // Match-3 Péi
+  "3d:zoizodoku",            // Zoizodoku
+  "3d:tang-i-kour",          // Tang i kour
+  "3d:route-littoral",       // Route du Littoral
+  "3d:blocs-de-kaz",         // Blocs de kaz (letchis branchés le 4/12/2026)
 ]);
 
 // Kwélafé Studio : seuls les jeux terminés sont jouables (décision du 1/12/2026).
@@ -51,6 +59,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
+  "3d:tang-i-kour",          // Tang i kour (ouvert dans Studio le 4/12/2026)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
