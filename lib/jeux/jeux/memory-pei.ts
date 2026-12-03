@@ -21,8 +21,9 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteContour, melanger, etoile } from "../commun/moteur2d";
 import { PHOTOS, photo, couleurDe } from "../commun/photos";
 import { Combo, Choix, Guide, plateau, traitsAlize, marge } from "../commun/outils-pei";
+import { PRODUITS, produit } from "../commun/produits";
 
-type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number; sec: number; vue: boolean };
+type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number; sec: number; vue: boolean; img: string; seconde: boolean };
 type Lien = { a: number; b: number; t: number };
 type Etincelle = { x: number; y: number; v: number; ph: number; t: number };
 const ENCOURAGEMENTS = ["Courage, tu y es presque !", "Respire, regarde bien les cartes.", "Chaque essai t'aide à retenir."];
@@ -42,8 +43,15 @@ export type OptsMemory = {
   apercu?: number;                       // durée (s) du coup d'œil de départ, en mode tranquille (2,4 par défaut)
   gagnante?: string;                     // paire qui gagne le niveau dès qu'on la trouve
   etiquette?: string;                    // nom de la pièce, affiché dans l'objectif
+  hudCourt?: boolean;                    // texte du haut court (« 3/6 paires »), coups dans la pastille d'info : tient sur un téléphone en hauteur
   intro?: string;                        // petite bulle au début du niveau (nouveauté)
   dorees?: number;                       // paires dorées : points ×3
+  /** Paires « mixtes » : les deux cartes d'une paire n'ont pas la même image (fruit entier et fruit coupé, fruit et jus…). Nombre de paires mixtes. */
+  mixtes?: number;
+  /** Image d'une carte (clé du cache d'images) : `seconde` pour la deuxième carte de la paire, `mixte` si la paire est mixte. Sans elle, l'image est l'id. */
+  visuel?: (id: string, seconde: boolean, mixte: boolean) => string;
+  /** Nom écrit sur la carte retournée, quand il dépend de l'image (ex. « Jus de goyave »). */
+  etiq?: (id: string, img: string) => string | undefined;
   eclair?: boolean;                      // toutes les 3 paires d'affilée, les cartes se montrent un instant
   fin?: (trouves: string[]) => { lignes?: string[]; savoir?: { titre: string; texte: string } };
 };
@@ -56,7 +64,7 @@ export class Memory implements Jeu {
   w = 80; h = 100; ox = 0; oy = 0;
   lucioles: Luciole[] = [];
   combo: Combo; bonus: Choix; guide: Guide; bonusFait = false;
-  idsPartie: string[] = []; dorees = new Set<string>();
+  idsPartie: string[] = []; dorees = new Set<string>(); mixtes = new Set<string>();
   fiche: { nom: string; txt: string; t: number } | null = null;
   g = 10; cur = -1; clavier = false;                       // écart entre cartes, curseur clavier
   tIdle = 0; indice: number[] = []; tIndice = 0;           // indices doux
@@ -74,7 +82,11 @@ export class Memory implements Jeu {
     const ids = [...imposes, ...melanger(pool.filter((id) => !imposes.includes(id)), c.rnd)].slice(0, this.paires);
     this.idsPartie = ids;
     if (opts.dorees) this.dorees = new Set(melanger(ids.filter((id) => id !== opts.gagnante), c.rnd).slice(0, opts.dorees));
-    this.cartes = melanger([...ids, ...ids], c.rnd).map((id, i) => ({ id, ouverte: 0, cible: 0, trouvee: false, x: 0, y: 0, vol: -i * 0.04, lampe: null, ph: (i * 0.618) % 1, sec: 0, vue: false }));
+    if (opts.mixtes) {   // les paires imposées sont mixtes d'abord, puis d'autres au hasard jusqu'au nombre voulu
+      const forces = imposes.filter((id) => id !== opts.gagnante && ids.includes(id));
+      this.mixtes = new Set([...forces, ...melanger(ids.filter((id) => id !== opts.gagnante && !forces.includes(id)), c.rnd)].slice(0, Math.max(opts.mixtes, forces.length)));
+    }
+    this.cartes = melanger([...ids.map((id) => ({ id, seconde: false })), ...ids.map((id) => ({ id, seconde: true }))], c.rnd).map((k, i) => ({ id: k.id, seconde: k.seconde, img: this.imageDe(k.id, k.seconde), ouverte: 0, cible: 0, trouvee: false, x: 0, y: 0, vol: -i * 0.04, lampe: null, ph: (i * 0.618) % 1, sec: 0, vue: false }));
     this.combo = new Combo(c, 4); this.bonus = new Choix(c); this.guide = new Guide(niveau === 1 || !!opts.intro);
     this.disposer(); this.cartes.forEach((ca, i) => { const p = this.pos(i); ca.x = p.x; ca.y = p.y; });
     if (this.pb) { for (let i = 0; i < 2; i++) this.lucioles.push({ a: 0.31 + i * 0.17, b: 0.23 + i * 0.11, ph: i * 2.4, x: 0, y: 0, lampe: null }); }
@@ -89,6 +101,9 @@ export class Memory implements Jeu {
     const id = window.setTimeout(() => { this.minuteurs = this.minuteurs.filter((m) => m !== id); fn(); }, ms);
     this.minuteurs.push(id);
   }
+  imageDe(id: string, seconde: boolean) { return this.opts.visuel ? this.opts.visuel(id, seconde, this.mixtes.has(id)) : id; }
+  /** Nom écrit sur une carte retournée. */
+  nomCarte(ca: Carte) { return this.opts.etiq?.(ca.id, ca.img) ?? this.nom(ca.id); }
   nom(id: string) { let n = this.noms.get(id); if (n === undefined) { n = this.nomDe(id) || ""; this.noms.set(id, n); } return n; }
   initClavier() {
     if (typeof window === "undefined") return;
@@ -106,7 +121,7 @@ export class Memory implements Jeu {
   /** Indice doux : montre une paire dont le joueur a déjà vu les deux cartes. */
   donnerIndice(texte: string) {
     const vues = this.cartes.map((ca, i) => i).filter((i) => this.cartes[i].vue && !this.cartes[i].trouvee && !this.choix.includes(i));
-    for (const i of vues) { const j = vues.find((k) => k !== i && this.cartes[k].id === this.cartes[i].id); if (j != null) { this.indice = [i, j]; this.tIndice = 3.2; this.c.fx.texte(texte, this.L / 2, this.oy - 22, "#BFF3FF", 18); return true; } }
+    for (const i of vues) { const j = vues.find((k) => k !== i && this.cartes[k].id === this.cartes[i].id); if (j != null) { this.indice = [i, j]; this.tIndice = 3.2; this.c.fx.texte(texte, this.L / 2, this.yMsg(), "#BFF3FF", 18); return true; } }
     return false;
   }
   finApercu() {
@@ -122,16 +137,18 @@ export class Memory implements Jeu {
   /** Photo de la partie pour la reprendre après une interruption. */
   instantane() {
     if (this.fini || this.fini2) return null;
-    return { v: 1, ids: this.cartes.map((c) => c.id), tr: this.cartes.map((c) => (c.trouvee ? 1 : 0)), vu: this.cartes.map((c) => (c.vue ? 1 : 0)), coups: this.coups, rates: this.rates, trouvees: this.trouvees, score: this.score, suite: this.suite, temps: this.temps, defiFait: this.defiFait ? 1 : 0, bonusFait: this.bonusFait ? 1 : 0, dorees: [...this.dorees] };
+    return { v: 1, ids: this.cartes.map((c) => c.id), tr: this.cartes.map((c) => (c.trouvee ? 1 : 0)), fb: this.cartes.map((c) => (c.seconde ? 1 : 0)), vu: this.cartes.map((c) => (c.vue ? 1 : 0)), coups: this.coups, rates: this.rates, trouvees: this.trouvees, score: this.score, suite: this.suite, temps: this.temps, defiFait: this.defiFait ? 1 : 0, bonusFait: this.bonusFait ? 1 : 0, dorees: [...this.dorees], mx: [...this.mixtes] };
   }
   restaurer(e: unknown) {
     const o = e as any;
     if (!o || o.v !== 1 || !Array.isArray(o.ids) || !Array.isArray(o.tr) || o.ids.length !== this.cartes.length) return;
-    this.cartes.forEach((ca, i) => { ca.id = String(o.ids[i]); ca.trouvee = !!o.tr[i]; ca.cible = ca.trouvee ? 1 : 0; ca.ouverte = ca.cible; ca.vue = !!(o.vu && o.vu[i]); ca.vol = 1; ca.x = this.pos(i).x; ca.y = this.pos(i).y; });
+    this.cartes.forEach((ca, i) => { ca.id = String(o.ids[i]); ca.seconde = !!(o.fb && o.fb[i]); ca.trouvee = !!o.tr[i]; ca.cible = ca.trouvee ? 1 : 0; ca.ouverte = ca.cible; ca.vue = !!(o.vu && o.vu[i]); ca.vol = 1; ca.x = this.pos(i).x; ca.y = this.pos(i).y; });
     this.choix = []; this.attente = 0; this.coupDoeil = 0; this.apercuDepart = false;
     this.coups = Number(o.coups) || 0; this.rates = Number(o.rates) || 0; this.trouvees = this.cartes.filter((c) => c.trouvee).length / 2;
     this.score = Number(o.score) || 0; this.suite = Number(o.suite) || 0; this.temps = Number(o.temps) || 0; this.defiFait = !!o.defiFait; this.bonusFait = !!o.bonusFait;
     this.idsPartie = [...new Set(this.cartes.map((c) => c.id))]; this.dorees = new Set((o.dorees || []).map(String));
+    this.mixtes = new Set((Array.isArray(o.mx) ? o.mx : []).map(String));
+    for (const ca of this.cartes) ca.img = this.imageDe(ca.id, ca.seconde);
     this.hud();
   }
   montrer(duree: number) { this.coupDoeil = duree; for (const ca of this.cartes) if (!ca.trouvee) ca.cible = 1; }
@@ -144,10 +161,10 @@ export class Memory implements Jeu {
     if (this.pb && this.rates % 3 === 0) this.alize();
   }
   disposer() {
-    const m = marge(this.L, this.H), haut = Math.max(140, this.H * 0.17), W = this.L - m * 2, Hh = this.H - haut - Math.max(70, this.H * 0.09), n = this.cartes.length;
+    const m = marge(this.L, this.H), haut = Math.max(160, this.H * 0.17), W = this.L - m * 2, Hh = this.H - haut - Math.max(78, this.H * 0.09), n = this.cartes.length;
     // colonnes : on garde celles qui donnent les plus grandes cartes pour la forme de l'écran
     let meilleur = { cols: this.cols, w: 0, vide: 99 };
-    for (let cols = Math.min(n, 8); cols >= 2; cols--) {
+    for (let cols = Math.min(n, 12); cols >= 2; cols--) {
       const lignes = Math.ceil(n / cols), w0 = Math.min(W / cols - 10, (Hh / lignes - 10) * 0.8, 150), vide = cols * lignes - n;
       if (w0 > meilleur.w + 0.5 || (Math.abs(w0 - meilleur.w) <= 0.5 && vide < meilleur.vide)) meilleur = { cols, w: w0, vide };
     }
@@ -158,9 +175,16 @@ export class Memory implements Jeu {
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
   etoilesVisees() { const r = this.coups / Math.max(1, this.trouvees); return r <= 1.7 ? 3 : r <= 2.4 ? 2 : 1; }
+  /** Hauteur des messages passagers : sous la pastille d'info de la page (qui descend jusqu'à environ 122 px) et juste au-dessus de la grille. */
+  yMsg() { return Math.max(this.oy - 24, 138); }
   hud() {
-    const defi = this.opts.gagnante ? "Trouve les letchis pour gagner" : this.defiFait ? "Défi réussi : 3 paires d'affilée" : `Défi : 3 paires d'affilée (${Math.min(3, this.suite)}/3)`;
     const etoiles = this.trouvees >= 2 ? ` · ${"★".repeat(this.etoilesVisees())}${"☆".repeat(3 - this.etoilesVisees())}` : "";
+    if (this.opts.hudCourt) {   // téléphone en hauteur : le texte du haut tient sur une ligne, les coups passent dans la pastille
+      const defi = this.opts.gagnante ? "Trouve les letchis !" : this.defiFait ? "Défi réussi" : `Défi : 3 d'affilée (${Math.min(3, this.suite)}/3)`;
+      this.c.hud({ score: this.score, objectif: `${this.trouvees}/${this.paires} paires`, info: `${this.coups ? `${this.coups} coup${this.coups > 1 ? "s" : ""} · ` : ""}${defi}${etoiles}` });
+      return;
+    }
+    const defi = this.opts.gagnante ? "Trouve les letchis pour gagner" : this.defiFait ? "Défi réussi : 3 paires d'affilée" : `Défi : 3 paires d'affilée (${Math.min(3, this.suite)}/3)`;
     this.c.hud({ score: this.score, objectif: `${this.opts.etiquette ? this.opts.etiquette + " · " : ""}${this.trouvees}/${this.paires} paires${this.coups ? ` · ${this.coups} coup${this.coups > 1 ? "s" : ""}` : ""}`, info: defi + etoiles });
   }
   pos(i: number) { return { x: this.ox + (i % this.cols) * (this.w + this.g), y: this.oy + Math.floor(i / this.cols) * (this.h + this.g) }; }
@@ -197,17 +221,17 @@ export class Memory implements Jeu {
       this.apres(() => {
         let gain = this.combo.bon(p.x, p.y, 60, couleurDe(a.id), "trouve");
         if (this.dorees.has(a.id)) {   // paire dorée : trois fois plus de points
-          gain *= 3; this.c.fx.texte("Paire dorée ! ×3", p.x, p.y - 46, "#FFD23F", 24);
+          gain *= 3; this.c.fx.texte("Paire dorée ! ×3", bornes(p.x, 120, this.L - 120), Math.max(p.y - 46, 146), "#FFD23F", 24);
           this.c.kw.son("pepite"); this.c.kw.joue("etoiles", q.x, q.y, { intensite: 1, couleur: "#FFD23F" });
         }
         if (this.suite >= 3) this.c.kw.son("combo");
-        if (vite && !this.opts.gagnante) { gain += 25; this.c.fx.texte("Éclair ! +25", p.x, p.y + this.h * 0.4, "#9FE8FF", 18); }
+        if (vite && !this.opts.gagnante) { gain += 25; this.c.fx.texte("Éclair ! +25", bornes(p.x, 80, this.L - 80), p.y + this.h * 0.4, "#9FE8FF", 18); }
         this.score += gain;
         this.c.kw.joue("etoiles", q.x, q.y, { intensite: 0.65, couleur: "#FFE066" });
         this.poussiereEtoiles(q.x, q.y);
         const nom = this.nomDe(a.id), inf = this.opts.info?.(a.id);
         if (nom && inf) this.fiche = { nom, txt: inf, t: 2.6 };
-        else if (nom) this.c.fx.texte(nom, p.x, p.y + this.h * 0.62, "#fff", 18);
+        else if (nom) this.c.fx.texte(nom, bornes(p.x, 90, this.L - 90), p.y + this.h * 0.62, "#fff", 18);
         if (this.opts.eclair && this.suite >= 3 && this.suite % 3 === 0 && this.trouvees < this.paires) this.montrer(0.9);
         if (this.suite === 3 && !this.defiFait) { this.defiFait = true; this.score += 150; this.c.kw.banniere("Défi réussi ! +150", 0.6); }
         this.hud();
@@ -216,17 +240,17 @@ export class Memory implements Jeu {
           this.c.kw.banniere("Letchis trouvés ! Niveau gagné", 1.2); this.c.kw.son("pepite");
           this.fini = true; this.apres(() => this.finir(), 1300); return;
         }
-        if (this.trouvees === this.paires) { this.fini = true; if (this.paires >= 3 && !this.opts.gagnante) { this.score += 50; this.c.fx.texte("Dernière paire ! +50", this.L / 2, this.oy - 22, "#FFE066", 20); } this.apres(() => this.finir(), 900); }
+        if (this.trouvees === this.paires) { this.fini = true; if (this.paires >= 3 && !this.opts.gagnante) { this.score += 50; this.c.fx.texte("Dernière paire ! +50", this.L / 2, this.yMsg(), "#FFE066", 20); } this.apres(() => this.finir(), 900); }
         else if (!this.bonusFait && this.trouvees >= Math.ceil(this.paires / 2)) this.proposer();
       }, 320);
     } else {
       const vraie = this.cartes.findIndex((o, k) => o.id === a.id && k !== ia);
-      if (this.voisines(vraie, ib)) this.apres(() => this.combo.presque(p.x, p.y, "Juste à côté !"), 300);
+      if (this.voisines(vraie, ib)) this.apres(() => this.combo.presque(bornes(p.x, 80, this.L - 80), p.y, "Juste à côté !"), 300);
       this.rates++; this.ratesSuite++; this.attente = ATTENTE_RATE; a.sec = b.sec = 0.45;
-      if (this.rates === 1 && !this.pb) this.c.fx.texte("Pas grave, ta série continue !", this.L / 2, this.oy - 22, "#fff", 18);   // première erreur pardonnée
+      if (this.rates === 1 && !this.pb) this.c.fx.texte("Pas grave, ta série continue !", this.L / 2, this.yMsg(), "#fff", 18);   // première erreur pardonnée
       else { this.suite = 0; this.combo.n = 0; }
-      if (this.ratesSuite >= (this.pb ? 4 : 3) && this.ratesSuite % 3 === (this.pb ? 1 : 0)) { if (!this.donnerIndice("Tu as déjà vu ces deux-là !")) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.oy - 22, "#fff", 18); }
-      else if (this.ratesSuite === 2) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.oy - 22, "#fff", 18);
+      if (this.ratesSuite >= (this.pb ? 4 : 3) && this.ratesSuite % 3 === (this.pb ? 1 : 0)) { if (!this.donnerIndice("Tu as déjà vu ces deux-là !")) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.yMsg(), "#fff", 18); }
+      else if (this.ratesSuite === 2) this.c.fx.texte(ENCOURAGEMENTS[this.msgI++ % ENCOURAGEMENTS.length], this.L / 2, this.yMsg(), "#fff", 18);
     }
     this.hud();
   }
@@ -252,7 +276,7 @@ export class Memory implements Jeu {
     const [i, j] = melanger(libres, this.c.rnd);
     const t = this.cartes[i]; this.cartes[i] = this.cartes[j]; this.cartes[j] = t;
     this.souffle = 1.2; const p = this.centre(i);
-    this.c.kw.joue("alizePei", 0, p.y, { intensite: 0.7 }); this.c.kw.son("vent"); this.c.fx.texte("L'alizé échange deux cartes", this.L / 2, this.oy - 22, "#fff", 18);
+    this.c.kw.joue("alizePei", 0, p.y, { intensite: 0.7 }); this.c.kw.son("vent"); this.c.fx.texte("L'alizé échange deux cartes", this.L / 2, this.yMsg(), "#fff", 18);
   }
   finir() {
     if (this.fini2) return; this.fini2 = true; this.quitterClavier();
@@ -423,13 +447,13 @@ export class Memory implements Jeu {
       if (face) {
         const gr = ctx.createLinearGradient(0, -this.h / 2, 0, this.h / 2); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(230,200,150,0.35)");
         ctx.fillStyle = gr; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill();
-        sprite(ctx, this.c.img(ca.id), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false);
+        sprite(ctx, this.c.img(ca.img), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false);
         if (this.opts.gagnante && ca.id === this.opts.gagnante) {   // les letchis : halo doré qui respire
           ctx.save(); ctx.globalCompositeOperation = "lighter"; const hl = ctx.createRadialGradient(0, 0, 0, 0, 0, this.w * 0.75); hl.addColorStop(0, `rgba(255,214,80,${0.45 + Math.sin(this.temps * 4) * 0.15})`); hl.addColorStop(1, "rgba(255,214,80,0)");
           ctx.fillStyle = hl; ctx.fillRect(-this.w, -this.h, this.w * 2, this.h * 2); ctx.restore();
         }
         if (this.opts.habillage) { ctx.strokeStyle = "#C99A4E"; ctx.lineWidth = 2; arrondi(ctx, -this.w / 2 + 4, -this.h / 2 + 4, this.w - 8, this.h - 8, 9); ctx.stroke(); }
-        const nom = this.w >= 64 ? this.nom(ca.id) : "";   // nom de l'objet sur la carte retournée
+        const nom = this.w >= 64 ? this.nomCarte(ca) : "";   // nom de l'objet sur la carte retournée
         if (nom) {
           const fs = Math.max(10, Math.min(14, this.w * 0.13)); ctx.font = `800 ${fs}px Nunito, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = "rgba(58,36,16,0.82)"; arrondi(ctx, -this.w / 2 + 6, this.h / 2 - fs - 13, this.w - 12, fs + 7, 8); ctx.fill();
@@ -456,7 +480,7 @@ export class Memory implements Jeu {
           ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 3 + Math.sin(this.temps * 4) * 1.2; arrondi(ctx, -this.w / 2 + 2, -this.h / 2 + 2, this.w - 4, this.h - 4, 10); ctx.stroke();
           ctx.fillStyle = "#FFD23F"; etoile(ctx, this.w * 0.24, -this.h * 0.3, this.w * 0.13, this.temps);
         }
-        if (vue > 0.05) { ctx.globalAlpha = e * Math.min(0.8, vue * 1.4); ctx.fillStyle = "#FFF8EA"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill(); sprite(ctx, this.c.img(ca.id), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false); ctx.globalAlpha = e; }
+        if (vue > 0.05) { ctx.globalAlpha = e * Math.min(0.8, vue * 1.4); ctx.fillStyle = "#FFF8EA"; arrondi(ctx, -this.w / 2, -this.h / 2, this.w, this.h, rr); ctx.fill(); sprite(ctx, this.c.img(ca.img), 0, -this.h * 0.04, this.w * 0.82, 0, 1, false); ctx.globalAlpha = e; }
       }
       if (!ca.trouvee && this.choix.includes(i)) { ctx.strokeStyle = "#FFE066"; ctx.lineWidth = 3 + Math.sin(this.temps * 8) * 1.2; arrondi(ctx, -this.w / 2 - 3, -this.h / 2 - 3, this.w + 6, this.h + 6, rr + 2); ctx.stroke(); }   // carte en attente de sa jumelle
       if (this.indice.includes(i)) { const pl = 0.55 + 0.45 * Math.sin(this.temps * 7); ctx.strokeStyle = `rgba(150,230,255,${0.5 + pl * 0.5})`; ctx.lineWidth = 3 + pl * 2.5; arrondi(ctx, -this.w / 2 - 4, -this.h / 2 - 4, this.w + 8, this.h + 8, rr + 3); ctx.stroke(); }   // indice doux
@@ -474,11 +498,11 @@ export class Memory implements Jeu {
     }
     ctx.save(); ctx.fillStyle = "#FFE9A0"; for (const e of this.etincelles) { ctx.globalAlpha = Math.min(1, e.t) * 0.8; etoile(ctx, e.x, e.y, 3 + (e.ph % 2), e.ph + e.t * 2); } ctx.restore();   // étincelles d'une série
     if (this.souffle > 0) traitsAlize(ctx, this.L, this.H, this.temps * 3, this.souffle, this.oy / this.H, 0.9);
-    if (this.coupDoeil > 0) texteContour(ctx, this.apercuDepart ? `Regarde bien… ${Math.ceil(this.coupDoeil)}${this.temps > 0.9 ? " · touche pour passer" : ""}` : "Regarde bien…", this.L / 2, this.oy - 24, this.apercuDepart ? 18 : 20, "#FFE066");   // compte à rebours du coup d'œil
+    if (this.coupDoeil > 0) texteContour(ctx, this.apercuDepart ? `Regarde bien… ${Math.ceil(this.coupDoeil)}${this.temps > 0.9 ? " · touche pour passer" : ""}` : "Regarde bien…", this.L / 2, this.yMsg(), this.apercuDepart ? 18 : 20, "#FFE066");   // compte à rebours du coup d'œil
     this.combo.dessiner(ctx, this.L / 2, Math.max(96, this.H * 0.118));
     if (this.combo.n >= 4) { const fy = Math.max(96, this.H * 0.118); ctx.save(); ctx.translate(this.L / 2 + 82, fy + 2); ctx.scale(1 + Math.sin(this.temps * 9) * 0.1, 1 + Math.sin(this.temps * 9) * 0.1); ctx.font = "24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🔥", 0, 0); ctx.restore(); }   // flamme près de la série
     this.dessinerFiche(ctx);
-    this.guide.dessiner(ctx, this.L, this.H, this.temps, this.H - Math.max(84, this.H * 0.11));
+    this.guide.dessiner(ctx, this.L, this.H, this.temps, this.H - 8, true);   // bulle collée en bas : elle ne recouvre jamais la grille
     this.bonus.dessiner(ctx, this.L, this.H);
   }
 }
@@ -487,13 +511,116 @@ export const MODES_MEMORY = {
   trankil: ["Regarde les cartes au début, puis retourne-les deux par deux.", "Deux cartes pareilles restent visibles.", "Pas de chrono : prends ton temps."],
   probleme: ["C'est la veillée : chaque carte ouverte allume sa lampe.", "Les lucioles laissent voir un instant les cartes qu'elles survolent.", "Tous les trois ratés, l'alizé échange deux cartes sous tes yeux."],
 };
+// ---------------------------------------------------------------------------
+// Memory péi : « Le marché péi ». 20 niveaux rangés en 5 étals. Chaque étal apporte de nouveaux produits péi (avec leur nom créole),
+// et deux sortes de paires nouvelles : un fruit entier et le même fruit coupé, ou un fruit et son jus (goyave, ananas).
+// ---------------------------------------------------------------------------
+const LETCHI = "letchi-or";
+/** Aux niveaux 5, 10, 15 et 20, une paire de letchis dorés est cachée : la trouver gagne le niveau (comme dans Memory lontan). */
+const avecLetchi = (n: number) => n % 5 === 0;
+/** Visuels refaits en haute définition (nov.-déc. 2026) : ils remplacent les anciens dans ce jeu seulement. */
+const NEUFS: Record<string, string> = {
+  "mp:grenadine": "/jeux/memory-pei/passion.webp", "mp:papaye": "/jeux/memory-pei/papaye.webp", "mp:goyave": "/jeux/memory-pei/goyave.webp",
+  "mp:goyave-coupe": "/jeux/memory-pei/goyave-coupe.webp", "mp:banane": "/jeux/memory-pei/banane.webp", "mp:banane-coupe": "/jeux/memory-pei/banane-pelee.webp",
+  "mp:ananas-coupe": "/jeux/memory-pei/ananas-tranche.webp", "mp:mangue": "/jeux/memory-pei/mangue.webp",
+  "mp:goutte-rose": "/jeux/memory-pei/goutte-rose.webp", "mp:goutte-doree": "/jeux/memory-pei/goutte-doree.webp",
+};
+/** Fruits dont le jus forme une paire avec le fruit : la goutte a la couleur de la chair. */
+const JUS: Record<string, { image: string; nom: string }> = {
+  goyave: { image: "mp:goutte-rose", nom: "Jus de goyave" },
+  ananas: { image: "mp:goutte-doree", nom: "Jus d'ananas" },
+};
+const entier = (id: string) => (NEUFS["mp:" + id] ? "mp:" + id : id);
+const coupe = (id: string) => (NEUFS["mp:" + id + "-coupe"] ? "mp:" + id + "-coupe" : id + "-coupe");
+const nomDe = (id: string) => (id === LETCHI ? "Le letchi doré" : produit(id)?.nom);
+const CAT: Record<string, string> = { fruit: "Fruit péi", legume: "Légume péi", epice: "Épice péi" };
+/** Petite phrase sous le nom quand une paire est trouvée : le nom créole, quand il change du français. */
+const fiche = (id: string) => {
+  if (id === LETCHI) return "Paire trouvée : niveau gagné !";
+  const p = produit(id); if (!p) return undefined;
+  return p.kreol && p.kreol.toLowerCase() !== p.nom.toLowerCase() ? `En créole : ${p.kreol}` : CAT[p.categorie];
+};
+
+type Etal = { nom: string; court: string; emoji: string; debut: number; fin: number; ids: string[] };
+const ETALS: Etal[] = [
+  { nom: "L'étal du jardin", court: "Jardin", emoji: "🍌", debut: 1, fin: 4, ids: ["banane", "mangue", "ananas", "papaye", "goyave", "grenadine"] },
+  { nom: "L'étal des petits fruits", court: "Petits fruits", emoji: "🍊", debut: 5, fin: 8, ids: ["goyavier", "mandarine", "citron", "longani", "bibasse", "carambole", "letchi"] },
+  { nom: "Le coin des légumes", court: "Légumes", emoji: "🥬", debut: 9, fin: 12, ids: ["chouchou", "bringelle", "piment", "tijacque", "friyapin", "vanille", "combava"] },
+  { nom: "Les fruits rares", court: "Fruits rares", emoji: "🐉", debut: 13, fin: 16, ids: ["pitaya", "jamalac", "sapotille", "atte", "canistel", "figue-barbarie", "tamarin", "avocat", "coco", "pasteque"] },
+  { nom: "Tout le marché", court: "Marché", emoji: "🧺", debut: 17, fin: 20, ids: [] },
+];
+const etalDe = (n: number) => ETALS.find((e) => n >= e.debut && n <= e.fin) || ETALS[ETALS.length - 1];
+const TOUS = PRODUITS.map((p) => p.id);
+/** Produits connus au niveau n : ceux de l'étal et ceux des étals d'avant. */
+const poolDe = (n: number) => {
+  const e = etalDe(n);
+  if (!e.ids.length) return TOUS;
+  const ids = ETALS.filter((q) => q.debut <= e.debut).flatMap((q) => q.ids);
+  return TOUS.filter((id) => ids.includes(id));
+};
+/** Nombre de paires par niveau : une montée douce, et un petit répit au début de chaque étal. */
+const PAIRES = [3, 4, 4, 5, 4, 5, 6, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 12];
+const pairesDe = (n: number, probleme: boolean) => Math.min(12, PAIRES[Math.min(n, PAIRES.length) - 1] + (probleme ? 1 : 0));
+/** Paires mixtes (fruit et fruit coupé) : aucune avant le niveau 3, puis de plus en plus ; au dernier étal, toutes. */
+const mixtesDe = (n: number, paires: number) => (n < 3 ? 0 : n < 5 ? 1 : n < 9 ? 2 : n < 13 ? 3 : n < 17 ? 4 : paires);
+
+/** Phrases de la bulle d'aide : courtes, pour tenir sur une ligne et ne rien recouvrir. */
+const INTROS: Record<number, string> = {
+  1: "Retrouve les paires de fruits.",
+  3: "Nouveau : un fruit et sa coupe font une paire.",
+  4: "Nouveau : la paire dorée vaut 3 fois plus !",
+  9: "Nouveau : un jus peut former une paire !",
+  12: "Nouveau : 3 paires d'affilée, coup d'œil !",
+  13: "Fruits rares : pitaya, jamalac, atte…",
+  16: "Nouveau : deux paires dorées !",
+  17: "Chaque fruit a son jumeau coupé.",
+};
+
 const def: DefJeu = {
-  id: "memory-pei", titre: "Memory péi", accroche: "Retrouve les paires de fruits et légumes, de jour ou à la veillée.",
-  regles: [], niveaux: 20, theme: THEMES.case, visuels: "photos",
-  modes: MODES_MEMORY, decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits", iakwfx: true,
+  id: "memory-pei", titre: "Memory péi", accroche: "Fais ton marché péi : fruits entiers, coupés ou en jus, à retrouver par paires.",
+  regles: ["Retourne deux cartes à la fois.", "Si elles vont ensemble, la paire reste visible : deux fruits pareils, ou un fruit et sa coupe.", "Moins tu fais de coups, plus tu gagnes d'étoiles."],
+  niveaux: 20, theme: THEMES.case,
+  modes: {
+    trankil: [...MODES_MEMORY.trankil.slice(0, 2), "Chaque étal du marché apporte de nouveaux fruits et une nouveauté."],
+    probleme: [...MODES_MEMORY.probleme],
+  },
+  groupes: ETALS.map((e) => ({ nom: e.nom, emoji: e.emoji, debut: e.debut, fin: e.fin })),
+  images: { ...NEUFS, [LETCHI]: "/jeux/fruits/letchi-or.webp" },
+  decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits", iakwfx: true,
   // Une paire trouvée fait jaillir des étoiles (plus de jus qui éclabousse : on ne coupe pas de fruit ici)
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   nuit: (mode) => (mode === "probleme" ? 0.72 : 0),
-  creer: (c, n) => new Memory(c, n),
+  creer: (c, n) => {
+    const etal = etalDe(n), lt = avecLetchi(n), pool = lt ? [...poolDe(n), LETCHI] : poolDe(n), paires = pairesDe(n, c.mode === "probleme");
+    // À partir du niveau 9, un fruit à jus (goyave ou ananas) est toujours dans la partie, avec sa paire fruit et jus
+    const jusId = n >= 9 && !lt ? ["goyave", "ananas"][n % 2] : "";
+    // Un produit propre à l'étal est toujours dans la partie : on voit tout de suite ce que l'étal apporte
+    const nouveau = !lt && etal.ids.length ? etal.ids[(n - etal.debut) % etal.ids.length] : "";
+    const opts: OptsMemory = {
+      paires,
+      imposes: lt ? [LETCHI] : [...(nouveau ? [nouveau] : []), ...(jusId ? [jusId] : [])],
+      gagnante: lt ? LETCHI : undefined,
+      etiquette: etal.court, hudCourt: true,
+      intro: lt ? "Niveau spécial : trouve les letchis dorés !" : INTROS[n],
+      mixtes: lt ? mixtesDe(n, paires - 1) : mixtesDe(n, paires),
+      visuel: (id, seconde, mixte) => {
+        if (id === LETCHI || !seconde || !mixte) return id === LETCHI ? LETCHI : entier(id);
+        return id === jusId && JUS[id] ? JUS[id].image : coupe(id);
+      },
+      etiq: (id, img) => (img === "mp:goutte-rose" || img === "mp:goutte-doree" ? JUS[id]?.nom : undefined),
+      dorees: n >= 16 ? 2 : n >= 4 ? 1 : 0,
+      eclair: n >= 12,
+      info: fiche,
+      fin: (ids) => {
+        const vus = ids.filter((id) => id !== LETCHI);
+        const creoles = vus.map((id) => produit(id)).filter((p) => p && p.kreol && p.kreol.toLowerCase() !== p.nom.toLowerCase()).slice(0, 3);
+        return {
+          lignes: lt ? ["Paire de letchis trouvée : niveau gagné !"] : n === etal.fin ? [n === 20 ? "🧺 Tout le marché est dans ton panier !" : `${etal.emoji} ${etal.nom} : étal complet !`] : undefined,
+          savoir: creoles.length ? { titre: "Au marché péi", texte: creoles.map((p) => `${p!.nom} : ${p!.kreol}.`).join(" ") } : undefined,
+        };
+      },
+    };
+    return new Memory(c, n, pool, nomDe, 12, opts);
+  },
 };
 export default def;
