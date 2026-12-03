@@ -27,7 +27,7 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "zoizodoku", titre: "Zoizodoku", accroche: "Le sudoku des oiseaux endémiques.", emoji: "🐦", image: "/jeux-3d/zoizodoku/vignette.webp", fond: "linear-gradient(135deg,#b6d98a,#2e5a2a)" },
   { id: "mot-pei", titre: "Le mot péi du jour", accroche: "Un mot créole à trouver chaque jour.", emoji: "🔠", fond: "linear-gradient(135deg,#ffb36a,#c0392b)" },
   { id: "kosa-in-shoz", titre: "Kosa in shoz ? 3D", accroche: "Devinettes rapides : touche le bon objet péi.", emoji: "🍍", fond: "linear-gradient(135deg,#e6cf9e,#b8862e)" },
-  { id: "tang-i-kour", titre: "Tang i kour", accroche: "Le tangue court entre les champs de cannes.", emoji: "🦔", fond: "linear-gradient(135deg,#9fd8f5,#3f8a35)" },
+  { id: "tang-i-kour", titre: "Tang i kour", image: "/jeux-3d/tang-i-kour/vignette.webp", accroche: "Le tangue court entre les champs de cannes : vies, branches, aimant, averse et nuit.", emoji: "🦔", fond: "linear-gradient(135deg,#9fd8f5,#3f8a35)" },
   { id: "apres-cyclone", titre: "Après le cyclone", accroche: "Ramasse, recloue, nettoie : le soleil revient.", emoji: "🌈", fond: "linear-gradient(135deg,#8d99a3,#ffc928)" },
 ];
 
