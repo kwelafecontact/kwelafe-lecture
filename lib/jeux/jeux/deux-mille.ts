@@ -5,6 +5,11 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteCon
 import { CHAINE } from "./fusion-pei";
 import { Combo, Choix, Pouvoir, Guide, CielPei, plateau, bouton, dansBtn, marge, type Btn } from "../commun/outils-pei";
 
+/** Meilleur score gardé sur l'appareil, un par mode. */
+const cleRecord = (pb: boolean) => `deux_mille_record_${pb ? "probleme" : "trankil"}`;
+const lireRecord = (pb: boolean) => { try { return Math.max(0, Number(localStorage.getItem(cleRecord(pb))) || 0); } catch { return 0; } };
+const ecrireRecord = (pb: boolean, v: number) => { try { localStorage.setItem(cleRecord(pb), String(v)); } catch { /* stockage indisponible */ } };
+
 type Tuile = { k: number; c: number; r: number; x: number; y: number; s: number; id: number; or: number };
 type Photo = { score: number; tuiles: { k: number; c: number; r: number }[] };
 const FONDS = ["#fff4dc", "#ffe0e0", "#fff2b0", "#ffd9a8", "#e6f5c8", "#ffc8c8", "#ffe39a", "#ffd0a0", "#fff0a0", "#d8f0c0", "#e8d8ff"];
@@ -19,15 +24,29 @@ class DeuxMille implements Jeu {
   avant: Photo | null = null;
   combo: Combo; choix: Choix; van: Pouvoir; guide: Guide; ciel: CielPei; choixFait = false; vanSaut = 0;
   btnRetour: Btn = { x: 0, y: 0, w: 0, h: 0 };
+  // letchi précieux (KwFX) : rare, il flotte au-dessus du plateau quelques secondes ; on le touche pour le briser, 3 au plus par partie
+  lt: { x: number; t: number; vie: number } | null = null; ltDans = 45; ltPris = 0;
+  ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
+  record = 0; recordBattu = false; touche = (e: KeyboardEvent) => this.clavier(e);
   constructor(private c: Contexte) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.combo = new Combo(c, 8); this.choix = new Choix(c); this.van = new Pouvoir(c, "🌾", "Van"); this.guide = new Guide(true); this.ciel = new CielPei(c);
+    this.record = lireRecord(this.pb);
     this.disposer(); this.ajouter(); this.ajouter(); this.hud();
+    if (typeof window !== "undefined") window.addEventListener("keydown", this.touche);
     this.guide.dire("glisse", "Glisse le doigt : tous les fruits partent dans ce sens. Deux pareils fusionnent.");
   }
   hud() {
     const but = this.pb ? `Marée dans ${this.maree}` : "But : une papaye";
-    this.c.hud({ score: this.score, info: `${but} · plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]}` });
+    this.c.hud({ score: this.score, info: `${but} · plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]}${this.record ? ` · record : ${this.record}` : ""}` });
+  }
+  detruire() { if (typeof window !== "undefined") window.removeEventListener("keydown", this.touche); }
+  /** Flèches du clavier (ordinateur) : même effet que glisser le doigt. */
+  clavier(e: KeyboardEvent) {
+    const sens: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = sens[e.key];
+    if (!d || this.fini || this.choix.ouvert) return;
+    e.preventDefault(); this.jouer(d[0], d[1]);
   }
   disposer() {
     const m = marge(this.L, this.H), g = grille(this.L, this.H, this.N);
@@ -47,17 +66,20 @@ class DeuxMille implements Jeu {
     if (or) { const p = this.centre({ c, r }); this.c.kw.joue("poussiereOr", p.x, p.y, { intensite: 0.5 }); }
   }
   photo(): Photo { return { score: this.score, tuiles: this.tuiles.filter((t) => t.k >= 0).map((t) => ({ k: t.k, c: t.c, r: t.r })) }; }
-  instantane() { return this.fini ? null : { v: 2, ...this.photo(), maree: this.maree, coups: this.coups }; }
+  instantane() { return this.fini ? null : { v: 2, ...this.photo(), maree: this.maree, coups: this.coups, ltPris: this.ltPris, ltPartie: this.ltPartie }; }
   restaurer(e: unknown) {
-    const d = e as Photo & { v?: number; maree?: number; coups?: number };
+    const d = e as Photo & { v?: number; maree?: number; coups?: number; ltPris?: number; ltPartie?: string };
     if (!d || !Array.isArray(d.tuiles)) return;
     this.score = d.score || 0; this.maree = d.maree || MAREE; this.coups = d.coups || 0;
+    if (typeof d.ltPris === "number") this.ltPris = Math.min(3, d.ltPris);
+    if (typeof d.ltPartie === "string") this.ltPartie = d.ltPartie;
     this.tuiles = d.tuiles.map((t) => ({ k: t.k, c: t.c, r: t.r, x: t.c, y: t.r, s: 1, id: this.ids++, or: 0 }));
     this.meilleur = Math.max(0, ...this.tuiles.map((t) => t.k)); this.hud();
   }
   down(x: number, y: number) {
     if (this.fini || this.choix.down(x, y, this.L, this.H)) return;
     if (this.van.down(x, y, this.L, this.H)) { this.vanner(); return; }
+    if (this.lt && Math.hypot(x - this.lt.x, y - this.ltY()) < 48) { this.casserLetchi(); return; }
     if (!this.pb && this.avant && dansBtn(x, y, this.btnRetour)) { this.restaurer(this.avant); this.avant = null; this.c.kw.ev("clic", x, y); return; }
     this.depart = { x, y };
   }
@@ -65,14 +87,30 @@ class DeuxMille implements Jeu {
     if (!this.depart || this.fini) return;
     const dx = x - this.depart.x, dy = y - this.depart.y; this.depart = null;
     if (Math.hypot(dx, dy) < 22) return;
+    if (Math.abs(dx) > Math.abs(dy)) this.jouer(Math.sign(dx), 0); else this.jouer(0, Math.sign(dy));
+  }
+  /** Un coup : tout glisse dans le sens choisi (doigt ou clavier). */
+  jouer(dc: number, dr: number) {
     const p = this.photo();
-    const bouge = Math.abs(dx) > Math.abs(dy) ? this.glisser(Math.sign(dx), 0) : this.glisser(0, Math.sign(dy));
+    const bouge = this.glisser(dc, dr);
     if (!bouge) return;
     this.avant = p; this.coups++; this.guide.fait(); this.ajouter();
     for (const t of this.tuiles) if (t.or > 0 && --t.or === 0) { const q = this.centre(t); this.c.fx.texte("Le doré s'éteint", q.x, q.y, "#fff", 14); }
     if (this.doublePoints > 0) this.doublePoints--;
     if (this.pb && --this.maree <= 0) this.monterMaree();
     this.hud(); this.verifier();
+  }
+  ltY() { return Math.max(64, this.oy - 74) + Math.sin((this.lt?.t ?? 0) * 2.4) * 7; }
+  /** Le letchi précieux est touché : il se brise et ses éclats s'envolent vers le total de letchis. */
+  casserLetchi() {
+    const l = this.lt; if (!l) return;
+    const x = l.x, y = this.ltY(); this.lt = null; this.ltPris++;
+    this.c.kw.ev("letchi", x, y, { n: 1 });
+    this.c.kw.joue("poussiereOr", x, y, { intensite: 1 }); this.c.kw.eclat(x, y, "#FF7AA8", 140, 520);
+    this.c.kw.banniere("Letchi précieux !", 1);
+    this.c.fx.gerbe(x, y, "#ff8ab4", 26, 300, 1); this.c.fx.etoiles(x, y, 18); this.c.fx.secouer(0.2);
+    this.c.fx.texte("+40", x, y - 44, "#ffe0ec", 26);
+    this.c.sons.piece(); this.score += 40; this.hud();
   }
   /** La marée est pleine : tout est poussé vers le haut, sans nouveau fruit. */
   monterMaree() {
@@ -141,12 +179,21 @@ class DeuxMille implements Jeu {
     this.finir(this.meilleur >= 6);
   }
   finir(gagne: boolean) {
-    this.fini = true;
+    this.fini = true; this.lt = null;
+    if (this.score > this.record) { this.recordBattu = this.record > 0; ecrireRecord(this.pb, this.score); }
     const e = this.pb ? (this.meilleur >= 8 ? 3 : this.meilleur >= 7 ? 2 : this.meilleur >= 6 ? 1 : 0) : this.coups <= 220 ? 3 : this.coups <= 320 ? 2 : 1;
-    setTimeout(() => this.c.fin({ gagne, score: this.score, etoiles: gagne ? e : 0, lignes: [`Plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]} · ${this.coups} coups`] }), 600);
+    setTimeout(() => this.c.fin({ gagne, score: this.score, etoiles: gagne ? e : 0, lignes: [`Plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]} · ${this.coups} coups`, ...(this.recordBattu ? ["🏆 Nouveau record !"] : []), ...(this.ltPris ? [`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux brisé${this.ltPris > 1 ? "s" : ""}`] : [])], extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) } }), 600);
   }
   maj(dt: number) {
     this.choix.maj(dt); if (this.choix.ouvert) return;
+    if (this.lt) {
+      this.lt.t += dt; this.lt.vie -= dt;
+      if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
+      if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; this.ltDans = 70 + this.c.rnd() * 40; }
+    } else if (!this.fini && this.coups >= 12 && this.ltPris < 3 && (this.ltDans -= dt) <= 0) {
+      this.lt = { x: this.ox + this.cell * this.N * (0.2 + this.c.rnd() * 0.6), t: 0, vie: 9 };
+      this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
+    }
     this.temps += dt; if (!this.fini) this.ciel.maj(dt); this.combo.maj(dt); this.van.maj(dt); this.vague = Math.max(0, this.vague - dt * 1.2); this.vanSaut = Math.max(0, this.vanSaut - dt * 2);
     for (const t of this.tuiles) { const v = Math.min(1, dt * 16); t.x += (t.c - t.x) * v; t.y += (t.r - t.y) * v; t.s += ((t.k < 0 ? 0 : 1) - t.s) * Math.min(1, dt * 10); }
     this.tuiles = this.tuiles.filter((t) => t.k >= 0 || (Math.abs(t.x - t.c) + Math.abs(t.y - t.r) > 0.05 && t.s > 0.05));
@@ -170,6 +217,15 @@ class DeuxMille implements Jeu {
       if (t.or > 0) { ctx.strokeStyle = `rgba(255,196,0,${0.6 + Math.sin(this.temps * 6) * 0.4})`; ctx.lineWidth = 5; arrondi(ctx, x - s / 2, y - s / 2, s, s, 12); ctx.stroke(); texteContour(ctx, String(t.or), x + s * 0.34, y - s * 0.34, 15, "#FFD23F"); }
       sprite(ctx, this.c.img(CHAINE[k]), x, y - s * 0.04, s * 0.78, 0, 1, false);
     }
+    if (this.lt && !this.fini) {
+      const x = this.lt.x, y = this.ltY(), clig = this.lt.vie < 2.5 ? 0.55 + 0.45 * Math.sin(this.lt.t * 16) : 1;
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = clig;
+      const hg = ctx.createRadialGradient(x, y, 4, x, y, 58 + Math.sin(this.lt.t * 7) * 7); hg.addColorStop(0, "rgba(255,130,175,0.65)"); hg.addColorStop(1, "rgba(255,60,120,0)");
+      ctx.fillStyle = hg; ctx.fillRect(x - 70, y - 70, 140, 140);
+      for (let i = 0; i < 4; i++) { const a = this.lt.t * 2.2 + i * 1.57; ctx.fillStyle = "#fff0f6"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 36, y + Math.sin(a) * 30, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = clig; sprite(ctx, this.c.img("precieux"), x, y, 62, Math.sin(this.lt.t * 3) * 0.2); ctx.restore();
+    }
     this.combo.dessiner(ctx, this.L / 2, oy - 34);
     if (this.doublePoints > 0) texteContour(ctx, `Points ×2 : ${this.doublePoints} coups`, this.L / 2, oy + T + 26, 15, "#FFE066");
     if (!this.pb) bouton(ctx, this.btnRetour, "↩ Retour", "#7A4A2A", 0, !!this.avant);
@@ -192,9 +248,10 @@ const def: DefJeu = {
   regles: [], niveaux: 0, theme: THEMES.coucher, visuels: "photos",
   modes: {
     trankil: ["Glisse le doigt : tous les fruits partent dans ce sens.", "Deux fruits pareils fusionnent. But : faire pousser une papaye.", "Bouton Retour pour annuler un coup. Si tu es coincé, le van t'aide."],
-    probleme: ["Tous les 8 coups, la marée pousse tout vers le haut : prépare-toi.", "Fusionne un fruit doré avant la fin de son compteur : points ×3.", "Charge le van avec tes fusions : il emporte les deux plus petits fruits."],
+    probleme: ["Tous les 8 coups, la marée pousse tout vers le haut : prépare-toi.", "Fusionne un fruit doré avant la fin de son compteur : points ×3.", "Charge le van avec tes fusions : il emporte les deux plus petits fruits.", "Un letchi précieux flotte parfois au-dessus du plateau : touche-le avant qu'il disparaisse."],
   },
   decor: { lieu: "bazar", heure: "jour", zone: (L, H) => { const g = grille(L, H); return { x: g.ox - 10, y: g.oy - 10, w: g.cell * 4 + 20, h: g.cell * 4 + 20 }; } }, themeFx: "fruits",
+  images: { precieux: "/visuels/letchi-precieux.webp" },
   creer: (c) => new DeuxMille(c),
 };
 export default def;
