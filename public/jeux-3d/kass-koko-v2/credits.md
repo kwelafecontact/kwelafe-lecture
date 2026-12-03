@@ -17,3 +17,5 @@ Aucune voix, aucun son synthétisé par le code, aucun personnage ou logo tiers.
 | Letchi précieux (module commun letchi-precieux.js) | Code Kwélafé Production, rendu 3D calculé par le code | Propriété Kwélafé |
 | sons/ diamant, aspire, absorbe, tink | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
 | Défi du jour | Code Kwélafé Production (aucune ressource externe) | Propriété Kwélafé |
+| sons/ impact, presque, victoire | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
+| Lot 2 KwFX : éclats aux couleurs du coco, rayons, feux d'artifice, confettis, onomatopées, transitions de niveau | Moteur KwFX et particules GPU du jeu (aucun Canvas 2D ajouté) | Propriété Kwélafé |

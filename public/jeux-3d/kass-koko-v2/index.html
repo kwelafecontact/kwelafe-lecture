@@ -87,6 +87,7 @@
   .bandeau { position:fixed; left:50%; top:max(176px, calc(env(safe-area-inset-top) + 160px)); transform:translateX(-50%); font-family:"Bangers", sans-serif; letter-spacing:.06em; font-size:clamp(22px, 5vw, 32px);
     padding:6px 20px; border-radius:14px; background:rgba(0,30,60,.55); color:#9ff0ff; text-shadow:0 2px 0 #003a5a; pointer-events:none; opacity:0; transition:opacity .3s; text-align:center; max-width:88vw; box-sizing:border-box; }
   .bandeau.on { opacity:1; }
+  @media (max-width:600px) and (orientation:portrait) { .bandeau { top:max(300px, calc(env(safe-area-inset-top) + 284px)); max-width:92vw; text-align:center; } }
 
 
   #trace, #eclab { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -331,6 +332,14 @@ function systeme(max, additif) {
 }
 const gouttes = systeme(PETIT ? 2500 : 4000, false), eclats = systeme(PETIT ? 2500 : 4000, true);
 const hsl = (h, s, l) => { const c = new THREE.Color().setHSL(h, s, l); return [c.r, c.g, c.b]; };
+// KwFX+ : couleurs vraies de chaque coco, et mise en scène faite avec les particules GPU du jeu (aucun Canvas 2D)
+const COUL = { vert: [0.5, 0.9, 0.35], sec: [0.8, 0.55, 0.3], jaune: [1, 0.85, 0.2], orange: [1, 0.55, 0.15], gros: [0.55, 0.95, 0.45], dore: [1, 0.85, 0.3], pourri: [0.45, 0.4, 0.15] };
+function anneauEclats(p, col, n = 40, v = 5, vie = 0.6, t = 30) { const rot = Math.random() * 6.28; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; eclats.ajoute(p.x, p.y, (p.z || 0) + 0.9, Math.cos(a) * v, Math.sin(a) * v, col, vie, t, 0); } }
+function rayonsEclats(p, col, n = 14, v = 9) { const rot = Math.random() * 6.28; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; for (let k = 0; k < 5; k++) eclats.ajoute(p.x, p.y, (p.z || 0) + 0.95, Math.cos(a) * v * (0.5 + k * 0.18), Math.sin(a) * v * (0.5 + k * 0.18), col, 0.35 + k * 0.03, 20 - k * 2, 0); } }
+function feuArtifice(x, y, pal) { const col = pal || [[1, 0.35, 0.2], [1, 0.8, 0.2], [0.3, 0.9, 1], [1, 0.4, 0.8]][Math.floor(Math.random() * 4)]; for (let i = 0; i < (PETIT ? 50 : 80); i++) { const a = Math.random() * 6.28, v = rnd(2, 7); eclats.ajoute(x, y, 1.2, Math.cos(a) * v, Math.sin(a) * v, col, rnd(0.8, 1.4), rnd(18, 34), 3.5); } anneauEclats({ x, y, z: 0.3 }, col, 28, 3.2, 0.5, 26); }
+function feux(n, fois = 0) { for (let i = 0; i < n; i++) setTimeout(() => { if (etat === 'jeu' || etat === 'fin') feuArtifice(rnd(-viewW * 0.3, viewW * 0.3), rnd(viewH * 0.05, viewH * 0.3)); }, i * 260 + fois); }
+const onomato = (texte, s, k = 0.7) => { if (fx) try { fx.joue('onomatopee', { texte, x: s.x, y: Math.max(120, s.y - 70), intensite: k }); } catch (e) {} };
+const confettis = (k = 1) => { if (fx) try { fx.joue('confettis', { intensite: k }); } catch (e) {} };
 
 // ---------------------------------------------------------------- éclaboussures sur l'écran (gouttes qui glissent sur la vitre)
 const tachesEcran = [];
@@ -435,8 +444,8 @@ function musique(n) {
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveau - 1) * 0.025), actx.currentTime, 0.5); }
 function chargerSons() {
   if (sonsDemandes || !actx) return; sonsDemandes = true;
-  for (const n of ['vert-1', 'vert-2', 'sec-1', 'sec-2', 'gros-1', 'gros-2', 'pourri-1', 'pourri-2', 'swish-1', 'swish-2', 'dore', 'sable-1', 'sable-2', 'plage', 'musique-calme', 'musique-intense', 'combo', 'bonus', 'niveau', 'grand', 'vent', 'tonnerre', 'diamant', 'aspire', 'absorbe', 'tink'])
-    fetch('./sons/' + n + '.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
+  for (const n of ['vert-1', 'vert-2', 'sec-1', 'sec-2', 'gros-1', 'gros-2', 'pourri-1', 'pourri-2', 'swish-1', 'swish-2', 'dore', 'sable-1', 'sable-2', 'plage', 'musique-calme', 'musique-intense', 'combo', 'bonus', 'niveau', 'grand', 'vent', 'tonnerre', 'diamant', 'aspire', 'absorbe', 'tink', 'impact', 'presque', 'victoire'])
+    fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => {
       sons[n] = d; if (n === musVoulue) musique(n);
       if (n === 'vent') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; ventG = actx.createGain(); ventG.gain.value = 0; s.connect(ventG).connect(fxG); s.start(); sonVent(); }
       if (n === 'plage') { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.28; s.connect(g).connect(fxG); s.start(); } }).catch(() => {});
@@ -447,7 +456,7 @@ const ton = () => {};   // plus aucun son synthétisé
 const deux = n => n + (Math.random() < .5 ? '-1' : '-2');
 const son = {
   // la vitesse de lecture suit la grosseur : petit coco plus aigu, gros coco plus grave
-  coupe: (t, taille) => { const T = TYPES[t], vit = THREE.MathUtils.clamp(1.18 - (taille - 0.78) * 0.55, 0.82, 1.2); if (t === 'dore') { jouer('dore', 1); jouer(deux('vert'), 0.7, 1); return; } jouer(deux(T.son), t === 'gros' ? 1 : 0.9, vit); },
+  coupe: (t, taille, ch = 0) => { const T = TYPES[t], vit = THREE.MathUtils.clamp(1.18 - (taille - 0.78) * 0.55, 0.82, 1.2) * (1 + Math.min(0.3, ch * 0.035)); if (t === 'dore') { jouer('dore', 1); jouer(deux('vert'), 0.7, 1); return; } jouer(deux(T.son), t === 'gros' ? 1 : 0.9, vit); },
   swish: () => jouer(deux('swish'), 0.35, rnd(0.95, 1.15)),
   sable: () => jouer(deux('sable'), 0.8),
   combo: n => jouer('combo', 0.8, Math.min(1.25, 0.9 + n * 0.03)),
@@ -496,6 +505,7 @@ function niveauSuivant() {
   if (fx) try { fx.joue('anneau', { x: W / 2, y: H * 0.45, intensite: 0.6 }); } catch (e) {}
   const mn = meteoPour(niveau), change = mn !== meteoNom; if (change) changerMeteo(mn);
   bandeau('Accalmie… Niveau ' + niveau + (change ? ' · ' + METEO[mn].annonce : ''), 3.2);
+  feux(3); if (fx) try { fx.joue('transition', { type: mn === 'orage' ? 'cyclone' : mn === 'averse' ? 'vague' : 'pailleenqueue' }); } catch (e) {}
 }
 function finDeNiveau() {
   const pid = partie, ok = () => etat === 'jeu' && pid === partie;
@@ -522,7 +532,7 @@ function bandeau(t, d = 1.8) { const e = $('bandeau'); e.textContent = t; e.clas
 function majScore() { const e = $('score'); e.textContent = score; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); $('meilleurHud').textContent = calme() ? '' : 'Record : ' + Math.max(record, score);
   if (calme()) { const et = Math.floor(coupes / 15); if (et > etoilesC) { etoilesC = et; bandeau('★ Une étoile de plus !', 1.6); son.bonus(); majVies(); } } }
 function majVies() { if (calme()) { $('vies').innerHTML = `<div class="temps" style="color:#ffd24a;text-shadow:0 3px 0 #8a5a00">★ ${etoilesC}</div>`; return; } $('vies').innerHTML = [0, 1, 2].map(i => `<span class="${i >= vies ? 'perdue' : ''}">🥥</span>`).join(''); }
-function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); secousse = 0.4; if (vies === 0) finPartie(); }
+function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); secousse = 0.4; if (vies > 0) jouer(vies === 1 ? 'presque' : 'impact', 0.7, 1); if (vies === 1) bandeau('Dernière noix ! Tu gères', 2); if (vies === 0) finPartie(); }
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (k * 100).toFixed(1);
   $('bSabre').style.background = `linear-gradient(to top, rgba(90,200,120,.7) ${pc}%, rgba(0,40,60,.55) ${pc}%)`; $('bSabre').classList.toggle('pret', k >= 1); $('bSabre').classList.toggle('vide', k < 1);
@@ -564,6 +574,7 @@ function finPartie() {
   { const D = defiDuJour(); $('defiFin').textContent = defi.ok ? defiTexte(false) + '. Un nouveau défi arrive demain.' : defiTexte(false) + '. Tu peux continuer dans une autre partie.'; }
   $('savoirTexte').textContent = FICHES[Math.floor(Math.random() * FICHES.length)];
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.mode(calme() ? 'trankil' : 'probleme'); lt.envoyerPartie({ score: et * 60, coupes: et, precieux: Math.min(5, precieuxPartie), multi: Math.min(30, meilleurCombo) }); }
+  if (nouveau || et >= 3) { jouer('victoire', 0.9); setTimeout(() => { confettis(1); feux(4); }, 500); } else if (et >= 1) { son.bonus(); setTimeout(() => confettis(0.5), 500); }
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); }, 900);
 }
 
@@ -593,17 +604,18 @@ function couper(c, dir, auto = false) {
   if (c.boss) {
     if (c.garde > 0) return; c.pv--;
     if (c.pv > 0) { c.garde = 0.3; secousse = 0.35; son.coupe('gros', 1.4); const q = c.obj.position; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, v = rnd(1.5, 5); gouttes.ajoute(q.x, q.y, q.z + 0.7, Math.cos(a) * v, Math.sin(a) * v, [0.55, 0.8, 1], rnd(0.5, 0.9), rnd(24, 44), 4); }
-      score += 5; majScore(); popup('Encore ' + c.pv + ' !', q.clone().add(new THREE.Vector3(0, 1.8, 0)), 'chaine'); c.vy += 1.4; c.obj.scale.multiplyScalar(0.94); c.rayon *= 0.95; return; }
-    score += 100; majScore(); son.bonus(); bandeau('Coco géant brisé ! +100', 2.4);
+      score += 5; majScore(); popup('Encore ' + c.pv + ' !', q.clone().add(new THREE.Vector3(0, 1.8, 0)), 'chaine'); c.vy += 1.4; c.obj.scale.multiplyScalar(0.94); c.rayon *= 0.95;
+      anneauEclats(q, [0.6, 0.85, 1], 44, 6.5, 0.6, 34); rayonsEclats(q, [1, 1, 0.9], 10, 8); jouer('impact', 0.85, 0.9 + (5 - c.pv) * 0.04); onomato(c.pv <= 2 ? 'BOUM !' : 'PAF !', toScreen(q), 0.9); arret = 0.09; return; }
+    score += 100; majScore(); son.bonus(); bandeau('Coco géant brisé ! +100', 2.4); { const q = c.obj.position; jouer('victoire', 0.8); jouer('impact', 1, 0.75); onomato('BOUM !', toScreen(q), 1); confettis(1); feux(4); arret = 0.14; secousse = 0.7; }
     for (let i = 0; i < 120; i++) { const a = Math.random() * 6.28, v = rnd(2, 8); eclats.ajoute(c.obj.position.x, c.obj.position.y, 1, Math.cos(a) * v, Math.sin(a) * v, [1, 0.85, 0.3], rnd(0.8, 1.5), rnd(24, 46), 1.5); }
   }
   c.vivant = false; scene.remove(c.obj);
   const T = TYPES[c.t], p = c.obj.position.clone(), s = toScreen(p);
-  son.coupe(c.t, T.taille);
+  son.coupe(c.t, T.taille, c.t === 'pourri' ? 0 : chaine);
   if (c.t === 'pourri') {
     for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = rnd(1, 5); gouttes.ajoute(p.x, p.y, p.z + 0.6, Math.cos(a) * v, Math.sin(a) * v + 1.5, [0.28, 0.22, 0.1], rnd(0.6, 1.2), rnd(30, 60)); }
     for (let i = 0; i < 16; i++) gouttes.ajoute(p.x, p.y, p.z + 0.8, rnd(-2, 2), rnd(0, 3), [0.05, 0.05, 0.05], rnd(1, 2), rnd(10, 16), -0.5); // mouches qui s'envolent
-    eclabousser(s.x, s.y, 1.2, 'pourri'); popup('Beurk ! Coco pourri', p, 'aie'); serie = 0; secousse = 0.5;
+    eclabousser(s.x, s.y, 1.2, 'pourri'); popup('Beurk ! Coco pourri', p, 'aie'); serie = 0; secousse = 0.5; jouer('impact', 0.5, 0.7); onomato('BEURK !', s, 0.6);
     perdreVie();
   } else {
     coupes++; serie++; defiEvt('coupe:' + (c.t === 'jaune' || c.t === 'orange' ? 'nain' : c.t)); defiEvt('serie', serie);
@@ -616,13 +628,18 @@ function couper(c, dir, auto = false) {
     // 2) deux anneaux qui s'ouvrent, l'un d'eau, l'autre d'arc-en-ciel
     const nAn = PETIT ? 36 : 54, rot = Math.random() * Math.PI;
     for (let i = 0; i < nAn; i++) { const a = rot + i / nAn * Math.PI * 2; gouttes.ajoute(p.x, p.y, p.z + 0.7, Math.cos(a) * 4.2, Math.sin(a) * 4.2, [0.7, 0.88, 1], 0.7, 34, 0.6); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a + 0.05) * 2.6, Math.sin(a + 0.05) * 2.6, hsl(i / nAn, 0.9, 0.6), 0.9, 30, 0); }
+    // KwFX+ : éclat aux vraies couleurs du coco, rayons pour les gros et les dorés, ×N de la série, onomatopées
+    anneauEclats(p, COUL[c.t] || [1, 1, 1], PETIT ? 20 : 30, 3.4, 0.45, 26);
+    if (c.t === 'gros' || c.t === 'dore') { rayonsEclats(p, c.t === 'dore' ? [1, 0.85, 0.3] : [0.7, 1, 0.8], 12, 8); jouer('impact', c.t === 'dore' ? 0.5 : 0.7, c.t === 'gros' ? 0.8 : 1.3); }
+    if (c.t === 'gros') onomato('BOUM !', s, 0.8); else if (c.t === 'dore') onomato('DING !', s, 0.9); else if (c.t === 'sec' && Math.random() < 0.3) onomato('KRAK !', s, 0.55);
+    if (!auto && chaine >= 1) popup('×' + (chaine + 1), p.clone().add(new THREE.Vector3(0, 2.1 * T.taille, 0)), 'chaine', chaine >= 4 ? '#ffd24a' : '#ffffff');
     // 3) gerbe d'eau de coco dans le sens de la coupe, plus forte pour les cocos très juteux
     const nEau = Math.round((PETIT ? 70 : 110) * (0.3 + T.eau));
     for (let i = 0; i < nEau; i++) { const a = Math.atan2(-dir.x, dir.y) + (Math.random() < .5 ? 0 : Math.PI) + rnd(-0.7, 0.7), v = rnd(1.5, 6.5) * (0.6 + T.eau * 0.4); gouttes.ajoute(p.x, p.y, p.z + 0.6, Math.cos(a) * v, Math.sin(a) * v + 2, c.t === 'dore' ? [1, 0.85, 0.35] : [0.55, 0.8, 1], rnd(0.6, 1.3), rnd(26, 62)); }
     // 4) étincelles de lumière (chair blanche qui brille au soleil)
     for (let i = 0; i < (PETIT ? 30 : 50); i++) { const a = Math.random() * Math.PI * 2, v = rnd(1, 5); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a) * v, Math.sin(a) * v + 1, c.t === 'dore' ? [1, 0.8, 0.3] : [1, 1, 0.95], rnd(0.3, 0.8), rnd(14, 30), 2); }
     if (c.t === 'dore' && fx) try { fx.joue('etoiles', { x: s.x, y: s.y, intensite: 0.8 }); } catch (e) {}
-    if (c.t === 'dore') { for (let i = 0; i < 160; i++) { const a = Math.random() * Math.PI * 2, v = rnd(2, 9); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? [1, 0.8, 0.2] : [1, 1, 0.8], rnd(0.8, 1.6), rnd(24, 50), 1.5); } secousse = 0.5; ralenti = Math.max(ralenti, 1.2); }
+    if (c.t === 'dore') { for (let i = 0; i < 160; i++) { const a = Math.random() * Math.PI * 2, v = rnd(2, 9); eclats.ajoute(p.x, p.y, p.z + 0.8, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? [1, 0.8, 0.2] : [1, 1, 0.8], rnd(0.8, 1.6), rnd(24, 50), 1.5); } secousse = 0.5; ralenti = Math.max(ralenti, 1.2); confettis(0.7); feux(2); }
     // 5) les deux moitiés montrent la chair et l'eau coule encore
     const ang = Math.atan2(dir.y, dir.x), nrm = new THREE.Vector3(-dir.y, dir.x, 0);
     for (const cote of [1, -1]) {
@@ -641,7 +658,7 @@ addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')
 addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e); trait.push(p); if (trait.length > 16) trait.shift(); const d = Math.hypot(p.x - dernier.x, p.y - dernier.y); if (d > 40 && etat === 'jeu' && Math.random() < 0.25) son.swish(); trancher(dernier, p); dernier = p; });
 addEventListener('pointerup', () => { appui = false; finChaine(); }); addEventListener('pointercancel', () => { appui = false; });
 function finChaine() { if (etat === 'jeu' && chaine > 0) { meilleurCombo = Math.max(meilleurCombo, chaine); defiEvt('combo', chaine); }
-  if (chaine >= 3 && etat === 'jeu') { if (fx && dernier) try { fx.joue('onomatopee', { texte: 'POKk !', x: dernier.x, y: Math.max(120, dernier.y - 60), intensite: Math.min(1, 0.45 + chaine * 0.08) }); } catch (e) {} const bonus = chaine * 4 * (frenesie > 0 ? 2 : 1); score += bonus; majScore(); popup('Combo ×' + chaine + ' ! +' + bonus, new THREE.Vector3(0, 1, 0), 'chaine'); son.combo(chaine); for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; eclats.ajoute(0, 1, 1, Math.cos(a) * 5, Math.sin(a) * 5, hsl(i / 90, 1, 0.6), 1, 36, 0); } } chaine = 0; }
+  if (chaine >= 3 && etat === 'jeu') { if (fx && dernier) try { fx.joue('onomatopee', { texte: 'POKk !', x: dernier.x, y: Math.max(120, dernier.y - 60), intensite: Math.min(1, 0.45 + chaine * 0.08) }); } catch (e) {} const bonus = chaine * 4 * (frenesie > 0 ? 2 : 1); score += bonus; majScore(); popup('Combo ×' + chaine + ' ! +' + bonus, new THREE.Vector3(0, 1, 0), 'chaine'); son.combo(chaine); if (chaine >= 5) { confettis(Math.min(1, chaine / 8)); feux(Math.min(3, chaine - 3)); jouer('victoire', 0.5, 1.1); } for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; eclats.ajoute(0, 1, 1, Math.cos(a) * 5, Math.sin(a) * 5, hsl(i / 90, 1, 0.6), 1, 36, 0); } } chaine = 0; }
 function trancher(a, b) {
   if (etat !== 'jeu') return;
   const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; if (L < 16) return;
@@ -812,7 +829,7 @@ function defiEvt(evt, v = 1) {
     if (etat === 'jeu') {
       ralentis = Math.min(3, ralentis + 1); frenesies = Math.min(3, frenesies + 1); majBonus();
       son.bonus(); bandeau('Défi du jour réussi ! Un ralenti et des points doublés en cadeau', 3);
-      if (fx) try { fx.joue('etoiles', { x: W / 2, y: H * 0.3, intensite: 0.9 }); } catch (e) {}
+      if (fx) try { fx.joue('etoiles', { x: W / 2, y: H * 0.3, intensite: 0.9 }); } catch (e) {} confettis(0.8); feux(3); jouer('victoire', 0.7);
     }
   }
   try { localStorage.setItem(CLE_DEFI, JSON.stringify(defi)); } catch (e) {}
