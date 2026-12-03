@@ -21,6 +21,19 @@ export const JEUX_PUBLIES = new Set([
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
   "3d:bichik-rush-v2",       // Bichik Rush (ouvert le 3/12/2026 à sa demande : essai gratuit de 3 minutes pour les non abonnés dans Studio)
   "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 : carte inclinée, 18 niveaux, défi du jour, carnet)
+  // Ajoutés le 3/12/2026 à sa demande (12 nouveaux jeux d'action et de gestion péi)
+  "maido-run",
+  "paille-en-queue-glide",
+  "fournaise-escape",
+  "canyoning-trou-de-fer",
+  "parapente-saint-leu",
+  "moringue-battle",
+  "usine-de-canne",
+  "vanille-de-bourbon",
+  "marche-forain",
+  "rougail-master",
+  "peche-au-gros",
+  "ti-train-lontan",
   // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
   "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
   "zarlor",                  // Zarlor, le mot caché
@@ -52,6 +65,19 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
   "let-melanze",             // Lèt mélanzé
+  // Ajoutés le 3/12/2026 à sa demande (12 nouveaux jeux d'action et de gestion péi)
+  "maido-run",
+  "paille-en-queue-glide",
+  "fournaise-escape",
+  "canyoning-trou-de-fer",
+  "parapente-saint-leu",
+  "moringue-battle",
+  "usine-de-canne",
+  "vanille-de-bourbon",
+  "marche-forain",
+  "rougail-master",
+  "peche-au-gros",
+  "ti-train-lontan",
 ]);
 export const jeuPublie = (id: string, troisD = false) => {
   const cle = troisD ? `3d:${id}` : id;

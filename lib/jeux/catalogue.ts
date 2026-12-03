@@ -38,6 +38,18 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "nout-leritaz", titre: "Nout Léritaz", accroche: "Un carnet par souvenir : un gramoun raconte, tu écris.", vignette: "", image: "/jeux/lontan/obj-lanp.webp", fond: "linear-gradient(135deg,#bfe8d8,#2e7d4f)", serie: "memoire" },
   { id: "puzzle-pei", titre: "Puzzle péi", accroche: "Reconstitue les tableaux de l'île, de 12 à 35 pièces.", vignette: "", image: "/jeux/fonds/marche-des-jus.webp", fond: "linear-gradient(135deg,#9fe0f0,#2a7fa8)", serie: "reunion" },
   { id: "coulee-de-lave", titre: "Coulée de lave", accroche: "Guide la lave du volcan jusqu'à la mer.", vignette: "", emoji: "🌋", fond: "linear-gradient(135deg,#ff9a5a,#5a2a1c)", serie: "reunion" },
+  { id: "maido-run", titre: "Maïdo Run", accroche: "Cours sur les sentiers du Maïdo, évite rochers et tec-tec.", vignette: "", emoji: "⛰️", fond: "linear-gradient(135deg,#bfe3ee,#4f8a3c)", serie: "reunion" },
+  { id: "paille-en-queue-glide", titre: "Paille-en-queue Glide", accroche: "Plane dans les remparts et chaîne les courants d'air.", vignette: "", emoji: "🪽", fond: "linear-gradient(135deg,#7ec8f0,#f6e2c0)", serie: "reunion" },
+  { id: "fournaise-escape", titre: "Fournaise Escape", accroche: "La lave avance : guide tout le monde vers la sortie.", vignette: "", emoji: "🌋", fond: "linear-gradient(135deg,#ff9a5a,#5a2a1c)", serie: "reunion" },
+  { id: "canyoning-trou-de-fer", titre: "Canyoning Trou de Fer", accroche: "Descends en rappel entre les jets d'eau.", vignette: "", emoji: "💧", fond: "linear-gradient(135deg,#7ad0e8,#2e5a4a)", serie: "reunion" },
+  { id: "parapente-saint-leu", titre: "Parapente Saint-Leu", accroche: "Plane de thermique en thermique et pose-toi sur la plage.", vignette: "", emoji: "🪂", fond: "linear-gradient(135deg,#5ab4ee,#f2dca0)", serie: "reunion" },
+  { id: "moringue-battle", titre: "Moringue Battle", accroche: "Un combat dansé au rythme du maloya.", vignette: "", emoji: "🥁", fond: "linear-gradient(135deg,#7a2a3a,#d8742a)", serie: "reunion" },
+  { id: "usine-de-canne", titre: "Usine de canne", accroche: "De la coupe au sucre et au rhum, une campagne sucrière.", vignette: "", emoji: "🍬", fond: "linear-gradient(135deg,#bfe8a0,#4f8a3c)", serie: "reunion" },
+  { id: "vanille-de-bourbon", titre: "Vanille de Bourbon", accroche: "Féconde les fleurs à la main et prépare l'export.", vignette: "", emoji: "🌼", fond: "linear-gradient(135deg,#f2f0a0,#5a9a3a)", serie: "reunion" },
+  { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
+  { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
+  { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
+  { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
 ];
 
 export const fiche = (id: string) => CATALOGUE.find((f) => f.id === id);
@@ -69,6 +81,18 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "puzzle-pei": return (await import("./jeux/puzzle-pei")).default;
     case "traces-des-libres": return (await import("./jeux/traces-des-libres")).default;
     case "kabar-marmay": return (await import("./jeux/kabar-marmay")).default;
+    case "maido-run": return (await import("./jeux/maido-run")).default;
+    case "paille-en-queue-glide": return (await import("./jeux/paille-en-queue-glide")).default;
+    case "fournaise-escape": return (await import("./jeux/fournaise-escape")).default;
+    case "canyoning-trou-de-fer": return (await import("./jeux/canyoning-trou-de-fer")).default;
+    case "parapente-saint-leu": return (await import("./jeux/parapente-saint-leu")).default;
+    case "moringue-battle": return (await import("./jeux/moringue-battle")).default;
+    case "usine-de-canne": return (await import("./jeux/usine-de-canne")).default;
+    case "vanille-de-bourbon": return (await import("./jeux/vanille-de-bourbon")).default;
+    case "marche-forain": return (await import("./jeux/marche-forain")).default;
+    case "rougail-master": return (await import("./jeux/rougail-master")).default;
+    case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
+    case "ti-train-lontan": return (await import("./jeux/ti-train-lontan")).default;
     default: return null;
   }
 }
