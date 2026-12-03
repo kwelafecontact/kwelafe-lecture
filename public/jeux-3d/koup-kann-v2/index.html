@@ -145,6 +145,11 @@
   .murJ i { display:block; height:100%; width:30%; background:linear-gradient(90deg,#9be05a,#ffd24a); transition:width .2s linear; }
   .murBox.fleur .murJ i { background:linear-gradient(90deg,#e0a040,#c05020); }
   .bCouper { width:100%; padding:12px; border:none; border-radius:14px; font:800 19px/1 "Baloo 2", system-ui, sans-serif; color:#3a1a00; background:linear-gradient(#ffe27a, #f0a020); box-shadow:0 4px 0 #9a5a00; cursor:pointer; }
+  /* ---- lot 3 : mauvaises herbes, paille de canne, hannetons ---- */
+  .bPaille { background:radial-gradient(circle at 35% 30%, #f6e39a, #b8862a); }
+  .bPaille.on { transform:scale(.92); box-shadow:0 0 22px #ffe7a0, 0 4px 10px rgba(0,0,0,.4); }
+  .bPaille.vide { opacity:.45; }
+  .tkL.tkSoins { font-size:14px; }
 </style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
@@ -161,11 +166,11 @@
 <div class="bandeau" id="bandeau"></div>
 <div id="ciel"></div><canvas id="pluie"></canvas>
 <div class="phaseBox" id="phaseBox"><div class="phaseNom" id="phaseNom"></div><div class="phaseJauge"><i id="phaseBar"></i></div><div class="meteoChip" id="meteoChip"></div></div>
-<div class="outils" id="outils"><button class="bArrose zone-interactive" id="bArrose" aria-label="Arroser (maintenir)">🚿</button><div class="jaugeEau"><i id="eauBar"></i><b></b></div><div class="sacs" id="sacs">🌾 3</div><div class="outilsT">Maintiens pour arroser</div></div>
+<div class="outils" id="outils"><button class="bArrose zone-interactive" id="bArrose" aria-label="Arroser (maintenir)">🚿</button><div class="jaugeEau"><i id="eauBar"></i><b></b></div><div class="sacs" id="sacs">🌾 3</div><button class="bArrose bPaille zone-interactive" id="bPaille" aria-label="Pailler les touffes">🍂</button><div class="sacs" id="sacsP">0</div><div class="outilsT">Arroser : maintiens · Paille : 🍂</div></div>
 <div class="murBox" id="murBox"><div class="murT">Richesse en sucre <b id="murVal">12,4</b></div><div class="murJ"><i id="murBar"></i></div><button class="bCouper zone-interactive" id="bCouper">🔪 Couper maintenant !</button></div>
 <div class="ticket" id="ticket"><div class="tkTete"><b>Ticket de pesée</b><span id="tkLieu"></span><span id="tkSaison"></span></div>
   <div class="tkL"><span>Cannes coupées</span><b id="tkCannes"></b></div><div class="tkL"><span>Poids</span><b id="tkTonnes"></b></div>
-  <div class="tkL"><span>Richesse en sucre</span><b id="tkRichesse"></b></div><div class="tkL tkSucre"><span>Sucre gagné</span><b id="tkSucre"></b></div>
+  <div class="tkL"><span>Richesse en sucre</span><b id="tkRichesse"></b></div><div class="tkL tkSoins"><span>Soins du champ</span><b id="tkSoins"></b></div><div class="tkL tkSucre"><span>Sucre gagné</span><b id="tkSucre"></b></div>
   <p id="tkConseil"></p></div>
 <div class="bonus" id="bonus">
   <button class="bbtn zone-interactive" id="bCoup" aria-label="Grand coup de sabre">🔪</button>
@@ -210,6 +215,8 @@
 
 <script src="../commun/arriere-plan.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kit-fx/runtime.js"></script>
+<script src="../commun/kit-fx/juice.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -501,6 +508,7 @@ const UPS = [
   { ico: '👒', nom: 'Chapeau de paille', txt: 'Une vie de plus (niveau 1), puis deux (niveau 3).', cout: [50, 110, 190, 300] },
   { ico: '🚜', nom: 'Charrette rapide', txt: 'Le grand coup de sabre se recharge 1 s plus vite par niveau.', cout: [50, 110, 190, 300] },
   { ico: '⚖️', nom: 'Balance du planteur', txt: '+20 % de sucre gagné par niveau.', cout: [60, 120, 200, 320] },
+  { ico: '🍄', nom: 'Bétel (champignon)', txt: 'Les hannetons mettent 25 % de temps en plus à pondre, par niveau.', cout: [60, 120, 200, 320] },
 ];
 const FAITS = [
   { t: "À La Réunion, les camions qui transportent la canne s'appellent des « cachalots ». À l'usine du Gol, l'un d'eux vient décharger sa cargaison toutes les 5 minutes pendant la coupe.", s: 'Lonely Planet' },
@@ -518,6 +526,11 @@ const FAITS = [
   { t: "La Réunion est le premier producteur européen de sucres spéciaux, des sucres roux fabriqués uniquement à partir de canne.", s: 'IEDOM, la filière canne-sucre en 2017' },
   { t: "Implantée dès le XVIIe siècle, la canne à sucre a d'abord servi à produire de l'alcool artisanal.", s: 'DAAF Réunion, fiche filière 2023' },
   { t: "Les feuilles de canne peuvent atteindre 1,50 m de long. Le long de la tige, les nœuds portent les « yeux » (bourgeons) et les entre-nœuds sont gorgés d'eau sucrée.", s: 'Stella Matutina, « Une histoire de la canne à sucre »' },
+  { t: "Le ver blanc est la larve d'un hanneton, Hoplochelus marginalis, venu de Madagascar. Il a commencé à abîmer les champs de canne de La Réunion en 1981.", s: 'Cirad, étude ImpresS sur la lutte contre le ver blanc' },
+  { t: "Depuis 1995, la lutte contre le ver blanc se fait avec le Bétel, un champignon du genre Beauveria, épandu au moment de la plantation, à raison de 30 à 50 kg par hectare.", s: 'INRAE, Ephytia Tropileg' },
+  { t: "Les mauvaises herbes sont le principal ennemi de la canne à sucre à La Réunion.", s: 'eRcane, Mansuy et al.' },
+  { t: "Laisser la paille de canne au sol après la coupe réduit l'enherbement de 70 à 96 % entre un mois et demi et trois mois plus tard, avec environ 20 tonnes de paille à l'hectare.", s: 'Bulletin de santé du végétal canne, Réunion' },
+  { t: "Contre le foreur des tiges, les planteurs utilisent des trichogrammes : de minuscules guêpes qui détruisent ses œufs.", s: 'DAAF Réunion, Agreste n° 101' },
   { t: "La campagne 2024 a été la pire de l'histoire sucrière de l'île : seulement 1,137 million de tonnes de canne broyées.", s: 'DAAF Réunion, note de conjoncture janvier 2025' },
 ];
 const DEFIS = [
@@ -532,7 +545,7 @@ function majMenu() {
   $('sucreMenu').textContent = '🍬 ' + sv.sucre + ' kg de sucre';
   const d = defiJour(), fait = sv.defi.j === aujourdhui() && sv.defi.ok;
   $('defiMenu').innerHTML = (fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.t + (fait ? '' : ' (+30 kg)');
-  $('nCarnet').textContent = sv.carnet.length + '/16';
+  $('nCarnet').textContent = sv.carnet.length + '/' + FAITS.length;
 }
 function ouvrirAtelier() {
   $('atelierSucre').textContent = '🍬 ' + sv.sucre + ' kg de sucre';
@@ -541,7 +554,7 @@ function ouvrirAtelier() {
   $('atelier').classList.remove('cache');
 }
 function ouvrirCarnet() {
-  $('carnetNb').textContent = sv.carnet.length + ' / 16 faits découverts';
+  $('carnetNb').textContent = sv.carnet.length + ' / ' + FAITS.length + ' faits découverts';
   $('carnetListe').innerHTML = FAITS.map((f, i) => sv.carnet.includes(i)
     ? `<div class="fait"><b>${i + 1}.</b> ${f.t}<br><span>Source : ${f.s}</span></div>` : `<div class="fait verrou"><b>${i + 1}.</b> 🔒 Fait à découvrir en jouant</div>`).join('');
   $('carnet').classList.remove('cache');
@@ -558,7 +571,7 @@ function bilanFin() {
   enreg();
   $('gainFin').textContent = '🍬 +' + gain + ' kg de sucre (total : ' + sv.sucre + ')';
   $('defiFin').textContent = defiTxt;
-  $('savoirFin').innerHTML = `<b>Le saviez-vous ?</b>${neuf ? ' <i>(nouveau dans le carnet : ' + sv.carnet.length + '/16)</i>' : ''}<br>${FAITS[idx].t}<br><span>Source : ${FAITS[idx].s}</span>`;
+  $('savoirFin').innerHTML = `<b>Le saviez-vous ?</b>${neuf ? ' <i>(nouveau dans le carnet : ' + sv.carnet.length + '/' + FAITS.length + ')</i>' : ''}<br>${FAITS[idx].t}<br><span>Source : ${FAITS[idx].s}</span>`;
   majMenu();
 }
 function montrerFait() {
@@ -603,6 +616,11 @@ const brisures = []; let precieuxPartie = 0, letchiVu = false; // letchis préci
 let niv = 1, phase = 'actif', phaseT = 0, charge = 0, serie = 0, ralentis = 0, frenesies = 0, ralenti = 0, frenesie = 0;
 let RECHARGE = 12; const dureePhase = () => calme() ? 30 : Math.min(34, 20 + niv * 2);
 const objets = [], morceaux = [], flashes = [];
+// KwFX+ (kit Universal Game Engine) : ondes de choc, éclats additifs et arrêt sur image, branchés sur le moteur sans le modifier
+let gel = 0;
+const jus = window.KwJuice ? KwJuice.create(document.body, { secouer: false, zIndex: 30, intensite: PETIT ? 0.8 : 1, graine: 11 }) : null;
+if (jus) jus.surArretImage(ms => { gel = Math.max(gel, Math.min(ms, 90) / 1000); });
+const JUS = { onde: (s, o) => jus && jus.onde(s.x, s.y, o), eclat: (s, o) => jus && jus.eclat(s.x, s.y, o), gel: ms => jus && jus.arretImage(ms) };
 function bandeau(t, d = 1.8) { const e = $('bandeau'); e.textContent = t; e.classList.add('on'); clearTimeout(bandeau.t); bandeau.t = setTimeout(() => e.classList.remove('on'), d * 1000); }
 function majNiveauHud() { const e = $('niveauHud'); e.textContent = 'Saison ' + niv; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
 function majBonus() {
@@ -684,6 +702,7 @@ function couperLetchi(o, dir) {
   brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: dir, ...lt.retourVersCompteur(pos.z) }));
   const s = toScreen(pos);
   secousse = Math.max(secousse, 0.3); score += 10; majScore();
+  if (jus) { jus.jouer('impact', { x: s.x, y: s.y, force: 1.1 }); }
   popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
   setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'pts', '#ffb0cc'), 420);
 }
@@ -715,6 +734,7 @@ function couperCanne(o, yMonde, dir) {
   const flash = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.035), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.7, 1.3), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
   flash.position.copy(p); flash.position.z += 0.8; flash.rotation.z = Math.atan2(dir.y, dir.x); scene.add(flash); flashes.push({ m: flash, vie: 0.22, max: 0.22 });
   const sp = toScreen(p); eclabousser(sp.x, sp.y, ras ? 1 : 0.6);
+  if (ras) { JUS.onde(sp, { rayon: 110, couleur: '#d6ff9a', epaisseur: 8 }); JUS.eclat(sp, { n: 14, palette: 'foret', vitesse: 300, taille: 3 }); if (!calme()) JUS.gel(30); }
   son.coupe(ras, ratio);
   popup('+' + pts, p, 'pts');
   if (ras) setTimeout(() => popup('Au ras du sol !', p.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80);
@@ -731,18 +751,18 @@ const commune = () => COMMUNES[Math.min(5, Math.floor((niv - 1) / 4))];
 const PHASES_SAISON = ['epierre', 'plante', 'pousse', 'mur', 'balance'];
 const DUREES = { epierre: [9, 13], plante: [11, 15], pousse: [16, 18], balance: [5, 5] };
 const dureeSaison = p => DUREES[p][calme() ? 1 : 0];
-let sais = null; const pierres = [], volantes = [], sillons = [], touffes = [];
+let sais = null; const pierres = [], volantes = [], sillons = [], touffes = [], herbes = [], hannetons = [];
 // anneau doré qui montre où coucher une bouture
 const texAnneau = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 20, 64, 64, 62); g.addColorStop(0, 'rgba(255,240,170,0)'); g.addColorStop(0.62, 'rgba(255,226,120,.95)'); g.addColorStop(0.75, 'rgba(255,200,60,.55)'); g.addColorStop(1, 'rgba(255,200,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const matAnneau = new THREE.MeshBasicMaterial({ map: texAnneau, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
 function viderSaison() {
-  for (const a of [pierres, volantes, touffes]) { a.forEach(o => scene.remove(o.obj)); a.length = 0; }
+  for (const a of [pierres, volantes, touffes, herbes, hannetons]) { a.forEach(o => { scene.remove(o.obj); if (o.pailleObj) scene.remove(o.pailleObj); }); a.length = 0; }
   sillons.forEach(s => { if (s.anneau) scene.remove(s.anneau); if (s.bouture) scene.remove(s.bouture); }); sillons.length = 0;
 }
 function debutSaison() {
   viderSaison();
   const K = Math.max(5, Math.min(9, Math.round(viewW / 1.25)));
-  sais = { cannes0: cannes, K, plantes: 0, ordre: true, dernier: -1, propre: false, richesse: 12.4, pousse: 0, pluieCoupe: 0 };
+  sais = { cannes0: cannes, K, plantes: 0, ordre: true, dernier: -1, propre: false, richesse: 12.4, pousse: 0, pluieCoupe: 0, herbes: 0, herbesLaissees: 0, hann: 0, ver: 0, paillees: 0 };
   for (let i = 0; i < K; i++) sillons.push({ x: -viewW * 0.4 + (i + 0.5) / K * viewW * 0.8, libre: true, plante: false, anneau: null, bouture: null });
   // des roches sur environ 60 % des sillons
   const n = Math.max(3, Math.round(K * (calme() ? 0.5 : 0.65)));
@@ -816,6 +836,10 @@ function finPlante() {
   passerPhase('pousse');
 }
 function finPousse() {
+  const adultes = herbes.filter(h => h.adulte).length; sais.herbesLaissees = adultes; sais.richesse -= 0.12 * adultes;
+  sais.paillees = touffes.filter(t => t.paille).length;
+  herbes.forEach(h => scene.remove(h.obj)); herbes.length = 0; hannetons.forEach(h => scene.remove(h.obj)); hannetons.length = 0;
+  soin.modePaille = false; majOutils();
   sillons.forEach(sl => { if (sl.bouture) { scene.remove(sl.bouture); sl.bouture = null; } });
   $('outils').classList.remove('on'); soin.arrose = false;
   debutMur();
@@ -830,11 +854,12 @@ function majSaison(dt) {
   if (phase === 'epierre' && phaseT > dureeSaison('epierre')) finEpierre();
   else if (phase === 'plante') { sillons.forEach((sl, i) => { if (sl.anneau) { const k = 1 + Math.sin(performance.now() / 180 + i) * 0.12; sl.anneau.scale.set(k, 0.42 * k, 1); } }); if (phaseT > dureeSaison('plante')) finPlante(); }
   else if (phase === 'pousse') {
-    majEau(dt); majPales(dt);
+    majEau(dt); majPales(dt); majHerbes(dt); majHannetons(dt);
     const croit = (meteo.etat === 'averse' ? 1.3 : meteo.etat === 'nuages' ? 0.9 : 1) * croissanceSoins();
     sais.pousse = Math.min(1, sais.pousse + dt / dureeSaison('pousse') * croit);
     if (meteo.etat === 'soleil') sais.richesse += dt * 0.16; else if (meteo.etat === 'averse') sais.richesse -= dt * 0.03;
     if (soin.eau > 0.92) sais.richesse -= dt * 0.05;
+    { const ad = herbes.reduce((n, h) => n + (h.adulte ? 1 : 0), 0); if (ad) sais.richesse -= dt * 0.025 * ad; }
     if (phaseT > dureeSaison('pousse') * 1.6 || sais.pousse >= 1) finPousse();
   }
   else if (phase === 'mur') { majMur(dt);
@@ -854,7 +879,8 @@ function lancerBalance() {
   const tonnes = coupees * 0.09 * (sais && sais.propre ? 1.1 : 1);
   const sucre = Math.max(1, Math.round(tonnes * richesse / 3.2));
   sucreBonus += sucre; score += Math.round(tonnes * 10); majScore();
-  touffes.forEach(t => scene.remove(t.obj)); touffes.length = 0;
+  touffes.forEach(t => { scene.remove(t.obj); if (t.pailleObj) scene.remove(t.pailleObj); }); touffes.length = 0;
+  if (sais) { const bits = []; if (sais.herbes) bits.push(sais.herbes + ' herbe' + (sais.herbes > 1 ? 's' : '')); if (sais.hann) bits.push(sais.hann + ' hanneton' + (sais.hann > 1 ? 's' : '')); if (sais.paillees) bits.push(sais.paillees + ' paillée' + (sais.paillees > 1 ? 's' : '')); $('tkSoins').textContent = bits.join(' · ') || 'aucun'; }
   $('tkLieu').textContent = 'Centre de réception · ' + commune();
   $('tkSaison').textContent = 'Saison ' + Math.max(1, niv - 1);
   $('tkCannes').textContent = coupees + ' canne' + (coupees > 1 ? 's' : '');
@@ -862,7 +888,8 @@ function lancerBalance() {
   $('tkRichesse').textContent = richesse.toFixed(1).replace('.', ',');
   $('tkRichesse').className = richesse >= 13.5 ? 'bon' : richesse < 12 ? 'bas' : '';
   $('tkSucre').textContent = '+' + sucre + ' kg';
-  $('tkConseil').textContent = richesse >= 13.5 ? 'Belle richesse : le soleil a bien travaillé.' : richesse < 12 ? 'La pluie a lavé un peu de sucre. Coupe plus vite quand le ciel se couvre.' : 'Bonne saison. Plus de soleil pendant la pousse, plus de sucre.';
+  const cons = sais && sais.ver ? 'Du ver blanc dans le champ : au vrai champ, on plante avec du Bétel, un champignon qui le combat.' : sais && sais.herbesLaissees > 1 ? 'Les mauvaises herbes sont le premier ennemi de la canne à La Réunion : arrache-les tôt.' : sais && sais.paillees >= 3 ? 'La paille de canne laissée au sol freine les mauvaises herbes.' : '';
+  $('tkConseil').textContent = cons || (richesse >= 13.5 ? 'Belle richesse : le soleil a bien travaillé.' : richesse < 12 ? 'La pluie a lavé un peu de sucre. Coupe plus vite quand le ciel se couvre.' : 'Bonne saison. Plus de soleil pendant la pousse, plus de sucre.');
   $('ticket').classList.add('on'); sfx('balance', 0.9); setTimeout(() => sfx('caisse', 0.8), 900);
   passerPhase('balance');
 }
@@ -904,12 +931,13 @@ function dessinerPluie(dt) {
   ctxPluie.stroke();
 }
 // ---------------------------------------------------------------- soigner la canne (lot 2) : arroser, engrais, relever les cannes couchées, le bon moment de couper
-const soin = { eau: 0.5, arrose: false, sacs: 3, sucre: 12.4, pic: 0, fleur: false, couchees: 0, prochainPale: 5, eauSrc: null, eauGain: null };
-function debutSoins() { Object.assign(soin, { eau: 0.5, arrose: false, sacs: calme() ? 4 : 3, prochainPale: rnd(3.5, 5.5), couchees: 0 }); majOutils(); }
+const soin = { paille: 0, modePaille: false, prochaineHerbe: 3, prochainHann: 8, eau: 0.5, arrose: false, sacs: 3, sucre: 12.4, pic: 0, fleur: false, couchees: 0, prochainPale: 5, eauSrc: null, eauGain: null };
+function debutSoins() { Object.assign(soin, { eau: 0.5, arrose: false, sacs: calme() ? 4 : 3, prochainPale: rnd(3.5, 5.5), couchees: 0, paille: calme() ? 2 : 1, modePaille: false, prochaineHerbe: rnd(2.5, 4), prochainHann: calme() ? rnd(5, 7) : rnd(3.5, 5.5) }); majOutils(); }
 function majOutils() {
   $('eauBar').style.height = Math.round(soin.eau * 100) + '%';
   $('eauBar').className = soin.eau < 0.25 ? 'sec' : soin.eau > 0.88 ? 'noye' : '';
   $('sacs').textContent = '🌾 ' + soin.sacs;
+  $('sacsP').textContent = '🍂 ' + soin.paille; $('bPaille').classList.toggle('on', soin.modePaille); $('bPaille').classList.toggle('vide', soin.paille <= 0 && !soin.modePaille);
 }
 // la touffe plantée dans le sillon de devant : chacune a sa propre matière pour pâlir quand elle manque d'engrais
 function teinteTouffe(t) { const lum = 0.35 + 0.65 * meteo.lum; t.obj.traverse(m => { if (m.material && m.material.color) { if (t.pale) m.material.color.setRGB(1.05 * lum, 0.98 * lum, 0.55 * lum); else m.material.color.setScalar(lum); } }); }
@@ -917,8 +945,15 @@ const visees = new THREE.Vector3();
 function ecranTouffe(t, k = 0.35) { visees.set(t.obj.position.x, sol + t.h * k * (sais ? Math.max(0.25, sais.pousse) : 1), t.obj.position.z); return toScreen(visees); }
 function toucherSoins(a, b) {
   const r = 0.7 * H / viewH, monte = (a.y - b.y) > 14 && Math.abs(b.x - a.x) < (a.y - b.y) * 1.2;
+  let pris = false;
+  if (phase === 'pousse') {
+    for (let k = hannetons.length - 1; k >= 0; k--) { const h = hannetons[k]; if (h.etat === 'fuite') continue; if (procheSeg(toScreen(h.obj.position), a, b, r * (calme() ? 1.15 : 0.95))) { chasser(h); pris = true; } }
+    for (let k = herbes.length - 1; k >= 0; k--) { const h = herbes[k]; if (procheSeg(posHerbe(h), a, b, r * 0.85)) { arracher(h, k); pris = true; } }
+  }
+  if (pris) return;
   for (const t of touffes) {
     const s = ecranTouffe(t);
+    if (soin.modePaille && phase === 'pousse') { if (!t.paille && procheSeg(s, a, b, r * 1.1)) pailler(t); continue; }
     if (t.couche && monte && procheSeg(s, a, b, r * 1.3)) { relever(t); continue; }
     if (t.pale && !t.couche && procheSeg(s, a, b, r)) engrais(t);
   }
@@ -951,7 +986,8 @@ function soinsMeteo(dt) {
 // l'eau du sol : le soleil et le vent la boivent, la pluie la rend ; l'arroseur se tient au doigt
 function majEau(dt) {
   const e = meteo.etat, boit = { soleil: 0.055, nuages: 0.025, vent: 0.085, averse: -0.13 }[e] * (calme() ? 0.7 : 1);
-  soin.eau = Math.max(0, Math.min(1, soin.eau - boit * dt + (soin.arrose ? 0.34 * dt : 0)));
+  const pailK = touffes.length && boit > 0 ? 1 - 0.35 * touffes.filter(t => t.paille).length / touffes.length : 1;
+  soin.eau = Math.max(0, Math.min(1, soin.eau - boit * pailK * dt + (soin.arrose ? 0.34 * dt : 0)));
   if (soin.arrose) {
     for (let i = 0; i < 2; i++) { const t = touffes[Math.floor(Math.random() * touffes.length)]; if (t) { const q = PP[pI], k = pI; pI = (pI + 1) % MAXP; q.vie = q.max = rnd(0.5, 0.9); q.vx = rnd(-0.6, 0.6); q.vy = rnd(-1, 0.5); q.t0 = rnd(14, 24); q.g = 7; pPos[k * 3] = t.obj.position.x + rnd(-0.4, 0.4); pPos[k * 3 + 1] = sol + rnd(1.6, 2.6); pPos[k * 3 + 2] = 0.3; pCol[k * 3] = 0.65; pCol[k * 3 + 1] = 0.82; pCol[k * 3 + 2] = 1; } }
   }
@@ -964,11 +1000,139 @@ function majEau(dt) {
 function croissanceSoins() {
   const e = soin.eau, fe = e < 0.2 ? 0.35 : e < 0.35 ? 0.8 : e <= 0.85 ? 1.25 : e <= 0.92 ? 0.9 : 0.5;
   const pales = touffes.filter(t => t.pale).length, couchees = touffes.filter(t => t.couche).length;
-  return fe * Math.max(0.4, 1 - 0.1 * pales - 0.08 * couchees);
+  const adh = herbes.reduce((n, h) => n + (h.adulte ? 1 : 0), 0), poses = hannetons.reduce((n, h) => n + (h.etat === 'pose' ? 1 : 0), 0), pail = touffes.length ? touffes.filter(t => t.paille).length / touffes.length : 0;
+  return fe * Math.max(0.4, 1 - 0.1 * pales - 0.08 * couchees - 0.05 * adh - 0.06 * poses + 0.08 * pail);
 }
 function majPales(dt) {
   soin.prochainPale -= dt;
   if (soin.prochainPale <= 0) { soin.prochainPale = rnd(4, 6.5); const ok = touffes.filter(t => !t.pale && !t.couche); if (ok.length) { const t = ok[Math.floor(Math.random() * ok.length)]; t.pale = true; teinteTouffe(t); if (!majPales.dit) { majPales.dit = true; bandeau('Touffe pâle : touche-la (engrais)', 2.4); } } }
+}
+
+// ---------------------------------------------------------------- lot 3 : mauvaises herbes, paille de canne, hannetons (ver blanc)
+// Faits réels : à La Réunion, les mauvaises herbes sont le premier ennemi de la canne ; la paille laissée au sol les freine ;
+// le ver blanc est la larve du hanneton Hoplochelus marginalis, combattu par le Bétel (un champignon) à la plantation.
+const HERBE_BASE = [0x3f8a2a, 0x57a832, 0x2f7022, 0x6fb83c];
+const matHerbe = HERBE_BASE.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false }));
+function construireHerbe() {
+  const g = new THREE.Group(), n = 7;
+  for (let i = 0; i < n; i++) {
+    const h = rnd(0.5, 1.0), w = rnd(0.07, 0.11), pen = rnd(-0.38, 0.38) * h, x0 = (i - (n - 1) / 2) * 0.08, geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([x0 - w / 2, 0, 0, x0 + w / 2, 0, 0, x0 + pen * 0.5 - w * 0.3, h * 0.55, 0, x0 + pen * 0.5 + w * 0.3, h * 0.55, 0, x0 + pen, h, 0], 3));
+    geo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+    g.add(new THREE.Mesh(geo, matHerbe[i % 4]));
+  }
+  return g;
+}
+function construireHanneton() {
+  const g = new THREE.Group(), mat = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), brun = mat(0x7a4520), fonce = mat(0x2e1a0c), clair = mat(0xe9d9b0);
+  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), brun); corps.scale.set(1, 1.35, 0.8); g.add(corps);
+  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), fonce); tete.position.set(0, 0.31, 0.02); g.add(tete);
+  for (const sx of [-1, 1]) { const ant = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), clair); ant.scale.set(0.7, 1.5, 0.7); ant.position.set(sx * 0.09, 0.42, 0.02); g.add(ant); }
+  const bande = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.05), clair); bande.position.set(0, -0.02, 0.17); g.add(bande);
+  const bande2 = bande.clone(); bande2.position.y = -0.14; bande2.scale.x = 0.8; g.add(bande2);
+  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const pat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.02), fonce); pat.position.set(sx * 0.27, 0.1 - k * 0.12, 0); pat.rotation.z = sx * (0.35 - k * 0.3); g.add(pat); }
+  const ailes = []; const matA = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, toneMapped: false, depthWrite: false });
+  for (const sx of [-1, 1]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.18), matA); a.geometry.translate(sx * 0.17, 0, 0); a.position.set(sx * 0.1, 0.12, -0.05); a.userData.sx = sx; g.add(a); ailes.push(a); }
+  g.userData.ailes = ailes; g.scale.setScalar(1.15);
+  return g;
+}
+function construirePaille() {
+  const g = new THREE.Group(), cols = [0xd9b45a, 0xc9a24a, 0xe6c874, 0xb8903c];
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(rnd(0.35, 0.65), 0.03, 0.02), new THREE.MeshBasicMaterial({ color: cols[i % 4], toneMapped: false })); m.position.set(rnd(-0.5, 0.5), rnd(0, 0.09), rnd(-0.05, 0.05)); m.rotation.z = rnd(-0.4, 0.4); g.add(m); }
+  return g;
+}
+const posHerbe = h => { visees.set(h.obj.position.x, h.obj.position.y + 0.3 * h.obj.scale.y, 0.35); return toScreen(visees); };
+function majHerbes(dt) {
+  const lum = 0.35 + 0.65 * meteo.lum;
+  matHerbe.forEach((m, i) => m.color.setHex(HERBE_BASE[i]).multiplyScalar(lum));
+  soin.prochaineHerbe -= dt;
+  const maxH = calme() ? 4 : Math.min(7, 4 + Math.floor(niv / 2));
+  if (soin.prochaineHerbe <= 0 && herbes.length < maxH && sais.pousse < 0.97) {
+    soin.prochaineHerbe = (calme() ? rnd(4.6, 6.4) : rnd(3.0, 4.8)) * (meteo.etat === 'averse' ? 0.7 : 1);
+    let x = 0, ok = false;
+    for (let essai = 0; essai < 6 && !ok; essai++) {
+      const pl = sillons.filter(sl => sl.plante);
+      if (pl.length > 1) { const i = Math.floor(Math.random() * (pl.length - 1)); x = (pl[i].x + pl[i + 1].x) / 2 + rnd(-0.15, 0.15); } else x = rnd(-viewW * 0.4, viewW * 0.4);
+      const prochePaille = touffes.some(t => t.paille && Math.abs(t.obj.position.x - x) < 0.8);
+      ok = herbes.every(h => Math.abs(h.obj.position.x - x) > 0.55) && !(prochePaille && Math.random() < 0.85);
+    }
+    if (ok) {
+      const g = construireHerbe(); g.scale.setScalar(0.5); g.position.set(x, sol - 0.02, 0.35); scene.add(g); JUS.onde(toScreen(new THREE.Vector3(x, sol + 0.2, 0.35)), { rayon: 55, couleur: '#c9f58a', epaisseur: 5 });
+      herbes.push({ obj: g, age: 0, adulte: false, dur: calme() ? 11 : rnd(7.5, 9.5) });
+      if (!majHerbes.dit) { majHerbes.dit = true; bandeau('Mauvaise herbe : touche-la pour l\'arracher !', 2.6); }
+    }
+  }
+  for (const h of herbes) {
+    h.age += dt; const k = Math.min(1, h.age / h.dur), e = 0.5 + 1.0 * (1 - Math.pow(1 - k, 2));
+    h.obj.scale.set(e, e * (1 + 0.06 * Math.sin(performance.now() / 500 + h.obj.position.x)), 1);
+    if (k >= 1 && !h.adulte) { h.adulte = true; if (!majHerbes.dit2) { majHerbes.dit2 = true; bandeau('L\'herbe adulte étouffe la canne : arrache-la vite', 2.2); } }
+    h.obj.rotation.z = Math.sin(performance.now() / 600 + h.obj.position.x * 3) * (meteo.etat === 'vent' || meteo.etat === 'averse' ? 0.14 : 0.04);
+  }
+}
+function arracher(h, k) {
+  herbes.splice(k, 1); const p = h.obj.position.clone();
+  volantes.push({ obj: h.obj, vx: rnd(-1.4, 1.4), vy: rnd(3.5, 5), vr: rnd(-5, 5) });
+  eclats(p.clone().add(new THREE.Vector3(0, 0.2, 0.2)), [[0.3, 0.6, 0.15], [0.45, 0.75, 0.2], [0.4, 0.26, 0.12]], 18, 2.2, 28, 6);
+  const sp = toScreen(p); if (fx) fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 0.5 });
+  JUS.onde(sp, { rayon: 70, couleur: '#c9f58a', epaisseur: 6 }); JUS.eclat(sp, { n: 12, palette: 'foret', vitesse: 240, taille: 3 });
+  if (!sfx('plante', 0.7, 0.7)) son.caillou();
+  const pts = h.adulte ? 5 : 3; score += pts; majScore(); sais.herbes++;
+  popup(h.adulte ? 'Herbe adulte arrachée ! +5' : 'Arrachée ! +3', p.clone().add(new THREE.Vector3(0, 0.9, 0)), 'pts', '#c9f58a');
+  if (sais.herbes % 2 === 0) { soin.paille++; majOutils(); setTimeout(() => popup('+1 paille de canne', p.clone().add(new THREE.Vector3(0, 1.7, 0)), 'pts', '#ffe39a'), 260); if (!arracher.dit) { arracher.dit = true; bandeau('Paille de canne ! Touche 🍂 puis une touffe pour la pailler', 3); } }
+}
+function pailler(t) {
+  if (t.paille || soin.paille <= 0) return false;
+  soin.paille--; t.paille = true; sais.richesse += 0.08;
+  const g = construirePaille(); g.position.set(t.obj.position.x, sol + 0.03, 0.1); scene.add(g); t.pailleObj = g;
+  const p = new THREE.Vector3(t.obj.position.x, sol + 0.2, 0.4), sp = toScreen(p);
+  eclats(p, [[0.85, 0.7, 0.35], [0.9, 0.78, 0.45]], 16, 2, 26, 5); JUS.eclat(sp, { n: 10, palette: 'or', vitesse: 200, taille: 3 });
+  if (!sfx('plante', 0.6, 1.5)) son.bonus();
+  score += 4; majScore(); popup('Paillée ! Moins d\'herbes', p.clone().add(new THREE.Vector3(0, 0.9, 0)), 'pts', '#ffe39a');
+  if (soin.paille <= 0) soin.modePaille = false; majOutils();
+  return true;
+}
+// hannetons : ils volent vers une touffe, s'y posent et pondent. Les chasser avant la ponte.
+const tPonte = () => (calme() ? 8 : 5.5) * (1 + 0.25 * upv(4));
+function majHannetons(dt) {
+  soin.prochainHann -= dt;
+  const maxN = calme() ? 1 : Math.min(3, 1 + Math.floor(niv / 3));
+  if (soin.prochainHann <= 0 && sais.pousse > 0.1 && sais.pousse < 0.92 && hannetons.length < maxN && touffes.length) {
+    soin.prochainHann = calme() ? rnd(9, 12) : Math.max(3.5, 6.5 - niv * 0.3) + rnd(0, 2);
+    const libres = touffes.filter(t => !t.ver && !hannetons.some(h => h.cible === t)); const t = libres[Math.floor(Math.random() * libres.length)];
+    if (t) {
+      const dir = Math.random() < 0.5 ? 1 : -1, g = construireHanneton(); g.position.set(-dir * (viewW / 2 + 1), sol + rnd(2.5, 4), 0.9); scene.add(g);
+      hannetons.push({ obj: g, cible: t, etat: 'vol', t: 0, ponte: 0, vit: calme() ? 2.2 : 3 + Math.min(1.2, niv * 0.1), ph: rnd(0, 6) });
+      sfx('guepe', 0.22, 0.6);
+      if (!majHannetons.dit) { majHannetons.dit = true; bandeau('Un hanneton ! Touche-le avant qu\'il pond', 2.8); }
+    }
+  }
+  for (let i = hannetons.length - 1; i >= 0; i--) {
+    const h = hannetons[i], o = h.obj; h.t += dt; o.userData.ailes.forEach(a => { a.rotation.y = a.userData.sx * Math.abs(Math.sin(h.t * (h.etat === 'pose' ? 6 : 50))) * 0.9; });
+    if (h.etat === 'vol') {
+      const t = h.cible, cx = t.obj.position.x, cy = sol + t.h * 0.42 * Math.max(0.35, sais.pousse * 1.05), dx = cx - o.position.x, dy = cy - o.position.y, d = Math.hypot(dx, dy);
+      if (d < 0.14) { h.etat = 'pose'; o.rotation.z = 0; o.position.set(cx, cy, 0.9); }
+      else { const v = h.vit * dt; o.position.x += dx / d * Math.min(v, d) + Math.cos(h.t * 7 + h.ph) * dt * 0.8; o.position.y += dy / d * Math.min(v, d) + Math.sin(h.t * 9 + h.ph) * dt * 0.8; o.rotation.z = Math.atan2(dy, dx) - Math.PI / 2; }
+    } else if (h.etat === 'pose') {
+      h.ponte += dt; o.rotation.z = Math.sin(h.t * 14) * 0.08; o.position.x = h.cible.obj.position.x + Math.sin(h.t * 22) * 0.015;
+      if (h.ponte > tPonte() * 0.55 && Math.floor(h.ponte * 2) !== Math.floor((h.ponte - dt) * 2)) { const e = o.position.clone(); e.z = 0.6; eclats(e, [[0.45, 0.8, 0.2], [0.8, 0.9, 0.6]], 3, 0.8, 18, 2); }
+      if (h.ponte >= tPonte()) {
+        const t = h.cible; t.ver = true; t.pale = true; teinteTouffe(t); sais.ver++; sais.richesse -= calme() ? 0.12 : 0.28;
+        bandeau('Ver blanc dans la touffe ! Le hanneton a pondu…', 2.6); sfx('roche', 0.4, 1.8);
+        h.etat = 'fuite'; h.sens = o.position.x >= 0 ? 1 : -1;
+      }
+    } else {
+      o.position.x += h.sens * 6 * dt; o.position.y += 2.6 * dt; o.rotation.z = -h.sens * Math.PI / 2 + 0;
+      if (Math.abs(o.position.x) > viewW / 2 + 2 || o.position.y > viewH / 2 + 2) { scene.remove(o); hannetons.splice(i, 1); }
+    }
+  }
+}
+function chasser(h) {
+  const p = h.obj.position.clone(), pose = h.etat === 'pose'; h.etat = 'fuite'; h.chasse = true; h.sens = p.x >= 0 ? 1 : -1;
+  sais.hann++; const pts = pose ? 8 : 5; score += pts; majScore();
+  eclats(p, [[0.48, 0.27, 0.12], [0.93, 0.85, 0.68], [1, 1, 1]], 16, 2.6, 26, 5);
+  const sp = toScreen(p); JUS.onde(sp, { rayon: 90, couleur: '#ffe2a8', epaisseur: 7 }); JUS.eclat(sp, { n: 14, palette: 'soleil', vitesse: 280, taille: 3 }); JUS.gel(35);
+  if (!sfx('tink', 0.7, 0.8)) son.pique && son.pique();
+  popup(pose ? 'Hanneton chassé ! +8' : 'Hanneton chassé ! +5', p.clone().add(new THREE.Vector3(0, 0.8, 0)), 'pts', '#ffd9a0');
 }
 // le bon moment de couper : la richesse monte, puis la canne fleurit et perd du sucre ; la pluie la lave aussi
 function debutMur() {
@@ -1092,10 +1256,11 @@ if (TEST) window.essaiKK = { demarrer: () => demarrer('classique'), precieux: ()
   planter: (n = 99) => { for (let i = 0; i < sillons.length && n > 0; i++) if (sillons[i].libre && !sillons[i].plante) { planter(i); n--; } },
   tapPierre: () => { const s = toScreen(pierres[0].obj.position); return s; }, tapSillon: () => { const sl = sillons.find(x => x.libre && !x.plante); return sl && toScreen(new THREE.Vector3(sl.x, sol + 0.1, 0.5)); },
   meteo: e => { meteo.etat = e; meteo.t = 30; },
-  arroser: v => { soin.arrose = v; }, get soin() { return soin; }, palir: () => { const t = touffes[1]; if (t) { t.pale = true; teinteTouffe(t); } }, coucher: () => { const t = touffes[2]; if (t) { t.couche = true; t.sens = 1; } }, finPousse: () => { if (sais) sais.pousse = 1; }, couper: () => couperMaintenant(), tapTouffe: i => ecranTouffe(touffes[i]), finCoupe: () => { phaseT = 999; }, balance: () => { cannes += 18; lancerBalance(); } };
+  arroser: v => { soin.arrose = v; }, get herbes() { return herbes; }, get hannetons() { return hannetons; }, get jus() { return jus; }, tapHerbe: i => posHerbe(herbes[i]), tapHann: i => toScreen(hannetons[i].obj.position), tapPaille: () => { const b = $('bPaille'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, nouvelleHerbe: () => { soin.prochaineHerbe = 0; }, nouveauHann: () => { soin.prochainHann = 0; sais.pousse = Math.max(sais.pousse, 0.2); }, vieillir: s => { herbes.forEach(h => { h.age = s; }); }, get soin() { return soin; }, palir: () => { const t = touffes[1]; if (t) { t.pale = true; teinteTouffe(t); } }, coucher: () => { const t = touffes[2]; if (t) { t.couche = true; t.sens = 1; } }, finPousse: () => { if (sais) sais.pousse = 1; }, couper: () => couperMaintenant(), tapTouffe: i => ecranTouffe(touffes[i]), finCoupe: () => { phaseT = 999; }, balance: () => { cannes += 18; lancerBalance(); } };
 const horloge = new THREE.Clock(); let ambiance = 0;
 function boucle() {
-  const dt = pause ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
+  let dt = pause ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
+  if (gel > 0) { gel -= dt; dt = 0; }
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
   if (etat === 'jeu') {
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (frenesie > 0) frenesie -= dt; majBonus();
@@ -1161,6 +1326,7 @@ $('rond').addEventListener('pointerdown', e => { e.stopPropagation(); toucheRond
 const basculerPause = () => { if (etat !== 'jeu' || phase === 'accalmie') return; pause = !pause; $('pauseEcran').classList.toggle('cache', !pause); $('btnPause').textContent = pause ? '▶' : 'Ⅱ'; };
 $('btnPause').onclick = basculerPause;
 { const b = $('bArrose'), on = v => { soin.arrose = v && phase === 'pousse'; b.classList.toggle('on', soin.arrose); }; b.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); on(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => on(false)); }
+$('bPaille').addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (phase !== 'pousse') return; if (soin.paille <= 0) { bandeau('Arrache des herbes pour gagner de la paille', 2); return; } soin.modePaille = !soin.modePaille; majOutils(); if (soin.modePaille) bandeau('Touche une touffe pour la pailler', 1.8); });
 $('bCouper').addEventListener('pointerdown', e => { e.stopPropagation(); couperMaintenant(); }); $('reprendre').onclick = basculerPause;
 $('quitterPause').onclick = () => { pause = false; $('pauseEcran').classList.add('cache'); $('btnPause').textContent = 'Ⅱ'; finPartie(); };
 $('jouerZen').onclick = () => demarrer('zen');
