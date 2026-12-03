@@ -178,6 +178,29 @@ async function glisser(page, g, a, b) {
   ok('B12 moteur KwFX Next absent : jeu jouable (repli no-op)', charge2, pfx._k.erreurs.slice(0, 3));
   await pfx.context().close(); delete bloquer['/vendor/kwelafe-fx-next.js'];
 
+  /* 9z. niveaux 101 à 150 et nouvelles pièces (ajout du 3 déc. 2026) */
+  var pn = await nouvellePage(browser, {}, base + '?debug=1&test=1&seed=7');
+  var jn = await pn.$('text=/^Jouer/'); if (jn) await jn.click();
+  await pn.waitForFunction(function () { return window.__kw && window.__kw.state; }, null, { timeout: 15000 }); await attendrePret(pn);
+  var nv = await pn.evaluate(async function () {
+    var k = window.__kw, D = KwM3.DATA, res = { niveaux: D.niveaux.length, jouables: D.slice.niveaux.length, lances: [], images: {} };
+    var tests = ['noyau_letchi', 'mangue_coupee', 'goyavier_coupe'];
+    for (var i = 0; i < tests.length; i++) { var piece = D.assets.pieces.filter(function (p) { return p.id === tests[i]; })[0]; res.images[tests[i]] = await new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im.naturalWidth); }; im.onerror = function () { ok(0); }; im.src = piece.png256; }); }
+    var cibles = [101, 120, 135, 150];
+    for (var j = 0; j < cibles.length; j++) {
+      k.lancer(cibles[j]); await new Promise(function (r) { setTimeout(r, 400); });
+      var m = KwM3.Rules.coupsLegaux(k.state.board)[0]; k.surGeste(m.a, m.b);
+      var t0 = Date.now(); while ((k.occupe || k.etat !== 'PRET') && Date.now() - t0 < 20000) await new Promise(function (r) { setTimeout(r, 100); });
+      res.lances.push({ niveau: cibles[j], id: k.state.levelId || (k.niveau && k.niveau.id) || null, coups: k.state.movesLeft, score: k.state.score, libre: !k.occupe, ecart: k._ecart() });
+    }
+    return res;
+  });
+  ok('B19 150 niveaux déclarés et jouables', nv.niveaux === 150 && nv.jouables === 150, nv);
+  ok('B19b les 3 nouvelles pièces (noyau de letchi, demi-mangue, goyavier coupé) se chargent comme images', nv.images.noyau_letchi > 0 && nv.images.mangue_coupee > 0 && nv.images.goyavier_coupe > 0, nv.images);
+  ok('B19c niveaux 101, 120, 135, 150 : un coup joué, jeu libéré, affichage = état logique', nv.lances.every(function (x) { return x.libre && x.ecart === 0 && x.score > 0; }), nv.lances);
+  ok('B19d aucune exception JS ni requête en échec en jouant les niveaux 101 à 150', pn._k.erreurs.filter(function (e) { return e.indexOf('pageerror') === 0; }).length === 0 && pn._k.echecs.length === 0, { erreurs: pn._k.erreurs.slice(0, 3), echecs: pn._k.echecs.slice(0, 3) });
+  await pn.context().close();
+
   /* 9a. exception dans le moteur de règles : état logique restauré, jeu débloqué (M3-V1-030) */
   var pr2 = await nouvellePage(browser, {}, base + '?debug=1&test=1&seed=31');
   var jr = await pr2.$('text=/^Jouer/'); if (jr) await jr.click();
