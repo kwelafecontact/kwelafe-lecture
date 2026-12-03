@@ -1,0 +1,36 @@
+{
+  "RC10": {
+    "calme": {
+      "fps": "59 FPS \u00b7 75 % \u00b7 Canvas Hull RC10 \u00b7 cible 60",
+      "frames": 268,
+      "median": 0.599999999627471,
+      "p95": 24.40000000037253,
+      "gpu": false
+    },
+    "orage": {
+      "fps": "56 FPS \u00b7 75 % \u00b7 Canvas Hull RC10 \u00b7 cible 60",
+      "frames": 248,
+      "median": 2.099999999627471,
+      "p95": 38.59999999962747,
+      "gpu": false
+    },
+    "errors": []
+  },
+  "RC10.1": {
+    "calme": {
+      "fps": "60 FPS \u00b7 75 % \u00b7 Canvas RC10.1 \u00b7 cible 60",
+      "frames": 269,
+      "median": 0.40000000037252903,
+      "p95": 17.59999999962747,
+      "gpu": false
+    },
+    "orage": {
+      "fps": "60 FPS \u00b7 75 % \u00b7 Canvas RC10.1 \u00b7 cible 60",
+      "frames": 267,
+      "median": 1.8999999985098839,
+      "p95": 19.5,
+      "gpu": false
+    },
+    "errors": []
+  }
+}

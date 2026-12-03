@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v5.6 Gouvèrnèr
+ * KwFX — Directeur d'effets Kwélafé  v5.7 Marine
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -149,7 +149,7 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
- *   KwFX.version vaut '5.6'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *   KwFX.version vaut '5.7'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
  *
  * Nouveautés v4.9 « Gardien » (iakwfx : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfx.js à charger après le moteur) :
  *   const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer })       // observe en silence : images par seconde, erreurs, événements, sons
@@ -163,6 +163,7 @@
  *   v5.4 « Sensation » (kwelafe-fx-sensation.js) : fx.sensation() : secousse à traumatisme, coup de zoom, arrêt sur image, ralenti, écrasement/étirement, retour haptique ; branché tout seul sur les événements du jeu
  *   v5.5 « Mixaj » (kwelafe-fx-mixage.js) : fx.mixage() : compresseur + limiteur, réverbération, pièces (kaz, grotte, lagon), ducking de l'ambiance, panoramique selon x, étouffement du menu
  *   v5.6 « Gouvèrnèr » (kwelafe-fx-gouverneur.js) : fx.gouverneur() : qualité qui s'adapte seule (images/s, batterie, chaleur), paliers, budget d'effets, tableau de bord ; KwFX.sante()
+ *   v5.7 « Marine » (kwelafe-fx-marine.js, sur demande) : fx.marine() : houle de Gerstner, écume, météo dynamique, bateau qui flotte, orage, pluie, pêche, caméra, audio (pack KwFX Marine RC1, non certifié iPhone/iPad).
  *   Sensation, Mixaj et Gouvèrnèr se chargent tout seuls dans chaque jeu (les trois sont « invisibles » : aucune API ne change) ; Rendu et Tourbillon se chargent avec KwFX.v5() ou KwFX.init({ v5: true }) (ou ?kwfx5=1).
  *   Pour tout couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse ou localStorage.setItem('kwfx-v5', '0').
  *
@@ -7122,7 +7123,7 @@
   }
 
   var KwFX = {
-    version: '5.6', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    version: '5.7', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
     init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; appliquerExtensions(fx); if (v5Voulu(opt)) KwFX.v5(opt && Array.isArray(opt.v5) ? opt.v5 : (opt && opt.v5 === true ? null : V5_DEFAUT)); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
     /* v5.2 : un module (rendu, champs, sensation, mixage, gouverneur) s'ajoute avec KwFX.extension('nom', fx => { fx.maMethode = ... }).
        Elle s'applique à chaque KwFX.init, et tout de suite à l'instance courante si elle existe. Un échec ne gêne jamais le jeu. */
@@ -7836,10 +7837,10 @@
   };
   /* v5.2 à v5.6 : chargeur des cinq modules. KwFX.v5() charge tout ; KwFX.v5(['sensation', 'mixage']) en charge une partie.
      Rend une promesse qui se résout (jamais ne rejette) quand les fichiers sont chargés. Un fichier manquant n'empêche pas le jeu. */
-  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur'], chargesV5 = {};
+  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur'], MODULES_SUR_DEMANDE = MODULES_V5.concat(['marine']), chargesV5 = {};   /* v5.7 : « marine » ne se charge que sur demande, jamais avec « tout » */
   KwFX.modulesV5 = MODULES_V5.slice();
   KwFX.v5 = function (liste) {
-    var noms = (Array.isArray(liste) && liste.length ? liste : MODULES_V5).filter(function (n) { return MODULES_V5.indexOf(n) >= 0; });
+    var noms = (Array.isArray(liste) && liste.length ? liste : MODULES_V5).filter(function (n) { return MODULES_SUR_DEMANDE.indexOf(n) >= 0; });
     return Promise.all(noms.map(function (nom) {
       if (chargesV5[nom]) return chargesV5[nom];
       return (chargesV5[nom] = new Promise(function (ok) {
