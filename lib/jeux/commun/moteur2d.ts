@@ -137,6 +137,8 @@ export class SonsJeu {
   mixeur() { const c = this.ok(); if (!c) return; const t = c.currentTime; for (let i = 0; i < 10; i++) this.bruit(t + i * 0.06, 0.08, 600 + i * 80, 2, 0.08); this.ton(t, 0.6, 90, 140, 0.12, "sawtooth"); }
   victoire() { const c = this.ok(); if (!c) return; const t = c.currentTime; [523, 659, 784, 1047].forEach((f, i) => this.ton(t + i * 0.11, 0.4, f, f, 0.13, "triangle")); }
   defaite() { const c = this.ok(); if (!c) return; const t = c.currentTime; [440, 370, 311, 262].forEach((f, i) => this.ton(t + i * 0.14, 0.4, f, f * 0.98, 0.12, "triangle")); }
+  /** Percussions de maloya : 0 rouleur grave, 1 kayamb (hochet), 2 claquement aigu. */
+  tambour(k = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; if (k === 0) { this.ton(t, 0.22, 150, 62, 0.3); this.bruit(t, 0.05, 400, 1, 0.06); } else if (k === 1) { this.bruit(t, 0.12, 5200, 1.4, 0.1); this.bruit(t + 0.05, 0.08, 4200, 1.4, 0.06); } else { this.ton(t, 0.1, 520, 330, 0.16, "triangle"); this.bruit(t, 0.04, 1800, 1, 0.07); } }
   tic() { const c = this.ok(); if (c) this.ton(c.currentTime, 0.03, 1800, 1700, 0.05, "square"); }
   /** Sons enregistrés (fichiers mp3) : chargés au premier besoin ; renvoie false tant qu'ils ne sont pas prêts. */
   private tampons = new Map<string, AudioBuffer | null>();
