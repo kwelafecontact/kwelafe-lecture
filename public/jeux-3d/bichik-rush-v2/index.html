@@ -702,7 +702,8 @@ function majSerie() {
   const avant = majSerie.cle; majSerie.cle = cle;
   if (!vis) { e.classList.remove('on'); return; }
   const m = 1 + Math.min(3, Math.floor(serie / 6)), reste = m >= 4 ? 1 : (serie % 6) / 6;
-  e.innerHTML = `Série ${serie}<b>×${m}</b><div class="jser"><i style="width:${(reste * 100).toFixed(0)}%"></i></div>`; e.classList.add('on');
+  const cibleS = objectif && objectif.m === 'serie' ? ` / ${objectif.c}` : '';
+  e.innerHTML = `Série ${serie}${cibleS}<b>×${m}</b><div class="jser"><i style="width:${(reste * 100).toFixed(0)}%"></i></div>`; e.classList.add('on');
   if (avant > 0 && serie % 6 === 0) { e.classList.remove('pal'); void e.offsetWidth; e.classList.add('pal'); }
 }
 function majGalets() { $('galetsHud').textContent = `🪨 ${galetsPartie} galet${galetsPartie > 1 ? 's' : ''}`; }
