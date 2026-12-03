@@ -32,7 +32,6 @@ export const JEUX_PUBLIES = new Set([
   "3d:kass-koko-v2",         // Kass Koko
   "3d:match3-pei",           // Match-3 Péi
   "3d:zoizodoku",            // Zoizodoku
-  "3d:tang-i-kour",          // Tang i kour
   "3d:route-littoral",       // Route du Littoral
   "3d:blocs-de-kaz",         // Blocs de kaz (letchis branchés le 4/12/2026)
 ]);
@@ -59,7 +58,6 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
-  "3d:tang-i-kour",          // Tang i kour (ouvert dans Studio le 4/12/2026)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
