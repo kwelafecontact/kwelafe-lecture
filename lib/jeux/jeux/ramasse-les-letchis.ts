@@ -110,7 +110,7 @@ class Letchis implements Jeu {
   px: number; cibleX: number; chutes: Chute[] = [];
   temps = 0; duree = 40; prochain = 0.4; score = 0; coeurs = VIES; serie = 0; fini = false;
   objectif: number; paliers: [number, number, number]; vitesse: number; ecrase = 0;
-  pb: boolean; cfg: Cfg; pGuepe: number; pDegat: number; pFeuille: number; pile: string[] = []; intervalle: number;
+  pb: boolean; cfg: Cfg; pGuepe: number; pDegat: number; pFeuille: number; pile: string[] = []; vols: { id: string; x0: number; y0: number; x: number; y: number; t: number; dur: number; cote: number; dernier: boolean; fini?: boolean }[] = []; dernierTink = 0; nTink = 0; intervalle: number;
   indice: number; bouge = false; dernierBzz = -9;
   stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0, precieux: 0 };
   // événements de la manche
@@ -134,7 +134,7 @@ class Letchis implements Jeu {
     this.indice = niveau === 1 ? 6 : 0;
     this.tPluie = this.cfg.orage ? 31 : 27; this.dPluie = this.cfg.orage ? 8 : 6;
     const it = INTRO[this.cfg.orage ? 10 : niveau];
-    if (it) { this.intro = 4; this.introL = this.pb ? [it.t, it.l] : [it.tt ?? it.t, it.lt ?? it.l]; }
+    if (it && niveau !== 1) { this.intro = 4; this.introL = this.pb ? [it.t, it.l] : [it.tt ?? it.t, it.lt ?? it.l]; }
     // programme de la manche
     const e = (t: number, fn: () => void) => this.evs.push({ t, fait: false, fn });
     e(this.tPluie, () => this.debutPluie());
@@ -152,7 +152,43 @@ class Letchis implements Jeu {
     this.hud();
   }
   /** Un fruit attrapé se pose dans la tant : 15 places, puis les fruits du dessus sont remplacés. */
-  empiler(id: string) { if (this.pile.length < PLACES.length) this.pile.push(id); else this.pile[10 + (this.stats.fruits % 5)] = id; }
+  empiler(id: string) {
+    this.pile.push(id);
+    if (this.pile.length >= PLACES.length) this.vider();
+  }
+  /** Panier plein : tous les fruits sont aspirés vers le score, en une longue spirale, puis le panier est vide. */
+  vider() {
+    const c = this.c, w = this.imgW, h = this.imgH, haut = this.panierY - h * Y_OUVERTURE, ux = w / 520, uy = h / 352, x0 = this.px - w / 2;
+    this.pile.forEach((id, i) => {
+      const [ux0, uy0] = PLACES[i];
+      const x = x0 + ux0 * ux, y = haut + uy0 * uy;
+      this.vols.push({ id, x0: x, y0: y, x, y, t: -i * 0.07, dur: 1.1, cote: (i % 2 ? 1 : -1) * (90 + (i % 5) * 22), dernier: i === this.pile.length - 1 });
+    });
+    this.pile = [];
+    c.kw.banniere("Panier plein !", 0.8); c.kw.joue("poussiereOr", this.px, this.panierY, { intensite: 1 });
+    this.sonKw("kayamb", 0.7); if (!this.son("or", 0.8)) c.sons.piece();
+  }
+  majVols(dt: number) {
+    if (!this.vols.length) return;
+    const c = this.c, cx = this.L / 2, cy = 46;
+    for (const v of this.vols) {
+      v.t += dt; if (v.t < 0) continue;
+      const k = Math.min(1, v.t / v.dur), e = k * k * (3 - 2 * k), mx = (v.x0 + cx) / 2 + v.cote, my = Math.min(v.y0, cy) + (v.y0 - cy) * 0.35;
+      v.x = (1 - e) * (1 - e) * v.x0 + 2 * (1 - e) * e * mx + e * e * cx;
+      v.y = (1 - e) * (1 - e) * v.y0 + 2 * (1 - e) * e * my + e * e * cy;
+      if (Math.random() < dt * 40) c.fx.gerbe(v.x, v.y, "#ffd0a0", 1, 30, 1, 0);
+      if (k >= 1 && !v.fini) {
+        v.fini = true;
+        c.fx.gerbe(cx, cy, "#ffe066", 5, 120, 1, 0);
+        if (this.temps - this.dernierTink > 0.05) { this.dernierTink = this.temps; this.sonKw("etoile", 0.3, 1 + Math.min(0.6, this.nTink++ * 0.04)); }
+        if (v.dernier && !this.fini) {
+          this.score += 60; this.hud(); this.verifierPaliers(); this.nTink = 0;
+          c.fx.texte("+60", cx, cy + 40, "#ffe066", 28); c.kw.joue("etoiles", cx, cy, { intensite: 0.8 });
+        }
+      }
+    }
+    this.vols = this.vols.filter((v) => !v.fini);
+  }
   hud() { this.c.hud({ score: this.score, objectif: `objectif ${this.objectif}`, temps: Math.max(0, this.duree - this.temps), info: "" }); }
   redim(L: number, H: number) { this.L = L; this.H = H; this.cibleX = this.caler(this.cibleX); this.cibleY = this.py0 = this.calerY(this.cibleY + 60); }
   py0 = 0; cibleY = 0;
@@ -355,6 +391,7 @@ class Letchis implements Jeu {
       if (o.t >= 3.2) this.oiseau = null;
     }
     if (this.temps >= this.duree) { this.terminer(false); return; }
+    this.majVols(dt);
     this.px += (this.cibleX - this.px) * Math.min(1, dt * 14);
     this.py0 += (this.cibleY - this.panierY) * Math.min(1, dt * 14);
     this.prochain -= dt;
@@ -499,6 +536,15 @@ class Letchis implements Jeu {
       const r = (fin - this.temps) / d; if (r <= 0) continue;
       ctx.save(); ctx.fillStyle = "rgba(20,10,4,0.45)"; ctx.fillRect(14, by, 44, 30); ctx.fillStyle = "#ffe066"; ctx.fillRect(14, by + 26, 44 * r, 4);
       ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); ctx.restore(); by += 36;
+    }
+    // fruits aspirés vers le score quand le panier est plein
+    for (const v of this.vols) {
+      if (v.t < 0) continue;
+      const k = Math.min(1, v.t / v.dur), f = this.c.img(v.id);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5;
+      const g = ctx.createRadialGradient(v.x, v.y, 2, v.x, v.y, 26); g.addColorStop(0, "rgba(255,220,150,0.8)"); g.addColorStop(1, "rgba(255,160,60,0)");
+      ctx.fillStyle = g; ctx.fillRect(v.x - 28, v.y - 28, 56, 56); ctx.restore();
+      sprite(ctx, f, v.x, v.y, 40 * (1 - k * 0.6), k * 9, 1, false);
     }
     // barre de progression : le score avance vers les trois étoiles
     {
