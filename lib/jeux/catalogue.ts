@@ -28,7 +28,7 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "zarlor", titre: "Zarlor, le mot caché", accroche: "Devine le mot créole en 6 essais.", vignette: "", emoji: "🔤", fond: "linear-gradient(135deg,#8fe0ff,#1e6e86)", serie: "reunion" },
   { id: "oussa-i-le", titre: "Oussa i lé ?", accroche: "Retrouve les lieux de l'île, en chaud ou froid.", vignette: "", emoji: "🗺️", fond: "linear-gradient(135deg,#ffb08a,#d9442b)", serie: "reunion" },
   { id: "memory-lontan", titre: "Memory lontan", accroche: "Les paires d'objets d'autrefois.", vignette: "", image: "/jeux/lontan/obj-lanp.webp", fond: "linear-gradient(135deg,#e8c89a,#8a4b1f)", serie: "reunion" },
-  { id: "ramasse-les-letchis", titre: "Ramasse les letchis !", accroche: "Attrape les letchis, évite les guêpes.", vignette: "", image: "/jeux/reunion/letchi-grappe.webp", fond: "linear-gradient(135deg,#bff0a8,#c8202f)", serie: "reunion" },
+  { id: "ramasse-les-letchis", titre: "Ramasse les letchis !", accroche: "Attrape les letchis, évite les guêpes.", vignette: "", image: "/jeux/captures/ramasse-les-letchis.webp", fond: "linear-gradient(135deg,#bff0a8,#c8202f)", serie: "reunion" },
   { id: "cari-parfait", titre: "Le cari parfait", accroche: "Cuisine sans que ça attache.", vignette: "", image: "/jeux/lontan/obj-marmit.webp", fond: "linear-gradient(135deg,#ffcf8a,#b5482a)", serie: "reunion" },
   { id: "gardiens-de-l-ile", titre: "Les Gardiens de l'île", accroche: "Reconnais les animaux de La Réunion.", vignette: "", emoji: "🦎", fond: "linear-gradient(135deg,#bff0a8,#2e7d4f)", serie: "reunion" },
   { id: "expressions-a-recoller", titre: "Expressions à recoller", accroche: "Relie les expressions créoles à leur sens.", vignette: "", emoji: "💬", fond: "linear-gradient(135deg,#ff9ab0,#d9442b)", serie: "reunion" },
