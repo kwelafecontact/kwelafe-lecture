@@ -39,6 +39,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:koup-kann-v2",         // Koup Kann
   "3d:cascade-pei-v2",       // Cascade péi
   "3d:match3-pei",           // Match-3 Péi (ouvert dans Studio le 2/12/2026 à sa demande)
+  "3d:kar-pei",              // Kar Péi (ouvert dans Studio le 3/12/2026 à sa demande : les visiteurs l'essaient trois minutes)
   "3d:kass-koko-v2",         // Kass Koko (casse-coco)
   "3d:bichik-rush-v2",       // Bichik Rush
   "3d:route-littoral",       // Route du Littoral
