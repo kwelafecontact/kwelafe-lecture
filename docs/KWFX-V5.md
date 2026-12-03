@@ -136,3 +136,28 @@ Les images par seconde viennent d'un Chrome sans carte graphique : elles servent
 
 Aucun test sur un vrai iPhone ou iPad : le gouverneur, la réverbération et le retour haptique doivent se vérifier sur appareil. Le seuil de
 24 ms et le choix du palier de départ sont des valeurs de départ à ajuster d'après `KwFX.sante()` relevé sur de vrais appareils.
+
+## v5.7 « Marine » (3 décembre 2026)
+
+Fichier `kwelafe-fx-marine.js`, **sur demande seulement** : `KwFX.v5()` et `?kwfx5=1` ne le chargent pas, il se demande par son nom
+(`KwFX.v5(['marine'])`, `?kwfx5=marine` ou une balise `<script>`). Il reprend le pack « KwFX Marine RC1 » (consolidation RC10.1) sans
+remplacer une ligne du cœur ni changer un jeu existant.
+
+```js
+await KwFX.v5(['marine']);
+const mer = fx.marine({ perf: 'auto' });   // auto, ultra, premium, balanced, battery, safe
+mer.etape(dt, t);                           // météo + bateau + écume avancent d'un pas
+mer.meteo.label; mer.bateau.roll; mer.hauteur(x, z, t); mer.champ(x, z, t, out8);
+mer.perf.due(performance.now());            // cadenceur 30/60 FPS, remontée auto après huit fenêtres stables
+mer.liberer();
+```
+
+Repris : houle de Gerstner, écume advectée, météo dynamique (six états), flottabilité du bateau, ciel volumétrique, orage, pluie, embruns,
+contact coque/eau, endurance, combat, canne et moulinet, cinématique de prise, gestes multitouch, caméra à la première personne, audio.
+Fonctions de dessin Canvas 2D : elles prennent le contexte du jeu en paramètre.
+
+**Non repris** (ils lisent des variables globales du jeu) : `KwMarineGPU`, `KwOceanPerspective`, `KwLighting`, l'adaptateur multitouch et
+l'interface mobile. Ils restent dans la page de référence `public/jeux-3d/marine-lab/` (non listée dans l'accueil des jeux).
+
+**Statut** : WebGL2, Safari, Android, autonomie et endurance 30 min non certifiés, pas de passage en production avant essai sur iPhone et
+iPad. Contrôle : `node scripts/test-kwfx-marine.mjs`.
