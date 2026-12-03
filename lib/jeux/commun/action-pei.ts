@@ -110,7 +110,7 @@ export function graine(g: number) { let s = g >>> 0; return () => { s = (s + 0x6
 /** Marge de sécurité (px) entre les boutons et les bords de l'écran. */
 export const MARGE = 20;
 /** Hauteur réservée en haut de l'écran pour les boutons, le score et les infos du jeu. */
-export const HAUT = 104;
+export const HAUT = 128;
 export const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Disposition des jeux de gestion : une scène et n boutons. En portrait la scène est en haut et les boutons en dessous (2 colonnes) ;
@@ -141,4 +141,19 @@ export function creerBoutique(id: string, articles: Article[], symbole = "🪙")
     boutique: () => { charger(); return articles.map((a) => { const n = s.niv[a.id] || 0, prix = n < a.prix.length ? a.prix[n] : null; return { id: a.id, ic: a.ic, nom: a.nom, txt: a.txt, niveau: n, max: a.prix.length, prix, peut: prix != null && s.pieces >= prix }; }); },
     acheter: (a: string) => { charger(); const art = articles.find((x) => x.id === a); if (!art) return false; const n = s.niv[a] || 0; if (n >= art.prix.length || s.pieces < art.prix[n]) return false; s.pieces -= art.prix[n]; s.niv[a] = n + 1; sauver(); return true; },
   };
+}
+
+/** Coupe un texte en lignes qui tiennent dans maxW (la police doit déjà être réglée sur le contexte). */
+export function coupe(ctx: CanvasRenderingContext2D, t: string, maxW: number): string[] {
+  const lignes: string[] = []; let cur = "";
+  for (const m of t.split(" ")) { const essai = cur ? cur + " " + m : m; if (cur && ctx.measureText(essai).width > maxW) { lignes.push(cur); cur = m; } else cur = essai; }
+  if (cur) lignes.push(cur); return lignes;
+}
+/** Écrit un paragraphe centré dans une zone, en réduisant la taille jusqu'à ce que tout tienne. Renvoie la taille retenue. */
+export function paragrapheDans(ctx: CanvasRenderingContext2D, t: string, z: Zone, taille = 20, couleur = "#fff", contour = true): number {
+  let s = taille, l: string[] = [];
+  for (; s >= 11; s--) { ctx.font = `800 ${s}px Nunito, system-ui, sans-serif`; l = coupe(ctx, t, z.w); if (l.length * s * 1.3 <= z.h) break; }
+  const y0 = z.y + (z.h - l.length * s * 1.3) / 2 + s * 0.65;
+  l.forEach((ln, i) => { if (contour) texteContour(ctx, ln, z.x + z.w / 2, y0 + i * s * 1.3, s, couleur); else { ctx.fillStyle = couleur; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ln, z.x + z.w / 2, y0 + i * s * 1.3); } });
+  return s;
 }
