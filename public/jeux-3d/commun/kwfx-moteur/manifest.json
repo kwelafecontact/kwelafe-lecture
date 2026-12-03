@@ -1,0 +1,36 @@
+{
+ "version": "Engine-only RC1",
+ "source": "KwFX-Moteur-Graphique-Mis-a-jour-Sans-Jeux-RC1.zip (3 d\u00e9cembre 2026)",
+ "files": [
+  {
+   "file": "extensions/kwelafe-fx-next.js",
+   "origin": "KwFX-INTEGRAL-Marine-RC1.zip:KwFX/match3-pei/vendor/kwelafe-fx-next.js",
+   "sha256": "161c0cea3630cc3350ffbc9e9818053f33cbb86dd639640cfb44e5006e44ff70",
+   "bytes": 249258
+  },
+  {
+   "file": "river/kwriver-graphics.js",
+   "origin": "Extraction et adaptation scripts 9,19,20,23 de kw-fishing-release/complete.html; sans gameplay",
+   "sha256": "aefd901c71edd76bffb7a5910b9b723a5ce7601ebb905bf4c388b4ebb9ef5ca4",
+   "bytes": 72358
+  },
+  {
+   "file": "aquatic/kw-aquatic-2d.js",
+   "origin": "Aventure infinie complete.html script 11: renderer only, no gallery or gameplay",
+   "bytes": 17355,
+   "sha256": "c98010440c1f15392d4ce0d5840772b7e04df5966cc23bcda459f433236c1403"
+  },
+  {
+   "file": "aquatic/kw-aquatic-3d.js",
+   "origin": "Aventure infinie complete.html script 12: rasterizer and anatomical renderer; no combat or worker/UI hooks",
+   "bytes": 33323,
+   "sha256": "61a8f046a9f7ff8c42994673ac5021d808b50edb61b0b2cd20b5eec36f9f1c1b"
+  },
+  {
+   "file": "runtime/kw-render-clock.js",
+   "origin": "Adaptation RC1 Frame Stability, no game dependencies",
+   "bytes": 1227,
+   "sha256": "16f798bd708c6b4f7350f570abeaabec07bd2c99a442eb0cea416a7839318383"
+  }
+ ]
+}
