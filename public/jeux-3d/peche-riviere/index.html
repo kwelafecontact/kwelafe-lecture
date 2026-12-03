@@ -1950,4 +1950,79 @@ function fx(n){try{if(K)K.evenement(n,{})}catch(e){}}
 var s=document.createElement('script');s.src='/jeux-3d/commun/kwelafe-fx.js?v=47';s.async=true;s.onload=init;s.onerror=function(){};document.head.appendChild(s);
 var C=window.KwFishingCampaign;if(C&&typeof C.event==='function'){var ev=C.event,w=Object.assign({},C,{event:function(kind,detail){var r=ev.apply(C,arguments);if(kind==='catch'||kind==='release'||kind==='work'||kind==='quiz')fx('bonne');return r}});try{window.KwFishingCampaign=Object.freeze(w)}catch(e){}}
 var c=document.getElementById('kw-campaign-claim');if(c)c.addEventListener('click',function(){if(!c.disabled)fx('niveau')});
+})();</script><style id="kwp-css">
+/* Interface premium : jeu plein écran, options dans le menu. Aucun script du jeu n'est modifié. */
+body.kwp{margin:0;overflow:hidden;background:#0c2a2e;--kwp-gold:#f5ce7c;--kwp-glass:rgba(9,33,37,.72);--kwp-edge:max(16px,env(safe-area-inset-left));--kwp-top:max(14px,env(safe-area-inset-top));--kwp-bot:max(16px,env(safe-area-inset-bottom))}
+body.kwp>main{max-width:none;padding:0;margin:0}
+body.kwp #stage{position:fixed!important;inset:0;border-radius:0!important;z-index:0}
+body.kwp #game{width:100%!important;height:100%!important;max-width:none;border-radius:0}
+body.kwp .kwp-hidden{display:none!important}
+#kwp-top{position:fixed;z-index:20;left:var(--kwp-edge);right:max(16px,env(safe-area-inset-right));top:var(--kwp-top);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#kwp-top>*{pointer-events:auto}
+#kwp-top .kwp-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#kwp-top .kwp-r{display:flex;gap:8px}
+#kwp-top button{min-height:46px;border-radius:999px;padding:0 18px;background:var(--kwp-glass);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;font-size:15px}
+#kwp-top #hud{align-self:center;max-width:100%;margin:0;padding:7px 16px;border-radius:999px;background:var(--kwp-glass);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;gap:4px 10px;justify-content:center;text-align:center;color:#eaf6ee}
+#kwp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#kwp-chips>div{margin:0;padding:3px 12px;border-radius:999px;background:var(--kwp-glass);font-size:12px;color:#d6efe3}
+#kwp-chips>div:empty{display:none}
+body.kwp #info{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:var(--kwp-bot);width:max-content;max-width:min(92vw,560px);margin:0;padding:10px 18px;border-radius:18px;background:var(--kwp-glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:center;font-size:15px;line-height:1.35;color:#fff;pointer-events:none;min-height:0}
+body.kwp #info:empty{display:none}
+body.kwp #toc-controls,body.kwp #fly-controls{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(var(--kwp-bot) + 66px);width:min(92vw,520px);margin:0;background:var(--kwp-glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
+body.kwp #toc-controls[hidden],body.kwp #fly-controls[hidden],body.kwp.work-active #toc-controls,body.kwp.work-active #fly-controls{display:none!important}
+body.kwp #landing-net{left:auto!important;right:var(--kwp-edge)!important;bottom:calc(var(--kwp-bot) + 150px)!important;border-radius:999px!important;padding:0 22px!important}
+body.kwp #result{position:fixed;z-index:14;left:50%;top:42%;transform:translate(-50%,-50%);max-width:min(88vw,460px);max-height:30dvh;overflow:auto;padding:12px 18px;border-radius:18px;background:var(--kwp-glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:center;font-size:16px;pointer-events:none}
+body.kwp #result:empty{display:none}
+body.kwp #equipment-panel:not([hidden]),body.kwp #best-panel:not([hidden]),body.kwp #workshop:not([hidden]){position:fixed;inset:0;z-index:60;overflow:auto;margin:0;border:0;border-radius:0;padding:calc(var(--kwp-top) + 6px) var(--kwp-edge) calc(var(--kwp-bot) + 20px);background:linear-gradient(180deg,#0f3338,#0a2327)}
+body.kwp #kw-v2-modal{z-index:70}
+/* Écran d'accueil */
+#kwp-start{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(120% 90% at 50% 20%,rgba(20,90,100,.55),rgba(7,26,30,.92));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#kwp-start h1{margin:0;font-size:clamp(28px,7vw,44px);letter-spacing:.3px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+#kwp-start p{margin:0;max-width:34ch;font-size:clamp(15px,3.6vw,18px);line-height:1.45;color:#d9efe6}
+#kwp-start button{min-height:62px;padding:0 54px;border-radius:999px;border:0;background:linear-gradient(180deg,#ffe29a,#f1b94f);color:#2a2410;font-size:20px;font-weight:800;box-shadow:0 10px 30px rgba(241,185,79,.38)}
+#kwp-start .kwp-sub{font-size:13px;color:#a9cdc4}
+#kwp-start[hidden]{display:none}
+/* Menu */
+#kwp-back{position:fixed;inset:0;z-index:50;background:rgba(3,14,16,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+#kwp-menu{position:fixed;z-index:55;left:0;right:0;bottom:0;max-height:84dvh;overflow:auto;padding:14px var(--kwp-edge) calc(var(--kwp-bot) + 10px);border-radius:26px 26px 0 0;background:linear-gradient(180deg,#123b40,#0b2a2e);border-top:1px solid rgba(255,255,255,.2);box-shadow:0 -18px 50px rgba(0,0,0,.45);transform:translateY(102%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
+body.kwp-open #kwp-menu{transform:none}
+body.kwp-open #kwp-back{opacity:1;pointer-events:auto}
+#kwp-menu .kwp-grip{width:46px;height:5px;border-radius:5px;background:rgba(255,255,255,.35);margin:0 auto 10px}
+#kwp-menu .kwp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#kwp-menu h2{margin:0;font-size:20px;color:var(--kwp-gold)}
+#kwp-menu h3{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#9fc7bd;font-weight:700}
+#kwp-menu .kwp-ctr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#kwp-menu .kwp-ctr select,#kwp-menu .kwp-ctr button{width:100%;min-height:48px;border-radius:14px}
+#kwp-menu .kwp-ctr #restart{grid-column:1/-1;background:linear-gradient(180deg,#ffe29a,#f1b94f);font-weight:800}
+#kwp-menu #kw-campaign{margin:0}
+#kwp-menu #kw-v2-bar{margin:0}
+#kwp-menu small,#kwp-menu p{color:#b9d6cf;font-size:13px;line-height:1.5}
+#kwp-close{min-height:44px;padding:0 18px;border-radius:999px}
+@media (orientation:landscape) and (max-height:520px){#kwp-menu{left:auto;right:0;width:min(520px,60vw);top:0;max-height:none;border-radius:26px 0 0 26px;transform:translateX(102%)}body.kwp-open #kwp-menu{transform:none}#kwp-top #hud{font-size:12px;padding:5px 14px}#kwp-start{gap:12px}#kwp-start button{min-height:54px}}
+</style><script id="kwp-js">(function(){var $=function(i){return document.getElementById(i)},b=document.body;if(!$('game')||!$('hud'))return;b.classList.add('kwp');
+function mk(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+var main=document.querySelector('main'),head=main.querySelector(':scope>header'),ctr=head&&head.querySelector(':scope>div');
+var top=mk('div');top.id='kwp-top';var row=mk('div','kwp-row'),l=mk('div','kwp-l'),r=mk('div','kwp-r');
+l.appendChild($('retour-jeux'));var pause=$('pause');r.appendChild(pause);var mb=mk('button',null,'☰ Menu');mb.id='kwp-menu-btn';mb.type='button';mb.setAttribute('aria-label','Ouvrir le menu');r.appendChild(mb);row.append(l,r);
+top.append(row,$('hud'));b.appendChild(top);
+var back=mk('div');back.id='kwp-back';b.appendChild(back);
+var menu=mk('div');menu.id='kwp-menu';menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Menu du jeu');
+menu.innerHTML='<div class="kwp-grip"></div><div class="kwp-head"><h2>Menu</h2><button id="kwp-close" type="button">Fermer</button></div>';
+function sec(t,nodes){var h=mk('h3',null,t);menu.appendChild(h);nodes.forEach(function(n){if(n)menu.appendChild(n)})}
+if(ctr){ctr.classList.add('kwp-ctr');}
+var chips=mk('div');chips.id='kwp-chips';chips.append($('bait-hud'),$('cast-hud'));sec('Partie',[ctr,chips]);sec('Aventure',[$('kw-campaign')]);sec('Découvrir',[$('kw-v2-bar')]);sec('Réglages',[$('kw-advanced')]);
+var inf=mk('div');['bridge-status','start-help','equipment-summary'].forEach(function(i){var e=$(i);if(e)inf.appendChild(e)});var foot=main.querySelector(':scope>small:last-of-type');if(foot&&!foot.id)inf.appendChild(foot);sec('À propos',[inf]);
+b.appendChild(menu);
+if(head)head.classList.add('kwp-hidden');
+var st=mk('div');st.id='kwp-start';st.innerHTML='<h1>Pêche de rivière</h1><p>Lance ta ligne, remonte tes prises et fais grandir ton bassin.</p><button id="kwp-play" type="button">Jouer</button><span class="kwp-sub">Maintiens le doigt sur l’eau, puis relâche pour lancer.</span>';b.appendChild(st);
+function open(){b.classList.add('kwp-open')}function close(){b.classList.remove('kwp-open')}
+mb.onclick=function(){b.classList.contains('kwp-open')?close():open()};back.onclick=close;$('kwp-close').onclick=close;
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+var keep={'kw-campaign-log':1,'kw-campaign-claim':1,'kw-save-export':1};
+menu.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.id==='kwp-close'||keep[t.id])return;setTimeout(close,60)});
+function go(){var rs=$('restart');if(rs)rs.click();st.hidden=true;close()}
+$('kwp-play').onclick=go;
+$('restart').addEventListener('click',function(){st.hidden=true});
+function fit(){try{window.dispatchEvent(new Event('resize'))}catch(e){}}
+setTimeout(fit,50);setTimeout(fit,400);
 })();</script>
