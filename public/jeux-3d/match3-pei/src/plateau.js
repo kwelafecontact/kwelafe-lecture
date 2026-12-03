@@ -309,7 +309,7 @@
       this.moteur.annuler(ra.v, 'def'); this.moteur.annuler(rb.v, 'def');
       return this._attendreCorps(function (fin) { nx.permuter(ra.h, rb.h, { materiau: self._mat(ra), traine: true, couleur: self.fx.couleur(ra.t), fin: fin }); self.fx._noter('echange', 'permuter()'); }, 900).then(function () {
         nx.reinitialiser(ra.h); nx.reinitialiser(rb.h);
-        self.moteur.poser(ra.v, self._cellXY(step.b)); self.moteur.poser(rb.v, self._cellXY(step.a)); self.moteur.tick(self.moteur.now());
+        if (ra.v) self.moteur.poser(ra.v, self._cellXY(step.b)); if (rb.v) self.moteur.poser(rb.v, self._cellXY(step.a)); self.moteur.tick(self.moteur.now()); /* M3-V1 : une pièce libérée pendant le voyage du corps KwFX ne doit pas interrompre la série */
       });
     }
     if (ra) { this.moteur.annuler(ra.v, 'def'); ps.push(this.moteur.deplacer(ra.v, this._cellXY(step.b), d, Mo.EASE.entreeSortie)); ps.push(this.moteur.imagesCles(ra.v, [{ t: 0, sx: ra.v.sx, sy: ra.v.sy, rot: 0, ox: ra.v.ox, oy: ra.v.oy }, { t: 0.5, sx: 1.06, sy: 0.96, rot: 0, ox: 0, oy: 0 }, { t: 1, sx: 1, sy: 1, rot: 0, ox: 0, oy: 0 }], d)); }

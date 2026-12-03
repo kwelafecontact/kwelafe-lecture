@@ -392,6 +392,7 @@
       var i = queue.shift(), p = b.p[i];
       if (p && p.s && !activated[p.id] && clear[i]) activer(i);
     }
+    if (queue.length) state.flags.garde_chaine = true; // KwMatch3 V1.0 : limite de la réaction en chaîne atteinte (jamais silencieuse)
 
     // 6. dégâts aux obstacles (au plus 1 par vague et par obstacle)
     var endommages = [];
@@ -528,6 +529,8 @@
       steps.push({ type: 'gravite', moves: g.moves, spawns: g.spawns });
       spec = null; hint = null;
     }
+    // KwMatch3 V1.0 (M3-V1-025/026) : la limite de sécurité n'est jamais silencieuse, elle laisse un drapeau lisible par le diagnostic.
+    if (guard > 200) state.flags.garde_resolution = true;
     return index;
   }
 
