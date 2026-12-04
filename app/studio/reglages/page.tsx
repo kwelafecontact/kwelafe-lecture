@@ -10,7 +10,7 @@ import { jeuStudio } from "@/lib/studio-jeu";
 export const metadata = { title: "Réglages · Kwélafé Studio" };
 
 // Pages et jeux 2D gardés sur l'appareil pour jouer sans connexion (les jeux 3D n'y sont pas).
-const PAGES_HL = ["/studio", "/studio/profil", "/studio/badges", "/studio/carnet", "/studio/defis", "/studio/famille", "/studio/reglages"];
+const PAGES_HL = ["/studio", "/studio/profil", "/studio/badges", "/studio/carnet", "/studio/defis", "/studio/famille", "/studio/reglages", "/studio/avis"];
 
 export default async function ReglagesStudio() {
   if (!config.studio) notFound();

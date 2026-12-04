@@ -17,7 +17,9 @@ export const jeuGratuit = (id: string, troisD = false) => JEUX_GRATUITS.has(troi
 export function modeAcces(id: string, troisD: boolean, o: { abonne: boolean; admin: boolean; demo: boolean; studio: boolean; jeuDuJour: string }): "complet" | "essai" | "ferme" {
   if (o.abonne || o.admin || o.demo || jeuGratuit(id, troisD)) return "complet";
   if (!o.studio) return "ferme";
-  return id === o.jeuDuJour ? "complet" : "essai";
+  // 4 décembre 2026 : sur Studio, tous les jeux terminés sont gratuits. Les jeux pas finis restent dans « Bientôt disponibles ».
+  // L'abonnement est un soutien au projet (voir la fenêtre d'accueil).
+  return "complet";
 }
 
 /** Jeux 2D réservés aux abonnés dont l'essai gratuit est de 3 minutes de jeu (au lieu du premier niveau ou d'une partie). */

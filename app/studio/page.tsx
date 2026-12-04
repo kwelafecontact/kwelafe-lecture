@@ -5,7 +5,6 @@ import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxHorsCategories, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
-import { jeuGratuitDuJour } from "@/lib/studio-defis";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
 import RangeeFleches from "@/components/studio/RangeeFleches";
@@ -27,7 +26,6 @@ export default async function AccueilStudio() {
     }
   }
   const admin = !!session?.admin;
-  const jourGratuit = !acces ? jeuStudio(jeuGratuitDuJour(), admin) : null;
   // Jeux pas encore terminés (hors liste des jeux ouverts), une seule fois chacun, réunis dans « Bientôt disponibles »
   const bientot = JEUX_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && j.verrouille);
   const vedettes = VEDETTES_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
@@ -74,21 +72,6 @@ export default async function AccueilStudio() {
       )}
       {session && acces && <BoutonReprendre />}
 
-      {jourGratuit && !jourGratuit.verrouille && (
-        <section className="jeu-du-jour" aria-label="Le jeu du jour gratuit">
-          <div className="jeu-du-jour-img" style={jourGratuit.image ? undefined : { background: jourGratuit.fond }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {jourGratuit.image && <img src={jourGratuit.image} alt="" width={640} height={400} />}
-          </div>
-          <div className="jeu-du-jour-texte">
-            <small>Offert aujourd&apos;hui, sans compte</small>
-            <h2>{jourGratuit.titre}</h2>
-            <p>Le jeu du jour se joue en entier, gratuitement. Un nouveau jeu chaque jour. Tous les autres jeux s&apos;essaient aussi : un premier niveau, ou trois minutes.</p>
-            <a className="pastille-jouer grand" href={session ? jourGratuit.lien : `/auth/visiteur?suite=${encodeURIComponent(jourGratuit.lien)}`}>Jouer gratuitement</a>
-          </div>
-        </section>
-      )}
-
       <RangeeFleches className="vedettes" label="À la une">
         {vedettes.map((j) => (
           <Link key={j.id} href={`/studio/jeu/${j.id}`} className="vedette">
@@ -109,15 +92,23 @@ export default async function AccueilStudio() {
       {!acces && (
         <section className="arcade-abo">
           <div>
-            <h2>Tous les jeux, 2,99 € par mois</h2>
-            <p>Anti-stress, stratégie, quiz en famille et coin des enfants. Des jeux faits à La Réunion, pour La Réunion. Tu peux arrêter quand tu veux, en deux clics.</p>
+            <h2>Les jeux sont gratuits. Soutiens le projet !</h2>
+            <p>Chaque abonné nous aide à terminer les jeux en préparation, à en créer de nouveaux et à améliorer ceux qui existent. Dès 2,99 € par mois, tu arrêtes quand tu veux, en deux clics.</p>
           </div>
           <div className="arcade-abo-boutons">
-            <a className="pastille-jouer" href={config.studioAbonnementUrl}>S'abonner</a>
+            <a className="pastille-jouer" href={config.studioAbonnementUrl}>Soutenir le projet</a>
             {!session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
           </div>
         </section>
       )}
+
+      <section className="arcade-avis" aria-label="Ton avis">
+        <div>
+          <h2>Une idée, un avis ?</h2>
+          <p>Dis-nous ce qu'on peut améliorer ou quel jeu tu aimerais voir arriver.</p>
+        </div>
+        <Link className="pastille-jouer" href="/studio/avis">Laisser un avis</Link>
+      </section>
 
       {admin && (() => {
         // Jeux en test, réservés aux administrateurs : en haut de l'accueil, jamais montrés aux visiteurs

@@ -5,10 +5,14 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const CLE = "kw-accueil-projet-v1";
+const CLE_ANCIENNE = "kw-accueil-projet-v1";
+const CLE_STUDIO = "kw-accueil-soutien-v2"; // Studio : nouvelle fenêtre (jeux gratuits + soutien), revue même par ceux qui avaient vu la première
 const PAGES = ["/", "/studio", "/bienvenue"];
 
-export default function AccueilProjet({ studio }: { studio: boolean }) {
+export type Palier = { prix: string; titre: string; url: string };
+
+export default function AccueilProjet({ studio, paliers = [] }: { studio: boolean; paliers?: Palier[] }) {
+  const CLE = studio ? CLE_STUDIO : CLE_ANCIENNE;
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -19,7 +23,7 @@ export default function AccueilProjet({ studio }: { studio: boolean }) {
       const force = new URLSearchParams(window.location.search).get("accueil") === "1";
       if (force || !localStorage.getItem(CLE)) setOuvert(true);
     } catch { setOuvert(true); }
-  }, [chemin]);
+  }, [chemin, CLE]);
 
   useEffect(() => {
     if (!ouvert) return;
@@ -55,12 +59,27 @@ export default function AccueilProjet({ studio }: { studio: boolean }) {
           <li><b>Nout' kiltir.</b> Du volcan au lagon, des cirques aux marchés, tout parle de La Réunion.</li>
           <li><b>Le créole à l'honneur.</b> Il est écrit avec soin, comme le recommande l'Académie de La Réunion.</li>
           <li><b>Une façon de transmettre.</b> On {studio ? "joue" : "lit et on joue"} en famille, et les petits apprennent sans s'en rendre compte.</li>
-                  <li><b>Un abonnement qui soutient le projet.</b> Chaque abonné nous aide à créer de nouveaux {studio ? "jeux" : "livres et de nouveaux jeux"} et à faire vivre la culture réunionnaise, en toute indépendance.</li>
+          {!studio && <li><b>Un abonnement qui soutient le projet.</b> Chaque abonné nous aide à créer de nouveaux livres et de nouveaux jeux et à faire vivre la culture réunionnaise, en toute indépendance.</li>}
 </ul>
+        {studio && (
+          <div className="accueil-soutien">
+            <h3>Les jeux sont gratuits. Soutiens le projet !</h3>
+            <p>Nous sommes une petite équipe réunionnaise indépendante. Ton abonnement nous aide à terminer les jeux en préparation, à en créer de nouveaux et à améliorer ceux qui existent. Choisis le montant qui te convient, par mois, et arrête quand tu veux.</p>
+            <div className="accueil-paliers">
+              {paliers.map((p) => (
+                <a key={p.prix} className="accueil-palier" href={p.url}>
+                  <b>{p.prix} €</b>
+                  <span>{p.titre}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="accueil-projet-signature">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
         <button ref={bouton} type="button" className="accueil-projet-bouton" onClick={fermer}>
-          {studio ? "Découvrir les jeux" : "Entrer"}
+          {studio ? "Jouer gratuitement" : "Entrer"}
         </button>
+        {studio && <p className="accueil-plus-tard">Tu pourras nous soutenir quand tu veux, depuis l&apos;accueil.</p>}
       </div>
     </div>
   );

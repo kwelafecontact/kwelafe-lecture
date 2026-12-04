@@ -3141,3 +3141,42 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-jeu.kw-theme-maido-run .kk-fin .kk-boutons { position: static; padding: 6px 0 0; background: none; }
   .kw-jeu.kw-theme-maido-run .kk-fin .kk-boutons .btn { padding: 11px 16px; font-size: 16px; }
 }
+
+/* Studio : espace avis et idées d'amélioration */
+.avis-page{max-width:640px;margin:0 auto}
+.avis-page h1{font-family:"Fraunces",Georgia,serif;font-size:clamp(26px,6vw,34px);margin:8px 0 6px}
+.avis-form{display:grid;gap:14px;margin-top:16px}
+.avis-form fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.avis-form legend{font-weight:800;margin-bottom:8px;padding:0}
+.avis-type{border:2px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:999px;padding:9px 14px;font:700 15px "Nunito",system-ui,sans-serif;cursor:pointer;min-height:44px}
+.avis-type[aria-pressed="true"]{background:#ffc400;border-color:#ffc400;color:#16264a}
+.avis-etoiles{display:flex;gap:4px}
+.avis-etoiles button{border:0;background:none;font-size:34px;line-height:1;cursor:pointer;color:rgba(255,255,255,.35);padding:2px 4px;min-width:44px;min-height:44px}
+.avis-etoiles button[aria-pressed="true"]{color:#ffc400}
+.avis-form label{display:grid;gap:6px;font-weight:800}
+.avis-form textarea,.avis-form input[type=text]{width:100%;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;padding:12px 14px;font:600 16px "Nunito",system-ui,sans-serif}
+.avis-form textarea{min-height:140px;resize:vertical}
+.avis-piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.avis-merci{background:rgba(255,196,0,.14);border:2px solid #ffc400;border-radius:18px;padding:18px;margin-top:16px}
+.avis-erreur{color:#ffb4a8;font-weight:700}
+.avis-liste{display:grid;gap:10px;margin-top:10px}
+.avis-liste article{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px}
+.avis-liste small{opacity:.75;display:block;margin-bottom:4px}
+.arcade-avis{margin:18px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:rgba(255,255,255,.08);border-radius:18px;padding:14px 18px}
+.arcade-avis h2{margin:0 0 2px;font-size:19px}.arcade-avis p{margin:0;opacity:.85}
+.accueil-soutien{background:#fff4d6;border:2px solid #ffc400;border-radius:18px;padding:14px 16px;margin:14px 0;text-align:center}
+.accueil-soutien h3{margin:0 0 6px;font-family:"Fraunces",Georgia,serif;font-size:20px;color:#16264a}
+.accueil-soutien p{font-size:15px;margin:0 0 12px}
+.accueil-paliers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.accueil-palier{flex:1 1 120px;display:grid;gap:2px;background:#fff;border:2px solid #16264a;border-radius:14px;padding:10px 8px;color:#16264a;text-decoration:none;min-height:60px;align-content:center}
+.accueil-palier b{font-size:22px}.accueil-palier span{font-size:13px}
+.accueil-palier:hover,.accueil-palier:focus-visible{background:#ffc400;outline:3px solid #16264a;outline-offset:2px}
+.accueil-plus-tard{font-size:13px!important;opacity:.75;margin:10px 0 0!important}
+.avis-page .avis-type{border-color:#16264a;color:#16264a}
+.avis-page .avis-type[aria-pressed="true"]{background:#ffc400;border-color:#16264a;color:#16264a}
+.avis-page .avis-etoiles button{color:#c9c2b0}
+.avis-page .avis-etoiles button[aria-pressed="true"]{color:#e0a800}
+.avis-page .avis-form textarea,.avis-page .avis-form input[type=text]{background:#fff;border-color:#16264a;color:#16264a}
+.avis-page .avis-merci{background:#fff4d6}
+.avis-page .avis-erreur{color:#b3261e}
+.avis-page .avis-liste article{background:#fff;border:1px solid #d9d2bf}
