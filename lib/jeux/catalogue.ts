@@ -47,6 +47,10 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "usine-de-canne", titre: "Usine de canne", accroche: "De la coupe au sucre et au rhum, une campagne sucrière.", vignette: "", emoji: "🍬", fond: "linear-gradient(135deg,#bfe8a0,#4f8a3c)", serie: "reunion" },
   { id: "vanille-de-bourbon", titre: "Vanille de Bourbon", accroche: "Féconde les fleurs à la main et prépare l'export.", vignette: "", emoji: "🌼", fond: "linear-gradient(135deg,#f2f0a0,#5a9a3a)", serie: "reunion" },
   { id: "potager-pei", titre: "Mon potager péi", accroche: "Désherbe, gratte, troue, sème, arrose et récolte les légumes de La Réunion.", vignette: "", emoji: "🥕", fond: "linear-gradient(135deg,#bfe8a0,#8a5a2a)", serie: "reunion" },
+  { id: "miel-pei", titre: "Miel péi", accroche: "De l'opercule au pot : prépare le miel comme un apiculteur.", vignette: "", emoji: "🍯", fond: "linear-gradient(135deg,#ffe29a,#d98a12)", serie: "reunion" },
+  { id: "ecailler-poisson", titre: "Écailler le poisson", accroche: "Écaille, ébarbe, vide et rince le poisson du pêcheur.", vignette: "", emoji: "🐟", fond: "linear-gradient(135deg,#9fe0f0,#2e7a9a)", serie: "reunion" },
+  { id: "jus-de-canne", titre: "Jus de canne", accroche: "Épluche, coupe et presse la canne pour le jus frais.", vignette: "", emoji: "🥤", fond: "linear-gradient(135deg,#d8f0a0,#6aa83a)", serie: "reunion" },
+  { id: "bonbons-coco", titre: "Bonbons coco", accroche: "Râpe, cuis et dresse les bonbons coco croquo-fondants.", vignette: "", emoji: "🥥", fond: "linear-gradient(135deg,#fff0d8,#d89a6a)", serie: "reunion" },
   { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
   { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
   { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
@@ -99,6 +103,10 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "usine-de-canne": return (await import("./jeux/usine-de-canne")).default;
     case "vanille-de-bourbon": return (await import("./jeux/vanille-de-bourbon")).default;
     case "potager-pei": return (await import("./jeux/potager-pei")).default;
+    case "miel-pei": return (await import("./jeux/miel-pei")).default;
+    case "ecailler-poisson": return (await import("./jeux/ecailler-poisson")).default;
+    case "jus-de-canne": return (await import("./jeux/jus-de-canne")).default;
+    case "bonbons-coco": return (await import("./jeux/bonbons-coco")).default;
     case "marche-forain": return (await import("./jeux/marche-forain")).default;
     case "rougail-master": return (await import("./jeux/rougail-master")).default;
     case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
