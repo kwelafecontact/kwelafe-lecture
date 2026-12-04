@@ -89,7 +89,8 @@ const son = (k, vol, v, f1 = 520, f2 = 880) => { if (!jouer(k, vol, v)) bip(f1, 
 
 // ------------------------------------------------------------- KwFX
 const scene = $('scene');
-const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+/* Règle Kwélafé : les animations KwFX ignorent le réglage système « Réduire les animations » (sinon rien ne bouge sur les appareils de KWélafé). */
+const mouvementReduit = { matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
 const fx = window.KwFX ? KwFX.init({
   theme: 'flore', public: 'enfant', manga: 1, mode: 'trankil', support: 'web', jeu: 'ferme-pei', conteneur: scene,
   sons: reglages.son && !window.FERME_AUTONOME, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['victoire', 'debut', 'presque', 'pepite', 'combo', 'niveau'],
@@ -1350,7 +1351,7 @@ function carnetVillage(id=null) {
   if(id===null){panneau(`<h2>Le village</h2><p class="sous">Des rencontres et de l’entraide, à ton rythme.</p><button class="bouton vert" id="btnCommandes">📦 Commandes du village${(()=>{const n=VIE.demandes?VIE.demandes().length:0;return n?' ('+n+')':'';})()}</button> ${VILLAGEOIS.map((v,i)=>{const r=Village.relation(S,i);return `<button class="bouton" data-village="${i}">${v.nom} · ${Village.PROFILS[i][0]} · ${Village.confiance(r)}/5</button>`;}).join(' ')}`);$('panneau').querySelectorAll('[data-village]').forEach(b=>b.onclick=()=>carnetVillage(+b.dataset.village));$('btnCommandes').onclick=ouvrirCommandes;return;}
   const v=VILLAGEOIS[id], r=Village.relation(S,id);if(!v||!r)return;
   const profil=Village.PROFILS[id]; const commande=S.commandes.find(c=>c&&c.v===id);
-  panneau(`<h2>${v.nom}</h2><p class="sous">${profil[0]}</p><p>« Bonzour ! » — Bonjour !</p><p>${profil[1]}</p>${(()=>{const m=VIE.ameDe&&VIE.ameDe(id);if(!m)return '';const e=m.emo,n=x=>Math.round(x*100)+'%';return `<p><b>Caractère :</b> ${m.caractere} · <b>Ressent :</b> ${m.dom.ic} ${m.dom.txt}</p><p class="sous">Joie ${n(e.joie)} · Peur ${n(e.peur)} · Fatigue ${n(e.fatigue)} · Faim ${n(e.faim)}</p>${m.souvenirs[0]?'<p class="sous">Souvenir : '+m.souvenirs[0].txt+'</p>':''}`;})()}${(()=>{const F=VIE.foyerDe&&VIE.foyerDe(id);if(!F)return '';return F.mort?'<p><b>Décédé(e).</b></p>':`<p class="sous">Faim ${Math.round(F.faim*10)/10} · Kaz ${Math.round(F.kaz*100)}% · Riz ${F.stock.riz||0} · ${Math.round(F.argent)} ☆${F.dette>0?' · doit '+Math.round(F.dette)+' ☆':''}</p>`;})()}<p>Confiance : ${Village.confiance(r)}/5 · ${r.livraisons} livraison(s)</p><p>${commande?'Commande actuelle : '+commande.lignes.map(l=>l.n+' × '+ITEMS[l.id].nom).join(', '):'Pas de commande actuellement.'}</p><p>La confiance ne diminue jamais en ton absence.</p><button class="bouton vert" id="salutVillage" ${r.rencontre?'disabled':''}>${r.rencontre?'Déjà rencontré':'Dire bonjour'}</button> <button class="bouton" id="retourVillage">Tous les habitants</button>${Heritage.pourHabitant(id).map(k=>` <button class="bouton" data-habitant-heritage="${k}">${Heritage.FICHES[k].titre}</button>`).join('')}`);
+  panneau(`<h2>${v.nom}</h2><p class="sous">${profil[0]}</p><p>« Bonzour ! » veut dire Bonjour !</p><p>${profil[1]}</p>${(()=>{const m=VIE.ameDe&&VIE.ameDe(id);if(!m)return '';const e=m.emo,n=x=>Math.round(x*100)+'%';return `<p><b>Caractère :</b> ${m.caractere} · <b>Ressent :</b> ${m.dom.ic} ${m.dom.txt}</p><p class="sous">Joie ${n(e.joie)} · Peur ${n(e.peur)} · Fatigue ${n(e.fatigue)} · Faim ${n(e.faim)}</p>${m.souvenirs[0]?'<p class="sous">Souvenir : '+m.souvenirs[0].txt+'</p>':''}`;})()}${(()=>{const F=VIE.foyerDe&&VIE.foyerDe(id);if(!F)return '';return F.mort?'<p><b>Décédé(e).</b></p>':`<p class="sous">Faim ${Math.round(F.faim*10)/10} · Kaz ${Math.round(F.kaz*100)}% · Riz ${F.stock.riz||0} · ${Math.round(F.argent)} ☆${F.dette>0?' · doit '+Math.round(F.dette)+' ☆':''}</p>`;})()}<p>Confiance : ${Village.confiance(r)}/5 · ${r.livraisons} livraison(s)</p><p>${commande?'Commande actuelle : '+commande.lignes.map(l=>l.n+' × '+ITEMS[l.id].nom).join(', '):'Pas de commande actuellement.'}</p><p>La confiance ne diminue jamais en ton absence.</p><button class="bouton vert" id="salutVillage" ${r.rencontre?'disabled':''}>${r.rencontre?'Déjà rencontré':'Dire bonjour'}</button> <button class="bouton" id="retourVillage">Tous les habitants</button>${Heritage.pourHabitant(id).map(k=>` <button class="bouton" data-habitant-heritage="${k}">${Heritage.FICHES[k].titre}</button>`).join('')}`);
   $('salutVillage').onclick=()=>{if(Village.rencontrer(S,id)){sauver();EV('bonne',{x:innerWidth/2,y:innerHeight/2,points:0});son('tink',.25);carnetVillage(id);}};$('retourVillage').onclick=()=>carnetVillage();$('panneau').querySelectorAll('[data-habitant-heritage]').forEach(el=>el.onclick=()=>ouvrirHeritage(el.dataset.habitantHeritage,id));
 }
 function parlerPassant(a) { a.pause=3;son('tink',.22);carnetVillage(a.id); }
@@ -1428,6 +1429,21 @@ AM = creerAmelio({
   panneau, fermerPanneau, majGraines, sauver, now, lancerAmbiance, coupeAmbiance, ouvrirMenu, ASTUCES, MERCI, ORDRE_CULTURES, CULTURES, NIV_MAX, NB_PARCELLES_MAX,
   total, cap, choix, cle: CLE, parcPos, IA, importerSauvegarde,
 });
+/* Passerelle publique pour la couche de finition (finition.js) : bouton muet, Lé vré, album. */
+window.FermeAPI = {
+  etat: () => S, phase: () => phase, toast, panneau, fermerPanneau, ouvrirMenu, choix, now,
+  son: () => !!reglages.son,
+  basculerSon(v) {
+    reglages.son = typeof v === 'boolean' ? v : !reglages.son;
+    try { localStorage.setItem(CLE_REGL, JSON.stringify(reglages)); } catch (x) {}
+    if (fx) try { fx.regler({ sons: reglages.son && !window.FERME_AUTONOME }); } catch (x) {}
+    if (reglages.son) { audio(); lancerAmbiance(); } else coupeAmbiance();
+    document.dispatchEvent(new CustomEvent('fp-son', { detail: reglages.son }));
+    return reglages.son;
+  },
+  jouerSon: (k, vol, v) => { try { return jouer(k, vol, v); } catch (x) { return false; } },
+  fx: () => fx, EV, FX,
+};
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };
 

@@ -1,0 +1,123 @@
+/* Fèrm Péi : couche de finition (v4)
+   Palette Réunion : bleu océan #2f7fb0, vert canne #3f7a32, vert forêt #245a46, jaune soleil #f2b632,
+   rouge flamboyant #c8402a, terre volcanique #4a2e18. Aucun effet criard : ombres douces, coins arrondis cohérents. */
+
+:root {
+  --kw-ocean: #2f7fb0;
+  --kw-canne: #3f7a32;
+  --kw-foret: #245a46;
+  --kw-soleil: #f2b632;
+  --kw-flamboyant: #c8402a;
+  --kw-terre: #4a2e18;
+  --kw-bord: max(24px, env(safe-area-inset-left));
+  --kw-bord-d: max(24px, env(safe-area-inset-right));
+}
+
+/* ---------- 1. Commandes : les cartes ne s'écrasent plus (le bas débordait sur la carte suivante) ---------- */
+#liste > .cmd { flex: 0 0 auto !important; }
+.cmd .gain { min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+.cmd .jeter { top: 0 !important; bottom: auto !important; right: 0 !important; }
+.jeter::before { top: 6px !important; bottom: auto !important; right: 6px !important; }
+.cmd .lignes { padding-right: 34px; }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #commandes h2 { display: none !important; }
+  #commandes { top: calc(var(--haut) + 104px) !important; bottom: 106px !important; gap: 0; }
+  #liste { overflow-y: auto !important; padding: 2px !important; gap: 8px !important; }
+  #liste > .cmd:nth-child(n+3) { display: none !important; }
+  .cmd { grid-template-areas: 'por lignes' 'por gain' !important; grid-template-columns: 36px minmax(0, 1fr) !important; padding: 5px 6px !important; min-height: 0 !important; align-items: center; }
+  .cmd .por { align-self: center; }
+  .cmd .gain { font-size: 12px !important; padding-right: 0 !important; gap: 6px; }
+  .cmd .gain .xp { margin-left: 4px; }
+  .cmd .lignes { padding-right: 30px; }
+  /* l'astuce du tutoriel reste entre la colonne des commandes et celle des outils */
+  #coach { width: min(470px, calc(100vw - 400px)); min-width: 240px; font-size: 12.5px !important; padding: 6px 10px !important; }
+  #coach button { min-height: 44px; }
+}
+
+/* ---------- 2. Marges de 24 px minimum aux bords (Apple Books tourne la page près d'un bord) ---------- */
+#hud { padding-left: max(24px, env(safe-area-inset-left)) !important; padding-right: max(24px, env(safe-area-inset-right)) !important; }
+#commandes { left: var(--kw-bord) !important; }
+#outils { right: var(--kw-bord-d) !important; }
+#barre { padding-left: max(24px, env(safe-area-inset-left)) !important; padding-right: max(24px, env(safe-area-inset-right)) !important; }
+@media (max-width: 760px) and (orientation: portrait) {
+  #commandes { width: min(44vw, 190px); }
+  #hud { gap: 8px; }
+}
+#menu { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+
+/* ---------- 3. Bouton muet bien visible ---------- */
+#boutonsVue.ferme #btnSon { display: grid !important; }
+#btnSon, #menuSon {
+  width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 22px; line-height: 1;
+  background: rgba(251, 243, 226, .96); border: 1.5px solid rgba(122, 82, 50, .35); box-shadow: var(--ombre); color: var(--kw-terre);
+}
+#btnSon[aria-pressed="false"], #menuSon[aria-pressed="false"] { background: #f6d9d2; border-color: var(--kw-flamboyant); }
+#menuSon {
+  position: fixed; z-index: 32; width: 52px; height: 52px; font-size: 26px;
+  top: max(16px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right));
+}
+#menuSon:active, #btnSon:active { transform: scale(.94); }
+
+/* ---------- 4. Écran d'affiche (titre) : lisible, voile doux, consigne courte ---------- */
+#menu { background: radial-gradient(ellipse at 50% 35%, rgba(47, 127, 176, .45), rgba(36, 90, 70, .62)); backdrop-filter: blur(4px); }
+#menu .carte { position: relative; width: min(94vw, 660px); }
+#menu .premium-edition { margin: 2px 0 0; }
+#menu .accroche { color: var(--kw-foret); text-shadow: none; }
+#menu .pied a, #menu .pied a:visited { color: var(--kw-foret); text-decoration: underline; text-underline-offset: 3px; font-weight: 800; }
+#menu .pied { color: var(--brun2); text-shadow: none; }
+#menu .mode { background: rgba(251, 246, 232, .97); border-radius: 22px; }
+#menu .mode .neuf.kw-cache { display: none; }
+#menu .mode > button.go { transition: transform .15s ease, filter .15s ease; }
+#menu .mode > button.go:active { transform: translateY(2px); filter: brightness(.96); }
+@media (max-height: 520px) and (orientation: landscape) {
+  #menu { align-items: flex-start; }
+  #menu .carte { margin: auto 0; padding-top: max(6px, env(safe-area-inset-top)); }
+  #menu .premium-kicker { margin: 0; font-size: 11px; }
+  #menu h1 { font-size: clamp(34px, 8vh, 48px); }
+  #menu .accroche { margin: 2px 0 8px; font-size: 15px; }
+  .mode { padding: 10px; }
+  .mode p { margin: 4px 2px; font-size: 13px; }
+}
+
+/* Entrée douce du menu et des panneaux (la limitation « réduire les animations » est volontairement ignorée) */
+#menu .carte { animation: kwEntreeMenu .55s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes kwEntreeMenu { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+#panneau { animation: entre .32s cubic-bezier(.2, .9, .3, 1) both; }
+.bouton { transition: transform .12s ease, box-shadow .12s ease; }
+
+/* ---------- 5. Panneaux : coins, ombres, lisibilité ---------- */
+#panneau { box-shadow: 0 -10px 34px rgba(36, 40, 30, .32); border-top: 3px solid rgba(47, 127, 176, .35); }
+#panneau h2 { color: var(--kw-foret); }
+.kw-pied { margin: 16px 0 4px; text-align: center; font-size: 13px; font-weight: 700; color: var(--brun2); }
+.kw-pied a, .kw-pied a:visited { color: var(--kw-foret); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 6. Lé vré ! ---------- */
+#levre {
+  position: fixed; z-index: 16; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom));
+  width: min(86vw, 460px); transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+  background: linear-gradient(#fffdf2, #fbefc8); border: 2px solid var(--kw-soleil); border-radius: 18px;
+  box-shadow: 0 10px 26px rgba(40, 24, 8, .3), 0 0 0 4px rgba(242, 182, 50, .22);
+  padding: 10px 14px 10px 14px; color: var(--brun); transition: transform .35s cubic-bezier(.2, 1.3, .4, 1), opacity .3s ease;
+}
+#levre.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#levre .lv-titre { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; color: var(--kw-flamboyant); }
+#levre .lv-titre i { font-style: normal; font-size: 20px; }
+#levre .lv-texte { margin: 4px 0 2px; font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+#levre .lv-src { display: block; margin-top: 2px; font-size: 11.5px; color: var(--brun2); font-weight: 600; }
+#levre .lv-ok { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 18px; font-weight: 800; color: var(--brun2); }
+#levre .lv-texte, #levre .lv-src { padding-right: 36px; }
+@media (max-height: 520px) and (orientation: landscape) { #levre { bottom: calc(104px + env(safe-area-inset-bottom)); width: min(70vw, 460px); } #levre .lv-texte { font-size: 13.5px; } }
+.lv-carte { background: #fff; border-radius: 16px; padding: 10px 14px; margin: 8px 0; border-left: 5px solid var(--kw-soleil); }
+.lv-carte b { color: var(--kw-foret); }
+.lv-carte p { margin: 4px 0 !important; font-size: 14.5px !important; }
+.lv-carte small { color: var(--brun2); font-weight: 600; }
+.lv-carte.lv-verrou { border-left-color: #cfc3a6; background: #f3ecd9; color: var(--brun2); }
+.lv-barre { height: 10px; border-radius: 6px; background: #e4d6b8; overflow: hidden; margin: 6px 0 10px; }
+.lv-barre i { display: block; height: 100%; background: linear-gradient(90deg, var(--kw-ocean), var(--kw-canne), var(--kw-soleil)); }
+.lv-bilan { margin-top: 12px; }
+
+/* ---------- 7. Défilement doux des listes sans barre qui mord sur les cartes ---------- */
+#liste { scroll-snap-type: y proximity; }
+#liste > .cmd { scroll-snap-align: start; }
