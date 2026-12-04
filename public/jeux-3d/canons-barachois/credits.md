@@ -7,3 +7,6 @@
 
 Faits historiques du carnet : Wikipédia (Raid sur Saint-Paul, La Buse), Gazette et pdavis.nl (escadre de Rowley, 1809 et 1810), britishempire.co.uk, archeologie.culture.gouv.fr, documents du TCO et du Département de La Réunion, Routard.
 Date de la capture de la Vierge du Cap : 8 avril 1721 (deux sources divergeaient, tranchée par deux recherches supplémentaires).
+
+## Sons ElevenLabs
+Canon, mèche, explosion, sifflement du boulet, chargement, coque touchée, plouf, navire qui coule et roues d'affût : effets sonores générés avec ElevenLabs (eleven_text_to_sound_v3) pour Kwélafé Production.
