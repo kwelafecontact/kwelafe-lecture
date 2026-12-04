@@ -268,7 +268,7 @@ class Potager implements Jeu {
       }
     }
     for (const p of this.puces) if (dedans(p.z, x, y)) {
-      this.graineSel = p.i; this.outil = "semer"; this.c.sons.clic();
+      this.graineSel = p.i; this.outil = "semer"; this.c.sons.clic(); this.c.kw.ev("clic", x, y);
       this.dire(`Graine choisie : ${CULTURES[p.i].nom}`, 1.8); this.hud(); return;
     }
     if (this.abeille && Math.hypot(this.abeille.x - x, this.abeille.y - y) < 38) { this.prendreAbeille(); return; }
@@ -290,6 +290,7 @@ class Potager implements Jeu {
   geste(cx: number, cy: number) {
     this.chaine = this.chaineT > 0 ? this.chaine + 1 : 1; this.chaineT = 2.4;
     if (this.chaine > this.chaineMax) this.chaineMax = this.chaine;
+    if (this.chaine >= 3 && this.chaine % 3 === 0) this.c.kw.ev("combo", cx, cy, { n: this.chaine });
     if (this.chaine % 5 === 0) {
       const bonus = Math.min(30, 10 * (this.chaine / 5)); this.score += bonus;
       if (this.chaine <= 15 || this.chaine % 10 === 0) this.c.fx.texte(`Bon rythme ×${this.chaine}`, cx, cy - this.champ.s * 0.45, "#ffe066", 18);
@@ -314,9 +315,26 @@ class Potager implements Jeu {
     this.hud();
   }
 
+  /** iakwfx : l'outil dont cette case a besoin maintenant (le joueur n'a pas à deviner, il apprend le geste juste en le voyant). */
+  outilPour(k: Case): IdOutil | null {
+    if (k.e === "herbes" || k.herbette > 0) return "herbes";
+    if (k.e === "dure") return "gratter";
+    if (k.e === "meuble") return "trouer";
+    if (k.e === "trou") return "semer";
+    if ((k.e === "graine" || k.e === "pousse") && k.eau < 0.75) return "arroser";
+    if (k.e === "mur") return "recolter";
+    return null;
+  }
   agir(i: number, tape: boolean) {
+    if (tape && this.outil !== "pailler") {
+      const besoin = this.outilPour(this.cases[i]);
+      if (besoin && besoin !== this.outil && this.outils.includes(besoin)) {
+        this.outil = besoin; this.appui = 0.2; this.c.sons.clic();
+        this.dire(`Outil : ${OUTILS.find((o) => o.id === besoin)!.court} (choisi pour cette case)`, 1.4);
+      }
+    }
     const k = this.cases[i], z = this.caseZone(i), cx = z.x + z.w / 2, cy = z.y + z.h / 2, o = this.outil;
-    const fait = () => { k.pulse = 0.35; this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" }); this.geste(cx, cy); };
+    const fait = () => { k.pulse = 0.35; this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" }); this.c.kw.ev("trouve", cx, cy, { points: 5 }); this.geste(cx, cy); };
     const refus = (m: string) => { if (tape) { this.dire(m); this.c.sons.mauvais(); } };
     switch (o) {
       case "herbes": {
@@ -472,12 +490,12 @@ class Potager implements Jeu {
         k.eau = Math.max(0, k.eau - dt * evap * cu.soif * bon);
         if (k.eau < 0.02) k.sec += dt;
         if (k.herbette > 0) k.envahie += dt;
-        if (k.e === "graine") { if (k.eau > 0.02) k.germe += dt; if (k.germe > 1.6) { k.e = "pousse"; k.age = 0; } }
+        if (k.e === "graine") { if (k.eau > 0.02) k.germe += dt; if (k.germe > 1.6) { k.e = "pousse"; k.age = 0; { const zz = this.caseZone(this.cases.indexOf(k)); this.c.kw.ev("trouve", zz.x + zz.w / 2, zz.y + zz.h / 2, { points: 8 }); this.c.kw.onoma("Ça pousse !", zz.x + zz.w / 2, zz.y - 6, 0.35); } } }
         else {
           let v = k.eau > 0.02 ? 1 + 0.3 * k.eau : 0;   // une plante bien arrosée pousse plus vite
           if (k.herbette > 0) v *= 0.45;
           k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1) * (1 + 0.12 * (this.amis[ci] || 0));
-          if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
+          if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; { const zz = this.caseZone(this.cases.indexOf(k)); this.c.kw.ev("bonne", zz.x + zz.w / 2, zz.y + zz.h / 2, { points: 12 }); } this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
         }
       }
       // les mauvaises herbes reviennent (moins sous paillage)
@@ -868,7 +886,7 @@ const def: DefJeu = {
     probleme: ["Désherbe, gratte, fais un trou, sème, arrose.", "Le soleil sèche vite la terre et les herbes reviennent.", "Termine la commande avant la fin du temps."],
   },
   themeFx: "flore",
-  iakwfx: true,
+  iakwfx: true, echoToucher: true,
   niveaux: 100,
   groupes: GROUPES,
   theme: THEMES.jardin,
