@@ -314,16 +314,22 @@ function majParticules(P, dt) {
 const fumee = (x, y, n = 6, g = 0.5, s = 1) => { for (let i = 0; i < n; i++) { const c = rnd(0.55, 0.9) * g + (1 - g) * 0.9; part(PN, { x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-40, 40) * s, vy: rnd(-60, -14) * s, gy: -10, fr: 0.5, vie: rnd(0.9, 1.8), s0: rnd(12, 22) * s, s1: rnd(46, 80) * s, r: c, g: c, b: c, a: 0.55 }); } };
 const flamme = (x, y, n = 8, s = 1) => { for (let i = 0; i < n; i++) part(PA, { x: x + rnd(-8, 8) * s, y: y + rnd(-4, 4), vx: rnd(-30, 30), vy: rnd(-120, -40), fr: 0.4, vie: rnd(0.35, 0.8), s0: rnd(14, 24) * s, s1: rnd(2, 8), r: 1, g: rnd(0.45, 0.8), b: 0.12, a: 0.9 }); };
 const eclat = (x, y, n = 10, coul = [0.55, 0.35, 0.18], s = 1) => { for (let i = 0; i < n; i++) { const a = rnd(-Math.PI, 0), v = rnd(90, 320) * s; part(PN, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: 700, fr: 0.5, vie: rnd(0.6, 1.2), s0: rnd(4, 9) * s, s1: rnd(3, 6) * s, r: coul[0] * rnd(0.7, 1.2), g: coul[1] * rnd(0.7, 1.2), b: coul[2] * rnd(0.7, 1.2), a: 1 }); } };
-const gerbe = (x, y, taille = 1) => { // éclaboussure d'un boulet dans l'eau
-  const n = Math.round(26 * taille); for (let i = 0; i < n; i++) { const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(120, 420) * taille; part(PN, { x: x + rnd(-8, 8) * taille, y, vx: Math.cos(a) * v * 0.55, vy: Math.sin(a) * v, gy: 900, fr: 0.5, vie: rnd(0.7, 1.3), s0: rnd(7, 14) * taille, s1: rnd(3, 6) * taille, r: 0.93, g: 0.98, b: 1, a: 0.85, z: 0.55 }); }
-  for (let i = 0; i < 6; i++) part(PN, { x: x + rnd(-14, 14) * taille, y: y - rnd(0, 20) * taille, vx: rnd(-30, 30), vy: rnd(-180, -60) * taille, gy: 120, fr: 0.5, vie: rnd(0.8, 1.4), s0: 18 * taille, s1: 58 * taille, r: 1, g: 1, b: 1, a: 0.5 });
-  const rc = renderer.domElement.getBoundingClientRect(); mer.onde({ x: x + rc.left, y: y + rc.top }, 0.9 * Math.min(1.6, taille));
+const gerbe = (x, y, taille = 1) => { // chute d'un boulet : colonne, couronne, anneau d'écume, rebond, rides KwFX
+  const dp = clamp((y - geo.hy) / Math.max(1, geo.mur - geo.hy), 0.3, 1.2), T = taille * (0.6 + 0.55 * dp) * 1.35, nu = nuitK(), tc = 1 - 0.5 * nu, rc = renderer.domElement.getBoundingClientRect();
+  const goutte = (o) => part(PN, Object.assign({ fr: 0.55, r: 0.93 * tc, g: 0.98 * tc, b: 1 * tc, a: 0.9, z: 0.6 }, o));
+  for (let i = 0, n = Math.round(24 * T); i < n; i++) goutte({ x: x + rnd(-5, 5) * T, y: y - rnd(0, 10) * T, vx: rnd(-45, 45) * T, vy: -rnd(380, 760) * T, gy: 1150, vie: rnd(0.8, 1.45), s0: rnd(8, 15) * T, s1: rnd(3, 6) * T });        // colonne
+  for (let i = 0; i < 7; i++) part(PN, { x: x + rnd(-10, 10) * T, y: y - rnd(0, 26) * T, vx: rnd(-28, 28), vy: -rnd(160, 340) * T, gy: 280, fr: 0.5, vie: rnd(0.9, 1.5), s0: 20 * T, s1: 58 * T, r: tc, g: tc, b: tc, a: 0.55 });         // masse d'écume
+  for (let i = 0, n = Math.round(30 * T); i < n; i++) { const a = rnd(-Math.PI * 0.88, -Math.PI * 0.12), v = rnd(210, 540) * T; goutte({ x: x + rnd(-8, 8) * T, y, vx: Math.cos(a) * v * 1.15, vy: Math.sin(a) * v * 0.72, gy: 1000, vie: rnd(0.7, 1.3), s0: rnd(6, 12) * T, s1: rnd(2, 5) * T, a: 0.85 }); }   // couronne
+  for (let i = 0, n = Math.round(16 * T); i < n; i++) part(PN, { x: x + rnd(-8, 8) * T, y: y + rnd(-2, 4), vx: (i % 2 ? 1 : -1) * rnd(70, 270) * T, vy: rnd(-5, 5), fr: 0.32, vie: rnd(1.3, 2.4), s0: 12 * T, s1: rnd(30, 44) * T, r: tc, g: tc, b: tc, a: 0.6, z: 0.3 });   // anneau d'écume
+  for (let i = 0; i < 9; i++) part(PN, { x: x + rnd(-30, 30) * T, y: y - rnd(0, 30) * T, vx: rnd(-90, 90), vy: -rnd(20, 120), gy: -30, fr: 0.6, vie: rnd(1.2, 2.1), s0: 10 * T, s1: 62 * T, r: tc, g: tc, b: tc, a: 0.22 });   // brume d'embruns
+  setTimeout(() => { if (etat === 'menu') return; for (let i = 0, n = Math.round(11 * T); i < n; i++) goutte({ x: x + rnd(-6, 6) * T, y, vx: rnd(-60, 60) * T, vy: -rnd(240, 440) * T, gy: 1100, vie: rnd(0.6, 1.0), s0: rnd(6, 11) * T, s1: 3 * T, a: 0.8 }); part(PN, { x, y: y - 8 * T, vy: -90 * T, gy: 200, fr: 0.5, vie: 1, s0: 16 * T, s1: 44 * T, r: tc, g: tc, b: tc, a: 0.4 }); }, 190);   // rebond
+  [0, 170, 360].forEach((d, i) => setTimeout(() => mer.onde({ x: x + rc.left, y: y + rc.top }, (0.95 - 0.22 * i) * Math.min(1.7, T)), d));
 };
 const eclaboussureBateau = (x, y, taille) => { for (let i = 0; i < 12; i++) part(PN, { x: x + rnd(-1, 1) * taille, y, vx: rnd(-80, 80), vy: rnd(-240, -60), gy: 800, fr: 0.5, vie: rnd(0.5, 1), s0: rnd(5, 11), s1: 3, r: 0.95, g: 1, b: 1, a: 0.8 }); };
 
 // ================================================================ son
 let actx = null, master = null, reverbIn = null, volume = save.son / 100, coupe = false; const tampons = {};
-const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canonA: './sons/canonA.mp3', canonB: './sons/canonB.mp3', canonC: './sons/canonC.mp3', canonLoin: './sons/canonLoin.mp3', pluie: './sons/pluie.mp3', ventfort: './sons/ventfort.mp3', tonnerre2: './sons/tonnerre2.mp3', interception: './sons/interception.mp3', alerte: './sons/alerte.mp3', pschitt: './sons/pschitt.mp3', arrivee: './sons/arrivee.mp3', mus1: './sons/marche1.mp3', mus2: './sons/marche2.mp3', mus3: './sons/marche3.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3' };
+const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canonA: './sons/canonA.mp3', canonB: './sons/canonB.mp3', canonC: './sons/canonC.mp3', canonLoin: './sons/canonLoin.mp3', pluie: './sons/pluie.mp3', ventfort: './sons/ventfort.mp3', tonnerre2: './sons/tonnerre2.mp3', interception: './sons/interception.mp3', alerte: './sons/alerte.mp3', pschitt: './sons/pschitt.mp3', arrivee: './sons/arrivee.mp3', mus1: './sons/marche1.mp3', mus2: './sons/marche2.mp3', mus3: './sons/marche3.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', ploufA: './sons/ploufA.mp3', ploufB: './sons/ploufB.mp3', ploufC: './sons/ploufC.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3' };
 function audio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -410,7 +416,18 @@ function sonCanon(vol = 1, loin = 0) {
   const n = bruit(0.16), hf = actx.createBiquadFilter(), ng = actx.createGain(); hf.type = 'highpass'; hf.frequency.value = 1400; ng.gain.setValueAtTime(0.6 * vol * lv, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.15); n.connect(hf); hf.connect(ng); ng.connect(master); if (reverbIn) { const rg = actx.createGain(); rg.gain.value = 0.5; ng.connect(rg); rg.connect(reverbIn); } n.start(t);
   if (!va.length) { const n2 = bruit(0.7), f = actx.createBiquadFilter(), g = actx.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.5); g.gain.setValueAtTime(0.8 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.62); n2.connect(f); f.connect(g); g.connect(master); n2.start(t); }
 }
-function sonPlouf(vol = 1, grave = 1) { if (actx && !coupe && tampons.plouf) { sfx('plouf', Math.min(1, vol * 0.8), (0.92 + 0.16 * Math.random()) * (grave < 1 ? 0.85 : 1.1), 1.8); return; } if (!actx || coupe) return; const t = actx.currentTime, g = actx.createGain(), f = actx.createBiquadFilter(), n = bruit(0.6); f.type = 'bandpass'; f.frequency.setValueAtTime(900 * grave, t); f.frequency.exponentialRampToValueAtTime(260 * grave, t + 0.45); f.Q.value = 0.9; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7 * vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55); n.connect(f); f.connect(g); g.connect(master); n.start(t); }
+function sonPlouf(vol = 1, grave = 1) {
+  if (!actx || coupe) return; const t = actx.currentTime, vs = ['ploufA', 'ploufB', 'ploufC'].filter(k => tampons[k]);
+  if (vs.length) sfx(pick(vs), Math.min(1.2, vol * 1.1), rnd(0.93, 1.07) * (grave < 1 ? 0.88 : 1.04), 3, 0.35); else if (tampons.plouf) sfx('plouf', Math.min(1, vol * 0.8), rnd(0.92, 1.08) * (grave < 1 ? 0.85 : 1.1), 1.8, 0.3);
+  const env = (g, t0, a, d, pk) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t0 + a); g.gain.exponentialRampToValueAtTime(0.0005, t0 + a + d); };
+  // « bloup » de la cavité qui se referme, plus grave pour un gros impact
+  { const o = actx.createOscillator(), g = actx.createGain(), f0 = 230 * grave * rnd(0.9, 1.1); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.3, t + 0.09); o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + 0.3); env(g, t, 0.01, 0.3, 0.5 * vol); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.4); }
+  { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(78 * grave, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.28); env(g, t, 0.008, 0.3, 0.7 * vol); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.36); }
+  { const n = bruit(0.9), f = actx.createBiquadFilter(), g = actx.createGain(); f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(2400 * grave, t); f.frequency.exponentialRampToValueAtTime(380 * grave, t + 0.6); env(g, t, 0.02, 0.62, 0.55 * vol); n.connect(f); f.connect(g); g.connect(master); if (reverbIn) { const r = actx.createGain(); r.gain.value = 0.3; g.connect(r); r.connect(reverbIn); } n.start(t); }
+  // bulles qui remontent, puis quelques gouttes qui retombent
+  for (let i = 0, nb = 7 + Math.floor(rnd(0, 5)); i < nb; i++) { const t0 = t + 0.12 + i * rnd(0.05, 0.12), o = actx.createOscillator(), g = actx.createGain(), fr = rnd(420, 1500) * grave; o.type = 'sine'; o.frequency.setValueAtTime(fr, t0); o.frequency.exponentialRampToValueAtTime(fr * 1.6, t0 + 0.05); env(g, t0, 0.006, 0.05, rnd(0.06, 0.14) * vol); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.08); }
+  for (let i = 0; i < 4; i++) { const t0 = t + 0.55 + i * rnd(0.12, 0.35), o = actx.createOscillator(), g = actx.createGain(), fr = rnd(1300, 2600); o.type = 'sine'; o.frequency.setValueAtTime(fr, t0); o.frequency.exponentialRampToValueAtTime(fr * 0.6, t0 + 0.06); env(g, t0, 0.003, 0.07, rnd(0.04, 0.09) * vol); o.connect(g); g.connect(master); if (reverbIn) g.connect(reverbIn); o.start(t0); o.stop(t0 + 0.1); }
+}
 function sonCoque(vol = 1) { if (actx && !coupe && tampons.coque) { sfx('coque', Math.min(1, vol), rnd(0.9, 1.1), 1.6); sfx('impact', 0.4 * vol, rnd(0.8, 1)); return; } if (!actx || coupe) return; const t = actx.currentTime, g = actx.createGain(), f = actx.createBiquadFilter(), n = bruit(0.35), o = actx.createOscillator(), og = actx.createGain(); f.type = 'bandpass'; f.frequency.value = 1500; g.gain.setValueAtTime(0.8 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); n.connect(f); f.connect(g); g.connect(master); n.start(t); o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.3); og.gain.setValueAtTime(0.7 * vol, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.34); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.36); sfx('impact', 0.6 * vol, rnd(0.8, 1.1)); }
 const vibrer = ms => { try { KwPremium.vibrer(ms); } catch (e) {} };
 
@@ -453,9 +470,20 @@ function coqueGeo(B, D, G, coul) {
   const pont = new THREE.BufferGeometry(); pont.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pont.setIndex(pi); pont.computeVertexNormals();
   return { geom, pont, w, g, d };
 }
-function voileCarree(lg, ht, bomb, mat) { const geom = new THREE.PlaneGeometry(lg, ht, 6, 6), p = geom.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / lg + 0.5, v = p.getY(i) / ht + 0.5; p.setZ(i, bomb * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.05))); } geom.computeVertexNormals(); const m = new THREE.Mesh(geom, mat); m.rotation.y = Math.PI / 2; return m; }
-function voileTri(p1, p2, p3, mat) { const sh = new THREE.Shape(); sh.moveTo(p1[0], p1[1]); sh.lineTo(p2[0], p2[1]); sh.lineTo(p3[0], p3[1]); sh.closePath(); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); return m; }
-
+function voileCarree(lg, ht, bomb, mat, lv = 0) { const geom = new THREE.PlaneGeometry(lg, ht, 8, 8), p = geom.attributes.position, n = p.count, U = new Float32Array(n), V = new Float32Array(n), S = new Float32Array(n); for (let i = 0; i < n; i++) { const u = p.getX(i) / lg + 0.5, v = p.getY(i) / ht + 0.5; U[i] = u; V[i] = v; S[i] = Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)); } const m = new THREE.Mesh(geom, mat); m.rotation.y = Math.PI / 2; m.userData.sail = { kind: 'car', U, V, S, bomb: bomb * 1.7, ph: Math.random() * 6, lv }; return m; }
+function voileTri(p1, p2, p3, mat, opt = {}) { const N = 8, pos = [], S = [], U = [], V = [], idx = [], id = {}; let k = 0; for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { const a = i / N, b = j / N; pos.push(p1[0] + a * (p2[0] - p1[0]) + b * (p3[0] - p1[0]) - p1[0], p1[1] + a * (p2[1] - p1[1]) + b * (p3[1] - p1[1]), 0); S.push(Math.sin(Math.PI * Math.min(1, b * 0.9)) * (1 - 0.45 * a)); U.push(b); V.push(a); id[i + '_' + j] = k++; } for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { idx.push(id[i + '_' + j], id[i + '_' + (j + 1)], id[(i + 1) + '_' + j]); if (j < N - i - 1) idx.push(id[i + '_' + (j + 1)], id[(i + 1) + '_' + (j + 1)], id[(i + 1) + '_' + j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(p1[0], 0, 0.002); m.userData.sail = { kind: 'tri', U: Float32Array.from(U), V: Float32Array.from(V), S: Float32Array.from(S), bomb: 0.045, ph: Math.random() * 6, fixed: !!opt.fixed }; return m; }
+function majVoiles(s) {
+  const m = s.m; if (!m.voiles) return; const sgn = s.vx >= 0 ? 1 : -1, V = meteo.vent, M = Math.abs(V), al = V * sgn, t = s.t, near = s.lenPx > 45, side = s.bosse > 3 ? 1 : -1;
+  const gust = 0.65 + 0.35 * Math.sin(t * 0.8 + s.bosse) + 0.15 * Math.sin(t * 2.1), fill = 0.55 + 1.5 * M * gust, sg = al >= -0.05 ? 1 : -1;
+  for (const v of m.voiles) { const d = v.userData.sail; if (!d) continue; const pos = v.geometry.attributes.position, n = pos.count;
+    const flut = (0.45 * (1 - clamp(M * 2.2, 0, 1)) + (al < -0.12 ? -0.9 * al : 0) + 0.18 * M) * (0.75 + 0.25 * Math.sin(t * 3 + d.ph)), fa = d.bomb * flut * 0.6, w = 5 + 4 * M;
+    if (d.kind === 'car') v.rotation.y = Math.PI / 2 + side * (0.5 + 0.3 * clamp(M * 1.5, 0, 1) + d.lv * 0.05 + (al < -0.1 ? 0.18 : 0));
+    else v.rotation.y = d.fixed ? side * 0.05 : side * (0.22 + 0.85 * clamp(al, 0, 1) + (al < 0 ? 0.1 : 0));
+    for (let i = 0; i < n; i++) pos.setZ(i, sg * d.bomb * fill * d.S[i] + fa * Math.sin(t * w + d.U[i] * 6 + d.V[i] * 5 + d.ph) * (0.3 + 0.7 * d.U[i]));
+    pos.needsUpdate = true; if (near) v.geometry.computeVertexNormals(); }
+  const df = m.drap; if (df) { const g = df.geometry, pos = g.attributes.position, base = g.userData.base, tg = al >= 0 ? 1 : -1; s.dirF = (s.dirF || tg) + (tg - (s.dirF || tg)) * 0.08; df.scale.x = Math.abs(s.dirF) < 0.15 ? 0.15 * tg : s.dirF; df.rotation.z = -(1 - clamp(M * 2.4, 0, 1)) * 0.9 * (df.scale.x < 0 ? -1 : 1) * 0.0 - (1 - clamp(M * 2.4, 0, 1)) * 0.55; const A = (0.006 + 0.02 * clamp(M * 1.6, 0, 1)) , om = 6 + 9 * M;
+    for (let i = 0; i < pos.count; i++) { const bx = base[i * 3], u = bx / 0.11; pos.setZ(i, A * u * Math.sin(bx * 60 - t * om + s.bosse) + A * 0.4 * u * Math.sin(bx * 120 - t * om * 1.6)); } pos.needsUpdate = true; }
+}
 function batirNavireImage(sp, tex) {
   const grp = new THREE.Group(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), asp = tex.image.height / tex.image.width;
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, clippingPlanes: [plan] }); mat.userData.sprite = true;
@@ -477,11 +505,11 @@ function batirNavire(sp) {
   const hMat = sp.gréé === 'carré' ? 1 : 0.8, mH = sp.len > 0.5 ? 0.62 : 0.5;
   const placeMats = sp.mats === 1 ? [0.0] : sp.mats === 2 ? [0.2, -0.2] : [0.3, 0.0, -0.3];
   if (sp.gréé === 'sloop' || sp.gréé === 'goélette') {
-    placeMats.forEach((x, i) => { const h = mH * (sp.gréé === 'sloop' ? 0.9 : 0.8 - i * 0.05); const m = cyl(bois, 0.006, 0.004, h, grp); m.position.set(x * 0.7, G + h / 2, 0); const tri = voileTri([x * 0.7 - 0.015, G + 0.012], [x * 0.7 - 0.015, G + h * 0.96], [x * 0.7 - 0.26, G + 0.02], voileMat); tri.rotation.y = 0.12; tri.position.z = 0.002; grp.add(tri); voiles.push(tri); const bm = cyl(bois, 0.004, 0.004, 0.26, grp); bm.rotation.z = Math.PI / 2; bm.position.set(x * 0.7 - 0.145, G + 0.02, 0); });
-    const jib = voileTri([0.38, G + 0.03], [0.1, G + mH * 0.8], [0.12, G + 0.02], voileMat); jib.rotation.y = -0.1; grp.add(jib); voiles.push(jib);
+    placeMats.forEach((x, i) => { const h = mH * (sp.gréé === 'sloop' ? 0.9 : 0.8 - i * 0.05); const m = cyl(bois, 0.006, 0.004, h, grp); m.position.set(x * 0.7, G + h / 2, 0); const tri = voileTri([x * 0.7 - 0.015, G + 0.012], [x * 0.7 - 0.015, G + h * 0.96], [x * 0.7 - 0.26, G + 0.02], voileMat); grp.add(tri); voiles.push(tri); const bm = cyl(bois, 0.004, 0.004, 0.26, grp); bm.rotation.z = Math.PI / 2; bm.position.set(x * 0.7 - 0.145, G + 0.02, 0); });
+    const jib = voileTri([0.38, G + 0.03], [0.1, G + mH * 0.8], [0.12, G + 0.02], voileMat, { fixed: true }); grp.add(jib); voiles.push(jib);
   } else {
     placeMats.forEach((x, i) => { const h = mH * (1 - i * 0.12) * (sp.mats === 3 && i === 1 ? 1.1 : 1); const m = cyl(bois, 0.0075, 0.005, h, grp); m.position.set(x * 0.9, G + h / 2, 0);
-      const niveaux = sp.len > 0.5 ? 3 : 2; for (let k = 0; k < niveaux; k++) { const hy = G + h * (0.12 + 0.28 * k), wd = B * (1.05 - k * 0.22), ht = h * 0.27; const v = voileCarree(wd, ht, 0.03 + 0.01 * k, voileMat); v.position.set(x * 0.9 + 0.004, hy + ht / 2, 0); grp.add(v); voiles.push(v); const ya = cyl(bois, 0.003, 0.003, wd * 1.05, grp); ya.rotation.x = Math.PI / 2; ya.position.set(x * 0.9 + 0.004, hy + ht, 0); }
+      const niveaux = sp.len > 0.5 ? 3 : 2; for (let k = 0; k < niveaux; k++) { const hy = G + h * (0.12 + 0.28 * k), wd = B * (1.05 - k * 0.22), ht = h * 0.27; const v = voileCarree(wd, ht, 0.03 + 0.01 * k, voileMat, k); v.position.set(x * 0.9 + 0.004, hy + ht / 2, 0); grp.add(v); voiles.push(v); const ya = cyl(bois, 0.003, 0.003, wd * 1.05, grp); ya.rotation.x = Math.PI / 2; ya.position.set(x * 0.9 + 0.004, hy + ht, 0); }
     });
   }
   if (sp.len >= 0.3) { const ga = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, B * 0.74), M('#6b4a2a')); ga.position.set(-0.37, G + 0.02, 0); grp.add(ga); const rb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, B * 0.8), M('#3a2814')); rb.position.set(-0.37, G + 0.05, 0); grp.add(rb);
@@ -490,8 +518,19 @@ function batirNavire(sp) {
   { const foam = new THREE.Sprite(new THREE.SpriteMaterial({ map: texEcume, transparent: true, depthWrite: false, opacity: 0.85 })); foam.scale.set(1.15, 0.16, 1); foam.position.set(0, 0.0, 0.01); grp.add(foam); }
   const bs = cyl(bois, 0.005, 0.003, 0.16, grp); bs.rotation.z = -Math.PI / 2 + 0.28; bs.position.set(0.55, G + 0.02, 0);
   // drapeau tout en haut du grand mât
-  const mh = (placeMats.length ? mH : 0.5) * 1.02, df = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.066), new THREE.MeshBasicMaterial({ map: drapeau(sp.drap), side: THREE.DoubleSide, clippingPlanes: [plan] })); df.position.set(placeMats[0] * 0.9 - 0.05, G + mh, 0); df.rotation.y = Math.PI / 2 - 0.3; grp.add(df);
+  const mh = (placeMats.length ? mH : 0.5) * 1.02, dfg = new THREE.PlaneGeometry(0.11, 0.07, 10, 3); dfg.translate(0.055, 0, 0); dfg.userData.base = Float32Array.from(dfg.attributes.position.array); const df = new THREE.Mesh(dfg, new THREE.MeshBasicMaterial({ map: drapeau(sp.drap), side: THREE.DoubleSide, clippingPlanes: [plan] })); df.position.set(placeMats[0] * 0.9 + 0.004, G + mh, 0.004); grp.add(df);
   mats.push(df.material);
+  { // lisses, haubans, nid-de-pie, gouvernail, bouches à feu, focs
+    const lineMat = (c, o = 0.9) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, clippingPlanes: [plan] }), seg = (pts, c, o) => { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const l = new THREE.LineSegments(lg, lineMat(c, o)); grp.add(l); return l; };
+    const rail = [], wale = []; for (let i = 0; i < 18; i++) { const u0 = -1 + 2 * i / 18, u1 = -1 + 2 * (i + 1) / 18; for (const z of [-1, 1]) { rail.push(u0 * 0.5, g(u0) * 1.0, z * w(u0) * 0.97, u1 * 0.5, g(u1) * 1.0, z * w(u1) * 0.97); wale.push(u0 * 0.5, g(u0) * 0.64, z * w(u0) * 1.0, u1 * 0.5, g(u1) * 0.64, z * w(u1) * 1.0); } }
+    seg(rail, '#d8b878', 0.95); seg(wale, sp.coque[1], 0.9);
+    const hh = mH * 0.78, sh = []; placeMats.forEach((x, i) => { const xm = x * (sp.gréé === 'carré' ? 0.9 : 0.7), hm = (sp.gréé === 'carré' ? mH * (1 - i * 0.12) : mH * 0.85) * 0.8, ww = w(xm / 0.5) * 0.92; for (const z of [-1, 1]) for (const dx of [-0.03, 0, 0.03]) { sh.push(xm + dx, G, z * ww, xm, G + hm, 0); } for (let r = 1; r <= 6; r++) { const f = r / 7, y = G + hm * f * 0.9; for (const z of [-1, 1]) sh.push(xm - 0.03 * (1 - f), y, z * ww * (1 - f * 0.95), xm + 0.03 * (1 - f), y, z * ww * (1 - f * 0.95)); } });
+    seg(sh, '#2a1a0c', 0.55);
+    if (sp.gréé === 'carré' && placeMats.length) { const x0 = placeMats[0] * 0.9, hm0 = mH * 0.8; const nest = cyl(bois, 0.02, 0.016, 0.014, grp); nest.position.set(x0, G + hm0 * 0.72, 0); const xf = x0; grp.add(Object.assign(voileTri([0.52, G + 0.045], [xf + 0.008, G + mH * 0.6], [xf + 0.008, G + 0.07], voileMat, { fixed: true }), {})); voiles.push(grp.children[grp.children.length - 1]); grp.add(voileTri([0.5, G + 0.04], [xf + 0.008, G + mH * 0.42], [xf + 0.008, G + 0.06], voileMat, { fixed: true })); voiles.push(grp.children[grp.children.length - 1]); }
+    const gouv = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.008), M('#2a1a0c')); gouv.position.set(-0.5, G * 0.35, 0); grp.add(gouv);
+    if (sp.ports) { const cm = M('#101014'); for (let i = 0; i < sp.ports; i++) { const u = -0.62 + 1.1 * i / (sp.ports - 1), x = u * 0.5, gg = g(u), ww = w(u); for (const z of [-1, 1]) { const c = cyl(cm, 0.0065, 0.0065, 0.026, grp); c.rotation.x = Math.PI / 2; c.position.set(x, gg * 0.46, z * (ww * 0.93 + 0.012)); } } }
+    const anc = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 8), M('#1a1a1c')); anc.position.set(0.4, G * 0.55, w(0.8) * 0.96); grp.add(anc);
+  }
   const ombre = new THREE.Sprite(new THREE.SpriteMaterial({ map: texOmbre, transparent: true, depthWrite: false, opacity: 0.4, color: 0x0a2a3a })); ombre.scale.set(1.5, 0.3, 1); ombre.position.set(0, -0.01, 0); grp.userData.ombre = ombre;
   return { grp, plan, mats, voiles, ombre, drap: df };
 }
@@ -690,7 +729,7 @@ function atterrir(b) {
   for (const s of navires) { if (s.etat !== 'nav') continue; const c = ecran(s.X, s.Z), dx = b.x1 - c.x, dy = b.y1 - (c.y - s.lenPx * 0.06), a = s.lenPx * 0.5 + rayon * 0.6, bb = Math.max(s.lenPx * 0.22, 10) + rayon * 0.55; if ((dx * dx) / (a * a) + (dy * dy) / (bb * bb) <= 1) { if (s.ami) ami = s; else touches_.push(s); } }
   // letchi précieux
   for (let i = precieux.length - 1; i >= 0; i--) { const q = precieux[i], d = Math.hypot(b.x1 - q.sx, (b.y1 - q.sy) * 1.3); if (d < rayon * 1.5 + 22) { briserPrecieux(i); break; } }
-  gerbe(b.x1, b.y1, 0.8 + 0.3 * (b.s1 / 24)); sonPlouf(0.55, 1.2);
+  gerbe(b.x1, b.y1, 0.8 + 0.3 * (b.s1 / 24)); sonPlouf(0.9, 1.0);
   if (!touches_.length && !ami) { serie = 0; fumee(b.x1, b.y1 - 4, 2, 1, 0.5); return; }
   touches++;
   let coulesCeTir = 0;
@@ -714,7 +753,7 @@ function couler(s) {
   score += pts; majScore(); popup('+' + pts + (mult > 1 ? ' x' + mult.toFixed(1) : ''), c.x, c.y - s.lenPx * 0.7, '#ffe23a', 1400);
   popup(s.sp.boss || s.type === 'frigate' ? s.nom + ' coulé !' : 'Coulé !', c.x, c.y - s.lenPx * 0.95, '#fff', 1500);
   { const big = (s.boss ? 1.5 : 1) * (0.7 + s.lenPx / 180); explosion(c.x, c.y - s.lenPx * 0.1, big); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.25, c.y - s.lenPx * 0.15, big * 0.75), 260); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, big * 0.6), 520); sfx('explosion', 0.85, rnd(0.95, 1.05), 4); setTimeout(() => sfx('coule', 0.5, 1, 5), 600); }
-  sfx('bulles', 0.8, 0.8); sfx('bonne', 0.55, 1); sonCoque(1.1); setTimeout(() => sonPlouf(1.2, 0.6), 220); secousse = Math.max(secousse, 1.1); vibrer(40);
+  sfx('bulles', 0.8, 0.8); sfx('bonne', 0.55, 1); sonCoque(1.1); setTimeout(() => sonPlouf(1.3, 0.55), 220); secousse = Math.max(secousse, 1.1); vibrer(40);
   for (let i = 0; i < 4; i++) setTimeout(() => etat !== 'menu' && eclat(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, 16, [0.5, 0.33, 0.17], Math.max(0.6, s.lenPx / 140)), i * 120);
   const nTon = s.boss ? 8 : 4; for (let i = 0; i < nTon; i++) flottants.push({ x: c.x + rnd(-0.4, 0.4) * s.lenPx, y: c.y + rnd(-6, 6), vx: rnd(-14, 14), t: 0, vie: rnd(6, 10), type: Math.random() < 0.5 ? 'planche' : 'tonneau', rot: rnd(0, 6), s: Math.max(6, s.lenPx * 0.07) });
   if (fx) fx.joue('etoiles', { x: c.x, y: c.y - s.lenPx * 0.3 });
@@ -783,7 +822,7 @@ function majNavires(dt) {
   for (let i = navires.length - 1; i >= 0; i--) {
     const s = navires[i]; s.t += dt; const c0 = ecran(s.X, s.Z);
     if (s.etat === 'nav') {
-      const f = (s.ralentiT > 0 ? 0.45 : 1) * rush(); s.ralentiT = Math.max(0, s.ralentiT - dt);
+      const f = (s.ralentiT > 0 ? 0.45 : 1) * rush() * (1 + 0.1 * clamp(meteo.vent * (s.vx >= 0 ? 1 : -1), -1, 1)); s.ralentiT = Math.max(0, s.ralentiT - dt);
       s.X += s.vx * dt * f; s.Z += s.vz * dt * f;
       if (s.brule > 0) { s.brule -= dt; s.brT = (s.brT || 0) + dt; if (s.brT > 1.2) { s.brT = 0; s.hp -= 1; if (s === bossActif) majBoss(); flash(s); if (s.hp <= 0) { couler(s); } } const pp = ecran(s.X, s.Z); flamme(pp.x + rnd(-1, 1) * s.lenPx * 0.2, pp.y - s.lenPx * 0.12, 1, Math.max(0.5, s.lenPx / 180)); if (Math.random() < 0.4) fumee(pp.x, pp.y - s.lenPx * 0.2, 1, 0.2, Math.max(0.5, s.lenPx / 200)); }
       s.tirT -= dt * (s.Z < 6.4 ? 1 : 0); if (s.tirT <= 0 && s.Z > 1.6 && etat === 'jeu') { tirEnnemi(s); s.tirT = (s.sp.tir || 7) * rnd(0.85, 1.2) * (1.45 - Math.min(0.6, niveau * 0.02)) * (1 - 0.25 * clamp(levelT / (file.dur || 20), 0, 1)) * (modeFacile() ? 1.7 : 1); }
@@ -806,7 +845,7 @@ function retirer(s, i) { scene.remove(s.m.grp); scene.remove(s.m.ombre); s.m.grp
 function placerNavire(s) {
   const p = ecran(s.X, s.Z); s.sx = p.x; s.sy = p.y; s.lenPx = s.sp.len * geo.kx / s.Z * 2.3;
   const zw = clamp(-(s.Z - 1) * 0.28, -2.4, 0), w = toW(p.x, p.y, zw), u = pxW(zw), scl = s.lenPx * u, g = s.m.grp;
-  const k = s.etat === 'coule' ? Math.min(1, s.sinkT / 3) : 0, houle = Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015;
+  const k = s.etat === 'coule' ? Math.min(1, s.sinkT / 3) : 0, houle = (Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015) * (1 + 1.8 * meteo.houle);
   g.position.set(w.x, w.y, w.z); g.scale.setScalar(scl);
   const vz = -s.vz, dirX = s.vx * 1.0, ang = Math.atan2(-vz * 0.9, dirX);
   if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + k * (s.vx >= 0 ? -1 : 1) * 0.6); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; } else
@@ -814,7 +853,7 @@ function placerNavire(s) {
   s.m.plan.constant = -(w.y - scl * 0.012 * 0);   // eau : plan horizontal à la hauteur d'origine du navire
   s.m.ombre.position.set(w.x, w.y - scl * 0.012, w.z - 0.05); s.m.ombre.scale.set(scl * 1.35, scl * 0.26, 1); s.m.ombre.material.opacity = (s.etat === "coule" ? 0.4 * (1 - k) : 0.4);
   s.flash = Math.max(0, s.flash - 0.04); s.m.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(s.flash * 0.9, s.flash * 0.25, 0); } else if (m.userData.sprite) m.color.setRGB(1, 1 - s.flash * 0.55, 1 - s.flash * 0.55); });
-  if (s.m.drap) s.m.drap.rotation.y = Math.PI / 2 - 0.3 + Math.sin(s.t * 6 + s.bosse) * 0.25;
+  majVoiles(s);
   s.m.grp.visible = s.etat !== 'aborde' || s.sinkT < 0.9;
 }
 function majBoulets(dt) {
@@ -1015,7 +1054,7 @@ resize(); majMenu(); majScore(); majRemp(); majMun();
 setTimeout(() => { $('charge').classList.add('vide'); window.PRET = true; }, 600);
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
+if (TEST) window.jeu = { gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
 </body>
 </html>
