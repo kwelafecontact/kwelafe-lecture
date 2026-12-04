@@ -98,6 +98,7 @@ export class SonsJeu {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private bruitB: AudioBuffer | null = null;
+  private rev: GainNode | null = null;
   actif = true;
   reveiller() {
     if (!this.ctx) {
@@ -111,6 +112,10 @@ export class SonsJeu {
       this.bruitB = this.ctx.createBuffer(1, n, n);
       const d = this.bruitB.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      // une petite pièce : la réverbération donne du corps et de la vérité aux sons (cuisine, jardin, atelier)
+      const cv = this.ctx.createConvolver(), L = Math.floor(n * 0.6), ib = this.ctx.createBuffer(2, L, n);
+      for (let ch = 0; ch < 2; ch++) { const w = ib.getChannelData(ch); for (let i = 0; i < L; i++) w[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.8); }
+      cv.buffer = ib; this.rev = this.ctx.createGain(); this.rev.gain.value = 0.9; this.rev.connect(cv); cv.connect(this.out);
     }
     reveillerAudio(this.ctx);
   }
@@ -129,31 +134,103 @@ export class SonsJeu {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(fl).connect(g).connect(this.out!); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05);
   }
+  /** Grain de bruit filtré dont la fréquence glisse de f0 à f1 : la base de tous les bruits « vrais » (froissement, craquement, eau). */
+  private grain(t: number, d: number, f0: number, f1: number, q: number, v: number, type: BiquadFilterType = "bandpass", send = 0.15, att = 0.003) {
+    const c = this.ctx!, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.bruitB; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(fl).connect(g); g.connect(this.out!);
+    if (this.rev && send > 0) { const sg = c.createGain(); sg.gain.value = send; g.connect(sg).connect(this.rev); }
+    s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05);
+  }
+  /** Un objet qui résonne (bois, céramique, métal, verre) : plusieurs fréquences qui s'éteignent à des vitesses différentes. */
+  private corps(t: number, f: number, modes: number[], d: number, v: number, send = 0.12) {
+    const c = this.ctx!;
+    modes.forEach((mo, i) => {
+      const o = c.createOscillator(), g = c.createGain(), dd = d / (1 + i * 0.7), vv = v / (1 + i * 0.8);
+      o.type = "sine"; o.frequency.value = f * mo * (1 + (Math.random() - 0.5) * 0.01);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vv, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dd);
+      o.connect(g); g.connect(this.out!);
+      if (this.rev && send > 0) { const sg = c.createGain(); sg.gain.value = send; g.connect(sg).connect(this.rev); }
+      o.start(t); o.stop(t + dd + 0.05);
+    });
+  }
   clic() { const c = this.ok(); if (c) this.ton(c.currentTime, 0.05, 900, 700, 0.08, "triangle"); }
   pop(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.09, 420 + h * 60, 900 + h * 90, 0.14); this.bruit(t, 0.04, 2500, 1, 0.05); }
   bon() { const c = this.ok(); if (!c) return; const t = c.currentTime; [660, 880, 1320].forEach((f, i) => this.ton(t + i * 0.06, 0.22, f, f, 0.11, "triangle")); }
   mauvais() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.22, 300, 170, 0.16, "square"); }
   combo(n: number) { const c = this.ok(); if (!c) return; const t = c.currentTime; const b = 520 * Math.pow(1.06, Math.min(n, 10)); [1, 1.25, 1.5, 2].forEach((m, i) => this.ton(t + i * 0.05, 0.25, b * m, b * m, 0.09, "triangle")); }
-  piece() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.08, 1320, 1320, 0.1, "square"); this.ton(t + 0.07, 0.25, 1760, 1760, 0.1, "square"); }
   swoosh() { const c = this.ok(); if (c) this.bruit(c.currentTime, 0.18, 1400, 0.8, 0.08); }
-  // --- Sons de jardin : courts, feutrés, jamais agressifs (aucune voix) ---
-  /** Une coupe : lame, croquant, chair qui cède, puis une note douce qui monte avec le rythme. */
+  // --- Sons de jardin et d'atelier : bruits filtrés en couches, légères variations à chaque fois, aucune voix ---
+  /** Un couteau dans un légume croquant : le « snic » de la lame, le craquement des fibres, le coup sur la planche, le jus ; une note douce monte avec le rythme. */
   coupe(h = 0, q = 1) {
-    const c = this.ok(); if (!c) return; const t = c.currentTime, f = 520 * Math.pow(1.05, Math.min(h, 12));
-    this.bruit(t, 0.07, 3400, 0.9, 0.05);
-    this.bruit(t + 0.05, 0.05, 5200, 2.6, 0.05);
-    this.bruit(t + 0.062, 0.08, 1900, 1.8, 0.05);
-    this.ton(t + 0.05, 0.12, 250, 140, 0.1);
-    this.ton(t + 0.09, 0.22, f, f, 0.06, "triangle");
-    if (q >= 2) this.ton(t + 0.15, 0.25, f * 1.5, f * 1.5, 0.05, "triangle");
-    if (q >= 3) this.ton(t + 0.21, 0.3, f * 2, f * 2, 0.05, "triangle");
+    const c = this.ok(); if (!c) return; const t = c.currentTime, r = 0.94 + Math.random() * 0.12, f = 520 * Math.pow(1.05, Math.min(h, 12)), a = Math.random;
+    this.grain(t, 0.03, 7800 * r, 4200, 1.2, 0.07, "bandpass", 0.08);
+    for (let k = 0; k < 5; k++) this.grain(t + 0.012 + k * 0.017 + a() * 0.008, 0.03, 2200 + a() * 2600, 1400, 2.2, 0.05 - k * 0.006, "bandpass", 0.1);
+    this.corps(t + 0.055, 190 * r, [1, 1.7, 2.6], 0.13, 0.1);
+    this.grain(t + 0.045, 0.12, 1100 * r, 480, 1.4, 0.035, "bandpass", 0.22);
+    this.ton(t + 0.09, 0.22, f, f, 0.04, "triangle");
+    if (q >= 2) this.ton(t + 0.15, 0.25, f * 1.5, f * 1.5, 0.035, "triangle");
+    if (q >= 3) this.ton(t + 0.21, 0.3, f * 2, f * 2, 0.035, "triangle");
   }
-  /** Une touffe d'herbe qu'on arrache : un froissement tendre et une petite note. */
-  herbe(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; this.bruit(t, 0.1, 2600 + h * 90, 1.2, 0.045); this.bruit(t + 0.025, 0.07, 4300, 1.6, 0.03); this.ton(t, 0.07, 520 + h * 45, 380 + h * 35, 0.035, "triangle"); }
-  /** De la terre qu'on gratte : un frottement sourd et doux. */
-  terre() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.bruit(t, 0.07, 520, 0.8, 0.05); this.ton(t, 0.06, 210, 140, 0.04); }
-  /** Un coup de plantoir : un choc sourd, puis une note qui monte à chaque coup. */
-  creuse(n = 1) { const c = this.ok(); if (!c) return; const t = c.currentTime, f = 430 + n * 95; this.bruit(t, 0.1, 700, 1, 0.07); this.ton(t, 0.13, 200, 90, 0.16); this.ton(t + 0.07, 0.16, f, f, 0.05, "triangle"); }
+  /** Des ciseaux qui coupent une feuille : deux lames qui se croisent. */
+  snip() { const c = this.ok(); if (!c) return; const t = c.currentTime, r = 0.95 + Math.random() * 0.1; this.grain(t, 0.025, 6500, 4000, 1.5, 0.06, "bandpass", 0.1); this.ton(t, 0.07, 3600 * r, 3450 * r, 0.025); this.ton(t + 0.012, 0.09, 5400 * r, 5300 * r, 0.015); this.corps(t, 420, [1, 2.3], 0.05, 0.03); this.grain(t + 0.02, 0.05, 2600, 1500, 1.2, 0.03); }
+  /** Une touffe d'herbe qu'on arrache : fibres qui se déchirent l'une après l'autre, puis les racines qui lâchent. */
+  herbe(h = 0) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random;
+    for (let k = 0; k < 4; k++) this.grain(t + k * 0.022 + a() * 0.01, 0.05, 3800 + a() * 2500 + h * 70, 2200, 1.6, 0.04, "bandpass", 0.1);
+    this.grain(t + 0.09, 0.05, 900, 330, 2, 0.05, "bandpass", 0.15); this.ton(t + 0.1, 0.1, 480 + h * 40, 420 + h * 35, 0.025, "triangle");
+  }
+  /** De la terre qu'on gratte ou qui s'effrite : quelques grains sourds et un petit frottement. */
+  terre() { const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random; for (let k = 0; k < 3; k++) this.grain(t + k * 0.03 + a() * 0.015, 0.07, 750 + a() * 500, 280, 0.9, 0.05, "bandpass", 0.1); this.corps(t, 120 + a() * 20, [1, 2.1], 0.06, 0.05); }
+  /** Un coup de plantoir : choc sourd dans la terre, craquement des mottes, puis une note qui monte à chaque coup. */
+  creuse(n = 1) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, f = 430 + n * 95, a = Math.random;
+    this.corps(t, 100 + n * 8 + a() * 10, [1, 2.1, 3.2], 0.16, 0.22); this.grain(t, 0.12, 900, 300, 0.9, 0.07, "bandpass", 0.12);
+    for (let k = 0; k < 3; k++) this.grain(t + 0.02 + k * 0.025 + a() * 0.01, 0.04, 1800 + a() * 1500, 900, 2, 0.03, "bandpass", 0.1);
+    this.ton(t + 0.08, 0.16, f, f, 0.04, "triangle");
+  }
+  /** Un filet d'eau qui coule : un souffle clair et de petites bulles. */
+  eau(d = 0.4) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random;
+    this.grain(t, d, 2500, 1700, 0.9, 0.05, "bandpass", 0.2, 0.02);
+    for (let k = 0; k < 7; k++) { const u = t + a() * d; this.ton(u, 0.05, 450 + a() * 400, 1200 + a() * 700, 0.022); }
+  }
+  /** Des granulés d'engrais qui tombent sur la terre : petits cliquetis qui rebondissent. */
+  granules() { const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random; for (let k = 0; k < 9; k++) { const u = t + k * 0.03 + a() * 0.02; this.grain(u, 0.02, 4500 + a() * 3000, 3500, 3, 0.04, "bandpass", 0.1); if (k % 3 === 0) this.corps(u, 900 + a() * 400, [1], 0.03, 0.02); } this.terre(); }
+  /** Un légume posé dans une caisse en bois : toc de bois et petit bruit de chair. */
+  bois(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime, r = 0.96 + Math.random() * 0.08; this.corps(t, 240 * r * (1 + 0.04 * h), [1, 1.9, 3.1], 0.11, 0.18); this.grain(t, 0.03, 1800, 900, 1.5, 0.05); this.grain(t + 0.01, 0.06, 500, 260, 0.9, 0.04, "bandpass", 0.1); }
+  /** Une pièce qui sonne : tic de métal puis deux harmoniques qui s'éteignent lentement. */
+  piece() { const c = this.ok(); if (!c) return; const t = c.currentTime, r = 0.97 + Math.random() * 0.06; this.grain(t, 0.015, 7000, 5000, 2, 0.05, "bandpass", 0.05); this.corps(t, 1320 * r, [1, 2.4, 3.9], 0.32, 0.07, 0.2); this.corps(t + 0.06, 1760 * r, [1, 2.4], 0.4, 0.06, 0.2); }
+  /** Une abeille qui passe : bourdonnement qui vibre. */
+  bourdon(d = 0.6) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(170, t); o.frequency.linearRampToValueAtTime(205, t + d * 0.5); o.frequency.linearRampToValueAtTime(160, t + d);
+    l.frequency.value = 38; lg.gain.value = 14; l.connect(lg).connect(o.frequency); f.type = "bandpass"; f.frequency.value = 650; f.Q.value = 1.3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(f).connect(g).connect(this.out!); o.start(t); l.start(t); o.stop(t + d + 0.05); l.stop(t + d + 0.05);
+  }
+  /** Du miel épais qui coule : un souffle grave et lent, de grosses bulles qui éclatent. */
+  miel(d = 0.7) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random;
+    this.grain(t, d, 520, 260, 0.7, 0.045, "bandpass", 0.2, 0.08);
+    for (let k = 0; k < 4; k++) { const u = t + 0.05 + a() * d * 0.9; this.ton(u, 0.12, 170 + a() * 60, 300 + a() * 120, 0.05); }
+  }
+  /** Une écaille qu'on gratte : raclement fin et petit tic qui s'envole. */
+  ecaille() { const c = this.ok(); if (!c) return; const t = c.currentTime, r = 0.94 + Math.random() * 0.12; this.grain(t, 0.045, 5200 * r, 3000, 1.2, 0.05, "bandpass", 0.1); this.ton(t + 0.02, 0.05, 7300 * r, 6800 * r, 0.012); this.grain(t + 0.01, 0.07, 2000, 1200, 1.5, 0.03); }
+  /** Une bulle qui éclate dans un chaudron. */
+  bulle() { const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random, f = 260 + a() * 300; this.ton(t, 0.07, f, f * 2.2, 0.035); this.grain(t, 0.03, 1800, 900, 1, 0.015, "bandpass", 0.2); }
+  /** La presse à canne : roulement grave des rouleaux et jus qui gicle. */
+  presse(d = 0.5) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random;
+    this.ton(t, d, 62, 54, 0.09, "sawtooth"); this.grain(t, d, 300, 200, 0.8, 0.05, "bandpass", 0.15, 0.1);
+    for (let k = 0; k < 5; k++) this.grain(t + k * d / 5 + a() * 0.02, 0.025, 900, 600, 2, 0.03);
+    this.grain(t + d * 0.2, d * 0.7, 2200, 1500, 0.9, 0.035, "bandpass", 0.2, 0.05);
+  }
+  /** Du coco qu'on râpe : traits rapides de râpe. */
+  rape() { const c = this.ok(); if (!c) return; const t = c.currentTime, a = Math.random; for (let k = 0; k < 4; k++) this.grain(t + k * 0.035 + a() * 0.01, 0.045, 2500 + a() * 1500, 5200, 1.2, 0.045, "bandpass", 0.1); this.corps(t, 160, [1, 2.2], 0.05, 0.04); }
+  /** Verre ou céramique qui tinte : récompense claire et agréable. */
+  cling(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime, f = 1900 * Math.pow(1.06, Math.min(h, 8)) * (0.98 + Math.random() * 0.04); this.corps(t, f, [1, 2.76, 5.4], 0.55, 0.05, 0.28); }
   /** Une réussite tout en douceur : trois petites notes qui montent. */
   doux(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime, f = 560 * Math.pow(1.07, Math.min(h, 8)); this.ton(t, 0.3, f, f, 0.05, "triangle"); this.ton(t + 0.07, 0.3, f * 1.26, f * 1.26, 0.045, "triangle"); this.ton(t + 0.14, 0.35, f * 1.5, f * 1.5, 0.04, "triangle"); }
   plouf() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.12, 180, 70, 0.25); this.bruit(t, 0.12, 900, 1.2, 0.12); }
