@@ -10,3 +10,5 @@ Date de la capture de la Vierge du Cap : 8 avril 1721 (deux sources divergeaient
 
 ## Sons ElevenLabs
 Canon, mèche, explosion, sifflement du boulet, chargement, coque touchée, plouf, navire qui coule et roues d'affût : effets sonores générés avec ElevenLabs (eleven_text_to_sound_v3) pour Kwélafé Production.
+
+Ambiance militaire (3 marches de rythme croissant), pluie, grand vent, tonnerre, interception, alerte, mèche mouillée et boulet qui siffle : musiques et effets générés avec ElevenLabs (eleven_music_v2_5 et eleven_text_to_sound_v3) pour Kwélafé Production.
