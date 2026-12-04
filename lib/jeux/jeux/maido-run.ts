@@ -5,7 +5,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
-import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, type Etape, type Mon } from "./tour-ile-communes";
+import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
 
 // ---------------------------------------------------------------------------
@@ -334,7 +334,25 @@ function palette(dist: number): Pal {
   const nb = (x: number, y: number) => x + (y - x) * k;
   return { ciel: mm(a.ciel, b.ciel), herbe: mm(a.herbe, b.herbe), sentier: mm(a.sentier, b.sentier), relief: mm(a.relief, b.relief), mer: nb(a.mer, b.mer), volcan: nb(a.volcan, b.volcan), soir: nb(a.soir, b.soir), pa: a.photo, pb: b.photo, kp: a.photo === b.photo ? 0 : k };
 }
+function mixPal(p: Pal, h: Etape, k: number): Pal {
+  if (k <= 0) return p;
+  const m = <T extends string[]>(x: T, y: T): T => x.map((c, n) => hx2(c, y[n], k)) as T, nb = (x: number, y: number) => x + (y - x) * k;
+  return { ...p, ciel: m(p.ciel, h.ciel), herbe: m(p.herbe, h.herbe), sentier: m(p.sentier, h.sentier), relief: m(p.relief, h.relief), mer: nb(p.mer, h.mer), volcan: nb(p.volcan, h.volcan), pa: p.kp > 0.5 ? p.pb : p.pa, pb: h.photo, kp: k };
+}
 const sombre = (h: string, k: number) => mix(h, "#2c2c42", k * 0.4);
+type Pub = { abs: number; cote: number; theme: Question["theme"]; slogan: string; texte: string; lu: boolean };
+const sansArticle = (r: string) => r.replace(/^(le |la |les |l'|un |une |du |de la |des )/i, "");
+const echappe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Texte des panneaux : réponse claire, phrase à trous ou simple initiale. */
+function texteAide(q: Question, mode: "clair" | "aide" | "lettre"): { slogan: string; texte: string } {
+  const bonne = q.r[0], coeur = sansArticle(bonne);
+  if (mode === "clair") return { slogan: `★ ${bonne} ★`, texte: `La réponse est « ${bonne} ». ${q.ex}` };
+  if (mode === "lettre") { const l = coeur.charAt(0).toUpperCase(); return { slogan: `Ça commence par « ${l} »`, texte: `Indice du panneau : la réponse commence par « ${l} ».` }; }
+  let trou = q.ex; try { trou = q.ex.replace(new RegExp(`(?<![\\p{L}])${echappe(coeur)}(?![\\p{L}])`, "giu"), "…"); } catch { /* rien */ }
+  const court = trou.length > 74 ? trou.slice(0, 72).replace(/\s+\S*$/, "") + "…" : trou;
+  return { slogan: court, texte: trou };
+}
+type Carrefour = { k: number; abs: number; haut: Etape; fait: boolean; annonce: boolean };
 type Mono = { mon: Mon; cote: number; abs: number };
 type Bandeau = { titre?: string; texte: string; vie: number; max: number };
 
@@ -355,7 +373,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
+  frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -412,7 +430,7 @@ class Maido implements Jeu {
     return b * (this.flux === "ennui" ? 0.8 : 1);
   }
   glissant() { return this.temps === "pluie" || this.temps === "orage"; }
-  coefFleur() { return this.temps === "brume" || this.temps === "orage" ? 2 : this.temps === "pluie" ? 1.5 : 1; }
+  coefFleur() { if (this.detour) return 2; return this.temps === "brume" || this.temps === "orage" ? 2 : this.temps === "pluie" ? 1.5 : 1; }
   appliqueTemps(texte = true) {
     const c = this.c, t = this.temps, x = this.L / 2, y = this.hy + 112;
     try { c.kw.meteo(t === "vent" ? (this.pb ? "ventFort" : "alize") : t === "pluie" ? "pluie" : t === "orage" ? "orage" : null, t === "orage" ? 1 : 0.7); } catch { /* rien */ }
@@ -476,7 +494,7 @@ class Maido implements Jeu {
   }
   echelle(d: number) { return F / (F + Math.max(d, -F * 0.7)); }
   ordonnee(s: number) { return this.hy + (this.py - this.hy) * s; }
-  courbe(d: number, s: number) { const w = this.monde + d; return this.lw * 1.5 * Math.sin(w / 1500 + 1.3 * Math.sin(w / 4100)) * Math.max(0, 1 - s); }
+  courbe(_d: number, _s: number) { return 0; }   // la route est droite
   abscisse(voie: number, d: number, s: number) { return this.L / 2 + this.courbe(d, s) + (voie - 1) * this.lw * s; }
   redim(L: number, H: number) { this.L = L; this.H = H; this.geo(); }
 
@@ -520,10 +538,15 @@ class Maido implements Jeu {
   // ------------------------------------------------------------ apparitions
   /** Chaque commune a sa flore : cocotiers au sud, canne à l'est, filaos et basalte sur la côte ouest et le volcan... */
   varDeco(e: Etape) { const w = e.deco, rnd = this.c.rnd; let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < w.length - 1; i++) { x -= w[i]; if (x <= 0) break; } return i; }
-  etapeA(d: number) { return ETAPES[etapeIdx(this.monde / METRE + d / METRE)]; }
+  etapeA(d: number) { const m = this.monde / METRE + d / METRE, de = this.detour; return de && m >= de.a && m <= de.b ? de.h : ETAPES[etapeIdx(m)]; }
   /** Les monuments entrent en scène quelques secondes avant la commune. */
   majMons() {
-    while (this.prochainMon < N_ETAPES && (this.prochainMon * LONG + 62) * METRE - this.monde < D_SPAWN + 400) { const k = this.prochainMon++; this.mons.push({ mon: ETAPES[k].mon, cote: k % 2 ? -1 : 1, abs: (k * LONG + 62) * METRE }); }
+    while (this.prochainMon < N_ETAPES && (this.prochainMon * LONG + MON_M(this.prochainMon)) * METRE - this.monde < D_SPAWN + 400) { const k = this.prochainMon++; this.mons.push({ mon: ETAPES[k].mon, cote: k % 2 ? -1 : 1, abs: (k * LONG + MON_M(k)) * METRE }); }
+    while (this.prochainCar < N_ETAPES) {
+      const k = this.prochainCar; if (!(k in CARREFOURS)) { this.prochainCar++; continue; }
+      const abs = (k * LONG + CAR_M) * METRE; if (abs - this.monde >= D_SPAWN + 300) break;
+      this.carrefours.push({ k, abs, haut: HAUTS[CARREFOURS[k]], fait: false, annonce: false }); this.prochainCar++;
+    }
     if (this.mons.length > 3) this.mons = this.mons.filter((m) => m.abs - this.monde > -F);
   }
   remplirDeco() {
@@ -577,12 +600,12 @@ class Maido implements Jeu {
     if (!this.file.length) this.remplirFile();
     // portique du savoir : une question, trois voies, la bonne réponse est choisie par le tuteur (iakwfx)
     if (avecFleurs && !this.question && this.dist >= this.mQ) {
-      const q = this.tuteur.suivante(this.niv, (this.flux as "flow" | "frustration" | "ennui") || "flow", this.etapeA(d).id);
+      const q = this.qSuivante || this.tuteur.suivante(this.niv, (this.flux as "flow" | "frustration" | "ennui") || "flow", this.etapeA(d).id); this.qSuivante = null;
       const rep = [...q.r], ordre = [0, 1, 2].sort(() => rnd() - 0.5), mel = ordre.map((i) => rep[i]), bon = mel.indexOf(q.r[0]);
       const e: Ent = { type: "portique", voie: 0, larg: 3, d, ph: 0, v: 0, portique: { q, rep: mel, bon } };
       this.ents.push(e); this.question = e;
       if (this.tuteur.juste + this.tuteur.faux === 0) this.dire(undefined, "Portique du savoir : glisse vers la bonne réponse !", 3.4);
-      this.mQ = (etapeIdx(this.dist) + 1) * LONG + 26;   // un portique par commune
+      { const nk = etapeIdx(this.dist) + 1; this.mQ = nk * LONG + (nk in CARREFOURS ? 4 : 26); }   // un portique par commune
       this.prochaine = Math.max(this.prochaine, 0.8);
       return;
     }
@@ -610,6 +633,49 @@ class Maido implements Jeu {
       case "serie": return this.serieMax; case "brume": return this.brumeFleurs; case "precieux": return this.precieux;
       case "savoir": return this.tuteur.juste; case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; case "communes": return this.boucle ? N_ETAPES : this.idx + 1; default: return 0;
     }
+  }
+  /** Panneaux publicitaires au bord de la route : ils annoncent la question d'après, de façon adaptée au joueur (iakwfx). */
+  panneauxMaj() {
+    const flux = (this.flux as "flow" | "frustration" | "ennui") || "flow";
+    if (!this.qSuivante && !this.question && this.dist >= this.mQ - 34) {
+      const posM = this.mQ + D_SPAWN / METRE, q = this.tuteur.suivante(this.niv, flux, ETAPES[etapeIdx(posM)].id), mode = this.tuteur.modeAide(q, flux), t = texteAide(q, mode);
+      this.qSuivante = q; this.modeAide = mode;
+      const base = this.mQ * METRE + D_SPAWN, cote = this.c.rnd() < 0.5 ? -1 : 1;
+      this.pubs.push({ abs: base - 3000, cote, theme: q.theme, slogan: t.slogan, texte: t.texte, lu: false }, { abs: base - 1700, cote: -cote, theme: q.theme, slogan: t.slogan, texte: t.texte, lu: false });
+    }
+    for (const p of this.pubs) {
+      const d = p.abs - this.monde;
+      if (!p.lu && d < 1000 && d > 100) { p.lu = true; this.pubVu = true; this.dire("📢 Panneau", p.texte, 4); }
+    }
+    if (this.pubs.length > 4) this.pubs = this.pubs.filter((p) => p.abs - this.monde > -F);
+  }
+  /** Carrefour : annonce, puis la voie franchie décide (à gauche, la route des Hauts). Le détour garde le tour intact. */
+  carrefourMaj() {
+    const c = this.c;
+    for (const cr of this.carrefours) {
+      const d = cr.abs - this.monde;
+      if (!cr.annonce && d < 2000 && d > 0) { cr.annonce = true; this.dire("Carrefour", `À gauche : la route des Hauts vers ${cr.haut.nom}. Tout droit : la suite du tour.`, 3.6); }
+      if (!cr.fait && d < 40) {
+        cr.fait = true; const x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 1.1;
+        if (Math.round(this.pv) === 0) {
+          const a = this.dist, h = cr.haut; this.detour = { a, b: a + CAR_LONG, h }; this.bonus += 20;
+          c.kw.ev("bonus", x, y, { points: 20 }); c.sons.piece(); c.fx.texte("Route des Hauts !", x, y - 30, "#CFF8A8", 22); c.kw.joue("petales", x, y, { intensite: 0.8 });
+          this.dire(`↖ ${h.nom}`, h.fait, 4.2); this.refaitDeco();
+        } else c.fx.texte(`Tout droit : ${ETAPES[Math.min(N_ETAPES - 1, cr.k + 1)].nom}`, x, y - 30, "#EAF7FF", 18);
+      }
+    }
+    if (this.carrefours.length > 2) this.carrefours = this.carrefours.filter((cr) => cr.abs - this.monde > -F);
+    const de = this.detour;
+    if (de) {
+      const k = Math.max(0, Math.min(1, (this.dist - de.a) / 6, (de.b - this.dist) / 6));
+      this.pal = mixPal(this.pal, de.h, k);
+      if (this.dist >= de.b) { this.detour = null; this.bonus += 20; c.fx.texte("Retour sur la route du tour", this.L / 2, this.hy + 96, "#EAF7FF", 18); c.kw.ev("bonus", this.L / 2, this.py, { points: 20 }); }
+    }
+  }
+  /** Après le choix, le décor lointain est refait avec la flore des Hauts ; le proche reste en place. */
+  refaitDeco() {
+    this.deco = this.deco.filter((o) => o.d < 600); let d = this.deco.reduce((m, o) => Math.max(m, o.d), 120);
+    while (d < D_SPAWN + 400) { d += 90 + this.c.rnd() * 110; this.ajouteDeco(d); }
   }
   etoilesTour() { return this.boucle ? 3 : this.idx >= ETOILE_A[1] ? 2 : this.idx >= ETOILE_A[0] ? 1 : 0; }
   /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
@@ -661,7 +727,7 @@ class Maido implements Jeu {
     const c = this.c;
     if (this.celebre > 0) { this.fete(dt); return; }
     this.t += dt; this.vit = Math.min(this.vitMax, this.vit + dt * this.accel);
-    this.frein += ((this.question && this.question.d < 1900 && !this.question.portique?.fait ? 0.55 : 1) - this.frein) * Math.min(1, dt * 2.5);
+    this.frein += ((this.question && this.question.d < 2500 && !this.question.portique?.fait ? 0.3 : 1) - this.frein) * Math.min(1, dt * 2);
     const dv = this.vit * dt * this.frein; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
     this.pv += (this.voie - this.pv) * Math.min(1, dt * (this.glissant() ? 7 : 14)); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
     if (this.bandeau && !this.questionVisible() && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
@@ -670,7 +736,7 @@ class Maido implements Jeu {
     // tour de l'île : la commune change, le décor et le ciel suivent
     const ni = etapeIdx(this.dist);
     if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
-    this.pal = palette(this.dist); this.majMons();
+    this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj();
     if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
     const nv = Math.min(this.pb ? 9 : 5, 1 + Math.floor(this.dist / (this.pb ? 120 : 180)));
@@ -826,8 +892,10 @@ class Maido implements Jeu {
     P2.fait = true;
     const voie = borne(Math.round(this.pv), 0, 2), ok = voie === P2.bon, x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 1.1;
     this.tuteur.repondre(P2.q, ok);
+    if (ok && this.pubVu) { this.bonus += 6; c.fx.texte("Bien lu, les panneaux aident ! +6", x, y - 56, "#FFE3A8", 16); }
+    this.pubVu = false;
     const th = THEMES_SAVOIR[P2.q.theme];
-    try { window.dispatchEvent(new CustomEvent("kwfx:savoir", { detail: { jeu: "maido-run", ok, theme: P2.q.theme, niveau: P2.q.niv } })); } catch { /* rien */ }
+    try { window.dispatchEvent(new CustomEvent("kwfx:savoir", { detail: { jeu: "maido-run", ok, theme: P2.q.theme, niveau: P2.q.niv, aide: this.modeAide } })); } catch { /* rien */ }
     if (ok) {
       const g = 12 + P2.q.niv * 6; this.bonus += g; c.kw.ev("bonne", x, y, { points: g }); c.sons.piece();
       c.fx.texte(`Bravo ! +${g}`, x, y - 30, "#CFF8A8", 24); c.fx.etoiles(x, y, 26); c.kw.joue("petales", x, y, { intensite: 1 }); c.kw.joue("lusiolPei", x, y, { intensite: 1 });
@@ -912,7 +980,7 @@ class Maido implements Jeu {
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
-    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
+    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     this.eclairs = this.t > 50 ? 1 : 0;
     const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
     this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
@@ -929,6 +997,7 @@ class Maido implements Jeu {
     const ton = this.pal.soir;
     this.ciel(ctx, ton);
     this.sol(ctx, ton);
+    this.carrefourSol(ctx, ton);
     // décor latéral, du plus loin au plus proche
     for (let i = this.deco.length - 1; i >= 0; i--) {
       const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_SPAWN + 300) continue;
@@ -939,6 +1008,8 @@ class Maido implements Jeu {
     }
     ctx.globalAlpha = 1;
     this.monumentsDessin(ctx);
+    this.carrefourDessin(ctx);
+    this.pubsDessin(ctx);
     for (let i = this.betes.length - 1; i >= 0; i--) this.beteDessin(ctx, this.betes[i]);
     if (!this.glissant()) for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
     // objets (loin puis proche), le coureur au milieu
@@ -1101,8 +1172,11 @@ class Maido implements Jeu {
       const sw = Math.sin(ph + (cote > 0 ? Math.PI : 0)), lift = Math.max(0, sw) * 12;
       ctx.strokeStyle = "#2b3a55"; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(cote * 7, -36); ctx.lineTo(cote * 8, -17 - lift * 0.4); ctx.stroke();
       ctx.strokeStyle = "#b9784f"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cote * 8, -17 - lift * 0.4); ctx.lineTo(cote * 8 + sw * 3, -5 - lift); ctx.stroke();
-      ctx.fillStyle = "#f1ece2"; ctx.beginPath(); ctx.ellipse(cote * 8 + sw * 3, -3 - lift, 8, 4.5, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#2a2f3a"; ctx.beginPath(); ctx.ellipse(cote * 8 + sw * 3, -6 - lift, 8, 4, 0, 0, 7); ctx.fill();
+      // savates : semelle plate de couleur, deux brides, pied nu
+      const fx = cote * 8 + sw * 3, fy = -4 - lift;
+      ctx.fillStyle = "#b9784f"; ctx.beginPath(); ctx.ellipse(fx, fy - 3, 6, 4, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = cote > 0 ? "#2fa6c9" : "#e8742a"; ctx.beginPath(); ctx.ellipse(fx, fy, 8.5, 3.6, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = cote > 0 ? "#f6c431" : "#fff2d6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy - 1); ctx.lineTo(fx - 4, fy - 5); ctx.moveTo(fx, fy - 1); ctx.lineTo(fx + 4, fy - 5); ctx.stroke();
     }
     // bras qui balancent
     for (const cote of [-1, 1]) {
@@ -1111,9 +1185,12 @@ class Maido implements Jeu {
     }
     // t-shirt et sac à dos
     ctx.fillStyle = "#d83a2b"; arrondi(ctx, -16, -70, 32, 38, 10); ctx.fill();
-    ctx.fillStyle = "#2b6cb0"; arrondi(ctx, -12, -66, 24, 28, 8); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.22)"; arrondi(ctx, -9, -63, 8, 20, 4); ctx.fill();
-    ctx.strokeStyle = "#1f4f86"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-8, -48); ctx.lineTo(8, -48); ctx.stroke();
+    // le bertel (sac) sur le dos : rabat, poche et sangles sur les épaules
+    ctx.fillStyle = "#2b6cb0"; arrondi(ctx, -15, -72, 30, 40, 9); ctx.fill();
+    ctx.fillStyle = "#1f4f86"; arrondi(ctx, -15, -72, 30, 13, 8); ctx.fill();
+    ctx.fillStyle = "#3a82cc"; arrondi(ctx, -9, -50, 18, 14, 4); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.25)"; arrondi(ctx, -12, -68, 6, 28, 3); ctx.fill();
+    ctx.strokeStyle = "#16406e"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-9, -72); ctx.lineTo(-11, -58); ctx.moveTo(9, -72); ctx.lineTo(11, -58); ctx.stroke();
     // tête : cheveux sombres et casquette
     ctx.fillStyle = "#b9784f"; ctx.beginPath(); ctx.arc(0, -80, 11, 0, 7); ctx.fill();
     ctx.fillStyle = "#2a1a12"; ctx.beginPath(); ctx.arc(0, -79, 11.5, 0.05 * Math.PI, 0.95 * Math.PI); ctx.fill();
@@ -1267,6 +1344,60 @@ class Maido implements Jeu {
     }
     ctx.globalAlpha = 1;
   }
+  /** Panneaux publicitaires du bord de route : la question d'après, en indice. */
+  pubsDessin(ctx: CanvasRenderingContext2D) {
+    const { L, lw } = this, w = 1.9 * lw, off = 1.95 * lw + w / 2;
+    const fonds: Record<string, string> = { faune: "#e8742a", flore: "#c23a7a", ile: "#2b6cb0", creole: "#2f9a4a" };
+    for (const p of this.pubs) {
+      const d = p.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.6) continue;
+      const s = this.echelle(d), y = this.ordonnee(s), a = borne((s - 0.1) * 6, 0, 1), W = w * s, Hh = W * 0.74, x = borne(L / 2 + p.cote * off * s, W / 2 + 6, L - W / 2 - 6), top = y - W * 0.16 - Hh;
+      if (a <= 0.02 || W < 14) continue;
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = "#4a3c30"; ctx.fillRect(x - W * 0.3 - 1.5, top + Hh, 3 + W * 0.02, y - top - Hh); ctx.fillRect(x + W * 0.3 - 1.5, top + Hh, 3 + W * 0.02, y - top - Hh);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, x - W / 2 + 3, top + 4, W, Hh, W * 0.05); ctx.fill();
+      ctx.fillStyle = "#fff"; arrondi(ctx, x - W / 2, top, W, Hh, W * 0.05); ctx.fill();
+      ctx.fillStyle = fonds[p.theme] || "#2b6cb0"; arrondi(ctx, x - W / 2 + W * 0.03, top + W * 0.03, W * 0.94, Hh * 0.2, W * 0.03); ctx.fill();
+      const fs = Math.max(5, W * 0.075); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.font = `800 ${fs}px ${POLICE}`; ctx.fillText(`KWÉLAFÉ INFO · ${THEMES_SAVOIR[p.theme].nom.toUpperCase()}`, x, top + W * 0.03 + Hh * 0.1);
+      if (W > 70) {
+        let fz = Math.max(7, W * 0.095), lig: string[] = [];
+        for (let k = 0; k < 6; k++) { ctx.font = `800 ${fz}px ${POLICE}`; lig = coupe(ctx, p.slogan, W * 0.88); if (lig.length * fz * 1.18 <= Hh * 0.72 || fz <= 6) break; fz *= 0.88; }
+        ctx.fillStyle = "#1d2b3a"; lig.slice(0, 6).forEach((l, i) => ctx.fillText(l, x, top + Hh * 0.3 + fz * 0.7 + i * fz * 1.18));
+      } else { ctx.fillStyle = fonds[p.theme] || "#2b6cb0"; ctx.fillRect(x - W * 0.36, top + Hh * 0.42, W * 0.72, Hh * 0.1); ctx.fillRect(x - W * 0.3, top + Hh * 0.62, W * 0.6, Hh * 0.1); }
+      ctx.restore();
+    }
+  }
+  /** Route latérale à gauche du carrefour. */
+  carrefourSol(ctx: CanvasRenderingContext2D, ton: number) {
+    const { lw } = this;
+    for (const cr of this.carrefours) {
+      const d = cr.abs - this.monde; if (d > D_SPAWN + 500 || d < -F * 0.6) continue;
+      const s0 = this.echelle(d + 280), s1 = this.echelle(d - 280), y0 = this.ordonnee(s0), y1 = this.ordonnee(s1), xa = this.L / 2 - 1.75 * lw * s0, xb = this.L / 2 - 1.75 * lw * s1;
+      if (y1 <= this.hy) continue;
+      ctx.fillStyle = "rgba(30,60,26,0.5)"; ctx.beginPath(); ctx.moveTo(xa, y0 - 3 * s0); ctx.lineTo(-30, y0 - 3 * s0 - 4); ctx.lineTo(-30, y1 + 6); ctx.lineTo(xb, y1 + 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = sombre(this.pal.sentier[1], ton); ctx.beginPath(); ctx.moveTo(xa, y0); ctx.lineTo(-30, y0 - 2); ctx.lineTo(-30, y1); ctx.lineTo(xb, y1); ctx.closePath(); ctx.fill();
+    }
+  }
+  /** Portique de panneaux : à gauche la route des Hauts, au centre et à droite la suite du tour. */
+  carrefourDessin(ctx: CanvasRenderingContext2D) {
+    const { L, lw } = this;
+    for (const cr of this.carrefours) {
+      const d = cr.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.6) continue;
+      const s = this.echelle(d), y = this.ordonnee(s), u = lw * s, a = borne((s - 0.1) * 6, 0, 1); if (a <= 0.02) continue;
+      const cx = L / 2, haut = u * 2.5, bh = u * 0.95, by = y - haut + u * 0.1;
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = "#5a4a3a"; for (const x of [cx - 2.7 * u, cx - 0.47 * u, cx + 1.75 * u]) ctx.fillRect(x - Math.max(1.5, u * 0.05), y - haut, Math.max(3, u * 0.1), haut);
+      const planche = (x0: number, w: number, fond: string, l1: string, l2: string) => {
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, x0 + 2, by + 3, w, bh, u * 0.12); ctx.fill();
+        ctx.fillStyle = fond; arrondi(ctx, x0, by, w, bh, u * 0.12); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, u * 0.04); arrondi(ctx, x0 + u * 0.05, by + u * 0.05, w - u * 0.1, bh - u * 0.1, u * 0.08); ctx.stroke();
+        ctx.font = `800 20px ${POLICE}`; const w20 = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width), fs = Math.min(u * 0.3, (w * 0.86) / w20 * 20);
+        if (fs < 6.5) return;
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `800 ${fs}px ${POLICE}`; ctx.fillText(l1, x0 + w / 2, by + bh * 0.32); ctx.fillText(l2, x0 + w / 2, by + bh * 0.7);
+      };
+      planche(cx - 2.6 * u, 2.05 * u, "#2f7d4a", "← ROUTE DES HAUTS", cr.haut.nom);
+      planche(cx - 0.4 * u, 2.05 * u, "#2b6cb0", "↑ TOUT DROIT", ETAPES[Math.min(N_ETAPES - 1, cr.k + 1)].nom);
+      ctx.restore();
+    }
+  }
   /** Le circuit : une pastille par commune, la commune en cours est cerclée. */
   parcoursDessin(ctx: CanvasRenderingContext2D) {
     const { L } = this, w = Math.min(L - 120, 320), x0 = (L - w) / 2, y = 138, pas = w / (N_ETAPES - 1);
@@ -1335,7 +1466,7 @@ const def: DefJeu = {
     "b-martin": "/jeux/gardiens/martin.webp", "b-cardinal": "/jeux/gardiens/cardinal.webp", "b-tuittuit": "/jeux/gardiens/tuittuit.webp", "b-gecko": "/jeux/gardiens/geckohauts.webp", "b-papiyon": "/jeux/gardiens/papiyon.webp", "b-tang": "/jeux/gardiens/tang.webp",
     "ph-barachois": "/kwelafe/lieux-carte/barachois.webp", "ph-niagara": "/kwelafe/lieux-carte/niagara.webp", "ph-colosse": "/kwelafe/lieux-carte/colosse.webp", "ph-etang": "/kwelafe/lieux-carte/etang.webp",
     "ph-laves": "/kwelafe/lieux-carte/laves.webp", "ph-cap": "/kwelafe/lieux-carte/cap.webp", "ph-souffleur": "/kwelafe/lieux-carte/souffleur.webp", "ph-cimetiere": "/kwelafe/lieux-carte/cimetiere.webp", "ph-lazarets": "/kwelafe/lieux-carte/lazarets.webp",
-    "ph-nord": "/kwelafe/lieux-photos/nord.webp", "ph-sud": "/kwelafe/lieux-photos/sud.webp", "ph-ouest": "/kwelafe/lieux-photos/ouest.webp",
+    "ph-nord": "/kwelafe/lieux-photos/nord.webp", "ph-salazie": "/kwelafe/lieux-photos/salazie.webp", "ph-volcan": "/kwelafe/lieux-photos/volcan.webp", "ph-maido": "/kwelafe/lieux-carte/maido.webp", "ph-sud": "/kwelafe/lieux-photos/sud.webp", "ph-ouest": "/kwelafe/lieux-photos/ouest.webp",
   },
   fondHaut: (_L, H, h) => -(h - H) * 0.3,
   fondZoom: 1,
