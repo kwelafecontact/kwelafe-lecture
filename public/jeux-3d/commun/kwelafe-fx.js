@@ -1642,7 +1642,7 @@
   /* ======================================================================
    * 6 bis. EFFETS MANGA / ANIME et EFFETS « JEUX MOBILES À SUCCÈS »
    * ==================================================================== */
-  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOU !'], grave: ['BOUF !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
+  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOUu !!!'], grave: ['POKk !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
   /* 0 = aucun (3-6 ans), 1 = onomatopées seulement (7-12 ans), 2 = manga complet (ados, adultes) */
   Directeur.prototype.styleManga = function () {
     if (this.opt.manga != null) return this.opt.manga;
@@ -1893,7 +1893,7 @@
       if (m >= 2 && k === 'coupe') noms.push('hit stop');
       if (m >= 1 && (k === 'bonne' || k === 'coupe' || k === 'trouve')) noms.push('onomatopée aux paliers');
       if (m >= 2 && k === 'erreur') noms.push('image d\'impact + hit stop si piège');
-      if (m >= 1 && k === 'erreur') noms.push('onomatopée BOUF ! si piège');
+      if (m >= 1 && k === 'erreur') noms.push('onomatopée POKk ! si piège');
       if (m >= 2 && (k === 'victoire' || k === 'record')) noms.push('plan dramatique');
       if (k === 'niveau') noms.push('transition ' + ({ lave: 'coulée de lave', vague: 'vague', cyclone: 'cyclone', pailleenqueue: 'envol de paille-en-queue' })[TRANSITION_THEME[q.theme] || 'pailleenqueue']);
       var SONS_EVT = { bonne: 'Bonne réponse, qui monte avec la série', trouve: 'Bonne réponse, qui monte avec la série', coupe: 'Lame + jus', erreur: 'Erreur douce (Piège si grave)', presque: 'Presque', clic: 'Clic', niveau: 'Niveau + accent du thème', record: 'Pépite', pepite: 'Pépite', victoire: 'Victoire + accent du thème', defaite: 'Défaite douce', debut: 'Début' };

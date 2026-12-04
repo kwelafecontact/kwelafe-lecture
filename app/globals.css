@@ -2976,3 +2976,41 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-theme-paille-en-queue-glide .kk-panneau p { margin: 2px 0; font-size: 13px; }
   .kw-theme-paille-en-queue-glide .kk-boutons .btn { padding-top: 8px; padding-bottom: 8px; }
 }
+
+/* ----- Jeux 2D : lien de la maison d'édition en bas, et écrans compacts sur iPhone en paysage ----- */
+.kw-jeu .kw-pied { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 6; padding: 5px 14px; border-radius: 999px; background: rgba(18,48,79,.72); color: #ffe9b5; font-weight: 800; font-size: 13px; text-decoration: none; letter-spacing: .02em; box-shadow: 0 0 0 1.5px rgba(255,200,90,.45), 0 0 14px rgba(255,170,50,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap; }
+.kw-jeu .kw-pied.en-jeu { pointer-events: none; opacity: .75; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .kw-jeu .kk-centre { padding: calc(env(safe-area-inset-top, 0px) + 66px) 28px 46px; }
+  .kw-jeu .kk-panneau { max-width: 640px; padding: 12px 20px; border-radius: 20px; }
+  .kw-jeu .kk-panneau h2 { font-size: 20px; margin-bottom: 6px; }
+  .kw-jeu .kw-titre { font-size: 32px; }
+  .kw-jeu .kk-accroche { margin: 2px 0 6px; font-size: 14px; }
+  .kw-jeu .kw-regles { font-size: 13px; margin: 0 0 6px; }
+  .kw-jeu .kk-boutons { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .kw-jeu .kk-boutons .btn { padding-top: 10px; padding-bottom: 10px; font-size: 15px; }
+  .kw-jeu .kk-menu { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; align-items: center; max-width: 720px; }
+  .kw-jeu .kk-menu > .kw-titre, .kw-jeu .kk-menu > .kk-accroche, .kw-jeu .kk-menu > .kw-regles { grid-column: 1; text-align: left; }
+  .kw-jeu .kk-menu > .kw-modes { grid-column: 2; grid-row: 1 / span 2; margin: 0 0 8px; }
+  .kw-jeu .kk-menu > .kk-boutons { grid-column: 2; }
+  .kw-jeu .kk-menu > .kw-regles { grid-row: 3 / span 2; }
+  .kw-jeu .kk-menu > .kw-progression { grid-column: 2; grid-row: 4; }
+  .kw-jeu .kw-progression .kk-boutons { grid-auto-flow: row; }
+  .kw-jeu .kw-regl-ligne { padding: 8px 10px; }
+  .kw-jeu .kw-profil { padding: 6px 8px; }
+  .kw-jeu .kw-progression .kw-defi { margin: 4px 0; font-size: 13px; }
+  .kw-jeu .kw-mode { padding: 8px 10px; }
+  .kw-jeu .kk-gros-score { font-size: 40px; margin: 0 0 4px; }
+  .kw-jeu .kw-etoiles-fin { font-size: 30px; margin-bottom: 0; }
+  .kw-jeu .kk-fin p { font-size: 14px; margin: 2px 0 !important; }
+  .kw-jeu .kk-fin .kk-boutons { position: sticky; bottom: -12px; padding: 8px 0 2px; background: linear-gradient(rgba(26,16,10,0), rgba(26,16,10,.97) 22%); }
+  .kw-jeu .kw-grille { margin: 4px 0 8px; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .kw-jeu .kw-niv { padding: 6px 4px 4px; }
+  .kw-jeu .kw-niv b { font-size: 20px; }
+  .kw-jeu .kk-panneau { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .kw-jeu .kk-fin .kk-panneau { padding-bottom: 6px; }
+  .kw-jeu .kw-regl { margin: 6px 0; gap: 6px; }
+  .kw-jeu .kw-regl-ligne { min-height: 40px; }
+  .kw-jeu .kw-regl-ligne i { display: none; }
+  .kw-jeu .kw-regl-titre { margin-top: 6px; }
+}

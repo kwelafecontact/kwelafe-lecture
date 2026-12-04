@@ -83,6 +83,10 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
     const sc = document.createElement("script"); sc.src = "/jeux-3d/commun/zones-interactives.js?v=1"; sc.async = true; sc.onload = lancer; document.head.appendChild(sc);
   }, [ecran, panneau]);
   useEffect(() => { setProfil(lireProfil()); setVib(vibrationsActives()); setAnim(lireReglages().animations); }, []);
+  // Zones interactives : les touchers ne se propagent pas (consigne Kwélafé, même code que dans les EPUB interactifs).
+  useEffect(() => {
+    document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function(event) { event.preventDefault(); event.stopPropagation(); }, { passive: false }); });
+  }, []);
 
   useEffect(() => {
     let annule = false;
@@ -264,7 +268,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
       )}
 
       {panneau && def?.progression && (
-        <div className="kk-centre" style={{ zIndex: 30 }}>
+        <div className="kk-centre" style={{ zIndex: 30, background: "rgba(10,6,4,.6)" }}>
           <div className="kk-panneau" style={{ maxHeight: "78vh", overflowY: "auto", maxWidth: 480 }}>
             {panneau === "reglages" ? (<>
               <h2>Réglages</h2>
@@ -346,7 +350,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
             <h2>{res.gagne ? (def.niveaux > 0 ? "Gagné !" : "Bien joué !") : "Presque ! On retente ?"}</h2>
             {res.nouveauRecord && <div className="kk-badge">Nouveau record !</div>}
             <div className="kk-gros-score">{res.score}</div>
-            {res.lignes?.map((l, i) => <p key={i} style={{ margin: "4px 0", fontWeight: 700 }}>{l}</p>)}
+            {[...new Set(res.lignes || [])].map((l, i) => <p key={i} style={{ margin: "4px 0", fontWeight: 700 }}>{l}</p>)}
             {albumGain && albumGain.gain > 0 && (
               <div className="kw-tour-gain">
                 <b>+{albumGain.gain} letchis précieux</b> pour ton album des gardiens
@@ -385,7 +389,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
           </div>
         </div>
       )}
-      {def && (ecran === "accueil" || ecran === "fin" || ecran === "pause") && <a className="kw-pied" href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer">kwelafeproduction.com</a>}
+      <a className={`kw-pied${ecran === "jeu" ? " en-jeu" : ""}`} href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer" tabIndex={ecran === "jeu" ? -1 : 0}>kwelafeproduction.com</a>
       {f && null}
     </div>
   );
