@@ -18,6 +18,8 @@ const FAITS = [
   { titre: "Les sentiers de l'île", texte: "La Réunion compte plus de 1 000 kilomètres de sentiers aménagés. Le GR R2 traverse l'île du nord au sud, de Saint-Denis à Saint-Philippe." },
   { titre: "Le papangue", texte: "Le papangue est le seul rapace qui niche à La Réunion. Il est protégé, et on l'appelle aussi pied jaune. On le voit planer au-dessus des Hauts." },
   { titre: "Le zoizo blan", texte: "Le zoizo blan ne vit qu'à La Réunion. Son plumage est gris ou brun selon l'endroit, et ceux des Hauts sont souvent gris et bruns. C'est le petit oiseau endémique le plus commun de l'île." },
+  { titre: "Les alizés", texte: "À La Réunion, les alizés soufflent le plus souvent de l'est. Ils apportent les nuages sur la côte au vent, à l'est, où il pleut beaucoup. La côte sous le vent, à l'ouest, est bien plus sèche." },
+  { titre: "Les pluies records", texte: "En janvier 1966, pendant le cyclone Denise, il est tombé 1 825 mm de pluie en 24 heures à Foc-Foc. C'est toujours un record du monde reconnu par l'OMM." },
   { titre: "Le pétrel de Barau", texte: "Le pétrel de Barau, ou taille-vent, est un oiseau de mer qui ne niche qu'à La Réunion, dans les hauts remparts. Il est protégé. Les jeunes se perdent près des lumières : on éteint pour les aider." },
   { titre: "Le paille-en-queue", texte: "Le paille-en-queue à bec jaune plane le long des falaises. On le reconnaît à ses deux très longs brins de queue blancs. C'est l'oiseau emblème de l'île." },
   { titre: "Le tamarin des Hauts", texte: "Au Maïdo, le tamarin des Hauts a un tronc noueux et un feuillage en plateau. Un gros cyclone peut le déraciner : il faut le protéger." },
@@ -36,6 +38,7 @@ const DEFIS = [
   { txt: "Fais 8 fleurs d'affilée", cle: "serie", cible: 8 },
   { txt: "Ramasse 8 fleurs dans la brume", cle: "brume", cible: 8 },
   { txt: "Attrape 1 letchi précieux", cle: "precieux", cible: 1 },
+  { txt: "Ramasse 6 fleurs sous la pluie", cle: "pluie", cible: 6 },
   { txt: "Frôle 6 obstacles", cle: "frole", cible: 6 },
   { txt: "Saute 5 obstacles", cle: "sauts", cible: 5 },
   { txt: "Réveille 6 zoizo blan", cle: "zoizo", cible: 6 },
@@ -162,6 +165,9 @@ type Ent = { type: Genre; voie: number; larg?: number; d: number; ph: number; v:
 type Rang = { voie: number; type: Genre; larg?: number }[];
 type Oiseau = { esp: "paille" | "papangue" | "petrel"; x: number; y: number; vx: number; ph: number; t: number; plumes: boolean };
 type Zoizo = { cote: number; ecart: number; d: number; n: number; parti: number; ph: number };
+type Temps = "soleil" | "vent" | "brume" | "pluie" | "orage";
+const SUITE: Record<Temps, Temps> = { soleil: "vent", vent: "brume", brume: "pluie", pluie: "orage", orage: "soleil" };
+const ICONE: Record<Temps, string> = { soleil: "", vent: "💨", brume: "☁×2", pluie: "🌧", orage: "⛈" };
 type Deco = { cote: number; ecart: number; d: number; v: number };
 type Bandeau = { titre?: string; texte: string; vie: number; max: number };
 
@@ -177,6 +183,8 @@ class Maido implements Jeu {
   // gameplay avancé : saut, frôlements, allures, motifs de rangées, souffle de l'IA (iakwfx)
   air = 0; coolSaut = 0; sauts = 0; frole = 0; zoizo = 0; bonus = 0; niv = 1; file: Rang[] = []; dernierMotif = ""; vuTronc = false;
   flux: "flow" | "frustration" | "ennui" = "flow"; fluxJusque = 0; fluxCheck = 2; aideDonnee = false; chocs: number[] = []; ecouteFlux: ((e: Event) => void) | null = null;
+  // météo dynamique (KwFX) : soleil, alizé, brume, pluie, orage ; iakwfx garde le ciel cohérent avec l'état du joueur
+  temps: Temps = "soleil"; tempsReste = 10; annonce = false; pluieAlpha = 0; rafale = 5; avert = 0; avertDir = 1; arc = 0; pluieFleurs = 0; vecu = new Set<Temps>(["soleil"]); rafales = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -186,7 +194,7 @@ class Maido implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
-    this.brumeDans = this.pb ? 12 : 20; this.prochainLetchi = 14 + c.rnd() * 6;
+    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6;
     this.geo();
     lutins();
     this.remplirDeco();
@@ -197,7 +205,7 @@ class Maido implements Jeu {
     window.addEventListener("kwfx:flux", this.ecouteFlux);
     this.hud(true);
   }
-  nettoie() { if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
+  nettoie() { try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
   changeFlux(etat: "frustration" | "ennui") {
     this.fluxJusque = this.t + 14;
     if (this.flux === etat) return;
@@ -205,8 +213,79 @@ class Maido implements Jeu {
     const x = this.L / 2, y = this.hy + 120;
     if (etat === "frustration") {
       this.c.fx.texte("Respire, le sentier se calme", x, y, "#CFF3FF", 18);
+      // le ciel suit : on laisse passer la pluie et l'orage, une éclaircie arrive
+      if (this.temps === "pluie" || this.temps === "orage") { this.tempsReste = Math.min(this.tempsReste, 2.5); this.suivant = "soleil"; }
       if (this.coeurs === 1 && !this.aideDonnee) { this.aideDonnee = true; this.coeurs++; this.c.kw.ev("bonus"); this.dire(undefined, "Un coup de pouce du Maïdo : un cœur de plus", 3.2); this.hud(true); }
-    } else this.c.fx.texte("Le sentier se complique", x, y, "#FFE3A8", 18);
+    } else {
+      this.c.fx.texte("Le sentier se complique", x, y, "#FFE3A8", 18);
+      if (this.temps === "soleil") { this.tempsReste = Math.min(this.tempsReste, 3); this.suivant = "vent"; }
+    }
+  }
+  suivant: Temps | null = null;
+  // ------------------------------------------------------------ météo : un cycle logique, jamais au hasard, et réglé par l'état du joueur (iakwfx)
+  prochainTemps(): Temps {
+    if (this.suivant) { const t = this.suivant; this.suivant = null; return t; }
+    let t = SUITE[this.temps];
+    if (t === "orage" && !(this.pb && this.niv >= 3 && this.flux !== "frustration")) t = "soleil";
+    if (this.flux === "frustration" && (t === "pluie" || t === "orage")) t = "soleil";
+    if (this.flux === "ennui" && t === "soleil") t = "vent";
+    return t;
+  }
+  dureeTemps(t: Temps) {
+    const r = this.c.rnd(), pb = this.pb;
+    const b = t === "soleil" ? (pb ? 9 : 14) + r * 4 : t === "vent" ? (pb ? 11 : 13) + r * 3 : t === "brume" ? (pb ? 9 : 10) + r * 2 : t === "pluie" ? (pb ? 12 : 11) + r * 3 : 10 + r * 3;
+    return b * (this.flux === "ennui" ? 0.8 : 1);
+  }
+  glissant() { return this.temps === "pluie" || this.temps === "orage"; }
+  coefFleur() { return this.temps === "brume" || this.temps === "orage" ? 2 : this.temps === "pluie" ? 1.5 : 1; }
+  appliqueTemps(texte = true) {
+    const c = this.c, t = this.temps, x = this.L / 2, y = this.hy + 112;
+    try { c.kw.meteo(t === "vent" ? (this.pb ? "ventFort" : "alize") : t === "pluie" ? "pluie" : t === "orage" ? "orage" : null, t === "orage" ? 1 : 0.7); } catch { /* rien */ }
+    const base = this.t > 50 ? 0.2 : 0, plus = t === "orage" ? 0.3 : t === "pluie" ? 0.16 : t === "brume" ? 0.07 : 0;
+    c.nuit(Math.min(0.5, base + plus), 2400);
+    if (!texte) return;
+    if (t === "vent") { c.kw.son("vent"); c.fx.texte("L'alizé se lève : des rafales", x, y, "#DDF3FF", 19); this.rafale = 2.5; }
+    else if (t === "brume") { c.kw.joue("brumePei", x, this.hy + 20, { intensite: 0.8 }); c.kw.son("vent"); c.kw.ev("bonus"); c.fx.texte("La brume descend : fleurs ×2", x, y, "#EAF2F5", 19); }
+    else if (t === "pluie") { c.kw.ev("bonus"); c.fx.texte("La pluie : sentier glissant, fleurs ×1,5", x, y, "#CFE6F5", 18); }
+    else if (t === "orage") { c.kw.ev("bonus"); c.fx.texte("L'orage : glissant, rafales, fleurs ×2", x, y, "#E8DDFF", 18); this.rafale = 3; }
+    else if (this.vecu.size > 1) {
+      c.fx.texte("Le ciel se dégage", x, y, "#FFF3C4", 19);
+      if (this.precedent === "pluie" || this.precedent === "orage") { this.arc = 8; this.bonus += 20; c.kw.ev("bonus"); c.kw.joue("petales", x, this.hy, { intensite: 0.7 }); c.fx.texte("Arc-en-ciel ! +20", x, y + 28, "#FFE066", 20); }
+    }
+    this.hud(true);
+  }
+  precedent: Temps = "soleil";
+  meteo(dt: number) {
+    const c = this.c;
+    if (this.flux === "frustration" && this.glissant() && this.tempsReste > 2.5) { this.tempsReste = 2.5; this.suivant = "soleil"; }
+    this.arc = Math.max(0, this.arc - dt);
+    if ((this.tempsReste -= dt) <= 0) {
+      const t = this.prochainTemps();
+      this.precedent = this.temps; this.temps = t; this.vecu.add(t); this.tempsReste = this.dureeTemps(t); this.annonce = false; this.avert = 0;
+      this.appliqueTemps();
+    } else if (!this.annonce && this.tempsReste < 3) {
+      this.annonce = true;
+      const n = this.suivant || this.prochainTemps(); this.suivant = n;
+      const m = n === "vent" ? "Les alizés se lèvent…" : n === "brume" ? "Les nuages montent dans les Hauts…" : n === "pluie" ? "Le ciel se couvre : l'averse arrive" : n === "orage" ? "Le ciel gronde au loin" : "Le ciel se dégage";
+      c.fx.texte(m, this.L / 2, this.hy + 112, "#EAF2F5", 17); if (n !== "soleil") c.kw.son("vent");
+    }
+    // visuel : brume et pluie s'installent doucement
+    this.brume = this.temps === "brume" ? this.tempsReste : 0;
+    this.brumeAlpha = this.temps === "brume" ? Math.min(0.5, this.brumeAlpha + dt * 0.6) : Math.max(0, this.brumeAlpha - dt * 0.8);
+    this.pluieAlpha = this.glissant() ? Math.min(1, this.pluieAlpha + dt * 0.7) : Math.max(0, this.pluieAlpha - dt * 0.6);
+    // rafales : annoncées 0,9 s avant, jamais pendant un coup de mou du joueur, elles poussent d'une voie
+    if ((this.temps === "vent" || this.temps === "orage") && this.flux !== "frustration") {
+      if (this.avert > 0) {
+        if ((this.avert -= dt) <= 0) {
+          this.avert = 0; this.rafales++; this.voie = borne(this.voie + this.avertDir, 0, 2); c.sons.swoosh();
+          c.kw.joue("petales", this.L / 2 + (this.pv - 1) * this.lw, this.py - this.lw * 0.5, { intensite: 0.5 });
+        }
+      } else if ((this.rafale -= dt) <= 0) {
+        this.rafale = (this.pb ? 3.6 : 5.2) + c.rnd() * 2.4;
+        this.avertDir = this.voie === 0 ? 1 : this.voie === 2 ? -1 : c.rnd() < 0.5 ? -1 : 1; this.avert = 0.9;
+        c.kw.son("vent"); c.fx.texte(this.avertDir > 0 ? "Rafale à droite !" : "Rafale à gauche !", this.L / 2, this.hy + 140, "#DDF3FF", 18);
+      }
+    } else this.avert = 0;
   }
   nivEff() { return this.niv + (this.flux === "ennui" ? 1 : 0); }
   multiplicateur() { return 1 + Math.min(2, Math.floor(this.serie / 6) * 0.5); }
@@ -227,7 +306,7 @@ class Maido implements Jeu {
 
   // ------------------------------------------------------------ interface
   hud(force = false) {
-    const cles = "🧡".repeat(this.coeurs) + "🤍".repeat(Math.max(0, this.coeursMax - this.coeurs)) + "  " + "★".repeat(this.etoiles) + "☆".repeat(3 - this.etoiles) + (this.multiplicateur() > 1 ? `  ×${this.multiplicateur()}` : "") + (this.brume > 0 ? "  ☁×2" : "");
+    const cles = "🧡".repeat(this.coeurs) + "🤍".repeat(Math.max(0, this.coeursMax - this.coeurs)) + "  " + "★".repeat(this.etoiles) + "☆".repeat(3 - this.etoiles) + (this.multiplicateur() > 1 ? `  ×${this.multiplicateur()}` : "") + (ICONE[this.temps] ? "  " + ICONE[this.temps] : "");
     const cle = `${this.score}|${Math.floor(this.dist)}|${cles}`;
     if (!force && cle === this.cheminHud) return;
     this.cheminHud = cle;
@@ -301,7 +380,7 @@ class Maido implements Jeu {
   }
   intervalle() {
     const n = this.nivEff() - 1, base = this.pb ? Math.max(0.4, 0.82 - 0.05 * n) : Math.max(0.6, 1.05 - 0.05 * n);
-    return base * (this.flux === "frustration" ? 1.25 : this.flux === "ennui" ? 0.9 : 1);
+    return base * (this.flux === "frustration" ? 1.25 : this.flux === "ennui" ? 0.9 : 1) * (this.temps === "orage" ? 0.92 : 1);
   }
 
   // ------------------------------------------------------------ fin de partie
@@ -309,18 +388,18 @@ class Maido implements Jeu {
     switch (cle) {
       case "fleurs": return this.fleurs; case "metres": return this.dist; case "rochers": return this.rochers;
       case "serie": return this.serieMax; case "brume": return this.brumeFleurs; case "precieux": return this.precieux;
-      case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; default: return 0;
+      case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; default: return 0;
     }
   }
   fin() {
     if (this.fini) return; this.fini = true; this.nettoie();
     const sc = this.score, e = etoiles3(sc, PALIERS);
-    const b = P.bilan(sc, { fleurs: this.fleurs, metres: this.dist, rochers: this.rochers, serie: this.serieMax, brume: this.brumeFleurs, precieux: this.precieux, frole: this.frole, sauts: this.sauts, zoizo: this.zoizo }, this.c.rnd);
+    const b = P.bilan(sc, { fleurs: this.fleurs, metres: this.dist, rochers: this.rochers, serie: this.serieMax, brume: this.brumeFleurs, precieux: this.precieux, frole: this.frole, sauts: this.sauts, zoizo: this.zoizo, pluie: this.pluieFleurs }, this.c.rnd);
     const lignes = [`${Math.floor(this.dist)} m parcourus, ${this.fleurs} fleur${this.fleurs > 1 ? "s" : ""} jaune${this.fleurs > 1 ? "s" : ""}`];
     if (this.precieux > 0) lignes.push(`${this.precieux} letchi${this.precieux > 1 ? "s" : ""} précieux ramassé${this.precieux > 1 ? "s" : ""}`);
     if (e === 0 && sc < 80) lignes.push("Le sentier est long : retente, tu iras plus loin !");
-    else if (e < 3) lignes.push(`Encore ${PALIERS[e as 0 | 1 | 2] - sc} points pour une étoile !`);
-    const exploits = [this.sauts > 0 ? `${this.sauts} saut${this.sauts > 1 ? "s" : ""}` : "", this.frole > 0 ? `${this.frole} frôlement${this.frole > 1 ? "s" : ""}` : "", this.vus.size > 0 ? [...this.vus].map((v) => NOMS_FAUNE[v] || v).join(", ") : ""].filter(Boolean);
+    else if (e < 3) lignes.push(`Encore ${PALIERS[e as 0 | 1 | 2] - sc} points pour l'étoile suivante !`);
+    const exploits = [this.sauts > 0 ? `${this.sauts} saut${this.sauts > 1 ? "s" : ""}` : "", this.frole > 0 ? `${this.frole} frôlement${this.frole > 1 ? "s" : ""}` : "", this.vecu.size > 2 ? `${this.vecu.size - 1} météos traversées` : "", this.vus.size > 0 ? [...this.vus].map((v) => NOMS_FAUNE[v] || v).join(", ") : ""].filter(Boolean);
     if (exploits.length) lignes.push(exploits.join(" · "));
     lignes.push(...b.lignes);
     this.c.fin({
@@ -336,7 +415,7 @@ class Maido implements Jeu {
     const c = this.c;
     this.t += dt; this.vit = Math.min(this.vitMax, this.vit + dt * this.accel);
     const dv = this.vit * dt; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
-    this.pv += (this.voie - this.pv) * Math.min(1, dt * 14); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
+    this.pv += (this.voie - this.pv) * Math.min(1, dt * (this.glissant() ? 7 : 14)); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
     if (this.bandeau && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
     this.coolSaut = Math.max(0, this.coolSaut - dt);
     if (this.air > 0 && (this.air -= dt) <= 0) { this.air = 0; this.coolSaut = 0.1; c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.45 }); }
@@ -356,21 +435,11 @@ class Maido implements Jeu {
 
     // rangées d'obstacles : l'espacement dépend du temps, donc du rythme du joueur
     if ((this.prochaine -= dt) <= 0) { this.apparait(); this.prochaine = this.intervalle(); }
-    // soir qui tombe doucement
-    if (this.t > 50 && this.eclairs === 0) { this.eclairs = 1; c.nuit(0.22, 9000); }
+    // soir qui tombe doucement (s'ajoute à la météo)
+    if (this.t > 50 && this.eclairs === 0) { this.eclairs = 1; this.appliqueTemps(false); }
 
-    // la brume descend, puis se lève
-    if (this.brume > 0) {
-      this.brume -= dt; this.brumeAlpha = Math.min(0.5, this.brumeAlpha + dt * 0.6);
-      if (this.brume <= 0) { this.brumeAlpha = 0; this.hud(true); }
-    } else {
-      this.brumeAlpha = Math.max(0, this.brumeAlpha - dt * 0.8);
-      if ((this.brumeDans -= dt) <= 0) {
-        this.brumeDans = (this.pb ? 14 : 24) + c.rnd() * 6; this.brume = 6;
-        c.kw.joue("brumePei", this.L / 2, this.hy + 20, { intensite: 0.8 }); c.kw.son("vent"); c.kw.ev("bonus");
-        c.fx.texte("La brume descend : fleurs ×2", this.L / 2, this.hy + 70, "#EAF2F5", 19); this.hud(true);
-      }
-    }
+    // météo dynamique
+    this.meteo(dt);
 
     // décor latéral
     for (const o of this.deco) o.d -= dv;
@@ -428,10 +497,12 @@ class Maido implements Jeu {
   faune(dt: number, dv: number) {
     const c = this.c, { L, hy } = this;
     // oiseaux du ciel : paille-en-queue, papangue, et le soir le pétrel de Barau
-    if ((this.prochainCiel -= dt) <= 0 && this.oiseaux.length < 2) {
+    if (this.glissant()) this.prochainCiel = Math.max(this.prochainCiel, 2);   // les oiseaux s'abritent sous la pluie
+    if ((this.prochainCiel -= dt * (this.temps === "vent" ? 1.7 : 1)) <= 0 && this.oiseaux.length < 2) {
       const rnd = c.rnd, choix: Oiseau["esp"][] = ["paille", "paille"];
       if (this.t > 22) choix.push("papangue");
       if (this.t > 50) choix.push("petrel", "petrel");
+      if (this.temps === "vent") choix.push("petrel", "papangue");   // les grands planeurs aiment l'alizé
       const esp = choix[Math.floor(rnd() * choix.length)], sens = rnd() < 0.5 ? 1 : -1;
       const vx = (esp === "petrel" ? 120 : esp === "papangue" ? 62 : 85) * sens;
       this.oiseaux.push({ esp, x: sens > 0 ? -90 : L + 90, y: hy * (0.52 + rnd() * 0.3), vx, ph: rnd() * 6, t: 0, plumes: false });
@@ -451,7 +522,7 @@ class Maido implements Jeu {
     for (const z of this.zoizos) {
       z.d -= dv;
       if (z.parti > 0) z.parti += dt;
-      else if (z.d < 320 && z.d > -50) {
+      else if (z.d < 320 && z.d > -50 && !this.glissant()) {
         z.parti = 0.0001;
         const s = this.echelle(z.d), x = this.abscisse(1, z.d, s) + z.cote * z.ecart * this.lw * s, y = this.ordonnee(s) - 8;
         c.kw.joue("envolPei", x, y, { intensite: 0.6 });
@@ -470,8 +541,9 @@ class Maido implements Jeu {
   prendre(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.3;
     e.pris = true; this.serie++; this.serieMax = Math.max(this.serieMax, this.serie); this.fleurs++;
-    const dans = this.brumeAlpha > 0.2; if (dans) this.brumeFleurs++;
-    const mult = this.multiplicateur(), g = Math.round(10 * mult * (dans ? 2 : 1)); this.bonus += g;
+    const dans = this.temps === "brume" && this.brumeAlpha > 0.2; if (dans) this.brumeFleurs++;
+    if (this.glissant()) this.pluieFleurs++;
+    const mult = this.multiplicateur(), g = Math.round(10 * mult * this.coefFleur()); this.bonus += g;
     c.kw.ev("bonne", x, y, { points: g }); c.sons.pop(Math.min(this.serie, 8));
     c.kw.joue("petales", x, y, { intensite: 0.4 }); c.fx.texte(`+${g}`, x, y - 36, "#ffe066", 22);
     if (this.serie === 8 || this.serie === 16) c.kw.comboMax(x, y - 20, "OTÉ !");
@@ -511,7 +583,7 @@ class Maido implements Jeu {
       t: this.t, vit: this.vit, monde: this.monde, fleurs: this.fleurs, serie: this.serie, serieMax: this.serieMax, rochers: this.rochers, brumeFleurs: this.brumeFleurs, precieux: this.precieux,
       voie: this.voie, coeurs: this.coeurs, brume: this.brume, brumeDans: this.brumeDans, prochaine: this.prochaine, libre: this.libre, nbLetchis: this.nbLetchis, prochainLetchi: this.prochainLetchi,
       etoiles: this.etoiles, prochainMetre: this.prochainMetre, phrase: this.phrase, defiAnnonce: this.defiAnnonce,
-      bonus: this.bonus, sauts: this.sauts, frole: this.frole, zoizo: this.zoizo, niv: this.niv, aideDonnee: this.aideDonnee, vus: [...this.vus],
+      bonus: this.bonus, sauts: this.sauts, frole: this.frole, zoizo: this.zoizo, niv: this.niv, aideDonnee: this.aideDonnee, vus: [...this.vus], temps: this.temps, tempsReste: this.tempsReste, vecu: [...this.vecu], pluieFleurs: this.pluieFleurs,
       ents: this.ents.filter((e) => !e.pris && !e.envol).slice(0, 40).map((e) => ({ type: e.type, voie: e.voie, larg: e.larg || 1, d: e.d, ph: e.ph, v: e.v })),
     };
   }
@@ -524,7 +596,7 @@ class Maido implements Jeu {
     this.brumeFleurs = Math.max(0, n(s.brumeFleurs, 0)); this.precieux = borne(n(s.precieux, 0), 0, 3);
     this.voie = borne(Math.round(n(s.voie, 1)), 0, 2); this.pv = this.voie;
     this.coeurs = borne(Math.round(n(s.coeurs, this.coeursMax)), 1, this.coeursMax);
-    this.brume = Math.max(0, n(s.brume, 0)); this.brumeAlpha = this.brume > 0 ? 0.5 : 0; this.brumeDans = n(s.brumeDans, this.brumeDans);
+    this.brumeDans = 0;
     this.prochaine = n(s.prochaine, 0.9); this.libre = borne(Math.round(n(s.libre, 1)), 0, 2);
     this.nbLetchis = borne(Math.round(n(s.nbLetchis, 0)), 0, 3); this.prochainLetchi = n(s.prochainLetchi, this.t + 20);
     this.etoiles = borne(Math.round(n(s.etoiles, 0)), 0, 3); this.prochainMetre = n(s.prochainMetre, 100); this.phrase = borne(Math.round(n(s.phrase, 0)), 0, ECLAIRS.length);
@@ -534,7 +606,11 @@ class Maido implements Jeu {
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
     this.bandeau = null; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
-    this.eclairs = this.t > 50 ? 1 : 0; if (this.eclairs) this.c.nuit(0.22, 1500);
+    this.eclairs = this.t > 50 ? 1 : 0;
+    const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
+    this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
+    this.vecu = new Set(Array.isArray(s.vecu) ? (s.vecu as unknown[]).filter((v): v is Temps => T.includes(v as Temps)) : ["soleil"]); this.vecu.add(this.temps); this.pluieFleurs = Math.max(0, n(s.pluieFleurs, 0));
+    this.brumeAlpha = this.temps === "brume" ? 0.5 : 0; this.pluieAlpha = this.glissant() ? 1 : 0; this.appliqueTemps(false);
     this.dire(undefined, "On repart ! Gauche, droite ou centre pour sauter", 2.6);
     this.hud(true);
   }
@@ -555,7 +631,7 @@ class Maido implements Jeu {
       ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.94, sp.w * k, sp.h * k);
     }
     ctx.globalAlpha = 1;
-    for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
+    if (!this.glissant()) for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
     // objets (loin puis proche), le coureur au milieu
     const tri = this.ents.slice().sort((a, b) => b.d - a.d);
     let coureurFait = false;
@@ -576,6 +652,8 @@ class Maido implements Jeu {
       }
       ctx.globalAlpha = 1;
     }
+    if (this.pluieAlpha > 0.01) { ctx.fillStyle = `rgba(48,68,86,${0.2 * this.pluieAlpha})`; ctx.fillRect(0, 0, L, H); }
+    if (this.avert > 0) { const a = 0.35 * Math.min(1, this.avert / 0.3); ctx.fillStyle = `rgba(221,243,255,${a})`; ctx.fillRect(this.avertDir > 0 ? L - 6 : 0, hy, 6, H - hy); }
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
     this.bandeauDessin(ctx);
@@ -584,7 +662,9 @@ class Maido implements Jeu {
   ciel(ctx: CanvasRenderingContext2D, ton: number) {
     const { L, hy } = this, S = lutins();
     const g = ctx.createLinearGradient(0, 0, 0, hy + 10);
-    g.addColorStop(0, mix("#4fb3e8", "#3a6aa8", ton)); g.addColorStop(0.62, mix("#a7dcf0", "#f0a368", ton)); g.addColorStop(1, mix("#f6f3dc", "#ffd9a2", ton));
+    const gr = this.pluieAlpha * 0.65;
+    const ciel3 = (a: string, b: string, k: number) => { const m = hex(a), n = hex(b), g = hex("#7d8f9c"); const f = (i: number) => Math.round((m[i] + (n[i] - m[i]) * k) * (1 - gr) + g[i] * gr); return `rgb(${f(0)},${f(1)},${f(2)})`; };
+    g.addColorStop(0, ciel3("#4fb3e8", "#3a6aa8", ton)); g.addColorStop(0.62, ciel3("#a7dcf0", "#f0a368", ton)); g.addColorStop(1, ciel3("#f6f3dc", "#ffd9a2", ton));
     ctx.fillStyle = g; ctx.fillRect(0, 0, L, hy + 12);
     const sx = L * 0.78, sy = hy * (0.42 + ton * 0.3), sr = Math.max(46, hy * 0.5);
     const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2); sg.addColorStop(0, mix("#fff7cc", "#ffd27a", ton)); sg.addColorStop(0.18, "rgba(255,244,190,0.7)"); sg.addColorStop(1, "rgba(255,230,160,0)");
@@ -593,6 +673,7 @@ class Maido implements Jeu {
     ctx.globalAlpha = 0.85 - ton * 0.25;
     for (let i = 0; i < 4; i++) { const x = (((i * 0.31 + this.t * (0.004 + i * 0.002)) % 1.3) * (L + 240)) - 200; ctx.drawImage(S.nuage.cv, x, hy * (0.1 + i * 0.1), 150 + i * 30, 54 + i * 10); }
     ctx.globalAlpha = 1;
+    this.arcEnCiel(ctx);
     for (const o of this.oiseaux) this.oiseauCiel(ctx, o);
     // remparts lointains puis forêt des Hauts, avec la mer de nuages au pied du belvédère
     this.crete(ctx, hy + 4, hy * 0.34, mix("#7c93c9", "#a58bb5", ton), 1.7, 0.0006, 5);
@@ -710,6 +791,15 @@ class Maido implements Jeu {
   }
 
   /** Oiseaux du ciel, dessinés au trait : le paille-en-queue (brins blancs), le papangue (grandes ailes sombres), le pétrel de Barau (ailes fines, ventre clair). */
+  /** Arc-en-ciel après l'averse : il s'efface doucement. */
+  arcEnCiel(ctx: CanvasRenderingContext2D) {
+    if (this.arc <= 0) return;
+    const { L, hy } = this, a = Math.min(1, this.arc / 2) * Math.min(1, (8 - this.arc) / 1.2) * 0.5, cx = L * 0.3, cy = hy * 1.05, r = Math.min(L * 0.5, hy * 1.5);
+    const cols = ["#E8564A", "#F2A03D", "#F5DE5A", "#6CC173", "#4FA6D8", "#7A6FD0"];
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.lineWidth = Math.max(3, r * 0.045);
+    cols.forEach((col, i) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r - i * ctx.lineWidth, Math.PI, 0); ctx.stroke(); });
+    ctx.restore();
+  }
   oiseauCiel(ctx: CanvasRenderingContext2D, o: Oiseau) {
     const k = Math.max(0.8, Math.min(1.5, this.hy / 150)), vit = o.esp === "papangue" ? 2.2 : o.esp === "petrel" ? 4 : 5.5;
     const bat = o.esp === "papangue" ? 0.25 + 0.12 * Math.sin(o.t * vit + o.ph) : Math.sin(o.t * vit + o.ph) * 0.55;
@@ -784,8 +874,8 @@ const def: DefJeu = {
   accroche: "Cours sur les sentiers du Maïdo.",
   regles: ["Gauche ou droite : change de voie. Centre : saute.", "Évite les rochers, saute les troncs.", "Ramasse les fleurs jaunes."],
   modes: {
-    trankil: ["Gauche ou droite : change de voie. Centre : saute.", "Cinq cœurs, une allure douce.", "Les séries de fleurs rapportent plus."],
-    probleme: ["Trois cœurs et l'allure monte vite.", "Frôle les obstacles et enchaîne les séries.", "Dans la brume, les fleurs valent double."],
+    trankil: ["Gauche ou droite : change de voie. Centre : saute.", "Cinq cœurs, une allure douce.", "Le ciel change : brume, pluie, alizé."],
+    probleme: ["Trois cœurs et l'allure monte vite.", "Frôle les obstacles et enchaîne les séries.", "Brume et orage : fleurs doubles, mais rafales et sentier glissant."],
   },
   themeFx: "reunion",
   iakwfx: true,
