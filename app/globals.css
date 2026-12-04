@@ -2898,6 +2898,7 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-theme-coulee-de-lave .kw-regl-ligne { min-height: 46px; }
   .kw-theme-coulee-de-lave .kw-profil span { display: none; }
   .kw-theme-coulee-de-lave .kw-profil { min-height: 46px; }
+}
 
 /* ----- Jeux 2D : écrans lisibles en paysage (iPhone) et lien Kwélafé ----- */
 .kw-jeu .kk-panneau { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
@@ -2955,7 +2956,7 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-jeu .kk-fin p { font-size: 12.5px; line-height: 1.25; margin: 1px 0 !important; }
   .kw-jeu .kk-fin > .kk-boutons { margin-top: 4px; }
   .kw-jeu .kk-fin > .kk-boutons .btn { padding: 7px 12px; font-size: 14px; }
-
+}
 
 /* Paille-en-queue Glide : panneaux compacts sur iPhone en paysage */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -3013,4 +3014,107 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-jeu .kw-regl-ligne { min-height: 40px; }
   .kw-jeu .kw-regl-ligne i { display: none; }
   .kw-jeu .kw-regl-titre { margin-top: 6px; }
+}
+
+/* ----- Fournaise Escape : terre volcanique, flamboyant et soleil ----- */
+.kw-theme-fournaise-escape .kk-panneau { background: linear-gradient(180deg, rgba(48,22,14,.9), rgba(26,12,8,.93)); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,170,90,.38); }
+.kw-theme-fournaise-escape .kk-panneau h2 { color: #FFE2B0; }
+.kw-theme-fournaise-escape .kk-titre { background: linear-gradient(180deg, #FFE58A, #FF9A1F 55%, #D9342B); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 0 rgba(30,8,4,.75)) drop-shadow(0 8px 18px rgba(255,100,20,.35)); }
+.kw-theme-fournaise-escape .kk-accroche, .kw-theme-fournaise-escape .kw-regles { color: #FFF1DC; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.kw-theme-fournaise-escape .btn { background: linear-gradient(180deg, #F25C2A, #C0301C); color: #fff8ea; box-shadow: 0 5px 0 #7a1c0e, 0 10px 20px rgba(0,0,0,.4); }
+.kw-theme-fournaise-escape .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a1c0e; }
+.kw-theme-fournaise-escape .kk-panneau .btn.secondaire { background: rgba(255,226,176,.1); color: #FFE2B0; box-shadow: inset 0 0 0 2px rgba(255,200,130,.5); }
+.kw-theme-fournaise-escape .kk-rond { background: linear-gradient(180deg, #5a2c1c, #34170e); box-shadow: inset 0 0 0 2px #E8A85A, 0 4px 10px rgba(0,0,0,.45); color: #FFE2B0; }
+.kw-theme-fournaise-escape .kk-score b { color: #FFC93A; text-shadow: 0 3px 0 #6E1D08, 0 6px 14px rgba(0,0,0,.6); }
+.kw-theme-fournaise-escape .kw-info { background: rgba(40,16,8,.78); box-shadow: inset 0 0 0 1.5px rgba(255,190,110,.5); }
+.kw-theme-fournaise-escape .kw-niv { background: linear-gradient(180deg, #6B3A22, #3A1C10); box-shadow: inset 0 0 0 2px #E8A85A; }
+.kw-theme-fournaise-escape .kw-niv span i.on, .kw-theme-fournaise-escape .kw-etoiles-fin i.on { color: #FFC93A; }
+
+/* Fournaise Escape : mêmes écrans compacts que la coulée de lave */
+/* Jeux 2D en paysage sur téléphone : les cartes d'accueil, de niveaux, de pause et de fin tiennent à l'écran
+   (marges de sécurité respectées, boutons côte à côte, textes resserrés). Ajouté le 4/12/2026. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-centre { padding: calc(env(safe-area-inset-top, 0px) + 70px) calc(env(safe-area-inset-right, 0px) + 22px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 22px); }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau { max-width: min(620px, 100%); padding: 12px 20px; border-radius: 22px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-titre, .kw-jeu.kw-theme-fournaise-escape .kw-titre { font-size: 34px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-accroche { margin: 2px 0 6px; font-size: 14px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regles { font-size: 13px; margin: 0 0 8px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-boutons { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau .btn { min-height: 44px; font-size: 15px; padding: 0 14px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau h2 { font-size: 20px; margin-bottom: 6px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-gros-score { font-size: 42px; margin: 0 0 6px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-etoiles-fin { font-size: 32px; margin-bottom: 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-badge { margin-bottom: 4px; padding: 3px 12px; font-size: 14px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-grille { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  /* accueil et fin de partie sur deux colonnes : tout est visible sans défiler */
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin { column-count: 2; column-gap: 22px; max-width: min(760px, 100%); }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin > * { break-inside: avoid; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 22px; align-items: start; max-width: min(760px, 100%); }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-titre, .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-accroche, .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-modes, .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-regles { grid-column: 1; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-boutons { grid-column: 2; grid-row: 1 / span 2; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-progression { grid-column: 2; grid-row: 3 / span 2; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-modes { margin: 0 0 8px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-pied-lien { grid-column: 1 / -1; margin-top: 6px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau { max-height: 100% !important; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau:has(.kw-regl) { max-width: min(640px, 100%) !important; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl { gap: 6px; margin: 6px 0; grid-template-columns: repeat(3, 1fr); }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne { gap: 8px; padding: 4px 8px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil span { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne { min-height: 44px; padding: 4px 12px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne i, .kw-jeu.kw-theme-fournaise-escape .kw-regl-note { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-titre { margin-top: 6px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profils { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin: 4px 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil { min-height: 44px; padding: 4px 8px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kk-boutons, .kw-jeu.kw-theme-fournaise-escape .kk-fin .kk-boutons { grid-auto-flow: row; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-progression .kk-boutons { margin-top: 6px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-defi, .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-progression p { font-size: 13px; margin: 6px 0 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-savoir { margin: 4px auto 6px !important; padding: 8px 12px !important; font-size: 13px !important; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-tour-gain { font-size: 13px; margin: 4px 0; padding: 6px 10px; }
+}
+
+/* Coulée de lave : écrans compacts (téléphone), tout reste visible sans chevauchement */
+@media (max-width: 500px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-regles li:nth-child(n+2) { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-defi + .kw-defi { display: none; }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-regles { margin: 0 0 8px; font-size: 14px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-defi { font-size: 13px; margin: 6px 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin .kw-savoir { font-size: 13px; padding: 8px 10px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin .kw-savoir p { margin: 4px 0 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin p { margin: 4px 0; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne i, .kw-jeu.kw-theme-fournaise-escape .kw-regl-note { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne { min-height: 46px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil span { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil { min-height: 46px; }
+}
+@media (min-height: 521px) and (max-height: 900px) and (orientation: landscape) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-regles li:nth-child(n+2) { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu .kw-defi + .kw-defi { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-panneau { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne i, .kw-jeu.kw-theme-fournaise-escape .kw-regl-note { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-regl-ligne { min-height: 46px; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil span { display: none; }
+  .kw-jeu.kw-theme-fournaise-escape .kw-profil { min-height: 46px; }
+
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin > .kk-boutons, .kw-jeu.kw-theme-fournaise-escape .kk-fin .kk-boutons { position: static; background: none; padding: 0; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-titre, .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-titre { grid-column: 1; grid-row: 1; align-self: end; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-accroche { grid-column: 1; grid-row: 2; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-modes { grid-column: 1; grid-row: 3; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kk-boutons { grid-column: 2; grid-row: 1 / span 2; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-progression { grid-column: 2; grid-row: 3; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-menu > .kw-pied-lien { display: none; }
+}
+
+@media (max-width: 500px) and (orientation: portrait) {
+  .kw-jeu.kw-theme-fournaise-escape .kk-centre { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: 56px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin .kw-savoir { font-size: 12.5px !important; padding: 8px 10px !important; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin p { margin: 2px 0 !important; font-size: 14px; }
+  .kw-jeu.kw-theme-fournaise-escape .kk-fin .kk-gros-score { font-size: 40px; margin: 0; }
 }

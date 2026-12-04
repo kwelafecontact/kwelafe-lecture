@@ -16,7 +16,7 @@ const SONS_KW = ["bonne", "combo", "erreur", "coupe", "pepite", "niveau", "victo
 /** Bruitages propres aux jeux refaits (fichiers ajoutés dans kwfx-sons/pei/). */
 export const SONS_PEI: string[] = ["van", "mixeur", "pieces", "bertel"];
 /** Ambiances en boucle (ElevenLabs, sans voix) : jardin créole, lagon, veillée. */
-export type Ambiance = "jardin" | "lagon" | "veillee";
+export type Ambiance = "jardin" | "lagon" | "veillee" | "volcan";
 
 let chargement: Promise<void> | null = null;
 function chargerKwFX(): Promise<void> {
@@ -132,7 +132,7 @@ export class Kw {
     this.ambNom = nom || "";
     if (this.amb) { this.amb.pause(); this.amb.src = ""; this.amb = null; }
     if (!nom || typeof Audio === "undefined") return;
-    const a = new Audio(SONS + "pei/" + nom + ".mp3"); a.loop = true; a.volume = 0.2; this.amb = a;
+    const a = new Audio(nom === "volcan" ? SONS + "volcan.mp3" : SONS + "pei/" + nom + ".mp3"); a.loop = true; a.volume = nom === "volcan" ? 0.28 : 0.2; this.amb = a;
     if (this.sons) a.play().catch(() => { /* le navigateur attend un toucher */ });
   }
   onoma(texte: string, x: number, y: number, k = 0.7) { this.joue("onomatopee", x, y, { texte, intensite: k }); }

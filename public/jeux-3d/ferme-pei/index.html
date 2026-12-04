@@ -191,10 +191,11 @@
   #commandes { bottom:calc(128px + env(safe-area-inset-bottom)); overflow:hidden; } #liste { overflow:hidden; }
   @media (max-height:520px) { #liste > .cmd:nth-child(n+3) { display:none !important; } .jeter { font-size:14px; } }
 </style>
-<style>button:focus-visible {outline:3px solid #fff; outline-offset:3px; box-shadow:0 0 0 5px #245a46} @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}} </style>
+<style>button:focus-visible {outline:3px solid #fff; outline-offset:3px; box-shadow:0 0 0 5px #245a46}  </style>
 <link rel="stylesheet" href="./premium-ux.css">
 <link rel="stylesheet" href="./premium-v3.css">
 <link rel="stylesheet" href="./correctifs-claude.css">
+<link rel="stylesheet" href="./finition.css?v=1">
 </head>
 <body>
 <div id="charge">La fèrm se réveille…</div>
@@ -240,7 +241,7 @@
 
 <div id="menu">
   <div class="carte">
-    <p class="premium-kicker">KWÉLAFÉ · PATRIMOINE &amp; NATURE</p><h1>Fèrm Péi</h1><p class="premium-edition">Édition Premium · V3.0 RC</p>
+    <p class="premium-kicker">KWÉLAFÉ · PATRIMOINE &amp; NATURE</p><h1>Fèrm Péi</h1><p class="premium-edition">Édition Premium · V4.0</p>
     <div class="accroche">Sème, élève, transforme et livre : ta fèrm à La Réunion.</div>
     <div class="modes">
       <div class="mode"><button class="go" id="mode-trankil">Mi vé zoué trankil<small id="reprise-trankil"></small></button><p>Aucun risque : cultive, élève et livre à ton rythme.</p><button class="neuf" id="neuf-trankil">Nouvelle ferme</button></div>
@@ -258,6 +259,8 @@
 <script src="../commun/kwelafe-fx-iakwfx-catalogue.js?v=3"></script>
 <script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
 <script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/zones-interactives.js?v=1"></script>
 <script type="module" src="./jeu.js"></script>
+<script type="module" src="./finition.js?v=1"></script>
 </body>
 </html>

@@ -72,7 +72,9 @@ export function creerAmelio2(A, g) {
   const tousLesReglages = Object.values(PAGES).flatMap(p => p[1].map(l => l[0]));
   for (const k of tousLesReglages) { if (R[k] === undefined) R[k] = false; g.defauts[k] = false; }
   if (R.sonPret === false && !m.fait.initSon) { R.sonPret = true; g.defauts.sonPret = true; m.fait.initSon = 1; garde(); }
-  if (!m.fait.initCalme) { m.fait.initCalme = 1; garde(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { R.calme = true; A.sauverReglages(); } }   /* 146 */
+  if (!m.fait.initCalme) { m.fait.initCalme = 1; garde(); }
+  /* Les animations ne suivent plus le réglage système : on retire une éventuelle valeur posée automatiquement par l'ancienne version. */
+  if (!m.fait.libereCalme) { m.fait.libereCalme = 1; garde(); if (R.calme) { R.calme = false; A.sauverReglages(); } }   /* 146 */
 
   d.page = nom => {
     const [titre, lignes] = PAGES[nom];
