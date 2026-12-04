@@ -251,6 +251,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
                 </div>
               </div>
             )}
+            <a className="kw-pied-lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer">kwelafeproduction.com</a>
           </div>
         </div>
       )}
@@ -359,7 +360,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
                 <a href="/jeux/tour-ile">Mon tour de l&apos;île : {tour.debloquees}/{tour.total}{tour.prochaine ? ` · encore ${tour.prochaine.manque} ★ pour ${tour.prochaine.nom}` : ""} ›</a>
               </div>
             )}
-            {res.savoir && <div style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
+            {res.savoir && <div className="kw-savoir" style={{ margin: "10px auto 4px", maxWidth: 440, padding: "12px 16px", borderRadius: 16, background: "linear-gradient(#f6ecd2, #e8d6a8)", color: "#3a2410", textAlign: "left", fontSize: 14, whiteSpace: "pre-line" }}><b style={{ display: "block", marginBottom: 4 }}>{res.savoir.titre}</b>{res.savoir.texte}</div>}
             {essai && !essaiTemps && (def.niveaux > 0 ? (res.gagne || partiesEssai >= 3) : partiesEssai >= 1) && (
               <div className="kw-tour-gain" style={{ textAlign: "center" }}>
                 <b>{def.niveaux > 0 ? "Tu as fini le premier niveau gratuit !" : "Tu as fait ta partie gratuite !"}</b>
