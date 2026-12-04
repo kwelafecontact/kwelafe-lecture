@@ -1,5 +1,5 @@
 // Maïdo Run : course sans fin sur les sentiers du Maïdo, vue de derrière, en perspective.
-// On change de voie d'un toucher, on évite les rochers et les tec-tec, on ramasse les fleurs jaunes (le mille-pertuis des Hauts).
+// On change de voie d'un glissé, on évite les tec-tec, on ramasse les fleurs jaunes (le mille-pertuis des Hauts).
 // La brume des Hauts descend de temps en temps : fleurs doublées. Un letchi précieux apparaît parfois : il rejoint ton total de letchis.
 // Rien n'est tiré d'une image inventée : décor et personnages sont dessinés ici, les fruits viennent de la bibliothèque (letchi-or).
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
@@ -34,7 +34,6 @@ const ECLAIRS: { m: number; texte: string }[] = [];
 const DEFIS = [
   { txt: "Ramasse 12 fleurs jaunes", cle: "fleurs", cible: 12 },
   { txt: "Cours 400 mètres", cle: "metres", cible: 400 },
-  { txt: "Évite 15 rochers", cle: "rochers", cible: 15 },
   { txt: "Fais 8 fleurs d'affilée", cle: "serie", cible: 8 },
   { txt: "Ramasse 8 fleurs dans la brume", cle: "brume", cible: 8 },
   { txt: "Attrape 1 letchi précieux", cle: "precieux", cible: 1 },
@@ -64,7 +63,7 @@ const graineBruit = (i: number, g: number) => { const s = Math.sin(i * 127.1 + g
 // Sprites dessinés une seule fois (rochers, fleur jaune, tec-tec, végétation des Hauts)
 // ---------------------------------------------------------------------------
 type Lutin = { cv: HTMLCanvasElement; w: number; h: number };
-type Lutins = { roches: Lutin[]; fleur: Lutin; tec: [Lutin, Lutin]; lueur: Lutin; nuage: Lutin; deco: Lutin[] };
+type Lutins = { fleur: Lutin; tec: [Lutin, Lutin]; lueur: Lutin; nuage: Lutin; deco: Lutin[] };
 let LUTINS: Lutins | null = null;
 
 function fabrique(w: number, h: number, dessin: (c: CanvasRenderingContext2D) => void): Lutin {
@@ -76,21 +75,6 @@ function fabrique(w: number, h: number, dessin: (c: CanvasRenderingContext2D) =>
 const cercle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const ovale = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, f: string, rot = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
 
-function roche(w: number, h: number, g: number): Lutin {
-  return fabrique(w, h, (c) => {
-    // basalte des Hauts : gris brun, arêtes claires en haut à gauche, un peu de mousse
-    const pts: [number, number][] = [];
-    const n = 11;
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = 0.82 + graineBruit(i, g) * 0.18; pts.push([w / 2 + Math.cos(a) * w * 0.46 * r, h * 0.56 + Math.sin(a) * h * 0.4 * r]); }
-    c.fillStyle = "rgba(30,18,10,0.28)"; c.beginPath(); c.ellipse(w / 2, h * 0.9, w * 0.46, h * 0.1, 0, 0, 7); c.fill();
-    c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
-    const gr = c.createLinearGradient(0, h * 0.15, 0, h * 0.95); gr.addColorStop(0, "#7b6f66"); gr.addColorStop(1, "#3f3631"); c.fillStyle = gr; c.fill();
-    c.strokeStyle = "rgba(30,20,14,0.5)"; c.lineWidth = 2; c.stroke();
-    c.fillStyle = "rgba(255,240,220,0.22)"; c.beginPath(); c.moveTo(w * 0.2, h * 0.5); c.lineTo(w * 0.36, h * 0.2); c.lineTo(w * 0.62, h * 0.24); c.lineTo(w * 0.46, h * 0.5); c.closePath(); c.fill();
-    c.fillStyle = "rgba(20,12,8,0.3)"; c.beginPath(); c.moveTo(w * 0.55, h * 0.55); c.lineTo(w * 0.82, h * 0.5); c.lineTo(w * 0.78, h * 0.82); c.lineTo(w * 0.5, h * 0.86); c.closePath(); c.fill();
-    ovale(c, w * 0.34, h * 0.3, w * 0.12, h * 0.05, "#5f8a45", -0.3); ovale(c, w * 0.7, h * 0.72, w * 0.08, h * 0.035, "#557f3d", 0.2);
-  });
-}
 
 function fleurJaune(): Lutin {
   return fabrique(96, 96, (c) => {
@@ -297,14 +281,14 @@ function lutins(): Lutins {
     for (let i = 0; i < 9; i++) { const x = 30 + graineBruit(i, 21) * 160, r = 18 + graineBruit(i, 22) * 16; cercle(c, x, 52 - graineBruit(i, 23) * 14, r, "rgba(255,255,255,0.96)"); }
     ovale(c, 110, 62, 100, 14, "rgba(255,255,255,0.96)");
   });
-  LUTINS = { roches: [roche(120, 90, 1), roche(100, 84, 2), roche(130, 96, 3)], fleur: fleurJaune(), tec: [oiseau(-1), oiseau(1)], lueur, nuage, deco: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => buissonDeco(v)) };
+  LUTINS = { fleur: fleurJaune(), tec: [oiseau(-1), oiseau(1)], lueur, nuage, deco: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => buissonDeco(v)) };
   return LUTINS;
 }
 
 // ---------------------------------------------------------------------------
 // Le jeu
 // ---------------------------------------------------------------------------
-type Genre = "roche" | "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume" | "fiche";
+type Genre = "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume" | "fiche";
 type Ent = { fiche?: Fiche; type: Genre; voie: number; larg?: number; d: number; ph: number; v: number; pris?: boolean; passe?: boolean; envol?: number; vu?: boolean; saute?: boolean; gap?: number; portique?: { q: Question; rep: string[]; bon: number; fait?: boolean } };
 type Rang = { voie: number; type: Genre; larg?: number }[];
 type Oiseau = { esp: "paille" | "papangue" | "petrel"; x: number; y: number; vx: number; ph: number; t: number; plumes: boolean };
@@ -367,7 +351,7 @@ class Maido implements Jeu {
   ents: Ent[] = []; deco: Deco[] = []; prochaine = 0.9; libre = 1; defile = 0;
   brume = 0; brumeDans: number; brumeAlpha = 0;
   appui = 0; etoiles = 0; prochainMetre = 25; eclairs = 0; defiAnnonce = false; defiCheck = 0; prochainLetchi: number; nbLetchis = 0;
-  bandeau: Bandeau | null = null; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
+  ponts: { titre?: string; texte: string; d: number }[] = []; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
   // gameplay avancé : saut, frôlements, allures, motifs de rangées, souffle de l'IA (iakwfx)
   air = 0; coolSaut = 0; sauts = 0; frole = 0; zoizo = 0; bonus = 0; niv = 1; file: Rang[] = []; dernierMotif = ""; vuTronc = false; vuTangue = false;
   flux: "flow" | "frustration" | "ennui" = "flow"; fluxJusque = 0; fluxCheck = 2; aideDonnee = false; chocs: number[] = []; ecouteFlux: ((e: Event) => void) | null = null;
@@ -510,7 +494,34 @@ class Maido implements Jeu {
     this.cheminHud = cle;
     this.c.hud({ score: this.score, objectif: this.boucle ? (this.L < 600 ? "Bouclé !" : "Tour bouclé !") : this.L < 600 ? `${this.idx + 1}/${N_ETAPES}` : `${this.idx + 1}/${N_ETAPES} ${ETAPES[this.idx].nom}`, info: cles });
   }
-  dire(titre: string | undefined, texte: string, duree = 4) { const b = { titre, texte, vie: duree, max: duree }; if (!this.bandeau) this.bandeau = b; else if (this.fileBande.length < 2) this.fileBande.push(b); }
+  /** Un message passe sur un portique de signalisation posé au-dessus de la route (comme sur l'autoroute). */
+  dire(titre: string | undefined, texte: string, duree = 4) { if (this.fileBande.length < 3) this.fileBande.push({ titre, texte, vie: duree, max: duree }); }
+  pontOccupe() { return this.fileBande.length > 0 || this.ponts.some((p) => p.d > 600); }
+  pontsMaj(dv: number) {
+    for (const p of this.ponts) p.d -= dv;
+    this.ponts = this.ponts.filter((p) => p.d > -F * 0.8);
+    if (this.fileBande.length && !this.ponts.some((p) => p.d > 1000)) { const b = this.fileBande.shift()!; this.ponts.push({ titre: b.titre, texte: b.texte, d: 2000 }); }
+  }
+  /** Panneau d'autoroute : deux montants, un grand panneau vert au-dessus des trois voies, texte horizontal entier. */
+  panneauHaut(ctx: CanvasRenderingContext2D, d: number, titre: string | undefined, texte: string, fort = false) {
+    const s = this.echelle(d); if (s < 0.1) return;
+    const lw = this.lw, y = this.ordonnee(s), cx = this.L / 2 + this.courbe(d, s), fs = lw * (fort ? 0.23 : 0.26), W = lw * 3.5, bas = lw * (fort ? 1.95 : 1.4);
+    ctx.save(); ctx.globalAlpha = borne((s - 0.1) * 7, 0, 1); ctx.translate(cx, y); ctx.scale(s, s); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `800 ${fs}px ${POLICE}`;
+    const lignes = coupe(ctx, texte, W - fs * 1.4), h = fs * 0.7 + (titre ? fs * 1.35 : 0) + lignes.length * fs * 1.15;
+    // le score est affiché en haut de l'écran : le texte du panneau reste en dessous
+    const dec = borne(112 - (y - (bas + h) * s + fs * 0.45 * s), 0, lw * (fort ? 0.12 : 0.5) * s); ctx.translate(0, dec / s);
+    ctx.fillStyle = "rgba(30,18,10,0.22)"; ctx.fillRect(-W * 0.46, -lw * 0.03, W * 0.92, lw * 0.06);
+    ctx.fillStyle = "#8d949b"; const pw = lw * 0.13;
+    for (const sg of [-1, 1]) { ctx.fillRect(sg * lw * 1.66 - pw / 2, -bas - h, pw, bas + h); ctx.fillRect(sg * lw * 1.66 - pw * 0.9, -lw * 0.1, pw * 1.8, lw * 0.1); }
+    ctx.fillStyle = "#6f777f"; ctx.fillRect(-W / 2, -bas - h - lw * 0.07, W, lw * 0.07);
+    ctx.fillStyle = "#14613d"; arrondi(ctx, -W / 2, -bas - h, W, h, lw * 0.1); ctx.fill();
+    ctx.strokeStyle = "#f4f7f2"; ctx.lineWidth = lw * 0.04; arrondi(ctx, -W / 2 + lw * 0.05, -bas - h + lw * 0.05, W - lw * 0.1, h - lw * 0.1, lw * 0.07); ctx.stroke();
+    let ty = -bas - h + fs * 0.4;
+    if (titre) { ctx.fillStyle = "#FFD23F"; ctx.fillText(titre, 0, ty + fs * 0.6); ty += fs * 1.4; }
+    ctx.fillStyle = "#fff"; lignes.forEach((l, i) => ctx.fillText(l, 0, ty + fs * 0.6 + i * fs * 1.15));
+    ctx.restore();
+  }
   sauter() {
     if (this.air > 0 || this.coolSaut > 0) return;
     this.air = DUREE_SAUT; this.c.sons.swoosh(); this.c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.35 });
@@ -601,15 +612,14 @@ class Maido implements Jeu {
     this.dernierMotif = m;
     this.libre = borne(this.libre + Math.floor(rnd() * 3) - 1, 0, 2);
     const lib = this.libre, autres = [0, 1, 2].filter((v) => v !== lib), R: Rang[] = [];
-    const roches = (sauf: number): Rang => [0, 1, 2].filter((v) => v !== sauf).map((v) => ({ voie: v, type: "roche" as Genre }));
     switch (m) {
-      case "couloir": for (let k = 0; k < 4; k++) R.push([{ voie: lib, type: "fleur" }, ...autres.filter(() => rnd() < 0.6).map((v) => ({ voie: v, type: "roche" as Genre }))]); break;
-      case "chicane": { let v0 = lib; for (let k = 0; k < 3; k++) { v0 = borne(v0 + (rnd() < 0.5 ? -1 : 1), 0, 2); R.push([...roches(v0), { voie: v0, type: "fleur" }]); } this.libre = v0; break; }
-      case "slalom": { let cur = lib; for (let k = 0; k < 4; k++) { cur = cur === 1 ? (rnd() < 0.5 ? 0 : 2) : 1; R.push([...roches(cur), ...(k === 3 ? [{ voie: cur, type: "fleur" as Genre }] : [])]); } this.libre = cur; break; }
+      case "couloir": for (let k = 0; k < 4; k++) R.push([{ voie: lib, type: "fleur" }]); break;
+      case "chicane": { let v0 = lib; for (let k = 0; k < 3; k++) { v0 = borne(v0 + (rnd() < 0.5 ? -1 : 1), 0, 2); R.push([{ voie: v0, type: "fleur" }]); } this.libre = v0; break; }
+      case "slalom": { let cur = lib; for (let k = 0; k < 4; k++) { cur = cur === 1 ? (rnd() < 0.5 ? 0 : 2) : 1; R.push([{ voie: cur, type: "fleur" as Genre }]); } this.libre = cur; break; }
       case "barrage": R.push([{ voie: 0, type: "tronc", larg: 3 }]); R.push([{ voie: lib, type: "fleur" }, { voie: autres[0], type: "fleur" }]); break;
-      case "double": { const g = rnd() < 0.5; R.push([{ voie: g ? 0 : 1, type: "tronc", larg: 2 }, { voie: g ? 2 : 0, type: "roche" }]); R.push([{ voie: lib, type: "fleur" }]); break; }
+      case "double": { const g = rnd() < 0.5; R.push([{ voie: g ? 0 : 1, type: "tronc", larg: 2 }, { voie: g ? 2 : 0, type: "fleur" }]); R.push([{ voie: lib, type: "fleur" }]); break; }
       case "volee": R.push([...autres.map((v) => ({ voie: v, type: "tectec" as Genre })), { voie: lib, type: "fleur" }]); R.push([{ voie: lib, type: "fleur" }, ...autres.filter(() => rnd() < 0.5).map((v) => ({ voie: v, type: "tectec" as Genre }))]); break;
-      default: R.push([...autres.filter(() => rnd() < (this.pb ? 0.8 : 0.55)).map((v) => ({ voie: v, type: (this.t > 8 && rnd() < 0.2 ? "tectec" : this.t > 12 && rnd() < 0.22 ? "tangue" : "roche") as Genre })), ...(rnd() < 0.6 ? [{ voie: lib, type: "fleur" as Genre }] : [])]);
+      default: { const vide = this.t < 8 || rnd() < 0.45; R.push([...(vide ? [] : [autres[Math.floor(rnd() * autres.length)]].map((v) => ({ voie: v, type: (this.t > 12 && rnd() < 0.5 ? "tangue" : "tectec") as Genre }))), ...(rnd() < 0.7 ? [{ voie: lib, type: "fleur" as Genre }] : [])]); }
     }
     // plume du paille-en-queue : de temps en temps, une plume dorée apparaît dans la voie libre
     if (this.t >= this.prochainePlume && this.envol <= 0 && R.length) { R[R.length - 1] = [...R[R.length - 1].filter((r) => r.voie !== lib), { voie: lib, type: "plume" as Genre }]; this.prochainePlume = this.t + 38 + rnd() * 16; }
@@ -725,7 +735,7 @@ class Maido implements Jeu {
     }
     for (const b of this.bats) {
       const d = b.abs - this.monde;
-      if (d < 700 && d > 150 && !this.vusBat.has(b.genre) && !this.bandeau && !this.questionVisible()) { this.vusBat.add(b.genre); const f = FICHE_BATIMENT[b.genre]; this.dire(f.titre, f.texte, 4.4); }
+      if (d < 700 && d > 150 && !this.vusBat.has(b.genre) && !this.pontOccupe() && !this.questionVisible()) { this.vusBat.add(b.genre); const f = FICHE_BATIMENT[b.genre]; this.dire(f.titre, f.texte, 4.4); }
     }
     if (this.bats.length > 8) this.bats = this.bats.filter((b) => b.abs - this.monde > -F);
   }
@@ -751,7 +761,7 @@ class Maido implements Jeu {
     }
     for (const p of this.pubs) {
       const d = p.abs - this.monde;
-      if (!p.lu && d < 1000 && d > 100) { p.lu = true; this.pubVu = true; this.dire("📢 Panneau", p.texte, 4); }
+      if (!p.lu && d < 1000 && d > 100) { p.lu = true; this.pubVu = true; }
     }
     if (this.pubs.length > 4) this.pubs = this.pubs.filter((p) => p.abs - this.monde > -F);
   }
@@ -793,7 +803,7 @@ class Maido implements Jeu {
   }
   /** Boucle bouclée : on ralentit, feu d'artifice, puis le bilan. */
   bouclee() {
-    const c = this.c; this.boucle = true; this.celebre = 4.6; this.bonus += 300; this.question = null; this.ents = []; this.bandeau = null; this.fileBande = [];
+    const c = this.c; this.boucle = true; this.celebre = 4.6; this.bonus += 300; this.question = null; this.ents = []; this.ponts = []; this.fileBande = [];
     c.kw.ev("objectif", undefined, undefined, { etat: "atteint" }); c.sons.piece(); c.fx.etoiles(this.L / 2, this.py - this.lw, 40);
     this.dire("Tour de l'île bouclé !", `Tu as fait le tour des ${N_ETAPES - 1} communes : de retour à ${ETAPES[0].nom}.`, 4.4);
     this.etoiles = 3; this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50; this.hud(true);
@@ -801,7 +811,7 @@ class Maido implements Jeu {
   fete(dt: number) {
     const c = this.c; this.t += dt; this.monde += 340 * dt; this.dist = this.monde / METRE; this.pal = palette(this.dist);
     this.pv += (this.voie - this.pv) * Math.min(1, dt * 10);
-    if (this.bandeau && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
+    this.pontsMaj(340 * dt);
     for (const o of this.deco) o.d -= 340 * dt;
     this.celebre -= dt; this.luciole -= dt;
     if (this.luciole <= 0) { this.luciole = 0.3; const x = this.L * (0.15 + c.rnd() * 0.7), y = this.hy * (0.2 + c.rnd() * 0.6); c.fx.etoiles(x, y, 18); c.kw.joue("lusiolPei", x, y, { intensite: 0.9 }); c.sons.piece(); }
@@ -834,10 +844,10 @@ class Maido implements Jeu {
     if (this.fiche) { this.fiche.t += dt; if (this.fiche.t > 11) this.fermerFiche(); return; }
     if (this.celebre > 0) { this.fete(dt); return; }
     this.t += dt; this.vit = Math.min(this.vitMax, this.vit + dt * this.accel);
-    this.frein += ((this.question && this.question.d < 2500 && !this.question.portique?.fait ? 0.3 : 1) - this.frein) * Math.min(1, dt * 2);
+    this.frein += ((this.question && this.question.d < 2500 && !this.question.portique?.fait ? 0.3 : this.ponts.some((p) => p.d < 1700 && p.d > 200) ? 0.62 : 1) - this.frein) * Math.min(1, dt * 2);
     const dv = this.vit * dt * this.frein; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
     this.pv += (this.voie - this.pv) * Math.min(1, dt * (this.glissant() ? 7 : 14)); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
-    if (this.bandeau && !this.questionVisible() && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
+    this.pontsMaj(dv);
     this.coolSaut = Math.max(0, this.coolSaut - dt);
     if (this.air > 0 && (this.air -= dt) <= 0) { this.air = 0; this.coolSaut = 0.1; c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.45 }); }
     // tour de l'île : la commune change, le décor et le ciel suivent
@@ -879,7 +889,7 @@ class Maido implements Jeu {
       if (e.type === "tectec" && !e.vu && e.d < 1100) { e.vu = true; c.kw.son("oiseau"); }
       if (e.envol) { e.envol += dt; continue; }
       if (e.pris) continue;
-      const obst = e.type === "roche" || e.type === "tectec" || e.type === "tronc" || e.type === "tangue";
+      const obst = e.type === "tectec" || e.type === "tronc" || e.type === "tangue";
       if (e.type === "portique") {
         if (e.portique && !e.portique.fait && e.d < 40) this.repond(e);
         if (e.d < -60) { e.passe = true; if (this.question === e) this.question = null; }
@@ -900,7 +910,6 @@ class Maido implements Jeu {
       }
       if (!e.passe && e.d < -60 && !e.pris) {
         e.passe = true;
-        if (e.type === "roche") this.rochers++;
         if (obst && !e.saute && e.gap !== undefined && e.gap < 0.28) this.frolement(e);
       }
     }
@@ -915,7 +924,7 @@ class Maido implements Jeu {
     }
     if (this.dist >= this.prochainMetre) { this.prochainMetre += 50; c.kw.ev("trouve", this.L / 2, this.hy + 56, { points: 5 }); if (Math.round(this.prochainMetre / 50) % 2 === 1) { c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.texte(`${Math.floor(this.dist)} m`, this.L / 2, this.hy + 56, "#EAF7FF", 20); } }
     const prochainEclair = ECLAIRS[this.phrase];
-    if (prochainEclair && this.dist >= prochainEclair.m && !this.bandeau) { this.dire("Lé vré !", prochainEclair.texte, 4.2); this.phrase++; }
+    if (prochainEclair && this.dist >= prochainEclair.m && !this.pontOccupe()) { this.dire("Lé vré !", prochainEclair.texte, 4.2); this.phrase++; }
     if (!this.defiAnnonce && (this.defiCheck -= dt) <= 0) {
       this.defiCheck = 0.5; const d = P.defiDuJour();
       if (!d.fait && this.mesure(d.cle) >= d.cible) { this.defiAnnonce = true; c.kw.ev("objectif", undefined, undefined, { etat: "atteint" }); c.fx.texte("Défi du jour réussi !", this.L / 2, this.hy + 96, "#BFF3A8", 20); }
@@ -1117,11 +1126,11 @@ class Maido implements Jeu {
     this.nbLetchis = borne(Math.round(n(s.nbLetchis, 0)), 0, 3); this.prochainLetchi = n(s.prochainLetchi, this.t + 20);
     this.etoiles = borne(Math.round(n(s.etoiles, 0)), 0, 3); this.prochainMetre = n(s.prochainMetre, 100); this.phrase = borne(Math.round(n(s.phrase, 0)), 0, ECLAIRS.length);
     this.defiAnnonce = !!s.defiAnnonce;
-    this.ents = Array.isArray(s.ents) ? s.ents.filter((e) => e && ["roche", "tectec", "fleur", "letchi", "tronc", "tangue", "plume"].includes(e.type)).map((e) => ({ type: e.type, voie: borne(Math.round(n(e.voie, 1)), 0, 2), larg: borne(Math.round(n((e as { larg?: number }).larg, 1)), 1, 3), d: n(e.d, D_SPAWN), ph: n(e.ph, 0), v: Math.floor(n(e.v, 0)) % 3 })) : [];
+    this.ents = Array.isArray(s.ents) ? s.ents.filter((e) => e && ["tectec", "fleur", "letchi", "tronc", "tangue", "plume"].includes(e.type)).map((e) => ({ type: e.type, voie: borne(Math.round(n(e.voie, 1)), 0, 2), larg: borne(Math.round(n((e as { larg?: number }).larg, 1)), 1, 3), d: n(e.d, D_SPAWN), ph: n(e.ph, 0), v: Math.floor(n(e.v, 0)) % 3 })) : [];
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
-    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.bats = []; this.lampes = []; this.prochaineLampe = this.monde + 300; this.prochainBat = this.monde + 1500; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
+    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.bats = []; this.lampes = []; this.prochaineLampe = this.monde + 300; this.prochainBat = this.monde + 1500; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.ponts = []; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     this.eclairs = this.t > 50 ? 1 : 0;
     const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
     this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
@@ -1181,7 +1190,9 @@ class Maido implements Jeu {
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
     this.nuitDessin(ctx);
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
-    this.parcoursDessin(ctx); this.bandeauDessin(ctx); this.questionDessin(ctx); this.fenetreFicheDessin(ctx);
+    this.parcoursDessin(ctx);
+    for (const p of this.ponts.slice().sort((a, b) => b.d - a.d)) this.panneauHaut(ctx, p.d, p.titre, p.texte);
+    this.fenetreFicheDessin(ctx);
   }
 
   ciel(ctx: CanvasRenderingContext2D, ton: number) {
@@ -1263,9 +1274,6 @@ class Maido implements Jeu {
       ctx.strokeStyle = "rgba(40,24,14,0.35)"; ctx.lineWidth = Math.max(1, h * 0.05); ctx.beginPath(); ctx.moveTo(x0 + w * 0.2, y0 + h * 0.5); ctx.lineTo(x0 + w * 0.8, y0 + h * 0.42); ctx.stroke();
       ctx.fillStyle = "#d5b088"; ctx.beginPath(); ctx.ellipse(x0 + h * 0.3, y0 + h / 2, h * 0.24, h * 0.42, 0, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.ellipse(x0 + w - h * 0.3, y0 + h / 2, h * 0.24, h * 0.42, 0, 0, 7); ctx.fill();
-    } else if (e.type === "roche") {
-      const sp = S.roches[e.v % 3], k = ((lw * 0.78) / sp.w) * s;
-      ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.9, sp.w * k, sp.h * k);
     } else if (e.type === "fleur") {
       const sp = S.fleur, k = ((lw * 0.62) / sp.w) * s * (1 + 0.05 * Math.sin(this.t * 4 + e.ph)), h = sp.h * k;
       ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - h * 0.85, sp.w * k, h);
@@ -1392,6 +1400,7 @@ class Maido implements Jeu {
   /** Portique du savoir : trois panneaux, un par voie, chacun porte une réponse. */
   portiqueDessin(ctx: CanvasRenderingContext2D, e: Ent) {
     const P2 = e.portique; if (!P2) return;
+    if (!P2.fait) this.panneauHaut(ctx, e.d, undefined, `${THEMES_SAVOIR[P2.q.theme].icone} ${P2.q.q}`, true);
     const s = this.echelle(e.d), y = this.ordonnee(s), lw = this.lw, cols = ["#1E8FA8", "#D9792B", "#7A56B8"];
     for (let v = 0; v < 3; v++) {
       const x = this.abscisse(v, e.d, s), w = lw * 0.92 * s, h = lw * 0.62 * s, top = y - lw * 1.75 * s, juste = P2.fait && v === P2.bon;
@@ -1403,20 +1412,6 @@ class Maido implements Jeu {
       const lignes = coupe(ctx, P2.rep[v], w * 0.86).slice(0, 3), lh = fs * 1.12; ctx.fillStyle = "#fff";
       lignes.forEach((l, i) => ctx.fillText(l, x, top + h / 2 + (i - (lignes.length - 1) / 2) * lh));
     }
-  }
-  /** Boîte de question en haut de l'écran pendant qu'on approche du portique. */
-  questionDessin(ctx: CanvasRenderingContext2D) {
-    const q = this.question; if (!q || !q.portique || !this.questionVisible()) return;
-    const { L, H } = this, P2 = q.portique, th = THEMES_SAVOIR[P2.q.theme];
-    const a = Math.min(1, (1800 - q.d) / 250); ctx.save(); ctx.globalAlpha = Math.max(0, a);
-    // petit écran en paysage : la question se pose à gauche du sentier pour ne pas cacher les panneaux ; sinon, en haut
-    const bord = L / 2 - this.lw * 1.6 - 12, lateral = L > H && H < 520 && bord >= 190;
-    const maxW = lateral ? Math.min(300, bord - 28) : Math.min(L - 56, 440), x = lateral ? 28 : (L - maxW) / 2, base = Math.max(140, this.hy + 6);
-    ctx.font = `800 15px ${POLICE}`; const lignes = coupe(ctx, `${th.icone} ${P2.q.q}`, maxW - 28), h = 14 + lignes.length * 20;
-    ctx.fillStyle = "rgba(20,34,46,0.86)"; arrondi(ctx, x, base, maxW, h, 14); ctx.fill(); ctx.strokeStyle = "rgba(120,220,255,0.9)"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-    lignes.forEach((l, i) => ctx.fillText(l, x + maxW / 2, base + 17 + i * 20));
-    ctx.restore();
   }
   beteDessin(ctx: CanvasRenderingContext2D, b: Bete) {
     if (b.d > D_SPAWN + 200) return;
@@ -1638,22 +1633,6 @@ class Maido implements Jeu {
     ctx.restore();
   }
 
-  bandeauDessin(ctx: CanvasRenderingContext2D) {
-    const b = this.bandeau; if (!b || this.questionVisible()) return;
-    const { L } = this, a = Math.min(1, b.vie * 2.5, (b.max - b.vie) * 4);
-    ctx.save(); ctx.globalAlpha = Math.max(0, a);
-    ctx.font = `800 15px ${POLICE}`;
-    const maxW = Math.min(L - 56, 420), lignes = coupe(ctx, b.texte, maxW - 32), h = (b.titre ? 22 : 0) + lignes.length * 20 + 18;
-    const w = Math.min(maxW, Math.max(...lignes.map((l) => ctx.measureText(l).width), b.titre ? 70 : 0) + 34), x = (L - w) / 2, y = Math.max(142, this.hy + 8);
-    ctx.fillStyle = "rgba(20,34,46,0.78)"; arrondi(ctx, x, y, w, h, 16); ctx.fill();
-    ctx.strokeStyle = b.titre ? "rgba(255,210,63,0.85)" : "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    let ty = y + 17;
-    if (b.titre) { ctx.fillStyle = "#FFD23F"; ctx.font = `800 15px ${POLICE}`; ctx.fillText(b.titre, L / 2, ty); ty += 22; }
-    ctx.fillStyle = "#fff"; ctx.font = `700 15px ${POLICE}`;
-    lignes.forEach((l, i) => ctx.fillText(l, L / 2, ty + i * 20));
-    ctx.restore();
-  }
 }
 
 const def: DefJeu = {
