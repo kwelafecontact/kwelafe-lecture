@@ -507,7 +507,7 @@ export const etoilesPour = (score: number, paliers: [number, number, number]) =>
 /** Jeux qui ont reçu leur fond aquarelle (fichier public/jeux/fonds/<id>.webp). */
 export const FONDS_AQUARELLE = new Set<string>([
   "marche-des-jus", "fusion-pei", "bazar-krush", "2048-pei", "memory-pei", "kel-fri-sa", "trie-le-bazar", "rekolt-la", "let-melanze", "marchand-du-bazar",
-  "kosa-in-shoz", "zarlor", "oussa-i-le", "memory-lontan", "ramasse-les-letchis", "cari-parfait", "gardiens-de-l-ile", "expressions-a-recoller", "case-bleue",
+  "kosa-in-shoz", "zarlor", "oussa-i-le", "memory-lontan", "ramasse-les-letchis", "cari-parfait", "gardiens-de-l-ile", "expressions-a-recoller", "case-bleue", "usine-de-canne",
 ]);
 /** Version des décors refaits : changer le chiffre force les appareils à retélécharger l'image (cache « d'abord »). */
 const VERSIONS_FOND: Record<string, number> = { "rekolt-la": 2, "fusion-pei": 2, "marche-des-jus": 2 };
