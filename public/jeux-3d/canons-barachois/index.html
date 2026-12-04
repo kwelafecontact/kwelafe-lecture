@@ -128,6 +128,10 @@
   .pierre { height:calc(var(--u)*1.1); background:linear-gradient(#e0cfa2,#b09a6c); border:2px solid #7a6440; border-radius:5px; touch-action:none; cursor:grab; user-select:none; }
   .pierre.choisie { box-shadow:0 0 0 3px var(--or), 0 0 14px 4px rgba(255,210,74,.8); }
   .pierre.glisse { position:fixed; z-index:40; pointer-events:none; opacity:.92; }
+  .rech.ruine { filter:grayscale(1); opacity:.45; }
+  .badge.ruine { width:auto; padding:0 10px; border-radius:14px; font:700 12px/22px "Baloo 2",sans-serif; color:#ffe9a0; transform:translateX(-50%); margin:-26px 0 0 0; white-space:nowrap; border-color:#ff7a3a; animation:pulse .9s ease-in-out infinite alternate; }
+  @keyframes pulse { from { box-shadow:0 0 6px rgba(255,122,58,.5); } to { box-shadow:0 0 18px 5px rgba(255,122,58,.95); } }
+  #recon canvas { width:min(86vw,50vh,430px); height:min(86vw,50vh,430px); margin:6px 0; border:3px solid var(--or); border-radius:14px; background:radial-gradient(#3b2d1f,#1c140d); touch-action:none; cursor:crosshair; }
 </style>
 </head>
 <body>
@@ -171,6 +175,7 @@
 </div>
 
 <div class="ecran panneau" id="quiz"><h2>Question éclair</h2><p id="quizQ"></p><div class="rep" id="quizR"></div><p id="quizX"></p><div class="modes"><button class="btn zone-interactive cache" id="quizOk">On repart !</button></div></div>
+<div class="ecran panneau" id="recon"><h2>Reconstruis le canon</h2><p id="reconT">Suis la forme avec ton doigt pour remonter l'affût.</p><canvas id="reconC"></canvas><p id="reconX"></p><div class="modes"><button class="btn btn2 zone-interactive" id="reconEff">Effacer</button><button class="btn btn2 zone-interactive" id="reconNon">Plus tard</button></div></div>
 <div class="ecran panneau" id="repar"><h2>Répare le rempart</h2><p id="reparT">Glisse chaque pierre dans la brèche de la même taille.</p><div class="mur" id="reparMur"></div><div class="plateau" id="reparPl"></div><p id="reparX"></p><div class="modes"><button class="btn zone-interactive cache" id="reparOk">Continuer</button></div></div>
 <div class="ecran panneau" id="renforts"><h2>Renforts du Barachois</h2><p id="renfortsTxt">Choisis une amélioration.</p><div class="cartes" id="cartesRenfort"></div></div>
 <div class="ecran panneau" id="pause"><h2>Pause</h2><p>La mer attend, les canons aussi.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Terminer</button></div></div>
@@ -234,6 +239,7 @@ const FAITS = [
   { id: 'mun_mit', t: 'La mitraille', x: "La mitraille est une charge de petites balles ou de morceaux de métal qui se dispersent à la sortie du canon. Elle est redoutable sur de courtes distances contre les équipages et les petits bateaux." },
   { id: 'paille', t: 'Le paille-en-queue', x: "Le paille-en-queue, ou phaéton, est un oiseau marin emblématique de La Réunion. On le reconnaît à ses deux très longues plumes de queue. Il niche dans les falaises et pêche en mer." },
   { id: 'gouvernail', t: 'Le gouvernail', x: "Le gouvernail est une grande pale placée à l'arrière du navire. Il sert à le diriger. S'il est cassé, le navire ne tient plus son cap." },
+  { id: 'affut', t: "L'affût du canon", x: "Un canon de rempart reposait sur un affût en bois, monté sur des roues ou sur un châssis. Un tir ennemi pouvait le briser : les artilleurs devaient alors le remonter pour remettre la pièce en service." },
   { id: 'soute', t: 'La sainte-barbe', x: "La sainte-barbe était la réserve de poudre du navire, à l'arrière et sous la ligne de flottaison. Un tir bien placé pouvait la faire exploser." },
   { id: 'mats', t: 'Les mâts', x: "Les mâts portent les voiles qui font avancer un navire. Quand ils tombent, il perd sa vitesse et devient une proie facile." },
 ];
@@ -578,7 +584,7 @@ function batirNavire(sp) {
 }
 
 // ================================================================ fort : remparts, canons, mât de pavillon
-let fort = null; const canons = []; const ptsRech = [];
+let fort = null; const canons = []; const ptsRech = []; const ruinesSet = new Set();
 function construireFort() {
   if (fort) { scene.remove(fort); fort.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   fort = new THREE.Group(); scene.add(fort);
@@ -594,7 +600,7 @@ function construireFort() {
   const ombreMur = new THREE.Mesh(new THREE.PlaneGeometry(W + 90, wallH * 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.05, 0.03, 0.0, 0.5 * (1.0 - v.y)); }' })); ombreMur.position.set(W / 2, wallH * 0.25, 36); wall.add(ombreMur);
   const lisere = new THREE.Mesh(new THREE.BoxGeometry(W + 90, wallH * 0.035, 86), new THREE.MeshStandardMaterial({ color: '#b8a578', roughness: 0.9 })); lisere.position.set(W / 2, wallH * 0.9, 0); wall.add(lisere);
   // canons : derrière le mur, la bouche dépasse par les créneaux
-  canons.length = 0;
+  canons.forEach(q => { if (q.userData.badge) q.userData.badge.remove(); }); canons.length = 0;
   const bw = Math.min(H * 0.26, W * 0.45), noir = new THREE.MeshStandardMaterial({ color: '#1d1e22', roughness: 0.5, metalness: 0.7 }), bois = new THREE.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.85 });
   for (let i = 0; i < nC; i++) {
     const cg = new THREE.Group(), pivot = new THREE.Group(); cg.add(pivot);
@@ -608,6 +614,9 @@ function construireFort() {
     for (const s of [-1, 1]) { const rr = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.17, bw * 0.17, bw * 0.06, 14), bois); rr.rotation.z = Math.PI / 2; rr.position.set(s * bw * 0.3, -bw * 0.1, -bw * 0.02); cg.add(rr); }
     if (ASSETS.canon) { tube.visible = false; bouton.visible = false; const th = bw * 1.15, tw = th * ASSETS.canon.image.width / ASSETS.canon.image.height; const spr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: ASSETS.canon, transparent: true, alphaTest: 0.04 })); spr.position.set(0, th / 2 - bw * 0.1, 3); cg.add(spr); cg.userData.spr = spr; cg.userData.sprH = th; }
     Object.assign(cg.userData, { pivot, bw, cx: xs[i], recul: 0, yaw: 0, pit: 0.05, rech: 0, prete: true });
+    { const rb = new THREE.Group(), pierre = new THREE.MeshStandardMaterial({ color: '#8a7a5c', roughness: 0.95 }), brulé = new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.9 });
+      for (let k = 0; k < 9; k++) { const sz = bw * (0.06 + 0.07 * ((k * 37) % 5) / 4), m = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.4, sz, sz), k % 3 ? pierre : brulé); m.position.set((k - 4) * bw * 0.075, sz * 0.5 + (k % 2) * sz * 0.4, (k % 3 - 1) * bw * 0.05); m.rotation.set(0.3 * k, 0.7 * k, 0.2 * k); rb.add(m); }
+      rb.position.set(xs[i], wallH * 1.12, -34); rb.visible = false; wall.add(rb); cg.userData.ruine = rb; if (ruinesSet.has(i)) { cg.visible = false; cg.userData.detruit = true; rb.visible = true; cg.userData.prete = false; } }
     canons.push(cg);
   }
   // pile de boulets et mât de pavillon à droite
@@ -792,6 +801,60 @@ function majOiseau(dt) {
   const x = o.dir > 0 ? -0.15 * W + o.vit * o.t : 1.15 * W - o.vit * o.t, y = o.y0 + Math.sin(o.t * 1.7) * H * 0.014, glisse = Math.sin(o.t * 0.5) > 0.7; o.spr.material.map = o.tex[glisse ? 1 : (Math.floor(o.t * 4.5) % 2)];
   const sc = H * 0.2 * pxW(Z_CIEL + 2.5); o.spr.position.copy(toW(x, y, Z_CIEL + 2.5)); o.spr.scale.set(sc * o.dir, sc * 0.5, 1); o.spr.material.opacity = 1 - nuit; o.spr.visible = true;
 }
+// ---------------------------------------------------------------- canon détruit et reconstruction par le dessin
+function detruireCanon(c) {
+  const u = c.userData, i = canons.indexOf(c); if (u.detruit || i < 0) return;
+  if (u.verrou && u.verrou.type !== 'boulet') decMun(u.verrou.type, 1); u.verrou = null; u.mT = null; u.auto = false; u.detruit = true; u.prete = false; u.rech = 0; c.rotation.z = 0; c.visible = false; if (u.ruine) u.ruine.visible = true; ruinesSet.add(i); majMun();
+  const cb = culasse(c); explosion(cb.x, cb.y, 1.9); eclat(cb.x, cb.y, 30, [0.55, 0.45, 0.32], 2); fumee(cb.x, cb.y, 16, 0.8, 2.2); flamme(cb.x, cb.y, 10, 1.4);
+  popup('Canon détruit !', cb.x, cb.y - 70, '#ff8a6a', 2000); bandeau('Touche la ruine pour reconstruire le canon', 3); sfx('explosion', 0.9, 0.85, 4); secousse = Math.max(secousse, 1.8); vibrer([60, 40, 90]);
+  if (!u.badge) { const e = document.createElement('div'); e.className = 'badge ruine'; e.textContent = '🔧 Reconstruire'; document.body.appendChild(e); u.badge = e; } u.badge.style.display = 'block'; debloquerFait('affut', false);
+}
+function majRuines() { canons.forEach(c => { const u = c.userData; if (u.badge) { const on = u.detruit && etat === 'jeu'; u.badge.style.display = on ? 'block' : 'none'; if (on) { const cb = culasse(c); u.badge.style.left = cb.x + 'px'; u.badge.style.top = (cb.y - 20) + 'px'; } } }); }
+function viderRuines() { ruinesSet.clear(); canons.forEach(c => { const u = c.userData; u.detruit = false; c.visible = true; if (u.ruine) u.ruine.visible = false; if (u.badge) u.badge.style.display = 'none'; }); }
+const FORMES = (() => {
+  const cercle = (cx, cy, r, a0 = 0, a1 = Math.PI * 2, n = 40) => Array.from({ length: n + 1 }, (_, k) => { const a = a0 + (a1 - a0) * k / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+  const etoile = Array.from({ length: 6 }, (_, k) => { const a = (-90 + 144 * k) * Math.PI / 180; return [Math.cos(a) * 0.9, Math.sin(a) * 0.9]; });
+  const rose = Array.from({ length: 17 }, (_, k) => { const a = (-90 + 22.5 * k) * Math.PI / 180, r = k % 2 ? 0.4 : 0.93; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const spirale = Array.from({ length: 90 }, (_, k) => { const a = k / 89 * 5 * Math.PI, r = 0.1 + 0.82 * k / 89; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  return [
+    { nom: 'une étoile', niv: 0, traits: [etoile] },
+    { nom: 'une ancre', niv: 0, traits: [cercle(0, -0.74, 0.14), [[0, -0.6], [0, 0.78]], [[-0.4, -0.38], [0.4, -0.38]], cercle(0, 0.2, 0.58, 0.04 * Math.PI, 0.96 * Math.PI)] },
+    { nom: 'un canon', niv: 4, traits: [[[-0.95, 0.0], [-0.85, -0.22], [0.6, -0.5], [0.88, -0.44], [0.88, -0.16], [0.6, -0.1], [-0.85, 0.2], [-0.95, 0.0]], cercle(-0.05, 0.52, 0.4), [[-0.05, 0.12], [-0.05, 0.92]], [[-0.45, 0.52], [0.35, 0.52]], [[-0.5, 0.16], [0.4, -0.05]]] },
+    { nom: 'une rose des vents', niv: 4, traits: [rose] },
+    { nom: 'une spirale', niv: 6, traits: [spirale] },
+  ];
+})();
+function echantillonner(traits, pas = 0.045) { const o = []; for (const t of traits) for (let i = 0; i < t.length - 1; i++) { const [x0, y0] = t[i], [x1, y1] = t[i + 1], d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(d / pas)); for (let k = 0; k < n; k++) o.push([lerp(x0, x1, k / n), lerp(y0, y1, k / n)]); } return o; }
+function ouvrirRecon(c) {
+  const u = c.userData; if (!u.detruit) return; etat = 'renforts'; visant = false;
+  const cv = $('reconC'), ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1); $('recon').classList.add('on');
+  const S = Math.round(cv.getBoundingClientRect().width || 300); cv.width = cv.height = Math.round(S * dpr);
+  const pool = FORMES.filter(f => f.niv <= niveau || niveau <= 1 && f.niv === 0), forme = pick(pool), pts = echantillonner(forme.traits);
+  const tol = 0.11 * (modeFacile() ? 1.5 : 1), couvert = pts.map(() => false); let traits = [], cur = null, fini = false;
+  $('reconT').textContent = `Suis ${forme.nom} avec ton doigt pour remonter l'affût.`; $('reconX').textContent = 'Couvert : 0 %';
+  const px = p => [(p[0] + 1) / 2 * cv.width, (p[1] + 1) / 2 * cv.height];
+  function dessiner() {
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.setLineDash([cv.width * 0.025, cv.width * 0.02]); ctx.strokeStyle = 'rgba(255,214,102,.75)'; ctx.lineWidth = cv.width * 0.016; for (const t of forme.traits) { ctx.beginPath(); t.forEach((p, i) => { const [x, y] = px(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); } ctx.setLineDash([]);
+    pts.forEach((p, i) => { const [x, y] = px(p); ctx.fillStyle = couvert[i] ? '#7fe36a' : 'rgba(255,214,102,.5)'; ctx.beginPath(); ctx.arc(x, y, cv.width * (couvert[i] ? 0.011 : 0.006), 0, 7); ctx.fill(); });
+    ctx.strokeStyle = '#fff'; ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = cv.width * 0.02; ctx.lineWidth = cv.width * 0.022; for (const t of traits) { ctx.beginPath(); t.forEach((p, i) => { const [x, y] = px(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); } ctx.shadowBlur = 0;
+  }
+  const norm = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; };
+  const stats = () => { const cov = couvert.filter(Boolean).length / pts.length; let n = 0, bon = 0; for (const t of traits) for (const p of t) { n++; let m = 9; for (const q of pts) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < m) m = d; } if (m < tol * 1.5) bon++; } return { cov, prec: n ? bon / n : 1 }; };
+  const marquer = p => { for (let i = 0; i < pts.length; i++) if (!couvert[i] && Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]) < tol) couvert[i] = true; };
+  const maj = () => { dessiner(); $('reconX').textContent = 'Couvert : ' + Math.round(stats().cov * 100) + ' %'; };
+  cv.onpointerdown = e => { if (fini) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} cur = [norm(e)]; traits.push(cur); marquer(cur[0]); maj(); };
+  cv.onpointermove = e => { if (!cur || fini) return; e.preventDefault(); const p = norm(e), l = cur[cur.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 0.015) return; cur.push(p); marquer(p); if (Math.random() < 0.25) sfx('tink', 0.12, 1 + stats().cov * 0.6); maj(); };
+  const fin = e => { if (!cur || fini) return; cur = null; const { cov, prec } = stats(); maj();
+    if (cov >= 0.86 && prec >= 0.62) { fini = true; const q = Math.round((cov + prec) / 2 * 100); $('reconX').textContent = `Canon reconstruit ! Précision ${q} %`; sfx('niveau', 0.7, 1.2); vibrer([30, 40, 60]);
+      setTimeout(() => { $('recon').classList.remove('on'); etat = 'jeu'; u.detruit = false; ruinesSet.delete(canons.indexOf(c)); c.visible = true; if (u.ruine) u.ruine.visible = false; if (u.badge) u.badge.style.display = 'none'; u.prete = false; u.rech = 0.3;
+        const cb = culasse(c); eclat(cb.x, cb.y, 24, [0.7, 0.6, 0.4], 1.6); fumee(cb.x, cb.y, 10, 0.4, 1.6); popup(q >= 90 ? 'Reconstruit à la perfection ! +6 % remparts' : 'Canon reconstruit !', cb.x, cb.y - 70, '#9ee86a', 1900); if (q >= 90) { remp = Math.min(100, remp + 6); majRemp(); } sfx('bonne', 0.7, 1.1); debloquerFait('affut', true); }, 700); }
+    else { $('reconX').textContent = cov < 0.86 ? 'Il manque encore des morceaux : continue le tracé.' : 'Trop de traits en dehors de la forme. Appuie sur Effacer.'; sfx('clic', 0.3, 0.8); } };
+  cv.onpointerup = fin; cv.onpointercancel = fin;
+  $('reconEff').onclick = () => { if (fini) return; traits = []; cur = null; couvert.fill(false); maj(); sfx('clic', 0.4, 0.9); };
+  $('reconNon').onclick = () => { if (fini) return; fini = true; $('recon').classList.remove('on'); etat = 'jeu'; sfx('clic', 0.4, 0.9); };
+  dessiner();
+}
 function majBoss() { if (!bossActif) return; $('bossBar').style.width = Math.max(0, bossActif.hp / bossActif.hpMax * 100) + '%'; }
 
 // ---------------------------------------------------------------- tir
@@ -805,7 +868,7 @@ function predire(s, extra = 0) { // où sera le navire quand le boulet arrive ?
 }
 const tmpV = new THREE.Vector3();
 function muzzle(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.5, 0); u.spr.localToWorld(tmpV); return toScreen(tmpV); } tmpV.set(0, 0, -u.bw * 0.9); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
-function choisirCanon(x) { let best = null, bd = 1e9; for (const c of canons) { if (!c.userData.prete || c.userData.verrou || c.userData.mT != null) continue; const d = Math.abs(c.userData.cx - x); if (d < bd) { bd = d; best = c; } } return best; }
+function choisirCanon(x) { let best = null, bd = 1e9; for (const c of canons) { if (c.userData.detruit || !c.userData.prete || c.userData.verrou || c.userData.mT != null) continue; const d = Math.abs(c.userData.cx - x); if (d < bd) { bd = d; best = c; } } return best; }
 let cible = null, vise = false;
 const FUSE = 0.8; let feuT = 0;
 const meteo = { vent: 0, pluie: 0, brume: 0, orage: 0, houle: 0, eclT: 5 }; let meteoBase = { vent: 0, pluie: 0, brume: 0, orage: 0, houle: 0 }, meteoNom = '';
@@ -940,11 +1003,11 @@ const geoCible = new THREE.RingGeometry(0.7, 1, 28);
 function lancerBoulet(s) {
   if (s.etat !== 'nav' || etat !== 'jeu') return;
   if (ennemis.length >= (niveau < 8 ? 2 : niveau < 20 ? 3 : 5)) { s.tirT = 1.2; return; }
-  const c = ecran(s.X, s.Z), cb = canons.length ? canons[Math.floor(Math.random() * canons.length)] : null, dest = { x: cb ? cb.userData.cx + rnd(-40, 40) : W / 2, y: geo.mur - H * 0.03 };
+  const c = ecran(s.X, s.Z), vivants = canons.filter(q => !q.userData.detruit), cb = vivants.length ? vivants[Math.floor(Math.random() * vivants.length)] : null, dest = { x: cb ? cb.userData.cx + rnd(-40, 40) : W / 2, y: geo.mur - H * 0.03 };
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ color: '#2a1a18', roughness: 0.4, metalness: 0.7, emissive: '#ff2a00', emissiveIntensity: 0.9 })); scene.add(mesh); mesh.renderOrder = 6;
   const cible = new THREE.Mesh(geoCible, new THREE.MeshBasicMaterial({ color: 0xff3a24, transparent: true, opacity: 0.8, depthTest: false })); cible.renderOrder = 8; cible.position.copy(toW(dest.x, dest.y, 1.0)); scene.add(cible);
   const T = clamp(3.1 - niveau * 0.035 - 0.3 * clamp(levelT / (file.dur || 20), 0, 1), 1.8, 3.1) * (modeFacile() ? 1.25 : 1);
-  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T, mesh, cible, px: c.x, py: c.y, s0: Math.max(7, s.lenPx * 0.06), s1: Math.min(34, H * 0.04), arc: H * 0.14, deg: s.boss ? 5 : 2 });
+  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T, mesh, cible, px: c.x, py: c.y, s0: Math.max(7, s.lenPx * 0.06), s1: Math.min(34, H * 0.04), arc: H * 0.14, deg: s.boss ? 5 : 2, canon: cb, boss: !!s.boss });
   flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.8, loin); sfx('arrivee', 0.55, rnd(0.95, 1.05), Math.min(2, T + 0.2));
   if (!indiceDit) { indiceDit = true; bandeau("Touche le boulet ennemi pour l'exploser en vol !", 2.6); }
 }
@@ -976,14 +1039,14 @@ function intercepter(px, py) {
   serieI++; const pts = Math.round(40 * Math.min(8, serieI) * (1 + niveau * 0.02)); score += pts; majScore();
   exploserBoulet(b.px, b.py, 1 + Math.min(0.5, serieI * 0.06));
   popup(serieI > 1 ? `Intercepté ! x${serieI}  +${pts}` : `Intercepté ! +${pts}`, b.px, b.py - 50, '#ffe08a', 1200);
-  if (serieI % 3 === 0) { canons.forEach(c => { c.userData.rech = 1; c.userData.prete = true; }); bandeau('Rechargement éclair !', 1.3); sfx('bonus', 0.6, 1.3); }
+  if (serieI % 3 === 0) { canons.forEach(c => { if (c.userData.detruit) return; c.userData.rech = 1; c.userData.prete = true; }); bandeau('Rechargement éclair !', 1.3); sfx('bonus', 0.6, 1.3); }
   if (serieI % 5 === 0) salveDuFort();
   return true;
 }
 function salveDuFort() {
   const cibles = navires.filter(s => s.etat === 'nav' && !s.ami && !s.demo).sort((a, b) => a.Z - b.Z).slice(0, canons.length * 2); if (!cibles.length) return;
   bandeau('SALVE DU FORT !', 1.8); sfx('alerte', 0.5, 1.2, 1.5); let k = 0;
-  cibles.forEach((sh, j) => { const c = canons[j % canons.length], u = c.userData; if (u.mT != null || u.verrou) return; const pr = predire(sh, 0.3), q = visee(pr.x, pr.y); u.verrou = { x: clamp(q.x - ventDrift(), 0, W), y: q.y, type: 'boulet' }; u.auto = true; u.mT = fuseDur() - 0.3 - k * 0.2; k++; });
+  cibles.forEach((sh, j) => { const c = canons[j % canons.length], u = c.userData; if (u.detruit || u.mT != null || u.verrou) return; const pr = predire(sh, 0.3), q = visee(pr.x, pr.y); u.verrou = { x: clamp(q.x - ventDrift(), 0, W), y: q.y, type: 'boulet' }; u.auto = true; u.mT = fuseDur() - 0.3 - k * 0.2; k++; });
 }
 
 // ================================================================ boucle de mise à jour
@@ -1039,7 +1102,7 @@ function majBoulets(dt) {
   for (let i = ennemis.length - 1; i >= 0; i--) {
     const b = ennemis[i]; b.t += dt; const u = Math.min(1, b.t / b.T), x = lerp(b.x0, b.x1, u), y = lerp(b.y0, b.y1, u) - b.arc * 4 * u * (1 - u), sz = lerp(b.s0, b.s1, u), w = toW(x, y, 1.1);
     b.px = x; b.py = y; b.mesh.position.copy(w); b.mesh.scale.setScalar(sz * pxW(1.1)); if (b.cible) { const pr = rayEn(b, u); b.cible.scale.set(pr, pr * 0.55, 1); b.cible.material.opacity = 0.45 + 0.4 * Math.sin(b.t * 14); } part(PA, { x, y, vx: rnd(-12, 12), vy: rnd(-12, 12), fr: 0.5, vie: 0.3, s0: sz * 1.5, s1: 2, r: 1, g: 0.35, b: 0.08, a: 0.8, z: 1.05 }); if (Math.random() < 0.6) part(PN, { x, y, fr: 0.5, vie: 0.5, s0: sz * 0.6, s1: sz * 1.3, r: 0.3, g: 0.3, b: 0.3, a: 0.3, z: 1.0 });
-    if (u >= 1) { ennemis.splice(i, 1); retirerCible(b); serieI = 0; scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); remp = Math.max(0, remp - b.deg * (modeFacile() ? 0.5 : 1) * Math.pow(0.8, ameliorations.mur || 0)); deltaRemp += b.deg; majRemp(); explosion(b.x1, b.y1, 0.8); eclat(b.x1, b.y1, 14, [0.8, 0.72, 0.55], 1.3); fumee(b.x1, b.y1, 8, 0.7, 1.5); sfx('impact', 0.8, 0.8); secousse = Math.max(secousse, 1.2); vibrer(50); serie = Math.max(0, serie - 1); }
+    if (u >= 1) { ennemis.splice(i, 1); retirerCible(b); serieI = 0; scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); remp = Math.max(0, remp - b.deg * (modeFacile() ? 0.5 : 1) * Math.pow(0.8, ameliorations.mur || 0)); deltaRemp += b.deg; majRemp(); explosion(b.x1, b.y1, 0.8); eclat(b.x1, b.y1, 14, [0.8, 0.72, 0.55], 1.3); fumee(b.x1, b.y1, 8, 0.7, 1.5); sfx('impact', 0.8, 0.8); secousse = Math.max(secousse, 1.2); vibrer(50); serie = Math.max(0, serie - 1); if (b.canon && !b.canon.userData.detruit && etat === 'jeu') { const pd = (modeFacile() ? 0.1 : clamp(0.2 + niveau * 0.012, 0.2, 0.5)) * (b.boss ? 1.4 : 1) * Math.pow(0.88, ameliorations.mur || 0); if (Math.random() < pd) detruireCanon(b.canon); } }
   }
 }
 const rayEn = (b, u) => { const k = (modeFacile() ? 1.4 : 1) * Math.max(48, H * 0.08) * 0.4 * (1.5 - u * 0.5); return k * pxW(1.0) * 1.0; };
@@ -1072,7 +1135,7 @@ let aimX = 0, aimY = 0, visant = false;
 const cadence = () => 2.3 * Math.pow(0.86, ameliorations.poudre) * (modeFacile() ? 0.85 : 1);
 function majCanons(dt) {
   const canAim = visant && etat === 'jeu' ? choisirCanon(aimX) : null;
-  canons.forEach((c, i) => { const u = c.userData;
+  canons.forEach((c, i) => { const u = c.userData; { const el0 = ptsRech[i]; if (el0) el0.classList.toggle('ruine', !!u.detruit); } if (u.detruit) { u.verrou = null; u.mT = null; return; }
     u.chaleur = Math.max(0, (u.chaleur || 0) - dt * (0.12 + 0.1 * meteo.pluie)); if (u.surch > 0) { u.surch -= dt; if (u.surch <= 0) { u.surch = 0; u.chaleur = 0.4; } }
     if (u.chaleur > 0.6 && Math.random() < dt * 12 * (u.chaleur - 0.5)) { const mz = muzzle(c); part(PN, { x: mz.x + rnd(-4, 4), y: mz.y, vx: rnd(-8, 8), vy: -rnd(30, 70), fr: 0.5, vie: 1, s0: 7, s1: 24, r: 0.95, g: 0.95, b: 0.95, a: 0.4, z: 1.1 }); }
     if (!u.prete) { u.rech += dt / (cadence() * (1 - 0.08 * grade(i))); if (u.rech >= 1) { u.rech = 1; if (!(u.surch > 0)) { u.prete = true; if (etat === 'jeu') sfx('clic', 0.3, 1.5); } } }
@@ -1156,7 +1219,7 @@ function majEtapes() {
   const n = canons.filter(c => c.userData.verrou && c.userData.mT == null).length; if (n !== nbVerrous) { nbVerrous = n; $('nFeu').textContent = n; $('mFeu').classList.toggle('dispo', n > 0); }
 }
 function demarrer(m, debut, d = null) {
-  audio(); mode = m; defi = d; heureBonus = 0; quizVus = []; try { lt.mode(m === 'trankil' ? 'trankil' : 'probleme'); } catch (e) {}
+  audio(); viderRuines(); mode = m; defi = d; heureBonus = 0; quizVus = []; try { lt.mode(m === 'trankil' ? 'trankil' : 'probleme'); } catch (e) {}
   etat = 'jeu'; score = 0; remp = 100; serie = 0; maxSerie = 0; coulesPartie = 0; tirs = 0; touches = 0; precieuxPartie = 0; multiMax = 0; munRame = 0; munRouge = 0; munMit = 0; munArme = null; equip.fill(0); ameliorations = { poudre: 0, fonte: 0, longue: 0, mur: 0, forge: 0 }; lunetteActive = false; canonsActifs = 2; posCanons = (save.pos && save.pos.length === 2) ? save.pos.slice() : []; dernierPrecieux = 0; deltaRemp = 0;
   nettoyer(); lt.cacherGains(); document.body.classList.add('enjeu'); for (const id of ['menu', 'fin']) $(id).classList.add('cache'); $('hudG').classList.add('on'); $('hudD').classList.add('on'); $('btnPause').classList.add('on'); construireFort(); placerRecharges(); majMun();
   if (debut > 1) { remp = 100; canonsActifs = clamp(2 + Math.floor(debut / 10), 2, 4); ameliorations.poudre = Math.floor(debut / 12); posCanons = []; construireFort(); placerRecharges(); }
@@ -1181,7 +1244,7 @@ const canvas = $('gl');
 function lire(e) { const r = canvas.getBoundingClientRect(); aimX = clamp(e.clientX - r.left, 0, W); aimY = clamp(e.clientY - r.top, geo.hy + 4, geo.mur - 10); }
 canvas.addEventListener('pointerdown', e => { audio();
   if (etat === 'placement') { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let bi = -1, bd = Math.max(70, W * 0.09); canons.forEach((c, i) => { const d = Math.abs(c.userData.cx - x); if (d < bd && y > geo.mur - H * 0.3) { bd = d; bi = i; } }); if (bi >= 0) { glisse = bi; sfx('roues', 0.6, 1, 1.2); try { canvas.setPointerCapture(e.pointerId); } catch (er) {} } return; }
-  if (etat !== 'jeu') return; { const r = canvas.getBoundingClientRect(); if (intercepter(e.clientX - r.left, e.clientY - r.top)) return; } lire(e);
+  if (etat !== 'jeu') return; { const r = canvas.getBoundingClientRect(); if (intercepter(e.clientX - r.left, e.clientY - r.top)) return; const rx = e.clientX - r.left, ry = e.clientY - r.top; for (const c of canons) if (c.userData.detruit && Math.abs(rx - c.userData.cx) < Math.max(70, W * 0.08) && ry > geo.mur - H * 0.35) { sfx('clic', 0.5, 1.1); ouvrirRecon(c); return; } } lire(e);
   for (const c of canons) { const v = c.userData.verrou; if (v && c.userData.mT == null && Math.hypot(aimX - v.x, aimY - v.y) < 40) { annulerVerrou(c); return; } }
   visant = true; try { canvas.setPointerCapture(e.pointerId); } catch (er) {} });
 canvas.addEventListener('pointermove', e => { if (glisse !== null) { const r = canvas.getBoundingClientRect(), f = clamp((e.clientX - r.left) / W, 0.08, 0.92); if (posCanons.every((q, j) => j === glisse || Math.abs(q - f) >= 0.13)) { posCanons[glisse] = f; const c = canons[glisse]; if (c) { c.userData.cx = f * W; c.position.x = f * W; } const el = ptsRech[glisse]; if (el) el.style.left = (f * W) + 'px'; } return; } if (visant) lire(e); });
@@ -1228,7 +1291,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); majOiseau(dt); } majSon(); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); majOiseau(dt); majRuines(); } majSon(); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
@@ -1236,7 +1299,7 @@ resize(); majMenu(); majScore(); majRemp(); majMun();
 setTimeout(() => { $('charge').classList.add('vide'); window.PRET = true; }, 600);
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
+if (TEST) window.jeu = { detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
 </body>
 </html>
