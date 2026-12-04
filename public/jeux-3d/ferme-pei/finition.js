@@ -123,6 +123,14 @@ new MutationObserver(() => {
       if (grille) {
         const b = document.createElement('button'); b.className = 'bouton'; b.id = 'btnLevre'; b.textContent = `Lé vré ! (${album.vus.length}/${FAITS.length})`;
         b.addEventListener('click', ouvrirAlbum); grille.appendChild(b);
+        const p = document.createElement('button'); p.className = 'bouton'; p.id = 'btnPartage'; p.textContent = 'Partager ma fèrm';
+        p.addEventListener('click', async () => {
+          const E = window.FermeAPI && window.FermeAPI.etat ? window.FermeAPI.etat() : null;
+          const niv = E && E.niveau ? ` (niveau ${E.niveau})` : '';
+          const texte = `Ma fèrm péi à La Réunion${niv} : viens jouer à Fèrm Péi sur ${SITE}`;
+          try { if (navigator.share) await navigator.share({ text: texte, url: SITE }); else { await navigator.clipboard.writeText(texte); window.FermeAPI.toast('Copié, tu peux le coller où tu veux !'); } } catch (e) { /* annulé : rien à faire */ }
+        });
+        grille.appendChild(p);
       }
       if (!panneau.querySelector('.kw-pied')) panneau.insertAdjacentHTML('beforeend', piedLien());
     }
