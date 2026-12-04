@@ -136,6 +136,26 @@ export class SonsJeu {
   combo(n: number) { const c = this.ok(); if (!c) return; const t = c.currentTime; const b = 520 * Math.pow(1.06, Math.min(n, 10)); [1, 1.25, 1.5, 2].forEach((m, i) => this.ton(t + i * 0.05, 0.25, b * m, b * m, 0.09, "triangle")); }
   piece() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.08, 1320, 1320, 0.1, "square"); this.ton(t + 0.07, 0.25, 1760, 1760, 0.1, "square"); }
   swoosh() { const c = this.ok(); if (c) this.bruit(c.currentTime, 0.18, 1400, 0.8, 0.08); }
+  // --- Sons de jardin : courts, feutrés, jamais agressifs (aucune voix) ---
+  /** Une coupe : lame, croquant, chair qui cède, puis une note douce qui monte avec le rythme. */
+  coupe(h = 0, q = 1) {
+    const c = this.ok(); if (!c) return; const t = c.currentTime, f = 520 * Math.pow(1.05, Math.min(h, 12));
+    this.bruit(t, 0.07, 3400, 0.9, 0.05);
+    this.bruit(t + 0.05, 0.05, 5200, 2.6, 0.05);
+    this.bruit(t + 0.062, 0.08, 1900, 1.8, 0.05);
+    this.ton(t + 0.05, 0.12, 250, 140, 0.1);
+    this.ton(t + 0.09, 0.22, f, f, 0.06, "triangle");
+    if (q >= 2) this.ton(t + 0.15, 0.25, f * 1.5, f * 1.5, 0.05, "triangle");
+    if (q >= 3) this.ton(t + 0.21, 0.3, f * 2, f * 2, 0.05, "triangle");
+  }
+  /** Une touffe d'herbe qu'on arrache : un froissement tendre et une petite note. */
+  herbe(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; this.bruit(t, 0.1, 2600 + h * 90, 1.2, 0.045); this.bruit(t + 0.025, 0.07, 4300, 1.6, 0.03); this.ton(t, 0.07, 520 + h * 45, 380 + h * 35, 0.035, "triangle"); }
+  /** De la terre qu'on gratte : un frottement sourd et doux. */
+  terre() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.bruit(t, 0.07, 520, 0.8, 0.05); this.ton(t, 0.06, 210, 140, 0.04); }
+  /** Un coup de plantoir : un choc sourd, puis une note qui monte à chaque coup. */
+  creuse(n = 1) { const c = this.ok(); if (!c) return; const t = c.currentTime, f = 430 + n * 95; this.bruit(t, 0.1, 700, 1, 0.07); this.ton(t, 0.13, 200, 90, 0.16); this.ton(t + 0.07, 0.16, f, f, 0.05, "triangle"); }
+  /** Une réussite tout en douceur : trois petites notes qui montent. */
+  doux(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime, f = 560 * Math.pow(1.07, Math.min(h, 8)); this.ton(t, 0.3, f, f, 0.05, "triangle"); this.ton(t + 0.07, 0.3, f * 1.26, f * 1.26, 0.045, "triangle"); this.ton(t + 0.14, 0.35, f * 1.5, f * 1.5, 0.04, "triangle"); }
   plouf() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.12, 180, 70, 0.25); this.bruit(t, 0.12, 900, 1.2, 0.12); }
   fusion(n: number) { const c = this.ok(); if (!c) return; const t = c.currentTime; const f = 300 * Math.pow(1.12, n); this.ton(t, 0.18, f, f * 1.8, 0.14); this.bruit(t, 0.06, 3000, 1, 0.05); }
   mixeur() { const c = this.ok(); if (!c) return; const t = c.currentTime; for (let i = 0; i < 10; i++) this.bruit(t + i * 0.06, 0.08, 600 + i * 80, 2, 0.08); this.ton(t, 0.6, 90, 140, 0.12, "sawtooth"); }
