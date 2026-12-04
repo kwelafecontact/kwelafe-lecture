@@ -16,7 +16,7 @@ export default function RetourGlobal() {
   if (SANS.some((r) => r.test(chemin)) || doublon) return null;
   // Studio : depuis l'accueil, Retour mène à l'écran de bienvenue (se connecter, se déconnecter) ; sans historique, retour à l'accueil Studio.
   const retour = () => {
-    if (chemin === "/studio") return router.push("/bienvenue");
+    if (chemin === "/studio") return router.push("/bienvenue?portail=1");
     if (window.history.length > 1) router.back();
     else router.push(chemin.startsWith("/studio") ? "/studio" : "/");
   };
