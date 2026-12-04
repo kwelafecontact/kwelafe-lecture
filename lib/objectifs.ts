@@ -66,6 +66,15 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
       { champ: "coupes", libelle: "Attrape des bichiques sans rater la remontée", base: [20, 45, 80] },
     ],
   },
+  "tresor-de-la-buse": {
+    trankil: [
+      { champ: "coupes", libelle: "Trouve des coffres et des trouvailles", base: [8, 20, 40] },
+    ],
+    probleme: [
+      { champ: "score", libelle: "Déterre le butin (points)", base: [600, 1500, 3000] },
+      { champ: "coupes", libelle: "Trouvailles sans te faire voler", base: [10, 25, 45] },
+    ],
+  },
   "canons-barachois": {
     trankil: [
       { champ: "coupes", libelle: "Coule des navires envahisseurs", base: [8, 20, 40] },
@@ -262,7 +271,7 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "ferme-pei": "Fèrm Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz", "tap-tap-moustik-v2": "Tap Tap Moustik", "marche-des-jus-v2": "Le marché des jus", "bouclier-volcan-v2": "Bouclier volcan", "kass-koko-v2": "Kass Koko", "pete-petard-v3": "Nouvel an", "volcan-cycle3": "Le volcan cycle 3", "plas-pei": "Plas Péi", "match3-pei": "Match-3 Péi", "canons-barachois": "Canons du Barachois" };
+const NOMS_JEUX: Record<string, string> = { "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "ferme-pei": "Fèrm Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz", "tap-tap-moustik-v2": "Tap Tap Moustik", "marche-des-jus-v2": "Le marché des jus", "bouclier-volcan-v2": "Bouclier volcan", "kass-koko-v2": "Kass Koko", "pete-petard-v3": "Nouvel an", "volcan-cycle3": "Le volcan cycle 3", "plas-pei": "Plas Péi", "match3-pei": "Match-3 Péi", "canons-barachois": "Canons du Barachois", "tresor-de-la-buse": "Le trésor de la Buse" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,
