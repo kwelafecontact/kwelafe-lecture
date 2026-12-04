@@ -21,7 +21,11 @@ const CULTURES: Culture[] = [
   { id: "songe", nom: "songe", e: "🌱", duree: 28, soif: 1.4, niveau: 32 },
   { id: "fraise", nom: "fraise", e: "🍓", duree: 18, soif: 1.2, niveau: 40 },
 ];
+for (const c of CULTURES) c.duree = Math.round(c.duree * 0.75);   // un agriculteur pressé : le jeu doit rester vif
 const NIVEAU_PAILLAGE = 6;
+/** Couleur du jus et des éclats à la coupe, par culture. */
+const JUS = ["#ff8a2a", "#e63a2e", "#4cae3d", "#9bd36b", "#d62a1e", "#8bd35a", "#b57ad8", "#ffcf3d", "#8c6a3d", "#ff4f6b"];
+const DELAI_AIDE = 0.9;   // iakwfx : le joueur ne reste jamais plus de 1,5 s sans savoir quoi faire
 
 const FAITS = [
   { titre: "La carotte", texte: "La carotte aime une terre meuble et sans cailloux : c'est pour cela qu'on gratte bien le sol avant de semer." },
@@ -37,6 +41,8 @@ const FAITS = [
   { titre: "Désherber après la pluie", texte: "Il est plus facile de désherber sur un sol humide : les racines sortent entières. On arrache les herbes avant qu'elles montent en graines." },
   { titre: "Le paillage", texte: "Le paillage est une couche de paille ou de feuilles posée sur la terre. Il garde l'humidité et limite les mauvaises herbes." },
   { titre: "Pourquoi gratter la terre ?", texte: "Une terre meuble laisse passer l'eau et l'air, et les racines s'enfoncent mieux. On dit qu'on ameublit le sol." },
+  { titre: "Les plantes amies", texte: "Deux légumes différents côte à côte se protègent et se partagent la terre : on appelle cela le compagnonnage. Un jardin varié pousse souvent mieux qu'un rang de la même plante." },
+  { titre: "Les abeilles", texte: "Les abeilles butinent les fleurs et transportent le pollen d'une fleur à l'autre : c'est la pollinisation. Sans elles, beaucoup de légumes donneraient moins de fruits." },
   { titre: "Une commande, des légumes variés", texte: "Cultiver plusieurs légumes différents sur un jardin aide à garder une terre en bonne santé. Chaque plante a ses besoins." },
 ];
 const DEFIS = [
@@ -44,6 +50,7 @@ const DEFIS = [
   { txt: "Récolte 3 légumes superbes (soin parfait)", cle: "superbes", cible: 3 },
   { txt: "Arrache 15 mauvaises herbes", cle: "herbes", cible: 15 },
   { txt: "Arrose 14 fois", cle: "arrosages", cible: 14 },
+  { txt: "Enchaîne 10 gestes de suite", cle: "chaine", cible: 10 },
 ];
 const P = creerProgression("potager-pei", "Carnet du potager", DEFIS, FAITS, "🥕");
 
@@ -64,9 +71,9 @@ type IdOutil = (typeof OUTILS)[number]["id"];
 type Etat = "herbes" | "dure" | "meuble" | "trou" | "graine" | "pousse" | "mur";
 type Case = {
   e: Etat; herbe: number; gratte: number; crop: number; age: number; eau: number; germe: number;
-  herbette: number; paille: boolean; sec: number; envahie: number; pulse: number; sec_t: number;
+  herbette: number; paille: boolean; sec: number; envahie: number; pulse: number; sec_t: number; arro: number;
 };
-const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0 });
+const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0 });
 
 const MESSAGES: Record<Etat, string> = {
   herbes: "Il faut d'abord enlever les mauvaises herbes.",
@@ -101,9 +108,19 @@ function dessinLegume(ctx: CanvasRenderingContext2D, cu: Culture, x: number, y: 
     for (let i = -2; i <= 2; i++) { ctx.save(); ctx.rotate(i * 0.42); ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.11, s * 0.24, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
     ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(0, -s * 0.02, s * 0.07, 0, 7); ctx.fill();
   } else {
+    ctx.fillStyle = "#ffffff";   // l'opacité du remplissage s'applique aussi aux emojis couleur
     emoji(ctx, cu.e, 0, 0, s * 0.8);
   }
   ctx.restore();
+}
+
+/** Mélange deux couleurs hexadécimales (t de 0 à 1) : sert à faire descendre le soleil sans changer le dessin. */
+function melange(a: string, b: string, t: number) {
+  const f = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = f(a), y = f(b), u = Math.max(0, Math.min(1, t));
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * u)).join(",")})`;
+}
+function etincelle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -132,6 +149,18 @@ class Potager implements Jeu {
   precieux: { x: number; y: number; t: number } | null = null; precieuxPris = 0; precieuxVu = false;
   hudT = 0; rnd: () => number;
   ripples: { x: number; y: number; t: number; c: string }[] = [];
+  // iakwfx : rythme des gestes, abeille qui aide, plantes amies ; KwFX : lumière du soir, envol des récoltes
+  chaine = 0; chaineT = 0; chaineMax = 0;
+  envols: { x: number; y: number; crop: number; t: number }[] = [];
+  slots: Record<number, { x: number; y: number }> = {};
+  ticketPulse = 0;
+  abeille: { x: number; y: number; dir: number; t: number; y0: number } | null = null; prochaineAbeille = 14; abeillePrise = 0;
+  nuit = 0; nuitCible = 0; nuitEnvoyee = 0; amis: number[] = []; amiDit = false;
+  lampes: Record<number, { eteindre: (ms?: number) => void } | null> = {};
+  stock: { crop: number; t: number }[] = []; ventes: { crop: number; age: number }[] = []; venteT = 0; venteBonus = { n: 0, somme: 0 };
+  inactif = 0; ticketBox: Zone = { x: 0, y: 0, w: 0, h: 0 };
+  coupes: { x: number; y: number; t: number; ang: number; col: string; q: number; crop: number }[] = [];
+  ventT = 4; oiseau: { x: number; y: number; t: number } | null = null; prochainOiseau = 12;
 
   constructor(private c: Contexte, niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
@@ -144,6 +173,8 @@ class Potager implements Jeu {
     this.dire(niveau <= 2 ? "Choisis un outil, puis touche ou glisse sur les cases." : "Prépare tes parcelles et sers la commande du marché.", 6);
     this.hud();
     this.meteo(null);
+    this.nuitCible = !this.pb && niveau % 10 === 0 ? 0.35 : 0;
+    if (this.nuitCible > 0) { this.nuit = this.nuitCible; this.nuitEnvoyee = this.nuitCible; try { this.c.kw.lucioles(5); } catch { /* jamais bloquant */ } }
   }
 
   // ------------------------------------------------------------ préparation du niveau
@@ -228,7 +259,8 @@ class Potager implements Jeu {
   // ------------------------------------------------------------ gestes
   down(x: number, y: number) {
     if (this.fini) return;
-    this.c.sons.reveiller();
+    this.c.sons.reveiller(); this.inactif = 0;
+    if (this.stock.length && dedans({ x: this.ticketBox.x - 8, y: this.ticketBox.y - 8, w: this.ticketBox.w + 16, h: this.ticketBox.h + 16 }, x, y)) { this.vendre(); return; }
     for (let k = 0; k < this.boutons.length; k++) {
       if (dedans(this.boutons[k], x, y)) {
         this.outil = this.outils[k]; this.appui = 0.2; this.c.sons.clic(); this.c.kw.ev("clic", x, y);
@@ -239,6 +271,7 @@ class Potager implements Jeu {
       this.graineSel = p.i; this.outil = "semer"; this.c.sons.clic();
       this.dire(`Graine choisie : ${CULTURES[p.i].nom}`, 1.8); this.hud(); return;
     }
+    if (this.abeille && Math.hypot(this.abeille.x - x, this.abeille.y - y) < 38) { this.prendreAbeille(); return; }
     if (this.precieux && Math.hypot(this.precieux.x - x, this.precieux.y - y) < 40) { this.prendrePrecieux(); return; }
     const i = this.caseSous(x, y);
     this.glisse = true; this.derniere = -1; this.doigt = { x, y };
@@ -253,6 +286,26 @@ class Potager implements Jeu {
   }
   up() { this.glisse = false; this.derniere = -1; this.doigt = null; }
 
+  /** iakwfx : le rythme des gestes. Aucune punition quand la chaîne se rompt, elle repart simplement. */
+  geste(cx: number, cy: number) {
+    this.chaine = this.chaineT > 0 ? this.chaine + 1 : 1; this.chaineT = 2.4;
+    if (this.chaine > this.chaineMax) this.chaineMax = this.chaine;
+    if (this.chaine % 5 === 0) {
+      const bonus = Math.min(30, 10 * (this.chaine / 5)); this.score += bonus;
+      if (this.chaine <= 15 || this.chaine % 10 === 0) this.c.fx.texte(`Bon rythme ×${this.chaine}`, cx, cy - this.champ.s * 0.45, "#ffe066", 18);
+      this.c.kw.joue("etoiles", cx, cy, { intensite: 0.5 }); this.c.sons.pop(Math.min(this.chaine / 5, 6));
+      if (this.chaine === 10) this.c.kw.banniere("Main verte !", 0.5);
+    }
+  }
+  prendreAbeille() {
+    const b = this.abeille; if (!b) return; this.abeille = null; this.abeillePrise++; this.score += 30;
+    let aide = 0; for (const k of this.cases) if (k.e === "pousse") { k.age = Math.min(0.999, k.age + 0.09); aide++; }
+    this.c.kw.ev("pepite", b.x, b.y); this.c.sons.piece(); this.c.kw.joue("poussiereOr", b.x, b.y, { intensite: 0.6 });
+    this.c.fx.texte(aide ? "Pollinisation !" : "Bzzz, merci !", b.x, b.y - 30, "#ffe066", 20);
+    this.dire(aide ? "L'abeille a butiné : tes plantes poussent plus vite." : "L'abeille te dit merci.", 2.6);
+    if (this.abeillePrise === 1) this.hud();
+  }
+
   prendrePrecieux() {
     if (!this.precieux) return;
     const p = this.precieux; this.precieux = null; this.precieuxPris++; this.score += 150;
@@ -263,7 +316,7 @@ class Potager implements Jeu {
 
   agir(i: number, tape: boolean) {
     const k = this.cases[i], z = this.caseZone(i), cx = z.x + z.w / 2, cy = z.y + z.h / 2, o = this.outil;
-    const fait = () => { k.pulse = 0.35; this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" }); };
+    const fait = () => { k.pulse = 0.35; this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" }); this.geste(cx, cy); };
     const refus = (m: string) => { if (tape) { this.dire(m); this.c.sons.mauvais(); } };
     switch (o) {
       case "herbes": {
@@ -303,7 +356,7 @@ class Potager implements Jeu {
       }
       case "arroser": {
         if (k.e === "graine" || k.e === "pousse") {
-          k.eau = Math.min(1, k.eau + 0.75); this.arrosages++; this.c.sons.plouf(); this.c.fx.gerbe(cx, cy - z.h * 0.2, "#7ad0ff", 9, 160, 2, 500); fait();
+          k.eau = Math.min(1, k.eau + 0.75); k.arro = 0.7; this.arrosages++; this.c.sons.plouf(); this.c.fx.gerbe(cx, cy - z.h * 0.2, "#7ad0ff", 9, 160, 2, 500); fait();
         } else if (k.e === "mur") { /* rien à faire */ } else refus("Rien à arroser ici pour l'instant.");
         break;
       }
@@ -324,17 +377,70 @@ class Potager implements Jeu {
   recolter(i: number) {
     const k = this.cases[i], z = this.caseZone(i), cx = z.x + z.w / 2, cy = z.y + z.h / 2;
     const q = 1 + (k.sec > 2.5 ? 0 : 1) + (k.envahie > 3.5 ? 0 : 1);   // 1 correcte, 2 belle, 3 superbe
-    const pts = q * 40; this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
-    const o = this.commande.find((m) => m.crop === k.crop && m.fait < m.n);
-    if (o) o.fait++;
-    this.c.sons.bon(); this.c.kw.ev("bonne", cx, cy, { points: pts }); this.c.kw.joue("poussiereOr", cx, cy, { intensite: 0.3 + q * 0.2 });
+    const mult = 1 + Math.min(3, Math.floor(this.chaine / 5)) * 0.25, pts = Math.round(q * 40 * mult); this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
+    this.stock.push({ crop: k.crop, t: this.t }); this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 });
+    this.trancher(cx, cy, k.crop, q);
+    this.c.kw.ev("bonne", cx, cy, { points: pts });
     this.c.fx.texte(q === 3 ? "Superbe !" : q === 2 ? "Belle récolte" : "Récolté", cx, cy - z.h * 0.35, q === 3 ? "#ffe066" : "#d9ffb0", q === 3 ? 20 : 16);
     if (q === 3) this.c.kw.joue("etoiles", cx, cy, { intensite: 0.7 });
-    if (!o) this.c.fx.texte("Hors commande, mais ça rapporte", cx, cy + z.h * 0.35, "#ffffff", 12);
+    if (this.stock.length === 1) this.dire("Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
+    if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
     // la terre reste meuble : on peut refaire un trou
     k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.herbette = 0; k.pulse = 0.4;
     this.hud();
-    if (this.commande.every((m) => m.fait >= m.n)) this.terminer(true);
+  }
+
+  /** La coupe : un son qui monte avec le rythme, un coup de lame, du jus, des éclats, une petite secousse. */
+  trancher(cx: number, cy: number, crop: number, q: number) {
+    const col = JUS[crop] || "#ffe066", h = Math.min(12, this.chaine + q), sn = this.c.sons;
+    sn.swoosh(); setTimeout(() => sn.pop(h), 35); if (q >= 2) setTimeout(() => sn.combo(Math.min(10, this.chaine)), 90); if (q === 3) setTimeout(() => sn.bon(), 170);
+    this.coupes.push({ x: cx, y: cy, t: 0, ang: -0.6 + this.rnd() * 1.2, col, q, crop });
+    this.c.fx.gerbe(cx, cy, col, 10 + q * 5, 280, 0, 520); this.c.fx.gerbe(cx, cy, "#9be86a", 6, 200, 2, 420);
+    this.c.kw.joue("jus", cx, cy, { couleur: col, intensite: 0.45 + q * 0.15 }); this.c.kw.eclat(cx, cy, col, this.champ.s * 1.6, 420);
+    this.c.kw.joue("poussiereOr", cx, cy, { intensite: 0.3 + q * 0.2 });
+    this.c.fx.secouer(0.1 + q * 0.05); if (q === 3) this.c.fx.eclair("255,246,176", 0.25);
+  }
+
+  /** Vendre vite : les légumes du panier partent au marché un par un ; les plus frais rapportent jusqu'à +50 %. */
+  vendre() {
+    if (!this.stock.length) return;
+    const lot = this.stock.slice().sort((a, b) => a.t - b.t); this.stock = [];
+    for (const it of lot) this.ventes.push({ crop: it.crop, age: this.t - it.t });
+    this.venteT = 0; this.venteBonus = { n: 0, somme: 0 }; this.c.sons.clic(); this.hud();
+  }
+  traiterVentes(dt: number) {
+    if (!this.ventes.length) return;
+    this.venteT -= dt; if (this.venteT > 0) return;
+    this.venteT = 0.13;
+    const v = this.ventes.shift()!, fraicheur = 1.5 - 0.5 * Math.min(1, v.age / 8);
+    const o = this.commande.find((m) => m.crop === v.crop && m.fait < m.n);
+    const gain = Math.round((o ? 30 : 8) * fraicheur); this.score += gain; this.venteBonus.n++; this.venteBonus.somme += v.age;
+    const s = this.slots[v.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 }; this.ticketPulse = 0.45;
+    if (o) o.fait++;
+    this.c.sons.piece(); this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.35 }); this.c.fx.gerbe(s.x, s.y, "#ffd23f", 8, 240, 1, 380);
+    this.c.fx.texte(`+${gain}${fraicheur > 1.35 ? " frais" : ""}`, Math.max(40, Math.min(this.L - 40, s.x + (this.venteBonus.n % 2 ? -34 : 34))), this.ticket.y + this.ticket.h + 46 + (this.venteBonus.n % 3) * 4, fraicheur > 1.35 ? "#ffe066" : "#ffffff", 15);
+    this.hud();
+    if (!this.ventes.length) {
+      if (this.venteBonus.n >= 2 && this.venteBonus.somme / this.venteBonus.n < 3.5) { this.score += 20; this.c.fx.texte("Vendu tout frais ! +20", this.L / 2, this.ticket.y + 64, "#ffe066", 22); this.c.kw.joue("confettis", this.L / 2, this.ticket.y + 60, { intensite: 0.5 }); }
+      if (this.commande.every((m) => m.fait >= m.n)) this.terminer(true);
+    }
+  }
+
+  /** Ce que le joueur devrait faire maintenant : toujours une cible, pour qu'il ne reste jamais sans rien à faire. */
+  cibleAide(): { i?: number; outil?: IdOutil; vendre?: boolean } | null {
+    if (this.stock.length) return { vendre: true };
+    const choisir = (f: (k: Case) => boolean, outil: IdOutil, tri?: (k: Case) => number) => {
+      let m = -1, best = 1e9;
+      this.cases.forEach((k, i) => { if (f(k)) { const sc = tri ? tri(k) : i; if (sc < best) { best = sc; m = i; } } });
+      return m >= 0 ? { i: m, outil } : null;
+    };
+    return choisir((k) => k.e === "mur", "recolter")
+      || choisir((k) => (k.e === "graine" || k.e === "pousse") && k.eau < 0.35, "arroser", (k) => k.eau)
+      || choisir((k) => k.e === "herbes" || k.herbette > 0, "herbes")
+      || choisir((k) => k.e === "dure", "gratter")
+      || choisir((k) => k.e === "meuble", "trouer")
+      || choisir((k) => k.e === "trou", "semer")
+      || choisir((k) => k.e === "graine" || k.e === "pousse", "arroser", (k) => k.eau);
   }
 
   // ------------------------------------------------------------ boucle
@@ -342,6 +448,10 @@ class Potager implements Jeu {
     if (this.fini) return;
     this.t += dt; this.appui = Math.max(0, this.appui - dt); this.humide = Math.max(0, this.humide - dt);
     if (this.msgT > 0) this.msgT -= dt;
+    this.inactif += dt;
+    this.chaineT = Math.max(0, this.chaineT - dt); if (this.chaineT <= 0) this.chaine = 0;
+    this.ticketPulse = Math.max(0, this.ticketPulse - dt);
+    this.vie(dt);
     this.ripples.forEach((r) => (r.t += dt)); this.ripples = this.ripples.filter((r) => r.t < 0.5);
     // pluie
     this.prochainePluie -= dt;
@@ -352,8 +462,10 @@ class Potager implements Jeu {
       if (this.pluie <= 0) { this.meteo(null); this.prochainePluie = (this.pb ? 30 : 26) + this.rnd() * 14; }
     }
     const evap = this.pb ? 0.075 : 0.05, apparition = this.pb ? 0.025 : 0.008;
-    for (const k of this.cases) {
-      k.pulse = Math.max(0, k.pulse - dt);
+    this.calculerAmis();
+    for (let ci = 0; ci < this.cases.length; ci++) {
+      const k = this.cases[ci];
+      k.pulse = Math.max(0, k.pulse - dt); k.arro = Math.max(0, k.arro - dt);
       const bon = k.paille ? 0.5 : 1;
       if (k.e === "graine" || k.e === "pousse") {
         const cu = CULTURES[k.crop];
@@ -362,9 +474,9 @@ class Potager implements Jeu {
         if (k.herbette > 0) k.envahie += dt;
         if (k.e === "graine") { if (k.eau > 0.02) k.germe += dt; if (k.germe > 1.6) { k.e = "pousse"; k.age = 0; } }
         else {
-          let v = k.eau > 0.02 ? 1 : 0;
+          let v = k.eau > 0.02 ? 1 + 0.3 * k.eau : 0;   // une plante bien arrosée pousse plus vite
           if (k.herbette > 0) v *= 0.45;
-          k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1);
+          k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1) * (1 + 0.12 * (this.amis[ci] || 0));
           if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
         }
       }
@@ -383,6 +495,58 @@ class Potager implements Jeu {
     if (this.duree && this.t >= this.duree) this.terminer(false);
   }
 
+  /** Plantes amies : un voisin d'une autre espèce (haut, bas, gauche, droite) fait pousser plus vite, jusqu'à +24 %. */
+  calculerAmis() {
+    const vivant = (k: Case | undefined) => !!k && (k.e === "graine" || k.e === "pousse" || k.e === "mur");
+    this.amis = this.cases.map((k, i) => {
+      if (!vivant(k)) return 0;
+      const v = [i % this.cols > 0 ? this.cases[i - 1] : undefined, i % this.cols < this.cols - 1 ? this.cases[i + 1] : undefined, this.cases[i - this.cols], this.cases[i + this.cols]];
+      return Math.min(2, v.filter((n) => vivant(n) && n!.crop !== k.crop).length);
+    });
+    if (!this.amiDit && this.amis.some((a) => a > 0)) { this.amiDit = true; this.dire("Plantes amies : deux légumes différents côte à côte poussent mieux.", 3.4); }
+  }
+
+  /** Vie du potager : abeille qui aide, oiseau, vent, lumière du soir, envol des récoltes (KwFX). */
+  vie(dt: number) {
+    // l'abeille : un petit bonus, jamais une obligation
+    this.prochaineAbeille -= dt;
+    if (!this.abeille && this.prochaineAbeille <= 0 && this.cases.some((k) => k.e === "pousse")) {
+      const dir = this.rnd() < 0.5 ? 1 : -1;
+      this.abeille = { x: dir > 0 ? -20 : this.L + 20, y: this.champ.y + this.champ.h * (0.25 + this.rnd() * 0.5), dir, t: 0, y0: 0 };
+      this.abeille.y0 = this.abeille.y; this.prochaineAbeille = 24 + this.rnd() * 12;
+      this.dire("Une abeille ! Touche-la pour aider tes plantes.", 3);
+    } else if (this.prochaineAbeille <= 0 && !this.abeille) this.prochaineAbeille = 6;
+    if (this.abeille) {
+      const b = this.abeille; b.t += dt; b.x += b.dir * this.L * 0.13 * dt; b.y = b.y0 + Math.sin(b.t * 2.6) * 22;
+      if (b.t > 9 || b.x < -40 || b.x > this.L + 40) this.abeille = null;
+    }
+    // oiseau paille-en-queue qui traverse le ciel
+    this.prochainOiseau -= dt;
+    if (!this.oiseau && this.prochainOiseau <= 0) { this.oiseau = { x: -30, y: this.H * (0.1 + this.rnd() * 0.06), t: 0 }; this.prochainOiseau = 22 + this.rnd() * 14; }
+    if (this.oiseau) { this.oiseau.t += dt; this.oiseau.x += this.L * 0.09 * dt; if (this.oiseau.x > this.L + 40) this.oiseau = null; }
+    // petit vent : quelques feuilles
+    this.ventT -= dt;
+    if (this.ventT <= 0) { this.ventT = 5 + this.rnd() * 4; this.c.kw.joue("feuilles", this.champ.x - 6, this.champ.y + this.rnd() * this.champ.h, { intensite: 0.25 }); }
+    // lumière : en mode problème, le soleil descend doucement (aucune punition, juste de la beauté)
+    this.nuitCible = this.pb && this.duree ? Math.round((0.3 * Math.min(1, this.t / this.duree)) * 20) / 20 : !this.pb && this.niveau % 10 === 0 ? 0.35 : 0;
+    this.nuit += (this.nuitCible - this.nuit) * Math.min(1, dt * 0.8);
+    if (Math.abs(this.nuitCible - this.nuitEnvoyee) >= 0.05) { this.nuitEnvoyee = this.nuitCible; try { this.c.ciel({ nuit: this.nuitCible, duree: 4000 }); } catch { /* jamais bloquant */ } }
+    // le soir, les légumes mûrs s'allument comme de petites lampes
+    for (let i = 0; i < this.cases.length; i++) {
+      const k = this.cases[i], mur = k.e === "mur" && this.nuitCible >= 0.3;
+      if (mur && !this.lampes[i]) { const z = this.caseZone(i); this.lampes[i] = this.c.kw.lampe(z.x + z.w / 2, z.y + z.h * 0.45, { rayon: z.w * 1.1, couleur: "#FFD27A" }); }
+      else if (!mur && this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
+    }
+    this.traiterVentes(dt);
+    for (const c of this.coupes) c.t += dt; this.coupes = this.coupes.filter((c) => c.t < 0.4);
+    // les récoltes s'envolent vers le bon de commande
+    for (const e of this.envols) {
+      e.t += dt;
+      if (e.t >= 0.6) { const s = this.slots[e.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 }; this.ticketPulse = 0.45; this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.3 }); this.c.sons.pop(4); }
+    }
+    this.envols = this.envols.filter((e) => e.t < 0.6);
+  }
+
   conseil(): IdOutil | null {
     const n = (e: Etat) => this.cases.filter((k) => k.e === e).length;
     if (n("mur")) return "recolter";
@@ -396,15 +560,18 @@ class Potager implements Jeu {
 
   terminer(gagne: boolean) {
     if (this.fini) return; this.fini = true; this.meteo(null);
+    for (const k of Object.keys(this.lampes)) { this.lampes[+k]?.eteindre(300); this.lampes[+k] = null; }
     const total = this.commande.reduce((s, o) => s + o.n, 0), faits = this.commande.reduce((s, o) => s + Math.min(o.fait, o.n), 0);
     let score = this.score; if (gagne && this.duree) score += Math.round((this.duree - this.t) * 2);
     const moy = this.recoltes ? this.qTotal / this.recoltes : 0;
     const e = !gagne ? 0 : etoiles3(moy * 40 * total + (this.duree ? (this.duree - this.t) * 0.5 : 0), [total * 60, total * 90, total * 108]);
-    const b = P.bilan(score, { recoltes: this.recoltes, superbes: this.superbes, herbes: this.herbesArr, arrosages: this.arrosages }, this.c.rnd);
+    const b = P.bilan(score, { recoltes: this.recoltes, superbes: this.superbes, herbes: this.herbesArr, arrosages: this.arrosages, chaine: this.chaineMax }, this.c.rnd);
     const lignes = [`${this.recoltes} légume${this.recoltes > 1 ? "s" : ""} récolté${this.recoltes > 1 ? "s" : ""}, dont ${this.superbes} superbe${this.superbes > 1 ? "s" : ""}`];
     lignes.push(gagne ? "Commande du marché livrée !" : `Commande incomplète : ${faits}/${total}. Retente, la terre t'attend.`);
     if (gagne && e < 3) lignes.push("Pour plus d'étoiles : enlève vite les herbes et ne laisse pas la terre sécher.");
     if (this.precieuxPris > 0) lignes.push("Un letchi précieux ramassé");
+    if (this.chaineMax >= 5) lignes.push(`Meilleur rythme : ${this.chaineMax} gestes de suite`);
+    if (this.abeillePrise > 0) lignes.push("Une abeille t'a aidé à polliniser");
     lignes.push(...b.lignes);
     if (b.neuf) lignes.push(`Nouvelle page dans ton carnet (${b.nbFaits}/${b.total})`);
     this.c.fin({
@@ -422,7 +589,8 @@ class Potager implements Jeu {
     let c1 = "#6b4a2c";
     if (k.e === "herbes") c1 = "#4f7a2e"; else if (k.e === "dure") c1 = "#b9915a"; else if (k.e === "meuble" || k.e === "trou") c1 = "#6a4326";
     ctx.save(); ctx.translate(cx, cy); const gonfle = 1 + k.pulse * 0.12; ctx.scale(gonfle, gonfle); ctx.translate(-cx, -cy);
-    ctx.fillStyle = c1; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill();
+    const gr = ctx.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, melange(c1, "#ffffff", 0.14)); gr.addColorStop(1, melange(c1, "#000000", 0.24));
+    ctx.fillStyle = gr; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill();
     if (hum) { ctx.fillStyle = `rgba(30,18,10,${hum})`; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill(); }
     ctx.save(); arrondi(ctx, x, y, s, s, s * 0.14); ctx.clip();
     const r = graine(i * 131 + 7);
@@ -441,15 +609,35 @@ class Potager implements Jeu {
       ctx.fillStyle = "rgba(255,230,190,0.12)";
       for (let a = 0; a < 7; a++) { ctx.beginPath(); ctx.arc(x + r() * s, y + r() * s, s * (0.02 + r() * 0.03), 0, 7); ctx.fill(); }
     }
+    if (k.e !== "herbes" && k.e !== "dure") {
+      ctx.lineCap = "round";
+      for (let a = 0; a < 3; a++) {
+        const yy = y + s * (0.32 + a * 0.24), sw = Math.sin(this.t * 0.7 + i + a) * 0;
+        ctx.strokeStyle = "rgba(0,0,0,0.16)"; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(x + s * 0.06, yy + sw); ctx.quadraticCurveTo(x + s * 0.5, yy + s * 0.04, x + s * 0.94, yy); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,225,175,0.10)"; ctx.lineWidth = s * 0.025; ctx.beginPath(); ctx.moveTo(x + s * 0.06, yy - s * 0.04); ctx.quadraticCurveTo(x + s * 0.5, yy, x + s * 0.94, yy - s * 0.04); ctx.stroke();
+      }
+    }
+    if (k.arro > 0) { ctx.fillStyle = `rgba(30,80,140,${0.28 * (k.arro / 0.7)})`; ctx.fillRect(x, y, s, s); }
     if (k.paille) {
       ctx.strokeStyle = "rgba(235,200,90,0.9)"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
       const rp = graine(i * 17 + 3); for (let a = 0; a < 16; a++) { const px = x + rp() * s, py = y + rp() * s, an = rp() * 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(an) * s * 0.18, py + Math.sin(an) * s * 0.18); ctx.stroke(); }
     }
     ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,0,0.30)"; ctx.lineWidth = 2; arrondi(ctx, x, y, s, s, s * 0.14); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,240,210,0.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.16, y + 1.5); ctx.lineTo(x + s * 0.84, y + 1.5); ctx.stroke();
     // trou, graine, plante
     if (k.e === "trou" || k.e === "graine") { ctx.fillStyle = "#2e1b0e"; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.12, s * 0.2, s * 0.09, 0, 0, 7); ctx.fill(); }
     if (k.e === "graine") { ctx.fillStyle = "#e8cf8a"; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.1, s * 0.07, s * 0.045, 0.4, 0, 7); ctx.fill(); }
+    if (k.e === "graine" && k.germe > 0.6) {
+      const g = Math.min(1, (k.germe - 0.6) / 1), hh = s * 0.12 * g; ctx.strokeStyle = "#69c04f"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.1); ctx.lineTo(cx, cy + s * 0.1 - hh); ctx.stroke(); ctx.fillStyle = "#7fd45a";
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + d * s * 0.04 * g, cy + s * 0.1 - hh, s * 0.05 * g, s * 0.025 * g, d * -0.5, 0, 7); ctx.fill(); }
+    }
     if (k.e === "pousse" || k.e === "mur") this.dessinPlante(ctx, k, cx, y + s, s);
+    if (k.arro > 0) {
+      const ph = 1 - k.arro / 0.7; ctx.fillStyle = `rgba(140,220,255,${0.9 * (1 - ph)})`;
+      for (let d = 0; d < 6; d++) { const dx = x + s * (0.2 + d * 0.12), dy = y + s * (-0.05 + ph * (0.55 + (d % 3) * 0.1)); ctx.beginPath(); ctx.ellipse(dx, dy, s * 0.016, s * 0.034, 0, 0, 7); ctx.fill(); }
+    }
     // herbes revenues
     if (k.herbette > 0 && k.e !== "herbes") {
       ctx.strokeStyle = "#7bc043"; ctx.lineWidth = Math.max(2, s * 0.04); ctx.lineCap = "round";
@@ -468,24 +656,37 @@ class Potager implements Jeu {
   dessinPlante(ctx: CanvasRenderingContext2D, k: Case, cx: number, bas: number, s: number) {
     const cu = CULTURES[k.crop], a = k.age, t = this.t, y0 = bas - s;
     const pied = y0 + s * 0.84, hMax = s * 0.5, h = hMax * (0.2 + 0.8 * a), top = pied - h;
-    const sway = Math.sin(t * 2 + cx * 0.05) * s * 0.015 * (k.e === "mur" ? 1.5 : 1), penche = k.eau < 0.02 ? s * 0.05 : 0;
+    const sway = Math.sin(t * 2 + cx * 0.05) * s * 0.015 * (k.e === "mur" ? 1.5 : 1), penche = k.eau < 0.02 ? s * 0.05 : 0, sec = k.eau < 0.02;
     ctx.save();
-    ctx.strokeStyle = "#3f8a3a"; ctx.lineWidth = Math.max(2, s * 0.045); ctx.lineCap = "round";
+    ctx.fillStyle = "rgba(0,0,0,0.24)"; ctx.beginPath(); ctx.ellipse(cx, pied + s * 0.02, s * (0.1 + 0.1 * a), s * 0.04, 0, 0, 7); ctx.fill();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#2f6f2e"; ctx.lineWidth = Math.max(2.5, s * 0.05);
     ctx.beginPath(); ctx.moveTo(cx, pied); ctx.quadraticCurveTo(cx + sway + penche * 0.5, pied - h * 0.5, cx + sway + penche, top); ctx.stroke();
+    ctx.strokeStyle = "#6ccf5c"; ctx.lineWidth = Math.max(1, s * 0.016);
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.008, pied); ctx.quadraticCurveTo(cx + sway + penche * 0.5 - s * 0.008, pied - h * 0.5, cx + sway + penche - s * 0.008, top); ctx.stroke();
     const nb = a < 0.3 ? 2 : a < 0.65 ? 4 : 6;
-    ctx.fillStyle = k.eau < 0.02 ? "#8aae52" : "#58b84a";
     for (let i = 0; i < nb; i++) {
       const lvl = i / Math.max(1, nb - 1), px = cx + (sway + penche) * lvl, py = pied - h * (0.2 + 0.75 * lvl), dir = i % 2 ? 1 : -1, L = s * (0.08 + 0.04 * a);
-      ctx.beginPath(); ctx.ellipse(px + dir * L * 0.8, py, L, L * 0.45, dir * -0.5 + (penche ? dir * 0.3 : 0), 0, 7); ctx.fill();
+      const vent = Math.sin(t * 2.4 + i + cx * 0.03) * 0.12, rot = dir * -0.5 + (penche ? dir * 0.3 : 0) + vent;
+      ctx.fillStyle = sec ? "#7d9a48" : "#3e9a38"; ctx.beginPath(); ctx.ellipse(px + dir * L * 0.8, py, L, L * 0.45, rot, 0, 7); ctx.fill();
+      ctx.fillStyle = sec ? "rgba(255,255,200,0.14)" : "rgba(190,255,150,0.30)"; ctx.beginPath(); ctx.ellipse(px + dir * L * 0.8, py - L * 0.1, L * 0.78, L * 0.26, rot, 0, 7); ctx.fill();
+    }
+    // la fleur avant le fruit : on voit que la plante avance
+    if (k.e === "pousse" && a > 0.38 && a < 0.62) {
+      const fx = cx + sway + penche, fy = top - s * 0.02, pr = s * 0.032, gonfle = 0.7 + 0.3 * Math.sin(t * 3 + cx);
+      const col = cu.id === "tomate" || cu.id === "ananas" ? "#ffe14a" : cu.id === "patate" || cu.id === "songe" ? "#e0a8ff" : "#ffffff";
+      ctx.fillStyle = col; for (let p = 0; p < 5; p++) { const an = (p / 5) * 6.283 + t * 0.4; ctx.beginPath(); ctx.arc(fx + Math.cos(an) * pr * gonfle, fy + Math.sin(an) * pr * gonfle, pr * 0.7, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#f2a31b"; ctx.beginPath(); ctx.arc(fx, fy, pr * 0.55, 0, 7); ctx.fill();
     }
     if (k.e === "mur") {
-      const rebond = Math.sin(t * 5 + cx) * s * 0.015, r = s * 0.27;
-      ctx.shadowColor = "rgba(255,230,100,0.9)"; ctx.shadowBlur = s * 0.15;
+      const rebond = Math.sin(t * 5 + cx) * s * 0.015, r = s * 0.3;
+      ctx.shadowColor = "rgba(255,230,100,0.9)"; ctx.shadowBlur = s * 0.18;
       dessinLegume(ctx, cu, cx + sway, top + rebond, s * 0.5, Math.sin(t * 3 + cx) * 0.08);
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = "rgba(255,240,150,0.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + sway, top, r + Math.sin(t * 6) * 1.5, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#fff6b0";
+      for (let j = 0; j < 3; j++) { const an = t * 1.6 + j * 2.094, sz = s * 0.045 * (0.7 + 0.3 * Math.sin(t * 6 + j * 2)); etincelle(ctx, cx + sway + Math.cos(an) * r, top + Math.sin(an) * r * 0.8, sz); }
     } else if (a > 0.55) {
-      const g = (a - 0.55) / 0.45; ctx.globalAlpha = 0.5 + g * 0.4;
+      const g = (a - 0.55) / 0.45; ctx.globalAlpha = 0.85 + g * 0.15;
       dessinLegume(ctx, cu, cx + sway + penche, top, s * (0.16 + 0.16 * g));
     }
     ctx.restore();
@@ -494,29 +695,98 @@ class Potager implements Jeu {
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H } = this;
     // ciel, montagnes, colline
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#bfe6ff"); bg.addColorStop(0.35, "#eaf6d0"); bg.addColorStop(1, "#6fb458");
+    const nt = this.nuit / 0.4, t = this.t;
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, melange("#bfe6ff", "#6a5aa8", nt)); bg.addColorStop(0.35, melange("#eaf6d0", "#f6b47a", nt)); bg.addColorStop(1, melange("#6fb458", "#3d7a42", nt));
     ctx.fillStyle = bg; ctx.fillRect(0, 0, L, H);
+    // soleil : il descend doucement le soir
+    {
+      const sx = L * 0.84, sy = H * 0.1 + nt * H * 0.2, sr = Math.min(L, H) * 0.045, col = melange("#fff2a8", "#ff9a55", nt);
+      const halo = ctx.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 3.2); halo.addColorStop(0, "rgba(255,240,170,0.55)"); halo.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sx, sy, sr * 3.2, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,244,180,0.45)"; ctx.lineWidth = Math.max(2, sr * 0.18); ctx.lineCap = "round";
+      for (let r = 0; r < 12; r++) { const an = r * 0.5236 + t * 0.15, a1 = sr * 1.35, a2 = sr * (1.75 + 0.25 * Math.sin(t * 2 + r)); ctx.beginPath(); ctx.moveTo(sx + Math.cos(an) * a1, sy + Math.sin(an) * a1); ctx.lineTo(sx + Math.cos(an) * a2, sy + Math.sin(an) * a2); ctx.stroke(); }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+    }
+    // nuages qui passent
+    for (let c = 0; c < 3; c++) {
+      const cxn = ((t * (7 + c * 3) + c * L * 0.42) % (L + 220)) - 110, cyn = 26 + c * 20, r = 11 + c * 2;
+      ctx.fillStyle = `rgba(255,255,255,${0.78 - nt * 0.35})`;
+      for (const [dx, dy, k] of [[-1.5, 0.3, 0.9], [0, 0, 1.25], [1.6, 0.25, 1], [0.4, 0.5, 1.4]]) { ctx.beginPath(); ctx.arc(cxn + dx * r, cyn + dy * r, r * k, 0, 7); ctx.fill(); }
+    }
+    // un paille-en-queue traverse le ciel
+    if (this.oiseau) {
+      const o = this.oiseau, ay = o.y + Math.sin(o.t * 1.4) * 8, ail = Math.sin(o.t * 9) * 7, u = Math.min(L, H) * 0.012;
+      ctx.save(); ctx.translate(o.x, ay); ctx.strokeStyle = "#e8452e"; ctx.lineWidth = Math.max(1.5, u * 0.22); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-u * 2, 0); ctx.lineTo(-u * 8, u * 1.4); ctx.moveTo(-u * 2, u * 0.3); ctx.lineTo(-u * 7.5, u * 2.4); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, u * 2.4, u * 0.9, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, u * 0.5); ctx.beginPath(); ctx.moveTo(-u * 0.4, 0); ctx.quadraticCurveTo(-u, -u * 2 - ail, -u * 2.6, -u * 2.6 - ail); ctx.moveTo(u * 0.2, 0); ctx.quadraticCurveTo(u * 0.8, -u * 2 - ail, u * 0.2, -u * 3 - ail); ctx.stroke();
+      ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(u * 1.7, -u * 0.2, u * 0.22, 0, 7); ctx.fill(); ctx.restore();
+    }
     montagnes(ctx, L, H * 0.3, H * 0.07, "rgba(110,150,140,0.6)", 2, 0, 5); montagnes(ctx, L, H * 0.34, H * 0.05, "rgba(70,130,90,0.7)", 5, 40, 7);
     // cadre du potager
     const cz = this.champ;
-    ctx.fillStyle = "rgba(90,58,28,0.92)"; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.fill();
-    ctx.strokeStyle = "#c9a064"; ctx.lineWidth = 3; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, cz.x - 7, cz.y - 5, cz.w + 20, cz.h + 20, 16); ctx.fill();
+    const bois = ctx.createLinearGradient(0, cz.y - 10, 0, cz.y + cz.h + 10); bois.addColorStop(0, "#9a6a34"); bois.addColorStop(1, "#5e3c1c");
+    ctx.fillStyle = bois; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.fill();
+    ctx.strokeStyle = "#d6aa6c"; ctx.lineWidth = 3; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2; arrondi(ctx, cz.x - 4, cz.y - 4, cz.w + 8, cz.h + 8, 10); ctx.stroke();
+    ctx.fillStyle = "rgba(255,230,180,0.55)";
+    for (const [px, py] of [[cz.x - 5, cz.y - 5], [cz.x + cz.w + 5, cz.y - 5], [cz.x - 5, cz.y + cz.h + 5], [cz.x + cz.w + 5, cz.y + cz.h + 5]]) { ctx.beginPath(); ctx.arc(px, py, 2, 0, 7); ctx.fill(); }
     this.cases.forEach((k, i) => this.dessinCase(ctx, k, this.caseZone(i), i));
+    // plantes amies : un petit cœur vert entre deux légumes différents voisins
+    {
+      const vivant = (k: Case | undefined) => !!k && (k.e === "graine" || k.e === "pousse" || k.e === "mur");
+      for (let i = 0; i < this.cases.length; i++) {
+        const k = this.cases[i], z = this.caseZone(i); if (!vivant(k)) continue;
+        const dr = i % this.cols < this.cols - 1 ? this.cases[i + 1] : undefined, bs = this.cases[i + this.cols];
+        const coeur = (px: number, py: number, ph: number) => { ctx.save(); ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 3 + ph); emoji(ctx, "💚", px, py, Math.min(16, z.w * 0.24)); ctx.restore(); };
+        if (vivant(dr) && dr!.crop !== k.crop) coeur(z.x + z.w + this.champ.gap / 2, z.y + z.w / 2, i);
+        if (vivant(bs) && bs!.crop !== k.crop) coeur(z.x + z.w / 2, z.y + z.w + this.champ.gap / 2, i + 1);
+      }
+    }
+    // rythme des gestes : un filet doré sur le haut du cadre, qui se vide tout seul
+    if (this.chaine >= 2 && this.chaineT > 0) {
+      const w = cz.w * (this.chaineT / 2.4), gr = ctx.createLinearGradient(cz.x, 0, cz.x + cz.w, 0); gr.addColorStop(0, "#ffe066"); gr.addColorStop(1, "#ff9a3c");
+      ctx.fillStyle = gr; arrondi(ctx, cz.x, cz.y - 8, Math.max(4, w), 4, 2); ctx.fill();
+    }
+    // abeille
+    if (this.abeille) {
+      const b = this.abeille; ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 8); ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 24 + Math.sin(t * 5) * 2, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.dir, 1); ctx.rotate(Math.sin(t * 9) * 0.12); ctx.fillStyle = "#fff"; emoji(ctx, "🐝", 0, 0, 34); ctx.restore();
+    }
+    // coup de lame : un croissant blanc qui balaye la case
+    for (const c of this.coupes) {
+      const p = c.t / 0.4, L2 = this.champ.s * 0.75, bal = Math.min(1, p * 3);
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ang); ctx.lineCap = "round"; ctx.globalAlpha = Math.max(0, 1 - p * 1.4);
+      ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 5 + c.q * 1.5; ctx.shadowColor = c.col; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(-L2 + 2 * L2 * Math.max(0, bal - 0.5), -L2 * 0.3 + 0.25 * L2 * Math.max(0, bal - 0.5)); ctx.quadraticCurveTo(0, L2 * 0.35 * bal, -L2 + 2 * L2 * bal, -L2 * 0.3 + 0.3 * L2 * bal); ctx.stroke();
+      ctx.restore();
+    }
+    // les récoltes s'envolent vers le bon de commande
+    for (const e of this.envols) {
+      const p = e.t / 0.6, ez = 1 - Math.pow(1 - p, 3), to = this.slots[e.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 };
+      dessinLegume(ctx, CULTURES[e.crop], e.x + (to.x - e.x) * ez, e.y + (to.y - e.y) * ez - Math.sin(p * Math.PI) * 40, this.champ.s * 0.5 * (1 - ez) + 24 * ez, p * 6);
+    }
     // ondes des gestes
     for (const r of this.ripples) { ctx.strokeStyle = `rgba(${r.c},${0.7 * (1 - r.t / 0.5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, 8 + r.t * 60, 0, 7); ctx.stroke(); }
     // bon de commande du marché
     {
-      const tz = this.ticket, gap = 10, items = this.commande.map((o) => ({ o, txt: `${Math.min(o.fait, o.n)}/${o.n}` }));
+      const tz = this.ticket, gap = 10, items = this.commande.map((o) => { const st = this.stock.filter((x) => x.crop === o.crop).length; return { o, txt: `${Math.min(o.fait, o.n)}/${o.n}${st ? ` +${st}` : ""}` }; });
+      const vend = this.stock.length > 0, pul = vend ? 0.5 + 0.5 * Math.sin(this.t * 8) : 0;
       ctx.font = "800 15px Nunito, system-ui, sans-serif";
+      const lib = vend ? `Vendre ×${this.stock.length}` : "Marché", labW = Math.max(78, ctx.measureText(lib).width + 22);
       const ws = items.map((it) => 26 + ctx.measureText(it.txt).width + (it.o.fait >= it.o.n ? 18 : 0));
-      const tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) + 78 + 14;
+      const tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) + labW + 14;
       const x0 = tz.x + (this.memeLigne ? 0 : Math.max(0, (tz.w - tot) / 2));
-      ctx.fillStyle = "rgba(255,246,214,0.92)"; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.fill();
+      this.ticketBox = { x: x0, y: tz.y, w: Math.min(tot, tz.w), h: tz.h };
+      ctx.fillStyle = vend ? melange("#fff0b0", "#ffc94a", pul) : "rgba(255,246,214,0.92)"; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.fill();
       ctx.strokeStyle = "#c9a064"; ctx.lineWidth = 2; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.stroke();
-      ctx.fillStyle = "#6b4a2c"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Marché", x0 + 10, tz.y + tz.h / 2 + 1);
-      let xx = x0 + 78;
+      if (this.ticketPulse > 0) { ctx.save(); ctx.strokeStyle = `rgba(255,214,80,${this.ticketPulse / 0.45})`; ctx.lineWidth = 4; arrondi(ctx, x0 - 2, tz.y - 2, Math.min(tot, tz.w) + 4, tz.h + 4, 14); ctx.stroke(); ctx.restore(); }
+      ctx.fillStyle = "#6b4a2c"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(lib, x0 + 10, tz.y + tz.h / 2 + 1);
+      let xx = x0 + labW;
       items.forEach((it, i) => {
         const cu = CULTURES[it.o.crop], ok = it.o.fait >= it.o.n;
+        this.slots[it.o.crop] = { x: xx + 11, y: tz.y + tz.h / 2 };
         dessinLegume(ctx, cu, xx + 11, tz.y + tz.h / 2, 24);
         ctx.fillStyle = ok ? "#2f8a3a" : "#3a2412"; ctx.textAlign = "left"; ctx.fillText(it.txt + (ok ? " ✓" : ""), xx + 26, tz.y + tz.h / 2 + 1);
         xx += ws[i] + gap;
@@ -538,13 +808,24 @@ class Potager implements Jeu {
       ctx.restore();
     }
     // boutons des outils
-    const sug = this.pb ? null : this.conseil();
+    const aide = this.inactif > DELAI_AIDE && !this.fini ? this.cibleAide() : null;
+    const sug = aide?.outil ?? (this.pb ? null : this.conseil());
     this.outils.forEach((id, k) => {
       const z = this.boutons[k], sel = id === this.outil, pulse = sug === id && !sel ? 0.5 + 0.5 * Math.sin(this.t * 6) : 0;
       if (sel) { ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 12; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       if (pulse) { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + pulse * 0.5})`; ctx.lineWidth = 3; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       bouton(ctx, z, OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
     });
+    // iakwfx : après 0,9 s sans geste, une main montre exactement quoi faire
+    if (aide) {
+      const bob = Math.abs(Math.sin(this.t * 5)) * 10, ring = 0.5 + 0.5 * Math.sin(this.t * 7);
+      if (aide.vendre) {
+        const b = this.ticketBox; ctx.save(); ctx.strokeStyle = `rgba(255,224,102,${0.5 + ring * 0.5})`; ctx.lineWidth = 4; arrondi(ctx, b.x - 3, b.y - 3, b.w + 6, b.h + 6, 14); ctx.stroke(); ctx.fillStyle = "#fff"; emoji(ctx, "👆", b.x + b.w / 2, b.y + b.h + 16 + bob, 30); ctx.restore();
+      } else if (aide.i !== undefined) {
+        const z = this.caseZone(aide.i); ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.45 + ring * 0.5})`; ctx.lineWidth = 4; arrondi(ctx, z.x + 2, z.y + 2, z.w - 4, z.h - 4, z.w * 0.14); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6; emoji(ctx, "👆", z.x + z.w * 0.55, z.y + z.h * 0.72 + bob, Math.min(34, z.w * 0.4)); ctx.restore();
+      }
+    }
     // message : dans sa propre zone, jamais sur le potager
     if (this.msgT > 0 && this.msg) {
       const z = this.zoneMsg, a = Math.min(1, this.msgT), w = Math.min(z.w, 440);
