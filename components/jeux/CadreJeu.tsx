@@ -75,6 +75,13 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
   ecranRef.current = ecran;
   const f = fiche(id);
 
+  // Règle Kwélafé : les touchers sur les zones interactives ne se propagent pas (le code officiel est appliqué par zones-interactives.js, qui rend aussi le click aux boutons).
+  useEffect(() => {
+    const w = window as unknown as { KwZones?: { proteger: (r?: Element) => void } };
+    const lancer = () => w.KwZones?.proteger(document.body);
+    if (w.KwZones) { lancer(); return; }
+    const sc = document.createElement("script"); sc.src = "/jeux-3d/commun/zones-interactives.js?v=1"; sc.async = true; sc.onload = lancer; document.head.appendChild(sc);
+  }, [ecran, panneau]);
   useEffect(() => { setProfil(lireProfil()); setVib(vibrationsActives()); setAnim(lireReglages().animations); }, []);
 
   useEffect(() => {
@@ -326,13 +333,14 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
           <div className="kk-boutons">
             <button className="btn" onClick={basculerPause}>Reprendre</button>
             <button className="btn secondaire" onClick={() => jouer(niveau)}>Recommencer</button>
+            {def?.niveaux === 0 && <button className="btn secondaire" onClick={() => { moteur.current?.arreter(); moteur.current?.setPause(false); setEcran("accueil"); }}>Menu</button>}
           </div></div></div>
       )}
 
       {ecran === "fin" && res && def && (
         <div className="kk-centre">
           <div className="kk-panneau kk-fin">
-            {def.niveaux > 0 && (
+            {(def.niveaux > 0 || def.etoilesFin) && (
               <div className="kw-etoiles-fin">{[1, 2, 3].map((k) => <i key={k} className={res.etoiles >= k && res.gagne ? "on" : ""} style={{ animationDelay: `${k * 0.2}s` }}>★</i>)}</div>
             )}
             <h2>{res.gagne ? (def.niveaux > 0 ? "Gagné !" : "Bien joué !") : "Presque ! On retente ?"}</h2>
@@ -372,10 +380,12 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
               {!essai && def.niveaux > 0 && res.gagne && niveau < def.niveaux && <button className="btn" onClick={() => jouer(niveau + 1)}>Niveau suivant</button>}
               {!(essai && def.niveaux === 0 && partiesEssai >= 1) && <button className={def.niveaux > 0 && res.gagne ? "btn secondaire" : "btn"} onClick={() => jouer(niveau)}>Encore une !</button>}
               {def.niveaux > 0 && <button className="btn secondaire" onClick={() => setEcran("niveaux")}>Niveaux</button>}
+              {def.niveaux === 0 && <button className="btn secondaire" onClick={() => setEcran("accueil")}>Menu</button>}
             </div>
           </div>
         </div>
       )}
+      {def && (ecran === "accueil" || ecran === "fin" || ecran === "pause") && <a className="kw-pied" href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer">kwelafeproduction.com</a>}
       {f && null}
     </div>
   );

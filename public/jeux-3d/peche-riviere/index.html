@@ -2041,7 +2041,7 @@ function init(){
  amb=ac.createGain();amb.gain.value=0;amb.connect(master);
  noiseBuf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
  var d=noiseBuf.getChannelData(0),l=0;for(var i=0;i<d.length;i++){var w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*3.2+w*.15}
- ac.resume().catch(function(){});startAmbience();
+ ac.resume().catch(function(){});startAmbience();NAMES.forEach(load);
 }
 function noise(loop){var s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=!!loop;return s}
 function env(g,t,a,pk,dur){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
@@ -2053,6 +2053,10 @@ function burst(type,f0,f1,q,dur,pk,delay,att){
  if(!ac||lvl()===0)return;var t=ac.currentTime+(delay||0),s=noise(),f=ac.createBiquadFilter(),g=ac.createGain();
  f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
  env(g,t,att||.01,pk,dur);s.connect(f);f.connect(g);g.connect(sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
+var buf={},BASE='/jeux-3d/peche-riviere/sons/',NAMES=['plouf','lancer','touche','ferrage','moulinet','epuisette','relache','combat','riviere','oiseaux'],synthRiver=null,loops={};
+function load(n){try{fetch(BASE+n+'.mp3?v=1').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){var ok=function(b){buf[n]=b;if(n==='riviere'||n==='oiseaux')loopOn(n)};try{var pr=ac.decodeAudioData(ab,ok,function(){});if(pr&&pr.then)pr.then(ok,function(){})}catch(e){}}).catch(function(){})}catch(e){}}
+function playBuf(n,g,rate){if(!ac||!buf[n]||lvl()===0)return null;var s=ac.createBufferSource(),gn=ac.createGain();s.buffer=buf[n];if(rate)s.playbackRate.value=rate;gn.gain.value=g;s.connect(gn);gn.connect(sfx);s.start();return {s:s,g:gn}}
+function loopOn(n){if(!ac||!amb||loops[n]||!buf[n])return;var s=ac.createBufferSource(),gn=ac.createGain();s.buffer=buf[n];s.loop=true;gn.gain.value=n==='riviere'?.9:.45;s.connect(gn);gn.connect(amb);s.start(0,Math.random()*Math.max(1,buf[n].duration-1));loops[n]={s:s,g:gn};if(n==='riviere'&&synthRiver)synthRiver.gain.setTargetAtTime(.08,ac.currentTime,1)}
 var S={
  clic:function(){tone('sine',900,600,.05,.12)},
  menu:function(){tone('sine',520,780,.12,.14);tone('sine',780,1040,.14,.1,.07)},
@@ -2072,21 +2076,22 @@ var S={
  raté:function(){tone('triangle',300,150,.35,.22)},
  epuisette:function(){burst('bandpass',1200,400,1,.35,.3,0,.06)}
 };
-function play(n){try{if(!ac)return;if(S[n])S[n]()}catch(e){}}
+var SAMP={plouf:[.9],lancer:[.8],touche:[.9],ferrage:[.8],epuisette:[.8],relache:[.85]};
+function play(n){try{if(!ac)return;if(SAMP[n]&&buf[n]){playBuf(n,SAMP[n][0],.96+Math.random()*.08);return}if(S[n])S[n]()}catch(e){}}
 try{window.sound=function(){}}catch(e){}
 window.KwPecheSon={play:play,init:init,sons:Object.keys(S),setVolume:function(x){vol=x;try{localStorage.setItem('kwp-vol',x)}catch(e){}if(master)master.gain.setTargetAtTime(lvl(),ac.currentTime,.05)},
  setMute:function(m){mute=!!m;try{localStorage.setItem('kwp-mute',mute?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime(lvl(),ac.currentTime,.05)},
- get volume(){return vol},get muted(){return mute},get ready(){return !!ac&&ac.state==='running'}};
+ get volume(){return vol},get muted(){return mute},get ready(){return !!ac&&ac.state==='running'},get loaded(){return Object.keys(buf)},get loops(){return Object.keys(loops)}};
 /* ambiance: eau courante + oiseaux + vent/pluie selon la météo */
 function startAmbience(){
  var r=noise(true),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
  f.type='lowpass';f.frequency.value=700;g.gain.value=.5;lfo.frequency.value=.18;lg.gain.value=220;lfo.connect(lg);lg.connect(f.frequency);
- r.connect(f);f.connect(g);g.connect(amb);r.start();lfo.start();
+ r.connect(f);f.connect(g);g.connect(amb);r.start();lfo.start();synthRiver=g;
  var r2=noise(true),f2=ac.createBiquadFilter(),g2=ac.createGain();f2.type='bandpass';f2.frequency.value=2200;f2.Q.value=.7;g2.gain.value=.07;r2.connect(f2);f2.connect(g2);g2.connect(amb);r2.start(0,1.1);
  wind=ac.createGain();wind.gain.value=0;var r3=noise(true),f3=ac.createBiquadFilter();f3.type='bandpass';f3.frequency.value=500;f3.Q.value=.8;r3.connect(f3);f3.connect(wind);wind.connect(amb);r3.start(0,.5);
  rain=ac.createGain();rain.gain.value=0;var r4=noise(true),f4=ac.createBiquadFilter();f4.type='highpass';f4.frequency.value=3500;r4.connect(f4);f4.connect(rain);rain.connect(amb);r4.start(0,2);
  amb.gain.setTargetAtTime(.35,ac.currentTime,1.5);
- (function bird(){setTimeout(function(){if(ac&&!document.hidden&&lvl()>0){var n=2+Math.floor(Math.random()*3),b=1800+Math.random()*1800;
+ (function bird(){setTimeout(function(){if(ac&&!document.hidden&&lvl()>0&&!loops.oiseaux){var n=2+Math.floor(Math.random()*3),b=1800+Math.random()*1800;
   for(var i=0;i<n;i++){var t=ac.currentTime+i*.12,o=ac.createOscillator(),gg=ac.createGain();o.type='sine';
    o.frequency.setValueAtTime(b,t);o.frequency.exponentialRampToValueAtTime(b*(1.15+Math.random()*.35),t+.07);o.frequency.exponentialRampToValueAtTime(b*.9,t+.1);
    env(gg,t,.01,.05,.1);o.connect(gg);gg.connect(amb);o.start(t);o.stop(t+.14)}}
@@ -2098,10 +2103,10 @@ function meteo(){
  rain.gain.setTargetAtTime(r,t,1.2);wind.gain.setTargetAtTime(wi,t,1.2)}
 setInterval(meteo,1500);
 /* suivi des phases du jeu */
-var last='',lastTension=0,tick=0,combatNode=null,lastStage='',lastPresse=false;
-function stopCombat(){if(combatNode){try{combatNode.g.gain.setTargetAtTime(0,ac.currentTime,.05);combatNode.o.stop(ac.currentTime+.3)}catch(e){}combatNode=null}}
+var fightLoop=null,reel=null,last='',lastTension=0,tick=0,combatNode=null,lastStage='',lastPresse=false;
+function stopCombat(){if(fightLoop){try{fightLoop.g.gain.setTargetAtTime(0,ac.currentTime,.15);fightLoop.s.stop(ac.currentTime+.8)}catch(e){}fightLoop=null}if(combatNode){try{combatNode.g.gain.setTargetAtTime(0,ac.currentTime,.05);combatNode.o.stop(ac.currentTime+.3)}catch(e){}combatNode=null}}
 function startCombat(){if(!ac||combatNode||lvl()===0)return;var o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
- o.type='sawtooth';o.frequency.value=180;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f);f.connect(g);g.connect(sfx);o.start();combatNode={o:o,g:g}}
+ o.type='sawtooth';o.frequency.value=180;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f);f.connect(g);g.connect(sfx);o.start();combatNode={o:o,g:g};if(buf.combat&&!fightLoop){var fs=ac.createBufferSource(),fg=ac.createGain();fs.buffer=buf.combat;fs.loop=true;fg.gain.value=0;fs.connect(fg);fg.connect(sfx);fs.start();fightLoop={s:fs,g:fg}}}
 setInterval(function(){
  var g=(typeof game!=='undefined'?game:null);if(!g||!ac)return;var p=g.phase;
  if(p!==last){
@@ -2117,7 +2122,9 @@ setInterval(function(){
  if(p==='combat'&&combatNode){var t=Math.max(0,Math.min(1,g.tension||0));
   combatNode.o.frequency.setTargetAtTime(150+t*420,ac.currentTime,.08);
   combatNode.g.gain.setTargetAtTime(t>.55?(t-.5)*.09:0,ac.currentTime,.1);
-  if(g.presse){tick++;if(tick%2===0)play('moulinet')}
+  if(fightLoop)fightLoop.g.gain.setTargetAtTime(.15+t*.5,ac.currentTime,.1);
+  if(g.presse){if(buf.moulinet){if(!reel){reel=playBuf('moulinet',.45);if(reel)reel.s.onended=function(){reel=null}}}else{tick++;if(tick%2===0)play('moulinet')}}
+  else if(reel){try{reel.g.gain.setTargetAtTime(0,ac.currentTime,.05);reel.s.stop(ac.currentTime+.2)}catch(e){}reel=null}
   var a=g.prise&&g.prise.landing,st=a&&a.stage||'';if(st!==lastStage){if(st==='net')play('epuisette');else if(st==='lift')play('eclabousse');lastStage=st}}
 },120);
 /* hooks campagne : prise et remise à l'eau */
@@ -2175,7 +2182,7 @@ var lt=-1,still=0;setInterval(function(){try{var g=(typeof game!=='undefined'?ga
  if(g.t===lt){still++;if(still>=4){still=0;try{last=0}catch(e){}try{window.dispatchEvent(new Event('resize'))}catch(e){}if(g.phase==='charge'&&!document.querySelector('canvas#game:active')){try{g.cancel()}catch(e){}}try{activePointer=null}catch(e){}}}else{still=0;lt=g.t}}catch(e){}},1000);
 /* décor et eau : calque léger (reflets, particules, feuillage) */
 var cv=document.createElement('canvas');cv.id='kwp-deco';document.body.appendChild(cv);var cx=cv.getContext('2d'),w=0,h=0,sc=.5,P=[],M=[],on=true,lastT=0,slow=0;
-function size(){w=Math.max(1,Math.round(innerWidth*sc));h=Math.max(1,Math.round(innerHeight*sc));cv.width=w;cv.height=h}size();addEventListener('resize',size);
+var ptop=1e5;function upd(){var m=1e5;['fly-controls','toc-controls','info'].forEach(function(i){var e=document.getElementById(i);if(!e||e.hidden)return;var r=e.getBoundingClientRect();if(r.height>0&&r.top>innerHeight*.4)m=Math.min(m,r.top)});ptop=m*sc}setInterval(upd,700);function size(){w=Math.max(1,Math.round(innerWidth*sc));h=Math.max(1,Math.round(innerHeight*sc));cv.width=w;cv.height=h}size();addEventListener('resize',size);
 for(var i=0;i<46;i++)P.push({x:Math.random(),y:Math.random(),z:.3+Math.random()*.9,p:Math.random()*6.28,r:.8+Math.random()*1.6});
 for(var j=0;j<14;j++)M.push({x:Math.random(),y:Math.random(),p:Math.random()*6.28,s:.4+Math.random()*.6});
 function leaf(x,y,len,ang,t,col){cx.save();cx.translate(x,y);cx.rotate(ang+Math.sin(t*.0008+x)*.05);cx.fillStyle=col;cx.beginPath();cx.moveTo(0,0);cx.quadraticCurveTo(len*.35,-len*.16,len,0);cx.quadraticCurveTo(len*.35,len*.16,0,0);cx.fill();cx.restore()}
@@ -2190,6 +2197,16 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!on)return;if
  /* bande de lumière et vaguelettes à la surface */
  var sg=cx.createLinearGradient(0,sy,0,sy+h*.07);sg.addColorStop(0,'rgba(235,255,245,.20)');sg.addColorStop(1,'rgba(235,255,245,0)');cx.fillStyle=sg;cx.fillRect(0,sy,w,h*.07);
  cx.strokeStyle='rgba(255,255,245,.35)';cx.lineWidth=1.2;cx.beginPath();for(var xx=0;xx<=w;xx+=6){var yy=sy+Math.sin(xx*.045+t*.0022)*1.4+Math.sin(xx*.11-t*.0031)*.8;if(xx===0)cx.moveTo(xx,yy);else cx.lineTo(xx,yy)}cx.stroke();
+ /* fond : profondeur, lit de la rivière, galets, rochers et algues */
+ cx.globalCompositeOperation='source-over';
+ var fy=Math.min(h,Math.max(sy+10,(g.fond||h*.9)/g.H*h),Math.max(sy+(h-sy)*.72,ptop+h*.05));
+ var dg=cx.createLinearGradient(0,sy,0,fy);dg.addColorStop(0,'rgba(2,38,48,0)');dg.addColorStop(1,'rgba(2,34,44,.34)');cx.fillStyle=dg;cx.fillRect(0,sy,w,fy-sy);
+ var bh=Math.max(10,h*.12),bg=cx.createLinearGradient(0,fy-bh,0,h);bg.addColorStop(0,'rgba(120,112,78,0)');bg.addColorStop(.35,'rgba(128,116,80,.55)');bg.addColorStop(1,'rgba(86,78,56,.9)');cx.fillStyle=bg;cx.fillRect(0,fy-bh,w,h-fy+bh);
+ for(var r=0;r<9;r++){var rx=((r*.137+.05)%1)*w,rw=(46+((r*53)%50))*sc*2.2*Math.min(1,h/w*1.4),rh=rw*.55,ry=fy+((r*17)%9)*sc-rh*.35;var rg=cx.createLinearGradient(0,ry-rh,0,ry+rh*.6);rg.addColorStop(0,'rgba(92,104,96,.92)');rg.addColorStop(1,'rgba(36,50,50,.95)');cx.fillStyle=rg;cx.beginPath();cx.ellipse(rx,ry,rw,rh,0,Math.PI,0);cx.lineTo(rx+rw,ry+rh*.5);cx.lineTo(rx-rw,ry+rh*.5);cx.fill();cx.fillStyle='rgba(200,235,215,.14)';cx.beginPath();cx.ellipse(rx-rw*.25,ry-rh*.55,rw*.45,rh*.18,-.2,0,6.28);cx.fill()}
+ for(var q2=0;q2<70;q2++){var gx=((q2*.0618+.013)%1)*w,gy=fy-bh*.2+((q2*37)%100)/100*(h-fy+bh*.2),gs=(1.6+((q2*13)%5))*sc*1.4,tn=96+((q2*29)%70);cx.fillStyle='rgba('+tn+','+(tn-8)+','+(tn-28)+',.55)';cx.beginPath();cx.ellipse(gx,gy,gs*1.3,gs*.8,0,0,6.28);cx.fill()}
+ for(var a2=0;a2<16;a2++){var ax=((a2*.0937+.03)%1)*w,ah=(h*.12+((a2*41)%40)/40*h*.17),ay=fy+((a2*11)%7)*sc;cx.strokeStyle='rgba('+(40+(a2%4)*12)+','+(110+(a2%3)*18)+','+(70+(a2%5)*8)+',.75)';cx.lineWidth=(2.6+(a2%3))*sc*1.9;cx.lineCap='round';cx.beginPath();cx.moveTo(ax,ay);var sw=Math.sin(t*.0014+a2*1.3)*ah*.18;cx.bezierCurveTo(ax+sw*.4,ay-ah*.35,ax-sw*.6,ay-ah*.7,ax+sw,ay-ah);cx.stroke()}
+ var cg=cx.createRadialGradient(w*.5,fy,0,w*.5,fy,w*.6);cg.addColorStop(0,'rgba(190,255,225,.04)');cg.addColorStop(1,'rgba(190,255,225,0)');cx.fillStyle=cg;cx.fillRect(0,fy-h*.2,w,h*.3);
+ cx.globalCompositeOperation='lighter';
  /* éclats sur la surface */
  for(var k=0;k<26;k++){var px=((k*.0397+t*.00002*(k%3+1))%1)*w,tw=Math.max(0,Math.sin(t*.004+k*2.3));if(tw>.7){cx.fillStyle='rgba(255,255,240,'+(.35*(tw-.7)/.3)+')';cx.fillRect(px,sy+Math.sin(t*.002+k)*1.5,3*sc+2,1)}}
  /* particules en suspension */

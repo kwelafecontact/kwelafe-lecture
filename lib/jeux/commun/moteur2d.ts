@@ -64,6 +64,8 @@ export type DefJeu = {
   accroche: string;
   regles: string[];
   niveaux: number;          // 0 = partie sans fin (on bat son record)
+  /** Affiche les trois étoiles sur l'écran de fin même pour une partie sans fin. */
+  etoilesFin?: boolean;
   /** Jeux refaits (KwFX v4.1) : règles en 3 lignes par mode, décor en plans, thème d'effets. */
   modes?: Record<Mode, string[]>;
   decor?: ConfigDecor;
@@ -300,6 +302,7 @@ export class Moteur2D {
     private rappels: { fin: (r: Resultat) => void; hud: (h: Hud) => void; interruption?: (raison: string) => void; sauvegarde?: (raison: string) => void },
   ) {
     this.cv = document.createElement("canvas");
+    this.cv.classList.add("zone-interactive");
     this.cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block";
     conteneur.appendChild(this.cv);
     this.ctx = this.cv.getContext("2d")!;
