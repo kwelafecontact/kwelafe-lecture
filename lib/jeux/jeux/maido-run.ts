@@ -5,6 +5,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
+import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConformite, type GenreBat } from "../commun/batiments-pei";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
@@ -375,7 +376,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  gr = 1; fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
+  gr = 1; bats: { abs: number; cote: number; genre: GenreBat; v: number }[] = []; prochainBat = 0; vusBat = new Set<string>(); fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -386,7 +387,7 @@ class Maido implements Jeu {
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
     this.tuteur = new Tuteur(c.rnd);
-    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochaineFiche = 4 + c.rnd() * 4;;
+    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochainBat = 1200 + c.rnd() * 1500; try { const m = controleConformite(); (window as unknown as { __kwConformite?: unknown }).__kwConformite = m; if (Object.keys(m).length) console.warn("iakwfx : bâtiments non conformes", m); } catch { /* rien */ } this.prochaineFiche = 4 + c.rnd() * 4;;
     this.geo();
     lutins();
     this.remplirDeco();
@@ -642,6 +643,32 @@ class Maido implements Jeu {
       case "savoir": return this.tuteur.juste; case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; case "communes": return this.boucle ? N_ETAPES : this.idx + 1; default: return 0;
     }
   }
+  /** Kaz créoles et lieux de culte au bord de la route, choisis selon la commune ; la première rencontre de chaque type est expliquée. */
+  batsMaj() {
+    const rnd = this.c.rnd;
+    while (this.prochainBat < this.monde + D_SPAWN) {
+      const posM = this.prochainBat / METRE, de = this.detour, e = de && posM >= de.a && posM <= de.b ? de.h : ETAPES[etapeIdx(posM)];
+      const genre = genreAuHasard(e.id, rnd), prec = this.bats[this.bats.length - 1];
+      this.bats.push({ abs: this.prochainBat, cote: prec && rnd() < 0.62 ? -prec.cote : rnd() < 0.5 ? -1 : 1, genre, v: Math.floor(rnd() * VARIANTES[genre]) });
+      this.prochainBat += (13 + rnd() * 15) * METRE;
+    }
+    for (const b of this.bats) {
+      const d = b.abs - this.monde;
+      if (d < 700 && d > 150 && !this.vusBat.has(b.genre) && !this.bandeau && !this.questionVisible()) { this.vusBat.add(b.genre); const f = FICHE_BATIMENT[b.genre]; this.dire(f.titre, f.texte, 4.4); }
+    }
+    if (this.bats.length > 8) this.bats = this.bats.filter((b) => b.abs - this.monde > -F);
+  }
+  /** Bâtiments du bord de route, derrière les arbres. */
+  batsDessin(ctx: CanvasRenderingContext2D) {
+    const { L, lw } = this, w = 3 * lw, off = 2.15 * lw + w / 2;
+    for (const b of this.bats) {
+      const d = b.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.5) continue;
+      const s = this.echelle(d), y = this.ordonnee(s), sp = batimentSprite(b.genre, b.v), k = (w / sp.w) * s, x = L / 2 + b.cote * off * s;
+      ctx.globalAlpha = borne((s - 0.1) * 6, 0, 1); if (ctx.globalAlpha <= 0.02) continue;
+      ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - (sp.h - 30) * k, sp.w * k, sp.h * k);
+    }
+    ctx.globalAlpha = 1;
+  }
   /** Panneaux publicitaires au bord de la route : ils annoncent la question d'après, de façon adaptée au joueur (iakwfx). */
   panneauxMaj() {
     const flux = (this.flux as "flow" | "frustration" | "ennui") || "flow";
@@ -745,7 +772,7 @@ class Maido implements Jeu {
     // tour de l'île : la commune change, le décor et le ciel suivent
     const ni = etapeIdx(this.dist);
     if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
-    this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj();
+    this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj(); this.batsMaj();
     if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
     const nv = Math.min(this.pb ? 9 : 5, 1 + Math.floor(this.dist / (this.pb ? 120 : 180)));
@@ -1020,7 +1047,7 @@ class Maido implements Jeu {
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
-    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
+    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.bats = []; this.prochainBat = this.monde + 1500; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     this.eclairs = this.t > 50 ? 1 : 0;
     const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
     this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
@@ -1038,6 +1065,7 @@ class Maido implements Jeu {
     this.ciel(ctx, ton);
     this.sol(ctx, ton);
     this.carrefourSol(ctx, ton);
+    this.batsDessin(ctx);
     // décor latéral, du plus loin au plus proche
     for (let i = this.deco.length - 1; i >= 0; i--) {
       const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_SPAWN + 300) continue;
