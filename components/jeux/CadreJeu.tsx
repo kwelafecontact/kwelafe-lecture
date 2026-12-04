@@ -218,7 +218,6 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
       </div>
       {(ecran === "jeu") && hud.info && <div className="kw-info">{hud.info}</div>}
 
-      {(ecran === "accueil" || ecran === "fin" || ecran === "pause" || ecran === "niveaux") && <a className="kk-pied" href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer">kwelafeproduction.com</a>}
       {ecran === "chargement" && <div className="kk-centre"><div className="kk-chargement">Chargement…</div></div>}
       {ecran === "erreur" && <div className="kk-centre"><div className="kk-panneau"><h2>Oups</h2><p>Ce jeu n'a pas pu se charger.</p><Link href="/jeux" className="btn">Retour aux jeux</Link></div></div>}
 
