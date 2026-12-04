@@ -94,4 +94,20 @@ export const HAUTS: Record<string, Etape> = {
 };
 /** Commune (index de l'étape) → route des Hauts proposée au carrefour. */
 export const CARREFOURS: Record<number, string> = { 3: "salazie", 5: "palmistes", 10: "volcan", 13: "maido" };
+
+// ---- Un tour différent à chaque partie : on change le sens (horaire ou inverse) et la commune de départ ----
+const CARREFOUR_PAR_COMMUNE: Record<string, string> = { "saint-andre": "salazie", "saint-benoit": "palmistes", "saint-pierre": "volcan", "saint-paul": "maido" };
+const COMMUNES: Etape[] = ETAPES.slice(0, N_ETAPES - 1), ARRIVEE_0: Etape = ETAPES[N_ETAPES - 1], SOIR_0 = ETAPES.map((e) => e.soir);
+export const N_COMMUNES = COMMUNES.length;
+/** Réordonne le tour en place (sens 1 = horaire, -1 = inverse, depart = numéro de la commune de départ dans l'ordre horaire). Le soir tombe toujours vers la fin du parcours. */
+export function ordonneTour(depart: number, sens: 1 | -1) {
+  const n = N_COMMUNES, d = ((Math.round(depart) % n) + n) % n;
+  const seq = Array.from({ length: n }, (_, i) => COMMUNES[(((d + sens * i) % n) + n) % n]);
+  const classique = d === 0 && sens === 1;
+  const arrivee: Etape = classique ? ARRIVEE_0 : { ...seq[0], id: "arrivee", lieu: `retour à ${seq[0].nom}`, mon: "arche", fait: `Le tour de l'île est bouclé : retour à ${seq[0].nom}, là où le tour a commencé.` };
+  const liste = [...seq, arrivee].map((e, i) => ({ ...e, soir: SOIR_0[i] }));
+  ETAPES.splice(0, ETAPES.length, ...liste);
+  for (const k of Object.keys(CARREFOURS)) delete CARREFOURS[+k];
+  seq.forEach((e, i) => { if (e.id in CARREFOUR_PAR_COMMUNE) CARREFOURS[i] = CARREFOUR_PAR_COMMUNE[e.id]; });
+}
 export const CAR_M = 42, CAR_LONG = 24, MON_M = (k: number) => (k in CARREFOURS ? 76 : 62);
