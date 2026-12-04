@@ -182,7 +182,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
 
   return (
     <div className={`kk-ecran kw-jeu${def ? ` kw-theme-${def.id}` : ""}`}>
-      <div ref={zone} className="kk-scene" />
+      <div ref={zone} className="kk-scene zone-interactive" />
       {essaiTemps && !essaiFini && utilise > 0 && (
         <div style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", zIndex: 55, background: "rgba(20,10,4,.75)", color: "#ffe066", fontWeight: 800, fontSize: 13, padding: "6px 12px", borderRadius: 999, pointerEvents: "none" }}>
           Essai gratuit · {Math.floor((ESSAI_SECONDES - utilise) / 60)}:{String((ESSAI_SECONDES - utilise) % 60).padStart(2, "0")}
