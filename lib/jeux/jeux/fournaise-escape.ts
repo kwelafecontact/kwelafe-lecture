@@ -158,7 +158,7 @@ class Fournaise implements Jeu {
         ...(e === 0 ? ["Pas de souci : l'hélico a mis les autres en sécurité. Retente, touche-les un peu plus tôt !"] : e < 3 ? ["Pour 3 étoiles, mets tout le monde à l'abri."] : ["Tout le monde est à l'abri, bravo !"]),
         ...b.lignes,
       ],
-      savoir: { titre: "Lé vré ! " + b.savoir.titre, texte: b.savoir.texte },
+      savoir: { titre: b.savoir.titre, texte: b.savoir.texte },
       extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.ramasses) },
     });
   }
