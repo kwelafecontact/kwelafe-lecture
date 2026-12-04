@@ -3,8 +3,9 @@
 // La brume des Hauts descend de temps en temps : fleurs doublées. Un letchi précieux apparaît parfois : il rejoint ton total de letchis.
 // Rien n'est tiré d'une image inventée : décor et personnages sont dessinés ici, les fruits viennent de la bibliothèque (letchi-or).
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
-import { creerProgression, etoiles3, borne, coupe } from "../commun/action-pei";
+import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
+import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
 
 // ---------------------------------------------------------------------------
@@ -27,12 +28,7 @@ const FAITS = [
   { titre: "Le tamarin des Hauts", texte: "Au Maïdo, le tamarin des Hauts a un tronc noueux et un feuillage en plateau. Un gros cyclone peut le déraciner : il faut le protéger." },
 ];
 /** Petites infos qui défilent pendant la course (courtes, tirées des mêmes faits). */
-const ECLAIRS = [
-  { m: 70, texte: "Le tec-tec ne vit qu'à La Réunion. Son nom imite son cri." },
-  { m: 200, texte: "La fleur jaune est un mille-pertuis des Hauts : on l'admire, on ne la cueille pas." },
-  { m: 380, texte: "Mafate n'a aucune route : on y va à pied ou en hélicoptère." },
-  { m: 600, texte: "Le Maïdo culmine à environ 2 200 mètres, face au cirque de Mafate." },
-];
+const ECLAIRS: { m: number; texte: string }[] = [];
 const DEFIS = [
   { txt: "Ramasse 12 fleurs jaunes", cle: "fleurs", cible: 12 },
   { txt: "Cours 400 mètres", cle: "metres", cible: 400 },
@@ -45,15 +41,17 @@ const DEFIS = [
   { txt: "Frôle 6 obstacles", cle: "frole", cible: 6 },
   { txt: "Saute 5 obstacles", cle: "sauts", cible: 5 },
   { txt: "Réveille 6 zoizo blan", cle: "zoizo", cible: 6 },
+  { txt: "Arrive à Saint-Benoît", cle: "communes", cible: 6 },
+  { txt: "Arrive à Saint-Pierre", cle: "communes", cible: 11 },
+  { txt: "Boucle le tour de l'île", cle: "communes", cible: N_ETAPES },
 ];
 const NOMS_FAUNE: Record<string, string> = { paille: "paille-en-queue", papangue: "papangue", petrel: "pétrel de Barau", "zoizo blan": "zoizo blan", "paille-plume": "plume du paille-en-queue", tangue: "tangue", martin: "martin", cardinal: "cardinal", tuittuit: "tuit-tuit", gecko: "gecko vert", papiyon: "papillon" };
-const P = creerProgression("maido-run", "Carnet du Maïdo", DEFIS, FAITS, "⛰️");
+const P = creerProgression("maido-run", "Carnet du tour de l'île", DEFIS, [...FAITS, ...ETAPES.slice(0, N_ETAPES - 1).map((e) => ({ titre: `${e.nom} : ${e.lieu}`, texte: e.fait }))], "🏝️");
 
 // ---------------------------------------------------------------------------
 // Géométrie : projection simple en perspective. d = distance devant le coureur (unités du monde), 0 au niveau du coureur.
 // ---------------------------------------------------------------------------
 const F = 520, D_SPAWN = 2500, SEG = 120, METRE = 110, DUREE_SAUT = 0.62;
-const PALIERS: [number, number, number] = [250, 600, 1100];
 const POLICE = "Nunito, system-ui, sans-serif";
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -152,12 +150,143 @@ function buissonDeco(variante: number): Lutin {
       for (const dx of [-22, -9, 9, 22]) { c.beginPath(); c.moveTo(75 + dx * 0.3, 84); c.lineTo(75 + dx, 138); c.stroke(); }
       c.lineWidth = 9; c.beginPath(); c.moveTo(75, 138); c.lineTo(75, 64); c.stroke();
       for (let i = 0; i < 12; i++) { const a = -Math.PI + (i / 11) * Math.PI, ex = 75 + Math.cos(a) * 64, ey = 62 + Math.sin(a) * 38 + 18; c.strokeStyle = i % 2 ? "#4f9b4a" : "#3f8641"; c.lineWidth = 5; c.beginPath(); c.moveTo(75, 60); c.quadraticCurveTo(75 + Math.cos(a) * 34, 60 + Math.sin(a) * 40 - 10, ex, ey); c.stroke(); }
+    } else if (variante === 6) { // cocotier
+      palme(c, 70, 138, 118, 16);
+    } else if (variante === 7) { // canne à sucre : tiges, longues feuilles, flèche pâle
+      for (let i = 0; i < 8; i++) {
+        const x0 = 34 + i * 12, xt = x0 + (i - 3.5) * 4, yt = 40 + (i % 3) * 9;
+        c.strokeStyle = i % 2 ? "#9bb43e" : "#86a238"; c.lineWidth = 4.6; c.lineCap = "round"; c.beginPath(); c.moveTo(x0, 138); c.lineTo(xt, yt); c.stroke();
+        c.strokeStyle = "rgba(60,80,20,0.4)"; c.lineWidth = 1; for (let k = 1; k < 6; k++) { const y = 138 - k * ((138 - yt) / 6); c.beginPath(); c.moveTo(x0 - 3 + (xt - x0) * (k / 6), y); c.lineTo(x0 + 3 + (xt - x0) * (k / 6), y); c.stroke(); }
+        for (let k = 0; k < 3; k++) { const d = k % 2 ? 1 : -1; c.strokeStyle = k % 2 ? "#4f9a38" : "#5fae44"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(xt, yt + k * 6); c.quadraticCurveTo(xt + d * 24, yt - 12 + k * 6, xt + d * 38, yt + 22 + k * 8); c.stroke(); }
+      }
+      ovale(c, 78, 38, 8, 14, "rgba(214,200,236,0.9)", 0.2);
+    } else if (variante === 8) { // filao
+      filao(c, 75, 138, 128);
+    } else if (variante === 9) { // basalte, lichen et touffe verte
+      poly(c, [[20, 138], [34, 100], [70, 84], [96, 104], [104, 138]], "#3a3436"); poly(c, [[70, 138], [86, 108], [118, 96], [140, 124], [142, 138]], "#2f2a2c"); poly(c, [[34, 100], [70, 84], [62, 106]], "rgba(255,255,255,0.14)");
+      ovale(c, 56, 90, 12, 4, "#7aa05a"); ovale(c, 120, 100, 10, 3.4, "#6f9650");
+      for (let i = 0; i < 8; i++) { const a = -Math.PI + (i / 7) * Math.PI; c.strokeStyle = i % 2 ? "#4f9b4a" : "#3f8641"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(100, 136); c.quadraticCurveTo(100 + Math.cos(a) * 12, 136 + Math.sin(a) * 18, 100 + Math.cos(a) * 24, 136 + Math.sin(a) * 20 + 6); c.stroke(); }
     } else { // buisson de fleurs jaunes
       for (let i = 0; i < 9; i++) cercle(c, 36 + graineBruit(i, 12) * 78, 96 + graineBruit(i, 13) * 24 - (i % 3) * 14, 20 + graineBruit(i, 14) * 10, i % 2 ? "#3a7a42" : "#2f6b3a");
       for (let i = 0; i < 18; i++) { const x = 30 + graineBruit(i, 15) * 90, y = 56 + graineBruit(i, 16) * 60; cercle(c, x, y, 5, "#FFD21F"); cercle(c, x, y, 2, "#F6A800"); }
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// Monuments du tour de l'île : un par commune, dessinés une seule fois (300 x 220, le sol est à y = 210)
+// ---------------------------------------------------------------------------
+const poly = (c: CanvasRenderingContext2D, pts: [number, number][], f: string) => { c.fillStyle = f; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
+function palme(c: CanvasRenderingContext2D, x: number, y: number, h: number, pen: number) {
+  c.strokeStyle = "#6b4a30"; c.lineWidth = h * 0.06; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + pen * 0.2, y - h * 0.55, x + pen, y - h); c.stroke();
+  const tx = x + pen, ty = y - h;
+  for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; c.strokeStyle = i % 2 ? "#3f8f3f" : "#2f7a35"; c.lineWidth = h * 0.05; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * h * 0.3, ty + Math.sin(a) * h * 0.3 - h * 0.1, tx + Math.cos(a) * h * 0.52, ty + Math.sin(a) * h * 0.3 + h * 0.2); c.stroke(); }
+  cercle(c, tx - 3, ty + 4, h * 0.035, "#6b4a30"); cercle(c, tx + 3, ty + 5, h * 0.035, "#7a5638");
+}
+function filao(c: CanvasRenderingContext2D, x: number, y: number, h: number) {
+  c.strokeStyle = "#5a4636"; c.lineWidth = h * 0.05; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3, y - h * 0.6); c.stroke();
+  for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + (graineBruit(i, 31) - 0.5) * 2.6, r = h * (0.18 + graineBruit(i, 32) * 0.3); c.strokeStyle = i % 3 ? "#5f9a60" : "#477f4e"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x + 3, y - h * (0.35 + graineBruit(i, 33) * 0.4)); c.lineTo(x + 3 + Math.cos(a) * r, y - h * 0.65 + Math.sin(a) * r * 0.9); c.stroke(); }
+}
+function monumentLutin(m: Mon): Lutin {
+  return fabrique(300, 220, (c) => {
+    c.fillStyle = "rgba(20,14,8,0.25)"; c.beginPath(); c.ellipse(150, 210, 138, 9, 0, 0, 7); c.fill();
+    if (m === "canons") { // le Barachois : mur de pierre, deux canons tournés vers la mer, un palmier
+      poly(c, [[22, 205], [22, 150], [278, 150], [278, 205]], "#8f8a80"); poly(c, [[16, 150], [16, 140], [284, 140], [284, 150]], "#aaa396");
+      for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? "#7d7870" : "#85807a"; c.fillRect(34 + i * 36, 156, 22, 14); }
+      for (const cx of [105, 215]) {
+        c.save(); c.translate(cx, 128); c.rotate(-0.1); c.fillStyle = "#6e3f2f"; arrondi(c, -38, -9, 84, 18, 8); c.fill(); c.fillStyle = "#8a4e38"; c.fillRect(34, -11, 8, 22); c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(-30, -7, 70, 3); c.restore();
+        cercle(c, cx - 8, 140, 15, "#5d4128"); cercle(c, cx - 8, 140, 7, "#7a5736"); cercle(c, cx - 8, 140, 2.5, "#2c1e12");
+      }
+      palme(c, 38, 205, 150, 24);
+    } else if (m === "tour") { // l'aéroport : tour de contrôle et avion
+      poly(c, [[196, 205], [204, 70], [236, 70], [244, 205]], "#c9ced2"); c.fillStyle = "#9aa2a8"; c.fillRect(205, 100, 30, 3); c.fillRect(205, 140, 30, 3);
+      poly(c, [[192, 70], [248, 70], [240, 42], [200, 42]], "#3c4a56"); poly(c, [[198, 66], [242, 66], [237, 48], [203, 48]], "#8fd1ea"); c.fillStyle = "#c33"; c.fillRect(218, 26, 3, 16);
+      ovale(c, 90, 178, 74, 14, "#f4f5f6"); poly(c, [[24, 176], [8, 138], [34, 138], [52, 170]], "#f4f5f6"); poly(c, [[20, 150], [10, 138], [30, 138]], "#d63a3a");
+      poly(c, [[70, 180], [128, 204], [138, 204], [104, 176]], "#d9dcde"); for (let i = 0; i < 9; i++) cercle(c, 56 + i * 10, 174, 2.4, "#6a8fa6"); c.fillStyle = "#3a6ea5"; c.fillRect(40, 183, 98, 3);
+    } else if (m === "phare") { // le phare de Bel-Air
+      poly(c, [[112, 206], [188, 206], [172, 58], [128, 58]], "#f2efe6"); poly(c, [[150, 58], [172, 58], [188, 206], [150, 206]], "rgba(150,140,125,0.35)");
+      c.fillStyle = "#7d7468"; c.fillRect(106, 192, 88, 14); c.fillStyle = "#d9d3c4"; c.fillRect(124, 54, 52, 7);
+      c.fillStyle = "#2b2f36"; c.fillRect(128, 28, 44, 28); c.fillStyle = "#ffe27a"; c.fillRect(133, 33, 34, 18); poly(c, [[122, 28], [178, 28], [150, 8]], "#3b3f46");
+      const g = c.createRadialGradient(150, 42, 2, 150, 42, 70); g.addColorStop(0, "rgba(255,240,150,0.7)"); g.addColorStop(1, "rgba(255,240,150,0)"); c.fillStyle = g; c.fillRect(70, 0, 160, 110);
+      c.fillStyle = "#6b5f52"; arrondi(c, 140, 172, 20, 34, 9); c.fill();
+    } else if (m === "temple") { // le temple tamoul : gopuram en étages colorés
+      c.fillStyle = "#e9d7aa"; c.fillRect(60, 160, 180, 46); c.fillStyle = "#9b5a2d"; c.fillRect(60, 160, 180, 6); c.fillStyle = "#4a2a1a"; arrondi(c, 134, 172, 32, 34, 14); c.fill();
+      const cols = ["#d94a6a", "#f2c14e", "#3aa6b9", "#7ac36a", "#e8743b", "#8e5ac8"];
+      for (let i = 0; i < 6; i++) { const w = 150 - i * 22, y = 160 - (i + 1) * 21; c.fillStyle = cols[i]; c.fillRect(150 - w / 2, y, w, 20); c.fillStyle = "rgba(255,255,255,0.45)"; for (let k = 0; k < w / 16; k++) c.fillRect(150 - w / 2 + 5 + k * 16, y + 6, 6, 9); c.fillStyle = "rgba(60,30,10,0.35)"; c.fillRect(150 - w / 2, y + 18, w, 2); }
+      poly(c, [[138, 34], [162, 34], [150, 8]], "#f2c14e"); cercle(c, 150, 6, 3, "#fff1b0");
+    } else if (m === "vanille") { // Bras-Panon : treille de vanille, gousses vertes qui pendent
+      c.strokeStyle = "#6b4a30"; c.lineWidth = 7; c.beginPath(); c.moveTo(40, 208); c.lineTo(40, 40); c.moveTo(260, 208); c.lineTo(260, 40); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(40, 52); c.quadraticCurveTo(150, 70, 260, 52); c.stroke();
+      for (let i = 0; i < 22; i++) ovale(c, 50 + graineBruit(i, 41) * 200, 50 + graineBruit(i, 42) * 28, 15, 6, i % 2 ? "#3f8a40" : "#2f7035", graineBruit(i, 43) - 0.5);
+      for (let i = 0; i < 14; i++) { const x = 56 + i * 14 + graineBruit(i, 44) * 6; c.strokeStyle = i % 2 ? "#587a2c" : "#4a6a26"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(x, 68); c.quadraticCurveTo(x + 4, 100, x + 1, 120 + graineBruit(i, 45) * 22); c.stroke(); }
+      for (const [x, y] of [[88, 60], [190, 62], [232, 58]]) { for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; ovale(c, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 6, 2.6, "#f1e6a0", a); } cercle(c, x, y, 2.6, "#e0a73a"); }
+      c.fillStyle = "#7a5233"; c.fillRect(100, 176, 100, 8); c.fillRect(106, 184, 5, 24); c.fillRect(189, 184, 5, 24);
+      for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? "#2b1a10" : "#3a2418"; arrondi(c, 106 + i * 10, 166, 7, 10, 3); c.fill(); }
+    } else if (m === "cascade") { // Saint-Benoît : cascade des pluies de l'est
+      poly(c, [[34, 206], [52, 70], [118, 44], [182, 52], [250, 84], [270, 206]], "#4a4540"); poly(c, [[52, 70], [118, 44], [118, 120], [60, 140]], "rgba(255,255,255,0.1)");
+      for (const [x, w, a] of [[120, 14, 0.9], [146, 22, 0.95], [178, 12, 0.85]] as const) { const g = c.createLinearGradient(0, 48, 0, 190); g.addColorStop(0, `rgba(240,250,255,${a})`); g.addColorStop(1, `rgba(220,240,250,${a * 0.6})`); c.fillStyle = g; c.fillRect(x, 48, w, 145); }
+      ovale(c, 150, 200, 96, 12, "rgba(120,190,215,0.85)"); ovale(c, 150, 190, 40, 8, "rgba(255,255,255,0.7)");
+      for (let i = 0; i < 12; i++) ovale(c, 30 + graineBruit(i, 51) * 240, 150 + graineBruit(i, 52) * 55, 20, 8, i % 2 ? "#2f7a3a" : "#3d8a45", graineBruit(i, 53) - 0.5);
+    } else if (m === "eglise") { // Notre-Dame-des-Laves, cernée de lave noire
+      c.fillStyle = "#f0c4ac"; c.fillRect(88, 110, 124, 96); c.fillStyle = "#e3a98e"; c.fillRect(88, 110, 124, 8); c.fillRect(88, 134, 124, 6); poly(c, [[80, 112], [150, 66], [220, 112]], "#b5523f"); c.fillStyle = "#f0c4ac"; c.fillRect(128, 28, 44, 56); poly(c, [[122, 30], [150, 4], [178, 30]], "#b5523f"); for (const x of [100, 188]) { c.fillStyle = "#fff"; arrondi(c, x, 150, 14, 30, 7); c.fill(); } c.fillStyle = "#6a5444"; c.fillRect(140, 38, 20, 22); cercle(c, 150, 90, 10, "#3a2c24"); cercle(c, 150, 90, 6, "#8fd1ea");
+      c.fillStyle = "#4a3224"; arrondi(c, 134, 152, 32, 54, 14); c.fill(); c.fillStyle = "#cdbfa5"; for (let i = 0; i < 4; i++) c.fillRect(124 - i * 3, 200 + i * 2 - 8, 52 + i * 6, 3);
+      for (let i = 0; i < 9; i++) { const x = 20 + i * 32 + graineBruit(i, 61) * 14, r = 24 + graineBruit(i, 62) * 18; poly(c, [[x - r, 208], [x - r * 0.6, 178 - r * 0.4], [x + r * 0.3, 170 - r * 0.5], [x + r, 208]], i % 2 ? "#2a2523" : "#352e2b"); }
+      c.strokeStyle = "rgba(255,120,40,0.65)"; c.lineWidth = 2; c.beginPath(); c.moveTo(40, 204); c.lineTo(70, 198); c.moveTo(220, 205); c.lineTo(262, 199); c.stroke();
+    } else if (m === "falaise") { // Cap Méchant : falaises de basalte, vacoa, écume
+      poly(c, [[10, 206], [30, 80], [80, 60], [130, 74], [190, 40], [250, 66], [290, 206]], "#3a3436");
+      c.strokeStyle = "rgba(255,255,255,0.12)"; c.lineWidth = 2; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(34 + i * 21, 70 + graineBruit(i, 71) * 20); c.lineTo(30 + i * 21, 200); c.stroke(); }
+      poly(c, [[30, 80], [80, 60], [130, 74], [110, 92], [60, 96]], "#3f6a3a"); poly(c, [[190, 40], [250, 66], [236, 84], [196, 70]], "#3f6a3a");
+      c.strokeStyle = "#5a4231"; c.lineWidth = 3; for (const dx of [-12, 12]) { c.beginPath(); c.moveTo(210 + dx * 0.3, 42); c.lineTo(210 + dx, 66); c.stroke(); }
+      for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; c.strokeStyle = "#4f9b4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(210, 40); c.quadraticCurveTo(210 + Math.cos(a) * 20, 40 + Math.sin(a) * 20 - 4, 210 + Math.cos(a) * 36, 40 + Math.sin(a) * 16 + 10); c.stroke(); }
+      c.fillStyle = "rgba(255,255,255,0.8)"; for (let i = 0; i < 12; i++) cercle(c, 20 + i * 24, 204 - (i % 3) * 3, 9 + (i % 2) * 3, "rgba(255,255,255,0.8)");
+    } else if (m === "bassin") { // Manapany : bassin de basalte, gecko vert
+      for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2, x = 150 + Math.cos(a) * 112, y = 178 + Math.sin(a) * 22; ovale(c, x, y, 28 + graineBruit(i, 81) * 12, 17, i % 2 ? "#2c2828" : "#38322f"); }
+      ovale(c, 150, 180, 100, 17, "#2f9fc0"); ovale(c, 150, 178, 84, 12, "#5fd0d8"); ovale(c, 120, 176, 22, 3, "rgba(255,255,255,0.55)"); ovale(c, 190, 183, 16, 2.5, "rgba(255,255,255,0.45)");
+      ovale(c, 236, 150, 10, 5, "#78d34a"); cercle(c, 246, 148, 4.4, "#8de05a"); cercle(c, 247.5, 147, 1.1, "#143"); c.strokeStyle = "#78d34a"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(228, 150); c.quadraticCurveTo(214, 154, 210, 146); c.stroke();
+      c.strokeStyle = "#5a4231"; c.lineWidth = 8; c.beginPath(); c.moveTo(60, 160); c.lineTo(60, 70); c.stroke(); for (let i = 0; i < 10; i++) { const a = -Math.PI + (i / 9) * Math.PI; c.strokeStyle = i % 2 ? "#4f9b4a" : "#3f8641"; c.lineWidth = 5; c.beginPath(); c.moveTo(60, 68); c.quadraticCurveTo(60 + Math.cos(a) * 34, 68 + Math.sin(a) * 30 - 4, 60 + Math.cos(a) * 58, 68 + Math.sin(a) * 26 + 20); c.stroke(); }
+    } else if (m === "palmes") { // Grande Anse : cocotiers sur sable blanc
+      c.fillStyle = "#efe6c4"; c.beginPath(); c.ellipse(150, 204, 146, 22, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.ellipse(150, 200, 120, 12, 0, 0, 7); c.fill();
+      palme(c, 70, 204, 170, -22); palme(c, 150, 206, 195, 18); palme(c, 232, 204, 150, 26);
+      cercle(c, 190, 192, 6, "#d94a6a"); cercle(c, 100, 194, 5, "#f2c14e");
+    } else if (m === "marche") { // Saint-Pierre : étals sous les parasols
+      const cols = [["#d63a3a", "#fff"], ["#f2b418", "#fff"], ["#2f9a4a", "#fff"]] as const;
+      for (let s = 0; s < 3; s++) { const x = 18 + s * 90; c.fillStyle = "#7a5233"; c.fillRect(x + 6, 120, 5, 86); c.fillRect(x + 66, 120, 5, 86); for (let k = 0; k < 6; k++) poly(c, [[x + k * 13, 120], [x + k * 13 + 13, 120], [x + k * 13 + 11, 90], [x + k * 13 + 2, 90]], k % 2 ? cols[s][1] : cols[s][0]); poly(c, [[x - 4, 120], [x + 80, 120], [x + 76, 108], [x, 108]], cols[s][0]); c.fillStyle = "#9a6a3a"; c.fillRect(x, 168, 78, 10); c.fillStyle = "#8a5c32"; c.fillRect(x + 2, 178, 74, 28); for (let i = 0; i < 7; i++) cercle(c, x + 8 + i * 10, 164, 5.4, ["#e8741b", "#c8283a", "#78b83c", "#f2c14e"][(i + s) % 4]); }
+    } else if (m === "dune") { // Étang-Salé : dune de sable noir et filaos
+      const g = c.createLinearGradient(0, 120, 0, 210); g.addColorStop(0, "#4a4543"); g.addColorStop(1, "#1f1c1b"); c.fillStyle = g; c.beginPath(); c.moveTo(0, 210); c.quadraticCurveTo(80, 100, 170, 140); c.quadraticCurveTo(240, 168, 300, 150); c.lineTo(300, 210); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.12)"; c.beginPath(); c.ellipse(110, 134, 50, 5, -0.3, 0, 7); c.fill();
+      filao(c, 54, 160, 130); filao(c, 112, 140, 118); filao(c, 236, 170, 118); cercle(c, 30, 196, 4, "#7d776f"); cercle(c, 260, 198, 5, "#6e6760");
+    } else if (m === "salines") { // Pointe au Sel : bassins, tas de sel blanc, basalte noir, parapente
+      for (let i = 0; i < 7; i++) poly(c, [[10 + i * 42, 206], [24 + i * 42, 182], [58 + i * 42, 182], [70 + i * 42, 206]], i % 2 ? "#e7edf0" : "#d7dfe3");
+      poly(c, [[60, 182], [120, 120], [186, 182]], "#f4f7f8"); poly(c, [[120, 120], [186, 182], [140, 182]], "rgba(150,170,185,0.4)"); poly(c, [[170, 182], [214, 138], [262, 182]], "#eaf0f2");
+      for (let i = 0; i < 8; i++) poly(c, [[6 + i * 38, 210], [14 + i * 38, 198], [38 + i * 38, 198], [46 + i * 38, 210]], "#26211f");
+      ovale(c, 150, 200, 70, 5, "rgba(120,170,200,0.7)");
+      c.strokeStyle = "rgba(60,60,60,0.5)"; c.lineWidth = 1; for (const dx of [-30, -10, 10, 30]) { c.beginPath(); c.moveTo(212 + dx, 44); c.lineTo(212, 70); c.stroke(); }
+      c.fillStyle = "#e8423a"; c.beginPath(); c.moveTo(176, 46); c.quadraticCurveTo(212, 14, 248, 46); c.lineTo(176, 46); c.fill(); c.fillStyle = "#ffd23f"; c.beginPath(); c.moveTo(194, 40); c.quadraticCurveTo(212, 22, 230, 40); c.lineTo(194, 40); c.fill(); cercle(c, 212, 72, 4, "#2b2f36");
+    } else if (m === "cimetiere") { // cimetière marin : murets blancs, croix, frangipanier
+      c.fillStyle = "#f1eee6"; c.fillRect(30, 170, 240, 36); c.fillStyle = "#cfc8b8"; c.fillRect(30, 170, 240, 4);
+      for (const x of [56, 112, 214]) { c.fillStyle = "#fbfaf5"; arrondi(c, x, 132, 46, 38, 5); c.fill(); c.fillStyle = "#cfc8b8"; c.fillRect(x + 21, 112, 4, 22); c.fillRect(x + 14, 118, 18, 4); }
+      c.fillStyle = "#fbfaf5"; c.fillRect(146, 42, 8, 128); c.fillRect(130, 62, 40, 8);
+      c.strokeStyle = "#8a7d70"; c.lineWidth = 7; c.beginPath(); c.moveTo(262, 200); c.quadraticCurveTo(250, 140, 266, 108); c.stroke(); ovale(c, 262, 96, 40, 22, "#4f9b4a");
+      for (let i = 0; i < 16; i++) cercle(c, 232 + graineBruit(i, 91) * 60, 82 + graineBruit(i, 92) * 30, 3.6, i % 3 ? "#fffbe8" : "#f8d8e0");
+    } else if (m === "grue") { // le Port : portique, conteneurs
+      const cs = ["#d94a3a", "#2f7ab5", "#e8a21a", "#3a9a5a", "#8a5ac8"];
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) { c.fillStyle = cs[(r * 3 + k) % 5]; c.fillRect(150 + k * 32 + r * 16, 190 - r * 20, 30, 18); c.fillStyle = "rgba(0,0,0,0.25)"; for (let l = 0; l < 5; l++) c.fillRect(153 + k * 32 + r * 16 + l * 5.5, 192 - r * 20, 1.4, 14); }
+      c.fillStyle = "#e8742a"; c.fillRect(40, 70, 8, 138); c.fillRect(104, 70, 8, 138); c.fillRect(30, 62, 250, 12); c.fillRect(40, 130, 72, 5); poly(c, [[30, 62], [110, 10], [112, 62]], "#d96420");
+      c.strokeStyle = "#333"; c.lineWidth = 2; c.beginPath(); c.moveTo(236, 74); c.lineTo(236, 150); c.stroke(); c.fillStyle = "#2b2f36"; c.fillRect(226, 150, 20, 8); c.fillStyle = "#cfd6db"; c.fillRect(20, 202, 260, 6);
+    } else if (m === "lazaret") { // la Grande Chaloupe : long bâtiment bas, volets verts
+      c.fillStyle = "#e0c996"; c.fillRect(24, 120, 252, 86); poly(c, [[14, 124], [150, 82], [286, 124]], "#7b6a5a"); c.fillStyle = "rgba(255,255,255,0.12)"; for (let k = 0; k < 14; k++) c.fillRect(30 + k * 18, 100, 3, 24);
+      for (let i = 0; i < 6; i++) { const x = 38 + i * 40; c.fillStyle = "#5b8f5a"; c.fillRect(x, 140, 20, 34); c.fillStyle = "#3d6a40"; c.fillRect(x + 9, 140, 2, 34); }
+      c.fillStyle = "#6a5240"; c.fillRect(24, 176, 252, 6); for (let i = 0; i < 12; i++) c.fillRect(30 + i * 22, 182, 3, 24); c.fillStyle = "#8a6c52"; c.fillRect(256, 40, 14, 60); poly(c, [[252, 42], [274, 42], [263, 28]], "#6a5240");
+    } else { // arche d'arrivée : le Barachois retrouvé
+      c.fillStyle = "#e8e2d4"; c.fillRect(30, 70, 20, 138); c.fillRect(250, 70, 20, 138);
+      for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? "#fff" : "#1d1d1d"; c.fillRect(30 + i * 15, 40, 15, 14); c.fillStyle = i % 2 ? "#1d1d1d" : "#fff"; c.fillRect(30 + i * 15, 54, 15, 14); }
+      const g = c.createLinearGradient(30, 0, 270, 0); ["#2f86c8", "#f2c418", "#d63a3a", "#2f9a4a"].forEach((col, i) => g.addColorStop(i / 3, col)); c.fillStyle = g; c.fillRect(30, 76, 240, 22);
+      c.fillStyle = "#fff"; c.font = "800 17px Nunito, system-ui, sans-serif"; c.textAlign = "center"; c.fillText("TOUR DE L'ÎLE", 150, 93);
+      for (const cx of [110, 190]) { c.save(); c.translate(cx, 190); c.rotate(-0.1); c.fillStyle = "#23262a"; arrondi(c, -22, -6, 50, 12, 6); c.fill(); c.restore(); cercle(c, cx - 4, 198, 9, "#5d4128"); }
+    }
+  });
+}
+let MONS: Partial<Record<Mon, Lutin>> = {};
+const monument = (m: Mon) => (MONS[m] ||= monumentLutin(m));
 
 function lutins(): Lutins {
   if (LUTINS) return LUTINS;
@@ -166,7 +295,7 @@ function lutins(): Lutins {
     for (let i = 0; i < 9; i++) { const x = 30 + graineBruit(i, 21) * 160, r = 18 + graineBruit(i, 22) * 16; cercle(c, x, 52 - graineBruit(i, 23) * 14, r, "rgba(255,255,255,0.96)"); }
     ovale(c, 110, 62, 100, 14, "rgba(255,255,255,0.96)");
   });
-  LUTINS = { roches: [roche(120, 90, 1), roche(100, 84, 2), roche(130, 96, 3)], fleur: fleurJaune(), tec: [oiseau(-1), oiseau(1)], lueur, nuage, deco: [buissonDeco(0), buissonDeco(1), buissonDeco(2), buissonDeco(3), buissonDeco(4), buissonDeco(5)] };
+  LUTINS = { roches: [roche(120, 90, 1), roche(100, 84, 2), roche(130, 96, 3)], fleur: fleurJaune(), tec: [oiseau(-1), oiseau(1)], lueur, nuage, deco: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => buissonDeco(v)) };
   return LUTINS;
 }
 
@@ -192,12 +321,21 @@ const BETES: Record<EspBete, { img: string; nom: string; txt: string; w: number;
   papiyon: { img: "b-papiyon", nom: "Le papillon", txt: "Les papillons aident les fleurs de l'île à se reproduire.", w: 0.78, vole: true },
 };
 const AIRE: Record<string, number> = { martin: 0.62, cardinal: 0.62, tuittuit: 0.62, gecko: 0.5, papiyon: 0.46 };
-const BIOMES = [
-  { nom: "Sentier des Hauts", poids: [3, 2, 3, 1, 0.4, 0.2], photo: "ph-mafate" },
-  { nom: "Belvédère fleuri", poids: [1, 2, 0.5, 2, 3, 2], photo: "ph-cilaos" },
-  { nom: "Forêt humide", poids: [1, 1, 4, 1.5, 1, 1.5], photo: "ph-mafate" },
-];
+const ECH_DECO = [1.35, 1, 1.2, 1, 1.5, 1.3, 1.5, 1.1, 1.5, 1];
 type Deco = { cote: number; ecart: number; d: number; v: number };
+type Pal = { ciel: [string, string, string]; herbe: [string, string]; sentier: [string, string]; relief: [string, string]; mer: number; volcan: number; soir: number; pa: string; pb: string; kp: number };
+const hx2 = (a: string, b: string, k: number) => { const x = hex(a), y = hex(b), f = (i: number) => Math.round(x[i] + (y[i] - x[i]) * k).toString(16).padStart(2, "0"); return `#${f(0)}${f(1)}${f(2)}`; };
+const etapeIdx = (m: number) => Math.max(0, Math.min(N_ETAPES - 1, Math.floor(m / LONG)));
+/** Couleurs et climat du moment : on glisse d'une commune à la suivante sur le dernier tiers de la commune. */
+function palette(dist: number): Pal {
+  const i = etapeIdx(dist), f = (dist - i * LONG) / LONG, a = ETAPES[i], b = ETAPES[Math.min(N_ETAPES - 1, i + 1)];
+  const t = Math.min(1, Math.max(0, (f - 0.68) / 0.32)), k = t * t * (3 - 2 * t);
+  const mm = <T extends string[]>(x: T, y: T): T => x.map((h, n) => hx2(h, y[n], k)) as T;
+  const nb = (x: number, y: number) => x + (y - x) * k;
+  return { ciel: mm(a.ciel, b.ciel), herbe: mm(a.herbe, b.herbe), sentier: mm(a.sentier, b.sentier), relief: mm(a.relief, b.relief), mer: nb(a.mer, b.mer), volcan: nb(a.volcan, b.volcan), soir: nb(a.soir, b.soir), pa: a.photo, pb: b.photo, kp: a.photo === b.photo ? 0 : k };
+}
+const sombre = (h: string, k: number) => mix(h, "#2c2c42", k * 0.4);
+type Mono = { mon: Mon; cote: number; abs: number };
 type Bandeau = { titre?: string; texte: string; vie: number; max: number };
 
 class Maido implements Jeu {
@@ -217,7 +355,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; magie = 0; luciole = 0; fondPhoto: HTMLCanvasElement | null = null; fondPhotoCle = "";
+  frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -227,13 +365,15 @@ class Maido implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
-    this.tuteur = new Tuteur(c.rnd); this.biome = Math.floor(c.rnd() * BIOMES.length);
+    this.tuteur = new Tuteur(c.rnd);
     this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6;
     this.geo();
     lutins();
     this.remplirDeco();
     this.apparait(1900, false);
-    this.dire(undefined, "Glisse pour changer de voie. Touche pour sauter.", 4.4);
+    this.dire(undefined, "Glisse pour changer de voie. Touche pour sauter.", 3.6);
+    this.dire(`1/${N_ETAPES} · ${ETAPES[0].nom}`, ETAPES[0].fait, 5);
+    this.majMons();
     // iakwfx (le Maître de jeu de KwFX) mesure si le joueur est en difficulté ou s'ennuie, et le jeu s'adapte en douceur
     this.ecouteFlux = (e: Event) => { const d = (e as CustomEvent).detail as { etat?: string } | undefined; if (d && (d.etat === "frustration" || d.etat === "ennui")) this.changeFlux(d.etat); };
     window.addEventListener("kwfx:flux", this.ecouteFlux);
@@ -260,6 +400,7 @@ class Maido implements Jeu {
   prochainTemps(): Temps {
     if (this.suivant) { const t = this.suivant; this.suivant = null; return t; }
     let t = SUITE[this.temps];
+    const et = ETAPES[this.idx]; if (this.c.rnd() < et.ptemps) t = et.temps === this.temps ? SUITE[et.temps] : et.temps;   // le climat de la commune
     if (t === "orage" && !(this.pb && this.niv >= 3 && this.flux !== "frustration")) t = "soleil";
     if (this.flux === "frustration" && (t === "pluie" || t === "orage")) t = "soleil";
     if (this.flux === "ennui" && t === "soleil") t = "vent";
@@ -293,6 +434,7 @@ class Maido implements Jeu {
     const c = this.c;
     if (this.flux === "frustration" && this.glissant() && this.tempsReste > 2.5) { this.tempsReste = 2.5; this.suivant = "soleil"; }
     this.arc = Math.max(0, this.arc - dt);
+    if (this.question && !this.question.portique?.fait) return;   // le ciel attend la réponse : rien ne se superpose à la question
     if ((this.tempsReste -= dt) <= 0) {
       const t = this.prochainTemps();
       this.precedent = this.temps; this.temps = t; this.vecu.add(t); this.tempsReste = this.dureeTemps(t); this.annonce = false; this.avert = 0;
@@ -341,10 +483,10 @@ class Maido implements Jeu {
   // ------------------------------------------------------------ interface
   hud(force = false) {
     const cles = "🧡".repeat(this.coeurs) + "🤍".repeat(Math.max(0, this.coeursMax - this.coeurs)) + "  " + "★".repeat(this.etoiles) + "☆".repeat(3 - this.etoiles) + (this.multiplicateur() > 1 ? `  ×${this.multiplicateur()}` : "") + (ICONE[this.temps] ? "  " + ICONE[this.temps] : "");
-    const cle = `${this.score}|${Math.floor(this.dist)}|${cles}`;
+    const cle = `${this.score}|${this.idx}|${cles}`;
     if (!force && cle === this.cheminHud) return;
     this.cheminHud = cle;
-    this.c.hud({ score: this.score, objectif: `${Math.floor(this.dist)} m`, info: cles });
+    this.c.hud({ score: this.score, objectif: this.boucle ? (this.L < 600 ? "Bouclé !" : "Tour bouclé !") : this.L < 600 ? `${this.idx + 1}/${N_ETAPES}` : `${this.idx + 1}/${N_ETAPES} ${ETAPES[this.idx].nom}`, info: cles });
   }
   dire(titre: string | undefined, texte: string, duree = 4) { const b = { titre, texte, vie: duree, max: duree }; if (!this.bandeau) this.bandeau = b; else if (this.fileBande.length < 2) this.fileBande.push(b); }
   sauter() {
@@ -376,19 +518,26 @@ class Maido implements Jeu {
   }
 
   // ------------------------------------------------------------ apparitions
-  /** Le décor change à chaque partie : un biome choisit la flore (tamarins, fanjans, flamboyants, vacoas...). */
-  varDeco() { const w = BIOMES[this.biome].poids, rnd = this.c.rnd; let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < w.length - 1; i++) { x -= w[i]; if (x <= 0) break; } return i; }
+  /** Chaque commune a sa flore : cocotiers au sud, canne à l'est, filaos et basalte sur la côte ouest et le volcan... */
+  varDeco(e: Etape) { const w = e.deco, rnd = this.c.rnd; let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < w.length - 1; i++) { x -= w[i]; if (x <= 0) break; } return i; }
+  etapeA(d: number) { return ETAPES[etapeIdx(this.monde / METRE + d / METRE)]; }
+  /** Les monuments entrent en scène quelques secondes avant la commune. */
+  majMons() {
+    while (this.prochainMon < N_ETAPES && (this.prochainMon * LONG + 62) * METRE - this.monde < D_SPAWN + 400) { const k = this.prochainMon++; this.mons.push({ mon: ETAPES[k].mon, cote: k % 2 ? -1 : 1, abs: (k * LONG + 62) * METRE }); }
+    if (this.mons.length > 3) this.mons = this.mons.filter((m) => m.abs - this.monde > -F);
+  }
   remplirDeco() {
     this.deco = []; this.zoizos = []; this.betes = []; let d = 120;
     while (d < D_SPAWN + 400) { this.ajouteDeco(d); d += 90 + this.c.rnd() * 110; }
   }
   ajouteDeco(d: number) {
     const cote = this.c.rnd() < 0.5 ? -1 : 1;
-    this.deco.push({ cote, ecart: 2.2 + this.c.rnd() * 2.6, d, v: this.varDeco() });
-    if (this.c.rnd() < 0.45) this.deco.push({ cote: -cote, ecart: 2.4 + this.c.rnd() * 3, d: d + 40, v: this.varDeco() });
+    const et = this.etapeA(d);
+    this.deco.push({ cote, ecart: 2.2 + this.c.rnd() * 2.6, d, v: this.varDeco(et) });
+    if (this.c.rnd() < 0.45) this.deco.push({ cote: -cote, ecart: 2.4 + this.c.rnd() * 3, d: d + 40, v: this.varDeco(this.etapeA(d + 40)) });
     // un animal du bestiaire au bord du sentier, une fois sur quatre
     if (this.c.rnd() < 0.26) {
-      const esp = (Object.keys(BETES) as EspBete[]).sort((x, y) => (this.vus.has(x) ? 1 : 0) - (this.vus.has(y) ? 1 : 0) + (this.c.rnd() - 0.5) * 0.9)[0];
+      const esp = (et.faune.filter((k) => k in BETES) as EspBete[]).sort((x, y) => (this.vus.has(x) ? 1 : 0) - (this.vus.has(y) ? 1 : 0) + (this.c.rnd() - 0.5) * 0.9)[0];
       this.betes.push({ esp, cote: this.c.rnd() < 0.5 ? -1 : 1, ecart: 1.95 + this.c.rnd() * 0.4, d: d + 60, parti: 0, ph: this.c.rnd() * 6 });
     }
     // des zoizo blan posés au bord du sentier : ils s'envolent quand on passe près d'eux
@@ -427,13 +576,13 @@ class Maido implements Jeu {
     const rnd = this.c.rnd;
     if (!this.file.length) this.remplirFile();
     // portique du savoir : une question, trois voies, la bonne réponse est choisie par le tuteur (iakwfx)
-    if (avecFleurs && !this.question && this.t >= this.prochainPortique) {
-      const q = this.tuteur.suivante(this.niv, (this.flux as "flow" | "frustration" | "ennui") || "flow");
+    if (avecFleurs && !this.question && this.dist >= this.mQ) {
+      const q = this.tuteur.suivante(this.niv, (this.flux as "flow" | "frustration" | "ennui") || "flow", this.etapeA(d).id);
       const rep = [...q.r], ordre = [0, 1, 2].sort(() => rnd() - 0.5), mel = ordre.map((i) => rep[i]), bon = mel.indexOf(q.r[0]);
       const e: Ent = { type: "portique", voie: 0, larg: 3, d, ph: 0, v: 0, portique: { q, rep: mel, bon } };
       this.ents.push(e); this.question = e;
       if (this.tuteur.juste + this.tuteur.faux === 0) this.dire(undefined, "Portique du savoir : glisse vers la bonne réponse !", 3.4);
-      this.prochainPortique = this.t + (this.flux === "frustration" ? 24 : this.flux === "ennui" ? 15 : 19) + rnd() * 6;
+      this.mQ = (etapeIdx(this.dist) + 1) * LONG + 26;   // un portique par commune
       this.prochaine = Math.max(this.prochaine, 0.8);
       return;
     }
@@ -459,17 +608,40 @@ class Maido implements Jeu {
     switch (cle) {
       case "fleurs": return this.fleurs; case "metres": return this.dist; case "rochers": return this.rochers;
       case "serie": return this.serieMax; case "brume": return this.brumeFleurs; case "precieux": return this.precieux;
-      case "savoir": return this.tuteur.juste; case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; default: return 0;
+      case "savoir": return this.tuteur.juste; case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; case "communes": return this.boucle ? N_ETAPES : this.idx + 1; default: return 0;
     }
+  }
+  etoilesTour() { return this.boucle ? 3 : this.idx >= ETOILE_A[1] ? 2 : this.idx >= ETOILE_A[0] ? 1 : 0; }
+  /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
+  entreeCommune() {
+    const e = ETAPES[this.idx], c = this.c;
+    this.bonus += 25; c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 12);
+    this.dire(`${this.idx + 1}/${N_ETAPES} · ${e.nom}`, e.fait, 3.9);
+    this.hud(true);
+  }
+  /** Boucle bouclée : on ralentit, feu d'artifice, puis le bilan. */
+  bouclee() {
+    const c = this.c; this.boucle = true; this.celebre = 4.6; this.bonus += 300; this.question = null; this.ents = []; this.bandeau = null; this.fileBande = [];
+    c.kw.ev("objectif", undefined, undefined, { etat: "atteint" }); c.sons.piece(); c.fx.etoiles(this.L / 2, this.py - this.lw, 40);
+    this.dire("Tour de l'île bouclé !", `Tu as fait le tour des ${N_ETAPES - 1} communes : du Barachois au Barachois.`, 4.4);
+    this.etoiles = 3; this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50; this.hud(true);
+  }
+  fete(dt: number) {
+    const c = this.c; this.t += dt; this.monde += 340 * dt; this.dist = this.monde / METRE; this.pal = palette(this.dist);
+    this.pv += (this.voie - this.pv) * Math.min(1, dt * 10);
+    if (this.bandeau && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
+    for (const o of this.deco) o.d -= 340 * dt;
+    this.celebre -= dt; this.luciole -= dt;
+    if (this.luciole <= 0) { this.luciole = 0.3; const x = this.L * (0.15 + c.rnd() * 0.7), y = this.hy * (0.2 + c.rnd() * 0.6); c.fx.etoiles(x, y, 18); c.kw.joue("lusiolPei", x, y, { intensite: 0.9 }); c.sons.piece(); }
+    if (this.celebre <= 0) this.fin();
   }
   fin() {
     if (this.fini) return; this.fini = true; this.nettoie();
-    const sc = this.score, e = etoiles3(sc, PALIERS);
-    const b = P.bilan(sc, { fleurs: this.fleurs, metres: this.dist, rochers: this.rochers, serie: this.serieMax, brume: this.brumeFleurs, precieux: this.precieux, frole: this.frole, sauts: this.sauts, zoizo: this.zoizo, pluie: this.pluieFleurs }, this.c.rnd);
-    const lignes = [`${Math.floor(this.dist)} m parcourus, ${this.fleurs} fleur${this.fleurs > 1 ? "s" : ""} jaune${this.fleurs > 1 ? "s" : ""}`];
+    const sc = this.score, e = this.etoilesTour();
+    const b = P.bilan(sc, { fleurs: this.fleurs, metres: this.dist, communes: this.boucle ? N_ETAPES : this.idx + 1, rochers: this.rochers, serie: this.serieMax, brume: this.brumeFleurs, precieux: this.precieux, frole: this.frole, sauts: this.sauts, zoizo: this.zoizo, pluie: this.pluieFleurs }, this.c.rnd);
+    const lignes = [this.boucle ? `Tour de l'île bouclé : les ${N_ETAPES - 1} communes, ${this.fleurs} fleur${this.fleurs > 1 ? "s" : ""} jaune${this.fleurs > 1 ? "s" : ""}` : `${ETAPES[this.idx].nom} atteinte (${this.idx + 1}/${N_ETAPES}), ${Math.floor(this.dist)} m, ${this.fleurs} fleur${this.fleurs > 1 ? "s" : ""} jaune${this.fleurs > 1 ? "s" : ""}`];
     if (this.precieux > 0) lignes.push(`${this.precieux} letchi${this.precieux > 1 ? "s" : ""} précieux ramassé${this.precieux > 1 ? "s" : ""}`);
-    if (e === 0 && sc < 80) lignes.push("Le sentier est long : retente, tu iras plus loin !");
-    else if (e < 3) lignes.push(`Encore ${PALIERS[e as 0 | 1 | 2] - sc} points pour l'étoile suivante !`);
+    if (!this.boucle && e < 3) lignes.push(`Prochaine étoile : arrive à ${ETAPES[ETOILE_A[e]].nom} !`);
     const exploits = [this.sauts > 0 ? `${this.sauts} saut${this.sauts > 1 ? "s" : ""}` : "", this.frole > 0 ? `${this.frole} frôlement${this.frole > 1 ? "s" : ""}` : "", this.vecu.size > 2 ? `${this.vecu.size - 1} météos traversées` : "", this.vus.size > 0 ? [...this.vus].map((v) => NOMS_FAUNE[v] || v).join(", ") : ""].filter(Boolean);
     if (exploits.length) lignes.push(exploits.join(" · "));
     const tot = this.tuteur.juste + this.tuteur.faux, rate = this.tuteur.rate[0];
@@ -477,7 +649,7 @@ class Maido implements Jeu {
     lignes.push(...b.lignes);
     try { window.dispatchEvent(new CustomEvent("kwfx:savoir", { detail: { jeu: "maido-run", fin: true, juste: this.tuteur.juste, faux: this.tuteur.faux, parTheme: this.tuteur.parTheme } })); } catch { /* rien */ }
     this.c.fin({
-      gagne: e > 0, score: sc, etoiles: e, lignes,
+      gagne: this.boucle || e > 0, score: sc, etoiles: e, lignes,
       savoir: rate ? { titre: "À retenir : " + rate.r[0], texte: rate.ex } : { titre: b.neuf ? `${b.fait.titre} (nouvelle page du carnet, ${b.nbFaits}/${b.total})` : b.fait.titre, texte: b.fait.texte },
       extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.precieux) },
     });
@@ -487,6 +659,7 @@ class Maido implements Jeu {
   maj(dt: number) {
     if (this.fini) return;
     const c = this.c;
+    if (this.celebre > 0) { this.fete(dt); return; }
     this.t += dt; this.vit = Math.min(this.vitMax, this.vit + dt * this.accel);
     this.frein += ((this.question && this.question.d < 1900 && !this.question.portique?.fait ? 0.55 : 1) - this.frein) * Math.min(1, dt * 2.5);
     const dv = this.vit * dt * this.frein; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
@@ -494,6 +667,11 @@ class Maido implements Jeu {
     if (this.bandeau && !this.questionVisible() && (this.bandeau.vie -= dt) <= 0) this.bandeau = this.fileBande.shift() || null;
     this.coolSaut = Math.max(0, this.coolSaut - dt);
     if (this.air > 0 && (this.air -= dt) <= 0) { this.air = 0; this.coolSaut = 0.1; c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.45 }); }
+    // tour de l'île : la commune change, le décor et le ciel suivent
+    const ni = etapeIdx(this.dist);
+    if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
+    this.pal = palette(this.dist); this.majMons();
+    if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
     const nv = Math.min(this.pb ? 9 : 5, 1 + Math.floor(this.dist / (this.pb ? 120 : 180)));
     if (nv > this.niv) { this.niv = nv; c.fx.texte(`Allure ${nv}`, this.L / 2, this.hy + 96, "#FFE3A8", 20); c.kw.son("niveau"); }
@@ -556,7 +734,7 @@ class Maido implements Jeu {
 
     this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     // jalons : étoiles, mètres, défi du jour
-    const etoiles = etoiles3(this.score, PALIERS);
+    const etoiles = this.etoilesTour();
     if (etoiles > this.etoiles) {
       this.etoiles = etoiles; c.kw.ev("objectif", undefined, undefined, { etat: "atteint" });
       c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 18); c.fx.texte(`★ Étoile ${etoiles} !`, this.L / 2, this.hy + 56, "#FFE066", 24); this.hud(true);
@@ -734,7 +912,7 @@ class Maido implements Jeu {
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
-    this.biome = borne(Math.round(n((s as { biome?: number }).biome, 0)), 0, BIOMES.length - 1); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainPortique = this.t + 8; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
+    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     this.eclairs = this.t > 50 ? 1 : 0;
     const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
     this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
@@ -748,18 +926,19 @@ class Maido implements Jeu {
   // ------------------------------------------------------------ dessin
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H, hy, py, lw } = this, S = lutins();
-    const ton = borne((this.t - 50) / 60, 0, 1);
+    const ton = this.pal.soir;
     this.ciel(ctx, ton);
     this.sol(ctx, ton);
     // décor latéral, du plus loin au plus proche
     for (let i = this.deco.length - 1; i >= 0; i--) {
       const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_SPAWN + 300) continue;
       const y = this.ordonnee(s), x = L / 2 + this.courbe(o.d, s) + o.cote * o.ecart * lw * s;
-      const sp = S.deco[o.v], k = (lw * 1.15 / sp.w) * s * (o.v === 2 ? 1.2 : o.v === 0 ? 1.35 : o.v === 4 ? 1.5 : o.v === 5 ? 1.3 : 1);
+      const sp = S.deco[o.v], k = (lw * 1.15 / sp.w) * s * ECH_DECO[o.v];
       ctx.globalAlpha = borne((s - 0.1) * 6, 0, 1);
       ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.94, sp.w * k, sp.h * k);
     }
     ctx.globalAlpha = 1;
+    this.monumentsDessin(ctx);
     for (let i = this.betes.length - 1; i >= 0; i--) this.beteDessin(ctx, this.betes[i]);
     if (!this.glissant()) for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
     // objets (loin puis proche), le coureur au milieu
@@ -786,7 +965,7 @@ class Maido implements Jeu {
     if (this.avert > 0) { const a = 0.35 * Math.min(1, this.avert / 0.3); ctx.fillStyle = `rgba(221,243,255,${a})`; ctx.fillRect(this.avertDir > 0 ? L - 6 : 0, hy, 6, H - hy); }
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
-    this.bandeauDessin(ctx); this.questionDessin(ctx);
+    this.parcoursDessin(ctx); this.bandeauDessin(ctx); this.questionDessin(ctx);
   }
 
   ciel(ctx: CanvasRenderingContext2D, ton: number) {
@@ -794,7 +973,7 @@ class Maido implements Jeu {
     const g = ctx.createLinearGradient(0, 0, 0, hy + 10);
     const gr = this.pluieAlpha * 0.65;
     const ciel3 = (a: string, b: string, k: number) => { const m = hex(a), n = hex(b), g = hex("#7d8f9c"); const f = (i: number) => Math.round((m[i] + (n[i] - m[i]) * k) * (1 - gr) + g[i] * gr); return `rgb(${f(0)},${f(1)},${f(2)})`; };
-    g.addColorStop(0, ciel3("#4fb3e8", "#3a6aa8", ton)); g.addColorStop(0.62, ciel3("#a7dcf0", "#f0a368", ton)); g.addColorStop(1, ciel3("#f6f3dc", "#ffd9a2", ton));
+    const pc = this.pal.ciel; g.addColorStop(0, ciel3(pc[0], "#3a5b9a", ton)); g.addColorStop(0.62, ciel3(pc[1], "#f0a368", ton)); g.addColorStop(1, ciel3(pc[2], "#ffd9a2", ton));
     ctx.fillStyle = g; ctx.fillRect(0, 0, L, hy + 12);
     const sx = L * 0.78, sy = hy * (0.42 + ton * 0.3), sr = Math.max(46, hy * 0.5);
     const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2); sg.addColorStop(0, mix("#fff7cc", "#ffd27a", ton)); sg.addColorStop(0.18, "rgba(255,244,190,0.7)"); sg.addColorStop(1, "rgba(255,230,160,0)");
@@ -808,11 +987,13 @@ class Maido implements Jeu {
     this.arcEnCiel(ctx);
     for (const o of this.oiseaux) this.oiseauCiel(ctx, o);
     // remparts lointains puis forêt des Hauts, avec la mer de nuages au pied du belvédère
-    this.crete(ctx, hy + 4, hy * 0.34, mix("#7c93c9", "#a58bb5", ton), 1.7, 0.0006, 5);
-    ctx.globalAlpha = 0.95;
+    this.merDessin(ctx, ton);
+    this.crete(ctx, hy + 4, hy * 0.34, mix(this.pal.relief[0], "#a58bb5", ton), 1.7, 0.0006, 5);
+    this.volcanDessin(ctx, ton);
+    ctx.globalAlpha = 0.95 * (1 - this.pal.mer * 0.75);
     for (let i = 0; i < 7; i++) { const x = (((i * 0.19 + this.t * 0.003) % 1.15) * (L + 320)) - 220; ctx.drawImage(S.nuage.cv, x, hy - 20 - (i % 2) * 6, 220, 74); }
     ctx.globalAlpha = 1;
-    this.crete(ctx, hy + 8, hy * 0.2, mix("#3f8366", "#6a6a6a", ton * 0.6), 3.1, 0.0011, 7);
+    this.crete(ctx, hy + 8, hy * 0.2, mix(this.pal.relief[1], "#4a4a52", ton * 0.6), 3.1, 0.0011, 7);
   }
   crete(ctx: CanvasRenderingContext2D, y: number, h: number, couleur: string, graine: number, vitesse: number, pic: number) {
     const L = this.L, dec = this.monde * vitesse * L + this.courbe(0, 0) * 0;
@@ -823,10 +1004,10 @@ class Maido implements Jeu {
 
   sol(ctx: CanvasRenderingContext2D, ton: number) {
     const { L, H, hy, lw } = this;
-    ctx.fillStyle = mix("#4f9a3f", "#4a7a3a", ton); ctx.fillRect(0, hy, L, H - hy);
+    ctx.fillStyle = sombre(this.pal.herbe[0], ton); ctx.fillRect(0, hy, L, H - hy);
     const k0 = Math.floor(this.monde / SEG) - 2, kMax = k0 + Math.ceil((D_SPAWN + 600) / SEG) + 3;
-    const herbe = [mix("#58a844", "#547f3d", ton), mix("#4d9a3c", "#4b7437", ton)];
-    const terre = [mix("#5d4036", "#56473a", ton), mix("#684a3d", "#5f4e40", ton)];
+    const herbe = [sombre(this.pal.herbe[0], ton), sombre(this.pal.herbe[1], ton)];
+    const terre = [sombre(this.pal.sentier[0], ton), sombre(this.pal.sentier[1], ton)];
     for (let k = kMax; k >= k0; k--) {
       const d0 = k * SEG - this.monde, d1 = d0 + SEG;
       if (d0 > D_SPAWN + 800) continue;
@@ -1033,18 +1214,68 @@ class Maido implements Jeu {
   }
   /** Fond photographique (bibliothèque Kwélafé) retravaillé : ton chaud, fondu vers le ciel, mis en cache. */
   fondPhotoDessin(ctx: CanvasRenderingContext2D, ton: number, gr: number) {
-    const im = this.c.img(BIOMES[this.biome].photo); if (!im || !im.complete || im.naturalWidth <= 0) return;
-    const { L, hy } = this, cle = `${L}|${hy}|${this.biome}`, hh = Math.round(hy + 12);
-    if (!this.fondPhoto || this.fondPhotoCle !== cle) {
-      const cv = document.createElement("canvas"); cv.width = Math.round(L * 1.2); cv.height = hh; const g = cv.getContext("2d"); if (!g) return;
+    const { L, hy } = this, hh = Math.round(hy + 12), dim = `${L}|${hy}`;
+    if (dim !== this.fondsDim) { this.fonds.clear(); this.fondsDim = dim; }
+    const fond = (cle: string) => {
+      const dej = this.fonds.get(cle); if (dej) return dej;
+      const im = cle ? this.c.img(cle) : null; if (!im || !im.complete || im.naturalWidth <= 0) return null;
+      const cv = document.createElement("canvas"); cv.width = Math.round(L * 1.2); cv.height = hh; const g = cv.getContext("2d"); if (!g) return null;
       const k = Math.max(cv.width / im.naturalWidth, (hh * 1.1) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
       g.drawImage(im, (cv.width - w) / 2, hh - h * 0.88, w, h);
       g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(255,196,120,0.16)"; g.fillRect(0, 0, cv.width, hh);   // retouche : lumière chaude
       g.globalCompositeOperation = "destination-in"; const m = g.createLinearGradient(0, 0, 0, hh); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(0.42, "rgba(0,0,0,0.85)"); m.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = m; g.fillRect(0, 0, cv.width, hh);
-      this.fondPhoto = cv; this.fondPhotoCle = cle;
-    }
-    ctx.save(); ctx.globalAlpha = (0.62 - ton * 0.22) * (1 - gr * 0.5); ctx.drawImage(this.fondPhoto, -L * 0.1 + Math.sin(this.t * 0.04) * L * 0.04, 0); ctx.restore();
+      this.fonds.set(cle, cv); return cv;
+    };
+    const a = fond(this.pal.pa), b = this.pal.kp > 0 ? fond(this.pal.pb) : null, x = -L * 0.1 + Math.sin(this.t * 0.04) * L * 0.04, base = (0.62 - ton * 0.22) * (1 - gr * 0.5);
+    ctx.save();
+    if (a) { ctx.globalAlpha = base * (b ? 1 - this.pal.kp : 1); ctx.drawImage(a, x, 0); }
+    if (b) { ctx.globalAlpha = base * this.pal.kp; ctx.drawImage(b, x, 0); }
+    ctx.restore();
   }
+  /** Mer au pied des montagnes : plus ou moins présente selon la commune, rose et or le soir. */
+  merDessin(ctx: CanvasRenderingContext2D, ton: number) {
+    const { L, hy } = this, m = this.pal.mer; if (m < 0.03) return;
+    const y0 = hy * 0.74, y1 = hy + 8, g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, mix("#58b3d9", "#9a78a8", ton)); g.addColorStop(1, mix("#2f86b8", "#5a4a8a", ton));
+    ctx.save(); ctx.globalAlpha = Math.min(1, m * 1.2); ctx.fillStyle = g; ctx.fillRect(0, y0, L, y1 - y0);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.3;
+    for (let i = 0; i < 12; i++) { const x = ((i * 0.097 + this.t * 0.011 * (1 + (i % 3) * 0.3)) % 1.1) * L - 20, y = y0 + 4 + ((i * 37) % 100) / 100 * (y1 - y0 - 8); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12 + (i % 4) * 4, y); ctx.stroke(); }
+    if (ton > 0.25) { const r = ctx.createLinearGradient(0, y0, 0, y1); r.addColorStop(0, `rgba(255,205,130,${0.55 * ton})`); r.addColorStop(1, "rgba(255,205,130,0)"); ctx.fillStyle = r; ctx.fillRect(L * 0.62, y0, L * 0.32, y1 - y0); }
+    ctx.restore();
+  }
+  /** Piton de la Fournaise : cône sombre, lueur et panache, pour Sainte-Rose et Saint-Philippe. */
+  volcanDessin(ctx: CanvasRenderingContext2D, ton: number) {
+    const v = this.pal.volcan; if (v < 0.03) return;
+    const { L, hy } = this, cx = L * 0.3 + Math.sin(this.monde * 0.0002) * L * 0.04, H = hy * 0.52, b = hy + 6;
+    ctx.save(); ctx.globalAlpha = Math.min(1, v * 1.3);
+    ctx.fillStyle = mix("#5b4b52", "#3e3446", ton); ctx.beginPath(); ctx.moveTo(cx - L * 0.75, b);
+    for (const [dx, dy] of [[-0.3, 0.42], [-0.16, 0.7], [-0.07, 0.88], [-0.035, 1], [0.03, 0.97], [0.075, 0.86], [0.17, 0.62], [0.32, 0.38], [0.8, 0]] as const) ctx.lineTo(cx + L * dx, b - H * dy);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.beginPath(); ctx.moveTo(cx - L * 0.07, b - H * 0.88); ctx.lineTo(cx - L * 0.035, b - H); ctx.lineTo(cx - L * 0.14, b - H * 0.55); ctx.closePath(); ctx.fill();
+    const g = ctx.createRadialGradient(cx, b - H, 2, cx, b - H, L * 0.13); g.addColorStop(0, `rgba(255,140,50,${0.75 * v})`); g.addColorStop(1, "rgba(255,90,20,0)"); ctx.fillStyle = g; ctx.fillRect(cx - L * 0.15, b - H - L * 0.15, L * 0.3, L * 0.3);
+    for (let i = 0; i < 6; i++) { const u = ((this.t * 0.12 + i / 6) % 1), x = cx + 8 + u * L * 0.1 + Math.sin(i * 2 + this.t) * 4, y = b - H - u * hy * 0.5; ctx.globalAlpha = Math.min(1, v * 1.3) * (1 - u) * 0.4; ctx.fillStyle = "#8a8088"; ctx.beginPath(); ctx.ellipse(x, y, 6 + u * 16, 4 + u * 10, 0, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  /** Monument de la commune : sur le bord du sentier, assez loin des voies pour ne rien cacher. */
+  monumentsDessin(ctx: CanvasRenderingContext2D) {
+    const { L, lw } = this, cote = L / 2 - 1.95 * lw, w = borne(cote * 1.9, 1.6 * lw, 5 * lw), off = 1.95 * lw + w / 2;
+    for (const mo of this.mons) {
+      const d = mo.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.6) continue;
+      const s = this.echelle(d), y = this.ordonnee(s), x = L / 2 + this.courbe(d, s) + mo.cote * off * s, sp = monument(mo.mon), k = (w / sp.w) * s;
+      ctx.globalAlpha = borne((s - 0.1) * 6, 0, 1);
+      ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.95, sp.w * k, sp.h * k);
+    }
+    ctx.globalAlpha = 1;
+  }
+  /** Le circuit : une pastille par commune, la commune en cours est cerclée. */
+  parcoursDessin(ctx: CanvasRenderingContext2D) {
+    const { L } = this, w = Math.min(L - 120, 320), x0 = (L - w) / 2, y = 138, pas = w / (N_ETAPES - 1);
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+    ctx.strokeStyle = "#FFD23F"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + Math.min(1, this.dist / FIN_M) * w, y); ctx.stroke();
+    for (let i = 0; i < N_ETAPES; i++) { const x = x0 + i * pas, fait = i < this.idx || this.boucle; cercle(ctx, x, y, i === this.idx && !this.boucle ? 4.6 : 2.8, fait ? "#FFD23F" : i === this.idx ? "#fff" : "rgba(255,255,255,0.5)"); }
+    ctx.restore();
+  }
+
   /** Zoizo blan au sol (gris et brun, croupion blanc) ; à l'envol, ils partent en diagonale vers le haut. */
   zoizoDessin(ctx: CanvasRenderingContext2D, z: Zoizo) {
     if (z.d > D_SPAWN + 200) return;
@@ -1086,11 +1317,11 @@ class Maido implements Jeu {
 
 const def: DefJeu = {
   id: "maido-run",
-  titre: "Maïdo Run",
-  accroche: "Cours sur les sentiers du Maïdo et apprends La Réunion en chemin.",
-  regles: ["Glisse le doigt pour changer de voie. Touche pour sauter.", "Évite les rochers, saute les troncs et les tangues.", "Aux portiques, cours dans la voie de la bonne réponse."],
+  titre: "Tour de l'île",
+  accroche: "Cours le tour de La Réunion, commune après commune, et apprends l'île en chemin.",
+  regles: ["Glisse le doigt pour changer de voie. Touche pour sauter.", "Traverse les communes dans l'ordre : le décor et le temps changent.", "Aux portiques, cours dans la voie de la bonne réponse."],
   modes: {
-    trankil: ["Glisse le doigt pour changer de voie. Touche pour sauter.", "Cinq cœurs, une allure douce.", "Le ciel change : brume, pluie, alizé."],
+    trankil: ["Glisse le doigt pour changer de voie. Touche pour sauter.", "Cinq cœurs, une allure douce.", "Chaque commune a son climat : pluie à l'est, soleil à l'ouest."],
     probleme: ["Trois cœurs et l'allure monte vite.", "Frôle les obstacles et enchaîne les séries.", "Brume et orage : fleurs doubles, mais rafales et sentier glissant."],
   },
   themeFx: "reunion",
@@ -1100,9 +1331,11 @@ const def: DefJeu = {
   theme: THEMES.jardin,
   // photo du Maïdo de la bibliothèque Kwélafé : affiche du menu, recadrée sur l'aiguille rocheuse et la vallée
   images: {
-    "fond:maido-run": "/kwelafe/lieux-carte/maido.webp", "letchi-reel": "/jeux/reunion/letchi-reel.webp",
+    "fond:maido-run": "/kwelafe/lieux-carte/barachois.webp", "letchi-reel": "/jeux/reunion/letchi-reel.webp",
     "b-martin": "/jeux/gardiens/martin.webp", "b-cardinal": "/jeux/gardiens/cardinal.webp", "b-tuittuit": "/jeux/gardiens/tuittuit.webp", "b-gecko": "/jeux/gardiens/geckohauts.webp", "b-papiyon": "/jeux/gardiens/papiyon.webp", "b-tang": "/jeux/gardiens/tang.webp",
-    "ph-mafate": "/kwelafe/lieux-photos/mafate.webp", "ph-cilaos": "/kwelafe/lieux-photos/cilaos.webp",
+    "ph-barachois": "/kwelafe/lieux-carte/barachois.webp", "ph-niagara": "/kwelafe/lieux-carte/niagara.webp", "ph-colosse": "/kwelafe/lieux-carte/colosse.webp", "ph-etang": "/kwelafe/lieux-carte/etang.webp",
+    "ph-laves": "/kwelafe/lieux-carte/laves.webp", "ph-cap": "/kwelafe/lieux-carte/cap.webp", "ph-souffleur": "/kwelafe/lieux-carte/souffleur.webp", "ph-cimetiere": "/kwelafe/lieux-carte/cimetiere.webp", "ph-lazarets": "/kwelafe/lieux-carte/lazarets.webp",
+    "ph-nord": "/kwelafe/lieux-photos/nord.webp", "ph-sud": "/kwelafe/lieux-photos/sud.webp", "ph-ouest": "/kwelafe/lieux-photos/ouest.webp",
   },
   fondHaut: (_L, H, h) => -(h - H) * 0.3,
   fondZoom: 1,

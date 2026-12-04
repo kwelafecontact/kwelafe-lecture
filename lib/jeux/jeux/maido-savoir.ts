@@ -1,9 +1,10 @@
 // Maïdo Run : banque de questions sur La Réunion et petit tuteur (iakwfx) qui choisit la prochaine question.
 // Les faits viennent de sources officielles (Parc national, SEOR, Météo-France, UNESCO) ; le créole suit la graphie de l'Académie.
 // Le tuteur retient, sur l'appareil seulement, ce qui a été vu et réussi : il propose d'abord le neuf et ce qui a été manqué.
+import { QUESTIONS_COMMUNES } from "./tour-ile-communes";
 
 export type Theme = "faune" | "flore" | "ile" | "creole";
-export type Question = { id: string; theme: Theme; niv: 1 | 2 | 3; q: string; r: [string, string, string]; ex: string };
+export type Question = { id: string; theme: Theme; niv: 1 | 2 | 3; q: string; r: [string, string, string]; ex: string; commune?: string };
 
 export const THEMES: Record<Theme, { nom: string; icone: string }> = {
   faune: { nom: "Faune", icone: "🦜" },
@@ -58,6 +59,9 @@ export const BANQUE: Question[] = [
   { id: "c9", theme: "creole", niv: 2, q: "Lontan, ça veut dire...", r: ["Autrefois", "Demain", "Très loin"], ex: "Lontan veut dire autrefois, le temps d'avant." },
 ];
 
+// Questions du tour de l'île : une par commune, posées seulement quand on la traverse.
+for (const c of QUESTIONS_COMMUNES) BANQUE.push({ id: c.id, theme: "ile", niv: 1, q: c.q, r: [c.r[0], c.r[1], c.r[2]], ex: c.ex, commune: c.commune });
+
 const CLE = "kw-maido-savoir-v1";
 type Memoire = Record<string, [number, number]>; // id -> [fois vue, fois juste]
 
@@ -85,7 +89,7 @@ export class Tuteur {
     if (flux === "frustration") n--; else if (flux === "ennui") n++;
     return Math.max(1, Math.min(3, n)) as 1 | 2 | 3;
   }
-  suivante(allure: number, flux: "flow" | "frustration" | "ennui"): Question {
+  suivante(allure: number, flux: "flow" | "frustration" | "ennui", commune?: string): Question {
     // une question manquée revient après deux autres portiques : c'est comme ça qu'on retient
     for (const r of this.aRevoir) r.dans--;
     const pret = this.aRevoir.find((r) => r.dans <= 0);
@@ -94,11 +98,15 @@ export class Tuteur {
     let reste = BANQUE.filter((q) => !this.vues.has(q.id) && q.niv <= cible);
     if (!reste.length) reste = BANQUE.filter((q) => !this.vues.has(q.id));
     if (!reste.length) { this.vues.clear(); reste = BANQUE.filter((q) => q.niv <= cible); }
+    // la commune traversée pose sa propre question : c'est le principe du tour de l'île
+    const ici = commune ? reste.find((q) => q.commune === commune) : undefined;
+    if (ici) { this.vues.add(ici.id); this.dernierTheme = ici.theme; return ici; }
     const poids = reste.map((q) => {
       const [v, j] = this.mem[q.id] || [0, 0];
       let w = v === 0 ? 3 : j / v < 0.6 ? 3 : j >= 2 ? 0.7 : 1.4;   // le neuf et le manqué d'abord, le maîtrisé plus rarement
       if (q.niv === cible) w *= 2;
       if (q.theme === this.dernierTheme) w *= 0.3;
+      if (q.commune) w *= q.commune === commune ? 8 : 0;   // la question d'une commune ne se pose que dans cette commune
       return w;
     });
     let x = this.rnd() * poids.reduce((a, b) => a + b, 0), i = 0;
