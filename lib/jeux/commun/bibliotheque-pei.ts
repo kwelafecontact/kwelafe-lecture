@@ -279,6 +279,17 @@ export function ficheAuHasard(rnd: () => number, vues: ReadonlySet<string>, cats
   return liste[Math.floor(rnd() * liste.length)];
 }
 
+/** Vraies illustrations Kwélafé des fiches (fichiers du site) : à défaut, la fiche garde son emoji. */
+const ILLU: Record<string, string> = {"Le zoizo blan": "/jeux/gardiens/zoizoblan.webp", "Le zoizo vert": "/jeux/gardiens/zoizover.webp", "Le tuit-tuit": "/pictos/savoirs/tuit-tuit.webp", "Le papangue": "/pictos/savoirs/papangue.webp", "Le paille-en-queue": "/pictos/savoirs/paille-en-queue.webp", "Le pétrel de Barau": "/jeux/gardiens/barau.webp", "Le martin": "/jeux/gardiens/martin.webp", "Le cardinal": "/jeux/gardiens/cardinal.webp", "Le puffin tropical": "/jeux/gardiens/puffin.webp", "Le tec-tec": "/jeux/gardiens/tektek.webp", "Le tangue": "/jeux/gardiens/tang.webp", "Le gecko vert de Manapany": "/jeux/gardiens/manapany.webp", "Le petit molosse": "/jeux/gardiens/molosse.webp", "Le cerf de Java": "/jeux/gardiens/cerf.webp", "Le cabot": "/jeux/gardiens/cabot.webp", "La chevrette": "/jeux/gardiens/chevrette.webp", "La poule d'eau": "/jeux/gardiens/pouledeau.webp", "La tortue verte": "/pictos/savoirs/tortue-verte.webp", "Le dauphin": "/jeux/gardiens/dauphin.webp", "La baleine à bosse": "/jeux/gardiens/baleine.webp", "Le requin": "/jeux/gardiens/requin.webp", "Le poisson-perroquet": "/jeux/gardiens/perroquet.webp", "L'oursin": "/jeux/gardiens/oursin.webp", "La murène": "/jeux/gardiens/murene.webp", "Le bichique": "/jeux/gardiens/bishik.webp", "L'anguille": "/jeux/gardiens/zanguille.webp", "Le papillon": "/jeux/gardiens/papiyon.webp", "Le papillon La Pâture": "/jeux/gardiens/papiyon.webp", "La pieuvre": "/jeux/gardiens/zourite.webp", "La vanille": "/jeux/fruits/vanille.webp", "La vanille Bourbon": "/jeux/fruits/vanille.webp", "Le chouchou": "/jeux/fruits/chouchou.webp", "La canne à sucre": "/jeux/fruits/canne.webp", "Le piment": "/jeux/fruits/piment.webp", "Le combava": "/jeux/fruits/combava.webp", "Le letchi": "/jeux/fruits/letchi.webp", "Le letchi rouge": "/jeux/fruits/letchi.webp", "Le goyavier": "/jeux/fruits/goyavier.webp", "La mangue": "/jeux/fruits/mangue.webp", "L'ananas Victoria": "/jeux/fruits/ananas.webp", "La banane": "/jeux/fruits/banane.webp", "La papaye": "/jeux/fruits/papaye.webp", "La bringelle": "/jeux/fruits/bringelle.webp", "La noix de coco": "/jeux/fruits/coco.webp", "La mandarine": "/jeux/fruits/mandarine.webp", "Le jamalac": "/jeux/fruits/jamalac.webp", "La goyave": "/jeux/fruits/goyave.webp", "La marmite": "/jeux/lontan/obj-marmit.webp", "Le bertel": "/jeux/lontan/obj-bertel.webp", "La lampe tempête": "/jeux/lontan/obj-lanp.webp"};
+const IMGS = new Map<string, HTMLImageElement | null>();
+/** Image de la fiche, chargée à la demande : null tant qu'elle n'est pas prête ou s'il n'y en a pas. */
+export function imageFiche(fi: Fiche): HTMLImageElement | null {
+  const u = ILLU[fi.nom]; if (!u || typeof Image === "undefined") return null;
+  let im = IMGS.get(fi.id);
+  if (im === undefined) { im = new Image(); im.src = u; IMGS.set(fi.id, im); }
+  return im && im.complete && im.naturalWidth > 0 ? im : null;
+}
+
 const CLE = "kw-bibliotheque-pei";
 export function lireCollection(): Set<string> {
   try { const v = JSON.parse(localStorage.getItem(CLE) || "[]"); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string" && PAR_ID.has(x)) : []); } catch { return new Set(); }

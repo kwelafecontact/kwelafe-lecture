@@ -2,7 +2,7 @@
 // Chaque dessin déclare les éléments qu'il a réellement tracés ; iakwfx les compare aux règles de conformité
 // (une kaz sans varangue ni lambrequins n'est pas une kaz créole) et signale ce qui manque.
 
-export type GenreBat = "kaz" | "eglise" | "mosquee" | "tamoul" | "pagode";
+export type GenreBat = "kaz" | "eglise" | "mosquee" | "tamoul" | "pagode" | "pavillon";
 export type Batiment = { cv: HTMLCanvasElement; w: number; h: number; elements: string[] };
 
 /** Ce qu'il faut voir sur chaque bâtiment pour qu'il soit fidèle à La Réunion. */
@@ -12,6 +12,7 @@ export const REGLES_BATIMENT: Record<GenreBat, string[]> = {
   mosquee: ["minaret", "dome", "croissant", "arcades", "facade-blanche"],
   tamoul: ["gopuram", "etages-statues", "porte", "drapeaux", "couleurs-vives"],
   pagode: ["toits-releves", "colonnes-rouges", "lanternes", "ornements-or"],
+  pavillon: ["facade-symetrique", "porte-centrale", "perron", "varangue", "poteaux", "lambrequins", "volets-persiennes", "toit-tole", "toit-pentes-eleve", "guetali"],
 };
 
 /** Liste ce qui manque à un dessin (vide = conforme). */
@@ -23,27 +24,28 @@ export const FICHE_BATIMENT: Record<GenreBat, { id: string; titre: string; texte
   mosquee: { id: "mosquee", titre: "La mosquée", texte: "La mosquée Noor-e-Islam, à Saint-Denis, a été inaugurée en 1905 : c'est la plus ancienne mosquée de France." },
   tamoul: { id: "temple-tamoul", titre: "Le temple tamoul", texte: "Son haut portail, le gopuram, est couvert de statues colorées. Il rappelle l'Inde, d'où sont venus des ancêtres de beaucoup de Réunionnais." },
   pagode: { id: "pagode", titre: "La pagode", texte: "Les pagodes chinoises de Saint-Denis et de Saint-Pierre honorent notamment Guan Di, aux toits relevés et aux lanternes rouges." },
+  pavillon: { id: "case-pavillon", titre: "La case pavillon", texte: "Grande case créole au toit à quatre pentes assez élevé, souvent celle de gens aisés. Dans le jardin, le petit kiosque ouvert est le guétali : on y regardait dehors sans être vu." },
 };
 
 /** Quels bâtiments on croise dans chaque commune (poids relatifs). */
 export const BATIMENTS_PAR_ETAPE: Record<string, [GenreBat, number][]> = {
-  "saint-denis": [["mosquee", 3], ["eglise", 3], ["tamoul", 2], ["pagode", 1], ["kaz", 4]],
+  "saint-denis": [["pavillon", 2], ["mosquee", 3], ["eglise", 3], ["tamoul", 2], ["pagode", 1], ["kaz", 4]],
   "sainte-marie": [["eglise", 3], ["kaz", 4]],
-  "sainte-suzanne": [["eglise", 3], ["kaz", 4]],
+  "sainte-suzanne": [["pavillon", 2], ["eglise", 3], ["kaz", 4]],
   "saint-andre": [["tamoul", 5], ["kaz", 3], ["eglise", 1]],
   "bras-panon": [["kaz", 4], ["eglise", 2], ["tamoul", 1]],
-  "saint-benoit": [["eglise", 3], ["kaz", 4], ["tamoul", 1]],
+  "saint-benoit": [["pavillon", 2], ["eglise", 3], ["kaz", 4], ["tamoul", 1]],
   "sainte-rose": [["eglise", 3], ["kaz", 4]],
   "saint-philippe": [["kaz", 5], ["eglise", 1]],
-  "saint-joseph": [["kaz", 4], ["eglise", 2], ["tamoul", 1]],
+  "saint-joseph": [["pavillon", 2], ["kaz", 4], ["eglise", 2], ["tamoul", 1]],
   "petite-ile": [["kaz", 4], ["eglise", 2]],
-  "saint-pierre": [["mosquee", 3], ["tamoul", 3], ["pagode", 3], ["eglise", 2], ["kaz", 3]],
+  "saint-pierre": [["pavillon", 2], ["mosquee", 3], ["tamoul", 3], ["pagode", 3], ["eglise", 2], ["kaz", 3]],
   "etang-sale": [["kaz", 4], ["eglise", 2]],
-  "saint-leu": [["eglise", 2], ["kaz", 4], ["tamoul", 1]],
-  "saint-paul": [["eglise", 3], ["kaz", 3], ["tamoul", 1], ["mosquee", 1]],
-  "le-port": [["eglise", 2], ["kaz", 3], ["mosquee", 1]],
+  "saint-leu": [["pavillon", 2], ["eglise", 2], ["kaz", 4], ["tamoul", 1]],
+  "saint-paul": [["pavillon", 2], ["eglise", 3], ["kaz", 3], ["tamoul", 1], ["mosquee", 1]],
+  "le-port": [["pavillon", 2], ["eglise", 2], ["kaz", 3], ["mosquee", 1]],
   "la-possession": [["eglise", 2], ["kaz", 4]],
-  arrivee: [["mosquee", 3], ["eglise", 3], ["tamoul", 2], ["pagode", 1], ["kaz", 4]],
+  arrivee: [["pavillon", 2], ["mosquee", 3], ["eglise", 3], ["tamoul", 2], ["pagode", 1], ["kaz", 4]],
   salazie: [["kaz", 6], ["eglise", 2]],
   palmistes: [["kaz", 5], ["eglise", 2]],
   volcan: [["kaz", 2]],
@@ -54,7 +56,7 @@ export function genreAuHasard(etape: string, rnd: () => number): GenreBat {
   let x = rnd() * tot; for (const [g, p] of t) { x -= p; if (x <= 0) return g; }
   return t[0][0];
 }
-export const VARIANTES: Record<GenreBat, number> = { kaz: 6, eglise: 3, mosquee: 1, tamoul: 2, pagode: 1 };
+export const VARIANTES: Record<GenreBat, number> = { kaz: 6, eglise: 3, mosquee: 1, tamoul: 2, pagode: 1, pavillon: 2 };
 
 type C = CanvasRenderingContext2D;
 const rect = (c: C, x: number, y: number, w: number, h: number, f: string) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
@@ -166,7 +168,41 @@ function pagode(c: C, _v: number, el: string[]) {
   for (let i = 0; i < 3; i++) disque(c, 22 + i * 118, 190, 8, "#3f8a45");
 }
 
-const DESSINS: Record<GenreBat, (c: C, v: number, el: string[]) => void> = { kaz, eglise, mosquee, tamoul, pagode };
+
+const PAV = [
+  { mur: "#f5efe0", toit: "#a8402f", persienne: "#2f6a4a", trim: "#d9b45a" },
+  { mur: "#cfe6ef", toit: "#8a3a2c", persienne: "#7a3a4a", trim: "#ffffff" },
+];
+/** Case pavillon : façade symétrique, perron central, haut toit à quatre pentes ; à droite, le guétali, petit kiosque ouvert du jardin. */
+function pavillon(c: C, v: number, el: string[]) {
+  const p = PAV[v % PAV.length], sol = 196;
+  rect(c, 30, 172, 188, 22, "#8c857c"); for (let i = 0; i < 7; i++) ligne(c, 30 + i * 29, 172, 30 + i * 29, 194, "rgba(0,0,0,0.18)", 1); el.push("soubassement");
+  rect(c, 34, 100, 180, 74, p.mur); for (let y = 104; y < 172; y += 7) ligne(c, 34, y, 214, y, "rgba(60,40,20,0.16)", 1);
+  // fenêtres à persiennes, deux de chaque côté de la porte centrale
+  for (const x of [44, 80, 150, 186]) { rect(c, x, 116, 24, 38, p.persienne); for (let y = 120; y < 152; y += 5) ligne(c, x + 1, y, x + 23, y, "rgba(255,255,255,0.35)", 1); rect(c, x - 2, 113, 28, 3, p.trim); }
+  el.push("volets-persiennes", "facade-symetrique");
+  rect(c, 112, 110, 24, 64, "#6a4a30"); rect(c, 115, 114, 18, 56, "#8a6240"); disque(c, 130, 144, 1.8, "#e8c070"); el.push("porte-centrale");
+  // varangue sur toute la façade
+  rect(c, 24, 172, 200, 6, "#7a5a3a"); for (const x of [30, 70, 178, 218]) rect(c, x - 3, 104, 6, 70, p.trim); el.push("varangue", "poteaux");
+  rect(c, 104, 178, 40, 6, "#a49a8e"); rect(c, 98, 184, 52, 6, "#b2a89b"); rect(c, 92, 190, 64, 6, "#c0b6a8"); el.push("perron");
+  poly(c, [[20, 104], [228, 104], [218, 92], [30, 92]], p.toit);
+  for (let x = 30; x <= 216; x += 8) { c.fillStyle = p.trim; c.beginPath(); c.moveTo(x, 104); c.lineTo(x + 8, 104); c.lineTo(x + 4, 114 + ((x / 8) % 2) * 3); c.closePath(); c.fill(); }
+  rect(c, 20, 102, 208, 3, p.trim); el.push("lambrequins");
+  // haut toit à quatre pentes (plus élevé que celui d'une kaz ordinaire), avec lucarne centrale
+  poly(c, [[18, 94], [84, 6], [164, 6], [230, 94]], p.toit);
+  for (let x = 28; x < 222; x += 9) { const t = (x - 18) / 212, y0 = 94 - 88 * Math.min(1, Math.max(0, Math.min(t, 1 - t) * 4.2)); ligne(c, x, 93, x + (x < 124 ? 4 : -4), y0 + 2, "rgba(0,0,0,0.16)", 1); }
+  poly(c, [[84, 6], [164, 6], [172, 14], [76, 14]], "rgba(255,255,255,0.12)");
+  rect(c, 112, 40, 24, 22, p.mur); poly(c, [[108, 40], [124, 26], [140, 40]], "#7a3a2c"); rect(c, 118, 46, 12, 14, p.persienne); ligne(c, 124, 6, 124, -6, "#3a2c20", 2);
+  el.push("toit-tole", "toit-pentes-eleve");
+  // guétali : kiosque ouvert, quatre poteaux, toit pointu, banc
+  rect(c, 244, 150, 44, 4, "#7a5a3a"); for (const x of [247, 283]) rect(c, x - 2, 112, 4, 40, p.trim); rect(c, 250, 140, 32, 3, p.trim); rect(c, 252, 143, 28, 9, "#6a4a30");
+  poly(c, [[238, 114], [266, 88], [294, 114]], p.toit); for (let x = 244; x <= 288; x += 6) ligne(c, x, 114, 266 + (x - 266) * 0.2, 94, "rgba(0,0,0,0.18)", 1); disque(c, 266, 87, 2.4, "#3a2c20");
+  rect(c, 238, 112, 56, 3, p.trim); el.push("guetali");
+  for (let i = 0; i < 5; i++) disque(c, 14 + i * 56 + (i % 2) * 8, sol - 6, 8 + (i % 3) * 2, i % 2 ? "#2f7a3a" : "#3f8a45");
+  for (const [x, col] of [[18, "#e5322d"], [64, "#ffd21f"], [236, "#f26a21"], [292, "#c23a7a"]] as const) disque(c, x, sol - 12, 3, col);
+}
+
+const DESSINS: Record<GenreBat, (c: C, v: number, el: string[]) => void> = { kaz, eglise, mosquee, tamoul, pagode, pavillon };
 const CACHE = new Map<string, Batiment>();
 
 /** Dessine (une fois) le bâtiment demandé ; `elements` liste ce qui a été tracé. */

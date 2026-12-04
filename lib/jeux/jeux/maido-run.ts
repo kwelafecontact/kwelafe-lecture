@@ -4,10 +4,10 @@
 // Rien n'est tiré d'une image inventée : décor et personnages sont dessinés ici, les fruits viennent de la bibliothèque (letchi-or).
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, borne, coupe } from "../commun/action-pei";
-import { echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
+import { imageFiche, echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
 import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConformite, type GenreBat } from "../commun/batiments-pei";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
-import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
+import { ordonneTour, N_COMMUNES, ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
 
 // ---------------------------------------------------------------------------
@@ -376,7 +376,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  gr = 1; lampes: { abs: number; cote: number }[] = []; prochaineLampe = 0; lumieres: { x: number; y: number; s: number; cote: number }[] = []; bats: { abs: number; cote: number; genre: GenreBat; v: number }[] = []; prochainBat = 0; vusBat = new Set<string>(); fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
+  ordre: [number, 1 | -1] = [0, 1]; gr = 1; lampes: { abs: number; cote: number }[] = []; prochaineLampe = 0; lumieres: { x: number; y: number; s: number; cote: number }[] = []; bats: { abs: number; cote: number; genre: GenreBat; v: number }[] = []; prochainBat = 0; vusBat = new Set<string>(); fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -386,6 +386,7 @@ class Maido implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
+    this.ordre = [Math.floor(c.rnd() * N_COMMUNES), c.rnd() < 0.5 ? 1 : -1]; ordonneTour(this.ordre[0], this.ordre[1]);
     this.tuteur = new Tuteur(c.rnd);
     this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochaineLampe = 300; this.prochainBat = 1200 + c.rnd() * 1500; try { const m = controleConformite(); (window as unknown as { __kwConformite?: unknown }).__kwConformite = m; if (Object.keys(m).length) console.warn("iakwfx : bâtiments non conformes", m); } catch { /* rien */ } this.prochaineFiche = 4 + c.rnd() * 4;;
     this.geo();
@@ -393,7 +394,7 @@ class Maido implements Jeu {
     this.remplirDeco();
     this.apparait(1900, false);
     this.dire(undefined, "Glisse pour changer de voie. Touche pour sauter.", 3.6);
-    this.dire(`1/${N_ETAPES} · ${ETAPES[0].nom}`, ETAPES[0].fait, 5);
+    this.dire(`1/${N_ETAPES} · ${ETAPES[0].nom}`, `${ETAPES[0].fait} Aujourd'hui, le tour part dans le sens ${this.ordre[1] > 0 ? "des aiguilles d'une montre" : "inverse des aiguilles d'une montre"}.`, 5);
     this.majMons();
     // iakwfx (le Maître de jeu de KwFX) mesure si le joueur est en difficulté ou s'ennuie, et le jeu s'adapte en douceur
     this.ecouteFlux = (e: Event) => { const d = (e as CustomEvent).detail as { etat?: string } | undefined; if (d && (d.etat === "frustration" || d.etat === "ennui")) this.changeFlux(d.etat); };
@@ -794,7 +795,7 @@ class Maido implements Jeu {
   bouclee() {
     const c = this.c; this.boucle = true; this.celebre = 4.6; this.bonus += 300; this.question = null; this.ents = []; this.bandeau = null; this.fileBande = [];
     c.kw.ev("objectif", undefined, undefined, { etat: "atteint" }); c.sons.piece(); c.fx.etoiles(this.L / 2, this.py - this.lw, 40);
-    this.dire("Tour de l'île bouclé !", `Tu as fait le tour des ${N_ETAPES - 1} communes : du Barachois au Barachois.`, 4.4);
+    this.dire("Tour de l'île bouclé !", `Tu as fait le tour des ${N_ETAPES - 1} communes : de retour à ${ETAPES[0].nom}.`, 4.4);
     this.etoiles = 3; this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50; this.hud(true);
   }
   fete(dt: number) {
@@ -1062,7 +1063,9 @@ class Maido implements Jeu {
     ctx.globalAlpha = ap; ctx.fillStyle = "rgba(0,0,0,0.3)"; arrondi(ctx, px + 4, py + 6, w, h, 20); ctx.fill();
     ctx.fillStyle = "#fffaf0"; arrondi(ctx, px, py, w, h, 20); ctx.fill();
     ctx.fillStyle = couleur; arrondi(ctx, px, py, w, 56, 20); ctx.fill(); ctx.fillRect(px, py + 36, w, 20);
-    ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = `38px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.fillText(f.emoji, px + 16, py + 30);
+    ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = `38px ${POLICE}`; ctx.fillStyle = "#fff"; { const im = imageFiche(f);
+      if (im) { ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(px + 34, py + 28, 24, 0, 7); ctx.fill(); const k = Math.min(40 / im.naturalWidth, 40 / im.naturalHeight); ctx.drawImage(im, px + 34 - (im.naturalWidth * k) / 2, py + 28 - (im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      else ctx.fillText(f.emoji, px + 16, py + 30); }
     ctx.font = `800 ${Math.max(16, fs + 4)}px ${POLICE}`; ctx.fillText(f.nom, px + 70, py + 22);
     ctx.font = `700 ${Math.max(11, fs - 4)}px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillText(`${CAT_NOM[f.cat]}${f.cm ? ` · environ ${f.cm >= 100 ? (f.cm / 100).toString().replace(".", ",") + " m" : f.cm + " cm"}` : ""}`, px + 70, py + 43);
     ctx.fillStyle = "#26323f"; ctx.font = `600 ${fs}px ${POLICE}`; ctx.textBaseline = "top"; lig.forEach((l, i) => ctx.fillText(l, px + 18, py + 66 + i * fs * 1.3));
@@ -1092,7 +1095,7 @@ class Maido implements Jeu {
   // ------------------------------------------------------------ reprise d'une partie interrompue
   instantane() {
     return {
-      t: this.t, vit: this.vit, monde: this.monde, fleurs: this.fleurs, serie: this.serie, serieMax: this.serieMax, rochers: this.rochers, brumeFleurs: this.brumeFleurs, precieux: this.precieux,
+      ordre: this.ordre, t: this.t, vit: this.vit, monde: this.monde, fleurs: this.fleurs, serie: this.serie, serieMax: this.serieMax, rochers: this.rochers, brumeFleurs: this.brumeFleurs, precieux: this.precieux,
       biome: this.biome, voie: this.voie, coeurs: this.coeurs, brume: this.brume, brumeDans: this.brumeDans, prochaine: this.prochaine, libre: this.libre, nbLetchis: this.nbLetchis, prochainLetchi: this.prochainLetchi,
       etoiles: this.etoiles, prochainMetre: this.prochainMetre, phrase: this.phrase, defiAnnonce: this.defiAnnonce,
       bonus: this.bonus, sauts: this.sauts, frole: this.frole, zoizo: this.zoizo, niv: this.niv, aideDonnee: this.aideDonnee, vus: [...this.vus], temps: this.temps, tempsReste: this.tempsReste, vecu: [...this.vecu], pluieFleurs: this.pluieFleurs,
@@ -1102,6 +1105,7 @@ class Maido implements Jeu {
   restaurer(etat: unknown) {
     const s = etat as ReturnType<Maido["instantane"]>;
     if (!s || typeof s !== "object") return;
+    if (Array.isArray(s.ordre) && s.ordre.length === 2) { this.ordre = [Math.round(Number(s.ordre[0])) || 0, s.ordre[1] === -1 ? -1 : 1]; ordonneTour(this.ordre[0], this.ordre[1]); } else { this.ordre = [0, 1]; ordonneTour(0, 1); }
     const n = (v: unknown, d: number) => (typeof v === "number" && isFinite(v) ? v : d);
     this.t = n(s.t, 0); this.vit = borne(n(s.vit, this.vit), 200, this.vitMax); this.monde = Math.max(0, n(s.monde, 0)); this.dist = this.monde / METRE;
     this.fleurs = Math.max(0, n(s.fleurs, 0)); this.serie = Math.max(0, n(s.serie, 0)); this.serieMax = Math.max(0, n(s.serieMax, 0)); this.rochers = Math.max(0, n(s.rochers, 0));
@@ -1275,7 +1279,7 @@ class Maido implements Jeu {
       const r = lw * 0.4 * s, cy = y - r * 1.5 + Math.sin(this.t * 4 + e.ph) * r * 0.1, col = CAT_COULEUR[e.fiche.cat];
       ctx.drawImage(S.lueur.cv, x - r * 2.3, cy - r * 2.3, r * 4.6, r * 4.6);
       ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(x, cy, r, 0, 7); ctx.fill(); ctx.lineWidth = Math.max(2, r * 0.18); ctx.strokeStyle = col; ctx.stroke();
-      ctx.font = `${Math.max(8, r * 1.15)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(e.fiche.emoji, x, cy + r * 0.05);
+      ctx.font = `${Math.max(8, r * 1.15)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; { const im = imageFiche(e.fiche); if (im) { const k = Math.min((r * 1.7) / im.naturalWidth, (r * 1.7) / im.naturalHeight); ctx.drawImage(im, x - (im.naturalWidth * k) / 2, cy - (im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); } else ctx.fillText(e.fiche.emoji, x, cy + r * 0.05); }
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + r * 0.78, cy - r * 0.78, r * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(6, r * 0.42)}px ${POLICE}`; ctx.fillText("?", x + r * 0.78, cy - r * 0.76);
     } else if (e.type === "portique") {
       this.portiqueDessin(ctx, e);
