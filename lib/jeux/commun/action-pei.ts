@@ -47,7 +47,7 @@ export function creerProgression(id: string, nomCarnet: string, defis: Defi[], f
     if (restants.length) { idx = restants[Math.floor(rnd() * restants.length)]; s.faits.push(idx); neuf = true; } else idx = Math.floor(rnd() * faits.length);
     sauver();
     const f = faits[idx];
-    return { lignes, savoir: { titre: neuf ? `Nouveau dans ton carnet (${s.faits.length}/${faits.length})` : f.titre, texte: neuf ? `${f.titre} : ${f.texte}` : f.texte }, serie: serieVivante() };
+    return { lignes, savoir: { titre: neuf ? `Nouveau dans ton carnet (${s.faits.length}/${faits.length})` : f.titre, texte: neuf ? `${f.titre} : ${f.texte}` : f.texte }, serie: serieVivante(), fait: f, neuf, nbFaits: s.faits.length, total: faits.length };
   }
   const extra = {
     lire: <T,>(k: string, defaut: T): T => { charger(); return (s.extra[k] as T) ?? defaut; },
