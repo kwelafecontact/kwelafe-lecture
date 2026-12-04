@@ -42,6 +42,8 @@ const SYSTEMES: [string, Record<string, unknown>[], string][] = [
     { nb: 6, sprite: "etoile", zone: "cercle", vie: [0.8, 1.4], vitesse: [20, 60], taille: [5, 9], couleur: "#FFF7A8", melange: "add" }], "Envol de lucioles"],
   ["mareePei", [{ nb: 36, sprite: "bulle", zone: "ligne", vie: [0.9, 1.7], vitesse: [60, 190], angle: [-110, -70], taille: [5, 13], couleur: "#BFF3FF", gravite: -60 },
     { nb: 22, sprite: "goutte", zone: "ligne", vie: [0.5, 1], vitesse: [140, 300], angle: [-130, -50], taille: [4, 8], couleur: "#3EC5E0", gravite: 520 }], "Vague de marée"],
+  ["envolPei", [{ nb: 12, sprite: "petale", vie: [0.6, 1.1], vitesse: [90, 220], angle: [-150, -30], taille: [4, 8], couleur: "#EDE6DA", gravite: -20 },
+    { nb: 6, sprite: "doux", vie: [0.4, 0.8], vitesse: [40, 120], angle: [-140, -40], taille: [6, 12], couleur: "#FFFFFF", melange: "add" }], "Envol de zoizo blan"],
   ["brumePei", [{ nb: 22, sprite: "fumee", zone: "cercle", vie: [1.2, 2.2], vitesse: [14, 50], taille: [40, 90], couleur: "#EAF2F5", gravite: -10 }], "Brume des Hauts"],
   ["lavePei", [{ nb: 34, sprite: "etincelle", vie: [0.6, 1.3], vitesse: [160, 420], angle: [-150, -30], taille: [4, 9], couleur: "#FF7A2E", gravite: 520, melange: "add" },
     { nb: 10, sprite: "fumee", vie: [1, 1.8], vitesse: [20, 70], angle: [-110, -70], taille: [30, 60], couleur: "#3A2A26", gravite: -30 }], "Réveil du volcan"],
