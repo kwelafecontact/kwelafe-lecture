@@ -4,7 +4,7 @@ import { lireSession } from "@/lib/session";
 import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
-import { jeuStudio, jeuxHorsCategories, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
+import { jeuStudio, jeuxHorsCategories, jeuxEnCours, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 import Ico from "@/components/Ico";
 import BoutonReprendre from "@/components/studio/BoutonReprendre";
 import RangeeFleches from "@/components/studio/RangeeFleches";
@@ -111,24 +111,26 @@ export default async function AccueilStudio() {
       </section>
 
       {admin && (() => {
-        // Jeux en test, réservés aux administrateurs : en haut de l'accueil, jamais montrés aux visiteurs
-        const enTest = ["3d:peche-riviere"].map((id) => jeuStudio(id, true)).filter((j): j is JeuStudio => !!j);
-        if (!enTest.length) return null;
+        // Jeux en cours de réalisation, réservés aux administrateurs : jamais montrés aux visiteurs.
+        // Le jeu fusionné le plus récemment est en premier (dates : lib/jeux/derniere-fusion.ts).
+        const enCours = jeuxEnCours();
+        if (!enCours.length) return null;
+        const quand = (d: string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Indian/Reunion" }) : "";
         return (
-          <section id="en-test">
+          <section id="en-cours">
             <div className="arcade-titre-rangee">
-              <h2>En test</h2>
-              <span className="texte-doux">Visible seulement en mode éditeur : jeux pas encore ouverts au public.</span>
+              <h2>Jeux en cours de réalisation</h2>
+              <span className="texte-doux">Visible seulement en mode éditeur : les jeux pas encore ouverts au public, le dernier fusionné en premier.</span>
             </div>
-            <RangeeFleches className="arcade-rangee" label="En test">
-              {enTest.map((j) => (
-                <Link key={j.id} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
+            <RangeeFleches className="arcade-rangee" label="Jeux en cours de réalisation">
+              {enCours.map((j) => (
+                <Link key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
                   <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
                   </div>
-                  <h3>{j.titre}</h3>
-                  <p>{j.accroche}</p>
+                  <h3>{j.titre}{j.troisD ? " (3D)" : ""}</h3>
+                  <p>{j.fusion ? `Fusionné le ${quand(j.fusion)}${j.pr ? ` · #${j.pr}` : ""}` : "Pas encore fusionné"}</p>
                 </Link>
               ))}
             </RangeeFleches>
