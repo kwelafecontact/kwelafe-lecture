@@ -418,14 +418,14 @@ function construireFort() {
   const lisere = new THREE.Mesh(new THREE.BoxGeometry(W + 90, wallH * 0.035, 86), new THREE.MeshStandardMaterial({ color: '#b8a578', roughness: 0.9 })); lisere.position.set(W / 2, wallH * 0.9, 0); wall.add(lisere);
   // canons : derrière le mur, la bouche dépasse par les créneaux
   canons.length = 0;
-  const bw = Math.min(H * 0.26, W * 0.45), noir = new THREE.MeshStandardMaterial({ color: '#25262a', roughness: 0.45, metalness: 0.75 }), bois = new THREE.MeshStandardMaterial({ color: '#6a4524', roughness: 0.85 });
+  const bw = Math.min(H * 0.26, W * 0.45), noir = new THREE.MeshStandardMaterial({ color: '#1d1e22', roughness: 0.5, metalness: 0.7 }), bois = new THREE.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.85 });
   for (let i = 0; i < nC; i++) {
     const cg = new THREE.Group(), pivot = new THREE.Group(); cg.add(pivot);
     cg.position.set(xs[i], wallH * 1.16, -40); cg.rotation.order = 'YXZ'; wall.add(cg);
     const profil = [[0.0, 0], [0.9, 0.2], [1.0, 0.12], [1.0, 0.1]]; // profil du tube en demi-largeurs
-    const tube = new THREE.Mesh(new THREE.LatheGeometry([[0.02, 0], [0.13, 0.02], [0.15, 0.08], [0.145, 0.45], [0.115, 0.82], [0.12, 0.86], [0.095, 0.88], [0.09, 1.0], [0.0, 1.0]].map(p => new THREE.Vector2(p[0] * bw * 0.36, p[1] * bw)), 14), noir);
+    const tube = new THREE.Mesh(new THREE.LatheGeometry([[0.02, 0], [0.19, 0.02], [0.22, 0.09], [0.205, 0.45], [0.17, 0.78], [0.165, 0.84], [0.2, 0.9], [0.21, 0.97], [0.12, 1.0], [0.0, 1.0]].map(p => new THREE.Vector2(p[0] * bw * 0.36, p[1] * bw * 0.85)), 14), noir);
     tube.rotation.x = -Math.PI / 2; pivot.add(tube);
-    for (const [pos, r] of [[0.25, 0.165], [0.62, 0.135]]) { const an = new THREE.Mesh(new THREE.TorusGeometry(bw * 0.36 * r, bw * 0.012, 6, 16), new THREE.MeshStandardMaterial({ color: '#b08a3a', roughness: 0.35, metalness: 0.85 })); an.position.z = -bw * pos; pivot.add(an); }
+    for (const [pos, r] of [[0.25, 0.165], [0.62, 0.135]]) { const an = new THREE.Mesh(new THREE.TorusGeometry(bw * 0.36 * r, bw * 0.012, 6, 16), new THREE.MeshStandardMaterial({ color: '#16171b', roughness: 0.4, metalness: 0.8 })); an.position.z = -bw * pos * 0.85; pivot.add(an); }
     const bouton = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.055, 10, 8), noir); bouton.position.set(0, 0, bw * 0.02); pivot.add(bouton);
     const ctx = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.52, bw * 0.12, bw * 0.55), bois); ctx.position.set(0, -bw * 0.11, -bw * 0.06); cg.add(ctx);
     for (const s of [-1, 1]) { const rr = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.17, bw * 0.17, bw * 0.06, 14), bois); rr.rotation.z = Math.PI / 2; rr.position.set(s * bw * 0.3, -bw * 0.1, -bw * 0.02); cg.add(rr); }
@@ -507,7 +507,7 @@ function predire(s) { // où sera le navire quand le boulet arrive ?
   const f = s.ralentiT > 0 ? 0.45 : 1, Z = Math.max(0.9, s.Z + s.vz * T * f), X = s.X + s.vx * T * f; return ecran(X, Z);
 }
 const tmpV = new THREE.Vector3();
-function muzzle(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.5, 0); u.spr.localToWorld(tmpV); return toScreen(tmpV); } tmpV.set(0, 0, -u.bw * 1.05); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
+function muzzle(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.5, 0); u.spr.localToWorld(tmpV); return toScreen(tmpV); } tmpV.set(0, 0, -u.bw * 0.9); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
 function choisirCanon(x) { let best = null, bd = 1e9; for (const c of canons) { if (!c.userData.prete) continue; const d = Math.abs(c.userData.cx - x); if (d < bd) { bd = d; best = c; } } return best; }
 let cible = null, vise = false;
 function tirer(tx, ty) {

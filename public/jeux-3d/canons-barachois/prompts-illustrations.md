@@ -13,9 +13,10 @@ Style : illustration de jeu vidéo semi-réaliste, peinture numérique douce fa�
 Format 1536x1024, image à répéter en mosaïque (tileable), SANS transparence.
 Prompt : « Texture de mur de fortification en grosses pierres de taille de basalte clair et de corail ocre, vue de face, parfaitement à plat, sans perspective. Joints de mortier visibles, quelques pierres plus claires ou plus sombres, légères fissures, un peu de mousse et de sel marin. Les bords gauche/droite et haut/bas doivent se raccorder parfaitement pour être répétés sans couture. Pas de fenêtre, pas d'objet, pas d'ombre dirigée. »
 
-## 2. Canon : `canon.png`
+## 2. Canon : `canon.png` (inspiré des canons du Barachois de Saint-Denis)
 Format 1024x1536, fond transparent.
-Prompt : « Un canon de marine du XVIIIe siècle en fonte noire avec des anneaux en laiton doré, vu de dos et légèrement de dessus, DROIT et pointé vers le haut de l'image. La bouche est tout en haut, la culasse arrondie avec son bouton en bas. Uniquement le tube du canon : pas d'affût en bois, pas de roues, pas de personnage, pas de fumée. Centré, symétrique, reflets métalliques doux. »
+Astuce : joins à ChatGPT une de TES photos des canons du Barachois (de face ou de trois-quarts arrière) et ajoute « Prends cette photo comme référence exacte pour la forme et la couleur du canon. » C'est le plus fidèle.
+Prompt : « Un vieux canon de fortification en fonte noire, chargé par la bouche, comme ceux alignés face à la mer sur le front de mer du Barachois à Saint-Denis de La Réunion : tube court et épais, anneau de renfort à la culasse, bouche légèrement évasée en tulipe, bouton arrondi (cascabel) à l'arrière, patine noire mate avec de petites traces de rouille et de sel marin. Vu de dos et légèrement de dessus, DROIT et pointé vers le haut de l'image : la bouche est tout en haut, le bouton de culasse en bas. Uniquement le tube : pas d'affût, pas de roues, pas de personnage, pas de fumée. Centré, symétrique, reflets métalliques doux. »
 
 ## 3. Navires (10 fichiers dans `navires/`)
 Pour tous : format 1536x1024, fond transparent, vue de côté (profil) avec un très léger trois-quarts, PROUE (avant) TOUJOURS TOURNÉE VERS LA DROITE de l'image, voiles gonflées par le vent, navire entier visible, un peu d'écume à la ligne de flottaison et rien d'autre que le navire (pas de mer, pas de ciel). Mâts et haubans bien visibles. Aucun nom écrit sur la coque.
