@@ -376,7 +376,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  gr = 1; bats: { abs: number; cote: number; genre: GenreBat; v: number }[] = []; prochainBat = 0; vusBat = new Set<string>(); fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
+  gr = 1; lampes: { abs: number; cote: number }[] = []; prochaineLampe = 0; lumieres: { x: number; y: number; s: number; cote: number }[] = []; bats: { abs: number; cote: number; genre: GenreBat; v: number }[] = []; prochainBat = 0; vusBat = new Set<string>(); fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -387,7 +387,7 @@ class Maido implements Jeu {
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
     this.tuteur = new Tuteur(c.rnd);
-    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochainBat = 1200 + c.rnd() * 1500; try { const m = controleConformite(); (window as unknown as { __kwConformite?: unknown }).__kwConformite = m; if (Object.keys(m).length) console.warn("iakwfx : bâtiments non conformes", m); } catch { /* rien */ } this.prochaineFiche = 4 + c.rnd() * 4;;
+    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochaineLampe = 300; this.prochainBat = 1200 + c.rnd() * 1500; try { const m = controleConformite(); (window as unknown as { __kwConformite?: unknown }).__kwConformite = m; if (Object.keys(m).length) console.warn("iakwfx : bâtiments non conformes", m); } catch { /* rien */ } this.prochaineFiche = 4 + c.rnd() * 4;;
     this.geo();
     lutins();
     this.remplirDeco();
@@ -555,14 +555,28 @@ class Maido implements Jeu {
     if (this.mons.length > 3) this.mons = this.mons.filter((m) => m.abs - this.monde > -F);
   }
   remplirDeco() {
-    this.deco = []; this.zoizos = []; this.betes = []; let d = 120;
-    while (d < D_SPAWN + 400) { this.ajouteDeco(d); d += 90 + this.c.rnd() * 110; }
+    this.deco = []; this.zoizos = []; this.betes = []; let d = 60;
+    while (d < D_SPAWN + 400) { this.ajouteDeco(d); d += this.pasDeco(d); }
   }
+  /** Dans la commune des champs de canne (Saint-André), la canne occupe presque toute la flore. */
+  champCanne(e: Etape) { const w = e.deco, t = w.reduce((a, b) => a + b, 0); return t > 0 && w[7] / t >= 0.4; }
+  pasDeco(d: number) { return this.champCanne(this.etapeA(d)) ? 62 + this.c.rnd() * 18 : 46 + this.c.rnd() * 60; }
   ajouteDeco(d: number) {
-    const cote = this.c.rnd() < 0.5 ? -1 : 1;
+    const cote = this.c.rnd() < 0.5 ? -1 : 1, rnd = this.c.rnd;
     const et = this.etapeA(d);
-    this.deco.push({ cote, ecart: 2.2 + this.c.rnd() * 2.6, d, v: this.varDeco(et) });
-    if (this.c.rnd() < 0.45) this.deco.push({ cote: -cote, ecart: 2.4 + this.c.rnd() * 3, d: d + 40, v: this.varDeco(this.etapeA(d + 40)) });
+    if (this.champCanne(et)) {
+      // champs de canne serrés : des rangées continues des deux côtés, de la route jusqu'au fond
+      for (const c of [-1, 1]) for (let k = 0; k < 5; k++) this.deco.push({ cote: c, ecart: 2.15 + k * 1.15 + rnd() * 0.3, d: d + rnd() * 24, v: rnd() < 0.9 ? 7 : this.varDeco(et) });
+    } else {
+      // trois bandes : le bord du sentier, le milieu et le fond, pour ne laisser aucun grand vide sur les côtés
+      this.deco.push({ cote, ecart: 2.2 + rnd() * 1.1, d, v: this.varDeco(et) });
+      if (rnd() < 0.7) this.deco.push({ cote: -cote, ecart: 2.3 + rnd() * 1.2, d: d + 22, v: this.varDeco(this.etapeA(d + 22)) });
+      if (rnd() < 0.85) this.deco.push({ cote, ecart: 3.5 + rnd() * 2, d: d + 12, v: this.varDeco(et) });
+      if (rnd() < 0.85) this.deco.push({ cote: -cote, ecart: 3.7 + rnd() * 2, d: d + 34, v: this.varDeco(et) });
+      if (rnd() < 0.8) this.deco.push({ cote: rnd() < 0.5 ? -1 : 1, ecart: 6.1 + rnd() * 3.6, d: d + 6, v: this.varDeco(et) });
+      if (rnd() < 0.6) this.deco.push({ cote: rnd() < 0.5 ? -1 : 1, ecart: 7.4 + rnd() * 4, d: d + 28, v: this.varDeco(et) });
+    }
+    this.deco.sort((a, b) => a.d - b.d);
     // un animal du bestiaire au bord du sentier, une fois sur quatre
     if (this.c.rnd() < 0.26) {
       const esp = (et.faune.filter((k) => k in BETES) as EspBete[]).sort((x, y) => (this.vus.has(x) ? 1 : 0) - (this.vus.has(y) ? 1 : 0) + (this.c.rnd() - 0.5) * 0.9)[0];
@@ -643,6 +657,62 @@ class Maido implements Jeu {
       case "savoir": return this.tuteur.juste; case "pluie": return this.pluieFleurs; case "frole": return this.frole; case "sauts": return this.sauts; case "zoizo": return this.zoizo; case "communes": return this.boucle ? N_ETAPES : this.idx + 1; default: return 0;
     }
   }
+  /** Obscurité du moment : le soir des dernières communes, et la nuit qui tombe peu à peu au fil de la partie. */
+  obscur() { return borne(Math.max(this.pal.soir * 0.85, (this.t - 50) / 70), 0, 1); }
+  /** Lampadaires au bord de la route, un de chaque côté tous les 6 mètres, sauf sur les routes sauvages du volcan. */
+  lampesMaj() {
+    while (this.prochaineLampe < this.monde + D_SPAWN + 300) {
+      const posM = this.prochaineLampe / METRE, de = this.detour, e = de && posM >= de.a && posM <= de.b ? de.h : ETAPES[etapeIdx(posM)];
+      if (e.photo !== "ph-laves" && e.photo !== "ph-volcan") this.lampes.push({ abs: this.prochaineLampe, cote: this.lampes.length % 2 ? -1 : 1 });
+      this.prochaineLampe += 6 * METRE;
+    }
+    if (this.lampes.length > 14) this.lampes = this.lampes.filter((l) => l.abs - this.monde > -F);
+  }
+  /** Les poteaux (visibles de jour) ; les halos sont dessinés plus tard, par-dessus la pénombre. */
+  lampesDessin(ctx: CanvasRenderingContext2D) {
+    const { L, lw } = this; this.lumieres = [];
+    const on = borne((this.obscur() - 0.18) / 0.3, 0, 1);
+    for (let i = this.lampes.length - 1; i >= 0; i--) {
+      const l = this.lampes[i], d = l.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.5) continue;
+      const s = this.echelle(d), y = this.ordonnee(s), x = L / 2 + this.courbe(d, s) + l.cote * 1.78 * lw * s, h = lw * 2.15 * s;
+      const a = borne((s - 0.08) * 6, 0, 1); if (a <= 0.02) continue;
+      ctx.globalAlpha = a; ctx.lineCap = "round";
+      ctx.strokeStyle = "#2f3438"; ctx.lineWidth = Math.max(1.2, lw * 0.07 * s);
+      const bx = x - l.cote * lw * 0.55 * s;   // la tête se penche au-dessus de la route
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h * 0.9); ctx.quadraticCurveTo(x, y - h * 1.06, bx, y - h * 1.04); ctx.stroke();
+      ctx.fillStyle = "#454c52"; ctx.fillRect(x - lw * 0.07 * s, y - lw * 0.08 * s, lw * 0.14 * s, lw * 0.08 * s);
+      const tw = lw * 0.3 * s, th = lw * 0.11 * s;
+      ctx.fillStyle = "#3a4046"; ctx.beginPath(); ctx.ellipse(bx, y - h * 1.05, tw / 2, th / 2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = on > 0 ? mix("#f3e9c8", "#fff3b0", on) : "#d9dde0"; ctx.beginPath(); ctx.ellipse(bx, y - h * 1.05 + th * 0.3, tw * 0.36, th * 0.4, 0, 0, 7); ctx.fill();
+      if (on > 0.01) this.lumieres.push({ x: bx, y: y - h * 1.03, s, cote: l.cote });
+    }
+    ctx.globalAlpha = 1;
+  }
+  /** Nuit : pénombre bleutée, puis la lumière chaude des lampadaires sur la route et les bas-côtés. */
+  nuitDessin(ctx: CanvasRenderingContext2D) {
+    const ob = this.obscur(); if (ob <= 0.05) return;
+    const { L, H, hy, lw } = this, on = borne((ob - 0.18) / 0.3, 0, 1);
+    ctx.fillStyle = `rgba(10,16,52,${0.4 * ob})`; ctx.fillRect(0, 0, L, H);
+    if (on <= 0.01) return;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (const m of this.lumieres) {
+      const r = lw * 1.0 * m.s, base = this.ordonnee(m.s);
+      // cône de lumière du lampadaire vers la route
+      const cone = ctx.createLinearGradient(0, m.y, 0, base); cone.addColorStop(0, `rgba(255,226,140,${0.2 * on})`); cone.addColorStop(1, `rgba(255,214,120,${0.05 * on})`);
+      ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(m.x - r * 0.1, m.y); ctx.lineTo(m.x + r * 0.1, m.y); ctx.lineTo(m.x - m.cote * r * 0.4 + r * 1.35, base); ctx.lineTo(m.x - m.cote * r * 0.4 - r * 1.35, base); ctx.fill();
+      // flaque de lumière sur le sol
+      const px = m.x, py = base, rx = lw * 2.1 * m.s, ry = rx * 0.3;
+      ctx.save(); ctx.translate(px, py); ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(255,214,120,${0.55 * on})`); g.addColorStop(0.55, `rgba(255,190,90,${0.22 * on})`); g.addColorStop(1, "rgba(255,170,70,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
+      // halo de l'ampoule
+      const h = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 0.8); h.addColorStop(0, `rgba(255,244,190,${0.95 * on})`); h.addColorStop(0.3, `rgba(255,214,120,${0.4 * on})`); h.addColorStop(1, "rgba(255,190,90,0)");
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(m.x, m.y, r * 0.8, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    void hy;
+  }
+
   /** Kaz créoles et lieux de culte au bord de la route, choisis selon la commune ; la première rencontre de chaque type est expliquée. */
   batsMaj() {
     const rnd = this.c.rnd;
@@ -710,7 +780,7 @@ class Maido implements Jeu {
   /** Après le choix, le décor lointain est refait avec la flore des Hauts ; le proche reste en place. */
   refaitDeco() {
     this.deco = this.deco.filter((o) => o.d < 600); let d = this.deco.reduce((m, o) => Math.max(m, o.d), 120);
-    while (d < D_SPAWN + 400) { d += 90 + this.c.rnd() * 110; this.ajouteDeco(d); }
+    while (d < D_SPAWN + 400) { d += this.pasDeco(d); this.ajouteDeco(d); }
   }
   etoilesTour() { return this.boucle ? 3 : this.idx >= ETOILE_A[1] ? 2 : this.idx >= ETOILE_A[0] ? 1 : 0; }
   /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
@@ -772,7 +842,7 @@ class Maido implements Jeu {
     // tour de l'île : la commune change, le décor et le ciel suivent
     const ni = etapeIdx(this.dist);
     if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
-    this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj(); this.batsMaj();
+    this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj(); this.batsMaj(); this.lampesMaj();
     if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
     const nv = Math.min(this.pb ? 9 : 5, 1 + Math.floor(this.dist / (this.pb ? 120 : 180)));
@@ -800,7 +870,7 @@ class Maido implements Jeu {
     for (const o of this.deco) o.d -= dv;
     while (this.deco.length && this.deco[0].d < -F * 0.6) this.deco.shift();
     let loin = this.deco.length ? this.deco[this.deco.length - 1].d : 0;
-    while (loin < D_SPAWN + 400) { loin += 90 + c.rnd() * 110; this.ajouteDeco(loin); }
+    while (loin < D_SPAWN + 400) { loin += this.pasDeco(loin); this.ajouteDeco(loin); }
 
     // objets
     for (const e of this.ents) {
@@ -1047,7 +1117,7 @@ class Maido implements Jeu {
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
-    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.bats = []; this.prochainBat = this.monde + 1500; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
+    this.idx = etapeIdx(this.dist); this.boucle = false; this.celebre = 0; this.pal = palette(this.dist); this.carrefours = []; this.detour = null; this.bats = []; this.lampes = []; this.prochaineLampe = this.monde + 300; this.prochainBat = this.monde + 1500; this.pubs = []; this.qSuivante = null; this.pubVu = false; this.prochainCar = Object.keys(CARREFOURS).map(Number).find((k) => (k * LONG + CAR_M) > this.dist) ?? N_ETAPES; this.mons = []; this.prochainMon = this.idx; this.mQ = this.dist + 10; this.majMons(); this.bandeau = null; this.question = null; this.envol = 0; this.haut = 0; this.betes = []; this.prochainePlume = this.t + 20; this.remplirDeco(); this.score = Math.floor(this.dist) + this.bonus + this.precieux * 50;
     this.eclairs = this.t > 50 ? 1 : 0;
     const T: Temps[] = ["soleil", "vent", "brume", "pluie", "orage"];
     this.temps = T.includes(s.temps as Temps) ? (s.temps as Temps) : "soleil"; this.tempsReste = Math.max(3, n(s.tempsReste, 8)); this.annonce = false; this.suivant = null; this.avert = 0; this.arc = 0;
@@ -1071,10 +1141,12 @@ class Maido implements Jeu {
       const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_SPAWN + 300) continue;
       const y = this.ordonnee(s), x = L / 2 + this.courbe(o.d, s) + o.cote * o.ecart * lw * s;
       const sp = S.deco[o.v], k = (lw * 1.15 / sp.w) * s * ECH_DECO[o.v];
+      if (x < -sp.w * k || x > L + sp.w * k) continue;
       ctx.globalAlpha = borne((s - 0.1) * 6, 0, 1);
       ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.94, sp.w * k, sp.h * k);
     }
     ctx.globalAlpha = 1;
+    this.lampesDessin(ctx);
     this.monumentsDessin(ctx);
     this.carrefourDessin(ctx);
     this.pubsDessin(ctx);
@@ -1103,6 +1175,7 @@ class Maido implements Jeu {
     if (this.pluieAlpha > 0.01) { ctx.fillStyle = `rgba(48,68,86,${0.2 * this.pluieAlpha})`; ctx.fillRect(0, 0, L, H); }
     if (this.avert > 0) { const a = 0.35 * Math.min(1, this.avert / 0.3); ctx.fillStyle = `rgba(221,243,255,${a})`; ctx.fillRect(this.avertDir > 0 ? L - 6 : 0, hy, 6, H - hy); }
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
+    this.nuitDessin(ctx);
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
     this.parcoursDessin(ctx); this.bandeauDessin(ctx); this.questionDessin(ctx); this.fenetreFicheDessin(ctx);
   }
