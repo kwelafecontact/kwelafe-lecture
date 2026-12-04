@@ -288,8 +288,8 @@ function lutins(): Lutins {
 // ---------------------------------------------------------------------------
 // Le jeu
 // ---------------------------------------------------------------------------
-type Genre = "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume" | "fiche";
-type Ent = { fiche?: Fiche; type: Genre; voie: number; larg?: number; d: number; ph: number; v: number; pris?: boolean; passe?: boolean; envol?: number; vu?: boolean; saute?: boolean; gap?: number; portique?: { q: Question; rep: string[]; bon: number; fait?: boolean } };
+type Genre = "lettre" | "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume" | "fiche";
+type Ent = { indice?: { slogan: string; texte: string }; fiche?: Fiche; type: Genre; voie: number; larg?: number; d: number; ph: number; v: number; pris?: boolean; passe?: boolean; envol?: number; vu?: boolean; saute?: boolean; gap?: number; portique?: { q: Question; rep: string[]; bon: number; fait?: boolean } };
 type Rang = { voie: number; type: Genre; larg?: number }[];
 type Oiseau = { esp: "paille" | "papangue" | "petrel"; x: number; y: number; vx: number; ph: number; t: number; plumes: boolean };
 type Zoizo = { cote: number; ecart: number; d: number; n: number; parti: number; ph: number };
@@ -334,7 +334,7 @@ const echappe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function texteAide(q: Question, mode: "clair" | "aide" | "lettre"): { slogan: string; texte: string } {
   const bonne = q.r[0], coeur = sansArticle(bonne);
   if (mode === "clair") return { slogan: `★ ${bonne} ★`, texte: `La réponse est « ${bonne} ». ${q.ex}` };
-  if (mode === "lettre") { const l = coeur.charAt(0).toUpperCase(); return { slogan: `Ça commence par « ${l} »`, texte: `Indice du panneau : la réponse commence par « ${l} ».` }; }
+  if (mode === "lettre") { const l = coeur.charAt(0).toUpperCase(); return { slogan: `Ça commence par « ${l} »`, texte: `Indice de la lettre : la réponse commence par « ${l} ».` }; }
   let trou = q.ex; try { trou = q.ex.replace(new RegExp(`(?<![\\p{L}])${echappe(coeur)}(?![\\p{L}])`, "giu"), "…"); } catch { /* rien */ }
   const court = trou.length > 74 ? trou.slice(0, 72).replace(/\s+\S*$/, "") + "…" : trou;
   return { slogan: court, texte: trou };
@@ -351,7 +351,7 @@ class Maido implements Jeu {
   ents: Ent[] = []; deco: Deco[] = []; prochaine = 0.9; libre = 1; defile = 0;
   brume = 0; brumeDans: number; brumeAlpha = 0;
   appui = 0; etoiles = 0; prochainMetre = 25; eclairs = 0; defiAnnonce = false; defiCheck = 0; prochainLetchi: number; nbLetchis = 0;
-  ponts: { titre?: string; texte: string; d: number }[] = []; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
+  lettreOuv: { slogan: string; texte: string; t: number } | null = null; ponts: { titre?: string; texte: string; d: number }[] = []; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
   // gameplay avancé : saut, frôlements, allures, motifs de rangées, souffle de l'IA (iakwfx)
   air = 0; coolSaut = 0; sauts = 0; frole = 0; zoizo = 0; bonus = 0; niv = 1; file: Rang[] = []; dernierMotif = ""; vuTronc = false; vuTangue = false;
   flux: "flow" | "frustration" | "ennui" = "flow"; fluxJusque = 0; fluxCheck = 2; aideDonnee = false; chocs: number[] = []; ecouteFlux: ((e: Event) => void) | null = null;
@@ -499,26 +499,36 @@ class Maido implements Jeu {
   pontOccupe() { return this.fileBande.length > 0 || this.ponts.some((p) => p.d > 600); }
   pontsMaj(dv: number) {
     for (const p of this.ponts) p.d -= dv;
-    this.ponts = this.ponts.filter((p) => p.d > -F * 0.8);
-    if (this.fileBande.length && !this.ponts.some((p) => p.d > 1000)) { const b = this.fileBande.shift()!; this.ponts.push({ titre: b.titre, texte: b.texte, d: 2000 }); }
+    this.ponts = this.ponts.filter((p) => p.d > -300);
+    if (this.fileBande.length && this.espaceLibre(2000)) { const b = this.fileBande.shift()!; this.ponts.push({ titre: b.titre, texte: b.texte, d: 2000 }); }
+  }
+  /** Un panneau ne se pose que s'il y a de la place : jamais collé à un autre portique, à un carrefour ou à la question. */
+  espaceLibre(d: number) {
+    if (this.lettreOuv) return false;
+    const sep = 1900;
+    if (this.ponts.some((p) => Math.abs(p.d - d) < sep)) return false;
+    const q = this.question; if (q && q.portique && Math.abs(q.d - d) < sep) return false;
+    for (const cr of this.carrefours) if (Math.abs(cr.abs - this.monde - d) < sep) return false;
+    return true;
   }
   /** Panneau d'autoroute : deux montants, un grand panneau vert au-dessus des trois voies, texte horizontal entier. */
   panneauHaut(ctx: CanvasRenderingContext2D, d: number, titre: string | undefined, texte: string, fort = false) {
-    const s = this.echelle(d); if (s < 0.1) return;
+    const s = this.echelle(d); if (s < 0.1 || d < -80) return;
     const lw = this.lw, y = this.ordonnee(s), cx = this.L / 2 + this.courbe(d, s), fs = lw * (fort ? 0.23 : 0.26), W = lw * 3.5, bas = lw * (fort ? 1.95 : 1.4);
-    ctx.save(); ctx.globalAlpha = borne((s - 0.1) * 7, 0, 1); ctx.translate(cx, y); ctx.scale(s, s); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.save(); ctx.globalAlpha = borne((s - 0.1) * 7, 0, 1) * borne((d + 80) / 220, 0, 1); ctx.translate(cx, y); ctx.scale(Math.min(s, 0.88), Math.min(s, 0.88)); ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.font = `800 ${fs}px ${POLICE}`;
     const lignes = coupe(ctx, texte, W - fs * 1.4), h = fs * 0.7 + (titre ? fs * 1.35 : 0) + lignes.length * fs * 1.15;
-    // le score est affiché en haut de l'écran : le texte du panneau reste en dessous
-    const dec = borne(112 - (y - (bas + h) * s + fs * 0.45 * s), 0, lw * (fort ? 0.12 : 0.5) * s); ctx.translate(0, dec / s);
+    // le score est affiché en haut de l'écran : si le panneau monte trop haut, il rétrécit au lieu de passer dessous
+    const f = y - (bas + h) * Math.min(s, 0.88) < 112 ? borne((y - bas * Math.min(s, 0.88) - 112) / (h * Math.min(s, 0.88)), 0.4, 1) : 1, hf = h * f;
     ctx.fillStyle = "rgba(30,18,10,0.22)"; ctx.fillRect(-W * 0.46, -lw * 0.03, W * 0.92, lw * 0.06);
     ctx.fillStyle = "#8d949b"; const pw = lw * 0.13;
-    for (const sg of [-1, 1]) { ctx.fillRect(sg * lw * 1.66 - pw / 2, -bas - h, pw, bas + h); ctx.fillRect(sg * lw * 1.66 - pw * 0.9, -lw * 0.1, pw * 1.8, lw * 0.1); }
-    ctx.fillStyle = "#6f777f"; ctx.fillRect(-W / 2, -bas - h - lw * 0.07, W, lw * 0.07);
-    ctx.fillStyle = "#14613d"; arrondi(ctx, -W / 2, -bas - h, W, h, lw * 0.1); ctx.fill();
-    ctx.strokeStyle = "#f4f7f2"; ctx.lineWidth = lw * 0.04; arrondi(ctx, -W / 2 + lw * 0.05, -bas - h + lw * 0.05, W - lw * 0.1, h - lw * 0.1, lw * 0.07); ctx.stroke();
-    let ty = -bas - h + fs * 0.4;
-    if (titre) { ctx.fillStyle = "#FFD23F"; ctx.fillText(titre, 0, ty + fs * 0.6); ty += fs * 1.4; }
+    for (const sg of [-1, 1]) { ctx.fillRect(sg * lw * 1.66 - pw / 2, -bas - hf, pw, bas + hf); ctx.fillRect(sg * lw * 1.66 - pw * 0.9, -lw * 0.1, pw * 1.8, lw * 0.1); }
+    ctx.translate(0, -bas); ctx.scale(f, f);
+    ctx.fillStyle = "#6f777f"; ctx.fillRect(-W / 2, -h - lw * 0.07, W, lw * 0.07);
+    ctx.fillStyle = "#14613d"; arrondi(ctx, -W / 2, -h, W, h, lw * 0.1); ctx.fill();
+    ctx.strokeStyle = "#f4f7f2"; ctx.lineWidth = lw * 0.04; arrondi(ctx, -W / 2 + lw * 0.05, -h + lw * 0.05, W - lw * 0.1, h - lw * 0.1, lw * 0.07); ctx.stroke();
+    let ty = -h + fs * 0.4;
+    if (titre) { ctx.fillStyle = "#FFD23F"; ctx.fillText(titre, 0, ty + fs * 0.6); ty += fs * 1.35; }
     ctx.fillStyle = "#fff"; lignes.forEach((l, i) => ctx.fillText(l, 0, ty + fs * 0.6 + i * fs * 1.15));
     ctx.restore();
   }
@@ -634,7 +644,6 @@ class Maido implements Jeu {
       const rep = [...q.r], ordre = [0, 1, 2].sort(() => rnd() - 0.5), mel = ordre.map((i) => rep[i]), bon = mel.indexOf(q.r[0]);
       const e: Ent = { type: "portique", voie: 0, larg: 3, d, ph: 0, v: 0, portique: { q, rep: mel, bon } };
       this.ents.push(e); this.question = e;
-      if (this.tuteur.juste + this.tuteur.faux === 0) this.dire(undefined, "Portique du savoir : glisse vers la bonne réponse !", 3.4);
       { const nk = etapeIdx(this.dist) + 1; this.mQ = nk * LONG + (nk in CARREFOURS ? 4 : 26); }   // un portique par commune
       this.prochaine = Math.max(this.prochaine, 0.8);
       return;
@@ -756,21 +765,17 @@ class Maido implements Jeu {
     if (!this.qSuivante && !this.question && this.dist >= this.mQ - 34) {
       const posM = this.mQ + D_SPAWN / METRE, q = this.tuteur.suivante(this.niv, flux, ETAPES[etapeIdx(posM)].id), mode = this.tuteur.modeAide(q, flux), t = texteAide(q, mode);
       this.qSuivante = q; this.modeAide = mode;
-      const base = this.mQ * METRE + D_SPAWN, cote = this.c.rnd() < 0.5 ? -1 : 1;
-      this.pubs.push({ abs: base - 3000, cote, theme: q.theme, slogan: t.slogan, texte: t.texte, lu: false }, { abs: base - 1700, cote: -cote, theme: q.theme, slogan: t.slogan, texte: t.texte, lu: false });
+      // l'indice voyage dans une enveloppe posée sur la route, juste avant le portique de la question
+      const abs = this.mQ * METRE + D_SPAWN - 1150;
+      this.ents.push({ type: "lettre", voie: Math.floor(this.c.rnd() * 3), d: abs - this.monde, ph: this.c.rnd() * 6, v: 0, indice: { slogan: t.slogan, texte: t.texte } });
     }
-    for (const p of this.pubs) {
-      const d = p.abs - this.monde;
-      if (!p.lu && d < 1000 && d > 100) { p.lu = true; this.pubVu = true; }
-    }
-    if (this.pubs.length > 4) this.pubs = this.pubs.filter((p) => p.abs - this.monde > -F);
   }
   /** Carrefour : annonce, puis la voie franchie décide (à gauche, la route des Hauts). Le détour garde le tour intact. */
   carrefourMaj() {
     const c = this.c;
     for (const cr of this.carrefours) {
       const d = cr.abs - this.monde;
-      if (!cr.annonce && d < 2000 && d > 0) { cr.annonce = true; this.dire("Carrefour", `À gauche : la route des Hauts vers ${cr.haut.nom}. Tout droit : la suite du tour.`, 3.6); }
+      if (!cr.annonce && d < 2000 && d > 0) cr.annonce = true;
       if (!cr.fait && d < 40) {
         cr.fait = true; const x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 1.1;
         if (Math.round(this.pv) === 0) {
@@ -848,6 +853,7 @@ class Maido implements Jeu {
     const dv = this.vit * dt * this.frein; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
     this.pv += (this.voie - this.pv) * Math.min(1, dt * (this.glissant() ? 7 : 14)); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
     this.pontsMaj(dv);
+    if (this.lettreOuv && (this.lettreOuv.t += dt) > this.dureeLettre(this.lettreOuv) + 2.6) this.lettreOuv = null;
     this.coolSaut = Math.max(0, this.coolSaut - dt);
     if (this.air > 0 && (this.air -= dt) <= 0) { this.air = 0; this.coolSaut = 0.1; c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.45 }); }
     // tour de l'île : la commune change, le décor et le ciel suivent
@@ -902,6 +908,7 @@ class Maido implements Jeu {
           else if (e.type === "letchi") this.attraper(e);
           else if (e.type === "plume") this.prendrePlume(e);
           else if (e.type === "fiche") this.ouvrirFiche(e);
+          else if (e.type === "lettre") this.ouvrirLettre(e);
           else if (e.saute) { /* déjà franchi en sautant */ }
           else if (this.envol > 0) { e.saute = true; this.bonus += 3; c.fx.texte("+3", this.L / 2 + (this.pv - 1) * this.lw, this.py - this.lw * 1.6, "#FFF3B0", 16); }
           else if ((e.type === "tronc" || e.type === "tectec" || e.type === "tangue") && this.enAir()) this.sautReussi(e);
@@ -1009,7 +1016,7 @@ class Maido implements Jeu {
     P2.fait = true;
     const voie = borne(Math.round(this.pv), 0, 2), ok = voie === P2.bon, x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 1.1;
     this.tuteur.repondre(P2.q, ok);
-    if (ok && this.pubVu) { this.bonus += 6; c.fx.texte("Bien lu, les panneaux aident ! +6", x, y - 56, "#FFE3A8", 16); }
+    if (ok && this.pubVu) { this.bonus += 6; c.fx.texte("Bien lu, la lettre aide ! +6", x, y - 56, "#FFE3A8", 16); }
     this.pubVu = false;
     const th = THEMES_SAVOIR[P2.q.theme];
     try { window.dispatchEvent(new CustomEvent("kwfx:savoir", { detail: { jeu: "maido-run", ok, theme: P2.q.theme, niveau: P2.q.niv, aide: this.modeAide } })); } catch { /* rien */ }
@@ -1022,6 +1029,12 @@ class Maido implements Jeu {
       this.dire(`${th.icone} La bonne réponse : ${P2.q.r[0]}`, P2.q.ex, 6.4);
     }
     this.hud(true);
+  }
+  ouvrirLettre(e: Ent) {
+    const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.8;
+    e.pris = true; this.pubVu = true; this.bonus += 5;
+    if (e.indice) this.lettreOuv = { slogan: e.indice.slogan, texte: e.indice.texte, t: 0 };
+    c.kw.ev("trouve", x, y, { points: 5 }); c.fx.etoiles(x, y, 14); c.kw.joue("lusiolPei", x, y, { intensite: 0.7 });
   }
   prendrePlume(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.6;
@@ -1162,7 +1175,6 @@ class Maido implements Jeu {
     this.lampesDessin(ctx);
     this.monumentsDessin(ctx);
     this.carrefourDessin(ctx);
-    this.pubsDessin(ctx);
     for (let i = this.betes.length - 1; i >= 0; i--) this.beteDessin(ctx, this.betes[i]);
     if (!this.glissant()) for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
     // objets (loin puis proche), le coureur au milieu
@@ -1192,6 +1204,7 @@ class Maido implements Jeu {
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
     this.parcoursDessin(ctx);
     for (const p of this.ponts.slice().sort((a, b) => b.d - a.d)) this.panneauHaut(ctx, p.d, p.titre, p.texte);
+    this.lettreOuverteDessin(ctx);
     this.fenetreFicheDessin(ctx);
   }
 
@@ -1274,6 +1287,17 @@ class Maido implements Jeu {
       ctx.strokeStyle = "rgba(40,24,14,0.35)"; ctx.lineWidth = Math.max(1, h * 0.05); ctx.beginPath(); ctx.moveTo(x0 + w * 0.2, y0 + h * 0.5); ctx.lineTo(x0 + w * 0.8, y0 + h * 0.42); ctx.stroke();
       ctx.fillStyle = "#d5b088"; ctx.beginPath(); ctx.ellipse(x0 + h * 0.3, y0 + h / 2, h * 0.24, h * 0.42, 0, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.ellipse(x0 + w - h * 0.3, y0 + h / 2, h * 0.24, h * 0.42, 0, 0, 7); ctx.fill();
+    } else if (e.type === "lettre") {
+      const w = lw * 0.66 * s, h = w * 0.66, bob = Math.sin(this.t * 4 + e.ph) * h * 0.1, cy = y - h * 1.1 + bob;
+      ctx.drawImage(S.lueur.cv, x - w * 1.3, cy - w * 1.1, w * 2.6, w * 2.2);
+      ctx.fillStyle = "rgba(30,18,10,0.22)"; ctx.beginPath(); ctx.ellipse(x, y, w * 0.5, h * 0.12, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(x, cy); ctx.rotate(-0.06);
+      ctx.fillStyle = "#f7ecd0"; arrondi(ctx, -w / 2, -h / 2, w, h, w * 0.06); ctx.fill();
+      ctx.strokeStyle = "#b8955c"; ctx.lineWidth = Math.max(1, w * 0.025); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(0, h * 0.08); ctx.lineTo(w / 2, -h / 2); ctx.stroke();
+      ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, h * 0.08, w * 0.11, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.arc(-w * 0.03, h * 0.04, w * 0.035, 0, 7); ctx.fill();
+      ctx.restore();
     } else if (e.type === "fleur") {
       const sp = S.fleur, k = ((lw * 0.62) / sp.w) * s * (1 + 0.05 * Math.sin(this.t * 4 + e.ph)), h = sp.h * k;
       ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - h * 0.85, sp.w * k, h);
@@ -1413,6 +1437,39 @@ class Maido implements Jeu {
       lignes.forEach((l, i) => ctx.fillText(l, x, top + h / 2 + (i - (lignes.length - 1) / 2) * lh));
     }
   }
+  dureeLettre(l: { texte: string }) { return Math.min(11, Math.max(6, 4.5 + l.texte.length * 0.05)); }
+  /** La lettre s'ouvre à gauche de l'écran avec l'indice, puis elle se consume. */
+  lettreOuverteDessin(ctx: CanvasRenderingContext2D) {
+    const l = this.lettreOuv; if (!l) return;
+    const { L, H } = this, lec = this.dureeLettre(l), brule = borne((l.t - lec) / 2.6, 0, 1), ouvre = borne(l.t / 0.45, 0, 1);
+    const w = L > H ? Math.min(250, L * 0.3) : Math.min(L * 0.44, 210), x0 = 10, y0 = Math.max(this.hy + 8, 120), fs = 14;
+    ctx.save(); ctx.font = `700 ${fs}px ${POLICE}`;
+    const lignes = coupe(ctx, l.texte, w - 28), lt: string[] = [], h = 34 + lt.length * 19 + lignes.length * 18 + 14;
+    const hv = h * (1 - brule), ease = 1 - Math.pow(1 - ouvre, 3);
+    ctx.translate(-(1 - ease) * (w + 20), 0);
+    ctx.beginPath(); ctx.rect(x0 - 8, y0 - 30, w + 20, 30 + hv * ease); ctx.clip();
+    ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.fillStyle = "#f7ecd0"; arrondi(ctx, x0, y0, w, h, 8); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#b8955c"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#e9d9b0"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w / 2, y0 - 22); ctx.lineTo(x0 + w, y0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(x0 + w / 2, y0 - 6, 7, 0, 7); ctx.fill();
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    let ty = y0 + 14; ctx.fillStyle = "#8a4b12"; ctx.font = `800 ${fs}px ${POLICE}`; lt.forEach((t, i) => ctx.fillText(t, x0 + 14, ty + i * 19)); ty += lt.length * 19 + 6;
+    ctx.fillStyle = "#3a2410"; ctx.font = `700 ${fs}px ${POLICE}`; lignes.forEach((t, i) => ctx.fillText(t, x0 + 14, ty + i * 18));
+    ctx.restore();
+    if (brule > 0 && brule < 1) {
+      const yf = y0 + hv, n = Math.max(6, Math.floor(w / 14));
+      ctx.save(); ctx.fillStyle = "#2b1a0e"; ctx.beginPath(); ctx.moveTo(x0, yf - 7);
+      for (let i = 0; i <= n; i++) ctx.lineTo(x0 + (i / n) * w, yf - 3 - Math.abs(Math.sin(i * 12.9 + 1)) * 8); ctx.lineTo(x0 + w, yf + 2); ctx.lineTo(x0, yf + 2); ctx.closePath(); ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) {
+        const fx = x0 + ((i + 0.5) / n) * w, fh = (10 + Math.abs(Math.sin(i * 7.3)) * 16) * (1 + 0.45 * Math.sin(this.t * 13 + i * 2.1)), fw = w / n * 0.6;
+        const g = ctx.createLinearGradient(0, yf, 0, yf - fh); g.addColorStop(0, "rgba(255,190,60,0.95)"); g.addColorStop(0.6, "rgba(255,110,30,0.7)"); g.addColorStop(1, "rgba(255,60,20,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(fx - fw, yf); ctx.quadraticCurveTo(fx - fw * 0.2, yf - fh * 0.5, fx, yf - fh); ctx.quadraticCurveTo(fx + fw * 0.2, yf - fh * 0.5, fx + fw, yf); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if (Math.random() < 0.35) this.c.fx.etoiles(x0 + Math.random() * w, yf - 6, 1);
+    }
+  }
   beteDessin(ctx: CanvasRenderingContext2D, b: Bete) {
     if (b.d > D_SPAWN + 200) return;
     const d = BETES[b.esp], im = this.c.img(d.img); if (!im || !im.complete || im.naturalWidth <= 0) return;
@@ -1550,27 +1607,6 @@ class Maido implements Jeu {
     ctx.globalAlpha = 1;
   }
   /** Panneaux publicitaires du bord de route : la question d'après, en indice. */
-  pubsDessin(ctx: CanvasRenderingContext2D) {
-    const { L, lw } = this, w = 1.9 * lw, off = 1.95 * lw + w / 2;
-    const fonds: Record<string, string> = { faune: "#e8742a", flore: "#c23a7a", ile: "#2b6cb0", creole: "#2f9a4a" };
-    for (const p of this.pubs) {
-      const d = p.abs - this.monde; if (d > D_SPAWN + 300 || d < -F * 0.6) continue;
-      const s = this.echelle(d), y = this.ordonnee(s), a = borne((s - 0.1) * 6, 0, 1), W = w * s, Hh = W * 0.74, x = borne(L / 2 + p.cote * off * s, W / 2 + 6, L - W / 2 - 6), top = y - W * 0.16 - Hh;
-      if (a <= 0.02 || W < 14) continue;
-      ctx.save(); ctx.globalAlpha = a;
-      ctx.fillStyle = "#4a3c30"; ctx.fillRect(x - W * 0.3 - 1.5, top + Hh, 3 + W * 0.02, y - top - Hh); ctx.fillRect(x + W * 0.3 - 1.5, top + Hh, 3 + W * 0.02, y - top - Hh);
-      ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, x - W / 2 + 3, top + 4, W, Hh, W * 0.05); ctx.fill();
-      ctx.fillStyle = "#fff"; arrondi(ctx, x - W / 2, top, W, Hh, W * 0.05); ctx.fill();
-      ctx.fillStyle = fonds[p.theme] || "#2b6cb0"; arrondi(ctx, x - W / 2 + W * 0.03, top + W * 0.03, W * 0.94, Hh * 0.2, W * 0.03); ctx.fill();
-      const fs = Math.max(5, W * 0.075); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.font = `800 ${fs}px ${POLICE}`; ctx.fillText(`KWÉLAFÉ INFO · ${THEMES_SAVOIR[p.theme].nom.toUpperCase()}`, x, top + W * 0.03 + Hh * 0.1);
-      if (W > 70) {
-        let fz = Math.max(7, W * 0.095), lig: string[] = [];
-        for (let k = 0; k < 6; k++) { ctx.font = `800 ${fz}px ${POLICE}`; lig = coupe(ctx, p.slogan, W * 0.88); if (lig.length * fz * 1.18 <= Hh * 0.72 || fz <= 6) break; fz *= 0.88; }
-        ctx.fillStyle = "#1d2b3a"; lig.slice(0, 6).forEach((l, i) => ctx.fillText(l, x, top + Hh * 0.3 + fz * 0.7 + i * fz * 1.18));
-      } else { ctx.fillStyle = fonds[p.theme] || "#2b6cb0"; ctx.fillRect(x - W * 0.36, top + Hh * 0.42, W * 0.72, Hh * 0.1); ctx.fillRect(x - W * 0.3, top + Hh * 0.62, W * 0.6, Hh * 0.1); }
-      ctx.restore();
-    }
-  }
   /** Route latérale à gauche du carrefour. */
   carrefourSol(ctx: CanvasRenderingContext2D, ton: number) {
     const { lw } = this;
