@@ -21,7 +21,11 @@ const CULTURES: Culture[] = [
   { id: "songe", nom: "songe", e: "🌱", duree: 28, soif: 1.4, niveau: 32 },
   { id: "fraise", nom: "fraise", e: "🍓", duree: 18, soif: 1.2, niveau: 40 },
 ];
+for (const c of CULTURES) c.duree = Math.round(c.duree * 0.75);   // un agriculteur pressé : le jeu doit rester vif
 const NIVEAU_PAILLAGE = 6;
+/** Couleur du jus et des éclats à la coupe, par culture. */
+const JUS = ["#ff8a2a", "#e63a2e", "#4cae3d", "#9bd36b", "#d62a1e", "#8bd35a", "#b57ad8", "#ffcf3d", "#8c6a3d", "#ff4f6b"];
+const DELAI_AIDE = 0.9;   // iakwfx : le joueur ne reste jamais plus de 1,5 s sans savoir quoi faire
 
 const FAITS = [
   { titre: "La carotte", texte: "La carotte aime une terre meuble et sans cailloux : c'est pour cela qu'on gratte bien le sol avant de semer." },
@@ -153,6 +157,9 @@ class Potager implements Jeu {
   abeille: { x: number; y: number; dir: number; t: number; y0: number } | null = null; prochaineAbeille = 14; abeillePrise = 0;
   nuit = 0; nuitCible = 0; nuitEnvoyee = 0; amis: number[] = []; amiDit = false;
   lampes: Record<number, { eteindre: (ms?: number) => void } | null> = {};
+  stock: { crop: number; t: number }[] = []; ventes: { crop: number; age: number }[] = []; venteT = 0; venteBonus = { n: 0, somme: 0 };
+  inactif = 0; ticketBox: Zone = { x: 0, y: 0, w: 0, h: 0 };
+  coupes: { x: number; y: number; t: number; ang: number; col: string; q: number; crop: number }[] = [];
   ventT = 4; oiseau: { x: number; y: number; t: number } | null = null; prochainOiseau = 12;
 
   constructor(private c: Contexte, niveau: number) {
@@ -252,7 +259,8 @@ class Potager implements Jeu {
   // ------------------------------------------------------------ gestes
   down(x: number, y: number) {
     if (this.fini) return;
-    this.c.sons.reveiller();
+    this.c.sons.reveiller(); this.inactif = 0;
+    if (this.stock.length && dedans({ x: this.ticketBox.x - 8, y: this.ticketBox.y - 8, w: this.ticketBox.w + 16, h: this.ticketBox.h + 16 }, x, y)) { this.vendre(); return; }
     for (let k = 0; k < this.boutons.length; k++) {
       if (dedans(this.boutons[k], x, y)) {
         this.outil = this.outils[k]; this.appui = 0.2; this.c.sons.clic(); this.c.kw.ev("clic", x, y);
@@ -370,17 +378,69 @@ class Potager implements Jeu {
     const k = this.cases[i], z = this.caseZone(i), cx = z.x + z.w / 2, cy = z.y + z.h / 2;
     const q = 1 + (k.sec > 2.5 ? 0 : 1) + (k.envahie > 3.5 ? 0 : 1);   // 1 correcte, 2 belle, 3 superbe
     const mult = 1 + Math.min(3, Math.floor(this.chaine / 5)) * 0.25, pts = Math.round(q * 40 * mult); this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
-    const o = this.commande.find((m) => m.crop === k.crop && m.fait < m.n);
-    if (o) { o.fait++; this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 }); }
-    this.c.sons.bon(); this.c.kw.ev("bonne", cx, cy, { points: pts }); this.c.kw.joue("poussiereOr", cx, cy, { intensite: 0.3 + q * 0.2 });
+    this.stock.push({ crop: k.crop, t: this.t }); this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 });
+    this.trancher(cx, cy, k.crop, q);
+    this.c.kw.ev("bonne", cx, cy, { points: pts });
     this.c.fx.texte(q === 3 ? "Superbe !" : q === 2 ? "Belle récolte" : "Récolté", cx, cy - z.h * 0.35, q === 3 ? "#ffe066" : "#d9ffb0", q === 3 ? 20 : 16);
     if (q === 3) this.c.kw.joue("etoiles", cx, cy, { intensite: 0.7 });
-    if (!o) this.c.fx.texte("Hors commande, mais ça rapporte", cx, cy + z.h * 0.35, "#ffffff", 12);
+    if (this.stock.length === 1) this.dire("Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
     if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
     // la terre reste meuble : on peut refaire un trou
     k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.herbette = 0; k.pulse = 0.4;
     this.hud();
-    if (this.commande.every((m) => m.fait >= m.n)) this.terminer(true);
+  }
+
+  /** La coupe : un son qui monte avec le rythme, un coup de lame, du jus, des éclats, une petite secousse. */
+  trancher(cx: number, cy: number, crop: number, q: number) {
+    const col = JUS[crop] || "#ffe066", h = Math.min(12, this.chaine + q), sn = this.c.sons;
+    sn.swoosh(); setTimeout(() => sn.pop(h), 35); if (q >= 2) setTimeout(() => sn.combo(Math.min(10, this.chaine)), 90); if (q === 3) setTimeout(() => sn.bon(), 170);
+    this.coupes.push({ x: cx, y: cy, t: 0, ang: -0.6 + this.rnd() * 1.2, col, q, crop });
+    this.c.fx.gerbe(cx, cy, col, 10 + q * 5, 280, 0, 520); this.c.fx.gerbe(cx, cy, "#9be86a", 6, 200, 2, 420);
+    this.c.kw.joue("jus", cx, cy, { couleur: col, intensite: 0.45 + q * 0.15 }); this.c.kw.eclat(cx, cy, col, this.champ.s * 1.6, 420);
+    this.c.kw.joue("poussiereOr", cx, cy, { intensite: 0.3 + q * 0.2 });
+    this.c.fx.secouer(0.1 + q * 0.05); if (q === 3) this.c.fx.eclair("255,246,176", 0.25);
+  }
+
+  /** Vendre vite : les légumes du panier partent au marché un par un ; les plus frais rapportent jusqu'à +50 %. */
+  vendre() {
+    if (!this.stock.length) return;
+    const lot = this.stock.slice().sort((a, b) => a.t - b.t); this.stock = [];
+    for (const it of lot) this.ventes.push({ crop: it.crop, age: this.t - it.t });
+    this.venteT = 0; this.venteBonus = { n: 0, somme: 0 }; this.c.sons.clic(); this.hud();
+  }
+  traiterVentes(dt: number) {
+    if (!this.ventes.length) return;
+    this.venteT -= dt; if (this.venteT > 0) return;
+    this.venteT = 0.13;
+    const v = this.ventes.shift()!, fraicheur = 1.5 - 0.5 * Math.min(1, v.age / 8);
+    const o = this.commande.find((m) => m.crop === v.crop && m.fait < m.n);
+    const gain = Math.round((o ? 30 : 8) * fraicheur); this.score += gain; this.venteBonus.n++; this.venteBonus.somme += v.age;
+    const s = this.slots[v.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 }; this.ticketPulse = 0.45;
+    if (o) o.fait++;
+    this.c.sons.piece(); this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.35 }); this.c.fx.gerbe(s.x, s.y, "#ffd23f", 8, 240, 1, 380);
+    this.c.fx.texte(`+${gain}${fraicheur > 1.35 ? " frais" : ""}`, Math.max(40, Math.min(this.L - 40, s.x + (this.venteBonus.n % 2 ? -34 : 34))), this.ticket.y + this.ticket.h + 46 + (this.venteBonus.n % 3) * 4, fraicheur > 1.35 ? "#ffe066" : "#ffffff", 15);
+    this.hud();
+    if (!this.ventes.length) {
+      if (this.venteBonus.n >= 2 && this.venteBonus.somme / this.venteBonus.n < 3.5) { this.score += 20; this.c.fx.texte("Vendu tout frais ! +20", this.L / 2, this.ticket.y + 64, "#ffe066", 22); this.c.kw.joue("confettis", this.L / 2, this.ticket.y + 60, { intensite: 0.5 }); }
+      if (this.commande.every((m) => m.fait >= m.n)) this.terminer(true);
+    }
+  }
+
+  /** Ce que le joueur devrait faire maintenant : toujours une cible, pour qu'il ne reste jamais sans rien à faire. */
+  cibleAide(): { i?: number; outil?: IdOutil; vendre?: boolean } | null {
+    if (this.stock.length) return { vendre: true };
+    const choisir = (f: (k: Case) => boolean, outil: IdOutil, tri?: (k: Case) => number) => {
+      let m = -1, best = 1e9;
+      this.cases.forEach((k, i) => { if (f(k)) { const sc = tri ? tri(k) : i; if (sc < best) { best = sc; m = i; } } });
+      return m >= 0 ? { i: m, outil } : null;
+    };
+    return choisir((k) => k.e === "mur", "recolter")
+      || choisir((k) => (k.e === "graine" || k.e === "pousse") && k.eau < 0.35, "arroser", (k) => k.eau)
+      || choisir((k) => k.e === "herbes" || k.herbette > 0, "herbes")
+      || choisir((k) => k.e === "dure", "gratter")
+      || choisir((k) => k.e === "meuble", "trouer")
+      || choisir((k) => k.e === "trou", "semer")
+      || choisir((k) => k.e === "graine" || k.e === "pousse", "arroser", (k) => k.eau);
   }
 
   // ------------------------------------------------------------ boucle
@@ -388,6 +448,7 @@ class Potager implements Jeu {
     if (this.fini) return;
     this.t += dt; this.appui = Math.max(0, this.appui - dt); this.humide = Math.max(0, this.humide - dt);
     if (this.msgT > 0) this.msgT -= dt;
+    this.inactif += dt;
     this.chaineT = Math.max(0, this.chaineT - dt); if (this.chaineT <= 0) this.chaine = 0;
     this.ticketPulse = Math.max(0, this.ticketPulse - dt);
     this.vie(dt);
@@ -413,7 +474,7 @@ class Potager implements Jeu {
         if (k.herbette > 0) k.envahie += dt;
         if (k.e === "graine") { if (k.eau > 0.02) k.germe += dt; if (k.germe > 1.6) { k.e = "pousse"; k.age = 0; } }
         else {
-          let v = k.eau > 0.02 ? 1 : 0;
+          let v = k.eau > 0.02 ? 1 + 0.3 * k.eau : 0;   // une plante bien arrosée pousse plus vite
           if (k.herbette > 0) v *= 0.45;
           k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1) * (1 + 0.12 * (this.amis[ci] || 0));
           if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
@@ -476,10 +537,12 @@ class Potager implements Jeu {
       if (mur && !this.lampes[i]) { const z = this.caseZone(i); this.lampes[i] = this.c.kw.lampe(z.x + z.w / 2, z.y + z.h * 0.45, { rayon: z.w * 1.1, couleur: "#FFD27A" }); }
       else if (!mur && this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
     }
+    this.traiterVentes(dt);
+    for (const c of this.coupes) c.t += dt; this.coupes = this.coupes.filter((c) => c.t < 0.4);
     // les récoltes s'envolent vers le bon de commande
     for (const e of this.envols) {
       e.t += dt;
-      if (e.t >= 0.6) { const s = this.slots[e.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 }; this.ticketPulse = 0.45; this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.3 }); this.c.sons.pop(1); }
+      if (e.t >= 0.6) { const s = this.slots[e.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 }; this.ticketPulse = 0.45; this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.3 }); this.c.sons.pop(4); }
     }
     this.envols = this.envols.filter((e) => e.t < 0.6);
   }
@@ -691,6 +754,14 @@ class Potager implements Jeu {
       const b = this.abeille; ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 8); ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 24 + Math.sin(t * 5) * 2, 0, 7); ctx.stroke(); ctx.restore();
       ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.dir, 1); ctx.rotate(Math.sin(t * 9) * 0.12); ctx.fillStyle = "#fff"; emoji(ctx, "🐝", 0, 0, 34); ctx.restore();
     }
+    // coup de lame : un croissant blanc qui balaye la case
+    for (const c of this.coupes) {
+      const p = c.t / 0.4, L2 = this.champ.s * 0.75, bal = Math.min(1, p * 3);
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ang); ctx.lineCap = "round"; ctx.globalAlpha = Math.max(0, 1 - p * 1.4);
+      ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 5 + c.q * 1.5; ctx.shadowColor = c.col; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(-L2 + 2 * L2 * Math.max(0, bal - 0.5), -L2 * 0.3 + 0.25 * L2 * Math.max(0, bal - 0.5)); ctx.quadraticCurveTo(0, L2 * 0.35 * bal, -L2 + 2 * L2 * bal, -L2 * 0.3 + 0.3 * L2 * bal); ctx.stroke();
+      ctx.restore();
+    }
     // les récoltes s'envolent vers le bon de commande
     for (const e of this.envols) {
       const p = e.t / 0.6, ez = 1 - Math.pow(1 - p, 3), to = this.slots[e.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 };
@@ -700,16 +771,19 @@ class Potager implements Jeu {
     for (const r of this.ripples) { ctx.strokeStyle = `rgba(${r.c},${0.7 * (1 - r.t / 0.5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, 8 + r.t * 60, 0, 7); ctx.stroke(); }
     // bon de commande du marché
     {
-      const tz = this.ticket, gap = 10, items = this.commande.map((o) => ({ o, txt: `${Math.min(o.fait, o.n)}/${o.n}` }));
+      const tz = this.ticket, gap = 10, items = this.commande.map((o) => { const st = this.stock.filter((x) => x.crop === o.crop).length; return { o, txt: `${Math.min(o.fait, o.n)}/${o.n}${st ? ` +${st}` : ""}` }; });
+      const vend = this.stock.length > 0, pul = vend ? 0.5 + 0.5 * Math.sin(this.t * 8) : 0;
       ctx.font = "800 15px Nunito, system-ui, sans-serif";
+      const lib = vend ? `Vendre ×${this.stock.length}` : "Marché", labW = Math.max(78, ctx.measureText(lib).width + 22);
       const ws = items.map((it) => 26 + ctx.measureText(it.txt).width + (it.o.fait >= it.o.n ? 18 : 0));
-      const tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) + 78 + 14;
+      const tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) + labW + 14;
       const x0 = tz.x + (this.memeLigne ? 0 : Math.max(0, (tz.w - tot) / 2));
-      ctx.fillStyle = "rgba(255,246,214,0.92)"; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.fill();
+      this.ticketBox = { x: x0, y: tz.y, w: Math.min(tot, tz.w), h: tz.h };
+      ctx.fillStyle = vend ? melange("#fff0b0", "#ffc94a", pul) : "rgba(255,246,214,0.92)"; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.fill();
       ctx.strokeStyle = "#c9a064"; ctx.lineWidth = 2; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.stroke();
       if (this.ticketPulse > 0) { ctx.save(); ctx.strokeStyle = `rgba(255,214,80,${this.ticketPulse / 0.45})`; ctx.lineWidth = 4; arrondi(ctx, x0 - 2, tz.y - 2, Math.min(tot, tz.w) + 4, tz.h + 4, 14); ctx.stroke(); ctx.restore(); }
-      ctx.fillStyle = "#6b4a2c"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Marché", x0 + 10, tz.y + tz.h / 2 + 1);
-      let xx = x0 + 78;
+      ctx.fillStyle = "#6b4a2c"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(lib, x0 + 10, tz.y + tz.h / 2 + 1);
+      let xx = x0 + labW;
       items.forEach((it, i) => {
         const cu = CULTURES[it.o.crop], ok = it.o.fait >= it.o.n;
         this.slots[it.o.crop] = { x: xx + 11, y: tz.y + tz.h / 2 };
@@ -734,13 +808,24 @@ class Potager implements Jeu {
       ctx.restore();
     }
     // boutons des outils
-    const sug = this.pb ? null : this.conseil();
+    const aide = this.inactif > DELAI_AIDE && !this.fini ? this.cibleAide() : null;
+    const sug = aide?.outil ?? (this.pb ? null : this.conseil());
     this.outils.forEach((id, k) => {
       const z = this.boutons[k], sel = id === this.outil, pulse = sug === id && !sel ? 0.5 + 0.5 * Math.sin(this.t * 6) : 0;
       if (sel) { ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 12; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       if (pulse) { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + pulse * 0.5})`; ctx.lineWidth = 3; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       bouton(ctx, z, OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
     });
+    // iakwfx : après 0,9 s sans geste, une main montre exactement quoi faire
+    if (aide) {
+      const bob = Math.abs(Math.sin(this.t * 5)) * 10, ring = 0.5 + 0.5 * Math.sin(this.t * 7);
+      if (aide.vendre) {
+        const b = this.ticketBox; ctx.save(); ctx.strokeStyle = `rgba(255,224,102,${0.5 + ring * 0.5})`; ctx.lineWidth = 4; arrondi(ctx, b.x - 3, b.y - 3, b.w + 6, b.h + 6, 14); ctx.stroke(); ctx.fillStyle = "#fff"; emoji(ctx, "👆", b.x + b.w / 2, b.y + b.h + 16 + bob, 30); ctx.restore();
+      } else if (aide.i !== undefined) {
+        const z = this.caseZone(aide.i); ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.45 + ring * 0.5})`; ctx.lineWidth = 4; arrondi(ctx, z.x + 2, z.y + 2, z.w - 4, z.h - 4, z.w * 0.14); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6; emoji(ctx, "👆", z.x + z.w * 0.55, z.y + z.h * 0.72 + bob, Math.min(34, z.w * 0.4)); ctx.restore();
+      }
+    }
     // message : dans sa propre zone, jamais sur le potager
     if (this.msgT > 0 && this.msg) {
       const z = this.zoneMsg, a = Math.min(1, this.msgT), w = Math.min(z.w, 440);
