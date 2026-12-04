@@ -52,6 +52,7 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "jus-de-canne", titre: "Jus de canne", accroche: "Épluche, coupe et presse la canne pour le jus frais.", vignette: "", emoji: "🥤", fond: "linear-gradient(135deg,#d8f0a0,#6aa83a)", serie: "reunion" },
   { id: "bonbons-coco", titre: "Bonbons coco", accroche: "Râpe, cuis et dresse les bonbons coco croquo-fondants.", vignette: "", emoji: "🥥", fond: "linear-gradient(135deg,#fff0d8,#d89a6a)", serie: "reunion" },
   { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
+  { id: "atelier-cuisine-pei", titre: "Atelier cuisine péi", accroche: "Bonbon piment, samoussas, piment farci : cuisine avec les gestes d'origine.", vignette: "", emoji: "👩‍🍳", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
   { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
   { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
   { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
@@ -108,6 +109,7 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "jus-de-canne": return (await import("./jeux/jus-de-canne")).default;
     case "bonbons-coco": return (await import("./jeux/bonbons-coco")).default;
     case "marche-forain": return (await import("./jeux/marche-forain")).default;
+    case "atelier-cuisine-pei": return (await import("./jeux/atelier-cuisine-pei")).default;
     case "rougail-master": return (await import("./jeux/rougail-master")).default;
     case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
     case "ti-train-lontan": return (await import("./jeux/ti-train-lontan")).default;
