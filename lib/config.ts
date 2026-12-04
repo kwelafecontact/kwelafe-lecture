@@ -6,8 +6,8 @@ export const config = {
   studioMot: (process.env.STUDIO_MOT || "studio").toLowerCase(),
   studioAbonnementUrl: process.env.STUDIO_ABONNEMENT_URL || "https://kwelafeproduction.com/pages/kwelafe-studio",
   // Paliers de soutien Studio (2,99 € existe ; 5,99 € et 9,99 € n'apparaissent que si leur adresse est renseignée)
-  studioSoutien5Url: process.env.STUDIO_SOUTIEN_5_URL || "",
-  studioSoutien9Url: process.env.STUDIO_SOUTIEN_9_URL || "",
+  studioSoutien5Url: process.env.STUDIO_SOUTIEN_5_URL || "https://kwelafeproduction.com/products/soutien-kwelafe-studio-5-99-par-mois",
+  studioSoutien9Url: process.env.STUDIO_SOUTIEN_9_URL || "https://kwelafeproduction.com/products/soutien-kwelafe-studio-9-99-par-mois",
   kwelafeUrl: (process.env.KWELAFE_URL || "https://kwelafe-lecture.kwelafe-contact.workers.dev").replace(/\/$/, ""),
   appUrl: (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: process.env.SESSION_SECRET || "",
