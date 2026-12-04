@@ -26,8 +26,10 @@ const IAKWFX = args.includes("--iakwfx");
 const OEUVRE = args.includes("--oeuvre");
 const MAITRE = args.includes("--maitre") || OEUVRE;
 const SANS_MAITRE = args.includes("--sans-maitre");
+const AMORCE = (opt("amorce", "") || "").split(",").filter(Boolean);   // sélecteurs cliqués dans l'ordre après le chargement (menus à passer pour entrer dans la partie)
+const PRESSE = (opt("presse", "") || "").split(",").filter(Boolean);   // boutons que le joueur automatique presse de temps en temps (ex. la mèche du canon)
 const BOT = args.includes("--bot");   // le joueur automatique joue sans le Maître : sert de référence pour mesurer le coût du Maître
-const demandes = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && args[i - 1] !== "--iakwfx"));
+const demandes = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && !["--iakwfx", "--maitre", "--sans-maitre", "--oeuvre", "--bot"].includes(args[i - 1])));
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".webmanifest": "application/json" };
 const serveur = http.createServer((req, res) => {
@@ -48,7 +50,7 @@ const jeux = demandes.length ? demandes : tous;
 const navigateur = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const rapport = [];
 for (const nom of jeux) {
-  const page = await (await navigateur.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+  const page = await (await navigateur.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: Number(opt("dsf", 2)), hasTouch: true, isMobile: true })).newPage();
   const erreurs = [], avert = [], echecs = [];
   page.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text().slice(0, 200)); if (m.type() === "warning") avert.push(m.text().slice(0, 120)); });
   page.on("pageerror", (e) => erreurs.push("EXC " + String(e.message).slice(0, 200)));
@@ -67,7 +69,7 @@ for (const nom of jeux) {
   const tCharge = Date.now() - t0;
   await page.waitForTimeout(1500);
   // un toucher au centre pour lancer le jeu (écran d'accueil)
-  try { await page.touchscreen.tap(422, 200); } catch {}
+  if (AMORCE.length) { for (const sel of AMORCE) { try { await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); }, sel); } catch {} await page.waitForTimeout(700); } } else { try { await page.touchscreen.tap(422, 200); } catch {} }
   await page.evaluate(() => { window.__kw.frames.length = 0; window.__kw.longues.length = 0; });
   if (MAITRE || BOT) {
     // le joueur automatique : touchers et glissés partout sur l'écran, sauf sous la pastille de l'IA (en bas à gauche)
@@ -79,6 +81,7 @@ for (const nom of jeux) {
         if (Math.random() < 0.7) await page.touchscreen.tap(x, y);
         else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + (Math.random() - 0.5) * 220, y + (Math.random() - 0.5) * 120, { steps: 6 }); await page.mouse.up(); }
       } catch {}
+      if (PRESSE.length && Math.random() < 0.4) { try { await page.evaluate((l) => { const e = document.querySelector(l[Math.floor(Math.random() * l.length)]); if (e) e.click(); }, PRESSE); } catch {} }
       await page.waitForTimeout(250 + Math.random() * 350);
     }
   } else await page.waitForTimeout(DUREE);

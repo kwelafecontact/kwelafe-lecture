@@ -143,7 +143,7 @@ function placerCibles() {
   if (L.boite && L.boite.id === 'fantome') nouveauFantome();
 }
 function placerCoquilles() {
-  const r = rng(L.graine + 7), { H, zs, hw } = relief, n = 11 + Math.floor(L.n / 12);
+  const r = rng(L.graine + 7), { H, zs, hw } = relief, n = 28 + Math.floor(L.n / 8);
   for (let k = 0, essais = 0; k < n && essais < 300; essais++) {
     const x = (r() * 2 - 1) * (hw - 2), z = zs(x) + r() * 11 - 1, h = H(x, z); if (h < 0.1 || h > 1.3) continue; if (obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.6)) continue; if (Math.hypot(x - joueur.x, z - joueur.z) < 2) continue;
     const perle = r() < 0.12, g = new THREE.Group(), type = perle ? 'perle' : (r() < 0.5 ? 'etoile' : 'coquille');
@@ -154,12 +154,14 @@ function placerCoquilles() {
     g.position.set(x, h + 0.02, z); g.rotation.y = r() * 6.28; scene.add(g); coquilles.push({ mesh: g, x, z, h, type, lueur, t: r() * 6 }); k++;
   }
 }
+let serieCoq = 0, dernierCoq = 0, distPiste = 7, nbPiste = 0;
 function majCoquilles(dt) {
   for (let i = coquilles.length - 1; i >= 0; i--) {
     const q = coquilles[i]; q.t += dt; q.lueur.material.opacity = 0.45 + 0.3 * Math.sin(q.t * 3); q.mesh.position.y = q.h + 0.02 + Math.abs(Math.sin(q.t * 2)) * 0.05; q.mesh.rotation.y += dt * 0.6;
-    if (Math.hypot(q.x - joueur.x, q.z - joueur.z) < 0.95 + (faveurs.has('aimant') ? 1.2 : 0)) {
+    if (Math.hypot(q.x - joueur.x, q.z - joueur.z) < 1.15 + (faveurs.has('aimant') ? 1.2 : 0)) {
       const v = q.type === 'perle' ? 5 : 1, p = ecranDe(q.x, 0.8, q.z); doublonsNiv += v; scoreNiv += v * 10; scene.remove(q.mesh); coquilles.splice(i, 1);
       popup(q.type === 'perle' ? 'Perle ! +5' : '+1', p.x, p.y, q.type === 'perle' ? '#d0d8ff' : '#ffe9c0', 900); sfx(q.type === 'perle' ? 'eclat' : 'tink', 0.4, q.type === 'perle' ? 1 : 1.9 + Math.random() * 0.4);
+      { const nt = performance.now(); serieCoq = nt - dernierCoq < 4000 ? serieCoq + 1 : 1; dernierCoq = nt; if (serieCoq >= 3) { evt('combo', { n: serieCoq, x: p.x, y: p.y }); if (serieCoq % 3 === 0) popup('Série x' + serieCoq, p.x, p.y - 26, '#ffe23a', 1000); } }
       evt(q.type === 'perle' ? 'bonne' : 'pepite', { x: p.x, y: p.y, points: v * 10 }); joueFx(q.type === 'perle' ? 'confettis' : 'bullesEau', { x: p.x, y: p.y, intensite: 0.5 });
       parts.gerbe(q.x, q.h + 0.4, q.z, 8, { c: q.type === 'perle' ? ['#cfd6ff', '#fff'] : ['#ffe9a0', '#fff'], v: 1.3, haut: 2.2, vie: 0.5, g: 3 }); majHud();
     }
@@ -181,7 +183,7 @@ function appliquerPalette(p, force) {
 // ================================================================ entrée : glisser pour avancer
 const entree = { actif: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0, clavier: { x: 0, y: 0 } };
 const cv = $('gl'), joyBase = $('joyBase'), joyBouton = $('joyBouton');
-function pDown(e) { if (etat !== 'jeu') return; audio(); joueFx('etoiles', { x: e.clientX, y: e.clientY, petit: true }); entree.actif = true; entree.id = e.pointerId; entree.x0 = e.clientX; entree.y0 = e.clientY; entree.dx = entree.dy = 0; joyBase.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; joyBouton.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+function pDown(e) { if (etat !== 'jeu') return; audio(); joueFx(pick(['etoiles', 'etincelles', 'eclat', 'anneau', 'poussiereOr', 'bulles']), { x: e.clientX, y: e.clientY, petit: true, intensite: 0.45 }); entree.actif = true; entree.id = e.pointerId; entree.x0 = e.clientX; entree.y0 = e.clientY; entree.dx = entree.dy = 0; joyBase.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; joyBouton.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
 function pMove(e) { if (!entree.actif || e.pointerId !== entree.id) return; let dx = e.clientX - entree.x0, dy = e.clientY - entree.y0; const m = Math.hypot(dx, dy), R = 56; if (m > R) { dx = dx / m * R; dy = dy / m * R; } entree.dx = dx / R; entree.dy = dy / R; joyBouton.style.left = (entree.x0 + dx) + 'px'; joyBouton.style.top = (entree.y0 + dy) + 'px'; }
 function pUp(e) { if (e.pointerId !== entree.id) return; entree.actif = false; entree.dx = entree.dy = 0; joyBase.style.display = 'none'; joyBouton.style.display = 'none'; }
 cv.addEventListener('pointerdown', pDown); cv.addEventListener('pointermove', pMove); cv.addEventListener('pointerup', pUp); cv.addEventListener('pointercancel', pUp);
@@ -199,6 +201,7 @@ function calculerSignal() {
   signal = meil;
 }
 const COUL_FROID = C3('#4aa8ff'), COUL_TIEDE = C3('#ffe25a'), COUL_CHAUD = C3('#ff3a1e'), COUL_FER = C3('#9a8268'), COUL_BOUL = C3('#a0463a');
+let palierCible = null, palierMax = 0, palierT = 0;
 function majSignal(dt) {
   calculerSignal(); const s = signal.s, c = new THREE.Color();
   if (s < 0.5) c.copy(COUL_FROID).lerp(COUL_TIEDE, s / 0.5); else c.copy(COUL_TIEDE).lerp(COUL_CHAUD, (s - 0.5) / 0.5);
@@ -206,6 +209,7 @@ function majSignal(dt) {
   const f = 0.9 + 5.2 * s; if (s > 0.01) { const avant = pulsePhase; pulsePhase += dt * f; if (Math.floor(pulsePhase) > Math.floor(avant)) bip(260 + 720 * s, 0.1, 0.05 + 0.07 * s, signal.type === 'ferraille' ? 'square' : 'sine'); } else pulsePhase += dt * 0.5;
   const ph = pulsePhase % 1; joueur.anneau.visible = true; joueur.anneau.material.color.copy(c); joueur.anneau.material.opacity = (0.25 + 0.7 * s) * (1 - ph * 0.7);
   const rayon = (0.5 + 1.9 * ph) * (0.8 + 0.5 * s); joueur.anneau.scale.set(rayon * 2, 1, rayon * 2); joueur.anneau.position.set(joueur.x, joueur.y + 0.08, joueur.z);
+  { const pal = s < 0.35 ? 0 : s < 0.65 ? 1 : s < 0.88 ? 2 : 3, nt = performance.now(); if (signal.cible !== palierCible) { palierCible = signal.cible; palierMax = pal; } else if (pal > palierMax && nt - palierT > 1200 && signal.type !== 'ferraille') { palierMax = pal; palierT = nt; const pe = ecran(new THREE.Vector3(joueur.x, joueur.y + 1.6, joueur.z)); evt('bonne', { x: pe.x, y: pe.y }); popup(pal === 3 ? 'Brûlant !' : pal === 2 ? 'Plus chaud !' : 'Ça chauffe !', pe.x, pe.y - 20, pal === 3 ? '#ff7a4a' : '#ffd070', 1000); joueFx(pal === 3 ? 'feu' : 'etincellesChaudes', { x: pe.x, y: pe.y, intensite: 0.5 }); } else if (pal < palierMax - 1) palierMax = pal; }
   const el = $('thermoBar'); el.style.width = Math.round(s * 100) + '%'; el.style.background = '#' + c.getHexString();
   const lbl = $('thermoTxt'); lbl.textContent = s < 0.05 ? '❄️ Froid' : s < 0.35 ? '🌊 Frais' : s < 0.65 ? '☀️ Tiède' : s < 0.88 ? '🔥 Chaud' : '🌋 Brûlant !';
   joueur.hero.userData.coquille.material.emissiveIntensity = 0.4 + 2.6 * s;
@@ -236,7 +240,7 @@ function creuserIci() {
   parts.gerbe(joueur.x, joueur.y + 0.2, joueur.z, 22, { v: 2.4, haut: 3.6, vie: 0.9, c: [L.chap.sable[0], L.chap.sable[1]], s0: 0.18 });
   let cible = null, dmin = 1.15; for (const c of cibles) { if (c.fait) continue; const d = Math.hypot(c.x - joueur.x, c.z - joueur.z); if (d < dmin) { dmin = d; cible = c; } }
   if (L.boite && cible && cible.type === 'marque' && cible.num !== bossProchain) { popup('Pas dans cet ordre !', ecran(new THREE.Vector3(joueur.x, 2, joueur.z)).x, ecran(new THREE.Vector3(joueur.x, 2, joueur.z)).y, '#ffb0a0'); bandeau(`Creuse d'abord la marque ${bossProchain}`, 1.8); sfx('erreur', 0.5, 1); cible = null; }
-  if (!cible) { if (nbMessagesVide < 2) { bandeau('Rien ici. Écoute ton détecteur : plus chaud, plus près !', 2.4); nbMessagesVide++; } return; }
+  if (!cible) { const pe = ecran(new THREE.Vector3(joueur.x, 1, joueur.z)); if (Math.random() < 0.45) { doublonsNiv += 1; scoreNiv += 10; popup(pick(['Un coquillage enterré ! +1', 'Un galet nacré ! +1', 'Un bout de corail ! +1']), pe.x, pe.y - 10, '#ffe9c0', 1000); sfx('tink', 0.4, 1.6); evt('pepite', { x: pe.x, y: pe.y, points: 10 }); joueFx('bullesEau', { x: pe.x, y: pe.y, intensite: 0.5 }); majHud(); } else evt('rate', { x: pe.x, y: pe.y }); if (nbMessagesVide < 2) { bandeau('Rien ici. Écoute ton détecteur : plus chaud, plus près !', 2.4); nbMessagesVide++; } return; }
   trouver(cible);
 }
 function ecranDe(x, y, z) { return ecran(new THREE.Vector3(x, y, z)); }
@@ -355,6 +359,7 @@ function majJoueur(dt) {
   const h = joueur.hero, u = h.userData; h.position.set(joueur.x, joueur.y, joueur.z); let da = joueur.dir - h.rotation.y; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; h.rotation.y += da * Math.min(1, dt * 12);
   const sw = Math.sin(joueur.marche) * (v > 0.3 ? 0.7 : 0); u.jambeG.rotation.x = sw; u.jambeD.rotation.x = -sw; u.brasG.rotation.x = -sw * 0.8; u.corps.position.y = Math.abs(Math.sin(joueur.marche)) * (v > 0.3 ? 0.08 : 0);
   joueur.ombre.position.set(joueur.x, joueur.y + 0.05, joueur.z); if (v > 1 && eauProf > 0.05 && Math.random() < dt * 20) parts.emettre({ x: joueur.x + rnd(-0.3, 0.3), y: joueur.y + 0.1, z: joueur.z + rnd(-0.3, 0.3), vx: rnd(-1, 1), vy: rnd(1.5, 3), vz: rnd(-1, 1), vie: 0.5, s0: 0.12, s1: 0.03, c: '#cfeffa' });
+  if (bouge && v > 0.5) { distPiste += v * dt; if (distPiste > 9) { distPiste = 0; nbPiste++; const pp = ecranDe(joueur.x, 1.2, joueur.z); evt('trouve', { x: pp.x, y: pp.y, points: 5 }); joueFx(pick(['etincelles', 'poussiereOr', 'etoiles']), { x: pp.x, y: pp.y, intensite: 0.5 }); if (nbPiste % 3 === 0) { popup(pick(['Bonne piste !', 'Tu chauffes !', 'Continue !']), pp.x, pp.y - 20, '#ffe9a0', 900); sfx('tink', 0.35, 1.4); } } }
   majCreuser(dt, bouge); lanterne.position.set(joueur.x, joueur.y + 2.4, joueur.z);
 }
 let eclairT = 0, vagueT = 0;

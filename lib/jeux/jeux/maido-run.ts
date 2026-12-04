@@ -363,7 +363,7 @@ class Maido implements Jeu {
   voie = 1; pv = 1; coeurs: number; coeursMax: number; choc = 0; fini = false;
   ents: Ent[] = []; deco: Deco[] = []; prochaine = 0.9; libre = 1; defile = 0;
   brume = 0; brumeDans: number; brumeAlpha = 0;
-  appui = 0; etoiles = 0; prochainMetre = 100; eclairs = 0; defiAnnonce = false; defiCheck = 0; prochainLetchi: number; nbLetchis = 0;
+  appui = 0; etoiles = 0; prochainMetre = 25; eclairs = 0; defiAnnonce = false; defiCheck = 0; prochainLetchi: number; nbLetchis = 0;
   bandeau: Bandeau | null = null; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
   // gameplay avancé : saut, frôlements, allures, motifs de rangées, souffle de l'IA (iakwfx)
   air = 0; coolSaut = 0; sauts = 0; frole = 0; zoizo = 0; bonus = 0; niv = 1; file: Rang[] = []; dernierMotif = ""; vuTronc = false; vuTangue = false;
@@ -681,7 +681,7 @@ class Maido implements Jeu {
   /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
   entreeCommune() {
     const e = ETAPES[this.idx], c = this.c;
-    this.bonus += 25; c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 12);
+    this.bonus += 25; c.kw.ev("niveau", this.L / 2, this.py - this.lw * 0.9, { points: 25 }); c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 12);
     this.dire(`${this.idx + 1}/${N_ETAPES} · ${e.nom}`, e.fait, 3.9);
     this.hud(true);
   }
@@ -802,10 +802,10 @@ class Maido implements Jeu {
     // jalons : étoiles, mètres, défi du jour
     const etoiles = this.etoilesTour();
     if (etoiles > this.etoiles) {
-      this.etoiles = etoiles; c.kw.ev("objectif", undefined, undefined, { etat: "atteint" });
+      this.etoiles = etoiles; c.kw.ev("niveau", this.L / 2, this.py - this.lw * 0.9); c.kw.ev("objectif", undefined, undefined, { etat: "atteint" });
       c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 18); c.fx.texte(`★ Étoile ${etoiles} !`, this.L / 2, this.hy + 56, "#FFE066", 24); this.hud(true);
     }
-    if (this.dist >= this.prochainMetre) { this.prochainMetre += 100; c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.texte(`${Math.floor(this.dist)} m`, this.L / 2, this.hy + 56, "#EAF7FF", 20); }
+    if (this.dist >= this.prochainMetre) { this.prochainMetre += 50; c.kw.ev("trouve", this.L / 2, this.hy + 56, { points: 5 }); if (Math.round(this.prochainMetre / 50) % 2 === 1) { c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.texte(`${Math.floor(this.dist)} m`, this.L / 2, this.hy + 56, "#EAF7FF", 20); } }
     const prochainEclair = ECLAIRS[this.phrase];
     if (prochainEclair && this.dist >= prochainEclair.m && !this.bandeau) { this.dire("Lé vré !", prochainEclair.texte, 4.2); this.phrase++; }
     if (!this.defiAnnonce && (this.defiCheck -= dt) <= 0) {
@@ -931,7 +931,7 @@ class Maido implements Jeu {
   }
   frolement(e: Ent) {
     const c = this.c, x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 0.6;
-    this.frole++; this.bonus += 5; c.kw.eclat(x, y, "#BFF3FF", 100, 340); c.sons.swoosh(); c.fx.texte("Frôlé ! +5", x, y - 34, "#BFF3FF", 19);
+    this.frole++; this.bonus += 5; c.kw.ev("trouve", x, y, { points: 5 }); c.kw.eclat(x, y, "#BFF3FF", 100, 340); c.sons.swoosh(); c.fx.texte("Frôlé ! +5", x, y - 34, "#BFF3FF", 19);
     void e;
   }
   attraper(e: Ent) {
@@ -1456,7 +1456,7 @@ const def: DefJeu = {
     probleme: ["Trois cœurs et l'allure monte vite.", "Frôle les obstacles et enchaîne les séries.", "Brume et orage : fleurs doubles, mais rafales et sentier glissant."],
   },
   themeFx: "reunion",
-  iakwfx: true,
+  iakwfx: true, echoToucher: true,
   niveaux: 0,
   etoilesFin: true,
   theme: THEMES.jardin,

@@ -74,6 +74,8 @@ export type DefJeu = {
   sigFx?: SigFx;
   /** Branche iakwfx (Maître de jeu) : l'IA de KwFX mesure le plaisir de jeu et améliore le jeu avec de petits effets réversibles. */
   iakwfx?: boolean;
+  /** Chaque toucher reçoit une petite réponse KwFX (étincelles variées) : le joueur sent que le jeu l'écoute. */
+  echoToucher?: boolean;
   /** Nuit de départ selon le mode (0 à 1). */
   nuit?: (mode: Mode, niveau: number) => number;
   theme: Theme;
@@ -275,6 +277,8 @@ export function precharger(visuels?: "photos", images?: Record<string, string>):
   }))).then(() => undefined);
 }
 
+/** Effets KwFX joués à tour de rôle sous le doigt quand un jeu demande echoToucher. */
+const ECHOS_TOUCHER = ["etincelles", "eclat", "anneau", "poussiereOr", "etoiles", "petales", "braises", "plumes"];
 export class Moteur2D {
   private cv: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -411,9 +415,10 @@ export class Moteur2D {
     this.cv.width = w; this.cv.height = h;
     if (change) this.jeu?.redim?.(this.L, this.H);
   }
+  private nEcho = 0;
   private pos(e: PointerEvent) { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }
   private appui = false;
-  private pd = (e: PointerEvent) => { this.sons.reveiller(); if (this.pause) return; this.appui = true; const [x, y] = this.pos(e); this.jeu?.down?.(x, y); };
+  private pd = (e: PointerEvent) => { this.sons.reveiller(); if (this.pause) return; this.appui = true; const [x, y] = this.pos(e); if (this.def.echoToucher) this.kw.joue(ECHOS_TOUCHER[(this.nEcho++) % ECHOS_TOUCHER.length], x, y, { intensite: 0.4 }); this.jeu?.down?.(x, y); };
   private pm = (e: PointerEvent) => { if (this.pause || !this.appui) return; const [x, y] = this.pos(e); this.jeu?.move?.(x, y); };
   private pu = (e: PointerEvent) => { if (!this.appui) return; this.appui = false; if (this.pause) return; const [x, y] = this.pos(e); this.jeu?.up?.(x, y); };
   // Geste annulé par le système (centre de contrôle, appel…) : on relâche proprement

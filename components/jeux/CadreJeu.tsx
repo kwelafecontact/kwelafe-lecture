@@ -211,7 +211,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
         {(ecran === "jeu" || ecran === "pause") && (
           <div className="kk-score">
             <b>{hud.score ?? 0}</b>
-            <span>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? ` · ${hud.objectif}` : ""}</span>
+            <span>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? <> · <span className="kw-objectif">{hud.objectif}</span></> : null}</span>
           </div>
         )}
         <div className="kk-groupe">

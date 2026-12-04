@@ -385,6 +385,7 @@ const def: DefJeu = {
     probleme: ["Touche une personne pour qu'elle coure vers la sortie.", "La lave accélère et certains randonneurs s'approchent d'elle.", "Chaque seconde compte : mets-les tous à l'abri."],
   },
   themeFx: "volcan",
+  echoToucher: true,
   niveaux: 12,
   theme: THEMES.coucher,
   nuit: (mode) => (mode === "probleme" ? 0.42 : 0.28),
