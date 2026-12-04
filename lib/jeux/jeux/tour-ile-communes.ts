@@ -79,3 +79,19 @@ export const QUESTIONS_COMMUNES = [
   { id: "c-le-port", commune: "le-port", q: "Qu'a-t-on inauguré en 1886 à la Pointe des Galets ?", r: ["Le port", "Le phare", "L'aéroport"], ex: "Le port de la Pointe des Galets, au Port, a été inauguré en 1886." },
   { id: "c-la-possession", commune: "la-possession", q: "À quoi servait le lazaret de la Grande Chaloupe ?", r: ["À mettre les arrivants en quarantaine", "À défendre la côte", "À instruire les enfants"], ex: "De 1860 à 1936, le lazaret de la Grande Chaloupe accueillait les engagés qui arrivaient par bateau." },
 ] as const;
+
+// Carrefours : à gauche, la route des Hauts (un détour au décor de montagne) ; tout droit, la suite du tour.
+const HAUT_BASE = { mon: "arche" as Mon, mer: 0, soir: 0, temps: "brume" as TempsE, ptemps: 0 };
+export const HAUTS: Record<string, Etape> = {
+  salazie: { ...HAUT_BASE, id: "salazie", nom: "Salazie", lieu: "le cirque de Salazie", photo: "ph-salazie", fait: "Salazie est un cirque verdoyant, réputé pour ses cascades, dont le Voile de la Mariée.",
+    ciel: CIEL_HUMIDE, herbe: ["#3a8a44", "#327f3c"], sentier: ["#5a4a3c", "#654f40"], relief: ["#6f88a6", "#2f6c4c"], volcan: 0, deco: [1, 2, 5, 1, 0, 0, 0, 0, 0, 0], faune: ["tuittuit", "cardinal"] },
+  palmistes: { ...HAUT_BASE, id: "palmistes", nom: "la Plaine-des-Palmistes", lieu: "les Hauts de l'est", photo: "ph-etang", fait: "La Plaine-des-Palmistes, dans les Hauts de l'est, est fraîche et humide, tout près de la forêt de Bébour-Bélouve.",
+    ciel: CIEL_HUMIDE, herbe: ["#4a8f48", "#418540"], sentier: ["#5b4538", "#664e40"], relief: ["#7a92b0", "#356f50"], volcan: 0, deco: [2, 2, 4, 2, 0, 0, 0, 0, 0, 0], faune: ["tuittuit", "gecko"] },
+  volcan: { ...HAUT_BASE, id: "volcan", nom: "le volcan", lieu: "vers le Piton de la Fournaise", photo: "ph-volcan", fait: "Vers le volcan, la route monte jusqu'au Piton de la Fournaise, l'un des volcans les plus actifs du monde.",
+    ciel: ["#4a8fd4", "#bcd6e8", "#f0eadc"], herbe: ["#6a6a3a", "#5d5d33"], sentier: ["#3a3230", "#453b38"], relief: ["#6d5a6e", "#3b3638"], volcan: 0.9, deco: [1, 0, 1, 2, 0, 2, 0, 0, 0, 6], faune: ["tuittuit", "cardinal"] },
+  maido: { ...HAUT_BASE, id: "maido", nom: "le Maïdo", lieu: "le belvédère du Maïdo", photo: "ph-maido", fait: "Le Maïdo domine le cirque de Mafate, à environ 2 200 mètres d'altitude.",
+    ciel: ["#4fb3e8", "#a7dcf0", "#f6f3dc"], herbe: ["#58a844", "#4d9a3c"], sentier: ["#5d4036", "#684a3d"], relief: ["#7c93c9", "#3f8366"], volcan: 0, deco: [3, 2, 3, 1, 0.4, 0.2, 0, 0, 0, 0], faune: ["tuittuit", "gecko"] },
+};
+/** Commune (index de l'étape) → route des Hauts proposée au carrefour. */
+export const CARREFOURS: Record<number, string> = { 3: "salazie", 5: "palmistes", 10: "volcan", 13: "maido" };
+export const CAR_M = 42, CAR_LONG = 24, MON_M = (k: number) => (k in CARREFOURS ? 76 : 62);

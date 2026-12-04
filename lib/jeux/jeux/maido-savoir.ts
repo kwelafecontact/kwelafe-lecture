@@ -113,6 +113,13 @@ export class Tuteur {
     for (; i < poids.length - 1; i++) { x -= poids[i]; if (x <= 0) break; }
     const q = reste[i]; this.vues.add(q.id); this.dernierTheme = q.theme; return q;
   }
+  /** Les panneaux de la route aident selon le joueur (iakwfx) : réponse claire s'il peine, phrase à trous d'ordinaire, simple initiale s'il maîtrise déjà. */
+  modeAide(q: Question, flux: "flow" | "frustration" | "ennui"): "clair" | "aide" | "lettre" {
+    const [v, j] = this.mem[q.id] || [0, 0];
+    if (flux === "frustration" || (v > 0 && j / v < 0.5) || (this.faux >= 2 && this.faux > this.juste)) return "clair";
+    if (j >= 2 || flux === "ennui") return "lettre";
+    return "aide";
+  }
   repondre(q: Question, ok: boolean) {
     const m = this.mem[q.id] || [0, 0]; m[0]++; if (ok) m[1]++; this.mem[q.id] = m; ecrire(this.mem);
     this.parTheme[q.theme][ok ? 0 : 1]++;
