@@ -12,6 +12,7 @@
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; overflow:hidden; background:#173b57; font-family:"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
   #gl { position:fixed; inset:0; width:100%; height:100%; z-index:2; touch-action:none; }
+  body::after { content:""; position:fixed; inset:0; z-index:3; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(5,20,35,.38) 100%); }
   #bandeau { position:fixed; z-index:14; left:50%; top:max(112px,calc(env(safe-area-inset-top) + 100px)); transform:translateX(-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(22px,4.4vmin,40px); letter-spacing:1px; color:var(--or); text-shadow:0 3px 0 #5a2a05, 0 0 18px rgba(0,0,0,.65); transition:opacity .3s, transform .3s; max-width:90vw; }
   #bandeau.on { opacity:1; transform:translateX(-50%) scale(1); }
   #carteHisto { position:fixed; z-index:15; left:50%; top:max(170px,calc(env(safe-area-inset-top) + 156px)); transform:translateX(-50%) translateY(-10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:12px 16px; border-radius:16px; background:rgba(8,28,44,.86); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
@@ -331,6 +332,13 @@ function drapeau(type) {
   else if (type === 'fr') { x.fillStyle = '#1d3a8a'; x.fillRect(0, 0, 32, 64); x.fillStyle = '#fafafa'; x.fillRect(32, 0, 32, 64); x.fillStyle = '#d02a2a'; x.fillRect(64, 0, 32, 64); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; texDrapeau[type] = t; return t;
 }
+// illustrations optionnelles (ChatGPT) : si le fichier existe dans ./assets/, il remplace le dessin du code
+const ASSETS = { navires: {} }, texLoader = new THREE.TextureLoader();
+function chargerImg(url, fin) { texLoader.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; fin(t); }, undefined, () => {}); }
+chargerImg('./assets/mur.png', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; ASSETS.mur = t; if (typeof construireFort === 'function' && fort) construireFort(); });
+chargerImg('./assets/canon.png', t => { ASSETS.canon = t; if (typeof construireFort === 'function' && fort) construireFort(); });
+['sloop', 'brig', 'vict', 'schoon', 'otter', 'frigate', 'transp', 'rais', 'boad', 'marchand'].forEach(k => chargerImg('./assets/navires/' + k + '.png', t => { ASSETS.navires[k] = t; }));
+const texEcume = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 90; i++) { const px = 128 + (Math.random() + Math.random() - 1) * 120, py = 32 + (Math.random() - .5) * 26, r = 3 + Math.random() * 7; const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const geoCyl = new THREE.CylinderGeometry(1, 1, 1, 8);
 function cyl(mat, r0, r1, h, parent) { const m = new THREE.Mesh(r0 === r1 ? geoCyl : new THREE.CylinderGeometry(r1, r0, 1, 8), mat); m.scale.set(r0, h, r0); parent.add(m); return m; }
 
@@ -352,7 +360,16 @@ function coqueGeo(B, D, G, coul) {
 function voileCarree(lg, ht, bomb, mat) { const geom = new THREE.PlaneGeometry(lg, ht, 6, 6), p = geom.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / lg + 0.5, v = p.getY(i) / ht + 0.5; p.setZ(i, bomb * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.05))); } geom.computeVertexNormals(); const m = new THREE.Mesh(geom, mat); m.rotation.y = Math.PI / 2; return m; }
 function voileTri(p1, p2, p3, mat) { const sh = new THREE.Shape(); sh.moveTo(p1[0], p1[1]); sh.lineTo(p2[0], p2[1]); sh.lineTo(p3[0], p3[1]); sh.closePath(); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); return m; }
 
+function batirNavireImage(sp, tex) {
+  const grp = new THREE.Group(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), asp = tex.image.height / tex.image.width;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, clippingPlanes: [plan] }); mat.userData.sprite = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, asp), mat); m.position.set(0, asp / 2 - 0.07, 0); grp.add(m);
+  const foam = new THREE.Sprite(new THREE.SpriteMaterial({ map: texEcume, transparent: true, depthWrite: false, opacity: 0.85 })); foam.scale.set(1.15, 0.16, 1); foam.position.set(0, 0.0, 0.01); grp.add(foam);
+  const ombre = new THREE.Sprite(new THREE.SpriteMaterial({ map: texOmbre, transparent: true, depthWrite: false, opacity: 0.4, color: 0x0a2a3a })); ombre.scale.set(1.5, 0.3, 1);
+  return { grp, plan, mats: [mat], voiles: [], ombre, drap: null, sprite: m };
+}
 function batirNavire(sp) {
+  if (ASSETS.navires[sp.id]) return batirNavireImage(sp, ASSETS.navires[sp.id]);
   const grp = new THREE.Group(), L = 1, B = sp.len > 0.5 ? 0.27 : 0.25, D = 0.035, G = 0.09, plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), mats = [];
   const M = (c, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, clippingPlanes: [plan], ...o }); mats.push(m); return m; };
   const { geom, pont, w, g } = coqueGeo(B, D, G, sp.coque);
@@ -371,6 +388,10 @@ function batirNavire(sp) {
       const niveaux = sp.len > 0.5 ? 3 : 2; for (let k = 0; k < niveaux; k++) { const hy = G + h * (0.12 + 0.28 * k), wd = B * (1.05 - k * 0.22), ht = h * 0.27; const v = voileCarree(wd, ht, 0.03 + 0.01 * k, voileMat); v.position.set(x * 0.9 + 0.004, hy + ht / 2, 0); grp.add(v); voiles.push(v); const ya = cyl(bois, 0.003, 0.003, wd * 1.05, grp); ya.rotation.x = Math.PI / 2; ya.position.set(x * 0.9 + 0.004, hy + ht, 0); }
     });
   }
+  if (sp.len >= 0.3) { const ga = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, B * 0.74), M('#6b4a2a')); ga.position.set(-0.37, G + 0.02, 0); grp.add(ga); const rb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, B * 0.8), M('#3a2814')); rb.position.set(-0.37, G + 0.05, 0); grp.add(rb);
+    const fen = new THREE.MeshBasicMaterial({ color: '#ffd878', clippingPlanes: [plan] }); mats.push(fen); for (let i = -1; i <= 1; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.016, 0.03), fen); f.position.set(-0.472, G + 0.02, i * B * 0.2); grp.add(f); } }
+  { const lp = [], top = G + (placeMats.length ? mH : 0.5) * 0.95; placeMats.forEach(x => { const xm = x * 0.9; lp.push(xm, top, 0, 0.45, G + 0.02, 0, xm, top, 0, -0.42, G + 0.05, 0, xm, top * 0.8, 0, xm, G + 0.04, B * 0.4, xm, top * 0.8, 0, xm, G + 0.04, -B * 0.4); }); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#2a1a0c', transparent: true, opacity: 0.7 })); grp.add(ln); }
+  { const foam = new THREE.Sprite(new THREE.SpriteMaterial({ map: texEcume, transparent: true, depthWrite: false, opacity: 0.85 })); foam.scale.set(1.15, 0.16, 1); foam.position.set(0, 0.0, 0.01); grp.add(foam); }
   const bs = cyl(bois, 0.005, 0.003, 0.16, grp); bs.rotation.z = -Math.PI / 2 + 0.28; bs.position.set(0.55, G + 0.02, 0);
   // drapeau tout en haut du grand mât
   const mh = (placeMats.length ? mH : 0.5) * 1.02, df = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.066), new THREE.MeshBasicMaterial({ map: drapeau(sp.drap), side: THREE.DoubleSide, clippingPlanes: [plan] })); df.position.set(placeMats[0] * 0.9 - 0.05, G + mh, 0); df.rotation.y = Math.PI / 2 - 0.3; grp.add(df);
@@ -386,13 +407,15 @@ function construireFort() {
   fort = new THREE.Group(); scene.add(fort);
   const ZM = 2.4, u = pxW(ZM), wallH = H - geo.mur, bas = toW(0, H, ZM);
   const wall = new THREE.Group(); wall.position.copy(bas); wall.scale.setScalar(u); fort.add(wall);
-  const tex = texPierre.clone(); tex.needsUpdate = true; tex.repeat.set(W / 256 * 0.9, wallH / 128 * 0.9);
+  const tex = (ASSETS.mur || texPierre).clone(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true; tex.repeat.set(W / 256 * 0.9, wallH / 128 * 0.9);
   const corps = new THREE.Mesh(new THREE.BoxGeometry(W + 80, wallH, 70), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, color: '#fff2da' })); corps.position.set(W / 2, wallH / 2, 0); wall.add(corps);
   const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 90, wallH * 0.1, 84), new THREE.MeshStandardMaterial({ color: '#e6d6ae', roughness: 0.9 })); cap.position.set(W / 2, wallH + wallH * 0.05, 0); wall.add(cap);
   const nC = canonsActifs, xs = []; for (let i = 0; i < nC; i++) xs.push(W * (i + 1) / (nC + 1));
   const mw = Math.min(W * 0.09, wallH * 0.7), mh = wallH * 0.32, gap = mw * 1.7;
   const merlonMat = new THREE.MeshStandardMaterial({ map: tex, color: '#fff2da', roughness: 0.95 });
   for (let x = mw * 0.4; x < W + mw; x += mw * 1.9) { if (xs.some(cx => Math.abs(cx - (x + mw / 2)) < gap)) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, 60), merlonMat); m.position.set(x, wallH * 1.1 + mh / 2, 0); wall.add(m); }
+  const ombreMur = new THREE.Mesh(new THREE.PlaneGeometry(W + 90, wallH * 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.05, 0.03, 0.0, 0.5 * (1.0 - v.y)); }' })); ombreMur.position.set(W / 2, wallH * 0.25, 36); wall.add(ombreMur);
+  const lisere = new THREE.Mesh(new THREE.BoxGeometry(W + 90, wallH * 0.035, 86), new THREE.MeshStandardMaterial({ color: '#b8a578', roughness: 0.9 })); lisere.position.set(W / 2, wallH * 0.9, 0); wall.add(lisere);
   // canons : derrière le mur, la bouche dépasse par les créneaux
   canons.length = 0;
   const bw = Math.min(H * 0.26, W * 0.45), noir = new THREE.MeshStandardMaterial({ color: '#25262a', roughness: 0.45, metalness: 0.75 }), bois = new THREE.MeshStandardMaterial({ color: '#6a4524', roughness: 0.85 });
@@ -402,10 +425,12 @@ function construireFort() {
     const profil = [[0.0, 0], [0.9, 0.2], [1.0, 0.12], [1.0, 0.1]]; // profil du tube en demi-largeurs
     const tube = new THREE.Mesh(new THREE.LatheGeometry([[0.02, 0], [0.13, 0.02], [0.15, 0.08], [0.145, 0.45], [0.115, 0.82], [0.12, 0.86], [0.095, 0.88], [0.09, 1.0], [0.0, 1.0]].map(p => new THREE.Vector2(p[0] * bw * 0.36, p[1] * bw)), 14), noir);
     tube.rotation.x = -Math.PI / 2; pivot.add(tube);
+    for (const [pos, r] of [[0.25, 0.165], [0.62, 0.135]]) { const an = new THREE.Mesh(new THREE.TorusGeometry(bw * 0.36 * r, bw * 0.012, 6, 16), new THREE.MeshStandardMaterial({ color: '#b08a3a', roughness: 0.35, metalness: 0.85 })); an.position.z = -bw * pos; pivot.add(an); }
     const bouton = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.055, 10, 8), noir); bouton.position.set(0, 0, bw * 0.02); pivot.add(bouton);
     const ctx = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.52, bw * 0.12, bw * 0.55), bois); ctx.position.set(0, -bw * 0.11, -bw * 0.06); cg.add(ctx);
     for (const s of [-1, 1]) { const rr = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.17, bw * 0.17, bw * 0.06, 14), bois); rr.rotation.z = Math.PI / 2; rr.position.set(s * bw * 0.3, -bw * 0.1, -bw * 0.02); cg.add(rr); }
-    cg.userData = { pivot, bw, cx: xs[i], recul: 0, yaw: 0, pit: 0.05, rech: 0, prete: true };
+    if (ASSETS.canon) { tube.visible = false; bouton.visible = false; const th = bw * 1.15, tw = th * ASSETS.canon.image.width / ASSETS.canon.image.height; const spr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: ASSETS.canon, transparent: true, alphaTest: 0.04 })); spr.position.set(0, th / 2 - bw * 0.1, 3); cg.add(spr); cg.userData.spr = spr; cg.userData.sprH = th; }
+    Object.assign(cg.userData, { pivot, bw, cx: xs[i], recul: 0, yaw: 0, pit: 0.05, rech: 0, prete: true });
     canons.push(cg);
   }
   // pile de boulets et mât de pavillon à droite
@@ -464,7 +489,7 @@ function faireApparaitre(ev) {
   const Z0 = 7.2, dZ = Z0 - 1.0, demiLarg = (W / 2) / geo.kx * Z0, cote = Math.random() < 0.5 ? -1 : 1;
   const Xs = cote * rnd(0.55, 0.92) * demiLarg, Xt = rnd(-1.4, 1.4) + (sp.ami ? cote * -1 : 0);
   const v = sp.v * (file.vit || 1) * rnd(0.92, 1.08), tAll = dZ / v;
-  const m = batirNavire(sp); scene.add(m.grp); scene.add(m.ombre);
+  sp.id = ev.type; const m = batirNavire(sp); scene.add(m.grp); scene.add(m.ombre);
   const nom = sp.ami ? sp.nom : sp.nom === 'Frégate' ? pick(NOMS_UK) : sp.nom;
   const hp = sp.hp + (sp.boss ? Math.floor(niveau / 6) : 0);
   const s = { sp, type: ev.type, nom, X: Xs, Z: Z0, vx: (Xt - Xs) / tAll, vz: -v, hp, hpMax: hp, m, etat: 'nav', t: Math.random() * 10, sinkT: 0, lenPx: 0, sx: 0, sy: 0, ralentiT: 0, brule: 0, flash: 0, tirT: (sp.tir && !fac && !demo) ? rnd(0.5, 1) * sp.tir + 1.5 : 1e9, ami: !!sp.ami, boss: !!sp.boss, demo, bosse: Math.random() * 6 };
@@ -482,7 +507,7 @@ function predire(s) { // où sera le navire quand le boulet arrive ?
   const f = s.ralentiT > 0 ? 0.45 : 1, Z = Math.max(0.9, s.Z + s.vz * T * f), X = s.X + s.vx * T * f; return ecran(X, Z);
 }
 const tmpV = new THREE.Vector3();
-function muzzle(c) { const u = c.userData; tmpV.set(0, 0, -u.bw * 1.05); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
+function muzzle(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.5, 0); u.spr.localToWorld(tmpV); return toScreen(tmpV); } tmpV.set(0, 0, -u.bw * 1.05); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
 function choisirCanon(x) { let best = null, bd = 1e9; for (const c of canons) { if (!c.userData.prete) continue; const d = Math.abs(c.userData.cx - x); if (d < bd) { bd = d; best = c; } } return best; }
 let cible = null, vise = false;
 function tirer(tx, ty) {
@@ -582,10 +607,11 @@ function placerNavire(s) {
   const k = s.etat === 'coule' ? Math.min(1, s.sinkT / 3) : 0, houle = Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015;
   g.position.set(w.x, w.y, w.z); g.scale.setScalar(scl);
   const vz = -s.vz, dirX = s.vx * 1.0, ang = Math.atan2(-vz * 0.9, dirX);
+  if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + k * (s.vx >= 0 ? -1 : 1) * 0.6); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; } else
   g.rotation.set(houle * 1.4 + k * 0.5, ang, houle + k * (s.vx >= 0 ? -1 : 1) * 0.75, 'YXZ'); if (k > 0) g.position.y -= scl * 0.12 * k * k * 3.2;
   s.m.plan.constant = -(w.y - scl * 0.012 * 0);   // eau : plan horizontal à la hauteur d'origine du navire
   s.m.ombre.position.set(w.x, w.y - scl * 0.012, w.z - 0.05); s.m.ombre.scale.set(scl * 1.35, scl * 0.26, 1); s.m.ombre.material.opacity = (s.etat === "coule" ? 0.4 * (1 - k) : 0.4);
-  s.flash = Math.max(0, s.flash - 0.04); s.m.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(s.flash * 0.9, s.flash * 0.25, 0); } });
+  s.flash = Math.max(0, s.flash - 0.04); s.m.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(s.flash * 0.9, s.flash * 0.25, 0); } else if (m.userData.sprite) m.color.setRGB(1, 1 - s.flash * 0.55, 1 - s.flash * 0.55); });
   if (s.m.drap) s.m.drap.rotation.y = Math.PI / 2 - 0.3 + Math.sin(s.t * 6 + s.bosse) * 0.25;
   s.m.grp.visible = s.etat !== 'aborde' || s.sinkT < 0.9;
 }
@@ -638,7 +664,7 @@ function majCanons(dt) {
     let yawC = 0, pitC = 0.07; const tx = cible_ ? cible_.x : u.cx + (i - (canons.length - 1) / 2) * 30, ty = cible_ ? cible_.y : geo.hy + geo.k * 0.4;
     yawC = -clamp(Math.atan2(tx - u.cx, H * 0.6), -0.55, 0.55); pitC = 0.04 + 0.2 * (1 - (ty - geo.hy) / geo.k);
     u.yaw = lerp(u.yaw, yawC, Math.min(1, dt * 10)); u.pit = lerp(u.pit, pitC, Math.min(1, dt * 10));
-    c.rotation.y = u.yaw; u.pivot.rotation.x = u.pit; u.pivot.position.z = u.recul * u.bw * 0.14 * (0.4 + 0.6 * u.recul);
+    c.rotation.y = u.spr ? 0 : u.yaw; if (u.spr) { u.spr.rotation.z = u.yaw * 0.8; u.spr.position.y = u.sprH / 2 - u.bw * 0.1 - u.recul * u.bw * 0.12; } u.pivot.rotation.x = u.pit; u.pivot.position.z = u.recul * u.bw * 0.14 * (0.4 + 0.6 * u.recul);
     const el = ptsRech[i]; if (el) { el.style.setProperty('--p', u.rech); el.classList.toggle('pret', u.prete); } });
   if (fort && fort.userData.drapeau) { const p = fort.userData.drapeau.geometry.attributes.position, t = performance.now() / 1000; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (Math.min(H, W) * 0.1) + 0.5; p.setZ(i, Math.sin(t * 5 + x * 5) * 8 * x); } p.needsUpdate = true; }
 }
