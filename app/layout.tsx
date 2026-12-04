@@ -45,7 +45,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppliquerReglages />
         <RetourGlobal />
         {children}
-        <AccueilProjet studio={config.studio} />
+        <AccueilProjet studio={config.studio} paliers={[
+          { prix: "2,99", titre: "Un coup de pouce", url: config.studioAbonnementUrl },
+          ...(config.studioSoutien5Url ? [{ prix: "5,99", titre: "Je soutiens vraiment", url: config.studioSoutien5Url }] : []),
+          ...(config.studioSoutien9Url ? [{ prix: "9,99", titre: "Un grand soutien", url: config.studioSoutien9Url }] : []),
+        ]} />
         <EnregistrerSW />
         <Presence />
         {config.studio && <ManetteStudio />}
