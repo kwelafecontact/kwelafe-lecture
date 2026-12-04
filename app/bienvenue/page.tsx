@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
 
-export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
-  if (await lireSession()) redirect(config.studio ? "/studio" : "/portails");
-  const { erreur } = await searchParams;
+export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string; portail?: string }> }) {
+  const { erreur, portail } = await searchParams;
+  // ?portail=1 : on revient volontairement à l'écran d'entrée (bouton Retour de Studio), même avec une session ouverte.
+  if (!(config.studio && portail) && (await lireSession())) redirect(config.studio ? "/studio" : "/portails");
   if (config.studio) {
     return (
       <main className="bienvenue">
@@ -14,12 +15,12 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           <h1>Kwélafé Studio</h1>
           <p className="devise">Les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants.</p>
           <div className="actions">
-            <a className="btn large" href="/studio">Voir les jeux</a>
+            <a className="btn large" href="/studio">Jouer gratuitement</a>
             <a className="btn secondaire large" href="/auth/login">J'ai déjà un abonnement</a>
             <p className="texte-doux" style={{ fontSize: 15, margin: "4px 0 0" }}>
               Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
             </p>
-            <a className="lien" href={config.studioAbonnementUrl} style={{ marginTop: 6 }}>S'abonner : 2,99 € par mois</a>
+            <a className="lien" href={config.studioAbonnementUrl} style={{ marginTop: 6 }}>Soutenir le projet : dès 2,99 € par mois</a>
             <a className="texte-doux" href="/admin-studio" style={{ fontSize: 14, marginTop: 10, textDecoration: "underline" }}>Entrée éditeur (code)</a>
           </div>
           {erreur && (
