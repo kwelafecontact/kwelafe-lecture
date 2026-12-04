@@ -41,24 +41,28 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "maido-run", titre: "Tour de l'île", accroche: "Cours le tour de La Réunion, commune après commune, dans un sens et depuis un départ différents à chaque partie.", vignette: "", image: "/jeux/captures/maido-run.webp", emoji: "🏝️", fond: "linear-gradient(135deg,#bfe3ee,#4f8a3c)", serie: "reunion" },
   { id: "paille-en-queue-glide", titre: "Paille-en-queue Glide", accroche: "Plane dans les remparts et chaîne les courants d'air.", vignette: "", image: "/jeux/captures/paille-en-queue-glide.webp", emoji: "🪽", fond: "linear-gradient(135deg,#7ec8f0,#f6e2c0)", serie: "reunion" },
   { id: "fournaise-escape", titre: "Fournaise Escape", accroche: "La lave descend dans l'Enclos : guide tout le monde vers la sortie.", vignette: "", image: "/jeux/fonds/fournaise-escape.webp", emoji: "🌋", fond: "linear-gradient(135deg,#ff9a5a,#5a2a1c)", serie: "reunion" },
-  { id: "canyoning-trou-de-fer", titre: "Canyoning Trou de Fer", accroche: "Descends en rappel entre les jets d'eau.", vignette: "", image: "/jeux/captures/canyoning-trou-de-fer.webp", emoji: "💧", fond: "linear-gradient(135deg,#7ad0e8,#2e5a4a)", serie: "reunion" },
-  { id: "parapente-saint-leu", titre: "Parapente Saint-Leu", accroche: "Plane de thermique en thermique et pose-toi sur la plage.", vignette: "", image: "/jeux/captures/parapente-saint-leu.webp", emoji: "🪂", fond: "linear-gradient(135deg,#5ab4ee,#f2dca0)", serie: "reunion" },
-  { id: "moringue-battle", titre: "Moringue Battle", accroche: "Un combat dansé au rythme du maloya.", vignette: "", image: "/jeux/captures/moringue-battle.webp", emoji: "🥁", fond: "linear-gradient(135deg,#7a2a3a,#d8742a)", serie: "reunion" },
-  { id: "usine-de-canne", titre: "Usine de canne", accroche: "De la coupe au sucre et au rhum, une campagne sucrière.", vignette: "", image: "/jeux/captures/usine-de-canne.webp", emoji: "🍬", fond: "linear-gradient(135deg,#bfe8a0,#4f8a3c)", serie: "reunion" },
-  { id: "vanille-de-bourbon", titre: "Vanille de Bourbon", accroche: "Féconde les fleurs à la main et prépare l'export.", vignette: "", image: "/jeux/captures/vanille-de-bourbon.webp", emoji: "🌼", fond: "linear-gradient(135deg,#f2f0a0,#5a9a3a)", serie: "reunion" },
-  { id: "potager-pei", titre: "Mon potager péi", accroche: "Désherbe, gratte, troue, sème, arrose et récolte les légumes de La Réunion.", vignette: "", image: "/jeux/captures/potager-pei.webp", emoji: "🥕", fond: "linear-gradient(135deg,#bfe8a0,#8a5a2a)", serie: "reunion" },
-  { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", image: "/jeux/captures/marche-forain.webp", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
-  { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", image: "/jeux/captures/rougail-master.webp", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
-  { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", image: "/jeux/captures/peche-au-gros.webp", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
-  { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", image: "/jeux/captures/ti-train-lontan.webp", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
-  { id: "mo-du-jour", titre: "Mo du jour", accroche: "Un mot créole par jour, à trouver en 6 essais.", vignette: "", image: "/jeux/captures/mo-du-jour.webp", emoji: "🔤", fond: "linear-gradient(135deg,#8fe0d0,#1e6e6e)", serie: "reunion" },
-  { id: "sirandane-duel", titre: "Sirandane Duel", accroche: "Devinettes créoles en duel contre Ti Zan.", vignette: "", image: "/jeux/captures/sirandane-duel.webp", emoji: "🥊", fond: "linear-gradient(135deg,#ffb08a,#7a2e8f)", serie: "reunion" },
-  { id: "tisaneur", titre: "Tisaneur", accroche: "Compose la tisane qui convient avec les plantes péi.", vignette: "", image: "/jeux/captures/tisaneur.webp", emoji: "🍵", fond: "linear-gradient(135deg,#bff0a8,#3f8a3a)", serie: "reunion" },
-  { id: "zistoir-dominos", titre: "Zistoir Dominos", accroche: "Relie chaque expression créole à son sens.", vignette: "", image: "/jeux/captures/zistoir-dominos.webp", emoji: "🁢", fond: "linear-gradient(135deg,#f0d08a,#b8643a)", serie: "reunion" },
-  { id: "cyclone-alerte", titre: "Cyclone Alerte", accroche: "Prépare ta case avant l'arrivée du cyclone.", vignette: "", image: "/jeux/captures/cyclone-alerte.webp", emoji: "🌀", fond: "linear-gradient(135deg,#7a9ab0,#3a3a5a)", serie: "reunion" },
-  { id: "traversee-gr-r2", titre: "Traversée GR R2", accroche: "Traverse l'île à pied, de Saint-Denis à Basse-Vallée.", vignette: "", image: "/jeux/captures/traversee-gr-r2.webp", emoji: "🥾", fond: "linear-gradient(135deg,#a8d8e8,#4a8a5a)", serie: "reunion" },
-  { id: "safari-endemique", titre: "Safari endémique", accroche: "Photographie les animaux de l'île et complète ton album.", vignette: "", image: "/jeux/captures/safari-endemique.webp", emoji: "📷", fond: "linear-gradient(135deg,#bfe8b0,#3f8a48)", serie: "reunion" },
-  { id: "baleines-de-saint-gilles", titre: "Baleines de Saint-Gilles", accroche: "Photographie la saison des baleines depuis ton bateau.", vignette: "", image: "/jeux/captures/baleines-de-saint-gilles.webp", emoji: "🐋", fond: "linear-gradient(135deg,#bfe8f8,#14507a)", serie: "reunion" },
+  { id: "canyoning-trou-de-fer", titre: "Canyoning Trou de Fer", accroche: "Descends en rappel entre les jets d'eau.", vignette: "", emoji: "💧", fond: "linear-gradient(135deg,#7ad0e8,#2e5a4a)", serie: "reunion" },
+  { id: "parapente-saint-leu", titre: "Parapente Saint-Leu", accroche: "Plane de thermique en thermique et pose-toi sur la plage.", vignette: "", emoji: "🪂", fond: "linear-gradient(135deg,#5ab4ee,#f2dca0)", serie: "reunion" },
+  { id: "moringue-battle", titre: "Moringue Battle", accroche: "Un combat dansé au rythme du maloya.", vignette: "", emoji: "🥁", fond: "linear-gradient(135deg,#7a2a3a,#d8742a)", serie: "reunion" },
+  { id: "usine-de-canne", titre: "Usine de canne", accroche: "De la coupe au sucre et au rhum, une campagne sucrière.", vignette: "", emoji: "🍬", fond: "linear-gradient(135deg,#bfe8a0,#4f8a3c)", serie: "reunion" },
+  { id: "vanille-de-bourbon", titre: "Vanille de Bourbon", accroche: "Féconde les fleurs à la main et prépare l'export.", vignette: "", emoji: "🌼", fond: "linear-gradient(135deg,#f2f0a0,#5a9a3a)", serie: "reunion" },
+  { id: "potager-pei", titre: "Mon potager péi", accroche: "Désherbe, gratte, troue, sème, arrose et récolte les légumes de La Réunion.", vignette: "", emoji: "🥕", fond: "linear-gradient(135deg,#bfe8a0,#8a5a2a)", serie: "reunion" },
+  { id: "miel-pei", titre: "Miel péi", accroche: "De l'opercule au pot : prépare le miel comme un apiculteur.", vignette: "", emoji: "🍯", fond: "linear-gradient(135deg,#ffe29a,#d98a12)", serie: "reunion" },
+  { id: "ecailler-poisson", titre: "Écailler le poisson", accroche: "Écaille, ébarbe, vide et rince le poisson du pêcheur.", vignette: "", emoji: "🐟", fond: "linear-gradient(135deg,#9fe0f0,#2e7a9a)", serie: "reunion" },
+  { id: "jus-de-canne", titre: "Jus de canne", accroche: "Épluche, coupe et presse la canne pour le jus frais.", vignette: "", emoji: "🥤", fond: "linear-gradient(135deg,#d8f0a0,#6aa83a)", serie: "reunion" },
+  { id: "bonbons-coco", titre: "Bonbons coco", accroche: "Râpe, cuis et dresse les bonbons coco croquo-fondants.", vignette: "", emoji: "🥥", fond: "linear-gradient(135deg,#fff0d8,#d89a6a)", serie: "reunion" },
+  { id: "marche-forain", titre: "Marché forain", accroche: "Tiens un étal au marché de Saint-Paul.", vignette: "", emoji: "🧺", fond: "linear-gradient(135deg,#ffd8a0,#e8503a)", serie: "reunion" },
+  { id: "rougail-master", titre: "Rougail Master", accroche: "Rougail, carri, samoussas : cuisine contre la montre.", vignette: "", emoji: "🍛", fond: "linear-gradient(135deg,#ffdca8,#c8682a)", serie: "reunion" },
+  { id: "peche-au-gros", titre: "Pêche au gros", accroche: "Ferre, ramène, améliore ta canne et ton bateau.", vignette: "", emoji: "🎣", fond: "linear-gradient(135deg,#7ec8f0,#0a3a6a)", serie: "reunion" },
+  { id: "ti-train-lontan", titre: "Ti Train lontan", accroche: "Pose les rails et relie les gares du petit train.", vignette: "", emoji: "🚂", fond: "linear-gradient(135deg,#a8e0f0,#9ad07a)", serie: "reunion" },
+  { id: "mo-du-jour", titre: "Mo du jour", accroche: "Un mot créole par jour, à trouver en 6 essais.", vignette: "", emoji: "🔤", fond: "linear-gradient(135deg,#8fe0d0,#1e6e6e)", serie: "reunion" },
+  { id: "sirandane-duel", titre: "Sirandane Duel", accroche: "Devinettes créoles en duel contre Ti Zan.", vignette: "", emoji: "🥊", fond: "linear-gradient(135deg,#ffb08a,#7a2e8f)", serie: "reunion" },
+  { id: "tisaneur", titre: "Tisaneur", accroche: "Compose la tisane qui convient avec les plantes péi.", vignette: "", emoji: "🍵", fond: "linear-gradient(135deg,#bff0a8,#3f8a3a)", serie: "reunion" },
+  { id: "zistoir-dominos", titre: "Zistoir Dominos", accroche: "Relie chaque expression créole à son sens.", vignette: "", emoji: "🁢", fond: "linear-gradient(135deg,#f0d08a,#b8643a)", serie: "reunion" },
+  { id: "cyclone-alerte", titre: "Cyclone Alerte", accroche: "Prépare ta case avant l'arrivée du cyclone.", vignette: "", emoji: "🌀", fond: "linear-gradient(135deg,#7a9ab0,#3a3a5a)", serie: "reunion" },
+  { id: "traversee-gr-r2", titre: "Traversée GR R2", accroche: "Traverse l'île à pied, de Saint-Denis à Basse-Vallée.", vignette: "", emoji: "🥾", fond: "linear-gradient(135deg,#a8d8e8,#4a8a5a)", serie: "reunion" },
+  { id: "safari-endemique", titre: "Safari endémique", accroche: "Photographie les animaux de l'île et complète ton album.", vignette: "", emoji: "📷", fond: "linear-gradient(135deg,#bfe8b0,#3f8a48)", serie: "reunion" },
+  { id: "baleines-de-saint-gilles", titre: "Baleines de Saint-Gilles", accroche: "Photographie la saison des baleines depuis ton bateau.", vignette: "", emoji: "🐋", fond: "linear-gradient(135deg,#bfe8f8,#14507a)", serie: "reunion" },
 ];
 
 export const fiche = (id: string) => CATALOGUE.find((f) => f.id === id);
@@ -99,6 +103,10 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "usine-de-canne": return (await import("./jeux/usine-de-canne")).default;
     case "vanille-de-bourbon": return (await import("./jeux/vanille-de-bourbon")).default;
     case "potager-pei": return (await import("./jeux/potager-pei")).default;
+    case "miel-pei": return (await import("./jeux/miel-pei")).default;
+    case "ecailler-poisson": return (await import("./jeux/ecailler-poisson")).default;
+    case "jus-de-canne": return (await import("./jeux/jus-de-canne")).default;
+    case "bonbons-coco": return (await import("./jeux/bonbons-coco")).default;
     case "marche-forain": return (await import("./jeux/marche-forain")).default;
     case "rougail-master": return (await import("./jeux/rougail-master")).default;
     case "peche-au-gros": return (await import("./jeux/peche-au-gros")).default;
