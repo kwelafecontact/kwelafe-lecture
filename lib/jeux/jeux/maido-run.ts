@@ -4,6 +4,7 @@
 // Rien n'est tiré d'une image inventée : décor et personnages sont dessinés ici, les fruits viennent de la bibliothèque (letchi-or).
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, borne, coupe } from "../commun/action-pei";
+import { echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
@@ -302,8 +303,8 @@ function lutins(): Lutins {
 // ---------------------------------------------------------------------------
 // Le jeu
 // ---------------------------------------------------------------------------
-type Genre = "roche" | "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume";
-type Ent = { type: Genre; voie: number; larg?: number; d: number; ph: number; v: number; pris?: boolean; passe?: boolean; envol?: number; vu?: boolean; saute?: boolean; gap?: number; portique?: { q: Question; rep: string[]; bon: number; fait?: boolean } };
+type Genre = "roche" | "tectec" | "fleur" | "letchi" | "tronc" | "tangue" | "portique" | "plume" | "fiche";
+type Ent = { fiche?: Fiche; type: Genre; voie: number; larg?: number; d: number; ph: number; v: number; pris?: boolean; passe?: boolean; envol?: number; vu?: boolean; saute?: boolean; gap?: number; portique?: { q: Question; rep: string[]; bon: number; fait?: boolean } };
 type Rang = { voie: number; type: Genre; larg?: number }[];
 type Oiseau = { esp: "paille" | "papangue" | "petrel"; x: number; y: number; vx: number; ph: number; t: number; plumes: boolean };
 type Zoizo = { cote: number; ecart: number; d: number; n: number; parti: number; ph: number };
@@ -320,6 +321,7 @@ const BETES: Record<EspBete, { img: string; nom: string; txt: string; w: number;
   gecko: { img: "b-gecko", nom: "Le gecko vert", txt: "Les geckos verts de l'île chassent les insectes le jour, posés sur les feuilles.", w: 0.8, vole: false },
   papiyon: { img: "b-papiyon", nom: "Le papillon", txt: "Les papillons aident les fleurs de l'île à se reproduire.", w: 0.78, vole: true },
 };
+const CM_BETE: Record<string, number> = { martin: 25, cardinal: 13, tuittuit: 23, gecko: 15, papiyon: 9 };
 const AIRE: Record<string, number> = { martin: 0.62, cardinal: 0.62, tuittuit: 0.62, gecko: 0.5, papiyon: 0.46 };
 const ECH_DECO = [1.35, 1, 1.2, 1, 1.5, 1.3, 1.5, 1.1, 1.5, 1];
 type Deco = { cote: number; ecart: number; d: number; v: number };
@@ -373,7 +375,7 @@ class Maido implements Jeu {
   // savoir : portiques de questions, choisies par le tuteur iakwfx selon le niveau, l'état du joueur et ce qui est déjà acquis
   tuteur: Tuteur; prochainPortique = 11; question: Ent | null = null;
   // déplacement au glissé, envol du paille-en-queue, bestiaire, décor qui change à chaque partie
-  frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
+  gr = 1; fiche: { f: Fiche; neuf: boolean; t: number } | null = null; collection = new Set<string>(); prochaineFiche = 5; fichesPartie = 0; frein = 1; sonLuc = 0; glisse = false; gx0 = 0; gy0 = 0; gv0 = 1; gsaut = false; envol = 0; haut = 0; prochainePlume = 24; betes: Bete[] = []; biome = 0; idx = 0; pal: Pal = palette(0); mons: Mono[] = []; prochainMon = 0; pubs: Pub[] = []; qSuivante: Question | null = null; pubVu = false; modeAide: "clair" | "aide" | "lettre" = "aide"; carrefours: Carrefour[] = []; prochainCar = 0; detour: { a: number; b: number; h: Etape } | null = null; mQ = 28; celebre = 0; boucle = false; fonds = new Map<string, HTMLCanvasElement>(); fondsDim = ""; magie = 0; luciole = 0;
   // faune
   oiseaux: Oiseau[] = []; zoizos: Zoizo[] = []; prochainCiel = 8; vus = new Set<string>(); sonZoizo = 0;
   // géométrie recalculée à chaque redimensionnement
@@ -384,7 +386,7 @@ class Maido implements Jeu {
     this.coeursMax = this.pb ? 3 : 5; this.coeurs = this.coeursMax;
     this.vit = this.pb ? 760 : 600; this.vitMax = this.pb ? 1500 : 1050; this.accel = this.pb ? 9 : 6.4;
     this.tuteur = new Tuteur(c.rnd);
-    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6;
+    this.brumeDans = 0; this.tempsReste = this.pb ? 9 : 13; this.prochainLetchi = 14 + c.rnd() * 6; this.gr = Math.floor(c.rnd() * 9000) + 1; this.collection = lireCollection(); this.prochaineFiche = 4 + c.rnd() * 4;;
     this.geo();
     lutins();
     this.remplirDeco();
@@ -514,16 +516,18 @@ class Maido implements Jeu {
   /** Glisser le doigt change de voie (le coureur suit), un geste vers le haut ou un simple toucher fait sauter. */
   down(x: number, y?: number) {
     if (this.fini) return;
+    if (this.fiche) { if (this.fiche.t > 0.6) this.fermerFiche(); return; }
     this.glisse = true; this.gx0 = x; this.gy0 = y ?? 0; this.gv0 = this.voie; this.gsaut = false;
   }
   move(x: number, y?: number) {
-    if (!this.glisse || this.fini) return;
+    if (!this.glisse || this.fini || this.fiche) return;
     const dx = x - this.gx0, dy = (y ?? this.gy0) - this.gy0, pas = Math.max(34, this.lw * 0.62);
     if (!this.gsaut && dy < -Math.max(40, this.lw * 0.45) && Math.abs(dy) > Math.abs(dx) * 1.2) { this.gsaut = true; this.sauter(); return; }
     const v = borne(this.gv0 + Math.round(dx / pas), 0, 2);
     if (v !== this.voie) { this.voie = v; this.c.sons.swoosh(); this.appui = 0.15; this.c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.3 }); this.gsaut = this.gsaut || false; }
   }
   up(x: number, y?: number) {
+    if (this.fiche) { this.glisse = false; return; }
     if (!this.glisse) return; this.glisse = false;
     if (this.fini) return;
     const dx = x - this.gx0, dy = (y ?? this.gy0) - this.gy0;
@@ -615,6 +619,10 @@ class Maido implements Jeu {
         if (!avecFleurs) continue;
         // le letchi précieux est rare : trois au plus par partie
         if (this.nbLetchis < 3 && this.t >= this.prochainLetchi) { this.ents.push({ type: "letchi", voie: sp.voie, d, ph: 0, v: 0 }); this.nbLetchis++; this.prochainLetchi = this.t + 22 + rnd() * 8; continue; }
+      }
+      if (sp.type === "fleur" && avecFleurs && this.t >= this.prochaineFiche && !this.question) {
+        const fi = ficheAuHasard(rnd, this.collection);
+        this.ents.push({ type: "fiche", voie: sp.voie, d, ph: rnd() * 6, v: 0, fiche: fi }); this.prochaineFiche = this.t + 7 + rnd() * 7; continue;
       }
       if (sp.type === "tangue" && !this.vuTangue) { this.vuTangue = true; this.dire(undefined, "Un tangue : touche pour sauter par-dessus !", 2.6); }
       if (sp.type === "tronc" && !this.vuTronc) { this.vuTronc = true; this.dire(undefined, "Un tronc : touche pour sauter !", 2.6); }
@@ -725,6 +733,7 @@ class Maido implements Jeu {
   maj(dt: number) {
     if (this.fini) return;
     const c = this.c;
+    if (this.fiche) { this.fiche.t += dt; if (this.fiche.t > 11) this.fermerFiche(); return; }
     if (this.celebre > 0) { this.fete(dt); return; }
     this.t += dt; this.vit = Math.min(this.vitMax, this.vit + dt * this.accel);
     this.frein += ((this.question && this.question.d < 2500 && !this.question.portique?.fait ? 0.3 : 1) - this.frein) * Math.min(1, dt * 2);
@@ -784,6 +793,7 @@ class Maido implements Jeu {
           if (e.type === "fleur") this.prendre(e);
           else if (e.type === "letchi") this.attraper(e);
           else if (e.type === "plume") this.prendrePlume(e);
+          else if (e.type === "fiche") this.ouvrirFiche(e);
           else if (e.saute) { /* déjà franchi en sautant */ }
           else if (this.envol > 0) { e.saute = true; this.bonus += 3; c.fx.texte("+3", this.L / 2 + (this.pv - 1) * this.lw, this.py - this.lw * 1.6, "#FFF3B0", 16); }
           else if ((e.type === "tronc" || e.type === "tectec" || e.type === "tangue") && this.enAir()) this.sautReussi(e);
@@ -883,7 +893,7 @@ class Maido implements Jeu {
     this.haut += ((this.envol > 0 ? this.lw * 0.7 : 0) - this.haut) * Math.min(1, dt * 5);
   }
   latence(e: Ent) { return e.type === "tectec" ? e.voie + Math.sin(e.d / 210 + e.ph) * 0.34 : e.voie + ((e.larg || 1) - 1) / 2; }
-  demi(e: Ent) { return e.type === "fleur" ? (this.envol > 0 ? 1.4 : 0.62) : e.type === "letchi" || e.type === "plume" ? 0.62 : e.type === "tangue" ? 0.4 : (e.larg || 1) / 2; }
+  demi(e: Ent) { return e.type === "fleur" ? (this.envol > 0 ? 1.4 : 0.62) : e.type === "letchi" || e.type === "plume" || e.type === "fiche" ? 0.62 : e.type === "tangue" ? 0.4 : (e.larg || 1) / 2; }
 
   questionVisible() { const q = this.question; return !!q && !!q.portique && !q.portique.fait && q.d < 1800 && q.d > -40; }
   /** Le coureur franchit le portique : la voie où il se trouve est sa réponse. */
@@ -933,6 +943,36 @@ class Maido implements Jeu {
     const c = this.c, x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 0.6;
     this.frole++; this.bonus += 5; c.kw.eclat(x, y, "#BFF3FF", 100, 340); c.sons.swoosh(); c.fx.texte("Frôlé ! +5", x, y - 34, "#BFF3FF", 19);
     void e;
+  }
+  /** Une trouvaille de la bibliothèque péi : la route s'arrête, une fenêtre dit ce que c'est. */
+  ouvrirFiche(e: Ent) {
+    const c = this.c, f = e.fiche; if (!f) return;
+    e.pris = true; const x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.4, neuf = !this.collection.has(f.id);
+    if (neuf) { this.collection.add(f.id); ecrireCollection(this.collection); this.bonus += 8; } else this.bonus += 2;
+    this.fichesPartie++; this.glisse = false;
+    c.kw.ev("pepite", x, y); c.sons.piece(); c.fx.etoiles(x, y, 12);
+    this.fiche = { f, neuf, t: 0 };
+    try { window.dispatchEvent(new CustomEvent("kwfx:savoir", { detail: { jeu: "maido-run", ok: true, theme: "bibliotheque", niveau: 1, aide: "fiche", id: f.id } })); } catch { /* rien */ }
+  }
+  fermerFiche() { this.fiche = null; this.hud(true); }
+  fenetreFicheDessin(ctx: CanvasRenderingContext2D) {
+    const fi = this.fiche; if (!fi) return;
+    const { L, H } = this, f = fi.f, ap = borne(fi.t * 5, 0, 1), couleur = CAT_COULEUR[f.cat];
+    ctx.save(); ctx.fillStyle = `rgba(10,18,28,${0.5 * ap})`; ctx.fillRect(0, 0, L, H);
+    const w = Math.min(L - 28, 520), px = (L - w) / 2, fs = Math.max(12, Math.min(19, w * 0.044, H * 0.042));
+    ctx.font = `600 ${fs}px ${POLICE}`; const lig = coupe(ctx, f.texte, w - 36);
+    const h = 66 + lig.length * fs * 1.3 + 46, py = Math.max(136, Math.min((H - h) / 2, H - 56 - h)) - (1 - ap) * 24;
+    ctx.globalAlpha = ap; ctx.fillStyle = "rgba(0,0,0,0.3)"; arrondi(ctx, px + 4, py + 6, w, h, 20); ctx.fill();
+    ctx.fillStyle = "#fffaf0"; arrondi(ctx, px, py, w, h, 20); ctx.fill();
+    ctx.fillStyle = couleur; arrondi(ctx, px, py, w, 56, 20); ctx.fill(); ctx.fillRect(px, py + 36, w, 20);
+    ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = `38px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.fillText(f.emoji, px + 16, py + 30);
+    ctx.font = `800 ${Math.max(16, fs + 4)}px ${POLICE}`; ctx.fillText(f.nom, px + 70, py + 22);
+    ctx.font = `700 ${Math.max(11, fs - 4)}px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillText(`${CAT_NOM[f.cat]}${f.cm ? ` · environ ${f.cm >= 100 ? (f.cm / 100).toString().replace(".", ",") + " m" : f.cm + " cm"}` : ""}`, px + 70, py + 43);
+    ctx.fillStyle = "#26323f"; ctx.font = `600 ${fs}px ${POLICE}`; ctx.textBaseline = "top"; lig.forEach((l, i) => ctx.fillText(l, px + 18, py + 66 + i * fs * 1.3));
+    ctx.textBaseline = "middle"; ctx.font = `800 ${Math.max(11, fs - 3)}px ${POLICE}`; ctx.fillStyle = fi.neuf ? "#c2460a" : "#6a7a88";
+    ctx.fillText(fi.neuf ? `Nouvelle fiche ! ${this.collection.size}/${N_BIBLIOTHEQUE} dans ta bibliothèque péi` : `Déjà dans ta bibliothèque · ${this.collection.size}/${N_BIBLIOTHEQUE}`, px + 18, py + h - 32);
+    ctx.textAlign = "center"; ctx.fillStyle = "#4a6a8a"; ctx.font = `700 ${Math.max(11, fs - 4)}px ${POLICE}`; if (fi.t > 0.6) ctx.fillText("Touche pour continuer", L / 2, py + h - 14);
+    ctx.restore();
   }
   attraper(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.4;
@@ -1036,7 +1076,7 @@ class Maido implements Jeu {
     if (this.avert > 0) { const a = 0.35 * Math.min(1, this.avert / 0.3); ctx.fillStyle = `rgba(221,243,255,${a})`; ctx.fillRect(this.avertDir > 0 ? L - 6 : 0, hy, 6, H - hy); }
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
     if (this.serie >= 3) texteContour(ctx, `Série ×${this.serie}`, L / 2 + (this.pv - 1) * lw, py - lw * 1.45, Math.min(18, lw * 0.18), "#ffe066");
-    this.parcoursDessin(ctx); this.bandeauDessin(ctx); this.questionDessin(ctx);
+    this.parcoursDessin(ctx); this.bandeauDessin(ctx); this.questionDessin(ctx); this.fenetreFicheDessin(ctx);
   }
 
   ciel(ctx: CanvasRenderingContext2D, ton: number) {
@@ -1049,7 +1089,6 @@ class Maido implements Jeu {
     const sx = L * 0.78, sy = hy * (0.42 + ton * 0.3), sr = Math.max(46, hy * 0.5);
     const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2); sg.addColorStop(0, mix("#fff7cc", "#ffd27a", ton)); sg.addColorStop(0.18, "rgba(255,244,190,0.7)"); sg.addColorStop(1, "rgba(255,230,160,0)");
     ctx.fillStyle = sg; ctx.fillRect(0, 0, L, hy + 12);
-    this.fondPhotoDessin(ctx, ton, gr);
     this.rayons(ctx, sx, sy, gr);
     // nuages du ciel
     ctx.globalAlpha = 0.85 - ton * 0.25;
@@ -1059,12 +1098,13 @@ class Maido implements Jeu {
     for (const o of this.oiseaux) this.oiseauCiel(ctx, o);
     // remparts lointains puis forêt des Hauts, avec la mer de nuages au pied du belvédère
     this.merDessin(ctx, ton);
-    this.crete(ctx, hy + 4, hy * 0.34, mix(this.pal.relief[0], "#a58bb5", ton), 1.7, 0.0006, 5);
+    this.crete(ctx, hy + 4, hy * 0.34, mix(this.pal.relief[0], "#a58bb5", ton), 1.7 + this.gr * 0.0013, 0.0006, 4 + (this.gr % 3));
     this.volcanDessin(ctx, ton);
+    this.fondPhotoDessin(ctx, ton, gr);
     ctx.globalAlpha = 0.95 * (1 - this.pal.mer * 0.75);
     for (let i = 0; i < 7; i++) { const x = (((i * 0.19 + this.t * 0.003) % 1.15) * (L + 320)) - 220; ctx.drawImage(S.nuage.cv, x, hy - 20 - (i % 2) * 6, 220, 74); }
     ctx.globalAlpha = 1;
-    this.crete(ctx, hy + 8, hy * 0.2, mix(this.pal.relief[1], "#4a4a52", ton * 0.6), 3.1, 0.0011, 7);
+    this.crete(ctx, hy + 8, hy * 0.2, mix(this.pal.relief[1], "#4a4a52", ton * 0.6), 3.1 + this.gr * 0.0007, 0.0011, 6 + (this.gr % 4));
   }
   crete(ctx: CanvasRenderingContext2D, y: number, h: number, couleur: string, graine: number, vitesse: number, pic: number) {
     const L = this.L, dec = this.monde * vitesse * L + this.courbe(0, 0) * 0;
@@ -1130,6 +1170,12 @@ class Maido implements Jeu {
       const im = this.c.img("letchi-reel");
       if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, x - r, cy - r, r * 2, r * 2);
       else { ctx.fillStyle = "#E8283A"; ctx.beginPath(); ctx.arc(x, cy, r * 0.8, 0, 7); ctx.fill(); }
+    } else if (e.type === "fiche" && e.fiche) {
+      const r = lw * 0.4 * s, cy = y - r * 1.5 + Math.sin(this.t * 4 + e.ph) * r * 0.1, col = CAT_COULEUR[e.fiche.cat];
+      ctx.drawImage(S.lueur.cv, x - r * 2.3, cy - r * 2.3, r * 4.6, r * 4.6);
+      ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(x, cy, r, 0, 7); ctx.fill(); ctx.lineWidth = Math.max(2, r * 0.18); ctx.strokeStyle = col; ctx.stroke();
+      ctx.font = `${Math.max(8, r * 1.15)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(e.fiche.emoji, x, cy + r * 0.05);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + r * 0.78, cy - r * 0.78, r * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(6, r * 0.42)}px ${POLICE}`; ctx.fillText("?", x + r * 0.78, cy - r * 0.76);
     } else if (e.type === "portique") {
       this.portiqueDessin(ctx, e);
     } else if (e.type === "tangue") {
@@ -1144,7 +1190,7 @@ class Maido implements Jeu {
       ctx.beginPath(); ctx.moveTo(0, r * 1.1); ctx.quadraticCurveTo(r * 0.7, 0, 0, -r * 1.1); ctx.quadraticCurveTo(-r * 0.7, 0, 0, r * 1.1); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, r * 1.2); ctx.lineTo(0, -r * 1.0); ctx.stroke(); ctx.restore();
     } else {
-      const aile = Math.sin(this.t * 22 + e.ph) > 0 ? 1 : 0, sp = S.tec[aile], k = ((lw * 0.7) / sp.w) * s;
+      const aile = Math.sin(this.t * 22 + e.ph) > 0 ? 1 : 0, sp = S.tec[aile], k = ((lw * 0.5) / sp.w) * s;
       const saut = e.envol ? e.envol * 520 * s : Math.abs(Math.sin(this.t * 7 + e.ph)) * lw * 0.12 * s;
       if (!e.envol) { ctx.fillStyle = "rgba(30,20,12,0.22)"; ctx.beginPath(); ctx.ellipse(x, y + 2 * s, lw * 0.2 * s, lw * 0.05 * s, 0, 0, 7); ctx.fill(); }
       ctx.globalAlpha = a * (e.envol ? Math.max(0, 1 - e.envol * 0.85) : 1);
@@ -1210,7 +1256,7 @@ class Maido implements Jeu {
     ctx.restore();
   }
   oiseauCiel(ctx: CanvasRenderingContext2D, o: Oiseau) {
-    const k = Math.max(0.8, Math.min(1.5, this.hy / 150)), vit = o.esp === "papangue" ? 2.2 : o.esp === "petrel" ? 4 : 5.5;
+    const k = Math.max(0.5, Math.min(0.95, this.hy / 230)), vit = o.esp === "papangue" ? 2.2 : o.esp === "petrel" ? 4 : 5.5;
     const bat = o.esp === "papangue" ? 0.25 + 0.12 * Math.sin(o.t * vit + o.ph) : Math.sin(o.t * vit + o.ph) * 0.55;
     const soir = borne((this.t - 50) / 60, 0, 1);
     ctx.save(); ctx.translate(o.x, o.y); ctx.scale(Math.sign(o.vx) * k, k); ctx.lineCap = "round";
@@ -1272,7 +1318,7 @@ class Maido implements Jeu {
     const d = BETES[b.esp], im = this.c.img(d.img); if (!im || !im.complete || im.naturalWidth <= 0) return;
     const s = this.echelle(b.d), y0 = this.ordonnee(s), a = borne((s - 0.1) * 6, 0, 1) * (b.parti > 0 ? Math.max(0, 1 - b.parti * 0.6) : 1);
     if (a <= 0.02) return;
-    const w = this.lw * AIRE[b.esp] * 1.5 * s, h = (w * im.naturalHeight) / im.naturalWidth, p = b.parti, vol = p > 0;
+    const w = this.lw * echelleAnimal(CM_BETE[b.esp], 1.25) * s, h = (w * im.naturalHeight) / im.naturalWidth, p = b.parti, vol = p > 0;
     const x = this.abscisse(1, b.d, s) + b.cote * b.ecart * this.lw * s + (vol ? b.cote * p * 170 * s : 0), y = y0 - (vol ? (d.vole ? p * 200 * s : 0) : 0) - Math.abs(Math.sin(this.t * 3 + b.ph)) * 2 * s;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(b.cote < 0 ? 1 : -1, 1);
     if (!vol) { ctx.fillStyle = "rgba(30,20,12,0.22)"; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.34, w * 0.06, 0, 0, 7); ctx.fill(); }
@@ -1290,23 +1336,82 @@ class Maido implements Jeu {
     ctx.restore(); void hy;
   }
   /** Fond photographique (bibliothèque Kwélafé) retravaillé : ton chaud, fondu vers le ciel, mis en cache. */
+  /** Décors dessinés d'après La Réunion (remparts, cascades, laves, lagon, canne...) : plus aucune photo, et chaque partie a sa graine. */
   fondPhotoDessin(ctx: CanvasRenderingContext2D, ton: number, gr: number) {
-    const { L, hy } = this, hh = Math.round(hy + 12), dim = `${L}|${hy}`;
-    if (dim !== this.fondsDim) { this.fonds.clear(); this.fondsDim = dim; }
-    const fond = (cle: string) => {
-      const dej = this.fonds.get(cle); if (dej) return dej;
-      const im = cle ? this.c.img(cle) : null; if (!im || !im.complete || im.naturalWidth <= 0) return null;
-      const cv = document.createElement("canvas"); cv.width = Math.round(L * 1.2); cv.height = hh; const g = cv.getContext("2d"); if (!g) return null;
-      const k = Math.max(cv.width / im.naturalWidth, (hh * 1.1) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-      g.drawImage(im, (cv.width - w) / 2, hh - h * 0.88, w, h);
-      g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(255,196,120,0.16)"; g.fillRect(0, 0, cv.width, hh);   // retouche : lumière chaude
-      g.globalCompositeOperation = "destination-in"; const m = g.createLinearGradient(0, 0, 0, hh); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(0.42, "rgba(0,0,0,0.85)"); m.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = m; g.fillRect(0, 0, cv.width, hh);
-      this.fonds.set(cle, cv); return cv;
+    const { pa, pb, kp } = this.pal, base = (0.95 - ton * 0.25) * (1 - gr * 0.45);
+    this.sceneReunion(ctx, pa, base * (pb !== pa ? 1 - kp : 1), ton);
+    if (pb !== pa && kp > 0) this.sceneReunion(ctx, pb, base * kp, ton);
+  }
+  sceneReunion(ctx: CanvasRenderingContext2D, cle: string, a: number, ton: number) {
+    if (a <= 0.02 || !cle) return;
+    const L = this.L, hy = this.hy * 1.5, b = this.hy + 6, R = (i: number, g: number) => graineBruit(i, this.gr + g), dx = Math.sin(this.t * 0.04) * L * 0.02 - this.monde * 0.0003 % L;
+    const nuit = (c1: string, c2: string) => mix(c1, c2, ton);
+    const rempart = (h: number, c1: string, c2: string, g: number, n = 9) => {
+      ctx.fillStyle = nuit(c1, c2); ctx.beginPath(); ctx.moveTo(-10, b);
+      for (let i = 0; i <= n; i++) { const x = (i / n) * (L + 20) - 10, y = b - h * (0.45 + R(i, g) * 0.55); ctx.lineTo(x, y); ctx.lineTo(x + (L / n) * 0.45, y - h * 0.06 * R(i, g + 1)); }
+      ctx.lineTo(L + 10, b); ctx.closePath(); ctx.fill();
     };
-    const a = fond(this.pal.pa), b = this.pal.kp > 0 ? fond(this.pal.pb) : null, x = -L * 0.1 + Math.sin(this.t * 0.04) * L * 0.04, base = (0.62 - ton * 0.22) * (1 - gr * 0.5);
-    ctx.save();
-    if (a) { ctx.globalAlpha = base * (b ? 1 - this.pal.kp : 1); ctx.drawImage(a, x, 0); }
-    if (b) { ctx.globalAlpha = base * this.pal.kp; ctx.drawImage(b, x, 0); }
+    const cascade = (x: number, haut: number, bas: number, w: number) => {
+      const g = ctx.createLinearGradient(0, haut, 0, bas); g.addColorStop(0, "rgba(255,255,255,0.15)"); g.addColorStop(1, "rgba(255,255,255,0.85)");
+      ctx.strokeStyle = g; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, haut); ctx.quadraticCurveTo(x + w, (haut + bas) / 2, x - w * 0.4, bas); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.ellipse(x - w * 0.4, bas, w * 3.2, w * 1.1, 0, 0, 7); ctx.fill();
+    };
+    const arbre = (x: number, y: number, h: number, col: string) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y - h * 0.65, h * 0.38, h * 0.38, 0, 0, 7); ctx.fill(); ctx.fillRect(x - h * 0.03, y - h * 0.3, h * 0.06, h * 0.3); };
+    const palme = (x: number, y: number, h: number, col: string) => { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, h * 0.06); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + h * 0.08, y - h * 0.5, x + h * 0.02, y - h); ctx.stroke(); for (let k = 0; k < 6; k++) { const an = -Math.PI / 2 + (k - 2.5) * 0.55; ctx.beginPath(); ctx.moveTo(x + h * 0.02, y - h); ctx.quadraticCurveTo(x + Math.cos(an) * h * 0.4, y - h + Math.sin(an) * h * 0.3, x + Math.cos(an) * h * 0.55, y - h + Math.sin(an) * h * 0.4 + h * 0.18); ctx.stroke(); } };
+    ctx.save(); ctx.globalAlpha = a;
+    const vert = nuit("#3f6a45", "#2b3a4a"), vertC = nuit("#5b8a4c", "#3c4a5a"), roche = nuit("#4d4650", "#2c2836");
+    switch (cle) {
+      case "ph-nord": {   // Saint-Denis : la Montagne, les canons du Barachois
+        rempart(hy * 0.55, "#5f7f58", "#3a4658", 11, 7);
+        ctx.fillStyle = nuit("#6a6258", "#3c3642"); ctx.fillRect(0, b - 10, L, 10);
+        for (let i = 0; i < 6; i++) { const x = L * (0.1 + i * 0.16) + dx * 0.3, y = b - 12; ctx.fillStyle = nuit("#8a4a28", "#4a2a20"); ctx.save(); ctx.translate(x, y); ctx.rotate(-0.22); ctx.fillRect(-14, -4, 30, 7); ctx.restore(); ctx.fillStyle = nuit("#3a342e", "#26222a"); ctx.beginPath(); ctx.arc(x - 6, y + 2, 5, 0, 7); ctx.fill(); }
+        break; }
+      case "ph-niagara": case "ph-salazie": {   // remparts couverts de cascades
+        rempart(hy * 0.78, "#476a4a", "#2c3a4c", 21, 8);
+        const n = 2 + Math.floor(R(1, 3) * 3); for (let i = 0; i < n; i++) cascade(L * (0.12 + R(i, 4) * 0.76) + dx * 0.4, b - hy * (0.5 + R(i, 5) * 0.2), b - 6, 2.4 + R(i, 6) * 2);
+        break; }
+      case "ph-colosse": {   // champs de canne, cheminée d'usine
+        rempart(hy * 0.5, "#6a8a56", "#3a4a58", 31, 6);
+        for (let k = 0; k < 3; k++) { ctx.fillStyle = nuit(["#7fae4a", "#6c9c3e", "#5a8a36"][k], "#3a5a46"); ctx.beginPath(); ctx.moveTo(-10, b); for (let x = -10; x <= L + 10; x += 22) ctx.lineTo(x, b - 10 - k * 7 - Math.sin(x * 0.011 + k * 2 + R(k, 9) * 6) * 8); ctx.lineTo(L + 10, b); ctx.fill(); }
+        const cx = L * (0.2 + R(0, 12) * 0.5) + dx * 0.3; ctx.fillStyle = nuit("#9a7a64", "#4a4048"); ctx.fillRect(cx, b - hy * 0.36, 7, hy * 0.36); ctx.globalAlpha = a * 0.35; ctx.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(cx + 4 + i * 6 + Math.sin(this.t + i) * 3, b - hy * 0.4 - i * 9, 5 + i * 2, 0, 7); ctx.fill(); } ctx.globalAlpha = a;
+        ctx.strokeStyle = "rgba(232,240,236,0.8)"; ctx.lineWidth = 1.2; for (let i = 0; i < 26; i++) { const x = R(i, 13) * L, y = b - 8 - R(i, 14) * 22; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 2, y - 7); ctx.stroke(); }
+        break; }
+      case "ph-etang": {   // forêt humide de l'est
+        rempart(hy * 0.62, "#3a6a48", "#243a4a", 41, 10);
+        for (let i = 0; i < 16; i++) arbre(R(i, 15) * L + dx * 0.3, b - 2, hy * (0.18 + R(i, 16) * 0.22), vert);
+        ctx.globalAlpha = a * 0.28; ctx.fillStyle = "#fff"; ctx.fillRect(0, b - hy * 0.2, L, hy * 0.2); ctx.globalAlpha = a;
+        break; }
+      case "ph-laves": {   // coulée récente et église intacte
+        rempart(hy * 0.4, "#3a3238", "#26222c", 51, 9);
+        for (let i = 0; i < 7; i++) { ctx.strokeStyle = `rgba(255,${110 + Math.floor(R(i, 17) * 70)},40,${0.55 + 0.25 * Math.sin(this.t * 2 + i)})`; ctx.lineWidth = 1.6; const x = R(i, 18) * L; ctx.beginPath(); ctx.moveTo(x, b - hy * 0.3 * R(i, 19)); ctx.lineTo(x + 8 + R(i, 20) * 24, b - 2); ctx.stroke(); }
+        const ex = L * (0.55 + R(0, 21) * 0.3) + dx * 0.2; ctx.fillStyle = nuit("#e8a8b4", "#7a5a70"); ctx.fillRect(ex, b - 24, 22, 20); ctx.fillStyle = nuit("#c86a72", "#5a3a52"); ctx.beginPath(); ctx.moveTo(ex - 2, b - 24); ctx.lineTo(ex + 11, b - 38); ctx.lineTo(ex + 24, b - 24); ctx.fill(); ctx.fillRect(ex + 8, b - 46, 6, 10);
+        break; }
+      case "ph-cap": case "ph-sud": case "ph-souffleur": case "ph-lazarets": {   // côte sauvage : basalte et embruns
+        rempart(hy * 0.34, "#4a4450", "#2a2634", 61, 8);
+        ctx.fillStyle = roche; for (let i = 0; i < 9; i++) { const x = R(i, 22) * L, w = 20 + R(i, 23) * 38; ctx.beginPath(); ctx.moveTo(x - w, b); ctx.lineTo(x - w * 0.4, b - 10 - R(i, 24) * 20); ctx.lineTo(x + w * 0.3, b - 8 - R(i, 25) * 16); ctx.lineTo(x + w, b); ctx.fill(); }
+        const embruns = cle === "ph-souffleur" ? 3 : 2; for (let k = 0; k < embruns; k++) { const x = L * (0.15 + R(k, 26) * 0.7), ph = (this.t * 0.5 + k * 0.37) % 1, h = hy * 0.22 * Math.sin(ph * Math.PI); ctx.globalAlpha = a * 0.5; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x, b - 10 - h, 6 + h * 0.18, h + 2, 0, 0, 7); ctx.fill(); ctx.globalAlpha = a; }
+        if (cle === "ph-sud") for (let i = 0; i < 4; i++) palme(R(i, 27) * L, b - 6, hy * 0.28, vert);
+        break; }
+      case "ph-ouest": case "ph-cimetiere": {   // lagon, récif et filaos
+        ctx.fillStyle = nuit("#5fd0d0", "#4a6a9a"); ctx.globalAlpha = a * 0.55; ctx.fillRect(0, b - hy * 0.2, L, hy * 0.2); ctx.globalAlpha = a;
+        ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); for (let x = 0; x <= L; x += 12) { const y = b - hy * 0.2 + Math.sin(x * 0.2 + this.t * 2) * 1.2; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+        rempart(hy * 0.5, "#5b8a60", "#344a5a", 71, 6);
+        for (let i = 0; i < 9; i++) { const x = R(i, 28) * L + dx * 0.3, h = hy * (0.15 + R(i, 29) * 0.14); ctx.fillStyle = nuit("#3f6a4a", "#26364a"); ctx.beginPath(); ctx.moveTo(x - h * 0.2, b - 2); ctx.lineTo(x, b - h); ctx.lineTo(x + h * 0.2, b - 2); ctx.fill(); }
+        if (cle === "ph-cimetiere") for (let i = 0; i < 8; i++) { const x = L * 0.1 + i * L * 0.11 + R(i, 30) * 10; ctx.fillStyle = nuit("#f2eee4", "#8a8a9a"); ctx.fillRect(x, b - 12, 14, 9); ctx.fillStyle = nuit("#3a3a40", "#1e1e28"); ctx.fillRect(x + 6, b - 20, 2, 9); ctx.fillRect(x + 3, b - 17, 8, 2); }
+        break; }
+      case "ph-volcan": {   // rempart de l'Enclos et fumerolles
+        rempart(hy * 0.62, "#5e4e4c", "#32283a", 81, 7);
+        for (let i = 0; i < 4; i++) { ctx.globalAlpha = a * 0.3; ctx.fillStyle = "#f0e8e0"; const x = R(i, 31) * L; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + Math.sin(this.t * 0.6 + k) * 6, b - hy * 0.3 - k * 9, 5 + k * 2.4, 0, 7); ctx.fill(); } ctx.globalAlpha = a; }
+        break; }
+      case "ph-maido": {   // belvédère : remparts et mer de nuages
+        rempart(hy * 0.72, "#5a7a58", "#2e3a4c", 91, 8);
+        ctx.fillStyle = "rgba(255,255,255,0.8)"; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.ellipse(R(i, 32) * L + dx * 0.6, b - hy * 0.1 - R(i, 33) * hy * 0.12, 60 + R(i, 34) * 60, 10 + R(i, 35) * 8, 0, 0, 7); ctx.fill(); }
+        break; }
+      default: {   // plaine, brume douce
+        rempart(hy * 0.4, "#6b8a5a", "#3a4658", 101, 8);
+        for (let i = 0; i < 8; i++) palme(R(i, 36) * L, b - 2, hy * 0.2, vertC);
+      }
+    }
     ctx.restore();
   }
   /** Mer au pied des montagnes : plus ou moins présente selon la commune, rose et or le soir. */
@@ -1412,7 +1517,7 @@ class Maido implements Jeu {
     if (z.d > D_SPAWN + 200) return;
     const s = this.echelle(z.d), y0 = this.ordonnee(s), a = borne((s - 0.1) * 6, 0, 1) * (z.parti > 0 ? Math.max(0, 1 - z.parti * 0.75) : 1);
     if (a <= 0.02) return;
-    const x0 = this.abscisse(1, z.d, s) + z.cote * z.ecart * this.lw * s, u = Math.max(0.35, this.lw * 0.0075) * s * 1.7;
+    const x0 = this.abscisse(1, z.d, s) + z.cote * z.ecart * this.lw * s, u = Math.max(0.3, this.lw * 0.0075) * s * echelleAnimal(11, 1.2) * 4;
     ctx.save(); ctx.globalAlpha = a;
     for (let i = 0; i < z.n; i++) {
       const dx = (i - (z.n - 1) / 2) * 20 * u + (i % 2) * 6 * u, vol = z.parti > 0, p = z.parti;
@@ -1464,10 +1569,7 @@ const def: DefJeu = {
   images: {
     "fond:maido-run": "/kwelafe/lieux-carte/barachois.webp", "letchi-reel": "/jeux/reunion/letchi-reel.webp",
     "b-martin": "/jeux/gardiens/martin.webp", "b-cardinal": "/jeux/gardiens/cardinal.webp", "b-tuittuit": "/jeux/gardiens/tuittuit.webp", "b-gecko": "/jeux/gardiens/geckohauts.webp", "b-papiyon": "/jeux/gardiens/papiyon.webp", "b-tang": "/jeux/gardiens/tang.webp",
-    "ph-barachois": "/kwelafe/lieux-carte/barachois.webp", "ph-niagara": "/kwelafe/lieux-carte/niagara.webp", "ph-colosse": "/kwelafe/lieux-carte/colosse.webp", "ph-etang": "/kwelafe/lieux-carte/etang.webp",
-    "ph-laves": "/kwelafe/lieux-carte/laves.webp", "ph-cap": "/kwelafe/lieux-carte/cap.webp", "ph-souffleur": "/kwelafe/lieux-carte/souffleur.webp", "ph-cimetiere": "/kwelafe/lieux-carte/cimetiere.webp", "ph-lazarets": "/kwelafe/lieux-carte/lazarets.webp",
-    "ph-nord": "/kwelafe/lieux-photos/nord.webp", "ph-salazie": "/kwelafe/lieux-photos/salazie.webp", "ph-volcan": "/kwelafe/lieux-photos/volcan.webp", "ph-maido": "/kwelafe/lieux-carte/maido.webp", "ph-sud": "/kwelafe/lieux-photos/sud.webp", "ph-ouest": "/kwelafe/lieux-photos/ouest.webp",
-  },
+    },
   fondHaut: (_L, H, h) => -(h - H) * 0.3,
   fondZoom: 1,
   creer: (c, n) => new Maido(c, n),
