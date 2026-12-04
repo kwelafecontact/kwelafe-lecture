@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Le trésor de La Buse</title>
+<link rel="preload" href="../koup-koup/lib/bangers.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"Bangers"; src:url("../koup-koup/lib/bangers.woff2") format("woff2"); font-display:swap; }
+  :root { --or:#ffd24a; --nuit:#0b2236; --sable:#f1e2b6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#173b57; font-family:"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; z-index:2; touch-action:none; }
+  body::after { content:""; position:fixed; inset:0; z-index:3; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 58%, rgba(5,20,35,.34) 100%); }
+  #pluieCv { position:fixed; inset:0; width:100%; height:100%; z-index:9; pointer-events:none; }
+  #flash { position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; transition:opacity .25s; box-shadow:inset 0 0 90px 30px rgba(255,36,20,.85); }
+  #eclair { position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; background:rgba(235,240,255,.85); transition:opacity .08s; }
+  .popup { position:fixed; z-index:13; transform:translate(-50%,-50%); font:700 clamp(15px,3vmin,24px) Bangers,system-ui; letter-spacing:1px; text-shadow:0 2px 0 #1a1208,0 0 10px rgba(0,0,0,.7); pointer-events:none; white-space:nowrap; }
+  #bandeau { position:fixed; z-index:14; left:50%; top:calc(max(12px,env(safe-area-inset-top)) + 128px); transform:translateX(-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(18px,3.6vmin,30px); letter-spacing:1px; color:var(--or); text-shadow:0 3px 0 #5a2a05, 0 0 18px rgba(0,0,0,.65); transition:opacity .3s, transform .3s; max-width:90vw; }
+  #bandeau.on { opacity:1; transform:translateX(-50%) scale(1); }
+  #carte { position:fixed; z-index:15; left:50%; bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px); transform:translateX(-50%) translateY(10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:10px 14px; border-radius:16px; background:rgba(8,28,44,.88); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
+  #carte.on { opacity:1; transform:translateX(-50%) translateY(0); }
+  #carte b { display:block; color:var(--or); font-size:clamp(15px,2.6vmin,20px); margin-bottom:2px; }
+  #carte span { font-size:clamp(13px,2.3vmin,17px); line-height:1.35; color:#f3efe3; }
+  /* interface de jeu : le letchi est en haut au centre, le reste s'écarte */
+  .hud { position:fixed; z-index:12; pointer-events:none; display:none; }
+  body.enjeu .hud { display:block; }
+  #hudG { left:max(12px,env(safe-area-inset-left)); top:calc(max(12px,env(safe-area-inset-top)) + 62px); font-weight:800; font-size:clamp(14px,2.5vmin,19px); text-shadow:0 2px 3px rgba(0,0,0,.8); line-height:1.35; }
+  #hudG div { margin-bottom:2px; }
+  #hudD span { display:block; } #hudD { right:max(12px,env(safe-area-inset-right)); top:calc(max(12px,env(safe-area-inset-top)) + 62px); text-align:right; font-weight:800; font-size:clamp(12px,2.2vmin,16px); text-shadow:0 2px 3px rgba(0,0,0,.8); max-width:42vw; line-height:1.25; }
+  #nivLbl { font-family:Bangers,system-ui; font-size:clamp(20px,4vmin,30px); letter-spacing:1px; color:#fff; display:block; }
+  #twistLbl { display:block; font-size:clamp(15px,2.6vmin,20px); letter-spacing:2px; }
+  #maree { position:fixed; z-index:12; left:max(14px,env(safe-area-inset-left)); top:calc(max(12px,env(safe-area-inset-top)) + 128px); width:18px; height:70px; border-radius:9px; background:rgba(0,0,0,.4); border:1.5px solid rgba(255,255,255,.5); overflow:hidden; display:none; pointer-events:none; }
+  body.enjeu #maree { display:block; }
+  #mareeBar { position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(#4fd6e8,#1a7fc0); transition:height .3s; }
+  #mareeLbl { position:fixed; z-index:12; left:calc(max(14px,env(safe-area-inset-left)) + 24px); top:calc(max(12px,env(safe-area-inset-top)) + 150px); font-size:12px; font-weight:800; text-shadow:0 1px 3px #000; display:none; pointer-events:none; }
+  body.enjeu #mareeLbl { display:block; }
+  #bas { position:fixed; z-index:12; left:50%; transform:translateX(-50%); bottom:max(14px,env(safe-area-inset-bottom)); width:min(86vw,440px); display:none; pointer-events:none; text-align:center; }
+  body.enjeu #bas { display:block; }
+  #objectif { font-weight:800; font-size:clamp(12px,2.2vmin,16px); text-shadow:0 2px 3px rgba(0,0,0,.85); margin-bottom:5px; }
+  #thermo { height:20px; border-radius:12px; background:rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.75); overflow:hidden; position:relative; }
+  #thermoBar { position:absolute; left:0; top:0; bottom:0; width:0; background:#4aa8ff; transition:width .12s; }
+  #thermoTxt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; text-shadow:0 1px 3px #000; }
+  #jauge { position:fixed; z-index:12; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; display:none; pointer-events:none; background:conic-gradient(var(--or) calc(var(--p,0)*360deg), rgba(0,0,0,.45) 0); border:2px solid rgba(255,255,255,.8); }
+  #jauge::after { content:"⛏️"; position:absolute; inset:5px; border-radius:50%; background:#2a1c10; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  #joyBase, #joyBouton { position:fixed; z-index:11; border-radius:50%; transform:translate(-50%,-50%); display:none; pointer-events:none; }
+  #joyBase { width:112px; height:112px; border:2px solid rgba(255,255,255,.4); background:rgba(255,255,255,.08); }
+  #joyBouton { width:52px; height:52px; background:rgba(255,255,255,.35); border:2px solid rgba(255,255,255,.8); }
+  .coin { position:fixed; z-index:13; width:46px; height:46px; border-radius:50%; border:2px solid rgba(255,255,255,.65); background:rgba(10,32,50,.62); color:#fff; font-size:20px; display:none; align-items:center; justify-content:center; padding:0; font-family:inherit; cursor:pointer; }
+  body.enjeu .coin { display:flex; }
+  #btnPause { right:max(18px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); }
+  #btnSon { left:max(18px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top)); display:flex !important; }
+  #retour { left:max(18px,env(safe-area-inset-left)); bottom:max(12px,env(safe-area-inset-bottom)); width:auto; border-radius:23px; padding:0 14px; font-size:15px; font-weight:800; display:flex; z-index:21; }
+  body.enjeu #retour { display:none; }
+  /* écrans */
+  .ecran { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px; }
+  .ecran.on { display:flex; }
+  #fin { display:flex; }
+  .cache { display:none !important; }
+  #menu { justify-content:flex-start; padding-top:max(76px,calc(env(safe-area-inset-top) + 66px)); background:linear-gradient(180deg,rgba(5,22,38,.82) 0%,rgba(5,22,38,.55) 44%,rgba(5,22,38,0) 72%); pointer-events:none; overflow:auto; }
+  #menu > * { pointer-events:auto; }
+  .titre { font-family:Bangers,system-ui; font-size:clamp(38px,9.6vmin,84px); line-height:.95; letter-spacing:2px; color:#fff; margin:0; text-shadow:0 5px 0 #7a3a08, 0 0 24px rgba(0,0,0,.75); }
+  .titre em { color:var(--or); font-style:normal; display:block; }
+  .sous { font-weight:700; font-size:clamp(13px,2.6vmin,19px); color:#ffeab0; margin:6px 0 0; text-shadow:0 2px 4px rgba(0,0,0,.9); }
+  .modes { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:12px; }
+  .modes.col { flex-direction:column; align-items:center; }
+  .btn { font-family:Bangers,system-ui; letter-spacing:1px; font-size:clamp(20px,3.8vmin,30px); color:#fff; border:3px solid #fff; border-radius:16px; padding:8px 24px; min-height:48px; background:linear-gradient(#ff8a4a,#d8402a); box-shadow:0 5px 0 rgba(90,20,5,.8), 0 8px 18px rgba(0,0,0,.4); cursor:pointer; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .btn small { display:block; font-family:"Baloo 2",system-ui,sans-serif; font-weight:600; font-size:12px; letter-spacing:0; text-shadow:none; }
+  .btn.vert { background:linear-gradient(#8fe06a,#3fa83a); box-shadow:0 5px 0 rgba(20,70,15,.8), 0 8px 18px rgba(0,0,0,.4); }
+  .btn2 { background:rgba(10,32,50,.82); box-shadow:none; font-size:clamp(16px,2.8vmin,22px); padding:6px 16px; min-height:44px; }
+  .btn:disabled { opacity:.45; }
+  .btn:active { transform:translateY(2px); }
+  .plaque { margin-top:8px; max-width:min(92vw,520px); padding:7px 14px; border-radius:14px; background:rgba(6,24,40,.78); border:1px solid rgba(255,255,255,.28); font-size:clamp(13px,2.4vmin,17px); line-height:1.35; }
+  #fin, .panneau { background:rgba(4,16,28,.86); backdrop-filter:blur(3px); overflow:auto; }
+  .panneau { z-index:22; justify-content:flex-start; padding-top:max(76px,calc(env(safe-area-inset-top) + 66px)); }
+  .panneau h2 { font-family:Bangers,system-ui; font-size:clamp(28px,6vmin,46px); margin:0 0 6px; color:var(--or); letter-spacing:1px; }
+  .panneau h3 { font-family:Bangers,system-ui; letter-spacing:1px; color:var(--or); margin:10px 0 4px; font-size:20px; }
+  .panneau p { max-width:min(90vw,560px); font-size:clamp(14px,2.6vmin,18px); line-height:1.4; margin:4px 0; }
+  #fin { z-index:21; justify-content:flex-start; padding-top:max(76px,calc(env(safe-area-inset-top) + 66px)); }
+  .grosScore { font-family:Bangers,system-ui; font-size:clamp(44px,10vmin,86px); line-height:1; color:#fff; text-shadow:0 4px 0 #123; }
+  .etoiles { font-size:clamp(30px,6vmin,46px); letter-spacing:6px; color:var(--or); text-shadow:0 0 12px rgba(255,210,74,.7); }
+  .cartes { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:10px; max-width:96vw; }
+  .carte { width:clamp(140px,26vw,200px); padding:10px 8px; border-radius:16px; background:linear-gradient(#27496a,#12283e); border:2.5px solid var(--or); color:#fff; font-family:inherit; cursor:pointer; text-align:center; }
+  .carte b { display:block; font-size:clamp(16px,2.8vmin,20px); color:var(--or); margin-bottom:3px; }
+  .carte span { font-size:clamp(12px,2.2vmin,15px); line-height:1.3; }
+  .carte .ic { display:block; font-size:32px; }
+  #faits, #listeAlbum, #listeOutils { width:min(94vw,620px); text-align:left; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  #faits, #listeAlbum { max-height:58vh; overflow:auto; }
+  .fait { padding:8px 12px; margin:6px 0; border-radius:12px; background:rgba(255,255,255,.1); font-size:clamp(13px,2.3vmin,16px); line-height:1.35; }
+  .fait b { color:var(--or); display:block; }
+  .fait.verrou { opacity:.45; }
+  .chapT { font-family:Bangers,system-ui; color:#ffeab0; letter-spacing:1px; margin-top:10px; font-size:18px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; }
+  .piece { padding:8px 4px; border-radius:12px; background:rgba(255,255,255,.1); text-align:center; font-size:12px; line-height:1.2; cursor:pointer; }
+  .piece .ic { display:block; font-size:28px; }
+  .piece.verrou { opacity:.4; cursor:default; }
+  .outil { display:flex; align-items:center; gap:10px; text-align:left; padding:8px 10px; margin:6px 0; border-radius:14px; background:rgba(255,255,255,.1); font-size:14px; }
+  .outil .ic { font-size:30px; }
+  .outil div { flex:1; }
+  .outil small { opacity:.75; }
+  /* parchemin */
+  #parchTexte { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; max-width:min(94vw,640px); margin:8px 0; padding:12px; border-radius:14px; background:linear-gradient(#f2e2b2,#d9c28a); color:#3a2208; }
+  .mot { display:flex; gap:2px; }
+  .lettre { width:28px; padding:2px 0; border-radius:6px; border:1.5px solid #8a6a30; background:#fff7dc; color:#3a2208; font-family:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:center; line-height:1.1; }
+  .lettre i { font-style:normal; font-size:11px; opacity:.6; }
+  .lettre b { font-size:18px; min-height:22px; }
+  .lettre.sel { border-color:#d8402a; background:#ffe0c0; box-shadow:0 0 0 2px #d8402a; }
+  .lettre.ok b { color:#1a6a2a; }
+  #parchClav { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; max-width:min(94vw,520px); }
+  .touche { width:38px; height:40px; border-radius:9px; border:2px solid #fff; background:rgba(10,32,50,.82); color:#fff; font:700 18px "Baloo 2",system-ui; cursor:pointer; }
+  #lien { position:fixed; z-index:23; left:50%; transform:translateX(-50%); bottom:max(10px,env(safe-area-inset-bottom)); font-size:14px; font-weight:800; color:#fff; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:22px; background:rgba(8,28,44,.6); box-shadow:0 0 12px 2px rgba(255,210,74,.55); }
+  body.enjeu #lien { display:none; }
+  #charge { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:#173b57; font-family:Bangers,system-ui; font-size:30px; letter-spacing:1px; color:var(--or); transition:opacity .5s; text-align:center; padding:20px; }
+  #charge.vide { opacity:0; pointer-events:none; }
+  input[type=range] { width:min(70vw,320px); }
+  @media (max-height:520px) and (orientation:landscape) {
+    #menu { flex-direction:row; flex-wrap:wrap; align-content:flex-start; justify-content:center; gap:0 28px; padding-top:max(60px,calc(env(safe-area-inset-top) + 52px)); }
+    #menu .bloc { text-align:center; }
+    .titre { font-size:clamp(34px,10vh,56px); } .btn { padding:5px 18px; min-height:42px; font-size:20px; } .btn small { font-size:11px; }
+    .modes { margin-top:6px; gap:6px; } .plaque { margin-top:4px; padding:4px 10px; font-size:12px; }
+    #menu .btn small, #menu .plaque:not(#recordMenu) { display:none; } #menu .btn { min-height:42px; padding:4px 18px; } #menu .btn2 { min-height:40px; font-size:15px; padding:3px 12px; } #menu .modes.col { gap:6px; margin-top:0; }
+    .panneau, #fin { padding-top:56px; } #faits, #listeAlbum { max-height:46vh; }
+    #bandeau { top:calc(max(12px,env(safe-area-inset-top)) + 70px); } #carte { bottom:74px; }
+  }
+
+  @media (orientation:landscape) and (max-height:520px) {
+    #fin.ecran:not(.cache) { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); grid-template-rows:repeat(7,auto); align-content:center; align-items:center; column-gap:18px; padding:14px 22px 64px; }
+    #fin > #titreFin { grid-column:1; grid-row:1; font-size:clamp(24px,7vmin,34px)!important; } #fin > #scoreFin { grid-column:1; grid-row:2; font-size:34px; } #fin > #etoilesFin { grid-column:1; grid-row:3; } #fin > #detailFin { grid-column:1; grid-row:4; font-size:13px; }
+    #fin > #savoirFin { grid-column:2; grid-row:1 / 3; font-size:12px; padding:6px 10px; margin:0; } #fin > #quizFin { grid-column:2; grid-row:3 / 5; } #fin > .modes { grid-column:1 / 3; margin-top:4px!important; } #fin .btn { min-height:40px; padding:4px 16px; font-size:15px; }
+  }
+  .panneau { background:rgba(4,16,28,.97)!important; padding-bottom:84px!important; } #fin { padding-bottom:84px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="pluieCv"></canvas><div id="flash"></div><div id="eclair"></div>
+<div id="bandeau"></div>
+<div id="carte"><b id="carteT"></b><span id="carteX"></span></div>
+<div id="joyBase"></div><div id="joyBouton"></div><div id="jauge"></div>
+
+<div class="hud" id="hudG"><div id="coeurs"></div><div id="dbl"></div></div>
+<div class="hud" id="hudD"><span id="nivLbl">Niveau 1</span><span id="chapLbl"></span><span id="meteoLbl" style="font-size:12px;opacity:.9"></span><span id="twistLbl"></span></div>
+<div id="maree"><i id="mareeBar"></i></div><div id="mareeLbl">Marée</div>
+<div id="bas"><div id="objectif"></div><div id="thermo"><i id="thermoBar"></i><span id="thermoTxt">❄️ Froid</span></div></div>
+<button class="coin zone-interactive" id="btnPause" aria-label="Pause">❚❚</button>
+<button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son" aria-pressed="false">🔊</button>
+
+<div class="ecran on" id="menu">
+  <div class="bloc">
+    <h1 class="titre">Le trésor<em>de La Buse</em></h1>
+    <p class="sous">Retrouve le butin de la Vierge du Cap, à La Réunion</p>
+  </div>
+  <div class="bloc">
+    <div class="modes col" id="modesBtns">
+      <button class="btn zone-interactive" id="defiJour" style="background:linear-gradient(#ffd24a,#e0902a);color:#3a1a05">🌅 Défi du jour</button>
+      <button class="btn vert zone-interactive" id="jouerZen">Mi vé zoué trankil<small>Sans cœurs perdus</small></button>
+      <button class="btn zone-interactive" id="jouer">Mi rode problèm<small>Boulets, fantômes et pinces</small></button>
+    </div>
+    <div class="modes"><button class="btn btn2 zone-interactive" id="ouvrirCamp">⛺ Camp</button><button class="btn btn2 zone-interactive" id="ouvrirAlbum">💎 Album</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
+    <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirSon">⚙️ Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+    <div class="plaque">Glisse pour avancer, arrête-toi pour creuser. Suis le chaud !</div>
+    <div class="plaque" id="recordMenu" style="margin-top:6px"></div>
+    <div class="plaque" id="dblMenu" style="margin-top:6px">🪙 0</div>
+  </div>
+</div>
+
+<div class="ecran panneau" id="intro"><h2 id="introNiv">Niveau 1</h2><p id="introChap" style="color:#ffeab0;font-weight:800"></p><p id="introTxt"></p><p id="introTw" style="color:var(--or);font-weight:800"></p><p style="margin-top:8px"><b>Choisis une faveur pour ce niveau</b></p><div class="cartes" id="cartesFaveur"></div></div>
+
+<div class="ecran cache" id="fin">
+  <div class="titre" style="font-size:clamp(30px,6.5vmin,52px);color:var(--or)" id="titreFin">Trésor trouvé !</div>
+  <div class="grosScore" id="scoreFin">0</div>
+  <div class="etoiles" id="etoilesFin"></div>
+  <p id="detailFin" style="margin:4px 0"></p>
+  <p class="plaque" id="savoirFin"></p>
+  <div id="quizFin"></div>
+  <div class="modes"><button class="btn vert zone-interactive" id="suite">Niveau suivant</button><button class="btn zone-interactive" id="rejouer">Rejouer</button></div>
+  <div class="modes" style="margin-top:6px"><button class="btn btn2 zone-interactive" id="campFin">⛺ Camp</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button></div>
+</div>
+
+<div class="ecran panneau" id="panParch"><h2>📜 Le parchemin codé</h2><p id="parchAide"></p><div id="parchTexte"></div><div id="parchClav"></div><div class="modes"><button class="btn btn2 zone-interactive" id="parchIndice">💡 Indice</button><button class="btn btn2 zone-interactive" id="parchPlus">Plus tard</button></div></div>
+<div class="ecran panneau" id="pause"><h2>Pause</h2><p>La mer attend, le trésor aussi.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Terminer</button></div></div>
+<div class="ecran panneau" id="panCamp"><h2>⛺ Le camp</h2><p>Améliore ton matériel avec les doublons trouvés : <b id="campDbl"></b></p><div id="listeOutils"></div><p>Ton chercheur de trésor</p><div class="modes" id="choixEnfant"></div><div class="modes"><button class="btn zone-interactive" id="fermerCamp">Fermer</button></div></div>
+<div class="ecran panneau" id="panAlbum"><h2>💎 Album du butin</h2><p id="albumInfo"></p><div id="listeAlbum"></div><div class="modes"><button class="btn zone-interactive" id="fermerAlbum">Fermer</button></div></div>
+<div class="ecran panneau" id="panCarnet"><h2>📖 Carnet d'histoire</h2><p id="carnetInfo"></p><div id="faits"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarnet">Fermer</button></div></div>
+<div class="ecran panneau" id="panSon"><h2>Réglages</h2><p>Image nette<br><button class="btn btn2 zone-interactive" id="bImage" style="margin-top:6px">Auto</button></p><p>Sons et ambiance<br><input type="range" id="rVol" min="0" max="100"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
+<div class="ecran panneau" id="panCredits"><h2>Crédits</h2><p>Jeu et code : Kwélafé Production.<br>Moteur d'effets : KwFX (Kwélafé).<br>Moteur 3D : Three.js (licence MIT).<br>Police : Bangers (licence SIL OFL).<br>Personnages, plage, mer, crabes : dessinés par le code pour Kwélafé.<br>Faits historiques : sources publiques recoupées, citées dans credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
+
+<div id="charge">On cherche le trésor…</div>
+<button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux" >‹ Jeux</button>
+<a id="lien" class="zone-interactive" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+
+<script src="../commun/premium.js?v=1"></script>
+<script src="../commun/kwelafe-fx.js?v=46"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module" src="./jeu.js?v=1"></script>
+</body>
+</html>
