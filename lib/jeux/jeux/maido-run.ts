@@ -1064,7 +1064,7 @@ class Maido implements Jeu {
     ctx.fillStyle = "#fffaf0"; arrondi(ctx, px, py, w, h, 20); ctx.fill();
     ctx.fillStyle = couleur; arrondi(ctx, px, py, w, 56, 20); ctx.fill(); ctx.fillRect(px, py + 36, w, 20);
     ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = `38px ${POLICE}`; ctx.fillStyle = "#fff"; { const im = imageFiche(f);
-      if (im) { ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(px + 34, py + 28, 24, 0, 7); ctx.fill(); const k = Math.min(40 / im.naturalWidth, 40 / im.naturalHeight); ctx.drawImage(im, px + 34 - (im.naturalWidth * k) / 2, py + 28 - (im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      if (im) { ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(px + 34, py + 28, 24, 0, 7); ctx.fill(); const k = Math.min(40 / im.w, 40 / im.h); ctx.drawImage(im.src, px + 34 - (im.w * k) / 2, py + 28 - (im.h * k) / 2, im.w * k, im.h * k); }
       else ctx.fillText(f.emoji, px + 16, py + 30); }
     ctx.font = `800 ${Math.max(16, fs + 4)}px ${POLICE}`; ctx.fillText(f.nom, px + 70, py + 22);
     ctx.font = `700 ${Math.max(11, fs - 4)}px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillText(`${CAT_NOM[f.cat]}${f.cm ? ` · environ ${f.cm >= 100 ? (f.cm / 100).toString().replace(".", ",") + " m" : f.cm + " cm"}` : ""}`, px + 70, py + 43);
@@ -1279,7 +1279,7 @@ class Maido implements Jeu {
       const r = lw * 0.4 * s, cy = y - r * 1.5 + Math.sin(this.t * 4 + e.ph) * r * 0.1, col = CAT_COULEUR[e.fiche.cat];
       ctx.drawImage(S.lueur.cv, x - r * 2.3, cy - r * 2.3, r * 4.6, r * 4.6);
       ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(x, cy, r, 0, 7); ctx.fill(); ctx.lineWidth = Math.max(2, r * 0.18); ctx.strokeStyle = col; ctx.stroke();
-      ctx.font = `${Math.max(8, r * 1.15)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; { const im = imageFiche(e.fiche); if (im) { const k = Math.min((r * 1.7) / im.naturalWidth, (r * 1.7) / im.naturalHeight); ctx.drawImage(im, x - (im.naturalWidth * k) / 2, cy - (im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); } else ctx.fillText(e.fiche.emoji, x, cy + r * 0.05); }
+      ctx.font = `${Math.max(8, r * 1.15)}px ${POLICE}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; { const im = imageFiche(e.fiche); if (im) { const k = Math.min((r * 1.7) / im.w, (r * 1.7) / im.h); ctx.drawImage(im.src, x - (im.w * k) / 2, cy - (im.h * k) / 2, im.w * k, im.h * k); } else ctx.fillText(e.fiche.emoji, x, cy + r * 0.05); }
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + r * 0.78, cy - r * 0.78, r * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(6, r * 0.42)}px ${POLICE}`; ctx.fillText("?", x + r * 0.78, cy - r * 0.76);
     } else if (e.type === "portique") {
       this.portiqueDessin(ctx, e);
