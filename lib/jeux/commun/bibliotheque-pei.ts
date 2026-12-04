@@ -2,6 +2,8 @@
 // Les jeux la lisent pour faire ramasser des trouvailles qui ouvrent une fenêtre et disent ce que c'est.
 // Les tailles réelles (cm) servent à garder les animaux à la bonne échelle devant le coureur (1,70 m).
 
+import { dessinFiche } from "./dessins-fiches";
+
 export type CatFiche = "oiseau" | "animal" | "insecte" | "mer" | "fleur" | "plante" | "arbre" | "fruit" | "objet" | "lieu";
 export type Fiche = { id: string; nom: string; cat: CatFiche; emoji: string; texte: string; cm?: number };
 
@@ -282,12 +284,17 @@ export function ficheAuHasard(rnd: () => number, vues: ReadonlySet<string>, cats
 /** Vraies illustrations Kwélafé des fiches (fichiers du site) : à défaut, la fiche garde son emoji. */
 const ILLU: Record<string, string> = {"Le zoizo blan": "/jeux/gardiens/zoizoblan.webp", "Le zoizo vert": "/jeux/gardiens/zoizover.webp", "Le tuit-tuit": "/pictos/savoirs/tuit-tuit.webp", "Le papangue": "/pictos/savoirs/papangue.webp", "Le paille-en-queue": "/pictos/savoirs/paille-en-queue.webp", "Le pétrel de Barau": "/jeux/gardiens/barau.webp", "Le martin": "/jeux/gardiens/martin.webp", "Le cardinal": "/jeux/gardiens/cardinal.webp", "Le puffin tropical": "/jeux/gardiens/puffin.webp", "Le tec-tec": "/jeux/gardiens/tektek.webp", "Le tangue": "/jeux/gardiens/tang.webp", "Le gecko vert de Manapany": "/jeux/gardiens/manapany.webp", "Le petit molosse": "/jeux/gardiens/molosse.webp", "Le cerf de Java": "/jeux/gardiens/cerf.webp", "Le cabot": "/jeux/gardiens/cabot.webp", "La chevrette": "/jeux/gardiens/chevrette.webp", "La poule d'eau": "/jeux/gardiens/pouledeau.webp", "La tortue verte": "/pictos/savoirs/tortue-verte.webp", "Le dauphin": "/jeux/gardiens/dauphin.webp", "La baleine à bosse": "/jeux/gardiens/baleine.webp", "Le requin": "/jeux/gardiens/requin.webp", "Le poisson-perroquet": "/jeux/gardiens/perroquet.webp", "L'oursin": "/jeux/gardiens/oursin.webp", "La murène": "/jeux/gardiens/murene.webp", "Le bichique": "/jeux/gardiens/bishik.webp", "L'anguille": "/jeux/gardiens/zanguille.webp", "Le papillon": "/jeux/gardiens/papiyon.webp", "Le papillon La Pâture": "/jeux/gardiens/papiyon.webp", "La pieuvre": "/jeux/gardiens/zourite.webp", "La vanille": "/jeux/fruits/vanille.webp", "La vanille Bourbon": "/jeux/fruits/vanille.webp", "Le chouchou": "/jeux/fruits/chouchou.webp", "La canne à sucre": "/jeux/fruits/canne.webp", "Le piment": "/jeux/fruits/piment.webp", "Le combava": "/jeux/fruits/combava.webp", "Le letchi": "/jeux/fruits/letchi.webp", "Le letchi rouge": "/jeux/fruits/letchi.webp", "Le goyavier": "/jeux/fruits/goyavier.webp", "La mangue": "/jeux/fruits/mangue.webp", "L'ananas Victoria": "/jeux/fruits/ananas.webp", "La banane": "/jeux/fruits/banane.webp", "La papaye": "/jeux/fruits/papaye.webp", "La bringelle": "/jeux/fruits/bringelle.webp", "La noix de coco": "/jeux/fruits/coco.webp", "La mandarine": "/jeux/fruits/mandarine.webp", "Le jamalac": "/jeux/fruits/jamalac.webp", "La goyave": "/jeux/fruits/goyave.webp", "La marmite": "/jeux/lontan/obj-marmit.webp", "Le bertel": "/jeux/lontan/obj-bertel.webp", "La lampe tempête": "/jeux/lontan/obj-lanp.webp"};
 const IMGS = new Map<string, HTMLImageElement | null>();
-/** Image de la fiche, chargée à la demande : null tant qu'elle n'est pas prête ou s'il n'y en a pas. */
-export function imageFiche(fi: Fiche): HTMLImageElement | null {
-  const u = ILLU[fi.nom]; if (!u || typeof Image === "undefined") return null;
-  let im = IMGS.get(fi.id);
-  if (im === undefined) { im = new Image(); im.src = u; IMGS.set(fi.id, im); }
-  return im && im.complete && im.naturalWidth > 0 ? im : null;
+/** Illustration de la fiche : la vraie image Kwélafé si elle existe, sinon le dessin en code (null tant que l'image charge, ou si rien ne convient). */
+export function imageFiche(fi: Fiche): { src: CanvasImageSource; w: number; h: number } | null {
+  const u = ILLU[fi.nom];
+  if (u) {
+    if (typeof Image === "undefined") return null;
+    let im = IMGS.get(fi.id);
+    if (im === undefined) { im = new Image(); im.src = u; IMGS.set(fi.id, im); }
+    return im && im.complete && im.naturalWidth > 0 ? { src: im, w: im.naturalWidth, h: im.naturalHeight } : null;
+  }
+  const d = dessinFiche(fi.nom, fi.cat);
+  return d ? { src: d, w: d.width, h: d.height } : null;
 }
 
 const CLE = "kw-bibliotheque-pei";
