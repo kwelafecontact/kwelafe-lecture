@@ -248,6 +248,14 @@ export const BIBLIOTHEQUE: Fiche[] = [
   f("lieu", "⛪", "Notre-Dame-des-Laves", "L'église Notre-Dame-des-Laves, à Sainte-Rose, est restée intacte quand la lave de 1977 l'a contournée.", undefined),
   f("lieu", "🏖️", "Le sable noir d'Étang-Salé", "La plage d'Étang-Salé est faite de sable noir, formé de roche volcanique broyée par la mer.", undefined),
   f("lieu", "🌲", "La forêt de Bélouve", "La forêt de Bélouve est une forêt humide de bois de couleurs, près de Salazie. On y voit des tamarins des Hauts.", undefined),
+  f("objet", "🏠", "La varangue", "La varangue est la terrasse couverte de la kaz créole. Son toit est soutenu par des poteaux et elle protège du soleil et de la pluie.", undefined),
+  f("objet", "🏠", "Le lambrequin", "Le lambrequin est une frise découpée, en bois ou en tôle, qui borde le toit et la varangue de la kaz créole.", undefined),
+  f("objet", "🏠", "La case pavillon", "La case pavillon est une grande case créole à toit à quatre pentes assez élevé. C'était une maison de gens aisés.", undefined),
+  f("objet", "🏠", "Le guétali", "Le guétali est un petit kiosque ouvert d'où l'on pouvait regarder dehors sans être vu, dans l'ancienne société créole.", undefined),
+  f("lieu", "🕌", "La mosquée Noor-e-Islam", "La mosquée Noor-e-Islam, à Saint-Denis, a été inaugurée en 1905. C'est la plus ancienne mosquée de France.", undefined),
+  f("lieu", "⛪", "Notre-Dame-de-la-Délivrance", "Cette église de Saint-Denis a été bâtie entre 1893 et 1897. Sa façade est colorée, de style gothique toscan.", undefined),
+  f("lieu", "🛕", "Le temple tamoul", "Le temple tamoul se reconnaît à son gopuram, une haute porte couverte de statues colorées. À Saint-Denis, le temple Kalikambal a été restauré par des artisans venus d'Inde.", undefined),
+  f("lieu", "🏯", "La pagode chinoise", "Les pagodes de Saint-Denis et de Saint-Pierre accueillent la communauté chinoise. On y honore notamment Guan Di.", undefined),
 ];
 
 export const N_BIBLIOTHEQUE = BIBLIOTHEQUE.length;
