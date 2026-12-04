@@ -86,3 +86,6 @@ export function fx(nom: string, cible?: Element | null, extra: Record<string, un
   if (!lireReglages().animations) return;
   try { directeur.evenement(nom, cible ? { element: cible, ...extra } : extra); } catch {}
 }
+
+// Bibliothèque péi (150+ fiches) rangée avec KwFX
+export * from "./jeux/commun/bibliotheque-pei";
