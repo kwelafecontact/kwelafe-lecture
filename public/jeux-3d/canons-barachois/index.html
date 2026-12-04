@@ -26,6 +26,12 @@
   body.placement .poig { display:block; }
   #btnPos { position:fixed; z-index:14; left:50%; transform:translateX(-50%); }
   #flashEcran { position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; background:radial-gradient(ellipse at 50% 70%, rgba(255,235,190,.95), rgba(255,160,70,.55) 55%, rgba(255,120,40,0) 100%); }
+  #meteoCv { position:fixed; inset:0; width:100%; height:100%; z-index:9; pointer-events:none; }
+  #brume { position:fixed; left:0; right:0; top:0; z-index:9; pointer-events:none; opacity:0; background:linear-gradient(180deg, rgba(214,224,230,.95) 0%, rgba(200,214,222,.85) 55%, rgba(200,214,222,0) 100%); }
+  #ombreM { position:fixed; inset:0; z-index:9; pointer-events:none; opacity:0; background:radial-gradient(ellipse at 50% 30%, rgba(8,18,34,.15), rgba(6,12,26,.8)); }
+  #alerteBord { position:fixed; inset:0; z-index:9; pointer-events:none; opacity:0; box-shadow:inset 0 0 90px 28px rgba(255,36,20,.85); }
+  #etapes #meteoInfo { margin-top:4px; background:rgba(12,40,70,.7); }
+  #etapes #meteoInfo:empty { display:none; }
   #bandeau { position:fixed; z-index:14; left:50%; top:max(112px,calc(env(safe-area-inset-top) + 100px)); transform:translateX(-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(22px,4.4vmin,40px); letter-spacing:1px; color:var(--or); text-shadow:0 3px 0 #5a2a05, 0 0 18px rgba(0,0,0,.65); transition:opacity .3s, transform .3s; max-width:90vw; }
   #bandeau.on { opacity:1; transform:translateX(-50%) scale(1); }
   #carteHisto { position:fixed; z-index:15; left:50%; top:max(170px,calc(env(safe-area-inset-top) + 156px)); transform:translateX(-50%) translateY(-10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:12px 16px; border-radius:16px; background:rgba(8,28,44,.86); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
@@ -108,9 +114,10 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<canvas id="meteoCv"></canvas><div id="brume"></div><div id="ombreM"></div><div id="alerteBord"></div>
 <div id="flashEcran"></div>
 <div id="bandeau"></div>
-<div id="etapes"><span id="e1">1 Placer</span><span id="e2">2 Viser</span><span id="e3">3 Mèche</span><span id="e4">4 Feu !</span></div>
+<div id="etapes"><span id="e1">1 Placer</span><span id="e2">2 Viser</span><span id="e3">3 Mèche</span><span id="e4">4 Feu !</span><span id="meteoInfo"></span></div>
 <div id="poignees"></div>
 <button class="btn vert zone-interactive cache" id="btnPos">En position !</button>
 <div id="carteHisto"><b id="chT"></b><span id="chX"></span></div>
@@ -131,7 +138,7 @@
     <button class="btn zone-interactive" id="jouer">Mi rode problèm<small>Les navires ripostent</small></button>
   </div>
   <div class="modes"><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet d'histoire</button><button class="btn btn2 zone-interactive" id="ouvrirSon">⚙️ Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
-  <div class="plaque" id="consigne">Place tes canons, vise la mer, allume la mèche ! Vise un peu devant le navire.</div>
+  <div class="plaque" id="consigne">Vise, allume la mèche, et fais exploser les boulets ennemis !</div>
   <div class="plaque" id="recordMenu" style="margin-top:6px"></div>
 </div>
 
@@ -316,7 +323,7 @@ const eclaboussureBateau = (x, y, taille) => { for (let i = 0; i < 12; i++) part
 
 // ================================================================ son
 let actx = null, master = null, volume = save.son / 100, coupe = false; const tampons = {};
-const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canon: './sons/canon.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3' };
+const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canon: './sons/canon.mp3', pluie: './sons/pluie.mp3', ventfort: './sons/ventfort.mp3', tonnerre2: './sons/tonnerre2.mp3', interception: './sons/interception.mp3', alerte: './sons/alerte.mp3', pschitt: './sons/pschitt.mp3', arrivee: './sons/arrivee.mp3', mus1: './sons/marche1.mp3', mus2: './sons/marche2.mp3', mus3: './sons/marche3.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3' };
 function audio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -324,6 +331,15 @@ function audio() {
   for (const [k, u] of Object.entries(URL_SONS)) fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { tampons[k] = d; if (k === 'lagon') ambiance(); }).catch(() => {});
 }
 function sfx(nom, vol = 1, rate = 1, dur = 0) { if (!actx || coupe || !tampons[nom]) return null; const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime; s.buffer = tampons[nom]; s.playbackRate.value = rate; g.gain.value = vol; if (dur) { g.gain.setValueAtTime(vol, t + Math.max(0, dur - 0.2)); g.gain.linearRampToValueAtTime(0, t + dur); } s.connect(g); g.connect(master); s.start(); if (dur) s.stop(t + dur); return s; }
+const boucles = {};
+function boucler(nom, cle) { if (boucles[nom]) return boucles[nom]; if (!actx || !tampons[cle]) return null; const so = actx.createBufferSource(), g = actx.createGain(); so.buffer = tampons[cle]; so.loop = true; g.gain.value = 0; so.connect(g); g.connect(master); so.start(); return (boucles[nom] = { so, g }); }
+function regler(nom, cle, v, rate) { const b = boucler(nom, cle); if (!b) return; b.g.gain.setTargetAtTime(v, actx.currentTime, 0.5); if (rate) b.so.playbackRate.setTargetAtTime(rate, actx.currentTime, 0.5); }
+function majSon() {
+  if (!actx || coupe) return; const jeu = etat === 'jeu' || etat === 'placement' || etat === 'renforts', tN = etat === 'jeu' ? clamp(levelT / (file.dur || 20), 0, 1) : 0;
+  const p = clamp((niveau - 1) / 14 + 0.35 * tN + (remp < 35 && jeu ? 0.2 : 0), 0, 1) * 2, rate = 1 + Math.min(0.3, niveau * 0.008) + 0.06 * tN, vol = etat === 'pause' ? 0.12 : jeu ? 0.6 : 0.3;
+  regler('m1', 'mus1', vol * (jeu ? clamp(1 - p, 0, 1) : 1), rate); regler('m2', 'mus2', vol * (jeu ? clamp(1 - Math.abs(p - 1), 0, 1) : 0), rate); regler('m3', 'mus3', vol * (jeu ? clamp(p - 1, 0, 1) : 0), rate);
+  regler('pluie', 'pluie', clamp(meteo.pluie * 0.7, 0, 0.7)); regler('vent', 'ventfort', clamp(Math.abs(meteo.vent) * 0.6 + meteo.orage * 0.25, 0, 0.7));
+}
 let ambS = null;
 function ambiance() { if (!actx || !tampons.lagon || ambS) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = tampons.lagon; s.loop = true; g.gain.value = 0.32; s.connect(g); g.connect(master); s.start(); ambS = s; }
 function bruit(duree) { const n = Math.floor(actx.sampleRate * duree), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = actx.createBufferSource(); s.buffer = b; return s; }
@@ -481,19 +497,19 @@ const popup = (txt, x, y, coul = '#ffe9a0', ms = 1100) => { const e = document.c
 
 // ---------------------------------------------------------------- niveaux : une vague de navires
 function planNiveau(L) {
-  const ch = chapitreDe(L), n = Math.min(34, 3 + Math.floor(L * 0.32)), boss = L % 5 === 0, dur = clamp(16 + L * 0.28, 16, 42), facile = modeFacile();
+  const ch = chapitreDe(L), n = Math.min(44, 5 + Math.floor(L * 0.42)), boss = L % 5 === 0, dur = clamp(12 + L * 0.2, 12, 28), facile = modeFacile();
   const pool = ch === 0 ? [['sloop', 6], ['brig', L > 3 ? 3 + L * 0.1 : 0]] : ch === 1 ? [['schoon', 4], ['otter', 4], ['frigate', L > 38 ? 2 + (L - 38) * 0.08 : 0], ['transp', L > 34 ? 2 : 0]] : [['otter', 2], ['frigate', 5], ['transp', 4], ['schoon', 2]];
   const tot = pool.reduce((s, p) => s + p[1], 0), liste = [];
   const choisir = () => { let r = Math.random() * tot; for (const p of pool) { r -= p[1]; if (r <= 0) return p[0]; } return pool[0][0]; };
-  for (let i = 0; i < n; i++) liste.push({ t: rnd(0, dur) * (i / n * 0.6 + 0.4) + i * 0.2, type: choisir() });
+  for (let i = 0; i < n; i++) liste.push({ t: 0.6 + dur * Math.pow(i / n, 1.35) + rnd(0, 0.5), type: choisir() });
   if (boss) liste.push({ t: dur * 0.5, type: ch === 0 ? 'vict' : ch === 1 ? 'rais' : 'boad', boss: true });
   if (L >= 6 && Math.random() < 0.75) { const nm = Math.min(3, 1 + Math.floor(L / 25)); for (let i = 0; i < nm; i++) liste.push({ t: rnd(2, dur), type: 'marchand' }); }
   liste.sort((a, b) => a.t - b.t);
-  const vit = (1 + Math.min(0.9, L * 0.008)) * (facile ? 0.8 : 1);
-  return { liste, vit, ch };
+  const vit = (1.12 + Math.min(1.2, L * 0.014)) * (facile ? 0.85 : 1.05);
+  return { liste, vit, ch, dur };
 }
 function lancerNiveau(L) {
-  niveau = L; const p = planNiveau(L); file = p.liste; file.vit = p.vit; levelT = 0; niveauFini = false; resteSpawn = file.filter(e => e.type !== 'marchand').length; nPrecieuxNiv = 0;
+  niveau = L; const p = planNiveau(L); file = p.liste; file.vit = p.vit; file.dur = p.dur; planMeteo(L); serieI = 0; levelT = 0; niveauFini = false; resteSpawn = file.filter(e => e.type !== 'marchand').length; nPrecieuxNiv = 0;
   $('niv').textContent = 'Niveau ' + L; bossActif = null; $('boss').classList.remove('on');
   const ch = CHAPITRES[p.ch];
   if (L === ch.de || L === 1) { bandeau(`Chapitre ${p.ch + 1} : ${ch.nom}, ${ch.an}`, 3.4); }
@@ -511,7 +527,7 @@ function faireApparaitre(ev) {
   sp.id = ev.type; const m = batirNavire(sp); scene.add(m.grp); scene.add(m.ombre);
   const nom = sp.ami ? sp.nom : sp.nom === 'Frégate' ? pick(NOMS_UK) : sp.nom;
   const hp = sp.hp + (sp.boss ? Math.floor(niveau / 6) : 0);
-  const s = { sp, type: ev.type, nom, X: Xs, Z: Z0, vx: (Xt - Xs) / tAll, vz: -v, hp, hpMax: hp, m, etat: 'nav', t: Math.random() * 10, sinkT: 0, lenPx: 0, sx: 0, sy: 0, ralentiT: 0, brule: 0, flash: 0, tirT: (sp.tir && !fac && !demo) ? rnd(0.5, 1) * sp.tir + 1.5 : 1e9, ami: !!sp.ami, boss: !!sp.boss, demo, bosse: Math.random() * 6 };
+  const s = { sp, type: ev.type, nom, X: Xs, Z: Z0, vx: (Xt - Xs) / tAll, vz: -v, hp, hpMax: hp, m, etat: 'nav', t: Math.random() * 10, sinkT: 0, lenPx: 0, sx: 0, sy: 0, ralentiT: 0, brule: 0, flash: 0, tirT: (!demo && !sp.ami) ? rnd(0.4, 0.9) * (sp.tir || 6) * (fac ? 1.7 : 1) + 0.8 : 1e9, ami: !!sp.ami, boss: !!sp.boss, demo, bosse: Math.random() * 6 };
   navires.push(s); if (sp.boss && !demo) { bossActif = s; $('bossNom').textContent = sp.nom; $('boss').classList.add('on'); majBoss(); }
   return s;
 }
@@ -520,20 +536,49 @@ function majBoss() { if (!bossActif) return; $('bossBar').style.width = Math.max
 // ---------------------------------------------------------------- tir
 function visee(x, y) { return { x: clamp(x, 0, W), y: clamp(y, geo.hy + 4, geo.mur - 10) }; }
 function tempsVol(x0, y0, x1, y1) { return clamp(0.62 + Math.hypot(x1 - x0, y1 - y0) / H * 0.75, 0.62, 1.3); }
+const rush = () => etat === 'jeu' ? 1 + 0.4 * clamp(levelT / (file.dur || 20), 0, 1) : 1;
 function predire(s, extra = 0) { // où sera le navire quand le boulet arrive ?
   const p0 = ecran(s.X, s.Z); let T = 0.9;
-  for (let i = 0; i < 3; i++) { const Z = Math.max(0.9, s.Z + s.vz * T * (s.ralentiT > 0 ? 0.45 : 1)), X = s.X + s.vx * T * (s.ralentiT > 0 ? 0.45 : 1), p = ecran(X, Z), c = canons.length ? muzzle(canons[0]) : { x: W / 2, y: geo.mur }; T = tempsVol(c.x, c.y, p.x, p.y) + extra; }
-  const f = s.ralentiT > 0 ? 0.45 : 1, Z = Math.max(0.9, s.Z + s.vz * T * f), X = s.X + s.vx * T * f; return ecran(X, Z);
+  for (let i = 0; i < 3; i++) { const Z = Math.max(0.9, s.Z + s.vz * T * (s.ralentiT > 0 ? 0.45 : 1) * rush()), X = s.X + s.vx * T * (s.ralentiT > 0 ? 0.45 : 1) * rush(), p = ecran(X, Z), c = canons.length ? muzzle(canons[0]) : { x: W / 2, y: geo.mur }; T = tempsVol(c.x, c.y, p.x, p.y) + extra; }
+  const f = (s.ralentiT > 0 ? 0.45 : 1) * rush(), Z = Math.max(0.9, s.Z + s.vz * T * f), X = s.X + s.vx * T * f; return ecran(X, Z);
 }
 const tmpV = new THREE.Vector3();
 function muzzle(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.5, 0); u.spr.localToWorld(tmpV); return toScreen(tmpV); } tmpV.set(0, 0, -u.bw * 0.9); u.pivot.localToWorld(tmpV); const p = toScreen(tmpV); return p; }
 function choisirCanon(x) { let best = null, bd = 1e9; for (const c of canons) { if (!c.userData.prete || c.userData.verrou || c.userData.mT != null) continue; const d = Math.abs(c.userData.cx - x); if (d < bd) { bd = d; best = c; } } return best; }
 let cible = null, vise = false;
 const FUSE = 0.8; let feuT = 0;
+const meteo = { vent: 0, pluie: 0, brume: 0, orage: 0, houle: 0, eclT: 5 }; let meteoBase = { vent: 0, pluie: 0, brume: 0, orage: 0, houle: 0 }, meteoNom = '';
+const fuseDur = () => FUSE * (1 + meteo.pluie * 0.7), fizzleP = () => modeFacile() ? 0 : clamp(meteo.pluie * 0.3 + meteo.orage * 0.1, 0, 0.4), ventDrift = () => meteo.vent * W * 0.1 * (modeFacile() ? 0.4 : 1);
+function planMeteo(L) {
+  const k = clamp(0.35 + L * 0.03, 0.35, 1), sg = Math.random() < 0.5 ? -1 : 1; let m = { vent: 0, pluie: 0, brume: 0, orage: 0, houle: 0 }, nom = 'Mer calme';
+  if (L === 1) { } else if (L === 2) { m.vent = sg * 0.35; nom = 'Brise ' + (sg > 0 ? "d'ouest" : "d'est"); }
+  else if (L % 5 === 0) { m = { vent: sg * 0.75, pluie: 0.8, brume: 0.15, orage: 0.95, houle: 0.7 }; nom = 'Tempête'; }
+  else { const t = pick(['vent', 'pluie', 'brume', 'orage', 'vent', 'pluie']); if (t === 'vent') { m.vent = sg * (0.5 + 0.5 * k); m.houle = 0.25; nom = 'Grand vent'; } else if (t === 'pluie') { m.pluie = 0.5 + 0.4 * k; m.vent = sg * 0.3 * k; nom = 'Pluie battante'; } else if (t === 'brume') { m.brume = 0.55 + 0.35 * k; m.vent = sg * 0.2; nom = 'Brume épaisse'; } else { m = { vent: sg * 0.6 * k, pluie: 0.6, brume: 0, orage: 0.6 + 0.35 * k, houle: 0.5 }; nom = 'Orage'; } }
+  const f = modeFacile() ? 0.65 : 1; for (const q in m) m[q] *= f; meteoBase = m; meteoNom = nom;
+  if (L > 1) setTimeout(() => etat === 'jeu' && bandeau('Météo : ' + nom, 2), 2300);
+}
+function fleche(v) { const n = Math.abs(v) > 0.66 ? 3 : Math.abs(v) > 0.33 ? 2 : Math.abs(v) > 0.08 ? 1 : 0; return n ? (v > 0 ? '→'.repeat(n) : '←'.repeat(n)) : ''; }
+const mcv = $('meteoCv'), mctx = mcv.getContext('2d'), gouttes = []; for (let i = 0; i < 520; i++) gouttes.push({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.6, l: 0.6 + Math.random() * 0.8 });
+function majMeteo(dt) {
+  const actif = etat === 'jeu' || etat === 'placement' || etat === 'renforts' || etat === 'pause'; const g = etat === 'jeu' ? 1 + 0.4 * clamp(levelT / (file.dur || 20), 0, 1) : 1;
+  if (etat !== 'pause') for (const q of ['vent', 'pluie', 'brume', 'orage', 'houle']) { const cible = actif ? clamp(meteoBase[q] * g, q === 'vent' ? -1 : 0, 1) : 0; meteo[q] += (cible - meteo[q]) * Math.min(1, dt * 0.5); }
+  if (mcv.width !== W || mcv.height !== H) { mcv.width = W; mcv.height = H; }
+  mctx.clearRect(0, 0, W, H); const n = Math.floor(meteo.pluie * (PETIT ? 260 : 520));
+  if (n > 0) { mctx.strokeStyle = 'rgba(205,228,255,0.5)'; mctx.lineWidth = 1.4; mctx.beginPath(); const dx = 0.35 + meteo.vent * 0.5; for (let i = 0; i < n; i++) { const d = gouttes[i]; if (etat !== 'pause') { d.y += d.v * dt * 1.7; d.x += dx * d.v * dt * 0.5; if (d.y > 1) { d.y = -0.05; d.x = Math.random(); } if (d.x > 1.1) d.x -= 1.2; if (d.x < -0.1) d.x += 1.2; } const x = d.x * W, y = d.y * H, l = 16 * d.l * (H / 700 + 0.4); mctx.moveTo(x, y); mctx.lineTo(x - dx * l * 0.6, y - l); } mctx.stroke(); }
+  const br = $('brume'); br.style.height = (geo.mur * 0.95) + 'px'; br.style.opacity = meteo.brume * 0.85; $('ombreM').style.opacity = clamp(meteo.orage * 0.55 + meteo.pluie * 0.3, 0, 0.8);
+  const info = $('meteoInfo'), tx = actif && etat !== 'renforts' ? [Math.abs(meteo.vent) > 0.08 ? '💨 ' + fleche(meteo.vent) : '', meteo.pluie > 0.15 ? '🌧' : '', meteo.brume > 0.2 ? '🌫' : '', meteo.orage > 0.3 ? '⚡' : ''].filter(Boolean).join(' ') : ''; if (info.textContent !== tx) info.textContent = tx;
+  if (etat === 'jeu' && meteo.orage > 0.25) { meteo.eclT -= dt; if (meteo.eclT <= 0) { meteo.eclT = rnd(3.5, 8) / (0.5 + meteo.orage); foudre(); } }
+}
+function foudre() {
+  flashEcran(0.75); sfx('tonnerre2', 0.8, rnd(0.9, 1.1), 4.5); secousse = Math.max(secousse, 1.2); vibrer(30);
+  setTimeout(() => flashEcran(0.45), 140);
+  if (canons.length && meteo.orage > 0.45 && Math.random() < 0.45) { const c = pick(canons), u = c.userData, cb = culasse(c); if (u.verrou && u.mT == null) { annulerVerrou(c); popup('Foudre ! Visée perdue', cb.x, cb.y - 70, '#bfe6ff', 1500); eclat(cb.x, cb.y, 10, [0.7, 0.8, 1], 1); } }
+}
+
 function verrouiller(tx, ty) {
   if (etat !== 'jeu') return;
   let p = visee(tx, ty);
-  if (modeFacile() || lunetteActive) { let best = null, bd = 64; for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo) continue; const pr = predire(s, FUSE + 0.4); const d = Math.hypot(pr.x - p.x, (pr.y - p.y) * 1.6); if (d < bd) { bd = d; best = pr; } } if (best && modeFacile()) p = visee(best.x, best.y); }
+  if (modeFacile() || lunetteActive) { let best = null, bd = 64; for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo) continue; const pr = predire(s, fuseDur() + 0.4); const d = Math.hypot(pr.x - p.x, (pr.y - p.y) * 1.6); if (d < bd) { bd = d; best = pr; } } if (best && modeFacile()) p = visee(best.x, best.y); }
   const c = choisirCanon(p.x); if (!c) { sfx('erreur', 0.25, 1.3); return; }
   const u = c.userData; let type = 'boulet';
   if (munArme && ((munArme === 'rame' && munRame > 0) || (munArme === 'rouge' && munRouge > 0))) { type = munArme; if (type === 'rame') munRame--; else munRouge--; if ((type === 'rame' && munRame <= 0) || (type === 'rouge' && munRouge <= 0)) munArme = null; majMun(); }
@@ -543,18 +588,18 @@ function annulerVerrou(c) { const u = c.userData, v = u.verrou; if (!v || u.mT !
 function allumer() {
   if (etat !== 'jeu') return; let n = 0;
   canons.forEach(c => { const u = c.userData; if (u.verrou && u.mT == null) {
-    if (modeFacile()) { let best = null, bd = 110; for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo) continue; const pr = predire(s, FUSE + n * 0.16); const d = Math.hypot(pr.x - u.verrou.x, (pr.y - u.verrou.y) * 1.4); if (d < bd) { bd = d; best = pr; } } if (best) { const q = visee(best.x, best.y); u.verrou.x = q.x; u.verrou.y = q.y; } }
+    if (modeFacile()) { let best = null, bd = 110; for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo) continue; const pr = predire(s, fuseDur() + n * 0.16); const d = Math.hypot(pr.x - u.verrou.x, (pr.y - u.verrou.y) * 1.4); if (d < bd) { bd = d; best = pr; } } if (best) { const q = visee(best.x, best.y); u.verrou.x = q.x; u.verrou.y = q.y; } }
     u.mT = -n * 0.16; u.mSon = false; n++; } });
   if (n) sfx('clic', 0.6, 0.8);
 }
 function culasse(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.1, 0); u.spr.localToWorld(tmpV); } else { tmpV.set(0, u.bw * 0.1, u.bw * 0.02); u.pivot.localToWorld(tmpV); } return toScreen(tmpV); }
 function tirerCanon(c) {
   const u = c.userData, v = u.verrou; u.verrou = null; if (!v) return;
-  const m = muzzle(c), T = tempsVol(m.x, m.y, v.x, v.y), type = v.type;
+  const m = muzzle(c), type = v.type, tx = clamp(v.x + ventDrift() + (modeFacile() ? 0 : rnd(-1, 1) * meteo.houle * W * 0.03), 0, W), ty = clamp(v.y + (modeFacile() ? 0 : rnd(-1, 1) * meteo.houle * H * 0.025), geo.hy + 4, geo.mur - 6), T = tempsVol(m.x, m.y, tx, ty);
   u.prete = false; u.rech = 0; u.recul = 1; tirs++; feuT = 0.8;
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ color: type === 'rouge' ? '#ff6a1a' : '#2b2c31', roughness: 0.35, metalness: 0.8, emissive: type === 'rouge' ? '#ff3a00' : '#000', emissiveIntensity: type === 'rouge' ? 1.6 : 0 })); mesh.renderOrder = 6; scene.add(mesh);
-  const sol = solDe(v.x, v.y), s1 = 6 + 18 * clamp((v.y - geo.hy) / geo.k, 0, 1);
-  boulets.push({ x0: m.x, y0: m.y, x1: v.x, y1: v.y, t: 0, T, type, mesh, s0: Math.min(34, H * 0.04), s1, arc: H * 0.1 + Math.abs(m.y - v.y) * 0.35, X: sol.X, Z: sol.Z });
+  const sol = solDe(tx, ty), s1 = 6 + 18 * clamp((ty - geo.hy) / geo.k, 0, 1);
+  boulets.push({ x0: m.x, y0: m.y, x1: tx, y1: ty, t: 0, T, type, mesh, s0: Math.min(34, H * 0.04), s1, arc: H * 0.1 + Math.abs(m.y - v.y) * 0.35, X: sol.X, Z: sol.Z });
   explosion(m.x, m.y, 1.5, true); fumee(m.x, geo.mur - 4, 8, 0.6, 1.6); eclat(m.x, geo.mur - 6, 8, [0.8, 0.72, 0.55], 0.8);
   secousse = Math.max(secousse, 1.1); sonCanon(1); sfx('sifflement', 0.5, rnd(0.95, 1.05), Math.min(1.4, T + 0.2)); vibrer(30);
   setTimeout(() => etat !== 'menu' && sfx('chargement', 0.45, 1, Math.min(2.4, cadence() * 0.9)), 650);
@@ -617,11 +662,54 @@ function debarquer(s) { // le navire accoste : les remparts perdent des forces
   bandeau(s.boss ? `${s.nom} accoste !` : 'Un navire a accosté !', 1.6); sfx('erreur', 0.8, 0.8); secousse = Math.max(secousse, 1.3); vibrer(60); popup('−' + perte + ' remparts', c.x, geo.mur - 30, '#ff9a8a', 1400);
   fumee(c.x, geo.mur - 10, 10, 0.5, 2); if (s === bossActif) { bossActif = null; $('boss').classList.remove('on'); }
 }
-function tirEnnemi(s) {
-  const c = ecran(s.X, s.Z), cb = canons[Math.floor(Math.random() * canons.length)], dest = { x: cb ? cb.userData.cx + rnd(-30, 30) : W / 2, y: geo.mur - H * 0.03 };
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshStandardMaterial({ color: '#1a1a1e', roughness: 0.4, metalness: 0.7 })); scene.add(mesh); mesh.renderOrder = 6;
-  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T: 1.5, mesh, s0: Math.max(5, s.lenPx * 0.05), s1: Math.min(30, H * 0.034), arc: H * 0.12, deg: s.boss ? 5 : 2 });
-  flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.35 - 0.2 * loin); sfx('tonnerre', 0.25, 1.4);
+let serieI = 0, indiceDit = false;
+const geoCible = new THREE.RingGeometry(0.7, 1, 28);
+function lancerBoulet(s) {
+  if (s.etat !== 'nav' || etat !== 'jeu') return;
+  const c = ecran(s.X, s.Z), cb = canons.length ? canons[Math.floor(Math.random() * canons.length)] : null, dest = { x: cb ? cb.userData.cx + rnd(-40, 40) : W / 2, y: geo.mur - H * 0.03 };
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ color: '#2a1a18', roughness: 0.4, metalness: 0.7, emissive: '#ff2a00', emissiveIntensity: 0.9 })); scene.add(mesh); mesh.renderOrder = 6;
+  const cible = new THREE.Mesh(geoCible, new THREE.MeshBasicMaterial({ color: 0xff3a24, transparent: true, opacity: 0.8, depthTest: false })); cible.renderOrder = 8; cible.position.copy(toW(dest.x, dest.y, 1.0)); scene.add(cible);
+  const T = clamp(2.6 - niveau * 0.02 - 0.35 * clamp(levelT / (file.dur || 20), 0, 1), 1.5, 2.6) * (modeFacile() ? 1.3 : 1);
+  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T, mesh, cible, px: c.x, py: c.y, s0: Math.max(7, s.lenPx * 0.06), s1: Math.min(34, H * 0.04), arc: H * 0.14, deg: s.boss ? 6 : 3 });
+  flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.4 - 0.25 * loin); sfx('arrivee', 0.55, rnd(0.95, 1.05), Math.min(2, T + 0.2));
+  if (!indiceDit) { indiceDit = true; bandeau("Touche le boulet ennemi pour l'exploser en vol !", 2.6); }
+}
+function tirEnnemi(s) { if (s.boss) { sfx('alerte', 0.6, 1, 2); for (let k = 0; k < 3; k++) setTimeout(() => lancerBoulet(s), k * 380); } else lancerBoulet(s); }
+function retirerCible(b) { if (b.cible) { scene.remove(b.cible); b.cible.material.dispose(); b.cible = null; } }
+// éclats 3D : les morceaux du boulet qui explose
+const geoEclat = new THREE.TetrahedronGeometry(1), matEclat = [new THREE.MeshStandardMaterial({ color: '#2b2c31', roughness: 0.35, metalness: 0.85, emissive: '#ff4a10', emissiveIntensity: 0.9 }), new THREE.MeshStandardMaterial({ color: '#4a4b52', roughness: 0.5, metalness: 0.8, emissive: '#ff7a20', emissiveIntensity: 0.6 })];
+const debris = [];
+function exploserBoulet(x, y, k = 1) {
+  explosion(x, y, 1.15 * k);
+  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(geoEclat, matEclat[i % 2]); m.renderOrder = 8; scene.add(m); const a = rnd(0, Math.PI * 2), v = rnd(180, 760) * k; debris.push({ m, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.9 - 120, rx: rnd(-9, 9), ry: rnd(-9, 9), t: 0, vie: rnd(0.9, 1.7), sz: rnd(4, 12) * k }); }
+  for (let i = 0; i < 46; i++) { const a = rnd(0, Math.PI * 2), v = rnd(250, 900) * k; part(PN, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: 500, fr: 0.2, vie: rnd(0.5, 1.1), s0: rnd(3, 7), s1: 1, r: 0.12, g: 0.12, b: 0.14, a: 1, z: 1.25 }); }
+  for (let i = 0; i < 14; i++) part(PA, { x: x + rnd(-14, 14), y: y + rnd(-14, 14), vx: rnd(-40, 40), vy: -rnd(30, 110), gy: -20, fr: 0.5, vie: rnd(0.9, 1.8), s0: rnd(8, 16), s1: 1, r: 1, g: 0.5, b: 0.12, a: 0.9, z: 1.2 });
+  part(PA, { x, y, vie: 0.12, s0: 30, s1: 520 * k, r: 1, g: 1, b: 1, a: 0.9, z: 1.5 });
+  secousse = Math.max(secousse, 1.4); ralenti = Math.max(ralenti, 0.28); sfx('interception', 0.95, rnd(0.95, 1.05), 3.2); vibrer(40);
+}
+function majDebris(dt) {
+  for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i]; d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 900 * dt; d.vx *= Math.pow(0.5, dt);
+    if (d.t > d.vie || d.y > H + 20) { scene.remove(d.m); debris.splice(i, 1); continue; }
+    const w = toW(d.x, d.y, 1.25), k = 1 - d.t / d.vie; d.m.position.copy(w); d.m.scale.setScalar(d.sz * pxW(1.25) * (0.4 + 0.6 * k)); d.m.rotation.x += d.rx * dt; d.m.rotation.y += d.ry * dt;
+    if (Math.random() < 0.55) part(PA, { x: d.x, y: d.y, vx: rnd(-20, 20), vy: rnd(-20, 20), fr: 0.5, vie: 0.3, s0: d.sz * 0.9, s1: 1, r: 1, g: 0.55, b: 0.15, a: 0.8 * k, z: 1.2 }); }
+}
+function intercepter(px, py) {
+  if (etat !== 'jeu') return false;
+  const rI = Math.max(48, H * 0.08) * (modeFacile() ? 1.4 : 1); let bi = -1, bd = rI;
+  ennemis.forEach((b, i) => { const d = Math.hypot(b.px - px, (b.py - py) * 0.9); if (d < bd) { bd = d; bi = i; } });
+  if (bi < 0) return false;
+  const b = ennemis.splice(bi, 1)[0]; retirerCible(b); scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose();
+  serieI++; const pts = Math.round(40 * Math.min(8, serieI) * (1 + niveau * 0.02)); score += pts; majScore();
+  exploserBoulet(b.px, b.py, 1 + Math.min(0.5, serieI * 0.06));
+  popup(serieI > 1 ? `Intercepté ! x${serieI}  +${pts}` : `Intercepté ! +${pts}`, b.px, b.py - 50, '#ffe08a', 1200);
+  if (serieI % 3 === 0) { canons.forEach(c => { c.userData.rech = 1; c.userData.prete = true; }); bandeau('Rechargement éclair !', 1.3); sfx('bonus', 0.6, 1.3); }
+  if (serieI % 5 === 0) salveDuFort();
+  return true;
+}
+function salveDuFort() {
+  const cibles = navires.filter(s => s.etat === 'nav' && !s.ami && !s.demo).sort((a, b) => a.Z - b.Z).slice(0, canons.length * 2); if (!cibles.length) return;
+  bandeau('SALVE DU FORT !', 1.8); sfx('alerte', 0.5, 1.2, 1.5); let k = 0;
+  cibles.forEach((sh, j) => { const c = canons[j % canons.length], u = c.userData; if (u.mT != null || u.verrou) return; const pr = predire(sh, 0.3), q = visee(pr.x, pr.y); u.verrou = { x: clamp(q.x - ventDrift(), 0, W), y: q.y, type: 'boulet' }; u.auto = true; u.mT = fuseDur() - 0.3 - k * 0.2; k++; });
 }
 
 // ================================================================ boucle de mise à jour
@@ -629,10 +717,10 @@ function majNavires(dt) {
   for (let i = navires.length - 1; i >= 0; i--) {
     const s = navires[i]; s.t += dt; const c0 = ecran(s.X, s.Z);
     if (s.etat === 'nav') {
-      const f = s.ralentiT > 0 ? 0.45 : 1; s.ralentiT = Math.max(0, s.ralentiT - dt);
+      const f = (s.ralentiT > 0 ? 0.45 : 1) * rush(); s.ralentiT = Math.max(0, s.ralentiT - dt);
       s.X += s.vx * dt * f; s.Z += s.vz * dt * f;
       if (s.brule > 0) { s.brule -= dt; s.brT = (s.brT || 0) + dt; if (s.brT > 1.2) { s.brT = 0; s.hp -= 1; if (s === bossActif) majBoss(); flash(s); if (s.hp <= 0) { couler(s); } } const pp = ecran(s.X, s.Z); flamme(pp.x + rnd(-1, 1) * s.lenPx * 0.2, pp.y - s.lenPx * 0.12, 1, Math.max(0.5, s.lenPx / 180)); if (Math.random() < 0.4) fumee(pp.x, pp.y - s.lenPx * 0.2, 1, 0.2, Math.max(0.5, s.lenPx / 200)); }
-      s.tirT -= dt * (s.Z < 5.2 ? 1 : 0); if (s.tirT <= 0 && s.Z > 1.6) { tirEnnemi(s); s.tirT = s.sp.tir * rnd(0.8, 1.2) * (1.15 - Math.min(0.5, niveau * 0.005)); }
+      s.tirT -= dt * (s.Z < 6.4 ? 1 : 0); if (s.tirT <= 0 && s.Z > 1.6 && etat === 'jeu') { tirEnnemi(s); s.tirT = (s.sp.tir || 6) * rnd(0.75, 1.15) * (1.1 - Math.min(0.45, niveau * 0.006)) * (1 - 0.4 * clamp(levelT / (file.dur || 20), 0, 1)) * (modeFacile() ? 1.7 : 0.8); }
       if (s.demo) { if (s.Z < 3.6) { retirer(s, i); continue; } }
       else if (s.ami) { if (s.Z <= 1.25) { retirer(s, i); continue; } }
       else if (s.Z <= 1.02) { debarquer(s); }
@@ -672,12 +760,15 @@ function majBoulets(dt) {
     if (b.type === 'rouge' && Math.random() < 0.8) part(PA, { x, y, vx: rnd(-20, 20), vy: rnd(-20, 20), fr: 0.4, vie: 0.35, s0: sz * 1.2, s1: 2, r: 1, g: 0.55, b: 0.1, a: 0.9, z: 1.05 });
     if (u >= 1) { boulets.splice(i, 1); atterrir(b); }
   }
+  majDebris(dt);
   for (let i = ennemis.length - 1; i >= 0; i--) {
     const b = ennemis[i]; b.t += dt; const u = Math.min(1, b.t / b.T), x = lerp(b.x0, b.x1, u), y = lerp(b.y0, b.y1, u) - b.arc * 4 * u * (1 - u), sz = lerp(b.s0, b.s1, u), w = toW(x, y, 1.1);
-    b.mesh.position.copy(w); b.mesh.scale.setScalar(sz * pxW(1.1)); if (Math.random() < 0.6) part(PN, { x, y, fr: 0.5, vie: 0.4, s0: sz * 0.6, s1: sz * 1.2, r: 0.7, g: 0.7, b: 0.7, a: 0.25, z: 1.0 });
-    if (u >= 1) { ennemis.splice(i, 1); scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); remp = Math.max(0, remp - b.deg * (modeFacile() ? 0.5 : 1)); deltaRemp += b.deg; majRemp(); eclat(b.x1, b.y1, 14, [0.8, 0.72, 0.55], 1.3); fumee(b.x1, b.y1, 8, 0.7, 1.5); sfx('impact', 0.8, 0.8); secousse = Math.max(secousse, 1.2); vibrer(50); serie = Math.max(0, serie - 1); }
+    b.px = x; b.py = y; b.mesh.position.copy(w); b.mesh.scale.setScalar(sz * pxW(1.1)); if (b.cible) { const pr = rayEn(b, u); b.cible.scale.set(pr, pr * 0.55, 1); b.cible.material.opacity = 0.45 + 0.4 * Math.sin(b.t * 14); } part(PA, { x, y, vx: rnd(-12, 12), vy: rnd(-12, 12), fr: 0.5, vie: 0.3, s0: sz * 1.5, s1: 2, r: 1, g: 0.35, b: 0.08, a: 0.8, z: 1.05 }); if (Math.random() < 0.6) part(PN, { x, y, fr: 0.5, vie: 0.5, s0: sz * 0.6, s1: sz * 1.3, r: 0.3, g: 0.3, b: 0.3, a: 0.3, z: 1.0 });
+    if (u >= 1) { ennemis.splice(i, 1); retirerCible(b); serieI = 0; scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); remp = Math.max(0, remp - b.deg * (modeFacile() ? 0.5 : 1)); deltaRemp += b.deg; majRemp(); explosion(b.x1, b.y1, 0.8); eclat(b.x1, b.y1, 14, [0.8, 0.72, 0.55], 1.3); fumee(b.x1, b.y1, 8, 0.7, 1.5); sfx('impact', 0.8, 0.8); secousse = Math.max(secousse, 1.2); vibrer(50); serie = Math.max(0, serie - 1); }
   }
 }
+const rayEn = (b, u) => { const k = (modeFacile() ? 1.4 : 1) * Math.max(48, H * 0.08) * 0.4 * (1.5 - u * 0.5); return k * pxW(1.0) * 1.0; };
+function majAlerte() { let m = 0; for (const b of ennemis) { const u = b.t / b.T; if (u > 0.5) m = Math.max(m, (u - 0.5) / 0.5); } $('alerteBord').style.opacity = ennemis.length ? m * (0.55 + 0.35 * Math.sin(performance.now() / 90)) : 0; }
 const texBois = null;
 function majFlottants(dt) {
   for (let i = flottants.length - 1; i >= 0; i--) { const f = flottants[i]; f.t += dt; f.x += f.vx * dt; f.vx *= Math.pow(0.7, dt); if (f.t > f.vie) { flottants.splice(i, 1); continue; }
@@ -713,23 +804,23 @@ function majCanons(dt) {
     yawC = -clamp(Math.atan2(tx - u.cx, H * 0.6), -0.55, 0.55); pitC = 0.04 + 0.2 * (1 - (ty - geo.hy) / geo.k);
     u.yaw = lerp(u.yaw, yawC, Math.min(1, dt * 10)); u.pit = lerp(u.pit, pitC, Math.min(1, dt * 10));
     c.rotation.y = u.spr ? 0 : u.yaw; if (u.spr) { u.spr.rotation.z = u.yaw * 0.8; u.spr.position.y = u.sprH / 2 - u.bw * 0.1 - u.recul * u.bw * 0.12; } u.pivot.rotation.x = u.pit; u.pivot.position.z = u.recul * u.bw * 0.14 * (0.4 + 0.6 * u.recul);
-    if (u.mT != null) { u.mT += dt; if (u.mT > 0) { if (!u.mSon) { u.mSon = true; sfx('meche', 0.8, 1, FUSE + 0.1); } const cb = culasse(c); for (let q = 0; q < 2; q++) part(PA, { x: cb.x + rnd(-4, 4), y: cb.y, vx: rnd(-70, 70), vy: -rnd(90, 260), gy: 520, fr: 0.5, vie: rnd(0.25, 0.6), s0: rnd(9, 16), s1: 2, r: 1, g: rnd(0.7, 0.95), b: 0.35, a: 1, z: 1.3 }); if (Math.random() < 0.35) part(PN, { x: cb.x, y: cb.y - 4, vx: rnd(-10, 10), vy: -rnd(30, 70), fr: 0.5, vie: 0.9, s0: 8, s1: 26, r: 0.7, g: 0.7, b: 0.7, a: 0.35, z: 1.0 }); c.rotation.z = Math.sin(performance.now() / 18) * 0.012 * Math.min(1, u.mT / FUSE + 0.3); } if (u.mT >= FUSE) { u.mT = null; c.rotation.z = 0; tirerCanon(c); } }
+    if (u.mT != null) { u.mT += dt; if (u.mT > 0) { if (!u.mSon) { u.mSon = true; sfx('meche', 0.8, 1, FUSE + 0.1); } const cb = culasse(c); for (let q = 0; q < 2; q++) part(PA, { x: cb.x + rnd(-4, 4), y: cb.y, vx: rnd(-70, 70), vy: -rnd(90, 260), gy: 520, fr: 0.5, vie: rnd(0.25, 0.6), s0: rnd(9, 16), s1: 2, r: 1, g: rnd(0.7, 0.95), b: 0.35, a: 1, z: 1.3 }); if (Math.random() < 0.35) part(PN, { x: cb.x, y: cb.y - 4, vx: rnd(-10, 10), vy: -rnd(30, 70), fr: 0.5, vie: 0.9, s0: 8, s1: 26, r: 0.7, g: 0.7, b: 0.7, a: 0.35, z: 1.0 }); c.rotation.z = Math.sin(performance.now() / 18) * 0.012 * Math.min(1, u.mT / FUSE + 0.3); } if (u.mT >= fuseDur()) { u.mT = null; c.rotation.z = 0; if (!u.auto && Math.random() < fizzleP()) { sfx('pschitt', 0.8, 1, 2); const cb = culasse(c); fumee(cb.x, cb.y, 4, 0.3, 0.8); popup('Mèche mouillée ! Rallume', cb.x, cb.y - 60, '#bfe6ff', 1500); } else { u.auto = false; tirerCanon(c); } } }
     if (etat === 'placement' && poigs[i]) { poigs[i].style.left = u.cx + 'px'; poigs[i].style.top = (geo.mur + (H - geo.mur) * 0.55) + 'px'; }
     const el = ptsRech[i]; if (el) { el.style.setProperty('--p', u.rech); el.classList.toggle('pret', u.prete); } });
-  if (fort && fort.userData.drapeau) { const p = fort.userData.drapeau.geometry.attributes.position, t = performance.now() / 1000; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (Math.min(H, W) * 0.1) + 0.5; p.setZ(i, Math.sin(t * 5 + x * 5) * 8 * x); } p.needsUpdate = true; }
+  if (fort && fort.userData.drapeau) { const p = fort.userData.drapeau.geometry.attributes.position, t = performance.now() / 1000; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (Math.min(H, W) * 0.1) + 0.5; p.setZ(i, Math.sin(t * 5 * (1 + Math.abs(meteo.vent)) + x * 5) * 8 * x * (1 + Math.abs(meteo.vent) * 1.2)); } p.needsUpdate = true; }
 }
 const aideRond = (() => { const g = new THREE.RingGeometry(0.88, 1, 40), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.9, depthTest: false, blending: THREE.AdditiveBlending })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; })();
 const aideCroix = (() => { const g = new THREE.RingGeometry(0.0, 0.18, 24), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; })();
 const ringsPred = []; for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 24), new THREE.MeshBasicMaterial({ color: 0x9ef0a6, transparent: true, opacity: 0.8, depthTest: false })); m.renderOrder = 9; m.visible = false; scene.add(m); ringsPred.push(m); }
-const ringsLock = [], linesLock = [];
+const ringsLock = [], linesLock = [], ringsImp = []; for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 1, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false })); r.renderOrder = 9; r.visible = false; scene.add(r); ringsImp.push(r); }
 for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 28), new THREE.MeshBasicMaterial({ color: 0xff7a3a, transparent: true, opacity: 0.95, depthTest: false })); r.renderOrder = 9; r.visible = false; scene.add(r); ringsLock.push(r);
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]), new THREE.LineDashedMaterial({ color: 0xffe8a0, dashSize: 0.25, gapSize: 0.18, transparent: true, opacity: 0.85, depthTest: false })); l.renderOrder = 9; l.visible = false; l.frustumCulled = false; scene.add(l); linesLock.push(l); }
 function majVisee() {
   const rayon = (H * 0.034 + 18) * (1 + 0.14 * ameliorations.fonte) * (modeFacile() ? 1.25 : 1);
   if (visant && etat === 'jeu') { const zw = 1.0, w = toW(aimX, aimY, zw), s = pxW(zw); const pulse = 1 + Math.sin(performance.now() / 120) * 0.05; aideRond.position.copy(w); aideRond.scale.set(rayon * s * pulse, rayon * s * pulse * 0.55, 1); aideRond.visible = true; aideCroix.position.copy(w); aideCroix.scale.set(rayon * s * 0.4, rayon * s * 0.22, 1); aideCroix.visible = true; }
   else { aideRond.visible = false; aideCroix.visible = false; }
-  { let q = 0; if (etat === 'jeu') canons.forEach(c => { const u = c.userData; if (!u.verrou || q >= 5) return; const w = toW(u.verrou.x, u.verrou.y, 1.0), sc = pxW(1.0), rr = rayon * sc * (0.92 + 0.08 * Math.sin(performance.now() / 90)); ringsLock[q].position.copy(w); ringsLock[q].scale.set(rr, rr * 0.55, 1); ringsLock[q].material.color.setHex(u.mT != null ? 0xffd24a : 0xff7a3a); ringsLock[q].visible = true; const m = muzzle(c), a = toW(m.x, m.y, 1.0), pos = linesLock[q].geometry.attributes.position; pos.setXYZ(0, a.x, a.y, a.z); pos.setXYZ(1, w.x, w.y, w.z); pos.needsUpdate = true; linesLock[q].computeLineDistances(); linesLock[q].visible = true; q++; }); for (; q < 5; q++) { ringsLock[q].visible = false; linesLock[q].visible = false; } }
-  let k = 0; if (etat === 'jeu' && visant && (modeFacile() || lunetteActive)) for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo || k >= ringsPred.length) continue; const pr = predire(s, FUSE), r = ringsPred[k++], w = toW(pr.x, pr.y, 1.0); r.position.copy(w); const rs = Math.max(8, s.lenPx * 0.14) * pxW(1.0); r.scale.set(rs * 2, rs * 1.1, 1); r.visible = true; }
+  { let q = 0; if (etat === 'jeu') canons.forEach(c => { const u = c.userData; if (!u.verrou || q >= 5) return; const w = toW(u.verrou.x, u.verrou.y, 1.0), sc = pxW(1.0), rr = rayon * sc * (0.92 + 0.08 * Math.sin(performance.now() / 90)); ringsLock[q].position.copy(w); ringsLock[q].scale.set(rr, rr * 0.55, 1); ringsLock[q].material.color.setHex(u.mT != null ? 0xffd24a : 0xff7a3a); ringsLock[q].visible = true; { const ix = clamp(u.verrou.x + ventDrift(), 0, W), ri = ringsImp[q]; ri.position.copy(toW(ix, u.verrou.y, 1.0)); ri.scale.set(rr * 0.45, rr * 0.25, 1); ri.visible = Math.abs(ix - u.verrou.x) > 10; } const m = muzzle(c), a = toW(m.x, m.y, 1.0), pos = linesLock[q].geometry.attributes.position; pos.setXYZ(0, a.x, a.y, a.z); pos.setXYZ(1, w.x, w.y, w.z); pos.needsUpdate = true; linesLock[q].computeLineDistances(); linesLock[q].visible = true; q++; }); for (; q < 5; q++) { ringsImp[q].visible = false; ringsLock[q].visible = false; linesLock[q].visible = false; } }
+  let k = 0; if (etat === 'jeu' && visant && (modeFacile() || lunetteActive)) for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo || k >= ringsPred.length) continue; const pr = predire(s, fuseDur()), r = ringsPred[k++], w = toW(pr.x, pr.y, 1.0); r.position.copy(w); const rs = Math.max(8, s.lenPx * 0.14) * pxW(1.0); r.scale.set(rs * 2, rs * 1.1, 1); r.visible = true; }
   for (; k < ringsPred.length; k++) ringsPred[k].visible = false;
 }
 const poigs = [];
@@ -789,7 +880,7 @@ function demarrer(m, debut) {
   if (debut > 1) { remp = 100; canonsActifs = clamp(2 + Math.floor(debut / 10), 2, 4); ameliorations.poudre = Math.floor(debut / 12); posCanons = []; construireFort(); placerRecharges(); }
   ouvrirPlacement(() => { etat = 'jeu'; lancerNiveau(debut || 1); });
 }
-function nettoyer() { canons.forEach(c => { c.userData.verrou = null; c.userData.mT = null; }); document.body.classList.remove('placement'); $('btnPos').classList.add('cache'); for (const s of navires.slice()) retirer(s, navires.indexOf(s)); for (const b of boulets) { scene.remove(b.mesh); } for (const b of ennemis) { scene.remove(b.mesh); } boulets = []; ennemis = []; flottants = []; precieux.forEach(q => q.lp.liberer()); precieux = []; file = []; PN.liste.length = 0; PA.liste.length = 0; bossActif = null; $('boss').classList.remove('on'); }
+function nettoyer() { for (const q in meteoBase) meteoBase[q] = 0; canons.forEach(c => { c.userData.verrou = null; c.userData.mT = null; }); document.body.classList.remove('placement'); $('btnPos').classList.add('cache'); for (const s of navires.slice()) retirer(s, navires.indexOf(s)); for (const b of boulets) { scene.remove(b.mesh); } for (const b of ennemis) { retirerCible(b); scene.remove(b.mesh); } for (const d of debris) scene.remove(d.m); debris.length = 0; $('alerteBord').style.opacity = 0; boulets = []; ennemis = []; flottants = []; precieux.forEach(q => q.lp.liberer()); precieux = []; file = []; PN.liste.length = 0; PA.liste.length = 0; bossActif = null; $('boss').classList.remove('on'); }
 function finDePartie(abandon) {
   if (etat === 'fin') return; etat = 'fin'; document.body.classList.remove('enjeu'); for (const id of ['hudG', 'hudD', 'btnPause']) $(id).classList.remove('on'); $('boss').classList.remove('on'); $('pause').classList.remove('on'); $('renforts').classList.remove('on');
   const victoire = !abandon && remp > 0; sfx(victoire ? 'victoire' : 'defaite', 0.8, 1);
@@ -807,7 +898,7 @@ const canvas = $('gl');
 function lire(e) { const r = canvas.getBoundingClientRect(); aimX = clamp(e.clientX - r.left, 0, W); aimY = clamp(e.clientY - r.top, geo.hy + 4, geo.mur - 10); }
 canvas.addEventListener('pointerdown', e => { audio();
   if (etat === 'placement') { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let bi = -1, bd = Math.max(70, W * 0.09); canons.forEach((c, i) => { const d = Math.abs(c.userData.cx - x); if (d < bd && y > geo.mur - H * 0.3) { bd = d; bi = i; } }); if (bi >= 0) { glisse = bi; sfx('roues', 0.6, 1, 1.2); try { canvas.setPointerCapture(e.pointerId); } catch (er) {} } return; }
-  if (etat !== 'jeu') return; lire(e);
+  if (etat !== 'jeu') return; { const r = canvas.getBoundingClientRect(); if (intercepter(e.clientX - r.left, e.clientY - r.top)) return; } lire(e);
   for (const c of canons) { const v = c.userData.verrou; if (v && c.userData.mT == null && Math.hypot(aimX - v.x, aimY - v.y) < 40) { annulerVerrou(c); return; } }
   visant = true; try { canvas.setPointerCapture(e.pointerId); } catch (er) {} });
 canvas.addEventListener('pointermove', e => { if (glisse !== null) { const r = canvas.getBoundingClientRect(), f = clamp((e.clientX - r.left) / W, 0.08, 0.92); if (posCanons.every((q, j) => j === glisse || Math.abs(q - f) >= 0.13)) { posCanons[glisse] = f; const c = canons[glisse]; if (c) { c.userData.cx = f * W; c.position.x = f * W; } const el = ptsRech[glisse]; if (el) el.style.left = (f * W) + 'px'; } return; } if (visant) lire(e); });
@@ -851,7 +942,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') majMeteo(dt); majSon(); majAlerte(); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
@@ -859,7 +950,7 @@ resize(); majMenu(); majScore(); majRemp(); majMun();
 setTimeout(() => { $('charge').classList.add('vide'); window.PRET = true; }, 600);
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
+if (TEST) window.jeu = { meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
 </body>
 </html>
