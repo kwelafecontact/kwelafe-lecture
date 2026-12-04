@@ -258,6 +258,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
                 </div>
               </div>
             )}
+            <a className="kw-pied-lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener noreferrer">kwelafeproduction.com</a>
           </div>
         </div>
       )}

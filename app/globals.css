@@ -2185,6 +2185,7 @@ html[data-dys="oui"] [style*="justify"], html[data-dys="oui"] .justifie { text-a
 .kw-profil { display: grid; gap: 2px; min-height: 55px; padding: var(--fib-8, 8px); border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .kw-profil span { font-size: .78em; opacity: .8; }
 .kw-profil.on { border-color: #FFD84D; background: rgba(255,216,77,.18); }
+.kw-pied-lien { display: block; margin-top: 12px; text-align: center; font-size: 13px; font-weight: 700; color: #ffd84d; text-decoration: none; letter-spacing: .02em; text-shadow: 0 0 10px rgba(255,170,40,.55); }
 .kw-regl-note { font-size: .8em; opacity: .75; }
 
 /* =====================================================================
@@ -2830,6 +2831,73 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 .jeu-du-jour-texte p{font-size:14px;line-height:1.45;margin:0 0 12px;opacity:.92}
 @media (max-width:560px){.jeu-du-jour{grid-template-columns:1fr}}
 .fiche-essai{display:block;margin:8px 0 6px;font-size:13px;opacity:.85}
+
+/* Jeux 2D en paysage sur téléphone : les cartes d'accueil, de niveaux, de pause et de fin tiennent à l'écran
+   (marges de sécurité respectées, boutons côte à côte, textes resserrés). Ajouté le 4/12/2026. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .kw-theme-coulee-de-lave .kk-centre { padding: calc(env(safe-area-inset-top, 0px) + 70px) calc(env(safe-area-inset-right, 0px) + 22px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 22px); }
+  .kw-theme-coulee-de-lave .kk-panneau { max-width: min(620px, 100%); padding: 12px 20px; border-radius: 22px; }
+  .kw-theme-coulee-de-lave .kk-titre, .kw-theme-coulee-de-lave .kw-titre { font-size: 34px; }
+  .kw-theme-coulee-de-lave .kk-accroche { margin: 2px 0 6px; font-size: 14px; }
+  .kw-theme-coulee-de-lave .kw-regles { font-size: 13px; margin: 0 0 8px; }
+  .kw-theme-coulee-de-lave .kk-boutons { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .kw-theme-coulee-de-lave .kk-panneau .btn { min-height: 44px; font-size: 15px; padding: 0 14px; }
+  .kw-theme-coulee-de-lave .kk-panneau h2 { font-size: 20px; margin-bottom: 6px; }
+  .kw-theme-coulee-de-lave .kk-gros-score { font-size: 42px; margin: 0 0 6px; }
+  .kw-theme-coulee-de-lave .kw-etoiles-fin { font-size: 32px; margin-bottom: 0; }
+  .kw-theme-coulee-de-lave .kk-badge { margin-bottom: 4px; padding: 3px 12px; font-size: 14px; }
+  .kw-theme-coulee-de-lave .kw-grille { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  /* accueil et fin de partie sur deux colonnes : tout est visible sans défiler */
+  .kw-theme-coulee-de-lave .kk-fin { column-count: 2; column-gap: 22px; max-width: min(760px, 100%); }
+  .kw-theme-coulee-de-lave .kk-fin > * { break-inside: avoid; }
+  .kw-theme-coulee-de-lave .kk-menu { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 22px; align-items: start; max-width: min(760px, 100%); }
+  .kw-theme-coulee-de-lave .kk-menu > .kk-titre, .kw-theme-coulee-de-lave .kk-menu > .kk-accroche, .kw-theme-coulee-de-lave .kk-menu > .kw-modes, .kw-theme-coulee-de-lave .kk-menu > .kw-regles { grid-column: 1; }
+  .kw-theme-coulee-de-lave .kk-menu > .kk-boutons { grid-column: 2; grid-row: 1 / span 2; }
+  .kw-theme-coulee-de-lave .kk-menu > .kw-progression { grid-column: 2; grid-row: 3 / span 2; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-modes { margin: 0 0 8px; }
+  .kw-theme-coulee-de-lave .kk-menu > .kw-pied-lien { grid-column: 1 / -1; margin-top: 6px; }
+  .kw-theme-coulee-de-lave .kk-panneau { max-height: 100% !important; }
+  .kw-theme-coulee-de-lave .kk-panneau:has(.kw-regl) { max-width: min(640px, 100%) !important; }
+  .kw-theme-coulee-de-lave .kw-regl { gap: 6px; margin: 6px 0; grid-template-columns: repeat(3, 1fr); }
+  .kw-theme-coulee-de-lave .kw-regl-ligne { gap: 8px; padding: 4px 8px; }
+  .kw-theme-coulee-de-lave .kw-profil span { display: none; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne { min-height: 44px; padding: 4px 12px; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne i, .kw-theme-coulee-de-lave .kw-regl-note { display: none; }
+  .kw-theme-coulee-de-lave .kw-regl-titre { margin-top: 6px; }
+  .kw-theme-coulee-de-lave .kw-profils { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin: 4px 0; }
+  .kw-theme-coulee-de-lave .kw-profil { min-height: 44px; padding: 4px 8px; }
+  .kw-theme-coulee-de-lave .kk-menu .kk-boutons, .kw-theme-coulee-de-lave .kk-fin .kk-boutons { grid-auto-flow: row; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-progression .kk-boutons { margin-top: 6px; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-defi, .kw-theme-coulee-de-lave .kk-menu .kw-progression p { font-size: 13px; margin: 6px 0 0; }
+  .kw-theme-coulee-de-lave .kw-savoir { margin: 4px auto 6px !important; padding: 8px 12px !important; font-size: 13px !important; }
+  .kw-theme-coulee-de-lave .kw-tour-gain { font-size: 13px; margin: 4px 0; padding: 6px 10px; }
+}
+
+/* Coulée de lave : écrans compacts (téléphone), tout reste visible sans chevauchement */
+@media (max-width: 500px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .kw-theme-coulee-de-lave .kk-menu .kw-regles li:nth-child(n+2) { display: none; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-defi + .kw-defi { display: none; }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  .kw-theme-coulee-de-lave .kk-panneau { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-regles { margin: 0 0 8px; font-size: 14px; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-defi { font-size: 13px; margin: 6px 0; }
+  .kw-theme-coulee-de-lave .kk-fin .kw-savoir { font-size: 13px; padding: 8px 10px; }
+  .kw-theme-coulee-de-lave .kk-fin .kw-savoir p { margin: 4px 0 0; }
+  .kw-theme-coulee-de-lave .kk-fin p { margin: 4px 0; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne i, .kw-theme-coulee-de-lave .kw-regl-note { display: none; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne { min-height: 46px; }
+  .kw-theme-coulee-de-lave .kw-profil span { display: none; }
+  .kw-theme-coulee-de-lave .kw-profil { min-height: 46px; }
+}
+@media (min-height: 521px) and (max-height: 900px) and (orientation: landscape) {
+  .kw-theme-coulee-de-lave .kk-menu .kw-regles li:nth-child(n+2) { display: none; }
+  .kw-theme-coulee-de-lave .kk-menu .kw-defi + .kw-defi { display: none; }
+  .kw-theme-coulee-de-lave .kk-panneau { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne i, .kw-theme-coulee-de-lave .kw-regl-note { display: none; }
+  .kw-theme-coulee-de-lave .kw-regl-ligne { min-height: 46px; }
+  .kw-theme-coulee-de-lave .kw-profil span { display: none; }
+  .kw-theme-coulee-de-lave .kw-profil { min-height: 46px; }
 
 /* ----- Jeux 2D : écrans lisibles en paysage (iPhone) et lien Kwélafé ----- */
 .kw-jeu .kk-panneau { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
