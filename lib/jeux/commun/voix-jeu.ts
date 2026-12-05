@@ -4,6 +4,20 @@ import { urlVoix, voixDisponibles } from "../../voix-client";
 const PREFEREES = ["Amélie", "Audrey", "Aurélie", "Marie", "Google français", "Denise", "Julie", "Hortense", "Thomas"];
 let audio: HTMLAudioElement | null = null;
 let jeton = 0;
+let pret = false, essais = 0;
+
+/** iPhone / iPad : la synthèse vocale reste muette tant qu'un toucher n'a pas "réveillé" la voix. On le fait au premier toucher du jeu. */
+export function preparerVoix() {
+  if (typeof window === "undefined" || pret) return; pret = true;
+  const s = "speechSynthesis" in window ? window.speechSynthesis : null;
+  try { s?.getVoices(); s?.addEventListener?.("voiceschanged", () => { s.getVoices(); }); } catch { /* rien */ }
+  const debloquer = () => {
+    if (++essais > 6) return;
+    try { if (s) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "fr-FR"; s.speak(u); s.resume?.(); } } catch { /* rien */ }
+    try { const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA="); a.volume = 0; void a.play().catch(() => {}); } catch { /* rien */ }
+  };
+  for (const ev of ["touchend", "click", "keydown"]) window.addEventListener(ev, debloquer, true);
+}
 
 function choisir(liste: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const v = liste.filter((x) => x.lang.toLowerCase().startsWith("fr"));
@@ -29,7 +43,11 @@ export async function lireVoix(texte: string, cle?: string, vitesse = 0.95) {
     }
   } catch { /* on retombe sur la voix de l'appareil */ }
   if (mien !== jeton || !("speechSynthesis" in window)) return;
-  const s = window.speechSynthesis, u = new SpeechSynthesisUtterance(texte.replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, ""));
-  u.lang = "fr-FR"; u.rate = vitesse; u.pitch = 1.02; const v = choisir(s.getVoices()); if (v) u.voice = v;
-  s.speak(u);
+  const s = window.speechSynthesis; await new Promise((r) => setTimeout(r, 60)); if (mien !== jeton) return;
+  const u = new SpeechSynthesisUtterance(texte.replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, ""));
+  u.lang = "fr-FR"; u.rate = vitesse; u.pitch = 1.02; const v = choisir(s.getVoices()); if (v) u.voice = v; u.volume = 1;
+  s.resume?.(); s.speak(u);
 }
+
+// Dès que le jeu est chargé, le premier toucher (même sur « Jouer ») réveille la voix.
+if (typeof window !== "undefined") preparerVoix();
