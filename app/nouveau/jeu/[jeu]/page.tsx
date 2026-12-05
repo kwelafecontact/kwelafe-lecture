@@ -44,7 +44,7 @@ export default async function FicheJeuV2({ params }: { params: Promise<{ jeu: st
 
       <div style={{ textAlign: "center", marginTop: 14, padding: "0 22px" }}>
         <h1 style={{ fontSize: 32 }}>{j.titre}</h1>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 5 }}><Trait l={96} h={9} /></div>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 9 }}><Trait l={96} h={9} /></div>
         <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.45, color: "#3f5247" }}>{f?.intro || j.accroche}</p>
       </div>
 

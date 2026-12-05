@@ -59,7 +59,7 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
       <div style={{ textAlign: "center", marginTop: 14, padding: "0 22px" }}>
         {univers && <div style={{ fontSize: 11.5, letterSpacing: 1.3, textTransform: "uppercase", color: "var(--v2-doux-or)" }}>{univers.nom}</div>}
         <h1 style={{ fontSize: 28, marginTop: 4 }}>{livre.titre}</h1>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 5 }}><Trait l={96} h={9} /></div>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 9 }}><Trait l={96} h={9} /></div>
         {livre.resume && <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.5, color: "#3f5247" }}>{livre.resume}</p>}
       </div>
 

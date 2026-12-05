@@ -59,8 +59,9 @@
 .v2-marque b { display: block; font-family: var(--v2-titre); font-weight: 700; font-size: 26px; color: var(--v2-vert); letter-spacing: .3px; }
 .v2-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--v2-bord-fonce); background: var(--v2-carte); }
 
-/* Le trait doré tracé à main levée : la signature de la marque */
-.v2-trait { display: block; }
+/* Le trait doré tracé à main levée : la signature de la marque.
+   Il lui faut de l'air : les jambages du Playfair descendent sous la ligne. */
+.v2-trait { display: block; margin-top: 4px; }
 .v2-trait path { stroke: var(--v2-or); fill: none; stroke-linecap: round; }
 
 /* ---- Titre de page, entre deux tirets dorés ---- */
