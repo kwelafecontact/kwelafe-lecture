@@ -6,6 +6,7 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } f
 import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { imageFiche, echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
 import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConformite, type GenreBat } from "../commun/batiments-pei";
+import { lireVoix, arreterVoix } from "../commun/voix-jeu";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ordonneTour, N_COMMUNES, ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
@@ -52,7 +53,7 @@ const P = creerProgression("maido-run", "Carnet du tour de l'île", DEFIS, [...F
 // ---------------------------------------------------------------------------
 // Géométrie : projection simple en perspective. d = distance devant le coureur (unités du monde), 0 au niveau du coureur.
 // ---------------------------------------------------------------------------
-const F = 520, D_SPAWN = 2500, SEG = 120, METRE = 110, DUREE_SAUT = 0.62;
+const F = 520, D_DECO = 6200, D_SPAWN = 2500, SEG = 120, METRE = 110, DUREE_SAUT = 0.62;
 const POLICE = "Nunito, system-ui, sans-serif";
 
 // Pont KwFX V7.5 : lumière, brume, eau, vent et pulsations du noyau moderne. Sans lui, le jeu se dessine comme avant.
@@ -423,7 +424,7 @@ class Maido implements Jeu {
     window.addEventListener("kwfx:flux", this.ecouteFlux);
     this.hud(true);
   }
-  nettoie() { try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
+  nettoie() { arreterVoix(); try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
   changeFlux(etat: "frustration" | "ennui") {
     this.fluxJusque = this.t + 14;
     if (this.flux === etat) return;
@@ -493,17 +494,17 @@ class Maido implements Jeu {
     this.brume = this.temps === "brume" ? this.tempsReste : 0;
     this.brumeAlpha = this.temps === "brume" ? Math.min(0.5, this.brumeAlpha + dt * 0.6) : Math.max(0, this.brumeAlpha - dt * 0.8);
     this.pluieAlpha = this.glissant() ? Math.min(1, this.pluieAlpha + dt * 0.7) : Math.max(0, this.pluieAlpha - dt * 0.6);
-    // rafales : annoncées 0,9 s avant, jamais pendant un coup de mou du joueur, elles poussent d'une voie
+    // rafales : annoncées 0,9 s avant ; effet visuel et sonore seulement
     if ((this.temps === "vent" || this.temps === "orage") && this.flux !== "frustration") {
       if (this.avert > 0) {
         if ((this.avert -= dt) <= 0) {
-          this.avert = 0; this.rafales++; this.voie = borne(this.voie + this.avertDir, 0, 2); c.sons.swoosh();
+          this.avert = 0; this.rafales++; c.sons.swoosh(); // la rafale se voit et s'entend, mais ne pousse plus le coureur : il ne change de voie que sous le doigt du joueur
           c.kw.joue("petales", this.L / 2 + (this.pv - 1) * this.lw, this.py - this.lw * 0.5, { intensite: 0.5 });
         }
       } else if ((this.rafale -= dt) <= 0) {
         this.rafale = (this.pb ? 3.6 : 5.2) + c.rnd() * 2.4;
         this.avertDir = this.voie === 0 ? 1 : this.voie === 2 ? -1 : c.rnd() < 0.5 ? -1 : 1; this.avert = 0.9;
-        c.kw.son("vent"); c.fx.texte(this.avertDir > 0 ? "Rafale à droite !" : "Rafale à gauche !", this.L / 2, this.hy + 140, "#DDF3FF", 18);
+        c.kw.son("vent"); c.fx.texte(this.avertDir > 0 ? "Une rafale souffle à droite" : "Une rafale souffle à gauche", this.L / 2, this.hy + 140, "#DDF3FF", 18);
       }
     } else this.avert = 0;
   }
@@ -590,6 +591,7 @@ class Maido implements Jeu {
     if (this.fini) return;
     if (this.fiche) { if (this.fiche.t > 0.6) this.fermerFiche(); return; }
     if (y !== undefined && this.dansMarche(x, y)) { this.marche = !this.marche; this.c.sons.swoosh(); this.c.fx.texte(this.marche ? "Marche : profite du décor" : "On court !", this.L / 2, this.hy + 70, "#EAF7FF", 18); return; }
+    if (y !== undefined && this.lv && Math.hypot(x - this.lv.px, y - this.lv.py) < this.lv.r) { this.ouvrirLettreVent(); return; }
     this.glisse = true; this.gx0 = x; this.gy0 = y ?? 0; this.gv0 = this.voie; this.gsaut = false;
   }
   move(x: number, y?: number) {
@@ -605,11 +607,8 @@ class Maido implements Jeu {
     if (this.fini) return;
     const dx = x - this.gx0, dy = (y ?? this.gy0) - this.gy0;
     if (this.gsaut || Math.abs(dx) > 14 || Math.abs(dy) > 14) return;
-    // simple toucher : sur les bords on change de voie, au centre on saute
-    if (x >= this.L / 3 && x <= (this.L * 2) / 3) { this.sauter(); return; }
-    this.voie = borne(this.voie + (x < this.L / 2 ? -1 : 1), 0, 2);
-    this.c.sons.swoosh(); this.appui = 0.15;
-    this.c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.3 });
+    // simple toucher : on saute. Pour changer de voie, on glisse le doigt (jamais de changement de voie involontaire)
+    this.sauter();
   }
 
   // ------------------------------------------------------------ apparitions
@@ -628,14 +627,18 @@ class Maido implements Jeu {
   }
   remplirDeco() {
     this.deco = []; this.zoizos = []; this.betes = []; let d = 60;
-    while (d < D_SPAWN + 400) { this.ajouteDeco(d); d += this.pasDeco(d); }
+    while (d < D_DECO) { this.ajouteDeco(d); d += this.pasDeco(d); }
   }
   /** Dans la commune des champs de canne (Saint-André), la canne occupe presque toute la flore. */
   champCanne(e: Etape) { const w = e.deco, t = w.reduce((a, b) => a + b, 0); return t > 0 && w[7] / t >= 0.4; }
-  pasDeco(d: number) { return this.champCanne(this.etapeA(d)) ? 62 + this.c.rnd() * 18 : 17 + this.c.rnd() * 20; }
+  pasDeco(d: number) { if (d > D_SPAWN + 400) return 30 + this.c.rnd() * 20; return this.champCanne(this.etapeA(d)) ? 62 + this.c.rnd() * 18 : 17 + this.c.rnd() * 20; }
   ajouteDeco(d: number) {
     const cote = this.c.rnd() < 0.5 ? -1 : 1, rnd = this.c.rnd;
     const et = this.etapeA(d);
+    if (d > D_SPAWN + 400) { // très loin : une forêt continue, peu de sprites (ils sont minuscules à cette distance)
+      for (const cc of [-1, 1]) { this.deco.push({ cote: cc, ecart: 2.4 + rnd() * 2, d, v: this.varDeco(et), k: 1.1 }); this.deco.push({ cote: cc, ecart: 5 + rnd() * 9, d: d + 10 + rnd() * 16, v: this.varDeco(et), k: 1.3 }); if (rnd() < 0.6) this.deco.push({ cote: cc, ecart: 1.8 + rnd(), d: d + 18, v: 11 + Math.floor(rnd() * 3), k: 0.9 }); }
+      this.deco.sort((a, b) => a.d - b.d); return;
+    }
     if (this.champCanne(et)) {
       // champs de canne serrés : des rangées continues des deux côtés, de la route jusqu'au fond
       for (const c of [-1, 1]) for (let k = 0; k < 5; k++) this.deco.push({ cote: c, ecart: 2.15 + k * 1.15 + rnd() * 0.3, d: d + rnd() * 24, v: rnd() < 0.9 ? 7 : this.varDeco(et) });
@@ -834,7 +837,11 @@ class Maido implements Jeu {
       this.qSuivante = q; this.modeAide = mode;
       // l'indice voyage dans une enveloppe posée sur la route, juste avant le portique de la question
       const abs = this.mQ * METRE + D_SPAWN - 1150;
-      this.ents.push({ type: "lettre", voie: Math.floor(this.c.rnd() * 3), d: abs - this.monde, ph: this.c.rnd() * 6, v: 0, indice: { slogan: t.slogan, texte: t.texte } });
+      void abs;
+      // la lettre flotte à l'arrière-plan, loin de la route : il faut la toucher avant que le vent ne l'emporte
+      const dir: 1 | -1 = this.c.rnd() < 0.5 ? -1 : 1, x = this.L * (dir < 0 ? 0.27 + this.c.rnd() * 0.11 : 0.62 + this.c.rnd() * 0.11), y = this.hy * (0.74 + this.c.rnd() * 0.1);
+      this.lv = { x, y, t: 0, vie: 11, dir, px: x, py: y, r: 40, indice: { slogan: t.slogan, texte: t.texte } };
+      { const c = this.c; c.fx.texte("Une lettre flotte au loin : touche-la vite !", this.L / 2, this.hy + 112, "#FFE3A8", 17); c.kw.son("vent"); }
     }
   }
   /** Carrefour : annonce, puis la voie franchie décide (à gauche, la route des Hauts). Le détour garde le tour intact. */
@@ -863,7 +870,7 @@ class Maido implements Jeu {
   /** Après le choix, le décor lointain est refait avec la flore des Hauts ; le proche reste en place. */
   refaitDeco() {
     this.deco = this.deco.filter((o) => o.d < 600); let d = this.deco.reduce((m, o) => Math.max(m, o.d), 120);
-    while (d < D_SPAWN + 400) { d += this.pasDeco(d); this.ajouteDeco(d); }
+    while (d < D_DECO) { d += this.pasDeco(d); this.ajouteDeco(d); }
   }
   etoilesTour() { return this.boucle ? 3 : this.idx >= ETOILE_A[1] ? 2 : this.idx >= ETOILE_A[0] ? 1 : 0; }
   /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
@@ -910,6 +917,7 @@ class Maido implements Jeu {
   }
 
   // ------------------------------------------------------------ boucle
+  lv: { x: number; y: number; t: number; vie: number; dir: 1 | -1; px: number; py: number; r: number; indice: { slogan: string; texte: string } } | null = null;
   qual = 1; fv = 1; // fv : allure réglée par iakwfx (0,8 quand le joueur peine, 1,12 quand c'est trop facile)
   maj(dt: number) {
     if (this.fini) return;
@@ -923,12 +931,14 @@ class Maido implements Jeu {
     const dv = this.vit * dt * this.frein * this.fv; this.monde += dv; this.dist = this.monde / METRE; this.defile += dv;
     this.pv += (this.voie - this.pv) * Math.min(1, dt * (this.glissant() ? 7 : 14)); this.appui = Math.max(0, this.appui - dt); this.choc = Math.max(0, this.choc - dt);
     this.pontsMaj(dv);
+    if (this.lv) { this.lv.t += dt; if (this.lv.t >= this.lv.vie) { this.lv = null; this.c.fx.texte("La lettre s'est envolée dans le vent", this.L / 2, this.hy + 112, "#EAF2F5", 16); } }
     if (this.lettreOuv && (this.lettreOuv.t += dt) > this.dureeLettre(this.lettreOuv) + 2.6) this.lettreOuv = null;
     this.coolSaut = Math.max(0, this.coolSaut - dt);
     if (this.air > 0 && (this.air -= dt) <= 0) { this.air = 0; this.coolSaut = 0.1; c.kw.joue("poussiere", this.L / 2 + (this.pv - 1) * this.lw, this.py + 6, { intensite: 0.45 }); }
     // tour de l'île : la commune change, le décor et le ciel suivent
     const ni = etapeIdx(this.dist);
     if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
+    this.voixQuestion();
     this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj(); this.batsMaj(); this.lampesMaj();
     if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
@@ -957,7 +967,7 @@ class Maido implements Jeu {
     for (const o of this.deco) o.d -= dv;
     while (this.deco.length && this.deco[0].d < -F * 0.6) this.deco.shift();
     let loin = this.deco.length ? this.deco[this.deco.length - 1].d : 0;
-    while (loin < D_SPAWN + 400) { loin += this.pasDeco(loin); this.ajouteDeco(loin); }
+    while (loin < D_DECO) { loin += this.pasDeco(loin); this.ajouteDeco(loin); }
 
     // objets
     for (const e of this.ents) {
@@ -1079,6 +1089,16 @@ class Maido implements Jeu {
   latence(e: Ent) { return e.type === "tectec" ? e.voie + Math.sin(e.d / 210 + e.ph) * 0.34 : e.voie + ((e.larg || 1) - 1) / 2; }
   demi(e: Ent) { return e.type === "fleur" ? (this.envol > 0 ? 1.4 : 0.62) : e.type === "letchi" || e.type === "plume" || e.type === "fiche" ? 0.62 : e.type === "tangue" ? 0.4 : (e.larg || 1) / 2; }
 
+  /** iakwfx lit la question du panneau dès qu'il devient lisible, puis les trois réponses de gauche à droite. */
+  qLue: Ent | null = null;
+  voixQuestion() {
+    const q = this.questionVisible() && this.question && this.question.d < 1500 ? this.question : null;
+    if (q === this.qLue) return;
+    this.qLue = q;
+    if (!q || !q.portique) { arreterVoix(); return; }
+    const P2 = q.portique;
+    lireVoix(`${P2.q.q} À gauche : ${P2.rep[0]}. Au milieu : ${P2.rep[1]}. À droite : ${P2.rep[2]}.`, `maido-${P2.q.id}`);
+  }
   questionVisible() { const q = this.question; return !!q && !!q.portique && !q.portique.fait && q.d < 1800 && q.d > -40; }
   /** Le coureur franchit le portique : la voie où il se trouve est sa réponse. */
   repond(e: Ent) {
@@ -1099,6 +1119,12 @@ class Maido implements Jeu {
       this.dire(`${th.icone} La bonne réponse : ${P2.q.r[0]}`, P2.q.ex, 6.4);
     }
     this.hud(true);
+  }
+  ouvrirLettreVent() {
+    const l = this.lv; if (!l) return; const c = this.c;
+    this.lv = null; this.pubVu = true; this.bonus += 5;
+    this.lettreOuv = { slogan: l.indice.slogan, texte: l.indice.texte, t: 0 };
+    c.kw.ev("trouve", l.px, l.py, { points: 5 }); c.fx.etoiles(l.px, l.py, 14); c.kw.joue("lusiolPei", l.px, l.py, { intensite: 0.7 });
   }
   ouvrirLettre(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.8;
@@ -1235,7 +1261,7 @@ class Maido implements Jeu {
     this.batsDessin(ctx);
     // décor latéral, du plus loin au plus proche
     for (let i = this.deco.length - 1; i >= 0; i--) {
-      const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_SPAWN + 300) continue;
+      const o = this.deco[i], s = this.echelle(o.d); if (o.d > D_DECO) continue;
       const y = this.ordonnee(s), x = L / 2 + this.courbe(o.d, s) + o.cote * o.ecart * lw * s;
       const sp = S.deco[o.v], k = (lw * 1.15 / sp.w) * s * ECH_DECO[o.v] * (o.k ?? 1);
       if (x < -sp.w * k || x > L + sp.w * k || sp.w * k < 3) continue;
@@ -1259,6 +1285,7 @@ class Maido implements Jeu {
     ctx.globalAlpha = 1;
     this.lampesDessin(ctx);
     this.monumentsDessin(ctx);
+    this.lettreVentDessin(ctx);
     this.carrefourDessin(ctx);
     for (let i = this.betes.length - 1; i >= 0; i--) this.beteDessin(ctx, this.betes[i]);
     if (!this.glissant()) for (let i = this.zoizos.length - 1; i >= 0; i--) this.zoizoDessin(ctx, this.zoizos[i]);
@@ -1358,12 +1385,12 @@ class Maido implements Jeu {
   sol(ctx: CanvasRenderingContext2D, ton: number) {
     const { L, H, hy, lw } = this;
     ctx.fillStyle = sombre(this.pal.herbe[0], ton); ctx.fillRect(0, hy, L, H - hy);
-    const k0 = Math.floor(this.monde / SEG) - 2, kMax = k0 + Math.ceil((D_SPAWN + 600) / SEG) + 3;
+    const k0 = Math.floor(this.monde / SEG) - 2, kMax = k0 + Math.ceil((D_DECO + 200) / SEG) + 3;
     const herbe = [sombre(this.pal.herbe[0], ton), sombre(this.pal.herbe[1], ton)];
     const terre = [sombre(this.pal.sentier[0], ton), sombre(this.pal.sentier[1], ton)];
     for (let k = kMax; k >= k0; k--) {
       const d0 = k * SEG - this.monde, d1 = d0 + SEG;
-      if (d0 > D_SPAWN + 800) continue;
+      if (d0 > D_DECO + 300) continue;
       const s0 = this.echelle(d0), s1 = this.echelle(d1), y0 = this.ordonnee(s0), y1 = this.ordonnee(s1);
       if (y0 <= hy - 1 || y1 > H + 80 && y0 > H + 80) continue;
       const c0 = this.courbe(d0, s0), c1 = this.courbe(d1, s1), cx = L / 2, par = ((k % 2) + 2) % 2;
@@ -1380,6 +1407,10 @@ class Maido implements Jeu {
         ctx.beginPath(); ctx.moveTo(a0 - e0, y0); ctx.lineTo(a1 - e1, y1); ctx.lineTo(a1 + e1, y1); ctx.lineTo(a0 + e0, y0); ctx.closePath(); ctx.fill();
       }
     }
+    // lisière de forêt à l'horizon : le sentier se perd derrière les arbres, plus de bandeau vert vide
+    { const base = sombre(this.pal.herbe[0], ton), hh = Math.max(5, (this.py - hy) * 0.05), dec = this.monde * 0.0004 * L;
+      const top = (x: number) => hy + 3 - hh * (0.35 + 0.65 * fbm1((x + dec) / 26, 61));
+      ctx.fillStyle = mix2(base, "#16301d", 0.35); ctx.beginPath(); ctx.moveTo(-5, hy + 6); for (let x = -5; x <= L + 5; x += 4) ctx.lineTo(x, top(x)); ctx.lineTo(L + 5, hy + 6); ctx.closePath(); ctx.fill(); }
     // sentier mouillé : la brillance vient du noyau (sol moins rugueux quand il est humide) et reflète le ciel
     const K = kw75();
     if (K?.pret && this.pluieAlpha > 0.02) {
@@ -1557,12 +1588,31 @@ class Maido implements Jeu {
       lignes.forEach((l, i) => ctx.fillText(l, x, top + h / 2 + (i - (lignes.length - 1) / 2) * lh));
     }
   }
+  /** La lettre-indice flotte dans l'air, à l'arrière-plan ; dans ses dernières secondes le vent l'emporte. */
+  lettreVentDessin(ctx: CanvasRenderingContext2D) {
+    const l = this.lv; if (!l) return;
+    const S = lutins(), fuite = borne((l.t - (l.vie - 2.6)) / 2.6, 0, 1), w = borne(this.lw * 0.62, 34, 70) * (1 + 0.1 * (l.t / l.vie)), h = w * 0.66;
+    const x = l.x + Math.sin(l.t * 1.3) * 12 + fuite * fuite * this.L * 0.9 * l.dir, y = l.y + Math.sin(l.t * 2.1) * 6 - fuite * this.hy * 0.45;
+    l.px = x; l.py = y; l.r = Math.max(40, w * 0.95);
+    ctx.save(); ctx.globalAlpha = 1 - fuite * 0.4;
+    const pulse = 0.5 + 0.5 * Math.sin(l.t * 5);
+    ctx.drawImage(S.lueur.cv, x - w * 1.6, y - w * 1.3, w * 3.2, w * 2.6);
+    ctx.strokeStyle = `rgba(255,236,170,${0.25 + 0.4 * pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, w * (0.8 + 0.25 * pulse), 0, 7); ctx.stroke();
+    if (fuite > 0) { ctx.strokeStyle = "rgba(235,245,250,0.55)"; ctx.lineWidth = 1.6; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - l.dir * (w * 0.7 + i * 14), y - h * 0.4 + i * 7); ctx.lineTo(x - l.dir * (w * 1.6 + i * 22), y - h * 0.4 + i * 7); ctx.stroke(); } }
+    ctx.translate(x, y); ctx.rotate(Math.sin(l.t * 1.7) * 0.12 + fuite * fuite * l.dir * 3.5);
+    ctx.fillStyle = "#f7ecd0"; arrondi(ctx, -w / 2, -h / 2, w, h, w * 0.06); ctx.fill();
+    ctx.strokeStyle = "#b8955c"; ctx.lineWidth = Math.max(1, w * 0.025); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(0, h * 0.08); ctx.lineTo(w / 2, -h / 2); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, h * 0.08, w * 0.11, 0, 7); ctx.fill();
+    ctx.restore();
+    if (l.t < 5 && fuite === 0) texteContour(ctx, "Touche !", x, y - h * 1.1, 14, "#fff7d6");
+  }
   dureeLettre(l: { texte: string }) { return Math.min(11, Math.max(6, 4.5 + l.texte.length * 0.05)); }
   /** La lettre s'ouvre en haut de l'écran avec l'indice, puis elle se consume. */
   lettreOuverteDessin(ctx: CanvasRenderingContext2D) {
     const l = this.lettreOuv; if (!l) return;
     const { L, H } = this, lec = this.dureeLettre(l), brule = borne((l.t - lec) / 2.6, 0, 1), ouvre = borne(l.t / 0.45, 0, 1);
-    const w = Math.min(L - 24, 440), x0 = (L - w) / 2, y0 = 126, fs = 14;
+    const w = Math.min(L - 24, 440), x0 = (L - w) / 2, y0 = H > L && L < 520 ? 172 : 126, fs = 14; // en portrait étroit, sous la pastille des cœurs
     ctx.save(); ctx.font = `700 ${fs}px ${POLICE}`;
     const lignes = coupe(ctx, l.texte, w - 28), lt: string[] = [], h = 34 + lt.length * 19 + lignes.length * 18 + 14;
     const hv = h * (1 - brule), ease = 1 - Math.pow(1 - ouvre, 3); this.lettreBas = y0 + h;
