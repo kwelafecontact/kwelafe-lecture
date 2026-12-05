@@ -17,7 +17,7 @@ export const COULEURS = {
 
 /** La scène de chaque catégorie de jeux (identifiants de lib/jeux/espace.ts). */
 export const SCENE_JEUX: Record<string, { image: string; couleur: string }> = {
-  pei: { image: "/jeux-3d/letchi-express/vignette.webp", couleur: COULEURS.vert },
+  pei: { image: "/studio/jeux/letchi-express-2.webp", couleur: COULEURS.vert },
   quiz: { image: "/studio/jeux/oussa-i-le-3.webp", couleur: COULEURS.lagon },
   mots: { image: "/kwelafe/bandeaux/bandeau-creole.webp", couleur: COULEURS.prune },
   patrimoine: { image: "/studio/jeux/puzzle-pei-2.webp", couleur: COULEURS.brun },
