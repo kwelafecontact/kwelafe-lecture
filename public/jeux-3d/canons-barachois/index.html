@@ -457,7 +457,7 @@ function parler(cle, { prio = 0, delai = 9, vol = 0.95 } = {}) {
   return true;
 }
 const ambianceNavire = { oiseaux: 6, cloche: 25, craq: 3 };
-let renfortCd = 0, renfortNiv = 0; const RENFORT_DELAI = 30;
+let renfortCd = 0, renfortNiv = 0; const RENFORT_DELAI = 50;
 function majRenfort(dt) {
   const ok = etat === 'jeu' && niveau >= 3; document.body.classList.toggle('renfortOk', ok); if (!ok) return; if (renfortNiv !== niveau) { renfortNiv = niveau; renfortCd = 0; }
   renfortCd = Math.max(0, renfortCd - dt); const b = $('btnRenfort'); b.style.setProperty('--cd', renfortCd / RENFORT_DELAI); b.classList.toggle('pret', renfortCd <= 0 && !navires.some(x => x.renfort));
