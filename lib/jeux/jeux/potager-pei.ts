@@ -1188,15 +1188,16 @@ class Potager implements Jeu {
     } else if (k.e === "dure") {
       ctx.strokeStyle = "rgba(90,60,30,0.55)"; ctx.lineWidth = 2;
       for (let a = 0; a < 5; a++) { const px = x + r() * s, py = y + r() * s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * s * 0.4, py + (r() - 0.2) * s * 0.3); ctx.lineTo(px + (r() - 0.5) * s * 0.5, py + r() * s * 0.4); ctx.stroke(); }
-      if (k.grN > 0 && k.gr.length) {   // de tout petits pixels de terre fine, regroupés par teinte pour dessiner vite
-        const cs = s / GR, reste = GR * GR - k.grN;
-        const teintes = ["#7a4f2c", "#6f4727", "#84582f"];
-        for (let h = 0; h < 3; h++) {
-          ctx.fillStyle = teintes[h]; ctx.beginPath();
-          for (let a = 0; a < k.gr.length; a++) if (k.gr[a] && (a * 7 + Math.floor(a / GR) * 3) % 3 === h) ctx.rect(x + (a % GR) * cs - 0.3, y + Math.floor(a / GR) * cs - 0.3, cs + 0.6, cs + 0.6);
-          ctx.fill();
+      if (k.grN > 0 && k.gr.length) {   // la terre grattée : taches rondes et douces (petit calque lissé à l'agrandissement)
+        const cs = s / GR, reste = GR * GR - k.grN, K = k as Case & { grCv?: HTMLCanvasElement; grV?: number };
+        if (!K.grCv || K.grV !== k.grN) {
+          const Q = 6, cv = K.grCv || document.createElement("canvas"); cv.width = cv.height = GR * Q; const g = cv.getContext("2d")!; g.clearRect(0, 0, cv.width, cv.height);
+          const teintes = ["#7a4f2c", "#6f4727", "#84582f"];
+          for (let a = 0; a < k.gr.length; a++) if (k.gr[a]) { g.fillStyle = teintes[(a * 7 + Math.floor(a / GR) * 3) % 3]; g.beginPath(); g.arc(((a % GR) + 0.5) * Q, (Math.floor(a / GR) + 0.5) * Q, Q * 0.95, 0, 7); g.fill(); }
+          K.grCv = cv; K.grV = k.grN;
         }
-        if (reste <= 24) { ctx.fillStyle = `rgba(255,255,255,${0.2 + 0.16 * Math.sin(this.t * 8)})`; ctx.beginPath(); for (let a = 0; a < k.gr.length; a++) if (!k.gr[a]) ctx.rect(x + (a % GR) * cs, y + Math.floor(a / GR) * cs, cs, cs); ctx.fill(); }   // les derniers pixels brillent : on voit où finir
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(K.grCv, x, y, s, s);
+        if (reste <= 24) { ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.14 * Math.sin(this.t * 8)})`; for (let a = 0; a < k.gr.length; a++) if (!k.gr[a]) { ctx.beginPath(); ctx.arc(x + ((a % GR) + 0.5) * cs, y + (Math.floor(a / GR) + 0.5) * cs, cs * 0.6, 0, 7); ctx.fill(); } }   // les derniers endroits brillent : on voit où finir
       }
     } else {
       ctx.fillStyle = "rgba(255,230,190,0.12)";
