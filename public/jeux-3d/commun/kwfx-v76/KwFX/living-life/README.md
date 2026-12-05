@@ -1,0 +1,2 @@
+# RC5 — simulation du vivant (prototype)
+API CommonJS ou global KwLivingLife. create({seed,profile,bounds}), add({id,kind,x,z,nocturnal,speed}), setWeather, tick(dt,{hour,wind,threat,food}), snapshot(), remove(id). Pas fixe 0,1 s. Les taux biologiques sont des paramètres de jeu non validés scientifiquement. Les états shelter/activity ne réalisent pas de navigation. Aucun branchement au rendu ni aux jeux existants; aucun modèle neuronal. Budgets de population statiques, pas de LOD spatial. Tests dans test-results.txt. Pas de ZIP intermédiaire.

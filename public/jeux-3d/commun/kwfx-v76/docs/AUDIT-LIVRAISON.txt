@@ -1,0 +1,1552 @@
+TAP version 13
+# Subtest: legacy API preserved and modern bridge attached
+ok 1 - legacy API preserved and modern bridge attached
+  ---
+  duration_ms: 36.571003
+  type: 'test'
+  ...
+# Subtest: procedural texture bridge
+ok 2 - procedural texture bridge
+  ---
+  duration_ms: 17.832941
+  type: 'test'
+  ...
+# Subtest: art direction bridge applies profile
+ok 3 - art direction bridge applies profile
+  ---
+  duration_ms: 12.078279
+  type: 'test'
+  ...
+# Subtest: art supervisor browser bridge
+ok 4 - art supervisor browser bridge
+  ---
+  duration_ms: 8.485829
+  type: 'test'
+  ...
+# Subtest: material director browser bridge
+ok 5 - material director browser bridge
+  ---
+  duration_ms: 22.948182
+  type: 'test'
+  ...
+# Subtest: hybrid browser bridge uses real projection module
+ok 6 - hybrid browser bridge uses real projection module
+  ---
+  duration_ms: 9.913784
+  type: 'test'
+  ...
+# Subtest: 3d browser bridge exposes geometry preparation
+ok 7 - 3d browser bridge exposes geometry preparation
+  ---
+  duration_ms: 8.611027
+  type: 'test'
+  ...
+# Subtest: eight profiles apply distinct grading settings
+ok 8 - eight profiles apply distinct grading settings
+  ---
+  duration_ms: 1.494126
+  type: 'test'
+  ...
+# Subtest: contrast thresholds and correction
+ok 9 - contrast thresholds and correction
+  ---
+  duration_ms: 0.669056
+  type: 'test'
+  ...
+# Subtest: palette copies isolated and authenticity not asserted
+ok 10 - palette copies isolated and authenticity not asserted
+  ---
+  duration_ms: 0.275844
+  type: 'test'
+  ...
+# Subtest: automatic selection applies existing profiles and environmental palettes
+ok 11 - automatic selection applies existing profiles and environmental palettes
+  ---
+  duration_ms: 0.91128
+  type: 'test'
+  ...
+# Subtest: explicit goals and overrides are deterministic and isolated
+ok 12 - explicit goals and overrides are deterministic and isolated
+  ---
+  duration_ms: 0.423317
+  type: 'test'
+  ...
+# Subtest: invalid automatic inputs rejected and legacy defaults preserved
+ok 13 - invalid automatic inputs rejected and legacy defaults preserved
+  ---
+  duration_ms: 0.344589
+  type: 'test'
+  ...
+# Subtest: harmony generates complementary and triadic RGB colors
+ok 14 - harmony generates complementary and triadic RGB colors
+  ---
+  duration_ms: 0.758561
+  type: 'test'
+  ...
+# Subtest: harmony audits contrast and reports impossible targets
+ok 15 - harmony audits contrast and reports impossible targets
+  ---
+  duration_ms: 0.554824
+  type: 'test'
+  ...
+# Subtest: art profile exposes palette harmony without mutating palette
+ok 16 - art profile exposes palette harmony without mutating palette
+  ---
+  duration_ms: 0.973955
+  type: 'test'
+  ...
+# Subtest: audit and correction without mutation
+ok 17 - audit and correction without mutation
+  ---
+  duration_ms: 1.694938
+  type: 'test'
+  ...
+# Subtest: golden composition is advisory and never certifies
+ok 18 - golden composition is advisory and never certifies
+  ---
+  duration_ms: 0.380112
+  type: 'test'
+  ...
+# Subtest: invalid inputs rejected
+ok 19 - invalid inputs rejected
+  ---
+  duration_ms: 0.361284
+  type: 'test'
+  ...
+# Subtest: safe area correction preserves input and locked subjects
+ok 20 - safe area correction preserves input and locked subjects
+  ---
+  duration_ms: 2.463914
+  type: 'test'
+  ...
+# Subtest: overlap detected, intentional overlap exempt
+ok 21 - overlap detected, intentional overlap exempt
+  ---
+  duration_ms: 0.361874
+  type: 'test'
+  ...
+# Subtest: golden focal placement optional and oversized unresolved
+ok 22 - golden focal placement optional and oversized unresolved
+  ---
+  duration_ms: 0.448104
+  type: 'test'
+  ...
+# Subtest: projection modes and resize
+ok 23 - projection modes and resize
+  ---
+  duration_ms: 1.515338
+  type: 'test'
+  ...
+# Subtest: invalid pose atomic
+ok 24 - invalid pose atomic
+  ---
+  duration_ms: 0.927064
+  type: 'test'
+  ...
+# Subtest: smooth transition and delta clamp
+ok 25 - smooth transition and delta clamp
+  ---
+  duration_ms: 0.421334
+  type: 'test'
+  ...
+# Subtest: follow world hierarchy and terrain clearance
+ok 26 - follow world hierarchy and terrain clearance
+  ---
+  duration_ms: 0.765761
+  type: 'test'
+  ...
+# Subtest: vertical view and defensive copies
+ok 27 - vertical view and defensive copies
+  ---
+  duration_ms: 1.345804
+  type: 'test'
+  ...
+# Subtest: components indexed and isolated
+ok 28 - components indexed and isolated
+  ---
+  duration_ms: 2.430464
+  type: 'test'
+  ...
+# Subtest: cascade and external removal
+ok 29 - cascade and external removal
+  ---
+  duration_ms: 0.426732
+  type: 'test'
+  ...
+# Subtest: systems update graph and isolate errors
+ok 30 - systems update graph and isolate errors
+  ---
+  duration_ms: 0.820193
+  type: 'test'
+  ...
+# Subtest: invalid components rejected before insertion
+ok 31 - invalid components rejected before insertion
+  ---
+  duration_ms: 0.340612
+  type: 'test'
+  ...
+# Subtest: material and light validation
+ok 32 - material and light validation
+  ---
+  duration_ms: 1.211731
+  type: 'test'
+  ...
+# Subtest: pixel budget
+ok 33 - pixel budget
+  ---
+  duration_ms: 0.456456
+  type: 'test'
+  ...
+# Subtest: GPU unavailable
+ok 34 - GPU unavailable
+  ---
+  duration_ms: 0.423818
+  type: 'test'
+  ...
+# Subtest: culling and instance attributes
+ok 35 - culling and instance attributes
+  ---
+  duration_ms: 1.308447
+  type: 'test'
+  ...
+# Subtest: hardware draw and restoration with mock
+ok 36 - hardware draw and restoration with mock
+  ---
+  duration_ms: 1.601268
+  type: 'test'
+  ...
+# Subtest: culling and instance attributes
+ok 37 - culling and instance attributes
+  ---
+  duration_ms: 0.91733
+  type: 'test'
+  ...
+# Subtest: hardware draw and restoration with mock
+ok 38 - hardware draw and restoration with mock
+  ---
+  duration_ms: 0.934875
+  type: 'test'
+  ...
+# Subtest: terrain indices and determinism
+ok 39 - terrain indices and determinism
+  ---
+  duration_ms: 6.573333
+  type: 'test'
+  ...
+# Subtest: camera finite
+ok 40 - camera finite
+  ---
+  duration_ms: 0.311699
+  type: 'test'
+  ...
+# Subtest: unavailable GPU
+ok 41 - unavailable GPU
+  ---
+  duration_ms: 0.49222
+  type: 'test'
+  ...
+# Subtest: hybrid isometric projection round trips translated rotated world coordinates
+ok 42 - hybrid isometric projection round trips translated rotated world coordinates
+  ---
+  duration_ms: 2.669273
+  type: 'test'
+  ...
+# Subtest: hybrid unprojects ground and inclined collision planes, rejects parallel lines
+ok 43 - hybrid unprojects ground and inclined collision planes, rejects parallel lines
+  ---
+  duration_ms: 0.448825
+  type: 'test'
+  ...
+# Subtest: hybrid billboards share camera scale and stable far-to-near sorting
+ok 44 - hybrid billboards share camera scale and stable far-to-near sorting
+  ---
+  duration_ms: 1.814918
+  type: 'test'
+  ...
+# Subtest: hybrid depth masks clip a crossing triangle at the actual billboard plane
+ok 45 - hybrid depth masks clip a crossing triangle at the actual billboard plane
+  ---
+  duration_ms: 1.339013
+  type: 'test'
+  ...
+# Subtest: hybrid picking ignores occluded sprites but preserves nearer sprites and alpha masks
+ok 46 - hybrid picking ignores occluded sprites but preserves nearer sprites and alpha masks
+  ---
+  duration_ms: 0.637939
+  type: 'test'
+  ...
+# Subtest: hybrid opaque geometry and subtractive masks use Canvas drawing in correct order and restore state
+ok 47 - hybrid opaque geometry and subtractive masks use Canvas drawing in correct order and restore state
+  ---
+  duration_ms: 2.00232
+  type: 'test'
+  ...
+# Subtest: hybrid preflight budgets reject excessive geometry, pairs and masks before drawing
+ok 48 - hybrid preflight budgets reject excessive geometry, pairs and masks before drawing
+  ---
+  duration_ms: 1.118712
+  type: 'test'
+  ...
+# Subtest: hybrid LOD hysteresis avoids oscillation, supports multiple levels and rejects invalid thresholds
+ok 49 - hybrid LOD hysteresis avoids oscillation, supports multiple levels and rejects invalid thresholds
+  ---
+  duration_ms: 0.279751
+  type: 'test'
+  ...
+# Subtest: hybrid bounded spatial index matches brute-force masks and reduces pair checks
+ok 50 - hybrid bounded spatial index matches brute-force masks and reduces pair checks
+  ---
+  duration_ms: 16.95441
+  type: 'test'
+  ...
+# Subtest: hybrid live terrain adapter follows actual reactive mesh edits
+ok 51 - hybrid live terrain adapter follows actual reactive mesh edits
+  ---
+  duration_ms: 12.617018
+  type: 'test'
+  ...
+# Subtest: hybrid grounding preserves object and filters slopes and heights
+ok 52 - hybrid grounding preserves object and filters slopes and heights
+  ---
+  duration_ms: 0.912331
+  type: 'test'
+  ...
+# Subtest: hybrid scatter is deterministic, separated and bounded
+ok 53 - hybrid scatter is deterministic, separated and bounded
+  ---
+  duration_ms: 2.769364
+  type: 'test'
+  ...
+# Subtest: hybrid ground trace stops at missing terrain, rise, drop and steep slopes
+ok 54 - hybrid ground trace stops at missing terrain, rise, drop and steep slopes
+  ---
+  duration_ms: 0.590197
+  type: 'test'
+  ...
+# Subtest: hybrid water depth distinguishes dry ground and unavailable terrain
+ok 55 - hybrid water depth distinguishes dry ground and unavailable terrain
+  ---
+  duration_ms: 0.177808
+  type: 'test'
+  ...
+# Subtest: director prepares library maps and renderer parameters
+ok 56 - director prepares library maps and renderer parameters
+  ---
+  duration_ms: 18.185982
+  type: 'test'
+  ...
+# Subtest: director corrects invalid scalars without mutating input
+ok 57 - director corrects invalid scalars without mutating input
+  ---
+  duration_ms: 1.059373
+  type: 'test'
+  ...
+# Subtest: director flags unresolved map and identity errors
+ok 58 - director flags unresolved map and identity errors
+  ---
+  duration_ms: 0.283677
+  type: 'test'
+  ...
+# Subtest: material maps deterministic and isolated
+ok 59 - material maps deterministic and isolated
+  ---
+  duration_ms: 10.887799
+  type: 'test'
+  ...
+# Subtest: bounded LRU cache and invalid input
+ok 60 - bounded LRU cache and invalid input
+  ---
+  duration_ms: 1.025552
+  type: 'test'
+  ...
+# Subtest: gradient deterministic continuous at cell boundary
+ok 61 - gradient deterministic continuous at cell boundary
+  ---
+  duration_ms: 1.553525
+  type: 'test'
+  ...
+# Subtest: named streams reproducible and independent of consumption order
+ok 62 - named streams reproducible and independent of consumption order
+  ---
+  duration_ms: 1.493024
+  type: 'test'
+  ...
+# Subtest: existing field warp ridge and adjacent chunk seam
+ok 63 - existing field warp ridge and adjacent chunk seam
+  ---
+  duration_ms: 4.59918
+  type: 'test'
+  ...
+# Subtest: collapse respects reciprocal adjacency and fixed tiles deterministically
+ok 64 - collapse respects reciprocal adjacency and fixed tiles deterministically
+  ---
+  duration_ms: 1.622009
+  type: 'test'
+  ...
+# Subtest: collapse reports contradiction and budget without invalid output
+ok 65 - collapse reports contradiction and budget without invalid output
+  ---
+  duration_ms: 0.239029
+  type: 'test'
+  ...
+# Subtest: ridged multifractal bounded deterministic and feedback-sensitive
+ok 66 - ridged multifractal bounded deterministic and feedback-sensitive
+  ---
+  duration_ms: 1.972376
+  type: 'test'
+  ...
+# Subtest: ridged multifractal continuous and single octave independent of feedback
+ok 67 - ridged multifractal continuous and single octave independent of feedback
+  ---
+  duration_ms: 0.20623
+  type: 'test'
+  ...
+# Subtest: Voronoi agrees with independent exhaustive nearest feature search
+ok 68 - Voronoi agrees with independent exhaustive nearest feature search
+  ---
+  duration_ms: 1.13077
+  type: 'test'
+  ...
+# Subtest: fBm agrees with explicit weighted octave sum and remains bounded
+ok 69 - fBm agrees with explicit weighted octave sum and remains bounded
+  ---
+  duration_ms: 0.517799
+  type: 'test'
+  ...
+# Subtest: grammar rewrites simultaneously and enforces expansion budget
+ok 70 - grammar rewrites simultaneously and enforces expansion budget
+  ---
+  duration_ms: 0.946964
+  type: 'test'
+  ...
+# Subtest: Poisson samples deterministic, bounded and separated
+ok 71 - Poisson samples deterministic, bounded and separated
+  ---
+  duration_ms: 14.506078
+  type: 'test'
+  ...
+# Subtest: deterministic maps and byte budget
+ok 72 - deterministic maps and byte budget
+  ---
+  duration_ms: 59.087735
+  type: 'test'
+  ...
+# Subtest: invalid configurations rejected
+ok 73 - invalid configurations rejected
+  ---
+  duration_ms: 0.515806
+  type: 'test'
+  ...
+# Subtest: normal map flat and disabled relief
+ok 74 - normal map flat and disabled relief
+  ---
+  duration_ms: 0.530658
+  type: 'test'
+  ...
+# Subtest: normal map periodic gradient and deterministic output
+ok 75 - normal map periodic gradient and deterministic output
+  ---
+  duration_ms: 0.192659
+  type: 'test'
+  ...
+# Subtest: scene renders actual canvas commands and respects visibility
+ok 76 - scene renders actual canvas commands and respects visibility
+  ---
+  duration_ms: 9.86094
+  type: 'test'
+  ...
+# Subtest: entity systems update scene before rendering
+ok 77 - entity systems update scene before rendering
+  ---
+  duration_ms: 2.897186
+  type: 'test'
+  ...
+# Subtest: camera and hierarchy affect depth clipping
+ok 78 - camera and hierarchy affect depth clipping
+  ---
+  duration_ms: 0.854034
+  type: 'test'
+  ...
+# Subtest: resource lifetime and hidden frame
+ok 79 - resource lifetime and hidden frame
+  ---
+  duration_ms: 0.727293
+  type: 'test'
+  ...
+# Subtest: invalid mesh rejected without acquisition
+ok 80 - invalid mesh rejected without acquisition
+  ---
+  duration_ms: 0.435235
+  type: 'test'
+  ...
+# Subtest: area-preserving sprite deformation updates render transform and culling
+ok 81 - area-preserving sprite deformation updates render transform and culling
+  ---
+  duration_ms: 3.907485
+  type: 'test'
+  ...
+# Subtest: picking follows renderer order and inverse transform including mirror, rotation, camera and deformation
+ok 82 - picking follows renderer order and inverse transform including mirror, rotation, camera and deformation
+  ---
+  duration_ms: 0.383096
+  type: 'test'
+  ...
+# Subtest: flipbook honors unequal frame durations, loop and one-shot end
+ok 83 - flipbook honors unequal frame durations, loop and one-shot end
+  ---
+  duration_ms: 0.283726
+  type: 'test'
+  ...
+# Subtest: height map normals encode slope direction, clamped and periodic borders
+ok 84 - height map normals encode slope direction, clamped and periodic borders
+  ---
+  duration_ms: 1.891394
+  type: 'test'
+  ...
+# Subtest: normal-map sprite lighting uses linear color, direction and preserves alpha
+ok 85 - normal-map sprite lighting uses linear color, direction and preserves alpha
+  ---
+  duration_ms: 0.659502
+  type: 'test'
+  ...
+# Subtest: lighting reuses caller-owned output, validates size and disallows aliased inputs
+ok 86 - lighting reuses caller-owned output, validates size and disallows aliased inputs
+  ---
+  duration_ms: 0.434974
+  type: 'test'
+  ...
+# Subtest: vegetation mesh is root-anchored, deterministic, wind-dependent and compatible with UV picking
+ok 87 - vegetation mesh is root-anchored, deterministic, wind-dependent and compatible with UV picking
+  ---
+  duration_ms: 1.962751
+  type: 'test'
+  ...
+# Subtest: parallax tiles cover the viewport with negative cameras and independent axis factors
+ok 88 - parallax tiles cover the viewport with negative cameras and independent axis factors
+  ---
+  duration_ms: 0.622186
+  type: 'test'
+  ...
+# Subtest: parallax is composited before sprites, budget preflight prevents partial draws, light follows its parallax plane
+ok 89 - parallax is composited before sprites, budget preflight prevents partial draws, light follows its parallax plane
+  ---
+  duration_ms: 1.165602
+  type: 'test'
+  ...
+# Subtest: quantized sRGB encoding stays within one output code of exact transfer function
+ok 90 - quantized sRGB encoding stays within one output code of exact transfer function
+  ---
+  duration_ms: 3.125869
+  type: 'test'
+  ...
+# Subtest: mesh deforms image triangles, maps atlas coordinates and expands culling bounds
+ok 91 - mesh deforms image triangles, maps atlas coordinates and expands culling bounds
+  ---
+  duration_ms: 2.546178
+  type: 'test'
+  ...
+# Subtest: inverse piecewise affine picking matches deformed sprite with camera rotation mirror and anchor
+ok 92 - inverse piecewise affine picking matches deformed sprite with camera rotation mirror and anchor
+  ---
+  duration_ms: 0.508244
+  type: 'test'
+  ...
+# Subtest: alpha mask copies only occupancy bits and transparent pixels pass through picking
+ok 93 - alpha mask copies only occupancy bits and transparent pixels pass through picking
+  ---
+  duration_ms: 0.404959
+  type: 'test'
+  ...
+# Subtest: projected contact shadow is drawn before the sprite in undeformed screen coordinates
+ok 94 - projected contact shadow is drawn before the sprite in undeformed screen coordinates
+  ---
+  duration_ms: 0.443377
+  type: 'test'
+  ...
+# Subtest: flipbook player supports independent clocks pause rate seek looping and one-shot completion
+ok 95 - flipbook player supports independent clocks pause rate seek looping and one-shot completion
+  ---
+  duration_ms: 0.39272
+  type: 'test'
+  ...
+# Subtest: mesh frame budget rejects expensive visible geometry before clearing canvas and ignores culled geometry
+ok 96 - mesh frame budget rejects expensive visible geometry before clearing canvas and ignores culled geometry
+  ---
+  duration_ms: 0.246501
+  type: 'test'
+  ...
+# Subtest: 3d bounds and affine reflection
+ok 97 - 3d bounds and affine reflection
+  ---
+  duration_ms: 1.221977
+  type: 'test'
+  ...
+# Subtest: 3d compact preserves triangle positions and removes unused vertices
+ok 98 - 3d compact preserves triangle positions and removes unused vertices
+  ---
+  duration_ms: 0.513342
+  type: 'test'
+  ...
+# Subtest: 3d frustum retains crossing bounds and rejects outside
+ok 99 - 3d frustum retains crossing bounds and rejects outside
+  ---
+  duration_ms: 0.213291
+  type: 'test'
+  ...
+# Subtest: 3d batches separate materials and exclude culled instances
+ok 100 - 3d batches separate materials and exclude culled instances
+  ---
+  duration_ms: 0.529145
+  type: 'test'
+  ...
+# Subtest: opaque batching and back to front transparency with frustum rejection
+ok 101 - opaque batching and back to front transparency with frustum rejection
+  ---
+  duration_ms: 1.804863
+  type: 'test'
+  ...
+# Subtest: submission restores blend and depth state even on failure
+ok 102 - submission restores blend and depth state even on failure
+  ---
+  duration_ms: 0.554303
+  type: 'test'
+  ...
+# Subtest: conservative occlusion retains near, boundary and budget-exhausted objects
+ok 103 - conservative occlusion retains near, boundary and budget-exhausted objects
+  ---
+  duration_ms: 1.535758
+  type: 'test'
+  ...
+# Subtest: context loss and restoration rebuild host resources and stream
+ok 104 - context loss and restoration rebuild host resources and stream
+  ---
+  duration_ms: 0.561244
+  type: 'test'
+  ...
+# Subtest: attributes follow compact vertex order and preserve types
+ok 105 - attributes follow compact vertex order and preserve types
+  ---
+  duration_ms: 1.912034
+  type: 'test'
+  ...
+# Subtest: LOD hysteresis prevents threshold oscillation
+ok 106 - LOD hysteresis prevents threshold oscillation
+  ---
+  duration_ms: 0.218989
+  type: 'test'
+  ...
+# Subtest: WebGL2 stream reuses allocation, restores bindings and enforces budget
+ok 107 - WebGL2 stream reuses allocation, restores bindings and enforces budget
+  ---
+  duration_ms: 0.46534
+  type: 'test'
+  ...
+# Subtest: shared asynchronous resource and reference eviction
+ok 108 - shared asynchronous resource and reference eviction
+  ---
+  duration_ms: 1.329549
+  type: 'test'
+  ...
+# Subtest: LRU and configurable budget
+ok 109 - LRU and configurable budget
+  ---
+  duration_ms: 0.360212
+  type: 'test'
+  ...
+# Subtest: failed load clears reservation
+ok 110 - failed load clears reservation
+  ---
+  duration_ms: 0.316195
+  type: 'test'
+  ...
+# Subtest: context invalidation rejects stale completion and allows reload
+ok 111 - context invalidation rejects stale completion and allows reload
+  ---
+  duration_ms: 0.391939
+  type: 'test'
+  ...
+# Subtest: dispose isolates destructor failures
+ok 112 - dispose isolates destructor failures
+  ---
+  duration_ms: 0.34555
+  type: 'test'
+  ...
+# Subtest: GPU scene submits world matrix and indexed draw
+ok 113 - GPU scene submits world matrix and indexed draw
+  ---
+  duration_ms: 7.098202
+  type: 'test'
+  ...
+# Subtest: context loss suspends and restores mesh
+ok 114 - context loss suspends and restores mesh
+  ---
+  duration_ms: 4.791744
+  type: 'test'
+  ...
+# Subtest: GPU disposal releases CPU resource and listeners
+ok 115 - GPU disposal releases CPU resource and listeners
+  ---
+  duration_ms: 1.005602
+  type: 'test'
+  ...
+# Subtest: invalid geometry rejected
+ok 116 - invalid geometry rejected
+  ---
+  duration_ms: 0.433011
+  type: 'test'
+  ...
+# Subtest: material defaults and bounded parameters
+ok 117 - material defaults and bounded parameters
+  ---
+  duration_ms: 0.673743
+  type: 'test'
+  ...
+# Subtest: GPU submits material and model uniforms
+ok 118 - GPU submits material and model uniforms
+  ---
+  duration_ms: 0.496947
+  type: 'test'
+  ...
+# Subtest: eye reconstructed from rigid view matrix
+ok 119 - eye reconstructed from rigid view matrix
+  ---
+  duration_ms: 0.158949
+  type: 'test'
+  ...
+# Subtest: lighting validates and normalizes direction
+ok 120 - lighting validates and normalizes direction
+  ---
+  duration_ms: 0.251248
+  type: 'test'
+  ...
+# Subtest: shadow pass draws before color and restores framebuffer
+ok 121 - shadow pass draws before color and restores framebuffer
+  ---
+  duration_ms: 0.726702
+  type: 'test'
+  ...
+# Subtest: shadow casting opt out
+ok 122 - shadow casting opt out
+  ---
+  duration_ms: 0.859582
+  type: 'test'
+  ...
+# Subtest: Réunion solar direction noon and night
+ok 123 - Réunion solar direction noon and night
+  ---
+  duration_ms: 0.341113
+  type: 'test'
+  ...
+# Subtest: cloud attenuation and invalid inputs
+ok 124 - cloud attenuation and invalid inputs
+  ---
+  duration_ms: 0.16657
+  type: 'test'
+  ...
+# Subtest: tropical lighting skips shadow pass at night
+ok 125 - tropical lighting skips shadow pass at night
+  ---
+  duration_ms: 1.111301
+  type: 'test'
+  ...
+# Subtest: atmosphere opt-in and validation
+ok 126 - atmosphere opt-in and validation
+  ---
+  duration_ms: 0.143846
+  type: 'test'
+  ...
+# Subtest: atmosphere uniforms update without changing draw count
+ok 127 - atmosphere uniforms update without changing draw count
+  ---
+  duration_ms: 0.713192
+  type: 'test'
+  ...
+# Subtest: sky settings validate and default to off
+ok 128 - sky settings validate and default to off
+  ---
+  duration_ms: 0.131498
+  type: 'test'
+  ...
+# Subtest: inverse camera matrix round trip
+ok 129 - inverse camera matrix round trip
+  ---
+  duration_ms: 0.382515
+  type: 'test'
+  ...
+# Subtest: optional sky pass restores depth and survives context loss
+ok 130 - optional sky pass restores depth and survives context loss
+  ---
+  duration_ms: 0.516376
+  type: 'test'
+  ...
+# Subtest: volume settings opt-in and bounded sampling
+ok 131 - volume settings opt-in and bounded sampling
+  ---
+  duration_ms: 0.1662
+  type: 'test'
+  ...
+# Subtest: volume uniforms update and disable without additional draws
+ok 132 - volume uniforms update and disable without additional draws
+  ---
+  duration_ms: 0.857028
+  type: 'test'
+  ...
+# Subtest: cloud evolution approaches target and follows two-axis wind
+ok 133 - cloud evolution approaches target and follows two-axis wind
+  ---
+  duration_ms: 0.37249
+  type: 'test'
+  ...
+# Subtest: dynamic cloud advances only during visible sky frames and can be disabled
+ok 134 - dynamic cloud advances only during visible sky frames and can be disabled
+  ---
+  duration_ms: 0.468324
+  type: 'test'
+  ...
+# Subtest: cloud volume defaults off and validates sampling
+ok 135 - cloud volume defaults off and validates sampling
+  ---
+  duration_ms: 0.176135
+  type: 'test'
+  ...
+# Subtest: volumetric clouds submit layer parameters and retain single sky pass
+ok 136 - volumetric clouds submit layer parameters and retain single sky pass
+  ---
+  duration_ms: 0.476517
+  type: 'test'
+  ...
+# Subtest: cloud shadow settings default off and reject invalid strength
+ok 137 - cloud shadow settings default off and reject invalid strength
+  ---
+  duration_ms: 0.143516
+  type: 'test'
+  ...
+# Subtest: cloud shadows share moving volume parameters without extra draws
+ok 138 - cloud shadows share moving volume parameters without extra draws
+  ---
+  duration_ms: 0.900134
+  type: 'test'
+  ...
+# Subtest: wind field deterministic spatial gusts and shelter
+ok 139 - wind field deterministic spatial gusts and shelter
+  ---
+  duration_ms: 0.311759
+  type: 'test'
+  ...
+# Subtest: wind advects cloud field and pauses with hidden frames
+ok 140 - wind advects cloud field and pauses with hidden frames
+  ---
+  duration_ms: 0.769657
+  type: 'test'
+  ...
+# Subtest: humidity conserves reservoir and condenses with altitude
+ok 141 - humidity conserves reservoir and condenses with altitude
+  ---
+  duration_ms: 0.300061
+  type: 'test'
+  ...
+# Subtest: humidity drives cloud target and pauses on hidden frames
+ok 142 - humidity drives cloud target and pauses on hidden frames
+  ---
+  duration_ms: 0.430627
+  type: 'test'
+  ...
+# Subtest: local fog validates bounds and copies input
+ok 143 - local fog validates bounds and copies input
+  ---
+  duration_ms: 0.189465
+  type: 'test'
+  ...
+# Subtest: local fog advects, submits uniforms and pauses
+ok 144 - local fog advects, submits uniforms and pauses
+  ---
+  duration_ms: 0.380131
+  type: 'test'
+  ...
+# Subtest: rain transfers condensate to soil and validates configuration
+ok 145 - rain transfers condensate to soil and validates configuration
+  ---
+  duration_ms: 0.320983
+  type: 'test'
+  ...
+# Subtest: rain wets GPU materials and pauses in background
+ok 146 - rain wets GPU materials and pauses in background
+  ---
+  duration_ms: 0.383387
+  type: 'test'
+  ...
+# Subtest: storm vortex bounded and accessible by default
+ok 147 - storm vortex bounded and accessible by default
+  ---
+  duration_ms: 0.224598
+  type: 'test'
+  ...
+# Subtest: storm integrates wind and pauses
+ok 148 - storm integrates wind and pauses
+  ---
+  duration_ms: 0.357558
+  type: 'test'
+  ...
+# Subtest: lunar orbit normalized and phase bounded
+ok 149 - lunar orbit normalized and phase bounded
+  ---
+  duration_ms: 0.239891
+  type: 'test'
+  ...
+# Subtest: lunar state submits sky uniform and supports disabling
+ok 150 - lunar state submits sky uniform and supports disabling
+  ---
+  duration_ms: 0.302174
+  type: 'test'
+  ...
+# Subtest: living atmosphere advances shared solar and lunar clock and pauses
+ok 151 - living atmosphere advances shared solar and lunar clock and pauses
+  ---
+  duration_ms: 0.812682
+  type: 'test'
+  ...
+# Subtest: living atmosphere rejects invalid configuration atomically and snapshots are isolated
+ok 152 - living atmosphere rejects invalid configuration atomically and snapshots are isolated
+  ---
+  duration_ms: 0.392981
+  type: 'test'
+  ...
+# Subtest: wet surface response is bounded and material specific
+ok 153 - wet surface response is bounded and material specific
+  ---
+  duration_ms: 0.194041
+  type: 'test'
+  ...
+# Subtest: opt-in wet material submits darker tint after rain
+ok 154 - opt-in wet material submits darker tint after rain
+  ---
+  duration_ms: 1.440145
+  type: 'test'
+  ...
+# Subtest: vegetation parameters bounded and disabled by default
+ok 155 - vegetation parameters bounded and disabled by default
+  ---
+  duration_ms: 0.622135
+  type: 'test'
+  ...
+# Subtest: vegetation material submits transmission uniform per draw
+ok 156 - vegetation material submits transmission uniform per draw
+  ---
+  duration_ms: 0.384919
+  type: 'test'
+  ...
+# Subtest: color science validates settings atomically and preserves legacy default
+ok 157 - color science validates settings atomically and preserves legacy default
+  ---
+  duration_ms: 0.250587
+  type: 'test'
+  ...
+# Subtest: color science submits grading parameters and legacy sentinel
+ok 158 - color science submits grading parameters and legacy sentinel
+  ---
+  duration_ms: 0.276836
+  type: 'test'
+  ...
+# Subtest: hierarchy, rotation, scale and invalidation
+ok 159 - hierarchy, rotation, scale and invalidation
+  ---
+  duration_ms: 1.169328
+  type: 'test'
+  ...
+# Subtest: cycle and invalid parent rejected without mutation
+ok 160 - cycle and invalid parent rejected without mutation
+  ---
+  duration_ms: 0.834485
+  type: 'test'
+  ...
+# Subtest: serialization, defensive copies, cascade deletion
+ok 161 - serialization, defensive copies, cascade deletion
+  ---
+  duration_ms: 0.394353
+  type: 'test'
+  ...
+# Subtest: large hierarchy without recursive traversal
+ok 162 - large hierarchy without recursive traversal
+  ---
+  duration_ms: 67.083852
+  type: 'test'
+  ...
+# Subtest: invalid transforms and duplicate ids
+ok 163 - invalid transforms and duplicate ids
+  ---
+  duration_ms: 0.282915
+  type: 'test'
+  ...
+# Subtest: exclusive canvas and fallback ownership, released on disposal
+ok 164 - exclusive canvas and fallback ownership, released on disposal
+  ---
+  duration_ms: 1.654978
+  type: 'test'
+  ...
+# Subtest: one scheduler, bounded delta, stop and restart
+ok 165 - one scheduler, bounded delta, stop and restart
+  ---
+  duration_ms: 0.311548
+  type: 'test'
+  ...
+# Subtest: GPU seconds and hidden frame
+ok 166 - GPU seconds and hidden frame
+  ---
+  duration_ms: 0.830399
+  type: 'test'
+  ...
+# Subtest: failed initialization releases ownership
+ok 167 - failed initialization releases ownership
+  ---
+  duration_ms: 0.256866
+  type: 'test'
+  ...
+# Subtest: multifractal relief opt-in, deterministic, legacy default unchanged
+ok 168 - multifractal relief opt-in, deterministic, legacy default unchanged
+  ---
+  duration_ms: 13.037111
+  type: 'test'
+  ...
+# Subtest: multifractal adjacent chunks share heights and normals across LOD
+ok 169 - multifractal adjacent chunks share heights and normals across LOD
+  ---
+  duration_ms: 6.104448
+  type: 'test'
+  ...
+# Subtest: reconstruction synchronizes height, normals, weights and biomes without mutation
+ok 170 - reconstruction synchronizes height, normals, weights and biomes without mutation
+  ---
+  duration_ms: 1.220935
+  type: 'test'
+  ...
+# Subtest: erosion reconstructs actual changed heights deterministically
+ok 171 - erosion reconstructs actual changed heights deterministically
+  ---
+  duration_ms: 3.464919
+  type: 'test'
+  ...
+# Subtest: D8 hydrology conserves rainfall and labels basins with metric segments
+ok 172 - D8 hydrology conserves rainfall and labels basins with metric segments
+  ---
+  duration_ms: 0.774164
+  type: 'test'
+  ...
+# Subtest: hydrology distinguishes closed depressions and rejects malformed grids
+ok 173 - hydrology distinguishes closed depressions and rejects malformed grids
+  ---
+  duration_ms: 0.410277
+  type: 'test'
+  ...
+# Subtest: shared eroded region has matching borders and cross-chunk drainage
+ok 174 - shared eroded region has matching borders and cross-chunk drainage
+  ---
+  duration_ms: 4.707799
+  type: 'test'
+  ...
+# Subtest: shared region stitches mixed LOD and bounds computation
+ok 175 - shared region stitches mixed LOD and bounds computation
+  ---
+  duration_ms: 3.35223
+  type: 'test'
+  ...
+# Subtest: regional streaming reuses allocations and evicts inactive regions within budget
+ok 176 - regional streaming reuses allocations and evicts inactive regions within budget
+  ---
+  duration_ms: 4.007074
+  type: 'test'
+  ...
+# Subtest: regional streaming rejects oversized allocations and counts shared buffers once
+ok 177 - regional streaming rejects oversized allocations and counts shared buffers once
+  ---
+  duration_ms: 14.234291
+  type: 'test'
+  ...
+# Subtest: independent eroded regions share heights normals weights and biomes on both axes
+ok 178 - independent eroded regions share heights normals weights and biomes on both axes
+  ---
+  duration_ms: 21.329287
+  type: 'test'
+  ...
+# Subtest: regional stream preserves seams across movement and eviction
+ok 179 - regional stream preserves seams across movement and eviction
+  ---
+  duration_ms: 3.070977
+  type: 'test'
+  ...
+# Subtest: cross-region routing counts shared vertices once and crosses seam
+ok 180 - cross-region routing counts shared vertices once and crosses seam
+  ---
+  duration_ms: 1.538323
+  type: 'test'
+  ...
+# Subtest: regional stream exposes merged hydrology without mutating cache
+ok 181 - regional stream exposes merged hydrology without mutating cache
+  ---
+  duration_ms: 12.346061
+  type: 'test'
+  ...
+# Subtest: sparse hydrology excludes missing cells from rainfall
+ok 182 - sparse hydrology excludes missing cells from rainfall
+  ---
+  duration_ms: 0.309205
+  type: 'test'
+  ...
+# Subtest: persistent hydrology retains evicted grid within reserved budget
+ok 183 - persistent hydrology retains evicted grid within reserved budget
+  ---
+  duration_ms: 3.911551
+  type: 'test'
+  ...
+# Subtest: async region worker commits results and respects cache budget
+ok 184 - async region worker commits results and respects cache budget
+  ---
+  duration_ms: 1.63597
+  type: 'test'
+  ...
+# Subtest: async cancellation ignores stale worker results after movement
+ok 185 - async cancellation ignores stale worker results after movement
+  ---
+  duration_ms: 3.85848
+  type: 'test'
+  ...
+# Subtest: persistent worker survives same-region updates and handles multiple jobs
+ok 186 - persistent worker survives same-region updates and handles multiple jobs
+  ---
+  duration_ms: 2.309543
+  type: 'test'
+  ...
+# Subtest: hydrology cache detects edited heights and options, isolates returned arrays
+ok 187 - hydrology cache detects edited heights and options, isolates returned arrays
+  ---
+  duration_ms: 3.651389
+  type: 'test'
+  ...
+# Subtest: hydrology cache invalidates on movement and bypasses insufficient reservation
+ok 188 - hydrology cache invalidates on movement and bypasses insufficient reservation
+  ---
+  duration_ms: 9.759263
+  type: 'test'
+  ...
+# Subtest: incremental routing matches full recomputation across repeated local edits
+ok 189 - incremental routing matches full recomputation across repeated local edits
+  ---
+  duration_ms: 99.90389
+  type: 'test'
+  ...
+# Subtest: adaptive reverse-neighbor accumulation matches full routing over 1000 edits
+ok 190 - adaptive reverse-neighbor accumulation matches full routing over 1000 edits
+  ---
+  duration_ms: 1312.563305
+  type: 'test'
+  ...
+# Subtest: adaptive radius shrinks after sustained pressure and recovers with hysteresis
+ok 191 - adaptive radius shrinks after sustained pressure and recovers with hysteresis
+  ---
+  duration_ms: 0.473702
+  type: 'test'
+  ...
+# Subtest: safe mobile profile releases inactive regional buffers on pressure and long movement
+ok 192 - safe mobile profile releases inactive regional buffers on pressure and long movement
+  ---
+  duration_ms: 73.362546
+  type: 'test'
+  ...
+# Subtest: hydrology cache shares private retained buffers without exposing them
+ok 193 - hydrology cache shares private retained buffers without exposing them
+  ---
+  duration_ms: 1.460966
+  type: 'test'
+  ...
+# Subtest: adaptive solver samples both strategies and preserves full routing
+ok 194 - adaptive solver samples both strategies and preserves full routing
+  ---
+  duration_ms: 29.835344
+  type: 'test'
+  ...
+# Subtest: bounded hydrology scratch pool reuses typed buffers without aliasing results
+ok 195 - bounded hydrology scratch pool reuses typed buffers without aliasing results
+  ---
+  duration_ms: 1.429929
+  type: 'test'
+  ...
+# Subtest: selective river reconstruction preserves unchanged records and updates changed geometry
+ok 196 - selective river reconstruction preserves unchanged records and updates changed geometry
+  ---
+  duration_ms: 174.246759
+  type: 'test'
+  ...
+# Subtest: adaptive bypass samples uncached resolution and preserves correctness
+ok 197 - adaptive bypass samples uncached resolution and preserves correctness
+  ---
+  duration_ms: 53.848887
+  type: 'test'
+  ...
+# Subtest: robust adaptive solver bounds timing history and preserves routing
+ok 198 - robust adaptive solver bounds timing history and preserves routing
+  ---
+  duration_ms: 26.521723
+  type: 'test'
+  ...
+# Subtest: async hydrology transfers isolated snapshots, matches direct result and cancels
+ok 199 - async hydrology transfers isolated snapshots, matches direct result and cancels
+  ---
+  duration_ms: 2.259866
+  type: 'test'
+  ...
+# Subtest: persistent hydrology worker is reused and cancelled on active region change
+ok 200 - persistent hydrology worker is reused and cancelled on active region change
+  ---
+  duration_ms: 3.257847
+  type: 'test'
+  ...
+# Subtest: real worker script retains private adaptive cache across transferred replies
+ok 201 - real worker script retains private adaptive cache across transferred replies
+  ---
+  duration_ms: 38.14598
+  type: 'test'
+  ...
+# Subtest: differential worker synchronization transfers sparse edits and rejects stale results
+ok 202 - differential worker synchronization transfers sparse edits and rejects stale results
+  ---
+  duration_ms: 34.611072
+  type: 'test'
+  ...
+# Subtest: sparse synchronization reuses reference buffer and tracks explicit altitude edits
+ok 203 - sparse synchronization reuses reference buffer and tracks explicit altitude edits
+  ---
+  duration_ms: 1.525713
+  type: 'test'
+  ...
+# Subtest: density volumes are deterministic, use world coordinates and enforce bounded samples
+ok 204 - density volumes are deterministic, use world coordinates and enforce bounded samples
+  ---
+  duration_ms: 9.525501
+  type: 'test'
+  ...
+# Subtest: tunnel field has a connected axial center and finite radius
+ok 205 - tunnel field has a connected axial center and finite radius
+  ---
+  duration_ms: 9.908918
+  type: 'test'
+  ...
+# Subtest: indexed sphere is closed, nondegenerate, consistently outward and has unit normals
+ok 206 - indexed sphere is closed, nondegenerate, consistently outward and has unit normals
+  ---
+  duration_ms: 62.810583
+  type: 'test'
+  ...
+# Subtest: empty volumes and exact lattice plane avoid unused vertices, degenerate triangles and enforce budget
+ok 207 - empty volumes and exact lattice plane avoid unused vertices, degenerate triangles and enforce budget
+  ---
+  duration_ms: 6.316576
+  type: 'test'
+  ...
+# Subtest: adjacent volumes share the same world-space intersection vertices
+ok 208 - adjacent volumes share the same world-space intersection vertices
+  ---
+  duration_ms: 3.377027
+  type: 'test'
+  ...
+# Subtest: actual worker script exposes volume and mesh operations with transferable results
+ok 209 - actual worker script exposes volume and mesh operations with transferable results
+  ---
+  duration_ms: 31.34161
+  type: 'test'
+  ...
+# Subtest: void-facing normals and triangle winding support rendering from inside tunnels
+ok 210 - void-facing normals and triangle winding support rendering from inside tunnels
+  ---
+  duration_ms: 0.959983
+  type: 'test'
+  ...
+# Subtest: synthetic shield volcano has a crater depression, summit rim and continuous coastline
+ok 211 - synthetic shield volcano has a crater depression, summit rim and continuous coastline
+  ---
+  duration_ms: 6.590018
+  type: 'test'
+  ...
+# Subtest: bathymetry profile joins land, shallow shelf and deep basin without a height jump
+ok 212 - bathymetry profile joins land, shallow shelf and deep basin without a height jump
+  ---
+  duration_ms: 3.314493
+  type: 'test'
+  ...
+# Subtest: excavated density combines surface and tunnel with an opening, mesh and worker operation
+ok 213 - excavated density combines surface and tunnel with an opening, mesh and worker operation
+  ---
+  duration_ms: 29.883989
+  type: 'test'
+  ...
+# Subtest: trilinear density query returns exact affine value and analytic gradient at boundaries
+ok 214 - trilinear density query returns exact affine value and analytic gradient at boundaries
+  ---
+  duration_ms: 0.394273
+  type: 'test'
+  ...
+# Subtest: reactive batch is atomic on invalid edits or hydrology options
+ok 215 - reactive batch is atomic on invalid edits or hydrology options
+  ---
+  duration_ms: 27.043599
+  type: 'test'
+  ...
+# Subtest: reactive mesh updates local positions and preserves untouched buffers and topology
+ok 216 - reactive mesh updates local positions and preserves untouched buffers and topology
+  ---
+  duration_ms: 12.250849
+  type: 'test'
+  ...
+# Subtest: internal four-chunk corner receives identical altitude, normals and materials
+ok 217 - internal four-chunk corner receives identical altitude, normals and materials
+  ---
+  duration_ms: 13.266361
+  type: 'test'
+  ...
+# Subtest: reactive hydrology matches full recalculation and mesh material weights stay normalized
+ok 218 - reactive hydrology matches full recalculation and mesh material weights stay normalized
+  ---
+  duration_ms: 93.096926
+  type: 'test'
+  ...
+# Subtest: no-op and duplicate edits use final value without extra writes
+ok 219 - no-op and duplicate edits use final value without extra writes
+  ---
+  duration_ms: 17.628543
+  type: 'test'
+  ...
+# Subtest: surface queries use actual triangle interpolation, including corner and second triangle
+ok 220 - surface queries use actual triangle interpolation, including corner and second triangle
+  ---
+  duration_ms: 1.301126
+  type: 'test'
+  ...
+# Subtest: stream editing invalidates hydrology cache and exposes current collision surface
+ok 221 - stream editing invalidates hydrology cache and exposes current collision surface
+  ---
+  duration_ms: 8.724237
+  type: 'test'
+  ...
+# Subtest: async reactive editing cancels outdated calculation and records dirty cells
+ok 222 - async reactive editing cancels outdated calculation and records dirty cells
+  ---
+  duration_ms: 3.246682
+  type: 'test'
+  ...
+# Subtest: inverse edit restores exact original grid and all mesh attributes
+ok 223 - inverse edit restores exact original grid and all mesh attributes
+  ---
+  duration_ms: 10.920027
+  type: 'test'
+  ...
+# Subtest: radial sculpting supports raise, flatten and smoothing, excludes outer seams
+ok 224 - radial sculpting supports raise, flatten and smoothing, excludes outer seams
+  ---
+  duration_ms: 10.957955
+  type: 'test'
+  ...
+# Subtest: stream sculpt routes to coherent mutation API and new region cancels obsolete hydrology
+ok 225 - stream sculpt routes to coherent mutation API and new region cancels obsolete hydrology
+  ---
+  duration_ms: 5.342612
+  type: 'test'
+  ...
+# Subtest: bounded terrain journal replays coherent edits after eviction and rejects overflow atomically
+ok 226 - bounded terrain journal replays coherent edits after eviction and rejects overflow atomically
+  ---
+  duration_ms: 8.688132
+  type: 'test'
+  ...
+# Subtest: async terrain generation replays the journal on a regenerated region
+ok 227 - async terrain generation replays the journal on a regenerated region
+  ---
+  duration_ms: 7.300005
+  type: 'test'
+  ...
+# Subtest: 2d
+ok 228 - 2d
+  ---
+  duration_ms: 7.488819
+  type: 'test'
+  ...
+# Subtest: 2.5d
+ok 229 - 2.5d
+  ---
+  duration_ms: 1.581848
+  type: 'test'
+  ...
+# Subtest: 3d
+ok 230 - 3d
+  ---
+  duration_ms: 1.857984
+  type: 'test'
+  ...
+# Subtest: gpu-world configurable capacity
+ok 231 - gpu-world configurable capacity
+  ---
+  duration_ms: 6.987176
+  type: 'test'
+  ...
+# Subtest: gpu-unified configurable capacity
+ok 232 - gpu-unified configurable capacity
+  ---
+  duration_ms: 8.399518
+  type: 'test'
+  ...
+# Subtest: gpu-production configurable capacity
+ok 233 - gpu-production configurable capacity
+  ---
+  duration_ms: 6.494775
+  type: 'test'
+  ...
+# Subtest: GLB static triangle and PBR defaults
+ok 234 - GLB static triangle and PBR defaults
+  ---
+  duration_ms: 4.697512
+  type: 'test'
+  ...
+# Subtest: permission and budget gates
+ok 235 - permission and budget gates
+  ---
+  duration_ms: 1.076954
+  type: 'test'
+  ...
+# Subtest: reject malformed accessor and unsupported extension
+ok 236 - reject malformed accessor and unsupported extension
+  ---
+  duration_ms: 2.065355
+  type: 'test'
+  ...
+# Subtest: scene hierarchy and shared multi-primitive mesh
+ok 237 - scene hierarchy and shared multi-primitive mesh
+  ---
+  duration_ms: 0.981305
+  type: 'test'
+  ...
+# Subtest: scene rejects cycles, multiple parents, invalid roots and budgets
+ok 238 - scene rejects cycles, multiple parents, invalid roots and budgets
+  ---
+  duration_ms: 1.514928
+  type: 'test'
+  ...
+# Subtest: scene quaternion and selected scene
+ok 239 - scene quaternion and selected scene
+  ---
+  duration_ms: 0.581895
+  type: 'test'
+  ...
+# Subtest: PBR shared encoded image and color spaces
+ok 240 - PBR shared encoded image and color spaces
+  ---
+  duration_ms: 0.765701
+  type: 'test'
+  ...
+# Subtest: texture budgets and invalid references
+ok 241 - texture budgets and invalid references
+  ---
+  duration_ms: 1.686555
+  type: 'test'
+  ...
+# Subtest: GPU texture sharing by color space, mip budget and disposal
+ok 242 - GPU texture sharing by color space, mip budget and disposal
+  ---
+  duration_ms: 1.227796
+  type: 'test'
+  ...
+# Subtest: GPU upload rolls back on decoder failure
+ok 243 - GPU upload rolls back on decoder failure
+  ---
+  duration_ms: 0.744209
+  type: 'test'
+  ...
+# Subtest: RAW16 landscape metres, topology and bounds
+ok 244 - RAW16 landscape metres, topology and bounds
+  ---
+  duration_ms: 2.189522
+  type: 'test'
+  ...
+# Subtest: shared foliage transforms and budget
+ok 245 - shared foliage transforms and budget
+  ---
+  duration_ms: 0.396596
+  type: 'test'
+  ...
+# Subtest: asset inspection cannot self certify
+ok 246 - asset inspection cannot self certify
+  ---
+  duration_ms: 0.353572
+  type: 'test'
+  ...
+# Subtest: mesh upload, draw, state restoration and disposal
+ok 247 - mesh upload, draw, state restoration and disposal
+  ---
+  duration_ms: 1.667026
+  type: 'test'
+  ...
+# Subtest: budget preflight and allocation rollback
+ok 248 - budget preflight and allocation rollback
+  ---
+  duration_ms: 0.313812
+  type: 'test'
+  ...
+# Subtest: exact compaction preserves indexed positions and UVs, narrows indices
+ok 249 - exact compaction preserves indexed positions and UVs, narrows indices
+  ---
+  duration_ms: 1.577482
+  type: 'test'
+  ...
+# Subtest: LOD selection uses hysteresis and rejects invalid thresholds
+ok 250 - LOD selection uses hysteresis and rejects invalid thresholds
+  ---
+  duration_ms: 0.325219
+  type: 'test'
+  ...
+# Subtest: endpoint QEM reduces planar interior while preserving boundary and source
+ok 251 - endpoint QEM reduces planar interior while preserving boundary and source
+  ---
+  duration_ms: 19.0964
+  type: 'test'
+  ...
+# Subtest: LOD generation respects cumulative budget and protected skinning
+ok 252 - LOD generation respects cumulative budget and protected skinning
+  ---
+  duration_ms: 8.508602
+  type: 'test'
+  ...
+# Subtest: instance packing
+ok 253 - instance packing
+  ---
+  duration_ms: 1.830311
+  type: 'test'
+  ...
+# Subtest: frustum sphere
+ok 254 - frustum sphere
+  ---
+  duration_ms: 0.164327
+  type: 'test'
+  ...
+# Subtest: LOD hysteresis
+ok 255 - LOD hysteresis
+  ---
+  duration_ms: 0.110706
+  type: 'test'
+  ...
+# Subtest: wave bounded
+ok 256 - wave bounded
+  ---
+  duration_ms: 1.562409
+  type: 'test'
+  ...
+# Subtest: texture deterministic
+ok 257 - texture deterministic
+  ---
+  duration_ms: 1.296509
+  type: 'test'
+  ...
+1..257
+# tests 257
+# suites 0
+# pass 257
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2678.759818

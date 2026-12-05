@@ -1,0 +1,6 @@
+(function(root){'use strict';
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function create(data,{baseURL}={}){if(!data||!Array.isArray(data.entries))throw new TypeError('Catalogue invalide');const byId=new Map(),byPath=new Map();for(const e of data.entries){if(byId.has(e.id)||!Array.isArray(e.paths)||!e.paths.includes(e.path))throw Error('Entrée invalide');byId.set(e.id,e);for(const p of e.paths){if(p.startsWith('/')||p.includes('\\')||p.split('/').some(s=>s==='..'||s==='.')||byPath.has(p))throw Error('Chemin invalide');byPath.set(p,e);}}
+return Object.freeze({get:id=>byId.get(id),byPath:p=>byPath.get(p),list({query='',kind,role='resource'}={}){const q=norm(query);return data.entries.filter(e=>(!kind||e.kind===kind)&&(role==='all'||e.role===role)&&norm([...e.labels,...e.paths].join(' ')).includes(q));},url(id,{allowReference=false}={}){const e=byId.get(id);if(!e||!baseURL||(!allowReference&&e.role!=='resource'))throw Error('Ressource indisponible');return new URL(e.path.split('/').map(encodeURIComponent).join('/'),baseURL).href;}});}
+const api=Object.freeze({create});if(typeof module==='object'&&module.exports)module.exports=api;else root.KwLibrary=api;
+})(globalThis);
