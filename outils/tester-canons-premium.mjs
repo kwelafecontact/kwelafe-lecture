@@ -35,6 +35,8 @@ t("Tous les types de navires se construisent", nav.every(x => typeof x[1] === "n
 const maxObj = Math.max(...nav.filter(x => typeof x[1] === "number").map(x => x[1]));
 t("Peu d'objets par navire (détails fusionnés)", maxObj < 160, "max " + maxObj);
 const m = await p.evaluate(() => ({ cv: (() => { const c = document.createElement("canvas"); return 0; })(), draw: typeof jeu.vivant.etat === "function" }));
+const prog = await p.evaluate(() => { const n0 = jeu.renderer.info.programs.length; const ids = ["sloop", "frigate", "brig", "vict"]; const S = []; for (const id of ids) { try { const s = jeu.faireApparaitre({ type: id }); jeu.placerNavire(s); S.push(s); } catch (e) {} } jeu.renderer.render(jeu.scene, jeu.camera); return { n0, n1: jeu.renderer.info.programs.length, nb: S.length }; });
+t("Aucun shader à compiler à l'arrivée d'un navire (pas de gel en jeu)", prog.nb > 0 && prog.n1 === prog.n0, `${prog.n0} -> ${prog.n1}`);
 t("Aucune erreur de page ni de console", erreurs.length === 0, erreurs.slice(0, 2).join(" | "));
 console.log(`\n${ok} réussis, ${ko} échoués`);
 await b.close(); srv.close(); process.exit(ko ? 1 : 0);
