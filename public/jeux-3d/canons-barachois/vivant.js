@@ -258,5 +258,7 @@ export function creerVivant(C) {
   function reset() { S.bruit = 0; S.equipe.forEach(g => { g.init = false; g.vis = 0; g.joieT = 0; g.abriT = 0; }); }
   function etatInterne() { return { equipe: S.equipe.map(g => g.etat), vis: S.equipe.map(g => +g.vis.toFixed(2)), oiseau: O.etat, aile: O.rig.etat(), oiseauSub: O.sub, plongeons: O.nbPlongeons, fuites: S.nbFuites, dauphins: D.etat, membres: D.membres.length, sauts: D.saute, bruit: +S.bruit.toFixed(2) }; }
   const test = { forcerOiseau() { O.prochain = 0; }, forcerDauphins() { D.cd = 0; }, plongeon() { O.dernierPlongeon = -99; O.force = true; }, get oiseau() { return O; }, get dauphins() { return D; } };
-  return { maj, evt, reset, etat: etatInterne, test };
+  // Précompilation : rend visibles un instant les objets cachés (oiseau, dauphin) et envoie les textures au GPU, puis les recache
+  function prechauffer(renderer, fin) { if (fin) { rig.grp.visible = false; return; } rig.grp.visible = true; try { for (const v of texArt) for (const t of v) renderer.initTexture(t); } catch (e) {} }
+  return { maj, evt, reset, etat: etatInterne, test, prechauffer };
 }
