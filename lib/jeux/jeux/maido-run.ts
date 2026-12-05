@@ -6,6 +6,7 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } f
 import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { imageFiche, echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
 import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConformite, type GenreBat } from "../commun/batiments-pei";
+import { lireVoix, arreterVoix } from "../commun/voix-jeu";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ordonneTour, N_COMMUNES, ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
@@ -423,7 +424,7 @@ class Maido implements Jeu {
     window.addEventListener("kwfx:flux", this.ecouteFlux);
     this.hud(true);
   }
-  nettoie() { try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
+  nettoie() { arreterVoix(); try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
   changeFlux(etat: "frustration" | "ennui") {
     this.fluxJusque = this.t + 14;
     if (this.flux === etat) return;
@@ -937,6 +938,7 @@ class Maido implements Jeu {
     // tour de l'île : la commune change, le décor et le ciel suivent
     const ni = etapeIdx(this.dist);
     if (ni > this.idx) { this.idx = ni; this.entreeCommune(); }
+    this.voixQuestion();
     this.pal = palette(this.dist); this.majMons(); this.carrefourMaj(); this.panneauxMaj(); this.batsMaj(); this.lampesMaj();
     if (this.dist >= FIN_M && !this.boucle) { this.bouclee(); return; }
     // allure : le sentier devient plus exigeant avec la distance (plus vite et plus tôt en mode « problèm »)
@@ -1087,6 +1089,16 @@ class Maido implements Jeu {
   latence(e: Ent) { return e.type === "tectec" ? e.voie + Math.sin(e.d / 210 + e.ph) * 0.34 : e.voie + ((e.larg || 1) - 1) / 2; }
   demi(e: Ent) { return e.type === "fleur" ? (this.envol > 0 ? 1.4 : 0.62) : e.type === "letchi" || e.type === "plume" || e.type === "fiche" ? 0.62 : e.type === "tangue" ? 0.4 : (e.larg || 1) / 2; }
 
+  /** iakwfx lit la question du panneau dès qu'il devient lisible, puis les trois réponses de gauche à droite. */
+  qLue: Ent | null = null;
+  voixQuestion() {
+    const q = this.questionVisible() && this.question && this.question.d < 1500 ? this.question : null;
+    if (q === this.qLue) return;
+    this.qLue = q;
+    if (!q || !q.portique) { arreterVoix(); return; }
+    const P2 = q.portique;
+    lireVoix(`${P2.q.q} À gauche : ${P2.rep[0]}. Au milieu : ${P2.rep[1]}. À droite : ${P2.rep[2]}.`, `maido-${P2.q.id}`);
+  }
   questionVisible() { const q = this.question; return !!q && !!q.portique && !q.portique.fait && q.d < 1800 && q.d > -40; }
   /** Le coureur franchit le portique : la voie où il se trouve est sa réponse. */
   repond(e: Ent) {
