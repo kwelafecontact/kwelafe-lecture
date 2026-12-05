@@ -95,3 +95,17 @@ En paysage de téléphone le plateau n'avait que 27 px par case et la bannière 
 - Réglages des niveaux (nombre de coups, objectifs) à tester avec de vrais joueurs ; l'équilibrage n'est pas mesuré.
 - Les pièces spéciales n'ont pas de combinaison entre elles (deux spéciales échangées se déclenchent chacune).
 - Tous les tests sur appareils réels restent à faire : Safari iPhone/iPad, Chrome Android.
+
+---
+# Effets KwFX de la démo Match-3 ajoutés (5 déc. 2026, 20 h)
+Effets repris du moteur (mêmes noms que la démo Match-3 de `match3-pei/src/fx.js`, tous relevés dans le code de KwFX Next) :
+- Rayons : `pouvoir:projectileH` et `pouvoir:projectileV` (tête lumineuse qui traverse la ligne ou la colonne, points de la zone touchée).
+- Bombe : `pouvoir:bombeMulticouche` avec une légère secousse.
+- Prisme : `pouvoir:boulePrismatique`.
+- Série de 3 cascades ou plus : `recompense:serie` au centre du plateau.
+- Plateau mélangé : `KWFX_ISLAND_MAGIC` (lucioles, feuilles, cristaux).
+- Niveau réussi : `recompense:finNiveau`, puis `recompense:pluieRecompenses` dès 2 étoiles et `recompense:celebration` à 3 étoiles.
+- Niveau manqué : `KWFX_FRANGIPANI_RAIN`, sans son d'échec ni secousse.
+- Fruit recherché aligné : `collecter`, des pièces s'envolent vers le compteur d'objectif.
+Non repris : `fusionPouvoirs` (le jeu ne combine pas encore deux pièces spéciales) et les sons KwFX (coupés, le jeu a ses propres sons doux, sans voix).
+Vérifié : 18/18 tests unitaires, 28/28 tests navigateur, chaque effet déclenché sans erreur console (particules en hausse à chaque appel). iPhone émulé 59,3 fps ; iPad émulé 44,7 fps avec repli automatique. Pas de test sur appareil réel.
