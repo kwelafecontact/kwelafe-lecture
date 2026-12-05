@@ -30,10 +30,11 @@ const BOOST_ENGRAIS = 1.7;  // une plante fertilisée pousse 70 % plus vite
 /** Couleur du jus et des éclats à la coupe, par culture. */
 const JUS = ["#ff8a2a", "#e63a2e", "#4cae3d", "#9bd36b", "#d62a1e", "#8bd35a", "#b57ad8", "#ffcf3d", "#8c6a3d", "#ff4f6b"];
 const DELAI_AIDE = 0.9;   // iakwfx : le joueur ne reste jamais plus de 1,5 s sans savoir quoi faire
-const GR = 18;            // la terre dure se gratte par tout petits pixels de terre (18 x 18) : toute la surface doit être nettoyée
+const GR = 10;            // la terre dure se gratte par tout petits pixels de terre (18 x 18) : toute la surface doit être nettoyée
 // vrais bruitages ElevenLabs déjà dans la sonothèque Kwélafé (aucune voix)
 const FICHIERS = { merle: "/jeux/sons/rekolt-la/merle.mp3", guepe: "/jeux/sons/rekolt-la/guepe.mp3", cyclone: "/jeux-3d/marche-des-jus-v2/sons/vent-cyclone.mp3", fort: "/jeux-3d/canons-barachois/sons/ventfort.mp3", tonnerre: "/jeux-3d/commun/kwfx-sons/tonnerre.mp3" };
-const TAPS_TROU = 4;      // un trou se creuse en tapotant plusieurs fois
+const SEUIL_GRATTE = 0.7;   // la terre est prête quand 70 % est grattée : plus besoin de chasser le dernier pixel
+const TAPS_TROU = 2;      // un trou se creuse en tapotant plusieurs fois
 const TERRE = ["#4b2f19", "#6a4326", "#7d5330", "#94683e", "#b38655"];
 type Touffe = { x: number; y: number; h: number; hp: number; sh: number; cd: number; ph: number };
 /** Terre, feuille ou brin qui tombe vers le bas après un geste. */
@@ -240,18 +241,18 @@ class Potager implements Jeu {
   // ------------------------------------------------------------ préparation du niveau
   nouvelleParcelle() {
     const n = this.niveau;
-    const nb = borne(6 + Math.floor(n / 4), 6, 24);
-    const dur = n < 5 ? 1 : 2;
-    this.cases = Array.from({ length: nb }, () => neuve(this.rnd() < 0.5 ? dur : 1));
+    const nb = borne(4 + Math.floor(n / 5), 4, 16);
+    const dur = n < 10 ? 1 : 2;
+    this.cases = Array.from({ length: nb }, () => neuve(this.rnd() < 0.4 ? dur : 1));
     // commande du marché : plus longue et plus variée avec les niveaux
-    const K = borne(3 + Math.floor(n / 3), 3, 14);
+    const K = borne(2 + Math.floor(n / 4), 2, 10);
     const types = Math.min(this.dispo.length, 1 + Math.floor(n / 10), 3);
     const choix: number[] = [];
     const pool = this.dispo.slice();
     while (choix.length < types && pool.length) choix.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
     this.commande = choix.map((crop, i) => ({ crop, n: Math.floor(K / choix.length) + (i < K % choix.length ? 1 : 0), fait: 0 }));
     this.commande = this.commande.filter((o) => o.n > 0);
-    this.duree = this.pb ? borne(Math.round(70 + K * 14 - n * 0.3), 80, 240) : 0;
+    this.duree = this.pb ? borne(Math.round(90 + K * 16 - n * 0.3), 100, 260) : 0;
   }
 
   mise(ajuster = false) {
@@ -275,7 +276,8 @@ class Potager implements Jeu {
     const zh = this.scene.h - bandeau - msgH - 20, zy = this.scene.y + bandeau + 10, gap = 6, nb = this.cases.length;
     // la grille qui donne les plus grandes cases dans la place disponible
     let meilleur = { s: 0, cols: 3 };
-    for (let cols = 2; cols <= Math.min(10, nb); cols++) {
+    const portrait = this.H > this.L;   // sur téléphone tenu droit, le potager est vertical : peu de colonnes, beaucoup de rangées
+    for (let cols = 2; cols <= Math.min(portrait ? (nb <= 9 ? 2 : 3) : 10, nb); cols++) {
       const lig = Math.ceil(nb / cols), s = Math.min((this.scene.w - gap * (cols - 1)) / cols, (zh - gap * (lig - 1)) / lig);
       if (s > meilleur.s) meilleur = { s, cols };
     }
@@ -455,7 +457,7 @@ class Potager implements Jeu {
     const k = this.cases[i], z = this.caseZone(i), s = z.w, hx = z.x + s * 0.5, hy = z.y + s * 0.62, px = z.x + s * 0.8, py = hy + s * 0.05;
     const d = Math.hypot(p1.x - p0.x, p1.y - p0.y);
     if (d < 1) { if (!tape) return; k.reb = Math.min(1, k.reb + 0.03); this.dire("Glisse le doigt sur la case : la terre du côté retombe dans le trou.", 2.6); }
-    else k.reb = Math.min(1, k.reb + d / (s * 1.7));
+    else k.reb = Math.min(1, k.reb + d / (s * 0.9));
     const u = Math.random(); this.jeter(px + (hx - px) * u, py - s * 0.05 - Math.sin(u * Math.PI) * s * 0.06, "terre", 1, { vx: 0.35, haut: 0.1 });
     k.pulse = Math.max(k.pulse, 0.08);
     if (this.t - this.sonGratte > 0.07) { this.sonGratte = this.t; this.c.sons.terre(); }
@@ -601,7 +603,7 @@ class Potager implements Jeu {
   }
 
   /** Largeur du pinceau : proportionnelle à la case, mais jamais trop fine pour un doigt (surtout sur petit écran en paysage). */
-  rayon(o: IdOutil) { return o === "herbes" ? Math.max(this.champ.s * 0.17, 14) : Math.max(this.champ.s * 0.1, 9); }
+  rayon(o: IdOutil) { return o === "herbes" ? Math.max(this.champ.s * 0.24, 18) : Math.max(this.champ.s * 0.21, 16); }
   consigneOutil() {
     switch (this.outil) {
       case "herbes": return "Glisse le doigt sur les herbes : arrache-les toutes.";
@@ -659,7 +661,7 @@ class Potager implements Jeu {
     const k = this.cases[i], z = this.caseZone(i), s = z.w, cx = z.x + s / 2, cy = z.y + s / 2;
     this.assurerTouffes(k, i);
     if (!k.tf.length) return;
-    const R = this.rayon("herbes"), dure = k.e === "herbes" && k.herbe > 1 && this.humide <= 0;
+    const R = this.rayon("herbes"), dure = false;
     let touche = 0, retire = 0;
     for (const f of k.tf) {
       if (f.hp <= 0 || f.cd > 0) continue;
@@ -704,12 +706,12 @@ class Potager implements Jeu {
       k.gr[a] = 1; k.grN++; nouveaux++; mx = px; my = py; if (k.t0 < 0) k.t0 = this.t;
       if ((k.grN & 3) === 0) this.jeter(px, py, "terre", 1, { vx: 0.6, haut: 0.15 });
     }
-    if (!k.verN && k.grN > n * 0.45) { k.verN = 1; if (this.rnd() < 0.85) this.versSortir(mx, my); }
+    if (!k.verN && k.grN > n * 0.3) { k.verN = 1; if (this.rnd() < 0.85) this.versSortir(mx, my); }
     if (nouveaux) {
       this.score += Math.max(1, Math.round(nouveaux / 4)); this.micro(mx, my); k.pulse = Math.max(k.pulse, 0.1);
       if (this.t - this.sonGratte > 0.07) { this.sonGratte = this.t; this.c.sons.terre(); if (k.grN % 40 < nouveaux) this.c.sons.doux(Math.floor(k.grN / 40) % 8); }
     } else if (tape && k.grN < n) this.dire("Glisse le doigt partout : toute la terre doit être grattée.", 2);
-    if (k.grN >= n) {
+    if (k.grN >= n * SEUIL_GRATTE) {
       const vite = k.t0 >= 0 && this.t - k.t0 < 3.5;
       k.e = "meuble"; k.gr = []; k.grN = 0; k.t0 = -1; k.gratte = 0; this.score += 8;
       this.jeter(cx, cy, "terre", 8, { vx: 2.2, haut: 0.8 }); this.c.sons.doux(3);
@@ -726,7 +728,7 @@ class Potager implements Jeu {
     k.fo++; k.pulse = 0.18; sn.creuse(k.fo);
     this.jeter(cx, cy, "terre", 6 + k.fo, { vx: 2, haut: 0.9 });
     this.ripples.push({ x: cx, y: cy, t: 0, c: "200,150,90" });
-    if (k.fo === 2 && !k.verN) { k.verN = 1; if (this.rnd() < 0.7) this.versSortir(cx - z.w * 0.22, z.y + z.h * 0.78); }
+    if (k.fo === 1 && !k.verN) { k.verN = 1; if (this.rnd() < 0.7) this.versSortir(cx - z.w * 0.22, z.y + z.h * 0.78); }
     if (k.fo >= TAPS_TROU) {
       k.e = "trou"; k.fo = 0; this.score += 5; sn.doux(4);
       this.c.kw.joue("poussiere", cx, cy, { intensite: 0.3 }); this.geste(cx, cy);
