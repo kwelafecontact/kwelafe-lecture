@@ -284,6 +284,23 @@ function monumentLutin(m: Mon): Lutin {
       ovale(c, 150, 200, 70, 5, "rgba(120,170,200,0.7)");
       c.strokeStyle = "rgba(60,60,60,0.5)"; c.lineWidth = 1; for (const dx of [-30, -10, 10, 30]) { c.beginPath(); c.moveTo(212 + dx, 44); c.lineTo(212, 70); c.stroke(); }
       c.fillStyle = "#e8423a"; c.beginPath(); c.moveTo(176, 46); c.quadraticCurveTo(212, 14, 248, 46); c.lineTo(176, 46); c.fill(); c.fillStyle = "#ffd23f"; c.beginPath(); c.moveTo(194, 40); c.quadraticCurveTo(212, 22, 230, 40); c.lineTo(194, 40); c.fill(); cercle(c, 212, 72, 4, "#2b2f36");
+    } else if (m === "usine") { // Saint-Louis : sucrerie du Gol, grande cheminée, fumée blanche, champ de canne
+      c.fillStyle = "#b9724f"; c.fillRect(44, 112, 190, 94); poly(c, [[36, 114], [138, 78], [242, 114]], "#8a4f3a");
+      c.fillStyle = "#e9d2b0"; for (let i = 0; i < 5; i++) c.fillRect(60 + i * 36, 134, 16, 22);
+      c.fillStyle = "#9a9088"; c.fillRect(232, 36, 22, 170); c.fillStyle = "#d8cfc4"; c.fillRect(232, 36, 22, 6); c.fillStyle = "#c33"; c.fillRect(232, 66, 22, 6); c.fillRect(232, 96, 22, 6);
+      c.fillStyle = "#7d746c"; c.fillRect(190, 56, 16, 150);
+      for (let i = 0; i < 7; i++) cercle(c, 244 + i * 5 - (i % 2) * 8, 30 - i * 11, 11 + i * 3.4, `rgba(255,255,255,${0.85 - i * 0.09})`);
+      for (let i = 0; i < 8; i++) { const x = 20 + i * 10; c.strokeStyle = "#3f8a3c"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x, 208); c.lineTo(x + (i - 4) * 2, 166); c.stroke(); ovale(c, x + (i - 4) * 2, 164, 11, 3, "#4f9b4a", (i - 4) * 0.2); }
+    } else if (m === "foret") { // Les Avirons : grande forêt du Tévelave, tamarins des Hauts et fougères arborescentes
+      for (let i = 0; i < 4; i++) { const x = 52 + i * 62, h = 130 + (i % 2) * 36; c.strokeStyle = "#5a4636"; c.lineWidth = 9; c.beginPath(); c.moveTo(x, 208); c.lineTo(x + (i - 1.5) * 4, 208 - h); c.stroke(); ovale(c, x + (i - 1.5) * 4, 200 - h, 54, 17, i % 2 ? "#3f8a44" : "#357c3e"); ovale(c, x + (i - 1.5) * 4 + 18, 208 - h, 34, 11, "#4f9b4a"); }
+      for (const fx of [26, 262]) { c.strokeStyle = "#6a5240"; c.lineWidth = 6; c.beginPath(); c.moveTo(fx, 208); c.lineTo(fx, 150); c.stroke(); for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; c.strokeStyle = "#4f9b4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(fx, 150); c.quadraticCurveTo(fx + Math.cos(a) * 20, 150 + Math.sin(a) * 18 - 4, fx + Math.cos(a) * 34, 150 + Math.sin(a) * 14 + 10); c.stroke(); } }
+    } else if (m === "surf") { // Trois-Bassins : vague qui déroule, planche de surf plantée dans le sable
+      const g = c.createLinearGradient(0, 100, 0, 210); g.addColorStop(0, "#47c3d6"); g.addColorStop(1, "#1f7fa8"); c.fillStyle = g; c.beginPath(); c.moveTo(0, 210); c.lineTo(0, 150);
+      c.quadraticCurveTo(70, 96, 150, 104); c.quadraticCurveTo(200, 110, 214, 150); c.quadraticCurveTo(190, 128, 150, 132); c.quadraticCurveTo(80, 130, 40, 190); c.lineTo(300, 210); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.9)"; for (let i = 0; i < 9; i++) cercle(c, 70 + i * 16, 108 + (i % 3) * 5 - Math.abs(i - 4) * 3, 7, "rgba(255,255,255,0.9)");
+      ovale(c, 150, 196, 128, 8, "rgba(255,255,255,0.55)");
+      c.save(); c.translate(236, 190); c.rotate(-0.12); ovale(c, 0, -50, 17, 62, "#f2c418"); c.fillStyle = "#d63a3a"; c.fillRect(-2, -108, 4, 116); c.restore();
+      palme(c, 40, 206, 150, -18);
     } else if (m === "cimetiere") { // cimetière marin : murets blancs, croix, frangipanier
       c.fillStyle = "#f1eee6"; c.fillRect(30, 170, 240, 36); c.fillStyle = "#cfc8b8"; c.fillRect(30, 170, 240, 4);
       for (const x of [56, 112, 214]) { c.fillStyle = "#fbfaf5"; arrondi(c, x, 132, 46, 38, 5); c.fill(); c.fillStyle = "#cfc8b8"; c.fillRect(x + 21, 112, 4, 22); c.fillRect(x + 14, 118, 18, 4); }

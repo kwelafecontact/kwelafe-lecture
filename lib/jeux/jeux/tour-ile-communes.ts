@@ -1,7 +1,7 @@
 // Tour de l'île : les communes dans l'ordre du tour de l'île (sens des aiguilles d'une montre, du Barachois au Barachois).
 // Chaque étape a son décor, ses couleurs, son climat, sa faune et un monument. Les faits viennent de sources officielles
 // (Mérimée / base Monuments historiques, Inrap, Département, offices de tourisme, USGS), recoupés avant d'être écrits ici.
-export type Mon = "canons" | "tour" | "phare" | "temple" | "vanille" | "cascade" | "eglise" | "falaise" | "bassin" | "palmes" | "marche" | "dune" | "salines" | "cimetiere" | "grue" | "lazaret" | "arche";
+export type Mon = "canons" | "tour" | "phare" | "temple" | "vanille" | "cascade" | "eglise" | "falaise" | "bassin" | "palmes" | "marche" | "dune" | "salines" | "usine" | "foret" | "surf" | "cimetiere" | "grue" | "lazaret" | "arche";
 export type TempsE = "soleil" | "vent" | "brume" | "pluie" | "orage";
 export type Etape = {
   id: string; nom: string; lieu: string; mon: Mon; photo: string; fait: string;
@@ -17,7 +17,7 @@ const CIEL_HUMIDE: [string, string, string] = ["#7fa6bd", "#b9d3dc", "#e8efe8"];
 const CIEL_FUMEE: [string, string, string] = ["#6aa3c9", "#d6b79b", "#f1d4a8"];
 
 export const LONG = 90;           // mètres par commune
-export const FIN_M = 16 * LONG + 70;
+export const FIN_M = 19 * LONG + 70;
 
 export const ETAPES: Etape[] = [
   { id: "saint-denis", nom: "Saint-Denis", lieu: "le Barachois", mon: "canons", photo: "ph-nord", fait: "Au Barachois, les canons pointent vers la mer : ils gardaient la ville des attaques venues de l'océan.",
@@ -42,10 +42,16 @@ export const ETAPES: Etape[] = [
     ciel: ["#3fb4ea", "#9fe0f0", "#f8f5e2"], herbe: ["#e6dcb4", "#dccfa4"], sentier: ["#b89a78", "#c4a684"], relief: ["#7c93c9", "#4a8a62"], mer: 1, volcan: 0, soir: 0, deco: [0, 0, 0, 0, 1, 0, 8, 0, 2, 0], faune: ["martin", "papiyon"], temps: "soleil", ptemps: 0.5 },
   { id: "saint-pierre", nom: "Saint-Pierre", lieu: "le marché du front de mer", mon: "marche", photo: "", fait: "Saint-Pierre est la capitale du Sud : le samedi matin, le marché forain anime le front de mer.",
     ciel: ["#4db8ea", "#a9e0ef", "#f8f1d8"], herbe: ["#6aa845", "#5f9a3d"], sentier: ["#7a5c48", "#856652"], relief: ["#7c93c9", "#4a8a60"], mer: 0.6, volcan: 0, soir: 0, deco: [0, 0, 0, 2, 4, 0, 3, 0, 1, 0], faune: ["martin", "cardinal"], temps: "soleil", ptemps: 0.6 },
+  { id: "saint-louis", nom: "Saint-Louis", lieu: "la sucrerie du Gol", mon: "usine", photo: "", fait: "À Saint-Louis, la sucrerie du Gol est l'une des deux dernières usines à sucre encore en activité sur l'île, avec celle de Bois-Rouge.",
+    ciel: ["#4db4e8", "#acdcec", "#f8f0d6"], herbe: ["#74a845", "#689b3c"], sentier: ["#7a5c48", "#856652"], relief: ["#8296c8", "#4a8a60"], mer: 0.5, volcan: 0, soir: 0.05, deco: [0, 0, 0, 1, 2, 0, 1, 5, 0, 0], faune: ["martin", "cardinal"], temps: "soleil", ptemps: 0.6 },
   { id: "etang-sale", nom: "L'Étang-Salé", lieu: "la plage de sable noir", mon: "dune", photo: "ph-sud", fait: "À l'Étang-Salé, le sable noir vient du basalte ; la forêt de filaos a été plantée pour fixer les dunes.",
     ciel: ["#4fb6e6", "#b4e0ee", "#f8efd8"], herbe: ["#3d3a38", "#34312f"], sentier: ["#2e2a28", "#383331"], relief: ["#84949f", "#4a6a55"], mer: 1, volcan: 0, soir: 0.1, deco: [0, 0, 0, 0, 0, 0, 1, 0, 9, 1], faune: ["martin", "tuittuit"], temps: "soleil", ptemps: 0.7 },
+  { id: "les-avirons", nom: "Les Avirons", lieu: "le Tévelave", mon: "foret", photo: "", fait: "Aux Avirons, le village du Tévelave, à 950 mètres d'altitude, ouvre sur la grande forêt des Hauts. Son nom viendrait du malgache et voudrait dire « la grande forêt ».",
+    ciel: ["#5aa6d6", "#b8d8e2", "#eef0dc"], herbe: ["#4f9a48", "#468d40"], sentier: ["#6e5646", "#7a6150"], relief: ["#7c8fb8", "#3f7a58"], mer: 0.4, volcan: 0, soir: 0.3, deco: [3, 2, 3, 1, 0, 0, 0, 1, 0, 0], faune: ["tuittuit", "papiyon"], temps: "brume", ptemps: 0.4 },
   { id: "saint-leu", nom: "Saint-Leu", lieu: "la Pointe au Sel", mon: "salines", photo: "ph-souffleur", fait: "À la Pointe au Sel, on produit du sel dans des bassins, entre basalte noir et sel blanc. Saint-Leu est aussi la capitale du parapente.",
     ciel: ["#4a9fdc", "#e8c9a0", "#ffe3b0"], herbe: ["#9a9560", "#8d8856"], sentier: ["#6e5a4a", "#7a6454"], relief: ["#9488b0", "#5d6a55"], mer: 1, volcan: 0, soir: 0.55, deco: [0, 0, 0, 2, 1, 3, 0, 0, 2, 3], faune: ["martin", "papiyon"], temps: "soleil", ptemps: 0.8 },
+  { id: "trois-bassins", nom: "Les Trois-Bassins", lieu: "la Pointe des Trois-Bassins", mon: "surf", photo: "", fait: "À la Pointe des Trois-Bassins, les vagues attirent les surfeurs : c'est l'un des spots de surf de la côte ouest.",
+    ciel: ["#4a98d8", "#e6c9a4", "#ffe2b2"], herbe: ["#8a9a52", "#7e8e4a"], sentier: ["#6a5444", "#755e4d"], relief: ["#8e84b2", "#5a6a58"], mer: 1, volcan: 0, soir: 0.68, deco: [0, 0, 0, 1, 1, 2, 1, 0, 2, 3], faune: ["martin", "papiyon"], temps: "vent", ptemps: 0.6 },
   { id: "saint-paul", nom: "Saint-Paul", lieu: "le cimetière marin", mon: "cimetiere", photo: "ph-cimetiere", fait: "Le cimetière marin de Saint-Paul, créé en 1788, est classé Monument Historique depuis 2012.",
     ciel: ["#4c8fd0", "#f0b98c", "#ffd9a8"], herbe: ["#7a9a48", "#6f8f40"], sentier: ["#6a5444", "#755e4d"], relief: ["#8a7fb0", "#55685a"], mer: 0.9, volcan: 0, soir: 0.8, deco: [0, 0, 0, 2, 4, 0, 2, 0, 1, 0], faune: ["martin", "cardinal"], temps: "soleil", ptemps: 0.8 },
   { id: "le-port", nom: "Le Port", lieu: "la Pointe des Galets", mon: "grue", photo: "ph-ouest", fait: "Le port de la Pointe des Galets a été inauguré en 1886 : c'est par là que passent les bateaux de l'île.",
@@ -58,7 +64,7 @@ export const ETAPES: Etape[] = [
 
 export const N_ETAPES = ETAPES.length;
 /** Étoiles : trois paliers sur le tour (la troisième, c'est la boucle complète). */
-export const ETOILE_A = [5, 10, N_ETAPES - 1];
+export const ETOILE_A = [6, 12, N_ETAPES - 1];
 
 /** Une question par commune, posée quand on la traverse. */
 export const QUESTIONS_COMMUNES = [
@@ -74,6 +80,9 @@ export const QUESTIONS_COMMUNES = [
   { id: "c-petite-ile", commune: "petite-ile", q: "Que trouve-t-on au bord de la plage de Grande Anse ?", r: ["Des cocotiers", "Des sapins", "Des tamariniers"], ex: "La plage de Grande Anse, au sable blanc, est bordée de cocotiers." },
   { id: "c-saint-pierre", commune: "saint-pierre", q: "Que trouve-t-on le samedi matin sur le front de mer de Saint-Pierre ?", r: ["Un marché forain", "Un carnaval", "Une course"], ex: "Saint-Pierre, capitale du Sud, a son marché forain le samedi matin, face à la mer." },
   { id: "c-etang-sale", commune: "etang-sale", q: "De quelle couleur est le sable de l'Étang-Salé ?", r: ["Noir", "Blanc", "Rose"], ex: "Le sable noir de l'Étang-Salé vient du basalte et de l'olivine : en plein soleil, il brûle les pieds." },
+  { id: "c-saint-louis", commune: "saint-louis", q: "Que fabrique l'usine du Gol, à Saint-Louis ?", r: ["Du sucre", "Du café", "Du sel"], ex: "L'usine du Gol transforme la canne en sucre. C'est l'une des deux dernières sucreries de l'île, avec Bois-Rouge." },
+  { id: "c-les-avirons", commune: "les-avirons", q: "Que voudrait dire Tévelave, village des hauts des Avirons ?", r: ["La grande forêt", "La grande rivière", "La grande plage"], ex: "Tévelave viendrait du malgache et voudrait dire « la grande forêt ». Le village est à 950 mètres d'altitude." },
+  { id: "c-trois-bassins", commune: "trois-bassins", q: "Quel sport pratique-t-on sur les vagues de la Pointe des Trois-Bassins ?", r: ["Le surf", "Le golf", "Le patin à glace"], ex: "La Pointe des Trois-Bassins est un spot de surf de la côte ouest." },
   { id: "c-saint-leu", commune: "saint-leu", q: "Que produit-on à la Pointe au Sel ?", r: ["Du sel", "Du sucre", "Du café"], ex: "La Pointe au Sel, protégée depuis 1980, a des bassins où l'on produit du sel, avec un musée du sel tout près." },
   { id: "c-saint-paul", commune: "saint-paul", q: "Où se trouve le cimetière marin de Saint-Paul ?", r: ["Au bord de l'océan", "Au sommet du Maïdo", "Dans un cirque"], ex: "Le cimetière marin, de 1788, est au bord de l'océan. Il est classé Monument Historique depuis 2012." },
   { id: "c-le-port", commune: "le-port", q: "Qu'a-t-on inauguré en 1886 à la Pointe des Galets ?", r: ["Le port", "Le phare", "L'aéroport"], ex: "Le port de la Pointe des Galets, au Port, a été inauguré en 1886." },
@@ -93,7 +102,7 @@ export const HAUTS: Record<string, Etape> = {
     ciel: ["#4fb3e8", "#a7dcf0", "#f6f3dc"], herbe: ["#58a844", "#4d9a3c"], sentier: ["#5d4036", "#684a3d"], relief: ["#7c93c9", "#3f8366"], volcan: 0, deco: [3, 2, 3, 1, 0.4, 0.2, 0, 0, 0, 0], faune: ["tuittuit", "gecko"] },
 };
 /** Commune (index de l'étape) → route des Hauts proposée au carrefour. */
-export const CARREFOURS: Record<number, string> = { 3: "salazie", 5: "palmistes", 10: "volcan", 13: "maido" };
+export const CARREFOURS: Record<number, string> = { 3: "salazie", 5: "palmistes", 10: "volcan", 16: "maido" };
 
 // ---- Un tour différent à chaque partie : on change le sens (horaire ou inverse) et la commune de départ ----
 const CARREFOUR_PAR_COMMUNE: Record<string, string> = { "saint-andre": "salazie", "saint-benoit": "palmistes", "saint-pierre": "volcan", "saint-paul": "maido" };
