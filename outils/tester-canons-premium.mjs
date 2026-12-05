@@ -28,6 +28,12 @@ t("Le battement reste dans une amplitude naturelle", a1.amp > 0 && a1.amp <= 1.0
 await p.evaluate(() => jeu.vivant.test.plongeon());
 const plonge = await jusque(() => { jeu.vivant.test.plongeon(); return jeu.vivant.etat().oiseau === "plongeon"; }, 40000);
 if (plonge) { await att(300); const a2 = (await E()).aile; t("Plongeon : ailes repliées et corps incliné vers le bas", a2.repli > 0.5 && Math.abs(a2.pitch) > 0.3, `repli ${a2.repli.toFixed(2)} tangage ${a2.pitch.toFixed(2)}`); } else t("Plongeon déclenché", false);
+t("Précompilation GPU faite au démarrage", await p.evaluate(() => typeof window.PRECHAUFFE_MS === "number"), String(await p.evaluate(() => window.PRECHAUFFE_MS)));
+await p.tap("#jouer"); await att(400); await p.tap("#btnPos"); await att(1200);
+const nav = await p.evaluate(() => { const types = ["sloop","brig","vict","schoon","otter","frigate","transp","rais","boad","marchand","fantome","tresor"]; const r = []; for (const ty of types) { try { jeu.faireApparaitre({ type: ty }); const s = jeu.navires[jeu.navires.length - 1]; let n = 0; s.m.grp.traverse(() => n++); r.push([ty, n]); } catch (e) { r.push([ty, "ERR " + e.message]); } } return r; });
+t("Tous les types de navires se construisent", nav.every(x => typeof x[1] === "number"), nav.filter(x => typeof x[1] !== "number").join(" ; "));
+const maxObj = Math.max(...nav.filter(x => typeof x[1] === "number").map(x => x[1]));
+t("Peu d'objets par navire (détails fusionnés)", maxObj < 160, "max " + maxObj);
 const m = await p.evaluate(() => ({ cv: (() => { const c = document.createElement("canvas"); return 0; })(), draw: typeof jeu.vivant.etat === "function" }));
 t("Aucune erreur de page ni de console", erreurs.length === 0, erreurs.slice(0, 2).join(" | "));
 console.log(`\n${ok} réussis, ${ko} échoués`);
