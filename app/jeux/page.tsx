@@ -69,7 +69,7 @@ export default async function PageJeux() {
     return (
       <>
         <main className="page">
-          <EspaceJeux admin={!!session.admin} eleve={!!session.eleve} />
+          <EspaceJeux admin={!!session.admin} />
           <LienSite />
         </main>
         <NavBas />

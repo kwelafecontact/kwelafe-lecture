@@ -71,7 +71,7 @@ function Categorie({ cat, admin }: { cat: CategorieEspace; admin: boolean }) {
 /** L'ESPACE JEUX DE L'APP KWÉLAFÉ, tous les jeux réunis (fusion du 5 décembre 2026).
  *  Plus de séparation entre les jeux « éducatifs » et les jeux de Studio : tout est ici,
  *  rangé par catégorie, et un jeu tout neuf apparaît dans « Encore des jeux ». */
-export default function EspaceJeux({ admin, eleve }: { admin: boolean; eleve?: boolean }) {
+export default function EspaceJeux({ admin }: { admin: boolean }) {
   const neufs = nouveautes(admin);
   const encore = encoreDesJeux(admin);
   const total = CATEGORIES_ESPACE.reduce((n, c) => n + cartesDe(c, admin).length, 0) + encore.length;
@@ -95,20 +95,12 @@ export default function EspaceJeux({ admin, eleve }: { admin: boolean; eleve?: b
         <a href="#ecole" className="porte-jeu" style={{ background: "linear-gradient(135deg,#ffd98a,#e08a00)" }}>
           <Medaillon illu="icon-jeux-educatifs" t={46} /><b>Jeux éducatifs</b><small>Les jeux de l&apos;École</small>
         </a>
+        <Link href="/enfants" className="porte-jeu" style={{ background: "linear-gradient(135deg,#a8e6a0,#2f8f5b)" }}>
+          <Medaillon ico="enfants" t={46} /><b>Jeux des enfants</b><small>Le Coin des enfants</small>
+        </Link>
       </nav>
 
       <PanneauLetchis />
-
-      <div className="jeux-liens">
-        <Link href="/jeux/album" className="jeu-lien">
-          <Ico n="cartes" t={34} /><b>Mon album péi</b><small>Les cartes gagnées avec tes letchis.</small>
-        </Link>
-        {!eleve && (
-          <Link href="/jeux/tour-ile" className="jeu-lien">
-            <Ico n="carte" t={34} /><b>Mon tour de l&apos;île</b><small>Les 24 communes à ouvrir une à une.</small>
-          </Link>
-        )}
-      </div>
 
       {neufs.length > 0 && (
         <section className="section">
