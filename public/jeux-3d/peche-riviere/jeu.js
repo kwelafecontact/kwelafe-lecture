@@ -61,6 +61,9 @@
     '#kwp-score .kwj-tps{min-width:38px;text-align:right}',
     '#kwj-combo{display:none;flex:none;font:800 13px system-ui;color:#14373a;background:linear-gradient(180deg,#ffe29a,#f1b94f);border-radius:999px;padding:2px 9px;box-shadow:0 0 10px rgba(255,210,74,.7);animation:kwjpop .35s}#kwj-combo.on{display:inline-block}',
     '@keyframes kwjpop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}',
+    '#kwj-chrono{display:none;align-self:center;width:min(100%,430px);box-sizing:border-box;margin:3px 0 0;padding:3px 12px;border-radius:999px;background:rgba(20,55,58,.94);color:#fff;font:700 12px system-ui;position:relative;overflow:hidden;text-align:center;line-height:20px}#kwj-chrono.on{display:block}',
+    '#kwj-chrono i{position:absolute;left:0;top:0;bottom:0;background:rgba(241,185,79,.38);width:100%;transition:width .2s linear}#kwj-chrono span{position:relative}',
+    '#kwj-chrono.ok{background:#2f9e5b}#kwj-chrono.ko{background:#a84040}',
     '#kwj-auto{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}#kwj-auto i{position:absolute;left:0;top:0;bottom:0;background:#ffe29a;width:100%}',
     '#kwj-toast{position:fixed;z-index:30;right:max(20px,env(safe-area-inset-right));top:150px;width:min(44vw,250px);box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(10,38,42,.9);border:1px solid rgba(255,226,154,.55);color:#fff;font:600 14px/1.35 system-ui;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}',
     '#kwj-toast.on{opacity:1;transform:none}#kwj-toast b{display:block;color:#ffe29a;font-size:15px;margin-bottom:3px}',
@@ -96,7 +99,7 @@
     'body.kwj-fin #bait-hud,body.kwj-fin #cast-hud,body.kwj-fin #fly-controls,body.kwj-fin #toc-controls{visibility:hidden}body.kwj-fin #result{font-size:14px;line-height:1.3;pointer-events:auto;overflow:auto;-webkit-overflow-scrolling:touch}@media (orientation:portrait){body.kwj-fin #result{top:38%;max-height:36dvh}}',
     '#kwj-mode{flex:1 1 100%;display:flex;gap:10px}#kwj-mode button{flex:1;min-height:48px;font-size:14px}#kwj-mode button[aria-pressed=true]{background:rgba(255,226,154,.28);border-color:#ffe29a;color:#ffe29a}',
     '@media (max-width:520px) and (orientation:portrait){#kwj-toast{top:auto;bottom:210px}}',
-    '@media (max-height:520px){#kwp-score{padding:2px 12px;height:26px}#kwj-toast{top:124px;font-size:13px;padding:9px 12px}.kwj-grille{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.kwj-poste{min-height:92px}}'
+    '@media (max-height:520px){#kwj-chrono{margin-top:34px}#kwp-score{padding:2px 12px;height:26px}#kwj-toast{top:170px;font-size:12px;padding:6px 10px}.kwj-grille{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.kwj-poste{min-height:92px}}'
   ].join('');
   document.head.appendChild(css);
 
@@ -212,6 +215,7 @@
   var sc = mk('div'); sc.id = 'kwp-score'; sc.setAttribute('aria-live', 'off');
   sc.innerHTML = '<b id="kwj-pts">0</b><small>pts</small><span class="kwj-barre"><i id="kwj-fill"></i><u id="kwj-e1" style="left:52.6%">★</u><u id="kwj-e2" style="left:73.7%">★</u><u id="kwj-e3" style="left:100%">★</u></span><span id="kwj-combo"></span><span class="kwj-tps" id="kwj-tps">2:00</span>';
   if (top) top.appendChild(sc);
+  var chr = mk('div'); chr.id = 'kwj-chrono'; chr.innerHTML = '<i></i><span></span>'; if (top) top.appendChild(chr);
 
   /* ---------- Message bref ---------- */
   var toastEl = mk('div'); toastEl.id = 'kwj-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
@@ -264,6 +268,7 @@
     if (bonus > 0) g.pts += bonus;
     g.duree = (g.duree || 0) + plus; r.ptsVu = g.pts;
     var cb = $('kwj-combo'); if (cb) { cb.textContent = r.combo > 1 ? '🔥 ×' + mult + ' série' : '+' + plus + ' s'; cb.classList.remove('on'); void cb.offsetWidth; cb.classList.add('on'); }
+    chronoPrise(g, r, h);
     var e = nomEsp(id), fait = !r.defi && defiAtteint(n, g, r);
     if (fait) r.defi = true;
     if (nouv && e) toast('Nouveau dans ton carnet !', e.nom + ' : ' + e.info, 5200);
@@ -298,6 +303,50 @@
     var again = $('kwp-end-again'); if (again) again.insertAdjacentElement('afterend', nx); else end.appendChild(nx);
   }
 
+  /* ---------- Défis chronométrés : un mini-objectif à la fois, une course contre la montre ---------- */
+  function nouveauChrono(g, r) {
+    var n = niveauActuel(), k = (r.chronoN || 0), base = 1 + Math.floor(n / 5);
+    var modeles = [
+      { type: 'prises', n: 2 + base, lim: 45 + base * 5, txt: function (c) { return c.n + ' prises en ' + c.lim + ' s'; } },
+      { type: 'vite', n: 1, lim: 20, txt: function () { return 'Une prise en 20 s'; } },
+      { type: 'gros', n: 1, lim: 50, g: 180 + n * 12, txt: function (c) { return 'Un poisson de ' + c.g + ' g ou plus en 50 s'; } }
+    ];
+    var c = Object.assign({}, modeles[k % modeles.length]);
+    c.t0 = g.t; c.compte = 0; c.etat = 'cours'; c.texte = c.txt(c);
+    r.chrono = c; r.chronoN = k + 1;
+    toast('Défi chrono ⏱', c.texte + ' · +' + chronoPrime(g) + ' pts et +5 s', 3200);
+  }
+  function chronoPrime(g) { return Math.max(5, Math.round((g.objectif || 40) * 0.15)); }
+  function chronoFin(g, r, ok) {
+    var c = r.chrono; if (!c || c.etat !== 'cours') return;
+    c.etat = ok ? 'ok' : 'ko'; c.finT = g.t;
+    if (ok) { var pr = chronoPrime(g); g.pts += pr; g.duree = (g.duree || 0) + 5; r.ptsVu = g.pts; r.chronoOk = (r.chronoOk || 0) + 1; toast('Défi chrono réussi ✓', '+' + pr + ' pts et +5 s', 2600); }
+    else toast('Trop tard !', 'Le prochain défi arrive.', 2000);
+  }
+  function chronoPrise(g, r, h) {
+    var c = r.chrono; if (!c || c.etat !== 'cours') return;
+    if (c.type === 'gros' && (h.g | 0) < c.g) return;
+    c.compte++;
+    if (c.compte >= c.n) chronoFin(g, r, true);
+  }
+  function chronoTick(g) {
+    var r = run(g), c = r.chrono;
+    if (g.fini || g.t == null) { chr.classList.remove('on'); return; }
+    if (!c) { if (g.t > 4) nouveauChrono(g, r); return; }
+    var reste = c.lim - (g.t - c.t0);
+    if (c.etat === 'cours') {
+      if (reste <= 0) chronoFin(g, r, false);
+      chr.className = 'on';
+      chr.firstChild.style.width = Math.max(0, reste / c.lim * 100) + '%';
+      chr.lastChild.textContent = '⏱ ' + c.texte + (c.n > 1 ? ' · ' + c.compte + '/' + c.n : '') + ' · ' + Math.max(0, Math.ceil(reste)) + ' s';
+    } else {
+      chr.className = 'on ' + c.etat;
+      chr.firstChild.style.width = '0';
+      chr.lastChild.textContent = c.etat === 'ok' ? '✓ Défi chrono réussi !' : '✗ Défi chrono manqué';
+      if (g.t - c.finT > 3.5) { r.chrono = null; chr.classList.remove('on'); if (g.t - c.finT > 5.5) { /* petite pause avant le suivant */ } }
+    }
+  }
+
   /* ---------- Boucle légère : score, étoiles, temps, annonce du défi ---------- */
   var dernier = null, vuPrises = 0, accroche = null;
   setInterval(function () {
@@ -312,6 +361,7 @@
       }
       if (g.prise && g.prise.hooked && g.prise.e) accroche = { id: g.prise.e.id, g: g.prise.g };
       while ((g.prises | 0) > vuPrises) { vuPrises++; surPrise(g, accroche); }
+      chronoTick(g);
       var rr = run(g); if (rr.dernierT == null || (g.pts || 0) === rr.ptsVu || true) { if (g.phase !== 'combat' && g.phase !== 'touche') rr.ptsVu = g.pts || 0; }
       var cb2 = $('kwj-combo'); if (cb2 && cb2.classList.contains('on') && rr.dernierT != null && g.t - rr.dernierT > 14) cb2.classList.remove('on');
       var o = g.objectif || 1, p = g.pts || 0, max = o * 1.9;
