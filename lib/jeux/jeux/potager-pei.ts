@@ -241,12 +241,13 @@ class Potager implements Jeu {
   // ------------------------------------------------------------ préparation du niveau
   nouvelleParcelle() {
     const n = this.niveau;
-    const nb = borne(4 + Math.floor(n / 5), 4, 16);
+    const nb = borne(4 + Math.floor(n / 5) + (n >= 3 ? Math.floor((n - 3) / 4) : 0), 4, 16);
     const dur = n < 10 ? 1 : 2;
     this.cases = Array.from({ length: nb }, () => neuve(this.rnd() < 0.4 ? dur : 1));
     // commande du marché : plus longue et plus variée avec les niveaux
-    const K = borne(2 + Math.floor(n / 4), 2, 10);
-    const types = Math.min(this.dispo.length, 1 + Math.floor(n / 10), 3);
+    // dès le niveau 3, la commande mélange plusieurs légumes ; plus on monte, plus il y en a en même temps (jusqu'à 6)
+    const types = Math.min(this.dispo.length, n < 3 ? 1 : 2 + Math.floor((n - 3) / 3), 6);
+    const K = borne(2 + Math.floor(n / 4) + (types - 1), types, 14);
     const choix: number[] = [];
     const pool = this.dispo.slice();
     while (choix.length < types && pool.length) choix.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
@@ -1490,9 +1491,11 @@ class Potager implements Jeu {
       const tz = this.ticket, gap = 10, items = this.commande.map((o) => { const st = this.stock.filter((x) => x.crop === o.crop).length; return { o, txt: `${Math.min(o.fait, o.n)}/${o.n}${st ? ` +${st}` : ""}` }; });
       const vend = this.stock.length > 0, pul = vend ? 0.5 + 0.5 * Math.sin(this.t * 8) : 0;
       ctx.font = "800 15px Nunito, system-ui, sans-serif";
-      const lib = vend ? `Vendre ×${this.stock.length}` : "Marché", labW = Math.max(78, ctx.measureText(lib).width + 22);
-      const ws = items.map((it) => 26 + ctx.measureText(it.txt).width + (it.o.fait >= it.o.n ? 18 : 0));
-      const tot = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) + labW + 14;
+      const lib = vend ? `Vendre ×${this.stock.length}` : "Marché";
+      const mesure = (f: number) => { ctx.font = `800 ${15 * f}px Nunito, system-ui, sans-serif`; const lw = Math.max(78 * f, ctx.measureText(lib).width + 22 * f); const w = items.map((it) => (26 + (it.o.fait >= it.o.n ? 18 : 0)) * f + ctx.measureText(it.txt).width); return { lw, w, t: w.reduce((a, b) => a + b, 0) + gap * f * (items.length - 1) + lw + 14 * f }; };
+      let fac = 1, m = mesure(1);
+      if (m.t > tz.w) { fac = Math.max(0.6, tz.w / m.t); m = mesure(fac); }   // beaucoup de légumes à la fois : le bon de commande rétrécit pour tout montrer
+      const labW = m.lw, ws = m.w, tot = m.t;
       const x0 = tz.x + (this.memeLigne ? 0 : Math.max(0, (tz.w - tot) / 2));
       this.ticketBox = { x: x0, y: tz.y, w: Math.min(tot, tz.w), h: tz.h };
       ctx.fillStyle = vend ? melange("#fff0b0", "#ffc94a", pul) : "rgba(255,246,214,0.92)"; arrondi(ctx, x0, tz.y, Math.min(tot, tz.w), tz.h, 12); ctx.fill();
@@ -1502,10 +1505,10 @@ class Potager implements Jeu {
       let xx = x0 + labW;
       items.forEach((it, i) => {
         const cu = CULTURES[it.o.crop], ok = it.o.fait >= it.o.n;
-        this.slots[it.o.crop] = { x: xx + 11, y: tz.y + tz.h / 2 };
-        dessinLegume(ctx, cu, xx + 11, tz.y + tz.h / 2, 24);
-        ctx.fillStyle = ok ? "#2f8a3a" : "#3a2412"; ctx.textAlign = "left"; ctx.fillText(it.txt + (ok ? " ✓" : ""), xx + 26, tz.y + tz.h / 2 + 1);
-        xx += ws[i] + gap;
+        this.slots[it.o.crop] = { x: xx + 11 * fac, y: tz.y + tz.h / 2 };
+        dessinLegume(ctx, cu, xx + 11 * fac, tz.y + tz.h / 2, 24 * fac);
+        ctx.fillStyle = ok ? "#2f8a3a" : "#3a2412"; ctx.textAlign = "left"; ctx.fillText(it.txt + (ok ? " ✓" : ""), xx + 26 * fac, tz.y + tz.h / 2 + 1);
+        xx += ws[i] + gap * fac;
       });
     }
     // puces de graines
