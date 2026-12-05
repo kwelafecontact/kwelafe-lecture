@@ -43,5 +43,30 @@
   };
   /** Remplace les emojis de boutons (data-picto="nom") par des pictogrammes. */
   P.appliquer = function (racine) { (racine || document).querySelectorAll("[data-picto]").forEach(function (e) { if (e.dataset.fait) return; e.dataset.fait = "1"; e.insertAdjacentHTML("afterbegin", P.picto(e.dataset.picto, 20) + " "); }); };
+
+  /** Résolution adaptative (RC8). Mesure le temps de chaque image et baisse la résolution du rendu quand l'appareil peine,
+      puis la remonte quand il a de la marge. N'agit qu'en profil « Auto » : un profil choisi par le joueur est respecté.
+      cfg : { base (résolution voulue, ou fonction qui la donne), cible (images/s visées, 55 par défaut), min (part mini de la résolution, 0.6), appliquer(dpr) }.
+      Appeler tick(dt) à chaque image (dt en secondes). Les images très longues (onglet caché, pause) sont ignorées. */
+  P.resolutionAdaptative = function (cfg) {
+    var base = typeof cfg.base === "function" ? cfg.base : function () { return cfg.base; }, cible = cfg.cible || 55, mini = cfg.min || 0.6, part = 1, somme = 0, n = 0, bon = 0, delai = 2.5;
+    return {
+      get part() { return part; },
+      tick: function (dt) {
+        if (P.profil() !== "auto") { if (part !== 1) { part = 1; cfg.appliquer(base()); } somme = n = bon = 0; return; }
+        if (!(dt > 0) || dt > 0.25) return;
+        if (delai > 0) { delai -= dt; return; }
+        somme += dt; n++;
+        if (somme < 1.5) return;
+        var fps = n / somme, nouv = part; somme = n = 0;
+        if (fps < cible * 0.75) { nouv = Math.max(mini, part - 0.15); bon = 0; }
+        else if (fps > cible * 0.97) { if (++bon >= 3) { nouv = Math.min(1, part + 0.1); bon = 0; } }
+        else bon = 0;
+        if (Math.abs(nouv - part) > 1e-6) { part = nouv; cfg.appliquer(base() * part); }
+      },
+      /** Après un changement de profil ou de taille : repartir d'une mesure propre. */
+      reset: function () { part = 1; somme = n = bon = 0; delai = 2.5; }
+    };
+  };
   window.KwPremium = P;
 })();
