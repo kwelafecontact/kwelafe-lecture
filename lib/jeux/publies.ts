@@ -65,7 +65,12 @@ export const JEUX_STUDIO_OUVERTS = new Set([
 ]);
 // 12 jeux d'action et de gestion péi (maido-run … ti-train-lontan) : créés le 3/12/2026, visibles des seuls administrateurs
 // jusqu'à son feu vert (ne pas les remettre ici avant).
+// FUSION DU 5 DÉCEMBRE 2026 : dans l'app Kwélafé, les jeux ne sont plus séparés en deux espaces.
+// Un jeu ouvert dans Studio est donc ouvert ici aussi (les deux listes sont réunies). Rien de nouveau
+// n'est publié au passage : un jeu encore en chantier, absent des deux listes, reste caché et
+// visible du seul éditeur. Studio garde sa propre liste, pour sa section « Bientôt disponibles ».
 export const jeuPublie = (id: string, troisD = false) => {
   const cle = troisD ? `3d:${id}` : id;
-  return (process.env.APP_MODE === "studio" ? JEUX_STUDIO_OUVERTS : JEUX_PUBLIES).has(cle);
+  if (process.env.APP_MODE === "studio") return JEUX_STUDIO_OUVERTS.has(cle);
+  return JEUX_PUBLIES.has(cle) || JEUX_STUDIO_OUVERTS.has(cle);
 };

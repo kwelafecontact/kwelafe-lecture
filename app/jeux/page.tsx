@@ -12,7 +12,7 @@ import { jeuPublie } from "@/lib/jeux/publies";
 import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
 import Ico from "@/components/Ico";
 import PanneauLetchis from "@/components/PanneauLetchis";
-import EspaceJeuxLecture from "@/components/EspaceJeuxLecture";
+import EspaceJeux from "@/components/EspaceJeux";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
@@ -61,13 +61,15 @@ export default async function PageJeux() {
   // 5/12/2026 : tous les jeux sont gratuits. Les extras payants se trouvent dans chaque jeu (lib/extras.ts).
   void abonne; const acces = true;
 
-  // L'app de lecture garde seulement les jeux qui apprennent quelque chose : quiz, mots,
-  // jardin, patrimoine et jeux de l'École. Les jeux d'arcade sont dans Kwélafé Studio.
+  // FUSION DU 5 DÉCEMBRE 2026 : l'app Kwélafé réunit tous les jeux dans un seul espace
+  // (voir lib/jeux/espace.ts). Plus de séparation entre jeux éducatifs et jeux d'arcade,
+  // et plus de renvoi vers Kwélafé Studio, qui garde sa propre page d'accueil.
   if (!config.studio) {
+    void acces;
     return (
       <>
         <main className="page">
-          <EspaceJeuxLecture acces={acces} admin={!!session.admin} />
+          <EspaceJeux admin={!!session.admin} eleve={!!session.eleve} />
           <LienSite />
         </main>
         <NavBas />

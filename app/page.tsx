@@ -28,9 +28,7 @@ import { zordiDuJour } from "@/lib/zordi";
 import { bandeauNoelVisible, calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
 import RechercheRapide from "@/components/RechercheRapide";
-import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { jeuPublie } from "@/lib/jeux/publies";
-import { jeuDeLecture } from "@/lib/jeux/educatifs";
+import { jeuxOuverts as tousLesJeuxOuverts } from "@/lib/jeux/espace";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -109,9 +107,8 @@ export default async function Accueil() {
 
   // Recherche : la liste légère des livres et des jeux ouverts, pour chercher sans aller-retour.
   const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
-  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD) && jeuDeLecture(j.id, !!j.troisD)).map((j) => ({
-    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
-  }));
+  // Depuis la fusion du 5/12/2026, la recherche trouve tous les jeux ouverts, 2D et 3D.
+  const jeuxOuverts = tousLesJeuxOuverts();
 
   return (
     <>
