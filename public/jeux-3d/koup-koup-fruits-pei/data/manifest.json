@@ -1,0 +1,2102 @@
+{
+ "version": 1,
+ "genere_par": "tools/build_assets.py",
+ "exclusions": {
+  "illustrations/agrume/072-goutte-a.png": "fond opaque (alpha_transparent=non), halo gris",
+  "illustrations/longani/074-entier-a.png": "voile semi-transparent résiduel en coin haut gauche, touche le bord"
+ },
+ "fruits": {
+  "letchi": {
+   "nom": "Letchi",
+   "couleur": "#e8284a",
+   "roles": {
+    "entier": [
+     {
+      "id": "001",
+      "fichier": "assets/sprites/001.webp",
+      "source": "illustrations/letchi/001-entier.png",
+      "w": 318,
+      "h": 360,
+      "bbox_src": [
+       145,
+       97,
+       1095,
+       1175
+      ],
+      "ratio": 0.8596,
+      "alpha_source": "oui"
+     }
+    ],
+    "ouvert": [
+     {
+      "id": "002",
+      "fichier": "assets/sprites/002.webp",
+      "source": "illustrations/letchi/002-ouvert.png",
+      "w": 318,
+      "h": 360,
+      "bbox_src": [
+       143,
+       96,
+       1096,
+       1176
+      ],
+      "ratio": 0.8612,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "007",
+      "fichier": "assets/sprites/007.webp",
+      "source": "illustrations/letchi/007-fragment-chair.png",
+      "w": 360,
+      "h": 323,
+      "bbox_src": [
+       227,
+       295,
+       1001,
+       988
+      ],
+      "ratio": 0.6172,
+      "alpha_source": "oui"
+     }
+    ],
+    "chair": [
+     {
+      "id": "003",
+      "fichier": "assets/sprites/003.webp",
+      "source": "illustrations/letchi/003-chair.png",
+      "w": 320,
+      "h": 360,
+      "bbox_src": [
+       171,
+       165,
+       1060,
+       1165
+      ],
+      "ratio": 0.7974,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "004",
+      "fichier": "assets/sprites/004.webp",
+      "source": "illustrations/letchi/004-graine.png",
+      "w": 360,
+      "h": 328,
+      "bbox_src": [
+       149,
+       206,
+       1055,
+       1030
+      ],
+      "ratio": 0.7225,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "005",
+      "fichier": "assets/sprites/005.webp",
+      "source": "illustrations/letchi/005-ecorce-a.png",
+      "w": 360,
+      "h": 333,
+      "bbox_src": [
+       108,
+       144,
+       1169,
+       1124
+      ],
+      "ratio": 0.8461,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "006",
+      "fichier": "assets/sprites/006.webp",
+      "source": "illustrations/letchi/006-ecorce-b.png",
+      "w": 360,
+      "h": 307,
+      "bbox_src": [
+       170,
+       231,
+       1110,
+       1031
+      ],
+      "ratio": 0.7496,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "008",
+      "fichier": "assets/sprites/008.webp",
+      "source": "illustrations/letchi/008-goutte.png",
+      "w": 286,
+      "h": 360,
+      "bbox_src": [
+       253,
+       189,
+       954,
+       1075
+      ],
+      "ratio": 0.7065,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "clip",
+    "source": "002"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.8596,
+   "repli": null
+  },
+  "mangue": {
+   "nom": "Mangue",
+   "couleur": "#f59a1b",
+   "roles": {
+    "entier": [
+     {
+      "id": "009",
+      "fichier": "assets/sprites/009.webp",
+      "source": "illustrations/mangue/009-entier.png",
+      "w": 337,
+      "h": 360,
+      "bbox_src": [
+       179,
+       161,
+       1073,
+       1117
+      ],
+      "ratio": 0.7624,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "010",
+      "fichier": "assets/sprites/010.webp",
+      "source": "illustrations/mangue/010-demi.png",
+      "w": 330,
+      "h": 360,
+      "bbox_src": [
+       182,
+       157,
+       1058,
+       1112
+      ],
+      "ratio": 0.7616,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "015",
+      "fichier": "assets/sprites/015.webp",
+      "source": "illustrations/mangue/015-fragment-chair.png",
+      "w": 357,
+      "h": 360,
+      "bbox_src": [
+       227,
+       238,
+       997,
+       1015
+      ],
+      "ratio": 0.6196,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "011",
+      "fichier": "assets/sprites/011.webp",
+      "source": "illustrations/mangue/011-chair.png",
+      "w": 329,
+      "h": 360,
+      "bbox_src": [
+       184,
+       155,
+       1054,
+       1107
+      ],
+      "ratio": 0.7592,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "012",
+      "fichier": "assets/sprites/012.webp",
+      "source": "illustrations/mangue/012-noyau.png",
+      "w": 360,
+      "h": 295,
+      "bbox_src": [
+       80,
+       189,
+       1174,
+       1084
+      ],
+      "ratio": 0.8724,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "013",
+      "fichier": "assets/sprites/013.webp",
+      "source": "illustrations/mangue/013-ecorce-a.png",
+      "w": 360,
+      "h": 256,
+      "bbox_src": [
+       75,
+       242,
+       1184,
+       1027
+      ],
+      "ratio": 0.8844,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "014",
+      "fichier": "assets/sprites/014.webp",
+      "source": "illustrations/mangue/014-ecorce-b.png",
+      "w": 360,
+      "h": 229,
+      "bbox_src": [
+       127,
+       313,
+       1127,
+       947
+      ],
+      "ratio": 0.7974,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "016",
+      "fichier": "assets/sprites/016.webp",
+      "source": "illustrations/mangue/016-goutte.png",
+      "w": 288,
+      "h": 360,
+      "bbox_src": [
+       251,
+       188,
+       961,
+       1077
+      ],
+      "ratio": 0.7089,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "010"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.7624,
+   "repli": null
+  },
+  "ananas": {
+   "nom": "Ananas",
+   "couleur": "#f2b823",
+   "roles": {
+    "entier": [
+     {
+      "id": "017",
+      "fichier": "assets/sprites/017.webp",
+      "source": "illustrations/ananas/017-entier.png",
+      "w": 196,
+      "h": 360,
+      "bbox_src": [
+       325,
+       81,
+       902,
+       1150
+      ],
+      "ratio": 0.8525,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "018",
+      "fichier": "assets/sprites/018.webp",
+      "source": "illustrations/ananas/018-demi.png",
+      "w": 192,
+      "h": 360,
+      "bbox_src": [
+       340,
+       80,
+       906,
+       1151
+      ],
+      "ratio": 0.8541,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "023",
+      "fichier": "assets/sprites/023.webp",
+      "source": "illustrations/ananas/023-fragment-chair.png",
+      "w": 360,
+      "h": 317,
+      "bbox_src": [
+       111,
+       175,
+       1130,
+       1070
+      ],
+      "ratio": 0.8126,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "019",
+      "fichier": "assets/sprites/019.webp",
+      "source": "illustrations/ananas/019-rondelle.png",
+      "w": 360,
+      "h": 304,
+      "bbox_src": [
+       84,
+       168,
+       1170,
+       1085
+      ],
+      "ratio": 0.866,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "020",
+      "fichier": "assets/sprites/020.webp",
+      "source": "illustrations/ananas/020-coeur.png",
+      "w": 360,
+      "h": 337,
+      "bbox_src": [
+       174,
+       197,
+       1075,
+       1041
+      ],
+      "ratio": 0.7185,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "021",
+      "fichier": "assets/sprites/021.webp",
+      "source": "illustrations/ananas/021-ecorce-a.png",
+      "w": 360,
+      "h": 144,
+      "bbox_src": [
+       86,
+       461,
+       1167,
+       888
+      ],
+      "ratio": 0.862,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "022",
+      "fichier": "assets/sprites/022.webp",
+      "source": "illustrations/ananas/022-ecorce-b.png",
+      "w": 360,
+      "h": 272,
+      "bbox_src": [
+       256,
+       343,
+       995,
+       900
+      ],
+      "ratio": 0.5893,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "024",
+      "fichier": "assets/sprites/024.webp",
+      "source": "illustrations/ananas/024-goutte.png",
+      "w": 293,
+      "h": 360,
+      "bbox_src": [
+       244,
+       191,
+       962,
+       1076
+      ],
+      "ratio": 0.7057,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "018"
+   },
+   "hit_rel": 0.413,
+   "echelle": 0.8525,
+   "repli": null
+  },
+  "banane": {
+   "nom": "Banane",
+   "couleur": "#f4d03f",
+   "roles": {
+    "entier": [
+     {
+      "id": "025",
+      "fichier": "assets/sprites/025.webp",
+      "source": "illustrations/banane/025-entier.png",
+      "w": 360,
+      "h": 290,
+      "bbox_src": [
+       81,
+       192,
+       1176,
+       1072
+      ],
+      "ratio": 0.8732,
+      "alpha_source": "oui"
+     }
+    ],
+    "ouvert": [
+     {
+      "id": "026",
+      "fichier": "assets/sprites/026.webp",
+      "source": "illustrations/banane/026-ouverte.png",
+      "w": 360,
+      "h": 288,
+      "bbox_src": [
+       80,
+       207,
+       1163,
+       1073
+      ],
+      "ratio": 0.8636,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "029",
+      "fichier": "assets/sprites/029.webp",
+      "source": "illustrations/banane/029-rondelle.png",
+      "w": 360,
+      "h": 331,
+      "bbox_src": [
+       173,
+       228,
+       1052,
+       1035
+      ],
+      "ratio": 0.701,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "028",
+      "fichier": "assets/sprites/028.webp",
+      "source": "illustrations/banane/028-fragment-peau.png",
+      "w": 360,
+      "h": 250,
+      "bbox_src": [
+       201,
+       343,
+       1033,
+       919
+      ],
+      "ratio": 0.6635,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "027",
+      "fichier": "assets/sprites/027.webp",
+      "source": "illustrations/banane/027-laniere.png",
+      "w": 360,
+      "h": 232,
+      "bbox_src": [
+       107,
+       303,
+       1143,
+       967
+      ],
+      "ratio": 0.8262,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "030",
+      "fichier": "assets/sprites/030.webp",
+      "source": "illustrations/banane/030-goutte-a.png",
+      "w": 286,
+      "h": 360,
+      "bbox_src": [
+       279,
+       234,
+       953,
+       1085
+      ],
+      "ratio": 0.6786,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "032",
+      "fichier": "assets/sprites/032.webp",
+      "source": "illustrations/banane/032-goutte-b.png",
+      "w": 309,
+      "h": 360,
+      "bbox_src": [
+       358,
+       317,
+       894,
+       942
+      ],
+      "ratio": 0.4984,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "clip",
+    "source": "026"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.8732,
+   "repli": null
+  },
+  "goyavier": {
+   "nom": "Goyavier",
+   "couleur": "#c2172f",
+   "roles": {
+    "entier": [
+     {
+      "id": "031",
+      "fichier": "assets/sprites/031.webp",
+      "source": "illustrations/goyavier/031-entier.png",
+      "w": 351,
+      "h": 360,
+      "bbox_src": [
+       122,
+       123,
+       1109,
+       1135
+      ],
+      "ratio": 0.807,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "033",
+      "fichier": "assets/sprites/033.webp",
+      "source": "illustrations/goyavier/033-demi.png",
+      "w": 360,
+      "h": 360,
+      "bbox_src": [
+       194,
+       211,
+       1053,
+       1069
+      ],
+      "ratio": 0.685,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "038",
+      "fichier": "assets/sprites/038.webp",
+      "source": "illustrations/goyavier/038-pulpe.png",
+      "w": 335,
+      "h": 360,
+      "bbox_src": [
+       224,
+       199,
+       1009,
+       1042
+      ],
+      "ratio": 0.6722,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "034",
+      "fichier": "assets/sprites/034.webp",
+      "source": "illustrations/goyavier/034-rondelle.png",
+      "w": 358,
+      "h": 360,
+      "bbox_src": [
+       196,
+       214,
+       1051,
+       1073
+      ],
+      "ratio": 0.685,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "035",
+      "fichier": "assets/sprites/035.webp",
+      "source": "illustrations/goyavier/035-graine.png",
+      "w": 360,
+      "h": 325,
+      "bbox_src": [
+       257,
+       283,
+       996,
+       950
+      ],
+      "ratio": 0.5893,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "036",
+      "fichier": "assets/sprites/036.webp",
+      "source": "illustrations/goyavier/036-peau-a.png",
+      "w": 360,
+      "h": 180,
+      "bbox_src": [
+       73,
+       385,
+       1184,
+       936
+      ],
+      "ratio": 0.886,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "037",
+      "fichier": "assets/sprites/037.webp",
+      "source": "illustrations/goyavier/037-peau-b.png",
+      "w": 360,
+      "h": 237,
+      "bbox_src": [
+       149,
+       317,
+       1095,
+       937
+      ],
+      "ratio": 0.7544,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "039",
+      "fichier": "assets/sprites/039.webp",
+      "source": "illustrations/goyavier/039-goutte.png",
+      "w": 246,
+      "h": 360,
+      "bbox_src": [
+       227,
+       75,
+       997,
+       1207
+      ],
+      "ratio": 0.9027,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "033"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.807,
+   "repli": null
+  },
+  "goyave": {
+   "nom": "Goyave",
+   "couleur": "#f06a6a",
+   "roles": {
+    "entier": [
+     {
+      "id": "115",
+      "fichier": "assets/sprites/115.webp",
+      "source": "illustrations/goyave/reprise-fru-015/115-entier.png",
+      "w": 324,
+      "h": 360,
+      "bbox_src": [
+       112,
+       61,
+       1141,
+       1204
+      ],
+      "ratio": 0.9115,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "116",
+      "fichier": "assets/sprites/116.webp",
+      "source": "illustrations/goyave/reprise-fru-015/116-demi.png",
+      "w": 286,
+      "h": 360,
+      "bbox_src": [
+       183,
+       64,
+       1053,
+       1161
+      ],
+      "ratio": 0.8748,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "118",
+      "fichier": "assets/sprites/118.webp",
+      "source": "illustrations/goyave/reprise-fru-015/118-pulpe.png",
+      "w": 360,
+      "h": 350,
+      "bbox_src": [
+       296,
+       332,
+       888,
+       907
+      ],
+      "ratio": 0.4721,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "117",
+      "fichier": "assets/sprites/117.webp",
+      "source": "illustrations/goyave/reprise-fru-015/117-rondelle.png",
+      "w": 347,
+      "h": 360,
+      "bbox_src": [
+       139,
+       140,
+       1089,
+       1127
+      ],
+      "ratio": 0.7871,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "046",
+      "fichier": "assets/sprites/046.webp",
+      "source": "illustrations/goyave/premiere-serie/046-pulpe.png",
+      "w": 332,
+      "h": 360,
+      "bbox_src": [
+       214,
+       177,
+       1000,
+       1030
+      ],
+      "ratio": 0.6802,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "123",
+      "fichier": "assets/sprites/123.webp",
+      "source": "illustrations/goyave/reprise-fru-015/123-graine.png",
+      "w": 360,
+      "h": 311,
+      "bbox_src": [
+       216,
+       277,
+       1024,
+       973
+      ],
+      "ratio": 0.6443,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "043",
+      "fichier": "assets/sprites/043.webp",
+      "source": "illustrations/goyave/premiere-serie/043-graine.png",
+      "w": 312,
+      "h": 360,
+      "bbox_src": [
+       185,
+       132,
+       1020,
+       1096
+      ],
+      "ratio": 0.7687,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "124",
+      "fichier": "assets/sprites/124.webp",
+      "source": "illustrations/goyave/reprise-fru-015/124-peau.png",
+      "w": 327,
+      "h": 360,
+      "bbox_src": [
+       243,
+       240,
+       926,
+       992
+      ],
+      "ratio": 0.5997,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "044",
+      "fichier": "assets/sprites/044.webp",
+      "source": "illustrations/goyave/premiere-serie/044-peau-a.png",
+      "w": 360,
+      "h": 269,
+      "bbox_src": [
+       106,
+       235,
+       1125,
+       995
+      ],
+      "ratio": 0.8126,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "045",
+      "fichier": "assets/sprites/045.webp",
+      "source": "illustrations/goyave/premiere-serie/045-peau-b.png",
+      "w": 360,
+      "h": 236,
+      "bbox_src": [
+       209,
+       348,
+       1045,
+       894
+      ],
+      "ratio": 0.6667,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "119",
+      "fichier": "assets/sprites/119.webp",
+      "source": "illustrations/goyave/reprise-fru-015/119-goutte.png",
+      "w": 268,
+      "h": 360,
+      "bbox_src": [
+       287,
+       190,
+       938,
+       1068
+      ],
+      "ratio": 0.7002,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "116"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.9115,
+   "repli": null
+  },
+  "papaye": {
+   "nom": "Papaye",
+   "couleur": "#f47c20",
+   "roles": {
+    "entier": [
+     {
+      "id": "048",
+      "fichier": "assets/sprites/048.webp",
+      "source": "illustrations/papaye/048-entier.png",
+      "w": 360,
+      "h": 333,
+      "bbox_src": [
+       133,
+       177,
+       1112,
+       1083
+      ],
+      "ratio": 0.7807,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "050",
+      "fichier": "assets/sprites/050.webp",
+      "source": "illustrations/papaye/050-demi-sans-graines.png",
+      "w": 360,
+      "h": 327,
+      "bbox_src": [
+       123,
+       183,
+       1109,
+       1078
+      ],
+      "ratio": 0.7863,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "049",
+      "fichier": "assets/sprites/049.webp",
+      "source": "illustrations/papaye/049-demi.png",
+      "w": 360,
+      "h": 327,
+      "bbox_src": [
+       125,
+       177,
+       1113,
+       1074
+      ],
+      "ratio": 0.7879,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "054",
+      "fichier": "assets/sprites/054.webp",
+      "source": "illustrations/papaye/054-pulpe.png",
+      "w": 360,
+      "h": 314,
+      "bbox_src": [
+       170,
+       242,
+       1074,
+       1030
+      ],
+      "ratio": 0.7209,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "051",
+      "fichier": "assets/sprites/051.webp",
+      "source": "illustrations/papaye/051-graine.png",
+      "w": 360,
+      "h": 326,
+      "bbox_src": [
+       198,
+       240,
+       1057,
+       1017
+      ],
+      "ratio": 0.685,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "053",
+      "fichier": "assets/sprites/053.webp",
+      "source": "illustrations/papaye/053-peau.png",
+      "w": 360,
+      "h": 261,
+      "bbox_src": [
+       184,
+       292,
+       1072,
+       933
+      ],
+      "ratio": 0.7081,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "052",
+      "fichier": "assets/sprites/052.webp",
+      "source": "illustrations/papaye/052-laniere.png",
+      "w": 283,
+      "h": 360,
+      "bbox_src": [
+       346,
+       97,
+       1171,
+       1150
+      ],
+      "ratio": 0.8397,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "055",
+      "fichier": "assets/sprites/055.webp",
+      "source": "illustrations/papaye/055-goutte.png",
+      "w": 274,
+      "h": 360,
+      "bbox_src": [
+       244,
+       228,
+       973,
+       1188
+      ],
+      "ratio": 0.7656,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "050"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.7807,
+   "repli": null
+  },
+  "passion": {
+   "nom": "Fruit de la passion",
+   "couleur": "#f0a30a",
+   "roles": {
+    "entier": [
+     {
+      "id": "120",
+      "fichier": "assets/sprites/120.webp",
+      "source": "illustrations/passion/reprise-fru-016/120-entier.png",
+      "w": 309,
+      "h": 360,
+      "bbox_src": [
+       169,
+       110,
+       1060,
+       1150
+      ],
+      "ratio": 0.8293,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "121",
+      "fichier": "assets/sprites/121.webp",
+      "source": "illustrations/passion/reprise-fru-016/121-demi.png",
+      "w": 357,
+      "h": 360,
+      "bbox_src": [
+       191,
+       223,
+       1028,
+       1066
+      ],
+      "ratio": 0.6722,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "122",
+      "fichier": "assets/sprites/122.webp",
+      "source": "illustrations/passion/reprise-fru-016/122-pulpe.png",
+      "w": 360,
+      "h": 305,
+      "bbox_src": [
+       316,
+       372,
+       906,
+       870
+      ],
+      "ratio": 0.4705,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "063",
+      "fichier": "assets/sprites/063.webp",
+      "source": "illustrations/passion/premiere-serie/063-fragment-pulpe.png",
+      "w": 360,
+      "h": 356,
+      "bbox_src": [
+       225,
+       231,
+       997,
+       994
+      ],
+      "ratio": 0.6156,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "058",
+      "fichier": "assets/sprites/058.webp",
+      "source": "illustrations/passion/premiere-serie/058-pulpe.png",
+      "w": 360,
+      "h": 346,
+      "bbox_src": [
+       157,
+       182,
+       1096,
+       1084
+      ],
+      "ratio": 0.7488,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "059",
+      "fichier": "assets/sprites/059.webp",
+      "source": "illustrations/passion/premiere-serie/059-graine.png",
+      "w": 360,
+      "h": 310,
+      "bbox_src": [
+       178,
+       261,
+       1070,
+       1029
+      ],
+      "ratio": 0.7113,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "060",
+      "fichier": "assets/sprites/060.webp",
+      "source": "illustrations/passion/premiere-serie/060-ecorce-a.png",
+      "w": 356,
+      "h": 360,
+      "bbox_src": [
+       136,
+       151,
+       1097,
+       1122
+      ],
+      "ratio": 0.7743,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "061",
+      "fichier": "assets/sprites/061.webp",
+      "source": "illustrations/passion/premiere-serie/061-ecorce-b.png",
+      "w": 360,
+      "h": 360,
+      "bbox_src": [
+       131,
+       141,
+       1112,
+       1123
+      ],
+      "ratio": 0.7831,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "062",
+      "fichier": "assets/sprites/062.webp",
+      "source": "illustrations/passion/premiere-serie/062-ecorce-c.png",
+      "w": 360,
+      "h": 339,
+      "bbox_src": [
+       212,
+       248,
+       1026,
+       1014
+      ],
+      "ratio": 0.6491,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "064",
+      "fichier": "assets/sprites/064.webp",
+      "source": "illustrations/passion/premiere-serie/064-goutte.png",
+      "w": 248,
+      "h": 360,
+      "bbox_src": [
+       293,
+       159,
+       945,
+       1110
+      ],
+      "ratio": 0.7584,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "121"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.8293,
+   "repli": null
+  },
+  "agrume": {
+   "nom": "Mandarine",
+   "couleur": "#ff8c1a",
+   "roles": {
+    "entier": [
+     {
+      "id": "065",
+      "fichier": "assets/sprites/065.webp",
+      "source": "illustrations/agrume/065-entier.png",
+      "w": 360,
+      "h": 310,
+      "bbox_src": [
+       82,
+       177,
+       1167,
+       1110
+      ],
+      "ratio": 0.8652,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "066",
+      "fichier": "assets/sprites/066.webp",
+      "source": "illustrations/agrume/066-demi.png",
+      "w": 360,
+      "h": 311,
+      "bbox_src": [
+       114,
+       203,
+       1133,
+       1083
+      ],
+      "ratio": 0.8126,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "071",
+      "fichier": "assets/sprites/071.webp",
+      "source": "illustrations/agrume/071-quartier.png",
+      "w": 360,
+      "h": 231,
+      "bbox_src": [
+       42,
+       253,
+       1206,
+       998
+      ],
+      "ratio": 0.9282,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "067",
+      "fichier": "assets/sprites/067.webp",
+      "source": "illustrations/agrume/067-rondelle.png",
+      "w": 360,
+      "h": 302,
+      "bbox_src": [
+       130,
+       210,
+       1122,
+       1042
+      ],
+      "ratio": 0.7911,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "068",
+      "fichier": "assets/sprites/068.webp",
+      "source": "illustrations/agrume/068-pepin.png",
+      "w": 360,
+      "h": 310,
+      "bbox_src": [
+       172,
+       242,
+       1080,
+       1022
+      ],
+      "ratio": 0.7241,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "069",
+      "fichier": "assets/sprites/069.webp",
+      "source": "illustrations/agrume/069-peau-a.png",
+      "w": 360,
+      "h": 275,
+      "bbox_src": [
+       107,
+       260,
+       1174,
+       1072
+      ],
+      "ratio": 0.8509,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "070",
+      "fichier": "assets/sprites/070.webp",
+      "source": "illustrations/agrume/070-peau-b.png",
+      "w": 360,
+      "h": 337,
+      "bbox_src": [
+       230,
+       260,
+       1038,
+       1015
+      ],
+      "ratio": 0.6443,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "073",
+      "fichier": "assets/sprites/073.webp",
+      "source": "illustrations/agrume/073-goutte-b.png",
+      "w": 259,
+      "h": 360,
+      "bbox_src": [
+       204,
+       78,
+       1021,
+       1215
+      ],
+      "ratio": 0.9067,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "066"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.8652,
+   "repli": null
+  },
+  "longani": {
+   "nom": "Longani",
+   "couleur": "#d9a441",
+   "roles": {
+    "entier": [
+     {
+      "id": "075",
+      "fichier": "assets/sprites/075.webp",
+      "source": "illustrations/longani/075-entier-b.png",
+      "w": 333,
+      "h": 360,
+      "bbox_src": [
+       175,
+       132,
+       1077,
+       1107
+      ],
+      "ratio": 0.7775,
+      "alpha_source": "oui"
+     }
+    ],
+    "ouvert": [
+     {
+      "id": "076",
+      "fichier": "assets/sprites/076.webp",
+      "source": "illustrations/longani/076-ouvert.png",
+      "w": 332,
+      "h": 360,
+      "bbox_src": [
+       175,
+       128,
+       1077,
+       1108
+      ],
+      "ratio": 0.7815,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "081",
+      "fichier": "assets/sprites/081.webp",
+      "source": "illustrations/longani/081-fragment-chair.png",
+      "w": 360,
+      "h": 332,
+      "bbox_src": [
+       188,
+       226,
+       1075,
+       1043
+      ],
+      "ratio": 0.7073,
+      "alpha_source": "oui"
+     }
+    ],
+    "chair": [
+     {
+      "id": "077",
+      "fichier": "assets/sprites/077.webp",
+      "source": "illustrations/longani/077-chair.png",
+      "w": 351,
+      "h": 360,
+      "bbox_src": [
+       197,
+       210,
+       1043,
+       1078
+      ],
+      "ratio": 0.6922,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "078",
+      "fichier": "assets/sprites/078.webp",
+      "source": "illustrations/longani/078-graine.png",
+      "w": 360,
+      "h": 359,
+      "bbox_src": [
+       163,
+       174,
+       1089,
+       1097
+      ],
+      "ratio": 0.7384,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "079",
+      "fichier": "assets/sprites/079.webp",
+      "source": "illustrations/longani/079-ecorce-a.png",
+      "w": 360,
+      "h": 307,
+      "bbox_src": [
+       135,
+       195,
+       1133,
+       1045
+      ],
+      "ratio": 0.7959,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "080",
+      "fichier": "assets/sprites/080.webp",
+      "source": "illustrations/longani/080-ecorce-b.png",
+      "w": 360,
+      "h": 317,
+      "bbox_src": [
+       252,
+       253,
+       1023,
+       930
+      ],
+      "ratio": 0.6148,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "082",
+      "fichier": "assets/sprites/082.webp",
+      "source": "illustrations/longani/082-goutte.png",
+      "w": 284,
+      "h": 360,
+      "bbox_src": [
+       242,
+       167,
+       991,
+       1119
+      ],
+      "ratio": 0.7592,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "clip",
+    "source": "076"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.7775,
+   "repli": null
+  },
+  "pitaya": {
+   "nom": "Pitaya",
+   "couleur": "#e0197d",
+   "roles": {
+    "entier": [
+     {
+      "id": "083",
+      "fichier": "assets/sprites/083.webp",
+      "source": "illustrations/pitaya/083-entier.png",
+      "w": 299,
+      "h": 360,
+      "bbox_src": [
+       141,
+       61,
+       1081,
+       1194
+      ],
+      "ratio": 0.9035,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "084",
+      "fichier": "assets/sprites/084.webp",
+      "source": "illustrations/pitaya/084-demi.png",
+      "w": 287,
+      "h": 360,
+      "bbox_src": [
+       168,
+       60,
+       1076,
+       1199
+      ],
+      "ratio": 0.9083,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "091",
+      "fichier": "assets/sprites/091.webp",
+      "source": "illustrations/pitaya/091-chair.png",
+      "w": 360,
+      "h": 357,
+      "bbox_src": [
+       226,
+       262,
+       994,
+       1024
+      ],
+      "ratio": 0.6124,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "085",
+      "fichier": "assets/sprites/085.webp",
+      "source": "illustrations/pitaya/085-tranche.png",
+      "w": 339,
+      "h": 360,
+      "bbox_src": [
+       162,
+       178,
+       1054,
+       1127
+      ],
+      "ratio": 0.7568,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "087",
+      "fichier": "assets/sprites/087.webp",
+      "source": "illustrations/pitaya/087-graine-b.png",
+      "w": 360,
+      "h": 343,
+      "bbox_src": [
+       162,
+       195,
+       1093,
+       1081
+      ],
+      "ratio": 0.7424,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "086",
+      "fichier": "assets/sprites/086.webp",
+      "source": "illustrations/pitaya/086-graine-a.png",
+      "w": 360,
+      "h": 332,
+      "bbox_src": [
+       639,
+       453,
+       1136,
+       911
+      ],
+      "ratio": 0.3963,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "088",
+      "fichier": "assets/sprites/088.webp",
+      "source": "illustrations/pitaya/088-peau-a.png",
+      "w": 360,
+      "h": 286,
+      "bbox_src": [
+       217,
+       327,
+       1155,
+       1070
+      ],
+      "ratio": 0.748,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "089",
+      "fichier": "assets/sprites/089.webp",
+      "source": "illustrations/pitaya/089-peau-b.png",
+      "w": 360,
+      "h": 269,
+      "bbox_src": [
+       469,
+       469,
+       1146,
+       973
+      ],
+      "ratio": 0.5399,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "090",
+      "fichier": "assets/sprites/090.webp",
+      "source": "illustrations/pitaya/090-peau-c.png",
+      "w": 360,
+      "h": 275,
+      "bbox_src": [
+       119,
+       235,
+       1115,
+       993
+      ],
+      "ratio": 0.7943,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "092",
+      "fichier": "assets/sprites/092.webp",
+      "source": "illustrations/pitaya/092-goutte.png",
+      "w": 227,
+      "h": 360,
+      "bbox_src": [
+       318,
+       167,
+       906,
+       1104
+      ],
+      "ratio": 0.7472,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "084"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.9035,
+   "repli": null
+  },
+  "carambole": {
+   "nom": "Carambole",
+   "couleur": "#f3d21e",
+   "roles": {
+    "entier": [
+     {
+      "id": "093",
+      "fichier": "assets/sprites/093.webp",
+      "source": "illustrations/carambole/093-entier.png",
+      "w": 360,
+      "h": 291,
+      "bbox_src": [
+       126,
+       224,
+       1128,
+       1032
+      ],
+      "ratio": 0.799,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "099",
+      "fichier": "assets/sprites/099.webp",
+      "source": "illustrations/carambole/099-pulpe.png",
+      "w": 360,
+      "h": 353,
+      "bbox_src": [
+       103,
+       118,
+       1141,
+       1136
+      ],
+      "ratio": 0.8278,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "095",
+      "fichier": "assets/sprites/095.webp",
+      "source": "illustrations/carambole/095-tranche.png",
+      "w": 360,
+      "h": 360,
+      "bbox_src": [
+       185,
+       164,
+       1038,
+       1016
+      ],
+      "ratio": 0.6802,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "096",
+      "fichier": "assets/sprites/096.webp",
+      "source": "illustrations/carambole/096-graine.png",
+      "w": 360,
+      "h": 339,
+      "bbox_src": [
+       134,
+       164,
+       1124,
+       1096
+      ],
+      "ratio": 0.7895,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "098",
+      "fichier": "assets/sprites/098.webp",
+      "source": "illustrations/carambole/098-fragment-peau.png",
+      "w": 360,
+      "h": 242,
+      "bbox_src": [
+       255,
+       386,
+       999,
+       884
+      ],
+      "ratio": 0.5933,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "097",
+      "fichier": "assets/sprites/097.webp",
+      "source": "illustrations/carambole/097-laniere.png",
+      "w": 360,
+      "h": 187,
+      "bbox_src": [
+       111,
+       381,
+       1144,
+       913
+      ],
+      "ratio": 0.8238,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "100",
+      "fichier": "assets/sprites/100.webp",
+      "source": "illustrations/carambole/100-goutte.png",
+      "w": 257,
+      "h": 360,
+      "bbox_src": [
+       248,
+       130,
+       980,
+       1158
+      ],
+      "ratio": 0.8198,
+      "alpha_source": "oui"
+     }
+    ],
+    "rondelle": [
+     {
+      "id": "094",
+      "fichier": "assets/sprites/094.webp",
+      "source": "illustrations/carambole/094-demi.png",
+      "w": 360,
+      "h": 348,
+      "bbox_src": [
+       186,
+       163,
+       1068,
+       1016
+      ],
+      "ratio": 0.7033,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "clip",
+    "source": "093"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.799,
+   "repli": "masquer-et-animer-entier"
+  },
+  "tamarin": {
+   "nom": "Tamarin",
+   "couleur": "#b5702d",
+   "roles": {
+    "entier": [
+     {
+      "id": "101",
+      "fichier": "assets/sprites/101.webp",
+      "source": "illustrations/tamarin/101-entier.png",
+      "w": 360,
+      "h": 286,
+      "bbox_src": [
+       69,
+       193,
+       1185,
+       1077
+      ],
+      "ratio": 0.89,
+      "alpha_source": "oui"
+     }
+    ],
+    "ouvert": [
+     {
+      "id": "102",
+      "fichier": "assets/sprites/102.webp",
+      "source": "illustrations/tamarin/102-ouvert.png",
+      "w": 360,
+      "h": 286,
+      "bbox_src": [
+       68,
+       189,
+       1186,
+       1077
+      ],
+      "ratio": 0.8915,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "107",
+      "fichier": "assets/sprites/107.webp",
+      "source": "illustrations/tamarin/107-fragment-pulpe.png",
+      "w": 360,
+      "h": 309,
+      "bbox_src": [
+       197,
+       272,
+       1099,
+       1044
+      ],
+      "ratio": 0.7193,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "103",
+      "fichier": "assets/sprites/103.webp",
+      "source": "illustrations/tamarin/103-pulpe.png",
+      "w": 360,
+      "h": 297,
+      "bbox_src": [
+       121,
+       232,
+       1114,
+       1050
+      ],
+      "ratio": 0.7919,
+      "alpha_source": "oui"
+     }
+    ],
+    "graine": [
+     {
+      "id": "104",
+      "fichier": "assets/sprites/104.webp",
+      "source": "illustrations/tamarin/104-graine.png",
+      "w": 360,
+      "h": 303,
+      "bbox_src": [
+       169,
+       244,
+       1081,
+       1011
+      ],
+      "ratio": 0.7273,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "105",
+      "fichier": "assets/sprites/105.webp",
+      "source": "illustrations/tamarin/105-ecorce-a.png",
+      "w": 360,
+      "h": 271,
+      "bbox_src": [
+       100,
+       248,
+       1155,
+       1039
+      ],
+      "ratio": 0.8413,
+      "alpha_source": "oui"
+     },
+     {
+      "id": "106",
+      "fichier": "assets/sprites/106.webp",
+      "source": "illustrations/tamarin/106-ecorce-b.png",
+      "w": 360,
+      "h": 310,
+      "bbox_src": [
+       154,
+       219,
+       1100,
+       1033
+      ],
+      "ratio": 0.7544,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "108",
+      "fichier": "assets/sprites/108.webp",
+      "source": "illustrations/tamarin/108-goutte.png",
+      "w": 247,
+      "h": 360,
+      "bbox_src": [
+       291,
+       173,
+       934,
+       1114
+      ],
+      "ratio": 0.7504,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "clip",
+    "source": "102"
+   },
+   "hit_rel": 0.499,
+   "echelle": 0.89,
+   "repli": null
+  },
+  "coco": {
+   "nom": "Noix de coco",
+   "couleur": "#8a5a2b",
+   "roles": {
+    "entier": [
+     {
+      "id": "109",
+      "fichier": "assets/sprites/109.webp",
+      "source": "illustrations/coco/109-entier.png",
+      "w": 360,
+      "h": 355,
+      "bbox_src": [
+       113,
+       132,
+       1127,
+       1132
+      ],
+      "ratio": 0.8086,
+      "alpha_source": "oui"
+     }
+    ],
+    "demi": [
+     {
+      "id": "110",
+      "fichier": "assets/sprites/110.webp",
+      "source": "illustrations/coco/110-demi-coque.png",
+      "w": 360,
+      "h": 360,
+      "bbox_src": [
+       129,
+       131,
+       1123,
+       1124
+      ],
+      "ratio": 0.7927,
+      "alpha_source": "oui"
+     }
+    ],
+    "pulpe": [
+     {
+      "id": "113",
+      "fichier": "assets/sprites/113.webp",
+      "source": "illustrations/coco/113-chair.png",
+      "w": 360,
+      "h": 290,
+      "bbox_src": [
+       219,
+       332,
+       1034,
+       987
+      ],
+      "ratio": 0.6499,
+      "alpha_source": "oui"
+     }
+    ],
+    "chair": [
+     {
+      "id": "111",
+      "fichier": "assets/sprites/111.webp",
+      "source": "illustrations/coco/111-demi-chair.png",
+      "w": 360,
+      "h": 351,
+      "bbox_src": [
+       147,
+       172,
+       1107,
+       1109
+      ],
+      "ratio": 0.7656,
+      "alpha_source": "oui"
+     }
+    ],
+    "ecorce": [
+     {
+      "id": "112",
+      "fichier": "assets/sprites/112.webp",
+      "source": "illustrations/coco/112-ecorce.png",
+      "w": 360,
+      "h": 345,
+      "bbox_src": [
+       138,
+       160,
+       1114,
+       1095
+      ],
+      "ratio": 0.7783,
+      "alpha_source": "oui"
+     }
+    ],
+    "goutte": [
+     {
+      "id": "114",
+      "fichier": "assets/sprites/114.webp",
+      "source": "illustrations/coco/114-goutte.png",
+      "w": 244,
+      "h": 360,
+      "bbox_src": [
+       250,
+       89,
+       996,
+       1194
+      ],
+      "ratio": 0.8812,
+      "alpha_source": "oui"
+     }
+    ]
+   },
+   "coupe": {
+    "mode": "miroir",
+    "source": "110"
+   },
+   "hit_rel": 0.5,
+   "echelle": 0.8086,
+   "repli": null
+  }
+ }
+}

@@ -1,0 +1,127 @@
+/* Koup Koup Fruits péi : styles isolés (préfixe kfp-). Aucun sélecteur global hors de .kfp-hote. */
+.kfp-hote { position: fixed; inset: 0; overflow: hidden; background: #0e5a63; margin: 0;
+  font: 500 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff8ea;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+.kfp-hote *, .kfp-hote *::before, .kfp-hote *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+
+.kfp-root { position: absolute; inset: 0; }
+.kfp-fond { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% 105%, #1f9aa0 0%, rgba(31,154,160,0) 60%),
+    linear-gradient(180deg, #ffd9a0 0%, #ffb27a 28%, #e9787a 52%, #4b8aa6 78%, #0e5a63 100%); }
+.kfp-fond::before, .kfp-fond::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; }
+.kfp-fond::before { height: 42%; background: #1d5f55; opacity: .55;
+  clip-path: polygon(0 100%, 0 62%, 12% 48%, 24% 58%, 38% 30%, 52% 52%, 66% 36%, 80% 56%, 92% 44%, 100% 58%, 100% 100%); }
+.kfp-fond::after { height: 26%; background: #0f4a43; opacity: .7;
+  clip-path: polygon(0 100%, 0 55%, 18% 40%, 34% 60%, 55% 35%, 74% 58%, 100% 42%, 100% 100%); }
+.kfp-fond-jeu { filter: saturate(.92) brightness(.97); }
+
+/* ---- boutons ---- */
+.kfp-btn { appearance: none; border: 0; border-radius: 18px; min-height: 52px; min-width: 52px; padding: 12px 22px; cursor: pointer;
+  font-family: inherit; font-weight: 700; font-size: 1.05rem; line-height: 1.2; color: #3b1d0d; background: #fff3d6; box-shadow: 0 3px 0 rgba(0,0,0,.22), 0 6px 14px rgba(0,0,0,.18);
+  touch-action: manipulation; }
+.kfp-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.kfp-btn:focus-visible, .kfp-carte:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 7px #d6213f; }
+.kfp-primaire { background: #ffbf3c; }
+.kfp-lien { background: transparent; box-shadow: none; color: #fff8ea; text-decoration: underline; min-height: 48px; }
+.kfp-gros { width: 100%; text-align: left; display: block; }
+.kfp-gros b { display: block; font-size: 1.2rem; }
+.kfp-gros small { display: block; font-weight: 500; opacity: .8; margin-top: 2px; }
+.kfp-reprise { background: #cfeee0; }
+
+/* ---- accueil ---- */
+.kfp-accueil { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+.kfp-marque { margin: 0; letter-spacing: .25em; text-transform: uppercase; font-weight: 700; font-size: .8rem; opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.kfp-titre { margin: .15em 0 .2em; font-size: clamp(2.3rem, 11vmin, 4.2rem); line-height: 1.02; font-weight: 900; color: #fff8ea; text-shadow: 0 3px 0 #b3402f, 0 6px 18px rgba(0,0,0,.35); }
+.kfp-soustitre { margin: 0 0 1.3em; max-width: 22em; text-shadow: 0 1px 4px rgba(0,0,0,.4); font-size: 1.05rem; }
+.kfp-menu { display: flex; flex-direction: column; gap: 14px; width: min(88vw, 340px); }
+.kfp-menu .kfp-btn { width: 100%; }
+.kfp-decor { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.kfp-deco { position: absolute; width: clamp(64px, 17vmin, 120px); height: auto; filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); animation: kfp-flotte 6s ease-in-out infinite; }
+.kfp-deco-0 { left: 7%; top: 9%; } .kfp-deco-1 { right: 8%; top: 14%; animation-delay: -1.5s; } .kfp-deco-2 { left: 10%; bottom: 8%; animation-delay: -3s; }
+.kfp-deco-3 { right: 9%; bottom: 10%; animation-delay: -4s; } .kfp-deco-4 { right: 38%; top: 3%; width: clamp(48px, 12vmin, 90px); animation-delay: -2s; opacity: .95; }
+@keyframes kfp-flotte { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(5deg); } }
+
+/* ---- voiles et feuilles ---- */
+.kfp-voile { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(20,20,30,.45);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: auto; touch-action: pan-y; }
+.kfp-haut { z-index: 30; }
+.kfp-feuille { width: min(100%, 420px); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 22px 20px; border-radius: 26px;
+  background: linear-gradient(180deg, #2a7f86, #15575f); box-shadow: 0 14px 40px rgba(0,0,0,.4); }
+.kfp-feuille h2 { margin: 0 0 4px; font-size: 1.5rem; text-align: center; }
+.kfp-doux { margin: 0; text-align: center; opacity: .9; }
+.kfp-grand { margin: 0; text-align: center; font-size: 2.2rem; font-weight: 900; color: #ffd45e; }
+.kfp-etoiles { margin: 0; text-align: center; font-size: 1.6rem; color: #ffd45e; letter-spacing: .1em; }
+.kfp-reconnus { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.kfp-reconnus figure { margin: 0; width: 64px; text-align: center; font-size: .7rem; }
+.kfp-mini { width: 48px; height: 48px; object-fit: contain; }
+.kfp-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; }
+.kfp-ligne.kfp-col { flex-direction: column; align-items: stretch; }
+.kfp-ligne input[type=checkbox] { width: 30px; height: 30px; accent-color: #ffbf3c; }
+.kfp-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.kfp-seg-b { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: .95rem; }
+.kfp-seg-b[aria-pressed="true"] { background: #ffbf3c; outline: 3px solid #fff8ea; }
+
+/* ---- jeu ---- */
+.kfp-stage { position: absolute; inset: 0; z-index: 1; }
+.kfp-canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+.kfp-probe { position: absolute; width: 0; height: 0; visibility: hidden; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.kfp-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+.kfp-hud-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kfp-pastille { display: inline-flex; gap: .4em; align-items: baseline; padding: 8px 16px; border-radius: 999px; background: rgba(20,40,50,.55); font-weight: 700; }
+.kfp-score { font-size: 1.4rem; font-weight: 900; color: #ffd45e; min-width: 2ch; }
+.kfp-pause { pointer-events: auto; width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 1.1rem; letter-spacing: -2px; }
+.kfp-chip { margin: 8px auto 0; display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; padding: 6px 16px 6px 8px; border-radius: 999px; background: rgba(20,40,50,.6); min-height: 48px; }
+.kfp-chip-img { width: 38px; height: 38px; object-fit: contain; flex: none; }
+.kfp-chip-txt { font-weight: 700; font-size: .98rem; line-height: 1.15; }
+.kfp-chip-prog { font-weight: 900; color: #ffd45e; flex: none; }
+.kfp-banniere { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.kfp-banniere.kfp-visible { opacity: 1; }
+.kfp-ban-carte { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 28px; border-radius: 26px; background: rgba(20,40,50,.72); text-align: center; max-width: 86vw; }
+.kfp-ban-carte b { font-size: 1.6rem; } .kfp-ban-img { width: 84px; height: 84px; object-fit: contain; }
+.kfp-chargement { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(14,90,99,.9); }
+.kfp-chargement.kfp-cache { display: none; }
+.kfp-barre { width: min(60vw, 240px); height: 12px; border-radius: 8px; background: rgba(255,255,255,.25); overflow: hidden; }
+.kfp-barre i { display: block; height: 100%; width: 0; background: #ffbf3c; transition: width .15s; }
+
+/* ---- guide ---- */
+.kfp-page { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 12px; overflow: auto; touch-action: pan-y;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.kfp-page-tete { display: flex; align-items: center; justify-content: space-between; } .kfp-page-tete h2 { margin: 0; font-size: 1.5rem; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.kfp-fiche { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 22px; background: rgba(14,60,70,.78); }
+.kfp-fiche h3 { margin: 0 0 4px; font-size: 1.3rem; } .kfp-fiche p { margin: 0 0 6px; }
+.kfp-fiche-img { width: 108px; height: 108px; object-fit: contain; flex: none; }
+.kfp-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.kfp-carte { position: relative; appearance: none; border: 0; border-radius: 18px; padding: 8px 4px 10px; background: rgba(255,248,234,.92); color: #3b1d0d; font-family: inherit; font-weight: 700; font-size: .8rem; line-height: 1.15;
+  min-height: 108px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; touch-action: manipulation; }
+.kfp-carte-img { width: 64px; height: 64px; object-fit: contain; }
+.kfp-vu { position: absolute; right: 6px; top: 4px; color: #1b8a4b; font-style: normal; font-weight: 900; }
+
+@media (max-height: 480px) {
+  .kfp-titre { font-size: 2rem; } .kfp-soustitre { margin-bottom: .6em; font-size: .95rem; } .kfp-menu { flex-direction: row; width: auto; } .kfp-menu .kfp-btn { width: auto; }
+  .kfp-feuille { padding: 14px; gap: 8px; } .kfp-fiche { flex-direction: row; } .kfp-fiche-img { width: 72px; height: 72px; }
+  .kfp-ban-img { width: 56px; height: 56px; } .kfp-deco-4 { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kfp-deco { animation: none; } .kfp-banniere { transition: none; } .kfp-barre i { transition: none; } }
+
+.kfp-page-tete .kfp-lien { background: rgba(14,60,70,.78); border-radius: 999px; padding: 8px 18px; text-decoration: none; }
+
+/* mode « trancher » : accès secondaire dans la feuille de choix */
+.kfp-autre { margin: 14px 0 6px; font-size: 0.95rem; }
+.kfp-ligne-btn { display: flex; gap: 10px; flex-wrap: wrap; }
+.kfp-petit { flex: 1 1 140px; min-height: 48px; padding: 8px 12px; border-radius: 14px; border: 2px solid rgba(255,248,234,.55); background: rgba(14,60,70,.55); color: #fff8ea; font-weight: 700; font-size: 1rem; }
+
+/* paysage de téléphone : interface sur une seule ligne pour laisser la place au plateau */
+@media (orientation: landscape) and (max-height: 560px) {
+  .kfp-hud { display: flex; align-items: center; gap: 10px; }
+  .kfp-hud-ligne { display: contents; }
+  .kfp-pastille { order: 1; padding: 6px 14px; }
+  .kfp-chip { order: 2; flex: 1 1 auto; margin: 0; min-height: 44px; width: auto; justify-content: center; }
+  .kfp-chip-txt { font-size: .88rem; }
+  .kfp-pause { order: 3; width: 48px; height: 48px; }
+  .kfp-ban-carte { flex-direction: row; padding: 8px 20px; gap: 12px; }
+  .kfp-ban-carte b { font-size: 1.15rem; } .kfp-ban-img { width: 44px; height: 44px; }
+}
