@@ -122,7 +122,16 @@ export function creerMatch3(opts) {
       if (n++ >= budget) break; const p = centre(i), id = nomFruit(tile.t);
       if (id) fx.tileBurst({ x: p.x, y: p.y, size: cell * 0.9, col: couleurDe(id), imgs: { pulpe: banque.role(id, "pulpe"), graine: banque.role(id, "graine"), ecorce: banque.role(id, "ecorce"), goutte: banque.role(id, "goutte") } });
     }
-    for (const a of st.actives) fx.special(a.s, centre(a.i).x, centre(a.i).y);
+    for (const a of st.actives) {
+      const c0 = centre(a.i);
+      const pts = st.cleared.map(({ i }) => centre(i)).sort((u, v) => Math.hypot(u.x - c0.x, u.y - c0.y) - Math.hypot(v.x - c0.x, v.y - c0.y)).slice(0, 6).map(q => ({ x: q.x, y: q.y }));
+      fx.special(a.s, c0.x, c0.y, pts);
+    }
+    if (defi) {
+      const cib = st.cleared.filter(({ tile }) => S.cfg.fruits[tile.t] === S.cfg.cible);
+      if (cib.length) fx.collecte([cx, cy], [W / 2, Math.max(30, hudBottom - 24)], cib.length > 5 ? 5 : cib.length);
+    }
+    if (S.cascade >= 3) fx.serie(W / 2, by + cell * ROWS * 0.5);
     fx.pop("+" + gain, cx, cy - cell * 0.3, { col: "#ffe27a", key: "pts" });
     if (S.cascade >= 2) { fx.pop("Cascade ×" + S.cascade, W / 2, by - cell * 0.35, { big: true, col: "#ffb347", key: "combo" }); sons.combo(S.cascade); }
     else sons.coupe(Math.min(st.groups[0] ? st.groups[0].cells.length - 3 : 0, 4));
@@ -143,17 +152,18 @@ export function creerMatch3(opts) {
     if (!aDesCoups(P)) {
       melanger(P); S.melanges++;
       P.cells.forEach((t, i) => { const v = vis.get(t.id); if (v) { v.t = t.t; v.tx = i % COLS; v.ty = (i / COLS) | 0; v.flash = 1; } });
+      fx.melange(W / 2, by + cell * ROWS * 0.5);
       fx.pop("On mélange !", W / 2, by + cell * ROWS * 0.5, { big: true, col: "#fff", key: "info" });
     }
     if (S.mode === "m3-decouverte") { if (S.reconnus.length >= LOT_DECOUVERTE.length && S.etat === "jeu") { S.etat = "fini"; S.etatTimer = 1.6; } }
     else if (S.progres >= S.cfg.but && S.etat === "jeu") niveauReussi();
-    else if (S.coups <= 0 && S.etat === "jeu") { S.etat = "fini"; S.echec = true; S.etatTimer = 1.4; }
+    else if (S.coups <= 0 && S.etat === "jeu") { S.etat = "fini"; S.echec = true; S.etatTimer = 1.4; fx.echec(W / 2, by); }
     hud();
   }
   function niveauReussi() {
     const e = etoilesPour(S.coups); S.etoilesTotal += e;
     cb.vagueFinie && cb.vagueFinie({ vague: S.niveau, etoiles: e, coupes: S.progres, requis: S.cfg.but, detail: `${S.coups} coup(s) restant(s)` });
-    fx.transition("fin-vague"); sons.fin();
+    fx.transition("fin-vague"); fx.niveau(e, W / 2, by + cell * ROWS * 0.5); sons.fin();
     S.etat = "entre"; S.etatTimer = 2.4; cb.sauver && cb.sauver(serialiser());
   }
   async function lancerNiveau(n) {

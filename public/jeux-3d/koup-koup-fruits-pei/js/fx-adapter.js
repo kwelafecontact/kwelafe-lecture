@@ -203,6 +203,11 @@ class FxLocal {
   /** Alignement trouvé : sans KwFX, simple anneau de lumière. */
   match(info) { if (this.q.ring) { const r = this._take(); if (r) { r.on = true; r.kind = 5; r.img = null; r.x = info.x; r.y = info.y; r.vx = r.vy = 0; r.s = this.world.unit * 0.12 * Math.min(3, info.nb); r.life = 0; r.max = 0.4; r.col = info.couleur || "#fff"; } } }
   special() {}
+  serie() {}
+  melange() {}
+  niveau() {}
+  echec() {}
+  collecte() {}
   pause() {}
   reprise() {}
   dispose() {
@@ -263,12 +268,32 @@ class FxNext extends FxLocal {
     this._marque();
     this.nx.match({ forme: info.forme, nb: info.nb, sens: info.sens, x: info.x, y: info.y, couleur: info.couleur, materiau: info.materiau || "fruit", cascade: info.cascade || 0 });
   }
-  special(s, x, y) {
+  // Pouvoirs : effets « pouvoir:* » de KwFX Next (ceux que la démo Match-3 du moteur utilise). pts = quelques points de la zone touchée.
+  special(s, x, y, pts) {
     if (!this.nx) return;
     this._marque();
-    const nom = s === 3 ? "detruire:onde" : s === 4 ? "detruire:prismatique" : "detruire:directionnelle";
-    this.nx.effet(nom, { x, y, materiau: "fruit", angle: s === 2 ? 90 : 0, echelle: 0.7 });
+    const o = { x, y, couleur: "#FFE08A", points: pts && pts.length ? pts : undefined };
+    if (s === 1) this.nx.effet("pouvoir:projectileH", o);
+    else if (s === 2) this.nx.effet("pouvoir:projectileV", o);
+    else if (s === 3) { this.nx.effet("pouvoir:bombeMulticouche", { x, y, couleur: "#FF7A1A" }); this.nx.secousse({ force: 0.25, duree: 350 }); }
+    else this.nx.effet("pouvoir:boulePrismatique", o);
   }
+  // Série de cascades : récompense au centre du plateau.
+  serie(x, y) { if (!this.nx) return; this._marque(); this.nx.effet("recompense:serie", { x, y }); }
+  // Plateau mélangé : magie de l'île (lucioles, feuilles, cristaux), douce.
+  melange(x, y) { if (!this.nx) return; this._marque(); this.nx.effet("KWFX_ISLAND_MAGIC", { x, y }); }
+  // Fin de niveau réussi : fin de niveau, puis pluie et célébration à 3 étoiles.
+  niveau(etoiles, x, y) {
+    if (!this.nx) return;
+    this._marque();
+    this.nx.effet("recompense:finNiveau", { x, y });
+    if (etoiles >= 2) this.nx.effet("recompense:pluieRecompenses", {});
+    if (etoiles >= 3) this.nx.effet("recompense:celebration", { x, y });
+  }
+  // Niveau manqué : pluie de frangipanier, sans secousse ni son d'échec.
+  echec(x, y) { if (!this.nx) return; this._marque(); this.nx.effet("KWFX_FRANGIPANI_RAIN", { x, y: 40 }); }
+  // Fruits recherchés : des pièces s'envolent vers le compteur d'objectif.
+  collecte(de, vers, nb) { if (!this.nx) return; this._marque(); this.nx.collecter(de, vers, { nb: Math.max(1, Math.min(6, nb)) }); }
   combo(n, x, y) {
     if (!this.nx) return;
     this._marque();
