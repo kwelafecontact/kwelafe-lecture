@@ -6,7 +6,7 @@ import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
 import { jourReunion } from "../../jour";
 
 type Type = "I" | "L" | "T" | "V";
-type Case = { t: Type; r: number; vis: number; lave: number; pere?: number; aff?: number; sec?: number };
+type Case = { t: Type; r: number; vis: number; lave: number; pere?: number; aff?: number; sec?: number; froid?: number; peur?: number };
 const OUV: Record<Type, number[]> = { I: [0, 2], L: [0, 1], T: [0, 1, 2], V: [] };   // 0 nord, 1 est, 2 sud, 3 ouest
 const ouvert = (c: Case, d: number) => OUV[c.t].some((o) => (o + c.r) % 4 === d);
 export const TAILLES: [number, number][] = [
@@ -74,6 +74,9 @@ const SAVOIRS: { titre: string; texte: string }[] = [
   { titre: "Un cousin d'Hawaï", texte: "Comme les volcans d'Hawaï, le Piton de la Fournaise est un volcan de point chaud." },
   { titre: "Une éruption dure combien de temps ?", texte: "Depuis 1979, une éruption dure en moyenne environ 19 jours, et le volcan est en éruption à peu près un jour sur huit." },
   { titre: "Le Grand Brûlé", texte: "Le Grand Brûlé est la partie basse du volcan, tout près de la mer. C'est là que se terminent souvent les coulées récentes." },
+  { titre: "Une île qui grandit", texte: "Quand la lave entre dans l'océan, elle refroidit d'un coup et s'empile en une plateforme de roche toute neuve. C'est ainsi que l'île gagne un peu de terre sur la mer." },
+  { titre: "Le panache blanc", texte: "Au contact de la mer, la lave à environ 1 130 °C fait un grand panache blanc. Ce n'est pas que de la vapeur : il contient aussi de l'acide chlorhydrique. On l'observe de loin." },
+  { titre: "Dix-neuf ans sans la mer", texte: "Entre 2007 et mars 2026, aucune coulée du Piton de la Fournaise n'avait atteint l'océan. Quand ça arrive, c'est un événement rare." },
 ];
 const pluriel = (n: number) => `${n} tour${n > 1 ? "s" : ""}`;
 
@@ -128,6 +131,19 @@ function margesEcran() {
 
 type Etat = { v: 1; r: number[]; tours: number; indices: number };
 
+/** Le voyage de la lave, du sommet à l'océan Indien : les niveaux sont regroupés par taille de plateau. */
+const CHAPITRES: { de: number; nom: string }[] = [
+  { de: 1, nom: "Le cratère Dolomieu" }, { de: 9, nom: "L'Enclos Fouqué" }, { de: 17, nom: "Les Grandes Pentes" },
+  { de: 29, nom: "Le Grand Brûlé" }, { de: 41, nom: "La route nationale 2" }, { de: 55, nom: "Les tunnels de lave" }, { de: 65, nom: "L'océan Indien" },
+];
+const chapitreDe = (niveau: number) => { let k = 0; CHAPITRES.forEach((c, i) => { if (niveau >= c.de) k = i; }); return k; };
+const bruit = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const FOND = "fond:coulee-de-lave";   // fond aquarelle préchargé par le moteur (liste FONDS_AQUARELLE)
+/** Kaz en aquarelle (facultatives) : si les fichiers sont déposés dans public/jeux/coulee-de-lave/, ils remplacent le dessin des kaz. */
+const KAZ_IMAGES = ["kaz-1", "kaz-2", "kaz-3", "kaz-4"];
+const KAZ_AQUARELLE = false;   // passer à true quand les 4 images de kaz sont déposées dans public/jeux/coulee-de-lave/
+
 class Lave implements Jeu {
   L: number; H: number;
   w = 0; h = 0; sx = 0; ex = 0; cases: Case[] = []; par = 0; ordre: number[] = []; cible: number[] = [];
@@ -139,16 +155,22 @@ class Lave implements Jeu {
   indices = 0; indice: { k: number; t: number } | null = null;
   aide: Bouton = { x: 0, y: 0, w: 128, h: 44, texte: "Indice", actif: true, appui: 0, couleur: "#2e7d4f" };
   marge = margesEcran();
+  // ---- effets KwFX
+  lampes = new Map<number, { eteindre: (ms?: number) => void }>();
+  delta = 0; chaud = 0; intro = 0.7; introFait = false; erupT = 2.5; cendreT = 0.8; braiseT = 1; vapeurT = 0; bulleT = 0;
+  kazImgs: (HTMLImageElement | null)[] = [];
+  cacheFond: { cle: string; cv: HTMLCanvasElement } | null = null; cachePave: { cle: string; cv: HTMLCanvasElement } | null = null;
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     const [w, h] = TAILLES[niveau - 1];
     const g = generer(w, h, 1000 + niveau, 0.06 + 0.002 * niveau + (this.pb ? 0.03 : 0));
     this.w = g.w; this.h = g.h; this.sx = g.sx; this.ex = g.ex; this.cases = g.cases; this.par = g.par; this.ordre = g.ordre; this.cible = g.cible;
     this.limite = this.par + Math.ceil(this.par * 0.45) + 3;   // toujours atteignable : la solution du chemin coûte `par` tours
-    for (const c of this.cases) c.aff = 0;
+    for (const c of this.cases) { c.aff = 0; c.froid = 0; c.peur = 0; }
     // jamais de niveau déjà résolu au départ
     for (let k = 0; this.couler() && k < this.ordre.length; k++) { const c = this.cases[this.ordre[k]]; c.r = (c.r + 1) % 4; c.vis = c.r; }
     this.disposer(); this.couler(); this.hud();
+    if (KAZ_AQUARELLE && typeof Image !== "undefined") this.kazImgs = KAZ_IMAGES.map((n) => { const im = new Image(); const r: { v: HTMLImageElement | null } = { v: null }; im.onload = () => { r.v = im; this.kazImgs[KAZ_IMAGES.indexOf(n)] = im; }; im.onerror = () => { /* pas de fichier : on dessine la kaz */ }; im.src = `/jeux/coulee-de-lave/${n}.png`; return null; });
   }
   /** Seuils d'étoiles : 3 étoiles jusqu'à l'objectif, 2 étoiles jusqu'au double. */
   seuils() { return { s3: this.par + 2, s2: this.par * 2 + 4 }; }
@@ -197,6 +219,7 @@ class Lave implements Jeu {
     this.presque = !ok && this.cases.some((c, k) => c.lave > 0 && Math.floor(k / this.w) === this.h - 1);
     return ok;
   }
+  nbAllumes() { let n = 0; for (const c of this.cases) if (c.lave > 0) n++; return n; }
   /** Première case du chemin qui n'est pas encore dans le bon sens. */
   prochaineAide() {
     for (const k of this.ordre) {
@@ -206,6 +229,26 @@ class Lave implements Jeu {
     return -1;
   }
   centre(k: number) { return { x: this.ox + ((k % this.w) + 0.5) * this.t, y: this.oy + (Math.floor(k / this.w) + 0.5) * this.t }; }
+  /** La bouche du volcan : petit cône au-dessus de la case de départ. */
+  bouche() { const s = Math.min(this.t, 84); return { x: this.ox + (this.sx + 0.5) * this.t, y: this.oy - 2 - s * 0.5, s }; }
+  /** Direction (0 nord, 1 est, 2 sud, 3 ouest) d'où arrive la lave dans une case, ou -1 si elle n'y coule pas. */
+  entree(k: number) {
+    const c = this.cases[k]; if (c.lave <= 0) return -1;
+    const p = c.pere ?? -1; if (p < 0) return k === this.sx ? 0 : -1;
+    const dx = (p % this.w) - (k % this.w), dy = Math.floor(p / this.w) - Math.floor(k / this.w);
+    return dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3;
+  }
+  /** Une case kaz est-elle frôlée par la lave (une case voisine allumée et ouverte vers elle) ? */
+  frolee(k: number) {
+    const x = k % this.w, y = Math.floor(k / this.w);
+    for (let d = 0; d < 4; d++) {
+      const nx = x + (d === 1 ? 1 : d === 3 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 0 ? -1 : 0);
+      if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
+      const n = this.cases[ny * this.w + nx];
+      if (n.t !== "V" && n.lave > 0 && ouvert(n, (d + 2) % 4)) return true;
+    }
+    return false;
+  }
   down(x: number, y: number) {
     if (this.fini || this.gagne || this.perdu) return;
     if (!this.pb && dans(x, y, this.aide)) {
@@ -217,36 +260,76 @@ class Lave implements Jeu {
     if (i < 0 || j < 0 || i >= this.w || j >= this.h) return;
     const c = this.cases[j * this.w + i];
     if (c.t === "V") { this.c.sons.tic(); c.sec = 0.35; return; }   // la kaz tremble, sans bruit désagréable
+    const avant = this.nbAllumes();
     c.r = (c.r + 1) % 4; this.tours++; this.c.sons.clic();
     const p = this.centre(j * this.w + i); this.c.kw.ev("clic", p.x, p.y);
     if (this.indice && this.indice.k === j * this.w + i) this.indice = null;
     if (this.couler()) this.gagne = true;   // la fête commence quand la lave arrive vraiment à la mer
     else if (this.pb && this.tours >= this.limite) { this.perdu = true; this.attente = 1.5; this.c.kw.ev("erreur"); this.c.fx.secouer(0.15); }
+    this.reaction(avant, this.nbAllumes(), p.x, p.y);
     this.hud();
   }
+  /** La coulée avance ou recule : KwFX décide de la fête (plus la coulée gagne de cases d'un coup, plus c'est impressionnant). */
+  reaction(avant: number, apres: number, x: number, y: number) {
+    const gain = apres - avant, kw = this.c.kw;
+    if (gain >= 8) { kw.comboMax(x, y, "FIOUu !!!"); this.c.fx.secouer(0.12); }
+    else if (gain >= 5) { kw.ev("bonne", x, y); kw.onoma("FIOUu !", x, y - this.t * 0.6, 0.6); }
+    else if (gain >= 2) { const r = kw.ev("bonne", x, y); if (r.m >= 2) this.c.fx.texte(`x${r.m}`, x, y - this.t * 0.55, "#ffd27a", 22); }
+    else if (gain <= -3) { kw.joue("fumee", x, y, { intensite: 0.5 }); }   // la lave se fige : un petit nuage de fumée, sans reproche
+  }
   up() { this.aide.appui = 0; }
-  /** Une case vient de s'allumer : petite étincelle et note qui monte le long de la coulée. */
+  /** Une case vient de s'allumer : étincelle, note qui monte le long de la coulée, lumière orange qui éclaire le décor. */
   allumer(k: number, c: Case) {
     const { x, y } = this.centre(k);
     this.c.fx.gerbe(x, y, "#ffb347", 3, 110, 0, 200);
     this.allumes++;
-    if (this.allumes % 3 === 0) this.c.kw.eclat(x, y, "#FF9A3C", this.t * 2.2, 480);
     if (this.temps - this.dernierSon > 0.04) { this.dernierSon = this.temps; this.c.sons.pop(Math.min(Math.max(0, c.lave - 1), 8)); }
+    if (!this.lampes.has(k) && this.lampes.size < 9) { const l = this.c.kw.lampe(x, y, { couleur: "#FF5A14", rayon: this.t * 2.2, force: 0.5, scintille: 0.3 }); if (l) this.lampes.set(k, l); }
+  }
+  eteindreLampes(ms = 400) { for (const l of this.lampes.values()) { try { l.eteindre(ms); } catch { /* rien */ } } this.lampes.clear(); }
+  detruire() { this.eteindreLampes(200); }
+  /** Début de niveau : le volcan gronde, le chapitre s'affiche, la coulée du chapitre suivant balaie l'écran. */
+  debutEffets() {
+    const kw = this.c.kw, ch = chapitreDe(this.niveau), prem = this.niveau === CHAPITRES[ch].de, b = this.bouche();
+    kw.joue("lavePei", b.x, b.y, { intensite: 0.9 }); kw.son("volcan");
+    if (prem) { kw.banniere(`Chapitre ${ch + 1} · ${CHAPITRES[ch].nom}`, 0.7); if (this.niveau > 1) kw.transition("lave"); }
   }
   maj(dt: number) {
     this.temps += dt;
     this.aide.appui = Math.max(0, this.aide.appui - dt * 6);
     if (this.indice) { this.indice.t -= dt; if (this.indice.t <= 0) this.indice = null; }
+    if (!this.introFait) { this.intro -= dt; if (this.intro <= 0 && this.c.kw.d) { this.introFait = true; this.debutEffets(); } else if (this.intro < -8) this.introFait = true; }
+    let allumees = 0;
     for (let k = 0; k < this.cases.length; k++) {
       const c = this.cases[k];
       let d = c.r - c.vis; if (d < -2) d += 4; if (d > 2) d -= 4; c.vis += d * Math.min(1, dt * 14);
       if (c.sec) c.sec = Math.max(0, c.sec - dt);
+      if (c.t === "V") { c.peur = borne((c.peur ?? 0) + (this.frolee(k) ? dt * 4 : -dt * 3), 0, 1); continue; }
       // la lave avance d'une case à l'autre (environ 6 cases par seconde) et recule vite si on la coupe
       const avant = c.aff ?? 0; let a = avant;
       if (c.lave > 0) { const p = c.pere ?? -1; if (p < 0 || (this.cases[p].aff ?? 0) >= 0.55) a = Math.min(1, a + dt * 9); }
       else a = Math.max(0, a - dt * 12);
       c.aff = a;
+      if (a > 0.3 && c.lave > 0) allumees++;
+      // la lave coupée se fige : une traînée rouge qui refroidit lentement
+      if (c.lave <= 0 && avant > 0.3 && a < avant) c.froid = 1;
+      else if ((c.froid ?? 0) > 0) c.froid = Math.max(0, (c.froid ?? 0) - dt * 0.45);
       if (avant < 0.5 && a >= 0.5 && c.lave > 0) this.allumer(k, c);
+      if (c.lave <= 0 && this.lampes.has(k)) { try { this.lampes.get(k)!.eteindre(350); } catch { /* rien */ } this.lampes.delete(k); }
+      // bulles qui éclatent à la surface de la lave
+      if (a > 0.9 && Math.random() < dt * 0.7) { const p = this.centre(k); this.c.fx.gerbe(p.x + (Math.random() - 0.5) * this.t * 0.3, p.y + (Math.random() - 0.5) * this.t * 0.3, "#ffd27a", 2, 46, 2, -40); }
+    }
+    this.chaud += (allumees / Math.max(1, this.ordre.length) - this.chaud) * Math.min(1, dt * 3);
+    // le volcan vit : jets de lave, cendres, braises qui montent des canaux
+    const b = this.bouche(), kw = this.c.kw;
+    if (this.introFait && !this.fini) {
+      this.erupT -= dt; if (this.erupT <= 0) { this.erupT = 2.6 + Math.random() * 2.4; kw.joue(Math.random() < 0.35 ? "bombePei" : "lavePei", b.x, b.y, { intensite: 0.3 + 0.5 * this.chaud }); }
+      this.cendreT -= dt; if (this.cendreT <= 0) { this.cendreT = this.pb ? 1.1 : 1.8; kw.joue("cendresPei", undefined, undefined, { intensite: this.pb ? 0.8 : 0.5 }); }
+      this.braiseT -= dt;
+      if (this.braiseT <= 0 && allumees > 0) {
+        this.braiseT = 0.9; const lits = this.cases.map((c, k) => (c.lave > 0 && (c.aff ?? 0) > 0.8 ? k : -1)).filter((k) => k >= 0);
+        if (lits.length) { const p = this.centre(lits[Math.floor(Math.random() * lits.length)]); kw.joue("braisesPei", p.x, p.y, { intensite: 0.4 }); }
+      }
     }
     if (!this.gagne && !this.perdu) {
       const bas = this.cases.slice((this.h - 1) * this.w).some((c) => c.lave > 0 && (c.aff ?? 0) >= 0.9);
@@ -254,18 +337,25 @@ class Lave implements Jeu {
       if (!this.presque) this.presqueDit = false;
     }
     const mer = this.cases[(this.h - 1) * this.w + this.ex];
+    const mx = this.ox + (this.ex + 0.5) * this.t, my = this.oy + this.h * this.t + this.hMer;
     if (this.gagne && !this.celebre && (mer.aff ?? 0) >= 0.9) {
-      this.celebre = true; this.attente = 1.8; this.c.sons.bon();
-      const x = this.ox + (this.ex + 0.5) * this.t, y = this.oy + this.h * this.t + this.hMer;
-      this.c.fx.gerbe(x, y, "#6ac8ff", 30, 260, 1);
-      this.c.kw.joue("mareePei", x, y, { intensite: 0.9 });
-      this.c.kw.banniere("La lave rejoint la mer !", 0.7);
+      this.celebre = true; this.attente = 2.2; this.c.sons.bon();
+      this.c.fx.gerbe(mx, my, "#6ac8ff", 30, 260, 1);
+      kw.joue("mareePei", mx, my, { intensite: 0.9 });
+      kw.joue("vapeurPei", mx, my, { intensite: 1 });   // le grand panache blanc de la lave qui entre dans l'océan
+      kw.onoma("PSSSSS !", mx, my - this.t * 0.9, 0.5); kw.son("bulles"); kw.son("volcan");
+      const lm = kw.lampe(mx, my, { couleur: "#FF5A14", rayon: this.t * 3, force: 0.55, scintille: 0.3 }); if (lm) { try { lm.eteindre(1800); } catch { /* rien */ } }
+      kw.banniere("La lave rejoint la mer !", 0.7);
       this.c.fx.secouer(0.15);
+    }
+    if (this.celebre) {
+      this.delta = Math.min(1, this.delta + dt * 0.6);   // la plateforme de roche neuve grandit dans l'eau
+      this.vapeurT -= dt; if (this.vapeurT <= 0 && !this.fini) { this.vapeurT = 0.6; kw.joue("vapeurPei", mx, my, { intensite: 0.7 }); }
     }
     if (this.perdu && !this.fini) {
       this.attente -= dt;
       if (this.attente <= 0) {
-        this.fini = true;
+        this.fini = true; this.eteindreLampes(600);
         const nb = this.cases.filter((c) => c.lave > 0).length;
         const lignes = [nb > 1 ? `Plus de tours, mais la lave a coulé sur ${nb} cases.` : "Plus de tours, mais la lave n'a pas encore trouvé son chemin.", "Chaque essai t'apprend où la lave aime passer. On retente ?"];
         this.c.fin({ gagne: false, score: 0, etoiles: 0, lignes });
@@ -274,11 +364,13 @@ class Lave implements Jeu {
     if (this.celebre && !this.fini) {
       this.attente -= dt;
       if (this.attente <= 0) {
-        this.fini = true;
+        this.fini = true; this.eteindreLampes(1800);
         const { s3, s2 } = this.seuils();
         let e = this.tours <= s3 ? 3 : this.tours <= s2 ? 2 : 1;
         if (this.indices > 0) e = Math.min(e, 2);
         const lignes = [e === 3 ? "Parfait, la lave file droit !" : this.indices > 0 && this.tours <= s3 ? "Bravo ! Sans indice, c'étaient 3 étoiles." : e === 2 ? `Encore ${pluriel(this.tours - s3)} de moins et c'étaient 3 étoiles !` : `Encore ${pluriel(this.tours - s2)} de moins pour gagner 2 étoiles.`];
+        const kaz = this.cases.reduce((n, c, k) => n + (c.t === "V" && this.frolee(k) ? 1 : 0), 0);
+        if (kaz > 0) lignes.push(kaz === 1 ? "Une kaz a eu chaud, mais elle est saine et sauve." : `${kaz} kaz ont eu chaud, mais elles sont saines et sauves.`);
         if (this.niveau === niveauDuJour() && !jourFait()) { const s = validerJour(); lignes.push(`Tableau du jour réussi : ${s} jour${s > 1 ? "s" : ""} de suite !`); }
         const page = ouvrirPage(this.niveau);
         const fait = SAVOIRS[page >= 0 ? page : (this.niveau - 1) % SAVOIRS.length];
@@ -289,7 +381,70 @@ class Lave implements Jeu {
     }
   }
   // ---------------------------------------------------------------- dessin
-  kaz(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  /** Fond aquarelle du volcan et de la mer, calé sur l'écran puis gardé en mémoire (une seule image dessinée par image). */
+  fond(ctx: CanvasRenderingContext2D, ratio: number) {
+    const im = this.c.img(FOND), pret = !!im && im.complete && im.naturalWidth > 0, cle = `${this.L}x${this.H}x${ratio}${pret ? "i" : "g"}`;
+    if (this.cacheFond?.cle !== cle) {
+      const cv = document.createElement("canvas"); cv.width = Math.round(this.L * ratio); cv.height = Math.round(this.H * ratio);
+      const g = cv.getContext("2d")!; g.scale(ratio, ratio); const { L, H } = this;
+      if (!pret) { const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, "#0e1a3c"); d.addColorStop(0.7, "#3a2a5a"); d.addColorStop(1, "#7a3a2a"); g.fillStyle = d; g.fillRect(0, 0, L, H); }
+      else {
+        const IW = im!.naturalWidth, IH = im!.naturalHeight;
+        if (L / H < IW / IH) {   // portrait : l'image couvre l'écran, le volcan reste visible à gauche
+          const s = H / IH, w = IW * s, ox = Math.min(0, Math.max(L - w, L * 0.3 - IW * 0.3 * s));
+          g.drawImage(im!, ox, 0, w, H);
+        } else {   // paysage ou tablette : ciel du milieu étiré, bande du volcan en haut, bande de la mer en bas, fondues l'une dans l'autre
+          g.drawImage(im!, 0, IH * 0.25, IW, IH * 0.5, 0, 0, L, H);
+          const s = L / IW * 1.3, w = IW * s, ox = Math.min(0, Math.max(L - w, L * 0.12 - IW * 0.3 * s));
+          const bande = (sy: number, sh: number, y: number, haut: boolean) => {
+            const hh = sh * s, t = document.createElement("canvas"); t.width = Math.round(L * ratio); t.height = Math.max(1, Math.round(hh * ratio));
+            const q = t.getContext("2d")!; q.scale(ratio, ratio); q.drawImage(im!, 0, sy, IW, sh, ox, 0, w, hh);
+            q.globalCompositeOperation = "destination-out";
+            const f = q.createLinearGradient(0, haut ? hh * 0.5 : hh * 0.5, 0, haut ? hh : 0); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "rgba(0,0,0,1)");
+            q.fillStyle = f; q.fillRect(0, 0, L, hh);
+            g.drawImage(t, 0, 0, t.width, t.height, 0, y, L, hh);
+          };
+          bande(IH * 0.8, IH * 0.2, H - IH * 0.2 * s, false);
+          bande(0, IH * 0.14, 0, true);
+        }
+      }
+      const v = g.createRadialGradient(this.L / 2, this.H / 2, Math.min(this.L, this.H) * 0.4, this.L / 2, this.H / 2, Math.max(this.L, this.H) * 0.8);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.3)"); g.fillStyle = v; g.fillRect(0, 0, this.L, this.H);
+      this.cacheFond = { cle, cv };
+    }
+    ctx.drawImage(this.cacheFond.cv, 0, 0, this.L, this.H);
+  }
+  /** Plateau de basalte (cadre + cases) dessiné une fois : grain de roche, vires claires, petits massifs de verdure sous les kaz. */
+  pavage(ctx: CanvasRenderingContext2D, ratio: number) {
+    const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t;
+    const cle = `${this.L}x${this.H}x${ratio}|${this.w}x${this.h}|${Math.round(t)}|${Math.round(ox)}|${Math.round(oy)}|${this.niveau}`;
+    if (this.cachePave?.cle !== cle) {
+      const cv = document.createElement("canvas"); cv.width = Math.round(this.L * ratio); cv.height = Math.round(this.H * ratio);
+      const g = cv.getContext("2d")!; g.scale(ratio, ratio);
+      panneau(g, ox - 10, oy - 10, W + 20, Hh + 20, "rgba(22,14,13,0.9)", 16);
+      this.cases.forEach((c, k) => {
+        const x = ox + (k % this.w) * t, y = oy + Math.floor(k / this.w) * t, i = k % this.w, j = Math.floor(k / this.w), r = Math.min(10, t * 0.16), n = bruit(k, 3);
+        if (c.t === "V") {
+          g.fillStyle = "#3d6a33"; arrondi(g, x + 2, y + 2, t - 4, t - 4, r); g.fill();
+          g.strokeStyle = "#5f9a46"; g.lineWidth = Math.max(1, t * 0.025); g.lineCap = "round";
+          for (let q = 0; q < 14; q++) { const bx = x + t * (0.12 + 0.76 * bruit(k, q)), by = y + t * (0.5 + 0.42 * bruit(q, k)); g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (bruit(q, 9) - 0.5) * t * 0.08, by - t * (0.06 + 0.07 * bruit(k, q + 5))); g.stroke(); }
+          g.fillStyle = bruit(k, 8) > 0.5 ? "#ffd23f" : "#ff6a8a"; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(x + t * (0.15 + 0.7 * bruit(k, q + 20)), y + t * (0.62 + 0.3 * bruit(q + 4, k)), Math.max(1.4, t * 0.03), 0, 7); g.fill(); }
+          return;
+        }
+        const base = (i + j) % 2 ? [74, 58, 53] : [64, 50, 46], dv = Math.round((n - 0.5) * 12);
+        g.fillStyle = `rgb(${base[0] + dv},${base[1] + dv},${base[2] + dv})`; arrondi(g, x + 2, y + 2, t - 4, t - 4, r); g.fill();
+        g.save(); arrondi(g, x + 2, y + 2, t - 4, t - 4, r); g.clip();
+        for (let q = 0; q < 9; q++) { g.fillStyle = bruit(k, q + 40) > 0.5 ? "rgba(255,230,210,0.07)" : "rgba(0,0,0,0.22)"; g.beginPath(); g.arc(x + t * bruit(k, q + 60), y + t * bruit(q, k + 80), t * (0.015 + 0.04 * bruit(k, q + 100)), 0, 7); g.fill(); }
+        const hl = g.createLinearGradient(x, y, x + t, y + t); hl.addColorStop(0, "rgba(255,210,170,0.10)"); hl.addColorStop(0.5, "rgba(255,210,170,0)"); hl.addColorStop(1, "rgba(0,0,0,0.18)"); g.fillStyle = hl; g.fillRect(x, y, t, t);
+        g.restore();
+      });
+      this.cachePave = { cle, cv };
+    }
+    ctx.drawImage(this.cachePave.cv, 0, 0, this.L, this.H);
+  }
+  kaz(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k = 0) {
+    const im = this.kazImgs[k % KAZ_IMAGES.length];
+    if (im && im.complete && im.naturalWidth > 0) { const r = im.naturalWidth / im.naturalHeight, h = s * 0.95; ctx.drawImage(im, x - (h * r) / 2, y - h * 0.5, h * r, h); return; }
     ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = "#f2d78a"; ctx.fillRect(-0.34 * s, -0.04 * s, 0.68 * s, 0.34 * s);
     ctx.fillStyle = "#c8362a"; ctx.beginPath(); ctx.moveTo(-0.44 * s, -0.02 * s); ctx.lineTo(0, -0.36 * s); ctx.lineTo(0.44 * s, -0.02 * s); ctx.closePath(); ctx.fill();
@@ -298,54 +453,93 @@ class Lave implements Jeu {
     ctx.fillStyle = "#7a4a2a"; ctx.fillRect(-0.06 * s, 0.07 * s, 0.12 * s, 0.23 * s);
     ctx.restore();
   }
-  piton(ctx: CanvasRenderingContext2D, x: number, yBase: number, s: number, vif: number) {
+  /** Petit cône éruptif au-dessus de la case de départ : scories sombres, cratère incandescent, halo qui respire. */
+  cone(ctx: CanvasRenderingContext2D) {
+    const b = this.bouche(), s = b.s, base = this.oy - 2, vif = this.cases[this.sx].aff ?? 0, souffle = 0.8 + 0.2 * Math.sin(this.temps * 3.1) + 0.12 * Math.sin(this.temps * 7.3);
     ctx.save();
-    ctx.fillStyle = "#3b2a27"; ctx.beginPath(); ctx.moveTo(x - s * 0.62, yBase); ctx.lineTo(x - s * 0.2, yBase - s * 0.5); ctx.lineTo(x + s * 0.2, yBase - s * 0.5); ctx.lineTo(x + s * 0.62, yBase); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#523b35"; ctx.beginPath(); ctx.moveTo(x - s * 0.62, yBase); ctx.lineTo(x - s * 0.2, yBase - s * 0.5); ctx.lineTo(x - s * 0.05, yBase - s * 0.5); ctx.lineTo(x - s * 0.3, yBase); ctx.closePath(); ctx.fill();
-    const g = ctx.createRadialGradient(x, yBase - s * 0.5, 0, x, yBase - s * 0.5, s * 0.5);
-    g.addColorStop(0, `rgba(255,170,60,${0.55 + 0.35 * vif})`); g.addColorStop(1, "rgba(255,90,20,0)");
-    ctx.fillStyle = g; ctx.fillRect(x - s * 0.5, yBase - s, s, s * 0.8);
-    ctx.fillStyle = `rgba(255,${150 + Math.round(60 * vif)},50,1)`; ctx.beginPath(); ctx.ellipse(x, yBase - s * 0.5, s * 0.2, s * 0.05, 0, 0, 7); ctx.fill();
+    const halo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, s * 1.5); halo.addColorStop(0, `rgba(255,150,50,${0.55 * souffle})`); halo.addColorStop(1, "rgba(255,90,20,0)");
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = halo; ctx.fillRect(b.x - s * 1.5, b.y - s * 1.5, s * 3, s * 3); ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#2c1f1d"; ctx.beginPath(); ctx.moveTo(b.x - s * 0.66, base); ctx.quadraticCurveTo(b.x - s * 0.3, base - s * 0.24, b.x - s * 0.17, b.y); ctx.lineTo(b.x + s * 0.17, b.y); ctx.quadraticCurveTo(b.x + s * 0.3, base - s * 0.24, b.x + s * 0.66, base); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4a3731"; ctx.beginPath(); ctx.moveTo(b.x - s * 0.66, base); ctx.quadraticCurveTo(b.x - s * 0.3, base - s * 0.24, b.x - s * 0.17, b.y); ctx.lineTo(b.x - s * 0.02, b.y); ctx.quadraticCurveTo(b.x - s * 0.2, base - s * 0.22, b.x - s * 0.38, base); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(255,${120 + 60 * bruit(i, 1)},40,${0.35 * souffle})`; ctx.beginPath(); ctx.arc(b.x + (bruit(i, 2) - 0.5) * s * 0.7, base - s * (0.06 + 0.3 * bruit(i, 3)), Math.max(1.2, s * 0.025), 0, 7); ctx.fill(); }
+    ctx.fillStyle = `rgb(255,${Math.round(150 + 70 * vif * souffle)},50)`; ctx.beginPath(); ctx.ellipse(b.x, b.y, s * 0.19, s * 0.055, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,236,160,${0.55 + 0.3 * souffle})`; ctx.beginPath(); ctx.ellipse(b.x, b.y, s * 0.1, s * 0.028, 0, 0, 7); ctx.fill();
+    if (vif > 0.01) { ctx.fillStyle = `rgba(255,150,40,${vif})`; ctx.fillRect(b.x - this.t * 0.13, base - this.t * 0.04, this.t * 0.26, this.t * 0.1); }
+    ctx.restore();
+  }
+  /** La mer : vagues, reflet orange à l'arrivée de la lave, et la plateforme de roche neuve qui grandit dans l'eau. */
+  mer(ctx: CanvasRenderingContext2D) {
+    const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t;
+    const lueur = this.presqueDit ? 0.5 + 0.5 * Math.sin(this.temps * 8) : 0;
+    const my = oy + Hh + 2, mh = this.hMer + 4, ex = ox + (this.ex + 0.5) * t;
+    const gm = ctx.createLinearGradient(0, my, 0, my + mh);
+    gm.addColorStop(0, `rgba(${Math.round(40 + 60 * lueur)},${Math.round(130 + 40 * lueur)},${Math.round(190 + 20 * lueur)},0.92)`); gm.addColorStop(1, "rgba(11,79,134,0.92)");
+    ctx.fillStyle = gm; arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.fill();
+    ctx.save(); arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.clip();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = Math.max(1.5, t * 0.04);
+    for (let r = 0; r < 2; r++) { ctx.beginPath(); for (let x = ox - 10; x <= ox + W + 10; x += 8) { const yy = my + mh * (0.35 + r * 0.32) + Math.sin(x * 0.06 + this.temps * 2 + r) * mh * 0.08; if (x === ox - 10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
+    const fin = this.cases[(this.h - 1) * this.w + this.ex], arrive = this.celebre ? 1 : (fin.aff ?? 0) * (fin.lave > 0 ? 0.6 : 0);
+    const gb = ctx.createRadialGradient(ex, my, 0, ex, my, t * (1.1 + this.delta * 0.6)); gb.addColorStop(0, arrive > 0.01 ? `rgba(255,150,60,${0.65 * arrive})` : "rgba(255,255,255,0.4)"); gb.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gb; ctx.fillRect(ex - t * 1.6, my, t * 3.2, mh);
+    if (this.delta > 0.01) {   // plateforme de lave refroidie : roche noire bordée d'un liseré qui rougeoie puis s'éteint
+      const rx = t * 0.62 * this.delta, ry = mh * 0.62 * this.delta, cy = my + mh * 0.3;
+      ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, rr = 1 + 0.16 * Math.sin(a * 5 + 1) + 0.1 * Math.sin(a * 9); const px = ex + Math.cos(a) * rx * rr, py = cy + Math.sin(a) * ry * rr; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.closePath(); ctx.fillStyle = "#1b1311"; ctx.fill();
+      ctx.strokeStyle = `rgba(255,${Math.round(90 + 60 * Math.sin(this.temps * 5))},30,${Math.max(0.15, 0.9 - this.delta * 0.6)})`; ctx.lineWidth = Math.max(1.5, t * 0.04); ctx.stroke();
+    }
     ctx.restore();
   }
   dessiner(ctx: CanvasRenderingContext2D) {
-    const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t;
+    const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t, ratio = Math.max(1, ctx.getTransform().a || 1);
     const pulse = 0.75 + 0.25 * Math.sin(this.temps * 5);
-    // mer, sous le plateau
-    const lueur = this.presqueDit ? 0.5 + 0.5 * Math.sin(this.temps * 8) : 0;
-    const my = oy + Hh + 2, mh = this.hMer + 4;
-    const gm = ctx.createLinearGradient(0, my, 0, my + mh);
-    gm.addColorStop(0, `rgb(${Math.round(60 + 60 * lueur)},${Math.round(176 + 40 * lueur)},${Math.round(226 + 20 * lueur)})`); gm.addColorStop(1, "#0f6fae");
-    ctx.fillStyle = gm; arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.fill();
-    ctx.save(); arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.clip();
-    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = Math.max(1.5, t * 0.04);
-    for (let r = 0; r < 2; r++) { ctx.beginPath(); for (let x = ox - 10; x <= ox + W + 10; x += 8) { const yy = my + mh * (0.35 + r * 0.32) + Math.sin(x * 0.06 + this.temps * 2 + r) * mh * 0.08; if (x === ox - 10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
-    const ex = ox + (this.ex + 0.5) * t; const gb = ctx.createRadialGradient(ex, my, 0, ex, my, t * 0.9); gb.addColorStop(0, "rgba(255,255,255,0.45)"); gb.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gb; ctx.fillRect(ex - t, my, t * 2, mh);
-    ctx.restore();
-    // plateau de basalte
-    panneau(ctx, ox - 10, oy - 10, W + 20, Hh + 20, "rgba(28,18,16,0.82)", 16);
+    this.fond(ctx, ratio);
+    this.mer(ctx);
+    // plateau de basalte, avec un liseré qui rougeoie quand la coulée avance
+    this.pavage(ctx, ratio);
+    if (this.chaud > 0.02) { ctx.save(); ctx.strokeStyle = `rgba(255,${Math.round(110 + 50 * pulse)},40,${Math.min(0.75, this.chaud * 1.6)})`; ctx.lineWidth = 2.5; arrondi(ctx, ox - 10, oy - 10, W + 20, Hh + 20, 16); ctx.stroke(); ctx.restore(); }
     this.cases.forEach((c, k) => {
-      const x = ox + (k % this.w) * t, y = oy + Math.floor(k / this.w) * t, i = k % this.w, j = Math.floor(k / this.w);
-      ctx.fillStyle = c.t === "V" ? "#5f8a45" : (i + j) % 2 ? "#4a3a35" : "#41322e"; arrondi(ctx, x + 2, y + 2, t - 4, t - 4, Math.min(10, t * 0.16)); ctx.fill();
-      if (c.t === "V") { const s = c.sec ? Math.sin(c.sec * 60) * 4 * (c.sec / 0.35) : 0; this.kaz(ctx, x + t / 2 + s, y + t * 0.5, t * 0.9); return; }
-      const a = c.aff ?? 0, pointe = a > 0.01 && a < 0.95 ? 1 - a : 0;   // la pointe de la coulée est plus claire
+      const x = ox + (k % this.w) * t, y = oy + Math.floor(k / this.w) * t;
+      if (c.t === "V") {
+        const peur = c.peur ?? 0, s = c.sec ? Math.sin(c.sec * 60) * 4 * (c.sec / 0.35) : Math.sin(this.temps * 38 + k) * 1.6 * peur;
+        if (peur > 0.02) { const g = ctx.createRadialGradient(x + t / 2, y + t * 0.55, 0, x + t / 2, y + t * 0.55, t * 0.7); g.addColorStop(0, `rgba(255,120,40,${0.45 * peur})`); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(x, y, t, t); }
+        this.kaz(ctx, x + t / 2 + s, y + t * 0.5, t * 0.9, Math.floor(bruit(k, 7) * 4)); return;
+      }
+      const a = c.aff ?? 0, froid = c.froid ?? 0, pointe = a > 0.01 && a < 0.95 ? 1 - a : 0, entree = this.entree(k);
       ctx.save(); ctx.translate(x + t / 2, y + t / 2); ctx.rotate((c.vis * Math.PI) / 2);
       ctx.lineCap = "round";
-      const bras = (couleur: string, ep: number) => { ctx.strokeStyle = couleur; ctx.lineWidth = ep; for (const o of OUV[c.t]) { const ang = (o * Math.PI) / 2 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * t / 2, Math.sin(ang) * t / 2); ctx.stroke(); } };
-      bras("#1b1210", t * 0.3);
+      const bras: { o: number; ex: number; ey: number; dx: number; dy: number; ent: boolean }[] = OUV[c.t].map((o) => { const ang = (o * Math.PI) / 2 - Math.PI / 2; return { o, ex: Math.cos(ang) * t / 2, ey: Math.sin(ang) * t / 2, dx: Math.cos(ang), dy: Math.sin(ang), ent: (o + c.r) % 4 === entree }; });
+      const trait = (couleur: string, ep: number, f?: (b: typeof bras[number]) => number) => {
+        ctx.strokeStyle = couleur; ctx.lineWidth = ep;
+        for (const b of bras) {
+          const fr = f ? f(b) : 1; if (fr <= 0.004) continue;
+          const [x0, y0, x1, y1] = b.ent ? [b.ex, b.ey, 0, 0] : [0, 0, b.ex, b.ey];
+          ctx.setLineDash(fr >= 0.999 ? [] : [Math.max(0.5, (t / 2) * fr), 1e5]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      };
+      trait("rgba(120,84,70,0.45)", t * 0.38);   // lèvre de basalte du canal
+      trait("#140c0a", t * 0.31);
+      if (froid > 0.02) trait(`rgba(170,64,28,${0.6 * froid})`, t * 0.24);
       if (a > 0.01) {
-        bras(`rgba(255,110,20,${0.28 * a})`, t * 0.5);   // halo de chaleur (un trait large, pas d'ombre lourde)
-        bras(`rgb(${Math.round(120 + 135 * a)},${Math.round(40 + (70 + 50 * pulse) * a + 70 * pointe)},${Math.round(16 + 50 * pointe)})`, t * 0.26);
-        bras(`rgba(255,${Math.round(200 + 40 * pulse)},90,${0.85 * a})`, t * 0.1);
+        const part = (b: { ent: boolean }) => (b.ent ? Math.min(1, a * 2) : Math.max(0, a * 2 - 1));
+        ctx.lineCap = "butt"; trait(`rgba(255,110,20,${0.22 * a})`, t * 0.5, part); ctx.lineCap = "round";   // halo de chaleur (un trait large, pas d'ombre lourde)
+        trait(`rgb(${Math.round(225 + 30 * pulse)},${Math.round(60 + (60 + 40 * pulse) * a + 70 * pointe)},${Math.round(16 + 50 * pointe)})`, t * 0.26, part);
+        trait(`rgba(255,${Math.round(205 + 35 * pulse)},95,${0.85 * a})`, t * 0.1, part);
+        // grumeaux plus clairs qui glissent le long du canal
+        ctx.fillStyle = "rgba(255,244,190,0.85)";
+        for (const b of bras) {
+          const lit = (t / 2) * part(b); if (lit < 3) continue;
+          for (let j = 0; j < 2; j++) {
+            const u = ((this.temps * 0.85 + bruit(k, b.o * 3 + j) + j * 0.5) % 1) * lit, p = b.ent ? (t / 2 - u) : u;
+            ctx.beginPath(); ctx.arc(b.dx * p, b.dy * p, t * 0.05, 0, 7); ctx.fill();
+          }
+        }
+        if (pointe > 0) { ctx.fillStyle = `rgba(255,236,170,${0.7 * pointe})`; for (const b of bras) { const lit = (t / 2) * (b.ent ? Math.min(1, a * 2) : Math.max(0, a * 2 - 1)); if (lit < 2) continue; const p = b.ent ? t / 2 - lit : lit; ctx.beginPath(); ctx.arc(b.dx * p, b.dy * p, t * 0.11, 0, 7); ctx.fill(); } }
       }
       ctx.restore();
     });
     // indice : la case à tourner brille doucement
     if (this.indice) { const p = this.centre(this.indice.k), f = Math.min(1, this.indice.t / 0.5); ctx.save(); ctx.strokeStyle = `rgba(255,236,150,${(0.55 + 0.4 * Math.sin(this.temps * 9)) * f})`; ctx.lineWidth = 4; arrondi(ctx, p.x - t / 2 + 3, p.y - t / 2 + 3, t - 6, t - 6, Math.min(10, t * 0.16)); ctx.stroke(); ctx.restore(); }
-    // volcan au-dessus de la colonne de départ, et filet de lave jusqu'à la première case
-    const vx = ox + (this.sx + 0.5) * t, vif = (this.cases[this.sx].aff ?? 0);
-    this.piton(ctx, vx, oy - 2, Math.min(t, 80), vif);
-    if (vif > 0.01) { ctx.fillStyle = `rgba(255,140,40,${vif})`; ctx.fillRect(vx - t * 0.13, oy - t * 0.16, t * 0.26, t * 0.2); }
+    this.cone(ctx);
     // bouton d'indice (mode tranquille seulement)
     if (!this.pb && !this.fini && !this.gagne) { this.aide.texte = this.indices > 0 ? `Indice · ${this.indices}` : "Indice"; this.aide.w = 128; dessinerBouton(ctx, this.aide, this.temps); }
     if (this.pb && !this.fini && !this.gagne) {
@@ -375,11 +569,12 @@ const def: DefJeu = {
     trankil: ["Touche une case pour la tourner et relie le volcan à la mer.", "Pas de limite de tours. Le bouton « Indice » te montre la prochaine case à tourner.", "Les kaz ne bougent pas : la lave les contourne."],
     probleme: ["Tu as un nombre de tours limité : la jauge du bas te le montre.", "Pas d'indice : observe bien où la lave s'arrête.", "Moins de tours, plus d'étoiles, et plus de letchis."],
   },
-  decor: { lieu: "volcan", heure: "soir" },
+  ambiance: "volcan",
+  nuit: (mode) => (mode === "probleme" ? 0.34 : 0.2),
   themeFx: "volcan", iakwfx: true,
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   niveaux: TAILLES.length,
-  theme: THEMES.coucher,
+  theme: THEMES.nuit,
   creer: (c, n) => new Lave(c, n),
   progression,
 };

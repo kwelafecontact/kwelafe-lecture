@@ -47,6 +47,12 @@ const SYSTEMES: [string, Record<string, unknown>[], string][] = [
   ["brumePei", [{ nb: 22, sprite: "fumee", zone: "cercle", vie: [1.2, 2.2], vitesse: [14, 50], taille: [40, 90], couleur: "#EAF2F5", gravite: -10 }], "Brume des Hauts"],
   ["lavePei", [{ nb: 34, sprite: "etincelle", vie: [0.6, 1.3], vitesse: [160, 420], angle: [-150, -30], taille: [4, 9], couleur: "#FF7A2E", gravite: 520, melange: "add" },
     { nb: 10, sprite: "fumee", vie: [1, 1.8], vitesse: [20, 70], angle: [-110, -70], taille: [30, 60], couleur: "#3A2A26", gravite: -30 }], "Réveil du volcan"],
+  // Coulée de lave (déc. 2026) : panache blanc de la lave qui entre dans la mer, cendres, braises et bombes volcaniques
+  ["vapeurPei", [{ nb: 10, sprite: "fumee", zone: "point", vie: [1.4, 2.4], vitesse: [30, 80], angle: [-104, -76], taille: [22, 46], couleur: "#E2E9EC", gravite: -30 }], "Panache de vapeur"],
+  ["cendresPei", [{ nb: 16, sprite: "doux", zone: "ecran-haut", vie: [3, 5], vitesse: [18, 54], angle: [68, 112], taille: [2, 4.5], couleur: "#7A6E74", gravite: 8 }], "Cendres du volcan"],
+  ["braisesPei", [{ nb: 14, sprite: "etincelle", zone: "ligne", vie: [1, 2.2], vitesse: [30, 110], angle: [-120, -60], taille: [2, 5], couleur: "#FF8A3C", gravite: -50, melange: "add" }], "Braises qui montent"],
+  ["bombePei", [{ nb: 18, sprite: "etincelle", vie: [0.9, 1.6], vitesse: [220, 520], angle: [-120, -60], taille: [5, 11], couleur: "#FF6A1F", gravite: 640, melange: "add" },
+    { nb: 6, sprite: "fumee", vie: [1, 1.8], vitesse: [40, 110], angle: [-110, -70], taille: [26, 56], couleur: "#2F2428", gravite: -24 }], "Bombes volcaniques"],
   ["koudminPei", [{ nb: 30, sprite: "piece", vie: [0.8, 1.4], vitesse: [140, 360], angle: [-140, -40], taille: [7, 12], couleur: "#FFD23F", gravite: 520 },
     { nb: 12, sprite: "etoile", vie: [0.6, 1.1], vitesse: [80, 220], taille: [6, 12], couleur: "#FFFFFF", melange: "add" }], "Koudmin"],
 ];
