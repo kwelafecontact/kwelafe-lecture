@@ -99,10 +99,31 @@ function validerJour(): number {
   save.serie = ecart <= 3 ? save.serie + 1 : 1; save.dernier = auj; save.jour = { date: auj, fait: true }; sauver();
   return save.serie;
 }
-/** Ouvre la prochaine page de l'album (celle du niveau si elle est encore fermée) ; renvoie son numéro, ou -1 si l'album est complet. */
+/** Savoirs de l'album qui correspondent à chaque chapitre du voyage de la lave (indices dans SAVOIRS, qui ne change jamais d'ordre : les albums déjà enregistrés restent valables). */
+const SAVOIRS_CHAPITRE: number[][] = [
+  [4, 0, 7],     // Le cratère Dolomieu : deux cratères, volcan très actif, cousin d'Hawaï
+  [3, 8],        // L'Enclos Fouqué : l'Enclos, durée d'une éruption
+  [6, 8, 7],     // Les Grandes Pentes : cheveux de Pélé, durée, point chaud
+  [9, 0],        // Le Grand Brûlé
+  [1, 2],        // La route nationale 2 : l'église épargnée, la lave à la mer
+  [5, 6],        // Les tunnels de lave
+  [11, 10, 12],  // L'océan Indien : panache blanc, île qui grandit, dix-neuf ans sans la mer
+];
+/** Quelle page de l'album ce niveau enseigne : un savoir de son chapitre pas encore ouvert, sinon le premier savoir encore fermé, sinon -1 (album complet). */
+export function pageAOuvrir(niveau: number, album: number[], total = SAVOIRS.length): number {
+  const ch = chapitreDe(niveau), liste = SAVOIRS_CHAPITRE[ch].filter((i) => i < total), rang = niveau - CHAPITRES[ch].de;   // le premier niveau d'un chapitre enseigne son savoir principal
+  for (let k = 0; k < liste.length; k++) { const i = liste[(rang + k) % liste.length]; if (!album.includes(i)) return i; }
+  for (let i = 0; i < total; i++) if (!album.includes(i)) return i;
+  return -1;
+}
+/** Le savoir montré à la fin d'un niveau quand l'album est déjà complet : celui du chapitre. */
+export function savoirDuChapitre(niveau: number, total = SAVOIRS.length): number {
+  const ch = chapitreDe(niveau), liste = SAVOIRS_CHAPITRE[ch].filter((i) => i < total);
+  return liste[(niveau - CHAPITRES[ch].de) % liste.length];
+}
+/** Ouvre la page de l'album liée au chapitre du niveau ; renvoie son numéro, ou -1 si l'album est complet. */
 function ouvrirPage(niveau: number): number {
-  const voulue = (niveau - 1) % SAVOIRS.length;
-  const i = !save.album.includes(voulue) ? voulue : SAVOIRS.findIndex((_, k) => !save.album.includes(k));
+  const i = pageAOuvrir(niveau, save.album);
   if (i < 0) return -1;
   save.album.push(i); sauver(); return i;
 }
@@ -188,7 +209,7 @@ class Lave implements Jeu {
   /** Le plateau tient entre la barre du haut et le bas de l'écran, loin des bords. Le volcan est au-dessus, la mer en dessous. */
   disposer() {
     const m = this.marge, paysage = this.L > this.H * 1.1;
-    const haut = m.h + 90, bas = m.b + (paysage ? 16 : 78);
+    const haut = m.h + 90, bas = m.b + (paysage ? 46 : 100);   // le bas garde la place du lien kwelafeproduction.com (jamais recouvert)
     const lat = Math.max(m.g, m.d) + 22;
     const dispL = this.L - lat * 2, dispH = Math.max(120, this.H - haut - bas);
     this.t = Math.max(24, Math.min(dispL / this.w, dispH / (this.h + 0.95), 96));
@@ -197,7 +218,7 @@ class Lave implements Jeu {
     this.oy = haut + Math.max(0, (dispH - bloc) / 2) + this.t * 0.5;
     this.hMer = this.t * 0.45;
     // bouton d'indice : en bas au centre en portrait, en bas à gauche en paysage (jamais collé au bord)
-    this.aide.y = this.H - Math.max(m.b, 0) - 22 - this.aide.h;
+    this.aide.y = this.H - Math.max(m.b, 0) - (paysage ? 22 : 52) - this.aide.h;   // en portrait, au-dessus de la pastille du lien
     this.aide.x = paysage ? Math.max(m.g, 0) + 28 : (this.L - this.aide.w) / 2;
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
@@ -378,7 +399,7 @@ class Lave implements Jeu {
         if (kaz > 0) lignes.push(kaz === 1 ? "Une kaz a eu chaud, mais elle est saine et sauve." : `${kaz} kaz ont eu chaud, mais elles sont saines et sauves.`);
         if (this.niveau === niveauDuJour() && !jourFait()) { const s = validerJour(); lignes.push(`Tableau du jour réussi : ${s} jour${s > 1 ? "s" : ""} de suite !`); }
         const page = ouvrirPage(this.niveau);
-        const fait = SAVOIRS[page >= 0 ? page : (this.niveau - 1) % SAVOIRS.length];
+        const fait = SAVOIRS[page >= 0 ? page : savoirDuChapitre(this.niveau)];
         if (page >= 0) lignes.push(`Nouvelle page dans ton album Lé vré ! (${save.album.length}/${SAVOIRS.length})`);
         // le jingle de victoire et les confettis sont joués par le moteur à la fin de la partie
         this.c.fin({ gagne: true, score: Math.max(10, 1000 - this.tours * 20), etoiles: e, lignes, savoir: { titre: "Lé vré ! " + fait.titre, texte: fait.texte } });
