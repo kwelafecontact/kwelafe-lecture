@@ -125,3 +125,5 @@ html, body { margin: 0; height: 100%; overscroll-behavior: none; }
   .kfp-ban-carte { flex-direction: row; padding: 8px 20px; gap: 12px; }
   .kfp-ban-carte b { font-size: 1.15rem; } .kfp-ban-img { width: 44px; height: 44px; }
 }
+
+.kfp-petit-texte { margin: 4px 2px 8px; font-size: 13px; opacity: .8; line-height: 1.3; }
