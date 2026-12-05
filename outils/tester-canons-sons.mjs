@@ -16,7 +16,7 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   const p = await (await b.newContext({ viewport: vp, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true })).newPage();
   p.on("pageerror", e => erreurs.push(e.message)); p.on("console", m => { const x = m.text(); if (m.type() === "error" && !/Failed to load resource|GPU stall/.test(x)) erreurs.push(x.slice(0, 160)); });
   await p.goto(`http://localhost:${port}/jeux-3d/canons-barachois/index.html?test`); await p.waitForFunction(() => window.PRET, null, { timeout: 30000 });
-  await p.evaluate(() => jeu.audio()); await p.waitForTimeout(2500);
+  await p.evaluate(() => jeu.audio()); await p.waitForFunction(() => jeu.tampons.vx_couvert && jeu.tampons.fanfare, null, { timeout: 30000 }).catch(() => {});
   const cles = ["craquements", "oiseaux", "cloche", "voile", "fanfare", "vx_pointez", "vx_feu", "vx_branlebas", "vx_vigie", "vx_abordage", "vx_touche", "vx_chargez", "vx_victoire", "vx_couvert"];
   const manquants = await p.evaluate(c => c.filter(k => !jeu.tampons[k]), cles);
   t(`[${nom}] les 14 nouveaux sons sont décodés`, manquants.length === 0, manquants.join(","));
