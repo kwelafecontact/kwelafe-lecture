@@ -70,7 +70,7 @@
   .rech { position:fixed; z-index:12; width:34px; height:34px; border-radius:50%; margin:-17px 0 0 -17px; pointer-events:none; display:none; background:conic-gradient(var(--or) calc(var(--p,1)*360deg), rgba(0,0,0,.45) 0); border:2px solid rgba(255,255,255,.7); }
   .rech::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#2a1c10; }
   .rech.pret { box-shadow:0 0 12px 3px rgba(255,210,74,.85); }
-  body.enjeu .rech { display:block; }
+  body.enjeu .rech { display:none; } /* pastilles rondes supprimées : la mèche indique l'état du canon */
   /* munitions spéciales */
   #munitions { position:fixed; z-index:13; right:max(14px,env(safe-area-inset-right)); bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px)); display:none; gap:10px; }
   body.enjeu #munitions { display:flex; }
@@ -709,6 +709,12 @@ function construireFort() {
     for (const s of [-1, 1]) { const rr = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.17, bw * 0.17, bw * 0.06, 14), bois); rr.rotation.z = Math.PI / 2; rr.position.set(s * bw * 0.3, -bw * 0.1, -bw * 0.02); cg.add(rr); }
     if (ASSETS.canon) { tube.visible = false; bouton.visible = false; const th = bw * 1.15, tw = th * ASSETS.canon.image.width / ASSETS.canon.image.height; const spr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: ASSETS.canon, transparent: true, alphaTest: 0.04 })); spr.position.set(0, th / 2 - bw * 0.1, 3); cg.add(spr); cg.userData.spr = spr; cg.userData.sprH = th; }
     Object.assign(cg.userData, { pivot, bw, cx: xs[i], recul: 0, yaw: 0, pit: 0.05, rech: 0, prete: true });
+    { // mèche lente derrière le canon : se consume quand le canonnier l'allume, repousse pendant le rechargement
+      const k = bw, by = cg.userData.spr ? cg.userData.sprH * 0.1 - bw * 0.1 : bw * 0.05;
+      const courbe = new THREE.CatmullRomCurve3([new THREE.Vector3(0, by, 7), new THREE.Vector3(k * 0.1, by + k * 0.12, 7), new THREE.Vector3(k * 0.24, by + k * 0.1, 7), new THREE.Vector3(k * 0.34, by - k * 0.03, 7), new THREE.Vector3(k * 0.38, by - k * 0.2, 7)]);
+      const geoM = new THREE.TubeGeometry(courbe, 24, k * 0.02, 5, false), mMat = new THREE.MeshBasicMaterial({ color: '#d9c9a0', depthTest: false }), mM = new THREE.Mesh(geoM, mMat); mM.renderOrder = 9; mM.frustumCulled = false; cg.add(mM);
+      const brasM = new THREE.Mesh(new THREE.SphereGeometry(k * 0.04, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb23a', depthTest: false })); brasM.renderOrder = 10; brasM.visible = false; cg.add(brasM);
+      Object.assign(cg.userData, { meche: { courbe, geoM, mM, brasM, segs: 24, idx: geoM.index.count / 24, reste: 1 } }); }
     { const rb = new THREE.Group(), pierre = new THREE.MeshStandardMaterial({ color: '#8a7a5c', roughness: 0.95 }), brulé = new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.9 });
       for (let k = 0; k < 9; k++) { const sz = bw * (0.06 + 0.07 * ((k * 37) % 5) / 4), m = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.4, sz, sz), k % 3 ? pierre : brulé); m.position.set((k - 4) * bw * 0.075, sz * 0.5 + (k % 2) * sz * 0.4, (k % 3 - 1) * bw * 0.05); m.rotation.set(0.3 * k, 0.7 * k, 0.2 * k); rb.add(m); }
       rb.position.set(xs[i], wallH * 1.12, -34); rb.visible = false; wall.add(rb); cg.userData.ruine = rb; if (ruinesSet.has(i)) { cg.visible = false; cg.userData.detruit = true; rb.visible = true; cg.userData.prete = false; } }
@@ -1031,6 +1037,12 @@ function allumer() {
     u.mT = -n * 0.16; u.mSon = false; n++; } });
   if (n) sfx('clic', 0.6, 0.8);
 }
+const mechePt = new THREE.Vector3();
+function majMeche(c, u) { const m = u.meche; if (!m || u.detruit) { if (m) { m.mM.visible = false; m.brasM.visible = false; } return; }
+  const allume = u.mT != null, brule = allume && u.mT > 0; let reste = brule ? 1 - clamp(u.mT / fuseDur(), 0, 1) : (allume || u.prete ? 1 : clamp(u.rech, 0, 1));
+  if (Math.abs(reste - m.reste) > 0.004 || m.reste === 1) { m.reste = reste; m.geoM.setDrawRange(0, Math.max(0, Math.round(reste * m.segs)) * m.idx); }
+  m.mM.visible = reste > 0.03; m.brasM.visible = brule && reste > 0.02;
+  if (m.brasM.visible) { m.courbe.getPoint(reste, mechePt); m.brasM.position.copy(mechePt); m.brasM.scale.setScalar(0.85 + 0.35 * Math.sin(performance.now() / 40)); c.localToWorld(mechePt); const sp = toScreen(mechePt); u.mPt = { x: sp.x, y: sp.y }; } else u.mPt = null; }
 function culasse(c) { const u = c.userData; if (u.spr) { tmpV.set(0, u.sprH * 0.1, 0); u.spr.localToWorld(tmpV); } else { tmpV.set(0, u.bw * 0.1, u.bw * 0.02); u.pivot.localToWorld(tmpV); } return toScreen(tmpV); }
 function tirerCanon(c) {
   const u = c.userData, v = u.verrou; u.verrou = null; if (!v) return;
@@ -1262,9 +1274,9 @@ function majCanons(dt) {
     yawC = -clamp(Math.atan2(tx - u.cx, H * 0.6), -0.55, 0.55); pitC = 0.04 + 0.2 * (1 - (ty - geo.hy) / geo.k);
     u.yaw = lerp(u.yaw, yawC, Math.min(1, dt * 10)); u.pit = lerp(u.pit, pitC, Math.min(1, dt * 10));
     c.rotation.y = u.spr ? 0 : u.yaw; if (u.spr) { u.spr.rotation.z = u.yaw * 0.8; u.spr.position.y = u.sprH / 2 - u.bw * 0.1 - u.recul * u.bw * 0.12; } u.pivot.rotation.x = u.pit; u.pivot.position.z = u.recul * u.bw * 0.14 * (0.4 + 0.6 * u.recul);
-    if (u.mT != null) { u.mT += dt; if (u.mT > 0) { if (!u.mSon) { u.mSon = true; sfx('meche', 0.8, 1, FUSE + 0.1); } const cb = culasse(c); for (let q = 0; q < 2; q++) part(PA, { x: cb.x + rnd(-4, 4), y: cb.y, vx: rnd(-70, 70), vy: -rnd(90, 260), gy: 520, fr: 0.5, vie: rnd(0.25, 0.6), s0: rnd(9, 16), s1: 2, r: 1, g: rnd(0.7, 0.95), b: 0.35, a: 1, z: 1.3 }); if (Math.random() < 0.35) part(PN, { x: cb.x, y: cb.y - 4, vx: rnd(-10, 10), vy: -rnd(30, 70), fr: 0.5, vie: 0.9, s0: 8, s1: 26, r: 0.7, g: 0.7, b: 0.7, a: 0.35, z: 1.0 }); c.rotation.z = Math.sin(performance.now() / 18) * 0.012 * Math.min(1, u.mT / FUSE + 0.3); } if (u.mT >= fuseDur()) { u.mT = null; c.rotation.z = 0; if (!u.auto && Math.random() < fizzleP()) { sfx('pschitt', 0.8, 1, 2); const cb = culasse(c); fumee(cb.x, cb.y, 4, 0.3, 0.8); popup('Mèche mouillée ! Rallume', cb.x, cb.y - 60, '#bfe6ff', 1500); } else { u.auto = false; tirerCanon(c); } } }
+    if (u.mT != null) { u.mT += dt; if (u.mT > 0) { if (!u.mSon) { u.mSon = true; sfx('meche', 0.8, 1, FUSE + 0.1); } const cb = u.mPt || culasse(c); for (let q = 0; q < 2; q++) part(PA, { x: cb.x + rnd(-4, 4), y: cb.y, vx: rnd(-70, 70), vy: -rnd(90, 260), gy: 520, fr: 0.5, vie: rnd(0.25, 0.6), s0: rnd(9, 16), s1: 2, r: 1, g: rnd(0.7, 0.95), b: 0.35, a: 1, z: 1.3 }); if (Math.random() < 0.35) part(PN, { x: cb.x, y: cb.y - 4, vx: rnd(-10, 10), vy: -rnd(30, 70), fr: 0.5, vie: 0.9, s0: 8, s1: 26, r: 0.7, g: 0.7, b: 0.7, a: 0.35, z: 1.0 }); c.rotation.z = Math.sin(performance.now() / 18) * 0.012 * Math.min(1, u.mT / FUSE + 0.3); } if (u.mT >= fuseDur()) { u.mT = null; c.rotation.z = 0; if (!u.auto && Math.random() < fizzleP()) { sfx('pschitt', 0.8, 1, 2); const cb = culasse(c); fumee(cb.x, cb.y, 4, 0.3, 0.8); popup('Mèche mouillée ! Rallume', cb.x, cb.y - 60, '#bfe6ff', 1500); } else { u.auto = false; tirerCanon(c); } } }
     if (etat === 'placement' && poigs[i]) { poigs[i].style.left = u.cx + 'px'; poigs[i].style.top = (geo.mur + (H - geo.mur) * 0.55) + 'px'; }
-    const el = ptsRech[i]; if (el) { el.style.setProperty('--p', u.rech); el.classList.toggle('pret', u.prete); el.classList.toggle('chaud', u.surch > 0 || u.chaleur > 0.75); el.dataset.g = '★'.repeat(grade(i)); } });
+    majMeche(c, u); });
 }
 const aideRond = (() => { const g = new THREE.RingGeometry(0.88, 1, 40), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.9, depthTest: false, blending: THREE.AdditiveBlending })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; })();
 const aideCroix = (() => { const g = new THREE.RingGeometry(0.0, 0.18, 24), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; })();
@@ -1455,7 +1467,7 @@ async function prechauffer() { const t0 = performance.now(); const tmp = [], ree
     try { for (const [tm, rt] of [[tm0, null], [THREE.NoToneMapping, rtW]]) { renderer.toneMapping = tm; renderer.setRenderTarget(rt); await comp(); } } finally { renderer.toneMapping = tm0; renderer.setRenderTarget(null); rtW.dispose(); } } catch (e) { console.warn('[prechauffage]', e); }
   etat = etat0;
   // les matériaux de préchauffage ne sont PAS libérés : Three.js détruit un programme de shader dès que plus aucun matériau ne l'utilise, ce qui annulerait toute la précompilation
-  window.__matsChauds = []; reels.forEach(r => { const i = navires.indexOf(r); if (i >= 0) navires.splice(i, 1); scene.remove(r.m.grp); scene.remove(r.m.ombre); r.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...r.m.mats); if (r.badge) r.badge.remove(); });
+  window.__matsChauds = []; reels.forEach(r => { const i = navires.indexOf(r); if (i >= 0) navires.splice(i, 1); scene.remove(r.m.grp); scene.remove(r.m.ombre); r.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...r.m.mats); if (r.badge) r.badge.remove(); if (r.marq) { scene.remove(r.marq); window.__matsChauds.push(r.marq.material); r.marq = null; } });
   tmp.forEach(m => { scene.remove(m.grp); m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...m.mats); });
   vivant.prechauffer && vivant.prechauffer(renderer, true); window.PRECHAUFFE_MS = Math.round(performance.now() - t0); }
 setTimeout(async () => { await prechauffer(); $('charge').classList.add('vide'); window.PRET = true; }, 600);
