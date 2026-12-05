@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Tests de l'habillage sonore de « Canons du Barachois » : décodage, voix d'époque, sous-titres, anti-répétition, mode muet.
+import http from "node:http";
+import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
+import { join, extname } from "node:path";
+import { createRequire } from "node:module";
+const { chromium } = createRequire("/home/claude/.npm-global/lib/node_modules/")("playwright");
+const PUB = new URL("../public", import.meta.url).pathname;
+let ok = 0, ko = 0; const t = (n, c, d = "") => { c ? ok++ : ko++; console.log((c ? "OK  " : "KO  ") + n + (d ? "  " + d : "")); };
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".mp3": "audio/mpeg", ".webp": "image/webp", ".png": "image/png" };
+const srv = http.createServer((q, a) => { const f = join(PUB, decodeURIComponent(q.url.split("?")[0])); if (!existsSync(f) || statSync(f).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { "content-type": T[extname(f)] || "application/octet-stream" }); a.end(readFileSync(f)); }).listen(0);
+await new Promise(r => srv.on("listening", r)); const port = srv.address().port;
+const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const erreurs = []; mkdirSync("/tmp/rc", { recursive: true });
+for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", { width: 390, height: 844 }]]) {
+  const p = await (await b.newContext({ viewport: vp, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true })).newPage();
+  p.on("pageerror", e => erreurs.push(e.message)); p.on("console", m => { const x = m.text(); if (m.type() === "error" && !/Failed to load resource|GPU stall/.test(x)) erreurs.push(x.slice(0, 160)); });
+  await p.goto(`http://localhost:${port}/jeux-3d/canons-barachois/index.html?test`); await p.waitForFunction(() => window.PRET, null, { timeout: 30000 });
+  await p.evaluate(() => jeu.audio()); await p.waitForTimeout(2500);
+  const cles = ["craquements", "oiseaux", "cloche", "voile", "fanfare", "vx_pointez", "vx_feu", "vx_branlebas", "vx_vigie", "vx_abordage", "vx_touche", "vx_chargez", "vx_victoire", "vx_couvert"];
+  const manquants = await p.evaluate(c => c.filter(k => !jeu.tampons[k]), cles);
+  t(`[${nom}] les 14 nouveaux sons sont décodés`, manquants.length === 0, manquants.join(","));
+  t(`[${nom}] une voix part et son sous-titre s'affiche`, await p.evaluate(() => { const r = jeu.parler("pointez", { delai: 1 }); return r && document.getElementById("sousTitre").classList.contains("on") && /pointez/.test(document.getElementById("sousTitre").textContent); }));
+  t(`[${nom}] pas de seconde réplique collée`, await p.evaluate(() => jeu.parler("feu", { delai: 1 }) === false));
+  t(`[${nom}] la même réplique ne se répète pas vite`, await p.evaluate(() => jeu.parler("pointez", { prio: 2, delai: 30 }) === false));
+  await p.screenshot({ path: `/tmp/rc/sons-${nom}.png` });
+  await p.waitForTimeout(3500);
+  t(`[${nom}] une réplique prioritaire coupe l'autre`, await p.evaluate(() => jeu.parler("victoire", { prio: 2, delai: 1 }) === true));
+  await p.evaluate(() => document.getElementById("btnSon").click()); await p.waitForTimeout(3500);
+  t(`[${nom}] aucune voix en mode muet`, await p.evaluate(() => jeu.parler("touche", { prio: 2, delai: 1 }) === false));
+  await p.context().close();
+}
+t("aucune erreur de page ni de console", erreurs.length === 0, erreurs.join(" | ").slice(0, 300));
+console.log(`\n${ok} OK, ${ko} KO`); await b.close(); srv.close(); process.exit(ko ? 1 : 0);

@@ -33,6 +33,9 @@
   #etapes #meteoInfo { margin-top:4px; background:rgba(12,40,70,.7); }
   #etapes #meteoInfo:empty { display:none; }
   #bandeau { position:fixed; z-index:14; left:50%; top:max(112px,calc(env(safe-area-inset-top) + 100px)); transform:translateX(-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(22px,4.4vmin,40px); letter-spacing:1px; color:var(--or); text-shadow:0 3px 0 #5a2a05, 0 0 18px rgba(0,0,0,.65); transition:opacity .3s, transform .3s; max-width:90vw; }
+  #sousTitre { position:fixed; z-index:13; left:50%; top:46%; transform:translateX(-50%); max-width:min(70vw,520px); opacity:0; pointer-events:none; text-align:center; font:600 clamp(12px,2.4vmin,17px)/1.3 system-ui,sans-serif; color:#fff; background:rgba(12,18,34,.62); padding:6px 14px; border-radius:12px; text-shadow:0 1px 2px #000; transition:opacity .25s; }
+  #sousTitre.on { opacity:1; }
+  #sousTitre b { color:#ffd76a; font-weight:700; margin-right:4px; }
   #bandeau.on { opacity:1; transform:translateX(-50%) scale(1); }
   #carteHisto { position:fixed; z-index:15; left:50%; top:max(196px,calc(env(safe-area-inset-top) + 182px)); transform:translateX(-50%) translateY(-10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:12px 16px; border-radius:16px; background:rgba(8,28,44,.86); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
   @media (orientation:landscape) { #carteHisto { top:max(170px,calc(env(safe-area-inset-top) + 156px)); } }
@@ -154,6 +157,7 @@
 <canvas id="meteoCv"></canvas><div id="brume"></div><div id="ombreM"></div><div id="alerteBord"></div>
 <div id="flashEcran"></div>
 <div id="bandeau"></div>
+<div id="sousTitre" aria-live="polite"></div>
 <div id="etapes"><span id="e1">1 Placer</span><span id="e2">2 Viser</span><span id="e3">3 Mèche</span><span id="e4">4 Feu !</span><span id="meteoInfo"></span></div>
 <div id="poignees"></div>
 <button class="btn vert zone-interactive cache" id="btnPos">En position !</button>
@@ -406,7 +410,7 @@ const eclaboussureBateau = (x, y, taille) => { for (let i = 0; i < 12; i++) part
 
 // ================================================================ son
 let actx = null, master = null, reverbIn = null, volume = save.son / 100, coupe = false; const tampons = {};
-const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canonA: './sons/canonA.mp3', canonB: './sons/canonB.mp3', canonC: './sons/canonC.mp3', canonLoin: './sons/canonLoin.mp3', pluie: './sons/pluie.mp3', ventfort: './sons/ventfort.mp3', tonnerre2: './sons/tonnerre2.mp3', interception: './sons/interception.mp3', alerte: './sons/alerte.mp3', pschitt: './sons/pschitt.mp3', arrivee: './sons/arrivee.mp3', mus1: './sons/marche1.mp3', mus2: './sons/marche2.mp3', mus3: './sons/marche3.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', ploufA: './sons/ploufA.mp3', ploufB: './sons/ploufB.mp3', ploufC: './sons/ploufC.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3' };
+const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/kwfx-sons/bulles.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3', bonne: '../commun/kwfx-sons/bonne.mp3', combo: '../commun/kwfx-sons/combo.mp3', niveau: '../commun/kwfx-sons/niveau.mp3', victoire: '../commun/kwfx-sons/victoire.mp3', defaite: '../commun/kwfx-sons/defaite.mp3', clic: '../commun/kwfx-sons/clic.mp3', pause: '../commun/kwfx-sons/pause.mp3', bonus: '../commun/kwfx-sons/bonus.mp3', erreur: '../commun/kwfx-sons/erreur.mp3', eclat: '../commun/kwfx-sons/eclat.mp3', vent: '../commun/kwfx-sons/vent.mp3', lagon: '../commun/kwfx-sons/pei/lagon.mp3', canonA: './sons/canonA.mp3', canonB: './sons/canonB.mp3', canonC: './sons/canonC.mp3', canonLoin: './sons/canonLoin.mp3', pluie: './sons/pluie.mp3', ventfort: './sons/ventfort.mp3', tonnerre2: './sons/tonnerre2.mp3', interception: './sons/interception.mp3', alerte: './sons/alerte.mp3', pschitt: './sons/pschitt.mp3', arrivee: './sons/arrivee.mp3', mus1: './sons/marche1.mp3', mus2: './sons/marche2.mp3', mus3: './sons/marche3.mp3', meche: './sons/meche.mp3', explosion: './sons/explosion.mp3', sifflement: './sons/sifflement.mp3', chargement: './sons/chargement.mp3', coque: './sons/coque.mp3', plouf: './sons/plouf.mp3', ploufA: './sons/ploufA.mp3', ploufB: './sons/ploufB.mp3', ploufC: './sons/ploufC.mp3', coule: './sons/coule.mp3', roues: './sons/roues.mp3', diamant: './sons/diamant.mp3', aspire: './sons/aspire.mp3', absorbe: './sons/absorbe.mp3', tink: './sons/tink.mp3', craquements: './sons/craquements.mp3', oiseaux: './sons/oiseaux.mp3', cloche: './sons/cloche.mp3', voile: './sons/voile.mp3', fanfare: './sons/fanfare.mp3', vx_pointez: './sons/voix/pointez.mp3', vx_feu: './sons/voix/feu.mp3', vx_branlebas: './sons/voix/branlebas.mp3', vx_vigie: './sons/voix/vigie.mp3', vx_abordage: './sons/voix/abordage.mp3', vx_touche: './sons/voix/touche.mp3', vx_chargez: './sons/voix/chargez.mp3', vx_victoire: './sons/voix/victoire.mp3', vx_couvert: './sons/voix/couvert.mp3' };
 function audio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -414,6 +418,33 @@ function audio() {
   for (const [k, u] of Object.entries(URL_SONS)) fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { tampons[k] = d; if (k === 'lagon') ambiance(); }).catch(() => {});
 }
 function sfx(nom, vol = 1, rate = 1, dur = 0, rev = 0) { if (!actx || coupe || !tampons[nom]) return null; const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime; s.buffer = tampons[nom]; s.playbackRate.value = rate; g.gain.value = vol; if (dur) { g.gain.setValueAtTime(vol, t + Math.max(0, dur - 0.25)); g.gain.linearRampToValueAtTime(0, t + dur); } s.connect(g); g.connect(master); if (rev > 0 && reverbIn) { const r = actx.createGain(); r.gain.value = rev; g.connect(r); r.connect(reverbIn); } s.start(); if (dur) s.stop(t + dur); return s; }
+
+// ---------------------------------------------------------------- voix d'époque (commandements français vers 1700) et sons d'ambiance
+const VOIX = {
+  pointez: ['Canonniers, pointez !', 'Le maître canonnier'], feu: ['Boutez le feu !', 'Le maître canonnier'], branlebas: ['Branle-bas de combat ! Tous à vos postes !', 'Le capitaine'],
+  vigie: ['Navire en vue ! Navire en vue par le travers !', 'La vigie'], abordage: ['À l’abordage, mes gars ! Vive la Buse !', 'Un pirate'], touche: ['Touché ! Il coule bas ! Rechargez, vite !', 'Le maître canonnier'],
+  chargez: ['Amorcez ! Refoulez la gargousse, mettez la balle !', 'Le maître canonnier'], victoire: ['Victoire ! Ils prennent la fuite ! Vive le roi, vive Bourbon !', 'Le capitaine'], couvert: ['Prenez garde ! Ils tirent sur nous, à couvert !', 'La vigie']
+};
+const voixEtat = { dernier: 0, parTouche: {}, fin: 0, sousTitre: null };
+function parler(cle, { prio = 0, delai = 9, vol = 0.95 } = {}) {
+  if (!actx || coupe || !tampons['vx_' + cle] || !VOIX[cle]) return false;
+  const now = actx.currentTime;
+  if (now < voixEtat.fin && prio <= (voixEtat.prio || 0)) return false;       // une voix à la fois, sauf priorité supérieure
+  if (now - voixEtat.dernier < 2.2 && prio < 2) return false;                   // jamais deux répliques collées
+  if (now - (voixEtat.parTouche[cle] || -99) < Math.max(delai, 4)) return false; // pas de répétition rapide de la même réplique
+  if (voixEtat.src) { try { voixEtat.src.stop(); } catch (e) {} }
+  const s = sfx('vx_' + cle, vol, 1, 0, 0.18); if (!s) return false;
+  voixEtat.src = s; voixEtat.prio = prio; voixEtat.dernier = now; voixEtat.parTouche[cle] = now; voixEtat.fin = now + tampons['vx_' + cle].duration;
+  const el = $('sousTitre'); if (el) { el.innerHTML = '<b>' + VOIX[cle][1] + '</b> ' + VOIX[cle][0]; el.classList.add('on'); clearTimeout(parler.t); parler.t = setTimeout(() => el.classList.remove('on'), tampons['vx_' + cle].duration * 1000 + 500); }
+  return true;
+}
+const ambianceNavire = { oiseaux: 6, cloche: 25, craq: 3 };
+function majAmbianceVivante(dt) {
+  if (!actx || coupe || etat !== 'jeu') return; const A = ambianceNavire;
+  A.oiseaux -= dt; if (A.oiseaux <= 0) { A.oiseaux = rnd(14, 26); sfx('oiseaux', rnd(0.18, 0.3), rnd(0.92, 1.08), 5, 0.3); }
+  A.cloche -= dt; if (A.cloche <= 0) { A.cloche = rnd(45, 75); sfx('cloche', 0.22, 1, 3, 0.4); }
+  A.craq -= dt; if (A.craq <= 0) { A.craq = rnd(9, 16); sfx('craquements', rnd(0.1, 0.18), rnd(0.9, 1.1), 6, 0.2); }
+}
 function creerReverb() { const n = Math.floor(actx.sampleRate * 2.8), b = actx.createBuffer(2, n, actx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * (k < 0.02 ? k / 0.02 : 1); } } const conv = actx.createConvolver(); conv.buffer = b; reverbIn = actx.createGain(); const wet = actx.createGain(); wet.gain.value = 0.55; reverbIn.connect(conv); conv.connect(wet); wet.connect(master); }
 // ---------------------------------------------------------------- heure du jour, ciel et mer réglés par KwFX
 const C3 = h => new THREE.Color(h);
@@ -730,6 +761,7 @@ function lancerNiveau(L) {
   const ch = CHAPITRES[p.ch];
   if (L === ch.de || L === 1) { bandeau(`Chapitre ${p.ch + 1} : ${ch.nom}, ${ch.an}`, 3.4); }
   else bandeau(file.some(e => e.boss) ? `Niveau ${L} : un grand navire arrive !` : `Niveau ${L}`, 2);
+  if (L === 1 || L === ch.de) setTimeout(() => parler('branlebas', { prio: 1, delai: 1 }), 900); else if (L % 3 === 0) setTimeout(() => parler('chargez', { delai: 30 }), 1400);
   const fid = ch.faits[Math.min(ch.faits.length - 1, Math.floor(((L - ch.de) % 30) / 10))];
   if (fid && (L === ch.de || ((L - ch.de) % 10 === 5 && L > 1))) setTimeout(() => etat === 'jeu' && debloquerFait(fid), 3900);
   if (L % 30 === 1 && L > 1) debloquerFait(pick(['redoute', 'defense', 'cinq', 'batterie']), true);
@@ -750,7 +782,7 @@ function faireApparaitre(ev) {
   const s = { sp, type: ev.type, nom, X: Xs, Z: Z0, vx: (Xt - Xs) / tAll, vz: -v, hp, hpMax: hp, m, etat: 'nav', t: Math.random() * 10, sinkT: 0, lenPx: 0, sx: 0, sy: 0, ralentiT: 0, brule: 0, flash: 0, tirT: (!demo && !sp.ami && (sp.tir ? niveau >= 3 : niveau >= 6)) ? rnd(0.8, 1.2) * (sp.tir || 7) * (fac ? 1.8 : 1.25) + 2.5 : 1e9, ami: !!sp.ami, boss: !!sp.boss, demo, bosse: Math.random() * 6 };
   if (!demo && sp.boss) { const e = document.createElement('div'); e.className = 'badge boss'; document.body.appendChild(e); s.badge = e; }
   if (!demo && sp.faible && !sp.ami && !sp.boss) { const e = document.createElement('div'); e.className = 'badge'; e.textContent = ICONE_MUN[sp.faible]; document.body.appendChild(e); s.badge = e; }
-  navires.push(s); if (sp.boss && !demo) { bossActif = s; $('bossNom').textContent = sp.nom; $('boss').classList.add('on'); majBoss(); }
+  navires.push(s); if (!demo) { sfx('voile', 0.25, rnd(0.9, 1.1), 3, 0.3); if (sp.boss || navires.length % 4 === 1) setTimeout(() => parler('vigie', { prio: sp.boss ? 1 : 0, delai: 20 }), 600); } if (sp.boss && !demo) { bossActif = s; $('bossNom').textContent = sp.nom; $('boss').classList.add('on'); majBoss(); }
   return s;
 }
 
@@ -1007,7 +1039,7 @@ function tirerCanon(c) {
   const sol = solDe(tx, ty), s1 = 6 + 18 * clamp((ty - geo.hy) / geo.k, 0, 1);
   boulets.push({ x0: m.x, y0: m.y, x1: tx, y1: ty, t: 0, T, type, mesh, canon: c, s0: Math.min(34, H * 0.04), s1, arc: H * 0.1 + Math.abs(m.y - v.y) * 0.35, X: sol.X, Z: sol.Z });
   explosion(m.x, m.y, 1.5, true); fumee(m.x, geo.mur - 4, 8, 0.6, 1.6); eclat(m.x, geo.mur - 6, 8, [0.8, 0.72, 0.55], 0.8);
-  secousse = Math.max(secousse, 1.1); sonCanon(1); sfx('sifflement', 0.5, rnd(0.95, 1.05), Math.min(1.4, T + 0.2)); vibrer(30);
+  secousse = Math.max(secousse, 1.1); sonCanon(1); setTimeout(() => parler(Math.random() < 0.5 ? 'feu' : 'pointez', { delai: 14 }), 150); sfx('sifflement', 0.5, rnd(0.95, 1.05), Math.min(1.4, T + 0.2)); vibrer(30);
   setTimeout(() => etat !== 'menu' && sfx('chargement', 0.45, 1, Math.min(2.4, cadence() * 0.9)), 650);
   if (fx) fx.joue('secousse', { force: 0.3 });
   echo(m.x, m.y, 'braises', 0.6); evt('trouve', { x: m.x, y: m.y - 30 });
@@ -1066,6 +1098,7 @@ function couler(s) {
   const mult = Math.min(4, 1 + Math.floor(serie / 3) * 0.5), pts = Math.round(s.sp.pts * mult * (1 + niveau * 0.02));
   score += pts; majScore(); popup('+' + pts + (mult > 1 ? ' x' + mult.toFixed(1) : ''), c.x, c.y - s.lenPx * 0.7, '#ffe23a', 1400);
   popup(s.sp.boss || s.type === 'frigate' ? s.nom + ' coulé !' : 'Coulé !', c.x, c.y - s.lenPx * 0.95, '#fff', 1500);
+  if (!demo) setTimeout(() => parler(Math.random() < 0.6 ? 'touche' : 'chargez', { delai: 16 }), 700);
   { const big = (s.boss ? 1.5 : 1) * (0.7 + s.lenPx / 180); explosion(c.x, c.y - s.lenPx * 0.1, big); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.25, c.y - s.lenPx * 0.15, big * 0.75), 260); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, big * 0.6), 520); sfx('explosion', 0.85, rnd(0.95, 1.05), 4); setTimeout(() => sfx('coule', 0.5, 1, 5), 600); }
   sfx('bulles', 0.8, 0.8); sfx('bonne', 0.55, 1); sonCoque(1.1); setTimeout(() => sonPlouf(1.3, 0.55), 220); secousse = Math.max(secousse, 1.1); vibrer(40);
   for (let i = 0; i < 4; i++) setTimeout(() => etat !== 'menu' && eclat(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, 16, [0.5, 0.33, 0.17], Math.max(0.6, s.lenPx / 140)), i * 120);
@@ -1076,7 +1109,7 @@ function couler(s) {
   if (s.nom.startsWith('HMS') && s.type === 'frigate') popup('Frégate britannique', c.x, c.y - s.lenPx * 1.2, '#cfe', 1200);
 }
 function debarquer(s) { // le navire accoste : les remparts perdent des forces
-  s.etat = 'aborde'; missions.evt('aborde'); evt('erreur', { x: ecran(s.X, s.Z).x, y: geo.mur - 30 }); const c = ecran(s.X, s.Z), perte = Math.round(s.sp.deg * (modeFacile() ? 0.6 : 1) * Math.pow(0.8, ameliorations.mur || 0)); remp = Math.max(0, remp - perte); deltaRemp += perte; majRemp(); serie = 0;
+  s.etat = 'aborde'; parler('abordage', { prio: 1, delai: 18 }); missions.evt('aborde'); evt('erreur', { x: ecran(s.X, s.Z).x, y: geo.mur - 30 }); const c = ecran(s.X, s.Z), perte = Math.round(s.sp.deg * (modeFacile() ? 0.6 : 1) * Math.pow(0.8, ameliorations.mur || 0)); remp = Math.max(0, remp - perte); deltaRemp += perte; majRemp(); serie = 0;
   bandeau(s.boss ? `${s.nom} accoste !` : 'Un navire a accosté !', 1.6); sfx('erreur', 0.8, 0.8); secousse = Math.max(secousse, 1.3); vibrer(60); popup('−' + perte + ' remparts', c.x, geo.mur - 30, '#ff9a8a', 1400);
   fumee(c.x, geo.mur - 10, 10, 0.5, 2); if (s === bossActif) { bossActif = null; $('boss').classList.remove('on'); }
 }
@@ -1093,7 +1126,7 @@ function lancerBoulet(s) {
   flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.8, loin); sfx('arrivee', 0.55, rnd(0.95, 1.05), Math.min(2, T + 0.2));
   if (!indiceDit) { indiceDit = true; bandeau("Touche le boulet ennemi pour l'exploser en vol !", 2.6); }
 }
-function tirEnnemi(s) { if (s.boss) { sfx('alerte', 0.6, 1, 2); for (let k = 0; k < 3; k++) setTimeout(() => lancerBoulet(s), k * 380); } else lancerBoulet(s); }
+function tirEnnemi(s) { if (!demo) setTimeout(() => parler('couvert', { delai: 22 }), 500); if (s.boss) { sfx('alerte', 0.6, 1, 2); for (let k = 0; k < 3; k++) setTimeout(() => lancerBoulet(s), k * 380); } else lancerBoulet(s); }
 function retirerCible(b) { if (b.cible) { scene.remove(b.cible); b.cible.material.dispose(); b.cible = null; } }
 // éclats 3D : les morceaux du boulet qui explose
 const geoEclat = new THREE.TetrahedronGeometry(1), matEclat = [new THREE.MeshStandardMaterial({ color: '#2b2c31', roughness: 0.35, metalness: 0.85, emissive: '#ff4a10', emissiveIntensity: 0.9 }), new THREE.MeshStandardMaterial({ color: '#4a4b52', roughness: 0.5, metalness: 0.8, emissive: '#ff7a20', emissiveIntensity: 0.6 })];
@@ -1257,6 +1290,7 @@ function majJeu(dt) {
   if (!niveauFini && !file.filter(e => e.type !== 'marchand').length && !navires.some(s => !s.ami && (s.etat === 'nav' || s.etat === 'coule' || s.etat === 'aborde'))) { niveauFini = true; finDeNiveau(); }
 }
 function finDeNiveau() {
+  sfx('fanfare', 0.5, 1, 4, 0.3); setTimeout(() => parler('victoire', { prio: 2, delai: 1 }), 500);
   const p = remp, etoiles = p >= 85 && deltaRemp < 15 ? 3 : p >= 55 ? 2 : 1; etoilesNiv = etoiles; sfx('niveau', 0.8, 1); evt(etoiles === 3 ? 'victoire' : 'niveau', { x: W / 2, y: H * 0.35 });
   remp = Math.min(100, remp + 12); majRemp(); score += etoiles * 50 + Math.round(remp); majScore(); deltaRemp = 0;
   navires.filter(s => s.ami).forEach(s => { s.vz = -0.5; });
@@ -1398,7 +1432,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAmbianceVivante(dt); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
@@ -1413,7 +1447,7 @@ async function prechauffer() { const t0 = performance.now(); const tmp = [];
 setTimeout(async () => { await prechauffer(); $('charge').classList.add('vide'); window.PRET = true; }, 600);
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { vivant, etalon, nature, missions, revision, QUIZ, FAITS, get save() { return save; }, graineBaie, creerRngJeu, tirer, meteo, ennemis, lancerBulles, get nb() { return [bulles.length, bullesEm.length, PN.liste.length]; }, detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
+if (TEST) window.jeu = { parler, audio, tampons, VOIX, vivant, etalon, nature, missions, revision, QUIZ, FAITS, get save() { return save; }, graineBaie, creerRngJeu, tirer, meteo, ennemis, lancerBulles, get nb() { return [bulles.length, bullesEm.length, PN.liste.length]; }, detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
 </body>
 </html>
