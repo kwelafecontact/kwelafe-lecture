@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   if (window.__kwpJeu) return;
+/* pas de sélection bleue en touchant plusieurs fois l'écran */
+  ['selectstart','dblclick','contextmenu'].forEach(function (ev) { document.addEventListener(ev, function (e) { var n = e.target && e.target.tagName; if (n === 'INPUT' || n === 'TEXTAREA') return; e.preventDefault(); }, { passive: false }); });
   var $ = function (i) { return document.getElementById(i); };
   var KEY = 'kw-peche-parcours';
 
