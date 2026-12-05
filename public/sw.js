@@ -10,7 +10,7 @@
 //  une mise à jour d'un jeu n'arrivait jamais sur un appareil qui l'avait déjà ouvert.
 // v14 (1 déc. 2026) : Kwélafé Studio. Les pages /studio sont gardées pour le hors connexion (jamais une page de connexion
 //  atteinte par redirection), avec leur propre page « pas de connexion ». Les jeux 3D restent exclus du cache.
-const CACHE = "kwelafe-v14";
+const CACHE = "kwelafe-v15";
 const CACHE_PAGES = "kwelafe-pages-v2";
 // v5 : livres hors connexion, lus chiffrés depuis IndexedDB (/c/hl/<livre>/<fichier>) // pages et jeux gardés pour le hors connexion (jamais les livres)
 const PAGE_HORS_LIGNE = "/hors-ligne"; // servie par Cloudflare à partir de public/hors-ligne.html

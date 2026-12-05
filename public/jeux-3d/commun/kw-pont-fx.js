@@ -31,7 +31,7 @@
     if (essaye) return; essaye = true;
     if (window.KwFX) return demarrer();
     var s = document.createElement('script');
-    s.src = base.replace(/[^\/]*$/, '') + 'kwelafe-fx.js?v=46'; s.async = true; s.onload = demarrer;
+    s.src = base.replace(/[^\/]*$/, '') + 'kwelafe-fx.js?v=48'; s.async = true; s.onload = demarrer;
     document.head.appendChild(s);
   }
   window.addEventListener('pointerdown', charger, { once: true, capture: true });

@@ -103,6 +103,7 @@
       if (fx.enPause || document.hidden) { dernier = 0; calme = 0; lent = 0; rafId = vie.requestAnimationFrame(image); return; }
       if (dernier) {
         var d = t - dernier; if (d > 0 && d < 1000) {
+          if (fx._v73image) { try { fx._v73image(d); } catch (e) { /* jamais bloquant */ } }   /* moteur V7.3 : même boucle, pas de seconde RAF */
           ema = ema * 0.9 + d * 0.1; tampon[i0] = d; i0 = (i0 + 1) % 120; n++; if (d > 50) saccades++;
           var L = lire(), maintenant = vie.maintenant();
           if (G.force == null && n > 30) {

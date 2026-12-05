@@ -1,0 +1,20 @@
+{
+  "approved": false,
+  "status": "candidate",
+  "sourceSuite": {
+    "pass": 320,
+    "fail": 0
+  },
+  "newTests": 3,
+  "syntheticFrames": 10000,
+  "blockers": [
+    "realBrowser",
+    "gameIntegration",
+    "physicalMobile",
+    "gpu",
+    "energy",
+    "sourceReview",
+    "playerReview",
+    "independentCertification"
+  ]
+}

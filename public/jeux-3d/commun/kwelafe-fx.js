@@ -149,6 +149,7 @@
  *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
  *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
  *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
+ *   Moteur V7.3 (déc. 2026) : module kwelafe-fx-v73.js, chargé par défaut dans tous les jeux (fx.v73, KwFX.v73), voir docs/KWFX-V73.md
  *   KwFX.version vaut '5.7'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
  *
  * Nouveautés v4.9 « Gardien » (iakwfx : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfx.js à charger après le moteur) :
@@ -1260,7 +1261,7 @@
       messages: opt.messages !== false, bonusRares: opt.bonusRares !== false, ambiance: !!opt.ambiance,
       secousses: opt.secousses !== false, manga: opt.manga == null ? null : opt.manga, jeu: opt.jeu || null, collection: opt.collection !== false,
       onHitStop: opt.onHitStop || null, cibleScore: opt.cibleScore || null, onArrivee: opt.onArrivee || null, rendu: opt.rendu || 'auto', bloom: opt.bloom == null ? null : opt.bloom, onDecision: opt.onDecision || null, zoneShake: opt.zoneShake || null,
-      vibrations: opt.vibrations !== false, pauseAuto: opt.pauseAuto !== false,
+      vibrations: opt.vibrations !== false, pauseAuto: opt.pauseAuto !== false, v73: opt.v73,
       particulesMax: Math.round(borne(Number(opt.particulesMax) || (opt.support === 'epub' ? 600 : /iPhone|iPod/i.test(navigator.userAgent) ? 1200 : /iPad/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 1800 : 3000), 100, 9000)),
       reduireAnimations: !!opt.reduireAnimations, complement: !!opt.complement, sonsEvenements: opt.sonsEvenements || null, messagesTypes: opt.messagesTypes || null, echelleMessages: opt.echelleMessages || 1, hautMessages: opt.hautMessages || '38%', dprMax: opt.dprMax || null, transparenceStable: opt.transparenceStable !== false
     };
@@ -7837,7 +7838,7 @@
   };
   /* v5.2 à v5.6 : chargeur des cinq modules. KwFX.v5() charge tout ; KwFX.v5(['sensation', 'mixage']) en charge une partie.
      Rend une promesse qui se résout (jamais ne rejette) quand les fichiers sont chargés. Un fichier manquant n'empêche pas le jeu. */
-  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur'], MODULES_SUR_DEMANDE = MODULES_V5.concat(['marine']), chargesV5 = {};   /* v5.7 : « marine » ne se charge que sur demande, jamais avec « tout » */
+  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur', 'v73'], MODULES_SUR_DEMANDE = MODULES_V5.concat(['marine']), chargesV5 = {};   /* v5.7 : « marine » ne se charge que sur demande, jamais avec « tout » */
   KwFX.modulesV5 = MODULES_V5.slice();
   KwFX.v5 = function (liste) {
     var noms = (Array.isArray(liste) && liste.length ? liste : MODULES_V5).filter(function (n) { return MODULES_SUR_DEMANDE.indexOf(n) >= 0; });
@@ -7857,12 +7858,12 @@
   KwFX.sante = function () {
     var fx = KwFX._derniere, g = fx && fx._gouverneur, er = KwFX.erreurs();
     return { version: KwFX.version, modules: KwFX.extensions(), actif: !!(fx && !fx._detruit), erreurs: er.total, dernieresErreurs: er.dernieres,
-      palier: g ? g.palier() : null, mesure: g ? g.mesure() : null,
+      palier: g ? g.palier() : null, mesure: g ? g.mesure() : null, v73: fx && fx.v73 ? fx.v73.etat() : null,
       particules: fx && fx.particules ? { n: fx.particules.n, qualite: Math.round(fx.particules.qualite * 100), rendu: fx.particules.rendu ? fx.particules.rendu.nom : null } : null };
   };
   /* Les trois modules « invisibles » (sensation, mixage, gouverneur) se chargent tout seuls dans chaque jeu : ils ne changent aucune API.
      Pour les couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse, ou localStorage.setItem('kwfx-v5', '0'). */
-  var V5_DEFAUT = ['sensation', 'mixage', 'gouverneur'];
+  var V5_DEFAUT = ['sensation', 'mixage', 'gouverneur', 'v73'];   /* v73 : moteur KwFX V7.3 (kwelafe-fx-v73.js), piloté par la boucle du gouverneur */
   function v5Voulu(opt) {
     try {
       if (opt && opt.v5 === false) return false;
