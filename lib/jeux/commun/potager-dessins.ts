@@ -288,3 +288,87 @@ export function pucerons(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   }
   ctx.restore();
 }
+
+/** Abeille : corps rayé jaune et noir, ailes claires qui vibrent. Tournée vers la droite ; dir = -1 pour la retourner. */
+export function abeille(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, dir = 1, inclin = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * r, r); ctx.rotate(inclin);
+  const b = Math.sin(t * 60) * 0.35;
+  ctx.fillStyle = "rgba(235,245,255,0.78)"; ctx.strokeStyle = "rgba(120,150,180,0.7)"; ctx.lineWidth = 0.04;
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-0.05 + d * 0.12, -0.34, 0.2, 0.42 + b * 0.1, d * (0.5 + b), 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = "#f4b81e"; ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.3, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.3, 0, 0, 7); ctx.clip(); ctx.fillStyle = "#2a1c10";
+  for (const px of [-0.28, 0.0, 0.26]) ctx.fillRect(px, -0.4, 0.1, 0.8);
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.ellipse(-0.05, -0.12, 0.28, 0.07, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#2a1c10"; ctx.beginPath(); ctx.arc(0.5, -0.02, 0.2, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0.58, -0.08, 0.05, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#2a1c10"; ctx.lineWidth = 0.04; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0.62, -0.16); ctx.quadraticCurveTo(0.8, -0.3, 0.86, -0.22); ctx.stroke();
+  ctx.fillStyle = "#2a1c10"; ctx.beginPath(); ctx.moveTo(-0.5, 0); ctx.lineTo(-0.66, 0.03); ctx.lineTo(-0.5, 0.07); ctx.fill();
+  ctx.restore();
+}
+
+/** Ver de terre : il sort de la terre en ondulant. h va de 0 (caché) à 1 (tout sorti). Dessiné depuis le point (x, y) vers le haut. */
+export function verDeTerre(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, h: number, sens = 1) {
+  if (h <= 0.02) return;
+  const N = 12, L = s * 0.34 * Math.min(1, h);
+  ctx.save(); ctx.lineCap = "round";
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i <= N; i++) { const u = i / N; pts.push({ x: x + sens * (Math.sin(u * 3.4 + t * 5) * s * 0.03 * u + u * u * s * 0.1), y: y - u * L }); }
+  for (let i = N; i > 0; i--) {   // du bout vers la base : les anneaux du ver
+    const a = pts[i - 1], b = pts[i], w = s * 0.042 * (1 - (i / N) * 0.28);
+    ctx.strokeStyle = i % 2 ? "#c9776f" : "#d98f86"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  const sel = pts[Math.round(N * 0.7)]; ctx.fillStyle = "#e8b2a8"; ctx.beginPath(); ctx.ellipse(sel.x, sel.y, s * 0.032, s * 0.016, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.arc(pts[N].x - s * 0.008, pts[N].y - s * 0.008, s * 0.01, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(60,35,20,0.55)"; ctx.beginPath(); ctx.ellipse(x, y + s * 0.004, s * 0.05, s * 0.018, 0, 0, 7); ctx.fill();   // le petit trou d'où il sort
+  ctx.restore();
+}
+
+/**
+ * Merle de Maurice (le martin triste, Acridotheres tristis), l'oiseau brun à tête noire, bec et tour de l'œil jaunes,
+ * taches blanches sous les ailes et bout de queue blanc. Tourné vers la droite ; s = longueur du corps.
+ * pose : "vol" (ailes qui battent), "sol" (debout, il regarde), "pique" (la tête plonge vers la plante, p de 0 à 1).
+ */
+export function merleMaurice(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, o: { pose: "vol" | "sol" | "pique"; dir?: number; p?: number; peur?: number }) {
+  const dir = o.dir ?? 1, p = o.p ?? 0, vol = o.pose === "vol", pique = o.pose === "pique";
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const sol = 0.52, tilt = vol ? -0.18 : pique ? 0.38 * p : -0.05 + Math.sin(t * 3) * 0.02;
+  if (!vol) { ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(0.02, sol + 0.02, 0.5, 0.07, 0, 0, 7); ctx.fill(); }
+  // pattes jaunes
+  if (!vol) {
+    ctx.strokeStyle = "#e8b520"; ctx.lineWidth = 0.05;
+    for (const d of [-0.06, 0.1]) { ctx.beginPath(); ctx.moveTo(d, 0.2); ctx.lineTo(d + 0.02, sol - 0.02); ctx.lineTo(d + 0.1, sol); ctx.stroke(); }
+  } else {
+    ctx.strokeStyle = "#e8b520"; ctx.lineWidth = 0.045;
+    for (const d of [0, 0.1]) { ctx.beginPath(); ctx.moveTo(d, 0.2); ctx.lineTo(d - 0.14, 0.38); ctx.stroke(); }
+  }
+  ctx.save(); ctx.rotate(tilt);
+  // queue sombre au bout blanc
+  ctx.fillStyle = "#3b2a1e"; ctx.beginPath(); ctx.moveTo(-0.34, -0.06); ctx.lineTo(-0.82, -0.02 + (vol ? 0.06 : 0.1)); ctx.lineTo(-0.8, 0.12 + (vol ? 0.06 : 0.1)); ctx.lineTo(-0.3, 0.14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-0.66, 0.01 + (vol ? 0.06 : 0.1)); ctx.lineTo(-0.82, -0.02 + (vol ? 0.06 : 0.1)); ctx.lineTo(-0.8, 0.12 + (vol ? 0.06 : 0.1)); ctx.lineTo(-0.64, 0.11 + (vol ? 0.06 : 0.1)); ctx.closePath(); ctx.fill();
+  // corps brun, ventre plus clair
+  ctx.fillStyle = "#8a5b3a"; ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.31, -0.12, 0, 7); ctx.fill();
+  ctx.fillStyle = "#b07e57"; ctx.beginPath(); ctx.ellipse(0.06, 0.1, 0.38, 0.17, -0.1, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,230,190,0.25)"; ctx.beginPath(); ctx.ellipse(-0.05, -0.15, 0.3, 0.07, -0.12, 0, 7); ctx.fill();
+  // cou et tête noirs
+  const hx = 0.46 + (pique ? 0.2 * p : 0), hy = -0.22 + (pique ? 0.36 * p : 0) + (vol ? 0.02 : Math.sin(t * 2.4) * 0.012);
+  ctx.fillStyle = "#2b211b"; ctx.beginPath(); ctx.ellipse((0.3 + hx) / 2, (-0.1 + hy) / 2, 0.2, 0.17, Math.atan2(hy + 0.1, hx - 0.3), 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx, hy, 0.2, 0, 7); ctx.fill();
+  // tour de l'œil jaune, œil, bec jaune
+  ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.ellipse(hx + 0.03, hy - 0.01, 0.1, 0.07, 0.2, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1a1210"; ctx.beginPath(); ctx.arc(hx + 0.06, hy - 0.01, 0.035, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx + 0.07, hy - 0.025, 0.012, 0, 7); ctx.fill();
+  const ouvert = o.peur ? 0.07 : 0;
+  ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.moveTo(hx + 0.14, hy - 0.05 - ouvert); ctx.lineTo(hx + 0.4, hy + 0.04 - ouvert * 0.5); ctx.lineTo(hx + 0.15, hy + 0.06); ctx.closePath(); ctx.fill();
+  if (ouvert) { ctx.beginPath(); ctx.moveTo(hx + 0.14, hy + 0.04); ctx.lineTo(hx + 0.36, hy + 0.1 + ouvert); ctx.lineTo(hx + 0.15, hy + 0.1); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = "#e08a1c"; ctx.beginPath(); ctx.ellipse(hx + 0.16, hy + 0.01, 0.035, 0.05, 0, 0, 7); ctx.fill();
+  // aile : repliée au sol, grande ouverte en vol (la tache blanche se voit bien)
+  const ang = vol ? -0.3 - Math.abs(Math.sin(t * 16)) * 1.15 : 0;
+  ctx.save(); ctx.translate(0.08, -0.1); ctx.rotate(ang);
+  ctx.fillStyle = "#5d3d28"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-0.2, vol ? -0.34 : -0.04, vol ? -0.62 : -0.5, vol ? -0.5 : 0.06); ctx.quadraticCurveTo(-0.2, vol ? -0.05 : 0.2, 0.18, vol ? 0 : 0.14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(vol ? -0.34 : -0.28, vol ? -0.26 : 0.05, vol ? 0.13 : 0.1, vol ? 0.07 : 0.045, vol ? 0.7 : 0.05, 0, 7); ctx.fill();
+  ctx.fillStyle = "#2b211b"; ctx.beginPath(); ctx.ellipse(vol ? -0.5 : -0.44, vol ? -0.4 : 0.07, 0.1, 0.045, vol ? 0.7 : 0.05, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}

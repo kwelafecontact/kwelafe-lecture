@@ -4,7 +4,7 @@
 // (désherber sur sol humide, paillage). Aucun achat, aucune plante qui meurt : le manque d'eau ou d'entretien ralentit seulement.
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
-import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons } from "../commun/potager-dessins";
+import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Les cultures (durées raccourcies pour jouer ; la fiche du carnet donne le vrai savoir)
@@ -30,7 +30,7 @@ const BOOST_ENGRAIS = 1.7;  // une plante fertilisée pousse 70 % plus vite
 /** Couleur du jus et des éclats à la coupe, par culture. */
 const JUS = ["#ff8a2a", "#e63a2e", "#4cae3d", "#9bd36b", "#d62a1e", "#8bd35a", "#b57ad8", "#ffcf3d", "#8c6a3d", "#ff4f6b"];
 const DELAI_AIDE = 0.9;   // iakwfx : le joueur ne reste jamais plus de 1,5 s sans savoir quoi faire
-const GR = 6;             // la terre dure se gratte par petits carreaux (6 x 6) : toute la surface doit être nettoyée
+const GR = 18;            // la terre dure se gratte par tout petits pixels de terre (18 x 18) : toute la surface doit être nettoyée
 const TAPS_TROU = 4;      // un trou se creuse en tapotant plusieurs fois
 const TERRE = ["#4b2f19", "#6a4326", "#7d5330", "#94683e", "#b38655"];
 type Touffe = { x: number; y: number; h: number; hp: number; sh: number; cd: number; ph: number };
@@ -68,6 +68,9 @@ const FAITS = [
   { titre: "La coccinelle, amie du jardinier", texte: "La coccinelle mange les pucerons, ces minuscules insectes qui sucent la sève des plantes. Quand elle vient au jardin, on peut protéger ses légumes sans aucun produit." },
   { titre: "L'alizé", texte: "À La Réunion, l'alizé est un vent régulier qui souffle de l'est. Il rafraîchit le jardin, mais il dessèche aussi la terre : on arrose bien, et on pose du paillage pour garder l'eau." },
   { titre: "Le tuteur et la treille", texte: "La tomate est attachée à un tuteur pour ne pas tomber sous le poids de ses fruits. Le chouchou grimpe sur une treille : cultiver en hauteur fait gagner de la place et de la lumière." },
+  { titre: "Le ver de terre", texte: "Le ver de terre creuse de petites galeries : l'air et l'eau passent mieux et les racines respirent. Ses déjections nourrissent aussi la terre. Un sol qui a des vers est un sol vivant." },
+  { titre: "Reboucher le trou", texte: "Une fois la graine déposée, on la recouvre de la terre sortie du trou, puis on tasse doucement. La graine reste au chaud, à l'abri des oiseaux, et la terre garde l'humidité." },
+  { titre: "Le merle de Maurice", texte: "Le merle de Maurice, ou martin triste, est un oiseau brun à la tête noire, au bec et au tour de l'œil jaunes. Il a été introduit dans les îles de l'océan Indien. Il picore volontiers graines et fruits : les jardiniers posent des filets, des rubans brillants ou des épouvantails." },
   { titre: "Une commande, des légumes variés", texte: "Cultiver plusieurs légumes différents sur un jardin aide à garder une terre en bonne santé. Chaque plante a ses besoins." },
 ];
 const DEFIS = [
@@ -87,6 +90,7 @@ const OUTILS = [
   { id: "gratter", nom: "⛏️ Gratter", court: "gratter" },
   { id: "trouer", nom: "🕳️ Trouer", court: "trouer" },
   { id: "semer", nom: "🌱 Semer", court: "semer" },
+  { id: "reboucher", nom: "🤲 Reboucher", court: "reboucher" },
   { id: "arroser", nom: "💧 Arroser", court: "arroser" },
   { id: "recolter", nom: "🧺 Récolter", court: "récolter" },
   { id: "engrais", nom: "🧪 Engrais", court: "fertiliser" },
@@ -100,19 +104,20 @@ type Tri = { it: { crop: number; t: number; f: number }; feuilles: Feuille[]; n:
 /** La cajette : on glisse les légumes propres dans les cases de la caisse avant de les vendre. */
 type Stk = { crop: number; t: number; f: number };
 type Emb = { items: Stk[]; place: (Stk | null)[]; drag: { it: Stk; x: number; y: number; x0: number; y0: number } | null; pause: number; retour: Zone };
-type Etat = "herbes" | "dure" | "meuble" | "trou" | "graine" | "pousse" | "mur";
+type Etat = "herbes" | "dure" | "meuble" | "trou" | "semee" | "graine" | "pousse" | "mur";
 type Case = {
   e: Etat; herbe: number; gratte: number; crop: number; age: number; eau: number; germe: number;
   herbette: number; paille: boolean; sec: number; envahie: number; pulse: number; sec_t: number; arro: number;
-  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean; pucerons: number;
+  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean; pucerons: number; reb: number; verN: number;
 };
-const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false, pucerons: 0 });
+const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false, pucerons: 0, reb: 0, verN: 0 });
 
 const MESSAGES: Record<Etat, string> = {
   herbes: "Il faut d'abord enlever les mauvaises herbes.",
   dure: "La terre est dure : gratte-la d'abord.",
   meuble: "Fais un trou avec le plantoir.",
   trou: "Mets une graine dans le trou.",
+  semee: "La graine est dans le trou : rebouche-le avec la terre.",
   graine: "Arrose la graine pour qu'elle germe.",
   pousse: "Elle pousse. Pense à l'arroser.",
   mur: "C'est mûr : récolte !",
@@ -197,6 +202,9 @@ class Potager implements Jeu {
   // KwFX : vent, soleil du jour, papillons ; iakwfx : arrosoir large gagné au rythme, coccinelle contre les pucerons
   vent = 0.2; ventCible = 0.2; rafaleT = 12; rafale = 0; couvert = 0; soleil = 0; alizeDit = false;
   large = 0; largeDit = false; arcEnCiel = 0;
+  vers: { x: number; y: number; t: number; vie: number; sens: number }[] = []; verDit = false; versPris = 0;
+  merle: { x: number; y: number; tx: number; ty: number; ph: "vol" | "pose" | "pique" | "fuite"; t: number; cible: number; dir: number; coups: number; pk: number; vu: number } | null = null; prochainMerle = 26; merleDit = false; merlesChasses = 0; merleMange = 0; rebDit = false;
+  abeillesA: { x: number; y: number; ci: number; t: number; ph: number; dir: number; visite: boolean }[] = []; abeilleDit = false; coccinellesTerre = 0;
   cocc: { x: number; y: number; tx: number; ty: number; ph: "arrive" | "attend" | "mange" | "part"; t: number; cible: number; ang: number } | null = null; proPuceron = 34; coccPris = 0; coccDans = 0; puceronDit = false;
   papillons = Array.from({ length: 4 }, (_, i) => ({ ph: i * 1.7 + 0.4, vx: 0.05 + i * 0.013, ox: 0.2 + i * 0.2, oy: 0.2 + (i % 2) * 0.12, c1: ["#ff9a3c", "#ffd23f", "#6ab8ff", "#ff6aa8"][i], c2: ["#e8452e", "#f0a82a", "#3a6ad8", "#c8408a"][i] }));
   motes = Array.from({ length: 22 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.3819660 + 0.1) % 1, v: 0.012 + (i % 5) * 0.006, r: 1.2 + (i % 3) * 0.9, ph: i * 1.3 }));
@@ -239,7 +247,7 @@ class Potager implements Jeu {
 
   mise(ajuster = false) {
     // 40 px sont gardés en bas pour le lien kwelafeproduction.com, qui flotte au centre de l'écran
-    const d = disposition(this.L, this.H - 40, this.outils.length, this.outils.length > 6 ? 4 : 3, 2);
+    const d = disposition(this.L, this.H - 40, this.outils.length, this.outils.length > 8 ? 3 : this.outils.length > 6 ? 4 : 3, 2);
     this.boutons = d.boutons; this.scene = { ...d.scene };
     if (d.paysage) { const haut = 96; this.scene.h += this.scene.y - haut; this.scene.y = haut; }
     const compact = this.H < 520;
@@ -324,6 +332,8 @@ class Potager implements Jeu {
     }
     if (this.abeille && Math.hypot(this.abeille.x - x, this.abeille.y - y) < 38) { this.prendreAbeille(); return; }
     if (this.cocc && this.cocc.ph === "attend" && Math.hypot(this.cocc.x - x, this.cocc.y - y) < 40) { this.guiderCocc(); return; }
+    if (this.chasser(x, y)) { this.glisse = true; this.doigt = { x, y }; return; }
+    if (this.attraperVer(x, y)) return;
     if (this.precieux && Math.hypot(this.precieux.x - x, this.precieux.y - y) < 40) { this.prendrePrecieux(); return; }
     const i = this.caseSous(x, y);
     this.glisse = true; this.derniere = -1; this.doigt = { x, y };
@@ -339,9 +349,10 @@ class Potager implements Jeu {
     if (i >= 0) { this.survol = i; this.survolT = 0.9; }   // l'outil de la case apparaît quand on passe dessus
     if (!this.glisse) return;
     this.inactif = 0;
+    this.chasser(x, y); this.attraperVer(x, y);
     if (i < 0) return;
     // les herbes et la terre se travaillent en continu, sur toute la surface ; le trou, case par case
-    const brosse = this.outil === "herbes" || this.outil === "gratter";
+    const brosse = this.outil === "herbes" || this.outil === "gratter" || this.outil === "reboucher";
     if (i !== this.derniere) { this.derniere = i; this.agir(i, false, p0, { x, y }); }
     else if (brosse) this.agir(i, false, p0, { x, y });
   }
@@ -409,6 +420,119 @@ class Potager implements Jeu {
     } else { vers(this.L * 0.3); if (c.t > 4 || c.x < -30 || c.x > this.L + 30) this.cocc = null; }
   }
 
+
+  // ------------------------------------------------------------ vers de terre, rebouchage, merle de Maurice
+  /** Un ver de terre sort de la terre un instant : décor vivant, et petit merci quand on le touche. */
+  versSortir(x: number, y: number) {
+    if (this.vers.length >= 3) return;
+    this.vers.push({ x, y, t: 0, vie: 3.4, sens: this.rnd() < 0.5 ? 1 : -1 });
+    if (!this.verDit) { this.verDit = true; this.dire("Un ver de terre ! Il aère la terre : touche-le pour lui dire merci.", 3.4); }
+  }
+  attraperVer(x: number, y: number) {
+    const r = Math.max(24, this.champ.s * 0.2);
+    for (const v of this.vers) {
+      if (v.t < 0.35 || v.vie - v.t < 0.3) continue;
+      if (Math.hypot(x - v.x, y - (v.y - this.champ.s * 0.1)) < r) {
+        this.vers = this.vers.filter((u) => u !== v); this.versPris++; this.score += 12;
+        this.c.kw.joue("etoiles", v.x, v.y - this.champ.s * 0.1, { intensite: 0.3 }); this.c.sons.doux(3);
+        this.dire("Merci, ver de terre ! Il aère le sol : l'eau et l'air arrivent mieux aux racines.", 3);
+        return true;
+      }
+    }
+    return false;
+  }
+  /** Reboucher : on glisse le doigt, la terre mise de côté retombe dans le trou sur la graine. */
+  reboucher(i: number, p0: { x: number; y: number }, p1: { x: number; y: number }, tape: boolean) {
+    const k = this.cases[i], z = this.caseZone(i), s = z.w, hx = z.x + s * 0.5, hy = z.y + s * 0.62, px = z.x + s * 0.8, py = hy + s * 0.05;
+    const d = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    if (d < 1) { if (!tape) return; k.reb = Math.min(1, k.reb + 0.03); this.dire("Glisse le doigt sur la case : la terre du côté retombe dans le trou.", 2.6); }
+    else k.reb = Math.min(1, k.reb + d / (s * 1.7));
+    const u = Math.random(); this.jeter(px + (hx - px) * u, py - s * 0.05 - Math.sin(u * Math.PI) * s * 0.06, "terre", 1, { vx: 0.35, haut: 0.1 });
+    k.pulse = Math.max(k.pulse, 0.08);
+    if (this.t - this.sonGratte > 0.07) { this.sonGratte = this.t; this.c.sons.terre(); }
+    if (k.reb >= 1) {
+      k.e = "graine"; k.germe = 0; k.reb = 0; this.score += 10;
+      this.jeter(hx, hy, "terre", 8, { vx: 1.6, haut: 0.6 }); this.c.sons.pop(2); this.c.sons.doux(3);
+      this.c.kw.joue("poussiere", hx, hy, { intensite: 0.3 }); this.c.kw.joue("etoiles", hx, hy, { intensite: 0.2 });
+      k.pulse = 0.3; this.ripples.push({ x: hx, y: hy, t: 0, c: "255,255,255" }); this.geste(hx, hy);
+      this.dire(this.rebDit ? "Graine recouverte : arrose-la pour qu'elle germe." : "Graine recouverte : elle est au chaud et à l'abri. Arrose-la pour qu'elle germe.", 2.8); this.rebDit = true;
+    }
+  }
+  tailleMerle() { return Math.max(30, Math.min(54, this.champ.s * 0.42)); }
+  /** Un geste du doigt sur le merle le fait fuir : jamais de punition, il revient plus tard. */
+  chasser(x: number, y: number) {
+    const m = this.merle; if (!m || m.ph === "fuite") return false;
+    if (Math.hypot(x - m.x, y - m.y) < this.tailleMerle() * 0.95) { this.fuiteMerle(true); return true; }
+    return false;
+  }
+  fuiteMerle(chasse: boolean) {
+    const m = this.merle; if (!m) return; const S = this.tailleMerle();
+    m.ph = "fuite"; m.t = 0; m.tx = m.x < this.L / 2 ? -90 : this.L + 90; m.ty = -S * 2; m.dir = m.tx > m.x ? 1 : -1;
+    if (chasse) {
+      this.merlesChasses++; this.score += 40; this.c.kw.joue("plumes", m.x, m.y, { intensite: 0.5 }); this.c.kw.onoma("FIOU !", m.x, m.y - S, 0.6); this.c.sons.doux(4);
+      this.dire("Bravo, le merle s'enfuit ! Un filet ou un épouvantail protège aussi les graines.", 3.2);
+    }
+  }
+  /** Vers, abeilles du jardin et merle de Maurice. Les abeilles aident un peu ; le merle picore une plante, mais on peut toujours le chasser. */
+  vieBestioles(dt: number) {
+    for (const v of this.vers) v.t += dt; this.vers = this.vers.filter((v) => v.t < v.vie);
+    const jour = this.nuit < 0.2 && this.pluie <= 0, clock = this.t;
+    const vivante = (k: Case | undefined) => !!k && (k.e === "graine" || k.e === "pousse" || k.e === "mur");
+    // abeilles butineuses : elles passent de plante en plante (elles dorment la nuit et sous la pluie)
+    const nb = Math.min(4, 2 + Math.floor(this.niveau / 12));
+    while (this.abeillesA.length < nb) { const j = this.abeillesA.length; this.abeillesA.push({ x: j % 2 ? this.L + 20 : -20, y: this.champ.y + this.champ.h * 0.3, ci: -1, t: j * 1.7, ph: j * 2.1, dir: j % 2 ? -1 : 1, visite: false }); }
+    const cibles = this.cases.map((k, i) => (k.e === "pousse" || k.e === "mur" ? i : -1)).filter((i) => i >= 0);
+    this.abeillesA.forEach((b, j) => {
+      b.t += dt;
+      if (b.t > 5.5 + j * 0.8 || (b.ci >= 0 && !cibles.includes(b.ci))) { b.t = 0; b.visite = false; b.ci = cibles.length ? cibles[Math.floor(this.rnd() * cibles.length)] : -1; }
+      let tx: number, ty: number;
+      if (b.ci >= 0) { const z = this.caseZone(b.ci); tx = z.x + z.w * 0.5 + Math.cos(clock * 2.6 + b.ph) * z.w * 0.26; ty = z.y + z.h * 0.34 + Math.sin(clock * 3.7 + b.ph) * z.h * 0.1; }
+      else { tx = this.champ.x + this.champ.w * (0.5 + 0.45 * Math.sin(clock * 0.5 + b.ph)); ty = this.champ.y - 14 + Math.sin(clock * 2 + b.ph) * 10; }
+      const dx = tx - b.x; if (Math.abs(dx) > 1.5) b.dir = dx > 0 ? 1 : -1;
+      b.x += dx * Math.min(1, dt * 2.2); b.y += (ty - b.y) * Math.min(1, dt * 2.2);
+      if (jour && b.ci >= 0 && b.t > 2.5 && !b.visite) {
+        b.visite = true; const k = this.cases[b.ci];
+        if (k.e === "pousse") { k.age = Math.min(0.999, k.age + 0.015); this.c.kw.joue("poussiereOr", b.x, b.y, { intensite: 0.15 }); if (!this.abeilleDit) { this.abeilleDit = true; this.dire("Les abeilles butinent tes fleurs : elles aident les plantes à pousser.", 3); } }
+      }
+    });
+    // le merle de Maurice
+    this.prochainMerle -= dt;
+    if (!this.merle && this.prochainMerle <= 0 && this.niveau >= 2) {
+      const cand = this.cases.map((k, i) => (vivante(k) ? i : -1)).filter((i) => i >= 0);
+      if (cand.length) {
+        const ci = cand[Math.floor(this.rnd() * cand.length)], z = this.caseZone(ci), dir = this.rnd() < 0.5 ? 1 : -1, S = this.tailleMerle();
+        this.merle = { x: dir > 0 ? -60 : this.L + 60, y: Math.max(S, this.champ.y - S), tx: z.x + z.w * 0.5 - dir * z.w * 0.2, ty: z.y + z.h * 0.86 - S * 0.52, ph: "vol", t: 0, cible: ci, dir, coups: 0, pk: 0, vu: 0 };
+        this.prochainMerle = 42 + this.rnd() * 24;
+        try { this.c.kw.son("oiseau"); } catch { /* jamais bloquant */ }
+        if (!this.merleDit) { this.merleDit = true; this.dire("Un merle de Maurice veut picorer une plante ! Glisse vite le doigt sur lui pour le chasser.", 4.4); }
+      } else this.prochainMerle = 6;
+    }
+    const m = this.merle; if (!m) return;
+    m.t += dt; const S = this.tailleMerle(), k = this.cases[m.cible];
+    if (m.ph !== "fuite" && !vivante(k)) this.fuiteMerle(false);
+    const vers = (vit: number) => { const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy) || 1, st = Math.min(d, vit * dt); m.x += (dx / d) * st; m.y += (dy / d) * st; return d; };
+    if (m.ph === "vol") { if (vers(this.L * 0.42) < 5) { m.ph = "pose"; m.t = 0; } }
+    else if (m.ph === "pose") { if (m.t > 1.3) { m.ph = "pique"; m.t = 0; m.vu = 0; m.coups = 0; } }
+    else if (m.ph === "pique") {
+      const u = m.t % 1.0; m.pk = u < 0.55 ? Math.sin((u / 0.55) * Math.PI) : 0;
+      const n = Math.floor((m.t + 0.725) / 1.0);
+      if (n > m.vu) {
+        m.vu = n; m.coups++;
+        const z = this.caseZone(m.cible);
+        if (k.e === "pousse") k.age = Math.max(0, k.age - 0.06); else if (k.e === "graine") k.germe = Math.max(0, k.germe - 0.3);
+        k.pulse = 0.2; this.jeter(z.x + z.w * 0.5, z.y + z.h * 0.84, "terre", 3, { vx: 1, haut: 0.5 }); this.c.sons.pop(1);
+        if (m.coups === 1) this.dire("Il picore ta plante : chasse-le vite !", 2);
+        if (m.coups >= (this.niveau < 6 ? 4 : 3)) {   // la plante est mangée : on replante, sans reproche
+          this.merleMange++; if (this.lampes[m.cible]) { this.lampes[m.cible]!.eteindre(300); this.lampes[m.cible] = null; }
+          this.c.kw.joue("poussiere", z.x + z.w / 2, z.y + z.h * 0.7, { intensite: 0.4 }); this.c.kw.joue("plumes", m.x, m.y, { intensite: 0.3 });
+          k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.fo = 0; k.reb = 0; k.fert = false; k.pucerons = 0; k.pulse = 0.3; this.hud();
+          this.dire("Le merle a mangé la plante. Ce n'est pas grave : creuse un nouveau trou et replante !", 3.6);
+          this.fuiteMerle(false);
+        }
+      }
+    } else { vers(this.L * 0.7); if (m.t > 4 || m.x < -70 || m.x > this.L + 70 || m.y < -S * 2.2) this.merle = null; }
+  }
+
   prendrePrecieux() {
     if (!this.precieux) return;
     const p = this.precieux; this.precieux = null; this.precieuxPris++; this.score += 150;
@@ -417,12 +541,14 @@ class Potager implements Jeu {
   }
 
   /** Largeur du pinceau : proportionnelle à la case, mais jamais trop fine pour un doigt (surtout sur petit écran en paysage). */
-  rayon(o: IdOutil) { return o === "herbes" ? Math.max(this.champ.s * 0.17, 14) : Math.max(this.champ.s * 0.15, 11); }
+  rayon(o: IdOutil) { return o === "herbes" ? Math.max(this.champ.s * 0.17, 14) : Math.max(this.champ.s * 0.1, 9); }
   consigneOutil() {
     switch (this.outil) {
       case "herbes": return "Glisse le doigt sur les herbes : arrache-les toutes.";
       case "gratter": return "Gratte toute la surface en glissant le doigt.";
-      case "trouer": return "Tapote plusieurs fois pour creuser le trou.";
+      case "trouer": return "Tapote plusieurs fois pour creuser : la terre sortie se met sur le côté du trou.";
+      case "semer": return "Touche un trou pour y déposer la graine choisie.";
+      case "reboucher": return "Glisse le doigt pour pousser la terre du côté dans le trou.";
       case "engrais": return "Touche une graine ou une plante arrosée : elle grandira plus vite.";
       default: return `Outil : ${OUTILS.find((o) => o.id === this.outil)!.court}. Touche ou glisse sur les cases.`;
     }
@@ -514,11 +640,12 @@ class Potager implements Jeu {
       const px = z.x + (((a % GR) + 0.5) / GR) * s, py = z.y + ((Math.floor(a / GR) + 0.5) / GR) * s;
       if (dSeg(px, py, p0.x, p0.y, p1.x, p1.y) > R) continue;
       k.gr[a] = 1; k.grN++; nouveaux++; mx = px; my = py; if (k.t0 < 0) k.t0 = this.t;
-      this.jeter(px, py, "terre", 2, { vx: 0.7, haut: 0.2 });
+      if ((k.grN & 3) === 0) this.jeter(px, py, "terre", 1, { vx: 0.6, haut: 0.15 });
     }
+    if (!k.verN && k.grN > n * 0.45) { k.verN = 1; if (this.rnd() < 0.85) this.versSortir(mx, my); }
     if (nouveaux) {
-      this.score += nouveaux; this.micro(mx, my); k.pulse = Math.max(k.pulse, 0.1);
-      if (this.t - this.sonGratte > 0.07) { this.sonGratte = this.t; this.c.sons.terre(); if (k.grN % 6 < nouveaux) this.c.sons.doux(Math.floor(k.grN / 6)); }
+      this.score += Math.max(1, Math.round(nouveaux / 4)); this.micro(mx, my); k.pulse = Math.max(k.pulse, 0.1);
+      if (this.t - this.sonGratte > 0.07) { this.sonGratte = this.t; this.c.sons.terre(); if (k.grN % 40 < nouveaux) this.c.sons.doux(Math.floor(k.grN / 40) % 8); }
     } else if (tape && k.grN < n) this.dire("Glisse le doigt partout : toute la terre doit être grattée.", 2);
     if (k.grN >= n) {
       const vite = k.t0 >= 0 && this.t - k.t0 < 3.5;
@@ -537,6 +664,7 @@ class Potager implements Jeu {
     k.fo++; k.pulse = 0.18; sn.creuse(k.fo);
     this.jeter(cx, cy, "terre", 6 + k.fo, { vx: 2, haut: 0.9 });
     this.ripples.push({ x: cx, y: cy, t: 0, c: "200,150,90" });
+    if (k.fo === 2 && !k.verN) { k.verN = 1; if (this.rnd() < 0.7) this.versSortir(cx - z.w * 0.22, z.y + z.h * 0.78); }
     if (k.fo >= TAPS_TROU) {
       k.e = "trou"; k.fo = 0; this.score += 5; sn.doux(4);
       this.c.kw.joue("poussiere", cx, cy, { intensite: 0.3 }); this.geste(cx, cy);
@@ -549,6 +677,7 @@ class Potager implements Jeu {
     if (outil === "herbes") { this.assurerTouffes(k, i); const f = k.tf.find((u) => u.hp > 0); if (f) return { x: bal, y: z.y + (f.y - f.h * 0.2) * s + 12, balaye: true }; }
     if (outil === "gratter") { const a = k.gr.findIndex((v) => !v); return { x: bal, y: z.y + (((a >= 0 ? Math.floor(a / GR) : 1) + 0.5) / GR) * s + 12, balaye: true }; }
     if (outil === "trouer") return { x: z.x + z.w * 0.5, y: z.y + z.h * 0.78, balaye: false };
+    if (outil === "reboucher") return { x: z.x + z.w * (0.8 - 0.3 * (0.5 + 0.5 * Math.sin(this.t * 3.2))), y: z.y + z.h * 0.74, balaye: true };
     return { x: z.x + z.w * 0.55, y: z.y + z.h * 0.72, balaye: false };
   }
 
@@ -558,22 +687,20 @@ class Potager implements Jeu {
     if (k.e === "dure") return "gratter";
     if (k.e === "meuble") return "trouer";
     if (k.e === "trou") return "semer";
+    if (k.e === "semee") return "reboucher";
     if ((k.e === "graine" || k.e === "pousse") && k.eau < 0.75) return "arroser";
     if (k.e === "mur") return "recolter";
     return null;
   }
   agir(i: number, tape: boolean, p0?: { x: number; y: number }, p1?: { x: number; y: number }) {
-    if (this.outil !== "pailler" && this.outil !== "engrais") {
-      const besoin = this.outilPour(this.cases[i]), brosse = (v: string | null) => v === "herbes" || v === "gratter";
-      // en touchant : l'outil de la case est choisi ; en glissant : herbes et grattoir se suivent d'une case à l'autre
-      if (besoin && besoin !== this.outil && this.outils.includes(besoin) && (tape || (brosse(besoin) && brosse(this.outil)))) {
-        this.outil = besoin; this.appui = 0.2;
-        if (tape) { this.c.sons.clic(); this.dire(`Outil : ${OUTILS.find((o) => o.id === besoin)!.court} (choisi pour cette case)`, 1.4); }
-      }
-    }
     const k = this.cases[i], z = this.caseZone(i), cx = z.x + z.w / 2, cy = z.y + z.h / 2, o = this.outil;
     const fait = () => { k.pulse = 0.35; this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" }); this.geste(cx, cy); };
-    const refus = (m: string) => { if (tape) { this.dire(m); this.c.sons.mauvais(); } };
+    // l'outil ne change jamais tout seul : si ce n'est pas le bon, on dit sur quel onglet toucher
+    const refus = (m: string) => {
+      if (!tape) return;
+      const b = this.outilPour(k), bn = b && b !== o && this.outils.includes(b) ? OUTILS.find((u) => u.id === b) : null;
+      this.dire(bn ? `Touche l'onglet « ${bn.court} » pour cette case.` : m); this.c.sons.mauvais();
+    };
     const a0 = p0 ?? { x: cx, y: cy }, a1 = p1 ?? a0;
     switch (o) {
       case "herbes": {
@@ -599,10 +726,14 @@ class Potager implements Jeu {
         if (k.e === "herbes" || k.e === "dure" || k.e === "meuble") return refus(MESSAGES[k.e]);
         if (k.herbette > 0 && k.e === "trou") return refus("Des herbes ont repoussé : enlève-les d'abord.");
         if (k.e === "trou") {
-          k.e = "graine"; k.crop = this.graineSel; k.fert = false; k.age = 0; k.germe = 0; k.sec_t = 0; k.envahie = 0; k.sec = 0; this.score += 6;
-          this.c.sons.pop(2); this.c.kw.joue("etoiles", cx, cy, { intensite: 0.15 }); fait(); this.dire("Graine posée : arrose-la.", 2);
-        } else refus(MESSAGES[k.e]);
+          k.e = "semee"; k.reb = 0; k.crop = this.graineSel; k.fert = false; k.age = 0; k.germe = 0; k.sec_t = 0; k.envahie = 0; k.sec = 0; this.score += 6;
+          this.c.sons.pop(2); this.c.kw.joue("etoiles", cx, cy, { intensite: 0.15 }); fait(); this.dire("Graine dans le trou : touche l'onglet « Reboucher », puis glisse la terre dessus.", 3.2);
+        } else refus(k.e === "semee" ? "La graine est déjà dans le trou : rebouche-le." : MESSAGES[k.e]);
         break;
+      }
+      case "reboucher": {
+        if (k.e !== "semee") return refus(k.e === "trou" ? "Mets d'abord une graine dans le trou." : k.e === "meuble" ? "Il faut d'abord creuser un trou." : MESSAGES[k.e]);
+        this.reboucher(i, a0, a1, tape); break;
       }
       case "arroser": {
         if (k.e === "graine" || k.e === "pousse") {
@@ -652,7 +783,7 @@ class Potager implements Jeu {
     if (this.stock.length === 1) this.dire(CULTURES[k.crop].soin ? "Touche le Marché : coupe d'abord les feuilles abîmées." : "Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
     if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
     // la terre reste meuble : on peut refaire un trou
-    k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.herbette = 0; k.pulse = 0.4; k.fo = 0; k.fert = false; this.viderHerbes(k);
+    k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.herbette = 0; k.pulse = 0.4; k.fo = 0; k.reb = 0; k.verN = 0; k.fert = false; this.viderHerbes(k);
     this.hud();
   }
 
@@ -794,6 +925,7 @@ class Potager implements Jeu {
       || choisir((k) => k.e === "dure", "gratter")
       || choisir((k) => k.e === "meuble", "trouer")
       || choisir((k) => k.e === "trou", "semer")
+      || choisir((k) => k.e === "semee", "reboucher")
       || (this.outils.includes("engrais") ? choisir((k) => (k.e === "graine" || k.e === "pousse") && !k.fert && k.eau > 0.3, "engrais") : null)
       || choisir((k) => k.e === "graine" || k.e === "pousse", "arroser", (k) => k.eau);
   }
@@ -891,7 +1023,7 @@ class Potager implements Jeu {
     this.couvert += ((this.pluie > 0 ? 0.7 : 0) - this.couvert) * Math.min(1, dt * 0.6);
     // le soleil avance doucement dans le ciel pendant la partie
     this.soleil = Math.min(0.95, ((this.niveau * 37) % 100) / 100 * 0.45 + (this.duree ? this.t / this.duree * 0.5 : this.t / 420));
-    this.vieInsectes(dt); if (this.arcEnCiel > 0) this.arcEnCiel = Math.max(0, this.arcEnCiel - dt);
+    this.vieInsectes(dt); this.vieBestioles(dt); if (this.arcEnCiel > 0) this.arcEnCiel = Math.max(0, this.arcEnCiel - dt);
     // oiseau paille-en-queue qui traverse le ciel
     this.prochainOiseau -= dt;
     if (!this.oiseau && this.prochainOiseau <= 0) { this.oiseau = { x: -30, y: this.H * (0.1 + this.rnd() * 0.06), t: 0 }; this.prochainOiseau = 22 + this.rnd() * 14; if (this.rnd() < 0.5) { try { this.c.kw.son("oiseau"); } catch { /* jamais bloquant */ } } }
@@ -930,6 +1062,7 @@ class Potager implements Jeu {
     if (n("dure")) return "gratter";
     if (n("meuble")) return "trouer";
     if (n("trou")) return "semer";
+    if (n("semee")) return "reboucher";
     if (this.outils.includes("engrais") && this.cases.some((k) => (k.e === "graine" || k.e === "pousse") && !k.fert && k.eau > 0.3)) return "engrais";
     return null;
   }
@@ -963,7 +1096,7 @@ class Potager implements Jeu {
     const hum = k.e === "graine" || k.e === "pousse" ? 0.25 + k.eau * 0.35 : 0;
     // fond de case
     let c1 = "#6b4a2c";
-    if (k.e === "herbes") c1 = mixHex("#4f7a2e", "#b9915a", k.tfPret && k.tfN ? (1 - k.tf.length / k.tfN) * 0.85 : 0); else if (k.e === "dure") c1 = "#b9915a"; else if (k.e === "meuble" || k.e === "trou") c1 = "#6a4326";
+    if (k.e === "herbes") c1 = mixHex("#4f7a2e", "#b9915a", k.tfPret && k.tfN ? (1 - k.tf.length / k.tfN) * 0.85 : 0); else if (k.e === "dure") c1 = "#b9915a"; else if (k.e === "meuble" || k.e === "trou" || k.e === "semee") c1 = "#6a4326";
     ctx.save(); ctx.translate(cx, cy); const gonfle = 1 + k.pulse * 0.12; ctx.scale(gonfle, gonfle); ctx.translate(-cx, -cy);
     const gr = ctx.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, melange(c1, "#ffffff", 0.14)); gr.addColorStop(1, melange(c1, "#000000", 0.24));
     ctx.fillStyle = gr; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill();
@@ -975,16 +1108,15 @@ class Potager implements Jeu {
     } else if (k.e === "dure") {
       ctx.strokeStyle = "rgba(90,60,30,0.55)"; ctx.lineWidth = 2;
       for (let a = 0; a < 5; a++) { const px = x + r() * s, py = y + r() * s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * s * 0.4, py + (r() - 0.2) * s * 0.3); ctx.lineTo(px + (r() - 0.5) * s * 0.5, py + r() * s * 0.4); ctx.stroke(); }
-      if (k.grN > 0 && k.gr.length) {
+      if (k.grN > 0 && k.gr.length) {   // de tout petits pixels de terre fine, regroupés par teinte pour dessiner vite
         const cs = s / GR, reste = GR * GR - k.grN;
-        for (let a = 0; a < k.gr.length; a++) {
-          const gx = x + (a % GR) * cs, gy = y + Math.floor(a / GR) * cs;
-          if (k.gr[a]) {
-            ctx.fillStyle = "#7a4f2c"; ctx.fillRect(gx - 0.5, gy - 0.5, cs + 1, cs + 1);
-            ctx.fillStyle = "rgba(255,225,175,0.16)"; ctx.fillRect(gx, gy, cs, Math.max(1, cs * 0.12));
-            ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(gx, gy + cs * 0.8, cs, Math.max(1, cs * 0.12));
-          } else if (reste <= 5) { ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.16 * Math.sin(this.t * 8 + a)})`; ctx.fillRect(gx, gy, cs, cs); }   // les derniers carreaux brillent : on voit où finir
+        const teintes = ["#7a4f2c", "#6f4727", "#84582f"];
+        for (let h = 0; h < 3; h++) {
+          ctx.fillStyle = teintes[h]; ctx.beginPath();
+          for (let a = 0; a < k.gr.length; a++) if (k.gr[a] && (a * 7 + Math.floor(a / GR) * 3) % 3 === h) ctx.rect(x + (a % GR) * cs - 0.3, y + Math.floor(a / GR) * cs - 0.3, cs + 0.6, cs + 0.6);
+          ctx.fill();
         }
+        if (reste <= 24) { ctx.fillStyle = `rgba(255,255,255,${0.2 + 0.16 * Math.sin(this.t * 8)})`; ctx.beginPath(); for (let a = 0; a < k.gr.length; a++) if (!k.gr[a]) ctx.rect(x + (a % GR) * cs, y + Math.floor(a / GR) * cs, cs, cs); ctx.fill(); }   // les derniers pixels brillent : on voit où finir
       }
     } else {
       ctx.fillStyle = "rgba(255,230,190,0.12)";
@@ -1006,20 +1138,25 @@ class Potager implements Jeu {
     ctx.restore();
     ctx.strokeStyle = "rgba(0,0,0,0.30)"; ctx.lineWidth = 2; arrondi(ctx, x, y, s, s, s * 0.14); ctx.stroke();
     ctx.strokeStyle = "rgba(255,240,210,0.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + s * 0.16, y + 1.5); ctx.lineTo(x + s * 0.84, y + 1.5); ctx.stroke();
-    // trou, graine, plante
+    // trou, terre mise de côté, graine, plante
     {
-      const prog = k.e === "trou" || k.e === "graine" ? 1 : k.e === "meuble" ? k.fo / TAPS_TROU : 0;
-      if (prog > 0) {
-        const hx = cx, hy = cy + s * 0.12, rx = s * (0.06 + 0.14 * prog), ry = s * (0.03 + 0.06 * prog);
-        ctx.fillStyle = "#8a5e36"; ctx.beginPath(); ctx.ellipse(hx - rx * 0.95, hy + ry * 0.35, rx * 0.5, ry * 0.85, 0.25, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(hx + rx * 0.95, hy + ry * 0.35, rx * 0.5, ry * 0.85, -0.25, 0, 7); ctx.fill();
-        ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.ellipse(hx - rx * 1.0, hy, rx * 0.3, ry * 0.4, 0.25, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(hx + rx * 1.0, hy, rx * 0.3, ry * 0.4, -0.25, 0, 7); ctx.fill();
+      const creux = k.e === "trou" || k.e === "semee" ? 1 : k.e === "meuble" ? k.fo / TAPS_TROU : 0, reb = k.e === "semee" ? k.reb : 0;
+      if (creux > 0) {
+        const hx = cx, hy = cy + s * 0.12, f = 1 - reb * 0.9, rx = s * (0.06 + 0.14 * creux) * f, ry = s * (0.03 + 0.06 * creux) * f;
+        this.dessinPile(ctx, cx + s * 0.3, hy + s * 0.05, s, (k.e === "meuble" ? creux : 1) * (1 - reb), i);   // la terre sortie du trou, posée à côté : elle servira à reboucher
         ctx.fillStyle = "#2e1b0e"; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.stroke();
+        if (k.e === "semee") {
+          ctx.fillStyle = "#e8cf8a"; ctx.beginPath(); ctx.ellipse(hx, hy + ry * 0.1, s * 0.06 * f, s * 0.038 * f, 0.4, 0, 7); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(hx - s * 0.02 * f, hy - ry * 0.15, s * 0.011 * f, 0, 7); ctx.fill();
+          if (reb > 0) { ctx.fillStyle = `rgba(125,83,48,${Math.min(0.95, reb * 1.1)})`; ctx.beginPath(); ctx.ellipse(hx, hy, rx * 0.98, ry * 0.98, 0, 0, 7); ctx.fill(); }
+        }
       }
     }
-    if (k.e === "graine") { ctx.fillStyle = "#e8cf8a"; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.1, s * 0.07, s * 0.045, 0.4, 0, 7); ctx.fill(); }
+    if (k.e === "graine") {   // la graine est recouverte : une petite bosse de terre tassée
+      ctx.fillStyle = "rgba(160,118,72,0.55)"; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.12, s * 0.11, s * 0.04, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.ellipse(cx - s * 0.03, cy + s * 0.105, s * 0.05, s * 0.013, 0, 0, 7); ctx.fill();
+    }
     if (k.e === "graine" && k.germe > 0.6) {
       const g = Math.min(1, (k.germe - 0.6) / 1), hh = s * 0.12 * g; ctx.strokeStyle = "#69c04f"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.1); ctx.lineTo(cx, cy + s * 0.1 - hh); ctx.stroke(); ctx.fillStyle = "#7fd45a";
@@ -1038,6 +1175,18 @@ class Potager implements Jeu {
       ctx.fillStyle = "rgba(0,0,0,0.35)"; arrondi(ctx, bx, by, bw, Math.max(4, s * 0.06), 3); ctx.fill();
       ctx.fillStyle = k.eau < 0.2 ? "#ffb347" : "#58c4ff"; if (k.eau > 0.01) { arrondi(ctx, bx, by, Math.max(4, bw * k.eau), Math.max(4, s * 0.06), 3); ctx.fill(); }
     }
+    ctx.restore();
+  }
+
+  /** Le tas de terre à côté du trou : il grandit quand on creuse, il fond quand on rebouche. */
+  dessinPile(ctx: CanvasRenderingContext2D, px: number, py: number, s: number, q: number, i: number) {
+    if (q < 0.05) return;
+    const r = graine(i * 53 + 9), W = s * 0.16 * (0.35 + 0.65 * q), Hh = s * 0.12 * (0.3 + 0.7 * q);
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.26)"; ctx.beginPath(); ctx.ellipse(px, py + Hh * 0.12, W * 1.12, Hh * 0.34, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#7d5330"; ctx.beginPath(); ctx.moveTo(px - W, py); ctx.quadraticCurveTo(px - W * 0.45, py - Hh * 1.55, px, py - Hh * 1.2); ctx.quadraticCurveTo(px + W * 0.45, py - Hh * 1.55, px + W, py); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#a57a4a"; ctx.beginPath(); ctx.moveTo(px - W * 0.95, py - Hh * 0.05); ctx.quadraticCurveTo(px - W * 0.45, py - Hh * 1.45, px - W * 0.05, py - Hh * 1.15); ctx.quadraticCurveTo(px - W * 0.4, py - Hh * 0.7, px - W * 0.6, py - Hh * 0.05); ctx.closePath(); ctx.fill();
+    for (let a = 0; a < 9; a++) { const ux = (r() - 0.5) * W * 1.6, uy = -r() * Hh * (1 - Math.abs(ux) / (W * 1.05)) * 1.1; ctx.fillStyle = TERRE[Math.floor(r() * TERRE.length)]; ctx.beginPath(); ctx.ellipse(px + ux, py + uy - Hh * 0.08, s * 0.016 * (0.6 + q * 0.5), s * 0.012 * (0.6 + q * 0.5), r() * 3, 0, 7); ctx.fill(); }
     ctx.restore();
   }
 
@@ -1139,6 +1288,21 @@ class Potager implements Jeu {
       for (let i = 0; i < 7; i++) { const u = (t * 1.6 + i * 0.37) % 1, y = this.champ.y + ((i * 0.61) % 1) * this.champ.h, x = -60 + u * (L + 120); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y - 6, x + 70, y); ctx.stroke(); }
       ctx.restore();
     }
+    if (jour) {   // abeilles du jardin et coccinelles qui se promènent sur le cadre
+      for (const b of this.abeillesA) abeille(ctx, b.x, b.y + Math.sin(t * 9 + b.ph) * 1.5, Math.min(14, Math.max(9, this.champ.s * 0.11)), t + b.ph, b.dir, Math.sin(t * 5 + b.ph) * 0.12);
+      const cz = this.champ, W = cz.w + 8, Hh = cz.h + 8, P = 2 * (W + Hh);
+      for (let j = 0; j < 2; j++) {
+        let d = ((t * (9 + j * 3) + j * P * 0.5) % P + P) % P, px: number, py: number, ang: number;
+        if (d < W) { px = cz.x - 4 + d; py = cz.y - 9; ang = Math.PI / 2; } else if ((d -= W) < Hh) { px = cz.x + cz.w + 9; py = cz.y - 4 + d; ang = Math.PI; } else if ((d -= Hh) < W) { px = cz.x + cz.w + 4 - d; py = cz.y + cz.h + 9; ang = -Math.PI / 2; } else { d -= W; px = cz.x - 9; py = cz.y + cz.h + 4 - d; ang = 0; }
+        coccinelle(ctx, px, py, 6.5, t, ang, false);
+      }
+    }
+    const m = this.merle;
+    if (m) {   // le merle de Maurice
+      const S = this.tailleMerle(), bat = m.ph === "vol" || m.ph === "fuite";
+      if (m.ph === "pique" || m.ph === "pose") { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.35 * Math.sin(t * 7)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, S * 0.95, 0, 7); ctx.stroke(); ctx.restore(); }   // un cercle montre où glisser le doigt
+      merleMaurice(ctx, m.x, m.y + (bat ? Math.sin(t * 9) * 3 : 0), S, t, { pose: bat ? "vol" : m.ph === "pique" ? "pique" : "sol", dir: m.dir, p: m.pk, peur: m.ph === "fuite" ? 1 : 0 });
+    }
     const c = this.cocc;
     if (c) {
       if (c.ph === "attend") { const ring = 0.5 + 0.5 * Math.sin(t * 7); ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + ring * 0.5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, 28 + ring * 4, 0, 7); ctx.stroke(); ctx.restore(); }
@@ -1162,6 +1326,7 @@ class Potager implements Jeu {
     ctx.fillStyle = "rgba(255,230,180,0.55)";
     for (const [px, py] of [[cz.x - 5, cz.y - 5], [cz.x + cz.w + 5, cz.y - 5], [cz.x - 5, cz.y + cz.h + 5], [cz.x + cz.w + 5, cz.y + cz.h + 5]]) { ctx.beginPath(); ctx.arc(px, py, 2, 0, 7); ctx.fill(); }
     this.cases.forEach((k, i) => this.dessinCase(ctx, k, this.caseZone(i), i));
+    for (const v of this.vers) verDeTerre(ctx, v.x, v.y, this.champ.s, this.t + v.sens, Math.min(1, v.t / 0.6, (v.vie - v.t) / 0.6), v.sens);
     // la terre, les feuilles et les brins qui tombent vers le bas
     if (!this.tri && !this.emb) { this.dessinMiettes(ctx); this.dessinAir(ctx); }
     // plantes amies : un petit cœur vert entre deux légumes différents voisins
@@ -1183,7 +1348,7 @@ class Potager implements Jeu {
     // abeille
     if (this.abeille) {
       const b = this.abeille; ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 8); ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 24 + Math.sin(t * 5) * 2, 0, 7); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.dir, 1); ctx.rotate(Math.sin(t * 9) * 0.12); ctx.fillStyle = "#fff"; emoji(ctx, "🐝", 0, 0, 34); ctx.restore();
+      abeille(ctx, b.x, b.y, 17, t, b.dir, Math.sin(t * 9) * 0.12);
     }
     // la coupe : un trait de lame doux, puis le légume se tranche en deux, les moitiés retombent un peu et partent au panier
     for (const c of this.coupes) {
@@ -1398,8 +1563,8 @@ const GROUPES = [
 const def: DefJeu = {
   id: "potager-pei",
   titre: "Mon potager péi",
-  accroche: "Désherbe, gratte, troue, sème, arrose et récolte les légumes de La Réunion.",
-  regles: ["Glisse le doigt pour arracher toutes les herbes et gratter toute la terre.", "Tapote pour creuser, sème, arrose. L'engrais fait pousser plus vite.", "Récolte, coupe les feuilles abîmées, puis vends au marché."],
+  accroche: "Désherbe, gratte, troue, sème, rebouche, arrose et récolte les légumes de La Réunion.",
+  regles: ["Glisse le doigt pour arracher toutes les herbes et gratter toute la terre.", "Tapote pour creuser, sème, glisse la terre pour reboucher, arrose. L'engrais fait pousser plus vite.", "Récolte, coupe les feuilles abîmées, puis vends au marché."],
   modes: {
     trankil: ["Choisis un outil, puis glisse ou tapote sur les cases.", "Un outil brille pour t'aider à trouver la suite.", "Pas de temps limité : prends ton temps."],
     probleme: ["Glisse sur toute la case, tapote pour creuser, sème, arrose.", "Le soleil sèche vite la terre et les herbes reviennent.", "Termine la commande avant la fin du temps."],
