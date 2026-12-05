@@ -3,7 +3,8 @@
 // (cycle de gestes, croissance visible, arrosage sans punition, commandes) et des guides de jardinage de La Réunion
 // (désherber sur sol humide, paillage). Aucun achat, aucune plante qui meurt : le manque d'eau ou d'entretien ralentit seulement.
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
-import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, montagnes, MARGE, type Zone } from "../commun/action-pei";
+import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
+import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons } from "../commun/potager-dessins";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Les cultures (durées raccourcies pour jouer ; la fiche du carnet donne le vrai savoir)
@@ -64,6 +65,9 @@ const FAITS = [
   { titre: "Bien préparer avant de vendre", texte: "Avant le marché, on retire les feuilles abîmées ou jaunies des carottes, des choux et des brèdes. Le légume est plus beau, il se garde mieux et il se vend mieux." },
   { titre: "Les plantes amies", texte: "Deux légumes différents côte à côte se protègent et se partagent la terre : on appelle cela le compagnonnage. Un jardin varié pousse souvent mieux qu'un rang de la même plante." },
   { titre: "Les abeilles", texte: "Les abeilles butinent les fleurs et transportent le pollen d'une fleur à l'autre : c'est la pollinisation. Sans elles, beaucoup de légumes donneraient moins de fruits." },
+  { titre: "La coccinelle, amie du jardinier", texte: "La coccinelle mange les pucerons, ces minuscules insectes qui sucent la sève des plantes. Quand elle vient au jardin, on peut protéger ses légumes sans aucun produit." },
+  { titre: "L'alizé", texte: "À La Réunion, l'alizé est un vent régulier qui souffle de l'est. Il rafraîchit le jardin, mais il dessèche aussi la terre : on arrose bien, et on pose du paillage pour garder l'eau." },
+  { titre: "Le tuteur et la treille", texte: "La tomate est attachée à un tuteur pour ne pas tomber sous le poids de ses fruits. Le chouchou grimpe sur une treille : cultiver en hauteur fait gagner de la place et de la lumière." },
   { titre: "Une commande, des légumes variés", texte: "Cultiver plusieurs légumes différents sur un jardin aide à garder une terre en bonne santé. Chaque plante a ses besoins." },
 ];
 const DEFIS = [
@@ -100,9 +104,9 @@ type Etat = "herbes" | "dure" | "meuble" | "trou" | "graine" | "pousse" | "mur";
 type Case = {
   e: Etat; herbe: number; gratte: number; crop: number; age: number; eau: number; germe: number;
   herbette: number; paille: boolean; sec: number; envahie: number; pulse: number; sec_t: number; arro: number;
-  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean;
+  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean; pucerons: number;
 };
-const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false });
+const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false, pucerons: 0 });
 
 const MESSAGES: Record<Etat, string> = {
   herbes: "Il faut d'abord enlever les mauvaises herbes.",
@@ -190,6 +194,12 @@ class Potager implements Jeu {
   inactif = 0; ticketBox: Zone = { x: 0, y: 0, w: 0, h: 0 };
   coupes: { x: number; y: number; t: number; ang: number; col: string; q: number; crop: number }[] = [];
   ventT = 4; oiseau: { x: number; y: number; t: number } | null = null; prochainOiseau = 12;
+  // KwFX : vent, soleil du jour, papillons ; iakwfx : arrosoir large gagné au rythme, coccinelle contre les pucerons
+  vent = 0.2; ventCible = 0.2; rafaleT = 12; rafale = 0; couvert = 0; soleil = 0; alizeDit = false;
+  large = 0; largeDit = false; arcEnCiel = 0;
+  cocc: { x: number; y: number; tx: number; ty: number; ph: "arrive" | "attend" | "mange" | "part"; t: number; cible: number; ang: number } | null = null; proPuceron = 34; coccPris = 0; coccDans = 0; puceronDit = false;
+  papillons = Array.from({ length: 4 }, (_, i) => ({ ph: i * 1.7 + 0.4, vx: 0.05 + i * 0.013, ox: 0.2 + i * 0.2, oy: 0.2 + (i % 2) * 0.12, c1: ["#ff9a3c", "#ffd23f", "#6ab8ff", "#ff6aa8"][i], c2: ["#e8452e", "#f0a82a", "#3a6ad8", "#c8408a"][i] }));
+  motes = Array.from({ length: 22 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.3819660 + 0.1) % 1, v: 0.012 + (i % 5) * 0.006, r: 1.2 + (i % 3) * 0.9, ph: i * 1.3 }));
   miettes: Miette[] = []; engraisDit = false; tri: Tri | null = null; emb: Emb | null = null; sonGratte = 0; racineDit = false; survol = -1; survolT = 0;
 
   constructor(private c: Contexte, niveau: number) {
@@ -203,6 +213,9 @@ class Potager implements Jeu {
     this.dire(niveau <= 2 ? "Choisis un outil, puis touche ou glisse sur les cases." : "Prépare tes parcelles et sers la commande du marché.", 6);
     this.hud();
     this.meteo(null);
+    this.soleil = ((niveau * 37) % 100) / 100 * 0.45;   // chaque niveau commence à une autre heure du jour
+    const chap = GROUPES.find((g) => g.debut === niveau);
+    if (chap) setTimeout(() => { try { this.c.kw.banniere(`${chap.emoji} ${chap.nom}`, 0.6); } catch { /* jamais bloquant */ } }, 1100);
     this.nuitCible = !this.pb && niveau % 10 === 0 ? 0.35 : 0;
     if (this.nuitCible > 0) { this.nuit = this.nuitCible; this.nuitEnvoyee = this.nuitCible; try { this.c.kw.lucioles(5); } catch { /* jamais bloquant */ } }
   }
@@ -310,6 +323,7 @@ class Potager implements Jeu {
       this.dire(`Graine choisie : ${CULTURES[p.i].nom}`, 1.8); this.hud(); return;
     }
     if (this.abeille && Math.hypot(this.abeille.x - x, this.abeille.y - y) < 38) { this.prendreAbeille(); return; }
+    if (this.cocc && this.cocc.ph === "attend" && Math.hypot(this.cocc.x - x, this.cocc.y - y) < 40) { this.guiderCocc(); return; }
     if (this.precieux && Math.hypot(this.precieux.x - x, this.precieux.y - y) < 40) { this.prendrePrecieux(); return; }
     const i = this.caseSous(x, y);
     this.glisse = true; this.derniere = -1; this.doigt = { x, y };
@@ -334,9 +348,19 @@ class Potager implements Jeu {
   up() { if (this.emb) { this.embUp(); this.doigt = null; return; } this.glisse = false; this.derniere = -1; this.doigt = null; this.survolT = Math.min(this.survolT, 0.5); }
 
   /** iakwfx : le rythme des gestes. Aucune punition quand la chaîne se rompt, elle repart simplement. */
+  /** iakwfx : au bout de 12 gestes de suite, l'arrosoir devient large (il mouille aussi les cases voisines). Jamais de perte si on s'arrête. */
+  rythmeFort(cx: number, cy: number) {
+    if (this.chaine > 0 && this.chaine % 12 === 0 && this.large === 0 && this.outils.includes("arroser")) {
+      this.large = 1; this.c.sons.doux(6); this.c.kw.joue("anneau", cx, cy, { intensite: 0.5 });
+      this.dire("Bravo, quel rythme ! Ton arrosoir est large : le prochain arrosage mouille aussi les cases voisines.", 3.6);
+      this.largeDit = true;
+    }
+    if (this.chaine === 15) this.c.kw.comboMax(this.L / 2, this.H * 0.3, "OTÉ !");
+  }
   geste(cx: number, cy: number) {
     this.chaine = this.chaineT > 0 ? this.chaine + 1 : 1; this.chaineT = 2.4;
     if (this.chaine > this.chaineMax) this.chaineMax = this.chaine;
+    this.rythmeFort(cx, cy);
     if (this.chaine % 5 === 0) {
       this.score += Math.min(30, 10 * (this.chaine / 5));
       this.c.kw.joue("etoiles", cx, cy, { intensite: 0.25 }); this.c.sons.doux(Math.min(this.chaine / 5, 6));
@@ -348,6 +372,41 @@ class Potager implements Jeu {
     this.c.sons.doux(3); this.c.kw.joue("poussiereOr", b.x, b.y, { intensite: 0.4 });
     this.dire(aide ? "L'abeille a butiné : tes plantes poussent plus vite." : "L'abeille te dit merci.", 2.6);
     if (this.abeillePrise === 1) this.hud();
+  }
+
+  /** La coccinelle attend qu'on la guide : elle mange les pucerons (lutte naturelle, sans produit). */
+  guiderCocc() {
+    const c = this.cocc; if (!c || c.ph !== "attend") return;
+    const z = this.caseZone(c.cible); c.ph = "mange"; c.t = 0; c.tx = z.x + z.w * 0.5; c.ty = z.y + z.h * 0.45;
+    this.c.sons.doux(2); this.c.kw.joue("etoiles", c.x, c.y, { intensite: 0.3 });
+  }
+  /** Pucerons et coccinelle : un petit événement sans pression. Les pucerons ralentissent une plante, puis s'en vont d'eux-mêmes. */
+  vieInsectes(dt: number) {
+    this.proPuceron -= dt;
+    if (this.proPuceron <= 0 && !this.cocc && this.niveau >= 4 && !this.cases.some((k) => k.pucerons > 0)) {
+      const cand = this.cases.map((k, i) => (k.e === "pousse" && k.age > 0.12 && k.age < 0.85 ? i : -1)).filter((i) => i >= 0);
+      if (cand.length) {
+        const i = cand[Math.floor(this.rnd() * cand.length)], z = this.caseZone(i);
+        this.cases[i].pucerons = 30; this.proPuceron = 50 + this.rnd() * 25;
+        const dir = this.rnd() < 0.5 ? 1 : -1;
+        this.cocc = { x: dir > 0 ? -20 : this.L + 20, y: z.y - 10, tx: z.x + z.w * 0.5, ty: z.y + z.h * 0.12, ph: "arrive", t: 0, cible: i, ang: 0 };
+        if (!this.puceronDit) { this.puceronDit = true; this.dire("Des pucerons sur une plante ! Une coccinelle arrive : touche-la pour qu'elle les mange.", 4.2); }
+      } else this.proPuceron = 8;
+    }
+    for (const k of this.cases) if (k.pucerons > 0) { k.pucerons -= dt; if (k.e !== "pousse") k.pucerons = 0; }
+    const c = this.cocc; if (!c) return;
+    c.t += dt;
+    const vers = (vit: number) => { const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy) || 1; c.x += (dx / d) * Math.min(d, vit * dt); c.y += (dy / d) * Math.min(d, vit * dt); c.ang = Math.atan2(dy, dx) + Math.PI / 2; return d; };
+    if (c.ph === "arrive") { if (vers(this.L * 0.3) < 4) { c.ph = "attend"; c.t = 0; } }
+    else if (c.ph === "attend") { c.x = c.tx + Math.sin(c.t * 2) * 6; c.y = c.ty + Math.cos(c.t * 3) * 4; c.ang = Math.sin(c.t * 2) * 0.5; if (c.t > 10) { c.ph = "part"; c.t = 0; c.tx = c.x > this.L / 2 ? this.L + 40 : -40; c.ty = c.y - 40; } }
+    else if (c.ph === "mange") {
+      const d = vers(this.L * 0.35);
+      if (d < 4 && c.t > 0.4) {
+        const k = this.cases[c.cible];
+        if (k.pucerons > 0) { k.pucerons = 0; const z = this.caseZone(c.cible); this.score += 25; this.coccPris++; this.c.kw.joue("etoiles", z.x + z.w / 2, z.y + z.h * 0.4, { intensite: 0.4 }); this.c.sons.doux(4); this.c.kw.joue("poussiereOr", z.x + z.w / 2, z.y + z.h * 0.4, { intensite: 0.3 }); this.dire("La coccinelle mange les pucerons : une aide naturelle du jardin, sans produit !", 3.2); }
+        c.ph = "part"; c.t = 0; c.tx = c.x > this.L / 2 ? this.L + 40 : -40; c.ty = c.y - 60;
+      }
+    } else { vers(this.L * 0.3); if (c.t > 4 || c.x < -30 || c.x > this.L + 30) this.cocc = null; }
   }
 
   prendrePrecieux() {
@@ -386,6 +445,7 @@ class Potager implements Jeu {
   micro(x: number, y: number) {
     this.chaine = this.chaineT > 0 ? this.chaine + 1 : 1; this.chaineT = 2.4;
     if (this.chaine > this.chaineMax) this.chaineMax = this.chaine;
+    this.rythmeFort(x, y);
     if (this.chaine % 8 === 0) { this.score += 5; this.c.kw.joue("etoiles", x, y, { intensite: 0.2 }); this.c.sons.doux(Math.min(9, this.chaine / 4)); }
   }
   voisins(i: number) {
@@ -547,6 +607,13 @@ class Potager implements Jeu {
       case "arroser": {
         if (k.e === "graine" || k.e === "pousse") {
           k.eau = Math.min(1, k.eau + 0.75); k.arro = 0.7; this.arrosages++; this.c.sons.eau(0.45); this.c.fx.gerbe(cx, cy - z.h * 0.2, "#7ad0ff", 5, 110, 2, 450); fait();
+          this.c.kw.joue("goutte", cx, cy - z.h * 0.2, { intensite: 0.2 });
+          if (this.large > 0) {   // arrosoir large : toutes les cases voisines reçoivent de l'eau
+            this.large = 0; let n = 0;
+            for (const v of this.voisins(i)) { const w = this.cases[v]; if (w.e === "graine" || w.e === "pousse") { w.eau = Math.min(1, w.eau + 0.75); w.arro = 0.7; n++; const zz = this.caseZone(v); this.c.fx.gerbe(zz.x + zz.w / 2, zz.y + zz.h * 0.3, "#7ad0ff", 4, 100, 2, 420); } }
+            this.c.sons.eau(0.8); this.c.kw.joue("etoiles", cx, cy, { intensite: 0.25 });
+            if (n) this.dire("Arrosoir large : les voisines sont arrosées aussi !", 2.4);
+          }
         } else if (k.e === "mur") { /* rien à faire */ } else refus("Rien à arroser ici pour l'instant.");
         break;
       }
@@ -581,7 +648,7 @@ class Potager implements Jeu {
     const mult = 1 + Math.min(3, Math.floor(this.chaine / 5)) * 0.25, pts = Math.round(q * 40 * mult); this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
     this.stock.push({ crop: k.crop, t: this.t, f: CULTURES[k.crop].soin ? 4 - q : 0 }); this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 });
     this.trancher(cx, cy, k.crop, q);
-    if (q === 3) this.c.kw.joue("etoiles", cx, cy, { intensite: 0.3 });
+    if (q === 3) { this.c.kw.joue("etoiles", cx, cy, { intensite: 0.3 }); if (this.superbes % 2 === 1) this.c.kw.onoma("SUPERBE !", cx, cy - this.champ.s * 0.4, 0.55); }
     if (this.stock.length === 1) this.dire(CULTURES[k.crop].soin ? "Touche le Marché : coupe d'abord les feuilles abîmées." : "Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
     if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
     // la terre reste meuble : on peut refaire un trou
@@ -749,9 +816,9 @@ class Potager implements Jeu {
     if (this.pluie > 0) {
       this.pluie -= dt; this.humide = 12;
       for (const k of this.cases) if (k.e === "graine" || k.e === "pousse") k.eau = Math.min(1, k.eau + dt * 0.16);
-      if (this.pluie <= 0) { this.meteo(null); this.prochainePluie = (this.pb ? 30 : 26) + this.rnd() * 14; }
+      if (this.pluie <= 0) { this.meteo(null); this.prochainePluie = (this.pb ? 30 : 26) + this.rnd() * 14; if (this.nuit < 0.2) { this.arcEnCiel = 10; this.dire("Le soleil revient après la pluie : un arc-en-ciel !", 2.8); } }
     }
-    const evap = this.pb ? 0.075 : 0.05, apparition = this.pb ? 0.025 : 0.008;
+    const evap = (this.pb ? 0.075 : 0.05) * (1 + 0.35 * Math.max(0, this.vent - 0.3)), apparition = this.pb ? 0.025 : 0.008;
     this.calculerAmis();
     for (let ci = 0; ci < this.cases.length; ci++) {
       const k = this.cases[ci];
@@ -766,6 +833,7 @@ class Potager implements Jeu {
         else {
           let v = k.eau > 0.02 ? 1 + 0.3 * k.eau : 0;   // une plante bien arrosée pousse plus vite
           if (k.herbette > 0) v *= 0.45;
+          if (k.pucerons > 0) v *= 0.6;   // les pucerons ralentissent la plante, jamais ne la tuent
           k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1) * (k.fert ? BOOST_ENGRAIS : 1) * (1 + 0.12 * (this.amis[ci] || 0));
           if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; { const zz = this.caseZone(this.cases.indexOf(k)); this.c.sons.doux(2); } this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
         }
@@ -810,9 +878,23 @@ class Potager implements Jeu {
       const b = this.abeille; b.t += dt; b.x += b.dir * this.L * 0.13 * dt; b.y = b.y0 + Math.sin(b.t * 2.6) * 22;
       if (b.t > 9 || b.x < -40 || b.x > this.L + 40) this.abeille = null;
     }
+    // vent de KwFX : brise douce, rafales d'alizé de temps en temps, plus fort sous la pluie
+    this.rafaleT -= dt;
+    if (this.rafale > 0) { this.rafale -= dt; if (this.rafale <= 0) this.ventCible = 0.2; }
+    else if (this.rafaleT <= 0 && this.pluie <= 0) {
+      this.rafale = 4 + this.rnd() * 3; this.rafaleT = 22 + this.rnd() * 16; this.ventCible = 0.95;
+      this.c.kw.joue("alizePei", this.champ.x - 8, this.champ.y + this.champ.h * (0.2 + this.rnd() * 0.6), { intensite: 0.5 }); try { this.c.kw.son("vent"); } catch { /* jamais bloquant */ }
+      if (!this.alizeDit) { this.alizeDit = true; this.dire("L'alizé souffle : regarde les feuilles danser.", 2.8); }
+    }
+    if (this.pluie > 0) this.ventCible = Math.max(this.ventCible, 0.5);
+    this.vent += (this.ventCible - this.vent) * Math.min(1, dt * 1.3);
+    this.couvert += ((this.pluie > 0 ? 0.7 : 0) - this.couvert) * Math.min(1, dt * 0.6);
+    // le soleil avance doucement dans le ciel pendant la partie
+    this.soleil = Math.min(0.95, ((this.niveau * 37) % 100) / 100 * 0.45 + (this.duree ? this.t / this.duree * 0.5 : this.t / 420));
+    this.vieInsectes(dt); if (this.arcEnCiel > 0) this.arcEnCiel = Math.max(0, this.arcEnCiel - dt);
     // oiseau paille-en-queue qui traverse le ciel
     this.prochainOiseau -= dt;
-    if (!this.oiseau && this.prochainOiseau <= 0) { this.oiseau = { x: -30, y: this.H * (0.1 + this.rnd() * 0.06), t: 0 }; this.prochainOiseau = 22 + this.rnd() * 14; }
+    if (!this.oiseau && this.prochainOiseau <= 0) { this.oiseau = { x: -30, y: this.H * (0.1 + this.rnd() * 0.06), t: 0 }; this.prochainOiseau = 22 + this.rnd() * 14; if (this.rnd() < 0.5) { try { this.c.kw.son("oiseau"); } catch { /* jamais bloquant */ } } }
     if (this.oiseau) { this.oiseau.t += dt; this.oiseau.x += this.L * 0.09 * dt; if (this.oiseau.x > this.L + 40) this.oiseau = null; }
     // petit vent : quelques feuilles
     this.ventT -= dt;
@@ -991,43 +1073,28 @@ class Potager implements Jeu {
     }
   }
 
-  /** La plante reste toujours dans sa case : base à 84 % de la hauteur, sommet jamais au-dessus de 34 %. */
+  /** La plante reste toujours dans sa case : base à 84 % de la hauteur, sommet jamais au-dessus de 34 %.
+   *  Chaque culture a sa vraie silhouette (potager-dessins.ts) ; le vent de KwFX la fait danser ; une étoile marque le soin parfait. */
   dessinPlante(ctx: CanvasRenderingContext2D, k: Case, cx: number, bas: number, s: number) {
-    const cu = CULTURES[k.crop], a = k.age, t = this.t, y0 = bas - s;
-    const pied = y0 + s * 0.84, hMax = s * 0.5, h = hMax * (0.2 + 0.8 * a), top = pied - h;
-    const sway = Math.sin(t * 2 + cx * 0.05) * s * 0.015 * (k.e === "mur" ? 1.5 : 1), penche = k.eau < 0.02 ? s * 0.05 : 0, sec = k.eau < 0.02;
+    const cu = CULTURES[k.crop], a = k.e === "mur" ? 1 : Math.min(0.995, k.age), t = this.t, pied = bas - s + s * 0.84, sec = k.eau < 0.02;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.24)"; ctx.beginPath(); ctx.ellipse(cx, pied + s * 0.02, s * (0.1 + 0.1 * a), s * 0.04, 0, 0, 7); ctx.fill();
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#2f6f2e"; ctx.lineWidth = Math.max(2.5, s * 0.05);
-    ctx.beginPath(); ctx.moveTo(cx, pied); ctx.quadraticCurveTo(cx + sway + penche * 0.5, pied - h * 0.5, cx + sway + penche, top); ctx.stroke();
-    ctx.strokeStyle = "#6ccf5c"; ctx.lineWidth = Math.max(1, s * 0.016);
-    ctx.beginPath(); ctx.moveTo(cx - s * 0.008, pied); ctx.quadraticCurveTo(cx + sway + penche * 0.5 - s * 0.008, pied - h * 0.5, cx + sway + penche - s * 0.008, top); ctx.stroke();
-    const nb = a < 0.3 ? 2 : a < 0.65 ? 4 : 6;
-    for (let i = 0; i < nb; i++) {
-      const lvl = i / Math.max(1, nb - 1), px = cx + (sway + penche) * lvl, py = pied - h * (0.2 + 0.75 * lvl), dir = i % 2 ? 1 : -1, L = s * (0.08 + 0.04 * a);
-      const vent = Math.sin(t * 2.4 + i + cx * 0.03) * 0.12, rot = dir * -0.5 + (penche ? dir * 0.3 : 0) + vent;
-      ctx.fillStyle = sec ? "#7d9a48" : "#3e9a38"; ctx.beginPath(); ctx.ellipse(px + dir * L * 0.8, py, L, L * 0.45, rot, 0, 7); ctx.fill();
-      ctx.fillStyle = sec ? "rgba(255,255,200,0.14)" : "rgba(190,255,150,0.30)"; ctx.beginPath(); ctx.ellipse(px + dir * L * 0.8, py - L * 0.1, L * 0.78, L * 0.26, rot, 0, 7); ctx.fill();
+    if (k.e === "mur") {   // le fruit mûr : un halo doré qui respire, plus fort le soir
+      const r = s * 0.42, g = ctx.createRadialGradient(cx, pied - s * 0.2, 0, cx, pied - s * 0.2, r);
+      const p = 0.5 + 0.5 * Math.sin(t * 3 + cx * 0.1);
+      g.addColorStop(0, `rgba(255,236,140,${0.26 + 0.14 * p})`); g.addColorStop(1, "rgba(255,236,140,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, pied - s * 0.2, r, 0, 7); ctx.fill();
     }
-    // la fleur avant le fruit : on voit que la plante avance
-    if (k.e === "pousse" && a > 0.38 && a < 0.62) {
-      const fx = cx + sway + penche, fy = top - s * 0.02, pr = s * 0.032, gonfle = 0.7 + 0.3 * Math.sin(t * 3 + cx);
-      const col = cu.id === "tomate" || cu.id === "ananas" ? "#ffe14a" : cu.id === "patate" || cu.id === "songe" ? "#e0a8ff" : "#ffffff";
-      ctx.fillStyle = col; for (let p = 0; p < 5; p++) { const an = (p / 5) * 6.283 + t * 0.4; ctx.beginPath(); ctx.arc(fx + Math.cos(an) * pr * gonfle, fy + Math.sin(an) * pr * gonfle, pr * 0.7, 0, 7); ctx.fill(); }
-      ctx.fillStyle = "#f2a31b"; ctx.beginPath(); ctx.arc(fx, fy, pr * 0.55, 0, 7); ctx.fill();
-    }
+    dessinCulture(ctx, cu.id, cx, pied, s, a, t, { sec, vent: this.vent, fleur: a > 0.38 && a < 0.62 });
     if (k.e === "mur") {
-      const rebond = Math.sin(t * 5 + cx) * s * 0.015, r = s * 0.3;
-      ctx.shadowColor = "rgba(255,230,100,0.9)"; ctx.shadowBlur = s * 0.18;
-      dessinLegume(ctx, cu, cx + sway, top + rebond, s * 0.5, Math.sin(t * 3 + cx) * 0.08);
-      ctx.shadowBlur = 0;
       ctx.fillStyle = "#fff6b0";
-      for (let j = 0; j < 3; j++) { const an = t * 1.6 + j * 2.094, sz = s * 0.045 * (0.7 + 0.3 * Math.sin(t * 6 + j * 2)); etincelle(ctx, cx + sway + Math.cos(an) * r, top + Math.sin(an) * r * 0.8, sz); }
-    } else if (a > 0.55) {
-      const g = (a - 0.55) / 0.45; ctx.globalAlpha = 0.85 + g * 0.15;
-      dessinLegume(ctx, cu, cx + sway + penche, top, s * (0.16 + 0.16 * g));
+      for (let j = 0; j < 3; j++) { const an = t * 1.6 + j * 2.094, sz = s * 0.045 * (0.7 + 0.3 * Math.sin(t * 6 + j * 2)); etincelle(ctx, cx + Math.cos(an) * s * 0.3, pied - s * 0.24 + Math.sin(an) * s * 0.24, sz); }
+      if (k.sec <= 2.5 && k.envahie <= 3.5) {   // soin parfait : une petite étoile dorée annonce un légume superbe
+        const bob = Math.sin(t * 4 + cx) * s * 0.012;
+        ctx.save(); ctx.shadowColor = "rgba(255,200,40,0.95)"; ctx.shadowBlur = s * 0.14; ctx.fillStyle = "#ffd23f"; etoile5(ctx, cx + s * 0.27, pied - s * 0.48 + bob, s * 0.065, Math.sin(t * 2) * 0.2); ctx.restore();
+      }
     }
+    if (k.pucerons > 0) pucerons(ctx, cx, pied - s * 0.2, s, t, 8);
     if (k.fert && k.e !== "mur") {   // l'engrais travaille : de petites étincelles vertes montent doucement
       ctx.fillStyle = "#c9ff9a";
       for (let j = 0; j < 3; j++) { const u = (t * 0.45 + j / 3) % 1; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.8; etincelle(ctx, cx + Math.sin(t + j * 2.1) * s * 0.18, pied - u * s * 0.5, s * 0.03); }
@@ -1035,37 +1102,56 @@ class Potager implements Jeu {
     ctx.restore();
   }
 
+  /** Le ciel vivant : le paille-en-queue qui plane (derrière le potager). */
+  dessinVivant(ctx: CanvasRenderingContext2D) {
+    if (this.arcEnCiel > 0) {   // l'arc-en-ciel d'après la pluie : sept bandes douces qui apparaissent puis s'effacent
+      const a = Math.min(1, this.arcEnCiel / 2, (10 - this.arcEnCiel) / 1.5) * 0.45, cx = this.L * 0.3, cy = this.H * 0.36, R = Math.min(this.L * 0.5, this.H * 0.4);
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.lineWidth = Math.max(3, R * 0.03);
+      ["#ff5a5a", "#ff9a3c", "#ffe14a", "#6ccf5c", "#4ab0ff", "#5a6ae0", "#a05ae0"].forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx, cy, R - i * R * 0.034, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); });
+      ctx.restore();
+    }
+    if (!this.oiseau) return;
+    const { L, H } = this, o = this.oiseau, ay = o.y + Math.sin(o.t * 1.4) * 8, ail = Math.sin(o.t * 9) * 7, u = Math.min(L, H) * 0.012;
+    ctx.save(); ctx.translate(o.x, ay); ctx.strokeStyle = "#e8452e"; ctx.lineWidth = Math.max(1.5, u * 0.22); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-u * 2, 0); ctx.lineTo(-u * 8, u * 1.4); ctx.moveTo(-u * 2, u * 0.3); ctx.lineTo(-u * 7.5, u * 2.4); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, u * 2.4, u * 0.9, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, u * 0.5); ctx.beginPath(); ctx.moveTo(-u * 0.4, 0); ctx.quadraticCurveTo(-u, -u * 2 - ail, -u * 2.6, -u * 2.6 - ail); ctx.moveTo(u * 0.2, 0); ctx.quadraticCurveTo(u * 0.8, -u * 2 - ail, u * 0.2, -u * 3 - ail); ctx.stroke();
+    ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(u * 1.7, -u * 0.2, u * 0.22, 0, 7); ctx.fill(); ctx.restore();
+  }
+
+  /** Devant le potager : poussières de lumière, papillons, rafales d'alizé, coccinelle. Tout reste décoratif ou facultatif. */
+  dessinAir(ctx: CanvasRenderingContext2D) {
+    const { L, H } = this, t = this.t, jour = this.nuit < 0.2 && this.pluie <= 0;
+    // poussières de lumière qui montent doucement (pollen), portées par le vent
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (const m of this.motes) {
+      const x = (((m.x + t * m.v * (0.4 + this.vent * 2.5) * 0.6) % 1) + 1) % 1 * L, y = (((m.y - t * m.v) % 1) + 1) % 1 * H;
+      const a = (0.25 + 0.2 * Math.sin(t * 1.7 + m.ph)) * (this.nuit > 0.2 ? 0.5 : 1);
+      ctx.fillStyle = this.nuit > 0.2 ? `rgba(216,255,106,${a})` : `rgba(255,240,170,${a})`; ctx.beginPath(); ctx.arc(x, y, m.r, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    if (jour) for (const b of this.papillons) {
+      const ph = b.ph + t * b.vx * 6, x = L * (((b.ox + Math.sin(ph) * 0.3 + t * 0.01) % 1 + 1) % 1), y = H * (b.oy + 0.05 * Math.sin(ph * 2.3) + 0.12 * Math.sin(ph * 0.7 + 1));
+      papillon(ctx, x, y, Math.min(L, H) * 0.017, t + b.ph, b.c1, b.c2, Math.sin(ph) * 0.3);
+    }
+    if (this.rafale > 0) {   // l'alizé : quelques traits clairs qui traversent
+      ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.28 * Math.min(1, this.rafale)})`; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 7; i++) { const u = (t * 1.6 + i * 0.37) % 1, y = this.champ.y + ((i * 0.61) % 1) * this.champ.h, x = -60 + u * (L + 120); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y - 6, x + 70, y); ctx.stroke(); }
+      ctx.restore();
+    }
+    const c = this.cocc;
+    if (c) {
+      if (c.ph === "attend") { const ring = 0.5 + 0.5 * Math.sin(t * 7); ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + ring * 0.5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, 28 + ring * 4, 0, 7); ctx.stroke(); ctx.restore(); }
+      coccinelle(ctx, c.x, c.y, Math.min(24, Math.max(14, this.champ.s * 0.2)), t, c.ang, c.ph === "arrive" || c.ph === "part");
+    }
+  }
+
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H } = this;
-    // ciel, montagnes, colline
-    const nt = this.nuit / 0.4, t = this.t;
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, melange("#bfe6ff", "#6a5aa8", nt)); bg.addColorStop(0.35, melange("#eaf6d0", "#f6b47a", nt)); bg.addColorStop(1, melange("#6fb458", "#3d7a42", nt));
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, L, H);
-    // soleil : il descend doucement le soir
-    {
-      const sx = L * 0.84, sy = H * 0.1 + nt * H * 0.2, sr = Math.min(L, H) * 0.045, col = melange("#fff2a8", "#ff9a55", nt);
-      const halo = ctx.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 3.2); halo.addColorStop(0, "rgba(255,240,170,0.55)"); halo.addColorStop(1, "rgba(255,240,170,0)");
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sx, sy, sr * 3.2, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(255,244,180,0.45)"; ctx.lineWidth = Math.max(2, sr * 0.18); ctx.lineCap = "round";
-      for (let r = 0; r < 12; r++) { const an = r * 0.5236 + t * 0.15, a1 = sr * 1.35, a2 = sr * (1.75 + 0.25 * Math.sin(t * 2 + r)); ctx.beginPath(); ctx.moveTo(sx + Math.cos(an) * a1, sy + Math.sin(an) * a1); ctx.lineTo(sx + Math.cos(an) * a2, sy + Math.sin(an) * a2); ctx.stroke(); }
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
-    }
-    // nuages qui passent
-    for (let c = 0; c < 3; c++) {
-      const cxn = ((t * (7 + c * 3) + c * L * 0.42) % (L + 220)) - 110, cyn = 26 + c * 20, r = 11 + c * 2;
-      ctx.fillStyle = `rgba(255,255,255,${0.78 - nt * 0.35})`;
-      for (const [dx, dy, k] of [[-1.5, 0.3, 0.9], [0, 0, 1.25], [1.6, 0.25, 1], [0.4, 0.5, 1.4]]) { ctx.beginPath(); ctx.arc(cxn + dx * r, cyn + dy * r, r * k, 0, 7); ctx.fill(); }
-    }
-    // un paille-en-queue traverse le ciel
-    if (this.oiseau) {
-      const o = this.oiseau, ay = o.y + Math.sin(o.t * 1.4) * 8, ail = Math.sin(o.t * 9) * 7, u = Math.min(L, H) * 0.012;
-      ctx.save(); ctx.translate(o.x, ay); ctx.strokeStyle = "#e8452e"; ctx.lineWidth = Math.max(1.5, u * 0.22); ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-u * 2, 0); ctx.lineTo(-u * 8, u * 1.4); ctx.moveTo(-u * 2, u * 0.3); ctx.lineTo(-u * 7.5, u * 2.4); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, u * 2.4, u * 0.9, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, u * 0.5); ctx.beginPath(); ctx.moveTo(-u * 0.4, 0); ctx.quadraticCurveTo(-u, -u * 2 - ail, -u * 2.6, -u * 2.6 - ail); ctx.moveTo(u * 0.2, 0); ctx.quadraticCurveTo(u * 0.8, -u * 2 - ail, u * 0.2, -u * 3 - ail); ctx.stroke();
-      ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(u * 1.7, -u * 0.2, u * 0.22, 0, 7); ctx.fill(); ctx.restore();
-    }
-    montagnes(ctx, L, H * 0.3, H * 0.07, "rgba(110,150,140,0.6)", 2, 0, 5); montagnes(ctx, L, H * 0.34, H * 0.05, "rgba(70,130,90,0.7)", 5, 40, 7);
+    // décor vivant : ciel du jour qui avance, rayons, kaz, flamboyant, cocotiers, champs (potager-dessins.ts)
+    const t = this.t;
+    dessinDecor(ctx, { L, H, t, nuit: this.nuit, vent: this.vent, couvert: this.pluie > 0 ? 0.75 : this.couvert, soleil: this.soleil });
+    this.dessinVivant(ctx);
     // cadre du potager
     const cz = this.champ;
     ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, cz.x - 7, cz.y - 5, cz.w + 20, cz.h + 20, 16); ctx.fill();
@@ -1077,7 +1163,7 @@ class Potager implements Jeu {
     for (const [px, py] of [[cz.x - 5, cz.y - 5], [cz.x + cz.w + 5, cz.y - 5], [cz.x - 5, cz.y + cz.h + 5], [cz.x + cz.w + 5, cz.y + cz.h + 5]]) { ctx.beginPath(); ctx.arc(px, py, 2, 0, 7); ctx.fill(); }
     this.cases.forEach((k, i) => this.dessinCase(ctx, k, this.caseZone(i), i));
     // la terre, les feuilles et les brins qui tombent vers le bas
-    if (!this.tri && !this.emb) this.dessinMiettes(ctx);
+    if (!this.tri && !this.emb) { this.dessinMiettes(ctx); this.dessinAir(ctx); }
     // plantes amies : un petit cœur vert entre deux légumes différents voisins
     {
       const vivant = (k: Case | undefined) => !!k && (k.e === "graine" || k.e === "pousse" || k.e === "mur");
@@ -1165,7 +1251,9 @@ class Potager implements Jeu {
       const z = this.boutons[k], sel = id === this.outil, pulse = sug === id && !sel ? 0.5 + 0.5 * Math.sin(this.t * 6) : 0;
       if (sel) { ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 12; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       if (pulse) { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + pulse * 0.5})`; ctx.lineWidth = 3; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
-      bouton(ctx, z, OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
+      const large = id === "arroser" && this.large > 0;
+      if (large) { ctx.save(); const p = 0.5 + 0.5 * Math.sin(this.t * 7); ctx.strokeStyle = `rgba(90,200,255,${0.55 + p * 0.4})`; ctx.lineWidth = 4; ctx.shadowColor = "#6ad0ff"; ctx.shadowBlur = 14; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
+      bouton(ctx, z, large ? "💧 Large ✨" : OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : large ? "#dff4ff" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
     });
     // iakwfx : après 0,9 s sans geste, une main montre exactement quoi faire
     if (aide) {
