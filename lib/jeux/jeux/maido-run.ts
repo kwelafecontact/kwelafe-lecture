@@ -1436,6 +1436,26 @@ class Maido implements Jeu {
       const gl = ctx.createLinearGradient(0, hy, 0, H); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.5, `rgba(${hex(pc).join(",")},${0.5 * br})`); gl.addColorStop(1, `rgba(${hex(pc).join(",")},${0.18 * br})`);
       ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(L / 2 - 1.75 * lw * this.echelle(0), this.ordonnee(this.echelle(0))); ctx.lineTo(L / 2 - 1.75 * lw * this.echelle(D_SPAWN), hy); ctx.lineTo(L / 2 + 1.75 * lw * this.echelle(D_SPAWN), hy); ctx.lineTo(L / 2 + 1.75 * lw * this.echelle(0), this.ordonnee(this.echelle(0))); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.closePath(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     }
+    // flaques : taches de ciel sur le sentier mouillé, avec les ronds des gouttes. Leur reflet vient de Fresnel (noyau) : plus on regarde loin, plus la flaque renvoie le ciel.
+    if (this.pluieAlpha > 0.05) {
+      const fr: number = K?.pret ? (K.eau(0.22, 0.3, 0.6)?.reflection ?? 0.5) : 0.5, ciel = hex(this.pal.ciel[2]), cielH = hex(this.pal.ciel[0]);
+      const kf0 = Math.floor(this.monde / SEG), nb = Math.round(D_SPAWN / SEG);
+      for (let k = kf0 + nb; k >= kf0 - 1; k--) {
+        if (graineBruit(k, 91) > 0.46) continue;
+        const d = k * SEG + SEG * (0.15 + 0.7 * graineBruit(k, 93)) - this.monde, s2 = this.echelle(d);
+        if (d < -F * 0.5 || s2 < 0.07) continue;
+        const v = (graineBruit(k, 92) - 0.5) * 2.5, y = this.ordonnee(s2), x = this.abscisse(1, d, s2) + v * lw * s2;
+        const rx = lw * s2 * (0.38 + 0.5 * graineBruit(k, 94)), ry = Math.max(1.2, rx * 0.2 * (1 + 0.8 * s2)), fond = Math.min(1, (s2 - 0.07) * 5);
+        const a = Math.min(0.85, (0.28 + 0.6 * fr) * this.pluieAlpha) * fond;
+        ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+        const g = ctx.createLinearGradient(0, -ry, 0, ry); g.addColorStop(0, `rgb(${cielH.join(",")})`); g.addColorStop(1, `rgb(${ciel.join(",")})`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = a * 0.7; ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = Math.max(1, 2 * s2);
+        for (let r = 0; r < 2; r++) { const ph = (this.t * 0.9 + graineBruit(k, 95 + r) * 3 + r * 0.5) % 1; ctx.globalAlpha = a * 0.75 * (1 - ph); ctx.beginPath(); ctx.ellipse((graineBruit(k, 97 + r) - 0.5) * rx, (graineBruit(k, 99 + r) - 0.5) * ry, rx * 0.32 * ph + 1, ry * 0.32 * ph + 0.5, 0, 0, 7); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
     // brume de distance : le sentier se perd dans l'air des Hauts
     const f = ctx.createLinearGradient(0, hy, 0, hy + (this.py - hy) * 0.55);
     { const hz2: number[] = K?.pret ? K.lumieres[K.ambiance(ton, this.temps)].haze : [0.95, 0.94, 0.86], cr = hz2.map((v: number) => Math.round(v * 255)).join(","); f.addColorStop(0, `rgba(${cr},0.6)`); f.addColorStop(0.35, `rgba(${cr},0.18)`); f.addColorStop(1, `rgba(${cr},0)`); }
