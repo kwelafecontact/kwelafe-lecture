@@ -164,6 +164,7 @@ export function creerVivant(C) {
   const poissonSpr = sprite(tex(dessinerPoisson()), 1.6, [0.5, 0.5]);
   const O = S.oiseau = { spr: rig.grp, rig, etat: 'absent', prochain: 9, t: 0, dir: 1, x: 0, y: 0, y0: 0, vit: 0, sub: '', subT: 0, glisse: 0, dernierPlongeon: -99, poisson: 0, vuPlongeon: false, nbPlongeons: 0, px: 0, py: 0, vy: 0, vxs: 0, volee: 0, altT: 0 };
   function majOiseau(dt) {
+    if (C.sansOiseau) { rig.grp.visible = false; O.etat = 'absent'; return; } // le paille-en-queue est retiré du jeu (demande du 5 déc. 2026)
     const W = C.W(), H = C.H(), geo = C.geo; if (!geo.hy) return; const o = O;
     const calme = C.meteo.orage < 0.55 && C.nuit() < 0.6;
     if (o.etat === 'absent') { rig.grp.visible = false; poissonSpr.visible = false; o.prochain -= dt; if (o.prochain <= 0 && calme && S.bruit < 0.3 && (C.etat() === 'jeu' || C.etat() === 'menu')) { Object.assign(o, { etat: 'vol', t: 0, dernierPlongeon: -99, dir: Math.random() < 0.5 ? 1 : -1, y0: geo.hy * rnd(0.3, 0.68), vit: W * rnd(0.055, 0.085), sub: '', glisse: 0, vy: 0, vxs: 0, altT: rnd(0, 6) }); o.vxs = o.dir * o.vit; o.x = o.dir > 0 ? -0.12 * W : 1.12 * W; o.y = o.y0; o.px = o.x; o.py = o.y; if (C.etat() === 'jeu') C.fait('paille', false); } return; }
