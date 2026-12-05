@@ -2,6 +2,7 @@
    Comportements à base de RÈGLES (machines à états, priorités, timers) : aucun apprentissage, aucun modèle entraîné.
    Module indépendant du jeu : l'hôte lui passe un contexte C (voir creerVivant) et lui signale des événements (evt).
    Dessins : canvas 2D générés par le code, stylisés, sans visage individualisé. Aucun asset externe. */
+import { creerOiseau3D } from './oiseau3d.js?v=1';
 
 const TAU = Math.PI * 2;
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); }; // repli pour les vieux navigateurs
@@ -21,8 +22,8 @@ const BRAS = [
   [[30, 52, 22, 28], [82, 52, 90, 28]],
   [[34, 92, 34, 110], [84, 86, 96, 100]]
 ];
-function dessinerArtilleur(pose, v) {
-  const c = toile(112, 160), x = c.getContext('2d'), peau = PEAUX[v % 3], veste = VESTES[v % 3], foul = FOULARDS[v % 3], cheveu = CHEVEUX[(v + 1) % 3];
+function dessinerArtilleur(pose, v, k = 1) {
+  const c = toile(Math.round(112 * k), Math.round(160 * k)), x = c.getContext('2d'); x.scale(k, k); const ctx0 = x, peau = PEAUX[v % 3], veste = VESTES[v % 3], foul = FOULARDS[v % 3], cheveu = CHEVEUX[(v + 1) % 3];
   x.lineJoin = x.lineCap = 'round'; x.strokeStyle = ombre; x.lineWidth = 3;
   const bas = pose === 3 ? 0.78 : 1; // accroupi : tout est écrasé vers le sol
   x.translate(0, 154); x.scale(1, bas); x.translate(0, -154);
@@ -48,6 +49,14 @@ function dessinerArtilleur(pose, v) {
   // tricorne
   x.fillStyle = '#17171c'; x.strokeStyle = ombre; x.lineWidth = 3; x.beginPath(); x.moveTo(26, 38); x.lineTo(56, 14); x.lineTo(86, 38); x.quadraticCurveTo(56, 29, 26, 38); x.closePath(); x.fill(); x.stroke();
   x.strokeStyle = '#d6a22a'; x.lineWidth = 2; x.beginPath(); x.moveTo(28, 38); x.quadraticCurveTo(56, 30, 84, 38); x.stroke();
+  if (k > 1.2) { // éclairage de volume (profils élevés) : ombre côté mer, lumière chaude côté soleil, reflet de contour, ombre au sol
+    x.save(); x.globalCompositeOperation = 'source-atop';
+    let g = x.createLinearGradient(14, 0, 98, 0); g.addColorStop(0, 'rgba(255,238,200,.22)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(10,18,40,.34)'); x.fillStyle = g; x.fillRect(0, 0, 112, 160);
+    g = x.createLinearGradient(0, 10, 0, 156); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = g; x.fillRect(0, 0, 112, 160);
+    g = x.createRadialGradient(46, 46, 2, 50, 50, 22); g.addColorStop(0, 'rgba(255,230,200,.22)'); g.addColorStop(1, 'rgba(255,230,200,0)'); x.fillStyle = g; x.fillRect(20, 24, 70, 50);
+    x.restore();
+    x.save(); x.globalCompositeOperation = 'destination-over'; const o = x.createRadialGradient(56, 152, 2, 56, 152, 40); o.addColorStop(0, 'rgba(0,0,0,.42)'); o.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = o; x.save(); x.translate(56, 152); x.scale(1, 0.22); x.translate(-56, -152); x.fillRect(10, 100, 92, 100); x.restore(); x.restore();
+  }
   return c;
 }
 
@@ -100,7 +109,8 @@ export function creerVivant(C) {
   const jouer = () => ['menu', 'jeu', 'renforts', 'placement'].includes(C.etat());
 
   // ---------------------------------------------------------------- équipage
-  const texArt = [0, 1, 2].map(v => [0, 1, 2, 3, 4, 5].map(p => tex(dessinerArtilleur(p, v))));
+  const kArt = { eco: 1.5, equilibre: 2, eleve: 2.6, ultra: 3, auto: 2 }[(C.profil && C.profil()) || 'auto'] || 2;
+  const texArt = [0, 1, 2].map(v => [0, 1, 2, 3, 4, 5].map(p => tex(dessinerArtilleur(p, v, kArt))));
   function creerServant(i) { const v = i % 3, s = sprite(texArt[v][0], 2.2, [0.5, 0]); return { i, v, spr: s, etat: 'veille', t: Math.random() * 5, x: 0, y: 0, vis: 0, abriT: 0, joieT: 0, face: 1, pose: 0, init: false }; }
   function majEquipe(dt) {
     const canons = C.canons(), W = C.W(), H = C.H(), hs = clamp(H * 0.155, 42, 112), ws = hs * 0.7, yb = C.geo.mur + Math.min(8, H * 0.012);
@@ -149,38 +159,43 @@ export function creerVivant(C) {
   }
 
   // ---------------------------------------------------------------- paille-en-queue
-  const texP = { aile: [-1, -0.5, 0, 0.5, 1].map(a => tex(dessinerPaille(a, false))), plane: tex(dessinerPaille(0.12, false)), plonge: tex(dessinerPaille(0, true)) };
+  // Oiseau 3D articulé (oiseau3d.js), éclairé par la scène ; le comportement reste une machine à états, le mouvement est physique.
+  const rig = creerOiseau3D(THREE, { profil: (C.profil && C.profil()) || 'auto', petit: !!C.petit, ordre: 1.5 }); scene.add(rig.grp);
   const poissonSpr = sprite(tex(dessinerPoisson()), 1.6, [0.5, 0.5]);
-  const O = S.oiseau = { spr: sprite(texP.plane, 1.5, [0.5, 0.5]), etat: 'absent', prochain: 9, t: 0, dir: 1, x: 0, y: 0, y0: 0, vit: 0, sub: '', subT: 0, glisse: 0, dernierPlongeon: -99, poisson: 0, vuPlongeon: false, nbPlongeons: 0 };
+  const O = S.oiseau = { spr: rig.grp, rig, etat: 'absent', prochain: 9, t: 0, dir: 1, x: 0, y: 0, y0: 0, vit: 0, sub: '', subT: 0, glisse: 0, dernierPlongeon: -99, poisson: 0, vuPlongeon: false, nbPlongeons: 0, px: 0, py: 0, vy: 0, vxs: 0, volee: 0, altT: 0 };
   function majOiseau(dt) {
     const W = C.W(), H = C.H(), geo = C.geo; if (!geo.hy) return; const o = O;
     const calme = C.meteo.orage < 0.55 && C.nuit() < 0.6;
-    if (o.etat === 'absent') { o.spr.visible = false; poissonSpr.visible = false; o.prochain -= dt; if (o.prochain <= 0 && calme && S.bruit < 0.3 && (C.etat() === 'jeu' || C.etat() === 'menu')) { Object.assign(o, { etat: 'vol', t: 0, dernierPlongeon: -99, dir: Math.random() < 0.5 ? 1 : -1, y0: geo.hy * rnd(0.3, 0.68), vit: W * rnd(0.055, 0.085), sub: '', glisse: 0 }); o.x = o.dir > 0 ? -0.12 * W : 1.12 * W; o.y = o.y0; if (C.etat() === 'jeu') C.fait('paille', false); } return; }
-    o.t += dt; let aile = 0, rot = 0, tex_ = null, ech = 1, visible = true;
+    if (o.etat === 'absent') { rig.grp.visible = false; poissonSpr.visible = false; o.prochain -= dt; if (o.prochain <= 0 && calme && S.bruit < 0.3 && (C.etat() === 'jeu' || C.etat() === 'menu')) { Object.assign(o, { etat: 'vol', t: 0, dernierPlongeon: -99, dir: Math.random() < 0.5 ? 1 : -1, y0: geo.hy * rnd(0.3, 0.68), vit: W * rnd(0.055, 0.085), sub: '', glisse: 0, vy: 0, vxs: 0, altT: rnd(0, 6) }); o.vxs = o.dir * o.vit; o.x = o.dir > 0 ? -0.12 * W : 1.12 * W; o.y = o.y0; o.px = o.x; o.py = o.y; if (C.etat() === 'jeu') C.fait('paille', false); } return; }
+    o.t += dt; let ech = 1, visible = true, mode = 'vol';
     // la peur : un coup de canon, le tonnerre ou une tempête qui monte font fuir l'oiseau
     if (o.etat !== 'fuite' && (S.bruit > 0.65 || !calme)) { o.etat = 'fuite'; o.t = 0; o.sub = ''; poissonSpr.visible = false; S.nbFuites++; if (Math.random() < 0.5) o.dir = -o.dir || 1; }
     if (o.etat === 'vol') {
-      o.glisse -= dt; if (o.glisse <= 0 && Math.random() < dt * 0.25) o.glisse = rnd(1.2, 2.6);
-      o.x += o.dir * o.vit * dt; o.y = o.y0 + Math.sin(o.t * 1.6) * H * 0.012;
-      if (o.glisse > 0) tex_ = texP.plane; else tex_ = texP.aile[[2, 3, 4, 3, 2, 1, 0, 1][Math.floor(o.t * 9) % 8]];
+      // vol : la vitesse respire (vent, battements), l'altitude suit une houle lente avec de l'inertie, le vol plané fait perdre un peu de hauteur
+      o.glisse -= dt; if (o.glisse <= 0 && Math.random() < dt * 0.22) o.glisse = rnd(1.4, 3);
+      o.altT += dt; const yT = o.y0 + Math.sin(o.altT * 0.9) * H * 0.016 + Math.sin(o.altT * 0.37 + 1.3) * H * 0.02 + (o.glisse > 0 ? H * 0.025 * Math.min(1, (3 - o.glisse) / 1.2) : 0);
+      const cibleVx = o.dir * o.vit * (1 + 0.08 * Math.sin(o.altT * 1.7) + (o.glisse > 0 ? 0.06 : 0)); o.vxs += (cibleVx - o.vxs) * Math.min(1, dt * 1.2);
+      o.vy += ((yT - o.y) * 2.6 - o.vy * 2.0) * dt; o.x += o.vxs * dt; o.y += o.vy * dt; mode = o.glisse > 0 ? 'plane' : 'vol';
       // plongeon de pêche : seulement quand tout est calme, au-dessus de la mer, pas trop souvent
       if (S.bruit < 0.12 && o.t - o.dernierPlongeon > 9 && o.x > 0.16 * W && o.x < 0.84 * W && (o.force || Math.random() < dt * 0.09)) { o.force = false; o.etat = 'plongeon'; o.sub = 'descente'; o.subT = 0; o.dernierPlongeon = o.t; o.yMer = geo.hy + rnd(8, Math.max(14, geo.k * 0.2)); o.yDebut = o.y; o.reussi = Math.random() < 0.55; }
       if (o.x < -0.2 * W || o.x > 1.2 * W) { o.etat = 'absent'; o.prochain = rnd(26, 50); }
     } else if (o.etat === 'plongeon') {
       o.subT += dt;
-      if (o.sub === 'descente') { const k = clamp(o.subT / 0.85, 0, 1), e = k * k; o.x += o.dir * o.vit * 0.7 * dt; o.y = o.yDebut + (o.yMer - o.yDebut) * e; tex_ = texP.plonge; rot = -o.dir * (0.55 + 0.5 * e); ech = 1 - 0.28 * e;
+      if (o.sub === 'descente') { mode = 'plonge'; const k = clamp(o.subT / 0.85, 0, 1), e = k * k; o.x += o.dir * o.vit * 0.7 * dt; o.y = o.yDebut + (o.yMer - o.yDebut) * e; ech = 1 - 0.28 * e;
         if (k >= 1) { o.sub = 'sous'; o.subT = 0; C.gerbe(o.x, o.yMer, 0.34); if (!C.muet()) C.sonPlouf(0.22, 1.9); } }
-      else if (o.sub === 'sous') { visible = false; o.x += o.dir * o.vit * 0.2 * dt; if (o.subT > 0.45) { o.sub = 'remonte'; o.subT = 0; o.nbPlongeons++; if (o.reussi) o.poisson = 1.8; C.gerbe(o.x, o.yMer, 0.26); if (!o.vuPlongeon && C.etat() === 'jeu') { o.vuPlongeon = true; C.fait('plongeon', true); } } }
-      else { const k = clamp(o.subT / 1.1, 0, 1), e = 1 - (1 - k) * (1 - k); o.x += o.dir * o.vit * 1.1 * dt; o.y = o.yMer + (o.y0 - o.yMer) * e; tex_ = texP.aile[[0, 1, 2, 3, 4, 3][Math.floor(o.subT * 12) % 6]]; rot = o.dir * 0.4 * (1 - k); if (k >= 1) { o.etat = 'vol'; o.glisse = 0; } }
-    } else { // fuite
-      o.x += o.dir * o.vit * 2.3 * dt; o.y -= H * 0.05 * dt; tex_ = texP.aile[Math.floor(o.t * 15) % 5]; rot = o.dir * 0.18;
+      else if (o.sub === 'sous') { mode = 'plonge'; visible = false; o.x += o.dir * o.vit * 0.2 * dt; if (o.subT > 0.45) { o.sub = 'remonte'; o.subT = 0; o.nbPlongeons++; if (o.reussi) o.poisson = 1.8; C.gerbe(o.x, o.yMer, 0.26); if (!o.vuPlongeon && C.etat() === 'jeu') { o.vuPlongeon = true; C.fait('plongeon', true); } } }
+      else { mode = 'remonte'; const k = clamp(o.subT / 1.1, 0, 1), e = 1 - (1 - k) * (1 - k); o.x += o.dir * o.vit * 1.1 * dt; o.y = o.yMer + (o.y0 - o.yMer) * e; if (k >= 1) { o.etat = 'vol'; o.glisse = 0; o.vy = 0; o.vxs = o.dir * o.vit; } }
+    } else { // fuite : montée franche, battements rapides
+      mode = 'fuite'; o.vxs += (o.dir * o.vit * 2.3 - o.vxs) * Math.min(1, dt * 2.5); o.vy += (-H * 0.09 - o.vy) * Math.min(1, dt * 1.6); o.x += o.vxs * dt; o.y += o.vy * dt;
       if (o.x < -0.2 * W || o.x > 1.2 * W || o.y < -0.1 * H) { o.etat = 'absent'; o.prochain = rnd(18, 34); }
     }
     if (o.poisson > 0) { o.poisson -= dt; }
-    if (tex_) o.spr.material.map = tex_;
-    o.spr.material.rotation = rot; o.spr.material.opacity = 1 - C.nuit() * 0.9;
-    const sz = H * 0.2 * ech, sg = o.dir; place(o.spr, o.x, o.y, C.zCiel + 2.5, sz * sg, sz * 0.5); o.spr.visible = visible && o.etat !== 'absent';
-    poissonSpr.visible = o.poisson > 0 && o.etat !== 'fuite' && visible; if (poissonSpr.visible) place(poissonSpr, o.x + o.dir * sz * 0.34, o.y + sz * 0.05, C.zCiel + 2.4, sz * 0.2 * sg, sz * 0.1);
+    // mouvement réel : c'est lui qui pilote le tangage, la queue et le battement
+    const ivx = (o.x - o.px) / Math.max(dt, 1e-3), ivy = (o.y - o.py) / Math.max(dt, 1e-3); o.px = o.x; o.py = o.y;
+    const bodyPx = H * 0.088 * ech, zw = C.zCiel + 2.5, bob = rig.vie(dt, { vx: ivx, vy: ivy, dir: o.dir, mode, echelle: bodyPx });
+    rig.eclairer(C.nuit(), C.meteo.orage); rig.poser(C.toW(o.x, o.y - bob * bodyPx, zw), bodyPx * C.pxW(zw));
+    rig.grp.visible = visible && o.etat !== 'absent' && C.nuit() < 0.92;
+    poissonSpr.visible = o.poisson > 0 && o.etat !== 'fuite' && visible; if (poissonSpr.visible) place(poissonSpr, o.x + o.dir * bodyPx * 0.78, o.y + bodyPx * 0.1, C.zCiel + 2.4, bodyPx * 0.5 * o.dir, bodyPx * 0.25);
   }
 
   // ---------------------------------------------------------------- dauphins à long bec
@@ -241,7 +256,7 @@ export function creerVivant(C) {
     else if (type === 'canonDetruit') S.bruit = Math.min(1.5, S.bruit + 1);
   }
   function reset() { S.bruit = 0; S.equipe.forEach(g => { g.init = false; g.vis = 0; g.joieT = 0; g.abriT = 0; }); }
-  function etatInterne() { return { equipe: S.equipe.map(g => g.etat), vis: S.equipe.map(g => +g.vis.toFixed(2)), oiseau: O.etat, oiseauSub: O.sub, plongeons: O.nbPlongeons, fuites: S.nbFuites, dauphins: D.etat, membres: D.membres.length, sauts: D.saute, bruit: +S.bruit.toFixed(2) }; }
+  function etatInterne() { return { equipe: S.equipe.map(g => g.etat), vis: S.equipe.map(g => +g.vis.toFixed(2)), oiseau: O.etat, aile: O.rig.etat(), oiseauSub: O.sub, plongeons: O.nbPlongeons, fuites: S.nbFuites, dauphins: D.etat, membres: D.membres.length, sauts: D.saute, bruit: +S.bruit.toFixed(2) }; }
   const test = { forcerOiseau() { O.prochain = 0; }, forcerDauphins() { D.cd = 0; }, plongeon() { O.dernierPlongeon = -99; O.force = true; }, get oiseau() { return O; }, get dauphins() { return D; } };
   return { maj, evt, reset, etat: etatInterne, test };
 }

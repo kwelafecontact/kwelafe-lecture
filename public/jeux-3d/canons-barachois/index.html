@@ -210,7 +210,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
-import { creerVivant } from './vivant.js?v=1';
+import { creerVivant } from './vivant.js?v=2';
 import { creerEtalonnage } from './etalonnage.js?v=1';
 import { creerNature } from './nature.js?v=1';
 import { creerMissions, creerRevision } from './pedago.js?v=1';
@@ -533,22 +533,42 @@ const geoCyl = new THREE.CylinderGeometry(1, 1, 1, 8);
 function cyl(mat, r0, r1, h, parent) { const m = new THREE.Mesh(r0 === r1 ? geoCyl : new THREE.CylinderGeometry(r1, r0, 1, 8), mat); m.scale.set(r0, h, r0); parent.add(m); return m; }
 
 // coque en forme de bateau : on déroule des sections de la poupe (u = -1) à la proue (u = +1)
+
+// Textures de bois procédurales (coque à bordages, pont à planches), résolution selon le profil KwFX
+const texBoisNavire = (() => { let cache = null; return () => {
+  if (cache) return cache; const pq = KwPremium.profil(), R = { eco: 256, equilibre: 512, eleve: 768, ultra: 1024, auto: 512 }[pq] || 512, mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const rng = (() => { let a = 7771; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(), grain = (x, w, h, base, n, amp) => { for (let i = 0; i < n; i++) { const yy = rng() * h, l = w * (0.15 + rng() * 0.5), xx = rng() * w, a = (rng() - 0.5) * amp; x.strokeStyle = a > 0 ? `rgba(255,236,200,${a})` : `rgba(20,10,0,${-a})`; x.lineWidth = 0.6 + rng() * 1.2; x.beginPath(); x.moveTo(xx, yy); x.bezierCurveTo(xx + l * 0.3, yy + (rng() - 0.5) * 3, xx + l * 0.7, yy + (rng() - 0.5) * 3, xx + l, yy + (rng() - 0.5) * 2); x.stroke(); } };
+  // coque : bordages horizontaux, joints calfatés, clous, une préceinte plus sombre, marques d'usure
+  const ch = mk(R, R / 2), xh = ch.getContext('2d'), bh = mk(R, R / 2), bx = bh.getContext('2d'); xh.fillStyle = '#c9b08a'; xh.fillRect(0, 0, R, R / 2); bx.fillStyle = '#808080'; bx.fillRect(0, 0, R, R / 2);
+  const N = 11, ph = (R / 2) / N; for (let r = 0; r < N; r++) { const y0 = r * ph; const t = 0.86 + rng() * 0.2; xh.fillStyle = `rgb(${Math.round(210 * t)},${Math.round(184 * t)},${Math.round(142 * t)})`; xh.fillRect(0, y0, R, ph); let x0 = rng() * R * 0.4; xh.strokeStyle = 'rgba(40,24,10,.55)'; xh.lineWidth = 1.4; for (let x = -x0; x < R; x += R * (0.38 + rng() * 0.22)) { xh.beginPath(); xh.moveTo(x, y0); xh.lineTo(x, y0 + ph); xh.stroke(); bx.strokeStyle = '#303030'; bx.lineWidth = 2; bx.beginPath(); bx.moveTo(x, y0); bx.lineTo(x, y0 + ph); bx.stroke(); }
+    xh.strokeStyle = 'rgba(30,16,6,.7)'; xh.lineWidth = 1.8; xh.beginPath(); xh.moveTo(0, y0); xh.lineTo(R, y0); xh.stroke(); bx.strokeStyle = '#202020'; bx.lineWidth = 3; bx.beginPath(); bx.moveTo(0, y0); bx.lineTo(R, y0); bx.stroke(); xh.fillStyle = 'rgba(30,16,6,.4)'; for (let x = (rng() * 20); x < R; x += 22 + rng() * 8) { xh.beginPath(); xh.arc(x, y0 + ph * 0.5, 0.9, 0, 6.3); xh.fill(); } }
+  grain(xh, R, R / 2, 0, R * 0.9, 0.18); xh.fillStyle = 'rgba(25,12,0,.34)'; xh.fillRect(0, ph * 3.2, R, ph * 0.8); xh.fillStyle = 'rgba(10,30,40,.22)'; xh.fillRect(0, R / 2 - ph * 1.4, R, ph * 1.4); // préceinte et zone de flottaison
+  // pont : planches longitudinales
+  const cp = mk(R, R), xp = cp.getContext('2d'); xp.fillStyle = '#b9935f'; xp.fillRect(0, 0, R, R); const np = 9, pw = R / np; for (let r = 0; r < np; r++) { const t = 0.86 + rng() * 0.22; xp.fillStyle = `rgb(${Math.round(190 * t)},${Math.round(150 * t)},${Math.round(96 * t)})`; xp.fillRect(0, r * pw, R, pw); xp.strokeStyle = 'rgba(30,16,6,.6)'; xp.lineWidth = 1.5; xp.beginPath(); xp.moveTo(0, r * pw); xp.lineTo(R, r * pw); xp.stroke(); let x = rng() * R; for (let k = 0; k < 3; k++) { x += R * (0.2 + rng() * 0.25); xp.beginPath(); xp.moveTo(x % R, r * pw); xp.lineTo(x % R, (r + 1) * pw); xp.stroke(); } } grain(xp, R, R, 0, R * 0.7, 0.16);
+  const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }, tc = T(ch), tp = T(cp), tb = T(bh); tc.colorSpace = tp.colorSpace = THREE.SRGBColorSpace; tc.wrapS = THREE.ClampToEdgeWrapping; return (cache = { coque: tc, bump: tb, pont: tp }); }; })();
 function coqueGeo(B, D, G, coul) {
-  const NX = 18, NJ = 11, pos = [], col = [], idx = [], cT = new THREE.Color(coul[0]), cS = new THREE.Color(coul[1]), cB = new THREE.Color(coul[2]);
+  const pq = KwPremium.profil(), NX = { eco: 18, equilibre: 28, eleve: 40, ultra: 52, auto: 28 }[pq] || 28, NJ = { eco: 11, equilibre: 14, eleve: 18, ultra: 22, auto: 14 }[pq] || 14, pos = [], col = [], uvs = [], idx = [], cT = new THREE.Color(coul[0]), cS = new THREE.Color(coul[1]), cB = new THREE.Color(coul[2]);
   const w = u => Math.max(0.012, B / 2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), u > 0 ? 2.2 : 3.2)), 0.55));
   const d = u => D * (1 - 0.6 * u * u * (u > 0 ? 1 : 0.7)), g = u => G * (1 + 0.5 * u * u * (u > 0 ? 1.15 : 0.9));
   for (let i = 0; i <= NX; i++) { const u = -1 + 2 * i / NX, x = u * 0.5;
     for (let j = 0; j <= NJ; j++) { const th = Math.PI * j / NJ, s = Math.sin(th), y = g(u) - (g(u) + d(u)) * Math.pow(s, 0.75), z = -Math.cos(th) * w(u) * (0.8 + 0.2 * s);
-      pos.push(x, y, z); const rel = y / g(u), c = rel > 0.62 ? cT : rel > 0.22 ? cS : cB; col.push(c.r, c.g, c.b); } }
+      pos.push(x, y, z); uvs.push(u * 0.5 + 0.5, j / NJ); const rel = y / g(u), c = rel > 0.62 ? cT : rel > 0.22 ? cS : cB; col.push(c.r, c.g, c.b); } }
   for (let i = 0; i < NX; i++) for (let j = 0; j < NJ; j++) { const a = i * (NJ + 1) + j, b = a + 1, c = a + NJ + 1, e = c + 1; idx.push(a, b, c, b, e, c); }
-  const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geom.setIndex(idx); geom.computeVertexNormals();
+  const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geom.setIndex(idx); geom.computeVertexNormals();
   // pont : bande de bois entre les deux bords
   const pp = [], pi = []; for (let i = 0; i <= NX; i++) { const u = -1 + 2 * i / NX, x = u * 0.5, y = g(u) * 0.98; pp.push(x, y, -w(u) * 0.8, x, y, w(u) * 0.8); if (i < NX) { const a = i * 2; pi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-  const pont = new THREE.BufferGeometry(); pont.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pont.setIndex(pi); pont.computeVertexNormals();
+  const pont = new THREE.BufferGeometry(); pont.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); { const uu = []; for (let i = 0; i <= NX; i++) { const t = i / NX; uu.push(t * 3, 0, t * 3, 1); } pont.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); } pont.setIndex(pi); pont.computeVertexNormals();
   return { geom, pont, w, g, d };
 }
+
+// Toile de voile : tissage, laizes cousues, ourlets renforcés, légères taches de sel (résolution selon le profil)
+const texToileVoile = (() => { let t = null; return () => { if (t) return t; const R = { eco: 128, equilibre: 256, eleve: 384, ultra: 512, auto: 256 }[KwPremium.profil()] || 256, c = document.createElement('canvas'); c.width = c.height = R; const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, R, R); const n = 6; for (let i = 0; i < n; i++) { const w = R / n, g = x.createLinearGradient(i * w, 0, (i + 1) * w, 0); g.addColorStop(0, 'rgba(0,0,0,.07)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); x.fillStyle = g; x.fillRect(i * w, 0, w, R); x.strokeStyle = 'rgba(70,50,30,.45)'; x.lineWidth = Math.max(1, R / 160); x.beginPath(); x.moveTo(i * w, 0); x.lineTo(i * w, R); x.stroke(); }
+  x.globalAlpha = 0.07; x.strokeStyle = '#6a5a40'; x.lineWidth = 1; for (let i = 0; i < R; i += Math.max(2, R / 64)) { x.beginPath(); x.moveTo(0, i); x.lineTo(R, i); x.stroke(); } x.globalAlpha = 1;
+  x.strokeStyle = 'rgba(60,40,20,.55)'; x.lineWidth = Math.max(2, R / 70); x.strokeRect(1, 1, R - 2, R - 2); x.fillStyle = 'rgba(120,100,70,.07)'; for (let i = 0; i < 18; i++) { x.beginPath(); x.ellipse((i * 97 % R), (i * 53 % R), R * 0.04, R * 0.02, 0, 0, 6.3); x.fill(); }
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }; })();
 function voileCarree(lg, ht, bomb, mat, lv = 0) { const geom = new THREE.PlaneGeometry(lg, ht, 8, 8), p = geom.attributes.position, n = p.count, U = new Float32Array(n), V = new Float32Array(n), S = new Float32Array(n); for (let i = 0; i < n; i++) { const u = p.getX(i) / lg + 0.5, v = p.getY(i) / ht + 0.5; U[i] = u; V[i] = v; S[i] = Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)); } const m = new THREE.Mesh(geom, mat); m.rotation.y = Math.PI / 2; m.userData.sail = { kind: 'car', U, V, S, bomb: bomb * 1.7, ph: Math.random() * 6, lv }; return m; }
-function voileTri(p1, p2, p3, mat, opt = {}) { const N = 8, pos = [], S = [], U = [], V = [], idx = [], id = {}; let k = 0; for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { const a = i / N, b = j / N; pos.push(p1[0] + a * (p2[0] - p1[0]) + b * (p3[0] - p1[0]) - p1[0], p1[1] + a * (p2[1] - p1[1]) + b * (p3[1] - p1[1]), 0); S.push(Math.sin(Math.PI * Math.min(1, b * 0.9)) * (1 - 0.45 * a)); U.push(b); V.push(a); id[i + '_' + j] = k++; } for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { idx.push(id[i + '_' + j], id[i + '_' + (j + 1)], id[(i + 1) + '_' + j]); if (j < N - i - 1) idx.push(id[i + '_' + (j + 1)], id[(i + 1) + '_' + (j + 1)], id[(i + 1) + '_' + j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(p1[0], 0, 0.002); m.userData.sail = { kind: 'tri', U: Float32Array.from(U), V: Float32Array.from(V), S: Float32Array.from(S), bomb: 0.045, ph: Math.random() * 6, fixed: !!opt.fixed }; return m; }
+function voileTri(p1, p2, p3, mat, opt = {}) { const N = 8, pos = [], S = [], U = [], V = [], idx = [], id = {}; let k = 0; for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { const a = i / N, b = j / N; pos.push(p1[0] + a * (p2[0] - p1[0]) + b * (p3[0] - p1[0]) - p1[0], p1[1] + a * (p2[1] - p1[1]) + b * (p3[1] - p1[1]), 0); S.push(Math.sin(Math.PI * Math.min(1, b * 0.9)) * (1 - 0.45 * a)); U.push(b); V.push(a); id[i + '_' + j] = k++; } for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { idx.push(id[i + '_' + j], id[i + '_' + (j + 1)], id[(i + 1) + '_' + j]); if (j < N - i - 1) idx.push(id[i + '_' + (j + 1)], id[(i + 1) + '_' + (j + 1)], id[(i + 1) + '_' + j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); { const uv = []; for (let q = 0; q < U.length; q++) uv.push(U[q], V[q]); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); } g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(p1[0], 0, 0.002); m.userData.sail = { kind: 'tri', U: Float32Array.from(U), V: Float32Array.from(V), S: Float32Array.from(S), bomb: 0.045, ph: Math.random() * 6, fixed: !!opt.fixed }; return m; }
 function majVoiles(s) {
   const m = s.m; if (!m.voiles) return; const sgn = s.vx >= 0 ? 1 : -1, V = meteo.vent, M = Math.abs(V), al = V * sgn, t = s.t, near = s.lenPx > 45, side = s.bosse > 3 ? 1 : -1;
   const gust = 0.65 + 0.35 * Math.sin(t * 0.8 + s.bosse) + 0.15 * Math.sin(t * 2.1), fill = 0.55 + 1.5 * M * gust, sg = al >= -0.05 ? 1 : -1;
@@ -574,9 +594,9 @@ function batirNavire(sp) {
   const grp = new THREE.Group(), L = 1, B = sp.len > 0.5 ? 0.27 : 0.25, D = 0.035, G = 0.09, plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), mats = [];
   const M = (c, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, clippingPlanes: [plan], ...o }); mats.push(m); return m; };
   const { geom, pont, w, g } = coqueGeo(B, D, G, sp.coque);
-  const coqueMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, clippingPlanes: [plan] }); mats.push(coqueMat);
-  grp.add(new THREE.Mesh(geom, coqueMat)); grp.add(new THREE.Mesh(pont, M('#9a7446')));
-  const bois = M('#5a3f24'), voileMat = M(sp.voile, { roughness: 0.95 }), voiles = [];
+  const TB = texBoisNavire(), coqueMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: TB.coque, bumpMap: TB.bump, bumpScale: 2.2, roughness: 0.7, envMapIntensity: 0.9, side: THREE.DoubleSide, clippingPlanes: [plan] }); mats.push(coqueMat);
+  grp.add(new THREE.Mesh(geom, coqueMat)); grp.add(new THREE.Mesh(pont, M('#ffffff', { map: TB.pont, roughness: 0.78 })));
+  const bois = M('#5a3f24'), voileMat = M(sp.voile, { roughness: 0.95, map: texToileVoile() }), voiles = [];
   // sabords
   if (sp.ports) { const nP = sp.ports, portMat = M('#0a0a0c'); for (let i = 0; i < nP; i++) { const u = -0.62 + 1.1 * i / (nP - 1), x = u * 0.5, gg = g(u), ww = w(u); for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, 0.004), portMat); p.position.set(x, gg * 0.46, s * ww * 0.93); p.rotation.y = s * 0.05; grp.add(p); } } }
   const hMat = sp.gréé === 'carré' ? 1 : 0.8, mH = sp.len > 0.5 ? 0.62 : 0.5;
@@ -1339,7 +1359,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && eta
 // RC3 : étalonnage de l'ambiance (heure, météo, remparts bas). RC6 : équipage, paille-en-queue, dauphins (machines à états).
 const etalon = creerEtalonnage({ z: 3 });
 const vivant = creerVivant({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, ecran, part, PN, gerbe, sonPlouf, meteo, nuit: nuitK, etat: () => etat,
-  canons: () => canons, navires: () => navires, ennemis: () => ennemis, fait: debloquerFait, muet: () => coupe });
+  canons: () => canons, navires: () => navires, ennemis: () => ennemis, fait: debloquerFait, muet: () => coupe, profil: () => KwPremium.profil(), petit: PETIT });
 // RC4 : baie générée par graine. RC5 : nature vivante. RC7 : missions et révision espacée.
 const nature = creerNature({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, part, PN, meteo, nuit: nuitK, etat: () => etat });
 const revision = creerRevision(() => save.revoir, l => { save.revoir = l; sauver(); });
