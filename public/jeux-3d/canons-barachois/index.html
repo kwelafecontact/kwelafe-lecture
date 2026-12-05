@@ -379,7 +379,7 @@ function resize() {
 // ================================================================ particules (fumée, éclaboussures, feu, éclats)
 const MAXP = PETIT ? 1800 : 3200;
 function creerPoints(additif) {
-  const pos = new Float32Array(MAXP * 3), col = new Float32Array(MAXP * 3), tai = new Float32Array(MAXP), alp = new Float32Array(MAXP);
+  const pos = new Float32Array(MAXP * 6), col = new Float32Array(MAXP * 6), tai = new Float32Array(MAXP * 2), alp = new Float32Array(MAXP * 2);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('couleur', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
@@ -395,14 +395,17 @@ function creerPoints(additif) {
   return { pts, pos, col, tai, alp, g, m, liste: [], additif };
 }
 const PN = creerPoints(false), PA = creerPoints(true);
-function part(P, o) { if (P.liste.length >= MAXP) P.liste.shift(); P.liste.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, gy: o.gy || 0, fr: o.fr == null ? 0.2 : o.fr, age: 0, vie: o.vie || 1, s0: o.s0 || 8, s1: o.s1 == null ? o.s0 || 8 : o.s1, r: o.r == null ? 1 : o.r, g: o.g == null ? 1 : o.g, b: o.b == null ? 1 : o.b, a: o.a == null ? 0.8 : o.a, z: o.z == null ? 0.6 : o.z }); }
+function part(P, o) { if (P.liste.length >= MAXP) P.liste.shift(); P.liste.push({ x: o.x, y: o.y, vx: o.vx || 0, vy: o.vy || 0, gy: o.gy || 0, fr: o.fr == null ? 0.2 : o.fr, age: 0, vie: o.vie || 1, s0: o.s0 || 8, s1: o.s1 == null ? o.s0 || 8 : o.s1, r: o.r == null ? 1 : o.r, g: o.g == null ? 1 : o.g, b: o.b == null ? 1 : o.b, a: o.a == null ? 0.8 : o.a, z: o.z == null ? 0.6 : o.z, y0: o.y }); }
 function majParticules(P, dt) {
   const L = P.liste; let n = 0;
   for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.age += dt; if (p.age >= p.vie) { L[i] = L[L.length - 1]; L.pop(); } }
-  for (let i = 0; i < L.length && n < MAXP; i++) {
+  const refl = KwPremium.profil() !== 'eco', hy = geo.hy + 4, mur = geo.mur - 4, tR = performance.now() / 1000;
+  for (let i = 0; i < L.length && n < MAXP * 2 - 1; i++) {
     const p = L[i], k = p.age / p.vie, f = Math.pow(p.fr, dt); p.vx *= f; p.vy = p.vy * f + p.gy * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     const w = toW(p.x, p.y, p.z); P.pos[n * 3] = w.x; P.pos[n * 3 + 1] = w.y; P.pos[n * 3 + 2] = w.z;
     P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b; P.tai[n] = lerp(p.s0, p.s1, k); P.alp[n] = p.a * (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88); n++;
+    // reflet dans la mer : copie renversée sous la ligne d'eau d'où la particule est partie (feu, étincelles, fumée)
+    if (refl && p.y0 > hy && p.y0 < mur && p.y < p.y0) { const ym = 2 * p.y0 - p.y; if (ym < mur) { const wr = toW(p.x + Math.sin(ym * 0.09 + tR * 3) * 2.5, ym, p.z - 0.01); P.pos[n * 3] = wr.x; P.pos[n * 3 + 1] = wr.y; P.pos[n * 3 + 2] = wr.z; const fd = Math.max(0, 1 - (ym - p.y0) / 140); P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b; P.tai[n] = lerp(p.s0, p.s1, k) * 0.9; P.alp[n] = P.alp[n - 1] * (P.additif ? 0.4 : 0.22) * fd; n++; } }
   }
   P.g.setDrawRange(0, n); for (const a of ['position', 'couleur', 'taille', 'alpha']) P.g.attributes[a].needsUpdate = true;
   P.m.uniforms.dpr.value = renderer.getPixelRatio();
@@ -667,7 +670,18 @@ function batirNavireImage(sp, tex) {
 function creerCollecteur() { const parts = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
   return { ajouter(geo, x, y, z, hex, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); q.setFromEuler(e.set(rx, ry, rz)); m4.compose(v3.set(x, y, z), q, sc.set(sx, sy, sz)); g.applyMatrix4(m4); c.set(hex); const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g); geo.dispose(); },
     fabriquer(mat) { let n = 0; for (const g of parts) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0; for (const g of parts) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; g.dispose(); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 3)); return new THREE.Mesh(G, mat); } }; }
-function batirNavire(sp) {
+function creerMiroir(m) {
+  if (!m || m.refl || KwPremium.profil() === 'eco') return m;
+  const planM = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), cl = m.grp.clone(true), r = new THREE.Group(), mm = [];
+  cl.position.set(0, 0, 0); cl.rotation.set(0, 0, 0); cl.scale.set(1, 1, 1);
+  if (m.sprite) { let i0 = -1, k0 = 0; m.grp.traverse(o => { if (o === m.sprite) i0 = k0; k0++; }); k0 = 0; cl.traverse(o => { if (k0++ === i0) m.spriteR = o; }); }
+  const rm = []; cl.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) { if (o !== cl && !o.isGroup && !o.isMesh) rm.push(o); return; } const q = o.material.clone(); q.clippingPlanes = [planM]; q.transparent = true; q.opacity = (q.opacity == null ? 1 : q.opacity) * 0.3; q.depthWrite = false; if (q.emissive) q.emissive.setRGB(0, 0, 0); o.material = q; o.renderOrder = -2; mm.push(q); });
+  rm.forEach(o => o.parent && o.parent.remove(o));
+  r.scale.set(1, -1, 1); r.add(cl); m.grp.add(r); m.refl = r; m.planM = planM; m.reflMats = mm; return m;
+}
+const batirNavireImage0 = batirNavireImage; batirNavireImage = (sp, tex) => creerMiroir(batirNavireImage0(sp, tex));
+function batirNavire(sp) { const m = batirNavire0(sp); return creerMiroir(m); }
+function batirNavire0(sp) {
   if (ASSETS.navires[sp.id]) return batirNavireImage(sp, ASSETS.navires[sp.id]);
   const grp = new THREE.Group(), L = 1, B = sp.len > 0.5 ? 0.27 : 0.25, D = 0.035, G = 0.09, plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), mats = [];
   const M = (c, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, clippingPlanes: [plan], ...o }); mats.push(m); return m; };
@@ -1248,16 +1262,16 @@ function majNavires(dt) {
   }
 }
 function flash(s) { s.flash = 1; }
-function retirer(s, i) { if (s.badge) s.badge.remove(); if (s.marq) { scene.remove(s.marq); s.marq.material.dispose(); s.marq.geometry.dispose(); } scene.remove(s.m.grp); scene.remove(s.m.ombre); s.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); s.m.mats.forEach(m => m.dispose()); s.m.ombre.material.dispose(); navires.splice(i, 1); if (s === bossActif) { bossActif = null; $('boss').classList.remove('on'); } }
+function retirer(s, i) { if (s.badge) s.badge.remove(); if (s.marq) { scene.remove(s.marq); s.marq.material.dispose(); s.marq.geometry.dispose(); } scene.remove(s.m.grp); scene.remove(s.m.ombre); s.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); s.m.mats.forEach(m => m.dispose()); if (s.m.reflMats) s.m.reflMats.forEach(m => m.dispose()); s.m.ombre.material.dispose(); navires.splice(i, 1); if (s === bossActif) { bossActif = null; $('boss').classList.remove('on'); } }
 function placerNavire(s) {
   const p = ecran(s.X, s.Z); s.sx = p.x; s.sy = p.y; s.lenPx = s.sp.len * geo.kx / s.Z * 2.3;
   const zw = clamp(-(s.Z - 1) * 0.28, -2.4, 0), w = toW(p.x, p.y, zw), u = pxW(zw), scl = s.lenPx * u, g = s.m.grp;
   const k = s.etat === 'coule' ? Math.min(1, s.sinkT / 3) : 0, houle = (Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015) * (1 + 1.8 * meteo.houle);
   g.position.set(w.x, w.y, w.z); g.scale.setScalar(scl);
   const vz = -s.vz, dirX = s.vx * 1.0, ang = Math.atan2(-vz * 0.9, dirX);
-  if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + k * (s.vx >= 0 ? -1 : 1) * 0.6); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; } else
+  if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + k * (s.vx >= 0 ? -1 : 1) * 0.6); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; if (s.m.spriteR) s.m.spriteR.scale.x = s.m.sprite.scale.x; } else
   g.rotation.set(houle * 1.4 + k * 0.5, ang, houle + k * (s.vx >= 0 ? -1 : 1) * 0.75, 'YXZ'); if (k > 0) g.position.y -= scl * 0.12 * k * k * 3.2;
-  s.m.plan.constant = -(w.y - scl * 0.012 * 0);   // eau : plan horizontal à la hauteur d'origine du navire
+  s.m.plan.constant = -(w.y - scl * 0.012 * 0); if (s.m.planM) { s.m.planM.constant = w.y - scl * 0.012; s.m.refl.visible = s.lenPx > 22 && s.etat !== 'aborde'; }   // eau : plan horizontal à la hauteur d'origine du navire
   s.m.ombre.position.set(w.x, w.y - scl * 0.012, w.z - 0.05); s.m.ombre.scale.set(scl * 1.35, scl * 0.26, 1); s.m.ombre.material.opacity = (s.etat === "coule" ? 0.4 * (1 - k) : 0.4);
   s.flash = Math.max(0, s.flash - 0.04); s.m.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(s.flash * 0.9, s.flash * 0.25, 0); } else if (m.userData.sprite) m.color.setRGB(1, 1 - s.flash * 0.55, 1 - s.flash * 0.55); });
   if (s.sp.fantome) { s.alpha = 0.55 + 0.45 * Math.sin(s.t * 0.9); const al = clamp(s.alpha, 0.12, 1) * 0.85 + 0.1; s.m.mats.forEach(q => { q.transparent = true; q.opacity = al; }); s.m.grp.traverse(o => { if (o.material && o.material.isLineBasicMaterial) o.material.opacity = al * 0.7; }); }
@@ -1513,7 +1527,7 @@ async function prechauffer() { const t0 = performance.now(); const tmp = [], ree
     try { for (const [tm, rt] of [[tm0, null], [THREE.NoToneMapping, rtW]]) { renderer.toneMapping = tm; renderer.setRenderTarget(rt); await comp(); } } finally { renderer.toneMapping = tm0; renderer.setRenderTarget(null); rtW.dispose(); } } catch (e) { console.warn('[prechauffage]', e); }
   etat = etat0;
   // les matériaux de préchauffage ne sont PAS libérés : Three.js détruit un programme de shader dès que plus aucun matériau ne l'utilise, ce qui annulerait toute la précompilation
-  window.__matsChauds = []; reels.forEach(r => { const i = navires.indexOf(r); if (i >= 0) navires.splice(i, 1); scene.remove(r.m.grp); scene.remove(r.m.ombre); r.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...r.m.mats); if (r.badge) r.badge.remove(); if (r.marq) { scene.remove(r.marq); window.__matsChauds.push(r.marq.material); r.marq = null; } });
+  window.__matsChauds = []; reels.forEach(r => { const i = navires.indexOf(r); if (i >= 0) navires.splice(i, 1); scene.remove(r.m.grp); scene.remove(r.m.ombre); r.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...r.m.mats, ...(r.m.reflMats || [])); if (r.badge) r.badge.remove(); if (r.marq) { scene.remove(r.marq); window.__matsChauds.push(r.marq.material); r.marq = null; } });
   tmp.forEach(m => { scene.remove(m.grp); m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...m.mats); });
   vivant.prechauffer && vivant.prechauffer(renderer, true); window.PRECHAUFFE_MS = Math.round(performance.now() - t0); }
 setTimeout(async () => { await prechauffer(); $('charge').classList.add('vide'); window.PRET = true; }, 600);
