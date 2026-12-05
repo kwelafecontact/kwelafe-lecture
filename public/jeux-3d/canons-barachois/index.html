@@ -34,7 +34,8 @@
   #etapes #meteoInfo:empty { display:none; }
   #bandeau { position:fixed; z-index:14; left:50%; top:max(112px,calc(env(safe-area-inset-top) + 100px)); transform:translateX(-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(22px,4.4vmin,40px); letter-spacing:1px; color:var(--or); text-shadow:0 3px 0 #5a2a05, 0 0 18px rgba(0,0,0,.65); transition:opacity .3s, transform .3s; max-width:90vw; }
   #bandeau.on { opacity:1; transform:translateX(-50%) scale(1); }
-  #carteHisto { position:fixed; z-index:15; left:50%; top:max(170px,calc(env(safe-area-inset-top) + 156px)); transform:translateX(-50%) translateY(-10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:12px 16px; border-radius:16px; background:rgba(8,28,44,.86); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
+  #carteHisto { position:fixed; z-index:15; left:50%; top:max(196px,calc(env(safe-area-inset-top) + 182px)); transform:translateX(-50%) translateY(-10px); width:min(92vw,520px); opacity:0; pointer-events:none; padding:12px 16px; border-radius:16px; background:rgba(8,28,44,.86); border:1.5px solid rgba(255,210,74,.55); box-shadow:0 8px 30px rgba(0,0,0,.45); transition:opacity .4s, transform .4s; }
+  @media (orientation:landscape) { #carteHisto { top:max(170px,calc(env(safe-area-inset-top) + 156px)); } }
   #carteHisto.on { opacity:1; transform:translateX(-50%) translateY(0); }
   #carteHisto b { display:block; color:var(--or); font-size:clamp(15px,2.6vmin,20px); margin-bottom:3px; }
   #carteHisto span { font-size:clamp(13px,2.3vmin,17px); line-height:1.35; color:#f3efe3; }
@@ -49,6 +50,8 @@
   #hudD { right:max(12px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); display:none; text-align:right; }
   #hudD.on { display:block; }
   #score { font-family:Bangers,system-ui; font-size:clamp(26px,5vmin,44px); line-height:1; color:#fff; text-shadow:0 3px 0 #123, 0 0 14px rgba(0,0,0,.6); }
+  #mission { font-weight:700; font-size:clamp(10px,1.8vmin,13px); color:#ffe9a0; text-shadow:0 2px 3px rgba(0,0,0,.85); line-height:1.2; display:none; }
+  #mission.on { display:block; }
   #niv { font-weight:800; font-size:clamp(12px,2.1vmin,15px); text-shadow:0 2px 3px rgba(0,0,0,.8); }
   #boss { left:50%; transform:translateX(-50%); top:max(60px,calc(env(safe-area-inset-top) + 56px)); width:min(70vw,360px); display:none; text-align:center; }
   #boss.on { display:block; }
@@ -156,7 +159,7 @@
 <button class="btn vert zone-interactive cache" id="btnPos">En position !</button>
 <div id="carteHisto"><b id="chT"></b><span id="chX"></span></div>
 
-<div class="hud" id="hudG"><div class="etiq"><span>🏰 Remparts</span><span id="pcRemp">100%</span></div><div class="barre" id="barRemp"><i id="remp"></i></div><div class="etiq"><span>⛵ Navires</span><span id="nbNav">0</span></div></div>
+<div class="hud" id="hudG"><div class="etiq"><span>🏰 Remparts</span><span id="pcRemp">100%</span></div><div class="barre" id="barRemp"><i id="remp"></i></div><div class="etiq"><span>⛵ Navires</span><span id="nbNav">0</span></div><div id="mission"></div></div>
 <div class="hud" id="hudD"><div id="score">0</div><div id="niv">Niveau 1</div></div>
 <div class="hud" id="boss"><div class="etiq" style="justify-content:center" id="bossNom"></div><div class="barre"><i id="bossBar"></i></div></div>
 <button class="coin zone-interactive" id="btnPause" aria-label="Pause">❚❚</button>
@@ -209,6 +212,8 @@ import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../co
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { creerVivant } from './vivant.js?v=1';
 import { creerEtalonnage } from './etalonnage.js?v=1';
+import { creerNature } from './nature.js?v=1';
+import { creerMissions, creerRevision } from './pedago.js?v=1';
 
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -219,7 +224,7 @@ const CAMZ = 14;
 
 // ================================================================ sauvegarde
 const SAVE_KEY = 'cb_save_v1';
-let save = { best: { trankil: 0, probleme: 0 }, niveau: { trankil: 1, probleme: 1 }, faits: [], coules: 0, son: 70, defi: { date: '', etoiles: 0, score: 0 } };
+let save = { best: { trankil: 0, probleme: 0 }, niveau: { trankil: 1, probleme: 1 }, faits: [], coules: 0, son: 70, defi: { date: '', etoiles: 0, score: 0 }, revoir: [] };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = { ...save, ...s, best: { ...save.best, ...(s.best || {}) }, niveau: { ...save.niveau, ...(s.niveau || {}) } }; } catch (e) {}
 const sauver = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -258,6 +263,10 @@ const FAITS = [
   { id: 'affut', t: "L'affût du canon", x: "Un canon de rempart reposait sur un affût en bois, monté sur des roues ou sur un châssis. Un tir ennemi pouvait le briser : les artilleurs devaient alors le remonter pour remettre la pièce en service." },
   { id: 'soute', t: 'La sainte-barbe', x: "La sainte-barbe était la réserve de poudre du navire, à l'arrière et sous la ligne de flottaison. Un tir bien placé pouvait la faire exploser." },
   { id: 'mats', t: 'Les mâts', x: "Les mâts portent les voiles qui font avancer un navire. Quand ils tombent, il perd sa vitesse et devient une proie facile." },
+  { id: 'flamboyant', t: 'Le flamboyant', x: "Le flamboyant (Delonix regia) vient de Madagascar. À La Réunion, il se couvre de fleurs rouge orangé vers la fin de la saison sèche, de novembre à janvier, et annonce la fin de l'année." },
+  { id: 'vanille', t: 'La vanille et Edmond Albius', x: "En 1841, Edmond Albius, un garçon de 12 ans réduit en esclavage à Sainte-Suzanne, trouve comment féconder la fleur de vanille à la main. La vanille est une orchidée : sa fleur ne donne un fruit que si on l'aide. Cette technique est encore utilisée dans le monde entier." },
+  { id: 'vacoa', t: 'Le vacoa', x: "Le vacoa (Pandanus utilis) pousse surtout près de la mer. Ses longues feuilles sont tressées pour faire des bertels (sacs), des paniers, des chapeaux et des nattes. On l'a aussi planté en brise-vent pour protéger les cultures de vanille." },
+  { id: 'jacaranda', t: 'Le jacaranda', x: "Le jacaranda est un arbre venu d'Amérique du Sud. Il porte des grappes de fleurs bleu-violet, ce qui lui vaut parfois le nom de flamboyant bleu. On le plante pour sa floraison dans les rues et les jardins des pays chauds." },
 ];
 const fait = id => FAITS.find(f => f.id === id);
 const CHAPITRES = [
@@ -693,6 +702,10 @@ function lancerNiveau(L) {
   if (fid && (L === ch.de || ((L - ch.de) % 10 === 5 && L > 1))) setTimeout(() => etat === 'jeu' && debloquerFait(fid), 3900);
   if (L % 30 === 1 && L > 1) debloquerFait(pick(['redoute', 'defense', 'cinq', 'batterie']), true);
   majScore(); majRemp(); majMun();
+  { const ancien = nature.etat().signature; nature.regenerer(graineBaie(L)); const nouv = nature.etat().signature;
+    const mi = missions.nouvelle(L, defi ? (() => { const r = creerRngJeu(defi.seed + L * 31); return r; })() : Math.random);
+    setTimeout(() => etat === 'jeu' && niveau === L && !document.body.classList.contains('carte') && bandeau('Mission : ' + mi.txt, 1.6), 2100);
+    const fiche = nature.prochaineFiche(id => save.faits.includes(id)); if (fiche && L % 5 === 1 && L > 1) setTimeout(() => etat === 'jeu' && niveau === L && debloquerFait(fiche, true), 7800); }
 }
 function faireApparaitre(ev) {
   const sp = TYPES[ev.type], fac = modeFacile(), demo = etat === 'menu';
@@ -724,7 +737,7 @@ function majBossMarque(s) {
   const on = s.etat === 'nav' && etat === 'jeu', i = zoneBoss(s), q = posFaible(s, i), rr = Math.max(24, s.lenPx * 0.1) * (1 + 0.12 * Math.sin(performance.now() / 160)); s.marq.visible = on; if (on) { s.marq.position.copy(toW(q.x, q.y, 1.3)); const k = pxW(1.3); s.marq.scale.set(rr * k, rr * k * 0.8, 1); }
   if (s.badge) { s.badge.style.display = on ? 'block' : 'none'; s.badge.textContent = '🎯 ' + ZONES_BOSS[i].nom; s.badge.style.left = q.x + 'px'; s.badge.style.top = (q.y - rr * 0.7) + 'px'; }
 }
-function convoiSauve(s) { evt('bonne', { x: ecran(s.X, s.Z).x, y: geo.mur - 40, points: 100 }); score += 100; majScore(); popup('Convoi sauvé ! +100', ecran(s.X, s.Z).x, geo.mur - 40, '#9ee86a', 1500); sfx('bonne', 0.6, 1.1); debloquerFait('nav_marchand', false); }
+function convoiSauve(s) { missions.evt('convoi'); evt('bonne', { x: ecran(s.X, s.Z).x, y: geo.mur - 40, points: 100 }); score += 100; majScore(); popup('Convoi sauvé ! +100', ecran(s.X, s.Z).x, geo.mur - 40, '#9ee86a', 1500); sfx('bonne', 0.6, 1.1); debloquerFait('nav_marchand', false); }
 
 // ---------------------------------------------------------------- événements de vague
 let heureBonus = 0;
@@ -745,6 +758,7 @@ function appliquerEvt(L) {
 }
 let defi = null;
 const aujourdhui = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const creerRngJeu = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 function graineDe(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function avecGraine(seed, fn) { const r = Math.random; let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; try { return fn(); } finally { Math.random = r; } }
 function defiDuJour() { const d = aujourdhui(), g = graineDe(d); return { date: d, seed: g, L0: [4, 6, 7, 8, 9, 11, 12, 13][g % 8], modif: ['brouillard', 'dispersee', 'double', 'fantome', 'tresor'][(g >>> 3) % 5] }; }
@@ -771,14 +785,21 @@ const QUIZ = [
   { q: "La mitraille est efficace surtout contre…", o: ["Les petits bateaux et leurs équipages", "Les gros vaisseaux", "Les remparts"], a: 0, x: "Elle se disperse en petites balles et fait des dégâts à courte distance.", f: 'mun_mit' },
   { q: "Où se trouve le gouvernail d'un navire ?", o: ["À l'arrière", "Au milieu", "Tout en haut du mât"], a: 0, x: "Placé à l'arrière, il sert à diriger le navire.", f: 'gouvernail' },
   { q: "Que gardait-on dans la sainte-barbe ?", o: ["La poudre", "Les vivres", "Les voiles de rechange"], a: 0, x: "La sainte-barbe était la réserve de poudre, sous la ligne de flottaison.", f: 'soute' },
+  { q: "Quel arbre venu de Madagascar se couvre de fleurs rouges à la fin de l'année ?", o: ['Le flamboyant', 'Le baobab', 'Le sapin'], a: 0, x: "Le flamboyant fleurit en rouge orangé de novembre à janvier à La Réunion.", f: 'flamboyant' },
+  { q: "En quelle année Edmond Albius a-t-il trouvé comment féconder la vanille à la main ?", o: ['1841', '1741', '1941'], a: 0, x: "En 1841, à 12 ans, à Sainte-Suzanne. Sa méthode est encore utilisée aujourd'hui.", f: 'vanille' },
+  { q: "La vanille est la fleur d'une plante de quelle famille ?", o: ['Les orchidées', 'Les palmiers', 'Les fougères'], a: 0, x: "La vanille est une orchidée, et sa fleur doit être fécondée pour donner une gousse.", f: 'vanille' },
+  { q: "À quoi servent surtout les feuilles du vacoa ?", o: ['À être tressées en sacs et paniers', 'À fabriquer des boulets', 'À teindre les voiles en rouge'], a: 0, x: "Tressées, elles donnent des bertels, des paniers, des chapeaux et des nattes.", f: 'vacoa' },
+  { q: "De quelle couleur sont les fleurs du jacaranda ?", o: ['Bleu-violet', 'Rouge vif', 'Jaune d\'or'], a: 0, x: "Le jacaranda, venu d'Amérique du Sud, porte des grappes bleu-violet.", f: 'jacaranda' },
+  { q: "Que fait le dauphin à long bec quand il saute hors de l'eau ?", o: ['Il tourne sur lui-même', 'Il chante en l\'air', 'Il nage sur le dos'], a: 0, x: "Ses sauts vrillés sont sa signature : il tourne sur lui-même en l'air.", f: 'dauphin' },
   { q: "Quel oiseau marin à longue queue est un symbole de La Réunion ?", o: ['Le paille-en-queue', 'Le flamant rose', 'Le pingouin'], a: 0, x: "Le paille-en-queue, ou phaéton, est reconnaissable à ses deux longues plumes de queue.", f: 'paille' },
 ];
 let quizVus = [];
 function ouvrirQuiz(suite) {
-  etat = 'renforts'; if (quizVus.length >= QUIZ.length) quizVus = []; const idx = QUIZ.map((_, i) => i).filter(i => !quizVus.includes(i)), qi = pick(idx), Q = QUIZ[qi]; quizVus.push(qi);
-  $('quizQ').textContent = Q.q; $('quizX').textContent = ''; $('quizOk').classList.add('cache'); const box = $('quizR'); box.innerHTML = ''; let fait_ = false;
+  etat = 'renforts'; if (quizVus.length >= QUIZ.length) quizVus = []; const ch = revision.choisir(QUIZ, quizVus, Math.random), qi = ch.i, Q = QUIZ[qi]; quizVus.push(qi);
+  $('quizQ').textContent = (ch.revoir ? 'À revoir : ' : '') + Q.q; $('quizX').textContent = ''; $('quizOk').classList.add('cache'); const box = $('quizR'); box.innerHTML = ''; let fait_ = false;
   Q.o.map((t, i) => ({ t, ok: i === Q.a })).sort(() => Math.random() - 0.5).forEach(o => { const b = document.createElement('button'); b.textContent = o.t; b.className = 'zone-interactive'; b.addEventListener('touchend', ev => { ev.preventDefault(); ev.stopPropagation(); b.click(); }, { passive: false });
     b.onclick = () => { if (fait_) return; fait_ = true; [...box.children].forEach(x => { x.classList.add(x.textContent === Q.o[Q.a] ? 'ok' : 'non'); });
+      if (o.ok) revision.reussie(Q.f); else revision.ratee(Q.f);
       if (o.ok) { const r = Math.random() < 0.5; if (r) { remp = Math.min(100, remp + 12); majRemp(); $('quizX').textContent = 'Bravo ! Les remparts retrouvent 12 % de force. ' + Q.x; } else { const t = pick(['rame', 'rouge', 'mit']); decMun(t, 1); majMun(); $('quizX').textContent = 'Bravo ! Tu gagnes ' + { rame: 'un boulet ramé', rouge: 'un boulet rouge', mit: 'une mitraille' }[t] + '. ' + Q.x; } sfx('bonne', 0.7, 1.1); vibrer([20, 30, 20]); evt('bonne', { x: W / 2, y: H * 0.4, points: 25 }); }
       else { $('quizX').textContent = 'Pas de souci, voici la réponse : ' + Q.x; sfx('clic', 0.5, 0.8); }
       debloquerFait(Q.f, false); $('quizOk').classList.remove('cache'); };
@@ -982,13 +1003,13 @@ function atterrir(b) {
   // letchi précieux
   for (let i = precieux.length - 1; i >= 0; i--) { const q = precieux[i], d = Math.hypot(b.x1 - q.sx, (b.y1 - q.sy) * 1.3); if (d < rayon * 1.5 + 22) { briserPrecieux(i); break; } }
   gerbe(b.x1, b.y1, 0.8 + 0.3 * (b.s1 / 24)); sonPlouf(0.9, 1.0); vivant.evt('impact', { x: b.x1, y: b.y1 });
-  if (!touches_.length && !ami) { serie = 0; fumee(b.x1, b.y1 - 4, 2, 1, 0.5); evt('rate', { x: b.x1, y: b.y1 }); return; }
+  if (!touches_.length && !ami) { serie = 0; missions.evt('raterTir'); fumee(b.x1, b.y1 - 4, 2, 1, 0.5); evt('rate', { x: b.x1, y: b.y1 }); return; }
   touches++;
   if (touches_.length) { evt('bonne', { x: b.x1, y: b.y1, points: 10 * touches_.length }); if (serie + 1 >= 3) evt('combo', { n: serie + 1, x: b.x1, y: b.y1 }); }
   let coulesCeTir = 0;
   for (const s of touches_) { touchee(s, b); if (s.etat === 'coule') coulesCeTir++; }
   if (ami) { evt('erreur', { x: b.x1, y: b.y1 }); remp = Math.max(0, remp - 10); majRemp(); serie = 0; bandeau('Oups, un navire ami !', 1.4); sfx('erreur', 0.7, 0.9); popup('−10 remparts', ami ? ecran(ami.X, ami.Z).x : b.x1, b.y1 - 20, '#ff9a8a'); secousse = Math.max(secousse, 1); flottants.length < 60 && eclat(b.x1, b.y1, 8, [0.6, 0.4, 0.2], 1); }
-  if (touches_.length) { serie++; maxSerie = Math.max(maxSerie, serie); if (b.canon) { const gi = canons.indexOf(b.canon); if (gi >= 0) { const g0 = grade(gi); equip[gi] += touches_.length + coulesCeTir; if (grade(gi) > g0) { const cb = culasse(b.canon); popup('Promotion : ' + GRADES[grade(gi)] + ' !', cb.x, cb.y - 90, '#ffe23a', 1800); sfx('bonus', 0.6, 1.3); vibrer([30, 40, 30]); } } } if (serie > 0 && serie % 4 === 0) { const q3 = (serie / 4) % 3; if (q3 === 1) munRame++; else if (q3 === 2) munRouge++; else munMit++; majMun(); popup(q3 === 1 ? 'Boulet ramé gagné !' : q3 === 2 ? 'Boulet rouge gagné !' : 'Mitraille gagnée !', b.x1, b.y1 - 40, '#ffd24a', 1500); sfx('bonus', 0.7, 1.1); } if (coulesCeTir > 1) { multiMax = Math.max(multiMax, coulesCeTir); popup('Double coup !', b.x1, b.y1 - 70, '#9ee86a', 1500); score += 150 * coulesCeTir; sfx('combo', 0.8, 1); } majScore(); }
+  if (touches_.length) { serie++; maxSerie = Math.max(maxSerie, serie); missions.evt('serie', { n: serie }); if (b.canon) { const gi = canons.indexOf(b.canon); if (gi >= 0) { const g0 = grade(gi); equip[gi] += touches_.length + coulesCeTir; if (grade(gi) > g0) { const cb = culasse(b.canon); popup('Promotion : ' + GRADES[grade(gi)] + ' !', cb.x, cb.y - 90, '#ffe23a', 1800); sfx('bonus', 0.6, 1.3); vibrer([30, 40, 30]); } } } if (serie > 0 && serie % 4 === 0) { const q3 = (serie / 4) % 3; if (q3 === 1) munRame++; else if (q3 === 2) munRouge++; else munMit++; majMun(); popup(q3 === 1 ? 'Boulet ramé gagné !' : q3 === 2 ? 'Boulet rouge gagné !' : 'Mitraille gagnée !', b.x1, b.y1 - 40, '#ffd24a', 1500); sfx('bonus', 0.7, 1.1); } if (coulesCeTir > 1) { multiMax = Math.max(multiMax, coulesCeTir); popup('Double coup !', b.x1, b.y1 - 70, '#9ee86a', 1500); score += 150 * coulesCeTir; sfx('combo', 0.8, 1); } majScore(); }
 }
 function touchee(s, b) {
   const c = ecran(s.X, s.Z), taille = Math.max(0.5, s.lenPx / 160);
@@ -999,7 +1020,7 @@ function touchee(s, b) {
   if (b.type === 'mit' && lourd) { dmg = 0; popup('Trop lourd pour la mitraille !', c.x, c.y - s.lenPx * 0.5, '#ffd0a0', 1200); }
   else if (s.sp.faible && s.sp.faible === b.type) { dmg = 2; popup('Point faible !', c.x, c.y - s.lenPx * 0.62, '#9ee86a', 1300); sfx('combo', 0.5, 1.2); }
   if (s.boss) dmg += pointFaibleBoss(s, b, c);
-  s.flash = 1; s.hp -= dmg; if (s === bossActif) majBoss();
+  s.flash = 1; s.hp -= dmg; if (s === bossActif) majBoss(); derniereMun = b.type; if (dmg > 0) missions.evt('touche', { mun: b.type, type: s.type });
   if (b.type === 'rame') { s.ralentiT = 7; s.m.voiles.forEach(v => { v.rotation.z += rnd(-0.12, 0.12); v.scale.y *= 0.82; v.material.color.multiplyScalar(0.8); }); popup('Voiles déchirées !', c.x, c.y - s.lenPx * 0.5, '#bfe6ff', 1300); }
   if (b.type === 'rouge') { s.brule = 5; }
   if (s.hp <= 0) couler(s); else if (dmg > 0) popup(s.hp + (s.hp > 1 ? ' coups' : ' coup'), c.x, c.y - s.lenPx * 0.45, '#fff', 800);
@@ -1009,7 +1030,7 @@ function couler(s) {
   if (s.badge) s.badge.style.display = 'none';
   if (!s.boss && fait('nav_' + s.type)) setTimeout(() => etat === 'jeu' && debloquerFait('nav_' + s.type, true), 1400);
   if (Math.random() < 0.3) setTimeout(() => etat === 'jeu' && popup(pick(['Bravo, bann kamarad !', 'Byin tiré !']), ecran(s.X, s.Z).x, ecran(s.X, s.Z).y - s.lenPx * 1.3, '#cfe', 1400), 700);
-  vivant.evt('coule', {}); s.etat = 'coule'; s.sinkT = 0; s.brule = 0; { const pb = ecran(s.X, s.Z); lancerBulles(pb.x, pb.y, s.lenPx); } coulesPartie++; evt(s.sp.tresor ? 'pepite' : 'coupe', { x: ecran(s.X, s.Z).x, y: ecran(s.X, s.Z).y - s.lenPx * 0.2, points: Math.round(s.sp.pts) }); save.coules++; resteSpawn = Math.max(0, resteSpawn); const c = ecran(s.X, s.Z);
+  vivant.evt('coule', {}); missions.evt('coule', { mun: derniereMun, type: s.type, lourd: s.sp.len >= 0.4 || !!s.boss }); s.etat = 'coule'; s.sinkT = 0; s.brule = 0; { const pb = ecran(s.X, s.Z); lancerBulles(pb.x, pb.y, s.lenPx); } coulesPartie++; evt(s.sp.tresor ? 'pepite' : 'coupe', { x: ecran(s.X, s.Z).x, y: ecran(s.X, s.Z).y - s.lenPx * 0.2, points: Math.round(s.sp.pts) }); save.coules++; resteSpawn = Math.max(0, resteSpawn); const c = ecran(s.X, s.Z);
   const mult = Math.min(4, 1 + Math.floor(serie / 3) * 0.5), pts = Math.round(s.sp.pts * mult * (1 + niveau * 0.02));
   score += pts; majScore(); popup('+' + pts + (mult > 1 ? ' x' + mult.toFixed(1) : ''), c.x, c.y - s.lenPx * 0.7, '#ffe23a', 1400);
   popup(s.sp.boss || s.type === 'frigate' ? s.nom + ' coulé !' : 'Coulé !', c.x, c.y - s.lenPx * 0.95, '#fff', 1500);
@@ -1023,7 +1044,7 @@ function couler(s) {
   if (s.nom.startsWith('HMS') && s.type === 'frigate') popup('Frégate britannique', c.x, c.y - s.lenPx * 1.2, '#cfe', 1200);
 }
 function debarquer(s) { // le navire accoste : les remparts perdent des forces
-  s.etat = 'aborde'; evt('erreur', { x: ecran(s.X, s.Z).x, y: geo.mur - 30 }); const c = ecran(s.X, s.Z), perte = Math.round(s.sp.deg * (modeFacile() ? 0.6 : 1) * Math.pow(0.8, ameliorations.mur || 0)); remp = Math.max(0, remp - perte); deltaRemp += perte; majRemp(); serie = 0;
+  s.etat = 'aborde'; missions.evt('aborde'); evt('erreur', { x: ecran(s.X, s.Z).x, y: geo.mur - 30 }); const c = ecran(s.X, s.Z), perte = Math.round(s.sp.deg * (modeFacile() ? 0.6 : 1) * Math.pow(0.8, ameliorations.mur || 0)); remp = Math.max(0, remp - perte); deltaRemp += perte; majRemp(); serie = 0;
   bandeau(s.boss ? `${s.nom} accoste !` : 'Un navire a accosté !', 1.6); sfx('erreur', 0.8, 0.8); secousse = Math.max(secousse, 1.3); vibrer(60); popup('−' + perte + ' remparts', c.x, geo.mur - 30, '#ff9a8a', 1400);
   fumee(c.x, geo.mur - 10, 10, 0.5, 2); if (s === bossActif) { bossActif = null; $('boss').classList.remove('on'); }
 }
@@ -1208,7 +1229,7 @@ function finDeNiveau() {
   remp = Math.min(100, remp + 12); majRemp(); score += etoiles * 50 + Math.round(remp); majScore(); deltaRemp = 0;
   navires.filter(s => s.ami).forEach(s => { s.vz = -0.5; });
   if (niveau >= 5 && niveau % 5 === 0) { save.niveau[modeCle()] = Math.max(save.niveau[modeCle()], niveau + 1); } save.best[modeCle()] = Math.max(save.best[modeCle()], Math.round(score)); sauver();
-  bandeau(`Niveau ${niveau} réussi ${'★'.repeat(etoiles)}`, 2.2);
+  bandeau(`Niveau ${niveau} réussi ${'★'.repeat(etoiles)}`, 2.2); missions.fin();
   if (file.evt === 'aube') { remp = Math.min(100, remp + 8); majRemp(); setTimeout(() => etat === 'jeu' && bandeau("L'aube se lève ! +8 % de remparts", 2.4), 2300); heureBonus += (((6.2 - heureNiveau(niveau + 1)) % 24) + 24) % 24; }
   if (defi && niveau >= defi.L0 + 2) { setTimeout(() => etat === 'jeu' && finDefi(), 2400); return; }
   setTimeout(() => { if (etat !== 'jeu') return; if (defi) lancerNiveau(niveau + 1); else if (niveau % 3 === 0) ouvrirRenforts(); else if (niveau % 3 === 2) ouvrirQuiz(() => lancerNiveau(niveau + 1)); else lancerNiveau(niveau + 1); }, 2400);
@@ -1248,7 +1269,7 @@ function majEtapes() {
   const n = canons.filter(c => c.userData.verrou && c.userData.mT == null).length; if (n !== nbVerrous) { nbVerrous = n; $('nFeu').textContent = n; $('mFeu').classList.toggle('dispo', n > 0); }
 }
 function demarrer(m, debut, d = null) {
-  audio(); evt('debut'); viderRuines(); mode = m; defi = d; heureBonus = 0; quizVus = []; try { lt.mode(m === 'trankil' ? 'trankil' : 'probleme'); } catch (e) {}
+  audio(); evt('debut'); viderRuines(); mode = m; defi = d; heureBonus = 0; quizVus = []; baieBase = Math.floor(Math.random() * 4294967296); missions.reset(); try { lt.mode(m === 'trankil' ? 'trankil' : 'probleme'); } catch (e) {}
   etat = 'jeu'; score = 0; remp = 100; serie = 0; maxSerie = 0; coulesPartie = 0; tirs = 0; touches = 0; precieuxPartie = 0; multiMax = 0; munRame = 0; munRouge = 0; munMit = 0; munArme = null; equip.fill(0); ameliorations = { poudre: 0, fonte: 0, longue: 0, mur: 0, forge: 0 }; lunetteActive = false; canonsActifs = 2; posCanons = (save.pos && save.pos.length === 2) ? save.pos.slice() : []; dernierPrecieux = 0; deltaRemp = 0;
   nettoyer(); lt.cacherGains(); document.body.classList.add('enjeu'); for (const id of ['menu', 'fin']) $(id).classList.add('cache'); $('hudG').classList.add('on'); $('hudD').classList.add('on'); $('btnPause').classList.add('on'); construireFort(); placerRecharges(); majMun();
   if (debut > 1) { remp = 100; canonsActifs = clamp(2 + Math.floor(debut / 10), 2, 4); ameliorations.poudre = Math.floor(debut / 12); posCanons = []; construireFort(); placerRecharges(); }
@@ -1319,6 +1340,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && eta
 const etalon = creerEtalonnage({ z: 3 });
 const vivant = creerVivant({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, ecran, part, PN, gerbe, sonPlouf, meteo, nuit: nuitK, etat: () => etat,
   canons: () => canons, navires: () => navires, ennemis: () => ennemis, fait: debloquerFait, muet: () => coupe });
+// RC4 : baie générée par graine. RC5 : nature vivante. RC7 : missions et révision espacée.
+const nature = creerNature({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, part, PN, meteo, nuit: nuitK, etat: () => etat });
+const revision = creerRevision(() => save.revoir, l => { save.revoir = l; sauver(); });
+const missions = creerMissions({ rng: Math.random, convoiPossible: L => L >= 6, fait: debloquerFait, majTexte: t => { const e = $('mission'); if (!e) return; e.textContent = t || ''; e.classList.toggle('on', !!t); },
+  recompense: c => { remp = Math.min(100, remp + 10); majRemp(); sfx('bonus', 0.7, 1.2); popup('Mission accomplie ! +10 % remparts', W / 2, H * 0.3, '#9ee86a', 2000); evt('bonne', { x: W / 2, y: H * 0.3, points: 40 }); } });
+let baieBase = Math.floor(Math.random() * 4294967296), derniereMun = null;
+const graineBaie = L => ((defi ? defi.seed : baieBase) + Math.floor((L - 1) / 5) * 40503) >>> 0;
+nature.regenerer(graineBaie(1));
 const horloge = new THREE.Clock(); let demoT = 3, tEcoule = 0;
 // RC8-RC9 : résolution adaptative (profil Auto) et perte du contexte GPU (iPhone/iPad : la mise en arrière-plan ou la mémoire peuvent le retirer)
 const BASE_DPR = () => KwPremium.dpr(Math.min(devicePixelRatio, PETIT ? 1.75 : 2));
@@ -1337,7 +1366,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); majRuines(); majBulles(dt); } majSon(); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
@@ -1345,7 +1374,7 @@ resize(); majMenu(); majScore(); majRemp(); majMun();
 setTimeout(() => { $('charge').classList.add('vide'); window.PRET = true; }, 600);
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { vivant, etalon, tirer, meteo, ennemis, lancerBulles, get nb() { return [bulles.length, bullesEm.length, PN.liste.length]; }, detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
+if (TEST) window.jeu = { vivant, etalon, nature, missions, revision, QUIZ, FAITS, get save() { return save; }, graineBaie, creerRngJeu, tirer, meteo, ennemis, lancerBulles, get nb() { return [bulles.length, bullesEm.length, PN.liste.length]; }, detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
 </body>
 </html>
