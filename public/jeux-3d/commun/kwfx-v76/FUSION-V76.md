@@ -33,3 +33,12 @@ Groupes : `noyau`, `rendu`, `session`, `scene`, `art`, `procedural`, `terrain`, 
 
 ## Limites connues (reprises du ZIP, à ne pas masquer)
 Rendu GPU PBR/ombres expérimental ; shader PBR importé complet, raccordement automatique de KwUnreal au rendu, animations squelettiques, Niagara, plugin Unreal Editor, compression et certification mobile restent incomplets. Tests GPU simulés ou SwiftShader : aucun appareil iPhone, iPad ou Android validé. Licences : vérifier chaque ressource avant import via KwUnreal.
+
+## Ajout du 6 décembre 2026 : `environment()` sur le moteur GPU unifié
+`KwGPUUnified.create(...)` (et donc `session.engine` en mode GPU) expose maintenant `environment({ sky, sunDir, sunCol, amb, fogK, flash })` :
+- `sky` : couleur du ciel (fond), `sunDir` / `sunCol` : direction et couleur de la lumière, `amb` : lumière ambiante, `fogK` : densité de la brume (0 = aucune), `flash` : éclair (0 à 1, ajouté à toutes les couleurs).
+- Les valeurs par défaut reproduisent exactement l'ancien rendu : un jeu qui n'appelle pas `environment()` ne change pas.
+- Une valeur invalide lève `Error('environment')` et n'applique rien (tout ou rien). Après `dispose()`, la méthode renvoie `false`.
+- La brume se calcule à partir de la distance à la caméra (0, 3, 16) du monde de démonstration.
+- Utilisé par le « Directeur d'effets Kwélafé » (studio) : heure du jour, thème, météo et série du joueur pilotent ciel, lumière et brume.
+- Tests : 4 tests ajoutés dans `outils/kwfx-v76/tests/gpu-unified.test.cjs` (261 tests au total).
