@@ -38,4 +38,4 @@ Neuf répliques françaises (maître canonnier, capitaine, vigie, pirate) géné
 Ambiance : craquements de coque et gréement, oiseaux de mer, cloche de bord, voile qui claque, fanfare de victoire (ElevenLabs, eleven_text_to_sound_v3).
 
 ## Renfort corsaire (5 déc. 2026)
-Le navire « Le Revenant » rappelle le corsaire Robert Surcouf, célèbre pour ses prises dans l'océan Indien depuis l'île de France et Bourbon. Disponible à partir du niveau 3, toutes les 30 secondes.
+Le navire « Le Revenant » rappelle le corsaire Robert Surcouf, célèbre pour ses prises dans l'océan Indien depuis l'île de France et Bourbon. Disponible à partir du niveau 3, toutes les 50 secondes.

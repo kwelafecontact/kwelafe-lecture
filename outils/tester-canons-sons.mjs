@@ -46,7 +46,7 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   t("renfort indisponible avant le niveau 3", await p.evaluate(async () => { window.__renfort.niveau(2); await new Promise(r => setTimeout(r, 1500)); window.__renfort.appeler(); return !document.body.classList.contains("renfortOk") && !jeu.navires.some(x => x.renfort); }));
   await p.evaluate(() => window.__renfort.niveau(3)); await p.waitForFunction(() => jeu.navires.some(x => !x.ami) && document.body.classList.contains("renfortOk"), null, { timeout: 30000 }); await p.waitForTimeout(500);
   const r = await p.evaluate(() => { window.__renfort.appeler(); const n1 = jeu.navires.filter(x => x.renfort).length, cd = window.__renfort.cd(); window.__renfort.appeler(); return { n1, cd, n2: jeu.navires.filter(x => x.renfort).length }; });
-  t("renfort appelé au niveau 3, délai de 30 s, un seul à la fois", r.n1 === 1 && r.n2 === 1 && r.cd > 29 && r.cd <= 30, JSON.stringify(r));
+  t("renfort appelé au niveau 3, délai de 50 s, un seul à la fois", r.n1 === 1 && r.n2 === 1 && r.cd > 49 && r.cd <= 50, JSON.stringify(r));
   await p.waitForTimeout(9000);
   t("le navire de renfort coule des navires ennemis", await p.evaluate(() => jeu.navires.some(x => !x.ami && x.etat === "coule") || jeu.navires.filter(x => !x.ami).length === 0 || jeu.navires.some(x => !x.ami && x.hp < x.hpMax)));
   for (let i = 0; i < 40; i++) { await p.evaluate(() => { const s = jeu.navires.find(x => x.etat === "nav" && !x.ami); if (s) jeu.tirer(s.sx, s.sy); }); await p.waitForTimeout(500); }
