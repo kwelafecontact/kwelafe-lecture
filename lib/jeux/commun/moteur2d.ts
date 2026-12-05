@@ -1,7 +1,7 @@
 // Moteur commun des jeux 2D Kwélafé : boucle, dessin haute définition, effets, sons, images.
 import { toutesLesImages } from "./produits";
 import { PHOTOS } from "./photos";
-import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx } from "./pei";
+import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx, type Ambiance } from "./pei";
 import { lireProfil, REGLAGE_PROFIL } from "./profils";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
@@ -76,6 +76,8 @@ export type DefJeu = {
   iakwfx?: boolean;
   /** Chaque toucher reçoit une petite réponse KwFX (étincelles variées) : le joueur sent que le jeu l'écoute. */
   echoToucher?: boolean;
+  /** Ambiance sonore en boucle imposée (ex. « volcan »), à la place du choix automatique jardin / lagon / veillée. */
+  ambiance?: Ambiance;
   /** Nuit de départ selon le mode (0 à 1). */
   nuit?: (mode: Mode, niveau: number) => number;
   theme: Theme;
@@ -453,7 +455,7 @@ export class Moteur2D {
 
   private appliquerNuit(n: number, duree?: number) {
     this.kw.eclairage(n, duree);
-    if (this.def.modes) this.kw.ambiance(n >= 0.5 ? "veillee" : this.def.decor?.lieu === "lagon" || this.def.themeFx === "lagon" ? "lagon" : "jardin");
+    if (this.def.modes) this.kw.ambiance(this.def.ambiance ? this.def.ambiance : n >= 0.5 ? "veillee" : this.def.decor?.lieu === "lagon" || this.def.themeFx === "lagon" ? "lagon" : "jardin");
     if (this.decorPei) this.decorPei.heure = n >= 0.5 ? "veillee" : n >= 0.2 ? "soir" : this.def.decor!.heure === "veillee" ? "soir" : this.def.decor!.heure;
   }
   lancer(niveau: number, mode: Mode = "trankil") {
@@ -609,7 +611,7 @@ export const etoilesPour = (score: number, paliers: [number, number, number]) =>
 /** Jeux qui ont reçu leur fond aquarelle (fichier public/jeux/fonds/<id>.webp). */
 export const FONDS_AQUARELLE = new Set<string>([
   "marche-des-jus", "fusion-pei", "bazar-krush", "2048-pei", "memory-pei", "kel-fri-sa", "trie-le-bazar", "rekolt-la", "let-melanze", "marchand-du-bazar",
-  "kosa-in-shoz", "zarlor", "oussa-i-le", "memory-lontan", "ramasse-les-letchis", "cari-parfait", "gardiens-de-l-ile", "expressions-a-recoller", "case-bleue", "usine-de-canne", "fournaise-escape",
+  "kosa-in-shoz", "zarlor", "oussa-i-le", "memory-lontan", "ramasse-les-letchis", "cari-parfait", "gardiens-de-l-ile", "expressions-a-recoller", "case-bleue", "usine-de-canne", "fournaise-escape", "coulee-de-lave",
 ]);
 /** Version des décors refaits : changer le chiffre force les appareils à retélécharger l'image (cache « d'abord »). */
 const VERSIONS_FOND: Record<string, number> = { "rekolt-la": 2, "fusion-pei": 2, "marche-des-jus": 2 };
