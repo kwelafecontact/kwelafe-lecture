@@ -59,6 +59,9 @@
     '#kwp-score .kwj-barre u{position:absolute;top:50%;transform:translate(-50%,-52%);text-decoration:none;font-size:16px;line-height:1;color:rgba(255,255,255,.45);text-shadow:0 1px 2px rgba(0,0,0,.5)}',
     '#kwp-score .kwj-barre u.on{color:#ffd24a;text-shadow:0 0 8px rgba(255,210,74,.9)}',
     '#kwp-score .kwj-tps{min-width:38px;text-align:right}',
+    '#kwj-combo{display:none;flex:none;font:800 13px system-ui;color:#14373a;background:linear-gradient(180deg,#ffe29a,#f1b94f);border-radius:999px;padding:2px 9px;box-shadow:0 0 10px rgba(255,210,74,.7);animation:kwjpop .35s}#kwj-combo.on{display:inline-block}',
+    '@keyframes kwjpop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}',
+    '#kwj-auto{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}#kwj-auto i{position:absolute;left:0;top:0;bottom:0;background:#ffe29a;width:100%}',
     '#kwj-toast{position:fixed;z-index:30;right:max(20px,env(safe-area-inset-right));top:150px;width:min(44vw,250px);box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(10,38,42,.9);border:1px solid rgba(255,226,154,.55);color:#fff;font:600 14px/1.35 system-ui;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}',
     '#kwj-toast.on{opacity:1;transform:none}#kwj-toast b{display:block;color:#ffe29a;font-size:15px;margin-bottom:3px}',
     '.kwj-ecran{position:fixed;inset:0;z-index:70;background:linear-gradient(180deg,rgba(6,34,38,.97),rgba(8,52,56,.97));color:#fff;font-family:system-ui;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));box-sizing:border-box}',
@@ -207,7 +210,7 @@
   /* ---------- Score lisible (points, étoiles, temps) ---------- */
   var top = $('kwp-top');
   var sc = mk('div'); sc.id = 'kwp-score'; sc.setAttribute('aria-live', 'off');
-  sc.innerHTML = '<b id="kwj-pts">0</b><small>pts</small><span class="kwj-barre"><i id="kwj-fill"></i><u id="kwj-e1" style="left:52.6%">★</u><u id="kwj-e2" style="left:73.7%">★</u><u id="kwj-e3" style="left:100%">★</u></span><span class="kwj-tps" id="kwj-tps">2:00</span>';
+  sc.innerHTML = '<b id="kwj-pts">0</b><small>pts</small><span class="kwj-barre"><i id="kwj-fill"></i><u id="kwj-e1" style="left:52.6%">★</u><u id="kwj-e2" style="left:73.7%">★</u><u id="kwj-e3" style="left:100%">★</u></span><span id="kwj-combo"></span><span class="kwj-tps" id="kwj-tps">2:00</span>';
   if (top) top.appendChild(sc);
 
   /* ---------- Message bref ---------- */
@@ -253,6 +256,14 @@
     r.esp[id] = (r.esp[id] || 0) + 1;
     var nouv = !a; a = a || { n: 0, g: 0 };
     a.n++; a.g = Math.max(a.g, h.g | 0); s.album[id] = a; ecrire(s);
+    /* Série : prises rapprochées = points multipliés et secondes gagnées (rythme à la Fishing Frenzy) */
+    var delta = Math.max(0, (g.pts || 0) - (r.ptsVu || 0));
+    r.combo = (r.dernierT != null && g.t - r.dernierT <= 14) ? (r.combo || 1) + 1 : 1;
+    r.dernierT = g.t;
+    var mult = Math.min(3, 1 + (r.combo - 1) * 0.5), bonus = Math.round(delta * (mult - 1)), plus = r.combo >= 3 ? 4 : 3;
+    if (bonus > 0) g.pts += bonus;
+    g.duree = (g.duree || 0) + plus; r.ptsVu = g.pts;
+    var cb = $('kwj-combo'); if (cb) { cb.textContent = r.combo > 1 ? '🔥 ×' + mult + ' série' : '+' + plus + ' s'; cb.classList.remove('on'); void cb.offsetWidth; cb.classList.add('on'); }
     var e = nomEsp(id), fait = !r.defi && defiAtteint(n, g, r);
     if (fait) r.defi = true;
     if (nouv && e) toast('Nouveau dans ton carnet !', e.nom + ' : ' + e.info, 5200);
@@ -301,6 +312,8 @@
       }
       if (g.prise && g.prise.hooked && g.prise.e) accroche = { id: g.prise.e.id, g: g.prise.g };
       while ((g.prises | 0) > vuPrises) { vuPrises++; surPrise(g, accroche); }
+      var rr = run(g); if (rr.dernierT == null || (g.pts || 0) === rr.ptsVu || true) { if (g.phase !== 'combat' && g.phase !== 'touche') rr.ptsVu = g.pts || 0; }
+      var cb2 = $('kwj-combo'); if (cb2 && cb2.classList.contains('on') && rr.dernierT != null && g.t - rr.dernierT > 14) cb2.classList.remove('on');
       var o = g.objectif || 1, p = g.pts || 0, max = o * 1.9;
       $('kwj-pts').textContent = p;
       $('kwj-fill').style.width = Math.min(100, p / max * 100) + '%';
@@ -314,6 +327,19 @@
 
   /* ---------- Choix de la prise : une feuille courte, des mots de jeu ---------- */
   var titreV2 = $('kw-v2-title'), corpsV2 = $('kw-v2-body'), modalV2 = $('kw-v2-modal');
+  var autoIv = null;
+  function armerAuto() {
+    if (autoIv) return;
+    var cont = corpsV2.querySelector('.kw-v2-actions'), bar = mk('div'); bar.id = 'kwj-auto'; bar.innerHTML = '<i></i>';
+    if (cont) cont.insertAdjacentElement('afterend', bar);
+    var t0 = Date.now(), DUREE = 5000;
+    autoIv = setInterval(function () {
+      var b0 = corpsV2.querySelector('.kw-v2-actions button'), vivant = modalV2.offsetParent !== null && b0;
+      var fill = bar.firstChild; if (fill) fill.style.width = Math.max(0, 100 - (Date.now() - t0) / DUREE * 100) + '%';
+      if (!vivant) { clearInterval(autoIv); autoIv = null; if (bar.parentNode) bar.parentNode.removeChild(bar); return; }
+      if (Date.now() - t0 >= DUREE) { clearInterval(autoIv); autoIv = null; b0.click(); }
+    }, 100);
+  }
   function reecrireChoix() {
     try {
       if (!titreV2 || !modalV2) return;
@@ -326,6 +352,7 @@
         var m = /^Poids simulé : (\d+) g\./.exec(ps[i].textContent);
         if (m) ps[i].textContent = 'Poids : ' + m[1] + ' g. Que fais-tu de ce poisson ?';
       }
+      armerAuto();
       var bs = corpsV2.querySelectorAll('.kw-v2-actions button');
       if (bs[0] && /^Remettre/.test(bs[0].textContent)) bs[0].textContent = 'Remettre à l’eau';
       if (bs[1] && /glacière/.test(bs[1].textContent)) bs[1].textContent = 'Le garder';
