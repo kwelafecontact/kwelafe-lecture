@@ -38,6 +38,7 @@ export function chargerKwFXNext(base = "") {
   });
 }
 
+export const etatMoteur = { texte: "" };
 export const QUALITES = {
   complet: { maxP: 200, trailMs: 170, glow: true, ring: true, motes: 14, gouttes: 4, pulpe: 2, graine: 3, ecorce: 2, fps: 60 },
   leger:   { maxP: 80,  trailMs: 140, glow: false, ring: false, motes: 0, gouttes: 2, pulpe: 1, graine: 2, ecorce: 1, fps: 30 },
@@ -202,10 +203,10 @@ class FxLocal {
   tileBurst(info) { this.cut({ vx: 0, vy: 0, angle: Math.random() * 6.283, ...info }); }
   /** Alignement trouvé : sans KwFX, simple anneau de lumière. */
   match(info) { if (this.q.ring) { const r = this._take(); if (r) { r.on = true; r.kind = 5; r.img = null; r.x = info.x; r.y = info.y; r.vx = r.vy = 0; r.s = this.world.unit * 0.12 * Math.min(3, info.nb); r.life = 0; r.max = 0.4; r.col = info.couleur || "#fff"; } } }
-  special() {}
-  serie() {}
-  melange() {}
-  niveau() {}
+  special(s, x, y) { this.match({ forme: "5", nb: 5, x, y, couleur: "#FFE08A" }); }
+  serie() { this.transition("vague"); }
+  melange(x, y) { this.match({ forme: "5", nb: 5, x, y, couleur: "#FFFFFF" }); }
+  niveau() { this.transition("fin-vague"); }
   echec() {}
   collecte() {}
   pause() {}
@@ -230,6 +231,7 @@ class FxNext extends FxLocal {
     for (const m of REQUIS) if (typeof this.nx[m] !== "function") this.manquants.push("nx." + m);
     if (this.manquants.length) { try { this.nx.detruire(); } catch {} this.nx = null; return; }
     this.nx.regler({ son: false });
+    etatMoteur.texte = "KwFX Next " + K.version + " (" + this.nx.modeRendu + ")";
     this.engineInfo = { nom: "KwFX Next " + K.version + " « " + K.nomVersion + " »", api: K.apiNiveau, rendu: this.nx.modeRendu };
     this.setQuality(opts.quality);
   }
@@ -246,10 +248,17 @@ class FxNext extends FxLocal {
     if (!this.nx) return;
     const seuil = (this.q.fps === 30 ? 1 / 30 : 1 / 60) * 1.7;
     if (performance.now() - (this._dernier || 0) < 1500) {
-      if (dt > seuil) { if (++this._lents >= 40) this._abandonner("images longues après effets KwFX"); } else if (this._lents > 0) this._lents -= 0.5;
+      if (dt > seuil) {
+        this._lents++;
+        // d'abord on allège KwFX Next (qualité LOW), on ne l'abandonne que s'il reste lent après cela
+        if (!this._allege && this._lents >= 40) { this._allege = true; this._lents = 0; try { this.nx.regler({ qualite: "LOW" }); } catch {} this._etat("KwFX Next, qualité allégée (appareil chargé)"); }
+        else if (this._allege && this._lents >= 90) this._abandonner("images longues après effets KwFX");
+      } else if (this._lents > 0) this._lents -= 0.5;
     }
   }
+  _etat(t) { etatMoteur.texte = t; }
   _abandonner(raison) {
+    this._etat("Effets locaux (repli automatique : " + raison + ")");
     try { this.nx.detruire(); } catch {}
     this.nx = null; this.abandon = raison;
     this.q = { ...QUALITES[this.qName] || QUALITES.complet };
@@ -324,7 +333,7 @@ export function createFx(opts) {
   if (K && typeof K.creer === "function" && opts.root && new URLSearchParams(location.search).get("fx") !== "local") {
     try { const f = new FxNext(opts, K); if (f.nx) fx = f; } catch (e) { console.warn("KwFX Next indisponible, repli FxLocal :", e && e.message); }
   }
-  if (!fx) { fx = new FxLocal(opts); fx.engine = { nom: "FxLocal (repli)", kwfx: detection, mapping: MAPPING_KWFX }; }
+  if (!fx) { etatMoteur.texte = "Effets locaux (KwFX Next indisponible)"; fx = new FxLocal(opts); fx.engine = { nom: "FxLocal (repli)", kwfx: detection, mapping: MAPPING_KWFX }; }
   else fx.engine = { nom: fx.engineInfo.nom, api: fx.engineInfo.api, rendu: fx.engineInfo.rendu, kwfx: detection, mapping: MAPPING_KWFX };
   return fx;
 }

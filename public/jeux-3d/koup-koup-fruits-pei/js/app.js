@@ -5,7 +5,7 @@ import { Sons } from "./audio.js";
 import { charger, sauver, effacerSession } from "./storage.js";
 import { creerScene } from "./game.js";
 import { creerMatch3 } from "./match3.js";
-import { chargerKwFXNext } from "./fx-adapter.js";
+import { chargerKwFXNext, etatMoteur } from "./fx-adapter.js";
 import { FRUIT_ORDER, NB_VAGUES } from "./core.js";
 
 function h(tag, attrs = {}, ...kids) {
@@ -214,6 +214,7 @@ export async function monter(container, options = {}) {
       h("div", { class: "kfp-ligne kfp-col" }, h("span", {}, "Effets"), choix("effets", [["auto", "Auto"], ["complet", "Complets"], ["leger", "Légers"], ["reduit", "Réduits"]])),
       h("div", { class: "kfp-ligne kfp-col" }, h("span", {}, "Réduire les mouvements"), choix("mouvement", [["auto", "Auto"], ["oui", "Oui"], ["non", "Non"]])),
       h("label", { class: "kfp-ligne", for: "kfp-30" }, "Mode léger à 30 images/s", sw30),
+      h("p", { class: "kfp-petit-texte" }, "Moteur d'effets : " + (etatMoteur.texte || "pas encore lancé")),
       btn("Effacer ma progression", () => { if (confirm("Effacer les scores et les fruits reconnus ?")) { save.meilleur = { decouverte: 0, defi: 0 }; save.decouverts = []; save.vagueMax = 0; save.session = null; sauver(); } }, "kfp-lien"),
       btn("Fermer", fermer, "kfp-gros kfp-primaire"));
     const voile = h("div", { class: "kfp-voile kfp-haut" }, feuille);
