@@ -1,0 +1,3 @@
+/* Classic Web Worker. Instantiate explicitly from the host. */
+importScripts('../procedural/kw-spatial.js','../procedural/kw-procedural.js','kw-universal.js');
+self.onmessage=({data:m})=>{try{const K=self.KwUniversal;let result;if(m.type==='terrain')result=self.KwProcedural.chunk(m.options);else if(m.type==='hydraulic')result=K.hydraulic(m.grid,m.options);else if(m.type==='texture')result=K.texture(m.options);else throw Error('Unknown operation');const transfer=Object.values(result).filter(ArrayBuffer.isView).map(v=>v.buffer);self.postMessage({id:m.id,result},transfer);}catch(e){self.postMessage({id:m.id,error:String(e.message)});}};

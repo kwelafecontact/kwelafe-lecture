@@ -1,0 +1,18 @@
+{
+  "version": "7.4.2 Unlimited Developer Edition",
+  "approved": false,
+  "nativeTestsPassed": 21,
+  "gpuPhysical": "not tested",
+  "historicalTests": "320 previously passed; not rerun this cycle",
+  "pbr": "experimental",
+  "shadowMapping": "experimental",
+  "remaining": [
+    "normal mapping",
+    "LOD integration",
+    "KwOcean integration",
+    "physical mobile",
+    "neural training",
+    "game migration"
+  ],
+  "capacity": "native world/unified/production configurable; Canvas entities and particles configurable; historical limits retained"
+}

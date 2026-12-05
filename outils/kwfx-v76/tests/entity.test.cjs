@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{create}=require('./entity.js'),G=require('./scene-graph.js');
+test('components indexed and isolated',()=>{const e=create(G.create());e.add({id:'a'},{motion:{speed:2}});e.add({id:'b'},{motion:{speed:3},animal:true});a.deepEqual(e.query('motion','animal'),['b']);e.get('a','motion').speed=99;a.equal(e.get('a','motion').speed,2);e.unset('b','animal');a.deepEqual(e.query('animal'),[]);});
+test('cascade and external removal',()=>{const g=G.create(),e=create(g);e.add({id:'p'},{a:1});e.add({id:'c',parent:'p'},{a:2});g.remove('p');a.deepEqual(e.query('a'),[]);a.equal(e.serialize().entities.length,0);});
+test('systems update graph and isolate errors',()=>{const e=create(G.create());e.add({id:'a'},{motion:2});e.register('bad',[],()=>{throw Error('bad')});e.register('move',['motion'],(id,dt,api)=>api.update(id,{position:[dt*api.get(id,'motion'),0,0]}));a.equal(e.tick(200).length,1);a.equal(e.world('a').matrix[12],200);});
+test('invalid components rejected before insertion',()=>{const g=G.create(),e=create(g);a.throws(()=>e.add({id:'a'},{bad:Infinity}));a.equal(g.size(),0);});
