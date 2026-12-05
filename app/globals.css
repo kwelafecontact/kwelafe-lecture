@@ -3183,3 +3183,8 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 
 /* Tour de l'île : les cœurs passent à gauche pour laisser le centre aux panneaux d'autoroute */
 .kw-theme-maido-run .kw-info { left: 12px; transform: none; top: calc(env(safe-area-inset-top, 0px) + 66px); padding: 6px 12px; font-size: 14px; }
+
+/* Tour de l'île, portrait étroit : la pastille des cœurs passe sous le score pour ne plus le chevaucher */
+@media (orientation: portrait) and (max-width: 520px) {
+  .kw-jeu.kw-theme-maido-run .kw-info { top: calc(env(safe-area-inset-top, 0px) + 112px) !important; }
+}

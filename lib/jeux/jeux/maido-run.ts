@@ -55,6 +55,18 @@ const P = creerProgression("maido-run", "Carnet du tour de l'île", DEFIS, [...F
 const F = 520, D_SPAWN = 2500, SEG = 120, METRE = 110, DUREE_SAUT = 0.62;
 const POLICE = "Nunito, system-ui, sans-serif";
 
+// Pont KwFX V7.5 : lumière, brume, eau, vent et pulsations du noyau moderne. Sans lui, le jeu se dessine comme avant.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const kw75 = (): any => (globalThis as any).Kw75;
+const VENT_MS: Record<string, number> = { soleil: 2.5, vent: 9, brume: 1.5, pluie: 5, orage: 14 };
+function chargePont() {
+  if (typeof document === "undefined") return;
+  if (kw75()) { kw75().charger(); return; }
+  if (document.getElementById("kw75-pont")) return;
+  const sc = document.createElement("script"); sc.id = "kw75-pont"; sc.src = "/jeux-3d/commun/kwfx-v75/kw75-pont.js?v=75"; sc.async = true;
+  sc.onload = () => kw75()?.charger(); document.head.appendChild(sc);
+}
+
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a: string, b: string, k: number) => { const x = hex(a), y = hex(b); return `rgb(${Math.round(x[0] + (y[0] - x[0]) * k)},${Math.round(x[1] + (y[1] - x[1]) * k)},${Math.round(x[2] + (y[2] - x[2]) * k)})`; };
 const graineBruit = (i: number, g: number) => { const s = Math.sin(i * 127.1 + g * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -308,6 +320,8 @@ const BETES: Record<EspBete, { img: string; nom: string; txt: string; w: number;
 };
 const CM_BETE: Record<string, number> = { martin: 25, cardinal: 13, tuittuit: 23, gecko: 15, papiyon: 9 };
 const AIRE: Record<string, number> = { martin: 0.62, cardinal: 0.62, tuittuit: 0.62, gecko: 0.5, papiyon: 0.46 };
+// souplesse au vent de chaque sprite de décor (0 : rigide)
+const ECH_VENT = [0.8, 0.5, 0.7, 0.4, 1, 0.8, 1, 0.5, 1, 0.4];
 const ECH_DECO = [1.35, 1, 1.2, 1, 1.5, 1.3, 1.5, 1.1, 1.5, 1];
 type Deco = { cote: number; ecart: number; d: number; v: number; k?: number };
 type Pal = { ciel: [string, string, string]; herbe: [string, string]; sentier: [string, string]; relief: [string, string]; mer: number; volcan: number; soir: number; pa: string; pb: string; kp: number };
@@ -823,7 +837,7 @@ class Maido implements Jeu {
   etoilesTour() { return this.boucle ? 3 : this.idx >= ETOILE_A[1] ? 2 : this.idx >= ETOILE_A[0] ? 1 : 0; }
   /** Arrivée dans une commune : bandeau avec la commune et son fait, petit bonus, étincelles. */
   entreeCommune() {
-    const e = ETAPES[this.idx], c = this.c;
+    const e = ETAPES[this.idx], c = this.c; kw75()?.pulse("commune", 1);
     this.bonus += 25; c.kw.ev("niveau", this.L / 2, this.py - this.lw * 0.9, { points: 25 }); c.kw.ev("objectif", undefined, undefined, { etat: "avance" }); c.fx.etoiles(this.L / 2, this.py - this.lw * 0.9, 12);
     this.dire(`${this.idx + 1}/${N_ETAPES} · ${e.nom}`, e.fait, 3.9);
     this.hud(true);
@@ -865,8 +879,10 @@ class Maido implements Jeu {
   }
 
   // ------------------------------------------------------------ boucle
+  qual = 1;
   maj(dt: number) {
     if (this.fini) return;
+    this.qual = kw75()?.qualite(dt) ?? 1;
     const c = this.c;
     if (this.fiche) { this.fiche.t += dt; if (this.fiche.t > 11) this.fermerFiche(); return; }
     if (this.celebre > 0) { this.fete(dt); return; }
@@ -1067,7 +1083,7 @@ class Maido implements Jeu {
   }
   prendre(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.3;
-    e.pris = true; this.serie++; this.serieMax = Math.max(this.serieMax, this.serie); this.fleurs++;
+    e.pris = true; this.serie++; this.serieMax = Math.max(this.serieMax, this.serie); this.fleurs++; kw75()?.pulse("prise", 0.6);
     const dans = this.temps === "brume" && this.brumeAlpha > 0.2; if (dans) this.brumeFleurs++;
     if (this.glissant()) this.pluieFleurs++;
     const mult = this.multiplicateur(), g = Math.round(10 * mult * this.coefFleur()); this.bonus += g;
@@ -1120,13 +1136,13 @@ class Maido implements Jeu {
   }
   attraper(e: Ent) {
     const c = this.c, x = this.L / 2 + (e.voie - 1) * this.lw, y = this.py - this.lw * 0.4;
-    e.pris = true; this.precieux++;
+    e.pris = true; this.precieux++; kw75()?.pulse("precieux", 1);
     c.kw.ev("letchi", x, y, { n: 1 }); c.kw.ev("pepite", x, y); c.sons.piece(); c.kw.joue("koudminPei", x, y, { intensite: 0.7 });
     c.fx.texte("Letchi précieux ! +50", x, y - 46, "#FFD0D6", 22); c.fx.etoiles(x, y, 16);
   }
   heurter(e: Ent) {
     const c = this.c, x = this.L / 2 + (this.pv - 1) * this.lw, y = this.py - this.lw * 0.4;
-    this.coeurs--; this.serie = 0; this.choc = 0.9; this.chocs.push(this.t); this.vit = Math.max(this.pb ? 520 : 420, this.vit * 0.82);
+    kw75()?.pulse("choc", 1); this.coeurs--; this.serie = 0; this.choc = 0.9; this.chocs.push(this.t); this.vit = Math.max(this.pb ? 520 : 420, this.vit * 0.82);
     if (e.type === "tectec") e.envol = 0.01; else e.pris = true;
     c.kw.ev("erreur", x, y, { grave: true }); c.fx.secouer(0.3); c.sons.mauvais();
     c.kw.onoma(e.type === "tectec" ? "TEC !" : "PAF !", x, y - 30, 0.6);
@@ -1179,7 +1195,8 @@ class Maido implements Jeu {
   // ------------------------------------------------------------ dessin
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H, hy, py, lw } = this, S = lutins();
-    const ton = this.pal.soir;
+    const ton = this.pal.soir, K = kw75(), amb: string = K?.pret ? K.ambiance(ton, this.temps) : "jour", vent = VENT_MS[this.temps] ?? 2.5;
+    let budget = 1; // une copie éclairée calculée par image au plus : pas d'à-coup
     this.ciel(ctx, ton);
     this.sol(ctx, ton);
     this.carrefourSol(ctx, ton);
@@ -1191,7 +1208,20 @@ class Maido implements Jeu {
       const sp = S.deco[o.v], k = (lw * 1.15 / sp.w) * s * ECH_DECO[o.v] * (o.k ?? 1);
       if (x < -sp.w * k || x > L + sp.w * k) continue;
       ctx.globalAlpha = borne((s - 0.1) * 6, 0, 1);
-      ctx.drawImage(sp.cv, x - (sp.w * k) / 2, y - sp.h * k * 0.94, sp.w * k, sp.h * k);
+      const w = sp.w * k, h = sp.h * k;
+      if (K?.pret && this.qual >= 0.7) {
+        // ombre au sol, du côté opposé au soleil ; relief éclairé par le noyau ; perspective aérienne ; balancement au vent
+        const A = K.lumieres[amb], oy = y + h * 0.02;
+        ctx.save(); ctx.globalAlpha *= A.ombre * 1.6; ctx.fillStyle = "#1c2a1a";
+        ctx.beginPath(); ctx.ellipse(x - w * 0.12 * A.allonge, oy, w * (0.28 + 0.1 * A.allonge), Math.max(2, h * 0.04), 0, 0, 7); ctx.fill(); ctx.restore();
+        let img: HTMLCanvasElement = K.relief(sp.cv, amb, 0.75, true);
+        if (!img) { if (budget > 0) { budget--; img = K.relief(sp.cv, amb, 0.75); } else img = sp.cv; }
+        const bm = Math.min(0.55, K.brume(o.d / METRE, 0.03) * (1 + this.brumeAlpha));
+        if (bm > 0.04) img = K.voile(img, bm, amb);
+        const sw = ECH_VENT[o.v] ? K.vent(vent, this.t * 1.3 + o.d * 0.0007 + o.v, ECH_VENT[o.v]) * 0.5 : 0;
+        if (Math.abs(sw) > 0.002) { ctx.save(); ctx.translate(x, y - h * 0.06); ctx.transform(1, 0, sw, 1, 0, 0); ctx.drawImage(img, -w / 2, -h * 0.88, w, h); ctx.restore(); }
+        else ctx.drawImage(img, x - w / 2, y - h * 0.94, w, h);
+      } else ctx.drawImage(sp.cv, x - w / 2, y - h * 0.94, w, h);
     }
     ctx.globalAlpha = 1;
     this.lampesDessin(ctx);
@@ -1290,6 +1320,13 @@ class Maido implements Jeu {
         ctx.beginPath(); ctx.moveTo(a0 - e0, y0); ctx.lineTo(a1 - e1, y1); ctx.lineTo(a1 + e1, y1); ctx.lineTo(a0 + e0, y0); ctx.closePath(); ctx.fill();
       }
     }
+    // sentier mouillé : la brillance vient du noyau (sol moins rugueux quand il est humide) et reflète le ciel
+    const K = kw75();
+    if (K?.pret && this.pluieAlpha > 0.02) {
+      const br = (0.8 - K.mat(0.8, 1)) * this.pluieAlpha * 1.4, pc = this.pal.ciel[2];
+      const gl = ctx.createLinearGradient(0, hy, 0, H); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.5, `rgba(${hex(pc).join(",")},${0.5 * br})`); gl.addColorStop(1, `rgba(${hex(pc).join(",")},${0.18 * br})`);
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(L / 2 - 1.75 * lw * this.echelle(0), this.ordonnee(this.echelle(0))); ctx.lineTo(L / 2 - 1.75 * lw * this.echelle(D_SPAWN), hy); ctx.lineTo(L / 2 + 1.75 * lw * this.echelle(D_SPAWN), hy); ctx.lineTo(L / 2 + 1.75 * lw * this.echelle(0), this.ordonnee(this.echelle(0))); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.closePath(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    }
     // brume de distance : le sentier se perd dans l'air des Hauts
     const f = ctx.createLinearGradient(0, hy, 0, hy + (this.py - hy) * 0.55);
     f.addColorStop(0, mix("#f1f0dc", "#f4cf9c", ton)); f.addColorStop(1, "rgba(241,240,220,0)");
@@ -1365,7 +1402,7 @@ class Maido implements Jeu {
     if (this.choc > 0 && Math.floor(this.t * 14) % 2 === 0) return;
     const haut = this.hauteurSaut() + this.haut, ph = this.t * 12, bob = haut > 0 ? 0 : Math.abs(Math.sin(ph)) * 4, incl = borne((this.voie - this.pv) * 0.22, -0.3, 0.3);
     ctx.fillStyle = `rgba(30,18,10,${0.3 * (1 - Math.min(0.6, haut / (this.lw * 1.4)))})`; ctx.beginPath(); ctx.ellipse(px, py + 4, 26 * k * (1 - Math.min(0.4, haut / (this.lw * 2))), 7 * k, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(px, py - bob * k - haut); ctx.scale(k, k); ctx.rotate(incl);
+    ctx.save(); ctx.translate(px, py - bob * k - haut); ctx.scale(k, k); { const pu = kw75()?.pulses(); if (pu?.active) ctx.scale(pu.scale, pu.scale); } ctx.rotate(incl);
     ctx.lineCap = "round";
     if (this.envol > 0) {   // ailes blanches du paille-en-queue et deux longs brins derrière
       const bat = Math.sin(this.t * 14) * 0.35, clig = this.envol < 1.5 && Math.floor(this.t * 10) % 2 === 0;
@@ -1602,6 +1639,14 @@ class Maido implements Jeu {
     ctx.save(); ctx.globalAlpha = Math.min(1, m * 1.2); ctx.fillStyle = g; ctx.fillRect(0, y0, L, y1 - y0);
     ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.3;
     for (let i = 0; i < 12; i++) { const x = ((i * 0.097 + this.t * 0.011 * (1 + (i % 3) * 0.3)) % 1.1) * L - 20, y = y0 + 4 + ((i * 37) % 100) / 100 * (y1 - y0 - 8); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12 + (i % 4) * 4, y); ctx.stroke(); }
+    const K = kw75(), eau = K?.pret ? K.eau(0.25, 1, 0.4) : null;
+    if (eau) {
+      // reflet de Fresnel : plus la mer est loin du regard, plus elle renvoie le ciel ; la colonne dorée du soleil s'y étire
+      const sx = L * 0.78, r = ctx.createLinearGradient(0, y0, 0, y1); r.addColorStop(0, `rgba(255,248,224,${eau.reflection * 1.8})`); r.addColorStop(1, `rgba(255,248,224,${eau.reflection * 0.3})`);
+      ctx.fillStyle = r; ctx.fillRect(0, y0, L, y1 - y0);
+      const col = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0); col.addColorStop(0, "rgba(255,230,160,0)"); col.addColorStop(0.5, `rgba(255,236,170,${0.5 * (1 - this.pluieAlpha) * (0.6 + 0.4 * ton)})`); col.addColorStop(1, "rgba(255,230,160,0)");
+      ctx.fillStyle = col; ctx.fillRect(sx - 40, y0, 80, y1 - y0);
+    }
     if (ton > 0.25) { const r = ctx.createLinearGradient(0, y0, 0, y1); r.addColorStop(0, `rgba(255,205,130,${0.55 * ton})`); r.addColorStop(1, "rgba(255,205,130,0)"); ctx.fillStyle = r; ctx.fillRect(L * 0.62, y0, L * 0.32, y1 - y0); }
     ctx.restore();
   }
@@ -1715,7 +1760,7 @@ const def: DefJeu = {
     },
   fondHaut: (_L, H, h) => -(h - H) * 0.3,
   fondZoom: 1,
-  creer: (c, n) => new Maido(c, n),
+  creer: (c, n) => { chargePont(); return new Maido(c, n); },
   progression: P.progression,
 };
 export default def;
