@@ -19,3 +19,16 @@ Canon réaliste (3 variantes et tir lointain) et chute du boulet dans l'eau (3 v
 - Artilleurs, paille-en-queue, dauphins et poisson : dessins 2D générés par le code, stylisés, sans visage individualisé. Tenues volontairement simples : costumes et uniformes non validés par un historien.
 - Comportements : règles (machines à états), aucun apprentissage automatique.
 - Faits : dauphin à long bec (Stenella longirostris), sauts vrillés, côte ouest de La Réunion, 1,6 à 2,1 m (GLOBICE, catalogue 2025 ; DEAL Réunion, plan directeur de conservation des dauphins 2018-2023). Paille-en-queue (Phaethon lepturus) : pêche en plongeant d'environ 20 m, niche en falaise, protégé (fiche académique « Phaéton à bec jaune » ; Faune-Réunion ; Île de La Réunion Tourisme).
+
+## RC4, RC5, RC7 (décembre 2026)
+
+Décor de la baie (procedural.js, nature.js) : caps de basalte, falaise, îlot et arbres générés par graine, dessinés par le code. Le défi du jour partage la même baie pour tous.
+Essences représentées, toutes présentes à La Réunion : cocotier, vacoa, filao, flamboyant, jacaranda, frangipanier. Aucun hibiscus.
+
+Sources des nouvelles fiches du carnet :
+- Flamboyant : originaire de Madagascar, floraison de novembre à janvier à La Réunion (Wikipédia, Delonix regia ; Île de La Réunion Tourisme, « Le flamboyant »).
+- Vanille et Edmond Albius : 1841, 12 ans, Sainte-Suzanne, fécondation à la main (Département de La Réunion, fiche Edmond Albius ; Linnean Society ; Europeana / Fondation pour la Mémoire de l'Esclavage). La vanille est une orchidée (Europeana).
+- Vacoa : Pandanus utilis, feuilles tressées en bertels, paniers, chapeaux ; brise-vent des plantations de vanille (Ministère de la Culture, fiche PCI « La vannerie du vacoa à La Réunion » ; PROTA).
+- Jacaranda : Amérique du Sud, fleurs bleu-violet (Château de Flaugergues, fiche Jacaranda mimosifolia).
+
+Limites : les dessins d'arbres sont stylisés et n'ont pas été relus par un botaniste ; le décor, la faune et les missions n'ont aucun effet sur le score hors récompense de mission (+10 % de remparts).
