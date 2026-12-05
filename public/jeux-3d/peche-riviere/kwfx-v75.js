@@ -11,6 +11,10 @@
   function gouv() { try { return fx._gouverneur || null; } catch (e) { return null; } }
   function palier() { try { var g = gouv(); return g ? g.palier() : 5; } catch (e) { return 5; } }
 
+  function heureJeu() {
+    try { var g = typeof game !== 'undefined' ? game : null; if (g && g.duree && g.t >= 0) return 9 + 8.5 * Math.min(1, g.t / g.duree); } catch (e) {}
+    return 11;
+  }
   /* Rendu (étalonnage des couleurs, vignette, grain) et Tourbillon (souffle dans les particules) : seulement si l'appareil suit (palier 3 ou plus). */
   function majV5() {
     try {
@@ -25,8 +29,13 @@
         etat.champ = { c: c, h: [c.turbulence({ force: 45, echelle: 0.008 }), c.souffle({ angle: 0.1, force: 30 })] };
       }
       if (!ok && etat.champ) { etat.champ.h.forEach(function (h) { try { h.retirer(); } catch (e) {} }); etat.champ = null; }
-      var sel = $('river-weather-mode'), e = ETAL[sel ? sel.value : 'auto'] || 'lagon';
-      if (etat.rendu && e !== etat.etal) { etat.etal = e; etat.rendu.etalonnage(e, 1500); }
+      var sel = $('river-weather-mode'), mode = sel ? sel.value : 'auto', e = ETAL[mode] || 'lagon';
+      var beau = (mode === 'auto' || mode === 'clear' || mode === 'wind');
+      if (etat.rendu && beau && typeof etat.rendu.heure === 'function') {
+        /* Beau temps : la journée avance pendant la partie (9 h le matin, 17 h 30 au soir), lumière dorée vers la fin. */
+        var h = heureJeu(), cle = 'h' + Math.round(h * 3);
+        if (cle !== etat.etal) { etat.etal = cle; etat.rendu.heure(h, 2500); try { window.__kwpDecor && window.__kwpDecor.heure(h); } catch (x) {} }
+      } else if (etat.rendu && e !== etat.etal) { etat.etal = e; etat.rendu.etalonnage(e, 1500); try { window.__kwpDecor && window.__kwpDecor.heure(12); } catch (x) {} }
       if (!etat.mix && typeof fx.mixage === 'function') { fx.mixage().piece('foret'); etat.mix = true; }
     } catch (e) { /* jamais bloquant */ }
   }
@@ -46,7 +55,7 @@
   css.textContent = '#kwp-record{display:block;margin-top:8px;color:#ffe9a8}#kw-v2-bar{gap:12px}#kw-v2-bar button,#kw-campaign-actions button{min-height:44px;margin:2px 0}#kw-campaign-actions{display:flex;flex-wrap:wrap;gap:12px}#kw-save-settings button,#kw-save-settings label{font-size:15px;min-height:44px}#kw-save-settings button{margin:8px 0}@media (max-width:520px) and (orientation:portrait){#ltPastille{left:106px!important;transform:none!important;height:38px!important;padding:0 10px 0 4px!important}#ltPastille .serie{display:none!important}#ltPastille img{width:28px!important;height:28px!important}}';
   document.head.appendChild(css);
   afficherRecord();
-  try { var d = document.createElement('script'); d.src = '/jeux-3d/peche-riviere/decor.js?v=1'; d.async = true; document.head.appendChild(d); } catch (e) {}
+  try { var d = document.createElement('script'); d.src = '/jeux-3d/peche-riviere/decor.js?v=2'; d.async = true; document.head.appendChild(d); } catch (e) {}
 
   /* Réponses du moteur aux gestes du jeu : chaque petite victoire a son effet. */
   function enrober(nom, apres) {
@@ -66,6 +75,7 @@
   enrober('rater', function () { ev('erreur'); });
   enrober('attraper', function (g, av) {
     if ((g.prises | 0) <= av.prises) return;
+    try { if (etat.rendu) etat.rendu.impact(0.22); if (window.__kwpDecor) window.__kwpDecor.eclat(); } catch (x) {}
     if ((g.serieMax | 0) > av.serie && g.serieMax % 3 === 0) ev('combo');
     else if ((g.gmax | 0) > av.gmax && g.prises >= 3) ev('record');
   });
@@ -96,6 +106,6 @@
 
   window.__kwPecheIa = etat.ia;
   majV5();
-  setInterval(majV5, 3000);
+  setInterval(majV5, 2000);
   window.__kwPecheV75 = function () { return { rendu: !!etat.rendu, champs: !!etat.champ, mixage: etat.mix, palier: palier(), ia: !!etat.ia, unifie: window.KwFX && window.KwFX.unified && window.KwFX.unified.version }; };
 })();
