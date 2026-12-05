@@ -1101,7 +1101,7 @@ function couler(s) {
   const mult = Math.min(4, 1 + Math.floor(serie / 3) * 0.5), pts = Math.round(s.sp.pts * mult * (1 + niveau * 0.02));
   score += pts; majScore(); popup('+' + pts + (mult > 1 ? ' x' + mult.toFixed(1) : ''), c.x, c.y - s.lenPx * 0.7, '#ffe23a', 1400);
   popup(s.sp.boss || s.type === 'frigate' ? s.nom + ' coulé !' : 'Coulé !', c.x, c.y - s.lenPx * 0.95, '#fff', 1500);
-  if (!demo) setTimeout(() => parler(Math.random() < 0.6 ? 'touche' : 'chargez', { delai: 16 }), 700);
+  if (etat === 'jeu') setTimeout(() => parler(Math.random() < 0.6 ? 'touche' : 'chargez', { delai: 16 }), 700);
   { const big = (s.boss ? 1.5 : 1) * (0.7 + s.lenPx / 180); explosion(c.x, c.y - s.lenPx * 0.1, big); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.25, c.y - s.lenPx * 0.15, big * 0.75), 260); setTimeout(() => etat !== 'menu' && explosion(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, big * 0.6), 520); sfx('explosion', 0.85, rnd(0.95, 1.05), 4); setTimeout(() => sfx('coule', 0.5, 1, 5), 600); }
   sfx('bulles', 0.8, 0.8); sfx('bonne', 0.55, 1); sonCoque(1.1); setTimeout(() => sonPlouf(1.3, 0.55), 220); secousse = Math.max(secousse, 1.1); vibrer(40);
   for (let i = 0; i < 4; i++) setTimeout(() => etat !== 'menu' && eclat(c.x + rnd(-1, 1) * s.lenPx * 0.3, c.y - s.lenPx * 0.1, 16, [0.5, 0.33, 0.17], Math.max(0.6, s.lenPx / 140)), i * 120);
@@ -1129,7 +1129,7 @@ function lancerBoulet(s) {
   flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.8, loin); sfx('arrivee', 0.55, rnd(0.95, 1.05), Math.min(2, T + 0.2));
   if (!indiceDit) { indiceDit = true; bandeau("Touche le boulet ennemi pour l'exploser en vol !", 2.6); }
 }
-function tirEnnemi(s) { if (!demo) setTimeout(() => parler('couvert', { delai: 22 }), 500); if (s.boss) { sfx('alerte', 0.6, 1, 2); for (let k = 0; k < 3; k++) setTimeout(() => lancerBoulet(s), k * 380); } else lancerBoulet(s); }
+function tirEnnemi(s) { if (etat === 'jeu') setTimeout(() => parler('couvert', { delai: 22 }), 500); if (s.boss) { sfx('alerte', 0.6, 1, 2); for (let k = 0; k < 3; k++) setTimeout(() => lancerBoulet(s), k * 380); } else lancerBoulet(s); }
 function retirerCible(b) { if (b.cible) { scene.remove(b.cible); b.cible.material.dispose(); b.cible = null; } }
 // éclats 3D : les morceaux du boulet qui explose
 const geoEclat = new THREE.TetrahedronGeometry(1), matEclat = [new THREE.MeshStandardMaterial({ color: '#2b2c31', roughness: 0.35, metalness: 0.85, emissive: '#ff4a10', emissiveIntensity: 0.9 }), new THREE.MeshStandardMaterial({ color: '#4a4b52', roughness: 0.5, metalness: 0.8, emissive: '#ff7a20', emissiveIntensity: 0.6 })];

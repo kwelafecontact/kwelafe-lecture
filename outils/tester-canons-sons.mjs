@@ -30,5 +30,15 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   t(`[${nom}] aucune voix en mode muet`, await p.evaluate(() => jeu.parler("touche", { prio: 2, delai: 1 }) === false));
   await p.context().close();
 }
+{ // partie jouée : tirs sur les navires, coulées, tirs ennemis ; aucune exception ne doit survenir (une variable non définie dans un événement figeait le jeu)
+  const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage();
+  p.on("pageerror", e => erreurs.push("partie: " + e.message));
+  await p.goto(`http://localhost:${port}/jeux-3d/canons-barachois/index.html?test`); await p.waitForFunction(() => window.PRET, null, { timeout: 30000 });
+  await p.getByText("MI VÉ ZOUÉ TRANKIL", { exact: false }).first().click(); await p.waitForTimeout(1500); await p.evaluate(() => jeu.audio());
+  await p.getByText("EN POSITION", { exact: false }).first().click().catch(() => {});
+  await p.waitForFunction(() => jeu.navires.length > 0, null, { timeout: 30000 });
+  for (let i = 0; i < 40; i++) { await p.evaluate(() => { const s = jeu.navires.find(x => x.etat === "nav" && !x.ami); if (s) jeu.tirer(s.sx, s.sy); }); await p.waitForTimeout(500); }
+  t("partie jouée 20 s avec tirs sur les navires sans exception", !erreurs.some(e => e.startsWith("partie:")), erreurs.filter(e => e.startsWith("partie:")).join(" | ").slice(0, 200));
+  await p.context().close(); }
 t("aucune erreur de page ni de console", erreurs.length === 0, erreurs.join(" | ").slice(0, 300));
 console.log(`\n${ok} OK, ${ko} KO`); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
