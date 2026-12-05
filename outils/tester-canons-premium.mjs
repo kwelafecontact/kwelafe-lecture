@@ -19,15 +19,8 @@ await p.goto(`http://localhost:${port}/jeux-3d/canons-barachois/index.html?test`
 const E = () => p.evaluate(() => jeu.vivant.etat()), att = ms => p.waitForTimeout(ms);
 const jusque = async (f, ms = 8000) => { const d = Date.now(); while (Date.now() - d < ms) { if (await p.evaluate(f)) return true; await att(150); } return false; };
 await att(500);
-await p.evaluate(() => jeu.vivant.test.forcerOiseau());
-t("L'oiseau 3D apparaît en vol", await jusque(() => jeu.vivant.etat().oiseau === "vol", 12000));
-const a0 = (await E()).aile; await att(4000); const a1 = (await E()).aile;
-t("Les ailes battent (phase et nombre de battements augmentent)", a1.phi > a0.phi + 3, `${a0.flaps} -> ${a1.flaps}`);
-t("Segments d'aile selon le profil KwFX (5 à 12)", a1.segments >= 5 && a1.segments <= 12, String(a1.segments));
-t("Le battement reste dans une amplitude naturelle", a1.amp > 0 && a1.amp <= 1.05);
-await p.evaluate(() => jeu.vivant.test.plongeon());
-const plonge = await jusque(() => { jeu.vivant.test.plongeon(); return jeu.vivant.etat().oiseau === "plongeon"; }, 40000);
-if (plonge) { await att(300); const a2 = (await E()).aile; t("Plongeon : ailes repliées et corps incliné vers le bas", a2.repli > 0.5 && Math.abs(a2.pitch) > 0.3, `repli ${a2.repli.toFixed(2)} tangage ${a2.pitch.toFixed(2)}`); } else t("Plongeon déclenché", false);
+await p.evaluate(() => jeu.vivant.test.forcerOiseau()); await att(2500);
+t("Le paille-en-queue est retiré du jeu (jamais affiché)", (await E()).oiseau === "absent");
 t("Précompilation GPU faite au démarrage", await p.evaluate(() => typeof window.PRECHAUFFE_MS === "number"), String(await p.evaluate(() => window.PRECHAUFFE_MS)));
 await p.tap("#jouer"); await att(400); await p.tap("#btnPos"); await att(1200);
 const nav = await p.evaluate(() => { const types = ["sloop","brig","vict","schoon","otter","frigate","transp","rais","boad","marchand","fantome","tresor"]; const r = []; for (const ty of types) { try { jeu.faireApparaitre({ type: ty }); const s = jeu.navires[jeu.navires.length - 1]; let n = 0; s.m.grp.traverse(() => n++); r.push([ty, n]); } catch (e) { r.push([ty, "ERR " + e.message]); } } return r; });

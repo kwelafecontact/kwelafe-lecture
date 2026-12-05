@@ -30,21 +30,20 @@ const jusque = async (f, ms = 8000) => { const d = Date.now(); while (Date.now()
 }
 // --- RC6 : faune au menu (calme), puis équipage en jeu
 await p.evaluate(() => { jeu.vivant.test.forcerOiseau(); jeu.vivant.test.forcerDauphins(); });
-await jusque(() => jeu.vivant.etat().oiseau === "vol" && jeu.vivant.etat().dauphins === "nage", 6000);
-let e = await E(); t("Paille-en-queue en vol et dauphins qui nagent par temps calme", e.oiseau === "vol" && e.dauphins === "nage", `${e.oiseau} / ${e.dauphins}`);
+await jusque(() => jeu.vivant.etat().dauphins === "nage", 6000);
+let e = await E(); t("Dauphins qui nagent par temps calme, sans paille-en-queue", e.oiseau === "absent" && e.dauphins === "nage", `${e.oiseau} / ${e.dauphins}`);
 await jusque(() => jeu.vivant.etat().sauts >= 1, 6000); e = await E(); t("Les dauphins sautent", e.sauts >= 1, "sauts " + e.sauts);
 await p.screenshot({ path: "/tmp/rc/rc6-dauphins.png" });
-await p.evaluate(() => jeu.vivant.test.plongeon());
-t("Le paille-en-queue plonge pour pêcher quand tout est calme", await jusque(() => jeu.vivant.etat().plongeons >= 1, 16000), "plongeons " + (await E()).plongeons);
+
+
 await p.tap("#jouer"); await att(400); await p.tap("#btnPos"); await att(2500);
 e = await E(); t("Un servant par canon, au repos", e.equipe.length === 2 && e.equipe.every(s => s === "veille"), e.equipe.join(","));
-await p.evaluate(() => jeu.vivant.test.forcerOiseau()); await jusque(() => jeu.vivant.etat().oiseau === "vol", 8000);
+await p.evaluate(() => jeu.vivant.test.forcerOiseau()); await att(500);
 await p.screenshot({ path: "/tmp/rc/rc6-jeu.png" });
 // tir : mèche puis chargement ; le bruit chasse l'oiseau
 const vus = new Set(); await p.evaluate(() => jeu.tirer(innerWidth / 2, innerHeight * 0.45));
 const d0 = Date.now(); while (Date.now() - d0 < 5500) { (await E()).equipe.forEach(s => vus.add(s)); await att(120); }
 t("Servant : mèche allumée puis chargement à l'écouvillon", vus.has("meche") && vus.has("charge"), [...vus].join(","));
-e = await E(); t("Le coup de canon fait fuir le paille-en-queue", e.fuites >= 1, "fuites " + e.fuites);
 // danger : un boulet ennemi va tomber près d'un canon
 await att(3000);
 const abri = await p.evaluate(async () => { const c = jeu.canons[0].userData; jeu.ennemis.push({ x0: c.cx, y0: 0, x1: c.cx, y1: 0, px: c.cx, py: 0, arc: 0, s0: 1, s1: 1, deg: 0, canon: null, cible: null, t: 15, T: 30, mesh: { position: { copy() {} }, scale: { setScalar() {} } } }); await new Promise(r => setTimeout(r, 500)); const s = jeu.vivant.etat().equipe[0]; jeu.ennemis.pop(); return s; });
@@ -57,8 +56,8 @@ await p.evaluate(() => jeu.detruireCanon(jeu.canons[0])); await att(300);
 e = await E(); t("Canon détruit : son servant se met à l'abri hors du rempart", e.equipe[0] === "absent", e.equipe.join(","));
 t("Canon détruit : le servant disparaît de l'écran", await jusque(() => jeu.vivant.etat().vis[0] < 0.1, 4000), "vis " + (await E()).vis[0]);
 // tempête : l'oiseau ne reste pas
-await p.evaluate(() => { jeu.vivant.test.forcerOiseau(); }); await jusque(() => jeu.vivant.etat().oiseau !== "absent", 12000);
+await p.evaluate(() => { jeu.vivant.test.forcerOiseau(); }); await att(500);
 await p.evaluate(() => { jeu.meteo.orage = 0.9; }); await att(1500);
-e = await E(); t("Tempête : l'oiseau fuit ou reste à l'abri", ["fuite", "absent"].includes(e.oiseau), e.oiseau);
+e = await E(); t("Tempête : toujours aucun oiseau", e.oiseau === "absent", e.oiseau);
 t("Aucune erreur de page ni de console", erreurs.length === 0, erreurs.slice(0, 3).join(" | "));
 await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} échoués`); process.exit(ko ? 1 : 0);

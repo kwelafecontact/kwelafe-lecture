@@ -228,7 +228,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
-import { creerVivant } from './vivant.js?v=2';
+import { creerVivant } from './vivant.js?v=3';
 import { creerEtalonnage } from './etalonnage.js?v=1';
 import { creerNature } from './nature.js?v=1';
 import { creerMissions, creerRevision } from './pedago.js?v=1';
@@ -1464,7 +1464,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && eta
 // ================================================================ boucle
 // RC3 : étalonnage de l'ambiance (heure, météo, remparts bas). RC6 : équipage, paille-en-queue, dauphins (machines à états).
 const etalon = creerEtalonnage({ z: 3 });
-const vivant = creerVivant({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, ecran, part, PN, gerbe, sonPlouf, meteo, nuit: nuitK, etat: () => etat,
+const vivant = creerVivant({ sansOiseau: true, THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, ecran, part, PN, gerbe, sonPlouf, meteo, nuit: nuitK, etat: () => etat,
   canons: () => canons, navires: () => navires, ennemis: () => ennemis, fait: debloquerFait, muet: () => coupe, profil: () => KwPremium.profil(), petit: PETIT });
 // RC4 : baie générée par graine. RC5 : nature vivante. RC7 : missions et révision espacée.
 const nature = creerNature({ THREE, scene, rnd, clamp, W: () => W, H: () => H, geo, zCiel: Z_CIEL, toW, pxW, part, PN, meteo, nuit: nuitK, etat: () => etat });
