@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:desanm-1848": { date: "2026-12-05T12:00:00+01:00", pr: null },
   "maido-run": { date: "2026-12-04T14:04:11+01:00", pr: 505 },
   "potager-pei": { date: "2026-12-04T13:34:55+01:00", pr: 490 },
   "3d:canons-barachois": { date: "2026-12-04T13:32:32+01:00", pr: 503 },
