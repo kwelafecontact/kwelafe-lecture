@@ -40,6 +40,9 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   const anneaux = await p.evaluate(() => { let n = 0; jeu.scene.traverse(o => { if (o.isMesh && o.geometry.type === "RingGeometry" && o.visible) n++; }); return n; });
   t("aucun anneau blanc/orange affiché en permanence à l'arrivée des navires", anneaux === 0, anneaux + " anneau(x) visible(s)");
   t("mèche présente sur chaque canon", await p.evaluate(() => jeu.scene.children.length > 0 && (() => { let n = 0; jeu.scene.traverse(o => { if (o.userData && o.userData.meche) n++; }); return n >= 2; })()));
+  t("un bouton de mise à feu sous chaque canon, onglets 1-4 masqués", await p.evaluate(() => document.querySelectorAll(".feuC").length === jeu.canons.length && jeu.canons.length >= 2 && ["e1", "e2", "e3", "e4"].every(i => getComputedStyle(document.getElementById(i)).display === "none")));
+  await p.waitForTimeout(1200); await p.touchscreen.tap(338, 117); await p.waitForTimeout(300); await p.locator(".feuC").first().tap(); await p.waitForTimeout(300);
+  const st = await p.evaluate(() => jeu.canons.map(c => [c.userData.mT, !!c.userData.verrou, c.userData.prete])); t("le bouton d un canon n allume que ce canon", st[0][0] != null && st.slice(1).every(x => x[0] == null), JSON.stringify(st));
   for (let i = 0; i < 40; i++) { await p.evaluate(() => { const s = jeu.navires.find(x => x.etat === "nav" && !x.ami); if (s) jeu.tirer(s.sx, s.sy); }); await p.waitForTimeout(500); }
   t("partie jouée 20 s avec tirs sur les navires sans exception", !erreurs.some(e => e.startsWith("partie:")), erreurs.filter(e => e.startsWith("partie:")).join(" | ").slice(0, 200));
   await p.context().close(); }
