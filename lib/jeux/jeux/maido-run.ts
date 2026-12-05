@@ -6,7 +6,7 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } f
 import { creerProgression, borne, coupe } from "../commun/action-pei";
 import { imageFiche, echelleAnimal, ficheAuHasard, ficheParId, lireCollection, ecrireCollection, N_BIBLIOTHEQUE, CAT_NOM, CAT_COULEUR, type Fiche } from "../commun/bibliotheque-pei";
 import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConformite, type GenreBat } from "../commun/batiments-pei";
-import { lireVoix, arreterVoix } from "../commun/voix-jeu";
+import { lireVoix, arreterVoix, preparerVoix } from "../commun/voix-jeu";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ordonneTour, N_COMMUNES, ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
 const BANQUE_N = BANQUE.length;
@@ -439,6 +439,7 @@ class Maido implements Jeu {
     // iakwfx (le Maître de jeu de KwFX) mesure si le joueur est en difficulté ou s'ennuie, et le jeu s'adapte en douceur
     this.ecouteFlux = (e: Event) => { const d = (e as CustomEvent).detail as { etat?: string } | undefined; if (d && (d.etat === "frustration" || d.etat === "ennui")) this.changeFlux(d.etat); };
     window.addEventListener("kwfx:flux", this.ecouteFlux);
+    preparerVoix();
     this.hud(true);
   }
   nettoie() { arreterVoix(); try { this.c.kw.meteo(null); } catch { /* rien */ } if (this.ecouteFlux) { window.removeEventListener("kwfx:flux", this.ecouteFlux); this.ecouteFlux = null; } }
