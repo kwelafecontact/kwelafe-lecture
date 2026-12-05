@@ -414,8 +414,11 @@ const URL_SONS = { impact: '../commun/kwfx-sons/impact.mp3', bulles: '../commun/
 function audio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  master = actx.createGain(); master.gain.value = coupe ? 0 : volume; master.connect(actx.destination); creerReverb();
-  for (const [k, u] of Object.entries(URL_SONS)) fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { tampons[k] = d; if (k === 'lagon') ambiance(); }).catch(() => {});
+  master = actx.createGain(); master.gain.value = coupe ? 0 : volume; master.connect(actx.destination); setTimeout(() => { if (actx) creerReverb(); }, 900);
+  // chargement échelonné : l'essentiel d'abord, le reste (voix, musique, ambiance) au compte-gouttes pour ne jamais figer le jeu au premier toucher
+  const ESSENTIEL = ['clic', 'lagon', 'canonA', 'canonB', 'sifflement', 'plouf', 'impact', 'bonne', 'erreur', 'explosion', 'coque', 'meche'], cles = Object.keys(URL_SONS), ordre = [...ESSENTIEL.filter(k => URL_SONS[k]), ...cles.filter(k => !ESSENTIEL.includes(k) && !/^mus\d/.test(k)), ...cles.filter(k => /^mus\d/.test(k))];
+  let i = 0; const suivant = () => { if (i >= ordre.length || !actx) return; const k = ordre[i++]; fetch(URL_SONS[k]).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { tampons[k] = d; if (k === 'lagon') ambiance(); }).catch(() => {}).finally(() => setTimeout(suivant, ESSENTIEL.includes(k) ? 30 : 160)); };
+  suivant(); suivant();
 }
 function sfx(nom, vol = 1, rate = 1, dur = 0, rev = 0) { if (!actx || coupe || !tampons[nom]) return null; const s = actx.createBufferSource(), g = actx.createGain(), t = actx.currentTime; s.buffer = tampons[nom]; s.playbackRate.value = rate; g.gain.value = vol; if (dur) { g.gain.setValueAtTime(vol, t + Math.max(0, dur - 0.25)); g.gain.linearRampToValueAtTime(0, t + dur); } s.connect(g); g.connect(master); if (rev > 0 && reverbIn) { const r = actx.createGain(); r.gain.value = rev; g.connect(r); r.connect(reverbIn); } s.start(); if (dur) s.stop(t + dur); return s; }
 
@@ -445,7 +448,7 @@ function majAmbianceVivante(dt) {
   A.cloche -= dt; if (A.cloche <= 0) { A.cloche = rnd(45, 75); sfx('cloche', 0.22, 1, 3, 0.4); }
   A.craq -= dt; if (A.craq <= 0) { A.craq = rnd(9, 16); sfx('craquements', rnd(0.1, 0.18), rnd(0.9, 1.1), 6, 0.2); }
 }
-function creerReverb() { const n = Math.floor(actx.sampleRate * 2.8), b = actx.createBuffer(2, n, actx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * (k < 0.02 ? k / 0.02 : 1); } } const conv = actx.createConvolver(); conv.buffer = b; reverbIn = actx.createGain(); const wet = actx.createGain(); wet.gain.value = 0.55; reverbIn.connect(conv); conv.connect(wet); wet.connect(master); }
+function creerReverb() { const n = Math.floor(actx.sampleRate * 1.8), b = actx.createBuffer(2, n, actx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * (k < 0.02 ? k / 0.02 : 1); } } const conv = actx.createConvolver(); conv.buffer = b; reverbIn = actx.createGain(); const wet = actx.createGain(); wet.gain.value = 0.55; reverbIn.connect(conv); conv.connect(wet); wet.connect(master); }
 // ---------------------------------------------------------------- heure du jour, ciel et mer réglés par KwFX
 const C3 = h => new THREE.Color(h);
 const PAL = [[0, ['#050b24', '#081437', '#0c1f4d', '#14295c', '#22386f']], [5, ['#050b24', '#081437', '#0c1f4d', '#14295c', '#22386f']], [6.2, ['#27406e', '#5a6a9a', '#c58a8c', '#f2b384', '#ffd9a0']], [8, ['#2a7ad0', '#56a8e6', '#9fd6f2', '#d3eef0', '#fbeed2']], [12, ['#1f6fd0', '#3f9aea', '#86c9f4', '#c4e8f6', '#eaf6f4']], [16.5, ['#2468c8', '#4a90e0', '#8cc4ee', '#cfe8ef', '#f6edd0']], [17.7, ['#2f6fc0', '#6a9ad8', '#e6b0a0', '#ffc27a', '#ffe2a0']], [18.8, ['#2c3a78', '#7a4f86', '#e0705a', '#ff9c52', '#ffd27a']], [19.9, ['#101a4a', '#2a2f6e', '#6a3e7a', '#b05a6a', '#e08a5a']], [21.3, ['#050b24', '#081437', '#0c1f4d', '#14295c', '#22386f']], [24, ['#050b24', '#081437', '#0c1f4d', '#14295c', '#22386f']]].map(([h, c]) => [h, c.map(C3)]);
