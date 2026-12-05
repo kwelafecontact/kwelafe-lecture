@@ -4,6 +4,7 @@ import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, arrondi
 import { panneau, POLICE } from "../commun/texte";
 import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
 import { jourReunion } from "../../jour";
+import { PlancheAnimee, LecteurPlanches } from "../commun/unreal";
 
 type Type = "I" | "L" | "T" | "V";
 type Case = { t: Type; r: number; vis: number; lave: number; pere?: number; aff?: number; sec?: number; froid?: number; peur?: number };
@@ -160,7 +161,10 @@ class Lave implements Jeu {
   delta = 0; chaud = 0; intro = 0.7; introFait = false; erupT = 2.5; cendreT = 0.8; braiseT = 1; vapeurT = 0; bulleT = 0;
   kazImgs: (HTMLImageElement | null)[] = [];
   cacheFond: { cle: string; cv: HTMLCanvasElement } | null = null; cachePave: { cle: string; cv: HTMLCanvasElement } | null = null;
+  // Planche animée du jaillissement (fabriquée par outils/unreal/planche.py, remplaçable par un rendu Unreal)
+  private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
   constructor(private c: Contexte, private niveau: number) {
+    PlancheAnimee.charger("/jeux/unreal/lave-jaillissement").then((p) => { this.jet = p; });
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     const [w, h] = TAILLES[niveau - 1];
     const g = generer(w, h, 1000 + niveau, 0.06 + 0.002 * niveau + (this.pb ? 0.03 : 0));
@@ -292,6 +296,7 @@ class Lave implements Jeu {
   debutEffets() {
     const kw = this.c.kw, ch = chapitreDe(this.niveau), prem = this.niveau === CHAPITRES[ch].de, b = this.bouche();
     kw.joue("lavePei", b.x, b.y, { intensite: 0.9 }); kw.son("volcan");
+    this.planches.jouer(this.jet, this.temps, b.x, b.y - 70, 190, { melange: "add" });
     if (prem) { kw.banniere(`Chapitre ${ch + 1} · ${CHAPITRES[ch].nom}`, 0.7); if (this.niveau > 1) kw.transition("lave"); }
   }
   maj(dt: number) {
@@ -323,7 +328,7 @@ class Lave implements Jeu {
     // le volcan vit : jets de lave, cendres, braises qui montent des canaux
     const b = this.bouche(), kw = this.c.kw;
     if (this.introFait && !this.fini) {
-      this.erupT -= dt; if (this.erupT <= 0) { this.erupT = 2.6 + Math.random() * 2.4; kw.joue(Math.random() < 0.35 ? "bombePei" : "lavePei", b.x, b.y, { intensite: 0.3 + 0.5 * this.chaud }); }
+      this.erupT -= dt; if (this.erupT <= 0) { this.erupT = 2.6 + Math.random() * 2.4; if (this.jet && Math.random() < 0.5) this.planches.jouer(this.jet, this.temps, b.x, b.y - 60, 130 + 60 * this.chaud, { melange: "add", alpha: 0.9 }); kw.joue(Math.random() < 0.35 ? "bombePei" : "lavePei", b.x, b.y, { intensite: 0.3 + 0.5 * this.chaud }); }
       this.cendreT -= dt; if (this.cendreT <= 0) { this.cendreT = this.pb ? 1.1 : 1.8; kw.joue("cendresPei", undefined, undefined, { intensite: this.pb ? 0.8 : 0.5 }); }
       this.braiseT -= dt;
       if (this.braiseT <= 0 && allumees > 0) {
@@ -540,6 +545,7 @@ class Lave implements Jeu {
     // indice : la case à tourner brille doucement
     if (this.indice) { const p = this.centre(this.indice.k), f = Math.min(1, this.indice.t / 0.5); ctx.save(); ctx.strokeStyle = `rgba(255,236,150,${(0.55 + 0.4 * Math.sin(this.temps * 9)) * f})`; ctx.lineWidth = 4; arrondi(ctx, p.x - t / 2 + 3, p.y - t / 2 + 3, t - 6, t - 6, Math.min(10, t * 0.16)); ctx.stroke(); ctx.restore(); }
     this.cone(ctx);
+    this.planches.dessiner(ctx, this.temps);
     // bouton d'indice (mode tranquille seulement)
     if (!this.pb && !this.fini && !this.gagne) { this.aide.texte = this.indices > 0 ? `Indice · ${this.indices}` : "Indice"; this.aide.w = 128; dessinerBouton(ctx, this.aide, this.temps); }
     if (this.pb && !this.fini && !this.gagne) {
