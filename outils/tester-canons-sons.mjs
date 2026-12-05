@@ -37,6 +37,9 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   await p.getByText("MI VÉ ZOUÉ TRANKIL", { exact: false }).first().click(); await p.waitForTimeout(1500); await p.evaluate(() => jeu.audio());
   await p.getByText("EN POSITION", { exact: false }).first().click().catch(() => {});
   await p.waitForFunction(() => jeu.navires.length > 0, null, { timeout: 30000 });
+  const anneaux = await p.evaluate(() => { let n = 0; jeu.scene.traverse(o => { if (o.isMesh && o.geometry.type === "RingGeometry" && o.visible) n++; }); return n; });
+  t("aucun anneau blanc/orange affiché en permanence à l'arrivée des navires", anneaux === 0, anneaux + " anneau(x) visible(s)");
+  t("mèche présente sur chaque canon", await p.evaluate(() => jeu.scene.children.length > 0 && (() => { let n = 0; jeu.scene.traverse(o => { if (o.userData && o.userData.meche) n++; }); return n >= 2; })()));
   for (let i = 0; i < 40; i++) { await p.evaluate(() => { const s = jeu.navires.find(x => x.etat === "nav" && !x.ami); if (s) jeu.tirer(s.sx, s.sy); }); await p.waitForTimeout(500); }
   t("partie jouée 20 s avec tirs sur les navires sans exception", !erreurs.some(e => e.startsWith("partie:")), erreurs.filter(e => e.startsWith("partie:")).join(" | ").slice(0, 200));
   await p.context().close(); }
