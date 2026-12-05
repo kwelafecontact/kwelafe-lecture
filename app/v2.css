@@ -1,0 +1,250 @@
+/* =====================================================================
+   KWÉLAFÉ — la nouvelle langue visuelle, validée le 5 décembre 2026.
+   Tirée des dix visuels fournis par KWélafé.
+
+   Règle de base : une illustration peinte, barrée d'une vague de couleur
+   qui porte son nom, soulignée d'un trait doré. Jamais de petite carte,
+   jamais d'allure de tableau de bord.
+
+   Cette feuille ne touche à rien de l'application d'aujourd'hui : elle
+   ne s'applique que sous la classe .v2.
+   ===================================================================== */
+
+.v2 {
+  /* Papier */
+  --v2-ivoire: #fdf2e3;
+  --v2-carte: #fffbf3;
+  --v2-bord: #efe3cd;
+  --v2-bord-fonce: #e8d3a8;
+
+  /* Une couleur par portail */
+  --v2-vert: #18432d;          /* Lecture, titres */
+  --v2-vert-bouton: #0e3d22;
+  --v2-lagon: #147c7b;         /* Coin des enfants */
+  --v2-prune: #6c3452;         /* Apprendre */
+  --v2-ocre: #b26e12;          /* Jeux et actions */
+  --v2-or: #d99a2b;            /* traits et progressions */
+  --v2-brun: #8a4b1f;
+  --v2-indigo: #3a4a86;
+
+  /* Encres */
+  --v2-encre: #1f3429;
+  --v2-doux: #6b7a6f;
+  --v2-doux-or: #8a6a33;
+
+  /* Formes */
+  --v2-r-scene: 22px;
+  --v2-r-carte: 24px;
+  --v2-ombre: 0 6px 16px rgba(80, 58, 28, .12);
+  --v2-ombre-haute: 0 8px 22px rgba(80, 58, 28, .13);
+
+  --v2-titre: "Playfair Display", Georgia, "Times New Roman", serif;
+  --v2-corps: "Lora", Georgia, serif;
+
+  background: var(--v2-ivoire);
+  color: var(--v2-encre);
+  font-family: var(--v2-corps);
+  min-height: 100dvh;
+  padding-bottom: 88px;
+}
+.v2 h1, .v2 h2, .v2 h3 { font-family: var(--v2-titre); color: var(--v2-vert); margin: 0; line-height: 1.1; font-weight: 700; }
+.v2 p { margin: 0; }
+.v2 a { color: inherit; text-decoration: none; }
+
+/* ---- Entête : rond de retour, la marque, l'avatar ---- */
+.v2-entete { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 0; }
+.v2-rond { width: 38px; height: 38px; border-radius: 50%; background: var(--v2-carte); border: 1px solid var(--v2-bord-fonce);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(80, 60, 30, .08); flex: 0 0 auto; }
+.v2-marque { text-align: center; }
+.v2-marque b { display: block; font-family: var(--v2-titre); font-weight: 700; font-size: 26px; color: var(--v2-vert); letter-spacing: .3px; }
+.v2-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--v2-bord-fonce); background: var(--v2-carte); }
+
+/* Le trait doré tracé à main levée : la signature de la marque */
+.v2-trait { display: block; }
+.v2-trait path { stroke: var(--v2-or); fill: none; stroke-linecap: round; }
+
+/* ---- Titre de page, entre deux tirets dorés ---- */
+.v2-titre-page { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; padding: 0 16px; }
+.v2-titre-page span { width: 26px; height: 2px; background: var(--v2-or); border-radius: 2px; flex: 0 0 auto; }
+.v2-titre-page h1 { font-size: clamp(28px, 8vw, 34px); text-align: center; }
+
+/* ---- Bandeau illustré qui se fond dans l'ivoire ---- */
+.v2-bandeau { margin-top: 10px; position: relative; }
+.v2-bandeau img { width: 100%; height: 132px; object-fit: cover; display: block; }
+.v2-bandeau::after { content: ""; position: absolute; inset: auto 0 0 0; height: 56px;
+  background: linear-gradient(180deg, rgba(253, 242, 227, 0), var(--v2-ivoire)); }
+
+/* ---- Carte de reprise ---- */
+.v2-reprise { margin: -26px 16px 0; background: var(--v2-carte); border-radius: var(--v2-r-carte);
+  box-shadow: var(--v2-ombre-haute); padding: 12px; display: flex; gap: 13px; align-items: center; position: relative; }
+.v2-reprise > img { width: 104px; height: 82px; border-radius: 17px; object-fit: cover; flex: 0 0 auto; }
+.v2-reprise-corps { flex: 1 1 auto; min-width: 0; }
+.v2-barre-or { width: 4px; align-self: stretch; min-height: 30px; background: var(--v2-or); border-radius: 3px; flex: 0 0 auto; }
+.v2-reprise h2 { font-size: 19px; }
+.v2-reprise small { display: block; font-size: 12.5px; color: var(--v2-doux); margin-top: 2px; }
+
+/* ---- Jauge de progression ---- */
+.v2-jauge { display: flex; align-items: center; gap: 9px; margin-top: 10px; }
+.v2-jauge i { flex: 1 1 auto; height: 7px; border-radius: 5px; background: var(--v2-bord); position: relative; overflow: hidden; }
+.v2-jauge i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--v2-ocre); border-radius: 5px; }
+.v2-jauge span { font-size: 12px; font-weight: 600; color: var(--v2-doux-or); flex: 0 0 auto; }
+
+/* ---- Boutons ---- */
+.v2-bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--v2-vert-bouton);
+  color: #fff; border: 0; border-radius: 999px; padding: 11px 19px; font-family: var(--v2-titre); font-size: 15px;
+  font-weight: 600; min-height: 44px; cursor: pointer; }
+.v2-bouton.grand { width: 100%; height: 58px; font-size: 21px; box-shadow: 0 7px 18px rgba(14, 61, 34, .28); }
+.v2-bouton.clair { background: var(--v2-carte); color: var(--v2-vert); }
+
+/* ---- LA SCÈNE : l'illustration barrée de sa vague ---- */
+.v2-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 16px 0; }
+.v2-scene { position: relative; height: 108px; border-radius: var(--v2-r-scene); overflow: hidden; display: block; box-shadow: var(--v2-ombre); }
+.v2-scene > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v2-scene .v2-vague { position: absolute; left: 0; bottom: 0; right: 26%; top: 40%; background: var(--c, var(--v2-vert)); border-radius: 0 78px 0 var(--v2-r-scene); }
+.v2-scene .v2-nom { position: absolute; left: 13px; bottom: 13px; color: #fff; }
+.v2-scene .v2-nom b { display: block; font-family: var(--v2-titre); font-weight: 700; font-size: 17px; line-height: 1.1; }
+.v2-scene .v2-nom .v2-trait { margin-top: 3px; }
+.v2-scene.haute { height: 142px; }
+.v2-scene.haute .v2-nom b { font-size: 20px; }
+.v2-scene.haute .v2-vague { top: 52%; border-radius: 0 80px 0 var(--v2-r-carte); }
+/* Une scène dont l'illustration est un pictogramme détouré, pas une photo */
+.v2-scene.picto { background: var(--c, var(--v2-vert)); }
+.v2-scene.picto > img { position: absolute; right: -10px; top: 6px; width: 104px; height: 104px; object-fit: contain; }
+
+/* ---- LA BANDE : pleine largeur, pour une entrée seule ---- */
+.v2-bande { display: block; position: relative; margin: 12px 16px 0; height: 84px; border-radius: var(--v2-r-scene);
+  overflow: hidden; box-shadow: var(--v2-ombre); }
+.v2-bande > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v2-bande::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--c, var(--v2-vert)) 0%, color-mix(in srgb, var(--c, var(--v2-vert)) 90%, transparent) 48%, transparent 86%); }
+.v2-bande .v2-nom { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #fff; z-index: 1; }
+.v2-bande .v2-nom b { display: block; font-family: var(--v2-titre); font-weight: 700; font-size: 19px; }
+.v2-bande .v2-nom small { display: block; font-size: 12.5px; opacity: .93; }
+.v2-bande .v2-fleche { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 1;
+  width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 251, 243, .92); display: flex; align-items: center; justify-content: center; }
+.v2-bande.haute { height: 96px; }
+.v2-bande.picto { background: var(--c, var(--v2-vert)); }
+.v2-bande.picto > img { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 84px; height: 84px; object-fit: contain; }
+.v2-bande.picto::after { display: none; }
+
+/* ---- Pastilles d'information (âge, durée, difficulté) ---- */
+.v2-infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 16px 16px 0; }
+.v2-infos > div { background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 18px; padding: 11px 8px; text-align: center; }
+.v2-infos small { display: block; font-size: 10.5px; color: var(--v2-doux); }
+.v2-infos b { display: block; font-family: var(--v2-titre); font-size: 14.5px; font-weight: 600; color: var(--v2-vert); }
+
+/* ---- Le parcours d'étapes d'Apprendre ---- */
+.v2-etapes { position: relative; margin-top: 15px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.v2-etapes::before { content: ""; position: absolute; left: 12%; right: 12%; top: 23px; height: 2.5px; background: var(--v2-bord-fonce); border-radius: 2px; }
+.v2-etape { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+.v2-etape i { width: 48px; height: 48px; border-radius: 50%; background: var(--v2-carte); border: 1.5px solid var(--v2-bord-fonce);
+  display: flex; align-items: center; justify-content: center; }
+.v2-etape span { font-size: 11.5px; color: var(--v2-doux); text-align: center; }
+.v2-etape.active i { background: var(--v2-vert-bouton); border-color: var(--v2-vert-bouton); box-shadow: 0 0 0 4px rgba(217, 154, 43, .3); }
+.v2-etape.active span { color: var(--v2-vert); font-weight: 600; }
+
+/* ---- Qui joue : les médaillons des avatars ---- */
+.v2-qui { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: -12px 14px 0; position: relative; }
+.v2-qui a { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.v2-qui img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 3px solid var(--v2-bord-fonce);
+  background: var(--v2-carte); box-shadow: 0 4px 10px rgba(80, 58, 28, .12); }
+.v2-qui .actif img { border-color: var(--v2-or); box-shadow: 0 4px 10px rgba(80, 58, 28, .18); }
+.v2-qui span { background: var(--v2-carte); border: 1px solid var(--v2-bord-fonce); border-radius: 999px; padding: 3px 8px;
+  font-size: 11px; color: var(--v2-doux); text-align: center; line-height: 1.15; }
+.v2-qui .actif span { color: var(--v2-vert); font-weight: 600; }
+
+/* ---- Bloc de titre de section ---- */
+.v2-section { margin: 18px 16px 0; }
+.v2-section-tete { display: flex; align-items: baseline; gap: 10px; }
+.v2-section-tete h2 { font-size: 21px; }
+.v2-section-tete i { flex: 1 1 auto; height: 1px; background: var(--v2-bord-fonce); }
+
+/* ---- Carte simple de l'ivoire (encadré de texte) ---- */
+.v2-encadre { margin: 14px 16px 0; background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 20px; padding: 14px 16px; }
+.v2-encadre h2 { font-size: 18px; }
+.v2-encadre p { font-size: 13.5px; line-height: 1.55; color: var(--v2-doux); margin-top: 5px; }
+
+/* ---- Barre du bas : cinq entrées, un trait doré sous celle en cours ---- */
+.v2-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--v2-carte);
+  border-top: 1px solid var(--v2-bord); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center; padding: 8px 0 calc(6px + env(safe-area-inset-bottom)); }
+.v2-barre a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--v2-doux);
+  font-size: 11.5px; min-height: 48px; justify-content: center; position: relative; }
+.v2-barre a.actif { color: var(--v2-vert); font-weight: 600; }
+.v2-barre a.actif::after { content: ""; position: absolute; bottom: -2px; width: 28px; height: 3px; border-radius: 3px; background: var(--v2-or); }
+
+/* ---- Le liseré aux quatre couleurs de La Réunion, en filet fin ---- */
+.v2-liseré { height: 4px; display: flex; }
+.v2-liseré i { flex: 1; }
+.v2-liseré i:nth-child(1) { background: #1f6fb2; }
+.v2-liseré i:nth-child(2) { background: #f2b705; }
+.v2-liseré i:nth-child(3) { background: #c8361d; }
+.v2-liseré i:nth-child(4) { background: #2e9d4f; }
+
+/* ---- Animations : peu, lentes, jamais décoratives ---- */
+@keyframes v2-monte { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.v2-anime > * { animation: v2-monte .34s cubic-bezier(.22, .61, .36, 1) both; }
+.v2-anime > *:nth-child(2) { animation-delay: .06s; }
+.v2-anime > *:nth-child(3) { animation-delay: .12s; }
+.v2-anime > *:nth-child(4) { animation-delay: .18s; }
+.v2-anime > *:nth-child(n+5) { animation-delay: .24s; }
+.v2-scene, .v2-bande, .v2-bouton { transition: transform .12s cubic-bezier(.22, .61, .36, 1), filter .12s; }
+.v2-scene:active, .v2-bande:active { transform: scale(.985); }
+.v2-bouton:active { transform: translateY(1px); filter: brightness(.94); }
+@media (prefers-reduced-motion: reduce) {
+  .v2-anime > * { animation: none; }
+  .v2-scene:active, .v2-bande:active, .v2-bouton:active { transform: none; }
+}
+
+/* ---- Tablette ---- */
+@media (min-width: 700px) {
+  .v2 { padding-bottom: 96px; }
+  .v2-bandeau img { height: 210px; }
+  .v2-titre-page h1 { font-size: 42px; }
+  .v2-marque b { font-size: 30px; }
+  .v2-reprise { margin: -34px auto 0; max-width: 900px; padding: 16px; }
+  .v2-reprise > img { width: 168px; height: 118px; }
+  .v2-reprise h2 { font-size: 24px; }
+  .v2-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 900px; margin: 22px auto 0; padding: 0 16px; }
+  .v2-scene { height: 150px; }
+  .v2-scene .v2-nom b { font-size: 20px; }
+  .v2-scene.haute { height: 190px; }
+  .v2-bande { max-width: 900px; margin: 14px auto 0; height: 104px; }
+  .v2-bande .v2-nom b { font-size: 22px; }
+  .v2-infos, .v2-section, .v2-encadre { max-width: 900px; margin-left: auto; margin-right: auto; }
+  .v2-qui { max-width: 620px; margin-left: auto; margin-right: auto; }
+}
+
+/* ---- Ordinateur ---- */
+@media (min-width: 1100px) {
+  .v2 { padding-bottom: 40px; }
+  .v2-bandeau img { height: 280px; }
+  .v2-scenes { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1160px; }
+  .v2-scene { height: 180px; }
+  .v2-reprise, .v2-bande, .v2-infos, .v2-section, .v2-encadre { max-width: 1160px; }
+  /* Sur ordinateur la navigation remonte en haut, la barre du bas disparaît */
+  .v2-barre { position: static; max-width: 1160px; margin: 0 auto; border-top: 0; border-bottom: 1px solid var(--v2-bord);
+    background: transparent; grid-template-columns: repeat(5, max-content); justify-content: center; gap: 38px; padding: 10px 0 14px; }
+  .v2-barre a { flex-direction: row; gap: 9px; font-size: 15px; }
+  .v2-barre a.actif::after { bottom: -6px; width: 100%; }
+}
+
+/* ---- LE RAYON de la bibliothèque : le nom sur sa vague, puis trois couvertures ---- */
+.v2-rayon { display: flex; gap: 9px; align-items: stretch; margin: 12px 16px 0; }
+.v2-rayon-nom { position: relative; flex: 0 0 39%; border-radius: var(--v2-r-scene); overflow: hidden;
+  background: var(--c, var(--v2-vert)); display: flex; align-items: center; padding: 12px 12px 12px 14px; box-shadow: var(--v2-ombre); }
+.v2-rayon-nom b { font-family: var(--v2-titre); font-weight: 700; font-size: 16px; color: #fff; line-height: 1.12; }
+.v2-rayon-livres { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.v2-rayon-livres img { width: 100%; height: 96px; object-fit: cover; border-radius: 13px; display: block; box-shadow: var(--v2-ombre); background: var(--v2-bord); }
+.v2-rayon-fleche { flex: 0 0 auto; align-self: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--v2-carte); border: 1px solid var(--v2-bord); display: flex; align-items: center; justify-content: center; }
+@media (min-width: 700px) {
+  .v2-rayon { max-width: 900px; margin-left: auto; margin-right: auto; }
+  .v2-rayon-livres img { height: 150px; }
+  .v2-rayon-nom b { font-size: 22px; }
+}
+@media (min-width: 1100px) {
+  .v2-rayon { max-width: 1160px; }
+  .v2-rayon-livres { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .v2-rayon-livres img { height: 180px; }
+}
