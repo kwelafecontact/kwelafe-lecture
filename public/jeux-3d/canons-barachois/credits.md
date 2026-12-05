@@ -36,3 +36,6 @@ Limites : les dessins d'arbres sont stylisés et n'ont pas été relus par un bo
 ## Voix d'époque (5 déc. 2026)
 Neuf répliques françaises (maître canonnier, capitaine, vigie, pirate) générées avec ElevenLabs (eleven_v4), avec des voix de la bibliothèque ElevenLabs. Le vocabulaire s'inspire des commandements de canonnage français de 1695 (« Canonniers, pointez », « Boutez le feu », « Amorcez », « Branle-bas de combat ») et du contexte de Bourbon en 1721 (La Buse, Compagnie des Indes). Ce sont des voix de synthèse : la prononciation de 1700 n'est pas restituée.
 Ambiance : craquements de coque et gréement, oiseaux de mer, cloche de bord, voile qui claque, fanfare de victoire (ElevenLabs, eleven_text_to_sound_v3).
+
+## Renfort corsaire (5 déc. 2026)
+Le navire « Le Revenant » rappelle le corsaire Robert Surcouf, célèbre pour ses prises dans l'océan Indien depuis l'île de France et Bourbon. Disponible à partir du niveau 3, toutes les 30 secondes.

@@ -43,6 +43,12 @@ for (const [nom, vp] of [["paysage", { width: 844, height: 390 }], ["portrait", 
   t("un bouton de mise à feu sous chaque canon, onglets 1-4 masqués", await p.evaluate(() => document.querySelectorAll(".feuC").length === jeu.canons.length && jeu.canons.length >= 2 && ["e1", "e2", "e3", "e4"].every(i => getComputedStyle(document.getElementById(i)).display === "none")));
   await p.waitForTimeout(1200); await p.touchscreen.tap(338, 117); await p.waitForTimeout(300); await p.locator(".feuC").first().tap(); await p.waitForTimeout(300);
   const st = await p.evaluate(() => jeu.canons.map(c => [c.userData.mT, !!c.userData.verrou, c.userData.prete])); t("le bouton d un canon n allume que ce canon", st[0][0] != null && st.slice(1).every(x => x[0] == null), JSON.stringify(st));
+  t("renfort indisponible avant le niveau 3", await p.evaluate(async () => { window.__renfort.niveau(2); await new Promise(r => setTimeout(r, 1500)); window.__renfort.appeler(); return !document.body.classList.contains("renfortOk") && !jeu.navires.some(x => x.renfort); }));
+  await p.evaluate(() => window.__renfort.niveau(3)); await p.waitForFunction(() => jeu.navires.some(x => !x.ami) && document.body.classList.contains("renfortOk"), null, { timeout: 30000 }); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { window.__renfort.appeler(); const n1 = jeu.navires.filter(x => x.renfort).length, cd = window.__renfort.cd(); window.__renfort.appeler(); return { n1, cd, n2: jeu.navires.filter(x => x.renfort).length }; });
+  t("renfort appelé au niveau 3, délai de 30 s, un seul à la fois", r.n1 === 1 && r.n2 === 1 && r.cd > 29 && r.cd <= 30, JSON.stringify(r));
+  await p.waitForTimeout(9000);
+  t("le navire de renfort coule des navires ennemis", await p.evaluate(() => jeu.navires.some(x => !x.ami && x.etat === "coule") || jeu.navires.filter(x => !x.ami).length === 0 || jeu.navires.some(x => !x.ami && x.hp < x.hpMax)));
   for (let i = 0; i < 40; i++) { await p.evaluate(() => { const s = jeu.navires.find(x => x.etat === "nav" && !x.ami); if (s) jeu.tirer(s.sx, s.sy); }); await p.waitForTimeout(500); }
   t("partie jouée 20 s avec tirs sur les navires sans exception", !erreurs.some(e => e.startsWith("partie:")), erreurs.filter(e => e.startsWith("partie:")).join(" | ").slice(0, 200));
   await p.context().close(); }

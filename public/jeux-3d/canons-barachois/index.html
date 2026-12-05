@@ -20,6 +20,12 @@
   #etapes span.on { background:var(--or); color:#3a1a05; border-color:#fff; text-shadow:none; }
   .mun.feu { background:radial-gradient(circle at 35% 30%,#ff9a52,#b3260f); }
   .mun.feu.dispo { animation:pulseFeu 1s infinite; }
+  #btnRenfort { position:fixed; z-index:13; left:max(12px,env(safe-area-inset-left)); bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px)); width:clamp(62px,11vmin,78px); height:clamp(62px,11vmin,78px); border-radius:50%; border:3px solid #fff; background:radial-gradient(circle at 35% 30%,#4a78c8,#14306a); color:#fff; font:800 11px "Baloo 2",system-ui,sans-serif; display:none; flex-direction:column; align-items:center; justify-content:center; padding:0; overflow:hidden; box-shadow:0 4px 14px #0007; touch-action:manipulation; }
+  #btnRenfort b { font-size:clamp(22px,4.6vmin,30px); line-height:1; } #btnRenfort span { line-height:1.1; }
+  #btnRenfort i { position:absolute; left:0; right:0; bottom:0; height:calc(var(--cd,0)*100%); background:#0009; }
+  body.enjeu.renfortOk #btnRenfort { display:flex; }
+  #btnRenfort.pret { animation:pulseFeu 1.2s infinite; }
+  body.placement #btnRenfort { display:none !important; }
   .feuC { position:fixed; z-index:13; width:clamp(66px,11vmin,86px); height:clamp(36px,6vmin,46px); margin:0 0 0 calc(clamp(66px,11vmin,86px) / -2); border-radius:23px; border:2px solid #fff; background:linear-gradient(#ff9a52,#b3260f); color:#fff; font:800 clamp(13px,2.4vmin,16px)/1 "Baloo 2",system-ui,sans-serif; text-shadow:0 1px 2px #000; display:none; align-items:center; justify-content:center; gap:4px; overflow:hidden; opacity:.5; touch-action:manipulation; cursor:pointer; padding:0; }
   .feuC::after { content:""; position:absolute; left:0; bottom:0; height:5px; width:calc(var(--p,1)*100%); background:var(--or); }
   body.enjeu .feuC { display:flex; }
@@ -176,6 +182,7 @@
 <button class="coin zone-interactive" id="btnPause" aria-label="Pause">❚❚</button>
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son" aria-pressed="false">🔊</button>
 <div id="recharges"></div>
+<button id="btnRenfort" class="zone-interactive" aria-label="Appeler un navire corsaire en renfort"><b>⚓</b><span>Renfort</span><i></i></button>
 <div id="munitions"><button class="mun feu zone-interactive" id="mFeu" aria-label="Allumer la mèche">🧨<i id="nFeu">0</i><small>Mèche</small></button><button class="mun zone-interactive" id="mRame" aria-label="Boulet ramé">⛓️<i id="nRame">0</i><small>Ramé</small></button><button class="mun zone-interactive" id="mRouge" aria-label="Boulet rouge">🔥<i id="nRouge">0</i><small>Rouge</small></button><button class="mun zone-interactive" id="mMit" aria-label="Mitraille">🔩<i id="nMit">0</i><small>Mitraille</small></button></div>
 
 <div class="ecran" id="menu">
@@ -304,6 +311,7 @@ const TYPES = {
 Object.assign(TYPES.sloop, { faible: 'mit' }); Object.assign(TYPES.schoon, { faible: 'mit' }); Object.assign(TYPES.brig, { faible: 'rame' }); Object.assign(TYPES.otter, { faible: 'rouge' }); Object.assign(TYPES.frigate, { faible: 'rame' }); Object.assign(TYPES.transp, { faible: 'rouge' });
 TYPES.fantome = { ...TYPES.frigate, nom: 'Navire fantôme', hp: 2, v: 0.2, pts: 700, deg: 20, tir: 5.5, coque: ['#9fb6c8', '#d8ecff', '#6e8798'], voile: '#cfe6ff', fantome: true, faible: 'rame', drap: 'pirate' };
 TYPES.tresor = { ...TYPES.brig, nom: 'Galion au trésor', len: 0.42, hp: 3, v: 0.2, pts: 600, deg: 16, mats: 3, tir: 6.5, coque: ['#3a2a10', '#e0b030', '#241a0c'], voile: '#f3e2a8', tresor: true, ports: 6, faible: 'rame' };
+TYPES.revenant = { nom: 'Le Revenant (corsaire de Surcouf)', len: 0.5, hp: 99, v: 0.2, pts: 0, deg: 0, mats: 3, coque: ['#23222a', '#c9a64a', '#17161c'], voile: '#f6efd8', drap: 'fr', gréé: 'carré', ami: true, renfort: true, ports: 7 };
 const ICONE_MUN = { rame: '⛓️', rouge: '🔥', mit: '🔩' };
 
 const NOMS_UK = ['HMS Sirius', 'HMS Nereide', 'HMS Iphigenia', 'HMS Magicienne', 'HMS Boadicea'];
@@ -449,6 +457,30 @@ function parler(cle, { prio = 0, delai = 9, vol = 0.95 } = {}) {
   return true;
 }
 const ambianceNavire = { oiseaux: 6, cloche: 25, craq: 3 };
+let renfortCd = 0, renfortNiv = 0; const RENFORT_DELAI = 30;
+function majRenfort(dt) {
+  const ok = etat === 'jeu' && niveau >= 3; document.body.classList.toggle('renfortOk', ok); if (!ok) return; if (renfortNiv !== niveau) { renfortNiv = niveau; renfortCd = 0; }
+  renfortCd = Math.max(0, renfortCd - dt); const b = $('btnRenfort'); b.style.setProperty('--cd', renfortCd / RENFORT_DELAI); b.classList.toggle('pret', renfortCd <= 0 && !navires.some(x => x.renfort));
+  const sec = $('btnRenfort').querySelector('span'); const t = renfortCd > 0 ? Math.ceil(renfortCd) + ' s' : 'Renfort'; if (sec.textContent !== t) sec.textContent = t;
+}
+function appelerRenfort() {
+  if (etat !== 'jeu' || niveau < 3 || renfortCd > 0 || navires.some(x => x.renfort)) return;
+  const r = faireApparaitre({ type: 'revenant' }); renfortCd = RENFORT_DELAI; r.renfort = true;
+  const cote = Math.random() < 0.5 ? -1 : 1, Z = 3.7, demi = (W / 2) / geo.kx * Z; r.Z = Z; r.vz = 0; r.X = cote * demi * 1.15; r.vx = -cote * demi * 2.3 / 18; r.rT = 1.0; r.t = 0; r.tirT = 1e9;
+  bandeau('Le Revenant arrive en renfort !', 1.8); sfx('fanfare', 0.5, 1.1, 3, 0.4); parler('vigie', { prio: 1, delai: 6 }); vibrer([20, 30]);
+}
+function majRenfortNavire(s, i, dt) {
+  const demi = (W / 2) / geo.kx * s.Z; if (Math.abs(s.X) > demi * 1.2 && s.t > 3) { retirer(s, i); return true; }
+  s.rT -= dt; if (s.rT <= 0) {
+    let best = null, bd = 1e9; for (const e of navires) { if (e.etat !== 'nav' || e.ami || e.demo || (e.sp.fantome && e.alpha < 0.45)) continue; const d = Math.hypot(e.X - s.X, (e.Z - s.Z) * 1.5); if (d < bd) { bd = d; best = e; } }
+    if (best) {
+      s.rT = rnd(1.5, 2.2); const p = ecran(s.X, s.Z), ex = ecran(best.X, best.Z); sonCanon(0.8, 0.8); secousse = Math.max(secousse, 0.2);
+      flamme(p.x + Math.sign(ex.x - p.x) * s.lenPx * 0.3, p.y - s.lenPx * 0.08, 6, 0.9); fumee(p.x + Math.sign(ex.x - p.x) * s.lenPx * 0.3, p.y - s.lenPx * 0.1, 5, 0.2, 1);
+      const cible = best; setTimeout(() => { if (etat !== 'jeu' || cible.etat !== 'nav') return; const c = ecran(cible.X, cible.Z); gerbe(c.x + rnd(-8, 8), c.y, 0.6); touchee(cible, { x1: c.x, y1: c.y, type: 'boulet', s1: 24 }); }, 420);
+    } else s.rT = 0.5;
+  }
+  return false;
+}
 function majAmbianceVivante(dt) {
   if (!actx || coupe || etat !== 'jeu') return; const A = ambianceNavire;
   A.oiseaux -= dt; if (A.oiseaux <= 0) { A.oiseaux = rnd(14, 26); sfx('oiseaux', rnd(0.18, 0.3), rnd(0.92, 1.08), 5, 0.3); }
@@ -1200,6 +1232,7 @@ function majNavires(dt) {
       if (s.brule > 0) { s.brule -= dt; s.brT = (s.brT || 0) + dt; if (s.brT > 1.2) { s.brT = 0; s.hp -= 1; if (s === bossActif) majBoss(); flash(s); if (s.hp <= 0) { couler(s); } } const pp = ecran(s.X, s.Z); flamme(pp.x + rnd(-1, 1) * s.lenPx * 0.2, pp.y - s.lenPx * 0.12, 1, Math.max(0.5, s.lenPx / 180)); if (Math.random() < 0.4) fumee(pp.x, pp.y - s.lenPx * 0.2, 1, 0.2, Math.max(0.5, s.lenPx / 200)); }
       s.tirT -= dt * (s.Z < 6.4 ? 1 : 0); if (s.tirT <= 0 && s.Z > 1.6 && etat === 'jeu') { tirEnnemi(s); s.tirT = (s.sp.tir || 7) * rnd(0.85, 1.2) * (1.45 - Math.min(0.6, niveau * 0.02)) * (1 - 0.25 * clamp(levelT / (file.dur || 20), 0, 1)) * (modeFacile() ? 1.7 : 1); }
       if (s.demo) { if (s.Z < 3.6) { retirer(s, i); continue; } }
+      else if (s.renfort) { if (majRenfortNavire(s, i, dt)) continue; }
       else if (s.ami) { if (s.Z <= 1.25) { convoiSauve(s); retirer(s, i); continue; } }
       else if (s.Z <= 1.02) { debarquer(s); }
       // sillage
@@ -1319,7 +1352,7 @@ function finDeNiveau() {
   sfx('fanfare', 0.5, 1, 4, 0.3); setTimeout(() => parler('victoire', { prio: 2, delai: 1 }), 500);
   const p = remp, etoiles = p >= 85 && deltaRemp < 15 ? 3 : p >= 55 ? 2 : 1; etoilesNiv = etoiles; sfx('niveau', 0.8, 1); evt(etoiles === 3 ? 'victoire' : 'niveau', { x: W / 2, y: H * 0.35 });
   remp = Math.min(100, remp + 12); majRemp(); score += etoiles * 50 + Math.round(remp); majScore(); deltaRemp = 0;
-  navires.filter(s => s.ami).forEach(s => { s.vz = -0.5; });
+  navires.filter(s => s.ami && !s.renfort).forEach(s => { s.vz = -0.5; });
   if (niveau >= 5 && niveau % 5 === 0) { save.niveau[modeCle()] = Math.max(save.niveau[modeCle()], niveau + 1); } save.best[modeCle()] = Math.max(save.best[modeCle()], Math.round(score)); sauver();
   bandeau(`Niveau ${niveau} réussi ${'★'.repeat(etoiles)}`, 2.2); missions.fin();
   if (file.evt === 'aube') { remp = Math.min(100, remp + 8); majRemp(); setTimeout(() => etat === 'jeu' && bandeau("L'aube se lève ! +8 % de remparts", 2.4), 2300); heureBonus += (((6.2 - heureNiveau(niveau + 1)) % 24) + 24) % 24; }
@@ -1418,7 +1451,8 @@ $('btnPause').onclick = () => { if (etat !== 'jeu') return; etat = 'pause'; $('p
 $('reprendre').onclick = () => { $('pause').classList.remove('on'); etat = 'jeu'; sfx('clic', 0.5, 1); };
 $('finirPartie').onclick = () => { $('pause').classList.remove('on'); etat = 'jeu'; finDePartie(true); };
 $('rejouer').onclick = () => demarrer(mode, 1); $('menuFin').onclick = () => { $('fin').classList.add('cache'); $('menu').classList.remove('cache'); etat = 'menu'; majMenu(); nettoyer(); lt.cacherGains(); };
-$('mFeu').onclick = allumer;
+$('mFeu').onclick = allumer; $('btnRenfort').onclick = ev => { ev.stopPropagation(); appelerRenfort(); };
+if (TEST) window.__renfort = { niveau: L => lancerNiveau(L), appeler: () => appelerRenfort(), cd: () => renfortCd };
 $('mRame').onclick = () => { if (munRame > 0) { munArme = munArme === 'rame' ? null : 'rame'; majMun(); sfx('clic', 0.5, 1.2); } };
 $('mMit').onclick = () => { if (munMit > 0) { munArme = munArme === 'mit' ? null : 'mit'; majMun(); sfx('clic', 0.5, 1.2); } };
 $('mRouge').onclick = () => { if (munRouge > 0) { munArme = munArme === 'rouge' ? null : 'rouge'; majMun(); sfx('clic', 0.5, 1.2); } };
@@ -1458,7 +1492,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAmbianceVivante(dt); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAmbianceVivante(dt); majRenfort(dt); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
