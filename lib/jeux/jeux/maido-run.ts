@@ -721,6 +721,8 @@ class Maido implements Jeu {
     }
     // plume du paille-en-queue : de temps en temps, une plume dorée apparaît dans la voie libre
     if (this.t >= this.prochainePlume && this.envol <= 0 && R.length) { R[R.length - 1] = [...R[R.length - 1].filter((r) => r.voie !== lib), { voie: lib, type: "plume" as Genre }]; this.prochainePlume = this.t + 38 + rnd() * 16; }
+    // plus d'obstacles sur la route : troncs, tangues et tectecs deviennent des fleurs à ramasser (rien ne fait plus perdre de cœur)
+    for (const rg of R) for (const sp of rg) if (sp.type === "tronc" || sp.type === "tangue" || sp.type === "tectec") { sp.type = "fleur"; delete sp.larg; }
     this.file.push(...R);
   }
   apparait(d = D_SPAWN, avecFleurs = true) {
@@ -1253,7 +1255,7 @@ class Maido implements Jeu {
     this.nbLetchis = borne(Math.round(n(s.nbLetchis, 0)), 0, 3); this.prochainLetchi = n(s.prochainLetchi, this.t + 20);
     this.etoiles = borne(Math.round(n(s.etoiles, 0)), 0, 3); this.prochainMetre = n(s.prochainMetre, 100); this.phrase = borne(Math.round(n(s.phrase, 0)), 0, ECLAIRS.length);
     this.defiAnnonce = !!s.defiAnnonce;
-    this.ents = Array.isArray(s.ents) ? s.ents.filter((e) => e && ["tectec", "fleur", "letchi", "tronc", "tangue", "plume"].includes(e.type)).map((e) => ({ type: e.type, voie: borne(Math.round(n(e.voie, 1)), 0, 2), larg: borne(Math.round(n((e as { larg?: number }).larg, 1)), 1, 3), d: n(e.d, D_SPAWN), ph: n(e.ph, 0), v: Math.floor(n(e.v, 0)) % 3 })) : [];
+    this.ents = Array.isArray(s.ents) ? s.ents.filter((e) => e && ["fleur", "letchi", "plume"].includes(e.type)).map((e) => ({ type: e.type, voie: borne(Math.round(n(e.voie, 1)), 0, 2), larg: borne(Math.round(n((e as { larg?: number }).larg, 1)), 1, 3), d: n(e.d, D_SPAWN), ph: n(e.ph, 0), v: Math.floor(n(e.v, 0)) % 3 })) : [];
     this.bonus = Math.max(0, n(s.bonus, this.fleurs * 10)); this.sauts = Math.max(0, n(s.sauts, 0)); this.frole = Math.max(0, n(s.frole, 0)); this.zoizo = Math.max(0, n(s.zoizo, 0));
     this.niv = borne(Math.round(n(s.niv, 1)), 1, 9); this.aideDonnee = !!s.aideDonnee; this.file = []; this.fileBande = []; this.flux = "flow"; this.air = 0;
     this.vus = new Set(Array.isArray(s.vus) ? s.vus.filter((v) => typeof v === "string").slice(0, 8) : []); this.oiseaux = []; this.prochainCiel = 6;
