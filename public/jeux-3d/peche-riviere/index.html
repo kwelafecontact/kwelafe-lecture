@@ -1947,7 +1947,7 @@ window.KwFishingCampaign=Object.freeze({version:'1.0',mission, event,quizReward,
 (function(){var K=null;function ok(){try{return window.KwFX&&typeof window.KwFX.init==='function'}catch(e){return false}}
 function init(){if(K||!ok())return;try{K=window.KwFX.init({theme:'lagon',public:'enfant',mode:'trankil',support:'web',sons:true,messages:false})}catch(e){K=null}}
 function fx(n){try{if(K)K.evenement(n,{})}catch(e){}}
-var s=document.createElement('script');s.src='/jeux-3d/commun/kwelafe-fx.js?v=47';s.async=true;s.onload=init;s.onerror=function(){};document.head.appendChild(s);
+var s=document.createElement('script');s.src='/jeux-3d/commun/kwelafe-fx.js?v=48';s.async=true;s.onload=init;s.onerror=function(){};document.head.appendChild(s);
 var C=window.KwFishingCampaign;if(C&&typeof C.event==='function'){var ev=C.event,w=Object.assign({},C,{event:function(kind,detail){var r=ev.apply(C,arguments);if(kind==='catch'||kind==='release'||kind==='work'||kind==='quiz')fx('bonne');return r}});try{window.KwFishingCampaign=Object.freeze(w)}catch(e){}}
 var c=document.getElementById('kw-campaign-claim');if(c)c.addEventListener('click',function(){if(!c.disabled)fx('niveau')});
 })();</script><style id="kwp-css">
