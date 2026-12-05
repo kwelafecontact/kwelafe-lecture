@@ -189,7 +189,7 @@ class KwFishingLanding {
  static drawSpray(c,g){if(!g.splash)return;c.save();c.lineCap='round';for(const p of g.splash){c.globalAlpha=Math.max(0,1-p.t/p.life);c.strokeStyle='#e1ffff';c.lineWidth=p.r;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.028,p.y-p.vy*.028);c.stroke();c.fillStyle='#f1ffff';c.beginPath();c.arc(p.x,p.y,p.r*.65,0,7);c.fill();}c.restore();}
  static step(g,dt){const f=g.prise;if(!f?.hooked)return;const a=f.landing;if(!a)return;a.age+=dt;const target=this.target(g),t=g.t-f.startT,energy=this.clamp(f.endurance*.75+g.tension*.35,.22,1),pulse=.5+.5*Math.sin(t*2.7+Math.sin(t*1.1)),thrash=energy*(.55+.45*pulse);a.agitation=thrash;a.phase+=dt*(5+thrash*16);let tx=a.x,ty=a.y;
   if(a.stage==='fight'){ty=window.KwRiverWeather.dive(g,a,t,energy);tx=window.KwRiverWeather.escapeX(g,a,t,energy);if(g.prog>=1){a.stage='reel';a.age=0;g.prog=1;g.presse=false;g.hud();}}
-  else if(a.stage==='reel'){const limit=g.fishingPhysics?.limit||g.equipment.line.limit,load=g.tension/Math.max(.1,limit);if(g.presse&&load<1.02){const speed=65+55*(1-f.endurance);const dx=target.x-a.x,dy=target.y-a.y,dist=Math.hypot(dx,dy);const step=Math.min(dist,speed*dt);if(dist>.001){a.x+=dx/dist*step;a.y+=dy/dist*step;}}tx=a.x+Math.sin(t*9)*5*energy;ty=a.y+Math.cos(t*10)*4*energy;if(Math.hypot(a.x-target.x,a.y-target.y)<15){a.stage='net';a.age=0;g.presse=false;g.hud();}}
+  else if(a.stage==='reel'){const limit=g.fishingPhysics?.limit||g.equipment.line.limit,load=g.tension/Math.max(.1,limit);if(g.presse&&load<1.02){const speed=130+80*(1-f.endurance);const dx=target.x-a.x,dy=target.y-a.y,dist=Math.hypot(dx,dy);const step=Math.min(dist,speed*dt);if(dist>.001){a.x+=dx/dist*step;a.y+=dy/dist*step;}}tx=a.x+Math.sin(t*9)*5*energy;ty=a.y+Math.cos(t*10)*4*energy;if(Math.hypot(a.x-target.x,a.y-target.y)<15){a.stage='net';a.age=0;g.presse=false;g.hud();}}
   else if(a.stage==='net'){tx=target.x+Math.sin(t*7)*4;ty=target.y+Math.sin(t*11)*4;if(a.age>12){g.rater('Le poisson a échappé à l’épuisette.');return;}}
   else if(a.stage==='lift'){const b=this.boat(g),u=this.clamp((a.age||0)/1.2,0,1),e=u*u*(3-2*u);a.x=a.netFrom.x+(b.x+27*b.scale-a.netFrom.x)*e;a.y=a.netFrom.y+(b.y-15*b.scale-a.netFrom.y)*e-Math.sin(Math.PI*u)*12*b.scale;a.pitch*=Math.exp(-dt*5);a.agitation*=1-u;g.spot={x:a.x,y:a.y};if(u>=1){a.landed=true;g.attraper();}return;}
   const blend=1-Math.exp(-dt*(a.stage==='fight'?7:9));const kk=a.stage==='fight'?3.6:7;a.vx+=((tx-a.x)*kk-a.vx)*blend;a.vy+=((ty-a.y)*kk-a.vy)*blend;a.x=this.clamp(a.x+a.vx*dt,12,g.L-58);a.y=this.clamp(a.y+a.vy*dt,g.surf-4,g.fond-7);const desired=a.stage==='fight'?(Math.abs(a.vx)>4?(a.vx>0?Math.PI:0):Math.PI*.5):0;a.yaw=this.turn(a.yaw,desired,dt,5.5);a.pitch+=(Math.sin(t*12)*.30*thrash-Math.tanh(a.vy*.012)*.65*Math.cos(a.yaw)-a.pitch)*blend;g.spot={x:a.x,y:a.y};
@@ -300,7 +300,7 @@ class LocalGameplay {
         fishAI.step(this,dt);
         while (this.nageurs.length < 6) this.nageurs.push(this.nouveau());
         // Keep at least two available targets without spawning a fish on the hook.
-        if(this.nageurs.filter(n=>baitCatchable(n,this)).length<2){const n=this.nouveau();n.e=ESPECES.find(e=>e.id===(KwFishingFly.active(this)?'truite':'tilapia'));n.g=Math.round(n.e.gMin+this.c.rnd()*(n.e.gMax-n.e.gMin));const i=this.nageurs.findIndex(n=>!baitCatchable(n,this)&&n!==this.cible);if(i>=0)this.nageurs[i]=n;}
+        if(this.nageurs.filter(n=>baitCatchable(n,this)).length<4){const n=this.nouveau();n.e=ESPECES.find(e=>e.id===(KwFishingFly.active(this)?'truite':'tilapia'));n.g=Math.round(n.e.gMin+this.c.rnd()*(n.e.gMax-n.e.gMin));const i=this.nageurs.findIndex(n=>!baitCatchable(n,this)&&n!==this.cible);if(i>=0)this.nageurs[i]=n;}
         // letchi précieux : un seul par partie, il glisse au fil de l'eau
         if (!this.letchi && this.ltPris === 0 && this.t >= this.letchiAt && this.letchiAt > 0) {
             this.letchi = { x: -30, y: this.surf + 4, t: 0 };
@@ -330,9 +330,9 @@ class LocalGameplay {
                   if(bait.inspect===0)bait.inspections++;
                   bait.inspect+=dt;
                   if(bait.inspect>=this.delai/(.55+interest)){
-                    const chance=borne(.22+interest*.75,.18,.94);
+                    const chance=borne(.58+interest*.5,.55,.97);
                     if(this.c.rnd()<chance){KwHookPrecision.lock(n,this.spot);n.biting=true;this.phase="touche";this.tp=0;this.fenetre=KwFishingFly.active(this)?Math.max(.45,this.fly.bite(this)-Math.min(.25,this.niveau*.02)):this.toc.active?Math.max(.45,this.toc.bite(this)-Math.min(.25,this.niveau*.02)):((this.pb?.85:1.15)-Math.min(.25,this.niveau*.02))*this.equipment.float.window;bait.integrity=borne(bait.integrity-(bait.item.kind==='natural'?.34:.08),0,1);this.c.sons.pop(6);this.c.kw.joue("bulles",this.spot.x,this.spot.y,{intensite:.6});this.hud();}
-                    else{bait.rejections++;a.fear=.75;this.cible=null;bait.inspect=0;bait.integrity=borne(bait.integrity-.07,0,1);this.note="Le poisson hésite…";this.noteT=1;}
+                    else{bait.rejections++;a.fear=.3;this.cible=null;bait.inspect=0;bait.integrity=borne(bait.integrity-.07,0,1);this.note="Le poisson hésite…";this.noteT=1;}
                   }
                 }else bait.inspect=0;
               }
@@ -376,7 +376,7 @@ class LocalGameplay {
                 this.feedback = 0;
                 this.c.kw.joue("bulles", this.spot.x, this.spot.y, { intensite: 0.22 });
             }
-            this.prog += dt * (dedans ? 0.2 * rap * physics.efficiency * equipmentHookFit(this,this.prise.g) / (0.8 + this.prise.g / 900) : -0.11 * (0.7 + force * 0.5));
+            this.prog += dt * (dedans ? 0.34 * rap * physics.efficiency * equipmentHookFit(this,this.prise.g) / (0.8 + this.prise.g / 900) : -0.08 * (0.7 + force * 0.5));
             if (this.prog <= 0) this.rater("Le poisson s'est décroché.");
             else KwFishingLanding.step(this,dt);
         }
