@@ -1,26 +1,18 @@
-// Jeux ouverts sans abonnement. Décision du 30/11/2026 au soir : les jeux sont réservés aux
-// abonnés. Les autres voient les couvertures avec un cadenas et l'invitation à essayer 7 jours.
-// (Avant, du 29/11 au 30/11, tous les jeux publiés étaient offerts comme porte d'entrée.)
-// Seul le mot péi du jour reste ouvert : il donne une raison de revenir chaque jour.
-export const JEUX_GRATUITS = new Set<string>([
-  "3d:mot-pei",
-]);
-export const jeuGratuit = (id: string, troisD = false) => JEUX_GRATUITS.has(troisD ? `3d:${id}` : id);
+// RÈGLE DU 5 DÉCEMBRE 2026 : tous les jeux publiés sont gratuits, en entier, pour tout le monde
+// (abonné ou non, avec ou sans compte). Plus de cadenas, plus d'essai de trois minutes, plus de
+// niveaux bloqués par l'absence d'abonnement. Ce qui peut se payer, ce sont uniquement les extras
+// optionnels (voir lib/extras.ts) : jamais le jeu de base, jamais ce qui est nécessaire pour finir
+// ou comprendre le jeu.
+// (Historique : 29-30/11 tous ouverts, 30/11 au soir jeux réservés aux abonnés, 2-4/12 essais gratuits.)
+export const jeuGratuit = (_id?: string, _troisD = false): boolean => true;
 
 /**
- * Kwélafé Studio (2 décembre 2026) : pour que les visiteurs puissent goûter avant de s'abonner,
- *  - le jeu du jour est jouable en entier, sans abonnement ;
- *  - tous les autres jeux terminés s'essaient : premier niveau (jeux en niveaux), une partie
- *    (jeux sans niveaux) ou trois minutes (jeux 3D).
- * Renvoie "complet", "essai" ou "ferme".
+ * Accès à un jeu. Toujours « complet » : la valeur « essai » et la valeur « ferme » ne sont plus
+ * renvoyées, mais le type les garde pour que les cadres de jeu existants compilent sans changement.
  */
-export function modeAcces(id: string, troisD: boolean, o: { abonne: boolean; admin: boolean; demo: boolean; studio: boolean; jeuDuJour: string }): "complet" | "essai" | "ferme" {
-  if (o.abonne || o.admin || o.demo || jeuGratuit(id, troisD)) return "complet";
-  if (!o.studio) return "ferme";
-  // 4 décembre 2026 : sur Studio, tous les jeux terminés sont gratuits. Les jeux pas finis restent dans « Bientôt disponibles ».
-  // L'abonnement est un soutien au projet (voir la fenêtre d'accueil).
+export function modeAcces(_id: string, _troisD: boolean, _o?: { abonne?: boolean; admin?: boolean; demo?: boolean; studio?: boolean; jeuDuJour?: string }): "complet" | "essai" | "ferme" {
   return "complet";
 }
 
-/** Jeux 2D réservés aux abonnés dont l'essai gratuit est de 3 minutes de jeu (au lieu du premier niveau ou d'une partie). */
-export const JEUX_ESSAI_3_MIN = new Set<string>(["ramasse-les-letchis"]);
+/** Plus aucun essai chronométré : liste vide, conservée pour CadreJeu.tsx. */
+export const JEUX_ESSAI_3_MIN = new Set<string>();

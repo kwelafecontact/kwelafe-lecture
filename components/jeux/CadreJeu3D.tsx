@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import BoutiqueExtras from "./BoutiqueExtras";
 
 const ESSAI_SECONDES = 180;
 
@@ -55,6 +56,7 @@ export default function CadreJeu3D({ src, titre, jeu = "jeu", essai = false, url
         allow="fullscreen; autoplay"
         style={{ position: "fixed", inset: 0, width: "100vw", height: "100dvh", border: 0, background: "#0b1530", zIndex: 50 }}
       />
+      <BoutiqueExtras jeu={`3d:${jeu}`} cadre={cadre} />
       {essai && !fini && utilise > 0 && (
         <div style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", zIndex: 55, background: "rgba(10,20,45,.85)", color: "#ffd84d", fontWeight: 800, fontSize: 13, padding: "6px 12px", borderRadius: 999, pointerEvents: "none" }}>
           Essai gratuit · {mm}

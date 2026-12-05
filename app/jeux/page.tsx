@@ -58,7 +58,8 @@ function CarteJeu({ j, lien, ouvert, offert }: {
 
 export default async function PageJeux() {
   const { session, abonne } = await contexte();
-  const acces = abonne || session.admin || config.demo;
+  // 5/12/2026 : tous les jeux sont gratuits. Les extras payants se trouvent dans chaque jeu (lib/extras.ts).
+  void abonne; const acces = true;
 
   // L'app de lecture garde seulement les jeux qui apprennent quelque chose : quiz, mots,
   // jardin, patrimoine et jeux de l'École. Les jeux d'arcade sont dans Kwélafé Studio.
@@ -103,23 +104,14 @@ export default async function PageJeux() {
 
         <JeuxHorsLigne urls={visible2D.filter((j) => !j.troisD && (acces || jeuGratuit(j.id))).map((j) => `/jeux/${j.id}`)} />
 
-        {!acces && (
-          <section className="panneau panneau-couleur" style={{ marginBottom: 24, textAlign: "center" }}>
-            <h2>Les jeux s'ouvrent avec l'abonnement</h2>
-            <p style={{ margin: "8px 0 16px" }}>Ils sortent tous des livres Kwélafé : les fruits péi, les mots créoles, le volcan, la vanille. Essaie 7 jours offerts : tous les jeux, toute la bibliothèque et le Coin des enfants, et tu peux arrêter avant le premier paiement.</p>
-            <div className="enf-abo-boutons">
-              <a className="btn" href={config.abonnementUrl}>Essayer 7 jours</a>
-              <Link className="btn secondaire" href="/">Lire les premières pages d'un livre</Link>
-            </div>
-          </section>
-        )}
+        
 
         {classes3D.map(({ titre, sous, jeux }) => jeux.length > 0 && (
           <section key={titre} className="section">
             <div className="bloc-editorial petit"><div className="eyebrow">En 3D · {sous}</div><h2>{titre}</h2></div>
             <Carrousel libelle={titre}><div className="jeux-rangee">
               {jeux.map((j) => (
-                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
+                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} />
               ))}
             </div></Carrousel>
           </section>
@@ -145,7 +137,7 @@ export default async function PageJeux() {
             <div className="bloc-editorial petit"><div className="eyebrow">En 3D</div><h2>Encore des jeux</h2></div>
             <Carrousel libelle="Encore des jeux"><div className="jeux-rangee">
               {rangees3D.map((j) => (
-                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} offert={jeuGratuit(j.id, true)} />
+                <CarteJeu key={j.id} j={j} lien={`/jeux/3d/${j.id}`} ouvert={acces || jeuGratuit(j.id, true)} />
               ))}
             </div></Carrousel>
           </section>
