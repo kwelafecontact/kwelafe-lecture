@@ -14,7 +14,7 @@
   /* Rendu (étalonnage des couleurs, vignette, grain) et Tourbillon (souffle dans les particules) : seulement si l'appareil suit (palier 3 ou plus). */
   function majV5() {
     try {
-      var ok = palier() >= 3, scene = $('stage');
+      var ok = palier() >= 2, scene = $('stage');
       if (ok && !etat.rendu && scene && typeof fx.rendu2d === 'function') {
         etat.rendu = fx.rendu2d({ cible: scene, etalonnage: 'lagon', vignette: 0.18, grain: palier() >= 5 ? 0.03 : 0 });
         etat.etal = 'lagon';
@@ -46,6 +46,7 @@
   css.textContent = '#kwp-record{display:block;margin-top:8px;color:#ffe9a8}#kw-v2-bar{gap:12px}#kw-v2-bar button,#kw-campaign-actions button{min-height:44px;margin:2px 0}#kw-campaign-actions{display:flex;flex-wrap:wrap;gap:12px}#kw-save-settings button,#kw-save-settings label{font-size:15px;min-height:44px}#kw-save-settings button{margin:8px 0}@media (max-width:520px) and (orientation:portrait){#ltPastille{left:106px!important;transform:none!important;height:38px!important;padding:0 10px 0 4px!important}#ltPastille .serie{display:none!important}#ltPastille img{width:28px!important;height:28px!important}}';
   document.head.appendChild(css);
   afficherRecord();
+  try { var d = document.createElement('script'); d.src = '/jeux-3d/peche-riviere/decor.js?v=1'; d.async = true; document.head.appendChild(d); } catch (e) {}
 
   /* Réponses du moteur aux gestes du jeu : chaque petite victoire a son effet. */
   function enrober(nom, apres) {
