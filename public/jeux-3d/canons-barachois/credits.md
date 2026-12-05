@@ -14,3 +14,8 @@ Canon, mèche, explosion, sifflement du boulet, chargement, coque touchée, plou
 Ambiance militaire (3 marches de rythme croissant), pluie, grand vent, tonnerre, interception, alerte, mèche mouillée et boulet qui siffle : musiques et effets générés avec ElevenLabs (eleven_music_v2_5 et eleven_text_to_sound_v3) pour Kwélafé Production.
 
 Canon réaliste (3 variantes et tir lointain) et chute du boulet dans l'eau (3 variantes) : effets sonores générés avec ElevenLabs (eleven_text_to_sound_v3) pour Kwélafé Production, mêlés à des couches synthétisées en direct.
+
+## Équipage, faune et ambiance (RC3 et RC6)
+- Artilleurs, paille-en-queue, dauphins et poisson : dessins 2D générés par le code, stylisés, sans visage individualisé. Tenues volontairement simples : costumes et uniformes non validés par un historien.
+- Comportements : règles (machines à états), aucun apprentissage automatique.
+- Faits : dauphin à long bec (Stenella longirostris), sauts vrillés, côte ouest de La Réunion, 1,6 à 2,1 m (GLOBICE, catalogue 2025 ; DEAL Réunion, plan directeur de conservation des dauphins 2018-2023). Paille-en-queue (Phaethon lepturus) : pêche en plongeant d'environ 20 m, niche en falaise, protégé (fiche académique « Phaéton à bec jaune » ; Faune-Réunion ; Île de La Réunion Tourisme).
