@@ -109,9 +109,16 @@
 .v2-scene.haute { height: 142px; }
 .v2-scene.haute .v2-nom b { font-size: 20px; }
 .v2-scene.haute .v2-vague { top: 52%; border-radius: 0 80px 0 var(--v2-r-carte); }
-/* Une scène dont l'illustration est un pictogramme détouré, pas une photo */
-.v2-scene.picto { background: var(--c, var(--v2-vert)); }
-.v2-scene.picto > img { position: absolute; right: -10px; top: 6px; width: 104px; height: 104px; object-fit: contain; }
+/* Une scène dont l'illustration est un pictogramme peint et détouré, pas une photo.
+   Le fond s'éclaircit derrière le pictogramme pour qu'il se détache sur toutes les couleurs. */
+.v2-scene.picto { background: radial-gradient(118% 104% at 76% 30%,
+    color-mix(in srgb, var(--c, var(--v2-vert)) 62%, #fff) 0%,
+    var(--c, var(--v2-vert)) 64%); }
+.v2-scene.picto > img { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 58%; max-width: 132px; height: 72%; object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .25)); }
+.v2-scene.picto .v2-vague { display: none; }
+.v2-scene.picto .v2-nom { text-shadow: 0 1px 6px rgba(0, 0, 0, .35); max-width: 58%; }
 
 /* ---- LA BANDE : pleine largeur, pour une entrée seule ---- */
 .v2-bande { display: block; position: relative; margin: 12px 16px 0; height: 84px; border-radius: var(--v2-r-scene);
@@ -125,9 +132,13 @@
 .v2-bande .v2-fleche { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 1;
   width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 251, 243, .92); display: flex; align-items: center; justify-content: center; }
 .v2-bande.haute { height: 96px; }
-.v2-bande.picto { background: var(--c, var(--v2-vert)); }
-.v2-bande.picto > img { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 84px; height: 84px; object-fit: contain; }
+.v2-bande.picto { background: radial-gradient(90% 180% at 86% 50%,
+    color-mix(in srgb, var(--c, var(--v2-vert)) 62%, #fff) 0%,
+    var(--c, var(--v2-vert)) 66%); }
+.v2-bande.picto > img { position: absolute; right: 54px; top: 50%; transform: translateY(-50%);
+  width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .25)); }
 .v2-bande.picto::after { display: none; }
+.v2-bande.picto .v2-nom { text-shadow: 0 1px 6px rgba(0, 0, 0, .3); }
 
 /* ---- Pastilles d'information (âge, durée, difficulté) ---- */
 .v2-infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 16px 16px 0; }
