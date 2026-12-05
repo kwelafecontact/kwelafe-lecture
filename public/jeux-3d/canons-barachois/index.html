@@ -405,7 +405,7 @@ function majParticules(P, dt) {
     const w = toW(p.x, p.y, p.z); P.pos[n * 3] = w.x; P.pos[n * 3 + 1] = w.y; P.pos[n * 3 + 2] = w.z;
     P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b; P.tai[n] = lerp(p.s0, p.s1, k); P.alp[n] = p.a * (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88); n++;
     // reflet dans la mer : copie renversée sous la ligne d'eau d'où la particule est partie (feu, étincelles, fumée)
-    if (refl && p.y0 > hy && p.y0 < mur && p.y < p.y0) { const ym = 2 * p.y0 - p.y; if (ym < mur) { const wr = toW(p.x + Math.sin(ym * 0.09 + tR * 3) * 2.5, ym, p.z - 0.01); P.pos[n * 3] = wr.x; P.pos[n * 3 + 1] = wr.y; P.pos[n * 3 + 2] = wr.z; const fd = Math.max(0, 1 - (ym - p.y0) / 140); P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b; P.tai[n] = lerp(p.s0, p.s1, k) * 0.9; P.alp[n] = P.alp[n - 1] * (P.additif ? 0.4 : 0.22) * fd; n++; } }
+    if (refl && p.y0 > hy && p.y0 < mur && p.y < p.y0) { const ym = 2 * p.y0 - p.y; if (ym < mur) { const wr = toW(p.x + Math.sin(ym * 0.11 + tR * 3.2) * 4.5 + Math.sin(ym * 0.047 - tR * 1.9) * 3, ym, p.z - 0.01); P.pos[n * 3] = wr.x; P.pos[n * 3 + 1] = wr.y; P.pos[n * 3 + 2] = wr.z; const fd = Math.max(0, 1 - (ym - p.y0) / 140); P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b; P.tai[n] = lerp(p.s0, p.s1, k) * 1.25; P.alp[n] = P.alp[n - 1] * (P.additif ? 0.4 : 0.22) * fd; n++; } }
   }
   P.g.setDrawRange(0, n); for (const a of ['position', 'couleur', 'taille', 'alpha']) P.g.attributes[a].needsUpdate = true;
   P.m.uniforms.dpr.value = renderer.getPixelRatio();
@@ -529,6 +529,7 @@ function majCiel(dt) {
   // torches du fort la nuit
   const fl = 0.8 + 0.2 * Math.sin(performance.now() / 70) + 0.1 * Math.sin(performance.now() / 29), pts = [toW(W * 0.1, geo.mur - H * 0.08, 5), toW(W * 0.88, geo.mur - H * 0.08, 5)];
   torchesL.forEach((l, i) => { l.position.copy(pts[i]); l.intensity = nuit * 380 * fl; torchesSpr[i].position.copy(pts[i]); torchesSpr[i].scale.setScalar(H * 0.2 * pxW(5) * (0.9 + 0.2 * fl)); torchesSpr[i].material.opacity = nuit * 0.85 * fl; torchesSpr[i].material.color.setRGB(1, 0.62, 0.25); });
+  if (nuit > 0.25 && etat !== 'pause') for (const fx0 of [0.1, 0.88]) if (Math.random() < dt * 34 * nuit) flamme(W * fx0 + rnd(-2, 2), geo.mur - H * 0.07, 1, 0.5);
   // mer : couleur, brume, agitation, reflet
   const Um = mer.uniforms; const fond = tmpC.set('#0d8aa6').lerp(C3('#35545e'), cov * 0.85).lerp(C3('#061f3d'), nuit * 0.9); Um.uFond.value.copy(fond);
   Um.uBrume.value.copy(skyTmp[4]).lerp(C3('#9aa7b0'), cov * 0.5 * (1 - nuit)); 
@@ -675,12 +676,43 @@ function creerMiroir(m) {
   const planM = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), cl = m.grp.clone(true), r = new THREE.Group(), mm = [];
   cl.position.set(0, 0, 0); cl.rotation.set(0, 0, 0); cl.scale.set(1, 1, 1);
   if (m.sprite) { let i0 = -1, k0 = 0; m.grp.traverse(o => { if (o === m.sprite) i0 = k0; k0++; }); k0 = 0; cl.traverse(o => { if (k0++ === i0) m.spriteR = o; }); }
-  const rm = []; cl.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) { if (o !== cl && !o.isGroup && !o.isMesh) rm.push(o); return; } const q = o.material.clone(); q.clippingPlanes = [planM]; q.transparent = true; q.opacity = (q.opacity == null ? 1 : q.opacity) * 0.3; q.depthWrite = false; if (q.emissive) q.emissive.setRGB(0, 0, 0); o.material = q; o.renderOrder = -2; mm.push(q); });
+  const rm = []; cl.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) { if (o !== cl && !o.isGroup && !o.isMesh) rm.push(o); return; } const q = o.material.clone(); q.clippingPlanes = [planM]; if (q.emissive) q.emissive.setRGB(0, 0, 0); o.material = q; mm.push(q); });
   rm.forEach(o => o.parent && o.parent.remove(o));
-  r.scale.set(1, -1, 1); r.add(cl); m.grp.add(r); m.refl = r; m.planM = planM; m.reflMats = mm; return m;
+  r.scale.set(1, -1, 1); r.add(cl); r.traverse(o => o.layers.set(2)); r.visible = false; m.reflOn = false; m.grp.add(r); m.refl = r; m.planM = planM; m.reflMats = mm; return m;
 }
-const batirNavireImage0 = batirNavireImage; batirNavireImage = (sp, tex) => creerMiroir(batirNavireImage0(sp, tex));
-function batirNavire(sp) { const m = batirNavire0(sp); return creerMiroir(m); }
+let FORCE_MIROIR = false; const SOMBRE = 4.8; /* durée du sombrage (s) */
+// reflets des navires : rendus à part (calque 2) dans une texture, puis posés sur la mer avec des ondulations et un léger flou
+const rtM = new THREE.WebGLRenderTarget(8, 8, { colorSpace: THREE.LinearSRGBColorSpace }), quadM = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+  uniforms: { tM: { value: rtM.texture }, uT: { value: 0 }, uMur: { value: 0.1 }, uPx: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: 'varying vec2 v; void main(){ v = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `varying vec2 v; uniform sampler2D tM; uniform float uT, uMur; uniform vec2 uPx;
+    void main(){ if (v.y < uMur) discard;
+      float o = sin(v.y * 150.0 + uT * 2.3 + v.x * 6.0) * 0.0075 + sin(v.y * 61.0 - uT * 1.5 + v.x * 11.0) * 0.006 + sin(v.y * 330.0 + uT * 3.7) * 0.0025;
+      vec2 b = vec2(uPx.x * 2.2, 0.0); vec4 c = texture2D(tM, v + vec2(o, 0.0)) * 0.34 + texture2D(tM, v + vec2(o, 0.0) + b) * 0.22 + texture2D(tM, v + vec2(o, 0.0) - b) * 0.22 + texture2D(tM, v + vec2(o * 1.4, uPx.y * 3.0) + b * 2.0) * 0.11 + texture2D(tM, v + vec2(o * 0.6, -uPx.y * 3.0) - b * 2.0) * 0.11;
+      float fade = smoothstep(0.0, 0.12, v.y - uMur);
+      gl_FragColor = vec4(c.rgb / max(c.a, 0.001), c.a * 0.62 * fade);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+quadM.frustumCulled = false; quadM.renderOrder = -1; quadM.visible = false; scene.add(quadM);
+const tmpV2 = new THREE.Vector2(), tmpCol = new THREE.Color();
+function passeMiroirs() {
+  const act = navires.filter(s => s.m.refl && s.m.reflOn); quadM.visible = act.length > 0 || FORCE_MIROIR; if (!quadM.visible) return;
+  renderer.getDrawingBufferSize(tmpV2); const w = Math.max(8, Math.round(tmpV2.x * 0.5)), h = Math.max(8, Math.round(tmpV2.y * 0.5)); if (rtM.width !== w || rtM.height !== h) rtM.setSize(w, h);
+  quadM.material.uniforms.uPx.value.set(1 / w, 1 / h); quadM.material.uniforms.uT.value = performance.now() / 1000; quadM.material.uniforms.uMur.value = 1 - (geo.mur - 4) / H;
+  const rt0 = renderer.getRenderTarget(), mk = camera.layers.mask, al0 = renderer.getClearAlpha(); renderer.getClearColor(tmpCol); const sf = scene.fog; scene.fog = null;
+  act.forEach(s => { s.m.refl.visible = true; }); camera.layers.set(2); renderer.setRenderTarget(rtM); renderer.setClearColor(0x000000, 0); renderer.clear();
+  const quadV = quadM.visible; quadM.visible = false; renderer.render(scene, camera); quadM.visible = quadV;
+  act.forEach(s => { s.m.refl.visible = false; }); camera.layers.mask = mk; renderer.setRenderTarget(rt0); renderer.setClearColor(tmpCol, al0); scene.fog = sf;
+}
+const batirNavireImage0 = batirNavireImage; batirNavireImage = (sp, tex) => creerMiroir(ajouterLampes(batirNavireImage0(sp, tex)));
+function ajouterLampes(m) {
+  if (!m || m.lamps) return m; const bb = new THREE.Box3().setFromObject(m.grp), hh = bb.max.y, lamps = [];
+  const mk = (x, y, taille) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffb35a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); sp.position.set(x, y, 0.03); sp.scale.setScalar(taille); sp.renderOrder = 6; sp.visible = false; m.grp.add(sp); lamps.push(sp); };
+  mk(0, hh * 0.93, 0.3); mk(bb.min.x * 0.72, hh * 0.42, 0.24); mk(bb.max.x * 0.72, hh * 0.38, 0.18);
+  m.lamps = lamps; return m;
+}
+function batirNavire(sp) { const m = batirNavire0(sp); return creerMiroir(ajouterLampes(m)); }
 function batirNavire0(sp) {
   if (ASSETS.navires[sp.id]) return batirNavireImage(sp, ASSETS.navires[sp.id]);
   const grp = new THREE.Group(), L = 1, B = sp.len > 0.5 ? 0.27 : 0.25, D = 0.035, G = 0.09, plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), mats = [];
@@ -747,6 +779,15 @@ function construireFort() {
   for (let x = mw * 0.4; x < W + mw; x += mw * 1.9) { if (xs.some(cx => Math.abs(cx - (x + mw / 2)) < gap)) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, 60), merlonMat); m.position.set(x, wallH * 1.1 + mh / 2, 0); wall.add(m); }
   const ombreMur = new THREE.Mesh(new THREE.PlaneGeometry(W + 90, wallH * 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4(0.10, 0.06, 0.02, 0.62 * pow(1.0 - v.y, 1.4)); }' })); ombreMur.position.set(W / 2, wallH * 0.25, 36); wall.add(ombreMur);
   const lisere = new THREE.Mesh(new THREE.BoxGeometry(W + 90, wallH * 0.035, 86), new THREE.MeshStandardMaterial({ color: '#b8a578', roughness: 0.9 })); lisere.position.set(W / 2, wallH * 0.9, 0); wall.add(lisere);
+  { // torches de rivage et barils sur le quai
+    const fcan = xs.map(x => x / W), pris = [], libre = f => f > 0.03 && f < 0.97 && (H < W || (f > 0.24 && f < 0.76)) && pris.every(q => Math.abs(q - f) > 0.14) && fcan.every(c => Math.abs(c - f) > 0.12) && Math.abs(f - 0.8) > 0.06 && Math.abs(f - 0.1) > 0.04 && Math.abs(f - 0.88) > 0.04;
+    const bois = new THREE.MeshStandardMaterial({ color: '#5c3718', roughness: 0.85 }), cercle = new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: 0.5, metalness: 0.7 }), pied = wallH * 1.1, hb = Math.min(H * 0.075, 34);
+    const profil = [[0.0, 0], [0.78, 0], [0.94, 0.25], [1, 0.5], [0.94, 0.75], [0.78, 1], [0.0, 1]].map(q => new THREE.Vector2(q[0] * hb * 0.42, q[1] * hb));
+    const geoB = new THREE.LatheGeometry(profil, 14), geoC = new THREE.TorusGeometry(hb * 0.4, hb * 0.018, 5, 16);
+    const baril = (x, y, z, k = 1) => { const g = new THREE.Group(); const b = new THREE.Mesh(geoB, bois); g.add(b); for (const hy of [0.2, 0.8]) { const c = new THREE.Mesh(geoC, cercle); c.rotation.x = Math.PI / 2; c.position.y = hb * hy; c.scale.setScalar(hy === 0.2 || hy === 0.8 ? 0.87 : 1); g.add(c); } const tp = new THREE.Mesh(new THREE.CircleGeometry(hb * 0.31, 14), new THREE.MeshStandardMaterial({ color: '#9a6a3a', roughness: 0.9 })); tp.rotation.x = -Math.PI / 2; tp.position.y = hb * 1.002; g.add(tp); g.scale.setScalar(k); g.position.set(x, y, z); wall.add(g); };
+    let nb = 0; for (const f of [0.19, 0.46, 0.54, 0.66, 0.93, 0.34]) { if (!libre(f) || nb >= 4) continue; const x = W * f; pris.push(f); const zb = H < W ? 46 : -52, kb = H < W ? 1 : 0.85; baril(x, pied, zb, kb); baril(x + hb * 0.78 * kb, pied, zb - 6, 0.92 * kb); if (nb % 2 === 0) baril(x + hb * 0.38 * kb, pied + hb * 0.9 * kb, zb - 3, 0.9 * kb); nb++; }
+    for (const f of [0.1, 0.88]) { const x = W * f, h = H * 0.075; const m = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.4, h, 7), bois); m.position.set(x, pied + h / 2, 30); wall.add(m); const br = new THREE.Mesh(new THREE.CylinderGeometry(5, 3, h * 0.2, 8), new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: 0.6 })); br.position.set(x, pied + h, 30); wall.add(br); }
+  }
   // canons : derrière le mur, la bouche dépasse par les créneaux
   canons.forEach(q => { if (q.userData.badge) q.userData.badge.remove(); }); canons.length = 0;
   const bw = Math.min(H * 0.26, W * 0.45), noir = new THREE.MeshStandardMaterial({ color: '#1d1e22', roughness: 0.5, metalness: 0.7 }), bois = new THREE.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.85 });
@@ -1195,7 +1236,7 @@ function lancerBoulet(s) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ color: '#2a1a18', roughness: 0.4, metalness: 0.7, emissive: '#ff2a00', emissiveIntensity: 0.9 })); scene.add(mesh); mesh.renderOrder = 6;
   const cible = new THREE.Mesh(geoCible, new THREE.MeshBasicMaterial({ color: 0xff3a24, transparent: true, opacity: 0.8, depthTest: false })); cible.renderOrder = 8; cible.position.copy(toW(dest.x, dest.y, 1.0)); scene.add(cible);
   const T = clamp(3.1 - niveau * 0.035 - 0.3 * clamp(levelT / (file.dur || 20), 0, 1), 1.8, 3.1) * (modeFacile() ? 1.25 : 1);
-  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T, mesh, cible, px: c.x, py: c.y, s0: Math.max(7, s.lenPx * 0.06), s1: Math.min(34, H * 0.04), arc: H * 0.14, deg: s.boss ? 5 : 2, canon: cb, boss: !!s.boss });
+  ennemis.push({ x0: c.x, y0: c.y - s.lenPx * 0.1, x1: dest.x, y1: dest.y, t: 0, T, mesh, cible, px: c.x, py: c.y, s0: Math.max(7, s.lenPx * 0.06), s1: Math.min(34, H * 0.04), arc: Math.max(H * 0.2, (dest.y - (c.y - s.lenPx * 0.1)) * 0.5 + H * 0.15), deg: s.boss ? 5 : 2, canon: cb, boss: !!s.boss });
   flamme(c.x, c.y - s.lenPx * 0.1, 6, Math.max(0.5, s.lenPx / 160)); fumee(c.x, c.y - s.lenPx * 0.12, 6, 0.6, Math.max(0.5, s.lenPx / 140)); const loin = clamp(1 - (c.y - geo.hy) / geo.k, 0, 1); sonCanon(0.8, loin); sfx('arrivee', 0.55, rnd(0.95, 1.05), Math.min(2, T + 0.2));
   if (!indiceDit) { indiceDit = true; bandeau("Touche le boulet ennemi pour l'exploser en vol !", 2.6); }
 }
@@ -1256,7 +1297,15 @@ function majNavires(dt) {
     } else if (s.etat === 'coule') {
       s.sinkT += dt; if (Math.random() < dt * 16) { const p = ecran(s.X, s.Z); part(PN, { x: p.x + rnd(-1, 1) * s.lenPx * 0.3, y: p.y, vx: rnd(-20, 20), vy: -rnd(40, 160), gy: 600, fr: 0.5, vie: rnd(0.4, 0.9), s0: rnd(4, 9), s1: 3, r: 0.95, g: 1, b: 1, a: 0.8, z: 0.4 }); }
       if (Math.random() < dt * 8) { const p = ecran(s.X, s.Z); fumee(p.x + rnd(-1, 1) * s.lenPx * 0.2, p.y - s.lenPx * 0.1, 1, 0.1, Math.max(0.5, s.lenPx / 160)); }
-      if (s.sinkT > 3.2) { retirer(s, i); continue; }
+      { const kk = Math.min(1, s.sinkT / SOMBRE), p = ecran(s.X, s.Z), L = s.lenPx;
+        // écume qui s'étale autour de la coque et bulles d'air qui remontent
+        if (Math.random() < dt * 22) { const d = Math.random() < 0.5 ? -1 : 1; part(PN, { x: p.x + d * L * rnd(0.1, 0.34), y: p.y + rnd(-1, 3), vx: d * rnd(8, 34), vy: rnd(-4, 4), fr: 0.55, vie: rnd(0.9, 1.7), s0: Math.max(4, L * 0.05), s1: Math.max(12, L * 0.15), r: 1, g: 1, b: 1, a: 0.55, z: -0.15 }); }
+        if (Math.random() < dt * 26 * (0.4 + kk)) part(PN, { x: p.x + rnd(-1, 1) * L * 0.28, y: p.y + rnd(-2, 4), vx: rnd(-6, 6), vy: -rnd(25, 70), gy: -20, fr: 0.6, vie: rnd(0.6, 1.3), s0: rnd(3, 6), s1: rnd(2, 4), r: 0.85, g: 0.97, b: 1, a: 0.7, z: 0.3 });
+        if ((s.sinkT * 2.2 | 0) !== ((s.sinkT - dt) * 2.2 | 0)) mer.onde({ x: p.x + rnd(-1, 1) * L * 0.2, y: p.y }, clamp(0.3 + 0.5 * (1 - kk) + 0.002 * L, 0.3, 1.1));
+        if (!s.sombre1 && kk > 0.3) { s.sombre1 = 1; sfx('bulles', 0.7, 0.8); sonPlouf(1, 0.5); eclat(p.x, p.y - L * 0.08, 12, [0.8, 0.92, 1], Math.max(0.6, L / 160)); }
+        if (!s.sombre2 && kk > 0.8) { s.sombre2 = 1; sfx('bulles', 0.9, 0.7); sonPlouf(1.5, 0.65); mer.onde({ x: p.x, y: p.y }, 1.3); eclat(p.x, p.y - L * 0.05, 26, [0.85, 0.95, 1], Math.max(0.8, L / 120)); for (let q = 0; q < 6; q++) part(PA, { x: p.x + rnd(-1, 1) * L * 0.2, y: p.y - L * 0.05, vx: rnd(-40, 40), vy: -rnd(60, 160), gy: 500, fr: 0.5, vie: rnd(0.5, 0.9), s0: rnd(5, 9), s1: 2, r: 1, g: 0.8, b: 0.4, a: 0.7 }); for (let q = 0; q < 3; q++) flottants.push({ x: p.x + rnd(-0.4, 0.4) * L, y: p.y + rnd(-5, 5), vx: rnd(-18, 18), t: 0, vie: rnd(6, 10), type: Math.random() < 0.5 ? 'planche' : 'tonneau', rot: rnd(0, 6), s: Math.max(6, L * 0.07) }); }
+      }
+      if (s.sinkT > SOMBRE) { retirer(s, i); continue; }
     } else if (s.etat === 'aborde') { s.sinkT += dt; s.m.grp.visible = s.sinkT < 0.9; s.m.ombre.visible = s.m.grp.visible; if (s.sinkT > 1.2) { retirer(s, i); continue; } }
     placerNavire(s);
   }
@@ -1266,12 +1315,13 @@ function retirer(s, i) { if (s.badge) s.badge.remove(); if (s.marq) { scene.remo
 function placerNavire(s) {
   const p = ecran(s.X, s.Z); s.sx = p.x; s.sy = p.y; s.lenPx = s.sp.len * geo.kx / s.Z * 2.3;
   const zw = clamp(-(s.Z - 1) * 0.28, -2.4, 0), w = toW(p.x, p.y, zw), u = pxW(zw), scl = s.lenPx * u, g = s.m.grp;
-  const k = s.etat === 'coule' ? Math.min(1, s.sinkT / 3) : 0, houle = (Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015) * (1 + 1.8 * meteo.houle);
+  const k = s.etat === 'coule' ? Math.min(1, s.sinkT / SOMBRE) : 0, gite = k > 0 ? (1 - Math.pow(1 - Math.min(1, k * 1.35), 2)) : 0, tang = k > 0 ? 0.05 * Math.sin(s.sinkT * 7.5) * (1 - k) : 0, houle = (Math.sin(s.t * 1.6 + s.bosse) * 0.025 + Math.sin(s.t * 0.9 + s.bosse * 1.7) * 0.015) * (1 + 1.8 * meteo.houle);
   g.position.set(w.x, w.y, w.z); g.scale.setScalar(scl);
   const vz = -s.vz, dirX = s.vx * 1.0, ang = Math.atan2(-vz * 0.9, dirX);
-  if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + k * (s.vx >= 0 ? -1 : 1) * 0.6); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; if (s.m.spriteR) s.m.spriteR.scale.x = s.m.sprite.scale.x; } else
-  g.rotation.set(houle * 1.4 + k * 0.5, ang, houle + k * (s.vx >= 0 ? -1 : 1) * 0.75, 'YXZ'); if (k > 0) g.position.y -= scl * 0.12 * k * k * 3.2;
-  s.m.plan.constant = -(w.y - scl * 0.012 * 0); if (s.m.planM) { s.m.planM.constant = w.y - scl * 0.012; s.m.refl.visible = s.lenPx > 22 && s.etat !== 'aborde'; }   // eau : plan horizontal à la hauteur d'origine du navire
+  if (s.m.sprite) { g.rotation.set(0, 0, houle * 0.8 + tang + gite * (s.vx >= 0 ? -1 : 1) * 0.95); s.m.sprite.scale.x = s.vx >= 0 ? 1 : -1; if (s.m.spriteR) s.m.spriteR.scale.x = s.m.sprite.scale.x; } else
+  g.rotation.set(houle * 1.4 + k * 0.5 + tang, ang, houle + tang + gite * (s.vx >= 0 ? -1 : 1) * 1.15, 'YXZ'); { const chute = k > 0 ? scl * (0.05 * k + 1.05 * k * k) : 0; g.position.y -= chute; if (s.m.refl) s.m.refl.position.y = scl > 0 ? 2 * chute / scl : 0; }
+  if (s.m.lamps) { const fl = 0.82 + 0.18 * Math.sin(s.t * 9 + s.bosse * 3), vis = nuit > 0.04 && s.etat !== 'aborde'; s.m.lamps.forEach((l, i) => { l.visible = vis; l.material.opacity = nuit * 0.95 * fl * (i ? 0.8 : 1) * (1 - k * 0.8); }); }
+  s.m.plan.constant = -(w.y - scl * 0.012 * 0); if (s.m.planM) { s.m.planM.constant = w.y - scl * 0.012; s.m.reflOn = FORCE_MIROIR || (s.lenPx > 22 && s.etat !== 'aborde'); }   // eau : plan horizontal à la hauteur d'origine du navire
   s.m.ombre.position.set(w.x, w.y - scl * 0.012, w.z - 0.05); s.m.ombre.scale.set(scl * 1.35, scl * 0.26, 1); s.m.ombre.material.opacity = (s.etat === "coule" ? 0.4 * (1 - k) : 0.4);
   s.flash = Math.max(0, s.flash - 0.04); s.m.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(s.flash * 0.9, s.flash * 0.25, 0); } else if (m.userData.sprite) m.color.setRGB(1, 1 - s.flash * 0.55, 1 - s.flash * 0.55); });
   if (s.sp.fantome) { s.alpha = 0.55 + 0.45 * Math.sin(s.t * 0.9); const al = clamp(s.alpha, 0.12, 1) * 0.85 + 0.1; s.m.mats.forEach(q => { q.transparent = true; q.opacity = al; }); s.m.grp.traverse(o => { if (o.material && o.material.isLineBasicMaterial) o.material.opacity = al * 0.7; }); }
@@ -1507,7 +1557,7 @@ function boucle() {
   feuT = Math.max(0, feuT - dt); lueur.intensity = lueur.intensity > 0.5 ? lueur.intensity * Math.exp(-dt * 7) : 0; majEtapes();
   if (etat !== 'pause' && etat !== 'renforts') { majParticules(PN, dt); majParticules(PA, dt); majCanons(dt); majVisee(); }
   secousse = Math.max(0, secousse - dt * 3.2); const sh = secousse * secousse * 0.1; camera.position.set(rnd(-sh, sh), rnd(-sh, sh) * 0.6, CAMZ);
-  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAmbianceVivante(dt); majRenfort(dt); majAlerte(); majCiel(dt); ciel.maj(dt); mer.rendre(dt); renderer.render(scene, camera);
+  if (etat !== 'pause') { majMeteo(dt); majDrapeau(dt); vivant.maj(dt); nature.maj(dt); majRuines(); majBulles(dt); } majSon(); majAmbianceVivante(dt); majRenfort(dt); majAlerte(); majCiel(dt); ciel.maj(dt); passeMiroirs(); mer.rendre(dt); renderer.render(scene, camera);
   requestAnimationFrame(boucle);
 }
 addEventListener('resize', () => { resize(); });
@@ -1515,17 +1565,17 @@ resize(); majMenu(); majScore(); majRemp(); majMun();
 // Précompilation GPU au démarrage : shaders et textures des navires, de l'oiseau et des artilleurs, pour éviter tout gel à leur première apparition
 // aucune ombre portée dans ce jeu : on les coupe dès le départ. Sinon, au premier ralentissement, le régulateur de qualité les coupe en cours de partie et force la recompilation de tous les shaders (gel après quelques secondes)
 function sansOmbres() { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight && o.castShadow) o.castShadow = false; if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); }
-async function prechauffer() { const t0 = performance.now(); const tmp = [], reels = []; const etat0 = etat; etat = 'jeu';
+async function prechauffer() { const t0 = performance.now(); const tmp = [], reels = []; const etat0 = etat; etat = 'jeu'; FORCE_MIROIR = true;
   sansOmbres();
   try { for (const id of Object.keys(TYPES)) { const sp = TYPES[id]; if (!sp || sp.image) continue; const m = batirNavire(Object.assign({ id: '_warm_' + id }, sp)); m.grp.position.set(0, 0, -30); scene.add(m.grp); tmp.push(m); } for (const id of Object.keys(ASSETS.navires || {})) { const tex = ASSETS.navires[id]; if (!tex || !tex.image) continue; const m = batirNavireImage(TYPES[id] || { id }, tex); m.grp.position.set(0, 0, -30); scene.add(m.grp); scene.add(m.ombre); tmp.push(m); m.grp.position.x = tmp.length * 0.001; } texBoisNavire(); texToileVoile();
     vivant.prechauffer && vivant.prechauffer(renderer);
     // les programmes de shaders dépendent de l'espace colorimétrique de sortie (écran ou cible de rendu) : on précompile pour les deux, sinon la 1re image en jeu les compile d'un coup (gel)
     // vrais navires, créés et placés par le code du jeu lui-même : leurs matériaux (plan de coupe, deux faces, couleurs de sommets) donnent exactement les shaders de la partie
     for (const id of Object.keys(TYPES)) { const sp = TYPES[id]; if (!sp || sp.ami === undefined && false) continue; try { const s = faireApparaitre({ type: id }); placerNavire(s); reels.push(s); s.m.grp.traverse(o => { o.frustumCulled = false; }); } catch (e) { console.warn('[prechauffage navire]', id, e); } }
-    const comp = async () => { if (renderer.compileAsync && renderer.getContext().getExtension('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); try { mer.rendre(0.016); } catch (e) {} renderer.render(scene, camera); /* la mer redessine la scène (reflets) avec ses propres réglages : même passe qu'en jeu ; le rendu réel est nécessaire : les plans de coupe ne comptent dans la clé du shader qu'au dessin */ };
+    const comp = async () => { passeMiroirs(); if (renderer.compileAsync && renderer.getContext().getExtension('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); try { mer.rendre(0.016); } catch (e) {} renderer.render(scene, camera); /* la mer redessine la scène (reflets) avec ses propres réglages : même passe qu'en jeu ; le rendu réel est nécessaire : les plans de coupe ne comptent dans la clé du shader qu'au dessin */ };
     const tm0 = renderer.toneMapping, rtW = new THREE.WebGLRenderTarget(8, 8, { colorSpace: THREE.LinearSRGBColorSpace, type: THREE.HalfFloatType });
     try { for (const [tm, rt] of [[tm0, null], [THREE.NoToneMapping, rtW]]) { renderer.toneMapping = tm; renderer.setRenderTarget(rt); await comp(); } } finally { renderer.toneMapping = tm0; renderer.setRenderTarget(null); rtW.dispose(); } } catch (e) { console.warn('[prechauffage]', e); }
-  etat = etat0;
+  etat = etat0; FORCE_MIROIR = false;
   // les matériaux de préchauffage ne sont PAS libérés : Three.js détruit un programme de shader dès que plus aucun matériau ne l'utilise, ce qui annulerait toute la précompilation
   window.__matsChauds = []; reels.forEach(r => { const i = navires.indexOf(r); if (i >= 0) navires.splice(i, 1); scene.remove(r.m.grp); scene.remove(r.m.ombre); r.m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...r.m.mats, ...(r.m.reflMats || [])); if (r.badge) r.badge.remove(); if (r.marq) { scene.remove(r.marq); window.__matsChauds.push(r.marq.material); r.marq = null; } });
   tmp.forEach(m => { scene.remove(m.grp); m.grp.traverse(o => { if (o.geometry && o.geometry !== geoCyl) o.geometry.dispose(); }); window.__matsChauds.push(...m.mats); });
