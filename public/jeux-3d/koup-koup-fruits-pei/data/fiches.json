@@ -1,0 +1,17 @@
+{
+  "_note": "Textes courts décrits à partir des illustrations et de connaissances courantes. Aucun nom créole n'est affiché : le champ creole reste null tant qu'il n'a pas été vérifié (graphie de l'Académie de La Réunion). Tous les textes sont à relire avant publication.",
+  "letchi":    { "creole": null, "indice": "Une peau rouge toute bosselée.", "texte": "Petit fruit à peau rouge et granuleuse. Sous l'écorce, une chair blanche, juteuse et parfumée entoure un noyau brun luisant." },
+  "mangue":    { "creole": null, "indice": "Une peau lisse, jaune orangé.", "texte": "Fruit rond ou ovale à peau jaune orangé. Sa chair orange et juteuse entoure un gros noyau plat." },
+  "agrume":    { "creole": null, "indice": "Une peau orange avec de minuscules pores.", "texte": "Fruit rond à peau orange. Il se partage en quartiers juteux et acidulés, avec parfois quelques pépins." },
+  "ananas":    { "creole": null, "indice": "Le seul avec une couronne de feuilles.", "texte": "Fruit couvert d'écailles en losanges, couronné d'un bouquet de feuilles pointues. Sa chair jaune est sucrée et acidulée." },
+  "goyave":    { "creole": null, "indice": "Vert et jaune, avec une petite couronne brune.", "texte": "Fruit à peau bosselée, vert et jaune. Sa chair rose est parsemée de petites graines." },
+  "banane":    { "creole": null, "indice": "Une forme de croissant jaune.", "texte": "Fruit allongé et courbe, à peau jaune. Une fois épluchée, elle offre une chair douce et crémeuse." },
+  "goyavier":  { "creole": null, "indice": "Une boule rouge foncé avec une petite étoile brune.", "texte": "Petit fruit rond à peau rouge sombre. Sa chair blanche contient de petites graines." },
+  "passion":   { "creole": null, "indice": "Une peau violette et ridée.", "texte": "Fruit rond à peau violette. À l'intérieur, une pulpe orange et parfumée garnie de graines croquantes." },
+  "papaye":    { "creole": null, "indice": "Grande et allongée, vert et orange.", "texte": "Gros fruit allongé. Coupé en deux, il montre une chair orange et une cavité remplie de graines." },
+  "pitaya":    { "creole": null, "indice": "Rose vif, avec des écailles vertes.", "texte": "Fruit rose vif orné d'écailles vertes. Sa chair blanche est parsemée de minuscules graines noires." },
+  "longani":   { "creole": null, "indice": "Une petite boule brun doré, avec une queue.", "texte": "Petit fruit rond à peau brun doré. Sa chair translucide entoure une graine brun foncé et brillante." },
+  "carambole": { "creole": null, "indice": "Jaune, avec des arêtes sur toute la longueur.", "texte": "Fruit jaune dont la coupe en tranches dessine une étoile à cinq branches." },
+  "coco":      { "creole": null, "indice": "Une grosse noix brune et poilue.", "texte": "Grosse noix brune et poilue. À l'intérieur, une chair blanche tapisse la coque." },
+  "tamarin":   { "creole": null, "indice": "Une gousse brune, toute bosselée.", "texte": "Gousse brune et bosselée. Elle renferme une pulpe brune au goût acidulé, autour de graines dures." }
+}
