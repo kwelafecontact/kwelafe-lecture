@@ -19,9 +19,11 @@ export default function Entete({ titre, retour = "/nouveau", avatar, droite }: {
           <Trait l={78} />
         </div>
         {droite ?? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="v2-avatar" src={avatar ? imageAvatar(avatar) : "/pictos/avatars/avatar-paille-en-queue.webp"}
-            alt="Mon profil" width={40} height={40} />
+          <Link href="/nouveau/mon-espace" aria-label="Mon espace">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="v2-avatar" src={avatar ? imageAvatar(avatar) : "/pictos/avatars/avatar-paille-en-queue.webp"}
+              alt="" width={40} height={40} />
+          </Link>
         )}
       </div>
       <div className="v2-titre-page">

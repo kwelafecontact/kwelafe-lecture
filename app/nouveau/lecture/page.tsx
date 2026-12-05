@@ -71,7 +71,7 @@ export default async function PortailLecture() {
       )}
 
       {recents.length > 0 && (
-        <Link href={`/livre/${recents[0].slug}`} className="v2-bande haute" style={{ ["--c" as never]: COULEURS.vert, marginTop: 14 }}>
+        <Link href={`/nouveau/livre/${recents[0].slug}`} className="v2-bande haute" style={{ ["--c" as never]: COULEURS.vert, marginTop: 14 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlCouverture(recents[0].couverture) || "/kwelafe/bandeaux/bandeau-enfants.webp"} alt=""
             width={820} height={96} style={{ objectPosition: "50% 30%" }} />

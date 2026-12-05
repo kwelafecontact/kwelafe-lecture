@@ -34,7 +34,7 @@ export default async function AccueilV2() {
           <Trait l={92} h={8} />
         </div>
         <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
-          <Link href="/compte" aria-label="Mon espace">
+          <Link href="/nouveau/mon-espace" aria-label="Mon espace">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="v2-avatar" src="/pictos/avatars/avatar-paille-en-queue.webp" alt="" width={40} height={40} />
           </Link>
@@ -82,10 +82,10 @@ export default async function AccueilV2() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 11, margin: "14px 16px 0" }}>
-        <Link href="/compte" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
+        <Link href="/nouveau/mon-espace" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
           <IcoV2 n="etoile" t={17} c="#b26e12" />Ma progression
         </Link>
-        <Link href="/compte/favoris" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
+        <Link href="/nouveau/mon-espace" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
           <IcoV2 n="marque" t={17} c="#b26e12" />Mes favoris
         </Link>
       </div>
