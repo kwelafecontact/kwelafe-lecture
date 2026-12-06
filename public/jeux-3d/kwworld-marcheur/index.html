@@ -38,6 +38,12 @@ async function charge(){
   all.length=0;
   bar.style.width='96%';
   var text=out.join('');out.length=0;
+  // mode jeu : aucune interface de logiciel (panneaux KwWorld, bouton Marcher, bouton Quitter), on démarre directement à pied
+  var CSS='<style>body>header,body>footer,body>details,body>label,#kwWalkerStart,#kwWalkerHud .quit{display:none!important}</style>';
+  var JS='<script>(function(){function go(){try{if(window.KwWalker&&window.__KwWalkerHost){KwWalker.enter();return true}}catch(e){}return false}'+
+    'if(!go()){window.addEventListener("kwworld-host-ready",function(){setTimeout(go,50)},{once:true});var n=0,iv=setInterval(function(){if(go()||++n>200)clearInterval(iv)},250)}})()<\/script>';
+  var k=text.lastIndexOf('</body>');
+  text=k>0?text.slice(0,k)+CSS+JS+text.slice(k):text+CSS+JS;
   document.open();document.write(text);document.close();
 }
 function lance(){
