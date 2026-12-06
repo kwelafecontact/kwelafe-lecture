@@ -64,6 +64,9 @@ mat.onBeforeCompile=shader=>{
 };
 mat.customProgramCacheKey=()=> 'kwTerrainHD23';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
+// Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='../commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+const solKw=(q.get('sol')==='0'||!window.KwFX_SOL)?null:window.KwFX_SOL.appliquer(T,r,mat,{petit:small,metre:.001,exageration:EX});
 let mesh;
 (function build(){const stride=small?3:2,sx=Math.floor((W-1)/stride),sy=Math.floor((H-1)/stride),g=new T.PlaneGeometry((W-1)*KM,(H-1)*KM,sx,sy);g.rotateX(-Math.PI/2);const p=g.attributes.position;
 for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);p.setXYZ(i,(px-W/2)*KM,m>0?m*EX/1000:m*.15/1000,(py-H/2)*KM);}
@@ -99,7 +102,7 @@ const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),oceanMat);sea.rotation.x=-Ma
 function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
-const host={T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
+const host={sol:solKw,T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
   hemi,sun,oceanUniforms,extra:[],worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){r.render(s,c);},active:false,tick:null,guard:null,camera:null};
 window.__KwWalkerHost=host;
 const clock=new T.Clock();

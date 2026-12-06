@@ -9507,6 +9507,21 @@
   };
 
   /* ======================================================================
+   * v5.9 « Sol péi » : les sols de La Réunion (basalte, sable, humus, sol rouge, lapilli), module kwelafe-fx-sol.js à charger après ce fichier.
+   *   fx.sol().appliquer(THREE, renderer, materiauDuRelief, { petit, metre, exageration }) ; fx.sol().savoir = tout ce que KwFX sait des sols.
+   *   Le savoir est aussi rangé dans KwFX.iakwfx.savoirs (kwelafe-fx-iakwfx-savoirs.js). Rien n'est chargé si le jeu ne s'en sert pas.
+   * ====================================================================== */
+  Directeur.prototype.sol = function () {
+    var M = global.KwFX_SOL;
+    if (!M) throw new Error('KwFX.sol : chargez kwelafe-fx-sol.js après kwelafe-fx.js');
+    var faits = [];
+    return {
+      savoir: M.savoir, fabriquer: M.fabriquer,
+      appliquer: function (THREE, renderer, mat, o) { var r = M.appliquer(THREE, renderer, mat, o); faits.push(r); return r; }
+    };
+  };
+
+  /* ======================================================================
    * v4.8 « Papiyon » : les insectes de La Réunion en 3D
    * Le module est dans kwelafe-fx-insectes3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
    *   fx.insectes3d({ THREE, scene, qualite }) : papillons, abeilles, guêpes, sauterelles, mouches, moustiques et coccinelles
