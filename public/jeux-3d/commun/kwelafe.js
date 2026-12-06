@@ -11,9 +11,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { brouillardHauteur, rayonsLumiere } from './kwelafe-fx-monde3d.js';
 import { GestionnairePerf, dprCible, appareil, journal, reveillerAudio, endormirAudio, afficherSecours, libererCanvas } from './performances.js';
 
 export { THREE };
+
+// Niveaux de détail automatiques : les objets de decor.js (champs de canne, flamboyants...) s'y inscrivent (référence faible),
+// le socle appelle leur userData.majLOD(camera) toutes les 8 images. Aucun jeu n'a rien à brancher.
+export const lodAuto = new Set();
 
 // ---------------------------------------------------------------------
 // 1. Détection de la puissance de l'appareil : 0 = bas, 1 = moyen, 2 = haut
@@ -150,7 +155,9 @@ export function creerMonde(opts = {}) {
   else scene.add(ciel);
   if (opts.brouillard) {
     const b = opts.brouillard;
-    scene.fog = new THREE.Fog(b.couleur ?? 0xbfe3f5, b.pres ?? 60, b.loin ?? 400);
+    // brouillard exponentiel (et de hauteur) si { densite, base, decroissance } ; sinon brouillard linéaire { pres, loin }
+    if (b.densite != null) brouillardHauteur(THREE, scene, b);
+    else scene.fog = new THREE.Fog(b.couleur ?? 0xbfe3f5, b.pres ?? 60, b.loin ?? 400);
   }
 
   // Soleil chaud de fin d'après-midi + lumière de contour + ciel
@@ -183,6 +190,9 @@ export function creerMonde(opts = {}) {
   const cibleRendu = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Math.min(echantillons, renderer.capabilities.maxSamples || 0) });
   const composer = new EffectComposer(renderer, cibleRendu);
   composer.addPass(new RenderPass(scene, camera));
+  // Rayons de lumière (option rayons: { force }) : qualité moyenne et haute seulement, coupés au palier « sans halo »
+  let rayons = null;
+  if (opts.rayons && qualite > 0) { rayons = rayonsLumiere(THREE, ShaderPass, { echantillons: [0, 16, 24][qualite], ...opts.rayons }); composer.addPass(rayons.pass); }
   const bl = opts.bloom || {};
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), bl.force ?? 0.22, 0.5, bl.seuil ?? 0.96);
   bloom.enabled = qualite > 0;
@@ -219,7 +229,8 @@ export function creerMonde(opts = {}) {
   // qualité qui baisse par paliers, puis mode 30 i/s ; arrêt complet en arrière-plan.
   const fonctions = new Set();
   const horloge = new THREE.Timer();
-  let tempsTotal = 0, contextePerdu = false, niveauAuto = 0;
+  let tempsTotal = 0, contextePerdu = false, niveauAuto = 0, imageLOD = 0;
+  const dirSolCourante = new THREE.Vector3();
   const nomJeu = location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || 'jeu-3d';
   const perf = new GestionnairePerf({
     nom: '3d-' + nomJeu,
@@ -240,7 +251,7 @@ export function creerMonde(opts = {}) {
       if (palier > niveauAuto) {
         niveauAuto = palier;
         if (niveauAuto === 1) ratioPixels = Math.max(1, ratioPixels * 0.8);
-        if (niveauAuto === 2) { bloom.enabled = false; ratioPixels = 1; }
+        if (niveauAuto === 2) { bloom.enabled = false; ratioPixels = 1; if (rayons) rayons.pass.enabled = false; }
         if (niveauAuto === 3) { renderer.shadowMap.enabled = false; scene.traverse(m => { if (m.material) m.material.needsUpdate = true; }); }
         renderer.setPixelRatio(ratioPixels);
         redimensionner();
@@ -254,6 +265,8 @@ export function creerMonde(opts = {}) {
     tempsTotal += dt;
     for (const f of fonctions) f(dt, tempsTotal);
     majAnimations(dt);
+    if (rayons && rayons.pass.enabled) rayons.maj(camera, dirSolCourante.subVectors(soleil.position, soleil.target.position).normalize());
+    if ((++imageLOD & 7) === 0) for (const r of lodAuto) { const g = r.deref(); if (!g) lodAuto.delete(r); else if (g.parent && g.userData.majLOD) g.userData.majLOD(camera); }
     composer.render(dt);
   }
   renderer.setAnimationLoop(rendu);

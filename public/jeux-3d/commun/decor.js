@@ -5,7 +5,7 @@
 // Piton de la Fournaise, falaise de basalte, océan, paille-en-queue,
 // car jaune, letchi, tangue, galets, ananas Victoria, piment, chouchou, vanille.
 // =====================================================================
-import { THREE, toile, grain, qualite } from './kwelafe.js';
+import { THREE, toile, grain, qualite, lodAuto } from './kwelafe.js';
 
 const Std = o => new THREE.MeshStandardMaterial(o);
 const Phy = o => new THREE.MeshPhysicalMaterial(o);
@@ -310,6 +310,25 @@ export function flamboyant(echelle = 1) {
   }
   g.add(touffes);
   g.scale.setScalar(echelle);
+  // Niveau de détail : de loin, un tiers des touffes (tirées au hasard, donc réparties) agrandies de 40 % : même volume, 3 fois moins de triangles.
+  // Une marge (hystérésis) évite le clignotement à la limite ; la bascule ne réécrit les matrices que lorsque l'état change.
+  const proches = [], loin = [], ci = new THREE.Matrix4(), pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    touffes.getMatrixAt(i, ci); proches.push(ci.clone());
+    ci.decompose(pp, qq, ss); loin.push(new THREE.Matrix4().compose(pp, qq, ss.multiplyScalar(1.4)));
+  }
+  let etatLoin = false; const wp = new THREE.Vector3(), rayon = 38 * echelle;
+  g.userData.majLOD = function (camera) {
+    g.getWorldPosition(wp);
+    const d = wp.distanceTo(camera.position);
+    const veutLoin = etatLoin ? d > rayon * 0.85 : d > rayon * 1.15;
+    if (veutLoin === etatLoin) return;
+    etatLoin = veutLoin;
+    const src = etatLoin ? loin : proches, k = etatLoin ? Math.ceil(n / 3) : n;
+    for (let i = 0; i < k; i++) touffes.setMatrixAt(i, src[i]);
+    touffes.count = k; touffes.instanceMatrix.needsUpdate = true;
+  };
+  lodAuto.add(new WeakRef(g));
   return ombrer(g, true, false);
 }
 
@@ -354,6 +373,7 @@ export function champCannes(largeur, longueur, densite = 1, rayonFeuilles = 38) 
     feuilles.count = a; feuilles.instanceMatrix.needsUpdate = true; if (feuilles.instanceColor) feuilles.instanceColor.needsUpdate = true;
     return a;
   };
+  lodAuto.add(new WeakRef(g));
   return ombrer(g, qualite > 1, true);
 }
 
