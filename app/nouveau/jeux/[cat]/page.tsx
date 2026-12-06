@@ -49,7 +49,7 @@ export default async function CategorieJeux({ params }: { params: Promise<{ cat:
       <div className="v2-scenes v2-anime">
         {cartes.map((j) => (
           <Scene key={j.ref} href={`/nouveau/jeu/${j.troisD ? "3d-" : ""}${j.id}`} nom={j.titre}
-            image={j.image || SCENE_DEFAUT.image} couleur={s.couleur} trait={38} />
+                image={j.image || SCENE_DEFAUT.image} couleur={s.couleur} />
         ))}
       </div>
 

@@ -6,13 +6,13 @@
 import { premier } from "@/lib/cf";
 
 export const COULEURS = {
-  vert: "#18432d",
-  lagon: "#17657f",
-  prune: "#6c3452",
-  ocre: "#b26e12",
-  brun: "#8a4b1f",
-  indigo: "#3a4a86",
-  vegetal: "#147c7b",
+  vert: "#295c48",
+  lagon: "#187c9b",
+  prune: "#6949a0",
+  ocre: "#b84d2e",
+  brun: "#a84f63",
+  indigo: "#365a9a",
+  vegetal: "#0c7169",
 } as const;
 
 /** La scène de chaque catégorie de jeux (identifiants de lib/jeux/espace.ts). */
@@ -37,8 +37,8 @@ export const PORTES_ENFANTS = [
 
 /** Les rayons du portail Apprendre, sous le parcours de créole. */
 export const RAYONS_APPRENDRE = [
-  { href: "/apprendre", nom: "Mot créole du jour", sous: "Un mot, sa voix, son livre", image: "/kwelafe/portes/porte-creole.webp", couleur: COULEURS.prune, picto: true },
-  { href: "/ecole/jeux/plantes", nom: "Nature et volcan", sous: "Les plantes péi, la faune, le Piton", image: "/kwelafe/univers/univers-biodiversite.webp", couleur: COULEURS.vert },
+  { href: "/apprendre", nom: "Mots et expressions créoles", sous: "Écouter et apprendre à son rythme", image: "/kwelafe/portes/porte-creole.webp", couleur: COULEURS.prune, picto: true },
+  { href: "/ecole/jeux/plantes", nom: "Les plantes péi", sous: "Reconnais les plantes de La Réunion", image: "/kwelafe/univers/univers-biodiversite.webp", couleur: COULEURS.vert },
   { href: "/univers/patrimoine", nom: "Lontan et patrimoine", sous: "Les kaz, les objets, les gramoun", image: "/kwelafe/univers/univers-patrimoine.webp", couleur: COULEURS.ocre },
   { href: "/jeux/quiz", nom: "Quiz péi", sous: "Ce que tu sais de l'île, par thème", image: "/studio/jeux/oussa-i-le-3.webp", couleur: COULEURS.lagon },
 ];

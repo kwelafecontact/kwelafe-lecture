@@ -1,0 +1,207 @@
+/* Direction épurée pour le prototype /nouveau. Les anciennes pages restent intactes. */
+.v2 {
+  --v2-ivoire: #f8f6f0;
+  --v2-carte: #fffefa;
+  --v2-bord: #e6e5db;
+  --v2-bord-fonce: #d7dace;
+  --v2-encre: #20372d;
+  --v2-doux: #58675e;
+  --v2-titre: "Fraunces", Georgia, serif;
+  --v2-corps: "DM Sans", Arial, sans-serif;
+  --v2-ombre: 0 3px 14px rgba(20, 52, 34, .06);
+  --v2-ombre-haute: 0 7px 26px rgba(20, 52, 34, .07);
+}
+.v2 h1, .v2 h2, .v2 h3 { letter-spacing: -.025em; line-height: 1.18; }
+.v2 .v2-trait, .v2 .v2-titre-page > span, .v2 .v2-section-tete > i,
+.v2 .v2-barre-or, .v2 .v2-liseré { display: none; }
+.v2-entete { max-width: 1160px; margin: auto; padding: 18px 20px 0; }
+.v2-marque b { font-size: 24px; letter-spacing: -.035em; }
+.v2-titre-page { justify-content: flex-start; max-width: 1160px; margin: 15px auto 0; padding: 0 20px; }
+.v2-titre-page h1 { font-size: clamp(29px, 5vw, 40px); text-align: left; }
+.v2-rond, .v2-avatar { box-shadow: none; border-color: var(--v2-bord); }
+.v2-bandeau { max-width: 1160px; margin: 18px auto 0; overflow: hidden; border-radius: 17px; }
+.v2-bandeau img, .v2-bandeau img[style] { height: clamp(120px, 17vw, 190px) !important; }
+.v2-bandeau::after { display: none; }
+.v2 .v2-hero { position: relative; display: flex; align-items: center; min-height: 184px;
+  background: var(--v2-accent-pale, #eaf2ed); border: 1px solid var(--v2-bord); }
+.v2 .v2-hero img, .v2 .v2-hero img[style] { position: absolute; top: 0; right: 0; width: 63%; height: 100% !important;
+  object-fit: cover; object-position: 68% 50%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 29%);
+  mask-image: linear-gradient(90deg, transparent, #000 29%); }
+.v2 .v2-hero-texte { position: relative; z-index: 1; width: 56%; padding: 22px clamp(18px, 4vw, 42px); }
+.v2 .v2-hero-texte > span { display: block; color: var(--v2-accent, #295c48); font-size: 11px;
+  font-weight: 700; letter-spacing: .11em; }
+.v2 .v2-hero-texte strong, .v2 .v2-hero-texte h1 { display: block; color: var(--v2-encre);
+  font-family: var(--v2-titre); font-weight: 700; font-size: clamp(24px, 3.2vw, 39px); line-height: 1.16;
+  letter-spacing: -.035em; margin: 8px 0 0; }
+.v2 .v2-hero-texte p { color: var(--v2-doux); font-size: 14px; line-height: 1.5; margin-top: 10px; }
+.v2 .v2-hero-accueil { min-height: 220px; }
+.v2-reprise { margin-top: 16px; border: 1px solid var(--v2-bord); border-radius: 17px; }
+.v2-reprise h2 { font-size: 19px; }
+.v2 .v2-bouton { font-family: var(--v2-corps); font-size: 14px; font-weight: 700; border-radius: 11px; box-shadow: none; }
+.v2 .v2-bouton.grand { font-size: 17px; box-shadow: none; }
+.v2-section-tete h2 { font-size: 23px; }
+.v2-scene, .v2-bande { border-radius: 16px; box-shadow: var(--v2-ombre); }
+.v2-scene .v2-vague { display: none; }
+.v2-scene:not(.picto)::after { content: ""; position: absolute; inset: 30% 0 0;
+  background: linear-gradient(transparent, rgba(10, 30, 22, .78)); pointer-events: none; }
+.v2-scene .v2-nom { z-index: 1; bottom: 14px; }
+.v2-scene .v2-nom b, .v2-bande .v2-nom b { font-family: var(--v2-corps); font-weight: 700; letter-spacing: -.015em; }
+.v2-scene.picto { background: color-mix(in srgb, var(--c) 12%, #fffefa); border: 1px solid var(--v2-bord); }
+.v2-scene.picto > img { filter: none; }
+.v2-scene.picto .v2-nom { text-shadow: none; }
+.v2-scene.picto .v2-nom b { color: var(--v2-encre); }
+.v2-bande::after { background: linear-gradient(90deg, rgba(17, 43, 30, .88), rgba(17, 43, 30, .60) 56%, rgba(17, 43, 30, .08)); }
+.v2-bande.picto { background: color-mix(in srgb, var(--c) 14%, #fffefa); border: 1px solid var(--v2-bord); }
+.v2-bande.picto > img { filter: none; }
+.v2-bande.picto .v2-nom { text-shadow: none; color: var(--v2-encre); }
+.v2-barre { border-color: var(--v2-bord); box-shadow: 0 -2px 14px rgba(20, 52, 34, .04); }
+.v2-barre a.actif::after { display: none; }
+.v2-barre a.actif { color: var(--v2-vert); }
+.v2-rayon-nom { box-shadow: none; }
+.v2-rayon-nom b { font-family: var(--v2-corps); }
+
+/* Apprendre : un parcours immédiatement utilisable, puis des entrées calmes. */
+.v2-apprendre { max-width: 1160px; margin: 0 auto; padding: 0 20px 48px; }
+.v2-apprendre-intro { margin: 21px 0 19px; }
+.v2-apprendre-intro p, .v2-sur-titre, .v2-enfants-passerelle small {
+  display: block; font-size: 11px; font-weight: 700; letter-spacing: .11em; color: #64746a; }
+.v2-apprendre-intro h2 { font-size: clamp(25px, 4vw, 35px); margin: 6px 0; }
+.v2-apprendre-intro > span { font-size: 14px; color: var(--v2-doux); }
+.v2-cours { background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 20px;
+  padding: clamp(20px, 4vw, 32px); box-shadow: var(--v2-ombre-haute); }
+.v2-cours-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.v2-cours-tete h2 { margin: 6px 0 7px; font-size: clamp(23px, 4vw, 31px); }
+.v2-cours-tete p { color: var(--v2-doux); font-size: 13px; line-height: 1.5; }
+.v2-cours-tete img { width: 58px; height: 58px; object-fit: contain; flex: 0 0 auto; }
+.v2-cours .v2-jauge { margin-top: 19px; }
+.v2-cours .v2-jauge i { background: #e7eae3; }
+.v2-cours .v2-jauge i b { background: var(--v2-vert); }
+.v2-cours > p:not(.v2-cours-rythme) { margin-top: 15px !important; line-height: 1.5; }
+.v2-mot { display: flex; align-items: center; gap: 15px; background: #f2f5ee;
+  border-radius: 13px; padding: 14px 16px; margin-top: 20px; }
+.v2-mot-icone { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px;
+  border-radius: 12px; background: #e0e9dc; }
+.v2-mot div { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; }
+.v2-mot small { width: 100%; color: var(--v2-doux); font-size: 11px; }
+.v2-mot strong { font-family: var(--v2-titre); color: var(--v2-vert); font-size: 23px; }
+.v2-mot div span { color: var(--v2-doux); font-size: 13px; }
+.v2 .v2-cours-action { margin-top: 20px; min-height: 49px; width: 100%; }
+.v2-cours-rythme { color: var(--v2-doux); font-size: 12px; text-align: center; margin-top: 12px !important; }
+.v2-apprendre-section { margin-top: 34px; }
+.v2-section-intro h2 { font-size: clamp(22px, 3vw, 28px); }
+.v2-section-intro p { margin-top: 6px; color: var(--v2-doux); font-size: 13px; }
+.v2-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.v2-theme { display: flex; align-items: center; gap: 14px; min-height: 88px; background: var(--v2-carte);
+  border: 1px solid var(--v2-bord); border-radius: 14px; padding: 16px; }
+.v2-theme:hover, .v2-ecole-jeu:hover { border-color: #9bab9e; background: #fff; }
+.v2-theme-num { font-family: var(--v2-titre); font-size: 19px; color: #859b87; }
+.v2-theme-texte { flex: 1; min-width: 0; }
+.v2-theme-texte strong, .v2-theme-texte small { display: block; }
+.v2-theme-texte strong { font-size: 15px; line-height: 1.3; }
+.v2-theme-texte small { color: var(--v2-doux); font-size: 12px; margin-top: 3px; }
+.v2-theme-fleche { flex: 0 0 auto; }
+.v2-ecole-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 18px; }
+.v2-ecole-jeu { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 66px; padding: 14px; background: var(--v2-carte); border: 1px solid var(--v2-bord);
+  border-radius: 12px; font-size: 13px; font-weight: 600; }
+.v2-ecole-jeu svg { flex: 0 0 auto; }
+.v2-enfants-passerelle { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 32px; border-radius: 16px; padding: 22px; background: #eaf2ed; }
+.v2-enfants-passerelle strong, .v2-enfants-passerelle span { display: block; }
+.v2-enfants-passerelle strong { font-family: var(--v2-titre); font-size: 21px; margin: 5px 0; }
+.v2-enfants-passerelle span { font-size: 12px; color: var(--v2-doux); }
+@media (max-width: 620px) {
+  .v2-apprendre { padding: 0 16px 36px; }
+  .v2-themes { grid-template-columns: 1fr; }
+  .v2-ecole-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2-ecole-jeu { min-height: 72px; }
+}
+@media (max-width: 370px) { .v2-ecole-grille { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .v2-theme, .v2-ecole-jeu { transition: none; } }
+
+/* Identité Kwélafé : couleurs franches, sans métal ni filet doré. */
+.v2 {
+  --v2-or: #258f9e;
+  --v2-ocre: #b84d2e;
+  --v2-doux-or: #596961;
+  --v2-bord-fonce: #d7dace;
+}
+.v2-marque { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; }
+.v2-marque img { display: block; width: clamp(114px, 16vw, 150px); height: 54px; object-fit: contain; }
+.v2-entete[data-portail="Lecture"] { --v2-accent: #365a9a; }
+.v2-entete[data-portail="Jeux"] { --v2-accent: #b84d2e; }
+.v2-entete[data-portail="Apprendre"] { --v2-accent: #6949a0; }
+.v2-entete[data-portail="Coin des enfants"] { --v2-accent: #0c7169; }
+.v2:has(.v2-entete[data-portail="Lecture"]) { --v2-accent: #365a9a; --v2-accent-pale: #eef2fa; }
+.v2:has(.v2-entete[data-portail="Jeux"]) { --v2-accent: #b84d2e; --v2-accent-pale: #fcf1ec; }
+.v2:has(.v2-entete[data-portail="Apprendre"]) { --v2-accent: #6949a0; --v2-accent-pale: #f3effa; }
+.v2:has(.v2-entete[data-portail="Coin des enfants"]) { --v2-accent: #0c7169; --v2-accent-pale: #eaf5f2; }
+.v2 .v2-titre-page h1 { color: var(--v2-accent, var(--v2-vert)); }
+.v2:has(.v2-entete) h1 { color: var(--v2-accent, var(--v2-vert)); }
+.v2:has(.v2-entete) .v2-titre-page { border: 0; margin-top: 20px; }
+.v2:has(.v2-entete) .v2-titre-page h1 { padding-left: 0; }
+.v2:has(.v2-entete) .v2-reprise { background: var(--v2-accent-pale, var(--v2-carte)); }
+.v2:has(.v2-entete) .v2-reprise h2 { color: var(--v2-accent, var(--v2-vert)); }
+.v2:has(.v2-entete) .v2-bouton:not(.clair) { background: var(--v2-accent, var(--v2-vert)); }
+.v2 .v2-jauge i b { background: var(--v2-accent, var(--v2-vert)); }
+.v2 .v2-barre a.actif { color: var(--v2-accent, var(--v2-vert)); }
+.v2 .v2-scene.picto { background: color-mix(in srgb, var(--c) 22%, #fffefa); border-color: color-mix(in srgb, var(--c) 22%, #e6e5db); }
+.v2 .v2-scene.picto .v2-nom b { color: color-mix(in srgb, var(--c) 65%, #152c25); }
+.v2 .v2-scene.picto .v2-nom { color: var(--v2-encre); }
+.v2 .v2-scene.picto:not(:has(> img)) { display: flex; align-items: center; padding: 18px; }
+.v2 .v2-scene.picto:not(:has(> img)) .v2-nom { position: static; max-width: 100%; }
+.v2 .v2-bande.picto { background: color-mix(in srgb, var(--c) 18%, #fffefa); }
+.v2 .v2-bande.picto .v2-nom b { color: color-mix(in srgb, var(--c) 65%, #152c25); }
+.v2 .v2-rayon-nom { background: var(--c); }
+.v2 .v2-qui .actif img { border-color: #0c7169; box-shadow: none; }
+.v2 .v2-qui img { border-color: #d7dace; }
+.v2 .v2-qui .v2-avatar-choix { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.v2 .v2-infos > div, .v2 .v2-encadre { border-color: var(--v2-bord); }
+.v2 .v2-cours { background: #fffefa; }
+.v2 .v2-cours h2, .v2 .v2-mot strong { color: var(--v2-accent, #6949a0); }
+.v2 .v2-mot { background: var(--v2-accent-pale, #f3effa); }
+.v2 .v2-mot-icone { background: #e4d8f2; }
+.v2 .v2-enfants-passerelle { background: #eaf5f2; }
+.v2 .v2-theme-num { color: var(--v2-accent, #6949a0); }
+.v2 .v2-ecole-jeu:hover, .v2 .v2-theme:hover { border-color: var(--v2-accent, #6949a0); }
+.v2 .v2-liseré, .v2 .v2-trait { display: none; }
+.v2 .v2-barre a.actif { background: color-mix(in srgb, var(--v2-accent, #295c48) 12%, white); border-radius: 12px; }
+.v2 .v2-scene:not(.picto) .v2-nom { padding: 3px 0; }
+.v2 .v2-scene:not(.picto) .v2-nom b { text-shadow: 0 1px 5px rgba(0,0,0,.4); }
+.v2 .v2-bande .v2-nom small { font-family: var(--v2-corps); line-height: 1.35; margin-top: 3px; }
+.v2 .v2-infos b { font-family: var(--v2-corps); font-weight: 700; }
+.v2 .v2-rayon-nom b { line-height: 1.3; }
+.v2 a:focus-visible { outline: 3px solid #187c9b; outline-offset: 3px; }
+@media (max-width: 430px) {
+  .v2-entete { padding: 12px 16px 0; }
+  .v2-marque img { width: 116px; height: 45px; }
+  .v2-titre-page { padding: 0 16px; }
+  .v2-barre a { font-size: 10px; min-width: 0; }
+  .v2-barre a svg { width: 21px; height: 21px; }
+  .v2-scene.picto > img { right: 3px; width: 53%; }
+  .v2-scene.picto .v2-nom { max-width: 62%; }
+  .v2 .v2-hero { display: block; min-height: 288px; margin-left: 12px; margin-right: 12px; }
+  .v2 .v2-hero img, .v2 .v2-hero img[style] { top: auto; bottom: 0; width: 100%; height: 57% !important;
+    object-position: center 45%; -webkit-mask-image: linear-gradient(180deg, transparent, #000 33%);
+    mask-image: linear-gradient(180deg, transparent, #000 33%); }
+  .v2 .v2-hero-texte { width: 100%; padding: 20px 17px; }
+  .v2 .v2-hero-texte strong, .v2 .v2-hero-texte h1 { font-size: clamp(20px, 5.2vw, 24px); }
+  .v2 .v2-hero-texte > span { font-size: 9px; }
+  .v2 .v2-hero-texte p { max-width: 290px; font-size: 12px; line-height: 1.4; }
+  .v2 .v2-hero-accueil { min-height: 306px; }
+  .v2 .v2-qui { gap: 3px; margin-left: 10px; margin-right: 10px; }
+  .v2 .v2-qui img { width: clamp(42px, 11vw, 54px); height: clamp(42px, 11vw, 54px); }
+  .v2 .v2-qui span { font-size: 9px; padding: 3px 4px; max-width: 100%; }
+}
+@media (min-width: 700px) { .v2 .v2-hero { min-height: 230px; } .v2 .v2-hero-accueil { min-height: 270px; } }
+@media (min-width: 1100px) {
+  .v2 { padding-bottom: 112px; }
+  .v2 .v2-barre {
+    position: fixed; left: 50%; right: auto; bottom: 20px; transform: translateX(-50%);
+    display: flex; width: max-content; max-width: calc(100vw - 40px); gap: 5px;
+    padding: 8px; border: 1px solid var(--v2-bord); border-radius: 18px;
+    background: rgba(255, 254, 250, .96); box-shadow: 0 9px 30px rgba(20, 52, 34, .15);
+    backdrop-filter: blur(12px);
+  }
+  .v2 .v2-barre a { padding: 9px 15px; border-radius: 11px; }
+}

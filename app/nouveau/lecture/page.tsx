@@ -2,12 +2,12 @@ import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
 import { sansDoublon } from "@/lib/formats";
+import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS } from "@/lib/v2/scenes";
 import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
-import Trait from "@/components/v2/Trait";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lecture · Kwélafé" };
@@ -33,7 +33,7 @@ export default async function PortailLecture() {
     return (
       <Link href={href} className="v2-rayon" aria-label={nom}>
         <span className="v2-rayon-nom" style={{ ["--c" as never]: couleur }}>
-          <b>{nom}<Trait l={40} /></b>
+          <b>{nom}</b>
         </span>
         <span className="v2-rayon-livres">
           {liste.map((l) => (
@@ -50,9 +50,10 @@ export default async function PortailLecture() {
     <>
       <Entete titre="Lecture" />
 
-      <div className="v2-bandeau">
+      <div className="v2-bandeau v2-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kwelafe/bandeaux/bandeau-enfants.webp" alt="" width={820} height={132} />
+        <div className="v2-hero-texte"><span>NOTRE BIBLIOTHÈQUE</span><strong>Des histoires péi à emporter partout.</strong></div>
       </div>
 
       {livre && encours && (
@@ -61,8 +62,7 @@ export default async function PortailLecture() {
           <img src={urlCouverture(livre.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={104} height={82} />
           <div className="v2-reprise-corps">
             <div style={{ display: "flex", gap: 9 }}>
-              <span className="v2-barre-or" />
-              <div><h2 style={{ fontSize: 18 }}>Reprendre ma lecture</h2><small>{livre.titre}</small></div>
+              <div><h2 style={{ fontSize: 18 }}>Reprendre ma lecture</h2><small>{titreLivreAffiche(livre)}</small></div>
             </div>
             <div className="v2-jauge"><i><b style={{ width: `${Math.max(2, Math.min(100, encours.pourcentage))}%` }} /></i><span>{Math.round(encours.pourcentage)} %</span></div>
             <Link href={`/lire/${livre.slug}`} className="v2-bouton" style={{ marginTop: 10 }}>Lire<IcoV2 n="fleche" t={13} c="#fff" /></Link>
@@ -75,7 +75,7 @@ export default async function PortailLecture() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlCouverture(recents[0].couverture) || "/kwelafe/bandeaux/bandeau-enfants.webp"} alt=""
             width={820} height={96} style={{ objectPosition: "50% 30%" }} />
-          <span className="v2-nom"><b>Le dernier arrivé</b><Trait l={46} /><small>{recents[0].titre}</small></span>
+          <span className="v2-nom"><b>Le dernier arrivé</b><small>{titreLivreAffiche(recents[0])}</small></span>
           <span className="v2-fleche" aria-hidden="true"><IcoV2 n="fleche" t={13} c="#18432d" /></span>
         </Link>
       )}
@@ -92,7 +92,6 @@ export default async function PortailLecture() {
       <Bande href="/mes-livres-hors-ligne" nom="Mes lectures" sous="Ce que j'ai commencé, fini, gardé"
         image="/kwelafe/portes/porte-lire.webp" couleur={COULEURS.indigo} picto />
 
-      <div style={{ textAlign: "center", margin: "22px 0 10px" }}><Trait l={120} h={9} /></div>
       <BarreBasse ici="/nouveau/lecture" />
     </>
   );

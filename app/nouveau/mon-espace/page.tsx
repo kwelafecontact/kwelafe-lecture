@@ -9,7 +9,6 @@ import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
-import Trait from "@/components/v2/Trait";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon espace · Kwélafé" };
@@ -69,7 +68,6 @@ export default async function MonEspace() {
             style={{ width: 52, height: 52, objectFit: "contain", flex: "0 0 auto" }} />
           <div style={{ flex: "1 1 auto" }}>
             <h2 style={{ fontSize: 17 }}>Mes letchis précieux</h2>
-            <Trait l={52} />
             <p style={{ marginTop: 4 }}>{solde} letchi{solde > 1 ? "s" : ""}{serie > 0 ? ` · ${serie} jour${serie > 1 ? "s" : ""} de suite` : ""}</p>
           </div>
           <Link href="/jeux/album" className="v2-rond" aria-label="Mon album péi"><IcoV2 n="fleche" t={14} c="#18432d" /></Link>

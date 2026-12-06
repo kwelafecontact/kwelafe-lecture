@@ -6,7 +6,6 @@ import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
-import Trait from "@/components/v2/Trait";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coin des enfants · Kwélafé" };
@@ -24,27 +23,28 @@ export default async function PortailEnfants() {
         </Link>
       } />
 
-      <div className="v2-bandeau">
+      <div className="v2-bandeau v2-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kwelafe/bandeaux/bandeau-enfants.webp" alt="" width={820} height={150}
           style={{ height: 150 }} />
+        <div className="v2-hero-texte"><span>LE COIN DES ENFANTS</span><strong>Lire, jouer, grandir ensemble.</strong></div>
       </div>
 
-      {/* Qui joue ? */}
-      <div className="v2-qui">
-        {avatars.map((a, i) => (
-          <Link key={a.id} href="/enfants" className={i === 0 ? "actif" : undefined}>
+      {/* Les mascottes existantes ; ce ne sont pas des profils sélectionnables. */}
+      <div className="v2-qui" aria-label="Les mascottes de Kwélafé">
+        {avatars.map((a) => (
+          <div key={a.id} className="v2-avatar-choix">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageAvatar(a.id)} alt="" width={58} height={58} />
             <span>{a.nom}</span>
-          </Link>
+          </div>
         ))}
       </div>
 
       {/* Les quatre grandes portes */}
       <div className="v2-scenes v2-anime" style={{ marginTop: 18, gap: 13 }}>
         {PORTES_ENFANTS.map((p) => (
-          <Scene key={p.href} href={p.href} nom={p.nom} image={p.image} couleur={p.couleur} picto haute trait={42} />
+          <Scene key={p.href} href={p.href} nom={p.nom} image={p.image} couleur={p.couleur} picto haute />
         ))}
       </div>
 
@@ -53,7 +53,6 @@ export default async function PortailEnfants() {
       <Bande href="/enfants/ecouter" nom="Les mots à écouter" sous="Touche un mot, entends-le en créole"
         image="/kwelafe/portes/porte-creole.webp" couleur={COULEURS.vegetal} picto haute />
 
-      <div style={{ textAlign: "center", margin: "22px 0 10px" }}><Trait l={120} h={9} /></div>
       <BarreBasse ici="/nouveau/enfants" />
     </>
   );

@@ -8,7 +8,6 @@ import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
-import Trait from "@/components/v2/Trait";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
@@ -33,9 +32,10 @@ export default async function PortailJeux() {
     <>
       <Entete titre="Jeux" />
 
-      <div className="v2-bandeau">
+      <div className="v2-bandeau v2-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kwelafe/bandeaux/bandeau-jeux.webp" alt="" width={820} height={132} />
+        <div className="v2-hero-texte"><span>LE PLAISIR DE JOUER</span><strong>Un monde de jeux péi.</strong></div>
       </div>
 
       {vedette && (
@@ -44,7 +44,6 @@ export default async function PortailJeux() {
           <img src={vedette.image} alt="" width={104} height={82} />
           <div className="v2-reprise-corps">
             <div style={{ display: "flex", gap: 9 }}>
-              <span className="v2-barre-or" />
               <div><h2>{vedette.titre}</h2><small>{vedette.sous}</small></div>
             </div>
             <Link href={vedette.href} className="v2-bouton" style={{ marginTop: 10 }}>
@@ -78,7 +77,7 @@ export default async function PortailJeux() {
           <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
             {neufs.map((j) => (
               <Scene key={j.ref} href={`/nouveau/jeu/${j.troisD ? "3d-" : ""}${j.id}`} nom={j.titre}
-                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} trait={38} />
+                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} />
             ))}
           </div>
         </section>
@@ -90,13 +89,12 @@ export default async function PortailJeux() {
           <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
             {encore.slice(0, 8).map((j) => (
               <Scene key={j.ref} href={`/nouveau/jeu/${j.troisD ? "3d-" : ""}${j.id}`} nom={j.titre}
-                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.indigo} trait={38} />
+                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.indigo} />
             ))}
           </div>
         </section>
       )}
 
-      <div style={{ textAlign: "center", margin: "22px 0 10px" }}><Trait l={120} h={9} /></div>
       <BarreBasse ici="/nouveau/jeux" />
     </>
   );
