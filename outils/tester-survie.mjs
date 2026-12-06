@@ -37,4 +37,9 @@ let s={inv:{bois:5,pierre:2},outils:{},stock:{}};SV.stocker(s,'deposer');t('dép
 s.inv.bois=28;SV.stocker(s,'reprendre');t('reprise limitée au sac',s.inv.bois===30&&s.stock.bois===3);
 t('savoir enregistré',g.KwFX_SAVOIRS.liste().some(x=>x.sujet==='survie'));
 t('sources cyclone réunionnaises',SV.savoir.sources.filter(x=>/reunion|Réunion|meteofrance/i.test(x.titre+x.url)).length>=2);
+// température réelle (KwClimat) : prioritaire sur l'altitude quand elle est fournie
+t('chaleur : 31 °C en plein soleil = coup de chaleur', SV.chaleur({alt:200,heure:13,temp:31}).coup===true);
+t('chaleur : 31 °C à l\'ombre = pas de coup', SV.chaleur({alt:200,heure:13,temp:31,ombre:true}).coup===false);
+t('chaleur : 6 °C = froid même à basse altitude', SV.chaleur({alt:100,heure:3,temp:6}).froid===true);
+t('chaleur : sans température, comportement inchangé', SV.chaleur({alt:2000,heure:12}).froid===true);
 console.log(ok+' tests réussis, '+ko+' échecs');process.exit(ko?1:0);

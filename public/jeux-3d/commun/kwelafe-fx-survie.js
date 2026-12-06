@@ -74,7 +74,9 @@
   function chaleur(o) {
     o = o || {}; var alt = o.alt || 0, h = o.heure == null ? 12 : o.heure, nuit = h >= 19 || h < 5;
     var fort = alt < 400 && h >= 11 && h < 16 && !o.pluie && !o.ombre;
-    return { soif: fort ? 1.6 : (o.ombre || o.pluie ? .9 : 1), coup: fort, froid: alt > 1900 || (alt > 1400 && nuit) };
+    var froid = alt > 1900 || (alt > 1400 && nuit);
+    if (o.temp != null) { fort = o.temp >= 29 && !o.pluie && !o.ombre; froid = o.temp <= 8; }   // température réelle (KwClimat) quand le jeu la fournit
+    return { soif: fort ? 1.6 : (o.ombre || o.pluie ? .9 : 1), coup: fort, froid: froid };
   }
 
   /* cyclone : saison chaude, déterministe (même jour et même graine = même cyclone). Aucun avant le jour 3. */
