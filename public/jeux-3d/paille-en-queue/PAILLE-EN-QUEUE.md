@@ -26,3 +26,9 @@ Jeu d'exploration à part (6 décembre 2026) : le joueur est un phaéton à bec 
 - Les arbres viennent de `KwFX_FLORE_BIBLIO` (espèces selon l'altitude, avant colonisation) et `KwFX_FLORE3D` (arbres détaillés sans image), via `kwfx-lien.js`.
 - Ils s'affichent autour de l'oiseau sous 700 m au-dessus du sol (rayon 500 m, 250 m si le gouverneur de qualité baisse), sont répartis par hasard déterministe, et bougent avec le vent.
 - Limites : peu d'espèces à basse altitude dans la bibliothèque (surtout des palmiers au littoral), pas de collision avec les arbres (l'oiseau passe à travers, sans pénalité), non testé sur iPhone/iPad.
+
+## Eau stable et végétation lointaine (6 décembre 2026)
+- **Eau** (`monde.js`, et `kwworld-marcheur/lite.js` pour le même shader) : les détails fins (rides, dentelle, fond marin, bandes d'écume) s'estompent avec la distance au lieu de scintiller ; l'étincelle du soleil est adoucie au loin.
+- **Profondeur** : le plan proche de la caméra suit la hauteur de vol (1,2 m près du sol, jusqu'à 60 m en altitude), ce qui supprime le scintillement des côtes vues de loin.
+- **Végétation lointaine** : jusqu'à 1700 touffes de canopée à bas coût (20 triangles chacune, 900 si la qualité baisse) jusqu'à environ 4 km, colorées selon l'altitude, plus grosses avec la distance ; les arbres détaillés restent près de l'oiseau.
+- Limites : touffes sans espèces distinctes, pas de fondu entre arbres détaillés et touffes, mesures faites avec rendu logiciel seulement, non testé sur iPhone/iPad.

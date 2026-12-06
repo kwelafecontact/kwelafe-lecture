@@ -158,6 +158,22 @@ function foret(){if(!FOR.kit)return;const g=Math.max(0,solKm(E.x,E.z)),agl=E.y-g
   const sc=.001*1.4*(.8+.5*hsh(i,j,6));D2.position.set(x,y,z);D2.rotation.set(0,hsh(i,j,7)*6.28,0);D2.scale.set(sc,sc,sc);D2.updateMatrix();
   Ev.parts.forEach((part,pi)=>{const m=foretMesh(id,v,pi,part);if(m.count<FOR.cap){m.setMatrixAt(m.count++,D2.matrix);m.instanceMatrix.needsUpdate=true;const ix=part.geometry.index;FOR.tri+=ix?ix.count/3:(part.geometry.attributes.position.count/3);}});FOR.n++;}
  for(const m of FOR.meshes.values())m.instanceMatrix.needsUpdate=true;}
+// ---------- Végétation lointaine : touffes de canopée à bas coût (jusqu'à ~4 km), colorées selon l'altitude ----------
+const FAR={cell:.1,N:40,cap:1700,last:[1e9,1e9],off:[],n:0};
+for(let a=-FAR.N;a<=FAR.N;a++)for(let b=-FAR.N;b<=FAR.N;b++){const r2=a*a+b*b;if(r2<=FAR.N*FAR.N)FAR.off.push([a,b,r2]);}FAR.off.sort((u,v)=>u[2]-v[2]);
+const farG=new T.IcosahedronGeometry(1,0);farG.translate(0,.55,0);
+const farMesh=new T.InstancedMesh(farG,new T.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),FAR.cap);farMesh.frustumCulled=false;farMesh.count=0;s.add(farMesh);
+const farCol=[[.17,.40,.14],[.13,.34,.15],[.08,.27,.14],[.26,.38,.18]].map(a=>new T.Color(a[0],a[1],a[2]));
+function lointain(){const g=Math.max(0,solKm(E.x,E.z)),agl=E.y-g;const ci=Math.round(E.x/FAR.cell),cj=Math.round(E.z/FAR.cell);
+ if(Math.abs(ci-FAR.last[0])+Math.abs(cj-FAR.last[1])<3)return;FAR.last=[ci,cj];
+ const low=(FX&&FX.facteur&&FX.facteur()<.7),Nmax=low?22:FAR.N,cap=low?900:FAR.cap,inner=agl<.7?.45:0;let n=0;
+ for(const [a,b,r2] of FAR.off){if(n>=cap||a*a+b*b>Nmax*Nmax)break;const i=ci+a,j=cj+b;
+  const x=(i+hsh(i,j,11)*.8-.4)*FAR.cell,z=(j+hsh(i,j,12)*.8-.4)*FAR.cell;const d=Math.hypot(x-E.x,z-E.z);if(d<inner)continue;
+  const y=solKm(x,z);if(y<.004)continue;const alt=y*1000;if(alt>1900)continue;
+  if(hsh(i,j,13)>(alt>1100?.55:.8))continue;
+  const k=.0075*(1+d*.5)*(.75+.5*hsh(i,j,14));D2.position.set(x,y-.001,z);D2.rotation.set(0,hsh(i,j,15)*6.28,0);D2.scale.set(k,k*(.8+.5*hsh(i,j,16)),k);D2.updateMatrix();
+  farMesh.setMatrixAt(n,D2.matrix);const c=farCol[alt>1100?2:Math.floor(hsh(i,j,17)*2)+(alt>700?0:0)];farMesh.setColorAt(n,c);n++;}
+ farMesh.count=n;FAR.n=n;farMesh.instanceMatrix.needsUpdate=true;if(farMesh.instanceColor)farMesh.instanceColor.needsUpdate=true;}
 // ---------- Gestes : glisser (haut = monter, côtés = tourner), clavier, bouton pour battre des ailes ----------
 const IN={vire:0,monte:0,bat:false,kv:0,km:0};let drag=null;
 const vz=$('vz'),joy=$('vjoy'),R=70;
@@ -201,6 +217,7 @@ function frame(t){const dt=last===null?0:Math.min(.1,t-last);last=t;
  aileG.rotation.z=ang;aileD.rotation.z=-ang;
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
  majBancs(t);
+ try{lointain();}catch(e){if(!lointain.e){lointain.e=1;console.error('lointain',e)}}
  try{foret();if(FOR.flore){FOR.flore.vent(.2+E.vit*.5);FOR.flore.maj(dt);}}catch(e){if(!foret.e){foret.e=1;console.error('foret',e)}}
  // caméra de poursuite, jamais sous le relief
  fwd.set(Math.sin(E.cap),0,Math.cos(E.cap));
@@ -208,7 +225,7 @@ function frame(t){const dt=last===null?0:Math.min(.1,t-last);last=t;
  const g=Math.max(0,solKm(tmp.x,tmp.z))+.002;if(tmp.y<g)tmp.y=g;
  if(!camInit){camPos.copy(tmp);camInit=true;}else camPos.lerp(tmp,1-Math.exp(-dt*7));
  cam.position.copy(camPos);cam.lookAt(E.x+fwd.x*.012,E.y+.0008+E.tangage*.003,E.z+fwd.z*.012);
- cam.fov=55+Math.min(10,(E.vit-.22)*45);cam.updateProjectionMatrix();
+ cam.fov=55+Math.min(10,(E.vit-.22)*45);{const agl=Math.max(.001,E.y-Math.max(0,solKm(E.x,E.z))),nr=Math.max(.0012,Math.min(.06,agl*.12));if(Math.abs(nr-cam.near)>cam.near*.15)cam.near=nr;}cam.updateProjectionMatrix();
  // tableau de bord
  hudAcc+=dt;if(hudAcc>.15){hudAcc=0;$('vb0').style.width=E.faim+'%';$('vb1').style.width=E.elan+'%';$('vdec').textContent=`${E.decouvertes.length} / ${SITES.length}`;
   const hAbs=Math.round((E.y-Math.max(0,solKm(E.x,E.z)))*1000);$('valt').textContent=`${Math.round(E.y*1000)} m · ${hAbs} m du sol · ${VOL.vitesseKmh(E)} km/h`;
@@ -220,5 +237,5 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={FOR,E,SITES,BANCS,IN,VOL,stat,tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={FAR,FOR,E,SITES,BANCS,IN,VOL,stat,tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();
