@@ -3,7 +3,7 @@
   "short_name": "Kwélafé",
   "description": "Toute La Réunion à lire : livres, créole, jeux et découvertes.",
   "lang": "fr",
-  "start_url": "/portails",
+  "start_url": "/nouveau",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0f1626",
