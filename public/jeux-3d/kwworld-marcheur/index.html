@@ -1,57 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KwWorld · KwWalker</title>
-<style>html,body{margin:0;height:100%;background:#0f2a33;color:#e8f0e9;font:600 15px system-ui,sans-serif}#l{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}#b{width:min(300px,70vw);height:8px;border-radius:6px;background:#ffffff22;overflow:hidden}#b i{display:block;height:100%;width:0;background:#f5c780;transition:width .2s}small{opacity:.75;font-weight:500;max-width:320px}button{font:inherit;padding:10px 18px;border:0;border-radius:20px;background:#f5c780;color:#0f2a33;display:none}</style></head>
-<body><div id="l"><div>KwWorld · La Réunion</div><div id="b"><i></i></div><div id="t">Téléchargement de la carte…</div><small>Carte complète (environ 25 Mo). Le premier chargement peut prendre une minute. Ensuite, touche « Marcher » sur le bord droit.</small><button id="r">Réessayer</button></div>
-<script>
-(function(){
-var t=document.getElementById('t'),bar=document.querySelector('#b i'),btn=document.getElementById('r');
-var PARTS=['kwworld-a.dat','kwworld-b.dat'],TOTAL=24843035;
-function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-// télécharge une partie avec 3 essais, sans jamais garder deux copies de la carte en mémoire
-async function fetchPart(name,onBytes){
-  var last;
-  for(var k=0;k<3;k++){
-    try{
-      var r=await fetch(name,{cache:'no-cache'});
-      if(!r.ok)throw Error(name+' HTTP '+r.status);
-      var rd=r.body.getReader(),chunks=[],n=0;
-      for(;;){var x=await rd.read();if(x.done)break;chunks.push(x.value);n+=x.value.length;onBytes(x.value.length);}
-      return chunks;
-    }catch(e){last=e;await wait(800*(k+1));}
-  }
-  throw last;
-}
-async function charge(){
-  btn.style.display='none';bar.style.width='0';t.textContent='Téléchargement de la carte…';
-  if(typeof DecompressionStream==='undefined')throw Error('ce navigateur est trop ancien (mets iOS à jour)');
-  var got=0;
-  function prog(n){got+=n;bar.style.width=Math.min(70,got/TOTAL*70)+'%';}
-  var all=[];
-  for(var i=0;i<PARTS.length;i++){var c=await fetchPart(PARTS[i],prog);for(var j=0;j<c.length;j++)all.push(c[j]);}
-  t.textContent='Préparation de la carte…';bar.style.width='75%';
-  // les morceaux binaires sont rejoués dans un flux, décompressés puis décodés par tranches
-  var idx=0;
-  var src=new ReadableStream({pull:function(ctl){if(idx<all.length){ctl.enqueue(all[idx]);all[idx++]=null;}else ctl.close();}});
-  var rd=src.pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
-  var out=[],len=0;
-  for(;;){var y=await rd.read();if(y.done)break;out.push(y.value);len+=y.value.length;bar.style.width=(75+Math.min(20,len/68000000*20))+'%';}
-  all.length=0;
-  bar.style.width='96%';
-  var text=out.join('');out.length=0;
-  // mode jeu : aucune interface de logiciel (panneaux KwWorld, bouton Marcher, bouton Quitter), on démarre directement à pied
-  var CSS='<style>body>header,body>footer,body>details,body>label,#kwWalkerStart,#kwWalkerHud .quit{display:none!important}</style>';
-  var JS='<script>(function(){function go(){try{if(window.KwWalker&&window.__KwWalkerHost){KwWalker.enter();return true}}catch(e){}return false}'+
-    'if(!go()){window.addEventListener("kwworld-host-ready",function(){setTimeout(go,50)},{once:true});var n=0,iv=setInterval(function(){if(go()||++n>200)clearInterval(iv)},250)}})()<\/script>';
-  var k=text.lastIndexOf('</body>');
-  text=k>0?text.slice(0,k)+CSS+JS+text.slice(k):text+CSS+JS;
-  document.open();document.write(text);document.close();
-}
-function lance(){
-  charge().catch(function(e){
-    t.textContent='Chargement impossible : '+(e&&e.message?e.message:e)+'. Si le téléphone manque de mémoire, ferme les autres applications puis réessaie, ou ouvre sur un ordinateur.';
-    btn.style.display='inline-block';
-  });
-}
-btn.onclick=lance;lance();
-})();
-</script></body></html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Marcher sur l'île</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#123f60;touch-action:none;-webkit-user-select:none;user-select:none}canvas{display:block}#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#e8f0e9;font:600 15px system-ui,sans-serif;background:#0f2a33}#kwWalkerStart,#kwWalkerHud .quit{display:none!important}</style></head>
+<body><div id="load">Chargement de l'île…</div>
+<script src="kwwalker.js"></script>
+<script type="module" src="lite.js"></script></body></html>
