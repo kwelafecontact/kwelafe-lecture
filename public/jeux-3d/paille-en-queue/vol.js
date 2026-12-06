@@ -85,7 +85,7 @@ function panel(html,wire){$('vpan').innerHTML=html?`<div class="vp">${html}</div
 let cardT=0;function card(t,x,ms=7000){const e=$('vcard');e.innerHTML=`<h3>${t}</h3>${x}`;e.style.display='block';clearTimeout(cardT);cardT=setTimeout(()=>e.style.display='none',ms);}
 $('vcard').onclick=()=>{$('vcard').style.display='none';};
 let FX=null;const fxe=(t)=>{try{FX&&FX.ev(t)}catch(e){}},fxs=(n,v)=>{try{FX&&FX.son(n,v)}catch(e){}};
-import('../kwworld-marcheur/kwfx-lien.js').then(m=>m.lierKwFX({})).then(l=>{FX=l;}).catch(e=>console.error('KwFX',e));
+import('../kwworld-marcheur/kwfx-lien.js').then(m=>m.lierKwFX({})).then(l=>{FX=l;foretInit(l);}).catch(e=>console.error('KwFX',e));
 
 // ---------- L'oiseau : phaéton à bec jaune ----------
 const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o));
@@ -132,6 +132,32 @@ const NUA=60,nuages=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.Mes
 for(let i=0;i<NUA;i++){const k=.35+rng()*.7;D.position.set((rng()-.5)*W*KM,1.3+rng()*2.2,(rng()-.5)*H*KM);D.rotation.set(0,rng()*6,0);D.scale.set(k*1.5,k*.34,k);D.updateMatrix();nuages.setMatrixAt(i,D.matrix);}
 nuages.frustumCulled=false;s.add(nuages);
 
+// ---------- Forêt péi : arbres détaillés de la bibliothèque de flore KwFX, posés selon l'altitude ----------
+const D2=new T.Object3D();
+const FOR={kit:null,bands:[],meshes:new Map(),flore:null,cap:170,cell:.05,last:[1e9,1e9],vis:null,n:0,tri:0};
+const hsh=(a,b,c)=>{let h=Math.imul((a|0)+374761393,668265263)^Math.imul((b|0)+1274126177,2246822519)^Math.imul((c|0)+97,3266489917);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+async function foretInit(l){try{const B=window.KwFX_FLORE_BIBLIO;if(!B||!l.flore)return;const f=await l.flore(T,new T.Group());if(!f||!window.KwFX_FLORE3D)return;
+ const ok=new Set(window.KwFX_FLORE3D.especes().map(e=>e.id));
+ for(const alt of [30,300,700,1100,1500]){const L=B.especesPour({alt,avantColonisation:true}).filter(e=>e.recette&&ok.has(e.recette));const tot=L.reduce((x,e)=>x+e.poids,0)||1;let c=0;FOR.bands.push({alt,l:L.map(e=>({id:e.id,c:(c+=e.poids/tot)}))});}
+ const ids=new Set();FOR.bands.forEach(b=>b.l.forEach(e=>ids.add(e.id)));
+ FOR.kit=B.instancier(f,T,[...ids],{variantes:2,graine:21});FOR.flore=f;FOR.info=[...ids].filter(i=>FOR.kit[i]&&FOR.kit[i].length);FOR.last=[1e9,1e9];}catch(e){console.error('foret',e)}}
+function foretMesh(id,v,pi,part){const k=id+'|'+v+'|'+pi;let m=FOR.meshes.get(k);if(!m){m=new T.InstancedMesh(part.geometry,part.material,FOR.cap);m.frustumCulled=false;m.count=0;s.add(m);FOR.meshes.set(k,m);}return m;}
+function foret(){if(!FOR.kit)return;const g=Math.max(0,solKm(E.x,E.z)),agl=E.y-g,vis=agl<.7;
+ const ci=Math.round(E.x/FOR.cell),cj=Math.round(E.z/FOR.cell);
+ if(FOR.vis===vis&&Math.abs(ci-FOR.last[0])+Math.abs(cj-FOR.last[1])<3)return;FOR.vis=vis;FOR.last=[ci,cj];
+ for(const m of FOR.meshes.values())m.count=0;FOR.n=0;FOR.tri=0;
+ if(!vis){for(const m of FOR.meshes.values())m.instanceMatrix.needsUpdate=true;return;}
+ const low=(FX&&FX.facteur&&FX.facteur()<.7),R=low?.25:.5,cap=low?90:FOR.cap,N=Math.ceil(R/FOR.cell);
+ for(let a=-N;a<=N&&FOR.n<cap;a++)for(let b=-N;b<=N&&FOR.n<cap;b++){const i=ci+a,j=cj+b;
+  const x=(i+hsh(i,j,1)*.8-.4)*FOR.cell,z=(j+hsh(i,j,2)*.8-.4)*FOR.cell;if((x-E.x)**2+(z-E.z)**2>R*R)continue;
+  const y=solKm(x,z);if(y<.003)continue;const alt=y*1000;if(alt>1700)continue;
+  if(hsh(i,j,3)>(alt>1100?.5:.95))continue;
+  let band=FOR.bands[0];for(const q of FOR.bands)if(Math.abs(q.alt-alt)<Math.abs(band.alt-alt))band=q;
+  const r=hsh(i,j,4);let id=null;for(const e of band.l){if(r<=e.c){id=e.id;break;}}if(!id&&band.l.length)id=band.l[band.l.length-1].id;
+  const K=id&&FOR.kit[id];if(!K||!K.length)continue;const v=Math.floor(hsh(i,j,5)*K.length)%K.length,Ev=K[v];if(!Ev.hauteur)continue;
+  const sc=.001*1.4*(.8+.5*hsh(i,j,6));D2.position.set(x,y,z);D2.rotation.set(0,hsh(i,j,7)*6.28,0);D2.scale.set(sc,sc,sc);D2.updateMatrix();
+  Ev.parts.forEach((part,pi)=>{const m=foretMesh(id,v,pi,part);if(m.count<FOR.cap){m.setMatrixAt(m.count++,D2.matrix);m.instanceMatrix.needsUpdate=true;const ix=part.geometry.index;FOR.tri+=ix?ix.count/3:(part.geometry.attributes.position.count/3);}});FOR.n++;}
+ for(const m of FOR.meshes.values())m.instanceMatrix.needsUpdate=true;}
 // ---------- Gestes : glisser (haut = monter, côtés = tourner), clavier, bouton pour battre des ailes ----------
 const IN={vire:0,monte:0,bat:false,kv:0,km:0};let drag=null;
 const vz=$('vz'),joy=$('vjoy'),R=70;
@@ -175,6 +201,7 @@ function frame(t){const dt=last===null?0:Math.min(.1,t-last);last=t;
  aileG.rotation.z=ang;aileD.rotation.z=-ang;
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
  majBancs(t);
+ try{foret();if(FOR.flore){FOR.flore.vent(.2+E.vit*.5);FOR.flore.maj(dt);}}catch(e){if(!foret.e){foret.e=1;console.error('foret',e)}}
  // caméra de poursuite, jamais sous le relief
  fwd.set(Math.sin(E.cap),0,Math.cos(E.cap));
  tmp.set(E.x-fwd.x*.021,E.y+.0055+Math.max(0,E.tangage)*.004,E.z-fwd.z*.021);
@@ -193,5 +220,5 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={E,SITES,BANCS,IN,VOL,stat,tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={FOR,E,SITES,BANCS,IN,VOL,stat,tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();

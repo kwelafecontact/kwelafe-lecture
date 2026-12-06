@@ -21,3 +21,8 @@ Jeu d'exploration à part (6 décembre 2026) : le joueur est un phaéton à bec 
 
 ## Limites connues
 - Vitesse volontairement très supérieure au vol réel. Bancs de poissons aléatoires. Pas de nids ni de parades encore (prévu : sites de falaises, vols synchronisés). Modèle de l'oiseau simple (boîtes et sphères). Réglages (durées, rayons) à valider au doigt sur appareil.
+
+## Forêt péi (bibliothèque de flore KwFX, 6 décembre 2026)
+- Les arbres viennent de `KwFX_FLORE_BIBLIO` (espèces selon l'altitude, avant colonisation) et `KwFX_FLORE3D` (arbres détaillés sans image), via `kwfx-lien.js`.
+- Ils s'affichent autour de l'oiseau sous 700 m au-dessus du sol (rayon 500 m, 250 m si le gouverneur de qualité baisse), sont répartis par hasard déterministe, et bougent avec le vent.
+- Limites : peu d'espèces à basse altitude dans la bibliothèque (surtout des palmiers au littoral), pas de collision avec les arbres (l'oiseau passe à travers, sans pénalité), non testé sur iPhone/iPad.
