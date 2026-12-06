@@ -268,3 +268,52 @@
   }
   .v2 .v2-barre a { padding: 9px 15px; border-radius: 11px; }
 }
+
+/* Espace éditeur : mêmes repères que l'app, avec des formulaires lisibles. */
+.v2-editeur { max-width: 1000px; margin: 0 auto; padding: 2px 20px 70px; }
+.v2-editeur-intro { margin: 0 0 17px; color: var(--v2-doux); font-size: 15px; }
+.v2-editeur-raccourcis { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 20px; }
+.v2-editeur-raccourcis a { padding: 9px 14px; border-radius: 10px; background: #e8f4f0; color: #0c7169; font-size: 13px; font-weight: 700; }
+.v2-editeur-panneau { margin-top: 20px; padding: clamp(18px, 3vw, 29px); border: 1px solid var(--v2-bord); border-radius: 19px; background: #fffefa; }
+.v2-editeur-section-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
+.v2-editeur-section-tete span { color: #0c7169; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.v2-editeur-section-tete h2 { margin-top: 5px; font-size: clamp(22px, 3vw, 28px); }
+.v2-editeur-section-tete p, .v2-editeur-section-tete > b { margin: 0; color: var(--v2-doux); font-size: 13px; }
+.v2-editeur-etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 0 0 22px; padding: 0; list-style: none; counter-reset: etape; }
+.v2-editeur-etapes li { padding: 12px; border-radius: 11px; background: #eef4f1; font-size: 12px; line-height: 1.45; }
+.v2-editeur-etapes li::before { counter-increment: etape; content: counter(etape) '. '; color: #0c7169; font-weight: 700; }
+.v2-editeur .formulaire { gap: 16px; }
+.v2-editeur .formulaire label { font-size: 14px; color: var(--v2-encre); }
+.v2-editeur .formulaire input[type=text], .v2-editeur .formulaire input[type=url], .v2-editeur .formulaire textarea, .v2-editeur .formulaire select {
+  border: 1px solid #cbd9d1; border-radius: 10px; background: #fff; font-family: var(--v2-corps); font-size: 14px; }
+.v2-editeur .formulaire input[type=file] { max-width: 100%; padding: 10px; border: 1px dashed #9eb7ad; border-radius: 10px; background: #f7faf7; }
+.v2-editeur .formulaire .btn { width: fit-content; min-height: 45px; border-radius: 10px; background: #0c7169; box-shadow: none; font-family: var(--v2-corps); font-size: 14px; }
+.v2-editeur-liste { display: grid; gap: 11px; }
+.v2-editeur-livre { display: flex; align-items: flex-start; gap: 17px; padding: 14px; border: 1px solid var(--v2-bord); border-radius: 13px; background: #fafbf8; }
+.v2-editeur-livre > img { width: 78px; height: 105px; flex: 0 0 auto; border-radius: 7px; object-fit: cover; background: #e6e9e3; }
+.v2-editeur-livre-info { min-width: 0; flex: 1; }
+.v2-editeur-etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.v2-editeur-etiquettes span { padding: 3px 7px; border-radius: 6px; background: #e7eef6; color: #365a9a; font-size: 11px; font-weight: 700; }
+.v2-editeur-etiquettes span.en-ligne { background: #e4f2e9; color: #286744; }
+.v2-editeur-etiquettes span.brouillon { background: #f8eee3; color: #965424; }
+.v2-editeur .titre-editable { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--v2-encre); }
+.v2-editeur .titre-editable b { font-size: 16px; }
+.v2-editeur .titre-editable .texte-doux { font-size: 12px !important; line-height: 1.4; }
+.v2-editeur-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 10px; }
+.v2-editeur-actions > a { color: #0c7169; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.v2-editeur-actions .case { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px !important; }
+.v2-editeur-vide { margin: 0; color: var(--v2-doux); font-size: 14px; }
+.v2-editeur-admin { display: inline-block; margin: 24px 0 0; color: #0c7169; font-size: 13px; font-weight: 700; text-decoration: underline; }
+.v2-editeur .form-edition-livre { margin: 9px 0; padding: 13px; border-radius: 10px; background: #fff; }
+.v2-editeur .form-edition-livre label { display: grid; gap: 5px; margin-bottom: 9px; font-size: 13px; }
+.v2-editeur .form-edition-livre input, .v2-editeur .form-edition-livre textarea, .v2-editeur .form-edition-livre select {
+  width: 100%; max-width: 100%; padding: 8px; border: 1px solid #cbd9d1; border-radius: 8px; font: inherit; }
+.v2-editeur .form-edition-livre .btn { min-height: 38px; padding: 8px 13px; border-radius: 8px; background: #0c7169; box-shadow: none; font-size: 13px; }
+.v2-editeur .form-edition-livre .btn.secondaire { background: #e8f4f0; color: #0c7169; }
+@media (max-width: 620px) {
+  .v2-editeur { padding: 0 16px 55px; }
+  .v2-editeur-etapes { grid-template-columns: 1fr; }
+  .v2-editeur-section-tete { align-items: flex-start; }
+  .v2-editeur-livre { gap: 11px; padding: 11px; }
+  .v2-editeur-livre > img { width: 58px; height: 82px; }
+}

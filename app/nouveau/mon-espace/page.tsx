@@ -95,6 +95,10 @@ export default async function MonEspace() {
       <Bande href="/mes-livres-hors-ligne" nom="Mes lectures hors connexion" sous="Garder des livres sur l'appareil"
         image="/kwelafe/portes/porte-lire.webp" couleur={COULEURS.indigo} picto />
       {session.admin && (
+        <Bande href="/nouveau/editeur" nom="Espace éditeur" sous="Ajouter et publier des livres EPUB, PDF et interactifs"
+          image="/kwelafe/portes/porte-lire.webp" couleur={COULEURS.vert} picto />
+      )}
+      {session.admin && (
         <Bande href="/compte/voix" nom="Studio des voix" sous="Enregistrer les lectures à voix haute"
           image="/kwelafe/portes/porte-zistoir.webp" couleur={COULEURS.prune} picto />
       )}
