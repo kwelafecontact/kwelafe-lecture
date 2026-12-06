@@ -433,3 +433,16 @@ node outils/tester-jeux.mjs koup-koup --oeuvre --duree 25   # dans un vrai Chrom
 - Les graphies créoles ne sont pas contrôlées par le module : `creoleVerifie` se confirme après vérification avec l'Académie de La Réunion et Lofis la lang kréol.
 - `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : `?oeuvre=1` n'y fonctionne qu'après y avoir copié le bloc v5.2 du chargeur.
 
+
+## Références : l'Atelier lit la fiche avant de dessiner (6 décembre 2026)
+- Modules : `public/jeux-3d/commun/kwelafe-fx-iakwfx-references.js` (recherche Commons et iNaturalist, décision de licence, crédits) et `kwelafe-fx-iakwfx-references-biblio.js` (6 sujets documentés : letchi rouge, paille-en-queue, manguier, vacoa, tamarin des Hauts, tangue). Copies du Studio (`kwelafe-game-studio`, `documentation/IAKWFX-REFERENCES.md`).
+- Atelier : `at.reference(sujet)` rend la fiche ; `at.fabriquer('letchi')` la lit avant de construire et la range dans `objet.userData.kwReference` (statut `fiche`, `sans-fiche`, `module-absent` ou `sans-sujet`). `at.porte()` indique le statut de la référence sans fermer la porte. Option `{ sujet: '…' }` pour forcer un sujet.
+- Maître d'œuvre : étape « 5b. Références visuelles » (`def.sujetsVisuels`), `o.references()`.
+- Règle de licence : copie fidèle seulement pour domaine public, CC0 et CC BY (crédit d'auteur) ; sinon relevé seul.
+- Letchi d'après la fiche : la peau prend en partie les couleurs mesurées sur des photos de letchis frais (fiche `letchi-rouge`, `couleursCles` : sombre #7c3034, milieu #ae534e, claire #ce6e61, sillon #e4ae85). Réglage `fidelite` (0 = recette d'origine, 1 = couleurs de la fiche, 0,4 par défaut : reste bien rouge). `at.fabriquer('letchi', { fidelite: 0.7 })`. Sans fiche, la recette d'origine ne change pas. Les photos de fruits passés (plus bruns) sont écartées pour la couleur. Rendu comparatif : `node outils/tester-atelier.mjs --letchi image.png`. Mesure refaisable : `python3 outils/mesurer-couleurs-letchi.py dossier_photos`.
+- Limites : seul le letchi dessine d'après la fiche (les arbres lisent la leur, sans changer leur dessin). Les photos de letchis frais sont en CC BY-SA : relevé seul, jamais copiées. Les licences sont celles déclarées par Commons : à contrôler avant de livrer. Non testé sur iPhone/iPad.
+- Tests : `node outils/tester-atelier.mjs` (4 vérifications ajoutées), `node outils/tester-oeuvre.mjs`.
+
+### Arbres lus sur leur fiche (manguier, vacoa, tamarin des Hauts)
+
+La recette `arbre` de l'Atelier lit la fiche du sujet (`KwFX.atelier.fiche(sujet)`) avant de dessiner : les verts du feuillage (`couleursCles`, sombre et claire) et le rapport largeur / hauteur (`forme.ratioLargHaut`) mesurés sur les photos de référence prennent la place d'une part `fidelite` des valeurs de la recette (0,3 par défaut ; 0 = recette d'origine ; 1 = mesures). L'élargissement de la couronne est borné (de 0,6 à 1,8 fois). Sans fiche, la recette d'origine est dessinée à l'identique. Le vacoa a sa propre recette (racines-échasses, branches fourchues, touffes de feuilles en lames, fruits ronds). Limites : une seule photo par sujet, feuillage souvent à l'ombre, couleurs des fruits non mesurées, rien testé sur iPhone ni iPad. Comparaison dessinée : `node outils/tester-atelier.mjs --arbres image.png`.

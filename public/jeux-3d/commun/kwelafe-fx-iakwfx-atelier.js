@@ -17,6 +17,7 @@
  *   const letchi = at.fabriquer('letchi', { graine: 3, qualite: 2 })   // 'letchi', 'caillou', 'jarre' ; déjà enrichi ; at.recettes() les liste
  *   at.lod(objet) · at.regrouper(objet) · at.instancier(objet) · at.subdiviser(objet) · at.occlusion(objet) · at.microRelief(objet)
  *   at.auditerScene(scene)                          // tous les objets de la scène, les plus lourds et les plus pauvres d'abord
+ *   at.reference('letchi-rouge')                    // fiche de référence du sujet (images, licences, détails, couleurs mesurées) : kwelafe-fx-iakwfx-references.js
  *   at.porte(objet)                                 // « prêt à entrer dans le jeu » : note d'au moins 75, sans point bloquant
  *   await at.entrainer()                            // cherche les meilleurs réglages de chaque recette sous le budget (gardés sur l'appareil)
  *   KwFX.atelier.apprendre({ id, titre, source, principe, gain, conseil })   // lui enseigner une technique de plus
@@ -732,6 +733,8 @@
   }
   function matVertex(T, rugosite, metal, double) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: rugosite, metalness: metal || 0, side: double ? T.DoubleSide : T.FrontSide }); }
 
+  var FIDELITE_LETCHI = 0.4;   /* part des couleurs mesurées sur la fiche (0 = recette d'origine) */
+  function couleursCles(sujet) { var b = biblio(), f = b && b.trouver(sujet); return f && f.couleursCles || null; }
   var RECETTES = {
     letchi: {
       nom: 'Letchi', defaut: [{ rings: 22, segs: 30, cellules: 4.2, relief: 0.05 }, { rings: 34, segs: 46, cellules: 5, relief: 0.058 }, { rings: 50, segs: 68, cellules: 5.6, relief: 0.065 }], role: 'principal',
@@ -739,6 +742,9 @@
       construire: function (T, P, graine) {
         var R = alea(graine * 977 + 3), A = anneau(T, P.rings, P.segs), pos = [], col = [], rayon = 0.5, ov = R.a(1.04, 1.14), s0 = graine * 31 + 7;
         var rouge = hexLin('#b3201e'), rouge2 = hexLin('#d83a2c'), rose = hexLin('#e98a6a'), vert = hexLin('#a9a63e'), sillon = hexLin('#e7b27a');
+        /* fidélité à la fiche : les couleurs de la peau mesurées sur les photos de référence (fiche « letchi-rouge ») prennent la place d'une part (0 à 1) des couleurs de la recette */
+        var fid = P.fidelite == null ? FIDELITE_LETCHI : borne(+P.fidelite, 0, 1), cles = fid > 0 ? couleursCles('letchi-rouge') : null;
+        if (cles) { rouge = melange(rouge, hexLin(cles.milieu), fid); rouge2 = melange(rouge2, hexLin(cles.claire), fid); sillon = melange(sillon, hexLin(cles.sillon), fid); }
         A.dirs.forEach(function (d) {
           var u = P.cellules, w = worley(d[0] * u + s0, d[1] * u * ov + s0, d[2] * u + s0, s0), f1 = w.f1, f2 = w.f2, id = w.id;
           var rainure = lisse(Math.min(1, Math.max(0, (f2 - f1) / 0.13))), pic = Math.pow(Math.max(0, 1 - f1 * 2.6), 2.5);   /* plaques à dessus plat, petit pic au centre, sillons fins */
@@ -856,9 +862,27 @@
   P.inspecter = function (obj, o) { return inspecter(obj, o); };
   P.savoir = function () { return SAVOIR.slice(); };
   P.recettes = function () { return Object.keys(RECETTES).map(function (id) { return { id: id, nom: RECETTES[id].nom, role: RECETTES[id].role, reglages: [0, 1, 2].map(function (q) { return reglage(id, q); }) }; }); };
+  /* ---------- références : l'Atelier lit la fiche du sujet avant de dessiner (module iakwfx « Références ») ---------- */
+  var SUJETS_RECETTE = { letchi: 'letchi-rouge' };
+  var SUJETS_ARBRE = { manguier: 'manguier', vacoa: 'vacoa', tamarin: 'tamarin-des-hauts' };
+  function sujetDe(id, param, o) {
+    if (o && o.sujet) return o.sujet;
+    if (id === 'arbre' && param && SUJETS_ARBRE[param.type]) return SUJETS_ARBRE[param.type];
+    return SUJETS_RECETTE[id] || null;
+  }
+  function biblio() { var R = (global.KwFX && (global.KwFX.references || (global.KwFX.iakwfx && global.KwFX.iakwfx.references))) || null; return R && R.creer ? R.creer({ fetch: null, charger: false }) : null; }
+  /* reference(sujet) : { statut: 'fiche' | 'sans-fiche' | 'module-absent' | 'sans-sujet', fiche, resume } ; jamais d'invention */
+  P.reference = function (sujet) {
+    if (!sujet) return { statut: 'sans-sujet', sujet: null, fiche: null };
+    var b = biblio(); if (!b) return { statut: 'module-absent', sujet: sujet, fiche: null };
+    var f = b.trouver(sujet);
+    if (!f || !f.images || !f.images.length) return { statut: 'sans-fiche', sujet: sujet, fiche: null };
+    return { statut: 'fiche', sujet: sujet, fiche: f, resume: { nom: f.nom, images: f.images.length, copiables: f.copiables, releves: f.releves, details: f.details.slice(), detailsStatut: f.detailsStatut, mesures: f.images.filter(function (i) { return i.mesure; }).map(function (i) { return { photo: i.titre, couleurs: i.mesure }; }), sources: f.images.map(function (i) { return { url: i.url, auteur: i.auteur, licence: i.licenceTexte, mode: i.decision.mode }; }) } };
+  };
   P.porte = function (obj, o) {
     var r = inspecter(obj, o), seuil = (o && o.seuil) || 75, ok = !r.bloquants.length && r.score >= seuil;
-    return { ok: ok, rapport: r, message: ok ? 'Objet prêt pour le jeu : ' + r.score + '/100.' : r.bloquants.length ? 'Porte fermée : ' + r.bloquants[0] : 'Objet à enrichir : ' + r.score + '/100 (il faut ' + seuil + '). ' + (r.plan[0] ? r.plan[0].texte : '') };
+    var ref = obj && obj.userData && obj.userData.kwReference || null;
+    return { ok: ok, reference: ref ? ref.statut : 'non-lue', rapport: r, message: ok ? 'Objet prêt pour le jeu : ' + r.score + '/100.' : r.bloquants.length ? 'Porte fermée : ' + r.bloquants[0] : 'Objet à enrichir : ' + r.score + '/100 (il faut ' + seuil + '). ' + (r.plan[0] ? r.plan[0].texte : '') };
   };
   function operation(nom, fn) {
     return function (obj, o) {
@@ -897,7 +921,10 @@
   P.fabriquer = function (id, o) {
     o = o || {}; var rec = RECETTES[id]; if (!rec) throw new Error('Atelier : recette inconnue « ' + id + ' » (' + Object.keys(RECETTES).join(', ') + ')');
     var T = this._T(), q = o.qualite == null ? this.qualite : borne(o.qualite | 0, 0, 2), param = Object.assign(reglage(id, q), o.reglages || {}), graine = o.graine == null ? 1 : o.graine;
-    var obj = rec.construire(T, param, graine); obj.name = id; obj.userData.kwRecette = { id: id, graine: graine, qualite: q, reglages: param };
+    if (o.fidelite != null) param.fidelite = o.fidelite;
+    var ref = this.reference(sujetDe(id, param, o));   /* la fiche est lue AVANT de dessiner */
+    var obj = rec.construire(T, param, graine); obj.name = id;
+    obj.userData.kwReference = ref.fiche ? { statut: ref.statut, sujet: ref.sujet, resume: ref.resume } : { statut: ref.statut, sujet: ref.sujet, note: ref.statut === 'sans-fiche' ? 'Dessiné sans fiche de référence : documenter le sujet (KwFX.references.creer().chercher).' : ref.statut === 'module-absent' ? 'Module Références non chargé.' : 'Sujet non précisé.' }; obj.userData.kwRecette = { id: id, graine: graine, qualite: q, reglages: param };
     if (o.taille && o.taille !== 1) obj.scale.multiplyScalar(o.taille);
     if (o.position) obj.position.fromArray(o.position);
     var rep = null; if (o.enrichir !== false) rep = this.enrichir(obj, { role: rec.role, niveau: o.niveau == null ? (q === 0 ? 1 : 2) : o.niveau, graine: graine });   /* la qualité décide du niveau, comme à l'entraînement */
@@ -955,6 +982,7 @@
     recettes: function () { return Object.keys(RECETTES); },
     ajouterRecette: function (id, def) { if (!id || !def || RECETTES[id] || typeof def.construire !== 'function' || !def.defaut) return false; RECETTES[id] = def; return true; },   /* d'autres modules (la flore) enseignent de nouvelles recettes */
     inspecter: inspecter,
+    fiche: function (sujet) { var b = biblio(); return b && sujet ? b.trouver(sujet) : null; },   /* la fiche de référence d'un sujet (null si absente) : la flore y lit couleurs et forme mesurées */
     apprendre: function (e) {
       if (!e || !e.id || !e.titre || SAVOIR.some(function (s) { return s.id === e.id; })) return false;
       var s = { id: e.id, titre: e.titre, source: e.source || 'enseigné', principe: e.principe || '', gain: borne(+e.gain || 1, 1, 3), action: e.action || null, conseil: e.conseil || '', appris: true };

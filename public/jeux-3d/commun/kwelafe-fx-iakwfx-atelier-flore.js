@@ -254,10 +254,38 @@
     for (var f = 0; f < 11; f++) { var az = f * 2.4 + 0.3, up = f % 3; palme(M, { x: top[0], y: top[1] + 0.01, z: top[2], az: az, pitch: 0.95 - up * 0.3, len: 0.62 + 0.08 * (f % 2), droop: 1.7 + up * 0.25, fol: 0.2, n: 15, c0: C('#2c7432'), c1: C('#6cb048') }); }
     for (var c = 0; c < 4; c++) M.blob(top[0] + (c - 1.5) * 0.035, top[1] - 0.04, top[2] + 0.03 * (c % 2), 0.045, 0.05, 0.045, { amp: 0.04, lat: 7, lon: 9, c0: C('#4a7a2a'), c1: C('#8ab04a') });
   };
-  ARB.manguier = function (M, R) {
+  /* ---- arbres lus sur la fiche de référence : couleurs du feuillage et rapport largeur / hauteur mesurés sur les photos (références.js) ----
+   * fidélité 0 = recette d'origine, 1 = mesures de la fiche ; 0,3 par défaut : les photos sont prises de loin, souvent à l'ombre, et il n'y en a qu'une par sujet. */
+  var FID_ARBRE = 0.3;
+  function fidArbre(P, sujet, ratioBase) {
+    var fid = P && P.fidelite != null ? Math.max(0, Math.min(1, +P.fidelite)) : FID_ARBRE, f = fid > 0 && KwFX.atelier.fiche ? KwFX.atelier.fiche(sujet) : null, c = f && f.couleursCles, fo = f && f.forme, r = { fid: fid, sombre: null, claire: null, k: 1, lue: !!(c || fo) };
+    if (c && c.sombre && c.claire) { r.sombre = C(c.sombre); r.claire = C(c.claire); }
+    if (fo && fo.ratioLargHaut > 0 && ratioBase > 0) r.k = Math.max(0.6, Math.min(1.8, Math.pow(fo.ratioLargHaut / ratioBase, fid)));
+    return r;
+  }
+  function teinte(F, base, mesure) { return mesure ? mix(base, mesure, F.fid) : base; }
+  ARB.manguier = function (M, R, P) {
+    var F = fidArbre(P, 'manguier', 1.22), k = F.k;
     var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i * 1.3), 0.34 * i / 4, 0]); M.tube(pts, 0.06, 0.042, 9, C('#5e4a38'), C('#7a6244'), 0, 0.03);
-    couronne(M, R, 0, 0.64, 0, 0.5, 0.37, 0.5, C('#256a2c'), C('#58a83e'), 7, 21, 420, 0);
-    for (var k = 0; k < 6; k++) { var p = surFace(R, 0, 0.64, 0, 0.5, 0.37, 0.5); M.blob(p[0], p[1] - 0.04, p[2], 0.05, 0.062, 0.05, { amp: 0.03, lat: 7, lon: 9, c0: C('#e07a1c'), c1: C('#f8c04a') }); }
+    couronne(M, R, 0, 0.64, 0, 0.5 * k, 0.37, 0.5 * k, teinte(F, C('#256a2c'), F.sombre), teinte(F, C('#58a83e'), F.claire), 7, 21, 420, 0);
+    for (var j = 0; j < 6; j++) { var p = surFace(R, 0, 0.64, 0, 0.5 * k, 0.37, 0.5 * k); M.blob(p[0], p[1] - 0.04, p[2], 0.05, 0.062, 0.05, { amp: 0.03, lat: 7, lon: 9, c0: C('#e07a1c'), c1: C('#f8c04a') }); }
+  };
+  /* le vacoa : tronc mince appuyé sur des racines-échasses, branches fourchues, touffes de longues feuilles en lames au bout, fruits ronds en boule (ananas de vacoa) */
+  ARB.vacoa = function (M, R, P) {
+    var F = fidArbre(P, 'vacoa', 1.1), k = F.k, v0 = teinte(F, C('#3c8a32'), F.sombre), v1 = teinte(F, C('#6aa842'), F.claire), bois0 = C('#6a5a4a'), bois1 = C('#8a7a68'), i, a;
+    var tr = []; for (i = 0; i <= 5; i++) tr.push([0.03 * Math.sin(i * 1.1), 0.62 * i / 5, 0.02 * Math.cos(i)]);
+    M.tube(tr, 0.06, 0.04, 8, bois0, bois1, 0, 0.02);
+    for (i = 0; i < 5; i++) { a = i * 1.26 + 0.4; var rr = 0.15 * k; M.tube([[0.01 * Math.cos(a), 0.24, 0.01 * Math.sin(a)], [Math.cos(a) * rr * 0.55, 0.12, Math.sin(a) * rr * 0.55], [Math.cos(a) * rr, 0, Math.sin(a) * rr]], 0.018, 0.012, 5, C('#7a5a40'), C('#5a4030')); }
+    function touffe(cx, cy, cz, n, L) { for (var f = 0; f < n; f++) M.lame({ x: cx, y: cy, z: cz, az: f * 2.4 + R.a(-0.2, 0.2), pitch: 0.95 - (f % 3) * 0.28, len: L * R.a(0.85, 1.1), w: 0.1, droop: 1.5 + (f % 2) * 0.3, c0: v0, c1: v1, seg: 6, fold: 0.5, jit: 0.1 }); }
+    var top = tr[5];
+    for (i = 0; i < 4; i++) {
+      a = i * 1.57 + 0.5 + R.a(-0.2, 0.2);
+      var bx = Math.cos(a) * 0.3 * k, bz = Math.sin(a) * 0.3 * k, by = 0.86 + 0.07 * (i % 2);
+      M.tube([[top[0], top[1] - 0.02, top[2]], [bx * 0.5, top[1] + 0.12, bz * 0.5], [bx, by, bz]], 0.028, 0.016, 6, bois0, bois1);
+      touffe(bx, by, bz, 9, 0.4);
+      if (i % 2 === 0) { M.tube([[bx, by - 0.02, bz], [bx * 1.02, by - 0.1, bz * 1.02]], 0.007, 0.007, 4, C('#6a5a3a'), C('#6a5a3a')); M.blob(bx * 1.02, by - 0.17, bz * 1.02, 0.055, 0.065, 0.055, { amp: 0.04, lat: 7, lon: 9, c0: C('#7a8a2a'), c1: C('#d0702a') }); }
+    }
+    touffe(top[0], top[1] + 0.02, top[2], 10, 0.44);
   };
   ARB.bananier = function (M, R) {
     var pts = []; for (var i = 0; i <= 5; i++) pts.push([-0.06 * (i / 5) + 0.02, 0.84 * i / 5, 0]); M.tube(pts, 0.075, 0.05, 8, C('#98ae58'), C('#bccf74'));
@@ -276,10 +304,12 @@
     couronne(M, R, 0, 0.17, 0, 0.3, 0.2, 0.3, C('#2f7a34'), C('#62b048'), 4, 61, 160, 0);
     for (var k = 0; k < 5; k++) { var p = surFace(R, 0, 0.17, 0, 0.3, 0.2, 0.3); M.blob(p[0], p[1], p[2], 0.032, 0.026, 0.032, { amp: 0.15, lat: 5, lon: 7, c0: C('#d8386a'), c1: C('#ff8aaa') }); }
   };
-  ARB.tamarin = function (M, R) {
+  ARB.tamarin = function (M, R, P) {
+    var F = fidArbre(P, 'tamarin-des-hauts', 0.59), k = F.k;
     var pts = []; for (var i = 0; i <= 5; i++) pts.push([0.02 * Math.sin(i), 0.75 * i / 5, 0]); M.tube(pts, 0.075, 0.045, 8, C('#6a5038'), C('#8a6a48'));
-    for (var t = 0; t < 4; t++) { var sx = t % 2 ? 0.14 : -0.14; M.blob(sx, 0.9 + t * 0.14, 0.02 * t, 0.34 - t * 0.035, 0.12, 0.3 - t * 0.03, { amp: 0.14, seed: 70 + t, c0: C('#2a6a36'), c1: t % 2 ? C('#4a9a52') : C('#58aa5a'), lat: 7, lon: 12 }); }
-    M.blob(0, 1.42, 0, 0.22, 0.11, 0.2, { amp: 0.12, seed: 79, c0: C('#3a8044'), c1: C('#68b86a') });
+    var cs = teinte(F, C('#2a6a36'), F.sombre);
+    for (var t = 0; t < 4; t++) { var sx = (t % 2 ? 0.14 : -0.14) * k; M.blob(sx, 0.9 + t * 0.14, 0.02 * t, (0.34 - t * 0.035) * k, 0.12, (0.3 - t * 0.03) * k, { amp: 0.14, seed: 70 + t, c0: cs, c1: teinte(F, t % 2 ? C('#4a9a52') : C('#58aa5a'), F.claire), lat: 7, lon: 12 }); }
+    M.blob(0, 1.42, 0, 0.22 * k, 0.11, 0.2 * k, { amp: 0.12, seed: 79, c0: teinte(F, C('#3a8044'), F.sombre), c1: teinte(F, C('#68b86a'), F.claire) });
   };
   ARB.couleur = function (M, R) {
     var pts = []; for (var i = 0; i <= 4; i++) pts.push([0.01 * Math.sin(i), 0.56 * i / 4, 0]); M.tube(pts, 0.065, 0.045, 8, C('#6a4a2c'), C('#8a6a40'));
@@ -343,7 +373,7 @@
   KwFX.atelier.ajouterRecette('arbre', {
     nom: 'Arbre (cocotier, manguier, bananier, filao, tamarin…)', role: 'decor', defaut: [{}, {}, {}], grille: function () { return []; },
     construire: function (T, P, graine) {
-      var R = alea(graine * 193 + 5), M = new Maille(T), f = ARB[P.type] || ARB.buisson; f(M, R);
+      var R = alea(graine * 193 + 5), M = new Maille(T), f = ARB[P.type] || ARB.buisson; f(M, R, P);
       return monter(T, M, 'arbre-' + P.type);
     }
   });

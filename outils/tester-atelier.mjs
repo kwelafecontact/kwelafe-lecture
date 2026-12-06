@@ -17,6 +17,8 @@ const PUBLIC = join(RACINE, "public");
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i + 1] : d; };
 const IMAGE = opt("image", "");
+const LETCHI = opt("letchi", "");
+const ARBRES = opt("arbres", "");   // dessine manguier, vacoa et tamarin à plusieurs fidélités à la fiche   // dessine le letchi à plusieurs fidélités à la fiche de référence
 const ENTRAINER = args.includes("--entrainer");
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png" };
@@ -165,6 +167,88 @@ const integr = await page.evaluate(async () => {
   } catch (e) { return { ok: false, erreur: String(e && e.message) }; }
 });
 verifie("fx.iakwfx().atelier({ THREE }) renvoie l'Atelier (et toujours le même)", integr.ok && integr.meme && integr.lie, JSON.stringify(integr));
+
+/* les références : l'Atelier lit la fiche du sujet avant de dessiner (kwelafe-fx-iakwfx-references*.js) */
+for (const f of ["kwelafe-fx-iakwfx-references-biblio.js", "kwelafe-fx-iakwfx-references.js"]) await page.addScriptTag({ url: `/jeux-3d/commun/${f}` });
+const refs = await page.evaluate(() => {
+  const at = KwFX.atelier.creer({ THREE, qualite: 0 });
+  const l = at.fabriquer('letchi', { graine: 1, qualite: 0 }), c = at.fabriquer('caillou', { graine: 1, qualite: 0 });
+  const g = at.fabriquer('letchi', { graine: 1, qualite: 0, sujet: 'goyavier' });
+  return { l: l.userData.kwReference, c: c.userData.kwReference.statut, g: g.userData.kwReference, porte: at.porte(l).reference, r: at.reference('tangue').statut };
+});
+verifie("Le letchi fabriqué porte sa fiche de référence (images, licences, détails)", refs.l && refs.l.statut === 'fiche' && refs.l.sujet === 'letchi-rouge' && refs.l.resume.images >= 3 && refs.l.resume.details.length >= 3 && refs.porte === 'fiche', JSON.stringify(refs.l && refs.l.resume && { images: refs.l.resume.images, copiables: refs.l.resume.copiables }));
+verifie("Un sujet sans fiche est signalé, jamais inventé", refs.g.statut === 'sans-fiche' && /documenter/.test(refs.g.note) && refs.c === 'sans-sujet', JSON.stringify({ g: refs.g.statut, c: refs.c }));
+verifie("at.reference() lit la bibliothèque des six sujets", refs.r === 'fiche');
+const coul = await page.evaluate(() => {
+  const at = KwFX.atelier.creer({ THREE, qualite: 0 });
+  const moy = (o) => { const a = o.children[0].geometry.attributes.color.array; let r = 0, g = 0, b = 0, n = a.length / 3; for (let i = 0; i < a.length; i += 3) { r += a[i]; g += a[i + 1]; b += a[i + 2]; } return [r / n, g / n, b / n]; };
+  const f0 = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 0 })), f1 = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 1 })), fd = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false }));
+  const biblio = KwFX_REFERENCES_BIBLIO; const sauve = biblio.fiches['letchi-rouge']; delete biblio.fiches['letchi-rouge'];
+  const sans = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 1 }));
+  biblio.fiches['letchi-rouge'] = sauve;
+  return { f0, f1, fd, sans };
+});
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+verifie("Le letchi suit les couleurs mesurées sur la fiche (fidélité 1 ≠ recette d'origine)", dist(coul.f0, coul.f1) > 0.02, "écart " + dist(coul.f0, coul.f1).toFixed(3));
+verifie("Par défaut le letchi reste rouge, entre la recette et la fiche", dist(coul.fd, coul.f0) > 0.005 && dist(coul.fd, coul.f1) > 0.005 && coul.fd[0] > coul.fd[1] * 1.3, JSON.stringify(coul.fd.map((x) => +x.toFixed(2))));
+verifie("Sans fiche, le letchi garde la recette d'origine", dist(coul.sans, coul.f0) < 0.0001, "écart " + dist(coul.sans, coul.f0).toFixed(5));
+verifie("Aucune erreur dans la console après la lecture des fiches", erreurs.length === 0, erreurs.slice(0, 3).join(" | "));
+
+/* les arbres lus sur la fiche : couleurs du feuillage et rapport largeur / hauteur mesurés (manguier, vacoa, tamarin des Hauts) */
+await page.addScriptTag({ url: "/jeux-3d/commun/kwelafe-fx-iakwfx-atelier-flore.js" });
+const arb = await page.evaluate(() => {
+  const at = KwFX.atelier.creer({ THREE, qualite: 0 }), T = THREE, out = {};
+  const info = (o) => {
+    let r = 0, g = 0, b = 0, n = 0; o.traverse((m) => { const a = m.geometry && m.geometry.attributes.color; if (!a) return; for (let i = 0; i < a.count; i++) { r += a.getX(i); g += a.getY(i); b += a.getZ(i); n++; } });
+    const bx = new T.Box3().setFromObject(o), s = bx.getSize(new T.Vector3());
+    return { c: [r / n, g / n, b / n], ratio: Math.max(s.x, s.z) / s.y, triangles: 0 };
+  };
+  [['manguier', 'manguier'], ['vacoa', 'vacoa'], ['tamarin', 'tamarin-des-hauts']].forEach(([type, sujet]) => {
+    const f = (fid) => info(at.fabriquer('arbre', { graine: 3, qualite: 0, enrichir: false, reglages: { type }, ...(fid == null ? {} : { fidelite: fid }) }));
+    const o = at.fabriquer('arbre', { graine: 3, qualite: 0, enrichir: false, reglages: { type } });
+    const b = KwFX_REFERENCES_BIBLIO, sauve = b.fiches[sujet]; delete b.fiches[sujet];
+    const sans = f(1); b.fiches[sujet] = sauve;
+    out[type] = { f0: f(0), f1: f(1), fd: f(), sans, ref: o.userData.kwReference, nom: o.name, forme: sauve.forme.ratioLargHaut };
+  });
+  return out;
+});
+for (const [type, d] of Object.entries(arb)) {
+  verifie(`${type} : l'arbre porte sa fiche de référence`, d.ref && d.ref.statut === 'fiche', JSON.stringify(d.ref && d.ref.sujet));
+  verifie(`${type} : le feuillage suit les couleurs de la fiche (fidélité 1 ≠ recette)`, dist(d.f0.c, d.f1.c) > 0.01, "écart " + dist(d.f0.c, d.f1.c).toFixed(3));
+  verifie(`${type} : par défaut, entre la recette et la fiche`, dist(d.fd.c, d.f0.c) > 0.002 && dist(d.fd.c, d.f1.c) > 0.002, "écarts " + dist(d.fd.c, d.f0.c).toFixed(3) + " / " + dist(d.fd.c, d.f1.c).toFixed(3));
+  verifie(`${type} : sans fiche, la recette d'origine`, dist(d.sans.c, d.f0.c) < 0.0001 && Math.abs(d.sans.ratio - d.f0.ratio) < 0.001, "écart " + dist(d.sans.c, d.f0.c).toFixed(5));
+  verifie(`${type} : la silhouette se rapproche du rapport mesuré (${d.forme})`, Math.abs(d.f1.ratio - d.forme) < Math.abs(d.f0.ratio - d.forme) + 1e-6, `recette ${d.f0.ratio.toFixed(2)} → fiche ${d.f1.ratio.toFixed(2)} (mesure ${d.forme})`);
+}
+verifie("Le vacoa a sa propre recette (plus le buisson de secours)", arb.vacoa.nom === 'arbre' && arb.vacoa.f0.ratio > 0.5 && Math.abs(arb.vacoa.f0.ratio - arb.manguier.f0.ratio) > 0.001);
+verifie("Aucune erreur dans la console après les arbres", erreurs.length === 0, erreurs.slice(0, 3).join(" | "));
+
+if (ARBRES) {
+  await page.setViewportSize({ width: 1200, height: 640 });
+  await page.evaluate(() => {
+    const at = KwFX.atelier.creer({ THREE, qualite: 2 }), canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 640; canvas.style.display = 'block'; document.body.appendChild(canvas);
+    const rd = new THREE.WebGLRenderer({ canvas, antialias: true }); rd.setSize(1200, 640, false); rd.setPixelRatio(1); rd.setClearColor(0xcfe3d0);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1200 / 640, 0.05, 80); cam.position.set(0, 0, 20); cam.lookAt(0, 0, 0);
+    sc.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a40, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 2.6); d.position.set(3, 5, 4); sc.add(d);
+    ['manguier', 'vacoa', 'tamarin'].forEach((type, r) => [0, 0.3, 1].forEach((f, i) => { const o = at.fabriquer('arbre', { graine: 3, qualite: 2, reglages: { type }, fidelite: f }); o.position.set(-5.2 + i * 5.2, 2.4 - r * 3.3, 0); o.scale.setScalar(1.5); sc.add(o); }));
+    rd.render(sc, cam);
+  });
+  await page.screenshot({ path: ARBRES });
+  console.log(`\nImage : ${ARBRES} (lignes : manguier, vacoa, tamarin ; colonnes : fidélité 0, 0,3, 1)`);
+}
+
+if (LETCHI) {
+  await page.setViewportSize({ width: 1200, height: 420 });
+  await page.evaluate(() => {
+    const at = KwFX.atelier.creer({ THREE, qualite: 2 }), canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 420; canvas.style.display = 'block'; document.body.appendChild(canvas);
+    const rd = new THREE.WebGLRenderer({ canvas, antialias: true }); rd.setSize(1200, 420, false); rd.setPixelRatio(1); rd.setClearColor(0xcfe3d0);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1200 / 420, 0.05, 80); cam.position.set(0, 0.3, 8); cam.lookAt(0, 0.1, 0);
+    sc.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a40, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 2.6); d.position.set(3, 5, 4); sc.add(d);
+    [0, 0.4, 0.7, 1].forEach((f, i) => { const o = at.fabriquer('letchi', { graine: 3, qualite: 2, fidelite: f }); o.position.set(-3.6 + i * 2.4, 0, 0); o.scale.setScalar(1.7); sc.add(o); });
+    rd.render(sc, cam);
+  });
+  await page.screenshot({ path: LETCHI });
+  console.log(`\nImage : ${LETCHI} (fidélité à la fiche : 0, 0,4, 0,7, 1)`);
+}
 
 if (IMAGE) {
   await page.evaluate(() => { document.querySelectorAll('canvas').forEach((c) => c.remove()); });
