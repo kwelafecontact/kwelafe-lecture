@@ -3,6 +3,7 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  { id: "kwworld-missions", titre: "KwWorld Missions", image: "/jeux-3d/kwworld-missions/vignette.webp", accroche: "Touche la carte et ton coursier suit la vraie route de La Réunion : livraisons, urgences, secours en hélico, quiz et alertes (incendie, voleur, coulée de lave). Dézoome pour voir toute l'île et son relief.", emoji: "🗺️", fond: "linear-gradient(135deg,#2f8f5b,#1b5f7a 55%,#12304a)" },
   { id: "koup-koup-fruits-pei", titre: "Koup Koup Fruits péi", image: "/jeux-3d/koup-koup-fruits-pei/vignette.webp", accroche: "Glisse un fruit vers son voisin et aligne trois fruits de La Réunion ou plus : letchi, ananas, goyave, mangue, passion et d'autres. Une fiche te présente chaque fruit.", emoji: "🍍", fond: "linear-gradient(135deg,#f6b45a,#e2563b 55%,#7a2a55)" },
   { id: "koup-koup", titre: "Koup Koup 2 foi", image: "/jeux-3d/koup-koup/vignette.webp", accroche: "Coupe 32 fruits et légumes péi en vraie 3D, et recoupe les morceaux une deuxième fois.", emoji: "🥭", fond: "linear-gradient(135deg,#f39a12,#e8283a 55%,#6e2a5c)" },
   { id: "koup-rougail-v2", titre: "Koup Rougail v2", image: "/jeux-3d/koup-rougail-v2/vignette.webp", accroche: "Cuisine les recettes péi : tranche les bons ingrédients avant que le plat brûle.", emoji: "🍲", fond: "linear-gradient(135deg,#e8452c,#f6a31b 55%,#8a3a10)" },
