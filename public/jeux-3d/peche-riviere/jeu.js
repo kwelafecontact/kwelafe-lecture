@@ -273,6 +273,26 @@
     if (fait) r.defi = true;
     if (nouv && e) toast('Nouveau dans ton carnet !', e.nom + ' : ' + e.info, 5200);
     else if (fait) toast('Défi réussi ✓', POSTES[n - 1].defi.txt, 3200);
+    else if (!nouv) saviez(r);
+  }
+
+  /* Le saviez-vous ? Une courte fiche vraie sur la rivière réunionnaise, au plus une prise sur trois, jamais deux fois la même d'affilée. */
+  var SAVIEZ = [
+    'Beaucoup de poissons et de crevettes des rivières de La Réunion naissent en rivière, descendent à la mer quand ils sont minuscules, puis remontent : ce sont des migrateurs.',
+    'Le tilapia et la truite arc-en-ciel ne sont pas des poissons d’origine de La Réunion : ils ont été introduits par l’homme.',
+    'Après une forte pluie ou un cyclone, une rivière réunionnaise peut monter très vite. On ne pêche jamais quand le niveau monte.',
+    'Remettre un poisson à l’eau les mains mouillées protège la fine couche de mucus qui le défend contre les maladies.',
+    'Dans ce jeu, tout est une simulation : dans la vraie vie, les règles de pêche en eau douce (périodes, tailles, carte de pêche) doivent être vérifiées.',
+    'L’eau claire d’une rivière de montagne est riche en oxygène : c’est pour cela que la truite aime les eaux fraîches et vives.',
+    'Jeter ses déchets près d’une rivière finit toujours par arriver à la mer et aux poissons. Garde ton coin de pêche propre !'
+  ];
+  function saviez(r) {
+    r.nbPrises = (r.nbPrises || 0) + 1;
+    if (r.nbPrises % 3 !== 0) return;
+    var i = Math.floor(Math.random() * SAVIEZ.length);
+    if (i === r.dernierSaviez) i = (i + 1) % SAVIEZ.length;
+    r.dernierSaviez = i;
+    toast('Le saviez-vous ?', SAVIEZ[i], 6200);
   }
 
   enrober('finir', function (g) {
