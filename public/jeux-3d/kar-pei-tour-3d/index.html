@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Kar Péi Tour 3D : le bus autour de l'île</title>
+<title>Kar Péi Tour 2.5D : le bus autour de l'île</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0a2a44;color:#fff;font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
@@ -89,7 +89,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><canvas id="gl"></canvas>
 <canvas id="mini" class="glass" width="248" height="200"></canvas>
 <div id="hudL" class="glass"><div class="row"><span>Secteur</span><b id="hSec">-</b></div><div class="row"><span>Sous</span><b class="gold" id="hStar">0</b></div><div class="row"><span>Letchis</span><b class="red" id="hLet">0</b></div><div class="row"><span>Météo</span><b id="hWx">Clair</b></div></div>
-<div id="drive" style="display:none"><button class="dr" data-k="L">◀</button><button class="dr" data-k="R">▶</button><button class="dr" data-k="G">▲</button><button class="dr" data-k="B">▼</button></div><div id="hint" class="glass">Conduis avec ◀ ▶ ▲ ▼, ou touche la route pour y aller. Glisse pour tourner la vue.</div>
+<div id="drive" style="display:none"><button class="dr" data-k="L">◀</button><button class="dr" data-k="R">▶</button><button class="dr" data-k="G">▲</button><button class="dr" data-k="B">▼</button></div><div id="hint" class="glass">Conduis avec ◀ ▶ ▲ ▼, ou touche la route pour y aller.</div>
 <div id="hudM" class="glass"><div class="t" id="mT"></div><div class="s" id="mS"></div><div class="s" id="mX" style="opacity:.85"></div><div class="r"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2 L20 20 L12 15 L4 20 Z" fill="#ffd35c" stroke="#fff" stroke-width="1.2"/></svg><span id="mD"></span><b id="mTime"></b></div><button id="abandon">Abandonner la ligne</button></div>
 <button class="b" id="bSnd">Son</button><button class="b hide" id="bDoor">Ouvrir la porte</button><button class="b hide" id="bNext">Prochain arrêt</button><button class="b" id="bTempo">Allure : Normale</button>
 <div id="btns">
@@ -103,8 +103,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 <div id="title" class="ov on">
  <div class="card glass">
-  <h1>Kar Péi Tour 3D</h1><h2>Le car jaune autour de l'île, en 3D</h2>
-  <p>Conduis un car jaune sur les vraies routes de La Réunion : une ligne, des arrêts, des horaires.</p><p><b>Touche la route</b> et le car y va ; <b>glisse</b> pour tourner la caméra. Prends les passagers aux arrêts, dépose-les à l'école, au marché ou à l'hôpital, gagne des sous et achète de nouvelles lignes, jusqu'aux virages de Cilaos.</p><button class="go" id="bGo">Jouer</button>
+  <h1>Kar Péi Tour 2.5D</h1><h2>Le car jaune autour de l'île, en 2.5D</h2>
+  <p>Conduis un car jaune sur les vraies routes de La Réunion : une ligne, des arrêts, des horaires.</p><p><b>Touche la route</b> et le car y va, ou conduis avec les flèches. Prends les passagers aux arrêts, dépose-les à l'école, au marché ou à l'hôpital, gagne des sous et achète de nouvelles lignes, jusqu'aux virages de Cilaos.</p><button class="go" id="bGo">Jouer</button>
  </div>
  <div id="foot">kwelafeproduction.com</div>
 </div>
@@ -699,8 +699,8 @@ function initThree(){
   const c3=document.getElementById('gl3');
   renderer3=new THREE.WebGLRenderer({canvas:c3,antialias:false,powerPreference:'high-performance'});
   renderer3.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3.setSize(innerWidth,innerHeight,false);
-  scene3=new THREE.Scene();const sky=new THREE.Color('#bfe6ff');scene3.background=sky;scene3.fog=new THREE.FogExp2('#cfe9f7',0.0042);
-  camera3=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.12,900);
+  scene3=new THREE.Scene();const sky=new THREE.Color('#bfe6ff');scene3.background=sky;scene3.fog=new THREE.FogExp2('#cfe9f7',0.0011);
+  camera3=new THREE.PerspectiveCamera(26,innerWidth/innerHeight,1,1500);
   scene3.add(new THREE.HemisphereLight('#ddf1ff','#8a7a55',0.95));
   sunL=new THREE.DirectionalLight('#fff2d0',1.5);sunL.position.set(-60,90,40);scene3.add(sunL);scene3.add(sunL.target);
   // relief
@@ -793,13 +793,12 @@ function render3(dt,tt){
  busG.position.set(P.x*S3,by,P.z*S3);busG.rotation.set(0,0,0);busG.rotation.order='YXZ';busG.rotation.y=-P.psi;busG.rotation.x=pitch;
  for(const w of busWheels)w.rotation.x+=P.v*dt*60;
  if(T3.door)T3.door.visible=!(M&&M.door);
- // caméra de poursuite (glisser = tourner autour du bus)
- if(performance.now()-CAM3.t>3500){CAM3.yaw*=Math.pow(0.05,dt);CAM3.pitch*=Math.pow(0.05,dt);}
- const zm=clamp(userZ,0.35,2.6),D=(heli?13:11)/zm,hgt=(heli?9:6.5)/zm*(1+CAM3.pitch),ang=P.psi+CAM3.yaw;
- const tx=P.x*S3+sn*3.2,tz=P.z*S3+cs*3.2;let cxp=P.x*S3-Math.sin(ang)*D,czp=P.z*S3+Math.cos(ang)*D;
- let cyp=Math.max(by+hgt,terrY(cxp/S3,czp/S3)+0.9);
- const k=Math.min(1,dt*6);if(!T3.cx){T3.cx=cxp;T3.cy=cyp;T3.cz=czp;}T3.cx+=(cxp-T3.cx)*k;T3.cy+=(cyp-T3.cy)*k;T3.cz+=(czp-T3.cz)*k;
- camera3.position.set(T3.cx,Math.max(T3.cy,terrY(T3.cx/S3,T3.cz/S3)+0.8),T3.cz);camera3.lookAt(tx,by+0.7,tz);
+ // caméra 2.5D : vue inclinée fixe, nord en haut, champ étroit (presque orthographique)
+ CAM3.yaw=0;CAM3.pitch=0;
+ const zm=clamp(userZ,0.35,2.6),D=(heli?70:46)/zm,PIT=0.96;
+ const tx=P.x*S3,tz=P.z*S3;let cxp=tx,czp=tz+Math.cos(PIT)*D,cyp=by+Math.sin(PIT)*D;
+ const k=Math.min(1,dt*5);if(!T3.cx){T3.cx=cxp;T3.cy=cyp;T3.cz=czp;}T3.cx+=(cxp-T3.cx)*k;T3.cy+=(cyp-T3.cy)*k;T3.cz+=(czp-T3.cz)*k;
+ camera3.position.set(T3.cx,T3.cy,T3.cz);camera3.lookAt(T3.cx,by,T3.cz-(czp-tz)-0.075*D);
  sunL.position.set(P.x*S3-60,90,P.z*S3+40);sunL.target.position.set(P.x*S3,0,P.z*S3);
  // balises
  for(const b of beam3){const i=M?M.def.legs.indexOf(b.l):-1,cur=M&&i===M.leg,done=M&&i<M.leg;const c=done?'#6ee0a0':cur?'#ff5a6e':'#ffffff';
