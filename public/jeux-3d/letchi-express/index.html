@@ -148,6 +148,19 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
 #thP .thb{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;min-height:44px;border-radius:14px;background:#3b3a74;color:#fff;border:2px solid transparent;font:inherit;cursor:pointer}
 #thP .thb span{font-size:22px}#thP .thb b{font-size:13px}#thP .thb small{font-size:11px;opacity:.85}
 #thP .thb.on{border-color:#ffd23f;background:#4a4890}
+
+/* amélioration KwFX+ / iakwfx : écran d'accueil lisible en portrait et en paysage */
+#intro{overflow:auto;-webkit-overflow-scrolling:touch}
+#intro .carte{max-height:calc(100% - 4px);overflow:auto;margin:auto}
+#intro .petit{opacity:.9;font-size:13px}
+@media (max-height:460px){#intro{padding:8px}#intro .carte{padding:10px 14px;max-width:560px}#intro h1{font-size:18px;margin-bottom:2px}#intro p{font-size:13px;margin:4px 0;line-height:1.35}#intro .row{margin-top:8px}#intro button{font-size:14px;padding:8px 14px}#intro .cred2{display:none}}
+/* paysage court : les barres du bas passent à droite pour ne plus recouvrir le panneau de gauche */
+@media (max-height:460px) and (min-aspect-ratio:3/2){
+ #jpied,#jcrise{left:auto!important;right:8px!important;transform:none!important;max-width:calc(100vw - 350px)!important;flex-wrap:wrap;justify-content:center}
+ #jpied{bottom:8px!important;padding:6px 8px!important;gap:6px!important}
+ #jcrise{bottom:calc(8px + var(--hpied,0px))!important}
+ #jeu{max-height:calc(100vh - 62px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <body class="s2">
@@ -167,11 +180,9 @@ body.emb #titre{left:118px;max-width:min(260px,52vw)}
  <div id="jmeteo"></div><div id="jalerte"></div><div id="jmis"></div>
  <div class="rang" id="jbtn"><button class="b feu" id="bAller">🛵 Y aller</button><button class="b" id="bTurbo">⚡ Turbo</button><button class="b on" id="bSuivi">🎥 Suivi</button><button class="b" id="bVue">🧭</button><button class="b on" id="bSnd">🔊</button></div></div>
 <div id="intro"><div id="introPays" aria-hidden="true"></div><div class="carte"><h1><span class="let big"></span> Letchi Express</h1>
- <p>C’est la saison des <b>letchis</b> ! Récolte les arbres aux fruits rouges, enchaîne les cueillettes pour faire monter le combo, puis livre les paniers aux clients de l’île.</p>
- <p>Touche une ville ou un village de la carte (ou le bouton <b>Y aller</b>) : le coursier suit la route pour s’y rendre. Ramasse le colis, puis livre-le : fruits et légumes, carry, courses pour des clients…</p>
- <p>Tu as aussi un <b>hélicoptère</b> parti de l’aéroport : courses pour Mafate, randonneurs blessés, secours au volcan quand il s’éveille… Attention à la <b>météo</b> : le vent ralentit tout le monde !</p>
- <p style="opacity:.85;font-size:13px">Pas de chrono, prends ton temps. Chaque récolte et chaque livraison te rapportent des letchis. Explore : étincelles, coffres et balcons secrets t’attendent !</p>
- <div class="row"><button class="b feu" id="bGo">C’est parti !</button><button class="b" id="bVoir">🗺️ Juste explorer</button></div><div class="cred2">Relief : Terrain Tiles (Mapzen/AWS : SRTM, GMTED, ETOPO1) · fonds marins simplifiés · lieux-dits approximatifs</div></div></div>
+ <p>Récolte les <b>letchis</b>, livre les paniers et explore l’île. Touche une ville : le coursier s’y rend. L’<b>hélicoptère</b> t’emmène à Mafate et au volcan.</p>
+ <p class="petit">Pas de chrono, prends ton temps. Chaque livraison te rapporte des letchis et t’apprend un secret de l’île.</p>
+ <div class="row"><button class="b feu" id="bGo">C’est parti !</button><button class="b" id="bVoir">🗺️ Juste explorer</button></div><div class="cred2">Relief : Terrain Tiles (Mapzen/AWS) · lieux-dits approximatifs</div></div></div>
 
 <div id="paysLieu" class="pan"><button class="x" aria-label="Fermer">×</button><div id="fPays" aria-hidden="true"></div><div id="plNom"></div></div>
 <div id="fiche" class="pan" role="dialog" aria-live="polite"><button class="x" aria-label="Fermer">×</button><div class="tag" id="ft"></div><h2 id="fh"></h2><div class="al" id="fa"></div><p id="fp"></p></div>
@@ -2235,5 +2246,6 @@ Promise.all([charger('relief.png'),tex('couleur.jpg'),tex('mer.png')]).then(func
 }).catch(function(e){$('cm').textContent='Erreur de chargement : '+e.message;console.error(e)});
 })();
 </script>
+<script src="amelio.js"></script>
 </body>
 </html>
