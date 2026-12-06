@@ -77,21 +77,21 @@ function kwGeoGround(x,y){if(!mesh)return Math.max(0,land(x,y))*EX/1000;const g=
 const oceanUniforms={uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0}};
 const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
 void main(){vec2 p=vWorld.xz;vec2 uv=vec2(p.x/uSize.x+.5, .5-p.y/uSize.y);vec3 data=vec3(1.,1.,0.);if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.))))data=texture2D(uCoast,uv).rgb;
-float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail;
+float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float fd=1.-smoothstep(.10,.85,length(cameraPosition-vWorld));float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail*fd;
 vec3 deep=vec3(.012,.105,.19);vec3 mid=vec3(.015,.29,.40);vec3 shallow=vec3(.04,.65,.58);float nearSea=(1.-smoothstep(.02,1.8,shore))*(1.-smoothstep(.05,.4,depth));vec3 col=mix(deep,mid,(1.-smoothstep(.1,1.,depth))*.8);col=mix(col,shallow,nearSea*.85);
-float foam=(1.-smoothstep(.035,.22,shore))*smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8));foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
-float ripple=sin(dot(p,vec2(38.,27.))-t*3.1)*cos(dot(p,vec2(-21.,43.))+t*2.7);float lace=pow(max(0.,sin(p.x*29.+sin(p.y*18.+t)*2.)*sin(p.y*24.+cos(p.x*17.-t))),5.);col+=uPremium*uDetail*nearSea*lace*vec3(.07,.13,.10)*uDay;vec3 n=normalize(vec3((a*.13+ripple*.035*uPremium*uDetail)*uRough,1.,b*.12*uRough));vec3 eye=normalize(cameraPosition-vWorld);vec3 light=normalize(uSunDir);float spec=pow(max(dot(n,normalize(eye+light)),0.),90.);float fres=pow(1.-max(dot(n,eye),0.),4.);
+float foam=(1.-smoothstep(.035,.22,shore))*mix(.42,smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8)),fd);foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
+float ripple=sin(dot(p,vec2(38.,27.))-t*3.1)*cos(dot(p,vec2(-21.,43.))+t*2.7);float lace=pow(max(0.,sin(p.x*29.+sin(p.y*18.+t)*2.)*sin(p.y*24.+cos(p.x*17.-t))),5.);col+=uPremium*uDetail*nearSea*lace*fd*vec3(.07,.13,.10)*uDay;vec3 n=normalize(vec3((a*.13+ripple*.035*fd*uPremium*uDetail)*uRough,1.,b*.12*uRough));vec3 eye=normalize(cameraPosition-vWorld);vec3 light=normalize(uSunDir);float spec=pow(max(dot(n,normalize(eye+light)),0.),90.);float fres=pow(1.-max(dot(n,eye),0.),4.);
 // KwAdvanced Water: bounded coastal optics, analytic wave slopes and foam.
 float hd=uWaterHD;float fine=uWaterFine;float k1=dot(p,vec2(4.2,2.1))-t*1.35;float k2=dot(p,vec2(-2.8,6.0))-t*1.8;
 vec2 slope=vec2(4.2,2.1)*cos(k1)*.025+vec2(-2.8,6.)*cos(k2)*.018;
 vec3 wn=normalize(vec3(-slope.x*uRough,1.,-slope.y*uRough));n=normalize(mix(n,wn,hd*.75));
 float wf=.02+.98*pow(1.-clamp(dot(n,eye),0.,1.),5.);fres=mix(fres,wf,hd);
-float sp=pow(max(dot(n,normalize(eye+light)),0.),mix(140.,35.,clamp((uRough-1.)/.65,0.,1.)));spec=mix(spec,sp,hd);
+float sp=pow(max(dot(n,normalize(eye+light)),0.),mix(140.,35.,clamp((uRough-1.)/.65,0.,1.)));spec=mix(spec,sp,hd);spec*=mix(.55,1.,fd);
 float shoal=(1.-smoothstep(.015,.20,depth))*(1.-smoothstep(.12,1.3,shore))*(1.-data.b);
 vec2 q=p*18.+vec2(sin(k1),cos(k2))*.7;float net=pow(1.-abs(sin(q.x+sin(q.y)*1.6)*sin(q.y+cos(q.x)*1.4)),9.);
 vec3 bed=mix(vec3(.055,.34,.30),vec3(.39,.55,.37),.5+.5*sin(p.x*7.+sin(p.y*9.)));
-col=mix(col,bed+net*.13*fine,hd*shoal*(1.-wf)*.48);
-float breaker=(1.-smoothstep(.04,.40,shore))*(1.-data.b)*smoothstep(.62,.95,sin(shore*31.-t*2.7+sin(k1)*.8));
+col=mix(col,bed+net*.13*fine*fd,hd*shoal*(1.-wf)*.48);
+float breaker=(1.-smoothstep(.04,.40,shore))*(1.-data.b)*mix(.30,smoothstep(.62,.95,sin(shore*31.-t*2.7+sin(k1)*.8)),fd);
 col=mix(col,vec3(.72,.89,.87),hd*breaker*.65);col+=hd*wf*vec3(.025,.065,.09)*uDay;col*=mix(.12,1.,uDay);col+=mix(vec3(.30,.43,.65),vec3(.65,.55,.35),uDay)*spec*mix(.28,.6,uDay)+vec3(.06,.12,.17)*fres*mix(.18,1.,uDay)+w*.018*mix(.15,1.,uDay);gl_FragColor=vec4(max(col,vec3(0.)),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
