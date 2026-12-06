@@ -121,3 +121,11 @@
 /* ---------- 7. Défilement doux des listes sans barre qui mord sur les cartes ---------- */
 #liste { scroll-snap-type: y proximity; }
 #liste > .cmd { scroll-snap-align: start; }
+
+/* ---------- Pastille des letchis : ne couvre plus la pastille d'étoiles (paysage) ni celle des pièces (portrait) ---------- */
+@media (orientation: portrait) {
+  #ltPastille { top: max(20px, env(safe-area-inset-top)) !important; left: calc(50% - 22px) !important; }
+}
+@media (orientation: landscape) {
+  #ltPastille { left: calc(max(10px, env(safe-area-inset-left)) + 122px) !important; }
+}
