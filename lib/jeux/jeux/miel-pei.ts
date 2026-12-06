@@ -3,7 +3,7 @@
 // (désoperculer, extraire, filtrer et laisser maturer, mettre en pot). Aucun achat, aucune punition : seulement du soin.
 import { defAtelier, Racler, Manivelle, Taper, Verser, Glisser, Trancher, type Etape } from "../commun/atelier";
 import type { Contexte } from "../commun/moteur2d";
-import { emoji, montagnes } from "../commun/action-pei";
+import { emoji, montagnes, type Zone } from "../commun/action-pei";
 
 const OR1 = "#f6b92a", OR2 = "#d98a12", CIRE = "#f8ebbd";
 
@@ -25,7 +25,7 @@ function hex(ctx: CanvasRenderingContext2D, x: number, y: number, R: number) {
   ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } ctx.closePath();
 }
 
-const ETAPES: Etape[] = [
+export const ETAPES: Etape[] = [
   {
     nom: "Enfumer", icone: "💨", consigne: "Touche les abeilles agitées : la fumée de l'enfumoir les calme.",
     savoir: "La fumée calme les abeilles : elles se mettent à manger du miel et deviennent plus douces.",
@@ -231,14 +231,22 @@ const ETAPES: Etape[] = [
   {
     nom: "Étiqueter", icone: "🏷️", consigne: "Glisse chaque pot dans la caisse de son miel : letchi ou baies roses.",
     savoir: "Chaque fleur donne son miel. À La Réunion, on trouve par exemple du miel de letchi et du miel de baies roses.",
-    creer: (z, a, tour) => {
+    creer: (z, a, tour) => etiqueterTypes(z, a, tour),
+  },
+];
+/** Étiquetage de pots : deux caisses (deux sortes de miel). Réutilisé par le jeu Apiculteur péi avec les miels du moment. */
+export type TypeEtiq = { nom: string; coul: string; etiq: string };
+export function etiqueterTypes(z: Zone, a: { c: Contexte }, tour: number, types: [TypeEtiq, TypeEtiq] = [{ nom: "Miel de letchi", coul: "#f7d27a", etiq: "Letchi" }, { nom: "Miel de baies roses", coul: "#e3a13a", etiq: "Baies" }]) {
+  void tour;
+  {
+    {
       const n = 6, portrait = z.h > z.w * 0.9, cols = portrait ? 3 : n, rows = portrait ? 2 : 1;
       const jw = Math.max(34, Math.min(52, (z.w - 30) / (cols + 0.4), (z.h * (portrait ? 0.42 : 0.5)) / (rows * 1.3))), jh = jw * 1.2;
-      const types = Array.from({ length: n }, (_, i) => (i < n / 2 ? 0 : 1)).sort(() => Math.random() - 0.5);
-      const objets = types.map((k, i) => { const c = i % cols, r = Math.floor(i / cols), gap = (z.w - 20) / cols; return { x: z.x + 10 + gap * (c + 0.5), y: z.y + 18 + jh / 2 + r * (jh + 12), k, cible: k, r: jw * 0.8 }; });
+      const ordre = Array.from({ length: n }, (_, i) => (i < n / 2 ? 0 : 1)).sort(() => Math.random() - 0.5);
+      const objets = ordre.map((k, i) => { const c = i % cols, r = Math.floor(i / cols), gap = (z.w - 20) / cols; return { x: z.x + 10 + gap * (c + 0.5), y: z.y + 18 + jh / 2 + r * (jh + 12), k, cible: k, r: jw * 0.8 }; });
       const sh = Math.max(64, z.h * (portrait ? 0.3 : 0.38)), sy = z.y + z.h - sh - 26, sw = (z.w - 30) / 2;
       const slots = [{ z: { x: z.x + 10, y: sy, w: sw, h: sh }, cap: n }, { z: { x: z.x + 20 + sw, y: sy, w: sw, h: sh }, cap: n }];
-      const NOMS = ["Miel de letchi", "Miel de baies roses"], COUL = ["#f7d27a", "#e3a13a"], ETIQ = ["Letchi", "Baies"];
+      const NOMS = types.map((t) => t.nom), COUL = types.map((t) => t.coul), ETIQ = types.map((t) => t.etiq);
       const pot = (ctx: CanvasRenderingContext2D, ob: { x: number; y: number; k: number }, drag: boolean, ech = 1) => {
         ctx.save(); ctx.translate(ob.x, ob.y); ctx.scale(ech * (drag ? 1.12 : 1), ech * (drag ? 1.12 : 1));
         if (drag) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; }
@@ -259,9 +267,9 @@ const ETAPES: Etape[] = [
         },
         pose: (_ob, _s, ok) => { if (ok) { if (!jouer(a.c, "couvercle", 0.8, 1, 0, 1.2)) a.c.sons.plouf(); } else a.c.sons.tic(); },
       });
-    },
-  },
-];
+    }
+  }
+}
 
 const def = defAtelier({
   id: "miel-pei", titre: "Miel péi", accroche: "De l'opercule au pot : prépare le miel comme un apiculteur de La Réunion.",

@@ -47,6 +47,7 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "usine-de-canne", titre: "Usine de canne", accroche: "De la coupe au sucre et au rhum, une campagne sucrière.", vignette: "", emoji: "🍬", fond: "linear-gradient(135deg,#bfe8a0,#4f8a3c)", serie: "reunion" },
   { id: "vanille-de-bourbon", titre: "Vanille de Bourbon", accroche: "Féconde les fleurs à la main et prépare l'export.", vignette: "", emoji: "🌼", fond: "linear-gradient(135deg,#f2f0a0,#5a9a3a)", serie: "reunion" },
   { id: "potager-pei", titre: "Mon potager péi", accroche: "Désherbe, gratte, troue, sème, arrose et récolte les légumes de La Réunion.", vignette: "", image: "/jeux/captures/potager-pei.webp", emoji: "🥕", fond: "linear-gradient(135deg,#bfe8a0,#8a5a2a)", serie: "reunion" },
+  { id: "apiculteur-pei", titre: "Apiculteur péi", accroche: "Pose la reine, suis les fleurs de l'île et vends ton miel : la vraie vie d'apiculteur.", vignette: "", image: "/jeux/captures/apiculteur-pei.webp", emoji: "🐝", fond: "linear-gradient(135deg,#ffe29a,#c9780f)", serie: "reunion" },
   { id: "miel-pei", titre: "Miel péi", accroche: "De la fumée au pot : prépare le miel comme un apiculteur.", vignette: "", image: "/jeux/captures/miel-pei.webp", emoji: "🍯", fond: "linear-gradient(135deg,#ffe29a,#d98a12)", serie: "reunion" },
   { id: "ecailler-poisson", titre: "Écailler le poisson", accroche: "Écaille, ébarbe, vide et rince le poisson du pêcheur.", vignette: "", emoji: "🐟", fond: "linear-gradient(135deg,#9fe0f0,#2e7a9a)", serie: "reunion" },
   { id: "jus-de-canne", titre: "Jus de canne", accroche: "Épluche, coupe et presse la canne pour le jus frais.", vignette: "", emoji: "🥤", fond: "linear-gradient(135deg,#d8f0a0,#6aa83a)", serie: "reunion" },
@@ -105,6 +106,7 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "vanille-de-bourbon": return (await import("./jeux/vanille-de-bourbon")).default;
     case "potager-pei": return (await import("./jeux/potager-pei")).default;
     case "miel-pei": return (await import("./jeux/miel-pei")).default;
+    case "apiculteur-pei": return (await import("./jeux/apiculteur-pei")).default;
     case "ecailler-poisson": return (await import("./jeux/ecailler-poisson")).default;
     case "jus-de-canne": return (await import("./jeux/jus-de-canne")).default;
     case "bonbons-coco": return (await import("./jeux/bonbons-coco")).default;
