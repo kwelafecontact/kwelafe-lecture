@@ -433,3 +433,11 @@ node outils/tester-jeux.mjs koup-koup --oeuvre --duree 25   # dans un vrai Chrom
 - Les graphies créoles ne sont pas contrôlées par le module : `creoleVerifie` se confirme après vérification avec l'Académie de La Réunion et Lofis la lang kréol.
 - `letchi-express` embarque sa propre copie de `kwelafe-fx.js` : `?oeuvre=1` n'y fonctionne qu'après y avoir copié le bloc v5.2 du chargeur.
 
+
+## Références : l'Atelier lit la fiche avant de dessiner (6 décembre 2026)
+- Modules : `public/jeux-3d/commun/kwelafe-fx-iakwfx-references.js` (recherche Commons et iNaturalist, décision de licence, crédits) et `kwelafe-fx-iakwfx-references-biblio.js` (6 sujets documentés : letchi rouge, paille-en-queue, manguier, vacoa, tamarin des Hauts, tangue). Copies du Studio (`kwelafe-game-studio`, `documentation/IAKWFX-REFERENCES.md`).
+- Atelier : `at.reference(sujet)` rend la fiche ; `at.fabriquer('letchi')` la lit avant de construire et la range dans `objet.userData.kwReference` (statut `fiche`, `sans-fiche`, `module-absent` ou `sans-sujet`). `at.porte()` indique le statut de la référence sans fermer la porte. Option `{ sujet: '…' }` pour forcer un sujet.
+- Maître d'œuvre : étape « 5b. Références visuelles » (`def.sujetsVisuels`), `o.references()`.
+- Règle de licence : copie fidèle seulement pour domaine public, CC0 et CC BY (crédit d'auteur) ; sinon relevé seul.
+- Limites : l'Atelier ne dessine pas encore d'après les couleurs mesurées (il lit et signale ; le letchi garde ses réglages). Les licences sont celles déclarées par Commons : à contrôler avant de livrer. Non testé sur iPhone/iPad.
+- Tests : `node outils/tester-atelier.mjs` (4 vérifications ajoutées), `node outils/tester-oeuvre.mjs`.

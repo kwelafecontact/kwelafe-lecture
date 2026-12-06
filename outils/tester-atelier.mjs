@@ -166,6 +166,19 @@ const integr = await page.evaluate(async () => {
 });
 verifie("fx.iakwfx().atelier({ THREE }) renvoie l'Atelier (et toujours le même)", integr.ok && integr.meme && integr.lie, JSON.stringify(integr));
 
+/* les références : l'Atelier lit la fiche du sujet avant de dessiner (kwelafe-fx-iakwfx-references*.js) */
+for (const f of ["kwelafe-fx-iakwfx-references-biblio.js", "kwelafe-fx-iakwfx-references.js"]) await page.addScriptTag({ url: `/jeux-3d/commun/${f}` });
+const refs = await page.evaluate(() => {
+  const at = KwFX.atelier.creer({ THREE, qualite: 0 });
+  const l = at.fabriquer('letchi', { graine: 1, qualite: 0 }), c = at.fabriquer('caillou', { graine: 1, qualite: 0 });
+  const g = at.fabriquer('letchi', { graine: 1, qualite: 0, sujet: 'goyavier' });
+  return { l: l.userData.kwReference, c: c.userData.kwReference.statut, g: g.userData.kwReference, porte: at.porte(l).reference, r: at.reference('tangue').statut };
+});
+verifie("Le letchi fabriqué porte sa fiche de référence (images, licences, détails)", refs.l && refs.l.statut === 'fiche' && refs.l.sujet === 'letchi-rouge' && refs.l.resume.images >= 3 && refs.l.resume.details.length >= 3 && refs.porte === 'fiche', JSON.stringify(refs.l && refs.l.resume && { images: refs.l.resume.images, copiables: refs.l.resume.copiables }));
+verifie("Un sujet sans fiche est signalé, jamais inventé", refs.g.statut === 'sans-fiche' && /documenter/.test(refs.g.note) && refs.c === 'sans-sujet', JSON.stringify({ g: refs.g.statut, c: refs.c }));
+verifie("at.reference() lit la bibliothèque des six sujets", refs.r === 'fiche');
+verifie("Aucune erreur dans la console après la lecture des fiches", erreurs.length === 0, erreurs.slice(0, 3).join(" | "));
+
 if (IMAGE) {
   await page.evaluate(() => { document.querySelectorAll('canvas').forEach((c) => c.remove()); });
   await page.setViewportSize({ width: 1300, height: 560 });
