@@ -38,6 +38,7 @@
   global.KwFX_SAVOIRS = API;
   if (global.KwFX) { global.KwFX.iakwfx = global.KwFX.iakwfx || {}; global.KwFX.iakwfx.savoirs = API; }
   if (global.KwFX_FLORE_BIBLIO && global.KwFX_FLORE_BIBLIO.savoir) ajouter(global.KwFX_FLORE_BIBLIO.savoir, global.KwFX_FLORE_BIBLIO);
+  if (global.KwFX_VOL && global.KwFX_VOL.savoir) ajouter(global.KwFX_VOL.savoir, global.KwFX_VOL);
   if (global.KwFX_SURVIE && global.KwFX_SURVIE.savoir) ajouter(global.KwFX_SURVIE.savoir, global.KwFX_SURVIE);
   if (global.KwFX_SOL) { global.KwFX_SOL.savoir.moduleNom = 'kwelafe-fx-sol.js'; ajouter(global.KwFX_SOL.savoir, global.KwFX_SOL); }
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

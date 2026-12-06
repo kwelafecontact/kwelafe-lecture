@@ -1,0 +1,45 @@
+// Tests natifs du module KwFX_VOL (vol d'un oiseau marin) : node outils/tester-vol.mjs
+import vm from 'node:vm';import fs from 'node:fs';
+const g={};g.window=g;g.console=console;vm.createContext(g);
+for(const f of ['kwelafe-fx-iakwfx-savoirs.js','kwelafe-fx-vol.js'])vm.runInContext(fs.readFileSync('public/jeux-3d/commun/'+f,'utf8'),g,{filename:f});
+const V=g.KwFX_VOL;let ok=0,ko=0;const t=(n,c)=>{if(c){ok++}else{ko++;console.log('ECHEC',n)}};
+const sol0=()=>0;
+t('module chargé',!!V&&V.version==='1.0');
+let e=V.creer({x:0,z:0,y:1,cap:0});
+for(let i=0;i<100;i++)V.pas(e,{},.05,sol0);
+t('vol droit vers le cap 0 (z augmente, x constant)',e.z>.9&&Math.abs(e.x)<1e-6);
+t('vitesse de croisière',Math.abs(e.vit-.22)<.01);
+let r=V.creer({y:1});for(let i=0;i<60;i++)V.pas(r,{vire:1},.05,sol0);
+t('virage à droite : le cap augmente et x devient positif',r.cap>0&&r.x>0);
+let m=V.creer({y:1});for(let i=0;i<60;i++)V.pas(m,{monte:1},.05,sol0);
+t('monter : altitude plus grande, vitesse plus faible',m.y>1.1&&m.vit<.18);
+let d=V.creer({y:3});for(let i=0;i<60;i++)V.pas(d,{monte:-1},.05,sol0);
+t('descendre : plus vite et plus bas',d.y<3&&d.vit>.3);
+let b=V.creer({y:1});for(let i=0;i<20;i++)V.pas(b,{bat:true},.05,sol0);
+t('battre des ailes : va plus vite et fatigue',b.vit>.22&&b.elan<100);
+let f=V.creer({y:1});f.elan=0;for(let i=0;i<60;i++)V.pas(f,{monte:1,bat:true},.05,sol0);
+t('sans élan : montée très limitée (jamais bloqué)',f.tangage<=.15&&f.y>=1);
+let s=V.creer({y:.5,cap:0});for(let i=0;i<40;i++)V.pas(s,{monte:-1},.05,()=>2);
+t('le relief : on ne traverse pas le sol',s.y>=2.0025-1e-9&&s.frole>=0);
+let p=V.creer({y:9});for(let i=0;i<400;i++)V.pas(p,{monte:1},.05,sol0);
+t('plafond',p.y<=5.2+1e-9);
+let bd=V.creer({x:44,z:0,y:1,cap:Math.PI/2});for(let i=0;i<400;i++)V.pas(bd,{},.05,sol0,{limites:{x:45,z:36}});
+t('bord de carte : l\'oiseau est ramené, jamais bloqué',Math.abs(bd.x)<48);
+let faim=V.creer({y:1});faim.faim=0;for(let i=0;i<60;i++)V.pas(faim,{},.05,sol0);
+t('la faim ralentit sans arrêter',faim.vit>.12&&faim.vit<.2);
+// pêche
+let pe=V.creer({x:0,z:0,y:.004});const bancs=[{x:.005,z:0,pris:false},{x:.5,z:0,pris:false}];
+const pr=V.pecher(pe,bancs,.05);
+t('pêche : banc attrapé en plongeant',pr===bancs[0]&&pe.poissons===1&&pe.faim>85);
+t('banc pris une fois',V.pecher(pe,bancs,.05)===null&&bancs[0].pris);
+let ph=V.creer({x:0,z:0,y:.5});t('trop haut : pas de pêche',V.pecher(ph,[{x:0,z:0,pris:false}],.05)===null);
+// découvertes
+let dc=V.creer({x:0,z:0,y:1});const sites=[{id:'a',x:.5,z:0},{id:'b',x:5,z:5},{id:'c',x:.2,z:.2,r:.1}];
+const s1=V.decouvrir(dc,sites);t('survol : site découvert',s1&&s1.id==='a');
+t('un site se découvre une fois',V.decouvrir(dc,sites)===null);
+t('rayon propre au site respecté',dc.decouvertes.indexOf('c')<0);
+const pp=V.plusProche(dc,sites);t('site le plus proche non découvert',pp&&pp.site.id==='c');
+t('vitesse affichée',V.vitesseKmh(V.creer())>700);
+t('savoir enregistré',g.KwFX_SAVOIRS.liste().some(x=>x.sujet==='vol'));
+t('trois sources sur le paille-en-queue',V.savoir.sources.length===3);
+console.log(ok+' tests réussis, '+ko+' échecs');process.exit(ko?1:0);

@@ -1,0 +1,23 @@
+# Paille-en-queue, l'île vue du ciel
+
+Jeu d'exploration à part (6 décembre 2026) : le joueur est un phaéton à bec jaune, le paille-en-queue de La Réunion. Il survole la même carte 3D que « Marcher sur l'île » (relief, mer, textures lus dans `../kwworld-marcheur/`, jamais copiés).
+
+**Statut : non Stable, non testé sur iPhone ni iPad (SwiftShader seulement), aucun déploiement sans « go ».**
+
+## Fichiers
+- `index.html`, `vol.js` (affichage, gestes, carnet), `monde.js` (monde léger dérivé de `kwworld-marcheur/lite.js`, sans le marcheur).
+- Logique de vol : `commun/kwelafe-fx-vol.js` (KwFX_VOL v1.0, savoir enregistré dans iakwfx). Tests : `node outils/tester-vol.mjs` (22 tests).
+
+## Jeu
+- Glisser : haut = monter, bas = descendre (plus vite), côtés = tourner. Bouton Battre = s'élever (fatigue l'élan). Clavier : flèches/ZQSD, espace, C.
+- 13 sites réels à survoler (colonnes jaunes, flèche de direction) : volcan, trois cirques, Maïdo, villes, aéroport. Chaque site donne une fiche courte dans le carnet (sauvegarde locale).
+- 70 bancs de poissons au hasard près des côtes : plonger sous 6 m au-dessus d'un banc redonne faim et élan.
+- Aucune défaite : la faim et la fatigue ralentissent, aucun mur invisible (retour doux vers l'île).
+
+## Sources (oiseau)
+- Fiche Phaéton à bec jaune, lycée Vue Belle (ac-reunion.fr) : colonies sur falaises, un seul œuf, parades en vol.
+- Faune-Réunion, oiseau du mois : pêche à 15 à 20 m, observé jusqu'à 1 400 m.
+- Réunion Tourisme : oiseau emblématique, espèce protégée.
+
+## Limites connues
+- Vitesse volontairement très supérieure au vol réel. Bancs de poissons aléatoires. Pas de nids ni de parades encore (prévu : sites de falaises, vols synchronisés). Modèle de l'oiseau simple (boîtes et sphères). Réglages (durées, rayons) à valider au doigt sur appareil.

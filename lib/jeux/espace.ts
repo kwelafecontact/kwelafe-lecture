@@ -41,7 +41,7 @@ export const CATEGORIES_ESPACE: CategorieEspace[] = [
     jeux: [
       "3d:kar-pei-tour", "3d:kwworld-missions", "apiculteur-pei", "3d:koup-koup", "3d:koup-koup-fruits-pei", "3d:cascade-pei-v2", "3d:match3-pei", "3d:kass-koko-v2", "3d:bichik-rush-v2",
       "3d:marche-des-jus-v2", "3d:koup-kann-v2", "3d:mariaz-la-vanille-v2", "3d:koup-rougail-v2",
-      "3d:zardin-pei", "3d:kwworld-marcheur", "3d:ferme-pei", "3d:letchi-express", "3d:pete-petard-v3", "3d:bouclier-volcan-v2",
+      "3d:zardin-pei", "3d:kwworld-marcheur", "3d:paille-en-queue", "3d:ferme-pei", "3d:letchi-express", "3d:pete-petard-v3", "3d:bouclier-volcan-v2",
       "3d:tap-tap-moustik-v2", "3d:apres-cyclone", "3d:peche-riviere", "3d:canons-barachois",
       "3d:tresor-de-la-buse", "3d:tang-i-kour", "3d:pixel-pei",
       "fusion-pei", "bazar-krush", "marche-des-jus", "marchand-du-bazar", "rekolt-la",
