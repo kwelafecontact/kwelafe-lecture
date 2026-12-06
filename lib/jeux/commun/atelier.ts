@@ -324,7 +324,9 @@ export class Atelier implements Jeu {
     const n = o.etapes.length, cw = this.cw, x0 = L / 2 - (n * cw + (n - 1) * 8) / 2;
     o.etapes.forEach((e, i) => {
       const fait = i < this.idx || this.vitrine > 0, act = i === this.idx && this.vitrine <= 0;
-      const px = petit ? MARGE : x0 + i * (cw + 8), py = petit ? this.gz.y + i * (cw * 0.8 + 8) : top - 2;
+      // en paysage, la colonne se resserre si les étapes sont nombreuses : jamais de pastille hors de la scène
+      const pas = n > 1 ? Math.min(cw * 0.8 + 8, (this.gz.h - cw * 0.8 - 6) / (n - 1)) : 0;
+      const px = petit ? MARGE : x0 + i * (cw + 8), py = petit ? this.gz.y + i * pas : top - 2;
       ctx.save(); ctx.fillStyle = act ? "#ffd65a" : fait ? "#bfe8a0" : "rgba(255,248,230,0.8)"; ctx.shadowColor = "rgba(0,0,0,0.2)"; ctx.shadowBlur = 6; arrondi(ctx, px, py, cw, cw * 0.8, 14); ctx.fill(); ctx.restore();
       ctx.fillStyle = "#fff"; emoji(ctx, fait ? "✅" : e.icone, px + cw / 2, py + cw * 0.4, cw * 0.5);
     });

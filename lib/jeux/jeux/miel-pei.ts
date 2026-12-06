@@ -1,16 +1,104 @@
 // Miel péi : la miellerie, étape par étape. On enlève les opercules de cire au couteau, on tourne la manivelle de l'extracteur,
 // on écume le maturateur, puis on met le miel en pot en lâchant au bon niveau. Les étapes sont celles des apiculteurs
 // (désoperculer, extraire, filtrer et laisser maturer, mettre en pot). Aucun achat, aucune punition : seulement du soin.
-import { defAtelier, Racler, Manivelle, Taper, Verser, type Etape } from "../commun/atelier";
+import { defAtelier, Racler, Manivelle, Taper, Verser, Glisser, type Etape } from "../commun/atelier";
+import type { Contexte } from "../commun/moteur2d";
 import { emoji, montagnes } from "../commun/action-pei";
 
 const OR1 = "#f6b92a", OR2 = "#d98a12", CIRE = "#f8ebbd";
+
+// Vrais bruitages ElevenLabs (aucune voix). Les longs fichiers sont joués par petits extraits ; si un fichier n'est pas encore chargé,
+// le petit son de synthèse du moteur prend le relais : le jeu ne reste jamais muet et ne bloque jamais.
+const SONS = "/jeux/sons/miel-pei/";
+const FICHIERS = { opercule: 6, extracteur: 10, bulle: 0.48, "miel-verse": 15, couvercle: 3, enfumoir: 3, abeilles: 6, cadre: 3 } as const;
+type NomSon = keyof typeof FICHIERS;
+const TOUS = (Object.keys(FICHIERS) as NomSon[]).map((n) => `${SONS}${n}.mp3`);
+function jouer(c: Contexte, nom: NomSon, vol = 0.8, vit = 1, debut = 0, duree: number = FICHIERS[nom]): boolean {
+  try { c.sons.prechargerFichiers(TOUS); return c.sons.fichierPartiel(`${SONS}${nom}.mp3`, vol, vit, debut, duree); } catch { return false; }
+}
+/** Un extrait pris au hasard dans un long bruitage. */
+function extrait(c: Contexte, nom: NomSon, duree: number, vol = 0.7, vit = 1): boolean {
+  return jouer(c, nom, vol, vit, Math.random() * Math.max(0, FICHIERS[nom] - duree - 0.2) + 0.1, duree);
+}
 
 function hex(ctx: CanvasRenderingContext2D, x: number, y: number, R: number) {
   ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } ctx.closePath();
 }
 
 const ETAPES: Etape[] = [
+  {
+    nom: "Enfumer", icone: "💨", consigne: "Touche les abeilles agitées : la fumée de l'enfumoir les calme.",
+    savoir: "La fumée calme les abeilles : elles se mettent à manger du miel et deviennent plus douces.",
+    creer: (z, a, tour) => {
+      const nb = 6 + Math.min(tour, 2);
+      return new Taper(z, {
+        c: a.c, total: nb, cadence: 0.7, vie: 6.5, r: 32,
+        creer: () => ({ x: z.x + 40 + Math.random() * (z.w - 80), y: z.y + 36 + Math.random() * Math.max(10, z.h * 0.42), k: 0, vy: 0 }),
+        fond: (ctx) => {
+          const t = performance.now() / 1000, bx = z.x + z.w * 0.4, bw = Math.min(z.w * 0.34, 150), bh = Math.min(z.h * 0.13, 40), by = z.y + z.h - 26;
+          // la ruche : trois hausses de bois empilées et un toit
+          for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? "#e9c27a" : "#f1d18d"; ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - (i + 1) * bh, bw, bh, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#4a2f16"; ctx.beginPath(); ctx.roundRect(bx - bw * 0.12, by - (i + 1) * bh + bh * 0.62, bw * 0.24, bh * 0.14, 3); ctx.fill(); }
+          ctx.fillStyle = "#b9bfc6"; ctx.strokeStyle = "#6b7782"; ctx.beginPath(); ctx.roundRect(bx - bw * 0.58, by - 3 * bh - 10, bw * 1.16, 12, 5); ctx.fill(); ctx.stroke();
+          // l'enfumoir à droite, avec sa fumée qui monte
+          const sx = Math.min(z.x + z.w - 40, bx + bw * 0.95 + 28);
+          ctx.fillStyle = "#8d9aa6"; ctx.strokeStyle = "#566069"; ctx.beginPath(); ctx.roundRect(sx - 14, by - 40, 28, 40, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#6a3a1d"; ctx.beginPath(); ctx.roundRect(sx - 22, by - 18, 12, 30, 5); ctx.fill();
+          for (let i = 0; i < 4; i++) { const u = (t * 0.5 + i * 0.25) % 1; ctx.fillStyle = `rgba(210,215,220,${0.35 * (1 - u)})`; ctx.beginPath(); ctx.arc(sx + Math.sin(t * 2 + i) * 6, by - 44 - u * 46, 6 + u * 12, 0, 7); ctx.fill(); }
+        },
+        cible: (ctx, c, t) => {
+          const calme = c.pris >= 0, k = calme ? Math.min(1, c.pris / 0.4) : 0;
+          ctx.save(); ctx.translate(c.x + Math.sin(t * 5 + c.x) * 6, c.y + Math.cos(t * 4 + c.y) * 5);
+          if (!calme) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 9 + c.x); ctx.fillStyle = "#e0503a"; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+          else { ctx.globalAlpha = Math.max(0, 1 - k); ctx.fillStyle = "rgba(205,210,215,0.9)"; ctx.beginPath(); ctx.arc(0, 0, 18 + k * 34, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+          ctx.fillStyle = "#fff"; emoji(ctx, "🐝", 0, 0, 34 + Math.sin(t * 40) * 1.5);
+          ctx.restore();
+        },
+        ok: (_c, n) => { if (!jouer(a.c, "enfumoir", 0.7, 0.95 + Math.random() * 0.15, 0, 1.4)) a.c.sons.plouf(); if (n % 3 === 0) extrait(a.c, "abeilles", 1.2, 0.35); if (n % 4 === 0) a.c.sons.cling(n / 4); },
+      });
+    },
+  },
+  {
+    nom: "Cadres", icone: "🪵", consigne: "Glisse les cadres bien fermés vers la caisse. Remets les autres dans la ruche.",
+    savoir: "Un miel est mûr quand les alvéoles sont fermées par la cire. Trop tôt, il contient trop d'eau et il fermente.",
+    creer: (z, a, tour) => {
+      const plein = tour % 2 === 0 ? 4 : 3, vide = tour % 2 === 0 ? 2 : 3, n = plein + vide, portrait = z.h > z.w * 0.9;
+      const cols = portrait ? 3 : n, rows = portrait ? 2 : 1;
+      const fw = Math.max(34, Math.min(58, (z.w - 30) / (cols + 0.4), (z.h * (portrait ? 0.46 : 0.5)) / (rows * 1.2))), fh = fw * 1.15;
+      const ordre = [...Array(n).keys()].sort(() => Math.random() - 0.5);   // l'ordre des cadres change à chaque partie
+      const objets = ordre.map((v, i) => {
+        const c = i % cols, r = Math.floor(i / cols), gap = (z.w - 20) / cols;
+        return { x: z.x + 10 + gap * (c + 0.5), y: z.y + 18 + fh / 2 + r * (fh + 12), k: v < plein ? 1 : 0, cible: v < plein ? 1 : 0, r: fw * 0.8 };
+      });
+      const sh = Math.max(64, z.h * (portrait ? 0.3 : 0.38)), sy = z.y + z.h - sh - 26, sw = (z.w - 30) / 2;
+      const slots = [{ z: { x: z.x + 10, y: sy, w: sw, h: sh }, cap: n }, { z: { x: z.x + 20 + sw, y: sy, w: sw, h: sh }, cap: n }];
+      const cadre = (ctx: CanvasRenderingContext2D, ob: { x: number; y: number; k: number }, drag: boolean, echelle = 1) => {
+        ctx.save(); ctx.translate(ob.x, ob.y); ctx.scale(echelle * (drag ? 1.12 : 1), echelle * (drag ? 1.12 : 1));
+        if (drag) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; }
+        ctx.fillStyle = "#9a6a33"; ctx.strokeStyle = "#5c3a18"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-fw / 2, -fh / 2, fw, fh, 5); ctx.fill(); ctx.stroke(); ctx.shadowColor = "transparent";
+        const ix = -fw / 2 + 5, iy = -fh / 2 + 5, iw = fw - 10, ih = fh - 10;
+        ctx.fillStyle = k1(ob.k); ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 3); ctx.fill();
+        const R = Math.max(4, fw / 9);
+        for (let r = 0; r < Math.floor(ih / (R * 1.6)); r++) for (let c = 0; c < Math.floor(iw / (R * 1.8)); c++) {
+          const px = ix + R + c * R * 1.8 + (r % 2 ? R * 0.9 : 0), py = iy + R + r * R * 1.55; if (px > ix + iw - R * 0.6) continue;
+          ctx.fillStyle = ob.k ? "#fff6d0" : "#ffd36a"; ctx.strokeStyle = ob.k ? "#dcc17a" : "#d98a12"; ctx.lineWidth = 1; hex(ctx, px, py, R * 0.95); ctx.fill(); ctx.stroke();
+          if (!ob.k) { ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(px - R * 0.25, py - R * 0.25, R * 0.25, 0, 7); ctx.fill(); }
+        }
+        ctx.restore();
+      };
+      const k1 = (k: number) => (k ? "#e8d9a0" : "#f0a830");
+      return new Glisser(z, {
+        c: a.c, objets, slots,
+        fond: () => {},
+        objet: (ctx, ob, drag) => cadre(ctx, ob, drag, ob.pose >= 0 ? 0.62 : 1),
+        slot: (ctx, sz, i, nb) => {
+          ctx.fillStyle = i ? "#b07a3c" : "#e9c27a"; ctx.strokeStyle = "#6b4520"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sz.x, sz.y, sz.w, sz.h, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(60,36,12,0.9)"; ctx.font = `800 ${Math.max(11, Math.min(15, sz.w / 9))}px Nunito, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+          ctx.fillText(i ? "Caisse de récolte" : "Retour à la ruche", sz.x + sz.w / 2, sz.y + 6); if (nb > 0) { ctx.textBaseline = "alphabetic"; ctx.fillText(`${nb}`, sz.x + sz.w - 14, sz.y + sz.h - 8); }
+        },
+        pose: (ob, _s, ok) => { if (ok) { if (!jouer(a.c, "cadre", 0.8, 0.95 + Math.random() * 0.1, 0, 1.3)) a.c.sons.plouf(); } else a.c.sons.tic(); },
+      });
+    },
+  },
   {
     nom: "Désoperculer", icone: "🔪", consigne: "Passe le couteau sur le rayon pour enlever la cire qui ferme les alvéoles.",
     savoir: "Quand les alvéoles sont pleines, les abeilles les ferment avec une fine couche de cire : l'opercule. On l'enlève au couteau.",
@@ -35,7 +123,7 @@ const ETAPES: Etape[] = [
           ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.ellipse(-R * 0.25, -R * 0.3, R * 0.3, R * 0.14, -0.5, 0, 7); ctx.fill(); ctx.restore();
         },
         outil: (ctx, x, y, d) => { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(d.y, d.x) + 0.6); ctx.fillStyle = "#fff"; emoji(ctx, "🔪", 0, -22, 38); ctx.restore(); },
-        son: (_it, n) => { a.c.sons.ecaille(); if (n % 10 === 0) a.c.sons.cling(n / 10); },
+        son: (_it, n) => { if (n % 3 !== 1 || !extrait(a.c, "opercule", 0.4, 0.75, 0.9 + Math.random() * 0.3)) a.c.sons.ecaille(); if (n % 10 === 0) a.c.sons.cling(n / 10); },
       });
     },
   },
@@ -46,7 +134,7 @@ const ETAPES: Etape[] = [
       const cx = z.x + z.w * 0.42, cy = z.y + z.h * 0.5, Rm = Math.min(z.w * 0.34, z.h * 0.36);
       return new Manivelle(z, {
         c: a.c, centre: { x: cx, y: cy }, tours: 6, ideal: 1.3,
-        pas: (n) => { a.c.sons.tic(); if (n % 12 === 0) a.c.sons.miel(0.4); },
+        pas: (n) => { a.c.sons.tic(); if (n % 6 === 0 && !extrait(a.c, "extracteur", 0.9, 0.6, 0.9 + Math.min(0.4, n / 120))) { if (n % 12 === 0) a.c.sons.miel(0.4); } },
         fond: (ctx, g) => {
           const t = g.t;
           ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(cx, cy + Rm * 1.02, Rm * 0.95, Rm * 0.16, 0, 0, 7); ctx.fill();
@@ -89,7 +177,7 @@ const ETAPES: Etape[] = [
           else { ctx.fillStyle = "rgba(255,245,200,0.55)"; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-6, -6, 5, 0, 7); ctx.fill(); }
           ctx.restore();
         },
-        ok: (_c, n) => { a.c.sons.bulle(); if (n % 4 === 0) a.c.sons.cling(n / 4); },
+        ok: (_c, n) => { if (!jouer(a.c, "bulle", 0.8, 0.9 + Math.random() * 0.3)) a.c.sons.bulle(); if (n % 4 === 0) a.c.sons.cling(n / 4); },
       });
     },
   },
@@ -97,9 +185,10 @@ const ETAPES: Etape[] = [
     nom: "Mettre en pot", icone: "🍯", consigne: "Tiens le doigt appuyé pour ouvrir le robinet. Lâche quand le miel arrive au trait.",
     savoir: "Le miel absorbe l'humidité de l'air : on le met en pot sans tarder et on ferme bien le couvercle.",
     creer: (z, a) => {
+      let n_verse = 0, couvercleJoue = false;
       const cx = z.x + z.w / 2, jw = Math.min(z.w * 0.4, 150), jh = Math.min(z.h * 0.56, 190), jy = z.y + z.h - jh - 34, tapY = z.y + 36;
       return new Verser(z, {
-        c: a.c, cible: 0.86, tol: 0.07, debit: 0.2, aide: { x: cx, y: tapY + 20 }, verse: () => a.c.sons.miel(0.3),
+        c: a.c, cible: 0.86, tol: 0.07, debit: 0.2, aide: { x: cx, y: tapY + 20 }, verse: () => { n_verse++; if (n_verse % 2 === 0 && !jouer(a.c, "miel-verse", 0.75, 0.95 + Math.min(0.25, n_verse / 90), 0.4 + ((n_verse * 0.37) % 12), 0.5)) a.c.sons.miel(0.3); },
         fond: (ctx, g) => {
           ctx.fillStyle = "#8f9aa5"; ctx.beginPath(); ctx.roundRect(cx - 42, z.y + 12, 84, 30, 10); ctx.fill(); ctx.fillStyle = "#6b7782"; ctx.beginPath(); ctx.roundRect(cx - 12, tapY + 14, 24, 26, 6); ctx.fill();
           ctx.fillStyle = g.tenu ? "#c8402b" : "#d95a42"; ctx.beginPath(); ctx.arc(cx + 34, z.y + 27, 11, 0, 7); ctx.fill();
@@ -109,7 +198,7 @@ const ETAPES: Etape[] = [
           if (g.niveau > 0) { const gr = ctx.createLinearGradient(0, top, 0, jy + jh); gr.addColorStop(0, "#fbd052"); gr.addColorStop(1, OR2); ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(cx - jw / 2 + 5, top, jw - 10, jy + jh - top - 5, 12); ctx.fill(); }
           ctx.strokeStyle = "rgba(90,60,20,0.65)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(cx - jw / 2, jy, jw, jh, 16); ctx.stroke();
           const ly = jy + jh * (1 - g.cible); ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = "#2f7a3a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - jw / 2 - 12, ly); ctx.lineTo(cx + jw / 2 + 12, ly); ctx.stroke(); ctx.restore();
-          if (g.fini && !g.surplus) { ctx.fillStyle = "#c8402b"; ctx.beginPath(); ctx.roundRect(cx - jw / 2 - 4, jy - 16, jw + 8, 20, 8); ctx.fill(); }
+          if (g.fini && !g.surplus) { ctx.fillStyle = "#c8402b"; ctx.beginPath(); ctx.roundRect(cx - jw / 2 - 4, jy - 16, jw + 8, 20, 8); ctx.fill(); if (!couvercleJoue) { couvercleJoue = true; jouer(a.c, "couvercle", 0.85); } }
         },
       });
     },
@@ -118,7 +207,7 @@ const ETAPES: Etape[] = [
 
 const def = defAtelier({
   id: "miel-pei", titre: "Miel péi", accroche: "De l'opercule au pot : prépare le miel comme un apiculteur de La Réunion.",
-  regles: ["Passe le couteau pour enlever la cire, puis tourne la manivelle.", "Touche les bulles de cire, puis remplis le pot jusqu'au trait.", "Chaque étape bien faite donne plus de points."],
+  regles: ["Calme les abeilles avec la fumée, puis range les cadres : les bien fermés vont à la caisse.", "Passe le couteau pour enlever la cire, puis tourne la manivelle.", "Touche les bulles de cire, puis remplis le pot jusqu'au trait.", "Chaque étape bien faite donne plus de points."],
   modes: {
     trankil: ["Suis les étapes du miel, une par une.", "Une main te montre le geste si tu hésites.", "Aucun temps limité : prends ton temps."],
     probleme: ["Suis les étapes du miel, une par une.", "Plus tu es précis, plus tu gagnes de points.", "Prépare deux pots pour gagner trois étoiles."],
@@ -128,6 +217,8 @@ const def = defAtelier({
   decor: (ctx, L, H) => { montagnes(ctx, L, H * 0.44, H * 0.2, "#7fb57a", 3, 0, 5); montagnes(ctx, L, H * 0.46, H * 0.14, "#5f9a5c", 8, 20, 6); },
   carnet: "Carnet du miel", symbole: "🍯",
   faits: [
+    { titre: "La fumée calme les abeilles", texte: "Quelques bouffées de l'enfumoir calment la ruche : les abeilles se mettent à manger du miel et deviennent douces. On les protège, on ne les écrase jamais." },
+    { titre: "Un miel mûr", texte: "Le miel est mûr quand presque toutes les alvéoles sont fermées par la cire. Trop tôt, il contient trop d'eau et il fermente." },
     { titre: "Les abeilles ferment les alvéoles", texte: "Quand le miel est prêt, les abeilles ferment chaque alvéole avec une fine couche de cire, l'opercule." },
     { titre: "L'extracteur", texte: "L'extracteur est une centrifugeuse : il fait sortir le miel des rayons en tournant, sans les casser." },
     { titre: "Le maturateur", texte: "Le miel repose quelques jours dans le maturateur. Les petits morceaux de cire remontent à la surface et on les retire." },

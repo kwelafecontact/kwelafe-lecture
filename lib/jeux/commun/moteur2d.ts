@@ -254,6 +254,16 @@ export class SonsJeu {
     const b = this.tampons.get(url); if (!b) { this.prechargerFichiers([url]); return false; }
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = vit; g.gain.value = vol; s.connect(g).connect(this.out!); s.start(); return true;
   }
+  /** Joue un extrait d'un son enregistré (début et durée en secondes), avec un fondu court : pratique pour les longs bruitages (extracteur, miel qui coule). */
+  fichierPartiel(url: string, vol = 1, vit = 1, debut = 0, duree = 0.5): boolean {
+    const c = this.ok(); if (!c) return false;
+    const b = this.tampons.get(url); if (!b) { this.prechargerFichiers([url]); return false; }
+    const d = Math.max(0.05, Math.min(duree, b.duration - 0)), dep = Math.max(0, Math.min(debut, Math.max(0, b.duration - d)));
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, f = Math.min(0.06, d / 3);
+    s.buffer = b; s.playbackRate.value = vit;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + f); g.gain.setValueAtTime(vol, t + Math.max(f, d / vit - f)); g.gain.linearRampToValueAtTime(0.0001, t + d / vit);
+    s.connect(g).connect(this.out!); s.start(t, dep, d); return true;
+  }
   detruire() { this.ctx?.close(); this.ctx = null; }
 }
 
