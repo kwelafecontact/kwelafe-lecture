@@ -21,10 +21,10 @@ tableau (6 déc.) venait d'une simple recherche de mots-clés et se trompait sur
 | Instanciation (décor, particules) | solide | decor.js, kwelafe.js | GPU instancing d'Unity | faible | étendre |
 | Vagues (Gerstner) | présent | kwelafe-fx-marine.js | Water de Unity | moyen | reflets, écume |
 | Anticrénelage MSAA du compositeur | FAIT le 7 déc. 2026 | kwelafe.js | tous | faible (2 éch. iPhone, 4 ailleurs) | fait |
-| Niveaux de détail (instances à 2 niveaux + LOD standard) | FAIT le 7 déc. ; branché sur les champs de canne (decor.js, jeu témoin Tang i kour : −16 % de triangles par image en mesure) | kwelafe-fx-monde3d.js, decor.js | Unreal Nanite (idée) | faible | étendre aux arbres et touffes |
-| Brouillard exponentiel et de hauteur | FAIT le 7 déc. (rendu vérifié dans Chrome) ; jeux en brouillard linéaire à migrer | kwelafe-fx-monde3d.js | Unreal Exponential Height Fog | faible | migrer les jeux |
+| Niveaux de détail (instances à 2 niveaux + LOD standard) | FAIT le 7 déc., AUTOMATIQUE pour tous les jeux 3D (socle `lodAuto`) : champs de canne (Tang i kour −16 % de triangles par image) et flamboyants (Kar Péi −9 %) | kwelafe-fx-monde3d.js, decor.js, kwelafe.js | Unreal Nanite (idée) | faible | cocotiers, bananiers, kaz |
+| Brouillard exponentiel et de hauteur | FAIT le 7 déc. (rendu vérifié dans Chrome) ; option `brouillard: { densite, base, decroissance }` du socle ; Kar Péi migré, les autres jeux restent en linéaire | kwelafe-fx-monde3d.js | Unreal Exponential Height Fog | faible | migrer les jeux |
 | Occlusion ambiante (GTAO/SSAO) | absent | | Unreal, Three | élevé | 3, désactivable |
-| Rayons de lumière (Maïdo, volcan) | absent | | Unreal | moyen | 2 |
+| Rayons de lumière | FAIT le 7 déc. : passe écran (flou radial, sans occlusion) ; option `rayons: { force }` du socle, coupée au palier « sans halo » ; activée sur Tang i kour ; rendu vérifié dans Chrome (soleil bas, stries chaudes) | kwelafe-fx-monde3d.js, kwelafe.js | Unreal Light Shafts | moyen | brancher Maïdo et volcan (leurs jeux ont leur propre rendu, hors socle) |
 | Particules sur GPU | absent | | Niagara | moyen | 3 (lave, pluie de cyclone) |
 | Profondeur de champ | absent | | Unreal | élevé | 5, haut de gamme |
 | Textures compressées KTX2/Basis | absent | | glTF Transform | gain mémoire | 3 |
@@ -36,5 +36,5 @@ Preuve du 7 déc. (MSAA) : captures de Kar Péi avant/après, poteaux et feuilla
 images/s identiques en rendu logiciel. Mesure réelle sur iPhone et iPad : à faire (Chrome sans carte graphique ici).
 
 ## Prochaine capacité recommandée
-Lot 2 (en cours) : niveaux de détail étendus aux arbres et touffes de `decor.js` ; migrer un jeu vers le brouillard de hauteur (Kar Péi, par exemple) ; puis rayons de lumière (Maïdo, volcan). Mesure sur iPhone et iPad toujours à faire.
-Chaque capacité : module dans `commun/`, doc, test, un jeu témoin mesuré avant/après avec `node outils/tester-jeux.mjs`.
+Brancher les rayons de lumière et le brouillard de hauteur dans les jeux Maïdo et volcan (ils ont leur propre rendu, hors du socle `creerMonde`) ;
+étendre les niveaux de détail aux cocotiers, bananiers et kaz ; ombres en cascade ; occlusion ambiante désactivable. Mesure sur iPhone et iPad toujours à faire.

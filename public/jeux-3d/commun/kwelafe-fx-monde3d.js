@@ -2,7 +2,7 @@
 // KwFX Monde 3D v1.0 : brouillard exponentiel et de hauteur, niveaux de détail (LOD)
 // Kwélafé Production · kwelafeproduction.com · module commun, 7 déc. 2026
 //
-//   import { brouillardHauteur, instancesParDistance, creerLOD } from '../commun/kwelafe-fx-monde3d.js';
+//   import { brouillardHauteur, instancesParDistance, creerLOD, rayonsLumiere } from '../commun/kwelafe-fx-monde3d.js';
 //
 //   brouillardHauteur(THREE, scene, { couleur: 0xcfe6f3, densite: 0.006, base: 0, decroissance: 0.05 });
 //        // brouillard exponentiel (plus réaliste que le brouillard linéaire) qui s'épaissit dans les creux :
@@ -58,6 +58,48 @@ export function instancesParDistance(THREE, { detail, simple, positions, rayon =
   return { maj, get compte() { return compte; } };
 }
 
+/**
+ * Rayons de lumière (« god rays ») en espace écran : flou radial vers le soleil, appliqué aux pixels très lumineux (le ciel, le disque
+ * solaire), donc sans passe d'occlusion : peu coûteux, adapté au mobile. À poser AVANT le bloom et la sortie (tonemapping) du compositeur :
+ *     const r = rayonsLumiere(THREE, ShaderPass, { force: 0.35, echantillons: 24 });  composer.addPass(r.pass);
+ *     chaque image : r.maj(camera, directionVersLeSoleil);      r.pass.enabled = false  pour couper (palier de qualité).
+ * Les rayons ne sont visibles que si le soleil est devant la caméra (ils s'éteignent en douceur quand il en sort).
+ */
+export function rayonsLumiere(THREE, ShaderPass, o = {}) {
+  const N = Math.max(8, Math.min(48, Math.round(o.echantillons ?? 24)));
+  const pass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, soleil: { value: new THREE.Vector2(0.5, 0.5) }, force: { value: o.force ?? 0.35 },
+      seuil: { value: o.seuil ?? 1.6 }, densite: { value: o.densite ?? 0.9 }, decroissance: { value: o.decroissance ?? 0.95 }, teinte: { value: new THREE.Color(o.teinte ?? 0xffe2b0) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 soleil; uniform float force, seuil, densite, decroissance; uniform vec3 teinte; varying vec2 vUv;
+      void main(){
+        vec4 base = texture2D(tDiffuse, vUv);
+        if (force <= 0.001) { gl_FragColor = base; return; }
+        vec2 d = (vUv - soleil) * (densite / float(${N}));
+        vec2 uv = vUv; float poids = 1.0; vec3 acc = vec3(0.0);
+        for (int i = 0; i < ${N}; i++) {
+          uv -= d;
+          vec3 c = texture2D(tDiffuse, clamp(uv, 0.0, 1.0)).rgb;
+          float l = max(max(c.r, c.g), c.b);
+          acc += c * smoothstep(seuil, seuil + 1.2, l) * poids;
+          poids *= decroissance;
+        }
+        gl_FragColor = vec4(base.rgb + acc * (force / float(${N})) * 0.9 * teinte, base.a);
+      }`,
+  });
+  const v = new THREE.Vector3();
+  function maj(camera, dirSoleil) {
+    // position écran du soleil : point très lointain dans sa direction
+    v.copy(camera.position).addScaledVector(dirSoleil, 1000).project(camera);
+    const devant = v.z < 1;                                   // devant la caméra
+    const bord = Math.max(Math.abs(v.x), Math.abs(v.y));      // 1 = au bord de l'écran
+    const fondu = devant ? Math.max(0, Math.min(1, (2.2 - bord) / 1.2)) : 0;   // s'éteint quand le soleil sort du champ
+    pass.uniforms.soleil.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+    pass.uniforms.force.value = (o.force ?? 0.35) * fondu;
+  }
+  return { pass, maj };
+}
+
 /** THREE.LOD standard : niveaux = [[objet, distanceMin], ...] triés par distance croissante. */
 export function creerLOD(THREE, niveaux) {
   const lod = new THREE.LOD();
@@ -72,6 +114,7 @@ export const savoir = {
     'Le brouillard linéaire donne une coupure nette ; l\'exponentiel s\'épaissit en douceur, et la hauteur épaissit les creux (vallées, cirques).',
     'Régler le brouillard une fois, avant le premier rendu : les shaders se compilent avec la valeur.',
     'LOD : toujours une hystérésis, sinon les objets clignotent à la limite.',
+    'Rayons de lumière : à poser avant le bloom et la sortie ACES (ils lisent la lumière brute) ; coupés dès le palier de qualité « sans halo ».',
     'Les niveaux de détail se mesurent : comparer images/s et nombre de triangles avant/après.',
   ],
   sources: [{ titre: 'GPU Gems, Fog Polygon Volumes / Unity, Exponential Height Fog (idée)', url: 'https://docs.unrealengine.com/5.0/en-US/exponential-height-fog-in-unreal-engine/' }],
@@ -80,6 +123,6 @@ export const savoir = {
 // s'inscrit au registre de savoirs d'iakwfx (chargé avant ou après ce module)
 if (typeof globalThis !== 'undefined') {
   savoir.moduleNom = 'kwelafe-fx-monde3d.js';
-  globalThis.KwFX_MONDE3D = { savoir, brouillardHauteur, instancesParDistance, creerLOD };
+  globalThis.KwFX_MONDE3D = { savoir, brouillardHauteur, instancesParDistance, creerLOD, rayonsLumiere };
   if (globalThis.KwFX_SAVOIRS) globalThis.KwFX_SAVOIRS.ajouter(savoir, globalThis.KwFX_MONDE3D);
 }

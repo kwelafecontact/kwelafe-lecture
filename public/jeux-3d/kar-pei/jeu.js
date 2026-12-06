@@ -100,7 +100,7 @@ function flotte(texte, pos) {
 const monde = creerMonde({
   soleil: { elevation: 42, azimut: 210, intensite: 2.4 },
   ombre: { taille: 14 },
-  brouillard: { couleur: 0xcfe6f3, pres: 60, loin: 220 },
+  brouillard: { couleur: 0xcfe6f3, densite: 0.0058, base: 0, decroissance: 0.035 },   // exponentiel + de hauteur (équivalent de l'ancien linéaire 60→220 à mi-distance)
   cadrer(cam, ratio) {
     const w = COLS * CASE + 3.5, d = ROWS * CASE + 7;
     const large = ratio > 1.5; // paysage : on recule et on regarde plus loin pour voir le car, l'arrêt, le flamboyant et la kaz
