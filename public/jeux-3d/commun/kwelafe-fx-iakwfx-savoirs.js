@@ -10,7 +10,7 @@
  *   KwFX.iakwfx.savoirs.ajouter({ sujet, version, date, resume, sources, regles, pieges, module })   // ranger un nouveau savoir
  *
  * Règle de la maison : un savoir appris dans un jeu ne reste jamais dans ce jeu. On l'ajoute ici, on l'écrit dans la documentation du moteur
- * et on prévoit un test. Chargement : après kwelafe-fx-sol.js (et les futurs modules de savoir). Ce fichier ne dépend pas d'iakwfx.js.
+ * et on prévoit un test. Chargement : après kwelafe-fx-sol.js et kwelafe-fx-flore-biblio.js (et les futurs modules de savoir ; chacun s'inscrit aussi lui-même si ce fichier est déjà chargé). Ce fichier ne dépend pas d'iakwfx.js.
  */
 (function (global) {
   'use strict';
@@ -37,6 +37,9 @@
   var API = { version: '1.0', ajouter: ajouter, liste: liste, consulter: consulter, avantDeCreer: avantDeCreer, appliquer: appliquer };
   global.KwFX_SAVOIRS = API;
   if (global.KwFX) { global.KwFX.iakwfx = global.KwFX.iakwfx || {}; global.KwFX.iakwfx.savoirs = API; }
+  if (global.KwFX_FLORE_BIBLIO && global.KwFX_FLORE_BIBLIO.savoir) ajouter(global.KwFX_FLORE_BIBLIO.savoir, global.KwFX_FLORE_BIBLIO);
+  if (global.KwFX_VOL && global.KwFX_VOL.savoir) ajouter(global.KwFX_VOL.savoir, global.KwFX_VOL);
+  if (global.KwFX_SURVIE && global.KwFX_SURVIE.savoir) ajouter(global.KwFX_SURVIE.savoir, global.KwFX_SURVIE);
   if (global.KwFX_SOL) { global.KwFX_SOL.savoir.moduleNom = 'kwelafe-fx-sol.js'; ajouter(global.KwFX_SOL.savoir, global.KwFX_SOL); }
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);
