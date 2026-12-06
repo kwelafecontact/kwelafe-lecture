@@ -516,6 +516,8 @@ function drawPlayer(){const s=Math.max(26,Math.min(innerWidth,innerHeight)*0.055
   ctx.fillStyle='#b8805a';ctx.beginPath();ctx.arc(0,-s*0.02,s*0.16,0,7);ctx.fill();ctx.fillStyle='#1d1612';ctx.beginPath();ctx.arc(0,s*0.01,s*0.165,0,Math.PI,true);ctx.fill();ctx.beginPath();ctx.arc(0,0.01*s,s*0.12,0,7);ctx.fill();
   if(P.mode==='moto'){ctx.fillStyle=sk==='quad'?'#3a8f4f':'#ffd35c';ctx.beginPath();ctx.arc(0,-s*0.02,s*0.17,0,7);ctx.fill();ctx.fillStyle='rgba(30,40,60,.8)';ctx.fillRect(-s*0.12,-s*0.14,s*0.24,s*0.06);}}
  ctx.restore();}
+document.addEventListener('visibilitychange',()=>{try{if(!SND.ctx)return;if(document.hidden)SND.ctx.suspend();else SND.ctx.resume();}catch(e){}});
+['pointerdown','touchend'].forEach(ev=>addEventListener(ev,()=>{try{if(SND.ctx&&SND.ctx.state!=='running'&&!document.hidden)SND.ctx.resume();}catch(e){}},{passive:true}));
 function startMission(def){closeMap();finalizeMission(def);const hub=SECT[def.sector],vm=def.vehicle==='heli'?'heli':def.vk==='walk'?'walk':'moto';
  const near=Math.hypot(P.x-hub.x,P.z-hub.z)<9&&P.mode===vm;
  fade(()=>{if(!near)place(hub.x,hub.z,vm);P.mode=vm;P.skin=def.vk;P.path=null;P.dest=null;P.chase=null;P.v=0;if(EV&&EV.mi)EV=null;
