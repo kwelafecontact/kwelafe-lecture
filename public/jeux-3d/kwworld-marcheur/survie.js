@@ -162,7 +162,26 @@ torchGrp.add(part(cyl,mStd('#5a3c24'),0,.0004,0,.00005,.0008,.00005),part(cone,m
 
 // ---------- Instances (arbres, bois) ----------
 let lastCell=[1e9,1e9],dirty=true;
+// ---------- Flore péi : arbres détaillés autour du joueur (bibliothèque de flore KwFX), formes simples au loin ----------
+const FL={kit:null,meshes:new Map(),flore:null,bands:[],cap:140,n:0,tri:0};
+const FLORE_FIXE={palmiste:'palmiste-rouge',latanier:'latanier-rouge',tamarin:'tamarin-des-hauts'};
+const HAUT_ARBRE={arbre:(c,sz)=>(.0045+.0045*c)*sz,palmiste:(c,sz)=>(.008+.006*c)*sz,latanier:(c,sz)=>(.0016+.0016*c)*sz,tamarin:(c,sz)=>(.005+.004*c)*sz};
+async function floreInit(l){try{const B=window.KwFX_FLORE_BIBLIO;if(!B||!l.flore)return;const f=await l.flore(T,new T.Group());if(!f||!window.KwFX_FLORE3D)return;
+  const ok=new Set(window.KwFX_FLORE3D.especes().map(e=>e.id)),palm=new Set(['palmiste','latanier','tamarin']);
+  for(const alt of [80,500,900,1400]){const L=B.especesPour({alt,avantColonisation:true}).filter(e=>e.recette&&ok.has(e.recette)&&!palm.has(e.recette));const tot=L.reduce((a,e)=>a+e.poids,0)||1;let c=0;FL.bands.push({alt,l:L.map(e=>({id:e.id,c:(c+=e.poids/tot)}))});}
+  const ids=new Set(Object.values(FLORE_FIXE));FL.bands.forEach(b=>b.l.forEach(e=>ids.add(e.id)));
+  FL.kit=B.instancier(f,T,[...ids],{variantes:2,graine:21});FL.flore=f;
+  FL.info={especes:[...ids].filter(i=>FL.kit[i]&&FL.kit[i].length),bandes:FL.bands.map(b=>b.l.map(e=>e.id))};dirty=true;lastCell=[1e9,1e9];}catch(e){console.error('flore',e)}}
+function floreChoix(tr,alt){if(FLORE_FIXE[tr.t])return FLORE_FIXE[tr.t];let b=FL.bands[0];for(const q of FL.bands)if(Math.abs(q.alt-alt)<Math.abs(b.alt-alt))b=q;
+ for(const e of b.l)if(tr.c<=e.c)return e.id;return b.l.length?b.l[b.l.length-1].id:null;}
+function floreMesh(id,v,pi,part){const k=id+'|'+v+'|'+pi;let m=FL.meshes.get(k);if(!m){m=new T.InstancedMesh(part.geometry,part.material,FL.cap);m.frustumCulled=false;m.count=0;s.add(m);FL.meshes.set(k,m);}return m;}
+function floreTree(tr,alt){if(!FL.kit||FL.n>=FL.cap)return false;const id=floreChoix(tr,alt),K=id&&FL.kit[id];if(!K||!K.length)return false;
+ const v=Math.floor(tr.c*977)%K.length,E=K[v];if(!E.hauteur)return false;const sc=HAUT_ARBRE[tr.t](tr.c,tr.sz)/E.hauteur;
+ D.position.set(tr.x,gY(tr.x,tr.z),tr.z);D.rotation.set(0,tr.rot,0);D.scale.set(sc,sc,sc);D.updateMatrix();
+ E.parts.forEach((part,pi)=>{const m=floreMesh(id,v,pi,part);if(m.count<FL.cap){m.setMatrixAt(m.count++,D.matrix);m.instanceMatrix.needsUpdate=true;}});FL.n++;return true;}
+let FLR2=9;
 function rebuild(pcx,pcz){
+ for(const m of FL.meshes.values())m.count=0;FL.n=0;FLR2=(FX&&FX.facteur&&FX.facteur()<.7)?4:9;
  const n={arbre:0,palmiste:0,latanier:0,tamarin:0};let ns=0;
  const put=(k,x,z,sz,rot,c,small)=>{const t=TYPES[k],i=n[k];if(i>=t.cap)return;n[k]++;
   const y=gY(x,z);let th,tr,cw,ch,cy;
@@ -175,7 +194,8 @@ function rebuild(pcx,pcz){
   D.position.set(x,y+cy,z);D.scale.set(cw,ch,cw);D.updateMatrix();t.cr.setMatrixAt(i,D.matrix);
   t.cr.setColorAt(i,t.cc[Math.floor(c*t.cc.length)%t.cc.length]);};
  for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const d=cell(pcx+a,pcz+b);
-  for(const tr of d.trees)if(!S.gone.has(tr.id))put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false);
+  const near=a*a+b*b<=FLR2;
+  for(const tr of d.trees)if(!S.gone.has(tr.id)){if(near&&floreTree(tr,d.alt))continue;put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false);}
   for(const st of d.sticks)if(!S.gone.has(st.id)&&ns<600){D.position.set(st.x,gY(st.x,st.z)+.00008,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.0012,.00011,.00011);D.updateMatrix();stickMesh.setMatrixAt(ns++,D.matrix);}}
  for(const e of CR.trees)if((Math.floor(e.x/CS)-pcx)**2+(Math.floor(e.z/CS)-pcz)**2<=R*R)put(e.t,e.x,e.z,e.sz||1,e.rot||0,e.c==null?.5:e.c,false);
  for(const p of S.planted)put('palmiste',p.x,p.z,1,p.rot,.4,Math.min(1,(S.min-p.t0)/1440)<.9?true:false);
@@ -347,7 +367,8 @@ function papillons(dt,p,d){const I=FX&&FX.ins;if(!I)return;I.maj(dt);I.vent(.1+.
  if(papC&&(!ok||Math.hypot(papC[0]-p.x,papC[1]-p.z)>.02)){I.liste.slice().forEach(a=>I.retirer(a));papC=null;}
  if(ok&&!papC){host.c.getWorldDirection(V);const hl=Math.hypot(V.x,V.z)||1,fx_=V.x/hl,fz_=V.z/hl,y=gY(p.x,p.z)+.0007;papC=[p.x,p.z];
   I.essaim('papillon',FX.facteur()>.8?5:3,{zone:{centre:[p.x+fx_*.007,y,p.z+fz_*.007],rayon:.006},variantes:['phorbanta','monarque','citron'],graine:(S.min/180|0)+3});unlock('papillon');}}
-function fxFrame(dt,p,d){try{papillons(dt,p,d)}catch(e){if(!fxFrame.e){fxFrame.e=1;console.error('papillons',e)}}
+function fxFrame(dt,p,d){if(FL.flore)try{FL.flore.vent(.15+.6*rainK+(S.cycPh==='cyclone'?1:0));FL.flore.maj(dt)}catch(e){if(!fxFrame.f){fxFrame.f=1;console.error('flore maj',e)}}
+ try{papillons(dt,p,d)}catch(e){if(!fxFrame.e){fxFrame.e=1;console.error('papillons',e)}}
  const m=CR.meteo||(S.cycPh==='cyclone'?'orage':S.cycPh==='alerte'?'pluie':meteoDe(S.min)),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
  S.meteo=m;
  if(FX){FX.meteoSet(m);FX.maj(dt,hour());
@@ -406,7 +427,7 @@ function frame(e){
   hint.textContent=m;hint.style.display=m&&!S.paused?'block':'none';}
 }
 host.extra.push(frame);
-window.KwSurvie={S,CR,art,cycleStep,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
+window.KwSurvie={S,CR,art,cycleStep,FL,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
 setRun(false);hud();
 import('./createur.js').then(m=>{window.KwCreateur=m.startCreateur({host,S,CR,art,T,KM,W,H,altM,gY,toast,V,
  addAnimal:e=>{const g=mkAnimal(e.kind);s.add(g);animals.push({id:e.id,kind:e.kind,g,x:e.x,z:e.z,hd:e.hd||0,tm:0,v:0});},
@@ -415,7 +436,7 @@ import('./createur.js').then(m=>{window.KwCreateur=m.startCreateur({host,S,CR,ar
  removeAnimals:()=>{for(let i=animals.length-1;i>=0;i--)if(String(animals[i].id).startsWith('cr')){s.remove(animals[i].g);animals.splice(i,1);}},
  unlockAll:()=>{for(const k in FACTS)unlock(k)},
  cacheReset:()=>{lastCell=[1e9,1e9];dirty=true;}});}).catch(e=>console.error('Créateur',e));
-import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
+import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;floreInit(l);if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
 panel(`<h2>Naufragé sur l'île</h2><p>L'île est déserte : ni village, ni route. Ton navire est reparti. Bois, mange, tiens trois nuits jusqu'au retour d'une voile.</p><p><small>Glisse à gauche pour marcher, à droite pour regarder. Le bouton vert agit.</small></p><button class="pri" id="svx">Commencer</button> <button id="svbk">Carnet</button>`,
  pn=>{$('svx').onclick=()=>{closePanel();toast('Cherche une mare : la flèche te guide.');};$('svbk').onclick=showCarnet;});
 }

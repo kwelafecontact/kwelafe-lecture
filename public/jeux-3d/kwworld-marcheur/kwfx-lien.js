@@ -41,5 +41,8 @@ export async function lierKwFX(opts={}){
  // papillons 3D (module chargé à la demande) : le papillon La Pâture, propre à La Réunion
  L.insectes=async(T,scene,sol)=>{if(L.ins)return L.ins;if(!await charge('kwelafe-fx-insectes3d.js')||!window.KwFX_INSECTES3D)return null;
   return sur(()=>{L.ins=window.KwFX_INSECTES3D.creer(fx,{THREE:T,scene,qualite:'auto',echelle:opts.echelleInsectes||1.5e-4,sol});return L.ins;});};
+ // flore 3D de KwFX (module chargé à la demande) : fabrique des plantes péi, sans image ; la bibliothèque de flore choisit les espèces
+ L.flore=async(T,scene)=>{if(L.fl)return L.fl;if(!await charge('kwelafe-fx-flore3d.js?v=1')||typeof fx.flore3d!=='function')return null;
+  return sur(()=>{L.fl=fx.flore3d({THREE:T,scene,qualite:0});return L.fl;});};
  return L;
 }

@@ -69,3 +69,8 @@ Logique réutilisable dans le cœur KwFX : `commun/kwelafe-fx-survie.js` (KwFX_S
 - Nouveaux objectifs du carnet : hache, torche, pêche, cyclone. Nouvelles découvertes : hache, torche, pêche, hutte, soleil de midi, cyclone.
 - Sources : habiter-la-reunion.re (risque cyclonique), vigilance.meteofrance.fr (conseils par niveau), travaux d'élèves du collège des Trois-Mares.
 - Tests : `node outils/tester-survie.mjs` (32), régression navigateur paysage et portrait. **Non Stable, non testé sur iPhone/iPad, durées et équilibrage à ajuster avec de vrais joueurs.** Pas encore fait : potager et saisons, moral, blessures et plantes médicinales, qualité de l'eau, carte qui se dévoile, éruption, sauvegarde complète.
+
+## Flore péi branchée (6 décembre 2026)
+La bibliothèque de flore KwFX (`kwelafe-fx-flore-biblio.js`) choisit les espèces selon l'altitude (avant la colonisation uniquement) et `kwelafe-fx-flore3d.js` les dessine : palmiste rouge, latanier rouge, tamarin des Hauts, fanjan, bois de couleurs des Hauts, vacoa des Hauts. Dans un rayon d'environ 90 m (60 m si l'appareil peine) les arbres sont détaillés, au-delà ce sont les formes simples d'avant. Le vent suit la météo et le cyclone. Le gameplay ne change pas : on coupe toujours les mêmes arbres.
+- Mesuré dans Chrome logiciel (SwiftShader) : environ 87 arbres détaillés et 135 000 triangles à l'écran au plus fort. Non testé sur iPhone/iPad : si c'est lourd, le rayon se réduit tout seul via le gouverneur de KwFX.
+- Limites : plusieurs espèces ont une recette approchée (vacoa des Hauts fidélité 0,4) ; au bord de mer la bibliothèque ne propose que le fanjan, ce qui fait une forêt un peu uniforme ; le feuillage du fanjan paraît trop pâle. À corriger avec de vraies photos de référence.
