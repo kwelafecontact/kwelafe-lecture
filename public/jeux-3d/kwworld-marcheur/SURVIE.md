@@ -24,3 +24,33 @@ Branché (testé en navigateur sans appareil réel) :
 - **Gouverneur de qualité** : palier 0 à 5 mesuré sur l'appareil ; en dessous de 0,6 les papillons ne sont pas créés.
 - **Papillons 3D** (`insectes3d`) : papillon La Pâture (propre à La Réunion), monarque, citron ; fiche du carnet.
 Limites : étalonnage de rendu, flore 3D, lucioles, aventures iakwfx et mer (module marine) non encore branchés ; la pluie 2D de KwFX est dessinée au-dessus de la 3D ; le calque de nuages 2D est masqué. Sons non écoutés sur appareil. Non Stable, non testé sur iPhone/iPad, aucun déploiement.
+
+## Mode créateur et articulation (6 déc. 2026)
+- **Créateur** (`createur.js`) : actif avec `?createur=1` (retenu sur l'appareil) ou trois touchers rapides sur l'encadré « Jour … » (même geste pour le couper). Boutons « Créer » et « Carte » dans la colonne de droite.
+  - **Carte de l'île** : relief coloré, noms de lieux, glisser et pincer pour zoomer, choix d'un point ou d'un lieu, « Y aller » pour se transporter n'importe où (lieu virtuel ajouté à `host.geo`, kwwalker.js intact).
+  - **Hauteur de vue** : caméra de 4,8 m à 7 km (limite de KwWalker : 14 km).
+  - **Panneau** : heure, vitesse du temps (arrêt à ×40), météo forcée, équilibre, densité des animaux, invincibilité, besoins au maximum, sac, personnage et teinte de peau, poser des animaux, arbres et mares (gardés sur l'appareil), feu et abri, carnet complet.
+- **Articulation** (`articulation.js`) : gestes ajoutés après la marche de KwWalker (hanches, genoux, bassin, buste, tête, épaules, coudes, poignets) : couper, boire (accroupi), ramasser, attraper, souffler sur le feu, planter, saluer ; frisson (bras croisés) quand il fait froid, tête basse quand la fatigue ou la soif sont fortes. Le squelette de KwWalker n'est pas exposé : il est retrouvé par l'ombre de contact.
+Limites : vue dézoomée sans arbres lointains (rayon de 240 m autour du joueur) ; les mains n'ont pas de doigts ; poser « sur la carte » ne fait que choisir le point ; non testé sur iPhone/iPad.
+
+## Mécaniques de survie étudiées (recherche web du 6 déc. 2026)
+Sources : Wikipedia « Survival game », guide de conception de jeux de survie (gamebootcamp), PC Gamer (faim et soif), Kotaku, Game Spot, wiki Abiotic Factor.
+| Mécanique | État |
+|---|---|
+| Besoins : soif, faim, énergie, vie | fait |
+| Température et froid d'altitude | fait (froid) ; chaleur, vêtements : prévu |
+| Cycle jour/nuit, sommeil, abri | fait |
+| Météo qui agit sur le jeu (pluie = eau, brouillard) | fait ; cyclone : prévu |
+| Ressources, artisanat simple (feu, abri, cuisson) | fait ; outils (hache, panier, lance), recettes : prévu |
+| Faune, chasse et équilibre de l'écosystème | fait ; pêche, prédateurs : prévu |
+| Carnet de découvertes et objectifs | fait |
+| Agriculture (graine → palmier) | fait ; potager, fruits, saisons : prévu |
+| Base : feu et abri uniques | fait ; plusieurs bâtiments, rangement : prévu |
+| Sauvegarde du monde | partielle (carnet, créations) ; monde et sac : prévu |
+| Santé mentale / moral | prévu |
+| Blessures et soins (plantes médicinales péi) | prévu |
+| Qualité de l'eau (mare, pluie, ébullition) | prévu |
+| Exploration et carte | fait en mode créateur ; carte à découvrir (brouillard de guerre) : prévu |
+| Événements aléatoires (cyclone, éruption) | prévu |
+| Histoire de fond (1507 à 1665, arrivée des navires) | partielle |
+Pièges de conception à éviter (faim trop rapide, corvées sans enjeu) : déclin des besoins lent et pardonnant, pas de minuterie culpabilisante.
