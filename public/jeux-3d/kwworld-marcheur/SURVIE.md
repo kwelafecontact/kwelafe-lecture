@@ -57,3 +57,15 @@ Pièges de conception à éviter (faim trop rapide, corvées sans enjeu) : décl
 
 ## Sol de l'île (KwFX Sol, 6 déc. 2026)
 Le sol est recouvert de textures détaillées par le module du cœur de KwFX `commun/kwelafe-fx-sol.js` (basalte, herbe, humus, sol rouge, sable, lapilli selon altitude, pente et couleur). Le savoir est rangé dans `KwFX.iakwfx.savoirs`. Détails, règles et limites : `commun/KWFX-SOL.md`. `?sol=0` le coupe. Non testé sur iPhone ni iPad.
+
+## Mécanique de survie complète (6 décembre 2026)
+Logique réutilisable dans le cœur KwFX : `commun/kwelafe-fx-survie.js` (KwFX_SURVIE v1.0, enregistré dans les savoirs iakwfx). Le jeu garde l'affichage et appelle le module.
+- **Pierres** ramassables au sol (🪨). **Corde** : 2 feuilles. **Hache** : 2 bois, 1 pierre, 1 corde, 25 coups. **Lance** : mêmes matières, 14 coups. **Panier** : 4 feuilles + 1 corde, sac de 30 à 45 places. **Torche** : 1 bois + 1 feuille, s'allume au feu, dure environ 3 h de jeu, éclaire et réchauffe.
+- **Coupe** : avec une hache, on abat les arbres et tamarins (4 bois, 1 feuille, équilibre de l'île en baisse). Les palmistes et lataniers gardent leurs règles.
+- **Abri puis hutte** : la hutte (8 bois, 8 feuilles, à faire après l'abri) résiste au cyclone. On peut ranger et reprendre ses affaires dans l'abri.
+- **Pêche** : avec une lance, près d'une mare quand on n'a pas soif. Chaque mare contient 6 poissons ; la pêche épuise la mare. Poisson à griller au feu.
+- **Chaleur** : soleil de midi au bord de mer (11 h à 16 h) = soif plus rapide, sauf à l'ombre d'un arbre ou sous la pluie.
+- **Cyclone** : à partir du jour 3 (réglage actuel : jours 2 et plus, 60 % de chances par jour). Alerte 3 h avant, comme à La Réunion (jaune, orange, rouge), puis 7 h de cyclone. Dehors : vie qui baisse ; sous un abri simple : peu, avec 60 % de chances qu'il s'envole ; sous une hutte : aucun dégât. Objectif « Survivre à un cyclone ».
+- Nouveaux objectifs du carnet : hache, torche, pêche, cyclone. Nouvelles découvertes : hache, torche, pêche, hutte, soleil de midi, cyclone.
+- Sources : habiter-la-reunion.re (risque cyclonique), vigilance.meteofrance.fr (conseils par niveau), travaux d'élèves du collège des Trois-Mares.
+- Tests : `node outils/tester-survie.mjs` (32), régression navigateur paysage et portrait. **Non Stable, non testé sur iPhone/iPad, durées et équilibrage à ajuster avec de vrais joueurs.** Pas encore fait : potager et saisons, moral, blessures et plantes médicinales, qualité de l'eau, carte qui se dévoile, éruption, sauvegarde complète.
