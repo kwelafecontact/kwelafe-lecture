@@ -1,0 +1,405 @@
+{
+  "version": "1.0.0",
+  "sources": {
+    "kaz": "https://pop.culture.gouv.fr/notice/merimee/PA97400034",
+    "tang": "https://www.reunion-parcnational.fr/sites/reunion-parcnational.fr/files/available_docs/2018_actes_seminaire_gecobio.pdf#page=24",
+    "paille": "https://randotectec.reunion-parcnational.fr/itineraire/le-sentier-littoral-autour-de-piton-sainte-rose/",
+    "papang": "https://randotectec.reunion-parcnational.fr/itineraire/foret-de-mare-longue/",
+    "vacoa": "https://randotectec.reunion-parcnational.fr/itineraire/le-sentier-littoral-autour-de-piton-sainte-rose/",
+    "vanille": "https://randotectec.reunion-parcnational.fr/itineraire/boucle-de-lanse-des-cascades/",
+    "tamarin": "https://www.reunion-parcnational.fr/fr/des-connaissances/la-flore/les-especes-endemiques/les-tamarins-des-hauts"
+  },
+  "assets": [
+    {
+      "id": "kaz-lambrequins",
+      "name": "Kaz créole à lambrequins",
+      "category": "kaz",
+      "sprite": "assets/kaz-lambrequins.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.8
+      ],
+      "worldWidthM": 8,
+      "tags": [
+        "plain-pied",
+        "volets",
+        "architecture"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "kaz",
+      "hitbox": [
+        0.18,
+        0.44,
+        0.69,
+        0.38
+      ]
+    },
+    {
+      "id": "kaz-varangue",
+      "name": "Kaz créole à varangue",
+      "category": "kaz",
+      "sprite": "assets/kaz-varangue.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.8
+      ],
+      "worldWidthM": 8,
+      "tags": [
+        "plain-pied",
+        "volets",
+        "architecture"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "kaz",
+      "hitbox": [
+        0.18,
+        0.44,
+        0.69,
+        0.38
+      ]
+    },
+    {
+      "id": "panier-vacoa",
+      "name": "Panier tressé en vacoa",
+      "category": "objet",
+      "sprite": "assets/panier-vacoa.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.81
+      ],
+      "worldWidthM": 0.46,
+      "tags": [
+        "tressage",
+        "artisanat"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "vacoa",
+      "hitbox": [
+        0.19,
+        0.47,
+        0.65,
+        0.34
+      ]
+    },
+    {
+      "id": "pilon",
+      "name": "Pilon et mortier",
+      "category": "objet",
+      "sprite": "assets/pilon.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.46,
+        0.82
+      ],
+      "worldWidthM": 0.3,
+      "tags": [
+        "cuisine",
+        "patrimoine"
+      ],
+      "status": "stylise-a-valider"
+    },
+    {
+      "id": "alambic",
+      "name": "Alambic stylisé de distillerie",
+      "category": "objet",
+      "sprite": "assets/alambic.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.82
+      ],
+      "worldWidthM": 1.4,
+      "tags": [
+        "geranium",
+        "distillerie"
+      ],
+      "status": "stylise-a-valider"
+    },
+    {
+      "id": "letchi",
+      "name": "Letchi individuel",
+      "category": "objet",
+      "sprite": "assets/letchi.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.49,
+        0.79
+      ],
+      "worldWidthM": 0.035,
+      "tags": [
+        "fruit",
+        "match3"
+      ],
+      "status": "stylise-a-valider"
+    },
+    {
+      "id": "paille-en-queue",
+      "name": "Paille-en-queue à brins blancs",
+      "category": "faune",
+      "sprite": "assets/paille-en-queue.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.54
+      ],
+      "worldWidthM": 0.9,
+      "tags": [
+        "oiseau",
+        "littoral"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "paille",
+      "scientificName": "Phaethon lepturus"
+    },
+    {
+      "id": "tang",
+      "name": "Tang",
+      "category": "faune",
+      "sprite": "assets/tang.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.77
+      ],
+      "worldWidthM": 0.36,
+      "tags": [
+        "mammifere",
+        "introduit"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "tang",
+      "scientificName": "Tenrec ecaudatus"
+    },
+    {
+      "id": "papang",
+      "name": "Papangue (silhouette stylisée)",
+      "category": "faune",
+      "sprite": "assets/papang.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldWidthM": 1.3,
+      "tags": [
+        "rapace",
+        "endemique"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "papang",
+      "scientificName": "Circus maillardi"
+    },
+    {
+      "id": "vacoa",
+      "name": "Vacoa littoral",
+      "category": "flore",
+      "sprite": "assets/vacoa.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.87
+      ],
+      "worldWidthM": 4,
+      "tags": [
+        "littoral",
+        "racines-echasses"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "vacoa",
+      "scientificName": "Pandanus utilis"
+    },
+    {
+      "id": "vanille",
+      "name": "Liane de vanille cultivée",
+      "category": "flore",
+      "sprite": "assets/vanille.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.48,
+        0.88
+      ],
+      "worldWidthM": 1.6,
+      "tags": [
+        "liane",
+        "culture",
+        "orchidee"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "vanille"
+    },
+    {
+      "id": "tamarin-des-hauts",
+      "name": "Tamarin des Hauts",
+      "category": "flore",
+      "sprite": "assets/tamarin-des-hauts.svg",
+      "width": 320,
+      "height": 240,
+      "anchor": [
+        0.5,
+        0.87
+      ],
+      "worldWidthM": 9,
+      "tags": [
+        "foret-des-hauts",
+        "endemique"
+      ],
+      "status": "stylise-a-valider",
+      "reference": "tamarin",
+      "scientificName": "Acacia heterophylla"
+    }
+  ],
+  "models": [
+    {
+      "id": "kaz-creole-v3",
+      "name": "Kaz créole V3",
+      "category": "kaz",
+      "file": "models/Kaz-Creole-Photorealistic-V3.glb",
+      "bytes": 10050952,
+      "triangles": 7984,
+      "status": "reprise-library",
+      "lods": [],
+      "note": "Import glTF 2.0 à la demande ; non chargé par le catalogue Canvas2D."
+    }
+  ],
+  "atlas": {
+    "file": "atlas.png",
+    "width": 1296,
+    "height": 732,
+    "frames": {
+      "kaz-lambrequins": {
+        "x": 2,
+        "y": 2,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.8
+        ]
+      },
+      "kaz-varangue": {
+        "x": 326,
+        "y": 2,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.8
+        ]
+      },
+      "panier-vacoa": {
+        "x": 650,
+        "y": 2,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.81
+        ]
+      },
+      "pilon": {
+        "x": 974,
+        "y": 2,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.46,
+          0.82
+        ]
+      },
+      "alambic": {
+        "x": 2,
+        "y": 246,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.82
+        ]
+      },
+      "letchi": {
+        "x": 326,
+        "y": 246,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.49,
+          0.79
+        ]
+      },
+      "paille-en-queue": {
+        "x": 650,
+        "y": 246,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.54
+        ]
+      },
+      "tang": {
+        "x": 974,
+        "y": 246,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.77
+        ]
+      },
+      "papang": {
+        "x": 2,
+        "y": 490,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.5
+        ]
+      },
+      "vacoa": {
+        "x": 326,
+        "y": 490,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.87
+        ]
+      },
+      "vanille": {
+        "x": 650,
+        "y": 490,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.48,
+          0.88
+        ]
+      },
+      "tamarin-des-hauts": {
+        "x": 974,
+        "y": 490,
+        "w": 320,
+        "h": 240,
+        "anchor": [
+          0.5,
+          0.87
+        ]
+      }
+    }
+  }
+}

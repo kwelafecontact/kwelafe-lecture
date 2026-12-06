@@ -1,0 +1,1 @@
+RC6 prototype: registre de faits documentés, contrôle de cohérence exact, profil RC5, références KAZ en quarantaine de droits. Aucune certification automatique, aucun entraînement, aucune analyse d'image ou vidéo. Sources consultées le 2026-12-05. Les profils ne constituent pas une simulation biologique validée. Les domaines hors des trois fiches restent à documenter.

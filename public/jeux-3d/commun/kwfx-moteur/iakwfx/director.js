@@ -1,0 +1,13 @@
+(function(root){'use strict';
+const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const gates=['authenticite','droits','graphisme','gameplay','education','performance','stabilite','mobile'];
+function create({library,corpus={records:[]}}={}){
+if(!library||typeof library.list!=='function')throw new TypeError('Bibliothèque requise');
+const records=corpus.records.map(r=>Object.freeze({...r}));
+function select({query,kind,limit=12}={}){if(typeof query!=='string'||!query.trim())throw Error('Recherche requise');if(!Number.isInteger(limit)||limit<1||limit>100)throw Error('Limite invalide');const tokens=norm(query).trim().split(/\s+/);return library.list({kind,role:'resource'}).filter(e=>e.role==='resource').map(e=>{const s=norm([...e.labels,...e.paths].join(' '));return {id:e.id,path:e.path,score:tokens.filter(t=>s.includes(t)).length,status:'a-verifier'};}).filter(e=>e.score>0).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).slice(0,limit);}
+function references(query){const q=norm(query).trim();if(!q)throw Error('Recherche requise');return records.filter(r=>norm([r.lieu,r.repere,r.annotation_fr,r.id].join(' ')).includes(q)).map(r=>({id:r.id,source:r.source,annotation:r.annotation_fr,licence:r.licence_affichee,trainingAuthorized:false,usage:'documentation'}));}
+function plan({title,theme,publicCible}={}){if(![title,theme,publicCible].every(x=>typeof x==='string'&&x.trim()))throw Error('Brief incomplet');return {title,theme,publicCible,steps:['brief','recherche documentaire','prototype gameplay','selection assets','production','tests','certification'],checks:gates.map(id=>({id,status:'pending'})),recommendations:['Boucle courte avec retour immédiat','Progression graduelle et rejouabilité','Objectif éducatif vérifiable','Commandes tactiles et effets adaptatifs','Originalité à comparer aux jeux existants']};}
+function review(evidence={}){const checks=gates.map(id=>{const e=Object.hasOwn(evidence,id)?evidence[id]:null;const valid=e&&['pass','fail'].includes(e.status)&&typeof e.reference==='string'&&e.reference.trim()&&typeof e.reviewer==='string'&&e.reviewer.trim();return {id,status:valid?e.status:'pending',reference:valid?e.reference:null,reviewer:valid?e.reviewer:null};});return {checks,readyForHumanReview:checks.every(e=>e.status==='pass'),certified:false,blocked:checks.filter(e=>e.status!=='pass').map(e=>e.id)};}
+return Object.freeze({select,references,plan,review});}
+const api=Object.freeze({create,version:'7.1-rc3'});if(typeof module==='object'&&module.exports)module.exports=api;else root.KwIADirector=api;
+})(globalThis);

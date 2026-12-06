@@ -1,0 +1,345 @@
+/*!
+ * iakwfx v3.0 « Mécaniques » : le Maître de jeu apprend les mécaniques qui marchent ailleurs, analyse chaque jeu et ajoute celles qui manquent
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Ce fichier prolonge le Maître de jeu (à charger APRÈS kwelafe-fx-iakwfx-maitre.js). Le Maître v2 règle le « feeling » du jeu (réponses, rythme, temps morts).
+ * Ici, il apprend à ajouter de vraies MÉCANIQUES de jeu, tirées de ce qui fonctionne dans les jeux et applications qui retiennent leurs joueurs :
+ * défis courts, étoiles par partie, séries visibles, record à rattraper, collection à compléter, progression de maîtrise, partage sans spoiler.
+ *
+ * Comment il les choisit : il connaît une bibliothèque de principes (KwFX.iakwfx.maitre.mecaniques.savoir, avec leurs sources), regarde le jeu en
+ * cours (ce qui est affiché, ce qui se passe, le catalogue des autres jeux) et propose en premier ce qui manque et rapporte le plus.
+ * Chaque ajout est réversible, discret, placé à un endroit libre de l'écran, et respecte la règle Kwélafé :
+ * aucun achat caché, aucun minuteur qui culpabilise, aucune perte de série, aucune voix, rien qui change le score du jeu.
+ *
+ *   const m = fx.iakwfx({ jeu }).maitre({ auto: true, score: () => etat.score });
+ *   m.mecaniques();                          // l'analyse : ce que le jeu a, ce qui lui manque, ce que le Maître propose
+ *   m.appliquer('defiDePartie');             // ajouter une mécanique à la main (tout se retire avec m.retirer('defiDePartie'))
+ *   KwFX.iakwfx.maitre.mecaniques.apprendre({ id, titre, source, principe, gain, detecte: 'regexp', conseil });   // lui enseigner un nouveau principe (gardé sur l'appareil)
+ *
+ * Avec ?maitre=1 (ou localStorage kwfx-maitre = 1), il s'en occupe tout seul : une mécanique à la fois, après 25 s de jeu au moins.
+ * Option { mecaniques: false } pour les désactiver dans un jeu, { sans: ['partageSansSpoiler'] } pour en refuser une.
+ */
+(function (global) {
+  'use strict';
+  var KwFX = global.KwFX, doc = global.document;
+  var IA = KwFX && KwFX.iakwfx, X = IA && IA.maitre && IA.maitre.etendre;
+  if (!X) { if (global.console) console.error('Mécaniques : chargez kwelafe-fx-iakwfx-maitre.js avant ce fichier.'); return; }
+  if (IA.maitre.mecaniques) return;
+  var P = X.PROTO, U = IA.outils, VERSION = '3.0', RECOMPENSES = X.RECOMPENSES;
+  var essaye = U.essaye, borne = U.borne, arrondi = U.arrondi;
+  function maintenant() { return global.performance && global.performance.now ? global.performance.now() : Date.now(); }
+  function mediane(t) { if (!t.length) return 0; var c = t.slice().sort(function (a, b) { return a - b; }); return c[Math.floor(c.length / 2)]; }
+  function echapper(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ===================================================================== mémoire de l'appareil (jamais envoyée nulle part) */
+  function lire(cle, defaut) { try { var t = global.localStorage.getItem(cle); return t ? JSON.parse(t) : defaut; } catch (e) { return defaut; } }
+  function ecrire(cle, v) { try { global.localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* jamais bloquant */ } }
+  var TITRES = [{ nom: 'Ti zoizo', xp: 0 }, { nom: 'Zoizo des hauts', xp: 80 }, { nom: 'Paille-en-queue', xp: 250 }, { nom: 'Gardien du volcan', xp: 600 }, { nom: 'Gramoun sage', xp: 1200 }, { nom: 'Maître du péi', xp: 2400 }];
+  /* douze médailles péi : une collection de 7 à 12 pièces paraît atteignable (Yu-kai Chou, collections) ; une médaille tous les 3 étoiles gagnées */
+  var MEDAILLES = [['Letchi', '🍒'], ['Hibiscus', '🌺'], ['Paille-en-queue', '🐦'], ['Volcan', '🌋'], ['Vanille', '🌿'], ['Géranium', '🌸'], ['Case créole', '🏠'], ['Canne', '🎋'], ['Lagon', '🌊'], ['Flamboyant', '🌳'], ['Cyclone', '🌀'], ['Croix du Sud', '🌌']];
+  var ETOILES_PAR_MEDAILLE = 3;
+  function niveauDe(xp) { var i = 0; while (i + 1 < TITRES.length && xp >= TITRES[i + 1].xp) i++; return i; }
+
+  /* ===================================================================== la bibliothèque de principes appris (paraphrasés, sources nommées) */
+  var SAVOIR_MECA = [
+    { id: 'serie-visible', titre: 'Voir sa série grandir', vuChez: 'jeux de match-3 et de course sans fin ; Wordle et Duolingo pour la série de jours', source: 'analyses Candy Crush (Octalysis), Duolingo « how streak builds habit »',
+      principe: 'Une série ou un combo visible, qui chauffe quand elle monte, donne envie de ne pas la casser. La rupture reste douce : on ne punit pas.', gain: 2, remede: 'serieVisible',
+      present: function (c) { return c.catalogue.serie || /s[ée]rie|combo|encha[iî]n|[×x]\s?\d/i.test(c.texte); } },
+    { id: 'defi-court', titre: 'Un petit défi à portée de main', vuChez: 'missions du jour des jeux de puzzle ; objectif hebdomadaire de Duolingo', source: 'Deconstructor of Fun, « Daily missions in puzzles » ; Duolingo (objectif choisi)',
+      principe: 'Un défi court et atteignable, avec un but écrit, structure la partie : on sait quoi viser. Il se renouvelle à chaque réussite, de plus en plus haut.', gain: 3, remede: 'defiDePartie',
+      present: function (c) { return c.catalogue.objectifs || /d[ée]fi|mission|qu[eê]te|objectif|palier/i.test(c.texte); } },
+    { id: 'etoiles-par-partie', titre: 'Une, deux ou trois étoiles à chaque partie', vuChez: 'Angry Birds et la plupart des jeux par niveaux', source: 'GameAnalytics, « Angry Birds 2 : le niveau du compte monte avec les étoiles »',
+      principe: 'Trois étoiles donnent envie de rejouer une partie déjà réussie : la première est facile, la troisième demande de se dépasser.', gain: 3, remede: 'etoilesDeFin',
+      present: function (c) { return c.catalogue.etoiles || /[★⭐☆]|[ée]toiles? (gagn|obten)/i.test(c.texte); } },
+    { id: 'collection', titre: 'Une collection à compléter', vuChez: 'cartes à collectionner des jeux de puzzle (parmi les dix leviers de rétention du rapport App Annie)', source: 'Yu-kai Chou, « Collection sets » ; App Annie / PocketGamer.biz',
+      principe: 'Une collection de 7 à 12 pièces attire : on la sent atteignable. Vers la moitié, la volonté de la finir monte nettement (effet Zeigarnik, progression offerte).', gain: 3, remede: 'maitriseDuJeu',
+      present: function (c) { return c.catalogue.album || c.catalogue.collection || /collection|album|m[ée]daille/i.test(c.texte); } },
+    { id: 'progression-maitrise', titre: 'Une progression qui se voit sur la durée', vuChez: 'progression linéaire et contenu annoncé à l\'avance dans les jeux de puzzle qui retiennent', source: 'PocketGamer.biz (App Annie), « top 10 retention tactics »',
+      principe: 'Gagner un titre, un niveau de maîtrise, donne un but long qui s\'ajoute aux petits objectifs de chaque partie.', gain: 2, remede: 'maitriseDuJeu',
+      present: function (c) { return c.catalogue.maitrise || /ma[iî]trise|\bxp\b|titre|niveau de/i.test(c.texte); } },
+    { id: 'record-a-rattraper', titre: 'Un record à rattraper, en vue', vuChez: 'classements bâtis sur ce que le joueur fait déjà (puzzles, jeux de gestion)', source: 'Supersonic, « LiveOps competition » ; effet de gradient du but (Hull, Kivetz)',
+      principe: 'Voir l\'écart avec son meilleur score donne envie d\'aller jusqu\'au bout. On ne l\'affiche que s\'il est vrai et proche : jamais de faux « presque ».', gain: 2, remede: 'recordFantome',
+      present: function (c) { return /record|meilleur score|plus que \d/i.test(c.texte); } },
+    { id: 'partage-sans-spoiler', titre: 'Partager son résultat sans rien révéler', vuChez: 'Wordle (grille de carrés), puzzles du jour', source: 'Northeastern, « What makes Wordle so great » ; Game Developer, Josh Wardle au GDC 2022',
+      principe: 'Un résultat à partager en un geste, sans dévoiler la solution, fait connaître le jeu et crée une conversation. Ici : un petit texte avec le lien du site, jamais imposé.', gain: 1, remede: 'partageSansSpoiler',
+      present: function (c) { return c.catalogue.partage || /partager|partage/i.test(c.texte); } },
+    { id: 'rituel-du-jour', titre: 'Un rendez-vous par jour', vuChez: 'Wordle (une grille par jour), Spelling Bee, puzzles du jour', source: 'Wordle : un seul puzzle par jour pour tous ; UXmag, « psychology tricks that make Wordle addictive »',
+      principe: 'Un rendez-vous quotidien court crée une habitude sans lasser : on repart content, on revient demain.', gain: 2, remede: null,
+      conseil: 'À brancher dans le jeu : fx.finPartie(score) gère déjà le défi du jour. Il reste à l\'annoncer dès l\'accueil.',
+      present: function (c) { return c.catalogue.defiDuJour || /du jour/i.test(c.texte); } },
+    { id: 'serie-de-jours-douce', titre: 'Une série de jours qui pardonne', vuChez: 'Duolingo : le « gel de série » a réduit l\'abandon des séries menacées', source: 'blog.duolingo.com ; Lenny\'s Newsletter (600 expériences sur les séries)',
+      principe: 'Une série de jours motive, mais sans filet elle décourage dès qu\'elle casse. Un jour de grâce gratuit rend la série humaine.', gain: 2, remede: null,
+      conseil: 'À prévoir côté serveur des letchis : un jour de grâce offert par semaine, jamais acheté, jamais un message qui culpabilise.',
+      present: function (c) { return c.catalogue.letchis || /s[ée]rie de jours|jours de suite/i.test(c.texte); } },
+    { id: 'deux-niveaux-de-defi', titre: 'Le joueur choisit son niveau de défi', vuChez: 'paliers de difficulté proposés par les jeux casual', source: 'Smeddinck et al., CHI 2016 (cité par le Maître v2)',
+      principe: 'Laisser choisir entre une façon tranquille et une façon exigeante de jouer évite l\'ennui comme la frustration.', gain: 2, remede: null,
+      conseil: 'Deux modes à ajouter dans le jeu : « Mi vé zoué trankil » et « Mi rode problèm ».',
+      present: function (c) { return c.catalogue.modes || /trankil|probl[eè]m/i.test(c.texte); } },
+    { id: 'saison-et-fetes', titre: 'Du neuf qui suit le calendrier de l\'île', vuChez: 'événements et saisons des jeux casual', source: 'Supersonic, « LiveOps » (à doser : beaucoup de jeux en abusent)',
+      principe: 'Un décor ou une récompense de saison (cyclone, fêtes, Noël) renouvelle un jeu sans en changer la règle. À doser, sans pression.', gain: 1, remede: null,
+      conseil: 'Décor ou album de saison à ajouter via la météo KwFX.', present: function (c) { return c.catalogue.meteo || /saison|f[êe]te|no[eë]l/i.test(c.texte); } },
+    { id: 'delegation-villageois', titre: 'Je touche, un villageois fait le geste', vuChez: 'jeux de ferme et de gestion où le joueur décide et les personnages agissent', source: 'principe de jeu de gestion (le joueur commande, le monde travaille) ; choix de conception Kwélafé, décembre 2026',
+      principe: 'Un toucher envoie un villageois : il marche jusqu\'à la cible, travaille un instant, puis le geste se produit. Le monde paraît vivant et le joueur garde le plaisir de choisir. Trois règles : le toucher reçoit tout de suite une réponse (anneau, son), un repère au sol et une pastille montrent qui fait quoi, et rien ne bloque ni ne punit pendant la marche.', gain: 3, remede: null,
+      conseil: 'À concevoir dans le jeu : une file de tâches, le villageois libre le plus proche, étapes marche puis travail puis effet à l\'arrivée (couper, planter, récolter, apporter), et un interrupteur dans les réglages pour reprendre la main. Modèle : ferme-pei/ouvriers.js.',
+      present: function (c) { return c.catalogue.ouvriers || /villageois au travail|font les gestes/i.test(c.texte); } },
+    { id: 'rejouer-en-un-toucher', titre: 'Rejouer en un seul toucher', vuChez: 'jeux casual à parties courtes', source: 'Google Play, « Understanding games that retain »',
+      principe: 'Une partie courte et un bouton Rejouer immédiat créent la boucle « encore une ».', gain: 2, remede: null,
+      conseil: 'Mettre un bouton Rejouer bien visible sur l\'écran de fin.', present: function (c) { return /rejouer|encore une|rejoue|recommencer/i.test(c.texte); } }
+  ];
+  /* ce que le propriétaire (ou Claude) enseigne au Maître reste sur l'appareil et s'ajoute à la bibliothèque */
+  var ENSEIGNES = lire('kwfx-meca-apprises', []);
+  function integrer(e) {
+    if (!e || !e.id || !e.titre || SAVOIR_MECA.some(function (s) { return s.id === e.id; })) return false;
+    var re = null; if (e.detecte) re = essaye(function () { return new RegExp(e.detecte, 'i'); }, null);
+    SAVOIR_MECA.push({ id: e.id, titre: e.titre, vuChez: e.vuChez || '', source: e.source || 'enseigné', principe: e.principe || '', gain: borne(+e.gain || 1, 1, 3), remede: (e.remede && X.REMEDES[e.remede]) ? e.remede : null,
+      conseil: e.conseil || '', appris: true, present: function (c) { return re ? re.test(c.texte) : false; } });
+    return true;
+  }
+  ENSEIGNES.forEach(integrer);
+
+  /* ===================================================================== petits outils d'écran */
+  var CSS_ID = 'kwia-meca-css';
+  function style() {
+    if (doc.getElementById(CSS_ID) || !doc.head) return;
+    var s = doc.createElement('style'); s.id = CSS_ID;
+    s.textContent = '@keyframes kwiaEtoile{from{transform:scale(.4) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}@keyframes kwiaPouls{50%{transform:scale(1.12)}}@keyframes kwiaEntre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
+      '.kwia-pastille{position:fixed;width:fit-content;z-index:2147482000;pointer-events:none;padding:5px 12px;border-radius:999px;background:rgba(18,30,48,.78);border:1px solid rgba(255,215,110,.55);color:#fff;font:800 14px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 12px rgba(255,200,80,.2);transition:opacity .35s;opacity:0}' +
+      '.kwia-pastille.on{opacity:1}.kwia-pastille i{display:block;height:4px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}.kwia-pastille i b{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9f1c);transition:width .35s}' +
+      '.kwia-carte{position:fixed;z-index:2147482100;pointer-events:none;width:min(86vw,300px);padding:8px 12px 10px;border-radius:18px;background:rgba(18,30,48,.95);border:1.5px solid rgba(255,215,110,.55);color:#fff;text-align:center;font:700 14px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:kwiaEntre .45s ease-out both}' +
+      '.kwia-carte .et{display:flex;justify-content:center;gap:6px;font-size:26px;line-height:1}.kwia-carte .et span{color:rgba(255,255,255,.2);animation:kwiaEtoile .45s cubic-bezier(.2,1.7,.4,1) both}.kwia-carte .et span.ok{color:#ffd23f;text-shadow:0 0 12px rgba(255,200,40,.85)}' +
+      '.kwia-carte .xp{margin-top:4px;font-size:12.5px;opacity:.95}.kwia-carte .xp i{display:block;height:5px;margin:4px 14px 0;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}.kwia-carte .xp i b{display:block;height:100%;background:linear-gradient(90deg,#7ee0a0,#ffd23f)}' +
+      '.kwia-carte .me{margin-top:4px;font-size:15px;letter-spacing:0}.kwia-carte .me span{opacity:.25;filter:grayscale(1)}.kwia-carte .me span.ok{opacity:1;filter:none}.kwia-carte .me span.proche{opacity:.7;filter:none;animation:kwiaPouls 1.4s ease-in-out infinite}' +
+      '.kwia-carte .rien{font-size:12.5px;opacity:.85;margin-top:2px}.kwia-carte button{pointer-events:auto;margin-top:6px;min-height:44px;min-width:150px;padding:0 18px;border:0;border-radius:999px;background:#ffd23f;color:#3a2600;font:800 14px system-ui,sans-serif}';
+    doc.head.appendChild(s);
+  }
+  /* un endroit libre : jamais sur le lien kwelafeproduction.com, les boutons, le score, la pastille des letchis ni nos autres ajouts ; toujours à 20 px des bords */
+  var SPOTS = [{ h: 'c', v: 'haut', d: 128 }, { h: 'g', v: 'haut', d: 24 }, { h: 'd', v: 'haut', d: 24 }, { h: 'c', v: 'bas', d: 24 }, { h: 'g', v: 'bas', d: 72 }, { h: 'd', v: 'bas', d: 72 }, { h: 'c', v: 'haut', d: 176 }, { h: 'c', v: 'bas', d: 78 }];
+  function poser(el, s) {
+    el.style.left = el.style.right = el.style.top = el.style.bottom = 'auto'; el.style.transform = '';
+    if (s.h === 'c') { el.style.left = '0'; el.style.right = '0'; el.style.marginLeft = el.style.marginRight = 'auto'; } else { el.style.marginLeft = el.style.marginRight = '0'; if (s.h === 'g') el.style.left = '20px'; else el.style.right = '20px'; }
+    if (s.v === 'haut') el.style.top = 'calc(' + s.d + 'px + env(safe-area-inset-top))'; else el.style.bottom = s.d + 'px';
+  }
+  function encombrement(M, el) {
+    var r = el.getBoundingClientRect(), pris = 0, W = global.innerWidth, H = global.innerHeight;
+    (M._places || []).forEach(function (o) { if (o === el || !o.parentNode) return; var q = o.getBoundingClientRect(); if (q.width && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) pris += 3; });
+    [0.1, 0.5, 0.9].forEach(function (fx) { [0.15, 0.85].forEach(function (fy) {
+      (doc.elementsFromPoint ? doc.elementsFromPoint(r.left + fx * r.width, r.top + fy * r.height) : []).forEach(function (n) {
+        if (n === el || el.contains(n) || n === doc.body || n === doc.documentElement || /^(CANVAS|VIDEO|HTML|BODY)$/.test(n.tagName) || (n.closest && n.closest('#kwia-panneau,#kwia-puce'))) return;
+        var b = n.getBoundingClientRect(); if (b.width * b.height > 0.5 * W * H) return;
+        var cs = global.getComputedStyle(n); if (cs.visibility === 'hidden' || cs.opacity === '0') return;
+        pris++;
+      });
+    }); });
+    if (r.left < 16 || r.right > W - 16 || r.top < 8 || r.bottom > H - 8) pris += 5;
+    return pris;
+  }
+  function placer(M, el, spots) {
+    var meilleur = null, mp = 1e9, liste = spots || SPOTS;
+    for (var i = 0; i < liste.length; i++) { poser(el, liste[i]); var p = encombrement(M, el); if (p < mp) { mp = p; meilleur = liste[i]; } if (p === 0) break; }
+    poser(el, meilleur); return mp;
+  }
+  function pastille(M, classe) {
+    style(); var el = doc.createElement('div'); el.className = 'kwia-pastille ' + classe; el.setAttribute('aria-hidden', 'true');
+    (doc.body || doc.documentElement).appendChild(el); (M._places = M._places || []).push(el);
+    var t = global.setInterval(function () { if (el.classList.contains('on')) { var cur = encombrement(M, el); if (cur > 0) placer(M, el); } }, 2500);
+    return { el: el, montrer: function (txt, f) { el.innerHTML = txt + (f != null ? '<i><b style="width:' + Math.round(borne(f, 0, 1) * 100) + '%"></b></i>' : ''); if (!el.classList.contains('on')) { placer(M, el); el.classList.add('on'); } },
+      cacher: function () { el.classList.remove('on'); },
+      retirer: function () { global.clearInterval(t); var i = M._places.indexOf(el); if (i >= 0) M._places.splice(i, 1); if (el.parentNode) el.parentNode.removeChild(el); } };
+  }
+  function banniere(M, txt, k) { essaye(function () { M._fx().banniere(txt, k || 0.6); }); }
+  function fete(M, noms, intensite) { M._jouer(M._permis(noms || ['etoiles', 'eclat', 'anneau']), { intensite: intensite || 0.7 }); }
+
+  /* ===================================================================== état de la partie et de l'appareil, suivi par le Maître */
+  function suivi(M) {
+    if (M._meca) return M._meca;
+    var id = M.id || 'jeu', S = { id: id, mp: { reussites: 0, points: 0, serie: 0, debut: maintenant() }, sections: {}, abonnes: [], off: null, nSections: 0 };
+    S.G = lire('kwfx-meca:global', { xp: 0, etoiles: 0, parties: 0 });
+    S.J = lire('kwfx-meca:' + id, { record: 0, derniers: [], meilleurReussites: 0, meilleureSerie: 0, ratio: null, parties: 0 });
+    S.sauver = function () { ecrire('kwfx-meca:global', S.G); ecrire('kwfx-meca:' + id, S.J); };
+    S.score = function () { var s = essaye(M.opt.score, null); if (typeof s === 'number' && s >= 0) return { v: s, fiable: true }; if (M.points > 0 && S.J.ratio != null && S.J.ratio > 0.9 && S.J.ratio < 1.1) return { v: S.mp.points, fiable: true }; return { v: S.mp.points, fiable: false }; };
+    S.off = M._ecouter(function (genre, a, b, c) {
+      if (genre === 'evenement') {
+        if (RECOMPENSES.indexOf(a) >= 0) S.mp.reussites++;
+        if (b && typeof b.points === 'number') S.mp.points += b.points;
+        var e = essaye(function () { return M._fx().etat(); }, null); if (e && e.serie > S.mp.serie) S.mp.serie = e.serie;
+        S.abonnes.forEach(function (f) { essaye(function () { f('evenement', a); }); });
+      } else if (genre === 'finPartie') { S.fin(a, c); }
+    });
+    S.fin = function (scoreBrut, res) {
+      var mp = S.mp, score = scoreBrut > 0 ? scoreBrut : mp.reussites, J = S.J, G = S.G;
+      if (!(score > 0)) { S.mp = { reussites: 0, points: 0, serie: 0, debut: maintenant() }; return; }
+      var avant = { record: Math.max(J.record, res && res.ancienRecord > 0 ? res.ancienRecord : 0), derniers: J.derniers.slice() };
+      var etoiles = 1;
+      if (J.derniers.length ? score >= mediane(J.derniers) : mp.reussites >= 5) etoiles = 2;
+      if (avant.record > 0 ? score >= 0.9 * avant.record : false) etoiles = 3;
+      if (avant.record > 0 && score > avant.record) etoiles = 3;
+      var xp = mp.reussites + 10 + 15 * etoiles + (mp.bonusXp || 0), ancienNiveau = niveauDe(G.xp), ancMed = Math.floor(G.etoiles / ETOILES_PAR_MEDAILLE);
+      G.xp += xp; G.etoiles += etoiles; G.parties++;
+      var ratio = scoreBrut > 0 && mp.points > 0 ? mp.points / scoreBrut : null; if (ratio != null) J.ratio = arrondi(ratio, 2);
+      J.derniers = J.derniers.concat([score]).slice(-8); J.record = Math.max(J.record, score, res && res.record || 0); J.parties++;
+      J.meilleurReussites = Math.max(J.meilleurReussites, mp.reussites); J.meilleureSerie = Math.max(J.meilleureSerie, mp.serie);
+      S.sauver();
+      S.derniere = { score: score, etoiles: etoiles, xp: xp, reussites: mp.reussites, niveau: niveauDe(G.xp), niveauMonte: niveauDe(G.xp) > ancienNiveau, medailles: Math.floor(G.etoiles / ETOILES_PAR_MEDAILLE), medailleNeuve: Math.floor(G.etoiles / ETOILES_PAR_MEDAILLE) > ancMed, record: res && res.nouveauRecord || (avant.record > 0 && score > avant.record) };
+      S.mp = { reussites: 0, points: 0, serie: 0, debut: maintenant() };
+      S.abonnes.forEach(function (f) { essaye(function () { f('fin', S.derniere); }); });
+      global.setTimeout(function () { S.carte(); }, 700);
+    };
+    /* la carte de fin : une seule petite carte, faite des sections des mécaniques actives ; elle s'efface au premier événement de la partie suivante ou après 14 s */
+    S.carte = function () {
+      var secs = Object.keys(S.sections).map(function (k) { return S.sections[k]; }).sort(function (a, b) { return a.ordre - b.ordre; });
+      if (!secs.length || !S.derniere || doc.hidden) return;
+      style(); S.fermerCarte();
+      var c = doc.createElement('div'); c.className = 'kwia-carte'; c.setAttribute('role', 'status'); c.style.visibility = 'hidden';
+      secs.forEach(function (s) { var h = essaye(function () { return s.fn(S.derniere, M, S); }, ''); if (h) { var d = doc.createElement('div'); d.innerHTML = h; while (d.firstChild) c.appendChild(d.firstChild); } });
+      if (!c.firstChild) return;
+      (doc.body || doc.documentElement).appendChild(c); (M._places = M._places || []).push(c);
+      placer(M, c, [{ h: 'c', v: 'haut', d: 128 }, { h: 'c', v: 'bas', d: 24 }, { h: 'c', v: 'haut', d: 70 }, { h: 'c', v: 'bas', d: 90 }]); c.style.visibility = '';
+      S.cartEl = c; S.cartDepuis = maintenant();
+      var btn = c.querySelector('button[data-kwia-partage]'); if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); S.partager(btn); });
+      S.cartTimer = global.setTimeout(function () { S.fermerCarte(); }, 14000);
+      if (S.derniere.medailleNeuve || S.derniere.niveauMonte) { banniere(M, S.derniere.niveauMonte ? 'Nouveau titre : ' + TITRES[S.derniere.niveau].nom + ' !' : 'Nouvelle médaille : ' + MEDAILLES[S.derniere.medailles - 1][0] + ' !', 0.8); fete(M, ['etoiles', 'anneau', 'eclat'], 0.9); }
+      else if (S.derniere.etoiles === 3) fete(M, ['etoiles', 'eclat'], 0.8);
+    };
+    S.fermerCarte = function () { global.clearTimeout(S.cartTimer); var c = S.cartEl; if (c) { var i = (M._places || []).indexOf(c); if (i >= 0) M._places.splice(i, 1); if (c.parentNode) c.parentNode.removeChild(c); } S.cartEl = null; };
+    S.abonnes.push(function (t, a) { if (t === 'evenement' && S.cartEl && maintenant() - S.cartDepuis > 1500 && a !== 'record') S.fermerCarte(); });
+    S.partager = function (btn) {
+      var d = S.derniere || {}, titre = catalogueDe(M.id).titre || (doc.title || 'Kwélafé').split('|')[0].trim();
+      var texte = '🐦 Kwélafé · ' + titre + ' · ' + new Array(4).join('★').slice(0, d.etoiles || 1) + new Array(4).join('☆').slice(0, 3 - (d.etoiles || 1)) + ' · ' + d.score + ' pts · kwelafeproduction.com';
+      var fini = function (ok) { if (btn) btn.textContent = ok ? 'Copié !' : 'Partager mon score'; };
+      if (global.navigator && navigator.share) navigator.share({ text: texte }).catch(function () { /* annulé : rien à faire */ });
+      else if (global.navigator && navigator.clipboard) navigator.clipboard.writeText(texte).then(function () { fini(true); }, function () { fini(false); });
+    };
+    S.section = function (id, ordre, fn) { S.sections[id] = { ordre: ordre, fn: fn }; S.nSections++; return function () { delete S.sections[id]; S.nSections--; if (!S.nSections) S.fermerCarte(); }; };
+    S.liberer = function () { if (S.off) S.off(); S.fermerCarte(); M._meca = null; };
+    M._meca = S; return S;
+  }
+
+  /* ===================================================================== les mécaniques ajoutables (toutes réversibles) */
+  function mecanique(id, nom, pourquoi, fn) { X.remede(id, nom, pourquoi, fn); }
+
+  mecanique('serieVisible', 'Série visible', 'Voir sa série monter donne envie de ne pas la casser. Elle chauffe en couleur, et quand elle s\'arrête elle disparaît doucement : on ne punit jamais.', function (M) {
+    var S = suivi(M), p = pastille(M, 'kwia-serie'), t = global.setInterval(function () {
+      var e = essaye(function () { return M._fx().etat(); }, null), n = e ? e.serie : 0;
+      if (n >= 3) { var hue = Math.max(20, 55 - n * 3); p.el.style.borderColor = 'hsl(' + hue + ',100%,60%)'; p.el.style.boxShadow = '0 0 ' + Math.min(26, 8 + n * 2) + 'px hsla(' + hue + ',100%,60%,.55)'; p.montrer('Série ×' + n); }
+      else p.cacher();
+    }, 350);
+    return function () { global.clearInterval(t); p.retirer(); if (!S.nSections && !M.actifs.defiDePartie && !M.actifs.recordFantome) S.liberer(); };
+  });
+
+  mecanique('defiDePartie', 'Défi de la partie', 'Un défi court et atteignable structure la partie. Il se renouvelle à chaque réussite, un peu plus haut. Il ne punit rien : s\'il n\'est pas atteint, il s\'efface.', function (M) {
+    var S = suivi(M), p = pastille(M, 'kwia-defi'), etape = 0, base = 0, depart = 0, actif = true;
+    var FORMES = ['reussites', 'serie', 'reussites'];
+    function but() { var J = S.J, f = FORMES[etape % 3], k = 1 + Math.floor(etape / 3) * 0.5;
+      if (f === 'serie') return { forme: f, n: Math.max(3, Math.min(14, Math.round(Math.max(3, J.meilleureSerie) * 0.9 * k) + 1)) };
+      var b = Math.max(6, Math.round((J.meilleurReussites || 7) * 0.8)); return { forme: f, n: Math.round(b * (etape === 0 ? 1 : etape === 1 ? 1.6 : 2.3) * (k > 1 ? k : 1)) }; }
+    var cible = but();
+    function valeur() { return cible.forme === 'serie' ? S.mp.serie : S.mp.reussites - depart; }
+    function maj() {
+      if (!actif || doc.hidden) return; var v = valeur();
+      if (v >= cible.n) { p.montrer('Défi réussi !', 1); S.mp.bonusXp = (S.mp.bonusXp || 0) + 10; fete(M); banniere(M, 'Défi réussi !', 0.7);
+        etape++; depart = S.mp.reussites; cible = but(); global.setTimeout(function () { if (actif) maj(); }, 1600); return; }
+      if (S.mp.reussites > 0 || S.mp.points > 0 || M.entrees.length > 3) p.montrer('Défi : ' + (cible.forme === 'serie' ? 'série de ' + cible.n : cible.n + ' réussites') + ' · ' + Math.min(v, cible.n) + '/' + cible.n, v / cible.n);
+    }
+    S.abonnes.push(function (t) { if (t === 'fin') { etape = 0; depart = 0; cible = but(); p.cacher(); } });
+    var t = global.setInterval(maj, 400);
+    return function () { actif = false; global.clearInterval(t); p.retirer(); if (!S.nSections && !M.actifs.serieVisible && !M.actifs.recordFantome) S.liberer(); };
+  });
+
+  mecanique('recordFantome', 'Record à rattraper', 'Quand le joueur s\'approche de son meilleur score, l\'écart apparaît : « plus que 25 ». Affiché seulement s\'il est vrai et proche, jamais un faux presque.', function (M) {
+    var S = suivi(M), p = pastille(M, 'kwia-record'), battu = 0, t = global.setInterval(function () {
+      if (doc.hidden) return; var rec = S.J.record, s = S.score(); if (!(rec > 0) || !s.fiable) { p.cacher(); return; }
+      if (s.v > rec) { if (!battu) { battu = maintenant(); p.montrer('Record battu !', 1); fete(M, ['etoiles', 'anneau']); } else if (maintenant() - battu > 4000) p.cacher(); return; }
+      battu = 0; if (s.v >= 0.6 * rec) p.montrer('Record ' + rec + ' · plus que ' + (rec - s.v + 1), s.v / rec); else p.cacher();
+    }, 500);
+    S.abonnes.push(function (tp) { if (tp === 'fin') { battu = 0; p.cacher(); } });
+    return function () { global.clearInterval(t); p.retirer(); if (!S.nSections && !M.actifs.serieVisible && !M.actifs.defiDePartie) S.liberer(); };
+  });
+
+  mecanique('etoilesDeFin', 'Étoiles de fin de partie', 'Une à trois étoiles selon le score réel, comparé à tes parties récentes et à ton record : la première est facile, la troisième demande de se dépasser.', function (M) {
+    var S = suivi(M);
+    var off = S.section('etoiles', 1, function (d) {
+      var h = '<div class="et">'; for (var i = 1; i <= 3; i++) h += '<span class="' + (i <= d.etoiles ? 'ok' : '') + '" style="animation-delay:' + (i * 0.18).toFixed(2) + 's">★</span>'; h += '</div>';
+      var txt = d.etoiles === 3 ? (d.record ? 'Nouveau record !' : 'Trois étoiles !') : d.etoiles === 2 ? 'Bien joué, encore un peu pour la troisième !' : 'Bravo, rejoue pour viser plus haut !';
+      return h + '<div class="rien">' + echapper(txt) + ' · ' + d.score + ' pts</div>';
+    });
+    return function () { off(); if (!S.nSections && !M.actifs.serieVisible && !M.actifs.defiDePartie && !M.actifs.recordFantome) S.liberer(); };
+  });
+
+  mecanique('maitriseDuJeu', 'Maîtrise et médailles péi', 'Un titre qui monte et douze médailles à collectionner (une tous les trois étoiles) donnent un but long qui s\'ajoute aux petits objectifs. Partagé entre tous les jeux Kwélafé.', function (M) {
+    var S = suivi(M);
+    var off = S.section('maitrise', 2, function (d) {
+      var G = S.G, n = niveauDe(G.xp), suiv = TITRES[n + 1], bas = TITRES[n].xp, f = suiv ? (G.xp - bas) / (suiv.xp - bas) : 1, med = Math.floor(G.etoiles / ETOILES_PAR_MEDAILLE), reste = ETOILES_PAR_MEDAILLE - (G.etoiles % ETOILES_PAR_MEDAILLE);
+      var h = '<div class="xp">' + echapper(TITRES[n].nom) + ' · +' + d.xp + ' XP<i><b style="width:' + Math.round(f * 100) + '%"></b></i></div><div class="me" aria-label="Médailles">';
+      MEDAILLES.forEach(function (m, i) { h += '<span class="' + (i < med ? 'ok' : (i === med ? 'proche' : '')) + '" title="' + echapper(m[0]) + '">' + m[1] + '</span>'; });
+      h += '</div>'; if (med >= MEDAILLES.length) h += '<div class="rien">Collection complète, bravo !</div>'; else if (d.medailleNeuve) h += '<div class="rien">Médaille ' + echapper(MEDAILLES[med - 1][0]) + ' gagnée !</div>'; else if (reste < ETOILES_PAR_MEDAILLE) h += '<div class="rien">Plus que ' + reste + ' étoile' + (reste > 1 ? 's' : '') + ' pour la prochaine médaille</div>';
+      return h;
+    });
+    return function () { off(); if (!S.nSections && !M.actifs.serieVisible && !M.actifs.defiDePartie && !M.actifs.recordFantome) S.liberer(); };
+  });
+
+  mecanique('partageSansSpoiler', 'Partager son score', 'Un geste pour partager son résultat (étoiles et score) avec le lien du site, sans rien révéler du jeu. Jamais imposé, jamais pour les petits.', function (M) {
+    var fx = M._fx(); if (fx && fx.opt && fx.opt.public === 'petit') return null;
+    var S = suivi(M);
+    var off = S.section('partage', 9, function () { return '<button type="button" data-kwia-partage="1">Partager mon score</button>'; });
+    return function () { off(); if (!S.nSections && !M.actifs.serieVisible && !M.actifs.defiDePartie && !M.actifs.recordFantome) S.liberer(); };
+  });
+
+  /* ===================================================================== l'analyse : ce que le jeu a, ce qui lui manque, quoi ajouter en premier */
+  function catalogueDe(id) { var c = global.KwFX_IAKWFX_CATALOGUE; if (!c || !c.jeux) return {}; for (var i = 0; i < c.jeux.length; i++) if (c.jeux[i].id === id) return c.jeux[i]; return {}; }
+  function part(drapeau) {
+    var c = global.KwFX_IAKWFX_CATALOGUE; if (!c || !c.jeux || !drapeau) return null;
+    var base = c.jeux.filter(function (j) { return j.publie; }); if (base.length < 5) base = c.jeux;
+    var connus = base.filter(function (j) { return j[drapeau] !== undefined; }); if (connus.length < 5) return null;
+    return Math.round(100 * connus.filter(function (j) { return j[drapeau]; }).length / connus.length);
+  }
+  var DRAPEAU = { 'serie-visible': 'serie', 'defi-court': 'objectifs', 'etoiles-par-partie': 'etoiles', 'collection': 'album', 'progression-de-maitrise': 'maitrise', 'partage-sans-spoiler': 'partage', 'rituel-du-jour': 'defiDuJour', 'serie-de-jours-douce': 'letchis', 'deux-niveaux-de-defi': 'modes', 'delegation-villageois': 'ouvriers', 'saison-et-fetes': 'meteo', 'record-a-rattraper': 'record' };
+
+  function analyser(M) {
+    var texte = ((doc.body && doc.body.innerText) || '').replace(/\s+/g, ' ').slice(0, 6000), ctx = { texte: texte, catalogue: catalogueDe(M.id), M: M }, interdits = M.interdits || [];
+    var liste = SAVOIR_MECA.map(function (s) {
+      var ajoutee = !!(s.remede && M.actifs[s.remede]), presente = essaye(function () { return !!s.present(ctx); }, false), r = s.remede && X.REMEDES[s.remede];
+      var partage = DRAPEAU[s.id] ? part(DRAPEAU[s.id]) : null;
+      return { id: s.id, titre: s.titre, presente: presente || ajoutee, dejaAjoutee: ajoutee, gain: s.gain, vuChez: s.vuChez, source: s.source, principe: s.principe, partDesJeux: partage, remede: s.remede, remedeNom: r ? r.nom : null,
+        ajoutable: !!r && !ajoutee && !(M.opt.sans && M.opt.sans.indexOf(s.remede) >= 0), conseil: s.conseil || '', appris: !!s.appris };
+    });
+    var manque = liste.filter(function (m) { return !m.presente; }).sort(function (a, b) { return (b.gain + (b.ajoutable ? 0.5 : 0) + (b.partDesJeux || 0) / 400) - (a.gain + (a.ajoutable ? 0.5 : 0) + (a.partDesJeux || 0) / 400); });
+    return { maitre: VERSION, jeu: M.id || null, mecaniques: liste, manquantes: manque, aAjouter: manque.filter(function (m) { return m.ajoutable; }), aConcevoir: manque.filter(function (m) { return !m.ajoutable && m.conseil; }),
+      couverture: liste.length ? Math.round(100 * liste.filter(function (m) { return m.presente; }).length / liste.length) : null, interdits: interdits };
+  }
+
+  /* ===================================================================== branchement sur le Maître */
+  P.mecaniques = function () { return analyser(this); };
+  P.texteMecaniques = function () {
+    var a = analyser(this), l = ['Mécaniques · ' + (a.jeu || 'jeu') + ' · couverture ' + a.couverture + ' %', ''];
+    a.mecaniques.forEach(function (m) { l.push('  ' + (m.presente ? '✔' : '✘') + ' ' + m.titre + (m.dejaAjoutee ? ' (ajoutée par le Maître)' : '') + (m.partDesJeux != null ? ' · ' + m.partDesJeux + ' % des jeux' : '')); });
+    if (a.aAjouter.length) { l.push('', 'À AJOUTER'); a.aAjouter.forEach(function (m) { l.push('  - ' + m.titre + ' → ' + m.remedeNom + ' : ' + m.principe); }); }
+    if (a.aConcevoir.length) { l.push('', 'À CONCEVOIR DANS LE JEU'); a.aConcevoir.forEach(function (m) { l.push('  - ' + m.titre + ' : ' + m.conseil); }); }
+    return l.join('\n');
+  };
+  /* la boucle du Maître : si aucune autre faiblesse n'est à traiter, une mécanique manquante à la fois, après 25 s de jeu et 25 s depuis la précédente */
+  P._mecaniqueSuivante = function () {
+    var M = this, n = maintenant();
+    if (M.opt.mecaniques === false || M._lent || n - M.t0 < 25000 || M.entrees.length < 12 || n - (M._derniereMeca || 0) < 25000) return false;
+    var a = analyser(M), choix = a.aAjouter[0]; if (!choix) return false;
+    var r = M.appliquer(choix.remede, choix.principe); if (r && r.ok) { M._derniereMeca = n; return true; }
+    M._derniereMeca = n; return false;
+  };
+  var htmlAvant = P.html, texteAvant = P.texte, arreterAvant = P.arreter;
+  P.html = function () {
+    var h = htmlAvant.call(this), a = analyser(this), top = a.aAjouter.slice(0, 2);
+    h += '<div class="plan" style="opacity:.9;margin-top:6px"><b>Mécaniques</b> · couverture ' + a.couverture + ' %</div>';
+    top.forEach(function (m) { h += '<div class="plan">• Manque : ' + echapper(m.titre) + ' <i>→ ' + echapper(m.remedeNom) + '</i></div>'; });
+    return h;
+  };
+  P.texte = function () { return texteAvant.call(this) + '\n\n' + this.texteMecaniques(); };
+  P.arreter = function () { var r = arreterAvant.apply(this, arguments); if (this._meca) this._meca.liberer(); return r; };
+
+  IA.maitre.mecaniques = { version: VERSION, savoir: SAVOIR_MECA, medailles: MEDAILLES, titres: TITRES, ajoutables: ['serieVisible', 'defiDePartie', 'recordFantome', 'etoilesDeFin', 'maitriseDuJeu', 'partageSansSpoiler'],
+    analyser: function (m) { return analyser(m); },
+    /* enseigner un nouveau principe au Maître : gardé sur l'appareil, s'ajoute à la bibliothèque (voir docs/IAKWFX.md) */
+    apprendre: function (e) { if (!integrer(e)) return false; ENSEIGNES.push(e); ecrire('kwfx-meca-apprises', ENSEIGNES); return true; },
+    oublier: function (id) { var i = SAVOIR_MECA.findIndex(function (s) { return s.id === id && s.appris; }); if (i < 0) return false; SAVOIR_MECA.splice(i, 1); ENSEIGNES = ENSEIGNES.filter(function (e) { return e.id !== id; }); ecrire('kwfx-meca-apprises', ENSEIGNES); return true; } };
+  /* si le Maître tourne déjà (?maitre=1), il met à jour son titre sans rien recréer : le tableau de bord affiche tout de suite les mécaniques */
+  if (global.kwmaitre && global.kwmaitre.opt && global.kwmaitre.opt.mecaniques === undefined) global.kwmaitre.opt.mecaniques = true;
+  if (typeof module !== 'undefined' && module.exports) module.exports = IA.maitre.mecaniques;
+})(typeof window !== 'undefined' ? window : this);

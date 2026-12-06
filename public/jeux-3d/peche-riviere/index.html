@@ -1946,7 +1946,7 @@ window.KwFishingCampaign=Object.freeze({version:'1.0',mission, event,quizReward,
 })();
 </script><script>(function(){var b=document.getElementById('retour-jeux');if(!b)return;b.addEventListener('click',function(){try{if(window.top!==window&&window.top.location.origin===location.origin){window.top.location.href='/jeux';return}}catch(e){}location.href='/jeux'})})();</script><script>/* Pêche de rivière x KwFX (moteur en ligne v5.7) : effets sur les événements de la campagne. Ajout isolé : si KwFX manque ou échoue, le jeu ne change pas. */
 (function(){var K=null;function ok(){try{return window.KwFX&&typeof window.KwFX.init==='function'}catch(e){return false}}
-function init(){if(K||!ok())return;try{K=window.KwFX.init({theme:'lagon',public:'enfant',mode:'trankil',support:'web',jeu:'peche-riviere',sons:true,messages:false,secousses:false,vibrations:false,v5:true});window.__kwPecheFx=K;var j=document.createElement('script');j.src='/jeux-3d/peche-riviere/kwfx-v75.js?v=1';j.async=true;document.head.appendChild(j)}catch(e){K=null}}
+function init(){if(K||!ok())return;try{K=window.KwFX.init({theme:'lagon',public:'enfant',mode:'trankil',support:'web',jeu:'peche-riviere',sons:true,messages:false,secousses:false,vibrations:false,v5:true});window.__kwPecheFx=K;var j=document.createElement('script');j.src='/jeux-3d/peche-riviere/kwfx-v75.js?v=2';j.async=true;document.head.appendChild(j)}catch(e){K=null}}
 function fx(n){try{if(K)K.evenement(n,{})}catch(e){}}
 var s=document.createElement('script');s.src='/jeux-3d/commun/kwelafe-fx.js?v=47';s.async=true;s.onerror=function(){};s.onload=function(){var L=['kwfx-unified.js?v=75','kwelafe-fx-iakwfx-catalogue.js?v=3','kwelafe-fx-iakwfx.js?v=1','kwelafe-fx-iakwfx-maitre.js?v=1'];(function suite(){var f=L.shift();if(!f)return init();var u=document.createElement('script');u.src='/jeux-3d/commun/'+f;u.onload=suite;u.onerror=suite;document.head.appendChild(u)})()};document.head.appendChild(s);
 var C=window.KwFishingCampaign;if(C&&typeof C.event==='function'){var ev=C.event,w=Object.assign({},C,{event:function(kind,detail){var r=ev.apply(C,arguments);if(kind==='catch'||kind==='release'||kind==='work'||kind==='quiz')fx('bonne');return r}});try{window.KwFishingCampaign=Object.freeze(w)}catch(e){}}
@@ -2269,3 +2269,27 @@ var same=0;for(var i=0;i<this.nageurs.length;i++)if(this.nageurs[i].e===n.e)same
  var om=Riviere.prototype.maj;Riviere.prototype.maj=function(dt){if(!this.fini&&this.nageurs.length<9&&!this.prise)this.nageurs.push(this.nouveau());return om.call(this,dt)}}
 wrap();
 })();</script>
+<style id="kwp-confort-css">
+body.kwp:not(.kwp-gear-open) #toc-controls,body.kwp:not(.kwp-gear-open) #fly-controls{display:none!important}
+body.kwp.kwp-gear-open #toc-controls,body.kwp.kwp-gear-open #fly-controls{bottom:calc(var(--kwp-bot) + 118px);width:min(86vw,420px)}
+#kwp-gear{position:fixed;z-index:16;left:var(--kwp-edge,20px);bottom:calc(var(--kwp-bot,16px) + 66px);display:none;align-items:center;gap:8px;min-height:44px;max-width:min(60vw,260px);padding:8px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.2);background:rgba(9,33,37,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#f5e9cd;font:600 14px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:manipulation}
+#kwp-gear.on{display:inline-flex}
+body.kwp-open #kwp-gear,body.work-active #kwp-gear,body.kwj-fin #kwp-gear{display:none!important}
+@media (orientation:landscape) and (max-height:480px){#kwp-gear{bottom:calc(var(--kwp-bot,12px) + 4px);left:var(--kwp-edge,20px)}body.kwp.kwp-gear-open #toc-controls,body.kwp.kwp-gear-open #fly-controls{left:var(--kwp-edge,20px);transform:none;bottom:calc(var(--kwp-bot,12px) + 56px);width:min(60vw,380px)}}
+</style>
+<script id="kwp-confort">(function(){'use strict';
+/* Interface épurée : l'équipement (mouche, profondeur) se replie en une puce ; il se rouvre d'un toucher et se referme au lancer. */
+try{
+var b=document.createElement('button');b.id='kwp-gear';b.type='button';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Choisir mon équipement');document.body.appendChild(b);
+function ctl(){var f=document.getElementById('fly-controls'),t=document.getElementById('toc-controls');return f&&!f.hidden&&f.offsetParent!==null||f&&!f.hidden&&getComputedStyle(f).display!=='none'?f:(t&&!t.hidden?t:null)}
+function actif(){var f=document.getElementById('fly-controls'),t=document.getElementById('toc-controls');return (f&&!f.hidden)?f:((t&&!t.hidden)?t:null)}
+function texte(){var c=actif();if(!c)return '';if(c.id==='fly-controls'){var s=document.getElementById('fly-type');var o=s&&s.options[s.selectedIndex];return '🎣 '+(o?('Mouche '+o.text.split('·')[0].trim().toLowerCase()):'Mouche')}
+var d=document.getElementById('toc-depth');return '🎣 Profondeur '+(d?d.value:'')+' %'}
+function ferme(){document.body.classList.remove('kwp-gear-open');b.setAttribute('aria-expanded','false')}
+b.addEventListener('click',function(e){e.preventDefault();var o=!document.body.classList.contains('kwp-gear-open');document.body.classList.toggle('kwp-gear-open',o);b.setAttribute('aria-expanded',o?'true':'false')});
+['change','input'].forEach(function(ev){document.addEventListener(ev,function(e){if(e.target&&(e.target.id==='fly-type'||e.target.id==='toc-depth'))b.textContent=texte()},true)});
+var g=document.getElementById('game');
+if(g)['pointerdown','touchstart'].forEach(function(ev){g.addEventListener(ev,ferme,{passive:true})});
+function maj(){var st=document.getElementById('kwp-start'),enAccueil=st&&st.offsetHeight>0,c=actif();var vis=c&&!enAccueil;b.classList.toggle('on',!!vis);if(vis){var t=texte();if(b.textContent!==t)b.textContent=t}else ferme()}
+setInterval(maj,500);maj();
+}catch(e){}})();</script>

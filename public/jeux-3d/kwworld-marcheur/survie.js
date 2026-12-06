@@ -1,0 +1,339 @@
+// Marcher sur l'île : mode survie (V1). L'île avant la colonisation (inhabitée jusqu'en 1663).
+// Monde léger : tout est généré autour du marcheur, par cases de 30 m, avec un tirage déterministe.
+// Les positions (mares, arbres, animaux) sont tirées au hasard : ce n'est PAS une carte réelle de la faune ou de la flore.
+export function startSurvie(host){
+const T=host.T,s=host.s,KM=host.KM,W=host.W,H=host.H;
+const CS=.03,R=8,SUPER=4;                       // case de 30 m, rayon de 8 cases, mares : 1 par bloc de 4x4 cases
+const D=new T.Object3D(),V=new T.Vector3();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const H32=(a,b,c)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483647);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296;};
+const px=x=>x/KM+W/2,pz=z=>z/KM+H/2;
+const altM=(x,z)=>host.land(px(x),pz(z));
+const gY=(x,z)=>host.kwGeoGround(px(x),pz(z));
+const walker=()=>window.KwWalker.state();
+
+// ---------- Textes : découvertes du carnet (sources : IEDOM, archéologie.culture.gouv.fr, HAL Université de La Réunion, liste rouge UICN France) ----------
+const FACTS={
+ eau:['Eau douce','L\'île avait beaucoup d\'eau douce. Les navires y faisaient escale pour remplir leurs tonneaux : c\'est l\'« aiguade ».'],
+ bois:['Les arbres trapus','Les arbres indigènes des Mascareignes dépassent rarement 15 m : les cyclones les gardent trapus.'],
+ tamarin:['Tamarin des hauts','Le tamarin des hauts (Acacia heterophylla) forme une forêt entre 1 100 et 2 000 m, du côté abrité de l\'alizé.'],
+ palmiste:['Le palmiste rouge','Palmier endémique de La Réunion. Couper son cœur le tue : l\'espèce est aujourd\'hui menacée.'],
+ latanier:['Le latanier','Les lataniers sont des palmiers endémiques des Mascareignes. Leurs grandes feuilles servent à couvrir un abri.'],
+ tortue:['La tortue géante de Bourbon','Elle mesurait 50 à 110 cm. Les marins l\'embarquaient vivante comme viande fraîche contre le scorbut. Elle a disparu : trois reptiles terrestres endémiques de La Réunion sont éteints.'],
+ solitaire:['Le solitaire de La Réunion','C\'était un ibis blanc, qui volait difficilement et aimait la solitude. Le « dodo blanc » de La Réunion est un mythe né de confusions.'],
+ oiseau:['L\'oiseau bleu','Des récits du XVIIe siècle décrivent un « oiseau bleu » (la talève de La Réunion). On le connaît par les récits, pas par des os : il reste hypothétique.'],
+ oiseaux:['Treize oiseaux disparus','Près d\'un quart des oiseaux de La Réunion ont disparu : treize espèces. L\'arrivée de l\'homme est à l\'origine de la plupart de ces extinctions.'],
+ graine:['Semer la forêt','Les grands animaux mangeurs de fruits disséminaient les graines. Les plus grands ont disparu les premiers : aujourd\'hui, le plus gros qui reste est le bulbul.'],
+ feu:['Une île déserte','Avant 1663, personne n\'habitait l\'île. Les marins qui descendaient à terre faisaient escale, chassaient, puis repartaient.'],
+ abri:['Les premiers habitants','Les premiers habitants s\'installent à Saint-Paul en 1663. Une installation durable date de 1665, avec vingt colons.'],
+ froid:['Le froid des hauts','En altitude, il fait froid. Le Piton des Neiges culmine à 3 069 m.']
+};
+const TIMELINE=[
+ ['1502','La carte de Cantino nomme l\'île « Dina Morgabin », l\'île de l\'Ouest : un nom arabe.'],
+ ['1507','Le 9 février, des Portugais aperçoivent l\'île et l\'appellent Santa Apolónia.'],
+ ['1638','La France prend possession de l\'île, qui reste inhabitée.'],
+ ['1663','Premier petit groupe installé à Saint-Paul.'],
+ ['1665','Installation durable : vingt colons de la Compagnie des Indes.']
+];
+const OBJ=[['eau','Boire à une mare'],['bois','Ramasser 3 morceaux de bois'],['feu','Allumer un feu'],['abri','Construire un abri'],['dormir','Dormir dans ton abri'],['graine','Planter une graine'],['nuits','Tenir 3 nuits']];
+
+// ---------- État ----------
+const S={soif:100,faim:90,energie:100,vie:100,bal:100,min:480,inv:{bois:0,feuille:0,chou:0,viande:0,cuit:0,graine:0},
+ gone:new Set(),leaf:new Map(),taken:new Set(),planted:[],fire:null,shelter:null,woodCount:0,
+ found:new Set(),done:new Set(),pris:0,faints:0,paused:true,sleeping:0,ended:false,run:false,cooldown:0,tickN:0};
+try{const sv=JSON.parse(localStorage.getItem('kwSurvieV1')||'{}');(sv.found||[]).forEach(k=>S.found.add(k));(sv.done||[]).forEach(k=>{if(k!=='nuits'&&k!=='dormir')S.done.add(k)});}catch(e){}
+const save=()=>{try{localStorage.setItem('kwSurvieV1',JSON.stringify({found:[...S.found],done:[...S.done]}))}catch(e){}};
+
+// ---------- Matières et formes ----------
+const mStd=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:1,flatShading:true},o));
+const gTrunk=new T.CylinderGeometry(.6,1,1,5,1);gTrunk.translate(0,.5,0);
+const gCrown=new T.IcosahedronGeometry(1,1);
+const gStick=new T.BoxGeometry(1,1,1);
+const TYPES={
+ arbre:{cap:1500,trunk:'#6b4a2f',cols:['#2f6a3a','#3a7840','#2b5e38','#437f45']},
+ palmiste:{cap:700,trunk:'#8d917a',cols:['#3d7a3a','#4a8a40','#36702f']},
+ latanier:{cap:500,trunk:'#7a6a4a',cols:['#5f8f3a','#6a9a40','#54823a']},
+ tamarin:{cap:900,trunk:'#5d4332',cols:['#4f7a3f','#5a8645','#456f38']}
+};
+for(const k in TYPES){const t=TYPES[k];
+ t.tr=new T.InstancedMesh(gTrunk,mStd(t.trunk),t.cap);t.cr=new T.InstancedMesh(gCrown,mStd(0xffffff),t.cap);
+ t.cc=t.cols.map(c=>new T.Color(c));
+ for(const m of [t.tr,t.cr]){m.frustumCulled=false;m.count=0;s.add(m);}
+ t.cr.setColorAt(0,t.cc[0]);}
+const stickMesh=new T.InstancedMesh(gStick,mStd('#6b4a2f'),600);stickMesh.frustumCulled=false;stickMesh.count=0;s.add(stickMesh);
+
+// ---------- Cases (arbres, bois, animaux) et mares ----------
+const cache=new Map();
+function biome(a){return a<60?'littoral':a<1100?'foret':a<2000?'hauts':'haut'}
+function cell(cx,cz){const k=cx+','+cz;let d=cache.get(k);if(d)return d;
+ if(cache.size>4000)cache.clear();
+ const x0=cx*CS,z0=cz*CS,alt=altM(x0+CS/2,z0+CS/2);d={alt,trees:[],sticks:[],animals:[]};
+ if(alt>4){
+  const b=biome(alt),n=b==='haut'?0:b==='littoral'?3:4;
+  for(let i=0;i<n;i++){const r=H32(cx,cz,11+i*7),x=x0+CS*H32(cx,cz,12+i*7),z=z0+CS*H32(cx,cz,13+i*7);if(altM(x,z)<4)continue;
+   let t;if(b==='littoral')t=r<.4?'latanier':r<.55?'palmiste':'arbre';else if(b==='foret')t=r<.62?'arbre':r<.9?'palmiste':'latanier';else t=r<.8?'tamarin':'arbre';
+   d.trees.push({id:'t'+cx+','+cz+','+i,t,x,z,sz:.7+.6*H32(cx,cz,14+i*7),rot:H32(cx,cz,15+i*7)*6.28,c:H32(cx,cz,16+i*7)});}
+  const ns=H32(cx,cz,70)<.5?1+(H32(cx,cz,71)<.3?1:0):0;
+  for(let i=0;i<ns;i++){const x=x0+CS*H32(cx,cz,72+i),z=z0+CS*H32(cx,cz,74+i);if(altM(x,z)>4)d.sticks.push({id:'s'+cx+','+cz+','+i,x,z,rot:H32(cx,cz,76+i)*6.28});}
+  const ra=H32(cx,cz,80),rb=H32(cx,cz,81),rc=H32(cx,cz,82);
+  if(alt<350&&ra<.07)d.animals.push({kind:'tortue',id:'a'+cx+','+cz+',t',x:x0+CS*H32(cx,cz,83),z:z0+CS*H32(cx,cz,84)});
+  if(alt>80&&alt<1500&&rb<.035)d.animals.push({kind:'solitaire',id:'a'+cx+','+cz+',s',x:x0+CS*H32(cx,cz,85),z:z0+CS*H32(cx,cz,86)});
+  if(alt>40&&alt<1300&&rc<.045)d.animals.push({kind:'oiseau',id:'a'+cx+','+cz+',o',x:x0+CS*H32(cx,cz,87),z:z0+CS*H32(cx,cz,88)});
+ }
+ cache.set(k,d);return d;}
+const sCache=new Map();
+function spring(sx,sz){const k=sx+','+sz;if(sCache.has(k))return sCache.get(k);let v=null;
+ if(H32(sx,sz,7)<.6){const sc=CS*SUPER,x=(sx+.15+.7*H32(sx,sz,8))*sc,z=(sz+.15+.7*H32(sx,sz,9))*sc,a=altM(x,z);if(a>6&&a<1900)v={id:'m'+k,x,z,r:.0022+.0013*H32(sx,sz,10)};}
+ sCache.set(k,v);return v;}
+function nearestSpring(x,z){let best=null,bd=1e9;const sc=CS*SUPER,ix=Math.floor(x/sc),iz=Math.floor(z/sc);
+ for(let a=-5;a<=5;a++)for(let b=-5;b<=5;b++){const m=spring(ix+a,iz+b);if(!m)continue;const d=Math.hypot(m.x-x,m.z-z);if(d<bd){bd=d;best=m;}}
+ return best?{m:best,d:bd}:null;}
+
+// ---------- Mares ----------
+const pondGeo=new T.CircleGeometry(1,20);pondGeo.rotateX(-Math.PI/2);
+const pondMat=new T.MeshStandardMaterial({color:0x3aa6d8,roughness:.15,metalness:.1,emissive:0x0b3550,emissiveIntensity:.5,transparent:true,opacity:.9});
+const ponds=new Map();
+// ---------- Animaux ----------
+const mSh=mStd('#6c6747'),mSk=mStd('#8a8466'),mWh=mStd('#f1efe6'),mDk=mStd('#3b3b40'),mLeg=mStd('#c49a8a'),mBl=mStd('#2f5fc4'),mRd=mStd('#c23a2c');
+const sph=new T.SphereGeometry(1,8,6),cyl=new T.CylinderGeometry(1,1,1,6,1),cone=new T.ConeGeometry(1,1,6,1);
+function part(g,m,x,y,z,sx,sy,sz,rx=0,rz=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.x=rx;o.rotation.z=rz;return o;}
+function mkAnimal(kind){const g=new T.Group();
+ if(kind==='tortue'){g.add(part(sph,mSh,0,.00028,0,.00048,.00032,.00064));
+  g.add(part(cyl,mSk,0,.00028,.0006,.00012,.00016,.00012,Math.PI/2.4));g.add(part(sph,mSk,0,.0004,.00086,.00011,.0001,.00013));
+  for(const [lx,lz] of [[-.00032,.0004],[.00032,.0004],[-.00032,-.0004],[.00032,-.0004]])g.add(part(cyl,mSk,lx,.00008,lz,.00012,.00016,.00012));}
+ else if(kind==='solitaire'){g.add(part(sph,mWh,0,.00052,0,.00022,.00026,.00046));g.add(part(cyl,mWh,0,.00078,.00036,.00005,.00026,.00005,-.5));
+  g.add(part(sph,mDk,0,.00098,.00052,.00009,.00009,.00011));g.add(part(cone,mDk,0,.00092,.00086,.00004,.00032,.00004,Math.PI/2+.5));
+  g.add(part(sph,mDk,0,.0005,-.00038,.00013,.0001,.00018));
+  for(const lx of[-.00008,.00008])g.add(part(cyl,mLeg,lx,.00024,0,.000025,.00048,.000025));}
+ else{g.add(part(sph,mBl,0,.00044,0,.00019,.00022,.00036));g.add(part(sph,mBl,0,.00068,.00032,.00011,.00011,.00011));g.add(part(sph,mRd,0,.00072,.00044,.00005,.00005,.00007));
+  g.add(part(cone,mRd,0,.00066,.00056,.000025,.00014,.000025,Math.PI/2));
+  for(const lx of[-.00007,.00007])g.add(part(cyl,mRd,lx,.00018,0,.00002,.00036,.00002));}
+ return g;}
+const animals=[];const spawned=new Set();
+function spawnAnimals(pcx,pcz){
+ for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const cx=pcx+a,cz=pcz+b,k=cx+','+cz;if(spawned.has(k))continue;spawned.add(k);
+  for(const an of cell(cx,cz).animals){if(S.taken.has(an.id)||animals.some(q=>q.id===an.id))continue;
+   const f=Math.pow(S.bal/100,1.5);if(H32(cx,cz,95)>f)continue;
+   const g=mkAnimal(an.kind);s.add(g);animals.push({id:an.id,kind:an.kind,g,x:an.x,z:an.z,hd:H32(cx,cz,96)*6.28,tm:0,v:0});}}
+ for(const k of [...spawned]){const [cx,cz]=k.split(',').map(Number);if((cx-pcx)**2+(cz-pcz)**2>(R+2)**2)spawned.delete(k);}
+ for(let i=animals.length-1;i>=0;i--){const an=animals[i],cx=Math.floor(an.x/CS),cz=Math.floor(an.z/CS);if((cx-pcx)**2+(cz-pcz)**2>(R+3)**2){s.remove(an.g);animals.splice(i,1);}}}
+function updAnimals(dt,p){
+ for(const an of animals){const dx=an.x-p.x,dz=an.z-p.z,d=Math.hypot(dx,dz);an.tm-=dt;
+  let sp=0;
+  if(an.kind==='tortue'){if(an.tm<=0){an.tm=3+Math.random()*6;an.hd+=(Math.random()-.5)*2.2;an.v=Math.random()<.4?0:.00018;}sp=an.v;}
+  else{const fl=an.kind==='solitaire'?{r:.008,v:.0011}:{r:.011,v:.0032};
+   if(d<fl.r){an.hd=Math.atan2(dx,dz)+(Math.random()-.5)*.5;sp=fl.v;}
+   else{if(an.tm<=0){an.tm=2+Math.random()*5;an.hd+=(Math.random()-.5)*2.4;an.v=Math.random()<.5?0:.0003;}sp=an.v;}}
+  const nx=an.x+Math.sin(an.hd)*sp*dt,nz=an.z+Math.cos(an.hd)*sp*dt;
+  if(altM(nx,nz)>4){an.x=nx;an.z=nz;}else an.hd+=Math.PI*.6;
+  an.g.position.set(an.x,gY(an.x,an.z),an.z);an.g.rotation.y=an.hd;}}
+
+// ---------- Feu, abri, jeunes palmiers ----------
+const fireGrp=new T.Group(),fireL=new T.PointLight(0xff9a40,0,.022,0);fireL.position.set(0,.0016,0);
+const mFl=new T.MeshBasicMaterial({color:0xff8a1c}),mFl2=new T.MeshBasicMaterial({color:0xffd24a}),mSt=mStd('#55524d');
+const flames=[part(cone,mFl,0,.0006,0,.0004,.0012,.0004),part(cone,mFl2,.00012,.0005,.00008,.00022,.0008,.00022),part(cone,mFl2,-.0001,.0005,-.0001,.00018,.0007,.00018)];
+flames.forEach(f=>fireGrp.add(f));
+for(let i=0;i<7;i++){const a=i/7*6.28;fireGrp.add(part(sph,mSt,Math.cos(a)*.0006,.00018,Math.sin(a)*.0006,.00026,.00018,.00026));}
+fireGrp.add(part(cyl,mStd('#3a2a1c'),0,.00008,0,.0003,.00016,.0003));
+fireGrp.add(fireL);fireGrp.visible=false;s.add(fireGrp);
+const shGrp=new T.Group();
+{const mL=mStd('#58863a'),mW=mStd('#6b4a2f');
+ const roofA=part(gStick,mL,-.0007,.0009,0,.0001,.0014,.0026,0,-.9),roofB=part(gStick,mL,.0007,.0009,0,.0001,.0014,.0026,0,.9);roofA.rotation.order='ZYX';
+ shGrp.add(roofA,roofB,part(cyl,mW,-.0013,.0004,-.0011,.00007,.0008,.00007),part(cyl,mW,-.0013,.0004,.0011,.00007,.0008,.00007),part(cyl,mW,.0013,.0004,-.0011,.00007,.0008,.00007),part(cyl,mW,.0013,.0004,.0011,.00007,.0008,.00007),part(gStick,mStd('#8aa05a'),0,.00005,0,.0024,.00008,.0024));
+ shGrp.visible=false;s.add(shGrp);}
+
+// ---------- Instances (arbres, bois) ----------
+let lastCell=[1e9,1e9],dirty=true;
+function rebuild(pcx,pcz){
+ const n={arbre:0,palmiste:0,latanier:0,tamarin:0};let ns=0;
+ const put=(k,x,z,sz,rot,c,small)=>{const t=TYPES[k],i=n[k];if(i>=t.cap)return;n[k]++;
+  const y=gY(x,z);let th,tr,cw,ch,cy;
+  if(k==='arbre'){th=(.0045+.0045*c)*sz;tr=.0004*sz;cw=(.0034+.0014*c)*sz;ch=.0032*sz;cy=th+ch*.35;}
+  else if(k==='palmiste'){th=(.008+.006*c)*sz;tr=.00022;cw=.0022*sz;ch=.0011*sz;cy=th;}
+  else if(k==='latanier'){th=(.0016+.0016*c)*sz;tr=.00028;cw=.0019*sz;ch=.0007*sz;cy=th;}
+  else{th=(.005+.004*c)*sz;tr=.00035*sz;cw=.0055*sz;ch=.0013*sz;cy=th;}
+  if(small){th*=.35;cw*=.35;ch*=.35;cy=th;}
+  D.position.set(x,y,z);D.rotation.set(0,rot,0);D.scale.set(tr,th,tr);D.updateMatrix();t.tr.setMatrixAt(i,D.matrix);
+  D.position.set(x,y+cy,z);D.scale.set(cw,ch,cw);D.updateMatrix();t.cr.setMatrixAt(i,D.matrix);
+  t.cr.setColorAt(i,t.cc[Math.floor(c*t.cc.length)%t.cc.length]);};
+ for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const d=cell(pcx+a,pcz+b);
+  for(const tr of d.trees)if(!S.gone.has(tr.id))put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false);
+  for(const st of d.sticks)if(!S.gone.has(st.id)&&ns<600){D.position.set(st.x,gY(st.x,st.z)+.00008,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.0012,.00011,.00011);D.updateMatrix();stickMesh.setMatrixAt(ns++,D.matrix);}}
+ for(const p of S.planted)put('palmiste',p.x,p.z,1,p.rot,.4,Math.min(1,(S.min-p.t0)/1440)<.9?true:false);
+ for(const k in TYPES){const t=TYPES[k];t.tr.count=t.cr.count=n[k];t.tr.instanceMatrix.needsUpdate=t.cr.instanceMatrix.needsUpdate=true;if(t.cr.instanceColor)t.cr.instanceColor.needsUpdate=true;}
+ stickMesh.count=ns;stickMesh.instanceMatrix.needsUpdate=true;
+ // mares
+ const sc=CS*SUPER,ix=Math.floor(pcx*CS/sc),iz=Math.floor(pcz*CS/sc),want=new Set();
+ for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const m=spring(ix+a,iz+b);if(!m)continue;want.add(m.id);
+  if(!ponds.has(m.id)){const o=new T.Mesh(pondGeo,pondMat);o.scale.set(m.r,1,m.r);o.position.set(m.x,gY(m.x,m.z)+.00018,m.z);s.add(o);ponds.set(m.id,o);}}
+ for(const [id,o] of ponds)if(!want.has(id)){s.remove(o);ponds.delete(id);}
+}
+
+// ---------- Interface ----------
+const css=document.createElement('style');
+css.textContent=`#kwWalkerInfo,#kwWalkerCredit,#kwWalkerHud{display:none!important}
+#sv{position:fixed;inset:0;pointer-events:none;z-index:60;font:600 13px system-ui,-apple-system,sans-serif;color:#eef6ef}
+#sv .bx{position:fixed;background:#102b36d8;border:1px solid #ffffff22;border-radius:14px;box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}
+#svb{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));padding:8px 10px;width:122px}
+#svb div{display:flex;align-items:center;gap:6px;height:21px}#svb i{font-style:normal;width:18px;text-align:center}
+#svb b{flex:1;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden}#svb b u{display:block;height:100%;border-radius:5px;transition:width .3s}
+#svt{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));padding:8px 10px;min-width:118px;text-align:right;line-height:1.35}
+#svt small{display:block;font-weight:500;opacity:.85}
+#svc{left:calc(10px + env(safe-area-inset-left));top:calc(122px + env(safe-area-inset-top));padding:6px 10px;white-space:nowrap}
+#svc span{display:inline-block;transition:transform .2s}
+#svr{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(86px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#svr button,#svact{pointer-events:auto;touch-action:manipulation}
+#svr button{width:60px;height:50px;border:1px solid #ffffff2e;border-radius:14px;background:#102b36e0;color:#eef6ef;font:600 11px system-ui,sans-serif;padding:0;line-height:1.1;box-shadow:0 6px 18px #0005}
+#svr button em{display:block;font-style:normal;font-size:19px}#svr button.on{background:#2f8a6a}
+#svact{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;border:3px solid #ffffff55;background:#2f8a6a;color:#fff;font-size:34px;box-shadow:0 10px 26px #0007;padding:0}
+#svact:disabled{background:#2b4a4acc;opacity:.55}
+#svl{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));max-width:min(60vw,260px);padding:7px 12px;text-align:center;border-radius:12px;background:#102b36e8;border:1px solid #ffffff22;display:none}
+#svh{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;max-width:calc(100vw - 260px);text-align:center;font-weight:500;display:none}
+#svto{position:fixed;left:50%;top:26%;transform:translateX(-50%);padding:9px 14px;border-radius:14px;background:#0d2430f0;border:1px solid #ffffff30;max-width:min(78vw,420px);text-align:center;display:none;box-shadow:0 8px 24px #0006}
+#svdark{position:fixed;inset:0;background:#02060c;opacity:0;transition:opacity .9s;pointer-events:none;z-index:70}
+.svp{box-sizing:border-box;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:80vh;overflow:auto;padding:16px;border-radius:18px;background:#102b36f6;border:1px solid #ffffff33;box-shadow:0 18px 50px #000a;pointer-events:auto;z-index:80;font-weight:500;line-height:1.4}
+.svp h2{margin:0 0 6px;font-size:19px}.svp p{margin:6px 0}
+.svp button{pointer-events:auto;touch-action:manipulation;border:0;border-radius:12px;background:#e8f0e9;color:#173b38;font:700 14px system-ui,sans-serif;padding:11px 14px;min-height:44px;margin:4px 4px 0 0}
+.svp button:disabled{opacity:.4}.svp .pri{background:#2f8a6a;color:#fff}
+.svp .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff18}
+.svp .tabs{display:flex;gap:4px;margin-bottom:8px}.svp .tabs button{flex:1;margin:0;min-height:38px;font-size:13px}.svp .tabs button.on{background:#2f8a6a;color:#fff}
+.svp small{opacity:.8;font-weight:500}.svp .ok{color:#8fe0a8}.svp .lock{opacity:.5}`;
+document.head.append(css);
+const ui=document.createElement('div');ui.id='sv';
+ui.innerHTML=`<div id="svb" class="bx"><div><i>💧</i><b><u id="b0" style="background:#4aa8ff"></u></b></div><div><i>🍖</i><b><u id="b1" style="background:#f0a040"></u></b></div><div><i>⚡</i><b><u id="b2" style="background:#e8d44a"></u></b></div><div><i>❤️</i><b><u id="b3" style="background:#e05a5a"></u></b></div></div>
+<div id="svt" class="bx"><span id="svd">Jour 1</span><small id="svbal"></small></div>
+<div id="svc" class="bx"><span id="svar">➤</span> <span id="svdist"></span></div>
+<div id="svr"><button id="sbsac"><em>🎒</em>Sac</button><button id="sbcar"><em>📖</em>Carnet</button><button id="sbrun"><em>🏃</em>Courir</button></div>
+<div id="svl"></div><div id="svh" class="bx"></div><div id="svto"></div>
+<button id="svact" disabled>✋</button><div id="svdark"></div><div id="svpan"></div>`;
+document.body.append(ui);
+const $=id=>document.getElementById(id);
+const bars=[$('b0'),$('b1'),$('b2'),$('b3')];
+let toastT=0;function toast(t,ms=2600){const e=$('svto');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms);}
+function panel(html,wire){const p=$('svpan');p.innerHTML=html?`<div class="svp">${html}</div>`:'';S.paused=!!html||S.sleeping>0;if(html&&wire)wire(p);}
+const closePanel=()=>{panel('');};
+function unlock(k){if(!FACTS[k]||S.found.has(k))return;S.found.add(k);save();toast('📖 Nouveau dans le carnet : '+FACTS[k][0]);}
+function obj(k){if(S.done.has(k))return;S.done.add(k);save();toast('⭐ Objectif : '+OBJ.find(o=>o[0]===k)[1]);}
+const hour=()=>(S.min/60)%24,day=()=>Math.floor(S.min/1440)+1;
+const night=()=>{const h=hour();return h>=19||h<5;};
+
+// ---------- Actions ----------
+const NAMES={bois:'Bois',feuille:'Feuilles de latanier',chou:'Chou de palmiste',viande:'Viande crue',cuit:'Viande cuite',graine:'Graines'};
+function gain(k,n){S.inv[k]=Math.min(30,S.inv[k]+n);}
+function balance(d){S.bal=clamp(S.bal+d,0,100);if(d<0&&S.bal<85)unlock('oiseaux');}
+function nearFire(p,r=.007){return S.fire&&S.fire.until>S.tickN&&Math.hypot(S.fire.x-p.x,S.fire.z-p.z)<r;}
+function target(p){let best=null,bd=1e9;
+ const cx=Math.floor(p.x/CS),cz=Math.floor(p.z/CS);
+ const test=(kind,obj,x,z,reach,label,icon)=>{const d=Math.hypot(x-p.x,z-p.z);if(d<reach&&d<bd){bd=d;best={kind,obj,label,icon,x,z};}};
+ const sc=CS*SUPER,ix=Math.floor(p.x/sc),iz=Math.floor(p.z/sc);
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=spring(ix+a,iz+b);if(m)test('eau',m,m.x,m.z,m.r+.0016,'Boire','💧');}
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const d=cell(cx+a,cz+b);
+  for(const t of d.trees){if(S.gone.has(t.id))continue;
+   if(t.t==='palmiste')test('palmiste',t,t.x,t.z,.0028,'Couper un palmiste (chou)','🌴');
+   else if(t.t==='latanier'&&!(S.leaf.has(t.id)&&S.min-S.leaf.get(t.id)<1440))test('latanier',t,t.x,t.z,.0028,'Cueillir des feuilles','🌿');}
+  for(const st of d.sticks)if(!S.gone.has(st.id))test('bois',st,st.x,st.z,.0026,'Ramasser du bois','🪵');}
+ for(const an of animals)test('animal',an,an.x,an.z,.0026,an.kind==='tortue'?'Attraper la tortue':an.kind==='solitaire'?'Attraper l\'oiseau blanc':'Attraper l\'oiseau bleu','🖐');
+ if(S.fire&&S.fire.until>S.tickN)test('feu',S.fire,S.fire.x,S.fire.z,.003,'Ajouter du bois au feu','🔥');
+ if(S.shelter)test('abri',S.shelter,S.shelter.x,S.shelter.z,.0034,'Dormir','😴');
+ return best;}
+function doAction(){const p=walker();if(S.paused||S.cooldown>0||S.ended&&false)return;const t=target(p);if(!t)return;S.cooldown=.5;
+ if(t.kind==='eau'){if(S.soif>96){toast('Tu n\'as pas soif.');return;}S.soif=Math.min(100,S.soif+60);toast('Tu bois l\'eau fraîche de la mare.');unlock('eau');obj('eau');}
+ else if(t.kind==='bois'){S.gone.add(t.obj.id);gain('bois',1);S.woodCount++;dirty=true;unlock('bois');if(S.woodCount>=3)obj('bois');toast('+1 bois');}
+ else if(t.kind==='latanier'){S.leaf.set(t.obj.id,S.min);gain('feuille',2);let m='+2 feuilles';if(H32(S.tickN|0,7,3)<.45||Math.random()<.4){gain('graine',1);m+=' · +1 graine';unlock('graine');}unlock('latanier');toast(m);}
+ else if(t.kind==='palmiste'){S.gone.add(t.obj.id);gain('chou',1);balance(-3);dirty=true;unlock('palmiste');toast('+1 chou de palmiste. Le palmiste est mort : l\'île s\'appauvrit un peu.',3200);}
+ else if(t.kind==='animal'){const an=t.obj,i=animals.indexOf(an);if(i<0)return;s.remove(an.g);animals.splice(i,1);S.taken.add(an.id);S.pris++;
+  gain('viande',an.kind==='tortue'?2:1);balance(an.kind==='tortue'?-7:an.kind==='solitaire'?-9:-5);
+  unlock(an.kind);toast(an.kind==='tortue'?'+2 viande. Les tortues géantes ne reviendront pas.':'+1 viande. Cette espèce est rare.',3000);
+  if(S.bal<85)unlock('oiseaux');}
+ else if(t.kind==='feu'){if(S.inv.bois<1){toast('Il te faut du bois.');return;}S.inv.bois--;S.fire.until+=60;toast('Le feu reprend.');}
+ else if(t.kind==='abri')sleep();
+ hud();}
+function sleep(){const h=hour();if(S.energie>85&&!night()){toast('Tu n\'es pas fatigué. Reviens le soir.');return;}
+ S.sleeping=1;S.paused=true;$('svdark').style.opacity=1;
+ setTimeout(()=>{const add=night()?((h>=19?24-h:0)+(h<5?5-h:0)+1+(h>=19?6:1))*60-60:180;
+  const target=night()?(h>=19?(24-h+6):(6-h)):3;S.min+=target*60;S.energie=100;S.soif=Math.max(15,S.soif-18);S.faim=Math.max(15,S.faim-14);S.vie=Math.min(100,S.vie+25);
+  unlock('abri');obj('dormir');S.sleeping=0;S.paused=false;$('svdark').style.opacity=0;toast('Tu te réveilles reposé.');checkEnd();},1300);}
+function craft(k){const p=walker(),i=S.inv;
+ if(k==='feu'){if(i.bois<3)return;i.bois-=3;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;S.fire={x,z,until:S.tickN+150};fireGrp.position.set(x,gY(x,z),z);fireGrp.visible=true;unlock('feu');obj('feu');toast('Le feu est allumé.');}
+ else if(k==='abri'){if(i.bois<4||i.feuille<4)return;i.bois-=4;i.feuille-=4;const x=p.x+Math.sin(p.yaw||0)*.004,z=p.z+Math.cos(p.yaw||0)*.004;S.shelter={x,z};shGrp.position.set(x,gY(x,z),z);shGrp.rotation.y=(p.yaw||0)+Math.PI/2;shGrp.visible=true;unlock('abri');obj('abri');toast('Ton abri est prêt. Tu peux y dormir.');}
+ else if(k==='cuire'){if(i.viande<1||!nearFire(p))return;i.viande--;i.cuit++;toast('La viande cuit sur le feu.');}
+ else if(k==='manger_chou'){if(i.chou<1||S.faim>95)return;i.chou--;S.faim=Math.min(100,S.faim+20);}
+ else if(k==='manger_viande'){if(i.viande<1||S.faim>95)return;i.viande--;S.faim=Math.min(100,S.faim+14);}
+ else if(k==='manger_cuit'){if(i.cuit<1||S.faim>95)return;i.cuit--;S.faim=Math.min(100,S.faim+42);S.vie=Math.min(100,S.vie+8);}
+ else if(k==='planter'){if(i.graine<1)return;i.graine--;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;if(altM(x,z)<8){toast('Plante plus haut, loin de la mer.');i.graine++;return;}
+  S.planted.push({x,z,rot:Math.random()*6.28,t0:S.min});balance(3);dirty=true;unlock('graine');obj('graine');toast('Tu plantes une graine : un palmier poussera ici.');}
+ hud();showSac();}
+function showSac(){const p=walker(),i=S.inv,f=nearFire(p);
+ const row=(k,lab,sub,en)=>`<div class="row"><span>${lab}<br><small>${sub}</small></span><button data-k="${k}" ${en?'':'disabled'}>OK</button></div>`;
+ panel(`<h2>Sac</h2><p>${Object.keys(NAMES).map(k=>`${NAMES[k]} : <b>${i[k]}</b>`).join(' · ')}</p>`+
+  row('manger_chou','Manger un chou de palmiste','Faim +20',i.chou>0&&S.faim<=95)+row('manger_viande','Manger de la viande crue','Faim +14',i.viande>0&&S.faim<=95)+
+  row('cuire','Cuire de la viande',f?'Près du feu':'Il faut un feu tout près',i.viande>0&&f)+row('manger_cuit','Manger de la viande cuite','Faim +42, santé +8',i.cuit>0&&S.faim<=95)+
+  row('feu','Allumer un feu','3 bois',i.bois>=3)+row('abri','Construire un abri','4 bois, 4 feuilles',i.bois>=4&&i.feuille>=4)+row('planter','Planter une graine','Rend de l\'équilibre à l\'île',i.graine>0)+
+  `<button class="pri" id="svx">Fermer</button>`,pn=>{pn.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>craft(b.dataset.k));$('svx').onclick=closePanel;});}
+let tab='obj';
+function showCarnet(){let body='';
+ if(tab==='obj')body=OBJ.map(o=>`<div class="row"><span>${S.done.has(o[0])?'<b class="ok">✔</b>':'○'} ${o[1]}</span></div>`).join('')+`<p><small>Équilibre de l'île : ${Math.round(S.bal)} / 100. Les animaux deviennent plus rares quand il baisse.</small></p>`;
+ else if(tab==='dec')body=Object.keys(FACTS).filter(k=>S.found.has(k)).map(k=>`<p><b>${FACTS[k][0]}</b><br>${FACTS[k][1]}</p>`).join('')+`<p class="lock">🔒 ${Object.keys(FACTS).length-S.found.size} à découvrir en jouant</p><p><small>${S.found.size} / ${Object.keys(FACTS).length} découvertes</small></p>`;
+ else body=TIMELINE.map(t=>`<p><b>${t[0]}</b> ${t[1]}</p>`).join('')+`<p><small>Les mares, arbres et animaux du jeu sont tirés au hasard : c'est une reconstitution, pas une carte réelle.</small></p>`;
+ panel(`<h2>Carnet de bord</h2><div class="tabs"><button data-t="obj" class="${tab==='obj'?'on':''}">Objectifs</button><button data-t="dec" class="${tab==='dec'?'on':''}">Découvertes</button><button data-t="his" class="${tab==='his'?'on':''}">Histoire</button></div>${body}<button class="pri" id="svx">Fermer</button>`,
+  pn=>{pn.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;showCarnet();});$('svx').onclick=closePanel;});}
+$('svact').onclick=doAction;
+$('sbsac').onclick=()=>S.paused&&$('svpan').innerHTML?closePanel():showSac();
+$('sbcar').onclick=()=>S.paused&&$('svpan').innerHTML?closePanel():showCarnet();
+$('sbrun').onclick=()=>setRun(!S.run);
+function setRun(v){if(v&&S.energie<10){toast('Tu es trop fatigué pour courir.');v=false;}S.run=v;window.KwWalker.setRun(v);$('sbrun').classList.toggle('on',v);}
+addEventListener('keydown',e=>{if(e.code==='KeyE')doAction();else if(e.code==='KeyI')$('sbsac').onclick();else if(e.code==='KeyJ')$('sbcar').onclick();else if(e.code==='Escape')closePanel();});
+
+// ---------- Boucle ----------
+const colDay=new T.Color('#9fd3ea'),colNight=new T.Color('#0a1424'),colDusk=new T.Color('#e8a46a'),colTmp=new T.Color();
+function light(){const h=hour(),d=clamp(Math.sin((h-6)/12*Math.PI)*1.3+.1,0,1);
+ host.hemi.intensity=lerp(.5,1.65,d);host.sun.intensity=lerp(0,2.1,d);const a=(h-6)/12*Math.PI;host.sun.position.set(-45*Math.cos(a),Math.max(8,65*Math.sin(a)),-40);
+ colTmp.copy(colNight).lerp(colDay,d);const dusk=Math.max(0,1-Math.abs(d-.3)/.28)*.55;colTmp.lerp(colDusk,dusk*(d>.02?1:0));
+ s.background.copy(colTmp);s.fog.color.copy(colTmp);s.fog.near=.05;s.fog.far=lerp(.14,.34,d);
+ host.oceanUniforms.uDay.value=d;return d;}
+function hud(){bars[0].style.width=S.soif+'%';bars[1].style.width=S.faim+'%';bars[2].style.width=S.energie+'%';bars[3].style.width=S.vie+'%';
+ const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;
+ $('svd').textContent=`Jour ${day()} · ${hh} h ${String(mm).padStart(2,'0')}`;
+ $('svbal').textContent='🌿 Équilibre '+Math.round(S.bal);}
+function checkEnd(){if(S.min>=4680&&!S.ended){S.ended=true;obj('nuits');S.paused=true;
+ panel(`<h2>Une voile à l'horizon</h2><p>Tu as tenu trois nuits. Un navire jette l'ancre dans la baie.</p><p>Animaux pris : <b>${S.pris}</b> · Équilibre de l'île : <b>${Math.round(S.bal)}</b> · Découvertes : <b>${S.found.size}</b></p><p><small>Dans la vraie histoire, treize espèces d'oiseaux de La Réunion ont disparu et trois reptiles terrestres endémiques avec elles.</small></p><button class="pri" id="svx">Continuer à explorer</button>`,pn=>{$('svx').onclick=()=>{closePanel();};});}}
+let last=null,hudAcc=0,tgt=null;
+function frame(e){
+ const w=window.KwWalker;if(!w||!w.state().active)return;
+ const dt=last===null?0:Math.min(.1,e-last);last=e;const p=w.state();
+ const cx=Math.floor(p.x/CS),cz=Math.floor(p.z/CS);
+ if(cx!==lastCell[0]||cz!==lastCell[1]||dirty){lastCell=[cx,cz];dirty=false;spawnAnimals(cx,cz);rebuild(cx,cz);}
+ fireL.intensity=0;
+ if(S.fire){if(S.fire.until>S.tickN){fireGrp.visible=true;flames.forEach((f,i)=>{f.scale.y=(i?.0008:.0012)*(.8+.4*Math.sin(e*13+i*2));f.scale.x=f.scale.z=(i?.0002:.0004)*(.85+.3*Math.sin(e*9+i));});fireL.intensity=(night()?1.5:.25)+Math.sin(e*17)*.08;}
+  else flames.forEach(f=>f.visible=false);}
+ if(S.fire&&S.fire.until>S.tickN)flames.forEach(f=>f.visible=true);
+ if(!S.paused){S.tickN+=dt;S.cooldown=Math.max(0,S.cooldown-dt);
+  S.min+=dt*(1440/420);
+  const moving=p.speed>.4,running=p.speed>2.4;
+  S.soif=Math.max(0,S.soif-.26*dt);S.faim=Math.max(0,S.faim-.11*dt);S.energie=Math.max(0,S.energie-(running?.5:moving?.075:.02)*dt);
+  const alt=p.altitude||0,cold=alt>1900||(alt>1400&&night()),warm=nearFire(p,.008)||(S.shelter&&Math.hypot(S.shelter.x-p.x,S.shelter.z-p.z)<.003);
+  if(cold&&!warm){S.vie=Math.max(0,S.vie-.3*dt);unlock('froid');}
+  else if(S.soif<=0||S.faim<=0)S.vie=Math.max(0,S.vie-.6*dt);
+  else if(S.soif>40&&S.faim>40)S.vie=Math.min(100,S.vie+.4*dt);
+  if(S.energie<10&&S.run)setRun(false);
+  if(alt>1100&&alt<2000&&!S.found.has('tamarin'))unlock('tamarin');
+  S.bal=Math.min(100,S.bal+dt*(1/420));
+  if(S.vie<=0){S.faints++;S.vie=40;S.soif=Math.max(S.soif,45);S.faim=Math.max(S.faim,45);S.min+=180;S.paused=true;
+   panel(`<h2>Tu t'évanouis</h2><p>Quand tu rouvres les yeux, quelques heures ont passé. Bois, mange et reste au chaud.</p><button class="pri" id="svx">Continuer</button>`,pn=>{$('svx').onclick=closePanel;});}
+  updAnimals(dt,p);checkEnd();}
+ const d=light();
+ for(const o of ponds.values())o.material.opacity=.86+.04*Math.sin(e*2);
+ hudAcc+=dt;
+ if(hudAcc>.2){hudAcc=0;hud();tgt=target(p);const a=$('svact'),l=$('svl');
+  if(tgt&&!S.paused){a.disabled=false;a.textContent=tgt.icon;l.textContent=tgt.label;l.style.display='block';}else{a.disabled=true;a.textContent='✋';l.style.display='none';}
+  const ns=nearestSpring(p.x,p.z);if(ns){host.c.getWorldDirection(V);const dx=ns.m.x-p.x,dz=ns.m.z-p.z,xs=-dx*V.z+dz*V.x,ys=dx*V.x+dz*V.z;
+   $('svar').style.transform=`rotate(${Math.atan2(xs,ys)}rad)`;$('svdist').textContent='💧 '+Math.round(ns.d*1000)+' m';}else $('svdist').textContent='💧 ?';
+  const hint=$('svh');let m='';if(S.soif<25)m='Tu as très soif : cherche une mare 💧';else if(S.faim<25)m='Tu as faim : chou de palmiste, viande cuite…';else if(night()&&!S.shelter)m='La nuit tombe : un abri te protège du froid';else if(S.bal<50)m='L\'île s\'appauvrit : les animaux se font rares';
+  hint.textContent=m;hint.style.display=m&&!S.paused?'block':'none';}
+}
+host.extra.push(frame);
+window.KwSurvie={S,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
+setRun(false);hud();
+panel(`<h2>Naufragé sur l'île</h2><p>L'île est déserte : ni village, ni route. Ton navire est reparti. Bois, mange, tiens trois nuits jusqu'au retour d'une voile.</p><p><small>Glisse à gauche pour marcher, à droite pour regarder. Le bouton vert agit.</small></p><button class="pri" id="svx">Commencer</button> <button id="svbk">Carnet</button>`,
+ pn=>{$('svx').onclick=()=>{closePanel();toast('Cherche une mare : la flèche te guide.');};$('svbk').onclick=showCarnet;});
+}
