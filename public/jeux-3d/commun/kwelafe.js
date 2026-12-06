@@ -176,7 +176,12 @@ export function creerMonde(opts = {}) {
   scene.add(new THREE.HemisphereLight(0xcfeaff, 0x5a4a30, 0.35));
 
   // Post-traitement : bloom léger, vignette douce, sortie ACES + sRGB
-  const composer = new EffectComposer(renderer);
+  // Anticrénelage : le rendu passe par des cibles hors écran, donc l'option antialias du canvas ne sert plus.
+  // On demande du multi-échantillonnage (MSAA) sur la cible du compositeur (WebGL2, peu coûteux sur puces mobiles) ;
+  // qualité basse : sans. Le palier de qualité adaptative « ratioPixels » reste le filet de sécurité.
+  const echantillons = qualite > 0 ? (appareil.iphone ? 2 : 4) : 0;
+  const cibleRendu = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Math.min(echantillons, renderer.capabilities.maxSamples || 0) });
+  const composer = new EffectComposer(renderer, cibleRendu);
   composer.addPass(new RenderPass(scene, camera));
   const bl = opts.bloom || {};
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), bl.force ?? 0.22, 0.5, bl.seuil ?? 0.96);
