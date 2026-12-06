@@ -1,3 +1,4 @@
+import { sessionAdmin } from "@/lib/admin";
 import { redirect } from "next/navigation";
 import { config } from "@/lib/config";
 import Portails from "@/components/Portails";
@@ -12,7 +13,7 @@ export const metadata = { title: "Choisis ton espace · Kwélafé" };
 // Écran d'entrée façon Netflix : le logo, puis le choix de l'espace.
 export default async function PagePortails() {
   if (config.studio) redirect("/studio"); // Studio n'a qu'un espace : les jeux
-  if (process.env.KWELAFE_NOUVEL_ACCUEIL === "1") redirect("/nouveau");
+  if (process.env.KWELAFE_NOUVEL_ACCUEIL === "1" || (await sessionAdmin())) redirect("/nouveau"); // nouvelle version : tout le monde si l'option est active, sinon les administrateurs seulement
   const { session, livres, progs, acces } = await contexte();
   const enCours = progs.find((p) => !p.termine && p.pourcentage > 0);
   const livreEnCours = enCours ? livres.find((l) => l.id === enCours.livre_id) : undefined;

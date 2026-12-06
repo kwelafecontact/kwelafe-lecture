@@ -1,3 +1,4 @@
+import { sessionAdmin } from "@/lib/admin";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -50,7 +51,7 @@ const ACCES = [
 
 export default async function Accueil() {
   if (config.studio) redirect("/studio"); // Kwélafé Studio n'a pas de bibliothèque : son accueil est /studio
-  if (process.env.KWELAFE_NOUVEL_ACCUEIL === "1") redirect("/nouveau");
+  if (process.env.KWELAFE_NOUVEL_ACCUEIL === "1" || (await sessionAdmin())) redirect("/nouveau"); // nouvelle version : tout le monde si l'option est active, sinon les administrateurs seulement
   const { session, livres, progs, prog, acces, favoris, abonne } = await contexte();
   // Toutes ces lectures sont indépendantes : on les lance ensemble plutôt qu'à la file,
   // sinon chaque aller-retour vers la base s'ajoute au temps d'affichage de l'accueil.
