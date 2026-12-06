@@ -636,13 +636,13 @@ const keys={};addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')setUser
 const cvs=$('gl');
 // le personnage ne se pilote pas : on touche un point de la carte et il s'y rend par la vraie route
 const ptrs=new Map();let multi=false,pinch=null;
-cvs.addEventListener('pointerdown',e=>{if($('title').classList.contains('on'))return;cvs.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.client,y:e.clientY,sx:e.client,sy:e.clientY,t:performance.now(),moved:0});
+cvs.addEventListener('pointerdown',e=>{if($('title').classList.contains('on'))return;cvs.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0});
  if(ptrs.size>=2){multi=true;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:userZ};}});
 cvs.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.moved=Math.max(p.moved,Math.hypot(p.x-p.sx,p.y-p.sy));
  if(ptrs.size>=2&&pinch){const[a,b]=[...ptrs.values()];setUserZ(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);}
  else if(ptrs.size===1&&p.moved>12){CAM.free=true;CAM.t=performance.now();CAM.x-=dx*DPR/Z;CAM.z-=dy*DPR/Z;}});
 const upP=e=>{const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
- const tapOk=e.type==='pointerup'&&!multi&&p.moved<12&&performance.now()-p.t<700;if(ptrs.size===0)multi=false;if(tapOk)tapMap(e.client,e.clientY);};
+ const tapOk=e.type==='pointerup'&&!multi&&p.moved<12&&performance.now()-p.t<700;if(ptrs.size===0)multi=false;if(tapOk)tapMap(e.clientX,e.clientY);};
 cvs.addEventListener('pointerup',upP);cvs.addEventListener('pointercancel',upP);
 cvs.addEventListener('wheel',e=>{e.preventDefault();setUserZ(userZ*(e.deltaY<0?1.15:1/1.15));},{passive:false});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
