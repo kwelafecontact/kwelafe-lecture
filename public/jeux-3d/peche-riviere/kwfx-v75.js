@@ -56,7 +56,7 @@
   document.head.appendChild(css);
   afficherRecord();
   try { var d = document.createElement('script'); d.src = '/jeux-3d/peche-riviere/decor.js?v=2'; d.async = true; document.head.appendChild(d); } catch (e) {}
-  try { var j = document.createElement('script'); j.src = '/jeux-3d/peche-riviere/jeu.js?v=1'; j.async = true; document.head.appendChild(j); } catch (e) {}
+  try { var j = document.createElement('script'); j.src = '/jeux-3d/peche-riviere/jeu.js?v=2'; j.async = true; document.head.appendChild(j); } catch (e) {}
 
   /* Réponses du moteur aux gestes du jeu : chaque petite victoire a son effet. */
   function enrober(nom, apres) {
