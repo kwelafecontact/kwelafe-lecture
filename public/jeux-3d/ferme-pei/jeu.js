@@ -29,6 +29,7 @@ import * as Workshops from './workshops.js';
 import * as Animal from './animal-life.js';
 import { creerFXPremium } from './kwfx-premium.js';
 import { creerVivant } from './kwfx-vivant.js';
+import { creerFizyon } from './kwfx-fizyon.js';
 import * as PERF from '../commun/performances.js';
 import { normaliser } from './foundation.js';
 import { creerAmelio } from './amelio.js';
@@ -132,7 +133,11 @@ const FX = premiumFX.joue, EV = premiumFX.evenement, ACTION = premiumFX.action;
 // Paysage vivant de nuit (lucioles, grillons) et gouttes sur le sol sous la pluie, par KwFX
 const VIV = creerVivant({ fx, heure: () => (S && S.sim ? S.sim.h : 12), meteo: () => (S && S.meteo ? S.meteo.etat : 'soleil'), palier: palierKw, mobile: () => PETIT,
   audio: () => ac, son: () => reglages.son, goutte: () => ACTION('eau', { x: rnd(innerWidth * 0.12, innerWidth * 0.88), y: rnd(innerHeight * 0.32, innerHeight * 0.85) }) });
+// KwFX 5.8 Fizyon : étalonnage selon l'heure, acoustique selon la zone regardée, éclair d'orage (voir kwfx-fizyon.js)
+const FIZ = creerFizyon({ fx, heure: () => (S && S.sim ? S.sim.h : 12), meteo: () => (S && S.meteo ? S.meteo.etat : 'soleil'), palier: palierKw, rendu: () => kwBranche.rendu,
+  centre: () => ({ x: (vue.x0 + vue.x1) / 2, y: (vue.y0 + vue.y1) / 2 }), prochMer: (x, y) => prochMer(x, y) });
 if (TEST) { window.fermeVivantDiagnostic = VIV.etat; window.fermeFX = fx; }
+if (TEST) window.fermeFizyonDiagnostic = FIZ.diagnostic;
 if (TEST) window.fermeFXDiagnostic = premiumFX.diagnostic;
 const majMouvement = () => { if (fx) try { fx.regler({ reduireAnimations: mouvementReduit.matches, manga: mouvementReduit.matches ? 0 : 1 }); if (S) premiumFX.meteo({ pluie:'pluie', orage:'orage', vent:'alize' }[S.meteo.etat] || null); } catch (x) {} };
 if (mouvementReduit.addEventListener) mouvementReduit.addEventListener('change', majMouvement); else if (mouvementReduit.addListener) mouvementReduit.addListener(majMouvement);
@@ -758,7 +763,7 @@ function appliquerMeteo(etat) {
   S.meteo.etat = etat; if (!fx) return;
   const nom = { pluie: 'pluie', orage: 'orage', vent: 'alize' }[etat] || null;
   premiumFX.meteo(nom);
-  if (etat === 'orage') jouer('tonnerre', 0.4); else if (etat === 'vent') jouer('vent', 0.3); else if (etat === 'soleil') jouer('oiseau', 0.2);
+  if (etat === 'orage') { jouer('tonnerre', 0.4); FIZ.eclair(); } else if (etat === 'vent') jouer('vent', 0.3); else if (etat === 'soleil') jouer('oiseau', 0.2);
 }
 function tickMeteo(dt) {
   if (S.cyc) { if (S.meteo.fin < now() + 5000) S.meteo.fin = now() + 5000; }
@@ -816,7 +821,7 @@ const lampeSurObjet = (x, y) => { for (const r of empreintes()) { if (r.k === 'c
 const lampeOK = (x, y) => { if (x < 40 || x > MW - 40 || y < 60 || y > MH - 60 || dansMer(x, y) || prochMer(x, y) || lampeSurObjet(x, y)) return false; for (const f of CHAMPS_VIVRIERS) if (x > f.x0 - 20 && x < f.x1 + 20 && y > f.y0 - 30 && y < f.y1 + 20) return false; for (const f of CHAMPS_CANNE) if (x > f.x0 - 20 && x < f.x1 + 20 && y > f.y0 - 60 && y < f.y1 + 20) return false; for (const z of PARC_ZONES) if (x > z.x0 - 70 && x < z.x0 + 3 * PARC.dx + 70 && y > z.y0 - 50 && y < z.y0 + 2 * PARC.dy + 40) return false; for (const id in BAT) { const b = BAT[id]; if (Math.abs(x - b.x) < b.w / 2 + 18 && y > b.y - b.h - 10 && y < b.y + 24) return false; } return true; };
 const VIE = creerVie({ lampeOK, S: () => S, passants: () => passants, BAT, betes: () => betes, nbParcelles: () => nbParcelles(S.niv), parcPos, posArbre: i => SG.posArbre(i), place, ajouter, gagner: (n, de) => gagnerPieces(n, de), xp: n => gagnerXP(n), ecran, flotte, toast, FX, son, centrer: (x, y) => centrerSur(x, y), orage: () => !!(S && S.meteo && S.meteo.etat === 'orage'), meteo: () => (S && S.meteo && S.meteo.etat) || 'soleil', cyc: () => !!(S && S.cyc), dansMer });
 let tLiv=0;
-function tickPassants(dt) { PLACE.maj(dt); brancherKw(dt); if (S && phase === 'jeu') VIV.maj(dt); maitreOeuvre(dt); if (S && phase === 'jeu' && reglages.maitre && VIE.livrerUrgent && (tLiv += dt) > 25) { tLiv = 0; const n = VIE.livrerUrgent(); if (n) toast(`🤝 Le Maître d’œuvre a livré ${n} urgence(s) (faim ou kaz en danger).`, 2600); } if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
+function tickPassants(dt) { PLACE.maj(dt); brancherKw(dt); if (S && phase === 'jeu') VIV.maj(dt); if (S && phase === 'jeu') FIZ.maj(dt); maitreOeuvre(dt); if (S && phase === 'jeu' && reglages.maitre && VIE.livrerUrgent && (tLiv += dt) > 25) { tLiv = 0; const n = VIE.livrerUrgent(); if (n) toast(`🤝 Le Maître d’œuvre a livré ${n} urgence(s) (faim ou kaz en danger).`, 2600); } if (S && phase === 'jeu') VIE.maj(dt); for(const p of passants) { if (OUV.tick(dt, p)) continue; if (S && phase === 'jeu' && VIE.tick(dt, p)) continue; Village.avancer(p,dt,MW,S.meteo.etat==='orage'); } OUV.majPastille(dt); }
 
 // ------------------------------------------------------------- tick général
 let derniereSauv = 0, ancienNiv = 0;
