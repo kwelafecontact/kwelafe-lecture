@@ -256,11 +256,13 @@ export type OptsAtelier = {
   id: string; titre: string; accroche: string; regles: string[]; etapes: Etape[]; tours: number; produit: (tour: number) => { emoji: string; nom: string };
   ciel: [string, string]; sol: [string, string]; faits: Fait[]; defis: Defi[]; carnet: string; symbole: string; decor?: (ctx: CanvasRenderingContext2D, L: number, H: number, t: number) => void;
   modes?: DefJeu["modes"]; themeFx?: string;
+  /** Série parfaite : deux étapes de suite très réussies donnent des points en plus (mécanique de rythme, sans jamais punir). */
+  serie?: boolean;
 };
 
 export class Atelier implements Jeu {
   L: number; H: number; idx = 0; tour = 0; g: Geste; gz: Zone = { x: 0, y: 0, w: 0, h: 0 }; t = 0; score = 0; quals: number[] = [];
-  trans = 0; vitrine = 0; msg = ""; msgT = 0; inactif = 0; fini = false; produits: string[] = []; entree = 0;
+  trans = 0; vitrine = 0; msg = ""; msgT = 0; inactif = 0; fini = false; produits: string[] = []; entree = 0; serie = 0; meilleureSerie = 0;
   constructor(public c: Contexte, private o: OptsAtelier, private P: ReturnType<typeof creerProgression>) {
     this.L = c.L; this.H = c.H; this.mise(); this.g = this.nouveau(); this.dire(this.o.etapes[0].consigne, 4); this.hud();
   }
@@ -269,9 +271,11 @@ export class Atelier implements Jeu {
     const petit = this.H < 520, n = this.o.etapes.length;
     if (petit) {
       // paysage : la frise des étapes passe en colonne à gauche, pour garder de la place à la scène
-      this.cw = 40; this.msgY = 88; this.msgH = 40;
-      const y = this.msgY + this.msgH + 4, x = MARGE + this.cw + 10;
-      this.gz = { x, y, w: this.L - MARGE - x, h: Math.max(120, this.H - y - 36) };
+      this.msgY = 88; this.msgH = 40;
+      const y = this.msgY + this.msgH + 4, h = Math.max(120, this.H - y - 36);
+      this.cw = Math.max(26, Math.min(40, (h - 4 - 4 * (n - 1)) / (0.8 * n)));   // beaucoup d'étapes : les pastilles rapetissent plutôt que de se chevaucher
+      const x = MARGE + this.cw + 10;
+      this.gz = { x, y, w: this.L - MARGE - x, h };
     } else {
       const top = 100; this.cw = Math.min(54, (this.L - 2 * MARGE - 8 * (n - 1)) / n);
       this.msgY = top + 0.8 * this.cw + 4; this.msgH = 62;
@@ -302,6 +306,9 @@ export class Atelier implements Jeu {
     this.inactif += dt; this.g.maj(dt);
     if (this.g.fini) {
       this.trans = 0.9; this.quals.push(this.g.qual); this.score += Math.round(100 * this.g.qual);
+      if (this.o.serie) {
+        if (this.g.qual >= 0.9) { this.serie++; this.meilleureSerie = Math.max(this.meilleureSerie, this.serie); if (this.serie >= 2) { this.score += 20 * (this.serie - 1); setTimeout(() => this.c.sons.cling(this.serie + 2), 160); } } else this.serie = 0;
+      }
       this.c.sons.doux(this.idx + 2); this.c.kw.joue("etoiles", this.gz.x + this.gz.w / 2, this.gz.y + this.gz.h / 2, { intensite: 0.3 });
       this.dire(this.o.etapes[this.idx].savoir, 4.5); this.hud();
     }
@@ -311,7 +318,7 @@ export class Atelier implements Jeu {
     const n = this.o.etapes.length * this.o.tours, moy = this.quals.reduce((a, b) => a + b, 0) / Math.max(1, this.quals.length), sc = this.score;
     const e = etoiles3(moy * 100, [60, 78, 90]);
     const b = this.P.bilan(sc, { total: sc, pots: this.o.tours, soin: Math.round(moy * 100) }, this.c.rnd);
-    this.c.fin({ gagne: true, score: sc, etoiles: Math.max(1, e), lignes: [`${this.produits.join(" et ")} : bien préparé !`, `Soin moyen : ${Math.round(moy * 100)} sur 100 (${n} étapes)`, ...b.lignes], savoir: b.savoir });
+    this.c.fin({ gagne: true, score: sc, etoiles: Math.max(1, e), lignes: [`${this.produits.join(" et ")} : bien préparé !`, `Soin moyen : ${Math.round(moy * 100)} sur 100 (${n} étapes)`, ...(this.o.serie && this.meilleureSerie >= 2 ? [`Meilleure série parfaite : ${this.meilleureSerie} étapes de suite`] : []), ...b.lignes], savoir: b.savoir });
   }
   instantane() { return { idx: this.idx, tour: this.tour, score: this.score, quals: this.quals }; }
   restaurer(e: unknown) { const o = e as { idx?: number; tour?: number; score?: number; quals?: number[] }; this.idx = cl(Math.floor(o?.idx ?? 0), 0, this.o.etapes.length - 1); this.tour = cl(Math.floor(o?.tour ?? 0), 0, this.o.tours - 1); this.score = Math.max(0, o?.score ?? 0); this.quals = Array.isArray(o?.quals) ? o!.quals!.slice(0, 40) : []; this.g = this.nouveau(); this.hud(); }
