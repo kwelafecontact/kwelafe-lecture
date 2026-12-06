@@ -314,7 +314,7 @@ export function flamboyant(echelle = 1) {
 }
 
 /** Champ de cannes à sucre (instancié) sur un rectangle largeur x longueur */
-export function champCannes(largeur, longueur, densite = 1) {
+export function champCannes(largeur, longueur, densite = 1, rayonFeuilles = 38) {
   const g = new THREE.Group();
   const n = Math.round(largeur * longueur * [1.2, 2, 3][qualite] * densite);
   const tige = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 5), Std({ color: 0xb8b060, roughness: 0.7 }), n);
@@ -323,6 +323,7 @@ export function champCannes(largeur, longueur, densite = 1) {
   for (let i = 0; i < pf.count; i++) { const y = pf.getY(i) + 0.85; pf.setY(i, y); pf.setZ(i, y * y * 0.25); }
   const feuilles = new THREE.InstancedMesh(geoF, Std({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.6 }), n * 3);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  const matFeuilles = [];   // pour le niveau de détail : les feuilles des cannes lointaines ne sont plus dessinées (la tige reste)
   for (let i = 0; i < n; i++) {
     const x = (Math.random() - .5) * largeur, z = (Math.random() - .5) * longueur;
     const s = 0.75 + Math.random() * 0.5;
@@ -331,11 +332,28 @@ export function champCannes(largeur, longueur, densite = 1) {
     for (let k = 0; k < 3; k++) {
       e.set(0.2, Math.random() * 6.28, 0); q.setFromEuler(e);
       m.compose(new THREE.Vector3(x, 2.1 * s, z), q, new THREE.Vector3(1, s, 1));
-      feuilles.setMatrixAt(i * 3 + k, m);
+      feuilles.setMatrixAt(i * 3 + k, m); matFeuilles.push(m.clone());
       c.setHSL(0.24 + Math.random() * 0.06, 0.55, 0.3 + Math.random() * 0.12); feuilles.setColorAt(i * 3 + k, c);
     }
   }
   g.add(tige, feuilles);
+  // Niveau de détail (KwFX Monde 3D) : g.userData.majLOD(camera) à appeler toutes les ~8 images. Les couleurs des feuilles
+  // restent attachées à leur emplacement : on garde donc l'ordre et on ne fait que réduire le nombre dessiné via un tri stable.
+  const ordre = matFeuilles.map((_, i) => i), couleurs = [], ci = new THREE.Color();
+  for (let i = 0; i < matFeuilles.length; i++) { feuilles.getColorAt(i, ci); couleurs.push(ci.clone()); }
+  const loc = new THREE.Vector3(), pos = new THREE.Vector3(), r2 = rayonFeuilles * rayonFeuilles;
+  g.userData.majLOD = function (camera) {
+    g.updateWorldMatrix(true, false);
+    loc.copy(camera.position); g.worldToLocal(loc);
+    let a = 0;
+    for (let i = 0; i < matFeuilles.length; i++) {
+      pos.setFromMatrixPosition(matFeuilles[i]);
+      const dx = pos.x - loc.x, dz = pos.z - loc.z;
+      if (dx * dx + dz * dz <= r2) { feuilles.setMatrixAt(a, matFeuilles[i]); feuilles.setColorAt(a, couleurs[i]); a++; }
+    }
+    feuilles.count = a; feuilles.instanceMatrix.needsUpdate = true; if (feuilles.instanceColor) feuilles.instanceColor.needsUpdate = true;
+    return a;
+  };
   return ombrer(g, qualite > 1, true);
 }
 

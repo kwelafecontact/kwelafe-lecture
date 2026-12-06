@@ -125,7 +125,7 @@ function creerSegment(i) {
   for (const s of [-1, 1]) {
     const h = new THREE.Mesh(new THREE.PlaneGeometry(40, SEGMENT), matHerbe);
     h.rotation.x = -Math.PI / 2; h.position.set(s * 22.7, -0.01, 0); h.receiveShadow = true; g.add(h);
-    const champ = champCannes(9, SEGMENT, 0.55); champ.position.set(s * 8.6, 0, 0); g.add(champ);
+    const champ = champCannes(9, SEGMENT, 0.55); champ.position.set(s * 8.6, 0, 0); g.add(champ); (g.userData.champs ||= []).push(champ);
   }
   for (let z = -SEGMENT / 2; z < SEGMENT / 2; z += 1.3) for (const s of [-1, 1]) {
     const gl = galet(0.22 + Math.random() * 0.1); gl.position.set(s * (VOIE * 1.5 + 0.55), 0.05, z); g.add(gl);
@@ -398,8 +398,10 @@ function toucher(obj) {
   return false;
 }
 
+let imageLOD = 0;
 monde.chaque((dt0, t) => {
   const dt = Math.min(dt0, 0.05);
+  if (++imageLOD % 8 === 0) for (const seg of segments) for (const ch of seg.userData.champs || []) ch.userData.majLOD(camera);   // niveau de détail : feuilles de canne seulement de près
   heros.maj(t, S.enCours ? S.vitesse / 11 : 0.3);
   fond.position.z = camera.position.z - 6;
   for (const o of objets) if (o.type === 'letchi' || o.type === 'aimant' || o.type === 'bouclier' || o.type === 'vanille') o.o.rotation.y += dt * 3;

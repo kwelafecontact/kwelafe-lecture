@@ -9,7 +9,7 @@
 //        // densité effective = densite × exp(−decroissance × (hauteur − base)), hauteur en unités du monde.
 //        // decroissance 0 : brouillard exponentiel simple. Se règle une fois par page, avant le premier rendu.
 //   const arbres = instancesParDistance(THREE, { detail, simple, positions, rayon: 40, echelle: 1 });
-//        // detail et simple : THREE.InstancedMesh de même capacité ; positions : tableau de THREE.Matrix4
+//        // detail et simple : THREE.InstancedMesh de même capacité (simple peut être omis : les instances lointaines ne sont alors plus dessinées) ; positions : tableau de THREE.Matrix4
 //        // chaque appel à arbres.maj(camera) (toutes les 10 images suffit) répartit les instances selon la distance
 //   const lod = creerLOD(THREE, [[maillageDetail, 0], [maillageSimple, 40], [imposteur, 120]]);   // THREE.LOD standard
 //
@@ -48,10 +48,10 @@ export function instancesParDistance(THREE, { detail, simple, positions, rayon =
       const d2 = p.distanceToSquared(cp);
       // hystérésis : une instance ne change de niveau que si elle dépasse nettement le seuil (évite le clignotement)
       if (etat[i] === 0 && d2 > haut) etat[i] = 1; else if (etat[i] === 1 && d2 < bas) etat[i] = 0;
-      if (etat[i] === 0) detail.setMatrixAt(a++, positions[i]); else simple.setMatrixAt(b++, positions[i]);
+      if (etat[i] === 0) detail.setMatrixAt(a++, positions[i]); else if (simple) simple.setMatrixAt(b++, positions[i]); else b++;   // sans « simple » : l'instance lointaine n'est pas dessinée
     }
-    detail.count = a; simple.count = b;
-    detail.instanceMatrix.needsUpdate = simple.instanceMatrix.needsUpdate = true;
+    detail.count = a; detail.instanceMatrix.needsUpdate = true;
+    if (simple) { simple.count = b; simple.instanceMatrix.needsUpdate = true; }
     compte = { detail: a, simple: b };
     return compte;
   }
