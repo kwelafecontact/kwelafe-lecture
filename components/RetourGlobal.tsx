@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const SANS = [/^\/$/, /^\/portails/, /^\/lire\//, /^\/auth/, /^\/bienvenue/];
+const SANS = [/^\/$/, /^\/portails/, /^\/nouveau(?:\/|$)/, /^\/lire\//, /^\/auth/, /^\/bienvenue/];
 
 export default function RetourGlobal() {
   const chemin = usePathname();

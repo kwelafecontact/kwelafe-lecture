@@ -17,7 +17,7 @@ export default function Entete({ titre, retour = "/nouveau", avatar, droite }: {
         </Link>
         <Link href="/nouveau" className="v2-marque" aria-label="Kwélafé, accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-kwelafe.webp" alt="Kwélafé Production" width={150} height={54} />
+          <img src="/logo-kw-rond.png" alt="Kwélafé" width={56} height={56} />
         </Link>
         {droite ?? (
           <Link href="/nouveau/mon-espace" aria-label="Mon espace">

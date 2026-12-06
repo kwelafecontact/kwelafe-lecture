@@ -31,7 +31,7 @@ export default async function AccueilV2() {
       <div className="v2-entete">
         <Link href="/nouveau" className="v2-marque" aria-label="Kwélafé, accueil">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-kwelafe.webp" alt="Kwélafé Production" width={150} height={54} />
+          <img src="/logo-kw-rond.png" alt="Kwélafé" width={60} height={60} />
         </Link>
         <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
           <Link href="/nouveau/mon-espace" aria-label="Mon espace">
