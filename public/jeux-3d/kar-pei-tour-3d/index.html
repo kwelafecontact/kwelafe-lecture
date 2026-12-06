@@ -941,7 +941,7 @@ const LINES=[
  {id:'l11',name:"Le tour de l'île",tw:['dn','sp','sx2','sph','sb','dn'],price:4000,stops:20,fact:"On peut faire le tour de l'île par les routes du littoral, de Saint-Denis à Saint-Denis."}
 ];
 const TW2={sx2:'sg2'};
-const townPt=k=>{const t=TWN[k];const[x,z]=snapLand(...ll(t[1],t[2]));return{x,z,name:t[0]};};
+const townPt=k=>{const t=TWN[k];let[x,z]=snapLand(...ll(t[1],t[2]));let bd=2,bx=x,bz=z;for(const r of ROADS){if(r.c>3||r.src==='bridge')continue;if(r.x1<x-bd||r.x0>x+bd||r.z1<z-bd||r.z0>z+bd)continue;for(let i=0;i<r.n;i++){const d=Math.hypot(r.p[2*i]-x,r.p[2*i+1]-z);if(d<bd){bd=d;bx=r.p[2*i];bz=r.p[2*i+1];}}}return{x:bx,z:bz,name:t[0]};};
 const ROLEK={load:['shop','pharmacy','bus_station'],school:['school','college','kindergarten','university'],market:['marketplace'],hospital:['hospital','clinic']};
 const ROLE_TYPE={school:'eleves',market:'clients',hospital:'patients'};
 const TLAB={eleves:'élèves',clients:'clients',patients:'patients',voy:'voyageurs'};
@@ -1033,7 +1033,7 @@ function boardPrep(l){const m=M;m.queue=[];m.boardN=0;m.ready=false;m.payTot=0;m
  const n=Math.min(CAPA-paxN(m),l.want);
  if(n<=0){pop(l.x,l.z,'Car complet','#ff9f6e');m.ready=true;return;}
  m.boardN=n;const k=Math.min(3,Math.ceil(n/2));let rem=n;
- for(let i=0;i<k&&rem>0;i++){const t=Math.min(rem,1+Math.floor(Math.random()*2));rem-=t;const total=t*PRICE,opts=BILLS.filter(b=>b>=total),given=opts[Math.floor(Math.random()*opts.length)];m.queue.push({t,total,given});}
+
  m.payTot=m.queue.length;nextPayer();}
 function nextPayer(){const m=M;if(!m)return;const l=m.def.legs[m.leg];
  if(m.queue.length){m.pause=true;m.payI++;showCaisse(m.queue[0],m.payI,m.payTot);return;}
@@ -1139,13 +1139,13 @@ function startMission(def){closeMap();const g=def.geo,s0=g.stops[0];
  fade(()=>{place(s0.x,s0.z,'moto');P.skin='bus';P.psi=0;P.path=null;P.dest=null;P.v=0;CAM.free=false;
   M={def,leg:0,t:def.time,hold:0,caught:false,pax:{},boarded:0,delivered:0,ontime:0,sous:0,conf:100,vseen:new Set(),geo:g,warned:false,door:false,pause:false,ready:true,queue:[],closeReq:false,arr:-1,okChange:0,badChange:0};altSeen.clear();
   updBtns();ring(P.x,P.z,'#ffcf2a',0.5);shake(0.12);sfx('klaxon',0.4);
-  toast(def.title+". "+(def.geo.vir>30?"Virages mesurés sur la carte : "+def.geo.vir+". Ralentis avant chaque virage. ":"")+"Arrête-toi sur chaque arrêt, ouvre la porte et encaisse les tickets.");});}
+  toast(def.title+". "+(def.geo.vir>30?"Virages mesurés sur la carte : "+def.geo.vir+". Ralentis avant chaque virage. ":"")+"Arrête-toi sur chaque arrêt, ouvre la porte pour faire monter les voyageurs.");});}
 function endMission(ok){const m=M;M=null;hideCaisse();wxForce(null);if(EV&&EV.mi)EV=null;updBtns();const d=m.def;const n=d.legs.length;let stars=0,extra='';
  const ratio=Math.min(1,m.ontime/n),score=0.6*ratio+0.4*m.conf/100;
  if(ok){stars=score>=0.82?3:score>=0.55?2:1;const km=d.geo.total;const comp=Math.round(km*1.5*(0.6+0.4*m.conf/100)*(d.line==='l11'?2:1));save.sous=(save.sous||0)+comp;save.runs=(save.runs||0)+1;save.paxTot=(save.paxTot||0)+m.delivered;
   save.best=save.best||{};const k=d.line+':'+d.dir;if(stars>(save.best[k]||0))save.best[k]=stars;persist();
   confetti(P.x,P.z);ring(P.x,P.z,'#ffd35c',0.8);shake(0.45);sfx('reu-victoire',0.6);
-  extra='<p>À l\'heure : <b>'+Math.round(m.ontime)+'/'+n+'</b> arrêts · Confort : <b>'+Math.round(m.conf)+'%</b> · Passagers transportés : <b>'+m.delivered+'</b></p><p>Caisse : <b>'+(m.okChange||0)+'</b> rendus justes · <b>'+(m.badChange||0)+'</b> erreurs de rendu</p><p class="gold"><b>+'+(m.sous+comp)+' sous</b> (dont '+comp+' pour le trajet complet)</p><p style="font-size:13px;opacity:.9">'+d.desc+'</p>';
+  extra='<p>À l\'heure : <b>'+Math.round(m.ontime)+'/'+n+'</b> arrêts · Confort : <b>'+Math.round(m.conf)+'%</b> · Passagers transportés : <b>'+m.delivered+'</b></p><p class="gold"><b>+'+(m.sous+comp)+' sous</b> (dont '+comp+' pour le trajet complet)</p><p style="font-size:13px;opacity:.9">'+d.desc+'</p>';
   const next=LINES.filter(l=>!(save.lines||{})[l.id]&&l.price>0).sort((a,b)=>a.price-b.price)[0];if(next)extra+='<p style="font-size:13px">Prochaine ligne à acheter : <b>'+next.name+'</b> ('+next.price+' sous). Tu as '+save.sous+' sous.</p>';}
  else{sfx('reu-erreur',0.5);extra='<p>Trop de retard : la ligne est annulée. Tu gardes les '+m.sous+' sous déjà gagnés. Essaie de rouler un peu plus vite entre les arrêts, avec l\'allure « Rapide » sur les lignes droites.</p>';}
  $('resC').innerHTML=(ok?'<h2>Terminus !</h2><div class="stars">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></div><p>'+d.title+'</p>':'<h2>Ligne annulée</h2><p>'+d.title+'</p>')+extra+'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="b main" id="rMap">Choisir une ligne</button><button class="b" id="rGo">Continuer</button></div>';
