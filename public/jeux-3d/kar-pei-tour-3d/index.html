@@ -7,6 +7,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0a2a44;color:#fff;font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
+#drive{position:fixed;left:var(--m);top:calc(var(--mt) + 106px);display:grid;grid-template-columns:repeat(2,42px);gap:6px;z-index:6;touch-action:none}#drive .dr{width:42px;height:42px;border-radius:14px;border:1.5px solid rgba(255,255,255,.55);background:rgba(10,36,56,.62);color:#fff;font-size:20px;line-height:1;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;backdrop-filter:blur(6px)}#drive .dr.dn{background:rgba(255,207,42,.85);color:#1a2a3a}@media (max-width:620px) and (orientation:portrait){#drive{left:auto;right:var(--mr);top:auto;bottom:calc(var(--mb) + 108px);grid-template-columns:repeat(4,46px)}#drive .dr{width:46px;height:46px}}
 canvas#gl3{position:fixed;inset:0;width:100%;height:100%;display:block}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 :root{--m:max(26px,env(safe-area-inset-left));--mt:max(18px,env(safe-area-inset-top));--mb:max(30px,env(safe-area-inset-bottom));--mr:max(26px,env(safe-area-inset-right))}
@@ -88,7 +89,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><canvas id="gl"></canvas>
 <canvas id="mini" class="glass" width="248" height="200"></canvas>
 <div id="hudL" class="glass"><div class="row"><span>Secteur</span><b id="hSec">-</b></div><div class="row"><span>Sous</span><b class="gold" id="hStar">0</b></div><div class="row"><span>Letchis</span><b class="red" id="hLet">0</b></div><div class="row"><span>Météo</span><b id="hWx">Clair</b></div></div>
-<div id="hint" class="glass">Touche « Carte » pour choisir ta ligne, puis touche la route. Glisse pour tourner la vue.</div>
+<div id="drive" style="display:none"><button class="dr" data-k="L">◀</button><button class="dr" data-k="R">▶</button><button class="dr" data-k="G">▲</button><button class="dr" data-k="B">▼</button></div><div id="hint" class="glass">Conduis avec ◀ ▶ ▲ ▼, ou touche la route pour y aller. Glisse pour tourner la vue.</div>
 <div id="hudM" class="glass"><div class="t" id="mT"></div><div class="s" id="mS"></div><div class="s" id="mX" style="opacity:.85"></div><div class="r"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2 L20 20 L12 15 L4 20 Z" fill="#ffd35c" stroke="#fff" stroke-width="1.2"/></svg><span id="mD"></span><b id="mTime"></b></div><button id="abandon">Abandonner la ligne</button></div>
 <button class="b" id="bSnd">Son</button><button class="b hide" id="bDoor">Ouvrir la porte</button><button class="b hide" id="bNext">Prochain arrêt</button><button class="b" id="bTempo">Allure : Normale</button>
 <div id="btns">
@@ -811,6 +812,29 @@ function render3(dt,tt){
  letI.instanceMatrix.needsUpdate=true;
  T3.sea.position.y=0.06+0.03*Math.sin(tt*0.8);
  renderer3.render(scene3,camera3);}
+// ===== Conduite manuelle : boutons ◀ ▶ ▲ ▼ et clavier =====
+const MAN={L:0,R:0,G:0,B:0,on:false};
+(function(){const drv=document.getElementById('drive');if(!drv)return;
+ drv.querySelectorAll('.dr').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();e.stopPropagation();MAN[k]=1;b.classList.add('dn');try{b.setPointerCapture(e.pointerId);}catch(_){}};const off=e=>{e.preventDefault();MAN[k]=0;b.classList.remove('dn');};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault());});
+ const KM_={ArrowLeft:'L',KeyQ:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'G',KeyW:'G',KeyZ:'G',ArrowDown:'B',KeyS:'B',Space:'B'};
+ addEventListener('keydown',e=>{const k=KM_[e.code];if(k){MAN[k]=1;e.preventDefault();}});addEventListener('keyup',e=>{const k=KM_[e.code];if(k)MAN[k]=0;});
+ addEventListener('blur',()=>{MAN.L=MAN.R=MAN.G=MAN.B=0;});})();
+function manualStep(dt,heliM){
+ const steer=(MAN.R?1:0)-(MAN.L?1:0),gas=(MAN.G?1:0)-(MAN.B?1:0);
+ if(steer||gas){MAN.on=true;P.path=null;P.dest=null;P.chase=null;}
+ if(!MAN.on)return false;
+ if(P.path&&!steer&&!gas){MAN.on=false;return false;}
+ const VV=VEHS[P.skin]||VEHS.moto;let vmax=(heliM?1.5:0.42)*VV.sp*wxMul(heliM,P.psi)*TEMPO[tempo].f;
+ const[mx,mz]=mkR(P.x,P.z);const onRoad=mx>=0&&mz>=0&&mx<RMW&&mz<RMH&&roadMask[mz*RMW+mx]===1;
+ if(!heliM&&!onRoad)vmax*=0.3;
+ if(!heliM){const sl=slopeAt(P.x,P.z,Math.sin(P.psi),-Math.cos(P.psi));vmax*=clamp(1-Math.max(0,sl-0.1)*0.9,0.3,1.25);}
+ const tgt=gas>0?vmax:0;P.v+=(tgt-P.v)*Math.min(1,dt*(gas>0?1.8:gas<0?7:1.1));
+ const rate=2.4*clamp(P.v/Math.max(0.01,vmax*0.3),0,1);P.psi=wrap(P.psi+steer*rate*dt);
+ const nx=P.x+Math.sin(P.psi)*P.v*dt,nz=P.z-Math.cos(P.psi)*P.v*dt;
+ if(heliM||landAt(nx,nz)){P.x=nx;P.z=nz;}else P.v*=0.2;
+ if(!steer&&!gas&&P.v<0.01){P.v=0;MAN.on=false;}
+ return true;}
 
 function step(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;tt+=dt;frame++;
  const paused=$('title').classList.contains('on')||$('map').classList.contains('on')||$('res').classList.contains('on')||$('quiz').classList.contains('on')||$('caisse').classList.contains('on');
@@ -819,7 +843,7 @@ function step(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
   // suivi automatique de l'itinéraire
   if(P.chase){if(EV!==P.chase)P.chase=null;else if(frame%45===0)goTo(EV.x,EV.z,true);}
   let moving=false;
-  if(P.path&&P.pi<P.path.length){
+  if(manualStep(dt,heliM)){moving=true;}else if(P.path&&P.pi<P.path.length){
    const nt=P.path[P.pi];const ddx=nt.x-P.x,ddz=nt.z-P.z,dn=Math.hypot(ddx,ddz);
    const rem=dn+P.suf[P.pi];
    const VV=VEHS[P.skin]||VEHS.moto;let vmax=heliM?1.5*VV.sp:motoM?(nt.off?0.32*VV.off:0.85*VV.sp):0.26;vmax*=wxMul(heliM,P.psi);vmax*=tourSpeed(dn,dt);
@@ -854,7 +878,7 @@ function step(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
  if(!paused&&P.v>0.1&&frame%3===0&&motoM)parts.push({x:P.x-Math.sin(P.psi)*0.03,z:P.z+Math.cos(P.psi)*0.03,vx:0,vz:0,l:0.5,L:0.5,c:'#e7d5a8',r:2.5});
  // zoom adaptatif
  userZ=clamp(userZ,minU(),3);const zt=modeBase()*userZ;Z+=(zt-Z)*Math.min(1,dt*3.5);if(Math.abs(zt-Z)<zt*0.002)Z=zt;
- const W=CW_,H=CH_;if(!T3.tried){T3.tried=true;initThree();}render3(dt,tt);
+ const W=CW_,H=CH_;if(!T3.tried){T3.tried=true;initThree();}render3(dt,tt);{const dv=$('drive');if(dv)dv.style.display=(M&&!paused)?'grid':'none';}
  ctx.setTransform(1,0,0,1,0,0);if(T3.ok)ctx.clearRect(0,0,W,H);else{ctx.fillStyle='#0a3350';ctx.fillRect(0,0,W,H);}
  const vwK=W/Z,vhK=H/Z;if(CAM.free&&performance.now()-CAM.t>6000)CAM.free=false;if(!CAM.free){CAM.x=P.x;CAM.z=P.z;}
  const mg=0.4;CAM.x=vwK>=WK?WK/2:clamp(CAM.x,vwK/2-mg,WK-vwK/2+mg);CAM.z=vhK>=HK?HK/2:clamp(CAM.z,vhK/2-mg,HK-vhK/2+mg);
