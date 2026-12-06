@@ -12,7 +12,7 @@ export async function GET() {
       email: config.adminEmails[0] || "demo@kwelafeproduction.com",
       prenom: "Kwélafé",
     });
-    return NextResponse.redirect(`${config.appUrl}${config.studio ? "/studio" : "/nouveau"}`);
+    return NextResponse.redirect(`${config.appUrl}${config.studio ? "/studio" : "/portails"}`);
   }
 
   const d = await decouverte();

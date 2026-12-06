@@ -10,5 +10,5 @@ export async function GET(req: NextRequest) {
   await ouvrirSession({ cid: `visiteur-${crypto.randomUUID()}`, email: "visiteur@kwelafe.invalid", prenom: "", visiteur: true });
   const s = req.nextUrl.searchParams.get("suite") || "";
   const sure = /^\/[A-Za-z0-9/_:\-.]*$/.test(s) && !s.startsWith("//") && !s.includes("..");
-  return NextResponse.redirect(`${config.appUrl}${sure ? s : config.studio ? "/studio" : "/nouveau"}`);
+  return NextResponse.redirect(`${config.appUrl}${sure ? s : config.studio ? "/studio" : "/portails"}`);
 }

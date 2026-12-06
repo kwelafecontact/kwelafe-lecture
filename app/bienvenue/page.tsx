@@ -5,7 +5,7 @@ import { config } from "@/lib/config";
 export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string; portail?: string }> }) {
   const { erreur, portail } = await searchParams;
   // ?portail=1 : on revient volontairement à l'écran d'entrée (bouton Retour de Studio), même avec une session ouverte.
-  if (!(config.studio && portail) && (await lireSession())) redirect(config.studio ? "/studio" : "/nouveau");
+  if (!(config.studio && portail) && (await lireSession())) redirect(config.studio ? "/studio" : "/portails");
   if (config.studio) {
     return (
       <main className="bienvenue">
