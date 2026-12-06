@@ -533,7 +533,21 @@
     "fruits ovales suspendus à de longs pédoncules"
    ],
    "detailsStatut": "connaissances générales, à confirmer sur les photos avant de dessiner",
-   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle"
+   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle",
+   "couleursCles": {
+    "sujet": "feuillage de la couronne (manguier adulte sur ciel)",
+    "methode": "pixels de feuillage (teinte verte, saturés, 20e, 50e et 80e centiles de luminosité) sur la photo manguier-0, recadrée sur la couronne, ciel exclu (relevé seul, aucune copie)",
+    "sombre": "#242e19",
+    "milieu": "#3e492c",
+    "claire": "#647046",
+    "pixelsFeuillage": 3023,
+    "limite": "photos de loin, feuillage souvent à l'ombre : plus sombre et plus terne qu'au soleil ; une seule photo par sujet"
+   },
+   "forme": {
+    "ratioLargHaut": 0.61,
+    "photos": 1,
+    "note": "un seul arbre, assez haut et étroit ; un manguier isolé est souvent plus large"
+   }
   },
   "vacoa": {
    "id": "vacoa",
@@ -696,7 +710,21 @@
     "silhouette en touffes, souvent en bord de mer"
    ],
    "detailsStatut": "connaissances générales, à confirmer sur les photos avant de dessiner",
-   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle"
+   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle",
+   "couleursCles": {
+    "sujet": "feuillage de la couronne (vacoa sur ciel)",
+    "methode": "pixels de feuillage (teinte verte, saturés, 20e, 50e et 80e centiles de luminosité) sur la photo vacoa-3, recadrée sur la couronne, ciel exclu (relevé seul, aucune copie)",
+    "sombre": "#222f18",
+    "milieu": "#364529",
+    "claire": "#566644",
+    "pixelsFeuillage": 4650,
+    "limite": "photos de loin, feuillage souvent à l'ombre : plus sombre et plus terne qu'au soleil ; une seule photo par sujet"
+   },
+   "forme": {
+    "ratioLargHaut": 0.99,
+    "photos": 1,
+    "note": "un seul arbre, tronc compris"
+   }
   },
   "tamarin-des-hauts": {
    "id": "tamarin-des-hauts",
@@ -859,7 +887,23 @@
     "jeunes plants à feuilles fines et divisées"
    ],
    "detailsStatut": "connaissances générales, à confirmer sur les photos avant de dessiner",
-   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle"
+   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle",
+   "couleursCles": {
+    "sujet": "feuillage de la couronne (tamarin adulte sur ciel)",
+    "methode": "pixels de feuillage (teinte verte, saturés, 20e, 50e et 80e centiles de luminosité) sur la photo tamarin-des-hauts-0, recadrée sur la couronne, ciel exclu (relevé seul, aucune copie)",
+    "sombre": "#2e3020",
+    "milieu": "#43442e",
+    "claire": "#56573f",
+    "pixelsFeuillage": 7792,
+    "jeune": "#88b679",
+    "jeuneNote": "jeunes folioles au sol (photo tamarin-des-hauts-3), plus claires",
+    "limite": "photos de loin, feuillage souvent à l'ombre : plus sombre et plus terne qu'au soleil ; une seule photo par sujet"
+   },
+   "forme": {
+    "ratioLargHaut": 2.13,
+    "photos": 1,
+    "note": "un seul arbre isolé à la couronne très étalée, tronc compris"
+   }
   },
   "tangue": {
    "id": "tangue",

@@ -982,6 +982,7 @@
     recettes: function () { return Object.keys(RECETTES); },
     ajouterRecette: function (id, def) { if (!id || !def || RECETTES[id] || typeof def.construire !== 'function' || !def.defaut) return false; RECETTES[id] = def; return true; },   /* d'autres modules (la flore) enseignent de nouvelles recettes */
     inspecter: inspecter,
+    fiche: function (sujet) { var b = biblio(); return b && sujet ? b.trouver(sujet) : null; },   /* la fiche de référence d'un sujet (null si absente) : la flore y lit couleurs et forme mesurées */
     apprendre: function (e) {
       if (!e || !e.id || !e.titre || SAVOIR.some(function (s) { return s.id === e.id; })) return false;
       var s = { id: e.id, titre: e.titre, source: e.source || 'enseigné', principe: e.principe || '', gain: borne(+e.gain || 1, 1, 3), action: e.action || null, conseil: e.conseil || '', appris: true };
