@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
-import { sansDoublon } from "@/lib/formats";
+import { formatDe, groupes, sansDoublon } from "@/lib/formats";
 import { extraitLivre } from "@/lib/decouverte";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS } from "@/lib/v2/scenes";
@@ -28,7 +28,11 @@ export default async function PortailLecture() {
   const recents = [...visibles].sort((a, b) => b.cree_le.localeCompare(a.cree_le));
   const extraits = recents.filter((l) => extraitLivre(l.slug) > 0);
   const offert = extraits[0];
-  const nouveautes = recents.filter((l) => l.id !== offert?.id).slice(0, 4);
+  const interactifs = sansDoublon(livres.filter((l) => formatDe(l) === "interactif"), acces)
+    .sort((a, b) => b.cree_le.localeCompare(a.cree_le)).slice(0, 4);
+  const groupeLivre = groupes(livres);
+  const dejaPresentes = new Set([offert, ...interactifs].filter((l) => l !== undefined).map((l) => groupeLivre.get(l.id)));
+  const nouveautes = recents.filter((l) => !dejaPresentes.has(groupeLivre.get(l.id))).slice(0, 4);
 
   const Rayon = ({ nom, univers, couleur, href }: (typeof RAYONS)[number]) => {
     const liste = visibles.filter((l) => l.univers && univers.includes(l.univers)).slice(0, 5);
@@ -87,6 +91,29 @@ export default async function PortailLecture() {
             <Link href={`/lire/${livre.slug}`} className="v2-bouton" style={{ marginTop: 10 }}>Lire<IcoV2 n="fleche" t={13} c="#fff" /></Link>
           </div>
         </div>
+        </section>
+      )}
+
+      {interactifs.length > 0 && (
+        <section className="v2-lecture-interactifs" aria-labelledby="v2-livres-interactifs">
+          <div className="v2-lecture-section-tete">
+            <div>
+              <span className="v2-lecture-interactifs-sur">À explorer</span>
+              <h2 id="v2-livres-interactifs">Livres interactifs</h2>
+            </div>
+            <Link href="/catalogue?vue=recherche&format=interactif">Voir tous les livres <span aria-hidden="true">→</span></Link>
+          </div>
+          <p>Des histoires à lire, écouter et parcourir à votre rythme.</p>
+          <div className="v2-lecture-livres">
+            {interactifs.map((l) => (
+              <Link key={l.id} href={`/nouveau/livre/${l.slug}`} className="v2-lecture-livre">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={150} height={210} loading="lazy" />
+                <strong>{titreLivreAffiche(l)}</strong>
+                <small>Explorer le livre interactif</small>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

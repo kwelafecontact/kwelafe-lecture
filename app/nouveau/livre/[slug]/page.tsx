@@ -4,7 +4,7 @@ import { contexte } from "@/lib/contexte";
 import { livreParSlug } from "@/lib/donnees";
 import { urlCouverture } from "@/lib/cf";
 import { UNIVERS, config } from "@/lib/config";
-import { formatDe, infoFormat, sansDoublon } from "@/lib/formats";
+import { formatDe, infoFormat, sansDoublon, versions } from "@/lib/formats";
 import { publicsDe } from "@/lib/organisation";
 import { extraitLivre } from "@/lib/decouverte";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
@@ -41,6 +41,7 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
   const duree = minutes ? (minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`) : null;
   const age = NOM_PUBLIC[publicsDe(livre)[0]] || "Pour tous";
   const f = infoFormat(formatDe(livre));
+  const formatsDisponibles = [...versions(livre, livres).entries()];
   const offertes = extraitLivre(livre.slug);
   const voisins = sansDoublon(livres.filter((l) => l.univers === livre.univers && l.id !== livre.id), acces).slice(0, 3);
 
@@ -95,6 +96,21 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
           </a>
         )}
       </div>
+
+      {formatsDisponibles.length > 1 && (
+        <nav className="v2-livre-formats" aria-label="Choisir le format du livre">
+          <strong>Choisir une version</strong>
+          <div>
+            {formatsDisponibles.map(([format, version]) => (
+              <Link key={format} href={`/nouveau/livre/${version.slug}`}
+                aria-current={version.id === livre.id ? "page" : undefined}
+                className={version.id === livre.id ? "actif" : ""}>
+                {format === "interactif" ? "Interactif" : format.toUpperCase()}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
 
       {p && (
         <div className="v2-encadre" style={{ display: "flex", alignItems: "center", gap: 12 }}>

@@ -298,6 +298,9 @@ export default function ImportLivre() {
       <label>2. Fichier du livre (EPUB, PDF, ou .zip d'un livre web interactif)
         <input type="file" accept=".epub,.pdf,.zip,application/epub+zip,application/pdf,application/zip" onChange={(e) => setFichier(e.target.files?.[0] || null)} required />
       </label>
+      <p className="texte-doux" style={{ fontSize: 14 }}>
+        Pour proposer un même livre en EPUB et en PDF, importe chaque fichier séparément avec le même titre et les mêmes produits Shopify. Ajoute sa couverture, vérifie chaque brouillon, puis publie les deux versions. Un EPUB interactif ou un livre web .zip apparaîtra aussi dans le rayon Livres interactifs.
+      </p>
       <label>Titre (laisser vide pour reprendre celui du fichier)
         <input type="text" value={titre} onChange={(e) => setTitre(e.target.value)} />
       </label>

@@ -225,6 +225,17 @@
   padding: 10px; border-radius: 13px; background: #f0eee7; }
 .v2-lecture-livre strong { font-size: 14px; line-height: 1.3; }
 .v2-lecture-livre small { color: var(--v2-doux); font-size: 12px; }
+.v2-lecture-interactifs { margin-top: 31px; padding: 23px; border-radius: 18px; background: #e8f4f0; }
+.v2-lecture-interactifs-sur { color: #0c7169; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.v2-lecture-interactifs h2 { margin-top: 3px; }
+.v2-lecture-interactifs > p { margin-top: 6px; color: #45635d; font-size: 13px; }
+.v2-lecture-interactifs .v2-lecture-section-tete a { color: #0c7169; }
+.v2-lecture-interactifs .v2-lecture-livre img { background: #fffefa; }
+.v2-livre-formats { margin: 20px 16px 0; padding: 17px; border: 1px solid var(--v2-bord); border-radius: 14px; background: #fffefa; }
+.v2-livre-formats strong { display: block; margin-bottom: 12px; font-size: 14px; }
+.v2-livre-formats > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.v2-livre-formats a { display: inline-flex; min-height: 38px; align-items: center; padding: 8px 14px; border: 1px solid #c9d6d3; border-radius: 10px; color: #0c7169; font-size: 13px; font-weight: 700; }
+.v2-livre-formats a.actif { background: #0c7169; border-color: #0c7169; color: white; }
 .v2-lecture-rayons .v2-rayon { margin: 12px 0 0; max-width: none; }
 .v2-lecture-liens { display: flex; gap: 10px; margin-top: 30px; }
 .v2-lecture-liens a { display: flex; justify-content: space-between; gap: 15px; flex: 1;
@@ -241,6 +252,9 @@
   .v2-lecture-lien { display: block; margin: 10px 0 0; }
   .v2-lecture-livres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 11px; }
   .v2-lecture-livre img { height: 170px; }
+  .v2-lecture-interactifs { padding: 17px; }
+  .v2-lecture-interactifs .v2-lecture-section-tete { align-items: flex-start; }
+  .v2-lecture-interactifs .v2-lecture-section-tete a { white-space: normal; text-align: right; }
   .v2-lecture-liens { flex-direction: column; }
 }
 @media (min-width: 1100px) {
