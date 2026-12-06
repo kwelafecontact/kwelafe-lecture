@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contexte } from "@/lib/contexte";
+import { livreParSlug } from "@/lib/donnees";
 import { urlCouverture } from "@/lib/cf";
 import { UNIVERS, config } from "@/lib/config";
-import { formatDe, infoFormat, sansDoublon } from "@/lib/formats";
+import { formatDe, infoFormat, sansDoublon, versions } from "@/lib/formats";
 import { publicsDe } from "@/lib/organisation";
 import { extraitLivre } from "@/lib/decouverte";
+import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS } from "@/lib/v2/scenes";
 import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import IcoV2 from "@/components/v2/IcoV2";
-import Trait from "@/components/v2/Trait";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,9 @@ const NOM_PUBLIC: Record<string, string> = {
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  return { title: `${(await params).slug.replace(/-/g, " ")} · Kwélafé` };
+  const { slug } = await params;
+  const livre = await livreParSlug(slug);
+  return { title: `${livre ? titreLivreAffiche(livre) : "Lecture"} · Kwélafé` };
 }
 
 export default async function FicheLivreV2({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,14 +41,15 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
   const duree = minutes ? (minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`) : null;
   const age = NOM_PUBLIC[publicsDe(livre)[0]] || "Pour tous";
   const f = infoFormat(formatDe(livre));
+  const formatsDisponibles = [...versions(livre, livres).entries()];
   const offertes = extraitLivre(livre.slug);
   const voisins = sansDoublon(livres.filter((l) => l.univers === livre.univers && l.id !== livre.id), acces).slice(0, 3);
 
   return (
     <>
       <Entete titre="" retour="/nouveau/lecture" droite={
-        <Link href={`/livre/${livre.slug}`} className="v2-rond" aria-label={favori ? "Retirer des favoris" : "Mettre en favori"}>
-          <IcoV2 n="marque" t={17} c={favori ? "#b26e12" : "#18432d"} />
+        <Link href={`/livre/${livre.slug}`} className="v2-rond" aria-label="Voir la fiche complète et gérer les favoris">
+          <IcoV2 n="marque" t={17} c={favori ? "#187c9b" : "#18432d"} />
         </Link>
       } />
 
@@ -58,8 +62,7 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
 
       <div style={{ textAlign: "center", marginTop: 14, padding: "0 22px" }}>
         {univers && <div style={{ fontSize: 11.5, letterSpacing: 1.3, textTransform: "uppercase", color: "var(--v2-doux-or)" }}>{univers.nom}</div>}
-        <h1 style={{ fontSize: 28, marginTop: 4 }}>{livre.titre}</h1>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 9 }}><Trait l={96} h={9} /></div>
+        <h1 style={{ fontSize: 28, marginTop: 4 }}>{titreLivreAffiche(livre)}</h1>
         {livre.resume && <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.5, color: "#3f5247" }}>{livre.resume}</p>}
       </div>
 
@@ -94,11 +97,25 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
         )}
       </div>
 
+      {formatsDisponibles.length > 1 && (
+        <nav className="v2-livre-formats" aria-label="Choisir le format du livre">
+          <strong>Choisir une version</strong>
+          <div>
+            {formatsDisponibles.map(([format, version]) => (
+              <Link key={format} href={`/nouveau/livre/${version.slug}`}
+                aria-current={version.id === livre.id ? "page" : undefined}
+                className={version.id === livre.id ? "actif" : ""}>
+                {format === "interactif" ? "Interactif" : format.toUpperCase()}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+
       {p && (
         <div className="v2-encadre" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: "0 0 auto" }}>
             <h2 style={{ fontSize: 16 }}>Où j&apos;en suis</h2>
-            <Trait l={52} />
           </div>
           <span style={{ flex: "1 1 auto", height: 9, borderRadius: 6, background: "var(--v2-bord)", position: "relative", overflow: "hidden" }}>
             <span style={{ position: "absolute", inset: 0, right: `${100 - Math.max(2, Math.min(100, p.pourcentage))}%`, background: "var(--v2-vert)", borderRadius: 6 }} />
@@ -123,7 +140,7 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={urlCouverture(v.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={110} height={150} loading="lazy"
                   style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 13, boxShadow: "var(--v2-ombre)", background: "var(--v2-bord)" }} />
-                <span style={{ display: "block", fontFamily: "var(--v2-titre)", fontSize: 12.5, fontWeight: 600, color: "var(--v2-vert)", marginTop: 6, textAlign: "center", lineHeight: 1.2 }}>{v.titre}</span>
+                <span style={{ display: "block", fontFamily: "var(--v2-corps)", fontSize: 12.5, fontWeight: 600, color: "var(--v2-vert)", marginTop: 6, textAlign: "center", lineHeight: 1.2 }}>{titreLivreAffiche(v)}</span>
               </Link>
             ))}
           </div>

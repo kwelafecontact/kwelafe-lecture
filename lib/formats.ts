@@ -9,9 +9,9 @@ export const FORMATS: { id: Format; nom: string; court: string; emoji: string; i
   { id: "interactif", nom: "Livres interactifs", court: "Interactif", emoji: "✨", ico: "etoile", couleur: "#2e9d4f", clair: "#e2f4e7", texte: "Jeux, sons et animations dans le livre" },
 ];
 
-export function formatDe(l: Pick<Livre, "manifeste">): Format {
+export function formatDe(l: Pick<Livre, "manifeste" | "type">): Format {
   if (l.manifeste.type === "pdf") return "pdf";
-  if (l.manifeste.type === "web") return "interactif";
+  if (l.manifeste.type === "web" || l.type === "epub_interactif") return "interactif";
   return "epub";
 }
 

@@ -1,23 +1,24 @@
 import Link from "next/link";
 import IcoV2 from "./IcoV2";
-import Trait from "./Trait";
 import { imageAvatar } from "@/lib/avatars";
 
-/** L'entête de tous les écrans : rond de retour, la marque et son trait, l'avatar.
- *  Puis le nom de la page en grand, entre deux tirets dorés. */
+/** Entête commun des portails : identité de marque, retour et profil. */
 export default function Entete({ titre, retour = "/nouveau", avatar, droite }: {
   titre: string; retour?: string; avatar?: string; droite?: React.ReactNode;
 }) {
+  const portail = retour.startsWith("/nouveau/jeux") ? "Jeux"
+    : retour.startsWith("/nouveau/lecture") ? "Lecture"
+    : titre;
   return (
     <>
-      <div className="v2-entete">
+      <div className="v2-entete" data-portail={portail}>
         <Link href={retour} className="v2-rond" aria-label="Revenir">
           <IcoV2 n="retour" t={16} c="#18432d" />
         </Link>
-        <div className="v2-marque">
-          <b>Kwélafé</b>
-          <Trait l={78} />
-        </div>
+        <Link href="/nouveau" className="v2-marque" aria-label="Kwélafé, accueil">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-kw-rond.png" alt="Kwélafé" width={56} height={56} />
+        </Link>
         {droite ?? (
           <Link href="/nouveau/mon-espace" aria-label="Mon espace">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,9 +27,7 @@ export default function Entete({ titre, retour = "/nouveau", avatar, droite }: {
           </Link>
         )}
       </div>
-      <div className="v2-titre-page">
-        <span /><h1>{titre}</h1><span />
-      </div>
+      {titre && <div className="v2-titre-page"><h1>{titre}</h1></div>}
     </>
   );
 }

@@ -2,9 +2,8 @@
    KWÉLAFÉ — la nouvelle langue visuelle, validée le 5 décembre 2026.
    Tirée des dix visuels fournis par KWélafé.
 
-   Règle de base : une illustration peinte, barrée d'une vague de couleur
-   qui porte son nom, soulignée d'un trait doré. Jamais de petite carte,
-   jamais d'allure de tableau de bord.
+   Base historique du prototype. La direction actuelle est définie dans
+   v2-refonte.css, chargé après cette feuille.
 
    Cette feuille ne touche à rien de l'application d'aujourd'hui : elle
    ne s'applique que sous la classe .v2.
@@ -15,22 +14,22 @@
   --v2-ivoire: #fdf2e3;
   --v2-carte: #fffbf3;
   --v2-bord: #efe3cd;
-  --v2-bord-fonce: #e8d3a8;
+  --v2-bord-fonce: #d7dace;
 
   /* Une couleur par portail */
   --v2-vert: #18432d;          /* Lecture, titres */
   --v2-vert-bouton: #0e3d22;
   --v2-lagon: #147c7b;         /* Coin des enfants */
-  --v2-prune: #6c3452;         /* Apprendre */
-  --v2-ocre: #b26e12;          /* Jeux et actions */
-  --v2-or: #d99a2b;            /* traits et progressions */
+  --v2-prune: #6949a0;         /* Apprendre */
+  --v2-ocre: #b84d2e;          /* Jeux et actions */
+  --v2-or: #258f9e;            /* ancien nom, accent turquoise */
   --v2-brun: #8a4b1f;
   --v2-indigo: #3a4a86;
 
   /* Encres */
   --v2-encre: #1f3429;
   --v2-doux: #6b7a6f;
-  --v2-doux-or: #8a6a33;
+  --v2-doux-or: #596961;
 
   /* Formes */
   --v2-r-scene: 22px;
@@ -59,12 +58,11 @@
 .v2-marque b { display: block; font-family: var(--v2-titre); font-weight: 700; font-size: 26px; color: var(--v2-vert); letter-spacing: .3px; }
 .v2-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--v2-bord-fonce); background: var(--v2-carte); }
 
-/* Le trait doré tracé à main levée : la signature de la marque.
-   Il lui faut de l'air : les jambages du Playfair descendent sous la ligne. */
-.v2-trait { display: block; margin-top: 4px; }
+/* Les anciens traits décoratifs sont désactivés dans la refonte. */
+.v2-trait { display: block; }
 .v2-trait path { stroke: var(--v2-or); fill: none; stroke-linecap: round; }
 
-/* ---- Titre de page, entre deux tirets dorés ---- */
+/* ---- Titre de page ---- */
 .v2-titre-page { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; padding: 0 16px; }
 .v2-titre-page span { width: 26px; height: 2px; background: var(--v2-or); border-radius: 2px; flex: 0 0 auto; }
 .v2-titre-page h1 { font-size: clamp(28px, 8vw, 34px); text-align: center; }
@@ -154,7 +152,7 @@
 .v2-etape i { width: 48px; height: 48px; border-radius: 50%; background: var(--v2-carte); border: 1.5px solid var(--v2-bord-fonce);
   display: flex; align-items: center; justify-content: center; }
 .v2-etape span { font-size: 11.5px; color: var(--v2-doux); text-align: center; }
-.v2-etape.active i { background: var(--v2-vert-bouton); border-color: var(--v2-vert-bouton); box-shadow: 0 0 0 4px rgba(217, 154, 43, .3); }
+.v2-etape.active i { background: var(--v2-vert-bouton); border-color: var(--v2-vert-bouton); box-shadow: 0 0 0 4px rgba(37, 143, 158, .18); }
 .v2-etape.active span { color: var(--v2-vert); font-weight: 600; }
 
 /* ---- Qui joue : les médaillons des avatars ---- */
@@ -178,7 +176,7 @@
 .v2-encadre h2 { font-size: 18px; }
 .v2-encadre p { font-size: 13.5px; line-height: 1.55; color: var(--v2-doux); margin-top: 5px; }
 
-/* ---- Barre du bas : cinq entrées, un trait doré sous celle en cours ---- */
+/* ---- Barre du bas : cinq entrées ---- */
 .v2-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--v2-carte);
   border-top: 1px solid var(--v2-bord); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center; padding: 8px 0 calc(6px + env(safe-area-inset-bottom)); }
@@ -191,7 +189,7 @@
 .v2-liseré { height: 4px; display: flex; }
 .v2-liseré i { flex: 1; }
 .v2-liseré i:nth-child(1) { background: #1f6fb2; }
-.v2-liseré i:nth-child(2) { background: #f2b705; }
+.v2-liseré i:nth-child(2) { background: #187c9b; }
 .v2-liseré i:nth-child(3) { background: #c8361d; }
 .v2-liseré i:nth-child(4) { background: #2e9d4f; }
 
