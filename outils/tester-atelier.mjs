@@ -17,6 +17,7 @@ const PUBLIC = join(RACINE, "public");
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args[i + 1] : d; };
 const IMAGE = opt("image", "");
+const LETCHI = opt("letchi", "");   // dessine le letchi à plusieurs fidélités à la fiche de référence
 const ENTRAINER = args.includes("--entrainer");
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png" };
@@ -177,7 +178,34 @@ const refs = await page.evaluate(() => {
 verifie("Le letchi fabriqué porte sa fiche de référence (images, licences, détails)", refs.l && refs.l.statut === 'fiche' && refs.l.sujet === 'letchi-rouge' && refs.l.resume.images >= 3 && refs.l.resume.details.length >= 3 && refs.porte === 'fiche', JSON.stringify(refs.l && refs.l.resume && { images: refs.l.resume.images, copiables: refs.l.resume.copiables }));
 verifie("Un sujet sans fiche est signalé, jamais inventé", refs.g.statut === 'sans-fiche' && /documenter/.test(refs.g.note) && refs.c === 'sans-sujet', JSON.stringify({ g: refs.g.statut, c: refs.c }));
 verifie("at.reference() lit la bibliothèque des six sujets", refs.r === 'fiche');
+const coul = await page.evaluate(() => {
+  const at = KwFX.atelier.creer({ THREE, qualite: 0 });
+  const moy = (o) => { const a = o.children[0].geometry.attributes.color.array; let r = 0, g = 0, b = 0, n = a.length / 3; for (let i = 0; i < a.length; i += 3) { r += a[i]; g += a[i + 1]; b += a[i + 2]; } return [r / n, g / n, b / n]; };
+  const f0 = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 0 })), f1 = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 1 })), fd = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false }));
+  const biblio = KwFX_REFERENCES_BIBLIO; const sauve = biblio.fiches['letchi-rouge']; delete biblio.fiches['letchi-rouge'];
+  const sans = moy(at.fabriquer('letchi', { graine: 2, qualite: 0, enrichir: false, fidelite: 1 }));
+  biblio.fiches['letchi-rouge'] = sauve;
+  return { f0, f1, fd, sans };
+});
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+verifie("Le letchi suit les couleurs mesurées sur la fiche (fidélité 1 ≠ recette d'origine)", dist(coul.f0, coul.f1) > 0.02, "écart " + dist(coul.f0, coul.f1).toFixed(3));
+verifie("Par défaut le letchi reste rouge, entre la recette et la fiche", dist(coul.fd, coul.f0) > 0.005 && dist(coul.fd, coul.f1) > 0.005 && coul.fd[0] > coul.fd[1] * 1.3, JSON.stringify(coul.fd.map((x) => +x.toFixed(2))));
+verifie("Sans fiche, le letchi garde la recette d'origine", dist(coul.sans, coul.f0) < 0.0001, "écart " + dist(coul.sans, coul.f0).toFixed(5));
 verifie("Aucune erreur dans la console après la lecture des fiches", erreurs.length === 0, erreurs.slice(0, 3).join(" | "));
+
+if (LETCHI) {
+  await page.setViewportSize({ width: 1200, height: 420 });
+  await page.evaluate(() => {
+    const at = KwFX.atelier.creer({ THREE, qualite: 2 }), canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 420; canvas.style.display = 'block'; document.body.appendChild(canvas);
+    const rd = new THREE.WebGLRenderer({ canvas, antialias: true }); rd.setSize(1200, 420, false); rd.setPixelRatio(1); rd.setClearColor(0xcfe3d0);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1200 / 420, 0.05, 80); cam.position.set(0, 0.3, 8); cam.lookAt(0, 0.1, 0);
+    sc.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a40, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 2.6); d.position.set(3, 5, 4); sc.add(d);
+    [0, 0.4, 0.7, 1].forEach((f, i) => { const o = at.fabriquer('letchi', { graine: 3, qualite: 2, fidelite: f }); o.position.set(-3.6 + i * 2.4, 0, 0); o.scale.setScalar(1.7); sc.add(o); });
+    rd.render(sc, cam);
+  });
+  await page.screenshot({ path: LETCHI });
+  console.log(`\nImage : ${LETCHI} (fidélité à la fiche : 0, 0,4, 0,7, 1)`);
+}
 
 if (IMAGE) {
   await page.evaluate(() => { document.querySelectorAll('canvas').forEach((c) => c.remove()); });

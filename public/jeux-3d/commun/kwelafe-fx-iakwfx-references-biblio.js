@@ -154,18 +154,81 @@
        "part": 13
       }
      ]
+    },
+    {
+     "source": "commons",
+     "titre": "Litchi chinensis in Ramnagar AJTJ P1130039.jpg",
+     "url": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis_in_Ramnagar_AJTJ_P1130039.jpg",
+     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Litchi_chinensis_in_Ramnagar_AJTJ_P1130039.jpg/960px-Litchi_chinensis_in_Ramnagar_AJTJ_P1130039.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "auteur": "A. J. T. Johnsingh, WWF-India and NCF",
+     "licenceTexte": "CC BY-SA 4.0",
+     "decision": {
+      "licence": "cc-by-sa",
+      "mode": "releve",
+      "attribution": true,
+      "raison": "CC BY-SA : une copie obligerait à partager l’œuvre dérivée sous la même licence. Relevé seul."
+     },
+     "mesure": null
+    },
+    {
+     "source": "commons",
+     "titre": "Litchi chinensis190714mx.jpg",
+     "url": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis190714mx.jpg",
+     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Litchi_chinensis190714mx.jpg/960px-Litchi_chinensis190714mx.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "auteur": "Carlos Valenzuela",
+     "licenceTexte": "CC BY-SA 4.0",
+     "decision": {
+      "licence": "cc-by-sa",
+      "mode": "releve",
+      "attribution": true,
+      "raison": "CC BY-SA : une copie obligerait à partager l’œuvre dérivée sous la même licence. Relevé seul."
+     },
+     "mesure": null
+    },
+    {
+     "source": "commons",
+     "titre": "Lychee fruits and seed.jpg",
+     "url": "https://commons.wikimedia.org/wiki/File:Lychee_fruits_and_seed.jpg",
+     "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Lychee_fruits_and_seed.jpg/960px-Lychee_fruits_and_seed.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "auteur": "Ivar Leidus",
+     "licenceTexte": "CC BY-SA 4.0",
+     "decision": {
+      "licence": "cc-by-sa",
+      "mode": "releve",
+      "attribution": true,
+      "raison": "CC BY-SA : une copie obligerait à partager l’œuvre dérivée sous la même licence. Relevé seul."
+     },
+     "mesure": null
     }
    ],
    "copiables": 3,
-   "releves": 1,
+   "releves": 4,
    "details": [
     "fruit rond à ovale, peau rugueuse couverte de petites protubérances en écailles, rouge à rose vif quand il est mûr (le letchi représenté dans les jeux est le rouge, jamais le doré)",
     "chair blanche translucide et juteuse, gros noyau brun luisant",
     "fruits en grappes pendantes au bout des rameaux",
-    "feuilles composées, vert foncé et luisantes"
+    "feuilles composées, vert foncé et luisantes",
+    "en grappes sur l’arbre, fruits serrés entre les feuilles vert foncé (photo de référence : letchis sur l’arbre)"
    ],
    "detailsStatut": "connaissances générales, à confirmer sur les photos avant de dessiner",
-   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle"
+   "mesureNote": "couleurs mesurées sur le centre de chaque photo (fond inclus) : une indication par photo, pas une palette officielle",
+   "couleursCles": {
+    "sujet": "peau du fruit frais",
+    "methode": "pixels de peau (rose à rouge, saturés, sans fond ni feuillage) sur 2 photos de letchis frais (Carlos Valenzuela et Ivar Leidus, CC BY-SA : relevé seul, aucune copie) ; 20e, 50e et 80e centiles de luminosité. Le fond des sillons vient des 3 photos CC BY de Thomas Bresson (outils/mesurer-couleurs-letchi.py)",
+    "sombre": "#7c3034",
+    "milieu": "#ae534e",
+    "claire": "#ce6e61",
+    "sillon": "#e4ae85",
+    "pixelsPeau": 55372,
+    "pixelsSillon": 33293,
+    "peauPassee": {
+     "sombre": "#7e2e18",
+     "milieu": "#b45738",
+     "claire": "#e18359",
+     "note": "photos de fruits passés, plus bruns : écartées pour la couleur"
+    },
+    "limite": "la lumière de studio rosit un peu les photos : un letchi vu au soleil peut être plus rouge"
+   }
   },
   "paille-en-queue": {
    "id": "paille-en-queue",

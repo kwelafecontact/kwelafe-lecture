@@ -733,6 +733,8 @@
   }
   function matVertex(T, rugosite, metal, double) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: rugosite, metalness: metal || 0, side: double ? T.DoubleSide : T.FrontSide }); }
 
+  var FIDELITE_LETCHI = 0.4;   /* part des couleurs mesurées sur la fiche (0 = recette d'origine) */
+  function couleursCles(sujet) { var b = biblio(), f = b && b.trouver(sujet); return f && f.couleursCles || null; }
   var RECETTES = {
     letchi: {
       nom: 'Letchi', defaut: [{ rings: 22, segs: 30, cellules: 4.2, relief: 0.05 }, { rings: 34, segs: 46, cellules: 5, relief: 0.058 }, { rings: 50, segs: 68, cellules: 5.6, relief: 0.065 }], role: 'principal',
@@ -740,6 +742,9 @@
       construire: function (T, P, graine) {
         var R = alea(graine * 977 + 3), A = anneau(T, P.rings, P.segs), pos = [], col = [], rayon = 0.5, ov = R.a(1.04, 1.14), s0 = graine * 31 + 7;
         var rouge = hexLin('#b3201e'), rouge2 = hexLin('#d83a2c'), rose = hexLin('#e98a6a'), vert = hexLin('#a9a63e'), sillon = hexLin('#e7b27a');
+        /* fidélité à la fiche : les couleurs de la peau mesurées sur les photos de référence (fiche « letchi-rouge ») prennent la place d'une part (0 à 1) des couleurs de la recette */
+        var fid = P.fidelite == null ? FIDELITE_LETCHI : borne(+P.fidelite, 0, 1), cles = fid > 0 ? couleursCles('letchi-rouge') : null;
+        if (cles) { rouge = melange(rouge, hexLin(cles.milieu), fid); rouge2 = melange(rouge2, hexLin(cles.claire), fid); sillon = melange(sillon, hexLin(cles.sillon), fid); }
         A.dirs.forEach(function (d) {
           var u = P.cellules, w = worley(d[0] * u + s0, d[1] * u * ov + s0, d[2] * u + s0, s0), f1 = w.f1, f2 = w.f2, id = w.id;
           var rainure = lisse(Math.min(1, Math.max(0, (f2 - f1) / 0.13))), pic = Math.pow(Math.max(0, 1 - f1 * 2.6), 2.5);   /* plaques à dessus plat, petit pic au centre, sillons fins */
@@ -916,6 +921,7 @@
   P.fabriquer = function (id, o) {
     o = o || {}; var rec = RECETTES[id]; if (!rec) throw new Error('Atelier : recette inconnue « ' + id + ' » (' + Object.keys(RECETTES).join(', ') + ')');
     var T = this._T(), q = o.qualite == null ? this.qualite : borne(o.qualite | 0, 0, 2), param = Object.assign(reglage(id, q), o.reglages || {}), graine = o.graine == null ? 1 : o.graine;
+    if (o.fidelite != null) param.fidelite = o.fidelite;
     var ref = this.reference(sujetDe(id, param, o));   /* la fiche est lue AVANT de dessiner */
     var obj = rec.construire(T, param, graine); obj.name = id;
     obj.userData.kwReference = ref.fiche ? { statut: ref.statut, sujet: ref.sujet, resume: ref.resume } : { statut: ref.statut, sujet: ref.sujet, note: ref.statut === 'sans-fiche' ? 'Dessiné sans fiche de référence : documenter le sujet (KwFX.references.creer().chercher).' : ref.statut === 'module-absent' ? 'Module Références non chargé.' : 'Sujet non précisé.' }; obj.userData.kwRecette = { id: id, graine: graine, qualite: q, reglages: param };
