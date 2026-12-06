@@ -1,7 +1,7 @@
 import * as T from './three-kw.js';
 // KwWalker World (étape 1) : relief, mer et marche. Monde léger, construit sans le moteur KwWorld.
 const W=1280,H=1024,KM=.0714,EX=1.35;
-const q=new URLSearchParams(location.search),startPlace=q.get('place')||'saint-denis';
+const q=new URLSearchParams(location.search),libre=q.has('libre'),startPlace=q.get('place')||(libre?'saint-denis':'saint-paul');
 const small=Math.min(innerWidth,innerHeight)<700||/iPhone|iPad|Android/.test(navigator.userAgent);
 const places={"saint-denis": [-20.8789, 55.4481], "saint-pierre": [-21.3393, 55.4781], "saint-paul": [-21.0097, 55.2708], "saint-benoit": [-21.0339, 55.7126], "le-tampon": [-21.2781, 55.5173], "saint-andre": [-20.9614, 55.65], "saint-louis": [-21.2866, 55.4119], "le-port": [-20.9372, 55.2917], "sainte-marie": [-20.8975, 55.5497], "sainte-suzanne": [-20.9092, 55.6078], "bras-panon": [-20.9986, 55.6844], "salazie": [-21.0275, 55.5378], "la-plaine-des-palmistes": [-21.1333, 55.6333], "sainte-rose": [-21.1275, 55.7944], "saint-philippe": [-21.3586, 55.7678], "saint-joseph": [-21.3786, 55.6189], "petite-ile": [-21.3547, 55.5683], "entre-deux": [-21.2436, 55.4719], "l-etang-sale": [-21.2667, 55.3333], "les-avirons": [-21.2417, 55.3342], "cilaos": [-21.1333, 55.4708], "saint-leu": [-21.1708, 55.2889], "trois-bassins": [-21.1056, 55.3039], "la-possession": [-20.9267, 55.3361]};
 Object.assign(places,{'gillot':[-20.89,55.5164],'bois-rouge':[-20.934225,55.637512],'gol':[-21.286,55.394],'pierrefonds':[-21.3217,55.4256],'hell-bourg':[-21.064,55.519],'riviere-st-louis':[-21.259,55.441],'palmiste-rouge':[-21.17,55.48],'bourg-murat':[-21.203,55.574],'petite-plaine':[-21.112,55.624],'plateau-caillou':[-21.031,55.26],'colimacons':[-21.139,55.30],'stella':[-21.20,55.30],'grand-brule':[-21.238,55.797],'bois-blanc':[-21.184,55.824],'vincendo':[-21.375,55.67],'dos-dane':[-20.99,55.383],'les-makes':[-21.21,55.406],'takamaka':[-21.083,55.615],'volcan':[-21.244,55.714]});
@@ -12,7 +12,7 @@ r.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1.5));r.outputColorSpace=T.
 document.body.prepend(r.domElement);
 const s=new T.Scene();s.background=new T.Color('#9fd3ea');s.fog=new T.Fog(0xa9d4ea,3.5,13.5);
 const c=new T.PerspectiveCamera(55,1,.0004,14);
-s.add(new T.HemisphereLight(0xe4f4ff,0x596040,1.65));
+const hemi=new T.HemisphereLight(0xe4f4ff,0x596040,1.65);s.add(hemi);
 const sun=new T.DirectionalLight(0xffeed4,2.1);sun.position.set(-45,65,-40);s.add(sun);
 const l=new T.TextureLoader();
 const [rel,tex,coast]=await Promise.all([l.loadAsync('rel.png'),l.loadAsync('tex.jpg'),l.loadAsync('coast.png')]);
@@ -100,13 +100,15 @@ function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.mi
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const host={T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
-  worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){r.render(s,c);},active:false,tick:null,guard:null,camera:null};
+  hemi,sun,oceanUniforms,extra:[],worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){r.render(s,c);},active:false,tick:null,guard:null,camera:null};
 window.__KwWalkerHost=host;
 const clock=new T.Clock();
 r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value=e;
   if(host.active){try{host.tick&&host.tick(e);host.guard&&host.guard();host.camera&&host.camera();}catch(err){console.error(err)}}
+  for(const f of host.extra){try{f(e)}catch(err){console.error(err)}}
   r.render(s,c);});
 window.addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
 window.dispatchEvent(new Event('kwworld-host-ready'));
 document.getElementById('load')?.remove();
-setTimeout(()=>{try{window.KwWalker.enter({place:places[startPlace]?startPlace:'saint-denis'});}catch(err){console.error(err)}},60);
+setTimeout(()=>{try{window.KwWalker.enter({place:places[startPlace]?startPlace:'saint-paul'});}catch(err){console.error(err)}
+  if(!libre)import('./survie.js').then(m=>m.startSurvie(host)).catch(err=>console.error(err));},60);
