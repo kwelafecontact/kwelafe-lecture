@@ -21,8 +21,8 @@ tableau (6 déc.) venait d'une simple recherche de mots-clés et se trompait sur
 | Instanciation (décor, particules) | solide | decor.js, kwelafe.js | GPU instancing d'Unity | faible | étendre |
 | Vagues (Gerstner) | présent | kwelafe-fx-marine.js | Water de Unity | moyen | reflets, écume |
 | Anticrénelage MSAA du compositeur | FAIT le 7 déc. 2026 | kwelafe.js | tous | faible (2 éch. iPhone, 4 ailleurs) | fait |
-| Niveaux de détail (LOD) | absent | | Unreal Nanite (idée) | faible | 1 |
-| Brouillard exponentiel / de hauteur | absent (brouillard linéaire seulement) | | Unreal | faible | 1 |
+| Niveaux de détail (instances à 2 niveaux + LOD standard) | module FAIT le 7 déc., pas encore branché dans un jeu | kwelafe-fx-monde3d.js | Unreal Nanite (idée) | faible | brancher dans decor.js |
+| Brouillard exponentiel et de hauteur | FAIT le 7 déc. (rendu vérifié dans Chrome) ; jeux en brouillard linéaire à migrer | kwelafe-fx-monde3d.js | Unreal Exponential Height Fog | faible | migrer les jeux |
 | Occlusion ambiante (GTAO/SSAO) | absent | | Unreal, Three | élevé | 3, désactivable |
 | Rayons de lumière (Maïdo, volcan) | absent | | Unreal | moyen | 2 |
 | Particules sur GPU | absent | | Niagara | moyen | 3 (lave, pluie de cyclone) |
@@ -36,5 +36,5 @@ Preuve du 7 déc. (MSAA) : captures de Kar Péi avant/après, poteaux et feuilla
 images/s identiques en rendu logiciel. Mesure réelle sur iPhone et iPad : à faire (Chrome sans carte graphique ici).
 
 ## Prochaine capacité recommandée
-Lot 2 : niveaux de détail (LOD) pour le décor instancié, brouillard exponentiel / de hauteur, puis rayons de lumière.
+Lot 2 (en cours) : brancher les niveaux de détail dans le décor instancié de `decor.js` et un jeu témoin (mesure avant/après), migrer un jeu vers le brouillard de hauteur, puis rayons de lumière (Maïdo, volcan).
 Chaque capacité : module dans `commun/`, doc, test, un jeu témoin mesuré avant/après avec `node outils/tester-jeux.mjs`.
