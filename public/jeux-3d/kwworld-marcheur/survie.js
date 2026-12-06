@@ -26,6 +26,8 @@ const FACTS={
  graine:['Semer la forêt','Les grands animaux mangeurs de fruits disséminaient les graines. Les plus grands ont disparu les premiers : aujourd\'hui, le plus gros qui reste est le bulbul.'],
  feu:['Une île déserte','Avant 1663, personne n\'habitait l\'île. Les marins qui descendaient à terre faisaient escale, chassaient, puis repartaient.'],
  abri:['Les premiers habitants','Les premiers habitants s\'installent à Saint-Paul en 1663. Une installation durable date de 1665, avec vingt colons.'],
+ papillon:['Le papillon La Pâture','Papilio phorbanta est un papillon noir à taches bleues, propre à La Réunion et protégé. Il fréquente les forêts de basse altitude.'],
+ pluie:['La pluie des tropiques','À La Réunion, la pluie tombe surtout en été austral, sur la côte au vent (l\'est). Elle remplit les mares : on peut la boire.'],
  froid:['Le froid des hauts','En altitude, il fait froid. Le Piton des Neiges culmine à 3 069 m.']
 };
 const TIMELINE=[
@@ -172,7 +174,7 @@ function rebuild(pcx,pcz){
 // ---------- Interface ----------
 const css=document.createElement('style');
 css.textContent=`#kwWalkerInfo,#kwWalkerCredit,#kwWalkerHud{display:none!important}
-#sv{position:fixed;inset:0;pointer-events:none;z-index:60;font:600 13px system-ui,-apple-system,sans-serif;color:#eef6ef}
+#sv{position:fixed;inset:0;pointer-events:none;z-index:20000;font:600 13px system-ui,-apple-system,sans-serif;color:#eef6ef}
 #sv .bx{position:fixed;background:#102b36d8;border:1px solid #ffffff22;border-radius:14px;box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}
 #svb{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));padding:8px 10px;width:122px}
 #svb div{display:flex;align-items:center;gap:6px;height:21px}#svb i{font-style:normal;width:18px;text-align:center}
@@ -190,7 +192,7 @@ css.textContent=`#kwWalkerInfo,#kwWalkerCredit,#kwWalkerHud{display:none!importa
 #svl{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));max-width:min(60vw,260px);padding:7px 12px;text-align:center;border-radius:12px;background:#102b36e8;border:1px solid #ffffff22;display:none}
 #svh{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;max-width:calc(100vw - 260px);text-align:center;font-weight:500;display:none}
 #svto{position:fixed;left:50%;top:26%;transform:translateX(-50%);padding:9px 14px;border-radius:14px;background:#0d2430f0;border:1px solid #ffffff30;max-width:min(78vw,420px);text-align:center;display:none;box-shadow:0 8px 24px #0006}
-#svdark{position:fixed;inset:0;background:#02060c;opacity:0;transition:opacity .9s;pointer-events:none;z-index:70}
+#svdark{position:fixed;inset:0;background:#02060c;opacity:0;transition:opacity .9s;pointer-events:none;z-index:20010}
 .svp{box-sizing:border-box;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:80vh;overflow:auto;padding:16px;border-radius:18px;background:#102b36f6;border:1px solid #ffffff33;box-shadow:0 18px 50px #000a;pointer-events:auto;z-index:80;font-weight:500;line-height:1.4}
 .svp h2{margin:0 0 6px;font-size:19px}.svp p{margin:6px 0}
 .svp button{pointer-events:auto;touch-action:manipulation;border:0;border-radius:12px;background:#e8f0e9;color:#173b38;font:700 14px system-ui,sans-serif;padding:11px 14px;min-height:44px;margin:4px 4px 0 0}
@@ -210,10 +212,11 @@ document.body.append(ui);
 const $=id=>document.getElementById(id);
 const bars=[$('b0'),$('b1'),$('b2'),$('b3')];
 let toastT=0;function toast(t,ms=2600){const e=$('svto');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms);}
-function panel(html,wire){const p=$('svpan');p.innerHTML=html?`<div class="svp">${html}</div>`:'';S.paused=!!html||S.sleeping>0;if(html&&wire)wire(p);}
+function panel(html,wire){const p=$('svpan');p.innerHTML=html?`<div class="svp">${html}</div>`:'';S.paused=!!html||S.sleeping>0;try{FX&&FX.etouffer(!!html)}catch(e){}if(html&&wire)wire(p);}
 const closePanel=()=>{panel('');};
-function unlock(k){if(!FACTS[k]||S.found.has(k))return;S.found.add(k);save();toast('📖 Nouveau dans le carnet : '+FACTS[k][0]);}
-function obj(k){if(S.done.has(k))return;S.done.add(k);save();toast('⭐ Objectif : '+OBJ.find(o=>o[0]===k)[1]);}
+let FX=null;const fxe=(t,d)=>{try{FX&&FX.ev(t,d)}catch(e){}},fxs=(n,v)=>{try{FX&&FX.son(n,v)}catch(e){}};
+function unlock(k){if(!FACTS[k]||S.found.has(k))return;S.found.add(k);save();fxe('bonus');toast('📖 Nouveau dans le carnet : '+FACTS[k][0]);}
+function obj(k){if(S.done.has(k))return;S.done.add(k);save();fxe('niveau');toast('⭐ Objectif : '+OBJ.find(o=>o[0]===k)[1]);}
 const hour=()=>(S.min/60)%24,day=()=>Math.floor(S.min/1440)+1;
 const night=()=>{const h=hour();return h>=19||h<5;};
 
@@ -237,13 +240,13 @@ function target(p){let best=null,bd=1e9;
  if(S.shelter)test('abri',S.shelter,S.shelter.x,S.shelter.z,.0034,'Dormir','😴');
  return best;}
 function doAction(){const p=walker();if(S.paused||S.cooldown>0||S.ended&&false)return;const t=target(p);if(!t)return;S.cooldown=.5;
- if(t.kind==='eau'){if(S.soif>96){toast('Tu n\'as pas soif.');return;}S.soif=Math.min(100,S.soif+60);toast('Tu bois l\'eau fraîche de la mare.');unlock('eau');obj('eau');}
- else if(t.kind==='bois'){S.gone.add(t.obj.id);gain('bois',1);S.woodCount++;dirty=true;unlock('bois');if(S.woodCount>=3)obj('bois');toast('+1 bois');}
- else if(t.kind==='latanier'){S.leaf.set(t.obj.id,S.min);gain('feuille',2);let m='+2 feuilles';if(H32(S.tickN|0,7,3)<.45||Math.random()<.4){gain('graine',1);m+=' · +1 graine';unlock('graine');}unlock('latanier');toast(m);}
- else if(t.kind==='palmiste'){S.gone.add(t.obj.id);gain('chou',1);balance(-3);dirty=true;unlock('palmiste');toast('+1 chou de palmiste. Le palmiste est mort : l\'île s\'appauvrit un peu.',3200);}
+ if(t.kind==='eau'){if(S.soif>96){toast('Tu n\'as pas soif.');return;}fxs('bulles',.9);fxe('bonne');S.soif=Math.min(100,S.soif+60);toast('Tu bois l\'eau fraîche de la mare.');unlock('eau');obj('eau');}
+ else if(t.kind==='bois'){fxe('coupe');S.gone.add(t.obj.id);gain('bois',1);S.woodCount++;dirty=true;unlock('bois');if(S.woodCount>=3)obj('bois');toast('+1 bois');}
+ else if(t.kind==='latanier'){fxe('bonne');S.leaf.set(t.obj.id,S.min);gain('feuille',2);let m='+2 feuilles';if(H32(S.tickN|0,7,3)<.45||Math.random()<.4){gain('graine',1);m+=' · +1 graine';unlock('graine');}unlock('latanier');toast(m);}
+ else if(t.kind==='palmiste'){fxs('impact',.7);S.gone.add(t.obj.id);gain('chou',1);balance(-3);dirty=true;unlock('palmiste');toast('+1 chou de palmiste. Le palmiste est mort : l\'île s\'appauvrit un peu.',3200);}
  else if(t.kind==='animal'){const an=t.obj,i=animals.indexOf(an);if(i<0)return;s.remove(an.g);animals.splice(i,1);S.taken.add(an.id);S.pris++;
   gain('viande',an.kind==='tortue'?2:1);balance(an.kind==='tortue'?-7:an.kind==='solitaire'?-9:-5);
-  unlock(an.kind);toast(an.kind==='tortue'?'+2 viande. Les tortues géantes ne reviendront pas.':'+1 viande. Cette espèce est rare.',3000);
+  fxs('impact',.9);FX&&FX.secousse(.35);unlock(an.kind);toast(an.kind==='tortue'?'+2 viande. Les tortues géantes ne reviendront pas.':'+1 viande. Cette espèce est rare.',3000);
   if(S.bal<85)unlock('oiseaux');}
  else if(t.kind==='feu'){if(S.inv.bois<1){toast('Il te faut du bois.');return;}S.inv.bois--;S.fire.until+=60;toast('Le feu reprend.');}
  else if(t.kind==='abri')sleep();
@@ -254,8 +257,8 @@ function sleep(){const h=hour();if(S.energie>85&&!night()){toast('Tu n\'es pas f
   const target=night()?(h>=19?(24-h+6):(6-h)):3;S.min+=target*60;S.energie=100;S.soif=Math.max(15,S.soif-18);S.faim=Math.max(15,S.faim-14);S.vie=Math.min(100,S.vie+25);
   unlock('abri');obj('dormir');S.sleeping=0;S.paused=false;$('svdark').style.opacity=0;toast('Tu te réveilles reposé.');checkEnd();},1300);}
 function craft(k){const p=walker(),i=S.inv;
- if(k==='feu'){if(i.bois<3)return;i.bois-=3;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;S.fire={x,z,until:S.tickN+150};fireGrp.position.set(x,gY(x,z),z);fireGrp.visible=true;unlock('feu');obj('feu');toast('Le feu est allumé.');}
- else if(k==='abri'){if(i.bois<4||i.feuille<4)return;i.bois-=4;i.feuille-=4;const x=p.x+Math.sin(p.yaw||0)*.004,z=p.z+Math.cos(p.yaw||0)*.004;S.shelter={x,z};shGrp.position.set(x,gY(x,z),z);shGrp.rotation.y=(p.yaw||0)+Math.PI/2;shGrp.visible=true;unlock('abri');obj('abri');toast('Ton abri est prêt. Tu peux y dormir.');}
+ if(k==='feu'){if(i.bois<3)return;i.bois-=3;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;S.fire={x,z,until:S.tickN+150};fireGrp.position.set(x,gY(x,z),z);fireGrp.visible=true;unlock('feu');obj('feu');fxe('pepite');toast('Le feu est allumé.');}
+ else if(k==='abri'){if(i.bois<4||i.feuille<4)return;i.bois-=4;i.feuille-=4;const x=p.x+Math.sin(p.yaw||0)*.004,z=p.z+Math.cos(p.yaw||0)*.004;S.shelter={x,z};shGrp.position.set(x,gY(x,z),z);shGrp.rotation.y=(p.yaw||0)+Math.PI/2;shGrp.visible=true;unlock('abri');obj('abri');fxe('bonus');toast('Ton abri est prêt. Tu peux y dormir.');}
  else if(k==='cuire'){if(i.viande<1||!nearFire(p))return;i.viande--;i.cuit++;toast('La viande cuit sur le feu.');}
  else if(k==='manger_chou'){if(i.chou<1||S.faim>95)return;i.chou--;S.faim=Math.min(100,S.faim+20);}
  else if(k==='manger_viande'){if(i.viande<1||S.faim>95)return;i.viande--;S.faim=Math.min(100,S.faim+14);}
@@ -286,10 +289,11 @@ addEventListener('keydown',e=>{if(e.code==='KeyE')doAction();else if(e.code==='K
 
 // ---------- Boucle ----------
 const colDay=new T.Color('#9fd3ea'),colNight=new T.Color('#0a1424'),colDusk=new T.Color('#e8a46a'),colTmp=new T.Color();
+let rainK=0;const colRain=new T.Color('#7d8a93');
 function light(){const h=hour(),d=clamp(Math.sin((h-6)/12*Math.PI)*1.3+.1,0,1);
- host.hemi.intensity=lerp(.5,1.65,d);host.sun.intensity=lerp(0,2.1,d);const a=(h-6)/12*Math.PI;host.sun.position.set(-45*Math.cos(a),Math.max(8,65*Math.sin(a)),-40);
+ host.hemi.intensity=lerp(.5,1.65,d)*(1-.2*rainK);host.sun.intensity=lerp(0,2.1,d)*(1-.55*rainK);const a=(h-6)/12*Math.PI;host.sun.position.set(-45*Math.cos(a),Math.max(8,65*Math.sin(a)),-40);
  colTmp.copy(colNight).lerp(colDay,d);const dusk=Math.max(0,1-Math.abs(d-.3)/.28)*.55;colTmp.lerp(colDusk,dusk*(d>.02?1:0));
- s.background.copy(colTmp);s.fog.color.copy(colTmp);s.fog.near=.05;s.fog.far=lerp(.14,.34,d);
+ s.background.copy(colTmp);s.fog.color.copy(colTmp);s.fog.near=.05;s.fog.far=lerp(.14,.34,d)*(1-.45*rainK);if(rainK>.01){colTmp.lerp(colRain,.35*rainK*d);s.background.copy(colTmp);s.fog.color.copy(colTmp);}
  host.oceanUniforms.uDay.value=d;return d;}
 function hud(){bars[0].style.width=S.soif+'%';bars[1].style.width=S.faim+'%';bars[2].style.width=S.energie+'%';bars[3].style.width=S.vie+'%';
  const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;
@@ -297,6 +301,23 @@ function hud(){bars[0].style.width=S.soif+'%';bars[1].style.width=S.faim+'%';bar
  $('svbal').textContent='🌿 Équilibre '+Math.round(S.bal);}
 function checkEnd(){if(S.min>=4680&&!S.ended){S.ended=true;obj('nuits');S.paused=true;
  panel(`<h2>Une voile à l'horizon</h2><p>Tu as tenu trois nuits. Un navire jette l'ancre dans la baie.</p><p>Animaux pris : <b>${S.pris}</b> · Équilibre de l'île : <b>${Math.round(S.bal)}</b> · Découvertes : <b>${S.found.size}</b></p><p><small>Dans la vraie histoire, treize espèces d'oiseaux de La Réunion ont disparu et trois reptiles terrestres endémiques avec elles.</small></p><button class="pri" id="svx">Continuer à explorer</button>`,pn=>{$('svx').onclick=()=>{closePanel();};});}}
+// ---------- KwFX : météo péi, ambiances sonores, étalonnage ----------
+const meteoDe=min=>{const b=Math.floor(min/180),r=H32(b,11,5),dj=Math.floor(min/1440)+1;return r<.14?'pluie':(r<.19&&dj>=2?'orage':'soleil');};
+let ambT=3,vagT=5,papT=0,papC=null;
+function papillons(dt,p,d){const I=FX&&FX.ins;if(!I)return;I.maj(dt);I.vent(.1+.5*rainK);
+ papT-=dt;if(papT>0)return;papT=12;const alt=p.altitude||0,ok=d>.35&&alt<1300&&rainK<.2&&FX.facteur()>=.6;
+ if(papC&&(!ok||Math.hypot(papC[0]-p.x,papC[1]-p.z)>.02)){I.liste.slice().forEach(a=>I.retirer(a));papC=null;}
+ if(ok&&!papC){host.c.getWorldDirection(V);const hl=Math.hypot(V.x,V.z)||1,fx_=V.x/hl,fz_=V.z/hl,y=gY(p.x,p.z)+.0007;papC=[p.x,p.z];
+  I.essaim('papillon',FX.facteur()>.8?5:3,{zone:{centre:[p.x+fx_*.007,y,p.z+fz_*.007],rayon:.006},variantes:['phorbanta','monarque','citron'],graine:(S.min/180|0)+3});unlock('papillon');}}
+function fxFrame(dt,p,d){try{papillons(dt,p,d)}catch(e){if(!fxFrame.e){fxFrame.e=1;console.error('papillons',e)}}
+ const m=meteoDe(S.min),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
+ S.meteo=m;
+ if(FX){FX.meteoSet(m);FX.maj(dt,hour());
+  if(!S.paused){ambT-=dt;if(ambT<=0){ambT=8+Math.random()*10;const alt=p.altitude||0;
+   if(m==='soleil'){if(d>.25&&alt<1400)FX.son('oiseau',.4);else if(alt>=1100)FX.son('vent',.3);}}
+   vagT-=dt;if(vagT<=0){vagT=9;if((p.altitude||0)<25&&m!=='orage')FX.son('bulles',.12);}}}
+ if(m!=='soleil'&&!S.paused&&!(S.shelter&&Math.hypot(S.shelter.x-p.x,S.shelter.z-p.z)<.003)){S.soif=Math.min(100,S.soif+(m==='orage'?.8:.5)*dt);if(S.soif<95)unlock('pluie');}
+}
 let last=null,hudAcc=0,tgt=null;
 function frame(e){
  const w=window.KwWalker;if(!w||!w.state().active)return;
@@ -318,10 +339,10 @@ function frame(e){
   if(S.energie<10&&S.run)setRun(false);
   if(alt>1100&&alt<2000&&!S.found.has('tamarin'))unlock('tamarin');
   S.bal=Math.min(100,S.bal+dt*(1/420));
-  if(S.vie<=0){S.faints++;S.vie=40;S.soif=Math.max(S.soif,45);S.faim=Math.max(S.faim,45);S.min+=180;S.paused=true;
+  if(S.vie<=0){fxe('erreur');S.faints++;S.vie=40;S.soif=Math.max(S.soif,45);S.faim=Math.max(S.faim,45);S.min+=180;S.paused=true;
    panel(`<h2>Tu t'évanouis</h2><p>Quand tu rouvres les yeux, quelques heures ont passé. Bois, mange et reste au chaud.</p><button class="pri" id="svx">Continuer</button>`,pn=>{$('svx').onclick=closePanel;});}
   updAnimals(dt,p);checkEnd();}
- const d=light();
+ const d=light();fxFrame(dt,p,d);
  for(const o of ponds.values())o.material.opacity=.86+.04*Math.sin(e*2);
  hudAcc+=dt;
  if(hudAcc>.2){hudAcc=0;hud();tgt=target(p);const a=$('svact'),l=$('svl');
@@ -332,8 +353,9 @@ function frame(e){
   hint.textContent=m;hint.style.display=m&&!S.paused?'block':'none';}
 }
 host.extra.push(frame);
-window.KwSurvie={S,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
+window.KwSurvie={S,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
 setRun(false);hud();
+import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
 panel(`<h2>Naufragé sur l'île</h2><p>L'île est déserte : ni village, ni route. Ton navire est reparti. Bois, mange, tiens trois nuits jusqu'au retour d'une voile.</p><p><small>Glisse à gauche pour marcher, à droite pour regarder. Le bouton vert agit.</small></p><button class="pri" id="svx">Commencer</button> <button id="svbk">Carnet</button>`,
  pn=>{$('svx').onclick=()=>{closePanel();toast('Cherche une mare : la flèche te guide.');};$('svbk').onclick=showCarnet;});
 }
