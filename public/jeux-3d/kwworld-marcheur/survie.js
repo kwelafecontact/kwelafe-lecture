@@ -1,6 +1,7 @@
 // Marcher sur l'île : mode survie (V1). L'île avant la colonisation (inhabitée jusqu'en 1663).
 // Monde léger : tout est généré autour du marcheur, par cases de 30 m, avec un tirage déterministe.
 // Les positions (mares, arbres, animaux) sont tirées au hasard : ce n'est PAS une carte réelle de la faune ou de la flore.
+import {creerArticulation} from './articulation.js';
 export function startSurvie(host){
 const T=host.T,s=host.s,KM=host.KM,W=host.W,H=host.H;
 const CS=.03,R=8,SUPER=4;                       // case de 30 m, rayon de 8 cases, mares : 1 par bloc de 4x4 cases
@@ -43,6 +44,8 @@ const OBJ=[['eau','Boire à une mare'],['bois','Ramasser 3 morceaux de bois'],['
 const S={soif:100,faim:90,energie:100,vie:100,bal:100,min:480,inv:{bois:0,feuille:0,chou:0,viande:0,cuit:0,graine:0},
  gone:new Set(),leaf:new Map(),taken:new Set(),planted:[],fire:null,shelter:null,woodCount:0,
  found:new Set(),done:new Set(),pris:0,faints:0,paused:true,sleeping:0,ended:false,run:false,cooldown:0,tickN:0};
+const CR={on:false,inv:false,tm:1,meteo:null,am:1,far:false,trees:[],ponds:[],anim:[]};   // mode créateur (voir createur.js)
+const art=creerArticulation(host,T);
 try{const sv=JSON.parse(localStorage.getItem('kwSurvieV1')||'{}');(sv.found||[]).forEach(k=>S.found.add(k));(sv.done||[]).forEach(k=>{if(k!=='nuits'&&k!=='dormir')S.done.add(k)});}catch(e){}
 const save=()=>{try{localStorage.setItem('kwSurvieV1',JSON.stringify({found:[...S.found],done:[...S.done]}))}catch(e){}};
 
@@ -89,6 +92,7 @@ function spring(sx,sz){const k=sx+','+sz;if(sCache.has(k))return sCache.get(k);l
  sCache.set(k,v);return v;}
 function nearestSpring(x,z){let best=null,bd=1e9;const sc=CS*SUPER,ix=Math.floor(x/sc),iz=Math.floor(z/sc);
  for(let a=-5;a<=5;a++)for(let b=-5;b<=5;b++){const m=spring(ix+a,iz+b);if(!m)continue;const d=Math.hypot(m.x-x,m.z-z);if(d<bd){bd=d;best=m;}}
+ for(const m of CR.ponds){const d=Math.hypot(m.x-x,m.z-z);if(d<bd){bd=d;best=m;}}
  return best?{m:best,d:bd}:null;}
 
 // ---------- Mares ----------
@@ -115,8 +119,9 @@ const animals=[];const spawned=new Set();
 function spawnAnimals(pcx,pcz){
  for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const cx=pcx+a,cz=pcz+b,k=cx+','+cz;if(spawned.has(k))continue;spawned.add(k);
   for(const an of cell(cx,cz).animals){if(S.taken.has(an.id)||animals.some(q=>q.id===an.id))continue;
-   const f=Math.pow(S.bal/100,1.5);if(H32(cx,cz,95)>f)continue;
+   const f=Math.pow(S.bal/100,1.5);if(H32(cx,cz,95)>f*CR.am)continue;
    const g=mkAnimal(an.kind);s.add(g);animals.push({id:an.id,kind:an.kind,g,x:an.x,z:an.z,hd:H32(cx,cz,96)*6.28,tm:0,v:0});}}
+ for(const e of CR.anim){if(e.dead||animals.some(q=>q.id===e.id))continue;if((Math.floor(e.x/CS)-pcx)**2+(Math.floor(e.z/CS)-pcz)**2>R*R)continue;const g=mkAnimal(e.kind);s.add(g);animals.push({id:e.id,kind:e.kind,g,x:e.x,z:e.z,hd:e.hd||0,tm:0,v:0});}
  for(const k of [...spawned]){const [cx,cz]=k.split(',').map(Number);if((cx-pcx)**2+(cz-pcz)**2>(R+2)**2)spawned.delete(k);}
  for(let i=animals.length-1;i>=0;i--){const an=animals[i],cx=Math.floor(an.x/CS),cz=Math.floor(an.z/CS);if((cx-pcx)**2+(cz-pcz)**2>(R+3)**2){s.remove(an.g);animals.splice(i,1);}}}
 function updAnimals(dt,p){
@@ -161,6 +166,7 @@ function rebuild(pcx,pcz){
  for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const d=cell(pcx+a,pcz+b);
   for(const tr of d.trees)if(!S.gone.has(tr.id))put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false);
   for(const st of d.sticks)if(!S.gone.has(st.id)&&ns<600){D.position.set(st.x,gY(st.x,st.z)+.00008,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.0012,.00011,.00011);D.updateMatrix();stickMesh.setMatrixAt(ns++,D.matrix);}}
+ for(const e of CR.trees)if((Math.floor(e.x/CS)-pcx)**2+(Math.floor(e.z/CS)-pcz)**2<=R*R)put(e.t,e.x,e.z,e.sz||1,e.rot||0,e.c==null?.5:e.c,false);
  for(const p of S.planted)put('palmiste',p.x,p.z,1,p.rot,.4,Math.min(1,(S.min-p.t0)/1440)<.9?true:false);
  for(const k in TYPES){const t=TYPES[k];t.tr.count=t.cr.count=n[k];t.tr.instanceMatrix.needsUpdate=t.cr.instanceMatrix.needsUpdate=true;if(t.cr.instanceColor)t.cr.instanceColor.needsUpdate=true;}
  stickMesh.count=ns;stickMesh.instanceMatrix.needsUpdate=true;
@@ -168,6 +174,7 @@ function rebuild(pcx,pcz){
  const sc=CS*SUPER,ix=Math.floor(pcx*CS/sc),iz=Math.floor(pcz*CS/sc),want=new Set();
  for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const m=spring(ix+a,iz+b);if(!m)continue;want.add(m.id);
   if(!ponds.has(m.id)){const o=new T.Mesh(pondGeo,pondMat);o.scale.set(m.r,1,m.r);o.position.set(m.x,gY(m.x,m.z)+.00018,m.z);s.add(o);ponds.set(m.id,o);}}
+ for(const m of CR.ponds){want.add(m.id);if(!ponds.has(m.id)){const o=new T.Mesh(pondGeo,pondMat);o.scale.set(m.r,1,m.r);o.position.set(m.x,gY(m.x,m.z)+.00018,m.z);s.add(o);ponds.set(m.id,o);}}
  for(const [id,o] of ponds)if(!want.has(id)){s.remove(o);ponds.delete(id);}
 }
 
@@ -240,15 +247,15 @@ function target(p){let best=null,bd=1e9;
  if(S.shelter)test('abri',S.shelter,S.shelter.x,S.shelter.z,.0034,'Dormir','😴');
  return best;}
 function doAction(){const p=walker();if(S.paused||S.cooldown>0||S.ended&&false)return;const t=target(p);if(!t)return;S.cooldown=.5;
- if(t.kind==='eau'){if(S.soif>96){toast('Tu n\'as pas soif.');return;}fxs('bulles',.9);fxe('bonne');S.soif=Math.min(100,S.soif+60);toast('Tu bois l\'eau fraîche de la mare.');unlock('eau');obj('eau');}
- else if(t.kind==='bois'){fxe('coupe');S.gone.add(t.obj.id);gain('bois',1);S.woodCount++;dirty=true;unlock('bois');if(S.woodCount>=3)obj('bois');toast('+1 bois');}
- else if(t.kind==='latanier'){fxe('bonne');S.leaf.set(t.obj.id,S.min);gain('feuille',2);let m='+2 feuilles';if(H32(S.tickN|0,7,3)<.45||Math.random()<.4){gain('graine',1);m+=' · +1 graine';unlock('graine');}unlock('latanier');toast(m);}
- else if(t.kind==='palmiste'){fxs('impact',.7);S.gone.add(t.obj.id);gain('chou',1);balance(-3);dirty=true;unlock('palmiste');toast('+1 chou de palmiste. Le palmiste est mort : l\'île s\'appauvrit un peu.',3200);}
+ if(t.kind==='eau'){if(S.soif>96){toast('Tu n\'as pas soif.');return;}art.jouer('boire');fxs('bulles',.9);fxe('bonne');S.soif=Math.min(100,S.soif+60);toast('Tu bois l\'eau fraîche de la mare.');unlock('eau');obj('eau');}
+ else if(t.kind==='bois'){art.jouer('ramasser');fxe('coupe');S.gone.add(t.obj.id);gain('bois',1);S.woodCount++;dirty=true;unlock('bois');if(S.woodCount>=3)obj('bois');toast('+1 bois');}
+ else if(t.kind==='latanier'){art.jouer('couper');fxe('bonne');S.leaf.set(t.obj.id,S.min);gain('feuille',2);let m='+2 feuilles';if(H32(S.tickN|0,7,3)<.45||Math.random()<.4){gain('graine',1);m+=' · +1 graine';unlock('graine');}unlock('latanier');toast(m);}
+ else if(t.kind==='palmiste'){art.jouer('couper');fxs('impact',.7);S.gone.add(t.obj.id);gain('chou',1);balance(-3);dirty=true;unlock('palmiste');toast('+1 chou de palmiste. Le palmiste est mort : l\'île s\'appauvrit un peu.',3200);}
  else if(t.kind==='animal'){const an=t.obj,i=animals.indexOf(an);if(i<0)return;s.remove(an.g);animals.splice(i,1);S.taken.add(an.id);S.pris++;
   gain('viande',an.kind==='tortue'?2:1);balance(an.kind==='tortue'?-7:an.kind==='solitaire'?-9:-5);
-  fxs('impact',.9);FX&&FX.secousse(.35);unlock(an.kind);toast(an.kind==='tortue'?'+2 viande. Les tortues géantes ne reviendront pas.':'+1 viande. Cette espèce est rare.',3000);
+  art.jouer('attraper');fxs('impact',.9);FX&&FX.secousse(.35);unlock(an.kind);toast(an.kind==='tortue'?'+2 viande. Les tortues géantes ne reviendront pas.':'+1 viande. Cette espèce est rare.',3000);
   if(S.bal<85)unlock('oiseaux');}
- else if(t.kind==='feu'){if(S.inv.bois<1){toast('Il te faut du bois.');return;}S.inv.bois--;S.fire.until+=60;toast('Le feu reprend.');}
+ else if(t.kind==='feu'){if(S.inv.bois<1){toast('Il te faut du bois.');return;}art.jouer('feu');S.inv.bois--;S.fire.until+=60;toast('Le feu reprend.');}
  else if(t.kind==='abri')sleep();
  hud();}
 function sleep(){const h=hour();if(S.energie>85&&!night()){toast('Tu n\'es pas fatigué. Reviens le soir.');return;}
@@ -257,14 +264,14 @@ function sleep(){const h=hour();if(S.energie>85&&!night()){toast('Tu n\'es pas f
   const target=night()?(h>=19?(24-h+6):(6-h)):3;S.min+=target*60;S.energie=100;S.soif=Math.max(15,S.soif-18);S.faim=Math.max(15,S.faim-14);S.vie=Math.min(100,S.vie+25);
   unlock('abri');obj('dormir');S.sleeping=0;S.paused=false;$('svdark').style.opacity=0;toast('Tu te réveilles reposé.');checkEnd();},1300);}
 function craft(k){const p=walker(),i=S.inv;
- if(k==='feu'){if(i.bois<3)return;i.bois-=3;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;S.fire={x,z,until:S.tickN+150};fireGrp.position.set(x,gY(x,z),z);fireGrp.visible=true;unlock('feu');obj('feu');fxe('pepite');toast('Le feu est allumé.');}
+ if(k==='feu'){if(i.bois<3)return;i.bois-=3;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;S.fire={x,z,until:S.tickN+150};fireGrp.position.set(x,gY(x,z),z);fireGrp.visible=true;art.jouer('feu');unlock('feu');obj('feu');fxe('pepite');toast('Le feu est allumé.');}
  else if(k==='abri'){if(i.bois<4||i.feuille<4)return;i.bois-=4;i.feuille-=4;const x=p.x+Math.sin(p.yaw||0)*.004,z=p.z+Math.cos(p.yaw||0)*.004;S.shelter={x,z};shGrp.position.set(x,gY(x,z),z);shGrp.rotation.y=(p.yaw||0)+Math.PI/2;shGrp.visible=true;unlock('abri');obj('abri');fxe('bonus');toast('Ton abri est prêt. Tu peux y dormir.');}
  else if(k==='cuire'){if(i.viande<1||!nearFire(p))return;i.viande--;i.cuit++;toast('La viande cuit sur le feu.');}
  else if(k==='manger_chou'){if(i.chou<1||S.faim>95)return;i.chou--;S.faim=Math.min(100,S.faim+20);}
  else if(k==='manger_viande'){if(i.viande<1||S.faim>95)return;i.viande--;S.faim=Math.min(100,S.faim+14);}
  else if(k==='manger_cuit'){if(i.cuit<1||S.faim>95)return;i.cuit--;S.faim=Math.min(100,S.faim+42);S.vie=Math.min(100,S.vie+8);}
  else if(k==='planter'){if(i.graine<1)return;i.graine--;const x=p.x+Math.sin(p.yaw||0)*.002,z=p.z+Math.cos(p.yaw||0)*.002;if(altM(x,z)<8){toast('Plante plus haut, loin de la mer.');i.graine++;return;}
-  S.planted.push({x,z,rot:Math.random()*6.28,t0:S.min});balance(3);dirty=true;unlock('graine');obj('graine');toast('Tu plantes une graine : un palmier poussera ici.');}
+  S.planted.push({x,z,rot:Math.random()*6.28,t0:S.min});balance(3);dirty=true;art.jouer('planter');unlock('graine');obj('graine');toast('Tu plantes une graine : un palmier poussera ici.');}
  hud();showSac();}
 function showSac(){const p=walker(),i=S.inv,f=nearFire(p);
  const row=(k,lab,sub,en)=>`<div class="row"><span>${lab}<br><small>${sub}</small></span><button data-k="${k}" ${en?'':'disabled'}>OK</button></div>`;
@@ -293,7 +300,8 @@ let rainK=0;const colRain=new T.Color('#7d8a93');
 function light(){const h=hour(),d=clamp(Math.sin((h-6)/12*Math.PI)*1.3+.1,0,1);
  host.hemi.intensity=lerp(.5,1.65,d)*(1-.2*rainK);host.sun.intensity=lerp(0,2.1,d)*(1-.55*rainK);const a=(h-6)/12*Math.PI;host.sun.position.set(-45*Math.cos(a),Math.max(8,65*Math.sin(a)),-40);
  colTmp.copy(colNight).lerp(colDay,d);const dusk=Math.max(0,1-Math.abs(d-.3)/.28)*.55;colTmp.lerp(colDusk,dusk*(d>.02?1:0));
- s.background.copy(colTmp);s.fog.color.copy(colTmp);s.fog.near=.05;s.fog.far=lerp(.14,.34,d)*(1-.45*rainK);if(rainK>.01){colTmp.lerp(colRain,.35*rainK*d);s.background.copy(colTmp);s.fog.color.copy(colTmp);}
+ s.background.copy(colTmp);s.fog.color.copy(colTmp);s.fog.near=.05;s.fog.far=lerp(.14,.34,d)*(1-.45*rainK);if(CR.far)s.fog.far=Math.max(s.fog.far,host.dist*3);
+ if(rainK>.01){colTmp.lerp(colRain,.35*rainK*d);s.background.copy(colTmp);s.fog.color.copy(colTmp);}
  host.oceanUniforms.uDay.value=d;return d;}
 function hud(){bars[0].style.width=S.soif+'%';bars[1].style.width=S.faim+'%';bars[2].style.width=S.energie+'%';bars[3].style.width=S.vie+'%';
  const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;
@@ -310,7 +318,7 @@ function papillons(dt,p,d){const I=FX&&FX.ins;if(!I)return;I.maj(dt);I.vent(.1+.
  if(ok&&!papC){host.c.getWorldDirection(V);const hl=Math.hypot(V.x,V.z)||1,fx_=V.x/hl,fz_=V.z/hl,y=gY(p.x,p.z)+.0007;papC=[p.x,p.z];
   I.essaim('papillon',FX.facteur()>.8?5:3,{zone:{centre:[p.x+fx_*.007,y,p.z+fz_*.007],rayon:.006},variantes:['phorbanta','monarque','citron'],graine:(S.min/180|0)+3});unlock('papillon');}}
 function fxFrame(dt,p,d){try{papillons(dt,p,d)}catch(e){if(!fxFrame.e){fxFrame.e=1;console.error('papillons',e)}}
- const m=meteoDe(S.min),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
+ const m=CR.meteo||meteoDe(S.min),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
  S.meteo=m;
  if(FX){FX.meteoSet(m);FX.maj(dt,hour());
   if(!S.paused){ambT-=dt;if(ambT<=0){ambT=8+Math.random()*10;const alt=p.altitude||0;
@@ -329,13 +337,15 @@ function frame(e){
   else flames.forEach(f=>f.visible=false);}
  if(S.fire&&S.fire.until>S.tickN)flames.forEach(f=>f.visible=true);
  if(!S.paused){S.tickN+=dt;S.cooldown=Math.max(0,S.cooldown-dt);
-  S.min+=dt*(1440/420);
+  S.min+=dt*(1440/420)*CR.tm;
   const moving=p.speed>.4,running=p.speed>2.4;
   S.soif=Math.max(0,S.soif-.26*dt);S.faim=Math.max(0,S.faim-.11*dt);S.energie=Math.max(0,S.energie-(running?.5:moving?.075:.02)*dt);
   const alt=p.altitude||0,cold=alt>1900||(alt>1400&&night()),warm=nearFire(p,.008)||(S.shelter&&Math.hypot(S.shelter.x-p.x,S.shelter.z-p.z)<.003);
   if(cold&&!warm){S.vie=Math.max(0,S.vie-.3*dt);unlock('froid');}
   else if(S.soif<=0||S.faim<=0)S.vie=Math.max(0,S.vie-.6*dt);
   else if(S.soif>40&&S.faim>40)S.vie=Math.min(100,S.vie+.4*dt);
+  if(CR.inv){S.vie=100;S.soif=Math.max(S.soif,60);S.faim=Math.max(S.faim,60);S.energie=Math.max(S.energie,60);}
+  S.cold=cold&&!warm;
   if(S.energie<10&&S.run)setRun(false);
   if(alt>1100&&alt<2000&&!S.found.has('tamarin'))unlock('tamarin');
   S.bal=Math.min(100,S.bal+dt*(1/420));
@@ -343,6 +353,7 @@ function frame(e){
    panel(`<h2>Tu t'évanouis</h2><p>Quand tu rouvres les yeux, quelques heures ont passé. Bois, mange et reste au chaud.</p><button class="pri" id="svx">Continuer</button>`,pn=>{$('svx').onclick=closePanel;});}
   updAnimals(dt,p);checkEnd();}
  const d=light();fxFrame(dt,p,d);
+ art.maj(dt,{froid:S.cold,energie:S.energie,soif:S.soif});
  for(const o of ponds.values())o.material.opacity=.86+.04*Math.sin(e*2);
  hudAcc+=dt;
  if(hudAcc>.2){hudAcc=0;hud();tgt=target(p);const a=$('svact'),l=$('svl');
@@ -353,8 +364,15 @@ function frame(e){
   hint.textContent=m;hint.style.display=m&&!S.paused?'block':'none';}
 }
 host.extra.push(frame);
-window.KwSurvie={S,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
+window.KwSurvie={S,CR,art,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
 setRun(false);hud();
+import('./createur.js').then(m=>{window.KwCreateur=m.startCreateur({host,S,CR,art,T,KM,W,H,altM,gY,toast,V,
+ addAnimal:e=>{const g=mkAnimal(e.kind);s.add(g);animals.push({id:e.id,kind:e.kind,g,x:e.x,z:e.z,hd:e.hd||0,tm:0,v:0});},
+ refresh:()=>{dirty=true;},
+ regen:()=>{for(const a of animals)s.remove(a.g);animals.length=0;spawned.clear();S.taken.clear();dirty=true;},
+ removeAnimals:()=>{for(let i=animals.length-1;i>=0;i--)if(String(animals[i].id).startsWith('cr')){s.remove(animals[i].g);animals.splice(i,1);}},
+ unlockAll:()=>{for(const k in FACTS)unlock(k)},
+ cacheReset:()=>{lastCell=[1e9,1e9];dirty=true;}});}).catch(e=>console.error('Créateur',e));
 import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
 panel(`<h2>Naufragé sur l'île</h2><p>L'île est déserte : ni village, ni route. Ton navire est reparti. Bois, mange, tiens trois nuits jusqu'au retour d'une voile.</p><p><small>Glisse à gauche pour marcher, à droite pour regarder. Le bouton vert agit.</small></p><button class="pri" id="svx">Commencer</button> <button id="svbk">Carnet</button>`,
  pn=>{$('svx').onclick=()=>{closePanel();toast('Cherche une mare : la flèche te guide.');};$('svbk').onclick=showCarnet;});
