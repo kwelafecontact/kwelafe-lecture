@@ -131,7 +131,7 @@
         var bon = k === 0;
         Array.prototype.forEach.call(rep.children, function (x, j) { x.disabled = true; if (ordre[j] === 0) x.classList.add('ok'); });
         if (bon) {
-          b.classList.add('ok'); gagner(10);
+          b.classList.add('ok'); gagner(10); sur(function () { W.dispatchEvent(new CustomEvent('kw:quizok')); });
           r.textContent = 'Bravo ! +10 letchis. ' + q[2];
           sur(function () { var fx = W.__carte.fx(); fx.evenement('niveau', { x: innerWidth / 2, y: innerHeight * 0.4 }); fx.sonBiblio('base/bonne', { vol: 0.55 }); });
         } else {
