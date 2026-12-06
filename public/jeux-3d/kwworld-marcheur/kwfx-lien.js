@@ -2,7 +2,7 @@
 // Tout est facultatif : si un module manque ou échoue, le jeu continue sans lui.
 // Une seule boucle de rendu : le jeu appelle lien.maj(dt, etat) depuis sa propre boucle.
 const BASE=new URL('../commun/',import.meta.url).href;
-const MODS=['kwelafe-fx.js?v=46','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js'];
+const MODS=['kwelafe-fx.js?v=47','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js','kwelafe-fx-sol.js?v=1','kwelafe-fx-iakwfx-savoirs.js?v=1'];
 function charge(src){return new Promise(res=>{const s=document.createElement('script');s.src=BASE+src;s.async=false;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s);});}
 export async function lierKwFX(opts={}){
  const rapport={charges:[],manquants:[],erreurs:[]};

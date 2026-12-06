@@ -54,3 +54,6 @@ Sources : Wikipedia « Survival game », guide de conception de jeux de survie (
 | Événements aléatoires (cyclone, éruption) | prévu |
 | Histoire de fond (1507 à 1665, arrivée des navires) | partielle |
 Pièges de conception à éviter (faim trop rapide, corvées sans enjeu) : déclin des besoins lent et pardonnant, pas de minuterie culpabilisante.
+
+## Sol de l'île (KwFX Sol, 6 déc. 2026)
+Le sol est recouvert de textures détaillées par le module du cœur de KwFX `commun/kwelafe-fx-sol.js` (basalte, herbe, humus, sol rouge, sable, lapilli selon altitude, pente et couleur). Le savoir est rangé dans `KwFX.iakwfx.savoirs`. Détails, règles et limites : `commun/KWFX-SOL.md`. `?sol=0` le coupe. Non testé sur iPhone ni iPad.
