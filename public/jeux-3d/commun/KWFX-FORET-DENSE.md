@@ -55,3 +55,6 @@ Une seule tuile (150 m de forêt à l'échelle `metre`, 110 m sur téléphone) r
 - Plantes sous le niveau de la mer retirées. `zone()` sert au jeu à retirer les arbres génériques de la tuile.
 - Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=1`).
 - Limites : vitesse sur iPhone/iPad non mesurée ; fondu par croissance (1,6 s) au changement de case ; arbres à l échelle 0,006 (plus petits qu au premier branchement).
+
+## Dans le cœur de KwFX (7 déc. 2026)
+`kwelafe-fx.js` expose `fx.foretDense()` (comme `fx.sol()`) : `planifier`, `appliquer`, `suiveur`, `qualiteAuto`, `ambiance`, `profilPourAltitude`, `PROFILS`, `QUALITES` et `savoir`. Le module `kwelafe-fx-foret-dense.js` se charge après `kwelafe-fx.js` ; il se range seul dans `KwFX.iakwfx.savoirs` (sujet `foret-dense`). Test : `node outils/tester-foret-dense.mjs`.

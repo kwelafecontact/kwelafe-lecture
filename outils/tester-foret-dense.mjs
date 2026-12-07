@@ -84,6 +84,8 @@ t('suiveur : profil selon l\'altitude (basse, bébour, bélouve) et aucune forê
 t('suiveur : centres calés sur une grille (deux points proches, même tuile)',a.x===b.x&&a.z===b.z&&(c.x!==a.x||c.z!==a.z)&&Math.abs(c.x/pas-Math.round(c.x/pas))<1e-9);
 t('suiveur : même case, même graine ; autre case, autre graine',F.graineTuile(a,pas,7)===F.graineTuile(b,pas,7)&&F.graineTuile(a,pas,7)!==F.graineTuile(c,pas,7));}
 t('suiveur : exposé par l\'API',typeof F.suiveur==='function');
+{const fs=await import('node:fs');const core=fs.readFileSync(new URL('../public/jeux-3d/commun/kwelafe-fx.js',import.meta.url),'utf8');
+t('cœur : KwFX expose fx.foretDense() (planifier, appliquer, suiveur)',/Directeur\.prototype\.foretDense\s*=/.test(core)&&/suiveur: M\.suiveur/.test(core)&&/planifier: M\.planifier/.test(core));}
 t('savoir : sources avec lien https',S.sources.length>=6&&S.sources.every(s=>/^https:/.test(s.url)));
 t('savoir : règles, pièges, limites',S.regles.length>=8&&S.pieges.length>=4&&S.inconnu.length>=2);
 t('registre : forêt dense rangée',R.liste().some(x=>x.sujet==='foret-dense'&&x.module==='kwelafe-fx-foret-dense.js'));
