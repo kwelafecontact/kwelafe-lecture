@@ -59,8 +59,8 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
     // teinte selon l'humidité et l'altitude : bas et sec = vert-jaune, forêt humide = vert bleuté sombre ; rares pousses rouges et jeunes feuillages clairs
     const hum=Math.max(0,Math.min(1,(sd.vert-10)/30)),bas=Math.max(0,1-sd.alt/500),r0=hash(I,J,k*53+7);
     let cr=t*(.95+hash(I,J,k*31)*.1),cg=t,cb=t*(.9+hash(I,J,k*37)*.2);
-    cr*=1+.1*bas-.12*hum;cg*=1+.02*bas-.04*hum;cb*=.9-.08*bas+.14*hum;
-    if(type==='feuillu'){if(r0<.06){cr*=2.1;cg*=.62;cb*=.6;}else if(r0<.17){cr*=1.25;cg*=1.18;cb*=.8;}}
+    cr*=1+.1*bas-.03*hum;cg*=1+.02*bas-.03*hum;cb*=.8-.08*bas+.03*hum; // pas de dérive vers le bleu : sous la brume, un vert bleuté devenait des taches cyan
+    if(type==='feuillu'){if(r0<.06){cr*=2.1;cg*=.62;cb*=.6;}else if(r0<.17){cr*=1.18;cg*=1.1;cb*=.7;}}
     col.setRGB(cr,cg,cb);m.setColorAt(cnt[type][sec],col);
     if(OMB&&d<RAYON*.62&&type!=='bruyere'&&type!=='palmier')OMB.ajouter(x,y+.0009,z,sv*(type==='tamarin'?.5:.42));
     cnt[type][sec]++;total++;

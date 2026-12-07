@@ -169,6 +169,12 @@ let posed=false;
 const O2=mkOiseau();O2.bird.scale.setScalar(2);O2.bird.visible=false;s.add(O2.bird);
 function glowTex(c0,c1){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,c0);gr.addColorStop(.35,c1);gr.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(cv);return t;}
 const soleilGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex('rgba(255,250,225,1)','rgba(255,214,150,.55)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.0}));soleilGlow.renderOrder=-1;soleilGlow.frustumCulled=false;s.add(soleilGlow);
+// Rayons du soleil (7 déc. 2026) : gerbe de rayons qui rayonne du disque solaire, visible quand on regarde vers le soleil (aube, crépuscule, cirques), qui tourne très lentement.
+function rayonsTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.translate(128,128);
+ for(let i=0;i<46;i++){const a=i/46*6.2832+((i*7919)%97)/97*.12,l=70+((i*131)%53)/53*58,w=.012+((i*17)%11)/11*.035;const gr=g.createRadialGradient(0,0,6,0,0,l);gr.addColorStop(0,'rgba(255,236,190,.55)');gr.addColorStop(1,'rgba(255,220,150,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a-w)*l,Math.sin(a-w)*l);g.lineTo(Math.cos(a+w)*l,Math.sin(a+w)*l);g.closePath();g.fill();}
+ const t=new T.CanvasTexture(c);return t;}
+const soleilRayons=new T.Sprite(new T.SpriteMaterial({map:rayonsTex(),transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,fog:false,opacity:0}));soleilRayons.renderOrder=-1;soleilRayons.frustumCulled=false;s.add(soleilRayons);
+
 const balise=new T.Sprite(new T.SpriteMaterial({map:glowTex('rgba(255,235,250,1)','rgba(255,160,220,.55)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.85}));balise.visible=false;balise.frustumCulled=false;s.add(balise);
 // lueurs douces qui flottent autour de l'oiseau, comme des graines de lumière
 const NLU=64,lueurs=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({color:0xffe7a8,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:false}),NLU);lueurs.frustumCulled=false;lueurs.visible=false;
@@ -184,10 +190,19 @@ function majLueurs(t,dt,dore){if(!lueurs.visible)return;lueurs.material.opacity=
 let versT=0,versMin=0,versCle='';
 function vers(txt,ms=6500,force=false){const now=performance.now();if(!force&&now<versMin)return;versMin=now+ms+9000;const e=$('vvers');e.textContent=txt;e.classList.add('on');clearTimeout(versT);versT=setTimeout(()=>e.classList.remove('on'),ms);}
 const tmpV=new T.Vector3();let vuAube=false,vuSoir=false,P=null,parT=55+Math.random()*30;
-const DOME=creerCiel({scene:s,small});
+const DOME=creerCiel({scene:s,small});const FOGDORE=new T.Color(0xe8c4a2);
+// Brouillard des hauteurs (7 déc. 2026) : plus l'île s'élève sous l'oiseau (cirques, pitons, plaine des Cafres), plus la brume est présente ; bancs qui dérivent lentement.
+const FOGHAUT=new T.Color(0xdde6ea);let brumeH=0;
+function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+ const banc=.78+.22*Math.sin(t*.07+E.x*1.3)*Math.sin(t*.043+E.z*1.1),h=k(g,.6,2.3)*banc,cible=Math.min(1,h*.95+k(cam.position.y,1.4,3.2)*.18);
+ brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(1.6,s.fog.far*(1-.5*b));s.fog.near=Math.max(.05,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
+ // la brume prend la teinte dorée de l'horizon : plus d'arbres bleutés devant un ciel beige
+
 function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=METEO.teinter(VOL.ciel(p));DOME.cov(.3+.6*METEO.ST.cur.nuages);DOME.maj(c,cam,performance.now()/1000);
- s.background.setHex(c.fond);s.fog.color.setHex(c.brume);host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
+ s.background.setHex(c.fond);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
+ {const dir=new T.Vector3();cam.getWorldDirection(dir);const al=dir.x*c.pos[0]/n+dir.y*c.pos[1]/n+dir.z*c.pos[2]/n,vis=Math.max(0,(al-.35)/.65),vu=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.8));
+  soleilRayons.position.copy(soleilGlow.position);soleilRayons.scale.setScalar(d*1.7);soleilRayons.material.rotation=t*.012;soleilRayons.material.opacity=Math.min(.75,vis*vis*(.35+.65*c.dore)*vu*.9);}
  cielSon=c;return c;}
 
 // ---------- Décor du jeu : repères, bancs de poissons, nuages ----------
@@ -328,7 +343,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();FL
   corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else{corps.rotation.z=0;corps.position.y=0;}
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=E.pose?.55:Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
  majBancs(t);majOmbre();majSillage(rdt);if(E.ralenti<=0)majSplash(0);
- const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);METEO.brume(s.fog);
+ const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);
  if(!paused&&dt>0){const p0=VOL.phase(E.temps||0);
   if(!vuAube&&E.temps>2&&p0<.25){vuAube=true;vers('L\'aube pose de l\'or sur les pitons.',7000,true);}
   if(!vuSoir&&p0>.88){vuSoir=true;vers('Le soir verse du feu doux sur la mer.',7000,true);}

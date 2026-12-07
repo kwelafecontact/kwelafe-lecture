@@ -17,7 +17,7 @@ const sun=new T.DirectionalLight(0xffeed4,2.1);sun.position.set(-45,65,-40);s.ad
 // KwFX Cinéma (opt-in, ?cine=0 pour couper) : bloom, ombres de contact, brume, rayons de soleil, profondeur de champ, étalonnage.
 let cine=null;
 if(q.get('cine')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-cinema.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-  if(window.KwFX_CINEMA){try{cine=window.KwFX_CINEMA.installer({THREE:T,renderer:r,scene:s,camera:c,soleil:sun,small,intensite:.9,aoRayon:.06,mise:.022});}catch(err){console.warn('KwFX Cinéma absent',err);cine=null;}}}
+  if(window.KwFX_CINEMA){try{cine=window.KwFX_CINEMA.installer({THREE:T,renderer:r,scene:s,camera:c,soleil:sun,small,intensite:.9,aoRayon:.06,mise:.022,brume:.008});}catch(err){console.warn('KwFX Cinéma absent',err);cine=null;}}}
 // KwFX Perf (opt-in, ?perf=0 pour couper) : coupe de la flore par champ de caméra (flore-3d.js) et résolution dynamique, cédée à Cinéma quand il est actif.
 let perf=null;
 if(q.get('perf')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-perf.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
