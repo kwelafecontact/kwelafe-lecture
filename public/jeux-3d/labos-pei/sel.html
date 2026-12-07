@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du sel de Saint-Leu · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du sel<small>Les salines de la Pointe au Sel, Saint-Leu</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="0.5">Lent</button><button data-v="1" class="on">Normal</button><button data-v="3">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<p class="doux">L'eau de mer est pompée tout en haut, puis coule de bassin en bassin. Le soleil et le vent l'évaporent : elle devient de plus en plus salée. Dans le dernier bassin, le sel cristallise. À toi de régler le vent (volets, brise) et le débit d'eau.</p>
+<div id="c"></div>
+<div id="j"></div>
+<div class="ligne"><button class="btn gros" id="bLance">Lancer la saison (24 jours)</button><button class="btn vert" id="bRecolte" disabled>Récolter le sel</button><button class="btn" id="bRaz">Recommencer</button></div>
+<div id="msg"></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les salinités sont celles du principe général des marais salants. Les valeurs de vent, de débit et de récolte sont simplifiées pour comprendre leur rôle, pas pour prévoir une récolte réelle.</p></div>
+<div class="volet" id="v3"><h2>Le défi du saunier</h2><p>Récolte beaucoup de sel propre, sans sel amer.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+var vent=L.curseur($('c'),{id:'vent',label:'Vent sur les bassins',min:0,max:100,step:1,val:50,fmt:function(v){return v+' %'},aide:'Le vent et le soleil évaporent l\'eau. Il y a de la brise presque toute l\'année sur la côte ouest.'});
+var flow=L.curseur($('c'),{id:'flow',label:'Débit de l\'eau qui descend',min:0,max:100,step:1,val:50,fmt:function(v){return v+' %'},aide:'Un petit débit laisse plus de temps à l\'eau pour s\'évaporer, mais amène peu de sel à cristalliser.'});
+var bS=L.barre($('j'),{label:'Salinité du dernier bassin (g/L)',min:0,max:420,zones:[[0,250,'warn'],[255,300,'ok'],[300,420,'mal']],fmt:function(v){return Math.round(v)+' g/L'},aide:'Le sel cristallise vers 260 g/L. Trop concentrée, la saumure donne un sel amer (valeur indicative).'});
+var bM=L.barre($('j'),{label:'Sel dans le cristallisoir (kg)',min:0,max:120,zones:[[30,120,'ok']],fmt:function(v){return Math.round(v)+' kg'}});
+var R=null;
+function nv(){R={on:false,fin:false,t:0,S:35,M:0,F:0,H:0,HF:0,am:0,rain:0,rainDone:{},pluie:false,pay:0};$('bLance').disabled=false;$('bRecolte').disabled=true;$('msg').innerHTML='';maj()}
+function cible(){var q=clamp((.35+vent.get()/100*.9)*(1.25-flow.get()/100*1.1),0,1.2);return 35*(1+9*q)}
+$('bLance').onclick=function(){if(R.on)return;R.on=true;this.disabled=true;$('bRecolte').disabled=false;snd.pop(.25,600)};
+$('bRecolte').onclick=function(){if(!R.on)return;var g=R.M;if(g<.5){L.toast('Rien à récolter pour l\'instant.',2000);return}R.H+=R.M;R.HF+=R.F;R.cl=(R.cl||0)+g;R.M=0;R.F=0;snd.craque(.3,1200);L.toast('Récolte : '+g.toFixed(0)+' kg de sel dans le tas.',2200);L.fxCentre('etoiles',.4);maj()};
+$('bRaz').onclick=function(){nv()};
+function propre(){return Math.max(0,R.H+R.M-R.am)}
+function maj(){
+  bS.set(R.S);bM.set(R.M);
+  $('hud').innerHTML='<span>Jour <b>'+Math.min(24,Math.floor(R.t))+' / 24</b></span><span>Salinité <b>'+Math.round(R.S)+' g/L</b></span><span>Tas <b>'+R.H.toFixed(0)+' kg</b></span>'+(R.rain>0?'<span>Nuages ☁</span>':'');
+  var p=propre(),et=etoiles(p);
+  function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(p>=30,'30 kg de sel propre ★')+l(p>=70,'70 kg de sel propre ★★')+l(p>=110,'110 kg de sel propre ★★★')+'<p class="doux">Sel propre en ce moment : '+Math.round(p)+' kg, fleur de sel : '+(R.HF+R.F).toFixed(1).replace('.',',')+' kg.</p><p class="src">Astuce : trop peu de vent, l\'eau n\'est jamais assez salée. Trop de vent et trop peu de débit, la saumure devient amère. Récolte avant les nuages.</p>';
+}
+function etoiles(p){var am=R.am/Math.max(1,R.H+R.M);if(am>.05)return 0;return p>=110?3:p>=70?2:p>=30?1:0}
+function step(dt){
+  if(!R.on||R.fin)return;
+  var d=dt*L.vitesse(),n=Math.ceil(d/.05),h=d/n;
+  for(var i=0;i<n;i++){
+    var di=Math.floor(R.t);
+    if(L.modeProbleme()&&(di===8||di===16)&&!R.rainDone[di]){R.rainDone[di]=1;R.rain=2;L.toast('Des nuages arrivent ! La pluie dilue la saumure : récolte vite.',3200);snd.pop(.2,300);R.M*=.6;R.F*=.6}
+    var St=cible()*(R.rain>0?.55:1);R.S+=(St-R.S)*(1-Math.exp(-h*1.2));
+    if(R.S>=255){var r=(R.S-250)/12*(.5+flow.get()/50)*h;R.M+=r;if(R.S>300)R.am+=r*Math.min(1,(R.S-300)/100);if(vent.get()>=15&&vent.get()<=45)R.F+=.1*h}
+    R.rain=Math.max(0,R.rain-h);R.t+=h;
+    if(R.t>=24){fin();break}
+  }
+  maj();
+}
+function fin(){
+  R.fin=true;R.on=false;R.H+=R.M;R.HF+=R.F;R.M=0;R.F=0;maj();
+  var p=propre(),et=etoiles(p),am=R.am/Math.max(1,R.H);
+  $('bRecolte').disabled=true;
+  $('msg').innerHTML='<div class="'+(et>=2?'bravo':'alerte')+'">Saison finie : <b>'+Math.round(p)+' kg</b> de sel propre, '+(R.HF).toFixed(1).replace('.',',')+' kg de fleur de sel'+(am>.05?'. Du sel amer s\'est mélangé : la saumure était trop concentrée.':(p<30?'. Il y a trop peu de sel : essaie plus de vent et un débit plus petit.':'.'))+'</div>'+L.tuilesEtoiles(et)+'<div class="ligne"><button class="btn gros" id="bAg">Refaire une saison</button></div>';
+  $('bAg').onclick=nv;
+  if(et>0)L.gagner('sel',et,'saison réussie');
+}
+L.pourquoi($('pq'),[
+ {q:'Pourquoi fait-on du sel à Saint-Leu ?',r:'La côte ouest est sous le vent : le climat y est sec, presque aride, ce qui convient très bien à l\'évaporation de l\'eau de mer. Les premiers habitants récoltaient déjà du sel dans les creux des rochers. Les bassins actuels datent de 1942.',src:'Département de La Réunion (dossier de presse Sel, Sira, Shingo ; presse ENS Pointe au Sel)'},
+ {q:'Comment l\'eau monte-t-elle puis descend-elle ?',r:'L\'eau de mer est pompée dans un bassin de tête situé à plus de 300 mètres du bord. Ensuite elle coule par gravité de terrasse en terrasse, et se concentre en sel par évaporation.',src:'Département de La Réunion (flyer du Musée du Sel)'},
+ {q:'Quelle quantité de sel y a-t-il dans l\'eau de mer ?',r:'En moyenne 35 grammes par litre. Dans les marais salants, la saumure se concentre peu à peu jusqu\'à environ 260 grammes par litre, valeur à partir de laquelle le sel se dépose sur le fond.',src:'Alimentarium ; AREQ (marais salant) ; Futura-Sciences'},
+ {q:'C\'est quoi la fleur de sel ?',r:'C\'est une fine couche de cristaux légers et fragiles qui se forme à la surface de l\'eau, là où se produit l\'évaporation. Elle se récolte à la main, à part du gros sel. À Saint-Leu, elle est vendue en petits sachets.',src:'INAO (fleur de sel de l\'Île de Ré) ; Département de La Réunion'},
+ {q:'Pourquoi la pluie est-elle un problème ?',r:'L\'eau de pluie dilue la saumure et peut redissoudre une partie du sel déjà formé. Le saunier récolte donc vite quand le ciel se couvre. C\'est une règle générale des marais salants.',src:'Principe général des marais salants (INAO, Guérande)'},
+ {q:'Y a-t-il du sel de Saint-Leu aujourd\'hui ?',r:'Oui. Après l\'abandon des salines dans les années 1970, elles ont été remises en service en 1996 sous l\'impulsion du Conservatoire du littoral. La production a été relancée en 2019, avec un objectif d\'environ 100 tonnes de sel par an. Un musée du Sel est ouvert depuis 2007.',src:'Réunion.fr (Musée du Sel) ; Département de La Réunion (dossier de presse 2019)'}
+]);
+var HS=[];
+function dessin(){
+  var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000;
+  L.fond(c,w,h,'#bfe3f0','#f1e6b8');
+  /* mer en bas */
+  c.fillStyle='#2f86b8';c.fillRect(0,h*.86,w,h*.14);c.fillStyle='rgba(255,255,255,.35)';for(var i=0;i<8;i++)c.fillRect((i*w/8+t*20)%w,h*.9+Math.sin(i+t)*2,24,2);
+  c.fillStyle='#8a7a5a';c.fillRect(0,h*.82,w,h*.06);
+  /* bassins en terrasses */
+  var n=4,bw=w*.19,bh=h*.1,S=R.S;
+  var zones=[35,Math.max(35,35+(S-35)*.3),Math.max(35,35+(S-35)*.65),S];
+  for(var k=0;k<n;k++){
+    var x=w*.11+k*(bw+w*.035),y=h*.3+k*h*.1;
+    c.fillStyle='#7a6648';rr(c,x-4,y-4,bw+8,bh+8,8);c.fill();
+    var s=zones[k],u=clamp((s-35)/260,0,1),r=Math.round(70+u*160),g=Math.round(150+u*20-u*40),b=Math.round(190-u*100);
+    if(k===n-1&&S>=300){r=240;g=150;b=120}
+    c.fillStyle='rgb('+r+','+g+','+b+')';rr(c,x,y,bw,bh,6);c.fill();
+    c.fillStyle='rgba(255,255,255,.3)';for(var q=0;q<3;q++)c.fillRect(x+6+(q*bw/3+t*8)%(bw-20),y+8+q*6,12,2);
+    c.fillStyle='#fff';c.font='600 12px system-ui';c.textAlign='center';c.fillText(Math.round(s)+' g/L',x+bw/2,y-9);c.textAlign='left';
+    if(k<n-1){c.strokeStyle='rgba(160,210,240,.9)';c.lineWidth=4;c.beginPath();c.moveTo(x+bw,y+bh*.5);c.lineTo(x+bw+w*.035,y+bh*.5+h*.1);c.stroke()}
+  }
+  /* sel dans le cristallisoir */
+  var cx=w*.11+3*(bw+w*.035),cy=h*.3+3*h*.1;
+  var m=clamp(R.M/90,0,1)*bh*.9;c.fillStyle='#fafafa';var rd=L.seed(9);for(var j=0;j<Math.round(R.M*1.5)&&j<140;j++){c.fillRect(cx+4+rd()*(bw-8),cy+bh-3-rd()*Math.max(4,m),3,3)}
+  if(R.F>.2){c.fillStyle='rgba(255,255,255,.85)';for(var f=0;f<Math.min(40,R.F*20);f++)c.fillRect(cx+6+rd()*(bw-12),cy+2+rd()*6,2,2)}
+  /* pompe + tuyau montant */
+  c.fillStyle='#4a5057';rr(c,w*.02,h*.78,w*.05,h*.06,6);c.fill();c.strokeStyle='#cfd5db';c.lineWidth=5;c.beginPath();c.moveTo(w*.045,h*.78);c.lineTo(w*.045,h*.22);c.lineTo(w*.07,h*.22);c.stroke();
+  for(var d=0;d<5;d++){var py=h*.78-((t*60+d*40)%(h*.56));c.fillStyle='#bfe0f5';c.beginPath();c.arc(w*.045,py,3,0,7);c.fill()}
+  L.etiq(c,'pompe',w*.045,h*.87,'#fff');
+  L.etiq(c,'bassin de tête',w*.11+bw/2,h*.3-26,'#3a2a14');L.etiq(c,'cristallisoir',cx+bw/2,cy+bh+22,'#3a2a14');
+  /* nuages */
+  if(R.rain>0){c.fillStyle='rgba(90,100,115,.85)';for(var k2=0;k2<5;k2++){c.beginPath();c.arc(w*.2+k2*w*.15,h*.14+Math.sin(k2+t)*4,h*.07,0,7);c.fill()}c.strokeStyle='rgba(180,210,240,.8)';c.lineWidth=2;for(var rn=0;rn<30;rn++){var rx=(rn*37+t*60)%w,ry=h*.2+((rn*71+t*240)%(h*.55));c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-3,ry+10);c.stroke()}}
+  else{c.fillStyle='#ffd24a';c.beginPath();c.arc(w*.88,h*.12,h*.06,0,7);c.fill();c.strokeStyle='rgba(255,210,74,.6)';c.lineWidth=3;for(var a=0;a<12;a++){c.beginPath();c.moveTo(w*.88+Math.cos(a/12*6.28+t*.3)*h*.08,h*.12+Math.sin(a/12*6.28+t*.3)*h*.08);c.lineTo(w*.88+Math.cos(a/12*6.28+t*.3)*h*.105,h*.12+Math.sin(a/12*6.28+t*.3)*h*.105);c.stroke()}}
+  /* flèches de vent */
+  var vv=vent.get()/100;c.strokeStyle='rgba(255,255,255,'+(.3+vv*.6)+')';c.lineWidth=2;for(var wv=0;wv<4;wv++){var wy=h*.18+wv*h*.05,wx=((t*(30+vv*140)+wv*80)%(w*.5))+w*.45;c.beginPath();c.moveTo(wx,wy);c.lineTo(wx+30+vv*30,wy);c.lineTo(wx+22+vv*30,wy-4);c.moveTo(wx+30+vv*30,wy);c.lineTo(wx+22+vv*30,wy+4);c.stroke()}
+  HS=[{r:[.03,.1,.12,.78],t:'<b>La pompe</b> monte l\'eau de mer dans le bassin de tête. Ensuite tout descend par gravité.'},{r:[.7,.55,.3,.3],t:'<b>Le cristallisoir</b> : dernier bassin, là où le sel se dépose. La fleur de sel flotte à la surface.'}];
+}
+$('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev),x=p.x/cv.w,y=p.y/cv.h;HS.forEach(function(z){if(x>=z.r[0]&&x<=z.r[0]+z.r[2]&&y>=z.r[1]&&y<=z.r[1]+z.r[3]){L.toast(z.t,5000);snd.pop(.15,700)}})});
+['vent','flow'].forEach(function(k){(k==='vent'?vent:flow).inp.addEventListener('input',maj)});
+nv();
+L.faune('paille');L.init({jeu:'sel',onMode:function(){maj()}});
+L.loop(function(dt){step(dt);snd.boucle('vapeur',R.on?.04+vent.get()/100*.12:0)},dessin);
+window.__s={get R(){return R},vent:vent,flow:flow,cible:cible,go:function(){$('bLance').click()},fin:fin};
+})();
+</script></body></html>

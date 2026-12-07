@@ -1,15 +1,35 @@
 // Paille-en-queue : l'île vue du ciel. Tu es un phaéton à bec jaune : tu voles au-dessus de La Réunion, tu découvres des sites, tu plonges pour pêcher.
 // La physique du vol, la pêche et les découvertes sont dans le cœur de KwFX (commun/kwelafe-fx-vol.js) ; ce fichier ne fait que l'affichage et les gestes.
-import {host,T,W,H,KM,small,kwGeoGround,scene as s,camera as cam} from './monde.js';
+import {host,T,W,H,KM,EX,small,kwGeoGround,land,couleurSol,scene as s,camera as cam} from './monde.js';
+import {creerFlore} from './flore-3d.js';
+import {creerCiel} from './ciel.js';
+import {creerOiseauReel} from './oiseau.js';
+import {creerFaune} from './faune.js';
+import {flore as FL} from './flore.js';
+import {faune as FA} from './faune-bb.js';
+import {creerRelief} from './relief.js';
+import {creerVivant} from './vivant.js';
+import {creerMeteo} from './meteo.js';
+import {KM_CM} from './especes.js';
 
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='../commun/kwelafe-fx-vol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=19';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+// KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
+for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
+const VIV=window.KwFX_VOL_VIVANT,MET=window.KwFX_VOL_METEO;
+const SON=window.KwFX_VOL_SON?window.KwFX_VOL_SON.creer({muet:(()=>{try{return localStorage.getItem('kwPailleSon')==='0'}catch(e){return false}})()}):{demarrer(){},maj(){},cri(){},plouf(){},pas(){},coup(){},muet(){return false},estMuet(){return false},actif:false};
+['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>SON.demarrer(),{passive:true}));
 const VOL=window.KwFX_VOL;
-if(!VOL){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 16px system-ui">Le module de vol n\'a pas pu charger. Recharge la page.</p>');throw new Error('KwFX_VOL absent');}
+if(!VOL||!VIV||!MET){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 16px system-ui">Le module de vol n\'a pas pu charger. Recharge la page.</p>');throw new Error('KwFX_VOL absent');}
 
 // ---------- Repères sur la carte ----------
 const geoLL=(lat,lon)=>{const tx=(lon+180)/360*2048,ty=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*2048;return [(tx-1337)*256-100,(ty-1145)*256];};
 const mondeXZ=(lat,lon)=>{const [px,py]=geoLL(lat,lon);return {px,py,x:(px-W/2)*KM,z:(py-H/2)*KM};};
 const solKm=(x,z)=>kwGeoGround(x/KM+W/2,z/KM+H/2);
+const REL=creerRelief({scene:s,host,W,H,KM,EX,land,solKm,VOL,geoLL,small});
 const SITES_DEF=[
  ['fournaise','Piton de la Fournaise',-21.2444,55.7083,1.8,'🌋','Volcan actif, 2 632 m. C\'est l\'un des volcans les plus actifs du monde : parfois, la lave descend jusqu\'à la mer.'],
  ['neiges','Piton des Neiges',-21.0989,55.4789,1.8,'⛰️','3 069 m : le point culminant de l\'île. Ce volcan éteint, très érodé, a creusé les trois cirques autour de lui.'],
@@ -23,9 +43,23 @@ const SITES_DEF=[
  ['le-port','Le Port',-20.9372,55.2917,1.4,'🚢','Le grand port de l\'île : presque tout ce qui arrive par bateau passe ici.'],
  ['saint-benoit','Saint-Benoît',-21.0339,55.7126,1.6,'🌧️','Sur la côte au vent, humide et très verte : les pluies y sont plus fréquentes qu\'à l\'ouest.'],
  ['gillot','Aéroport Roland-Garros',-20.89,55.5164,1.2,'✈️','Gillot, la porte d\'entrée des avions. Toi, tu n\'as pas besoin de piste !'],
- ['hell-bourg','Hell-Bourg',-21.064,55.519,1.2,'🏡','Un village de Salazie, connu pour ses belles cases créoles.']
+ ['hell-bourg','Hell-Bourg',-21.064,55.519,1.2,'🏡','Un village de Salazie, connu pour ses belles cases créoles.'],
+ ['saint-gilles','Saint-Gilles-les-Bains',-21.0625,55.2285,1.2,'🐠','Une station balnéaire de la côte ouest, devant un lagon protégé par un récif de corail.'],
+ ['saint-leu','Saint-Leu',-21.1667,55.2833,1.3,'🏄','Sur la côte ouest, Saint-Leu est connue pour sa célèbre vague de surf et ses anciennes salines.'],
+ ['etang-sale','L\'Étang-Salé',-21.2667,55.3333,1.2,'🏝️','Sa plage est noire : le sable vient de la lave refroidie, brisée par la mer. Derrière, une forêt de filaos.'],
+ ['saint-louis','Saint-Louis',-21.2866,55.4119,1.3,'🏭','La commune de l\'usine du Gol, la grande sucrerie de l\'île, entourée de champs de canne à sucre.'],
+ ['saint-joseph','Saint-Joseph',-21.3833,55.6167,1.4,'💦','Le sud sauvage, au pied du volcan : la rivière Langevin y fait sa belle cascade.'],
+ ['cap-mechant','Cap Méchant',-21.3706,55.7283,1.2,'🌊','Une falaise battue par les vagues, au sud-est. Les falaises sont aussi les maisons des oiseaux marins.'],
+ ['saint-philippe','Saint-Philippe',-21.3586,55.7678,1.4,'🔥','Ici, des coulées de lave du volcan sont descendues jusqu\'à la mer, laissant des paysages tout noirs.'],
+ ['sainte-rose','Sainte-Rose',-21.1289,55.7922,1.3,'⛪','En 1977, une coulée de lave s\'est arrêtée devant l\'église : on l\'appelle Notre-Dame-des-Laves.'],
+ ['saint-andre','Saint-André',-20.9614,55.65,1.4,'🛕','Sur la côte est, entre champs de canne à sucre et temples tamouls aux couleurs vives.'],
+ ['plaine-palmistes','La Plaine-des-Palmistes',-21.1333,55.6333,1.4,'🌲','Un plateau frais et très humide, près de la grande forêt de Bébour.'],
+ ['le-tampon','Le Tampon',-21.2781,55.5173,1.5,'🌸','Une ville des hauts du sud, plus fraîche que la côte, connue pour ses fleurs et son géranium.'],
+ ['plaine-cafres','La Plaine-des-Cafres',-21.203,55.574,1.4,'🐄','Un plateau d\'élevage entre le Tampon et le volcan : on y croise des vaches et on y respire un air frais.']
 ];
 const SITES=SITES_DEF.map(d=>{const m=mondeXZ(d[2],d[3]);return {id:d[0],nom:d[1],x:m.x,z:m.z,px:m.px,py:m.py,r:d[4],icone:d[5],texte:d[6]};});
+const POEMES={"fournaise": "Sous ses cendres rouges, l'île respire encore.", "neiges": "Au toit de l'île, le silence a des ailes de brume.", "mafate": "Mafate, creux de vert où les nuages viennent dormir.", "cilaos": "Entre ses montagnes, Cilaos garde la lumière au creux des mains.", "salazie": "Salazie pleure d'eau claire sur ses mille cascades.", "maido": "Du Maïdo, on regarde le jour se lever sur les nuages.", "saint-denis": "Saint-Denis s'étire au bord de la mer, comme un sourire de lumière.", "saint-paul": "À Saint-Paul, la baie a bu tous les soleils.", "saint-pierre": "Saint-Pierre sent le sel, la brise et les rires du soir.", "le-port": "Le Port ouvre ses bras aux bateaux qui rêvent d'ailleurs.", "saint-benoit": "À Saint-Benoît, la pluie chante ses plus longues chansons.", "gillot": "Là-bas, des ailes d'acier ; ici, les miennes, plus légères.", "hell-bourg": "Hell-Bourg dort sous les fleurs, dans ses cases d'autrefois.", "saint-gilles": "Le lagon de Saint-Gilles, un morceau de ciel tombé dans la mer.", "saint-leu": "À Saint-Leu, la vague écrit sans fin son nom sur le sable.", "etang-sale": "Sable noir et filaos : la plage joue de la musique avec le vent.", "saint-louis": "À Saint-Louis, la canne danse et le vent la berce.", "saint-joseph": "À Saint-Joseph, l'eau tombe en dentelle au pied du volcan.", "cap-mechant": "Cap Méchant gronde, mais ses falaises protègent les oiseaux.", "saint-philippe": "La lave a dessiné sur la mer des rivages de nuit.", "sainte-rose": "À Sainte-Rose, la lave s'est arrêtée pour prier.", "saint-andre": "Saint-André mêle les couleurs, les encens et la canne.", "plaine-palmistes": "Sur la Plaine, la brume pose ses doigts sur la forêt.", "le-tampon": "Au Tampon, l'air est frais et le parfum des fleurs monte.", "plaine-cafres": "Sur la plaine, les prés sont doux et le ciel plus grand."};
+const V_PLONGEON=['Une éclaboussure, et la mer rend un éclat d\'argent.','Plonger, c\'est offrir ses ailes à l\'eau un instant.','La mer se referme, douce, sur le bruit des ailes.'];
 const TIPS=[
  'Le paille-en-queue pêche en volant bas, à 15 ou 20 m de hauteur.',
  'Il niche sur les falaises, dans une crevasse ou sous une corniche : un seul œuf à la fois.',
@@ -38,32 +72,55 @@ const TIPS=[
 // ---------- État du jeu ----------
 const start=mondeXZ(-21.0097,55.2708);
 const E=VOL.creer({x:start.x-3,z:start.z,y:.12,cap:Math.PI/2});
+let sonT=0;const sonE={mer:0,foret:0,haut:0,alt:0},sonDir=new T.Vector3();let cielSon={intensiteSoleil:2};
 let paused=true,fin=false,tipI=0,tipT=25,crySt=8;const stat={pris:0};
+const VUS=new Set();
 try{(JSON.parse(localStorage.getItem('kwPailleV1')||'{}').d||[]).forEach(id=>{if(SITES.some(q=>q.id===id))E.decouvertes.push(id);});}catch(e){}
-const save=()=>{try{localStorage.setItem('kwPailleV1',JSON.stringify({d:E.decouvertes}))}catch(e){}};
+try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurCombo=sv.c||0;E.tourMeilleur=sv.t||0;E.baleineVue=!!sv.b;E.points=sv.p||0;E.poissons=sv.f||0;E.parades=sv.q||0;(sv.o||[]).forEach(i=>VUS.add(i));}catch(e){}
+const save=()=>{try{localStorage.setItem('kwPailleV1',JSON.stringify({d:E.decouvertes,c:E.meilleurCombo,p:E.points,f:E.poissons,q:E.parades||0,o:[...VUS],t:E.tourMeilleur||0,b:E.baleineVue?1:0}))}catch(e){}};
+let vuCourant=false;
 
 // ---------- Interface ----------
 const css=`
 #vz{position:fixed;inset:0;touch-action:none;z-index:5}
 .vb{position:fixed;z-index:10;background:#0e2a36e6;color:#eef6ef;font:600 13px system-ui,sans-serif;border:1px solid #ffffff2e;border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px #0005;pointer-events:none}
-#vbars{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:150px}
+#vbars{left:calc(24px + env(safe-area-inset-left));top:calc(20px + env(safe-area-inset-top));width:150px}
 #vbars div{display:flex;align-items:center;gap:6px;margin:3px 0}#vbars i{font-style:normal;width:18px}
 #vbars span{flex:1;height:9px;border-radius:6px;background:#ffffff26;overflow:hidden}#vbars span b{display:block;height:100%;border-radius:6px}
-#vinfo{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));text-align:right;line-height:1.35}
+#vinfo{right:calc(34px + env(safe-area-inset-right));top:calc(20px + env(safe-area-inset-top));text-align:right;line-height:1.35}
 #vinfo small{opacity:.78;font-weight:500}
-#vcomp{left:calc(10px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:170px}
+#vcomp{left:calc(28px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:170px}
 #vcomp svg{width:34px;height:34px;flex:none}#vcomp span{line-height:1.2;font-size:12px}
 #vhint{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 300px);text-align:center;font-weight:500;display:none}
 #vcard{left:50%;transform:translateX(-50%);width:min(92vw,430px);top:14px;line-height:1.4;font-weight:500;display:none;pointer-events:auto}
-@media (min-aspect-ratio:1/1){#vcard{width:min(440px,calc(100vw - 380px))}}
-@media (max-aspect-ratio:1/1){#vcard{top:calc(168px + env(safe-area-inset-top))}#vhint{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}}
+@media (min-aspect-ratio:1/1){#vcard{width:min(420px,calc(100vw - 470px))}}
+@media (max-aspect-ratio:1/1){#vbars{width:128px}#vinfo{max-width:140px;font-size:12px}#vcar{top:calc(128px + env(safe-area-inset-top))}#vphoto{top:calc(128px + env(safe-area-inset-top))}#vcombo{top:calc(88px + env(safe-area-inset-top))}#vcard{top:calc(262px + env(safe-area-inset-top))}#vhint{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}}
 #vcard h3{margin:0 0 3px;font-size:15px}
 .vbtn{position:fixed;z-index:12;border:1px solid #ffffff38;background:#143a49e8;color:#eef6ef;border-radius:50%;font:700 12px system-ui,sans-serif;box-shadow:0 6px 18px #0006;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#vflap{right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:30px;background:#2f8a6aee}
+#vflap{right:calc(38px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:30px;background:#2f8a6aee}
 #vflap small{display:block;font-size:11px;font-weight:600}
+#vpose{right:calc(48px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:22px;background:#8a6a3aee;display:none}
+#vpose small{display:block;font-size:10px;font-weight:600}
 #vflap.on{background:#49c797}
-#vcar{right:calc(14px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));width:56px;height:56px;font-size:22px;border-radius:14px}
+#vcar{right:calc(38px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));width:56px;height:56px;font-size:22px;border-radius:14px}
 #vcar small{display:block;font-size:10px;font-weight:600}
+#vphoto{right:calc(104px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));width:56px;height:56px;font-size:22px;border-radius:14px}
+@media (max-aspect-ratio:1/1){#vcar,#vphoto{top:calc(128px + env(safe-area-inset-top))}}
+#vphoto small{display:block;font-size:10px;font-weight:600}
+#vflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30;transition:opacity .35s}
+.alb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alb figure{margin:0}.alb img{width:100%;border-radius:8px;display:block}.alb figcaption{font-size:11px;opacity:.85;margin-top:2px}
+#vpan select{font:600 14px system-ui;padding:6px;border-radius:8px}
+#vcombo{left:calc(24px + env(safe-area-inset-left));top:calc(86px + env(safe-area-inset-top));display:none;font-size:15px;background:#8a4a10e6}
+#vcombo b{font-size:19px}
+#vcour{left:calc(24px + env(safe-area-inset-left));top:calc(128px + env(safe-area-inset-top));max-width:178px;font-size:12px;display:none;background:#1f6e5ce6}
+@media (max-aspect-ratio:1/1){#vcour{max-width:236px;font-size:13px}}
+#vvers{position:fixed;z-index:9;left:50%;top:36%;transform:translate(-50%,-50%);width:min(70vw,500px);text-align:center;pointer-events:none;font:italic 500 20px/1.35 Georgia,'Times New Roman',serif;color:#fffaf0;text-shadow:0 2px 12px #000a,0 0 22px #ffcf7a99;letter-spacing:.3px;opacity:0;transition:opacity 1.6s ease}
+#vvers.on{opacity:1}
+@media (max-aspect-ratio:1/1){#vvers{top:68%;font-size:19px;width:82vw}}
+#vpar{left:calc(24px + env(safe-area-inset-left));top:calc(176px + env(safe-area-inset-top));max-width:178px;display:none;background:#7a3b6ae6;font-size:12px}
+#vpar i{display:block;height:7px;border-radius:5px;background:#ffffff30;margin-top:5px;overflow:hidden}#vpar i b{display:block;height:100%;width:0;background:#ffd1ee;border-radius:5px}
+@media (max-aspect-ratio:1/1){#vpar{max-width:236px;font-size:13px}}
+.poeme{font:italic 500 15px/1.35 Georgia,serif;color:#ffe9b8;margin:6px 0 2px}
 #vjoy{position:fixed;z-index:6;width:90px;height:90px;border:2px solid #ffffff66;border-radius:50%;display:none;pointer-events:none;transform:translate(-50%,-50%)}
 #vjoy i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#ffffffaa}
 #vpan .vp{box-sizing:border-box;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:82vh;overflow:auto;padding:16px;border-radius:18px;background:#102b36f6;border:1px solid #ffffff33;box-shadow:0 18px 50px #000a;color:#eef6ef;font:500 14px/1.4 system-ui,sans-serif;z-index:30}
@@ -72,40 +129,56 @@ const css=`
 `;
 document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
 document.body.insertAdjacentHTML('beforeend',`
-<div id="vz"></div><div id="vjoy"><i></i></div>
+<div id="vz" class="zone-interactive"></div><div id="vjoy"><i></i></div>
 <div id="vbars" class="vb"><div><i>🐟</i><span><b id="vb0" style="background:#f2b01e"></b></span></div><div><i>💨</i><span><b id="vb1" style="background:#5fd0c4"></b></span></div></div>
-<div id="vinfo" class="vb"><span id="vdec">0 / ${SITES.length}</span><br><small id="valt"></small></div>
+<div id="vinfo" class="vb"><span id="vdec">0 / ${SITES.length}</span><br><small id="valt"></small><br><small id="vmet"></small></div>
 <div id="vcomp" class="vb"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#ffffff22"/><g id="vari"><path d="M17 3 L24 22 L17 18 L10 22Z" fill="#f2b01e"/></g></svg><span id="vcn">…</span></div>
-<div id="vhint" class="vb"></div><div id="vcard" class="vb"></div>
-<button id="vcar" class="vbtn"><span>📖</span><small>Carnet</small></button>
-<button id="vflap" class="vbtn"><span>🪽</span><small>Battre</small></button>
+<div id="vvers"></div><div id="vpar" class="vb"></div><div id="vcombo" class="vb"></div><div id="vcour" class="vb">🌬️ Courant ascendant : plane, l'air te porte</div><div id="vhint" class="vb"></div><div id="vcard" class="vb"></div>
+<button id="vcar" class="vbtn zone-interactive"><span>📖</span><small>Carnet</small></button>
+<button id="vphoto" class="vbtn zone-interactive"><span>📷</span><small>Photo</small></button><div id="vflash"></div>
+<button id="vflap" class="vbtn zone-interactive"><span>🪽</span><small>Battre</small></button>
+<button id="vpose" class="vbtn zone-interactive"><span>🦶</span><small>Se poser</small></button>
 <div id="vpan"></div>`);
 const $=id=>document.getElementById(id);
 function panel(html,wire){$('vpan').innerHTML=html?`<div class="vp">${html}</div>`:'';paused=!!html;if(html&&wire)wire($('vpan'));}
 let cardT=0;function card(t,x,ms=7000){const e=$('vcard');e.innerHTML=`<h3>${t}</h3>${x}`;e.style.display='block';clearTimeout(cardT);cardT=setTimeout(()=>e.style.display='none',ms);}
 $('vcard').onclick=()=>{$('vcard').style.display='none';};
 let FX=null;const fxe=(t)=>{try{FX&&FX.ev(t)}catch(e){}},fxs=(n,v)=>{try{FX&&FX.son(n,v)}catch(e){}};
-import('../kwworld-marcheur/kwfx-lien.js').then(m=>m.lierKwFX({})).then(l=>{FX=l;}).catch(e=>console.error('KwFX',e));
+import('./lib/kwworld-marcheur/kwfx-lien.js').then(m=>m.lierKwFX({})).then(l=>{FX=l;}).catch(e=>console.error('KwFX',e));
 
 // ---------- L'oiseau : phaéton à bec jaune ----------
 const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o));
 const mBlanc=mat('#f7f7f2'),mNoir=mat('#16181b'),mBec=mat('#f2b01e',{roughness:.6});
 const box=(w,h,d,m,x=0,y=0,z=0)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);return q;};
-const bird=new T.Group(),corps=new T.Group();bird.add(corps);
-{const body=new T.Mesh(new T.SphereGeometry(1,10,8),mBlanc);body.scale.set(.00058,.00052,.0018);corps.add(body);
- const head=new T.Mesh(new T.SphereGeometry(.0003,10,8),mBlanc);head.position.set(0,.00012,.00135);corps.add(head);
- corps.add(box(.00066,.00009,.00024,mNoir,0,.00022,.00142));                         // masque noir sur l'œil
- const bec=new T.Mesh(new T.ConeGeometry(.0001,.0007,6),mBec);bec.rotation.x=Math.PI/2;bec.position.set(0,.00008,.00188);corps.add(bec);   // bec jaune
- corps.add(box(.0004,.00014,.0009,mBlanc,0,0,-.0018));
- const p1=box(.00007,.00006,.0058,mBlanc,.00008,0,-.0047),p2=box(.00007,.00006,.0053,mBlanc,-.00008,0,-.0045);corps.add(p1,p2);   // les deux « pailles »
- corps.userData.pailles=[p1,p2];}
-function aile(cote){const g=new T.Group();g.position.set(cote*.00045,.00006,.0003);
- g.add(box(.0034,.00016,.0011,mBlanc,cote*.0017,0,0));
- g.add(box(.0009,.00019,.00112,mNoir,cote*.0031,0,-.00004));                          // bout d'aile noir
- const bar=box(.0015,.00019,.0002,mNoir,cote*.0012,0,.0002);bar.rotation.y=cote*-.5;g.add(bar);   // barre noire sur l'aile
- corps.add(g);return g;}
-const aileG=aile(1),aileD=aile(-1);
-bird.scale.setScalar(1.7);s.add(bird);
+// Modèle d'après les fiches Faune-Réunion et Biotope : plumage blanc, virgule noire de la base du bec derrière l'œil, large bande noire en travers de l'aile jusqu'aux scapulaires, bout d'aile noir, queue blanche et deux longues plumes centrales, bec jaune orangé, envergure d'environ 90 à 95 cm
+const mBecO=mat('#f4a916',{roughness:.55});
+const mkOiseau=()=>creerOiseauReel(VOL.OISEAU);
+const O1=mkOiseau(),bird=O1.bird,corps=O1.corps,aileG=O1.aileG,aileD=O1.aileD;
+bird.scale.setScalar(2);s.add(bird);
+let posed=false;
+const O2=mkOiseau();O2.bird.scale.setScalar(2);O2.bird.visible=false;s.add(O2.bird);
+function glowTex(c0,c1){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,c0);gr.addColorStop(.35,c1);gr.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(cv);return t;}
+const soleilGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex('rgba(255,250,225,1)','rgba(255,214,150,.55)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.0}));soleilGlow.renderOrder=-1;soleilGlow.frustumCulled=false;s.add(soleilGlow);
+const balise=new T.Sprite(new T.SpriteMaterial({map:glowTex('rgba(255,235,250,1)','rgba(255,160,220,.55)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.85}));balise.visible=false;balise.frustumCulled=false;s.add(balise);
+// lueurs douces qui flottent autour de l'oiseau, comme des graines de lumière
+const NLU=64,lueurs=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({color:0xffe7a8,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:false}),NLU);lueurs.frustumCulled=false;lueurs.visible=false;
+const LU=[];for(let i=0;i<NLU;i++)LU.push({x:(Math.random()-.5)*.18,y:(Math.random()-.4)*.06,z:(Math.random()-.5)*.18,v:.0012+Math.random()*.003,r:.0007+Math.random()*.0016,ph:Math.random()*6.28});
+const D2=new T.Object3D();
+function majLueurs(t,dt,dore){if(!lueurs.visible)return;lueurs.material.opacity=.32+.38*dore;lueurs.material.color.setHex(dore>.5?0xffd68a:0xfff2c8);
+ LU.forEach((l,i)=>{l.y+=l.v*dt;l.x+=Math.sin(t*.4+l.ph)*.0014*dt*60*.05;l.z+=Math.cos(t*.33+l.ph)*.0014*dt*60*.05;
+  if(l.y>.045)l.y=-.045;
+  D2.position.set(E.x+l.x,E.y+l.y,E.z+l.z);D2.scale.setScalar(l.r*(.75+.25*Math.sin(t*1.6+l.ph)));D2.updateMatrix();lueurs.setMatrixAt(i,D2.matrix);});
+ // celles qui restent loin derrière l'oiseau reviennent devant lui
+ LU.forEach(l=>{if(Math.abs(l.x)>.09)l.x=-Math.sign(l.x)*.085;if(Math.abs(l.z)>.09)l.z=-Math.sign(l.z)*.085;});
+ lueurs.instanceMatrix.needsUpdate=true;}
+let versT=0,versMin=0,versCle='';
+function vers(txt,ms=6500,force=false){const now=performance.now();if(!force&&now<versMin)return;versMin=now+ms+9000;const e=$('vvers');e.textContent=txt;e.classList.add('on');clearTimeout(versT);versT=setTimeout(()=>e.classList.remove('on'),ms);}
+const tmpV=new T.Vector3();let vuAube=false,vuSoir=false,P=null,parT=55+Math.random()*30;
+const DOME=creerCiel({scene:s,small});
+function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=METEO.teinter(VOL.ciel(p));DOME.cov(.3+.6*METEO.ST.cur.nuages);DOME.maj(c,cam,performance.now()/1000);
+ s.background.setHex(c.fond);s.fog.color.setHex(c.brume);host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
+ const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
+ cielSon=c;return c;}
 
 // ---------- Décor du jeu : repères, bancs de poissons, nuages ----------
 const SITE_MESH=SITES.map(q=>{const h=1.5,g=new T.CylinderGeometry(.04,.07,h,10,1,true);g.translate(0,h/2,0);
@@ -128,11 +201,45 @@ function majBancs(t){BANCS.forEach((b,i)=>{if(b.pris&&E.temps>b.retour){b.pris=f
  const k=b.pris?0:1+.12*Math.sin(t*2.4+i);D.position.set(b.x,-.0072,b.z);D.rotation.set(0,0,0);D.scale.set(k,k,k);D.updateMatrix();rings.setMatrixAt(i,D.matrix);
  D.position.set(b.x,-.0072,b.z);D.scale.set(b.pris?0:1,b.pris?0:1,b.pris?0:1);D.updateMatrix();cols.setMatrixAt(i,D.matrix);});
  rings.instanceMatrix.needsUpdate=cols.instanceMatrix.needsUpdate=true;}
-const NUA=60,nuages=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false}),NUA);
-for(let i=0;i<NUA;i++){const k=.35+rng()*.7;D.position.set((rng()-.5)*W*KM,1.3+rng()*2.2,(rng()-.5)*H*KM);D.rotation.set(0,rng()*6,0);D.scale.set(k*1.5,k*.34,k);D.updateMatrix();nuages.setMatrixAt(i,D.matrix);}
-nuages.frustumCulled=false;s.add(nuages);
+// (les nuages blancs flottants sont supprimés : le ciel dessine les siens)
+// ---------- L'île vivante : nuages, villages, routes, champs, baleines, bancs, oiseaux de mer ----------
+const VIVA=creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,SITES,mondeXZ,BANCS,onBaleine:()=>{if(!paused&&!E.baleineVue){E.baleineVue=true;E.points+=20;save();fxe('bonus');card('🐋 Une baleine à bosse',VIV.BALEINES.texte,12000);vers('Un souffle blanc, puis le dos sombre de la mer.',6500,true);}}});
+{const a=mondeXZ(-21.0855,55.2265),b=mondeXZ(-21.19,55.29);host.oceanUniforms.uReef.value.set(a.x,a.z,6);host.oceanUniforms.uReef2.value.set(b.x,b.z,5);}
+try{const sa=localStorage.getItem('kwPailleSai');if(sa&&VIV.SAISONS[sa])VIVA.setSaison(sa);}catch(e){}
+// ---------- Météo dynamique ----------
+const METEO=creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps:g=>{if(paused||g.id==='clair'||METEO.ST.vus[g.id])return;METEO.ST.vus[g.id]=1;card(g.icone+' '+g.nom,g.texte,9000);}});
+// ---------- Défis doux : tour de l'île sans pression, album photo ----------
+const TOUR=VIV.tour.creer();
+const ALB=(()=>{try{return JSON.parse(localStorage.getItem('kwPailleAlb')||'[]')}catch(e){return[]}})();
+let photoAsk=false;
+
+// ---------- Effets de vol : ombre, éclaboussures, sillage ----------
+const ombre=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false,fog:false}));
+ombre.rotation.x=-Math.PI/2;ombre.frustumCulled=false;ombre.renderOrder=2;s.add(ombre);
+const MER=-.0077;
+const NSPL=4,splRings=[];for(let i=0;i<NSPL;i++){const g=new T.RingGeometry(.8,1,28);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe9fbff,transparent:true,opacity:0,depthWrite:false,fog:false,side:T.DoubleSide}));m.visible=false;m.frustumCulled=false;s.add(m);splRings.push(m);}
+const NGO=22,gouttes=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xdff7ff,transparent:true,opacity:.9,depthWrite:false,fog:false}),NGO);gouttes.frustumCulled=false;gouttes.visible=false;s.add(gouttes);
+const GO=[];for(let i=0;i<NGO;i++)GO.push({x:0,y:0,z:0,vx:0,vy:0,vz:0});
+let splT=0,splX=0,splZ=0;
+function eclabousser(x,z){splT=1.2;splX=x;splZ=z;gouttes.visible=true;
+ GO.forEach((g,i)=>{const a=i/NGO*Math.PI*2+rng()*.4,v=.012+rng()*.02;g.x=x;g.y=MER;g.z=z;g.vx=Math.cos(a)*v*.5;g.vz=Math.sin(a)*v*.5;g.vy=.03+rng()*.045;});
+ splRings.forEach(m=>{m.position.set(x,MER+.0002,z);});}
+function majSplash(dt){
+ if(splT<=0){if(gouttes.visible)gouttes.visible=false;splRings.forEach(m=>m.visible=false);return;}
+ splT-=dt;const k=1-Math.max(0,splT)/1.2;
+ splRings.forEach((m,i)=>{const kk=Math.max(0,k-i*.12);m.visible=kk>0&&kk<1;m.scale.setScalar(.004+kk*.05);m.material.opacity=.75*(1-kk);});
+ GO.forEach((g,i)=>{g.vy-=.14*dt;g.x+=g.vx*dt;g.y=Math.max(MER,g.y+g.vy*dt);g.z+=g.vz*dt;const q=g.y<=MER+1e-6?0:.0011;D.position.set(g.x,g.y,g.z);D.rotation.set(0,0,0);D.scale.setScalar(q);D.updateMatrix();gouttes.setMatrixAt(i,D.matrix);});
+ gouttes.instanceMatrix.needsUpdate=true;}
+const NSIL=10,sil=[];for(let i=0;i<NSIL;i++){const g=new T.RingGeometry(.7,1,20);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));m.visible=false;m.frustumCulled=false;s.add(m);sil.push({m,t:9});}
+let silT=0,silI=0;
+function majSillage(dt){silT-=dt;const haut=E.y-MER;
+ if(silT<=0&&solKm(E.x,E.z)<=0&&haut<.03){silT=.07;const q=sil[silI++%NSIL];q.t=0;q.m.position.set(E.x,MER+.0001,E.z);q.m.visible=true;}
+ sil.forEach(q=>{if(q.t>=1){q.m.visible=false;return;}q.t+=dt/1.1;q.m.scale.setScalar(.0016+q.t*.016);q.m.material.opacity=.5*(1-q.t);});}
+function majOmbre(){const g=solKm(E.x,E.z),sol=g>0?g+.0003:MER+.0001,haut=Math.max(0,E.y-sol);
+ ombre.position.set(E.x,sol,E.z);ombre.scale.setScalar(.0016+haut*.0025);ombre.material.opacity=Math.max(0,.34-haut*.9);ombre.visible=ombre.material.opacity>.02;}
 
 // ---------- Gestes : glisser (haut = monter, côtés = tourner), clavier, bouton pour battre des ailes ----------
+document.querySelectorAll('.zone-interactive').forEach(element=>{element.addEventListener('touchend',function(event){event.preventDefault();event.stopPropagation();},{passive:false});});
 const IN={vire:0,monte:0,bat:false,kv:0,km:0};let drag=null;
 const vz=$('vz'),joy=$('vjoy'),R=70;
 function dragMove(x,y){if(!drag)return;const dx=x-drag.x,dy=y-drag.y;IN.vire=-Math.max(-1,Math.min(1,dx/R));IN.monte=Math.max(-1,Math.min(1,-dy/R));
@@ -143,55 +250,131 @@ const fin_=()=>{drag=null;IN.vire=0;IN.monte=0;joy.style.display='none';joy.quer
 vz.addEventListener('pointerup',fin_);vz.addEventListener('pointercancel',fin_);
 const fl=$('vflap');const bat=v=>{IN.bat=v;fl.classList.toggle('on',v);};
 fl.addEventListener('pointerdown',e=>{e.stopPropagation();bat(true);fl.setPointerCapture(e.pointerId);});fl.addEventListener('pointerup',()=>bat(false));fl.addEventListener('pointercancel',()=>bat(false));
-addEventListener('keydown',e=>{const k=e.code;if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();});
+addEventListener('keydown',e=>{const k=e.code;if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();else if(k==='KeyM'){const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(er){}}});
 addEventListener('keyup',e=>{const k=e.code;if(k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')IN.kv=0;else if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS')IN.km=0;else if(k==='Space')bat(false);});
 
 // ---------- Carnet, introduction, fin ----------
-function carnet(){panel(`<h2>Carnet de vol</h2><p><b>${E.decouvertes.length} / ${SITES.length}</b> sites survolés · ${E.poissons} poissons · ${E.distance.toFixed(0)} km</p>`+
+function oiseauxHtml(){const ids=['paille','papangue','petrel','merle','tectec','zoizo','vierge'];
+ return `<h3>Oiseaux de l'île (${[...VUS].length} / ${ids.length-1} rencontrés)</h3>`+ids.map(id=>{const o=VOL.OISEAUX[id],vu=id==='paille'||VUS.has(id);
+  return vu?`<div class="row"><b>${o.icone} ${o.nom}</b> · <small>envergure ~${o.envergure} cm · ${o.longueur} cm de long</small><div style="height:6px;border-radius:3px;background:${id==='paille'?'#f4a916':'#49c797'};width:${Math.round(o.envergure/1.4)}%;margin-top:4px"></div></div>`:`<div class="row lock">🔒 Un oiseau à rencontrer en vol</div>`;}).join('');}
+function lune(){try{return COMP?COMP.appliquer('phase-de-la-lune',new Date()).nom:'';}catch(e){return '';}}
+function carnet(){panel(`<h2>${DRAPEAU?`<span style="display:inline-block;vertical-align:middle;margin-right:8px;line-height:0">${DRAPEAU.svg(34)}</span>`:''}Carnet de vol</h2>${lune()?`<p><small>🌙 Ce soir à La Réunion : ${lune()}</small></p>`:''}<p><b>${E.decouvertes.length} / ${SITES.length}</b> sites survolés · ${E.poissons} poissons · ${E.distance.toFixed(0)} km</p><p>🔥 Meilleure série : x${E.meilleurCombo||0} · 🪶 ${E.points} plumes · 💞 ${E.parades||0} parades</p>`+`<p><b>Saison</b> : <select id="vsai"><option value="auto">Selon la date (${VIV.saison(new Date().getMonth()+1).nom})</option>${Object.values(VIV.SAISONS).map(q=>`<option value="${q.id}"${VIVA.ST.forcee===q.id?' selected':''}>${q.icone} ${q.nom}</option>`).join('')}</select></p><p><b>Météo</b> : <select id="vmeteo"><option value="">Automatique</option>${Object.values(MET.ETATS).map(q=>`<option value="${q.id}"${METEO.ST.forcee===q.id?' selected':''}>${q.icone} ${q.nom}</option>`).join('')}</select></p><p><button id="vtour" style="background:#2a6fa8">🏁 Tour de l'île${E.tourMeilleur?' · record '+VIV.chrono(E.tourMeilleur):''}</button> <button id="valb" style="background:#7a3b6a">📷 Album (${ALB.length})</button></p>`+(E.decouvertes.length?`<div class="row"><b>📜 Mon poème du vol</b>${E.decouvertes.map(id=>`<p class="poeme">${POEMES[id]||''}</p>`).join('')}</div>`:'')+
  SITES.map(q=>E.decouvertes.includes(q.id)?`<div class="row"><b>${q.icone} ${q.nom}</b><br><small>${q.texte}</small></div>`:`<div class="row lock">🔒 Un lieu à survoler</div>`).join('')+
- `<p><small>Le paille-en-queue (phaéton à bec jaune) pêche en vol à 15 ou 20 m de hauteur, niche dans les falaises et peut s'aventurer dans les terres jusqu'à 1 400 m. Les repères sur la carte sont de vrais lieux ; les bancs de poissons sont placés au hasard.</small></p><button id="vx">Fermer</button> <button id="vre" style="background:#6b5a3a">Recommencer</button>`,
- pn=>{$('vx').onclick=()=>panel('');$('vre').onclick=()=>{E.decouvertes.length=0;save();fin=false;SITE_MESH.forEach(m=>m.visible=true);panel('');};});}
+ oiseauxHtml()+`<p><button id="vson" style="background:#3a5a6b">${SON.estMuet()?'🔇 Son : coupé':'🔊 Son : activé'}</button></p><p><small>Le paille-en-queue (phaéton à bec jaune) pêche en vol à 15 ou 20 m de hauteur, niche dans les falaises et peut s'aventurer dans les terres jusqu'à 1 400 m. Les repères sur la carte sont de vrais lieux ; les bancs de poissons sont placés au hasard.</small></p><button id="vx">Fermer</button> <button id="vre" style="background:#6b5a3a">Recommencer</button>`,
+ pn=>{$('vmeteo').onchange=ev=>{METEO.setForcee(ev.target.value);panel('');};$('vsai').onchange=ev=>{const v=ev.target.value,q=VIVA.setSaison(v==='auto'?null:v);try{localStorage.setItem('kwPailleSai',v==='auto'?'':v)}catch(e){}card(q.icone+' '+q.nom,q.texte,9000);};$('vtour').onclick=()=>{panel('');VIV.tour.demarrer(TOUR);card('🏁 Tour de l\'île','Survole les villes dans l\'ordre, en suivant la boussole. Aucun chrono ne te presse : le temps est juste un souvenir à battre si tu veux.',9000);};$('valb').onclick=album;$('vson').onclick=()=>{const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(e){}$('vson').textContent=m?'🔇 Son : coupé':'🔊 Son : activé';};$('vx').onclick=()=>panel('');$('vre').onclick=()=>{E.decouvertes.length=0;save();fin=false;SITE_MESH.forEach(m=>m.visible=true);panel('');};});}
 $('vcar').onclick=()=>{paused&&$('vpan').innerHTML?panel(''):carnet();};
 function intro(){panel(`<h2>Tu es un paille-en-queue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et plonge sur les poissons de la mer (les cercles blancs).</p>
  <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever.</p>
+ <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
  <p><small>Dans la vraie vie, le paille-en-queue pêche bas, à 15 ou 20 m de hauteur. Rien ne peut te faire perdre : si tu as faim ou si tu es fatigué, tu vas simplement moins vite.</small></p><button id="vgo">Voler</button>`,
  pn=>{$('vgo').onclick=()=>{panel('');fxe('niveau');setTimeout(()=>card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500),300);};});}
 function bravo(){fin=true;fxe('victoire');panel(`<h2>Tu as survolé toute l'île !</h2><p>${SITES.length} sites découverts, ${E.poissons} poissons pêchés, ${E.distance.toFixed(0)} km de vol.</p><p>Tu peux continuer à voler librement, ou rouvrir ton carnet pour relire ce que tu as appris.</p><button id="vx">Continuer à voler</button>`,pn=>{$('vx').onclick=()=>panel('');});}
 
+// ---------- Album photo ----------
+function album(){panel(`<h2>📷 Album</h2><p><small>${ALB.length} / ${VIV.ALBUM.MAX} photos. Touche « Photo » pendant le vol pour en prendre.</small></p><div class="alb">${ALB.map(a=>`<figure><img src="${a.img}" alt=""><figcaption>${a.lieu}<br>${a.moment} · ${a.saison}</figcaption></figure>`).join('')||'<p>Aucune photo pour l\'instant.</p>'}</div><p><button id="vx">Fermer</button></p>`,pn=>{$('vx').onclick=()=>panel('');});}
+$('vphoto').onclick=()=>{if(!paused)photoAsk=true;};
+host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
+ try{host.draw();const cv=host.r.domElement,w=VIV.ALBUM.LARGEUR,h=Math.round(w*cv.height/cv.width),tc=document.createElement('canvas');tc.width=w;tc.height=h;tc.getContext('2d').drawImage(cv,0,0,w,h);const img=tc.toDataURL('image/jpeg',.62);
+  let nom='En plein ciel',bd=4;SITES.forEach(q=>{const d=Math.hypot(q.x-E.x,q.z-E.z);if(d<bd){bd=d;nom=q.icone+' '+q.nom;}});
+  const p=VOL.phase(E.temps||0);ALB.unshift({img,lieu:nom,moment:p<.25?'Aube':p<.72?'Plein jour':'Soir',saison:VIVA.saison.nom});ALB.length=Math.min(ALB.length,VIV.ALBUM.MAX);
+  try{localStorage.setItem('kwPailleAlb',JSON.stringify(ALB))}catch(e){ALB.length=Math.max(1,ALB.length-4);try{localStorage.setItem('kwPailleAlb',JSON.stringify(ALB))}catch(e2){}}
+  const f=$('vflash');f.style.opacity=.85;setTimeout(()=>f.style.opacity=0,90);fxe('bonus');card('📷 Photo !',`${nom} · gardée dans ton album (${ALB.length} / ${VIV.ALBUM.MAX}).`,3200);}catch(e){console.warn('photo',e);}});
+
 // ---------- Boucle de jeu ----------
 let last=null,hudAcc=0,camPos=new T.Vector3(),camInit=false;const fwd=new T.Vector3(),tmp=new T.Vector3();
-function frame(t){const dt=last===null?0:Math.min(.1,t-last);last=t;
+function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
  if(!paused&&dt>0){
   const ent={vire:Math.max(-1,Math.min(1,IN.vire+IN.kv)),monte:Math.max(-1,Math.min(1,IN.monte+IN.km)),bat:IN.bat};
   VOL.pas(E,ent,dt,solKm,{limites:{x:W*KM/2,z:H*KM/2}});
-  const p=VOL.pecher(E,BANCS,dt);if(p){stat.pris++;fxs('bulles',.7);fxe('bonne');card('🐟 Un poisson !','Tu replies tes ailes et tu plonges : bien joué. Tu retrouves de l\'élan.',3200);}
-  const d=VOL.decouvrir(E,SITES);if(d){const i=SITES.indexOf(d);SITE_MESH[i].visible=false;save();fxe('bonus');card(`${d.icone} ${d.nom}`,d.texte,9000);if(E.decouvertes.length>=SITES.length)setTimeout(bravo,3000);}
+  const p=VOL.pecher(E,BANCS,dt);if(p){stat.pris++;eclabousser(p.x,p.z);SON.plouf();save();fxs('bulles',.9);fxe(E.combo>=3?'bonus':'bonne');
+   const L=['Les paille-en-queue plongent d\'assez haut, ailes repliées, puis ressortent avec un poisson au bec.','Le paille-en-queue pêche surtout des poissons volants et des calmars, loin des côtes.','Les poissons que tu vois ici sont placés au hasard : ceux de la vraie mer se déplacent avec les courants.'];
+   card(E.combo>1?`🐟 Plongeon ! Série x${E.combo}`:'🐟 Plongeon !',`+${E.dernierGain} plumes. ${E.combo>1?'Enchaîne un autre poisson avant la fin du temps pour garder ta série. ':''}${L[E.poissons%L.length]}`,3600);}
+  if(p)vers(V_PLONGEON[E.poissons%V_PLONGEON.length],5000);
+  majSplash(rdt);
+  const d=VOL.decouvrir(E,SITES);if(d){const i=SITES.indexOf(d);SITE_MESH[i].visible=false;save();fxe('bonus');card(`${d.icone} ${d.nom}`,d.texte,9000);vers(POEMES[d.id]||'',7000,true);if(E.decouvertes.length>=SITES.length)setTimeout(bravo,3000);}
+  if(TOUR.actif){const ev=VIV.tour.pas(TOUR,E,SITES,dt);
+   if(ev==='point'){fxe('bonus');const q=SITES.find(z=>z.id===VIV.TOUR.ORDRE[TOUR.i-1]);card('🏁 '+(q?q.nom:'Étape'),`Étape ${TOUR.i} sur ${VIV.TOUR.ORDRE.length}. Continue en suivant la boussole.`,2800);}
+   if(ev==='fini'){fxe('victoire');E.points+=40;const rec=!E.tourMeilleur||TOUR.temps<E.tourMeilleur;if(rec)E.tourMeilleur=Math.round(TOUR.temps);save();card('🏁 Tour de l\'île terminé !',`${VIV.chrono(TOUR.temps)}${rec?' : nouveau souvenir à battre.':'.'} +40 plumes. Le tour de l'île fait environ 200 km par les routes de l\'île (~).`,12000);vers('L\'île entière tient sous tes ailes.',7000,true);}}
   tipT-=dt;if(tipT<=0&&!$('vcard').style.display.includes('block')){tipT=45;card('🐦 Le savais-tu ?',TIPS[tipI++%TIPS.length],6500);}
-  crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;fxs('oiseau',.35);}
+  crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;SON.cri('paille',{vol:.55});}
  }
+ // relief : cascades animées, lueur des coulées de lave
+ REL.maj(t,rdt,sonE.nuit||0);
+ if(!paused){const cd=REL.suivre(E.x,E.z);if(cd){fxe('bonus');card(`${cd.icone} ${cd.nom}`,cd.texte,9000);}}
+ // paysage sonore
+ sonT-=rdt;if(sonT<=0&&!paused){sonT=.3;const g0=Math.max(0,solKm(E.x,E.z));let ns=0;for(let k=0;k<8;k++){const an=k*Math.PI/4;if(solKm(E.x+Math.sin(an)*.12,E.z+Math.cos(an)*.12)<=0)ns++;}
+  sonE.mer=g0<=0?1:Math.min(1,ns/4);const c=couleurSol(E.x/KM+W/2,E.z/KM+H/2);sonE.foret=(g0>0&&g0<.75&&c[1]>c[0]*1.02&&c[1]>c[2]*1.05)?1:0;sonE.haut=Math.max(0,E.y-g0);sonE.alt=E.y;}
+ if(!paused){sonE.vit=E.vit;sonE.bat=E.bat;sonE.pose=!!E.pose;sonE.marche=E.marche||0;sonE.pas=E.pas||0;sonE.nuit=1-Math.max(0,Math.min(1,cielSon.intensiteSoleil/1.0));
+  SON.maj(rdt,{vit:sonE.vit,haut:sonE.haut,altitude:sonE.alt,mer:sonE.mer,foret:sonE.foret,nuit:sonE.nuit,cascade:REL.proche(E.x,E.z),pluie:METEO.ST.cur.pluie,bat:sonE.bat,pose:sonE.pose,marche:sonE.marche,pas:sonE.pas});
+  cam.getWorldDirection(sonDir);for(const b of FAUNE.list){if(!b.m.bird.visible)continue;const dx=b.x-E.x,dz=b.z-E.z,d=Math.hypot(dx,dz);if(d>.5)continue;b.criT=(b.criT===undefined?2+Math.random()*8:b.criT)-rdt;
+   if(b.criT<=0){b.criT=(b.id==='papangue'?9:5)+Math.random()*10;const pan=d>1e-4?(dx*-sonDir.z+dz*sonDir.x)/d:0;SON.cri(b.id,{vol:Math.pow(1-d/.5,1.4),pan});}}}
  // l'oiseau
  bird.position.set(E.x,E.y,E.z);bird.rotation.order='YXZ';bird.rotation.set(-E.tangage,E.cap,-E.roulis);
  const rap=.55+.45*E.bat,ang=Math.sin(t*(E.bat>.3?11:2.2))*(E.bat>.3?.7:.1)*rap+.12;
- aileG.rotation.z=ang;aileD.rotation.z=-ang;
- corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
- majBancs(t);
+ if(E.pose){if(!posed){O1.pose(1);posed=true;}}else{if(posed){O1.pose(0);posed=false;}aileG.rotation.z=ang;aileD.rotation.z=-ang;aileG.userData.hand.rotation.z=ang*.5;aileD.userData.hand.rotation.z=-ang*.5;}
+ if(E.pose){const mk=E.marche||0,ph=E.pas||0;O1.pieds.forEach((f,i)=>{f.position.z=f.userData.z0+Math.sin(ph+i*Math.PI)*mk*.00004*0+Math.sin(ph+i*Math.PI)*mk*(O1.hauteurSol*.9);f.position.y=-O1.hauteurSol*.58+Math.max(0,Math.cos(ph+i*Math.PI))*mk*O1.hauteurSol*.25;});
+  corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else{corps.rotation.z=0;corps.position.y=0;}
+ corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=E.pose?.55:Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
+ majBancs(t);majOmbre();majSillage(rdt);if(E.ralenti<=0)majSplash(0);
+ const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);METEO.brume(s.fog);
+ if(!paused&&dt>0){const p0=VOL.phase(E.temps||0);
+  if(!vuAube&&E.temps>2&&p0<.25){vuAube=true;vers('L\'aube pose de l\'or sur les pitons.',7000,true);}
+  if(!vuSoir&&p0>.88){vuSoir=true;vers('Le soir verse du feu doux sur la mer.',7000,true);}
+  if(p0<.3)vuSoir=false;if(p0>.6)vuAube=false;
+  // parade : un autre paille-en-queue t'invite à voler à ses côtés
+  parT-=dt;if(!P&&parT<=0&&!E.combo){P=VOL.parade.creer(E);O2.bird.visible=true;balise.visible=true;fxe('oiseau');
+   card('💞 Une parade !','Un autre paille-en-queue t\'invite. À la saison des amours, deux oiseaux volent en parallèle et font des figures ensemble. Rejoins la lumière rose, garde le même cap et la même hauteur pendant 8 secondes.',9500);vers('Deux ailes, un seul ciel.',6000,true);}
+  if(P){const ev=VOL.parade.pas(P,E,dt,solKm);
+   if(ev==='reussie'){save();fxe('bonus');fxs('bulles',.5);card('💞 Parade réussie !','+30 plumes. Chez les paille-en-queue, les couples restent ensemble plusieurs années et se retrouvent au même nid.',8000);vers('Deux ailes, un seul ciel : la parade était belle.',7500,true);}
+   if(ev==='fin')vers('Il s\'éloigne, mais il reviendra.',5500,true);
+   if(P.fini){P=null;O2.bird.visible=false;balise.visible=false;parT=75+Math.random()*50;$('vpar').style.display='none';}}}
+ if(P){O2.bird.position.set(P.x,P.y,P.z);O2.bird.rotation.order='YXZ';O2.bird.rotation.set(-.05*Math.sin(t*.7),P.cap,Math.sin(t*.6+P.graine)*.35);
+  const a2=Math.sin(t*(P.proche?2.2:5))*(P.proche?.1:.5)+.12;O2.aileG.rotation.z=a2;O2.aileD.rotation.z=-a2;O2.aileG.userData.hand.rotation.z=a2*.5;O2.aileD.userData.hand.rotation.z=-a2*.5;
+  O2.corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.06;});
+  balise.position.set(P.x,P.y+.006,P.z);balise.scale.setScalar(.004+Math.min(.02,P.dist*.12));balise.visible=P.dist>.02&&!P.parti;
+  const pv=$('vpar');tmpV.set(P.x,P.y,P.z).project(cam);const cote=tmpV.z>1?'derrière toi':tmpV.x<-.25?'à gauche':tmpV.x>.25?'à droite':'devant';if(!P.parti&&!paused){pv.style.display='block';pv.innerHTML=`💞 Parade : ${P.proche?'continue, vous volez ensemble !':'rejoins la lumière rose ('+cote+', '+Math.round(P.dist*1000)+' m)'}<i><b style="width:${Math.min(100,P.sync/VOL.parade.CONST.BUT*100)}%"></b></i>`;}else pv.style.display='none';}
  // caméra de poursuite, jamais sous le relief
  fwd.set(Math.sin(E.cap),0,Math.cos(E.cap));
  tmp.set(E.x-fwd.x*.021,E.y+.0055+Math.max(0,E.tangage)*.004,E.z-fwd.z*.021);
  const g=Math.max(0,solKm(tmp.x,tmp.z))+.002;if(tmp.y<g)tmp.y=g;
  if(!camInit){camPos.copy(tmp);camInit=true;}else camPos.lerp(tmp,1-Math.exp(-dt*7));
- cam.position.copy(camPos);cam.lookAt(E.x+fwd.x*.012,E.y+.0008+E.tangage*.003,E.z+fwd.z*.012);
+ cam.position.copy(camPos);cam.lookAt(E.x+fwd.x*.012,E.y+.0008+E.tangage*.003,E.z+fwd.z*.012);if(host.cine)host.cine.mise(cam.position.distanceTo(bird.position));
+ if(window.KwVol&&window.KwVol.camTest){const c=window.KwVol.camTest;cam.position.set(c.x,c.y,c.z);cam.lookAt(c.lx,c.ly,c.lz);}
  cam.fov=55+Math.min(10,(E.vit-.22)*45);cam.updateProjectionMatrix();
  // tableau de bord
- hudAcc+=dt;if(hudAcc>.15){hudAcc=0;$('vb0').style.width=E.faim+'%';$('vb1').style.width=E.elan+'%';$('vdec').textContent=`${E.decouvertes.length} / ${SITES.length}`;
+ hudAcc+=dt;if(hudAcc>.15){hudAcc=0;$('vmet').textContent=METEO.label();$('vb0').style.width=E.faim+'%';$('vb1').style.width=E.elan+'%';$('vdec').textContent=`${E.decouvertes.length} / ${SITES.length}`;
   const hAbs=Math.round((E.y-Math.max(0,solKm(E.x,E.z)))*1000);$('valt').textContent=`${Math.round(E.y*1000)} m · ${hAbs} m du sol · ${VOL.vitesseKmh(E)} km/h`;
-  const pp=VOL.plusProche(E,SITES);if(pp){$('vari').setAttribute('transform',`rotate(${-(pp.relevement-E.cap)*180/Math.PI} 17 17)`);$('vcn').innerHTML=`${pp.site.icone} ${pp.site.nom}<br>${pp.distance.toFixed(1).replace('.',',')} km`;}else{$('vcn').textContent='Tout est découvert !';}
+  let pp=VOL.plusProche(E,SITES);let tourTxt='';if(TOUR.actif){const ts=VIV.tour.cible(TOUR,SITES);if(ts){pp={site:ts,relevement:Math.atan2(ts.x-E.x,ts.z-E.z),distance:Math.hypot(ts.x-E.x,ts.z-E.z)};tourTxt=`🏁 ${TOUR.i+1}/${VIV.TOUR.ORDRE.length} · ${VIV.chrono(TOUR.t)}<br>`;}}if(pp){$('vari').setAttribute('transform',`rotate(${-(pp.relevement-E.cap)*180/Math.PI} 17 17)`);$('vcn').innerHTML=`${tourTxt}${pp.site.icone} ${pp.site.nom}<br>${pp.distance.toFixed(1).replace('.',',')} km`;}else{$('vcn').textContent='Tout est découvert !';}
+  const cb=$('vcombo');if(E.combo>1){cb.style.display='block';cb.innerHTML=`🔥 Série <b>x${E.combo}</b> · ${Math.ceil(E.comboT)} s`;}else cb.style.display='none';
+  const cr=$('vcour');const surC=E.courant>.25;cr.style.display=surC&&!paused?'block':'none';cr.textContent=E.courantType==='montagne'?'🌬️ Le vent monte le long de la montagne : plane, il te porte':'🌬️ Courant ascendant le long de la falaise : plane, il te porte';
+  if(surC&&!paused)vers('Le vent te prend par les ailes : laisse-toi porter.',5500);if(surC&&!vuCourant&&!paused){vuCourant=true;card('🌬️ Courant ascendant','Le vent qui rencontre une falaise ou une montagne monte le long de la pente. Les oiseaux de mer s\'en servent pour planer sans fatigue. Toi aussi : ne bats plus des ailes, ton élan remonte.',9000);}
   const h=$('vhint');let m='';if(E.frole)m='Tu frôles le relief : tire vers le haut';else if(E.bord)m='Tu t\'éloignes de l\'île : retour en douceur';else if(E.faim<30)m='Tu as faim : plonge sur un cercle blanc en mer';else if(E.elan<20)m='Plane ou descends pour reprendre de l\'élan';
   h.textContent=m;h.style.display=m&&!paused?'block':'none';}
 }
+// ---------- Se poser, et les autres oiseaux de l'île ----------
+const poseBtn=$('vpose'),poseLab=poseBtn.querySelector('small'),poseIco=poseBtn.querySelector('span');
+const egg=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshStandardMaterial({color:'#f5f1e6',roughness:.6}));egg.scale.set(2.5*KM_CM*2,1.9*KM_CM*2,2.5*KM_CM*2);egg.visible=false;s.add(egg);
+let poseVue=false;
+function majPose(){const chk=VOL.pose.peut(E,solKm);const ok=E.pose||chk.ok;poseBtn.style.display=ok&&!paused?'block':'none';
+ if(E.pose){poseLab.textContent='Décoller';poseIco.textContent='☁️';}else{poseLab.textContent='Se poser';poseIco.textContent='🦶';}
+ poseBtn._chk=chk;}
+poseBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(paused)return;
+ if(E.pose){VOL.pose.decoller(E);egg.visible=false;fxe('bonus');return;}
+ const chk=VOL.pose.peut(E,solKm);if(!chk.ok)return;
+ VOL.pose.poser(E,solKm,O1.hauteurSol*2+.0002);fxe('niveau');
+ if(chk.falaise){egg.position.set(E.x+Math.sin(E.cap+.5)*.0016,Math.max(0,solKm(E.x,E.z))+.0003,E.z+Math.cos(E.cap+.5)*.0016);egg.visible=true;
+  card('🪺 Posé sur une falaise','Le paille-en-queue ne se pose que pour nicher. Il ne fait pas de vrai nid : la femelle ou le mâle pond <b>un seul œuf</b> à même la roche, dans un creux. Ses pattes sont courtes et placées très en arrière : à terre, il avance en se traînant.',10000);}
+ else{card('🦶 Tu te poses','À terre, le paille-en-queue est maladroit : ses pattes sont très courtes, il avance en se traînant à petits pas. Pousse vers l\'avant pour marcher, repose-toi, puis touche « Décoller ».',8000);}
+ if(!poseVue){poseVue=true;}});
+const FAUNE=creerFaune({scene:s,host,E,VOL,solKm,small,vu:VUS,W,H,KM,land,couleurSol,onVu:id=>{VUS.add(id);const o=VOL.OISEAUX[id];E.points+=15;save();fxe('bonus');
+ card(`${o.icone} ${o.nom}`,`<i>${o.latin}</i><br>${o.texte}<br><b>${VOL.echelle(id)}</b> (envergure d'environ ${o.envergure} cm).`,11000);}});
+host.extra.push(()=>{majPose();});
+let FLORE=null;
+function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:VIVA.occupe});}
+host.extra.push(()=>{floreInit();if(!FLORE)return;const z=FLORE.suivre(E.x,E.z);if(z&&z.texte&&!paused)vers(z.texte,9000,false);});
 host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={E,SITES,BANCS,IN,VOL,stat,tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();

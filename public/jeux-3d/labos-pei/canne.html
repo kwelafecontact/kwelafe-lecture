@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la canne à sucre · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo de la canne<small>Une tonne de canne devient du sucre roux</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="4">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Broyage</button><button data-e="2">2 Clarification</button><button data-e="3">3 Évaporation</button><button data-e="4">4 Cuite</button><button data-e="5">5 Turbinage</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Le broyage : presser la canne</h2><p>Les moulins pressent la canne pour en sortir le jus. Ce qui reste, la <b>bagasse</b>, servira de combustible. De l'eau est ajoutée pour rincer la fibre : c'est l'imbibition.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>La clarification : nettoyer le jus</h2><p>Le jus brut est trouble et acide. On ajoute du lait de chaux et on chauffe : les impuretés s'agglomèrent et tombent au fond. Garde le jus près de la neutralité.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>L'évaporation : épaissir en sirop</h2><p>Le jus clair est chauffé dans plusieurs cuves en série (les « effets »). Chaque cuve réutilise la vapeur de la précédente : on économise de l'énergie.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>La cuite : faire pousser les cristaux</h2><p>Sous vide, le sirop devient sursaturé. Sème des graines au bon moment, puis garde la sursaturation dans la zone verte avec l'alimentation en sirop : trop bas les cristaux fondent, trop haut des poussières de cristaux apparaissent.</p><div id="e4c"></div><div class="ligne"><button class="btn gros" id="bGraine">🌱 Semer les graines</button><button class="btn vert" id="bFin4">Terminer la cuite</button><button class="btn" id="bRaz4">Recommencer</button></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le turbinage : séparer sucre et mélasse</h2><p>La centrifugeuse essore la masse cuite : le sucre reste dans le panier, la mélasse passe à travers. Un peu d'eau lave les cristaux. Mais trop de vitesse les casse, et trop d'eau les dissout.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan de ta tonne de canne</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire la chaîne</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Station précédente</button><button class="btn vert" id="bSuiv">Station suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les gains et pertes sont simplifiés pour comprendre le rôle de chaque réglage. La richesse en sucre de 13 % est un ordre de grandeur des campagnes récentes. Les valeurs de pH et de concentration (Brix) sont indicatives.</p></div>
+<div class="volet" id="v3"><h2>Le défi de la sucrerie</h2><p>Récupère un maximum du sucre de la canne en réglant bien chaque station.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
+var cv=L.fit($('cv')),RICH=130; /* 130 kg de sucre dans 1000 kg de canne : richesse d'environ 13 % */
+function rn(seed){var s=seed;return function(){s=(s*16807)%2147483647;return s/2147483647}}
+var C=null;function nvC(){C={on:false,fini:false,S:.88,seeded:false,t:0,size:0,fines:0,cry:[],cf:null,uniform:1,fx:[],ciel:0};$('bGraine').disabled=false;$('e4j').innerHTML=''}
+
+/* ===== réglages ===== */
+G.press=L.curseur($('e1c'),{id:'press',label:'Pression des rouleaux',min:0,max:100,step:1,val:40,fmt:function(v){return v+' %'},aide:'Plus de pression, plus de jus et une bagasse plus sèche. Trop, et des fines passent dans le jus.'});
+G.imb=L.curseur($('e1c'),{id:'imb',label:'Eau d\'imbibition',min:0,max:30,step:1,val:12,fmt:function(v){return v+' % de la canne'},aide:'Elle rince le sucre de la fibre, mais dilue le jus : il faudra évaporer plus d\'eau.'});
+G.bExt=L.barre($('e1j'),{label:'Sucre passé dans le jus',min:60,max:100,zones:[[60,85,'mal'],[85,92,'warn'],[92,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bBrixJ=L.barre($('e1j'),{label:'Concentration du jus (Brix)',min:8,max:22,zones:[[8,13,'warn'],[13,20,'ok'],[20,22,'warn']],fmt:function(v){return v.toFixed(1)+' %'},aide:'Le Brix mesure la part de matières dissoutes dans le jus.'});
+G.bHum=L.barre($('e1j'),{label:'Humidité de la bagasse',min:35,max:60,zones:[[35,48,'ok'],[48,53,'warn'],[53,60,'mal']],fmt:function(v){return v.toFixed(1)+' %'},aide:'Plus elle est sèche, mieux elle brûle à la centrale.'});
+G.chaux=L.curseur($('e2c'),{id:'chaux',label:'Lait de chaux',min:0,max:100,step:1,val:45,fmt:function(v){return v+' %'},aide:'La chaux neutralise l\'acidité du jus.'});
+G.tcl=L.curseur($('e2c'),{id:'tcl',label:'Température du jus',min:60,max:115,step:1,val:100,fmt:function(v){return v+' °C'},aide:'La chaleur fait floculer les impuretés. Trop chaud, le sucre se dégrade.'});
+G.bPh=L.barre($('e2j'),{label:'pH du jus',min:5,max:9,zones:[[5,6.6,'mal'],[6.6,6.9,'warn'],[6.9,7.6,'ok'],[7.6,8,'warn'],[8,9,'mal']],fmt:function(v){return v.toFixed(1).replace('.',',')},aide:'Trop acide : le saccharose se casse. Trop basique : le jus brunit.'});
+G.bCl=L.barre($('e2j'),{label:'Jus clarifié',min:0,max:100,zones:[[0,60,'mal'],[60,85,'warn'],[85,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bLC=L.barre($('e2j'),{label:'Sucre perdu à cette étape',min:0,max:10,zones:[[0,1.5,'ok'],[1.5,4,'warn'],[4,10,'mal']],fmt:function(v){return v.toFixed(1)+' %'}});
+G.vap=L.curseur($('e3c'),{id:'vap',label:'Vapeur de chauffe',min:0,max:100,step:1,val:40,fmt:function(v){return v+' %'},aide:'Elle vient de la centrale qui brûle la bagasse.'});
+G.eff=L.curseur($('e3c'),{id:'eff',label:'Nombre d\'effets (cuves en série)',min:1,max:5,step:1,val:2,fmt:function(v){return v},aide:'Plus d\'effets : plus d\'eau évaporée pour la même vapeur.'});
+G.bBS=L.barre($('e3j'),{label:'Concentration du sirop (Brix)',min:10,max:80,zones:[[10,55,'warn'],[58,68,'ok'],[72,80,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Le bon sirop : autour de 60 à 68 % (valeur indicative).'});
+G.bVap=L.barre($('e3j'),{label:'Énergie consommée',min:0,max:60,zones:[[0,25,'ok'],[25,40,'warn'],[40,60,'mal']],fmt:function(v){return Math.round(v)+' u.'},aide:'Unité relative : moins c\'est mieux, la bagasse suffit alors à tout chauffer.'});
+G.feed=L.curseur($('e4c'),{id:'feed',label:'Alimentation en sirop',min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:'Le sirop frais rajoute de l\'eau et fait baisser la sursaturation.'});
+G.bS=L.barre($('e4c'),{label:'Sursaturation',min:.8,max:1.6,zones:[[.8,1,'mal'],[1,1.05,'warn'],[1.05,1.28,'ok'],[1.28,1.45,'warn'],[1.45,1.6,'mal']],fmt:function(v){return v.toFixed(2).replace('.',',')},aide:'En dessous de 1 les cristaux fondent. Entre 1,05 et 1,28 ils grandissent bien.'});
+G.bTail=L.barre($('e4c'),{label:'Taille des cristaux',min:0,max:100,zones:[[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bPou=L.barre($('e4c'),{label:'Poussières de cristaux (à éviter)',min:0,max:100,zones:[[0,15,'ok'],[15,40,'warn'],[40,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+G.vit=L.curseur($('e5c'),{id:'vit',label:'Vitesse de la centrifugeuse',min:300,max:1600,step:20,val:700,fmt:function(v){return v+' tr/min'},aide:'Plus vite, plus de mélasse est chassée.'});
+G.lav=L.curseur($('e5c'),{id:'lav',label:'Lavage à l\'eau',min:0,max:100,step:1,val:80,fmt:function(v){return v+' %'},aide:'Il enlève la mélasse collée, mais dissout un peu de sucre.'});
+G.bPur=L.barre($('e5j'),{label:'Pureté du sucre',min:85,max:100,zones:[[85,94,'mal'],[94,96,'warn'],[96,100,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' %'}});
+G.bCas=L.barre($('e5j'),{label:'Cristaux cassés ou dissous',min:0,max:12,zones:[[0,2,'ok'],[2,5,'warn'],[5,12,'mal']],fmt:function(v){return v.toFixed(1)+' %'}});
+
+L.pourquoi($('pq'),[
+ {q:'Quand a lieu la campagne sucrière à La Réunion ?',r:'De juillet à décembre environ. Deux sucreries seulement fonctionnent encore : Bois-Rouge à Saint-André et Le Gol à Saint-Louis. La campagne 2025 s\'est terminée mi-décembre, avec près de 1,135 million de tonnes de canne récoltées.',src:'DAAF Réunion (note de conjoncture janvier 2026 ; fiche filière canne)'},
+ {q:'Que devient la bagasse ?',r:'Après le broyage, une tonne de canne laisse en moyenne 320 kg de bagasse, la fibre de la canne. Elle est brûlée dans la centrale voisine pour produire la vapeur et l\'électricité de la sucrerie et du réseau : c\'est la première source d\'énergie renouvelable de l\'île.',src:'DAAF Réunion (filière canne) ; Annales des Mines (2023) ; Connaissance des énergies'},
+ {q:'Pourquoi ajoute-t-on de la chaux ?',r:'Le lait de chaux neutralise l\'acidité du jus et, avec la chaleur, fait s\'agglomérer les impuretés qui tombent en boue (les écumes). La clarification ne retire pourtant jamais toutes les impuretés dissoutes : on améliore la pureté de quelques points seulement.',src:'Brevets USPTO sur la clarification ; Futura-Sciences'},
+ {q:'Pourquoi plusieurs cuves d\'évaporation ?',r:'La vapeur qui sort de la première cuve est encore chaude : elle chauffe la suivante, et ainsi de suite. Avec plusieurs effets, la même vapeur évapore beaucoup plus d\'eau. Le jus passe ainsi d\'environ 15 % de matières dissoutes à un sirop épais.',src:'Annales des Mines (Bois-Rouge) ; procédés sucriers (brevets cités)'},
+ {q:'Pourquoi semer des graines dans la cuite ?',r:'Le sirop concentré sous vide devient sursaturé : le sucre « veut » cristalliser. Les graines servent de départ à des cristaux réguliers qui vont grossir. Si on laisse la sursaturation monter trop haut, de petits cristaux naissent partout : c\'est le « faux grain », qu\'on veut éviter.',src:'Procédé de cristallisation du sucre (brevet EP0655507) ; principe général de cristallisation'},
+ {q:'Qu\'est-ce que la mélasse, et à quoi sert-elle ?',r:'C\'est le sirop épais et sombre qui reste quand on a séparé les cristaux de sucre. Elle est réutilisée dans les cuites suivantes pour récupérer encore du sucre, puis sert à fabriquer du rhum et, depuis 2019, de l\'éthanol combustible.',src:'Annales des Mines (2023) ; Outremers 360 ; brevet US8617315'},
+ {q:'Quelle est la « richesse » de la canne ?',r:'C\'est la part de sucre dans la canne. À La Réunion, elle tourne autour de 13 % : environ 130 kg de sucre dans une tonne de canne, comme à la fin d\'août 2020 (13,34 %). C\'est aussi ce qui détermine le prix payé aux planteurs.',src:'DAAF Réunion (note de conjoncture 2020)'},
+ {q:'Que veut dire « sucre roux » ?',r:'Le sucre roux est un sucre de canne encore recouvert d\'un film de mélasse : il garde sa couleur et son goût. Le raffinage, qui enlève ce film, se fait ailleurs.',src:'Procédés sucriers (brevets cités) ; fiche filière canne DAAF'}
+]);
+
+/* ===== calculs en chaîne ===== */
+function calc(){
+  var press=G.press.get(),imb=G.imb.get(),o={};
+  o.E=clamp(.70+.24*(1-Math.exp(-press/35))+.003*imb,0,.965);
+  o.fines=press>85?(press-85)/15:0;
+  o.Jm=680+10*imb;o.sucreJ=RICH*o.E;o.brixJ=o.sucreJ/o.Jm*115;
+  o.hum=52-.12*press;
+  var chaux=G.chaux.get(),T=G.tcl.get();
+  o.pH=5.3+.026*chaux;
+  o.lossC=0;if(o.pH<6.6)o.lossC+=(6.6-o.pH)*.03;if(o.pH>8)o.lossC+=(o.pH-8)*.03;if(T>106)o.lossC+=(T-106)*.004;if(T<85)o.lossC+=(85-T)*.0005;
+  o.clar=clamp((T-70)/28,0,1)*clamp(1-Math.abs(o.pH-7.2)/2.8,0,1)*(1-o.fines*.3);
+  o.sucreC=o.sucreJ*(1-o.lossC);
+  var vap=G.vap.get(),ef=G.eff.get(),cap=vap/100*(.6+.2*ef);
+  o.brixS=o.brixJ+(70-o.brixJ)*(1-Math.exp(-cap*2.6));
+  o.conso=vap/Math.pow(ef,.7);
+  var vit=G.vit.get(),lav=G.lav.get();
+  o.casse=(vit>1300?(vit-1300)/300*.06:0)+lav/100*.05;
+  o.purete=clamp(88+9.5*(1-Math.exp(-(Math.max(0,vit-300))/600))+lav*.02-(o.clar<.6?(.6-o.clar)*6:0),80,99.5);
+  o.cf=C&&C.cf!=null?C.cf:.9;
+  /* petit malus si le sirop est mal concentré */
+  o.syr=(o.brixS<58?(58-o.brixS)*.004:0)+(o.brixS>72?(o.brixS-72)*.008:0);
+  o.sucre=o.sucreC*o.cf*(1-o.casse/1)*(1-o.syr)*clamp((o.purete-88)/8+.15,.55,1);
+  o.sucre=Math.min(o.sucre,o.sucreC*.97);
+  o.rec=o.sucre/RICH;
+  o.melasse=Math.max(0,o.sucreC-o.sucre)*1.5+60;
+  return o;
+}
+var O=calc();
+
+/* ===== navigation ===== */
+var NOMS=['','Broyage','Clarification','Évaporation','Cuite','Turbinage','Bilan'];
+function aller(n){etape=clamp(n,1,6);for(var i=1;i<=6;i++)$('e'+i).style.display=i===etape?'block':'none';
+  document.querySelectorAll('#etapes button').forEach(function(b){b.classList.toggle('on',+b.dataset.e===etape)});
+  if(etape===4&&C&&!C.fini)C.go=true;$('bPrec').disabled=etape===1;$('bSuiv').disabled=etape===6;if(etape===6)bilan();snd.pop(.1,650);ui()}
+document.querySelectorAll('#etapes button').forEach(function(b){b.addEventListener('click',function(){aller(+b.dataset.e)})});
+$('bPrec').onclick=function(){aller(etape-1)};$('bSuiv').onclick=function(){aller(etape+1)};
+$('bRej').onclick=function(){nvC();aller(1)};
+
+/* ===== cuite : mini-jeu temps réel ===== */
+$('bGraine').onclick=function(){if(C.seeded||C.fini)return;C.on=true;if(C.S<1.0){C.seeded=true;C.size=0.02;snd.erreur();L.toast('Trop tôt : le sirop n\'est pas assez sursaturé, les graines fondent un peu.',2800);C.fondu=1}else{C.seeded=true;C.size=.05;snd.pop(.25,800);L.fxCentre('etoiles',.4)}
+  $('bGraine').disabled=true;for(var i=0;i<14;i++)C.cry.push({a:Math.random()*6.28,r:Math.random()*.7,s:1,ph:Math.random()*6.28})};
+$('bFin4').onclick=function(){finCuite()};
+$('bRaz4').onclick=function(){nvC();ui()};
+function cuite(dt){
+  if(!C||C.fini)return;
+  if(!C.go&&!C.seeded)return;
+  var d=dt*L.vitesse()*.8,n=Math.ceil(d/.1),dm=d/n,f=G.feed.get();
+  for(var i=0;i<n;i++){
+    C.t+=dm;var G0=0;
+    if(C.seeded){var gr=.09*Math.max(0,C.S-1)*(1+C.size*2);G0=gr;C.size=clamp(C.size+gr*dm*.9,0,1.05);
+      if(C.S<1){C.size=Math.max(.02,C.size-.012*dm)}
+      C.S+=(.02-.55*G0-.0004*f)*dm}
+    else{C.S+=(.02-.0004*f*.5)*dm;if(C.S>1.45&&!C.seeded){C.seeded=true;C.size=.03;C.fines+=.25;L.toast('Trop attendu : des poussières de cristaux sont apparues toutes seules !',2800);snd.erreur();$('bGraine').disabled=true}}
+    C.S=clamp(C.S,.8,1.7);
+    if(C.S>1.28)C.fines+=(C.S-1.28)*dm*.9;
+  }
+  C.fines=clamp(C.fines,0,1.5);
+  if(C.on&&!C.seeded){}
+  snd.boucle('bouillon',C.on?.18:.05);
+  if(C.t>70||(C.size>=1.0&&C.seeded))finCuite();
+}
+function finCuite(){
+  if(!C||C.fini)return;if(!C.seeded){L.toast('Sème d\'abord les graines.',2200);return}
+  C.fini=true;snd.silence();
+  C.uniform=clamp(1-C.fines*1.1,.2,1);
+  var tail=clamp(C.size/.8,0,1);C.cf=.84+.12*tail*C.uniform;
+  var ok=C.size>=.7&&C.uniform>=.8;
+  $('e4j').innerHTML='<div class="'+(ok?'bravo':'alerte')+'">'+(ok?'Beaux cristaux réguliers !':C.size<.7?'Les cristaux sont encore petits : la cuite a été arrêtée trop tôt ou la sursaturation trop basse.':'Beaucoup de poussières de cristaux : la sursaturation est montée trop haut.')+' Taille : '+Math.round(C.size/.8*100)+' % de la cible, régularité : '+Math.round(C.uniform*100)+' %.</div>';
+  if(ok){snd.jingle();L.fxCentre('etoiles',.6)}
+  ui();
+}
+/* ===== bilan ===== */
+function bilan(){
+  O=calc();var rec=O.rec,et=rec>=.78?1:0;if(rec>=.83)et=2;if(rec>=.87)et=3;
+  var kgS=Math.round(O.sucre),kgM=Math.round(O.melasse);
+  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  var h='<div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div><table style="width:100%;font-size:15px;border-collapse:collapse">'+
+   '<tr><td>Canne reçue</td><td style="text-align:right">1 000 kg</td></tr>'+
+   '<tr><td>Sucre dans la canne (richesse ~13 %)</td><td style="text-align:right">'+RICH+' kg</td></tr>'+
+   '<tr><td><b>Sucre roux récupéré</b></td><td style="text-align:right"><b>'+kgS+' kg</b></td></tr>'+
+   '<tr><td>Part du sucre récupérée</td><td style="text-align:right">'+Math.round(rec*100)+' %</td></tr>'+
+   '<tr><td>Mélasse (vers rhum et éthanol)</td><td style="text-align:right">'+kgM+' kg</td></tr>'+
+   '<tr><td>Bagasse (vers la centrale)</td><td style="text-align:right">320 kg</td></tr></table>';
+  var etapes=[['Broyage',O.E*100,'du sucre passe dans le jus'],['Clarification',(1-O.lossC)*100,'du sucre conservé'],['Cuite',O.cf*100,'du sucre cristallisé'],['Turbinage',(1-O.casse)*100,'des cristaux gardés']];
+  h+='<p class="doux">Pertes par station : '+etapes.map(function(e){return e[0]+' '+Math.round(e[1])+' %'}).join(', ')+'.</p>';
+  var pire=etapes.slice().sort(function(a,b){return a[1]-b[1]})[0];
+  h+='<p>'+(et>=3?'Superbe campagne : presque tout le sucre de la canne est devenu sucre roux.':'Ton point faible : <b>'+pire[0]+'</b>. Retourne à cette station et ajuste les réglages.')+'</p>';
+  if(!C||C.cf==null)h+='<p class="alerte">Tu n\'as pas encore joué la cuite : une valeur moyenne est utilisée. Va à la station 4.</p>';
+  h+='<p class="src">Tous les chiffres viennent d\'un modèle pédagogique simplifié.</p>';
+  $('e6t').innerHTML=h;
+  if(et>0&&C&&C.cf!=null){L.fait('canne',et);if(!bilan.pay||bilan.pay<et){var gain=pb?(et-(bilan.pay||0))*3:(bilan.pay?0:2);if(gain>0){L.letchis(gain,'labo-canne','campagne réussie');snd.jingle();L.fxCentre('confettis',.7)}bilan.pay=et}}
+  majDefi(rec,et);
+}
+function majDefi(rec,et){rec=rec==null?O.rec:rec;et=et||0;function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(rec>=.78,'Récupérer 78 % du sucre ★')+l(rec>=.83,'Récupérer 83 % du sucre ★★')+l(rec>=.87,'Récupérer 87 % du sucre ★★★')+'<p class="doux">Sucre récupéré en ce moment : '+Math.round(rec*100)+' %. Il faut avoir joué la cuite (station 4) pour gagner des étoiles. Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p>'+
+  '<p class="src">Astuce : une pression moyenne à forte, un pH autour de 7, un sirop entre 60 et 68 %, des cristaux réguliers et une vitesse de centrifugeuse sans excès.</p>'}
+/* ===== interface vivante ===== */
+function ui(){
+  O=calc();
+  G.bExt.set(O.E*100);G.bBrixJ.set(O.brixJ);G.bHum.set(O.hum);
+  G.bPh.set(O.pH);G.bCl.set(O.clar*100);G.bLC.set(O.lossC*100);
+  G.bBS.set(O.brixS);G.bVap.set(O.conso);
+  G.bPur.set(O.purete);G.bCas.set(O.casse*100);
+  if(C){G.bS.set(C.S);G.bTail.set(C.size/.8*100);G.bPou.set(C.fines*100)}
+  var h='<span>Station <b>'+etape+' / 6 '+NOMS[etape]+'</b></span><span>Sucre récupérable <b>'+Math.round(O.rec*100)+' %</b></span>';
+  $('hud').innerHTML=h;
+  var tl=document.querySelectorAll('#etapes button');tl.forEach(function(b){var n=+b.dataset.e;b.classList.toggle('fait',(n===4&&C&&C.cf!=null))});
+  if(!ui.t||performance.now()-ui.t>400){ui.t=performance.now();majDefi()}
+}
+['press','imb','chaux','tcl','vap','eff','vit','lav'].forEach(function(k){G[k].inp.addEventListener('input',function(){ui()})});
+
+/* ===== dessin ===== */
+function rrp(c,x,y,w,h,r){c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rr(c,x,y,w,h,r){c.beginPath();rrp(c,x,y,w,h,r)}
+function fond(c,w,h,a,b){var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h)}
+function etiquette(c,txt,x,y){c.fillStyle='#fff';c.font='600 12.5px system-ui';c.textAlign='center';c.fillText(txt,x,y);c.textAlign='left'}
+function rouleau(c,x,y,r,rot,col){c.fillStyle=col||'#7d848c';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#4b5157';c.lineWidth=2;c.stroke();c.strokeStyle='#5b6168';c.lineWidth=3;for(var i=0;i<10;i++){var a=i/10*6.28+rot;c.beginPath();c.moveTo(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);c.stroke()}}
+var HS={};
+function dessin1(c,w,h,t){
+  fond(c,w,h,'#b8dcd8','#e9dfae');c.fillStyle='#6d8f6a';c.beginPath();c.moveTo(0,h*.55);c.lineTo(w*.3,h*.38);c.lineTo(w*.6,h*.5);c.lineTo(w*.85,h*.35);c.lineTo(w,h*.5);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+  c.fillStyle='#8c6b45';c.fillRect(0,h*.82,w,h*.18);
+  var press=G.press.get(),imb=G.imb.get(),sp=t*(1.6);
+  /* tapis de canne */
+  c.fillStyle='#3a3f45';c.fillRect(0,h*.52,w*.42,12);c.strokeStyle='#555';for(var k=0;k<14;k++){c.beginPath();c.moveTo(((k*w*.03)-(t*40)%(w*.03)),h*.52);c.lineTo(((k*w*.03)-(t*40)%(w*.03)),h*.52+12);c.stroke()}
+  var r=rn(4);for(var q=0;q<12;q++){var x=((q*w*.04)+(t*40))%(w*.42)-w*.02,y=h*.5-r()*10-4;c.fillStyle=q%2?'#7a9a45':'#8aa84e';c.save();c.translate(x,y);c.rotate(-.1+r()*.2);c.fillRect(-w*.05,-4,w*.1,8);c.fillStyle='#5a7a30';c.fillRect(-w*.05,-1,w*.1,2);c.restore()}
+  /* moulin : trois rouleaux */
+  var mx=w*.55,my=h*.5,R=Math.min(w,h)*.085;
+  c.fillStyle='#4a5057';rr(c,mx-R*2.4,my-R*2.3,R*4.8,R*4.6,14);c.fill();
+  rouleau(c,mx-R*1.1,my-R*.7,R,sp,'#8a9199');rouleau(c,mx+R*1.1,my-R*.7,R,-sp,'#8a9199');rouleau(c,mx,my+R*.9,R,sp,'#8a9199');
+  /* jus */
+  var jus=Math.round(60+O.E*100);c.fillStyle='#6f7b32';rr(c,mx-R*1.8,my+R*2.4,R*3.6,R*1.1,6);c.fill();c.fillStyle='#b8b04a';c.fillRect(mx-R*1.7,my+R*2.4+R*1.1*(1-O.E),R*3.4,R*1.1*O.E*.95);
+  for(var d=0;d<8;d++){var dy=(t*140+d*30)%(R*1.2);c.fillStyle='rgba(190,185,80,.9)';c.beginPath();c.ellipse(mx-R*.7+d*R*.2,my+R*1.9+dy,2.4,4,0,0,7);c.fill()}
+  /* imbibition */
+  if(imb>0){c.fillStyle='#bfe0f5';for(var e=0;e<Math.min(18,imb);e++){var ey=(t*180+e*37)%(R*1.8);c.beginPath();c.ellipse(mx+R*2.1+e%3*3,my-R*2.3+ey,2,3.5,0,0,7);c.fill()}c.fillStyle='#7fb7d8';c.fillRect(mx+R*1.9,my-R*2.6,R*.9,8);etiquette(c,'imbibition',mx+R*2.35,my-R*2.8)}
+  /* bagasse */
+  c.fillStyle='#3a3f45';c.fillRect(mx+R*2.4,my+R*.6,w*.3,10);var bg=O.hum>50?'#b69a5a':O.hum>46?'#c9ae6a':'#d9c07a';
+  for(var b=0;b<18;b++){var bx=mx+R*2.6+((b*w*.017+t*30)%(w*.28));c.fillStyle=bg;c.beginPath();c.ellipse(bx,my+R*.45+Math.sin(b*3)*3,12,6,0,0,7);c.fill()}
+  etiquette(c,'bagasse : 320 kg/t',mx+R*2.4+w*.12,my+R*1.3);etiquette(c,'cannes',w*.2,h*.47);etiquette(c,'moulin à 3 rouleaux',mx-R*1.2,my-R*2.45);etiquette(c,'jus de canne',mx,my+R*3.9);
+  /* chaudière */
+  c.fillStyle='#8a4524';rr(c,w*.84,h*.2,w*.12,h*.3,8);c.fill();c.fillStyle='#6a3216';c.fillRect(w*.88,h*.08,w*.03,h*.14);
+  for(var s=0;s<4;s++){var sy=h*.08-((t*20+s*14)%60);c.fillStyle='rgba(235,235,235,'+(.5-(h*.08-sy)/150)+')';c.beginPath();c.arc(w*.895+Math.sin(s+t)*6,sy,8+(h*.08-sy)/6,0,7);c.fill()}
+  etiquette(c,'centrale',w*.9,h*.55);
+  HS=[{r:[.5,.3,.2,.4],t:'<b>Le moulin</b> : trois rouleaux cannelés pressent la canne. Plus la pression est forte, plus il sort de jus.'},{r:[.58,.64,.2,.2],t:'<b>La bagasse</b> : la fibre qui reste. 320 kg par tonne de canne, brûlés à la centrale pour la vapeur et l\'électricité.'}];
+}
+function dessin2(c,w,h,t){
+  fond(c,w,h,'#c9e0dc','#a9a98a');c.fillStyle='#8c6b45';c.fillRect(0,h*.86,w,h*.14);
+  var chaux=G.chaux.get(),T=G.tcl.get();
+  /* cuve de chaux */
+  var lx=w*.12,ly=h*.22,lw=w*.16,lh=h*.3;c.fillStyle='#d9dde0';rr(c,lx,ly,lw,lh,8);c.fill();c.fillStyle='#fff';rr(c,lx+6,ly+lh*.4,lw-12,lh*.55,5);c.fill();etiquette(c,'lait de chaux',lx+lw/2,ly+lh+16);
+  /* clarificateur */
+  var cx=w*.42,cy=h*.18,cw=w*.34,ch=h*.62;c.fillStyle='#5b6168';rr(c,cx,cy,cw,ch,14);c.fill();
+  var liq=c.createLinearGradient(0,cy,0,cy+ch);var tr=1-O.clar;liq.addColorStop(0,'rgb('+Math.round(200+tr*-60)+','+Math.round(190-tr*70)+','+Math.round(90-tr*20)+')');liq.addColorStop(1,'rgb(120,100,60)');
+  c.save();c.beginPath();rrp(c,cx+8,cy+8,cw-16,ch-16,10);c.clip();c.fillStyle=liq;c.fillRect(cx,cy,cw,ch);
+  /* flocons qui tombent */
+  var r=rn(7),n=Math.round(40*clamp((T-70)/30,0,1)*clamp(chaux/60,.2,1.2));for(var i=0;i<n;i++){var fx=cx+12+r()*(cw-24),ph=r(),fy=cy+10+((t*(30+ph*30)+ph*ch)%(ch-30));c.fillStyle='rgba(110,80,40,.75)';c.beginPath();c.arc(fx,fy,2+ph*3,0,7);c.fill()}
+  var boue=clamp(O.clar,0,1)*ch*.2+10;c.fillStyle='#5c3f22';c.fillRect(cx,cy+ch-boue,cw,boue);
+  c.fillStyle='rgba(255,255,255,.1)';c.fillRect(cx,cy,cw,12);
+  c.restore();etiquette(c,'écumes (boues)',cx+cw/2,cy+ch-boue/2+4);
+  /* tuyau chaux */
+  c.strokeStyle='#e8e8e8';c.lineWidth=6;c.beginPath();c.moveTo(lx+lw,ly+lh*.5);c.lineTo(cx-10,ly+lh*.5);c.lineTo(cx-10,cy+30);c.lineTo(cx+8,cy+30);c.stroke();
+  for(var d=0;d<5;d++){var dx=lx+lw+((t*70+d*30)%(cx-lx-lw-10));c.fillStyle='rgba(255,255,255,'+clamp(chaux/60,.1,1)+')';c.beginPath();c.arc(dx,ly+lh*.5,3,0,7);c.fill()}
+  /* chauffage */
+  c.strokeStyle=T>100?'#ff7a3a':'#ffb347';c.lineWidth=5;c.beginPath();for(var z=0;z<6;z++){c.moveTo(cx+20,cy+ch*.4+z*10);c.lineTo(cx+cw-20,cy+ch*.4+z*10)}c.stroke();
+  c.fillStyle='#fff';c.font='700 15px system-ui';c.textAlign='center';c.fillText(T+' °C',cx+cw/2,cy-8);c.textAlign='left';
+  /* sortie jus clair */
+  var c2=c.createLinearGradient(0,0,w,0);c.strokeStyle='#c8b45a';c.lineWidth=10;c.beginPath();c.moveTo(cx+cw,cy+ch*.25);c.lineTo(w*.9,cy+ch*.25);c.stroke();etiquette(c,'jus clarifié',w*.86,cy+ch*.25-14);
+  /* pH */
+  var px=w*.82,py=h*.58;c.fillStyle='#10100f';rr(c,px-w*.07,py,w*.14,h*.2,10);c.fill();var pc=O.pH<6.6?'#e8504a':O.pH>8?'#d94ab0':O.pH>=6.9&&O.pH<=7.6?'#3fbf7a':'#e0a030';c.fillStyle=pc;c.beginPath();c.arc(px,py+h*.07,h*.045,0,7);c.fill();c.fillStyle='#fff';c.font='700 14px system-ui';c.textAlign='center';c.fillText('pH '+O.pH.toFixed(1).replace('.',','),px,py+h*.17);c.textAlign='left';
+  HS=[{r:[.4,.15,.36,.65],t:'<b>Le clarificateur</b> : la chaleur et la chaux font tomber les impuretés en boue au fond. Le jus clair sort par le haut.'},{r:[.1,.2,.2,.35],t:'<b>Le lait de chaux</b> neutralise l\'acidité du jus. Trop de chaux le fait brunir, trop peu laisse le sucre se dégrader.'}];
+}
+function dessin3(c,w,h,t){
+  fond(c,w,h,'#c9e0dc','#a8b0a0');c.fillStyle='#8c6b45';c.fillRect(0,h*.88,w,h*.12);
+  var ef=G.eff.get(),vap=G.vap.get(),bj=O.brixJ,bs=O.brixS,cw=Math.min(w*.14,w/(ef+1.4)),gap=(w*.9-cw*ef)/Math.max(1,ef),x0=w*.05;
+  for(var i=0;i<ef;i++){
+    var x=x0+i*(cw+gap),y=h*.2,hh=h*.6,u=ef>1?i/(ef-1):1;
+    c.fillStyle='#60666d';rr(c,x,y,cw,hh,12);c.fill();
+    var br=bj+(bs-bj)*(i+1)/ef;var col=c.createLinearGradient(0,y,0,y+hh);var dk=clamp((br-12)/60,0,1);col.addColorStop(0,'rgb('+Math.round(205-dk*50)+','+Math.round(190-dk*70)+','+Math.round(95-dk*60)+')');col.addColorStop(1,'rgb('+Math.round(170-dk*60)+','+Math.round(140-dk*60)+','+Math.round(70-dk*40)+')');
+    c.save();c.beginPath();rrp(c,x+6,y+6,cw-12,hh-12,8);c.clip();c.fillStyle=col;c.fillRect(x,y+hh*.35,cw,hh);
+    var nb=Math.round(vap/100*18*(1-u*.3));var r=rn(i+3);for(var b=0;b<nb;b++){var bx=x+10+r()*(cw-20),ph=r(),by=y+hh-10-((t*(40+ph*60)+ph*hh)%(hh*.65));c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(bx,by,2+ph*3,0,7);c.fill()}
+    c.restore();
+    c.fillStyle='#fff';c.font='700 13px system-ui';c.textAlign='center';c.fillText(Math.round(br)+' %',x+cw/2,y-6);c.font='11px system-ui';c.fillText('effet '+(i+1),x+cw/2,y+hh+16);c.textAlign='left';
+    if(i<ef-1){c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=3;c.setLineDash([6,5]);c.beginPath();c.moveTo(x+cw/2,y+4);c.quadraticCurveTo(x+cw+gap/2,y-26,x+cw+gap+cw/2,y+4);c.stroke();c.setLineDash([])}
+  }
+  c.fillStyle='#fff';c.font='600 12.5px system-ui';c.fillText('jus clair '+bj.toFixed(0)+' %',x0,h*.12);c.textAlign='right';c.fillText('sirop '+Math.round(bs)+' %',w*.95,h*.12);c.textAlign='left';
+  c.fillStyle='rgba(255,255,255,.7)';c.fillText('la vapeur de chaque cuve chauffe la suivante',w*.28,h*.94);
+  HS=[{r:[0,.15,1,.7],t:'<b>Les effets</b> : cuves en série. La vapeur produite par l\'une chauffe la suivante, ce qui économise beaucoup d\'énergie.'}];
+}
+function dessin4(c,w,h,t){
+  fond(c,w,h,'#c9e0dc','#a8a898');var cx=w*.4,cy=h*.5,R=Math.min(w*.28,h*.3);
+  c.fillStyle='#6a7078';c.beginPath();c.ellipse(cx,cy+R*.15,R*1.12,R*1.02,0,0,7);c.fill();
+  var mass=c.createRadialGradient(cx,cy,R*.1,cx,cy,R);var s=C?C.S:.9,k=clamp((s-.9)/.6,0,1);mass.addColorStop(0,'rgb('+Math.round(200+k*20)+','+Math.round(150+k*10)+',80)');mass.addColorStop(1,'rgb(150,100,50)');
+  c.fillStyle=mass;c.beginPath();c.ellipse(cx,cy,R,R*.92,0,0,7);c.fill();
+  /* cristaux */
+  if(C){C.cry.forEach(function(q,i){var rr2=Math.sqrt(q.r)*R*.78,x=cx+Math.cos(q.a+t*.04)*rr2,y=cy+Math.sin(q.a+t*.04)*rr2*.9,sz=2+C.size*10*(.8+.4*Math.sin(q.ph));
+    c.fillStyle='rgba(255,246,220,.95)';c.strokeStyle='rgba(120,90,50,.6)';c.lineWidth=1;c.save();c.translate(x,y);c.rotate(q.ph+t*.1);c.beginPath();c.moveTo(-sz,0);c.lineTo(0,-sz*.8);c.lineTo(sz,0);c.lineTo(0,sz*.8);c.closePath();c.fill();c.stroke();c.restore()});
+    /* poussières */
+    var nf=Math.round(clamp(C.fines,0,1.2)*60),r=rn(11);for(var f=0;f<nf;f++){var a=r()*6.28,rd=Math.sqrt(r())*R*.8;c.fillStyle='rgba(255,255,255,.75)';c.fillRect(cx+Math.cos(a)*rd,cy+Math.sin(a)*rd*.9,2,2)}
+    /* nouvelle graine visuelle */
+  }
+  /* hublot + vapeur */
+  c.strokeStyle='#cfd5db';c.lineWidth=6;c.beginPath();c.ellipse(cx,cy,R*1.0,R*.92,0,0,7);c.stroke();
+  c.fillStyle='#8a8f96';rr(c,cx-R*.18,cy-R*1.5,R*.36,R*.5,6);c.fill();
+  for(var p=0;p<5;p++){var py=cy-R*1.5-((t*25+p*14)%60);c.fillStyle='rgba(240,240,240,'+(.6-(cy-R*1.5-py)/110)+')';c.beginPath();c.arc(cx+Math.sin(p+t)*6,py,6+(cy-R*1.5-py)/8,0,7);c.fill()}
+  etiquette(c,'cuite sous vide',cx,cy+R*1.3);
+  /* jauge sursaturation verticale */
+  var gx=w*.8,gy=h*.27,gh=h*.55,gw=22;c.fillStyle='#10100f';rr(c,gx,gy,gw,gh,8);c.fill();
+  function Y(v){return gy+gh-(v-.8)/.8*gh}
+  [[.8,1,'#d44'],[1,1.05,'#e0a030'],[1.05,1.28,'#3fbf7a'],[1.28,1.45,'#e0a030'],[1.45,1.6,'#d44']].forEach(function(z){c.fillStyle=z[2];c.globalAlpha=.55;c.fillRect(gx+2,Y(z[1]),gw-4,Y(z[0])-Y(z[1]));c.globalAlpha=1});
+  var sv=C?C.S:.88;c.fillStyle='#fff';c.beginPath();c.moveTo(gx-8,Y(sv));c.lineTo(gx+2,Y(sv)-6);c.lineTo(gx+2,Y(sv)+6);c.fill();c.fillRect(gx,Y(sv)-1,gw,2);
+  c.font='600 12px system-ui';c.fillStyle='#fff';c.textAlign='center';c.fillText('sursat. '+sv.toFixed(2).replace('.',','),gx+gw/2-10,gy-8);c.textAlign='left';
+  if(C&&!C.seeded){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(w*.03,h*.17,w*.66,24);c.fillStyle='#fff';c.font='600 12px system-ui';c.fillText('Attends la zone verte, puis sème les graines',w*.03+8,h*.17+16)}
+  HS=[{r:[.12,.12,.55,.75],t:'<b>La cuite</b> : sous vide, le sirop s\'évapore à basse température. Les cristaux de sucre grossissent autour des graines semées.'}];
+}
+function dessin5(c,w,h,t){
+  fond(c,w,h,'#c9e0dc','#a8a898');var cx=w*.42,cy=h*.45,R=Math.min(w*.21,h*.27),vit=G.vit.get(),lav=G.lav.get(),rot=t*(vit/200);
+  c.fillStyle='#5a6068';c.beginPath();c.arc(cx,cy,R*1.18,0,7);c.fill();c.fillStyle='#2b2f33';c.beginPath();c.arc(cx,cy,R*1.1,0,7);c.fill();
+  c.strokeStyle='#aab1b8';c.lineWidth=5;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  /* trous du panier */
+  c.fillStyle='#10100f';for(var i=0;i<48;i++){var a=i/48*6.28+rot*.0;c.beginPath();c.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,2,0,7);c.fill()}
+  /* sucre collé au panier */
+  var sg=O.purete,sc='rgb('+Math.round(210+(sg-90)*3)+','+Math.round(160+(sg-90)*8)+','+Math.round(90+(sg-90)*8)+')';c.strokeStyle=sc;c.lineWidth=R*.22;c.beginPath();c.arc(cx,cy,R*.88,0,7);c.stroke();
+  /* mélasse projetée */
+  var nm=Math.round(clamp((vit-300)/1300,0,1)*40+6),r=rn(8);for(var m=0;m<nm;m++){var a2=r()*6.28,rd=R*(1.0+((t*(1.3+r())*1.6+r())%1)*.1);c.fillStyle='rgba(70,35,15,.85)';c.beginPath();c.arc(cx+Math.cos(a2)*rd,cy+Math.sin(a2)*rd,2.2,0,7);c.fill()}
+  /* lavage */
+  if(lav>0){c.fillStyle='rgba(180,225,250,'+(.2+lav/160)+')';for(var l=0;l<Math.round(lav/6);l++){var la=r()*6.28,ld=r()*R*.6;c.beginPath();c.arc(cx+Math.cos(la+t)*ld,cy+Math.sin(la+t)*ld,2.5,0,7);c.fill()}c.fillStyle='#7fb7d8';c.fillRect(cx-4,cy-R*1.55,8,R*.5)}
+  /* cristaux + axe */
+  c.fillStyle='#8a8f96';c.beginPath();c.arc(cx,cy,R*.12,0,7);c.fill();
+  /* bacs */
+  c.fillStyle='#5a3a22';rr(c,w*.72,h*.62,w*.22,h*.2,10);c.fill();c.fillStyle='#2e1a0e';rr(c,w*.72+6,h*.62+8,w*.22-12,h*.2-14,6);c.fill();etiquette(c,'mélasse',w*.83,h*.86);
+  c.fillStyle='#8a8f96';rr(c,w*.72,h*.2,w*.22,h*.2,10);c.fill();var rr3=rn(5);for(var k=0;k<50;k++){c.fillStyle=sc;c.beginPath();c.ellipse(w*.72+10+rr3()*(w*.22-20),h*.2+h*.2-12-rr3()*h*.1,4,3,rr3()*3,0,7);c.fill()}etiquette(c,'sucre roux',w*.83,h*.16);
+  c.strokeStyle='#5a3a22';c.lineWidth=6;c.beginPath();c.moveTo(cx+R*1.1,cy+R*.5);c.lineTo(w*.72,h*.7);c.stroke();
+  c.strokeStyle='#d9c07a';c.beginPath();c.moveTo(cx+R*.5,cy-R*.9);c.lineTo(w*.72,h*.32);c.stroke();
+  etiquette(c,vit+' tr/min',cx,cy+R*1.45);
+  HS=[{r:[.12,.1,.6,.7],t:'<b>La centrifugeuse</b> : la masse cuite tourne vite dans un panier percé. La mélasse traverse, les cristaux restent.'}];
+}
+function dessin6(c,w,h,t){
+  fond(c,w,h,'#c9e0dc','#a8b0a0');O=calc();var cx=w*.5,base=h*.82,bw=Math.min(w*.14,60);
+  var data=[['Sucre roux',O.sucre,'#e8d3a0'],['Mélasse',O.melasse,'#5a3a22'],['Bagasse',320,'#b69a5a']],max=Math.max(RICH,O.melasse,320)*1.1;
+  data.forEach(function(d,i){var x=w*.2+i*w*.27,hh=d[1]/max*h*.6;c.fillStyle=d[2];rr(c,x,base-hh,bw,hh,8);c.fill();c.fillStyle='#fff';c.font='700 15px system-ui';c.textAlign='center';c.fillText(Math.round(d[1])+' kg',x+bw/2,base-hh-8);c.font='600 13px system-ui';c.fillText(d[0],x+bw/2,base+18);c.textAlign='left'});
+  c.fillStyle='rgba(255,255,255,.8)';c.font='600 13px system-ui';c.fillText('Pour 1 000 kg de canne',w*.05,h*.08);
+  c.fillText('(la bagasse produit vapeur et électricité)',w*.05,h*.08+18);
+}
+function dessine(){var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;
+  ({1:dessin1,2:dessin2,3:dessin3,4:dessin4,5:dessin5,6:dessin6})[etape](c,w,h,t)}
+$('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev),x=p.x/cv.w,y=p.y/cv.h;(HS||[]).forEach(function(z){if(x>=z.r[0]&&x<=z.r[0]+z.r[2]&&y>=z.r[1]&&y<=z.r[1]+z.r[3]){L.toast(z.t,5000);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3)}})});
+function update(dt){
+  var s1=etape===1?1:0;snd.boucle('moulin',s1*.35);
+  snd.boucle('vapeur',etape===3?G.vap.get()/100*.25:0);
+  snd.boucle('bouillon',etape===3?G.vap.get()/100*.3:0);
+  snd.boucle('tambour',etape===5?clamp((G.vit.get()-300)/1300,0,1)*.35:0);
+  if(etape===4)cuite(dt);else if(C&&C.on&&!C.fini){snd.boucle('bouillon',0)}
+  if(etape===4)ui();
+}
+L.faune('papangue');L.init({jeu:'canne',onMode:function(){ui()}});
+nvC();aller(1);ui();
+L.loop(update,dessine);
+window.__k={get C(){return C},get O(){return O},G:G,go:aller,calc:calc,bilan:bilan,finCuite:finCuite};
+})();
+</script></body></html>

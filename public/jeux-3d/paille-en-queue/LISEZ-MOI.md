@@ -1,0 +1,115 @@
+# Paille-en-queue, l'île vue du ciel
+
+Tu es un phaéton à bec jaune, le paille-en-queue de La Réunion. Tu survoles l'île, tu découvres 25 sites réels et tu plonges sur les poissons.
+
+## Lot 1 (6 décembre 2026)
+- Plongeon spectaculaire : éclaboussure, gouttes, léger ralenti, bulles et son KwFX.
+- Séries (combos x1 à x5) : chaque poisson attrapé en moins de 14 s monte la série ; plumes gagnées, meilleure série dans le carnet. Aucune punition quand elle retombe.
+- Courants ascendants le long des falaises et des montagnes : tu planes sans effort et ton élan remonte (fiche pédagogique au premier courant).
+- Ombre de l'oiseau sur le sol et la mer, sillage sur l'eau.
+- 25 sites (12 nouveaux : Saint-Gilles, Saint-Leu, Étang-Salé, Saint-Louis, Saint-Joseph, Cap Méchant, Saint-Philippe, Sainte-Rose, Saint-André, Plaine-des-Palmistes, Le Tampon, Plaine-des-Cafres).
+- Interface éloignée des bords de l'écran (iPhone/iPad) et blocage des touchers sur les zones interactives.
+
+## Flore de La Réunion (7 décembre 2026)
+- Les 116 plantes de la bibliothèque « Flore de La Réunion en billboards » (arbres, palmiers, fleurs, cultures, épices, plantes des Hauts) sont posées sur l'île (`flore.js`, `flore-data.js`, atlas `flore-atlas.webp`).
+- Placement par bouquets selon l'altitude et le côté : cryptomérias et tamarins des Hauts, filaos et cocotiers du littoral, canne et letchis, ajoncs et branles des sommets, etc.
+- Les plantes sont agrandies (x9) pour rester lisibles depuis le ciel. En volant bas, la fiche de la plante survolée (nom et nom latin) s'affiche.
+- Un seul maillage et un seul shader (billboards tournés vers la caméra) : léger pour iPhone et iPad. Non testé sur appareils réels (captures SwiftShader en portrait et paysage seulement).
+
+## Faune de La Réunion (7 décembre 2026)
+- Les 21 animaux de la bibliothèque « Faune » (oiseaux, reptiles, mammifères, insectes, mer) sont dans le jeu (`faune-bb.js`, `faune-data.js`, atlas `faune-atlas.webp`) : environ 420 individus sur iPhone, 900 sur iPad et ordinateur.
+- Placement par habitat : tec-tec et pétrel de Barau dans les Hauts, papangue au-dessus des forêts, paille-en-queue le long des falaises, cardinal et caméléon côté sous le vent, tortues, dauphins et baleines en mer près de la côte.
+- Mouvements : vol en cercles, battement d'ailes, papillons et abeilles qui virevoltent, nage lente. Les tailles suivent la racine carrée de la taille réelle (la baleine reste 10 fois plus grande que le tec-tec, pas 100 fois), puis tous sont agrandis (x1,7) pour rester lisibles depuis le ciel.
+- Éducatif : en volant près d'un animal, sa fiche (nom, nom latin, un fait) s'affiche avec le compte des espèces repérées (x / 21).
+- Un seul maillage dynamique et un seul shader. Non testé sur appareils réels. Dessins faits de mémoire à partir des fiches, sans comparaison détaillée aux photos (geckos et ailes des oiseaux en vol à améliorer).
+
+## Cœur KwFX
+La logique (courants, plongeon, séries) est dans `lib/commun/kwelafe-fx-vol.js` (KwFX_VOL v1.1), enregistrée dans le savoir de iakwfx.
+
+## Statut
+Non Stable, non testé sur iPhone/iPad réels (captures SwiftShader en portrait et paysage seulement). Les bancs de poissons sont placés au hasard. Les sons de la sonothèque ne sont pas tous présents : KwFX retombe sur ses sons de synthèse.
+
+## Lot 2, partie poétique (6 décembre 2026)
+- Lumière qui change doucement : aube dorée, plein jour, soir doré (cycle d'environ 8 minutes), halo de soleil, brume colorée.
+- Lueurs douces qui flottent autour de l'oiseau.
+- Un vers pour chacun des 25 sites, affiché au centre à la découverte, et « Mon poème du vol » dans le carnet. Vers aussi au plongeon, au courant ascendant, à l'aube et au soir.
+- Parade : un autre paille-en-queue t'invite (lumière rose) ; vole à ses côtés, même cap et même hauteur, 8 secondes (+30 plumes). Compteur de parades dans le carnet.
+- Phaéton refait d'après les fiches Faune-Réunion et Biotope : virgule noire derrière l'œil, barre noire de l'aile aux scapulaires, bout d'aile noir, bec jaune orangé, deux longues plumes de queue.
+- Cœur KwFX v1.2 : `ciel`, `phase`, `parade` dans `lib/commun/kwelafe-fx-vol.js`.
+- Pas encore fait : les nids sur les falaises.
+
+## Lot 3 : végétation luxuriante (6 déc. 2026)
+- Des milliers d'arbres poussent autour de l'oiseau (3 000 environ sur iPhone/iPad, jusqu'à 10 000 sur ordinateur), recalculés quand tu avances, qui se balancent dans le vent.
+- Où pousse quoi (règle dans le cœur KwFX 1.3, `VOL.flore`) : palmiers et filaos près de la mer, flamboyants rares sur le littoral, forêt humide jusqu'à 1 300 m, tamarins des Hauts à ombrelle plate de 1 300 à 1 900 m, bruyères au-dessus.
+- Les arbres ne poussent que là où l'image satellite est verte : pas sur la lave de l'Enclos, la roche nue ni les pentes très raides.
+- En changeant de zone, un court texte explique la végétation survolée.
+- Fichiers : `flore.js` (dessin), `monde.js` (`couleurSol`), `vol.js` (branchement). Limites : arbres stylisés, non testés sur un vrai iPhone/iPad.
+
+## Correctif eau (6 déc. 2026)
+- Le scintillement de la mer venait des détails très fins (vaguelettes, dentelle, reflets, mousse) trop petits pour un pixel quand ils sont loin. Ils s'effacent maintenant avec la distance (shader de `monde.js`).
+- Mesure en simulation logicielle : environ 2,4 fois moins de pixels qui changent quand l'oiseau avance de 3 m. Non testé sur un vrai iPhone/iPad.
+
+## Lot 4 : un vrai ciel (6 déc. 2026)
+- Un dôme de ciel remplace le fond uni : dégradé du zénith (bleu profond) à l'horizon (qui rejoint la brume), disque de soleil avec halo, nuages de bruit qui dérivent lentement.
+- Les couleurs suivent le cycle du jour du cœur KwFX (`VOL.ciel` fournit maintenant `zenith`) : aube dorée, plein jour bleu, crépuscule rose et orangé. Le cycle dure 480 s ; plein jour vers 91 s.
+- Fichier : `ciel.js`, branché dans `vol.js` (`majCiel`). Moins de détail sur iPhone/iPad. Non testé sur un vrai appareil.
+
+## Lot 5 : oiseau d'après nature (6 déc. 2026)
+- Le paille-en-queue est refait d'après les proportions réelles du phaéton à bec jaune (Phaethon lepturus) : corps fuselé, tête fine avec trait noir sur l'œil, bec jaune orangé de 4,5 cm, envergure 92 cm, deux plumes caudales fines de 40 cm (environ la moitié de la longueur totale), queue courte, pattes noires repliées.
+- Les ailes sont pointues, balayées vers l'arrière, avec la barre noire diagonale sur le dessus de l'aile interne et les grandes primaires noires ; le dessous est blanc avec le bout noir. Le bout d'aile bat avec un léger retard sur l'aile interne.
+- Mesures dans le cœur KwFX 1.4 (`VOL.OISEAU`), modèle dans `oiseau.js`. Sources : Wikipédia, USGS, All About Birds, New Zealand Birds Online. L'oiseau est agrandi (×2) pour rester lisible ; non testé sur un vrai iPhone/iPad.
+
+## Lot 6 : se poser et les oiseaux de l'île à l'échelle réelle (6 déc. 2026)
+- **Se poser** : près du sol, à terre, un bouton « Se poser » apparaît (au-dessus de « Battre »). L'oiseau replie les ailes, tient sur ses pattes courtes, l'élan remonte vite ; « Décoller » le relance. Sur une falaise, un œuf unique apparaît à côté de lui : le vrai paille-en-queue ne fait pas de nid. On ne perd jamais.
+- **Six autres oiseaux** (`especes.js`, `faune-bb.js`) : papangue (envergure 125-140 cm), pétrel de Barau (98 cm), merle pays (22 cm), tec-tec (12,5 cm), oiseau blanc (environ 11 cm), oiseau la vierge (environ 20 cm). 1 cm réel vaut la même longueur dans le jeu pour toutes les espèces : le papangue est plus grand que toi, le tec-tec presque six fois plus petit.
+- Les rapaces et pétrels tournent en vol, les petits oiseaux se perchent et font de petits sauts. En s'approchant d'un oiseau, une carte donne son nom, sa taille et la comparaison avec toi (+15 plumes). Le carnet liste les oiseaux rencontrés avec des barres d'envergure.
+- Mesures dans le cœur KwFX 1.5 (`VOL.OISEAUX`, `VOL.echelle`, `VOL.pose`). Sources : SEOR, plan national d'actions du papangue, ONF, Wikipédia. Les tailles marquées « environ » (oiseau blanc, oiseau la vierge, envergures des petits oiseaux) sont des ordres de grandeur à vérifier ; les couleurs des petits oiseaux sont simplifiées. Non testé sur un vrai iPhone/iPad.
+
+## Lot 7 : marcher et décor épuré (6 déc. 2026)
+- **Marcher** : posé, pousser vers l'avant (glisser vers le haut, flèche haut ou W) fait avancer l'oiseau à petits pas, pattes alternées et léger balancement. Il ne va ni dans l'eau ni sur une pente trop raide (cœur KwFX 1.6, `VOL.pose`, `e.marche`).
+- **Moins de bulles** : les nuages blancs flottants et les « lueurs » autour de l'oiseau sont supprimés ; le ciel dessine ses propres nuages.
+
+## Lot 8 : le son (6 déc. 2026)
+Module du cœur KwFX `lib/commun/kwelafe-fx-vol-son.js` (aucun fichier audio : tout est fabriqué en direct, donc plus de 404 de sons dans ce jeu).
+- **Vent** : suit la vitesse et l'altitude, avec des rafales ; léger posé au sol.
+- **Mer** : ressac au rythme des vagues, plus fort bas et près de la côte, écume en aigus.
+- **Forêt** : cigales et petits chants (oiseau blanc, merle, tec-tec) quand on survole la végétation le jour ; plus calme la nuit.
+- **Cris** : paille-en-queue, papangue, pétrel, merle, tec-tec, oiseau blanc, oiseau la vierge ; chaque oiseau croisé crie de temps en temps, plus fort quand il est près, à gauche ou à droite selon sa position.
+- **Plongeon** (éclaboussure), **ailes** qui battent, **petits pas** sur le sol.
+- Le son démarre au premier toucher (règle iPhone/iPad). Réglage « Son » dans le carnet, touche M au clavier ; le choix est gardé. Pas de voix, volume plafonné par un compresseur.
+- Limites : timbres synthétisés, inspirés des cris réels, pas des enregistrements ; non écouté sur iPhone ou iPad (vérifié seulement par mesure du niveau sonore en navigateur de test).
+
+## Lot 9 : relief, falaises, cascades, coulées de lave (6 déc. 2026)
+Données et règles dans le cœur KwFX 1.7 (`VOL.RELIEF`), dessin dans `relief.js` et `monde.js`.
+- **Falaises et remparts** : sur les pentes raides, la roche est découpée (bruit en arêtes) et étagée en bancs et corniches ; le sol devient roche sombre striée sur les parois, en gardant le vert des fonds de cirque. Le relief de vol suit le nouveau maillage (on ne traverse pas la roche).
+- **Cascades** : Voile de la Mariée (Salazie), Bras de Caverne et ravine Mazerin (Trou de Fer). Rubans d'eau animés qui suivent la pente, brume au pied, carte d'explication au premier passage, grondement qui monte quand on s'en approche. Coordonnées d'après Wikipédia (Voile de la Mariée), Wondermondo et Laurent Michon, Université de La Réunion (Trou de Fer) ; hauteurs de chute (150 m, 300 m, 270 m) arrondies, et la carte est trop fine (71 m par pixel) pour des parois de plusieurs centaines de mètres : la hauteur dessinée est plus faible que la réalité.
+- **Coulées de lave noires** : 4 coulées tracées en suivant la plus forte pente depuis l'Enclos jusqu'à la mer, cratère Dolomieu, fines fissures rougeoyantes qui ressortent surtout au crépuscule. Les points de départ sont approximatifs (marqués « ~ ») : le tracé suit le relief de la carte, pas les coulées réelles de 1977 ou 2007.
+- Limites : non testé sur iPhone ou iPad ; sur petit écran, mailles plus grossières (le relief y est moins découpé).
+
+## Lot 10 : l'île vivante (6 déc. 2026)
+Règles et chiffres dans le nouveau module du cœur KwFX `lib/commun/kwelafe-fx-vol-vivant.js` (saisons, baleines, nuages, villages, tour de l'île, album) ; dessin dans `vivant.js` et `monde.js`.
+- **Mer** : récif de l'Ermitage et de Saint-Leu avec lagon turquoise et ligne de vagues qui déferlent au large ; reflets du soleil adoucis (ils s'effacent avec la distance, pour ne pas scintiller) ; sous chaque cercle de plongeon, un banc de poissons sombres se voit sous la surface, plus quelques bancs de lagon.
+- **Nuages** : plafond de nuages sur les Hauts (1 900 à 2 500 m, plus épais l'après-midi), nappes de brume dans Mafate, Cilaos et Salazie le matin, brouillard autour du volcan.
+- **Lieux** : cases créoles groupées autour des villes (colorées, toits rouges, tôle ou verts), route qui suit le tour de l'île, champs de canne qui ondulent dans le vent entre 15 et 650 m. La flore laisse ces zones libres.
+- **Vie** : baleines à bosse de juillet à octobre (4, taille réelle, souffle et sauts), bancs de poissons, deux groupes d'oiseaux de mer, poussières lumineuses qui montent le long des pentes où le vent monte.
+- **Défis et album** : « Tour de l'île » sans pression (14 étapes, la boussole guide, le temps n'est qu'un souvenir à battre), bouton « Photo » et album de 12 photos (lieu, moment, saison), choix de la saison dans le carnet (automatique selon la date).
+- **Rendu final** : KwFX Cinéma (bloom, brume, étalonnage) testé avec le ciel : il se combine bien. `?cine=0` le coupe.
+- Limites : maisons, route et champs sont approximatifs (villes placées d'après leurs coordonnées, maisons tirées au hasard, route non cadastrale) ; les baleines sont placées au hasard au large de la côte ouest ; la brume de volcan est discrète ; non testé sur iPhone ou iPad (coût des champs, maisons et nuages à valider) ; mesuré seulement en rendu logiciel.
+
+## Lot 11 : météo dynamique (7 déc. 2026)
+Règles dans le nouveau module du cœur KwFX `lib/commun/kwelafe-fx-vol-meteo.js` ; dessin dans `meteo.js` ; pluie et tonnerre ajoutés à `kwelafe-fx-vol-son.js`.
+- **Cinq temps** : dégagé, nuageux, averses, orage, brume. Ils changent d'eux-mêmes toutes les deux minutes de vol environ, tirés selon la saison (été austral plus pluvieux et orageux, hiver plus sec).
+- **Pas le même partout** : il pleut plus à l'est (côte au vent, alizés) et sur les pentes de 250 à 2 300 m ; la côte ouest reste plus sèche. Des cellules de pluie se déplacent, donc on peut passer du sec à l'averse en quelques kilomètres.
+- **Effets** : ciel plus sombre et plus gris, nuages plus fournis, brume qui raccourcit la vue, mer plus agitée et sans reflets, pluie en traits autour de l'oiseau, éclairs puis tonnerre en retard selon la distance, bruit de pluie. Une puce sous l'altitude indique le temps local.
+- **Choix manuel** dans le carnet (automatique, clair, nuageux, averses, orage, brume) pour observer chaque temps. Une carte explique chaque temps la première fois.
+- Aucun danger : la météo ne fait jamais perdre.
+- Limites : temps tiré au sort, pas la météo du jour ; pas de cyclone (événement à part) ; éclair simple (un seul trait) ; non testé sur iPhone ou iPad ; son de pluie et de tonnerre non écouté.
+
+## KwFX Cinéma (6 décembre 2026)
+Bloom, ombres de contact, brume, rayons de soleil, profondeur de champ (mise au point sur l'oiseau) et étalonnage selon l'heure, par `lib/commun/kwelafe-fx-cinema.js`. `?cine=0` pour couper, `?heure=18.5` pour essayer. La qualité baisse toute seule si l'appareil est lent. Non testé sur iPhone/iPad. Détails : `documentation/KWFX-CINEMA.md`.
+
+## KwFX Ciel et Banc (6 décembre 2026)
+Le ciel se calcule (aube, midi, couchant, nuit avec étoiles et Croix du Sud) et suit l'heure de La Réunion : lumières, brume et mer changent avec lui. `?ciel=0` pour couper, `?heure=18.4` pour essayer. `?banc=1` affiche un petit encadré de mesure (images par seconde, test par niveau, rapport à copier) à lancer sur ton iPhone ou iPad. Non testé sur iPhone/iPad. Détails : `documentation/KWFX-CIEL-BANC.md`.
+
+## Fusion avec main (7 décembre 2026)
+Main contenait entre-temps une flore 3D (`flore-3d.js`, ex-`flore.js`) et des oiseaux 3D (`faune.js`). Rien n'est supprimé : la flore en billboards (`flore.js`) et la faune en billboards (`faune-bb.js`) s'ajoutent, et les deux familles coexistent. Les papangues et tec-tecs peuvent donc apparaître dans les deux. Non testé sur iPhone/iPad.

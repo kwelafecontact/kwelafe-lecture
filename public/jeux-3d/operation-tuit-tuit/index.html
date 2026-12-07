@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Opération Tuit-tuit</title>
+<style>
+:root{--a:#173a27;--b:#0e2a1e;--acc:#a6d86b;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button><button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button><small class="foot">kwelafeproduction.com</small></div>`);
+$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+if(o.win){const old=S.done[K.lvl]||0;if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+</script><script>
+/* Opération Tuit-tuit : restaurer la forêt de la Roche Écrite (faits : SEOR, Parc national, UICN, Département) */
+const G={id:'tuit',title:'Opération Tuit-tuit',tagline:'Sauve la forêt du tuit-tuit : arrache les plantes envahissantes, plante des arbres péi.',
+how:['Glisse sur une plante envahissante pour l\'arracher.','Choisis un arbre péi en bas, touche une case vide pour le planter.','Pose des postes contre les rats et protège les nids.'],
+facts:["Le tuit-tuit est l'échenilleur de La Réunion. Ce petit oiseau ne vit qu'à La Réunion, dans la forêt de la Roche Écrite.",
+"Le tuit-tuit mesure environ 20 centimètres. Le mâle chante des « tuit » répétés, d'où son nom.",
+"Le chant du tuit-tuit porte à plusieurs centaines de mètres, mais l'oiseau reste très discret.",
+"L'UICN classe le tuit-tuit « en danger critique » : c'est le dernier stade avant la disparition à l'état sauvage.",
+"En 2004, seulement 6 couples de tuit-tuit étaient connus. En 2022, on en comptait 52. Les actions de protection fonctionnent !",
+"Le tuit-tuit vit dans la forêt primaire d'altitude de la Roche Écrite, sur environ 19 km², au nord-est de l'île.",
+"Il mange surtout des insectes : plus de 90 % de son régime. Chenilles et phasmes en font partie.",
+"Il mange parfois des fruits, comme ceux du change-écorce, du tan rouge ou du bringellier marron.",
+"Le rat noir et le chat haret sont ses principaux prédateurs. Dans certaines études, 95 % des nids étaient attaqués par des rats.",
+"Pour protéger les nids, on installe plus de 1 500 postes d'appâtage contre les rats, renouvelés chaque année, tous les 30 mètres environ.",
+"Depuis 2016, des chantiers participatifs permettent à des bénévoles d'aider à protéger la forêt du tuit-tuit.",
+"Les déchets, même biodégradables, attirent les rats et les chats. Dans la forêt, on repart avec tout ce qu'on a apporté.",
+"Une plante envahissante est une espèce introduite par l'humain qui se met à proliférer et menace les milieux d'origine.",
+"Une espèce indigène ou endémique n'est jamais envahissante chez elle : au pire, on dit qu'elle est dominante.",
+"Le goyavier est apprécié pour ses fruits, mais c'est aussi une des plantes les plus envahissantes de La Réunion.",
+"La longose, ou choka vert, forme de gros massifs qui étouffent les plantes locales.",
+"La vigne marronne (raisin marron) prolifère dans les forêts depuis longtemps : dès la fin du XIXe siècle, on s'en inquiétait déjà.",
+"Plus de 100 plantes introduites sont aujourd'hui une menace majeure pour la flore de La Réunion.",
+"Les plantes envahissantes sont la première menace pour la biodiversité de l'île.",
+"Des stations de biosécurité permettent de frotter ses chaussures avant d'entrer en forêt, pour ne pas transporter de graines.",
+"Le mahot, le tan rouge et le change-écorce sont des arbres de nos forêts : en les plantant, on redonne un abri aux oiseaux.",
+"On peut signaler une plante invasive repérée dans la nature au Groupe espèces invasives de La Réunion.",
+"Le Parc national de La Réunion organise des chantiers pour arracher les plantes invasives avec les habitants.",
+"Un quart des espèces indigènes évaluées à La Réunion en 2020 est menacé de disparition."],
+quiz:[{q:"Comment s'appelle le tuit-tuit en français ?",o:["L'échenilleur de La Réunion","Le martin triste","Le paille-en-queue"],a:0,e:"Son nom savant est Lalage newtoni."},
+{q:"Dans quelle forêt vit le tuit-tuit ?",o:["La Roche Écrite","Le Maïdo","Bébour"],a:0,e:"Il ne vit que dans le massif de la Roche Écrite."},
+{q:"Combien de couples étaient connus en 2004 ?",o:["6","60","600"],a:0,e:"Il y en avait 52 en 2022 grâce aux actions de protection."},
+{q:"De quoi se nourrit surtout le tuit-tuit ?",o:["D'insectes","De poissons","De graines"],a:0,e:"Plus de 90 % de son régime."},
+{q:"Quel animal attaque les nids du tuit-tuit ?",o:["Le rat noir","Le tangue","Le papangue"],a:0,e:"Le rat noir et le chat haret sont ses principaux prédateurs."},
+{q:"Qu'est-ce qu'une plante envahissante ?",o:["Une plante introduite qui prolifère et menace les milieux","Une plante très belle","Une plante qui pousse vite chez elle"],a:0,e:"C'est une espèce introduite devenue proliférante."},
+{q:"Que sont les postes d'appâtage ?",o:["Des pièges à rats installés en forêt","Des nichoirs","Des abris pour randonneurs"],a:0,e:"Ils protègent les nids."},
+{q:"Quel arbre est de chez nous ?",o:["Le tan rouge","Le goyavier","Le jamrose"],a:0,e:"Le tan rouge est indigène."},
+{q:"Lequel est une plante envahissante ?",o:["La vigne marronne","Le mahot","Le change-écorce"],a:0,e:"On l'appelle aussi raisin marron."},
+{q:"À quoi sert une station de biosécurité ?",o:["À frotter ses chaussures pour retirer les graines","À acheter des plantes","À observer les oiseaux"],a:0,e:"Elle évite de transporter des graines d'invasives."},
+{q:"Que veut dire « endémique » ?",o:["Qui n'existe qu'à un endroit du monde","Qui vit en groupe","Qui change de couleur"],a:0,e:"Le tuit-tuit est endémique de La Réunion."},
+{q:"Que fait le mâle tuit-tuit pour se faire entendre ?",o:["Il chante des « tuit »","Il frappe un tronc","Il siffle comme le merle"],a:0,e:"Son chant donne son nom à l'oiseau."}],
+factFor(l){return this.facts[(l-1)%this.facts.length]}};
+let C,cells,cols,rows,cs,gx,gy,sel,tool,seeds,baits,tick,tcd,rats,nests,over,pal,lastPlant=-1,hover=-1,pullP=0,ticks,popT;
+const NAT=[{id:'tan',n:'Tan rouge',c:'#b5603a',c2:'#e08c5a'},{id:'chg',n:'Change-écorce',c:'#6fae48',c2:'#a6d86b'},{id:'mah',n:'Mahot',c:'#2f8a5a',c2:'#f3c6d8'}];
+const INV=[{id:'goy',n:'Goyavier',c:'#1f5a2c',c2:'#d94b3a'},{id:'cho',n:'Longose (choka vert)',c:'#6b9a2a',c2:'#f2d34a'},{id:'vig',n:'Vigne marronne',c:'#5a3a52',c2:'#8c6a88'},{id:'jam',n:'Jamrose',c:'#3d7a3a',c2:'#f5a3c0'}];
+function cfg(l){const d=(l-1)/149;return{d,cols:l<30?5:l<80?6:7,rows:l<30?7:l<80?8:9,nests:Math.min(5,2+Math.floor(d*4)),ticks:Math.round(14+d*22),iv:Math.max(2.3,4.8-d*2.3),spread:.28+.3*d,start:3+Math.round(d*9),ratEvery:Math.max(2,Math.round(6-d*4)),baits:3+Math.round(d*3),kinds:Math.min(4,1+Math.floor(l/25))}}
+G.begin=function(l){C=cfg(l);K.setWorld(1000);const asp=K.W/K.H;cols=C.cols;rows=C.rows;if(asp>1.3){const t=cols;cols=rows+1;rows=t}
+const r=K.rng(l*104729+5);G.r=r;cells=[];for(let i=0;i<cols*rows;i++)cells.push({t:0,k:0,lv:0,pr:0});
+nests=[];while(nests.length<C.nests){const i=Math.floor(r()*cols*rows);if(cells[i].nest||nearEdge(i))continue;cells[i].nest=3;cells[i].t=0;nests.push(i)}
+let n=0;while(n<C.start){const i=Math.floor(r()*cols*rows);const c=cells[i];if(c.nest||c.t||nests.some(q=>dc(q,i)<2))continue;c.t=2;c.k=Math.floor(r()*C.kinds);c.lv=1+Math.floor(r()*2);n++}
+for(let i=0;i<4;i++){const j=Math.floor(r()*cols*rows);if(!cells[j].t&&!cells[j].nest){cells[j].t=1;cells[j].k=Math.floor(r()*3);cells[j].lv=3}}
+sel=0;tool='arr';seeds=6;baits=C.baits;ticks=0;tcd=C.iv;rats=[];over=false;pal=null;G.over=false;K.hand.down=hd;K.hand.move=hm;K.hand.up=hu;layout();hudUpd()};
+function nearEdge(i){const x=i%cols,y=Math.floor(i/cols);return x<1||y<1||x>cols-2||y>rows-2}
+function dc(a,b){return Math.max(Math.abs(a%cols-b%cols),Math.abs(Math.floor(a/cols)-Math.floor(b/cols)))}
+let LAND=false;function layout(){K.setWorld(1000);const U=K.W,V=K.H;LAND=U>V*1.3;const top=U<640?112:70,bot=LAND?10:120,aw=LAND?U-120:U-16;const cw=aw/cols,ch=(V-top-bot)/rows;cs=Math.min(cw,ch);gx=(aw-cs*cols)/2+(LAND?6:8);gy=top+(V-top-bot-cs*rows)/2;pal=null}
+G.resize=function(){if(!cells)return;if(K.mode==='play'&&K.aspChanged()){G.begin(K.lvl);return}layout()};
+function cellAt(x,y){const cx=Math.floor((x-gx)/cs),cy=Math.floor((y-gy)/cs);if(cx<0||cy<0||cx>=cols||cy>=rows)return-1;return cy*cols+cx}
+function palRect(i){const n=NAT.length+2;if(LAND){const top=70,h=Math.min(92,(K.H-top-12)/n-6);return{x:K.W-98,y:top+i*(h+6),w:88,h}}const w=Math.min(84,(K.W-20)/n-6);const tot=n*(w+6)-6;const x0=(K.W-tot)/2;return{x:x0+i*(w+6),y:K.H-110,w,h:96}}
+function palHit(x,y){for(let i=0;i<NAT.length+2;i++){const r=palRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i}return-1}
+function hd(x,y){if(K.mode!=='play'||over)return;const p=palHit(x,y);if(p>=0){if(p<NAT.length){tool='pla';sel=p}else if(p===NAT.length){tool='arr'}else{tool='bait'}K.sfx('pop');return}
+act(cellAt(x,y),true)}
+function hm(x,y){if(K.mode!=='play'||!K.ptr.down||over)return;if(palHit(x,y)>=0)return;act(cellAt(x,y),false)}
+function hu(){hover=-1}
+function act(i,first){hover=i;if(i<0)return;const c=cells[i];
+/* rat : on le chasse d'un toucher */
+const ri=rats.findIndex(q=>q.i===i);if(ri>=0){const q=rats[ri];rats.splice(ri,1);K.sfx('ok');const s=cx(i);K.burst(s[0],s[1],8,'#aaa',60);K.float(s[0],s[1]-10,'Rat chassé','#fff');return}
+if(tool==='pla'&&!c.t&&!c.nest&&lastPlant!==i){if(seeds>0){c.t=1;c.k=sel;c.lv=1;seeds--;lastPlant=i;K.sfx('pop');const s=cx(i);K.burst(s[0],s[1],6,NAT[sel].c2,40);hudUpd()}else if(first)K.toast('Plus de graines : les arbres adultes en donnent.')}
+else if(tool==='bait'&&first&&!c.bait&&baits>0){c.bait=1;baits--;K.sfx('pop');hudUpd()}
+else if(tool==='arr'&&c.t===2){c.pr=0}}
+function cx(i){const x=gx+(i%cols+.5)*cs,y=gy+(Math.floor(i/cols)+.5)*cs;return[x,y]}
+function nb(i){const x=i%cols,y=Math.floor(i/cols),o=[];if(x>0)o.push(i-1);if(x<cols-1)o.push(i+1);if(y>0)o.push(i-cols);if(y<rows-1)o.push(i+cols);return o}
+function doTick(){ticks++;const r=G.r;
+for(let i=0;i<cells.length;i++){const c=cells[i];if(c.t&&c.lv<3&&r()<.7)c.lv++}
+const add=[];for(let i=0;i<cells.length;i++){const c=cells[i];if(c.t===2&&c.lv>=2&&r()<C.spread){const o=nb(i);const j=o[Math.floor(r()*o.length)];const d=cells[j];if(!d.nest&&(!d.t||(d.t===1&&d.lv<3&&r()<.5)))add.push([j,c.k])}else if(c.t===1&&c.lv>=3&&seeds<12&&r()<.5)seeds++}
+for(const[a,k]of add){const d=cells[a];if(d.nest)continue;d.t=2;d.k=k;d.lv=1;d.pr=0}
+/* rats */
+if(ticks%C.ratEvery===0){const e=Math.floor(r()*4),pos=e===0?[Math.floor(r()*cols)]:e===1?[(rows-1)*cols+Math.floor(r()*cols)]:e===2?[Math.floor(r()*rows)*cols]:[Math.floor(r()*rows)*cols+cols-1];rats.push({i:pos[0]})}
+for(let q=rats.length-1;q>=0;q--){const rt=rats[q];let best=nests[0],bd=1e9;for(const n of nests){if(cells[n].nest>0&&dc(n,rt.i)<bd){bd=dc(n,rt.i);best=n}}
+const x=rt.i%cols,y=Math.floor(rt.i/cols),tx=best%cols,ty=Math.floor(best/cols);let nx=x+Math.sign(tx-x),ny=y+Math.sign(ty-y);if(Math.abs(tx-x)>Math.abs(ty-y))ny=y;else nx=x;if(Math.random()<.15){nx=x+(Math.random()<.5?-1:1);nx=K.clamp(nx,0,cols-1)}
+rt.i=ny*cols+nx;const cc=cells[rt.i];if(cc.bait){cc.bait=0;rats.splice(q,1);const s=cx(rt.i);K.burst(s[0],s[1],10,'#ffd35a',60);K.float(s[0],s[1]-10,'Poste : rat arrêté','#ffd35a');K.sfx('ok');continue}
+if(cc.nest>0){cc.nest--;rats.splice(q,1);const s=cx(rt.i);K.sfx('bad');K.float(s[0],s[1]-14,cc.nest>0?'Nid attaqué':'Nid perdu','#ff9a8a')}}
+hudUpd();checkEnd()}
+function cover(){let n=0;for(const c of cells)if(c.t===2)n++;return n/cells.length}
+function alive(){return nests.filter(n=>cells[n].nest>0).length}
+function checkEnd(){if(over)return;if(alive()<Math.ceil(C.nests/2)||cover()>.5){over=true;G.over=true;K.finish({win:false,line:alive()<Math.ceil(C.nests/2)?'Trop de nids ont été perdus. Pose des postes contre les rats.':'Les plantes envahissantes ont pris la forêt. Arrache-les plus vite.'});return}
+if(ticks>=C.ticks){over=true;G.over=true;const a=alive(),cv=cover();const st=(a===C.nests&&cv<.12)?3:(a>=C.nests-1&&cv<.25)?2:1;K.finish({win:true,stars:st,line:a+' couple'+(a>1?'s':'')+' de tuit-tuit protégé'+(a>1?'s':'')+'. Plantes envahissantes : '+Math.round(cv*100)+' % de la forêt.'})}}
+G.update=function(dt){if(over)return;tcd-=dt;if(tcd<=0){tcd=C.iv;doTick()}
+if(K.ptr.down&&tool==='arr'&&hover>=0&&cells[hover].t===2){const c=cells[hover];c.pr+=dt/(.28*c.lv);if(c.pr>=1){c.t=0;c.pr=0;const s=cx(hover);K.sfx('splash');K.burst(s[0],s[1],10,'#7ac24a',70);K.float(s[0],s[1]-12,'Arraché','#cdf5a0');if(!G.tg){G.tg=1}hudUpd()}}
+if(!K.ptr.down)lastPlant=-1;hudTick()};
+function hudUpd(){K.hud('<div class="chip">Couples <b>'+alive()+' / '+C.nests+'</b></div>','<div class="chip">Graines <b>'+seeds+'</b></div><div class="chip">Postes <b>'+baits+'</b></div>','<div class="chip">Envahies <b>'+Math.round(cover()*100)+' %</b></div><div class="chip">Manche <b>'+ticks+' / '+C.ticks+'</b></div>')}
+let hudT=0;function hudTick(){hudT++}
+function drawPlant(c,x,y,s,t,k,lv,pr){const sc=s*(.24+.14*lv);c.save();c.translate(x,y);
+if(t===1){const P=NAT[k];c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,sc*.5,sc*.8,sc*.3,0,0,6.283);c.fill();
+c.fillStyle=P.c;c.beginPath();c.arc(0,0,sc*.75,0,6.283);c.fill();c.fillStyle=P.c2;if(k===2){for(let i=0;i<7;i++){const a=i*.9;c.beginPath();c.arc(Math.cos(a)*sc*.45,Math.sin(a)*sc*.45,sc*.12,0,6.283);c.fill()}}else{for(let i=0;i<4;i++){const a=i*1.6+.4;c.beginPath();c.arc(Math.cos(a)*sc*.35,Math.sin(a)*sc*.35,sc*.28,0,6.283);c.fill()}}
+c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.arc(-sc*.2,-sc*.25,sc*.3,0,6.283);c.fill()}
+else{const P=INV[k];c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,sc*.5,sc*.8,sc*.3,0,0,6.283);c.fill();c.fillStyle=P.c;
+if(P.id==='cho'){for(let i=0;i<6;i++){c.save();c.rotate(i*1.05);c.beginPath();c.ellipse(sc*.4,0,sc*.55,sc*.16,0,0,6.283);c.fill();c.restore()}c.fillStyle=P.c2;c.beginPath();c.ellipse(0,-sc*.1,sc*.1,sc*.4,0,0,6.283);c.fill()}
+else if(P.id==='vig'){c.strokeStyle=P.c;c.lineWidth=Math.max(2,sc*.1);for(let i=0;i<5;i++){c.beginPath();c.moveTo(0,0);c.bezierCurveTo(sc*.8*Math.cos(i*1.3),sc*.9*Math.sin(i*1.6),-sc*.5,sc*.7*Math.cos(i),sc*.7*Math.cos(i*2.2),sc*.7*Math.sin(i*2.7));c.stroke()}c.fillStyle=P.c2;for(let i=0;i<5;i++){c.beginPath();c.arc(Math.cos(i*1.9)*sc*.5,Math.sin(i*1.9)*sc*.5,sc*.1,0,6.283);c.fill()}}
+else{c.beginPath();c.arc(0,0,sc*.78,0,6.283);c.fill();c.fillStyle=P.c2;for(let i=0;i<6;i++){c.beginPath();c.arc(Math.cos(i*1.1+.3)*sc*.4,Math.sin(i*1.1+.3)*sc*.4,sc*.11,0,6.283);c.fill()}}
+if(pr>0){c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.arc(0,0,sc*.95,-1.57,-1.57+6.283*pr);c.stroke()}}
+c.restore()}
+G.draw=function(c,dt){if(!cells){G.begin(1);K.mode='title';K.playing=false}
+const W=K.W,H=K.H;let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#173a27');g.addColorStop(1,'#0e2a1e');c.fillStyle=g;c.fillRect(0,0,W,H);
+for(let i=0;i<cells.length;i++){const[x,y]=cx(i),cc=cells[i];const odd=((i%cols)+Math.floor(i/cols))%2;c.fillStyle=odd?'#1f4a30':'#235336';K.rr(c,x-cs/2+2,y-cs/2+2,cs-4,cs-4,cs*.18);c.fill();
+if(hover===i&&K.ptr.down){c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;K.rr(c,x-cs/2+2,y-cs/2+2,cs-4,cs-4,cs*.18);c.stroke()}
+if(nests.includes(i)){const dead=cc.nest===0;c.fillStyle=dead?'#4a3a30':'#7a5a3a';c.beginPath();c.ellipse(x,y+cs*.1,cs*.34,cs*.2,0,0,6.283);c.fill();if(!dead){c.fillStyle='#9fb0b8';c.beginPath();c.ellipse(x,y-cs*.05,cs*.17,cs*.12,0,0,6.283);c.fill();c.fillStyle='#e8ecee';c.beginPath();c.ellipse(x,y+cs*.0,cs*.12,cs*.07,0,0,6.283);c.fill();c.fillStyle='#1c2226';c.beginPath();c.arc(x+cs*.1,y-cs*.09,cs*.025,0,6.283);c.fill();
+for(let h=0;h<cc.nest;h++){c.fillStyle='#ff7a8a';c.beginPath();c.arc(x-cs*.2+h*cs*.2,y+cs*.3,cs*.05,0,6.283);c.fill()}}}
+if(cc.t)drawPlant(c,x,y,cs,cc.t,cc.k,cc.lv,cc.pr);
+if(cc.bait){c.fillStyle='#ffd35a';K.rr(c,x-cs*.18,y-cs*.1,cs*.36,cs*.24,4);c.fill();c.fillStyle='#4a3200';c.font='700 '+Math.round(cs*.18)+'px system-ui';c.textAlign='center';c.fillText('✕',x,y+cs*.08)}}
+for(const q of rats){const[x,y]=cx(q.i);c.fillStyle='#6b6b70';c.beginPath();c.ellipse(x,y,cs*.22,cs*.13,0,0,6.283);c.fill();c.beginPath();c.arc(x+cs*.18,y,cs*.09,0,6.283);c.fill();c.strokeStyle='#6b6b70';c.lineWidth=2;c.beginPath();c.moveTo(x-cs*.2,y);c.quadraticCurveTo(x-cs*.35,y+cs*.15,x-cs*.45,y);c.stroke();c.fillStyle='#ff5a5a';c.beginPath();c.arc(x+cs*.22,y-cs*.02,cs*.025,0,6.283);c.fill()}
+/* palette */
+if(K.mode==='play'||K.mode==='end'){for(let i=0;i<NAT.length+2;i++){const r=palRect(i);const on=(i<NAT.length&&tool==='pla'&&sel===i)||(i===NAT.length&&tool==='arr')||(i===NAT.length+1&&tool==='bait');c.fillStyle=on?'rgba(255,211,90,.95)':'rgba(10,24,18,.78)';K.rr(c,r.x,r.y,r.w,r.h,16);c.fill();
+const mx=r.x+r.w/2;const fs=r.h<70?10:12,iy=r.y+r.h*(r.h<70?.38:.36),ly=r.y+r.h-(r.h<70?7:14);if(i<NAT.length){drawPlant(c,mx,iy,r.h<70?38:58,1,i,3,0);c.fillStyle=on?'#10202c':'#fff8ec';c.font='700 '+fs+'px system-ui';c.textAlign='center';c.fillText(NAT[i].n,mx,ly,r.w-6)}
+else if(i===NAT.length){c.fillStyle=on?'#10202c':'#fff8ec';c.font='700 '+(r.h<70?22:30)+'px system-ui';c.textAlign='center';c.fillText('✋',mx,iy+(r.h<70?8:10));c.font='700 '+fs+'px system-ui';c.fillText('Arracher',mx,ly,r.w-6)}
+else{c.fillStyle='#ffd35a';K.rr(c,mx-15,iy-12,30,22,5);c.fill();c.fillStyle='#4a3200';c.font='700 14px system-ui';c.textAlign='center';c.fillText('✕',mx,iy+5);c.fillStyle=on?'#10202c':'#fff8ec';c.font='700 '+fs+'px system-ui';c.fillText('Poste anti-rat',mx,ly,r.w-6)}}
+const prog=ticks/C.ticks;c.fillStyle='rgba(255,255,255,.2)';c.fillRect(10,K.H-8,K.W-20,4);c.fillStyle='#ffd35a';c.fillRect(10,K.H-8,(K.W-20)*prog,4)}
+K.drawParts(c);K.drawFloat(c)};
+G.setTool=(t,s)=>{tool=t;if(s!==undefined)sel=s};G.act=act;G.dbg=()=>({cells,cols,rows,nests,rats,seeds,baits,C,ticks,nb,cover:cover(),alive:alive(),over});K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

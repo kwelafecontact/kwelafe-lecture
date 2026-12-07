@@ -1,14 +1,69 @@
 // 2048 péi (refonte KwFX v4.1) : on fait glisser les fruits ; deux fruits identiques fusionnent en un plus gros.
 // Inventions péi : la marée du lagon pousse tout vers le haut quand elle est pleine, et le van à vanner emporte les deux plus petits fruits.
 import { couleurDe, photo } from "../commun/photos";
-import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteContour } from "../commun/moteur2d";
+import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, sprite, arrondi, texteContour } from "../commun/moteur2d";
 import { CHAINE } from "./fusion-pei";
 import { Combo, Choix, Pouvoir, Guide, CielPei, plateau, bouton, dansBtn, marge, type Btn } from "../commun/outils-pei";
 
-/** Meilleur score gardé sur l'appareil, un par mode. */
-const cleRecord = (pb: boolean) => `deux_mille_record_${pb ? "probleme" : "trankil"}`;
-const lireRecord = (pb: boolean) => { try { return Math.max(0, Number(localStorage.getItem(cleRecord(pb))) || 0); } catch { return 0; } };
-const ecrireRecord = (pb: boolean, v: number) => { try { localStorage.setItem(cleRecord(pb), String(v)); } catch { /* stockage indisponible */ } };
+import { jourReunion } from "../../jour";
+
+// ---------------------------------------------------------------- niveaux : 6 chapitres de 5 niveaux
+// cible = rang du fruit à faire pousser (CHAINE) ; en mode problèm : nombre de coups limité et marée.
+type Chapitre = { nom: string; emoji: string; N: number; rocs: number[]; cible: number[]; nuit: number; meteos: (string | null)[] };
+const CHAPITRES: Chapitre[] = [
+  { nom: "Premiers fruits", emoji: "🍈", N: 4, rocs: [0, 0, 0, 0, 0], cible: [3, 3, 3, 4, 4], nuit: 0, meteos: [null, "alize"] },
+  { nom: "Grand plateau", emoji: "🧺", N: 5, rocs: [0, 0, 0, 0, 0], cible: [4, 4, 5, 5, 6], nuit: 0.05, meteos: [null, "alize", "pluie"] },
+  { nom: "Pierres du volcan", emoji: "🌋", N: 4, rocs: [1, 1, 1, 2, 2], cible: [4, 4, 5, 5, 5], nuit: 0.3, meteos: [null, "ventFort", "alize"] },
+  { nom: "Jour de marché", emoji: "🛒", N: 5, rocs: [1, 1, 2, 2, 3], cible: [5, 6, 6, 6, 7], nuit: 0.1, meteos: [null, "pluie", "alize"] },
+  { nom: "Après la pluie", emoji: "🌧️", N: 4, rocs: [1, 1, 2, 2, 2], cible: [6, 6, 6, 7, 7], nuit: 0.55, meteos: ["pluie", "orage", null] },
+  { nom: "Maîtres du bazar", emoji: "🏆", N: 5, rocs: [2, 2, 3, 3, 4], cible: [7, 7, 8, 8, 8], nuit: 0.85, meteos: ["orage", "ventFort", "pluie"] },
+];
+const NIVEAUX = CHAPITRES.length * 5;
+function config(n: number) {
+  const niv = Math.max(1, Math.min(NIVEAUX, n)), ch = Math.floor((niv - 1) / 5), i = (niv - 1) % 5, C = CHAPITRES[ch];
+  return { niv, ch, C, N: C.N, rocs: C.rocs[i], cible: C.cible[i], limite: Math.ceil(Math.pow(2, C.cible[i]) * 1.6 + 12) };
+}
+const VENT: Record<string, number> = { alize: 0.3, pluie: 0.5, ventFort: 0.8, orage: 0.9, cyclone: 1 };
+const COUVERT: Record<string, number> = { pluie: 0.6, orage: 0.9, cyclone: 1 };
+const ANNONCE: Record<string, string> = { alize: "L'alizé se lève", pluie: "La pluie arrive", orage: "L'orage gronde", ventFort: "Coup de vent !", cyclone: "Le cyclone approche !" };
+
+// ---------------------------------------------------------------- progression : défi du jour, album des fruits, jours de suite
+// Que des cadeaux : jamais de reproche. Une série ne se perd pas pour 2 jours d'oubli.
+const CLE = "deuxmille_v2";
+type Sauvegarde = { fruits: number[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
+let save: Sauvegarde = { fruits: [], serie: 0, dernier: "", jour: null };
+function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "null"); if (v && typeof v === "object") save = { ...save, ...v, fruits: Array.isArray(v.fruits) ? v.fruits : [] }; } catch { /* rien */ } }
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
+if (typeof window !== "undefined") charger();
+const jourNum = (d: string) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400e3);
+/** Le défi du jour : le même niveau pour tout le monde ce jour-là. */
+const niveauDuJour = () => (jourNum(jourReunion()) % NIVEAUX) + 1;
+const jourFait = () => { const j = jourReunion(); return !!save.jour && save.jour.date === j && save.jour.fait; };
+const serieVivante = () => (save.dernier && jourNum(jourReunion()) - jourNum(save.dernier) <= 3 ? save.serie : 0);
+function validerJour(): number {
+  const auj = jourReunion(), ecart = save.dernier ? jourNum(auj) - jourNum(save.dernier) : 99;
+  save.serie = ecart <= 3 ? save.serie + 1 : 1; save.dernier = auj; save.jour = { date: auj, fait: true }; sauver();
+  return save.serie;
+}
+function ajouterFruit(k: number): boolean { if (save.fruits.includes(k)) return false; save.fruits.push(k); sauver(); return true; }
+const nomFruit = (k: number) => photo(CHAINE[k])?.nom || CHAINE[k];
+const FAIT_FRUIT: Record<number, string> = {
+  0: "Appelé « goyavier de Chine », il vient en réalité du Brésil.",
+  1: "Le letchi a été introduit à Bourbon en 1764 par Charpentier de Cossigny.",
+  2: "La saison du longani se termine vers juin, quand le tangor arrive sur les étals.",
+  3: "Le tangor est un proche cousin de la mandarine : il prend la relève du longani sur les étals.",
+  6: "On compte une cinquantaine de variétés de mangues à La Réunion : José, Cogshall, Carotte, Auguste…",
+};
+const progression: Progression = {
+  monnaie: () => { const n = serieVivante(); return n > 0 ? `🌋 ${n} jour${n > 1 ? "s" : ""} de suite` : "🌋 un nouveau départ"; },
+  defi: () => { const n = niveauDuJour(); return jourFait() ? "Défi du jour réussi. À demain pour le suivant !" : `Défi du jour : niveau ${n}, « ${config(n).C.nom} » · +100 points`; },
+  boutique: () => [],
+  acheter: () => false,
+  nomCarnet: "Album des fruits",
+  texteCarnet: (o, t) => `${o}/${t} fruits dans ton album. Chaque nouveau fruit que tu fais pousser s'y range.`,
+  carnet: () => ({ titre: "Album des fruits", total: CHAINE.length, pages: CHAINE.map((_, k) => (save.fruits.includes(k) ? `${nomFruit(k)} : ${FAIT_FRUIT[k] || "tu as fait pousser ce fruit."}` : null)) }),
+  niveauDuJour: () => ({ niveau: niveauDuJour(), fait: jourFait(), titre: config(niveauDuJour()).C.nom }),
+};
 
 type Tuile = { k: number; c: number; r: number; x: number; y: number; s: number; id: number; or: number };
 type Photo = { score: number; tuiles: { k: number; c: number; r: number }[] };
@@ -16,7 +71,9 @@ const FONDS = ["#fff4dc", "#ffe0e0", "#fff2b0", "#ffd9a8", "#e6f5c8", "#ffc8c8",
 const MAREE = 8;
 
 class DeuxMille implements Jeu {
-  L: number; H: number; N = 4; pb: boolean;
+  L: number; H: number; N = 4; pb: boolean; niveau: number; cfg: ReturnType<typeof config>;
+  rocs: [number, number][] = []; limite = 0;
+  meteo: string | null = null; meteoDans = 6;
   tuiles: Tuile[] = []; score = 0; temps = 0; fini = false; ids = 0; coups = 0;
   depart: { x: number; y: number } | null = null;
   cell = 80; ox = 0; oy = 0;
@@ -27,20 +84,30 @@ class DeuxMille implements Jeu {
   // letchi précieux (KwFX) : rare, il flotte au-dessus du plateau quelques secondes ; on le touche pour le briser, 3 au plus par partie
   lt: { x: number; t: number; vie: number } | null = null; ltDans = 45; ltPris = 0;
   ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
-  record = 0; recordBattu = false; touche = (e: KeyboardEvent) => this.clavier(e);
-  constructor(private c: Contexte) {
+  touche = (e: KeyboardEvent) => this.clavier(e);
+  constructor(private c: Contexte, niveau = 1) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
+    this.niveau = niveau; this.cfg = config(niveau); this.N = this.cfg.N; this.limite = this.pb ? this.cfg.limite : 0;
     this.combo = new Combo(c, 8); this.choix = new Choix(c); this.van = new Pouvoir(c, "🌾", "Van"); this.guide = new Guide(true); this.ciel = new CielPei(c);
-    this.record = lireRecord(this.pb);
-    this.disposer(); this.ajouter(); this.ajouter(); this.hud();
+    this.disposer(); this.poserRocs(); this.ajouter(); this.ajouter(); this.hud();
     if (typeof window !== "undefined") window.addEventListener("keydown", this.touche);
     this.guide.dire("glisse", "Glisse le doigt : tous les fruits partent dans ce sens. Deux pareils fusionnent.");
+    if (this.rocs.length) this.guide.dire("roc", "Les pierres du volcan ne bougent pas : contourne-les.");
   }
+  /** Pierres du volcan : cases bloquées, tirées au hasard au départ du niveau. */
+  poserRocs() {
+    while (this.rocs.length < this.cfg.rocs) {
+      const c = Math.floor(this.c.rnd() * this.N), r = Math.floor(this.c.rnd() * this.N);
+      if (!this.roc(c, r)) this.rocs.push([c, r]);
+    }
+  }
+  roc(c: number, r: number) { return this.rocs.some((p) => p[0] === c && p[1] === r); }
   hud() {
-    const but = this.pb ? `Marée dans ${this.maree}` : "But : une papaye";
-    this.c.hud({ score: this.score, info: `${but} · plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]}${this.record ? ` · record : ${this.record}` : ""}` });
+    const id = CHAINE[this.cfg.cible], fruit = id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " "), reste = this.limite ? this.limite - this.coups : 0;
+    const infos = [`But : ${fruit}`, this.pb ? `Marée dans ${this.maree}` : "", this.limite ? `${Math.max(0, reste)} coups` : ""].filter(Boolean);
+    this.c.hud({ score: this.score, info: infos.join(" · ") });
   }
-  detruire() { if (typeof window !== "undefined") window.removeEventListener("keydown", this.touche); }
+  detruire() { if (typeof window !== "undefined") window.removeEventListener("keydown", this.touche); this.c.ciel({ meteo: null, vent: 0, couvert: 0 }); }
   /** Flèches du clavier (ordinateur) : même effet que glisser le doigt. */
   clavier(e: KeyboardEvent) {
     const sens: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -58,7 +125,7 @@ class DeuxMille implements Jeu {
   centre(t: { c: number; r: number }) { return { x: this.ox + (t.c + 0.5) * this.cell, y: this.oy + (t.r + 0.5) * this.cell }; }
   ajouter() {
     const libres: [number, number][] = [];
-    for (let c = 0; c < this.N; c++) for (let r = 0; r < this.N; r++) if (!this.a(c, r)) libres.push([c, r]);
+    for (let c = 0; c < this.N; c++) for (let r = 0; r < this.N; r++) if (!this.a(c, r) && !this.roc(c, r)) libres.push([c, r]);
     if (!libres.length) return;
     const [c, r] = libres[Math.floor(this.c.rnd() * libres.length)];
     const or = this.pb && this.coups > 4 && this.c.rnd() < 0.12 ? 6 : 0;
@@ -66,11 +133,12 @@ class DeuxMille implements Jeu {
     if (or) { const p = this.centre({ c, r }); this.c.kw.joue("poussiereOr", p.x, p.y, { intensite: 0.5 }); }
   }
   photo(): Photo { return { score: this.score, tuiles: this.tuiles.filter((t) => t.k >= 0).map((t) => ({ k: t.k, c: t.c, r: t.r })) }; }
-  instantane() { return this.fini ? null : { v: 2, ...this.photo(), maree: this.maree, coups: this.coups, ltPris: this.ltPris, ltPartie: this.ltPartie }; }
+  instantane() { return this.fini ? null : { v: 3, rocs: this.rocs, ...this.photo(), maree: this.maree, coups: this.coups, ltPris: this.ltPris, ltPartie: this.ltPartie }; }
   restaurer(e: unknown) {
-    const d = e as Photo & { v?: number; maree?: number; coups?: number; ltPris?: number; ltPartie?: string };
+    const d = e as Photo & { rocs?: [number, number][]; v?: number; maree?: number; coups?: number; ltPris?: number; ltPartie?: string };
     if (!d || !Array.isArray(d.tuiles)) return;
     this.score = d.score || 0; this.maree = d.maree || MAREE; this.coups = d.coups || 0;
+    if (Array.isArray(d.rocs)) this.rocs = d.rocs.map((p) => [p[0], p[1]] as [number, number]);
     if (typeof d.ltPris === "number") this.ltPris = Math.min(3, d.ltPris);
     if (typeof d.ltPartie === "string") this.ltPartie = d.ltPartie;
     this.tuiles = d.tuiles.map((t) => ({ k: t.k, c: t.c, r: t.r, x: t.c, y: t.r, s: 1, id: this.ids++, or: 0 }));
@@ -135,6 +203,7 @@ class DeuxMille implements Jeu {
       for (;;) {
         const nc = c + dc, nr = r + dr;
         if (nc < 0 || nr < 0 || nc >= this.N || nr >= this.N) break;
+        if (this.roc(nc, nr)) break;
         const o = this.a(nc, nr);
         if (!o) { c = nc; r = nr; continue; }
         if (o.k === t.k && !fusionnees.has(o.id) && o.k < CHAINE.length - 1) {
@@ -166,6 +235,7 @@ class DeuxMille implements Jeu {
   }
   bloque() {
     for (let c = 0; c < this.N; c++) for (let r = 0; r < this.N; r++) {
+      if (this.roc(c, r)) continue;
       const t = this.a(c, r); if (!t) return false;
       const d = this.a(c + 1, r), b = this.a(c, r + 1);
       if ((d && d.k === t.k) || (b && b.k === t.k)) return false;
@@ -173,19 +243,42 @@ class DeuxMille implements Jeu {
     return true;
   }
   verifier() {
-    if (!this.pb && this.meilleur >= 7) return this.finir(true);
+    if (this.meilleur >= this.cfg.cible) return this.finir(true);
+    if (this.limite && this.coups >= this.limite) { this.c.fx.texte("Plus de coups…", this.L / 2, this.oy - 20, "#fff", 20); return this.finir(false); }
     if (!this.bloque()) return;
     if (!this.pb || this.van.pret) { this.van.charge = 0; this.vanner(); this.c.fx.texte(this.pb ? "Le van te sauve !" : "Un coup de van pour t'aider", this.L / 2, this.oy - 20, "#fff", 20); return; }
-    this.finir(this.meilleur >= 6);
+    this.finir(false);
   }
   finir(gagne: boolean) {
-    this.fini = true; this.lt = null;
-    if (this.score > this.record) { this.recordBattu = this.record > 0; ecrireRecord(this.pb, this.score); }
-    const e = this.pb ? (this.meilleur >= 8 ? 3 : this.meilleur >= 7 ? 2 : this.meilleur >= 6 ? 1 : 0) : this.coups <= 220 ? 3 : this.coups <= 320 ? 2 : 1;
-    setTimeout(() => this.c.fin({ gagne, score: this.score, etoiles: gagne ? e : 0, lignes: [`Plus gros fruit : ${photo(CHAINE[this.meilleur])?.nom || CHAINE[this.meilleur]} · ${this.coups} coups`, ...(this.recordBattu ? ["🏆 Nouveau record !"] : []), ...(this.ltPris ? [`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux brisé${this.ltPris > 1 ? "s" : ""}`] : [])], extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) } }), 600);
+    this.fini = true; this.lt = null; this.c.ciel({ meteo: null, vent: 0, couvert: 0 });
+    // étoiles : moins on joue de coups pour le fruit demandé, plus il y en a
+    const ratio = this.coups / Math.pow(2, this.cfg.cible), e = ratio <= 1.15 ? 3 : ratio <= 1.4 ? 2 : 1;
+    const lignes = [`Plus gros fruit : ${nomFruit(this.meilleur)} · ${this.coups} coups`];
+    // album des fruits
+    const neufs: string[] = [];
+    for (let k = 0; k <= this.meilleur; k++) if (ajouterFruit(k)) neufs.push(nomFruit(k));
+    if (neufs.length) lignes.push(`📖 Nouveau dans l'album des fruits : ${neufs.slice(-2).join(", ")}${neufs.length > 2 ? "…" : ""}`);
+    // défi du jour et jours de suite
+    if (gagne && this.niveau === niveauDuJour() && !jourFait()) {
+      const n = validerJour(); this.score += 100;
+      lignes.push(`Défi du jour réussi ! +100 · ${n} jour${n > 1 ? "s" : ""} de suite`);
+    }
+    if (this.ltPris) lignes.push(`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux brisé${this.ltPris > 1 ? "s" : ""}`);
+    if (!gagne) lignes.push(this.limite && this.coups >= this.limite ? "Tu n'as plus de coups : retente, tu y es presque." : "Le plateau est plein : retente, le van t'aidera.");
+    setTimeout(() => this.c.fin({ gagne, score: this.score, etoiles: gagne ? e : 0, lignes, extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) } }), 600);
+  }
+  /** Temps qu'il fait : il change tout seul selon le chapitre (alizé, pluie, coup de vent, orage, cyclone au dernier niveau). */
+  meteoMaj(dt: number) {
+    if (this.fini || (this.meteoDans -= dt) > 0) return;
+    const liste = this.niveau === NIVEAUX ? ["cyclone", "orage", null] : this.cfg.C.meteos;
+    const m = liste[Math.floor(this.c.rnd() * liste.length)];
+    this.meteo = m; this.meteoDans = m ? 14 + this.c.rnd() * 12 : 9 + this.c.rnd() * 9;
+    this.c.ciel({ meteo: m, force: m === "cyclone" ? 1 : 0.65, vent: m ? VENT[m] : 0, couvert: m ? COUVERT[m] || 0 : 0 });
+    if (m) this.c.kw.banniere(ANNONCE[m], 0.6);
   }
   maj(dt: number) {
     this.choix.maj(dt); if (this.choix.ouvert) return;
+    this.meteoMaj(dt);
     if (this.lt) {
       this.lt.t += dt; this.lt.vie -= dt;
       if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
@@ -202,6 +295,13 @@ class DeuxMille implements Jeu {
     const { cell, ox, oy, N } = this, T = cell * N;
     plateau(ctx, ox - 10, oy - 10, T + 20, T + 20);
     for (let c = 0; c < N; c++) for (let r = 0; r < N; r++) { ctx.fillStyle = "rgba(122,74,42,0.14)"; arrondi(ctx, ox + c * cell + 4, oy + r * cell + 4, cell - 8, cell - 8, 12); ctx.fill(); }
+    // pierres du volcan : cases bloquées
+    for (const [c, r] of this.rocs) {
+      const x = ox + (c + 0.5) * cell, y = oy + (r + 0.5) * cell, w = cell - 8;
+      ctx.fillStyle = "#5b4a44"; arrondi(ctx, x - w / 2, y - w / 2, w, w, 14); ctx.fill();
+      ctx.fillStyle = "#3b2f2b"; ctx.beginPath(); ctx.ellipse(x - w * 0.12, y + w * 0.12, w * 0.3, w * 0.2, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.beginPath(); ctx.ellipse(x - w * 0.18, y - w * 0.2, w * 0.2, w * 0.1, -0.3, 0, Math.PI * 2); ctx.fill();
+    }
     // la marée monte dans le plateau
     if (this.pb) {
       const k = 1 - this.maree / MAREE, hh = T * (0.06 + k * 0.3) + this.vague * T * 0.5;
@@ -231,27 +331,33 @@ class DeuxMille implements Jeu {
     if (!this.pb) bouton(ctx, this.btnRetour, "↩ Retour", "#7A4A2A", 0, !!this.avant);
     this.van.dessiner(ctx, this.L, this.H, this.temps);
     { const b = this.btnRetour, x0 = b.x + b.w + 10, x1 = this.ox + this.cell * this.N; this.ciel.dessiner(ctx, (x0 + x1) / 2, b.y + b.h / 2, x1 - x0); }
-    this.guide.dessiner(ctx, this.L, this.H, this.temps);
+    // bulle d'aide : seulement s'il y a de la place entre la pastille d'infos (en haut) et le plateau
+    const espace = oy - 12 - 126;
+    if (espace >= 90) this.guide.dessiner(ctx, this.L, this.H, this.temps, 126 + (espace - 90) / 2);
     this.choix.dessiner(ctx, this.L, this.H);
   }
 }
 
 /** Place de la grille à l'écran (sert au jeu et au décor, qui garde ses étals visibles autour du plateau). */
 function grille(L: number, H: number, N = 4) {
-  const m = marge(L, H), haut = Math.max(150, H * 0.2), bas = Math.max(110, H * 0.15);
-  const cell = Math.min((L - m * 2) / N, (H - haut - bas) / N, 124);
-  return { cell, ox: (L - cell * N) / 2, oy: haut + (H - haut - bas - cell * N) / 2 };
+  const m = marge(L, H), paysage = L > H * 1.2, haut = paysage ? 134 : Math.max(150, H * 0.2), bas = paysage ? 84 : Math.max(110, H * 0.15);
+  const T = Math.min(L - m * 2, H - haut - bas, 124 * 4);   // le plateau garde la même taille en 4×4 et en 5×5
+  return { cell: T / N, ox: (L - T) / 2, oy: haut + (H - haut - bas - T) / 2 };
 }
 
 const def: DefJeu = {
-  id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser les fruits : deux pareils fusionnent, du goyavier jusqu'au durian.",
-  regles: [], niveaux: 0, theme: THEMES.coucher, visuels: "photos",
+  id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser les fruits : deux pareils fusionnent. 30 niveaux, un défi par jour.",
+  regles: [], niveaux: NIVEAUX, theme: THEMES.coucher, visuels: "photos",
   modes: {
-    trankil: ["Glisse le doigt : tous les fruits partent dans ce sens.", "Deux fruits pareils fusionnent. But : faire pousser une papaye.", "Bouton Retour pour annuler un coup. Si tu es coincé, le van t'aide."],
-    probleme: ["Tous les 8 coups, la marée pousse tout vers le haut : prépare-toi.", "Fusionne un fruit doré avant la fin de son compteur : points ×3.", "Charge le van avec tes fusions : il emporte les deux plus petits fruits.", "Un letchi précieux flotte parfois au-dessus du plateau : touche-le avant qu'il disparaisse."],
+    trankil: ["Glisse le doigt : tous les fruits partent dans ce sens. Deux pareils fusionnent.", "Chaque niveau te demande de faire pousser un fruit précis. Des pierres du volcan bloquent parfois des cases.", "Bouton Retour pour annuler un coup. Si tu es coincé, le van t'aide. Un letchi précieux flotte parfois : touche-le."],
+    probleme: ["Tu as un nombre de coups limité, et tous les 8 coups la marée pousse tout vers le haut : prépare-toi.", "Fusionne un fruit doré avant la fin de son compteur : points ×3.", "Charge le van avec tes fusions : il emporte les deux plus petits fruits.", "Un letchi précieux flotte parfois au-dessus du plateau : touche-le avant qu'il disparaisse."],
   },
+  groupes: CHAPITRES.map((c, i) => ({ nom: c.nom, emoji: c.emoji, debut: i * 5 + 1, fin: i * 5 + 5 })),
+  /** Plus on avance, plus le ciel tombe vers le soir ; le temps change ensuite tout seul (alizé, pluie, orage…). */
+  nuit: (mode, niveau) => Math.min(mode === "probleme" ? 1 : 0.5, config(niveau).C.nuit),
   decor: { lieu: "bazar", heure: "jour", zone: (L, H) => { const g = grille(L, H); return { x: g.ox - 10, y: g.oy - 10, w: g.cell * 4 + 20, h: g.cell * 4 + 20 }; } }, themeFx: "fruits",
   images: { precieux: "/visuels/letchi-precieux.webp" },
-  creer: (c) => new DeuxMille(c),
+  creer: (c, n) => new DeuxMille(c, n),
+  progression,
 };
 export default def;

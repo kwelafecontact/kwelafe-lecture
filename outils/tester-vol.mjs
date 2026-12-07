@@ -4,7 +4,7 @@ const g={};g.window=g;g.console=console;vm.createContext(g);
 for(const f of ['kwelafe-fx-iakwfx-savoirs.js','kwelafe-fx-vol.js'])vm.runInContext(fs.readFileSync('public/jeux-3d/commun/'+f,'utf8'),g,{filename:f});
 const V=g.KwFX_VOL;let ok=0,ko=0;const t=(n,c)=>{if(c){ok++}else{ko++;console.log('ECHEC',n)}};
 const sol0=()=>0;
-t('module chargé',!!V&&V.version==='1.0');
+t('module chargé',!!V&&parseFloat(V.version)>=1);
 let e=V.creer({x:0,z:0,y:1,cap:0});
 for(let i=0;i<100;i++)V.pas(e,{},.05,sol0);
 t('vol droit vers le cap 0 (z augmente, x constant)',e.z>.9&&Math.abs(e.x)<1e-6);

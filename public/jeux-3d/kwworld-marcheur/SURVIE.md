@@ -75,6 +75,12 @@ La bibliothèque de flore KwFX (`kwelafe-fx-flore-biblio.js`) choisit les espèc
 - Mesuré dans Chrome logiciel (SwiftShader) : environ 87 arbres détaillés et 135 000 triangles à l'écran au plus fort. Non testé sur iPhone/iPad : si c'est lourd, le rayon se réduit tout seul via le gouverneur de KwFX.
 - Limites : plusieurs espèces ont une recette approchée (vacoa des Hauts fidélité 0,4) ; au bord de mer la bibliothèque ne propose que le fanjan, ce qui fait une forêt un peu uniforme ; le feuillage du fanjan paraît trop pâle. À corriger avec de vraies photos de référence.
 
+## Île vivante de KwFX branchée (6 décembre 2026)
+- `kwfx-lien.js` expose `lien.ile()` : charge `commun/kwfx-moteur/ile/` (KwRuntime, KwReunion, KwClimat, KwJuice), jamais copiés. KwFX 5.8 n'est pas modifié ; KwFX+ s'y branche avec `KwJuice.brancher`.
+- **Climat** : la météo, la température et le vent viennent de KwClimat (saison de l'année, altitude du joueur, côte est ou ouest) au lieu du tirage aléatoire. Le cyclone de survie reste géré par `KwFX_SURVIE`. La température s'affiche dans le bandeau (ex. « 29 °C »).
+- **Effets** : étincelles, ondes et textes à chaque événement du jeu (objectif, découverte, fabrication).
+- `KwFX_SURVIE.chaleur` accepte maintenant `temp` : coup de chaleur à partir de 29 °C sans ombre ni pluie, froid à 8 °C et moins. Sans température, le comportement est inchangé (36 tests).
+- Limites : non testé sur iPhone/iPad (SwiftShader seulement) ; la faune 2D de KwVie (vue de profil) n'est pas branchée dans ce monde 3D ; le climat n'est pas encore sauvegardé.
 
 ## Toute la végétation de l'île (KwFX Flore des étages, 7 déc. 2026)
 Le jeu choisit maintenant les arbres avec `KwFX_FLORE_MONDE` (cœur de KwFX) : l'espèce dépend de la formation végétale (altitude et côté du vent), jamais d'une plante introduite.

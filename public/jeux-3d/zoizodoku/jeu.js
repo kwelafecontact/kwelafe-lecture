@@ -87,17 +87,33 @@ Promise.all([chargerImage('images/case.jpg'), ...OISEAUX.map(o => chargerImage(`
 // ---------- Monde : forêt de bois de couleurs des hauts ----------
 const CASE = 1.25;
 const HAUT_PLATEAU = 3.4; // le plateau se dresse face au joueur, comme un tableau
+// La grille se cadre dans l'espace laissé libre par les boutons (haut, stats, météo, indice) et par la palette d'oiseaux :
+// elle ne passe jamais dessous, quelle que soit la taille de l'écran (téléphone, tablette, portrait ou paysage).
+const bord = (sel, k) => { const e = document.querySelector(sel); return e && e.offsetWidth ? e.getBoundingClientRect()[k] : null; };
+function cadrerGrille(cam, ratio) {
+  const W = innerWidth, H = innerHeight, tg = Math.tan(cam.fov * Math.PI / 360), GRILLE = 8.1;
+  const paysage = W > H * 1.3, court = paysage && H < 560;
+  const bas = bord('.k-bas', 'top'), basG = bord('.k-bas', 'left');
+  const dessous = (...sels) => Math.max(0, ...sels.map(x => bord(x, 'bottom') || 0));
+  let g, d, h, b;
+  if (court) { g = 190; d = Math.min(W - 190, (basG || W - 230) - 12); h = (dessous('.k-stats', '.k-haut') || 66) + 8; b = H - 16; }
+  else if (paysage) { g = 200; d = W - 200; h = (dessous('.k-stats', '.k-haut') || 130) + 10; b = (bas || H * 0.72) - 12; }
+  else { g = W * 0.03; d = W * 0.97; h = (dessous('.k-stats', '.k-haut', '.k-meteo', '.k-indice') || 196) + 10; b = (bas || H * 0.78) - 12; }
+  const px = Math.max(8, Math.min((d - g) / GRILLE, (b - h) / GRILLE));   // pixels par unité de plateau
+  const vH = H / px, dist = vH / (2 * tg), vW = vH * W / H;
+  const cx = -((g + d) / 2 - W / 2) / W * vW, ly = HAUT_PLATEAU + (((h + b) / 2) - H / 2) / H * vH;
+  cam.position.set(cx, ly + 1.7, dist);
+  cam.lookAt(cx, ly, 0);
+}
 const monde = creerMonde({
   soleil: { elevation: 50, azimut: 200, intensite: 1.8 },
-  ombre: { taille: 10 }, intensiteEnv: 0.6, exposition: 0.9,
+  ombre: { taille: 10 }, intensiteEnv: 0.6, exposition: 0.9, ratioNet: 2.5,
   brouillard: { couleur: 0xa9c4b4, pres: 18, loin: 70 },
-  cadrer(cam, ratio) {
-    const dist = ratio < 1 ? Math.max(11, 10.6 / ratio) : 15.5;
-    cam.position.set(0, HAUT_PLATEAU + 1.2, dist);
-    cam.lookAt(0, HAUT_PLATEAU - (ratio < 1 ? 0.5 : 0.35), 0);
-  },
+  cadrer: cadrerGrille,
 });
 const { scene } = monde;
+const ANISO = monde.renderer.capabilities.getMaxAnisotropy();
+textures.forEach(t => { t.anisotropy = ANISO; }); // oiseaux nets même vus un peu de biais
 const solForet = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({
   map: toile(256, 256, (c, w, h) => { c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { c.fillStyle = `hsl(${80 + Math.random() * 40},${30 + Math.random() * 30}%,${15 + Math.random() * 20}%)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, { repeter: [30, 30] }), roughness: 1,
 }));
@@ -108,16 +124,7 @@ const plateau = new THREE.Group(); plateau.rotation.x = Math.PI / 2; plateau.pos
 const fondPeint = new THREE.Mesh(new THREE.PlaneGeometry(44, 44 * 1084 / 1920), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }));
 fondPeint.rotation.x = -Math.PI / 2; fondPeint.position.y = 0.004; fondPeint.receiveShadow = true; plateau.add(fondPeint);
 chargeur.load('images/fond-foret.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; fondPeint.material.map = t; fondPeint.material.needsUpdate = true; });
-// Support : grande tranche de tronc illustrée (cernes, écorce moussue) qui sert de plateau
-const matSouche = new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.85 });
-const matBord = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.95 });
-const souche = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 0.8, 48), [matBord, matSouche, matBord]);
-souche.position.y = -0.37; souche.receiveShadow = true; plateau.add(souche);
-chargeur.load('images/souche.png', t => {
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  matSouche.map = t; matSouche.color.set(0xffffff); matSouche.transparent = true; matSouche.alphaTest = 0.4; matSouche.needsUpdate = true;
-});
-const texCase = chargeur.load('images/case.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tuiles.forEach(m => { m.material.map = t; m.material.needsUpdate = true; }); });
+const texCase = chargeur.load('images/case.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; tuiles.forEach(m => { m.material.map = t; m.material.needsUpdate = true; }); });
 
 // ---------- Plateau 6 x 6 ----------
 const posCase = (c, r) => new THREE.Vector3((c - 2.5) * CASE + (c >= 3 ? 0.08 : -0.08), 0.02, (r - 2.5) * CASE + (r >= 2 && r < 4 ? 0 : r >= 4 ? 0.12 : -0.12));
@@ -404,6 +411,11 @@ style.textContent = `.palette{display:grid;grid-template-columns:repeat(6,minmax
 .zo{position:relative}.zo img{width:min(14vw,64px);height:min(14vw,64px)}.zo:active{transform:translateY(3px)}
 .zo .reste{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#2e5a2a;color:#fff;font:800 12px/20px var(--corps);text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .zo.fini{opacity:.45}.zo.fini .reste{background:#8a8a8a}
+@media (max-width:480px){.zo{font-size:min(2.35vw,11px)}}
+@media (max-height:560px) and (min-aspect-ratio:13/10){.k-stats{top:max(18px,env(safe-area-inset-top))}.k-stat{min-width:70px;padding:2px 10px 3px}.k-stat small{font-size:11px}.k-stat b{font-size:18px}
+.k-meteo{top:calc(max(18px,env(safe-area-inset-top)) + 58px)!important}.k-indice{right:auto!important;left:calc(var(--marge) + 10px)!important;top:calc(max(18px,env(safe-area-inset-top)) + 112px)!important}
+.k-bas{left:auto;right:0;width:236px;bottom:max(14px,env(safe-area-inset-bottom));padding:0 calc(var(--marge) + 4px)}.palette{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.zo img{width:44px;height:44px}.k-lien{display:none}}
+#ltPastille{left:auto!important;right:calc(var(--marge) + 10px);transform:none!important}
 .k-indice{position:fixed;z-index:11;right:calc(var(--marge) + 10px);top:calc(max(18px,env(safe-area-inset-top)) + 124px);font:800 14px var(--titre);background:var(--verre);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:999px;min-height:44px;padding:0 16px}`;
 document.head.appendChild(style);
 const bas = ui.el('div', 'k-bas'), palette = ui.el('div', 'palette');
@@ -589,3 +601,6 @@ ui.ecran({
   info: 'Tec-tec, zoizo blan, oiseau vert, merle pays, tuit-tuit et papangue : six oiseaux endémiques de La Réunion, qu’on ne trouve nulle part ailleurs au monde.',
   boutons: [{ id: 'ok', texte: 'Jouer' }],
 });
+// les boutons existent maintenant : on recadre la grille dans l'espace libre
+requestAnimationFrame(() => { try { monde.redimensionner(); } catch (e) { /* rien */ } });
+setTimeout(() => { try { monde.redimensionner(); } catch (e) { /* rien */ } }, 700);

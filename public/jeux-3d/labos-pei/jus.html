@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du jus de canne · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du jus de canne<small>De la tige au verre</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Canne</button><button data-e="2">2 Pressage</button><button data-e="3">3 Filtre</button><button data-e="4">4 Garde</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La canne</h2><p>Le jus de canne se presse à partir de canne fraîchement coupée, comme pour le rhum agricole. Plus elle attend, plus elle perd en qualité. Choisis depuis combien de jours elle est coupée.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Le pressage</h2><p>La canne est broyée entre des rouleaux. Un seul passage laisse du jus dans la fibre. Plusieurs passages en tirent davantage.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Le filtre</h2><p>Le jus brut contient des morceaux de fibre. Un filtre le rend plus clair, mais un filtre trop serré le prive de matière.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>La conservation</h2><p>Le jus de canne fermente vite. Dans une distillerie, la fermentation dure 24 à 48 heures et donne un « vin de canne » vers 5 % d'alcool. Pour boire un jus, il faut le garder au froid et ne pas attendre.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Presser à nouveau</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var Fr=L.curseur($('e1c'),{id:'Fr',label:'Jours depuis la coupe',min:0,max:7,step:1,val:3,fmt:function(v){return v===0?'le jour même':v+' j'},aide:'Repère pédagogique : le plus frais possible.'});
+var bFr=L.barre($('e1j'),{label:'Fraîcheur de la canne',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Pa=L.curseur($('e2c'),{id:'Pa',label:'Passages au moulin',min:1,max:5,step:1,val:1,fmt:function(v){return v+(v>1?' passages':' passage')}});
+var bPa=L.barre($('e2j'),{label:'Jus extrait',min:0,max:100,zones:[[0,50,'mal'],[50,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fi=L.curseur($('e3c'),{id:'Fi',label:'Finesse du filtre',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'0 % : aucun filtre. 100 % : très serré.'});
+var bFi=L.barre($('e3j'),{label:'Clarté et goût',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e4c'),{id:'Te',label:'Température de garde',min:2,max:35,step:1,val:25,fmt:function(v){return v+' °C'}});
+var At=L.curseur($('e4c'),{id:'At',label:'Attente avant de boire',min:0,max:48,step:1,val:20,fmt:function(v){return v+' h'}});
+var bFe=L.barre($('e4j'),{label:'Début de fermentation',min:0,max:100,zones:[[0,25,'ok'],[25,60,'warn'],[60,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+function fresh(){return plat(Fr.get(),0,1,3)}
+function ext(){return plat(Pa.get(),3,4,2)}
+function clair(){return plat(Fi.get(),40,70,35)}
+function ferm(){return clamp(At.get()/48*(Te.get()/20),0,1)}
+function qual(){return clamp(fresh()*(.5+.5*ext())*(.6+.4*clair())*(1-ferm()),0,1)}
+function etoiles(){var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&Te.get()<=10)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Fraîcheur</td><td style="text-align:right">'+Math.round(fresh()*100)+' %</td></tr><tr><td>Jus extrait</td><td style="text-align:right">'+Math.round(ext()*100)+' %</td></tr><tr><td>Fermentation</td><td style="text-align:right">'+Math.round(ferm()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">Un jus de canne se boit frais, vite et bien froid.</div>';if(et>0)L.gagner('jus',et,'jus de canne')}
+$('bRej').onclick=function(){Fr.set(3);Pa.set(1);Fi.set(10);Te.set(25);At.set(20);wz.go(1);maj()};
+function maj(){bFr.set(fresh()*100);bPa.set(ext()*100);bFi.set(clair()*100);bFe.set(ferm()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Presse un jus de canne frais, clair et pas encore fermenté.</p>'+l(et>=1,'Qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % et jus gardé à 10 °C ou moins ★★★')+'<p class="src">Astuce : canne du jour, 3 passages, filtre à 55 %, 4 °C, 2 heures d\'attente.</p>'}
+[Fr,Pa,Fi,Te,At].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#e8f2c8','#7a9a2a');c.fillStyle='#4a3a1a';c.fillRect(0,h*.88,w,h*.12);
+  var e=ext();
+  function canne(x,y,ang){c.save();c.translate(x,y);c.rotate(ang);c.fillStyle='#8a9a3a';c.fillRect(-4,-h*.18,8,h*.36);c.fillStyle='#5a6a1a';for(var i=-3;i<=3;i++)c.fillRect(-5,i*h*.05,10,2);c.restore()}
+  function verre(x,y,ww,hh,col){c.fillStyle='rgba(255,255,255,.3)';L.rr(c,x,y,ww,hh,10);c.fill();c.fillStyle=col;L.rr(c,x+3,y+hh*.25,ww-6,hh*.72,8);c.fill()}
+  var jus='rgba('+Math.round(210-Fi.get()*.5)+','+Math.round(220-Fi.get()*.4)+','+Math.round(90+Fi.get()*.6)+',.95)';
+  if(k===1){for(var i=0;i<6;i++)canne(w*.25+i*w*.1,h*.55,-.2+i*.08);L.etiq(c,Fr.get()===0?'canne du jour':'coupée il y a '+Fr.get()+' j',w*.5,h*.15,'#2a3a0c')}
+  else if(k===2){c.fillStyle='#8a8f96';c.fillRect(w*.3,h*.45,w*.12,h*.1);c.fillRect(w*.3,h*.58,w*.12,h*.1);c.fillStyle='#8a9a3a';c.fillRect(w*.1,h*.54,w*.2,8);verre(w*.6,h*.5,w*.12,h*.3,jus);L.etiq(c,Pa.get()+' passage'+(Pa.get()>1?'s':'')+' · '+Math.round(e*100)+' % extrait',w*.5,h*.15,'#2a3a0c')}
+  else if(k===3){c.fillStyle='#d8d8d8';c.beginPath();c.moveTo(w*.38,h*.35);c.lineTo(w*.62,h*.35);c.lineTo(w*.52,h*.55);c.lineTo(w*.48,h*.55);c.closePath();c.fill();verre(w*.44,h*.6,w*.12,h*.25,jus);L.etiq(c,'filtre '+Fi.get()+' %',w*.5,h*.15,'#2a3a0c')}
+  else if(k===4){verre(w*.44,h*.4,w*.12,h*.35,jus);c.fillStyle='rgba(255,255,255,.8)';for(var b=0;b<Math.round(ferm()*14);b++){c.beginPath();c.arc(w*.46+((b*9+t*20)%(w*.08)),h*.7-((b*17+t*30)%(h*.25)),2,0,7);c.fill()}L.etiq(c,At.get()+' h à '+Te.get()+' °C',w*.5,h*.15,'#2a3a0c')}
+  else{verre(w*.44,h*.4,w*.12,h*.35,jus);L.etiq(c,'Jus de canne péi',w*.5,h*.15,'#2a3a0c')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Pourquoi une canne fraîche ?',r:'Pour le rhum agricole, la canne est coupée puis acheminée à la distillerie pour y être broyée, sans longue attente. Le labo applique la même idée au jus : le nombre de jours est un repère pédagogique, pas une valeur mesurée.',src:'Annales des Mines (rhum agricole)'},
+ {q:'Le jus fermente-t-il vraiment vite ?',r:'Oui. Dans la fabrication du rhum agricole, le jus de canne entre en fermentation alcoolique pendant 24 à 48 heures et donne un « vin de canne » vers 5 % d\'alcool. Garder un jus à boire au froid et ne pas trop attendre retarde ce phénomène.',src:'Annales des Mines (rhum agricole)'},
+ {q:'Peut-on le conserver plus longtemps ?',r:'Des chercheurs de l\'INRAE ont testé plusieurs techniques pour stabiliser le jus : micro-ondes sur la tige avant broyage, microfiltration sur membrane, fermentation lactique. Un jus microfiltré est stable et sans trouble. C\'est un travail de recherche, pas la pratique d\'un marché.',src:'INRAE (Fahrasmane, « Le jus de canne stabilisé »)'},
+ {q:'Où voir un pressage ?',r:'La ville de Saint-Pierre a proposé une démonstration d\'extraction et de dégustation de jus de canne, avec les étapes de préparation d\'un jus frais.',src:'Unidivers (Centre Pierre Macquart, Saint-Pierre)'},
+ {q:'Que disent les chiffres du labo ?',r:'Les pourcentages d\'extraction et de filtration sont des estimations pédagogiques. Aucune source trouvée ne donne un nombre de passages ou une finesse de filtre idéaux pour le jus de canne à boire.',src:'Limite du labo'}
+]);
+L.init({jeu:'jus',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__ju={Fr:Fr,Pa:Pa,Fi:Fi,Te:Te,At:At,etoiles:etoiles,wz:wz};
+
+})();
+</script></body></html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la bière · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo de la bière<small>Brasser une blonde, Saint-Denis</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Ingrédients</button><button data-e="2">2 Empâtage</button><button data-e="3">3 Houblon</button><button data-e="4">4 Fermentation</button><button data-e="5">5 Garde</button></div>
+<div id="e1"><h2>Les ingrédients</h2><p>La bière Bourbon, la « Dodo », est une bière blonde brassée à Saint-Denis. Sur l'étiquette : eau, malt d'orge, riz, sucre et extrait de houblon. Le riz allège la bière. Combien en mettre ?</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>L'empâtage</h2><p>On mélange le malt concassé à l'eau chaude. Des enzymes transforment l'amidon en sucres. Elles travaillent bien autour de 65 °C. Trop chaud, elles s'arrêtent.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>L'ébullition et le houblon</h2><p>On fait bouillir le moût avec le houblon. Il donne l'amertume. Plus on le fait bouillir et plus on en met, plus la bière est amère. Une blonde légère reste peu amère.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>La fermentation</h2><p>Les levures mangent les sucres et font de l'alcool. Pour une lager, on fermente au frais. Lance la fermentation, elle s'arrête quand il reste peu de sucre.</p><div id="e4c"></div><div id="e4j"></div><div class="ligne"><button class="btn gros" id="bFerm">Lancer la fermentation</button><button class="btn" id="bFermStop">Arrêter</button></div><div id="e4m"></div></div>
+<div id="e5"><h2>La garde et le bilan</h2><p>Après la fermentation, la bière se repose au froid. Elle s'éclaircit et s'arrondit.</p><div id="e5c"></div><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Brasser à nouveau</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var S=null;
+var Ri=L.curseur($('e1c'),{id:'Ri',label:'Part de riz dans les céréales',min:0,max:40,step:1,val:10,fmt:function(v){return v+' %'},aide:'La part réelle n\'est pas publiée ; repère pédagogique.'});
+var bLe=L.barre($('e1j'),{label:'Légèreté de la bière',min:0,max:100,zones:[[0,30,'warn'],[30,80,'ok'],[80,100,'warn']],fmt:function(v){return Math.round(v)+' %'}});
+var bCo=L.barre($('e1j'),{label:'Corps (le goût de malt)',min:0,max:100,zones:[[0,30,'mal'],[30,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e2c'),{id:'Te',label:'Température de l\'empâtage',min:50,max:80,step:1,val:60,fmt:function(v){return v+' °C'},aide:'Des recettes de lager utilisent 65 à 66 °C.'});
+var De=L.curseur($('e2c'),{id:'De',label:'Durée du palier',min:15,max:90,step:5,val:30,fmt:function(v){return v+' min'},aide:'Souvent 60 minutes.'});
+var bSa=L.barre($('e2j'),{label:'Amidon transformé en sucres',min:0,max:100,zones:[[0,50,'mal'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Du=L.curseur($('e3c'),{id:'Du',label:'Durée d\'ébullition',min:20,max:90,step:5,val:30,fmt:function(v){return v+' min'},aide:'Les recettes citées bouillent 60 à 90 minutes.'});
+var Ho=L.curseur($('e3c'),{id:'Ho',label:'Houblon ajouté (pour 25 L)',min:0,max:60,step:1,val:10,fmt:function(v){return v+' g'},aide:'Quelques dizaines de grammes dans les recettes citées.'});
+var bAm=L.barre($('e3j'),{label:'Amertume (indice relatif)',min:0,max:50,zones:[[0,12,'warn'],[12,25,'ok'],[25,50,'mal']],fmt:function(v){return Math.round(v)},aide:'Une blonde légère : environ 12 à 25.'});
+var Tv=L.curseur($('e4c'),{id:'Tv',label:'Température de fermentation',min:5,max:24,step:1,val:18,fmt:function(v){return v+' °C'},aide:'Lager : fermentation basse, au frais. Repère indicatif.'});
+var bSu=L.barre($('e4j'),{label:'Sucres restants',min:0,max:100,zones:[[0,15,'ok'],[15,50,'warn'],[50,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+var bAl=L.barre($('e4j'),{label:'Alcool produit',min:0,max:7,zones:[[0,3,'warn'],[3,5.5,'ok'],[5.5,7,'warn']],fmt:function(v){return v.toFixed(1).replace('.',',')+' % vol.'}});
+var Ga=L.curseur($('e5c'),{id:'Ga',label:'Garde au froid',min:0,max:60,step:1,val:7,fmt:function(v){return v+' jours'},aide:'Une lager se garde plusieurs semaines.'});
+function nv(){S={on:false,fin:false,su:100,al:0}}
+function sacc(){return clamp(plat(Te.get(),63,68,4)*plat(De.get(),45,75,25),0,1)*(Te.get()>77?.1:1)}
+function leg(){return clamp(30+Ri.get()*1.6,0,100)}
+function corps(){return clamp(100-Ri.get()*1.7,0,100)}
+function ingr(){return plat(Ri.get(),5,20,12)}
+function amer(){return Ho.get()*.9*(1-Math.exp(-Du.get()/35))}
+function bitq(){return plat(amer(),12,25,8)}
+function frais(){return plat(Tv.get(),8,14,5)}
+function garde(){return plat(Ga.get(),14,35,15)}
+function qual(){return clamp(ingr()*(.4+.6*sacc())*bitq()*(.5+.5*frais())*(.5+.5*garde()),0,1)}
+function etoiles(){if(!S.fin)return 0;var s=0;if(S.su<=30)s=1;else return 0;var q=qual();if(q>=.6)s=2;if(s===2&&q>=.8)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bFerm').onclick=function(){if(S.on||S.fin)return;S.su=100;S.al=0;S.on=true;this.disabled=true;snd.pop(.2,450)};
+$('bFermStop').onclick=function(){if(S.on)finF()};
+function finF(){S.on=false;S.fin=true;$('e4m').innerHTML='<div class="'+(S.su<=30?'bravo':'alerte')+'">Fermentation arrêtée : '+S.al.toFixed(1).replace('.',',')+' % d\'alcool, '+Math.round(S.su)+' % des sucres restent.'+(S.su>30?' Trop tôt : la bière est sucrée et plate.':'')+'</div>';maj()}
+function stepF(dt){if(!S.on)return;var T=Tv.get(),d=dt*L.vitesse()*2,rate=.1+(T-5)/19*.5;var ds=S.su*(1-Math.exp(-rate*d));S.su-=ds;S.al+=ds*(.025+.02*sacc());if(S.su<=8)finF()}
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Alcool</td><td style="text-align:right">'+(S.fin?S.al.toFixed(1).replace('.',',')+' %':'?')+'</td></tr><tr><td>Amertume</td><td style="text-align:right">'+Math.round(amer())+'</td></tr><tr><td>Garde</td><td style="text-align:right">'+Ga.get()+' jours</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table>';if(et>0)L.gagner('biere',et,'bière brassée à La Réunion')}
+$('bRej').onclick=function(){nv();$('bFerm').disabled=false;$('e4m').innerHTML='';Ri.set(10);Te.set(60);De.set(30);Du.set(30);Ho.set(10);Tv.set(18);Ga.set(7);wz.go(1);maj()};
+function maj(){bLe.set(leg());bCo.set(corps());bSa.set(sacc()*100);bAm.set(amer());bSu.set(S.su);bAl.set(S.al);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Brasse une blonde légère, bien équilibrée.</p>'+l(et>=1,'Fermentation terminée, moins de 30 % de sucres restants ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % ★★★')+'<p class="src">Astuce : un peu de riz, empâtage vers 65 °C pendant 60 min, houblon pour une amertume de 12 à 25, fermentation au frais, garde de 3 semaines.</p>'}
+[Ri,Te,De,Du,Ho,Tv,Ga].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f4e4b0','#a07a30');c.fillStyle='#6a4a20';c.fillRect(0,h*.88,w,h*.12);
+  function cuve(x,y,ww,hh,col){c.fillStyle='#9aa0a8';L.rr(c,x,y,ww,hh,16);c.fill();c.fillStyle=col;c.fillRect(x+ww*.08,y+hh*.25,ww*.84,hh*.6)}
+  if(k===1){for(var i=0;i<14;i++){c.fillStyle=i%4===0?'#f2f0e8':'#e0b850';c.beginPath();c.ellipse(w*.15+(i%7)*w*.11,h*.5+Math.floor(i/7)*h*.14,9,5,i,0,7);c.fill()}L.etiq(c,'malt d\'orge + '+Ri.get()+' % de riz',w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){cuve(w*.3,h*.3,w*.4,h*.5,'rgba(190,140,60,.9)');if(Te.get()>=60)for(var b=0;b<8;b++){c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(w*.36+((b*29+t*18)%(w*.28)),h*.72-((b*31+t*25)%(h*.3)),2+b%2,0,7);c.fill()}L.etiq(c,Te.get()+' °C · '+De.get()+' min',w*.5,h*.15,'#3a2a0c')}
+  else if(k===3){cuve(w*.3,h*.3,w*.4,h*.5,'rgba(200,150,50,.95)');c.fillStyle='#6a9a3a';for(var i=0;i<Math.round(Ho.get()/4);i++){c.beginPath();c.ellipse(w*.36+(i*37%(w*.26)),h*.4+((i*23)%(h*.1)),6,9,i,0,7);c.fill()}c.fillStyle='#ff7a3a';for(var f=0;f<5;f++){c.beginPath();c.ellipse(w*.36+f*w*.065,h*.86,6,9+Math.sin(t*9+f)*3,0,0,7);c.fill()}L.etiq(c,'amertume '+Math.round(amer()),w*.5,h*.15,'#3a2a0c')}
+  else if(k===4){cuve(w*.33,h*.25,w*.34,h*.58,'rgba(220,170,60,.9)');if(S.on)for(var b=0;b<14;b++){c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(w*.38+((b*37+t*20)%(w*.24)),h*.8-((b*23+t*45)%(h*.45)),2+b%3,0,7);c.fill()}L.etiq(c,Tv.get()+' °C · '+(S.on||S.fin?S.al.toFixed(1).replace('.',',')+' % vol.':'prêt'),w*.5,h*.15,'#3a2a0c')}
+  else{c.fillStyle='#5a3a10';L.rr(c,w*.42,h*.3,w*.16,h*.5,10);c.fill();c.fillStyle='#e8b830';c.fillRect(w*.435,h*.42,w*.13,h*.36);c.fillStyle='#fff';c.fillRect(w*.43,h*.34,w*.14,h*.06);L.etiq(c,'une bière brassée à La Réunion',w*.5,h*.15,'#3a2a0c')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'D\'où vient la Dodo ?',r:'Les Brasseries de Bourbon ont été créées en 1962 à La Réunion. Leur bière Bourbon, surnommée Dodo, est une lager blonde brassée à Saint-Denis. C\'est leur premier produit et le plus vendu.',src:'Afrik.com ; Entreprises coloniales'},
+ {q:'Qu\'y a-t-il dans la bière Bourbon ?',r:'Selon la liste d\'ingrédients d\'une fiche de produit : eau, malt d\'orge, riz, sucre, extrait de houblon et un colorant. La part de chaque ingrédient n\'est pas publiée : la valeur du riz dans le labo est un repère pour comprendre son effet.',src:'Open Food Facts'},
+ {q:'Pourquoi chauffer autour de 65 °C ?',r:'Dans les recettes de lager citées, le malt est maintenu à 65 ou 66 °C environ une heure : c\'est le palier où les enzymes fabriquent les sucres que les levures mangeront. Trop chaud, les enzymes se dégradent.',src:'Little Bock (recettes tout grain)'},
+ {q:'À quoi sert le houblon ?',r:'Le houblon donne à la bière son amertume. Les recettes citées le font bouillir entre 60 et 90 minutes avec le moût, et ajoutent parfois du houblon plus tard pour les arômes.',src:'Futura-Sciences ; Little Bock'},
+ {q:'Ce labo montre-t-il la vraie recette de la Dodo ?',r:'Non. La brasserie ne publie pas sa recette. Le labo montre le principe général du brassage d\'une lager, avec des repères tirés de recettes publiques.',src:'Notice du labo'}
+]);
+L.init({jeu:'biere',onMode:function(){maj()}});
+L.loop(function(dt){stepF(dt);if(wz.cur()===4)maj()},dessin);
+window.__bi={get S(){return S},Ri:Ri,Te:Te,De:De,Du:Du,Ho:Ho,Tv:Tv,Ga:Ga,etoiles:etoiles,wz:wz};
+
+})();
+</script></body></html>

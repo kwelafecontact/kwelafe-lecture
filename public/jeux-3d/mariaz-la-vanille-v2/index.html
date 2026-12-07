@@ -1156,5 +1156,6 @@ requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.jeu = { recolterVanille, get save() { return save; }, creerFleur, epuiser, rafale, set niveauT(v) { niveau = v; }, set phaseT_(v) { phase = v; }, get lianes() { return lianes; }, get kwfx() { return fx; }, fleurs, gousses, taches, get grappes() { return grappes; }, toScreen, get etat() { return etat; }, demarrer, finPartie, finDeNiveau, ouvrirFleur, marier, cueillir, lancerTache, get phase() { return phase; }, set vertJour(v) { vertJour = v; }, forcerMain: () => { charge = RECHARGE; activerMain(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get maries() { return maries; }, get vies() { return vies; }, set vies(v) { vies = v; majVies(); }, get pluieK() { return pluieK; }, get temps() { return temps; }, set temps(v) { temps = v; }, PLUIE, pluieActive, brumes, get excPartie() { return excPartie; }, get bilan() { return bilan; }, ouvrirFleurRoyale, dureeRoyale, get score() { return score; }, get S() { return S; }, set niveau(v) { niveau = v; }, save };
 </script>
+<script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
 </html>

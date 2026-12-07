@@ -406,7 +406,7 @@ function light(){const h=hour(),d=clamp(Math.sin((h-6)/12*Math.PI)*1.3+.1,0,1);
  host.oceanUniforms.uDay.value=d;return d;}
 function hud(){bars[0].style.width=S.soif+'%';bars[1].style.width=S.faim+'%';bars[2].style.width=S.energie+'%';bars[3].style.width=S.vie+'%';
  const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;
- $('svd').textContent=`Jour ${day()} · ${hh} h ${String(mm).padStart(2,'0')}`;
+ $('svd').textContent=`Jour ${day()} · ${hh} h ${String(mm).padStart(2,'0')}`+(S.temp!=null?` · ${S.temp} °C`:'');
  $('svbal').textContent='🌿 Équilibre '+Math.round(S.bal)+(S.outils.hache>0?' · 🪓'+S.outils.hache:'')+(S.outils.lance>0?' · 🔱'+S.outils.lance:'')+(S.torchUntil>S.tickN?' · 🔥 torche':'');}
 function checkEnd(){if(S.min>=4680&&!S.ended){S.ended=true;obj('nuits');S.paused=true;
  panel(`<h2>Une voile à l'horizon</h2><p>Tu as tenu trois nuits. Un navire jette l'ancre dans la baie.</p><p>Animaux pris : <b>${S.pris}</b> · Équilibre de l'île : <b>${Math.round(S.bal)}</b> · Découvertes : <b>${S.found.size}</b></p><p><small>Dans la vraie histoire, treize espèces d'oiseaux de La Réunion ont disparu et trois reptiles terrestres endémiques avec elles.</small></p><button class="pri" id="svx">Continuer à explorer</button>`,pn=>{$('svx').onclick=()=>{closePanel();};});}}
@@ -418,9 +418,12 @@ function papillons(dt,p,d){const I=FX&&FX.ins;if(!I)return;I.maj(dt);I.vent(.1+.
  if(papC&&(!ok||Math.hypot(papC[0]-p.x,papC[1]-p.z)>.02)){I.liste.slice().forEach(a=>I.retirer(a));papC=null;}
  if(ok&&!papC){host.c.getWorldDirection(V);const hl=Math.hypot(V.x,V.z)||1,fx_=V.x/hl,fz_=V.z/hl,y=gY(p.x,p.z)+.0007;papC=[p.x,p.z];
   I.essaim('papillon',FX.facteur()>.8?5:3,{zone:{centre:[p.x+fx_*.007,y,p.z+fz_*.007],rayon:.006},variantes:['phorbanta','monarque','citron'],graine:(S.min/180|0)+3});unlock('papillon');}}
-function fxFrame(dt,p,d){if(FL.flore)try{FL.flore.vent(.15+.6*rainK+(S.cycPh==='cyclone'?1:0));FL.flore.maj(dt)}catch(e){if(!fxFrame.f){fxFrame.f=1;console.error('flore maj',e)}}
+function fxFrame(dt,p,d){if(FL.flore)try{FL.flore.vent(.15+.6*rainK+(S.vent?Math.min(.5,S.vent*.35):0)+(S.cycPh==='cyclone'?1:0));FL.flore.maj(dt)}catch(e){if(!fxFrame.f){fxFrame.f=1;console.error('flore maj',e)}}
  try{papillons(dt,p,d)}catch(e){if(!fxFrame.e){fxFrame.e=1;console.error('papillons',e)}}
- const m=CR.meteo||(S.cycPh==='cyclone'?'orage':S.cycPh==='alerte'?'pluie':meteoDe(S.min)),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
+ const C=FX&&FX.climat;let cm=null;
+ if(C){try{const st=C.state;st.heure=hour();st.jour=(15+Math.floor(S.min/1440))%365;st.altitude=p.altitude||0;st.cote=p.x>.0?'est':'ouest';C.update(dt,0);S.temp=Math.round(st.temperature);S.vent=st.vent+st.rafale;
+   cm={soleil:'soleil',nuageux:'soleil',averse:'pluie',pluie:'pluie',orage:'orage',cyclone:'pluie'}[st.meteo]||'soleil';}catch(e){if(!fxFrame.c){fxFrame.c=1;console.error('climat',e)}}}
+ const m=CR.meteo||(S.cycPh==='cyclone'?'orage':S.cycPh==='alerte'?'pluie':cm||meteoDe(S.min)),k=m==='soleil'?0:m==='orage'?1:.7;rainK+=(k-rainK)*Math.min(1,dt*.4);
  S.meteo=m;
  if(FX){FX.meteoSet(m);FX.maj(dt,hour());
   if(!S.paused){ambT-=dt;if(ambT<=0){ambT=8+Math.random()*10;const alt=p.altitude||0;
@@ -451,7 +454,7 @@ function frame(e){
  if(!S.paused){S.tickN+=dt;S.cooldown=Math.max(0,S.cooldown-dt);
   S.min+=dt*(1440/420)*CR.tm;
   const moving=p.speed>.4,running=p.speed>2.4;
-  const ch=SV()?SV().chaleur({alt:p.altitude||0,heure:hour(),ombre:S.ombre,pluie:rainK>.2}):{soif:1,coup:false};S.coup=ch.coup;if(ch.coup)unlock('chaleur');
+  const ch=SV()?SV().chaleur({alt:p.altitude||0,heure:hour(),ombre:S.ombre,pluie:rainK>.2,temp:S.temp}):{soif:1,coup:false};S.coup=ch.coup;if(ch.coup)unlock('chaleur');
   S.soif=Math.max(0,S.soif-.26*ch.soif*dt);S.faim=Math.max(0,S.faim-.11*dt);S.energie=Math.max(0,S.energie-(running?.5:moving?.075:.02)*dt);
   const alt=p.altitude||0,cold=alt>1900||(alt>1400&&night()),warm=nearFire(p,.008)||S.torchUntil>S.tickN||(S.shelter&&Math.hypot(S.shelter.x-p.x,S.shelter.z-p.z)<.003);
   cycleStep(dt,p);
@@ -487,7 +490,7 @@ import('./createur.js').then(m=>{window.KwCreateur=m.startCreateur({host,S,CR,ar
  removeAnimals:()=>{for(let i=animals.length-1;i>=0;i--)if(String(animals[i].id).startsWith('cr')){s.remove(animals[i].g);animals.splice(i,1);}},
  unlockAll:()=>{for(const k in FACTS)unlock(k)},
  cacheReset:()=>{lastCell=[1e9,1e9];dirty=true;}});}).catch(e=>console.error('Créateur',e));
-import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;floreInit(l);if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
+import('./kwfx-lien.js').then(m=>m.lierKwFX({cible:host.el&&host.el.parentElement===document.body?null:null})).then(l=>{FX=l;window.KwSurvieFX=l;floreInit(l);if(l.pret&&l.ile)l.ile({heure:hour()}).catch(e=>console.error('ile',e));if(l.pret)l.insectes(T,s,gY).then(i=>{l.ins=i;});}).catch(e=>console.error('KwFX',e));
 panel(`<h2>Naufragé sur l'île</h2><p>L'île est déserte : ni village, ni route. Ton navire est reparti. Bois, mange, tiens trois nuits jusqu'au retour d'une voile.</p><p><small>Glisse à gauche pour marcher, à droite pour regarder. Le bouton vert agit.</small></p><button class="pri" id="svx">Commencer</button> <button id="svbk">Carnet</button>`,
  pn=>{$('svx').onclick=()=>{closePanel();toast('Cherche une mare : la flèche te guide.');};$('svbk').onclick=showCarnet;});
 }

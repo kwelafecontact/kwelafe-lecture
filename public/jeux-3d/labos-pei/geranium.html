@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du géranium · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du géranium<small>Distiller l'huile essentielle de géranium rosat</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="2">Lent</button><button data-v="6" class="on">Normal</button><button data-v="20">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<p class="doux">Touche les pièces de l'alambic pour les découvrir. Prépare la charge, allume le feu, puis garde la bonne chaleur : assez de vapeur pour emporter le parfum, sans la perdre au refroidissement.</p>
+<h2>1. Préparer l'alambic</h2><div id="prep"></div>
+<h2>2. Conduire la distillation</h2><div id="conduite"></div>
+<div class="ligne"><button class="btn gros" id="bStart">🔥 Allumer le feu</button><button class="btn" id="bStop" disabled>Éteindre et finir</button><button class="btn" id="bRaz">Recommencer</button></div>
+<div id="alertes"></div>
+<h2>Ce qui se passe</h2><div id="jauges"></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question. Chaque réponse s'appuie sur des sources écrites.</p><div id="pq"></div><p class="src">Modèle pédagogique simplifié : le temps est accéléré, la chimie des composés (géraniol, citronellol…) n'est pas simulée. Les ordres de grandeur viennent des sources citées.</p></div>
+<div class="volet" id="v3"><h2>Le défi du distillateur</h2><p>Distille une charge de géranium sans brûler le fond du pot.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var G={},run,R;
+var cv=L.fit($('cv'));
+
+/* ---------- Interface ---------- */
+G.charge=L.curseur($('prep'),{id:'ch',label:'Feuilles de géranium',min:150,max:350,step:10,val:300,fmt:function(v){return v+' kg'},aide:'Récolte avant la floraison (mai à septembre). Une charge traditionnelle : environ 300 kg.'});
+G.eau=L.curseur($('prep'),{id:'eau',label:'Eau dans le pot',min:150,max:300,step:10,val:250,fmt:function(v){return v+' L'},aide:'Environ 250 L : une partie devient vapeur, le reste protège le fond.'});
+G.tass=L.curseur($('prep'),{id:'ta',label:'Tassement des feuilles',min:0,max:100,step:5,val:70,fmt:function(v){return v+' %'},aide:'On tasse au pied. Trop lâche, la vapeur passe par des cheminées sans toucher les feuilles.'});
+G.feu=L.curseur($('conduite'),{id:'feu',label:'Feu de bois',min:0,max:100,step:1,val:70,fmt:function(v){return v+' %'},aide:'Plus de feu, plus de vapeur, mais aussi plus de bois et un serpentin qui chauffe.'});
+G.flux=L.curseur($('conduite'),{id:'fl',label:'Eau fraîche du bac de refroidissement',min:0,max:20,step:1,val:0,fmt:function(v){return v?v+' L/min':'aucune'},aide:'Dans la tradition, l\'eau du serpentin n\'est pas renouvelée. Essaie de la renouveler.'});
+G.bPot=L.barre($('jauges'),{label:'Température du pot',min:0,max:110,zones:[[0,99,'warn'],[99,110,'ok']],fmt:function(v){return Math.round(v)+' °C'},aide:'À 100 °C l\'eau bout et la vapeur monte.'});
+G.bEau=L.barre($('jauges'),{label:'Eau restante dans le pot',min:0,max:300,zones:[[0,40,'mal'],[40,80,'warn'],[80,300,'ok']],fmt:function(v){return Math.round(v)+' L'},aide:'Ne laisse jamais le pot sec : le fond brûle.'});
+G.bBac=L.barre($('jauges'),{label:'Eau du serpentin',min:0,max:100,zones:[[0,35,'ok'],[35,55,'warn'],[55,100,'mal']],fmt:function(v){return Math.round(v)+' °C'},aide:'Plus elle chauffe, moins la vapeur se condense.'});
+G.bCond=L.barre($('jauges'),{label:'Vapeur qui se condense',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bHuile=L.barre($('jauges'),{label:'Huile récoltée',min:0,max:1000,fmt:function(v){return Math.round(v)+' mL'}});
+G.bRes=L.barre($('jauges'),{label:'Huile restée dans les feuilles',min:0,max:100,fmt:function(v){return Math.round(v)+' %'},aide:'Elle part au fil de la vapeur qui traverse les feuilles.'});
+L.pourquoi($('pq'),[
+ {q:'Pourquoi les feuilles sont-elles posées au-dessus de l\'eau ?',r:'C\'est une distillation par entraînement à la vapeur. L\'eau bout dans le bas de la cucurbite, la vapeur monte à travers les feuilles posées sur une grille de bois (environ 40 cm au-dessus du fond) et emporte avec elle l\'huile des petites poches de la feuille. Si l\'eau touche les feuilles, elles cuisent dedans et la vapeur circule moins bien.',src:'Demarne, Distiller le géranium rosat à La Réunion (CIRAD)'},
+ {q:'Pourquoi l\'huile flotte-t-elle dans la florentine ?',r:'L\'huile essentielle est moins dense que l\'eau et ne se mélange pas à elle. Le distillat qui sort du serpentin se range donc tout seul en deux couches : l\'huile dorée au-dessus, l\'eau parfumée (hydrolat) dessous, qui s\'écoule par le trop-plein. Aucune machine, juste la différence de densité.',src:'Demarne (CIRAD) ; La Réunion Tourisme'},
+ {q:'Pourquoi l\'eau du serpentin chauffe-t-elle, et pourquoi c\'est un problème ?',r:'Pour redevenir liquide, la vapeur cède sa chaleur à l\'eau du bac. Dans un bac dont l\'eau n\'est jamais renouvelée, cette eau se réchauffe pendant la distillation et condense de moins en moins bien : une partie de la vapeur, donc de l\'huile, s\'échappe. Renouveler l\'eau fraîche règle le problème.',src:'Demarne (CIRAD)'},
+ {q:'Pourquoi laisse-t-on 150 L d\'eau au fond ?',r:'Sur 250 L d\'eau, environ 100 L seulement deviennent de la vapeur utile. Les 150 L restants protègent le fond du pot : s\'il sèche, le métal surchauffe et l\'huile prend une odeur de brûlé.',src:'Demarne (CIRAD)'},
+ {q:'Pourquoi du cuivre ou de l\'inox ?',r:'L\'huile de géranium est oxydante et légèrement acide. Les pièces qui touchent les vapeurs sont donc en cuivre ou en acier inoxydable, qui ne l\'abîment pas et ne la salissent pas.',src:'Demarne (CIRAD)'},
+ {q:'Pourquoi si peu d\'huile pour tant de feuilles ?',r:'Il faut 300 à 400 kg de feuilles pour obtenir 0,5 à 1 litre d\'huile essentielle, soit moins de 3 grammes d\'huile par kilo de feuilles. Et au mieux, il faut au moins 80 kg de bois par kilo d\'huile : c\'est ce qui rend ce parfum précieux.',src:'La Réunion Tourisme ; Demarne (CIRAD), deux sources concordantes'},
+ {q:'Quand coupe-t-on le géranium ?',r:'Les feuilles sont récoltées avant que les fleurs ne s\'ouvrent, de mai à septembre. La distillation dure au moins quatre heures, avec un feu entretenu à la main.',src:'La Réunion Tourisme'},
+ {q:'C\'est quoi la pâte de géranium sur le couvercle ?',r:'Pour que la vapeur ne fuie pas, le couvercle est scellé avec une pâte faite de géranium et tenu par quatre brides. Les joints du col de cygne sont aussi rendus étanches avec de la pâte, et parfois renforcés avec des bandes de chambre à air.',src:'Demarne (CIRAD)'}
+]);
+
+/* ---------- Simulation ---------- */
+function neuf(){
+  var c=G.charge.get(),e=G.eau.get();
+  R={on:false,fini:false,t:0,T:20,boil:false,eau:e,eau0:e,charge:c,tass:G.tass.get()/100,
+     M0:c*2.4,rest:1,huile:0,perdu:0,hydro:0,Tc:20,bois:0,brule:false,cond:1,vap:0,tmoy:0,nmoy:0,bruleT:0,bilan:false,part:[],gouttes:[],bulles:[]};
+  ['bStop'].forEach(function(i){$(i).disabled=true});$('bStart').disabled=false;
+  [G.charge,G.eau,G.tass].forEach(function(c){c.inp.disabled=false});
+  $('alertes').innerHTML='';majDefi();
+}
+function substep(dtm){
+  var f=G.feu.get()/100,flux=G.flux.get();
+  var P=20*f,loss=2+.02*(R.T-20),C=R.eau*4.186+100,net=P-loss;
+  R.bois+=f*.32*dtm;
+  if(!R.boil){R.T+=net*60*dtm/C;if(R.T>=100){R.T=100;R.boil=true}if(R.T<20)R.T=20}
+  else{
+    if(net<=0){R.T-=.5*dtm;if(R.T<99.5)R.boil=false}
+    R.vap=net>0?net*60/2257:0;
+    var st=R.vap*dtm; R.eau=Math.max(0,R.eau-st);
+    var Tc=R.Tc,eta=Tc<=30?1:Tc>=90?.2:1-(Tc-30)/60*.8;
+    var wet=R.eau>275?.8:1, contact=1/(1+Math.max(0,R.vap-.35)*1.5);
+    var eff=(.55+.45*R.tass)*(R.charge>320?.85:1)*wet*contact;
+    var q=R.rest*(1-Math.exp(-st*eff/35));R.rest-=q;var mL=q*R.M0;
+    R.huile+=mL*eta;R.perdu+=mL*(1-eta);R.hydro+=st*eta;R.cond=eta;
+    var heat=st*2257*eta,cool=flux*dtm*4.186*(R.Tc-20)+3*dtm*(R.Tc-20);
+    R.Tc=Math.max(20,R.Tc+(heat-cool)/1255);
+    R.tmoy+=eta*dtm;R.nmoy+=dtm;
+    if(R.eau<40){R.bruleT+=dtm;if(R.bruleT>6&&!R.brule){R.brule=true;L.snd.erreur();$('alertes').innerHTML='<div class="alerte">Le fond du pot est à sec : ça sent le brûlé. Pense à garder assez d\'eau.</div>'}}
+  }
+  if(!R.boil&&R.vap){R.vap=0}
+}
+function update(dt){
+  if(!R)return;
+  var f=G.feu.get()/100;
+  if(R.on&&!R.fini){
+    var d=dt*L.vitesse()*1,n=Math.ceil(d/.5),dm=d/n;
+    for(var i=0;i<n;i++){substep(dm);R.t+=dm}
+    if(R.t>=480||(R.boil&&R.rest<.01&&R.t>30)){/* plus rien à extraire */}
+    if(R.t>=480)finir();
+    if(f<=0&&!R.boil&&R.T<60&&R.t>20)finir();
+  }
+  snd.boucle('feu',R.on&&!R.fini?f*.28:0);
+  snd.boucle('bouillon',R.on&&R.boil&&!R.fini?clamp(R.vap*1.3,.05,.5)*.5:0);
+  snd.boucle('vapeur',R.on&&R.boil&&!R.fini?clamp(R.vap*.6,0,.3)*.5:0);
+  /* particules de vapeur le long du col de cygne */
+  if(R.on&&R.boil&&!R.fini&&R.vap>0){var nb=Math.min(70,Math.round(R.vap*140));while(R.part.length<nb)R.part.push({p:Math.random()*.1,v:.35+Math.random()*.2})}
+  R.part.forEach(function(q){q.p+=q.v*dt*(1+R.vap)});R.part=R.part.filter(function(q){return q.p<1});
+  if(!(R.on&&R.boil))R.part.length=Math.max(0,R.part.length-1);
+  /* gouttes qui tombent du serpentin */
+  if(R.on&&R.boil&&!R.fini&&Math.random()<R.vap*R.cond*dt*9){R.gouttes.push({y:392,v:0});if(Math.random()<.5)snd.goutte(.1)}
+  R.gouttes.forEach(function(g){g.v+=900*dt;g.y+=g.v*dt});R.gouttes=R.gouttes.filter(function(g){return g.y<470});
+  if(R.on&&R.boil&&Math.random()<dt*10)R.bulles.push({x:150+Math.random()*160,y:395,v:30+Math.random()*30});
+  R.bulles.forEach(function(b){b.y-=b.v*dt});R.bulles=R.bulles.filter(function(b){return b.y>400-R.eau*.254});
+  majUi();
+}
+function majUi(){
+  var h=R.t,hh=Math.floor(h/60),mm=Math.floor(h%60);
+  $('hud').innerHTML='<span>Temps <b>'+hh+' h '+(mm<10?'0':'')+mm+'</b></span><span>Pot <b>'+Math.round(R.T)+' °C</b></span><span>Bois <b>'+Math.round(R.bois)+' kg</b></span><span>Huile <b>'+Math.round(R.huile)+' mL</b></span>';
+  G.bPot.set(R.T);G.bEau.set(R.eau);G.bBac.set(R.Tc);G.bCond.set(R.boil?R.cond*100:100);G.bHuile.set(R.huile);G.bRes.set(R.rest*100);
+  if(!R.fini)majDefi();
+}
+function finir(){
+  if(R.fini||!R.on)return;R.fini=true;R.on=false;
+  snd.silence();$('bStop').disabled=true;
+  var rec=R.huile/R.M0,boisKgHuile=R.huile>0?R.bois/(R.huile*.89/1000):0;
+  var pb=L.modeProbleme(),et=0;
+  if(!R.brule&&rec>=.6)et=1;if(!R.brule&&rec>=.85)et=2;if(!R.brule&&rec>=.85&&R.bois<=100)et=3;
+  if(R.brule)et=0;
+  var letchis=pb?et*3:(et>0?2:0);
+  var txt=R.brule?'Le pot a séché : l\'huile sent le brûlé. La prochaine fois, garde assez d\'eau au fond.':rec<.6?'Beaucoup d\'huile est restée dans les feuilles ou s\'est perdue. Laisse la vapeur passer plus longtemps ou ajuste le feu.':rec<.85?'Belle distillation. Cherche à récupérer encore plus d\'huile en gardant le serpentin frais.':'Belle récolte ! Tu as récupéré l\'essentiel de l\'huile du géranium.';
+  L.bilan({titre:'Distillation terminée',etoiles:et,lignes:[
+    ['Durée',Math.floor(R.t/60)+' h '+Math.round(R.t%60)+' min'],
+    ['Huile récoltée',Math.round(R.huile)+' mL sur '+Math.round(R.M0)+' mL possibles'],
+    ['Huile récupérée',Math.round(rec*100)+' %'],
+    ['Huile perdue (vapeur non condensée)',Math.round(R.perdu)+' mL'],
+    ['Bois brûlé',Math.round(R.bois)+' kg'],
+    ['Bois par kg d\'huile',R.huile>0?Math.round(boisKgHuile)+' kg':'sans objet']
+  ],texte:txt+(pb?'':' (mode tranquille : pas d\'étoiles à gagner, juste le plaisir d\'essayer)'),rejouer:function(){G.raz()}});
+  if(et>0){L.fait('geranium',et);snd.jingle();L.fxCentre('confettis',.8)}
+  if(letchis>0&&!R.bilan){R.bilan=true;L.letchis(letchis,'labo-geranium','distillation réussie')}
+  majDefi();
+}
+G.raz=function(){neuf();majUi()};
+$('bStart').onclick=function(){if(R.on||R.fini)return;R.on=true;$('bStop').disabled=false;$('bStart').disabled=true;[G.charge,G.eau,G.tass].forEach(function(c){c.inp.disabled=true});snd.pop(.3,400);L.fxCentre('etincelles',.4);
+  var a='';if(R.eau0>275)a+='<div class="alerte">Avec autant d\'eau, elle touche les feuilles : la vapeur passera moins bien.</div>';if(R.charge>320)a+='<div class="alerte">La cucurbite est très pleine : la vapeur aura du mal à traverser.</div>';$('alertes').innerHTML=a};
+$('bStop').onclick=function(){finir()};
+$('bRaz').onclick=function(){G.raz()};
+function majDefi(){
+  if(!R)return;var rec=R.huile/R.M0*100;
+  function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(rec>=60,'Récupérer 60 % de l\'huile ★ (en ce moment : '+Math.round(rec)+' %)')+l(rec>=85,'Récupérer 85 % de l\'huile ★★')+l(rec>=85&&R.bois<=100,'Et rester sous 100 kg de bois ★★★ (bois : '+Math.round(R.bois)+' kg)')+l(!R.brule,'Ne pas brûler le fond du pot')+'<p class="doux">Étoiles et letchis se gagnent en mode « Mi rode problèm ». Chaque étoile rapporte 3 letchis.</p><p class="src">Astuce : chauffe fort pour atteindre vite l\'ébullition, puis baisse le feu. Garde le serpentin frais, et éteins quand il reste très peu d\'huile dans les feuilles.</p>';
+}
+
+/* ---------- Dessin ---------- */
+var CHEM=[[230,166],[230,112],[262,92],[310,96],[420,140],[520,186]];
+function chemin(p){var n=CHEM.length-1,t=p*n,i=Math.min(n-1,Math.floor(t)),u=t-i;return[CHEM[i][0]+(CHEM[i+1][0]-CHEM[i][0])*u,CHEM[i][1]+(CHEM[i+1][1]-CHEM[i][1])*u]}
+var T0=0,POINTS=[
+ {r:[120,380,230,160],t:'<b>Le foyer</b> : un feu de bois sous la cucurbite. Il faut 60 à 130 kg de bois pour une charge de 300 kg de feuilles.'},
+ {r:[140,190,180,215],t:'<b>La cucurbite</b> : le grand pot de cuivre (environ 800 L). L\'eau bout au fond, les feuilles reposent sur une grille de bois au-dessus.'},
+ {r:[190,120,80,70],t:'<b>Le col de cygne</b> : le tuyau qui emmène la vapeur chargée de parfum vers le serpentin.'},
+ {r:[500,170,200,235],t:'<b>Le bac et son serpentin</b> : la vapeur y redevient liquide en cédant sa chaleur à l\'eau du bac.'},
+ {r:[735,395,115,130],t:'<b>La florentine</b> : l\'huile, plus légère que l\'eau, flotte au-dessus de l\'eau parfumée (l\'hydrolat).'}
+];
+function dessin(){
+  var c=cv.begin(),w=cv.w,h=cv.h,s=Math.min(w/1000,h/600),ox=(w-1000*s)/2,oy=(h-600*s)/2,t=performance.now()/1000;
+  /* fond */
+  var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#bfe3df');g.addColorStop(.62,'#f1e4b4');g.addColorStop(1,'#6b8f5c');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.save();c.translate(ox,oy);c.scale(s,s);
+  c.fillStyle='#7aa58d';c.beginPath();c.moveTo(-200,420);c.lineTo(80,250);c.lineTo(260,340);c.lineTo(430,215);c.lineTo(640,330);c.lineTo(820,230);c.lineTo(1200,400);c.lineTo(1200,620);c.lineTo(-200,620);c.fill();
+  c.fillStyle='#4f7a52';c.beginPath();c.moveTo(-200,470);c.lineTo(120,380);c.lineTo(380,450);c.lineTo(700,390);c.lineTo(1200,470);c.lineTo(1200,620);c.lineTo(-200,620);c.fill();
+  c.fillStyle='#8c6b45';c.fillRect(-200,520,1400,120);
+  /* rangs de géranium */
+  c.fillStyle='#5f9a4c';for(var i=0;i<10;i++){c.beginPath();c.ellipse(20+i*30,548,16,9,0,0,7);c.fill()}
+  /* foyer en briques */
+  c.fillStyle='#a9552f';c.fillRect(120,400,230,120);c.strokeStyle='#7d3b1f';c.lineWidth=1.5;
+  for(var r=0;r<6;r++){c.beginPath();c.moveTo(120,400+r*20);c.lineTo(350,400+r*20);c.stroke();for(var k=0;k<6;k++){c.beginPath();c.moveTo(120+k*38+(r%2)*19,400+r*20);c.lineTo(120+k*38+(r%2)*19,420+r*20);c.stroke()}}
+  c.fillStyle='#1c1210';c.beginPath();c.moveTo(165,520);c.lineTo(165,455);c.quadraticCurveTo(235,410,305,455);c.lineTo(305,520);c.fill();
+  var f=G.feu.get()/100,allume=R.on&&!R.fini;
+  if(allume&&f>0){for(var j=0;j<6;j++){var fl=(.5+.5*Math.sin(t*9+j*1.7)),hh=(28+f*70)*(.7+.3*fl),x=185+j*20;
+    var gr=c.createLinearGradient(0,520,0,520-hh);gr.addColorStop(0,'#ffe27a');gr.addColorStop(.5,'#ff9a2e');gr.addColorStop(1,'#e8431f00');c.fillStyle=gr;
+    c.beginPath();c.moveTo(x-11,520);c.quadraticCurveTo(x-8,520-hh*.6,x+Math.sin(t*7+j)*5,520-hh);c.quadraticCurveTo(x+8,520-hh*.6,x+11,520);c.fill()}
+    c.fillStyle='rgba(255,170,60,.12)';c.beginPath();c.arc(235,480,100,0,7);c.fill()}
+  c.fillStyle='#5a3a1f';for(var b=0;b<4;b++){c.fillRect(30+b*6,505-b*14,70,13);c.fillStyle=b%2?'#6b4626':'#5a3a1f'}
+  /* cheminée et fumée du foyer */
+  c.fillStyle='#8a4524';c.fillRect(330,330,28,80);
+  if(allume){for(var q=0;q<5;q++){var py=330-((t*28+q*22)%110),pa=1-(330-py)/110;c.fillStyle='rgba(90,90,90,'+(pa*.35*(.3+f))+')';c.beginPath();c.arc(344+Math.sin(t+q)*8,py,8+(330-py)/9,0,7);c.fill()}}
+  /* cucurbite */
+  var cg=c.createLinearGradient(140,0,320,0);cg.addColorStop(0,'#7a3d1a');cg.addColorStop(.35,'#d98a4a');cg.addColorStop(.6,'#c06f33');cg.addColorStop(1,'#6a3216');
+  c.fillStyle=cg;rr(c,140,190,180,215,26);c.fill();
+  /* intérieur (coupe) */
+  c.save();c.beginPath();rrp(c,152,198,156,198,18);c.clip();c.fillStyle='#2b1b14';c.fillRect(152,198,156,198);
+  var wl=400-R.eau*.254;c.fillStyle=R.T>=100?'#7fc4dc':'#5aa3c4';c.fillRect(152,wl,156,400-wl);
+  if(R.brule){c.fillStyle='#3a2a1a';c.fillRect(152,360,156,40)}
+  R.bulles.forEach(function(b){c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(b.x,b.y,2+Math.sin(b.x)*1,0,7);c.fill()});
+  c.fillStyle='#b88a4a';c.fillRect(152,335,156,5);for(var gI=0;gI<8;gI++)c.fillRect(158+gI*19,335,3,9);
+  var top=335-R.charge/300*120;
+  var sd=7,rn=function(){sd=(sd*16807)%2147483647;return sd/2147483647},hp=Math.max(12,335-top);for(var lf=0;lf<150;lf++){var lx=156+rn()*148,ly=top+rn()*hp,sz=6+rn()*6;c.save();c.translate(lx,ly);c.rotate(rn()*6.28);c.fillStyle=['#5aa646','#3f8a3a','#6dbb52','#4a9a40'][lf%4];c.beginPath();c.ellipse(0,0,sz,sz*.62,0,0,7);c.fill();c.restore()}
+  c.fillStyle='rgba(255,255,255,.12)';if(R.on&&R.boil){var vv=c.createLinearGradient(0,335,0,198);vv.addColorStop(0,'rgba(255,255,255,.35)');vv.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=vv;c.fillRect(152,198,156,140)}
+  c.restore();
+  /* couvercle + brides + pâte */
+  c.fillStyle=cg;c.beginPath();c.moveTo(140,192);c.quadraticCurveTo(230,120,320,192);c.fill();
+  c.fillStyle='#4b7a3a';c.fillRect(138,186,184,8);c.fillStyle='#2b2b2b';[150,196,264,308].forEach(function(x){c.fillRect(x,176,8,24)});
+  /* col de cygne */
+  c.strokeStyle='#c27a3c';c.lineWidth=14;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(CHEM[0][0],CHEM[0][1]);for(var m=1;m<CHEM.length;m++)c.lineTo(CHEM[m][0],CHEM[m][1]);c.stroke();
+  c.strokeStyle='#e7b17a';c.lineWidth=4;c.stroke();
+  R.part.forEach(function(q){var p=chemin(q.p);c.fillStyle='rgba(255,255,255,'+(.65-q.p*.4)+')';c.beginPath();c.arc(p[0]+Math.sin(q.p*30)*2,p[1],4+q.p*3,0,7);c.fill()});
+  /* bac et serpentin */
+  var tc=clamp((R.Tc-20)/70,0,1),r0=Math.round(70+tc*170),g0=Math.round(160-tc*60),b0=Math.round(205-tc*160);
+  c.fillStyle='#4a4f55';rr(c,500,186,200,220,10);c.fill();c.fillStyle='rgb('+r0+','+g0+','+b0+')';rr(c,508,194,184,204,6);c.fill();
+  c.fillStyle='rgba(255,255,255,.12)';c.fillRect(508,194,184,16);
+  c.strokeStyle='#d9954f';c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(520,186);for(var z=0;z<6;z++){var yy=206+z*30;c.lineTo(520,yy);c.lineTo(670,yy+15);c.lineTo(520,yy+30)}c.lineTo(520,388);c.lineTo(700,392);c.lineTo(742,392);c.lineTo(742,432);c.stroke();
+  if(G.flux.get()>0&&R.on){c.fillStyle='rgba(120,200,255,.8)';for(var fq=0;fq<4;fq++){var fy=200+((t*60+fq*50)%190);c.beginPath();c.arc(700+Math.sin(fq)*0,fy,3,0,7);c.fill()}c.fillStyle='#7fd0f0';c.fillRect(696,205,26,6);c.fillStyle='#fff';c.font='11px system-ui';c.fillText('eau fraîche',724,210)}
+  R.gouttes.forEach(function(g){c.fillStyle='#bfe8ff';c.beginPath();c.ellipse(742,g.y,2.5,4,0,0,7);c.fill()});
+  /* florentine */
+  c.fillStyle='rgba(210,235,240,.35)';c.strokeStyle='#cfe6ea';c.lineWidth=3;rr(c,745,415,95,105,12);c.fill();c.stroke();
+  var hy=clamp(R.hydro/130,0,1)*70,oh=clamp(R.huile/220,0,1)*34;
+  c.fillStyle='rgba(180,225,235,.85)';c.fillRect(749,517-hy,87,hy);
+  c.fillStyle='#e8b535';c.fillRect(749,517-hy-oh,87,oh);
+  c.fillStyle='rgba(255,255,255,.35)';c.fillRect(754,420,6,95);
+  c.strokeStyle='#cfe6ea';c.lineWidth=6;c.beginPath();c.moveTo(840,470);c.lineTo(880,470);c.lineTo(880,500);c.stroke();
+  if(R.hydro>130){c.fillStyle='#bfe8ff';c.beginPath();c.ellipse(880,505+((t*50)%25),2.5,4,0,0,7);c.fill()}
+  c.fillStyle='#fff';c.font='600 12px system-ui';c.textAlign='center';c.fillText('huile',792,411);c.fillText('eau parfumée',792,538);c.textAlign='left';
+  c.font='600 13px system-ui';c.fillStyle='#fff';c.fillText(Math.round(R.T)+' °C',182,382);
+  c.fillText('feuilles',182,top<220?220:top-6);
+  if(!R.on&&!R.fini){c.fillStyle='rgba(0,0,0,.45)';rr(c,360,520,300,36,10);c.fill();c.fillStyle='#fff';c.font='600 14px system-ui';c.textAlign='center';c.fillText('Règle la charge puis allume le feu',510,543);c.textAlign='left'}
+  c.restore();
+  G.tr=function(x,y){return{x:(x-ox)/s,y:(y-oy)/s}};
+}
+function rrp(c,x,y,w,h,r){c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rr(c,x,y,w,h,r){c.beginPath();rrp(c,x,y,w,h,r)}
+$('cv').addEventListener('pointerdown',function(ev){
+  var p=cv.pos(ev);if(!G.tr)return;var q=G.tr(p.x,p.y);
+  for(var i=0;i<POINTS.length;i++){var r=POINTS[i].r;if(q.x>=r[0]&&q.x<=r[0]+r[2]&&q.y>=r[1]&&q.y<=r[1]+r[3]){L.toast(POINTS[i].t,5200);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3);return}}
+});
+L.faune('tectec');L.init({jeu:'geranium',onMode:function(){majDefi()}});
+[G.charge,G.eau,G.tass].forEach(function(c){c.inp.addEventListener('input',function(){if(!R.on)neuf()})});
+neuf();majUi();
+L.loop(update,dessin);
+window.__g={get R(){return R},finir:finir,G:G};
+})();
+</script></body></html>

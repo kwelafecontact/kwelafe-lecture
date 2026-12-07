@@ -1391,5 +1391,6 @@ requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.jeu = { get sv() { return sv; }, lancerRythme, toucheRond, bilanFin, objets, toScreen, get etat() { return etat; }, demarrer, finPartie, tester, get sol() { return sol; }, lancerCachalot, finDeNiveau, get phase() { return phase; }, get etoilesC() { return etoilesC; }, get mode() { return mode; }, get S() { return S; }, eclabousser, grandChamp, get boss() { return boss; }, nVitre: () => vitre.length, get passVitre() { return passVitre.enabled; }, get vies() { return vies; }, get score() { return score; }, get cannes() { return cannes; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
 </script>
+<script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
 </html>

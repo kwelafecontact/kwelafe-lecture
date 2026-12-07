@@ -9859,7 +9859,7 @@
       }
       function lOeuvre() { if (oeuvre) charger('kwelafe-fx-iakwfx-oeuvre.js', function () { try { if (global.KwFX.iakwfx && global.KwFX._derniere && global.KwFX._derniere.iakwfx) global.kwoeuvre = global.KwFX._derniere.iakwfx().oeuvre({}); else if (global.kwiakwfx) global.kwoeuvre = global.kwiakwfx.oeuvre({}); } catch (e) { /* jamais bloquant */ } }); }
       function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js', function () { charger('kwelafe-fx-iakwfx-atelier-flore.js', lOeuvre); }); }); else lOeuvre(); }
-      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', function () { charger('kwelafe-fx-iakwfx-gestion.js', leAtelier); }); }); else leAtelier(); }); });
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', function () { charger('kwelafe-fx-iakwfx-gestion.js', function () { charger('kwelafe-fx-iakwfx-regles.js', leAtelier); }); }); }); else leAtelier(); }); });
     } catch (e) { /* jamais bloquant */ }
   })();
 })(typeof window !== 'undefined' ? window : this);

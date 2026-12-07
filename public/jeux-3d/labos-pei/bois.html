@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des bois de couleurs · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des bois de couleurs<small>À chaque bois son usage</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Essences</button><button data-e="2">2 Débit</button><button data-e="3">3 Séchage</button><button data-e="4">4 Bilan</button></div>
+<div id="e1"><h2>Le bon bois pour la bonne commande</h2><p>La forêt de « bois de couleurs » compte beaucoup d'essences. Chacune a ses qualités. Pour chaque commande de l'atelier, choisis l'essence la mieux adaptée.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Du tronc à la planche</h2><p>Le tamarin des Hauts a un bois clair en périphérie, l'aubier, puis un bois parfait plus foncé au centre. Pour un meuble, on garde surtout le bois parfait. Règle la part d'aubier que tu retires.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Le séchage</h2><p>Un bois trop humide bouge et travaille. Séché trop vite, il se fend. Choisis la chaleur et la durée pour amener le bois vers 12 à 15 % d'humidité.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le bilan</h2><div id="e4t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un chargement</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var C=[
+ {n:'Un meuble de salon',ok:'tamarin',mot:'Le tamarin des Hauts est facile à travailler et très apprécié en ébénisterie.'},
+ {n:'Des bardeaux pour un toit',ok:'tamarin',mot:'Le tamarin sert traditionnellement à faire des bardeaux.'},
+ {n:'Une porte extérieure exposée à la pluie',ok:'rouge',mot:'Le bois rouge résiste naturellement à la pourriture.'},
+ {n:'Un lambris de plafond',ok:'crypto',mot:'Le cryptoméria, résineux planté dans les Hauts, fournit des lambris.'},
+ {n:'Un plancher de grande valeur en essence rare',ok:'aucun',mot:'Le grand natte est une essence endémique devenue rare : mieux vaut la préserver.'}];
+var E=[['tamarin','Tamarin des Hauts'],['rouge','Bois rouge'],['crypto','Cryptoméria'],['aucun','Préserver / aucun']];
+var pick=[];
+var As=L.curseur($('e2c'),{id:'As',label:'Aubier retiré du plateau',min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:'L\'aubier est clair et peu épais, le bois parfait est plus foncé.'});
+var bAu=L.barre($('e2j'),{label:'Bois parfait dans le plateau',min:0,max:100,zones:[[0,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bPer=L.barre($('e2j'),{label:'Bois perdu',min:0,max:60,zones:[[0,25,'ok'],[25,40,'warn'],[40,60,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+var Ch=L.curseur($('e3c'),{id:'Ch',label:'Chaleur de séchage',min:20,max:70,step:1,val:35,fmt:function(v){return v+' °C'},aide:'Valeur indicative : plus c\'est chaud, plus c\'est rapide, mais plus le bois risque de se fendre.'});
+var Jo=L.curseur($('e3c'),{id:'Jo',label:'Durée de séchage',min:0,max:60,step:1,val:10,fmt:function(v){return v+' jours'},aide:'Durée indicative.'});
+var bHu=L.barre($('e3j'),{label:'Humidité du bois',min:8,max:50,zones:[[8,12,'warn'],[12,16,'ok'],[16,50,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'La densité de 0,6 du tamarin est donnée à 15 % d\'humidité.'});
+var bFe=L.barre($('e3j'),{label:'Risque de fentes',min:0,max:100,zones:[[0,30,'ok'],[30,60,'warn'],[60,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){pick=[null,null,null,null,null];build()}
+function build(){var h='';C.forEach(function(o,i){h+='<p><b>'+o.n+'</b></p><div class="ligne">';E.forEach(function(e){h+='<button class="btn'+(pick[i]===e[0]?' vert':'')+'" data-i="'+i+'" data-e="'+e[0]+'">'+e[1]+'</button>'});h+='</div>'});$('e1c').innerHTML=h;
+  $('e1c').querySelectorAll('button').forEach(function(b){b.onclick=function(){var i=+b.dataset.i;pick[i]=b.dataset.e;snd.pop(.2,pick[i]===C[i].ok?800:300);L.toast(pick[i]===C[i].ok?'Bon choix. '+C[i].mot:'Pas idéal. '+C[i].mot,3200);build();maj()}})}
+function nOk(){var n=0;C.forEach(function(o,i){if(pick[i]===o.ok)n++});return n}
+function parfait(){return clamp(60+As.get()*.4,0,100)}
+function perdu(){return clamp(8+As.get()*.38,0,60)}
+function hum(){var c=Ch.get(),k=.03+(c-20)/50*.1;return 12+38*Math.exp(-Jo.get()*k)}
+function fentes(){var c=Ch.get(),k=.03+(c-20)/50*.1,h=hum();return clamp(((k-.05)/.07)*70+(h<10?25:0)+(h>16&&k>.07?10:0),0,100)}
+function sechOk(){var h=hum();return h>=12&&h<=16}
+function etoiles(){var n=nOk(),s=0,sec=sechOk(),fe=fentes();if(n>=3)s=1;if(s&&sec&&As.get()>=40)s=2;if(s===2&&n===5&&fe<=30&&parfait()>=75&&perdu()<=30)s=3;return s}
+var wz=L.wizard(4,function(k){if(k===4)bilan();maj()});
+function bilan(){var et=etoiles();
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Commandes bien servies</td><td style="text-align:right"><b>'+nOk()+' / 5</b></td></tr><tr><td>Bois parfait</td><td style="text-align:right">'+Math.round(parfait())+' %</td></tr><tr><td>Humidité</td><td style="text-align:right">'+Math.round(hum())+' %</td></tr><tr><td>Risque de fentes</td><td style="text-align:right">'+Math.round(fentes())+' %</td></tr></table><p>'+(et>=3?'Superbe : le bon bois au bon endroit, bien séché, et une essence rare préservée.':et>=1?'Bon chargement. Regarde les commandes ratées et le séchage.':'Il faut au moins 3 bonnes commandes.')+'</p><p class="src">Modèle pédagogique : les durées et températures de séchage sont indicatives.</p>';
+  $('e4t').innerHTML=h;if(et>0)L.gagner('bois',et,'atelier de bois réussi')}
+$('bRej').onclick=function(){nv();As.set(20);Ch.set(35);Jo.set(10);wz.go(1);maj()};
+function maj(){bAu.set(parfait());bPer.set(perdu());bHu.set(hum());bFe.set(fentes());
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 4</b></span><span>Commandes <b>'+nOk()+' / 5</b></span>';
+  var et=etoiles();function l(o,t){return '<p>'+(o?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Choisis les bons bois et sèche proprement.</p>'+l(et>=1,'Au moins 3 commandes bien servies ★')+l(et>=2,'Séchage entre 12 et 16 % et au moins 40 % d\'aubier retiré ★★')+l(et>=3,'5 commandes sur 5, moins de 30 % de fentes, bois parfait 75 % ou plus ★★★')+'<p class="src">Astuce : une chaleur modérée et une durée suffisante évitent les fentes.</p>'}
+[As,Ch,Jo].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#bcd8b0','#6a8a4a');
+  function tronc(x,y,s,col){c.fillStyle='#5a3a1a';c.fillRect(x-8*s,y,16*s,h*.35);c.fillStyle=col;c.beginPath();c.arc(x,y-10*s,36*s,0,7);c.fill();c.beginPath();c.arc(x-26*s,y+4*s,24*s,0,7);c.fill();c.beginPath();c.arc(x+26*s,y+4*s,24*s,0,7);c.fill()}
+  if(k===1){var s=Math.min(w,h)/260;tronc(w*.2,h*.38,s,'#2f7a3a');tronc(w*.45,h*.38,s,'#4a8a3a');tronc(w*.7,h*.38,s,'#2a6a4a');L.etiq(c,'tamarin',w*.2,h*.9,'#fff');L.etiq(c,'bois rouge',w*.45,h*.9,'#fff');L.etiq(c,'cryptoméria',w*.7,h*.9,'#fff')}
+  else if(k===2){var P=parfait()/100;c.fillStyle='#e8d098';rr(c,w*.15,h*.3,w*.7,h*.35,16);c.fill();c.fillStyle='#b8744a';rr(c,w*.15+w*.7*(1-P)/2,h*.3,w*.7*P,h*.35,16);c.fill();L.etiq(c,'plateau : bois parfait au centre, aubier clair sur les bords',w*.5,h*.22,'#2a1a0a')}
+  else if(k===3){var hu=hum(),f=fentes()/100;for(var i=0;i<4;i++){c.fillStyle='rgb('+Math.round(190-(50-hu)*.3)+','+Math.round(130-(50-hu)*.2)+',80)';rr(c,w*.12+i*w*.2,h*.35,w*.17,h*.3,6);c.fill();if(f>.3){c.strokeStyle='#3a2210';c.lineWidth=2;c.beginPath();c.moveTo(w*.2+i*w*.2,h*.38);c.lineTo(w*.205+i*w*.2,h*.5);c.stroke()}}L.etiq(c,'humidité '+Math.round(hu)+' %',w*.5,h*.25,'#2a1a0a')}
+  else{c.fillStyle='#b8744a';rr(c,w*.2,h*.35,w*.6,h*.3,14);c.fill();L.etiq(c,'Ton chargement de bois',w*.5,h*.2,'#2a1a0a')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Qu\'est-ce que la forêt de « bois de couleurs » ?',r:'En créole, on parle de « bois de couleurs » pour désigner la forêt native très riche en essences : grand natte, bois rouge, bois de pomme, bois de nèfles, tans rouges et beaucoup d\'autres. On distingue des bois de couleurs des bas et des Hauts.',src:'Presses universitaires de La Réunion (Plantes natives) ; Département 974 (ENS) ; Cadet 1973 (HAL)'},
+ {q:'Pourquoi le tamarin des Hauts est-il surnommé « chêne de Bourbon » ?',r:'C\'est une essence endémique de La Réunion au bois relativement tendre (densité 0,6 à 15 % d\'humidité), facile à travailler et très apprécié en ébénisterie. Son aubier est clair et le bois parfait va du jaune rosé au brun foncé selon les provenances.',src:'Bois et Forêts des Tropiques n° 229 (1991, ONF/CIRAD)'},
+ {q:'Que fabrique-t-on avec le tamarin ?',r:'Traditionnellement de l\'ébénisterie et des bardeaux. Sur la période 1995-1999, l\'ONF transformait en moyenne 163 m³ de plateaux et 265 000 bardeaux par an.',src:'Réponse du ministère à l\'Assemblée nationale ; ONF'},
+ {q:'Pourquoi le bois rouge convient-il aux portes et fenêtres ?',r:'Le bois rouge pousse jusqu\'à 1 000 mètres d\'altitude. Il sert en construction et en menuiserie intérieure et extérieure, car il résiste naturellement à la pourriture sans traitement chimique.',src:'Fiche collège La Marine (académie de La Réunion)'},
+ {q:'Pourquoi préserver le grand natte ?',r:'Les bois précieux comme le grand et le petit natte, le bois de fer et le tamarin ont été exploités sans mesure pendant la colonisation. Les natte sont aujourd\'hui des essences endémiques à préserver, les bois de couleurs ne jouent plus de rôle économique dans la construction.',src:'Bois et Forêts des Tropiques n° 229 ; Revue forestière française'},
+ {q:'Pourquoi importe-t-on presque tout le bois ?',r:'En 1990, 96 % du bois consommé à La Réunion était importé et 4 % produit localement. Les données sont anciennes : la filière locale s\'organise depuis.',src:'Bois et Forêts des Tropiques n° 229 (1991) ; DAAF Réunion (filière forêt-bois, 2021)'}
+]);
+L.faune('tchitrec');L.init({jeu:'bois',onMode:function(){maj()}});
+L.loop(function(){},dessin);
+window.__b={pick:function(a){pick=a;build();maj()},As:As,Ch:Ch,Jo:Jo,etoiles:etoiles,wz:wz,hum:hum,fentes:fentes};
+
+})();
+</script></body></html>

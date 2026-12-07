@@ -1334,5 +1334,6 @@ window.LT = brancherLetchis({ jeu: 'cascade-pei-v2', taille: () => ({ W: innerWi
   tic: () => {}, etoiles: (x, y) => { if (window.fxJeu) try { window.fxJeu.joue('etoiles', { x, y }); } catch (e) {} } });
 window.LT.pret.then(() => dispatchEvent(new Event('resize')));
 </script>
+<script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
 </html>
