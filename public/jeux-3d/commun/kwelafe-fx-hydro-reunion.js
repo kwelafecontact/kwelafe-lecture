@@ -13,7 +13,9 @@
     { id: 'pluies', nom: 'Rivière des Pluies', lat: -20.88278, lon: 55.50222, longueurKm: 18.5, src: WIKI + 'Rivi%C3%A8re_des_Pluies' },
     { id: 'saint-denis', nom: 'Rivière Saint-Denis', lat: -20.87528, lon: 55.44361, longueurKm: 15.5, src: WIKI + 'Rivi%C3%A8re_Saint-Denis' },
     { id: 'est', nom: 'Rivière de l\'Est', lat: -21.10611, lon: 55.77028, longueurKm: 21.2, src: WIKI + 'Rivi%C3%A8re_de_l%27Est' },
-    { id: 'roches', nom: 'Rivière des Roches', lat: -21.00528, lon: 55.70083, longueurKm: 17.9, src: WIKI + 'Rivi%C3%A8re_des_Roches_(R%C3%A9union)' }
+    { id: 'roches', nom: 'Rivière des Roches', lat: -21.00528, lon: 55.70083, longueurKm: 17.9, src: WIKI + 'Rivi%C3%A8re_des_Roches_(R%C3%A9union)' },
+    // Langevin : embouchure non trouvée ; point du cours en bas de vallée (repère de crue de la DEAL, code hydro 40010100)
+    { id: 'langevin-cours', nom: 'Rivière Langevin (bas de vallée, repère de crue)', lat: -21.379452, lon: 55.6463235, type: 'cours', src: 'https://www.reperesdecrues.developpement-durable.gouv.fr/export/1178045/site' }
   ];
   // chutes nommées (haut en m : null = non établi, le jeu garde la marche du relief)
   var CHUTES = [
@@ -24,14 +26,19 @@
     { id: 'takamaka', nom: 'Cascade de Takamaka', lat: -21.09094, lon: 55.62027, haut: null, large: 24, riviere: 'marsouins', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
       texte: 'Takamaka, sur la rivière des Marsouins, alimente une usine hydroélectrique : l\'eau de l\'est arrosé fait tourner des turbines.' },
     { id: 'anse-cascades', nom: 'Anse des Cascades', lat: -21.18337, lon: 55.82690, haut: null, large: 14, riviere: 'cote-est', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
-      texte: 'À l\'Anse des Cascades, de petits ruisseaux se jettent directement dans l\'océan, au bord des coulées de lave.' }
+      texte: 'À l\'Anse des Cascades, de petits ruisseaux se jettent directement dans l\'océan, au bord des coulées de lave.' },
+    // Trou Noir : UTM 40S 359169 ; 7640499 (Sitytrail), converti en WGS84 ; hauteur non établie
+    { id: 'trou-noir', nom: 'Cascade du Trou Noir', lat: -21.33202, lon: 55.642, haut: null, large: 12, riviere: 'langevin', src: 'https://sitytrail.com/fr/trails/1114697-saintxjoseph--cascade-trou-noir',
+      texte: 'La cascade du Trou Noir est en amont de Grand Galet, sur la rivière Langevin : l\'eau y est d\'un bleu azur et on peut s\'y baigner.' }
   ];
   // bassins (vasques au pied des chutes)
   var BASSINS = [
     { id: 'aigrettes', nom: 'Bassin des Aigrettes', lat: -21.04519, lon: 55.24703, rayonM: 25, riviere: 'ravine-saint-gilles', src: 'https://www.openstreetmap.org' },
     { id: 'malheur', nom: 'Bassin Malheur', lat: -21.04449, lon: 55.24873, rayonM: 25, riviere: 'ravine-saint-gilles', src: 'https://www.openstreetmap.org' },
     { id: 'la-paix', nom: 'Bassin La Paix', lat: -21.02268, lon: 55.66931, rayonM: 30, riviere: 'marsouins', src: 'https://www.openstreetmap.org' },
-    { id: 'la-mer', nom: 'Bassin La Mer', lat: -21.03351, lon: 55.66397, rayonM: 30, riviere: 'marsouins', src: 'https://www.openstreetmap.org' }
+    { id: 'la-mer', nom: 'Bassin La Mer', lat: -21.03351, lon: 55.66397, rayonM: 30, riviere: 'marsouins', src: 'https://www.openstreetmap.org' },
+    { id: 'boeuf', nom: 'Bassin Bœuf', lat: -20.9492, lon: 55.5836, rayonM: 30, riviere: 'sainte-suzanne', src: 'https://aroundus.com/p/5352212-bassin-boeuf' },
+    { id: 'grand-etang', nom: 'Grand Étang', lat: -21.09611, lon: 55.64028, rayonM: 100, riviere: 'bras-d-annette', src: WIKI + 'Grand_%C3%89tang_(R%C3%A9union)' }
   ];
 
   function dist2(a, b) { var dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); }
