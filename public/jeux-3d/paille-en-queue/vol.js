@@ -199,7 +199,7 @@ function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.m
  // la brume prend la teinte dorée de l'horizon : plus d'arbres bleutés devant un ciel beige
 
 function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=METEO.teinter(VOL.ciel(p));DOME.cov(.3+.6*METEO.ST.cur.nuages);DOME.maj(c,cam,performance.now()/1000);
- s.background.setHex(c.fond);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
+ s.background.setHex(c.fond);host.oceanUniforms.uSky.value.setHex(c.brume);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
  {const dir=new T.Vector3();cam.getWorldDirection(dir);const al=dir.x*c.pos[0]/n+dir.y*c.pos[1]/n+dir.z*c.pos[2]/n,vis=Math.max(0,(al-.35)/.65),vu=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.8));
   soleilRayons.position.copy(soleilGlow.position);soleilRayons.scale.setScalar(d*1.7);soleilRayons.material.rotation=t*.012;soleilRayons.material.opacity=Math.min(.75,vis*vis*(.35+.65*c.dore)*vu*.9);}

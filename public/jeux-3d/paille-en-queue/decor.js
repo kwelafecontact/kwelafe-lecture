@@ -44,6 +44,12 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  const CAPH=small?2200:5200,CH=.035,PH=3;let RH=small?.42:.7;
  const IH=new T.InstancedMesh(GH,matH,CAPH);IH.count=0;IH.frustumCulled=false;IH.instanceMatrix.setUsage(T.DynamicDrawUsage);IH.setColorAt(0,new T.Color(1,1,1));scene.add(IH);
 
+ // ---------- fleurs dans l'herbe (hibiscus, bougainvillée, boutons d'or, marguerites) ----------
+ const petales=[],cpet=[];for(let i=0;i<5;i++){const a=i*1.2566,r=1,A=[0,.05,0],B=[Math.cos(a-.42)*r,0,Math.sin(a-.42)*r],C=[Math.cos(a+.42)*r,0,Math.sin(a+.42)*r];petales.push([A,B,C],[A,C,B]);cpet.push(['#ffe36a','#ffffff','#ffffff'],['#ffe36a','#ffffff','#ffffff']);}
+ const GF=plat(petales,cpet),matF=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,emissive:0x1a1208});vent(matF,'.4','1.6');
+ const CAPF=small?500:1300,IF=new T.InstancedMesh(GF,matF,CAPF);IF.count=0;IF.frustumCulled=false;IF.instanceMatrix.setUsage(T.DynamicDrawUsage);IF.setColorAt(0,new T.Color(1,1,1));scene.add(IF);
+ const FLEURS=['#e8324a','#ff5fa8','#c63cff','#ffd23a','#ffffff','#ff8a3d','#ff3d7a'];let nF=0;
+
  // ---------- placement ----------
  const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;};
  const tmp=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),yy=new T.Vector3(0,1,0),col=new T.Color();
@@ -71,7 +77,16 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
     const taper=1-Math.max(0,(d/RH-.7)/.3),sv=(.6+hash(I,J,k*13+52)*.8)*.0034*taper;
     q.setFromAxisAngle(yy,hash(I,J,k*17+54)*6.283);sc.set(sv*3,sv,sv*3);ps.set(x,y-.0002,z);tmp.compose(ps,q,sc);
     IH.setMatrixAt(c,tmp);const t=.8+hash(I,J,k*29+53)*.4;col.setRGB(t,t*(.95+hash(I,J,k*31+55)*.1),t*.85);IH.setColorAt(c,col);c++;}}
-  IH.count=c;nH=c;IH.instanceMatrix.needsUpdate=true;if(IH.instanceColor)IH.instanceColor.needsUpdate=true;}
+  IH.count=c;nH=c;IH.instanceMatrix.needsUpdate=true;if(IH.instanceColor)IH.instanceColor.needsUpdate=true;
+  // fleurs : en touffes, plus nombreuses près de l'eau et en altitude moyenne
+  let f=0;const RF=RH*.8,nf=Math.ceil(RF/(CH*2)),fi0=Math.floor(cx/(CH*2)),fj0=Math.floor(cz/(CH*2));
+  for(let di=-nf;di<=nf&&f<CAPF;di++)for(let dj=-nf;dj<=nf;dj++){const I=fi0+di,J=fj0+dj;if(hash(I,J,401)>.5)continue;
+   for(let k=0;k<3&&f<CAPF;k++){const x=(I+hash(I,J,k*3+402))*CH*2+(hash(I,J,k+410)-.5)*CH*.8,z=(J+hash(I,J,k*3+403))*CH*2,dd=Math.hypot(x-cx,z-cz);if(dd>RF)continue;
+    if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;if(reglesHerbe(sd)<=0)continue;const y=Math.max(0,solKm(x,z));if(y<=.0005)continue;
+    const tp=1-Math.max(0,(dd/RF-.7)/.3),sv=(.0030+hash(I,J,k*13+404)*.0026)*tp;
+    q.setFromAxisAngle(yy,hash(I,J,k*17+405)*6.283);sc.set(sv,sv,sv);ps.set(x,y+.0022+hash(I,J,k+406)*.0016,z);tmp.compose(ps,q,sc);IF.setMatrixAt(f,tmp);
+    col.set(FLEURS[Math.floor(hash(I,J,408)*FLEURS.length)]);IF.setColorAt(f,col);f++;}}
+  IF.count=f;nF=f;IF.instanceMatrix.needsUpdate=true;if(IF.instanceColor)IF.instanceColor.needsUpdate=true;}
 
  // ---------- papillons (le jour) et chauves-souris (au crépuscule et à l'aube : le jeu n'a pas de vraie nuit) ----------
  const volant=(freq,amp)=>{const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -82,7 +97,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   return fondre(plat(tris,cols),fusion([[new T.BoxGeometry(corps[0],corps[1],corps[2]),hexC,M(0,0,0)]]));}
  const GP=fabriquer([.35,1,.6,.9,-.35,-.2],'#ffffff','#6a5a3a',[.08,.08,.5],'#2a2420');
  const GC=fabriquer([.25,1.4,.35,.9,-.45,-.35],'#3b2f2c','#2a201e',[.18,.16,.5],'#241b19');
- const NP=small?7:13,NC=small?3:6;
+ const NP=small?12:26,NC=small?4:8;
  const IP=new T.InstancedMesh(GP,volant('16.','.9'),NP),IC=new T.InstancedMesh(GC,volant('12.','.8'),NC);
  [IP,IC].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));scene.add(m);});
  const TEINTES=['#ffffff','#ffd24a','#ff9a3a','#8fc4ff','#f4f0c8'];
@@ -109,7 +124,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   suivre(x,z){const I=Math.round(x/(CA*2)),J=Math.round(z/(CA*2));if(I!==dI||J!==dJ){dI=I;dJ=J;batirArbres(x,z);}
    const HI=Math.round(x/(CH*3)),HJ=Math.round(z/(CH*3));if(HI!==dHI||HJ!==dHJ){dHI=HI;dHJ=HJ;batirHerbes(x,z);}},
   leger(){if(RH>.3){RH*=.65;dHI=1e9;}},
-  stats:()=>({phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
+  stats:()=>({phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,fleurs:nF,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
   papillons,chauves
  };
  host.extra.push(t=>{if(OMB)OMB.maj();const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;
