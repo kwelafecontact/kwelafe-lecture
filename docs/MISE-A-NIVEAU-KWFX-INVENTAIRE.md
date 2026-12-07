@@ -1,0 +1,175 @@
+# Inventaire de mise à niveau KwFX (8 décembre 2026)
+
+Généré par `/home/claude/audit/audit.cjs` (analyse statique du code). Les colonnes disent ce que le code contient, pas ce qu'un joueur ressent. « Perf » = nombre d'appels à `KwFX_PERF` dans le code du jeu (charger le module ne compte pas). « Prog » = appels à `KwProgression`. « Niveaux » = plus grand nombre de niveaux déclaré (0 = non déclaré ou calculé).
+
+
+## Studio (dépôt kwelafe-game-studio) : 35 jeux
+
+| Jeu | Cœur | Perf | Prog | Niveaux | Letchis | Extras |
+|---|---|---|---|---|---|---|
+| baleines-de-l-hiver | oui | 0 | 0 | - | non | non |
+| canyoning-trou-de-fer | oui | 0 | 0 | - | oui | non |
+| cyclone-alerte | oui | 0 | 1 | 150 | oui | non |
+| facteur-de-mafate | oui | 0 | 0 | - | non | non |
+| ferme-des-ecoles | oui | 0 | 0 | - | oui | non |
+| frise-ile | oui | 0 | 0 | - | oui | non |
+| fusion-pei | oui | 0 | 0 | - | oui | non |
+| gardien-du-lagon | oui | 0 | 0 | - | non | non |
+| kar-pei-tour | oui | 0 | 0 | - | oui | non |
+| kar-pei-tour-3d | oui | 0 | 0 | - | oui | non |
+| koup-koup-fruits-pei | oui | 0 | 0 | - | non | non |
+| kwfx-effets-labo | non | 0 | 0 | - | non | non |
+| kwfx-perf-labo | non | 0 | 0 | - | non | non |
+| kwfx-textures-labo | non | 0 | 0 | - | non | non |
+| kwworld-missions | oui | 0 | 0 | - | oui | non |
+| la-grande-parcelle | oui | 0 | 0 | - | oui | non |
+| la-grande-reconquete | oui | 0 | 0 | - | oui | non |
+| labos-pei | oui | 1 | 0 | - | oui | non |
+| letchi-express | oui | 0 | 0 | - | oui | non |
+| marche-forain | oui | 0 | 0 | - | oui | non |
+| naufrages-de-bourbon | oui | 0 | 0 | - | oui | non |
+| operation-tuit-tuit | oui | 0 | 0 | - | non | non |
+| paille-en-queue | non | 2 | 0 | - | non | non |
+| peche-riviere | oui | 0 | 0 | 12 | oui | non |
+| petit-train-lontan | oui | 0 | 0 | - | oui | non |
+| petrels-en-detresse | oui | 0 | 0 | - | non | non |
+| port-de-peche-pei | oui | 0 | 0 | - | oui | non |
+| pourquoi-enfants | oui | 0 | 0 | - | oui | non |
+| prefecture-pei | oui | 0 | 0 | - | oui | non |
+| reconquete-pei | oui | 0 | 0 | - | oui | non |
+| regulateur-de-trafic | oui | 1 | 0 | - | oui | non |
+| sirandanes-en-duel | oui | 0 | 0 | - | non | non |
+| ti-zan-pei | oui | 0 | 0 | - | oui | non |
+| volcan-alerte | oui | 0 | 0 | - | oui | non |
+| zardin-pei | oui | 0 | 0 | - | oui | non |
+
+## Lecture, jeux 3D et HTML (public/jeux-3d) : 67 jeux
+
+| Jeu | Cœur | Perf | Prog | Niveaux | Letchis | Extras |
+|---|---|---|---|---|---|---|
+| apres-cyclone | non | 0 | 0 | - | non | non |
+| baleines-de-l-hiver | non | 0 | 0 | - | non | non |
+| bichik-rush-v2 | non | 0 | 0 | - | oui | non |
+| blocs-de-kaz | non | 0 | 0 | - | oui | non |
+| bouclier-volcan-v2 | non | 0 | 0 | - | oui | non |
+| canons-barachois | non | 0 | 0 | - | oui | non |
+| canyoning-trou-de-fer | non | 0 | 0 | - | oui | non |
+| cascade-pei-v2 | non | 0 | 0 | - | oui | non |
+| cyclone-alerte-carte | non | 0 | 1 | 150 | oui | non |
+| desanm-1848 | non | 0 | 0 | - | oui | non |
+| facteur-de-mafate | non | 0 | 0 | - | non | non |
+| ferme-des-ecoles | non | 0 | 0 | - | oui | non |
+| ferme-pei | non | 0 | 0 | - | oui | non |
+| flore-reunion | non | 0 | 0 | - | non | non |
+| frise-ile | non | 0 | 0 | - | oui | non |
+| fusion-pei | non | 0 | 0 | - | oui | non |
+| gardien-du-lagon | non | 0 | 0 | - | non | non |
+| insectes-reunion | non | 0 | 0 | - | non | non |
+| kar-pei | non | 0 | 0 | - | non | non |
+| kar-pei-tour | non | 0 | 0 | - | oui | non |
+| kar-pei-tour-3d | non | 0 | 0 | - | oui | non |
+| kass-koko-v2 | non | 0 | 0 | - | oui | non |
+| kaz-gramoun | non | 0 | 0 | - | oui | non |
+| kosa-in-shoz | non | 0 | 0 | - | oui | non |
+| koup-kann-v2 | non | 0 | 0 | - | oui | non |
+| koup-koup | non | 0 | 0 | - | oui | non |
+| koup-koup-fruits-pei | non | 0 | 0 | - | non | non |
+| koup-pilon | non | 0 | 0 | - | non | non |
+| koup-rougail-v2 | non | 0 | 0 | - | oui | non |
+| kwworld-marcheur | non | 0 | 0 | - | non | non |
+| kwworld-missions | non | 0 | 0 | - | oui | non |
+| la-grande-parcelle | non | 0 | 0 | - | oui | non |
+| la-grande-reconquete | non | 0 | 0 | - | oui | non |
+| labos-pei | non | 0 | 0 | - | oui | non |
+| letchi-express | non | 0 | 0 | - | oui | non |
+| ma-kaz-liberte | non | 0 | 0 | 100 | oui | non |
+| marche-des-jus-v2 | non | 0 | 0 | - | oui | non |
+| marche-forain | non | 0 | 0 | - | oui | non |
+| mariaz-la-vanille-v2 | non | 0 | 0 | - | oui | non |
+| marine-lab | non | 0 | 0 | 12 | non | non |
+| match3-pei | non | 0 | 0 | - | oui | non |
+| mon-ile | non | 0 | 0 | - | oui | non |
+| mot-pei | non | 0 | 0 | - | non | non |
+| naufrages-de-bourbon | non | 0 | 0 | - | oui | non |
+| operation-tuit-tuit | non | 0 | 0 | - | non | non |
+| paille-en-queue | non | 2 | 0 | - | non | non |
+| peche-riviere | non | 0 | 0 | 12 | oui | non |
+| pete-petard-v3 | non | 0 | 0 | - | oui | non |
+| petit-train-lontan | non | 0 | 0 | - | oui | non |
+| petrels-en-detresse | non | 0 | 0 | - | non | non |
+| pixel-pei | non | 0 | 0 | - | oui | non |
+| plas-pei | non | 0 | 0 | - | oui | non |
+| port-de-peche-pei | non | 0 | 0 | - | oui | non |
+| pourquoi-enfants | non | 0 | 0 | - | oui | non |
+| prefecture-pei | non | 0 | 0 | - | oui | non |
+| reconquete-pei | non | 0 | 0 | - | oui | non |
+| regulateur-de-trafic | non | 1 | 0 | - | oui | non |
+| route-littoral | non | 0 | 0 | - | non | non |
+| sirandanes-en-duel | non | 0 | 0 | - | non | non |
+| tang-i-kour | non | 0 | 0 | - | oui | non |
+| tap-tap-moustik-v2 | non | 0 | 0 | - | oui | non |
+| ti-zan-pei | non | 0 | 0 | - | oui | non |
+| tresor-de-la-buse | non | 0 | 0 | 100 | oui | non |
+| volcan-alerte | non | 0 | 0 | - | oui | non |
+| volcan-cycle3 | non | 0 | 0 | - | oui | non |
+| zardin-pei | non | 0 | 0 | - | oui | non |
+| zoizodoku | non | 0 | 0 | - | oui | non |
+
+## Lecture, jeux 2D (lib/jeux/jeux) : 54 jeux
+
+| Jeu | Cœur | Perf | Prog | Niveaux | Letchis | Extras |
+|---|---|---|---|---|---|---|
+| apiculteur-pei | non | 0 | 0 | - | oui | non |
+| atelier-cuisine-donnees | non | 0 | 0 | - | non | non |
+| atelier-cuisine-pei | non | 0 | 0 | - | oui | non |
+| baleines-de-saint-gilles | non | 0 | 0 | 8 | oui | non |
+| bazar-krush | non | 0 | 0 | 30 | oui | non |
+| bonbons-coco | non | 0 | 0 | - | non | non |
+| canyoning-trou-de-fer | non | 0 | 0 | 12 | oui | non |
+| cari-parfait | non | 0 | 0 | - | oui | non |
+| case-bleue | non | 0 | 0 | - | oui | non |
+| case-bleue-salles | non | 0 | 0 | - | oui | non |
+| coulee-de-lave | non | 0 | 0 | - | oui | non |
+| cyclone-alerte | non | 0 | 0 | 8 | oui | non |
+| deux-mille | non | 0 | 0 | 6 | oui | non |
+| ecailler-poisson | non | 0 | 0 | - | non | non |
+| expressions-a-recoller | non | 0 | 0 | - | oui | non |
+| fournaise-escape | non | 0 | 0 | 12 | oui | non |
+| fusion-pei | non | 0 | 0 | - | oui | non |
+| gardiens-de-l-ile | non | 0 | 0 | 20 | oui | non |
+| jus-de-canne | non | 0 | 0 | - | non | non |
+| kabar-marmay | non | 0 | 0 | 9 | oui | non |
+| kel-fri-sa | non | 0 | 0 | 15 | oui | non |
+| kosa-in-shoz | non | 0 | 0 | - | oui | non |
+| let-melanze | non | 0 | 0 | 20 | oui | non |
+| maido-run | non | 0 | 0 | - | oui | non |
+| maido-savoir | non | 0 | 0 | - | non | non |
+| marchand-du-bazar | non | 0 | 0 | 20 | oui | non |
+| marche-des-jus | non | 0 | 0 | 30 | oui | non |
+| marche-forain | non | 0 | 0 | 12 | oui | non |
+| memory-lontan | non | 0 | 0 | 20 | oui | non |
+| memory-pei | non | 0 | 0 | 20 | oui | non |
+| miel-pei | non | 0 | 0 | - | non | non |
+| mo-du-jour | non | 0 | 0 | - | oui | non |
+| moringue-battle | non | 0 | 0 | 8 | oui | non |
+| oussa-i-le | non | 0 | 0 | - | oui | non |
+| paille-en-queue-glide | non | 0 | 0 | - | oui | non |
+| parapente-saint-leu | non | 0 | 0 | 12 | oui | non |
+| peche-au-gros | non | 0 | 0 | 12 | oui | non |
+| potager-pei | non | 0 | 0 | 100 | oui | non |
+| puzzle-pei | non | 0 | 0 | - | oui | non |
+| ramasse-les-letchis | non | 0 | 0 | 100 | oui | non |
+| rekolt-la | non | 0 | 0 | 20 | oui | non |
+| rougail-master | non | 0 | 0 | 12 | oui | non |
+| safari-endemique | non | 0 | 0 | 8 | oui | non |
+| sirandane-duel | non | 0 | 0 | 9 | oui | non |
+| ti-train-lontan | non | 0 | 0 | 20 | oui | non |
+| tisaneur | non | 0 | 0 | 10 | oui | non |
+| tour-ile-communes | non | 0 | 0 | - | non | non |
+| traces-des-libres | non | 0 | 0 | - | oui | non |
+| traversee-gr-r2 | non | 0 | 0 | 8 | oui | non |
+| trie-le-bazar | non | 0 | 0 | 20 | oui | non |
+| usine-de-canne | non | 0 | 0 | - | oui | non |
+| vanille-de-bourbon | non | 0 | 0 | 12 | oui | non |
+| zarlor | non | 0 | 0 | - | oui | non |
+| zistoir-dominos | non | 0 | 0 | 10 | oui | non |
