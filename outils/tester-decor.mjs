@@ -1,0 +1,24 @@
+// Tests des règles du décor vivant de « Paille-en-queue » : node outils/tester-decor.mjs
+import {reglesDecor,reglesHerbe} from '../public/jeux-3d/paille-en-queue/decor-regles.js';
+import fs from 'node:fs';
+let ok=0,ko=0;const t=(n,c)=>{if(c)ok++;else{ko++;console.log('ECHEC',n);}};
+const sd=(alt,pente,vert)=>({alt,pente,vert,clair:100});
+t('cocotier au bord de mer',reglesDecor(sd(8,.05,10),.2)?.type==='cocotier');
+t('pas de cocotier en altitude',reglesDecor(sd(900,.05,10),.2)===null||reglesDecor(sd(900,.05,10),.2).type!=='cocotier');
+t('flamboyant en zone basse un peu sèche',reglesDecor(sd(120,.1,12),.6)?.type==='flamboyant');
+t('pas de flamboyant au-dessus de 320 m',reglesDecor(sd(500,.1,12),.6)===null);
+t('bananier en zone basse humide',reglesDecor(sd(200,.1,30),.9)?.type==='bananier');
+t('pas de bananier sur sol sec',reglesDecor(sd(200,.1,8),.9)===null);
+t('pas d\'arbre dans la mer (alt < 2 m)',reglesDecor(sd(0,0,30),.1)===null);
+t('pas d\'arbre sur une falaise',reglesDecor(sd(100,1.4,30),.1)===null);
+t('aucun type canne ni kaz',!['canne','kaz'].some(k=>JSON.stringify([0,.1,.2,.3,.4,.5,.6,.7,.8,.9].map(h=>[reglesDecor(sd(50,.1,20),h),reglesDecor(sd(150,.1,12),h),reglesDecor(sd(300,.1,25),h)])).includes(k)));
+t('herbe sur sol vert',reglesHerbe(sd(300,.2,28))>.8);
+t('pas d\'herbe sur roche nue',reglesHerbe(sd(300,.2,2))===0);
+t('pas d\'herbe dans la mer',reglesHerbe(sd(0,0,30))===0);
+t('pas d\'herbe sur une paroi',reglesHerbe(sd(300,1.3,30))===0);
+t('densité d\'herbe réduite en altitude',reglesHerbe(sd(2000,.2,28))<reglesHerbe(sd(300,.2,28)));
+t('valeurs nulles refusées sans erreur',reglesDecor(null,.5)===null&&reglesHerbe(null)===0);
+const v=fs.readFileSync('public/jeux-3d/paille-en-queue/vol.js','utf8');
+t('le décor d\'accueil 2D est retiré',!/paysageStart|vpays|PAYZ/.test(v));
+t('le décor vivant est branché (coupable par ?decor=0)',/creerDecor\(/.test(v)&&/decor=0/.test(v));
+console.log(ok+' ok, '+ko+' échec');process.exit(ko?1:0);
