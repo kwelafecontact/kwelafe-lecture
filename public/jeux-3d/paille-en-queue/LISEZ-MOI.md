@@ -113,3 +113,8 @@ Le ciel se calcule (aube, midi, couchant, nuit avec étoiles et Croix du Sud) et
 
 ## Fusion avec main (7 décembre 2026)
 Main contenait entre-temps une flore 3D (`flore-3d.js`, ex-`flore.js`) et des oiseaux 3D (`faune.js`). Rien n'est supprimé : la flore en billboards (`flore.js`) et la faune en billboards (`faune-bb.js`) s'ajoutent, et les deux familles coexistent. Les papangues et tec-tecs peuvent donc apparaître dans les deux. Non testé sur iPhone/iPad.
+
+## Île d'avant la colonisation (7 déc. 2026)
+- Plus de cases, de route ni de champs de canne : le drapeau `AVANT_COLONISATION` de `vivant.js` les coupe (mettre `false` pour retrouver l'île d'aujourd'hui).
+- Flore : `flore.js` ne sème plus que des plantes indigènes ou endémiques (liste `INDIGENES` : tamarin des Hauts, takamaka, palmiste rouge, fanjan, mahot, ambaville, branle vert, bois de rempart, calumet, bois de couleurs des Hauts, bois d'olive, mazambron marron, latanier rouge, palmiste blanc, bois de nèfles, petit natte, change-écorce, benjoin, bois de pomme, trochète). Manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus sont retirés ; le flamboyant des arbres génériques devient un arbre feuillu.
+- Limites : les 25 sites gardent leurs noms actuels comme repères géographiques ; aucune herbe ni fleur de sol nouvelle (le sprite d'herbe n'existe pas dans l'atlas) ; la liste des indigènes demande une relecture botanique.

@@ -1,5 +1,5 @@
 import * as T from './lib/kwworld-marcheur/three-kw.js';
-// L'île vivante de « Paille-en-queue » : nuages, villages, routes, champs de canne, baleines, bancs de poissons, oiseaux de mer, poussières des courants.
+// L'île vivante de « Paille-en-queue » (île d'avant la colonisation : villages, routes et champs de canne coupés par AVANT_COLONISATION) : nuages, baleines, bancs de poissons, oiseaux de mer, poussières des courants.
 // Les règles et chiffres viennent du cœur de KwFX (commun/kwelafe-fx-vol-vivant.js) ; ce fichier ne fait que dessiner.
 export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,SITES,mondeXZ,BANCS,onBaleine}){
  const rng=(()=>{let a=4242;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})();
@@ -31,13 +31,15 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
 
  // ---------- Villages, routes, champs ----------
  const mCase=new T.MeshStandardMaterial({roughness:.9,flatShading:true}),mToit=new T.MeshStandardMaterial({roughness:.85,flatShading:true});
+ // Île d'avant la colonisation (7 déc. 2026) : ni case, ni route, ni champ de canne. Mettre false pour retrouver l'île d'aujourd'hui.
+ const AVANT_COLONISATION=true;
  const MAIS=[];
  const ech=VIV.VILLAGES.MAISON_M*VIV.VILLAGES.ECHELLE/1000;
  const ok=(x,z)=>{const g=solKm(x,z);return g>.0009&&pente(x,z)<.3&&Math.abs(x)<W*KM/2*.95&&Math.abs(z)<H*KM/2*.95;};
- SITES.forEach(q=>{const n=Math.round((VIV.VILLAGES.TAILLE[q.id]==null?6:VIV.VILLAGES.TAILLE[q.id])*(small?1.4:2.2));if(n<=0)return;
+ (AVANT_COLONISATION?[]:SITES).forEach(q=>{const n=Math.round((VIV.VILLAGES.TAILLE[q.id]==null?6:VIV.VILLAGES.TAILLE[q.id])*(small?1.4:2.2));if(n<=0)return;
   const R=.12+Math.sqrt(n)*.045;let c=0,essais=0;while(c<n&&essais++<n*14){const a=rng()*6.28,d=Math.pow(rng(),.7)*R,x=q.x+Math.sin(a)*d,z=q.z+Math.cos(a)*d;if(ok(x,z)){MAIS.push([x,z,rng()*1.57+(Math.round(rng())?0:.4)]);c++;}}});
  // route : suite de villes reliées en suivant le sol, toujours ramenée à terre
- const pts=[];{const ref=VIV.ROUTE.map(id=>SITES.find(q=>q.id===id)||(id==='saint-gilles'?SITES.find(q=>q.id==='saint-gilles'):null)).filter(Boolean);
+ const pts=[];{const ref=(AVANT_COLONISATION?[]:VIV.ROUTE).map(id=>SITES.find(q=>q.id===id)||(id==='saint-gilles'?SITES.find(q=>q.id==='saint-gilles'):null)).filter(Boolean);
   const dest=[];for(let i=0;i<ref.length-1;i++){const a=ref[i],b=ref[i+1],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(L/.12));for(let k=0;k<n;k++){const u=k/n;dest.push([a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u]);}}
   dest.forEach(p=>{let [x,z]=p,g=0;while(solKm(x,z)<.003&&g++<90){const d=Math.hypot(x,z)||1;x-=x/d*.04;z-=z/d*.04;}pts.push([x,z]);});
   for(let pass=0;pass<4;pass++)for(let i=1;i<pts.length-1;i++){pts[i][0]=(pts[i-1][0]+pts[i][0]*2+pts[i+1][0])/4;pts[i][1]=(pts[i-1][1]+pts[i][1]*2+pts[i+1][1])/4;}}
@@ -50,7 +52,7 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
   D.position.set(m[0],g+h+ech*.14,m[1]);D.rotation.set(0,m[2]+Math.PI/4,0);D.scale.set(w*1.15,h*.9,l*1.15);D.updateMatrix();toits.setMatrixAt(i,D.matrix);toits.setColorAt(i,cc.setHex(VIV.VILLAGES.TOITS[Math.floor(rng()*VIV.VILLAGES.TOITS.length)]));});
  corps.frustumCulled=toits.frustumCulled=false;s.add(corps,toits);
  // ruban de route
- {const pos=[],idx=[],hw=.0045;let n=0;for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,[x,z]=pts[i],g=Math.max(0,solKm(x,z))+.0006;
+ if(pts.length>1){const pos=[],idx=[],hw=.0045;let n=0;for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,[x,z]=pts[i],g=Math.max(0,solKm(x,z))+.0006;
    pos.push(x+nx*hw,g,z+nz*hw,x-nx*hw,g,z-nz*hw);if(i>0&&Math.hypot(x-pts[i-1][0],z-pts[i-1][1])<.4){const k=n*2;idx.push(k-2,k-1,k,k-1,k+1,k);}n++;}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
   const road=new T.Mesh(g,new T.MeshStandardMaterial({color:0x4c4f55,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide}));road.frustumCulled=false;s.add(road);}
@@ -64,8 +66,8 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
- const CAN=[];{const sites=VIV.VILLAGES.CANNE.map(id=>SITES.find(q=>q.id===id)).filter(Boolean);const PAT=small?34:70;let essais=0;
-  while(CAN.length<PAT&&essais++<4000){const q=sites[Math.floor(rng()*sites.length)],a=rng()*6.28,d=rnd(.35,2.6),x=q.x+Math.sin(a)*d,z=q.z+Math.cos(a)*d,am=altM(x,z);
+ const CAN=[];{const sites=(AVANT_COLONISATION?[]:VIV.VILLAGES.CANNE).map(id=>SITES.find(q=>q.id===id)).filter(Boolean);const PAT=small?34:70;let essais=0;
+  while(sites.length&&CAN.length<PAT&&essais++<4000){const q=sites[Math.floor(rng()*sites.length)],a=rng()*6.28,d=rnd(.35,2.6),x=q.x+Math.sin(a)*d,z=q.z+Math.cos(a)*d,am=altM(x,z);
    if(am>VIV.VILLAGES.CANNE_ALT_M[0]&&am<VIV.VILLAGES.CANNE_ALT_M[1]&&pente(x,z)<.16&&ok(x,z))CAN.push([x,z,rnd(.07,.14),rng()*1.57]);}}
  const PER=small?42:64,cane=new T.InstancedMesh(tg,mCanne,CAN.length*PER);let ic=0;
  CAN.forEach(p=>{const nn=Math.round(Math.sqrt(PER)),sp=p[2]/nn;for(let i=0;i<nn;i++)for(let j=0;j<nn&&ic<cane.count;j++){const lx=(i-nn/2)*sp,lz=(j-nn/2)*sp,x=p[0]+lx*Math.cos(p[3])-lz*Math.sin(p[3]),z=p[1]+lx*Math.sin(p[3])+lz*Math.cos(p[3]);
@@ -137,7 +139,7 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
  // zones occupées (maisons, route, champs) : la flore les laisse libres
  const OCC=new Set();const cle=(x,z)=>Math.round(x/.03)+','+Math.round(z/.03);
  const marque=(x,z,r)=>{for(let a=-r;a<=r;a+=.03)for(let b=-r;b<=r;b+=.03)OCC.add(cle(x+a,z+b));};
- MAIS.forEach(m=>marque(m[0],m[1],.03));SITES.forEach(q=>{const n=VIV.VILLAGES.TAILLE[q.id]||0;if(n>=14)for(let a=-.5;a<=.5;a+=.03)for(let b=-.5;b<=.5;b+=.03)if(Math.hypot(a,b)<.1+Math.sqrt(n)*.02)OCC.add(cle(q.x+a,q.z+b));});pts.forEach(p=>marque(p[0],p[1],.015));CAN.forEach(p=>marque(p[0],p[1],p[2]*.75));
+ MAIS.forEach(m=>marque(m[0],m[1],.03));(AVANT_COLONISATION?[]:SITES).forEach(q=>{const n=VIV.VILLAGES.TAILLE[q.id]||0;if(n>=14)for(let a=-.5;a<=.5;a+=.03)for(let b=-.5;b<=.5;b+=.03)if(Math.hypot(a,b)<.1+Math.sqrt(n)*.02)OCC.add(cle(q.x+a,q.z+b));});pts.forEach(p=>marque(p[0],p[1],.015));CAN.forEach(p=>marque(p[0],p[1],p[2]*.75));
  const occupe=(x,z)=>OCC.has(cle(x,z));
  // ---------- Boucle ----------
  baleinesVis();

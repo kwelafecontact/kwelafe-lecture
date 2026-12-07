@@ -8,7 +8,11 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 let seed=20261207;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
 
+// Île d'avant la colonisation (7 déc. 2026) : seules les plantes indigènes ou endémiques des Mascareignes (flore décrite par le Conservatoire botanique des Mascareignes et l'ONF) ;
+// les plantes introduites (manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus…) ne sont plus semées.
+const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia']);
 function fit(f,alt,wet){
+  if(!INDIGENES.has(f[0]))return 0;
   const a0=f[6],a1=f[7],side=f[8];
   if(alt<a0-120||alt>a1+120)return 0;
   const edge=alt<a0?1-(a0-alt)/120:alt>a1?1-(alt-a1)/120:1;
