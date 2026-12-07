@@ -50,6 +50,12 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  const CAPF=small?500:1300,IF=new T.InstancedMesh(GF,matF,CAPF);IF.count=0;IF.frustumCulled=false;IF.instanceMatrix.setUsage(T.DynamicDrawUsage);IF.setColorAt(0,new T.Color(1,1,1));scene.add(IF);
  const FLEURS=['#e8324a','#ff5fa8','#c63cff','#ffd23a','#ffffff','#ff8a3d','#ff3d7a'];let nF=0;
 
+ // ---------- oiseaux perchés dans les arbres (foudi rouge, tec-tec, bulbul orphée, oiseau-lunettes) : s'envolent quand l'oiseau approche ----------
+ const GB=fusion([boule(.5,0,0,0,1,.8,1.5,'#ffffff'),boule(.32,0,.28,.6,1,1,1,'#ffffff'),[new T.ConeGeometry(.1,.4,4),'#ffd27a',M(0,.28,.98,1,1,1,0)],[new T.BoxGeometry(.18,.07,.9),'#bdbdbd',M(0,.02,-.85)],[new T.BoxGeometry(.9,.05,.6),'#d6d6d6',M(0,.12,-.05)]]);
+ const matB=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});
+ const CAPB=small?70:150,IB=new T.InstancedMesh(GB,matB,CAPB);IB.count=0;IB.frustumCulled=false;IB.instanceMatrix.setUsage(T.DynamicDrawUsage);IB.setColorAt(0,new T.Color(1,1,1));scene.add(IB);
+ const PLUMES=['#d62f2a','#7a5a3c','#2f2a28','#9aa56a','#e0902f'];let nB=0,volB=0;const perches=[];
+
  // ---------- placement ----------
  const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;};
  const tmp=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),yy=new T.Vector3(0,1,0),col=new T.Color();
@@ -58,7 +64,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   const [r,g,b]=couleurSol(px,py);return {alt,pente,vert:g-(r+b)/2,clair:.2126*r+.7152*g+.0722*b};}
  const OMB=/[?&]ombres=0\b/.test(location.search)?null:creerOmbres({scene,host,cap:small?300:700});
  const nA={cocotier:0,bananier:0,flamboyant:0};let dI=1e9,dJ=1e9,dHI=1e9,dHJ=1e9,nH=0;
- function batirArbres(cx,cz){if(OMB)OMB.debut();const cnt={cocotier:0,bananier:0,flamboyant:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
+ function batirArbres(cx,cz){if(OMB)OMB.debut();perches.length=0;const cnt={cocotier:0,bananier:0,flamboyant:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
   for(let di=-n;di<=n;di++)for(let dj=-n;dj<=n;dj++){const I=i0+di,J=j0+dj;
    for(let k=0;k<PA;k++){const x=(I+hash(I,J,k*3+1))*CA,z=(J+hash(I,J,k*3+2))*CA,d=Math.hypot(x-cx,z-cz);if(d>RA)continue;
     if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;const f=reglesDecor(sd,hash(I,J,k*7+5));if(!f)continue;
@@ -66,7 +72,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
     const y=Math.max(0,solKm(x,z));if(y<=.0005)continue;
     const taper=1-Math.max(0,(d/RA-.72)/.28),sv=(.75+hash(I,J,k*13+2)*.6)*HAUT[f.type]*taper;
     q.setFromAxisAngle(yy,hash(I,J,k*17+4)*6.283);sc.set(sv,sv*(.9+hash(I,J,k*19)*.25),sv);ps.set(x,y-.0004,z);tmp.compose(ps,q,sc);
-    m.setMatrixAt(cnt[f.type],tmp);if(OMB&&f.type!=='cocotier'&&d<RA*.7)OMB.ajouter(x,y+.0009,z,sv*(f.type==='flamboyant'?.55:.3));const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);m.setColorAt(cnt[f.type],col);cnt[f.type]++;}}
+    m.setMatrixAt(cnt[f.type],tmp);if(OMB&&f.type!=='cocotier'&&d<RA*.7)OMB.ajouter(x,y+.0009,z,sv*(f.type==='flamboyant'?.55:.3));const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);m.setColorAt(cnt[f.type],col);if(d<RA*.8&&hash(I,J,k*37+7)<.3&&perches.length<CAPB)perches.push([x,y+sv*(f.type==='cocotier'?.97:f.type==='bananier'?.4:.74)*(.9+hash(I,J,k*19)*.25),z,hash(I,J,k*41+3)*6.283,Math.floor(hash(I,J,k*43+5)*PLUMES.length),sv]);cnt[f.type]++;}}
   if(OMB)OMB.fin();
   for(const t of types){const m=IMA[t];m.count=cnt[t];nA[t]=cnt[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}
  function batirHerbes(cx,cz){let c=0;const n=Math.ceil(RH/CH),i0=Math.floor(cx/CH),j0=Math.floor(cz/CH);
@@ -87,6 +93,23 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
     q.setFromAxisAngle(yy,hash(I,J,k*17+405)*6.283);sc.set(sv,sv,sv);ps.set(x,y+.0022+hash(I,J,k+406)*.0016,z);tmp.compose(ps,q,sc);IF.setMatrixAt(f,tmp);
     col.set(FLEURS[Math.floor(hash(I,J,408)*FLEURS.length)]);IF.setColorAt(f,col);f++;}}
   IF.count=f;nF=f;IF.instanceMatrix.needsUpdate=true;if(IF.instanceColor)IF.instanceColor.needsUpdate=true;}
+
+ // ---------- bancs de poissons : dos argentés à la surface et sauts, dans la mer autour de l'oiseau ----------
+ const NS=small?3:5,NPF=small?8:12,CAPFi=NS*NPF;
+ const GFi=fusion([boule(.5,0,0,0,.42,.38,1.5,'#ffffff'),[new T.ConeGeometry(.22,.45,4),'#b9c9d6',M(0,0,-.95,1,1,1,0)],[new T.BoxGeometry(.04,.3,.35),'#8fa6b8',M(0,.2,-.1)]]);
+ const IFi=new T.InstancedMesh(GFi,new T.MeshBasicMaterial({vertexColors:true}),CAPFi);IFi.frustumCulled=false;IFi.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(IFi);
+ const FCOL=['#e9f1f7','#cfe0ee','#f4d27a','#9fc3dc'];for(let i=0;i<CAPFi;i++)IFi.setColorAt(i,new T.Color(FCOL[Math.floor(i/NPF)%FCOL.length]));if(IFi.instanceColor)IFi.instanceColor.needsUpdate=true;
+ const bancs=Array.from({length:NS},(_,i)=>({x:1e9,z:1e9,cap:Math.random()*6.28,ph:i*1.9,fish:Array.from({length:NPF},()=>({a:Math.random()*6.28,r:.008+Math.random()*.03,ph:Math.random()*6.28,per:5+Math.random()*7}))}));
+ const NIV=-.0072;let nFi=0;
+ function placerBanc(b){for(let t=0;t<9;t++){const a=E.cap+(Math.random()-.5)*3.2,d=.25+Math.random()*1.4,x=E.x+Math.sin(a)*d,z=E.z+Math.cos(a)*d;if(solKm(x,z)<=-.0004&&solKm(x+.06,z)<=-.0004&&solKm(x,z+.06)<=-.0004){b.x=x;b.z=z;b.cap=Math.random()*6.28;return true;}}b.x=1e9;return false;}
+ function animerPoissons(t,dt,hs){let n=0;const vis=hs<.7?1:0;
+  bancs.forEach((b,bi)=>{if(vis&&(b.x>1e8||Math.hypot(b.x-E.x,b.z-E.z)>1.8))placerBanc(b);
+   if(b.x<1e8){b.cap+=Math.sin(t*.4+b.ph)*.5*dt;const nx=b.x+Math.sin(b.cap)*.012*dt,nz=b.z+Math.cos(b.cap)*.012*dt;if(solKm(nx,nz)<=-.0004){b.x=nx;b.z=nz;}else b.cap+=2.2*dt;}
+   b.fish.forEach((f,fi)=>{const idx=bi*NPF+fi;if(b.x>1e8||!vis){sc.set(0,0,0);ps.set(0,-9,0);tmp.compose(ps,q,sc);IFi.setMatrixAt(idx,tmp);return;}
+    f.a+=dt*(.7+.2*Math.sin(f.ph));const px=b.x+Math.cos(f.a)*f.r*1.6,pz=b.z+Math.sin(f.a)*f.r*1.6,cyc=((t+f.ph*3)%f.per)/f.per,sa=cyc<.1?Math.sin(cyc/.1*Math.PI):0;
+    const y=NIV+.0006+sa*.006,cap=-f.a+(sa>0?0:0),inc=sa>0?(Math.cos(cyc/.1*Math.PI)):0;
+    q.setFromEuler(new T.Euler(inc*.7,f.a+Math.PI/2*(f.r>0?1:1),0));sc.set(.0065,.0065,.0065);ps.set(px,y,pz);tmp.compose(ps,q,sc);IFi.setMatrixAt(idx,tmp);n++;});});
+  IFi.instanceMatrix.needsUpdate=true;return n;}
 
  // ---------- papillons (le jour) et chauves-souris (au crépuscule et à l'aube : le jeu n'a pas de vraie nuit) ----------
  const volant=(freq,amp)=>{const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -124,13 +147,17 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   suivre(x,z){const I=Math.round(x/(CA*2)),J=Math.round(z/(CA*2));if(I!==dI||J!==dJ){dI=I;dJ=J;batirArbres(x,z);}
    const HI=Math.round(x/(CH*3)),HJ=Math.round(z/(CH*3));if(HI!==dHI||HJ!==dHJ){dHI=HI;dHJ=HJ;batirHerbes(x,z);}},
   leger(){if(RH>.3){RH*=.65;dHI=1e9;}},
-  stats:()=>({phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,fleurs:nF,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
-  papillons,chauves
+  stats:()=>({perches:nB,poissons:nFi,phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,fleurs:nF,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
+  papillons,chauves,bancs,perches
  };
  host.extra.push(t=>{if(OMB)OMB.maj();const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;
   api.suivre(E.x,E.z);
   const p=phase?phase():.5,hs=E.y-Math.max(0,solKm(E.x,E.z));
   IH.visible=hs<.6;
+  {const near=hs<.9;let c2=0;if(near){for(let i=0;i<perches.length;i++){const pb=perches[i],dd=Math.hypot(pb[0]-E.x,pb[2]-E.z),dy=pb[1]-E.y;if(dd<.05&&Math.abs(dy)<.05)continue;
+    const sw=Math.sin(t*2.2+pb[3]*5)*.08,hop=Math.max(0,Math.sin(t*3+pb[3]*9))>.97?.0006:0;q.setFromAxisAngle(yy,pb[3]+sw);const s2=.0042;sc.set(s2,s2,s2);ps.set(pb[0],pb[1]+hop,pb[2]);tmp.compose(ps,q,sc);IB.setMatrixAt(c2,tmp);col.set(PLUMES[pb[4]]);IB.setColorAt(c2,col);c2++;}}
+   IB.count=c2;nB=c2;IB.instanceMatrix.needsUpdate=true;if(IB.instanceColor)IB.instanceColor.needsUpdate=true;}
+  nFi=animerPoissons(t,dt,hs);
   nPv=animer(papillons,IP,sm(p,.04,.12)*(1-sm(p,.8,.92)),OPT_P,t,dt,hs);nCv=animer(chauves,IC,Math.max(sm(p,.78,.92),1-sm(p,0,.07)),OPT_C,t,dt,hs);});
  return api;
 }

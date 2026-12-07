@@ -198,12 +198,32 @@ function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.m
  brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(1.6,s.fog.far*(1-.5*b));s.fog.near=Math.max(.05,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
  // la brume prend la teinte dorée de l'horizon : plus d'arbres bleutés devant un ciel beige
 
+
+// ---------- faisceaux de soleil dans les cirques (Mafate, Cilaos, Salazie) : fûts de lumière obliques, visibles de jour, plus nets dans la brume ----------
+const FAISC=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(64,256);
+ for(let y=0;y<256;y++)for(let x=0;x<64;x++){const u=(x-31.5)/32,v=y/255,a=Math.exp(-u*u*3.2)*Math.sin(Math.PI*Math.pow(v,.8))*(.55+.45*Math.sin(v*9+u*3));const i=(y*64+x)*4;im.data[i]=255;im.data[i+1]=236;im.data[i+2]=178;im.data[i+3]=Math.max(0,Math.min(255,a*255));}
+ g.putImageData(im,0,0);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+ const noms=[['mafate',-21.07,55.42,2.6],['cilaos',-21.135,55.472,2.2],['salazie',-21.03,55.54,2.4]],N=small?4:7,groupes=[];
+ noms.forEach((c,ci)=>{const m=mondeXZ(c[1],c[2]),gr=new T.Group();gr.visible=false;
+  for(let k=0;k<N;k++){const a=(k*2.399+ci)%6.283,r=c[3]*(.15+.8*((k*.61+ci*.3)%1)),x=m.x+Math.cos(a)*r,z=m.z+Math.sin(a)*r,h=1.3+.9*((k*.37+ci*.2)%1),w=.22+.3*((k*.53+ci*.1)%1);
+   const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,side:T.DoubleSide,opacity:0});
+   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat);mesh.userData={x,z,h,ph:k*1.7+ci,w};mesh.renderOrder=3;gr.add(mesh);
+   const m2=mesh.clone();m2.material=mat;m2.rotation.set(0,0,0);m2.userData={cross:1};mesh.add(m2);m2.rotation.y=Math.PI/2;}
+  s.add(gr);groupes.push({gr,m,rayon:c[3]});});
+ const up=new T.Vector3(0,1,0),dir=new T.Vector3(),qq=new T.Quaternion();
+ return {maj(t,c){const n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);dir.set(c.pos[0]/n,c.pos[1]/n,c.pos[2]/n);qq.setFromUnitVectors(up,dir);
+   const elev=Math.max(0,Math.min(1,(dir.y-.08)/.3)),clair=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.7));
+   groupes.forEach(G=>{const d=Math.hypot(E.x-G.m.x,E.z-G.m.z),prox=Math.max(0,Math.min(1,1-(d-G.rayon*1.2)/7));G.gr.visible=prox>.02&&elev>.02;if(!G.gr.visible)return;
+    const base=prox*elev*clair*(.28+.5*brumeH+.2*(c.dore||0));
+    G.gr.children.forEach(mesh=>{const u=mesh.userData,g=Math.max(0,solKm(u.x,u.z)),L=u.h;mesh.quaternion.copy(qq);mesh.position.set(u.x+dir.x*L*.5,g+dir.y*L*.5,u.z+dir.z*L*.5);
+     const o=base*(.6+.4*Math.sin(t*.35+u.ph));mesh.material.opacity=Math.min(.55,o);});});}};})();
+
 function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=METEO.teinter(VOL.ciel(p));DOME.cov(.3+.6*METEO.ST.cur.nuages);DOME.maj(c,cam,performance.now()/1000);
  s.background.setHex(c.fond);host.oceanUniforms.uSky.value.setHex(c.brume);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
  {const dir=new T.Vector3();cam.getWorldDirection(dir);const al=dir.x*c.pos[0]/n+dir.y*c.pos[1]/n+dir.z*c.pos[2]/n,vis=Math.max(0,(al-.35)/.65),vu=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.8));
   soleilRayons.position.copy(soleilGlow.position);soleilRayons.scale.setScalar(d*1.7);soleilRayons.material.rotation=t*.012;soleilRayons.material.opacity=Math.min(.75,vis*vis*(.35+.65*c.dore)*vu*.9);}
- cielSon=c;return c;}
+ FAISC.maj(t,c);cielSon=c;return c;}
 
 // ---------- Décor du jeu : repères, bancs de poissons, nuages ----------
 const SITE_MESH=SITES.map(q=>{const h=1.5,g=new T.CylinderGeometry(.04,.07,h,10,1,true);g.translate(0,h/2,0);
