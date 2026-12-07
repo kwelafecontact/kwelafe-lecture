@@ -9,6 +9,8 @@
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, choisir, attendre } from '../commun/kwelafe.js';
 import { cocotier, bananier, montagnes, solHerbe, flamboyant, texPlanches } from '../commun/decor.js';
 import { construireKaz3D, STYLES } from './kaz3d.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
+window.__ltBranche = true;   // ce jeu a son propre branchement des letchis : le pont commun de kwelafe.js ne doit pas le doubler
 
 const N = 8, CASE = 1;
 const TEINTES = ['#f4c95d', '#8fd3e8', '#f28db2', '#7bc96f', '#e8573f', '#b48be0', '#ffa24c'];
@@ -43,7 +45,14 @@ const partiesVisees = n => n <= KAZ.length ? defKaz(n).parties : Math.min(200, d
 const lignesNecessaires = (n, mode) => Math.max(4, Math.round((5 + 2.6 * n) * (mode === 'probleme' ? 1.25 : 0.85)));
 
 let grille, pieces, score, meilleur = stock.lire('blocs-meilleur', 0), serie, lignesTotal, numeroKaz, fini, mode = 'trankil';
-let chantier = null, bloque = false, fx = null;
+let chantier = null, bloque = false, fx = null, lt = null;
+// Statistiques de la kaz en cours (étoiles, letchis) et défi du jour
+let statKaz = { maxSerie: 0, maxCombo: 0 }, defiJour = false;
+const jourReunion = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+const hier = () => new Date(Date.now() + 4 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+// La kaz du jour : la même pour tout le monde, une kaz de niveau 3 à 8 qui change chaque jour
+const kazDuJour = () => 3 + (Math.floor(Date.parse(jourReunion() + 'T00:00:00Z') / 86400e3) % 6);
+const progJour = () => stock.lire('blocs-jour', { date: null, etoiles: 0, serie: 0, dernier: null });
 // Vue des kaz : '3d' (kaz construite en pièces 3D) ou 'photo' (photo découpée)
 let vue = stock.lire('blocs-vue', '3d') === 'photo' ? 'photo' : '3d';
 let portrait = true;
@@ -125,6 +134,10 @@ function demarrerFx() {
       cibleScore: ui.valeurs.score, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
     });
     if (fx && fx.calque) fx.calque.style.zIndex = '5';
+    if (!lt) {
+      document.body.classList.add('kw-lt-auto');   // pastille letchis à droite de l'en-tête, comme les autres jeux
+      try { lt = brancherLetchis({ jeu: 'blocs-de-kaz', THREE, camera: monde.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: null, mode }); } catch (e) { lt = null; }
+    }
   } catch (e) { fx = null; }
 }
 
@@ -389,7 +402,7 @@ canvas.addEventListener('pointerup', async () => {
 
 // ---------- Sauvegarde de la partie en cours (reprise après une interruption) ----------
 function sauverPartie() {
-  if (fini || !chantier) return;
+  if (fini || !chantier || defiJour) return;
   const cases = [];
   grille.forEach((l, r) => l.forEach((b, c) => { if (b) cases.push([r, c, materiaux.indexOf(b.material)]); }));
   stock.ecrire('blocs-partie', {
@@ -422,6 +435,7 @@ async function verifierLignes() {
   const nb = lignes.length + colonnes.length;
   if (!nb) { serie = 0; return; }
   serie++;
+  statKaz.maxSerie = Math.max(statKaz.maxSerie, serie); statKaz.maxCombo = Math.max(statKaz.maxCombo, nb);
   const aVider = new Set();
   lignes.forEach(r => grille[r].forEach((b, c) => aVider.add(r + ',' + c)));
   colonnes.forEach(c => grille.forEach((l, r) => aVider.add(r + ',' + c)));
@@ -470,20 +484,59 @@ async function finKaz() {
   stock.ecrire('blocs-niveau-max', Math.max(stock.lire('blocs-niveau-max', 1), n + 1));
   await attendre(1.8);
   const suivante = partiesVisees(n + 1);
-  // Étoiles de fin de kaz : elles alimentent les letchis (pont commun kwelafe.js, section 10)
-  const etoilesKaz = score >= 150 * n ? 3 : score >= 80 * n ? 2 : 1;
-  await ui.ecran({
-    titre: `Kaz n° ${n} terminée !`, sousTitre: def.nom, etoiles: etoilesKaz,
-    info: `${def.info}<br><br><b>${c.total} parties</b> posées · Score : ${score}<br>Prochaine kaz : <b>${suivante} parties</b> à reconstruire.`,
-    boutons: [{ id: 'ok', texte: 'Kaz suivante' }],
+  const e = etoilesKaz();
+  lancerLetchi(s);                           // un letchi précieux par kaz terminée : il file vers la pastille
+  let infoJour = '';
+  if (defiJour) { const serieJ = noterDefi(e); infoJour = serieJ > 1 ? `<br><b>${serieJ}</b> jours de suite !` : '<br>Reviens demain pour une nouvelle kaz.'; try { if (fx) fx.finPartie(score); } catch (er) { /* rien */ } }
+  const dialogue = ui.ecran({
+    titre: defiJour ? 'Kaz du jour réussie !' : `Kaz n° ${n} terminée !`, sousTitre: def.nom, etoiles: e,
+    info: defiJour ? `<b>${c.total} parties</b> posées · Score : ${score}${infoJour}` : `${def.info}<br><br><b>${c.total} parties</b> posées · Score : ${score}<br>Prochaine kaz : <b>${suivante} parties</b> à reconstruire.`,
+    boutons: defiJour ? [{ id: 'ok', texte: 'Continuer les kaz' }, { id: 'rejouer', texte: 'Rejouer la kaz du jour' }] : [{ id: 'ok', texte: 'Kaz suivante' }],
   });
+  envoyerGains(e);
+  const choix = await dialogue;
+  if (defiJour && choix === 'rejouer') { await nouvellePartie(kazDuJour()); bloque = false; return; }
+  defiJour = false;
   await new Promise(ok => {
     let fait = false;
     const aller = async () => { if (fait) return; fait = true; await niveauSuivant(); ok(); };
-    if (fx) { try { fx.evenement('niveau', { niveau: n + 1, transition: 'pailleenqueue', onMilieu: aller }); setTimeout(aller, 4500); return; } catch (e) { /* repli */ } }
+    if (fx) { try { fx.evenement('niveau', { niveau: n + 1, transition: 'pailleenqueue', onMilieu: aller }); setTimeout(aller, 4500); return; } catch (er) { /* repli */ } }
     aller();
   });
   bloque = false;
+}
+// ---------- Étoiles, letchis précieux et défi du jour ----------
+// 1 étoile : kaz terminée ; 2 : avec une série de 3 lignes de suite ; 3 : série de 5 ou combo de 3 lignes d'un coup
+function etoilesKaz() { return statKaz.maxSerie >= 5 || statKaz.maxCombo >= 3 ? 3 : statKaz.maxSerie >= 3 ? 2 : 1; }
+function noterDefi(e) {
+  const p = progJour(), j = jourReunion();
+  const serie = p.dernier === j ? p.serie : p.dernier === hier() ? p.serie + 1 : 1;
+  stock.ecrire('blocs-jour', { date: j, etoiles: Math.max(e, p.date === j ? p.etoiles : 0), serie, dernier: j });
+  return serie;
+}
+// Les gains de letchis s'affichent dans la carte de fin de kaz ; le serveur calcule et plafonne par jour
+function envoyerGains(e) {
+  if (!lt) return;
+  const carte = document.querySelector('.k-voile .k-carte');
+  if (carte) carte.insertBefore(lt.boite, carte.querySelector('.k-boutons'));
+  lt.pret.then(() => lt.envoyerPartie({ score, coupes: e, precieux: 1, multi: statKaz.maxSerie })).catch(() => { /* hors connexion */ });
+}
+// Le letchi précieux part de la kaz terminée et vole jusqu'à la pastille du haut
+function lancerLetchi(depart) {
+  const cible = (lt && lt.positionOnglet()) || { x: innerWidth - 90, y: 46 };
+  const img = new Image(); img.src = '/visuels/letchi-precieux.webp'; img.alt = '';
+  img.style.cssText = 'position:fixed;z-index:40;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;filter:drop-shadow(0 0 12px rgba(255,90,140,.95));will-change:transform,left,top';
+  img.style.left = depart.x + 'px'; img.style.top = depart.y + 'px'; document.body.appendChild(img);
+  anime(1.5, k => {
+    const m = Math.min(1, k * 2.2), v = Math.max(0, (k - 0.35) / 0.65), t = v * v * (3 - 2 * v);
+    img.style.left = (depart.x + (cible.x - depart.x) * t) + 'px';
+    img.style.top = (depart.y + (cible.y - depart.y) * t - Math.sin(m * Math.PI) * 40 * (1 - t)) + 'px';
+    img.style.transform = `scale(${0.4 + 0.8 * Math.min(1, k * 3) - 0.5 * t}) rotate(${k * 360}deg)`;
+  }, ease.lin).then(() => {
+    img.remove();
+    const t = lt && lt.gagnerVisuel ? lt.gagnerVisuel(3) : null;
+    if (t) E('letchi', { n: 3, x: t.x, y: t.y });
+  });
 }
 // La kaz terminée s'illumine : fenêtres allumées, lampe chaude, lucioles et poussière d'or (KwFX)
 function allumerKaz(c, s) {
@@ -502,7 +555,7 @@ async function niveauSuivant() {
   // la varangue est nettoyée pour la nouvelle kaz
   grille.flat().forEach(b => b && scene.remove(b));
   grille = Array.from({ length: N }, () => new Array(N).fill(null));
-  serie = 0;
+  serie = 0; statKaz = { maxSerie: 0, maxCombo: 0 };
   retirerChantier();
   await construireChantier(numeroKaz);
   ui.maj('kaz', numeroKaz);
@@ -530,9 +583,11 @@ async function finPartie() {
     titre: 'Plus de place sur la varangue !',
     sousTitre: c ? `${defKaz(numeroKaz).nom} : ${c.posees}/${c.total} parties` : '',
     texte: `${extra}<br>Ce n'est pas grave : chaque ligne fait avancer le chantier. On reprend ?`,
-    boutons: [{ id: 'meme', texte: 'Reprendre cette kaz' }, { id: 'debut', texte: 'Recommencer au début' }, { id: 'vue', texte: vue === '3d' ? 'Voir les kaz en photo' : 'Voir les kaz en 3D' }],
+    boutons: [{ id: 'meme', texte: defiJour ? 'Réessayer la kaz du jour' : 'Reprendre cette kaz' }, ...(defiJour ? [] : [{ id: 'jour', texte: 'Kaz du jour' }]), { id: 'debut', texte: 'Recommencer au début' }, { id: 'vue', texte: vue === '3d' ? 'Voir les kaz en photo' : 'Voir les kaz en 3D' }],
   });
   if (choix === 'vue') { vue = vue === '3d' ? 'photo' : '3d'; stock.ecrire('blocs-vue', vue); }
+  if (choix === 'jour') { defiJour = true; await nouvellePartie(kazDuJour()); return; }
+  if (choix === 'debut') defiJour = false;
   await nouvellePartie(choix === 'debut' ? 1 : numeroKaz);
 }
 
@@ -541,12 +596,13 @@ async function nouvellePartie(niveau = 1) {
   if (pieces) pieces.forEach(p => scene.remove(p.g));
   retirerChantier();
   grille = Array.from({ length: N }, () => new Array(N).fill(null));
-  score = 0; serie = 0; lignesTotal = 0; numeroKaz = niveau; fini = false;
+  score = 0; serie = 0; lignesTotal = 0; numeroKaz = niveau; fini = false; statKaz = { maxSerie: 0, maxCombo: 0 };
   ui.maj('score', 0); ui.maj('kaz', niveau); ui.maj('record', meilleur);
   await construireChantier(niveau);
   nouvellesPieces();
 }
 
+function kazJourTexte() { const p = progJour(), fait = p.date === jourReunion(); return 'Kaz du jour' + (fait ? ' · ' + '★'.repeat(p.etoiles) + '☆'.repeat(3 - p.etoiles) : '') + (p.serie > 1 && (p.dernier === jourReunion() || p.dernier === hier()) ? ' · ' + p.serie + ' jours' : ''); }
 ui.init({ titre: 'Blocs de kaz' });
 ui.stat('score', 'Score', 0);
 ui.stat('parties', 'Parties', '0');
@@ -568,10 +624,11 @@ if (reprise) {
   const choix = await ui.ecran({
     titre: 'Blocs de kaz', sousTitre: 'Reconstruis de vraies kaz de La Réunion',
     texte: 'Glisse les pièces sur la varangue. Chaque ligne pleine envoie des parties de la kaz vers le chantier.',
-    info: 'Trankil : chantier plus court. Problèm : pièces plus grosses.',
-    boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
+    info: 'Trankil : chantier plus court. Problèm : pièces plus grosses. Kaz du jour : la même pour tous, change chaque jour.',
+    boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }, { id: 'jour', texte: kazJourTexte() }],
   });
   mode = choix === 'probleme' ? 'probleme' : 'trankil';
+  defiJour = choix === 'jour';
   if (stock.lire('blocs-vue', null) === null) {
     const v = await ui.ecran({
       titre: 'Comment veux-tu voir les kaz ?', sousTitre: 'Tu pourras changer à la fin de chaque partie',
@@ -581,6 +638,7 @@ if (reprise) {
     stock.ecrire('blocs-vue', v === 'photo' ? 'photo' : '3d');
     if ((v === 'photo' ? 'photo' : '3d') !== vue) { vue = v === 'photo' ? 'photo' : '3d'; retirerChantier(); await construireChantier(numeroKaz); }
   }
+  if (defiJour) { retirerChantier(); await nouvellePartie(kazDuJour()); }
   if (chantier) chantier.besoin = lignesNecessaires(numeroKaz, mode);
   demarrerFx();
   E('debut', { x: innerWidth / 2, y: innerHeight * 0.4 });
