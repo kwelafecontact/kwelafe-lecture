@@ -542,7 +542,7 @@ function carte(){
 var DEMO=null;
 function titre(){
  mode='title';hudOn(false);G=null;var w=Math.min(9,Math.floor(dernierDebloque()/15));DEMO=genLevel(w*15);DEMO.t0=T;cam.x=4;cam.y=-1.2;
- var dl=dernierDebloque(),h='<div class="card"><h1>Ti Zan péi</h1><p class="sub">L’aventure des 150 niveaux à La Réunion</p><div class="how"><span>Glisse le doigt à gauche pour courir</span><span>Touche à droite pour sauter</span><span>Reste appuyé en l’air : tu planes comme le paille-en-queue</span></div><div class="persos" id="ps">';
+ var dl=dernierDebloque(),h='<div class="card" data-kw-menu><h1>Ti Zan péi</h1><p class="sub">L’aventure des 150 niveaux à La Réunion</p><div class="how"><span>Glisse le doigt à gauche pour courir</span><span>Touche à droite pour sauter</span><span>Reste appuyé en l’air : tu planes comme le paille-en-queue</span></div><div class="persos" id="ps">';
  for(var i=0;i<3;i++)h+='<button data-i="'+i+'" class="'+(i===perso?'on':'')+'"><canvas width="112" height="128" data-i="'+i+'"></canvas>'+PERSOS[i].nom+'</button>';
  h+='</div><button class="big" id="bg">'+(dl>0?'Continuer · niveau '+(dl+1):'Mi komans')+'</button><button class="alt" id="bc">Tous les niveaux</button><a class="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>';
  montre(h,function(b){
@@ -597,4 +597,5 @@ function init(){
  window.__TIZAN={G:function(){return G},mode:function(){return mode},demarrer:demarrer,simuler:simuler,genLevel:genLevel,cam:cam,fin:fin,gagne:gagne,carte:carte,titre:titre,SAVE:function(){return SAVE},S:function(){return S},fx:function(){return fx},THEMES:THEMES,stepGame:stepGame,robot:robot,setPerso:function(i){perso=i}};
 }
 init();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>
