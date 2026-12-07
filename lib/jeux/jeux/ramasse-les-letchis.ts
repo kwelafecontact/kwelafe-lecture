@@ -316,7 +316,7 @@ class Letchis implements Jeu {
       else if (grappe) { if (!this.son("trio", 0.7)) c.sons.combo(3); }
       else if (!this.son(c.rnd() < 0.5 ? "cueille-1" : "cueille-2", 0.7, 1 + Math.min(this.serie, 10) * 0.02)) c.sons.pop(Math.min(8, this.serie));
       c.kw.joue(or || grappe ? "poussiereOr" : "feuilles", this.px, py, { intensite: or ? 0.9 : grappe ? 0.5 : 0.35 });
-      c.kw.eclat(this.px, py, or ? "#FFD23F" : grappe ? "#FFE9B5" : "#D8FF6A", pw * 0.7, 420);
+      c.kw.eclat(this.px, py, or ? "#FFD23F" : grappe ? "#FFE9B5" : "#D8FF6A", pw * 0.7, 420); c.kw.son(or ? "tink" : "cueille");
       c.fx.gerbe(this.px, py, or || grappe ? "#ffe066" : "#ff6a7a", or ? 18 : 10, or ? 260 : 200, or ? 1 : 0);
       c.fx.texte(`+${gain}`, this.px, py - 30, or ? "#fff0a0" : "#ffe066", or ? 28 : 22);
       if (or) c.fx.texte("Letchi doré !", this.px, py - 70, "#ffe066", 22);

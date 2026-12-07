@@ -122,6 +122,7 @@ export class SonsJeu {
       const cv = this.ctx.createConvolver(), L = Math.floor(n * 0.6), ib = this.ctx.createBuffer(2, L, n);
       for (let ch = 0; ch < 2; ch++) { const w = ib.getChannelData(ch); for (let i = 0; i < L; i++) w[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.8); }
       cv.buffer = ib; this.rev = this.ctx.createGain(); this.rev.gain.value = 0.9; this.rev.connect(cv); cv.connect(this.out);
+      this.prechargerFichiers(["juste", "faux", "grandevent", "doux"].map((x) => "/jeux-3d/commun/kwfx-sons/pei/" + x + ".mp3"));
     }
     reveillerAudio(this.ctx);
   }
@@ -163,8 +164,10 @@ export class SonsJeu {
   }
   clic() { const c = this.ok(); if (c) this.ton(c.currentTime, 0.05, 900, 700, 0.08, "triangle"); }
   pop(h = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.09, 420 + h * 60, 900 + h * 90, 0.14); this.bruit(t, 0.04, 2500, 1, 0.05); }
-  bon() { const c = this.ok(); if (!c) return; const t = c.currentTime; [660, 880, 1320].forEach((f, i) => this.ton(t + i * 0.06, 0.22, f, f, 0.11, "triangle")); }
-  mauvais() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.22, 300, 170, 0.16, "square"); }
+  /** Bruitage enregistré (sonothèque KwFX, ElevenLabs) ; faux tant que le fichier n'est pas décodé : le son synthétisé prend alors le relais. */
+  private rec(nom: string, vol = 0.9) { return this.fichier("/jeux-3d/commun/kwfx-sons/pei/" + nom + ".mp3", vol); }
+  bon() { if (this.rec("juste")) return; const c = this.ok(); if (!c) return; const t = c.currentTime; [660, 880, 1320].forEach((f, i) => this.ton(t + i * 0.06, 0.22, f, f, 0.11, "triangle")); }
+  mauvais() { if (this.rec("faux", 0.8)) return; const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.22, 300, 170, 0.16, "square"); }
   combo(n: number) { const c = this.ok(); if (!c) return; const t = c.currentTime; const b = 520 * Math.pow(1.06, Math.min(n, 10)); [1, 1.25, 1.5, 2].forEach((m, i) => this.ton(t + i * 0.05, 0.25, b * m, b * m, 0.09, "triangle")); }
   swoosh() { const c = this.ok(); if (c) this.bruit(c.currentTime, 0.18, 1400, 0.8, 0.08); }
   // --- Sons de jardin et d'atelier : bruits filtrés en couches, légères variations à chaque fois, aucune voix ---
@@ -242,8 +245,8 @@ export class SonsJeu {
   plouf() { const c = this.ok(); if (!c) return; const t = c.currentTime; this.ton(t, 0.12, 180, 70, 0.25); this.bruit(t, 0.12, 900, 1.2, 0.12); }
   fusion(n: number) { const c = this.ok(); if (!c) return; const t = c.currentTime; const f = 300 * Math.pow(1.12, n); this.ton(t, 0.18, f, f * 1.8, 0.14); this.bruit(t, 0.06, 3000, 1, 0.05); }
   mixeur() { const c = this.ok(); if (!c) return; const t = c.currentTime; for (let i = 0; i < 10; i++) this.bruit(t + i * 0.06, 0.08, 600 + i * 80, 2, 0.08); this.ton(t, 0.6, 90, 140, 0.12, "sawtooth"); }
-  victoire() { const c = this.ok(); if (!c) return; const t = c.currentTime; [523, 659, 784, 1047].forEach((f, i) => this.ton(t + i * 0.11, 0.4, f, f, 0.13, "triangle")); }
-  defaite() { const c = this.ok(); if (!c) return; const t = c.currentTime; [440, 370, 311, 262].forEach((f, i) => this.ton(t + i * 0.14, 0.4, f, f * 0.98, 0.12, "triangle")); }
+  victoire() { if (this.rec("grandevent")) return; const c = this.ok(); if (!c) return; const t = c.currentTime; [523, 659, 784, 1047].forEach((f, i) => this.ton(t + i * 0.11, 0.4, f, f, 0.13, "triangle")); }
+  defaite() { if (this.rec("doux", 0.8)) return; const c = this.ok(); if (!c) return; const t = c.currentTime; [440, 370, 311, 262].forEach((f, i) => this.ton(t + i * 0.14, 0.4, f, f * 0.98, 0.12, "triangle")); }
   /** Percussions de maloya : 0 rouleur grave, 1 kayamb (hochet), 2 claquement aigu. */
   tambour(k = 0) { const c = this.ok(); if (!c) return; const t = c.currentTime; if (k === 0) { this.ton(t, 0.22, 150, 62, 0.3); this.bruit(t, 0.05, 400, 1, 0.06); } else if (k === 1) { this.bruit(t, 0.12, 5200, 1.4, 0.1); this.bruit(t + 0.05, 0.08, 4200, 1.4, 0.06); } else { this.ton(t, 0.1, 520, 330, 0.16, "triangle"); this.bruit(t, 0.04, 1800, 1, 0.07); } }
   tic() { const c = this.ok(); if (c) this.ton(c.currentTime, 0.03, 1800, 1700, 0.05, "square"); }

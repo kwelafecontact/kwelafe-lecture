@@ -212,7 +212,7 @@ class DeuxMille implements Jeu {
           const p = this.centre(o), base = Math.pow(2, o.k + 1) * (dore ? 3 : 1) * (this.doublePoints > 0 ? 2 : 1);
           this.score += this.combo.bon(p.x, p.y, base, couleurDe(CHAINE[o.k]));
           if (dore) { this.c.kw.ev("pepite", p.x, p.y); this.c.fx.texte("Fruit doré ×3", p.x, p.y - 44, "#FFD23F", 20); }
-          this.van.ajouter(0.1);
+          this.van.ajouter(0.1); this.c.kw.son("plop");
           if (o.k > this.meilleur) this.grandir(o);
           bouge = true;
         }

@@ -65,10 +65,10 @@ class LetMelanze implements Jeu {
     if (dansBtn(x, y, this.btnVan)) { this.coupDeVan(); return; }
     const t = this.tuiles.find((t) => t.parti === 0 && Math.hypot(x - t.x, y - t.y) < 34); if (!t) return;
     this.guide.fait();
-    if (t.place >= 0) { t.place = -1; this.c.kw.ev("clic", x, y); return; }
+    if (t.place >= 0) { t.place = -1; this.c.kw.ev("clic", x, y); this.c.kw.son("echange"); return; }
     const p = this.prochaine(); if (p < 0) return;
     if (!this.pb && this.mot[p] !== t.l) { t.secoue = 0.4; this.erreurs++; this.erreursMot++; this.combo.n = 0; this.combo.presque(x, y, "Pas encore celle-là"); return; }
-    t.place = p; this.c.kw.ev("clic", x, y);
+    t.place = p; this.c.kw.ev("clic", x, y); this.c.kw.son("pop");
     if (this.mot[p] === t.l) this.c.kw.joue("brumePei", this.img.x + this.img.t / 2, this.img.y + this.img.t / 2, { intensite: 0.3 });
     if (this.prochaine() < 0) this.verifier();
   }
