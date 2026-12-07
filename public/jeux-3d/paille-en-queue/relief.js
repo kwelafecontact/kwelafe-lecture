@@ -49,7 +49,11 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  // L'Enclos du volcan et ses coulées sont déclarés secs : l'eau s'y infiltre dans la lave poreuse, il n'y a pas de rivière.
  const [cxL,cyL]=geoLL(R.CRATERE.lat,R.CRATERE.lon);
  const sec=(px,py)=>{const dx=px-cxL,dy=py-cyL;return Math.hypot(dx*.8,dy)<120||(dx>0&&dx<300&&Math.abs(dy)<75);};
- let NET={rivieres:[],chutes:[]};try{NET=R.reseau(land,{W,H,sec,seuil:small?150:110,maxChutes:small?18:34});}catch(e){console.warn('réseau',e);}
+ let NET={rivieres:[],chutes:[]};
+ // Rivières réelles (KwFX_HYDRO.COURS) tracées au fond de vallée entre leurs points publiés ; le réseau déduit du relief ne sert plus que de secours
+ const HY0=window.KwFX_HYDRO;let reel=false;
+ if(HY0&&HY0.tracer&&!/[?&]rivieres=calcul\b/.test(location.search)){try{const rap=[],rv=HY0.tracer(land,W,H,geoLL,HY0.COURS,{debit:small?520:700,rapport:rap});if(rap.length)console.warn('rivières non tracées',JSON.stringify(rap));if(rv.length>=8){NET={rivieres:rv,chutes:[],maille:4};reel=true;}}catch(e){console.warn('rivières réelles',e);}}
+ if(!reel){try{NET=R.reseau(land,{W,H,sec,seuil:small?150:110,maxChutes:small?18:34});}catch(e){console.warn('réseau',e);}}
  // Rivières creusées : gorge de roche, trou dans le terrain, eau qui coule, rochers de berge (module du cœur de KwFX : commun/kwelafe-fx-riviere.js)
  const RV=window.KwFX_RIVIERE;let GORGES=null,RSEC=[];
  if(RV&&NET.rivieres.length){
@@ -82,7 +86,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  NET.chutes.filter(c=>!nommees.some(q=>Math.hypot(q[0]-c.px,q[1]-c.py)*KM<1.2)).forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
 
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
- return {cascades:liste,hydroEcarts,reseau:NET,sectionsRivieres:RSEC,gorges:GORGES,
+ return {cascades:liste,hydroEcarts,reseau:NET,riviereReelle:reel,sectionsRivieres:RSEC,gorges:GORGES,
   maj(t,dt,nuit){if(GORGES)GORGES.maj(t,dt,nuit);liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);c.brumes.forEach((sp,k)=>{sp.material.opacity=(.3+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
   suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
