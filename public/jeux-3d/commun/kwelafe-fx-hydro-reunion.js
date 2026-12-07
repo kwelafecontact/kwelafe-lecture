@@ -29,7 +29,13 @@
       texte: 'À l\'Anse des Cascades, de petits ruisseaux se jettent directement dans l\'océan, au bord des coulées de lave.' },
     // Trou Noir : UTM 40S 359169 ; 7640499 (Sitytrail), converti en WGS84 ; hauteur non établie
     { id: 'trou-noir', nom: 'Cascade du Trou Noir', lat: -21.33202, lon: 55.642, haut: null, large: 12, riviere: 'langevin', src: 'https://sitytrail.com/fr/trails/1114697-saintxjoseph--cascade-trou-noir',
-      texte: 'La cascade du Trou Noir est en amont de Grand Galet, sur la rivière Langevin : l\'eau y est d\'un bleu azur et on peut s\'y baigner.' }
+      texte: 'La cascade du Trou Noir est en amont de Grand Galet, sur la rivière Langevin : l\'eau y est d\'un bleu azur et on peut s\'y baigner.' },
+    // Biberon : Around Us (-21.11802, 55.62422, hauteur 250 m) ; Decathlon Outdoor parle de « plus de 200 m » : les deux concordent
+    { id: 'biberon', nom: 'Cascade Biberon', lat: -21.11802, lon: 55.62422, haut: 250, large: 20, riviere: 'ravine-seche', src: 'https://aroundus.com/p/5352020-cascade-biberon',
+      texte: 'La cascade Biberon, à la Plaine-des-Palmistes, tombe d\'environ 250 m dans un bassin encaissé. Un belvédère permet de l\'admirer en sécurité : le pied est interdit à cause des chutes de pierres.' },
+    // Grand Bassin : topographic-map.com (-21.18422, 55.52983) ; hauteur non établie
+    { id: 'grand-bassin', nom: 'Cascade de Grand Bassin', lat: -21.18422, lon: 55.52983, haut: null, large: 16, riviere: 'bras-de-sainte-suzanne', src: 'https://fr-fr.topographic-map.com/map-h234tp/Cascade-Grand-Bassin/',
+      texte: 'À Grand Bassin, village sans route du Tampon, une cascade se jette dans le bras de rivière qui a donné son nom à l\'îlet.' }
   ];
   // bassins (vasques au pied des chutes)
   var BASSINS = [
