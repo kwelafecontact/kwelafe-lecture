@@ -2,10 +2,10 @@
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
 const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','public','jeux-3d','commun');
 const g={console}; g.window=g; vm.createContext(g);
-for(const f of ['kwelafe-fx-flore3d.js','kwelafe-fx-iakwfx-savoirs.js','kwelafe-fx-flore-biblio.js']) vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),g,{filename:f});
+for(const f of ['kwelafe-fx-flore3d.js','kwelafe-fx-flore3d-etages.js','kwelafe-fx-iakwfx-savoirs.js','kwelafe-fx-flore-biblio.js']) vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),g,{filename:f});
 let ok=0,ko=0;const t=(n,c)=>{if(c){ok++}else{ko++;console.log('ÉCHEC',n)}};
 const B=g.KwFX_FLORE_BIBLIO,R=g.KwFX_SAVOIRS,F3=g.KwFX_FLORE3D.especes().map(e=>e.id);
-t('module chargé',B&&B.version==='1.0');
+t('module chargé',B&&B.version==='1.1');
 t('plus de 30 fiches',B.fiches.length>30);
 t('ids uniques',new Set(B.fiches.map(f=>f.id)).size===B.fiches.length);
 t('chaque fiche a ses champs',B.fiches.filter(f=>f.avantColonisation).every(f=>f.id&&f.nom&&f.statut&&Array.isArray(f.traits)&&f.traits.length&&Array.isArray(f.alt)&&f.alt[0]<=f.alt[1]&&Array.isArray(f.aVerifier)&&f.aVerifier.length&&['source','general'].includes(f.certitude)));
@@ -30,6 +30,6 @@ t('avantDeCreer demande des photos',/photos/.test(B.avantDeCreer('petit-tamarin-
 t('registre iakwfx : flore',R.liste().some(x=>x.sujet==='flore'));
 // instancier avec un faux flore3d
 const faux={plantes:[],creer(rec){const grp={children:[{geometry:{g:1},material:{m:1}}],parent:{remove(){}}};const p={_groupe:grp,hauteur:5};this.plantes.push(p);return p}};
-const inst=B.instancier(faux,{}, ['palmiste-rouge','calumet'],{variantes:2});
-t('instancier : palmiste 2 variantes, calumet vide (pas de recette)',inst['palmiste-rouge'].length===2&&inst['calumet'].length===0&&faux.plantes.length===0);
+const inst=B.instancier(faux,{}, ['palmiste-rouge','petit-tamarin-des-hauts'],{variantes:2});
+t('instancier : palmiste 2 variantes, petit tamarin vide (pas de recette)',inst['palmiste-rouge'].length===2&&inst['petit-tamarin-des-hauts'].length===0&&faux.plantes.length===0);
 console.log(ko?`${ko} échec(s), ${ok} réussis`:`${ok} tests réussis`);process.exit(ko?1:0);
