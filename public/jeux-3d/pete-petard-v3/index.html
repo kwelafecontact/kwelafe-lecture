@@ -85,6 +85,9 @@
   .coin { position:fixed; z-index:20; top:max(22px, env(safe-area-inset-top)); min-height:44px; padding:0 18px; border-radius:999px; border:1.5px solid rgba(255,255,255,.25); background:rgba(10,8,30,.6); color:#fff; font:800 16px "Baloo 2", system-ui, sans-serif; cursor:pointer; }
   #btnSon { right:max(26px, env(safe-area-inset-right)); width:48px; padding:0; }
   #charge { position:fixed; left:0; right:0; bottom:calc(100px + env(safe-area-inset-bottom)); text-align:center; font-weight:600; opacity:.85; }
+  #fin.avec-gains .savoir, #fin.avec-gains #recordFin { display:none; }
+  #fin.avec-gains .gros { font-size:clamp(56px, 13vw, 84px); }
+  #fin.avec-gains .etoiles { font-size:clamp(32px, 8vw, 44px); }
   .savoir { margin:10px auto 2px; max-width:440px; padding:12px 16px; border-radius:16px; background:linear-gradient(#f6ecd2, #e8d6a8); color:#3a2410; border:3px solid #7a4e24; text-align:center; }
   .savoir b { display:block; font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:22px; color:#7a3a10; }
   .savoir span { font-weight:600; font-size:clamp(14px, 3.6vw, 17px); line-height:1.3; }
@@ -190,6 +193,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { brancherLetchis } from '../commun/letchis-jeu.js';
 const TEL = matchMedia('(max-width:500px), (max-height:500px) and (pointer:coarse)').matches;
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -447,7 +452,7 @@ function musique(n) {
 }
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveauJeu - 1) * 0.025), actx.currentTime, 0.5); }
 const sons = {}; let sonsDemandes = false;
-function chargerSons() { if (sonsDemandes || !actx) return; sonsDemandes = true; for (const n of ['foule-joie-1', 'foule-joie-2', 'plouf', 'boum-geant', 'combo', 'bonus', 'boum-petit', 'boum-moyen', 'boum-gros', 'sifflet-1', 'sifflet-2', 'petard-1', 'petard-2', 'etoile', 'constellation', 'eteint', 'foule-oh-1', 'foule-oh-2', 'foule-decue-1', 'foule-decue-2', 'crepite', 'tourbillon', 'dynamite', 'eclat-1', 'eclat-2']) fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { sons[n] = d; if (n === musVoulue) musique(n); }).catch(() => {}); }
+function chargerSons() { if (sonsDemandes || !actx) return; sonsDemandes = true; for (const n of ['foule-joie-1', 'foule-joie-2', 'plouf', 'boum-geant', 'combo', 'bonus', 'boum-petit', 'boum-moyen', 'boum-gros', 'sifflet-1', 'sifflet-2', 'petard-1', 'petard-2', 'etoile', 'constellation', 'eteint', 'foule-oh-1', 'foule-oh-2', 'foule-decue-1', 'foule-decue-2', 'crepite', 'tourbillon', 'dynamite', 'eclat-1', 'eclat-2', 'diamant', 'aspire', 'absorbe', 'tink']) fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { sons[n] = d; if (n === musVoulue) musique(n); }).catch(() => {}); }
 function jouer(n, vol = 1, vit = 1) { const b = sons[n]; if (!actx || !b) return false; const s = actx.createBufferSource(); s.buffer = b; s.playbackRate.value = vit * rnd(0.94, 1.06); const g = actx.createGain(); g.gain.value = vol; s.connect(g).connect(fxG); s.start(); return true; }
 const ouah = (d = 250) => setTimeout(() => jouer('foule-oh-' + (1 + Math.floor(Math.random() * 2)), 0.75), d);
 // le public du front de mer : il s'exclame et applaudit pour les fusées spéciales et les effets extraordinaires
@@ -813,7 +818,7 @@ function eclater(e, enChaine = false) {
   // chaîne : chaque éclat dans le geste ou la réaction augmente le multiplicateur
   const now = performance.now();
   if (now - chaineT < 900) chaineN++; else chaineN = 1;
-  chaineT = now; chainePos = p.clone();
+  chaineT = now; chainePos = p.clone(); fuseesPartie++; chaineMax = Math.max(chaineMax, chaineN);
   const mult = Math.min(8, chaineN);
   const base = e.type === 'kwelafe' ? 30 : e.type === 'commune' ? 15 : e.type === 'pyro' ? 10 : e.type === 'reunion' ? 15 : EFFETS_FUSEES[e.type] ? 10 : e.type === 'doree' ? 25 : e.type === 'f1848' ? 40 : e.type === 'brillante' ? 8 : e.type === 'siffleur' ? 9 : e.type === 'tourbillon' ? 7 : e.type === 'crossette' ? 6 : e.type === 'rapide' ? 5 : e.type === 'petard' ? 3 : 2;
   let multFx = 1;
@@ -1171,6 +1176,61 @@ function majVerre(dt) {
 function rendreVerre() { const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(sceneV, camV); renderer.autoClear = ac; }
 function lueur(c, gros) { $('cadreLueur').style.setProperty('--c', '#' + c.getHexString()); const e = $('lueur'); e.style.background = `radial-gradient(circle at 50% 35%, #${c.getHexString()}88, transparent 70%)`; lueurT = Math.min(0.55, Math.max(lueurT, 0.4 * gros)); }
 
+// ---------------------------------------------------------------- letchis précieux (jeton des jeux Kwélafé)
+// Un letchi taillé comme un diamant part du bas comme une fusée, ralentit au sommet puis retombe :
+// un toucher (ou un glissé) le brise et ses éclats filent vers l'onglet des letchis. Il ne coûte jamais
+// un cœur s'il retombe. Au plus cinq par partie.
+const envBijoutier = environnementBijoutier(THREE, renderer);   // reflets du letchi précieux
+const letchisPrecieux = [], brisures = []; let precieuxPartie = 0, prochainPrecieux = 14, fuseesPartie = 0, chaineMax = 0;
+const lt = brancherLetchis({ jeu: 'pete-petard-v3', THREE, camera, taille: () => ({ W, H }),
+  boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'),
+  tic: (n, total) => jouer('tink', 0.32, 0.9 + 0.9 * n / (total || 1)),
+  son: n => jouer(n, n === 'absorbe' ? 1 : 0.85, 1),
+  etoiles: (x, y) => { try { fx.joue('etoiles', { x, y }); } catch (e) {} } });
+function lancerPrecieux() {
+  const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });
+  const x = rnd(-viewW * 0.3, viewW * 0.3), g = 1.5, haut = viewH * rnd(0.55, 0.7), y0 = -viewH / 2 - 1;
+  lp.objet.scale.setScalar(0.6); lp.objet.position.set(x, y0, 2); lp.objet.traverse(m => { m.renderOrder = 20; }); scene.add(lp.objet);
+  letchisPrecieux.push({ lp, x0: x, y0, t: 0, vivant: true, vy: Math.sqrt(2 * g * haut), g });
+}
+function majPrecieux(dt) {
+  if (etat === 'jeu' && phase === 'actif') {
+    prochainPrecieux -= dt;
+    if (prochainPrecieux <= 0 && precieuxPartie + letchisPrecieux.length < 5) { lancerPrecieux(); prochainPrecieux = rnd(28, 45); }
+  }
+  for (let i = letchisPrecieux.length - 1; i >= 0; i--) {
+    const l = letchisPrecieux[i];
+    if (!l.vivant) { letchisPrecieux.splice(i, 1); continue; }
+    l.t += dt; const o = l.lp.objet;
+    l.vy -= l.g * dt; o.position.y += l.vy * dt; o.position.x = l.x0 + Math.sin(l.t * 1.3) * 0.4; l.lp.maj(dt);
+    if (Math.random() < 0.6) etincelle(o.position.x + rnd(-.08, .08), o.position.y - 0.4, o.position.z, rnd(-.2, .2), rnd(-.8, -.2), 0, tmpC.setRGB(1, rnd(0.55, 0.8), rnd(0.7, 0.9)), rnd(0.35, 0.6), rnd(40, 60), { g: 0.8, scint: true });
+    if ((l.vy < 0 && o.position.y < l.y0) || etat !== 'jeu') { l.vivant = false; l.lp.liberer(); letchisPrecieux.splice(i, 1); }
+  }
+  for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
+}
+function briserPrecieux(l) {
+  l.vivant = false; const pos = l.lp.objet.position.clone(); l.lp.liberer();
+  precieuxPartie++;
+  if (!jouer('diamant', 1, 1)) son.bonus();
+  brisures.push(briserLetchi(THREE, scene, pos, { envMap: envBijoutier, echelle: 0.75, qualite: PETIT ? 1 : 2, direction: new THREE.Vector3(0, 1, 0), ...lt.retourVersCompteur(pos.z) }));
+  score += 30; majScore();
+  popup('Letchi précieux !', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 'chaine');
+  setTimeout(() => popup('+3 letchis', pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'chaine', '#ffb0cc'), 420);
+}
+/** Le geste (de a à b) touche-t-il un letchi précieux ? Si oui il se brise et le geste ne touche pas les fusées derrière. */
+function toucherLetchi(a, b) {
+  if (!letchisPrecieux.length) return false;
+  const r = H / viewH * 0.95;
+  for (const l of letchisPrecieux) {
+    if (!l.vivant) continue;
+    const s = toScreen(l.lp.objet.position), dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.y - a.y) * dy) / L)) : 0, px = a.x + t * dx - s.x, py = a.y + t * dy - s.y;
+    if (px * px + py * py < r * r) { briserPrecieux(l); return true; }
+  }
+  return false;
+}
+if (TEST) window.essaiNA = { precieux: () => lancerPrecieux(), brise: () => { audio(); const l = letchisPrecieux.find(x => x.vivant); if (l) briserPrecieux(l); return !!l; }, get nb() { return letchisPrecieux.length; }, get brises() { return precieuxPartie; }, fin: () => { score = 300; fuseesPartie = 20; chaineMax = 5; finPartie(); } };
+
 // ---------------------------------------------------------------- toucher et glisser
 let appui = false, dernier = null;
 const pointeur = e => ({ x: e.clientX, y: e.clientY });
@@ -1179,6 +1239,7 @@ addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e)
 addEventListener('pointerup', () => { appui = false; }); addEventListener('pointercancel', () => { appui = false; });
 function toucher(a, b) {
   if (etat !== 'jeu') return;
+  if (toucherLetchi(a, b)) return;
   for (const e of engins) {
     if (!e.vivant || e.eteinte) continue;
     const s = toScreen(e.obj.position), r = e.rayon * H / viewH / e.f + 18;
@@ -1211,6 +1272,7 @@ function demarrer(m, duel = false) {
   lt.cacherGains(); $('fin').classList.remove('avec-gains');
   communeNiv = 0; communeT = -1;
   audio(); mode = m; etat = 'jeu'; fx.regler({ mode: m === 'zen' ? 'trankil' : 'probleme' }); fx.reinitialiser(); fx.evenement('debut', { x: W / 2, y: H * 0.4 }); score = 0; vies = 3; temps = 0; prochain = 0.6; chaineN = 0; charge = 0; serie = 0; ralentis = 0; vents = 0; ralenti = 0; vent = 0; niveauJeu = 1; phase = 'actif'; phaseT = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
+  letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; fuseesPartie = 0; chaineMax = 0; prochainPrecieux = rnd(12, 20); lt.cacherGains(); $('fin').classList.remove('avec-gains'); try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {}
   stats = {}; etincPartie = 0; RECHARGE = 12 - save.amelio.meche * 2; if (constel) { constel.els.forEach(x => x.remove()); constel = null; traceC(); } cmd = []; cmdI = 0;
   record = calme() ? 0 : save.record; etoilesC = 0; eclatsC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
   for (const e of engins) if (e.vivant) { e.vivant = false; scene.remove(e.obj); }
@@ -1221,7 +1283,8 @@ function finPartie() {
   if (etat !== 'jeu' && etat !== 'pause') return;
   // partie comptée par le serveur des letchis quand ils sont actifs ; sinon, simple comptage
   if (!lt.actif()) try { fetch('/api/jeux/activite', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeu: 'pete-petard-v3' }) }).catch(() => {}); } catch (e) {}
-  etat = 'fin'; musique('musique-calme'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('ecranPause').classList.add('cache'); $('commande').classList.remove('on'); if (constel) finConstel(false);
+  etat = 'fin'; if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: fuseesPartie, precieux: precieuxPartie, multi: chaineMax }); }
+  musique('musique-calme'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('ecranPause').classList.add('cache'); $('commande').classList.remove('on'); if (constel) finConstel(false);
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; save.record = score; finale = 5; }
   if (nouveau) publicHeureux();
@@ -1304,7 +1367,7 @@ function boucle() {
     popup(`Chaîne ×${chaineN} ! +${bonus}`, chainePos || new THREE.Vector3(), 'chaine'); son.chaine(chaineN);
     if (etat === 'jeu') { const sC = toScreen(chainePos || new THREE.Vector3()); fx.evenement('combo', { n: chaineN, x: sC.x, y: sC.y }); } chaineN = 0;
   } else if (performance.now() - chaineT > 900) chaineN = 0;
-  majParticules(dt); majFumee(dt);
+  majParticules(dt); majFumee(dt); majPrecieux(dt);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
   camera.position.x = Math.sin(tps * 0.21) * 0.3 + (Math.random() - .5) * secousse * 0.4; camera.position.y = Math.sin(tps * 0.15) * 0.15 + (Math.random() - .5) * secousse * 0.4; camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
   matF.uniforms.echelle.value = matP.uniforms.echelle.value;
