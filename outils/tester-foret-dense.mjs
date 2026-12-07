@@ -98,6 +98,14 @@ t('suiveur : profil selon l\'altitude (basse, bébour, bélouve) et aucune forê
 {const pas=1.2,a=F.centreTuile(0.4,-0.5,pas),b=F.centreTuile(0.5,-0.55,pas),c=F.centreTuile(3.1,0,pas);
 t('suiveur : centres calés sur une grille (deux points proches, même tuile)',a.x===b.x&&a.z===b.z&&(c.x!==a.x||c.z!==a.z)&&Math.abs(c.x/pas-Math.round(c.x/pas))<1e-9);
 t('suiveur : même case, même graine ; autre case, autre graine',F.graineTuile(a,pas,7)===F.graineTuile(b,pas,7)&&F.graineTuile(a,pas,7)!==F.graineTuile(c,pas,7));}
+{// relief d'essai : mer à l'ouest, bassin intérieur entouré de remparts raides, plaine douce côté mer
+const sol=(x,z)=>{if(x<-20)return -0.01;const r=Math.hypot(x-10,z);let h=Math.min(2.5,0.02*(x+20));if(r<8)h=0.6;else if(r<9.5)h=0.6+(r-8)/1.5*1.6;else h=Math.max(h,2.2);return h;};
+const m=F.masqueFalaisesInterieures(sol,{demiX:40,demiZ:30,maille:0.5,penteMin:0.7,altMin:0.5,coteMin:5});
+t('falaises : la paroi raide du cirque intérieur est couverte',m(10+8.7,0)===true&&m(10,8.7)===true);
+t('falaises : le fond du bassin (plat) et la plaine douce côté mer ne le sont pas',m(10,0)===false&&m(-10,0)===false);
+t('falaises : rien dans la mer, rien près de la côte même raide',m(-25,0)===false&&m(-19,0)===false);
+t('falaises : part de la carte couverte raisonnable (0 à 15 %)',m.fraction>0&&m.fraction<0.15);
+t('falaises : distance à la côte croissante vers l\'intérieur',m.coteDe(-10,0)<m.coteDe(0,0)&&m.coteDe(0,0)<m.coteDe(10,0));}
 t('suiveur : exposé par l\'API',typeof F.suiveur==='function');
 {const fs=await import('node:fs');const core=fs.readFileSync(new URL('../public/jeux-3d/commun/kwelafe-fx.js',import.meta.url),'utf8');
 t('cœur : KwFX expose fx.foretDense() (planifier, appliquer, suiveur)',/Directeur\.prototype\.foretDense\s*=/.test(core)&&/suiveur: M\.suiveur/.test(core)&&/planifier: M\.planifier/.test(core));}

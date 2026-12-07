@@ -124,3 +124,6 @@ Une forêt dense fixe (`KwFX_FORET_DENSE.suiveur`, grille de cases construites a
 
 ## Vol sur place (7 déc. 2026)
 Bouton « Sur place » (touche H ou Maj gauche), à maintenir : l'oiseau se redresse, bat vite des ailes, freine en moins de 2 s et tient sa place et son altitude (le doigt monte ou descend doucement). Coût : 15 d'élan par seconde, presque rien dans un courant ascendant ; sans élan il s'arrête tout seul. Capacité du cœur : `KwFX_VOL.pas(e, { surplace:true })` (module v1.8, 7 tests). Réalisme : un vrai phaéton ne fait pas du vrai surplace comme un colibri, il tient sa place face au vent près d'une falaise.
+
+## Forêt dense : falaises intérieures seulement (7 déc. 2026)
+La forêt dense ne couvre plus toute l'île (c'était trop et trop lourd) : seulement les parois raides des cirques (Mafate, Salazie, Cilaos), à plus de 5 km de la mer. Le reste de l'île garde les arbres génériques. `?foret=0` coupe tout.
