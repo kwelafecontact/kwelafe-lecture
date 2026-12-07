@@ -81,12 +81,28 @@ mat.onBeforeCompile=shader=>{
  float terre=smoothstep(.64,.82,pb)*prai*(1.-smoothstep(.25,1.,gp.y));
  mixed=mix(mixed,mixed*vec3(1.35,.86,.7),terre*.5);
  diffuseColor.rgb=mix(base,mixed*(1.+grain*land),kwTerrainAmount);
- float cl=smoothstep(.24,.58,slope)*land;
- float sf=1.-smoothstep(.8,4.,distance(cameraPosition,gp));
- float strata=.5+.5*sin(gp.y*130.+kwNoise(gp.xz*11.)*4.+kwNoise(gp.xz*37.)*1.5);
- float streak=kwNoise(vec2((gp.x+gp.z)*40.,gp.y*10.));
- vec3 roc=mix(vec3(.34,.29,.25),vec3(.52,.45,.38),(strata*.55+streak*.45)*sf+.5*(1.-sf))*(.85+.25*kwNoise(gp.xz*23.));
- diffuseColor.rgb=mix(diffuseColor.rgb,roc,cl*.6*kwTerrainAmount);
+ float cl=smoothstep(.09,.34,slope)*land*(1.-.55*green*(1.-smoothstep(.34,.6,slope)));
+ // éboulis au pied des parois : plus clairs, grenus, seulement en altitude (le bas est cultivé)
+ float foot=smoothstep(.11,.26,slope)*(1.-smoothstep(.27,.5,slope))*land*smoothstep(.15,.6,gp.y)*(1.-green);
+ vec3 scree=vec3(.47,.42,.37)*(.78+.45*kwNoise(gp.xz*(26.+70.*(1.-fade)))+.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,scree,foot*.55*kwTerrainAmount);
+ // parois : strates coudées (visibles de loin), teintes par couche, coulées sombres, puis forêt qui s'accroche aux ravines humides
+ float sf=1.-smoothstep(1.5,7.,distance(cameraPosition,gp));
+ float warp=kwNoise(gp.xz*6.+vec2(3.,7.))*2.2+kwNoise(gp.xz*19.)*.9;
+ float band=gp.y*46.+warp;
+ float strata=.5+.5*(.62*sin(band)+.38*sin(gp.y*131.+warp*1.7));
+ float lid=kwHash(vec2(floor(band*.159155),3.));
+ vec3 c0=mix(vec3(.26,.22,.19),vec3(.34,.24,.17),lid),c1=mix(vec3(.50,.43,.36),vec3(.63,.47,.32),lid);
+ float streak=kwNoise(vec2((gp.x+gp.z)*28.,gp.y*4.));
+ float varn=smoothstep(.55,.85,kwNoise(vec2(gp.x*21.+gp.z*17.,gp.y*2.2)));
+ vec3 roc=mix(c0,c1,smoothstep(.22,.78,strata*.7+streak*.3))*(.8+.35*kwNoise(gp.xz*23.));
+ roc*=1.-.5*varn;
+ float rav=smoothstep(.46,.70,kwNoise(vec2(gp.x*13.+gp.z*9.,gp.y*1.6+kwNoise(gp.xz*8.)*.6)));
+ float wet=max(rav*.95,smoothstep(.30,.62,kwNoise(gp.xz*4.2+vec2(11.,3.)))*.55)*(1.-smoothstep(1.5,2.6,gp.y))*(1.-smoothstep(.8,.98,slope));
+ float fern=kwNoise(gp.xz*14.+vec2(2.,5.));
+ vec3 forest=mix(vec3(.09,.22,.07),vec3(.22,.38,.12),fern);
+ roc=mix(roc,forest,clamp(wet*(.7+.6*streak),0.,1.)*.92);
+ diffuseColor.rgb=mix(diffuseColor.rgb,roc*vec3(1.1,1.0,.92),cl*.92*kwTerrainAmount);
  }
  {
  vec3 lg=kwGroundPosition;vec2 lv=vec2(lg.x/kwLavaSize.x+.5,lg.z/kwLavaSize.y+.5);vec4 lava=texture2D(kwLava,lv);
@@ -98,11 +114,14 @@ mat.onBeforeCompile=shader=>{
  totalEmissiveRadiance+=vec3(1.,.28,.05)*crack*lava.g*lava.r*kwLavaGlow;
  }
  }`);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {vec3 g2=kwGroundPosition;vec3 gn2=normalize(cross(dFdx(g2),dFdy(g2)));float sl=1.-abs(gn2.y);float rk=smoothstep(.22,.55,sl)*smoothstep(.002,.035,g2.y)*kwTerrainAmount*(1.-smoothstep(2.,9.,distance(cameraPosition,g2)));
+ vec2 nn=vec2(kwNoise(g2.xz*60.+g2.y*40.),kwNoise(g2.zx*60.-g2.y*35.))-.5;normal=normalize(normal+vec3(nn.x,nn.y,0.)*.28*rk);}`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD26';
+mat.customProgramCacheKey=()=> 'kwTerrainHD27';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
