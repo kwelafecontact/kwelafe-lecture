@@ -131,7 +131,7 @@ const css=`
 .poeme{font:italic 500 15px/1.35 Georgia,serif;color:#ffe9b8;margin:6px 0 2px}
 #vjoy{position:fixed;z-index:6;width:90px;height:90px;border:2px solid #ffffff66;border-radius:50%;display:none;pointer-events:none;transform:translate(-50%,-50%)}
 #vjoy i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#ffffffaa}
-#vpan .vp{box-sizing:border-box;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:82vh;overflow:auto;padding:16px;border-radius:18px;background:#102b36f6;border:1px solid #ffffff33;box-shadow:0 18px 50px #000a;color:#eef6ef;font:500 14px/1.4 system-ui,sans-serif;z-index:30}
+#vpan .vp{z-index:3;box-sizing:border-box;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:82vh;overflow:auto;padding:16px;border-radius:18px;background:#102b36f6;border:1px solid #ffffff33;box-shadow:0 18px 50px #000a;color:#eef6ef;font:500 14px/1.4 system-ui,sans-serif;z-index:30}
 #vpan h2{margin:0 0 6px;font-size:19px}#vpan p{margin:6px 0}#vpan button{font:700 14px system-ui;border:0;border-radius:12px;padding:10px 16px;background:#2f8a6a;color:#fff;margin-top:8px}
 #vpan .row{padding:6px 0;border-bottom:1px solid #ffffff18}#vpan .row small{opacity:.8}.lock{opacity:.6}
 `;
@@ -274,11 +274,22 @@ function carnet(){panel(`<h2>${DRAPEAU?`<span style="display:inline-block;vertic
  oiseauxHtml()+`<p><button id="vson" style="background:#3a5a6b">${SON.estMuet()?'🔇 Son : coupé':'🔊 Son : activé'}</button></p><p><small>Le paille-en-queue (phaéton à bec jaune) pêche en vol à 15 ou 20 m de hauteur, niche dans les falaises et peut s'aventurer dans les terres jusqu'à 1 400 m. Les repères sur la carte sont de vrais lieux ; les bancs de poissons sont placés au hasard.</small></p><button id="vx">Fermer</button> <button id="vre" style="background:#6b5a3a">Recommencer</button>`,
  pn=>{$('vmeteo').onchange=ev=>{METEO.setForcee(ev.target.value);panel('');};$('vsai').onchange=ev=>{const v=ev.target.value,q=VIVA.setSaison(v==='auto'?null:v);try{localStorage.setItem('kwPailleSai',v==='auto'?'':v)}catch(e){}card(q.icone+' '+q.nom,q.texte,9000);};$('vtour').onclick=()=>{panel('');VIV.tour.demarrer(TOUR);card('🏁 Tour de l\'île','Survole les villes dans l\'ordre, en suivant la boussole. Aucun chrono ne te presse : le temps est juste un souvenir à battre si tu veux.',9000);};$('valb').onclick=album;$('vson').onclick=()=>{const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(e){}$('vson').textContent=m?'🔇 Son : coupé':'🔊 Son : activé';};$('vx').onclick=()=>panel('');$('vre').onclick=()=>{E.decouvertes.length=0;save();fin=false;SITE_MESH.forEach(m=>m.visible=true);panel('');};});}
 $('vcar').onclick=()=>{paused&&$('vpan').innerHTML?panel(''):carnet();};
-function intro(){panel(`<h2>Tu es un paille-en-queue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et plonge sur les poissons de la mer (les cercles blancs).</p>
+// Écran d'accueil sur un paysage vivant (KwFX Paysage vivant) : tout le décor péi sauf la kaz créole, heure réelle, météo au hasard ; il s'arrête dès que le vol commence (rien ne tourne pendant la partie). ?paysage=0 pour le couper.
+let PAY=null,PAYZ=null;
+function paysageStop(){if(PAY){try{PAY.arreter()}catch(e){}PAY=null}if(PAYZ){PAYZ.remove();PAYZ=null}}
+function paysageStart(n=0){
+ if(PAY||/[?&]paysage=0\b/.test(location.search))return;
+ const fx=FX&&FX.fx;if(!fx||!fx.paysage){if(n<40)setTimeout(()=>paysageStart(n+1),250);return;}
+ if(!paused)return;
+ const z=document.createElement('div');z.id='vpays';z.style.cssText='position:fixed;inset:0;z-index:2;background:#102b36';document.body.appendChild(z);PAYZ=z;
+ const d=new Date(),h=d.getHours()+d.getMinutes()/60,mt=['soleil','soleil','nuageux','alize'][Math.floor(Math.random()*4)];
+ try{PAY=fx.paysage({dans:z,heure:h,meteo:mt,saison:'ete',elements:{kaz:false}});}catch(e){PAY=null;paysageStop();}
+}
+function intro(){paysageStart();panel(`<h2>Tu es un paille-en-queue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et plonge sur les poissons de la mer (les cercles blancs).</p>
  <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes : ça fatigue, sauf dans un courant ascendant.</p>
  <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
  <p><small>Dans la vraie vie, le paille-en-queue pêche bas, à 15 ou 20 m de hauteur. Rien ne peut te faire perdre : si tu as faim ou si tu es fatigué, tu vas simplement moins vite.</small></p><button id="vgo">Voler</button>`,
- pn=>{$('vgo').onclick=()=>{panel('');fxe('niveau');setTimeout(()=>card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500),300);};});}
+ pn=>{$('vgo').onclick=()=>{paysageStop();panel('');fxe('niveau');setTimeout(()=>card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500),300);};});}
 function bravo(){fin=true;fxe('victoire');panel(`<h2>Tu as survolé toute l'île !</h2><p>${SITES.length} sites découverts, ${E.poissons} poissons pêchés, ${E.distance.toFixed(0)} km de vol.</p><p>Tu peux continuer à voler librement, ou rouvrir ton carnet pour relire ce que tu as appris.</p><button id="vx">Continuer à voler</button>`,pn=>{$('vx').onclick=()=>panel('');});}
 
 // ---------- Album photo ----------
