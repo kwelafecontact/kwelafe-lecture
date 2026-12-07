@@ -9522,6 +9522,23 @@
   };
 
   /* ======================================================================
+   * v5.9 « Forêt péi » : forêt tropicale dense de La Réunion (4 étages, percées de lumière, brume, sentier), module kwelafe-fx-foret-dense.js à charger après ce fichier.
+   *   fx.foretDense().planifier({ profil:'basse'|'bebour'|'belouve', largeur, profondeur, graine, qualite, hauteurSol }) puis .appliquer(THREE, scene, plan, { metre, brume, fond, qualite }) ;
+   *   fx.foretDense().suiveur(THREE, scene, { metre, tuile, solKm, altitudeM }) = une tuile de forêt qui suit le joueur (jeux de vol ou de marche) ;
+   *   fx.foretDense().savoir = tout ce que KwFX sait de la forêt dense (aussi rangé dans KwFX.iakwfx.savoirs). Rien n'est chargé si le jeu ne s'en sert pas.
+   * ====================================================================== */
+  Directeur.prototype.foretDense = function () {
+    var M = global.KwFX_FORET_DENSE;
+    if (!M) throw new Error('KwFX.foretDense : chargez kwelafe-fx-foret-dense.js après kwelafe-fx.js');
+    var sav = global.KwFX_SAVOIRS && global.KwFX_SAVOIRS.consulter ? function () { try { return global.KwFX_SAVOIRS.consulter('foret-dense'); } catch (e) { return null; } } : function () { return null; };
+    return {
+      planifier: M.planifier, appliquer: M.appliquer, suiveur: M.suiveur, qualiteAuto: M.qualiteAuto, ambiance: M.ambiance, lumiereAuSol: M.lumiereAuSol,
+      profilPourAltitude: M.profilPourAltitude, PROFILS: M.PROFILS, QUALITES: M.QUALITES,
+      get savoir() { return sav(); }
+    };
+  };
+
+  /* ======================================================================
    * v4.8 « Papiyon » : les insectes de La Réunion en 3D
    * Le module est dans kwelafe-fx-insectes3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
    *   fx.insectes3d({ THREE, scene, qualite }) : papillons, abeilles, guêpes, sauterelles, mouches, moustiques et coccinelles
