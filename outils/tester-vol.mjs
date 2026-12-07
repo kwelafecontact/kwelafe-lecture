@@ -42,4 +42,17 @@ const pp=V.plusProche(dc,sites);t('site le plus proche non découvert',pp&&pp.si
 t('vitesse affichée',V.vitesseKmh(V.creer())>700);
 t('savoir enregistré',g.KwFX_SAVOIRS.liste().some(x=>x.sujet==='vol'));
 t('trois sources sur le paille-en-queue',V.savoir.sources.length===3);
+{const a=V.creer({x:0,z:0,y:1,cap:0}),b=V.creer({x:0,z:0,y:1,cap:0});
+for(let i=0;i<120;i++){V.pas(a,{surplace:true},.05,sol0);V.pas(b,{},.05,sol0);}
+t('vol sur place : vitesse presque nulle (< 15 km/h)',V.vitesseKmh(a)<15&&V.vitesseKmh(b)>600);
+{const f=V.creer({x:0,z:0,y:1,cap:0});for(let i=0;i<40;i++)V.pas(f,{surplace:true},.05,sol0);const x0=f.x,z0=f.z;for(let i=0;i<80;i++)V.pas(f,{surplace:true},.05,sol0);
+t('vol sur place : freine en moins de 2 s, puis dérive de moins de 10 m en 4 s, altitude tenue (< 15 m d\'écart)',Math.hypot(f.x-x0,f.z-z0)<.01&&Math.abs(f.y-1)<.015);}
+t('vol sur place : ça fatigue, élan qui baisse',a.elan<b.elan-30);
+let c=V.creer({x:0,z:0,y:1,cap:0});for(let i=0;i<600;i++)V.pas(c,{surplace:true},.05,sol0);
+t('vol sur place : s\'arrête tout seul sans élan, l\'oiseau ne tombe pas',c.elan>=0&&c.y>.9&&c.sur<.9);
+const d=V.creer({x:0,z:0,y:1,cap:0});d.courant=1;const d2=V.creer({x:0,z:0,y:1,cap:0});
+for(let i=0;i<40;i++){d.courant=1;V.pas(d,{surplace:true},.05,sol0);d.courant=1;V.pas(d2,{surplace:true},.05,sol0);d2.courant=0;}
+t('vol sur place : presque gratuit dans un courant ascendant',d.elan>d2.elan);
+t('vol sur place : on monte au doigt',(()=>{const m=V.creer({y:1});for(let i=0;i<60;i++)V.pas(m,{surplace:true,monte:1},.05,sol0);return m.y>1.03;})());
+t('vol sur place : savoir documenté',V.savoir.regles.some(r=>/Vol sur place/.test(r)));}
 console.log(ok+' tests réussis, '+ko+' échecs');process.exit(ko?1:0);

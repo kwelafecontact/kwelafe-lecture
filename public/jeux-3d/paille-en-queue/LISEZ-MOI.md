@@ -121,3 +121,6 @@ Main contenait entre-temps une flore 3D (`flore-3d.js`, ex-`flore.js`) et des oi
 
 ## Forêt tropicale dense (7 déc. 2026)
 Une tuile de forêt dense (`KwFX_FORET_DENSE.suiveur`, module copié dans `lib/commun/`) suit l'oiseau entre 30 et 1850 m ; les arbres génériques de `flore-3d.js` sont retirés dans la tuile. `?foret=0` la désactive. Qualité faible et tuile réduite sur téléphone. Perf à mesurer sur iPhone/iPad.
+
+## Vol sur place (7 déc. 2026)
+Bouton « Sur place » (touche H ou Maj gauche), à maintenir : l'oiseau se redresse, bat vite des ailes, freine en moins de 2 s et tient sa place et son altitude (le doigt monte ou descend doucement). Coût : 15 d'élan par seconde, presque rien dans un courant ascendant ; sans élan il s'arrête tout seul. Capacité du cœur : `KwFX_VOL.pas(e, { surplace:true })` (module v1.8, 7 tests). Réalisme : un vrai phaéton ne fait pas du vrai surplace comme un colibri, il tient sa place face au vent près d'une falaise.
