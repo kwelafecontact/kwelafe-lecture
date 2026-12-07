@@ -17,7 +17,7 @@
   'use strict';
 
   var V0 = 0.22;            // km/s : vitesse de croisière (une traversée de l'île en quelques minutes, pas en heures)
-  var CONST = { V0: V0, HAUT_MIN: 0.0025, HAUT_MAX: 5.2, PECHE_HAUT: 0.006, PECHE_RAYON: 0.012, DECOUV_RAYON: 1.0, COMBO_FENETRE: 14, COMBO_MAX: 5, COURANT_PENTE: 0.09, COURANT_HAUT: 0.35, COURANT_PORTEE: 0.35 };
+  var CONST = { V0: V0, HAUT_MIN: 0.0025, HAUT_MAX: 5.2, PECHE_HAUT: 0.006, PECHE_RAYON: 0.012, DECOUV_RAYON: 1.0, COMBO_FENETRE: 14, COMBO_MAX: 5, COURANT_PENTE: 0.09, COURANT_HAUT: 0.35, COURANT_PORTEE: 0.35, SURPLACE_VIT: 0.002, SURPLACE_COUT: 15, SURPLACE_MONTEE: 0.03 };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -63,12 +63,17 @@
     e.roulis = lerp(e.roulis, vire * 0.75, 1 - Math.exp(-dt * 4));
     e.cap += e.roulis * dt * 1.15;
     // élan : battre des ailes pousse, mais fatigue ; planer et descendre reposent
-    var peutBattre = bat && e.elan > 2;
+    // vol sur place (ent.surplace) : ailes qui battent vite, corps relevé, quasi immobile. Coûte de l'élan, presque rien dans un courant ascendant (le vrai phaéton « tient » ainsi face à une falaise).
+    var veutSurplace = !!ent.surplace && e.elan > 6;
+    e.sur = lerp(e.sur || 0, veutSurplace ? 1 : 0, 1 - Math.exp(-dt * 4));
+    var peutBattre = (bat || veutSurplace) && e.elan > 2;
     var pitchMax = e.elan < 3 ? 0.12 : 0.55;
     var cible = clamp(monte, -1, 1) * 0.5;
     if (cible > pitchMax) cible = pitchMax;
+    cible = lerp(cible, 0.42, e.sur);   // sur place : le corps se redresse, la queue pend
     e.tangage = lerp(e.tangage, cible, 1 - Math.exp(-dt * 3));
-    if (peutBattre) { e.elan = Math.max(0, e.elan - 26 * dt); e.bat = Math.min(1, e.bat + dt * 6); }
+    if (veutSurplace && !bat) { e.elan = Math.max(0, e.elan - CONST.SURPLACE_COUT * (1 - 0.85 * (e.courant || 0)) * dt); e.bat = Math.min(1, e.bat + dt * 6); }
+    else if (peutBattre) { e.elan = Math.max(0, e.elan - 26 * dt); e.bat = Math.min(1, e.bat + dt * 6); }
     else { e.elan = Math.min(100, e.elan + (e.tangage < -0.1 ? 16 : 9) * dt); e.bat = Math.max(0, e.bat - dt * 3); }
     // courants ascendants : un vent qui rencontre une falaise ou un volcan monte le long de la pente (le vrai phaéton s'en sert pour planer sans effort)
     e.splash = Math.max(0, e.splash - dt); e.ralenti = Math.max(0, e.ralenti - dt);
@@ -86,10 +91,12 @@
     // vitesse : la descente accélère, la montée freine, le battement donne un coup d'aile, la faim ralentit (jamais à zéro)
     var fatigue = e.faim < 15 ? 0.7 : e.faim < 35 ? 0.88 : 1;
     var cibleV = V0 * fatigue * (1 - 0.7 * Math.max(0, e.tangage)) * (1 + 0.9 * Math.max(0, -e.tangage)) + (peutBattre ? 0.12 : 0);
-    e.vit = lerp(e.vit, cibleV, 1 - Math.exp(-dt * 1.8));
+    cibleV = lerp(cibleV, CONST.SURPLACE_VIT, e.sur);
+    e.vit = lerp(e.vit, cibleV, 1 - Math.exp(-dt * (1.8 + 8 * e.sur)));
     var h = Math.cos(e.tangage) * e.vit;
     e.x += Math.sin(e.cap) * h * dt; e.z += Math.cos(e.cap) * h * dt;
     e.y += Math.sin(e.tangage) * e.vit * dt;
+    if (e.sur > 0.05) e.y += (clamp(monte, -1, 1) * CONST.SURPLACE_MONTEE + Math.sin(e.temps * 9) * 0.0004) * e.sur * dt - Math.sin(e.tangage) * e.vit * dt * e.sur;   // l'altitude est tenue : on monte ou descend doucement au doigt
     e.distance += e.vit * dt;
     // sol et plafond : on frôle le relief, on rebondit en douceur
     var g = sol ? sol(e.x, e.z) : 0, bas = Math.max(0, g) + CONST.HAUT_MIN;
@@ -149,6 +156,7 @@
     types: [{ id: 'oiseau', nom: 'Phaéton à bec jaune', ou: 'falaises, ravines, mer', altitude: '0 à 1 400 m', regle: 'pêche à 15 à 20 m de hauteur, plonge sur les poissons' }],
     regles: [
       'Un vol agréable se règle par trois sensations : s\'incliner pour tourner, descendre pour aller vite, battre des ailes pour s\'élever, avec une récompense claire à chaque geste.',
+      'Vol sur place : entrée « surplace:true » dans VOL.pas. Corps relevé, ailes rapides, vitesse presque nulle, altitude tenue (le doigt monte ou descend doucement). Il coûte de l\'élan (15 par seconde) et presque rien dans un courant ascendant ; sous 6 d\'élan il s\'arrête tout seul. Un vrai phaéton ne fait pas le colibri : il tient sa place face au vent près d\'une falaise.',
       'L\'oiseau ne meurt pas : la faim et la fatigue ralentissent, un bon repas (poisson) redonne de l\'élan.',
       'Aucun mur invisible : au bord de la carte, l\'oiseau est ramené doucement vers l\'île.',
       'Découvrir = survoler : chaque site apprend quelque chose de vrai, en une ou deux phrases, au moment où on le survole.',
@@ -322,7 +330,7 @@
     ],
     CRATERE: { lat: -21.2444, lon: 55.7083, rayon: 5 }
   };
-  var API = { version: '1.7', RELIEF: RELIEF, OISEAUX: OISEAUX, echelle: echelle, pose: { CONST: POSE, peut: poseCheck, poser: poser, decoller: decoller }, OISEAU: OISEAU, flore: flore, zoneFlore: zoneFlore, ZONES: ZONES, ciel: ciel, phase: phase, parade: { CONST: PARADE, creer: paradeCreer, pas: paradePas }, CONST: CONST, creer: creer, pas: pas, pecher: pecher, decouvrir: decouvrir, plusProche: plusProche, vitesseKmh: vitesseKmh, savoir: SAVOIR };
+  var API = { version: '1.8', RELIEF: RELIEF, OISEAUX: OISEAUX, echelle: echelle, pose: { CONST: POSE, peut: poseCheck, poser: poser, decoller: decoller }, OISEAU: OISEAU, flore: flore, zoneFlore: zoneFlore, ZONES: ZONES, ciel: ciel, phase: phase, parade: { CONST: PARADE, creer: paradeCreer, pas: paradePas }, CONST: CONST, creer: creer, pas: pas, pecher: pecher, decouvrir: decouvrir, plusProche: plusProche, vitesseKmh: vitesseKmh, savoir: SAVOIR };
   global.KwFX_VOL = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

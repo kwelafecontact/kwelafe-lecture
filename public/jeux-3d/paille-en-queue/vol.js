@@ -12,7 +12,7 @@ import {creerVivant} from './vivant.js';
 import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
 
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=20';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=21';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -99,6 +99,9 @@ const css=`
 #vcard h3{margin:0 0 3px;font-size:15px}
 .vbtn{position:fixed;z-index:12;border:1px solid #ffffff38;background:#143a49e8;color:#eef6ef;border-radius:50%;font:700 12px system-ui,sans-serif;box-shadow:0 6px 18px #0006;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #vflap{right:calc(38px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:30px;background:#2f8a6aee}
+#vsur{right:calc(48px + env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:24px;background:#2f6f8aee}
+#vsur small{display:block;font-size:10px;font-weight:600}
+#vsur.on{background:#4aa8c9}
 #vflap small{display:block;font-size:11px;font-weight:600}
 #vpose{right:calc(48px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:22px;background:#8a6a3aee;display:none}
 #vpose small{display:block;font-size:10px;font-weight:600}
@@ -137,6 +140,7 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="vvers"></div><div id="vpar" class="vb"></div><div id="vcombo" class="vb"></div><div id="vcour" class="vb">🌬️ Courant ascendant : plane, l'air te porte</div><div id="vhint" class="vb"></div><div id="vcard" class="vb"></div>
 <button id="vcar" class="vbtn zone-interactive"><span>📖</span><small>Carnet</small></button>
 <button id="vphoto" class="vbtn zone-interactive"><span>📷</span><small>Photo</small></button><div id="vflash"></div>
+<button id="vsur" class="vbtn zone-interactive"><span>🪶</span><small>Sur place</small></button>
 <button id="vflap" class="vbtn zone-interactive"><span>🪽</span><small>Battre</small></button>
 <button id="vpose" class="vbtn zone-interactive"><span>🦶</span><small>Se poser</small></button>
 <div id="vpan"></div>`);
@@ -241,7 +245,7 @@ function majOmbre(){const g=solKm(E.x,E.z),sol=g>0?g+.0003:MER+.0001,haut=Math.m
 
 // ---------- Gestes : glisser (haut = monter, côtés = tourner), clavier, bouton pour battre des ailes ----------
 document.querySelectorAll('.zone-interactive').forEach(element=>{element.addEventListener('touchend',function(event){event.preventDefault();event.stopPropagation();},{passive:false});});
-const IN={vire:0,monte:0,bat:false,kv:0,km:0};let drag=null;
+const IN={vire:0,monte:0,bat:false,kv:0,km:0,sur:false};let drag=null;
 const vz=$('vz'),joy=$('vjoy'),R=70;
 function dragMove(x,y){if(!drag)return;const dx=x-drag.x,dy=y-drag.y;IN.vire=-Math.max(-1,Math.min(1,dx/R));IN.monte=Math.max(-1,Math.min(1,-dy/R));
  joy.querySelector('i').style.transform=`translate(${Math.max(-R,Math.min(R,dx))*.5}px,${Math.max(-R,Math.min(R,dy))*.5}px)`;}
@@ -251,8 +255,10 @@ const fin_=()=>{drag=null;IN.vire=0;IN.monte=0;joy.style.display='none';joy.quer
 vz.addEventListener('pointerup',fin_);vz.addEventListener('pointercancel',fin_);
 const fl=$('vflap');const bat=v=>{IN.bat=v;fl.classList.toggle('on',v);};
 fl.addEventListener('pointerdown',e=>{e.stopPropagation();bat(true);fl.setPointerCapture(e.pointerId);});fl.addEventListener('pointerup',()=>bat(false));fl.addEventListener('pointercancel',()=>bat(false));
-addEventListener('keydown',e=>{const k=e.code;if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();else if(k==='KeyM'){const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(er){}}});
-addEventListener('keyup',e=>{const k=e.code;if(k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')IN.kv=0;else if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS')IN.km=0;else if(k==='Space')bat(false);});
+const sp=$('vsur');const sur=v=>{IN.sur=v;sp.classList.toggle('on',v);};
+sp.addEventListener('pointerdown',e=>{e.stopPropagation();sur(true);sp.setPointerCapture(e.pointerId);});sp.addEventListener('pointerup',()=>sur(false));sp.addEventListener('pointercancel',()=>sur(false));
+addEventListener('keydown',e=>{const k=e.code;if(k==='KeyH'||k==='ShiftLeft'){sur(true);e.preventDefault();return;}if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();else if(k==='KeyM'){const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(er){}}});
+addEventListener('keyup',e=>{const k=e.code;if(k==='KeyH'||k==='ShiftLeft'){sur(false);return;}if(k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')IN.kv=0;else if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS')IN.km=0;else if(k==='Space')bat(false);});
 
 // ---------- Carnet, introduction, fin ----------
 function oiseauxHtml(){const ids=['paille','papangue','petrel','merle','tectec','zoizo','vierge'];
@@ -265,7 +271,7 @@ function carnet(){panel(`<h2>${DRAPEAU?`<span style="display:inline-block;vertic
  pn=>{$('vmeteo').onchange=ev=>{METEO.setForcee(ev.target.value);panel('');};$('vsai').onchange=ev=>{const v=ev.target.value,q=VIVA.setSaison(v==='auto'?null:v);try{localStorage.setItem('kwPailleSai',v==='auto'?'':v)}catch(e){}card(q.icone+' '+q.nom,q.texte,9000);};$('vtour').onclick=()=>{panel('');VIV.tour.demarrer(TOUR);card('🏁 Tour de l\'île','Survole les villes dans l\'ordre, en suivant la boussole. Aucun chrono ne te presse : le temps est juste un souvenir à battre si tu veux.',9000);};$('valb').onclick=album;$('vson').onclick=()=>{const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(e){}$('vson').textContent=m?'🔇 Son : coupé':'🔊 Son : activé';};$('vx').onclick=()=>panel('');$('vre').onclick=()=>{E.decouvertes.length=0;save();fin=false;SITE_MESH.forEach(m=>m.visible=true);panel('');};});}
 $('vcar').onclick=()=>{paused&&$('vpan').innerHTML?panel(''):carnet();};
 function intro(){panel(`<h2>Tu es un paille-en-queue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et plonge sur les poissons de la mer (les cercles blancs).</p>
- <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever.</p>
+ <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes : ça fatigue, sauf dans un courant ascendant.</p>
  <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
  <p><small>Dans la vraie vie, le paille-en-queue pêche bas, à 15 ou 20 m de hauteur. Rien ne peut te faire perdre : si tu as faim ou si tu es fatigué, tu vas simplement moins vite.</small></p><button id="vgo">Voler</button>`,
  pn=>{$('vgo').onclick=()=>{panel('');fxe('niveau');setTimeout(()=>card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500),300);};});}
@@ -285,7 +291,7 @@ host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
 let last=null,hudAcc=0,camPos=new T.Vector3(),camInit=false;const fwd=new T.Vector3(),tmp=new T.Vector3();
 function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
  if(!paused&&dt>0){
-  const ent={vire:Math.max(-1,Math.min(1,IN.vire+IN.kv)),monte:Math.max(-1,Math.min(1,IN.monte+IN.km)),bat:IN.bat};
+  const ent={vire:Math.max(-1,Math.min(1,IN.vire+IN.kv)),monte:Math.max(-1,Math.min(1,IN.monte+IN.km)),bat:IN.bat,surplace:IN.sur};
   VOL.pas(E,ent,dt,solKm,{limites:{x:W*KM/2,z:H*KM/2}});
   const p=VOL.pecher(E,BANCS,dt);if(p){stat.pris++;eclabousser(p.x,p.z);SON.plouf();save();fxs('bulles',.9);fxe(E.combo>=3?'bonus':'bonne');
    const L=['Les paille-en-queue plongent d\'assez haut, ailes repliées, puis ressortent avec un poisson au bec.','Le paille-en-queue pêche surtout des poissons volants et des calmars, loin des côtes.','Les poissons que tu vois ici sont placés au hasard : ceux de la vraie mer se déplacent avec les courants.'];
@@ -311,7 +317,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;FL.tick(E,r
    if(b.criT<=0){b.criT=(b.id==='papangue'?9:5)+Math.random()*10;const pan=d>1e-4?(dx*-sonDir.z+dz*sonDir.x)/d:0;SON.cri(b.id,{vol:Math.pow(1-d/.5,1.4),pan});}}}
  // l'oiseau
  bird.position.set(E.x,E.y,E.z);bird.rotation.order='YXZ';bird.rotation.set(-E.tangage,E.cap,-E.roulis);
- const rap=.55+.45*E.bat,ang=Math.sin(t*(E.bat>.3?11:2.2))*(E.bat>.3?.7:.1)*rap+.12;
+ const rap=.55+.45*E.bat,ang=Math.sin(t*(E.sur>.5?16:E.bat>.3?11:2.2))*(E.bat>.3?.7:.1)*rap+.12;
  if(E.pose){if(!posed){O1.pose(1);posed=true;}}else{if(posed){O1.pose(0);posed=false;}aileG.rotation.z=ang;aileD.rotation.z=-ang;aileG.userData.hand.rotation.z=ang*.5;aileD.userData.hand.rotation.z=-ang*.5;}
  if(E.pose){const mk=E.marche||0,ph=E.pas||0;O1.pieds.forEach((f,i)=>{f.position.z=f.userData.z0+Math.sin(ph+i*Math.PI)*mk*.00004*0+Math.sin(ph+i*Math.PI)*mk*(O1.hauteurSol*.9);f.position.y=-O1.hauteurSol*.58+Math.max(0,Math.cos(ph+i*Math.PI))*mk*O1.hauteurSol*.25;});
   corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else{corps.rotation.z=0;corps.position.y=0;}
