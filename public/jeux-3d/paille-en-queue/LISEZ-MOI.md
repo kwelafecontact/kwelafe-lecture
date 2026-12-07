@@ -127,3 +127,6 @@ Bouton « Sur place » (touche H ou Maj gauche), à maintenir : l'oiseau se redr
 
 ## Forêt dense : falaises intérieures seulement (7 déc. 2026)
 La forêt dense ne couvre plus toute l'île (c'était trop et trop lourd) : seulement les parois raides des cirques (Mafate, Salazie, Cilaos), à plus de 5 km de la mer. Le reste de l'île garde les arbres génériques. `?foret=0` coupe tout.
+
+## Rivières et cascades sur toute l'île (7 déc. 2026)
+Le réseau hydrographique est calculé par le moteur (`KwFX_VOL.RELIEF.reseau`, v1.9) : l'eau part de la mer, remonte le relief, chaque cellule cumule la pluie qui lui arrive (l'est est plus arrosé), et les cellules très alimentées deviennent des rivières. Les marches du relief donnent des cascades (18 générées en plus des 3 cascades nommées). La zone sèche de l'Enclos n'a pas de rivière. Attention : c'est un réseau plausible calculé à partir du relief, pas la carte réelle des rivières de La Réunion. Les rubans d'eau sont animés et s'assombrissent la nuit.

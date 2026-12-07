@@ -26,8 +26,8 @@ export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
  const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
  const brumeTex=new T.CanvasTexture(brumeC);
  const liste=[];
- R.CASCADES.forEach(d=>{let [px,py]=geoLL(d.lat,d.lon);
-  for(let k=0;k<14;k++){const gx=land(px+1,py)-land(px-1,py),gy=land(px,py+1)-land(px,py-1),n=Math.hypot(gx,gy)||1;px+=gx/n*.35;py+=gy/n*.35;}   // on remonte un peu : la cascade commence en haut
+ const faire=(d,px,py,remonte)=>{
+  if(remonte)for(let k=0;k<14;k++){const gx=land(px+1,py)-land(px-1,py),gy=land(px,py+1)-land(px,py-1),n=Math.hypot(gx,gy)||1;px+=gx/n*.35;py+=gy/n*.35;}   // on remonte un peu : la cascade commence en haut
   const chemin=R.descendre(land,px,py,260,.3),m0=chemin[0][2],pts=[];
   for(const q of chemin){pts.push(q);if(m0-q[2]>=d.haut)break;}
   if(pts.length<3)return;
@@ -42,12 +42,38 @@ export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
   const bas=pts[nPts-1],[bx,bz]=px2w(bas[0],bas[1]),by=Math.max(0,solKm(bx,bz));
   const brumes=[];for(let k=0;k<3;k++){const sp=new T.Sprite(new T.SpriteMaterial({map:brumeTex,transparent:true,depthWrite:false,opacity:.5,fog:true}));sp.position.set(bx+(k-1)*.01,by+.012+k*.006,bz+(k%2?.008:-.008));sp.scale.setScalar(.09+k*.03);sp.renderOrder=4;scene.add(sp);brumes.push(sp);}
-  liste.push({d,tex,mesh,brumes,bx,bz,by,vu:false,v:Math.random()});});
+  liste.push({d,tex,mesh,brumes,bx,bz,by,vu:false,v:Math.random()});};
+ R.CASCADES.forEach(d=>{const [px,py]=geoLL(d.lat,d.lon);faire(d,px,py,true);});
+
+ // ---------- rivières et cascades de toute l'île : réseau déduit du relief par le cœur (VOL.RELIEF.reseau), jamais dessiné à la main ----------
+ // L'Enclos du volcan et ses coulées sont déclarés secs : l'eau s'y infiltre dans la lave poreuse, il n'y a pas de rivière.
+ const [cxL,cyL]=geoLL(R.CRATERE.lat,R.CRATERE.lon);
+ const sec=(px,py)=>{const dx=px-cxL,dy=py-cyL;return Math.hypot(dx*.8,dy)<120||(dx>0&&dx<300&&Math.abs(dy)<75);};
+ let NET={rivieres:[],chutes:[]};try{NET=R.reseau(land,{W,H,sec,seuil:small?150:110,maxChutes:small?18:34});}catch(e){console.warn('réseau',e);}
+ let riviereTex=null;
+ if(NET.rivieres.length){
+  const cv=document.createElement('canvas');cv.width=64;cv.height=128;const c=cv.getContext('2d');
+  c.fillStyle='rgba(58,150,196,.82)';c.fillRect(0,0,64,128);
+  for(let i=0;i<26;i++){const x=6+Math.random()*52,y0=Math.random()*128,l=14+Math.random()*40;c.fillStyle=`rgba(225,244,250,${.25+Math.random()*.4})`;c.fillRect(x,y0,1+Math.random()*2.2,l);c.fillRect(x,y0-128,1.5,l);}
+  const m=c.createLinearGradient(0,0,64,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(.22,'rgba(0,0,0,1)');m.addColorStop(.78,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-in';c.fillStyle=m;c.fillRect(0,0,64,128);
+  riviereTex=new T.CanvasTexture(cv);riviereTex.wrapS=T.ClampToEdgeWrapping;riviereTex.wrapT=T.RepeatWrapping;
+  const pos=[],uv=[],idx=[];let nbV=0;
+  const lisse=P=>{let a=P.map(q=>[q[0],q[1],q[2],q[3]]);for(let it=0;it<2;it++){const b=[a[0]];for(let i=0;i<a.length-1;i++){const p=a[i],q=a[i+1];b.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25,p[2]*.75+q[2]*.25,p[3]*.75+q[3]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75,p[2]*.25+q[2]*.75,p[3]*.25+q[3]*.75]);}b.push(a[a.length-1]);a=b;}return a;};
+  NET.rivieres.forEach(rv=>{const P=lisse(rv.pts);let L=0;const base=nbV;
+   P.forEach((q,i)=>{const nx=P[Math.min(P.length-1,i+1)],pv=P[Math.max(0,i-1)];let dx=nx[0]-pv[0],dz=nx[1]-pv[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+    const [wx,wz]=px2w(q[0],q[1]);if(i){const [ax,az]=px2w(P[i-1][0],P[i-1][1]);L+=Math.hypot(wx-ax,wz-az);}
+    const larg=Math.min(.045,.0095+.0055*Math.sqrt(q[3]/110))*(small?1.25:1),y=Math.max(0,solKm(wx,wz))+.0018,sx=-dz*larg,sz=dx*larg;
+    pos.push(wx+sx,y,wz+sz,wx-sx,y,wz-sz);uv.push(0,L/.12,1,L/.12);nbV+=2;if(i){const a=base+(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});});
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeBoundingSphere();
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:riviereTex,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.92,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='rivieres';scene.add(mesh);
+  riviereTex.userData.mesh=mesh;
+ }
+ NET.chutes.forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
 
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
- return {cascades:liste,
-  maj(t,dt,nuit){liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);c.brumes.forEach((sp,k)=>{sp.material.opacity=(.3+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
+ return {cascades:liste,reseau:NET,rivieresMesh:riviereTex&&riviereTex.userData.mesh,
+  maj(t,dt,nuit){if(riviereTex){riviereTex.offset.y-=dt*.5;const mm=riviereTex.userData.mesh.material;mm.opacity=.92-.35*nuit;mm.color.setScalar(1-.45*nuit);}liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);c.brumes.forEach((sp,k)=>{sp.material.opacity=(.3+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
-  suivre(x,z){for(const c of liste){if(!c.vu&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
+  suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
   proche(x,z){let k=0;for(const c of liste){k=Math.max(k,1-dist(x,z,c)/.9);}return Math.max(0,k);}};
 }

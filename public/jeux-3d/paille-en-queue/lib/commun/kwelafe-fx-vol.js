@@ -156,6 +156,7 @@
     types: [{ id: 'oiseau', nom: 'Phaéton à bec jaune', ou: 'falaises, ravines, mer', altitude: '0 à 1 400 m', regle: 'pêche à 15 à 20 m de hauteur, plonge sur les poissons' }],
     regles: [
       'Un vol agréable se règle par trois sensations : s\'incliner pour tourner, descendre pour aller vite, battre des ailes pour s\'élever, avec une récompense claire à chaque geste.',
+      'Cascades et rivières de toute l\'île : VOL.RELIEF.reseau(land, {W,H}) déduit le réseau du relief (remplissage des cuvettes depuis la mer, accumulation de l\'eau amont avec plus de pluie à l\'est, rivières au-dessus d\'un seuil, chutes aux marches de relief). Rien n\'est dessiné à la main, donc rien ne coule dans l\'Enclos du volcan si on le déclare sec. C\'est plausible, pas la carte des vraies rivières.',
       'Vol sur place : entrée « surplace:true » dans VOL.pas. Corps relevé, ailes rapides, vitesse presque nulle, altitude tenue (le doigt monte ou descend doucement). Il coûte de l\'élan (15 par seconde) et presque rien dans un courant ascendant ; sous 6 d\'élan il s\'arrête tout seul. Un vrai phaéton ne fait pas le colibri : il tient sa place face au vent près d\'une falaise.',
       'L\'oiseau ne meurt pas : la faim et la fatigue ralentissent, un bon repas (poisson) redonne de l\'élan.',
       'Aucun mur invisible : au bord de la carte, l\'oiseau est ramené doucement vers l\'île.',
@@ -316,6 +317,53 @@
       }
       return out;
     },
+    /* Réseau hydrographique de toute l'île (7 déc. 2026) : rivières et chutes déduites du relief, pas dessinées à la main.
+       Méthode : (1) grille grossière (maille px) ; (2) « priority-flood » depuis la mer : chaque cellule s'écoule vers la voisine par laquelle l'inondation l'a atteinte, ce qui bouche les cuvettes
+       et donne un sens d'écoulement partout ; (3) accumulation = somme des surfaces amont, pondérée par la pluie (côte au vent, à l'est, plus arrosée ; `sec(px,py)` = zones où l'eau s'infiltre, ex. l'Enclos du volcan) ;
+       (4) rivière = cellules dont l'accumulation dépasse `seuil`, tracées de la source jusqu'à la mer ou jusqu'à un confluent ; (5) chute = marche de relief d'au moins `chuteMin` m sur 2 mailles le long d'une rivière.
+       Renvoie { rivieres:[{ pts:[[px,py,m]...], debit }], chutes:[{ px, py, haut, debit }] }. Déterministe. À savoir : c'est de l'hydrographie plausible, pas la carte des vraies rivières. */
+    reseau: function (land, o) {
+      o = o || {};
+      var W = o.W, H = o.H, g = o.maille || 4, seuil = o.seuil || 110, chuteMin = o.chuteMin || 55, maxChutes = o.maxChutes == null ? 34 : o.maxChutes, ecart = o.ecartChutes || 5, sec = o.sec || null;
+      var nx = Math.floor(W / g) + 1, ny = Math.floor(H / g) + 1, N = nx * ny, e = new Float32Array(N), f = new Float32Array(N), recv = new Int32Array(N).fill(-1), vu = new Uint8Array(N), ordre = new Int32Array(N), no = 0, i, j, k;
+      for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) e[j * nx + i] = land(i * g, j * g);
+      // tas binaire (clé = altitude remplie)
+      var hk = [], hv = [];
+      function push(key, v) { var a = hk.length; hk.push(key); hv.push(v); while (a > 0) { var b = (a - 1) >> 1; if (hk[b] <= hk[a]) break; var tk = hk[a]; hk[a] = hk[b]; hk[b] = tk; var tv = hv[a]; hv[a] = hv[b]; hv[b] = tv; a = b; } }
+      function pop() { var v = hv[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; var a = 0, n = hk.length; for (;;) { var l = 2 * a + 1, r = l + 1, m = a; if (l < n && hk[l] < hk[m]) m = l; if (r < n && hk[r] < hk[m]) m = r; if (m === a) break; var tk = hk[a]; hk[a] = hk[m]; hk[m] = tk; var tv = hv[a]; hv[a] = hv[m]; hv[m] = tv; a = m; } } return v; }
+      for (k = 0; k < N; k++) { if (e[k] <= 0) { f[k] = 0; vu[k] = 1; push(0, k); } }
+      var DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+      while (hk.length) {
+        var c = pop(), cx = c % nx, cy = (c - cx) / nx; ordre[no++] = c;
+        for (var d = 0; d < 8; d++) { var ax = cx + DX[d], ay = cy + DY[d]; if (ax < 0 || ay < 0 || ax >= nx || ay >= ny) continue; var a = ay * nx + ax; if (vu[a]) continue; vu[a] = 1; f[a] = Math.max(e[a], f[c] + 0.001); recv[a] = c; push(f[a], a); }
+      }
+      var acc = new Float32Array(N);
+      for (k = 0; k < N; k++) {
+        if (e[k] <= 0) continue; var px = (k % nx) * g, py = Math.floor(k / nx) * g;
+        var pluie = 1 + 0.9 * Math.max(0, Math.min(1, (px / W - 0.35) / 0.4));   // l'est reçoit beaucoup plus de pluie que l'ouest
+        acc[k] = sec && sec(px, py) ? 0 : pluie;
+      }
+      for (k = N - 1; k >= 0; k--) { var q = ordre[k], r = recv[q]; if (r >= 0 && e[q] > 0) acc[r] += acc[q]; }
+      var riv = new Uint8Array(N), enAmont = new Uint8Array(N);
+      for (k = 0; k < N; k++) if (e[k] > 0 && acc[k] >= seuil) { riv[k] = 1; var rr = recv[k]; if (rr >= 0) enAmont[rr] = 1; }
+      var trace = new Uint8Array(N), rivieres = [], chutes = [];
+      for (k = 0; k < N; k++) {
+        if (!riv[k] || enAmont[k]) continue;   // on part des sources
+        var pts = [], cells = [], cur = k, nbMer = 0;
+        while (cur >= 0 && nbMer++ < 4000) {
+          var cx2 = (cur % nx) * g, cy2 = Math.floor(cur / nx) * g; pts.push([cx2, cy2, Math.max(0, e[cur]), acc[cur]]);
+          if (e[cur] <= 0 || trace[cur]) break;
+          cells.push(cur); cur = recv[cur];
+        }
+        if (pts.length >= 4) { cells.forEach(function (cc) { trace[cc] = 1; }); rivieres.push({ pts: pts, debit: pts[pts.length - 1][3] }); }
+      }
+      // chutes : marches de relief sur le cours des rivières, les plus belles d'abord, espacées
+      var cand = [];
+      rivieres.forEach(function (rv) { var P = rv.pts; for (var t = 0; t + 2 < P.length; t++) { var drop = P[t][2] - P[t + 2][2]; if (drop >= chuteMin && P[t][3] >= seuil * 0.9 && P[t + 2][2] > 5) cand.push({ px: P[t][0], py: P[t][1], haut: Math.min(drop, 220), debit: P[t][3], score: drop * Math.sqrt(P[t][3]) }); } });
+      cand.sort(function (a, b) { return b.score - a.score || a.px - b.px || a.py - b.py; });
+      cand.forEach(function (c) { if (chutes.length >= maxChutes) return; for (var z = 0; z < chutes.length; z++) if (Math.hypot(chutes[z].px - c.px, chutes[z].py - c.py) < ecart * g * 4) return; chutes.push(c); });
+      return { rivieres: rivieres, chutes: chutes, maille: g };
+    },
     CASCADES: [
       { id: 'voile', nom: 'Voile de la Mariée', lat: -21.04, lon: 55.5383, haut: 150, large: 22, icone: '💧', texte: 'Le Voile de la Mariée est une ligne de sources qui sortent du rempart de Salazie, entre 1 000 et 1 100 m d\'altitude, sur environ 1,5 km. L\'eau tombe en filets blancs et se jette dans la rivière du Mât.' },
       { id: 'caverne', nom: 'Bras de Caverne (Trou de Fer)', lat: -21.0378, lon: 55.5543, haut: 300, large: 26, icone: '🌊', texte: 'Le Bras de Caverne plonge dans le Trou de Fer, un canyon d\'environ 300 m de profondeur. En comptant tous ses sauts, la chute atteint 725 m : c\'est la plus haute cascade de France.' },
@@ -330,7 +378,7 @@
     ],
     CRATERE: { lat: -21.2444, lon: 55.7083, rayon: 5 }
   };
-  var API = { version: '1.8', RELIEF: RELIEF, OISEAUX: OISEAUX, echelle: echelle, pose: { CONST: POSE, peut: poseCheck, poser: poser, decoller: decoller }, OISEAU: OISEAU, flore: flore, zoneFlore: zoneFlore, ZONES: ZONES, ciel: ciel, phase: phase, parade: { CONST: PARADE, creer: paradeCreer, pas: paradePas }, CONST: CONST, creer: creer, pas: pas, pecher: pecher, decouvrir: decouvrir, plusProche: plusProche, vitesseKmh: vitesseKmh, savoir: SAVOIR };
+  var API = { version: '1.9', RELIEF: RELIEF, OISEAUX: OISEAUX, echelle: echelle, pose: { CONST: POSE, peut: poseCheck, poser: poser, decoller: decoller }, OISEAU: OISEAU, flore: flore, zoneFlore: zoneFlore, ZONES: ZONES, ciel: ciel, phase: phase, parade: { CONST: PARADE, creer: paradeCreer, pas: paradePas }, CONST: CONST, creer: creer, pas: pas, pecher: pecher, decouvrir: decouvrir, plusProche: plusProche, vitesseKmh: vitesseKmh, savoir: SAVOIR };
   global.KwFX_VOL = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
