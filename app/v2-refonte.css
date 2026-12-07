@@ -258,15 +258,20 @@
   .v2-lecture-liens { flex-direction: column; }
 }
 @media (min-width: 1100px) {
-  .v2 { padding-bottom: 112px; }
+  /* La navigation reste dans le flux sur ordinateur : aucun livre ni bouton masqué au défilement. */
+  .v2 { padding-bottom: 32px; }
   .v2 .v2-barre {
-    position: fixed; left: 50%; right: auto; bottom: 20px; transform: translateX(-50%);
-    display: flex; width: max-content; max-width: calc(100vw - 40px); gap: 5px;
-    padding: 8px; border: 1px solid var(--v2-bord); border-radius: 18px;
-    background: rgba(255, 254, 250, .96); box-shadow: 0 9px 30px rgba(20, 52, 34, .15);
-    backdrop-filter: blur(12px);
+    position: static; transform: none;
+    display: flex; width: fit-content; max-width: calc(100% - 40px); gap: 6px;
+    margin: 28px auto 0; padding: 8px; border: 1px solid var(--v2-bord); border-radius: 16px;
+    background: #fffefa; box-shadow: 0 3px 14px rgba(20, 52, 34, .06);
+    backdrop-filter: none;
   }
   .v2 .v2-barre a { padding: 9px 15px; border-radius: 11px; }
+  .v2 .v2-scene.haute { height: 160px; }
+  .v2 .v2-scene.picto > img { max-width: 116px; height: 66%; }
+  .v2 .v2-lecture-livres { gap: 18px; }
+  .v2 .v2-lecture-livre img { height: 206px; }
 }
 
 /* Espace éditeur : mêmes repères que l'app, avec des formulaires lisibles. */
@@ -317,3 +322,4 @@
   .v2-editeur-livre { gap: 11px; padding: 11px; }
   .v2-editeur-livre > img { width: 58px; height: 82px; }
 }
+
