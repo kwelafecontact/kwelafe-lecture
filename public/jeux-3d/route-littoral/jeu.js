@@ -9,7 +9,8 @@
 //  - un jour qui passe (matin, midi, après-midi, coucher, nuit étoilée) avec phares ;
 //  - météo (alizé, avalasse), houle qui éclabousse l'enrochement, chutes de pierres
 //    sur les filets, indice doux quand le joueur hésite ;
-//  - deux pistes : « Mi vé zoué trankil » et « Mi rode problèm ».
+//  - deux pistes : « Mi vé zoué trankil » et « Mi rode problèm » ;
+//  - un duel contre Ti Zan : course pour libérer la route, en 3 manches (la première à 2 gagne).
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, etoilesPour, choisir, hasard } from '../commun/kwelafe.js';
 import { voiture, falaise, ocean, payanke, galet, cocotier, texAsphalte } from '../commun/decor.js';
@@ -335,8 +336,9 @@ function lancerNiveau() {
     }), i * 45);
   });
   setTimeout(() => E('debut'), 80);
-  ui.maj('niveau', niveau); majKlaxons(); majScore();
+  ui.maj('niveau', duel ? `${niveau} · manche ${manches.n + 1}` : niveau); majKlaxons(); majScore();
   ui.maj('reste', voitures.length);
+  afficherRival(duel); if (duel) lancerRival(); else rival = null;
 }
 
 // ---------- Indice doux : si le joueur hésite, une voiture libre respire et brille ----------
@@ -389,7 +391,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
       if (k - derniere > 0.07 && k < 0.8) { derniere = k; monde.particules.jet(v.obj.position.clone().addScaledVector(dirV, -1.1).setY(0.25), 0xeeeeee, { n: 2, vitesse: 0.8, gravite: -0.6, vie: 0.6, taille: 0.1 }); }
     }, ease.entree);
     scene.remove(v.obj);
-    if (voitures.every(x => x.parti)) victoire();
+    if (voitures.every(x => x.parti)) { if (duel) finManche(true); else victoire(); }
   } else {
     son.klaxon();
     serie = 0; sansKlaxon = false;
@@ -404,10 +406,71 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     son.erreur();
     if (coeurs === 1) E('presque', v.obj); // dernier klaxon : on garde la tête froide
     else E('erreur', v.obj);
-    if (coeurs <= 0) { E('erreur', v.obj, { grave: true }); defaite(); }
+    if (coeurs <= 0) { E('erreur', v.obj, { grave: true }); if (duel) finManche(false, 'klaxon'); else defaite(); }
   }
   v.bouge = false;
 });
+
+// ---------- Duel contre Ti Zan : une course pour libérer la route (3 manches, la première à 2 gagne) ----------
+// Ti Zan débloque sa propre route en même temps que toi, une voiture à la fois. Si tu finis avant lui, la manche est à toi ;
+// s'il finit avant toi, ou si tu fais trop de klaxons, elle est à Ti Zan.
+let duel = false, manches = { toi: 0, rival: 0, n: 0 }, niveauSolo = niveau, rival = null;
+function afficherRival(v) { const b = ui.valeurs.tizan && ui.valeurs.tizan.parentElement; if (b) b.style.display = v ? '' : 'none'; }
+function lancerRival() {
+  const base = Math.max(1.8, 3.2 - niveau * 0.08);
+  rival = { reste: voitures.length, base, delai: base * hasard(0.9, 1.25) };
+  ui.maj('tizan', rival.reste);
+}
+monde.chaque(dt => {
+  if (!duel || !rival || occupe || !voitures.length) return;
+  rival.delai -= dt;
+  if (rival.delai > 0) return;
+  rival.reste--; rival.delai = rival.base * hasard(0.8, 1.25); ui.maj('tizan', rival.reste);
+  if (rival.reste <= 0) finManche(false, 'course');
+});
+function demarrerDuel() {
+  if (!duel) niveauSolo = niveau;
+  duel = true; mode = 'probleme';
+  niveau = Math.min(12, Math.max(3, niveauSolo));
+  manches = { toi: 0, rival: 0, n: 0 };
+  try { if (fx) fx.regler({ mode }); } catch (e) { /* rien */ }
+  score = 0; serie = 0; lancerNiveau();
+}
+function quitterDuel() { duel = false; rival = null; niveau = niveauSolo; afficherRival(false); }
+async function finManche(gagne, cause) {
+  if (occupe) return;
+  occupe = true; rival = null;
+  manches.n++; if (gagne) manches.toi++; else manches.rival++;
+  if (gagne) {
+    son.victoire(); monde.particules.confettis(new THREE.Vector3(0, 2, 0), 70);
+    const bonus = 30 + niveau * 3 + (sansKlaxon ? 20 : 0); score += bonus; majScore(); E('niveau', null, { niveau, transition: true });
+  } else E('defaite');
+  const bilan = `Toi ${manches.toi} · Ti Zan ${manches.rival}`;
+  const decide = manches.toi >= 2 || manches.rival >= 2;
+  if (!decide) {
+    await ui.ecran({
+      titre: gagne ? 'Manche pour toi !' : 'Manche pour Ti Zan', sousTitre: bilan,
+      texte: gagne ? 'Tu as libéré la route avant Ti Zan. Encore une manche !' : (cause === 'klaxon' ? 'Trop de coups de klaxon : Ti Zan en profite. Regarde bien les flèches !' : 'Ti Zan a libéré sa route avant toi. À toi de jouer plus vite !'),
+      boutons: [{ id: 'ok', texte: 'Manche suivante' }],
+    });
+    lancerNiveau(); return;
+  }
+  const vainqueur = manches.toi >= 2;
+  let nouveau = false;
+  if (score > record) { record = score; stock.ecrire('route-record', record); nouveau = true; }
+  if (vainqueur) stock.ecrire('route-duels', stock.lire('route-duels', 0) + 1);
+  try { if (fx) fx.finPartie(score); } catch (e) { /* rien */ }
+  if (vainqueur) { E('record'); }
+  const gagnes = stock.lire('route-duels', 0);
+  const choix = await ui.ecran({
+    titre: vainqueur ? 'Duel gagné !' : 'Duel perdu…', sousTitre: bilan,
+    etoiles: vainqueur ? (manches.rival === 0 ? 3 : 2) : null,
+    texte: `${vainqueur ? 'Bravo, tu as battu Ti Zan sur la route du Littoral !' : 'Ti Zan est plus rapide cette fois. Revanche ?'} Score : ${score}${nouveau ? ' (nouveau record !)' : ''}.${gagnes ? ` Duels gagnés : ${gagnes}.` : ''}`,
+    boutons: [{ id: 'revanche', texte: 'Revanche' }, { id: 'menu', texte: 'Menu' }],
+  });
+  if (choix === 'revanche') { demarrerDuel(); return; }
+  quitterDuel(); score = 0; serie = 0; await menuPrincipal();
+}
 
 async function victoire() {
   occupe = true; son.victoire();
@@ -441,18 +504,25 @@ ui.stat('niveau', 'Niveau', niveau);
 ui.stat('reste', 'Voitures', 0);
 ui.stat('coeurs', 'Klaxons', '♥♥♥');
 ui.stat('score', 'Score', 0);
+ui.stat('tizan', 'Ti Zan', 0);
+afficherRival(false);
 son.ambiance('mer');
 demarrerFx();
 lancerNiveau();
 ui.chargementFini();
-(async () => {
+async function menuPrincipal() {
+  const gagnes = stock.lire('route-duels', 0);
   const choix = await ui.ecran({
     titre: 'Route du Littoral', sousTitre: 'Libère la route entre Saint-Denis et La Possession',
     texte: 'Touche une voiture : si la voie est libre, elle part. Sinon elle klaxonne et tu perds un cœur. Enchaîne les départs sans klaxon !',
-    boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }],
+    info: 'Duel : libère ta route avant Ti Zan, en 3 manches' + (gagnes ? ` · ${gagnes} duel${gagnes > 1 ? 's' : ''} gagné${gagnes > 1 ? 's' : ''}` : ''),
+    boutons: [{ id: 'trankil', texte: 'Mi vé zoué trankil' }, { id: 'probleme', texte: 'Mi rode problèm' }, { id: 'duel', texte: '🥊 Duel contre Ti Zan' }],
   });
+  if (choix === 'duel') { demarrerDuel(); return; }
+  duel = false; afficherRival(false);
   mode = choix === 'probleme' ? 'probleme' : 'trankil'; stock.ecrire('route-mode', mode);
   try { if (fx) fx.regler({ mode }); } catch (e) { /* rien */ }
   score = 0; serie = 0; lancerNiveau();
-})();
+}
+menuPrincipal();
 if (new URLSearchParams(location.search).has('debug')) window.__route = { monde, fx: () => fx, voitures: () => voitures, lancerNiveau, appliquerPhase, PHASES, set: (n) => { niveau = n; lancerNiveau(); }, eclaboussure, chutePierre, indice, cheminLibre, etat };

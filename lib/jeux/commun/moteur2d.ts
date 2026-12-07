@@ -5,7 +5,7 @@ import { Kw, DecorPei, type Mode, type ConfigDecor, type SigFx, type Ambiance } 
 import { lireProfil, REGLAGE_PROFIL } from "./profils";
 import { GestionnairePerf, dprCible, libererCanvas, reveillerAudio, endormirAudio, journal } from "@/public/jeux-3d/commun/performances";
 
-export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string }; /** Données propres au jeu, envoyées au serveur avec la partie (ex. letchis précieux attrapés). */ extra?: Record<string, unknown> };
+export type Resultat = { gagne: boolean; score: number; etoiles: number; lignes?: string[]; savoir?: { titre: string; texte: string }; /** Données propres au jeu, envoyées au serveur avec la partie (ex. letchis précieux attrapés). */ extra?: Record<string, unknown>; /** Résultat du duel contre Ti Zan (mode duel seulement). */ duel?: { toi: number; rival: number; gagne: boolean; nom: string } };
 /** Progression entre les parties (facultative) : monnaie, boutique, carnet, défi du jour. */
 export type ArticleBoutique = { id: string; ic: string; nom: string; txt: string; niveau: number; max: number; prix: number | null; peut: boolean };
 export type Progression = {
@@ -33,6 +33,8 @@ export type Contexte = {
   fx: Effets;
   rnd: () => number;
   mode: Mode;               // « Mi vé zoué trankil » ou « Mi rode problèm »
+  /** Présent seulement en mode duel : le rival (Ti Zan) joue la même partie, sa durée est celle du duel (en secondes) et son score final est « cible ». */
+  duel?: { nom: string; cible: number; duree: number };
   niveau: number;
   kw: Kw;                   // directeur d'effets KwFX v4.1
   nuit: (n: number, duree?: number) => void;   // éclairage megaLumieres (0 jour, 1 nuit) + ciel du décor
@@ -64,6 +66,8 @@ export type DefJeu = {
   accroche: string;
   regles: string[];
   niveaux: number;          // 0 = partie sans fin (on bat son record)
+  /** Mode duel contre Ti Zan : règles affichées, score final de Ti Zan et durée du duel selon le niveau. Le duel se joue avec les règles du mode « problèm ». */
+  duel?: { regles: string[]; cible: (niveau: number) => number; duree: (niveau: number) => number };
   /** Affiche les trois étoiles sur l'écran de fin même pour une partie sans fin. */
   etoilesFin?: boolean;
   /** Jeux refaits (KwFX v4.1) : règles en 3 lignes par mode, décor en plans, thème d'effets. */
@@ -406,6 +410,9 @@ export class Moteur2D {
   private seed = Date.now() & 0xffff;
   kw: Kw;
   mode: Mode = "trankil";
+  /** Rival du duel (Ti Zan) : temps écoulé, score final, dernier score affiché. */
+  private rival: { t: number; duree: number; cible: number; aff: number; hudT: number; sens: number } | null = null;
+  private dernierHud: Hud = {};
   private decorPei: DecorPei | null = null;
   private nuages = Array.from({ length: 6 }, (_, i) => ({ x: Math.random(), y: 0.05 + Math.random() * 0.25, s: 0.6 + Math.random() * 0.8, v: 0.004 + i * 0.002 }));
 
@@ -468,8 +475,21 @@ export class Moteur2D {
     if (this.def.modes) this.kw.ambiance(this.def.ambiance ? this.def.ambiance : n >= 0.5 ? "veillee" : this.def.decor?.lieu === "lagon" || this.def.themeFx === "lagon" ? "lagon" : "jardin");
     if (this.decorPei) this.decorPei.heure = n >= 0.5 ? "veillee" : n >= 0.2 ? "soir" : this.def.decor!.heure === "veillee" ? "soir" : this.def.decor!.heure;
   }
-  lancer(niveau: number, mode: Mode = "trankil") {
+  /** Score de Ti Zan au temps t : il progresse par petites rafales jusqu'à son score final. */
+  private scoreRival(r: { t: number; duree: number; cible: number }) {
+    const p = Math.min(1, r.t / r.duree);
+    return Math.round(r.cible * Math.min(1, Math.max(0, p + 0.045 * Math.sin(p * 13) * (1 - p))));
+  }
+  private hudDuel(h: Hud): Hud {
+    return this.rival ? { ...h, objectif: `🥊 ${this.rival.aff}`, temps: h.temps ?? Math.max(0, this.rival.duree - this.rival.t) } : h;
+  }
+  lancer(niveau: number, mode: Mode = "trankil", duel = false) {
     this.sons.reveiller();
+    if (duel && this.def.duel) {
+      mode = "probleme";
+      const duree = Math.max(10, this.def.duel.duree(niveau)), cible = Math.max(1, Math.round(this.def.duel.cible(niveau) * (0.9 + this.rnd() * 0.2)));
+      this.rival = { t: 0, duree, cible, aff: 0, hudT: 0, sens: 0 };
+    } else this.rival = null;
     this.mode = mode;
     const refait = !!this.def.modes;
     const nuit0 = this.def.nuit ? this.def.nuit(mode, niveau) : this.def.decor?.heure === "veillee" ? 0.6 : this.def.decor?.heure === "soir" ? 0.22 : 0;
@@ -483,6 +503,7 @@ export class Moteur2D {
       L: this.L, H: this.H,
       img: (id) => (this.def.visuels === "photos" && cacheImages.get("photo:" + id)) || cacheImages.get(id),
       sons: this.sons, fx: this.fx, rnd: this.rnd, mode, niveau, kw: this.kw,
+      duel: this.rival ? { nom: "Ti Zan", cible: this.rival.cible, duree: this.rival.duree } : undefined,
       nuit: (n, duree) => this.appliquerNuit(n, duree),
       ciel: (e) => {
         if (e.nuit != null) this.appliquerNuit(e.nuit, e.duree ?? 2500);
@@ -490,19 +511,24 @@ export class Moteur2D {
         if (this.decorPei) { if (e.vent != null) this.decorPei.ventCible = e.vent; if (e.couvert != null) this.decorPei.couvertCible = e.couvert; }
       },
       fin: (r) => {
+        if (this.rival) {
+          const rv = this.rival, gagneDuel = r.score > rv.cible;
+          r = { ...r, duel: { toi: r.score, rival: rv.cible, gagne: gagneDuel, nom: "Ti Zan" }, lignes: [gagneDuel ? "Bravo, tu as battu Ti Zan !" : "Ti Zan est plus fort cette fois. Revanche ?", ...(r.lignes || [])] };
+          this.rival = null;
+        }
         this.jeu = null; this.kw.ambiance(null); this.kw.meteo(null);
         if (refait) { if (r.gagne) this.kw.victoire(this.L, this.H); else this.kw.ev("defaite"); const f = this.kw.finPartie(r.score); if (f?.defi?.nouveau) (r.lignes ||= []).push("Défi du jour réussi !"); }
         else if (r.gagne) { this.sons.victoire(); this.fx.confettis(this.L); } else this.sons.defaite();
         this.rappels.fin(r);
       },
-      hud: (h) => this.rappels.hud(h),
+      hud: (h) => { this.dernierHud = h; this.rappels.hud(this.hudDuel(h)); },
     };
     this.jeu?.detruire?.();
     this.jeu = this.def.creer(c, niveau);
     // Essais automatiques en local : le jeu en cours est visible pour le robot de test
     if (typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost")) { (window as any).__kwJeu = this.jeu; (window as any).__kw = this.kw; }
   }
-  arreter() { this.jeu?.detruire?.(); this.jeu = null; }
+  arreter() { this.jeu?.detruire?.(); this.jeu = null; this.rival = null; }
   setPause(p: boolean) { this.pause = p; this.dernier = performance.now(); this.kw.pause(p); }
   get enPause() { return this.pause; }
   get partieEnCours() { return !!this.jeu; }
@@ -541,7 +567,11 @@ export class Moteur2D {
     now = performance.now();
     const dt = Math.max(0, Math.min(0.05, (now - this.dernier) / 1000));
     this.dernier = now;
-    if (!this.pause) { this.temps += dt; if (!this.kw.fige()) this.jeu?.maj(dt); this.fx.maj(dt); }
+    if (!this.pause) {
+      this.temps += dt; if (!this.kw.fige()) this.jeu?.maj(dt); this.fx.maj(dt);
+      const rv = this.rival;
+      if (rv && this.jeu) { rv.t += dt; rv.hudT += dt; if (rv.hudT >= 0.25) { rv.hudT = 0; const a = this.scoreRival(rv); if (a !== rv.aff) { rv.aff = a; this.rappels.hud(this.hudDuel(this.dernierHud)); } } }
+    }
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.decor(ctx);

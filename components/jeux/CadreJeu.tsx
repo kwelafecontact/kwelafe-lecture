@@ -60,6 +60,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
   const [son, setSon] = useState(true);
   const [reprise, setReprise] = useState<PartieEnCours | null>(null);
   const [mode, setMode] = useState<Mode>("trankil");
+  const [duel, setDuel] = useState(false);
+  const [duelsGagnes, setDuelsGagnes] = useState(0);
   const [tour, setTour] = useState<TourGain | null>(null);
   const [albumGain, setAlbumGain] = useState<AlbumGain | null>(null);
   const [ltGain, setLtGain] = useState<{ gain: number; precieux: number } | null>(null);
@@ -68,10 +70,10 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
   const [vib, setVib] = useState(true);
   const [anim, setAnim] = useState(true);
   const [, rafraichir] = useState(0);
-  const etat = useRef({ donnees, record, niveau, def, mode });
-  etat.current = { donnees, record, niveau, def, mode };
+  const etat = useRef({ donnees, record, niveau, def, mode, duel });
+  etat.current = { donnees, record, niveau, def, mode, duel };
   /** Les étoiles du mode « Mi rode problèm » sont rangées à part (clé p1, p2…). */
-  const cleNiv = (n: number, m: Mode = mode) => (m === "probleme" ? "p" + n : String(n));
+  const cleNiv = (n: number, m: Mode = mode) => (m === "probleme" || duel ? "p" + n : String(n));
   const ecranRef = useRef<Ecran>("chargement");
   ecranRef.current = ecran;
   const f = fiche(id);
@@ -96,7 +98,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
         const [{ Moteur2D, precharger, FONDS_AQUARELLE, cheminFond }, d] = await Promise.all([import("@/lib/jeux/commun/moteur2d"), chargerJeu(id)]);
         await precharger(d?.visuels, { ...(d?.images || {}), ...(d && FONDS_AQUARELLE.has(d.id) ? { ["fond:" + d.id]: cheminFond(d.id) } : {}) });
         if (annule || !zone.current || !d) { if (!d) setEcran("erreur"); return; }
-        try { if (localStorage.getItem("kw-son") === "0") setSon(false); if (localStorage.getItem("kw-mode") === "probleme") setMode("probleme"); } catch { /* rien */ }
+        try { if (localStorage.getItem("kw-son") === "0") setSon(false); if (localStorage.getItem("kw-mode") === "probleme") setMode("probleme"); setDuelsGagnes(parseInt(localStorage.getItem("kw-duels-" + id) || "0", 10) || 0); } catch { /* rien */ }
         // Progression locale : protège contre une coupure réseau ou un arrêt brutal de l'onglet
         const local: Local<Donnees> = await lireLocal<Donnees>(id).catch(() => ({}));
         if (annule || !zone.current) return;
@@ -135,17 +137,18 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
   /** Photographie la partie en cours (niveau + état du jeu s'il sait le fournir). */
   function sauverPartie() {
     const m = moteur.current;
-    if (!m || !m.partieEnCours) return;
+    if (!m || !m.partieEnCours || etat.current.duel) return;
     const p: PartieEnCours = { niveau: etat.current.niveau, etat: m.instantane(), t: Date.now(), mode: etat.current.mode };
     modifierLocal<Donnees>(id, (l) => ({ ...l, partie: p }));
   }
 
   function terminer(r: Resultat) {
-    const { donnees: d, record: rec, niveau: n, def: df, mode: md } = etat.current;
+    const { donnees: d, record: rec, niveau: n, def: df, mode: md, duel: dl } = etat.current;
     const etoiles = { ...(d.etoiles || {}) };
-    const k = md === "probleme" ? "p" + n : String(n);
+    const k = md === "probleme" || dl ? "p" + n : String(n);
     if (df && df.niveaux > 0 && r.gagne) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
     const nouveauRecord = r.score > rec;
+    if (r.duel?.gagne) { try { const cle = "kw-duels-" + id; const n = (parseInt(localStorage.getItem(cle) || "0", 10) || 0) + 1; localStorage.setItem(cle, String(n)); setDuelsGagnes(n); } catch { /* rien */ } }
     const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), ...((df?.progression?.exporter?.() || {}) as Donnees), ...((r.extra || {}) as Donnees) };
     setDonnees(suivantes);
     if (nouveauRecord) setRecord(r.score);
@@ -159,13 +162,14 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
     envoyerScore(id, r.score, suivantes).then((j) => { if (j && typeof j.record === "number") setRecord((x) => Math.max(x, j.record!)); if (j?.tour) { setTour(j.tour); if (j.tour.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.tour.gain) }); } if (j?.lt && j.lt.gain > 0) { setLtGain(j.lt); moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.lt.gain) }); } if (j?.album) { setAlbumGain(j.album); if (j.album.gain > 0) moteur.current?.kw.ev("letchi", undefined, undefined, { n: Math.min(5, j.album.gain) }); } });
   }
 
-  const choisirMode = (m: Mode) => { setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
+  const choisirDuel = (v: boolean) => { setDuel(v); etat.current.duel = v; };
+  const choisirMode = (m: Mode) => { choisirDuel(false); setMode(m); etat.current.mode = m; try { localStorage.setItem("kw-mode", m); } catch { /* rien */ } };
   const jouer = (n: number, etatRepris?: unknown, m: Mode = etat.current.mode) => {
     if (m !== etat.current.mode) choisirMode(m);
     etat.current.niveau = n;
     setNiveau(n); setRes(null); setHud({});
     moteur.current?.setPause(false);
-    moteur.current?.lancer(n, m);
+    moteur.current?.lancer(n, m, etat.current.duel && !!etat.current.def?.duel);
     if (etatRepris != null) moteur.current?.restaurer(etatRepris);
     setReprise(null);
     setEcran("jeu");
@@ -213,7 +217,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
         {(ecran === "jeu" || ecran === "pause") && (
           <div className="kk-score">
             <b>{hud.score ?? 0}</b>
-            <span>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? <> · <span className="kw-objectif">{hud.objectif}</span></> : null}</span>
+            <span style={hud.objectif?.startsWith("🥊") ? { whiteSpace: "nowrap" } : undefined}>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? <> · <span className="kw-objectif">{hud.objectif}</span></> : null}</span>
           </div>
         )}
         <div className="kk-groupe">
@@ -240,9 +244,15 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
                     <span>{m === "trankil" ? "Simple et apaisant" : "Exigeant et technique"}</span>
                   </button>
                 ))}
+                {def.duel && (
+                  <button className={`kw-mode duel ${duel ? "on" : ""}`} onClick={() => choisirDuel(true)} aria-pressed={duel}>
+                    <b>🥊 Duel contre Ti Zan</b>
+                    <span>{duelsGagnes > 0 ? `${duelsGagnes} duel${duelsGagnes > 1 ? "s" : ""} gagné${duelsGagnes > 1 ? "s" : ""}` : "Bats le score de Ti Zan"}</span>
+                  </button>
+                )}
               </div>
             )}
-            <ul className="kw-regles">{(def.modes ? def.modes[mode] : def.regles).map((r, i) => <li key={i}>{r}</li>)}</ul>
+            <ul className="kw-regles">{(duel && def.duel ? def.duel.regles : def.modes ? def.modes[mode] : def.regles).map((r, i) => <li key={i}>{r}</li>)}</ul>
             <div className="kk-boutons">
               {reprise && (
                 <button className="btn" onClick={reprendrePartie}>
@@ -349,7 +359,8 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
             {(def.niveaux > 0 || def.etoilesFin) && (
               <div className="kw-etoiles-fin">{[1, 2, 3].map((k) => <i key={k} className={res.etoiles >= k && res.gagne ? "on" : ""} style={{ animationDelay: `${k * 0.2}s` }}>★</i>)}</div>
             )}
-            <h2>{res.gagne ? (def.niveaux > 0 ? "Gagné !" : "Bien joué !") : "Presque ! On retente ?"}</h2>
+            <h2>{res.duel ? (res.duel.gagne ? "Duel gagné !" : "Duel perdu…") : res.gagne ? (def.niveaux > 0 ? "Gagné !" : "Bien joué !") : "Presque ! On retente ?"}</h2>
+            {res.duel && <div className="kw-duel-fin"><span><b>Toi</b>{res.duel.toi}</span><i>🥊</i><span><b>{res.duel.nom}</b>{res.duel.rival}</span></div>}
             {res.nouveauRecord && <div className="kk-badge">Nouveau record !</div>}
             <div className="kk-gros-score">{res.score}</div>
             {[...new Set(res.lignes || [])].map((l, i) => <p key={i} style={{ margin: "4px 0", fontWeight: 700 }}>{l}</p>)}
