@@ -82,6 +82,7 @@ export default function PanneauLetchis() {
             </div>
           ))}
           <p className="lp-bonus">{etat.bonusMissions.fait ? "Les 3 missions sont faites, bravo !" : `Les 3 réussies : +${etat.bonusMissions.gain} en plus`}</p>
+          <Link href="/jeux/ile" className="btn lp-jouer lp-album">Mon île : construis ton village péi</Link>
           <Link href="/jeux/album" className="btn lp-jouer lp-album">Mon album péi : débloque tes cartes</Link>
           <Link href="/jeux/tour-ile" className="btn lp-jouer lp-album">Mon tour de l&apos;île : 24 communes à découvrir</Link>
           <Link href="/jeux/ma-kaz" className="btn lp-jouer lp-album">Ma kaz : mes trophées péi</Link>

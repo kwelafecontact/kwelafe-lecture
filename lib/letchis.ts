@@ -8,6 +8,7 @@ import { noterPartie } from "./activite";
 import { etatSaison, ajouterPointsSaison } from "./saisons";
 import { etatPousse, recolterPousse } from "./pousses";
 import { evaluerPartie, objectifsDuJeu, lireMode, JEUX_OBJECTIFS } from "./objectifs";
+import { noterPartieIle } from "./ile";
 
 /** Jeux branchés sur les Letchis (identifiants des jeux 3D). */
 export const JEUX_LETCHIS = new Set(["ma-kaz-liberte", "koup-koup", "koup-kann-v2", "mariaz-la-vanille-v2", "zardin-pei", "ferme-pei", "bichik-rush-v2", "cascade-pei-v2", "zoizodoku", "koup-rougail-v2", "kosa-in-shoz", "kar-pei", "route-littoral", "pixel-pei", "kaz-gramoun", "mot-pei", "tang-i-kour", "apres-cyclone", "blocs-de-kaz", "tap-tap-moustik-v2", "marche-des-jus-v2", "bouclier-volcan-v2", "kass-koko-v2", "pete-petard-v3", "volcan-cycle3", "plas-pei", "match3-pei", "canons-barachois", "tresor-de-la-buse", "desanm-1848"]);
@@ -205,8 +206,11 @@ export async function partieLetchis(session: Session, corps: { jeu?: unknown; mo
   crediter(l, total);
   await ecrire(l, av);
   await noterPartie(session.cid, String(corps.jeu));
+  // Mon île : la partie fait avancer les chantiers en cours (sans jamais bloquer la partie)
+  const ile = await noterPartieIle(session.cid, String(corps.jeu)).catch(() => null);
   return {
     actif: true as const,
+    ile,
     gains: { partie, premiere, serie: serie.bonus - serie.eruption, eruption: serie.eruption, missions: reussies, bonusMissions, total, cyclone: serie.cyclone, jokerGagne: serie.jokerGagne, plein: l.gagne_jour >= PLAFOND_JOUR },
     objectif,
     saison,
