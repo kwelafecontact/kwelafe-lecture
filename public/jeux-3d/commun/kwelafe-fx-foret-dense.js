@@ -636,22 +636,24 @@
   function suiveur(T, scene, o) {
     o = o || {};
     var metre = o.metre || 0.006, tuile = o.tuile || 190, C = tuile * metre, rayon = o.rayon == null ? 2.1 : o.rayon, garde = rayon + 1.2, proche = o.proche == null ? 1.5 : o.proche,
-      pause = o.pause == null ? 0.22 : o.pause, duree = o.fondu == null ? 0.9 : o.fondu;
-    var cache = new Map(), cases = new Map(), depuis = 1e9, local = { position: new T.Vector3() }, etat = { cases: 0, instances: 0, constructions: 0 };
+      pause = o.pause == null ? 0.07 : o.pause, duree = o.fondu == null ? 0.9 : o.fondu, fonduProche = o.fonduProche == null ? 1.1 : o.fonduProche;
+    var cache = new Map(), cases = new Map(), depuis = 1e9, local = { position: new T.Vector3() }, frustum = new T.Frustum(), pv = new T.Matrix4(), sph = new T.Sphere(), montre = true, rCase = C * 0.72 + (o.reliefMax == null ? 0.9 : o.reliefMax), etat = { cases: 0, instances: 0, constructions: 0 };
     function cle(i, j) { return i + ',' + j; }
     function casePossible(cx, cz) { var h = C / 2, k = 4; for (var a = -k; a <= k; a++) for (var b = -k; b <= k; b++) if (o.masque(cx + a * h / k, cz + b * h / k)) return true; return false; }
-    function construire(i, j, d) {
+    function construire(i, j, d, instant) {
       var cx = i * C, cz = j * C, altM = o.altitudeM ? o.altitudeM(cx, cz) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax), c = { i: i, j: j, cx: cx, cz: cz, f: null, t: 0 };
       cases.set(cle(i, j), c); etat.constructions++;
-      if (!profil) return;
-      if (o.masque && !casePossible(cx, cz)) return;
+      c.t = (instant || d > fonduProche) ? 1 : 0; c.dens = d > (o.loinLoin == null ? 2.6 : o.loinLoin) ? (o.densiteTresLoin == null ? 0.3 : o.densiteTresLoin) : d > 1.2 ? (o.densiteLoin == null ? 0.5 : o.densiteLoin) : 1;   // loin du joueur : posée d'un coup, déjà en place quand on arrive (jamais de fondu visible de loin)
+      if (!profil) return false;
+      if (o.masque && !casePossible(cx, cz)) return false;
       var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile({ x: cx, z: cz }, C, o.graine), qualite: o.qualite || 'moyen',
-        densite: d > 1.2 ? (o.densiteLoin == null ? 0.5 : o.densiteLoin) : 1,
+        densite: c.dens,
         hauteurSol: function (lx, lz) { return o.solKm(cx + lx * metre, cz + lz * metre) / metre; } });
       plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer) && (!o.masque || o.masque(cx + it.x * metre, cz + it.z * metre)); });
-      if (!plan.instances.length) return;
+      if (!plan.instances.length) return false;
       c.f = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
-      c.f.groupe.position.set(cx, 0, cz); c.f.groupe.scale.setScalar(metre * 0.02);
+      c.f.groupe.position.set(cx, 0, cz); c.f.groupe.scale.setScalar(metre * (c.t >= 1 ? 1 : 0.02));
+      return true;
     }
     function retirer(c) { if (c.f) c.f.liberer(); cases.delete(cle(c.i, c.j)); }
     return {
@@ -661,17 +663,28 @@
         var ci = Math.round(x / C), cj = Math.round(z / C), n = 0, ins = 0;
         // cases manquantes autour du joueur, la plus proche d'abord ; une construction à la fois (pas de saccade)
         if (depuis > pause) {
-          var best = null, bd = 1e9, R = Math.ceil(rayon);
-          for (var di = -R; di <= R; di++) for (var dj = -R; dj <= R; dj++) {
-            var d = Math.hypot(di + (ci * C - x) / C, dj + (cj * C - z) / C);
-            if (d <= rayon && !cases.has(cle(ci + di, cj + dj)) && d < bd) { bd = d; best = [ci + di, cj + dj]; }
+          // les cases vides (mer, plaine) se règlent à la chaîne ; on s'arrête après une case de forêt construite (pas de saccade)
+          for (var essai = 0; essai < 12; essai++) {
+            var best = null, bd = 1e9, R = Math.ceil(rayon);
+            for (var di = -R; di <= R; di++) for (var dj = -R; dj <= R; dj++) {
+              var d = Math.hypot(di + (ci * C - x) / C, dj + (cj * C - z) / C);
+              if (d <= rayon && !cases.has(cle(ci + di, cj + dj)) && d < bd) { bd = d; best = [ci + di, cj + dj]; }
+            }
+            if (!best) break;
+            if (construire(best[0], best[1], bd)) { depuis = 0; break; }
           }
-          if (best) { construire(best[0], best[1], bd); depuis = 0; }
         }
+        // coupe par case : on ne dessine pas les cases hors du champ de la caméra (les maillages instanciés ne se coupent pas seuls)
+        var coupe = !!camera && o.coupe !== false;
+        if (coupe) { pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv); }
+        etat.cachees = 0;
         cases.forEach(function (c) {
           var d = Math.hypot(c.cx - x, c.cz - z) / C;
           if (d > garde) { retirer(c); return; }
+          // case bâtie clairsemée de loin : on la regarnit d'un coup quand l'oiseau s'approche (une à la fois)
+          if (c.f && c.dens < 1 && d < 1.5 && depuis > pause) { var ci2 = c.i, cj2 = c.j; retirer(c); construire(ci2, cj2, 0, true); depuis = 0; c = cases.get(cle(ci2, cj2)); if (!c) return; }
           if (!c.f) return;
+          if (coupe) { sph.center.set(c.cx, c.h == null ? (c.h = o.solKm ? o.solKm(c.cx, c.cz) : 0) : c.h, c.cz); sph.radius = rCase; var vu = d < 1.2 || frustum.intersectsSphere(sph); c.f.groupe.visible = vu && montre; if (!vu) { etat.cachees++; return; } }
           n++; ins += c.f.stats().instances;
           if (c.t < 1) { c.t = Math.min(1, c.t + dt / duree); var e = c.t * c.t * (3 - 2 * c.t); c.f.groupe.scale.setScalar(metre * (0.02 + 0.98 * e)); }
           if (camera && d < proche) { local.position.set((camera.position.x - c.cx) / metre, camera.position.y / metre, (camera.position.z - c.cz) / metre); c.f.maj(dt, local); }
@@ -679,7 +692,7 @@
         etat.cases = n; etat.instances = ins;
       },
       regler: function (q) { o.qualite = q; cases.forEach(function (c) { if (c.f) c.f.regler(q); }); },
-      visible: function (v) { cases.forEach(function (c) { if (c.f) c.f.groupe.visible = !!v; }); },
+      visible: function (v) { montre = !!v; cases.forEach(function (c) { if (c.f) c.f.groupe.visible = montre; }); },
       stats: function () { var a = 0, ap = 0; cases.forEach(function (c) { if (c.f) { var s2 = c.f.stats(); a += s2.instances || 0; ap += s2.appels || 0; } }); return { instances: a, appels: ap, cases: etat.cases }; },
       /* vrai si la forêt couvre ce point (le jeu y retire ses arbres génériques) */
       couvre: function (x, z) { var c = cases.get(cle(Math.round(x / C), Math.round(z / C))); return !!(c && c.f) && (!o.masque || o.masque(x, z)); },
