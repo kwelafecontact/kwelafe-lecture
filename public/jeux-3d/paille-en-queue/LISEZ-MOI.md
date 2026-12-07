@@ -130,3 +130,6 @@ La forêt dense ne couvre plus toute l'île (c'était trop et trop lourd) : seul
 
 ## Rivières et cascades sur toute l'île (7 déc. 2026)
 Le réseau hydrographique est calculé par le moteur (`KwFX_VOL.RELIEF.reseau`, v1.9) : l'eau part de la mer, remonte le relief, chaque cellule cumule la pluie qui lui arrive (l'est est plus arrosé), et les cellules très alimentées deviennent des rivières. Les marches du relief donnent des cascades (18 générées en plus des 3 cascades nommées). La zone sèche de l'Enclos n'a pas de rivière. Attention : c'est un réseau plausible calculé à partir du relief, pas la carte réelle des rivières de La Réunion. Les rubans d'eau sont animés et s'assombrissent la nuit.
+
+## Rivières creusées et arbres hors de l'eau (7 déc. 2026)
+Les rivières sont maintenant des gorges : parois de roche de chaque côté, rochers de berge, fond sombre, eau qui coule plus vite dans les pentes avec de l'écume (module `KwFX_RIVIERE`, doc `commun/KWFX-RIVIERE.md`). Le terrain est percé le long du tracé. Aucun arbre ne pousse dans la mer, sur la frange de côte ni dans une rivière.

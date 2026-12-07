@@ -42,14 +42,15 @@ function xyz(x,y,offset=.025){return new T.Vector3((x-W/2)*KM,Math.max(0,land(x,
 const mat=new T.MeshStandardMaterial({map:tex,roughness:.93,vertexColors:true});
 // KwTerrain HD 2.3: material detail only; original elevation and UV mapping unchanged.
 const lavaCv=document.createElement('canvas');lavaCv.width=640;lavaCv.height=512;const lavaTex=new T.CanvasTexture(lavaCv);lavaTex.flipY=false;lavaTex.colorSpace=T.NoColorSpace;lavaTex.minFilter=T.LinearFilter;lavaTex.generateMipmaps=false;
-const terrainHDUniforms={kwTerrainAmount:{value:0},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
+const rivCv=document.createElement('canvas');rivCv.width=640;rivCv.height=512;{const c=rivCv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,640,512);}const rivTex=new T.CanvasTexture(rivCv);rivTex.flipY=false;rivTex.colorSpace=T.NoColorSpace;rivTex.minFilter=T.LinearFilter;rivTex.magFilter=T.LinearFilter;rivTex.generateMipmaps=false;
+const terrainHDUniforms={kwRiv:{value:rivTex},kwTerrainAmount:{value:0},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,terrainHDUniforms);
  shader.vertexShader='varying vec3 kwGroundPosition;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkwGroundPosition=position;');
  shader.fragmentShader=`varying vec3 kwGroundPosition;
  uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow;
- uniform sampler2D kwLava;uniform vec2 kwLavaSize;
+ uniform sampler2D kwLava;uniform sampler2D kwRiv;uniform vec2 kwLavaSize;
  float kwHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float kwNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kwHash(i),kwHash(i+vec2(1,0)),f.x),mix(kwHash(i+vec2(0,1)),kwHash(i+vec2(1,1)),f.x),f.y);}
  `+shader.fragmentShader;
@@ -93,9 +94,10 @@ mat.onBeforeCompile=shader=>{
  }
  }`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD24';
+mat.customProgramCacheKey=()=> 'kwTerrainHD25';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -160,5 +162,5 @@ r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value
   cine?cine.rendre():r.render(s,c);});
 window.addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
 document.getElementById('load')?.remove();
-host.cine=cine;host.perf=perf;host.renderer=r;host.ciel=ciel;host.banc=banc;host.terrain={mesh,mat,lavaCv,lavaTex,uniforms:terrainHDUniforms};
+host.cine=cine;host.perf=perf;host.renderer=r;host.ciel=ciel;host.banc=banc;host.terrain={mesh,mat,rivCv,rivTex,lavaCv,lavaTex,uniforms:terrainHDUniforms};
 export {couleurSol,host,T,xyz,land,kwGeoGround,sample,W,H,KM,EX,small,s as scene,c as camera,r as renderer};

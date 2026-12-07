@@ -14,6 +14,7 @@ import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -382,10 +383,18 @@ let FLORE=null;
 // Forêt tropicale dense (KwFX Forêt dense) : une tuile qui suit l'oiseau, indigène seulement (île d'avant la colonisation). ?foret=0 pour la couper.
 let FORET=null;
 const dansForet=(x,z)=>!!FORET&&FORET.couvre(x,z);
-function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)});
+// Aucun arbre dans l'eau : ni dans la mer (ni sur la frange où la cime déborderait), ni dans le lit d'une rivière.
+const RIVPTS=new Map();let rivPret=false;
+function rivIndex(){rivPret=true;((REL&&REL.sectionsRivieres)||[]).forEach(S=>S.forEach(q=>{const r=window.KwFX_RIVIERE.rayon(q)+.01,k=Math.floor(q.x/.12)+','+Math.floor(q.z/.12);(RIVPTS.get(k)||RIVPTS.set(k,[]).get(k)).push([q.x,q.z,r]);}));}
+function dansEau(x,z){if(solKm(x,z)<=.004)return true;
+ const e=.025;if(solKm(x+e,z)<=.0005||solKm(x-e,z)<=.0005||solKm(x,z+e)<=.0005||solKm(x,z-e)<=.0005)return true;
+ if(!rivPret)rivIndex();const I=Math.floor(x/.12),J=Math.floor(z/.12);
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=RIVPTS.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}
+ return false;}
+function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)});
  if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?2.6:4.6,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
   // la forêt dense ne couvre que les parois raides des cirques, loin de la mer (flancs de falaise intérieurs)
-  masque:window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2})});}
+  masque:(mq=>(x,z)=>mq(x,z)&&!dansEau(x,z))(window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2}))});}
 // Gouverneur de la forêt : si la fluidité tombe sous ~30 images/s pendant 3 s, la forêt passe à la qualité du dessous (eleve > moyen > faible), jamais l'inverse (pas de va-et-vient visible). ?qf=eleve|moyen|faible la fixe.
 let tForet=performance.now(),qForet=small?'faible':'moyen',gAcc=0,gN=0;const qFixe=(location.search.match(/[?&]qf=(eleve|moyen|faible)/)||[])[1];
 host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET){FORET.maj(dt,cam,E.x,E.z);
@@ -397,5 +406,5 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();
