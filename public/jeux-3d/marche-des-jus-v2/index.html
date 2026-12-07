@@ -781,5 +781,6 @@ if(!window.PIXI){document.body.insertAdjacentHTML("beforeend","<div style='posit
 else initPixi().then(()=>{mesure();try{app.renderer.resize(W,H,DPR);}catch(e){}requestAnimationFrame(frame);}).catch(e=>{console.error(e);document.body.insertAdjacentHTML("beforeend","<div style='position:fixed;inset:0;z-index:99;background:#3a1a08;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px'>Ton appareil ne peut pas afficher ce jeu. Essaie la version précédente.</div>");});
 if(location.search.includes("test"))window.jeu={get G(){return G;},get mode(){return mode;},get phase(){return phase;},tap,demarre,servir,spawn,ordre,bld,verrePos,get CY(){return CY;},cible,ux,pause,versMenu,finJeu,oiseauNouveau,pluieLetchi,get S(){return S;},set STARX(v){}};
 </script>
+<script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
 </html>

@@ -1347,5 +1347,6 @@ requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, set niveauJeu(v) { niveauJeu = v; }, get score() { return score; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
 </script>
+<script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
 </html>
