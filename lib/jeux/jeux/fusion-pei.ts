@@ -345,7 +345,7 @@ class Fusion implements Jeu {
       if (b.ne > 1 && b.y - b.r < this.ligne && this.secoue <= 0 && this.accalmie <= 0) { b.dessus += dt; if (b.dessus > 2.2) danger = true; } else b.dessus = 0;
     }
     this.alerte = this.boules.some((b) => b.dessus > 0.3) ? Math.min(1, this.alerte + dt * 2) : Math.max(0, this.alerte - dt * 2);
-    if (danger) {
+    if (danger || (this.c.duel && this.temps >= this.c.duel.duree)) {
       this.fini = true;
       this.sousPartie += Math.floor(this.score / 300); save.sous += this.sousPartie;
       const restants = FAITS.map((_, i) => i).filter((i) => !save.faits.includes(i)); let idx: number, neuf = false;
@@ -603,6 +603,11 @@ const def: DefJeu = {
   modes: {
     trankil: ["Glisse le doigt pour viser, lâche pour faire tomber le fruit.", "Deux fruits pareils qui se touchent fusionnent en un plus gros.", "Ni vent ni fruits gâtés : les clients attendent sans s'en aller."],
     probleme: ["L'alizé pousse le fruit qui tombe : vise en avance, du côté d'où vient le vent.", "Quand la marée monte, les fruits du fond flottent : glisse un fruit dessous.", "Fruits gâtés et clients pressés. Un fruit au-dessus de la ligne, et c'est fini."],
+  },
+  duel: {
+    regles: ["Duel contre Ti Zan : vous fusionnez les mêmes fruits pendant 2 minutes, avec les règles du mode « problèm » (alizé, marée, fruits gâtés).", "Le score de Ti Zan monte en haut de l'écran. Dépasse son score final avant la fin du temps, sans que la tante déborde.", "Si la tante déborde avant, la partie s'arrête : ton score est comparé à celui de Ti Zan."],
+    cible: () => 800,
+    duree: () => 120,
   },
   themeFx: "lagon",
   niveaux: 0,

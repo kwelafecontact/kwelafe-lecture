@@ -1312,6 +1312,12 @@ html[data-couleur="vanille"]{--lave:#7a5230;--lave-fonce:#5e3f24}
 .kw-mode span { font-size: 12px; opacity: .8; }
 .kw-mode.on.trankil { background: linear-gradient(135deg, #1FA3C4, #2E7D4F); border-color: #FFF4DC; transform: scale(1.03); }
 .kw-mode.on.probleme { background: linear-gradient(135deg, #E63946, #5A2A1C); border-color: #FFD23F; transform: scale(1.03); }
+.kw-mode.duel { grid-column: 1 / -1; background: rgba(255,255,255,.14); }
+.kw-mode.on.duel { background: linear-gradient(135deg, #7a2ad0, #e8283a 70%, #ffb21e); border-color: #FFF4DC; transform: scale(1.03); }
+.kw-duel-fin { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 10px; font-weight: 800; }
+.kw-duel-fin span { display: flex; flex-direction: column; min-width: 90px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.12); font-size: 24px; }
+.kw-duel-fin span b { font-size: 12px; opacity: .8; }
+.kw-duel-fin i { font-style: normal; font-size: 26px; }
 @media (max-width: 380px) { .kw-modes { grid-template-columns: 1fr; } }
 
 /* ----- Finitions premium ----- */
