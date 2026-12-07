@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>KwFX Forêt dense · démonstration</title>
+<style>
+html,body{margin:0;height:100%;background:#16221a;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#menu{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:600 15px system-ui;color:#f4f1dc;background:rgba(22,40,28,.78);border:1px solid rgba(244,241,220,.35);border-radius:12px;padding:10px 14px;min-height:44px}
+button.on{background:#2f6a3c;border-color:#bfe0a8}
+#titre{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#f4f1dc;text-shadow:0 1px 6px #000;pointer-events:none}
+#titre{padding:0 12px;box-sizing:border-box}#titre b{font-size:19px;display:block}#titre span{font-size:14px;opacity:.9}
+#mesure{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 58px);left:0;right:0;color:#f4f1dc;font:12px ui-monospace,monospace;text-shadow:0 1px 4px #000;text-align:center;opacity:.85;pointer-events:none}
+#lien{position:fixed;left:0;right:0;bottom:2px;text-align:center;font-size:11px;color:#f4f1dc;opacity:.0}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="titre"><b>Forêt éponge de Bébour</b><span>Glisse le doigt pour regarder autour de toi</span></div>
+<div id="mesure"></div>
+<div id="menu">
+ <button data-p="bebour" class="on">Bébour</button><button data-p="belouve">Bélouve</button><button data-p="basse">Forêt basse</button>
+ <button data-m="sec">Soleil</button><button data-m="brume" class="on">Brume</button><button data-m="pluie">Pluie</button>
+ <button data-q="faible">Faible</button><button data-q="moyen" class="on">Moyen</button><button data-q="eleve">Élevé</button>
+</div>
+<script src="kwelafe-fx-flore-biblio.js"></script><script src="kwelafe-fx-flore-monde.js"></script><script src="kwelafe-fx-foret-dense.js"></script>
+<script type="module">
+import * as T from './three.module.js';
+const F = window.KwFX_FORET_DENSE, canvas = document.getElementById('c'), mesure = document.getElementById('mesure');
+const petit = Math.min(innerWidth, innerHeight) < 700;
+const rend = new T.WebGLRenderer({ canvas, antialias: !petit, powerPreference: 'high-performance' });
+rend.setPixelRatio(Math.min(devicePixelRatio || 1, petit ? 1.5 : 2));
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(66, 1, 0.1, 400);
+scene.add(new T.HemisphereLight(0xdcebdc, 0x4a5a3c, 2.0)); const soleil = new T.DirectionalLight(0xfff1c8, 1.4); soleil.position.set(30, 60, 20); scene.add(soleil);
+const sol = new T.Mesh(new T.PlaneGeometry(260, 260), new T.MeshLambertMaterial({ color: 0x2f4a26 })); sol.rotation.x = -Math.PI / 2; scene.add(sol);
+const sentier = [{ x: -90, z: 0 }, { x: -40, z: 6 }, { x: 10, z: -4 }, { x: 60, z: 8 }, { x: 100, z: 0 }];
+const etat = { profil: 'bebour', meteo: 'brume', qualite: petit ? 'faible' : 'moyen', foret: null, lacet: 0, tangage: 0, marche: 0 };
+function bati() {
+  if (etat.foret) etat.foret.liberer();
+  const plan = F.planifier({ profil: etat.profil, graine: 7, qualite: etat.qualite, sentier, largeur: 200, profondeur: 90 });
+  etat.plan = plan; etat.foret = F.appliquer(T, scene, plan, { meteo: etat.meteo, heure: 11 });
+  sol.material.color.set(F.PROFILS[etat.profil].sousBois);
+}
+function taille() { const w = innerWidth, h = innerHeight; rend.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', taille); taille(); bati();
+// regarder autour : le glisser fait tourner la tête (pas de simple toucher)
+let ptr = null;
+canvas.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); e.preventDefault(); });
+canvas.addEventListener('pointermove', e => { if (!ptr) return; etat.lacet -= (e.clientX - ptr.x) * 0.006; etat.tangage = Math.max(-0.7, Math.min(0.9, etat.tangage - (e.clientY - ptr.y) * 0.004)); ptr = { x: e.clientX, y: e.clientY }; e.preventDefault(); });
+canvas.addEventListener('pointerup', () => { ptr = null; }); canvas.addEventListener('pointercancel', () => { ptr = null; });
+document.querySelectorAll('#menu button').forEach(b => b.addEventListener('click', () => {
+  const g = b.dataset.p ? 'p' : b.dataset.m ? 'm' : 'q'; document.querySelectorAll('#menu [data-' + g + ']').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  if (g === 'p') etat.profil = b.dataset.p; if (g === 'm') etat.meteo = b.dataset.m; if (g === 'q') etat.qualite = b.dataset.q; bati();
+  document.querySelector('#titre b').textContent = F.PROFILS[etat.profil].nom;
+}));
+let t0 = performance.now(), fpsN = 0, fpsT = 0; const memo = { bas: 0, haut: 0 };
+function boucle(t) {
+  const dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
+  etat.marche += dt * 1.1; const x = -80 + (etat.marche * 2.2) % 160; // marche lente le long du sentier, retour au début en fin de sentier
+  let z = 0; for (let i = 0; i < sentier.length - 1; i++) if (x >= sentier[i].x && x <= sentier[i + 1].x) z = sentier[i].z + (sentier[i + 1].z - sentier[i].z) * (x - sentier[i].x) / (sentier[i + 1].x - sentier[i].x);
+  cam.position.set(x, 1.7 + Math.sin(etat.marche * 5) * 0.03, z); cam.rotation.order = 'YXZ'; cam.rotation.set(etat.tangage, -Math.PI / 2 + etat.lacet, 0);
+  etat.foret.maj(dt, cam); rend.render(scene, cam);
+  fpsN++; fpsT += dt; if (fpsT > 2) { const fps = fpsN / fpsT; const r = F.qualiteAuto(fps, etat.qualite, memo); if (r.qualite !== etat.qualite) { etat.qualite = r.qualite; etat.foret.regler(r.qualite); document.querySelectorAll('#menu [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === r.qualite)); }
+    const s = etat.foret.stats(); mesure.textContent = Math.round(fps) + ' i/s · ' + s.instances + ' plantes · ' + s.appels + ' appels'; fpsN = 0; fpsT = 0; }
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+document.addEventListener('visibilitychange', () => { t0 = performance.now(); });
+</script></body></html>

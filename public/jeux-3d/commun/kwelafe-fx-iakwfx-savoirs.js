@@ -48,6 +48,7 @@
   if (global.KwFX_VOL && global.KwFX_VOL.savoir) ajouter(global.KwFX_VOL.savoir, global.KwFX_VOL);
   if (global.KwFX_SURVIE && global.KwFX_SURVIE.savoir) ajouter(global.KwFX_SURVIE.savoir, global.KwFX_SURVIE);
   if (global.KwFX_SOL) { global.KwFX_SOL.savoir.moduleNom = 'kwelafe-fx-sol.js'; ajouter(global.KwFX_SOL.savoir, global.KwFX_SOL); }
+  if (global.KwFX_FORET_DENSE && global.KwFX_FORET_DENSE.savoir) ajouter(global.KwFX_FORET_DENSE.savoir, global.KwFX_FORET_DENSE);
   if (global.KwFX_MONDE3D && global.KwFX_MONDE3D.savoir) ajouter(global.KwFX_MONDE3D.savoir, global.KwFX_MONDE3D);
   if (global.KwFX_FAUNE && global.KwFX_FAUNE.savoir) ajouter(global.KwFX_FAUNE.savoir, global.KwFX_FAUNE);
   if (global.KwFX_PLAISIR && global.KwFX_PLAISIR.savoir) ajouter(global.KwFX_PLAISIR.savoir, global.KwFX_PLAISIR);
