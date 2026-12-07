@@ -54,4 +54,4 @@ Une seule tuile (150 m de forêt à l'échelle `metre`, 110 m sur téléphone) r
 - Centres calés sur une grille, graine par case : même endroit, même forêt. Reconstruction au plus toutes les 2,5 s ; géométries en cache (`appliquer(..., {cache: Map})`).
 - Plantes sous le niveau de la mer retirées. `zone()` sert au jeu à retirer les arbres génériques de la tuile.
 - Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=1`).
-- Limites : vitesse sur iPhone/iPad non mesurée ; la tuile apparaît d'un coup au changement de case (pas de fondu) ; arbres en forêt assez grands par rapport à l'oiseau.
+- Limites : vitesse sur iPhone/iPad non mesurée ; fondu par croissance (1,6 s) au changement de case ; arbres à l échelle 0,006 (plus petits qu au premier branchement).
