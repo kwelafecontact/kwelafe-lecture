@@ -13,6 +13,7 @@ import { JEUX_ESSAI_3_MIN } from "@/lib/jeux/gratuits";
 const ESSAI_SECONDES = 180;
 import { PROFILS, lireProfil, ecrireProfil, vibrationsPossibles, vibrationsActives, ecrireVibrations, vibrer, type Profil } from "@/lib/jeux/commun/profils";
 import { lireReglages, ecrireReglages } from "@/lib/reglages";
+import { jourReunion } from "@/lib/jour";
 import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente, type PartieEnCours, type Local, type TourGain, type AlbumGain } from "@/lib/jeux/commun/progression";
 
 type Donnees = { etoiles?: Record<string, number>; record?: number; album?: string[]; hab?: Record<string, number> };
@@ -28,6 +29,16 @@ function fusionner(a: Donnees, b: Donnees | undefined): Donnees {
   return { ...a, ...b, etoiles, record: Math.max(a.record || 0, b.record || 0), ...(album.length ? { album } : {}), ...(Object.keys(hab).length ? { hab } : {}) };
 }
 type Ecran = "chargement" | "accueil" | "niveaux" | "jeu" | "pause" | "fin" | "erreur";
+
+/** Défi du jour générique : un niveau différent chaque jour (heure de La Réunion) pour tous les jeux à niveaux qui n'ont pas leur propre « tableau du jour ». */
+function defiDuJour(def: DefJeu | null, id: string) {
+  if (!def || def.niveaux <= 0 || def.progression?.niveauDuJour) return null;
+  const date = jourReunion();
+  const niveau = (Math.floor(Date.parse(date + "T00:00:00Z") / 86400e3) % def.niveaux) + 1;
+  let fait = false;
+  try { fait = localStorage.getItem("kw:defi-jour:" + id) === date + ":" + niveau; } catch { /* stockage indisponible : le défi reste jouable */ }
+  return { niveau, fait, date };
+}
 
 export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = false, urlAbonnement = "" }: { id: string; recordInitial: number; donneesInitiales: Donnees; essai?: boolean; urlAbonnement?: string }) {
   // Essai gratuit (Kwélafé Studio) : premier niveau, ou une seule partie pour les jeux sans niveaux
@@ -148,6 +159,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
     const etoiles = { ...(d.etoiles || {}) };
     const k = md === "probleme" || dl ? "p" + n : String(n);
     if (df && df.niveaux > 0 && r.gagne) etoiles[k] = Math.max(etoiles[k] || 0, r.etoiles);
+    if (r.gagne) { const dj = defiDuJour(df, id); if (dj && dj.niveau === n) { try { localStorage.setItem("kw:defi-jour:" + id, dj.date + ":" + dj.niveau); } catch { /* rien */ } } }
     const nouveauRecord = r.score > rec;
     if (r.duel?.gagne) { try { const cle = "kw-duels-" + id; const n = (parseInt(localStorage.getItem(cle) || "0", 10) || 0) + 1; localStorage.setItem(cle, String(n)); setDuelsGagnes(n); } catch { /* rien */ } }
     const suivantes: Donnees = { ...d, etoiles, record: Math.max(rec, r.score), ...((df?.progression?.exporter?.() || {}) as Donnees), ...((r.extra || {}) as Donnees) };
@@ -264,6 +276,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
               {def.niveaux > 0
                 ? <button className={reprise ? "btn secondaire" : "btn"} onClick={() => setEcran("niveaux")}>Jouer · {totalEtoiles}/{def.niveaux * 3} ★</button>
                 : <button className={reprise ? "btn secondaire" : "btn"} onClick={() => jouer(1)}>{reprise ? "Nouvelle partie" : "Jouer"}{record ? ` · record ${record}` : ""}</button>}
+              {(() => { const dj = defiDuJour(def, id); return dj ? <button className="btn secondaire" onClick={() => jouer(dj.niveau)}><Picto nom="etoile" taille={20} /> {dj.fait ? "Défi du jour réussi, rejouer" : `Défi du jour · niveau ${dj.niveau}`}</button> : null; })()}
             </div>
             {def.progression && (
               <div className="kw-progression">
