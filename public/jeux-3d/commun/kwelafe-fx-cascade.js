@@ -75,6 +75,11 @@
       nom: 'Rivière des Marsouins à Takamaka (torrent à cascadelles et vasques)', note: 'plusieurs chutes et bassins le long d\'une rivière, canyoning',
       hauteur: 9, largeur: 8, debit: 2.2, paliers: 2, ondulation: 0.3, brins: 20, bassin: { rayon: 8, profondeur: 3, forme: 0.18 },
       eau: { clair: '#86cdd2', profond: '#1f7285', rive: '#5a9a78', ecume: '#f6fbfb' }, roche: 'basalte', mousse: 0.9, colonnes: 0, ciel: '#bcd4d8'
+    },
+    troudefer: {
+      nom: 'Trou de Fer (Bras de Caverne, plusieurs sauts dans un canyon étroit)', note: 'chutes très hautes dans un canyon étroit, en quatre sauts ; valeurs de JEU (hauteur réduite à ce que la caméra peut montrer)',
+      hauteur: 120, largeur: 6, debit: 1.3, paliers: 4, ondulation: 0.35, brins: 22, bassin: { rayon: 9, profondeur: 5, forme: 0.12 },
+      eau: { clair: '#7fc9d2', profond: '#1b6479', rive: '#4f8f74', ecume: '#f4fafa' }, roche: 'basalte', mousse: 1.0, colonnes: 0, ciel: '#b4ccd2'
     }
   };
 
@@ -520,6 +525,7 @@
     ],
     types: Object.keys(PROFILS).map(function (k) { var p = PROFILS[k]; return { id: k, nom: p.nom, ou: p.note, altitude: 'hauteur de jeu ' + p.hauteur + ' m', couleur: p.eau.clair, regle: p.paliers + ' palier(s), ' + p.brins + ' brins' }; }),
     regles: [
+      'Jeu en canvas 2D (vu de face ou de dessus) : appeler KwFX_CASCADE.dessiner2D (chute) et dessinerRiviere2D (courant), même hydraulique que la 3D, sans THREE ; ne rien tirer au hasard au dessin (graine + temps) ; passer qualiteAuto pour réduire seul. Branché dans Canyoning Trou de Fer (chute et corridor) et Pêche de rivière (habille la chute du jeu, même géométrie).',
       'Composer l\'eau par ÉLÉMENTS : chute (brins), bassin (impact, ondes, écume), rivière amont et aval (calme, rapide, cascadelles, vasques), paroi et rochers, brume. Une cascade sans bassin ni brume est un rideau.',
       'Faire tomber l\'eau sur une PARABOLE : portée = vitesse au seuil × temps de chute, hauteur ∝ s², portée ∝ s. La chute n\'est jamais parfaitement verticale ; elle s\'éloigne de la paroi.',
       'Dessiner la chute en BRINS (rubans) qui défilent plus vite vers le bas, plus blancs vers le bas (eau aérée), avec des bords doux : jamais un plan uni. Des brins plus nombreux et plus larges au débit fort.',
@@ -548,11 +554,84 @@
     inconnu: ['Vitesse sur iPhone et iPad non mesurée.', 'Pas de reflets exacts (teinte de Fresnel simple) ni de simulation de fluide.', 'Pas d\'ombres portées sur l\'eau ; la paroi est un relief simple, pas la roche réelle du site.', 'Pas encore branché dans un jeu : seule la page de démonstration l\'utilise.']
   };
 
+  /* ============================================================ dessin 2D (canvas) : même hydraulique, sans THREE ; pour les jeux vus de face ou de haut
+   * Rien n'est aléatoire au dessin (graine + temps) : pas de scintillement d'une image à l'autre. Retourne des mesures pour les tests. */
+  var CACHE_HYD = {};
+  function hydProfil(profil, meteo) {
+    var P = PROFILS[profil] || PROFILS.voile, M = METEOS[meteo] || METEOS.normal, cle = profil + '|' + meteo;
+    if (!CACHE_HYD[cle]) CACHE_HYD[cle] = { P: P, M: M, hyd: hydraulique(P.hauteur / P.paliers, P.debit * M.debit, P.largeur) };
+    return CACHE_HYD[cle];
+  }
+  function teinteCrue(hex, crue, trouble) {   // mélange de l'eau claire vers l'eau rousse selon la crue et le trouble
+    var k = borne(crue * 0.85 + trouble * 0.35, 0, 0.92), a = [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)], b = [176, 113, 74];
+    return 'rgb(' + Math.round(melanger(a[0], b[0], k)) + ',' + Math.round(melanger(a[1], b[1], k)) + ',' + Math.round(melanger(a[2], b[2], k)) + ')';
+  }
+  /* o : {x, y, w, h} zone de la chute (haut à bas), profil, meteo, heure, t (s), graine, qualite, sens (+1 ou -1 : côté où le jet s'écarte), arcEnCiel (false pour couper) */
+  function dessiner2D(ctx, o) {
+    var d = hydProfil(o.profil, o.meteo || 'normal'), P = d.P, M = d.M, hyd = d.hyd, Q = QUALITES[o.qualite] || QUALITES.moyen, t = o.t || 0, g = o.graine == null ? 1 : o.graine, sens = o.sens < 0 ? -1 : 1;
+    var x = o.x, y = o.y, w = o.w, h = o.h, amb = ambiance(o.profil, o.meteo || 'normal', o.heure);
+    var nappe = borne(0.3 + 0.28 * Math.sqrt(P.debit * M.debit), 0.3, 0.95) * w, n = Math.max(4, Math.round(P.brins * Q.brinsPart)), vit = h * (0.5 + 0.5 * Math.min(1, hyd.vitesseImpact / 45)) * (0.7 + 0.3 * Math.min(1.6, M.debit));
+    var ecart = sens * w * 0.12 * Math.min(1, hyd.portee / 8), cx = x + w / 2, eau = teinteCrue(P.eau.clair, M.crue, M.trouble), ecume = P.eau.ecume, i, k, R = alea(g * 31 + 7), tr = 0;
+    ctx.save();
+    var nap = ctx.createLinearGradient(cx - nappe / 2, 0, cx + nappe / 2, 0);   // la nappe : transparente aux bords, plus dense au centre
+    nap.addColorStop(0, 'rgba(255,255,255,0)'); nap.addColorStop(0.5, 'rgba(255,255,255,' + (0.28 + 0.2 * Math.min(1, P.debit * M.debit / 2)) + ')'); nap.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = nap; ctx.fillRect(cx - nappe / 2, y, nappe, h);
+    ctx.lineCap = 'round';
+    for (i = 0; i < n; i++) {   // les brins : lignes qui descendent en suivant la parabole du jet (déplacement latéral ∝ s²)
+      var u = ((i + 0.5) / n - 0.5) * nappe, ph = R() * 1000, fr = 0.6 + R() * 0.9, ep = 1.2 + R() * 2.2 + P.debit * M.debit * 0.6, long = 26 + R() * 60, ond = P.ondulation * (0.3 + R() * 0.7) * nappe * 0.05;
+      var dec = ((t * vit * (0.85 + R() * 0.3) + ph) % (h + long)) - long;   // position de la tête du brin (px) : défile vers le bas
+      ctx.beginPath();
+      for (k = 0; k <= 6; k++) {
+        var yy = dec + long * k / 6, s = borne(yy / h, 0, 1); if (yy < 0 || yy > h) continue;
+        var xx = cx + u * (1 + s * 0.08) + ecart * s * s + ond * Math.sin(s * TAU * fr + ph + t * 1.3) * Math.min(1, s * 3);
+        if (k === 0 || !tr) ctx.moveTo(xx, y + yy); else ctx.lineTo(xx, y + yy); tr = 1;
+      }
+      tr = 0; ctx.strokeStyle = i % 3 === 0 ? ecume : eau; ctx.globalAlpha = 0.35 + 0.45 * R(); ctx.lineWidth = ep; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    var bx = cx + ecart, by = y + h, rb = nappe * (0.9 + 0.35 * M.brume);   // le pied : écume au point d'impact et brume qui monte
+    var br = ctx.createRadialGradient(bx, by, 2, bx, by, rb);
+    br.addColorStop(0, 'rgba(255,255,255,' + borne(0.55 * M.brume * (0.6 + 0.4 * Math.min(1, hyd.vitesseImpact / 40)), 0, 0.85) + ')'); br.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = br; ctx.fillRect(bx - rb, by - rb, rb * 2, rb * 2);
+    var em = Math.round(Q.embruns / 10);
+    for (i = 0; i < em; i++) {   // embruns : courtes gouttes projetées de part et d'autre du point d'impact, retombant sur une parabole
+      var ph2 = (t * 0.9 + R()) % 1, dir = R() < 0.5 ? -1 : 1, vx = (0.3 + R() * 0.7) * nappe * 0.5, hh = (0.25 + R() * 0.5) * nappe * 0.6;
+      ctx.fillStyle = ecume; ctx.globalAlpha = (1 - ph2) * 0.6; ctx.beginPath(); ctx.arc(bx + dir * vx * ph2, by - hh * 4 * ph2 * (1 - ph2), 1 + R() * 1.6, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    var arc = o.arcEnCiel !== false && Q.arc && amb.arcEnCiel;
+    if (arc) {   // arc-en-ciel : seulement si le soleil est entre 1° et 42°, jamais en crue (voir ambiance)
+      var cols = ['#e5483e', '#f19a3c', '#f2d93f', '#58b86a', '#3f86d4', '#6a4fb3'], r0 = rb * 1.1;
+      for (i = 0; i < cols.length; i++) { ctx.strokeStyle = cols[i]; ctx.globalAlpha = 0.16; ctx.lineWidth = rb * 0.07; ctx.beginPath(); ctx.arc(bx, by + rb * 0.15, r0 + i * rb * 0.07, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    return { brins: n, nappe: nappe, vitesse: vit, ecart: ecart, embruns: em, arcEnCiel: !!arc, vitesseImpact: hyd.vitesseImpact, portee: hyd.portee };
+  }
+  /* la rivière vue du dessus ou de face : des reflets qui défilent le long du courant. o : {x, y, w, h, profil, meteo, t, graine, qualite, regime (0 calme, 1 rapide, 2 cascadelle), vers (+1 vers le bas, -1 vers le haut)} */
+  function dessinerRiviere2D(ctx, o) {
+    var d = hydProfil(o.profil, o.meteo || 'normal'), P = d.P, M = d.M, Q = QUALITES[o.qualite] || QUALITES.moyen, reg = o.regime == null ? 1 : o.regime, t = o.t || 0, vers = o.vers < 0 ? -1 : 1;
+    var x = o.x, y = o.y, w = o.w, h = o.h, vit = (reg === 0 ? 0.5 : reg === 1 ? 1.4 : 2.6) * (0.6 + 0.4 * P.debit * M.debit), n = Math.round((reg === 0 ? 8 : reg === 1 ? 14 : 22) * (0.5 + Q.brinsPart * 0.7)), R = alea((o.graine == null ? 1 : o.graine) * 53 + 3), i;
+    var eau = teinteCrue(P.eau.clair, M.crue, M.trouble), ecume = P.eau.ecume;
+    ctx.save(); ctx.lineCap = 'round';
+    for (i = 0; i < n; i++) {
+      var px = x + R() * w, ph = R() * 1000, long = (8 + R() * 18) * (reg === 2 ? 1.6 : 1), dec = ((t * vit * 26 * (0.8 + R() * 0.4) * vers + ph) % (h + long) + (h + long)) % (h + long) - long, amp = (reg === 0 ? 3 : 5) + R() * 6;
+      ctx.strokeStyle = reg === 2 && i % 2 === 0 ? ecume : eau; ctx.globalAlpha = (reg === 2 ? 0.55 : 0.3) * (0.6 + 0.4 * R()); ctx.lineWidth = reg === 2 ? 2.2 : 1.6;
+      ctx.beginPath(); ctx.moveTo(px, y + dec); ctx.quadraticCurveTo(px + amp * Math.sin(t * 1.4 + ph), y + dec + long / 2, px, y + dec + long); ctx.stroke();
+    }
+    if (reg === 2) {   // écume en plaques sur les cascadelles
+      var m = Math.round(6 * Q.brinsPart);
+      for (i = 0; i < m; i++) { var fx = x + R() * w, fy = y + ((R() * h + t * 20 * vers * vit) % h + h) % h, fr = 3 + R() * 6; ctx.fillStyle = ecume; ctx.globalAlpha = 0.3 + 0.2 * Math.sin(t * 3 + i); ctx.beginPath(); ctx.arc(fx, fy, fr, 0, TAU); ctx.fill(); }
+    }
+    ctx.restore();
+    return { traits: n, vitesse: vit, regime: reg };
+  }
+
   var API = {
     version: '1.0', PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
     planifier: planifier, appliquer: appliquer, hydraulique: hydraulique, niveauEau: niveauEau, profondeur: profondeur, courant: courant, creusement: creusement, volumeSon: volumeSon, ambiance: ambiance,
     risqueCrue: risqueCrue, arcEnCielVisible: arcEnCielVisible, hauteurSoleilDeg: hauteurSoleilDeg, qualiteAuto: qualiteAuto, rayonContour: rayonContour,
-    donneesChute: donneesChute, donneesBassin: donneesBassin, donneesLit: donneesLit, savoir: SAVOIR,
+    donneesChute: donneesChute, donneesBassin: donneesBassin, donneesLit: donneesLit, dessiner2D: dessiner2D, dessinerRiviere2D: dessinerRiviere2D, savoir: SAVOIR,
     _test: { alea: alea, bruit: bruit, fbm: fbm, repere: repere }
   };
   global.KwFX_CASCADE = API;

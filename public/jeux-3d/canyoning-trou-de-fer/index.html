@@ -154,6 +154,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
   <div id="lien"><span>kwelafeproduction.com</span></div>
 </div>
 
+<script src="/jeux-3d/commun/kwelafe-fx-cascade.js"></script>
 <script src="kwelafe-fx-sonotheque.js"></script>
 <script src="kwelafe-fx.js"></script>
 <script>
@@ -162,6 +163,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 var $=function(i){return document.getElementById(i)};
 
 /* ---------- Données ---------- */
+/* KwFX Cascade (cœur du moteur, commun/) : eau des chutes et du corridor ; qualité réduite toute seule si l'image ralentit */
+var CASC=(typeof KwFX_CASCADE!=='undefined'&&KwFX_CASCADE.dessiner2D)?KwFX_CASCADE:null,qualiteFx='moyen',_fpsN=0,_fpsT=0,_memoFx={bas:0,haut:0};
+function adapteQualite(dtMs){if(!CASC||!(dtMs>0)||dtMs>250)return;_fpsT+=dtMs;_fpsN++;if(_fpsT<1500)return;var fps=_fpsN*1000/_fpsT;_fpsN=0;_fpsT=0;qualiteFx=CASC.qualiteAuto(fps,qualiteFx,_memoFx).qualite}
 var ETAPES=[
  {nom:'Entrée du Bras de Caverne',court:'Entrée',long:100,type:'chute',obst:'bloc',dens:6.2,pluie:.35,teinte:'#2d6a80'},
  {nom:'La deuxième chute',court:'Chute 2',long:90,type:'chute',obst:'bloc',dens:5.4,pluie:.45,teinte:'#2b6277'},
@@ -396,16 +400,25 @@ function dessine(t){
  /* chute d'eau décorative, du côté opposé au joueur */
  if(!nage){
   var fw=G.laneW*.46,fxl=(idx%2===0)?l+G.laneW*.18:r-G.laneW*.18-fw;
+  if(CASC){
+   /* KwFX Cascade : hydraulique du profil « troudefer », météo selon la pluie de l'étape ; la Lessiveuse est la plus arrosée */
+   CASC.dessiner2D(ctx,{x:fxl,y:0,w:fw,h:H,profil:'troudefer',meteo:E.pluie>=.55?'pluie':'normal',heure:9,t:t/1000+off*.0004,graine:idx+1,qualite:qualiteFx,sens:(idx%2===0)?1:-1});
+  }else{
   var gr=ctx.createLinearGradient(fxl,0,fxl+fw,0);gr.addColorStop(0,'rgba(255,255,255,.0)');gr.addColorStop(.5,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle=gr;ctx.fillRect(fxl,0,fw,H);
   ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();
   var sh=(t*.5+off*.6);for(var i=0;i<9;i++){var xx=fxl+fw*(.12+.095*i*1.0),y0=((sh*(1.1+i*.07))%140);for(var y=-140+y0;y<H;y+=140){ctx.moveTo(xx,y);ctx.lineTo(xx+(i%2?2:-2),y+46)}}
   ctx.stroke();
+  }
  }else{
-  /* eau du corridor : reflets qui défilent */
+  /* eau du corridor : le courant du module (régime « rapide »), sinon reflets simples */
+  if(CASC){
+   CASC.dessinerRiviere2D(ctx,{x:l+10,y:0,w:cw-20,h:H,profil:'troudefer',meteo:'normal',t:t/1000,graine:7,qualite:qualiteFx,regime:1,vers:1});
+  }else{
   ctx.strokeStyle='rgba(200,235,255,.22)';ctx.lineWidth=2;ctx.beginPath();
   for(i=0;i<16;i++){var yy=((i*83+off*.9)%(H+60))-30;ctx.moveTo(l+10,yy);ctx.bezierCurveTo(l+cw*.3,yy-8,l+cw*.6,yy+8,r-10,yy)}
   ctx.stroke();
+  }
  }
  /* murs latéraux sombres, bord irrégulier */
  ctx.fillStyle='#1c130e';
@@ -525,7 +538,7 @@ function personnage(x,y,t,J){
 var tZero=0;
 function boucle(ts){
  if(!tPrec)tPrec=ts;var dt=Math.min(.05,(ts-tPrec)/1000);tPrec=ts;tEcoule=ts;
- try{maj(dt);dessine(ts)}catch(e){console.error(e)}
+ try{maj(dt);adapteQualite(dt*1000);dessine(ts)}catch(e){console.error(e)}
  requestAnimationFrame(boucle);
 }
 

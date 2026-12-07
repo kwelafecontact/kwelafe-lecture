@@ -137,6 +137,23 @@
       x.restore();
     }
   }
+  /* KwFX Cascade (cœur du moteur) : une chute d'eau qui alimente le bassin, au bord droit, hors de la zone de pêche. Le profil dépend du poste, la météo suit celle du jeu. */
+  function profilPoste() {
+    var n = ''; try { n = (window.__kwpJeu && window.__kwpJeu.nomPoste && window.__kwpJeu.nomPoste()) || ''; } catch (e) {}
+    return /Langevin/.test(n) ? 'langevin' : /Roches/.test(n) ? 'prisme' : /Mât|Remparts/.test(n) ? 'troudefer' : 'torrent';
+  }
+  function meteoJeu() {
+    var l = document.getElementById('river-weather-status'), m = l ? l.textContent : '';
+    return /^Crue/.test(m) ? 'crue' : /^(Pluie|Orage|Décrue)/.test(m) ? 'pluie' : 'normal';
+  }
+  function dessinerCascade(y0) {
+    var C = window.KwFX_CASCADE; if (!C || !C.dessiner2D || y0 < 40) return;
+    /* même géométrie que la chute du jeu (KwWaterfallPhysical.geometry) : le module habille la chute existante, il ne la déplace pas */
+    var g = null; try { g = typeof game !== 'undefined' ? game : null; } catch (e) {}
+    var L = g && g.L ? g.L : W / D, s = g && g.surf ? g.surf : y0 / D, sc = W / L, w0 = Math.max(28, L * 0.075), gx = L * 0.72 + w0 * 0.5, top = Math.max(4, s - Math.min(150, Math.max(75, s * 0.77)));
+    var nom = profilPoste();
+    C.dessiner2D(x, { x: (gx - w0 * 0.45) * sc, y: top * sc, w: w0 * 0.9 * sc, h: (s - top) * sc, profil: nom, meteo: meteoJeu(), heure: heure, t: t, graine: nom.length * 7 + 3, qualite: q >= 1 ? 'moyen' : 'faible', sens: -1 });
+  }
   function lancerVol() {
     var sens = Math.random() < 0.5 ? 1 : -1;
     vol = { t: 0, d: rnd(13, 18), sens: sens, y: rnd(0.35, 0.7), s: Math.max(24, Math.min(46, W / D * 0.05)) * D };
@@ -175,7 +192,7 @@
     if (!W || !H || q === 0) return;
     var y0 = H * ligneEau();
     flash *= Math.pow(0.12, dt);
-    dessinerRayons(y0); dessinerCaustiques(y0); dessinerPoussieres(y0, dt); dessinerBulles(y0, dt); dessinerLucioles(y0, dt); dessinerFlash(y0); dessinerEclats(y0); dessinerPetales(y0, dt);
+    dessinerRayons(y0); dessinerCaustiques(y0); dessinerPoussieres(y0, dt); dessinerBulles(y0, dt); dessinerLucioles(y0, dt); dessinerFlash(y0); dessinerEclats(y0); dessinerCascade(y0); dessinerPetales(y0, dt);
     prochainVol -= dt; if (prochainVol <= 0 && !vol) { lancerVol(); prochainVol = rnd(28, 50); }
     dessinerVol(y0, dt);
   }

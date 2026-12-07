@@ -58,3 +58,17 @@ Exemple de relief : `y = niveauEau(plan,x,z) - 0.18 - creusement(plan,x,z)` (c'e
 - Pas encore branché dans un jeu : seule la page de démonstration l'utilise.
 ## Prochains savoirs à ranger ici
 Reflets plans (ciel et paroi), éclaboussures sur les rochers, gué et passerelle, pêche en rivière, marmites de géant, son d'eau relié à la sonothèque, branchement dans Canyoning Trou de Fer, Pêche de rivière et le décor des jeux de randonnée.
+
+
+## Jeux en canvas 2D (ajout du 7 déc. 2026)
+
+Le module sert aussi aux jeux dessinés en 2D, sans Three.js :
+
+- `KwFX_CASCADE.dessiner2D(ctx, {x, y, w, h, profil, meteo, heure, t, graine, qualite, sens})` : une chute sur la zone donnée (nappe, brins qui suivent la parabole du jet, brume et embruns au pied, arc-en-ciel si le soleil est entre 1° et 42° et hors crue). La largeur de nappe, la vitesse des brins et l'écart du jet viennent de l'hydraulique du profil et de la météo.
+- `KwFX_CASCADE.dessinerRiviere2D(ctx, {x, y, w, h, profil, meteo, t, regime, vers, graine, qualite})` : reflets qui défilent le long du courant (0 calme, 1 rapide, 2 cascadelle avec écume).
+- Rien n'est aléatoire au dessin : même graine et même temps donnent la même image. Les deux fonctions renvoient des mesures (brins, vitesse, écart, arc-en-ciel) utilisées par les tests.
+- Nouveau profil `troudefer` (canyon étroit, quatre sauts ; valeurs de jeu).
+
+Branchements : `canyoning-trou-de-fer/index.html` (chute décorative et eau du corridor, qualité adaptative avec `qualiteAuto`, repli sur l'ancien dessin si le module manque) et `peche-riviere/decor.js` (habille la chute du jeu avec la même géométrie, profil selon le poste, météo lue sur celle du jeu).
+
+Preuves : `node outils/tester-cascade.mjs` (208 tests) et `node outils/tester-cascade-jeux.mjs <dossier>` (16 tests Chrome, captures paysage et portrait des deux jeux).

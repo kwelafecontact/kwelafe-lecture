@@ -465,5 +465,5 @@
   }
   var essais = 0, iv = setInterval(function () { essais++; if (epurerMenu() || essais > 40) clearInterval(iv); }, 250);
 
-  window.__kwpJeu = { postes: POSTES.length, ouvrirPostes: ouvrirPostes, ouvrirCarnet: ouvrirCarnet, jouerPoste: jouerPoste, etat: lire, effacer: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
+  window.__kwpJeu = { postes: POSTES.length, nomPoste: function () { return POSTES[niveauActuel() - 1].nom; }, ouvrirPostes: ouvrirPostes, ouvrirCarnet: ouvrirCarnet, jouerPoste: jouerPoste, etat: lire, effacer: function () { try { localStorage.removeItem(KEY); } catch (e) {} } };
 })();

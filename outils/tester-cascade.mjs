@@ -124,4 +124,25 @@ t('savoir : règles, pièges, limites',S.regles.length>=8&&S.pieges.length>=4&&S
 t('savoir : un type par profil',S.types.length===profils.length);
 t('registre : cascade rangée',R.liste().some(x=>x.sujet==='cascade'&&x.module==='kwelafe-fx-cascade.js'));
 t('registre : avantDeCreer',R.avantDeCreer('cascade').preuves.length===3);
+// ---------- dessin 2D (canvas) : faux contexte qui compte les appels
+const faux=()=>{const c={n:{},log:[]};const f=new Proxy(c,{get(o,k){if(k==='save'||k==='restore'||k==='_c')return k==='_c'?o:()=>{};return k in o?o[k]:(...a)=>{o.n[k]=(o.n[k]||0)+1;o.log.push(k+':'+a.map(v=>typeof v==='number'?Math.round(v*100)/100:v).join(','));if(k==='createLinearGradient'||k==='createRadialGradient')return{addColorStop(){}};}},set(o,k,v){o[k]=v;return true}});return f};
+t('2D : fonctions exposées',typeof C.dessiner2D==='function'&&typeof C.dessinerRiviere2D==='function');
+t('profil troudefer : plan valide, 4 paliers',C.PROFILS.troudefer&&C.planifier({profil:'troudefer',graine:3}).chutes.length===4);
+const z={x:100,y:0,w:200,h:400,profil:'troudefer',meteo:'normal',heure:8,t:1.3,graine:5};
+const c1=faux(),r1=C.dessiner2D(c1,z),c2=faux(),r2=C.dessiner2D(c2,z);
+t('2D chute : déterministe (même image pour même temps)',c1.log.join('|')===c2.log.join('|'));
+t('2D chute : trace des brins et des embruns',c1.n.stroke===r1.brins+(r1.arcEnCiel?6:0)&&r1.brins>=4&&c1.n.arc>0);
+t('2D chute : le temps fait défiler les brins',faux()&&(()=>{const a=faux(),b=faux();C.dessiner2D(a,{...z,t:1});C.dessiner2D(b,{...z,t:1.4});return a.log.join('|')!==b.log.join('|')})());
+t('2D chute : le jet est plus rapide en pluie qu\'en étiage',C.dessiner2D(faux(),{...z,meteo:'pluie'}).vitesse>C.dessiner2D(faux(),{...z,meteo:'sec'}).vitesse);
+t('2D chute : plus de débit, nappe plus large',C.dessiner2D(faux(),{...z,meteo:'crue'}).nappe>C.dessiner2D(faux(),{...z,meteo:'sec'}).nappe);
+t('2D chute : la qualité réduit le nombre de brins',C.dessiner2D(faux(),{...z,qualite:'faible'}).brins<C.dessiner2D(faux(),{...z,qualite:'eleve'}).brins);
+t('2D chute : arc-en-ciel le matin, pas à midi, pas en crue, coupable',C.dessiner2D(faux(),{...z,heure:8}).arcEnCiel&&!C.dessiner2D(faux(),{...z,heure:12}).arcEnCiel&&!C.dessiner2D(faux(),{...z,heure:8,meteo:'crue'}).arcEnCiel&&!C.dessiner2D(faux(),{...z,heure:8,arcEnCiel:false}).arcEnCiel);
+t('2D chute : le jet s\'écarte du côté demandé',C.dessiner2D(faux(),{...z,sens:1}).ecart>0&&C.dessiner2D(faux(),{...z,sens:-1}).ecart<0);
+t('2D chute : zéro valeur non numérique',!c1.log.some(l=>/NaN|undefined|Infinity/.test(l)));
+for(const m of ['sec','normal','pluie','crue'])for(const p of profils){const cc=faux();C.dessiner2D(cc,{...z,profil:p,meteo:m});t('2D '+p+'/'+m+' sans NaN',!cc.log.some(l=>/NaN|Infinity/.test(l)))}
+const ri=a=>{const cc=faux();const r=C.dessinerRiviere2D(cc,{x:0,y:0,w:300,h:500,profil:'torrent',meteo:'normal',t:2,graine:4,...a});return{cc,r}};
+t('2D rivière : plus de traits et de vitesse du calme à la cascadelle',ri({regime:0}).r.traits<ri({regime:1}).r.traits&&ri({regime:1}).r.traits<ri({regime:2}).r.traits&&ri({regime:0}).r.vitesse<ri({regime:2}).r.vitesse);
+t('2D rivière : déterministe et sans NaN',ri({regime:2}).cc.log.join('|')===ri({regime:2}).cc.log.join('|')&&!ri({regime:2}).cc.log.some(l=>/NaN|Infinity/.test(l)));
+t('2D rivière : les reflets changent avec le temps',ri({regime:1,t:1}).cc.log.join('|')!==ri({regime:1,t:1.5}).cc.log.join('|'));
+t('2D rivière : crue, eau rousse',ri({meteo:'crue'}).cc.strokeStyle!==ri({meteo:'normal'}).cc.strokeStyle);
 console.log(ko?`${ko} échec(s), ${ok} réussis`:`${ok} tests réussis`);process.exit(ko?1:0);
