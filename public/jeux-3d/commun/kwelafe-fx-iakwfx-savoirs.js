@@ -16,8 +16,15 @@
   'use strict';
   var registre = {}, modules = {};
   function ajouter(s, module) {
+    if (s && !s.sujet && registre.vol) return completer('vol', s);   // sous-module du vol (météo, vie de l'île)
     if (!s || !s.sujet) throw new Error('savoir sans sujet');
     registre[s.sujet] = s; if (module) modules[s.sujet] = module; return s;
+  }
+  // Un sous-module (météo, vie de l'île) complète un savoir existant au lieu d'en ouvrir un nouveau.
+  function completer(sujet, extra) {
+    var base = registre[sujet]; if (!base || !extra) return base || null;
+    ['regles', 'pieges', 'sources'].forEach(function (k) { if (extra[k]) base[k] = (base[k] || []).concat(extra[k].filter(function (x) { return (base[k] || []).indexOf(x) < 0; })); });
+    return base;
   }
   function liste() { return Object.keys(registre).map(function (k) { var s = registre[k]; return { sujet: s.sujet, version: s.version, date: s.date, module: s.moduleNom || '', resume: s.resume }; }); }
   function consulter(sujet) { return registre[sujet] || null; }
@@ -34,7 +41,7 @@
     var m = modules[sujet]; if (!m || typeof m.appliquer !== 'function') throw new Error('Aucun module pour le savoir « ' + sujet + ' »');
     return m.appliquer.apply(m, Array.prototype.slice.call(arguments, 1));
   }
-  var API = { version: '1.0', ajouter: ajouter, liste: liste, consulter: consulter, avantDeCreer: avantDeCreer, appliquer: appliquer };
+  var API = { version: '1.0', ajouter: ajouter, completer: completer, liste: liste, consulter: consulter, avantDeCreer: avantDeCreer, appliquer: appliquer };
   global.KwFX_SAVOIRS = API;
   if (global.KwFX) { global.KwFX.iakwfx = global.KwFX.iakwfx || {}; global.KwFX.iakwfx.savoirs = API; }
   if (global.KwFX_FLORE_BIBLIO && global.KwFX_FLORE_BIBLIO.savoir) ajouter(global.KwFX_FLORE_BIBLIO.savoir, global.KwFX_FLORE_BIBLIO);
@@ -42,5 +49,24 @@
   if (global.KwFX_SURVIE && global.KwFX_SURVIE.savoir) ajouter(global.KwFX_SURVIE.savoir, global.KwFX_SURVIE);
   if (global.KwFX_SOL) { global.KwFX_SOL.savoir.moduleNom = 'kwelafe-fx-sol.js'; ajouter(global.KwFX_SOL.savoir, global.KwFX_SOL); }
   if (global.KwFX_MONDE3D && global.KwFX_MONDE3D.savoir) ajouter(global.KwFX_MONDE3D.savoir, global.KwFX_MONDE3D);
+  if (global.KwFX_FAUNE && global.KwFX_FAUNE.savoir) ajouter(global.KwFX_FAUNE.savoir, global.KwFX_FAUNE);
+  if (global.KwFX_PLAISIR && global.KwFX_PLAISIR.savoir) ajouter(global.KwFX_PLAISIR.savoir, global.KwFX_PLAISIR);
+  if (global.KwFX_BEAUTE && global.KwFX_BEAUTE.savoir) ajouter(global.KwFX_BEAUTE.savoir, global.KwFX_BEAUTE);
+  if (global.KwFX_CINEMA && global.KwFX_CINEMA.savoir) ajouter(global.KwFX_CINEMA.savoir, global.KwFX_CINEMA);
+  if (global.KwFX_CIEL && global.KwFX_CIEL.savoir) ajouter(global.KwFX_CIEL.savoir, global.KwFX_CIEL);
+  if (global.KwFX_BANC && global.KwFX_BANC.savoir) ajouter(global.KwFX_BANC.savoir, global.KwFX_BANC);
+  if (global.KwFX_VOL_METEO && global.KwFX_VOL_METEO.savoir) completer('vol', global.KwFX_VOL_METEO.savoir);
+  if (global.KwFX_VOL_SON && global.KwFX_VOL_SON.savoir) ajouter(global.KwFX_VOL_SON.savoir, global.KwFX_VOL_SON);
+  if (global.KwFX_VOL_VIVANT && global.KwFX_VOL_VIVANT.savoir) completer('vol', global.KwFX_VOL_VIVANT.savoir);
+  // Savoirs sans objet savoir propre : rangés ici pour que avantDeCreer() les connaisse.
+  if (global.KwFX_QUIZ) ajouter({ sujet: 'quiz éducatif', version: '1.0', date: '2026-12-07', moduleNom: 'kwelafe-fx-quiz.js',
+    resume: 'Banques de questions sourcées, tirage sans répétition, progression par jeu, jalons 50/100/150, fenêtre autonome portrait et paysage ; letchis via l\'événement kwletchis.',
+    sources: ['kwelafe-quiz-agriculture.js', 'kwelafe-quiz-eau.js', 'kwelafe-quiz-nature.js', 'kwelafe-quiz-risques.js', 'kwelafe-quiz-routes.js'],
+    regles: ['Un jeu Kwélafé a au minimum 150 questions ou niveaux : charger les banques thématiques du cœur au lieu de les écrire dans le jeu.', 'La bonne réponse est déclarée en premier, le module mélange.', 'Un fait par question, une explication courte, aucune punition.'],
+    pieges: ['Ne pas recopier le module dans le jeu : charger commun/kwelafe-fx-quiz.js.', 'Vérifier chaque fait réunionnais sur une source avant d\'ajouter une question.'] }, global.KwFX_QUIZ);
+  if (global.KwFX_SONOTHEQUE) ajouter({ sujet: 'sonothèque', version: global.KwFX_SONOTHEQUE.version || '1.1', date: '2026-12-07', moduleNom: 'kwelafe-fx-sonotheque.js',
+    resume: 'Catalogue des bruitages et musiques instrumentales des jeux, par groupe et catégorie (kwfx-sons/biblio/). Jamais de voix.',
+    regles: ['Chercher un son existant dans la sonothèque avant d\'en générer un nouveau.', 'Bruitages et ambiances seulement, jamais de voix ni de minuteur qui culpabilise.'],
+    pieges: ['Le chemin de base est kwfx-sons/biblio/ : copier le dossier avec le jeu s\'il est servi hors du site.'] }, global.KwFX_SONOTHEQUE);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);
