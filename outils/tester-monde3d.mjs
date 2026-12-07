@@ -21,6 +21,12 @@ M.brouillardHauteur(THREE, scene, { densite: 0.01, decroissance: 0 });
 t('décroissance 0 : puces d\'origine rétablies', !C.fog_fragment.includes('vFogWY') && !C.fog_vertex.includes('vFogWY'));
 M.brouillardHauteur(THREE, scene, { decroissance: 0.1 }); M.brouillardHauteur(THREE, scene, { decroissance: 0.1 });
 t('idempotent (pas de double remplacement)', (C.fog_pars_vertex.match(/vFogWY/g) || []).length === 1);
+// version de three dont le texte du brouillard diffère (ex. « fogDepth ») : on ne touche à rien
+const C2 = { fog_pars_vertex: 'varying float vFogDepth;', fog_vertex: 'vFogDepth = - mvPosition.z;', fog_pars_fragment: 'varying float vFogDepth;', fog_fragment: 'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );' };
+const copie = { ...C2 }, THREE2 = { ShaderChunk: C2, FogExp2: THREE.FogExp2 }, sc2 = {};
+M.brouillardHauteur(THREE2, sc2, { decroissance: 0.1 });
+t('texte inconnu : aucun chunk modifié', Object.keys(copie).every(k => C2[k] === copie[k]) && sc2.fog.userData.hauteur === false);
+t('texte reconnu : drapeau hauteur posé', scene.fog.userData.hauteur === true);
 // instances
 const mk = n => ({ count: n, instanceMatrix: {}, set: [], setMatrixAt(i, m) { this.set[i] = m; } });
 const det = mk(0), sim = mk(0), pos = [{x:0,y:0,z:5},{x:0,y:0,z:100},{x:0,y:0,z:42}];

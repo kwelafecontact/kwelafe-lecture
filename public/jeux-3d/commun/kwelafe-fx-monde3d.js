@@ -27,12 +27,16 @@ export function brouillardHauteur(THREE, scene, o = {}) {
   const src = origines.get(C);
   if (!k) { Object.assign(C, { fog_pars_vertex: src.pv, fog_vertex: src.v, fog_pars_fragment: src.pf, fog_fragment: src.f }); return scene.fog; }
   const f1 = n => Number(n).toFixed(6);
-  C.fog_pars_vertex = src.pv.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogWY;');
+  // chaque morceau doit être reconnu : sur une version de three dont le texte du brouillard diffère, on ne touche à rien (sinon le shader ne compile plus)
+  const pv = src.pv.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogWY;');
   // hauteur monde = hauteur de la caméra + composante verticale monde du vecteur vue (colonne 1 de la matrice de vue)
-  C.fog_vertex = src.v.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogWY = cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz );');
-  C.fog_pars_fragment = src.pf.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogWY;');
-  C.fog_fragment = src.f.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
+  const v = src.v.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogWY = cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz );');
+  const pf = src.pf.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vFogWY;');
+  const f = src.f.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
     'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth * exp( - ' + f1(k) + ' * max( vFogWY - ' + f1(base) + ', 0.0 ) ) );');
+  if (pv === src.pv || v === src.v || pf === src.pf || f === src.f) { scene.fog.userData = { hauteur: false }; return scene.fog; }
+  C.fog_pars_vertex = pv; C.fog_vertex = v; C.fog_pars_fragment = pf; C.fog_fragment = f;
+  scene.fog.userData = { hauteur: true };
   return scene.fog;
 }
 
