@@ -613,20 +613,43 @@
   }
   function centreTuile(x, z, pas) { return { x: Math.round(x / pas) * pas, z: Math.round(z / pas) * pas }; }
   function graineTuile(c, pas, base) { var i = Math.round(c.x / pas), j = Math.round(c.z / pas); return ((base || 7) * 73856093 ^ i * 19349663 ^ j * 83492791) >>> 0; }
+  /* Falaises intérieures (Paille-en-queue, 7 déc. 2026) : la forêt dense ne couvre que les parois raides qui regardent l'intérieur des terres (remparts des cirques de Mafate, Salazie, Cilaos),
+     pas les pentes douces ni les flancs qui plongent vers la mer. Règles : (1) pente = gradient du relief sur 2 x `pas` ; (2) « intérieur » = loin de la mer : on calcule une fois une carte de distance
+     à la côte (transformée en distance 3-4 sur une grille grossière), puis on garde les points à plus de `coteMin` de la mer ; (3) altitude minimale pour écarter les ravines basses.
+     Renvoie une fonction (x, z) -> vrai si la forêt peut y pousser, avec .fraction (part de la carte couverte, pour contrôler) et .coteDe(x,z). */
+  function masqueFalaisesInterieures(sol, o) {
+    o = o || {};
+    var X = o.demiX || 45, Z = o.demiZ || 36, g = o.maille || 0.5, pas = o.pas || 0.06, penteMin = o.penteMin == null ? 0.7 : o.penteMin, altMin = o.altMin == null ? 0.5 : o.altMin,
+      coteMin = o.coteMin == null ? 5 : o.coteMin, nx = Math.ceil(2 * X / g) + 1, nz = Math.ceil(2 * Z / g) + 1, d = new Float32Array(nx * nz), i, j, k;
+    for (i = 0; i < nx; i++) for (j = 0; j < nz; j++) d[i * nz + j] = sol(-X + i * g, -Z + j * g) <= 0 ? 0 : 1e9;
+    function relax(a, b, aa, bb, c) { if (aa < 0 || bb < 0 || aa >= nx || bb >= nz) return; var v = d[aa * nz + bb] + c; if (v < d[a * nz + b]) d[a * nz + b] = v; }
+    for (i = 0; i < nx; i++) for (j = 0; j < nz; j++) { relax(i, j, i - 1, j, 3); relax(i, j, i, j - 1, 3); relax(i, j, i - 1, j - 1, 4); relax(i, j, i + 1, j - 1, 4); }
+    for (i = nx - 1; i >= 0; i--) for (j = nz - 1; j >= 0; j--) { relax(i, j, i + 1, j, 3); relax(i, j, i, j + 1, 3); relax(i, j, i + 1, j + 1, 4); relax(i, j, i - 1, j + 1, 4); }
+    function coteDe(x, z) { var a = Math.max(0, Math.min(nx - 1, Math.round((x + X) / g))), b = Math.max(0, Math.min(nz - 1, Math.round((z + Z) / g))); return d[a * nz + b] / 3 * g; }
+    function pente(x, z) { return Math.hypot(sol(x + pas, z) - sol(x - pas, z), sol(x, z + pas) - sol(x, z - pas)) / (2 * pas); }
+    function ok(x, z) { var h = sol(x, z); return h >= altMin && coteDe(x, z) >= coteMin && pente(x, z) >= penteMin; }
+    var n = 0, t = 0; for (i = 0; i < nx; i += 2) for (j = 0; j < nz; j += 2) { var px = -X + i * g, pz = -Z + j * g; if (sol(px, pz) > 0) { t++; if (ok(px, pz)) n++; } }
+    ok.fraction = t ? n / t : 0; ok.coteDe = coteDe; ok.pente = pente;
+    return ok;
+  }
+
   function suiveur(T, scene, o) {
     o = o || {};
     var metre = o.metre || 0.006, tuile = o.tuile || 190, C = tuile * metre, rayon = o.rayon == null ? 2.1 : o.rayon, garde = rayon + 1.2, proche = o.proche == null ? 1.5 : o.proche,
       pause = o.pause == null ? 0.22 : o.pause, duree = o.fondu == null ? 0.9 : o.fondu;
     var cache = new Map(), cases = new Map(), depuis = 1e9, local = { position: new T.Vector3() }, etat = { cases: 0, instances: 0, constructions: 0 };
     function cle(i, j) { return i + ',' + j; }
+    function casePossible(cx, cz) { var h = C / 2, k = 4; for (var a = -k; a <= k; a++) for (var b = -k; b <= k; b++) if (o.masque(cx + a * h / k, cz + b * h / k)) return true; return false; }
     function construire(i, j, d) {
       var cx = i * C, cz = j * C, altM = o.altitudeM ? o.altitudeM(cx, cz) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax), c = { i: i, j: j, cx: cx, cz: cz, f: null, t: 0 };
       cases.set(cle(i, j), c); etat.constructions++;
       if (!profil) return;
+      if (o.masque && !casePossible(cx, cz)) return;
       var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile({ x: cx, z: cz }, C, o.graine), qualite: o.qualite || 'moyen',
         densite: d > 1.2 ? (o.densiteLoin == null ? 0.5 : o.densiteLoin) : 1,
         hauteurSol: function (lx, lz) { return o.solKm(cx + lx * metre, cz + lz * metre) / metre; } });
-      plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer); });
+      plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer) && (!o.masque || o.masque(cx + it.x * metre, cz + it.z * metre)); });
+      if (!plan.instances.length) return;
       c.f = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
       c.f.groupe.position.set(cx, 0, cz); c.f.groupe.scale.setScalar(metre * 0.02);
     }
@@ -659,7 +682,7 @@
       visible: function (v) { cases.forEach(function (c) { if (c.f) c.f.groupe.visible = !!v; }); },
       stats: function () { var a = 0, ap = 0; cases.forEach(function (c) { if (c.f) { var s2 = c.f.stats(); a += s2.instances || 0; ap += s2.appels || 0; } }); return { instances: a, appels: ap, cases: etat.cases }; },
       /* vrai si la forêt couvre ce point (le jeu y retire ses arbres génériques) */
-      couvre: function (x, z) { var c = cases.get(cle(Math.round(x / C), Math.round(z / C))); return !!(c && c.f); },
+      couvre: function (x, z) { var c = cases.get(cle(Math.round(x / C), Math.round(z / C))); return !!(c && c.f) && (!o.masque || o.masque(x, z)); },
       zone: function () { return null; },
       liberer: function () { cases.forEach(function (c) { if (c.f) c.f.liberer(); }); cases.clear(); cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
     };
@@ -667,7 +690,7 @@
 
   var API = {
     version: '1.1', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
-    planifier: planifier, appliquer: appliquer, suiveur: suiveur, profilPourAltitude: profilPourAltitude, centreTuile: centreTuile, graineTuile: graineTuile, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
+    planifier: planifier, appliquer: appliquer, suiveur: suiveur, masqueFalaisesInterieures: masqueFalaisesInterieures, profilPourAltitude: profilPourAltitude, centreTuile: centreTuile, graineTuile: graineTuile, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
     ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, formeEspece: function (id) { return metaEspece(id).forme; }, fleurEspece: function (id) { return metaEspece(id).fleur || null; }, savoir: SAVOIR,
     materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
     _test: { alea: alea, bruit: bruit, fbm: fbm }
