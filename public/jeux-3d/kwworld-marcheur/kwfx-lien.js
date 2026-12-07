@@ -2,7 +2,7 @@
 // Tout est facultatif : si un module manque ou échoue, le jeu continue sans lui.
 // Une seule boucle de rendu : le jeu appelle lien.maj(dt, etat) depuis sa propre boucle.
 const BASE=new URL('../commun/',import.meta.url).href;
-const MODS=['kwelafe-fx.js?v=47','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js','kwelafe-fx-sol.js?v=1','kwelafe-fx-flore-biblio.js?v=1','kwelafe-fx-survie.js?v=1','kwelafe-fx-iakwfx-savoirs.js?v=2'];
+const MODS=['kwelafe-fx.js?v=47','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js','kwelafe-fx-sol.js?v=1','kwelafe-fx-flore-biblio.js?v=2','kwelafe-fx-flore-monde.js?v=1','kwelafe-fx-survie.js?v=1','kwelafe-fx-iakwfx-savoirs.js?v=2'];
 function charge(src){return new Promise(res=>{const s=document.createElement('script');s.src=BASE+src;s.async=false;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s);});}
 export async function lierKwFX(opts={}){
  const rapport={charges:[],manquants:[],erreurs:[]};
@@ -42,7 +42,7 @@ export async function lierKwFX(opts={}){
  L.insectes=async(T,scene,sol)=>{if(L.ins)return L.ins;if(!await charge('kwelafe-fx-insectes3d.js')||!window.KwFX_INSECTES3D)return null;
   return sur(()=>{L.ins=window.KwFX_INSECTES3D.creer(fx,{THREE:T,scene,qualite:'auto',echelle:opts.echelleInsectes||1.5e-4,sol});return L.ins;});};
  // flore 3D de KwFX (module chargé à la demande) : fabrique des plantes péi, sans image ; la bibliothèque de flore choisit les espèces
- L.flore=async(T,scene)=>{if(L.fl)return L.fl;if(!await charge('kwelafe-fx-flore3d.js?v=1')||typeof fx.flore3d!=='function')return null;
+ L.flore=async(T,scene)=>{if(L.fl)return L.fl;if(!await charge('kwelafe-fx-flore3d.js?v=2')||typeof fx.flore3d!=='function')return null;await charge('kwelafe-fx-flore3d-etages.js?v=1');
   return sur(()=>{L.fl=fx.flore3d({THREE:T,scene,qualite:0});return L.fl;});};
  return L;
 }

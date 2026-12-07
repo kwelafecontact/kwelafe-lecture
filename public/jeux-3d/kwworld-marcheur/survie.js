@@ -5,7 +5,7 @@ import {creerArticulation} from './articulation.js';
 export function startSurvie(host){
 const T=host.T,s=host.s,KM=host.KM,W=host.W,H=host.H;
 const CS=.03,R=8,SUPER=4;                       // case de 30 m, rayon de 8 cases, mares : 1 par bloc de 4x4 cases
-const D=new T.Object3D(),V=new T.Vector3();
+const D=new T.Object3D(),V=new T.Vector3(),colV=new T.Color();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const H32=(a,b,c)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483647);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296;};
 const px=x=>x/KM+W/2,pz=z=>z/KM+H/2;
@@ -30,6 +30,12 @@ const FACTS={
  papillon:['Le papillon La Pâture','Papilio phorbanta est un papillon noir à taches bleues, propre à La Réunion et protégé. Il fréquente les forêts de basse altitude.'],
  pluie:['La pluie des tropiques','À La Réunion, la pluie tombe surtout en été austral, sur la côte au vent (l\'est). Elle remplit les mares : on peut la boire.'],
  froid:['Le froid des hauts','En altitude, il fait froid. Le Piton des Neiges culmine à 3 069 m.'],
+ veloutier:['Le veloutier des plages','Sur le sable des plages poussent des fourrés de veloutiers (Scaevola taccada), des arbustes aux feuilles charnues qui supportent le sel et le vent.'],
+ savane:['La forêt semi-sèche de l\'ouest','Entre 200 et 750 m, du côté abrité de l\'alizé, poussaient des lataniers, des benjoins et de petits arbres comme le bois de nèfles. C\'est l\'une des forêts d\'origine les plus menacées de l\'île.'],
+ natte:['La forêt humide des bas','Au vent, la forêt de basse altitude (forêt de bois de couleurs des bas) compte plus de 40 espèces d\'arbres, dont le grand natte. Sous les arbres, des fougères couvrent le sol.'],
+ couleurs:['La forêt de bois de couleurs des Hauts','C\'est la forêt primaire la mieux conservée et la plus étendue de l\'île, dans un climat frais et pluvieux. Mousses, fougères et orchidées poussent sur les troncs.'],
+ lande:['La lande d\'altitude','Au-dessus de 1 700 m, la végétation reste rase : des branles (bruyères) et des ambavilles rabougris par le vent, le froid et l\'humidité de l\'air.'],
+ epiphytes:['Les plantes sur les troncs','La fougère nid d\'oiseau, le faham et la petite comète sont des épiphytes : elles vivent sur les arbres de la forêt humide sans les parasiter.'],
  hache:['La hache de pierre','Avant le métal, on taillait des outils dans la pierre. Une hache attachée à un manche par une corde de latanier abat un arbre, mais s\'use vite. Chaque arbre coupé appauvrit la forêt.'],
  torche:['La torche','Une torche s\'allume au feu. Elle éclaire la nuit et réchauffe un peu : les marins l\'utilisaient pour traverser la forêt sombre.'],
  peche:['La pêche à la lance','Dans les mares et les rivières de l\'île vivaient anguilles, chevrettes et cabots. Pêcher trop au même endroit vide la mare : le jeu s\'en souvient.'],
@@ -61,10 +67,13 @@ const gTrunk=new T.CylinderGeometry(.6,1,1,5,1);gTrunk.translate(0,.5,0);
 const gCrown=new T.IcosahedronGeometry(1,1);
 const gStick=new T.BoxGeometry(1,1,1);
 const TYPES={
- arbre:{cap:1500,trunk:'#6b4a2f',cols:['#2f6a3a','#3a7840','#2b5e38','#437f45']},
- palmiste:{cap:700,trunk:'#8d917a',cols:['#3d7a3a','#4a8a40','#36702f']},
- latanier:{cap:500,trunk:'#7a6a4a',cols:['#5f8f3a','#6a9a40','#54823a']},
- tamarin:{cap:900,trunk:'#5d4332',cols:['#4f7a3f','#5a8645','#456f38']}
+ arbre:{cap:3000,trunk:'#6b4a2f',cols:['#2f6a3a','#3a7840','#2b5e38','#437f45']},
+ palmiste:{cap:1200,trunk:'#8d917a',cols:['#3d7a3a','#4a8a40','#36702f']},
+ latanier:{cap:1400,trunk:'#7a6a4a',cols:['#5f8f3a','#6a9a40','#54823a']},
+ tamarin:{cap:2200,trunk:'#5d4332',cols:['#4f7a3f','#5a8645','#456f38']},
+ colonne:{cap:1200,trunk:'#5a4638',cols:['#2f6a3c','#3a7442','#2b5e38']},
+ buisson:{cap:2600,trunk:'#6a5a48',cols:['#4f7a3f','#5a8645','#456f38']},
+ touffe:{cap:900,trunk:'#7a8a3a',cols:['#6a9a3e','#7aa848','#5f8f3a']}
 };
 for(const k in TYPES){const t=TYPES[k];
  t.tr=new T.InstancedMesh(gTrunk,mStd(t.trunk),t.cap);t.cr=new T.InstancedMesh(gCrown,mStd(0xffffff),t.cap);
@@ -79,12 +88,20 @@ const cache=new Map();
 function biome(a){return a<60?'littoral':a<1100?'foret':a<2000?'hauts':'haut'}
 function cell(cx,cz){const k=cx+','+cz;let d=cache.get(k);if(d)return d;
  if(cache.size>4000)cache.clear();
- const x0=cx*CS,z0=cz*CS,alt=altM(x0+CS/2,z0+CS/2);d={alt,trees:[],sticks:[],stones:[],animals:[]};
+ const x0=cx*CS,z0=cz*CS,alt=altM(x0+CS/2,z0+CS/2),M=window.KwFX_FLORE_MONDE,lee=M?M.sousLeVent(lonDe(x0+CS/2)):false;d={alt,lee,trees:[],sticks:[],stones:[],animals:[],under:[]};
  if(alt>4){
-  const b=biome(alt),n=b==='haut'?0:b==='littoral'?3:4;
-  for(let i=0;i<n;i++){const r=H32(cx,cz,11+i*7),x=x0+CS*H32(cx,cz,12+i*7),z=z0+CS*H32(cx,cz,13+i*7);if(altM(x,z)<4)continue;
-   let t;if(b==='littoral')t=r<.4?'latanier':r<.55?'palmiste':'arbre';else if(b==='foret')t=r<.62?'arbre':r<.9?'palmiste':'latanier';else t=r<.8?'tamarin':'arbre';
-   d.trees.push({id:'t'+cx+','+cz+','+i,t,x,z,sz:.7+.6*H32(cx,cz,14+i*7),rot:H32(cx,cz,15+i*7)*6.28,c:H32(cx,cz,16+i*7)});}
+  // arbres : espèces choisies par formation végétale (altitude, côté du vent) avec la bibliothèque de flore de KwFX ; repli simple si le module manque
+  const b=biome(alt),n=M?M.densiteArbres(alt,lee):(b==='haut'?0:b==='littoral'?3:4);
+  for(let i=0;i<n;i++){const x=x0+CS*H32(cx,cz,200+i*9),z=z0+CS*H32(cx,cz,201+i*9),aa=altM(x,z);if(aa<4)continue;
+   const c=H32(cx,cz,202+i*9),rot=H32(cx,cz,203+i*9)*6.28,sz=.7+.6*H32(cx,cz,204+i*9);
+   const sp=M?M.choisir(aa,lee,H32(cx,cz,205+i*9)):null;
+   if(sp){const m=M.meta[sp];d.trees.push({id:'t'+cx+','+cz+','+i,t:m.jeu,sp,h:M.hauteur(sp,c),x,z,sz,rot,c});}
+   else{const r=H32(cx,cz,205+i*9);let t;if(b==='littoral')t=r<.4?'latanier':r<.55?'palmiste':'arbre';else if(b==='foret')t=r<.62?'arbre':r<.9?'palmiste':'latanier';else t=r<.8?'tamarin':'arbre';
+    d.trees.push({id:'t'+cx+','+cz+','+i,t,x,z,sz,rot,c});}}
+  // sous-bois : herbes, fougères, buissons du sol selon la formation
+  if(M){const SB=M.sousBois(alt,lee);SB.forEach((u,ui)=>{const nn=Math.round(u.par*(.75+.5*H32(cx,cz,400+ui)));
+   for(let j=0;j<nn;j++){const x=x0+CS*H32(cx,cz,500+ui*120+j*3),z=z0+CS*H32(cx,cz,501+ui*120+j*3);if(altM(x,z)<4)continue;
+    d.under.push({k:u.k,x,z,rot:H32(cx,cz,502+ui*120+j*3)*6.28,c:H32(cx,cz,503+ui*120+j*3),s:.7+.7*H32(cx,cz,504+ui*120+j*3)});}});}
   const ns=H32(cx,cz,70)<.5?1+(H32(cx,cz,71)<.3?1:0):0;
   for(let i=0;i<ns;i++){const x=x0+CS*H32(cx,cz,72+i),z=z0+CS*H32(cx,cz,74+i);if(altM(x,z)>4)d.sticks.push({id:'s'+cx+','+cz+','+i,x,z,rot:H32(cx,cz,76+i)*6.28});}
   d.stones=[];if(H32(cx,cz,41)<.28){const x=x0+CS*H32(cx,cz,42),z=z0+CS*H32(cx,cz,43);if(altM(x,z)>4)d.stones.push({id:'p'+cx+','+cz,x,z,rot:H32(cx,cz,44)*6.28});}
@@ -162,44 +179,74 @@ torchGrp.add(part(cyl,mStd('#5a3c24'),0,.0004,0,.00005,.0008,.00005),part(cone,m
 
 // ---------- Instances (arbres, bois) ----------
 let lastCell=[1e9,1e9],dirty=true;
-// ---------- Flore péi : arbres détaillés autour du joueur (bibliothèque de flore KwFX), formes simples au loin ----------
-const FL={kit:null,meshes:new Map(),flore:null,bands:[],cap:140,n:0,tri:0};
-const FLORE_FIXE={palmiste:'palmiste-rouge',latanier:'latanier-rouge',tamarin:'tamarin-des-hauts'};
-const HAUT_ARBRE={arbre:(c,sz)=>(.0045+.0045*c)*sz,palmiste:(c,sz)=>(.008+.006*c)*sz,latanier:(c,sz)=>(.0016+.0016*c)*sz,tamarin:(c,sz)=>(.005+.004*c)*sz};
-async function floreInit(l){try{const B=window.KwFX_FLORE_BIBLIO;if(!B||!l.flore)return;const f=await l.flore(T,new T.Group());if(!f||!window.KwFX_FLORE3D)return;
-  const ok=new Set(window.KwFX_FLORE3D.especes().map(e=>e.id)),palm=new Set(['palmiste','latanier','tamarin']);
-  for(const alt of [80,500,900,1400]){const L=B.especesPour({alt,avantColonisation:true}).filter(e=>e.recette&&ok.has(e.recette)&&!palm.has(e.recette));const tot=L.reduce((a,e)=>a+e.poids,0)||1;let c=0;FL.bands.push({alt,l:L.map(e=>({id:e.id,c:(c+=e.poids/tot)}))});}
-  const ids=new Set(Object.values(FLORE_FIXE));FL.bands.forEach(b=>b.l.forEach(e=>ids.add(e.id)));
-  FL.kit=B.instancier(f,T,[...ids],{variantes:2,graine:21});FL.flore=f;
-  FL.info={especes:[...ids].filter(i=>FL.kit[i]&&FL.kit[i].length),bandes:FL.bands.map(b=>b.l.map(e=>e.id))};dirty=true;lastCell=[1e9,1e9];}catch(e){console.error('flore',e)}}
-function floreChoix(tr,alt){if(FLORE_FIXE[tr.t])return FLORE_FIXE[tr.t];let b=FL.bands[0];for(const q of FL.bands)if(Math.abs(q.alt-alt)<Math.abs(b.alt-alt))b=q;
- for(const e of b.l)if(tr.c<=e.c)return e.id;return b.l.length?b.l[b.l.length-1].id:null;}
-function floreMesh(id,v,pi,part){const k=id+'|'+v+'|'+pi;let m=FL.meshes.get(k);if(!m){m=new T.InstancedMesh(part.geometry,part.material,FL.cap);m.frustumCulled=false;m.count=0;s.add(m);FL.meshes.set(k,m);}return m;}
-function floreTree(tr,alt){if(!FL.kit||FL.n>=FL.cap)return false;const id=floreChoix(tr,alt),K=id&&FL.kit[id];if(!K||!K.length)return false;
- const v=Math.floor(tr.c*977)%K.length,E=K[v];if(!E.hauteur)return false;const sc=HAUT_ARBRE[tr.t](tr.c,tr.sz)/E.hauteur;
- D.position.set(tr.x,gY(tr.x,tr.z),tr.z);D.rotation.set(0,tr.rot,0);D.scale.set(sc,sc,sc);D.updateMatrix();
- E.parts.forEach((part,pi)=>{const m=floreMesh(id,v,pi,part);if(m.count<FL.cap){m.setMatrixAt(m.count++,D.matrix);m.instanceMatrix.needsUpdate=true;}});FL.n++;return true;}
-let FLR2=9;
+// ---------- Flore péi : toute la végétation des étages (bibliothèque de flore + forêt des étages de KwFX) ----------
+// Près du joueur : modèles 3D détaillés (flore3d), sous-bois (herbes, fougères, buissons) et épiphytes sur les troncs. Au loin : silhouettes simples teintées par espèce.
+const FL={kit:null,meshes:new Map(),flore:null,cap:240,n:0,tri:0,pret:new Set(),herbe:null,herbeMesh:null,nH:0,info:{}};
+const FM=()=>window.KwFX_FLORE_MONDE,FB=()=>window.KwFX_FLORE_BIBLIO;
+const lonDe=x=>{const m=FM();return m?m.lonLat(px(x),0).lon:55.5;};
+const recetteDe=sp=>{const f=FB()&&FB().fiche(sp);return f&&f.recette||null;};
+const CAPS={fougeresol:600,scaevola:360,nidoiseau:160,faham:160,angraecum:160};
+const colMemo=new Map(),colOf=h=>{let c=colMemo.get(h);if(!c){c=new T.Color(h);colMemo.set(h,c);}return c;};
+async function floreInit(l){try{const B=FB(),M=FM();if(!B||!M||!l.flore)return;const f=await l.flore(T,new T.Group());if(!f||!window.KwFX_FLORE3D)return;
+  const ok=new Set(window.KwFX_FLORE3D.especes().map(e=>e.id));FL.flore=f;cache.clear();   // les cases déjà tirées avant le chargement de la forêt des étages sont retirées au sort
+  // sol : touffe d'herbe de KwFX (on garde sa forme et son vent, on place nous-mêmes les instances autour du joueur)
+  try{const h=f.herbe({zone:{x:0,z:0,l:1,p:1},densite:3,couleur:'#ffffff'});s.remove(h.objet);FL.herbe={geometry:h.objet.geometry,material:h.objet.material};
+   const m=new T.InstancedMesh(FL.herbe.geometry,FL.herbe.material,3200);m.frustumCulled=false;m.count=0;m.receiveShadow=false;s.add(m);FL.herbeMesh=m;}catch(e){console.error('herbe',e)}
+  // recettes à fabriquer : celles du lieu d'abord, puis le reste de l'île (une par tour pour ne pas figer l'écran)
+  const w=walker(),alt0=altM(w.x,w.z),lee0=M.sousLeVent(lonDe(w.x)),poids=new Map();
+  for(let i=0;i<60;i++){const sp=M.choisir(alt0,lee0,(i+.5)/60),r=sp&&recetteDe(sp);if(r)poids.set(r,(poids.get(r)||0)+1);}
+  const tous=new Set();for(const sp in M.meta){const r=recetteDe(sp);if(r)tous.add(r);}
+  for(const k of ['fougeresol','scaevola','nidoiseau','faham','angraecum'])tous.add(k);
+  const ordre=[...tous].filter(r=>ok.has(r)).sort((a,b)=>(poids.get(b)||0)-(poids.get(a)||0));
+  FL.kit={};
+  for(const r of ordre){try{Object.assign(FL.kit,B.instancier(f,T,[r],{variantes:r==='fougeresol'?3:2,graine:21}));FL.pret.add(r);}catch(e){console.error('flore',r,e)}
+   dirty=true;lastCell=[1e9,1e9];await new Promise(ok2=>setTimeout(ok2,0));}
+  FL.info={recettes:[...FL.pret],manquantes:[...tous].filter(r=>!ok.has(r))};dirty=true;lastCell=[1e9,1e9];}catch(e){console.error('flore',e)}}
+function floreMesh(id,v,pi,part){const k=id+'|'+v+'|'+pi;let m=FL.meshes.get(k);if(!m){const cap=CAPS[id]||FL.cap;m=new T.InstancedMesh(part.geometry,part.material,cap);m.userData.cap=cap;m.frustumCulled=false;m.count=0;s.add(m);FL.meshes.set(k,m);}return m;}
+// pose un modèle détaillé de la recette rec ; h = hauteur voulue en mètres ; renvoie faux si le modèle n'est pas (encore) prêt
+function floreModele(rec,x,y,z,rot,c,h,sx){const K=FL.kit&&rec&&FL.kit[rec];if(!K||!K.length)return false;
+ const v=Math.floor(c*977)%K.length,E=K[v];if(!E.hauteur)return false;const sc=(h*.001)/E.hauteur;
+ D.position.set(x,y,z);D.rotation.set(0,rot,0);D.scale.set(sc*(sx||1),sc,sc*(sx||1));D.updateMatrix();let placed=false;
+ E.parts.forEach((part,pi)=>{const m=floreMesh(rec,v,pi,part);if(m.count<m.userData.cap){m.setMatrixAt(m.count++,D.matrix);m.instanceMatrix.needsUpdate=true;placed=true;}});return placed;}
+function floreTree(tr,alt){if(!FL.kit||FL.n>=FL.nMax||!tr.sp)return false;const rec=recetteDe(tr.sp);if(!rec)return false;
+ const y=gY(tr.x,tr.z);if(!floreModele(rec,tr.x,y,tr.z,tr.rot,tr.c,tr.h))return false;FL.n++;
+ // épiphytes sur le tronc des arbres de forêt humide (nid d'oiseau, faham, petite comète)
+ const M=FM(),ep=M&&M.epiphytes(tr.sp);if(ep&&ep.length&&H32(tr.x*1e4|0,tr.z*1e4|0,91)<.6){const u=H32(tr.x*1e4|0,tr.z*1e4|0,92),r=ep[Math.floor(u*ep.length)%ep.length],an=u*6.28,ho=tr.h*(.22+.3*H32(tr.x*1e4|0,tr.z*1e4|0,93));
+  floreModele(r,tr.x+Math.cos(an)*.0005,y+ho*.001,tr.z+Math.sin(an)*.0005,an,u,.9+.5*u);}
+ return true;}
+let FLR2=12;
+// silhouettes simples : forme -> type d'instances
+const FORME_TYPE={rond:'arbre',parasol:'tamarin',colonne:'colonne',buisson:'buisson',touffe:'touffe',palme:'palmiste',eventail:'latanier',fougere:'latanier'};
+const OFFS=[];for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)if(a*a+b*b<=R*R)OFFS.push([a,b,a*a+b*b]);OFFS.sort((p,q)=>p[2]-q[2]);
 function rebuild(pcx,pcz){
- for(const m of FL.meshes.values())m.count=0;FL.n=0;FLR2=(FX&&FX.facteur&&FX.facteur()<.7)?4:9;
- const n={arbre:0,palmiste:0,latanier:0,tamarin:0};let ns=0;
- const put=(k,x,z,sz,rot,c,small)=>{const t=TYPES[k],i=n[k];if(i>=t.cap)return;n[k]++;
-  const y=gY(x,z);let th,tr,cw,ch,cy;
-  if(k==='arbre'){th=(.0045+.0045*c)*sz;tr=.0004*sz;cw=(.0034+.0014*c)*sz;ch=.0032*sz;cy=th+ch*.35;}
-  else if(k==='palmiste'){th=(.008+.006*c)*sz;tr=.00022;cw=.0022*sz;ch=.0011*sz;cy=th;}
-  else if(k==='latanier'){th=(.0016+.0016*c)*sz;tr=.00028;cw=.0019*sz;ch=.0007*sz;cy=th;}
-  else{th=(.005+.004*c)*sz;tr=.00035*sz;cw=.0055*sz;ch=.0013*sz;cy=th;}
+ for(const m of FL.meshes.values())m.count=0;FL.n=0;FL.nH=0;const bas=FX&&FX.facteur&&FX.facteur()<.7;FLR2=bas?4:9;FL.nMax=bas?70:150;const US2=bas?4:9;
+ const n={arbre:0,palmiste:0,latanier:0,tamarin:0,colonne:0,buisson:0,touffe:0};let ns=0;
+ const put=(k,x,z,sz,rot,c,small,sp,hm)=>{let hh,tr,cw,ch,cy,th,col=null;const y=gY(x,z),m=sp&&FM()&&FM().meta[sp];
+  if(m){k=FORME_TYPE[m.forme]||'arbre';hh=(hm||FM().hauteur(sp,c))*.001;col=colOf(m.couleur);
+   switch(k){case'arbre':th=hh*.5;tr=hh*.045;cw=hh*.3;ch=hh*.3;cy=th+ch*.45;break;case'tamarin':th=hh*.55;tr=hh*.045;cw=hh*.42;ch=hh*.13;cy=th+ch*.5;break;
+    case'colonne':th=hh*.55;tr=hh*.035;cw=hh*.2;ch=hh*.35;cy=th+ch*.3;break;case'buisson':th=hh*.2;tr=hh*.03;cw=hh*.5;ch=hh*.4;cy=th+ch*.2;break;
+    case'touffe':th=hh*.35;tr=hh*.025;cw=hh*.28;ch=hh*.35;cy=th+ch*.1;break;case'palmiste':th=hh*.85;tr=hh*.02;cw=hh*.2;ch=hh*.1;cy=th;break;default:th=hh*.75;tr=hh*.045;cw=hh*.32;ch=hh*.12;cy=th;}}
+  else{if(k==='arbre'){th=(.0045+.0045*c)*sz;tr=.0004*sz;cw=(.0034+.0014*c)*sz;ch=.0032*sz;cy=th+ch*.35;}
+   else if(k==='palmiste'){th=(.008+.006*c)*sz;tr=.00022;cw=.0022*sz;ch=.0011*sz;cy=th;}
+   else if(k==='latanier'){th=(.0016+.0016*c)*sz;tr=.00028;cw=.0019*sz;ch=.0007*sz;cy=th;}
+   else{th=(.005+.004*c)*sz;tr=.00035*sz;cw=.0055*sz;ch=.0013*sz;cy=th;}}
+  const t=TYPES[k],i=n[k];if(i>=t.cap)return;n[k]++;
   if(small){th*=.35;cw*=.35;ch*=.35;cy=th;}
   D.position.set(x,y,z);D.rotation.set(0,rot,0);D.scale.set(tr,th,tr);D.updateMatrix();t.tr.setMatrixAt(i,D.matrix);
   D.position.set(x,y+cy,z);D.scale.set(cw,ch,cw);D.updateMatrix();t.cr.setMatrixAt(i,D.matrix);
-  t.cr.setColorAt(i,t.cc[Math.floor(c*t.cc.length)%t.cc.length]);};
- for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;const d=cell(pcx+a,pcz+b);
-  const near=a*a+b*b<=FLR2;
-  for(const tr of d.trees)if(!S.gone.has(tr.id)){if(near&&floreTree(tr,d.alt))continue;put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false);}
-  for(const st of d.sticks)if(!S.gone.has(st.id)&&ns<600){D.position.set(st.x,gY(st.x,st.z)+.00008,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.0012,.00011,.00011);D.updateMatrix();stickMesh.setMatrixAt(ns++,D.matrix);}}
+  t.cr.setColorAt(i,col?colV.copy(col).multiplyScalar(.85+.3*c):t.cc[Math.floor(c*t.cc.length)%t.cc.length]);};
+ for(const [a,b,d2] of OFFS){const d=cell(pcx+a,pcz+b);const near=d2<=FLR2;
+  for(const tr of d.trees)if(!S.gone.has(tr.id)){if(near&&floreTree(tr,d.alt))continue;put(tr.t,tr.x,tr.z,tr.sz,tr.rot,tr.c,false,tr.sp,tr.h);}
+  for(const st of d.sticks)if(!S.gone.has(st.id)&&ns<600){D.position.set(st.x,gY(st.x,st.z)+.00008,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.0012,.00011,.00011);D.updateMatrix();stickMesh.setMatrixAt(ns++,D.matrix);}
+  // sous-bois : herbes, fougères, buissons du sol (seulement tout près)
+  if(d2<=US2&&d.under)for(const u of d.under){
+   if(u.k==='herbe'){if(FL.herbeMesh&&FL.nH<3200){const y=gY(u.x,u.z),q=.0016*u.s;D.position.set(u.x,y,u.z);D.rotation.set(0,u.rot,0);D.scale.set(q,.0013*u.s,q);D.updateMatrix();FL.herbeMesh.setMatrixAt(FL.nH,D.matrix);
+     FL.herbeMesh.setColorAt(FL.nH,colV.set(FM().teinteHerbe(d.alt,d.lee)).multiplyScalar(.62+.3*u.c));FL.nH++;}}
+   else if(FL.kit)floreModele(u.k,u.x,gY(u.x,u.z),u.z,u.rot,u.c,u.k==='fougeresol'?(.7+.7*u.s*.5)*.9:(1.2+1.2*u.c));}}
  for(const e of CR.trees)if((Math.floor(e.x/CS)-pcx)**2+(Math.floor(e.z/CS)-pcz)**2<=R*R)put(e.t,e.x,e.z,e.sz||1,e.rot||0,e.c==null?.5:e.c,false);
  for(const p of S.planted)put('palmiste',p.x,p.z,1,p.rot,.4,Math.min(1,(S.min-p.t0)/1440)<.9?true:false);
  for(const k in TYPES){const t=TYPES[k];t.tr.count=t.cr.count=n[k];t.tr.instanceMatrix.needsUpdate=t.cr.instanceMatrix.needsUpdate=true;if(t.cr.instanceColor)t.cr.instanceColor.needsUpdate=true;}
+ if(FL.herbeMesh){FL.herbeMesh.count=FL.nH;FL.herbeMesh.instanceMatrix.needsUpdate=true;if(FL.herbeMesh.instanceColor)FL.herbeMesh.instanceColor.needsUpdate=true;}
  stickMesh.count=ns;stickMesh.instanceMatrix.needsUpdate=true;
  {let np=0;for(let a=-R;a<=R&&np<300;a++)for(let b=-R;b<=R;b++){if(a*a+b*b>R*R)continue;for(const st of cell(pcx+a,pcz+b).stones)if(!S.gone.has(st.id)&&np<300){D.position.set(st.x,gY(st.x,st.z)+.00006,st.z);D.rotation.set(0,st.rot,0);D.scale.set(.00045,.00028,.00036);D.updateMatrix();stoneMesh.setMatrixAt(np++,D.matrix);}}stoneMesh.count=np;stoneMesh.instanceMatrix.needsUpdate=true;}
  // mares
@@ -254,6 +301,10 @@ let toastT=0;function toast(t,ms=2600){const e=$('svto');e.textContent=t;e.style
 function panel(html,wire){const p=$('svpan');p.innerHTML=html?`<div class="svp">${html}</div>`:'';S.paused=!!html||S.sleeping>0;try{FX&&FX.etouffer(!!html)}catch(e){}if(html&&wire)wire(p);}
 const closePanel=()=>{panel('');};
 let FX=null;const fxe=(t,d)=>{try{FX&&FX.ev(t,d)}catch(e){}},fxs=(n,v)=>{try{FX&&FX.son(n,v)}catch(e){}};
+const FORM_FAIT={littoral:'veloutier','semi-seche':'savane','hygrophile-basse':'natte','hygrophile-moyenne':'natte','bois-de-couleurs':'couleurs','fourre-pandanus':'couleurs',tamarinaie:'tamarin',altimontain:'lande'};
+function floreCarnet(p){const B=window.KwFX_FLORE_BIBLIO,M=window.KwFX_FLORE_MONDE;if(!B||!M)return;const alt=altM(p.x,p.z);if(alt<4)return;
+ const f=B.formationA(alt,{sousLeVent:M.sousLeVent(lonDe(p.x))});if(f&&FORM_FAIT[f.id])unlock(FORM_FAIT[f.id]);
+ if(f&&/hygrophile|bois-de-couleurs/.test(f.id)&&FL.n>3&&FL.meshes.size&&[...FL.meshes.keys()].some(k=>/^(nidoiseau|faham|angraecum)\|/.test(k)))unlock('epiphytes');}
 function unlock(k){if(!FACTS[k]||S.found.has(k))return;S.found.add(k);save();fxe('bonus');toast('📖 Nouveau dans le carnet : '+FACTS[k][0]);}
 function obj(k){if(S.done.has(k))return;S.done.add(k);save();fxe('niveau');toast('⭐ Objectif : '+OBJ.find(o=>o[0]===k)[1]);}
 const hour=()=>(S.min/60)%24,day=()=>Math.floor(S.min/1440)+1;
@@ -419,7 +470,7 @@ function frame(e){
  art.maj(dt,{froid:S.cold,energie:S.energie,soif:S.soif});
  for(const o of ponds.values())o.material.opacity=.86+.04*Math.sin(e*2);
  hudAcc+=dt;
- if(hudAcc>.2){hudAcc=0;{let om=false;const cx2=Math.floor(p.x/CS),cz2=Math.floor(p.z/CS);for(let a=-1;a<=1&&!om;a++)for(let b=-1;b<=1&&!om;b++)for(const t of cell(cx2+a,cz2+b).trees)if(!S.gone.has(t.id)&&Math.hypot(t.x-p.x,t.z-p.z)<.0035){om=true;break;}S.ombre=om;}hud();tgt=target(p);const a=$('svact'),l=$('svl');
+ if(hudAcc>.2){hudAcc=0;try{floreCarnet(p)}catch(e){}{let om=false;const cx2=Math.floor(p.x/CS),cz2=Math.floor(p.z/CS);for(let a=-1;a<=1&&!om;a++)for(let b=-1;b<=1&&!om;b++)for(const t of cell(cx2+a,cz2+b).trees)if(!S.gone.has(t.id)&&Math.hypot(t.x-p.x,t.z-p.z)<.0035){om=true;break;}S.ombre=om;}hud();tgt=target(p);const a=$('svact'),l=$('svl');
   if(tgt&&!S.paused){a.disabled=false;a.textContent=tgt.icon;l.textContent=tgt.label;l.style.display='block';}else{a.disabled=true;a.textContent='✋';l.style.display='none';}
   const ns=nearestSpring(p.x,p.z);if(ns){host.c.getWorldDirection(V);const dx=ns.m.x-p.x,dz=ns.m.z-p.z,xs=-dx*V.z+dz*V.x,ys=dx*V.x+dz*V.z;
    $('svar').style.transform=`rotate(${Math.atan2(xs,ys)}rad)`;$('svdist').textContent='💧 '+Math.round(ns.d*1000)+' m';}else $('svdist').textContent='💧 ?';
@@ -427,7 +478,7 @@ function frame(e){
   hint.textContent=m;hint.style.display=m&&!S.paused?'block':'none';}
 }
 host.extra.push(frame);
-window.KwSurvie={S,CR,art,cycleStep,FL,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
+window.KwSurvie={S,CR,art,cycleStep,FL,cell,floreTree,fx:()=>FX,doAction,craft,target:()=>target(walker()),animals,ponds,nearestSpring:()=>{const p=walker();return nearestSpring(p.x,p.z)}};
 setRun(false);hud();
 import('./createur.js').then(m=>{window.KwCreateur=m.startCreateur({host,S,CR,art,T,KM,W,H,altM,gY,toast,V,
  addAnimal:e=>{const g=mkAnimal(e.kind);s.add(g);animals.push({id:e.id,kind:e.kind,g,x:e.x,z:e.z,hd:e.hd||0,tm:0,v:0});},

@@ -1,5 +1,5 @@
 /*!
- * KwFX Flore 3D  v1.1 « Plant péi » (fleurs et fruits bien visibles, couleurs plus vraies)
+ * KwFX Flore 3D  v1.2 « Plant péi » (fleurs et fruits bien visibles, couleurs plus vraies)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX : fabrique la flore de La Réunion en 3D, par le code (aucune image à charger).
@@ -1337,10 +1337,18 @@
     this.plantes = []; this.groupes = []; this.materiaux = {}; this.textures = {};
   };
 
+  /* v1.2 : ajouter une espèce depuis un autre fichier (kwelafe-fx-flore3d-etages.js) avec les mêmes outils de fabrication */
+  function ajouter(id, def, variantesTextures) {
+    if (variantesTextures) Object.keys(variantesTextures).forEach(function (k) { VARIANTES[k] = variantesTextures[k]; });
+    espece(id, def);
+  }
   global.KwFX_FLORE3D = {
-    version: '1.1',
+    version: '1.2',
     creer: function (fx, o) { return new Flore(fx, o || {}); },
     especes: function () { return Flore.prototype.especes.call(); },
+    ajouter: ajouter,
+    outils: { arbreCouronne: arbreCouronne, palmier: palmier, fougereArbre: fougereArbre, rosette: rosette, tube: tube, lame: lame, boule: boule, eventail: eventail, carteFleurs: carteFleurs,
+      bruitCouleur: bruitCouleur, hex: hex, add: add, sub: sub, mul: mul, norm: norm, melange: melange, perp: perp, tourne: tourne, TAU: TAU, PI: PI },
     _test: { Geo: Geo, alea: alea, ESPECES: ESPECES, Flore: Flore }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_FLORE3D;

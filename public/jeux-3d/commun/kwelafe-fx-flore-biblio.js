@@ -1,5 +1,5 @@
 /*!
- * KwFX Bibliothèque de flore  v1.0 « Herbier péi » : les plantes de La Réunion, leurs milieux et ce qu'il faut respecter pour les reproduire fidèlement
+ * KwFX Bibliothèque de flore  v1.1 « Herbier péi » : les plantes de La Réunion, leurs milieux et ce qu'il faut respecter pour les reproduire fidèlement
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX, né du jeu « Marcher sur l'île » (6 décembre 2026). C'est la MÉMOIRE botanique du moteur : pour chaque plante, une fiche
@@ -66,9 +66,9 @@
       traits: ['endémique, unique en son genre', 'arbre de petite taille adapté aux conditions rigoureuses des hautes altitudes'], sources: ['ofb-nez-de-boeuf', 'pn-passeport', 'techno-tamarin'], aVerifier: ['port exact', 'feuilles', 'fleurs', 'photos de référence à chercher'] }),
     F({ id: 'bois-de-couleurs-des-hauts', nom: 'Bois de couleurs des Hauts (tan rouge)', latin: 'Weinmannia tinctoria', famille: 'Cunoniaceae', statut: 'endemique-mascareignes', formation: 'bois-de-couleurs', alt: [900, 1900], recette: 'boiscouleurs', fidelite: .55,
       traits: ['arbre de la forêt primaire de bois de couleurs des Hauts', 'espèce citée sous le nom de tan rouge dans la flore des Hauts'], certitude: 'general', sources: ['dep-hauts', 'techno-endemique'], aVerifier: ['la forêt « bois de couleurs » regroupe plusieurs espèces : ne pas la réduire à un seul arbre', 'feuilles et écorce', 'photos de référence'] }),
-    F({ id: 'mahot', nom: 'Mahots (blanc et rouge)', latin: 'Dombeya spp.', famille: 'Malvaceae', statut: 'endemique', formation: 'bois-de-couleurs', alt: [900, 1900],
+    F({ id: 'mahot', recette: 'mahot', fidelite: 0.4, nom: 'Mahots (blanc et rouge)', latin: 'Dombeya spp.', famille: 'Malvaceae', statut: 'endemique', formation: 'bois-de-couleurs', alt: [900, 1900],
       traits: ['arbres présents uniquement dans ces forêts pour certains mahots (le blanc et le rouge)'], sources: ['pn-passeport', 'dep-hauts', 'cirad-bft'], aVerifier: ['espèces exactes', 'fleurs', 'photos'] }),
-    F({ id: 'calumet', nom: 'Calumet', latin: 'Nastus borbonicus', famille: 'Poaceae', statut: 'endemique', formation: 'bois-de-couleurs', alt: [1000, 1900],
+    F({ id: 'calumet', recette: 'calumet', fidelite: 0.45, nom: 'Calumet', latin: 'Nastus borbonicus', famille: 'Poaceae', statut: 'endemique', formation: 'bois-de-couleurs', alt: [1000, 1900],
       traits: ['bambou endémique de la forêt de montagne'], certitude: 'general', sources: ['pn-passeport'], aVerifier: ['port', 'hauteur', 'photos'] }),
     F({ id: 'fanjan', nom: 'Fanjan', latin: 'Cyathea glauca', famille: 'Cyatheaceae', statut: 'endemique', formation: 'hygrophile-moyenne', alt: [300, 1900], recette: 'fanjan', fidelite: .6,
       traits: ['fougère arborescente du sous-bois humide'], certitude: 'general', sources: ['dep-hauts'], aVerifier: ['teinte des frondes', 'fût et écailles', 'photos'] }),
@@ -80,39 +80,39 @@
       traits: ['palmier de la forêt de bois de couleurs des Hauts'], sources: ['dep-hauts'], aVerifier: ['espèce exacte', 'taille', 'photos'] }),
     F({ id: 'latanier-rouge', nom: 'Latanier rouge', latin: 'Latania lontaroides', famille: 'Arecaceae', statut: 'endemique', formation: 'semi-seche', alt: [0, 650], recette: 'latanier', fidelite: .65,
       traits: ['palmier en éventail endémique de La Réunion', 'caractéristique de la savane xérophile à lataniers et benjoins', 'ses grandes feuilles couvrent un abri'], certitude: 'general', sources: ['pui-natives', 'pn-palettes'], aVerifier: ['teinte rouge du pétiole', 'taille du feuillage', 'photos'] }),
-    F({ id: 'benjoin', nom: 'Benjoin', latin: 'Terminalia bentzoë', famille: 'Combretaceae', statut: 'endemique-mascareignes', formation: 'semi-seche', alt: [0, 700],
+    F({ id: 'benjoin', recette: 'benjoin', fidelite: 0.45, nom: 'Benjoin', latin: 'Terminalia bentzoë', famille: 'Combretaceae', statut: 'endemique-mascareignes', formation: 'semi-seche', alt: [0, 700],
       traits: ['arbre de la savane xérophile, associé aux lataniers'], certitude: 'general', sources: ['pui-natives'], aVerifier: ['port', 'feuillage', 'photos'] }),
     F({ id: 'vacoa-des-hauts', nom: 'Vacoa des Hauts', latin: 'Pandanus montanus', famille: 'Pandanaceae', statut: 'endemique', formation: 'fourre-pandanus', alt: [900, 1700], recette: 'vacoa', fidelite: .4,
       traits: ['dominant des fourrés hyperhumides bas, avec les palmistes', 'la recette 3D actuelle est celle de Pandanus utilis (origine incertaine) : elle ne reproduit pas exactement le vacoa des Hauts'], sources: ['inpn-habitats', 'cirad-bft'], aVerifier: ['port du Pandanus montanus', 'racines aériennes', 'photos de la Plaine des Palmistes'] }),
-    F({ id: 'branle-vert', nom: 'Branle vert', latin: 'Erica reunionensis', famille: 'Ericaceae', statut: 'endemique', formation: 'altimontain', alt: [1500, 3000],
+    F({ id: 'branle-vert', recette: 'branle', fidelite: 0.45, nom: 'Branle vert', latin: 'Erica reunionensis', famille: 'Ericaceae', statut: 'endemique', formation: 'altimontain', alt: [1500, 3000],
       traits: ['bruyère endémique, plante de la lande éricoïde d\'altitude', 'forme des fourrés de montagne, parfois sur crête (avoune)'], sources: ['techno-endemique', 'pn-passeport', 'inpn-habitats'], aVerifier: ['hauteur', 'couleur des fleurs', 'photos'] }),
-    F({ id: 'branle-filao', nom: 'Branle filao', latin: 'Erica arborescens', famille: 'Ericaceae', statut: 'indigene', formation: 'altimontain', alt: [1500, 3000],
+    F({ id: 'branle-filao', recette: 'branle', fidelite: 0.35, note3d: 'recette partagée avec le branle vert', nom: 'Branle filao', latin: 'Erica arborescens', famille: 'Ericaceae', statut: 'indigene', formation: 'altimontain', alt: [1500, 3000],
       traits: ['bruyère arborescente de la lande d\'altitude'], sources: ['techno-endemique', 'dep-altitude'], aVerifier: ['statut exact (endémique ou indigène)', 'photos'] }),
-    F({ id: 'branle-blanc', nom: 'Branle blanc', latin: null, famille: null, statut: 'endemique', formation: 'altimontain', alt: [1700, 3000],
+    F({ id: 'branle-blanc', recette: 'branle', fidelite: 0.3, note3d: 'recette partagée avec le branle vert', nom: 'Branle blanc', latin: null, famille: null, statut: 'endemique', formation: 'altimontain', alt: [1700, 3000],
       traits: ['arbuste de la végétation altimontaine'], sources: ['dep-altitude'], aVerifier: ['espèce exacte', 'photos'] }),
-    F({ id: 'ambaville-blanc', nom: 'Ambaville blanc', latin: null, famille: 'Asteraceae', statut: 'endemique', formation: 'altimontain', alt: [1700, 3000],
+    F({ id: 'ambaville-blanc', recette: 'ambaville', fidelite: 0.35, nom: 'Ambaville blanc', latin: null, famille: 'Asteraceae', statut: 'endemique', formation: 'altimontain', alt: [1700, 3000],
       traits: ['arbuste de la lande rabougrie d\'altitude, avec les brandes'], sources: ['dep-altitude', 'dep-hauts'], certitude: 'general', aVerifier: ['espèce exacte', 'feuilles', 'photos'] }),
-    F({ id: 'grand-natte', nom: 'Grand natte', latin: 'Mimusops balata', famille: 'Sapotaceae', statut: 'endemique-mascareignes', formation: 'hygrophile-basse', alt: [0, 900],
+    F({ id: 'grand-natte', recette: 'grandnatte', fidelite: 0.35, nom: 'Grand natte', latin: 'Mimusops balata', famille: 'Sapotaceae', statut: 'endemique-mascareignes', formation: 'hygrophile-basse', alt: [0, 900],
       traits: ['grand arbre des forêts humides de basse et moyenne altitude'], sources: ['dep-bas', 'inpn-humide', 'pui-natives'], aVerifier: ['port', 'écorce', 'fruits', 'photos'] }),
-    F({ id: 'bois-blanc', nom: 'Bois blanc', latin: null, famille: null, statut: 'endemique', formation: 'hygrophile-basse', alt: [0, 600],
+    F({ id: 'bois-blanc', recette: 'boisblanc', fidelite: 0.3, note3d: 'forme claire générique : espèce exacte inconnue', nom: 'Bois blanc', latin: null, famille: null, statut: 'endemique', formation: 'hygrophile-basse', alt: [0, 600],
       traits: ['arbre de la forêt de bois de couleurs des bas'], sources: ['dep-bas'], aVerifier: ['espèce exacte', 'photos'] }),
-    F({ id: 'bois-de-rempart', nom: 'Bois de rempart', latin: null, famille: null, statut: 'endemique', formation: 'hygrophile-basse', alt: [0, 600],
+    F({ id: 'bois-de-rempart', recette: 'boisblanc', fidelite: 0.25, note3d: 'recette partagée avec le bois blanc', nom: 'Bois de rempart', latin: null, famille: null, statut: 'endemique', formation: 'hygrophile-basse', alt: [0, 600],
       traits: ['arbre de la forêt de bois de couleurs des bas'], sources: ['dep-bas'], aVerifier: ['espèce exacte', 'photos'] }),
-    F({ id: 'agarista', nom: 'Agarista', latin: 'Agarista salicifolia', famille: 'Ericaceae', statut: 'indigene', formation: 'hygrophile-moyenne', alt: [400, 1900],
+    F({ id: 'agarista', recette: 'agarista', fidelite: 0.4, nom: 'Agarista', latin: 'Agarista salicifolia', famille: 'Ericaceae', statut: 'indigene', formation: 'hygrophile-moyenne', alt: [400, 1900],
       traits: ['grand arbre des forêts indigènes humides'], sources: ['inpn-humide'], aVerifier: ['nom créole', 'feuilles', 'photos'] }),
-    F({ id: 'labourdonnaisia', nom: 'Labourdonnaisia', latin: 'Labourdonnaisia calophylloides', famille: 'Sapotaceae', statut: 'endemique-mascareignes', formation: 'hygrophile-moyenne', alt: [0, 900],
+    F({ id: 'labourdonnaisia', recette: 'grandnatte', fidelite: 0.25, note3d: 'recette partagée avec le grand natte (autre sapotacée de grande taille)', nom: 'Labourdonnaisia', latin: 'Labourdonnaisia calophylloides', famille: 'Sapotaceae', statut: 'endemique-mascareignes', formation: 'hygrophile-moyenne', alt: [0, 900],
       traits: ['grand arbre des forêts indigènes humides'], sources: ['inpn-humide'], aVerifier: ['nom créole', 'feuilles', 'photos'] }),
-    F({ id: 'bois-de-nefles', nom: 'Bois de nèfles', latin: 'Eugenia buxifolia', famille: 'Myrtaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
+    F({ id: 'bois-de-nefles', recette: 'boisdenefles', fidelite: 0.45, nom: 'Bois de nèfles', latin: 'Eugenia buxifolia', famille: 'Myrtaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
       traits: ['espèce de la forêt semi-sèche (dryade)'], sources: ['pn-palettes'], aVerifier: ['feuilles', 'écorce', 'photos'] }),
-    F({ id: 'bois-de-pintade', nom: 'Bois de pintade', latin: 'Coptosperma borbonica', famille: 'Rubiaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
+    F({ id: 'bois-de-pintade', recette: 'boisdenefles', fidelite: 0.25, note3d: 'recette partagée avec le bois de nèfles', nom: 'Bois de pintade', latin: 'Coptosperma borbonica', famille: 'Rubiaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
       traits: ['espèce pionnière de la forêt semi-sèche'], sources: ['pn-palettes'], aVerifier: ['port', 'photos'] }),
-    F({ id: 'bois-de-prune-rat', nom: 'Bois de prune rat', latin: 'Myonima obovata', famille: 'Rubiaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
+    F({ id: 'bois-de-prune-rat', recette: 'boisdenefles', fidelite: 0.25, note3d: 'recette partagée avec le bois de nèfles', nom: 'Bois de prune rat', latin: 'Myonima obovata', famille: 'Rubiaceae', statut: 'endemique', formation: 'semi-seche', alt: [30, 750],
       traits: ['espèce post-pionnière de la forêt semi-sèche'], sources: ['pn-palettes'], aVerifier: ['port', 'photos'] }),
-    F({ id: 'bois-de-quivi', nom: 'Bois de quivi', latin: 'Turraea thouarsiana', famille: 'Meliaceae', statut: 'indigene', formation: 'semi-seche', alt: [30, 750],
+    F({ id: 'bois-de-quivi', recette: 'boisdenefles', fidelite: 0.25, note3d: 'recette partagée avec le bois de nèfles', nom: 'Bois de quivi', latin: 'Turraea thouarsiana', famille: 'Meliaceae', statut: 'indigene', formation: 'semi-seche', alt: [30, 750],
       traits: ['espèce nomade pionnière de la forêt semi-sèche'], sources: ['pn-palettes'], aVerifier: ['statut exact', 'port', 'photos'] }),
-    F({ id: 'bois-de-rongue', nom: 'Bois de rongue', latin: 'Erythroxylum laurifolium', famille: 'Erythroxylaceae', statut: 'endemique-mascareignes', formation: 'semi-seche', alt: [30, 750],
+    F({ id: 'bois-de-rongue', recette: 'boisdenefles', fidelite: 0.25, note3d: 'recette partagée avec le bois de nèfles', nom: 'Bois de rongue', latin: 'Erythroxylum laurifolium', famille: 'Erythroxylaceae', statut: 'endemique-mascareignes', formation: 'semi-seche', alt: [30, 750],
       traits: ['espèce forestière de la forêt semi-sèche'], sources: ['pn-palettes'], aVerifier: ['statut exact', 'port', 'photos'] }),
-    F({ id: 'scaevola', nom: 'Veloutier (Scaevola)', latin: 'Scaevola taccada', famille: 'Goodeniaceae', statut: 'indigene', formation: 'littoral', alt: [0, 20],
+    F({ id: 'scaevola', recette: 'scaevola', fidelite: 0.5, nom: 'Veloutier (Scaevola)', latin: 'Scaevola taccada', famille: 'Goodeniaceae', statut: 'indigene', formation: 'littoral', alt: [0, 20],
       traits: ['fourré subhalophile des plages de sable corallien'], certitude: 'general', sources: ['cbnm-littoral'], aVerifier: ['nom créole usuel', 'feuilles charnues', 'photos'] }),
     F({ id: 'nid-d-oiseau', nom: 'Fougère nid d\'oiseau', latin: 'Asplenium nidus', famille: 'Aspleniaceae', statut: 'indigene', formation: 'hygrophile-moyenne', alt: [0, 1200], recette: 'nidoiseau', fidelite: .6,
       traits: ['fougère épiphyte en rosette', 'les épiphytes poussent sur d\'autres arbres sans les parasiter'], certitude: 'general', sources: ['dep-hauts'], aVerifier: ['photos'] }),
@@ -213,7 +213,7 @@
     return out;
   }
 
-  var API = { version: '1.0', sources: SOURCES, formations: FORMATIONS, fiches: FICHES, fiche: fiche, liste: liste, formationA: formationA, especesPour: especesPour, choisir: choisir, couverture: couverture, avantDeCreer: avantDeCreer, instancier: instancier };
+  var API = { version: '1.1', sources: SOURCES, formations: FORMATIONS, fiches: FICHES, fiche: fiche, liste: liste, formationA: formationA, especesPour: especesPour, choisir: choisir, couverture: couverture, avantDeCreer: avantDeCreer, instancier: instancier };
   // le savoir rangé dans la mémoire d'iakwfx (même forme que le savoir « sol »)
   var SAVOIR = {
     sujet: 'flore', version: '1.0', date: '2026-12-06', moduleNom: 'kwelafe-fx-flore-biblio.js',
