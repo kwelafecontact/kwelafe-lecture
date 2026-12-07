@@ -95,10 +95,26 @@
   function distSegment(px, pz, ax, az, bx, bz) { var dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0, qx = ax + dx * t - px, qz = az + dz * t - pz; return Math.sqrt(qx * qx + qz * qz); }
   function distSentier(sentier, x, z) { if (!sentier || sentier.length < 2) return 1e9; var d = 1e9; for (var i = 0; i < sentier.length - 1; i++) { var s = distSegment(x, z, sentier[i].x, sentier[i].z, sentier[i + 1].x, sentier[i + 1].z); if (s < d) d = s; } return d; }
   function choisirPoids(liste, r) { var tot = 0, i; for (i = 0; i < liste.length; i++) tot += liste[i][1]; var c = 0; r *= tot; for (i = 0; i < liste.length; i++) { c += liste[i][1]; if (r <= c) return liste[i][0]; } return liste[liste.length - 1][0]; }
+  /* Teintes de feuillage par espèce : les arbres de la flore commune sont tous d'un vert voisin ; en forêt on veut les distinguer d'un coup d'œil.
+   * Choix de lecture (jaune-vert clair, bleu-vert sombre, bronze), pas des mesures botaniques : à comparer à des photos. */
+  var FEUILLAGES = {
+    'tamarin-des-hauts': '#b0a838', 'petit-tamarin-des-hauts': '#c8b848',      // phyllodes vert olive tirant sur le doré
+    'bois-de-couleurs-des-hauts': '#2a7f6c',                                   // vert profond bleuté
+    'agarista': '#0f4a34', 'benjoin': '#1f6a58',                               // feuilles coriaces, vert très sombre
+    'bois-blanc': '#c2d84a', 'bois-de-nefles': '#a8d050',                      // vert citron
+    'bois-de-rempart': '#4a9a34', 'mahot': '#d4dc6a', 'calumet': '#5ab04a',
+    'fanjan': '#3cc455', 'fanjan-male': '#26883a',                             // frondes fraîches, vert émeraude ; mâle plus sombre
+    'branle-vert': '#1f5560', 'branle-filao': '#6a9a5a', 'branle-blanc': '#8ab8a4',
+    'grand-natte': '#3c5a22', 'labourdonnaisia': '#6c8a2c',
+    'palmiste-rouge': '#2a9a5c', 'palmiste-des-hauts': '#3aa868', 'latanier-rouge': '#78a83a',
+    'bois-de-pintade': '#88b83c', 'bois-de-prune-rat': '#9a7a34', 'bois-de-quivi': '#2f8f62', 'bois-de-rongue': '#7a9a38',
+    'vacoa-des-hauts': '#82aa44', 'scaevola': '#a8d66a', 'ambaville-blanc': '#7aa89a'
+  };
+
   function metaEspece(id) {
     var m = MONDE && MONDE.meta && MONDE.meta[id];
-    if (m) return m;
-    if (id === 'fougeresol') return { forme: 'sol', h: [0.5, 1.2], couleur: '#3f7a3a' };
+    if (m) { if (FEUILLAGES[id] && m.couleur !== FEUILLAGES[id]) { var c = {}; for (var k in m) c[k] = m[k]; c.couleur = FEUILLAGES[id]; return c; } return m; }
+    if (id === 'fougeresol') return { forme: 'sol', h: [0.5, 1.2], couleur: '#8ccc3c' };
     return { forme: 'rond', h: [6, 10], couleur: '#3f7a48' };
   }
   function hauteurEspece(id, r) { var m = metaEspece(id); return melanger(m.h[0], m.h[1], r); }
@@ -376,7 +392,7 @@
       var im = new T.InstancedMesh(geo, mat, liste.length); im.frustumCulled = false; im.userData.plein = liste.length; im.userData.forme = cle[0];
       liste.forEach(function (it, i) {
         var w = (LARGEUR[cle[0]] || 0.6) * it.h * it.s; q.setFromAxisAngle(up, it.ry); p3.set(it.x, it.y, it.z); s3.set(w, it.h, w); m4.compose(p3, q, s3); im.setMatrixAt(i, m4);
-        var v = 0.8 + ((i * 2654435761) % 1000) / 1000 * 0.4; coul.setRGB(v, v, v); im.setColorAt(i, coul);   // seule la clarté varie d'un arbre à l'autre
+        var v = 0.8 + ((i * 2654435761) % 1000) / 1000 * 0.4, h = (((i * 40503) % 997) / 997 - 0.5); coul.setRGB(v * (1 + h * 0.22), v, v * (1 - h * 0.28)); im.setColorAt(i, coul);   // clarté et petit glissement jaune/bleu d'un arbre à l'autre
       });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; groupe.add(im); meshes.push(im); libres.push(geo, mat);
     });
@@ -484,7 +500,7 @@
   var API = {
     version: '1.0', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
     planifier: planifier, appliquer: appliquer, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
-    ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, savoir: SAVOIR,
+    ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, savoir: SAVOIR,
     materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
     _test: { alea: alea, bruit: bruit, fbm: fbm }
   };

@@ -72,6 +72,13 @@ t('le fanjan a plus de feuillage que le tronc seul',tri.fougere>150);
 // savoir et registre
 const S=F.savoir;
 t('savoir : sujet foret-dense',S.sujet==='foret-dense');
+{const ids=new Set();for(const pr of Object.values(F.PROFILS))for(const st of ['canopee','sous','arbustes','sol'])for(const [id] of (pr[st]||[]))ids.add(id);
+const cols=[...ids].map(id=>({id,c:F.couleurEspece(id)}));const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+let pairs=0,proches=[];for(let a=0;a<cols.length;a++)for(let b=a+1;b<cols.length;b++){const x=rgb(cols[a].c),y=rgb(cols[b].c),d=Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);pairs++;if(d<25)proches.push(cols[a].id+'/'+cols[b].id);}
+t('couleurs : chaque espèce a sa teinte de feuillage (au moins 12 teintes distinctes)',new Set(cols.map(x=>x.c)).size>=12);
+t('couleurs : aucune paire d\'espèces trop proche ('+proches.join(', ')+')',proches.length===0);
+const lum=h=>{const r=rgb(h);return 0.3*r[0]+0.59*r[1]+0.11*r[2]};const ls=cols.map(x=>lum(x.c));
+t('couleurs : du vert sombre au vert clair (écart de clarté > 80)',Math.max(...ls)-Math.min(...ls)>80);}
 t('savoir : sources avec lien https',S.sources.length>=6&&S.sources.every(s=>/^https:/.test(s.url)));
 t('savoir : règles, pièges, limites',S.regles.length>=8&&S.pieges.length>=4&&S.inconnu.length>=2);
 t('registre : forêt dense rangée',R.liste().some(x=>x.sujet==='foret-dense'&&x.module==='kwelafe-fx-foret-dense.js'));

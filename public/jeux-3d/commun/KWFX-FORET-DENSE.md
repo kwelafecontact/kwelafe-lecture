@@ -25,12 +25,13 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 3. Sentier dégagé : le toit reste, mais ni tronc, ni arbuste, ni sous-canopée sur le chemin.
 4. Humidité : brume exponentielle (pluie > brume > soleil), vert froid, troncs moussus, poussières en suspension, vent dans le shader (coupé en qualité faible).
 5. Budget : un appel de dessin par forme et par teinte (11 à 14 appels dans les captures), 4 500 plantes et environ 420 000 triangles en qualité moyenne (test : moins de 450 000), plafond de 15 000 plantes en élevé.
-6. Plantes redessinées (7 déc., 2e version) : fanjan à tronc mince et sombre et couronne de frondes bipinnées arquées ; tamarin des Hauts à branches maîtresses et gerbes de phyllodes arqués, placé dans les trouées ; arbres à feuilles larges en grappes de feuilles ; palmistes, latanier, fougères du sol. Tout sort d'un atlas de 4 textures fabriqué par le code (fronde, phyllodes, feuilles, écorce). `node outils/planche-foret-dense.mjs` produit une planche de toutes les formes de près.
+6. Couleurs (7 déc.) : chaque espèce a sa teinte de feuillage (table `FEUILLAGES` : tamarin des Hauts olive doré, fanjan émeraude, bois de couleurs bleuté, agarista très sombre, bois blanc citron, fougères du sol vert vif), plus un petit glissement jaune/bleu d'un arbre à l'autre. Teintes choisies pour qu'on les distingue, pas mesurées : à comparer à des photos. Test : au moins 12 teintes, aucune paire trop proche, grand écart de clarté.
+7. Plantes redessinées (7 déc., 2e version) : fanjan à tronc mince et sombre et couronne de frondes bipinnées arquées ; tamarin des Hauts à branches maîtresses et gerbes de phyllodes arqués, placé dans les trouées ; arbres à feuilles larges en grappes de feuilles ; palmistes, latanier, fougères du sol. Tout sort d'un atlas de 4 textures fabriqué par le code (fronde, phyllodes, feuilles, écorce). `node outils/planche-foret-dense.mjs` produit une planche de toutes les formes de près.
 7. Reproductible : même graine, même forêt.
 8. Sources et pièges : `KwFX_FORET_DENSE.savoir` (Parc national, Département, forums three.js, etc.).
 
 ## Preuves du 7 déc. 2026
-- 76 tests natifs, 10 tests Chrome (aucune erreur WebGL, régler/libérer propres), 18 tests du sol toujours verts.
+- 79 tests natifs, 10 tests Chrome (aucune erreur WebGL, régler/libérer propres), 18 tests du sol toujours verts.
 - Captures paysage et portrait : `outils/mesures/foret-dense/` (Chrome sans carte graphique, SwiftShader).
 - Aucun chevauchement dans la démo, en paysage et en portrait.
 
