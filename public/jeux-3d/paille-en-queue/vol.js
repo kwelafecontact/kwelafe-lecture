@@ -218,6 +218,44 @@ const FAISC=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.heigh
     G.gr.children.forEach(mesh=>{const u=mesh.userData,g=Math.max(0,solKm(u.x,u.z)),L=u.h;mesh.quaternion.copy(qq);mesh.position.set(u.x+dir.x*L*.5,g+dir.y*L*.5,u.z+dir.z*L*.5);
      const o=base*(.6+.4*Math.sin(t*.35+u.ph));mesh.material.opacity=Math.min(.55,o);});});}};})();
 
+// ---------- mer de nuages : nappe vers 1 500 à 2 000 m, d'où sortent les pitons (plus épaisse le matin, sur l'intérieur de l'île) ----------
+const NUAG=(()=>{const NX=small?128:192,NY=Math.round(NX*H/W),MAXH=4.6,hh=new Float32Array(NX*NY),data=new Uint8Array(NX*NY*4);
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)hh[j*NX+i]=Math.max(0,solKm((i/(NX-1)-.5)*W*KM,(j/(NY-1)-.5)*H*KM));
+ const fl=new Float32Array(NX*NY),tmp=new Float32Array(NX*NY),R=small?5:7;
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){let a=0,n=0;for(let k=-R;k<=R;k++){const ii=Math.max(0,Math.min(NX-1,i+k));a+=hh[j*NX+ii];n++;}tmp[j*NX+i]=a/n;}
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){let a=0,n=0;for(let k=-R;k<=R;k++){const jj=Math.max(0,Math.min(NY-1,j+k));a+=tmp[jj*NX+i];n++;}fl[j*NX+i]=a/n;}
+ for(let q=0;q<NX*NY;q++){data[q*4]=Math.min(255,hh[q]/MAXH*255);data[q*4+1]=Math.min(255,fl[q]/MAXH*255);data[q*4+2]=0;data[q*4+3]=255;}
+ const tex=new T.DataTexture(data,NX,NY,T.RGBAFormat);tex.magFilter=tex.minFilter=T.LinearFilter;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;tex.needsUpdate=true;
+ const NIV=2.35,couches=small?[-.06,.14]:[-.1,.04,.2],U={uT:{value:0},uH:{value:tex},uExt:{value:new T.Vector2(W*KM,H*KM)},uCover:{value:.7},uCol:{value:new T.Color(0xf4f6f8)},uSun:{value:new T.Color(0xfff2d8)},uSunD:{value:new T.Vector2(.6,.4)},uLight:{value:1},uCam:{value:new T.Vector2()},uMax:{value:MAXH}};
+ const mats=[],meshes=[];
+ const vs='varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}';
+ const fs=`precision highp float;varying vec2 vP;uniform sampler2D uH;uniform vec2 uExt,uSunD,uCam;uniform float uT,uCover,uLight,uMax,uLvl,uOpa;uniform vec2 uOff;uniform vec3 uCol,uSun;
+ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+ float fb(vec2 p){return vn(p)*.55+vn(p*2.03+7.1)*.3+vn(p*4.1+13.7)*.15;}
+ void main(){vec2 uv=vP/uExt+.5;vec4 hd=texture2D(uH,uv);float g=hd.r*uMax,bl=hd.g*uMax;
+  float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+  vec2 p=vP*.42+vec2(uT*.012,uT*.007)+uOff;float n=fb(p);float n2=fb(p+uSunD*.22);
+  float infl=smoothstep(.25,1.5,bl);float v=n*.62+infl*.55-(1.-uCover)*.5+(inside>.5?0.:-.25);
+  float a=smoothstep(.34,.58,v);
+  float ed=smoothstep(.0,.5,uLvl-g);
+  float dc=length(vP-uCam);a*=ed*(1.-smoothstep(14.,26.,dc))*smoothstep(.0,.25,dc);
+  float lit=clamp(.6+(n-n2)*5.+(n-.5)*.9,.0,1.);
+  vec3 col=mix(vec3(.68,.74,.84)*uCol,vec3(1.04,1.03,1.)*uCol+uSun*.22,lit)*uLight;
+  gl_FragColor=vec4(col,a*uOpa);}`;
+ couches.forEach((dy,k)=>{const m=new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,uniforms:Object.assign({},U,{uLvl:{value:NIV+dy},uOff:{value:new T.Vector2(k*37.1,k*11.7)},uOpa:{value:k===couches.length-1?.97:.85}})});
+  const g=new T.PlaneGeometry(60,60,1,1);g.rotateX(-Math.PI/2);const me=new T.Mesh(g,m);me.position.y=NIV+dy;me.frustumCulled=false;me.renderOrder=2+k;s.add(me);mats.push(m);meshes.push(me);});
+ const pal=new T.Color(),blanc=new T.Color(0xffffff);let dans=0;
+ return {NIV,mats,meshes,get dans(){return dans;},maj(t,c){
+  const m=METEO.ST.cur,phase=Math.max(0,Math.min(1,(c.dore||0))),couvert=Math.max(.5,Math.min(1,.62+.28*(m.nuages||0)+.18*phase));
+  pal.setHex(c.brume).lerp(blanc,.93);const nuit=Math.max(.18,Math.min(1.05,(c.intensiteSoleil||0)*.55+(c.intensiteCiel||0)*.55));
+  meshes.forEach((me,k)=>{me.position.x=cam.position.x;me.position.z=cam.position.z;const u=mats[k].uniforms;u.uT.value=t;u.uCover.value=couvert;u.uCol.value.copy(pal);u.uSun.value.setHex(c.soleil);u.uSunD.value.set(c.pos[0],c.pos[2]).normalize();u.uLight.value=nuit;u.uCam.value.set(cam.position.x,cam.position.z);});
+  // dans la nappe : tout devient blanc et doux
+  const dy=Math.abs(cam.position.y-NIV-.05),x=cam.position.x,z=cam.position.z,uvx=x/(W*KM)+.5,uvz=z/(H*KM)+.5;
+  let infl=0;if(uvx>0&&uvx<1&&uvz>0&&uvz<1){const ix=Math.min(NX-1,Math.floor(uvx*NX)),iy=Math.min(NY-1,Math.floor(uvz*NY));infl=Math.max(0,Math.min(1,(fl[iy*NX+ix]-.25)/1.25));}
+  const tgt=(1-Math.max(0,Math.min(1,(dy-.05)/.4)))*infl*couvert;dans+=(tgt-dans)*.05;
+  if(dans>.01){s.fog.far=Math.max(.9,s.fog.far*(1-.62*dans));s.fog.near=Math.max(.03,s.fog.near*(1-.8*dans));s.fog.color.lerp(pal,.8*dans);}}};})();
+
 function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=METEO.teinter(VOL.ciel(p));DOME.cov(.3+.6*METEO.ST.cur.nuages);DOME.maj(c,cam,performance.now()/1000);
  s.background.setHex(c.fond);host.oceanUniforms.uSky.value.setHex(c.brume);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
@@ -363,7 +401,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();FL
   corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else{corps.rotation.z=0;corps.position.y=0;}
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=E.pose?.55:Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
  majBancs(t);majOmbre();majSillage(rdt);if(E.ralenti<=0)majSplash(0);
- const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);
+ const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);NUAG.maj(t,cielC);
  if(!paused&&dt>0){const p0=VOL.phase(E.temps||0);
   if(!vuAube&&E.temps>2&&p0<.25){vuAube=true;vers('L\'aube pose de l\'or sur les pitons.',7000,true);}
   if(!vuSoir&&p0>.88){vuSoir=true;vers('Le soir verse du feu doux sur la mer.',7000,true);}
@@ -445,5 +483,5 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();
