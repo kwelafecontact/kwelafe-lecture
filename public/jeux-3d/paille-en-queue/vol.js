@@ -16,6 +16,7 @@ await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/com
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 // KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
 for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
@@ -370,7 +371,12 @@ const FAUNE=creerFaune({scene:s,host,E,VOL,solKm,small,vu:VUS,W,H,KM,land,couleu
  card(`${o.icone} ${o.nom}`,`<i>${o.latin}</i><br>${o.texte}<br><b>${VOL.echelle(id)}</b> (envergure d'environ ${o.envergure} cm).`,11000);}});
 host.extra.push(()=>{majPose();});
 let FLORE=null;
-function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:VIVA.occupe});}
+// Forêt tropicale dense (KwFX Forêt dense) : une tuile qui suit l'oiseau, indigène seulement (île d'avant la colonisation). ?foret=0 pour la couper.
+let FORET=null;
+const dansForet=(x,z)=>{const t=FORET&&FORET.zone();return !!t&&Math.abs(x-t.x)<t.demi&&Math.abs(z-t.z)<t.demi;};
+function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)});
+ if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.008,tuile:small?110:150,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207});}
+let tForet=performance.now();host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET)FORET.maj(dt,cam,E.x,E.z);});
 host.extra.push(()=>{floreInit();if(!FLORE)return;const z=FLORE.suivre(E.x,E.z);if(z&&z.texte&&!paused)vers(z.texte,9000,false);});
 host.extra.push(frame);
 // colonnes : pulsation douce

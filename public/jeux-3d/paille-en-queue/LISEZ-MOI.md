@@ -118,3 +118,6 @@ Main contenait entre-temps une flore 3D (`flore-3d.js`, ex-`flore.js`) et des oi
 - Plus de cases, de route ni de champs de canne : le drapeau `AVANT_COLONISATION` de `vivant.js` les coupe (mettre `false` pour retrouver l'île d'aujourd'hui).
 - Flore : `flore.js` ne sème plus que des plantes indigènes ou endémiques (liste `INDIGENES` : tamarin des Hauts, takamaka, palmiste rouge, fanjan, mahot, ambaville, branle vert, bois de rempart, calumet, bois de couleurs des Hauts, bois d'olive, mazambron marron, latanier rouge, palmiste blanc, bois de nèfles, petit natte, change-écorce, benjoin, bois de pomme, trochète). Manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus sont retirés ; le flamboyant des arbres génériques devient un arbre feuillu.
 - Limites : les 25 sites gardent leurs noms actuels comme repères géographiques ; aucune herbe ni fleur de sol nouvelle (le sprite d'herbe n'existe pas dans l'atlas) ; la liste des indigènes demande une relecture botanique.
+
+## Forêt tropicale dense (7 déc. 2026)
+Une tuile de forêt dense (`KwFX_FORET_DENSE.suiveur`, module copié dans `lib/commun/`) suit l'oiseau entre 30 et 1850 m ; les arbres génériques de `flore-3d.js` sont retirés dans la tuile. `?foret=0` la désactive. Qualité faible et tuile réduite sur téléphone. Perf à mesurer sur iPhone/iPad.

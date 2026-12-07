@@ -79,6 +79,11 @@ t('couleurs : chaque espèce a sa teinte de feuillage (au moins 12 teintes disti
 t('couleurs : aucune paire d\'espèces trop proche ('+proches.join(', ')+')',proches.length===0);
 const lum=h=>{const r=rgb(h);return 0.3*r[0]+0.59*r[1]+0.11*r[2]};const ls=cols.map(x=>lum(x.c));
 t('couleurs : du vert sombre au vert clair (écart de clarté > 80)',Math.max(...ls)-Math.min(...ls)>80);}
+t('suiveur : profil selon l\'altitude (basse, bébour, bélouve) et aucune forêt hors 30 à 1850 m',F.profilPourAltitude(400)==='basse'&&F.profilPourAltitude(1100)==='bebour'&&F.profilPourAltitude(1600)==='belouve'&&F.profilPourAltitude(10)===null&&F.profilPourAltitude(2200)===null&&F.profilPourAltitude(null)===null);
+{const pas=1.2,a=F.centreTuile(0.4,-0.5,pas),b=F.centreTuile(0.5,-0.55,pas),c=F.centreTuile(3.1,0,pas);
+t('suiveur : centres calés sur une grille (deux points proches, même tuile)',a.x===b.x&&a.z===b.z&&(c.x!==a.x||c.z!==a.z)&&Math.abs(c.x/pas-Math.round(c.x/pas))<1e-9);
+t('suiveur : même case, même graine ; autre case, autre graine',F.graineTuile(a,pas,7)===F.graineTuile(b,pas,7)&&F.graineTuile(a,pas,7)!==F.graineTuile(c,pas,7));}
+t('suiveur : exposé par l\'API',typeof F.suiveur==='function');
 t('savoir : sources avec lien https',S.sources.length>=6&&S.sources.every(s=>/^https:/.test(s.url)));
 t('savoir : règles, pièges, limites',S.regles.length>=8&&S.pieges.length>=4&&S.inconnu.length>=2);
 t('registre : forêt dense rangée',R.liste().some(x=>x.sujet==='foret-dense'&&x.module==='kwelafe-fx-foret-dense.js'));
