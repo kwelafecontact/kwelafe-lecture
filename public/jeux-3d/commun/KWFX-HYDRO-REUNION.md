@@ -5,9 +5,9 @@ Module : `kwelafe-fx-hydro-reunion.js` (v1.0, 7 déc. 2026). Test : `node outils
 ## À quoi ça sert
 `RELIEF.reseau` déduit les rivières du relief : le réseau est plausible, pas la carte réelle. Ce module range les **vrais** points nommés et mesure l'écart.
 
-- `RIVIERES` : 8 embouchures (Galets, Mât, Remparts, Marsouins, Pluies, Saint-Denis, Est, Roches), avec longueur et source.
-- `CHUTES` : Cascade Langevin (Grand Galet, 45 m), Niagara, Takamaka, Anse des Cascades. `haut: null` quand la hauteur n'est pas établie.
-- `BASSINS` : Aigrettes, Malheur, La Paix, La Mer.
+- `RIVIERES` : 8 embouchures + 1 point du cours de la Langevin (embouchure non trouvée) (Galets, Mât, Remparts, Marsouins, Pluies, Saint-Denis, Est, Roches), avec longueur et source.
+- `CHUTES` : Cascade Langevin (Grand Galet, 45 m), Niagara, Takamaka, Anse des Cascades, Trou Noir (UTM 40S 359169 ; 7640499 converti en WGS84). `haut: null` quand la hauteur n'est pas établie.
+- `BASSINS` : Aigrettes, Malheur, La Paix, La Mer, Bœuf, Grand Étang.
 - `ecarts(lieux, pts, conv)`, `bilan(liste, tolKm)`, `ancrer(lieu, pts, conv, rayonKm)`, `plusProche`.
 
 ## Règles
@@ -19,3 +19,6 @@ Module : `kwelafe-fx-hydro-reunion.js` (v1.0, 7 déc. 2026). Test : `node outils
 
 ## Mesure sur Paille-en-queue (7 déc. 2026)
 Embouchures : 7 sur 8 à moins de 0,4 km du tracé calculé ; Remparts à 1,2 km (gorge profonde, tracé décalé). Chutes ancrées : Niagara 0,12 km, Takamaka 0,39 km, Langevin 1,9 km (ancrée sur le tracé le plus proche, à moins de 2,5 km). Anse des Cascades : aucun tracé à moins de 10 km, gardée à sa position réelle. Bassins : 0,11 à 0,2 km d'un tracé.
+
+## Encore sans coordonnées publiées trouvées
+Embouchures des rivières Saint-Étienne, Sainte-Suzanne, Saint-Jean, Langevin ; Bassin Bleu (Cilaos), Grand Bassin, Cormoran, Nicole, Biberon. À ajouter dès qu'une source donne leurs coordonnées.
