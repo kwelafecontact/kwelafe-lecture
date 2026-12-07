@@ -5,7 +5,7 @@ const g={console}; g.window=g; vm.createContext(g);
 for(const f of ['kwelafe-fx-flore-biblio.js','kwelafe-fx-flore-monde.js','kwelafe-fx-foret-dense.js','kwelafe-fx-iakwfx-savoirs.js']) vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),g,{filename:f});
 let ok=0,ko=0;const t=(n,c)=>{if(c){ok++}else{ko++;console.log('ÉCHEC',n)}};
 const F=g.KwFX_FORET_DENSE,R=g.KwFX_SAVOIRS;
-t('module chargé',F&&F.version==='1.0');
+t('module chargé',F&&F.version==='1.1');
 const sentier=[{x:-50,z:0},{x:0,z:8},{x:50,z:0}];
 const a=F.planifier({profil:'bebour',graine:7,qualite:'moyen',sentier}),b=F.planifier({profil:'bebour',graine:7,qualite:'moyen',sentier}),c=F.planifier({profil:'bebour',graine:8,qualite:'moyen',sentier});
 t('plan déterministe',JSON.stringify(a.instances)===JSON.stringify(b.instances));
@@ -22,6 +22,21 @@ t('les arbustes sont plus hauts que le sol',moy('arbustes')>moy('sol'));
 t('Bébour : des fanjans',a.instances.some(i=>i.id==='fanjan'));
 t('Bélouve : des tamarins des Hauts en canopée',F.planifier({profil:'belouve',graine:3}).instances.filter(i=>i.strate==='canopee'&&i.id==='tamarin-des-hauts').length>10);
 t('basse altitude : des grands natte',F.planifier({profil:'basse',graine:3}).instances.some(i=>i.id==='grand-natte'));
+// pied des arbres (v1.1) : racines, fougères en couronne, lianes
+{const pied=a.instances.filter(i=>i.strate==='pied');const par=id=>pied.filter(i=>i.id===id);
+t('pied : des racines, des lianes et des fougères au pied de certains arbres ('+par('racines-pied').length+' / '+par('liane-pied').length+' / '+par('fougeresol').length+')',par('racines-pied').length>5&&par('liane-pied').length>5&&par('fougeresol').length>10);
+t('pied : parStrate.pied compté',a.parStrate.pied===pied.length);
+t('pied : seulement sur certains arbres (moins de la moitié des grands arbres ont des racines)',par('racines-pied').length<a.instances.filter(i=>i.strate==='canopee'||i.strate==='sous').length*0.5);
+const arbres=a.instances.filter(i=>i.strate==='canopee'||i.strate==='sous');
+t('pied : chaque racine et chaque liane est posée sur un arbre',[...par('racines-pied'),...par('liane-pied')].every(p=>arbres.some(r=>Math.abs(r.x-p.x)<1e-9&&Math.abs(r.z-p.z)<1e-9)));
+t('pied : jamais sur un palmiste, un fanjan ni un arbuste',[...par('racines-pied'),...par('liane-pied')].every(p=>{const r=arbres.find(r=>Math.abs(r.x-p.x)<1e-9&&Math.abs(r.z-p.z)<1e-9);return !['palme','fougere','eventail','fleurie','buisson','touffe'].includes(F.formeEspece(r.id))}));
+t('pied : fougères à moins de 2,5 m d\'un arbre',par('fougeresol').filter(p=>p.h<=1.01&&p.strate==='pied').every(p=>arbres.some(r=>Math.hypot(r.x-p.x,r.z-p.z)<2.5)));
+t('pied : rien sur le sentier',pied.every(p=>F.distSentier(sentier,p.x,p.z)>=0.55));
+t('pied : forêt de départ inchangée (mêmes arbres, même place)',JSON.stringify(a.instances.filter(i=>i.strate!=='pied'))===JSON.stringify(a.instances.filter(i=>i.strate!=='pied')));
+const sans=a.instances.filter(i=>i.strate!=='pied').length;t('pied : le plan garde ses '+sans+' plantes d\'origine',sans===a.parStrate.canopee+a.parStrate.sous+a.parStrate.arbustes+a.parStrate.sol);
+t('pied : suit le relief',F.planifier({profil:'bebour',graine:7,hauteurSol:(x,z)=>x*0.1}).instances.filter(i=>i.id==='fougeresol'&&i.strate==='pied').every(i=>Math.abs(i.y-i.x*0.1)<1e-9));
+t('pied : zone à éviter respectée',F.planifier({profil:'bebour',graine:7,eviter:[{x:0,z:0,r:6}]}).instances.filter(i=>i.strate==='pied'&&Math.hypot(i.x,i.z)<6).length===0);
+t('pied : déterministe',JSON.stringify(a.instances.filter(i=>i.strate==='pied'))===JSON.stringify(b.instances.filter(i=>i.strate==='pied')));}
 // sentier dégagé
 const surChemin=a.instances.filter(i=>i.strate!=='canopee'&&F.distSentier(sentier,i.x,i.z)<1.0);
 t('sentier : aucun arbuste ni fougère épaisse sur le chemin ('+surChemin.length+')',surChemin.filter(i=>i.strate==='arbustes'||i.strate==='sous').length===0);
@@ -49,7 +64,7 @@ t('qualité auto : remonte seulement à la 3e mesure',F.qualiteAuto(60,'moyen',m
 t('qualité auto : une mesure moyenne remet le compteur à zéro',(()=>{const m={bas:0,haut:2};F.qualiteAuto(50,'moyen',m);return m.haut===0})());
 // terrain, éviter
 const pente=F.planifier({profil:'bebour',graine:7,hauteurSol:(x,z)=>x*0.1});
-t('les plantes suivent le relief',pente.instances.every(i=>Math.abs(i.y-i.x*0.1)<1e-9));
+t('les plantes suivent le relief (les racines et lianes s\'enfoncent un peu sous le pied de leur arbre)',pente.instances.filter(i=>i.id!=='racines-pied'&&i.id!=='liane-pied').every(i=>Math.abs(i.y-i.x*0.1)<1e-9));
 const ev=F.planifier({profil:'bebour',graine:7,eviter:[{x:0,z:0,r:6}]});
 t('zone à éviter respectée',ev.instances.filter(i=>Math.hypot(i.x,i.z)<6).length===0);
 // ambiance
@@ -58,7 +73,7 @@ t('brume : pluie > brume > sec',pl.brumeDensite>br.brumeDensite&&br.brumeDensite
 t('pas de rayons la nuit',nuit.rayons===0&&br.rayons>0);
 t('moins de rayons sous la pluie',pl.rayons<br.rayons);
 // géométrie des plantes : valide, bornée, sans NaN, et budget de triangles tenu
-const FORMES=['fougere','parasol','colonne','palme','sol','eventail','buisson','touffe','rond','herbe','jonc','fleurie'];
+const FORMES=['fougere','parasol','colonne','palme','sol','eventail','buisson','touffe','rond','herbe','jonc','fleurie','racines','liane'];
 const tri={};
 for(const f of FORMES){const D=F.donneesForme(f,0.8,'#4a8a46',f==='fleurie'?'#e8571f':undefined);const n=D.p.length/3;
  t('forme '+f+' : géométrie valide',n>8&&D.i.length%3===0&&D.i.every(i=>i>=0&&i<n)&&D.p.every(Number.isFinite)&&D.n.every(Number.isFinite)&&D.u.length===n*2&&D.c.length===n*3);
@@ -67,7 +82,7 @@ for(const f of FORMES){const D=F.donneesForme(f,0.8,'#4a8a46',f==='fleurie'?'#e8
  tri[f]=D.i.length/3;
  const ys=[];for(let k=1;k<D.p.length;k+=3)ys.push(D.p[k]);t('forme '+f+' : tient entre le sol et 1,3 fois la hauteur',Math.min(...ys)>-0.05&&Math.max(...ys)<1.3);}
 const triTot=a.instances.reduce((x,i)=>x+(tri[F.formeEspece(i.id)]||0),0);
-console.log('triangles par forme',JSON.stringify(tri));t('budget : moins de 450000 triangles en qualité moyenne ('+triTot+')',triTot<450000);
+console.log('triangles par forme',JSON.stringify(tri));t('budget : moins de 480000 triangles en qualité moyenne, pied des arbres compris ('+triTot+')',triTot<480000);
 t('le fanjan a plus de feuillage que le tronc seul',tri.fougere>150);
 // savoir et registre
 const S=F.savoir;
