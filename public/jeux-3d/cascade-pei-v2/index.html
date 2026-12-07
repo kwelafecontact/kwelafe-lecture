@@ -32,6 +32,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f4a1a;font-family:"B
 .lien{pointer-events:auto;margin-top:16px;color:#fff;font-weight:800;text-decoration:none;padding:9px 18px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:0 0 14px 3px rgba(255,170,40,.8),inset 0 0 8px rgba(255,200,80,.5);animation:feu 1.6s ease-in-out infinite}
 @keyframes feu{50%{box-shadow:0 0 24px 7px rgba(255,120,30,.95),inset 0 0 12px rgba(255,220,100,.7)}}
 .liste{display:grid;gap:8px;margin-top:12px;text-align:left}
+#nivGrille{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px}
+.kwp-niv{pointer-events:auto;min-height:52px;border:0;border-radius:14px;background:linear-gradient(#ffe28c,#ff9a1f);color:#3a1a04;font:800 18px/1 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #a8580a}
+.kwp-niv i{font-style:normal;font-size:12px}
+.kwp-niv.kwp-off{background:rgba(255,255,255,.18);color:rgba(255,255,255,.55);box-shadow:none}
+.kwp-niv.kwp-cur{outline:3px solid #fff}
 .lig{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 12px;font-size:15px;font-weight:600}
 .lig b{color:var(--or)}.lig .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;font-size:16px;margin-left:auto}
 .fait{font-size:15px;font-weight:600;text-align:left;margin:6px 0;line-height:1.3}
@@ -59,6 +64,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
     <button class="btn m1" id="bJouer" data-picto="vague">Mi vé zoué trankil</button>
     <button class="btn m2" id="bDefi" data-picto="flamme">Mi rode problèm</button>
     <button class="btn btn2" id="bAtelier" data-picto="panier">Étal</button>
+    <button class="btn btn2" id="bNiveaux" data-picto="etoile">150 niveaux</button>
     <button class="btn btn2" id="bDefis" data-picto="etoile">Défis</button>
     <button class="btn btn2" id="bCarnet" data-picto="livre">Carnet</button>
     <button class="btn btn2" id="bSon" data-picto="reglages">Réglages</button>
@@ -107,6 +113,14 @@ input[type=range]{width:100%;accent-color:#ffb21e}
   <div class="modes"><button class="btn" id="bDefisFerme">Retour</button></div></div>
 </div>
 
+<div class="ecran cache" id="niveaux">
+  <div class="voile"><div class="gros" style="font-size:46px">150 NIVEAUX</div>
+  <div class="petit" id="nivInfo"></div>
+  <div class="modes" style="margin-top:10px"><button class="btn m1" id="bNivT">Mi vé zoué trankil</button><button class="btn m2" id="bNivP">Mi rode problèm</button></div>
+  <div id="nivGrille"></div>
+  <div class="modes"><button class="btn" id="bNivFerme">Retour</button></div></div>
+</div>
+
 <div class="ecran cache" id="atelier">
   <div class="voile"><div class="gros" style="font-size:52px">L'ÉTAL</div>
   <div class="petit" id="atPieces"></div><div class="liste" id="atListe"></div>
@@ -138,10 +152,12 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 <script src="../commun/kwelafe-fx.js?v=46"></script>
 <script src="../commun/pixi.min.js"></script>
 <script src="../commun/pixi-filters.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-progression.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const cv=$("c"),fondEl=$("fond");let app=null;
+const cv=$("c"),fondEl=$("fond");let app=null;let ECH=1,NIV0=1;
 const V="?v=10";
 const NB=7,NR=8;
 
@@ -407,7 +423,7 @@ function majVol(){if(musCur)musCur.volume=musVol();if(pluieA)pluieA.volume=S.mut
 /* ---------- Mise en page ---------- */
 let W,H,DPR,CT=0,CELL=50,OX=0,OY=0,tmrOn=false;
 function resize(){
-  DPR=KwPremium.dpr(Math.min(2,devicePixelRatio||1));W=innerWidth;H=innerHeight;if(app)app.renderer.resize(W,H,DPR);
+  DPR=KwPremium.dpr(Math.min(2,devicePixelRatio||1));W=innerWidth;H=innerHeight;if(app)app.renderer.resize(W,H,DPR*ECH);
   const lp=document.getElementById("ltPastille");CT=Math.max(78,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+64)+(lp&&lp.classList.contains("on")?44:0);
   const court=H<520;if(court)CT=Math.max(44,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+40);
   const top=CT+(court?110:164)+(tmrOn&&!court?20:0),bas=H-(court?62:96);
@@ -421,7 +437,7 @@ let mode="menu",G=null,modeCalme=true;
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n),pick=a=>a[ri(a.length)];
 
 function nouvellePartie(calme){
-  G={calme:!!calme,boss:false,used:0,niv:1,score:0,coeurs:calme?99:3+upv(2),melanges:1+upv(3),cleared:0,lvlOk:0,t:0,parts:[],pops:[],fx:[],shake:0,flash:0,bonus:0,gros:{txt:"",t:0},cnt:{},grid:[],state:"idle",timer:0,sel:null,drag:null,cascade:1,idle:0,hint:null,forced:[],creat:[],coupsBonus:0,fin:false,rythme:null,gestes:0,prCnt:0,maxCasc:1,piton:0,pitonPret:false,meteo:METEOS[0],eclairG:0};
+  G={calme:!!calme,boss:false,used:0,niv:NIV0,score:0,coeurs:calme?99:3+upv(2),melanges:1+upv(3),cleared:0,lvlOk:0,t:0,parts:[],pops:[],fx:[],shake:0,flash:0,bonus:0,gros:{txt:"",t:0},cnt:{},grid:[],state:"idle",timer:0,sel:null,drag:null,cascade:1,idle:0,hint:null,forced:[],creat:[],coupsBonus:0,fin:false,rythme:null,gestes:0,prCnt:0,maxCasc:1,piton:0,pitonPret:false,meteo:METEOS[0],eclairG:0};
   tmrOn=!calme;lance();resize();
 }
 function lance(){
@@ -433,7 +449,8 @@ function lance(){
   G.goals=[];
   const ng=n<3?1:2;
   const ts=ids.slice().sort(()=>Math.random()-.5);if(G.nouv!==null){ts.splice(ts.indexOf(G.nouv),1);ts.unshift(G.nouv);}
-  for(let i=0;i<ng;i++)G.goals.push({t:ts[i],n:Math.round((18+Math.min(20,Math.floor(n*1.6))+ri(5))*(G.calme?.75:1)),got:0});
+  const dif=(Math.min(150,n)-1)/149;/* courbe douce sur les 150 niveaux : la formule d'origine plafonne vers le niveau 25 */
+  for(let i=0;i<ng;i++)G.goals.push({t:ts[i],n:Math.round((18+Math.min(20,Math.floor(n*1.6))+ri(5)+Math.round(dif*10))*(G.calme?.75:1)),got:0});
   G.sc0=G.score;
   if(!G.boss&&n>=2&&G.goals.length>=1){ // un objectif varié : score, cascade, fruits spéciaux, cristal, Piton, letchi précieux
     const pool=n<4?[[-3,2],[-4,1]]:n<7?[[-3,3],[-4,3],[-6,3],[-2,1100+n*300]]:[[-5,1],[-3,4],[-6,3],[-7,1],[-8,1],[-2,1800+n*320],[-4,5],[-3,5]];
@@ -443,11 +460,12 @@ function lance(){
   }
   if(n>=5||G.boss)G.goals.push({t:-1,n:(G.boss?8:3)+Math.min(7,Math.floor(n/2)),got:0});
   if(G.boss&&G.goals.length>2)G.goals.splice(0,1);
-  G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;if(!G.calme&&G.goals.some(x=>x.t<=-2)){G.coups+=3;G.par=G.coups;G.start=G.coups;}
+  G.coups=Math.max(14,21+ng*3-Math.min(7,Math.floor(n/3))-Math.round(dif*3)+2*upv(0))+G.coupsBonus-(G.boss?3:0);G.coupsBonus=0;G.par=G.coups;if(G.calme){G.coups=999;}G.start=G.coups;if(!G.calme&&G.goals.some(x=>x.t<=-2)){G.coups+=3;G.par=G.coups;G.start=G.coups;}
   G.tmax=G.calme?0:Math.max(75,130-3*(n-1))+(G.boss?15:0);G.tps=G.tmax;G.stress=false;G.tSec=99;G.tAdd=0;G.tAddT=0;
   G.cascade=1;G.state="idle";G.sel=null;G.idle=0;G.hint=null;G.presque=false;G.fanfare=0;G.fanK=null;
   fabrique();ambianceNiveau();meteoNiveau();
   G.gros={txt:G.boss?"BOSS GONI !":"NIVEAU "+n,t:1.4};if(G.boss)sfx("goni");
+  if(n>1&&(n-1)%30===0&&n<=150){const sa=Math.floor((n-1)/30)+1;setTimeout(()=>{if(G&&mode==="play")pop("Saison "+sa+" sur 5",W/2,OY-CELL*.9,"#ffe28c",34);},500);}
   const sg=G.goals.find(x=>x.t<=-2);if(sg)setTimeout(()=>{if(G&&G.goals&&mode==="play")pop("Objectif : "+descObj(sg),W/2,OY+CELL*1.7,"#ffe28c",26);},700);
 }
 function goalLay(){const n=G.goals.length,court=H<520,cw=Math.min(150,(W*.94)/Math.max(n,1)),h=court?56:76;return {n,cw,h,x0:W/2-cw*n/2,y:CT+(court?34:80)};}
@@ -749,8 +767,8 @@ function melange(auto){
 function gagne(){
   G.state="win";G.timer=1.4;
   const bonus=G.calme?0:G.coups*40;G.score+=bonus;
-  if(G.calme){const u=G.start-G.coups,et=u<=G.par?3:(u<=G.par*1.5?2:1);G.etoilesN=(G.etoilesN||0)+et;const o=S.stars[G.niv]||0;if(et>o){S.etoiles+=et-o;S.stars[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",40);const m=FAITS.map((_,q)=>q).filter(q=>!S.carnet.includes(q));if(m.length){S.carnet.push(pick(m));pop("📖 Nouveau fait au carnet",W/2,H*.5,"#b8f0ff",26);}sauve();}
-  if(!G.calme){const q=G.coups/Math.max(1,G.start),et=q>=.4?3:(q>=.18?2:1);G.etoilesN=(G.etoilesN||0)+et;S.starsD=S.starsD||{};const o=S.starsD[G.niv]||0;if(et>o){S.etoiles+=et-o;S.starsD[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",36);}
+  if(G.calme){const u=G.start-G.coups,et=u<=G.par?3:(u<=G.par*1.5?2:1);G.etoilesN=(G.etoilesN||0)+et;try{PG(true).terminer(G.niv,{pct:Math.round(100*et/3),etoiles:et});}catch(e){}const o=S.stars[G.niv]||0;if(et>o){S.etoiles+=et-o;S.stars[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",40);const m=FAITS.map((_,q)=>q).filter(q=>!S.carnet.includes(q));if(m.length){S.carnet.push(pick(m));pop("📖 Nouveau fait au carnet",W/2,H*.5,"#b8f0ff",26);}sauve();}
+  if(!G.calme){const q=G.coups/Math.max(1,G.start),et=q>=.4?3:(q>=.18?2:1);G.etoilesN=(G.etoilesN||0)+et;try{PG(false).terminer(G.niv,{pct:Math.round(100*et/3),etoiles:et});}catch(e){}S.starsD=S.starsD||{};const o=S.starsD[G.niv]||0;if(et>o){S.etoiles+=et-o;S.starsD[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",36);}
   G.gros={txt:"BRAVO !",t:1.6};feuArtifice();sfx("niveau");sfx("kw-foule",.7);if(!G.calme){const tb=Math.floor(G.tps||0)*15;if(tb>0){G.score+=tb;pop("+"+tb+" bonus temps",W/2,H*.56,"#9dff7a",28);}}etinc("serpentins",W/2,H*.35,"#fff",1.4);try{fx.joue("plumes",{x:W/2,y:H*.4});}catch(e){}if(fx)try{fx.evenement("niveau",{niveau:G.niv});}catch(e){}vib([20,40,20]);
   if(bonus)pop("+"+bonus+" coups restants",W/2,H*.5,"#ffd24a",30);
   G.lvlOk++;evt("lvl");if(G.boss)evt("boss");sauve();
@@ -794,6 +812,7 @@ function tapRythme(){
 /* ---------- Boucle ---------- */
 let last=0;
 function frame(ts){
+  if(PQ&&last>0)PQ.image(ts-last);
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   fxBudget=0;lumBudget=0;scB=0;let d=dt;if(fx&&fx.estFige&&fx.estFige())d=0;if(G&&G.slow>0){G.slow-=dt;d=dt*.3;}if(G){G.zoom=Math.max(0,(G.zoom||0)-dt*2.4);if(G.onde){G.onde.t+=dt;if(G.onde.t>1.1)G.onde=null;}
     if(G.fw>0){G.fw-=dt;if(Math.random()<dt*7)fwBurst();}}
@@ -1286,9 +1305,9 @@ function ouvreCarnet(){
   FAITS.forEach((f,i)=>{const d=document.createElement("div");const ok=S.carnet.includes(i);d.className="fait"+(ok?"":" vide");d.textContent=ok?"• "+f:"• ??? (continue de jouer)";L.appendChild(d);});
   $("carnet").classList.remove("cache");
 }
-function demarre(calme){if(calme===undefined)calme=modeCalme;modeCalme=calme;
+function demarre(calme,niv){if(calme===undefined)calme=modeCalme;modeCalme=calme;NIV0=(niv>=1&&niv<=150)?niv|0:1;
   {const L=LTo();if(L){try{L.mode(calme?"trankil":"probleme");L.cacherGains();}catch(e){}}}
-  ["menu","fin","pause","atelier","carnet","aide","defis"].forEach(i=>$(i).classList.add("cache"));
+  ["menu","fin","pause","atelier","carnet","aide","defis","niveaux"].forEach(i=>$(i).classList.add("cache"));
   nouvellePartie(calme);mode="play";musique(true);sfx("niveau",.5);ambianceJeu();if(fx)try{fx.evenement("debut");}catch(e){}
 }
 function pause(v){if(v){ambiance(false);mode="pause";$("pause").classList.remove("cache");}else{mode="play";ambiance(true);$("pause").classList.add("cache");}}
@@ -1323,8 +1342,24 @@ $("bQuitter").onclick=()=>{$("pause").classList.add("cache");mode="menu";musique
 $("bMenu").onclick=()=>{$("fin").classList.add("cache");mode="menu";musique(false);ambianceStop();G=null;majMenu();$("menu").classList.remove("cache");};
 
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="play")pause(true);});
+/* ---------- KwFX Progression : 150 niveaux, un parcours par mode (les victoires s'enregistrent dans gagne) ---------- */
+const PROG={};
+function PG(calme){const k=calme?"t":"p";if(!PROG[k]&&window.KwProgression)PROG[k]=KwProgression.creer({jeu:calme?"cascade-pei-trankil":"cascade-pei-probleme",niveaux:150,saisons:5});return PROG[k]||{terminer(){},grille(){},maxDebloque(){return 1;},totalEtoiles(){return 0;}};}
+try{if(!S.progImport&&window.KwProgression){const T=PG(true),Pb=PG(false);Object.keys(S.stars||{}).forEach(k=>{if(S.stars[k]>0)T.terminer(+k,{pct:0,etoiles:S.stars[k]});});Object.keys(S.starsD||{}).forEach(k=>{if(S.starsD[k]>0)Pb.terminer(+k,{pct:0,etoiles:S.starsD[k]});});S.progImport=1;sauve();}}catch(e){}
+let nivCalme=true;
+function ouvreNiveaux(){
+  const P=PG(nivCalme);$("nivInfo").textContent=(nivCalme?"Mi vé zoué trankil":"Mi rode problèm")+" : niveau "+P.maxDebloque()+" atteint · ★ "+P.totalEtoiles()+" · 5 saisons de 30 niveaux. Une étoile ouvre le niveau suivant.";
+  P.grille($("nivGrille"),{onChoix:n=>demarre(nivCalme,n)});
+  $("menu").classList.add("cache");$("fin").classList.add("cache");$("niveaux").classList.remove("cache");
+}
+$("bNiveaux").onclick=ouvreNiveaux;
+$("bNivT").onclick=()=>{nivCalme=true;ouvreNiveaux();};
+$("bNivP").onclick=()=>{nivCalme=false;ouvreNiveaux();};
+$("bNivFerme").onclick=()=>{$("niveaux").classList.add("cache");$("menu").classList.remove("cache");majMenu();};
+/* ---------- KwFX Perf : résolution dynamique du rendu (?perf=0 pour couper, ?perf=0.8 pour la fixer) ---------- */
+const PQ=(()=>{try{if(!window.KwFX_PERF||/[?&]perf=0(&|$)/.test(location.search))return null;const m=location.search.match(/[?&]perf=([0-9.]+)/);return KwFX_PERF.resolution({min:.6,max:1,cibleMs:16.7,fixe:m&&+m[1]>0&&+m[1]<1?+m[1]:undefined,appliquer:e=>{ECH=e;if(app&&app.renderer&&W)app.renderer.resize(W,H,DPR*ECH);}});}catch(e){return null;}})();
 majVol();majMenu();prechargeSons();addEventListener("pointerdown",()=>{ctxAudio();prechargeSons();},{once:true});initPixi().then(()=>requestAnimationFrame(frame));
-if(location.search.includes("test"))window.jeu={S,get modeCalme(){return modeCalme;},get G(){return G;},get mode(){return mode;},demarre,essaie,trouveCoup,trouveAlign,melange,gagne,perdu,testeFin,down,get CELL(){return CELL;},get OX(){return OX;},get OY(){return OY;},stable,finJeu,suite,precieuxLibere,get fx(){return fx;}};
+if(location.search.includes("test"))window.jeu={S,get modeCalme(){return modeCalme;},get G(){return G;},get mode(){return mode;},demarre,essaie,trouveCoup,trouveAlign,melange,gagne,perdu,testeFin,down,get CELL(){return CELL;},get OX(){return OX;},get OY(){return OY;},stable,finJeu,suite,precieuxLibere,get fx(){return fx;},PG,get ECH(){return ECH;},setNiv(n){G.niv=n;lance();}};
 </script>
 <script type="module">
 import { brancherLetchis } from '../commun/letchis-jeu.js';
