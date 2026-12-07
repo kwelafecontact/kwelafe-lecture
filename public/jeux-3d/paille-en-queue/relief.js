@@ -2,7 +2,7 @@
 // Les données (lieux, hauteurs, sources des coulées) et la descente de pente sont dans le cœur de KwFX (VOL.RELIEF) ; ici, seulement le dessin.
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 
-export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
+export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
  const R=VOL&&VOL.RELIEF;if(!R)return {maj(){},suivre(){return null;},proche(){return 0;},cascades:[]};
  const px2w=(px,py)=>[(px-W/2)*KM,(py-H/2)*KM];
 
@@ -53,9 +53,9 @@ export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
  // Rivières creusées : gorge de roche, trou dans le terrain, eau qui coule, rochers de berge (module du cœur de KwFX : commun/kwelafe-fx-riviere.js)
  const RV=window.KwFX_RIVIERE;let GORGES=null,RSEC=[];
  if(RV&&NET.rivieres.length){
-  RSEC=NET.rivieres.map(rv=>RV.sections(rv.pts,{px2w,petit:small})).filter(S=>S.length>1);
+  RSEC=NET.rivieres.map(rv=>RV.sections(rv.pts,{px2w,sol:solKm,petit:small})).filter(S=>S.length>1);
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
-  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207});
+  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});
  }
  // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
  const HY=window.KwFX_HYDRO;const hydroEcarts=[];

@@ -15,7 +15,7 @@ import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-hydro-reunion.js?v=3';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -34,7 +34,7 @@ if(!VOL||!VIV||!MET){document.body.insertAdjacentHTML('beforeend','<p style="pos
 const geoLL=(lat,lon)=>{const tx=(lon+180)/360*2048,ty=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*2048;return [(tx-1337)*256-100,(ty-1145)*256];};
 const mondeXZ=(lat,lon)=>{const [px,py]=geoLL(lat,lon);return {px,py,x:(px-W/2)*KM,z:(py-H/2)*KM};};
 const solKm=(x,z)=>kwGeoGround(x/KM+W/2,z/KM+H/2);
-const REL=creerRelief({scene:s,host,W,H,KM,EX,land,solKm,VOL,geoLL,small});
+const REL=creerRelief({scene:s,camera:cam,host,W,H,KM,EX,land,solKm,VOL,geoLL,small});
 const SITES_DEF=[
  ['fournaise','Piton de la Fournaise',-21.2444,55.7083,1.8,'🌋','Volcan actif, 2 632 m. C\'est l\'un des volcans les plus actifs du monde : parfois, la lave descend jusqu\'à la mer.'],
  ['neiges','Piton des Neiges',-21.0989,55.4789,1.8,'⛰️','3 069 m : le point culminant de l\'île. Ce volcan éteint, très érodé, a creusé les trois cirques autour de lui.'],

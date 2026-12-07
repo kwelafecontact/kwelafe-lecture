@@ -1,5 +1,5 @@
 /*!
- * KwFX Rivière v1.0 « Gorge » : des rivières qui ont creusé la roche, avec berges rocheuses, rochers et eau qui coule.
+ * KwFX Rivière v1.2 « Gorge » (recentrage au fond de la vallée, parois irrégulières, rochers procéduraux) : des rivières qui ont creusé la roche, avec berges rocheuses, rochers et eau qui coule.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module du cœur de KwFX, né du jeu « Paille-en-queue » (7 décembre 2026). Il prend le tracé d'une rivière
@@ -57,6 +57,7 @@
       var pr = profil(q[3], o.petit);
       S.push({ x: w[0], z: w[1], dx: dx, dz: dz, nx: -dz, nz: dx, L: L, m: q[2], acc: q[3], larg: pr.larg, prof: pr.prof, bas: pr.bas, levre: pr.levre, tablier: pr.tablier, vit: 1, ecume: 0 });
     }
+    if (o.sol && o.recentrer !== false) recentrer(S, o.sol);
     // pente sur 4 sections de chaque côté -> vitesse et écume (m = mètres réels d'altitude, L = km)
     for (i = 0; i < S.length; i++) {
       var a = S[Math.max(0, i - 3)], b = S[Math.min(S.length - 1, i + 3)], d = (b.L - a.L) * 1000 || 1;
@@ -66,6 +67,34 @@
       S[i].ecume = clamp((pente - 0.04) * 7, 0, 1);
     }
     return S;
+  }
+
+  /* Recentrage au fond de la vallée (v1.1) : le tracé suit des coordonnées réelles qui tombent parfois sur le flanc. Chaque section glisse
+     sur sa normale vers le point le plus bas du sol réel (au plus 140 m), puis le décalage est lissé le long du cours d'eau ; une rivière
+     coule ainsi toujours au pied des montagnes, jamais sur la pente. sol(x,z) = altitude en km. */
+  function recentrer(S, sol) {
+    var n = S.length, pas = 0.012, K = 12, maxd = 0.14, off = [], i, k;
+    for (i = 0; i < n; i++) {
+      var s = S[i], bk = 0, bh = 1e9;
+      for (k = -K; k <= K; k++) {
+        var d = k * pas, h = (sol(s.x + s.nx * d, s.z + s.nz * d) + sol(s.x + s.nx * (d + pas * 0.5), s.z + s.nz * (d + pas * 0.5))) * 0.5 + Math.abs(d) * 0.0006;
+        if (h < bh) { bh = h; bk = k; }
+      }
+      off.push(clamp(bk * pas, -maxd, maxd));
+    }
+    for (var pass = 0; pass < 6; pass++) {
+      var o2 = off.slice();
+      for (i = 1; i < n - 1; i++) o2[i] = off[i - 1] * 0.25 + off[i] * 0.5 + off[i + 1] * 0.25;
+      off = o2;
+    }
+    for (i = 0; i < n; i++) { S[i].x += S[i].nx * off[i]; S[i].z += S[i].nz * off[i]; }
+    var L = 0;
+    for (i = 0; i < n; i++) {
+      var a = S[Math.max(0, i - 1)], b = S[Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, m = Math.hypot(dx, dz) || 1;
+      dx /= m; dz /= m; S[i].dx = dx; S[i].dz = dz; S[i].nx = -dz; S[i].nz = dx;
+      if (i) L += Math.hypot(S[i].x - S[i - 1].x, S[i].z - S[i - 1].z);
+      S[i].L = L;
+    }
   }
 
   /* Distance d'un point au tracé (km) et rayon de la section la plus proche. */
@@ -84,39 +113,46 @@
     liste.forEach(function (S) {
       for (var i = 1; i < S.length; i++) {
         var a = S[i - 1], b = S[i];
-        ctx.lineWidth = Math.max(1.2, 2 * rayonTrou(b) / o.KM * Sx);
+        ctx.lineWidth = Math.max(0.6, 2 * rayonTrou(b) / o.KM * Sx);
         ctx.beginPath(); ctx.moveTo((a.x / o.KM + o.W / 2) * Sx, (a.z / o.KM + o.H / 2) * Sy); ctx.lineTo((b.x / o.KM + o.W / 2) * Sx, (b.z / o.KM + o.H / 2) * Sy); ctx.stroke();
       }
     });
   }
 
+  /* Bruit de valeur lisse 1D le long du cours d'eau (v1.2) : fait varier les parois en douceur, sans effet de canal régulier. */
+  function bruit1(x, g) { var i = Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); return hash(i, g, 11) * (1 - f) + hash(i + 1, g, 11) * f; }
+  function relief1(L, g) { return (bruit1(L * 38, g) - .5) * 0.9 + (bruit1(L * 110 + 5, g + 1) - .5) * 0.6 + (bruit1(L * 290 + 9, g + 2) - .5) * 0.35; }
+
   /* Gorge : 8 points par section (tablier G, lèvre G, mi-paroi G, fond G, fond D, mi-paroi D, lèvre D, tablier D). Données brutes. */
   function geometrieGorge(S, sol) {
-    var pos = [], uv = [], col = [], idx = [], niveaux = [];
+    var pos = [], uv = [], col = [], idx = [], niveaux = [], lignes = [];
     for (var i = 0; i < S.length; i++) {
       var s = S[i];
       var xl = s.x + s.nx * s.levre, zl = s.z + s.nz * s.levre, xr = s.x - s.nx * s.levre, zr = s.z - s.nz * s.levre;
       var yL = sol(xl, zl), yR = sol(xr, zr), yC = sol(s.x, s.z);
       var yb = Math.max(-0.002, Math.min(yC, yL, yR) - s.prof), yw = yb + s.prof * 0.45;
       niveaux.push(yw);
-      var jit = (hash(i, 3, 1) - .5) * 0.18 * (s.levre - s.bas), jit2 = (hash(i, 7, 2) - .5) * 0.18 * (s.levre - s.bas);
+      var ev = s.levre - s.bas, jit = relief1(s.L, 1) * 0.7 * ev, jit2 = relief1(s.L, 4) * 0.7 * ev;
       var ml = (s.bas + s.levre) / 2 + jit, mr = (s.bas + s.levre) / 2 + jit2;
-      var yml = yb + s.prof * 0.55 + (hash(i, 5, 3) - .5) * s.prof * 0.25, ymr = yb + s.prof * 0.55 + (hash(i, 9, 4) - .5) * s.prof * 0.25;
+      var yml = yb + s.prof * 0.55 + relief1(s.L, 7) * s.prof * 0.55, ymr = yb + s.prof * 0.55 + relief1(s.L, 10) * s.prof * 0.55;
+      var dl = relief1(s.L, 13) * 0.45 * ev, dr = relief1(s.L, 16) * 0.45 * ev;
+      xl = s.x + s.nx * (s.levre + dl); zl = s.z + s.nz * (s.levre + dl); xr = s.x - s.nx * (s.levre + dr); zr = s.z - s.nz * (s.levre + dr);
+      yL = sol(xl, zl); yR = sol(xr, zr);
       var tl = s.levre + s.tablier, xtl = s.x + s.nx * tl, ztl = s.z + s.nz * tl, xtr = s.x - s.nx * tl, ztr = s.z - s.nz * tl;
       var rows = [
         [xtl, sol(xtl, ztl) + 0.0008, ztl, .82, -1.0],
-        [xl, Math.max(yL, yw + 0.002) + 0.0014, zl, 1.0, -0.7],
+        [xl, Math.max(yL, yw + 0.002) + 0.0014 + relief1(s.L, 19) * 0.0016, zl, 1.0, -0.7],
         [s.x + s.nx * ml, yml, s.z + s.nz * ml, .62, -0.35],
         [s.x + s.nx * s.bas, yb, s.z + s.nz * s.bas, .30, -0.1],
         [s.x - s.nx * s.bas, yb, s.z - s.nz * s.bas, .30, 0.1],
         [s.x - s.nx * mr, ymr, s.z - s.nz * mr, .62, 0.35],
-        [xr, Math.max(yR, yw + 0.002) + 0.0014, zr, 1.0, 0.7],
+        [xr, Math.max(yR, yw + 0.002) + 0.0014 + relief1(s.L, 22) * 0.0016, zr, 1.0, 0.7],
         [xtr, sol(xtr, ztr) + 0.0008, ztr, .82, 1.0]
       ];
-      rows.forEach(function (r) { pos.push(r[0], r[1], r[2]); col.push(r[3], r[3], r[3] * .97); uv.push(r[4] * 0.5 + 0.5, s.L / 0.07); });
+      rows.forEach(function (r) { pos.push(r[0], r[1], r[2]); var cv = r[3] * (0.82 + hash(i, pos.length, 5) * 0.36); col.push(cv * 1.04, cv, cv * .93); uv.push(r[4] * 0.5 + 0.5, s.L / 0.07); });
       if (i) { var b0 = (i - 1) * 8, b1 = i * 8; for (var k = 0; k < 7; k++) idx.push(b0 + k, b1 + k, b0 + k + 1, b0 + k + 1, b1 + k, b1 + k + 1); }
     }
-    return { pos: pos, uv: uv, col: col, idx: idx, niveaux: niveaux };
+    return { pos: pos, uv: uv, col: col, idx: idx, niveaux: niveaux, lignes: lignes };
   }
 
   /* Eau : ruban au niveau yw, qui rejoint exactement la paroi (largeur lue sur la paroi à 45 % de la hauteur). */
@@ -131,23 +167,46 @@
     return { pos: pos, uv: uv, vit: vit, ecume: ecu, idx: idx };
   }
 
-  /* Rochers : sur les deux berges (sur le tablier) et quelques blocs dans le courant. Déterministe. */
+  /* Rochers (v1.2) : procéduraux, jamais les mêmes tailles ni formes. Quatre familles (bloc, galet, dalle, pic), taille en loi puissance
+     (beaucoup de petits, quelques gros blocs), en amas, posés sur la lèvre, sur le tablier, au bord de l'eau et dans le courant. Déterministe. */
   function rochers(liste, o) {
-    o = o || {}; var graine = o.graine || 7, max = o.max || 1500, out = [], pas = o.pas || 2;
+    o = o || {}; var graine = o.graine || 7, max = o.max || 1500, out = [], tot = 0;
+    liste.forEach(function (S) { tot += S.length; });
+    var pas = o.pas || Math.max(1, Math.ceil(tot * 3.5 / max)); /* budget réparti sur toutes les rivières, pas seulement les premières */
+    function taille(h, larg) { return (0.0045 + Math.pow(h, 3.2) * 0.03) * (0.7 + Math.min(1, larg / 0.03) * 0.6); }
+    function famille(h) { return h < .38 ? 0 : h < .62 ? 1 : h < .85 ? 2 : 3; }
     for (var r = 0; r < liste.length && out.length < max; r++) {
-      var S = liste[r];
+      var S = liste[r], c, k;
       for (var i = 0; i < S.length && out.length < max; i += pas) {
-        var s = S[i];
-        for (var c = 0; c < 2; c++) {
-          var h = hash(r * 131 + i, c, graine);
-          if (h > 0.78) continue;
-          var cote = c ? 1 : -1, lat = s.levre + hash(i, c, graine + 3) * s.tablier * 0.85 + 0.002;
-          var taille = (0.0045 + hash(i, c, graine + 5) * 0.011) * (0.8 + Math.min(1, s.larg / 0.03) * 0.6);
-          out.push({ x: s.x + s.nx * cote * lat, z: s.z + s.nz * cote * lat, taille: taille, rot: hash(i, c, graine + 9) * 6.283, dans: false, i: i, r: r });
+        var s = S[i], ev = s.levre - s.bas;
+        for (c = 0; c < 2; c++) {
+          var cote = c ? 1 : -1, amas = bruit1(s.L * 55, c + 30 + r) > .45 ? 1 : 0.35;
+          // lèvre et tablier
+          var n = hash(r * 131 + i, c, graine) < 0.55 * amas ? 1 + (hash(i, c, graine + 20) > .7 ? 1 : 0) : 0;
+          for (k = 0; k < n; k++) {
+            var lat = s.levre - ev * 0.12 + hash(i, c + k * 3, graine + 3) * (s.tablier * 0.95 + ev * 0.12), hh = hash(i, c + k * 5, graine + 5);
+            out.push({ x: s.x + s.nx * cote * lat, z: s.z + s.nz * cote * lat, taille: taille(hh, s.larg), rot: hash(i, c + k, graine + 9) * 6.283, v: famille(hash(i, c + k, graine + 6)), mode: 0, i: i, r: r, a: hash(i, c + k, graine + 12) });
+          }
+          // bord de l'eau : casse la ligne droite des berges
+          if (hash(r * 131 + i, c + 7, graine + 40) < 0.5) {
+            var w = s.bas + 0.45 * ev, hh2 = hash(i, c, graine + 41);
+            out.push({ x: s.x + s.nx * cote * w * (0.8 + hash(i, c, graine + 42) * 0.3), z: s.z + s.nz * cote * w * (0.8 + hash(i, c, graine + 42) * 0.3), taille: taille(hh2, s.larg) * 0.8, rot: hash(i, c, graine + 43) * 6.283, v: famille(hash(i, c, graine + 44)), mode: 1, i: i, r: r, a: hash(i, c, graine + 45) });
+          }
         }
-        if (hash(r * 131 + i, 99, graine) > 0.88) {
-          var dec = (hash(i, 4, graine + 1) - .5) * s.bas * 1.2;
-          out.push({ x: s.x + s.nx * dec, z: s.z + s.nz * dec, taille: 0.003 + hash(i, 6, graine + 2) * 0.006, rot: hash(i, 8, graine) * 6.283, dans: true, i: i, r: r });
+        // paroi : des blocs posés sur la pente de la gorge, pour qu'elle ne ressemble jamais à un mur lisse
+        if (o.lignes && o.lignes[r] && o.lignes[r][i]) {
+          var R = o.lignes[r][i];
+          for (c = 0; c < 2; c++) {
+            var nw = hash(r * 131 + i, c + 60, graine) < 0.8 ? 1 + (hash(i, c, graine + 61) > .6 ? 1 : 0) : 0;
+            for (k = 0; k < nw; k++) {
+              var t = 0.12 + hash(i, c + k * 4, graine + 62) * 0.88, a0 = c ? R[4] : R[3], a1 = c ? R[5] : R[2], a2 = c ? R[6] : R[1], u = t < .5 ? t * 2 : (t - .5) * 2, P0 = t < .5 ? a0 : a1, P1 = t < .5 ? a1 : a2, hq = hash(i, c + k * 2, graine + 63);
+              out.push({ x: P0[0] + (P1[0] - P0[0]) * u, z: P0[2] + (P1[2] - P0[2]) * u, y: P0[1] + (P1[1] - P0[1]) * u, taille: taille(hq, s.larg) * 1.1, rot: hash(i, c + k, graine + 64) * 6.283, v: famille(hash(i, c + k, graine + 65)), mode: 3, i: i, r: r, a: hash(i, c + k, graine + 66) });
+            }
+          }
+        }
+        if (hash(r * 131 + i, 99, graine) > 0.84) {
+          var dec = (hash(i, 4, graine + 1) - .5) * s.bas * 1.3;
+          out.push({ x: s.x + s.nx * dec, z: s.z + s.nz * dec, taille: 0.0025 + Math.pow(hash(i, 6, graine + 2), 2) * 0.012, rot: hash(i, 8, graine) * 6.283, v: famille(hash(i, 2, graine + 46)), mode: 2, i: i, r: r, a: hash(i, 3, graine + 47) });
         }
       }
     }
@@ -179,7 +238,7 @@
 
   /* Construit les objets THREE : gorge, eau, rochers. Renvoie { gorge, eau, rochers, maj(t,dt,nuit), liberer() }. */
   function construire(T, scene, liste, o) {
-    o = o || {}; var sol = o.sol, objets = [], niveauxTous = [];
+    o = o || {}; var sol = o.sol, objets = [], niveauxTous = [], lignesTous = [];
     var pos = [], uv = [], col = [], idx = [], base = 0;
     var wpos = [], wuv = [], wvit = [], wecu = [], widx = [], wbase = 0;
     liste.forEach(function (S) {
@@ -189,7 +248,7 @@
       g.idx.forEach(function (v) { idx.push(v + base); }); base += g.pos.length / 3;
       e.pos.forEach(function (v) { wpos.push(v); }); e.uv.forEach(function (v) { wuv.push(v); }); e.vit.forEach(function (v) { wvit.push(v); }); e.ecume.forEach(function (v) { wecu.push(v); });
       e.idx.forEach(function (v) { widx.push(v + wbase); }); wbase += e.pos.length / 3;
-      niveauxTous.push(g.niveaux);
+      niveauxTous.push(g.niveaux); lignesTous.push(g.lignes);
     });
     var res = { gorge: null, eau: null, rochers: null, maj: function () {}, liberer: function () {} };
     if (!pos.length) return res;
@@ -204,22 +263,53 @@
     var wm = new T.ShaderMaterial({ uniforms: uni, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, fog: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     var em = new T.Mesh(wg, wm); em.frustumCulled = false; em.renderOrder = 2; em.name = 'rivieres'; scene.add(em); res.eau = em;
 
-    var lr = rochers(liste, { graine: o.graine, max: o.petit ? 600 : 1500 });
+    var lr = rochers(liste, { graine: o.graine, max: o.petit ? 9000 : 16000, lignes: lignesTous });
+    res.rochersListe = [];
     if (lr.length) {
-      var ico = new T.IcosahedronGeometry(1, 0), p = ico.attributes.position;
-      for (var i = 0; i < p.count; i++) { var f = 0.78 + hash(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50)) * 0.45; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.72, p.getZ(i) * f); }
-      ico.computeVertexNormals();
-      var im = new T.InstancedMesh(ico, new T.MeshStandardMaterial({ roughness: 1, flatShading: true }), lr.length), m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), ps = new T.Vector3(), up = new T.Vector3(0, 1, 0), cc = new T.Color();
-      lr.forEach(function (r, k) {
-        var y = r.dans ? niveauxTous[r.r][r.i] : sol(r.x, r.z);
-        ps.set(r.x, y + (r.dans ? 0 : r.taille * 0.25), r.z); q.setFromAxisAngle(up, r.rot); sc.set(r.taille * (1 + hash(k, 1, 1) * .6), r.taille, r.taille * (1 + hash(k, 2, 2) * .5));
-        m4.compose(ps, q, sc); im.setMatrixAt(k, m4);
-        var g = 0.30 + hash(k, 3, 3) * 0.22; cc.setRGB(g * 1.08, g * 0.98, g * 0.88); im.setColorAt(k, cc);
+      var mat = new T.MeshStandardMaterial({ roughness: 1, flatShading: true }), m4 = new T.Matrix4(), q = new T.Quaternion(), qa = new T.Quaternion(), sc = new T.Vector3(), ps = new T.Vector3(), up = new T.Vector3(0, 1, 0), ax = new T.Vector3(), cc = new T.Color();
+      function geoFamille(f) {
+        var g = f === 3 ? new T.ConeGeometry(1, 1.6, 5 + (f & 1), 1) : new T.IcosahedronGeometry(1, f === 1 ? 1 : 0), p = g.attributes.position;
+        for (var i = 0; i < p.count; i++) {
+          var x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = hash(Math.round(x * 40) + f * 7, Math.round(y * 40), Math.round(z * 40) + f * 13), k = 0.7 + h * 0.6;
+          if (f === 2) { p.setXYZ(i, x * k * 1.5, y * k * 0.38, z * k * 1.1); } else if (f === 1) { p.setXYZ(i, x * k, y * k * 0.62, z * k); } else if (f === 3) { p.setXYZ(i, x * k * 0.7, y * (0.8 + h * 0.5), z * k * 0.7); } else { p.setXYZ(i, x * k, y * k * 0.78, z * k); }
+        }
+        g.computeVertexNormals(); return g;
+      }
+      var groupes = [[], [], [], []]; lr.forEach(function (r) { groupes[r.v].push(r); });
+      var R2 = o.petit ? 1.3 : 2.0, CAP = o.petit ? [260, 150, 120, 90] : [700, 380, 300, 220], fam = [];
+      groupes.forEach(function (gr, f) {
+        if (!gr.length) return;
+        var n = gr.length, M = new Float32Array(16 * n), C = new Float32Array(3 * n), XZ = new Float32Array(2 * n);
+        gr.forEach(function (r, k) {
+          var y = r.mode === 3 ? r.y : r.mode ? niveauxTous[r.r][r.i] + (r.mode === 1 ? 0.0006 : 0) : sol(r.x, r.z);
+          var e = r.taille, ex = 1 + hash(k, f, 1) * 0.9, ez = 1 + hash(k, f, 2) * 0.7, ey = f === 3 ? 1.1 + hash(k, f, 8) * 1.5 : 0.7 + hash(k, f, 9) * 0.9;
+          ps.set(r.x, y + e * ey * (f === 3 ? 0.15 : 0.18), r.z); q.setFromAxisAngle(up, r.rot);
+          ax.set(hash(k, f, 4) - .5, 0, hash(k, f, 5) - .5).normalize(); qa.setFromAxisAngle(ax, (hash(k, f, 6) - .5) * (f === 2 ? 0.35 : 0.8)); q.multiply(qa);
+          sc.set(e * ex, e * ey, e * ez); m4.compose(ps, q, sc); m4.toArray(M, 16 * k);
+          var g = 0.34 + hash(k, f, 3) * 0.34, mous = r.a > .8 ? 1 : 0; cc.setRGB(g * (1.05 - mous * .28), g * (0.97 + mous * .1), g * (0.86 - mous * .3)); C[3 * k] = cc.r; C[3 * k + 1] = cc.g; C[3 * k + 2] = cc.b;
+          XZ[2 * k] = r.x; XZ[2 * k + 1] = r.z;
+        });
+        var cap = Math.min(n, CAP[f]), im = new T.InstancedMesh(geoFamille(f), mat, cap); im.setColorAt(0, cc); im.count = 0;
+        im.frustumCulled = false; im.name = 'rochers-de-berge-' + f; scene.add(im); res.rochersListe.push(im); fam.push({ im: im, M: M, C: C, XZ: XZ, n: n, cap: cap });
       });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; im.name = 'rochers-de-berge'; scene.add(im); res.rochers = im;
+      /* Seuls les rochers autour de l'oiseau sont dessinés (les plus proches d'abord) : le coût ne dépend pas de la taille de l'île. */
+      var dernier = [1e9, 1e9];
+      res.rochersAutour = function (x, z, force) {
+        if (!force && Math.abs(x - dernier[0]) + Math.abs(z - dernier[1]) < 0.18) return; dernier = [x, z];
+        fam.forEach(function (F) {
+          var sel = [], i, dx, dz, d;
+          for (i = 0; i < F.n; i++) { dx = F.XZ[2 * i] - x; dz = F.XZ[2 * i + 1] - z; d = dx * dx + dz * dz; if (d < R2 * R2) sel.push([d, i]); }
+          if (sel.length > F.cap) { sel.sort(function (a, b) { return a[0] - b[0]; }); sel.length = F.cap; }
+          var am = F.im.instanceMatrix.array, ac = F.im.instanceColor.array;
+          sel.forEach(function (e, j) { var k = e[1]; for (var u = 0; u < 16; u++) am[16 * j + u] = F.M[16 * k + u]; ac[3 * j] = F.C[3 * k]; ac[3 * j + 1] = F.C[3 * k + 1]; ac[3 * j + 2] = F.C[3 * k + 2]; });
+          F.im.count = sel.length; F.im.instanceMatrix.needsUpdate = true; F.im.instanceColor.needsUpdate = true;
+        });
+      };
+      if (o.camera) res.rochersAutour(o.camera.position.x, o.camera.position.z, true);
+      res.rochers = res.rochersListe[0] || null; res.nbRochers = lr.length;
     }
-    res.maj = function (t, dt, nuit) { uni.uTime.value = t; uni.uNuit.value = nuit || 0; };
-    res.liberer = function () { [gm, em, res.rochers].forEach(function (m) { if (!m) return; scene.remove(m); m.geometry.dispose(); if (m.material.dispose) m.material.dispose(); }); tex.dispose(); };
+    res.maj = function (t, dt, nuit) { uni.uTime.value = t; uni.uNuit.value = nuit || 0; if (o.camera && res.rochersAutour) res.rochersAutour(o.camera.position.x, o.camera.position.z); };
+    res.liberer = function () { [gm, em].concat(res.rochersListe || []).forEach(function (m) { if (!m) return; scene.remove(m); m.geometry.dispose(); if (m.material.dispose) m.material.dispose(); }); tex.dispose(); };
     return res;
   }
 
