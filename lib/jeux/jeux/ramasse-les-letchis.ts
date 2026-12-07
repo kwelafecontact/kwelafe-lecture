@@ -592,6 +592,11 @@ const def: DefJeu = {
     get trankil() { return [...BASE_TRANKIL, ...lignesDefi()]; },
     get probleme() { return [...BASE_PROBLEME, ...lignesDefi()]; },
   },
+  duel: {
+    regles: ["Duel contre Ti Zan : vous attrapez les mêmes letchis pendant 40 secondes, avec les règles du mode « problèm » (5 vies).", "Le score de Ti Zan monte en haut de l'écran. Dépasse son score final pour gagner le duel.", "Choisis un niveau : plus il est haut, plus Ti Zan est fort."],
+    cible: (n) => objectifDe(n, true) * 1.1,
+    duree: () => 40,
+  },
   themeFx: "flore",
   niveaux: 100,
   theme: THEMES.jardin,

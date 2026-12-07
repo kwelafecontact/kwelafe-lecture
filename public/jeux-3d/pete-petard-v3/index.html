@@ -143,7 +143,7 @@
 <div class="commande" id="commande"></div>
 <svg id="traceC" xmlns="http://www.w3.org/2000/svg"><polyline id="traceP" fill="none" stroke="rgba(255,226,58,.92)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 7px #ffb21e)"/></svg>
 <div class="hud" id="hud">
-  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div></div>
+  <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="meilleur" id="rivalHud" style="color:#ffd24a"></div></div>
   <div><div class="vies" id="vies"></div><div class="niveauHud" id="niveauHud">Niveau 1</div></div>
 </div>
 
@@ -151,11 +151,11 @@
   <div class="titre">Nouvel an</div>
   <div class="sous">La nuit du 31 au Barachois : les feux se mirent dans la mer</div>
   <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
-  <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et album du ciel</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 cœurs, dynamites, bombes, chaînes, records</small></button></div>
+  <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et album du ciel</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 cœurs, dynamites, bombes, chaînes, records</small></button><button class="btn zone-interactive" id="jouerDuel" style="background:linear-gradient(#a05ae8,#5a1fa8)">🥊 Duel contre Ti Zan<br><small style="font-weight:600;font-size:13px">2 minutes, 3 cœurs : bats son score</small></button></div>
   <div class="modes" style="margin-top:12px"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🧨 Ma boutique</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
   <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne"><b class="regle">Règle du jeu</b>Touche chaque fusée, de préférence pile à son sommet (×2). Relie les étoiles entre deux niveaux et collectionne les dessins du ciel. En mode problèm, tu as 3 cœurs : évite la dynamite et les bombes noires.</div>
+  <div class="consigne"><b class="regle">Règle du jeu</b>Touche chaque fusée, de préférence pile à son sommet (×2). Relie les étoiles entre deux niveaux et collectionne les dessins du ciel. En mode problèm, tu as 3 cœurs : évite la dynamite et les bombes noires. En duel, bats le score de Ti Zan en 2 minutes.</div>
 </div>
 
 <div class="panneau" id="atelier"><h2>Ma boutique</h2><div id="stock"></div><div id="amelios"></div><button class="btn zone-interactive" id="fermerAtelier" style="margin-top:10px">Fermer</button></div>
@@ -637,6 +637,7 @@ const tension = () => Math.min(22, (niveauJeu <= 4 ? (niveauJeu - 1) * 1.6 : 4.8
 const dureePhase = () => Math.min(32, 18 + niveauJeu * 2);
 const RECHARGE_ = 0; let charge = 0, serie = 0, ralentis = 0, vents = 0, ralenti = 0, vent = 0;
 let etoilesC = 0, eclatsC = 0;
+let duelOn = false, rival = null;   // duel contre Ti Zan : même partie « problèm » (3 cœurs) pendant 2 minutes, son score final est à battre
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, chaineN = 0, chaineT = 0, chainePos = null, finale = 0;
 const calme = () => mode === 'zen';
 function lancer(type, opt = {}) {
@@ -1205,7 +1206,8 @@ function majVies() {
 function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); if (vies === 0) finPartie(); }
 const lt = brancherLetchis({ jeu: 'pete-petard-v3', THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme' });
 window.__ltBranche = true;
-function demarrer(m) {
+function demarrer(m, duel = false) {
+  duelOn = !!duel && m === 'classique'; rival = duelOn ? { t: 0, duree: 120, cible: Math.round(350 * (0.9 + Math.random() * 0.2)), aff: 0 } : null; $('rivalHud').textContent = duelOn ? '🥊 Ti Zan : 0 · 120 s' : '';
   lt.cacherGains(); $('fin').classList.remove('avec-gains');
   communeNiv = 0; communeT = -1;
   audio(); mode = m; etat = 'jeu'; fx.regler({ mode: m === 'zen' ? 'trankil' : 'probleme' }); fx.reinitialiser(); fx.evenement('debut', { x: W / 2, y: H * 0.4 }); score = 0; vies = 3; temps = 0; prochain = 0.6; chaineN = 0; charge = 0; serie = 0; ralentis = 0; vents = 0; ralenti = 0; vent = 0; niveauJeu = 1; phase = 'actif'; phaseT = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
@@ -1223,6 +1225,8 @@ function finPartie() {
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; save.record = score; finale = 5; }
   if (nouveau) publicHeureux();
+  const duelFin = duelOn && rival ? { toi: score, rival: rival.cible, gagne: score > rival.cible } : null;
+  if (duelFin && duelFin.gagne) { save.duels = (save.duels || 0) + 1; finale = Math.max(finale, 3); publicHeureux(); }
   etincPartie += Math.floor(score / 150); save.etinc += etincPartie;
   const restants = FAITS.map((_, i) => i).filter(i => !save.faits.includes(i)); let idx, neuf = false;
   if (restants.length) { idx = restants[Math.floor(Math.random() * restants.length)]; save.faits.push(idx); neuf = true; } else idx = Math.floor(Math.random() * FAITS.length);
@@ -1231,6 +1235,8 @@ function finPartie() {
   $('gainFin').textContent = `+${etincPartie} ✨ (réserve : ${save.etinc}) · album ${save.album.length}/${ALBUM.length}`;
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? `★ ${etoilesC} étoile${etoilesC > 1 ? 's' : ''} · aucun record, juste le plaisir` : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record ! Feu d\'artifice !' : '';
+  $('fin').querySelector('.sous').textContent = duelFin ? (duelFin.gagne ? 'Duel gagné !' : 'Duel perdu…') : 'Bonne année !';
+  if (duelFin) $('nouveauRecord').textContent = `Toi ${duelFin.toi} · Ti Zan ${duelFin.rival}` + (duelFin.gagne ? ' · bravo !' : ' · revanche ?');
   const et = calme() ? (etoilesC >= 8 ? 3 : etoilesC >= 4 ? 2 : etoilesC >= 1 ? 1 : 0) : score >= 600 ? 3 : score >= 250 ? 2 : score >= 60 ? 1 : 0;
   $('etoilesFin').innerHTML = [0, 1, 2].map(i => `<span class="${i < et ? '' : 'vide'}">★</span>`).join('');
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.mode(calme() ? 'trankil' : 'probleme'); lt.envoyerPartie({ score: et * 60, coupes: et, precieux: 0, multi: 0 }); }
@@ -1247,6 +1253,7 @@ function boucle() {
   if (etat === 'jeu') {
     charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (vent > 0) vent -= dt; majBonus();
     temps += dt; phaseT += dt;
+    if (duelOn && rival) { rival.t += dt; const p = Math.min(1, rival.t / rival.duree), a = Math.round(rival.cible * Math.min(1, Math.max(0, p + 0.045 * Math.sin(p * 13) * (1 - p)))); if (a !== rival.aff) { rival.aff = a; $('rivalHud').textContent = '🥊 Ti Zan : ' + a + ' · ' + Math.max(0, Math.ceil(rival.duree - rival.t)) + ' s'; } if (rival.t >= rival.duree) finPartie(); }
     if (phase === 'speciales' && phaseT > 9) { phase = 'accalmie'; phaseT = 0; niveauJeu++; majNiveauHud(); lancerConstel(); }
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau();
       if (communeNiv !== niveauJeu) { if (communeT < 0) communeT = rnd(3, Math.max(4, dureePhase() - 5)); if (phaseT > communeT) { lancer('commune'); communeNiv = niveauJeu; communeT = -1; } } }
@@ -1326,7 +1333,7 @@ function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.etinc} éti
 function majCarnet() { $('album').innerHTML = `<p><b>Album du ciel : ${save.album.length}/${ALBUM.length}</b></p><p>` + ALBUM.map(k => save.album.includes(k) ? `🎆 ${DESSINS[k].nom.replace(' !', '')}` : '🔒 ?').join(' · ') + '</p>'
     + `<p><b>Les 24 communes : ${save.communes.length}/24</b></p><p>` + COMMUNES.map(c => save.communes.includes(c.id) ? `🎇 ${c.nom}` : '🔒 ?').join(' · ') + '</p>'
     + `<p><b>Effets d'artificier : ${save.effets.length}/${Object.keys(PYRO).length}</b></p><p>` + Object.keys(PYRO).map(k => save.effets.includes(k) ? `✨ ${PYRO[k][0]}` : '🔒 ?').join(' · ') + '</p>'; $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🎇 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
-function majMenu() { $('recordMenu').textContent = '🏆 Meilleur score : ' + (save.record || 0) + ' · 3 cœurs'; const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 ✨'); }
+function majMenu() { $('recordMenu').textContent = '🏆 Meilleur score : ' + (save.record || 0) + ' · 3 cœurs' + (save.duels ? ' · 🥊 ' + save.duels + ' duel' + (save.duels > 1 ? 's' : '') + ' gagné' + (save.duels > 1 ? 's' : '') : ''); const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 ✨'); }
 function pause() { if (etat !== 'jeu') return; etat = 'pause'; $('ecranPause').classList.remove('cache'); $('bonus').classList.remove('on'); if (actx) actx.suspend(); fx.pause(); }
 function reprendre() { if (etat !== 'pause') return; etat = 'jeu'; $('ecranPause').classList.add('cache'); $('bonus').classList.add('on'); if (actx) actx.resume(); fx.reprendre(); horloge.getDelta(); }
 $('btnPause').onclick = pause; $('reprendre').onclick = reprendre;
@@ -1334,9 +1341,10 @@ $('quitter').onclick = () => { reprendre(); finPartie(); };
 $('quitter').textContent = 'Terminer';
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 $('bAllumage').onclick = activerAllumage; $('bRalenti').onclick = activerRalenti; $('bVent').onclick = activerVent;
-$('jouer').onclick = () => demarrer('classique');
+$('jouer').onclick = () => demarrer('classique', false);
 $('jouerZen').onclick = () => demarrer('zen');
-$('rejouer').onclick = () => demarrer(mode);
+$('jouerDuel').onclick = () => demarrer('classique', true);
+$('rejouer').onclick = () => demarrer(mode, duelOn);
 $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('on'); }; $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
