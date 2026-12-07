@@ -1,0 +1,97 @@
+// Flore de La Réunion dans « Paille-en-queue » : 102 plantes (arbres, palmiers, fleurs, cultures, épices) en billboards, posées sur l'île selon l'altitude et le côté (vent / sous le vent).
+// Un seul maillage (4 sommets par plante), l'orientation face à la caméra est faite dans le shader : léger pour iPhone et iPad.
+import {T,W,H,KM,EX,small,land,scene as s,camera as cam} from './monde.js';
+import {FLORE,ATLAS} from './flore-data.js';
+
+const px2lon=px=>((px+100)/256+1337)/2048*360-180;
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+let seed=20261207;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
+
+function fit(f,alt,wet){
+  const a0=f[6],a1=f[7],side=f[8];
+  if(alt<a0-120||alt>a1+120)return 0;
+  const edge=alt<a0?1-(a0-alt)/120:alt>a1?1-(alt-a1)/120:1;
+  const sd=side===1?.12+.88*wet:side===2?.12+.88*(1-wet):1;
+  return edge*sd*f[9];
+}
+// ---------- Placement : des bouquets d'une même espèce, comme dans la nature ----------
+const plants=[];
+const nClusters=small?5800:11500;
+let n=0;
+for(let t=0;t<nClusters*5&&n<nClusters;t++){
+  const x=R()*W,y=R()*H,alt=land(x,y);
+  if(alt<4||alt>2500)continue;
+  const wet=smooth(380,760,x)*.85+smooth(500,1700,alt)*.15;
+  const ws=FLORE.map(f=>fit(f,alt,wet));let tot=0;for(const v of ws)tot+=v;if(tot<=0)continue;
+  let r=R()*tot,k=0;while(k<ws.length-1&&(r-=ws[k])>0)k++;
+  n++;
+  const cnt=6+Math.floor(R()*9);
+  for(let j=0;j<cnt;j++){
+    let kk=k;if(R()<.35){let r2=R()*tot,q=0;while(q<ws.length-1&&(r2-=ws[q])>0)q++;kk=q;}
+    const px=x+(R()-.5)*3.6,py=y+(R()-.5)*3.6,a=land(px,py);
+    if(a<2||a>2500)continue;
+    const f=FLORE[kk];
+    plants.push({k:kk,x:(px-W/2)*KM,y:Math.max(0,a)*EX/1000-.0012,z:(py-H/2)*KM,h:f[4]*f[5]*EX/1000*K*(.8+R()*.45),t:.88+R()*.2});
+  }
+}
+// ---------- Morceaux de carte : seuls les morceaux proches et dans le champ de vision sont dessinés ----------
+const CH=6,chunks=new Map();
+plants.forEach(p=>{const key=Math.floor(p.x/CH)+','+Math.floor(p.z/CH);(chunks.get(key)||chunks.set(key,[]).get(key)).push(p);});
+const CORN=[[-.5,0],[.5,0],[.5,1],[-.5,1]];
+function morceau(list){
+  const pos=[],cor=[],inf=[],idx=[];let sx=0,sy=0,sz=0;
+  list.forEach((p,i)=>{
+    for(const q of CORN){pos.push(p.x,p.y,p.z);cor.push(q[0],q[1]);const c=FLORE[p.k][3];inf.push(p.h,c%ATLAS.cols,Math.floor(c/ATLAS.cols),p.t);}
+    idx.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);sx+=p.x;sy+=p.y;sz+=p.z;
+  });
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('aCorner',new T.Float32BufferAttribute(cor,2));
+  g.setAttribute('aInfo',new T.Float32BufferAttribute(inf,4));
+  g.setIndex(idx);
+  const c=new T.Vector3(sx/list.length,sy/list.length,sz/list.length);let r=0;list.forEach(p=>{r=Math.max(r,Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)+p.h);});
+  g.boundingSphere=new T.Sphere(c,r+.02);
+  return g;
+}
+
+const atlas=await new T.TextureLoader().loadAsync('flore-atlas.webp');
+atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=small?2:4;atlas.generateMipmaps=true;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.magFilter=T.LinearFilter;
+const mat=new T.ShaderMaterial({
+  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5}},
+  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;uniform vec3 uCam;uniform float uCols,uRows;varying vec2 vUv;varying float vD,vT;
+  void main(){vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
+   vec3 p=position+right*aCorner.x*aInfo.x+vec3(0.,aCorner.y*aInfo.x,0.);
+   vUv=vec2((aInfo.y+aCorner.x+.5)/uCols,1.-(aInfo.z+1.-aCorner.y)/uRows);vD=length(d);vT=aInfo.w;
+   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT;
+  void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
+   vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>}`,
+  side:T.DoubleSide});
+const meshes=[];chunks.forEach(list=>{const m=new T.Mesh(morceau(list),mat);m.renderOrder=1;s.add(m);meshes.push(m);});
+const mesh=meshes[0];
+if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;}
+
+// ---------- Fiche de la plante survolée (éducatif) ----------
+const tip=document.createElement('div');
+tip.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(22%,92px);max-width:78vw;padding:7px 14px;border-radius:14px;background:rgba(15,42,51,.72);color:#eef6ee;font:600 14px system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;z-index:20';
+document.body.appendChild(tip);
+const cell=.12,grid=new Map();
+plants.forEach((p,i)=>{const key=Math.floor(p.x/cell)+','+Math.floor(p.z/cell);(grid.get(key)||grid.set(key,[]).get(key)).push(i);});
+let acc=0,vu=-1;
+function tick(E,dt){
+  mat.uniforms.uCam.value.copy(cam.position);
+  const far=(s.fog?s.fog.far:13.5)+.5;for(const m of meshes){const bs=m.geometry.boundingSphere;m.visible=bs.center.distanceTo(cam.position)-bs.radius<far;}
+  acc+=dt;if(acc<.25)return;acc=0;
+  const cx=Math.floor(E.x/cell),cz=Math.floor(E.z/cell);let best=-1,bd=1e9;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=grid.get((cx+i)+','+(cz+j));if(!l)continue;
+    for(const id of l){const p=plants[id],dx=p.x-E.x,dz=p.z-E.z,dy=E.y-p.y,d=Math.hypot(dx,dz,dy*.6);if(dy<.11&&d<.06&&d<bd){bd=d;best=id;}}}
+  if(best<0){tip.style.opacity=0;vu=-1;return;}
+  const f=FLORE[plants[best].k];
+  if(vu!==plants[best].k){tip.innerHTML='🌿 '+f[1]+' <span style="font-weight:400;font-style:italic;opacity:.85">'+f[2]+'</span>';vu=plants[best].k;}
+  tip.style.opacity=1;
+}
+export const flore={plants,FLORE,mesh,mat,tick,nombre:plants.length,especes:FLORE.length};
+window.KwFlore=flore;

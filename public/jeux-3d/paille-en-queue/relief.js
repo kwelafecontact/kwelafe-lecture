@@ -1,0 +1,53 @@
+// Relief du jeu « Paille-en-queue » : cascades (rubans d'eau animés et brume au pied) et coulées de lave noires.
+// Les données (lieux, hauteurs, sources des coulées) et la descente de pente sont dans le cœur de KwFX (VOL.RELIEF) ; ici, seulement le dessin.
+import * as T from './lib/kwworld-marcheur/three-kw.js';
+
+export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
+ const R=VOL&&VOL.RELIEF;if(!R)return {maj(){},suivre(){return null;},proche(){return 0;},cascades:[]};
+ const px2w=(px,py)=>[(px-W/2)*KM,(py-H/2)*KM];
+
+ // ---------- coulées de lave : tracées sur la plus forte pente, de la source jusqu'à la mer ----------
+ {const tr=host.terrain;if(tr&&tr.lavaCv){const cv=tr.lavaCv,c=cv.getContext('2d'),S=cv.width/W;c.clearRect(0,0,cv.width,cv.height);c.lineCap='round';c.lineJoin='round';
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  R.COULEES.forEach((f,fi)=>{const [px,py]=geoLL(f.lat,f.lon);const chemin=R.descendre(land,px,py,1500,.8);if(chemin.length<8)return;
+   const n=chemin.length,frais=fi>=2?255:0;
+   for(let passe=0;passe<3;passe++){c.beginPath();chemin.forEach(([x,y],i)=>{const j=passe?(rnd()-.5)*1.4:0;i?c.lineTo((x+j)*S,(y+j)*S):c.moveTo((x+j)*S,(y+j)*S);});
+    c.strokeStyle=`rgba(255,${frais},0,${passe?.5:1})`;c.lineWidth=Math.max(1,f.large*3*S*(passe?1.4:1));c.stroke();}
+   // elle s'élargit en arrivant : bras et éventail près de la côte
+   for(let i=Math.floor(n*.55);i<n;i+=2){const [x,y]=chemin[i],k=(i-n*.55)/(n*.45);c.fillStyle=`rgba(255,${frais},0,.55)`;c.beginPath();c.arc((x+(rnd()-.5)*3)*S,(y+(rnd()-.5)*3)*S,(f.large*3*(.8+2.2*k)+rnd()*2)*S,0,7);c.fill();}
+   const [ex,ey]=chemin[n-1];c.fillStyle=`rgba(255,${frais},0,.9)`;c.beginPath();c.arc(ex*S,ey*S,f.large*5*S,0,7);c.fill();});
+  const [cx,cy]=geoLL(R.CRATERE.lat,R.CRATERE.lon);c.fillStyle='rgba(255,255,0,.95)';c.beginPath();c.arc(cx*S,cy*S,R.CRATERE.rayon*S,0,7);c.fill();
+  tr.lavaTex.needsUpdate=true;}}
+
+ // ---------- cascades ----------
+ const motif=document.createElement('canvas');motif.width=64;motif.height=128;
+ {const c=motif.getContext('2d');c.clearRect(0,0,64,128);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(0,0,64,128);for(let i=0;i<22;i++){const x=3+Math.random()*58,w=.8+Math.random()*2.6,y0=Math.random()*128,l=30+Math.random()*80;const g=c.createLinearGradient(0,y0,0,y0+l);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.35,`rgba(255,255,255,${.5+Math.random()*.5})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x,y0,w,l);c.fillRect(x,y0-128,w,l);}
+  const m=c.createLinearGradient(0,0,64,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(.18,'rgba(0,0,0,1)');m.addColorStop(.82,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-in';c.fillStyle=m;c.fillRect(0,0,64,128);}
+ const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
+ const brumeTex=new T.CanvasTexture(brumeC);
+ const liste=[];
+ R.CASCADES.forEach(d=>{let [px,py]=geoLL(d.lat,d.lon);
+  for(let k=0;k<14;k++){const gx=land(px+1,py)-land(px-1,py),gy=land(px,py+1)-land(px,py-1),n=Math.hypot(gx,gy)||1;px+=gx/n*.35;py+=gy/n*.35;}   // on remonte un peu : la cascade commence en haut
+  const chemin=R.descendre(land,px,py,260,.3),m0=chemin[0][2],pts=[];
+  for(const q of chemin){pts.push(q);if(m0-q[2]>=d.haut)break;}
+  if(pts.length<3)return;
+  const pos=[],uv=[],idx=[],larg=d.large/1000/2*(small?1.6:1.4);
+  pts.forEach((q,i)=>{const nxt=pts[Math.min(pts.length-1,i+1)],prv=pts[Math.max(0,i-1)];let dx=nxt[0]-prv[0],dz=nxt[1]-prv[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+   const [wx,wz]=px2w(q[0],q[1]),g=solKm(wx,wz),sx=-dz*larg,sz=dx*larg,ox=dx*.0018,oz=dz*.0018,y=Math.max(0,g)+.0004;
+   pos.push(wx+sx+ox,y,wz+sz+oz,wx-sx+ox,y,wz-sz+oz);uv.push(0,i,1,i);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
+  // v = distance le long de la chute (répétition du motif)
+  const nPts=pts.length,haute=(pts[0][2]-pts[nPts-1][2])*EX/1000;uv.length=0;pts.forEach((q,i)=>{const v=i/(nPts-1)*Math.max(1,haute/.1);uv.push(0,v,1,v);});
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeBoundingSphere();
+  const tex=new T.CanvasTexture(motif);tex.wrapS=T.ClampToEdgeWrapping;tex.wrapT=T.RepeatWrapping;
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
+  const bas=pts[nPts-1],[bx,bz]=px2w(bas[0],bas[1]),by=Math.max(0,solKm(bx,bz));
+  const brumes=[];for(let k=0;k<3;k++){const sp=new T.Sprite(new T.SpriteMaterial({map:brumeTex,transparent:true,depthWrite:false,opacity:.5,fog:true}));sp.position.set(bx+(k-1)*.01,by+.012+k*.006,bz+(k%2?.008:-.008));sp.scale.setScalar(.09+k*.03);sp.renderOrder=4;scene.add(sp);brumes.push(sp);}
+  liste.push({d,tex,mesh,brumes,bx,bz,by,vu:false,v:Math.random()});});
+
+ const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
+ return {cascades:liste,
+  maj(t,dt,nuit){liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);c.brumes.forEach((sp,k)=>{sp.material.opacity=(.3+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
+   const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
+  suivre(x,z){for(const c of liste){if(!c.vu&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
+  proche(x,z){let k=0;for(const c of liste){k=Math.max(k,1-dist(x,z,c)/.9);}return Math.max(0,k);}};
+}
