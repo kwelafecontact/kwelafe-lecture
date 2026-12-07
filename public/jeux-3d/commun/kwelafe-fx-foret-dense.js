@@ -96,13 +96,14 @@
   function distSentier(sentier, x, z) { if (!sentier || sentier.length < 2) return 1e9; var d = 1e9; for (var i = 0; i < sentier.length - 1; i++) { var s = distSegment(x, z, sentier[i].x, sentier[i].z, sentier[i + 1].x, sentier[i + 1].z); if (s < d) d = s; } return d; }
   function choisirPoids(liste, r) { var tot = 0, i; for (i = 0; i < liste.length; i++) tot += liste[i][1]; var c = 0; r *= tot; for (i = 0; i < liste.length; i++) { c += liste[i][1]; if (r <= c) return liste[i][0]; } return liste[liste.length - 1][0]; }
   /* Teintes de feuillage par espèce : les arbres de la flore commune sont tous d'un vert voisin ; en forêt on veut les distinguer d'un coup d'œil.
-   * Choix de lecture (jaune-vert clair, bleu-vert sombre, bronze), pas des mesures botaniques : à comparer à des photos. */
+   * Appuyé sur des descriptions écrites (tamarin des Hauts bleuté, petit tamarin vert-gris, mahots vert foncé à vert-roussâtre, agarista coriace sombre dessus), pas sur des photos :
+   * bois blanc, grand natte, bois de couleurs et fanjan restent des choix de lecture non vérifiés. */
   var FEUILLAGES = {
-    'tamarin-des-hauts': '#b0a838', 'petit-tamarin-des-hauts': '#c8b848',      // phyllodes vert olive tirant sur le doré
+    'tamarin-des-hauts': '#5f8f98', 'petit-tamarin-des-hauts': '#8f9f86',      // feuillage bleuté (ONF/Département) ; petit tamarin vert-gris
     'bois-de-couleurs-des-hauts': '#2a7f6c',                                   // vert profond bleuté
     'agarista': '#0f4a34', 'benjoin': '#1f6a58',                               // feuilles coriaces, vert très sombre
-    'bois-blanc': '#c2d84a', 'bois-de-nefles': '#a8d050',                      // vert citron
-    'bois-de-rempart': '#4a9a34', 'mahot': '#d4dc6a', 'calumet': '#5ab04a',
+    'bois-blanc': '#9aa84a', 'bois-de-nefles': '#a8d050',                      // vert citron
+    'bois-de-rempart': '#4a9a34', 'mahot': '#7d8a3f', 'calumet': '#5ab04a',
     'fanjan': '#3cc455', 'fanjan-male': '#26883a',                             // frondes fraîches, vert émeraude ; mâle plus sombre
     'branle-vert': '#1f5560', 'branle-filao': '#6a9a5a', 'branle-blanc': '#8ab8a4',
     'grand-natte': '#3c5a22', 'labourdonnaisia': '#6c8a2c',
