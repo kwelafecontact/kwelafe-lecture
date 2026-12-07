@@ -1,4 +1,4 @@
-import * as T from '../kwworld-marcheur/three-kw.js';
+import * as T from './lib/kwworld-marcheur/three-kw.js';
 // Monde léger de « Paille-en-queue » : même relief et même mer que « Marcher sur l'île » (fichiers lus dans ../kwworld-marcheur, jamais copiés).
 const W=1280,H=1024,KM=.0714,EX=1.35;
 const q=new URLSearchParams(location.search);
@@ -14,25 +14,42 @@ const s=new T.Scene();s.background=new T.Color('#9fd3ea');s.fog=new T.Fog(0xa9d4
 const c=new T.PerspectiveCamera(55,1,.0004,14);
 const hemi=new T.HemisphereLight(0xe4f4ff,0x596040,1.65);s.add(hemi);
 const sun=new T.DirectionalLight(0xffeed4,2.1);sun.position.set(-45,65,-40);s.add(sun);
+// KwFX Cinéma (opt-in, ?cine=0 pour couper) : bloom, ombres de contact, brume, rayons de soleil, profondeur de champ, étalonnage.
+let cine=null;
+if(q.get('cine')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-cinema.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+  if(window.KwFX_CINEMA){try{cine=window.KwFX_CINEMA.installer({THREE:T,renderer:r,scene:s,camera:c,soleil:sun,small,intensite:.9,aoRayon:.06,mise:.022});}catch(err){console.warn('KwFX Cinéma absent',err);cine=null;}}}
+// KwFX Perf (opt-in, ?perf=0 pour couper) : coupe de la flore par champ de caméra (flore-3d.js) et résolution dynamique, cédée à Cinéma quand il est actif.
+let perf=null;
+if(q.get('perf')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-perf.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+  if(window.KwFX_PERF){try{perf=window.KwFX_PERF.installer({renderer:r,cine,nom:'Paille-en-queue'});}catch(err){console.warn('KwFX Perf absent',err);perf=null;}}}
 const l=new T.TextureLoader();
-const [rel,tex,coast]=await Promise.all([l.loadAsync('../kwworld-marcheur/rel.png'),l.loadAsync('../kwworld-marcheur/tex.jpg'),l.loadAsync('../kwworld-marcheur/coast.png')]);
+const [rel,tex,coast]=await Promise.all([l.loadAsync('lib/kwworld-marcheur/rel.png'),l.loadAsync('lib/kwworld-marcheur/tex.jpg'),l.loadAsync('lib/kwworld-marcheur/coast.png')]);
 coast.colorSpace=T.NoColorSpace;coast.minFilter=T.LinearFilter;coast.magFilter=T.LinearFilter;
 tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(rel.image,0,0);
 const rgba=ctx.getImageData(0,0,W,H).data,h=new Float32Array(W*H);for(let i=0;i<h.length;i++)h[i]=(rgba[4*i]*256+rgba[4*i+1])/10-4400;
 rel.dispose();cv.width=cv.height=1;
+let _cs=null;
+function couleurSol(px,py){
+  if(!_cs){const im=tex.image,cw=Math.min(1024,im.width||W),chh=Math.min(1024,im.height||H);const c2=document.createElement('canvas');c2.width=cw;c2.height=chh;const x2=c2.getContext('2d',{willReadFrequently:true});x2.drawImage(im,0,0,cw,chh);_cs={d:x2.getImageData(0,0,cw,chh).data,w:cw,h:chh};}
+  const i=Math.max(0,Math.min(_cs.w-1,Math.floor(px/W*_cs.w))),j=Math.max(0,Math.min(_cs.h-1,Math.floor(py/H*_cs.h))),k=4*(j*_cs.w+i);
+  return [_cs.d[k],_cs.d[k+1],_cs.d[k+2]];
+}
 function sample(x,y){x=Math.max(0,Math.min(W-1.001,x));y=Math.max(0,Math.min(H-1.001,y));const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,i=b*W+a;return(h[i]*(1-u)+h[i+1]*u)*(1-v)+(h[i+W]*(1-u)+h[i+W+1]*u)*v;}
 function land(x,y){return sample(Math.max(0,Math.min(W-1.001,x)),Math.max(0,Math.min(H-1.001,y)));}
 function xyz(x,y,offset=.025){return new T.Vector3((x-W/2)*KM,Math.max(0,land(x,y))*EX/1000+offset,(y-H/2)*KM);}
+// couleur de l'image satellite sous un point de la carte (sert à savoir où la végétation peut pousser)
 const mat=new T.MeshStandardMaterial({map:tex,roughness:.93,vertexColors:true});
 // KwTerrain HD 2.3: material detail only; original elevation and UV mapping unchanged.
-const terrainHDUniforms={kwTerrainAmount:{value:0},kwTerrainDetail:{value:0}};
+const lavaCv=document.createElement('canvas');lavaCv.width=640;lavaCv.height=512;const lavaTex=new T.CanvasTexture(lavaCv);lavaTex.flipY=false;lavaTex.colorSpace=T.NoColorSpace;lavaTex.minFilter=T.LinearFilter;lavaTex.generateMipmaps=false;
+const terrainHDUniforms={kwTerrainAmount:{value:0},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,terrainHDUniforms);
  shader.vertexShader='varying vec3 kwGroundPosition;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkwGroundPosition=position;');
  shader.fragmentShader=`varying vec3 kwGroundPosition;
- uniform float kwTerrainAmount,kwTerrainDetail;
+ uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow;
+ uniform sampler2D kwLava;uniform vec2 kwLavaSize;
  float kwHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float kwNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kwHash(i),kwHash(i+vec2(1,0)),f.x),mix(kwHash(i+vec2(0,1)),kwHash(i+vec2(1,1)),f.x),f.y);}
  `+shader.fragmentShader;
@@ -58,41 +75,65 @@ mat.onBeforeCompile=shader=>{
  vec3 farm=base*(1.+(n-.5)*.12);
  vec3 mixed=mix(base,stone,basalt*.55);mixed=mix(mixed,beach,sand*.35);mixed=mix(mixed,farm,fields*.5);
  diffuseColor.rgb=mix(base,mixed*(1.+grain*land),kwTerrainAmount);
+ float cl=smoothstep(.24,.58,slope)*land;
+ float sf=1.-smoothstep(.8,4.,distance(cameraPosition,gp));
+ float strata=.5+.5*sin(gp.y*130.+kwNoise(gp.xz*11.)*4.+kwNoise(gp.xz*37.)*1.5);
+ float streak=kwNoise(vec2((gp.x+gp.z)*40.,gp.y*10.));
+ vec3 roc=mix(vec3(.34,.29,.25),vec3(.52,.45,.38),(strata*.55+streak*.45)*sf+.5*(1.-sf))*(.85+.25*kwNoise(gp.xz*23.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,roc,cl*.6*kwTerrainAmount);
+ }
+ {
+ vec3 lg=kwGroundPosition;vec2 lv=vec2(lg.x/kwLavaSize.x+.5,lg.z/kwLavaSize.y+.5);vec4 lava=texture2D(kwLava,lv);
+ if(lava.r>.01){
+ float rope=kwNoise(lg.xz*45.)*.6+kwNoise(lg.xz*130.)*.4;
+ vec3 lavaCol=vec3(.018,.016,.018)+vec3(.055,.048,.045)*rope;
+ diffuseColor.rgb=mix(diffuseColor.rgb,lavaCol,lava.r*.97);
+ float crack=1.-smoothstep(.0,.05,abs(kwNoise(lg.xz*55.+rope*2.)-.5));
+ totalEmissiveRadiance+=vec3(1.,.28,.05)*crack*lava.g*lava.r*kwLavaGlow;
+ }
  }`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD23';
+mat.customProgramCacheKey=()=> 'kwTerrainHD24';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='../commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const solKw=(q.get('sol')==='0'||!window.KwFX_SOL)?null:window.KwFX_SOL.appliquer(T,r,mat,{petit:small,metre:.001,exageration:EX});
+await new Promise(ok=>{if(window.KwFX_VOL)return ok();const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=18';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+const RELIEF=window.KwFX_VOL&&window.KwFX_VOL.RELIEF;
 let mesh;
 (function build(){const stride=small?3:2,sx=Math.floor((W-1)/stride),sy=Math.floor((H-1)/stride),g=new T.PlaneGeometry((W-1)*KM,(H-1)*KM,sx,sy);g.rotateX(-Math.PI/2);const p=g.attributes.position;
-for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);p.setXYZ(i,(px-W/2)*KM,m>0?m*EX/1000:m*.15/1000,(py-H/2)*KM);}
+for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);let m2=m;if(RELIEF&&m>30){const sl=Math.hypot(sample(px+2,py)-sample(px-2,py),sample(px,py+2)-sample(px,py-2))/(4*KM*1000);m2=m+RELIEF.roche(px,py,m,sl);}p.setXYZ(i,(px-W/2)*KM,m>0?m2*EX/1000:m*.15/1000,(py-H/2)*KM);}
 g.computeVertexNormals();const colors=new Float32Array(p.count*3);
 for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);let occ=0;if(m>0){occ=Math.max(0,sample(px+6,py)-m)+Math.max(0,sample(px-6,py)-m)+Math.max(0,sample(px,py+6)-m)+Math.max(0,sample(px,py-6)-m);}colors.fill(1-Math.min(.28,occ/1800),i*3,i*3+3);}
 g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeBoundingSphere();mesh=new T.Mesh(g,mat);s.add(mesh);})();
 function kwGeoGround(x,y){if(!mesh)return Math.max(0,land(x,y))*EX/1000;const g=mesh.geometry,attr=g.attributes.position;const nx=g.parameters.widthSegments,ny=g.parameters.heightSegments;const px=Math.max(0,Math.min(nx-1e-6,x/(W-1)*nx)),py=Math.max(0,Math.min(ny-1e-6,y/(H-1)*ny)),ix=Math.floor(px),iy=Math.floor(py),u=px-ix,v=py-iy,i=iy*(nx+1)+ix;const a=attr.getY(i),b=attr.getY(i+nx+1),d=attr.getY(i+1),e=attr.getY(i+nx+2);return u+v<=1?a+(d-a)*u+(b-a)*v:e+(b-e)*(1-u)+(d-e)*(1-v);}
-const oceanUniforms={uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0}};
-const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
+const oceanUniforms={uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0},uReef:{value:new T.Vector3(-9999,-9999,1)},uReef2:{value:new T.Vector3(-9999,-9999,1)},uSpark:{value:1}};
+const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine,uSpark;uniform vec3 uReef,uReef2; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
 void main(){vec2 p=vWorld.xz;vec2 uv=vec2(p.x/uSize.x+.5, .5-p.y/uSize.y);vec3 data=vec3(1.,1.,0.);if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.))))data=texture2D(uCoast,uv).rgb;
-float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail;
+float dcam=length(cameraPosition-vWorld);float fd=1.-smoothstep(.25,1.6,dcam);float fm=1.-smoothstep(1.5,6.,dcam);float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail*fm;
 vec3 deep=vec3(.012,.105,.19);vec3 mid=vec3(.015,.29,.40);vec3 shallow=vec3(.04,.65,.58);float nearSea=(1.-smoothstep(.02,1.8,shore))*(1.-smoothstep(.05,.4,depth));vec3 col=mix(deep,mid,(1.-smoothstep(.1,1.,depth))*.8);col=mix(col,shallow,nearSea*.85);
-float foam=(1.-smoothstep(.035,.22,shore))*smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8));foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
-float ripple=sin(dot(p,vec2(38.,27.))-t*3.1)*cos(dot(p,vec2(-21.,43.))+t*2.7);float lace=pow(max(0.,sin(p.x*29.+sin(p.y*18.+t)*2.)*sin(p.y*24.+cos(p.x*17.-t))),5.);col+=uPremium*uDetail*nearSea*lace*vec3(.07,.13,.10)*uDay;vec3 n=normalize(vec3((a*.13+ripple*.035*uPremium*uDetail)*uRough,1.,b*.12*uRough));vec3 eye=normalize(cameraPosition-vWorld);vec3 light=normalize(uSunDir);float spec=pow(max(dot(n,normalize(eye+light)),0.),90.);float fres=pow(1.-max(dot(n,eye),0.),4.);
+float foam=(1.-smoothstep(.035,.22,shore))*mix(.2,smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8)),fm);foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
+float ripple=sin(dot(p,vec2(38.,27.))-t*3.1)*cos(dot(p,vec2(-21.,43.))+t*2.7)*fd;float lace=pow(max(0.,sin(p.x*29.+sin(p.y*18.+t)*2.)*sin(p.y*24.+cos(p.x*17.-t))),5.);col+=fd*uPremium*uDetail*nearSea*lace*vec3(.07,.13,.10)*uDay;vec3 n=normalize(vec3((a*.13+ripple*.035*uPremium*uDetail)*uRough,1.,b*.12*uRough));vec3 eye=normalize(cameraPosition-vWorld);vec3 light=normalize(uSunDir);float spec=pow(max(dot(n,normalize(eye+light)),0.),90.);float fres=pow(1.-max(dot(n,eye),0.),4.);
 // KwAdvanced Water: bounded coastal optics, analytic wave slopes and foam.
 float hd=uWaterHD;float fine=uWaterFine;float k1=dot(p,vec2(4.2,2.1))-t*1.35;float k2=dot(p,vec2(-2.8,6.0))-t*1.8;
 vec2 slope=vec2(4.2,2.1)*cos(k1)*.025+vec2(-2.8,6.)*cos(k2)*.018;
-vec3 wn=normalize(vec3(-slope.x*uRough,1.,-slope.y*uRough));n=normalize(mix(n,wn,hd*.75));
+vec3 wn=normalize(vec3(-slope.x*uRough,1.,-slope.y*uRough));n=normalize(mix(n,wn,hd*.75));n=normalize(vec3(n.x*mix(.35,1.,fm),n.y,n.z*mix(.35,1.,fm)));
 float wf=.02+.98*pow(1.-clamp(dot(n,eye),0.,1.),5.);fres=mix(fres,wf,hd);
 float sp=pow(max(dot(n,normalize(eye+light)),0.),mix(140.,35.,clamp((uRough-1.)/.65,0.,1.)));spec=mix(spec,sp,hd);
 float shoal=(1.-smoothstep(.015,.20,depth))*(1.-smoothstep(.12,1.3,shore))*(1.-data.b);
-vec2 q=p*18.+vec2(sin(k1),cos(k2))*.7;float net=pow(1.-abs(sin(q.x+sin(q.y)*1.6)*sin(q.y+cos(q.x)*1.4)),9.);
-vec3 bed=mix(vec3(.055,.34,.30),vec3(.39,.55,.37),.5+.5*sin(p.x*7.+sin(p.y*9.)));
+vec2 q=p*18.+vec2(sin(k1),cos(k2))*.7;float net=pow(1.-abs(sin(q.x+sin(q.y)*1.6)*sin(q.y+cos(q.x)*1.4)),9.)*fd;
+vec3 bed=mix(vec3(.055,.34,.30),vec3(.39,.55,.37),.5+.5*mix(.4,sin(p.x*7.+sin(p.y*9.)),fm));
 col=mix(col,bed+net*.13*fine,hd*shoal*(1.-wf)*.48);
-float breaker=(1.-smoothstep(.04,.40,shore))*(1.-data.b)*smoothstep(.62,.95,sin(shore*31.-t*2.7+sin(k1)*.8));
-col=mix(col,vec3(.72,.89,.87),hd*breaker*.65);col+=hd*wf*vec3(.025,.065,.09)*uDay;col*=mix(.12,1.,uDay);col+=mix(vec3(.30,.43,.65),vec3(.65,.55,.35),uDay)*spec*mix(.28,.6,uDay)+vec3(.06,.12,.17)*fres*mix(.18,1.,uDay)+w*.018*mix(.15,1.,uDay);gl_FragColor=vec4(max(col,vec3(0.)),1.);
+float breaker=(1.-smoothstep(.04,.40,shore))*(1.-data.b)*mix(.15,smoothstep(.62,.95,sin(shore*31.-t*2.7+sin(k1)*.8)),fm);
+col=mix(col,vec3(.72,.89,.87),hd*breaker*.65);
+// Récif de l'Ermitage et de Saint-Leu : lagon turquoise, ligne de vagues qui déferlent au large, reflets du soleil
+float reefM=max(1.-smoothstep(.5,1.,length(p-uReef.xy)/uReef.z),1.-smoothstep(.5,1.,length(p-uReef2.xy)/uReef2.z));
+col=mix(col,vec3(.09,.82,.76),reefM*(1.-smoothstep(.1,.62,shore))*(1.-data.b)*.55*uDay);
+float rb=smoothstep(.40,.50,shore)*(1.-smoothstep(.55,.70,shore));float rw=.45+.55*pow(max(0.,sin(p.x*55.+p.y*41.-t*2.6+sin(p.y*23.+t*.8)*1.3)),2.);rw*=.6+.4*sin(t*.9+p.y*7.);
+col=mix(col,vec3(.96,1.,1.),clamp(rb*rw*reefM*(1.-data.b)*.85*mix(.3,1.,fm),0.,1.)*mix(.35,1.,uDay));
+vec3 gn=normalize(vec3(n.x+sin(p.x*61.+t*2.1)*.07,1.,n.z+cos(p.y*53.-t*1.7)*.07));float glint=pow(max(dot(gn,normalize(eye+light)),0.),240.)*(1.-smoothstep(.4,3.2,dcam));col+=vec3(1.,.93,.75)*glint*uSpark*uDay*1.3;col+=hd*wf*vec3(.025,.065,.09)*uDay;col*=mix(.12,1.,uDay);col+=mix(vec3(.30,.43,.65),vec3(.65,.55,.35),uDay)*spec*mix(.28,.6,uDay)*mix(.5,1.,fm)+vec3(.06,.12,.17)*fres*mix(.18,1.,uDay)+w*.018*mix(.15,1.,uDay);gl_FragColor=vec4(max(col,vec3(0.)),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
@@ -103,11 +144,21 @@ function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.mi
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const host={sol:solKw,T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
-  hemi,sun,oceanUniforms,extra:[],worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){r.render(s,c);},active:false,tick:null,guard:null,camera:null};
+  hemi,sun,oceanUniforms,extra:[],worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){cine?cine.rendre():r.render(s,c);},active:false,tick:null,guard:null,camera:null};
 const clock=new T.Clock();
-r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value=e;
+// KwFX Ciel (opt-in, ?ciel=1 pour l'activer ; la version jouable a son propre ciel) : ciel procédural, soleil/lune, lumières et brouillard liés à l'heure de La Réunion.
+let ciel=null;
+if(q.get('ciel')==='1'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-ciel.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+  if(window.KwFX_CIEL){try{ciel=window.KwFX_CIEL.installer({THREE:T,scene:s,camera:c,renderer:r,soleil:sun,hemi,oceanUniforms,small,nuages:.45,surHeure:h=>{if(cine)cine.heure(h);}});}catch(err){console.warn('KwFX Ciel absent',err);ciel=null;}}}
+// KwFX Banc (?banc=1) : mesure de fluidité sur l'appareil, rapport à copier.
+let banc=null;
+if(q.get('banc')==='1'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-banc.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+  if(window.KwFX_BANC){try{banc=window.KwFX_BANC.installer({cine,renderer:r,nom:'Paille-en-queue'});}catch(err){console.warn('KwFX Banc absent',err);}}}
+r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value=e;if(ciel&&ciel.actif)ciel.maj(e);
   for(const f of host.extra){try{f(e)}catch(err){console.error(err)}}
-  r.render(s,c);});
+  if(perf)perf.image();
+  cine?cine.rendre():r.render(s,c);});
 window.addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
 document.getElementById('load')?.remove();
-export {host,T,xyz,land,kwGeoGround,sample,W,H,KM,EX,small,s as scene,c as camera,r as renderer};
+host.cine=cine;host.perf=perf;host.renderer=r;host.ciel=ciel;host.banc=banc;host.terrain={mesh,mat,lavaCv,lavaTex,uniforms:terrainHDUniforms};
+export {couleurSol,host,T,xyz,land,kwGeoGround,sample,W,H,KM,EX,small,s as scene,c as camera,r as renderer};
