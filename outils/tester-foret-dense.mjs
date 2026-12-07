@@ -28,7 +28,8 @@ t('sentier : aucun arbuste ni fougère épaisse sur le chemin ('+surChemin.lengt
 t('sentier : pas de tronc de canopée sur le chemin',a.instances.filter(i=>i.strate==='canopee'&&F.distSentier(sentier,i.x,i.z)<0.6).length===0);
 // percées
 t('des percées existent',a.percees.length>0);
-t('pas de canopée dans une percée',a.instances.filter(i=>i.strate==='canopee'&&F.ouvertureCiel(i.x,i.z,a.graine)>0.5).length===0);
+t('percée : pas de toit, sauf des tamarins des Hauts (ils aiment la lumière)',a.instances.filter(i=>i.strate==='canopee'&&F.ouvertureCiel(i.x,i.z,a.graine)>0.5&&i.id!=='tamarin-des-hauts').length===0);
+t('des tamarins des Hauts dans les trouées',F.planifier({profil:'belouve',graine:3}).instances.some(i=>i.id==='tamarin-des-hauts'&&F.ouvertureCiel(i.x,i.z,3)>0.5));
 t('la lumière est plus forte dans une percée',a.percees.length&&F.lumiereAuSol(a,a.percees[0].x,a.percees[0].z)>0.3);
 const lum=[];for(let x=-60;x<60;x+=4)for(let z=-60;z<60;z+=4)lum.push(F.lumiereAuSol(a,x,z));
 t('sous bois sombre en moyenne (< 0,45)',lum.reduce((x,y)=>x+y,0)/lum.length<0.45);
@@ -56,6 +57,18 @@ const sec=F.ambiance('bebour','sec',12),br=F.ambiance('bebour','brume',12),pl=F.
 t('brume : pluie > brume > sec',pl.brumeDensite>br.brumeDensite&&br.brumeDensite>sec.brumeDensite);
 t('pas de rayons la nuit',nuit.rayons===0&&br.rayons>0);
 t('moins de rayons sous la pluie',pl.rayons<br.rayons);
+// géométrie des plantes : valide, bornée, sans NaN, et budget de triangles tenu
+const FORMES=['fougere','parasol','colonne','palme','sol','eventail','buisson','touffe','rond'];
+const tri={};
+for(const f of FORMES){const D=F.donneesForme(f,0.8,'#4a8a46');const n=D.p.length/3;
+ t('forme '+f+' : géométrie valide',n>8&&D.i.length%3===0&&D.i.every(i=>i>=0&&i<n)&&D.p.every(Number.isFinite)&&D.n.every(Number.isFinite)&&D.u.length===n*2&&D.c.length===n*3);
+ t('forme '+f+' : uv dans [0,1]',D.u.every(v=>v>=0&&v<=1));
+ t('forme '+f+' : moins de 500 triangles',D.i.length/3<500);
+ tri[f]=D.i.length/3;
+ const ys=[];for(let k=1;k<D.p.length;k+=3)ys.push(D.p[k]);t('forme '+f+' : tient entre le sol et 1,3 fois la hauteur',Math.min(...ys)>-0.05&&Math.max(...ys)<1.3);}
+const triTot=a.instances.reduce((x,i)=>x+(tri[F.PROFILS&&(g.KwFX_FLORE_MONDE.meta[i.id]||{forme:i.id==='fougeresol'?'sol':'rond'}).forme]||0),0);
+t('budget : moins de 450000 triangles en qualité moyenne ('+triTot+')',triTot<450000);
+t('le fanjan a plus de feuillage que le tronc seul',tri.fougere>150);
 // savoir et registre
 const S=F.savoir;
 t('savoir : sujet foret-dense',S.sujet==='foret-dense');

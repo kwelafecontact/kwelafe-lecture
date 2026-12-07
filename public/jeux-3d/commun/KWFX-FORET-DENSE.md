@@ -1,7 +1,7 @@
 # KwFX Forêt dense v1.0 « Forêt éponge » (7 décembre 2026)
 
 Module du cœur de KwFX : `commun/kwelafe-fx-foret-dense.js`. Savoir associé dans la mémoire d'iakwfx : `KwFX.iakwfx.savoirs.consulter('foret-dense')`.
-Tests : `node outils/tester-foret-dense.mjs` (37, natifs) et `node outils/tester-foret-dense-navigateur.mjs [dossier de captures]` (10, Chrome sans carte graphique).
+Tests : `node outils/tester-foret-dense.mjs` (76, natifs, dont la géométrie de chaque forme et le budget de triangles) et `node outils/tester-foret-dense-navigateur.mjs [dossier de captures]` (10, Chrome sans carte graphique).
 Démonstration jouable : `commun/foret-dense-demo.html` (glisser pour regarder, boutons profil, météo, qualité).
 
 ## Utilisation
@@ -24,18 +24,19 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 2. Percées : un bruit lent ouvre des trous dans le toit ; le sous-bois s'y densifie et les rayons de lumière s'y posent.
 3. Sentier dégagé : le toit reste, mais ni tronc, ni arbuste, ni sous-canopée sur le chemin.
 4. Humidité : brume exponentielle (pluie > brume > soleil), vert froid, troncs moussus, poussières en suspension, vent dans le shader (coupé en qualité faible).
-5. Budget : un appel de dessin par forme et par teinte (11 à 14 appels dans les captures), 4 500 plantes en qualité moyenne, plafond de 15 000 en élevé.
-6. Reproductible : même graine, même forêt.
-7. Sources et pièges : `KwFX_FORET_DENSE.savoir` (Parc national, Département, forums three.js, etc.).
+5. Budget : un appel de dessin par forme et par teinte (11 à 14 appels dans les captures), 4 500 plantes et environ 420 000 triangles en qualité moyenne (test : moins de 450 000), plafond de 15 000 plantes en élevé.
+6. Plantes redessinées (7 déc., 2e version) : fanjan à tronc mince et sombre et couronne de frondes bipinnées arquées ; tamarin des Hauts à branches maîtresses et gerbes de phyllodes arqués, placé dans les trouées ; arbres à feuilles larges en grappes de feuilles ; palmistes, latanier, fougères du sol. Tout sort d'un atlas de 4 textures fabriqué par le code (fronde, phyllodes, feuilles, écorce). `node outils/planche-foret-dense.mjs` produit une planche de toutes les formes de près.
+7. Reproductible : même graine, même forêt.
+8. Sources et pièges : `KwFX_FORET_DENSE.savoir` (Parc national, Département, forums three.js, etc.).
 
 ## Preuves du 7 déc. 2026
-- 37 tests natifs, 10 tests Chrome (aucune erreur WebGL, régler/libérer propres), 18 tests du sol toujours verts.
+- 76 tests natifs, 10 tests Chrome (aucune erreur WebGL, régler/libérer propres), 18 tests du sol toujours verts.
 - Captures paysage et portrait : `outils/mesures/foret-dense/` (Chrome sans carte graphique, SwiftShader).
 - Aucun chevauchement dans la démo, en paysage et en portrait.
 
 ## Limites (à lire avant de dire « terminé »)
 - **Pas mesuré sur iPhone ni iPad** : les 10 images/s des captures sont du rendu logiciel, sans valeur pour le téléphone. À mesurer avec le banc d'essai.
-- **Silhouettes, pas portraits** : fanjans en frondes plates, couronnes en dômes. Plus proche d'un décor stylisé que d'une photo de Bébour. À comparer à des photos avant tout livre ; frondes arquées et feuillage en cartes à faire.
+- **Formes fidèles à la description, pas à des photos** : les photos de référence trouvées s'affichent pour toi mais je ne peux pas les regarder, donc le dessin suit les descriptions botaniques. À comparer côte à côte avant tout livre.
 - Pas d'ombres portées ni d'occlusion ambiante, pas d'imposteurs pour le lointain : une tuile fait environ 120 m.
 - Les rayons sont faux (plans additifs), placés dans les percées.
 - Le côté du vent et l'altitude du profil sont des règles simples, pas une carte des arbres réels.

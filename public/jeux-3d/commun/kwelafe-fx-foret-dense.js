@@ -130,7 +130,11 @@
         var x = x0 + (gx + 0.15 + R() * 0.7) * cel, z = z0 + (gz + 0.15 + R() * 0.7) * cel;
         if (x > cx + L / 2 || z > cz + Pr / 2) continue;
         var ouv = ouvertureCiel(x, z, graine), ds = distSentier(sentier, x, z);
-        if (sid === 'canopee' && ouv > 0.5) continue;                       // percée : pas de toit
+        if (sid === 'canopee' && ouv > 0.5) {                               // percée : pas de toit... sauf le tamarin des Hauts, qui a besoin de lumière et s'installe dans les trouées
+          var tam = P.canopee.some(function (e) { return e[0] === 'tamarin-des-hauts'; });
+          if (!(tam && ouv < 0.85 && R() < 0.5)) continue;
+          instances.push({ strate: sid, id: 'tamarin-des-hauts', x: x, y: hauteurSol(x, z), z: z, h: hauteurEspece('tamarin-des-hauts', R()), s: 0.9 + R() * 0.3, ry: R() * TAU }); n++; continue;
+        }
         if (sid === 'sous' && ouv > 0.75 && R() < 0.6) continue;
         if (sid === 'canopee' && ds < demiSentier * 0.5) continue;           // le toit reste, mais pas un tronc sur le chemin
         if (sid !== 'canopee' && ds < demiSentier + (sid === 'sol' ? 0.2 : 0.9)) continue;   // sentier dégagé : seuls quelques brins au bord
@@ -166,43 +170,185 @@
     return { brumeCouleur: P.ciel, brumeDensite: M.brume * (0.7 + P.humidite * 0.5), lumiereCouleur: M.couleurLumiere, lumiereIntensite: M.lumiere * (0.25 + soleil * 0.75), rayons: M.rayons * soleil, poussieres: M.poussieres, sousBois: P.sousBois };
   }
 
-  /* ============================================================ le dessin (nécessite THREE, passé en paramètre) */
-  function fabriquerGeometrie(T, forme, mousse, couleur) {
-    var parts = [], tronc = new T.Color('#5b4a3b').lerp(new T.Color('#4a6b36'), mousse * 0.55), m4 = new T.Matrix4();
-    function ajouter(geo, col, x, y, z, sx, sy, sz, rx, rz) {
-      var g = geo.index ? geo.toNonIndexed() : geo; m4.compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, 0, rz || 0)), new T.Vector3(sx, sy, sz)); g.applyMatrix4(m4);
-      var n = g.attributes.position.count, c = new Float32Array(n * 3), i, y0;
-      for (i = 0; i < n; i++) { y0 = g.attributes.position.getY(i); var f = 0.82 + 0.18 * Math.min(1, Math.max(0, y0)); c[i * 3] = col.r * f; c[i * 3 + 1] = col.g * f; c[i * 3 + 2] = col.b * f; }
-      g.setAttribute('color', new T.BufferAttribute(c, 3)); parts.push(g);
+  /* ============================================================ le dessin (nécessite THREE, passé en paramètre)
+   * Les plantes sont dessinées avec un atlas de quatre textures fabriquées par le code (aucune image) :
+   *   0 fronde bipinnée (fanjan, palmiste, fougères du sol) · 1 gerbe de phyllodes arqués (tamarin des Hauts) · 2 grappe de feuilles (arbres à feuilles larges) · 3 écorce.
+   * Les feuilles sont des rubans courbes et des cartes à fond transparent (alphaTest), pas des blobs : on voit le ciel entre les frondes. */
+  var LARGEUR = { parasol: 0.7, colonne: 0.32, fougere: 0.6, palme: 0.45, sol: 0.75, buisson: 0.6, touffe: 0.55, eventail: 0.5, rond: 0.5 };
+
+  function dessinerAtlas(doc) {
+    var N = 256, c = doc.createElement('canvas'); c.width = c.height = N * 2; var g = c.getContext('2d'), R = alea(4242);
+    function tuile(i, f) { var x = (i % 2) * N, y = Math.floor(i / 2) * N; g.save(); g.beginPath(); g.rect(x, y, N, N); g.clip(); g.translate(x, y); g.fillStyle = 'rgba(235,240,230,0.012)'; g.fillRect(0, 0, N, N); f(); g.restore(); }
+    function feuille(x, y, ang, L, W, clair) {   // une foliole : lentille effilée
+      g.save(); g.translate(x, y); g.rotate(ang); var v = Math.round(clair); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.45, -W, L, 0); g.quadraticCurveTo(L * 0.45, W, 0, 0); g.fill();
+      g.strokeStyle = 'rgba(120,120,120,.55)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(L * 0.95, 0); g.stroke(); g.restore();
     }
-    var blanc = new T.Color(couleur || '#3f7a48');   // couleur de l'espèce cuite dans la géométrie : le tronc garde sa teinte, seul le feuillage prend celle de la fiche
-    var cyl = new T.CylinderGeometry(0.5, 0.5, 1, 6, 1, true), ico = new T.IcosahedronGeometry(0.5, 1), cone = new T.ConeGeometry(0.5, 1, 7, 1, true), pl = new T.PlaneGeometry(1, 1);
-    switch (forme) {
-      case 'parasol': ajouter(cyl, tronc, 0, 0.35, 0, 0.06, 0.7, 0.06); ajouter(ico, blanc, 0, 0.8, 0, 1.5, 0.3, 1.5); ajouter(ico, blanc, 0.3, 0.72, -0.2, 0.9, 0.26, 0.9); ajouter(ico, blanc, -0.35, 0.74, 0.25, 0.8, 0.24, 0.8); break;
-      case 'colonne': ajouter(cyl, tronc, 0, 0.4, 0, 0.06, 0.8, 0.06); ajouter(ico, blanc, 0, 0.84, 0, 1.0, 0.5, 1.0); ajouter(ico, blanc, 0.1, 0.64, 0.05, 1.2, 0.34, 1.2); ajouter(ico, blanc, -0.15, 0.5, -0.1, 0.9, 0.3, 0.9); break;
-      case 'fougere': ajouter(cyl, tronc, 0, 0.4, 0, 0.07, 0.8, 0.07);
-        for (var f = 0; f < 12; f++) { var a = f / 12 * TAU; ajouter(pl, blanc, Math.cos(a) * 0.4, 0.8, Math.sin(a) * 0.4, 0.22, 0.9, 1, -Math.PI / 2 + 0.95, 0); parts[parts.length - 1].rotateY(-a + Math.PI / 2); }
-        break;
-      case 'palme': ajouter(cyl, tronc, 0, 0.45, 0, 0.05, 0.9, 0.05);
-        for (var p = 0; p < 7; p++) { var b = p / 7 * TAU; ajouter(pl, blanc, Math.cos(b) * 0.3, 0.92, Math.sin(b) * 0.3, 0.1, 0.7, 1, -Math.PI / 2 + 0.9, 0); parts[parts.length - 1].rotateY(-b + Math.PI / 2); }
-        break;
-      case 'sol':
-        for (var s = 0; s < 9; s++) { var c = s / 9 * TAU; ajouter(pl, blanc, Math.cos(c) * 0.2, 0.3, Math.sin(c) * 0.2, 0.3, 0.9, 1, -0.7, 0); parts[parts.length - 1].rotateY(-c + Math.PI / 2); }
-        break;
-      case 'buisson': case 'touffe': ajouter(cyl, tronc, 0, 0.22, 0, 0.04, 0.44, 0.04); ajouter(ico, blanc, 0, 0.55, 0, 0.7, 0.55, 0.7); break;
-      case 'eventail': ajouter(cyl, tronc, 0, 0.4, 0, 0.05, 0.8, 0.05); ajouter(cone, blanc, 0, 0.9, 0, 0.7, 0.3, 0.7); break;
-      default: ajouter(cyl, tronc, 0, 0.33, 0, 0.06, 0.66, 0.06); ajouter(ico, blanc, 0, 0.74, 0, 1.15, 0.6, 1.15); ajouter(ico, blanc, 0.3, 0.6, 0.2, 0.85, 0.46, 0.85); ajouter(ico, blanc, -0.3, 0.62, -0.2, 0.8, 0.44, 0.8);
-    }
-    // fusion à la main : un seul morceau de géométrie par forme (un seul appel de dessin par forme)
-    var total = 0, i; parts.forEach(function (g) { total += g.attributes.position.count; });
-    var pos = new Float32Array(total * 3), col = new Float32Array(total * 3), off = 0;
-    parts.forEach(function (g) { pos.set(g.attributes.position.array, off * 3); col.set(g.attributes.color.array, off * 3); off += g.attributes.position.count; });
-    var G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('color', new T.BufferAttribute(col, 3)); G.computeVertexNormals();
-    parts.forEach(function (g) { g.dispose(); }); cyl.dispose(); ico.dispose(); cone.dispose(); pl.dispose();
-    return G;
+    tuile(0, function () {   // fronde bipinnée : rachis droit, pennes obliques vers la pointe qui raccourcissent, pinnules espacées (on voit le jour entre elles)
+      var i, k, n = 14, base = Math.PI / 2 + 1.08;
+      g.strokeStyle = 'rgb(125,125,125)'; g.lineWidth = 3; g.beginPath(); g.moveTo(N / 2, N - 2); g.lineTo(N / 2, 5); g.stroke();
+      for (i = 0; i < n; i++) {
+        var t = (i + 0.5) / n, y = N - 10 - t * (N - 22), Lp = 118 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)), 0.85) + 6;
+        [-1, 1].forEach(function (s) {
+          g.save(); g.translate(N / 2, y); g.rotate(s < 0 ? -Math.PI / 2 - 1.08 : -Math.PI / 2 + 1.08); g.strokeStyle = 'rgb(140,140,140)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(Lp, 0); g.stroke();
+          var np = Math.max(3, Math.round(Lp / 15));
+          for (k = 1; k <= np; k++) { var u = k / (np + 0.4), lp = Lp * u, Lf = Math.max(7, Lp * 0.3 * Math.sin(Math.PI * (0.1 + 0.85 * (1 - u * 0.8)))); feuille(lp, 0, -1.0, Lf, Lf * 0.2, 205 + R() * 50); feuille(lp, 0, 1.0, Lf, Lf * 0.2, 205 + R() * 50); }
+          feuille(Lp, 0, 0, Math.max(6, Lp * 0.18), 2.6, 225);
+          g.restore();
+        });
+      }
+    });
+    tuile(1, function () {   // gerbe de phyllodes : longs, étroits, arqués en faucille, plats, nervures longitudinales
+      for (var i = 0; i < 11; i++) {
+        var a = -0.95 + i / 10 * 1.9 + (R() - 0.5) * 0.12, L = 170 + R() * 70, W = 11 + R() * 5, v = 200 + R() * 55, cx = N / 2, cy = N - 6;
+        g.save(); g.translate(cx, cy); g.rotate(a); g.fillStyle = 'rgb(' + Math.round(v) + ',' + Math.round(v) + ',' + Math.round(v) + ')';
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-W * 0.5, -L * 0.35, -W * 1.3 - 16 * a, -L * 0.75, 6 * a + 4, -L); g.bezierCurveTo(W * 1.1 - 12 * a, -L * 0.7, W * 0.9, -L * 0.3, 0, 0); g.fill();
+        g.strokeStyle = 'rgba(110,110,110,.6)'; g.lineWidth = 1; for (var q = -1; q <= 1; q++) { g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(q * W * 0.5 - 6 * a, -L * 0.5, 4 * a + q * 1.5, -L * 0.96); g.stroke(); } g.restore();
+      }
+    });
+    tuile(2, function () {   // grappe de feuilles ovales rayonnant d'un point
+      var i; for (i = 0; i < 34; i++) { var a = R() * TAU, d = 20 + R() * 98, x = N / 2 + Math.cos(a) * d * 0.9, y = N / 2 + Math.sin(a) * d * 0.9; feuille(x, y, a + (R() - 0.5) * 0.7, 40 + R() * 22, 12 + R() * 6, 185 + R() * 70); }
+      for (i = 0; i < 10; i++) feuille(N / 2, N / 2, R() * TAU, 38 + R() * 18, 11 + R() * 4, 215 + R() * 40);
+    });
+    tuile(3, function () {   // écorce : fibres verticales sombres et claires, opaque
+      g.fillStyle = 'rgb(172,172,172)'; g.fillRect(0, 0, N, N);
+      for (var i = 0; i < 520; i++) { var x = R() * N, y = R() * N, l = 10 + R() * 60, v = 70 + R() * 150; g.strokeStyle = 'rgba(' + Math.round(v) + ',' + Math.round(v) + ',' + Math.round(v) + ',' + (0.35 + R() * 0.4) + ')'; g.lineWidth = 1 + R() * 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 4, y + l); g.stroke(); }
+    });
+    return c;
   }
-  /* largeur d'une forme par rapport à sa hauteur (un tamarin des Hauts s'étale, un grand natte se tient droit) */
-  var LARGEUR = { parasol: 0.95, colonne: 0.42, fougere: 0.5, palme: 0.45, sol: 0.7, buisson: 0.55, touffe: 0.5, eventail: 0.45, rond: 0.6 };
+  var _atlas = null;
+  function materiau(T) {
+    if (_atlas && _atlas.T === T) return _atlas.mat;
+    var tex = new T.CanvasTexture(dessinerAtlas(document)); tex.colorSpace = T.SRGBColorSpace || tex.colorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
+    var mat = new T.MeshLambertMaterial({ vertexColors: true, map: tex, alphaTest: 0.42, side: T.DoubleSide });
+    _atlas = { T: T, mat: mat, tex: tex }; return mat;
+  }
+
+  /* --- petit constructeur de géométrie indexée, sans dépendre de THREE (testé par le navigateur) --- */
+  function Malle() { return { p: [], n: [], u: [], c: [], i: [] }; }
+  function V(x, y, z) { return [x, y, z]; }
+  function sous(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function croix(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function unite(a) { var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function uvTuile(tuile, u, v) { var tx = tuile % 2, ty = Math.floor(tuile / 2), e = 0.006; return [tx * 0.5 + e + u * (0.5 - 2 * e), (1 - 0.5 * (ty + 1)) + e + v * (0.5 - 2 * e)]; }
+  function sommet(M, p, n, uv, col) { M.p.push(p[0], p[1], p[2]); M.n.push(n[0], n[1], n[2]); M.u.push(uv[0], uv[1]); M.c.push(col[0], col[1], col[2]); return M.p.length / 3 - 1; }
+  function teinte(hex) { var h = parseInt(String(hex).replace('#', ''), 16) || 0x3f7a48; return [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255]; }
+  function mixer(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  /* ruban courbe : chemin(t) -> point ; largeur(t) ; latéral : direction horizontale perpendiculaire au chemin ; texture sur une tuile, base en bas */
+  function ruban(M, chemin, larg, nSeg, tuile, col0, col1, lateral, rouleau) {
+    var s, base = M.p.length / 3, up = [0, 1, 0];
+    for (s = 0; s <= nSeg; s++) {
+      var t = s / nSeg, p = chemin(t), q = chemin(Math.min(1, t + 0.02)), r = chemin(Math.max(0, t - 0.02)), tg = unite(sous(q, r)), w = larg(t);
+      var lat = lateral; if (rouleau) lat = unite([lateral[0] + up[0] * rouleau, lateral[1] + up[1] * rouleau, lateral[2] + up[2] * rouleau]);
+      var nr = unite(croix(lat, tg)); if (nr[1] < 0) nr = [-nr[0], -nr[1], -nr[2]]; nr = unite([nr[0], nr[1] + 0.55, nr[2]]);
+      var col = mixer(col0, col1, t);
+      sommet(M, [p[0] - lat[0] * w, Math.max(0.003, p[1] - lat[1] * w), p[2] - lat[2] * w], nr, uvTuile(tuile, 0, t), col);
+      sommet(M, [p[0] + lat[0] * w, Math.max(0.003, p[1] + lat[1] * w), p[2] + lat[2] * w], nr, uvTuile(tuile, 1, t), col);
+      if (s > 0) { var a = base + (s - 1) * 2; M.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+  }
+  /* tube effilé (tronc, branche) autour d'un chemin de points */
+  function tube(M, pts, r0, r1, cotes, col0, col1, boucles) {
+    var base = M.p.length / 3, k, j;
+    for (k = 0; k < pts.length; k++) {
+      var t = k / (pts.length - 1), p = pts[k], q = pts[Math.min(pts.length - 1, k + 1)], r = pts[Math.max(0, k - 1)], tg = unite(sous(q, r));
+      var a = Math.abs(tg[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u1 = unite(croix(tg, a)), u2 = unite(croix(tg, u1)), rad = r0 + (r1 - r0) * t, col = mixer(col0, col1, t);
+      for (j = 0; j <= cotes; j++) {
+        var an = j / cotes * TAU, nx = Math.cos(an), nz = Math.sin(an), n = [u1[0] * nx + u2[0] * nz, u1[1] * nx + u2[1] * nz, u1[2] * nx + u2[2] * nz];
+        sommet(M, [p[0] + n[0] * rad, p[1] + n[1] * rad, p[2] + n[2] * rad], n, uvTuile(3, j / cotes, Math.min(1, t * (boucles || 1))), col);
+      }
+      if (k > 0) for (j = 0; j < cotes; j++) { var a0 = base + (k - 1) * (cotes + 1) + j, b0 = a0 + cotes + 1; M.i.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }
+    }
+  }
+  /* carte : un carré à fond transparent, orienté (lacet, assiette), normal tourné vers l'extérieur de la couronne */
+  var _lam = 0.5;   // rapport largeur/hauteur de la forme en cours : 1 unité horizontale vaut _lam unités de hauteur (les cartes restent carrées en mètres)
+  function carte(M, c, taille, lacet, assiette, tuile, col, centreCouronne, ratio) {
+    var cy = Math.cos(lacet), sy = Math.sin(lacet), ca = Math.cos(assiette), sa = Math.sin(assiette);
+    var ex = [cy, 0, sy], ey = [-sy * sa, ca, cy * sa], w2 = taille * 0.5 * (ratio || 1), base = M.p.length / 3, k, centre = tuile === 2;
+    var no = unite([c[0] - centreCouronne[0], (c[1] - centreCouronne[1]) / _lam + 0.35, c[2] - centreCouronne[2]]);
+    var cs = [[-1, 0], [1, 0], [-1, 1], [1, 1]];
+    for (k = 0; k < 4; k++) {
+      var x = cs[k][0] * w2, yy = centre ? (cs[k][1] - 0.5) * taille : cs[k][1] * taille;
+      sommet(M, [c[0] + ex[0] * x + ey[0] * yy, c[1] + ey[1] * yy * _lam, c[2] + ex[2] * x + ey[2] * yy], no, uvTuile(tuile, (cs[k][0] + 1) / 2, cs[k][1]), col);
+    }
+    M.i.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  function courbe(pts) { return function (t) { var f = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), u = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u, pts[i][2] + (pts[i + 1][2] - pts[i][2]) * u]; }; }
+  function troncPts(n, h, pencher, graine, lam) { var R = alea(graine), pts = [], k, dx = (R() - 0.5) * 2 * pencher, dz = (R() - 0.5) * 2 * pencher; for (k = 0; k < n; k++) { var t = k / (n - 1); pts.push([dx * t * t + Math.sin(t * 3 + graine) * 0.012, h * t, dz * t * t + Math.cos(t * 2.4 + graine) * 0.012]); } return pts; }
+  /* fronde arquée : part du point, monte puis retombe ; Lm = longueur en fraction de la hauteur ; lam = rapport largeur/hauteur de la forme (mètres → unités) */
+  function froncheChemin(o, a, e0, chute, Lm, lam) {
+    return function (t) {
+      var n = 14, k, r = 0, y = 0, th = e0; for (k = 0; k < Math.round(t * n); k++) { r += Math.cos(th) * Lm / lam / n; y += Math.sin(th) * Lm / n; th -= chute / n; }
+      var rest = t * n - Math.floor(t * n); if (rest > 0) { r += Math.cos(th) * Lm / lam / n * rest; y += Math.sin(th) * Lm / n * rest; }
+      return [o[0] + Math.cos(a) * r, Math.max(0.01, o[1] + y), o[2] + Math.sin(a) * r];   // une fronde ne passe jamais sous le sol
+    };
+  }
+  function fronde(M, o, a, e0, chute, Lm, lam, largM, tuile, c0, c1, rouleau, nSeg) {
+    var lat = [-Math.sin(a), 0, Math.cos(a)], wU = largM / lam;
+    ruban(M, froncheChemin(o, a, e0, chute, Lm, lam), function (t) { return wU * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.9))) * 0.5; }, nSeg || 7, tuile, c0, c1, lat, rouleau || 0);
+  }
+
+  var _geoMemo = {};
+  /* données brutes d'une forme (positions, normales, uv, couleurs, index) : testées sans dessiner */
+  function donneesForme(forme, mousse, couleur) {
+    var cle = forme + '|' + mousse + '|' + couleur; if (_geoMemo[cle]) return _geoMemo[cle];
+    var M = Malle(), lam = _lam = LARGEUR[forme] || 0.5, feuil = teinte(couleur), clair = mixer(feuil, [1, 1, 0.8], 0.22), sombre = mixer(feuil, [0, 0.1, 0], 0.2);
+    var bois0 = mixer(teinte('#4d3d30'), teinte('#46663a'), (mousse || 0) * 0.6), bois1 = mixer(bois0, teinte('#33281f'), 0.3), R = alea(forme.length * 977 + 5), k, i;
+    var cc = [0, 0.7, 0];
+    switch (forme) {
+      case 'fougere': {   // fanjan mâle : tronc mince et sombre, bases de frondes persistantes sous la couronne, frondes arquées divisées deux fois
+        var tr = troncPts(7, 0.8, 0.05, 3, lam); tube(M, tr, 0.013, 0.011, 5, bois0, bois1, 3);
+        var top = tr[tr.length - 1]; tube(M, [[top[0], 0.68, top[2]], [top[0], 0.74, top[2]], [top[0], 0.82, top[2]]], 0.016, 0.026, 6, bois1, bois1, 1);
+        for (k = 0; k < 16; k++) { var t = k / 15; fronde(M, top, k * 2.399, 1.2 - t * 0.95, 1.15 + t * 0.7, 0.66 - t * 0.08, lam, 0.6 * (0.9 + R() * 0.2), 0, mixer(sombre, feuil, 0.7), mixer(feuil, clair, 0.6), 0.25, 5); }
+        break;
+      }
+      case 'parasol': {   // tamarin des Hauts : fût, quelques branches maîtresses étalées, gerbes de phyllodes arqués qui pendent
+        var tr2 = troncPts(8, 0.56, 0.1, 5, lam); tube(M, tr2, 0.038, 0.022, 6, bois0, bois1, 3); var t2 = tr2[tr2.length - 1];
+        for (k = 0; k < 6; k++) {
+          var a = k * 1.05 + R() * 0.4, reach = 0.55 + R() * 0.4, yy = 0.62 + R() * 0.16, pts = [t2, [t2[0] + Math.cos(a) * reach * 0.4, t2[1] + 0.12 + R() * 0.05, t2[2] + Math.sin(a) * reach * 0.4], [t2[0] + Math.cos(a) * reach, yy + 0.08, t2[2] + Math.sin(a) * reach]];
+          tube(M, [pts[0], pts[1], pts[2]], 0.018, 0.007, 5, bois1, bois1, 1);
+          for (i = 0; i < 4; i++) { var u = 0.45 + i * 0.18, cx = t2[0] + (pts[2][0] - t2[0]) * u + (R() - 0.5) * 0.12, cz = t2[2] + (pts[2][2] - t2[2]) * u + (R() - 0.5) * 0.12, cy = t2[1] + (pts[2][1] - t2[1]) * u;
+            carte(M, [cx, cy + 0.01, cz], 0.38, a + (R() - 0.5) * 1.4, -0.1 - R() * 0.6, 1, mixer(feuil, clair, R() * 0.5), [0, 0.6, 0], 1.35); carte(M, [cx, cy + 0.02, cz], 0.32, a + 1.4, -0.2 - R() * 0.5, 1, mixer(sombre, feuil, 0.8), [0, 0.6, 0], 1.35); }
+        }
+        break;
+      }
+      case 'colonne': {   // grand natte, labourdonnaisia : fût droit et haut, couronne étroite et dense
+        var tr3 = troncPts(8, 0.68, 0.03, 7, lam); tube(M, tr3, 0.04, 0.024, 6, bois0, bois1, 4); var t3 = tr3[tr3.length - 1]; cc = [t3[0], 0.84, t3[2]];
+        for (k = 0; k < 30; k++) { var an = R() * TAU, rr = Math.sqrt(R()) * 0.85, yv = 0.7 + R() * 0.3 * (1 - rr * 0.6); carte(M, [t3[0] + Math.cos(an) * rr, yv, t3[2] + Math.sin(an) * rr], 0.42 + R() * 0.14, an, 0.2 + R() * 0.6, 2, mixer(sombre, clair, R()), cc, 1); }
+        break;
+      }
+      case 'palme': {   // palmiste : stipe élancé, panache de longues frondes pennées arquées
+        var tr4 = troncPts(8, 0.84, 0.03, 11, lam); tube(M, tr4, 0.011, 0.008, 6, mixer(bois0, [0.55, 0.5, 0.42], 0.4), bois1, 5); var t4 = tr4[tr4.length - 1];
+        for (k = 0; k < 11; k++) { var tt = k / 10; fronde(M, t4, k * 2.399, 1.05 - tt * 0.85, 1.0 + tt * 0.9, 0.36, lam, 0.36, 0, mixer(sombre, feuil, 0.6), mixer(feuil, clair, 0.5), 0.15); }
+        break;
+      }
+      case 'sol': {   // fougère du sol : rosette de frondes arquées
+        for (k = 0; k < 6; k++) { var ts = k / 5; fronde(M, [0, 0.02, 0], k * 2.399 + R() * 0.3, 1.0 - ts * 0.55, 1.1 + ts * 0.5, 0.95 - ts * 0.18, lam, 0.7, 0, mixer(sombre, feuil, 0.7), mixer(feuil, clair, 0.5), 0.3, 3); }
+        break;
+      }
+      case 'eventail': {   // latanier : tronc et frondes en éventail
+        var tr5 = troncPts(6, 0.78, 0.04, 13, lam); tube(M, tr5, 0.014, 0.012, 6, bois0, bois1, 4); var t5 = tr5[tr5.length - 1];
+        for (k = 0; k < 14; k++) { var a5 = k / 14 * TAU; fronde(M, t5, a5, 0.55 + R() * 0.25, 0.6, 0.3, lam, 0.2, 1, mixer(sombre, feuil, 0.6), mixer(feuil, clair, 0.6), 0); }
+        break;
+      }
+      case 'buisson': case 'touffe': {
+        for (k = 0; k < 4; k++) { var as = k * 1.6; tube(M, [[0, 0, 0], [Math.cos(as) * 0.12, 0.3, Math.sin(as) * 0.12], [Math.cos(as) * 0.24, 0.6, Math.sin(as) * 0.24]], 0.012, 0.006, 4, bois0, bois1, 1); }
+        cc = [0, 0.55, 0]; for (k = 0; k < 16; k++) { var a6 = R() * TAU, r6 = Math.sqrt(R()) * 0.85; carte(M, [Math.cos(a6) * r6, 0.4 + R() * 0.55, Math.sin(a6) * r6], 0.5, a6, 0.2 + R() * 0.7, 2, mixer(sombre, clair, R()), cc, 1); }
+        break;
+      }
+      default: {   // arbre à feuilles larges : fût qui se divise, couronne en dôme de grappes de feuilles
+        var tr6 = troncPts(7, 0.46, 0.06, 17, lam); tube(M, tr6, 0.034, 0.022, 6, bois0, bois1, 3); var t6 = tr6[tr6.length - 1]; cc = [t6[0], 0.62, t6[2]];
+        for (k = 0; k < 4; k++) { var a7 = k * 1.7 + R() * 0.5, r7 = 0.4 + R() * 0.35; tube(M, [t6, [t6[0] + Math.cos(a7) * r7 * 0.5, t6[1] + 0.1, t6[2] + Math.sin(a7) * r7 * 0.5], [t6[0] + Math.cos(a7) * r7, t6[1] + 0.18, t6[2] + Math.sin(a7) * r7]], 0.016, 0.007, 5, bois1, bois1, 1); }
+        for (k = 0; k < 36; k++) { var a8 = R() * TAU, rr8 = Math.sqrt(R()) * 0.95, y8 = 0.55 + 0.36 * Math.sqrt(Math.max(0, 1 - rr8 * rr8)) + (R() - 0.5) * 0.08; carte(M, [t6[0] + Math.cos(a8) * rr8, y8, t6[2] + Math.sin(a8) * rr8], 0.62 + R() * 0.2, a8, 0.15 + R() * 0.55, 2, mixer(sombre, clair, R()), cc, 1); }
+      }
+    }
+    return (_geoMemo[cle] = M);
+  }
+  function fabriquerGeometrie(T, forme, mousse, couleur) {
+    var M = donneesForme(forme, mousse, couleur), G = new T.BufferGeometry();
+    G.setAttribute('position', new T.Float32BufferAttribute(M.p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(M.n, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(M.u, 2)); G.setAttribute('color', new T.Float32BufferAttribute(M.c, 3));
+    G.setIndex(M.i.length > 65000 ? new T.Uint32BufferAttribute(M.i, 1) : new T.Uint16BufferAttribute(M.i, 1)); return G;
+  }
 
   function textureRayon(T) {
     var c = document.createElement('canvas'); c.width = 64; c.height = 256; var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
@@ -220,7 +366,7 @@
     plan.instances.forEach(function (it) { var m = metaEspece(it.id), f = m.forme + '|' + m.couleur; (parForme[f] = parForme[f] || []).push(it); });
     var m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p3 = new T.Vector3(), s3 = new T.Vector3(), coul = new T.Color();
     Object.keys(parForme).forEach(function (forme) {
-      var liste = parForme[forme], cle = forme.split('|'), geo = fabriquerGeometrie(T, cle[0], P.mousse, cle[1]), mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, flatShading: true });
+      var liste = parForme[forme], cle = forme.split('|'), geo = fabriquerGeometrie(T, cle[0], P.mousse, cle[1]), mat = materiau(T).clone();
       if (Q.vent && o.vent !== false) {   // vent dans le shader : le haut de la plante bouge, le pied reste planté
         mat.onBeforeCompile = function (sh) {
           sh.uniforms.kwT = tempsVent; sh.vertexShader = 'uniform float kwT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -297,6 +443,10 @@
       { titre: 'Département de La Réunion, espaces naturels sensibles : la forêt des Hauts', url: 'https://www.departement974.fr/nature/wp-content/uploads/2016/06/parution-presse_ENS_foret_hauts.pdf', apport: 'forêt des Hauts de 800 à 1900 m (est) et 1100 à 2000 m (ouest) ; bois de couleurs des Hauts, tamarin des Hauts, fourrés de vacoas ; l\'une des forêts primaires les mieux conservées' },
       { titre: 'Réunion la Première, « Bélouve, une forêt primaire »', url: 'https://en.reunion.fr/our-experiences/belouve-a-primary-forest', apport: 'plateau à 1300 m dans l\'est, royaume du tamarin des Hauts' },
       { titre: 'Collège Élie Wiesel, sortie sur le sentier botanique de Bébour (journal du collège, déc. 2023)', url: 'https://etab.ac-reunion.fr/clg-elie-wiesel/wp-content/uploads/sites/20/2023/12/journal-56-8-dec-2023-partie-2-A.pdf', apport: 'nombreux fanjans (fougères arborescentes) dans la forêt de bois de couleurs des Hauts ; balises tracées sur les arbres ; fanjan mâle et femelle se distinguent par l\'épaisseur du tronc' },
+      { titre: 'Janssen, Thomas et Rakotondrainibe, Cyathea borbonica var. borbonica (Plazi, 2006)', url: 'https://publication.plazi.org/GgServer/html/03E387C88857FFE0FF38FA9502CC6CE7', apport: 'fanjan mâle : tronc de 1 à 6 (8) m, 4 à 7 cm de diamètre, rarement ramifié, brun sombre, bases de frondes persistantes sur les 30 cm du haut ; base non élargie par des racines adventives' },
+      { titre: 'Wikipedia, Alsophila borbonica', url: 'https://en.wikipedia.org/wiki/Alsophila_borbonica', apport: 'frondes divisées deux fois (bipinnées), petit pétiole, couronne en gerbe' },
+      { titre: 'Wikipedia, Acacia heterophylla (tamarin des Hauts)', url: 'https://en.wikipedia.org/wiki/Acacia_heterophylla', apport: 'phyllodes épais, aplatis, allongés et arqués, nervures longitudinales ; fleurs en boules jaune pâle ; à l\'état jeune, petites feuilles pennées' },
+      { titre: 'Techno-Science, « Tamarin des Hauts »', url: 'https://www.techno-science.net/fr/definitions/tamarin-des-hauts', apport: 'endémique, de 1 200 à 2 200 m ; a besoin de beaucoup de lumière : s\'épanouit dans les trouées et les endroits dégagés, souvent le plus grand arbre du secteur' },
       { titre: 'Forum three.js, « Forest Environment Built with Three.js and WebGPU » (30 oct. 2026)', url: 'https://discourse.threejs.org/t/forest-environment-built-with-three-js-and-webgpu/96126', apport: 'faux rayons de lumière (pas de volumétrique exact) placés autour des trouées, qui s\'estompent à l\'approche, tous dans un seul InstancedMesh' },
       { titre: 'Forum three.js, « Procedural Instanced Forest - High Performance Real Trees »', url: 'https://discourse.threejs.org/t/procedural-instanced-forest-high-performance-real-trees/88610', apport: 'forêt instanciée, très peu d\'appels de dessin ; l\'élimination sur mesure ne vaut que pour les forêts clairsemées, pas pour les forêts denses' },
       { titre: 'keaukraine, « Efficient WebGL vegetation rendering » (DEV Community)', url: 'https://dev.to/keaukraine/efficient-webgl-vegetation-rendering-4g2g', apport: 'sur les téléphones d\'entrée de gamme le goulot est le vertex shader des instances : garder la géométrie légère' },
@@ -309,6 +459,9 @@
       'Toujours garder un sentier : le joueur doit voir où aller. Le toit reste au-dessus, mais le sous-bois est dégagé le long du chemin.',
       'Une forêt de La Réunion des Hauts est HUMIDE : brume exponentielle, vert froid, troncs moussus, poussières et gouttes en suspension ; jamais le jaune chaud d\'une forêt sèche.',
       'Fanjans (fougères arborescentes) et tamarins des Hauts caractérisent Bébour et Bélouve ; grands natte et palmistes la basse altitude : choisir le PROFIL avant de planter.',
+      'Le tamarin des Hauts aime la lumière : le placer au bord et dans les percées, pas sous un toit fermé. Fanjan mâle : tronc mince et sombre (4 à 7 cm), couronne de frondes arquées divisées deux fois.',
+      'Dessiner le feuillage en cartes et rubans à fond transparent (frondes bipinnées, gerbes de phyllodes arqués, grappes de feuilles), jamais en boules pleines : on doit voir le jour entre les feuilles. Atlas de 4 textures fabriqué par le code.',
+      'Rester isotrope en mètres : une forme est mise à l\'échelle plus haut que large, donc les cartes et les frondes convertissent leurs tailles (largeur/hauteur de la forme) pour ne pas être étirées.',
       'Un seul appel de dessin par forme (InstancedMesh) ; les plantes les plus nombreuses (fougères du sol) sont les premières à être réduites quand la qualité baisse.',
       'Mélanger les instances une fois pour toutes : réduire le nombre dessiné retire des plantes au hasard, jamais un quartier entier.',
       'Rayons de lumière : faux (plans additifs), placés dans les percées, qui s\'estompent à moins de quelques mètres de la caméra pour ne jamais montrer leur bord.',
@@ -322,7 +475,8 @@
       'Plans de rayons visibles de profil : toujours les tourner vers la caméra et les estomper de près.',
       'Beaucoup de petites plantes de sol = beaucoup de sommets : c\'est elles qu\'on coupe d\'abord sur téléphone.',
       'Le vent dans le shader utilise l\'instanceMatrix : à vérifier sur appareil réel ; il est coupé en qualité faible.',
-      'Les silhouettes ne sont pas des portraits botaniques : ne pas les présenter comme des photographies de l\'espèce.'
+      'Les formes suivent la description botanique (port, tronc, feuillage) mais ne sont pas des portraits : ne pas les présenter comme des photographies de l\'espèce. Pas de comparaison côte à côte avec des photos faite.',
+      'Cartes à fond transparent avec alphaTest : à distance les bords scintillent un peu ; les mipmaps et la brume le cachent en grande partie.'
     ],
     inconnu: ['Vitesse sur iPhone et iPad non mesurée.', 'Ombres portées des arbres non faites (ombre de contact et SSAO à étudier).', 'Pas d\'imposteurs pour les arbres lointains : la tuile reste de 120 m environ.']
   };
@@ -331,6 +485,7 @@
     version: '1.0', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
     planifier: planifier, appliquer: appliquer, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
     ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, savoir: SAVOIR,
+    materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
     _test: { alea: alea, bruit: bruit, fbm: fbm }
   };
   global.KwFX_FORET_DENSE = API;
