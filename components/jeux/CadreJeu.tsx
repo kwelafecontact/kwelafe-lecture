@@ -6,6 +6,7 @@ import type { Moteur2D } from "@/lib/jeux/commun/moteur2d";
 import { NOMS_MODE, type Mode } from "@/lib/jeux/commun/pei";
 import { chargerJeu, fiche } from "@/lib/jeux/catalogue";
 import Picto from "./Picto";
+import DrapeauReunion from "./DrapeauReunion";
 import BoutiqueExtras from "./BoutiqueExtras";
 import { JEUX_ESSAI_3_MIN } from "@/lib/jeux/gratuits";
 
@@ -230,6 +231,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
       {ecran === "accueil" && def && (
         <div className="kk-centre kk-traversant">
           <div className="kk-panneau kk-menu">
+            <DrapeauReunion />
             <div className="kk-titre kw-titre">{def.titre}</div>
             <p className="kk-accroche">{def.accroche}</p>
             {def.modes && (

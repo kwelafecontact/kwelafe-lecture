@@ -2,6 +2,7 @@
 import { Kw, NOMS_MODE } from "@/lib/jeux/commun/pei";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import DrapeauReunion from "./DrapeauReunion";
 import type { MoteurKoupKoup, Mode, Resultat, InstantaneKK } from "@/lib/jeux/koupkoup/moteur";
 import { FRUITS } from "@/lib/jeux/koupkoup/fruits";
 import { lireLocal, modifierLocal, envoyerScore, renvoyerEnAttente } from "@/lib/jeux/commun/progression";
@@ -212,6 +213,7 @@ export default function KoupKoup({ recordInitial, donneesInitiales }: { recordIn
       {phase === "menu" && !panierOuvert && (
         <div className="kk-centre kk-traversant">
           <div className="kk-panneau kk-menu">
+            <DrapeauReunion />
             <div className="kk-titre">Koup Koup</div>
             <p className="kk-accroche">Coupe les fruits péi d'un geste, fais gicler le jus… et surtout, ne touche pas la lave !</p>
             <div className="kk-boutons">
