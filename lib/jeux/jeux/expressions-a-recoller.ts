@@ -72,7 +72,7 @@ class Recoller implements Jeu {
       const i = this.aCompleter.tuiles.findIndex((t) => dansTuile(x, y, t)); if (i < 0) return;
       const t = this.aCompleter.tuiles[i];
       if (i === this.aCompleter.bonne) {
-        t.etat = "bon"; this.score += 150; this.c.sons.bon(); this.c.fx.etoiles(t.x + t.w / 2, t.y, 22);
+        t.etat = "bon"; this.score += 150; this.c.sons.bon(); this.c.kw.son("plop"); this.c.fx.etoiles(t.x + t.w / 2, t.y, 22);
         this.phase = "fin"; this.attente = 2.4;
       } else { t.etat = "faux"; this.faute(); }
     }
