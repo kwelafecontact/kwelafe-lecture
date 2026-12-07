@@ -615,40 +615,53 @@
   function graineTuile(c, pas, base) { var i = Math.round(c.x / pas), j = Math.round(c.z / pas); return ((base || 7) * 73856093 ^ i * 19349663 ^ j * 83492791) >>> 0; }
   function suiveur(T, scene, o) {
     o = o || {};
-    var metre = o.metre || 0.008, tuile = o.tuile || 150, pas = tuile * metre * 0.5, relance = o.relance || tuile * metre * 0.28, intervalle = o.intervalle == null ? 2.5 : o.intervalle;
-    var cache = new Map(), actuel = null, ancien = null, fondu = 1, duree = o.fondu == null ? 1.6 : o.fondu, centre = null, depuis = 1e9, local = { position: new T.Vector3() }, etat = { tuiles: 0, profil: null, instances: 0 };
-    function bati(x, z) {
-      var c = centreTuile(x, z, pas), altM = o.altitudeM ? o.altitudeM(c.x, c.z) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax);
-      if (ancien) { ancien.liberer(); ancien = null; }
-      ancien = actuel; actuel = null; fondu = 0;
-      centre = c; depuis = 0; etat.profil = profil;
-      if (!profil) { etat.instances = 0; if (ancien) { ancien.groupe.scale.setScalar(metre * 0.001); } return; }
-      var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile(c, pas, o.graine), qualite: o.qualite || 'moyen',
-        hauteurSol: function (lx, lz) { return o.solKm(c.x + lx * metre, c.z + lz * metre) / metre; } });
+    var metre = o.metre || 0.006, tuile = o.tuile || 190, C = tuile * metre, rayon = o.rayon == null ? 2.1 : o.rayon, garde = rayon + 1.2, proche = o.proche == null ? 1.5 : o.proche,
+      pause = o.pause == null ? 0.22 : o.pause, duree = o.fondu == null ? 0.9 : o.fondu;
+    var cache = new Map(), cases = new Map(), depuis = 1e9, local = { position: new T.Vector3() }, etat = { cases: 0, instances: 0, constructions: 0 };
+    function cle(i, j) { return i + ',' + j; }
+    function construire(i, j, d) {
+      var cx = i * C, cz = j * C, altM = o.altitudeM ? o.altitudeM(cx, cz) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax), c = { i: i, j: j, cx: cx, cz: cz, f: null, t: 0 };
+      cases.set(cle(i, j), c); etat.constructions++;
+      if (!profil) return;
+      var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile({ x: cx, z: cz }, C, o.graine), qualite: o.qualite || 'moyen',
+        densite: d > 1.2 ? (o.densiteLoin == null ? 0.5 : o.densiteLoin) : 1,
+        hauteurSol: function (lx, lz) { return o.solKm(cx + lx * metre, cz + lz * metre) / metre; } });
       plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer); });
-      actuel = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
-      actuel.groupe.position.set(c.x, 0, c.z); actuel.groupe.scale.setScalar(metre * 0.02);
-      etat.tuiles++; etat.instances = actuel.stats().instances;
+      c.f = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
+      c.f.groupe.position.set(cx, 0, cz); c.f.groupe.scale.setScalar(metre * 0.02);
     }
+    function retirer(c) { if (c.f) c.f.liberer(); cases.delete(cle(c.i, c.j)); }
     return {
       etat: etat,
       maj: function (dt, camera, x, z) {
-        depuis += dt || 0.016;
-        var loin = !centre || Math.hypot(x - centre.x, z - centre.z) > relance;
-        if (loin && depuis > intervalle) bati(x, z);
-        /* fondu par croissance : la nouvelle tuile pousse depuis le sol pendant que l'ancienne rétrécit (sans pop) */
-        if (fondu < 1) {
-          fondu = Math.min(1, fondu + (dt || 0.016) / duree); var e = fondu * fondu * (3 - 2 * fondu);
-          if (actuel) actuel.groupe.scale.setScalar(metre * (0.02 + 0.98 * e));
-          if (ancien) { ancien.groupe.scale.setScalar(Math.max(metre * 0.001, metre * (1 - e))); if (fondu >= 1) { ancien.liberer(); ancien = null; } }
+        dt = dt || 0.016; depuis += dt;
+        var ci = Math.round(x / C), cj = Math.round(z / C), n = 0, ins = 0;
+        // cases manquantes autour du joueur, la plus proche d'abord ; une construction à la fois (pas de saccade)
+        if (depuis > pause) {
+          var best = null, bd = 1e9, R = Math.ceil(rayon);
+          for (var di = -R; di <= R; di++) for (var dj = -R; dj <= R; dj++) {
+            var d = Math.hypot(di + (ci * C - x) / C, dj + (cj * C - z) / C);
+            if (d <= rayon && !cases.has(cle(ci + di, cj + dj)) && d < bd) { bd = d; best = [ci + di, cj + dj]; }
+          }
+          if (best) { construire(best[0], best[1], bd); depuis = 0; }
         }
-        if (actuel && camera) { local.position.set((camera.position.x - centre.x) / metre, camera.position.y / metre, (camera.position.z - centre.z) / metre); actuel.maj(dt, local); }
+        cases.forEach(function (c) {
+          var d = Math.hypot(c.cx - x, c.cz - z) / C;
+          if (d > garde) { retirer(c); return; }
+          if (!c.f) return;
+          n++; ins += c.f.stats().instances;
+          if (c.t < 1) { c.t = Math.min(1, c.t + dt / duree); var e = c.t * c.t * (3 - 2 * c.t); c.f.groupe.scale.setScalar(metre * (0.02 + 0.98 * e)); }
+          if (camera && d < proche) { local.position.set((camera.position.x - c.cx) / metre, camera.position.y / metre, (camera.position.z - c.cz) / metre); c.f.maj(dt, local); }
+        });
+        etat.cases = n; etat.instances = ins;
       },
-      regler: function (q) { if (actuel) actuel.regler(q); o.qualite = q; },
-      visible: function (v) { if (actuel) actuel.groupe.visible = !!v; },
-      stats: function () { return actuel ? actuel.stats() : { instances: 0, appels: 0 }; },
-      zone: function () { return actuel && centre ? { x: centre.x, z: centre.z, demi: tuile * metre / 2 } : null; },
-      liberer: function () { if (actuel) actuel.liberer(); if (ancien) ancien.liberer(); ancien = actuel = null; cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
+      regler: function (q) { o.qualite = q; cases.forEach(function (c) { if (c.f) c.f.regler(q); }); },
+      visible: function (v) { cases.forEach(function (c) { if (c.f) c.f.groupe.visible = !!v; }); },
+      stats: function () { var a = 0, ap = 0; cases.forEach(function (c) { if (c.f) { var s2 = c.f.stats(); a += s2.instances || 0; ap += s2.appels || 0; } }); return { instances: a, appels: ap, cases: etat.cases }; },
+      /* vrai si la forêt couvre ce point (le jeu y retire ses arbres génériques) */
+      couvre: function (x, z) { var c = cases.get(cle(Math.round(x / C), Math.round(z / C))); return !!(c && c.f); },
+      zone: function () { return null; },
+      liberer: function () { cases.forEach(function (c) { if (c.f) c.f.liberer(); }); cases.clear(); cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
     };
   }
 

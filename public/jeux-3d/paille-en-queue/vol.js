@@ -379,14 +379,14 @@ host.extra.push(()=>{majPose();});
 let FLORE=null;
 // Forêt tropicale dense (KwFX Forêt dense) : une tuile qui suit l'oiseau, indigène seulement (île d'avant la colonisation). ?foret=0 pour la couper.
 let FORET=null;
-const dansForet=(x,z)=>{const t=FORET&&FORET.zone();return !!t&&Math.abs(x-t.x)<t.demi&&Math.abs(z-t.z)<t.demi;};
+const dansForet=(x,z)=>!!FORET&&FORET.couvre(x,z);
 function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)});
- if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:small?140:190,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207});}
+ if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?1.6:2.1,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207});}
 let tForet=performance.now();host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET)FORET.maj(dt,cam,E.x,E.z);});
 host.extra.push(()=>{floreInit();if(!FLORE)return;const z=FLORE.suivre(E.x,E.z);if(z&&z.texte&&!paused)vers(z.texte,9000,false);});
 host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 intro();

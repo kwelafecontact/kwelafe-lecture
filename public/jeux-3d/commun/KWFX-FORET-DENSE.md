@@ -48,14 +48,14 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 Mousses sur troncs, lianes sur les arbres de sous-bois (les lianes sont faites depuis le 7 déc. pour les grands arbres), imposteurs lointains, sol mouillé sous la pluie, ruisseau (fait le 7 déc. : voir `KWFX-CASCADE.md`, type `riviere`) et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
 
 
-## Forêt qui suit le joueur (`suiveur`)
-Une seule tuile (150 m de forêt à l'échelle `metre`, 110 m sur téléphone) recentrée sous le joueur.
-- `KwFX_FORET_DENSE.suiveur(THREE, scene, {metre, tuile, qualite, solKm(x,z), altitudeM(x,z), altMin, altMax, graine})` renvoie `{maj(dt,camera,x,z), regler(q), zone(), stats(), liberer()}`.
-- Le profil suit l'altitude (basse < 900 m, Bébour < 1450 m, Bélouve au-dessus) ; pas de forêt hors 30 à 1850 m.
-- Centres calés sur une grille, graine par case : même endroit, même forêt. Reconstruction au plus toutes les 2,5 s ; géométries en cache (`appliquer(..., {cache: Map})`).
-- Plantes sous le niveau de la mer retirées. `zone()` sert au jeu à retirer les arbres génériques de la tuile.
+## Forêt fixe autour du joueur (`suiveur`)
+Correction du 7 déc. 2026 : la première version recentrait une seule tuile sous l'oiseau, ce qui donnait des touffes qui apparaissaient puis disparaissaient. Maintenant la forêt est **fixe dans le monde** : une grille de cases (190 m de forêt à l'échelle `metre`), chacune construite une fois et gardée tant que le joueur reste à moins de `rayon + 1,2` cases.
+- `KwFX_FORET_DENSE.suiveur(THREE, scene, {metre, tuile, rayon, proche, densiteLoin, qualite, solKm, altitudeM, altMin, altMax, graine})` renvoie `{maj(dt,camera,x,z), regler(q), couvre(x,z), stats(), liberer()}`.
+- Les cases manquantes sont construites une par une (une toutes les 0,22 s, la plus proche d'abord) : pas de saccade, et deux cases d'avance au moins devant un oiseau qui vole.
+- Même case, même graine : même forêt à chaque retour. Cases lointaines à densité réduite (0,5). Pousse depuis le sol en 0,9 s à l'apparition.
+- Profil selon l'altitude de la case (basse < 900 m, Bébour < 1450 m, Bélouve au-dessus) ; rien hors 30 à 1850 m ni dans la mer. `couvre(x,z)` sert au jeu à retirer ses arbres génériques.
 - Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=3`).
-- Limites : vitesse sur iPhone/iPad non mesurée ; fondu par croissance (1,6 s) au changement de case ; arbres à l échelle 0,006 (plus petits qu au premier branchement).
+- Limites : coût GPU plus élevé (jusqu'à 13 cases, appels de rendu à mesurer sur iPhone/iPad) ; la limite d'une case ne suit pas l'altitude exacte (la lisière de forêt est en escalier de 1 km).
 
 ## Dans le cœur de KwFX (7 déc. 2026)
 `kwelafe-fx.js` expose `fx.foretDense()` (comme `fx.sol()`) : `planifier`, `appliquer`, `suiveur`, `qualiteAuto`, `ambiance`, `profilPourAltitude`, `PROFILS`, `QUALITES` et `savoir`. Le module `kwelafe-fx-foret-dense.js` se charge après `kwelafe-fx.js` ; il se range seul dans `KwFX.iakwfx.savoirs` (sujet `foret-dense`). Test : `node outils/tester-foret-dense.mjs`.
