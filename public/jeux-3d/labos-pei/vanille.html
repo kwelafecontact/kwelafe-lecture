@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la vanille Bourbon · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo de la vanille<small>Gousse verte, vanille noire</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Échaudage</button><button data-e="3">3 Étuvage</button><button data-e="4">4 Séchage</button><button data-e="5">5 Affinage</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>La cueillette</h2><p>Une gousse est mûre quand le bout commence à jaunir. Touche les gousses mûres pour les cueillir : trop vertes, elles manqueront d'arôme ; trop mûres, elles s'ouvrent. Cueille-en au moins 6.</p><div class="barre"><div class="t">Gousses cueillies<span id="nPick">0</span></div></div><div id="e1j"></div></div>
+<div id="e2"><h2>L'échaudage (la mortification)</h2><p>On plonge les gousses vertes dans l'eau chaude pour stopper la vie de la gousse et lancer les transformations qui donneront le parfum.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>L'étuvage</h2><p>Les gousses, enveloppées dans des couvertures, restent au chaud : elles brunissent et leur odeur se développe. Le temps compte.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le séchage lent</h2><p>Les gousses sèchent doucement, au soleil puis à l'ombre. Il faut en retirer de l'eau, sans les dessécher trop vite ni les laisser moisir.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>L'affinage en malle</h2><p>Les gousses sont rangées en bottes dans des malles fermées. Pendant des mois, l'arôme s'affine et du givre de vanilline peut apparaître.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan de ta vanille</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une préparation</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Les températures de l'échaudage et la durée de l'étuvage viennent des sources citées. Les durées d'échaudage, de séchage et d'affinage sont des ordres de grandeur simplifiés.</p></div>
+<div class="volet" id="v3"><h2>Le défi du préparateur</h2><p>Obtiens une vanille assez riche en vanilline pour l'indication géographique protégée.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv')),W=null;
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+var T=L.curseur($('e2c'),{id:'T',label:'Température de l\'eau',min:40,max:90,step:1,val:50,fmt:function(v){return v+' °C'},aide:'Les sources citent 60 à 65 °C.'});
+var D=L.curseur($('e2c'),{id:'D',label:'Durée du bain',min:0,max:8,step:.5,val:1,fmt:function(v){return v.toFixed(1).replace('.',',')+' min'},aide:'Durée indicative : quelques minutes.'});
+var H=L.curseur($('e3c'),{id:'H',label:'Durée de l\'étuvage',min:0,max:72,step:1,val:10,fmt:function(v){return v+' h'},aide:'Les sources citent 24 à 48 heures.'});
+var J=L.curseur($('e4c'),{id:'J',label:'Durée du séchage',min:0,max:40,step:1,val:5,fmt:function(v){return v+' jours'},aide:'Plusieurs semaines, plus ou moins selon le temps.'});
+var M=L.curseur($('e5c'),{id:'M',label:'Durée de l\'affinage en malle',min:0,max:9,step:.5,val:1,fmt:function(v){return v.toFixed(1).replace('.',',')+' mois'},aide:'Plusieurs mois pour que l\'arôme s\'affine.'});
+var b2=L.barre($('e2j'),{label:'Qualité de l\'échaudage',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var b3=L.barre($('e3j'),{label:'Qualité de l\'étuvage',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var b3c=L.barre($('e3j'),{label:'Couleur de la gousse (vert → noir)',min:0,max:100,zones:[[0,40,'warn'],[40,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var b4=L.barre($('e4j'),{label:'Matière sèche de la gousse',min:15,max:60,zones:[[15,36,'mal'],[36,48,'ok'],[48,60,'warn']],fmt:function(v){return v.toFixed(0)+' %'},aide:'Une gousse fraîche en contient environ 18 %.'});
+var b4q=L.barre($('e4j'),{label:'Qualité du séchage',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var b5=L.barre($('e5j'),{label:'Matière sèche après affinage',min:15,max:62,zones:[[15,50,'warn'],[50,60,'ok'],[60,62,'warn']],fmt:function(v){return v.toFixed(1).replace('.',',')+' %'},aide:'Environ 56,6 % après affinage selon le CIRAD.'});
+var b5v=L.barre($('e5j'),{label:'Vanilline (g pour 100 g de matière sèche)',min:0,max:3,zones:[[0,1.8,'mal'],[1.8,2.1,'warn'],[2.1,3,'ok']],fmt:function(v){return v.toFixed(2).replace('.',',')},aide:'L\'IGP demande au moins 1,8.'});
+/* gousses à cueillir : maturité de 0 à 1 */
+var P=[];function nvP(){var r=L.seed(5),a=[.15,.3,.45,.58,.66,.72,.8,.88,.95,1.0,.62,.7];P=a.map(function(m,i){return{r:m,x:.12+(i%6)*.14+.02*Math.sin(i),y:.2+Math.floor(i/6)*.28+.04*Math.cos(i*2),pick:false}})}
+function fMat(r){return r>=.55&&r<=.9?1:r<.55?Math.max(.15,1-(.55-r)*2.2):Math.max(.2,1-(r-.9)*5)}
+function qPick(){var s=P.filter(function(p){return p.pick});if(s.length<6)return {q:.55*Math.min(1,s.length/6),n:s.length};return{q:s.reduce(function(a,p){return a+fMat(p.r)},0)/s.length,n:s.length}}
+function Q(){var pk=qPick(),q2=plat(T.get(),60,65,5)*plat(D.get(),2,4,1.5),q3=plat(H.get(),24,48,14)*(H.get()>56?Math.max(.3,1-(H.get()-56)/20):1),
+  ms4=18+(clamp(J.get(),0,40)/40)*34,q4=plat(J.get(),15,28,9)*plat(ms4,38,48,8)>0?plat(J.get(),15,28,9):.2,
+  ms5=ms4+(56.6-ms4)*clamp(M.get()/5,0,1)*(M.get()>7?1.02:1),q5=plat(M.get(),4,7,2.2);
+  var all=pk.q*q2*q3*q4*q5;return{pk:pk,q2:q2,q3:q3,q4:q4,q5:q5,ms4:ms4,ms5:ms5,v:2.4*all,all:all}}
+function etoiles(v,n){if(n<6)return 0;return v>=2.3?3:v>=2.1?2:v>=1.8?1:0}
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){nvP();[T,D,H,J,M].forEach(function(c,i){c.set([50,1,10,5,1][i])});wz.go(1);maj()};
+function bilan(){var q=Q(),v=q.v,et=etoiles(v,q.pk.n),vert=4.6;
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Gousses cueillies</td><td style="text-align:right">'+q.pk.n+'</td></tr><tr><td>Vanilline</td><td style="text-align:right"><b>'+v.toFixed(2).replace('.',',')+' g / 100 g de matière sèche</b></td></tr><tr><td>Vanille verte pour 1 kg de vanille noire</td><td style="text-align:right">environ 4,6 kg (de 4,2 à 5 kg)</td></tr><tr><td>Qualité de chaque étape</td><td style="text-align:right">cueillette '+Math.round(q.pk.q*100)+' %, échaudage '+Math.round(q.q2*100)+' %, étuvage '+Math.round(q.q3*100)+' %, séchage '+Math.round(q.q4*100)+' %, affinage '+Math.round(q.q5*100)+' %</td></tr></table>';
+  var m=[['Cueillette',q.pk.q],['Échaudage',q.q2],['Étuvage',q.q3],['Séchage',q.q4],['Affinage',q.q5]].sort(function(a,b){return a[1]-b[1]})[0];
+  h+='<p>'+(et>=3?'Superbe : une vanille digne de la reine des vanilles !':et>=1?'Ta vanille atteint le seuil de l\'IGP ('+(v>=2.1?'très bonne':'juste assez')+' vanilline).':'Pas encore assez de vanilline. Ton point faible : <b>'+m[0]+'</b>.')+'</p><p class="src">Modèle pédagogique : la vanilline maximale est fixée à 2,4 g pour 100 g de matière sèche.</p>';
+  $('e6t').innerHTML=h;if(et>0)L.gagner('vanille',et,'vanille réussie');}
+function maj(){var q=Q();b2.set((q.q2)*100);b3.set(q.q3*100);b3c.set(clamp(H.get()/36,0,1)*100);b4.set(q.ms4);b4q.set(q.q4*100);b5.set(q.ms5);b5v.set(q.v);$('nPick').textContent=q.pk.n;
+  var et=etoiles(q.v,q.pk.n);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Vanilline <b>'+q.v.toFixed(2).replace('.',',')+'</b></span>';
+  function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(q.v>=1.8&&q.pk.n>=6,'1,8 g de vanilline pour 100 g de matière sèche ★')+l(q.v>=2.1&&q.pk.n>=6,'2,1 g ★★')+l(q.v>=2.3&&q.pk.n>=6,'2,3 g ★★★')+'<p class="doux">Vanilline en ce moment : '+q.v.toFixed(2).replace('.',',')+' g (6 gousses cueillies au moins).</p><p class="src">Astuce : cueille les gousses dont le bout jaunit, échaude entre 60 et 65 °C, étuve 24 à 48 heures, puis laisse sécher et affiner.</p>';
+  $('e1j').innerHTML=q.pk.n<6?'<p class="doux">Il en faut encore '+(6-q.pk.n)+' au moins.</p>':'<div class="bravo">Assez de gousses : qualité de cueillette '+Math.round(q.pk.q*100)+' %.</div>';
+  if(et>0&&wz.cur()===6)bilan()}
+[T,D,H,J,M].forEach(function(c){c.inp.addEventListener('input',maj)});
+function podCol(r){var u=clamp(r,0,1);return u<.55?'rgb('+Math.round(80+u*100)+','+Math.round(150+u*40)+',60)':u<.9?'rgb('+Math.round(150+(u-.55)*220)+','+Math.round(170+(u-.55)*60)+',60)':'rgb(180,120,50)'}
+function pod(c,x,y,len,ang,col,wid,split){c.save();c.translate(x,y);c.rotate(ang);c.strokeStyle=col;c.lineWidth=wid;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.5,len*.08,len,0);c.stroke();if(split){c.strokeStyle='rgba(40,25,10,.8)';c.lineWidth=2;c.beginPath();c.moveTo(len*.3,0);c.lineTo(len*.8,0);c.stroke()}c.restore()}
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),q=Q();
+  L.fond(c,w,h,k===1?'#bfe3c8':'#3a2a1a',k===1?'#6a9a58':'#1f160d');
+  if(k===1){
+    c.fillStyle='rgba(255,255,255,.12)';for(var i=0;i<5;i++)c.fillRect(0,h*.1+i*h*.17,w,3);
+    c.strokeStyle='#2f6a3a';c.lineWidth=6;c.beginPath();c.moveTo(0,h*.12);c.quadraticCurveTo(w*.5,h*.02,w,h*.12);c.moveTo(0,h*.5);c.quadraticCurveTo(w*.5,h*.4,w,h*.5);c.stroke();
+    P.forEach(function(p,i){if(p.pick)return;var x=p.x*w,y=p.y*h,len=Math.min(w,h)*.3;pod(c,x,y,len*.85,1.35+Math.sin(t+i)*.03,podCol(p.r),Math.max(9,w*.02),p.r>.92);
+      if(p.r>=.55&&p.r<=.9){c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.arc(x,y,12,0,7);c.stroke()}});
+    var pk=P.filter(function(p){return p.pick}).length;L.etiq(c,'Touche les gousses dont le bout jaunit',w*.5,h*.94,'#fff');
+    c.fillStyle='#fff';c.font='700 14px system-ui';c.fillText('Panier : '+pk,w*.05,h*.82);
+  }else{
+    var stage=k===2?0:k===3?clamp(H.get()/48,0,1):k===4?1:k===5?1:1,r=k===2?.62:(.62+stage*.3);
+    var col=k<=2?'rgb(150,175,60)':k===3?'rgb('+Math.round(150-stage*95)+','+Math.round(160-stage*115)+','+Math.round(60-stage*30)+')':k===4?'rgb(70,42,22)':'rgb(48,28,14)';
+    var wid=k===4?Math.max(10,18-(J.get()/40)*8):k===5?10:18;
+    for(var i2=0;i2<8;i2++){var yy=h*.15+i2*h*.095,xx=w*.12+(i2%2)*w*.03;pod(c,xx,yy,w*.7,.02*Math.sin(i2+t*.6),col,wid,false);
+      if(k===5&&q.v>=1.8){c.fillStyle='rgba(255,255,255,'+clamp(M.get()/8,0,.8)+')';for(var s=0;s<14;s++)c.fillRect(xx+s*w*.05,yy+Math.sin(s)*2-1,3,2)}}
+    if(k===2){var T1=T.get(),ok=T1>=60&&T1<=65;c.fillStyle='rgba(170,210,235,.55)';rr(c,w*.05,h*.62,w*.9,h*.3,14);c.fill();for(var b=0;b<Math.round(T1/4);b++){c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(w*.1+((b*47+t*30)%(w*.8)),h*.9-((b*31+t*40)%(h*.26)),2+b%3,0,7);c.fill()}
+      c.fillStyle=ok?'#6fcf97':'#fff';c.font='700 18px system-ui';c.textAlign='center';c.fillText(T1+' °C',w*.5,h*.58);c.textAlign='left'}
+    if(k===3){c.fillStyle='rgba(180,120,70,.35)';rr(c,w*.04,h*.08,w*.92,h*.8,16);c.fill();c.fillStyle='#fff';c.font='700 15px system-ui';c.textAlign='center';c.fillText('couvertures · '+H.get()+' h',w*.5,h*.93);c.textAlign='left'}
+    if(k===4){c.fillStyle='#ffd24a';c.beginPath();c.arc(w*.9,h*.1,h*.05,0,7);c.fill()}
+    if(k===5){c.fillStyle='rgba(90,60,30,.5)';rr(c,w*.03,h*.07,w*.94,h*.82,16);c.fill();L.etiq(c,'malle fermée · '+M.get().toFixed(1).replace('.',',')+' mois',w*.5,h*.94,'#fff')}
+    if(k===6){c.fillStyle='rgba(0,0,0,.2)';c.fillRect(0,0,w,h);L.etiq(c,'Vanille Bourbon',w*.5,h*.1,'#fff')}
+  }}
+$('cv').addEventListener('pointerdown',function(ev){if(wz.cur()!==1)return;var p=cv.pos(ev),best=null,bd=1e9;P.forEach(function(q){if(q.pick)return;var d=Math.hypot(p.x-q.x*cv.w,p.y-q.y*cv.h);if(d<bd){bd=d;best=q}});
+  if(best&&bd<Math.min(cv.w,cv.h)*.28){best.pick=true;var good=best.r>=.55&&best.r<=.9;snd.pop(.2,good?800:300);L.toast(good?'Bien cueillie : le bout jaunit.':best.r<.55?'Trop verte : peu d\'arôme.':'Trop mûre : elle va s\'ouvrir.',1600);L.fxj(good?'etoiles':'erreur',ev.clientX,ev.clientY,.3);maj()}});
+L.pourquoi($('pq'),[
+ {q:'Comment la vanille est-elle arrivée à La Réunion ?',r:'Originaire du Mexique, la vanille a été introduite à La Réunion en 1819. Elle est restée stérile une vingtaine d\'années faute d\'insecte pollinisateur. Le jeune Edmond Albius a mis au point la pollinisation à la main. Puis, vers 1851 et 1857, des planteurs de Saint-André ont mis au point le procédé : mortification, étuvage, séchage.',src:'DAAF Réunion (fiche vanille) ; Commission européenne (IGP Vanille de l\'île de La Réunion)'},
+ {q:'Pourquoi échauder les gousses ?',r:'Les gousses vertes n\'ont presque pas d\'odeur. Le bain chaud, entre 60 et 65 °C selon les sources, arrête la vie de la gousse (c\'est la mortification) et lance la transformation d\'une molécule, la glucovanilline, en vanilline, qui donne le parfum.',src:'France.fr (vanille Bourbon) ; Planet-Vie ENS ; CIRAD (revue Fruits)'},
+ {q:'Et l\'étuvage ?',r:'Les gousses sont enveloppées et gardées au chaud pendant 24 à 48 heures. Elles prennent leur couleur brune puis noire. Selon une étude du CIRAD, la teneur en vanilline monte par paliers pendant les étuvages, puis reste stable à partir du séchage.',src:'Planet-Vie ENS ; CIRAD (revue Fruits)'},
+ {q:'Pourquoi sécher et affiner ?',r:'La matière sèche des gousses passe d\'environ 18 % pour une gousse fraîche à 56,6 % après affinage. Le séchage est lent, puis le calibrage et la conservation en malles de bois ou de fer blanc permettent à l\'arôme de se développer.',src:'CIRAD (revue Fruits) ; Planet-Vie ENS'},
+ {q:'Combien de gousses vertes pour un kilo de vanille ?',r:'Il faut 4,2 à 5 kg de vanille verte pour obtenir 1 kg de vanille noire, car la gousse perd beaucoup d\'eau pendant la préparation.',src:'DAAF Réunion (fiche vanille)'},
+ {q:'Que garantit l\'IGP « Vanille de l\'île de La Réunion » ?',r:'Elle reconnaît depuis 2021 la qualité et le savoir-faire local. Le cahier des charges fixe une teneur minimale en vanilline de 1,8 % pour la vanille sèche givrée. Environ 140 producteurs cultivent la vanille sous couvert, surtout sur la côte est.',src:'INAO (cahier des charges IGP) ; France.fr'}
+]);
+nvP();wz.go(1);maj();L.faune('tchitrec');L.init({jeu:'vanille',onMode:function(){maj()}});
+L.loop(function(){},dessin);
+window.__v={get P(){return P},Q:Q,T:T,D:D,H:H,J:J,M:M,pickAll:function(){P.forEach(function(p){if(p.r>=.55&&p.r<=.9)p.pick=true});maj()},go:wz.go,bilan:bilan};
+})();
+</script></body></html>

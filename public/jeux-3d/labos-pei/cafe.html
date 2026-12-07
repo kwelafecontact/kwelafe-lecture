@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du café Bourbon pointu · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du Bourbon pointu<small>De la cerise rouge à la tasse</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="5">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Séchage</button><button data-e="3">3 Torréfaction</button><button data-e="4">4 Dégustation</button></div>
+<div id="e1"><h2>La cueillette, cerise par cerise</h2><p>Touche seulement les cerises <b>bien rouges</b>. Les vertes, jaunes et orange ne sont pas mûres : elles gâteraient le goût.</p><div id="e1i"></div><div class="ligne"><button class="btn vert" id="bTo2">Passer au séchage ›</button></div></div>
+<div id="e2"><h2>Le séchage au soleil</h2><p>Après la voie humide (la pulpe est retirée, les grains lavés), les grains sèchent au soleil sur des lits. Vise environ <b>12 % d'eau</b>. Remue les grains, et rentre-les à l'abri quand il pleut !</p><div id="e2c"></div><div class="ligne"><button class="btn" id="bSoleil">☀️ Étaler au soleil</button><button class="btn" id="bRemue">Remuer</button><button class="btn" id="bAbri">☂️ Mettre à l'abri</button></div><div class="ligne"><button class="btn vert" id="bSac">Mettre en sac</button></div><div id="e2a"></div></div>
+<div id="e3"><h2>La torréfaction</h2><p>Règle le feu et l'air, charge les grains, puis écoute : le premier craquement annonce le fruit. Sors les grains au bon moment !</p><div id="e3c"></div><div class="ligne"><button class="btn gros" id="bCharge">Charger les grains</button><button class="btn vert" id="bSort" disabled>Sortir les grains</button></div><div id="e3a"></div><div id="e3j"></div></div>
+<div id="e4"><h2>La dégustation</h2><div id="e4t"></div><div class="ligne"><button class="btn gros" id="bRef">Refaire une torréfaction</button></div></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : la courbe de chauffe est simplifiée. Les seuils (premier craquement vers 196 °C, second vers 224 °C) viennent de la littérature de torréfaction. Le goût réel dépend aussi du terroir, du grain et de la machine.</p></div>
+<div class="volet" id="v3"><h2>Le défi du torréfacteur</h2><p>Obtiens un café fruité, orange et mandarine, sans amertume ni fumée.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
+var cv=L.fit($('cv')),Q={c:0.8,s:0.8};
+function rn(seed){var s=seed;return function(){s=(s*16807)%2147483647;return s/2147483647}}
+
+/* ===== données ===== */
+var cerises=[],pick=0,mauvais=0,ripeTot=0;
+function nvCerises(){var r=rn(11);cerises=[];ripeTot=0;pick=0;mauvais=0;
+  for(var i=0;i<18;i++){var ripe=r()<.5?3+(r()<.4?1:0):Math.floor(r()*3);if(ripe>=3)ripeTot++;
+    var lvl=Math.floor(r()*5),w=(.12+.76*(i%6)/5)+(r()-.5)*.08;
+    cerises.push({x:.32+r()*.36,y:.2+.66*(i/17),ripe:ripe,pris:false,sh:r()})}
+  /* un arbuste en sapin : la largeur dépend de la hauteur */
+  cerises.forEach(function(c){var half=.1+.28*(c.y-.15)/.75;c.x=.5+(c.x-.5)/.18*half*.9})}
+nvCerises();
+var SEC={day:0,m:45,meteo:'soleil',abri:false,sol:false,remue:0,sac:false,acc:0,pluie:0,p:[]};
+function nvSec(){SEC={day:0,m:45,meteo:'soleil',abri:false,sol:false,remue:0,sac:false,acc:0,pluie:0,p:[]};$('e2a').innerHTML='';$('bSac').disabled=false}
+var T={on:false,fini:false,t:0,Tb:90,Td:190,c1:null,c2:null,plat:0,ror:0,hist:[],pops:0,tot:0,sc:0,burn:false,res:null,smoke:[],sizeB:1};
+function nvTor(){T={on:false,fini:false,t:0,Tb:90,Td:190,c1:null,c2:null,plat:0,ror:0,hist:[],pops:0,tot:0,sc:0,burn:false,res:null,smoke:[],sizeB:1,paye:false,fumeAl:0};$("bCharge").disabled=false;$('bSort').disabled=true;$('e3a').innerHTML='';$('e3j').innerHTML='';[G.gaz.inp,G.air.inp].forEach(function(x){x.disabled=false})}
+
+/* ===== interface ===== */
+G.gaz=L.curseur($('e3c'),{id:'gaz',label:'Puissance du feu',min:0,max:100,step:1,val:55,fmt:function(v){return v+' %'},aide:'Plus de feu : la chaleur du tambour monte, les grains avancent plus vite.'});
+G.air=L.curseur($('e3c'),{id:'air',label:'Air dans le tambour',min:0,max:100,step:1,val:40,fmt:function(v){return v+' %'},aide:'Plus d\'air évacue la fumée et la pellicule, mais refroidit un peu.'});
+G.bT=L.barre($('e3c'),{label:'Température du grain',min:20,max:250,zones:[[20,160,'warn'],[160,196,'ok'],[196,215,'ok'],[224,250,'mal']],fmt:function(v){return Math.round(v)+' °C'},aide:'Séchage jusqu\'à 160, Maillard 160 à 196, premier craquement ~196, second ~224.'});
+G.bR=L.barre($('e3c'),{label:'Vitesse de montée',min:0,max:25,zones:[[0,3,'mal'],[3,6,'warn'],[6,20,'ok']],fmt:function(v){return v.toFixed(1)+' °C/min'},aide:'Si elle tombe trop bas, le café devient plat.'});
+G.humid=L.barre($('e2c'),{label:'Eau dans les grains',min:0,max:50,zones:[[0,9,'warn'],[10,13,'ok'],[13,50,'warn']],fmt:function(v){return v.toFixed(1)+' %'}});
+L.pourquoi($('pq'),[
+ {q:'C\'est quoi, le Bourbon pointu ?',r:'C\'est un café arabica né d\'une mutation spontanée du Bourbon, à La Réunion, aussi appelé Laurina. L\'arbuste est plus petit, en forme de sapin de Noël, et le grain contient moins de caféine. Le Bourbon pointu a été décrit dès 1711 par d\'Hardancourt et découvert en 1771 sur l\'île Bourbon, puis a failli disparaître avant d\'être relancé par une centaine de producteurs familiaux.',src:'La Réunion Tourisme ; Université de La Réunion (thèse S. Piccino) ; Springer (Trees)'},
+ {q:'Pourquoi cueille-t-on cerise par cerise ?',r:'Toutes les cerises d\'un même arbuste ne mûrissent pas en même temps. Pour avoir un café fin, on ne cueille que les cerises mûres, à la main, en repassant souvent. À La Réunion la récolte va de juin à décembre et les plants sont visités chaque jour.',src:'La Réunion Tourisme ; DAAF Réunion (filière café, juin 2026)'},
+ {q:'Pourquoi sécher les grains jusqu\'à environ 12 % d\'eau ?',r:'Le grain vert contient en moyenne autour de 12 % d\'eau. Trop humide, il se conserve mal et prend des goûts de moisi. Trop sec, il perd ses arômes et devient cassant. À La Réunion, le café est lavé (voie humide) puis séché au soleil, souvent sur des lits.',src:'Académie de Versailles (cafeologie) ; La Réunion Tourisme'},
+ {q:'C\'est quoi la réaction de Maillard ?',r:'Entre environ 150 et 200 °C, les sucres et les acides aminés du grain réagissent et forment des centaines de molécules d\'arôme et la couleur brune. C\'est ce qui transforme un grain vert à l\'odeur d\'herbe en café qui sent le pain grillé, le caramel puis le fruit.',src:'American Chemical Society ; Académie de Versailles'},
+ {q:'Que sont les « craquements » ?',r:'Vers 196 °C, la vapeur d\'eau et le gaz carbonique font éclater les cellules du grain avec un bruit de pop-corn : c\'est le premier craquement, le grain gonfle. Vers 224 °C survient le second, plus fin, quand la structure du grain s\'effondre et que les huiles remontent à la surface.',src:'Brevets USPTO sur la torréfaction ; Blackout Coffee ; Bean Machines (accord de plusieurs sources)'},
+ {q:'Pourquoi plus c\'est sombre, plus c\'est amer ?',r:'Les acides chlorogéniques du café se transforment en lactones amères, puis en composés encore plus amers quand la torréfaction est longue et chaude. Les arômes fruités, eux, s\'effacent : une torréfaction très foncée raconte surtout la torréfaction, plus le grain.',src:'Kaffeemacher (amertume du café)'},
+ {q:'Pourquoi le Bourbon pointu a-t-il moins de caféine ?',r:'La mutation Laurina diminue la teneur en caféine par rapport au Bourbon classique. Dans une étude sur le Bourbon pointu, le café vert contient en moyenne environ 0,75 % de caféine (en matière sèche).',src:'Springer (Trees, 2013) ; thèse S. Piccino, Université de La Réunion'},
+ {q:'Quel goût a un bon Bourbon pointu ?',r:'Un goût délicat et fruité : orange, mandarine, parfois letchi selon les lots. On l\'infuse traditionnellement dans une grègue, la cafetière réunionnaise. D\'où l\'idée de ne pas trop foncer la torréfaction, pour garder ce fruit.',src:'La Réunion Tourisme'}
+]);
+
+/* ===== navigation ===== */
+function allerEtape(n){etape=n;for(var i=1;i<=4;i++){$('e'+i).style.display=i===n?'block':'none'}
+  document.querySelectorAll('#etapes button').forEach(function(b){b.classList.toggle('on',+b.dataset.e===n)});
+  if(n===4)degustation();snd.pop(.1,650);majDefi();majHud()}
+document.querySelectorAll('#etapes button').forEach(function(b){b.addEventListener('click',function(){allerEtape(+b.dataset.e)})});
+$('bTo2').onclick=function(){allerEtape(2)};
+
+/* ===== étape 1 : cueillette ===== */
+function cliqCerise(p){var w=cv.w,h=cv.h,box=zoneArbre(),best=null,bd=1e9;
+  cerises.forEach(function(c){if(c.pris)return;var x=box.x+c.x*box.w,y=box.y+c.y*box.h,d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=c}});
+  if(best&&bd<Math.max(22,box.w*.045)){best.pris=true;best.chute=0;var x=box.x+best.x*box.w,y=box.y+best.y*box.h;
+    if(best.ripe>=3){pick++;snd.pop(.25,780);L.fxj('etoiles',x+cv.cv.getBoundingClientRect().left,y+cv.cv.getBoundingClientRect().top,.3);
+      if(pick>=ripeTot){Q.c=clamp(1-mauvais*.12,.4,1);L.toast('Toutes les cerises mûres sont cueillies !');snd.jingle();L.fxCentre('confettis',.5);L.fait&&0}}
+    else{mauvais++;snd.erreur();L.toast('Pas encore mûre ! Laisse-la mûrir encore quelques jours.')}
+    Q.c=clamp((ripeTot?pick/ripeTot:0)*(1-mauvais*.12),.2,1);majHud();majDefi()}}
+function zoneArbre(){var w=cv.w,h=cv.h,s=Math.min(w,h*1.15);return{x:(w-s)/2,y:h*.05,w:s,h:h*.9}}
+$('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev);if(etape===1)cliqCerise(p)});
+$('e1i').innerHTML='<div class="barre"><div class="t">Cerises mûres cueillies<span id="e1n"></span></div></div><p class="doux" id="e1m"></p>';
+
+/* ===== étape 2 : séchage ===== */
+function jourSec(){
+  var m=SEC.meteo;SEC.day++;
+  var r=Math.random();SEC.meteo=r<.55?'soleil':r<.8?'nuage':'pluie';
+  if(SEC.meteo==='pluie'&&!SEC.abri)SEC.alerte=1;else SEC.alerte=0;
+  var k=SEC.meteo==='soleil'?1:SEC.meteo==='nuage'?.45:0;
+  if(SEC.sol&&!SEC.abri){var rm=SEC.remue>0?1.2:.85;SEC.m-=(SEC.m-9)*.11*k*rm;if(SEC.meteo==='pluie')SEC.m+=1.6}
+  if(SEC.abri&&SEC.meteo==='pluie'){/* à l'abri : rien ne change */}
+  if(SEC.remue>0)SEC.remue--;
+  SEC.m=clamp(SEC.m,6,55);G.humid.set(SEC.m);
+}
+$('bSoleil').onclick=function(){SEC.sol=true;SEC.abri=false;snd.pop(.2,500)};
+$('bAbri').onclick=function(){SEC.abri=!SEC.abri;if(SEC.abri)SEC.sol=false;snd.pop(.2,350);$('bAbri').classList.toggle('on',SEC.abri)};
+$('bRemue').onclick=function(){SEC.remue=2;snd.craque(.3,1200);L.toast('Les grains sont remués : ils sèchent plus régulièrement.',1800)};
+$('bSac').onclick=function(){
+  if(SEC.sac)return;SEC.sac=true;var m=SEC.m,q=clamp(1-Math.abs(m-11.5)/7,.15,1);Q.s=q;
+  var msg=m>13.5?'Les grains sont encore trop humides : ils risquent de moisir.':m<9?'Les grains sont trop secs : ils ont perdu des arômes.':'Belles fèves, bien sèches !';
+  $('e2a').innerHTML='<div class="'+(q>.8?'bravo':'alerte')+'">'+msg+' Eau mesurée : '+m.toFixed(1)+' %.</div>';
+  if(q>.8){snd.jingle();L.fxCentre('etoiles',.5)}else snd.erreur();
+  $('bSac').disabled=true;majDefi();majHud();
+};
+
+/* ===== étape 3 : torréfaction ===== */
+$('bCharge').onclick=function(){if(T.on||T.fini)return;T.on=true;$('bCharge').disabled=true;$('bSort').disabled=false;[G.gaz.inp,G.air.inp].forEach(function(x){x.disabled=false});snd.pop(.3,300);snd.thud(.4);L.toast('Les grains tournent dans le tambour. Écoute le premier craquement.',3000)};
+$('bSort').onclick=function(){sortir()};
+$('bRef').onclick=function(){nvTor();allerEtape(3)};
+var LISS=0;
+function tourne(dt){
+  if(!T.on||T.fini)return;
+  var d=dt*L.vitesse()*.5,n=Math.ceil(d/.05),dm=d/n,g=G.gaz.get(),a=G.air.get(),Tn,rorSum=0;
+  for(var i=0;i<n;i++){
+    var Tcible=120+g*2.2-a*.35;
+    T.Td+=(Tcible-T.Td)/1.5*dm;
+    var dT=(T.Td-T.Tb)/7*(T.Tb<160?.9:1);
+    if(T.c1!=null&&T.t-T.c1<1.2)dT*=.8;
+    T.Tb+=dT*dm;T.t+=dm;rorSum+=dT;
+    if(T.Tb<195&&T.t>1.5&&dT<3)T.plat+=dm;
+    if(T.c1==null&&T.Tb>=196){T.c1=T.t;snd.craque(.7);L.banniere('Premier craquement !',.6);T.pops=70}
+    if(T.c2==null&&T.Tb>=224){T.c2=T.t;L.banniere('Second craquement',.5);T.pops=0;T.pops2=140}
+    if(T.Tb>=245&&!T.burn){T.burn=true;sortir(true)}
+  }
+  T.ror=T.ror*.9+(rorSum/n)*.1;
+  T.hist.push([T.t,T.Tb]);if(T.hist.length>900)T.hist.shift();
+  /* sons de craquement */
+  if(T.pops>0){var k=Math.min(3,Math.round(2*dt*L.vitesse()));for(var q=0;q<k;q++)if(Math.random()<.5){snd.craque(.5);T.pops--;T.sizeB=1.08}}
+  if(T.pops2>0&&T.c2!=null){if(Math.random()<.45*dt*L.vitesse()*3){snd.craque(.25,5200);T.pops2--}}
+  if(T.c1!=null&&T.Tb>=215&&T.c2==null&&Math.random()<.01*L.vitesse()){}
+  T.sizeB=1+(T.sizeB-1)*.9;
+  snd.boucle('tambour',.12);snd.boucle('feu',g/100*.15);
+  var sm=T.Tb>215?clamp((T.Tb-215)/25,0,1):0;if(sm>0&&Math.random()<sm*dt*30)T.smoke.push({x:Math.random(),y:0,v:20+Math.random()*30,a:.5});
+  if(T.Tb>226&&!T.fumeAl){T.fumeAl=1;$('e3a').innerHTML='<div class="alerte">Ça sent la fumée : le grain devient très foncé. Sors vite les grains si tu veux garder le fruit.</div>'}
+}
+function sortir(forced){
+  if(T.fini||!T.on)return;T.fini=true;T.on=false;snd.silence();$('bSort').disabled=true;snd.thud(.5);
+  var Tf=T.Tb,tt=T.t,dev=T.c1!=null?T.t-T.c1:0;
+  var q=(.4+.6*Q.c)*(.5+.5*Q.s);
+  function g(x){return Math.exp(-x*x)}
+  var plat=T.plat>1.5;
+  var r={Tf:Tf,tt:tt,dev:dev,
+    agrumes:Math.round(g((Tf-205)/9)*100*q*(plat?.7:1)),
+    douceur:Math.round(g((Tf-210)/14)*95*(.5+.5*q)*(plat?.8:1)),
+    corps:Math.round(clamp((Tf-190)/40,0,1)*90),
+    amertume:Math.round(clamp((Tf-214)/22,0,1)*100),
+    fume:Math.round(clamp((Tf-224)/16,0,1)*100),
+    herbace:Math.round(clamp((196-Tf)/36,0,1)*100),plat:plat,brule:!!forced};
+  T.res=r;
+  var et=0;
+  if(T.c1!=null&&!forced)et=1;
+  if(et&&r.agrumes>=55&&r.amertume<=40&&r.herbace<=30)et=2;
+  if(et===2&&r.agrumes>=70&&r.amertume<=25&&r.fume===0&&r.herbace<=15)et=3;
+  r.et=et;
+  var qq=(.4+.6*Q.c)*(.5+.5*Q.s);if(L.modeProbleme()&&et===3&&qq<.7){et=2;r.et=2;r.qualite=1}
+  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  if(et>0){L.fait('cafe',et);snd.jingle();L.fxCentre('confettis',.7)}
+  if(lt>0&&!T.paye){T.paye=true;L.letchis(lt,'labo-cafe','torréfaction réussie')}
+  majDefi();
+  $('e3j').innerHTML='<div class="'+(et>=2?'bravo':'alerte')+'">Grains sortis à <b>'+Math.round(Tf)+' °C</b> après <b>'+tt.toFixed(1).replace('.',',')+' min</b>. Va à la dégustation.</div><div class="ligne"><button class="btn gros" id="bDeg">Déguster ›</button></div>';
+  $('bDeg').onclick=function(){allerEtape(4)};
+  setTimeout(function(){if(etape===3)allerEtape(4)},1600);
+}
+function degustation(){
+  var r=T.res,h='';
+  if(!r){h='<p>Torréfie d\'abord un café pour le déguster.</p><div class="ligne"><button class="btn" id="bVa3">Aller à la torréfaction</button></div>';$('e4t').innerHTML=h;var b=$('bVa3');if(b)b.onclick=function(){allerEtape(3)};return}
+  var notes=[];if(r.agrumes>=50)notes.push('orange et mandarine');if(r.douceur>=50)notes.push('caramel doux');if(r.corps>=65&&r.amertume<30)notes.push('une belle rondeur');if(r.amertume>=35)notes.push('de l\'amertume');if(r.fume>=10)notes.push('de la fumée');if(r.herbace>=25)notes.push('de l\'herbe verte');if(!notes.length)notes.push('peu d\'arômes');
+  var verdict=r.brule?'Les grains sont brûlés : on ne sent plus que la fumée.':r.herbace>=40?'Tu as sorti les grains trop tôt : ils goûtent encore le végétal.':r.amertume>=55?'Très foncé : l\'amertume a pris toute la place.':r.et>=3?'Un vrai Bourbon pointu : le fruit est là, le café est doux et clair.':r.et>=2?'Un bon café, fruité. Avec un peu plus de précision, il sera parfait.':'Un café correct, qui garde peu du fruit du Bourbon pointu.';
+  $('e4t').innerHTML='<div class="etoiles">'+('★'.repeat(r.et)+'☆'.repeat(3-r.et))+'</div><p><b>Dans ta tasse :</b> '+notes.join(', ')+'.</p><p>'+verdict+'</p><p class="doux">Sortie à '+Math.round(r.Tf)+' °C, '+Math.round(r.tt*10)/10+' min, '+(r.dev?'développement de '+(Math.round(r.dev*10)/10)+' min après le premier craquement':'avant le premier craquement')+(r.plat?', montée de chaleur trop molle (goût plat)':'')+'. Qualité du grain : '+Math.round((.4+.6*Q.c)*(.5+.5*Q.s)*100)+' %.</p><p class="src">Dans la tradition, le Bourbon pointu s\'infuse dans une grègue. Le goût attendu : orange, mandarine, parfois letchi.</p>';
+}
+function majDefi(){
+  var r=T.res;function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(!!(r&&r.et>=1),'Sortir les grains après le premier craquement, sans les brûler ★')+l(!!(r&&r.et>=2),'Garder le fruit : agrumes et peu d\'amertume ★★')+l(!!(r&&r.et>=3),'Café très fruité, sans fumée ni herbe ★★★')+'<p class="doux">Astuce : en mode « Mi rode problèm », la qualité du grain (cueillette et séchage) compte aussi pour la 3e étoile. Le fruit est à son maximum vers 205 °C, entre le premier craquement (196) et le second (224). Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p>'+(r?'<p class="doux">Dernier essai : '+Math.round(r.Tf)+' °C, '+r.agrumes+' % d\'agrumes, '+r.amertume+' % d\'amertume.</p>':'');
+}
+function majHud(){
+  var h='';
+  if(etape===1)h='<span>Cerises mûres <b>'+pick+' / '+ripeTot+'</b></span><span>Pas mûres cueillies <b>'+mauvais+'</b></span>';
+  else if(etape===2)h='<span>Jour <b>'+SEC.day+'</b></span><span>Eau <b>'+SEC.m.toFixed(1).replace('.',',')+' %</b></span><span>Ciel <b>'+({soleil:'soleil',nuage:'nuageux',pluie:'pluie'})[SEC.meteo]+'</b></span>';
+  else if(etape===3){var m=Math.floor(T.t),s=Math.floor((T.t-m)*60);h='<span>Temps <b>'+m+':'+(s<10?'0':'')+s+'</b></span><span>Grain <b>'+Math.round(T.Tb)+' °C</b></span><span>Tambour <b>'+Math.round(T.Td)+' °C</b></span>'+(T.c1!=null?'<span>1er craquement <b>'+(T.c1).toFixed(1).replace('.',',')+' min</b></span>':'')+(T.c2!=null?'<span>2e craquement</span>':'')}
+  else h='<span>Dégustation</span>';
+  $('hud').innerHTML=h;
+  var e=$('e1n');if(e)e.textContent=pick+' / '+ripeTot;var em=$('e1m');if(em)em.textContent=mauvais?mauvais+' cerise(s) pas mûre(s) cueillie(s) : le café sera moins bon.':'';
+}
+
+/* ===== dessin ===== */
+function couleurGrain(Tb,agit){
+  var st=[[20,[124,154,75]],[120,[196,180,90]],[165,[196,150,80]],[196,[158,106,56]],[212,[112,70,38]],[224,[72,42,24]],[240,[28,18,13]]];
+  for(var i=0;i<st.length-1;i++){if(Tb<=st[i+1][0]||i===st.length-2){var a=st[i],b=st[i+1],u=clamp((Tb-a[0])/(b[0]-a[0]),0,1);return 'rgb('+Math.round(a[1][0]+(b[1][0]-a[1][0])*u)+','+Math.round(a[1][1]+(b[1][1]-a[1][1])*u)+','+Math.round(a[1][2]+(b[1][2]-a[1][2])*u)+')'}}
+}
+function fond(c,w,h,c1,c2){var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,c1);g.addColorStop(1,c2);c.fillStyle=g;c.fillRect(0,0,w,h)}
+function dessinCueillette(c,w,h,t){
+  fond(c,w,h,'#bfe3df','#7fae7a');var b=zoneArbre(),cx=b.x+b.w/2;
+  c.fillStyle='#8c6b45';c.fillRect(b.x,b.y+b.h*.95,b.w,b.h*.06);
+  c.fillStyle='#5a3a1f';c.fillRect(cx-b.w*.015,b.y+b.h*.7,b.w*.03,b.h*.28);
+  for(var i=0;i<6;i++){var y0=b.y+b.h*(.1+i*.14),y1=y0+b.h*.22,hw=b.w*(.1+i*.05);c.fillStyle=i%2?'#3f8a45':'#4aa052';c.beginPath();c.moveTo(cx,y0);c.lineTo(cx+hw,y1);c.lineTo(cx-hw,y1);c.closePath();c.fill()}
+  var r=Math.max(7,b.w*.021),cols=['#7cc24a','#e8d94a','#f09a30','#d42a35','#8e141c'];
+  cerises.forEach(function(k){if(k.pris){return}
+    var x=b.x+k.x*b.w,y=b.y+k.y*b.h;c.fillStyle='#2e6a35';c.fillRect(x-1,y-r*1.4,2,r);
+    c.fillStyle=cols[k.ripe];c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.arc(x-r*.3,y-r*.3,r*.3,0,7);c.fill();c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(x,y-r*.7,r*.22,0,7);c.fill()});
+  /* panier */
+  var px=b.x+b.w*.78,py=b.y+b.h*.86;c.fillStyle='#b88a4a';c.beginPath();c.moveTo(px-b.w*.09,py);c.lineTo(px+b.w*.09,py);c.lineTo(px+b.w*.07,py+b.h*.1);c.lineTo(px-b.w*.07,py+b.h*.1);c.fill();
+  for(var q=0;q<Math.min(pick,18);q++){c.fillStyle=q%3?'#d42a35':'#b81e2b';c.beginPath();c.arc(px-b.w*.07+(q%6)*b.w*.028,py-(Math.floor(q/6))*r*1.2+2,r*.9,0,7);c.fill()}
+  c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('Arbuste en forme de sapin',b.x+6,b.y+b.h*.97);
+}
+function dessinSechage(c,w,h,t){
+  var m=SEC.meteo;fond(c,w,h,m==='pluie'?'#7c8a94':m==='nuage'?'#b9cdd6':'#9fd3ee',m==='pluie'?'#566670':'#e9e0a8');
+  if(m==='soleil'){c.fillStyle='#ffd24a';c.beginPath();c.arc(w*.82,h*.17,h*.07,0,7);c.fill();c.strokeStyle='rgba(255,210,74,.5)';c.lineWidth=3;for(var i=0;i<12;i++){var a=i/12*6.28+t*.3;c.beginPath();c.moveTo(w*.82+Math.cos(a)*h*.1,h*.17+Math.sin(a)*h*.1);c.lineTo(w*.82+Math.cos(a)*h*.14,h*.17+Math.sin(a)*h*.14);c.stroke()}}
+  if(m!=='soleil'){c.fillStyle='rgba(255,255,255,.8)';[[.2,.15],[.5,.1],[.72,.2]].forEach(function(p){c.beginPath();c.ellipse(w*p[0],h*p[1],w*.09,h*.05,0,0,7);c.ellipse(w*p[0]+w*.05,h*p[1]+4,w*.07,h*.045,0,0,7);c.fill()})}
+  c.fillStyle='#6b8f5c';c.beginPath();c.moveTo(0,h*.55);c.lineTo(w*.2,h*.4);c.lineTo(w*.45,h*.52);c.lineTo(w*.7,h*.36);c.lineTo(w,h*.5);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+  c.fillStyle='#8c6b45';c.fillRect(0,h*.78,w,h*.22);
+  /* lit de séchage */
+  var bx=w*.12,bw=w*.76,by=h*.5,bh=h*.2,col=clamp((SEC.m-10)/35,0,1);
+  c.fillStyle='#5a3a1f';c.fillRect(bx+8,by+bh,6,h*.18);c.fillRect(bx+bw-14,by+bh,6,h*.18);
+  c.fillStyle='#3a2a1a';c.fillRect(bx,by,bw,bh);
+  var rr=rn(5),rd=Math.floor(180*(SEC.sac?1:1));
+  for(var k=0;k<rd;k++){var x=bx+6+rr()*(bw-12),y=by+6+rr()*(bh-12);c.fillStyle='rgb('+Math.round(150+col*20+(rr()*20))+','+Math.round(160+col*30)+','+Math.round(95+(1-col)*0+rr()*20)+')';c.beginPath();c.ellipse(x,y,5,3.2,rr()*3,0,7);c.fill()}
+  /* grains très humides plus foncés/pâles */
+  if(SEC.abri){c.fillStyle='rgba(60,90,140,.8)';c.beginPath();c.moveTo(bx-20,by-6);c.lineTo(bx+bw/2,by-h*.14);c.lineTo(bx+bw+20,by-6);c.closePath();c.fill();c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('À l\'abri',bx+bw/2-26,by-h*.05)}
+  if(m==='pluie'&&!SEC.abri){c.strokeStyle='rgba(170,210,255,.8)';c.lineWidth=1.5;var r2=rn(Math.floor(t*10)+3);for(var d=0;d<90;d++){var rx=r2()*w,ry=r2()*h*.8;c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-4,ry+14);c.stroke()}}
+  if(SEC.remue>0){c.fillStyle='#fff';c.font='600 14px system-ui';c.fillText('Les grains sont remués',bx,by-h*.17)}
+  c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('Lit de séchage',bx,by+bh+h*.14);
+  c.fillText('Jour '+SEC.day+' · '+SEC.m.toFixed(1).replace('.',',')+' % d\'eau',bx,h*.96);
+  if(!SEC.sol&&!SEC.abri&&!SEC.sac){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(w*.2,h*.36,w*.6,32);c.fillStyle='#fff';c.textAlign='center';c.fillText('Étale les grains au soleil pour commencer',w/2,h*.36+21);c.textAlign='left'}
+}
+function dessinTorre(c,w,h,t){
+  fond(c,w,h,'#2a1e18','#150f0c');
+  var ch=Math.round(h*.3),top=h-ch-6,rh=top;
+  /* torréfacteur : vue de face */
+  var cx=w*.31,cy=rh*.6,R=Math.min(rh*.29,w*.16);
+  c.fillStyle='#6b2d22';rr(c,cx-R*1.5,cy-R*1.3,R*3,R*2.7,16);c.fill();c.fillStyle='#4a1f17';rr(c,cx-R*1.3,cy-R*1.1,R*2.6,R*2.3,12);c.fill();
+  /* trémie */
+  c.fillStyle='#8a8f96';c.beginPath();c.moveTo(cx-R*.5,cy-R*1.3);c.lineTo(cx+R*.5,cy-R*1.3);c.lineTo(cx+R*.28,cy-R*1.8);c.lineTo(cx-R*.28,cy-R*1.8);c.fill();
+  /* hublot + tambour */
+  c.fillStyle='#17110e';c.beginPath();c.arc(cx,cy,R*1.02,0,7);c.fill();c.strokeStyle='#b9bfc6';c.lineWidth=5;c.stroke();
+  c.save();c.beginPath();c.arc(cx,cy,R*.95,0,7);c.clip();
+  var rot=(T.on?t*(1.3):0),col=couleurGrain(T.Tb);
+  c.fillStyle='#252525';for(var a=0;a<6;a++){var an=a*1.047+rot;c.fillRect(cx+Math.cos(an)*R*.55-3,cy+Math.sin(an)*R*.55-3,6,R*.4)}
+  var rr2=rn(9),nb=120;for(var i=0;i<nb;i++){var ang=Math.PI*.15+rr2()*Math.PI*.7,rad=R*(.15+rr2()*.8),ph=rr2()*6.28,wob=T.on?Math.sin(t*3+ph)*R*.06:0;
+    var x=cx+Math.cos(ang)*rad*.9+wob*.5,y=cy+R*.1+Math.sin(ang)*rad*.8+Math.abs(wob);if(y<cy-R*.25)y=cy-R*.25+(y-cy)*.1;
+    c.fillStyle=col;c.save();c.translate(x,y);c.rotate(ph+(T.on?t:0));c.scale(T.sizeB,T.sizeB);c.beginPath();c.ellipse(0,0,R*.075,R*.055,0,0,7);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fillRect(-R*.06,-1,R*.12,2);c.restore()}
+  c.restore();
+  /* flamme */
+  var g=G.gaz.get()/100;if(T.on&&g>0){for(var j=0;j<7;j++){var fl=.5+.5*Math.sin(t*10+j*1.6),hh=(R*.2+g*R*.6)*(.7+.3*fl),x=cx-R*.6+j*R*.2;var gr=c.createLinearGradient(0,cy+R*1.15,0,cy+R*1.15-hh);gr.addColorStop(0,'#7ab8ff');gr.addColorStop(.35,'#ffd25a');gr.addColorStop(1,'#ff6a1f00');c.fillStyle=gr;c.beginPath();c.moveTo(x-R*.06,cy+R*1.15);c.quadraticCurveTo(x,cy+R*1.15-hh,x+R*.06,cy+R*1.15);c.fill()}}
+  c.textAlign='center';
+  /* fumée */
+  T.smoke.forEach(function(s){s.y+=s.v*.016;s.a-=.004});T.smoke=T.smoke.filter(function(s){return s.a>0});
+  T.smoke.forEach(function(s){c.fillStyle='rgba(180,180,180,'+s.a*.5+')';c.beginPath();c.arc(cx-R*.3+s.x*R*.6,cy-R*1.9-s.y,8+s.y*.15,0,7);c.fill()});
+  /* cadran */
+  var dx=w*.76,dy=rh*.3,dr=Math.min(R*.75,rh*.2,w*.12);c.fillStyle='#10100f';c.beginPath();c.arc(dx,dy,dr,0,7);c.fill();c.strokeStyle='#cfcfcf';c.lineWidth=3;c.stroke();
+  for(var m=0;m<=12;m++){var a2=Math.PI*.75+m/12*Math.PI*1.5;c.strokeStyle='#888';c.lineWidth=2;c.beginPath();c.moveTo(dx+Math.cos(a2)*dr*.82,dy+Math.sin(a2)*dr*.82);c.lineTo(dx+Math.cos(a2)*dr*.95,dy+Math.sin(a2)*dr*.95);c.stroke()}
+  var u=clamp((T.Tb-20)/230,0,1),aN=Math.PI*.75+u*Math.PI*1.5;c.strokeStyle='#ff5a3a';c.lineWidth=3;c.beginPath();c.moveTo(dx,dy);c.lineTo(dx+Math.cos(aN)*dr*.8,dy+Math.sin(aN)*dr*.8);c.stroke();
+  c.fillStyle='#fff';c.font='700 '+Math.round(dr*.33)+'px system-ui';c.fillText(Math.round(T.Tb)+'°',dx,dy+dr*.55);
+  c.font='600 12px system-ui';c.fillText('grain',dx,dy-dr*.35);c.textAlign='left';
+  /* bac de refroidissement */
+  var tx=w*.58,ty=rh*.66,tw=w*.36,th=rh*.28;c.fillStyle='#5a5f66';rr(c,tx,ty,tw,th,8);c.fill();c.fillStyle='#fff';c.font='600 12px system-ui';c.textAlign='left';c.fillText('bac de refroidissement',tx+8,ty-5);var rr3=rn(3);for(var k=0;k<70;k++){c.fillStyle=T.fini&&T.res?couleurGrain(T.Tb):'rgba(0,0,0,0)';c.beginPath();c.ellipse(tx+10+rr3()*(tw-20),ty+8+rr3()*(th-16),6,4,rr3()*3,0,7);c.fill()}
+  /* courbe */
+  var gx=40,gy=top+6,gw=w-gx-12,gh=ch-26;
+  c.fillStyle='rgba(255,255,255,.05)';c.fillRect(gx,gy,gw,gh);
+  var ymin=60,ymax=250,tmax=Math.max(16,T.t*1.1);
+  function X(tt){return gx+tt/tmax*gw}function Y(v){return gy+gh-(v-ymin)/(ymax-ymin)*gh}
+  var bandes=[[60,160,'rgba(230,200,70,.10)','séchage'],[160,196,'rgba(214,140,60,.12)','Maillard'],[196,215,'rgba(120,200,120,.18)','développement'],[215,224,'rgba(200,120,60,.12)',''],[224,250,'rgba(200,60,40,.2)','foncé']];
+  c.font='11px system-ui';bandes.forEach(function(b){c.fillStyle=b[2];c.fillRect(gx,Y(b[1]),gw,Y(b[0])-Y(b[1]));c.fillStyle='rgba(255,255,255,.55)';if(b[3])c.fillText(b[3],gx+4,Y(b[1])+12)});
+  c.strokeStyle='rgba(255,255,255,.35)';c.setLineDash([4,4]);[196,224].forEach(function(v){c.beginPath();c.moveTo(gx,Y(v));c.lineTo(gx+gw,Y(v));c.stroke()});c.setLineDash([]);
+  c.fillStyle='rgba(255,255,255,.7)';c.fillText('196°',2,Y(196)+4);c.fillText('224°',2,Y(224)+4);c.fillText('minutes',gx+gw-44,gy+gh+13);
+  if(T.hist.length>1){c.strokeStyle='#ffb347';c.lineWidth=2.5;c.beginPath();T.hist.forEach(function(p,i){var x=X(p[0]),y=Y(clamp(p[1],ymin,ymax));if(i)c.lineTo(x,y);else c.moveTo(x,y)});c.stroke()}
+  if(T.c1!=null){c.fillStyle='#8fe388';c.fillRect(X(T.c1)-1,gy,2,gh);c.fillText('1er craquement',X(T.c1)+4,gy+11)}
+  if(T.c2!=null){c.fillStyle='#ff8a6a';c.fillRect(X(T.c2)-1,gy,2,gh);c.fillText('2e',X(T.c2)+4,gy+23)}
+  if(!T.on&&!T.fini){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(w*.08,rh*.04,w*.6,28);c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('Règle le feu, puis charge les grains',w*.08+10,rh*.04+19)}
+}
+function dessinTasse(c,w,h,t){
+  fond(c,w,h,'#2a1e18','#150f0c');var r=T.res,cx=w*.5,cy=h*.5,R=Math.min(w,h)*.36;
+  var axes=[['Agrumes','agrumes'],['Douceur','douceur'],['Corps','corps'],['Amertume','amertume'],['Fumé','fume'],['Herbacé','herbace']];
+  c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=1;for(var k=1;k<=4;k++){c.beginPath();for(var i=0;i<6;i++){var a=i/6*6.28-1.57,x=cx+Math.cos(a)*R*k/4,y=cy+Math.sin(a)*R*k/4;if(i)c.lineTo(x,y);else c.moveTo(x,y)}c.closePath();c.stroke()}
+  c.fillStyle='#fff';c.font='600 13px system-ui';c.textAlign='center';
+  axes.forEach(function(ax,i){var a=i/6*6.28-1.57;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);c.stroke();c.fillText(ax[0],cx+Math.cos(a)*(R+26),cy+Math.sin(a)*(R+20)+4)});
+  if(r){c.fillStyle='rgba(255,170,60,.45)';c.strokeStyle='#ffb347';c.lineWidth=3;c.beginPath();axes.forEach(function(ax,i){var a=i/6*6.28-1.57,v=r[ax[1]]/100,x=cx+Math.cos(a)*R*v,y=cy+Math.sin(a)*R*v;if(i)c.lineTo(x,y);else c.moveTo(x,y)});c.closePath();c.fill();c.stroke()}
+  /* cible Bourbon pointu */
+  var cible={agrumes:80,douceur:70,corps:55,amertume:12,fume:0,herbace:5};c.setLineDash([6,5]);c.strokeStyle='#8fe388';c.lineWidth=2;c.beginPath();axes.forEach(function(ax,i){var a=i/6*6.28-1.57,v=cible[ax[1]]/100,x=cx+Math.cos(a)*R*v,y=cy+Math.sin(a)*R*v;if(i)c.lineTo(x,y);else c.moveTo(x,y)});c.closePath();c.stroke();c.setLineDash([]);
+  c.fillStyle='#8fe388';c.fillText('Pointillés : profil visé',cx,h-10);c.textAlign='left';
+}
+function rrp(c,x,y,w,h,r){c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rr(c,x,y,w,h,r){c.beginPath();rrp(c,x,y,w,h,r)}
+function dessine(){var c=cv.begin(),t=performance.now()/1000;
+  if(etape===1)dessinCueillette(c,cv.w,cv.h,t);else if(etape===2)dessinSechage(c,cv.w,cv.h,t);else if(etape===3)dessinTorre(c,cv.w,cv.h,t);else dessinTasse(c,cv.w,cv.h,t)}
+function update(dt){
+  if(etape===2){SEC.acc+=dt*L.vitesse();if(SEC.acc>=1.4&&!SEC.sac&&(SEC.sol||SEC.abri)){SEC.acc=0;jourSec();if(SEC.alerte){L.toast('Il pleut ! Mets les grains à l\'abri.',2400);snd.erreur()}}
+    snd.boucle('vapeur',SEC.meteo==='pluie'?.15:0)}
+  else snd.boucle('vapeur',0);
+  if(etape===3){tourne(dt);G.bT.set(T.Tb);G.bR.set(Math.max(0,T.ror))}else{snd.boucle('tambour',0);snd.boucle('feu',0)}
+  if(etape!==3&&etape!==4){}
+  majHud();
+}
+L.faune('blanc');L.init({jeu:'cafe',onMode:function(){majDefi()}});
+$('bSac').disabled=false;
+nvSec();nvTor();allerEtape(1);
+L.loop(update,dessine);
+window.__c={get T(){return T},get SEC(){return SEC},Q:Q,go:allerEtape,sortir:sortir,get cerises(){return cerises},cl:cliqCerise};
+})();
+</script></body></html>

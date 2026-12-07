@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du rhum · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du rhum<small>Fermentation et distillation</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="5">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<p class="doux">Procédé expliqué à titre éducatif, pour les curieux de la science. L'abus d'alcool est dangereux pour la santé, à consommer avec modération et réservé aux adultes. Ici, on ne goûte rien !</p>
+<div class="etapes" id="etapes"><button data-e="1">1 Le moût</button><button data-e="2">2 Fermentation</button><button data-e="3">3 Distillation</button><button data-e="4">4 Mise à degré</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Le moût : jus de canne ou mélasse ?</h2><p>Le rhum agricole se fait avec le jus de canne (le vesou). Le rhum traditionnel se fait avec la mélasse, ce qui reste après le sucre, diluée dans l'eau. Choisis ta matière première.</p><div class="ligne"><button class="btn gros" id="bVesou">Jus de canne (agricole)</button><button class="btn gros" id="bMel">Mélasse (traditionnel)</button></div><div id="e1j"></div></div>
+<div id="e2"><h2>La fermentation</h2><p>Des levures mangent le sucre et fabriquent de l'alcool. Garde la bonne température : trop froid elles dorment, trop chaud elles meurent.</p><div id="e2c"></div><div id="e2j"></div><div class="ligne"><button class="btn gros" id="bFerm">Lancer la fermentation</button><button class="btn" id="bFermStop">Arrêter</button></div><div id="e2m"></div></div>
+<div id="e3"><h2>La distillation</h2><p>On chauffe le « vin de canne » dans une colonne. L'alcool monte avant l'eau. Les premières gouttes (les têtes) sont à écarter, comme les dernières (les queues). Garde seulement le cœur : appuie au bon moment !</p><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bDist">Allumer la colonne</button><button class="btn vert" id="bCoeur" disabled>Garder le cœur</button><button class="btn" id="bQueue" disabled>Écarter les queues</button></div><div id="e3m"></div></div>
+<div id="e4"><h2>La mise à degré</h2><p>Le rhum sort de la colonne à environ 70 % d'alcool. On y ajoute de l'eau pour l'amener au degré de la bouteille (ici entre 40 et 50 %).</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une distillation</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes de fermentation et de distillation sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi du distillateur</h2><p>Mène la fermentation, coupe têtes et queues, puis mets à degré.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+var matiere=null,F=null,Dd=null;
+var Tf=L.curseur($('e2c'),{id:'Tf',label:'Température de la cuve',min:15,max:42,step:1,val:22,fmt:function(v){return v+' °C'},aide:'Les levures travaillent bien entre 25 et 30 °C.'});
+var Lv=L.curseur($('e2c'),{id:'Lv',label:'Quantité de levures',min:0,max:100,step:1,val:35,fmt:function(v){return v+' %'},aide:'Plus de levures, une fermentation plus rapide.'});
+var bSu=L.barre($('e2j'),{label:'Sucre restant dans la cuve',min:0,max:100,zones:[[0,8,'ok'],[8,50,'warn'],[50,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+var bAl=L.barre($('e2j'),{label:'Alcool dans le vin (% vol)',min:0,max:12,zones:[[4.5,12,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' %'},aide:'Le vin de canne titre environ 5 %, celui de mélasse peut monter à 10 %.'});
+var bTf=L.barre($('e2j'),{label:'Santé des levures',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fire=L.curseur($('e3c'),{id:'fire',label:'Chauffe de la colonne',min:10,max:100,step:1,val:55,fmt:function(v){return v+' %'},aide:'Chauffer trop fort mélange les vapeurs : moins de degré et moins de finesse.'});
+var bPr=L.barre($('e3j'),{label:'Avancement de la distillation',min:0,max:100,zones:[[0,10,'mal'],[10,80,'ok'],[80,100,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Rouge : têtes au début, queues à la fin. Vert : le cœur.'});
+var bAb=L.barre($('e3j'),{label:'Degré de ce qui coule (% vol)',min:0,max:90,zones:[[0,40,'warn'],[40,90,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Wt=L.curseur($('e4c'),{id:'Wt',label:'Eau ajoutée pour 10 litres de distillat',min:0,max:10,step:.1,val:0,fmt:function(v){return v.toFixed(1).replace('.',',')+' L'},aide:'Le degré final est le degré du distillat multiplié par 10 et divisé par (10 + eau).'});
+var bDeg=L.barre($('e4j'),{label:'Degré du rhum en bouteille (% vol)',min:30,max:75,zones:[[30,40,'mal'],[40,50,'ok'],[50,75,'warn']],fmt:function(v){return v.toFixed(1).replace('.',',')+' %'}});
+function nv(){matiere=null;F={on:false,fin:false,h:0,S:100,A:0,Q:1,max:0,pot:0};Dd={on:false,fin:false,p:0,heart:null,tail:null,cs:null};['bFerm','bDist'].forEach(function(i){$(i).disabled=false});$('bCoeur').disabled=true;$('bQueue').disabled=true;$('e2m').innerHTML='';$('e3m').innerHTML='';$('e1j').innerHTML='';Wt.set(0)}
+function choisir(m){matiere=m;F.pot=m==='vesou'?5.2:8.5;$('e1j').innerHTML='<div class="bravo">'+(m==='vesou'?'Jus de canne : arômes de canne fraîche, vin à environ 5 %.':'Mélasse diluée : arômes de caramel et de réglisse, vin pouvant monter jusqu\'à 10 %.')+'</div>';snd.pop(.2,600);maj()}
+$('bVesou').onclick=function(){choisir('vesou')};$('bMel').onclick=function(){choisir('melasse')};
+$('bFerm').onclick=function(){if(!matiere){L.toast('Choisis d\'abord le jus de canne ou la mélasse.',2200);return}if(F.on||F.fin)return;F.on=true;this.disabled=true;snd.pop(.2,500)};
+$('bFermStop').onclick=function(){if(F.on)finFerm()};
+function finFerm(){F.on=false;F.fin=true;var q=F.Q;$('e2m').innerHTML='<div class="'+(q>.8&&F.A>=F.pot*.9?'bravo':'alerte')+'">Fermentation arrêtée après '+Math.round(F.h)+' h : '+F.A.toFixed(1).replace('.',',')+' % d\'alcool, levures en forme à '+Math.round(q*100)+' %.'+(F.A<F.pot*.9?' Il reste du sucre : le vin est faible.':'')+(F.h<20?' C\'était un peu court.':F.h>60?' C\'était long : le vin peut s\'abîmer.':'')+'</div>';maj()}
+function stepF(dt){if(!F.on)return;var d=dt*L.vitesse()*2,n=Math.ceil(d/.1),h=d/n;
+  for(var i=0;i<n;i++){var T=Tf.get(),act=plat(T,25,30,4)*(T>36?Math.max(0,1-(T-36)/4):1),ly=.3+Lv.get()/100*.9;
+    F.Q+=(act-F.Q)*(1-Math.exp(-h*.3))*(T>36?3:1);F.Q=clamp(F.Q,0,1);
+    F.S=Math.max(0,F.S-ly*F.Q*.16*F.S*h);F.A=F.pot*(1-F.S/100);F.h+=h;
+    if(F.h>60)F.Q*=1-.01*h;
+    if(F.S<2||F.h>72){finFerm();break}}
+  snd.boucle('bouillon',F.on?clamp(F.Q*.25,0,.3):0)}
+function abv(p){return Math.max(0,(84-26*p))}
+$('bDist').onclick=function(){if(!F.fin){L.toast('Il faut d\'abord faire fermenter le moût.',2200);return}if(Dd.on||Dd.fin)return;Dd.on=true;this.disabled=true;$('bCoeur').disabled=false;snd.pop(.2,450)};
+$('bCoeur').onclick=function(){if(!Dd.on||Dd.heart!=null)return;Dd.heart=Dd.p;this.disabled=true;$('bQueue').disabled=false;snd.pop(.2,700)};
+$('bQueue').onclick=function(){if(!Dd.on||Dd.heart==null||Dd.tail!=null)return;Dd.tail=Dd.p;finDist()};
+function melange(){var f=Fire.get();return f>60?(f-60)/40:0}
+function stepD(dt){if(!Dd.on||Dd.fin)return;var f=Fire.get();Dd.p+=dt*L.vitesse()*(.012+f/100*.03)*1.0;
+  snd.boucle('vapeur',.12);snd.boucle('feu',f/100*.2);
+  if(Dd.p>=1){if(Dd.heart==null)Dd.heart=1;Dd.tail=Dd.tail==null?1:Dd.tail;finDist()}}
+function finDist(){Dd.on=false;Dd.fin=true;snd.silence();
+  var h=Dd.heart,t=Dd.tail,okH=h>=.06&&h<=.14,okT=t>=.72&&t<=.88,m=melange(),mean=0,n=0;for(var p=h;p<=t;p+=.01){mean+=abv(p);n++}mean=n?mean/n:0;mean*=1-.3*m;Dd.deg=mean;Dd.okH=okH;Dd.okT=okT;
+  Dd.q=(okH?1:h<.06?.55:.7)*(okT?1:t<.72?.7:.5)*(1-.4*m);
+  $('e3m').innerHTML='<div class="'+(Dd.q>.8?'bravo':'alerte')+'">'+(okH?'Têtes bien écartées. ':h<.06?'Tu as gardé les têtes : le rhum sentira le solvant. ':'Tu as trop attendu, du bon cœur a été perdu. ')+(okT?'Queues bien coupées. ':t<.72?'Tu as arrêté tôt : du cœur est perdu. ':'Tu as gardé des queues : goût lourd, sec. ')+'Le cœur sort à '+mean.toFixed(0)+' % vol.'+(m>.2?' Chauffe un peu trop forte.':'')+'</div>';
+  $('bCoeur').disabled=true;$('bQueue').disabled=true;maj()}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function degre(){var d=Dd&&Dd.deg?Dd.deg:70;return 10*d/(10+Wt.get())}
+function etoiles(){if(!F.fin||!Dd.fin)return 0;var g=degre(),okg=g>=40&&g<=50,qf=F.Q>.8&&F.A>=F.pot*.9;var s=0;if(okg&&Dd.q>.5)s=1;if(s&&qf&&Dd.q>.8)s=2;if(s===2&&Dd.okH&&Dd.okT&&Dd.deg>=68&&Dd.deg<=76)s=3;return s}
+function bilan(){var et=etoiles();
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Matière première</td><td style="text-align:right">'+(matiere==='melasse'?'mélasse':matiere==='vesou'?'jus de canne':'?')+'</td></tr><tr><td>Alcool du vin</td><td style="text-align:right">'+(F.A||0).toFixed(1).replace('.',',')+' % vol</td></tr><tr><td>Distillat (cœur)</td><td style="text-align:right">'+(Dd.deg?Dd.deg.toFixed(0)+' % vol':'?')+'</td></tr><tr><td>Degré en bouteille</td><td style="text-align:right">'+(Dd.fin?degre().toFixed(1).replace('.',',')+' % vol':'?')+'</td></tr></table>';
+  h+='<p>'+(et>=3?'Superbe : fermentation, coupes et degré sont parfaits.':et>=1?'Ton rhum est réussi. Cherche ce qui peut encore s\'améliorer.':!F.fin||!Dd.fin?'Il faut terminer la fermentation et la distillation.':'Le degré ou les coupes ne conviennent pas encore.')+'</p><p class="src">Rappel : l\'alcool est réservé aux adultes et dangereux en excès.</p>';
+  $('e5t').innerHTML=h;if(et>0)L.gagner('rhum',et,'distillation réussie')}
+$('bRej').onclick=function(){nv();wz.go(1);maj()};
+function maj(){
+  if(F){bSu.set(F.S);bAl.set(F.A);bTf.set(F.Q*100)}
+  bPr.set((Dd.p||0)*100);bAb.set(Dd.on||Dd.p>0?abv(Math.min(1,Dd.p))*(1-.3*melange()):0);bDeg.set(Dd.fin?degre():70*10/10);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span>'+(wz.cur()===2?'<span>Alcool <b>'+F.A.toFixed(1).replace('.',',')+' %</b></span><span>'+Math.round(F.h)+' h</span>':'')+(wz.cur()===3?'<span>Sort à <b>'+Math.round(Dd.p>0?abv(Math.min(1,Dd.p)):0)+' %</b></span>':'');
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(et>=1,'Un rhum entre 40 et 50 % avec de bonnes coupes ★')+l(et>=2,'Fermentation réussie (levures en forme, sucre transformé) ★★')+l(et>=3,'Têtes et queues coupées au bon moment, cœur à 68–76 % ★★★')+'<p class="src">Astuce : fermente entre 25 et 30 °C, chauffe doucement la colonne, garde le cœur seulement.</p>'}
+['Tf','Lv','fire','Wt'].forEach(function(k){({Tf:Tf,Lv:Lv,fire:Fire,Wt:Wt})[k].inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#d8cfae','#8f7d57');c.fillStyle='#6b563a';c.fillRect(0,h*.88,w,h*.12);
+  if(k===1){/* deux matières */
+    c.fillStyle='#8aa84e';for(var i=0;i<4;i++){c.save();c.translate(w*.2+i*18,h*.7);c.rotate(-.12+i*.05);c.fillRect(-5,-h*.35,10,h*.35);c.restore()}L.etiq(c,'canne',w*.26,h*.78,'#3a2a14');
+    c.fillStyle='#4a2d16';L.rr(c,w*.62,h*.5,w*.2,h*.25,16);c.fill();L.etiq(c,'mélasse',w*.72,h*.82,'#3a2a14');
+    L.etiq(c,matiere?(matiere==='vesou'?'jus de canne choisi':'mélasse choisie'):'choisis ta matière première',w*.5,h*.15,'#3a2a14');
+  }else if(k===2||k===4||k===5){
+    var cx=w*.4,cy=h*.2,cw=w*.3,ch=h*.62;c.fillStyle='#8a8f96';L.rr(c,cx,cy,cw,ch,18);c.fill();
+    var lvl=k===2?(.45+.4*(1-F.S/100)):.7;
+    var col=k===2?(matiere==='melasse'?'#6a3f1c':'#b8b04a'):'#e8e2c8';
+    c.save();c.beginPath();L.rr(c,cx+8,cy+8,cw-16,ch-16,12);c.clip();c.fillStyle=col;c.fillRect(cx,cy+ch*(1-lvl),cw,ch);
+    if(k===2){var nb=Math.round(F.on?F.Q*40:3),r=L.seed(5);for(var b=0;b<nb;b++){var bx=cx+14+r()*(cw-28),ph=r(),by=cy+ch-12-((t*(30+ph*50)+ph*ch)%(ch*.7));c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(bx,by,2+ph*3,0,7);c.fill()}}
+    c.restore();
+    if(k===2){c.fillStyle='#fff';c.font='700 16px system-ui';c.textAlign='center';c.fillText(Tf.get()+' °C',cx+cw/2,cy-10);c.textAlign='left';L.etiq(c,'cuve de fermentation',cx+cw/2,cy+ch+20,'#3a2a14');
+      /* mousse */ if(F.on){c.fillStyle='rgba(255,255,255,.5)';for(var m=0;m<10;m++){c.beginPath();c.arc(cx+14+m*(cw-28)/9,cy+ch*(1-lvl)+Math.sin(t*3+m)*3,6,0,7);c.fill()}}}
+    else{L.etiq(c,'rhum à '+(Dd.fin?degre().toFixed(1).replace('.',','):'70')+' % vol',cx+cw/2,cy+ch+20,'#3a2a14')}
+    if(k===5){L.etiq(c,'Bilan : voir à droite',w*.5,h*.1,'#3a2a14')}
+  }else if(k===3){
+    var cx2=w*.25,cy2=h*.12,cw2=w*.16,ch2=h*.7;c.fillStyle='#b9772e';L.rr(c,cx2,cy2,cw2,ch2,14);c.fill();
+    for(var pl=0;pl<7;pl++){c.fillStyle='rgba(255,255,255,.4)';c.fillRect(cx2+6,cy2+20+pl*ch2/8,cw2-12,3)}
+    var f=Fire.get()/100;c.fillStyle='#ff7a3a';for(var fl=0;fl<6;fl++){c.beginPath();c.ellipse(cx2+cw2/2+(fl-2.5)*10,cy2+ch2+14,6,10+f*18+Math.sin(t*10+fl)*3,0,0,7);c.fill()}
+    var vp=Dd.on?1:0;c.strokeStyle='#d99a50';c.lineWidth=8;c.beginPath();c.moveTo(cx2+cw2,cy2+20);c.lineTo(w*.62,cy2+20);c.lineTo(w*.62,h*.55);c.stroke();
+    if(Dd.on)for(var d=0;d<6;d++){var py=cy2+20+((t*80+d*40)%(h*.35));c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(w*.62,py,3,0,7);c.fill()}
+    /* éprouvettes têtes / cœur / queues */
+    var zones=[['têtes','#d94a4a'],['cœur','#3fbf7a'],['queues','#d9a04a']],cur=Dd.p<.1?0:Dd.heart!=null&&(Dd.tail!=null||Dd.p>.8)?2:Dd.heart!=null?1:0;
+    zones.forEach(function(z,i){var x=w*.52+i*w*.15,y=h*.62;c.fillStyle='rgba(255,255,255,.2)';L.rr(c,x,y,w*.09,h*.22,8);c.fill();var fill=i===0?clamp(Math.min(Dd.p,Dd.heart==null?1:Dd.heart)/.1,0,1):i===1?(Dd.heart==null?0:clamp(((Dd.tail==null?Dd.p:Dd.tail)-Dd.heart)/.7,0,1)):(Dd.tail==null?0:clamp((Dd.p-Dd.tail)/.2,0,1));
+      c.fillStyle=z[1];c.globalAlpha=.8;c.fillRect(x+3,y+h*.22*(1-fill),w*.09-6,h*.22*fill);c.globalAlpha=1;L.etiq(c,z[0],x+w*.045,y+h*.22+16,'#3a2a14')});
+    c.fillStyle='#fff';c.font='600 12px system-ui';c.fillText('colonne',cx2-2,cy2-8);
+  }}
+nv();wz.go(1);maj();
+function upd(dt){stepF(dt);stepD(dt);if(wz.cur()!==3&&!Dd.on){snd.boucle('vapeur',0);snd.boucle('feu',0)}if(wz.cur()===2||wz.cur()===3)maj()}
+L.pourquoi($('pq'),[
+ {q:'Rhum agricole ou rhum traditionnel ?',r:'Le rhum agricole se fait à partir du jus de canne, le rhum traditionnel à partir de la mélasse. À La Réunion, l\'indication géographique « Rhum de La Réunion » couvre les deux, ainsi que le rhum « Grand Arôme », fait de mélasse et de vinasses.',src:'INAO (cahier des charges IGP Rhum de La Réunion)'},
+ {q:'Quelle est la durée de la fermentation ?',r:'La fermentation du jus de canne dure en général de 24 à 48 heures. Le vin de canne obtenu titre autour de 5 % d\'alcool. Avec de la mélasse, il peut monter jusqu\'à environ 10 %.',src:'Annales des Mines (2023) ; Alimentarium ; lycée des métiers d\'Arcachon'},
+ {q:'Pourquoi la température est-elle importante ?',r:'Les levures transforment le sucre en alcool. Elles travaillent bien dans une plage de températures proche de 25 à 30 °C. Trop chaud, elles meurent et la fermentation s\'arrête, trop froid elle est très lente.',src:'Lycée des métiers d\'Arcachon (fiche rhum) ; principe général de la fermentation'},
+ {q:'Comment fonctionne la colonne ?',r:'La distillation réunionnaise se fait dans une colonne à plateaux : l\'alcool, plus volatil que l\'eau, s\'enrichit à chaque plateau. Le rhum qui sort titre entre 70 et 72 %, puis on le ramène à un degré plus bas en ajoutant de l\'eau.',src:'INAO (cahier des charges) ; Annales des Mines (2023) ; Alimentarium'},
+ {q:'Pourquoi couper les têtes et les queues ?',r:'Les premières gouttes contiennent des composés très volatils au goût piquant, les dernières sont lourdes et peu alcoolisées. Le distillateur ne garde que le cœur. C\'est un principe général de la distillation.',src:'Principe général de la distillation (fiche pédagogique)'},
+ {q:'Quelles sont les distilleries de La Réunion ?',r:'Trois distilleries industrielles : Savanna, Rivière du Mât et Isautier. La mélasse produite par les sucreries leur est envoyée pour fabriquer du rhum.',src:'Outremers 360 ; Réunion.fr (distillerie de la Rivière du Mât)'}
+]);
+L.faune('tectec');L.init({jeu:'rhum',onMode:function(){maj()}});
+L.loop(upd,dessin);
+window.__r={get F(){return F},get Dd(){return Dd},nv:nv,choisir:choisir,wz:wz,Tf:Tf,Lv:Lv,Fire:Fire,Wt:Wt,etoiles:etoiles,degre:degre,finF:function(){finFerm()}};
+})();
+</script></body></html>

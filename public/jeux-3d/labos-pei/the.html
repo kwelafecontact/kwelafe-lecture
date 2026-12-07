@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du thé · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du thé<small>Thé de Grand Coude, Saint-Joseph</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Flétrissage</button><button data-e="3">3 Type</button><button data-e="4">4 Séchage</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La cueillette</h2><p>À Grand Coude, on cueille à la main les jeunes pousses du théier. Un bourgeon et deux feuilles donnent un thé plus fin. Des feuilles larges donnent plus de volume, mais un thé moins fin.</p><div class="ligne"><button class="btn gros" id="bBou">Un bourgeon, deux feuilles</button><button class="btn gros" id="bLar">Feuilles larges</button></div><div id="e1j"></div></div>
+<div id="e2"><h2>Le flétrissage</h2><p>On laisse les feuilles perdre de l'eau pour qu'elles s'assouplissent et ne cassent pas ensuite. Trop peu : elles restent raides. Trop longtemps : elles se dégradent.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Blanc ou vert ?</h2><p>Le thé blanc est très peu manipulé. Le thé vert est chauffé vite pour arrêter l'oxydation, sinon les feuilles brunissent. Choisis, puis règle la chauffe si tu fais du vert.</p><div class="ligne"><button class="btn gros" id="bBla">Thé blanc</button><button class="btn gros" id="bVer">Thé vert</button></div><div id="e3t"></div><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le séchage</h2><p>On sèche les feuilles jusqu'à environ 3 à 5 % d'eau pour qu'elles se gardent. Le thé blanc aime la douceur. Le thé vert supporte plus de chaleur.</p><div id="e4c"></div><div id="e4j"></div><div class="ligne"><button class="btn gros" id="bSech">Lancer le séchage</button><button class="btn" id="bSechStop">Arrêter</button></div><div id="e4m"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bGer">Mêler du géranium rosat</button><button class="btn gros" id="bRej">Refaire un thé</button></div><div id="e5g"></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var pick=null,typ=null,S=null,ger=false;
+var Hf=L.curseur($('e2c'),{id:'Hf',label:'Durée de flétrissage',min:0,max:30,step:1,val:6,fmt:function(v){return v+' h'},aide:'Les durées varient selon les thés. Ici, repère indicatif.'});
+var bSo=L.barre($('e2j'),{label:'Souplesse des feuilles',min:0,max:100,zones:[[0,50,'mal'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Tf=L.curseur($('e3c'),{id:'Tf',label:'Chauffe pour stopper l\'oxydation',min:40,max:110,step:1,val:70,fmt:function(v){return v+' °C'},aide:'Les sources citent 80 à 90 °C pour le thé vert.'});
+var Df=L.curseur($('e3c'),{id:'Df',label:'Durée de la chauffe',min:0,max:15,step:1,val:3,fmt:function(v){return v+' min'},aide:'Courte : les feuilles gardent leur vert.'});
+var bFi=L.barre($('e3j'),{label:'Oxydation bien arrêtée',min:0,max:100,zones:[[0,60,'mal'],[60,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ts=L.curseur($('e4c'),{id:'Ts',label:'Température de séchage',min:30,max:100,step:1,val:50,fmt:function(v){return v+' °C'},aide:'Blanc : doux, au plus 50 °C. Vert : 70 à 95 °C.'});
+var bEa=L.barre($('e4j'),{label:'Eau restante',min:0,max:70,zones:[[0,8,'ok'],[8,20,'warn'],[20,70,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Objectif : 3 à 5 %.'});
+var bQs=L.barre($('e4j'),{label:'Arômes préservés',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){pick=null;typ=null;ger=false;S={on:false,fin:false,eau:70,h:0};$('bSech').disabled=false;$('e4m').innerHTML='';$('e1j').innerHTML='';$('e3t').innerHTML='';$('e5g').innerHTML=''}
+function fl(){return plat(Hf.get(),10,18,6)}
+function fix(){return typ==='vert'?plat(Tf.get(),80,100,12)*plat(Df.get(),2,8,3):(typ==='blanc'?1:0)}
+function qs(){var T=Ts.get();return typ==='vert'?plat(T,70,95,15):plat(T,30,50,12)}
+function qual(){return clamp((pick===1?1:.75)*(.4+.6*fl())*(.5+.5*fix())*(.5+.5*qs()),0,1)}
+function etoiles(){if(!S.fin||!typ||pick==null)return 0;var s=0;if(S.eau>=2&&S.eau<=8)s=1;else return 0;var q=qual();if(q>=.6)s=2;if(s===2&&q>=.8&&pick===1)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bBou').onclick=function(){pick=1;$('e1j').innerHTML='<div class="bravo">Un bourgeon et deux feuilles : le choix de la finesse.</div>';snd.pop(.2,650);maj()};
+$('bLar').onclick=function(){pick=2;$('e1j').innerHTML='<div class="bravo">Feuilles larges : plus de matière, un thé moins fin.</div>';snd.pop(.2,500);maj()};
+$('bBla').onclick=function(){typ='blanc';$('e3t').innerHTML='<div class="bravo">Thé blanc : pas de chauffe pour stopper l\'oxydation, les feuilles sèchent doucement.</div>';snd.pop(.2,600);maj()};
+$('bVer').onclick=function(){typ='vert';$('e3t').innerHTML='<div class="bravo">Thé vert : règle la chauffe pour arrêter l\'oxydation.</div>';snd.pop(.2,550);maj()};
+$('bSech').onclick=function(){if(!typ||pick==null){L.toast('Choisis d\'abord la cueillette et le type de thé.',2200);return}if(S.on||S.fin)return;S.on=true;this.disabled=true;snd.pop(.2,450)};
+$('bSechStop').onclick=function(){if(S.on)finS()};
+function finS(){S.on=false;S.fin=true;var ok=S.eau>=2&&S.eau<=8;$('e4m').innerHTML='<div class="'+(ok?'bravo':'alerte')+'">Séchage arrêté : il reste '+Math.round(S.eau)+' % d\'eau.'+(S.eau>8?' Trop humide : le thé se gardera mal.':S.eau<2?' Très sec.':'')+'</div>';maj()}
+function stepS(dt){if(!S.on)return;var T=Ts.get(),d=dt*L.vitesse()*2,rate=.08+(T-30)/70*.6;S.eau=Math.max(2.5,S.eau-(S.eau-2.5)*(1-Math.exp(-rate*d)));S.h+=d;if(S.eau<=4.2)finS()}
+$('bGer').onclick=function(){if(typ!=='blanc'){$('e5g').innerHTML='<div class="doux">La spécialité de Grand Coude est le thé blanc au géranium : refais un thé blanc pour l\'essayer.</div>';return}ger=true;$('e5g').innerHTML='<div class="bravo">Feuilles de géranium rosat mêlées : le thé blanc au géranium, une signature de l\'île.</div>';snd.pop(.2,800);L.fxCentre('confettis',.4)};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Cueillette</td><td style="text-align:right">'+(pick==null?'?':pick===1?'bourgeon + 2 feuilles':'feuilles larges')+'</td></tr><tr><td>Type</td><td style="text-align:right">'+(typ||'?')+'</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr><tr><td>Eau restante</td><td style="text-align:right">'+(S.fin?Math.round(S.eau)+' %':'?')+'</td></tr></table>';if(et>0)L.gagner('the',et,'thé de Grand Coude')}
+$('bRej').onclick=function(){nv();Hf.set(6);Tf.set(70);Df.set(3);Ts.set(50);wz.go(1);maj()};
+function maj(){bSo.set(fl()*100);bFi.set(fix()*100);bEa.set(S.eau);bQs.set(qs()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Réussis un thé sec, fin et bien traité.</p>'+l(et>=1,'Séchage terminé, eau entre 2 et 8 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % avec un bourgeon et deux feuilles ★★★')+'<p class="src">Astuce : flétris entre 10 et 18 h. Pour un vert, chauffe vers 90 °C quelques minutes puis sèche à 80 °C. Pour un blanc, sèche à 40 °C.</p>'}
+[Hf,Tf,Df,Ts].forEach(function(c){c.inp.addEventListener('input',maj)});
+function feuille(c,x,y,s,col,r){c.save();c.translate(x,y);c.rotate(r);c.fillStyle=col;c.beginPath();c.ellipse(0,0,16*s,7*s,0,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;c.beginPath();c.moveTo(-14*s,0);c.lineTo(14*s,0);c.stroke();c.restore()}
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),u=Math.min(w,h)/260;
+  L.fond(c,w,h,'#d8ecd0','#5a8a4a');c.fillStyle='#4a7a3a';c.fillRect(0,h*.86,w,h*.14);
+  if(k===1){for(var r=0;r<3;r++)for(var i=0;i<9;i++){c.fillStyle='#2f7a35';c.beginPath();c.ellipse(w*.08+i*w*.105,h*.55+r*h*.1,w*.05,h*.045,0,0,7);c.fill();feuille(c,w*.08+i*w*.105,h*.5+r*h*.1,u*.8,'#7ac060',-.6)}L.etiq(c,pick==null?'bourgeon + 2 feuilles ou feuilles larges ?':pick===1?'bourgeon et deux feuilles':'feuilles larges',w*.5,h*.15,'#1a3a14')}
+  else if(k===2){var m=fl();for(var i=0;i<12;i++)feuille(c,w*.12+(i%6)*w*.15,h*.45+Math.floor(i/6)*h*.18,u*1.1*(1-.25*(1-m)),'rgb('+Math.round(110+Hf.get()*3)+','+Math.round(180-Hf.get()*2)+',70)',(i%3-1)*.5+Math.sin(t+i)*.04);L.etiq(c,'flétrissage '+Hf.get()+' h',w*.5,h*.15,'#1a3a14')}
+  else if(k===3){c.fillStyle='#8a8f96';c.beginPath();c.ellipse(w*.5,h*.62,w*.3,h*.1,0,0,7);c.fill();for(var i=0;i<8;i++)feuille(c,w*.3+i*w*.055,h*.58+Math.sin(i)*h*.02,u,typ==='vert'?'#8ac060':'#cfe0b0',i*.4);if(typ==='vert'){c.fillStyle='#ff7a3a';for(var f=0;f<6;f++){c.beginPath();c.ellipse(w*.3+f*w*.08,h*.78,6,10+Math.sin(t*9+f)*3,0,0,7);c.fill()}}L.etiq(c,typ==null?'blanc ou vert ?':typ==='vert'?'chauffe '+Tf.get()+' °C':'thé blanc : on ne chauffe pas',w*.5,h*.15,'#1a3a14')}
+  else if(k===4){var m=clamp((S.eau-3)/67,0,1);for(var i=0;i<10;i++)feuille(c,w*.1+(i%5)*w*.18,h*.45+Math.floor(i/5)*h*.2,u*(1.1-.35*(1-m)),'rgb('+Math.round(120+(1-m)*50)+','+Math.round(170-(1-m)*40)+','+Math.round(70-(1-m)*20)+')',.4-(i%3)*.4);c.fillStyle='#ffd24a';c.beginPath();c.arc(w*.88,h*.12,h*.06,0,7);c.fill();L.etiq(c,'séchage '+Ts.get()+' °C · '+Math.round(S.eau)+' % d\'eau',w*.5,h*.15,'#1a3a14')}
+  else{c.fillStyle='#f4efe0';c.beginPath();c.moveTo(w*.35,h*.45);c.lineTo(w*.65,h*.45);c.quadraticCurveTo(w*.63,h*.78,w*.5,h*.78);c.quadraticCurveTo(w*.37,h*.78,w*.35,h*.45);c.fill();c.fillStyle=ger?'#e8d890':typ==='vert'?'#c8d870':'#f0e0a0';c.fillRect(w*.37,h*.5,w*.26,h*.08);if(ger){c.fillStyle='#e87ab0';for(var p=0;p<5;p++){c.beginPath();c.arc(w*.4+p*w*.05,h*.46+Math.sin(t*2+p)*2,5,0,7);c.fill()}}L.etiq(c,'une tasse de Grand Coude',w*.5,h*.15,'#1a3a14')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Pourquoi parle-t-on de thé « made in La Réunion » ?',r:'À Grand Coude, dans les hauts de Saint-Joseph, Johny Guichard cultive le thé sur environ 3 hectares et a démarré sa production en 2005. C\'est présenté comme l\'unique producteur de thé en France. Dans les années 60, l\'île comptait environ 350 hectares de thé.',src:'Outremers 360 (Salon de l\'Agriculture 2018)'},
+ {q:'Quelle différence entre thé blanc et thé vert ?',r:'Le thé blanc est très peu manipulé : les feuilles sont simplement séchées. Pour le thé vert, les feuilles sont chauffées assez vite pour stopper l\'oxydation, ce qui garde leur couleur et leur fraîcheur.',src:'Le Quotidien du médecin ; Pagès'},
+ {q:'Pourquoi flétrir les feuilles ?',r:'Le flétrissage fait perdre de l\'eau aux feuilles. Elles deviennent souples et peuvent être roulées sans se briser. La durée dépend du thé et des conditions : celles du labo sont indicatives.',src:'Dossier sur les traitements de la feuille de thé ; Daily Geek Show'},
+ {q:'À quelle température chauffer le thé vert ?',r:'Les sources ne donnent pas exactement le même repère : l\'une parle d\'une chaleur humide à 80 °C, une autre de feuilles chauffées à 90 °C pour stopper l\'oxydation. Le labo accepte les deux zones.',src:'Le Quotidien du médecin ; Daily Geek Show'},
+ {q:'Pourquoi du géranium dans le thé ?',r:'Une spécialité de la plantation est le thé blanc au géranium, récolté chaque mois et mêlé de feuilles fraîches de géranium rosat, l\'autre trésor aromatique de l\'île. Le géranium est aussi cultivé sur la plantation.',src:'Outremers 360 (thé de France) ; Esprit parc national'}
+]);
+L.init({jeu:'the',onMode:function(){maj()}});
+L.loop(function(dt){stepS(dt);if(wz.cur()===4)maj()},dessin);
+window.__th={get S(){return S},Hf:Hf,Tf:Tf,Df:Df,Ts:Ts,etoiles:etoiles,wz:wz,set:function(p,t){pick=p;typ=t;maj()}};
+
+})();
+</script></body></html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du cari · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du cari<small>Pilon, marmite, mijotage</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Pilon</button><button data-e="2">2 Viande</button><button data-e="3">3 Base</button><button data-e="4">4 Cuisson</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Les aromates pilés</h2><p>Le cari commence par un pilon : on écrase au mortier l'ail, le gingembre, des clous de girofle, du poivre et du gros sel. Dose l'ail et le gingembre.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Colorer la viande</h2><p>On sale le poulet et on le colore côté peau dans la marmite. Les sucs de cuisson serviront ensuite pour les oignons.</p><div class="ligne"><button class="btn gros" id="bCo">Colorer le poulet</button></div><div id="e2t"></div></div>
+<div id="e3"><h2>Oignons, curcuma, tomates</h2><p>On fait suer les oignons dans les sucs, on ajoute le pilon et le curcuma, puis les tomates qu'on laisse légèrement caraméliser.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le thym et la cuisson</h2><p>On ajoute le thym et le poulet, on recouvre d'eau et on laisse mijoter. Selon la viande, de 30 à 45 minutes.</p><div class="ligne"><button class="btn gros" id="bTh">Ajouter le thym</button></div><div id="e4t"></div><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un cari</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+function sel(id,f){$(id).onclick=function(){f();snd.pop(.2,650);maj()}}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right">'+b+'</td></tr>'}
+function lis(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+
+var col=false,thy=false;
+var Ag=L.curseur($('e1c'),{id:'Ag',label:'Ail et gingembre pilés',min:0,max:120,step:5,val:10,fmt:function(v){return v+' g'},aide:'Une recette pour 4 prévoit 4 gousses d\'ail et 40 g de gingembre.'});
+var bAg=L.barre($('e1j'),{label:'Parfum du pilon',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Oi=L.curseur($('e3c'),{id:'Oi',label:'Oignons',min:0,max:400,step:25,val:25,fmt:function(v){return v+' g'}});
+var Cu=L.curseur($('e3c'),{id:'Cu',label:'Curcuma',min:0,max:10,step:1,val:0,fmt:function(v){return v+' g'},aide:'Une cuillère à café, environ.'});
+var To=L.curseur($('e3c'),{id:'To',label:'Tomates',min:0,max:600,step:50,val:50,fmt:function(v){return v+' g'}});
+var bBa=L.barre($('e3j'),{label:'Base du cari',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Mi=L.curseur($('e4c'),{id:'Mi',label:'Mijotage',min:0,max:90,step:5,val:10,fmt:function(v){return v+' min'},aide:'45 minutes pour un poulet, 30 pour du porc ou une andouille.'});
+var bMi=L.barre($('e4j'),{label:'Tendreté',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function pil(){return plat(Ag.get(),50,90,35)}
+function bas(){return clamp(plat(Oi.get(),100,200,80)*.35+plat(Cu.get(),2,4,3)*.3+plat(To.get(),150,300,120)*.35,0,1)}
+function tend(){return plat(Mi.get(),40,50,22)}
+function qual(){return clamp(pil()*.2+bas()*.3+tend()*.3+(col?.1:0)+(thy?.1:0),0,1)}
+function etoiles(){if(!col)return 0;var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&thy)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+sel('bCo',function(){col=true;$('e2t').innerHTML='<div class="bravo">Poulet coloré : les sucs vont parfumer la sauce.</div>'});
+sel('bTh',function(){thy=true;$('e4t').innerHTML='<div class="bravo">Thym ajouté avec le poulet.</div>'});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse">'+row('Parfum du pilon',Math.round(pil()*100)+' %')+row('Base',Math.round(bas()*100)+' %')+row('Tendreté',Math.round(tend()*100)+' %')+row('Qualité','<b>'+Math.round(q*100)+' %</b>')+'</table><div class="doux">À servir avec du riz, des grains et un rougail.</div>';if(et>0)L.gagner('cari',et,'cari')}
+$('bRej').onclick=function(){col=false;thy=false;$('e2t').innerHTML='';$('e4t').innerHTML='';Ag.set(10);Oi.set(25);Cu.set(0);To.set(50);Mi.set(10);wz.go(1);maj()};
+function maj(){bAg.set(pil()*100);bBa.set(bas()*100);bMi.set(tend()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();
+  $('defi').innerHTML='<p>Réussis un cari parfumé et bien mijoté.</p>'+lis(et>=1,'Poulet coloré et qualité d\'au moins 40 % ★')+lis(et>=2,'Qualité d\'au moins 60 % ★★')+lis(et>=3,'Qualité d\'au moins 80 % avec le thym ★★★')+'<p class="src">Astuce : 70 g d\'ail et de gingembre, 150 g d\'oignons, 3 g de curcuma, 250 g de tomates, 45 min.</p>'}
+[Ag,Oi,Cu,To,Mi].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#fbe4c0','#c8801a');c.fillStyle='#4a2a10';c.fillRect(0,h*.88,w,h*.12);
+  function marmite(sauce){c.fillStyle='#3a3a3e';c.fillRect(w*.3,h*.5,w*.4,h*.2);c.beginPath();c.ellipse(w*.5,h*.5,w*.2,h*.04,0,0,7);c.fill();c.fillStyle=sauce;c.beginPath();c.ellipse(w*.5,h*.5,w*.18,h*.03,0,0,7);c.fill();c.fillStyle='#8a8f96';c.fillRect(w*.26,h*.54,w*.04,h*.04);c.fillRect(w*.7,h*.54,w*.04,h*.04)}
+  var sc='rgb('+Math.min(230,150+To.get()/6+Cu.get()*6)+','+Math.round(90+Cu.get()*10)+',20)';
+  if(k===1){c.fillStyle='#e8e0c0';c.beginPath();c.ellipse(w*.5,h*.62,w*.14,h*.06,0,0,7);c.fill();c.fillStyle='#e8d878';for(var i=0;i<Math.round(Ag.get()/12)+1;i++)c.fillRect(w*.42+(i*7)%(w*.16),h*.58+(i*5)%(h*.06),6,4);L.etiq(c,'pilon '+Ag.get()+' g',w*.5,h*.15,'#3a1a0c')}
+  else if(k===2){marmite('#c8a068');if(col){c.fillStyle='#b86a28';for(var i=0;i<5;i++)c.fillRect(w*.38+i*w*.05,h*.49,w*.04,h*.025)}L.etiq(c,col?'poulet coloré':'colore le poulet',w*.5,h*.15,'#3a1a0c')}
+  else if(k===3){marmite(sc);L.etiq(c,'oignons '+Oi.get()+' g · tomates '+To.get()+' g',w*.5,h*.15,'#3a1a0c')}
+  else if(k===4){marmite(sc);c.fillStyle='rgba(255,255,255,.7)';for(var b=0;b<5;b++){c.beginPath();c.arc(w*.4+((b*37+t*15)%(w*.2)),h*.46-((b*13+t*20)%(h*.1)),2,0,7);c.fill()}L.etiq(c,Mi.get()+' min de mijotage'+(thy?' · thym':''),w*.5,h*.15,'#3a1a0c')}
+  else{marmite(sc);L.etiq(c,'Cari péi',w*.5,h*.15,'#3a1a0c')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Qu\'est-ce que le cari ?',r:'À La Réunion, le cari est une base de la cuisine quotidienne : poisson, poulet, poulpe ou crevettes, presque tout peut se préparer « en cari », avec des épices, des aromates et une cuisson lente. Il s\'inspire du curry d\'origine indienne.',src:'Figaro Nautisme ; France.fr'},
+ {q:'Comment commence-t-on ?',r:'Une recette de cari poulet pour 4 personnes pile au mortier l\'ail, le gingembre, des clous de girofle, du poivre et du gros sel, avec 40 g de gingembre et 4 gousses d\'ail. On sale le poulet et on le colore côté peau avant de le réserver.',src:'RTBF (cuisine créole)'},
+ {q:'Que fait-on ensuite ?',r:'On fait suer les oignons dans les sucs du poulet, on ajoute les épices pilées et le curcuma, puis les tomates qu\'on laisse légèrement caraméliser. On ajoute le thym et le poulet, on recouvre d\'eau et on laisse cuire 45 minutes.',src:'RTBF (cuisine créole)'},
+ {q:'La cuisson est-elle toujours la même ?',r:'Non. Un cari de porc et chouchou mijote environ 30 minutes, tout comme un cari d\'andouille boucanée (temps de cuisson indiqué : 30 minutes). Le poulet demande plutôt 45 minutes.',src:'L\'Île aux épices (cari porc chouchou) ; Afrik.com (cari zandouille)'},
+ {q:'Que valent les chiffres du labo ?',r:'Les recettes varient selon les familles : certaines ajoutent du massalé, du combava ou du piment. Les doses et durées du labo sont des repères tirés de plusieurs recettes, pas une règle.',src:'RTBF ; Afrik.com ; L\'Île aux épices ; limite du labo'}
+]);
+L.init({jeu:'cari',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__ca={Ag:Ag,Oi:Oi,Cu:Cu,To:To,Mi:Mi,etoiles:etoiles,wz:wz,set:function(a,b){col=a;thy=b;maj()}};
+
+})();
+</script></body></html>

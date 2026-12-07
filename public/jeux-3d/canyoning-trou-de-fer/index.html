@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14323f">
+<title>Kwélafé · Canyoning Trou de Fer</title>
+<style>
+:root{--ocean:#1d6fa5;--canne:#2f7d4f;--soleil:#f2c230;--flamboyant:#d9402f;--terre:#5a3d2b;--nuit:#12262f;--creme:#fbf3dc;--bord:max(22px,env(safe-area-inset-left),5vmin);--bas:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--creme);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;touch-action:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+.btn{min-height:48px;padding:10px 20px;border-radius:999px;background:var(--soleil);color:#3a2a10;font-weight:700;box-shadow:0 4px 0 #b88a14,0 8px 16px rgba(0,0,0,.28);transition:transform .12s}
+.btn:active{transform:translateY(2px)}
+.btn.doux{background:rgba(251,243,220,.16);color:var(--creme);box-shadow:0 0 0 2px rgba(251,243,220,.35) inset}
+.btn:focus-visible,.puce:focus-visible,.rond:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* HUD */
+#hud{position:absolute;z-index:5;left:var(--bord);right:var(--bord);top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pastille{background:rgba(18,38,47,.62);border-radius:999px;padding:5px 12px;font-weight:700;font-size:15px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.groupe{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rond{width:46px;height:46px;border-radius:50%;background:rgba(18,38,47,.7);font-size:20px;display:grid;place-items:center;pointer-events:auto;box-shadow:0 0 0 2px rgba(251,243,220,.35) inset}
+#jauge-zone{align-self:center;width:min(300px,64vw);pointer-events:none}
+#jauge{position:relative;height:14px;border-radius:999px;background:rgba(18,38,47,.7);box-shadow:0 0 0 2px rgba(251,243,220,.3) inset;overflow:hidden}
+#bande{position:absolute;top:0;bottom:0;background:rgba(80,200,120,.55)}
+#curseur{position:absolute;top:-1px;bottom:-1px;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 6px #fff}
+#jauge-txt{text-align:center;font-size:12px;text-shadow:0 1px 2px #000;margin-top:2px}
+/* Commandes */
+#bas{position:absolute;z-index:5;left:var(--bord);right:var(--bord);bottom:calc(var(--bas) + 40px);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+.cmd{pointer-events:auto;border-radius:22px;background:rgba(18,38,47,.62);color:var(--creme);font-weight:800;box-shadow:0 0 0 3px rgba(251,243,220,.4) inset,0 6px 16px rgba(0,0,0,.35);display:grid;place-items:center;text-align:center;line-height:1.1}
+.cmd.lat{width:clamp(64px,17vmin,92px);height:clamp(64px,17vmin,92px);font-size:30px}
+#descendre{flex:1;max-width:260px;height:clamp(64px,17vmin,92px);font-size:18px;background:rgba(217,64,47,.78)}
+.cmd.actif{background:rgba(242,194,48,.85);color:#3a2a10}
+#lien{position:absolute;z-index:9;left:0;right:0;bottom:calc(var(--bas) + 8px);text-align:center;font-size:13px;pointer-events:none}
+#lien span{display:inline-block;padding:4px 14px;border-radius:999px;color:#fff3c2;font-weight:700;background:rgba(18,38,47,.55);box-shadow:0 0 14px 3px rgba(255,170,40,.55),0 0 2px 1px rgba(255,214,120,.9) inset;text-shadow:0 0 8px rgba(255,170,40,.9)}
+/* Écrans */
+.ecran{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) var(--bord) calc(var(--bas) + 44px);background:radial-gradient(ellipse at 50% 40%,rgba(10,28,38,.35),rgba(10,28,38,.78))}
+.carte{max-height:100%;overflow:auto;width:min(560px,100%);padding:clamp(12px,3vmin,24px);border-radius:26px;background:rgba(14,36,48,.74);box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 2px rgba(251,243,220,.18) inset;text-align:center;touch-action:pan-y;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.carte h1{margin:0;font-size:clamp(26px,7vmin,46px);line-height:1.05;text-shadow:0 3px 10px rgba(0,0,0,.7);letter-spacing:.5px}
+.carte h1 b{color:var(--soleil)}
+.carte h2{margin:0 0 6px;font-size:clamp(22px,5.5vmin,32px);text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.carte p{margin:8px 0;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.consigne{font-size:clamp(15px,3.6vmin,19px);font-weight:600}
+.petit{font-size:13px;opacity:.9}
+.rang{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}
+.puces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.puce{min-height:58px;border-radius:16px;background:rgba(251,243,220,.14);box-shadow:0 0 0 2px rgba(251,243,220,.25) inset;padding:6px 4px;font-size:13px;font-weight:700;pointer-events:auto}
+.puce[aria-pressed=true]{background:rgba(242,194,48,.9);color:#3a2a10}
+.puce[disabled]{opacity:.45}
+.puce small{display:block;font-weight:600;font-size:12px}
+.etoiles{font-size:clamp(34px,9vmin,52px);letter-spacing:6px;color:var(--soleil);text-shadow:0 3px 10px rgba(0,0,0,.6);min-height:1.2em}
+.levre{margin:10px 0;padding:10px 14px;border-radius:16px;background:rgba(47,125,79,.45);box-shadow:0 0 0 2px rgba(190,240,200,.35) inset;text-align:left;font-size:15px}
+.levre b{color:var(--soleil)}
+.defi{margin:8px 0;padding:6px 12px;border-radius:12px;background:rgba(29,111,165,.5);font-size:14px}
+.album{text-align:left;margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}
+.album li{padding:8px 12px;border-radius:14px;background:rgba(251,243,220,.12);font-size:14px}
+.album li.ferme{opacity:.5;font-style:italic}
+.entete{position:sticky;top:-2px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px;background:rgba(14,36,48,.96)}.entete h2{margin:0}.entete .btn{min-height:44px;padding:6px 16px}
+.reglage{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;text-align:left}
+.inter{position:relative;width:62px;height:34px;border-radius:999px;background:rgba(251,243,220,.25);flex:none;pointer-events:auto}
+.inter::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.inter[aria-checked=true]{background:var(--canne)}
+.inter[aria-checked=true]::after{left:32px}
+#annonce{position:absolute;z-index:6;left:0;right:0;top:34%;text-align:center;font-size:clamp(20px,5vmin,32px);font-weight:800;text-shadow:0 3px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#annonce.vu{opacity:1}
+@media (max-height:430px) and (orientation:landscape){.album{grid-template-columns:1fr 1fr}#e-album .carte{width:min(760px,100%)}.carte{padding:10px 16px}.carte h1{font-size:30px}.rang{margin-top:6px}.puce{min-height:46px}.etoiles{font-size:30px}.levre{margin:6px 0;font-size:14px;padding:6px 10px}.cmd.lat,#descendre{height:60px}.cmd.lat{width:60px}.rond{width:40px;height:40px}.pastille{padding:3px 10px;font-size:14px}.defi{margin:4px 0}.carte p{margin:4px 0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv" aria-label="Descente du canyon du Trou de Fer"></canvas>
+  <div id="fx"></div>
+
+  <div id="hud" hidden>
+    <div class="ligne">
+      <div class="groupe"><span class="pastille" id="vies" aria-label="Kouraz"></span><span class="pastille" id="etape"></span></div>
+      <div class="groupe"><span class="pastille" id="lets">🍒 0</span><span class="pastille" id="score">0</span>
+        <button class="rond zone-interactive" id="b-pause" aria-label="Pause">⏸</button>
+        <button class="rond zone-interactive" id="b-muet" aria-label="Couper le son" aria-pressed="false">🔊</button></div>
+    </div>
+    <div id="jauge-zone"><div id="jauge"><div id="bande"></div><div id="curseur"></div></div><div id="jauge-txt">Allure de la corde</div></div>
+  </div>
+  <div id="annonce" role="status" aria-live="polite"></div>
+
+  <div id="bas" hidden>
+    <button class="cmd lat zone-interactive" id="gauche" aria-label="Couloir de gauche">◀</button>
+    <button class="cmd zone-interactive" id="descendre" aria-label="Maintenir pour descendre">MAINTIENS<br>POUR DESCENDRE</button>
+    <button class="cmd lat zone-interactive" id="droite" aria-label="Couloir de droite">▶</button>
+  </div>
+
+  <!-- Affiche -->
+  <div class="ecran" id="e-titre">
+    <div class="carte">
+      <h1>Canyoning<br><b>Trou de Fer</b></h1>
+      <p class="consigne">Maintiens pour descendre, change de couloir pour éviter les blocs.</p>
+      <div class="puces" id="puces"></div>
+      <div class="defi" id="defi"></div>
+      <div class="rang">
+        <button class="btn zone-interactive" id="b-jouer">Jouer</button>
+        <button class="btn doux zone-interactive" id="b-album">Lé vré !</button>
+        <button class="btn doux zone-interactive" id="b-quiz">Quiz 🧠</button>
+        <button class="btn doux zone-interactive" id="b-regl">Réglages</button>
+      </div>
+      <p class="petit" id="total"></p>
+    </div>
+  </div>
+
+  <div class="ecran" id="e-fin" hidden>
+    <div class="carte">
+      <h2 id="f-titre"></h2>
+      <div class="etoiles" id="f-etoiles" aria-live="polite"></div>
+      <p id="f-detail"></p>
+      <div class="levre" id="f-levre"></div>
+      <div class="rang" id="f-btns"></div>
+    </div>
+  </div>
+
+  <div class="ecran" id="e-pause" hidden>
+    <div class="carte">
+      <h2>Petite pause</h2>
+      <p>Respire un bon coup, la corde t'attend.</p>
+      <div class="rang">
+        <button class="btn zone-interactive" id="p-reprendre">Reprendre</button>
+        <button class="btn doux zone-interactive" id="p-regl">Réglages</button>
+        <button class="btn doux zone-interactive" id="p-menu">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ecran" id="e-regl" hidden>
+    <div class="carte">
+      <h2>Réglages</h2>
+      <div class="reglage"><span>Son et ambiances</span><button class="inter zone-interactive" id="r-son" role="switch" aria-checked="true" aria-label="Son"></button></div>
+      <div class="reglage"><span>Effets légers (moins de particules)</span><button class="inter zone-interactive" id="r-leger" role="switch" aria-checked="false" aria-label="Effets légers"></button></div>
+      <p class="petit">Simulation pédagogique. Dans la réalité, la descente du Trou de Fer est réservée aux experts, avec un guide diplômé.</p>
+      <div class="rang">
+        <button class="btn zone-interactive" id="r-retour">Retour</button>
+        <button class="btn doux zone-interactive" id="r-raz">Effacer ma progression</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ecran" id="e-album" hidden>
+    <div class="carte">
+      <div class="entete"><h2>Lé vré ! Mon album</h2><button class="btn doux zone-interactive" id="a-retour">Retour</button></div>
+      <ul class="album" id="album"></ul>
+    </div>
+  </div>
+
+  <div id="lien"><span>kwelafeproduction.com</span></div>
+</div>
+
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+
+/* ---------- Données ---------- */
+var ETAPES=[
+ {nom:'Entrée du Bras de Caverne',court:'Entrée',long:100,type:'chute',obst:'bloc',dens:6.2,pluie:.35,teinte:'#2d6a80'},
+ {nom:'La deuxième chute',court:'Chute 2',long:90,type:'chute',obst:'bloc',dens:5.4,pluie:.45,teinte:'#2b6277'},
+ {nom:'Le Corridor',court:'Corridor',long:75,type:'nage',obst:'branche',dens:4.6,pluie:.2,teinte:'#1d6fa5'},
+ {nom:'La Lessiveuse',court:'Lessiveuse',long:130,type:'chute',obst:'bloc',dens:4.4,pluie:.6,teinte:'#285a70'}
+];
+var FAITS=[
+ "Le Trou de Fer est un gouffre d'environ 300 mètres de profondeur, creusé dans le massif du Piton des Neiges par le Bras de Caverne et la ravine Mazerin.",
+ "En quatre sauts, l'eau y descend de plus de 700 mètres. Le plus grand fait environ 300 mètres : c'est la plus haute cascade de France.",
+ "On raconte que son nom vient du son métallique des chutes d'eau qui frappent la roche.",
+ "Au pied de la dernière chute, la brume mouille tout le monde. Les canyonistes l'appellent la Lessiveuse.",
+ "Le Trou de Fer se trouve dans le Parc national de La Réunion, inscrit au patrimoine mondial de l'UNESCO.",
+ "Pour admirer le gouffre en toute sécurité, rendez-vous au belvédère, par le sentier de Bélouve. La descente du canyon est réservée aux experts, avec un guide."
+];
+var V_MIN=.9,V_MAX=4.8,SURE_A=1.2,SURE_B=3.2;
+
+/* ---------- Sauvegarde ---------- */
+var CLE='kw_canyon_trou_de_fer_v1';
+var S={etoiles:[0,0,0,0],letchis:0,album:[],meilleur:0,defi:'',son:true,leger:false,derniere:0};
+function charger(){try{var j=JSON.parse(localStorage.getItem(CLE)||'null');if(j&&typeof j==='object'){for(var k in S)if(j[k]!==undefined)S[k]=j[k];}}catch(e){}
+ if(!Array.isArray(S.etoiles)||S.etoiles.length!==4)S.etoiles=[0,0,0,0];
+ S.letchis=Math.max(0,+S.letchis||0);if(!Array.isArray(S.album))S.album=[];}
+function sauver(){try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}}
+charger();
+
+/* ---------- KwFX ---------- */
+var fx=null,fxOk=false;
+function initFx(){
+ try{fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'canyoning-trou-de-fer',manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/',volume:S.son?1:0,vibrations:true,messagesTypes:['serie'],ombres:!S.leger,dprMax:S.leger?1:1.5});fxOk=true}catch(e){console.warn('KwFX indisponible',e);fx=null;fxOk=false}
+}
+function F(nom,a,b){if(!fxOk)return;try{return fx[nom](a,b)}catch(e){}}
+function EV(nom,o){if(!fxOk)return;try{fx.evenement(nom,o||{})}catch(e){}}
+function volume(){if(fxOk){try{fx.opt.volume=S.son?1:0;if(!S.son)fx.musique(false)}catch(e){}}}
+
+/* ---------- Canvas ---------- */
+var cv=$('cv'),ctx=cv.getContext('2d'),W=0,H=0,DPR=1;
+function resize(){
+ DPR=Math.min(window.devicePixelRatio||1,S.leger?1:2);
+ W=Math.max(1,window.innerWidth);H=Math.max(1,window.innerHeight);
+ cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+ layout();
+}
+function layout(){
+ G.canW=Math.min(W*.94,540);G.laneW=G.canW/3;G.cx=W/2;
+ var land=W>H,hd=$('hud').getBoundingClientRect();var hb=$('hud').hidden?0:hd.bottom;
+ G.py=Math.max(H*.3,hb+64);
+ G.ppu=Math.max(17,Math.min(H/(land?18:16),44));
+}
+var G={canW:480,laneW:160,cx:0,py:150,ppu:30};
+
+/* ---------- Textures (peintes, une seule fois) ---------- */
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fabriqueRoche(seed,base,hl,mousse){
+ var c=document.createElement('canvas');c.width=c.height=256;var x=c.getContext('2d'),r=rng(seed);
+ x.fillStyle=base;x.fillRect(0,0,256,256);
+ for(var i=0;i<26;i++){var w=6+r()*18,px=r()*256;x.fillStyle='rgba('+(r()<.5?'0,0,0,':'255,235,200,')+(.05+r()*.1)+')';x.fillRect(px,0,w,256)}
+ for(i=0;i<90;i++){x.strokeStyle='rgba(20,12,8,'+(.1+r()*.2)+')';x.lineWidth=1+r()*2;x.beginPath();var sx=r()*256,sy=r()*256;x.moveTo(sx,sy);x.lineTo(sx+(r()-.5)*14,sy+20+r()*60);x.stroke()}
+ for(i=0;i<14;i++){x.fillStyle=mousse;x.globalAlpha=.25+r()*.3;x.beginPath();x.ellipse(r()*256,r()*256,8+r()*26,6+r()*18,0,0,6.3);x.fill()}
+ x.globalAlpha=1;
+ /* raccord vertical : copie du haut vers le bas en fondu */
+ return c;
+}
+var TEX={};
+function textures(){
+ TEX.fond=fabriqueRoche(7,'#4b3a2f','#6b5545','#2f6b3a');
+ TEX.mur=fabriqueRoche(21,'#33271f','#4a382c','#25592f');
+ TEX.nage=fabriqueRoche(33,'#2f4650','#456372','#2c6b4a');
+}
+
+/* ---------- Jeu ---------- */
+var etat='titre',pause=false,choix=0,jeu=null,tPrec=0,tEcoule=0,bot=false,annonceT=0;
+var tenir=false;
+function seedDuJour(){return Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)}
+function defiDuJour(){var d=seedDuJour();return{etape:d%4,besoin:6+d%4,id:String(d)}}
+
+function genere(idx){
+ var E=ETAPES[idx],r=rng(1000+idx*77),objs=[],d=14,derniereLane=1;
+ while(d<E.long-6){
+  var gap=E.dens*(0.8+r()*.5);d+=gap;
+  var nb=(idx>=1&&r()<(idx===1?.15:.22))?2:1,lanes=[0,1,2],ls=[];
+  for(var k=0;k<nb;k++){var li=Math.floor(r()*lanes.length);ls.push(lanes[li]);lanes.splice(li,1)}
+  ls.forEach(function(l){objs.push({k:E.obst,lane:l,d:d,pris:false,f:r()})});
+  /* letchis dans un couloir libre, en petite série */
+  var libre=lanes[Math.floor(r()*lanes.length)];
+  if(r()<.82){var n=r()<.5?3:2;for(var j=0;j<n;j++)objs.push({k:'letchi',lane:libre,d:d+gap*.45+j*1.4,pris:false,f:r()})}
+  derniereLane=libre;
+ }
+ /* complète pour garantir assez de letchis (défi du jour) */
+ var cnt=objs.filter(function(o){return o.k==='letchi'}).length;
+ while(cnt<14){objs.push({k:'letchi',lane:Math.floor(r()*3),d:10+r()*(E.long-16),pris:false,f:r()});cnt++}
+ objs.sort(function(a,b){return a.d-b.d});
+ return objs;
+}
+function nouvellePartie(idx){
+ choix=idx;S.derniere=idx;
+ var E=ETAPES[idx];
+ jeu={idx:idx,E:E,objs:genere(idx),dist:0,v:1.8,lane:1,x:1,vies:3,lets:0,total:0,score:0,serie:0,trop:0,cool:0,temps:0,fin:false,touches:0,flash:0,secousse:0,part:[],bulles:[],oiseau:{x:.3,y:.12,t:0}};
+ jeu.total=jeu.objs.filter(function(o){return o.k==='letchi'}).length;
+ etat='jeu';pause=false;
+ $('e-titre').hidden=$('e-fin').hidden=$('e-pause').hidden=$('e-regl').hidden=$('e-album').hidden=true;
+ $('hud').hidden=false;$('bas').hidden=false;
+ majHud();layout();
+ annonce(E.nom,1500);
+ EV('debut');
+ /* ambiance */
+ F('meteo',null);
+ if(E.pluie>0){F('meteo','pluie',{force:E.pluie})}
+ F('brouillard',false);
+ if(S.son)F('musique',true,{style:'trankil'});
+}
+function quitterJeu(){layout();
+ etat='titre';jeu=null;$('hud').hidden=true;$('bas').hidden=true;
+ F('meteo',null);F('brouillard',false);F('musique',false);
+ $('e-fin').hidden=$('e-pause').hidden=$('e-regl').hidden=$('e-album').hidden=true;$('e-titre').hidden=false;majTitre();
+}
+function annonce(txt,ms){var a=$('annonce');a.textContent=txt;a.classList.add('vu');clearTimeout(annonceT);annonceT=setTimeout(function(){a.classList.remove('vu')},ms||1400)}
+function majHud(){
+ if(!jeu)return;
+ var v='';for(var i=0;i<3;i++)v+=i<jeu.vies?'❤️':'🤍';
+ $('vies').textContent=v;$('etape').textContent=(jeu.idx+1)+'/4 · '+jeu.E.court;
+ $('lets').textContent='🍒 '+jeu.lets;$('score').textContent=jeu.score;
+}
+function laneX(l){return G.cx+(l-1)*G.laneW}
+function changeLane(dir){if(!jeu||pause||jeu.fin)return;var n=Math.max(0,Math.min(2,jeu.lane+dir));if(n!==jeu.lane){jeu.lane=n;EV('clic')}}
+
+function maj(dt){
+ if(!jeu||pause||jeu.fin)return;
+ var J=jeu,E=J.E;
+ J.temps+=dt;
+ var cible=tenir?V_MAX:V_MIN,acc=tenir?2.4:3.0;
+ J.v+=(cible-J.v)*Math.min(1,acc*dt);
+ if(bot){var pr=prochain(J);var ls=cherche(J,pr);J.lane=ls;tenir=J.v<2.6}
+ J.dist+=J.v*dt;
+ J.x+=(J.lane-J.x)*Math.min(1,12*dt);
+ J.cool=Math.max(0,J.cool-dt);J.flash=Math.max(0,J.flash-dt);J.secousse=Math.max(0,J.secousse-dt);
+ /* corde qui chauffe */
+ if(J.v>SURE_B+.05){J.trop+=dt;if(J.trop>1.2&&J.cool<=0){touche('Doucement, la corde chauffe !',true)}}else J.trop=Math.max(0,J.trop-dt*1.5);
+ /* collisions */
+ for(var i=0;i<J.objs.length;i++){var o=J.objs[i];if(o.pris)continue;
+  var dd=o.d-J.dist;if(dd>1.4)break;
+  if(dd<-1.4)continue;
+  var dl=Math.abs(o.lane-J.x);
+  if(o.k==='letchi'){
+   if(Math.abs(dd)<.9&&dl<.55){o.pris=true;J.lets++;J.serie++;J.score+=10;
+    var px=laneX(o.lane),py=G.py+dd*G.ppu;
+    EV(J.serie%3===0?'combo':'bonne',{x:px,y:py,n:J.serie});if(J.serie%3===0){annonce('Série de '+J.serie+' !',700);J.score+=5}
+    majHud()}
+  }else{
+   if(Math.abs(dd)<.7&&dl<.52&&J.cool<=0){o.pris=true;touche(o.k==='bloc'?'Aïe, un bloc !':'Une branche !',false,laneX(o.lane),G.py+dd*G.ppu)}
+  }
+ }
+ /* fin d'étape */
+ if(J.dist>=E.long){J.dist=E.long;terminer(true)}
+ /* jauge */
+ var c=Math.max(0,Math.min(1,J.v/V_MAX))*100;$('curseur').style.left=c+'%';
+}
+function touche(msg,corde,x,y){
+ var J=jeu;J.vies--;J.cool=2.2;J.serie=0;J.touches++;J.flash=.35;J.secousse=.3;J.trop=0;if(corde)J.v=2.2;
+ EV('erreur',{x:x||G.cx,y:y||G.py});if(msg)annonce(msg,1100);majHud();
+ if(J.vies<=0){terminer(false)}
+}
+function prochain(J){for(var i=0;i<J.objs.length;i++){var o=J.objs[i];if(o.k!=='letchi'&&!o.pris&&o.d>J.dist-.5)return o}return null}
+function cherche(J,pr){
+ /* petit robot de test : regarde un peu devant, évite les obstacles, vise les letchis */
+ var look=J.v*1.15+1.2,bl=[false,false,false],i,o,dd;
+ for(i=0;i<J.objs.length;i++){o=J.objs[i];if(o.k==='letchi'||o.pris)continue;dd=o.d-J.dist;if(dd>look)break;if(dd>-.9)bl[o.lane]=true}
+ var l=J.lane,best=l;
+ if(bl[l]){var c=[l-1,l+1].filter(function(x){return x>=0&&x<=2&&!bl[x]});if(c.length)best=c[0];else best=l}
+ else{for(i=0;i<J.objs.length;i++){o=J.objs[i];if(o.k!=='letchi'||o.pris)continue;dd=o.d-J.dist;if(dd>look+1)break;if(dd>0&&Math.abs(o.lane-l)===1&&!bl[o.lane]){best=o.lane;break}}}
+ return best;
+}
+function terminer(ok){
+ var J=jeu;J.fin=true;tenir=false;releve();
+ F('meteo',null);F('brouillard',false);F('musique',false);
+ $('hud').hidden=true;$('bas').hidden=true;
+ var ratio=J.total?J.lets/J.total:0,etoiles=0;
+ if(ok){etoiles=1;if(J.vies>=2)etoiles++;if(ratio>=.7)etoiles++;
+  J.score+=J.vies*20+Math.max(0,Math.round(70-J.temps));
+  if(etoiles>S.etoiles[J.idx])S.etoiles[J.idx]=etoiles;
+  S.letchis+=J.lets;if(J.score>S.meilleur)S.meilleur=J.score;
+  if(S.album.indexOf(J.idx)<0)S.album.push(J.idx);
+  var tot=S.etoiles.reduce(function(a,b){return a+b},0);
+  if(tot>=6&&S.album.indexOf(4)<0)S.album.push(4);
+  var dj=defiDuJour(),defiOk=false;
+  if(dj.etape===J.idx&&J.lets>=dj.besoin&&S.defi!==dj.id){S.defi=dj.id;S.letchis+=5;defiOk=true;if(S.album.indexOf(5)<0)S.album.push(5)}
+  sauver();
+  EV('victoire');
+ }else{EV('defaite');sauver()}
+ etat='fin';
+ var titre=$('f-titre'),det=$('f-detail'),lev=$('f-levre'),btns=$('f-btns');
+ btns.innerHTML='';
+ if(ok){
+  titre.textContent=J.idx===3?'Bravo, tu as atteint le fond du Trou de Fer !':'Chute réussie, bravo !';
+  det.textContent='Letchis : '+J.lets+' sur '+J.total+'   ·   Courage restant : '+J.vies+'/3   ·   Score : '+J.score+(defiOk?'   ·   Défi du jour réussi, +5 letchis !':'');
+  lev.innerHTML='<b>Lé vré !</b> '+FAITS[J.idx];lev.hidden=false;
+  if(J.idx<3)bouton(btns,'Chute suivante',function(){nouvellePartie(J.idx+1)},false);
+  bouton(btns,'Rejouer',function(){nouvellePartie(J.idx)},J.idx<3);
+ }else{
+  titre.textContent='On reprend son souffle ?';
+  det.textContent='La corde a un peu chauffé. Ce n’est pas grave : on repart tranquillement, avec '+J.lets+' letchis déjà ramassés.';
+  lev.innerHTML='<b>Lé vré !</b> '+FAITS[J.idx];lev.hidden=false;
+  bouton(btns,'Rejouer',function(){nouvellePartie(J.idx)},false);
+ }
+ bouton(btns,'Menu',quitterJeu,true);
+ $('f-etoiles').textContent='';$('f-etoiles').hidden=!ok;
+ $('e-fin').hidden=false;
+ if(ok){var s='';var n=etoiles;setTimeout(function(){var k=0;(function pas(){if(etat!=='fin')return;s+='★';$('f-etoiles').textContent=s+'☆☆☆'.slice(0,3-s.length);k++;if(k<n){setTimeout(pas,420)}})()},350)}
+ majTitre();
+}
+function bouton(parent,txt,fn,doux){var b=document.createElement('button');b.className='btn'+(doux?' doux':'')+' zone-interactive';b.textContent=txt;tap(b,fn);parent.appendChild(b);return b}
+
+/* ---------- Dessin ---------- */
+function tuile(img,off,alpha,x0,w){
+ ctx.globalAlpha=alpha;var s=256,o=((off%s)+s)%s;
+ for(var y=-o;y<H;y+=s)ctx.drawImage(img,0,0,s,s,x0,y,w,s+1);
+ ctx.globalAlpha=1;
+}
+function dessine(t){
+ var J=jeu,idx=J?J.idx:(choix||0),E=ETAPES[idx],nage=E.type==='nage';
+ var dist=J?J.dist:t*.0007;
+ var off=dist*G.ppu;
+ var sx=0,sy=0;if(J&&J.secousse>0){sx=(Math.random()-.5)*8*J.secousse*3;sy=(Math.random()-.5)*6*J.secousse*3}
+ ctx.save();ctx.translate(sx,sy);
+ /* ciel au fond du gouffre */
+ var g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'#2a5a6e');g.addColorStop(1,'#18323f');ctx.fillStyle=g;ctx.fillRect(-10,-10,W+20,H+20);
+ /* paroi du fond (parallaxe lente) */
+ var cx=G.cx,cw=G.canW,l=cx-cw/2,r=cx+cw/2;
+ tuile(nage?TEX.nage:TEX.fond,off*.35,1,0,W);
+ /* voile de teinte (couleur d'étape) */
+ ctx.fillStyle=E.teinte;ctx.globalAlpha=nage?.45:.28;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+ /* chute d'eau décorative, du côté opposé au joueur */
+ if(!nage){
+  var fw=G.laneW*.46,fxl=(idx%2===0)?l+G.laneW*.18:r-G.laneW*.18-fw;
+  var gr=ctx.createLinearGradient(fxl,0,fxl+fw,0);gr.addColorStop(0,'rgba(255,255,255,.0)');gr.addColorStop(.5,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gr;ctx.fillRect(fxl,0,fw,H);
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();
+  var sh=(t*.5+off*.6);for(var i=0;i<9;i++){var xx=fxl+fw*(.12+.095*i*1.0),y0=((sh*(1.1+i*.07))%140);for(var y=-140+y0;y<H;y+=140){ctx.moveTo(xx,y);ctx.lineTo(xx+(i%2?2:-2),y+46)}}
+  ctx.stroke();
+ }else{
+  /* eau du corridor : reflets qui défilent */
+  ctx.strokeStyle='rgba(200,235,255,.22)';ctx.lineWidth=2;ctx.beginPath();
+  for(i=0;i<16;i++){var yy=((i*83+off*.9)%(H+60))-30;ctx.moveTo(l+10,yy);ctx.bezierCurveTo(l+cw*.3,yy-8,l+cw*.6,yy+8,r-10,yy)}
+  ctx.stroke();
+ }
+ /* murs latéraux sombres, bord irrégulier */
+ ctx.fillStyle='#1c130e';
+ var mw=Math.max(0,l);
+ mur(0,l,off,true);mur(W,r,off,false);
+ /* fougères et mousse sur les bords */
+ fougeres(l,off,true);fougeres(r,off,false);
+ /* objets */
+ if(J){
+  for(i=0;i<J.objs.length;i++){var o=J.objs[i];if(o.pris&&o.k==='letchi')continue;var y2=G.py+(o.d-J.dist)*G.ppu;if(y2<-60)continue;if(y2>H+60)break;
+   var x2=laneX(o.lane);
+   if(o.k==='letchi')dessineLetchi(x2,y2,t,o.f);
+   else if(o.k==='bloc')dessineBloc(x2,y2,o.f);
+   else dessineBranche(x2,y2,o.f,t);
+  }
+ }
+ /* oiseau paille-en-queue (décor) */
+ oiseau(t);
+ /* personnage */
+ var px=J?G.cx+(J.x-1)*G.laneW:G.cx,py=G.py;
+ if(J)personnage(px,py,t,J);
+ else{personnage(G.cx,G.py,t,{x:1,lane:1,v:1.5,flash:0,vies:3})}
+ /* brume */
+ var br=ctx.createRadialGradient(G.cx,H*.9,10,G.cx,H*.9,Math.max(W,H)*.7);br.addColorStop(0,'rgba(235,245,250,'+(E.type==='chute'&&idx===3?.38:.2)+')');br.addColorStop(1,'rgba(235,245,250,0)');
+ ctx.fillStyle=br;ctx.fillRect(0,0,W,H);
+ /* vignette */
+ var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,16,22,.55)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ if(J&&J.flash>0){ctx.fillStyle='rgba(217,64,47,'+(J.flash*.9)+')';ctx.fillRect(0,0,W,H)}
+ ctx.restore();
+}
+function mur(x0,xb,off,gauche){
+ ctx.beginPath();ctx.moveTo(x0,0);
+ var pas=34;for(var y=-pas;y<=H+pas;y+=pas){var k=Math.floor((y+off)/pas);var j=(Math.sin(k*12.9898)*43758.5453%1+1)%1;ctx.lineTo(xb+(gauche?-1:1)*(-6+j*14)*(1),y)}
+ ctx.lineTo(x0,H+pas);ctx.closePath();
+ var g=ctx.createLinearGradient(xb,0,x0,0);g.addColorStop(0,'#4b372b');g.addColorStop(.35,'#291c15');g.addColorStop(1,'#140d09');ctx.fillStyle=g;ctx.fill();
+ /* textures par-dessus, à la même vitesse que le décor proche */
+ ctx.save();ctx.clip();ctx.globalAlpha=.5;
+ var s=256,o=((off%s)+s)%s;
+ for(var y2=-o;y2<H;y2+=s){ctx.drawImage(TEX.mur,0,0,s,s,gauche?Math.min(xb,x0)-0:xb,y2,Math.abs(x0-xb)+s,s+1)}
+ ctx.restore();ctx.globalAlpha=1;
+}
+function fougeres(xb,off,gauche){
+ ctx.strokeStyle='#3f9d55';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();
+ var pas=96;var base=Math.floor(off/pas)-1;
+ for(var k=0;k<Math.ceil(H/pas)+3;k++){var kk=base+k;var y=kk*pas-off+((Math.sin(kk*7.1)*.5+.5)*pas*.6);var dir=gauche?1:-1;var h=(Math.sin(kk*3.7)*.5+.5);
+  var x=xb+(gauche?-4:4);
+  for(var f=0;f<5;f++){var a=(-.9+f*.45)*dir*.9;ctx.moveTo(x,y);ctx.quadraticCurveTo(x+dir*14*Math.cos(a)+dir*6,y-8-h*6,x+dir*(26+h*10)*Math.cos(a*.6),y+(f-2)*7)}
+ }
+ ctx.stroke();
+ ctx.fillStyle='rgba(60,150,80,.35)';
+ for(k=0;k<Math.ceil(H/pas)+3;k++){kk=base+k;y=kk*pas-off+30;ctx.beginPath();ctx.ellipse(xb+(gauche?-6:6),y,10,18,0,0,6.3);ctx.fill()}
+ ctx.lineCap='butt';
+}
+function dessineLetchi(x,y,t,f){
+ var r=Math.max(13,G.laneW*.11),b=Math.sin(t*.006+f*6)*2.5;
+ ctx.save();ctx.translate(x,y+b);
+ var gl=ctx.createRadialGradient(0,0,2,0,0,r*2.2);gl.addColorStop(0,'rgba(255,200,120,.45)');gl.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,0,r*2.2,0,6.3);ctx.fill();
+ ctx.fillStyle='#d9402f';ctx.beginPath();ctx.arc(0,0,r,0,6.3);ctx.fill();
+ ctx.fillStyle='rgba(120,20,15,.45)';for(var i=0;i<9;i++){var a=i*.7;ctx.beginPath();ctx.arc(Math.cos(a)*r*.55,Math.sin(a*1.3)*r*.55,2,0,6.3);ctx.fill()}
+ ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(-r*.35,-r*.4,r*.28,r*.16,-.6,0,6.3);ctx.fill();
+ ctx.fillStyle='#2f7d4f';ctx.beginPath();ctx.ellipse(r*.35,-r*.95,r*.5,r*.22,-.6,0,6.3);ctx.fill();
+ ctx.restore();
+}
+function dessineBloc(x,y,f){
+ var r=Math.max(20,G.laneW*.2);ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(6,r*.8,r*.95,r*.3,0,0,6.3);ctx.fill();
+ ctx.beginPath();var n=8;for(var i=0;i<n;i++){var a=i/n*6.283,rr=r*(.8+((Math.sin(i*5.3+f*20)+1)/2)*.35);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.85)}ctx.closePath();
+ var g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#8a7968');g.addColorStop(1,'#3c3029');ctx.fillStyle=g;ctx.fill();
+ ctx.strokeStyle='#241a14';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='rgba(60,140,80,.55)';ctx.beginPath();ctx.ellipse(-r*.2,-r*.45,r*.4,r*.15,-.2,0,6.3);ctx.fill();
+ ctx.restore();
+}
+function dessineBranche(x,y,f,t){
+ var L=G.laneW*.46;ctx.save();ctx.translate(x,y+Math.sin(t*.003+f*9)*3);ctx.rotate(-.35+f*.7);
+ ctx.strokeStyle='#5a3d2b';ctx.lineWidth=11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();
+ ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-L*.2,0);ctx.lineTo(L*.15,-L*.45);ctx.stroke();
+ ctx.fillStyle='#3f9d55';for(var i=0;i<4;i++){ctx.beginPath();ctx.ellipse(L*.15+i*4,-L*.45-i*5,13,5,.6,0,6.3);ctx.fill()}
+ ctx.lineCap='butt';ctx.restore();
+}
+function oiseau(t){
+ var x=((t*.04)%(W+240))-120,y=H*.62+Math.sin(t*.002)*12;if(H<400)y=H*.55;
+ ctx.save();ctx.translate(W-x,y);ctx.scale(-1,1);ctx.globalAlpha=.9;
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';
+ var b=Math.sin(t*.012)*7;ctx.beginPath();ctx.moveTo(-16,b);ctx.quadraticCurveTo(-6,-6-b,0,0);ctx.quadraticCurveTo(6,-6-b,16,b);ctx.stroke();
+ ctx.strokeStyle='#d9402f';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-1,3);ctx.lineTo(-46,12);ctx.stroke();
+ ctx.restore();
+}
+function personnage(x,y,t,J){
+ var bal=(J.lane-J.x)*14+Math.sin(t*.004)*2,ppu=G.ppu;
+ ctx.save();
+ /* corde */
+ ctx.strokeStyle='#f2c230';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(x+bal*.2,-10);ctx.lineTo(x+bal*.2,y-26);ctx.stroke();
+ ctx.translate(x,y);ctx.rotate(bal*.012);
+ var s=Math.max(.9,Math.min(1.35,G.laneW/110));ctx.scale(s,s);
+ /* ombre */
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(8,18,18,10,0,0,6.3);ctx.fill();
+ /* jambes (en appui sur la paroi) */
+ var jv=Math.sin(t*.01*(J.v||1))*3;
+ ctx.strokeStyle='#1d3f6e';ctx.lineWidth=9;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-14,24+jv);ctx.moveTo(6,8);ctx.lineTo(14,24-jv);ctx.stroke();
+ ctx.strokeStyle='#2a2a2a';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-14,24+jv);ctx.lineTo(-18,28+jv);ctx.moveTo(14,24-jv);ctx.lineTo(18,28-jv);ctx.stroke();
+ /* torse */
+ ctx.fillStyle='#d9402f';ctx.beginPath();ctx.roundRect?ctx.roundRect(-13,-14,26,28,8):ctx.rect(-13,-14,26,28);ctx.fill();
+ ctx.fillStyle='#f2c230';ctx.fillRect(-13,6,26,5);
+ /* bras vers la corde */
+ ctx.strokeStyle='#c98a5b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(-6,-26);ctx.moveTo(10,-8);ctx.lineTo(6,-26);ctx.stroke();
+ ctx.fillStyle='#2a2a2a';ctx.beginPath();ctx.arc(-6,-27,4,0,6.3);ctx.arc(6,-27,4,0,6.3);ctx.fill();
+ /* tête + casque */
+ ctx.fillStyle='#c98a5b';ctx.beginPath();ctx.arc(0,-24,9,0,6.3);ctx.fill();
+ ctx.fillStyle='#1d6fa5';ctx.beginPath();ctx.arc(0,-26,10.5,Math.PI,0);ctx.fill();ctx.fillRect(-10.5,-26,21,3);
+ ctx.fillStyle='#fff';ctx.fillRect(-1.5,-36,3,8);
+ ctx.restore();
+}
+
+/* ---------- Boucle ---------- */
+var tZero=0;
+function boucle(ts){
+ if(!tPrec)tPrec=ts;var dt=Math.min(.05,(ts-tPrec)/1000);tPrec=ts;tEcoule=ts;
+ try{maj(dt);dessine(ts)}catch(e){console.error(e)}
+ requestAnimationFrame(boucle);
+}
+
+/* ---------- Entrées ---------- */
+function tap(el,fn){
+ el.addEventListener('pointerup',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();fn(e)});
+ el.addEventListener('click',function(e){if(e.detail===0)fn(e)});
+}
+function maintien(el,on,off){
+ el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}on(e)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){el.addEventListener(n,function(e){off(e)})});
+}
+function releve(){tenir=false;$('descendre').classList.remove('actif')}
+maintien($('descendre'),function(){tenir=true;$('descendre').classList.add('actif')},releve);
+maintien($('gauche'),function(){changeLane(-1);$('gauche').classList.add('actif')},function(){$('gauche').classList.remove('actif')});
+maintien($('droite'),function(){changeLane(1);$('droite').classList.add('actif')},function(){$('droite').classList.remove('actif')});
+/* glisser sur la scène */
+var gx=null;
+cv.addEventListener('pointerdown',function(e){gx=e.clientX;});
+cv.addEventListener('pointermove',function(e){if(gx===null)return;var dx=e.clientX-gx;if(Math.abs(dx)>36){changeLane(dx>0?1:-1);gx=e.clientX}});
+['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){gx=null})});
+window.addEventListener('keydown',function(e){
+ if(e.repeat&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+ if(e.key==='ArrowLeft'||e.key==='q'||e.key==='a'){changeLane(-1);e.preventDefault()}
+ else if(e.key==='ArrowRight'||e.key==='d'){changeLane(1);e.preventDefault()}
+ else if(e.key===' '||e.key==='ArrowDown'){if(etat==='jeu'&&!pause){tenir=true;$('descendre').classList.add('actif');e.preventDefault()}}
+ else if(e.key==='p'||e.key==='Escape'){if(etat==='jeu')basculePause()}
+});
+window.addEventListener('keyup',function(e){if(e.key===' '||e.key==='ArrowDown')releve()});
+function basculePause(){
+ if(etat!=='jeu'||!jeu||jeu.fin)return;
+ pause=!pause;releve();$('e-pause').hidden=!pause;
+ if(pause){F('pause')}else{F('reprendre')}
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&etat==='jeu'&&!pause)basculePause()});
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){setTimeout(resize,200)});
+document.addEventListener('contextmenu',function(e){e.preventDefault()});
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+
+/* ---------- Écrans ---------- */
+function majTitre(){
+ var box=$('puces');box.innerHTML='';
+ for(var i=0;i<4;i++){(function(i){
+  var b=document.createElement('button');b.className='puce zone-interactive';
+  var ouvert=i===0||S.etoiles[i-1]>0;
+  var st='';for(var k=0;k<3;k++)st+=k<S.etoiles[i]?'★':'☆';
+  b.innerHTML=ETAPES[i].court+'<small>'+st+'</small>';
+  b.setAttribute('aria-pressed',String(i===choix));b.disabled=!ouvert;
+  tap(b,function(){if(!ouvert)return;choix=i;majTitre()});
+  box.appendChild(b)})(i)}
+ var d=defiDuJour();
+ $('defi').textContent='Défi du jour : ramasse '+d.besoin+' letchis à « '+ETAPES[d.etape].court+' »'+(S.defi===d.id?'  ✔ réussi':'');
+ $('total').textContent='🍒 '+S.letchis+' letchis'+(S.meilleur?'   ·   Meilleur score : '+S.meilleur:'');
+}
+function album(){
+ var ul=$('album');ul.innerHTML='';
+ FAITS.forEach(function(f,i){var li=document.createElement('li');
+  if(S.album.indexOf(i)>=0){li.innerHTML='<b>Lé vré !</b> '+f}else{li.className='ferme';li.textContent=i<4?'À découvrir en terminant « '+ETAPES[i].court+' ».':(i===4?'À découvrir avec 6 étoiles en tout.':'À découvrir en réussissant le défi du jour.')}
+  ul.appendChild(li)});
+}
+function montre(id){['e-titre','e-fin','e-pause','e-regl','e-album'].forEach(function(x){$(x).hidden=x!==id});}
+var retourRegl='e-titre';
+tap($('b-jouer'),function(){var i=choix;if(i>0&&S.etoiles[i-1]<=0)i=0;nouvellePartie(i)});
+tap($('b-album'),function(){album();montre('e-album')});
+tap($('a-retour'),function(){montre('e-titre')});
+tap($('b-regl'),function(){retourRegl='e-titre';majRegl();montre('e-regl')});
+tap($('p-regl'),function(){retourRegl='e-pause';majRegl();montre('e-regl')});
+tap($('r-retour'),function(){montre(retourRegl)});
+tap($('b-pause'),basculePause);
+tap($('p-reprendre'),basculePause);
+tap($('p-menu'),function(){pause=false;F('reprendre');quitterJeu()});
+function majRegl(){$('r-son').setAttribute('aria-checked',String(S.son));$('r-leger').setAttribute('aria-checked',String(S.leger));majMuet()}
+function majMuet(){var b=$('b-muet');b.textContent=S.son?'🔊':'🔇';b.setAttribute('aria-pressed',String(!S.son));b.setAttribute('aria-label',S.son?'Couper le son':'Remettre le son')}
+function basculeSon(){S.son=!S.son;volume();if(S.son&&etat==='jeu')F('musique',true,{style:'trankil'});sauver();majRegl()}
+tap($('b-muet'),basculeSon);
+tap($('r-son'),basculeSon);
+tap($('r-leger'),function(){S.leger=!S.leger;sauver();majRegl();resize()});
+tap($('r-raz'),function(){if(confirm('Effacer toute ta progression ?')){S.etoiles=[0,0,0,0];S.letchis=0;S.album=[];S.meilleur=0;S.defi='';sauver();choix=0;majTitre();majRegl()}});
+
+/* Blocage de la propagation des touchers sur les zones interactives */
+document.querySelectorAll('.zone-interactive').forEach(function(element){element.addEventListener('touchend',function(event){event.preventDefault();event.stopPropagation()},{passive:false})});
+
+/* ---------- Démarrage ---------- */
+textures();resize();
+choix=Math.min(3,Math.max(0,S.derniere||0));if(choix>0&&S.etoiles[choix-1]<=0)choix=0;
+initFx();majMuet();majTitre();
+var bande=$('bande');bande.style.left=(SURE_A/V_MAX*100)+'%';bande.style.width=((SURE_B-SURE_A)/V_MAX*100)+'%';
+requestAnimationFrame(boucle);
+
+/* Accès de test (captures et jeu automatique) */
+window.__canyon={demarrer:nouvellePartie,etat:function(){return{etat:etat,pause:pause,jeu:jeu&&{idx:jeu.idx,dist:jeu.dist,vies:jeu.vies,lets:jeu.lets,fin:jeu.fin,v:jeu.v}}},bot:function(b){bot=!!b},pause:basculePause,save:function(){return JSON.parse(JSON.stringify(S))},fx:function(){return fxOk}};
+})();
+</script>
+<script src="kwelafe-fx-quiz.js"></script>
+<script src="kwelafe-quiz-eau.js"></script>
+<script>(function(){var b=document.getElementById("b-quiz");if(b)b.onclick=function(){KwFX_QUIZ.ouvrir({jeu:"canyoning-trou-de-fer",banques:["eau"],titre:"Quiz du canyon et de l'eau",n:5})}})();</script>
+<script src="kwelafe-fx-drapeau.js"></script>
+</body>
+</html>

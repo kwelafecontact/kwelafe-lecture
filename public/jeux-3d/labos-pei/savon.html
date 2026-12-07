@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du savon · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du savon<small>Savon d'huile de coco</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<p class="doux">Simulation éducative réservée à la compréhension. La soude caustique est dangereuse : seul un adulte formé peut en manipuler.</p><div class="etapes" id="etapes"><button data-e="1">1 Sécurité</button><button data-e="2">2 Recette</button><button data-e="3">3 Mélange</button><button data-e="4">4 Cure</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La sécurité d'abord</h2><p>La soude caustique est dangereuse : elle brûle la peau et les yeux. Un adulte doit porter gants, lunettes et manches longues, et travailler dans une pièce aérée. Ici, c'est une simulation pour comprendre. Équipe ton préparateur.</p><div class="ligne"><button class="btn gros" id="bGant">Mettre les gants</button><button class="btn gros" id="bLun">Mettre les lunettes</button></div><div id="e1j"></div></div>
+<div id="e2"><h2>La recette</h2><p>Pour 500 g d'huile de coco, la soude doit réagir avec l'huile : c'est la saponification. On retire un peu de soude pour laisser de l'huile en trop (le surgras), ce qui rend le savon plus doux.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Le mélange</h2><p>Verse la soude dissoute dans l'huile, puis remue avec la main sur l'écran (glisse en rond) jusqu'à la « trace » : le mélange s'épaissit comme une crème.</p><div id="e3j"></div><div id="e3m"></div></div>
+<div id="e4"><h2>Le moulage et la cure</h2><p>On moule et on laisse reposer 48 heures, puis on démoule. Ensuite, le savon sèche et finit sa transformation pendant plusieurs semaines : c'est la cure.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un savon</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var G={gants:false,lun:false},M=null;
+var OIL=500,NAOH_KG=183;
+var Su=L.curseur($('e2c'),{id:'Su',label:'Réduction de soude (surgras)',min:0,max:20,step:1,val:2,fmt:function(v){return v+' %'},aide:'Au moins 5 % par sécurité, 8 % ou plus pour un savon doux.'});
+var Ea=L.curseur($('e2c'),{id:'Ea',label:'Eau (% du poids d\'huile)',min:15,max:40,step:1,val:25,fmt:function(v){return v+' %'},aide:'Un exemple de recette utilise 25 %.'});
+var bSo=L.barre($('e2j'),{label:'Soude à peser (g)',min:60,max:100,zones:[[60,100,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' g'},aide:'Environ 183 g de soude pour 1 kg d\'huile de coco.'});
+var bEa=L.barre($('e2j'),{label:'Eau à peser (g)',min:60,max:220,zones:[[60,220,'ok']],fmt:function(v){return Math.round(v)+' g'}});
+var bSg=L.barre($('e2j'),{label:'Douceur du savon (surgras)',min:0,max:20,zones:[[0,5,'mal'],[5,8,'warn'],[8,20,'ok']],fmt:function(v){return Math.round(v)+' %'},aide:'Sous 5 %, il reste de la soude libre : risque pour la peau.'});
+var bTr=L.barre($('e3j'),{label:'Épaisseur du mélange (trace)',min:0,max:100,zones:[[0,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ce=L.curseur($('e4c'),{id:'Ce',label:'Durée de cure',min:0,max:8,step:1,val:0,fmt:function(v){return v+' semaine'+(v>1?'s':'')},aide:'Les sources conseillent 4 à 6 semaines.'});
+var bDo=L.barre($('e4j'),{label:'Douceur pour la peau',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bDu=L.barre($('e4j'),{label:'Dureté du savon',min:0,max:100,zones:[[0,50,'warn'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){G={gants:false,lun:false};M={st:0,x:0,y:0,a:0}}
+function soude(){return OIL*NAOH_KG/1000*(1-Su.get()/100)}
+function eau(){return OIL*Ea.get()/100}
+function douceur(){var s=Su.get(),base=clamp(.35+s/20*.55,0,1),c=clamp(Ce.get()/4,0,1);return clamp(base*(.45+.55*c)+(s<5?-.2:0),0,1)}
+function durete(){var c=clamp(Ce.get()/5,0,1),e=Ea.get();return clamp((.45+.5*c)*(1-Math.max(0,e-30)/40),0,1)}
+function etoiles(){if(!(G.gants&&G.lun))return 0;if(M.st<100)return 0;var s=Su.get(),c=Ce.get(),sf=s>=5,s2=0;if(sf&&c>=4)s2=1;if(s2&&s>=8&&c>=4&&Ea.get()>=22&&Ea.get()<=30)s2=2;if(s2===2&&s<=14&&c>=5&&c<=7)s2=3;return s2}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function ok(){return G.gants&&G.lun}
+$('bGant').onclick=function(){G.gants=true;snd.pop(.2,600);ch()};$('bLun').onclick=function(){G.lun=true;snd.pop(.2,700);ch()};
+function ch(){$('e1j').innerHTML=ok()?'<div class="bravo">Équipé : gants et lunettes. Tu peux continuer.</div>':'<p class="doux">'+(G.gants?'Gants mis. ':'')+(G.lun?'Lunettes mises. ':'')+'Il manque encore un équipement.</p>';maj()}
+$('cv').addEventListener('pointermove',function(ev){if(wz.cur()!==3||!ok()||ev.buttons===0&&ev.pointerType==='mouse')return;var p=cv.pos(ev);var d=Math.hypot(p.x-M.x,p.y-M.y);if(M.x&&d<80){M.st=clamp(M.st+d*.04,0,100);snd.boucle('bouillon',.1)}M.x=p.x;M.y=p.y;maj()});
+$('cv').addEventListener('pointerup',function(){snd.boucle('bouillon',0);M.x=0});
+function bilan(){var et=etoiles(),sg=Su.get();
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Soude</td><td style="text-align:right">'+soude().toFixed(1).replace('.',',')+' g</td></tr><tr><td>Surgras</td><td style="text-align:right">'+sg+' %</td></tr><tr><td>Cure</td><td style="text-align:right">'+Ce.get()+' semaine(s)</td></tr><tr><td>Douceur</td><td style="text-align:right"><b>'+Math.round(douceur()*100)+' %</b></td></tr></table><p>'+(!ok()?'Équipe-toi d\'abord (étape 1).':M.st<100?'Remue jusqu\'à la trace (étape 3).':sg<5?'Attention : moins de 5 % de surgras, il peut rester de la soude libre. Un vrai savon ne doit pas être utilisé ainsi.':Ce.get()<4?'Il faut laisser le savon en cure au moins 4 semaines.':et>=3?'Superbe : un savon dur, doux et bien curé.':'Bon savon. Affine surgras et cure pour viser le sommet.')+'</p><p class="src">Simulation pédagogique. Pour un vrai savon, suivre une recette vérifiée et se faire accompagner par un adulte formé.</p>';
+  $('e5t').innerHTML=h;if(et>0)L.gagner('savon',et,'savon de coco réussi')}
+$('bRej').onclick=function(){nv();Su.set(2);Ea.set(25);Ce.set(0);$('e1j').innerHTML='';wz.go(1);maj()};
+function maj(){bSo.set(soude());bEa.set(eau());bSg.set(Su.get());bTr.set(M.st);bDo.set(douceur()*100);bDu.set(durete()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Douceur <b>'+Math.round(douceur()*100)+' %</b></span>';
+  var et=etoiles();function l(o,t){return '<p>'+(o?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Fais un savon de coco dur, doux et bien curé.</p>'+l(ok(),'Gants et lunettes mis')+l(et>=1,'Surgras d\'au moins 5 %, cure de 4 semaines ★')+l(et>=2,'Surgras de 8 % ou plus, eau entre 22 et 30 % ★★')+l(et>=3,'Surgras de 14 % au plus, cure de 5 à 7 semaines ★★★')+'<p class="src">Astuce : surgras entre 8 et 12 %, eau à 25 %, cure de 5 semaines.</p>'}
+[Su,Ea,Ce].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f4ece0','#b8a888');c.fillStyle='#8a7a5a';c.fillRect(0,h*.86,w,h*.14);
+  function bol(x,y,r,col,fill){c.fillStyle='#d8d8d8';c.beginPath();c.ellipse(x,y,r,r*.35,0,0,7);c.fill();c.fillStyle=col;c.beginPath();c.ellipse(x,y,r*.88,r*.28,0,0,7);c.fill();c.fillStyle='#c0c0c0';c.beginPath();c.moveTo(x-r,y);c.quadraticCurveTo(x,y+r*1.1,x+r,y);c.closePath();c.fill()}
+  if(k===1){c.fillStyle=G.gants?'#3a8ad0':'#e0b080';c.beginPath();c.arc(w*.3,h*.55,Math.min(w,h)*.12,0,7);c.fill();c.fillStyle=G.lun?'rgba(180,220,255,.7)':'rgba(255,255,255,.15)';rr(c,w*.55,h*.45,w*.25,h*.14,14);c.fill();c.strokeStyle='#333';c.lineWidth=3;c.stroke();L.etiq(c,'gants',w*.3,h*.78,'#3a2a14');L.etiq(c,'lunettes',w*.675,h*.78,'#3a2a14')}
+  else if(k===2){bol(w*.25,h*.6,w*.13,'#f5f0e0');bol(w*.55,h*.6,w*.12,'rgba(200,230,255,.9)');bol(w*.8,h*.6,w*.08,'#fff');L.etiq(c,'huile '+OIL+' g',w*.25,h*.8,'#3a2a14');L.etiq(c,'eau '+Math.round(eau())+' g',w*.55,h*.8,'#3a2a14');L.etiq(c,'soude '+soude().toFixed(0)+' g',w*.8,h*.8,'#3a2a14')}
+  else if(k===3){var th=M.st/100,col='rgb('+Math.round(245-th*10)+','+Math.round(240-th*10)+','+Math.round(225-th*20)+')';bol(w*.5,h*.55,w*.3,col);if(M.x){c.strokeStyle='#8a6a3a';c.lineWidth=6;c.beginPath();c.moveTo(M.x,M.y-40);c.lineTo(M.x,M.y);c.stroke()}L.etiq(c,ok()?(M.st>=100?'trace atteinte !':'glisse en rond pour remuer'):'équipe-toi d\'abord',w*.5,h*.2,'#3a2a14')}
+  else if(k===4){var d=douceur();c.fillStyle='#b9a78a';rr(c,w*.2,h*.4,w*.6,h*.28,12);c.fill();var n=Ce.get();c.fillStyle='rgb('+Math.round(250-n*3)+','+Math.round(245-n*3)+','+Math.round(230-n*4)+')';rr(c,w*.24,h*.44,w*.52,h*.2,10);c.fill();L.etiq(c,'cure : '+Ce.get()+' semaine(s)',w*.5,h*.28,'#3a2a14')}
+  else{for(var i=0;i<3;i++){c.fillStyle='#faf2dc';rr(c,w*.2+i*w*.22,h*.4,w*.18,h*.2,10);c.fill()}L.etiq(c,'Tes savons',w*.5,h*.2,'#3a2a14')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que se passe-t-il quand on mélange huile et soude ?',r:'C\'est la saponification : la soude transforme l\'huile en savon et en glycérine. Elle est totale : la réaction s\'arrête quand l\'huile ou la soude a disparu. Si on laisse un peu d\'huile en trop, le savon est « surgras », nourrissant et doux.',src:'Alternativi ; Consoglobe ; Aroma-Zone (fiche saponification à froid)'},
+ {q:'Pourquoi retirer de la soude ?',r:'Les indices de saponification sont des moyennes et peuvent varier. Par sécurité, on réduit la soude d\'au moins 5 %. Une réduction plus forte donne un savon plus doux, mais trop de surgras le rend sensible au rancissement et peut le faire suinter.',src:'Aroma-Zone (fiche savoir-faire)'},
+ {q:'Combien de soude pour une huile ?',r:'Chaque huile a un indice de saponification propre. L\'huile de coco, riche en acide laurique, demande environ 183 g de soude pour 1 kg d\'huile (indice proche de 257 mg de potasse par gramme, converti en soude).',src:'BTS cosmétologie (calcul d\'indice) ; Aroma-Zone (calculateur)'},
+ {q:'L\'huile de coco est-elle produite à La Réunion ?',r:'Des savonniers fabriquent bien du savon sur l\'île, mais je n\'ai pas trouvé de source qui montre une production locale d\'huile de coco. Une annonce d\'une savonnerie artisanale réunionnaise cherche d\'ailleurs un fournisseur d\'huile de coco avec expédition vers l\'île. L\'huile est donc probablement importée, alors que les huiles essentielles de géranium et de vétiver, elles, sont bien locales.',src:'EspaceAgro (annonces) ; Réunion Tourisme (Maison du Coco)'},
+ {q:'Pourquoi l\'huile de coco donne-t-elle un savon qui mousse ?',r:'L\'acide laurique qu\'elle contient en grande quantité donne un savon dur, moussant et à fort pouvoir lavant.',src:'Alternativi ; Aroma-Zone (acides gras)'},
+ {q:'Pourquoi faut-il attendre 4 à 6 semaines ?',r:'Après 48 heures de repos et le démoulage, le savon sèche pendant au moins 4 semaines. Cette cure dure 4 à 6 semaines minimum pour les savons à froid.',src:'Consoglobe ; BTS cosmétologie ; Aroma-Zone'},
+ {q:'Peut-on faire ce savon chez soi ?',r:'Seulement avec une recette vérifiée et du matériel adapté, car la soude caustique brûle. Ce labo est une simulation pour comprendre, pas un mode d\'emploi.',src:'Principe de précaution (fiches Aroma-Zone et Low-tech Lab)'}
+]);
+L.faune('gecko');L.init({jeu:'savon',onMode:function(){maj()}});
+L.loop(function(){},dessin);
+window.__s2={get M(){return M},G:G,Su:Su,Ea:Ea,Ce:Ce,etoiles:etoiles,wz:wz,done:function(){G.gants=true;G.lun=true;M.st=100;maj()}};
+
+})();
+</script></body></html>
