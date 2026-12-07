@@ -58,7 +58,7 @@ t('faible < moyen < élevé',f.instances.length<a.instances.length&&a.instances.
 t('élevé tient dans un budget de 15000 instances',e.instances.length<15000);
 const m1={bas:0,haut:0};
 t('qualité auto : baisse sous 40 i/s',F.qualiteAuto(30,'eleve',m1).qualite==='moyen');
-t('qualité auto : ne descend pas sous faible',F.qualiteAuto(20,'faible',m1).qualite==='faible');
+t('qualité auto : descend de faible à minimal, jamais en dessous',F.qualiteAuto(20,'faible',m1).qualite==='minimal'&&F.qualiteAuto(20,'minimal',{bas:0,haut:0}).qualite==='minimal');
 const m2={bas:0,haut:0};F.qualiteAuto(60,'moyen',m2);F.qualiteAuto(60,'moyen',m2);
 t('qualité auto : remonte seulement à la 3e mesure',F.qualiteAuto(60,'moyen',m2).qualite==='eleve');
 t('qualité auto : une mesure moyenne remet le compteur à zéro',(()=>{const m={bas:0,haut:2};F.qualiteAuto(50,'moyen',m);return m.haut===0})());

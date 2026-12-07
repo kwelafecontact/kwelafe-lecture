@@ -19,7 +19,7 @@ await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/com
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=7';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 // KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
 for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
@@ -393,14 +393,14 @@ function dansEau(x,z){if(solKm(x,z)<=.004)return true;
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=RIVPTS.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}
  return false;}
 function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)});
- if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?2.6:4.6,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
+ if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?1.9:3,qualite:small?'minimal':'faible',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
   // la forêt dense ne couvre que les parois raides des cirques, loin de la mer (flancs de falaise intérieurs)
   masque:(mq=>(x,z)=>mq(x,z)&&!dansEau(x,z))(window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2}))});}
 // Gouverneur de la forêt : si la fluidité tombe sous ~30 images/s pendant 3 s, la forêt passe à la qualité du dessous (eleve > moyen > faible), jamais l'inverse (pas de va-et-vient visible). ?qf=eleve|moyen|faible la fixe.
-let tForet=performance.now(),qForet=small?'faible':'moyen',gAcc=0,gN=0;const qFixe=(location.search.match(/[?&]qf=(eleve|moyen|faible)/)||[])[1];
+let tForet=performance.now(),qForet=small?'minimal':'faible',gAcc=0,gN=0;const qFixe=(location.search.match(/[?&]qf=(eleve|moyen|faible|minimal)/)||[])[1];
 host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET){FORET.maj(dt,cam,E.x,E.z);
  if(qFixe){if(qForet!==qFixe){qForet=qFixe;FORET.regler(qForet);}}
- else if(!paused&&dt>0){gAcc+=dt;gN++;if(gAcc>=3){const moy=gAcc/gN;gAcc=0;gN=0;if(moy>.034&&qForet!=='faible'){qForet=qForet==='eleve'?'moyen':'faible';FORET.regler(qForet);}}}}});
+ else if(!paused&&dt>0){gAcc+=dt;gN++;if(gAcc>=3){const moy=gAcc/gN;gAcc=0;gN=0;if(moy>.030&&qForet!=='minimal'){qForet=qForet==='eleve'?'moyen':qForet==='moyen'?'faible':'minimal';FORET.regler(qForet);}}}}});
 window.KwForetQualite=()=>qForet;
 host.extra.push(()=>{floreInit();if(!FLORE)return;const z=FLORE.suivre(E.x,E.z);if(z&&z.texte&&!paused)vers(z.texte,9000,false);});
 host.extra.push(frame);
