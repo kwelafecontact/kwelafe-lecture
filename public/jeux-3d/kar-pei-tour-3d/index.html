@@ -700,6 +700,8 @@ function initThree(){
   renderer3=new THREE.WebGLRenderer({canvas:c3,antialias:false,powerPreference:'high-performance'});
   renderer3.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3.setSize(innerWidth,innerHeight,false);
   scene3=new THREE.Scene();const sky=new THREE.Color('#bfe6ff');scene3.background=sky;scene3.fog=new THREE.FogExp2('#cfe9f7',0.0011);
+  // brouillard de hauteur (KwFX Monde 3D) : épais au bord de mer, qui s'éclaircit en montant vers les Hauts ; sans effet si cette version de three ne le permet pas
+  import('../commun/kwelafe-fx-monde3d.js').then(function(m){var f=m.brouillardHauteur(THREE,scene3,{couleur:'#cfe9f7',densite:0.0011,base:0,decroissance:0.006});if(f.userData&&f.userData.hauteur)scene3.traverse(function(o){var ms=o.material;if(!ms)return;(Array.isArray(ms)?ms:[ms]).forEach(function(q){q.needsUpdate=true;});});}).catch(function(){});
   camera3=new THREE.PerspectiveCamera(26,innerWidth/innerHeight,1,1500);
   scene3.add(new THREE.HemisphereLight('#ddf1ff','#8a7a55',0.95));
   sunL=new THREE.DirectionalLight('#fff2d0',1.5);sunL.position.set(-60,90,40);scene3.add(sunL);scene3.add(sunL.target);

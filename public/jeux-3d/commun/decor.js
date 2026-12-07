@@ -95,6 +95,28 @@ function texFeuille(teinte = 110, largeur = 1) {
 }
 
 // =====================================================================
+// Niveaux de détail (KwFX Monde 3D) : le groupe s'inscrit dans le registre du socle, qui appelle majLOD(camera) toutes les ~8 images.
+// versLoin() / versProche() ne sont appelées qu'au franchissement du seuil, avec une marge de 15 % (pas de clignotement).
+// =====================================================================
+function niveauxDetail(g, rayon, versLoin, versProche) {
+  let loin = false; const wp = new THREE.Vector3();
+  g.userData.majLOD = function (camera) {
+    g.getWorldPosition(wp);
+    const r = rayon * Math.max(1, g.scale.x), d = wp.distanceTo(camera.position);
+    const veutLoin = loin ? d > r * 0.85 : d > r * 1.15;
+    if (veutLoin === loin) return;
+    loin = veutLoin; (loin ? versLoin : versProche)();
+  };
+  lodAuto.add(new WeakRef(g));
+}
+/** Palme : plan courbé ; peu de segments de loin, là où la courbure ne se voit plus */
+function palmeGeo(l, h, segments, k) {
+  const geo = new THREE.PlaneGeometry(l, h, 1, segments), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + h / 2; p.setY(i, y); p.setZ(i, -y * y * k); }
+  geo.computeVertexNormals(); return geo;
+}
+
+// =====================================================================
 // Kaz créole
 // =====================================================================
 /**
@@ -213,6 +235,18 @@ export function kaz(o = {}) {
     ajouterLambrequin(0, haut, run, 0);
   }
   g.userData = parties;
+  // Niveau de détail : de loin, la tôle ondulée (110 segments par pan) n'est plus qu'un plan, les ondulations de 3 cm ne se voient plus
+  const toleProche = geoTole, toleLoin = new THREE.PlaneGeometry(L + 0.9, longPente, 2, 1); toleLoin.rotateX(-Math.PI / 2);
+  const auventProche = parties.auvent ? parties.auvent.geometry : null;
+  let auventLoin = null;
+  if (auventProche) { auventLoin = new THREE.PlaneGeometry(L + 0.6, Math.hypot(1.7 + 0.25, 0.5), 2, 1); auventLoin.rotateX(-Math.PI / 2); }
+  niveauxDetail(g, 70, () => {
+    for (const pan of parties.pans) pan.geometry = toleLoin;
+    if (parties.auvent) parties.auvent.geometry = auventLoin;
+  }, () => {
+    for (const pan of parties.pans) pan.geometry = toleProche;
+    if (parties.auvent) parties.auvent.geometry = auventProche;
+  });
   return ombrer(g);
 }
 
@@ -234,24 +268,29 @@ export function cocotier(h = 7, inclinaison = 1) {
   const sommet = courbe.getPoint(1);
   const texF = texFeuille(100, 1);
   const matF = Std({ map: texF, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 });
-  const geoF = new THREE.PlaneGeometry(1.4, 4.2, 1, 14);
-  const pf = geoF.attributes.position;
-  for (let i = 0; i < pf.count; i++) { const y = pf.getY(i) + 2.1; pf.setY(i, y); pf.setZ(i, -y * y * 0.075); }
-  geoF.computeVertexNormals();
+  const geoF = palmeGeo(1.4, 4.2, 14, 0.075), feuilles = [];
   for (let i = 0; i < 10; i++) {
-    const f = new THREE.Mesh(geoF, matF);
+    const f = new THREE.Mesh(geoF, matF); feuilles.push(f);
     f.position.copy(sommet);
     f.rotation.order = 'YXZ';
     f.rotation.y = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
     f.rotation.x = -0.9 - Math.random() * 0.5;
     g.add(f);
   }
-  const matCoco = Std({ color: 0x5d7a2a, roughness: 0.6 });
+  const matCoco = Std({ color: 0x5d7a2a, roughness: 0.6 }), cocos = [];
   for (let i = 0; i < 4; i++) {
     const c = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), matCoco);
     c.position.copy(sommet).add(new THREE.Vector3(Math.cos(i * 1.6) * 0.22, -0.2, Math.sin(i * 1.6) * 0.22));
-    g.add(c);
+    g.add(c); cocos.push(c);
   }
+  // Niveau de détail : de loin, palmes à 4 segments, tronc à 6 sections, noix de coco cachées (près de 1 000 triangles économisés par arbre)
+  const geoFLoin = palmeGeo(1.4, 4.2, 4, 0.075), troncProche = tronc.geometry; let troncLoin = null;
+  niveauxDetail(g, 45, () => {
+    if (!troncLoin) troncLoin = new THREE.TubeGeometry(courbe, 6, 0.17, 5);
+    for (const f of feuilles) f.geometry = geoFLoin; tronc.geometry = troncLoin; for (const c of cocos) c.visible = false;
+  }, () => {
+    for (const f of feuilles) f.geometry = geoF; tronc.geometry = troncProche; for (const c of cocos) c.visible = true;
+  });
   return ombrer(g, true, false);
 }
 
@@ -270,16 +309,17 @@ export function bananier(h = 3) {
     for (let i = 0; i < 5; i++) { const y = 60 + Math.random() * (hh - 120); c.fillRect(Math.random() < .5 ? 0 : w / 2 + 6, y, w / 2 - 6, 3); }
   });
   const matF = Std({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55 });
-  const geo = new THREE.PlaneGeometry(0.9, 2.6, 1, 10);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 1.3; p.setY(i, y); p.setZ(i, -y * y * 0.12); }
-  geo.computeVertexNormals();
+  const geo = palmeGeo(0.9, 2.6, 10, 0.12), feuilles = [];
   for (let i = 0; i < 7; i++) {
     const f = new THREE.Mesh(geo, matF);
     f.position.y = h - 0.1; f.rotation.order = 'YXZ';
     f.rotation.y = i * 0.9 + Math.random() * 0.4; f.rotation.x = -0.4 - Math.random() * 0.5;
-    g.add(f);
+    g.add(f); feuilles.push(f);
   }
+  // Niveau de détail : de loin, feuilles à 3 segments et deux feuilles de moins
+  const geoLoin = palmeGeo(0.9, 2.6, 3, 0.12);
+  niveauxDetail(g, 35, () => { feuilles.forEach((f, i) => { f.geometry = geoLoin; if (i >= 5) f.visible = false; }); },
+    () => { feuilles.forEach(f => { f.geometry = geo; f.visible = true; }); });
   return ombrer(g, true, false);
 }
 

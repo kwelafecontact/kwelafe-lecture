@@ -405,7 +405,7 @@ class Maido implements Jeu {
   fleurs = 0; serie = 0; serieMax = 0; rochers = 0; brumeFleurs = 0; precieux = 0; score = 0;
   voie = 1; pv = 1; coeurs: number; coeursMax: number; choc = 0; fini = false;
   ents: Ent[] = []; deco: Deco[] = []; prochaine = 0.9; libre = 1; defile = 0;
-  brume = 0; brumeDans: number; brumeAlpha = 0;
+  brume = 0; brumeDans: number; brumeAlpha = 0; rayonsAlpha = 0;
   appui = 0; etoiles = 0; prochainMetre = 25; eclairs = 0; defiAnnonce = false; defiCheck = 0; prochainLetchi: number; nbLetchis = 0;
   marche = false; lettreBas = 0; lettreOuv: { slogan: string; texte: string; t: number } | null = null; ponts: { titre?: string; texte: string; d: number }[] = []; fileBande: Bandeau[] = []; cheminHud = ""; phrase = 0;
   // gameplay avancé : saut, frôlements, allures, motifs de rangées, souffle de l'IA (iakwfx)
@@ -511,6 +511,8 @@ class Maido implements Jeu {
     // visuel : brume et pluie s'installent doucement
     this.brume = this.temps === "brume" ? this.tempsReste : 0;
     this.brumeAlpha = this.temps === "brume" ? Math.min(0.5, this.brumeAlpha + dt * 0.6) : Math.max(0, this.brumeAlpha - dt * 0.8);
+    // faisceaux de soleil : pleins par beau temps, plus doux dans la brume, éteints sous la pluie et l'orage
+    { const cible = this.temps === "soleil" ? 1 : this.temps === "vent" ? 0.8 : this.temps === "brume" ? 0.6 : 0; this.rayonsAlpha += (cible - this.rayonsAlpha) * Math.min(1, dt * 1.2); }
     this.pluieAlpha = this.glissant() ? Math.min(1, this.pluieAlpha + dt * 0.7) : Math.max(0, this.pluieAlpha - dt * 0.6);
     // rafales : annoncées 0,9 s avant ; effet visuel et sonore seulement
     if ((this.temps === "vent" || this.temps === "orage") && this.flux !== "frustration") {
@@ -1269,6 +1271,21 @@ class Maido implements Jeu {
   detruire() { this.fini = true; this.nettoie(); this.ents = []; this.deco = []; this.oiseaux = []; this.zoizos = []; this.betes = []; this.file = []; }
 
   // ------------------------------------------------------------ dessin
+  /** Faisceaux de soleil (version 2D des rayons de lumière du socle 3D) : quelques bandes douces qui partent du soleil, en lumière additive. */
+  faisceaux(ctx: CanvasRenderingContext2D) {
+    if (this.rayonsAlpha < 0.02 || this.qual < 0.7) return;
+    const { L, H, hy } = this, sx = L * 0.8, sy = hy * 0.12, a = this.rayonsAlpha * (1 - 0.6 * this.pal.soir) * (1 + this.brumeAlpha);
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) {
+      const ang = 1.95 + i * 0.2 + Math.sin(this.t * 0.35 + i * 1.7) * 0.025, larg = 0.045 + (i % 3) * 0.015, long = Math.max(L, H) * 1.3;
+      const x1 = sx + Math.cos(ang - larg) * long, y1 = sy + Math.sin(ang - larg) * long, x2 = sx + Math.cos(ang + larg) * long, y2 = sy + Math.sin(ang + larg) * long;
+      const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(ang) * long * 0.8, sy + Math.sin(ang) * long * 0.8);
+      const pulse = 0.75 + 0.25 * Math.sin(this.t * 0.6 + i * 2.1);
+      g.addColorStop(0, `rgba(255,236,190,${0.2 * a * pulse})`); g.addColorStop(1, "rgba(255,236,190,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H, hy, py, lw } = this, S = lutins();
     const ton = this.pal.soir, K = kw75(), amb: string = K?.pret ? K.ambiance(ton, this.temps) : "jour", vent = VENT_MS[this.temps] ?? 2.5;
@@ -1341,6 +1358,7 @@ class Maido implements Jeu {
       }
       ctx.globalAlpha = 1;
     }
+    this.faisceaux(ctx);
     if (this.pluieAlpha > 0.01) { ctx.fillStyle = `rgba(48,68,86,${0.2 * this.pluieAlpha})`; ctx.fillRect(0, 0, L, H); }
     if (this.avert > 0) { const a = 0.35 * Math.min(1, this.avert / 0.3); ctx.fillStyle = `rgba(221,243,255,${a})`; ctx.fillRect(this.avertDir > 0 ? L - 6 : 0, hy, 6, H - hy); }
     if (ton > 0) { ctx.fillStyle = `rgba(255,140,60,${0.1 * ton})`; ctx.fillRect(0, 0, L, H); }
