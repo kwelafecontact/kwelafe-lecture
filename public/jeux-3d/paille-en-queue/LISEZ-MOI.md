@@ -133,3 +133,6 @@ Le réseau hydrographique est calculé par le moteur (`KwFX_VOL.RELIEF.reseau`, 
 
 ## Rivières creusées et arbres hors de l'eau (7 déc. 2026)
 Les rivières sont maintenant des gorges : parois de roche de chaque côté, rochers de berge, fond sombre, eau qui coule plus vite dans les pentes avec de l'écume (module `KwFX_RIVIERE`, doc `commun/KWFX-RIVIERE.md`). Le terrain est percé le long du tracé. Aucun arbre ne pousse dans la mer, sur la frange de côte ni dans une rivière.
+
+## Lieux d'eau réels
+Les chutes (Langevin, Niagara, Takamaka, Anse des Cascades) et les bassins (Aigrettes, Malheur, La Paix, La Mer) sont posés à leurs coordonnées réelles par `KwFX_HYDRO` (commun/kwelafe-fx-hydro-reunion.js), ancrés sur le tracé calculé le plus proche. Les écarts mesurés sont dans `KwVol.REL.hydroEcarts`.

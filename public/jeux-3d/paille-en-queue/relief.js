@@ -57,10 +57,32 @@ export function creerRelief({scene,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
   GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207});
  }
- NET.chutes.forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
+ // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
+ const HY=window.KwFX_HYDRO;const hydroEcarts=[];
+ const convKm=(lat,lon)=>{const [qx,qy]=geoLL(lat,lon);return px2w(qx,qy);};
+ const tousPts=[];NET.rivieres.forEach(rv=>rv.pts.forEach(q=>{const [wx,wz]=px2w(q[0],q[1]);tousPts.push([wx,wz,q[0],q[1],q[3]]);}));
+ const nommees=[];
+ if(HY&&tousPts.length){
+  // écart des embouchures réelles au tracé calculé (mesure, pas décor)
+  HY.ecarts(HY.RIVIERES,tousPts,convKm).forEach(e=>hydroEcarts.push({type:'embouchure',id:e.id,distKm:+e.distKm.toFixed(2)}));
+  HY.CHUTES.forEach(c=>{const a=HY.ancrer(c,tousPts,convKm,2.5);let px,py;
+   if(a.ancre){px=tousPts[a.i][2];py=tousPts[a.i][3];}else{[px,py]=geoLL(c.lat,c.lon);}
+   const n0=liste.length;faire({id:c.id,nom:c.nom,haut:c.haut||40,large:c.large,icone:'💧',texte:c.texte},px,py,a.ancre);
+   nommees.push([px,py]);hydroEcarts.push({type:'chute',id:c.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),posee:liste.length>n0});});
+  // bassins : vasque turquoise au bord de l'eau, sur le tracé le plus proche s'il passe à moins de 0,5 km
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,6,64,64,62);
+  gr.addColorStop(0,'rgba(24,150,160,.92)');gr.addColorStop(.7,'rgba(40,175,175,.85)');gr.addColorStop(.88,'rgba(220,245,240,.7)');gr.addColorStop(1,'rgba(220,245,240,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);
+  const bt=new T.CanvasTexture(cv);
+  HY.BASSINS.forEach(b=>{const a=HY.ancrer(b,tousPts,convKm,.5),g=Math.max(0,solKm(a.x,a.z)),r=b.rayonM/1000*(small?2.2:1.8);
+   const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+   m.rotation.x=-Math.PI/2;m.position.set(a.x,g+.0008,a.z);m.renderOrder=3;m.name='bassin-'+b.id;scene.add(m);
+   hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2)});});
+ }
+ // chutes calculées : on retire celles qui doublent une chute nommée à moins de 1,2 km
+ NET.chutes.filter(c=>!nommees.some(q=>Math.hypot(q[0]-c.px,q[1]-c.py)*KM<1.2)).forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
 
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
- return {cascades:liste,reseau:NET,sectionsRivieres:RSEC,gorges:GORGES,
+ return {cascades:liste,hydroEcarts,reseau:NET,sectionsRivieres:RSEC,gorges:GORGES,
   maj(t,dt,nuit){if(GORGES)GORGES.maj(t,dt,nuit);liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);c.brumes.forEach((sp,k)=>{sp.material.opacity=(.3+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
   suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
