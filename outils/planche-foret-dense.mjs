@@ -9,15 +9,15 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await nav.newPage({ viewport: { width: 1280, height: 640 } }); const err = []; page.on("pageerror", (e) => err.push(String(e))); page.on("console", (m) => { if (m.type() === "error" && !/Failed to load/.test(m.text())) err.push(m.text()); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/__p.html`); await page.waitForFunction("window.pret===true");
-const lignes = [["tamarin-des-hauts", "bois-de-couleurs-des-hauts", "agarista", "grand-natte"], ["palmiste-rouge", "fougeresol", "branle-vert", "latanier-rouge"], ["fanjan", "fougeresol", "fanjan-male", "mahot"]];
-for (let l = 0; l < 3; l++) {
+const lignes = [["tamarin-des-hauts", "bois-de-couleurs-des-hauts", "agarista", "grand-natte"], ["palmiste-rouge", "fougeresol", "branle-vert", "latanier-rouge"], ["fanjan", "fougeresol", "fanjan-male", "mahot"], ["herbe-poa", "jonc-machaerina", "foulsapate-marron", "mahot-fleuri"]];
+for (let l = 0; l < 4; l++) {
   const r = await page.evaluate(({ l, ligne }) => {
     const T = THREE, F = KwFX_FORET_DENSE, c = document.getElementById("c"), rend = new T.WebGLRenderer({ canvas: c, antialias: true }); rend.setSize(1280, 640, false); c.style.width = "1280px";
     const sc = new T.Scene(); sc.background = new T.Color(0xaec2b4); sc.fog = new T.FogExp2(0xaec2b4, 0.004); sc.add(new T.HemisphereLight(0xdcebdc, 0x4a5a3c, 2.2)); const s = new T.DirectionalLight(0xfff1c8, 1.6); s.position.set(20, 40, 30); sc.add(s);
     const sol = new T.Mesh(new T.PlaneGeometry(200, 60), new T.MeshLambertMaterial({ color: 0x35502e })); sol.rotation.x = -Math.PI / 2; sc.add(sol);
-    let x = -ligne.length * (l === 2 ? 2.2 : 4.5) + (l === 2 ? 2.2 : 4.5), tri = 0, info = [];
-    ligne.forEach((id) => { const M = KwFX_FLORE_MONDE.meta[id] || { forme: "sol", h: [0.5, 1.2] }, f = id === "fougeresol" ? "sol" : M.forme, col = F.couleurEspece(id), h = (M.h[0] + M.h[1]) / 2 * (l === 1 && f === "palme" ? 1 : 1), g = F.geometrie(T, f, 0.8, col), m = F.materiau(T), me = new T.Mesh(g, m), w = F.LARGEUR[f] * h; me.scale.set(w, h, w); me.position.set(x, 0, 0); sc.add(me); x += (l === 2 ? 4.4 : 9); tri += g.index.count / 3; info.push(id + "(" + f + " " + col + "):" + g.index.count / 3); });
-    const cam = new T.PerspectiveCamera(40, 2, 0.1, 300); cam.position.set(0, l === 2 ? 2.4 : l ? 3 : 6, l === 2 ? 13 : 34); cam.lookAt(0, l === 2 ? 2.2 : l ? 1.8 : 4.5, 0); rend.render(sc, cam); return info.join(" ");
+    let x = -ligne.length * (l >= 2 ? 2.2 : 4.5) + (l >= 2 ? 2.2 : 4.5), tri = 0, info = [];
+    ligne.forEach((id) => { const M = KwFX_FLORE_MONDE.meta[id] || { h: [0.5, 1.2] }, f = F.formeEspece(id), col = F.couleurEspece(id), h = (id === "herbe-poa" ? 0.4 : id === "jonc-machaerina" ? 1.0 : id === "foulsapate-marron" || id === "mahot-fleuri" ? 3 : (M.h[0] + M.h[1]) / 2), g = F.geometrie(T, f, 0.8, col, F.fleurEspece(id)), m = F.materiau(T), me = new T.Mesh(g, m), w = F.LARGEUR[f] * h; me.scale.set(w, h, w); me.position.set(x, 0, 0); sc.add(me); x += (l >= 2 ? 4.4 : 9); tri += g.index.count / 3; info.push(id + "(" + f + " " + col + "):" + g.index.count / 3); });
+    const cam = new T.PerspectiveCamera(40, 2, 0.1, 300); cam.position.set(0, l >= 2 ? 2.4 : l ? 3 : 6, l >= 2 ? (l === 3 ? 11 : 13) : 34); cam.lookAt(0, l >= 2 ? 2.2 : l ? 1.8 : 4.5, 0); rend.render(sc, cam); return info.join(" ");
   }, { l, ligne: lignes[l] });
   console.log("ligne", l, r); await page.screenshot({ path: join(SORTIE, `planche-formes-${l}.png`) });
 }

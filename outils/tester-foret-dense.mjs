@@ -58,16 +58,16 @@ t('brume : pluie > brume > sec',pl.brumeDensite>br.brumeDensite&&br.brumeDensite
 t('pas de rayons la nuit',nuit.rayons===0&&br.rayons>0);
 t('moins de rayons sous la pluie',pl.rayons<br.rayons);
 // géométrie des plantes : valide, bornée, sans NaN, et budget de triangles tenu
-const FORMES=['fougere','parasol','colonne','palme','sol','eventail','buisson','touffe','rond'];
+const FORMES=['fougere','parasol','colonne','palme','sol','eventail','buisson','touffe','rond','herbe','jonc','fleurie'];
 const tri={};
-for(const f of FORMES){const D=F.donneesForme(f,0.8,'#4a8a46');const n=D.p.length/3;
+for(const f of FORMES){const D=F.donneesForme(f,0.8,'#4a8a46',f==='fleurie'?'#e8571f':undefined);const n=D.p.length/3;
  t('forme '+f+' : géométrie valide',n>8&&D.i.length%3===0&&D.i.every(i=>i>=0&&i<n)&&D.p.every(Number.isFinite)&&D.n.every(Number.isFinite)&&D.u.length===n*2&&D.c.length===n*3);
  t('forme '+f+' : uv dans [0,1]',D.u.every(v=>v>=0&&v<=1));
  t('forme '+f+' : moins de 500 triangles',D.i.length/3<500);
  tri[f]=D.i.length/3;
  const ys=[];for(let k=1;k<D.p.length;k+=3)ys.push(D.p[k]);t('forme '+f+' : tient entre le sol et 1,3 fois la hauteur',Math.min(...ys)>-0.05&&Math.max(...ys)<1.3);}
-const triTot=a.instances.reduce((x,i)=>x+(tri[F.PROFILS&&(g.KwFX_FLORE_MONDE.meta[i.id]||{forme:i.id==='fougeresol'?'sol':'rond'}).forme]||0),0);
-t('budget : moins de 450000 triangles en qualité moyenne ('+triTot+')',triTot<450000);
+const triTot=a.instances.reduce((x,i)=>x+(tri[F.formeEspece(i.id)]||0),0);
+console.log('triangles par forme',JSON.stringify(tri));t('budget : moins de 450000 triangles en qualité moyenne ('+triTot+')',triTot<450000);
 t('le fanjan a plus de feuillage que le tronc seul',tri.fougere>150);
 // savoir et registre
 const S=F.savoir;
