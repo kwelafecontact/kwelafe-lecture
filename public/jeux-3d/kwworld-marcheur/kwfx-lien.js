@@ -2,7 +2,7 @@
 // Tout est facultatif : si un module manque ou échoue, le jeu continue sans lui.
 // Une seule boucle de rendu : le jeu appelle lien.maj(dt, etat) depuis sa propre boucle.
 const BASE=new URL('../commun/',import.meta.url).href;
-const MODS=['kwelafe-fx.js?v=47','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js','kwelafe-fx-sol.js?v=1','kwelafe-fx-flore-biblio.js?v=1','kwelafe-fx-survie.js?v=1','kwelafe-fx-iakwfx-savoirs.js?v=2'];
+const MODS=['kwelafe-fx.js?v=47','kwelafe-fx-mixage.js','kwelafe-fx-sensation.js','kwelafe-fx-rendu.js','kwelafe-fx-gouverneur.js','kwelafe-fx-sol.js?v=1','kwelafe-fx-flore-biblio.js?v=1','kwelafe-fx-survie.js?v=2','kwelafe-fx-iakwfx-savoirs.js?v=2'];
 function charge(src){return new Promise(res=>{const s=document.createElement('script');s.src=BASE+src;s.async=false;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s);});}
 export async function lierKwFX(opts={}){
  const rapport={charges:[],manquants:[],erreurs:[]};
@@ -44,5 +44,11 @@ export async function lierKwFX(opts={}){
  // flore 3D de KwFX (module chargé à la demande) : fabrique des plantes péi, sans image ; la bibliothèque de flore choisit les espèces
  L.flore=async(T,scene)=>{if(L.fl)return L.fl;if(!await charge('kwelafe-fx-flore3d.js?v=1')||typeof fx.flore3d!=='function')return null;
   return sur(()=>{L.fl=fx.flore3d({THREE:T,scene,qualite:0});return L.fl;});};
+ // île vivante (KwFX V4.1, commun/kwfx-moteur/ile) : climat réunionnais (saison, altitude, côte) et effets « jus » ; opt-in, jamais copié
+ L.ile=async(o={})=>{if(L.climat)return L;const B=new URL('../commun/kwfx-moteur/ile/',import.meta.url).href;
+  for(const f of ['runtime.js','reunion-data.js','climat.js','juice.js']){const ok=await new Promise(r=>{const e=document.createElement('script');e.src=B+f;e.async=false;e.onload=()=>r(true);e.onerror=()=>r(false);document.head.appendChild(e);});if(!ok){rapport.manquants.push('ile/'+f);return L;}}
+  sur(()=>{if(window.KwClimat)L.climat=window.KwClimat.create({graine:o.graine||974,jour:o.jour??15,heure:o.heure??7,altitude:0});
+   if(window.KwJuice){L.juice=window.KwJuice.create(document.body,{zIndex:60});window.KwJuice.brancher(fx,L.juice,{correspondances:{niveau:'etoile'}});}});
+  return L;};
  return L;
 }
