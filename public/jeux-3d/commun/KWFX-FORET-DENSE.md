@@ -1,7 +1,7 @@
 # KwFX Forêt dense v1.0 « Forêt éponge » (7 décembre 2026)
 
 Module du cœur de KwFX : `commun/kwelafe-fx-foret-dense.js`. Savoir associé dans la mémoire d'iakwfx : `KwFX.iakwfx.savoirs.consulter('foret-dense')`.
-Tests : `node outils/tester-foret-dense.mjs` (76, natifs, dont la géométrie de chaque forme et le budget de triangles) et `node outils/tester-foret-dense-navigateur.mjs [dossier de captures]` (10, Chrome sans carte graphique).
+Tests : `node outils/tester-foret-dense.mjs` (115, natifs, dont la géométrie de chaque forme, le budget de triangles et le pied des arbres) et `node outils/tester-foret-dense-navigateur.mjs [dossier de captures]` (10, Chrome sans carte graphique).
 Démonstration jouable : `commun/foret-dense-demo.html` (glisser pour regarder, boutons profil, météo, qualité).
 
 ## Utilisation
@@ -29,6 +29,7 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 7. Couleurs (7 déc.) : chaque espèce a sa teinte de feuillage (table `FEUILLAGES` : tamarin des Hauts olive doré, fanjan émeraude, bois de couleurs bleuté, agarista très sombre, bois blanc citron, fougères du sol vert vif), plus un petit glissement jaune/bleu d'un arbre à l'autre. Appuyées sur des descriptions écrites quand il y en a (tamarin des Hauts au feuillage bleuté et petit tamarin vert-gris selon le Département ; mahots vert foncé, vert-roussâtre ou vert rougeâtre selon l'espèce ; agarista coriace et discolore, CBN Mascarin) ; pour bois blanc, grand natte, bois de couleurs et fanjan aucune description de couleur trouvée : choix de lecture à comparer à des photos. La planche des formes (`planche-foret-dense.mjs`) utilise maintenant ces teintes par espèce. Test : au moins 12 teintes, aucune paire trop proche, grand écart de clarté.
 8. Plantes redessinées (7 déc., 2e version) : fanjan à tronc mince et sombre et couronne de frondes bipinnées arquées ; tamarin des Hauts à branches maîtresses et gerbes de phyllodes arqués, placé dans les trouées ; arbres à feuilles larges en grappes de feuilles ; palmistes, latanier, fougères du sol. Tout sort d'un atlas de 4 textures fabriqué par le code (fronde, phyllodes, feuilles, écorce). `node outils/planche-foret-dense.mjs` produit une planche de toutes les formes de près.
 9. Reproductible : même graine, même forêt.
+10. Le pied des arbres (v1.1, 7 déc.) : sur certains grands arbres (couronne en parasol, colonne ou dôme, 5 m et plus, jamais sur les palmes, fanjans ni arbustes), des racines-contreforts apparentes (6 à 7 racines qui sortent du tronc et s'enfoncent dans le sol), une couronne de 2 à 3 fougères autour du pied et parfois une liane qui s'enroule sur le fût (deux brins, grappes de feuilles, un brin qui pend). Environ une racine pour quatre grands arbres, une liane pour six, des fougères au pied pour trois. Nouvelles formes `racines` et `liane` (164 et 194 triangles), espèces `racines-pied` et `liane-pied` (jamais dans un profil : posées par `planifier`, strate `pied`, comptée dans `parStrate.pied`). Hasard à part et ajout APRÈS le mélange : les arbres déjà placés ne bougent pas d'un centimètre. Hors sentier, hors zones à éviter, fougères au pied suivant le relief ; les racines et lianes s'enfoncent un peu (10 %) sous le pied de leur arbre pour ne pas flotter. Les racines ne bougent pas au vent. Coût mesuré en qualité moyenne : environ +12 % de triangles (477 000 contre 428 000) et 2 appels de dessin de plus ; le test de budget passe de 450 000 à 480 000.
 10. Sources et pièges : `KwFX_FORET_DENSE.savoir` (Parc national, Département, forums three.js, etc.).
 
 ## Preuves du 7 déc. 2026
@@ -44,7 +45,7 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 - Le côté du vent et l'altitude du profil sont des règles simples, pas une carte des arbres réels.
 - Branché dans Paille-en-queue (7 déc. 2026) via `KwFX_FORET_DENSE.suiveur`, voir la section « Forêt qui suit le joueur ».
 ## Prochains savoirs à ranger ici
-Lianes et mousses sur troncs, imposteurs lointains, sol mouillé sous la pluie, ruisseau (fait le 7 déc. : voir `KWFX-CASCADE.md`, type `riviere`) et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
+Mousses sur troncs, lianes sur les arbres de sous-bois (les lianes sont faites depuis le 7 déc. pour les grands arbres), imposteurs lointains, sol mouillé sous la pluie, ruisseau (fait le 7 déc. : voir `KWFX-CASCADE.md`, type `riviere`) et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
 
 
 ## Forêt qui suit le joueur (`suiveur`)
@@ -53,7 +54,7 @@ Une seule tuile (150 m de forêt à l'échelle `metre`, 110 m sur téléphone) r
 - Le profil suit l'altitude (basse < 900 m, Bébour < 1450 m, Bélouve au-dessus) ; pas de forêt hors 30 à 1850 m.
 - Centres calés sur une grille, graine par case : même endroit, même forêt. Reconstruction au plus toutes les 2,5 s ; géométries en cache (`appliquer(..., {cache: Map})`).
 - Plantes sous le niveau de la mer retirées. `zone()` sert au jeu à retirer les arbres génériques de la tuile.
-- Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=1`).
+- Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=3`).
 - Limites : vitesse sur iPhone/iPad non mesurée ; fondu par croissance (1,6 s) au changement de case ; arbres à l échelle 0,006 (plus petits qu au premier branchement).
 
 ## Dans le cœur de KwFX (7 déc. 2026)

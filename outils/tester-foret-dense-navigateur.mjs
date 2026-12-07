@@ -33,7 +33,7 @@ for (const [nom, w, h] of [["paysage", 960, 540], ["portrait", 540, 960]]) {
   }, { w, h });
   await page.screenshot({ path: join(SORTIE, `foret-dense-${nom}.png`) });
   t(nom + " : forêt construite", r.instances > 1500, r.instances);
-  t(nom + " : peu d'appels de dessin (< 20)", r.appelsRendu < 20, r.appelsRendu);
+  t(nom + " : peu d'appels de dessin (< 24, dont 2 pour les racines et les lianes du pied)", r.appelsRendu < 24, r.appelsRendu);
   t(nom + " : aucune erreur WebGL", r.gl === 0, r.gl);
   console.log(nom, JSON.stringify(r));
   if (nom === "paysage") {

@@ -1,5 +1,5 @@
 /*!
- * KwFX Forêt dense  v1.0 « Forêt éponge » : la forêt tropicale humide de La Réunion (Bébour, Bélouve, forêts de bois de couleurs), dense, étagée, brumeuse
+ * KwFX Forêt dense  v1.1 « Forêt éponge » : la forêt tropicale humide de La Réunion (Bébour, Bélouve, forêts de bois de couleurs), dense, étagée, brumeuse
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX (7 décembre 2026). Il sait installer une forêt tropicale DENSE dans n'importe quel jeu : strates (canopée, sous-canopée,
@@ -120,7 +120,9 @@
     'herbe-poa': { forme: 'herbe', h: [0.25, 0.5], couleur: '#cfc95c' },
     'jonc-machaerina': { forme: 'jonc', h: [0.7, 1.3], couleur: '#4a8c6c' },
     'foulsapate-marron': { forme: 'fleurie', h: [2, 4], couleur: '#3f7a3a', fleur: '#e8571f' },
-    'mahot-fleuri': { forme: 'fleurie', h: [2, 4], couleur: '#6f8a58', fleur: '#f4dfe0' }
+    'mahot-fleuri': { forme: 'fleurie', h: [2, 4], couleur: '#6f8a58', fleur: '#f4dfe0' },
+    'racines-pied': { forme: 'racines', h: [1, 2], couleur: '#4d3d30' },          // racines-contreforts au pied de certains grands arbres
+    'liane-pied': { forme: 'liane', h: [3, 9], couleur: '#3f8a3c' }               // liane qui s'enroule sur le tronc
   };
   function metaEspece(id) {
     if (EXTRA[id]) return EXTRA[id];
@@ -179,7 +181,47 @@
     });
     // mélanger : réduire le nombre d'instances dessinées (regler) retire alors des arbres au hasard, jamais un coin entier
     for (k = instances.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = instances[k]; instances[k] = instances[j]; instances[j] = t; }
-    return { version: '1.0', profil: profil, qualite: qualite, largeur: L, profondeur: Pr, centre: { x: cx, z: cz }, graine: graine, sentier: sentier, instances: instances, parStrate: parStrate, percees: percees, hauteurSol: hauteurSol };
+    // Le PIED des arbres (v1.1) : sur certains grands arbres, des racines-contreforts apparentes, des fougères en couronne et une liane enroulée sur le tronc.
+    // Hasard à part (graine propre) et ajout APRÈS le mélange : les arbres déjà placés restent exactement où ils étaient.
+    var pieds = piedDesArbres(instances, { graine: graine, hauteurSol: hauteurSol, sentier: sentier, demiSentier: demiSentier, eviter: eviter, cx: cx, cz: cz, L: L, Pr: Pr });
+    parStrate.pied = pieds.length;
+    return { version: '1.1', profil: profil, qualite: qualite, largeur: L, profondeur: Pr, centre: { x: cx, z: cz }, graine: graine, sentier: sentier, instances: instances, parStrate: parStrate, percees: percees, hauteurSol: hauteurSol };
+  }
+
+  /* Quels arbres ont un pied garni ? Les grands arbres à fût (couronne en parasol, colonne ou dôme), pas les palmes, fanjans ni arbustes.
+   * Une racine de contrefort, une liane ou une couronne de fougères se décident par arbre, au hasard reproductible. */
+  var SANS_PIED = { palme: 1, fougere: 1, eventail: 1, fleurie: 1, buisson: 1, touffe: 1, sol: 1, herbe: 1, jonc: 1, racines: 1, liane: 1 };
+  function piedDesArbres(instances, o) {
+    var P = alea((o.graine | 0) * 104729 + 31), sortie = [], arbres = [], k, j, eviter = o.eviter || [];
+    function libre(x, z, minSentier) {
+      if (distSentier(o.sentier, x, z) < minSentier) return false;
+      if (x < o.cx - o.L / 2 || x > o.cx + o.L / 2 || z < o.cz - o.Pr / 2 || z > o.cz + o.Pr / 2) return false;
+      for (var e = 0; e < eviter.length; e++) { var dx = eviter[e].x - x, dz = eviter[e].z - z, rr = (eviter[e].r || 2) + 0.8; if (dx * dx + dz * dz < rr * rr) return false; }
+      return true;
+    }
+    for (k = 0; k < instances.length; k++) { var it = instances[k]; if ((it.strate === 'canopee' || it.strate === 'sous') && !SANS_PIED[metaEspece(it.id).forme] && it.h >= 5) arbres.push(it); }
+    arbres.forEach(function (t) {
+      var r1 = P(), r2 = P(), r3 = P(), r4 = P(), grand = t.h >= 9, sentierOK = libre(t.x, t.z, o.demiSentier * 0.5);
+      if (!sentierOK) return;
+      if (r1 < (grand ? 0.25 : 0.1)) {   // racines apparentes (les grands arbres surtout)
+        var hr = t.h * (0.1 + P() * 0.05);
+        sortie.push({ strate: 'pied', id: 'racines-pied', x: t.x, y: t.y - hr * 0.1, z: t.z, h: hr, s: t.s * (0.9 + P() * 0.25), ry: P() * TAU });
+      }
+      if (r2 < 0.17) {   // liane enroulée sur le fût, jusqu'à près de la moitié de l'arbre
+        var hl = t.h * (0.4 + P() * 0.1);
+        sortie.push({ strate: 'pied', id: 'liane-pied', x: t.x, y: t.y - 0.05, z: t.z, h: hl, s: t.s, ry: P() * TAU });
+      }
+      if (r3 < 0.3) {   // couronne de fougères autour du pied
+        var nf = 2 + Math.floor(r4 * 2), a0 = P() * TAU;
+        for (j = 0; j < nf; j++) {
+          var an = a0 + j * (TAU / nf) + (P() - 0.5) * 0.8, d = 0.7 + P() * 1.5, fx = t.x + Math.cos(an) * d, fz = t.z + Math.sin(an) * d;
+          if (!libre(fx, fz, o.demiSentier + 0.2)) continue;
+          sortie.push({ strate: 'pied', id: 'fougeresol', x: fx, y: o.hauteurSol(fx, fz), z: fz, h: 0.5 + P() * 0.5, s: 0.85 + P() * 0.35, ry: P() * TAU });
+        }
+      }
+    });
+    for (k = 0; k < sortie.length; k++) instances.splice(Math.floor(P() * (instances.length + 1)), 0, sortie[k]);   // glissés au hasard : réduire la qualité les retire comme les autres
+    return sortie;
   }
 
   /* lumière qui arrive au sol en un point : 0 (sous la canopée épaisse) à 1 (percée) ; sert au gameplay (plantes, ambiance, effets) */
@@ -202,7 +244,7 @@
    * Les plantes sont dessinées avec un atlas de quatre textures fabriquées par le code (aucune image) :
    *   0 fronde bipinnée (fanjan, palmiste, fougères du sol) · 1 gerbe de phyllodes arqués (tamarin des Hauts) · 2 grappe de feuilles (arbres à feuilles larges) · 3 écorce.
    * Les feuilles sont des rubans courbes et des cartes à fond transparent (alphaTest), pas des blobs : on voit le ciel entre les frondes. */
-  var LARGEUR = { parasol: 0.7, colonne: 0.32, fougere: 0.6, palme: 0.45, sol: 0.75, buisson: 0.6, touffe: 0.55, eventail: 0.5, rond: 0.5, herbe: 0.6, jonc: 0.5, fleurie: 0.6 };
+  var LARGEUR = { parasol: 0.7, colonne: 0.32, fougere: 0.6, palme: 0.45, sol: 0.75, buisson: 0.6, touffe: 0.55, eventail: 0.5, rond: 0.5, herbe: 0.6, jonc: 0.5, fleurie: 0.6, racines: 1.0, liane: 0.3 };
 
   function dessinerAtlas(doc) {
     var N = 256, c = doc.createElement('canvas'); c.width = c.height = N * 2; var g = c.getContext('2d'), R = alea(4242);
@@ -366,6 +408,31 @@
         }
         break;
       }
+      case 'racines': {   // racines-contreforts : un renflement au pied du fût et des racines qui partent en arc et s'enfoncent dans le sol
+        tube(M, [[0, -0.02, 0], [0, 0.5, 0], [0, 0.95, 0]], 0.2, 0.14, 5, bois0, bois1, 2);
+        var nr = 6 + Math.floor(R() * 2);
+        for (k = 0; k < nr; k++) {
+          var ar = k * (TAU / nr) + (R() - 0.5) * 0.5, lg = 0.95 + R() * 0.45, hy = 0.7 + R() * 0.2, ca = Math.cos(ar), sa = Math.sin(ar);
+          tube(M, [[ca * 0.1, hy, sa * 0.1], [ca * lg * 0.3, hy * 0.45, sa * lg * 0.3], [ca * lg * 0.68, 0.1, sa * lg * 0.68], [ca * lg, 0.0, sa * lg]], 0.095, 0.02, 4, bois0, bois1, 2);
+        }
+        break;
+      }
+      case 'liane': {   // liane : deux brins qui s'enroulent sur le tronc, des grappes de feuilles le long du brin (le rayon du tronc, en unités de la forme, est d'environ 0,15)
+        var brins = 2, feuilLiane = mixer(feuil, [0.2, 0.55, 0.15], 0.25);
+        for (var b = 0; b < brins; b++) {
+          var ph = b * Math.PI + R() * 0.4, tours = 1.3 + R() * 0.5, pts = [], np = 13;
+          for (k = 0; k < np; k++) { var u = k / (np - 1), an2 = ph + u * tours * TAU, rad = 0.18 - u * 0.03 + (R() - 0.5) * 0.008; pts.push([Math.cos(an2) * rad, 0.02 + u * 0.94, Math.sin(an2) * rad]); }
+          tube(M, pts, 0.026 - b * 0.007, 0.014, 3, mixer(bois1, teinte('#3b5a2c'), 0.5), mixer(bois1, teinte('#3b5a2c'), 0.7), 5);
+          for (k = 1; k < np; k++) {
+            if (R() < 0.08) continue;
+            var pp = pts[k], an3 = Math.atan2(pp[2], pp[0]);
+            carte(M, [pp[0] * 1.2, pp[1], pp[2] * 1.2], 0.11 + R() * 0.05, an3 + (R() - 0.5) * 0.8, 0.1 + R() * 0.6, 2, mixer(sombre, clair, R()), [0, pp[1] - 0.04, 0], 1);
+          }
+        }
+        // quelques brins qui pendent en bas, comme les lianes de sous-bois
+        for (k = 0; k < 1; k++) { var ah = R() * TAU; tube(M, [[Math.cos(ah) * 0.2, 0.55, Math.sin(ah) * 0.2], [Math.cos(ah) * 0.32, 0.4, Math.sin(ah) * 0.32], [Math.cos(ah) * 0.36, 0.22, Math.sin(ah) * 0.36]], 0.007, 0.004, 3, mixer(bois1, teinte('#3b5a2c'), 0.6), mixer(bois1, teinte('#3b5a2c'), 0.7), 2); }
+        break;
+      }
       case 'sol': {   // fougère du sol : rosette de frondes arquées
         for (k = 0; k < 6; k++) { var ts = k / 5; fronde(M, [0, 0.02, 0], k * 2.399 + R() * 0.3, 1.0 - ts * 0.55, 1.1 + ts * 0.5, 0.95 - ts * 0.18, lam, 0.7, 0, mixer(sombre, feuil, 0.7), mixer(feuil, clair, 0.5), 0.3, 3); }
         break;
@@ -412,7 +479,7 @@
     Object.keys(parForme).forEach(function (forme) {
       var liste = parForme[forme], cle = forme.split('|'), kc = forme + '|' + P.mousse, geo = (o.cache && o.cache.get(kc)) || fabriquerGeometrie(T, cle[0], P.mousse, cle[1], cle[2]), mat = materiau(T).clone();
       if (o.cache) o.cache.set(kc, geo);
-      if (Q.vent && o.vent !== false) {   // vent dans le shader : le haut de la plante bouge, le pied reste planté
+      if (Q.vent && o.vent !== false && cle[0] !== 'racines') {   // vent dans le shader (les racines ne bougent pas) : le haut de la plante bouge, le pied reste planté
         mat.onBeforeCompile = function (sh) {
           sh.uniforms.kwT = tempsVent; sh.vertexShader = 'uniform float kwT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
             '#include <begin_vertex>\n float kwH = smoothstep(0.35, 1.0, position.y);\n float kwP = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;\n transformed.x += sin(kwT * 1.4 + kwP) * 0.035 * kwH;\n transformed.z += cos(kwT * 1.1 + kwP * 1.3) * 0.028 * kwH;');
@@ -481,7 +548,7 @@
 
   /* ============================================================ le savoir (aussi lu par iakwfx : KwFX.iakwfx.savoirs) */
   var SAVOIR = {
-    sujet: 'foret-dense', version: '1.0', date: '2026-12-07', moduleNom: 'kwelafe-fx-foret-dense.js',
+    sujet: 'foret-dense', version: '1.1', date: '2026-12-07', moduleNom: 'kwelafe-fx-foret-dense.js',
     resume: 'Une forêt tropicale dense n\'est pas un tas d\'arbres : c\'est des étages (canopée, sous-canopée, fanjans, sol), des percées où la lumière tombe, de la brume et de l\'humidité. On compose les étages, on creuse des trous de lumière, on garde un sentier, et on règle le tout pour le téléphone.',
     sources: [
       { titre: 'Parc national de La Réunion, « Le quatrième cirque du Piton des Neiges » (forêt éponge de Bébour)', url: 'https://reunion-parcnational.fr/sites/reunion-parcnational.fr/files/2025-03/Vol4-4e-cirque-depuis-col-Bebour%20light.pdf', apport: 'forêt éponge dominée par les fanjans, zone à tamarins des Hauts, humidité du lieu par condensation : il « pleut » sur Bébour' },
@@ -516,6 +583,7 @@
       'Un seul appel de dessin par forme (InstancedMesh) ; les plantes les plus nombreuses (fougères du sol) sont les premières à être réduites quand la qualité baisse.',
       'Mélanger les instances une fois pour toutes : réduire le nombre dessiné retire des plantes au hasard, jamais un quartier entier.',
       'Rayons de lumière : faux (plans additifs), placés dans les percées, qui s\'estompent à moins de quelques mètres de la caméra pour ne jamais montrer leur bord.',
+      'Le PIED des arbres compte autant que leur tête : sur certains grands arbres, des racines-contreforts qui sortent du sol, une couronne de fougères autour du tronc et parfois une liane enroulée. Pas sur tous : un arbre sur trois environ, pour que la forêt reste lisible.',
       'Même graine, même forêt : le plan est déterministe, donc reproductible, testable et identique d\'un appareil à l\'autre.',
       'Qualité adaptative : baisser tout de suite sous 40 images/s, remonter seulement après trois mesures au-dessus de 57. Cible 60 i/s sur iPhone récent, plancher 30 sur Android d\'entrée de gamme.',
       'Tout est fabriqué par le code : aucun droit d\'image à vérifier. Avant un livre ou un jeu final, comparer les silhouettes à des photos de Bébour et de Bélouve.'
@@ -527,9 +595,10 @@
       'Beaucoup de petites plantes de sol = beaucoup de sommets : c\'est elles qu\'on coupe d\'abord sur téléphone.',
       'Le vent dans le shader utilise l\'instanceMatrix : à vérifier sur appareil réel ; il est coupé en qualité faible.',
       'Les formes suivent la description botanique (port, tronc, feuillage) mais ne sont pas des portraits : ne pas les présenter comme des photographies de l\'espèce. Pas de comparaison côte à côte avec des photos faite.',
+      'Racines, fougères et lianes du pied : les ajouter avec un hasard à part et APRÈS le mélange, sinon toute la forêt déjà placée change de place. Les garder hors du sentier et des zones à éviter.',
       'Cartes à fond transparent avec alphaTest : à distance les bords scintillent un peu ; les mipmaps et la brume le cachent en grande partie.'
     ],
-    inconnu: ['Vitesse sur iPhone et iPad non mesurée.', 'Ombres portées des arbres non faites (ombre de contact et SSAO à étudier).', 'Pas d\'imposteurs pour les arbres lointains : la tuile reste de 120 m environ.']
+    inconnu: ['Vitesse sur iPhone et iPad non mesurée.', 'Les racines suivent mal une forte pente (elles peuvent flotter côté aval) ; la liane suit un tronc droit, pas le léger penchant des fûts.', 'Ombres portées des arbres non faites (ombre de contact et SSAO à étudier).', 'Pas d\'imposteurs pour les arbres lointains : la tuile reste de 120 m environ.']
   };
 
   /* Forêt qui suit l'oiseau (Paille-en-queue, 7 déc. 2026) : une seule tuile de forêt dense, réduite à l'échelle du monde du jeu, recentrée sous le joueur.
@@ -584,7 +653,7 @@
   }
 
   var API = {
-    version: '1.0', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
+    version: '1.1', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
     planifier: planifier, appliquer: appliquer, suiveur: suiveur, profilPourAltitude: profilPourAltitude, centreTuile: centreTuile, graineTuile: graineTuile, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
     ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, formeEspece: function (id) { return metaEspece(id).forme; }, fleurEspece: function (id) { return metaEspece(id).fleur || null; }, savoir: SAVOIR,
     materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
