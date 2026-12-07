@@ -287,7 +287,7 @@ var scene=new THREE.Scene();
 var camera=new THREE.PerspectiveCamera(42,1,.05,1200);
 var controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=1.5;controls.maxDistance=340;controls.maxPolarAngle=1.52;controls.screenSpacePanning=false;controls.rotateSpeed=.7;controls.zoomSpeed=.9;
-controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.PAN};
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 var SOL=[
  {nom:'☀️ Midi',haut:'#2f78d2',mi:'#6fb0e6',bas:'#cfe8f2',dir:[-.35,1,.45],I:1.0,col:0xfff4e0,hemi:.85},
  {nom:'🌅 Matin',haut:'#5b78c0',mi:'#e9b99a',bas:'#f6d9b8',dir:[1,.38,.15],I:1.15,col:0xffd3a0,hemi:.6},
@@ -1271,14 +1271,7 @@ function ventArbres(){
   m.needsUpdate=true})}
 var construireDecor2=construireDecor;construireDecor=function(t){construireDecor2(t);try{ventArbres()}catch(e){console.warn(e)}};
 var jeuFrame3=jeuFrame;jeuFrame=function(dt,now){jeuFrame3(dt,now);VENTU.uTm.value=performance.now()/1000;VENTU.uWd.value=METEO.vent};
-(function(){var d0=0;
- canvas.addEventListener('touchstart',function(e){if(e.touches.length===2)d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
- canvas.addEventListener('touchmove',function(e){if(e.touches.length!==2||!d0)return;
-  var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  var r=d0/d;d0=d;if(Math.abs(r-1)<.002)return;
-  var v=camera.position.clone().sub(controls.target),L=v.length(),nl=Math.max(controls.minDistance,Math.min(controls.maxDistance,L*r));
-  v.multiplyScalar(nl/L);camera.position.copy(controls.target).add(v)},{passive:true});
- canvas.addEventListener('touchend',function(e){if(e.touches.length<2)d0=0},{passive:true})})();
+/* v19 : le pincement maison est supprimé, la caméra gère zoom + déplacement à deux doigts */
 
 /* ===== v4 : aucune brillance (lueurs additives masquées, halos de rendu supprimés) ===== */
 var BRIL={l:[],n:0};
@@ -2186,7 +2179,7 @@ ia('Veille de fluidité : la circulation baisse seule si le jeu devient lent');
 var t18=0;var f18=jeuFrame;jeuFrame=function(dt,now){f18(dt,now);t18+=dt||0;if(JEU.on&&t18>2){t18=0;try{badges();defiMaj()}catch(e){}}};
 /* Bilan */
 var b18=bilan13;bilan13=function(){b18();var bc=$('bilP').querySelector('.bc'),h=S().bad||[],f=defi(),d=DF[f.i],pr=Math.min(d.n,stat(d.k)-f.b),x=document.createElement('div');
-x.innerHTML='<p><b>⭐ Défi du jour</b> : '+d.t+' · '+(f.ok?'réussi ✅':pr+'/'+d.n)+'</p><p><b>🏆 Succès : '+h.length+'/'+BD.length+'</b></p><div class="alb">'+BD.map(function(b){var o=h.indexOf(b.id)>=0;return'<div class="al'+(o?'':' lk')+'"><span>'+(o?'🏆':'🔒')+'</span><b>'+(o?(b.t||b.tt):'À gagner')+'</b><small>'+b.d+'</small></div>'}).join('')+'</div><p><b>Confort</b><br><button class="b'+(CF.gros?' on':'')+'" data-cf="gros" type="button">🔠 Texte plus grand</button> <button class="b'+(CF.vib?' on':'')+'" data-cf="vib" type="button">📳 Vibrations</button></p><p><b>Diagnostic</b><br><small>Version v18 · erreurs : '+ERR15.n+' · voitures : '+TR.mesh.count+' · lieux : '+D15.poi.length+' · événements vus : '+stat('ev')+' · image nette : '+(window.__d14&&window.__d14.px?'pixel':'normale')+'</small></p>';
+x.innerHTML='<p><b>⭐ Défi du jour</b> : '+d.t+' · '+(f.ok?'réussi ✅':pr+'/'+d.n)+'</p><p><b>🏆 Succès : '+h.length+'/'+BD.length+'</b></p><div class="alb">'+BD.map(function(b){var o=h.indexOf(b.id)>=0;return'<div class="al'+(o?'':' lk')+'"><span>'+(o?'🏆':'🔒')+'</span><b>'+(o?(b.t||b.tt):'À gagner')+'</b><small>'+b.d+'</small></div>'}).join('')+'</div><p><b>Confort</b><br><button class="b'+(CF.gros?' on':'')+'" data-cf="gros" type="button">🔠 Texte plus grand</button> <button class="b'+(CF.vib?' on':'')+'" data-cf="vib" type="button">📳 Vibrations</button></p><p><b>Diagnostic</b><br><small>Version v19 · erreurs : '+ERR15.n+' · voitures : '+TR.mesh.count+' · lieux : '+D15.poi.length+' · événements vus : '+stat('ev')+' · image nette : '+(window.__d14&&window.__d14.px?'pixel':'normale')+'</small></p>';
 bc.insertBefore(x,$('bilX'));[].forEach.call(x.querySelectorAll('[data-cf]'),function(b){b.onclick=function(){CF[b.dataset.cf]=!CF[b.dataset.cf];cfApp();bilan13()}})};
 $('bBilan').onclick=bilan13;window.__jeu.bilan=bilan13;window.__d18={BD:BD,DF:DF};ia('Diagnostic dans le Bilan : version, erreurs, voitures, lieux, événements vus');ia('Défi du jour : 20 défis différents, +40 letchis à la clé');ia('Chaque succès débloqué donne 10 letchis');
 /* scènes supplémentaires */
@@ -2197,6 +2190,44 @@ sc.forEach(function(x){var a=x.split('|');EVF.push({e:a[0],t:a[1],k:a[2]});ia('�
 
 /* ========= boucle ========= */
 var clock=new THREE.Clock(),lastCam=new THREE.Vector3(),frame=0;
+
+/* ===== v19 : ergonomie tactile (audit du 2 déc. 2026) ===== */
+var D19={on:false,doigts:{},nb:0,init:false};
+(function(){
+ var st=document.createElement('style');
+ st.textContent='body.jouer .lab{pointer-events:none!important}'
+ +'#jveh{display:none}body.jouer #jveh{display:flex}'
+ +'body #jveh{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:12;gap:8px;padding:5px 8px!important;max-width:92vw;background:var(--verre);border:1px solid var(--bord);border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}'
+ +'body #jveh .b{min-width:52px;min-height:48px;padding:4px 8px;font-size:24px;line-height:1}'
+ +'#jcrise{bottom:calc(76px + env(safe-area-inset-bottom))!important}'
+ +'body.pied #jcrise{bottom:calc(132px + env(safe-area-inset-bottom))!important}'
+ +'#jpied{bottom:calc(76px + env(safe-area-inset-bottom))!important}'
+ +'#jeu.mini>#jmis{display:block}'
+ +'#bRed{min-width:44px;min-height:44px}'
+ +'#bRecentre{position:fixed;right:18px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:12;display:none;min-width:56px;min-height:56px;border-radius:50%;font-size:26px;padding:0;background:#2c2a5a;border:2px solid #ffd24a}';
+ document.head.appendChild(st);
+ // véhicules : icônes seules (le nom reste lu par les lecteurs d'écran)
+ var jv=$('jveh');document.body.appendChild(jv);
+ [].forEach.call(jv.children,function(b){var t=(b.textContent||'').trim(),i=t.indexOf(' ');if(i>0){if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',t.slice(i+1));b.title=t.slice(i+1);b.textContent=t.slice(0,i)}});
+ // bouton Recentrer
+ var rc=document.createElement('button');rc.id='bRecentre';rc.type='button';rc.className='b';rc.textContent='🎯';rc.setAttribute('aria-label','Recentrer sur le coursier');document.body.appendChild(rc);
+ rc.onclick=function(){var o=(window.__foot&&window.__foot.on&&window.__foot.grp)||(window.__cam&&window.__cam.on&&window.__cam.grp)||(window.__pol&&window.__pol.on&&window.__pol.grp)||suivreObj();
+  JEU.suivi=true;$('bSuivi').classList.add('on');if(o)volerVers(o,9)};
+ // doigts : 1 doigt = monter/descendre la vue (pas de pivot latéral), 2 doigts = zoom + déplacer, le suivi se coupe
+ function relacher(){controls.minAzimuthAngle=-Infinity;controls.maxAzimuthAngle=Infinity}
+ canvas.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch')return;
+  if(!D19.doigts[e.pointerId]){D19.doigts[e.pointerId]=1;D19.nb++}
+  if(D19.nb===1){var az=controls.getAzimuthalAngle();controls.minAzimuthAngle=az;controls.maxAzimuthAngle=az}
+  if(D19.nb>=2&&JEU.suivi){JEU.suivi=false;$('bSuivi').classList.remove('on')}});
+ function fin(e){if(!D19.doigts[e.pointerId])return;delete D19.doigts[e.pointerId];D19.nb=Math.max(0,D19.nb-1);if(D19.nb===0)relacher()}
+ canvas.addEventListener('pointerup',fin);canvas.addEventListener('pointercancel',fin);
+})();
+var jeuFrame19=jeuFrame;jeuFrame=function(dt,now){jeuFrame19(dt,now);
+ var on=!!JEU.on;if(on!==D19.on){D19.on=on;document.body.classList.toggle('jouer',on)}
+ if(on&&!D19.init){D19.init=true;var j=$('jeu'),r=$('bRed');if(j&&!j.classList.contains('mini')){j.classList.add('mini');if(r)r.textContent='▸'}}
+ document.body.classList.toggle('pied',!!(window.__foot&&window.__foot.on));
+ var rc=$('bRecentre');if(rc)rc.style.display=(on&&!JEU.suivi)?'block':'none'};
+
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);ppSize();camera.aspect=w/h;camera.updateProjectionMatrix();places.forEach(function(p){p.w=0})}
 addEventListener('resize',resize);
 function boucle(){requestAnimationFrame(boucle);
