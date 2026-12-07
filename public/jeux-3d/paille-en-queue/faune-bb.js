@@ -2,11 +2,14 @@
 // Un seul maillage dynamique : 4 sommets par animal, le sens du regard et la pose (battement d'ailes, nageoires) sont calculés ici, la face à la caméra dans le shader.
 import {T,W,H,KM,EX,small,land,scene as s,camera as cam} from './monde.js';
 import {FAUNE,ATLAS} from './faune-data.js';
+import {KM_CM} from './especes.js';
 
 let seed=20261207;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const TOTAL=small?420:900;
-const TAU=Math.PI*2,BOOST=1.7; // les animaux sont agrandis pour rester lisibles depuis le ciel
+const TAU=Math.PI*2;
+// Taille vraie : 1 cm réel = KM_CM km dans le jeu, agrandi 2 fois comme le paille-en-queue du joueur (vol.js) et les autres oiseaux en 3D (faune.js), donc toutes les espèces gardent leurs proportions réelles.
+const ECH=2,BOOST=KM_CM*ECH;
 const gy=(x,z)=>Math.max(0,land(x/KM+W/2,z/KM+H/2))*EX/1000; // altitude du sol en unités de jeu
 
 // ---------- Placement ----------
@@ -94,7 +97,7 @@ function tick(E,dt){
   aPos.needsUpdate=aInf.needsUpdate=aExt.needsUpdate=true;
   acc+=dt;if(acc<.25)return;acc=0;
   let best=-1,bd=1e9;
-  for(let i=0;i<N;i++){const a=A[i],dx=a.x-E.x,dz=a.z-E.z,dy=E.y-a.y;if(Math.abs(dx)>.35||Math.abs(dz)>.35)continue;const d=Math.hypot(dx,dz,dy*.6);if(dy<.4&&d<.16+FAUNE[a.k][5]*.5&&d<bd){bd=d;best=i;}}
+  for(let i=0;i<N;i++){const a=A[i],dx=a.x-E.x,dz=a.z-E.z,dy=E.y-a.y;if(Math.abs(dx)>.35||Math.abs(dz)>.35)continue;const d=Math.hypot(dx,dz,dy*.6);if(dy<.4&&d<.16+FAUNE[a.k][5]*BOOST*.5&&d<bd){bd=d;best=i;}}
   if(best<0){tip.style.opacity=0;vu=-1;return;}
   const k=A[best].k,f=FAUNE[k];
   if(!vus.has(k)){vus.add(k);}
