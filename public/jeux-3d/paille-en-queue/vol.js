@@ -11,6 +11,7 @@ import {creerRelief} from './relief.js';
 import {creerVivant} from './vivant.js';
 import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
+import {creerMiniCarte} from './minicarte.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=21';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -75,6 +76,7 @@ const start=mondeXZ(-21.0097,55.2708);
 const E=VOL.creer({x:start.x-3,z:start.z,y:.12,cap:Math.PI/2});
 let sonT=0;const sonE={mer:0,foret:0,haut:0,alt:0},sonDir=new T.Vector3();let cielSon={intensiteSoleil:2};
 let paused=true,fin=false,tipI=0,tipT=25,crySt=8;const stat={pris:0};
+let pauseAvantCarte=true;const MC=creerMiniCarte({E,W,H,KM,couleurSol,solKm,SITES,onOuvre:()=>{pauseAvantCarte=paused;paused=true;},onFerme:()=>{paused=pauseAvantCarte;}});
 const VUS=new Set();
 try{(JSON.parse(localStorage.getItem('kwPailleV1')||'{}').d||[]).forEach(id=>{if(SITES.some(q=>q.id===id))E.decouvertes.push(id);});}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurCombo=sv.c||0;E.tourMeilleur=sv.t||0;E.baleineVue=!!sv.b;E.points=sv.p||0;E.poissons=sv.f||0;E.parades=sv.q||0;(sv.o||[]).forEach(i=>VUS.add(i));}catch(e){}
@@ -289,7 +291,7 @@ host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
 
 // ---------- Boucle de jeu ----------
 let last=null,hudAcc=0,camPos=new T.Vector3(),camInit=false;const fwd=new T.Vector3(),tmp=new T.Vector3();
-function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
+function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
  if(!paused&&dt>0){
   const ent={vire:Math.max(-1,Math.min(1,IN.vire+IN.kv)),monte:Math.max(-1,Math.min(1,IN.monte+IN.km)),bat:IN.bat,surplace:IN.sur};
   VOL.pas(E,ent,dt,solKm,{limites:{x:W*KM/2,z:H*KM/2}});
