@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d63d8;font-family:"T
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
 .pill{background:var(--cream);border:3px solid var(--ink);border-radius:16px;box-shadow:0 3px 0 rgba(22,49,95,.35);font-weight:800}
 button{font-family:inherit;color:var(--ink);cursor:pointer}
-.rnd{width:42px;height:42px;padding:0;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center}
+.rnd{width:44px;height:44px;padding:0;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center}
 body.titre #top,body.titre #obj,body.titre #prog,body.titre #dock,body.titre #toast{visibility:hidden}
 #top{position:fixed;left:calc(10px + var(--sl));right:calc(10px + var(--sr));top:calc(8px + var(--sa));display:flex;gap:7px;align-items:center;z-index:5}
 #top .sp{flex:1}
@@ -107,6 +107,7 @@ body.titre #top,body.titre #obj,body.titre #prog,body.titre #dock,body.titre #to
 <script src="kwelafe-fx-sonotheque.js"></script>
 <script src="kwelafe-fx.js"></script>
 <script src="kwelafe-fx-plaisir.js"></script>
+<script src="kwelafe-fx-boucles.js"></script>
 <script>/* Carte de La Réunion · style peint · Kwélafé
    Données : OpenStreetMap (archive KwWorld RC3). Coordonnées en km : x vers l'est, y vers le sud.
    Projection : x=(lon-55.53)*KX, y=-(lat+21.12)*110.57 avec KX=111.32*cos(21.12°). 
@@ -477,6 +478,8 @@ var INK='#16315f',CREAM='#fff4dc',TERRA='#e0703a',SUN='#ffc53d';
 /* KwFX Plaisir : les réflexes de plaisir de jeu viennent du cœur du moteur (kwelafe-fx-plaisir.js) */
 var P=window.KwFX_PLAISIR||null;
 var FXP={joue:function(n,o){fx&&fx.joue(n,o)},evenement:function(t,o){fx&&fx.evenement(t,o)}};
+/* KwFX Boucles : indices temporisés (lueur, lueur forte, phrase courte) quand le joueur semble bloqué dans sa ferme ; jamais de pression */
+var BO=window.KwFX_BOUCLES||null,IND=BO?BO.creerIndices({delai:8000}):null,aProgres=false;
 var CU={};CULTURES.forEach(function(c){CU[c.id]=c});
 /* ---------- état ---------- */
 var KEY='kwfe_ferme_v1',S=null;
@@ -508,7 +511,7 @@ var tTo=0;function toast(t,ms){var e=$('toast');e.innerHTML=t;e.classList.add('o
 /* ---------- défis du jour ---------- */
 var CIBLE={recolte:6,arrose:6,plante:6,classe:1},LIB={recolte:'Récolter 6 plantes',arrose:'Arroser 6 fois',plante:'Semer 6 graines',classe:'Accueillir 1 classe'};
 function defisJour(){var d=jour();if(!S.d||S.d.j!==d){var all=['recolte','arrose','plante','classe'],k=parseInt(d.replace(/-/g,''),10)%4;S.d={j:d,list:all.filter(function(_,i){return i!==k}),cnt:{recolte:0,arrose:0,plante:0,classe:0},ok:{}}}}
-function compte(k,n){defisJour();S.d.cnt[k]=(S.d.cnt[k]||0)+(n||1);S.d.list.forEach(function(l){if(l===k&&!S.d.ok[l]&&S.d.cnt[l]>=CIBLE[l]){S.d.ok[l]=1;S.le+=5;majHud();setTimeout(function(){toast('🎯 Défi du jour réussi : '+LIB[l]+' ! +5 letchis',4200);banniere('Défi réussi ! +5 letchis',.6)},600)}})}
+function compte(k,n){aProgres=true;defisJour();S.d.cnt[k]=(S.d.cnt[k]||0)+(n||1);S.d.list.forEach(function(l){if(l===k&&!S.d.ok[l]&&S.d.cnt[l]>=CIBLE[l]){S.d.ok[l]=1;S.le+=5;majHud();setTimeout(function(){toast('🎯 Défi du jour réussi : '+LIB[l]+' ! +5 letchis',4200);banniere('Défi réussi ! +5 letchis',.6)},600)}})}
 /* ---------- HUD ---------- */
 var iconCache={};
 function icone(id,px){var k=id+px;if(!iconCache[k])iconCache[k]=id==='_letchi'?iconLetchi(px):id==='_etoile'?iconEtoile(px):id==='_eau'?iconArrosoir(px):id==='_ecole'?iconEcole(px):id==='_marche'?iconMarche(px):id==='_bache'?iconBache(px):iconCulture(id,px);return iconCache[k]}
@@ -774,6 +777,7 @@ function drawField(t,dt){var g=fg,L=F.lay;if(!L)return;var p=S.parc[F.pi],tn=TBN
    if(pl.bache){g.save();g.fillStyle='rgba(47,140,240,.82)';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.roundRect(r.x+S0*.06,r.y+S0*.1,S0*.88,S0*.8,S0*.1);g.fill();g.stroke();g.strokeStyle='rgba(255,244,220,.75)';g.lineWidth=2;g.beginPath();g.moveTo(r.x+S0*.1,r.y+S0*.14);g.lineTo(r.x+S0*.9,r.y+S0*.86);g.moveTo(r.x+S0*.9,r.y+S0*.14);g.lineTo(r.x+S0*.1,r.y+S0*.86);g.stroke();g.restore()}
    if(pl.s<3){g.fillStyle='rgba(22,49,95,.25)';g.fillRect(r.x+S0*.15,r.y+S0*.9,S0*.7,4);g.fillStyle='#ffc53d';g.fillRect(r.x+S0*.15,r.y+S0*.9,S0*.7*pl.p,4);
     if(pl.eau<=0&&Math.sin(t*5)>-.2){g.fillStyle='#3a8fe0';g.strokeStyle=INK;g.lineWidth=1.5;var dx=r.x+S0*.82,dy=r.y+S0*.2;g.beginPath();g.moveTo(dx,dy-9);g.quadraticCurveTo(dx+8,dy+2,dx,dy+7);g.quadraticCurveTo(dx-8,dy+2,dx,dy-9);g.fill();g.stroke()}}}}
+  if(F.ind){var ci=cibleIndice();if(ci){var ri=rect(ci.i),pu=.72+.28*Math.sin(t*5);g.save();g.strokeStyle=SUN;g.globalAlpha=pu;g.lineWidth=F.ind.niv>=2?7:4;g.beginPath();g.roundRect(ri.x-5,ri.y-5,ri.s+10,ri.s+10,ri.s*.17);g.stroke();g.restore()}}
   P.papillons(g,t,{x:0,y:L.hor,l:w,h:h-L.hor},4);
   var ox=((t*14)%(w+300))-150;var gr=g.createRadialGradient(ox,h*.55,5,ox,h*.55,h*.5);gr.addColorStop(0,'rgba(20,45,80,.16)');gr.addColorStop(1,'rgba(20,45,80,0)');g.fillStyle=gr;g.fillRect(0,L.hor,w,h-L.hor);
  /* particules */
@@ -781,6 +785,17 @@ function drawField(t,dt){var g=fg,L=F.lay;if(!L)return;var p=S.parc[F.pi],tn=TBN
   if(q.txt){g.globalAlpha=Math.min(1,q.l*2);g.font='800 14px Trebuchet MS';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(255,246,223,.95)';g.fillStyle=INK;g.strokeText(q.txt,q.x,q.y);g.fillText(q.txt,q.x,q.y);g.globalAlpha=1}
   else{g.globalAlpha=Math.min(1,q.l*2);g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill();g.globalAlpha=1}}
  cielAlerte(g,w,h,t)}
+/* ---------- indices temporisés (KwFX Boucles) : visuel d'abord, phrase en dernier ---------- */
+var PH_IND={pret:'Glisse le doigt sur la plante qui brille.',eau:'Glisse l’arrosoir sur cette plante.',vide:'Glisse une graine sur la terre.'};
+function cibleIndice(){if(!S||!F.open||F.pi<0||!S.parc[F.pi])return null;var pl=S.parc[F.pi].plots,i;
+ for(i=0;i<pl.length;i++)if(pl[i].c&&pl[i].s===3)return{i:i,k:'pret'};
+ for(i=0;i<pl.length;i++)if(pl[i].c&&pl[i].s<3&&pl[i].eau<=0&&!pl[i].bache)return{i:i,k:'eau'};
+ for(i=0;i<pl.length;i++)if(!pl[i].c)return{i:i,k:'vide'};return null}
+function indiceTick(dt){if(!IND)return;var actif=S&&F.open&&!titre&&!modalOuvert()&&!CYC;
+ if(!actif||aProgres){aProgres=false;IND.maj(0,true);F.ind=null;return}
+ if(F.ind)F.ind.t+=dt;var r=IND.maj(dt*1000,false);
+ if(r){var c=cibleIndice();if(!c)return;F.ind={niv:r.niveau,t:0,ring:0};if(r.niveau===3&&S.tuto>=5)fmsg(PH_IND[c.k])}
+ if(F.ind&&F.ind.niv>=2){F.ind.ring-=dt;if(F.ind.ring<=0){F.ind.ring=1.6;var c2=cibleIndice();if(c2){var e=ecr(c2.i);fxj('anneau',e.x,e.y,.4)}}}}
 /* ---------- croissance ---------- */
 var pluieT=rnd(70,110);
 function tick(dt){if(!S||!S.parc.length||titre)return;var mult=S.mode==='probleme'?1.25:1;
@@ -893,7 +908,7 @@ function cielAlerte(g,w,h,t){if(!CYC||CYC.ph==='sauvegarde')return;var rg=CYC.ph
 var sv=0;
 /* ---------- boucle ---------- */
 var last=0,titre=true;
-function loop(ts){var dt=Math.min(.1,(ts-last)/1000||0);last=ts;var t=ts/1000;if(S){tick(dt);sv+=dt;if(sv>8){sv=0;sauver()}}
+function loop(ts){var dt=Math.min(.1,(ts-last)/1000||0);last=ts;var t=ts/1000;if(S){tick(dt);indiceTick(dt);sv+=dt;if(sv>8){sv=0;sauver()}}
  if(F.open){drawField(t,dt)}else if(S){drawMap(t)}else{K.draw(cx,cam,W,H,CY);vieCarte(t)}requestAnimationFrame(loop)}
 /* ---------- démarrage ---------- */
 function dessinTitre(){var c=$('tKids'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);dessinEnfants(g,c.width/2,c.height-20,44,performance.now()/1000)}
@@ -915,7 +930,7 @@ function init(){rsz();addEventListener('resize',function(){rsz()});
  titre=true;cam.s=7;ajuste();
  S=null;requestAnimationFrame(loop);
  var tk=function(){dessinTitre();if(titre)requestAnimationFrame(tk)};tk();
- window.__FERME={get BQ(){return BQ},get CYC(){return CYC},tangueJeu:tangueJeu,tangueOffre:tangueOffre,mafateJeu:mafateJeu,mafateOffre:mafateOffre,ravineJeu:ravineJeu,ravineOffre:ravineOffre,cycloneDebut:cycloneDebut,cycloneImpact:cycloneImpact,creerMarche:creerMarche,bacher:bacher,tirerQ:tirerQ,get S(){return S},TOWNS:TOWNS,CU:CU,cam:cam,F:F,ouvrirChamp:ouvrirChamp,fermerChamp:fermerChamp,planter:planter,recolter:recolter,question:question,livrer:livrer,bilan:bilan,terminer:terminer,tick:tick,menu:menu,defis:defis,aide:aide,majHud:majHud,demarrer:demarrer,drawMap:drawMap,remplir:remplir,trayBuild:trayBuild,resizeField:resizeField,choisirOutil:choisirOutil,agirEau:agirEau,creerRequete:creerRequete}}
+ window.__FERME={get BQ(){return BQ},get CYC(){return CYC},tangueJeu:tangueJeu,tangueOffre:tangueOffre,mafateJeu:mafateJeu,mafateOffre:mafateOffre,ravineJeu:ravineJeu,ravineOffre:ravineOffre,cycloneDebut:cycloneDebut,cycloneImpact:cycloneImpact,creerMarche:creerMarche,bacher:bacher,tirerQ:tirerQ,get S(){return S},TOWNS:TOWNS,CU:CU,cam:cam,F:F,ouvrirChamp:ouvrirChamp,fermerChamp:fermerChamp,planter:planter,recolter:recolter,question:question,livrer:livrer,bilan:bilan,terminer:terminer,tick:tick,menu:menu,defis:defis,compte:compte,aide:aide,majHud:majHud,demarrer:demarrer,drawMap:drawMap,remplir:remplir,trayBuild:trayBuild,resizeField:resizeField,choisirOutil:choisirOutil,agirEau:agirEau,creerRequete:creerRequete}}
 init();
 })();
 
