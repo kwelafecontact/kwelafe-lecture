@@ -676,7 +676,7 @@
         }
         // coupe par case : on ne dessine pas les cases hors du champ de la caméra (les maillages instanciés ne se coupent pas seuls)
         var coupe = !!camera && o.coupe !== false;
-        if (coupe) { pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv); }
+        if (coupe) { if (o.coupeur) o.coupeur.maj(camera); else { pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv); } }
         etat.cachees = 0;
         cases.forEach(function (c) {
           var d = Math.hypot(c.cx - x, c.cz - z) / C;
@@ -684,7 +684,7 @@
           // case bâtie clairsemée de loin : on la regarnit d'un coup quand l'oiseau s'approche (une à la fois)
           if (c.f && c.dens < 1 && d < 1.5 && depuis > pause) { var ci2 = c.i, cj2 = c.j; retirer(c); construire(ci2, cj2, 0, true); depuis = 0; c = cases.get(cle(ci2, cj2)); if (!c) return; }
           if (!c.f) return;
-          if (coupe) { sph.center.set(c.cx, c.h == null ? (c.h = o.solKm ? o.solKm(c.cx, c.cz) : 0) : c.h, c.cz); sph.radius = rCase; var vu = d < 1.2 || frustum.intersectsSphere(sph); c.f.groupe.visible = vu && montre; if (!vu) { etat.cachees++; return; } }
+          if (coupe) { sph.center.set(c.cx, c.h == null ? (c.h = o.solKm ? o.solKm(c.cx, c.cz) : 0) : c.h, c.cz); sph.radius = rCase; var vu = d < 1.2 || (o.coupeur ? o.coupeur.voit(sph.center, rCase, camera) : frustum.intersectsSphere(sph)); c.f.groupe.visible = vu && montre; if (!vu) { etat.cachees++; return; } }
           n++; ins += c.f.stats().instances;
           if (c.t < 1) { c.t = Math.min(1, c.t + dt / duree); var e = c.t * c.t * (3 - 2 * c.t); c.f.groupe.scale.setScalar(metre * (0.02 + 0.98 * e)); }
           if (camera && d < proche) { local.position.set((camera.position.x - c.cx) / metre, camera.position.y / metre, (camera.position.z - c.cz) / metre); c.f.maj(dt, local); }

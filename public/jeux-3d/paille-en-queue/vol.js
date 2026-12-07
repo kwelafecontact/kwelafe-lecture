@@ -17,7 +17,7 @@ await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/com
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=7';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=8';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 // KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
 for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
@@ -385,7 +385,9 @@ const dansForet=(x,z)=>!!FORET&&FORET.couvre(x,z);
 function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)});
  if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?2.6:4.6,qualite:small?'faible':'moyen',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
   // la forêt dense ne couvre que les parois raides des cirques, loin de la mer (flancs de falaise intérieurs)
-  masque:window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2})});}
+  masque:window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2}),
+  // KwFX Perf : le même coupeur de champ que la flore (?perf=0 coupe les deux)
+  coupeur:window.KwFX_PERF&&!/[?&]perf=0\b/.test(location.search)?window.KwFX_PERF.coupeurChamp(T):null,coupe:!/[?&]perf=0\b/.test(location.search)});}
 // Gouverneur de la forêt : si la fluidité tombe sous ~30 images/s pendant 3 s, la forêt passe à la qualité du dessous (eleve > moyen > faible), jamais l'inverse (pas de va-et-vient visible). ?qf=eleve|moyen|faible la fixe.
 let tForet=performance.now(),qForet=small?'faible':'moyen',gAcc=0,gN=0;const qFixe=(location.search.match(/[?&]qf=(eleve|moyen|faible)/)||[])[1];
 host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET){FORET.maj(dt,cam,E.x,E.z);
