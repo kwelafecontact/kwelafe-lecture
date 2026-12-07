@@ -55,4 +55,18 @@ for(let i=0;i<40;i++){d.courant=1;V.pas(d,{surplace:true},.05,sol0);d.courant=1;
 t('vol sur place : presque gratuit dans un courant ascendant',d.elan>d2.elan);
 t('vol sur place : on monte au doigt',(()=>{const m=V.creer({y:1});for(let i=0;i<60;i++)V.pas(m,{surplace:true,monte:1},.05,sol0);return m.y>1.03;})());
 t('vol sur place : savoir documenté',V.savoir.regles.some(r=>/Vol sur place/.test(r)));}
+{const W=800,H=800,land=(x,y)=>{if(x<100||x>720||y<80||y>720)return 0;return 3*(x-100)+0.8*Math.abs(y-400)+(x>300?140:0);};
+const R=V.RELIEF.reseau(land,{W,H,maille:4,seuil:120,chuteMin:60,maxChutes:8});
+t('réseau : des rivières existent',R.rivieres.length>=1);
+t('réseau : chaque rivière finit à la mer ou dans une autre rivière',R.rivieres.every(r=>{const l=r.pts[r.pts.length-1];return l[2]<=0||R.rivieres.some(q=>q!==r&&q.pts.some(p=>p[0]===l[0]&&p[1]===l[1]));}));
+t('réseau : l\'eau descend globalement (jamais de remontée de plus de 25 m entre deux points voisins)',R.rivieres.every(r=>r.pts.every((p,i)=>i===0||p[2]-r.pts[i-1][2]<=25)));
+t('réseau : au moins une chute sur la marche de relief, bornée à 8',R.chutes.length>=1&&R.chutes.length<=8&&R.chutes.every(c=>c.haut>=60&&c.haut<=220));
+t('réseau : chutes espacées',R.chutes.every((a,i)=>R.chutes.every((b,j)=>i===j||Math.hypot(a.px-b.px,a.py-b.py)>=20)));
+t('réseau : la chute est sur la marche (x = 300)',R.chutes.some(c=>Math.abs(c.px-300)<=16));
+const R2=V.RELIEF.reseau(land,{W,H,maille:4,seuil:120,chuteMin:60,maxChutes:8});
+t('réseau : déterministe',JSON.stringify(R2.chutes)===JSON.stringify(R.chutes)&&R2.rivieres.length===R.rivieres.length);
+const R3=V.RELIEF.reseau(land,{W,H,maille:4,seuil:120,sec:(x,y)=>x>400});
+t('réseau : zone sèche déclarée = les rivières naissent hors de la zone',R3.rivieres.length>=1&&R3.rivieres.every(r=>r.pts[0][0]<=404));
+const pl=V.RELIEF.reseau((x,y)=>Math.max(0,50-Math.hypot(x-100,y-100)*.3),{W:200,H:200,seuil:5});
+t('réseau : relief sans erreur sur une petite île, jamais de rivière dans la mer',pl.rivieres.every(r=>r.pts.slice(0,-1).every(p=>p[2]>0)));}
 console.log(ok+' tests réussis, '+ko+' échecs');process.exit(ko?1:0);

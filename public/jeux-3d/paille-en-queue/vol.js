@@ -13,7 +13,7 @@ import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
 
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=21';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
