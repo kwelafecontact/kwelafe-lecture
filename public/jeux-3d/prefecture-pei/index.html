@@ -91,6 +91,7 @@ body.pf #hudL,body.pf #hudM,body.pf #hint,body.pf #bVeh,body.pf #bHeli,body.pf #
 #pfF .vc.f{border-color:#ffd35c;background:rgba(255,207,42,.28)}#pfF .vc.w{border-color:#ff9f3d}
 #pfS,#pfD{z-index:24;align-items:center;justify-content:center;background:rgba(5,15,25,.4)}
 #resC{max-height:92vh;overflow:auto}#resC h2{margin:2px 0}#resC p{margin:4px 0}@media (max-height:480px){#resC .stars{font-size:26px;margin:0}#resC p{font-size:12.5px}}
+#pfDC .lvg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}@media (min-width:700px){#pfDC .lvg{grid-template-columns:repeat(3,1fr)}}#pfDC .lvb{padding:7px 8px;font-size:13px;text-align:left;line-height:1.2}#pfDC .lvb small{display:block;font-size:11px;opacity:.85;font-weight:600;margin-top:2px}#pfDC .qzb{white-space:normal;text-align:left;font-size:13.5px;line-height:1.25;padding:9px 11px}
 #pfSC,#pfDC{width:min(450px,94vw);max-height:88vh;overflow:auto;padding:14px 16px}
 #pfSC .dk,#pfDC .dk{font-size:11px;font-weight:800;color:#ffd35c;text-transform:uppercase;letter-spacing:.05em}
 #pfSC h3,#pfDC h3{margin:2px 0 6px;font-size:18px}#pfDC p{margin:5px 0;font-size:13.5px}#pfDC .df{font-size:12.5px;opacity:.92}
@@ -1227,23 +1228,199 @@ function drawMap(){drawMap0();ensureGeos();const ox=mapRect.x,oy=mapRect.y,sc=ma
 mapc.addEventListener('pointerdown',e=>{const r=mapc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let b=null,bd=26;LINES.forEach(L=>{const g=GEO[L.id];if(!g)return;for(let i=0;i<g.path.length;i+=2){const d=Math.hypot(mapRect.x+g.path[i].x*mapRect.sc-px,mapRect.y+g.path[i].z*mapRect.sc-py);if(d<bd){bd=d;b=L.id;}}});if(b&&b!==selLine){selLine=b;renderPanel();drawMap();}});
 P.skin='bus';P.mode='moto';save.sous=save.sous||0;save.lines=save.lines||{};save.best=save.best||{};updBtns();
 
+// ===== 150 questions de la cellule de crise : [phase, question, bonne réponse, faux, faux, faux, explication] =====
+const PF_QZ=[
+// ---- PRÉ-ALERTE (30) ----
+["pre","Combien de niveaux d'alerte cyclonique le plan ORSEC compte-t-il à La Réunion ?","Cinq : pré-alerte, orange, rouge, violette, sauvegarde","Trois : jaune, orange, rouge","Quatre : verte, jaune, orange, rouge","Sept, comme les jours de la semaine","Le dispositif ORSEC cyclones compte cinq niveaux : pré-alerte, alerte orange, alerte rouge, alerte violette et phase de sauvegarde."],
+["pre","En pré-alerte, dans quel délai un phénomène peut-il menacer l'île ?","Dans les 72 heures","Dans l'heure qui vient","Dans 10 jours","Il ne menace jamais l'île","La pré-alerte signale une menace possible dans un délai de 24 à 72 heures : on a le temps de se préparer."],
+["pre","Quelle est la saison cyclonique à La Réunion ?","De novembre à avril","De juin à août","De mai à octobre","Toute l'année de la même façon","La saison s'étend de novembre à avril, avec un pic en janvier et février."],
+["pre","Dans quel sens tourne un cyclone dans l'hémisphère Sud ?","Dans le sens des aiguilles d'une montre","Dans le sens inverse des aiguilles d'une montre","Il ne tourne pas du tout","Il change de sens chaque heure","Dans l'hémisphère Sud, les cyclones tournent dans le sens des aiguilles d'une montre, à l'inverse de l'hémisphère Nord."],
+["pre","À partir de quelle température de la mer un cyclone peut-il se former ?","Environ 26,5 °C ou plus","Environ 10 °C","Environ 15 °C","Environ 40 °C","Un cyclone se nourrit de la chaleur de l'océan : il lui faut une mer d'au moins 26 à 27 °C."],
+["pre","Quel organisme surveille les cyclones de l'océan Indien depuis La Réunion ?","Météo-France, avec son centre des cyclones tropicaux","La NASA","L'Union européenne","La mairie de Saint-Denis","Le centre des cyclones tropicaux de Météo-France, basé à La Réunion, suit tous les systèmes de la région."],
+["pre","Qui déclenche les niveaux d'alerte cyclonique dans le département ?","Le préfet","Le maire de chaque commune, chacun pour soi","Le rectorat","EDF","Le préfet déclenche l'alerte à partir des informations de Météo-France, et les maires relaient dans leur commune."],
+["pre","Quel est le bon moment pour remplir ses réserves d'eau et de nourriture ?","Dès la pré-alerte, sans attendre","Pendant l'alerte rouge","Après le cyclone","Jamais : les magasins restent toujours ouverts","Dès la pré-alerte, il reste du temps. Après, les magasins sont fermés et les routes interdites."],
+["pre","Que prévoir comme réserve d'eau potable ?","De quoi tenir plusieurs jours, avec plusieurs litres par personne et par jour","Une seule petite bouteille pour toute la famille","Rien : l'eau du robinet est toujours bonne","Uniquement du jus de fruit","Après de fortes pluies, l'eau du robinet peut devenir impropre : une réserve d'eau potable évite les mauvaises surprises."],
+["pre","Quel objet est très utile dans un kit d'urgence ?","Une radio à piles","Un parasol","Une planche de surf","Un ballon de foot","Quand le courant est coupé et que les téléphones saturent, la radio à piles reste le moyen d'écouter les consignes."],
+["pre","Que faire des objets qui traînent dans la cour ou sur la terrasse ?","Les rentrer ou bien les attacher","Les laisser, le vent les rangera","Les poser sur le toit","Les jeter dans la ravine","Une chaise ou un pot de fleurs devient un projectile dangereux quand le vent dépasse 100 km/h."],
+["pre","Pourquoi faire le plein de carburant avant l'alerte ?","Les stations peuvent fermer et la circulation sera interdite","Pour avoir une voiture plus lourde","Pour chauffer la maison","Ça n'a aucun intérêt","Une fois l'alerte rouge déclenchée, personne ne roule, et les stations peuvent manquer de produit ensuite."],
+["pre","Où trouve-t-on les informations officielles sur le cyclone ?","Chez Météo-France et à la préfecture","Dans les rumeurs des réseaux sociaux","Auprès d'un voisin qui a entendu dire","Nulle part avant l'arrivée du vent","Les bulletins officiels sont fiables : Météo-France pour la météo, la préfecture pour les consignes."],
+["pre","Pourquoi vérifier ses médicaments avant le cyclone ?","Pharmacies et routes peuvent être inaccessibles plusieurs jours","Pour les ranger par couleur","Pour les offrir aux voisins","Ce n'est jamais utile","Les personnes qui suivent un traitement doivent avoir de quoi tenir quelques jours."],
+["pre","Comment protéger ses papiers importants ?","Dans une pochette étanche, à portée de main","Dans le jardin sous une pierre","Dans la machine à laver","On les laisse sur la table du salon","Papiers d'identité, assurance, ordonnances : une pochette étanche les protège de l'eau."],
+["pre","Qu'est-ce qu'une dépression tropicale ?","Un système avec des vents moyens de 51 à 62 km/h","Un cyclone très intense","Une simple brise","Un tremblement de terre","C'est le premier stade de l'échelle de Météo-France, avant la tempête tropicale puis le cyclone."],
+["pre","À partir de quelle vitesse moyenne du vent parle-t-on de cyclone tropical ?","À partir de 118 km/h","À partir de 50 km/h","À partir de 80 km/h","Seulement au-dessus de 300 km/h","Au-dessus de 118 km/h de vent moyen, une tempête tropicale devient un cyclone tropical."],
+["pre","Comment appelle-t-on un cyclone dont le vent moyen dépasse 212 km/h ?","Cyclone tropical très intense","Dépression tropicale","Tempête tropicale modérée","Simple coup de vent","Tout en haut de l'échelle, au-dessus de 212 km/h de vent moyen : cyclone tropical très intense."],
+["pre","Un cyclone plus grand est-il forcément plus intense ?","Non : l'intensité ne dépend pas de la taille","Oui, toujours","Oui, mais seulement la nuit","Non : un grand cyclone est toujours faible","Un petit cyclone peut être très intense. L'intensité dépend du vent près du centre, pas de la largeur."],
+["pre","Comment est l'œil du cyclone ?","Plutôt calme, avec des vents faibles et peu de nuages","L'endroit le plus venteux","Un lieu où il pleut des pierres","Un énorme nuage noir","L'œil mesure souvent une quarantaine de kilomètres : le calme y est trompeur, car le vent revient ensuite."],
+["pre","Pourquoi donne-t-on un prénom aux cyclones ?","Pour les distinguer et communiquer clairement","Pour qu'ils soient plus gentils","Pour faire joli sur la carte","Par hasard, sans raison","Un prénom court évite les confusions quand plusieurs systèmes existent en même temps."],
+["pre","Les prénoms des cyclones viennent...","De listes établies à l'avance, dans l'ordre alphabétique","Du hasard le jour même","Des habitants de l'île qui votent","Des marins qui les inventent","Les listes sont préparées à l'avance, puis utilisées dans l'ordre."],
+["pre","En pré-alerte, peut-il faire beau ?","Oui : le cyclone est encore loin, il peut faire beau","Non, il pleut toujours","Non, il y a toujours du vent fort","Oui, mais seulement la nuit","En pré-alerte ou même en orange, le temps peut être beau ou mauvais : le danger arrive plus tard."],
+["pre","Les écoles ferment-elles dès la pré-alerte ?","Non : elles ferment à l'alerte orange","Oui, toujours","Non, jamais","Seulement les écoles du Sud","C'est à l'alerte orange que les écoles et les crèches ferment."],
+["pre","Que fait le préfet quand un cyclone menace ?","Il active le plan ORSEC cyclones","Il arrête la saison cyclonique","Il fait la prévision de la météo","Il ferme les rivières","Le plan ORSEC prévoit qui fait quoi à chaque niveau d'alerte."],
+["pre","Que veut dire ORSEC ?","Organisation de la Réponse de Sécurité Civile","Organisation des Routes et des Services d'Eau Communale","Office Régional de Surveillance des Éléments Cycloniques","Opération de Ravitaillement des Stocks En Crise","C'est le grand plan de l'État pour répondre aux crises, dont les cyclones."],
+["pre","Qui prépare le plan communal de sauvegarde ?","Le maire","Le ministre de la Culture","Le propriétaire de chaque maison","Les touristes","Chaque commune a son plan : abris, hébergement, communication aux habitants."],
+["pre","Quelle couleur correspond à la pré-alerte cyclonique ?","Jaune","Rouge","Violette","Verte","La pré-alerte est jaune : « je m'informe »."],
+["pre","Quel numéro appeler pour les pompiers ?","Le 18","Le 12","Le 25","Le 77","Pompiers : 18. Samu : 15. Police et gendarmerie : 17. Le 112 fonctionne dans toute l'Europe."],
+["pre","Quel numéro appeler pour le Samu ?","Le 15","Le 14","Le 19","Le 99","Le 15 est le numéro du Samu pour les urgences médicales."],
+["pre","Dans quel département se situe La Réunion ?","Le 974","Le 971","Le 33","Le 13","La Réunion porte le numéro 974, et c'est aussi une région française."],
+// ---- ALERTE ORANGE (30) ----
+["orange","Que signifie l'alerte orange cyclonique ?","Danger dans les 24 heures : écoles et crèches ferment","Le cyclone est déjà fini","Il n'y a aucun danger","Tout le monde doit sortir","L'orange veut dire : je me prépare. Le danger peut arriver dans les 24 heures."],
+["orange","Que devient la vie économique en alerte orange ?","Elle continue","Elle s'arrête complètement","Seules les écoles travaillent","Les magasins ferment tous","En orange, les écoles et crèches ferment, mais l'activité économique continue."],
+["orange","Un enfant rentre-t-il seul chez lui en alerte orange ?","Non : il est confié à sa famille ou pris en charge","Oui, il court vite","Oui, à vélo","Il reste dehors","Les enfants ne rentrent jamais seuls : écoles et mairies organisent la prise en charge."],
+["orange","Pourquoi ramener les élèves avant l'alerte rouge ?","Après, la circulation est strictement interdite","Pour éviter les devoirs","Parce que les routes sont plus belles","Pour gagner du temps à la cantine","Quand l'alerte rouge commence, plus personne ne roule, même les cars."],
+["orange","Avec quel préavis l'alerte rouge est-elle annoncée ?","3 heures","10 minutes","2 jours","Aucun préavis","Le passage en rouge est annoncé 3 heures à l'avance : un temps précieux pour rentrer."],
+["orange","Que faire pendant ce préavis de 3 heures ?","Rejoindre son domicile ou se mettre à l'abri","Partir à la plage","Aller faire du sport","Faire une randonnée","Ces trois heures servent à rentrer chez soi ou à gagner un abri."],
+["orange","Pourquoi recharger téléphones et batteries externes ?","Des coupures d'électricité sont possibles","Pour les vendre ensuite","Pour jouer plus longtemps","Les batteries se vident si on les charge","Quand le courant saute, une batterie pleine permet de rester informé."],
+["orange","Que faire des volets et des ouvertures ?","Les fermer et les condamner","Les laisser grands ouverts","Les enlever","Les peindre","Des volets bien fermés limitent les dégâts du vent et des projectiles."],
+["orange","Et les animaux domestiques ?","On les met à l'abri avec soi","On les laisse dehors","On les attache à un arbre","On les lâche dans la ravine","Les animaux ont peur aussi : on les garde à l'abri avec la famille."],
+["orange","À quoi sert un centre d'hébergement ?","À accueillir les habitants dont le logement est fragile ou exposé","À stocker les voitures","À garder des animaux","À faire des fêtes","Les centres sont ouverts par les communes pour protéger les personnes en danger chez elles."],
+["orange","Qui ouvre les centres d'hébergement ?","Les communes, sous la direction des maires","Les touristes","Les supermarchés","Les compagnies aériennes","Les maires ouvrent les centres communaux et organisent l'accueil."],
+["orange","Pourquoi éviter de regarder la mer pendant un cyclone ?","La houle cyclonique est très dangereuse","Pour ne pas avoir le mal de mer","Parce que l'eau est froide","Il n'y a rien à voir","Des vagues énormes peuvent balayer le bord de mer bien au-dessus du niveau habituel."],
+["orange","Peut-on traverser un radier en crue ?","Non, jamais","Oui, si on conduit vite","Oui, à pied seulement","Oui, avec des bottes","Quelques dizaines de centimètres d'eau suffisent à emporter une voiture."],
+["orange","Pourquoi s'éloigner des arbres et des cours d'eau ?","Ils représentent un danger pendant les fortes pluies et le vent","Pour avoir plus de soleil","Pour ne pas se salir","Pour entendre les oiseaux","Les arbres tombent et les rivières montent vite : c'est un conseil officiel de Météo-France."],
+["orange","L'eau du robinet reste impropre à la consommation au moins...","48 heures après l'arrêt des pluies","10 minutes","1 semaine entière","Elle n'est jamais impropre","Après de fortes pluies, l'eau du robinet peut rester impropre au moins 48 heures."],
+["orange","Qui dirige les opérations de secours à l'échelle du département ?","Le préfet","Le directeur de l'école","Le propriétaire de la plage","Un journaliste","Le préfet dirige les secours et coordonne les services de l'État et des communes."],
+["orange","Que fait le centre opérationnel départemental (COD) ?","Il coordonne les services pendant la crise","Il vend les billets d'avion","Il organise les marchés","Il ouvre les écoles","C'est la salle de crise où se retrouvent préfecture, pompiers, gendarmes, Samu, EDF et collectivités."],
+["orange","Que veut dire SDIS ?","Service départemental d'incendie et de secours","Syndicat des Directeurs d'Ici et de Saint-Paul","Société de Distribution d'Information Sismique","Service Dentaire Intercommunal","Ce sont les pompiers du département."],
+["orange","Qui s'occupe de la distribution d'électricité sur l'île ?","EDF","Météo-France","Le rectorat","Les pompiers","EDF rétablit le courant après les coupures, en priorisant les services essentiels."],
+["orange","À partir de quelle rafale un adulte ne tient-il plus debout ?","Autour de 120 km/h","Autour de 10 km/h","Autour de 30 km/h","Jamais, même à 300 km/h","À 120 km/h de rafale, un adulte ne peut pas rester debout : une forte tempête tropicale suffit."],
+["orange","Que sont les conditions cycloniques ?","Un vent moyen supérieur à 100 km/h avec des rafales qui dépassent 150 km/h","Une petite pluie fine","Un ciel très bleu","Un vent de 20 km/h","Ce sont des vents moyens (sur 10 minutes) supérieurs à 100 km/h, avec des rafales de plus de 150 km/h."],
+["orange","Sur quelle durée mesure-t-on le vent moyen ?","10 minutes","10 secondes","10 heures","10 jours","Le vent moyen est mesuré et moyenné sur 10 minutes. La rafale, elle, dure quelques secondes."],
+["orange","Que fait le maire en alerte orange ?","Il relaie les consignes et organise la prise en charge des élèves","Il part en vacances","Il arrête la météo","Il ferme la préfecture","Les maires sont le relais local de la préfecture : ramassage scolaire, hébergement, information."],
+["orange","Pourquoi l'alerte rouge est-elle annoncée à l'avance ?","Pour que chacun ait le temps de rentrer","Pour faire peur","Pour vendre des journaux","Par habitude","L'annonce 3 heures avant permet de rejoindre son domicile en sécurité."],
+["orange","Pourquoi ne pas annoncer l'alerte rouge trop tôt ?","L'île s'arrête et la confiance baisse alors que le danger n'est pas encore là","Parce que c'est moins joli","Parce que les écoles sont fermées","Parce que les cars sont fatigués","Annoncer trop tôt bloque l'activité longtemps pour rien : il faut annoncer au bon moment."],
+["orange","Que faire de l'eau de la baignoire ?","La remplir pour les usages non potables, comme les toilettes","La boire sans la traiter","La vider","La vendre","Une baignoire pleine aide à tenir si l'eau est coupée, mais elle n'est pas faite pour être bue."],
+["orange","Pourquoi allumer la radio dès l'alerte orange ?","Pour suivre les consignes officielles","Pour écouter de la musique forte","Pour couvrir le bruit du vent","Pour réveiller les voisins","Les consignes de la préfecture sont diffusées par les radios et les télévisions."],
+["orange","Pourquoi garder son téléphone pour les urgences ?","Les réseaux peuvent saturer : on appelle seulement en cas de besoin","Pour ne pas le rayer","Pour économiser la batterie du voisin","Ce n'est pas important","Si tout le monde téléphone en même temps, les secours ne passent plus."],
+["orange","Les écoles accueillent-elles des enfants pendant le rouge ?","Les enfants encore présents restent à l'abri avec le personnel","Non, personne n'y est jamais","Oui, pour jouer dehors","Seulement les grands","Quand des enfants n'ont pas pu être récupérés, l'établissement les met en sécurité."],
+["orange","Pourquoi bloquer les portes de garage et fermer le portail ?","Pour limiter les dégâts du vent et éviter que les battants ne soient arrachés","Pour empêcher le facteur de passer","Pour décorer","Pour faire du bruit","Un portail ou une porte de garage mal fermés prennent le vent comme une voile."],
+// ---- ALERTE ROUGE (30) ----
+["rouge","Que signifie l'alerte rouge cyclonique ?","Le confinement : on ne sort plus","Le cyclone est terminé","Il faut aller au travail","On peut se promener","Rouge veut dire : je me confine. La circulation est interdite."],
+["rouge","Qui peut circuler pendant l'alerte rouge ?","Seulement les services de secours et de gestion de crise","Tout le monde, avec prudence","Les touristes","Les livreurs de pizzas","La circulation est strictement interdite, sauf pour les services qui gèrent la crise."],
+["rouge","Où se mettre à l'abri ?","Dans un bâtiment en dur","Sous un arbre","Sur la plage","Dans une voiture","Un bâtiment solide protège mieux. Jamais sous un arbre ni près d'une rivière."],
+["rouge","Pourquoi s'éloigner des fenêtres ?","Elles peuvent casser sous le vent ou les projectiles","Pour mieux voir","Pour avoir moins chaud","Pour éviter les moustiques","Les vitres cassent facilement : on se place dans une pièce sans grandes vitres."],
+["rouge","Que faire si l'œil du cyclone passe au-dessus de chez soi ?","Rester à l'abri : le vent va revenir","Sortir faire des photos","Partir en voiture","Ouvrir toutes les fenêtres","L'œil apporte un calme trompeur. Le vent revient, souvent de l'autre côté, très fort."],
+["rouge","Pourquoi le vent revient-il après l'œil ?","On traverse l'autre côté du mur de l'œil, où le vent souffle en sens inverse","Le cyclone fait demi-tour","Il y a un deuxième cyclone","Le vent est fatigué","Après l'œil, on retrouve la zone de vents violents, mais dans l'autre sens."],
+["rouge","Que faire en cas de coupure de courant ?","Utiliser des lampes à piles et éviter les bougies","Allumer plein de bougies","Ouvrir le frigo sans arrêt","Brancher tout ce qu'on trouve","Une lampe torche est bien plus sûre qu'une bougie, qui peut causer un incendie."],
+["rouge","Où placer un groupe électrogène ?","À l'extérieur, bien ventilé","Dans la chambre","Dans la cuisine","Dans la salle de bain","Il produit du monoxyde de carbone, un gaz invisible et dangereux dans un espace fermé."],
+["rouge","Que faire si l'on voit un câble électrique tombé ?","S'en éloigner et ne jamais le toucher","Le ramasser pour le ranger","Marcher dessus","Le jeter dans l'eau","Un fil tombé peut être sous tension, même s'il ne fait pas d'étincelles."],
+["rouge","Quand téléphoner pendant l'alerte rouge ?","Seulement en cas de nécessité","Tout le temps, pour discuter","Jamais, même pour une urgence vitale","Uniquement pour jouer","On garde les lignes libres pour les secours."],
+["rouge","Quel numéro appeler pour une urgence vitale ?","Le 15 (Samu) ou le 112","Le numéro d'un ami","Le numéro de la boulangerie","Aucun, on attend","En cas d'urgence médicale, on appelle le 15 ou le 112."],
+["rouge","Comment suivre les consignes pendant la coupure ?","Avec une radio à piles","Avec un jeu vidéo","Avec la télévision allumée sans courant","On ne se tient pas informé","La radio à piles continue de fonctionner quand le courant est coupé."],
+["rouge","Pourquoi interdire la circulation en rouge ?","Pour éviter les accidents et laisser passer les secours","Pour économiser l'essence","Pour punir les conducteurs","Parce que les routes sont neuves","Arbres, débris et eau sur la chaussée rendent la route très dangereuse."],
+["rouge","Combien de temps l'alerte rouge puis violette a-t-elle duré pendant Garance, en 2025 ?","Environ 39 heures","Environ 39 minutes","Environ 3 jours entiers","Environ 1 heure","D'après la préfecture, l'alerte rouge et violette a duré environ 39 heures pendant Garance."],
+["rouge","Que font les enfants restés à l'école en alerte rouge ?","Ils restent à l'abri avec le personnel de l'établissement","Ils rentrent à pied","Ils jouent dehors","Ils prennent le car","Quand le confinement commence, on ne sort plus : l'établissement protège les enfants présents."],
+["rouge","Comment vérifier une information sur le cyclone ?","Auprès des sources officielles","Dans une chaîne de messages sur le téléphone","En demandant à un inconnu","En lisant l'horoscope","Préfecture, Météo-France et communes publient les informations fiables."],
+["rouge","Peut-on sortir pour prendre des photos du cyclone ?","Non, c'est très dangereux","Oui, c'est sans risque","Oui, avec un parapluie","Oui, mais seulement au bord de mer","Les objets volants et les rafales mettent la vie en danger."],
+["rouge","Que faire si le toit fuit ?","Aller dans une pièce plus sûre, sans monter sur le toit","Monter sur le toit pour réparer","Ouvrir les fenêtres","Sortir réparer à l'extérieur","On ne répare jamais pendant le cyclone : on protège les personnes d'abord."],
+["rouge","Que faire si l'eau monte dans la maison ?","Monter à l'étage ou sur un point haut, et appeler les secours si besoin","Aller dans la cave","Ouvrir toutes les portes","Aller chercher des affaires dehors","On gagne un endroit en hauteur et on évite tout contact avec l'électricité."],
+["rouge","À quoi servent les gendarmes pendant l'alerte rouge ?","À faire respecter l'interdiction de circuler et à porter secours","À organiser des fêtes","À réparer les routes","À vendre des billets","Gendarmes et policiers veillent à la sécurité et aident les personnes en danger."],
+["rouge","Que faire pour un voisin fragile ?","Prendre de ses nouvelles de loin, et prévenir les secours en cas de besoin","L'ignorer","Aller le voir sous le vent","L'emmener en voiture","La solidarité compte, mais sans se mettre en danger."],
+["rouge","Quand peut-on sortir après l'alerte rouge ?","Après la levée officielle de l'alerte","Dès que le vent faiblit un peu","Dès que le ciel est bleu","À minuit","Il faut attendre l'annonce de la levée de l'alerte rouge, même si le temps semble calme."],
+["rouge","Pourquoi la houle cyclonique est-elle redoutée ?","De très grosses vagues peuvent inonder le bord de mer","Elle fait de belles photos","Elle réchauffe l'eau","Elle apporte des poissons","Elle peut venir de très loin, parfois plusieurs jours avant le cyclone."],
+["rouge","Qui informe la population pendant la crise ?","Préfecture, Météo-France, communes et médias","Les nuages","Les touristes","Les voisins de passage","Ils partagent des consignes officielles, par la radio, la télévision et les réseaux."],
+["rouge","Pourquoi un car scolaire ne doit pas rouler pendant le rouge ?","C'est interdit et trop dangereux","Il n'a pas assez de places","Il est trop lent","Il a besoin de peinture","La circulation est interdite à tous, bus compris."],
+["rouge","Pourquoi garder la porte d'entrée bien fermée ?","Le vent peut entrer et faire exploser la maison de l'intérieur","Pour ne pas fatiguer la porte","Pour économiser la lumière","Pour éviter les visites","Quand le vent s'engouffre, il peut soulever le toit : on garde tout fermé."],
+["rouge","Que faire si l'on est en voiture au début de l'alerte rouge ?","S'arrêter dans un endroit sûr, à l'abri","Accélérer","Se garer sous un arbre","Continuer vers la mer","Dès que l'alerte rouge commence, on ne roule plus : on s'abrite au plus près."],
+["rouge","Les centres d'hébergement accueillent-ils pendant le rouge ?","Oui, pour les personnes déjà installées avant le confinement","Non, ils ferment pour toujours","Seulement les animaux","Seulement les voitures","Les centres sont ouverts avant : on ne se déplace plus une fois le confinement commencé."],
+["rouge","Quelle priorité pour la préfecture pendant le rouge ?","La sécurité des personnes","La vitesse des voitures","Les ventes des magasins","Les vacances","Mettre les habitants à l'abri est la première mission de la cellule de crise."],
+["rouge","Pourquoi éviter de prendre une douche ou de toucher aux appareils électriques pendant un orage violent ?","La foudre et les surtensions peuvent passer par les réseaux","Parce que l'eau est trop froide","Parce que le savon est mouillé","Parce que le miroir risque de casser","Pendant les orages cycloniques, on évite de se servir de l'eau et des appareils branchés, par prudence."],
+// ---- ALERTE VIOLETTE (20) ----
+["violette","À partir de quel vent parle-t-on de danger exceptionnel en violette ?","Au-delà de 200 km/h","Au-delà de 20 km/h","Au-delà de 50 km/h","Seulement au-dessus de 500 km/h","L'alerte violette correspond à un cyclone majeur, avec des vents de plus de 200 km/h."],
+["violette","Avec quel préavis l'alerte violette est-elle annoncée ?","3 heures","10 secondes","2 jours","Jamais annoncée","Le passage en violette est annoncé avec un préavis de 3 heures."],
+["violette","Que se passe-t-il après l'alerte violette ?","Retour en alerte rouge pour reconnaître les routes","Tout est fini aussitôt","Le cyclone recommence","Les écoles rouvrent","La violette est suivie d'une phase rouge : on reconnaît d'abord l'état du réseau routier."],
+["violette","Les secours circulent-ils pendant l'alerte violette ?","Non : toute circulation est interdite, même pour eux","Oui, comme d'habitude","Oui, mais avec des gyrophares","Seulement les ambulances","Pendant la violette, même les services de gestion de crise ne sortent plus."],
+["violette","Quelle consigne résume l'alerte violette ?","Je reste confiné et ne sors en aucun cas","Je vais voir le cyclone","Je rends visite aux voisins","Je prends la voiture","En violette, on ne sort en aucun cas : le danger est exceptionnel."],
+["violette","Quand l'alerte violette a-t-elle été déclenchée pour le cyclone Belal ?","Le lundi 15 janvier 2024","Le 1er janvier 2000","Le 25 décembre 2024","En août 2010","Belal a conduit la préfecture à déclencher l'alerte violette le 15 janvier 2024."],
+["violette","Que doit-on faire de son téléphone en violette ?","Ne l'utiliser qu'en cas d'absolue nécessité","Passer des appels longs","Filmer dehors","Le jeter","Les lignes doivent rester libres pour les urgences."],
+["violette","Quelle pièce est la plus sûre dans la maison ?","Une pièce solide, sans grande vitre, souvent la plus intérieure","La véranda vitrée","Le toit","Le garage ouvert","On évite les vitres et les pièces exposées au vent."],
+["violette","Que s'est-il passé à l'aéroport pendant Garance ?","Les vols ont été suspendus","Les avions ont décollé comme d'habitude","Il a été fermé pour l'été","Il a ouvert un nouveau terminal","Pendant un cyclone, les vols sont suspendus pour la sécurité de tous."],
+["violette","Comment appelle-t-on la zone calme au centre d'un cyclone ?","L'œil","La queue","Le nez","La bouche","L'œil est entouré d'un mur de nuages où le vent est le plus violent."],
+["violette","Qu'est-ce que le mur de l'œil ?","La zone d'orages autour de l'œil, où les vents sont les plus forts","Un mur construit par les ingénieurs","Une digue","Une frontière","C'est autour de l'œil que se trouvent les vents les plus destructeurs."],
+["violette","La pression au centre d'un cyclone est généralement...","Inférieure à 960 hPa","Supérieure à 1 100 hPa","Égale à zéro","Impossible à mesurer","Au cœur d'un cyclone, la pression chute fortement, souvent sous 960 hPa."],
+["violette","Quelle rafale maximale a-t-on mesurée à La Réunion ?","Environ 277 km/h","Environ 77 km/h","Environ 100 km/h","Environ 1 000 km/h","La plus puissante rafale mesurée à La Réunion atteignait 277 km/h."],
+["violette","Qu'estimait-on pour le cyclone de janvier 1948 sur les hauteurs ?","Des rafales à plus de 300 km/h","Des rafales de 20 km/h","Des rafales de 60 km/h","Aucun vent","Le cyclone de 1948 est l'un des plus violents de l'histoire moderne de l'île."],
+["violette","Pourquoi l'alerte violette est-elle rare ?","Elle est réservée aux cyclones majeurs","Parce qu'elle est chère","Parce que les enfants ne l'aiment pas","Parce qu'on l'a oubliée","Elle ne se déclenche que pour un danger exceptionnel."],
+["violette","Qui décide de passer en violette ?","Le préfet, en s'appuyant sur Météo-France","Le maire seul","Le vent","Le directeur de l'école","La décision revient au préfet, à partir des informations de Météo-France."],
+["violette","Que faire pendant l'accalmie de l'œil ?","Rester à l'abri : le vent peut reprendre d'un coup","Sortir pour réparer","Sortir pour faire les courses","Rendre visite aux voisins","L'accalmie est courte et trompeuse. On attend la levée officielle."],
+["violette","Comment rester calme pendant la violette ?","En respirant, en restant avec sa famille et en écoutant la radio","En criant","En courant dehors","En regardant par la fenêtre","Rester calme aide à bien suivre les consignes."],
+["violette","Pourquoi ne pas ouvrir les fenêtres pour égaliser la pression ?","Cela laisse entrer le vent et aggrave les dégâts","Parce que ça fait du bruit","Parce que ça coûte cher","Parce que les fenêtres sont fragiles","C'est une vieille idée fausse : on garde la maison fermée."],
+["violette","Qui coordonne les secours dès que le vent le permet ?","La préfecture et le centre opérationnel départemental","Les touristes","Les commerçants","Les voisins seuls","Le COD organise les reconnaissances et les premiers secours."],
+// ---- PHASE DE SAUVEGARDE (40) ----
+["sauv","Que signifie la phase de sauvegarde ?","Un retour progressif à la normale, avec des dangers qui subsistent","Le cyclone commence","Tout est parfaitement normal","Les routes sont toutes ouvertes","« La menace est écartée, pas le danger » : arbres, fils tombés, routes coupées et crues restent possibles."],
+["sauv","Peut-on reprendre sa voiture dès que le vent faiblit ?","Seulement si le réseau routier est annoncé praticable","Oui, tout de suite","Oui, mais la nuit","Seulement vers la mer","Il faut attendre la levée de l'alerte rouge, puis l'annonce de routes praticables."],
+["sauv","Qui rend les routes praticables ?","Les services routiers de l'État, de la Région, du Département et des communes","Les touristes","Les écoliers","Les commerçants","Beaucoup d'équipes dégagent arbres, éboulis et débris."],
+["sauv","Pourquoi l'eau du robinet peut-elle être impropre après un cyclone ?","Les fortes pluies troublent les captages et abîment les réseaux","Parce qu'elle est trop chaude","Parce qu'elle est trop froide","Par magie","Après de fortes pluies, l'eau peut rester impropre au moins 48 heures."],
+["sauv","Que boire quand l'eau du robinet n'est pas sûre ?","De l'eau en bouteille ou de l'eau distribuée par les autorités","L'eau de la ravine","L'eau de la piscine","L'eau d'un vase","On suit les consignes de la commune et de l'ARS avant de boire l'eau du réseau."],
+["sauv","À quoi servent les camions-citernes ?","À apporter de l'eau potable aux communes privées d'eau","À arroser les routes","À éteindre le volcan","À laver les voitures","Citernes mobiles et packs d'eau comblent le manque pendant la réparation des réseaux."],
+["sauv","D'où viennent les renforts de la Sécurité civile ?","Souvent de métropole, par avion","De la Lune","Des îles voisines à la nage","De l'école","Après Garance, des renforts de la Sécurité civile sont arrivés pour aider l'île."],
+["sauv","Que fait une équipe de dégagement de route ?","Elle retire arbres, rochers et débris","Elle plante des fleurs","Elle repeint les panneaux","Elle ferme les magasins","Dégager la route permet aux secours et aux camions de passer."],
+["sauv","Pourquoi ne pas passer sous une falaise après de fortes pluies ?","Des pierres et de la terre peuvent encore tomber","Parce qu'il y a trop d'ombre","Parce que c'est trop beau","Parce que c'est plat","Après la pluie, les sols sont gorgés d'eau et les éboulis restent possibles."],
+["sauv","Pourquoi les routes de montagne ferment-elles souvent ?","À cause des glissements de terrain et des chutes de pierres","À cause du brouillard seulement","À cause des touristes","À cause de la lune","Les pentes détrempées sont instables, et il faut les vérifier avant de rouvrir."],
+["sauv","Pourquoi la Route du Littoral est-elle parfois fermée ?","À cause des chutes de pierres et de la houle","Parce qu'elle est en travaux tous les jours","Parce qu'elle est trop courte","Parce qu'elle va à Maurice","Elle longe la falaise et la mer : ces deux dangers obligent à la surveiller."],
+["sauv","Par quel port arrive la plus grande part des marchandises ?","Le port de Pointe-des-Galets, au Port","Le port de Cilaos","Le port de Salazie","Le port de Mafate","Le Grand Port Maritime, au Port, reçoit la grande majorité des marchandises de l'île."],
+["sauv","À quelle distance La Réunion est-elle de la métropole ?","À plus de 9 000 km","À 90 km","À 900 km","À 5 km","L'île est très éloignée : les approvisionnements dépendent du bateau et de l'avion."],
+["sauv","Pourquoi les stocks sont-ils importants sur une île ?","Les livraisons arrivent par bateau et par avion, et peuvent être retardées","Parce que l'île est très grande","Parce qu'il y a trop de magasins","Parce que le vent aide les livraisons","Quand port et aéroport s'arrêtent, il faut tenir avec ce que l'île a en réserve."],
+["sauv","Quel est le principal aéroport de l'île ?","Roland-Garros, près de Saint-Denis","Pierrefonds, à Cilaos","L'aéroport de Mafate","Celui de Salazie","Roland-Garros, à Sainte-Marie, est le plus grand. Pierrefonds, à Saint-Pierre, est le second."],
+["sauv","Où se trouve l'aéroport de Pierrefonds ?","À Saint-Pierre","À Saint-Denis","À Cilaos","Au Port","L'aéroport de Pierrefonds dessert le Sud de l'île."],
+["sauv","La route des Tamarins relie...","Saint-Paul et l'Étang-Salé","Saint-Denis et Cilaos","Saint-Benoît et Salazie","Mafate et Sainte-Rose","Cette voie rapide traverse les Hauts de l'Ouest."],
+["sauv","Combien de virages compte environ la route de Cilaos ?","Environ 400","Environ 4","Environ 40","Environ 4 000","La route de Cilaos est célèbre pour ses quelque 400 virages."],
+["sauv","Quel cirque n'est accessible qu'à pied ou par hélicoptère ?","Mafate","Cilaos","Salazie","La Plaine-des-Palmistes","Aucune route n'entre à Mafate : on y va à pied ou par les airs."],
+["sauv","Pourquoi vider les eaux stagnantes après les pluies ?","Les moustiques s'y reproduisent et peuvent transmettre des maladies comme la dengue","Pour arroser les plantes","Pour faire des mares à canards","Pour faire de la place","Soucoupes, seaux, pneus : en les vidant on évite les gîtes à moustiques."],
+["sauv","Que faire d'un congélateur sans courant ?","Garder la porte fermée et consommer d'abord les produits décongelés","L'ouvrir en grand toute la journée","Le brancher sur une prise mouillée","Le jeter par la fenêtre","Fermé, il garde le froid longtemps. Les aliments décongelés se consomment en premier."],
+["sauv","Que faire des aliments dont on n'est pas sûr ?","On les jette","On les goûte quand même","On les donne aux voisins","On les range au soleil","En cas de doute, on ne prend pas de risque pour sa santé."],
+["sauv","Qui évalue les dégâts dans les communes ?","Les services de la commune et de l'État","Les nuages","Les enfants seuls","Les touristes","Un constat des dégâts permet de réparer et de demander des aides."],
+["sauv","Que faire pour déclarer un sinistre à son assurance ?","La contacter dans les délais prévus par son contrat","Attendre un an","Ne rien faire","Écrire sur un mur","Il faut déclarer vite et garder des photos des dégâts."],
+["sauv","Qui reconnaît l'état de catastrophe naturelle ?","L'État, par un arrêté interministériel","Un voisin","Le vent","Un supermarché","Cette reconnaissance ouvre des droits à indemnisation pour les sinistrés."],
+["sauv","Pourquoi garder les photos des dégâts ?","Elles servent de preuve pour l'assurance","Pour les afficher à l'école","Pour les vendre","Pour faire peur","Des photos datées facilitent les démarches après un sinistre."],
+["sauv","À quoi servent les centres d'hébergement après le cyclone ?","À loger les personnes dont la maison est abîmée","À garder les voitures","À faire un marché","À vendre des tickets","Certaines familles ne peuvent pas rentrer chez elles tout de suite."],
+["sauv","Comment aider après un cyclone ?","En rejoignant des associations ou la réserve communale","En entrant sur un chantier sans équipement","En conduisant très vite","En sortant sans consigne","S'engager est précieux, mais en suivant les consignes et sans se mettre en danger."],
+["sauv","Qui décide de la réouverture des écoles ?","Les autorités, après la fin de la phase de sauvegarde","Les élèves","Un journal","Le vent","La reprise d'activité intervient après la notification de fin de phase de sauvegarde par la préfecture."],
+["sauv","Qui annonce la fin de la phase de sauvegarde ?","Le préfet","Un enfant","Un commerçant","Un chauffeur de bus","C'est l'autorité préfectorale qui notifie la fin de la phase de sauvegarde."],
+["sauv","Pourquoi être prudent en inspectant son toit ?","Risque de chute et de fragilités cachées : mieux vaut un professionnel","Parce qu'il fait chaud","Parce qu'il est joli","Parce qu'il est rond","Après un cyclone, un toit abîmé peut céder : on ne monte pas seul."],
+["sauv","Pourquoi se tenir informé après le cyclone ?","Il reste des dangers : crues, routes coupées, fils tombés","Parce que c'est la mode","Pour faire plaisir à la radio","Par hasard","Les informations disent quand on peut sortir, boire l'eau ou reprendre la route."],
+["sauv","Que veut dire « la menace est écartée, pas le danger » ?","Le cyclone s'éloigne mais des risques demeurent","Tout est terminé","Le cyclone revient demain","La menace n'a jamais existé","Même sans vent, arbres, fils et sols détrempés restent dangereux."],
+["sauv","Pourquoi la solidarité est-elle importante après un cyclone ?","Chacun peut aider ses voisins, surtout les personnes fragiles","Parce que les magasins ont fermé","Pour gagner un concours","Parce que c'est obligatoire à la télé","L'entraide accélère le retour à la vie normale."],
+["sauv","Comment bien consommer l'eau en bouteille ?","En la gardant pour boire et cuisiner","En arroser les plantes","En laver la voiture","En remplir la piscine","Quand l'eau est rare, on la réserve aux besoins essentiels."],
+["sauv","Quelle est la bonne attitude face à une rumeur sur un barrage ou un pont ?","Vérifier auprès de la préfecture ou de la commune avant de la partager","La partager vite","La crier dans la rue","L'ignorer en se fâchant","Une fausse rumeur peut provoquer la panique : on partage seulement l'information officielle."],
+["sauv","Pourquoi les camions doivent-ils pouvoir circuler en priorité après le cyclone ?","Ils apportent eau, vivres et matériel aux communes","Pour faire du bruit","Pour faire la course","Pour décorer les routes","Les routes dégagées servent d'abord aux secours et au ravitaillement."],
+["sauv","Quelle est la clé du ravitaillement de l'île après un cyclone ?","Dégager les routes et rétablir les réseaux d'eau","Fermer tous les magasins","Interdire les camions","Attendre la saison suivante","Quand les routes sont libres et l'eau revenue, la vie reprend peu à peu."]
+,["sauv","Pourquoi faut-il rester prudent en entrant dans une maison inondée ?","L'électricité, les meubles instables et l'eau sale peuvent être dangereux","Parce que le sol est trop beau","Parce qu'il fait trop chaud","Parce que les murs chantent","On coupe le courant au disjoncteur, on porte des bottes et on avance avec précaution."]
+];
 // ===================== PRÉFECTURE PÉI : cellule de crise cyclone =====================
 // Rôle : la préfecture. Phases réelles : pré-alerte, orange, rouge (préavis 3 h), violette, sauvegarde.
-const PRF={on:false,go:false,fin:false,ver:0,gh:0,ph:'pre',annAt:null,annLate:false,redAt:null,vioDone:false,veh:[],pins:[],byId:{},kidsTot:0,kidsHome:0,conf:70,inc:0,focus:null,dec:{},sav:{t:0},stockRouge:null,hudT:0,msgT:0,rougeWarn:0,vioHit:false,shelter:0,nWat:7};
+const PRF={on:false,go:false,fin:false,ver:0,gh:0,ph:'pre',annAt:null,annLate:false,redAt:null,vioDone:false,veh:[],pins:[],byId:{},kidsTot:0,kidsHome:0,conf:70,inc:0,focus:null,dec:{},sav:{t:0},stockRouge:null,hudT:0,msgT:0,rougeWarn:0,vioHit:false,shelter:0,nWat:7,lv:0,orange:10,force:27,drain:1,qa:0,qo:0,pt:0,qk:'',qi:0,qBusy:false,qUsed:[]};
 const PF_RATE=0.12,PF_VIO=36,PF_VIOEND=40,PF_END=44,PF_FORCE=27,PF_ORANGE=10,PF_SAUV_MAX=190;
 const PF_DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const pfClock=gh=>{const h=8+gh,d=Math.floor(h/24),hh=Math.floor(h%24);return PF_DAYS[d%7]+' '+hh+' h';};
 const pfH=gh=>{gh=Math.max(0,gh);const h=Math.floor(gh),m=Math.round((gh-h)*60);return h+' h'+(m?' '+String(m).padStart(2,'0'):'');};
 const PF_PHN={pre:'Pré-alerte cyclonique',orange:'Alerte orange',rouge:'Alerte rouge',violette:'Alerte violette',sauv:'Phase de sauvegarde'};
 const PF_PHC={pre:'#ffd35c',orange:'#ff9f3d',rouge:'#ff5a6e',violette:'#c58cff',sauv:'#6ee0a0'};
+
+// ---------- 12 niveaux : de vrais cyclones de La Réunion ----------
+const PF_LV=[
+ {n:'Premier cyclone',y:'Entraînement',tx:'Pour apprendre les gestes, tranquillement.',k:0.55,d:0.55,w:3,nb:3,nt:3,o:8,f:30},
+ {n:'Colina',y:'1993',tx:'Un cyclone aux dégâts importants.',k:0.65,d:0.65,w:4,nb:3,nt:3,o:9,f:30},
+ {n:'Clotilda',y:'1987',tx:'Une tempête aux dégâts très importants.',k:0.7,d:0.75,w:4,nb:3,nt:3,o:9,f:29},
+ {n:'Firinga',y:'1989',tx:'Un cyclone aux dégâts très importants.',k:0.75,d:0.85,w:5,nb:3,nt:3,o:9,f:29},
+ {n:'Dina',y:'2002',tx:'Des dégâts très importants sur toute l\'île.',k:0.8,d:0.9,w:5,nb:3,nt:3,o:10,f:28},
+ {n:'Hyacinthe',y:'1980',tx:'Record mondial de pluie sur 15 jours.',k:0.85,d:1,w:6,nb:3,nt:3,o:10,f:27},
+ {n:'Denise',y:'1966',tx:'Record mondial de pluie en 24 heures.',k:0.85,d:1.05,w:6,nb:3,nt:3,o:10,f:27},
+ {n:'Gamède',y:'2007',tx:'Record mondial de pluie en 72 heures.',k:0.9,d:1.1,w:7,nb:2,nt:3,o:10,f:27},
+ {n:'Berguitta',y:'2018',tx:'Un cyclone de janvier 2018.',k:0.9,d:1.15,w:7,nb:2,nt:2,o:11,f:27},
+ {n:'Belal',y:'2024',tx:'Alerte violette le 15 janvier 2024.',k:0.9,d:1.2,w:7,nb:2,nt:2,o:11,f:26},
+ {n:'Garance',y:'2025',tx:'Environ 39 heures d\'alerte rouge et violette.',k:0.95,d:1.25,w:7,nb:2,nt:2,o:11,f:26},
+ {n:'Défi : cyclone majeur',y:'Expert',tx:'Moins de temps, moins de véhicules.',k:0.8,d:1.3,w:7,nb:2,nt:1,o:12,f:26}];
+function pfSv(){save.pf=save.pf||{};const p=save.pf;p.best=p.best||0;p.runs=p.runs||0;p.lv=p.lv||{};p.seen=p.seen||[];p.ok=p.ok||0;p.ko=p.ko||0;return p;}
+const pfUnlocked=i=>i===0||!!pfSv().lv[i-1];
 function roadPt(x0,z0,maxd){let[x,z]=snapLand(x0,z0);let bd=maxd||2,bx=x,bz=z;for(const r of ROADS){if(r.c>3||r.src==='bridge')continue;if(r.x1<x-bd||r.x0>x+bd||r.z1<z-bd||r.z0>z+bd)continue;for(let i=0;i<r.n;i++){const d=Math.hypot(r.p[2*i]-x,r.p[2*i+1]-z);if(d<bd){bd=d;bx=r.p[2*i];bz=r.p[2*i+1];}}}return{x:bx,z:bz};}
 function pfHome(s){const h0=hAt(s.x,s.z),cand=[],N=GN.X.length;
  for(let i=0;i<N;i+=3){const d=Math.hypot(GN.X[i]-s.x,GN.Z[i]-s.z);if(d<4.5||d>11)continue;if(!GN.cc[i].some(c=>c<=3))continue;const dh=hAt(GN.X[i],GN.Z[i])-h0;cand.push([Math.min(dh,500)*0.6-Math.abs(d-7)*40+Math.random()*40,i]);}
  cand.sort((a,b)=>b[0]-a[0]);
  for(let k=0;k<Math.min(8,cand.length);k++){const i=cand[k][1];const r=route(s.x,s.z,GN.X[i],GN.Z[i],'moto');if(r&&r.length>1)return{x:GN.X[i],z:GN.Z[i]};}
  return null;}
-function pfInit(){
- PRF.ver++;Object.assign(PRF,{on:true,go:false,fin:false,gh:0,ph:'pre',annAt:null,annLate:false,redAt:null,vioDone:false,veh:[],pins:[],byId:{},kidsTot:0,kidsHome:0,conf:70,inc:0,focus:null,dec:{},sav:{t:0},stockRouge:null,hudT:0,msgT:0,rougeWarn:0,vioHit:false,shelter:0,nWat:7,said:{}});
+function pfInit(li){
+ li=li==null?(PRF.lv||0):li;const LVL=PF_LV[li];
+ PRF.ver++;Object.assign(PRF,{on:true,go:false,fin:false,gh:0,ph:'pre',annAt:null,annLate:false,redAt:null,vioDone:false,veh:[],pins:[],byId:{},kidsTot:0,kidsHome:0,conf:70,inc:0,focus:null,dec:{},sav:{t:0},stockRouge:null,hudT:0,msgT:0,rougeWarn:0,vioHit:false,shelter:0,nWat:LVL.w,said:{},lv:li,orange:LVL.o,force:LVL.f,drain:LVL.d,qa:0,qo:0,pt:0,qk:'',qi:0,qBusy:false,qUsed:[]});
  TWN.lpo=TWN.lpo||['Le Port',-20.9389,55.2917];
  const add=o=>{o.r=o.r||0.15;PRF.pins.push(o);PRF.byId[o.id]=o;return o;};
  for(const[id,k,n]of[['d1','lpo','Port de La Réunion'],['d2','sx','Zone logistique Sud']]){const t=townPt(k);add({id,type:'depot',n,x:t.x,z:t.z,k});}
@@ -1255,7 +1432,7 @@ function pfInit(){
   const cand=sch.map(p=>[Math.hypot(p.x-t.x,p.z-t.z),p]).filter(a=>a[0]<3.5).sort((a,b)=>a[0]-b[0]);
   for(const[,p]of cand){if(used.length>=cnt)break;const q=roadPt(p.x,p.z,1.5);if(used.some(u=>Math.hypot(u.x-q.x,u.z-q.z)<1.2))continue;if(PRF.pins.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<0.5))continue;
    const h=pfHome(q);if(!h)continue;used.push(q);sn++;
-   const kids=48+Math.floor(Math.random()*17);
+   const kids=Math.round((48+Math.floor(Math.random()*17))*LVL.k);
    const s=add({id:'s'+sn,type:'school',n:(p.n&&p.n.length>3?p.n:'École de '+TWN[k][0]),x:q.x,z:q.z,k,kids,kids0:kids,home:null});
    const hm=add({id:'h'+sn,type:'home',n:'Les Hauts de '+TWN[k][0],x:h.x,z:h.z,k,school:s.id,r:0.2});s.home=hm.id;PRF.kidsTot+=kids;}}
  // routes coupées après le cyclone
@@ -1264,8 +1441,8 @@ function pfInit(){
  // flotte
  const mk=(id,nm,kind,k)=>{const t=townPt(k);return{id,nm,kind,x:t.x,z:t.z,psi:0,v:0,path:null,pi:0,cap:30,job:null,step:0,kids:0,loaded:false,tm:0,ai:true,spd:kind==='bus'?1.0:1.3,frozen:false};};
  PRF.veh.push({id:'C1',nm:'Car 1 (toi)',kind:'bus',cap:30,job:null,step:0,kids:0,loaded:false,tm:0,ai:false,spd:0.72,frozen:false,get x(){return P.x},get z(){return P.z},get psi(){return P.psi},get v(){return P.v}});
- PRF.veh.push(mk('C2','Car 2','bus','lpo'));PRF.veh.push(mk('C3','Car 3','bus','sx2'));PRF.veh.push(mk('C4','Car 4','bus','sb'));
- PRF.veh.push(mk('T1','Camion 1','truck','lpo'));PRF.veh.push(mk('T2','Camion 2','truck','sx'));PRF.veh.push(mk('T3','Camion 3','truck','lpo'));
+ [['C2','Car 2','bus','lpo'],['C3','Car 3','bus','sx2'],['C4','Car 4','bus','sb']].slice(0,LVL.nb).forEach(a=>PRF.veh.push(mk(...a)));
+ [['T1','Camion 1','truck','lpo'],['T2','Camion 2','truck','sx'],['T3','Camion 3','truck','lpo']].slice(0,LVL.nt).forEach(a=>PRF.veh.push(mk(...a)));
  const t0=townPt('dn');place(t0.x,t0.z,'moto');P.skin='bus';P.psi=0;P.path=null;P.dest=null;P.v=0;CAM.free=false;
  wxForce(null);
 }
@@ -1337,7 +1514,7 @@ function pfAnnounce(late){if(PRF.annAt!=null||PRF.ph!=='orange')return;PRF.annAt
  if(late){PRF.conf=Math.max(0,PRF.conf-8);toast("Annonce tardive de l'alerte rouge : la population a eu moins de temps pour se mettre à l'abri.");}
  else toast(PRF.veh.some(v=>v.job)?"Alerte rouge annoncée dans 3 heures. Les véhicules en mission doivent finir avant, sinon ils s'arrêtent sur la route.":"Alerte rouge annoncée avec 3 heures de préavis. Termine tes ramassages !");pfHud(true);}
 function pfRouge(){PRF.ph='rouge';pfSetWx('rouge');sfx('radio',0.6);sfx('klaxon',0.4);
- const early=Math.max(0,30-PRF.redAt);if(early>0){const c=Math.round(early*0.8);PRF.conf=Math.max(0,PRF.conf-c);notif('Économie',"Alerte rouge annoncée tôt : l'île s'arrête longtemps, la confiance baisse un peu ("+c+" points).",false);}
+ const early=Math.max(0,PRF.force+3-PRF.redAt);if(early>0){const c=Math.round(early*0.8);PRF.conf=Math.max(0,PRF.conf-c);notif('Économie',"Alerte rouge annoncée tôt : l'île s'arrête longtemps, la confiance baisse un peu ("+c+" points).",false);}
  let nb=0;for(const v of PRF.veh){const onRoad=v.job||v.path||(!v.ai&&P.v>0.15);if(onRoad){nb++;PRF.conf=Math.max(0,PRF.conf-6);PRF.inc++;if(v.kids){PRF.shelter+=v.kids;v.kids=0;}v.job=null;v.steps=null;v.path=null;if(v.ai)v.frozen=true;else{P.path=null;P.dest=null;}}}
  for(const p of PRF.pins)if(p.type==='school'&&p.kids>0)PRF.shelter+=p.kids;
  if(nb)toast("Un ou plusieurs cars roulaient quand l'alerte rouge a commencé : ils se mettent à l'abri sur place.");else toast("ALERTE ROUGE : confinement. Plus aucun véhicule ne circule.");
@@ -1364,18 +1541,35 @@ const PF_DEC={
  d3:{k:'Alerte rouge',t:"Centres d'hébergement",txt:"Des habitants de maisons fragiles doivent quitter leur logement. Combien de centres ouvres-tu ?",fact:"Pendant Garance, plus de 800 personnes ont été accueillies dans des centres d'hébergement d'urgence.",
   opts:[{l:'Ouvrir tous les centres',s:'confiance +8, réserves −10',f:()=>{PRF.conf=Math.min(100,PRF.conf+8);PRF.pins.filter(p=>p.type==='com').forEach(p=>{p.viv=Math.max(0,p.viv-10);});}},{l:'Ouvrir les centres les plus sûrs',s:'confiance +3',f:()=>{PRF.conf=Math.min(100,PRF.conf+3);}}]},
  d4:{k:'Alerte violette',t:'Coupures de courant',txt:"Le vent arrache des lignes électriques. Les groupes électrogènes sont limités : que protèges-tu en premier ?",fact:"Juste après Garance, environ 180 000 foyers étaient privés d'électricité.",
-  opts:[{l:"Les stations d'eau potable",s:"moins de communes sans eau ensuite",f:()=>{PRF.nWat=5;}},{l:"L'hôpital et les secours",s:'confiance +6',f:()=>{PRF.conf=Math.min(100,PRF.conf+6);}}]}};
+  opts:[{l:"Les stations d'eau potable",s:"moins de communes sans eau ensuite",f:()=>{PRF.nWat=Math.max(2,PRF.nWat-2);}},{l:"L'hôpital et les secours",s:'confiance +6',f:()=>{PRF.conf=Math.min(100,PRF.conf+6);}}]}};
+// ---------- quiz intégré à chaque phase ----------
+const PF_QT={pre:[8,45],orange:[18,70,115],rouge:[1.5],rouge2:[1.5],violette:[1.5],sauv:[12,55,105]};
+function pfQuiz(ph){const p=pfSv();const pool=[];PF_QZ.forEach((q,i)=>{if(q[0]===ph&&!PRF.qUsed.includes(i))pool.push(i);});
+ const un=pool.filter(i=>!p.seen.includes(i)),L=un.length?un:pool;if(!L.length)return;const id=L[Math.floor(Math.random()*L.length)];PRF.qUsed.push(id);const q=PF_QZ[id];
+ const opts=[0,1,2,3].map(i=>({t:q[2+i],ok:i===0}));for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+ PRF.qBusy=true;const c=$('pfDC');
+ c.innerHTML='<div class="dk">Question · '+PF_PHN[ph]+'</div><h3 style="font-size:16px">'+q[1]+'</h3><div class="dop" id="pfQo">'+opts.map((o,i)=>'<button class="b qzb" data-i="'+i+'">'+o.t+'</button>').join('')+'</div><p class="df" id="pfQx"></p><div class="dop" id="pfQn"></div>';
+ let done=false;
+ c.querySelectorAll('.qzb').forEach(b=>b.onclick=()=>{if(done)return;done=true;const i=+b.dataset.i,ok=opts[i].ok;
+  c.querySelectorAll('.qzb').forEach((e,k)=>{e.disabled=true;if(opts[k].ok)e.style.background='linear-gradient(#35b46b,#238a50)';else if(k===i)e.style.background='linear-gradient(#d9503f,#a93426)';else e.style.opacity=0.55;});
+  PRF.qa++;if(ok){PRF.qo++;p.ok++;PRF.conf=Math.min(100,PRF.conf+2);sfx('reu-niveau',0.5);}else{p.ko++;sfx('reu-erreur',0.35);}
+  if(!p.seen.includes(id))p.seen.push(id);persist();
+  $('pfQx').innerHTML=(ok?'<b>Bravo !</b> Confiance +2. ':'<b>Pas tout à fait.</b> ')+q[6]+'<br><span style="opacity:.75">Savoir découvert : '+p.seen.length+'/'+PF_QZ.length+'</span>';
+  $('pfQn').innerHTML='<button class="b main" id="pfQc">Continuer</button>';
+  $('pfQc').onclick=()=>{$('pfD').classList.remove('on');PRF.qBusy=false;sfx('reu-niveau',0.3);pfHud(true);};});
+ $('pfD').classList.add('on');}
 // ---------- boucle ----------
-function pfStocks(dt){const k=PRF.ph==='pre'?0.07:PRF.ph==='orange'?0.2:PRF.ph==='sauv'?0.03:0.05;
+function pfStocks(dt){const k=PRF.drain*(PRF.ph==='pre'?0.07:PRF.ph==='orange'?0.2:PRF.ph==='sauv'?0.03:0.05);
  for(const p of PRF.pins){if(p.type!=='com')continue;p.eau=Math.max(0,p.eau-k*dt*p.dem);p.viv=Math.max(0,p.viv-k*dt*p.dem*0.8);
   if(Math.min(p.eau,p.viv)<=0.5){if(!p.empty){p.empty=true;PRF.conf=Math.max(0,PRF.conf-2);if(!PRF.said.empty){PRF.said.empty=1;notif('Rayons vides',p.n+" n'a plus de réserves : les gens s'inquiètent. Envoie un camion depuis le port !",false);}}PRF.conf=Math.max(0,PRF.conf-0.03*dt);}
   if(p.wat)PRF.conf=Math.max(0,PRF.conf-0.02*dt);}}
 function prefTick(dt){
  if(!PRF.on||!PRF.go||PRF.fin)return;
  const ff=(PRF.ph==='rouge'||PRF.ph==='violette')?3:1;PRF.gh+=PF_RATE*dt*ff;
+ {const key=(PRF.ph==='rouge'&&PRF.vioDone)?'rouge2':PRF.ph;if(PRF.qk!==key){PRF.qk=key;PRF.pt=0;PRF.qi=0;}PRF.pt+=dt;const T=PF_QT[key],ph=key==='rouge2'?'rouge':key;if(T&&PRF.qi<T.length&&PRF.pt>=T[PRF.qi]&&!PRF.qBusy&&!$('pfD').classList.contains('on')){PRF.qi++;pfQuiz(ph);return;}}
  const gh=PRF.gh;
- if(PRF.ph==='pre'){if(gh>=1.2)pfDecide('d1');if(gh>=PF_ORANGE)pfOrange();}
- else if(PRF.ph==='orange'){if(PRF.annAt==null&&gh>=PF_FORCE)pfAnnounce(true);if(PRF.redAt!=null&&gh>=PRF.redAt)pfRouge();}
+ if(PRF.ph==='pre'){if(gh>=1.2)pfDecide('d1');if(gh>=PRF.orange)pfOrange();}
+ else if(PRF.ph==='orange'){if(PRF.annAt==null&&gh>=PRF.force)pfAnnounce(true);if(PRF.redAt!=null&&gh>=PRF.redAt)pfRouge();}
  else if(PRF.ph==='rouge'){if(!PRF.vioDone){if(gh>=PF_VIO)pfViolette();}else if(gh>=PF_END)pfSauv();}
  else if(PRF.ph==='violette'){if(gh>=PF_VIOEND)pfRouge2();}
  else if(PRF.ph==='sauv'){PRF.sav.t+=dt;const rest=PRF.pins.filter(p=>(p.type==='block'&&!p.cleared)||(p.type==='com'&&p.wat)).length;if(rest===0||PRF.sav.t>=PF_SAUV_MAX){pfEnd();return;}
@@ -1388,24 +1582,30 @@ function prefTick(dt){
  PRF.hudT-=dt;if(PRF.hudT<=0){PRF.hudT=0.25;pfHud(false);}}
 function pfEnd(){PRF.fin=true;PRF.on=true;const tot=Math.max(1,PRF.kidsTot),el=PRF.kidsHome/tot,rav=Math.min(1,(PRF.stockRouge==null?pfStockAvg():PRF.stockRouge)/70);
  const blocks=PRF.pins.filter(p=>p.type==='block'),wats=PRF.pins.filter(p=>p.type==='com'),nb=blocks.filter(b=>b.cleared).length,nw=PRF.nWat-wats.filter(c=>c.wat).length;
- const sv=(nb+nw)/Math.max(1,blocks.length+PRF.nWat),score=0.35*el+0.25*rav+0.25*sv+0.15*PRF.conf/100;const stars=score>=0.72?3:score>=0.5?2:1;
- save.pf=save.pf||{best:0,runs:0};save.pf.runs++;if(stars>save.pf.best)save.pf.best=stars;save.let=(save.let||0)+stars*3;persist();
- sfx('reu-victoire',0.6);confetti(P.x,P.z);
- $('resC').innerHTML='<h2>Bilan de la cellule de crise</h2><div class="stars">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></div>'
- +'<p>Élèves rentrés chez eux : <b>'+PRF.kidsHome+'/'+PRF.kidsTot+'</b> <span style="opacity:.8">('+PRF.shelter+' sont restés à l\'abri à l\'école ou en centre)</span></p>'
+ const sv=(nb+nw)/Math.max(1,blocks.length+PRF.nWat),qr=PRF.qa?PRF.qo/PRF.qa:0.5,score=0.3*el+0.2*rav+0.2*sv+0.1*PRF.conf/100+0.2*qr;const stars=score>=0.72?3:score>=0.5?2:1;
+ const p=pfSv(),li=PRF.lv,prev=p.lv[li]||0;p.runs++;if(stars>p.best)p.best=stars;if(stars>prev)p.lv[li]=stars;
+ const bonus=(stars===3&&prev<3)?6:0,gain=stars*3+PRF.qo+bonus;save.let=(save.let||0)+gain;persist();
+ sfx('reu-victoire',0.6);confetti(P.x,P.z);const L=PF_LV[li],nx=li<PF_LV.length-1;
+ $('resC').innerHTML='<h2>Bilan · '+L.n+' ('+L.y+')</h2><div class="stars">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></div>'
+ +'<p>Élèves rentrés chez eux : <b>'+PRF.kidsHome+'/'+PRF.kidsTot+'</b> <span style="opacity:.8">('+PRF.shelter+' à l\'abri sur place)</span></p>'
  +'<p>Réserves au confinement : <b>'+Math.round(PRF.stockRouge==null?pfStockAvg():PRF.stockRouge)+' %</b> · Confiance : <b>'+Math.round(PRF.conf)+' %</b></p>'
- +'<p>Routes dégagées : <b>'+nb+'/'+blocks.length+'</b> · Communes avec l\'eau rétablie : <b>'+nw+'/'+PRF.nWat+'</b></p>'
+ +'<p>Routes dégagées : <b>'+nb+'/'+blocks.length+'</b> · Eau rétablie : <b>'+nw+'/'+PRF.nWat+'</b></p>'
+ +'<p>Questions réussies : <b>'+PRF.qo+'/'+PRF.qa+'</b> · Savoir découvert : <b>'+p.seen.length+'/'+PF_QZ.length+'</b></p>'
  +(PRF.inc?'<p class="red">Véhicules sur la route pendant l\'alerte rouge : <b>'+PRF.inc+'</b></p>':'')
- +'<p class="red"><b>+'+(stars*3)+' letchis</b></p><p style="font-size:13px;opacity:.9">« La menace est écartée, pas le danger. » Après le cyclone, le travail continue : les réseaux d\'eau, d\'électricité et de téléphone reviennent peu à peu.</p>'
- +'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="b main" id="rRe">Rejouer</button></div>';
- $('res').classList.add('on');$('rRe').onclick=()=>{$('res').classList.remove('on');prefStart();};}
+ +'<p class="red"><b>+'+gain+' letchis</b> <span style="opacity:.85">('+stars*3+' pour les étoiles, '+PRF.qo+' pour les bonnes réponses'+(bonus?', '+bonus+' pour les 3 étoiles':'')+')</span></p>'
+ +'<p style="font-size:12.5px;opacity:.9">« La menace est écartée, pas le danger. » Après le cyclone, le travail continue : eau, électricité et téléphone reviennent peu à peu.</p>'
+ +'<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">'+(nx?'<button class="b main" id="rNx">Niveau suivant</button>':'')+'<button class="b'+(nx?'':' main')+'" id="rRe">Rejouer</button><button class="b" id="rLv">Choisir le niveau</button></div>';
+ $('res').classList.add('on');
+ $('rRe').onclick=()=>{$('res').classList.remove('on');pfInit(li);pfLevelCard();};
+ $('rLv').onclick=()=>{$('res').classList.remove('on');pfInit(li);pfLevelCard();};
+ if(nx)$('rNx').onclick=()=>{$('res').classList.remove('on');PRF.lv=li+1;pfInit(li+1);pfLevelCard();};}
 // ---------- HUD ----------
 let pfFleetKey='';
 function pfHud(force){
  const phc=PF_PHC[PRF.ph];const T=$('pfT');
  let sub='',act='';const gh=PRF.gh;
- if(PRF.ph==='pre')sub='Cyclone attendu dans 3 jours · orange dans '+pfH(PF_ORANGE-gh);
- else if(PRF.ph==='orange'){if(PRF.redAt!=null)sub='ROUGE dans '+pfH(PRF.redAt-gh)+' · le cyclone approche';else sub='Écoles fermées · rouge au plus tard dans '+pfH(PF_FORCE+3-gh);}
+ if(PRF.ph==='pre')sub='Cyclone attendu dans 3 jours · orange dans '+pfH(PRF.orange-gh);
+ else if(PRF.ph==='orange'){if(PRF.redAt!=null)sub='ROUGE dans '+pfH(PRF.redAt-gh)+' · le cyclone approche';else sub='Écoles fermées · rouge au plus tard dans '+pfH(PRF.force+3-gh);}
  else if(PRF.ph==='rouge')sub=PRF.vioDone?'Reconnaissance des routes · sauvegarde dans '+pfH(PF_END-gh):'Confinement · le cyclone approche';
  else if(PRF.ph==='violette')sub='Danger imminent · ne sors pas';
  else{const rest=PRF.pins.filter(p=>(p.type==='block'&&!p.cleared)||(p.type==='com'&&p.wat)).length;sub='Il reste '+rest+' chantier'+(rest>1?'s':'')+' : routes à dégager, eau à rétablir';}
@@ -1424,7 +1624,7 @@ function pfSheet(pin){const j=pfJob(pin);const c=$('pfSC');
  if(j.err){toast(j.err);return;}
  const ok=PRF.veh.filter(v=>!v.frozen&&(j.kind==='any'||v.kind===j.kind));
  if(j.type==='water'&&!PRF.veh.some(v=>v.kind==='truck')){toast("Il te faut un camion.");return;}
- const dl=(PRF.ph==='pre'||PRF.ph==='orange')?((PRF.redAt!=null?PRF.redAt:PF_FORCE+3)-PRF.gh)/PF_RATE:1e9;
+ const dl=(PRF.ph==='pre'||PRF.ph==='orange')?((PRF.redAt!=null?PRF.redAt:PRF.force+3)-PRF.gh)/PF_RATE:1e9;
  const rows=ok.map(v=>{const busy=!!v.job;let eta=busy?-2:pfEta(v,j);const late=!busy&&eta>=0&&eta>dl;return{v,busy,eta,late};}).sort((a,b)=>(a.busy-b.busy)||(a.late-b.late)||(a.eta-b.eta));
  c.innerHTML='<div class="dk">'+pin.n+'</div><h3>'+j.txt+'</h3><div class="dop">'+rows.map((r,i)=>'<button class="b'+(r.busy||r.eta<0||r.late?'':' main')+'" data-i="'+i+'" '+(r.busy||r.eta<0||r.late?'disabled':'')+'>'+r.v.nm+'<small>'+(r.busy?'déjà en mission':r.eta<0?'pas de route':r.late?'trop tard : '+Math.round(r.eta)+' s, alerte rouge avant la fin':'environ '+Math.max(1,Math.round(r.eta))+' s')+'</small></button>').join('')+'</div><div style="margin-top:8px"><button class="b" id="pfSx">Annuler</button></div>';
  c.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const v=rows[+b.dataset.i].v;$('pfS').classList.remove('on');if(pfAssign(v,j)){toast(v.nm+' : '+j.txt.toLowerCase()+'.');pfFleetKey='';pfHud(true);}});
@@ -1486,10 +1686,15 @@ function prefDraw2D(){const W=CW_,H=CH_,k=Z,tt=performance.now()/1000;const X=x=
   if(PRF.focus===v||k>=0.9*DPR)lab(sx,sy-s-10*DPR,v.nm+(v.kids?' · '+v.kids:v.loaded?' · chargé':''),v.kind==='bus'?'#ffcf2a':'#7fc7ff');}
  if(PRF.focus){const f=PRF.focus,sx=X(f.x),sy=Y(f.z);ctx.strokeStyle='#fff';ctx.lineWidth=2*DPR;ctx.setLineDash([6*DPR,5*DPR]);ctx.beginPath();ctx.arc(sx,sy,30*DPR,0,7);ctx.stroke();ctx.setLineDash([]);}
  ctx.restore();}
-function prefStart(){pfInit();pfFleetKey='';document.body.classList.add('pf');pfHud(true);
- const c=$('pfDC');c.innerHTML='<div class="dk">Cellule de crise</div><h3>Tu es la préfecture</h3><p>Un cyclone approche de La Réunion. Tu coordonnes l\'île : cars scolaires, camions de ravitaillement, puis les routes et l\'eau après le passage.</p>'
- +'<p class="df"><b>1.</b> Avant l\'alerte rouge, ramène les élèves chez eux.<br><b>2.</b> Garde les communes approvisionnées en eau et en vivres.<br><b>3.</b> Annonce l\'alerte rouge au bon moment : 3 heures de préavis, pas trop tôt, pas trop tard.<br><b>4.</b> Après la violette, dégage les routes et rétablis l\'eau.</p><p style="font-size:12.5px;opacity:.9">Touche une épingle (école, commune, route) pour choisir le véhicule. Touche « Salle de crise » pour voir toute l\'île.</p><div class="dop"><button class="b main" id="pfGo">Prendre mon poste</button></div>';
- $('pfD').classList.add('on');$('pfGo').onclick=()=>{$('pfD').classList.remove('on');PRF.go=true;sfx('radio',0.5);toast("Pré-alerte cyclonique : prépare l'île.");pfFact('pre');pfHud(true);};}
+function prefStart(){pfInit(PRF.lv||0);pfLevelCard();}
+function pfLevelCard(){document.body.classList.add('pf');pfHud(true);const p=pfSv(),c=$('pfDC');
+ c.innerHTML='<div class="dk">Préfecture Péi</div><h3>Tu es la préfecture : choisis ton cyclone</h3><p style="font-size:12.5px">Ramène les enfants chez eux, ravitaille l\'île, annonce l\'alerte rouge au bon moment. Réponds aux questions pour apprendre.</p>'
+ +'<p class="df">Savoir découvert : <b>'+p.seen.length+'/'+PF_QZ.length+'</b> · Letchis : <b>'+(save.let||0)+'</b></p><div class="lvg">'
+ +PF_LV.map((l,i)=>{const st=p.lv[i]||0,un=pfUnlocked(i);return '<button class="b lvb'+(i===(PRF.lv||0)&&un?' main':'')+'" data-i="'+i+'" '+(un?'':'disabled')+'><b>'+(i+1)+'. '+l.n+'</b><small>'+l.y+' · '+(un?'★'.repeat(st)+'<span style="opacity:.35">'+'★'.repeat(3-st)+'</span>':'verrouillé')+'</small></button>';}).join('')+'</div>';
+ c.querySelectorAll('.lvb').forEach(b=>b.onclick=()=>pfStartLv(+b.dataset.i));
+ $('pfD').classList.add('on');}
+function pfStartLv(i){if(!pfUnlocked(i))return;if(i!==PRF.lv||PRF.gh>0||PRF.fin)pfInit(i);else PRF.lv=i;document.body.classList.add('pf');const l=PF_LV[i];$('pfD').classList.remove('on');PRF.go=true;sfx('radio',0.5);
+ toast('Niveau '+(i+1)+' · '+l.n+' ('+l.y+') : '+l.tx);pfFact('pre');pfHud(true);}
 // ---------- 3D : épingles, véhicules, ambiance ----------
 function prefRender3(dt,tt){
  if(!PRF.on||!T3.ok)return;const mat=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
@@ -1522,7 +1727,7 @@ function prefRender3(dt,tt){
  const tgt=PRF.ph==='pre'?0:PRF.ph==='orange'?0.35:PRF.ph==='rouge'?0.7:PRF.ph==='violette'?1:0.3;PRF.amb=(PRF.amb||0)+(tgt-(PRF.amb||0))*Math.min(1,dt*0.8);const a=PRF.amb;
  scene3.background.setRGB(0.75-0.45*a,0.9-0.5*a,1-0.5*a);scene3.fog.color.setRGB(0.81-0.5*a,0.91-0.5*a,0.97-0.5*a);scene3.fog.density=0.0011+0.0016*a;if(PRF.hemi)PRF.hemi.intensity=0.95-0.38*a;}
 const FOCV=()=>(PRF.on&&PRF.focus&&PRF.focus.ai)?PRF.focus:P;
-window.__pf={tick:prefTick,PRF,pfAssign,pfJob,pfEta,pfSheet,pfRouge,pfOrange,pfSauv,pfViolette,pfEnd,pfAnnounce,pfDecide,townPt,prefStart,pfStockAvg,route,goTo,get P(){return P}};
+window.__pf={tick:prefTick,pfStartLv,pfQuiz,PF_QZ,PF_LV,pfSv,PRF,pfAssign,pfJob,pfEta,pfSheet,pfRouge,pfOrange,pfSauv,pfViolette,pfEnd,pfAnnounce,pfDecide,townPt,prefStart,pfStockAvg,route,goTo,get P(){return P}};
 
 function motoM2(){return P.mode==='moto';}
 requestAnimationFrame(step);
