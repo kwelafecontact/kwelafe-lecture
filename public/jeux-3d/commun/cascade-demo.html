@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>KwFX Cascade · démonstration</title>
+<style>
+html,body{margin:0;height:100%;background:#16221a;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#menu{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:600 15px system-ui;color:#f4f1dc;background:rgba(18,40,44,.78);border:1px solid rgba(244,241,220,.35);border-radius:12px;padding:10px 14px;min-height:44px}
+button.on{background:#1f6a86;border-color:#b7e6f2}
+#titre{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#f4f1dc;text-shadow:0 1px 6px #000;pointer-events:none;padding:0 12px;box-sizing:border-box}
+#titre b{font-size:19px;display:block}#titre span{font-size:14px;opacity:.92}
+#alerte{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 62px);left:50%;transform:translateX(-50%);max-width:88vw;box-sizing:border-box;color:#fff;background:rgba(160,60,30,.88);border-radius:12px;padding:8px 14px;font:600 14px system-ui;text-align:center;display:none;pointer-events:none}
+#mesure{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 100px);left:0;right:0;color:#f4f1dc;font:12px ui-monospace,monospace;text-shadow:0 1px 4px #000;text-align:center;opacity:.85;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="titre"><b>Voile de la Mariée</b><span>Glisse le doigt pour regarder autour de toi</span></div>
+<div id="alerte"></div>
+<div id="mesure"></div>
+<div id="menu">
+ <button data-p="voile" class="on">Voile</button><button data-p="langevin">Langevin</button><button data-p="prisme">Bassin la Paix</button><button data-p="torrent">Takamaka</button>
+ <button data-m="sec">Étiage</button><button data-m="normal" class="on">Normal</button><button data-m="pluie">Pluie</button><button data-m="crue">Crue</button>
+ <button data-h="9" class="on">Matin</button><button data-h="12">Midi</button>
+ <button data-q="faible">Faible</button><button data-q="moyen" class="on">Moyen</button><button data-q="eleve">Élevé</button>
+</div>
+<script src="kwelafe-fx-cascade.js"></script>
+<script type="module">
+import * as T from './three.module.js';
+const C = window.KwFX_CASCADE, canvas = document.getElementById('c'), mesure = document.getElementById('mesure'), alerte = document.getElementById('alerte');
+const petit = Math.min(innerWidth, innerHeight) < 700;
+const rend = new T.WebGLRenderer({ canvas, antialias: !petit, powerPreference: 'high-performance' });
+rend.setPixelRatio(Math.min(devicePixelRatio || 1, petit ? 1.5 : 2));
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(62, 1, 0.1, 500);
+scene.add(new T.HemisphereLight(0xdcebf0, 0x4a5a3c, 2.2)); const soleil = new T.DirectionalLight(0xfff1c8, 1.5); soleil.position.set(-30, 60, 40); scene.add(soleil);
+const sol = new T.Mesh(new T.PlaneGeometry(260, 260, 130, 130), new T.MeshLambertMaterial({ color: 0x41603a, flatShading: true })); sol.rotation.x = -Math.PI / 2; scene.add(sol);
+const etat = { profil: 'voile', meteo: 'normal', heure: 9, qualite: petit ? 'faible' : 'moyen', eau: null, plan: null, lacet: 0, tangage: 0, t: 0 };
+function bati() {
+  if (etat.eau) etat.eau.liberer();
+  const plan = C.planifier({ profil: etat.profil, type: 'complexe', graine: 7, qualite: etat.qualite, longueurLit: 70 }); etat.plan = plan;
+  // le relief du jeu suit le lit (niveauEau) et se creuse pour loger le bassin, les vasques et la rivière (creusement)
+  const pos = sol.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = -pos.getY(i); pos.setZ(i, C.niveauEau(plan, x, z) - 0.18 - C.creusement(plan, x, z)); }
+  pos.needsUpdate = true; sol.geometry.computeVertexNormals();
+  etat.eau = C.appliquer(T, scene, plan, { meteo: etat.meteo, heure: etat.heure, lumiere: false });
+  scene.background = new T.Color(plan.ciel); scene.fog = new T.FogExp2(new T.Color(plan.ciel), 0.007);
+  const b = plan.bassin, dist = Math.max(16, b.rayon * 1.25 + 5 + plan.hauteur * 0.5);
+  etat.cam = { x: 0, y: 4.2, z: b.z + dist, cible: { x: 0, y: Math.min(plan.hauteur * 0.3, 15), z: 0 } };
+  etat.lacet = 0; etat.tangage = Math.atan2(etat.cam.cible.y - etat.cam.y, etat.cam.z - etat.cam.cible.z);
+  majTexte();
+}
+function majTexte() {
+  const a = C.ambiance(etat.profil, etat.meteo, etat.heure);
+  document.querySelector('#titre b').textContent = C.PROFILS[etat.profil].nom.split(' (')[0];
+  alerte.style.display = a.baignade ? 'none' : 'block'; alerte.textContent = etat.meteo === 'crue' ? 'Crue : l\'eau monte vite, on ne s\'approche pas' : 'Pluie : la rivière peut monter, on reste au sec';
+}
+function taille() { const w = innerWidth, h = innerHeight; rend.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', taille); taille(); bati();
+// regarder autour : le glisser fait tourner la tête (pas de simple toucher)
+let ptr = null;
+canvas.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); e.preventDefault(); });
+canvas.addEventListener('pointermove', e => { if (!ptr) return; etat.lacet -= (e.clientX - ptr.x) * 0.005; etat.tangage = Math.max(-0.4, Math.min(1.2, etat.tangage - (e.clientY - ptr.y) * 0.004)); ptr = { x: e.clientX, y: e.clientY }; e.preventDefault(); });
+canvas.addEventListener('pointerup', () => { ptr = null; }); canvas.addEventListener('pointercancel', () => { ptr = null; });
+document.querySelectorAll('#menu button').forEach(b => b.addEventListener('click', () => {
+  const g = b.dataset.p ? 'p' : b.dataset.m ? 'm' : b.dataset.h ? 'h' : 'q'; document.querySelectorAll('#menu [data-' + g + ']').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  if (g === 'm') { etat.meteo = b.dataset.m; etat.eau.meteo(etat.meteo); majTexte(); return; }
+  if (g === 'h') { etat.heure = +b.dataset.h; etat.eau.heure(etat.heure); return; }
+  if (g === 'q') { etat.qualite = b.dataset.q; etat.eau.regler(etat.qualite); return; }
+  etat.profil = b.dataset.p; bati();
+}));
+let t0 = performance.now(), fpsN = 0, fpsT = 0; const memo = { bas: 0, haut: 0 };
+function boucle(t) {
+  const dt = Math.min(0.1, (t - t0) / 1000); t0 = t; etat.t += dt;
+  const c = etat.cam; cam.position.set(c.x + Math.sin(etat.t * 0.25) * 2, c.y + Math.sin(etat.t * 0.5) * 0.05, c.z);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(etat.tangage, etat.lacet, 0);
+  etat.eau.maj(dt, cam); rend.render(scene, cam);
+  fpsN++; fpsT += dt;
+  if (fpsT > 2) { const fps = fpsN / fpsT, r = C.qualiteAuto(fps, etat.qualite, memo);
+    if (r.qualite !== etat.qualite) { etat.qualite = r.qualite; etat.eau.regler(r.qualite); document.querySelectorAll('#menu [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === r.qualite)); }
+    const s = etat.eau.stats(); mesure.textContent = Math.round(fps) + ' i/s · ' + s.brins + ' brins · ' + s.particules + ' gouttes · ' + s.appels + ' appels'; fpsN = 0; fpsT = 0; }
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+document.addEventListener('visibilitychange', () => { t0 = performance.now(); });
+</script></body></html>

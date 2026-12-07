@@ -43,4 +43,4 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 - Le côté du vent et l'altitude du profil sont des règles simples, pas une carte des arbres réels.
 - Pas encore branché dans un jeu : seule la page de démonstration l'utilise.
 ## Prochains savoirs à ranger ici
-Lianes et mousses sur troncs, imposteurs lointains, sol mouillé sous la pluie, ruisseau et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
+Lianes et mousses sur troncs, imposteurs lointains, sol mouillé sous la pluie, ruisseau (fait le 7 déc. : voir `KWFX-CASCADE.md`, type `riviere`) et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
