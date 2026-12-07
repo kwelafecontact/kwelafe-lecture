@@ -547,17 +547,18 @@
   function suiveur(T, scene, o) {
     o = o || {};
     var metre = o.metre || 0.008, tuile = o.tuile || 150, pas = tuile * metre * 0.5, relance = o.relance || tuile * metre * 0.28, intervalle = o.intervalle == null ? 2.5 : o.intervalle;
-    var cache = new Map(), actuel = null, centre = null, depuis = 1e9, local = { position: new T.Vector3() }, etat = { tuiles: 0, profil: null, instances: 0 };
+    var cache = new Map(), actuel = null, ancien = null, fondu = 1, duree = o.fondu == null ? 1.6 : o.fondu, centre = null, depuis = 1e9, local = { position: new T.Vector3() }, etat = { tuiles: 0, profil: null, instances: 0 };
     function bati(x, z) {
       var c = centreTuile(x, z, pas), altM = o.altitudeM ? o.altitudeM(c.x, c.z) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax);
-      if (actuel) { actuel.liberer(); actuel = null; }
+      if (ancien) { ancien.liberer(); ancien = null; }
+      ancien = actuel; actuel = null; fondu = 0;
       centre = c; depuis = 0; etat.profil = profil;
-      if (!profil) { etat.instances = 0; return; }
+      if (!profil) { etat.instances = 0; if (ancien) { ancien.groupe.scale.setScalar(metre * 0.001); } return; }
       var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile(c, pas, o.graine), qualite: o.qualite || 'moyen',
         hauteurSol: function (lx, lz) { return o.solKm(c.x + lx * metre, c.z + lz * metre) / metre; } });
       plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer); });
       actuel = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
-      actuel.groupe.position.set(c.x, 0, c.z); actuel.groupe.scale.setScalar(metre);
+      actuel.groupe.position.set(c.x, 0, c.z); actuel.groupe.scale.setScalar(metre * 0.02);
       etat.tuiles++; etat.instances = actuel.stats().instances;
     }
     return {
@@ -566,13 +567,19 @@
         depuis += dt || 0.016;
         var loin = !centre || Math.hypot(x - centre.x, z - centre.z) > relance;
         if (loin && depuis > intervalle) bati(x, z);
+        /* fondu par croissance : la nouvelle tuile pousse depuis le sol pendant que l'ancienne rétrécit (sans pop) */
+        if (fondu < 1) {
+          fondu = Math.min(1, fondu + (dt || 0.016) / duree); var e = fondu * fondu * (3 - 2 * fondu);
+          if (actuel) actuel.groupe.scale.setScalar(metre * (0.02 + 0.98 * e));
+          if (ancien) { ancien.groupe.scale.setScalar(Math.max(metre * 0.001, metre * (1 - e))); if (fondu >= 1) { ancien.liberer(); ancien = null; } }
+        }
         if (actuel && camera) { local.position.set((camera.position.x - centre.x) / metre, camera.position.y / metre, (camera.position.z - centre.z) / metre); actuel.maj(dt, local); }
       },
       regler: function (q) { if (actuel) actuel.regler(q); o.qualite = q; },
       visible: function (v) { if (actuel) actuel.groupe.visible = !!v; },
       stats: function () { return actuel ? actuel.stats() : { instances: 0, appels: 0 }; },
       zone: function () { return actuel && centre ? { x: centre.x, z: centre.z, demi: tuile * metre / 2 } : null; },
-      liberer: function () { if (actuel) actuel.liberer(); actuel = null; cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
+      liberer: function () { if (actuel) actuel.liberer(); if (ancien) ancien.liberer(); ancien = actuel = null; cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
     };
   }
 
