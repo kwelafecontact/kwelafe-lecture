@@ -223,7 +223,7 @@
 
   // ===== Flore luxuriante : où poussent quels arbres, selon l'altitude, la pente et le vert de l'image satellite =====
   var ZONES = [
-    { id: 'littoral', max: 300, nom: 'le littoral', texte: 'Près de la mer poussent cocotiers, filaos et arbres de bord de mer. Au bord des routes, les flamboyants, venus de Madagascar, fleurissent en rouge orangé en décembre et en janvier.' },
+    { id: 'littoral', max: 300, nom: 'le littoral', texte: 'Près de la mer, avant l\'arrivée des hommes, la côte est couverte d\'arbres indigènes comme le takamaka et le latanier rouge. Filaos, cocotiers et flamboyants sont venus plus tard.' },
     { id: 'foret', max: 1300, nom: 'la forêt humide', texte: 'Entre quelques centaines de mètres et 1 300 m environ, la forêt est épaisse et humide, pleine de fougères arborescentes et de lianes.' },
     { id: 'tamarins', max: 1900, nom: 'la forêt de tamarins des Hauts', texte: 'Vers 1 300 à 1 900 m, tu survoles les tamarins des Hauts, un arbre endémique de La Réunion, au sommet plat comme une ombrelle.' },
     { id: 'bruyeres', max: 2350, nom: 'les landes de bruyères', texte: 'Au-dessus de 1 900 m, la forêt laisse place aux bruyères et aux petits arbustes, battus par le vent et le froid.' }

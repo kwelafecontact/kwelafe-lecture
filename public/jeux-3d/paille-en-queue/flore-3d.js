@@ -43,7 +43,7 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
     const h=hash(I,J,k*7+5);
     if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;const f=VOL.flore(sd.alt,sd.pente,sd.vert,sd.clair,h);if(!f)continue;
     const ok=hash(I,J,k*11+9)<Math.min(1,f.densite*1.15);if(!ok)continue;
-    const type=f.type;
+    const type=f.type==='flamboyant'?'feuillu':f.type; // le flamboyant vient de Madagascar : absent de l'île d'avant la colonisation
     const sec=SEC>1?Math.min(SEC-1,Math.floor((Math.atan2(z-cz,x-cx)+Math.PI)/(2*Math.PI)*SEC)):0,m=IM[type][sec];if(cnt[type][sec]>=CAP)continue;
     const y=Math.max(0,solKm(x,z));if(y<=0.0005)continue;
     const taper=1-Math.max(0,(d/RAYON-.72)/.28);
