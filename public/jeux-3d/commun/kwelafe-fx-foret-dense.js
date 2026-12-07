@@ -410,7 +410,8 @@
     plan.instances.forEach(function (it) { var m = metaEspece(it.id), f = m.forme + '|' + m.couleur + '|' + (m.fleur || ''); (parForme[f] = parForme[f] || []).push(it); });
     var m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p3 = new T.Vector3(), s3 = new T.Vector3(), coul = new T.Color();
     Object.keys(parForme).forEach(function (forme) {
-      var liste = parForme[forme], cle = forme.split('|'), geo = fabriquerGeometrie(T, cle[0], P.mousse, cle[1], cle[2]), mat = materiau(T).clone();
+      var liste = parForme[forme], cle = forme.split('|'), kc = forme + '|' + P.mousse, geo = (o.cache && o.cache.get(kc)) || fabriquerGeometrie(T, cle[0], P.mousse, cle[1], cle[2]), mat = materiau(T).clone();
+      if (o.cache) o.cache.set(kc, geo);
       if (Q.vent && o.vent !== false) {   // vent dans le shader : le haut de la plante bouge, le pied reste planté
         mat.onBeforeCompile = function (sh) {
           sh.uniforms.kwT = tempsVent; sh.vertexShader = 'uniform float kwT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -422,7 +423,7 @@
         var w = (LARGEUR[cle[0]] || 0.6) * it.h * it.s; q.setFromAxisAngle(up, it.ry); p3.set(it.x, it.y, it.z); s3.set(w, it.h, w); m4.compose(p3, q, s3); im.setMatrixAt(i, m4);
         var v = 0.8 + ((i * 2654435761) % 1000) / 1000 * 0.4, h = (((i * 40503) % 997) / 997 - 0.5); coul.setRGB(v * (1 + h * 0.22), v, v * (1 - h * 0.28)); im.setColorAt(i, coul);   // clarté et petit glissement jaune/bleu d'un arbre à l'autre
       });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; groupe.add(im); meshes.push(im); libres.push(geo, mat);
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; groupe.add(im); meshes.push(im); libres.push(mat); if (!o.cache) libres.push(geo);
     });
     // rayons de lumière : quelques plans verticaux instanciés, additifs, qui s'estompent près de la caméra (technique publiée, voir les sources)
     var rayons = null, pos = positionsRayons(plan, QUALITES.eleve.rayons), nbRay = 0;
@@ -531,9 +532,53 @@
     inconnu: ['Vitesse sur iPhone et iPad non mesurée.', 'Ombres portées des arbres non faites (ombre de contact et SSAO à étudier).', 'Pas d\'imposteurs pour les arbres lointains : la tuile reste de 120 m environ.']
   };
 
+  /* Forêt qui suit l'oiseau (Paille-en-queue, 7 déc. 2026) : une seule tuile de forêt dense, réduite à l'échelle du monde du jeu, recentrée sous le joueur.
+     Règles apprises : (1) le plan se calcule en mètres de forêt, le groupe est ensuite mis à l'échelle `metre` (unités du jeu par mètre) et posé au centre de la tuile ;
+     (2) la caméra passée à maj() doit être exprimée dans ce repère local, sinon rayons et poussières sont mal placés ; (3) les centres de tuile sont calés sur une grille et
+     la graine dépend de la case : revenir au même endroit redonne la même forêt ; (4) les géométries sont mises en cache (sinon chaque changement de tuile saccade) ;
+     (5) on retire les plantes posées dans la mer ; (6) la forêt ne s'installe qu'entre `altMin` et `altMax` (mètres réels) et son profil suit l'altitude ;
+     (7) on ne reconstruit pas plus d'une fois toutes les `intervalle` secondes, et jamais tant que le joueur reste près du centre. */
+  function profilPourAltitude(altM, altMin, altMax) {
+    if (altM == null || altM < (altMin == null ? 30 : altMin) || altM > (altMax == null ? 1850 : altMax)) return null;
+    return altM < 900 ? 'basse' : altM < 1450 ? 'bebour' : 'belouve';
+  }
+  function centreTuile(x, z, pas) { return { x: Math.round(x / pas) * pas, z: Math.round(z / pas) * pas }; }
+  function graineTuile(c, pas, base) { var i = Math.round(c.x / pas), j = Math.round(c.z / pas); return ((base || 7) * 73856093 ^ i * 19349663 ^ j * 83492791) >>> 0; }
+  function suiveur(T, scene, o) {
+    o = o || {};
+    var metre = o.metre || 0.008, tuile = o.tuile || 150, pas = tuile * metre * 0.5, relance = o.relance || tuile * metre * 0.28, intervalle = o.intervalle == null ? 2.5 : o.intervalle;
+    var cache = new Map(), actuel = null, centre = null, depuis = 1e9, local = { position: new T.Vector3() }, etat = { tuiles: 0, profil: null, instances: 0 };
+    function bati(x, z) {
+      var c = centreTuile(x, z, pas), altM = o.altitudeM ? o.altitudeM(c.x, c.z) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax);
+      if (actuel) { actuel.liberer(); actuel = null; }
+      centre = c; depuis = 0; etat.profil = profil;
+      if (!profil) { etat.instances = 0; return; }
+      var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile(c, pas, o.graine), qualite: o.qualite || 'moyen',
+        hauteurSol: function (lx, lz) { return o.solKm(c.x + lx * metre, c.z + lz * metre) / metre; } });
+      plan.instances = plan.instances.filter(function (it) { return it.y * metre > (o.niveauMer == null ? 0.0009 : o.niveauMer); });
+      actuel = appliquer(T, scene, plan, { metre: metre, brume: false, fond: false, qualite: o.qualite || 'moyen', cache: cache, meteo: o.meteo || 'sec', heure: o.heure });
+      actuel.groupe.position.set(c.x, 0, c.z); actuel.groupe.scale.setScalar(metre);
+      etat.tuiles++; etat.instances = actuel.stats().instances;
+    }
+    return {
+      etat: etat,
+      maj: function (dt, camera, x, z) {
+        depuis += dt || 0.016;
+        var loin = !centre || Math.hypot(x - centre.x, z - centre.z) > relance;
+        if (loin && depuis > intervalle) bati(x, z);
+        if (actuel && camera) { local.position.set((camera.position.x - centre.x) / metre, camera.position.y / metre, (camera.position.z - centre.z) / metre); actuel.maj(dt, local); }
+      },
+      regler: function (q) { if (actuel) actuel.regler(q); o.qualite = q; },
+      visible: function (v) { if (actuel) actuel.groupe.visible = !!v; },
+      stats: function () { return actuel ? actuel.stats() : { instances: 0, appels: 0 }; },
+      zone: function () { return actuel && centre ? { x: centre.x, z: centre.z, demi: tuile * metre / 2 } : null; },
+      liberer: function () { if (actuel) actuel.liberer(); actuel = null; cache.forEach(function (g) { g.dispose && g.dispose(); }); cache.clear(); }
+    };
+  }
+
   var API = {
     version: '1.0', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
-    planifier: planifier, appliquer: appliquer, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
+    planifier: planifier, appliquer: appliquer, suiveur: suiveur, profilPourAltitude: profilPourAltitude, centreTuile: centreTuile, graineTuile: graineTuile, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
     ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, formeEspece: function (id) { return metaEspece(id).forme; }, fleurEspece: function (id) { return metaEspece(id).fleur || null; }, savoir: SAVOIR,
     materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
     _test: { alea: alea, bruit: bruit, fbm: fbm }

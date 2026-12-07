@@ -42,6 +42,16 @@ Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `b
 - Pas d'ombres portées ni d'occlusion ambiante, pas d'imposteurs pour le lointain : une tuile fait environ 120 m.
 - Les rayons sont faux (plans additifs), placés dans les percées.
 - Le côté du vent et l'altitude du profil sont des règles simples, pas une carte des arbres réels.
-- Pas encore branché dans un jeu : seule la page de démonstration l'utilise.
+- Branché dans Paille-en-queue (7 déc. 2026) via `KwFX_FORET_DENSE.suiveur`, voir la section « Forêt qui suit le joueur ».
 ## Prochains savoirs à ranger ici
 Lianes et mousses sur troncs, imposteurs lointains, sol mouillé sous la pluie, ruisseau (fait le 7 déc. : voir `KWFX-CASCADE.md`, type `riviere`) et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.
+
+
+## Forêt qui suit le joueur (`suiveur`)
+Une seule tuile (150 m de forêt à l'échelle `metre`, 110 m sur téléphone) recentrée sous le joueur.
+- `KwFX_FORET_DENSE.suiveur(THREE, scene, {metre, tuile, qualite, solKm(x,z), altitudeM(x,z), altMin, altMax, graine})` renvoie `{maj(dt,camera,x,z), regler(q), zone(), stats(), liberer()}`.
+- Le profil suit l'altitude (basse < 900 m, Bébour < 1450 m, Bélouve au-dessus) ; pas de forêt hors 30 à 1850 m.
+- Centres calés sur une grille, graine par case : même endroit, même forêt. Reconstruction au plus toutes les 2,5 s ; géométries en cache (`appliquer(..., {cache: Map})`).
+- Plantes sous le niveau de la mer retirées. `zone()` sert au jeu à retirer les arbres génériques de la tuile.
+- Paille-en-queue : `?foret=0` coupe la forêt. Copie du module dans `paille-en-queue/lib/commun/` (`?v=1`).
+- Limites : vitesse sur iPhone/iPad non mesurée ; la tuile apparaît d'un coup au changement de case (pas de fondu) ; arbres en forêt assez grands par rapport à l'oiseau.
