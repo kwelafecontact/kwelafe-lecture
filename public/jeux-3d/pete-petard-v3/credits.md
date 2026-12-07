@@ -11,5 +11,6 @@
 | Images des engins (engins/) | Générées avec ElevenLabs (flow « Pété Pétard v3 – engins et sons »), dont les 5 fusées à effet (stroboscope, poissons, araignée, kamuro, feuilles), la fusée Lo Mahavéli et la dynamite | Usage commercial autorisé par l'abonnement |
 | Fusées des 24 communes et fusée Kwélafé (engins/c-*.webp, engins/kwelafe.webp) | Générées avec ElevenLabs (flow « Nouvel an – fusées des 24 communes et fusée Kwélafé »), images évocatrices de chaque commune, sans blason ni texte | Usage commercial autorisé par l'abonnement |
 | Bruitages KwFX (kwelafe-fx-sons.js) | ElevenLabs | Idem |
+| Letchi précieux (3D, ../commun/letchi-precieux.js) et sons diamant, aspire, absorbe, tink (sons/) | Repris de M. Edmond Albius, générés avec ElevenLabs | Usage commercial autorisé par l'abonnement |
 
 Aucune voix. Aucun personnage, logo ou nom commercial protégé.
