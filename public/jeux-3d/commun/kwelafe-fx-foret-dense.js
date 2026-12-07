@@ -65,22 +65,22 @@
       nom: 'Forêt éponge de Bébour (fanjans et bois de couleurs)', alt: [1200, 1500], humidite: 1.0, mousse: 0.85,
       canopee: [['bois-de-couleurs-des-hauts', 5], ['tamarin-des-hauts', 2], ['agarista', 1]],
       sous: [['bois-blanc', 2], ['bois-de-rempart', 2], ['mahot', 2], ['bois-de-couleurs-des-hauts', 1]],
-      arbustes: [['fanjan', 6], ['fanjan-male', 2], ['branle-vert', 2], ['mahot', 1]],
-      sol: [['fougeresol', 1]], ciel: '#9fb4a6', sousBois: '#2c4a2a'
+      arbustes: [['fanjan', 6], ['fanjan-male', 2], ['branle-vert', 2], ['mahot', 1], ['mahot-fleuri', 1], ['foulsapate-marron', 1]],
+      sol: [['fougeresol', 5], ['jonc-machaerina', 2], ['herbe-poa', 1]], ciel: '#9fb4a6', sousBois: '#2c4a2a'
     },
     belouve: {
       nom: 'Tamarinaie de Bélouve (forêt de tamarins des Hauts)', alt: [1300, 1600], humidite: 0.9, mousse: 0.7,
       canopee: [['tamarin-des-hauts', 6], ['bois-de-couleurs-des-hauts', 2]],
       sous: [['bois-blanc', 2], ['mahot', 2], ['petit-tamarin-des-hauts', 1]],
-      arbustes: [['fanjan', 4], ['branle-vert', 3], ['calumet', 1]],
-      sol: [['fougeresol', 1]], ciel: '#a7b9ad', sousBois: '#35502e'
+      arbustes: [['fanjan', 4], ['branle-vert', 3], ['calumet', 1], ['mahot-fleuri', 1]],
+      sol: [['fougeresol', 4], ['herbe-poa', 2], ['jonc-machaerina', 1]], ciel: '#a7b9ad', sousBois: '#35502e'
     },
     basse: {
       nom: 'Forêt humide de basse altitude (grands natte, palmistes)', alt: [100, 700], humidite: 0.75, mousse: 0.45,
       canopee: [['grand-natte', 4], ['labourdonnaisia', 2], ['bois-blanc', 2]],
       sous: [['palmiste-rouge', 2], ['bois-de-rempart', 2], ['agarista', 1]],
-      arbustes: [['fanjan', 1], ['branle-vert', 2], ['mahot', 1]],
-      sol: [['fougeresol', 1]], ciel: '#b2c4a8', sousBois: '#2f5230'
+      arbustes: [['fanjan', 1], ['branle-vert', 2], ['mahot', 1], ['mahot-fleuri', 1], ['foulsapate-marron', 2]],
+      sol: [['fougeresol', 6], ['jonc-machaerina', 1]], ciel: '#b2c4a8', sousBois: '#2f5230'
     }
   };
 
@@ -112,7 +112,18 @@
     'vacoa-des-hauts': '#82aa44', 'scaevola': '#a8d66a', 'ambaville-blanc': '#7aa89a'
   };
 
+  /* Herbes, joncs et arbustes à fleurs indigènes (la flore commune n'a pas ces formes). Avant la colonisation, les formations d'herbe indigène étaient rares
+   * et surtout en altitude (PUI, Plantes natives de La Réunion) : sous la forêt, le sol est surtout fougères, laîches et mousses. D'où des herbes en petit nombre
+   * (pelouses à Poa et Festuca borbonica, INPN), des joncs de prairie hygrophile à Machaerina iridifolia (INPN), et les fleurs portées par des arbustes :
+   * foulsapate marron (Hibiscus boryanus, fleurs orange à rouge, forêt humide des bas à moyenne altitude), mahots (Dombeya, pétales du blanc pur au rose pâle). */
+  var EXTRA = {
+    'herbe-poa': { forme: 'herbe', h: [0.25, 0.5], couleur: '#cfc95c' },
+    'jonc-machaerina': { forme: 'jonc', h: [0.7, 1.3], couleur: '#4a8c6c' },
+    'foulsapate-marron': { forme: 'fleurie', h: [2, 4], couleur: '#3f7a3a', fleur: '#e8571f' },
+    'mahot-fleuri': { forme: 'fleurie', h: [2, 4], couleur: '#6f8a58', fleur: '#f4dfe0' }
+  };
   function metaEspece(id) {
+    if (EXTRA[id]) return EXTRA[id];
     var m = MONDE && MONDE.meta && MONDE.meta[id];
     if (m) { if (FEUILLAGES[id] && m.couleur !== FEUILLAGES[id]) { var c = {}; for (var k in m) c[k] = m[k]; c.couleur = FEUILLAGES[id]; return c; } return m; }
     if (id === 'fougeresol') return { forme: 'sol', h: [0.5, 1.2], couleur: '#8ccc3c' };
@@ -191,7 +202,7 @@
    * Les plantes sont dessinées avec un atlas de quatre textures fabriquées par le code (aucune image) :
    *   0 fronde bipinnée (fanjan, palmiste, fougères du sol) · 1 gerbe de phyllodes arqués (tamarin des Hauts) · 2 grappe de feuilles (arbres à feuilles larges) · 3 écorce.
    * Les feuilles sont des rubans courbes et des cartes à fond transparent (alphaTest), pas des blobs : on voit le ciel entre les frondes. */
-  var LARGEUR = { parasol: 0.7, colonne: 0.32, fougere: 0.6, palme: 0.45, sol: 0.75, buisson: 0.6, touffe: 0.55, eventail: 0.5, rond: 0.5 };
+  var LARGEUR = { parasol: 0.7, colonne: 0.32, fougere: 0.6, palme: 0.45, sol: 0.75, buisson: 0.6, touffe: 0.55, eventail: 0.5, rond: 0.5, herbe: 0.6, jonc: 0.5, fleurie: 0.6 };
 
   function dessinerAtlas(doc) {
     var N = 256, c = doc.createElement('canvas'); c.width = c.height = N * 2; var g = c.getContext('2d'), R = alea(4242);
@@ -307,8 +318,8 @@
 
   var _geoMemo = {};
   /* données brutes d'une forme (positions, normales, uv, couleurs, index) : testées sans dessiner */
-  function donneesForme(forme, mousse, couleur) {
-    var cle = forme + '|' + mousse + '|' + couleur; if (_geoMemo[cle]) return _geoMemo[cle];
+  function donneesForme(forme, mousse, couleur, fleur) {
+    var cle = forme + '|' + mousse + '|' + couleur + '|' + (fleur || ''); if (_geoMemo[cle]) return _geoMemo[cle];
     var M = Malle(), lam = _lam = LARGEUR[forme] || 0.5, feuil = teinte(couleur), clair = mixer(feuil, [1, 1, 0.8], 0.22), sombre = mixer(feuil, [0, 0.1, 0], 0.2);
     var bois0 = mixer(teinte('#4d3d30'), teinte('#46663a'), (mousse || 0) * 0.6), bois1 = mixer(bois0, teinte('#33281f'), 0.3), R = alea(forme.length * 977 + 5), k, i;
     var cc = [0, 0.7, 0];
@@ -339,6 +350,22 @@
         for (k = 0; k < 11; k++) { var tt = k / 10; fronde(M, t4, k * 2.399, 1.05 - tt * 0.85, 1.0 + tt * 0.9, 0.36, lam, 0.36, 0, mixer(sombre, feuil, 0.6), mixer(feuil, clair, 0.5), 0.15); }
         break;
       }
+      case 'herbe': case 'jonc': {   // touffe de lames fines et arquées (Poa, Festuca ; jonc de prairie à Machaerina), sans tige ni bois
+        var jc = forme === 'jonc', nl = jc ? 9 : 11;
+        for (k = 0; k < nl; k++) { var tl = k / (nl - 1); fronde(M, [0, 0.01, 0], k * 2.399 + R() * 0.3, (jc ? 1.32 : 1.2) - tl * 0.25, (jc ? 0.8 : 1.4) + R() * 0.5, (jc ? 0.95 : 0.8) - tl * 0.3 + R() * 0.1, lam, jc ? 0.075 : 0.06, 1, mixer(sombre, feuil, 0.6), mixer(feuil, clair, 0.7), 0.1, 2); }
+        break;
+      }
+      case 'fleurie': {   // arbuste à fleurs : quelques tiges, feuilles en cartes, fleurs à cinq pétales ovales ouvertes au bout des rameaux
+        var fl = teinte(fleur || '#f4dfe0'), cf = [0, 0.5, 0];
+        for (k = 0; k < 5; k++) { var af = k * 1.26 + R() * 0.3; tube(M, [[0, 0, 0], [Math.cos(af) * 0.1, 0.35, Math.sin(af) * 0.1], [Math.cos(af) * 0.3, 0.72, Math.sin(af) * 0.3]], 0.016, 0.008, 4, bois0, bois1, 1); }
+        for (k = 0; k < 18; k++) { var al = R() * TAU, rl = Math.sqrt(R()) * 0.75; carte(M, [Math.cos(al) * rl, 0.3 + R() * 0.55, Math.sin(al) * rl], 0.4 + R() * 0.12, al, 0.3 + R() * 0.7, 2, mixer(sombre, clair, R()), cf, 1); }
+        for (k = 0; k < 6; k++) {
+          var ag = R() * TAU, rg = 0.25 + Math.sqrt(R()) * 0.55, fc = [Math.cos(ag) * rg, 0.62 + R() * 0.32, Math.sin(ag) * rg], tp = 0.2 + R() * 0.05;
+          for (i = 0; i < 5; i++) { var ap = i / 5 * TAU + k; carte(M, [fc[0] + Math.cos(ap) * tp * 0.5, fc[1] + 0.012, fc[2] + Math.sin(ap) * tp * 0.5], tp, ap - Math.PI / 2, 0.55, 2, mixer(fl, [1, 1, 1], 0.12 * (i % 2)), [fc[0], fc[1] - 0.3, fc[2]], 0.9); }
+          carte(M, [fc[0], fc[1] + 0.03, fc[2]], tp * 0.5, 0, 1.2, 2, [0.98, 0.8, 0.25], [fc[0], fc[1] - 0.3, fc[2]], 1);
+        }
+        break;
+      }
       case 'sol': {   // fougère du sol : rosette de frondes arquées
         for (k = 0; k < 6; k++) { var ts = k / 5; fronde(M, [0, 0.02, 0], k * 2.399 + R() * 0.3, 1.0 - ts * 0.55, 1.1 + ts * 0.5, 0.95 - ts * 0.18, lam, 0.7, 0, mixer(sombre, feuil, 0.7), mixer(feuil, clair, 0.5), 0.3, 3); }
         break;
@@ -361,8 +388,8 @@
     }
     return (_geoMemo[cle] = M);
   }
-  function fabriquerGeometrie(T, forme, mousse, couleur) {
-    var M = donneesForme(forme, mousse, couleur), G = new T.BufferGeometry();
+  function fabriquerGeometrie(T, forme, mousse, couleur, fleur) {
+    var M = donneesForme(forme, mousse, couleur, fleur), G = new T.BufferGeometry();
     G.setAttribute('position', new T.Float32BufferAttribute(M.p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(M.n, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(M.u, 2)); G.setAttribute('color', new T.Float32BufferAttribute(M.c, 3));
     G.setIndex(M.i.length > 65000 ? new T.Uint32BufferAttribute(M.i, 1) : new T.Uint16BufferAttribute(M.i, 1)); return G;
   }
@@ -380,10 +407,10 @@
     var metre = o.metre || 1, P = PROFILS[plan.profil], Q = QUALITES[o.qualite || plan.qualite] || QUALITES.moyen, qualite = o.qualite || plan.qualite;
     var amb = ambiance(plan.profil, o.meteo || 'brume', o.heure), groupe = new T.Group(); groupe.name = 'kwfx-foret-dense';
     var libres = [], meshes = [], parForme = {}, tempsVent = { v: 0 };
-    plan.instances.forEach(function (it) { var m = metaEspece(it.id), f = m.forme + '|' + m.couleur; (parForme[f] = parForme[f] || []).push(it); });
+    plan.instances.forEach(function (it) { var m = metaEspece(it.id), f = m.forme + '|' + m.couleur + '|' + (m.fleur || ''); (parForme[f] = parForme[f] || []).push(it); });
     var m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p3 = new T.Vector3(), s3 = new T.Vector3(), coul = new T.Color();
     Object.keys(parForme).forEach(function (forme) {
-      var liste = parForme[forme], cle = forme.split('|'), geo = fabriquerGeometrie(T, cle[0], P.mousse, cle[1]), mat = materiau(T).clone();
+      var liste = parForme[forme], cle = forme.split('|'), geo = fabriquerGeometrie(T, cle[0], P.mousse, cle[1], cle[2]), mat = materiau(T).clone();
       if (Q.vent && o.vent !== false) {   // vent dans le shader : le haut de la plante bouge, le pied reste planté
         mat.onBeforeCompile = function (sh) {
           sh.uniforms.kwT = tempsVent; sh.vertexShader = 'uniform float kwT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -460,6 +487,11 @@
       { titre: 'Département de La Réunion, espaces naturels sensibles : la forêt des Hauts', url: 'https://www.departement974.fr/nature/wp-content/uploads/2016/06/parution-presse_ENS_foret_hauts.pdf', apport: 'forêt des Hauts de 800 à 1900 m (est) et 1100 à 2000 m (ouest) ; bois de couleurs des Hauts, tamarin des Hauts, fourrés de vacoas ; l\'une des forêts primaires les mieux conservées' },
       { titre: 'Réunion la Première, « Bélouve, une forêt primaire »', url: 'https://en.reunion.fr/our-experiences/belouve-a-primary-forest', apport: 'plateau à 1300 m dans l\'est, royaume du tamarin des Hauts' },
       { titre: 'Collège Élie Wiesel, sortie sur le sentier botanique de Bébour (journal du collège, déc. 2023)', url: 'https://etab.ac-reunion.fr/clg-elie-wiesel/wp-content/uploads/sites/20/2023/12/journal-56-8-dec-2023-partie-2-A.pdf', apport: 'nombreux fanjans (fougères arborescentes) dans la forêt de bois de couleurs des Hauts ; balises tracées sur les arbres ; fanjan mâle et femelle se distinguent par l\'épaisseur du tronc' },
+      { titre: 'Presses universitaires de La Réunion, « Plantes natives de La Réunion » (extrait)', url: 'https://pui.univ-reunion.fr/fileadmin/Fichiers/PUI/Ouvrages/Plantes_natives/Plantes-natives-Extrait.pdf', apport: 'avant l\'arrivée de l\'Homme l\'île était essentiellement forestière ; les formations herbacées indigènes sont rares et limitées à de petites surfaces, surtout en haute altitude' },
+      { titre: 'INPN, Festuca borbonica (habitats)', url: 'https://inpn.mnhn.fr/espece/cd_nom/706289/tab/habitats', apport: 'pelouses fraîches à Poa borbonica et Festuca borbonica (herbes indigènes)' },
+      { titre: 'INPN, Machaerina iridifolia (habitats)', url: 'https://inpn.mnhn.fr/espece/cd_nom/966648/tab/habitats', apport: 'prairie indigène hygrophile de moyenne altitude à Machaerina iridifolia (jonc), fougeraies à Dicranopteris' },
+      { titre: 'Hibiscus boryanus (foulsapate marron), fiche et photographies', url: 'https://hibiscus-malvaceae.blogspot.com/2008/12/hibiscus-boryanus.html', apport: 'petit arbre jusqu\'à 8 m, endémique de La Réunion et Maurice, fleurs d\'orange à rouge ; forêt humide, basse et moyenne altitude (fiche du lycée de Rontaunay)' },
+      { titre: 'Dombeya pilosa (mahot bleu), fiche de description', url: 'https://dombeya.myspecies.info/en/taxonomy/term/252/descriptions', apport: 'pétales du blanc pur au rose pâle ; feuillage vert foncé et duveteux ; les autres mahots vont du vert-roussâtre au vert rougeâtre' },
       { titre: 'Janssen, Thomas et Rakotondrainibe, Cyathea borbonica var. borbonica (Plazi, 2006)', url: 'https://publication.plazi.org/GgServer/html/03E387C88857FFE0FF38FA9502CC6CE7', apport: 'fanjan mâle : tronc de 1 à 6 (8) m, 4 à 7 cm de diamètre, rarement ramifié, brun sombre, bases de frondes persistantes sur les 30 cm du haut ; base non élargie par des racines adventives' },
       { titre: 'Wikipedia, Alsophila borbonica', url: 'https://en.wikipedia.org/wiki/Alsophila_borbonica', apport: 'frondes divisées deux fois (bipinnées), petit pétiole, couronne en gerbe' },
       { titre: 'Wikipedia, Acacia heterophylla (tamarin des Hauts)', url: 'https://en.wikipedia.org/wiki/Acacia_heterophylla', apport: 'phyllodes épais, aplatis, allongés et arqués, nervures longitudinales ; fleurs en boules jaune pâle ; à l\'état jeune, petites feuilles pennées' },
@@ -476,6 +508,7 @@
       'Toujours garder un sentier : le joueur doit voir où aller. Le toit reste au-dessus, mais le sous-bois est dégagé le long du chemin.',
       'Une forêt de La Réunion des Hauts est HUMIDE : brume exponentielle, vert froid, troncs moussus, poussières et gouttes en suspension ; jamais le jaune chaud d\'une forêt sèche.',
       'Fanjans (fougères arborescentes) et tamarins des Hauts caractérisent Bébour et Bélouve ; grands natte et palmistes la basse altitude : choisir le PROFIL avant de planter.',
+      'Île d\'avant la colonisation : peu d\'herbe indigène (surtout en altitude), donc sous la forêt des fougères, des joncs et quelques touffes de Poa ou de Festuca ; les fleurs viennent des arbustes (foulsapate marron orange à rouge, mahots blancs à rose pâle), jamais de plantes introduites (pas de canne, de letchi, de manguier, de goyavier ni de filao).',
       'Le tamarin des Hauts aime la lumière : le placer au bord et dans les percées, pas sous un toit fermé. Fanjan mâle : tronc mince et sombre (4 à 7 cm), couronne de frondes arquées divisées deux fois.',
       'Dessiner le feuillage en cartes et rubans à fond transparent (frondes bipinnées, gerbes de phyllodes arqués, grappes de feuilles), jamais en boules pleines : on doit voir le jour entre les feuilles. Atlas de 4 textures fabriqué par le code.',
       'Rester isotrope en mètres : une forme est mise à l\'échelle plus haut que large, donc les cartes et les frondes convertissent leurs tailles (largeur/hauteur de la forme) pour ne pas être étirées.',
@@ -501,7 +534,7 @@
   var API = {
     version: '1.0', STRATES: STRATES, PROFILS: PROFILS, QUALITES: QUALITES, METEOS: METEOS,
     planifier: planifier, appliquer: appliquer, lumiereAuSol: lumiereAuSol, ouvertureCiel: ouvertureCiel, positionsRayons: positionsRayons,
-    ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, savoir: SAVOIR,
+    ambiance: ambiance, qualiteAuto: qualiteAuto, distSentier: distSentier, couleurEspece: function (id) { return metaEspece(id).couleur; }, formeEspece: function (id) { return metaEspece(id).forme; }, fleurEspece: function (id) { return metaEspece(id).fleur || null; }, savoir: SAVOIR,
     materiau: materiau, geometrie: fabriquerGeometrie, donneesForme: donneesForme, LARGEUR: LARGEUR,
     _test: { alea: alea, bruit: bruit, fbm: fbm }
   };
