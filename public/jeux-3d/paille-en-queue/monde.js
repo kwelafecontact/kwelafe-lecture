@@ -10,7 +10,7 @@ const status=document.getElementById('st');
 const r=new T.WebGLRenderer({antialias:!small,powerPreference:'high-performance'});
 r.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
 document.body.prepend(r.domElement);
-const s=new T.Scene();s.background=new T.Color('#9fd3ea');s.fog=new T.Fog(0xa9d4ea,3.5,13.5);
+const s=new T.Scene();s.background=new T.Color('#9fd3ea');s.fog=new T.Fog(0xa9d4ea,2.4,11);
 const c=new T.PerspectiveCamera(55,1,.0004,14);
 const hemi=new T.HemisphereLight(0xe4f4ff,0x596040,1.65);s.add(hemi);
 const sun=new T.DirectionalLight(0xffeed4,2.1);sun.position.set(-45,65,-40);s.add(sun);
@@ -75,6 +75,11 @@ mat.onBeforeCompile=shader=>{
  vec3 beach=base*vec3(1.13,1.07,.91);
  vec3 farm=base*(1.+(n-.5)*.12);
  vec3 mixed=mix(base,stone,basalt*.55);mixed=mix(mixed,beach,sand*.35);mixed=mix(mixed,farm,fields*.5);
+ float pa=kwNoise(gp.xz*2.3+vec2(5.,9.)),pb=kwNoise(gp.xz*9.+vec2(31.,2.));
+ float prai=green*(1.-rock)*land;
+ mixed*=mix(vec3(1.),mix(vec3(.88,1.02,.78),vec3(1.12,1.05,.82),pa),prai*.8);
+ float terre=smoothstep(.64,.82,pb)*prai*(1.-smoothstep(.25,1.,gp.y));
+ mixed=mix(mixed,mixed*vec3(1.35,.86,.7),terre*.5);
  diffuseColor.rgb=mix(base,mixed*(1.+grain*land),kwTerrainAmount);
  float cl=smoothstep(.24,.58,slope)*land;
  float sf=1.-smoothstep(.8,4.,distance(cameraPosition,gp));
@@ -97,7 +102,7 @@ mat.onBeforeCompile=shader=>{
  {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD25';
+mat.customProgramCacheKey=()=> 'kwTerrainHD26';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});

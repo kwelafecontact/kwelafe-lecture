@@ -1,5 +1,6 @@
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 import {reglesDecor,reglesHerbe} from './decor-regles.js';
+import {creerOmbres} from './ombres.js';
 // Décor vivant du monde de « Paille-en-queue » (8 déc. 2026) : cocotiers, bananiers, flamboyants, herbes qui bougent au vent,
 // papillons le jour et chauves-souris au crépuscule, tout autour de l'oiseau. Sans canne à sucre, sans kaz.
 // Les nuages et les autres oiseaux existent déjà (vivant.js, faune.js). Les règles « où pousse quoi » sont dans decor-regles.js.
@@ -49,8 +50,9 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  function sonde(x,z){const px=x/KM+W/2,py=z/KM+H/2;if(px<2||py<2||px>W-3||py>H-3)return null;
   const alt=land(px,py),dx=land(px+1,py)-land(px-1,py),dz=land(px,py+1)-land(px,py-1),pente=Math.hypot(dx,dz)/(KM*1000*2);
   const [r,g,b]=couleurSol(px,py);return {alt,pente,vert:g-(r+b)/2,clair:.2126*r+.7152*g+.0722*b};}
+ const OMB=/[?&]ombres=0\b/.test(location.search)?null:creerOmbres({scene,host,cap:small?300:700});
  const nA={cocotier:0,bananier:0,flamboyant:0};let dI=1e9,dJ=1e9,dHI=1e9,dHJ=1e9,nH=0;
- function batirArbres(cx,cz){const cnt={cocotier:0,bananier:0,flamboyant:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
+ function batirArbres(cx,cz){if(OMB)OMB.debut();const cnt={cocotier:0,bananier:0,flamboyant:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
   for(let di=-n;di<=n;di++)for(let dj=-n;dj<=n;dj++){const I=i0+di,J=j0+dj;
    for(let k=0;k<PA;k++){const x=(I+hash(I,J,k*3+1))*CA,z=(J+hash(I,J,k*3+2))*CA,d=Math.hypot(x-cx,z-cz);if(d>RA)continue;
     if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;const f=reglesDecor(sd,hash(I,J,k*7+5));if(!f)continue;
@@ -58,7 +60,8 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
     const y=Math.max(0,solKm(x,z));if(y<=.0005)continue;
     const taper=1-Math.max(0,(d/RA-.72)/.28),sv=(.75+hash(I,J,k*13+2)*.6)*HAUT[f.type]*taper;
     q.setFromAxisAngle(yy,hash(I,J,k*17+4)*6.283);sc.set(sv,sv*(.9+hash(I,J,k*19)*.25),sv);ps.set(x,y-.0004,z);tmp.compose(ps,q,sc);
-    m.setMatrixAt(cnt[f.type],tmp);const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);m.setColorAt(cnt[f.type],col);cnt[f.type]++;}}
+    m.setMatrixAt(cnt[f.type],tmp);if(OMB&&f.type!=='cocotier'&&d<RA*.7)OMB.ajouter(x,y+.0009,z,sv*(f.type==='flamboyant'?.55:.3));const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);m.setColorAt(cnt[f.type],col);cnt[f.type]++;}}
+  if(OMB)OMB.fin();
   for(const t of types){const m=IMA[t];m.count=cnt[t];nA[t]=cnt[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}
  function batirHerbes(cx,cz){let c=0;const n=Math.ceil(RH/CH),i0=Math.floor(cx/CH),j0=Math.floor(cz/CH);
   for(let di=-n;di<=n&&c<CAPH;di++)for(let dj=-n;dj<=n;dj++){const I=i0+di,J=j0+dj;
@@ -109,7 +112,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   stats:()=>({phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
   papillons,chauves
  };
- host.extra.push(t=>{const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;
+ host.extra.push(t=>{if(OMB)OMB.maj();const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;
   api.suivre(E.x,E.z);
   const p=phase?phase():.5,hs=E.y-Math.max(0,solKm(E.x,E.z));
   IH.visible=hs<.6;

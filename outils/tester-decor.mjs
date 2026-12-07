@@ -21,4 +21,8 @@ t('valeurs nulles refusées sans erreur',reglesDecor(null,.5)===null&&reglesHerb
 const v=fs.readFileSync('public/jeux-3d/paille-en-queue/vol.js','utf8');
 t('le décor d\'accueil 2D est retiré',!/paysageStart|vpays|PAYZ/.test(v));
 t('le décor vivant est branché (coupable par ?decor=0)',/creerDecor\(/.test(v)&&/decor=0/.test(v));
+const fl=fs.readFileSync('public/jeux-3d/paille-en-queue/flore-3d.js','utf8'),dc=fs.readFileSync('public/jeux-3d/paille-en-queue/decor.js','utf8'),mo=fs.readFileSync('public/jeux-3d/paille-en-queue/monde.js','utf8');
+t('ombres douces branchées dans la flore et le décor, coupables par ?ombres=0',/creerOmbres\(/.test(fl)&&/creerOmbres\(/.test(dc)&&/ombres=0/.test(fl)&&/ombres=0/.test(dc));
+t('brume de distance plus proche (fog.near < 3,5)',/new T\.Fog\(0xa9d4ea,2\.4,11\)/.test(mo));
+t('taches de prairie et de terre dans le sol',/float terre=/.test(mo)&&/kwTerrainHD26/.test(mo));
 console.log(ok+' ok, '+ko+' échec');process.exit(ko?1:0);
