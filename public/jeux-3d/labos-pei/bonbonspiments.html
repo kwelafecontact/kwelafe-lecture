@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des bonbons piments · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des bonbons piments<small>Pois, piment, friture</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Trempage</button><button data-e="2">2 Purée</button><button data-e="3">3 Saveurs</button><button data-e="4">4 Friture</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Le trempage</h2><p>Les pois secs trempent la veille, une douzaine d'heures, dans beaucoup d'eau. Puis on les pèle.</p><div id="e1c"></div><div id="e1j"></div><div class="ligne"><button class="btn gros" id="bPe">Peler les pois</button></div><div id="e1t"></div></div>
+<div id="e2"><h2>La purée</h2><p>On mixe les pois en purée. Trop d'eau et la pâte coule, trop peu et elle reste dure.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Aromates et piment</h2><p>Oignons verts, gingembre, curcuma, cumin et petit piment oiseau. Dose avec douceur : c'est un apéritif à partager.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>La friture</h2><p>On façonne des boulettes et on les plonge dans l'huile bien chaude. Trop froide, elles boivent l'huile. Trop chaude, elles brûlent dehors et restent crues dedans.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des bonbons piments</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+function sel(id,f){$(id).onclick=function(){f();snd.pop(.2,650);maj()}}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right">'+b+'</td></tr>'}
+function lis(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+
+var pele=false;
+var Tr=L.curseur($('e1c'),{id:'Tr',label:'Trempage',min:0,max:24,step:1,val:2,fmt:function(v){return v+' h'}});
+var bTr=L.barre($('e1j'),{label:'Pois bien gonflés',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ea=L.curseur($('e2c'),{id:'Ea',label:'Eau ajoutée au mixeur',min:0,max:100,step:5,val:60,fmt:function(v){return v+' ml'},aide:'Pour environ 250 g de pois trempés.'});
+var bEa=L.barre($('e2j'),{label:'Consistance de la pâte',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ov=L.curseur($('e3c'),{id:'Ov',label:'Oignons verts',min:0,max:100,step:10,val:0,fmt:function(v){return v+' g'}});
+var Gi=L.curseur($('e3c'),{id:'Gi',label:'Gingembre',min:0,max:100,step:10,val:0,fmt:function(v){return v+' g'}});
+var Pi=L.curseur($('e3c'),{id:'Pi',label:'Piments oiseaux',min:0,max:6,step:1,val:0,fmt:function(v){return v+''}});
+var bAr=L.barre($('e3j'),{label:'Équilibre des saveurs',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Hu=L.curseur($('e4c'),{id:'Hu',label:'Température de l\'huile',min:120,max:220,step:5,val:140,fmt:function(v){return v+' °C'},aide:'Repère indicatif, non mesuré dans une recette réunionnaise.'});
+var Du=L.curseur($('e4c'),{id:'Du',label:'Durée de friture',min:1,max:10,step:1,val:2,fmt:function(v){return v+' min'}});
+var bFr=L.barre($('e4j'),{label:'Croustillant dehors, cuit dedans',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function tre(){return plat(Tr.get(),10,14,8)}
+function pat(){return plat(Ea.get(),40,70,35)}
+function aro(){return clamp(plat(Ov.get(),30,60,30)*.3+plat(Gi.get(),30,50,30)*.3+plat(Pi.get(),2,3,2)*.4,0,1)}
+function fri(){return plat(Hu.get(),170,185,35)*plat(Du.get(),3,5,3)}
+function qual(){return clamp(tre()*.2+pat()*.2+aro()*.3+fri()*.3,0,1)*(pele?1:.85)}
+function etoiles(){var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&pele)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+sel('bPe',function(){pele=true;$('e1t').innerHTML='<div class="bravo">Pois pelés : la purée sera plus fine.</div>'});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse">'+row('Trempage',Math.round(tre()*100)+' %')+row('Pâte',Math.round(pat()*100)+' %')+row('Saveurs',Math.round(aro()*100)+' %')+row('Friture',Math.round(fri()*100)+' %')+row('Qualité','<b>'+Math.round(q*100)+' %</b>')+'</table><div class="doux">À croquer à l\'apéritif, avec une sauce pimentée.</div>';if(et>0)L.gagner('bonbonspiments',et,'bonbons piments')}
+$('bRej').onclick=function(){pele=false;$('e1t').innerHTML='';Tr.set(2);Ea.set(60);Ov.set(0);Gi.set(0);Pi.set(0);Hu.set(140);Du.set(2);wz.go(1);maj()};
+function maj(){bTr.set(tre()*100);bEa.set(pat()*100);bAr.set(aro()*100);bFr.set(fri()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();
+  $('defi').innerHTML='<p>Réussis des bonbons piments dorés et croustillants.</p>'+lis(et>=1,'Qualité d\'au moins 40 % ★')+lis(et>=2,'Qualité d\'au moins 60 % ★★')+lis(et>=3,'Qualité d\'au moins 80 % avec les pois pelés ★★★')+'<p class="src">Astuce : 12 h de trempage, 60 ml d\'eau, 40 g d\'oignons verts, 40 g de gingembre, 2 piments, huile à 180 °C pendant 4 min.</p>'}
+[Tr,Ea,Ov,Gi,Pi,Hu,Du].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#fdf0c8','#d49a2a');c.fillStyle='#5a3a14';c.fillRect(0,h*.88,w,h*.12);
+  var u=Math.min(w,h)/230;
+  function pois(n,col){for(var i=0;i<n;i++){c.fillStyle=col;c.beginPath();c.arc(w*.36+(i*17)%(w*.28),h*.6+((i*11)%5)*u*4,u*(4+Tr.get()/8),0,7);c.fill()}}
+  if(k===1){c.fillStyle='rgba(120,180,220,.5)';L.rr(c,w*.3,h*.5,w*.4,h*.2,8);c.fill();pois(12,'#d8c070');L.etiq(c,'trempage '+Tr.get()+' h',w*.5,h*.15,'#3a2408')}
+  else if(k===2){c.fillStyle='#d8c070';c.beginPath();c.ellipse(w*.5,h*.62,w*.18,h*.07,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.ellipse(w*.5,h*.6,w*.18*(Ea.get()/100)+8,h*.03,0,0,7);c.fill();L.etiq(c,'eau '+Ea.get()+' ml',w*.5,h*.15,'#3a2408')}
+  else if(k===3){c.fillStyle='#d8c070';c.beginPath();c.ellipse(w*.5,h*.62,w*.18,h*.07,0,0,7);c.fill();c.fillStyle='#4a9a3a';for(var i=0;i<Math.round(Ov.get()/10);i++)c.fillRect(w*.4+(i*9)%(w*.2),h*.58+(i*5)%(h*.06),5,3);c.fillStyle='#e03020';for(var p=0;p<Pi.get();p++)c.fillRect(w*.42+p*12,h*.64,8,3);L.etiq(c,'oignons '+Ov.get()+' g · gingembre '+Gi.get()+' g · piments '+Pi.get(),w*.5,h*.15,'#3a2408')}
+  else if(k===4){c.fillStyle='#3a3a3e';c.beginPath();c.ellipse(w*.5,h*.64,w*.2,h*.06,0,0,7);c.fill();var cc=Hu.get()>200?'#6a3a10':'#d89a30';for(var b=0;b<4;b++){c.fillStyle=cc;c.beginPath();c.arc(w*.4+b*w*.07,h*.62+Math.sin(t*3+b)*2,u*6,0,7);c.fill()}c.fillStyle='rgba(255,255,255,.6)';for(var q=0;q<6;q++){c.beginPath();c.arc(w*.38+q*w*.05,h*.58-((q*9+t*25)%(h*.1)),2,0,7);c.fill()}L.etiq(c,Hu.get()+' °C · '+Du.get()+' min',w*.5,h*.15,'#3a2408')}
+  else{for(var b=0;b<5;b++){c.fillStyle='#c88a28';c.beginPath();c.arc(w*.32+b*w*.09,h*.62,u*8,0,7);c.fill()}L.etiq(c,'Bonbons piments',w*.5,h*.15,'#3a2408')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Qu\'est-ce qu\'un bonbon piment ?',r:'C\'est une petite croquette de pois secs, relevée de piment, de coriandre et de queues d\'oignon, très présente à l\'apéritif réunionnais. Les « bonbons » de La Réunion sont des beignets, pas des sucreries.',src:'France.fr ; Réunion Tourisme'},
+ {q:'Pourquoi tremper les pois ?',r:'Une recette de bonbons piments fait tremper les pois secs la veille. Une autre indique 12 heures de trempage dans un grand volume d\'eau froide, puis on pèle les pois à la main, comme des fèves, avant de les mixer.',src:'L\'Île aux épices ; Qooq'},
+ {q:'Quels aromates ?',r:'On ajoute des oignons verts, du persil, du gingembre, du curcuma, du cumin en graines et des piments oiseaux à la purée.',src:'L\'Île aux épices'},
+ {q:'Quels pois utilise-t-on ?',r:'Selon les sources, pois cassés, pois du Cap ou pois d\'Angole : les familles varient. Le labo reste sur le principe commun du pois sec trempé puis mixé.',src:'L\'Île aux épices ; Qooq ; Ryo.co'},
+ {q:'Que valent les chiffres du labo ?',r:'La cuisson se fait dans de l\'huile bien chaude. La température de 170 à 185 °C, la durée de 3 à 5 minutes et les doses d\'aromates sont des repères pédagogiques, non tirés d\'une recette réunionnaise précise.',src:'L\'Île aux épices ; limite du labo'}
+]);
+L.init({jeu:'bonbonspiments',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__bp={Tr:Tr,Ea:Ea,Ov:Ov,Gi:Gi,Pi:Pi,Hu:Hu,Du:Du,etoiles:etoiles,wz:wz,set:function(p){pele=p;maj()}};
+
+})();
+</script></body></html>

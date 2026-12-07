@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des bonbons coco · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des bonbons coco<small>Croquants dehors, fondants dedans</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Noix</button><button data-e="2">2 Sirop</button><button data-e="3">3 Couleur</button><button data-e="4">4 Repos</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La noix et le sucre</h2><p>Le bonbon coco péi se prépare avec de la noix de coco râpée et du sucre. Dans la recette d'une classe réunionnaise, on prend autant de coco que de sucre. Trouve la bonne part de chacun.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Le sirop</h2><p>On chauffe le sucre avec un peu de lait et de la vanille. Pas assez cuit, le sucre ne tient pas. Trop cuit, il brûle et devient amer. Règle le feu et le temps.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3" ><h2>La couleur</h2><p>Les bonbons coco sont souvent roses, jaunes ou blancs. On peut ajouter un peu de colorant ou de sirop, c'est facultatif. Choisis ta couleur.</p><div class="ligne"><button class="btn gros" id="bBla">Nature</button><button class="btn gros" id="bRos">Rose</button><button class="btn gros" id="bJau">Jaune</button></div><div id="e3t"></div></div>
+<div id="e4"><h2>Façonner et sécher</h2><p>On façonne de petites quenelles sur un plateau et on les laisse reposer. À La Réunion, on les aime croquo-fondants : croquants dehors, fondants dedans.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des bonbons</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var col=null;
+var Co=L.curseur($('e1c'),{id:'Co',label:'Noix de coco râpée',min:50,max:250,step:5,val:70,fmt:function(v){return v+' g'},aide:'La recette citée en prend 125 g pour une douzaine de bonbons.'});
+var Su=L.curseur($('e1c'),{id:'Su',label:'Sucre',min:50,max:250,step:5,val:130,fmt:function(v){return v+' g'},aide:'La recette citée en prend 125 g, blanc ou roux.'});
+var bRa=L.barre($('e1j'),{label:'Équilibre coco / sucre',min:0,max:100,zones:[[0,50,'mal'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var In=L.curseur($('e2c'),{id:'In',label:'Intensité du feu',min:1,max:10,step:1,val:3,fmt:function(v){return v+' / 10'},aide:'Doux : 1 à 3. Fort : 8 à 10.'});
+var Mi=L.curseur($('e2c'),{id:'Mi',label:'Temps de cuisson',min:1,max:15,step:1,val:3,fmt:function(v){return v+' min'},aide:'Repère indicatif : quelques minutes.'});
+var bCu=L.barre($('e2j'),{label:'Cuisson du sirop',min:0,max:100,zones:[[0,35,'mal'],[35,70,'ok'],[70,100,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Trop peu : mou. Trop : brûlé.'});
+var Re=L.curseur($('e4c'),{id:'Re',label:'Repos des bonbons',min:0,max:120,step:5,val:10,fmt:function(v){return v+' min'},aide:'Le repos les rend croquants à l\'extérieur.'});
+var bCr=L.barre($('e4j'),{label:'Croquant dehors, fondant dedans',min:0,max:100,zones:[[0,50,'warn'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function ratio(){return Co.get()/Su.get()}
+function eq(){return plat(ratio(),.85,1.2,.3)}
+function cuis(){return clamp(In.get()*Mi.get()*100/55,0,100)}
+function cq(){return plat(cuis(),45,65,22)}
+function croq(){return plat(Re.get(),30,75,25)}
+function qual(){return clamp(eq()*cq()*(.5+.5*croq())*(col?1:.95),0,1)}
+function etoiles(){var s=0;if(cuis()<=90&&ratio()>=.6&&ratio()<=1.6)s=1;else return 0;var q=qual();if(q>=.6)s=2;if(s===2&&q>=.8&&col)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function ch(c,t){col=c;$('e3t').innerHTML='<div class="bravo">'+t+'</div>';snd.pop(.2,650);maj()}
+$('bBla').onclick=function(){ch('blanc','Nature : blanc crémeux.')};
+$('bRos').onclick=function(){ch('rose','Rose : le grand classique.')};
+$('bJau').onclick=function(){ch('jaune','Jaune : un peu de vanille et de sucre roux.')};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Coco / sucre</td><td style="text-align:right">'+ratio().toFixed(2).replace('.',',')+'</td></tr><tr><td>Cuisson</td><td style="text-align:right">'+Math.round(cuis())+' %</td></tr><tr><td>Couleur</td><td style="text-align:right">'+(col||'?')+'</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table>';if(et>0)L.gagner('coco',et,'bonbons coco')}
+$('bRej').onclick=function(){col=null;$('e3t').innerHTML='';Co.set(70);Su.set(130);In.set(3);Mi.set(3);Re.set(10);wz.go(1);maj()};
+function maj(){bRa.set(eq()*100);bCu.set(cuis());bCr.set(croq()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Réussis des bonbons coco croquo-fondants.</p>'+l(et>=1,'Pas de sucre brûlé, coco et sucre à peu près à parts égales ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % avec une couleur choisie ★★★')+'<p class="src">Astuce : autant de coco que de sucre, un feu doux quelques minutes, un repos de 40 à 60 minutes.</p>'}
+[Co,Su,In,Mi,Re].forEach(function(c){c.inp.addEventListener('input',maj)});
+function bonbon(c,x,y,s,cl){c.fillStyle=cl;c.beginPath();c.ellipse(x,y,16*s,10*s,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.5)';for(var i=0;i<6;i++){c.fillRect(x-10*s+i*4*s,y-5*s+(i%2)*5*s,2*s,2*s)}}
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),u=Math.min(w,h)/230;
+  L.fond(c,w,h,'#f8ecd8','#c89a5a');c.fillStyle='#8a5a2a';c.fillRect(0,h*.88,w,h*.12);
+  var cl=col==='rose'?'#f0a0b8':col==='jaune'?'#f0d070':'#f6f0e0';
+  if(k===1){c.fillStyle='#6a4a2a';c.beginPath();c.arc(w*.28,h*.55,h*.14,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(w*.28,h*.55,h*.09,0,7);c.fill();c.fillStyle='#fffaf0';for(var i=0;i<Math.round(Co.get()/8);i++)c.fillRect(w*.5+(i*37)%(w*.2),h*.45+(i*23)%(h*.2),4,4);c.fillStyle='#fff';for(var j=0;j<Math.round(Su.get()/8);j++)c.fillRect(w*.72+(j*29)%(w*.18),h*.5+(j*31)%(h*.16),3,3);L.etiq(c,'coco '+Co.get()+' g · sucre '+Su.get()+' g',w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){c.fillStyle='#8a8f96';c.beginPath();c.ellipse(w*.5,h*.6,w*.25,h*.1,0,0,7);c.fill();var q=cuis();c.fillStyle=q<35?'#f6f0d8':q<70?'#e8b858':'#5a3a1a';c.beginPath();c.ellipse(w*.5,h*.58,w*.22,h*.07,0,0,7);c.fill();c.fillStyle='#ff7a3a';var nf=Math.round(In.get()/2)+1;for(var f=0;f<nf;f++){c.beginPath();c.ellipse(w*.38+f*w*.05,h*.78,6,8+Math.sin(t*9+f)*3+In.get(),0,0,7);c.fill()}L.etiq(c,'feu '+In.get()+' · '+Mi.get()+' min',w*.5,h*.15,'#3a2a0c')}
+  else if(k===3){for(var i=0;i<9;i++)bonbon(c,w*.2+(i%5)*w*.15,h*.5+Math.floor(i/5)*h*.16,u*1.3,cl);L.etiq(c,col?'couleur : '+col:'nature, rose ou jaune ?',w*.5,h*.15,'#3a2a0c')}
+  else if(k===4){c.fillStyle='#e8e0d0';L.rr(c,w*.1,h*.35,w*.8,h*.45,10);c.fill();for(var i=0;i<10;i++)bonbon(c,w*.2+(i%5)*w*.15,h*.5+Math.floor(i/5)*h*.15,u*1.2,cl);L.etiq(c,'repos '+Re.get()+' min',w*.5,h*.15,'#3a2a0c')}
+  else{for(var i=0;i<12;i++)bonbon(c,w*.15+(i%6)*w*.14,h*.45+Math.floor(i/6)*h*.18,u*1.3,cl);L.etiq(c,'Bonbons coco, croquo-fondants',w*.5,h*.15,'#3a2a0c')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que mange-t-on à La Réunion avec la noix de coco ?',r:'Le cocotier est très répandu sur l\'île. À Saint-Leu, la Maison du Coco montre sur sa plantation de 7 hectares les nombreux usages du cocotier : jus, produits comestibles, objets tissés avec ses feuilles.',src:'Réunion Tourisme ; Arrival Guides'},
+ {q:'Quelle est la recette des bonbons coco ?',r:'Une recette de classe réunionnaise prévoit environ 125 g de sucre, 7 cl de lait, la vanille et 125 g de noix de coco pour une douzaine de petits bonbons, avec un colorant ou un sirop facultatif. On façonne des quenelles qu\'on laisse reposer.',src:'Défi « Les bonbons coco », ac-reunion.fr'},
+ {q:'Pourquoi dit-on croquo-fondant ?',r:'Le texte de la recette explique qu\'après le repos, le bonbon devient croquant à l\'extérieur et reste fondant à l\'intérieur : c\'est ainsi qu\'on aime les manger à La Réunion.',src:'Défi « Les bonbons coco », ac-reunion.fr'},
+ {q:'Les repères du labo sont-ils exacts ?',r:'Non, ils sont pédagogiques. Je n\'ai trouvé qu\'une seule recette réunionnaise détaillée. Les temps de cuisson et de repos du labo sont donc des repères à vérifier avec une famille ou un pâtissier de l\'île.',src:'Notice du labo'}
+]);
+L.init({jeu:'coco',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__co={Co:Co,Su:Su,In:In,Mi:Mi,Re:Re,etoiles:etoiles,wz:wz,setCol:function(c){col=c;maj()}};
+
+})();
+</script></body></html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des tisanes péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des tisanes péi<small>Infuser, décocter, macérer</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Plante</button><button data-e="2">2 Dosage</button><button data-e="3">3 Méthode</button><button data-e="4">4 Couvercle</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La plante</h2><p>À La Réunion, les tisanes, les « zerbaz péi », sont une tradition : ayapana cultivé dans les cours, géranium, citronnelle, bois de pêche marron. Choisis la partie de la plante que tu as récoltée et séchée.</p><div class="ligne"><button class="btn gros" id="bFe">Feuilles et fleurs</button><button class="btn gros" id="bRa">Racines et écorces</button></div><div id="e1t"></div></div>
+<div id="e2"><h2>Le dosage</h2><p>On compte en général 20 à 30 g de plantes sèches pour un demi-litre d'eau. Trop peu donne une boisson fade, trop une boisson amère.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>La méthode</h2><p>Trois méthodes existent : l'infusion, la décoction et la macération. Chacune a sa durée.</p><div class="ligne"><button class="btn gros" id="bIn">Infusion</button><button class="btn gros" id="bDe">Décoction</button><button class="btn gros" id="bMa">Macération</button></div><div id="e3t"></div><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le couvercle</h2><p>On couvre la tasse pendant l'infusion pour garder les arômes.</p><div class="ligne"><button class="btn gros" id="bCo">Couvrir</button></div><div id="e4t"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une tisane</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var part=null,mode=null,cov=false;
+var Do=L.curseur($('e2c'),{id:'Do',label:'Plantes sèches pour 1/2 litre',min:0,max:60,step:1,val:5,fmt:function(v){return v+' g'}});
+var bDo=L.barre($('e2j'),{label:'Force de la tisane',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Mi=L.curseur($('e3c'),{id:'Mi',label:'Durée',min:0,max:40,step:1,val:2,fmt:function(v){return v+' min'}});
+var bMi=L.barre($('e3j'),{label:'Extraction des principes',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var RNG={in:[10,15],de:[5,30],ma:[25,35]};
+function dose(){return plat(Do.get(),20,30,12)}
+function temps(){if(!mode)return 0;var r=RNG[mode];return plat(Mi.get(),r[0],r[1],Math.max(4,(r[1]-r[0])/2))}
+function match(){if(!part||!mode)return 0;return (part==='fe'&&mode==='in')||(part==='ra'&&mode==='de')?1:.55}
+function qual(){return clamp(dose()*.35+temps()*.35+match()*.3,0,1)*(mode==='in'&&!cov?.9:1)}
+function etoiles(){if(!part||!mode)return 0;var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&match()===1)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function sel(id,f){$(id).onclick=function(){f();snd.pop(.2,650);maj()}}
+sel('bFe',function(){part='fe';$('e1t').innerHTML='<div class="bravo">Feuilles et fleurs : des parties fragiles.</div>'});
+sel('bRa',function(){part='ra';$('e1t').innerHTML='<div class="bravo">Racines et écorces : des parties dures.</div>'});
+sel('bIn',function(){mode='in';Mi.set(12);$('e3t').innerHTML='<div class="bravo">Infusion : eau bouillante versée sur la plante, 10 à 15 minutes.</div>'});
+sel('bDe',function(){mode='de';Mi.set(15);$('e3t').innerHTML='<div class="bravo">Décoction : la plante part de l\'eau froide, puis bout.</div>'});
+sel('bMa',function(){mode='ma';Mi.set(30);$('e3t').innerHTML='<div class="bravo">Macération : eau vers 25 °C pendant environ 30 minutes.</div>'});
+sel('bCo',function(){cov=true;$('e4t').innerHTML='<div class="bravo">Tasse couverte : les arômes restent dans la tasse.</div>'});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Dosage</td><td style="text-align:right">'+Math.round(dose()*100)+' %</td></tr><tr><td>Durée</td><td style="text-align:right">'+Math.round(temps()*100)+' %</td></tr><tr><td>Méthode adaptée</td><td style="text-align:right">'+Math.round(match()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">Ce labo montre une méthode, pas un conseil de santé. En cas de doute, demande conseil à un pharmacien.</div>';if(et>0)L.gagner('tisane',et,'tisane')}
+$('bRej').onclick=function(){part=null;mode=null;cov=false;['e1t','e3t','e4t'].forEach(function(i){$(i).innerHTML=''});Do.set(5);Mi.set(2);wz.go(1);maj()};
+function maj(){bDo.set(dose()*100);bMi.set(temps()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Prépare une tisane bien dosée avec la bonne méthode.</p>'+l(et>=1,'Plante et méthode choisies, qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % avec la méthode adaptée à la plante ★★★')+'<p class="src">Astuce : feuilles et fleurs, 25 g, infusion de 12 minutes, tasse couverte.</p>'}
+[Do,Mi].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#e4f2e0','#4a8a5a');c.fillStyle='#3a3a1a';c.fillRect(0,h*.88,w,h*.12);
+  var e=temps()*dose();
+  function tasse(col){c.fillStyle='#f4f0e8';c.beginPath();c.moveTo(w*.4,h*.5);c.lineTo(w*.6,h*.5);c.lineTo(w*.57,h*.72);c.lineTo(w*.43,h*.72);c.closePath();c.fill();c.fillStyle=col;c.beginPath();c.ellipse(w*.5,h*.52,w*.095,h*.015,0,0,7);c.fill();c.strokeStyle='#f4f0e8';c.lineWidth=4;c.beginPath();c.arc(w*.62,h*.58,h*.05,-1.4,1.4);c.stroke();if(cov){c.fillStyle='#d8d4c8';c.fillRect(w*.39,h*.48,w*.22,h*.03)}}
+  var col='rgb('+Math.round(190-e*70)+','+Math.round(210-e*40)+','+Math.round(120-e*60)+')';
+  if(k===1){c.fillStyle='#4a9a3a';for(var i=0;i<7;i++){c.beginPath();c.ellipse(w*.25+i*w*.08,h*.58-(i%2)*10,w*.04,h*.035,i*.4,0,7);c.fill()}L.etiq(c,part?(part==='fe'?'feuilles et fleurs':'racines et écorces'):'feuilles ou racines ?',w*.5,h*.15,'#1a3a1c')}
+  else if(k===2){c.fillStyle='#6a9a4a';for(var i=0;i<Math.round(Do.get()/4)+1;i++)c.fillRect(w*.3+(i*23)%(w*.4),h*.55+(i*11)%(h*.1),8,5);L.etiq(c,Do.get()+' g pour 1/2 litre',w*.5,h*.15,'#1a3a1c')}
+  else if(k===3){tasse(col);c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;for(var s=0;s<3;s++){c.beginPath();c.moveTo(w*.46+s*w*.04,h*.47);c.quadraticCurveTo(w*.44+s*w*.04+Math.sin(t*2+s)*6,h*.41,w*.46+s*w*.04,h*.36);c.stroke()}L.etiq(c,(mode?{in:'infusion',de:'décoction',ma:'macération'}[mode]:'choisis une méthode')+' · '+Mi.get()+' min',w*.5,h*.15,'#1a3a1c')}
+  else if(k===4){tasse(col);L.etiq(c,cov?'tasse couverte':'tasse à couvrir',w*.5,h*.15,'#1a3a1c')}
+  else{tasse(col);L.etiq(c,'Tisane péi',w*.5,h*.15,'#1a3a1c')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que sont les « zerbaz péi » ?',r:'Simples, zerbaz, tizane et zerbaz péi désignent les plantes médicinales à La Réunion. La pharmacopée traditionnelle utilise la décoction, l\'infusion, l\'inhalation, le bain et le cataplasme. Les plantes les plus citées incluent l\'ayapana, cultivé dans les cours.',src:'Ministère de la Culture (fiche PCI « savoir-faire des simples à la Réunion »)'},
+ {q:'Quelle différence entre infusion, macération et décoction ?',r:'L\'infusion consiste à verser de l\'eau bouillante sur la plante et à laisser en contact environ 10 à 15 minutes : elle convient à la plupart des feuilles, fleurs et organes fragiles. La macération garde la plante en contact avec de l\'eau vers 25 °C pendant environ 30 minutes. La décoction est une cuisson de la plante dans l\'eau, de 5 à 30 minutes.',src:'ANSM (Pharmacopée française, Tisanes) ; Darty'},
+ {q:'Combien de plante ?',r:'On préconise en général 20 à 30 g de plantes sèches pour un demi-litre d\'eau chaude, et de préférence une tasse couverte pendant l\'infusion.',src:'Nature & Découvertes ; Darty'},
+ {q:'Quelles plantes de La Réunion ?',r:'Le géranium séché se vend sur l\'île, comme les fleurs de géranium des Essentiels de Grand Coude. Une trentaine d\'espèces de plantes médicinales réunionnaises, comme le faham ou le bois d\'arnette, sont inscrites à la pharmacopée française.',src:'Esprit parc national ; DAAF Réunion (filière plantes à parfum et médicinales)'},
+ {q:'Pourquoi ce labo n\'est-il pas un conseil de santé ?',r:'Il ne montre que la méthode de préparation. Il ne dit pas quelle plante soigne quoi. Pour un usage de santé, il faut demander conseil à un pharmacien ou un professionnel. L\'association des feuilles à l\'infusion et des racines à la décoction est un repère courant du labo.',src:'Limite du labo'}
+]);
+L.init({jeu:'tisane',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__ti={Do:Do,Mi:Mi,etoiles:etoiles,wz:wz,set:function(p,m,c){part=p;mode=m;cov=c;maj()}};
+
+})();
+</script></body></html>

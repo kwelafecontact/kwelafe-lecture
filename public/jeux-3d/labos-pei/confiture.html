@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la confiture de letchi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo de la confiture de letchi<small>Du letchi au pot</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Sucre</button><button data-e="2">2 Gélifiant</button><button data-e="3">3 Cuisson</button><button data-e="4">4 Pots</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Le sucre</h2><p>La confiture de letchi se fait avec du letchi et du sucre de canne. Pour avoir droit au nom « confiture », la préparation doit contenir au moins 55 % de sucres après cuisson. Les letchis sont déjà sucrés : dose le sucre ajouté.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Le gélifiant</h2><p>La confiture prend grâce à la pectine, aidée par le sucre et un peu d'acidité. Le letchi en contient peu, on en ajoute. Sur les pots de Réunion : pectine et acide citrique.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>La cuisson</h2><p>On fait cuire pour évaporer l'eau et concentrer les sucres. Pour vérifier la prise, on dépose une goutte sur une assiette froide : si elle ne coule plus, c'est prêt.</p><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bTest">Tester sur l'assiette froide</button></div><div id="e3m"></div></div>
+<div id="e4"><h2>La mise en pots</h2><p>On verse la confiture chaude dans des pots propres, ébouillantés, puis on les retourne pour qu'ils refroidissent la tête en bas.</p><div class="ligne"><button class="btn gros" id="bSter">Ébouillanter les pots</button><button class="btn gros" id="bRet">Retourner les pots</button></div><div id="e4t"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une confiture</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var ster=false,ret=false,tested=false;
+var Sa=L.curseur($('e1c'),{id:'Sa',label:'Sucre de canne pour 1 kg de letchis',min:100,max:900,step:25,val:300,fmt:function(v){return v+' g'},aide:'Selon les recettes : de 500 à 800 g par kilo de fruits, moins pour une confiture allégée.'});
+var bSp=L.barre($('e1j'),{label:'Sucres après cuisson (estimation)',min:20,max:80,zones:[[20,55,'warn'],[55,70,'ok'],[70,80,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Minimum 55 % pour une vraie confiture. Estimation pédagogique.'});
+var Pe=L.curseur($('e2c'),{id:'Pe',label:'Pectine pour 1 kg de fruits',min:0,max:20,step:1,val:2,fmt:function(v){return v+' g'},aide:'Des recettes utilisent 6 à 16 g de pectine par kilo.'});
+var Ci=L.curseur($('e2c'),{id:'Ci',label:'Jus de citron',min:0,max:40,step:1,val:0,fmt:function(v){return v+' ml'},aide:'Un filet de citron aide la prise.'});
+var bGe=L.barre($('e2j'),{label:'Pouvoir gélifiant',min:0,max:100,zones:[[0,50,'mal'],[50,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Cu=L.curseur($('e3c'),{id:'Cu',label:'Temps de cuisson',min:5,max:60,step:1,val:10,fmt:function(v){return v+' min'},aide:'Il faut évaporer assez d\'eau.'});
+var bEv=L.barre($('e3j'),{label:'Eau évaporée',min:0,max:100,zones:[[0,40,'mal'],[40,85,'ok'],[85,100,'warn']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){ster=false;ret=false;tested=false;$('e3m').innerHTML='';$('e4t').innerHTML=''}
+function ev(){return clamp((Cu.get()-5)*2,0,100)}
+function sp(){var e=ev()*7;return clamp((Sa.get()+150)/(Sa.get()+1000-e)*100,0,100)}
+function gel(){return clamp(plat(Pe.get(),6,16,5)*.7+(Ci.get()>=5?.3:.1),0,1)*plat(sp(),57,68,10)}
+function prise(){return gel()*(ev()>=40?1:.6)}
+function qual(){return clamp(prise()*plat(ev(),50,80,25)*(ster?1:.85),0,1)}
+function etoiles(){var s=0;if(prise()>=.5&&sp()>=55)s=1;else return 0;var q=qual();if(q>=.6)s=2;if(s===2&&q>=.8&&ster&&ret)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bTest').onclick=function(){tested=true;var ok=prise()>=.55;$('e3m').innerHTML='<div class="'+(ok?'bravo':'alerte')+'">'+(ok?'La goutte ne coule plus : ça a pris.':'La goutte coule : trop liquide, ajuste le gélifiant, le sucre ou la cuisson.')+'</div>';snd.pop(.2,ok?800:300)};
+$('bSter').onclick=function(){ster=true;$('e4t').innerHTML='<div class="bravo">Pots ébouillantés et bien secs.</div>';snd.pop(.2,650);maj()};
+$('bRet').onclick=function(){ret=true;$('e4t').innerHTML='<div class="bravo">Pots retournés tête en bas pour refroidir.</div>';snd.pop(.2,700);maj()};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Sucres après cuisson</td><td style="text-align:right">'+Math.round(sp())+' %</td></tr><tr><td>Prise</td><td style="text-align:right">'+Math.round(prise()*100)+' %</td></tr><tr><td>Pots</td><td style="text-align:right">'+(ster?'ébouillantés':'non traités')+(ret?', retournés':'')+'</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table>';if(et>0)L.gagner('confiture',et,'confiture de letchi')}
+$('bRej').onclick=function(){nv();Sa.set(300);Pe.set(2);Ci.set(0);Cu.set(10);wz.go(1);maj()};
+function maj(){bSp.set(sp());bGe.set(gel()*100);bEv.set(ev());
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Prise <b>'+Math.round(prise()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Réussis une confiture qui prend et qui se conserve.</p>'+l(et>=1,'Au moins 55 % de sucres et la confiture a pris ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 %, pots ébouillantés et retournés ★★★')+'<p class="src">Astuce : 600 g de sucre, 10 g de pectine, un peu de citron, 30 minutes de cuisson.</p>'}
+[Sa,Pe,Ci,Cu].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),u=Math.min(w,h)/230;
+  L.fond(c,w,h,'#f8e4e0','#b86a5a');c.fillStyle='#6a3a2a';c.fillRect(0,h*.88,w,h*.12);
+  function letchi(x,y,s){c.fillStyle='#c8283a';c.beginPath();c.arc(x,y,13*s,0,7);c.fill();c.strokeStyle='#8a1a28';c.lineWidth=1;for(var i=0;i<8;i++){c.beginPath();c.arc(x+(i%3-1)*5*s,y+(Math.floor(i/3)-1)*5*s,2*s,0,7);c.stroke()}}
+  function pot(x,y,ww,hh,col){c.fillStyle='rgba(255,255,255,.3)';L.rr(c,x,y,ww,hh,10);c.fill();c.fillStyle=col;L.rr(c,x+3,y+hh*.2,ww-6,hh*.76,8);c.fill();c.fillStyle='#b83a4a';c.fillRect(x+ww*.1,y-6,ww*.8,10)}
+  if(k===1){for(var i=0;i<10;i++)letchi(w*.12+(i%5)*w*.1,h*.5+Math.floor(i/5)*h*.14,u);c.fillStyle='#fff';for(var s=0;s<Math.round(Sa.get()/25);s++)c.fillRect(w*.65+(s*17)%(w*.25),h*.45+(s*11)%(h*.3),3,3);L.etiq(c,'sucre '+Sa.get()+' g pour 1 kg',w*.5,h*.15,'#3a1a1a')}
+  else if(k===2){c.fillStyle='#8a8f96';c.beginPath();c.ellipse(w*.5,h*.62,w*.22,h*.09,0,0,7);c.fill();c.fillStyle='#a8283a';c.beginPath();c.ellipse(w*.5,h*.6,w*.2,h*.06,0,0,7);c.fill();L.etiq(c,'pectine '+Pe.get()+' g · citron '+Ci.get()+' ml',w*.5,h*.15,'#3a1a1a')}
+  else if(k===3){c.fillStyle='#8a8f96';c.beginPath();c.ellipse(w*.5,h*.62,w*.24,h*.1,0,0,7);c.fill();c.fillStyle='#9a1a2a';c.beginPath();c.ellipse(w*.5,h*.6,w*.21,h*.07,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.7)';for(var b=0;b<Math.round(ev()/12)+2;b++){c.beginPath();c.arc(w*.4+((b*31+t*25)%(w*.2)),h*.62-((b*17+t*28)%(h*.15)),2+b%2,0,7);c.fill()}c.fillStyle='#ff7a3a';for(var f=0;f<5;f++){c.beginPath();c.ellipse(w*.4+f*w*.05,h*.8,6,9+Math.sin(t*9+f)*3,0,0,7);c.fill()}L.etiq(c,Cu.get()+' min · eau évaporée '+Math.round(ev())+' %',w*.5,h*.15,'#3a1a1a')}
+  else if(k===4){for(var i=0;i<3;i++)pot(w*.2+i*w*.22,h*.4+(ret?h*.05:0),w*.16,h*.35,'#a8283a');L.etiq(c,(ster?'pots ébouillantés':'pots à préparer')+(ret?' · retournés':''),w*.5,h*.15,'#3a1a1a')}
+  else{for(var i=0;i<3;i++)pot(w*.2+i*w*.22,h*.4,w*.16,h*.35,'#a8283a');L.etiq(c,'Confiture de letchi péi',w*.5,h*.15,'#3a1a1a')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que contient une confiture de letchi de La Réunion ?',r:'Les pots de confiture de letchi fabriqués sur l\'île indiquent : letchi, sucre de canne, pectine (gélifiant), acide citrique, parfois de l\'acide ascorbique. L\'un d\'eux affiche 27 % de sucre de canne.',src:'Open Food Facts (Royal Bourbon ; Vergers de Labourdonnais)'},
+ {q:'Pourquoi 55 % de sucres ?',r:'Pour avoir l\'appellation « confiture », la préparation doit contenir au moins 55 % de sucres après cuisson, sucre ajouté et sucre du fruit compris. Les confitures allégées en contiennent entre 42 et 45 %, mais se conservent moins longtemps. L\'estimation du labo est un ordre de grandeur pédagogique.',src:'Cours « La confiture » (univ. Tlemcen) ; Éditions Leduc'},
+ {q:'À quoi sert la pectine ?',r:'La pectine est le gélifiant naturel des fruits. Comme certains en contiennent peu, on peut en ajouter. Une recette de l\'école Ferrandi prévoit de 6 à 16 g de pectine par kilo de fruits et du citron en fin de cuisson pour finir de l\'activer.',src:'Éditions Leduc ; Cuisine d\'Aubéry'},
+ {q:'Comment savoir si la confiture a pris ?',r:'On verse une goutte sur une assiette froide et on la fait glisser : si elle ne coule plus, la confiture est prête.',src:'Recette de confiture (Vaison Ventoux Provence)'},
+ {q:'Pourquoi retourner les pots ?',r:'Il faut verser la confiture dans des pots en verre propres, fermer, puis retourner les pots la tête en bas pour les laisser refroidir. Un lavage à l\'eau bouillante suffit souvent pour les pots.',src:'Vaison Ventoux Provence ; Croq-Kilos'}
+]);
+L.init({jeu:'confiture',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__cf={Sa:Sa,Pe:Pe,Ci:Ci,Cu:Cu,etoiles:etoiles,wz:wz,set:function(a,b){ster=a;ret=b;maj()}};
+
+})();
+</script></body></html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Les baleines de l'hiver</title>
+<style>
+:root{--a:#0a4f77;--b:#1790a8;--acc:#9ff0c0;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button><button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button><small class="foot">kwelafeproduction.com</small></div>`);
+$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+if(o.win){const old=S.done[K.lvl]||0;if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+</script><script>
+/* Les baleines de l'hiver : observation responsable des baleines à bosse (faits : arrêtés préfectoraux, charte, Globice) */
+const G={id:'baleines',title:'Les baleines de l\'hiver',tagline:'Pilote ton bateau, observe les baleines à bosse sans les déranger.',
+how:['Glisse le doigt : le bateau te suit. Plus ton doigt est loin, plus il va vite.','Entre 300 m et 100 m, ralentis. Dans la zone rouge, ne va jamais.','Arrête-toi à bonne distance, puis touche l\'appareil photo quand la baleine se montre.'],
+facts:["Les baleines à bosse quittent les eaux froides de l'Antarctique pour venir se reproduire et mettre bas dans les eaux chaudes de La Réunion.",
+"À La Réunion, la saison d'observation des baleines est encadrée : elle va du 1er juillet au 30 septembre.",
+"Il est interdit d'approcher une baleine à moins de 100 mètres dans la Réserve naturelle nationale marine de La Réunion.",
+"Dans les 300 mètres autour des baleines, les bateaux doivent réduire leur vitesse à 4 nœuds au maximum.",
+"À moins de 100 mètres d'une baleine, le moteur doit être mis au point mort.",
+"L'observation des cétacés est autorisée de 9 h à 18 h. Entre 18 h et 9 h, c'est la période de quiétude : on laisse les animaux tranquilles.",
+"Une observation ne dure pas plus de 45 minutes, et seulement 15 minutes si d'autres bateaux attendent leur tour.",
+"Entre deux bateaux en observation, on garde une distance minimale de 20 mètres, et on respecte l'ordre d'arrivée.",
+"Le nombre de bateaux autour des baleines est limité, pour éviter de les entourer.",
+"On ne sépare jamais un groupe de baleines, en particulier une mère et son baleineau.",
+"Si une baleine change de direction, c'est qu'elle ne veut pas être approchée.",
+"Près de la côte ou du récif, on ne place jamais son bateau entre le large et la baleine, pour ne pas lui bloquer le passage.",
+"Les drones ne doivent pas s'approcher à moins de 100 mètres des cétacés.",
+"Les bruits sous l'eau peuvent séparer une mère et son baleineau ou obliger les baleines à chanter plus fort pour se parler.",
+"Le chant de la baleine à bosse est réputé être le plus complexe du règne animal.",
+"Chaque baleine à bosse a une queue unique : la forme et les marques de sa nageoire caudale servent à l'identifier, comme une empreinte.",
+"Globice est une association scientifique née à La Réunion en 2001. Elle recense les baleines à bosse chaque saison.",
+"Des photographes amateurs peuvent aider : en partageant des photos de nageoires caudales, ils agrandissent le catalogue d'identification.",
+"Le nombre de baleines varie beaucoup d'une année à l'autre : environ 1 150 observées en 2023 (record), environ 410 en 2024.",
+"Une vingtaine d'espèces de cétacés fréquentent les eaux de La Réunion tout au long de l'année.",
+"Les jeunes baleineaux se reposent et tètent près de la surface : le calme des bateaux les protège.",
+"Souffle, saut, coup de queue, nageoire pectorale : une baleine montre ses comportements, mais jamais pour faire plaisir. Observe sans la forcer.",
+"Dans la réserve marine, l'approche à moins de 100 mètres est interdite pour tous les cétacés, dauphins compris."],
+quiz:[{q:"À quelle distance minimale doit-on rester d'une baleine ?",o:["100 mètres","10 mètres","1 mètre"],a:0,e:"C'est la règle dans la réserve marine, et en général pour les baleines."},
+{q:"Que fait-on dans les 300 mètres autour des baleines ?",o:["On réduit sa vitesse (4 nœuds maximum)","On accélère pour mieux voir","On coupe l'ancre"],a:0,e:"On avance doucement, sans changer brutalement de régime."},
+{q:"Quand la saison d'observation est-elle ouverte ?",o:["Du 1er juillet au 30 septembre","Toute l'année","En décembre seulement"],a:0,e:"Les baleines sont surtout là pendant l'hiver austral."},
+{q:"Pourquoi ne sépare-t-on pas une mère et son baleineau ?",o:["Ils pourraient se perdre ou être stressés","Ils sont dangereux","Ils sont trop petits pour être vus"],a:0,e:"Rester calme près d'eux est essentiel."},
+{q:"Que faire du moteur à moins de 100 mètres ?",o:["Le mettre au point mort","L'accélérer","Le laisser tourner à fond"],a:0,e:"On observe sans bruit inutile."},
+{q:"Comment identifie-t-on une baleine à bosse ?",o:["Par sa nageoire caudale (la queue)","Par sa couleur","Par sa taille"],a:0,e:"Chaque queue est unique."},
+{q:"Que veut dire une baleine qui change de direction ?",o:["Elle ne veut pas être approchée","Elle veut jouer","Elle est perdue"],a:0,e:"On s'éloigne tout de suite."},
+{q:"D'où viennent les baleines à bosse qui visitent La Réunion ?",o:["Des eaux froides de l'Antarctique","Du Groenland","De Madagascar seulement"],a:0,e:"Elles migrent pour se reproduire."},
+{q:"Qu'est-ce que Globice ?",o:["Une association qui étudie les cétacés","Une marque de bateaux","Un port"],a:0,e:"Elle est née à La Réunion en 2001."},
+{q:"Entre quelles heures l'observation est-elle autorisée ?",o:["9 h et 18 h","6 h et 22 h","24 h sur 24"],a:0,e:"La nuit, c'est la quiétude."},
+{q:"Peut-on s'approcher en drone à moins de 100 m ?",o:["Non","Oui, pour de belles photos","Oui, le matin"],a:0,e:"Le drone dérange les animaux."},
+{q:"Que fait-on si d'autres bateaux attendent leur tour ?",o:["On limite son observation à 15 minutes","On reste toute la journée","On leur coupe la route"],a:0,e:"Chacun a sa place."}],
+factFor(l){return this.facts[(l-1)%this.facts.length]}};
+let C,boat,whales,boats,over,calm,photos,clock,sea,cam,shots=[],U=1,inz=0,wk=0,coastY,flash=0,penCd=0,lastMsg='';
+const R100=70,R300=210,SLOW=95,STOP=45;
+function cfg(l){const d=(l-1)/149;return{d,photos:Math.round(2+d*6),whales:Math.min(6,2+Math.floor(d*5)),boats:Math.min(4,Math.floor(d*5)),secs:Math.round(100+d*60),duo:l>8,flukeNeed:l>25}}
+G.begin=function(l){C=cfg(l);K.setWorld(1000);const wd=K.wd,r=K.rng(l*2654435761%99999+17);G.r=r;
+coastY=wd.wh*.84;boat={x:wd.ww*.5,y:coastY-70,a:-1.57,v:0,tx:null,ty:null};whales=[];boats=[];shots=[];over=false;G.over=false;calm=100;photos=0;clock=0;inz=0;flash=0;penCd=0;
+for(let i=0;i<C.whales;i++){const duo=C.duo&&i%2===0;const x=wd.ww*(.12+r()*.76),y=wd.wh*(.1+r()*.5);whales.push({x,y,vx:(r()-.5)*14,vy:(r()-.5)*14,st:'dive',t:2+r()*10,ev:null,evT:0,duo,cx:x+34,cy:y+20,done:{}})}
+for(let i=0;i<C.boats;i++){const w=whales[i%whales.length];boats.push({x:w.x+(r()<.5?-1:1)*(R300*.6),y:w.y+(r()-.5)*180,a:r()*6.28,since:0,w})}
+sea=0;K.hand.down=hd;K.hand.move=hm;K.hand.up=hu;hudUpd()};
+G.resize=function(){if(!whales)return;if(K.mode==='play'&&K.aspChanged()){G.begin(K.lvl);return}K.setWorld(1000,true)};
+function camRect(){return{x:K.W-92,y:K.H-100,r:38}}
+function hd(x,y){if(K.mode!=='play'||over)return;const c=camRect();if(K.dist(x,y,c.x,c.y)<c.r+10){shoot();K.ptr.camTap=true;return}K.ptr.camTap=false;aim(x,y)}
+function hm(x,y){if(K.mode!=='play'||!K.ptr.down||K.ptr.camTap||over)return;aim(x,y)}
+function hu(){boat.tx=null}
+function aim(x,y){const w=K.toW(x,y);boat.tx=w[0];boat.ty=w[1]}
+G.aim=(x,y)=>{boat.tx=x;boat.ty=y};G.shoot=()=>shoot();
+function nearW(){let b=null,bd=1e9;for(const w of whales){const dd=K.dist(boat.x,boat.y,w.x,w.y);if(dd<bd){bd=dd;b=w}}return[b,bd]}
+function pen(n,msg){if(penCd>0)return;penCd=1;calm=Math.max(0,calm-n);K.sfx('bad');K.float(boat.x*K.wd.k+K.wd.ox,boat.y*K.wd.k+K.wd.oy-30,msg,'#ff9a8a');hudUpd();if(calm<=0){over=true;G.over=true;K.finish({win:false,line:'Les baleines sont stressées et s\'éloignent. Ralentis plus tôt et garde tes distances.'})}}
+function boatsNear(w){return 1+boats.filter(b=>K.dist(b.x,b.y,w.x,w.y)<R300).length}
+function shoot(){if(over)return;const[w,d]=nearW();flash=.25;K.sfx('tick');
+if(!w||!w.ev){K.toast('Aucune baleine ne se montre.');return}
+if(d<R100){K.toast('Trop près : recule à 100 m ou plus.');return}if(d>R300){K.toast('Trop loin : approche doucement sous 300 m.');return}
+if(boat.v>STOP){K.toast('Arrête presque ton bateau pour une photo nette.');return}
+if(boatsNear(w)>3){K.toast('Trop de bateaux autour : attends ton tour.');return}
+const key=w.ev;if(w.done[key]&&w.done[key]===w.evId){K.toast('Déjà prise.');return}
+w.done[key]=w.evId;photos++;K.sfx('ok');const s=K.toS(w.x,w.y);K.burst(s[0],s[1],12,'#fff',70);K.float(s[0],s[1]-30,({blow:'Souffle',fluke:'Queue : catalogue enrichi',breach:'Saut !',fin:'Nageoire'})[key],'#9ff0c0');hudUpd();
+if(photos>=C.photos){over=true;G.over=true;const st=calm>=80?3:calm>=45?2:1;K.finish({win:true,stars:st,line:photos+' photos prises. Calme des baleines : '+Math.round(calm)+' %.'})}}
+G.update=function(dt){if(over)return;clock+=dt;if(penCd>0)penCd-=dt;if(flash>0)flash-=dt;const wd=K.wd;
+/* bateau : vitesse selon la distance du doigt */
+if(boat.tx!==null){const dx=boat.tx-boat.x,dy=boat.ty-boat.y,dd=Math.hypot(dx,dy);const want=dd<28?0:Math.min(300,(dd-20)*1.15);boat.v+=(want-boat.v)*Math.min(1,dt*3);const a=Math.atan2(dy,dx);let da=a-boat.a;while(da>3.14)da-=6.283;while(da<-3.14)da+=6.283;boat.a+=da*Math.min(1,dt*4)}else boat.v*=Math.max(0,1-dt*2.4);
+boat.x=K.clamp(boat.x+Math.cos(boat.a)*boat.v*dt,20,wd.ww-20);boat.y=K.clamp(boat.y+Math.sin(boat.a)*boat.v*dt,20,coastY-24);
+const[nw,nd]=nearW();
+/* baleines */
+for(const w of whales){w.t-=dt;w.x+=w.vx*dt;w.y+=w.vy*dt;if(w.x<60||w.x>wd.ww-60)w.vx*=-1;if(w.y<40||w.y>coastY-260)w.vy*=-1;
+const dd=K.dist(boat.x,boat.y,w.x,w.y);
+if(dd<R100&&w.st!=='flee'){w.st='flee';w.t=8;w.ev=null;const a=Math.atan2(w.y-boat.y,w.x-boat.x);w.vx=Math.cos(a)*55;w.vy=Math.sin(a)*55;if(boat.v>SLOW||true)pen(18,'Trop près !')}
+if(dd<R300&&dd>=R100&&boat.v>SLOW){pen(8,'Trop vite : 4 nœuds !')}
+if(w.st==='flee'){if(w.t<=0){w.st='dive';w.t=3+C.d*0}}
+else if(w.st==='dive'&&w.t<=0){w.st='surf';w.t=7+G.r()*3;w.evT=0;w.evN=0}
+else if(w.st==='surf'){w.evT-=dt;if(w.evT<=0){const ks=['blow','fin','blow','fluke'];if(G.r()<.18+C.d*.1)ks.push('breach');w.ev=ks[Math.floor(G.r()*ks.length)];w.evId=Math.random();w.evT=1.6+G.r();w.evN++;w.evLife=1.6}
+if(w.t<=0){w.st='dive';w.t=5+G.r()*6;w.ev=null;w.vx=(G.r()-.5)*18;w.vy=(G.r()-.5)*18}}
+if(w.ev){w.evLife-=dt;if(w.evLife<=0&&w.st!=='surf')w.ev=null;else if(w.evLife<=-.6)w.ev=null}
+if(w.duo){w.cx+=(w.x+30-w.cx)*dt*2;w.cy+=(w.y+22-w.cy)*dt*2;
+/* séparer mère et baleineau */
+const ax=w.x,ay=w.y,bx=w.cx,by=w.cy;const t=K.clamp(((boat.x-ax)*(bx-ax)+(boat.y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2+1e-6),0,1);if(K.dist(boat.x,boat.y,ax+(bx-ax)*t,ay+(by-ay)*t)<40)pen(20,'Tu sépares la mère et son baleineau')}}
+/* bateaux d'observation : restent près d'une baleine, durée limitée */
+for(const b of boats){b.x+=(b.w.x+(b.x>b.w.x?1:-1)*R300*.7-b.x)*dt*.3;b.y+=(b.w.y+120-b.y)*dt*.2;b.a=Math.atan2(b.w.y-b.y,b.w.x-b.x)}
+/* durée d'observation limitée : trop longtemps dans la zone */
+if(nw&&nd<R300){inz+=dt;if(inz>28){inz=0;pen(10,'Observation trop longue : éloigne-toi')}}else inz=Math.max(0,inz-dt*2);
+if(clock>C.secs){over=true;G.over=true;K.finish({win:false,line:'La journée d\'observation est finie : '+photos+' photo'+(photos>1?'s':'')+' sur '+C.photos+'. Il est 18 h.'})}
+hudUpd()}
+function hudUpd(){const h=9+9*K.clamp(clock/C.secs,0,1);const hh=Math.floor(h),mm=Math.floor((h-hh)*60);K.hud('<div class="chip">Photos <b>'+photos+' / '+C.photos+'</b></div>','<div class="chip">Calme <span class="bar"><i style="width:'+Math.round(calm)+'%"></i></span></div>','<div class="chip">Heure <b>'+hh+' h '+(mm<10?'0':'')+mm+'</b></div>')}
+function drawWhale(c,w,t){const sx=w.x,sy=w.y;c.save();c.translate(sx,sy);
+if(w.st==='dive'||w.st==='flee'){c.fillStyle='rgba(10,50,80,.25)';c.beginPath();c.ellipse(0,0,46,20,Math.atan2(w.vy,w.vx),0,6.283);c.fill()}
+else if(w.st==='surf'){c.rotate(Math.atan2(w.vy,w.vx+.01));c.fillStyle='#3a4a5a';c.beginPath();c.ellipse(0,0,50,18,0,0,6.283);c.fill();c.fillStyle='#dfe8ee';c.beginPath();c.ellipse(4,5,30,7,0,0,6.283);c.fill();c.fillStyle='#2f3d4c';c.beginPath();c.moveTo(-44,0);c.lineTo(-64,-14);c.lineTo(-58,0);c.lineTo(-64,14);c.fill()}
+c.restore();
+if(w.ev){const k=w.ev;c.save();c.translate(sx,sy);
+if(k==='blow'){c.fillStyle='rgba(235,248,255,.85)';const h=Math.min(1,(1.6-Math.abs(w.evLife))/1)*50;for(let i=0;i<5;i++){c.beginPath();c.ellipse((i-2)*6,-h*(.3+i%2*.2),6,h*.35,0,0,6.283);c.fill()}}
+else if(k==='fluke'){c.fillStyle='#2f3d4c';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-30,-34,-46,-24);c.quadraticCurveTo(-14,-14,0,-8);c.quadraticCurveTo(14,-14,46,-24);c.quadraticCurveTo(30,-34,0,0);c.fill();c.fillStyle='#e8eef2';c.fillRect(-20,-18,8,4);c.fillRect(8,-20,10,4)}
+else if(k==='breach'){const up=Math.sin(Math.PI*K.clamp(w.evLife/1.6,0,1));c.translate(0,-up*40);c.rotate(-.5);c.fillStyle='#3a4a5a';c.beginPath();c.ellipse(0,0,34,16,0,0,6.283);c.fill();c.fillStyle='#dfe8ee';c.beginPath();c.ellipse(4,5,20,5,0,0,6.283);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=3;for(let i=0;i<4;i++){c.beginPath();c.arc((i-1.5)*18,26,10,3.14,6.28);c.stroke()}}
+else{c.fillStyle='#e8eef2';c.save();c.rotate(Math.sin(t*8)*.35-.8);c.beginPath();c.ellipse(24,-18,26,6,0,0,6.283);c.fill();c.restore()}
+c.restore()}
+if(w.duo){c.fillStyle=(w.st==='surf')?'#4a5a6a':'rgba(10,50,80,.2)';c.beginPath();c.ellipse(w.cx,w.cy,20,8,Math.atan2(w.vy,w.vx+.01),0,6.283);c.fill()}}
+G.draw=function(c,dt){if(!whales){G.begin(1);K.mode='title';K.playing=false}
+const W=K.W,H=K.H,wd=K.wd,t=performance.now()/1000;let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a4f77');g.addColorStop(1,'#1790a8');c.fillStyle=g;c.fillRect(0,0,W,H);
+c.save();c.translate(wd.ox,wd.oy);c.scale(wd.k,wd.k);
+/* vagues */
+c.strokeStyle='rgba(255,255,255,.1)';c.lineWidth=3;for(let i=0;i<26;i++){const y=(i*53+t*8)%(coastY);const x0=(i*131)%wd.ww;c.beginPath();c.moveTo(x0,y);c.quadraticCurveTo(x0+30,y-8,x0+60,y);c.quadraticCurveTo(x0+90,y+8,x0+120,y);c.stroke()}
+/* côte */
+g=c.createLinearGradient(0,coastY-40,0,wd.wh);g.addColorStop(0,'rgba(120,230,225,.9)');g.addColorStop(.18,'#e9d9a4');g.addColorStop(.3,'#d9c788');g.addColorStop(.4,'#2e6b3f');g.addColorStop(1,'#1d4a2c');c.fillStyle=g;c.beginPath();c.moveTo(0,coastY);for(let x=0;x<=wd.ww;x+=40)c.lineTo(x,coastY+Math.sin(x*.02+1)*10);c.lineTo(wd.ww,wd.wh);c.lineTo(0,wd.wh);c.fill();
+c.fillStyle='#1c5a30';for(let i=0;i<10;i++){const x=(i+.5)/10*wd.ww,y=coastY+70+((i*37)%50);for(let a=0;a<6;a++){c.save();c.translate(x,y);c.rotate(a*1.05);c.beginPath();c.ellipse(16,0,18,5,0,0,6.283);c.fill();c.restore()}}
+const[nw,nd]=nearW();
+/* cercles de distance autour de la baleine proche */
+if(nw&&nd<R300*1.8&&K.mode==='play'){c.setLineDash([14,10]);c.lineWidth=3;c.strokeStyle='rgba(255,225,120,.75)';c.beginPath();c.arc(nw.x,nw.y,R300,0,6.283);c.stroke();c.setLineDash([]);c.strokeStyle='rgba(255,100,90,.85)';c.fillStyle='rgba(255,90,80,.1)';c.beginPath();c.arc(nw.x,nw.y,R100,0,6.283);c.fill();c.stroke()}
+for(const w of whales)drawWhale(c,w,t);
+for(const b of boats){c.save();c.translate(b.x,b.y);c.rotate(b.a);c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.moveTo(-18,-6);c.lineTo(-70,0);c.lineTo(-18,6);c.fill();c.fillStyle='#e8553c';c.beginPath();c.moveTo(22,0);c.lineTo(8,-11);c.lineTo(-18,-11);c.lineTo(-18,11);c.lineTo(8,11);c.closePath();c.fill();c.fillStyle='#fff';c.fillRect(-8,-6,12,12);c.restore()}
+/* mon bateau */
+c.save();c.translate(boat.x,boat.y);c.rotate(boat.a);c.fillStyle='rgba(255,255,255,'+K.clamp(boat.v/260,0,.5)+')';c.beginPath();c.moveTo(-18,-7);c.lineTo(-18-boat.v*.5-8,0);c.lineTo(-18,7);c.fill();
+c.fillStyle='#fff8ec';c.beginPath();c.moveTo(26,0);c.lineTo(10,-12);c.lineTo(-20,-12);c.lineTo(-20,12);c.lineTo(10,12);c.closePath();c.fill();c.fillStyle='#1e7ab8';c.fillRect(-16,-8,22,16);c.fillStyle='#ffd35a';c.fillRect(-4,-4,8,8);c.restore();
+c.restore();
+/* vitesse + bouton photo */
+if(K.mode==='play'){const sp=K.clamp(boat.v/300,0,1);c.fillStyle='rgba(10,20,30,.55)';K.rr(c,14,H-46,150,28,12);c.fill();c.fillStyle=boat.v>SLOW&&nd<R300?'#ff8a7a':boat.v>SLOW?'#ffd35a':'#9ff0c0';c.fillRect(20,H-38,138*sp,12);c.fillStyle='#fff';c.font='700 11px system-ui';c.textAlign='left';c.fillText((boat.v<STOP?'Arrêt':boat.v<SLOW?'Lent':'Vite'),24,H-27);
+const cr=camRect();c.fillStyle='rgba(255,248,236,.95)';c.beginPath();c.arc(cr.x,cr.y,cr.r,0,6.283);c.fill();c.fillStyle='#1b2a38';K.rr(c,cr.x-18,cr.y-11,36,24,5);c.fill();c.fillStyle='#fff8ec';c.beginPath();c.arc(cr.x,cr.y+1,8,0,6.283);c.fill();c.fillStyle='#1b2a38';c.beginPath();c.arc(cr.x,cr.y+1,4.5,0,6.283);c.fill()}
+if(flash>0){c.fillStyle='rgba(255,255,255,'+flash*2+')';c.fillRect(0,0,W,H)}
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({whales,boat,boats,calm,photos,C});K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du miel · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du miel<small>Du nectar de la fleur au pot de miel</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="5">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Butinage</button><button data-e="2">2 La ruche</button><button data-e="3">3 La récolte</button><button data-e="4">4 Miels péi</button></div>
+<div id="e1"><h2>Le butinage</h2><p>Touche les fleurs : une butineuse part chercher du nectar et le rapporte dans son jabot. Il faut beaucoup de voyages ! Choisis plusieurs fleurs de La Réunion.</p><div id="e1i"></div><div class="ligne"><button class="btn vert" id="bTo2">Porter le nectar à la ruche ›</button></div></div>
+<div id="e2"><h2>Dans la ruche</h2><p>Le nectar contient beaucoup d'eau. Les abeilles se le passent de bouche en bouche (l'<b>invertase</b> casse le sucre) et battent des ailes pour l'assécher. Quand il est assez sec, elles posent un opercule de cire.</p><div id="e2c"></div><div id="e2j"></div><div class="ligne"><button class="btn gros" id="bDepot">Déposer le nectar dans les alvéoles</button><button class="btn" id="bForce">Forcer l'opercule</button></div><div id="e2a"></div></div>
+<div id="e3"><h2>La récolte chez l'apiculteur</h2><p><b>1.</b> Désopercule : glisse le couteau sur chaque rangée du cadre. <b>2.</b> Lance l'extracteur. <b>3.</b> Filtre et mets en pot.</p><div class="alerte" id="e3a1">Étape 1 : passe le doigt de gauche à droite sur chaque rangée du cadre.</div><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bExt" disabled>Lancer l'extracteur</button><button class="btn vert" id="bPot" disabled>Filtrer et mettre en pot</button></div></div>
+<div id="e4"><h2>Les miels de La Réunion</h2><div id="e4t"></div></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les vitesses sont accélérées et les chiffres de la ruche simplifiés. Il montre le rôle de chaque réglage, pas le détail réel d'une colonie.</p></div>
+<div class="volet" id="v3"><h2>Le défi de l'apiculteur</h2><p>Fais mûrir le nectar sans qu'il fermente, puis récolte sans casser les rayons.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
+var cv=L.fit($('cv'));
+function rn(seed){var s=seed;return function(){s=(s*16807)%2147483647;return s/2147483647}}
+var SRC={letchi:{nom:'Letchi',col:[232,190,95],w:78,note:'Miellée d\'août à septembre.'},baies:{nom:'Baies roses',col:[226,150,52],w:72,note:'Miellée de mars à avril. Teinte jaune à orange, avec une pointe d\'amertume.'},tan:{nom:'Tan rouge',col:[150,176,80],w:75,note:'Arbre endémique rare : son miel a des reflets verts.'}};
+var cols=7,rows=5;
+var B={trips:{letchi:0,baies:0,tan:0},tot:0,fl:[],vol:[]};
+var R={cells:[],jour:0,depose:false,sel:null,fer:0,bons:0,src:'letchi'};
+var X={cadre:[0,0,0,0,0],unc:false,ext:null,pot:false,yield:0,casse:0,pots:0,haut:0,drag:null};
+function nvB(){B={trips:{letchi:0,baies:0,tan:0},tot:0,fl:[],vol:[]};var r=rn(5);['letchi','baies','tan'].forEach(function(k,i){for(var j=0;j<7;j++)B.fl.push({k:k,x:.1+i*.3+r()*.22,y:.62+r()*.26,s:.5+r()*.5,ph:r()*6})})}
+function nvR(){R={cells:[],jour:0,depose:false,sel:null,fer:0,bons:0,src:'letchi',pay:false};for(var i=0;i<cols*rows;i++)R.cells.push({w:0,inv:0,fill:0,cap:false,fer:false,risque:false});$('e2a').innerHTML='';$('bDepot').disabled=false;$('bForce').disabled=false}
+function nvX(){X={cadre:[0,0,0,0,0],unc:false,ext:null,pot:false,yield:0,casse:0,pots:0,haut:0,drag:null,tank:0};$('bExt').disabled=true;$('bPot').disabled=true;$('e3a1').style.display='block';$('e3j').innerHTML=''}
+nvB();nvR();nvX();
+
+/* ===== interface ===== */
+G.fan=L.curseur($('e2c'),{id:'fan',label:'Abeilles ventileuses',min:0,max:40,step:1,val:14,fmt:function(v){return v},aide:'Elles battent des ailes à l\'entrée pour chasser l\'humidité.'});
+G.rec=L.curseur($('e2c'),{id:'rec',label:'Abeilles qui se passent le nectar',min:0,max:20,step:1,val:6,fmt:function(v){return v},aide:'De bouche en bouche, le nectar reçoit l\'invertase.'});
+G.hum=L.curseur($('e2c'),{id:'hum',label:'Humidité de l\'air extérieur',min:40,max:95,step:1,val:70,fmt:function(v){return v+' %'},aide:'Par temps de pluie, l\'eau s\'évapore moins bien.'});
+G.bEau=L.barre($('e2j'),{label:'Eau dans l\'alvéole choisie',min:10,max:80,zones:[[10,18,'ok'],[18,20,'warn'],[20,80,'mal']],fmt:function(v){return v.toFixed(1).replace('.',',')+' %'},aide:'Touche une alvéole pour la suivre. Le miel mûr contient environ 17 à 18 % d\'eau.'});
+G.bInv=L.barre($('e2j'),{label:'Sucre transformé par l\'invertase',min:0,max:100,zones:[[85,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bBons=L.barre($('e2j'),{label:'Alvéoles de bon miel operculées',min:0,max:100,zones:[[60,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.vit=L.curseur($('e3c'),{id:'vitx',label:'Vitesse de l\'extracteur',min:0,max:400,step:5,val:150,fmt:function(v){return v+' tr/min'},aide:'Le miel est chassé par la force centrifuge. Trop vite, les rayons se cassent.'});
+G.bY=L.barre($('e3j'),{label:'Miel extrait des rayons',min:0,max:100,zones:[[85,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+G.bC=L.barre($('e3j'),{label:'Rayons cassés',min:0,max:40,zones:[[0,5,'ok'],[5,15,'warn'],[15,40,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+$('e1i').innerHTML='<div class="barre"><div class="t">Voyages de butineuses<span id="e1n"></span></div></div><p class="doux" id="e1m">Fais au moins 12 voyages. Plus il y a de nectar, plus la ruche aura de miel.</p>';
+L.pourquoi($('pq'),[
+ {q:'Comment l\'abeille transforme-t-elle le nectar en miel ?',r:'La butineuse aspire le nectar et le garde dans son jabot, un estomac spécial. À la ruche, elle le passe à d\'autres abeilles qui le mâchent environ une demi-heure : leurs enzymes le transforment. Puis il est déposé dans les alvéoles, où l\'eau s\'évapore, aidée par les abeilles qui battent des ailes.',src:'Wikifarmer ; Université de Genève (Campus Junior)'},
+ {q:'Pourquoi faut-il enlever autant d\'eau ?',r:'Le nectar contient environ 70 à 80 % d\'eau, alors que le miel n\'en contient plus qu\'environ 17 à 18 %. Les abeilles ventilent la ruche avec leurs ailes pour assécher le nectar. Un miel de baies roses de La Réunion mesure entre 16,9 et 17,9 % d\'humidité.',src:'La Culture Générale ; Apiservices (miel réunionnais)'},
+ {q:'C\'est quoi, l\'invertase ?',r:'C\'est une enzyme de la salive des abeilles. Elle coupe le saccharose, le sucre « de table » (C12H22O11), en deux sucres plus simples : le glucose et le fructose (C6H12O6). C\'est pour cela que le miel n\'a pas le même goût ni la même texture que du sucre.',src:'Technologie du miel (Université de M\'sila) ; La Culture Générale'},
+ {q:'Pourquoi les abeilles posent-elles un opercule de cire ?',r:'Quand le miel est assez sec, l\'alvéole est fermée par un opercule de cire. Le miel mûr est ainsi protégé de l\'air humide et conservé pour l\'hiver ou pour nourrir les larves.',src:'Technologie du miel ; RTBF'},
+ {q:'Que se passe-t-il si le miel contient trop d\'eau ?',r:'Il risque de fermenter : plus l\'humidité est élevée, plus le risque de fermentation est important. C\'est pourquoi l\'apiculteur attend que les abeilles aient fini leur travail et que les rayons soient operculés avant de récolter.',src:'CARI, fiche technique sur l\'humidité du miel'},
+ {q:'Combien d\'abeilles faut-il pour un pot de miel ?',r:'Une abeille produit seulement 3 ou 4 grammes de miel au cours de toute sa vie. Il faut donc plus de 70 abeilles pour remplir un pot de 250 g.',src:'Université de Genève (Campus Junior)'},
+ {q:'Quels sont les miels de La Réunion ?',r:'Surtout le miel de baies roses (miellée de mars à avril), le miel de letchi (août à septembre) et le miel de forêt (toute l\'année selon les secteurs). Le miel de tan rouge, un arbre endémique rare, a des reflets verts : on l\'appelle le miel vert.',src:'Apiservices (caractérisation de l\'apiculture réunionnaise) ; CARI ; France Télévisions'},
+ {q:'Que se passe-t-il quand il pleut ?',r:'L\'air humide ralentit l\'évaporation : les abeilles ont plus de mal à assécher le nectar. À La Réunion, le temps pluvieux peut donc retarder le moment où le miel est assez mûr.',src:'Principe physique de l\'évaporation ; CARI'}
+]);
+
+/* ===== navigation ===== */
+function aller(n){etape=n;for(var i=1;i<=4;i++)$('e'+i).style.display=i===n?'block':'none';
+  document.querySelectorAll('#etapes button').forEach(function(b){b.classList.toggle('on',+b.dataset.e===n)});
+  if(n===4)miels();majDefi();ui();snd.pop(.1,650)}
+document.querySelectorAll('#etapes button').forEach(function(b){b.addEventListener('click',function(){aller(+b.dataset.e)})});
+$('bTo2').onclick=function(){if(B.tot<1){L.toast('Envoie d\'abord au moins une butineuse.',2200);return}aller(2)};
+
+/* ===== étape 1 : butinage ===== */
+var bees=[];
+$('cv').addEventListener('pointerdown',function(ev){
+  var p=cv.pos(ev),w=cv.w,h=cv.h;
+  if(etape===1){
+    var best=null,bd=1e9;B.fl.forEach(function(f){var x=f.x*w,y=f.y*h,d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=f}});
+    if(best&&bd<Math.max(34,w*.06)&&bees.length<12){bees.push({f:best,p:0,dir:1,t:0,fait:false});snd.pop(.15,700)}
+  }else if(etape===2){
+    var g=grille(),bi=-1,bd2=1e9;R.cells.forEach(function(c,i){var q=cellPos(g,i),d=Math.hypot(p.x-q.x,p.y-q.y);if(d<bd2){bd2=d;bi=i}});
+    if(bd2<g.s*1.1){R.sel=bi;snd.pop(.12,600)}
+  }else if(etape===3&&!X.unc){X.drag={y:p.y,x:p.x};cv.cv.setPointerCapture&&cv.cv.setPointerCapture(ev.pointerId)}
+});
+$('cv').addEventListener('pointermove',function(ev){
+  if(etape!==3||!X.drag||X.unc)return;var p=cv.pos(ev),fr=cadre(),row=Math.floor((p.y-fr.y)/(fr.h/5));
+  if(row>=0&&row<5&&p.x>=fr.x&&p.x<=fr.x+fr.w){var u=(p.x-fr.x)/fr.w;X.cadre[row]=Math.max(X.cadre[row],u);
+    if(Math.random()<.2)snd.craque(.12,900);
+    if(X.cadre[row]>.93&&!X.cadre['f'+row]){X.cadre[row]=1;X.cadre['f'+row]=1;snd.pop(.2,500+row*60)}}
+  if(X.cadre.slice(0,5).every(function(v){return v>=1})&&!X.unc){X.unc=true;$('e3a1').style.display='none';$('bExt').disabled=false;snd.jingle();L.toast('Cadre désoperculé ! Lance l\'extracteur.',2600)}
+});
+$('cv').addEventListener('pointerup',function(){X.drag=null});
+
+/* ===== étape 2 : la ruche ===== */
+function srcMaj(){var m='letchi',b=-1;for(var k in B.trips)if(B.trips[k]>b){b=B.trips[k];m=k}R.src=m;return m}
+$('bDepot').onclick=function(){
+  if(R.depose)return;R.depose=true;srcMaj();var n=clamp(B.tot,6,cols*rows),r=rn(2),w0=SRC[R.src].w;
+  var ordre=[];for(var i=0;i<cols*rows;i++)ordre.push(i);ordre.sort(function(a,b){return Math.abs(a-17)-Math.abs(b-17)});
+  for(var j=0;j<n;j++){var c=R.cells[ordre[j]];c.fill=1;c.w=w0+(r()-.5)*4;c.inv=0}
+  $('bDepot').disabled=true;snd.pop(.25,420);L.toast('Nectar de '+SRC[R.src].nom.toLowerCase()+' déposé : environ '+Math.round(w0)+' % d\'eau.',3200);L.fxCentre('etoiles',.3)};
+$('bForce').onclick=function(){
+  if(!R.depose)return;var risque=0,fer=0;
+  R.cells.forEach(function(c){if(c.fill&&!c.cap){c.cap=true;if(c.w>20){c.fer=true;fer++}else if(c.w>18){c.risque=true;risque++}}});
+  snd.thud(.3);
+  if(fer){snd.erreur();$('e2a').innerHTML='<div class="alerte">Tu as operculé trop tôt : '+fer+' alvéole(s) très humides risquent de fermenter. Laisse les abeilles sécher le nectar avant.</div>'}
+  else if(risque){$('e2a').innerHTML='<div class="alerte">Quelques alvéoles ('+risque+') sont un peu humides. C\'est limite.</div>'}
+  else{$('e2a').innerHTML='<div class="bravo">Bien joué : tout est assez sec.</div>'}
+  $('bForce').disabled=true;majDefi()};
+function jourSim(dt){
+  if(!R.depose)return;
+  var F=G.fan.get(),Rr=G.rec.get(),H=G.hum.get(),k=(.12+1.0*F/40)*(1-(H-40)/70*.8),dj=dt;
+  R.jour+=dj;var bons=0,tot=0,fer=0;
+  R.cells.forEach(function(c){
+    if(!c.fill)return;tot++;
+    if(!c.cap){
+      c.w-=(c.w-15.5)*(1-Math.exp(-k*dj));
+      c.inv+=(.25+.08*Rr)*(1-c.inv)*dj;if(c.inv>.999)c.inv=1;
+      if(c.w<=18&&c.inv>=.85){c.cap=true;snd.craque(.08,600)}
+      if(R.jour>25&&c.w>20){c.fer=true;c.cap=false}
+    }
+    if(c.fer)fer++;else if(c.cap&&!c.risque&&c.w<=18.5&&c.inv>=.85)bons++;
+  });
+  R.bons=bons;R.fer=fer;R.tot=tot;
+  if(!R.pay&&tot&&bons>=tot*.9){R.pay=true;snd.jingle();L.toast('Presque tout le miel est mûr et operculé !',3000)}
+}
+function bonsPct(){var t=0,b=0;R.cells.forEach(function(c){if(c.fill){t++;if(c.cap&&!c.fer&&!c.risque&&c.w<=18.5&&c.inv>=.85)b++}});return t?b/t*100:0}
+
+/* ===== étape 3 : extraction ===== */
+$('bExt').onclick=function(){if(!X.unc||X.ext)return;X.ext={t:0};snd.pop(.3,300)};
+$('bPot').onclick=function(){if(X.pot||!X.ext||!X.ext.fini)return;
+  X.pot=true;var bons=R.cells.filter(function(c){return c.fill&&c.cap&&!c.fer&&!c.risque&&c.w<=18.5&&c.inv>=.85}).length;
+  var kg=bons*.07*X.yield*(1-X.casse);X.pots=Math.floor(kg/.25*10)/10;X.potsEnt=Math.floor(kg/.25);X.kg=kg;
+  var bad=R.cells.filter(function(c){return c.fill&&(c.fer||c.risque)}).length;
+  var et=0;if(X.potsEnt>=1&&bad===0)et=1;if(et&&X.potsEnt>=4&&X.yield>=.85)et=2;if(et===2&&X.potsEnt>=6&&X.yield>=.88&&X.casse<=.05)et=3;
+  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  snd.jingle();L.fxCentre('confettis',.7);
+  $('e3j').innerHTML='<div class="'+(et>=2?'bravo':'alerte')+'">Récolte : <b>'+kg.toFixed(2).replace('.',',')+' kg</b> de miel de '+SRC[R.src].nom.toLowerCase()+', soit <b>'+X.potsEnt+' pot'+(X.potsEnt>1?'s':'')+' de 250 g</b>. Pour chaque pot, plus de 70 abeilles ont travaillé toute leur vie.</div><div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div>'+(bad?'<p class="doux">'+bad+' alvéole(s) trop humides ont été mises de côté.</p>':'')+'<div class="ligne"><button class="btn gros" id="bRej">Refaire une récolte</button><button class="btn" id="bV4">Les miels de La Réunion ›</button></div>';
+  $('bRej').onclick=function(){nvB();nvR();nvX();aller(1)};$('bV4').onclick=function(){aller(4)};
+  if(et>0){L.fait('miel',et);if(lt>0&&!X.paye){X.paye=true;L.letchis(lt,'labo-miel','récolte réussie')}}
+  $('bPot').disabled=true;majDefi(et)};
+function extrait(dt){
+  if(!X.ext||X.ext.fini)return;var sp=G.vit.get();X.ext.t+=dt*L.vitesse();
+  var yTarget=clamp(1-Math.exp(-sp/110),0,1),cas=sp>300?(sp-300)/100*.3:0;
+  X.tank=Math.min(yTarget,X.ext.t/6*yTarget);snd.boucle('tambour',clamp(sp/400,0,1)*.4);
+  if(X.ext.t>=6){X.ext.fini=true;X.yield=yTarget;X.casse=clamp(cas,0,.4);snd.silence();$('bPot').disabled=false;
+    $('e3j').innerHTML='<div class="'+(X.casse>.15?'alerte':'bravo')+'">'+(X.casse>.15?'Les rayons se sont cassés : tu as tourné trop vite.':yTarget<.8?'Il reste du miel dans les rayons : tourne un peu plus vite ou plus longtemps.':'Bonne extraction.')+'</div>';snd.pop(.3,420)}
+}
+
+/* ===== étape 4 ===== */
+function miels(){
+  var h='<p class="doux">Voici les miels de ton île.'+(X.pot?' Ta récolte : miel de '+SRC[R.src].nom.toLowerCase()+'.':'')+'</p>';
+  [['letchi','Miel de letchi','Récolté pendant la miellée de la fleur de letchi, d\'août à septembre.'],['baies','Miel de baies roses','Miellée de mars à avril. Sa teinte va du jaune à l\'orange et il a souvent une légère amertume. Humidité mesurée : 16,9 à 17,9 %.'],['tan','Miel de tan rouge, le miel vert','Le tan rouge (Weinmannia tinctoria) est un arbre endémique qui peut atteindre 18 m, de plus en plus rare. Son miel aux reflets verts est unique au monde.'],['foret','Miel de forêt','Il peut être récolté toute l\'année selon les secteurs, et mélange de nombreuses fleurs.']].forEach(function(m){
+    var c=SRC[m[0]]?SRC[m[0]].col:[200,150,60];h+='<div class="carte on"><button>'+m[1]+'</button><div class="corps"><div style="height:16px;border-radius:8px;background:rgb('+c.join(',')+');margin:2px 0 8px"></div>'+m[2]+'</div></div>'});
+  h+='<p class="src">Sources : Apiservices (miel réunionnais), CARI (miels tropicaux), France Télévisions, Lycée Jean Hinglo (concours de miels 2023).</p>';$('e4t').innerHTML=h;
+  document.querySelectorAll('#e4t .carte>button').forEach(function(b){b.onclick=function(){b.parentNode.classList.toggle('on')}});
+}
+function majDefi(et){
+  function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  var pct=bonsPct();
+  $('defi').innerHTML=l(!!X.potsEnt,'Récolter au moins 1 pot sans miel fermenté ★')+l(X.potsEnt>=4&&X.yield>=.85,'Récolter 4 pots, avec 85 % du miel extrait ★★')+l(X.potsEnt>=6&&X.yield>=.88&&X.casse<=.05,'6 pots, 88 % extrait et presque aucun rayon cassé ★★★')+'<p class="doux">Alvéoles de bon miel en ce moment : '+Math.round(pct)+' %. Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p><p class="src">Astuce : plus tu as de butineuses et de voyages, plus tu auras de pots. Beaucoup de ventileuses assèchent vite, mais l\'humidité de l\'air compte.</p>';
+}
+$('bExt').onclick=$('bExt').onclick;
+
+/* ===== dessin ===== */
+function rrp(c,x,y,w,h,r){c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rr(c,x,y,w,h,r){c.beginPath();rrp(c,x,y,w,h,r)}
+function bee(c,x,y,a,t,s){c.save();c.translate(x,y);c.rotate(a);c.scale(s||1,s||1);
+  c.fillStyle='rgba(220,235,255,.7)';var f=Math.sin(t*60)*.4;c.beginPath();c.ellipse(-2,-6,6,3+Math.abs(f)*2,-.6,0,7);c.ellipse(-2,6,6,3+Math.abs(f)*2,.6,0,7);c.fill();
+  c.fillStyle='#f2c230';c.beginPath();c.ellipse(0,0,8,5,0,0,7);c.fill();c.fillStyle='#2b2118';c.fillRect(-3,-4.5,2.4,9);c.fillRect(2,-4,2.4,8);c.beginPath();c.arc(8,0,3.2,0,7);c.fill();c.restore()}
+function fleurDess(c,f,w,h,t){var x=f.x*w,y=f.y*h,s=f.s*Math.min(w,h)*.045;
+  c.strokeStyle='#3f7a3a';c.lineWidth=3;c.beginPath();c.moveTo(x,y+s*2.4);c.quadraticCurveTo(x+Math.sin(t+f.ph)*3,y+s,x,y);c.stroke();
+  if(f.k==='letchi'){c.fillStyle='#d8e8a0';for(var i=0;i<6;i++){c.beginPath();c.arc(x+Math.cos(i)*s*.7,y+Math.sin(i)*s*.7,s*.4,0,7);c.fill()}c.fillStyle='#e8b830';c.beginPath();c.arc(x,y,s*.35,0,7);c.fill()}
+  else if(f.k==='baies'){c.fillStyle='#fff';for(var j=0;j<5;j++){var a=j/5*6.28;c.beginPath();c.ellipse(x+Math.cos(a)*s*.6,y+Math.sin(a)*s*.6,s*.45,s*.28,a,0,7);c.fill()}c.fillStyle='#e8507a';for(var q=0;q<4;q++){c.beginPath();c.arc(x+(q-1.5)*s*.55,y+s*.95,s*.22,0,7);c.fill()}}
+  else{c.fillStyle='#e8f4e4';for(var k2=0;k2<8;k2++){c.beginPath();c.arc(x+Math.cos(k2*.8)*s*.8,y+Math.sin(k2*.8)*s*.5,s*.28,0,7);c.fill()}c.fillStyle='#c6e0a0';c.beginPath();c.arc(x,y,s*.4,0,7);c.fill()}}
+function dessin1(c,w,h,t){
+  var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#bfe3f0');g.addColorStop(.6,'#f1e6b8');g.addColorStop(1,'#7aa660');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle='#7aa58d';c.beginPath();c.moveTo(0,h*.55);c.lineTo(w*.25,h*.35);c.lineTo(w*.5,h*.5);c.lineTo(w*.78,h*.3);c.lineTo(w,h*.5);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+  c.fillStyle='#5f9a4c';c.fillRect(0,h*.6,w,h*.4);
+  /* ruche */
+  c.fillStyle='#e8d8a0';rr(c,w*.02,h*.34,w*.12,h*.22,6);c.fill();c.fillStyle='#c9b070';c.fillRect(w*.02,h*.34,w*.12,h*.05);c.fillStyle='#2b2118';c.fillRect(w*.055,h*.48,w*.05,h*.03);c.fillStyle='#fff';c.font='600 12px system-ui';c.fillText('la ruche',w*.025,h*.6);
+  B.fl.forEach(function(f){fleurDess(c,f,w,h,t)});
+  ['letchi','baies','tan'].forEach(function(k,i){c.fillStyle='rgba(0,0,0,.35)';rr(c,w*(.1+i*.3)-6,h*.56,w*.22,22,8);c.fill();c.fillStyle='#fff';c.font='600 12.5px system-ui';c.fillText(SRC[k].nom+' · '+B.trips[k],w*(.1+i*.3),h*.56+15)});
+  for(var i=bees.length-1;i>=0;i--){var b=bees[i];b.t+=.016*L.vitesse()*.6;var hx=w*.1,hy=h*.46,fx=b.f.x*w,fy=b.f.y*h;
+    var u=b.dir>0?clamp(b.t/2.2,0,1):clamp(1-(b.t-2.2-.8)/2.2,0,1);
+    if(b.dir>0&&b.t>=2.2){if(!b.fait){b.fait=true;B.trips[b.f.k]++;B.tot++;snd.pop(.12,900);L.fxj('etoiles',cv.cv.getBoundingClientRect().left+fx,cv.cv.getBoundingClientRect().top+fy,.3);ui()}if(b.t>=3){b.dir=-1}}
+    if(b.dir<0&&b.t>=3+2.2){bees.splice(i,1);continue}
+    var px=hx+(fx-hx)*u+Math.sin(t*4+i)*8,py=hy+(fy-hy)*u-Math.sin(u*Math.PI)*h*.15;
+    bee(c,px,py,b.dir>0?Math.atan2(fy-hy,fx-hx):Math.atan2(hy-fy,hx-fx),t+i,1.4)}
+  snd.boucle('abeilles',bees.length?.05+bees.length*.012:0);
+  c.fillStyle='rgba(0,0,0,.4)';rr(c,w*.2,h*.12,w*.6,26,8);c.fill();c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('Touche une fleur pour envoyer une butineuse',w*.2+10,h*.12+18);
+}
+function grille(){var w=cv.w,h=cv.h,s=Math.min(w*(w<h?.62:.8)/(cols*1.85+1),h*.78/(rows*1.62+.6));return{s:s,x0:w*.04+s*.9,y0:h*.17+s}}
+function cellPos(g,i){var cx=i%cols,cy=Math.floor(i/cols);return{x:g.x0+cx*g.s*1.73+(cy%2)*g.s*.865,y:g.y0+cy*g.s*1.5}}
+function hex(c,x,y,s){c.beginPath();for(var i=0;i<6;i++){var a=Math.PI/6+i*Math.PI/3;c.lineTo(x+Math.cos(a)*s,y+Math.sin(a)*s)}c.closePath()}
+function dessin2(c,w,h,t){
+  var g0=c.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#3a2a14');g0.addColorStop(1,'#1d140a');c.fillStyle=g0;c.fillRect(0,0,w,h);
+  var g=grille(),col=SRC[R.src||'letchi'].col;
+  R.cells.forEach(function(cl,i){var p=cellPos(g,i);hex(c,p.x,p.y,g.s*.97);c.fillStyle='#8a6a2a';c.fill();hex(c,p.x,p.y,g.s*.86);
+    if(cl.fill){var wat=clamp((cl.w-16)/64,0,1),a=1-wat*.65;c.fillStyle='rgba('+Math.round(col[0]+(250-col[0])*wat*.6)+','+Math.round(col[1]+(240-col[1])*wat*.6)+','+Math.round(col[2]+(215-col[2])*wat*.6)+','+(.45+a*.55)+')';c.fill();
+      if(cl.cap){hex(c,p.x,p.y,g.s*.86);c.fillStyle=cl.fer?'#7a5a2a':'#f2e4b8';c.fill();c.strokeStyle='rgba(120,90,40,.5)';c.lineWidth=1;c.stroke();if(cl.fer){c.fillStyle='rgba(180,255,150,.8)';for(var b=0;b<3;b++){c.beginPath();c.arc(p.x+Math.sin(t*3+b+i)*g.s*.3,p.y-((t*10+b*7)%(g.s*.7)),2,0,7);c.fill()}}else if(cl.risque){c.fillStyle='rgba(255,170,60,.9)';c.font='700 '+Math.round(g.s*.6)+'px system-ui';c.textAlign='center';c.fillText('!',p.x,p.y+g.s*.2);c.textAlign='left'}}
+    }else{c.fillStyle='#4a3318';c.fill()}
+    if(R.sel===i){hex(c,p.x,p.y,g.s*.97);c.strokeStyle='#fff';c.lineWidth=3;c.stroke()}});
+  /* abeilles ventileuses près des alvéoles */
+  var F=G.fan.get(),r=rn(21);for(var i=0;i<F;i++){var gx=g.x0+r()*(cols*g.s*1.73),gy=g.y0+r()*(rows*g.s*1.5);bee(c,gx+Math.sin(t*2+i)*4,gy+Math.cos(t*2.3+i)*3,Math.sin(t+i)*.6,t+i*.3,Math.min(1.1,g.s*.07))}
+  snd.boucle('abeilles',R.depose?.05+F*.004:0);
+  /* loupe sur l'alvéole choisie */
+  var sc=R.sel!=null?R.cells[R.sel]:null;
+  var lr=Math.min(w*.1,h*.13),lx=w-lr-12,ly=h*.58;c.fillStyle='#10100f';c.beginPath();c.arc(lx,ly,lr,0,7);c.fill();c.strokeStyle='#c9b070';c.lineWidth=4;c.stroke();
+  if(sc&&sc.fill){var rr2=rn(33),nm=26;c.save();c.beginPath();c.arc(lx,ly,lr-3,0,7);c.clip();for(var m=0;m<nm;m++){var mx=lx+(rr2()-.5)*lr*1.6,my=ly+(rr2()-.5)*lr*1.6+Math.sin(t*2+m)*3,inv=(m/nm)<sc.inv;
+    if(!inv){c.fillStyle='#5aa0e8';c.beginPath();c.arc(mx-3,my,4.2,0,7);c.arc(mx+3,my,4.2,0,7);c.fill()}else{c.fillStyle='#f2c230';c.beginPath();c.arc(mx-4,my-1,3.6,0,7);c.fill();c.fillStyle='#e8863a';c.beginPath();c.arc(mx+4,my+1,3.6,0,7);c.fill()}}
+    var nw=Math.round(clamp((sc.w-16)/64,0,1)*14);for(var q=0;q<nw;q++){c.fillStyle='rgba(180,225,250,.7)';c.beginPath();c.arc(lx+(rr2()-.5)*lr*1.6,ly+(rr2()-.5)*lr*1.6,2,0,7);c.fill()}c.restore();
+    c.fillStyle='#fff';c.font='600 11.5px system-ui';c.textAlign='center';c.font='600 11px system-ui';var lxx=Math.min(lx,w-70);c.fillStyle='#5aa0e8';c.fillText('● saccharose',lxx,ly+lr+13);c.fillStyle='#f2c230';c.fillText('● glucose + fructose',lxx,ly+lr+27);c.textAlign='left'}
+  else{c.fillStyle='rgba(255,255,255,.7)';c.font='600 12px system-ui';c.textAlign='center';c.font='600 11px system-ui';c.fillText('touche',lx,ly-3);c.fillText('une alvéole',lx,ly+11);c.textAlign='left'}
+  c.fillStyle='#fff';c.font='600 12.5px system-ui';
+  if(!R.depose){c.fillStyle='rgba(0,0,0,.5)';rr(c,w*.04,h*.8,Math.min(w*.7,330),28,8);c.fill();c.fillStyle='#fff';c.font='600 12px system-ui';c.fillText('Dépose le nectar rapporté par les butineuses',w*.04+10,h*.8+19)}
+}
+function cadre(){var w=cv.w,h=cv.h,fw=Math.min(w*(w<h?.92:.62),h*1.3),fh=Math.min(h*(w<h?.5:.62),fw*.7);return{x:w<h?(w-fw)/2:w*.04,y:h*.16,w:fw,h:fh}}
+function dessin3(c,w,h,t){
+  var g0=c.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#cbbd98');g0.addColorStop(1,'#8f7d57');c.fillStyle=g0;c.fillRect(0,0,w,h);
+  var fr=cadre(),col=SRC[R.src||'letchi'].col;
+  c.fillStyle='#6a4a22';rr(c,fr.x-12,fr.y-12,fr.w+24,fr.h+24,10);c.fill();
+  for(var r=0;r<5;r++){var y=fr.y+r*fr.h/5,hh=fr.h/5;
+    c.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';c.fillRect(fr.x,y,fr.w,hh-2);
+    c.fillStyle='rgba(255,255,255,.12)';for(var k=0;k<14;k++){c.beginPath();c.arc(fr.x+10+k*fr.w/14,y+hh/2,hh*.3,0,7);c.fill()}
+    var u=X.cadre[r];if(!X.ext||!X.ext.fini||X.tank<1){var rest=1-(X.ext?X.tank:0);var cx=fr.x+fr.w*u;
+      c.fillStyle='#f2e4b8';c.fillRect(cx,y,fr.x+fr.w-cx,hh-2);c.strokeStyle='rgba(120,90,40,.4)';c.lineWidth=1;for(var q=0;q<12;q++){c.beginPath();c.arc(fr.x+10+q*fr.w/12,y+hh/2,hh*.32,0,7);c.stroke()}}
+  }
+  /* couteau */
+  if(X.drag){}
+  if(!X.unc){c.fillStyle='rgba(0,0,0,.5)';rr(c,fr.x,fr.y+fr.h+22,fr.w,28,8);c.fill();c.fillStyle='#fff';c.font='600 13px system-ui';c.fillText('Glisse le doigt sur chaque rangée pour retirer l\'opercule',fr.x+10,fr.y+fr.h+41)}
+  /* extracteur */
+  var er=Math.min(w*.085,h*.14),ex=w<h?w*.5:w-er*1.5-14,ey=w<h?h*.82:h*.5;
+  if(X.unc){c.fillStyle='#8a8f96';rr(c,ex-er*1.2,ey-er*1.3,er*2.4,er*2.8,14);c.fill();c.fillStyle='#2b2f33';c.beginPath();c.ellipse(ex,ey-er*.9,er*1.05,er*.3,0,0,7);c.fill();
+    var sp=G.vit.get(),rot=X.ext&&!X.ext.fini?t*sp/12:0;c.strokeStyle='#d9d9d9';c.lineWidth=5;c.beginPath();c.moveTo(ex-Math.cos(rot)*er*.8,ey-er*.9-Math.sin(rot)*er*.2);c.lineTo(ex+Math.cos(rot)*er*.8,ey-er*.9+Math.sin(rot)*er*.2);c.stroke();
+    var lvl=clamp(X.tank,0,1)*er*.9;c.fillStyle='rgb('+col.join(',')+')';c.fillRect(ex-er*1.05,ey+er*1.5-lvl,er*2.1,lvl);c.fillStyle='#fff';c.font='600 12px system-ui';c.textAlign='center';c.fillText('extracteur',ex,ey-er*1.5);c.textAlign='left'}
+  if(X.pot){var n=Math.min(8,X.potsEnt||0);for(var j=0;j<n;j++){var jx=fr.x+j*(fr.w/8)+6,jy=fr.y+fr.h+26;c.fillStyle='rgb('+col.join(',')+')';rr(c,jx,jy,fr.w/9,h*.1,6);c.fill();c.fillStyle='#e8d8a0';c.fillRect(jx,jy-5,fr.w/9,6);c.fillStyle='#fff';c.fillRect(jx+4,jy+6,4,h*.06)}}
+}
+function dessin4(c,w,h,t){
+  var g0=c.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#2a1e14');g0.addColorStop(1,'#14100a');c.fillStyle=g0;c.fillRect(0,0,w,h);
+  var ks=['letchi','baies','tan'],jw=Math.min(w*.2,100);
+  ks.forEach(function(k,i){var x=w*.12+i*w*.28,y=h*.25,col=SRC[k].col;
+    c.fillStyle='rgba(255,255,255,.12)';rr(c,x,y,jw,jw*1.3,16);c.fill();c.fillStyle='rgb('+col.join(',')+')';rr(c,x+5,y+jw*.3,jw-10,jw*.95,12);c.fill();
+    c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x+12,y+jw*.4,6,jw*.7);c.fillStyle='#7a4a22';rr(c,x+4,y+jw*.08,jw-8,jw*.22,6);c.fill();
+    c.fillStyle='#fff';c.font='600 14px system-ui';c.textAlign='center';c.fillText(SRC[k].nom,x+jw/2,y+jw*1.5+16);c.textAlign='left';
+    if(R.src===k&&X.pot){c.fillStyle='#f2c230';c.fillText('ta récolte',x+jw*.15,y-8)}})
+}
+function dessine(){var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;({1:dessin1,2:dessin2,3:dessin3,4:dessin4})[etape](c,w,h,t)}
+function ui(){
+  var hud='';
+  if(etape===1){var e=$('e1n');if(e)e.textContent=B.tot;hud='<span>Voyages <b>'+B.tot+'</b></span><span>Letchi <b>'+B.trips.letchi+'</b></span><span>Baies roses <b>'+B.trips.baies+'</b></span><span>Tan rouge <b>'+B.trips.tan+'</b></span>'}
+  else if(etape===2){var sc=R.sel!=null?R.cells[R.sel]:null;hud='<span>Jour <b>'+Math.floor(R.jour)+'</b></span><span>Bon miel <b>'+Math.round(bonsPct())+' %</b></span>'+(R.fer?'<span>Fermentation <b>'+R.fer+'</b></span>':'');if(sc&&sc.fill){G.bEau.set(sc.w);G.bInv.set(sc.inv*100)}else{G.bEau.set(10);G.bInv.set(0)}G.bBons.set(bonsPct())}
+  else if(etape===3){hud='<span>Cadre <b>'+(X.unc?'désoperculé':'à désoperculer')+'</b></span>'+(X.potsEnt!=null?'<span>Pots <b>'+X.potsEnt+'</b></span>':'');G.bY.set((X.ext&&X.ext.fini?X.yield:X.tank||0)*100);G.bC.set((X.ext&&X.ext.fini?X.casse:clamp(G.vit.get()>300?(G.vit.get()-300)/100*.3:0,0,.4))*100)}
+  else hud='<span>Les miels de La Réunion</span>';
+  $('hud').innerHTML=hud;
+}
+function update(dt){
+  if(etape===2&&R.depose)jourSim(dt*L.vitesse()*.35);
+  if(etape===3)extrait(dt);else snd.boucle('tambour',0);
+  if(etape!==1&&etape!==2)snd.boucle('abeilles',0);
+  ui();
+  if(etape===2&&(!update.d||performance.now()-update.d>500)){update.d=performance.now();majDefi()}
+}
+L.faune('gecko');L.init({jeu:'miel',onMode:function(){majDefi()}});
+aller(1);
+L.loop(update,dessine);
+window.__m={get R(){return R},get X(){return X},get B(){return B},go:aller,dep:function(){$('bDepot').click()}};
+})();
+</script></body></html>

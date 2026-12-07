@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Pétrels en détresse</title>
+<style>
+:root{--a:#0b2a3d;--b:#123a4a;--acc:#ffd35a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button><button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button><small class="foot">kwelafeproduction.com</small></div>`);
+$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+if(o.win){const old=S.done[K.lvl]||0;if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+</script><script>
+/* Pétrels en détresse : sauvetage nocturne des jeunes pétrels de Barau (faits : SEOR, Parc national, UICN) */
+const G={id:'petrels',title:'Pétrels en détresse',tagline:'La nuit, aide les jeunes pétrels de Barau à rejoindre la mer.',
+how:['Glisse le doigt : tu marches vers lui et tu ramasses les pétrels.','Dépose-les à la SEOR (tente bleue).','Touche un lampadaire : tu l\'éteins et moins d\'oiseaux tombent.'],
+facts:["Le pétrel de Barau est un oiseau marin qui ne niche qu'à La Réunion. On dit qu'il est endémique.",
+"Les jeunes pétrels font leur premier vol en avril, de nuit, depuis leurs terriers des Hauts jusqu'à l'océan.",
+"Pour trouver la mer, les jeunes oiseaux suivent le reflet de la lune et des étoiles sur l'eau. Les lumières de la ville peuvent les tromper.",
+"Attirés par les éclairages, les jeunes s'épuisent et s'échouent près des routes et des villes. On parle d'échouage.",
+"« Nuits sans lumière » est une campagne qui demande de réduire ou d'éteindre les éclairages pendant la période d'envol des jeunes pétrels.",
+"En 2025, la campagne Nuits sans lumière a duré du 11 avril au 7 mai. Les nuits les plus sombres allaient du 18 avril au 4 mai.",
+"En avril 2024, 1 351 jeunes pétrels ont été retrouvés échoués, alors que 830 étaient attendus.",
+"Pour avril 2025, la SEOR prévoyait entre 950 et 1 300 échouages, selon la lune.",
+"Éclairages publics, privés et terrains de sport : tout compte. Pendant la période noire, on demande d'éteindre dès 18 h 30.",
+"Des bénévoles forment un réseau avec la SEOR. Un oiseau en difficulté est déposé à la SEOR ou chez un bénévole qui sait le baguer et le relâcher.",
+"Depuis sa création en 1997, la SEOR organise chaque année une campagne de sauvetage des jeunes pétrels de Barau.",
+"Une étude sur 25 ans montre qu'au moins 3,9 % des jeunes pétrels de Barau sont touchés par les échouages chaque année.",
+"Une étude estime la population du pétrel de Barau à environ 33 000 couples nicheurs.",
+"Depuis 2000, l'UICN classe le pétrel de Barau « en danger d'extinction ».",
+"Un autre pétrel n'existe qu'à La Réunion : le pétrel noir de Bourbon. Il est classé « en danger critique ».",
+"Les chats et les rats s'attaquent aux pétrels, aux adultes comme aux jeunes. Il faut les tenir à distance des oiseaux échoués.",
+"Le pétrel de Barau est protégé par la loi depuis l'arrêté du 17 février 1989.",
+"Le Port Réunion baisse fortement l'éclairage du Port Ouest et du Port Est pendant les nuits sans lumière.",
+"Le Département de La Réunion participe aux nuits sans lumière sur ses sites pour réduire la pollution lumineuse.",
+"En 2025, on attendait 87 % des échouages pendant la période la plus sombre. La lune joue un grand rôle.",
+"La pollution lumineuse est une des menaces principales des deux pétrels de La Réunion, avec les rats et les chats.",
+"Chaque geste compte : éteindre une lampe de jardin, baisser une enseigne, éviter les projecteurs de terrain le soir.",
+"Les oiseaux sauvés sont examinés. S'ils sont blessés ou fatigués, ils sont soignés avant d'être relâchés.",
+"Ton rôle de gardien : regarder où tombent les oiseaux, agir vite, éteindre ce qui attire."],
+quiz:[{q:"Où niche le pétrel de Barau ?",o:["Partout dans l'océan Indien","Seulement à La Réunion","À Madagascar"],a:1,e:"Il est endémique : on ne le trouve nulle part ailleurs pour nicher."},
+{q:"Pourquoi les jeunes pétrels s'échouent-ils en ville ?",o:["Ils sont attirés par les lumières","Ils aiment le bruit","Ils cherchent de la nourriture"],a:0,e:"Les éclairages les trompent : ils les prennent pour le reflet de la lune sur la mer."},
+{q:"En quel mois les jeunes prennent-ils leur envol ?",o:["Janvier","Avril","Septembre"],a:1,e:"C'est en avril que se déroule la campagne Nuits sans lumière."},
+{q:"Que veut dire « endémique » ?",o:["Très grand","Qui vit seulement à un endroit du monde","Qui voyage beaucoup"],a:1,e:"Un oiseau endémique de La Réunion ne se reproduit que chez nous."},
+{q:"Que peut-on faire pour aider les pétrels ?",o:["Allumer plus de lumières","Éteindre les éclairages inutiles","Les nourrir en ville"],a:1,e:"Moins de lumière, moins d'oiseaux perdus."},
+{q:"Que suivent les jeunes pétrels pour trouver la mer ?",o:["Le reflet de la lune et des étoiles","Les voitures","Les rivières"],a:0,e:"Les lumières artificielles les détournent de ce repère naturel."},
+{q:"Qui organise la campagne de sauvetage chaque année ?",o:["La SEOR","Un supermarché","Un cinéma"],a:0,e:"La Société d'études ornithologiques de La Réunion, depuis 1997."},
+{q:"Quel animal menace les pétrels sur le sol ?",o:["Le chat","Le papillon","La tortue"],a:0,e:"Chats et rats s'attaquent aux oiseaux."},
+{q:"Quel est l'autre pétrel endémique de La Réunion ?",o:["Le pétrel noir de Bourbon","Le pétrel des neiges","Le pétrel de Madère"],a:0,e:"Il est classé « en danger critique »."},
+{q:"À partir de quelle heure demande-t-on d'éteindre pendant la période noire ?",o:["18 h 30","23 h","Minuit"],a:0,e:"Dès le début de soirée, quand les oiseaux commencent à voler."},
+{q:"Que fait-on d'un pétrel échoué trouvé en ville ?",o:["On le dépose à la SEOR ou chez un bénévole du réseau","On le garde à la maison","On le laisse sur la route"],a:0,e:"Des bénévoles savent l'examiner, le baguer et le relâcher."},
+{q:"Que veut dire UICN « en danger » ?",o:["L'espèce risque de disparaître","L'espèce est très commune","L'espèce est nouvelle"],a:0,e:"C'est pourquoi le pétrel de Barau est protégé."},
+{q:"Pourquoi éteindre un terrain de sport le soir en avril ?",o:["Pour économiser seulement","Parce que ses projecteurs attirent les jeunes pétrels","Pour dormir"],a:1,e:"Les éclairages sportifs comptent parmi les plus attirants."},
+{q:"Comment appelle-t-on le fait qu'un oiseau tombe épuisé ?",o:["Un échouage","Une migration","Une éclosion"],a:0,e:"On parle d'échouage."},
+{q:"Quel mot décrit trop de lumière la nuit ?",o:["Pollution lumineuse","Pollution sonore","Marée haute"],a:0,e:"Elle perturbe la faune nocturne."}],
+factFor(l){return this.facts[(l-1)%this.facts.length]}};
+let k=1,ox=0,oy=0,WW=1000,WH=1000,bg=null,T=0,R=null,L=null,dbgLastAsp=1;
+const P={x:500,y:500,tx:null,ty:null,auto:null,carry:0,dir:0};
+function cfg(l){const d=(l-1)/149;return{lamps:Math.min(14,4+Math.round(d*9)+(l>40?1:0)),big:(l%10===0||l>100)?1:0,time:Math.round(70+d*35),target:Math.round(8+d*40),life:Math.round(32-d*17),cats:Math.min(7,Math.floor(d*6)+(l>12?1:0)),d}}
+G.begin=function(l){const c=cfg(l);L=c;const asp=K.W/K.H;WW=asp>=1?1000*asp:1000;WH=asp>=1?1000:1000/asp;setScale();
+const r=K.rng(l*7919+13);R=r;G.l=l;G.birds=[];G.fly=[];G.cats=[];G.lamps=[];G.saved=0;G.sea=0;G.lost=0;G.t=0;G.over=false;G.sched=[];for(let i=0;i<c.target;i++){const u=(i+.5)/c.target;G.sched.push(4+c.time*.8*(u+.12*Math.sin(6.283*u)))}G.nsp=0;
+const rx=[.28,.72].map(f=>f*WW),ry=[.37,.66].map(f=>f*WH);G.rx=rx;G.ry=ry;
+/* lampadaires le long des routes */
+const slots=[];for(const y of ry)for(let i=0;i<6;i++)slots.push([(i+.5)/6*WW,y-34]);for(const x of rx)for(let i=0;i<5;i++)slots.push([x+34,(i+.6)/5*WH]);
+for(let i=slots.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
+for(let i=0;i<c.lamps&&i<slots.length;i++)G.lamps.push({x:slots[i][0],y:slots[i][1],on:true,big:false,ph:r()*6});
+if(c.big)G.lamps.push({x:WW*.5,y:WH*.14,on:true,big:true,ph:0});
+G.seor={x:WW*.5,y:WH*.52};P.x=G.seor.x;P.y=G.seor.y+70;P.tx=null;P.auto=null;P.carry=0;
+for(let i=0;i<c.cats;i++){G.cats.push({x:r()<.5?30:WW-30,y:WH*(.2+r()*.6),fl:0,vx:0,vy:0,w:r()*6})}
+G.spawnAcc=0;buildBg();K.hand.down=hd;K.hand.move=hm;K.hand.up=hu;hudUpd();dbgLastAsp=asp};
+function setScale(){const U=Math.min(K.W,K.H);k=U/1000;ox=(K.W-WW*k)/2;oy=(K.H-WH*k)/2}
+G.resize=function(){if(!R)return;const asp=K.W/K.H;if(Math.abs(asp/dbgLastAsp-1)>.18&&K.mode==='play'){G.begin(K.lvl);return}setScale();buildBg()};
+function buildBg(){const r=K.rng(G.l*31+7);bg=document.createElement('canvas');const sc=Math.min(2,K.dpr)*k;bg.width=Math.ceil(WW*sc);bg.height=Math.ceil(WH*sc);const c=bg.getContext('2d');c.scale(sc,sc);
+let g=c.createLinearGradient(0,0,0,WH);g.addColorStop(0,'#0b2a3d');g.addColorStop(.12,'#123a4a');g.addColorStop(.16,'#35402f');g.addColorStop(.5,'#1b2a2a');g.addColorStop(1,'#10201c');c.fillStyle=g;c.fillRect(0,0,WW,WH);
+/* mer, plage, lune */
+g=c.createLinearGradient(0,0,0,WH*.14);g.addColorStop(0,'#071c2c');g.addColorStop(1,'#14566a');c.fillStyle=g;c.fillRect(0,0,WW,WH*.14);
+c.fillStyle='rgba(255,246,210,.9)';c.beginPath();c.arc(WW*.9,WH*.07,24,0,6.283);c.fill();c.fillStyle='rgba(255,246,210,.22)';for(let i=0;i<7;i++){c.fillRect(WW*.9-28+i*3,WH*.1+i*7,56-i*7,3)}
+c.fillStyle='#5f5a46';c.fillRect(0,WH*.14,WW,WH*.025);
+/* montagnes */
+for(let n=0;n<2;n++){c.fillStyle=n?'#0b1613':'#122320';c.beginPath();c.moveTo(0,WH);let y0=WH*(.9-n*.03);c.lineTo(0,y0);for(let x=0;x<=WW;x+=50)c.lineTo(x,y0-18-24*Math.sin(x*.012+n*2)-r()*16);c.lineTo(WW,WH);c.fill()}
+/* routes */
+c.fillStyle='#2b3440';for(const y of G.ry)c.fillRect(0,y-24,WW,48);for(const x of G.rx)c.fillRect(x-24,WH*.165,48,WH);
+c.strokeStyle='rgba(235,225,170,.4)';c.lineWidth=3;c.setLineDash([22,18]);for(const y of G.ry){c.beginPath();c.moveTo(0,y);c.lineTo(WW,y);c.stroke()}for(const x of G.rx){c.beginPath();c.moveTo(x,WH*.17);c.lineTo(x,WH);c.stroke()}c.setLineDash([]);
+/* maisons */
+const wins=[];const xs=[0,G.rx[0],G.rx[1],WW],ys=[WH*.165,G.ry[0],G.ry[1],WH*.88];
+for(let a=0;a<3;a++)for(let b=0;b<3;b++){const x0=xs[a]+(a?36:10),x1=xs[a+1]-(a<2?36:10),y0=ys[b]+(b?36:12),y1=ys[b+1]-(b<2?36:8);if(x1-x0<50||y1-y0<50)continue;
+const cols=Math.max(1,Math.floor((x1-x0)/64)),rows=Math.max(1,Math.floor((y1-y0)/62));for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){if(r()<.18)continue;const hx=x0+i*(x1-x0)/cols+6,hy=y0+j*(y1-y0)/rows+6,hw=(x1-x0)/cols-12,hh=(y1-y0)/rows-12;
+c.fillStyle=['#33404a','#3b4a45','#3f3a44','#2e3c52'][Math.floor(r()*4)];K.rr(c,hx,hy,hw,hh,6);c.fill();c.fillStyle=['#7b3b34','#5b6f78','#8a6a3a'][Math.floor(r()*3)];K.rr(c,hx,hy,hw,hh*.45,6);c.fill();
+for(let w=0;w<2;w++){wins.push([hx+hw*(.2+w*.42),hy+hh*.6,hw*.2,hh*.22,r()<.45])}}}
+c.fillStyle='rgba(3,9,20,.58)';c.fillRect(0,WH*.165,WW,WH);for(const w of wins){c.fillStyle=w[4]?'rgba(255,205,110,.85)':'rgba(25,34,46,.9)';c.fillRect(w[0],w[1],w[2],w[3])}
+/* palmiers */
+for(let i=0;i<9;i++){const x=r()*WW,y=WH*(.22+r()*.62);c.fillStyle='rgba(6,26,18,.9)';for(let a=0;a<7;a++){c.save();c.translate(x,y);c.rotate(a*.9);c.beginPath();c.ellipse(13,0,15,4,0,0,6.283);c.fill();c.restore()}}
+/* SEOR */
+const s=G.seor;c.fillStyle='#1d6d86';c.beginPath();c.moveTo(s.x-52,s.y+4);c.lineTo(s.x,s.y-44);c.lineTo(s.x+52,s.y+4);c.fill();c.fillStyle='#e8f4f3';c.fillRect(s.x-42,s.y+4,84,34);c.fillStyle='#e0553c';c.fillRect(s.x-9,s.y+14,18,24);c.fillStyle='#fff';c.font='700 14px system-ui';c.textAlign='center';c.fillText('SEOR',s.x,s.y-10);
+c.strokeStyle='rgba(120,230,255,.5)';c.lineWidth=3;c.beginPath();c.arc(s.x,s.y+10,92,0,6.283);c.stroke()}
+function hd(x,y){if(K.mode!=='play')return;const w=toW(x,y);P.tx=w[0];P.ty=w[1];P.auto=null}
+function hm(x,y){if(K.mode!=='play'||!K.ptr.down)return;const w=toW(x,y);P.tx=w[0];P.ty=w[1]}
+function hu(x,y){if(K.mode!=='play')return;const tap=K.ptr.moved<14&&performance.now()-K.ptr.t<380;P.tx=null;if(tap){const w=toW(x,y);let b=null,bd=1e9;G.lamps.forEach((l,i)=>{if(!l.on)return;const dd=K.dist(l.x,l.y,w[0],w[1]);if(dd<110&&dd<bd){bd=dd;b=i}});if(b!==null)P.auto=b}}
+G.tapLamp=i=>{P.auto=i};G.moveTo=(x,y)=>{P.tx=x;P.ty=y;P.auto=null};G.P=P;
+function toW(x,y){return[(x-ox)/k,(y-oy)/k]}
+function spawn(){const x=WW*(.08+R()*.84);G.fly.push({x,y:WH*.9,ph:R()*6,att:null,sp:66+R()*24+L.d*30,wob:R()*6});G.nsp++}
+function fall(f,l){const a=R()*6.283,rr=(l.big?120:30)+R()*40;const x=K.clamp(l.x+Math.cos(a)*rr,30,WW-30),y=K.clamp(l.y+Math.sin(a)*rr,WH*.2,WH-60);G.birds.push({x,y,life:L.life,max:L.life,st:0,ph:R()*6});K.sfx('splash');K.float(l.x*k+ox,l.y*k+oy-24,'Attiré par la lumière','#ffd9a0')}
+G.update=function(dt){if(G.over)return;G.t+=dt;
+while(G.nsp<G.sched.length&&G.t>=G.sched[G.nsp])spawn();
+/* jeunes pétrels en vol */
+for(let i=G.fly.length-1;i>=0;i--){const f=G.fly[i];f.ph+=dt*8;
+if(f.att){const l=f.att;const dx=l.x-f.x,dy=l.y-f.y,dd=Math.hypot(dx,dy);if(!l.on){f.att=null}else{const v=95*dt;f.x+=dx/dd*v+(-dy/dd)*40*dt;f.y+=dy/dd*v+(dx/dd)*40*dt;if(dd<26){fall(f,l);G.fly.splice(i,1);continue}}}
+if(!f.att){f.y-=f.sp*dt;f.x+=Math.sin(f.wob+f.y*.01)*22*dt;for(const l of G.lamps){if(!l.on)continue;const r=(l.big?240:110+L.d*30)*.8;if(K.dist(f.x,f.y,l.x,l.y)<r&&R()<dt*(l.big?2.6:1.5+L.d*2)){f.att=l;break}}}
+if(f.y<WH*.17&&!f.att){G.sea++;K.sfx('ok');K.float(f.x*k+ox,f.y*k+oy,'À la mer','#9ff0c0');K.burst(f.x*k+ox,f.y*k+oy,6,'#bfefff',50);G.fly.splice(i,1);hudUpd()}}
+/* joueur */
+let tx=P.tx,ty=P.ty;if(P.auto!==null){const l=G.lamps[P.auto];if(l&&l.on){tx=l.x;ty=l.y+24}else P.auto=null}
+if(tx!==null){const dx=tx-P.x,dy=ty-P.y,dd=Math.hypot(dx,dy);if(dd>6){const v=Math.min(330*dt,dd);P.x+=dx/dd*v;P.y+=dy/dd*v;P.dir=Math.atan2(dy,dx)}else if(P.auto!==null){const l=G.lamps[P.auto];if(l&&K.dist(P.x,P.y,l.x,l.y)<70){l.on=false;K.sfx('bell');K.burst(l.x*k+ox,l.y*k+oy,10,'#ffe9a0',50);K.float(l.x*k+ox,l.y*k+oy-20,'Éteint','#ffe9a0');P.auto=null;hudUpd()}}}
+P.x=K.clamp(P.x,20,WW-20);P.y=K.clamp(P.y,WH*.18,WH-20);
+/* oiseaux */
+for(let i=G.birds.length-1;i>=0;i--){const b=G.birds[i];if(b.st===1)continue;b.life-=dt;
+if(K.dist(b.x,b.y,P.x,P.y)<52&&P.carry<3){b.st=1;P.carry++;K.sfx('pop');K.float(b.x*k+ox,b.y*k+oy-14,'Dans ma boîte','#fff');G.birds.splice(i,1);hudUpd();continue}
+if(b.life<=0){G.lost++;K.sfx('bad');K.float(b.x*k+ox,b.y*k+oy-14,'Épuisé','#ff9a8a');G.birds.splice(i,1);hudUpd()}}
+/* chats */
+for(const c of G.cats){c.w+=dt;const dp=K.dist(c.x,c.y,P.x,P.y);if(dp<120){c.fl=2.5}
+if(c.fl>0){c.fl-=dt;const a=Math.atan2(c.y-P.y,c.x-P.x);c.vx=Math.cos(a)*190;c.vy=Math.sin(a)*190}
+else{let tb=null,bd=420;for(const b of G.birds){const dd=K.dist(c.x,c.y,b.x,b.y);if(dd<bd){bd=dd;tb=b}}
+if(tb){const a=Math.atan2(tb.y-c.y,tb.x-c.x);c.vx=Math.cos(a)*(95+L.d*40);c.vy=Math.sin(a)*(95+L.d*40);if(bd<24){G.birds.splice(G.birds.indexOf(tb),1);G.lost++;K.sfx('bad');K.float(tb.x*k+ox,tb.y*k+oy-14,'Attrapé par un chat','#ff9a8a');hudUpd()}}
+else{c.vx=Math.cos(c.w*.7)*45;c.vy=Math.sin(c.w*.9)*45}}
+c.x=K.clamp(c.x+c.vx*dt,10,WW-10);c.y=K.clamp(c.y+c.vy*dt,WH*.2,WH-30)}
+/* dépôt */
+if(P.carry>0&&K.dist(P.x,P.y,G.seor.x,G.seor.y+20)<95){G.saved+=P.carry;K.float(G.seor.x*k+ox,G.seor.y*k+oy-60,'+'+P.carry+' sauvé'+(P.carry>1?'s':''),'#9ff0c0');K.burst(G.seor.x*k+ox,G.seor.y*k+oy,14,'#9ff0c0',70);K.sfx('ok');P.carry=0;hudUpd()}
+if(G.lost>maxLost()){G.over=true;K.finish({win:false,line:'Trop d\'oiseaux ont été perdus. Éteins les lampes plus tôt et reste près des chutes.'});return}
+if(G.nsp>=L.target&&!G.fly.length&&!G.birds.length&&P.carry===0){G.over=true;const st=G.lost===0?3:G.lost<=Math.floor(maxLost()/2)?2:1;K.finish({win:true,stars:st,line:(G.sea+G.saved)+' jeunes pétrels ont rejoint la mer, '+G.lost+' perdu'+(G.lost>1?'s':'')+'.'});return}
+if(G.t>L.time+60){G.over=true;K.finish({win:false,line:'La nuit est trop longue : dépose vite tes oiseaux à la SEOR.'});return}
+if(Math.floor(G.t*4)%4===0)hudUpd()}
+function maxLost(){return Math.max(2,Math.ceil(L.target*.35))}
+function hudUpd(){const rest=Math.max(0,L.time-G.t);K.hud('<div class="chip">Protégés <b>'+(G.sea+G.saved)+' / '+L.target+'</b></div>','<div class="chip">Nuit <span class="bar"><i style="width:'+Math.round(100*K.clamp(1-G.t/(L.time+4),0,1))+'%"></i></span></div><div class="chip">Boîte <b>'+P.carry+' / 3</b></div>','<div class="chip">Perdus <b>'+G.lost+' / '+maxLost()+'</b></div>')}
+function bird(c,x,y,s,a,ph,low){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);c.fillStyle='#2a3038';c.beginPath();c.ellipse(0,0,13,7,0,0,6.283);c.fill();c.fillStyle='#f2f0e8';c.beginPath();c.ellipse(1,2,10,4,0,0,6.283);c.fill();
+const w=low?.4:Math.sin(ph)*.7;c.fillStyle='#232a31';c.beginPath();c.moveTo(-2,-3);c.quadraticCurveTo(-4,-22*(1-.4*Math.abs(w)),-14,-18*(1-w*.3));c.quadraticCurveTo(-8,-8,4,-3);c.fill();c.beginPath();c.moveTo(-2,3);c.quadraticCurveTo(-4,22*(1-.4*Math.abs(w)),-14,18);c.quadraticCurveTo(-8,8,4,3);c.fill();
+c.fillStyle='#e8d9a8';c.beginPath();c.moveTo(12,-1);c.lineTo(18,0);c.lineTo(12,2);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(9,-1.5,1.3,0,6.283);c.fill();c.restore()}
+G.draw=function(c,dt){if(!bg){G.begin(1);K.mode='title';K.playing=false}
+c.fillStyle='#0b1a1e';c.fillRect(0,0,K.W,K.H);c.save();c.translate(ox,oy);c.scale(k,k);c.drawImage(bg,0,0,WW,WH);const tt=performance.now()/1000;
+/* halos des lampes */
+c.globalCompositeOperation='lighter';for(const l of G.lamps){if(!l.on)continue;const r=l.big?240:110,g=c.createRadialGradient(l.x,l.y,2,l.x,l.y,r);g.addColorStop(0,'rgba(255,214,120,.55)');g.addColorStop(1,'rgba(255,214,120,0)');c.fillStyle=g;c.beginPath();c.arc(l.x,l.y,r,0,6.283);c.fill()}c.globalCompositeOperation='source-over';
+for(const l of G.lamps){c.fillStyle='#202830';c.fillRect(l.x-3,l.y,6,l.big?0:26);c.fillStyle=l.on?'#ffe9a0':'#4a5360';c.beginPath();c.arc(l.x,l.y,l.big?16:8,0,6.283);c.fill();if(l.big){c.fillStyle='#46505c';c.fillRect(l.x-60,l.y-4,120,8)}
+if(!l.on){c.strokeStyle='rgba(255,255,255,.0)'}}
+/* oiseaux décoratifs en vol quand on est au titre */
+if(K.mode!=='play'){for(let i=0;i<6;i++){const x=((tt*45+i*210)%(WW+100))-50,y=WH*.88-((tt*30+i*140)%(WH*.7));bird(c,x,y,1.1,-1.2,tt*9+i,false)}}
+for(const f of G.fly){bird(c,f.x,f.y,1.35,f.att?Math.atan2(f.att.y-f.y,f.att.x-f.x):-1.5708,f.ph,false)}
+for(const b of G.birds){const p=b.life/b.max;const lowb=b.life<b.max*.35;
+c.fillStyle='rgba(255,230,160,.18)';c.beginPath();c.arc(b.x,b.y,26,0,6.283);c.fill();
+bird(c,b.x,b.y,1.25,Math.sin(b.ph+tt*(lowb?10:3))*.12,b.ph+tt*(lowb?14:5),true);
+c.strokeStyle=p>.5?'#9ff0c0':p>.25?'#ffd35a':'#ff7a6a';c.lineWidth=4;c.beginPath();c.arc(b.x,b.y,24,-1.57,-1.57+6.283*p);c.stroke()}
+for(const ct of G.cats){c.save();c.translate(ct.x,ct.y);c.fillStyle='#161a1f';c.beginPath();c.ellipse(0,0,16,9,0,0,6.283);c.fill();c.beginPath();c.arc(14*Math.sign(ct.vx||1),-4,8,0,6.283);c.fill();c.fillStyle='#ffe066';c.beginPath();c.arc(14*Math.sign(ct.vx||1)+3,-6,2,0,6.283);c.fill();c.restore()}
+/* joueur */
+c.save();c.translate(P.x,P.y);c.fillStyle='rgba(255,70,50,.16)';c.beginPath();c.moveTo(0,0);c.arc(0,0,92,P.dir-.38,P.dir+.38);c.fill();
+c.fillStyle='#e8553c';c.beginPath();c.arc(0,0,15,0,6.283);c.fill();c.fillStyle='#f3d2b0';c.beginPath();c.arc(0,-4,8,0,6.283);c.fill();c.fillStyle='#1e6e86';c.fillRect(-10,-14,20,5);
+if(P.carry>0){c.fillStyle='#c79a62';c.fillRect(-13,9,26,13);c.fillStyle='#fff';c.font='700 11px system-ui';c.textAlign='center';c.fillText(P.carry,0,20)}c.restore();
+/* obscurité douce */
+c.restore();
+K.drawParts(c);K.drawFloat(c)};
+G.update0=0;
+K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

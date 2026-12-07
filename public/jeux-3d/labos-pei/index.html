@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css">
+<style>html,body{height:auto;min-height:100%;overflow:auto}.intro{padding:14px 16px 0;max-width:900px;margin:auto}.intro h2{margin:6px 0}.pied{padding:10px 16px 28px;text-align:center;font-size:12.5px;color:var(--doux)}.pied a{color:var(--or)}.tuile .etat{display:block;margin-top:6px;font-size:13px;color:var(--or)}</style></head>
+<body><div id="fx"></div>
+<header class="top"><a class="retour" href="../../index.html">‹ Studio</a><h1>Labos péi<small>Comprendre comment c'est fait</small></h1><span class="pastille le" id="le"></span></header>
+<div class="intro"><h2>Entre dans le labo</h2><p class="doux">Choisis un procédé de La Réunion. Tu règles la chaleur, la pression ou le temps, tu regardes ce qui se passe, et tu découvres pourquoi. Dans « Mi rode problèm », il faut vraiment réussir pour gagner des étoiles et des letchis.</p>
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div></div>
+<main class="grille" id="g"></main>
+<p class="pied">Modèles pédagogiques simplifiés, calibrés sur des sources citées dans chaque labo. Non Stable, pas encore testé sur iPhone ni iPad. Sons créés par l'appareil, sans voix. <a href="../../index.html">Retour au Studio</a></p>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,T=[
+ {f:'geranium.html',k:'geranium',n:'Distillation du géranium',d:'Chauffer l\'alambic, garder la bonne vapeur, recueillir l\'huile essentielle.',ic:'alambic'},
+ {f:'cafe.html',k:'cafe',n:'Torréfaction du café Bourbon pointu',d:'Conduire la chauffe, écouter les craquements, choisir le bon moment.',ic:'cafe'},
+ {f:'canne.html',k:'canne',n:'De la canne au sucre',d:'Broyer, clarifier, évaporer, cuire, turbiner : six stations.',ic:'canne'},
+ {f:'miel.html',k:'miel',n:'Du nectar au miel',d:'Butiner, faire mûrir dans la ruche, récolter en pots.',ic:'miel'},
+ {f:'sel.html',k:'sel',n:'Le sel de Saint-Leu',d:'Régler vent et débit, faire cristalliser le sel dans les bassins.',ic:'sel'},
+ {f:'vanille.html',k:'vanille',n:'La vanille Bourbon',d:'Cueillir, échauder, étuver, sécher, affiner : cinq étapes.',ic:'vanille'},
+ {f:'rhum.html',k:'rhum',n:'Le rhum : fermentation et distillation',d:'Fermenter, couper têtes et queues, mettre à degré (pour comprendre).',ic:'rhum'},
+ {f:'vetiver.html',k:'vetiver',n:'L\'huile de vétiver',d:'Choisir l\'âge de récolte, distiller longtemps, séparer l\'huile.',ic:'vetiver'},
+ {f:'curcuma.html',k:'curcuma',n:'Le curcuma, safran péi',d:'Éplucher, cuire, sécher, moudre : garder la curcumine.',ic:'curcuma'},
+ {f:'bois.html',k:'bois',n:'Les bois de couleurs',d:'Choisir le bon bois, le débiter, le sécher sans fentes.',ic:'bois'},
+ {f:'savon.html',k:'savon',n:'Le savon d\'huile de coco',d:'Saponification, surgras, trace et cure (simulation).',ic:'savon'},
+ {f:'the.html',k:'the',n:'Le thé de Grand Coude',d:'Cueillir, flétrir, choisir blanc ou vert, sécher.',ic:'the'},
+ {f:'vin.html',k:'vin',n:'Le vin de Cilaos',d:'Vendanger avant le cyclone, presser, fermenter, laisser reposer.',ic:'vin'},
+ {f:'biere.html',k:'biere',n:'La bière brassée à Saint-Denis',d:'Empâter, houblonner, fermenter au frais, garder.',ic:'biere'},
+ {f:'coco.html',k:'coco',n:'Les bonbons coco',d:'Doser, cuire le sirop, façonner : croquo-fondants.',ic:'coco'},
+ {f:'arrange.html',k:'arrange',n:'Le rhum arrangé',d:'Rhum, fruits, macération et sucre à la fin.',ic:'arrange'},
+ {f:'confiture.html',k:'confiture',n:'La confiture de letchi',d:'Sucre, pectine, cuisson et pots retournés.',ic:'confiture'},
+ {f:'achards.html',k:'achards',n:'Les achards de légumes',d:'Croquant, curcuma, piment, huile et vinaigre.',ic:'achards'},
+ {f:'liqueur.html',k:'liqueur',n:'La liqueur de vanille',d:'Gousses Bourbon, rhum, macération et sirop.',ic:'liqueur'},
+ {f:'jus.html',k:'jus',n:'Le jus de canne',d:'Presser, filtrer, garder au froid avant la fermentation.',ic:'jus'},
+ {f:'rougail.html',k:'rougail',n:'Le rougail',d:'Tomates, piment épépiné, saucisses et cuisson douce.',ic:'rougail'},
+ {f:'bouchons.html',k:'bouchons',n:'Les bouchons',d:'Pâte fine, farce de porc, montage et vapeur.',ic:'bouchons'},
+ {f:'tisane.html',k:'tisane',n:'Les tisanes péi',d:'Infusion, décoction, macération : bien doser.',ic:'tisane'},
+ {f:'cari.html',k:'cari',n:'Le cari',d:'Pilon, couleur, tomates et mijotage lent.',ic:'cari'},
+ {f:'chocolat.html',k:'chocolat',n:'Le chocolat péi',d:'De la fève à la tablette : torréfier, broyer, conchage.',ic:'chocolat'},
+ {f:'bonbonspiments.html',k:'bonbonspiments',n:'Les bonbons piments',d:'Pois trempés, piment oiseau et friture.',ic:'bonbonspiments'},
+ {f:'samoussas.html',k:'samoussas',n:'Les samoussas',d:'Farce au thon, pliage en triangle, friture.',ic:'samoussas'}];
+function ico(c,w,h,t){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#16302b');g.addColorStop(1,'#0b1513');c.fillStyle=g;c.fillRect(0,0,w,h);
+ var x=w/2,y=h/2;
+ if(t==='alambic'){c.fillStyle='#b9772e';c.beginPath();c.ellipse(x-30,y+22,34,28,0,0,7);c.fill();c.fillRect(x-48,y-18,36,26);c.beginPath();c.moveTo(x-48,y-18);c.quadraticCurveTo(x-30,y-52,x-12,y-18);c.fill();c.strokeStyle='#d99a50';c.lineWidth=7;c.beginPath();c.moveTo(x-14,y-20);c.lineTo(x+40,y+10);c.stroke();c.fillStyle='#a8d8e8';c.fillRect(x+36,y+8,22,30);c.fillStyle='#8fc46a';for(var i=0;i<3;i++){c.beginPath();c.arc(x+68+i*4,y-28+i*12,5,0,7);c.fill()}}
+ else if(t==='cafe'){c.fillStyle='#5a3a22';for(var i=0;i<9;i++){var a=i*1.4,rx=x+Math.cos(a)*(18+i*4)-10,ry=y+Math.sin(a)*(10+i*3);c.save();c.translate(rx,ry);c.rotate(a);c.beginPath();c.ellipse(0,0,14,9,0,0,7);c.fill();c.strokeStyle='#2b1810';c.lineWidth=2;c.beginPath();c.moveTo(-10,0);c.quadraticCurveTo(0,4,10,0);c.stroke();c.restore()}c.fillStyle='#d42a35';c.beginPath();c.arc(x+60,y-24,7,0,7);c.fill()}
+ else if(t==='canne'){for(var i=0;i<5;i++){c.fillStyle=i%2?'#7a9a45':'#8aa84e';c.save();c.translate(x-50+i*24,y+36);c.rotate(-.1+i*.05);c.fillRect(-5,-90,10,90);c.fillStyle='#5a7a30';for(var k=0;k<5;k++)c.fillRect(-5,-80+k*18,10,2);c.restore()}c.fillStyle='#e8d3a0';c.beginPath();c.arc(x+72,y+28,13,0,7);c.fill()}
+ else if(t==='sel'){c.fillStyle='#3a8ac0';c.fillRect(x-70,y+10,140,30);c.fillStyle='#e8f0f4';for(var i=0;i<4;i++){c.beginPath();c.moveTo(x-40+i*26,y+8);c.lineTo(x-30+i*26,y-16);c.lineTo(x-20+i*26,y+8);c.closePath();c.fill()}c.fillStyle='#ffd24a';c.beginPath();c.arc(x+60,y-34,13,0,7);c.fill()}
+ else if(t==='vanille'){c.lineCap='round';for(var i=0;i<5;i++){c.strokeStyle=i<3?'#2b1a0e':'#6a8a3a';c.lineWidth=9;c.beginPath();c.moveTo(x-60+i*24,y-40);c.quadraticCurveTo(x-52+i*24,y,x-64+i*24,y+44);c.stroke()}c.fillStyle='#f5ecd2';for(var j=0;j<7;j++)c.fillRect(x-56+j*8,y+Math.sin(j)*6-2,3,2)}
+ else if(t==='rhum'){c.fillStyle='#8a8f96';c.fillRect(x-60,y-30,34,66);c.fillStyle='#d4a050';c.fillRect(x-56,y,26,32);c.strokeStyle='#d99a50';c.lineWidth=6;c.beginPath();c.moveTo(x-26,y-24);c.lineTo(x+30,y-24);c.lineTo(x+30,y+4);c.stroke();c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x+16,y+6,30,34);c.fillStyle='#b9772e';c.fillRect(x+18,y+22,26,16)}
+ else if(t==='vetiver'){c.strokeStyle='#4a8a3a';c.lineWidth=3;for(var i=0;i<9;i++){c.beginPath();c.moveTo(x-48+i*12,y);c.quadraticCurveTo(x-44+i*12,y-20,x-52+i*12+i%3*4,y-44);c.stroke()}c.fillStyle='#6a4a2a';c.fillRect(x-60,y,120,36);c.strokeStyle='#d8b878';c.lineWidth=2;for(var j=0;j<9;j++){c.beginPath();c.moveTo(x-48+j*12,y);c.quadraticCurveTo(x-42+j*12,y+16,x-50+j*12,y+34);c.stroke()}}
+ else if(t==='curcuma'){c.fillStyle='#e8a020';for(var i=0;i<4;i++){c.save();c.translate(x-40+i*28,y+(i%2)*14-6);c.rotate(.25);c.beginPath();c.ellipse(0,0,24,9,0,0,7);c.fill();c.beginPath();c.ellipse(-8,-14,6,12,0,0,7);c.fill();c.restore()}c.fillStyle='#ffd24a';c.beginPath();c.moveTo(x+30,y+38);c.quadraticCurveTo(x+54,y+4,x+78,y+38);c.closePath();c.fill()}
+ else if(t==='bois'){c.fillStyle='#5a3a1a';c.fillRect(x-6,y-4,12,46);c.fillStyle='#2f7a3a';c.beginPath();c.arc(x,y-20,34,0,7);c.fill();c.beginPath();c.arc(x-26,y-6,22,0,7);c.fill();c.beginPath();c.arc(x+26,y-6,22,0,7);c.fill();c.fillStyle='#b8744a';c.fillRect(x+54,y+22,36,10);c.fillRect(x+54,y+10,36,10)}
+ else if(t==='the'){c.fillStyle='#2f7a35';for(var i=0;i<7;i++){c.beginPath();c.ellipse(x-60+i*20,y+22+(i%2)*8,12,18,0,0,7);c.fill()}c.fillStyle='#8ac060';for(var j=0;j<4;j++){c.save();c.translate(x-30+j*24,y-10-(j%2)*10);c.rotate(-.6);c.beginPath();c.ellipse(0,0,16,7,0,0,7);c.fill();c.restore()}c.fillStyle='#f4efe0';c.beginPath();c.moveTo(x+40,y-8);c.lineTo(x+78,y-8);c.quadraticCurveTo(x+76,y+22,x+59,y+22);c.quadraticCurveTo(x+42,y+22,x+40,y-8);c.fill()}
+ else if(t==='vin'){c.fillStyle='#7a5a8a';c.beginPath();c.moveTo(x-80,y+30);c.lineTo(x-30,y-30);c.lineTo(x+10,y+4);c.lineTo(x+40,y-34);c.lineTo(x+80,y+30);c.fill();c.fillStyle='#9ab84a';for(var r=0;r<3;r++)for(var i=0;i<3-r;i++){c.beginPath();c.arc(x-22+i*10+r*5,y+8+r*9,5,0,7);c.fill()}c.fillStyle='#2a5a3a';c.fillRect(x+40,y-4,16,40);c.fillRect(x+44,y-18,8,16)}
+ else if(t==='biere'){c.fillStyle='#e8b830';c.fillRect(x-30,y-30,50,64);c.fillStyle='#fff';c.beginPath();c.arc(x-20,y-32,12,0,7);c.arc(x-4,y-36,13,0,7);c.arc(x+12,y-32,11,0,7);c.fill();c.strokeStyle='#cfd4d8';c.lineWidth=5;c.beginPath();c.moveTo(x+20,y-14);c.quadraticCurveTo(x+48,y-14,x+44,y+10);c.quadraticCurveTo(x+40,y+26,x+20,y+22);c.stroke();c.fillStyle='#6a9a3a';c.beginPath();c.ellipse(x+62,y+26,8,12,.4,0,7);c.fill()}
+ else if(t==='coco'){c.fillStyle='#6a4a2a';c.beginPath();c.arc(x-46,y+6,28,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x-46,y+6,18,0,7);c.fill();var cl=['#f0a0b8','#f6f0e0','#f0d070','#f0a0b8'];for(var q=0;q<4;q++){c.fillStyle=cl[q];c.beginPath();c.ellipse(x+4+q*22,y+10-(q%2)*18,14,9,0,0,7);c.fill()}}
+ else if(t==='jus'){c.fillStyle='#8a9a3a';for(var q=0;q<4;q++)c.fillRect(x-40+q*14,y-34,8,70);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(x+24,y-8,26,44);c.fillStyle='#d8e070';c.fillRect(x+26,y+6,22,28)}
+ else if(t==='rougail'){c.fillStyle='#6a6f76';c.beginPath();c.ellipse(x,y+14,44,18,0,0,7);c.fill();c.fillStyle='#d83a2a';c.beginPath();c.ellipse(x,y+10,38,12,0,0,7);c.fill();c.fillStyle='#a81a1a';c.fillRect(x-14,y-26,5,26);c.fillRect(x+4,y-22,5,22)}
+ else if(t==='bouchons'){for(var q=0;q<3;q++){c.fillStyle='#f4e4b8';c.beginPath();c.ellipse(x-30+q*30,y+14,16,12,0,0,7);c.fill();c.fillStyle='#e4d098';c.beginPath();c.moveTo(x-35+q*30,y+6);c.lineTo(x-30+q*30,y-6);c.lineTo(x-25+q*30,y+6);c.closePath();c.fill()}}
+ else if(t==='cari'){c.fillStyle='#3a3a3e';c.fillRect(x-26,y-6,52,28);c.fillStyle='#d4801a';c.beginPath();c.ellipse(x,y-6,24,6,0,0,7);c.fill();c.fillStyle='#8a8f96';c.fillRect(x-32,y,6,5);c.fillRect(x+26,y,6,5)}
+ else if(t==='chocolat'){c.fillStyle='#5a3018';c.fillRect(x-20,y-24,40,50);c.strokeStyle='rgba(0,0,0,.35)';for(var i=1;i<4;i++){c.beginPath();c.moveTo(x-20,y-24+i*12.5);c.lineTo(x+20,y-24+i*12.5);c.stroke()}}
+ else if(t==='bonbonspiments'){for(var i=0;i<3;i++){c.fillStyle='#c88a28';c.beginPath();c.arc(x-22+i*22,y+(i%2)*6,11,0,7);c.fill()}c.fillStyle='#e03020';c.fillRect(x-4,y-24,8,4)}
+ else if(t==='samoussas'){c.fillStyle='#d8a040';c.beginPath();c.moveTo(x,y-26);c.lineTo(x+26,y+22);c.lineTo(x-26,y+22);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.25)';c.beginPath();c.moveTo(x-14,y+4);c.lineTo(x+14,y+4);c.stroke()}
+ else if(t==='tisane'){c.fillStyle='#f4f0e8';c.beginPath();c.moveTo(x-24,y-6);c.lineTo(x+24,y-6);c.lineTo(x+18,y+30);c.lineTo(x-18,y+30);c.closePath();c.fill();c.fillStyle='#b8d070';c.fillRect(x-22,y-4,44,6);c.fillStyle='#4a9a3a';c.beginPath();c.ellipse(x+36,y-20,12,6,.5,0,7);c.fill()}
+ else if(t==='arrange'){c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-30,y-30,60,66);c.fillStyle='#d8a060';c.fillRect(x-26,y-8,52,40);c.fillStyle='#f2d060';for(var q=0;q<4;q++){c.beginPath();c.arc(x-14+q*10,y+10+(q%2)*8,6,0,7);c.fill()}c.fillStyle='#8a6a3a';c.fillRect(x-24,y-36,48,8)}
+ else if(t==='confiture'){c.fillStyle='#a8283a';c.fillRect(x-24,y-20,48,50);c.fillStyle='#b83a4a';c.fillRect(x-28,y-30,56,12);c.fillStyle='#c8283a';c.beginPath();c.arc(x+34,y+20,12,0,7);c.fill()}
+ else if(t==='achards'){c.fillStyle='#e8d8b0';c.beginPath();c.ellipse(x,y+14,40,18,0,0,3.15);c.fill();var ac=['#e87a1a','#f0d020','#3a8a2a','#e8e0a0'];for(var q=0;q<12;q++){c.fillStyle=ac[q%4];c.fillRect(x-34+q*6,y+6-(q%3)*4,5,10)}}
+ else if(t==='liqueur'){c.fillStyle='#8a4a1a';c.beginPath();c.moveTo(x-10,y-34);c.lineTo(x+10,y-34);c.lineTo(x+22,y+30);c.lineTo(x-22,y+30);c.closePath();c.fill();c.fillStyle='#2a1608';c.fillRect(x-4,y-12,4,36);c.fillRect(x+4,y-8,4,32)}
+ else if(t==='savon'){c.fillStyle='#faf2dc';c.beginPath();c.moveTo(x-50,y+14);c.lineTo(x-14,y-26);c.lineTo(x+22,y-8);c.lineTo(x-14,y+30);c.closePath();c.fill();c.strokeStyle='#8a7a5a';c.lineWidth=2;c.stroke();c.fillStyle='rgba(180,220,255,.8)';for(var b=0;b<5;b++){c.beginPath();c.arc(x+30+b*10,y-20+b*9-(b%2)*10,6+b%2*3,0,7);c.fill()}}
+ else{c.fillStyle='#e8b830';for(var r=0;r<3;r++)for(var q=0;q<4;q++){c.beginPath();var cx=x-42+q*28+(r%2)*14,cy=y-28+r*24;for(var s=0;s<6;s++){var a=Math.PI/6+s*Math.PI/3;c.lineTo(cx+Math.cos(a)*13,cy+Math.sin(a)*13)}c.closePath();c.fill();c.strokeStyle='#8a6a2a';c.lineWidth=2;c.stroke()}c.fillStyle='#f2c230';c.beginPath();c.ellipse(x+58,y-34+Math.sin(t*0)*0,8,5,0,0,7);c.fill()}
+}
+function rendu(){var g=$('g');g.innerHTML='';T.forEach(function(m){var a=document.createElement('a');a.className='tuile';a.href=m.f;var cv=document.createElement('canvas');cv.width=300;cv.height=150;a.appendChild(cv);ico(cv.getContext('2d'),300,150,m.ic);
+ var st=(L.S.fait||{})[m.k]||0,d=document.createElement('div');d.innerHTML='<b>'+m.n+'</b><span>'+m.d+'</span><span class="etat">'+(st?('★'.repeat(st)+'☆'.repeat(3-st)):'☆☆☆')+'</span>';a.appendChild(d);g.appendChild(a)})}
+rendu();L.init({jeu:'labos-pei'});
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

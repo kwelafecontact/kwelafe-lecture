@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la liqueur de vanille · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo de la liqueur de vanille<small>Du rhum à la gousse Bourbon</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Vanille</button><button data-e="2">2 Rhum</button><button data-e="3">3 Macération</button><button data-e="4">4 Sirop</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La vanille Bourbon</h2><p>La vanille de La Réunion est une vanille Bourbon. Les gousses de l'IGP mesurent au moins 14 cm. Séchées au soleil puis à l'ombre, elles gardent leurs arômes. Choisis le nombre de gousses et la façon de les préparer.</p><div id="e1c"></div><div class="ligne"><button class="btn gros" id="bFen">Fendre les gousses</button><button class="btn gros" id="bEnt">Les laisser entières</button></div><div id="e1t"></div></div>
+<div id="e2"><h2>Le rhum</h2><p>On macère la vanille dans un rhum de l'île. Plus le rhum est fort, mieux il extrait les arômes. Choisis le degré.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>La macération</h2><p>Les gousses fendues donnent plus vite leurs arômes que les gousses entières. Laisse le bocal à l'abri de la lumière, à température douce.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le sirop</h2><p>Pour passer du rhum à la liqueur, on ajoute un sirop de sucre de canne. Plus de sucre, plus de douceur, mais moins de degré.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une liqueur</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var fen=null;
+var Go=L.curseur($('e1c'),{id:'Go',label:'Gousses pour 1 litre',min:0,max:12,step:1,val:2,fmt:function(v){return v+' gousses'},aide:'Vanille chère : dose avec soin.'});
+var De=L.curseur($('e2c'),{id:'De',label:'Degré du rhum',min:30,max:60,step:1,val:40,fmt:function(v){return v+' °'},aide:'Un rhum blanc se trouve de 40 à 55 degrés.'});
+var Mo=L.curseur($('e3c'),{id:'Mo',label:'Durée de macération',min:0,max:8,step:.5,val:1,fmt:function(v){return (v+'').replace('.',',')+' mois'}});
+var bEx=L.barre($('e3j'),{label:'Arômes extraits',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Su=L.curseur($('e4c'),{id:'Su',label:'Sucre de canne pour 1 litre',min:0,max:500,step:25,val:100,fmt:function(v){return v+' g'}});
+var bDo=L.barre($('e4j'),{label:'Douceur',min:0,max:100,zones:[[0,30,'warn'],[30,65,'ok'],[65,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){fen=null;$('e1t').innerHTML=''}
+function ext(){var k=fen==='f'?1:.6;return clamp(plat(Mo.get(),2,6,2)*k*plat(Go.get(),2,6,3)*(De.get()>=40?1:.85),0,1)}
+function alc(){var v=1000+Su.get()*.6;return De.get()*1000/v}
+function dou(){return clamp(Su.get()/4,0,100)}
+function qual(){return clamp(ext()*plat(Su.get(),100,250,100)*(fen?1:.9),0,1)}
+function etoiles(){if(!fen)return 0;if(ext()<.4)return 0;var q=qual();var s=1;if(q>=.6)s=2;if(q>=.8)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bFen').onclick=function(){fen='f';$('e1t').innerHTML='<div class="bravo">Gousses fendues : les arômes sortent plus facilement.</div>';snd.pop(.2,700);maj()};
+$('bEnt').onclick=function(){fen='e';$('e1t').innerHTML='<div class="alerte">Gousses entières : c\'est plus lent.</div>';snd.pop(.2,400);maj()};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Arômes extraits</td><td style="text-align:right">'+Math.round(ext()*100)+' %</td></tr><tr><td>Degré final (estimation)</td><td style="text-align:right">'+Math.round(alc())+' °</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À consommer avec modération. Recette indicative : aucune source réunionnaise dédiée à la liqueur de vanille trouvée.</div>';if(et>0)L.gagner('liqueur',et,'liqueur de vanille')}
+$('bRej').onclick=function(){nv();Go.set(2);De.set(40);Mo.set(1);Su.set(100);wz.go(1);maj()};
+function maj(){bEx.set(ext()*100);bDo.set(dou());
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Degré <b>'+Math.round(alc())+' °</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Prépare une liqueur de vanille parfumée et équilibrée.</p>'+l(et>=1,'Gousses préparées, arômes extraits à 40 % ou plus ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % ★★★')+'<p class="src">Astuce : 4 gousses fendues, 4 mois de macération, 150 g de sucre.</p>'}
+[Go,De,Mo,Su].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f4e6c8','#8a5a1a');c.fillStyle='#4a2a10';c.fillRect(0,h*.88,w,h*.12);
+  var e=ext(),liq='rgba('+Math.round(235-e*120)+','+Math.round(215-e*130)+','+Math.round(170-e*120)+',.95)';
+  function bocal(x,y,ww,hh){c.fillStyle='rgba(255,255,255,.25)';L.rr(c,x,y,ww,hh,16);c.fill();c.fillStyle=liq;L.rr(c,x+4,y+hh*.18,ww-8,hh*.78,14);c.fill();c.fillStyle='#2a1608';for(var i=0;i<Math.min(Go.get(),8);i++){c.save();c.translate(x+ww*.2+i*ww*.08,y+hh*.55);c.rotate(-.1+i*.03);c.fillRect(0,-hh*.3,3,hh*.6);c.restore()}c.fillStyle='#8a6a3a';c.fillRect(x+ww*.1,y-8,ww*.8,12)}
+  bocal(w*.4,h*.28,w*.2,h*.5);
+  var tx=k===1?(Go.get()+' gousses'+(fen?(fen==='f'?', fendues':', entières'):'')):k===2?('rhum à '+De.get()+' °'):k===3?((Mo.get()+'').replace('.',',')+' mois'):k===4?('sirop '+Su.get()+' g'):'Liqueur de vanille';
+  L.etiq(c,tx,w*.5,h*.15,'#3a2a0c')}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que sait-on de la vanille de La Réunion ?',r:'Elle est appelée vanille Bourbon depuis 1964, en référence à l\'ancien nom de l\'île. Le cahier des charges de l\'IGP demande des gousses d\'au moins 14 cm. Le séchage naturel dure 2 à 3 semaines au soleil puis à l\'ombre.',src:'France.fr ; INAO (cahier des charges IGP)'},
+ {q:'Comment prépare-t-on les gousses ?',r:'Les gousses sont plongées dans une eau à 65 °C puis déposées dans des caisses couvertes où elles prennent leur couleur brune. C\'est la méthode mise au point à La Réunion au 19e siècle.',src:'France Télévisions (Les sœurs vanille)'},
+ {q:'Quel rhum et combien de temps pour la vanille ?',r:'Pour un rhum arrangé, on prend un rhum blanc de 40 à 55 degrés, et la vanille peut macérer jusqu\'à 6 mois. Une recette de rhum à la vanille prévoit 1 gousse pour 1 litre.',src:'Info.fr ; Le Parfait'},
+ {q:'Pourquoi ce labo est-il indicatif ?',r:'Je n\'ai pas trouvé de recette réunionnaise dédiée à la liqueur de vanille. Le labo s\'appuie sur le principe du rhum arrangé à la vanille, avec un sirop de sucre de canne ajouté ensuite. Les doses de sucre et le calcul du degré sont des repères pédagogiques.',src:'Limite du labo'}
+]);
+L.init({jeu:'liqueur',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__lq={Go:Go,De:De,Mo:Mo,Su:Su,etoiles:etoiles,wz:wz,set:function(f){fen=f;maj()}};
+
+})();
+</script></body></html>

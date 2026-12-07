@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du rhum arrangé · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du rhum arrangé<small>Macérer fruits et épices dans le rhum</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Rhum</button><button data-e="2">2 Fruits</button><button data-e="3">3 Macération</button><button data-e="4">4 Sucre</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Le rhum de base</h2><p>Le rhum arrangé, né à La Réunion, se prépare avec un rhum blanc. On utilise souvent un rhum blanc agricole vers 50° ou le rhum traditionnel de l'île, le Charrette, à 49°. Choisis ton rhum.</p><div class="ligne"><button class="btn gros" id="bAgr">Rhum blanc agricole 50°</button><button class="btn gros" id="bCha">Charrette 49°</button></div><div id="e1t"></div></div>
+<div id="e2"><h2>Les fruits et les épices</h2><p>Chaque ingrédient donne ses arômes à son rythme. Les agrumes vont vite. L'ananas et la vanille demandent des mois. Choisis ton arrangé et la quantité de fruits.</p><div class="ligne"><button class="btn gros" id="bAgrum">Agrumes</button><button class="btn gros" id="bAna">Ananas</button><button class="btn gros" id="bVan">Vanille</button></div><div id="e2t"></div><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>La macération</h2><p>Le bocal repose à l'abri de la lumière. Trop chaud, les réactions s'accélèrent et peuvent abîmer les fruits. Au réfrigérateur, la macération ralentit trop. Goûte au fil des mois.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le sucre</h2><p>Les connaisseurs ajoutent le sucre à la fin, une fois le rhum bien parfumé, pour ne pas en mettre trop. À toi de choisir quand et combien.</p><div class="ligne"><button class="btn gros" id="bAv">Sucrer au début</button><button class="btn gros" id="bAp">Sucrer à la fin</button></div><div id="e4t"></div><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un arrangé</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var rhum=null,ing=null,suc=null;
+var RG={agr:{n:'agrumes',lo:.25,hi:1},ana:{n:'ananas',lo:3,hi:6},van:{n:'vanille',lo:3,hi:6}};
+var Fr=L.curseur($('e2c'),{id:'Fr',label:'Fruits pour 1 litre de rhum',min:0,max:800,step:25,val:100,fmt:function(v){return v+' g'},aide:'Une recette maison en prend 500 g par litre.'});
+var bFr=L.barre($('e2j'),{label:'Équilibre fruits / rhum',min:0,max:100,zones:[[0,40,'mal'],[40,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Mo=L.curseur($('e3c'),{id:'Mo',label:'Durée de macération',min:0,max:8,step:.25,val:.5,fmt:function(v){return v<1?(Math.round(v*4)*7)+' jours':(Math.round(v*10)/10).toString().replace('.',',')+' mois'},aide:'Agrumes : 1 à 2 semaines. Ananas et vanille : jusqu\'à 6 mois.'});
+var Tp=L.curseur($('e3c'),{id:'Tp',label:'Température du local',min:4,max:35,step:1,val:12,fmt:function(v){return v+' °C'},aide:'Jamais au réfrigérateur.'});
+var bMa=L.barre($('e3j'),{label:'Arômes extraits',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Sg=L.curseur($('e4c'),{id:'Sg',label:'Sucre de canne pour 1 litre',min:0,max:250,step:10,val:200,fmt:function(v){return v+' g'},aide:'Une recette en prend 250 g, une autre quelques cuillères.'});
+var bSu=L.barre($('e4j'),{label:'Douceur',min:0,max:100,zones:[[0,25,'warn'],[25,65,'ok'],[65,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){rhum=null;ing=null;suc=null;['e1t','e2t','e4t'].forEach(function(i){$(i).innerHTML=''})}
+function ext(){if(!ing)return 0;var r=RG[ing],m=Mo.get();return clamp(plat(m,r.lo,r.hi,Math.max(.4,r.lo))*plat(Tp.get(),18,26,6),0,1)}
+function frEq(){return plat(Fr.get(),300,600,150)}
+function sweet(){return clamp(Sg.get()/2.5,0,100)}
+function qual(){return clamp(ext()*(.4+.6*frEq())*(rhum?1:.9)*plat(Sg.get(),40,120,60)*(suc==='av'?.8:1)*(suc?1:.9),0,1)}
+function etoiles(){if(!ing||!rhum||!suc)return 0;var s=0;if(ext()>=.4)s=1;else return 0;var q=qual();if(q>=.6)s=2;if(s===2&&q>=.8&&suc==='ap')s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+function sel(id,t,f){$(id).onclick=function(){f();snd.pop(.2,620);maj()}}
+sel('bAgr',0,function(){rhum='agr';$('e1t').innerHTML='<div class="bravo">Rhum blanc agricole à 50°.</div>'});
+sel('bCha',0,function(){rhum='cha';$('e1t').innerHTML='<div class="bravo">Charrette à 49°, le rhum traditionnel de l\'île.</div>'});
+sel('bAgrum',0,function(){ing='agr';Mo.set(.5);Fr.set(300);$('e2t').innerHTML='<div class="bravo">Agrumes : 1 à 2 semaines suffisent.</div>'});
+sel('bAna',0,function(){ing='ana';Mo.set(4);Fr.set(500);$('e2t').innerHTML='<div class="bravo">Ananas : compte plusieurs mois.</div>'});
+sel('bVan',0,function(){ing='van';Mo.set(4);Fr.set(300);$('e2t').innerHTML='<div class="bravo">Vanille : jusqu\'à 6 mois pour tout donner.</div>'});
+sel('bAv',0,function(){suc='av';$('e4t').innerHTML='<div class="alerte">Sucre au début : risque d\'en mettre trop avant de goûter.</div>'});
+sel('bAp',0,function(){suc='ap';$('e4t').innerHTML='<div class="bravo">Sucre à la fin : tu règles la douceur en goûtant.</div>'});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Arrangé</td><td style="text-align:right">'+(ing?RG[ing].n:'?')+'</td></tr><tr><td>Macération</td><td style="text-align:right">'+Mo.get().toString().replace('.',',')+' mois</td></tr><tr><td>Arômes extraits</td><td style="text-align:right">'+Math.round(ext()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À consommer avec modération.</div>';if(et>0)L.gagner('arrange',et,'rhum arrangé')}
+$('bRej').onclick=function(){nv();Fr.set(100);Mo.set(.5);Tp.set(12);Sg.set(200);wz.go(1);maj()};
+function maj(){bFr.set(frEq()*100);bMa.set(ext()*100);bSu.set(sweet());
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Prépare un rhum arrangé parfumé et bien dosé.</p>'+l(et>=1,'Rhum, ingrédient et sucre choisis, arômes bien extraits ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % avec le sucre ajouté à la fin ★★★')+'<p class="src">Astuce : ananas, 500 g, 5 mois à 20 °C, puis 80 g de sucre à la fin.</p>'}
+[Fr,Mo,Tp,Sg].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f6e4c0','#a8782a');c.fillStyle='#5a3a1a';c.fillRect(0,h*.88,w,h*.12);
+  function bocal(x,y,ww,hh,liq,fruit){c.fillStyle='rgba(255,255,255,.25)';L.rr(c,x,y,ww,hh,16);c.fill();c.fillStyle=liq;L.rr(c,x+4,y+hh*.18,ww-8,hh*.78,14);c.fill();if(fruit){c.fillStyle=fruit;for(var i=0;i<9;i++){c.beginPath();c.arc(x+ww*.25+(i%3)*ww*.25,y+hh*.4+Math.floor(i/3)*hh*.17+Math.sin(t+i)*2,ww*.07,0,7);c.fill()}}c.fillStyle='#8a6a3a';c.fillRect(x+ww*.1,y-8,ww*.8,12)}
+  var e=ext(),liq='rgba('+Math.round(235-e*60)+','+Math.round(225-e*80)+','+Math.round(200-e*120)+',.95)';
+  var fc=ing==='agr'?'#f0c030':ing==='ana'?'#f2d060':ing==='van'?'#3a2210':'#e8a850';
+  if(k===1){bocal(w*.4,h*.28,w*.2,h*.5,'rgba(240,235,220,.9)',null);L.etiq(c,rhum?(rhum==='agr'?'rhum blanc agricole 50°':'Charrette 49°'):'blanc agricole ou Charrette ?',w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){bocal(w*.4,h*.28,w*.2,h*.5,'rgba(240,235,220,.9)',fc);L.etiq(c,ing?RG[ing].n+' · '+Fr.get()+' g':'agrumes, ananas ou vanille ?',w*.5,h*.15,'#3a2a0c')}
+  else if(k===3){bocal(w*.4,h*.28,w*.2,h*.5,liq,fc);L.etiq(c,Mo.get().toString().replace('.',',')+' mois · '+Tp.get()+' °C',w*.5,h*.15,'#3a2a0c')}
+  else if(k===4){bocal(w*.4,h*.28,w*.2,h*.5,liq,fc);c.fillStyle='#fff';for(var s=0;s<Math.round(Sg.get()/20);s++)c.fillRect(w*.43+(s*13)%(w*.14),h*.26-((s*7)%14),3,3);L.etiq(c,'sucre '+Sg.get()+' g',w*.5,h*.15,'#3a2a0c')}
+  else{bocal(w*.4,h*.28,w*.2,h*.5,liq,fc);L.etiq(c,'Rhum arrangé',w*.5,h*.15,'#3a2a0c')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'D\'où vient le rhum arrangé ?',r:'Le nom « rhum arrangé » a été créé à l\'origine à La Réunion. Il désigne une macération de fruits, de plantes ou d\'épices dans un rhum, souvent avec du sucre. De nombreux rhums arrangés sont fabriqués sur l\'île.',src:'Gault&Millau ; Rivière du Mât (Auchan)'},
+ {q:'Quel rhum choisir ?',r:'Le rhum blanc agricole vers 50° est très utilisé. À La Réunion, on utilise aussi le rhum traditionnel Charrette à 49°. Pour les épices, mieux vaut les prendre entières et non en poudre.',src:'L\'Île aux épices'},
+ {q:'Combien de temps macérer ?',r:'Selon un guide, les agrumes et les bonbons macèrent en 1 à 2 semaines, alors que l\'ananas et la vanille demandent jusqu\'à 6 mois. Un autre producteur annonce au moins 3 mois pour ses arrangés. Une recette papaye et ananas séchés propose au moins 1 mois.',src:'Info.fr ; Vinatis ; L\'Île aux épices'},
+ {q:'Quand mettre le sucre ?',r:'Le conseil est de ne pas en mettre avant ni pendant la macération, mais de le rajouter à la fin, une fois le rhum bien parfumé, pour ne pas en mettre trop. Les doses citées vont de quelques cuillères à 250 g par litre.',src:'L\'Île aux épices ; Umvie ; Afrik.com'},
+ {q:'Faut-il garder le bocal au froid ?',r:'Non. Une température trop haute accélère les réactions mais peut altérer les fruits, trop basse elle ralentit. Le guide déconseille de mettre la préparation au réfrigérateur et recommande un endroit sombre.',src:'Info.fr'}
+]);
+L.init({jeu:'arrange',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__ar={Fr:Fr,Mo:Mo,Tp:Tp,Sg:Sg,etoiles:etoiles,wz:wz,set:function(r,i,s){rhum=r;ing=i;suc=s;maj()}};
+
+})();
+</script></body></html>

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Volcan en alerte · Sentinelle de la Fournaise · Kwélafé</title>
+<style>
+:root{--ink:#16315f;--cream:#fff4dc;--sun:#ffc53d;--terra:#e0703a;--leaf:#2f9e44;--azur:#2f8cf0;--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2440;font-family:"Trebuchet MS","Avenir Next",system-ui,sans-serif;color:var(--ink);touch-action:none}
+button{font-family:inherit;color:var(--ink);cursor:pointer}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--sa) var(--sr) var(--sb) var(--sl)}
+.pill{background:var(--cream);border:3px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 rgba(22,49,95,.35);font-weight:800}
+#top{flex:none;display:flex;gap:6px;align-items:center;padding:6px 8px}
+#top .sp{flex:1;min-width:0}
+.cnt{height:40px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
+.rnd{width:40px;height:40px;padding:0;font-size:19px;display:flex;align-items:center;justify-content:center}
+#badge{height:40px;padding:0 10px;display:flex;flex-direction:column;justify-content:center;gap:0;font-size:15px;line-height:1.05;flex:0 1 auto;color:#241c00;background:#d8b72b;transition:background .4s;min-width:0;overflow:hidden}
+#badge small{font-size:10.5px;font-weight:700;opacity:.8;white-space:nowrap}
+#badge b{white-space:nowrap}
+#mid{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 8px}
+#instr{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.card{background:rgba(255,244,220,.94);border:3px solid var(--ink);border-radius:12px;padding:3px 5px 4px;min-width:0;overflow:hidden}
+.card .l{font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .v{font-size:13px;font-weight:800;line-height:1.15;white-space:nowrap}
+.card canvas{width:100%;height:34px;display:block}
+#scene{flex:1;min-height:0;position:relative;border-radius:16px;overflow:hidden;border:3px solid var(--ink);background:#7ec8ff}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#toast{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:center;pointer-events:none}
+#toast div{max-width:560px;padding:7px 12px;font-size:13.5px;line-height:1.3;opacity:0;transform:translateY(-6px);transition:.25s;text-align:center}
+#toast div.on{opacity:1;transform:none}
+#tray{position:absolute;left:6px;right:6px;bottom:6px;display:none;gap:6px;justify-content:center;flex-wrap:wrap;z-index:4}
+.chip{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:6px 10px;font-size:13px;font-weight:800;box-shadow:0 3px 0 rgba(22,49,95,.35);touch-action:none;display:flex;align-items:center;gap:6px}
+.chip.ok{background:#d7f5d3;border-color:var(--leaf);opacity:.7;pointer-events:none}
+#ghost{position:fixed;z-index:60;pointer-events:none;display:none}
+#ctl{flex:none;padding:6px 8px 8px}
+#ask{font-size:12px;font-weight:800;color:#fff;margin:0 2px 4px;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+#btns{display:flex;flex-wrap:wrap;gap:5px}
+.lv{flex:1 1 30%;min-width:0;height:44px;border:3px solid var(--ink);border-radius:13px;font-size:14px;font-weight:800;box-shadow:0 3px 0 rgba(22,49,95,.4);display:flex;align-items:center;justify-content:center;padding:0 4px;line-height:1.05;text-align:center}
+.lv.on{outline:4px solid #fff;transform:translateY(2px);box-shadow:none}
+.lv[data-l=V]{background:#f6e27a}.lv[data-l=A1]{background:#f6a645}.lv[data-l=A21]{background:#ef6a4f}.lv[data-l=A22]{background:#d93c3c;color:#fff}.lv[data-l=A23]{background:#9b2c6a;color:#fff}.lv[data-l=S]{background:#8ec5f0}
+.ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(22,49,95,.62);padding:calc(8px + var(--sa)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl))}
+.box{width:min(640px,100%);max-height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;background:var(--cream);border:4px solid var(--ink);border-radius:22px;padding:14px 16px 16px;box-shadow:0 6px 0 rgba(22,49,95,.4)}
+.box h2{margin:0 0 6px;font-size:21px;line-height:1.15}
+.box p{margin:6px 0;font-size:14.5px;line-height:1.38;font-weight:700}
+.box small{display:block;font-size:11.5px;opacity:.75;font-weight:700;margin-top:6px}
+.btn{border:3px solid var(--ink);border-radius:15px;background:var(--sun);font-size:17px;font-weight:800;padding:10px 18px;box-shadow:0 3px 0 rgba(22,49,95,.4)}
+.btn.sec{background:#fff;font-size:14px;padding:8px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+#title .box{text-align:center}
+#title h1{margin:0;font-size:28px;line-height:1.05}
+#title .sous{font-size:15px;font-weight:800;margin:4px 0 8px}
+.lvlc{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border:3px solid var(--ink);border-radius:15px;background:#fff;padding:8px 10px;margin:6px 0;box-shadow:0 3px 0 rgba(22,49,95,.35)}
+.lvlc .n{flex:none;width:34px;height:34px;border-radius:17px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800}
+.lvlc .t{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.2}
+.lvlc .t small{margin:2px 0 0;font-weight:700}
+.lvlc .s{flex:none;color:#e8a100;font-size:17px;white-space:nowrap}
+.opt{display:block;width:100%;text-align:left;border:3px solid var(--ink);border-radius:15px;background:#fff;padding:10px 12px;margin:7px 0;font-size:15px;font-weight:800;line-height:1.25;box-shadow:0 3px 0 rgba(22,49,95,.35)}
+.opt.bon{background:#d7f5d3;border-color:var(--leaf)}
+.opt.mal{background:#f7d6cf;border-color:#b84a32;opacity:.7}
+table.mm{width:100%;border-collapse:collapse;font-size:12.5px;font-weight:700}
+table.mm td{padding:5px 4px;vertical-align:top;border-top:2px solid rgba(22,49,95,.2)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:7px;border:2px solid var(--ink);vertical-align:-2px;margin-right:5px}
+.stars{font-size:34px;color:#e8a100;text-align:center;letter-spacing:4px}
+.bar{display:flex;height:14px;border:2px solid var(--ink);border-radius:7px;overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%}
+.lab{font-size:11.5px;font-weight:800;margin-top:6px}
+.meter{height:12px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}
+.meter i{display:block;height:100%}
+@media (orientation:landscape) and (min-width:560px){
+ #mid{flex-direction:row}
+ #instr{grid-template-columns:1fr;width:176px;align-content:start}
+ .card canvas{height:30px}
+ .lv{flex:1 1 15%;font-size:13.5px}
+}
+@media (max-width:420px){.rnd{width:36px}.cnt{padding:0 7px}#top{gap:4px}}
+@media (max-height:430px){.card canvas{height:22px}.card .l{font-size:10px}.card .v{font-size:12px}#top{padding:4px 8px}.cnt,.rnd,#badge{height:34px}.lv{height:38px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="fx"></div>
+<div id="app">
+ <div id="top">
+  <div id="badge" class="pill"><b id="bL">Vigilance</b><small id="bD">Jour 0</small></div>
+  <div class="sp"></div>
+  <div class="cnt pill" title="Letchis"><span style="color:#d6283a">&#9679;</span><span id="hLet">0</span></div>
+  <button class="rnd pill" id="bPause" aria-label="Pause">&#10074;&#10074;</button>
+  <button class="rnd pill" id="bVit" aria-label="Vitesse">&#9193;</button>
+  <button class="rnd pill" id="bSon" aria-label="Sons">&#128266;</button>
+  <button class="rnd pill" id="bquiz" aria-label="Quiz des risques">&#129504;</button>
+  <button class="rnd pill" id="bMemo" aria-label="Mémo des niveaux">&#128214;</button>
+  <button class="rnd pill" id="bMenu" aria-label="Menu">&#9776;</button>
+ </div>
+ <div id="mid">
+  <div id="instr">
+   <div class="card"><div class="l">Séismes</div><div class="v" id="v0">-</div><canvas id="g0"></canvas></div>
+   <div class="card"><div class="l">Gonflement</div><div class="v" id="v1">-</div><canvas id="g1"></canvas></div>
+   <div class="card"><div class="l">Gaz</div><div class="v" id="v2">-</div><canvas id="g2"></canvas></div>
+   <div class="card"><div class="l">Trémor</div><div class="v" id="v3">-</div><canvas id="g3"></canvas></div>
+  </div>
+  <div id="scene"><canvas id="cv"></canvas><div id="toast"><div class="pill" id="toastB"></div></div><div id="tray"></div></div>
+ </div>
+ <div id="ctl"><div id="ask">Je propose au préfet le niveau :</div>
+  <div id="btns">
+   <button class="lv" data-l="V">Vigilance</button><button class="lv" data-l="A1">Alerte 1</button><button class="lv" data-l="A21">Alerte 2-1</button>
+   <button class="lv" data-l="A22">Alerte 2-2</button><button class="lv" data-l="A23">Alerte 2-3</button><button class="lv" data-l="S">Sauvegarde</button>
+  </div></div>
+</div>
+<div id="ghost" class="chip"></div>
+
+<div class="ov" id="title" style="display:flex"><div class="box">
+ <h1>Volcan en alerte</h1><div class="sous">Sentinelle de la Fournaise</div>
+ <p>Tu es volcanologue à l'observatoire du Piton de la Fournaise. Lis les séismes, le gonflement du sol, les gaz et le trémor, puis propose le bon niveau d'alerte pour protéger les gens sans les inquiéter pour rien.</p>
+ <div class="row"><button class="btn" id="bJouer">Jouer</button></div>
+ <small>Kwélafé Production · kwelafeproduction.com</small>
+</div></div>
+<div class="ov" id="menu"><div class="box"><h2>Choisis ta garde</h2><div id="lvls"></div>
+ <div class="row"><button class="btn sec" id="bMenuMemo">Mémo des niveaux d'alerte</button><button class="btn sec" id="bRaz">Tout effacer</button></div>
+ <div class="row"><button class="btn sec" id="bMenuFerme">Fermer</button></div></div></div>
+<div class="ov" id="intro"><div class="box"><h2 id="iT"></h2><p id="iP"></p><div id="iL"></div><div class="row"><button class="btn" id="bDebut">C'est parti</button></div></div></div>
+<div class="ov" id="quiz"><div class="box"><small id="qS">Question du volcanologue</small><h2 id="qQ"></h2><div id="qA"></div><div id="qE" style="display:none"><p id="qX"></p><div class="row"><button class="btn" id="bQok">Continuer</button></div></div></div></div>
+<div class="ov" id="memo"><div class="box"><h2>Mémo des niveaux d'alerte</h2>
+ <table class="mm">
+ <tr><td><span class="dot" style="background:#f6e27a"></span><b>Vigilance</b></td><td>Activité hors norme sous le volcan, éruption possible dans quelques jours à plusieurs semaines. Elle peut ne pas être suivie d'éruption. Sentiers balisés ouverts.</td></tr>
+ <tr><td><span class="dot" style="background:#f6a645"></span><b>Alerte 1</b></td><td>Éruption probable ou imminente : séismes, gonflement ou gaz hors norme et qui augmentent. L'enclos est interdit et évacué, la RN2 reste ouverte.</td></tr>
+ <tr><td><span class="dot" style="background:#ef6a4f"></span><b>Alerte 2-1</b></td><td>Éruption en cours dans l'enclos, sans menace particulière. Pas de mesure en plus.</td></tr>
+ <tr><td><span class="dot" style="background:#d93c3c"></span><b>Alerte 2-2</b></td><td>Éruption dans l'enclos avec menace directe ou indirecte (RN2 coupée, pluies acides, feux de forêt). RN2 fermée.</td></tr>
+ <tr><td><span class="dot" style="background:#9b2c6a"></span><b>Alerte 2-3</b></td><td>Éruption hors de l'enclos qui menace vraiment des personnes ou des biens. Évacuation des personnes menacées.</td></tr>
+ <tr><td><span class="dot" style="background:#8ec5f0"></span><b>Sauvegarde</b></td><td>Éruption terminée (plus de trémor). Reconnaissances avant de rouvrir l'enclos, puis retour en vigilance.</td></tr>
+ </table>
+ <small>Source : dispositif ORSEC « Volcan » de la préfecture de La Réunion. Le préfet décide, l'observatoire (OVPF) propose.</small>
+ <div class="row"><button class="btn" id="bMemoOk">Compris</button></div></div></div>
+<div class="ov" id="res"><div class="box" id="resB"></div></div>
+
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script>
+(function(){
+'use strict';
+function $(i){return document.getElementById(i)}
+function sur(f){try{return f()}catch(e){if(window.console)console.warn(e)}}
+var fx=null;
+/* ---------- niveaux d'alerte ---------- */
+var LV={V:{n:'Vigilance',c:'#d8b72b',r:0},A1:{n:'Alerte 1',c:'#f08a24',r:2},A21:{n:'Alerte 2-1',c:'#e8503a',r:3},A22:{n:'Alerte 2-2',c:'#d93c3c',r:4},A23:{n:'Alerte 2-3',c:'#9b2c6a',r:5},S:{n:'Sauvegarde',c:'#5aa6dc',r:1}};
+var COL={V:'#f6e27a',A1:'#f6a645',A21:'#ef6a4f',A22:'#d93c3c',A23:'#9b2c6a',S:'#8ec5f0'};
+/* ---------- scénarios ---------- */
+/* clés : [jour, séismes/h, gonflement mm/jour, gaz 0-100 (norme sous 35), magma 0-1, trémor 0-100] */
+var SC=[
+{id:1,titre:'Première garde',sous:'Un volcan qui se réveille (7 jours)',jours:7,vent:.58,flow:{t0:4,v:.07,fin:6},
+ intro:'Pour ta première garde, installe d\'abord les capteurs sur le volcan. Ensuite, regarde bien les quatre écrans : ils sont les yeux de l\'observatoire. Au début tout est calme.',
+ ev:[[0,'V'],[3,'A1'],[4,'A21'],[6,'S']],
+ K:[[0,1,.5,10,.3,0],[2.2,3,1,12,.32,0],[2.8,26,8,36,.42,0],[3,70,15,48,.55,0],[3.95,140,26,62,.8,0],[4,22,-9,92,1,70],[5,6,-4,82,1,62],[5.95,3,-1,62,1,50],[6,2,0,40,.6,0],[7,1,0,26,.4,0]],
+ notes:[[.1,'Tout est calme : peu de séismes, le sol ne bouge presque pas. C\'est la vigilance.'],[2.9,'Les séismes dépassent la ligne pointillée de la norme et le sol gonfle plus vite : une éruption devient probable.'],[4.05,'Le trémor apparaît : de la lave sort ! L\'éruption est en cours.'],[6.05,'Le trémor s\'est arrêté : l\'éruption est terminée.']],
+ quiz:[[.4,'Que mesure un sismomètre ?',['Les vibrations et les séismes dans le sol','La température de l\'air','La hauteur des vagues'],0,'Le sismomètre enregistre les petits séismes que le magma provoque en poussant sur les roches.'],
+       [3.1,'Quand le sol gonfle, que se passe-t-il sous le volcan ?',['Le magma s\'accumule et pousse les roches','Le volcan se refroidit','Il pleut sous la terre'],0,'Un sol qui gonfle, on dit « inflation », montre que du magma s\'accumule en profondeur.'],
+       [4.6,'Une éruption du Piton de la Fournaise donne le plus souvent...',['Des coulées de lave fluide','Des explosions géantes','De la glace'],0,'La lave du Piton de la Fournaise est fluide : elle coule. Les éruptions explosives sont beaucoup plus rares.']],
+ retenir:['Séismes, gonflement du sol et gaz sont les signes qui annoncent une éruption.','Le trémor apparaît quand la lave sort : l\'éruption est en cours.','Quand le trémor s\'arrête, l\'éruption est finie : c\'est la sauvegarde.'],},
+{id:2,titre:'Crise sans éruption',sous:'Quand le magma s\'arrête en route (9 jours)',jours:9,vent:.58,flow:null,
+ intro:'Parfois, le magma monte sous le volcan puis s\'arrête avant la surface. On appelle cela une intrusion. Ce fut le cas en décembre 2025 : alerte 1 pendant quelques jours, puis retour en vigilance. Observe bien jusqu\'au bout.',
+ ev:[[0,'V'],[2.5,'A1'],[5,'V']],
+ K:[[0,2,.6,14,.3,0],[2.3,4,1,16,.32,0],[2.5,60,12,42,.45,0],[3,125,22,55,.6,0],[3.8,90,10,50,.6,0],[4.6,25,2,40,.5,0],[5,6,.3,30,.4,0],[6,3,.2,24,.35,0],[9,2,.2,18,.32,0]],
+ notes:[[2.55,'Crise sismique : beaucoup de séismes sous le sommet et le sol gonfle vite.'],[4.7,'Les séismes diminuent et le gonflement ralentit. Pas de trémor.']],
+ quiz:[[2.7,'Une crise sismique veut-elle toujours dire éruption ?',['Oui, toujours','Non, le magma peut s\'arrêter sous terre','Seulement la nuit'],1,'Le magma peut monter puis s\'arrêter : c\'est une intrusion, sans éruption.'],
+       [4.8,'Qui décide de changer le niveau d\'alerte ?',['Le préfet, avec les avis de l\'observatoire','Le premier randonneur','Le volcan lui-même'],0,'L\'observatoire (OVPF) surveille et propose. Le préfet décide du niveau d\'alerte.'],
+       [6,'Pourquoi revenir à la vigilance quand la crise se calme ?',['Pour ne pas fermer l\'enclos plus longtemps que nécessaire','Parce que le volcan est éteint','Parce qu\'il pleut'],0,'Quand le risque baisse, on rouvre les sentiers balisés. La vigilance continue pourtant : un volcan actif peut se réveiller.']],
+ retenir:['Une crise sismique n\'est pas toujours suivie d\'une éruption.','Le retour en vigilance se décide quand les signes redescendent.','L\'observatoire propose, le préfet décide.'],},
+{id:3,titre:'La coulée vers la route',sous:'Éruption dans l\'enclos qui menace la RN2 (10 jours)',jours:10,vent:.58,flow:{t0:3,v:.12,fin:6.5},
+ intro:'Cette fois, l\'éruption a lieu dans l\'enclos et la coulée descend vers la mer. Elle peut couper la route nationale (la route des Laves). Surveille aussi les voitures.',
+ ev:[[0,'V'],[2.2,'A1'],[3,'A21'],[4.1,'A22'],[6.5,'A21'],[8,'S']],
+ K:[[0,2,.5,16,.3,0],[2,4,1,18,.33,0],[2.3,55,10,44,.5,0],[2.95,150,24,66,.85,0],[3,26,-10,95,1,78],[4.1,10,-6,96,1,90],[6.4,5,-2,78,1,60],[6.5,4,-1,60,1,36],[7.95,3,0,48,1,22],[8,2,0,36,.5,0],[10,1,0,22,.35,0]],
+ notes:[[3.05,'Le trémor est enregistré : éruption en cours dans l\'enclos.'],[4.1,'La coulée descend les grandes pentes et approche de la route nationale (RN2).'],[6.5,'La coulée ne progresse plus et la RN2 n\'est plus menacée.'],[8.05,'Le trémor est terminé.']],
+ quiz:[[3.2,'Qu\'est-ce que le trémor ?',['Une vibration continue du sol quand le magma et la lave circulent','Un séisme unique très fort','Le bruit du vent'],0,'Le trémor est un tremblement continu. Il montre que la lave et les gaz sortent en surface.'],
+       [4.3,'Pourquoi ferme-t-on la RN2 en alerte 2-2 ?',['Pour protéger les automobilistes de la coulée et des gaz','Pour faire de la place aux cyclistes','Pour réparer la route'],0,'Une coulée, des pluies acides ou des feux peuvent menacer la route. On évacue et on ferme.'],
+       [6.7,'Combien d\'éruptions par an en moyenne depuis 1998 ?',['Environ 2','Environ 20','Une tous les 100 ans'],0,'Depuis 1998, le Piton de la Fournaise compte en moyenne deux éruptions par an : c\'est l\'un des volcans les plus actifs.']],
+ retenir:['Alerte 2-1 : éruption dans l\'enclos sans menace. 2-2 : la RN2 est menacée, on la ferme.','Revenir à 2-1 quand la menace passe évite de bloquer la route trop longtemps.','Le trémor dit si la lave sort encore.'],},
+{id:4,titre:'Hors de l\'enclos',sous:'Une éruption rare, près des maisons (9 jours)',jours:9,vent:.13,flow:{t0:3,v:.085,fin:6.5,dir:-1,stop:.05},
+ intro:'La grande majorité des éruptions se produisent dans l\'enclos Fouqué, mais pas toutes. Ici, la fissure s\'ouvre sur un flanc extérieur et la coulée descend vers un village. C\'est un schéma pour comprendre, pas un lieu réel.',
+ ev:[[0,'V'],[2,'A1'],[3,'A23'],[6.5,'S']],
+ K:[[0,2,.6,15,.3,0],[1.8,4,1,18,.33,0],[2.1,70,14,50,.5,0],[2.95,160,28,70,.85,0],[3,30,-12,98,1,80],[4.5,12,-6,92,1,85],[6.4,5,-2,70,1,50],[6.5,3,0,45,.5,0],[9,1,0,22,.35,0]],
+ notes:[[3.05,'La fissure s\'est ouverte hors de l\'enclos. La coulée descend vers les maisons.'],[6.55,'Le trémor est terminé. La coulée est arrêtée.']],
+ quiz:[[1,'Où se produisent la plupart des éruptions du Piton de la Fournaise ?',['Dans l\'enclos Fouqué','Sur la plage','Dans le cirque de Salazie'],0,'Environ 97 % de l\'activité éruptive actuelle se passe dans l\'enclos Fouqué.'],
+       [3.3,'Que change l\'alerte 2-3 ?',['On évacue les personnes menacées par la coulée','On rouvre l\'enclos','On ne fait rien'],0,'L\'alerte 2-3 est utilisée quand l\'éruption a lieu hors de l\'enclos et menace des personnes ou des biens.'],
+       [6.8,'Un « aléa », c\'est...',['Le phénomène naturel, ici la lave','Ce qu\'on peut perdre, comme les maisons','Un jeu de société'],0,'L\'aléa est le phénomène. Les enjeux sont les personnes, les maisons, les routes. Le risque, c\'est l\'aléa qui touche des enjeux.']],
+ retenir:['Une éruption hors de l\'enclos est rare mais elle peut menacer des habitations.','2-3 : on évacue les personnes menacées.','Aléa et enjeux ensemble font le risque.'],},
+{id:5,titre:'La fausse piste',sous:'Ne pas s\'affoler pour rien (12 jours)',jours:12,vent:.58,flow:{t0:9.4,v:.06,fin:11.5},
+ intro:'Le sol gonfle doucement et quelques séismes isolés apparaissent. Ce n\'est pas toujours le signe d\'une éruption proche. Un bon volcanologue regarde tous les instruments avant de proposer une alerte.',
+ ev:[[0,'V'],[8.5,'A1'],[9.4,'A21'],[11.5,'S']],
+ K:[[0,3,1.5,24,.34,0],[2.9,5,2,28,.36,0],[3,38,2,30,.36,0],[3.15,6,2,30,.36,0],[5.9,8,2,32,.38,0],[6,42,2.5,33,.38,0],[6.15,7,2.5,33,.38,0],[8.2,9,3,34,.4,0],[8.5,55,12,47,.52,0],[9.3,150,26,68,.85,0],[9.4,25,-9,94,1,72],[10.5,8,-4,84,1,60],[11.45,3,-1,60,1,40],[11.5,2,0,38,.5,0],[12,1,0,26,.4,0]],
+ notes:[[3,'Quelques séismes en peu de temps, puis le calme revient.'],[8.55,'Les séismes augmentent fortement et le gonflement s\'accélère.'],[9.45,'Trémor enregistré : éruption en cours dans l\'enclos.']],
+ quiz:[[4,'La vigilance, ça veut dire que...',['Une éruption est possible dans les jours ou semaines qui viennent','Une éruption a commencé','Le volcan est éteint'],0,'La vigilance signale une activité hors norme. Elle n\'est pas toujours suivie d\'une éruption.'],
+       [6.4,'Quels signes avant-coureurs surveille-t-on ?',['Séismes, gonflement du sol et gaz','Seulement la météo','La couleur des nuages'],0,'Plus on croise d\'instruments, plus on est sûr. Le CO2 du sol et les gaz comptent aussi.'],
+       [8.7,'Pourquoi un seul pic de séismes ne suffit-il pas ?',['Il faut des signes hors norme, qui augmentent, sur plusieurs instruments','Parce que les séismes sont toujours faux','Parce que le préfet dort'],0,'L\'alerte 1 retient des signes « hors norme » et croissants, pas un pic isolé.']],
+ retenir:['Un pic isolé n\'est pas une crise : regarde plusieurs instruments.','Hors norme et croissant : c\'est le signe d\'une éruption probable.','Une fausse alerte coûte aussi : la confiance baisse.'],},
+{id:6,titre:'La grande veille',sous:'Une crise complète, du début à la fin (14 jours)',jours:14,vent:.58,flow:{t0:3.2,v:.1,fin:8},
+ intro:'Dernière garde : une longue veille, avec plusieurs changements de niveau. Garde la tête froide, appuie-toi sur le mémo (📖) et sur les quatre écrans.',
+ ev:[[0,'V'],[2,'A1'],[3.2,'A21'],[5,'A22'],[8,'A21'],[10,'S'],[12.5,'V']],
+ K:[[0,2,.6,16,.3,0],[1.8,5,1.5,20,.33,0],[2.1,60,12,46,.5,0],[3.15,150,26,66,.85,0],[3.2,28,-10,94,1,76],[5,10,-6,98,1,92],[7.9,6,-2,80,1,60],[8,4,-1,62,1,36],[9.95,3,0,48,1,20],[10,2,0,34,.5,0],[12.5,1,0,22,.35,0],[14,1,0,18,.32,0]],
+ notes:[[3.25,'Trémor : éruption dans l\'enclos.'],[5.05,'La coulée et les gaz menacent la RN2.'],[8.05,'La menace sur la RN2 est passée.'],[10.05,'Le trémor est terminé.']],
+ quiz:[[2.1,'La hausse de CO2 dans le sol, c\'est le signe...',['Que le magma dégaze et que le volcan s\'active','Que les plantes poussent','Que la mer monte'],0,'Le CO2 monte du magma en profondeur : une hausse peut annoncer une éruption à plus long terme.'],
+       [8.3,'Que signifie la phase Sauvegarde ?',['L\'éruption est terminée, on prépare la réouverture','L\'éruption commence','On évacue l\'île'],0,'La sauvegarde est déclarée quand le trémor n\'est plus enregistré. On vérifie les dangers avant de rouvrir.'],
+       [12.6,'Depuis quand l\'observatoire surveille-t-il le volcan ?',['Depuis fin 1979','Depuis 1500','Depuis hier'],0,'L\'OVPF, rattaché à l\'Institut de physique du globe de Paris, surveille le Piton de la Fournaise depuis fin 1979.']],
+ retenir:['Les niveaux montent et descendent selon les signes.','Chaque niveau a des mesures précises pour protéger les gens.','Surveiller longtemps permet de mieux comprendre le volcan.'],}
+];
+/* ---------- sauvegarde ---------- */
+var KEY='volcan_alerte_v1';
+var SV={stars:{},let:0,quiz:{},cap:0,snd:1,vit:0};
+try{var q=JSON.parse(localStorage.getItem(KEY));if(q&&q.stars){SV=q;SV.quiz=SV.quiz||{}}}catch(e){}
+function sauver(){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}}
+/* ---------- sons et effets ---------- */
+function son(n,v){if(SV.snd)sur(function(){fx&&fx.sonBiblio(n,{vol:v||.4,varier:true})})}
+function fxj(n,x,y,i){if(SV.snd||n==='etoiles')sur(function(){fx&&fx.joue(n,{x:x,y:y,intensite:i||.6})})}
+function fxe(t){if(SV.snd)sur(function(){fx&&fx.evenement(t,{})})}
+var tTo=0;function toast(t,ms){var b=$('toastB');b.innerHTML=t;b.classList.add('on');clearTimeout(tTo);tTo=setTimeout(function(){b.classList.remove('on')},ms||3600)}
+/* ---------- état du jeu ---------- */
+var G=null,CV=$('cv'),X=CV.getContext('2d'),W=300,H=200,DPR=1;
+var STEP=.1;
+function bruit(i,a){var s=Math.sin(i*127.1+a*311.7)*43758.5453;return s-Math.floor(s)}
+function prepare(sc){
+ var n=Math.round(sc.jours/STEP)+1,K=sc.K,out=[],cum=0;
+ for(var i=0;i<n;i++){var t=i*STEP,j=0;while(j<K.length-2&&K[j+1][0]<=t)j++;
+  var a=K[j],b=K[Math.min(j+1,K.length-1)],u=b[0]>a[0]?Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0]))):0;
+  var f=function(k){return a[k]+(b[k]-a[k])*u};
+  var se=Math.max(0,f(1)*(1+.25*(bruit(i,1)-.5))+(bruit(i,5)-.5)*2),ra=f(2)+(bruit(i,2)-.5)*1.2,ga=Math.max(0,f(3)+(bruit(i,3)-.5)*5),mg=f(4),tr=f(5)>0?Math.max(0,f(5)*(1+.2*(bruit(i,4)-.5))):0;
+  cum+=ra*STEP;out.push({t:t,s:se,i:cum,g:ga,m:mg,r:tr})}
+ return out}
+function expAt(sc,t){var e='V';for(var k=0;k<sc.ev.length;k++)if(sc.ev[k][0]<=t)e=sc.ev[k][1];return e}
+function rank(l){return LV[l].r}
+/* ---------- agencement ---------- */
+function resize(){var s=$('scene');DPR=Math.min(2,window.devicePixelRatio||1);W=Math.max(100,s.clientWidth);H=Math.max(100,s.clientHeight);CV.width=Math.round(W*DPR);CV.height=Math.round(H*DPR);X.setTransform(DPR,0,0,DPR,0,0);for(var i=0;i<4;i++){var c=$('g'+i);c.width=Math.round(c.clientWidth*DPR)||80;c.height=Math.round(c.clientHeight*DPR)||34}}
+window.addEventListener('resize',resize);
+/* ---------- terrain (coordonnées normalisées) ---------- */
+var PR=[[0,.50],[.07,.49],[.15,.47],[.22,.43],[.265,.37],[.285,.375],[.30,.46],[.36,.47],[.41,.42],[.445,.32],[.47,.265],[.50,.268],[.53,.31],[.57,.36],[.64,.41],[.72,.46],[.80,.50],[.88,.54],[.90,.555]];
+function sy(nx){if(nx<=0)return PR[0][1];for(var i=1;i<PR.length;i++){if(nx<=PR[i][0]){var a=PR[i-1],b=PR[i],u=(nx-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u}}return PR[PR.length-1][1]}
+function px(nx){return nx*W}function py(ny){return ny*H}
+/* ---------- particules ---------- */
+var PA=[],PQ=[];
+function spawnFont(vx,vy,n){for(var i=0;i<n;i++){var a=-Math.PI/2+(Math.random()-.5)*.9,v=(.18+Math.random()*.34)*H;PA.push({x:vx,y:vy,vx:Math.cos(a)*v*.5,vy:Math.sin(a)*v,l:0,L:.9+Math.random()*.8,c:Math.random()<.5?'#ffcf5a':'#ff6b2d'})}}
+function spawnQuake(){var nx=.40+Math.random()*.14,ny=.40+Math.random()*.2;PQ.push({x:nx,y:ny,l:0})}
+/* ---------- dessin de la scène ---------- */
+var T0=0,CL=[[.15,.12,.07],[.55,.08,.06],[.82,.16,.05]];
+function pointDike(vx,p){var x0=.49,y0=.66,y1=sy(vx),cx=(x0+vx)/2,cy=Math.min(.55,y1+.2),pts=[],m=Math.max(2,Math.round(24*p));for(var i=0;i<=m;i++){var u=i/24,x=(1-u)*(1-u)*x0+2*(1-u)*u*cx+u*u*vx,y=(1-u)*(1-u)*y0+2*(1-u)*u*cy+u*u*y1;pts.push([x,y])}return pts}
+function dessine(now){
+ var t=G?G.t:0,sc=G?G.sc:null,d=G?G.cur:null,gaz=d?d.g:15,mag=d?d.m:.3,trem=d?d.r:0;
+ var enE=trem>1;
+ /* ciel */
+ var g=X.createLinearGradient(0,0,0,py(.5));g.addColorStop(0,enE?'#6e87b8':'#6fc0ff');g.addColorStop(1,enE?'#e9a37a':'#ffe3b0');X.fillStyle=g;X.fillRect(0,0,W,H);
+ X.fillStyle='rgba(255,255,255,.75)';for(var i=0;i<CL.length;i++){var c=CL[i],cx=((c[0]+now*.004*(i+1)*.3)%1.2-.1)*W,cy=c[1]*H,r=c[2]*W;X.beginPath();X.ellipse(cx,cy,r,r*.4,0,0,7);X.ellipse(cx+r*.6,cy+2,r*.7,r*.3,0,0,7);X.fill()}
+ X.fillStyle='rgba(255,236,160,.9)';X.beginPath();X.arc(px(.9),py(.1),Math.min(W,H)*.045,0,7);X.fill();
+ /* mer */
+ /* roche */
+ X.beginPath();X.moveTo(0,H);for(var k=0;k<=60;k++){var nx=k/60*.9;X.lineTo(px(nx),py(sy(nx)))}X.lineTo(px(.9),py(.555));X.lineTo(W,py(.555));X.lineTo(W,H);X.closePath();
+ var rg=X.createLinearGradient(0,py(.3),0,H);rg.addColorStop(0,'#9a7656');rg.addColorStop(.5,'#6b4c38');rg.addColorStop(1,'#3b2a22');X.fillStyle=rg;X.fill();
+ X.save();X.clip();X.strokeStyle='rgba(255,230,190,.14)';X.lineWidth=2;for(var L=1;L<=7;L++){X.beginPath();for(var k=0;k<=50;k++){var nx=k/50*.9;var yy=sy(nx)+L*.07+Math.sin(nx*9+L)*.008;k?X.lineTo(px(nx),py(yy)):X.moveTo(px(nx),py(yy))}X.stroke()}X.restore();
+ /* mer (au-dessus de la roche) */
+ X.fillStyle='#2f8cf0';X.fillRect(px(.9),py(.555),W-px(.9),py(.08));X.strokeStyle='rgba(255,255,255,.7)';X.lineWidth=2;X.beginPath();for(var k=0;k<=12;k++){var xx=px(.9)+k/12*(W-px(.9));var yy=py(.555)+Math.sin(now*.003+k)*2;k?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();
+ /* végétation d'arbres simples */
+ X.fillStyle='#2f7d3a';for(var q=0;q<7;q++){var nx=.01+q*.035,ty=sy(nx);X.beginPath();X.ellipse(px(nx),py(ty)-4,W*.012,H*.018,0,0,7);X.fill()}
+ for(var q=0;q<5;q++){var nx2=.68+q*.04,ty2=sy(nx2);X.beginPath();X.ellipse(px(nx2),py(ty2)-3,W*.008,H*.014,0,0,7);X.fill()}
+ /* route RN2 */
+ var rx0=.74,rx1=.88;X.strokeStyle='#33261c';X.lineWidth=Math.max(3,H*.012);X.beginPath();for(var k=0;k<=12;k++){var nx=rx0+(rx1-rx0)*k/12;var y=sy(nx)+.003;k?X.lineTo(px(nx),py(y)):X.moveTo(px(nx),py(y))}X.stroke();
+ X.strokeStyle='#fff';X.lineWidth=1;X.setLineDash([4,5]);X.stroke();X.setLineDash([]);
+ /* maisons (schéma) */
+ if(sc&&sc.vent<.3){for(var h=0;h<3;h++){var hx=.02+h*.032,hy=sy(hx);X.fillStyle='#f3e3c2';X.fillRect(px(hx)-5,py(hy)-9,11,9);X.fillStyle='#c4472f';X.beginPath();X.moveTo(px(hx)-7,py(hy)-9);X.lineTo(px(hx)+.5,py(hy)-16);X.lineTo(px(hx)+8,py(hy)-9);X.fill()}}
+ /* réservoir */
+ var rx=px(.47),ry=py(.72),rrx=W*.095,rry=H*.055;var rgrad=X.createRadialGradient(rx,ry,2,rx,ry,rrx);var gl=.45+.55*Math.min(1,mag);rgrad.addColorStop(0,'rgba(255,'+Math.round(200-80*gl)+',60,1)');rgrad.addColorStop(1,'rgba(200,50,20,'+(.55+.4*gl)+')');
+ X.fillStyle=rgrad;X.beginPath();X.ellipse(rx,ry,rrx*(.85+.15*mag),rry*(.85+.2*mag),0,0,7);X.fill();X.strokeStyle='#4a1a10';X.lineWidth=2;X.stroke();
+ /* conduit central léger */
+ X.strokeStyle='rgba(60,30,20,.55)';X.lineWidth=Math.max(3,W*.008);X.beginPath();X.moveTo(px(.47),py(.67));X.lineTo(px(.482),py(.275));X.stroke();
+ /* dyke vers l'évent */
+ var vent=sc?sc.vent:.58,vp=0;
+ if(sc){var erupt=trem>1;vp=erupt?1:Math.max(0,Math.min(.97,(mag-.42)/.58));
+  if(vp>.02){var pts=pointDike(vent,vp);X.strokeStyle=erupt?'#ff8a2a':'#e0523a';X.lineWidth=Math.max(3,W*.009);X.lineCap='round';X.beginPath();for(var k=0;k<pts.length;k++){k?X.lineTo(px(pts[k][0]),py(pts[k][1])):X.moveTo(px(pts[k][0]),py(pts[k][1]))}X.stroke();
+   X.strokeStyle='rgba(255,220,120,.7)';X.lineWidth=Math.max(1.5,W*.003);X.stroke();X.lineCap='butt'}}
+ /* surface : cône et sommet */
+ X.beginPath();X.moveTo(px(.265),py(.37));X.lineTo(px(.285),py(.375));X.strokeStyle='#d9c9a6';X.lineWidth=3;X.stroke();
+ /* coulée */
+ if(sc&&sc.flow&&trem>1){var fl=sc.flow,dir=fl.dir||1,tt=Math.max(0,t-fl.t0),prog=Math.min(1,tt*fl.v/Math.abs((fl.stop!==undefined?fl.stop:.88)-vent));var xe=vent+dir*Math.abs((fl.stop!==undefined?fl.stop:.88)-vent)*prog;
+  var cool=t>fl.fin?Math.min(1,(t-fl.fin)/1.5):0;X.strokeStyle=cool>.5?'#4a3a34':'#ff7a1a';X.lineWidth=Math.max(4,W*.012);X.lineCap='round';X.beginPath();var n=30;for(var k=0;k<=n;k++){var nx=vent+(xe-vent)*k/n;k?X.lineTo(px(nx),py(sy(nx))-2):X.moveTo(px(nx),py(sy(nx))-2)}X.stroke();
+  X.strokeStyle='rgba(255,220,100,'+(1-cool)+')';X.lineWidth=Math.max(1.5,W*.004);X.stroke();X.lineCap='butt';G.front=xe}
+ else if(G)G.front=vent;
+ /* sommet : panache de gaz */
+ var gp=Math.max(0,(gaz-35)/65);if(gp>0||enE){var a=Math.min(.8,.15+gp*.7);for(var q=0;q<5;q++){var u=((now*.0003+q/5)%1);X.fillStyle=enE?'rgba(90,70,70,'+(a*(1-u))+')':'rgba(240,240,240,'+(a*(1-u)*.8)+')';X.beginPath();X.arc(px(.482)+Math.sin(u*5+q)*W*.015+u*W*.04,py(.265)-u*H*.2,W*.012+u*W*.02,0,7);X.fill()}}
+ /* fontaine à l'évent */
+ if(trem>1){var vx=px(vent),vy=py(sy(vent));
+  if(Math.random()<.5)spawnFont(vx,vy,3);var gl2=X.createRadialGradient(vx,vy,1,vx,vy,W*.05);gl2.addColorStop(0,'rgba(255,200,80,.9)');gl2.addColorStop(1,'rgba(255,100,20,0)');X.fillStyle=gl2;X.beginPath();X.arc(vx,vy,W*.05,0,7);X.fill()}
+ for(var i=PA.length-1;i>=0;i--){var p=PA[i];p.l+=dtv;p.vy+=H*.6*dtv;p.x+=p.vx*dtv;p.y+=p.vy*dtv;if(p.l>p.L){PA.splice(i,1);continue}X.fillStyle=p.c;X.globalAlpha=1-p.l/p.L;X.beginPath();X.arc(p.x,p.y,Math.max(1.5,W*.004),0,7);X.fill();X.globalAlpha=1}
+ /* séismes */
+ for(var i=PQ.length-1;i>=0;i--){var s=PQ[i];s.l+=dtv*1.4;if(s.l>1){PQ.splice(i,1);continue}X.strokeStyle='rgba(255,60,50,'+(1-s.l)+')';X.lineWidth=2;X.beginPath();X.arc(px(s.x),py(s.y),3+s.l*W*.025,0,7);X.stroke();X.fillStyle='rgba(255,230,120,'+(1-s.l)+')';X.beginPath();X.arc(px(s.x),py(s.y),2,0,7);X.fill()}
+ /* capteurs */
+ var caps=SENS;for(var i=0;i<caps.length;i++){var c=caps[i];if(!G||!G.cap[c.id])continue;var cx=px(c.x),cy=py(c.y);X.fillStyle=c.col;X.strokeStyle='#fff';X.lineWidth=2;X.beginPath();X.arc(cx,cy,Math.max(6,W*.014),0,7);X.fill();X.stroke();X.fillStyle='#fff';X.font='bold '+Math.max(9,W*.017)+'px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(c.ico,cx,cy+.5);
+  X.strokeStyle=c.col;X.globalAlpha=.5*(1-((now*.0008+i*.25)%1));X.beginPath();X.arc(cx,cy,Math.max(6,W*.014)+((now*.0008+i*.25)%1)*W*.03,0,7);X.stroke();X.globalAlpha=1}
+ /* randonneurs */
+ personnes(now);
+ /* barrière RN2 */
+ if(G&&rank(G.lvl)>=4){X.fillStyle='#d93c3c';var bx=px(.735),by=py(sy(.74));X.fillRect(bx-2,by-14,4,14);X.fillRect(bx-8,by-14,16,5);X.fillStyle='#fff';X.fillRect(bx-4,by-14,4,5)}
+ /* étiquettes */
+ var fs=Math.max(10,Math.min(14,W/46));X.font='800 '+fs+'px "Trebuchet MS",sans-serif';X.textBaseline='alphabetic';
+ etiq('Dolomieu',.485,.235,'c');etiq('Pas de Bellecombe',.27,.325,'c');if(!(G&&G.tuto))etiq('Enclos Fouqué',.37,.53,'c');etiq('RN2',.81,.585,'c');etiq('Océan',.95,.53,'c');etiq('Réservoir de magma (schéma)',.47,.81,'c');
+ if(sc&&sc.vent<.3)etiq('Village (schéma)',.07,.585,'c');
+ if(sc&&sc.vent<.3)etiq('Flanc extérieur',.12,.40,'c');
+ /* lueur éruption */
+ if(trem>1){X.fillStyle='rgba(255,90,30,'+(.06+.03*Math.sin(now*.01))+')';X.fillRect(0,0,W,H)}
+ /* zones de capteurs */
+ if(G&&G.tuto){for(var i=0;i<SENS.length;i++){var c=SENS[i];if(G.cap[c.id])continue;var cx=px(c.zx),cy=py(c.zy),r=W*.06+Math.sin(now*.006)*3;X.strokeStyle='#fff';X.lineWidth=3;X.setLineDash([6,5]);X.beginPath();X.arc(cx,cy,r,0,7);X.stroke();X.setLineDash([]);X.fillStyle='rgba(255,255,255,.18)';X.fill();etiq(c.zone,c.zx,c.zy+.095,'c',true)}}}
+function etiq(txt,nx,ny,al,fort){X.textAlign='center';var x=px(nx),y=py(ny);if(x<X.measureText(txt).width/2+3)x=X.measureText(txt).width/2+3;if(x>W-X.measureText(txt).width/2-3)x=W-X.measureText(txt).width/2-3;X.lineWidth=3;X.strokeStyle='rgba(22,49,95,.75)';X.strokeText(txt,x,y);X.fillStyle=fort?'#ffe9a0':'#fff';X.fillText(txt,x,y)}
+var SENS=[
+ {id:'sis',nom:'Sismomètre',ico:'S',col:'#d9534f',x:.455,y:.46,zx:.455,zy:.48,zone:'Sous le sommet',tip:'Le sismomètre écoute les séismes : il se place près du volcan, au plus près de la roche qui bouge.'},
+ {id:'gnss',nom:'Station GNSS',ico:'G',col:'#2f8cf0',x:.60,y:.385,zx:.60,zy:.405,zone:'Flanc du cône',tip:'La station GNSS mesure de combien le sol monte ou descend : on la place sur le flanc du volcan.'},
+ {id:'gaz',nom:'Capteur de gaz',ico:'C',col:'#7a4fc4',x:.50,y:.268,zx:.50,zy:.285,zone:'Bord du cratère',tip:'Le capteur de gaz renifle le CO2 et le SO2 : il se place là où les gaz sortent, près du cratère.'},
+ {id:'cam',nom:'Webcam',ico:'W',col:'#2f9e44',x:.20,y:.45,zx:.20,zy:.47,zone:'Point de vue',tip:'La webcam regarde le volcan de loin : un point de vue dégagé, à l\'écart du cône.'}
+];
+var dtv=.016;
+/* ---------- randonneurs et voitures ---------- */
+var HK=[],CR=[];for(var i=0;i<6;i++)HK.push({x:.33+Math.random()*.1,d:Math.random()<.5?1:-1,ph:Math.random()*6,out:0});for(var i=0;i<3;i++)CR.push({x:.74+Math.random()*.14,d:i%2?1:-1});
+function personnes(now){
+ var rk=G?rank(G.lvl):0,pres=G&&G.lvl!=='V'?false:true;
+ for(var i=0;i<HK.length;i++){var h=HK[i];var cible=(G&&(G.lvl==='V'))?1:0;
+  if(G&&G.surp&&G.lvl==='V'){cible=1}
+  if(cible){h.out=Math.max(0,h.out-dtv*.6);h.x+=h.d*dtv*.012;if(h.x>.43)h.d=-1;if(h.x<.32)h.d=1}
+  else{h.out=Math.min(1,h.out+dtv*.35);h.x+=(.265-h.x)*dtv*.8}
+  if(h.out>=1)continue;var x=px(h.x),y=py(sy(h.x))-1;var al=1-h.out;X.globalAlpha=al;X.fillStyle=['#e0453a','#2f8cf0','#ffc53d','#2f9e44','#7a4fc4','#fff'][i%6];X.beginPath();X.arc(x,y-H*.028,Math.max(2,W*.005),0,7);X.fill();X.fillRect(x-1.5,y-H*.022,3,H*.02);X.globalAlpha=1}
+ for(var i=0;i<CR.length;i++){var c=CR[i];var close=G&&rank(G.lvl)>=4;c.x+=c.d*dtv*(close?0:.035);if(c.x>.88)c.d=-1;if(c.x<.745){if(close){c.x=.745}else c.d=1}
+  var x=px(c.x),y=py(sy(c.x))-3;X.fillStyle=['#fff','#2f8cf0','#e0453a'][i%3];X.fillRect(x-5,y-4,10,4);X.fillStyle='#222';X.fillRect(x-4,y-1,2,2);X.fillRect(x+2,y-1,2,2)}}
+/* ---------- instruments (graphes) ---------- */
+var GD=[{k:'s',max:170,norme:14,col:'#d9534f'},{k:'i',max:0,norme:0,col:'#2f8cf0'},{k:'g',max:100,norme:35,col:'#7a4fc4'},{k:'r',max:100,norme:0,col:'#e0703a'}];
+function graphes(){
+ if(!G)return;var i0=Math.max(0,G.idx-100),
+ serie=G.data.slice(i0,G.idx+1);
+ for(var n=0;n<4;n++){var cv=$('g'+n),cx=cv.getContext('2d'),w=cv.width,h=cv.height,gd=GD[n];cx.clearRect(0,0,w,h);
+  var vals=serie.map(function(p){return p[gd.k]}),mx=gd.max,mn=0;
+  if(gd.k==='i'){mn=Math.min.apply(null,vals);mx=Math.max.apply(null,vals);if(mx-mn<20)mx=mn+20}
+  cx.fillStyle='rgba(22,49,95,.06)';cx.fillRect(0,0,w,h);
+  if(gd.norme){var yn=h-(gd.norme-mn)/(mx-mn)*h;cx.strokeStyle='rgba(22,49,95,.55)';cx.lineWidth=1;cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(0,yn);cx.lineTo(w,yn);cx.stroke();cx.setLineDash([])}
+  cx.lineWidth=Math.max(1.5,h*.06);cx.lineJoin='round';
+  for(var k=1;k<vals.length;k++){var x0=(k-1)/100*w,x1=k/100*w,y0=h-(vals[k-1]-mn)/(mx-mn)*(h-3)-1.5,y1=h-(vals[k]-mn)/(mx-mn)*(h-3)-1.5;var hors=gd.norme&&vals[k]>gd.norme;cx.strokeStyle=hors?'#d93c3c':gd.col;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}}
+ var d=G.cur,prev=G.data[Math.max(0,G.idx-5)];
+ $('v0').textContent=Math.round(d.s)+' par h';
+ var ri=(d.i-prev.i)/(.5);$('v1').textContent=(d.i<0?'':'+')+Math.round(d.i)+' mm '+(ri>6?'↑↑':ri>1.5?'↑':ri<-1.5?'↓':'→');
+ $('v2').textContent=d.g>60?'très élevé':d.g>35?'élevé':'normal';
+ $('v3').textContent=d.r>1?Math.round(d.r)+' (actif)':'aucun'}
+/* ---------- boucle ---------- */
+var last=0;
+function boucle(now){
+ requestAnimationFrame(boucle);var dt=Math.min(.05,(now-last)/1000);last=now;dtv=dt||.016;
+ if(G&&G.run&&!G.paused&&!G.modal){var dl=7/(SV.vit?2:1);var dd=dt/dl;G.t+=dd;avance(dd)}
+ if(G){G.idx=Math.min(G.data.length-1,Math.round(G.t/STEP));G.cur=G.data[G.idx];
+  var rate=G.cur.s;if(G.run&&!G.paused&&!G.modal){G.sq=(G.sq||0)+dt*Math.min(10,rate/14);while(G.sq>=1){G.sq-=1;spawnQuake()}}}
+ dessine(now);if(G&&Math.floor(now/120)!==G.lg){G.lg=Math.floor(now/120);graphes()}}
+function majBadge(){var l=LV[G?G.lvl:'V'];$('badge').style.background=l.c;$('bL').textContent=l.n;$('bD').textContent=G?'Jour '+Math.min(G.sc.jours,Math.floor(G.t)+1):'';
+ var b=document.querySelectorAll('.lv');for(var i=0;i<b.length;i++)b[i].classList.toggle('on',!!G&&b[i].getAttribute('data-l')===G.lvl)}
+function avance(dd){
+ var sc=G.sc,t=G.t;
+ /* score */
+ var e=expAt(sc,t),ok=G.lvl===e||G.lvl===expAt(sc,t-.6)||G.lvl===expAt(sc,t+.35);
+ if(!ok){var diff=rank(e)-rank(G.lvl);if(diff>0)G.secu=Math.max(0,G.secu-9*diff*dd);else G.conf=Math.max(0,G.conf+5*diff*dd)}
+ G.log.push([t,G.lvl,e]);
+ /* événements sensibles */
+ for(var k=0;k<sc.ev.length;k++){var ev=sc.ev[k],te=ev[0];if(G.fired['e'+k]||t<te+.5)continue;G.fired['e'+k]=1;
+  var cur=G.lvl;
+  if((ev[1]==='A21'||ev[1]==='A22'||ev[1]==='A23')&&k>0&&sc.ev[k-1][1]!=='A21'&&sc.ev[k-1][1]!=='A22'&&sc.ev[k-1][1]!=='A23'){
+   if(cur==='V'){G.secu=Math.max(0,G.secu-20);G.surp=1;toast('Des randonneurs étaient encore dans l\'enclos quand l\'éruption a commencé !',4200);fxe('erreur')}}
+  if((ev[1]==='A22'||ev[1]==='A23')&&rank(cur)<rank(ev[1])){G.secu=Math.max(0,G.secu-15);toast('Des automobilistes étaient encore près de la coulée.',4200);fxe('erreur')}}
+ /* début d'éruption (effet) */
+ var tr=G.cur.r>1;if(tr&&!G.eruptFx){G.eruptFx=1;son('tonnerre',.5);fxj('secousse',innerWidth/2,innerHeight/2,.9);fxj('eruption',innerWidth*.55,innerHeight*.45,.9)}
+ if(tr&&Math.random()<dd*2.5)fxj('braises',innerWidth*(.35+Math.random()*.3),innerHeight*.4,.5);
+ /* notes */
+ for(var i=0;i<sc.notes.length;i++){var nt=sc.notes[i];if(!G.fired['n'+i]&&t>=nt[0]){G.fired['n'+i]=1;toast('<b>Observatoire :</b> '+nt[1],5200)}}
+ /* questions */
+ for(var q=0;q<sc.quiz.length;q++){var qq=sc.quiz[q];if(!G.fired['q'+q]&&t>=qq[0]){G.fired['q'+q]=1;poseQuiz(q);return}}
+ majBadge();
+ if(t>=sc.jours){finir()}}
+/* ---------- questions ---------- */
+var QI=-1,QOK=false;
+function poseQuiz(q){QI=q;QOK=false;var qq=G.sc.quiz[q];G.modal=1;$('qS').textContent='Question du volcanologue';$('qQ').textContent=qq[1];$('qE').style.display='none';
+ var o=qq[2].map(function(t,i){return {t:t,i:i}});for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=o[i];o[i]=o[j];o[j]=x}
+ var h='';o.forEach(function(e){h+='<button class="opt" data-i="'+e.i+'">'+e.t+'</button>'});$('qA').innerHTML=h;$('quiz').style.display='flex';
+ var bs=$('qA').querySelectorAll('.opt');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){repQuiz(+this.getAttribute('data-i'),this)}}
+function repQuiz(i,el){if(QOK)return;QOK=true;var qq=G.sc.quiz[QI],bon=i===qq[3];var bs=$('qA').querySelectorAll('.opt');
+ for(var k=0;k<bs.length;k++){var ii=+bs[k].getAttribute('data-i');if(ii===qq[3])bs[k].classList.add('bon');else if(ii===i)bs[k].classList.add('mal')}
+ var kq=G.sc.id+'-'+QI,gain=0;
+ if(bon){son('bonne',.5);fxj('etoiles',innerWidth/2,innerHeight/2,.7);if(!SV.quiz[kq]){SV.quiz[kq]=1;gain=5;SV.let+=5;sauver();majLet()}}else{son('clic',.3)}
+ $('qX').innerHTML=(bon?'<b>Bravo !</b>'+(gain?' +5 letchis. ':' '):'<b>Presque.</b> ')+qq[4];$('qE').style.display='block';}
+$('bQok').onclick=function(){$('quiz').style.display='none';G.modal=0;son('clic',.3)};
+/* ---------- tutoriel capteurs ---------- */
+var DR=null;
+function trayInit(){var t=$('tray');t.innerHTML='';SENS.forEach(function(c){var b=document.createElement('div');b.className='chip';b.setAttribute('data-id',c.id);b.innerHTML='<span style="color:'+c.col+'">&#9679;</span>'+c.nom;b.addEventListener('pointerdown',function(e){e.preventDefault();debut(c,b,e)});t.appendChild(b)});t.style.display='flex'}
+function debut(c,b,e){if(!G||!G.tuto||G.cap[c.id])return;DR={c:c,b:b};var g=$('ghost');g.innerHTML=b.innerHTML;g.style.display='flex';mv(e);b.setPointerCapture&&b.setPointerCapture(e.pointerId);son('clic',.3)}
+function mv(e){var g=$('ghost');g.style.left=(e.clientX-40)+'px';g.style.top=(e.clientY-60)+'px'}
+window.addEventListener('pointermove',function(e){if(DR)mv(e)});
+window.addEventListener('pointerup',function(e){if(!DR)return;var c=DR.c,b=DR.b;DR=null;$('ghost').style.display='none';
+ var r=CV.getBoundingClientRect(),x=(e.clientX-r.left)/W,y=(e.clientY-r.top)/H,best=null,bd=9;
+ SENS.forEach(function(s){if(G.cap[s.id])return;var d=Math.hypot((x-s.zx)*W,(y-s.zy)*H);if(d<bd){bd=d;best=s}});
+ if(best&&bd<W*.09){if(best.id===c.id){G.cap[c.id]=1;b.classList.add('ok');son('bonne',.5);fxj('etoiles',e.clientX,e.clientY,.6);toast(c.tip,4200);
+   if(SENS.every(function(s){return G.cap[s.id]})){G.tuto=0;SV.cap=1;sauver();setTimeout(function(){$('tray').style.display='none';toast('Observatoire équipé ! La garde commence.',2600);G.run=1},900)}}
+  else{son('clic',.3);fxe('erreur');toast('Pas ici. '+c.tip,4200)}}
+ else{toast('Dépose le capteur sur un cercle en pointillés.',2400)}});
+/* ---------- niveaux de jeu ---------- */
+function lancer(i){var sc=SC[i];G={i:i,sc:sc,t:0,idx:0,data:prepare(sc),lvl:'V',secu:100,conf:100,run:0,paused:0,modal:0,fired:{},log:[],cap:{},tuto:0,surp:0,eruptFx:0,front:0,lg:0,qok:0};
+ G.cur=G.data[0];HK.forEach(function(h){h.out=0});
+ $('title').style.display='none';$('menu').style.display='none';$('res').style.display='none';
+ $('iT').textContent='Garde '+sc.id+' : '+sc.titre;$('iP').textContent=sc.intro;$('iL').innerHTML='';$('intro').style.display='flex';majBadge();majLet();graphes()}
+$('bDebut').onclick=function(){$('intro').style.display='none';son('clic',.3);
+ if(G.i===0&&!SV.cap){G.tuto=1;G.run=0;trayInit();toast('Glisse chaque capteur sur son cercle pour équiper le volcan.',5000)}
+ else{SENS.forEach(function(s){G.cap[s.id]=1});G.run=1;$('tray').style.display='none'}};
+$('bPause').onclick=function(){if(!G)return;G.paused=!G.paused;$('bPause').innerHTML=G.paused?'&#9654;':'&#10074;&#10074;'};
+$('bVit').onclick=function(){SV.vit=SV.vit?0:1;sauver();$('bVit').style.background=SV.vit?'#ffc53d':'var(--cream)';toast(SV.vit?'Vitesse rapide':'Vitesse normale',1400)};
+$('bSon').onclick=function(){SV.snd=SV.snd?0:1;sauver();$('bSon').innerHTML=SV.snd?'&#128266;':'&#128263;'};
+function memo(open){$('memo').style.display=open?'flex':'none';if(G)G.modal=open?1:(document.getElementById('quiz').style.display==='flex'?1:0)}
+$('bMemo').onclick=function(){memo(1)};$('bMenuMemo').onclick=function(){memo(1)};$('bMemoOk').onclick=function(){memo(0)};
+$('bMenu').onclick=function(){montrerMenu()};$('bMenuFerme').onclick=function(){$('menu').style.display='none';if(G&&G.run)G.modal=0};
+$('bJouer').onclick=function(){son('clic',.3);montrerMenu()};
+$('bRaz').onclick=function(){var b=$('bRaz');if(b._ok){SV={stars:{},let:0,quiz:{},cap:0,snd:SV.snd,vit:SV.vit};sauver();b._ok=false;b.textContent='Tout effacer';majLet();montrerMenu()}else{b._ok=true;b.textContent='Vraiment tout effacer ? Touche encore'}};
+function majLet(){$('hLet').textContent=SV.let}
+function montrerMenu(){if(G)G.modal=1;$('title').style.display='none';var h='';SC.forEach(function(s,i){var st=SV.stars[s.id]||0;h+='<button class="lvlc" data-i="'+i+'"><span class="n">'+s.id+'</span><span class="t">'+s.titre+'<small>'+s.sous+'</small></span><span class="s">'+'&#9733;'.repeat(st)+'<span style="opacity:.25">'+'&#9733;'.repeat(3-st)+'</span></span></button>'});
+ $('lvls').innerHTML=h;var bs=$('lvls').querySelectorAll('.lvlc');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){son('clic',.3);lancer(+this.getAttribute('data-i'))};$('menu').style.display='flex'}
+/* choix de niveau */
+var bl=document.querySelectorAll('.lv');for(var i=0;i<bl.length;i++)bl[i].onclick=function(){if(!G||!G.run||G.paused||G.modal)return;var l=this.getAttribute('data-l');if(l===G.lvl)return;G.lvl=l;son('clic',.35);
+ toast('Proposition envoyée au préfet : <b>'+LV[l].n+'</b>',2200);fxj('anneau',innerWidth/2,innerHeight*.5,.4);majBadge()};
+/* ---------- fin de garde ---------- */
+function bandeau(idx){var n=G.log.length||1,h='<div class="bar">',cur=null,cnt=0;
+ var seg=[];G.log.forEach(function(e){var l=e[idx];if(l===cur)cnt++;else{if(cur)seg.push([cur,cnt]);cur=l;cnt=1}});if(cur)seg.push([cur,cnt]);
+ seg.forEach(function(s){h+='<i style="width:'+(s[1]/n*100)+'%;background:'+COL[s[0]]+'"></i>'});return h+'</div>'}
+function finir(){G.run=0;G.modal=1;var sc=G.sc,secu=Math.round(G.secu),conf=Math.round(G.conf);
+ var et=(secu>=80&&conf>=65)?3:(secu>=60&&conf>=45)?2:(secu>=35&&conf>=20)?1:0,old=SV.stars[sc.id]||0,gain=0;
+ if(et>old){gain=(et-old)*10;SV.stars[sc.id]=et;SV.let+=gain;sauver();majLet()}
+ son(et?'bonne':'clic',.5);if(et){fxj('confettis',innerWidth/2,innerHeight*.3,.8);fxj('banniere',innerWidth/2,innerHeight*.3,.7)}
+ var msg=et===3?'Garde parfaite : tu as protégé tout le monde sans inquiéter pour rien.':et===2?'Belle garde ! Regarde les moments où tu étais en décalage avec les signes.':et===1?'Garde terminée. Rejoue pour mieux repérer les signes de chaque niveau.':'Cette garde était difficile. Relis le mémo 📖 et recommence : tu vas y arriver.';
+ var h='<h2>Garde '+sc.id+' terminée</h2><div class="stars">'+'&#9733;'.repeat(et)+'<span style="opacity:.25">'+'&#9733;'.repeat(3-et)+'</span></div><p style="text-align:center">'+msg+(gain?' +'+gain+' letchis.':'')+'</p>'
+ +'<div class="lab">Sécurité des gens : '+secu+' %</div><div class="meter"><i style="width:'+secu+'%;background:#2f9e44"></i></div>'
+ +'<div class="lab">Confiance de la population : '+conf+' %</div><div class="meter"><i style="width:'+conf+'%;background:#2f8cf0"></i></div>'
+ +'<div class="lab">Ce que tu as proposé</div>'+bandeau(1)+'<div class="lab">Ce qu\'il fallait proposer</div>'+bandeau(2)
+ +'<p style="font-size:12px;margin-top:4px">'+Object.keys(LV).map(function(k){return '<span class="dot" style="background:'+COL[k]+'"></span>'+LV[k].n}).join(' &nbsp; ')+'</p>'
+ +'<div class="lab">À retenir</div>'+sc.retenir.map(function(r){return '<p>&#9679; '+r+'</p>'}).join('')
+
+ +'<div class="row"><button class="btn" id="bNext">'+(G.i<SC.length-1?'Garde suivante':'Menu')+'</button><button class="btn sec" id="bRej">Rejouer</button><button class="btn sec" id="bMen">Menu</button></div>'
+ +'<small>Schéma pédagogique, pas à l\'échelle. Niveaux d\'alerte : dispositif ORSEC « Volcan » de la préfecture de La Réunion.</small>';
+ $('resB').innerHTML=h;$('res').style.display='flex';var gi=G.i;
+ $('bNext').onclick=function(){if(gi<SC.length-1)lancer(gi+1);else{$('res').style.display='none';montrerMenu()}};$('bRej').onclick=function(){lancer(gi)};$('bMen').onclick=function(){$('res').style.display='none';montrerMenu()}}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&G&&G.run&&!G.paused){G.paused=1;$('bPause').innerHTML='&#9654;'}});
+/* ---------- démarrage ---------- */
+resize();majLet();$('bSon').innerHTML=SV.snd?'&#128266;':'&#128263;';if(SV.vit)$('bVit').style.background='#ffc53d';
+sur(function(){fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'volcan-alerte',manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'})});
+G=null;requestAnimationFrame(boucle);
+window.__va={SC:SC,get G(){return G},lancer:lancer,saut:function(t){if(G){G.t=t}},setLvl:function(l){G.lvl=l;majBadge()}};
+})();
+</script><script src="kwelafe-fx-quiz.js"></script>
+<script src="kwelafe-quiz-risques.js"></script>
+<script>(function(){var b=document.getElementById("bquiz");if(b)b.onclick=function(){KwFX_QUIZ.ouvrir({jeu:"volcan-alerte",banques:["risques"],titre:"Quiz du volcan et des risques",n:5})}})();</script>
+<script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des bouchons · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des bouchons<small>Pâte fine, farce, vapeur</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Pâte</button><button data-e="2">2 Farce</button><button data-e="3">3 Abaisse</button><button data-e="4">4 Cuisson</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La pâte</h2><p>La pâte des bouchons est faite de farine et d'eau. Elle doit former une boule souple qui ne colle pas aux doigts. On la laisse reposer au frais, sous un torchon humide.</p><div id="e1c"></div><div class="ligne"><button class="btn gros" id="bRep">Laisser reposer au frais</button></div><div id="e1t"></div><div id="e1j"></div></div>
+<div id="e2"><h2>La farce</h2><p>Les bouchons réunionnais sont garnis d'une farce de viande, souvent du porc haché, avec de l'ail, des oignons et un légume comme le chouchou, le chou ou le poireau.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>L'abaisse</h2><p>On étale la pâte très finement, puis on la découpe en carrés d'environ 6 cm. Trop épaisse, elle reste lourde. Trop fine, elle se déchire.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le montage et la cuisson</h2><p>On dépose une cuillère à soupe de farce sur chaque carré, on ramène les bords vers le haut pour former un bouchon, puis on cuit à la vapeur. Certains les font frire.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des bouchons</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var rep=false;
+var Ea=L.curseur($('e1c'),{id:'Ea',label:'Eau pour 250 g de farine',min:50,max:200,step:5,val:70,fmt:function(v){return v+' ml'},aide:'La quantité d\'eau est donnée « pour mémoire » : elle dépend de la farine.'});
+var bEa=L.barre($('e1j'),{label:'Souplesse de la pâte',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Po=L.curseur($('e2c'),{id:'Po',label:'Viande de porc hachée',min:50,max:500,step:25,val:100,fmt:function(v){return v+' g'}});
+var Lg=L.curseur($('e2c'),{id:'Lg',label:'Légume (chouchou, chou, poireau)',min:0,max:300,step:10,val:30,fmt:function(v){return v+' g'},aide:'Une recette en prend 150 à 200 g pour 250 g de farine.'});
+var bFa=L.barre($('e2j'),{label:'Équilibre de la farce',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ep=L.curseur($('e3c'),{id:'Ep',label:'Épaisseur de la pâte',min:0.5,max:5,step:.5,val:4,fmt:function(v){return (v+'').replace('.',',')+' mm'},aide:'1 à 2 mm au maximum.'});
+var bEp=L.barre($('e3j'),{label:'Finesse',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fa=L.curseur($('e4c'),{id:'Fa',label:'Farce par bouchon',min:.5,max:3,step:.5,val:2.5,fmt:function(v){return (v+'').replace('.',',')+' c. à soupe'}});
+var Va=L.curseur($('e4c'),{id:'Va',label:'Cuisson à la vapeur',min:0,max:30,step:1,val:3,fmt:function(v){return v+' min'},aide:'Repère : une dizaine de minutes pour de petites bouchées.'});
+var bCu=L.barre($('e4j'),{label:'Cuisson',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function pate(){return clamp(plat(Ea.get(),110,140,35)*(rep?1:.85),0,1)}
+function farce(){return clamp(plat(Po.get(),200,300,100)*.5+plat(Lg.get(),150,200,70)*.5,0,1)}
+function fin(){return plat(Ep.get(),1,2,1.5)}
+function cuis(){return clamp(plat(Fa.get(),1,1,1.5)*.4+plat(Va.get(),8,15,8)*.6,0,1)}
+function qual(){return clamp(pate()*.25+farce()*.25+fin()*.2+cuis()*.3,0,1)}
+function etoiles(){var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&rep)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bRep').onclick=function(){rep=true;$('e1t').innerHTML='<div class="bravo">La pâte repose au frais sous un torchon humide.</div>';snd.pop(.2,650);maj()};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Pâte</td><td style="text-align:right">'+Math.round(pate()*100)+' %</td></tr><tr><td>Farce</td><td style="text-align:right">'+Math.round(farce()*100)+' %</td></tr><tr><td>Finesse</td><td style="text-align:right">'+Math.round(fin()*100)+' %</td></tr><tr><td>Cuisson</td><td style="text-align:right">'+Math.round(cuis()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir à l\'apéritif avec une sauce pimentée.</div>';if(et>0)L.gagner('bouchons',et,'bouchons')}
+$('bRej').onclick=function(){rep=false;$('e1t').innerHTML='';Ea.set(70);Po.set(100);Lg.set(30);Ep.set(4);Fa.set(2.5);Va.set(3);wz.go(1);maj()};
+function maj(){bEa.set(pate()*100);bFa.set(farce()*100);bEp.set(fin()*100);bCu.set(cuis()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Réussis des bouchons à la pâte fine et bien cuits.</p>'+l(et>=1,'Qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 %, pâte reposée ★★★')+'<p class="src">Astuce : 125 ml d\'eau, repos au frais, 250 g de porc, 175 g de légume, 1,5 mm, 1 cuillère, 12 min.</p>'}
+[Ea,Po,Lg,Ep,Fa,Va].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f6ecd0','#b88a3a');c.fillStyle='#4a3a1a';c.fillRect(0,h*.88,w,h*.12);
+  function bouchon(x,y,s){c.fillStyle='#f4e4b8';c.beginPath();c.ellipse(x,y,16*s,12*s,0,0,7);c.fill();c.fillStyle='#e4d098';c.beginPath();c.moveTo(x-5*s,y-8*s);c.lineTo(x,y-18*s);c.lineTo(x+5*s,y-8*s);c.closePath();c.fill()}
+  var u=Math.min(w,h)/230;
+  if(k===1){c.fillStyle='#f4e4b8';var r=w*(.05+Math.min(Ea.get(),150)/2200);c.beginPath();c.ellipse(w*.5,h*.6,r*2,r,0,0,7);c.fill();L.etiq(c,Ea.get()+' ml d\'eau'+(rep?' · repos au frais':''),w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){c.fillStyle='#d89a8a';for(var i=0;i<Math.round(Po.get()/50);i++)c.fillRect(w*.25+(i*23)%(w*.25),h*.55+(i*11)%(h*.1),9,6);c.fillStyle='#8ab04a';for(var j=0;j<Math.round(Lg.get()/30);j++)c.fillRect(w*.55+(j*19)%(w*.2),h*.55+(j*13)%(h*.1),7,5);L.etiq(c,'porc '+Po.get()+' g · légume '+Lg.get()+' g',w*.5,h*.15,'#3a2a0c')}
+  else if(k===3){var ep=Ep.get();c.fillStyle='#f4e4b8';c.fillRect(w*.3,h*.6,w*.4,3+ep*2.5);c.fillStyle='#c8a868';c.fillRect(w*.3,h*.6+3+ep*2.5,w*.4,3);L.etiq(c,(ep+'').replace('.',',')+' mm',w*.5,h*.15,'#3a2a0c')}
+  else if(k===4){for(var i=0;i<6;i++)bouchon(w*.25+i*w*.1,h*.6+(i%2)*h*.05,u*1.4);c.fillStyle='rgba(255,255,255,.55)';for(var b=0;b<Math.round(Va.get()/3);b++){c.beginPath();c.arc(w*.2+((b*41+t*20)%(w*.6)),h*.45-((b*17+t*18)%(h*.2)),3,0,7);c.fill()}L.etiq(c,Va.get()+' min à la vapeur',w*.5,h*.15,'#3a2a0c')}
+  else{for(var i=0;i<6;i++)bouchon(w*.25+i*w*.1,h*.6+(i%2)*h*.05,u*1.4);L.etiq(c,'Bouchons péi',w*.5,h*.15,'#3a2a0c')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que sont les bouchons ?',r:'Ce sont des bouchées apéritives réunionnaises : une farce de porc local, enrobée d\'une pâte fondante, cuite à la vapeur ou frite. Ils s\'inspirent de la cuisine chinoise, mais les Réunionnais se les sont appropriés. Le pain bouchon est un classique de la cuisine de rue.',src:'Auchan (bouchons au porc péi) ; Ryo.co ; Pain bouchon (guide)'},
+ {q:'Comment prépare-t-on la pâte et la farce ?',r:'Dans la recette de Christian Antou, la pâte se fait avec 250 g de farine et de l\'eau, en travaillant jusqu\'à une boule souple qui ne colle pas. La farce associe viande, poisson ou crevettes à un légume : chouchou, chou ou poireau, 150 à 200 g. La quantité d\'eau est donnée « pour mémoire ».',src:'Afrik.com (recette de Christian Antou)'},
+ {q:'Quelle épaisseur ?',r:'On abaisse la pâte à 1 ou 2 mm au maximum, avec de la farine ou de la fécule de manioc pour éviter qu\'elle colle, puis on découpe des carrés d\'environ 6 cm.',src:'Afrik.com (recette de Christian Antou)'},
+ {q:'Comment les monte-t-on ?',r:'On dépose une cuillère à soupe de farce sur chaque carré et on ramène les extrémités vers le sommet pour obtenir une forme de bouchon, avant la cuisson à la vapeur.',src:'Afrik.com (recette de Christian Antou)'},
+ {q:'Que valent les temps du labo ?',r:'Aucune source réunionnaise trouvée ne donne la durée précise de cuisson à la vapeur. Le labo prend un ordre de grandeur de quelques minutes à une quinzaine de minutes pour de petites bouchées. Les doses de porc et d\'eau sont aussi des repères.',src:'Limite du labo'}
+]);
+L.init({jeu:'bouchons',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__bo={Ea:Ea,Po:Po,Lg:Lg,Ep:Ep,Fa:Fa,Va:Va,etoiles:etoiles,wz:wz,set:function(r){rep=r;maj()}};
+
+})();
+</script></body></html>

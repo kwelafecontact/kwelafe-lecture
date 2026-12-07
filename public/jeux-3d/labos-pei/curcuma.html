@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du curcuma · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du curcuma<small>Du rhizome à la poudre d'or</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Rhizomes</button><button data-e="2">2 Cuisson</button><button data-e="3">3 Séchage</button><button data-e="4">4 Mouture</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Les rhizomes</h2><p>Le curcuma, le « safran péi », est un rhizome qui ressemble au gingembre. Après la récolte, on le lave. Faut-il l'éplucher ? La peau pèse dans la balance : l'enlever fait perdre de la matière, mais la poudre est d'un jaune plus vif.</p><div class="ligne"><button class="btn gros" id="bPeau">Garder la peau</button><button class="btn gros" id="bEpl">Éplucher</button></div><div id="e1j"></div></div>
+<div id="e2"><h2>La cuisson</h2><p>On cuit les rhizomes dans l'eau chaude. Une cuisson longue ramollit mais fait perdre de la curcumine. Trouve le bon compromis.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Le séchage</h2><p>Les rhizomes tranchés sèchent à l'air chaud. Au-dessus de 60 °C, on abîme les parfums et la matière colorante. Sèche jusqu'à environ 11 % d'eau.</p><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bSech">Lancer le séchage</button><button class="btn" id="bSechStop">Arrêter</button></div><div id="e3m"></div></div>
+<div id="e4"><h2>La mouture</h2><p>On broie les tranches sèches pour obtenir la poudre d'or. Plus la poudre est fine, plus elle colore.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une préparation</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var peau=null,S=null;
+var Tc=L.curseur($('e2c'),{id:'Tc',label:'Température de l\'eau',min:60,max:100,step:1,val:80,fmt:function(v){return v+' °C'},aide:'Les études citées cuisent à 95 °C ou à l\'ébullition.'});
+var Dc=L.curseur($('e2c'),{id:'Dc',label:'Durée de cuisson',min:0,max:90,step:1,val:10,fmt:function(v){return v+' min'},aide:'Entre 3 minutes (cuisson douce) et 40 minutes (cuisson traditionnelle).'});
+var bCu=L.barre($('e2j'),{label:'Curcumine conservée',min:0,max:100,zones:[[0,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bCo=L.barre($('e2j'),{label:'Rhizome bien cuit',min:0,max:100,zones:[[0,40,'mal'],[40,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Ts=L.curseur($('e3c'),{id:'Ts',label:'Température de l\'air de séchage',min:30,max:80,step:1,val:50,fmt:function(v){return v+' °C'},aide:'Au-dessus de 60 °C, les composés volatils et les curcuminoïdes se dégradent.'});
+var bEa=L.barre($('e3j'),{label:'Eau restante (% de la matière sèche)',min:0,max:500,zones:[[0,15,'ok'],[15,60,'warn'],[60,500,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Objectif : environ 11 %.'});
+var bJo=L.barre($('e3j'),{label:'Jours de séchage',min:0,max:30,zones:[[0,30,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' j'}});
+var bPe=L.barre($('e3j'),{label:'Matière colorante perdue au séchage',min:0,max:50,zones:[[0,15,'ok'],[15,30,'warn'],[30,50,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Jusqu\'à 38 % dans l\'étude citée.'});
+var Gr=L.curseur($('e4c'),{id:'Gr',label:'Finesse de la poudre',min:0,max:100,step:1,val:50,fmt:function(v){return v<34?'grossière':v<67?'moyenne':'fine'},aide:'Fine : grains sous 500 microns. Grossière : sous 750 microns.'});
+var bRe=L.barre($('e4j'),{label:'Poudre pour 100 kg de rhizomes frais',min:0,max:16,zones:[[0,10,'warn'],[10,16,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' kg'},aide:'Entre 9,8 et 14,5 kg selon les études.'});
+function nv(){peau=null;S={on:false,fin:false,eau:600,j:0,perte:0};$('bSech').disabled=false;$('e3m').innerHTML='';$('e1j').innerHTML=''}
+function ret(){return peau?1:1}
+function cur(){return clamp(Math.exp(-Dc.get()/160)*(Tc.get()>96?.97:1),.3,1)}
+function cuit(){return clamp(plat(Dc.get(),3,45,10)*(Tc.get()>=90?1:.6+(Tc.get()-60)/75),0,1)}
+function perteSech(){var T=Ts.get();return clamp(8+Math.max(0,T-55)*1.4+(T<40?3:0),0,50)}
+function rendement(){var base=peau?14.5:11.3;var f=Gr.get();return base*(1-.08*(f/100)*0)+(peau?0:0)}
+function couleur(){return clamp((peau?.82:1)*(Gr.get()/100*.3+.7),0,1)}
+function etoiles(){if(!S.fin||peau==null)return 0;var q=cur()*(1-perteSech()/100),eau=S.eau,c=cuit(),s=0;if(eau<=20&&eau>=6)s=1;else return 0;if(q>=.6&&c>=.6)s=2;if(s===2&&q>=.68&&Ts.get()<=62&&Dc.get()<=45&&Gr.get()>=50)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bPeau').onclick=function(){peau=false;ch('Peau gardée : plus de poudre, un peu moins vive.')};
+$('bEpl').onclick=function(){peau=true;ch('Épluché : environ 30 % de matière en moins, mais un jaune plus vif.')};
+function ch(t){$('e1j').innerHTML='<div class="bravo">'+t+'</div>';snd.pop(.2,600);maj()}
+$('bSech').onclick=function(){if(peau==null){L.toast('Choisis d\'abord éplucher ou non.',2000);return}if(S.on||S.fin)return;S.on=true;this.disabled=true;snd.pop(.2,450)};
+$('bSechStop').onclick=function(){if(S.on)finS()};
+function finS(){S.on=false;S.fin=true;var ok=S.eau<=20&&S.eau>=6;$('e3m').innerHTML='<div class="'+(ok?'bravo':'alerte')+'">Séchage arrêté après '+S.j.toFixed(1).replace('.',',')+' jours : il reste '+Math.round(S.eau)+' % d\'eau.'+(S.eau>20?' C\'est trop humide : risque de moisissure.':S.eau<6?' Très sec, la matière a souffert.':'')+'</div>';maj()}
+function stepS(dt){if(!S.on)return;var T=Ts.get(),d=dt*L.vitesse()*.25;var rate=.15+(T-30)/50*.5;
+  S.eau=Math.max(5,S.eau-(S.eau-4)*(1-Math.exp(-rate*d)));S.j+=d;if(S.j>=30||S.eau<=7.5)finS()}
+function bilan(){var et=etoiles(),q=cur()*(1-perteSech()/100);
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Peau</td><td style="text-align:right">'+(peau==null?'?':peau?'épluché':'gardée')+'</td></tr><tr><td>Curcumine conservée</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr><tr><td>Eau restante</td><td style="text-align:right">'+(S.fin?Math.round(S.eau)+' %':'?')+'</td></tr><tr><td>Poudre pour 100 kg</td><td style="text-align:right">'+rendement().toFixed(1).replace('.',',')+' kg</td></tr></table><p>'+(!S.fin?'Termine d\'abord le séchage.':et>=3?'Superbe : une poudre d\'or riche en curcumine.':et>=1?'Bonne poudre. Cherche à mieux protéger la curcumine.':'Il faut sécher jusqu\'à environ 11 % d\'eau.')+'</p><p class="src">Modèle pédagogique.</p>';
+  $('e5t').innerHTML=h;if(et>0)L.gagner('curcuma',et,'poudre de curcuma')}
+$('bRej').onclick=function(){nv();Tc.set(80);Dc.set(10);Ts.set(50);Gr.set(50);wz.go(1);maj()};
+function maj(){bCu.set(cur()*100);bCo.set(cuit()*100);bEa.set(S.eau);bJo.set(S.j);bPe.set(perteSech());bRe.set(rendement());
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Curcumine <b>'+Math.round(cur()*(1-perteSech()/100)*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Obtiens une poudre sèche qui garde un maximum de curcumine.</p>'+l(et>=1,'Séchage terminé, eau entre 6 et 20 % ★')+l(et>=2,'Au moins 60 % de curcumine et bien cuit ★★')+l(et>=3,'Séchage à 62 °C maximum, cuisson de 45 min maximum, poudre moyenne ou fine ★★★')+'<p class="src">Astuce : une cuisson douce et courte, un séchage à 60 °C, puis une mouture moyenne.</p>'}
+[Tc,Dc,Ts,Gr].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#f0dca0','#a07a2a');c.fillStyle='#6b4e1c';c.fillRect(0,h*.88,w,h*.12);
+  function rhiz(x,y,s,col){c.fillStyle=col;c.save();c.translate(x,y);c.rotate(.2);rr(c,-30*s,-9*s,60*s,18*s,9*s);c.fill();rr(c,-6*s,-24*s,16*s,22*s,8*s);c.fill();c.restore()}
+  if(k===1){var col=peau===true?'#e8a020':'#b88a40';for(var i=0;i<7;i++)rhiz(w*.15+i*w*.11,h*.55+Math.sin(i*2)*h*.1,Math.min(w,h)/220*1.2,col);L.etiq(c,peau==null?'garder la peau ou éplucher ?':peau?'épluché (jaune vif)':'avec la peau',w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){c.fillStyle='#8a8f96';rr(c,w*.2,h*.35,w*.6,h*.4,18);c.fill();c.fillStyle='rgba(120,180,220,.8)';rr(c,w*.22,h*.4,w*.56,h*.33,12);c.fill();var T=Tc.get();for(var b=0;b<Math.round((T-55)/2);b++){c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(w*.25+((b*41+t*30)%(w*.5)),h*.72-((b*29+t*35)%(h*.3)),2+b%3,0,7);c.fill()}
+    for(var i=0;i<4;i++)rhiz(w*.35+i*w*.1,h*.58,Math.min(w,h)/260,'#e0a020');c.fillStyle='#ff7a3a';for(var f=0;f<5;f++){c.beginPath();c.ellipse(w*.35+f*w*.075,h*.8,6,10+Math.sin(t*9+f)*3,0,0,7);c.fill()}L.etiq(c,T+' °C · '+Dc.get()+' min',w*.5,h*.28,'#3a2a0c')}
+  else if(k===3){var m=clamp((S.eau-8)/592,0,1);for(var i=0;i<5;i++){c.fillStyle='rgb('+Math.round(230-m*10)+','+Math.round(170-m*20)+','+Math.round(30+m*20)+')';rr(c,w*.12+i*w*.17,h*.4+(i%2)*h*.08,w*.12*(.7+.3*m),h*.2*(.5+.5*m),10);c.fill()}
+    c.fillStyle='#ffd24a';c.beginPath();c.arc(w*.88,h*.12,h*.06,0,7);c.fill();L.etiq(c,'séchage '+Ts.get()+' °C · '+Math.round(S.eau)+' % d\'eau',w*.5,h*.22,'#3a2a0c')}
+  else if(k===4){c.fillStyle='#8a8f96';rr(c,w*.3,h*.28,w*.4,h*.35,16);c.fill();var f2=Gr.get()/100;c.fillStyle='rgb('+Math.round(235-f2*10)+','+Math.round(175+f2*10)+','+Math.round(30)+')';for(var p=0;p<90;p++){var px=w*.25+((p*53)%(w*.5)),py=h*.62+((p*37)%(h*.18));c.fillRect(px,py,2+(1-f2)*3,2+(1-f2)*3)}L.etiq(c,'poudre '+(f2<.34?'grossière':f2<.67?'moyenne':'fine'),w*.5,h*.2,'#3a2a0c')}
+  else{c.fillStyle='rgba(255,215,60,.9)';c.beginPath();c.moveTo(w*.3,h*.7);c.quadraticCurveTo(w*.5,h*.3,w*.7,h*.7);c.closePath();c.fill();L.etiq(c,'La poudre d\'or',w*.5,h*.15,'#3a2a0c')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Pourquoi appelle-t-on le curcuma « safran péi » ?',r:'À La Réunion, le curcuma est appelé « safran péi », c\'est-à-dire safran du pays. Ce n\'est pas le vrai safran, qui vient des stigmates d\'un crocus. Le curcuma est un rhizome cultivé sur l\'île, surtout dans le sud, et la Plaine des Grègues en est la capitale.',src:'Réunion Tourisme ; Île aux épices ; Sud Réunion Tourisme'},
+ {q:'Qu\'est-ce que la curcumine ?',r:'La curcumine est la principale matière colorante du curcuma, parmi les curcuminoïdes. Selon une étude de 2023, un rhizome frais en contient environ 114 mg par gramme (analyse de laboratoire sur un lot précis).',src:'Foods 2023 (Zagórska et coll.)'},
+ {q:'Faut-il cuire longtemps les rhizomes ?',r:'Les études ne donnent pas la même réponse. Pour des méthodes traditionnelles, plus la cuisson dure, moins il reste de curcumine : la meilleure conservation à l\'eau bouillante a été obtenue avec 40 minutes. Une étude du CIRAD conclut qu\'une cuisson douce de 3 minutes à 95 °C suivie d\'un séchage à 60 °C donne la poudre la plus riche. Le labo te laisse tester les deux.',src:'Jayashree et Zachariah 2016 (FAO Agris) ; Yin et coll. 2022-2023 (CIRAD, Agris)'},
+ {q:'Pourquoi ne pas sécher trop chaud ?',r:'Au-dessus de 60 °C, l\'air de séchage dégrade les composés volatils et les curcuminoïdes. Le séchage lui-même fait baisser les curcuminoïdes de moins de 38 % et l\'huile essentielle de moins de 13 %.',src:'CIRAD (HAL INRAE) ; Yin et coll. 2022 (Agris)'},
+ {q:'Que perd-on en épluchant ?',r:'Enlever la peau fait perdre environ 30 % de la masse, mais la poudre obtenue a un jaune plus intense. Le rendement en poudre va de 9,8 à 14,5 g pour 100 g de rhizome selon les traitements.',src:'Brazilian Archives of Biology and Technology 2002 (DOAJ)'},
+ {q:'Pourquoi broyer en poudre fine ?',r:'Dans l\'étude du CIRAD, deux poudres ont été comparées : fine (sous 500 microns) et grossière (sous 750 microns), après séchage à environ 11 % d\'eau.',src:'Yin et coll. 2023 (Agris)'}
+]);
+L.faune('tectec');L.init({jeu:'curcuma',onMode:function(){maj()}});
+L.loop(function(dt){stepS(dt);if(wz.cur()===3)maj()},dessin);
+window.__c={get S(){return S},get peau(){return peau},Tc:Tc,Dc:Dc,Ts:Ts,Gr:Gr,etoiles:etoiles,wz:wz,set:function(p){peau=p;maj()}};
+
+})();
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des samoussas · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des samoussas<small>Farce, pliage, friture</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Farce</button><button data-e="2">2 Froid</button><button data-e="3">3 Pliage</button><button data-e="4">4 Friture</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>La farce</h2><p>Une farce péi : thon, oignons verts, safran péi (curcuma), gingembre et zeste de combava. Dose chaque ingrédient.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Refroidir la farce</h2><p>Une farce chaude détrempe la feuille. Laisse-la refroidir avant de garnir.</p><div class="ligne"><button class="btn gros" id="bFr">Laisser refroidir</button></div><div id="e2t"></div></div>
+<div id="e3"><h2>Le pliage</h2><p>On dépose une cuillère de farce au bout de la feuille et on replie plusieurs fois en triangle. Un peu d'eau ou de pâte colle le dernier pli.</p><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bCo">Coller le dernier pli</button></div><div id="e3t"></div></div>
+<div id="e4"><h2>La friture</h2><p>Les samoussas dorent dans l'huile. Trop de temps, ils noircissent. Trop peu, ils restent pâles.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des samoussas</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+function sel(id,f){$(id).onclick=function(){f();snd.pop(.2,650);maj()}}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right">'+b+'</td></tr>'}
+function lis(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+
+var froid=false,colle=false;
+var Th=L.curseur($('e1c'),{id:'Th',label:'Thon',min:0,max:300,step:25,val:0,fmt:function(v){return v+' g'}});
+var Ov=L.curseur($('e1c'),{id:'Ov',label:'Oignons verts',min:0,max:100,step:10,val:0,fmt:function(v){return v+' g'}});
+var Cu=L.curseur($('e1c'),{id:'Cu',label:'Safran péi (curcuma)',min:0,max:6,step:1,val:0,fmt:function(v){return (v/2)+' c. à café'}});
+var Cb=L.curseur($('e1c'),{id:'Cb',label:'Zeste de combava',min:0,max:4,step:1,val:0,fmt:function(v){return v+' zeste'}});
+var bFa=L.barre($('e1j'),{label:'Goût de la farce',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fa=L.curseur($('e3c'),{id:'Fa',label:'Farce par samoussa',min:5,max:60,step:5,val:5,fmt:function(v){return v+' g'},aide:'Environ une cuillère à soupe.'});
+var Pl=L.curseur($('e3c'),{id:'Pl',label:'Nombre de plis',min:1,max:8,step:1,val:1,fmt:function(v){return v+''}});
+var bPl=L.barre($('e3j'),{label:'Tenue du triangle',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Hu=L.curseur($('e4c'),{id:'Hu',label:'Température de l\'huile',min:120,max:220,step:5,val:130,fmt:function(v){return v+' °C'},aide:'Repère indicatif.'});
+var Du=L.curseur($('e4c'),{id:'Du',label:'Durée de friture',min:1,max:8,step:1,val:1,fmt:function(v){return v+' min'}});
+var bFri=L.barre($('e4j'),{label:'Dorure',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function far(){return clamp(plat(Th.get(),100,200,100)*.3+plat(Ov.get(),30,60,30)*.2+plat(Cu.get(),1,2,2)*.2+plat(Cb.get(),1,2,2)*.15,0,1)/.85*(froid?1:.8)}
+function pli(){return clamp(plat(Fa.get(),15,25,15)*.5+plat(Pl.get(),4,6,3)*.5,0,1)*(colle?1:.7)}
+function fri(){return plat(Hu.get(),170,185,35)*plat(Du.get(),2,4,2)}
+function qual(){return clamp(far()*.35+pli()*.35+fri()*.3,0,1)}
+function etoiles(){var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&froid&&colle)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+sel('bFr',function(){froid=true;$('e2t').innerHTML='<div class="bravo">Farce refroidie : la feuille restera croustillante.</div>'});
+sel('bCo',function(){colle=true;$('e3t').innerHTML='<div class="bravo">Dernier pli collé : le samoussa tiendra à la friture.</div>'});
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse">'+row('Farce',Math.round(far()*100)+' %')+row('Pliage',Math.round(pli()*100)+' %')+row('Friture',Math.round(fri()*100)+' %')+row('Qualité','<b>'+Math.round(q*100)+' %</b>')+'</table><div class="doux">À servir chaud, avec une sauce pimentée.</div>';if(et>0)L.gagner('samoussas',et,'samoussas')}
+$('bRej').onclick=function(){froid=false;colle=false;['e2t','e3t'].forEach(function(i){$(i).innerHTML=''});Th.set(0);Ov.set(0);Cu.set(0);Cb.set(0);Fa.set(5);Pl.set(1);Hu.set(130);Du.set(1);wz.go(1);maj()};
+function maj(){bFa.set(far()*100);bPl.set(pli()*100);bFri.set(fri()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();
+  $('defi').innerHTML='<p>Réussis des samoussas bien garnis, bien pliés et dorés.</p>'+lis(et>=1,'Qualité d\'au moins 40 % ★')+lis(et>=2,'Qualité d\'au moins 60 % ★★')+lis(et>=3,'Qualité d\'au moins 80 %, farce refroidie et pli collé ★★★')+'<p class="src">Astuce : 150 g de thon, 40 g d\'oignons verts, 1 c. à café de safran péi, 1 zeste de combava, 20 g de farce, 5 plis, huile à 180 °C pendant 3 min.</p>'}
+[Th,Ov,Cu,Cb,Fa,Pl,Hu,Du].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#fdeccc','#d88a30');c.fillStyle='#5a3414';c.fillRect(0,h*.88,w,h*.12);
+  var u=Math.min(w,h)/230;
+  function tri(x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y+s*.8);c.lineTo(x-s,y+s*.8);c.closePath();c.fill()}
+  if(k===1){c.fillStyle='#e8d0a8';c.beginPath();c.ellipse(w*.5,h*.62,w*.18,h*.07,0,0,7);c.fill();c.fillStyle='#d88a70';for(var i=0;i<Math.round(Th.get()/25);i++)c.fillRect(w*.4+(i*9)%(w*.2),h*.58+(i*5)%(h*.06),6,3);L.etiq(c,'farce thon '+Th.get()+' g',w*.5,h*.15,'#3a2008')}
+  else if(k===2){c.fillStyle='#e8d0a8';c.beginPath();c.ellipse(w*.5,h*.62,w*.18,h*.07,0,0,7);c.fill();if(!froid){c.fillStyle='rgba(255,255,255,.6)';for(var q=0;q<5;q++){c.beginPath();c.arc(w*.42+q*w*.04,h*.55-((q*9+t*20)%(h*.1)),2,0,7);c.fill()}}L.etiq(c,froid?'farce refroidie':'farce encore chaude',w*.5,h*.15,'#3a2008')}
+  else if(k===3){tri(w*.5,h*.6,u*(20+Pl.get()*1.5),'#f0d890');c.fillStyle='rgba(0,0,0,.2)';for(var p=0;p<Pl.get();p++)c.fillRect(w*.5-u*10,h*.5+p*u*3,u*20,1);L.etiq(c,Pl.get()+' plis · '+Fa.get()+' g',w*.5,h*.15,'#3a2008')}
+  else if(k===4){c.fillStyle='#3a3a3e';c.beginPath();c.ellipse(w*.5,h*.66,w*.22,h*.06,0,0,7);c.fill();var d=clamp(Hu.get()/220*Du.get()/4,0,1.4),col='rgb('+Math.round(240-d*120)+','+Math.round(216-d*130)+','+Math.round(144-d*100)+')';for(var b=0;b<3;b++)tri(w*.38+b*w*.12,h*.63+Math.sin(t*3+b)*2,u*12,col);L.etiq(c,Hu.get()+' °C · '+Du.get()+' min',w*.5,h*.15,'#3a2008')}
+  else{for(var b=0;b<4;b++)tri(w*.34+b*w*.11,h*.62,u*14,'#d8a040');L.etiq(c,'Samoussas péi',w*.5,h*.15,'#3a2008')}}
+wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'D\'où viennent les samoussas ?',r:'Le samoussa est un petit beignet de pâte de blé farci, originaire du nord de l\'Inde. On le retrouve à La Réunion, où samoussas et bonbons piments sont des classiques de l\'apéritif.',src:'Démotivateur ; Réunion Tourisme'},
+ {q:'Quelle farce péi ?',r:'Une recette réunionnaise de samoussas au thon et au combava associe oignons verts, safran « pays » (curcuma), gingembre râpé et zeste de combava, pour environ 20 samoussas.',src:'Afrik.com'},
+ {q:'Comment les plie-t-on ?',r:'On étale la galette de riz ou la feuille de brick, on dépose une cuillère à soupe de farce à une extrémité et on replie plusieurs fois en triangle. On humidifie pour que le samoussa tienne.',src:'Afrik.com ; Démotivateur'},
+ {q:'Pourquoi refroidir la farce ?',r:'Il faut bien laisser refroidir la farce avant de garnir les feuilles. Sinon elles se détrempent et les samoussas sont nettement moins croustillants.',src:'Marie Food Tips'},
+ {q:'Que valent les chiffres du labo ?',r:'Les feuilles de brick ne sont pas forcément fabriquées sur l\'île : le labo porte sur la farce, le pliage et la friture. La température de 170 à 185 °C, la durée et les doses sont des repères pédagogiques, non tirés d\'une recette réunionnaise précise.',src:'Limite du labo'}
+]);
+L.init({jeu:'samoussas',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__sm={Th:Th,Ov:Ov,Cu:Cu,Cb:Cb,Fa:Fa,Pl:Pl,Hu:Hu,Du:Du,etoiles:etoiles,wz:wz,set:function(a,b){froid=a;colle=b;maj()}};
+
+})();
+</script></body></html>

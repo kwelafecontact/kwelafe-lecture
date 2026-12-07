@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo du vétiver · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo du vétiver<small>Des racines à l'huile essentielle</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Récolte</button><button data-e="2">2 Distillation</button><button data-e="3">3 Séparation</button><button data-e="4">4 Bilan</button></div>
+<div id="e1"><h2>Quand arracher le vétiver ?</h2><p>Le vétiver est une herbe dont les racines profondes contiennent l'huile. Plus on attend, plus les racines grossissent et s'enrichissent, mais attendre coûte du temps et de la place.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>La distillation à la vapeur</h2><p>La vapeur d'eau passe à travers les racines et emporte l'huile. Elle sort ensuite refroidie. Cette distillation est très longue : il faut tenir l'alambic chaud sans gaspiller le bois.</p><div id="e2c"></div><div id="e2j"></div><div class="ligne"><button class="btn gros" id="bGo">Allumer l'alambic</button><button class="btn" id="bStop">Arrêter</button></div><div id="e2m"></div></div>
+<div id="e3"><h2>Le vase florentin</h2><p>L'huile et l'eau ne se mélangent pas. L'huile de vétiver est un peu plus légère que l'eau et flotte. Règle le robinet pour ne soutirer que l'huile, sans la perdre ni la mélanger.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le bilan</h2><div id="e4t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire une récolte</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage. Les rendements affichés sont des ordres de grandeur.</p></div>
+<div class="volet" id="v3"><h2>Le défi du distillateur</h2><p>Obtiens beaucoup d'huile, de belle qualité, sans gaspiller d'énergie.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+var Ag=L.curseur($('e1c'),{id:'Ag',label:'Âge des plants à la récolte',min:6,max:24,step:1,val:10,fmt:function(v){return v+' mois'},aide:'Les racines atteignent environ 1 m après 12 mois ; le meilleur rendement se situe vers 18 mois.'});
+var bRo=L.barre($('e1j'),{label:'Taille des racines',min:0,max:130,zones:[[0,70,'warn'],[70,130,'ok']],fmt:function(v){return Math.round(v)+' cm'}});
+var bRe=L.barre($('e1j'),{label:'Richesse en huile des racines',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fi=L.curseur($('e2c'),{id:'Fi',label:'Chauffe (bois sous l\'alambic)',min:10,max:100,step:1,val:50,fmt:function(v){return v+' %'},aide:'Plus de chauffe, une extraction plus rapide mais un coût en bois et une huile moins fine.'});
+var bEx=L.barre($('e2j'),{label:'Huile extraite des racines',min:0,max:100,zones:[[0,60,'warn'],[60,90,'ok'],[90,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bTm=L.barre($('e2j'),{label:'Temps de distillation',min:0,max:48,zones:[[0,18,'warn'],[18,30,'ok'],[30,48,'warn']],fmt:function(v){return Math.round(v)+' h'},aide:'Les sources parlent de plus de 24 heures.'});
+var bEn=L.barre($('e2j'),{label:'Bois consommé',min:0,max:100,zones:[[0,50,'ok'],[50,80,'warn'],[80,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+var So=L.curseur($('e3c'),{id:'So',label:'Hauteur du robinet de soutirage',min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:'Trop bas, tu prends de l\'eau. Trop haut, de l\'huile reste dans le vase.'});
+var bPu=L.barre($('e3j'),{label:'Pureté de l\'huile récupérée',min:0,max:100,zones:[[0,70,'mal'],[70,90,'warn'],[90,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bPe=L.barre($('e3j'),{label:'Huile récupérée',min:0,max:100,zones:[[0,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var R=null;
+function nv(){R={on:false,fin:false,h:0,ex:0,en:0}}
+var ROOT=1000;
+function riche(){var a=Ag.get();return clamp(.35+.65*Math.exp(-Math.pow((a-18)/7,2)),.2,1)}
+function rend(){return 1.2*riche()}
+function extr(){return R.ex}
+function qual(){var f=Fi.get();return clamp(1-Math.max(0,f-70)/70,.5,1)*(R.h>=24?1:.8+R.h/120)}
+function sep(){var s=So.get(),pur=clamp(plat(s,40,60,25),0,1),perte=clamp(plat(s,40,60,30),.1,1);if(s<40)pur=clamp(1-(40-s)/50,.3,1);if(s>60)perte=clamp(1-(s-60)/60,.2,1);return{pur:pur,rec:perte}}
+function huile(){var sp=sep();return ROOT*rend()/100*extr()*sp.rec}
+function etoiles(){if(!R.fin)return 0;var y=huile()/ROOT*100,sp=sep(),q=qual()*sp.pur,s=0;if(y>=.7)s=1;if(s&&y>=.95&&q>=.8)s=2;if(s===2&&y>=1.05&&q>=.9&&R.en<=70)s=3;return s}
+var wz=L.wizard(4,function(k){if(k===4)bilan();maj()});
+$('bGo').onclick=function(){if(R.on||R.fin)return;R.on=true;this.disabled=true;snd.pop(.2,450)};
+$('bStop').onclick=function(){if(R.on)fin()};
+function fin(){R.on=false;R.fin=true;snd.silence();$('e2m').innerHTML='<div class="'+(R.ex>.85?'bravo':'alerte')+'">Distillation arrêtée après '+Math.round(R.h)+' h : '+Math.round(R.ex*100)+' % de l\'huile est extraite.'+(R.ex<.6?' Il reste beaucoup d\'huile dans les racines.':'')+'</div>';maj()}
+function step(dt){if(!R.on)return;var d=dt*L.vitesse()*1.2,f=Fi.get()/100;var h=d,k=.06+.13*f;
+  R.ex+= (1-R.ex)*(1-Math.exp(-k*h));R.h+=h;R.en=clamp(R.en+h*f*100/36,0,100);
+  snd.boucle('feu',f*.2);snd.boucle('vapeur',.14);
+  if(R.en>=100||R.h>=48){fin()}}
+$('bRej').onclick=function(){nv();$('bGo').disabled=false;$('e2m').innerHTML='';Ag.set(10);Fi.set(50);So.set(20);wz.go(1);maj()};
+function bilan(){var et=etoiles(),y=huile()/ROOT*100,sp=sep();
+  var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Racines distillées</td><td style="text-align:right">'+ROOT+' kg</td></tr><tr><td>Huile obtenue</td><td style="text-align:right"><b>'+huile().toFixed(1).replace('.',',')+' kg</b></td></tr><tr><td>Rendement</td><td style="text-align:right">'+y.toFixed(2).replace('.',',')+' %</td></tr><tr><td>Racines pour 1 kg d\'huile</td><td style="text-align:right">'+(huile()>0?Math.round(ROOT/huile()):'?')+' kg</td></tr><tr><td>Qualité</td><td style="text-align:right">'+Math.round(qual()*sp.pur*100)+' %</td></tr><tr><td>Bois consommé</td><td style="text-align:right">'+Math.round(R.en)+' %</td></tr></table>';
+  h+='<p>'+(!R.fin?'Termine d\'abord la distillation.':et>=3?'Superbe : beaucoup d\'huile, très fine, avec peu de bois.':et>=1?'Bonne huile. Regarde ce que tu peux encore améliorer.':'Rendement trop faible : récolte plus tard et distille plus longtemps.')+'</p><p class="src">Modèle pédagogique : environ 150 kg de racines pour 1 kg d\'huile, soit 0,7 à 1,2 % selon les sources.</p>';
+  $('e4t').innerHTML=h;if(et>0)L.gagner('vetiver',et,'huile de vétiver')}
+function maj(){var a=Ag.get(),ri=riche();bRo.set(clamp((a-3)*7.5,0,130));bRe.set(ri*100);bEx.set(R.ex*100);bTm.set(R.h);bEn.set(R.en);var sp=sep();bPu.set(sp.pur*qual()*100);bPe.set(sp.rec*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 4</b></span><span>Rendement <b>'+(R.fin?(huile()/ROOT*100).toFixed(2).replace('.',','):(rend()*R.ex).toFixed(2).replace('.',','))+' %</b></span>';
+  var et=etoiles(),y=R.fin?huile()/ROOT*100:0;function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML=l(et>=1,'Rendement d\'au moins 0,7 % ★')+l(et>=2,'Rendement 0,95 % et belle qualité ★★')+l(et>=3,'Rendement 1,05 %, qualité très fine, bois ≤ 70 % ★★★')+'<p class="src">Astuce : récolte vers 18 mois, distille plus de 24 heures sans trop pousser le feu, soutire entre 40 et 60 %.</p>';}
+[Ag,Fi,So].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,k===1?'#cfe0c0':'#d9cdb0',k===1?'#8a6d45':'#8a7550');
+  if(k===1){var a=Ag.get(),hh=clamp((a-3)/21,.1,1);c.strokeStyle='#4a8a3a';c.lineWidth=3;
+    for(var i=0;i<26;i++){var x=w*.08+i*w*.035,sw=Math.sin(t*1.5+i)*8,top=h*.5-h*.28*Math.min(1,hh*1.2);c.beginPath();c.moveTo(x,h*.5);c.quadraticCurveTo(x+sw,h*.35,x+sw*1.6,top);c.stroke()}
+    c.fillStyle='#7a5a35';c.fillRect(0,h*.5,w,h*.5);c.strokeStyle='#d8b878';c.lineWidth=2;
+    for(var j=0;j<20;j++){var xx=w*.1+j*w*.04,len=h*.42*hh*(.8+.2*Math.sin(j*3));c.beginPath();c.moveTo(xx,h*.5);c.quadraticCurveTo(xx+Math.sin(j)*14,h*.5+len*.6,xx+Math.sin(j*2)*10,h*.5+len);c.stroke()}
+    L.etiq(c,'racines : '+Math.round(clamp((a-3)*7.5,0,130))+' cm',w*.35,h*.9,'#fff');
+  }else if(k===2||k===4){
+    var cx=w*.2,cy=h*.2,cw=w*.2,ch=h*.55;c.fillStyle='#b9772e';L.rr(c,cx,cy,cw,ch,16);c.fill();
+    c.fillStyle='#6b8a3a';c.fillRect(cx+10,cy+ch*(1-.8),cw-20,ch*.6);L.etiq(c,'racines',cx+cw/2,cy+ch*.45,'#fff');
+    var f=Fi.get()/100;for(var fl=0;fl<6;fl++){c.fillStyle=R.on||k===4?'#ff7a3a':'#774';c.beginPath();c.ellipse(cx+cw/2+(fl-2.5)*10,cy+ch+14,6,6+(R.on?f*18:2)+Math.sin(t*10+fl)*(R.on?3:0),0,0,7);c.fill()}
+    c.strokeStyle='#d99a50';c.lineWidth=8;c.beginPath();c.moveTo(cx+cw,cy+16);c.lineTo(w*.62,cy+16);c.lineTo(w*.62,cy+ch*.7);c.stroke();
+    if(R.on)for(var d=0;d<6;d++){var py=cy+16+((t*70+d*40)%(ch*.65));c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(w*.62,py,3,0,7);c.fill()}
+    c.fillStyle='rgba(255,255,255,.2)';L.rr(c,w*.52,cy+ch*.7,w*.2,ch*.35,10);c.fill();
+    var o=clamp(R.ex*(rend()/1.2),0,1);c.fillStyle='rgba(120,70,20,.9)';c.fillRect(w*.52+4,cy+ch*.7+4,w*.2-8,(ch*.35-8)*.3*o+2);
+    c.fillStyle='rgba(120,180,220,.6)';c.fillRect(w*.52+4,cy+ch*.7+8+(ch*.35-8)*.3,w*.2-8,(ch*.35-8)*.7-4);
+    L.etiq(c,Math.round(R.h)+' h',w*.3,cy-8,'#3a2a14');
+  }else if(k===3){
+    var vx=w*.3,vy=h*.15,vw=w*.4,vh=h*.62;c.fillStyle='rgba(255,255,255,.25)';L.rr(c,vx,vy,vw,vh,14);c.fill();
+    var oh=vh*.28;c.fillStyle='rgba(140,80,25,.9)';c.fillRect(vx+4,vy+4,vw-8,oh);c.fillStyle='rgba(120,180,220,.7)';c.fillRect(vx+4,vy+4+oh,vw-8,vh-oh-8);
+    var ty=vy+vh*(1-So.get()/100);c.fillStyle='#444';c.fillRect(vx+vw,ty-6,w*.12,12);c.fillStyle='#fff';c.font='700 13px system-ui';c.fillText('robinet',vx+vw+8,ty-12);
+    L.etiq(c,'huile (au-dessus)',vx+vw/2,vy+oh/2+4,'#fff');L.etiq(c,'eau (hydrolat)',vx+vw/2,vy+oh+vh*.3,'#fff')}
+  }
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Combien de racines pour un kilo d\'huile ?',r:'Il faut environ 150 kg de racines pour obtenir 1 kg d\'huile, soit un rendement d\'à peu près 0,7 %. D\'autres sources donnent 0,8 à 1,2 %, ce qui montre que le rendement dépend de l\'âge, du sol et de la distillation.',src:'Givaudan ; WikiFarmer'},
+ {q:'Pourquoi attendre plus d\'un an pour récolter ?',r:'Les racines atteignent environ un mètre après 12 mois. La qualité et le rendement sont considérés comme meilleurs vers 18 mois, car les racines contiennent alors plus d\'huile.',src:'Givaudan ; Aroma-Zone'},
+ {q:'Pourquoi la distillation est-elle si longue ?',r:'L\'huile de vétiver est lourde et s\'extrait lentement. La distillation dure plus de 24 heures, et les unités industrielles fonctionnent jour et nuit.',src:'Université de Liège ; Givaudan'},
+ {q:'Comment sépare-t-on l\'huile de l\'eau ?',r:'La vapeur chargée d\'huile est refroidie puis recueillie dans un vase florentin. L\'huile et l\'eau ne se mélangent pas, l\'huile se rassemble en couche et on la sépare.',src:'Université de Liège (principe de la distillation à la vapeur)'},
+ {q:'Quelle place le vétiver a-t-il à La Réunion ?',r:'La Réunion produit un vétiver Bourbon réputé, utilisé en parfumerie. Sa culture y a été introduite environ un siècle avant celle du géranium, et il servait d\'abord de matériau de construction.',src:'DAAF Réunion (PAPAM, janvier 2026) ; Chambre d\'agriculture / CAHEB'},
+ {q:'Pourquoi le vétiver protège-t-il aussi les pentes ?',r:'Ses racines profondes retiennent la terre. C\'est pourquoi on le plante aussi pour limiter l\'érosion sur les terrains en pente.',src:'Principe général reconnu (à confirmer par une seconde source)'}
+]);
+L.faune('blanc');L.init({jeu:'vetiver',onMode:function(){maj()}});
+L.loop(function(dt){step(dt);if(wz.cur()===2)maj()},dessin);
+window.__t={get R(){return R},Ag:Ag,Fi:Fi,So:So,huile:huile,etoiles:etoiles,wz:wz,fin:function(){fin()}};
+})();
+</script></body></html>

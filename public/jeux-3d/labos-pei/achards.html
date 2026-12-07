@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo des achards de légumes · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Labo des achards de légumes<small>Croquants, épicés, vinaigrés</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+<div class="etapes" id="etapes"><button data-e="1">1 Légumes</button><button data-e="2">2 Cuisson</button><button data-e="3">3 Épices</button><button data-e="4">4 Huile et vinaigre</button><button data-e="5">5 Bilan</button></div>
+<div id="e1"><h2>Les légumes</h2><p>Les achards réunionnais se font avec du chou blanc, des carottes, des haricots verts et de l'oignon. Parfois des fruits verts s'y ajoutent. Choisis ton mélange et la découpe.</p><div class="ligne"><button class="btn gros" id="bCl">Chou, carotte, haricots verts</button><button class="btn gros" id="bFv">Avec des fruits verts</button></div><div id="e1t"></div><div id="e1c"></div></div>
+<div id="e2"><h2>Le sel et la cuisson</h2><p>Les légumes sont râpés ou coupés, salés, puis blanchis ou saisis. On garde un croquant. Trop cuits, ils deviennent mous.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Les épices</h2><p>Ail, gingembre, curcuma et piment donnent le goût. Les graines de cumin sont courantes aussi. Dose le piment avec douceur.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Huile et vinaigre</h2><p>Les achards se préparent avec de l'huile de tournesol et du vinaigre. Choisis l'équilibre entre acidité et douceur.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des achards</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+
+var mel=null;
+var Ra=L.curseur($('e1c'),{id:'Ra',label:'Épaisseur de découpe',min:1,max:10,step:1,val:8,fmt:function(v){return v+' mm'},aide:'Fin = plus de surface, plus vite salé.'});
+var Se=L.curseur($('e2c'),{id:'Se',label:'Sel pour 1 kg de légumes',min:0,max:40,step:1,val:2,fmt:function(v){return v+' g'},aide:'Il fait dégorger sans trop saler.'});
+var Cu=L.curseur($('e2c'),{id:'Cu',label:'Temps de cuisson',min:0,max:20,step:1,val:12,fmt:function(v){return v+' min'},aide:'Court, pour garder du croquant.'});
+var bCr=L.barre($('e2j'),{label:'Croquant',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Cr=L.curseur($('e3c'),{id:'Cr',label:'Curcuma',min:0,max:20,step:1,val:2,fmt:function(v){return v+' g'}});
+var Gi=L.curseur($('e3c'),{id:'Gi',label:'Ail et gingembre',min:0,max:60,step:2,val:10,fmt:function(v){return v+' g'}});
+var Pi=L.curseur($('e3c'),{id:'Pi',label:'Piment',min:0,max:10,step:1,val:8,fmt:function(v){return v+' piments'},aide:'Les piments oiseaux sont forts.'});
+var bGo=L.barre($('e3j'),{label:'Équilibre des épices',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Hu=L.curseur($('e4c'),{id:'Hu',label:'Huile de tournesol',min:0,max:200,step:10,val:20,fmt:function(v){return v+' ml'}});
+var Vi=L.curseur($('e4c'),{id:'Vi',label:'Vinaigre',min:0,max:200,step:10,val:20,fmt:function(v){return v+' ml'}});
+var bAc=L.barre($('e4j'),{label:'Acidité et enrobage',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function nv(){mel=null;$('e1t').innerHTML=''}
+function crq(){return clamp(plat(Cu.get(),4,10,5)*plat(Se.get(),8,20,8)*plat(Ra.get(),3,6,3)+0,0,1)}
+function gout(){return clamp(plat(Cr.get(),3,8,4)*.3+plat(Gi.get(),20,40,15)*.35+plat(Pi.get(),2,4,3)*.35,0,1)}
+function acid(){return clamp(plat(Hu.get(),60,120,50)*.5+plat(Vi.get(),60,120,50)*.5,0,1)}
+function qual(){return clamp(crq()*.35+gout()*.35+acid()*.3,0,1)*(mel?1:.9)}
+function etoiles(){if(!mel)return 0;var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8)s=3;return s}
+var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+$('bCl').onclick=function(){mel='cl';$('e1t').innerHTML='<div class="bravo">Chou, carotte, haricots verts : la base.</div>';snd.pop(.2,600);maj()};
+$('bFv').onclick=function(){mel='fv';$('e1t').innerHTML='<div class="bravo">Des fruits verts, citron ou mangue, ajoutent de l\'acidité.</div>';snd.pop(.2,700);maj()};
+function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Croquant</td><td style="text-align:right">'+Math.round(crq()*100)+' %</td></tr><tr><td>Épices</td><td style="text-align:right">'+Math.round(gout()*100)+' %</td></tr><tr><td>Acidité</td><td style="text-align:right">'+Math.round(acid()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir avec un cari, du riz ou un sandwich.</div>';if(et>0)L.gagner('achards',et,'achards de légumes')}
+$('bRej').onclick=function(){nv();Ra.set(8);Se.set(2);Cu.set(12);Cr.set(2);Gi.set(10);Pi.set(8);Hu.set(20);Vi.set(20);wz.go(1);maj()};
+function maj(){bCr.set(crq()*100);bGo.set(gout()*100);bAc.set(acid()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+  var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  $('defi').innerHTML='<p>Prépare des achards croquants, parfumés et bien relevés.</p>'+l(et>=1,'Mélange choisi et qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % ★★★')+'<p class="src">Astuce : 4 mm, 12 g de sel, 7 min, curcuma 5 g, ail et gingembre 30 g, 3 piments, huile et vinaigre 90 ml.</p>'}
+[Ra,Se,Cu,Cr,Gi,Pi,Hu,Vi].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  L.fond(c,w,h,'#fbf0c8','#c89a1a');c.fillStyle='#5a3a1a';c.fillRect(0,h*.88,w,h*.12);
+  function bol(col,n){c.fillStyle='#e8d8b0';c.beginPath();c.ellipse(w*.5,h*.62,w*.24,h*.1,0,0,3.15);c.fill();c.fillStyle=col;for(var i=0;i<n;i++){c.fillRect(w*.3+(i*37)%(w*.4),h*.5+(i*13)%(h*.1),w*.02,h*.03)}}
+  var yel=Math.round(120+Cr.get()*6);
+  if(k===1){c.fillStyle='#f0f0c0';c.beginPath();c.ellipse(w*.3,h*.6,w*.08,h*.1,0,0,7);c.fill();c.fillStyle='#e87a1a';c.fillRect(w*.45,h*.55,w*.04,h*.18);c.fillStyle='#3a8a2a';c.fillRect(w*.6,h*.6,w*.1,h*.02);L.etiq(c,mel?(mel==='fv'?'avec fruits verts':'chou, carotte, haricots'):'chou, carotte, haricots verts ?',w*.5,h*.15,'#3a2a0c')}
+  else if(k===2){bol('#e8e0a0',Math.round(10+Cu.get()*2));L.etiq(c,Se.get()+' g de sel · '+Cu.get()+' min',w*.5,h*.15,'#3a2a0c')}
+  else if(k===3){bol('rgb(220,'+yel+',20)',40);c.fillStyle='#c81a1a';for(var p=0;p<Pi.get();p++)c.fillRect(w*.3+p*w*.04,h*.4,w*.02,h*.05);L.etiq(c,'curcuma '+Cr.get()+' g · piment '+Pi.get(),w*.5,h*.15,'#3a2a0c')}
+  else if(k===4){bol('rgb(220,'+yel+',20)',50);c.fillStyle='rgba(255,230,120,.5)';c.fillRect(w*.3,h*.7,w*.4,h*.02);L.etiq(c,'huile '+Hu.get()+' · vinaigre '+Vi.get()+' ml',w*.5,h*.15,'#3a2a0c')}
+  else{bol('rgb(220,'+yel+',20)',60);L.etiq(c,'Achards péi',w*.5,h*.15,'#3a2a0c')}}
+nv();wz.go(1);maj();
+L.pourquoi($('pq'),[
+ {q:'Que contiennent les achards de La Réunion ?',r:'Chou blanc, haricots verts, carottes, oignons et parfois des fruits verts comme des citrons ou des mangues, marinés dans du vinaigre. On les sert avec la viande, le poisson ou en sandwich. Des pots fabriqués sur l\'île listent légumes, huile de tournesol, oignon, vinaigre, gingembre, ail, curcuma, sel et piment.',src:'France.fr ; Open Food Facts (Royal Bourbon)'},
+ {q:'Quelles épices et quelles quantités ?',r:'Une recette pour 12 personnes utilise de l\'huile de tournesol, du curcuma, du cumin, du gingembre, 4 piments oiseaux et de l\'ail. Une recette pour 4 portions prévoit 150 g de carottes, 150 g de chou, 150 g de haricots verts, 5 gousses d\'ail et 2 piments. Les doses du labo sont des repères.',src:'L\'Île aux épices ; Cookidoo (Achards de légumes)'},
+ {q:'Faut-il cuire les légumes ?',r:'Selon les recettes, on fait revenir les épices puis les légumes, ou on les blanchit légèrement. Le résultat doit rester à la fois croquant et fondant. La durée du labo est un repère pédagogique, non une valeur d\'une source unique.',src:'L\'Île aux épices ; Nkosi Agro'},
+ {q:'Pourquoi les achards ont-ils un goût si particulier ?',r:'Le curcuma donne la douceur, le piment le piquant, l\'ail et le gingembre le parfum. L\'ensemble équilibre acidité, sel et piquant. Ils symbolisent le métissage de La Réunion et de Maurice.',src:'Nkosi Agro (Achard de légumes)'}
+]);
+L.init({jeu:'achards',onMode:function(){maj()}});
+L.loop(null,dessin);
+window.__ac={Ra:Ra,Se:Se,Cu:Cu,Cr:Cr,Gi:Gi,Pi:Pi,Hu:Hu,Vi:Vi,etoiles:etoiles,wz:wz,set:function(m){mel=m;maj()}};
+
+})();
+</script></body></html>
