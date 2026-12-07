@@ -47,7 +47,7 @@ export default async function AccueilV2() {
         <img src="/visuels/accueil-reunion.webp" alt="" width={820} height={210} loading="eager" fetchPriority="high" decoding="async" style={{ height: 210 }} />
         <div className="v2-hero-texte">
           <span>LA RÉUNION, À PARTAGER</span>
-          <h1>Lire, jouer et apprendre le péi.</h1>
+          <h1>Explore La Réunion : lis, joue, découvre.</h1>
           <p>Une seule application pour découvrir nos histoires, nos jeux et notre culture.</p>
         </div>
       </div>
