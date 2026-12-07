@@ -1,0 +1,44 @@
+# KwFX Forêt dense v1.0 « Forêt éponge » (7 décembre 2026)
+
+Module du cœur de KwFX : `commun/kwelafe-fx-foret-dense.js`. Savoir associé dans la mémoire d'iakwfx : `KwFX.iakwfx.savoirs.consulter('foret-dense')`.
+Tests : `node outils/tester-foret-dense.mjs` (37, natifs) et `node outils/tester-foret-dense-navigateur.mjs [dossier de captures]` (10, Chrome sans carte graphique).
+Démonstration jouable : `commun/foret-dense-demo.html` (glisser pour regarder, boutons profil, météo, qualité).
+
+## Utilisation
+```js
+// scripts : kwelafe-fx-flore-biblio.js, kwelafe-fx-flore-monde.js (recommandés), kwelafe-fx-foret-dense.js ; THREE fourni par le jeu
+const plan = KwFX_FORET_DENSE.planifier({ profil: 'bebour', largeur: 120, profondeur: 120, graine: 7, qualite: 'moyen',
+                                          hauteurSol: (x, z) => relief(x, z), sentier: [{x:-50,z:0},{x:0,z:10},{x:50,z:0}], eviter: [{x:12,z:3,r:4}] });
+const foret = KwFX_FORET_DENSE.appliquer(THREE, scene, plan, { metre: 1, meteo: 'brume', heure: 11 });
+foret.maj(dt, camera);            // dans la boucle EXISTANTE du jeu (jamais une seconde boucle)
+foret.regler('faible');           // retire des plantes au hasard (le plan reste le même)
+foret.liberer();                  // rend la brume, le fond et la mémoire GPU
+KwFX_FORET_DENSE.qualiteAuto(fps, 'moyen', memo)   // { qualite, raison } : baisse vite (< 40 i/s), remonte après 3 mesures > 57
+KwFX_FORET_DENSE.lumiereAuSol(plan, x, z)          // 0,06 à 1 : sert au gameplay (plantes, ambiance)
+KwFX_FORET_DENSE.ambiance(profil, meteo, heure)    // couleurs, brume, lumière ; `sousBois` = teinte conseillée pour le sol du jeu
+```
+Profils : `bebour` (forêt éponge à fanjans et bois de couleurs des Hauts), `belouve` (tamarinaie), `basse` (grands natte et palmistes). Météos : `sec`, `brume`, `pluie`.
+
+## Ce que KwFX sait maintenant d'une forêt tropicale dense
+1. Quatre étages : canopée (12 à 22 m), sous-canopée (5 à 12 m), fanjans et arbustes (2 à 5 m), fougères du sol. Le plus nombreux est le sol, le moins nombreux le toit.
+2. Percées : un bruit lent ouvre des trous dans le toit ; le sous-bois s'y densifie et les rayons de lumière s'y posent.
+3. Sentier dégagé : le toit reste, mais ni tronc, ni arbuste, ni sous-canopée sur le chemin.
+4. Humidité : brume exponentielle (pluie > brume > soleil), vert froid, troncs moussus, poussières en suspension, vent dans le shader (coupé en qualité faible).
+5. Budget : un appel de dessin par forme et par teinte (11 à 14 appels dans les captures), 4 500 plantes en qualité moyenne, plafond de 15 000 en élevé.
+6. Reproductible : même graine, même forêt.
+7. Sources et pièges : `KwFX_FORET_DENSE.savoir` (Parc national, Département, forums three.js, etc.).
+
+## Preuves du 7 déc. 2026
+- 37 tests natifs, 10 tests Chrome (aucune erreur WebGL, régler/libérer propres), 18 tests du sol toujours verts.
+- Captures paysage et portrait : `outils/mesures/foret-dense/` (Chrome sans carte graphique, SwiftShader).
+- Aucun chevauchement dans la démo, en paysage et en portrait.
+
+## Limites (à lire avant de dire « terminé »)
+- **Pas mesuré sur iPhone ni iPad** : les 10 images/s des captures sont du rendu logiciel, sans valeur pour le téléphone. À mesurer avec le banc d'essai.
+- **Silhouettes, pas portraits** : fanjans en frondes plates, couronnes en dômes. Plus proche d'un décor stylisé que d'une photo de Bébour. À comparer à des photos avant tout livre ; frondes arquées et feuillage en cartes à faire.
+- Pas d'ombres portées ni d'occlusion ambiante, pas d'imposteurs pour le lointain : une tuile fait environ 120 m.
+- Les rayons sont faux (plans additifs), placés dans les percées.
+- Le côté du vent et l'altitude du profil sont des règles simples, pas une carte des arbres réels.
+- Pas encore branché dans un jeu : seule la page de démonstration l'utilise.
+## Prochains savoirs à ranger ici
+Lianes et mousses sur troncs, imposteurs lointains, sol mouillé sous la pluie, ruisseau et fougères de rive, faune de sous-bois (tec-tec, tuit-tuit), sons de forêt humide.

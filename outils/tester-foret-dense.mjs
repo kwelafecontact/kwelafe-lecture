@@ -1,0 +1,66 @@
+// Test du module KwFX Forêt dense et de son inscription dans les savoirs d'iakwfx : node outils/tester-foret-dense.mjs
+import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
+const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','public','jeux-3d','commun');
+const g={console}; g.window=g; vm.createContext(g);
+for(const f of ['kwelafe-fx-flore-biblio.js','kwelafe-fx-flore-monde.js','kwelafe-fx-foret-dense.js','kwelafe-fx-iakwfx-savoirs.js']) vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),g,{filename:f});
+let ok=0,ko=0;const t=(n,c)=>{if(c){ok++}else{ko++;console.log('ÉCHEC',n)}};
+const F=g.KwFX_FORET_DENSE,R=g.KwFX_SAVOIRS;
+t('module chargé',F&&F.version==='1.0');
+const sentier=[{x:-50,z:0},{x:0,z:8},{x:50,z:0}];
+const a=F.planifier({profil:'bebour',graine:7,qualite:'moyen',sentier}),b=F.planifier({profil:'bebour',graine:7,qualite:'moyen',sentier}),c=F.planifier({profil:'bebour',graine:8,qualite:'moyen',sentier});
+t('plan déterministe',JSON.stringify(a.instances)===JSON.stringify(b.instances));
+t('la graine change la forêt',JSON.stringify(a.instances)!==JSON.stringify(c.instances));
+t('quatre étages présents',['canopee','sous','arbustes','sol'].every(s=>a.parStrate[s]>20));
+t('le sol est l\'étage le plus nombreux',a.parStrate.sol>a.parStrate.arbustes&&a.parStrate.arbustes>a.parStrate.sous&&a.parStrate.sous>a.parStrate.canopee);
+t('forêt dense : plus de 1500 plantes sur 120 m',a.instances.length>1500);
+// étages : hauteurs
+const moy=s=>{const l=a.instances.filter(i=>i.strate===s);return l.reduce((x,i)=>x+i.h,0)/l.length};
+t('la canopée est plus haute que la sous-canopée',moy('canopee')>moy('sous'));
+t('la sous-canopée est plus haute que les arbustes',moy('sous')>moy('arbustes'));
+t('les arbustes sont plus hauts que le sol',moy('arbustes')>moy('sol'));
+// fanjans présents à Bébour (forêt éponge)
+t('Bébour : des fanjans',a.instances.some(i=>i.id==='fanjan'));
+t('Bélouve : des tamarins des Hauts en canopée',F.planifier({profil:'belouve',graine:3}).instances.filter(i=>i.strate==='canopee'&&i.id==='tamarin-des-hauts').length>10);
+t('basse altitude : des grands natte',F.planifier({profil:'basse',graine:3}).instances.some(i=>i.id==='grand-natte'));
+// sentier dégagé
+const surChemin=a.instances.filter(i=>i.strate!=='canopee'&&F.distSentier(sentier,i.x,i.z)<1.0);
+t('sentier : aucun arbuste ni fougère épaisse sur le chemin ('+surChemin.length+')',surChemin.filter(i=>i.strate==='arbustes'||i.strate==='sous').length===0);
+t('sentier : pas de tronc de canopée sur le chemin',a.instances.filter(i=>i.strate==='canopee'&&F.distSentier(sentier,i.x,i.z)<0.6).length===0);
+// percées
+t('des percées existent',a.percees.length>0);
+t('pas de canopée dans une percée',a.instances.filter(i=>i.strate==='canopee'&&F.ouvertureCiel(i.x,i.z,a.graine)>0.5).length===0);
+t('la lumière est plus forte dans une percée',a.percees.length&&F.lumiereAuSol(a,a.percees[0].x,a.percees[0].z)>0.3);
+const lum=[];for(let x=-60;x<60;x+=4)for(let z=-60;z<60;z+=4)lum.push(F.lumiereAuSol(a,x,z));
+t('sous bois sombre en moyenne (< 0,45)',lum.reduce((x,y)=>x+y,0)/lum.length<0.45);
+t('lumière toujours entre 0,06 et 1',lum.every(v=>v>=0.06&&v<=1));
+// rayons
+const ray=F.positionsRayons(a,10);t('rayons placés dans les percées',ray.length>0&&ray.length<=10);
+t('rayons espacés',ray.every((r,i)=>ray.every((s,j)=>i===j||Math.hypot(r.x-s.x,r.z-s.z)>=6)));
+// qualité
+const f=F.planifier({profil:'bebour',graine:7,qualite:'faible'}),e=F.planifier({profil:'bebour',graine:7,qualite:'eleve'});
+t('faible < moyen < élevé',f.instances.length<a.instances.length&&a.instances.length<e.instances.length);
+t('élevé tient dans un budget de 15000 instances',e.instances.length<15000);
+const m1={bas:0,haut:0};
+t('qualité auto : baisse sous 40 i/s',F.qualiteAuto(30,'eleve',m1).qualite==='moyen');
+t('qualité auto : ne descend pas sous faible',F.qualiteAuto(20,'faible',m1).qualite==='faible');
+const m2={bas:0,haut:0};F.qualiteAuto(60,'moyen',m2);F.qualiteAuto(60,'moyen',m2);
+t('qualité auto : remonte seulement à la 3e mesure',F.qualiteAuto(60,'moyen',m2).qualite==='eleve');
+t('qualité auto : une mesure moyenne remet le compteur à zéro',(()=>{const m={bas:0,haut:2};F.qualiteAuto(50,'moyen',m);return m.haut===0})());
+// terrain, éviter
+const pente=F.planifier({profil:'bebour',graine:7,hauteurSol:(x,z)=>x*0.1});
+t('les plantes suivent le relief',pente.instances.every(i=>Math.abs(i.y-i.x*0.1)<1e-9));
+const ev=F.planifier({profil:'bebour',graine:7,eviter:[{x:0,z:0,r:6}]});
+t('zone à éviter respectée',ev.instances.filter(i=>Math.hypot(i.x,i.z)<6).length===0);
+// ambiance
+const sec=F.ambiance('bebour','sec',12),br=F.ambiance('bebour','brume',12),pl=F.ambiance('bebour','pluie',12),nuit=F.ambiance('bebour','brume',2);
+t('brume : pluie > brume > sec',pl.brumeDensite>br.brumeDensite&&br.brumeDensite>sec.brumeDensite);
+t('pas de rayons la nuit',nuit.rayons===0&&br.rayons>0);
+t('moins de rayons sous la pluie',pl.rayons<br.rayons);
+// savoir et registre
+const S=F.savoir;
+t('savoir : sujet foret-dense',S.sujet==='foret-dense');
+t('savoir : sources avec lien https',S.sources.length>=6&&S.sources.every(s=>/^https:/.test(s.url)));
+t('savoir : règles, pièges, limites',S.regles.length>=8&&S.pieges.length>=4&&S.inconnu.length>=2);
+t('registre : forêt dense rangée',R.liste().some(x=>x.sujet==='foret-dense'&&x.module==='kwelafe-fx-foret-dense.js'));
+t('registre : avantDeCreer',R.avantDeCreer('foret-dense').preuves.length===3);
+console.log(ko?`${ko} échec(s), ${ok} réussis`:`${ok} tests réussis`);process.exit(ko?1:0);
