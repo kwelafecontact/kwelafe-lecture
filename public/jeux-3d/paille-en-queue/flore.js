@@ -1,6 +1,6 @@
 // Flore de La Réunion dans « Paille-en-queue » : 102 plantes (arbres, palmiers, fleurs, cultures, épices) en billboards, posées sur l'île selon l'altitude et le côté (vent / sous le vent).
 // Un seul maillage (4 sommets par plante), l'orientation face à la caméra est faite dans le shader : léger pour iPhone et iPad.
-import {T,W,H,KM,EX,small,land,scene as s,camera as cam} from './monde.js';
+import {T,W,H,KM,EX,small,land,kwGeoGround,scene as s,camera as cam} from './monde.js';
 import {FLORE,ATLAS} from './flore-data.js';
 import {creerArbres3D} from './arbres3d.js';
 
@@ -37,7 +37,7 @@ for(let t=0;t<nClusters*5&&n<nClusters;t++){
     const px=x+(R()-.5)*3.6,py=y+(R()-.5)*3.6,a=land(px,py);
     if(a<2||a>2500)continue;
     const f=FLORE[kk];
-    plants.push({k:kk,x:(px-W/2)*KM,y:Math.max(0,a)*EX/1000-.0012,z:(py-H/2)*KM,h:f[4]*f[5]*EX/1000*K*(.8+R()*.45),t:.88+R()*.2});
+    plants.push({k:kk,x:(px-W/2)*KM,y:Math.max(0,kwGeoGround(px,py))-.0006,z:(py-H/2)*KM,h:f[4]*f[5]*EX/1000*K*(.8+R()*.45),t:.88+R()*.2});
   }
 }
 // ---------- Morceaux de carte : seuls les morceaux proches et dans le champ de vision sont dessinés ----------

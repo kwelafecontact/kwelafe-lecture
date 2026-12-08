@@ -162,3 +162,6 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 
 ## Arbres sensibles à la météo (8 décembre 2026)
 `arbres-meteo.js` : le vent (météo `ST.cur.vent`) rend le balancement plus ample et plus rapide, avec rafales et inclinaison sous le vent ; la pluie (`ST.cur.pluie`) assombrit le feuillage mouillé et fait plier les branches. Appliqué à la flore générique (`flore-3d.js`) et aux arbres Blender (`arbres3d.js`). `?meteoarbres=0` pour couper. Non testé sur iPhone/iPad.
+
+## Arbres posés sur le sol (8 décembre 2026)
+Les plantes de `flore.js` (billboards et arbres Blender de `arbres3d.js`) prenaient leur hauteur dans la carte d'altitude brute (`land`), alors que le relief affiché est le maillage (`kwGeoGround`) : sur les pentes, les arbres pouvaient flotter. Ils lisent maintenant la hauteur du maillage, comme la flore générique de `flore-3d.js` (enfoncement de 0,6 m environ pour cacher le pied). Mesuré en jeu sur 3 zones : écart constant entre le pied des arbres et le sol.
