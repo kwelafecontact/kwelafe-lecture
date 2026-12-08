@@ -108,6 +108,8 @@ Les prompts à faire sur ChatGPT sont dans `docs/MISE-A-NIVEAU-KWFX-PROMPTS-ILLU
 | Cascade Péi | oui, 2 modes | oui | résolution dynamique | oui | `outils/tester-niveaux-cascade.mjs` |
 | Koup Koup 2 foi | oui, 3 modes (1 niveau = 1 phase) | oui | résolution dynamique sur l'image calculée | oui | `outils/tester-niveaux-koup.mjs` |
 | Nouvel an | oui, 2 modes (1 niveau = 1 phase), duel hors parcours | oui | NON branchée, voir ci-dessous | oui | `outils/tester-niveaux-nouvelan.mjs` |
+| Bouclier volcan | oui, 2 modes (1 niveau = 1 phase) | oui | NON branchée : son propre gouverneur de résolution règle déjà l'échelle | oui | `outils/tester-niveaux-jeu.mjs --jeu bouclier-volcan-v2` |
+| Kass Koko | oui, 2 modes (1 niveau = 1 phase, météo selon le niveau) | oui | résolution dynamique (min 0,6) | oui | `outils/tester-niveaux-jeu.mjs --jeu kass-koko-v2` |
 
 Limites à lire honnêtement :
 - Nouvel an utilise déjà `fx.superRes3d`, qui règle l'échelle de rendu. La règle du Cœur interdit d'empiler la résolution dynamique de KwFX Perf avec la super-résolution : Perf n'y est donc pas branché. À réexaminer avec une mesure sur appareil.
@@ -116,3 +118,5 @@ Limites à lire honnêtement :
 - Les letchis du module Progression restent locaux à l'appareil (ceux du site ne sont pas reliés).
 - Rendu logiciel seulement, pas de test sur iPhone ni iPad.
 - Nouvel an ne démarrait plus depuis les fusions du 7 décembre (#189 et #335 : import et `const lt` en double). Corrigé dans la PR #664, vérifié : aucun autre jeu n'a ce doublon.
+- Bouclier volcan et Kass Koko : sur petit écran en paysage, le lien kwelafeproduction.com passe dans le coin (comme sur l'écran de fin) pour ne plus recouvrir les boutons du menu.
+- Mesures de fluidité en rendu logiciel (4 à 6 images/s dans ces deux jeux) : trop bruitées pour conclure, seules les erreurs et le comportement sont comparées.
