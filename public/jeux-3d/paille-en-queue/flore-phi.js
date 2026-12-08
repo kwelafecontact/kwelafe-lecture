@@ -242,7 +242,7 @@ export const FICHES={
   18:['arbre',{tr:0x6a5a4a,lf:0x4a8240,lf2:0x77a85a,w:.5,nb:21,fl:0xb890d8,nfl:21}],                         // Nuxia verticillata : fleurs mauves, tronc tortueux (Wikipédia)
   19:['arbre',{tr:0x6a5a48,lf:0x5a8a4e,lf2:0x86ac6e,w:.55,nb:13,tf:.34}],                                    // bois d'olive
   20:['buisson',{lf:0x58903f,lf2:0x82b45a,w:.4,fl:0xf4d03c,nfl:21,fs:.05}],                                  // mazambron marron
-  21:['palmier',{tr:0x9a8a6a,lf:0x3f8a3a,lf2:0x68aa4a,n:21,eventail:true,fl:.34,tf:.72,pen:.02}],            // latanier rouge : palme en éventail
+  21:['palmier',{tr:0x9a9890,lf:0x3f8a3a,lf2:0x68aa4a,n:21,eventail:true,fl:.34,tf:.72,pen:.02}],            // latanier rouge : palme en éventail
   22:['palmier',{tr:0x8a8a72,lf:0x3c7c38,lf2:0x5d9a48,n:13,fl:.3,tf:.88}],                                  // palmiste blanc
   23:['arbre',{tr:0x8a6a4a,lf:0x4a8a3e,lf2:0x6fa650,w:.55,nb:13,tf:.3,fl:0xfff4e6,nfl:13,fr:0xe8c84a,nfr:5}],// goyavier
   24:['arbre',{tr:0x5a4a3a,lf:0x2f6a32,lf2:0x4f8a46,w:.58,nb:21,bs:.5,fr:0x3a4a28,nfr:5}],                   // avocatier
