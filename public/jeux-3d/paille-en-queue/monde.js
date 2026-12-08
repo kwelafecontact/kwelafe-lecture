@@ -199,6 +199,6 @@ r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value
   if(perf)perf.image();
   cine?cine.rendre():r.render(s,c);});
 window.addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
-document.getElementById('load')?.remove();
+if(window.kwCharge)window.kwCharge(40,'Relief, mer et sol prêts');
 host.cine=cine;host.perf=perf;host.renderer=r;host.ciel=ciel;host.banc=banc;host.terrain={mesh,mat,rivCv,rivTex,lavaCv,lavaTex,uniforms:terrainHDUniforms};
 export {couleurSol,host,T,xyz,land,kwGeoGround,sample,W,H,KM,EX,small,s as scene,c as camera,r as renderer};

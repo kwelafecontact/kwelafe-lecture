@@ -151,3 +151,6 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 - Mer : `fwidth` dans le shader de l'eau de `monde.js` (la mousse s'efface quand les vagues deviennent plus fines qu'un pixel, plus de scintillement au loin).
 - Cœur KwFX : `vol.js` charge `lib/commun/kwelafe-fx-coeur.js`, qui charge le socle (Plaisir, Perf, Textures, Boucles, Progression, Effets, Crise, Savoirs) ; `?coeur=0` pour couper. Modules du socle mis à jour depuis le Studio (compétences, plaisir, crise) ou ajoutés (coeur, savoirs, textures, boucles, effets).
 - Mesuré dans Chromium en rendu logiciel seulement (paysage 900x560, portrait 420x800), aucune erreur de script, pas de chevauchement. Non testé sur iPhone/iPad. Non Stable.
+
+## Barre de chargement de la carte (8 décembre 2026)
+`index.html` affiche une barre (`kwCharge(pourcentage, texte)`), `monde.js` ne retire plus l'écran de chargement, `vol.js` (`prechauffer()`) pose la flore, le décor et la forêt dense autour de l'oiseau, compile les shaders puis ouvre le jeu. `?prechauffe=0` pour couper. Mesuré en rendu logiciel seulement.

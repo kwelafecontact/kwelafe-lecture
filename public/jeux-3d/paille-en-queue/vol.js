@@ -566,4 +566,34 @@ host.extra.push(frame);
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
 window.KwVol={CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+// Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
+async function prechauffer(){
+ const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};
+ const pause=()=>new Promise(ok=>setTimeout(ok,0));
+ const fin=async()=>{K(100,'Prêt');await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const l=document.getElementById('load');if(l){l.classList.add('fin');setTimeout(()=>l.remove(),520);}};
+ if(/[?&]prechauffe=0\b/.test(location.search)){document.getElementById('load')?.remove();return;}
+ try{
+  K(50,'Scripts prêts');await pause();
+  floreInit();await pause();
+  K(60,'Arbres et décor');
+  if(FLORE){FLORE.suivre(E.x,E.z);await pause();}
+  K(70,'Arbres posés');
+  if(FORET){
+   const R=small?1.9:3,total=Math.max(1,Math.round(Math.PI*R*R)),t0=performance.now();let stable=0,derniere=-1,extra=0;
+   for(let i=0;i<600&&performance.now()-t0<25000;i++){
+    FORET.maj(.1,null,E.x,E.z);
+    const c=FORET.etat.constructions;
+    K(70+Math.min(1,c/total)*22,'Forêt des Hauts');
+    if(c===derniere)stable++;else{stable=0;derniere=c;}
+    if(stable>=4){if(++extra>=10)break;}
+    await pause();
+   }
+  }
+  K(94,'Mise en route de l\'image');
+  try{if(host.renderer&&host.renderer.compile)host.renderer.compile(s,cam);}catch(e){}
+  await pause();
+ }catch(err){console.warn('Préchauffage interrompu',err);}
+ await fin();
+}
+prechauffer();
 intro();
