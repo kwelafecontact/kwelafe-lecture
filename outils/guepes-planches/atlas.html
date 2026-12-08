@@ -1,0 +1,50 @@
+<body style="margin:0"><canvas id=c width=256 height=256></canvas><canvas id=at></canvas>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const N = 12, C = 256, ESP = ["jaune", "rayee", "orangee"];
+const q = new URLSearchParams(location.search); const A = parseFloat(q.get("a") || "0.75"), B = parseFloat(q.get("b") || "0.55");
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false }); r.setSize(C, C, false); r.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x665544, 1.7)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(-2, 4, 5); scene.add(dl);
+const at = document.getElementById("at"); at.width = N * C; at.height = ESP.length * C; const ax = at.getContext("2d");
+const L = new GLTFLoader(); const info = {};
+for (let e = 0; e < ESP.length; e++) {
+  const g = await L.loadAsync(ESP[e] + ".glb"); const o = g.scene; o.updateMatrixWorld(true);
+  const ailes = [], corps = [];
+  o.traverse((m) => { if (m.isMesh) (m.material && m.material.transparent ? ailes : corps).push(m); });
+  // axe du corps : première direction de dispersion des sommets (hors ailes)
+  const pts = []; const v = new THREE.Vector3();
+  for (const m of corps) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.clone()); } }
+  const cen = pts.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(pts.length);
+  let ax_ = new THREE.Vector3(1, 0.3, 0).normalize();
+  for (let it = 0; it < 40; it++) { const n = new THREE.Vector3(); for (const p of pts) { const d = p.clone().sub(cen); n.addScaledVector(d, d.dot(ax_)); } ax_ = n.normalize(); }
+  if (ax_.x < 0) ax_.negate();
+  // pivots des ailes : sommet le plus proche du centre du corps
+  const grp = new THREE.Group(); scene.add(grp); grp.add(o);
+  const piv = [];
+  grp.updateMatrixWorld(true);
+  for (const m of ailes) {
+    const p = m.geometry.attributes.position; let best = 1e9, bp = new THREE.Vector3(), zs = 0;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); zs += v.z; const d = v.distanceTo(cen); if (d < best) { best = d; bp.copy(v); } }
+    piv.push({ m, bp, zc: zs / p.count, M0w: m.matrixWorld.clone(), Pinv: m.parent.matrixWorld.clone().invert() });
+  }
+  piv.slice().sort((x, y) => x.zc - y.zc).forEach((p, i) => { p.side = i < piv.length / 2 ? -1 : 1; });
+  info[ESP[e]] = { cen: cen.toArray(), axe: ax_.toArray(), sides: piv.map((p) => [+p.zc.toFixed(3), p.side]) };
+  const alpha = -Math.atan2(ax_.y, ax_.x);
+  for (let f = 0; f < N; f++) {
+    const phi = B + A * Math.sin(2 * Math.PI * f / N);
+    for (const p of piv) {
+      const rotW = new THREE.Quaternion().setFromAxisAngle(ax_, p.side * phi), pw = p.bp;
+      const T = new THREE.Matrix4().makeTranslation(pw.x, pw.y, pw.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(rotW)).multiply(new THREE.Matrix4().makeTranslation(-pw.x, -pw.y, -pw.z));
+      const Ml = p.Pinv.clone().multiply(T.multiply(p.M0w));
+      Ml.decompose(p.m.position, p.m.quaternion, p.m.scale); p.m.updateMatrix();
+    }
+    grp.rotation.set(0, 0, alpha); grp.position.copy(cen).applyAxisAngle(new THREE.Vector3(0, 0, 1), alpha).negate();
+    const mm = 1.75;
+    const cam = new THREE.OrthographicCamera(-mm, mm, mm + 0.3, -mm + 0.3, 0.01, 50); cam.position.set(0, 0, 8); cam.lookAt(0, 0, 0);
+    r.render(scene, cam); ax.drawImage(c, f * C, e * C);
+  }
+  scene.remove(grp);
+}
+window.INFO = info; window.ATLAS = at.toDataURL("image/png"); window.fini = true;
+</script></body>
