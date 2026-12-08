@@ -83,9 +83,9 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  if(HY&&tousPts.length){
   // écart des embouchures réelles au tracé calculé (mesure, pas décor)
   HY.ecarts(HY.RIVIERES,tousPts,convKm).forEach(e=>hydroEcarts.push({type:'embouchure',id:e.id,distKm:+e.distKm.toFixed(2)}));
-  HY.CHUTES.forEach(c=>{const a=HY.ancrer(c,tousPts,convKm,2.5);let px,py;
+  HY.CHUTES.forEach(c=>{const a=HY.ancrer(c,tousPts,convKm,.35);let px,py;
    if(a.ancre){px=tousPts[a.i][2];py=tousPts[a.i][3];}else{[px,py]=geoLL(c.lat,c.lon);}
-   const n0=liste.length;faire({id:c.id,nom:c.nom,haut:c.haut||40,large:c.large,icone:'💧',texte:c.texte},px,py,a.ancre);
+   const n0=liste.length;faire({id:c.id,nom:c.nom,haut:c.haut||40,large:c.large,icone:'💧',texte:c.texte},px,py,false);
    nommees.push([px,py]);hydroEcarts.push({type:'chute',id:c.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),posee:liste.length>n0});});
   // bassins : vasque turquoise au bord de l'eau, sur le tracé le plus proche s'il passe à moins de 0,5 km
   const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,6,64,64,62);

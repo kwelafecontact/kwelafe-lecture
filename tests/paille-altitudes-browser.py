@@ -41,6 +41,9 @@ try:
     assert abs(A['fournaise']['carte']-2632)<80,'Fournaise'
     assert abs(A['cilaos']['carte']-1200)<60,'Cilaos'
     assert r['B']['neiges']['max']>3000,'sommet saturé (rel-haut.png manquant ?)'
+    E={c['id']:c for c in r['E']}
+    assert 250<E['trou-noir']['hautM']<350,'Trou Noir : altitude réelle environ 295 à 321 m'
+    assert E['niagara']['hautM']<80,'Niagara : près du niveau de la mer'
     assert r['C']['p95']<40,'maillage trop éloigné de la carte'
     page.close();break
   b.close()

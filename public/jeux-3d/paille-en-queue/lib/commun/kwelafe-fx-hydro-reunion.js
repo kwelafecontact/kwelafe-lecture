@@ -21,8 +21,8 @@
   var CHUTES = [
     { id: 'grand-galet', nom: 'Cascade Langevin (Grand Galet)', lat: -21.31083, lon: 55.6416, haut: 45, large: 28, riviere: 'langevin', src: 'https://www.wikipedia.com/wiki/Grand_Galet_Falls',
       texte: 'La cascade Langevin, ou Grand Galet, est formée de plusieurs filets sur une même paroi, à Saint-Joseph. Elle tombe d\'environ 45 m dans un grand bassin d\'eau claire.' },
-    { id: 'niagara', nom: 'Cascade Niagara', lat: -20.91949, lon: 55.60395, haut: null, large: 22, riviere: 'sainte-suzanne', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
-      texte: 'La cascade Niagara se trouve à Sainte-Suzanne, sur la côte au vent où il pleut le plus.' },
+    { id: 'niagara', nom: 'Cascade Niagara', lat: -20.91949, lon: 55.60395, haut: 25, large: 22, riviere: 'sainte-suzanne', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
+      texte: 'La cascade Niagara se trouve à Sainte-Suzanne, sur la côte au vent où il pleut le plus. Elle tombe d\'environ 25 m (Wikipédia, Routard, Cascades de France).' },
     { id: 'takamaka', nom: 'Cascade de Takamaka', lat: -21.09094, lon: 55.62027, haut: null, large: 24, riviere: 'marsouins', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
       texte: 'Takamaka, sur la rivière des Marsouins, alimente une usine hydroélectrique : l\'eau de l\'est arrosé fait tourner des turbines.' },
     { id: 'anse-cascades', nom: 'Anse des Cascades', lat: -21.18337, lon: 55.82690, haut: null, large: 14, riviere: 'cote-est', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/',
