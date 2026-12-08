@@ -19,6 +19,7 @@ import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
 import {creerBalises} from './balises.js';
+import {creerMissions} from './missions.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=10';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -96,6 +97,8 @@ try{(JSON.parse(localStorage.getItem('kwPailleV1')||'{}').d||[]).forEach(id=>{if
 try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurCombo=sv.c||0;E.tourMeilleur=sv.t||0;E.baleineVue=!!sv.b;E.points=sv.p||0;E.poissons=sv.f||0;E.parades=sv.q||0;E.proies=sv.r||0;(sv.x||[]).forEach(i=>MANGES.add(i));(sv.o||[]).forEach(i=>VUS.add(i));}catch(e){}
 const save=()=>{try{localStorage.setItem('kwPailleV1',JSON.stringify({d:E.decouvertes,c:E.meilleurCombo,p:E.points,f:E.poissons,q:E.parades||0,r:E.proies||0,x:[...MANGES],o:[...VUS],t:E.tourMeilleur||0,b:E.baleineVue?1:0}))}catch(e){}};
 let vuCourant=false;
+// Missions (8 déc. 2026) : 150 niveaux avec une question éducative chacun, et un album de fiches. ?missions=0 pour couper.
+const MIS=creerMissions({E,SITES,bassins:REL.bassins||[],oiseaux:VOL.OISEAUX,vus:VUS,solKm,panel:(h,w)=>panel(h,w),card:(t,x,ms)=>card(t,x,ms),fxe:t=>fxe(t),pause:()=>paused,occupe:()=>!!(CH&&CH.actif),sauve:()=>save()});
 
 // ---------- Interface ----------
 const css=`
@@ -436,8 +439,9 @@ function intro(){panel(`<h2>Tu es un papangue</h2><p>Survole La Réunion, décou
  <p><b>Chasser</b> : vole bas au-dessus des champs, repère un petit triangle doré, vise-le devant toi et appuie sur <b>Fondre</b> (touche F). Tu replies les ailes, tu piques et tu sors les serres. Une proie qui t'a vu peut s'échapper : approche-toi discrètement. Tes ailes battent aussi toutes seules de temps en temps.</p>
  <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes : ça fatigue, sauf dans un courant ascendant.</p>
  <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
+ <p><b>Missions</b> : 150 niveaux. Réussis l'objectif (survoler un lieu ou un bassin, rencontrer un oiseau, pêcher…), réponds à la question, et la fiche rejoint ton album. Touche 🎯. Pas de chrono.</p>
  <p><small>Dans la vraie vie, le paille-en-queue pêche bas, à 15 ou 20 m de hauteur. Rien ne peut te faire perdre : si tu as faim ou si tu es fatigué, tu vas simplement moins vite.</small></p><button id="vgo">Voler</button>`,
- pn=>{$('vgo').onclick=()=>{panel('');fxe('niveau');setTimeout(()=>card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500),300);};});}
+ pn=>{$('vgo').onclick=()=>{panel('');fxe('niveau');setTimeout(()=>{const mc=MIS.courant();if(mc)card('🎯 Niveau '+mc.n+' / 150','<b>'+mc.titre+'</b><br>Suis la flèche orange en bas à gauche.',6000);else card('🐦 Cherche la colonne jaune','Suis la flèche orange en bas à gauche.',4500);},300);};});}
 function bravo(){fin=true;fxe('victoire');panel(`<h2>Tu as survolé toute l'île !</h2><p>${SITES.length} sites découverts, ${E.poissons} poissons pêchés, ${E.distance.toFixed(0)} km de vol.</p><p>Tu peux continuer à voler librement, ou rouvrir ton carnet pour relire ce que tu as appris.</p><button id="vx">Continuer à voler</button>`,pn=>{$('vx').onclick=()=>panel('');});}
 
 // ---------- Album photo ----------
@@ -448,7 +452,7 @@ host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
   let nom='En plein ciel',bd=4;SITES.forEach(q=>{const d=Math.hypot(q.x-E.x,q.z-E.z);if(d<bd){bd=d;nom=q.icone+' '+q.nom;}});
   const p=VOL.phase(E.temps||0);ALB.unshift({img,lieu:nom,moment:p<.25?'Aube':p<.72?'Plein jour':'Soir',saison:VIVA.saison.nom});ALB.length=Math.min(ALB.length,VIV.ALBUM.MAX);
   try{localStorage.setItem('kwPailleAlb',JSON.stringify(ALB))}catch(e){ALB.length=Math.max(1,ALB.length-4);try{localStorage.setItem('kwPailleAlb',JSON.stringify(ALB))}catch(e2){}}
-  const f=$('vflash');f.style.opacity=.85;setTimeout(()=>f.style.opacity=0,90);fxe('bonus');card('📷 Photo !',`${nom} · gardée dans ton album (${ALB.length} / ${VIV.ALBUM.MAX}).`,3200);}catch(e){console.warn('photo',e);}});
+  const f=$('vflash');f.style.opacity=.85;setTimeout(()=>f.style.opacity=0,90);MIS.photo();fxe('bonus');card('📷 Photo !',`${nom} · gardée dans ton album (${ALB.length} / ${VIV.ALBUM.MAX}).`,3200);}catch(e){console.warn('photo',e);}});
 
 // ---------- Boucle de jeu ----------
 let last=null,hudAcc=0,camPos=new T.Vector3(),camInit=false;const fwd=new T.Vector3(),tmp=new T.Vector3();
@@ -471,7 +475,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
   crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;SON.cri('papangue',{vol:.55});}
  }
  // relief : cascades animées, lueur des coulées de lave
- REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);
+ REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);MIS.tick(rdt,!paused&&!fin);
  if(!paused){const cd=REL.suivre(E.x,E.z);if(cd){fxe('bonus');card(`${cd.icone} ${cd.nom}`,cd.texte,9000);}}
  // paysage sonore
  sonT-=rdt;if(sonT<=0&&!paused){sonT=.3;const g0=Math.max(0,solKm(E.x,E.z));let ns=0;for(let k=0;k<8;k++){const an=k*Math.PI/4;if(solKm(E.x+Math.sin(an)*.12,E.z+Math.cos(an)*.12)<=0)ns++;}
@@ -517,7 +521,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
  // tableau de bord
  hudAcc+=dt;if(hudAcc>.15){hudAcc=0;$('vmet').textContent=METEO.label();$('vb0').style.width=E.faim+'%';$('vfond').classList.toggle('pret',!!CH.ciblable);$('vb1').style.width=E.elan+'%';$('vdec').textContent=`${E.decouvertes.length} / ${SITES.length}`;
   const hAbs=Math.round((E.y-Math.max(0,solKm(E.x,E.z)))*1000);$('valt').textContent=`${Math.round(E.y*1000)} m · ${hAbs} m du sol · ${VOL.vitesseKmh(E)} km/h`;
-  let pp=VOL.plusProche(E,SITES);let tourTxt='';if(TOUR.actif){const ts=VIV.tour.cible(TOUR,SITES);if(ts){pp={site:ts,relevement:Math.atan2(ts.x-E.x,ts.z-E.z),distance:Math.hypot(ts.x-E.x,ts.z-E.z)};tourTxt=`🏁 ${TOUR.i+1}/${VIV.TOUR.ORDRE.length} · ${VIV.chrono(TOUR.t)}<br>`;}}if(pp){$('vari').setAttribute('transform',`rotate(${-(pp.relevement-E.cap)*180/Math.PI} 17 17)`);$('vcn').innerHTML=`${tourTxt}${pp.site.icone} ${pp.site.nom}<br>${pp.distance.toFixed(1).replace('.',',')} km`;}else{$('vcn').textContent='Tout est découvert !';}
+  let pp=VOL.plusProche(E,SITES);let tourTxt='';if(TOUR.actif){const ts=VIV.tour.cible(TOUR,SITES);if(ts){pp={site:ts,relevement:Math.atan2(ts.x-E.x,ts.z-E.z),distance:Math.hypot(ts.x-E.x,ts.z-E.z)};tourTxt=`🏁 ${TOUR.i+1}/${VIV.TOUR.ORDRE.length} · ${VIV.chrono(TOUR.t)}<br>`;}}{const mc=!TOUR.actif&&MIS.cible();if(mc)pp={site:{icone:'🎯',nom:mc.nom},relevement:Math.atan2(mc.x-E.x,mc.z-E.z),distance:Math.hypot(mc.x-E.x,mc.z-E.z)};}if(pp){$('vari').setAttribute('transform',`rotate(${-(pp.relevement-E.cap)*180/Math.PI} 17 17)`);$('vcn').innerHTML=`${tourTxt}${pp.site.icone} ${pp.site.nom}<br>${pp.distance.toFixed(1).replace('.',',')} km`;}else{$('vcn').textContent='Tout est découvert !';}
   const cb=$('vcombo');if(E.combo>1){cb.style.display='block';cb.innerHTML=`🔥 Série <b>x${E.combo}</b> · ${Math.ceil(E.comboT)} s`;}else cb.style.display='none';
   const cr=$('vcour');const surC=E.courant>.25;cr.style.display=surC&&!paused?'block':'none';cr.textContent=E.courantType==='montagne'?'🌬️ Le vent monte le long de la montagne : plane, il te porte':'🌬️ Courant ascendant le long de la falaise : plane, il te porte';
   if(surC&&!paused)vers('Le vent te prend par les ailes : laisse-toi porter.',5500);if(surC&&!vuCourant&&!paused){vuCourant=true;card('🌬️ Courant ascendant','Le vent qui rencontre une falaise ou une montagne monte le long de la pente. Les oiseaux de mer s\'en servent pour planer sans fatigue. Toi aussi : ne bats plus des ailes, ton élan remonte.',9000);}
@@ -572,7 +576,7 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 // Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
 async function prechauffer(){
  const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};
