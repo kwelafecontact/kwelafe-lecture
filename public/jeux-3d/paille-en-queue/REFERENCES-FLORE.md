@@ -19,3 +19,5 @@ Méthode : pour chaque plante, nom latin vérifié dans une source botanique, pu
 | Autres 11 | à vérifier | | forme provisoire |
 
 Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js` ne sont pas encore recalées espèce par espèce.
+
+- Fanjan (Alsophila borbonica) : modèle Blender (fût mince annelé, 18 palmes bipennées étalées), calé sur 10 documents Wikimedia Commons (Bélouve, Roche Écrite, Sans Soucis, mâle et femelle, Cyatheales de La Réunion, blason de La Plaine-des-Palmistes en dessin). Hauteur portée de 6 à 9 m.

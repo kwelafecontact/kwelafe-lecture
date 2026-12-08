@@ -11,7 +11,7 @@ export const FLORE=[
 ["palmiste", "Palmiste rouge", "Acanthophoenix rubra", 9, 1.06, 15.0, 0, 700, 1, 3.0],
 ["cryptomeria", "Cryptomeria", "Cryptomeria japonica", 10, 1.06, 25.0, 800, 1700, 0, 6.0],
 ["jacquier", "Jacquier", "Artocarpus heterophyllus", 11, 1.06, 14.0, 0, 500, 1, 2.0],
-["fanjan", "Fanjan", "Alsophila borbonica", 12, 1.06, 6.0, 700, 1700, 1, 4.0],
+["fanjan", "Fanjan", "Alsophila borbonica", 12, 1.06, 9.0, 700, 1700, 1, 4.0],
 ["mahot", "Mahot", "Dombeya ficulnea", 13, 1.06, 8.0, 0, 800, 0, 2.0],
 ["ambaville", "Ambaville", "Hubertia ambavilla", 14, 1.37, 3.0, 1500, 2400, 0, 2.0],
 ["branle", "Branle vert", "Erica reunionensis", 15, 1.616, 2.0, 1500, 2400, 0, 2.5],
