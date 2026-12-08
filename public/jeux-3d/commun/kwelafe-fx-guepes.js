@@ -40,7 +40,10 @@
       'Les deux côtés se trouvent par la position moyenne des ailes, pas par leur point d\'attache (trop proche de l\'axe).'
     ]
   };
-  var API = { version: '1.0', charger: charger, dessiner: dessiner, especes: ESP, savoir: savoir };
+  // bourdonnements faits avec ElevenLabs (text-to-sound v3, 1,5 s) : à jouer avec un volume et une vitesse qui montent avec l'agressivité
+  var SONS = ['/jeux/sons/guepes/guepe-1.mp3', '/jeux/sons/guepes/guepe-2.mp3'];
+  savoir.regles.push('Son : /jeux/sons/guepes/guepe-1.mp3 et guepe-2.mp3 (ElevenLabs text-to-sound v3, passage rapproché d\'une guêpe) ; jouer une prise au hasard, un peu plus aiguë quand la guêpe est plus agressive.');
+  var API = { version: '1.0', charger: charger, dessiner: dessiner, especes: ESP, sons: SONS, savoir: savoir };
   global.KwFX_GUEPES = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(savoir, API);
 })(typeof window !== 'undefined' ? window : globalThis);
