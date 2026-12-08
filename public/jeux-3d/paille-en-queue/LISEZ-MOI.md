@@ -165,3 +165,6 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 
 ## Arbres posés sur le sol (8 décembre 2026)
 Les plantes de `flore.js` (billboards et arbres Blender de `arbres3d.js`) prenaient leur hauteur dans la carte d'altitude brute (`land`), alors que le relief affiché est le maillage (`kwGeoGround`) : sur les pentes, les arbres pouvaient flotter. Ils lisent maintenant la hauteur du maillage, comme la flore générique de `flore-3d.js` (enfoncement de 0,6 m environ pour cacher le pied). Mesuré en jeu sur 3 zones : écart constant entre le pied des arbres et le sol.
+
+## Arbres en fleurs colorés (8 décembre 2026)
+`flore-3d.js` : environ un tiers des feuillus, tamarins, takamakas et arbres de montagne se regroupent en bosquets d'une même couleur (cases d'environ 160 m) : violet, rouge, jaune, rose en dessous de 450 m d'altitude ; orangé, mauve, rose saumon au-dessus. Teinte par instance (`setColorAt`), aucun coût de rendu en plus. `?couleurs=0` pour couper. Mesuré en jeu : 690 arbres teintés sur 3 978 près du point le plus fleuri. La pluie et la brume atténuent les couleurs. Les arbres Blender (manguier, letchi, palmiste...) ne sont pas encore teintés. Non testé sur iPhone/iPad.

@@ -40,6 +40,7 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
  const PERF=typeof window!=='undefined'&&window.KwFX_PERF&&camera&&!/[?&]perf=0\b/.test(location.search)?window.KwFX_PERF.coupeurChamp(T):null;
  const SEC=PERF?8:1, CAP=PERF?Math.ceil(MAXI/2):MAXI, types=Object.keys(GEO),IM={};
  for(const t of types){IM[t]=[];for(let s=0;s<SEC;s++){const m=new T.InstancedMesh(GEO[t],mat,CAP);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));m.userData.bb=null;scene.add(m);IM[t].push(m);}}
+ const BLOOM=!/[?&]couleurs=0\b/.test(location.search),BLOOM_BAS=[[6,1.4,10.5],[11,.3,.5],[8.5,4.6,.3],[9.5,2,5.2]],BLOOM_HAUT=[[9.5,3.2,.3],[7.5,1.2,6],[9,1.2,1.8]];
  const hash=(a,b,k)=>{let h=(a*374761393+b*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;};
  const tmp=new T.Matrix4(),q=new T.Quaternion(),qq=new T.Quaternion(),eu=new T.Euler(),sc=new T.Vector3(),ps=new T.Vector3(),yy=new T.Vector3(0,1,0),col=new T.Color();
  let dernierI=1e9,dernierJ=1e9,total=0,zoneCourante=null;
@@ -77,6 +78,10 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
     cr*=1+.1*bas-.03*hum;cg*=1+.02*bas-.03*hum;cb*=.8-.08*bas+.03*hum; // pas de dérive vers le bleu : sous la brume, un vert bleuté devenait des taches cyan
     if(type==='feuillu'){if(r0<.06){cr*=2.1;cg*=.62;cb*=.6;}else if(r0<.17){cr*=1.18;cg*=1.1;cb*=.7;}}
     else if(type==='montagne'){if(r0<.22){cr*=1.35;cg*=.9;cb*=.8;}}else if(type==='bruyere'||type==='ambaville'){if(r0<.2){cr*=1.2;cg*=.95;cb*=1.25;}}else if(type==='takamaka'){cg*=1.04;cr*=.9;}
+    // arbres en fleurs : bosquets d'une même couleur (jacaranda violet, flamboyant rouge, cassie jaune, rose, tan rouge orangé) pour l'effet wahou ; `?couleurs=0` pour couper
+    if(BLOOM&&(type==='feuillu'||type==='tamarin'||type==='takamaka'||type==='montagne')){
+     const gi=Math.floor(x/.16),gj=Math.floor(z/.16),g=hash(gi,gj,99);
+     if(g<.36&&hash(I,J,k*61+1)<.85){const pal=sd.alt<450?BLOOM_BAS:BLOOM_HAUT,c=pal[Math.floor(hash(gi,gj,7)*pal.length)%pal.length],v=.85+hash(I,J,k*67+2)*.3;cr=c[0]*v;cg=c[1]*v;cb=c[2]*v;}}
     col.setRGB(cr,cg,cb);m.setColorAt(cnt[type][sec],col);
     if(OMB&&d<RAYON*.62&&!FIN.has(type))OMB.ajouter(x,y+.0009,z,sv*(type==='tamarin'?.5:.42));
     cnt[type][sec]++;total++;
