@@ -5,15 +5,22 @@
 //         (rare, branché sur le portefeuille commun de letchis), aimant, brise douce, tant dorée, 100 niveaux en 10 chapitres.
 // Lot 4 (3 déc. 2026) : barre de progression avec les 3 étoiles, annonce de chaque étoile gagnée en cours de manche,
 //         guêpe frôlée (+8), letchis ratés qui éclatent au sol, tant qui s'incline quand on la déplace.
+// Lot 5 (8 déc. 2026, passe « plaisir 100 % » iakwfx) : 150 niveaux en 15 chapitres, attrape « Pile ! » (chaîne de précision),
+//         guirlandes de letchis (motifs à compléter), tec-tec qui calme la manche, 3 défis du jour, fiches « Lé vré ! » vérifiées,
+//         KwFX Perf (pas de temps fixe, vent par curl noise).
 // Lot 2 : événements dans la manche (coup de vent, averse, paille-en-queue, veillée, orage, pluie de letchis,
 //         dernière chance), défi du jour avec série de jours, et 10 premiers niveaux qui apportent chacun du nouveau.
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
 import { guepe } from "../commun/dessins";
+import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+
+// KwFX Perf se charge dès que le jeu est ouvert : il est prêt bien avant la première manche.
+void chargerKwPerf();
 
 const SONS = "/jeux/sons/rekolt-la/";
 /** Sons récupérés dans la sonothèque KwFX : kayamb, pluie sur tôle, cloche de fin, étoile. */
 const SONS_KW = "/jeux/sons/ramasse-letchis/";
-type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille" | "precieux" | "aimant" | "brise" | "goutte" | "peau" | "noyau" | "ouvert" | "chair" | "croquee";
+type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille" | "precieux" | "aimant" | "brise" | "calme" | "goutte" | "peau" | "noyau" | "ouvert" | "chair" | "croquee";
 /** Les trois gouttes (jus, huile, ambre) arrivent au fil des niveaux et se ramassent comme les fruits. */
 type Goutte = "claire" | "rose" | "jaune" | "ambre";
 const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string; halo: string; nom: string }> = {
@@ -23,11 +30,11 @@ const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string;
   ambre: { depuis: 26, points: 35, couleur: "#FFB020", halo: "255,170,40", nom: "Goutte d'ambre" },
 };
 const gouttesDispo = (n: number): Goutte[] => (Object.keys(GOUTTES) as Goutte[]).filter((g) => n >= GOUTTES[g].depuis);
-type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean };
-type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number };
+type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean; /** guirlande : numéro du motif auquel appartient ce fruit */ m?: number };
+type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number; parfaits: number; parfaitsMax: number; motifs: number; gouttes: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
-export const objectifDe = (niveau: number, probleme: boolean) => Math.round((450 + 6 * niveau) * (probleme ? 1 : 1.25));
+export const objectifDe = (niveau: number, probleme: boolean) => Math.round((niveau <= 100 ? 450 + 6 * niveau : 1050 + 3 * (niveau - 100)) * (probleme ? 1 : 1.25));
 /** Paliers de la 2e et de la 3e étoile, en multiples de l'objectif. */
 const PALIERS = { trankil: [1.5, 2.0], probleme: [1.6, 2.2] } as const;
 /** Nombre de vies en mode « Mi rode problèm » : guêpes, peaux de letchi et noyaux en retirent une. */
@@ -35,9 +42,9 @@ const VIES = 5;
 const ORDINAL: Record<number, string> = { 2: "2e", 3: "3e" };
 
 // ---------------------------------------------------------------- niveaux : chaque palier apporte quelque chose
-type Cfg = { grappes: boolean; feuilles: boolean; guepes: boolean; vent: boolean; dores: boolean; averse: boolean; oiseau: boolean; nuit: boolean; orage: boolean; precieux: boolean; aimant: boolean; brise: boolean; degats: boolean };
+type Cfg = { motifs: boolean; calme: boolean; grappes: boolean; feuilles: boolean; guepes: boolean; vent: boolean; dores: boolean; averse: boolean; oiseau: boolean; nuit: boolean; orage: boolean; precieux: boolean; aimant: boolean; brise: boolean; degats: boolean };
 const cfgDe = (n: number): Cfg => ({
-  grappes: n >= 2, feuilles: n >= 3, guepes: n >= 4, vent: n >= 5 && n % 10 !== 0, dores: n >= 6,
+  motifs: n >= 13, calme: n >= 31, grappes: n >= 2, feuilles: n >= 3, guepes: n >= 4, vent: n >= 5 && n % 10 !== 0, dores: n >= 6,
   averse: n >= 7, oiseau: n >= 8, nuit: n >= 9, orage: n % 10 === 0,
   precieux: n >= 3, aimant: n >= 11, brise: n >= 21, degats: n >= 3,
 });
@@ -57,12 +64,14 @@ const INTRO: Record<number, Intro> = {
   11: { t: "L'aimant", l: "Attrape-le : les fruits viennent à ta tant" },
   15: { t: "La tant dorée", l: "Série de 15 : tout vaut le double un instant" },
   21: { t: "La brise douce", l: "Attrape-la : les fruits tombent plus doucement" },
+  13: { t: "Les guirlandes", l: "Attrape toute la guirlande : +50" },
+  31: { t: "Le tec-tec", l: "Ce petit oiseau de l'île te calme : tout ralentit un peu" },
   12: { t: "La goutte rose", l: "Du jus de letchi : 20 points" },
   18: { t: "La goutte dorée", l: "Elle brille : 25 points" },
   26: { t: "La goutte d'ambre", l: "La plus précieuse : 35 points" },
 };
-/** Les 100 niveaux, en 10 chapitres de 10 : un titre par chapitre dans l'écran des niveaux. */
-const CHAPITRES = ["Les premiers fruits", "Le vent se lève", "Les grappes mûres", "Les vergers du matin", "Les lucioles", "La saison des pluies", "Les paille-en-queue", "Les fêtes de fin d'année", "La grande récolte", "Le verger doré"];
+/** Les 150 niveaux, en 15 chapitres de 10 : un titre par chapitre dans l'écran des niveaux. */
+const CHAPITRES = ["Les premiers fruits", "Le vent se lève", "Les grappes mûres", "Les vergers du matin", "Les lucioles", "La saison des pluies", "Les paille-en-queue", "Les fêtes de fin d'année", "La grande récolte", "Le verger doré", "Les Hauts parfumés", "Les cirques en fleurs", "La nuit étoilée", "Après la pluie", "Le verger de Gramoun"];
 /** Les 15 places des fruits dans la tant (en unités de l\'image du panier, 520 x 352) : un tas qui se remplit par le bas. */
 const PLACES: [number, number, number][] = [
   [260, 122, 0.1], [185, 122, -0.2], [335, 122, 0.25], [110, 122, -0.1], [410, 122, 0.15],
@@ -74,22 +83,27 @@ const IMG_ASPECT = 352 / 520, OUVERTURE = 0.8, Y_OUVERTURE = 0.3, Y_BORD = 0.5;
 
 // ---------------------------------------------------------------- sauvegarde légère (défi du jour, jours de suite)
 const CLE_SAVE = "ramasse_letchis_v1";
-type Save = { defi?: { date: string; fait: boolean } | null; jours?: { dernier: string; n: number } };
+type Save = { defis?: { date: string; faits: number[] } | null; jours?: { dernier: string; n: number } };
 function lire(): Save { try { if (typeof localStorage === "undefined") return {}; return JSON.parse(localStorage.getItem(CLE_SAVE) || "{}") || {}; } catch { return {}; } }
 function ecrire(s: Save) { try { localStorage.setItem(CLE_SAVE, JSON.stringify(s)); } catch { /* rien */ } }
 const cleDate = (d: Date) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+/** Huit défis possibles ; chaque jour en propose trois, tous atteignables dès les premiers niveaux. Un défi ne se rate jamais : il reste à faire jusqu'au soir. */
 const DEFIS: { txt: string; ok: (s: Stats, fin: boolean) => boolean }[] = [
   { txt: "Attrape 3 grappes dans la même manche", ok: (s) => s.grappes >= 3 },
   { txt: "Fais une série de 12", ok: (s) => s.serieMax >= 12 },
   { txt: "Attrape un letchi doré", ok: (s) => s.ors >= 1 },
   { txt: "Attrape 40 fruits dans une manche", ok: (s) => s.fruits >= 40 },
   { txt: "Finis une manche sans toucher une feuille morte", ok: (s, fin) => fin && s.fruits >= 20 && s.feuilles === 0 },
+  { txt: "Fais 8 « Pile ! » dans la même manche", ok: (s) => s.parfaits >= 8 },
+  { txt: "Enchaîne 4 « Pile ! » de suite", ok: (s) => s.parfaitsMax >= 4 },
+  { txt: "Fais une série de 20", ok: (s) => s.serieMax >= 20 },
 ];
-function defiDuJour(s: Save = lire()) {
-  const d = new Date(), date = cleDate(d);
+/** Les trois défis du jour (numéros) : toujours les mêmes pour tout le monde un même jour. */
+function defisDuJour(d: Date = new Date()): number[] {
   const k = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DEFIS.length;
-  return { ...DEFIS[k], fait: !!(s.defi && s.defi.date === date && s.defi.fait), date };
+  return [k, (k + 3) % DEFIS.length, (k + 6) % DEFIS.length];
 }
+function defisFaits(s: Save = lire()): number[] { const date = cleDate(new Date()); return s.defis && s.defis.date === date ? s.defis.faits : []; }
 /** Jours de suite : seulement une récompense, jamais un reproche si on saute un jour. Renvoie n (≥ 2) la première fois du jour. */
 function jourDeSuite(): number | null {
   const s = lire(), auj = cleDate(new Date()), hier = cleDate(new Date(Date.now() - 86400000));
@@ -99,10 +113,51 @@ function jourDeSuite(): number | null {
   return n >= 2 ? n : null;
 }
 function lignesDefi(): string[] {
-  const s = lire(), d = defiDuJour(s), out = [(d.fait ? "🎯 Défi du jour réussi : " : "🎯 Défi du jour : ") + d.txt];
+  const s = lire(), faits = defisFaits(s);
+  const out = defisDuJour().map((k) => (faits.includes(k) ? "✅ " : "🎯 ") + DEFIS[k].txt);
   const auj = cleDate(new Date()), hier = cleDate(new Date(Date.now() - 86400000));
   if (s.jours && s.jours.n >= 2 && (s.jours.dernier === auj || s.jours.dernier === hier)) out.push(`🌋 ${s.jours.n} jours de suite`);
   return out;
+}
+
+/** Fiches « Lé vré ! » de la fin de manche. Chaque fait a été vérifié (CIRAD, Réunion Tourisme, Réussir, DAAF, Atout France) le 8 déc. 2026. */
+const SAVOIRS: { titre: string; texte: string }[] = [
+  { titre: "Plus de 200 ans de letchis", texte: "Le letchi est cultivé à La Réunion depuis plus de deux siècles." },
+  { titre: "Le fruit de Noël", texte: "La récolte se fait de fin novembre à la mi-janvier : les letchis arrivent juste pour les fêtes." },
+  { titre: "Des vergers sur l'île", texte: "À La Réunion, les vergers de letchis couvrent environ 500 hectares et donnent quelque 8 000 tonnes de fruits." },
+  { titre: "Un fruit venu de Chine", texte: "Le letchi est originaire de Chine. Aujourd'hui, on le cultive dans de nombreuses régions chaudes du monde." },
+  { titre: "Letchi, pas litchi", texte: "Dans l'île, on écrit et on dit « letchi »." },
+  { titre: "Kwaï Mi, la variété d'autrefois", texte: "La variété Kwaï Mi a longtemps dominé les vergers réunionnais. Elle résiste mal aux vents de cyclone, d'où l'intérêt d'avoir d'autres variétés." },
+  { titre: "26 variétés en 1985", texte: "En 1985, vingt-six variétés de letchis ont été importées pour élargir le choix des producteurs." },
+  { titre: "Le Noël lontan", texte: "Au Noël d'autrefois, on mangeait le riz, le cari et le rougail, puis on finissait avec des letchis." },
+  { titre: "Des letchis en avion", texte: "Chaque année, des letchis de La Réunion voyagent en avion jusqu'en Europe pour les fêtes de fin d'année." },
+  { titre: "Ce qu'on mange", texte: "La partie qu'on mange est l'arille, la chair claire qui entoure le noyau. La peau rouge et le noyau ne se mangent pas." },
+  { titre: "Le paille-en-queue", texte: "Le paille-en-queue est un oiseau marin à longue queue blanche, très présent dans le ciel de La Réunion." },
+  { titre: "Le tec-tec", texte: "Le tec-tec, appelé aussi tarier de La Réunion, est un petit oiseau qu'on ne trouve qu'à La Réunion." },
+];
+const savoirDu = (niveau: number) => SAVOIRS[(niveau + Math.floor(Date.now() / 86400000)) % SAVOIRS.length];
+
+/** Le tec-tec (tarier de La Réunion). Si l'illustration /jeux/reunion/tec-tec.webp existe, elle est utilisée ; sinon un petit oiseau dessiné prend sa place. */
+let imgTecTec: HTMLImageElement | null = null;
+function tecTecImage(): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  if (!imgTecTec) { imgTecTec = new Image(); imgTecTec.src = "/jeux/reunion/tec-tec.webp"; }
+  return imgTecTec.complete && imgTecTec.naturalWidth > 0 ? imgTecTec : null;
+}
+function tecTec(ctx: CanvasRenderingContext2D, x: number, y: number, taille: number, t: number, sens = 1) {
+  const im = tecTecImage();
+  ctx.save(); ctx.translate(x, y); ctx.scale(sens, 1);
+  if (im) { const h = taille * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -taille / 2, -h / 2, taille, h); ctx.restore(); return; }
+  const k = taille / 40, hop = Math.sin(t * 5) * 1.2 * k;
+  ctx.translate(0, hop); ctx.scale(k, k);
+  ctx.fillStyle = "#6b5a4a"; ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(-24, 10); ctx.lineTo(-12, 9); ctx.closePath(); ctx.fill();   // queue
+  ctx.fillStyle = "#8a7360"; ctx.beginPath(); ctx.ellipse(-2, 2, 15, 11, -0.15, 0, 7); ctx.fill();                                 // dos
+  ctx.fillStyle = "#e08a3a"; ctx.beginPath(); ctx.ellipse(3, 6, 10, 8, 0, 0, 7); ctx.fill();                                       // poitrine orangée
+  ctx.fillStyle = "#2b2420"; ctx.beginPath(); ctx.arc(12, -7, 8, 0, 7); ctx.fill();                                                 // tête sombre
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(14.5, -8, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(15, -8, 1.1, 0, 7); ctx.fill();
+  ctx.fillStyle = "#2b2420"; ctx.beginPath(); ctx.moveTo(19, -7); ctx.lineTo(26, -5); ctx.lineTo(19, -4); ctx.closePath(); ctx.fill();   // bec
+  ctx.strokeStyle = "#2b2420"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, 17); ctx.moveTo(6, 12); ctx.lineTo(6, 17); ctx.stroke();
+  ctx.restore();
 }
 
 class Letchis implements Jeu {
@@ -112,10 +167,14 @@ class Letchis implements Jeu {
   objectif: number; paliers: [number, number, number]; vitesse: number; ecrase = 0;
   pb: boolean; cfg: Cfg; pGuepe: number; pDegat: number; pFeuille: number; pile: string[] = []; vols: { id: string; x0: number; y0: number; x: number; y: number; t: number; dur: number; cote: number; dernier: boolean; fini?: boolean }[] = []; dernierTink = 0; nTink = 0; intervalle: number;
   indice: number; bouge = false; dernierBzz = -9;
-  stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0, precieux: 0 };
+  stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0, precieux: 0, parfaits: 0, parfaitsMax: 0, motifs: 0, gouttes: 0 };
+  // KwFX Perf : pas de temps fixe (même jeu sur tous les appareils) et vent par curl noise
+  P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;
+  // Lot 5 : chaîne de « Pile ! », guirlandes, tec-tec
+  chaine = 0; calmeFin = 0; larg = 1; motifs: Record<number, { n: number; pris: number; rate: boolean }> = {}; motifNum = 0;
   // événements de la manche
   evs: { t: number; fait: boolean; fn: () => void }[] = [];
-  tPluie: number; dPluie: number; ventV = 0; ventFin = 0; averse = false; derniere = false; defiReussi = false;
+  tPluie: number; dPluie: number; ventV = 0; ventFin = 0; averse = false; derniere = false; defisNouveaux = 0;
   intro = 0; introL: [string, string] | null = null;
   aimantFin = 0; briseFin = 0; doreeFin = 0; palier = 0; lueur = 0;
   oiseau: { t: number; sens: 1 | -1; lache: boolean } | null = null;
@@ -149,6 +208,11 @@ class Letchis implements Jeu {
     if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));
     c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "or", "trio"].map((n) => SONS + n + ".mp3"));
     c.sons.prechargerFichiers(["kayamb", "pluie-tole", "pluie-tole-longue", "cloche-fin", "etoile"].map((n) => SONS_KW + n + ".mp3"));
+    // guirlandes : une toutes les 8 à 10 secondes dès le niveau 13, hors pluie de letchis (plus nombreuses aux niveaux élevés)
+    if (this.cfg.motifs) for (const t of niveau >= 40 ? [8, 16, 23, 35] : [9, 19, 24]) e(t, () => this.guirlande());
+    // tec-tec : un ou deux passages par manche dès le niveau 31
+    if (this.cfg.calme) { e(12, () => this.bonus("calme")); e(30, () => { if (c.rnd() < 0.7) this.bonus("calme"); }); }
+    if (this.P) this.pas = this.P.pasFixe({ pas: 1 / 60, maj: (d) => this.etape(d) });
     this.hud();
   }
   /** Un fruit attrapé se pose dans la tant : 15 places, puis les fruits du dessus sont remplacés. */
@@ -195,7 +259,7 @@ class Letchis implements Jeu {
   get panierY() { return this.py0 || (this.py0 = this.cibleY = this.H - 132); }
   /** La tant se déplace partout dans l'écran : elle se place un peu au-dessus du doigt pour rester visible. */
   calerY(y: number) { return Math.max(190, Math.min(this.H - 70, y - 60)); }
-  get panierW() { return Math.min(130, this.L * 0.3); }
+  get panierW() { return Math.min(130, this.L * 0.3) * this.larg; }
   get imgW() { return this.panierW / OUVERTURE; }
   get imgH() { return this.imgW * IMG_ASPECT; }
   get enPluie() { return this.temps >= this.tPluie && this.temps < this.tPluie + this.dPluie; }
@@ -213,7 +277,7 @@ class Letchis implements Jeu {
     c.kw.banniere("Pluie de letchis !", 0.8); c.kw.joue("poussiereOr", this.L / 2, this.H * 0.3, { intensite: 0.9 });
     if (!this.son("or", 0.8)) c.sons.piece();
   }
-  bonus(type: "aimant" | "brise") { this.chutes.push({ type, x: 50 + this.c.rnd() * (this.L - 100), y: -40, v: this.vitesse * 0.75, rot: 0, vr: 1, t: 0 }); }
+  bonus(type: "aimant" | "brise" | "calme") { this.chutes.push({ type, x: 50 + this.c.rnd() * (this.L - 100), y: -40, v: this.vitesse * 0.75, rot: 0, vr: 1, t: 0 }); }
   lancerVent() {
     const dir = this.c.rnd() < 0.5 ? -1 : 1;
     this.ventV = dir * 55; this.ventFin = this.temps + 5;
@@ -247,15 +311,43 @@ class Letchis implements Jeu {
     if (!pluie && type === "goutte" && g) c.fx.gerbe(x, 8, GOUTTES[g].couleur, 4, 60, 0, 150);
   }
 
-  // ---------------------------------------------------------------- défi du jour
+  /** Guirlande : sept fruits en file, posés en forme de vague, d'escalier, de V ou de colonne. Tous tombent à la même vitesse : la forme reste lisible. */
+  guirlande() {
+    if (this.enPluie || this.fini) return;
+    const c = this.c, n = 7, formes = ["vague", "escalier", "v", "colonne"] as const, f = formes[Math.floor(c.rnd() * formes.length)];
+    const cx = 110 + c.rnd() * Math.max(10, this.L - 220), m = ++this.motifNum, v = this.vitesse * 0.85;
+    this.motifs[m] = { n, pris: 0, rate: false };
+    for (let i = 0; i < n; i++) {
+      const dx = f === "vague" ? Math.sin(i * 0.95) * 62 : f === "escalier" ? (i - 3) * 36 : f === "v" ? Math.abs(i - 3) * 38 - 56 : 0;
+      this.chutes.push({ type: i === n - 1 ? "grappe" : "letchi", x: Math.max(30, Math.min(this.L - 30, cx + dx)), y: -40 - i * 64, v, rot: 0, vr: 0.4, t: 0, m });
+    }
+    c.fx.texte("Une guirlande !", this.L / 2, this.H * 0.26, "#ffe9a0", 22);
+    this.sonKw("etoile", 0.35, 1.2);
+  }
+  /** Un fruit de guirlande est attrapé ou tombe : quand tout est ramassé, +50. */
+  suiviMotif(ch: Chute, pris: boolean) {
+    if (ch.m == null) return;
+    const g = this.motifs[ch.m]; if (!g) return;
+    if (pris) g.pris++; else g.rate = true;
+    if (pris && g.pris === g.n && !g.rate) {
+      delete this.motifs[ch.m]; this.stats.motifs++; this.score += 50; this.lueur = 1;
+      const c = this.c;
+      c.kw.banniere("Guirlande complète ! +50", 0.9); c.kw.joue("confettis", this.px, this.panierY - 40, { intensite: 0.7 }); c.kw.joue("poussiereOr", this.px, this.panierY, { intensite: 0.8 });
+      if (!this.son("trio", 0.8)) c.sons.combo(4);
+      this.hud();
+    }
+  }
+
+  // ---------------------------------------------------------------- défis du jour (trois par jour)
   verifierDefi(fin: boolean) {
-    if (this.defiReussi) return;
-    const d = defiDuJour();
-    if (d.fait || !d.ok(this.stats, fin)) return;
-    this.defiReussi = true;
-    ecrire({ ...lire(), defi: { date: d.date, fait: true } });
-    this.c.kw.banniere("Défi du jour réussi !", 0.9); this.c.kw.joue("confettis", this.L / 2, this.H * 0.25, { intensite: 0.8 });
-    if (!this.son("or", 0.8)) this.c.sons.bon();
+    const faits = defisFaits(), nouveaux = defisDuJour().filter((k) => !faits.includes(k) && DEFIS[k].ok(this.stats, fin));
+    if (!nouveaux.length) return;
+    const tous = [...faits, ...nouveaux];
+    ecrire({ ...lire(), defis: { date: cleDate(new Date()), faits: tous } });
+    this.defisNouveaux += nouveaux.length;
+    const c = this.c, trois = tous.length >= 3;
+    c.kw.banniere(trois ? "Les 3 défis du jour !" : "Défi du jour réussi !", 0.9); c.kw.joue("confettis", this.L / 2, this.H * 0.25, { intensite: trois ? 1 : 0.8 });
+    if (!this.son("or", 0.8)) c.sons.bon();
   }
 
   attraper(ch: Chute) {
@@ -269,6 +361,13 @@ class Letchis implements Jeu {
       if (!this.son("or", 0.9)) c.sons.piece();
       this.hud(); return;
     }
+    if (ch.type === "calme") {
+      this.calmeFin = this.temps + 8; this.lueur = 0.6;
+      c.kw.banniere("Le tec-tec veille sur toi", 0.8); c.kw.joue("etoiles", this.px, py, { intensite: 0.7 }); c.kw.joue("feuilles", this.px, py, { intensite: 0.5 });
+      c.fx.texte("8 s sans danger, tant plus large", this.px, py - 58, "#bff0d8", 17);
+      this.sonKw("kayamb", 0.45, 1.25);
+      return;
+    }
     if (ch.type === "aimant" || ch.type === "brise") {
       const am = ch.type === "aimant";
       if (am) this.aimantFin = this.temps + 6; else this.briseFin = this.temps + 7;
@@ -277,7 +376,9 @@ class Letchis implements Jeu {
       return;
     }
     if (ch.type === "guepe" || ch.type === "peau" || ch.type === "noyau") {
-      this.coeurs--; this.serie = 0;
+      // le tec-tec veille : le danger glisse sans faire de mal
+      if (this.temps < this.calmeFin) { c.fx.gerbe(this.px, py, "#bff0d8", 6, 120, 0); return; }
+      this.coeurs--; this.serie = 0; this.chaine = 0;
       const gu = ch.type === "guepe";
       if (!this.son(gu ? "guepe" : "gate", 0.9)) c.sons.mauvais();
       c.fx.secouer(0.35); c.fx.eclair("255,80,60", 0.35); c.kw.joue("impact", this.px, py, { intensite: 0.5 });
@@ -286,7 +387,7 @@ class Letchis implements Jeu {
       if (this.coeurs <= 0) this.terminer(true);
     } else if (ch.type === "feuille") {
       const perdue = this.serie;
-      st.feuilles++;
+      st.feuilles++; this.chaine = 0;
       if (this.pb) this.score = Math.max(0, this.score - 5);
       this.serie = 0;
       if (!this.son("gate", 0.6)) c.sons.clic();
@@ -294,14 +395,24 @@ class Letchis implements Jeu {
       if (perdue >= 5) c.fx.texte("Série perdue", this.px, py - 62, "#e8d0b0", 18);
     } else {
       this.serie++; st.serieMax = Math.max(st.serieMax, this.serie); this.ecrase = 1; st.fruits++;
+      // « Pile ! » : le fruit tombe au centre de la tant. Chaque Pile de suite chante une note plus haute et rapporte un peu plus.
+      const pile = Math.abs(ch.x - this.px) < pw * 0.2;
+      if (pile) { this.chaine++; st.parfaits++; st.parfaitsMax = Math.max(st.parfaitsMax, this.chaine); } else this.chaine = 0;
+      this.suiviMotif(ch, true);
       const or = ch.type === "or", grappe = ch.type === "grappe", gt = ch.type === "goutte" && ch.g ? GOUTTES[ch.g] : null;
       if (or) st.ors++; if (grappe) st.grappes++;
       const base = or ? 50 : grappe ? 30 : gt ? gt.points : ch.type === "chair" ? 20 : ch.type === "ouvert" ? 15 : ch.type === "croquee" ? 8 : 10;
       if (!gt) this.empiler(or ? "letchi-or" : ch.type === "ouvert" ? "letchi-ouvert" : ch.type === "chair" ? "chair" : ch.type === "croquee" ? "chair-croquee" : "letchi-reel");
       // pendant la pluie de letchis, c'est une fête : gains simples, sans bonus de série
-      const gain = (this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15)) * (this.temps < this.doreeFin ? 2 : 1);
+      const gain = ((this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15)) + (pile ? Math.min(6, this.chaine * 2) : 0)) * (this.temps < this.doreeFin ? 2 : 1);
       this.score += gain;
+      if (pile) {
+        c.sons.pop(Math.min(8, this.chaine + 2));
+        c.fx.texte(this.chaine >= 3 ? `Pile ×${this.chaine}` : "Pile !", this.px + 40, py - 54, "#9cffd6", 16 + Math.min(this.chaine, 6));
+        if (this.chaine === 5 || this.chaine === 10) c.kw.joue("etoiles", this.px, py - 20, { intensite: 0.5 });
+      }
       if (gt) {
+        st.gouttes++;
         // goutte : éclaboussure de sa couleur, pluie d'étoiles, puis le gain
         this.son(c.rnd() < 0.5 ? "cueille-1" : "cueille-2", 0.7, 1.25 + (ch.g === "ambre" ? 0.1 : 0));
         c.kw.eclat(this.px, py, gt.couleur, pw * 0.8, 460);
@@ -355,17 +466,21 @@ class Letchis implements Jeu {
     else if (!gagne) { const m = this.objectif - this.score; lignes.push(m <= this.objectif * 0.4 ? `Il te manquait ${m} points. Tu y es presque !` : `Il te manquait ${m} points.`); }
     else if (etoiles < 3) lignes.push(`Plus que ${this.paliers[etoiles as 1 | 2] - this.score} points pour la ${ORDINAL[etoiles + 1]} étoile !`);
     if (this.stats.serieMax >= 5) lignes.push(`Ta plus longue série : ${this.stats.serieMax}`);
-    if (this.defiReussi) lignes.push("Défi du jour réussi !");
+    if (this.stats.parfaitsMax >= 3) lignes.push(`🎯 ${this.stats.parfaits} « Pile ! », dont ${this.stats.parfaitsMax} de suite`);
+    if (this.stats.motifs > 0) lignes.push(`🌺 ${this.stats.motifs} guirlande${this.stats.motifs > 1 ? "s" : ""} complète${this.stats.motifs > 1 ? "s" : ""}`);
+    if (this.defisNouveaux) lignes.push(this.defisNouveaux > 1 ? `${this.defisNouveaux} défis du jour réussis !` : "Défi du jour réussi !");
     const jours = jourDeSuite();
     if (jours) lignes.push(`${jours} jours de suite : bravo !`);
     if (this.stats.precieux > 0) lignes.push(`💎 ${this.stats.precieux} letchi${this.stats.precieux > 1 ? "s" : ""} précieux attrapé${this.stats.precieux > 1 ? "s" : ""}`);
     if (gagne) { this.sonKw("cloche-fin", 0.7); for (let k = 1; k <= etoiles; k++) setTimeout(() => this.sonKw("etoile", 0.7, 1 + k * 0.08), 500 + k * 380); }
-    this.c.fin({ gagne, score: this.score, etoiles, lignes, extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.stats.precieux) } });
+    this.c.fin({ gagne, score: this.score, etoiles, lignes, savoir: mort ? undefined : savoirDu(this.niveau), extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.stats.precieux) } });
   }
-  maj(dt: number) {
+  /** Avance la partie : par pas fixes de 1/60 s quand KwFX Perf est chargé. */
+  maj(dt: number) { if (this.pas) this.pas.avancer(dt); else this.etape(dt); }
+  etape(dt: number) {
     if (this.fini) return;
     const c = this.c, avant = Math.ceil(this.duree - this.temps);
-    this.temps += dt; this.ecrase = Math.max(0, this.ecrase - dt * 4); this.lueur = Math.max(0, this.lueur - dt * 1.6);
+    this.temps += dt; this.larg += ((this.temps < this.calmeFin ? 1.25 : 1) - this.larg) * Math.min(1, dt * 6); this.ecrase = Math.max(0, this.ecrase - dt * 4); this.lueur = Math.max(0, this.lueur - dt * 1.6);
     if (this.indice > 0) this.indice = this.bouge ? Math.min(this.indice, 0.6) - dt : this.indice - dt;
     if (this.intro > 0) this.intro -= dt;
     if (Math.ceil(this.duree - this.temps) !== avant) this.hud();
@@ -398,7 +513,9 @@ class Letchis implements Jeu {
     if (this.prochain <= 0) { this.lacher(); this.prochain = this.enPluie ? 0.22 : this.intervalle * (0.6 + c.rnd() * 0.8); }
     const pw = this.panierW, py = this.panierY;
     for (const ch of this.chutes) {
-      const lent = this.temps < this.briseFin && ch.type !== "guepe" ? 0.6 : 1;
+      const lent = (this.temps < this.briseFin && ch.type !== "guepe" ? 0.6 : 1) * (this.temps < this.calmeFin && ch.type !== "calme" ? 0.8 : 1);
+      // vent doux par curl noise (KwFX Perf) : les fruits se balancent comme dans un vrai verger ; les guirlandes gardent leur forme
+      if (this.P && ch.m == null && ch.type !== "guepe" && ch.type !== "feuille") { const w = this.P.curl2(ch.x * 0.012, ch.y * 0.012, this.temps * 0.25, 7); ch.x = Math.max(20, Math.min(this.L - 20, ch.x + w.x * 3.2 * dt)); }
       ch.t += dt; ch.y += ch.v * lent * dt; ch.rot += ch.vr * dt;
       // aimant : les fruits (jamais les guêpes ni les feuilles) glissent vers la tant
       if (this.temps < this.aimantFin && (ch.type === "letchi" || ch.type === "grappe" || ch.type === "or" || ch.type === "precieux" || ch.type === "goutte" || ch.type === "ouvert" || ch.type === "chair" || ch.type === "croquee") && ch.y > this.H * 0.12) ch.x += (this.px - ch.x) * Math.min(1, dt * 3.2);
@@ -417,6 +534,7 @@ class Letchis implements Jeu {
           // guêpe évitée de justesse : une petite récompense pour le sang-froid
           if (d < pw / 2 + 46) { this.score += 8; c.fx.texte("Frôlé ! +8", ch.x, py - 20, "#ffd9a0", 20); c.kw.joue("etoiles", ch.x, py, { intensite: 0.3 }); this.hud(); this.verifierPaliers(); }
         } else if (ch.type === "letchi" || ch.type === "grappe" || ch.type === "or") {
+          this.suiviMotif(ch, false);
           // un fruit raté éclate doucement au sol (sans pénalité)
           c.fx.gerbe(ch.x, Math.min(this.H - 20, py + 70), ch.type === "or" ? "#ffe066" : "#ff6a7a", 4, 90, 0, 120);
         }
@@ -426,6 +544,14 @@ class Letchis implements Jeu {
   }
   dessiner(ctx: CanvasRenderingContext2D) {
     const { L, H } = this;
+    // fil doré des guirlandes : on voit la forme à suivre
+    {
+      const par: Record<number, Chute[]> = {};
+      for (const ch of this.chutes) if (ch.m != null && ch.y > -30) (par[ch.m] ||= []).push(ch);
+      ctx.save(); ctx.strokeStyle = "rgba(255,226,140,0.55)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (const k in par) { const a = par[k]; if (a.length < 2) continue; ctx.beginPath(); ctx.moveTo(a[0].x, a[0].y); for (let i = 1; i < a.length; i++) ctx.lineTo(a[i].x, a[i].y); ctx.stroke(); }
+      ctx.restore();
+    }
     for (const ch of this.chutes) {
       if (ch.type === "guepe") {
         guepe(ctx, ch.x, ch.y, 48, this.temps);
@@ -462,6 +588,12 @@ class Letchis implements Jeu {
         ctx.fillStyle = gr; ctx.fillRect(ch.x - 46, ch.y - 46, 92, 92); ctx.restore();
         // la goutte reste pointe en haut, et se balance doucement (pas de culbute)
         sprite(ctx, im, ch.x, ch.y, 46, Math.sin(ch.t * 3 + ch.rot) * 0.18);
+      } else if (ch.type === "calme") {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(ch.x, ch.y, 3, ch.x, ch.y, 44);
+        g.addColorStop(0, "rgba(150,255,210,0.5)"); g.addColorStop(1, "rgba(150,255,210,0)");
+        ctx.fillStyle = g; ctx.fillRect(ch.x - 50, ch.y - 50, 100, 100); ctx.restore();
+        tecTec(ctx, ch.x, ch.y, 50, ch.t * 1.4, Math.sin(ch.t) >= 0 ? 1 : -1);
       } else if (ch.type === "aimant" || ch.type === "brise") {
         const am = ch.type === "aimant";
         ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -518,6 +650,8 @@ class Letchis implements Jeu {
       ctx.lineTo(x0 + w + 4, haut + h + 4); ctx.lineTo(x0 - 4, haut + h + 4); ctx.closePath(); ctx.clip();
       ctx.drawImage(im!, x0, haut, w, h); ctx.restore();
     }
+    // le tec-tec se pose sur le bord de la tant pendant qu'il veille
+    if (this.temps < this.calmeFin) { const reste = this.calmeFin - this.temps; ctx.save(); ctx.globalAlpha = Math.min(1, reste * 2); tecTec(ctx, this.px + w * 0.27, haut + h * 0.16, 44, this.temps, 1); ctx.restore(); }
     // jauge de série : un liseré doré le long du bord avant
     if (this.serie >= 2) {
       const p = Math.min(this.serie % 15 || 15, 15) / 15;
@@ -530,12 +664,14 @@ class Letchis implements Jeu {
       texteContour(ctx, `Série ${t}`, this.px, haut - 4, 17 + Math.min(t, 15) * 0.7, t >= 15 ? "#ff9a3a" : t >= 10 ? "#ffd23f" : t >= 5 ? "#ffe9a0" : "#ffffff");
     }
     // état des bonus : une petite pastille qui se vide
-    const bon: [string, number, number][] = [["🧲", this.aimantFin, 6], ["🍃", this.briseFin, 7], ["✨", this.doreeFin, 6]];
+    const bon: [string, number, number][] = [["🧲", this.aimantFin, 6], ["🍃", this.briseFin, 7], ["✨", this.doreeFin, 6], ["🐦", this.calmeFin, 8]];
     let by = 100;
     for (const [e, fin, d] of bon) {
       const r = (fin - this.temps) / d; if (r <= 0) continue;
       ctx.save(); ctx.fillStyle = "rgba(20,10,4,0.45)"; ctx.fillRect(14, by, 44, 30); ctx.fillStyle = "#ffe066"; ctx.fillRect(14, by + 26, 44 * r, 4);
-      ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); ctx.restore(); by += 36;
+      if (e === "🐦") tecTec(ctx, 36, by + 13, 26, this.temps);
+      else { ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); }
+      ctx.restore(); by += 36;
     }
     // fruits aspirés vers le score quand le panier est plein
     for (const v of this.vols) {
@@ -579,8 +715,8 @@ class Letchis implements Jeu {
   }
 }
 
-const BASE_TRANKIL = ["Pose ton doigt n'importe où : la tant suit et attrape les letchis qui tombent.", "Les grappes et les letchis dorés rapportent plus. Garde ta série !", "Pas de guêpes ni de cœurs : seules les feuilles mortes cassent ta série."];
-const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et letchis dorés rapportent plus.", "Une guêpe est annoncée par un « ! » en haut de l'écran : écarte-toi. Guêpes, peaux de letchi et noyaux te retirent une vie : à la cinquième, la manche s'arrête.", "Les feuilles mortes font perdre 5 points et ta série."];
+const BASE_TRANKIL = ["Pose ton doigt n'importe où : la tant suit et attrape les letchis qui tombent. Au centre de la tant, c'est « Pile ! » : un petit bonus.", "Les grappes et les letchis dorés rapportent plus. Garde ta série !", "Pas de guêpes ni de cœurs : seules les feuilles mortes cassent ta série."];
+const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et letchis dorés rapportent plus. Attrape au centre de la tant : « Pile ! » rapporte un bonus.", "Une guêpe est annoncée par un « ! » en haut de l'écran : écarte-toi. Guêpes, peaux de letchi et noyaux te retirent une vie : à la cinquième, la manche s'arrête.", "Les feuilles mortes font perdre 5 points et ta série."];
 
 const def: DefJeu = {
   id: "ramasse-les-letchis",
@@ -598,11 +734,11 @@ const def: DefJeu = {
     duree: () => 40,
   },
   themeFx: "flore",
-  niveaux: 100,
+  niveaux: 150,
   theme: THEMES.jardin,
   images: { grappe: "/jeux/reunion/letchi-grappe.webp", oiseau: "/jeux-3d/marche-des-jus-v2/paille-en-queue.webp", panier: "/jeux/reunion/panier-tant.webp", precieux: "/visuels/letchi-precieux.webp", "goutte-rose": "/jeux/reunion/goutte-rose.webp", "goutte-claire": "/jeux/reunion/goutte-claire.webp", "letchi-reel": "/jeux/reunion/letchi-reel.webp", "letchi-ouvert": "/jeux/reunion/letchi-ouvert.webp", chair: "/jeux/reunion/chair.webp", "chair-croquee": "/jeux/reunion/chair-croquee.webp", noyau: "/jeux/reunion/noyau.webp", "peau-grande": "/jeux/reunion/peau-grande.webp", "peau-petite": "/jeux/reunion/peau-petite.webp", "goutte-jaune": "/jeux/reunion/goutte-jaune.webp", "goutte-ambre": "/jeux/reunion/goutte-ambre.webp" },
   iakwfx: true,
-  groupes: CHAPITRES.map((nom, i) => ({ nom, emoji: ["🌱", "🍃", "🍒", "🌅", "✨", "🌧️", "🐦", "🎄", "🧺", "🏆"][i], debut: i * 10 + 1, fin: i * 10 + 10 })),
+  groupes: CHAPITRES.map((nom, i) => ({ nom, emoji: ["🌱", "🍃", "🍒", "🌅", "✨", "🌧️", "🐦", "🎄", "🧺", "🏆", "⛰️", "🌄", "🌌", "🌈", "👵"][i], debut: i * 10 + 1, fin: i * 10 + 10 })),
   creer: (c, n) => new Letchis(c, n),
 };
 export default def;
