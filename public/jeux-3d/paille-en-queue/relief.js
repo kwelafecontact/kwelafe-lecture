@@ -41,7 +41,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   if(pts.length<3)return;
   const pos=[],uv=[],idx=[],larg=d.large/1000/2*(small?1.6:1.4);
   pts.forEach((q,i)=>{const nxt=pts[Math.min(pts.length-1,i+1)],prv=pts[Math.max(0,i-1)];let dx=nxt[0]-prv[0],dz=nxt[1]-prv[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
-   const [wx,wz]=px2w(q[0],q[1]),g=solKm(wx,wz),sx=-dz*larg,sz=dx*larg,ox=dx*.0018,oz=dz*.0018,y=Math.max(0,g)+.0004;
+   const [wx,wz]=px2w(q[0],q[1]),g=solKm(wx,wz),sx=-dz*larg,sz=dx*larg,ox=dx*.0018,oz=dz*.0018,y=Math.max(0,g)+.0025;
    pos.push(wx+sx+ox,y,wz+sz+oz,wx-sx+ox,y,wz-sz+oz);uv.push(0,i,1,i);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
   // v = distance le long de la chute (répétition du motif)
   const nPts=pts.length,haute=(pts[0][2]-pts[nPts-1][2])*EX/1000;uv.length=0;pts.forEach((q,i)=>{const v=i/(nPts-1)*Math.max(1,haute/.1);uv.push(0,v,1,v);});

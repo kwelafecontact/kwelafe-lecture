@@ -1,0 +1,89 @@
+// Repères humains de Paille-en-queue (8 déc. 2026) : l'île en 1850, deux ans après l'abolition de l'esclavage (20 décembre 1848), quatre ans avant l'achèvement de la route de ceinture :
+// peu de maisons, des chemins de terre, des champs de canne et des petites usines à sucre qui fument. Ni route goudronnée, ni train (il arrive en 1882), ni port du Port, ni aéroport.
+// ?epoque=2026 remet les villages, la route et les deux sucreries d'aujourd'hui (version moderne, pour comparer).
+// Tout est généré sur le relief du jeu (solKm) : aucune donnée cadastrale, positions approximatives. ?habitat=0 pour couper.
+import * as T from './lib/kwworld-marcheur/three-kw.js';
+// villes : [id du site, nombre de maisons, rayon d'étalement en km]
+const VILLES=[['saint-denis',110,1.7],['saint-paul',70,1.4],['saint-pierre',95,1.6],['le-port',60,1.2],['saint-benoit',55,1.3],['saint-gilles',55,1.1],['saint-leu',45,1.1],['etang-sale',30,.9],['saint-louis',60,1.3],['saint-joseph',45,1.2],['saint-philippe',22,1],['sainte-rose',24,1],['saint-andre',60,1.3],['le-tampon',60,1.4],['plaine-palmistes',20,.9],['hell-bourg',16,.5],['cilaos',22,.6],['salazie',16,.6],['gillot',20,.7]];
+// route du littoral : les villes dans l'ordre, tout autour de l'île
+const RT_2026=['saint-denis','gillot','saint-benoit','sainte-rose','saint-philippe','cap-mechant','saint-joseph','saint-pierre','etang-sale','saint-leu','saint-gilles','saint-paul','le-port','saint-denis'];
+const CHAMPS=['saint-andre','saint-benoit','saint-louis','saint-pierre','saint-paul','saint-joseph','saint-leu','le-port','saint-denis','sainte-rose'];
+const SUCRERIES=[['saint-andre','Bois-Rouge',.5,.3],['saint-louis','Le Gol',.4,.6]];
+// 1850 : peu d'habitations, aucune ville nouvelle (le Port et l'aéroport n'existent pas encore)
+const VILLES_1850=[['saint-denis',48,1],['saint-paul',30,.9],['saint-pierre',36,1],['saint-benoit',22,.8],['saint-gilles',8,.5],['saint-leu',20,.8],['etang-sale',8,.5],['saint-louis',18,.8],['saint-joseph',16,.8],['saint-philippe',8,.6],['sainte-rose',10,.6],['saint-andre',22,.8],['le-tampon',10,.6],['plaine-palmistes',5,.5],['hell-bourg',10,.4],['cilaos',6,.4],['salazie',5,.4]];
+// petites usines à sucre (vapeur), un peu en retrait de la côte : [site, décalage vers l'intérieur en km]
+const USINES_1850=[['saint-andre',.8],['saint-benoit',.8],['sainte-rose',.7],['saint-joseph',.8],['saint-pierre',.9],['saint-louis',.9],['saint-leu',.7],['saint-paul',.9],['saint-denis',.9]];
+export function creerHabitat({scene,solKm,SITES,small}){
+ if(/[?&]habitat=0\b/.test(location.search))return {maj(){},habite:()=>false};
+ const ANCIEN=!/[?&]epoque=(2026|actuel)\b/.test(location.search);
+ let sd=20261208;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+ const site=id=>SITES.find(q=>q.id===id);
+ const pente=(x,z)=>Math.max(Math.abs(solKm(x+.04,z)-solKm(x-.04,z)),Math.abs(solKm(x,z+.04)-solKm(x,z-.04)));
+ const groupe=new T.Group();scene.add(groupe);
+ // clairières : la végétation du jeu s'écarte des maisons, des chemins et des champs (grille de 0,3 km)
+ const zones=new Map();const clair=(x,z,r)=>{const I=Math.floor(x/.3),J=Math.floor(z/.3),k=I+','+J;(zones.get(k)||zones.set(k,[]).get(k)).push([x,z,r]);};
+ const habite=(x,z)=>{const I=Math.floor(x/.3),J=Math.floor(z/.3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=zones.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}return false;};
+ // ---------- villages : murs pastel et toits de tôle colorés ----------
+ const murs=[],toits=[];
+ (ANCIEN?VILLES_1850:VILLES).forEach(([id,n,ray])=>{const q=site(id);if(!q)return;const nn=Math.round(n*(small?.7:1));
+  for(let k=0,essais=0;k<nn&&essais<nn*8;essais++){
+   const a=rnd()*6.283,d=Math.abs((rnd()+rnd()+rnd()-1.5))*ray*1.15,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d,g=solKm(x,z);
+   if(g<.006||pente(x,z)>.018)continue;
+   murs.push([x,g,z,a]);clair(x,z,.055);k++;}});
+ {const nm=murs.length,wall=new T.InstancedMesh(ANCIEN?new T.BoxGeometry(.028,.014,.02):new T.BoxGeometry(.02,.009,.014),new T.MeshLambertMaterial({color:0xffffff}),nm),
+   roof=new T.InstancedMesh(ANCIEN?new T.ConeGeometry(.023,.011,4):new T.ConeGeometry(.0165,.0065,4),new T.MeshLambertMaterial({color:0xffffff}),nm);
+  const pas=ANCIEN?[0xf1e8d4,0xe8dcc0,0xcdb48a,0xa88b62,0xf4efe2]:[0xf4ead6,0xf2d9b8,0xe9f0e0,0xf6e3e3,0xdfeaf5,0xfaf3c8],tol=ANCIEN?[0x6b4b2e,0x7a5a36,0x5d4630,0xb59a52,0xa88c48]:[0xb8452e,0x9b2f2f,0x3d6f9b,0x3f7d4f,0x8a8f95,0xc7682c],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color(),sc=new T.Vector3(1,1,1);
+  murs.forEach(([x,g,z,a],i)=>{e.set(0,a*3,0);q.setFromEuler(e);const f=.8+rnd()*.5;sc.set(f,1,f);
+   m.compose(new T.Vector3(x,g+.008,z),q,sc);wall.setMatrixAt(i,m);c.setHex(pas[(rnd()*pas.length)|0]);wall.setColorAt(i,c);
+   e.set(0,a*3+.785,0);q.setFromEuler(e);m.compose(new T.Vector3(x,g+.0195,z),q,sc);roof.setMatrixAt(i,m);c.setHex(tol[(rnd()*tol.length)|0]);roof.setColorAt(i,c);});
+  wall.frustumCulled=false;roof.frustumCulled=false;groupe.add(wall,roof);}
+ // ---------- routes : tracé d'après les archives (Route Royale de ceinture, chemin de la Montagne) ----------
+ // Sources : la route de ceinture est achevée en 1854 à travers les laves du Brûlé (Histoire abrégée de l'île Bourbon, 1883) ; la route de la Montagne (Saint-Denis, La Possession)
+ // est ouverte par sections de 1849 à 1854 ; avant elle, le seul chemin entre Saint-Paul et Saint-Denis est le chemin des Anglais, pavé en 1775 (TCO) ; Route Royale et chemin de ligne dès 1780.
+ // En 1850 il y a donc un trou dans la route de ceinture, entre Sainte-Rose et Saint-Philippe. Les points restent approximatifs : on suit le littoral du jeu entre les bourgs.
+ {const pose=(x,z,lo,hi)=>{for(let k=0;k<70;k++){const g=solKm(x,z),L=Math.hypot(x,z)||1;if(g<lo){x-=x/L*.12;z-=z/L*.12;}else if(g>hi){x+=x/L*.12;z+=z/L*.12;}else break;}return [x,z];};
+  // point de passage sur la Montagne : entre Saint-Paul et Saint-Denis, plus haut que la côte
+  const montagne=()=>{const a=site('saint-paul'),b=site('saint-denis');if(!a||!b)return null;let x=(a.x+b.x)/2,z=(a.z+b.z)/2;const L=Math.hypot(x,z)||1;for(let k=0;k<80;k++){const g=solKm(x,z);if(g>=.35)break;x-=x/L*.15;z-=z/L*.15;}return [x,z];};
+  const LIGNES=ANCIEN?[['saint-denis','saint-andre','saint-benoit','sainte-rose'],['saint-philippe','saint-joseph','saint-pierre','saint-louis','etang-sale','saint-leu','saint-gilles','saint-paul'],['saint-paul','@montagne','saint-denis']]:[RT_2026];
+  const pos=[],idx=[],w=ANCIEN?.0065:.0075;let base=0;
+  LIGNES.forEach(ids=>{const pts=[];
+   for(let i=0;i+1<ids.length;i++){const P=id=>id==='@montagne'?(()=>{const m=montagne();return m?{x:m[0],z:m[1],mont:1}:null;})():site(id);const a=P(ids[i]),b=P(ids[i+1]);if(!a||!b)continue;
+    const haut=a.mont||b.mont,L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(L/.18));
+    for(let k=0;k<n;k++){const t=k/n;pts.push(haut?[a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t]:pose(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.012,.07));}}
+   if(pts.length<2)return;
+   pts.forEach((p,i)=>{const n=pts[Math.min(pts.length-1,i+1)],pr=pts[Math.max(0,i-1)];let dx=n[0]-pr[0],dz=n[1]-pr[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+    const y=(x,z)=>Math.max(solKm(x,z),.004)+.004,sx=-dz*w,sz=dx*w;
+    clair(p[0],p[1],.035);
+    pos.push(p[0]+sx,y(p[0]+sx,p[1]+sz),p[1]+sz,p[0]-sx,y(p[0]-sx,p[1]-sz),p[1]-sz);
+    if(i){const a=base+(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
+   base+=pts.length*2;});
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:ANCIEN?0x9a8460:0x4a4c50,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;groupe.add(mesh);}
+ // ---------- champs de canne : parcelles posées sur le relief, rangs alternés ----------
+ {const pos=[],col=[],idx=[],nx=7,nz=4,teintes=[[.34,.58,.18],[.45,.66,.2],[.62,.68,.24],[.72,.64,.28]];let nb=0;
+  CHAMPS.forEach(id=>{const q=site(id);if(!q)return;const cible=(small?7:12)*(ANCIEN?1.7:1)|0;
+   for(let k=0,essais=0;k<cible&&essais<300;essais++){
+    const a=rnd()*6.283,d=(ANCIEN?.9:1.4)+rnd()*(ANCIEN?6.2:4.8),x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d,g=solKm(x,z);
+    if(g<.02||g>.33||pente(x,z)>.012)continue;
+    const th=rnd()*3.14,cx=Math.cos(th),sz=Math.sin(th),Lx=.34+rnd()*.2,Lz=.2+rnd()*.12,t=teintes[(rnd()*4)|0];let bon=true;const loc=[];
+    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const u=(i/nx-.5)*Lx,v=(j/nz-.5)*Lz,x2=x+u*cx-v*sz,z2=z+u*sz+v*cx,h=solKm(x2,z2);if(h<.012){bon=false;}
+      const r=.88+.12*Math.sin(i*Math.PI*2);loc.push([x2,h+.0055,z2,r]);}
+    if(!bon)continue;
+    const b0=pos.length/3;loc.forEach(l=>{pos.push(l[0],l[1],l[2]);col.push(t[0]*l[3],t[1]*l[3],t[2]*l[3]);});
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a0=b0+j*(nx+1)+i;idx.push(a0,a0+nx+1,a0+1,a0+1,a0+nx+1,a0+nx+2);}
+    clair(x,z,.22);k++;nb++;}});
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));mesh.frustumCulled=false;groupe.add(mesh);}
+ // ---------- sucreries : cheminée, bâtiment, fumée qui monte et part vers l'ouest (les alizés soufflent de l'est) ----------
+ const cv=document.createElement('canvas');cv.width=cv.height=64;{const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(235,235,235,.85)');g.addColorStop(1,'rgba(235,235,235,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
+ const tex=new T.CanvasTexture(cv),fumees=[];
+ const USINES=ANCIEN?USINES_1850.map(([id,rec])=>{const q=site(id);if(!q)return null;const L=Math.hypot(q.x,q.z)||1;return [id,'',-q.x/L*rec,-q.z/L*rec];}).filter(Boolean):SUCRERIES;
+ USINES.forEach(([id,nom,dx,dz])=>{const q=site(id);if(!q)return;const x=q.x+dx,z=q.z+dz,g=Math.max(.005,solKm(x,z));
+  const bat=new T.Mesh(ANCIEN?new T.BoxGeometry(.04,.016,.022):new T.BoxGeometry(.06,.022,.03),new T.MeshLambertMaterial({color:0x9aa0a6}));bat.position.set(x,g+.011,z);
+  const chem=new T.Mesh(ANCIEN?new T.CylinderGeometry(.003,.0042,.05,10):new T.CylinderGeometry(.004,.0055,.07,10),new T.MeshLambertMaterial({color:0xa5523a}));chem.position.set(x+.02,g+(ANCIEN?.025:.035),z);
+  groupe.add(bat,chem);
+  const nb=small?10:18,l=[];for(let i=0;i<nb;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.5,fog:true}));sp.renderOrder=4;groupe.add(sp);l.push({sp,ph:i/nb});}
+  fumees.push({x:x+.02,y:g+(ANCIEN?.05:.07),z,l});});
+ return {habite,epoque:ANCIEN?1850:2026,fumees:fumees.length,maisons:murs.length,
+  maj(t,dt){fumees.forEach(f=>f.l.forEach(s=>{s.ph=(s.ph+dt*.07)%1;const p=s.ph;s.sp.position.set(f.x-p*.2,f.y+p*.1,f.z+Math.sin(p*5)*.01);s.sp.scale.setScalar(.012+p*.06);s.sp.material.opacity=.55*Math.sin(Math.min(1,p*6)*1.57)*(1-p);}));}};
+}
