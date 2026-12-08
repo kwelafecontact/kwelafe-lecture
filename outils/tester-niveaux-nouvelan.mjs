@@ -20,8 +20,8 @@ async function ouvrir(vp) {
   const ctx = await nav.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage(); const erreurs = [];
   page.on("pageerror", (e) => erreurs.push(String(e.message).slice(0, 160)));
-  await page.goto(BASE + "/jeux-3d/pete-petard-v3/index.html?test", { waitUntil: "load" });
-  await page.waitForFunction(() => window.jeu && window.jeu.demarrer, null, { timeout: 60000 });
+  await page.goto(BASE + "/jeux-3d/pete-petard-v3/index.html?test", { waitUntil: "load", timeout: 120000 });
+  await page.waitForFunction(() => window.jeu && window.jeu.demarrer, null, { timeout: 120000 });
   await page.waitForTimeout(800);
   return { page, erreurs };
 }
@@ -31,9 +31,9 @@ async function ouvrir(vp) {
   for (const mode of ["zen", "classique"]) {
     const mal = [];
     for (const n of [1, 2, 10, 11, 30, 31, 60, 90, 120, 149, 150]) {
-      const r = await page.evaluate(([m, n]) => { try { const j = window.jeu; if (j.etat === "jeu") j.finPartie(); j.etat; j.demarrer(m, false, n); if (j.niveauJeu !== n) return "niveau " + j.niveauJeu; for (let i = 0; i < 6; i++) j.vague(); return ""; } catch (e) { return "EXC " + e.message; } }, [mode, n]);
+      const r = await page.evaluate(([m, n]) => { try { const j = window.jeu; if (j.etat === "jeu") j.finPartie(); j.demarrer(m, false, n); if (j.niveauJeu !== n) return "niveau " + j.niveauJeu; for (let i = 0; i < 6; i++) j.vague(); return ""; } catch (e) { return "EXC " + e.message; } }, [mode, n]);
       if (r) mal.push(n + ":" + r);
-      await page.evaluate(() => { try { j.finPartie(); } catch (e) {} });
+      await page.evaluate(() => { try { if (window.jeu.etat === "jeu") window.jeu.finPartie(); } catch (e) {} });
     }
     mal.length ? ko(mode + " : niveaux en défaut " + mal.slice(0, 5).join(", ")) : ok(mode + " : démarrage au niveau demandé et vagues valides (1, 11, 31, 90, 150...)");
   }
@@ -43,7 +43,7 @@ async function ouvrir(vp) {
     b > a ? ok(mode + " : une victoire ouvre le niveau suivant (" + a + " puis " + b + ")") : ko(mode + " : victoire non enregistrée " + a + "/" + b);
   }
   // la grille
-  await page.evaluate(() => { try { j.finPartie(); } catch (e) {} document.querySelectorAll(".ecran").forEach((e) => e.classList.add("cache")); document.getElementById("fin").classList.add("cache"); document.getElementById("menu").classList.remove("cache"); });
+  await page.evaluate(() => { try { if (window.jeu.etat === "jeu") window.jeu.finPartie(); } catch (e) {} document.querySelectorAll(".ecran").forEach((e) => e.classList.add("cache")); document.getElementById("fin").classList.add("cache"); document.getElementById("menu").classList.remove("cache"); });
   await page.waitForTimeout(700);
   await page.click("#ouvrirNiveaux");
   const n = await page.evaluate(() => document.querySelectorAll("#nivGrille button").length);

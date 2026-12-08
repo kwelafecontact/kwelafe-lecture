@@ -95,3 +95,24 @@ Aspects juridiques à vérifier avec un professionnel (je ne suis pas juriste) :
 ## 6. Illustrations
 
 Les prompts à faire sur ChatGPT sont dans `docs/MISE-A-NIVEAU-KWFX-PROMPTS-ILLUSTRATIONS.md`. Ils suivent la charte (`topics/charte-illustrations` : pas d'hibiscus au premier plan, PNG transparent pour les objets, références réelles vérifiées). Les besoins précis de chaque jeu sont listés vague par vague, une fois le jeu audité, pour ne pas faire d'images inutiles.
+
+## Décisions du 8 décembre 2026
+
+- **Achats** : quand ils seront ajoutés, ce sera par extras à l'unité seulement. Pour l'instant le système d'achat n'est pas intégré : on modifie d'abord les jeux, le paiement viendra plus tard. Aucun produit Shopify n'est créé.
+- **Vague 1** (3D les plus joués) : Cascade Péi (fait, PR #663), Koup Koup 2 foi et Nouvel an (fait, cette PR), puis Bouclier volcan, Kass Koko, Match-3 Péi.
+
+### Vague 1, état au 8 décembre 2026
+
+| Jeu | 150 niveaux | Progression | Perf | Drapeau | Test |
+|---|---|---|---|---|---|
+| Cascade Péi | oui, 2 modes | oui | résolution dynamique | oui | `outils/tester-niveaux-cascade.mjs` |
+| Koup Koup 2 foi | oui, 3 modes (1 niveau = 1 phase) | oui | résolution dynamique sur l'image calculée | oui | `outils/tester-niveaux-koup.mjs` |
+| Nouvel an | oui, 2 modes (1 niveau = 1 phase), duel hors parcours | oui | NON branchée, voir ci-dessous | oui | `outils/tester-niveaux-nouvelan.mjs` |
+
+Limites à lire honnêtement :
+- Nouvel an utilise déjà `fx.superRes3d`, qui règle l'échelle de rendu. La règle du Cœur interdit d'empiler la résolution dynamique de KwFX Perf avec la super-résolution : Perf n'y est donc pas branché. À réexaminer avec une mesure sur appareil.
+- Koup Koup a sa propre super-résolution fixe et son gestionnaire de qualité : l'échelle de KwFX Perf ne s'applique qu'à l'image calculée (min 0,7). À surveiller sur iPhone : deux régulateurs réagissent à la lenteur.
+- Dans ces deux jeux (parties sans fin à phases), un niveau est une phase de jeu : les étoiles viennent des cœurs perdus (3, 2 ou 1 étoile ; toujours 3 en mode trankil). La difficulté monte doucement jusqu'au niveau 150 ; au-delà, la partie continue sans suite de niveaux.
+- Les letchis du module Progression restent locaux à l'appareil (ceux du site ne sont pas reliés).
+- Rendu logiciel seulement, pas de test sur iPhone ni iPad.
+- Nouvel an ne démarrait plus depuis les fusions du 7 décembre (#189 et #335 : import et `const lt` en double). Corrigé dans la PR #664, vérifié : aucun autre jeu n'a ce doublon.

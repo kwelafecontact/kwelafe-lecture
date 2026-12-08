@@ -112,7 +112,20 @@
     <button class="btn mode zone-interactive" data-mode="trankil">Mi vé zoué trankil<small>Sans roche, sans vie perdue</small></button>
     <button class="btn mode zone-interactive" data-mode="klasik" id="jouer">Klasik<small>3 vies, gare aux roches</small></button>
     <button class="btn mode zone-interactive" data-mode="probleme">Mi rode problèm<small>Plus vite, plus de roches</small></button>
+    <button class="btn autre zone-interactive" id="bNiveaux">150 niveaux<small>Reprends où tu veux</small></button>
   </div>
+</div>
+
+<div class="ecran cache" id="niveaux">
+  <div class="sous" style="margin-top:0;font-size:clamp(22px,5vw,30px)">150 niveaux</div>
+  <div class="defi" id="nivInfo"></div>
+  <div class="modes" style="margin-top:8px">
+    <button class="btn mode zone-interactive" data-nm="trankil">Trankil</button>
+    <button class="btn mode zone-interactive" data-nm="klasik">Klasik</button>
+    <button class="btn mode zone-interactive" data-nm="probleme">Problèm</button>
+  </div>
+  <div id="nivGrille" class="zone-interactive"></div>
+  <div class="modes"><button class="btn autre zone-interactive" id="bNivFerme">Retour</button></div>
 </div>
 
 <div class="ecran cache" id="fin">
@@ -147,7 +160,13 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 .modes .btn{margin-top:0;padding:11px 18px;font-size:clamp(15px,3.8vw,18px);line-height:1.1}
 .modes .btn small{display:block;font:700 12px/1.2 "Baloo 2",system-ui,sans-serif;opacity:.75;margin-top:3px}
 .modes .btn.mode{background:linear-gradient(#fff1c2,#ffcf5a)}.modes .btn.mode.choisi{background:linear-gradient(#ffe27a,#ff9a1e);box-shadow:0 5px 0 #a8580a,0 0 0 3px #fff,0 10px 22px rgba(0,0,0,.4)}
-.modes .btn.autre{background:linear-gradient(#f4f1e8,#d9d2bf);box-shadow:0 5px 0 #8a8270,0 10px 22px rgba(0,0,0,.4)}#bilanFin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom),0px) + 88px);width:max-content;margin:0;font-size:clamp(13px,3.2vw,15px)}</style>
+.modes .btn.autre{background:linear-gradient(#f4f1e8,#d9d2bf);box-shadow:0 5px 0 #8a8270,0 10px 22px rgba(0,0,0,.4)}#nivGrille{pointer-events:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:10px;width:min(92vw,500px);max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px;border-radius:18px;background:rgba(20,10,2,.55)}
+.kwp-niv{pointer-events:auto;min-height:48px;border:0;border-radius:12px;background:linear-gradient(#ffe27a,#ffb21e);color:#3a1a04;font:800 17px/1 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #a8580a}
+.kwp-niv i{font-style:normal;font-size:11px}
+.kwp-niv.kwp-off{background:rgba(255,255,255,.18);color:rgba(255,255,255,.55);box-shadow:none}
+.kwp-niv.kwp-cur{outline:3px solid #fff}
+@media (max-height:520px){#nivGrille{max-height:34vh;grid-template-columns:repeat(10,1fr)}}
+#bilanFin{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom),0px) + 88px);width:max-content;margin:0;font-size:clamp(13px,3.2vw,15px)}</style>
 <div id="pastilleLetchis" aria-label="Tes letchis précieux"></div>
 <style>
 /* Letchis précieux : le jeton des jeux Kwélafé */
@@ -181,6 +200,8 @@ document.getElementById('retourJeux').addEventListener('pointerup', function () 
 <script src="../commun/kwelafe-fx.js?v=46"></script>
 <script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
 <script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-progression.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -216,14 +237,15 @@ const PARAMS = new URLSearchParams(location.search);
 const DOSSIER_MODELES = (MOBILE && !PARAMS.has('hd')) || PARAMS.has('mobile') ? './models/mobile/' : './models/';
 const MAX_CHARGES = +PARAMS.get('max') || (appareil.iphone ? 10 : MOBILE ? 14 : 20);
 const PROTEGES = new Set(['mangue', 'letchi']); // menu et letchi précieux
-const ratioClassique = () => Math.min(dprCible(2), [1, 1.4, 1.75][QUALITE]);
+let ECH = 1; // échelle de rendu dynamique (KwFX Perf)
+const ratioClassique = () => Math.min(dprCible(2), [1, 1.4, 1.75][QUALITE]) * ECH;
 // Super résolution (l'équivalent web du DLSS) : la scène est calculée dans une image plus petite,
 // puis agrandie à la pleine définition de l'écran et affinée. Active sur les écrans denses
 // (téléphones, tablettes, écrans Retina) ; ?sr=0 la coupe, ?sr=1 la force.
 const SR_CHOIX = PARAMS.get('sr');
 const superReso = () => QUALITE > 0 && !PARAMS.has('simple') && SR_CHOIX !== '0' && (SR_CHOIX === '1' || dprCible(2) >= 1.5);
 const ratioRendu = () => superReso() ? dprCible(2) : ratioClassique();                                            // image affichée
-const ratioCalcul = () => superReso() ? dprCible(2) / FACTEURS_SUPER_RESOLUTION[QUALITE] : ratioClassique();  // image calculée
+const ratioCalcul = () => superReso() ? dprCible(2) / FACTEURS_SUPER_RESOLUTION[QUALITE] * ECH : ratioClassique();  // image calculée
 const qx = () => [0.45, 0.75, 1][QUALITE];
 
 // ---------------------------------------------------------------- rendu
@@ -1205,7 +1227,9 @@ function activerCoup() { if (etat !== 'jeu' || charge < RECHARGE) return; charge
 function activerRalenti() { if (etat !== 'jeu' || !ralentis) return; ralentis--; ralentiBonus = 5; ralenti = Math.max(ralenti, 5); bandeau('Ralenti !', 5); majBonus(); }
 function activerFrenesie() { if (etat !== 'jeu' || !frenesies) return; frenesies--; frenesie = 8; bandeau('Points doublés !', 8); majBonus(); }
 // fin de niveau : pluie de fruits spéciaux (letchis dorés, vanille), puis 4 secondes d'accalmie
+let viesNiv = 3;
 function finDeNiveau() {
+  try { if (niv <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = modeJeu === 'trankil' || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(modeJeu).terminer(niv, { pct: Math.round(100 * et / 3), etoiles: et }); if (niv === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   phase = 'speciales'; phaseT = 0; bandeau('Pluie de fruits péi !', 2.2);
   const n = 7 + Math.min(7, niv);
   for (let i = 0; i < n; i++) setTimeout(() => { if (etat !== 'jeu' || !prets.length) return; const x = -viewW * 0.38 + (i / (n - 1)) * viewW * 0.76; lancer(prets[Math.floor(Math.random() * prets.length)], { x }); }, 200 + i * 170);
@@ -1429,6 +1453,7 @@ function demarrer(reprise) {
   if (reprise) { score = reprise.score | 0; vies = Math.max(1, Math.min(3, reprise.vies | 0)); temps = +reprise.temps || 0; niv = Math.max(1, reprise.niv | 0 || 1); }
   if (reprise && reprise.mode) choisirMode(reprise.mode); else choisirMode(modeJeu);
   $('vies').style.visibility = modeJeu === 'trankil' ? 'hidden' : 'visible'; $('bFin').style.display = modeJeu === 'trankil' ? '' : 'none';
+  viesNiv = vies;
   majNiveauHud(); majBonus(); $('bonus').classList.add('on');
   if (fx) fx.evenement('debut');
   recordDepart = record; recordFete = false;
@@ -1590,8 +1615,9 @@ function letchiOrLance() { attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'
 function sauverAttenteOr() { try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
 function vague() {
   niveau = Math.min(14, Math.floor((niv - 1) * 1.3 + phaseT / 16));
-  const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.6, 5)) + (modeJeu === 'probleme' ? 1 : 0);
-  const chanceRoche = modeJeu === 'trankil' ? 0 : modeJeu === 'probleme' ? (temps < 3 ? 0 : Math.min(0.16 + niveau * 0.025, 0.36)) : (temps < 8 ? 0 : Math.min(0.09 + niveau * 0.02, 0.28));
+  const dif = Math.min(1, (niv - 1) / 149); // la formule d'origine plafonne vers le niveau 11 : la suite monte doucement jusqu'au 150
+  const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.6, 5 + dif * 2)) + (modeJeu === 'probleme' ? 1 : 0);
+  const chanceRoche = modeJeu === 'trankil' ? 0 : modeJeu === 'probleme' ? (temps < 3 ? 0 : Math.min(0.16 + niveau * 0.025, 0.36) + dif * 0.05) : (temps < 8 ? 0 : Math.min(0.09 + niveau * 0.02, 0.28) + dif * 0.05);
   for (let i = 0; i < n; i++) {
     setTimeout(() => {
       if (etat !== 'jeu' || !prets.length) return;
@@ -1601,7 +1627,7 @@ function vague() {
       if (i === 0 && temps > 12 && cache['letchi'] && letchiOrPermis() && Math.random() < 0.3) { letchiOrLance(); setTimeout(() => etat === 'jeu' && lancer(cache['letchi'], { or: true }), 350); }
     }, i * rnd(120, 300));
   }
-  prochainLancer = (Math.max(0.7, 2.2 - niveau * 0.12) + rnd(0, 0.5)) * (modeJeu === 'trankil' ? 1.3 : modeJeu === 'probleme' ? 0.78 : 1);
+  prochainLancer = (Math.max(0.7 - dif * 0.15, 2.2 - niveau * 0.12) + rnd(0, 0.5)) * (modeJeu === 'trankil' ? 1.3 : modeJeu === 'probleme' ? 0.78 : 1);
 }
 
 // ---------------------------------------------------------------- gestionnaire de performances commun
@@ -1668,6 +1694,7 @@ let orPrecedent = false;
 const ROSE_OR = new THREE.Color(0xffc2d8).multiplyScalar(1.4), GRIS_ROCHE = new THREE.Color(0x3a3430);
 function boucle() {
   if (contextePerdu) return;
+  { const t = performance.now(); if (PQ && tPerf && !pauseAuto && etat === 'jeu') PQ.image(t - tPerf); tPerf = t; }
   const vrai = pauseAuto ? (horloge.getDelta(), 0) : Math.min(horloge.getDelta(), 0.05);
   if (ralenti > 0) ralenti -= vrai;
   if (ralentiOr > 0) ralentiOr -= vrai;
@@ -1687,7 +1714,7 @@ function boucle() {
     attenteOr = Math.min(DELAI_LETCHI_OR, attenteOr + vrai); if (attenteOr - dernierSaveOr > 10 || attenteOr < dernierSaveOr) { dernierSaveOr = attenteOr; sauverAttenteOr(); }
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + vrai); if (frenesie > 0) frenesie -= vrai; majBonus();
     if (phase === 'actif') { prochainLancer -= dt; if (prochainLancer <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau(); }
-    else if (phase === 'accalmie' && phaseT > 4) { phase = 'actif'; phaseT = 0; prochainLancer = 0.2; bandeau('Niveau ' + niv + ' ! Ça repart', 1.6); }
+    else if (phase === 'accalmie' && phaseT > 4) { phase = 'actif'; phaseT = 0; prochainLancer = 0.2; viesNiv = vies; bandeau((niv > 1 && (niv - 1) % 30 === 0 && niv <= 150 ? 'Saison ' + ((niv - 1) / 30 + 1) + ' sur 5 · ' : '') + 'Niveau ' + niv + ' ! Ça repart', 1.6); }
   }
   for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(vrai)) brisures.splice(i, 1);
   if (comboN > 0 && performance.now() - comboT > 260) finCombo();
@@ -1837,6 +1864,29 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.onclick = () => { 
 $('autreMode').onclick = () => { $('fin').classList.add('cache'); $('menu').classList.remove('cache'); };
 $('bFin').onclick = () => { if (etat === 'jeu') finPartie(); };
 choisirMode(modeJeu);
+// ---------- KwFX Progression : 150 niveaux, un parcours par mode ; chaque niveau est une phase de jeu
+const PROG = {};
+function PG(m) { if (!PROG[m] && window.KwProgression) PROG[m] = KwProgression.creer({ jeu: 'koup-koup-' + m, niveaux: 150, saisons: 5 }); return PROG[m] || { terminer() {}, grille() {}, maxDebloque() { return 1; }, totalEtoiles() { return 0; } }; }
+let nivMode = modeJeu;
+function ouvreNiveaux(m) {
+  nivMode = m || nivMode; const P = PG(nivMode);
+  document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.classList.toggle('choisi', b.dataset.nm === nivMode));
+  $('nivInfo').textContent = 'Niveau ' + P.maxDebloque() + ' atteint · ★ ' + P.totalEtoiles() + ' · 5 saisons de 30 niveaux';
+  P.grille($('nivGrille'), { onChoix: n => { audio(); try { localStorage.removeItem('koupkoup2_partie'); } catch (e) {} $('niveaux').classList.add('cache'); demarrer({ score: 0, vies: 3, temps: 0, niv: n, mode: nivMode }); } });
+  if (mangueMenu && mangueMenu.obj) mangueMenu.obj.visible = false; // la mangue du menu ne doit pas passer sous la grille
+  $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('niveaux').classList.remove('cache');
+}
+$('bNiveaux').onclick = () => ouvreNiveaux(modeJeu);
+document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.onclick = () => ouvreNiveaux(b.dataset.nm));
+$('bNivFerme').onclick = () => { if (mangueMenu && mangueMenu.obj) mangueMenu.obj.visible = true; $('niveaux').classList.add('cache'); $('menu').classList.remove('cache'); };
+// ---------- KwFX Perf : résolution dynamique de l'image calculée (?perf=0 pour couper, ?perf=0.8 pour la fixer)
+const PQ = (() => { try {
+  if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null;
+  const m = location.search.match(/[?&]perf=([0-9.]+)/);
+  return KwFX_PERF.resolution({ min: 0.7, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined,
+    appliquer: e => { ECH = e; if (W) { renderer.setPixelRatio(ratioRendu()); renderer.setSize(W, H, false); composer.setPixelRatio(ratioCalcul()); composer.setSize(W, H); } } });
+} catch (e) { return null; } })();
+let tPerf = 0;
 $('rejouer').onclick = () => { audio(); demarrer(); };
 // petit retour sonore et visuel KwFX sur les boutons
 document.querySelectorAll('.btn, .bbtn, #btnSon').forEach(b => b.addEventListener('click', () => { if (fx && !b.classList.contains('vide')) { const r = b.getBoundingClientRect(); fx.evenement('clic', { x: r.left + r.width / 2, y: r.top + r.height / 2 }); } }));
@@ -1911,7 +1961,7 @@ perf.boucle(boucle);
 // mode test : simuler une partie pour les captures
 if (TEST) {
   window.testCoupe = (ax, ay, bx, by) => { const t = performance.now(); testerCoupe({ x: ax, y: ay, t: t - 30 }, { x: bx, y: by, t }); };
-  window.jeu = { fx, sons, get actx() { return actx; }, demarrer, lancer, prets, objets, moities, cache, choisirMode, get etat() { return etat; }, toScreen, trait, renouveler, reserve: () => reserve, perf, finDeNiveau, couper, get phase() { return phase; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
+  window.jeu = { fx, sons, get actx() { return actx; }, demarrer, lancer, prets, objets, moities, cache, choisirMode, get etat() { return etat; }, toScreen, trait, renouveler, reserve: () => reserve, perf, finDeNiveau, couper, PG, vague, get niv() { return niv; }, get ECH() { return ECH; }, get PQ() { return PQ; }, get phase() { return phase; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
 }
 }
 </script>
