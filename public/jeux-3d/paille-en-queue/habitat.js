@@ -1,4 +1,4 @@
-// Repères humains de Paille-en-queue (8 déc. 2026). Époque par défaut : 1970 (?epoque=1950, ?epoque=1850 ou ?epoque=2026 pour comparer ; en 1970 le petit train est fermé) : kaz créoles en bois, paille et tôle, route de ceinture complète, route des Plaines, route de Cilaos (ouverte en 1932), petit train de Saint-Benoît à Saint-Pierre, usines à sucre, pas de route du Littoral (1963). Époque 1850 : l'île en 1850, deux ans après l'abolition de l'esclavage (20 décembre 1848), quatre ans avant l'achèvement de la route de ceinture :
+// Repères humains de Paille-en-queue (8 déc. 2026). Époque par défaut : 1950, avec le petit train (?epoque=1970, ?epoque=1850 ou ?epoque=2026 pour comparer ; en 1970 le petit train est fermé) : kaz créoles en bois, paille et tôle, route de ceinture complète, route des Plaines, route de Cilaos (ouverte en 1932), petit train de Saint-Benoît à Saint-Pierre, usines à sucre, pas de route du Littoral (1963). Époque 1850 : l'île en 1850, deux ans après l'abolition de l'esclavage (20 décembre 1848), quatre ans avant l'achèvement de la route de ceinture :
 // peu de maisons, des chemins de terre, des champs de canne et des petites usines à sucre qui fument. Ni route goudronnée, ni train (il arrive en 1882), ni port du Port, ni aéroport.
 // ?epoque=2026 remet les villages, la route et les deux sucreries d'aujourd'hui (version moderne, pour comparer).
 // Tout est généré sur le relief du jeu (solKm) : aucune donnée cadastrale, positions approximatives. ?habitat=0 pour couper.
@@ -19,7 +19,7 @@ const USINES_1950=[['saint-andre',.8,0],['saint-benoit',.8,0],['saint-paul',.9,.
 const USINES_1850=[['saint-andre',.8],['saint-benoit',.8],['sainte-rose',.7],['saint-joseph',.8],['saint-pierre',.9],['saint-louis',.9],['saint-leu',.7],['saint-paul',.9],['saint-denis',.9]];
 export function creerHabitat({scene,solKm,SITES,small}){
  if(/[?&]habitat=0\b/.test(location.search))return {maj(){},habite:()=>false};
- const EP=/[?&]epoque=(2026|actuel)\b/.test(location.search)?2026:/[?&]epoque=1850\b/.test(location.search)?1850:/[?&]epoque=1950\b/.test(location.search)?1950:1970,ANCIEN=EP<2026,E50=EP===1950||EP===1970;
+ const EP=/[?&]epoque=(2026|actuel)\b/.test(location.search)?2026:/[?&]epoque=1850\b/.test(location.search)?1850:/[?&]epoque=1970\b/.test(location.search)?1970:1950,ANCIEN=EP<2026,E50=EP===1950||EP===1970;
  let sd=20261208;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
  const site=id=>SITES.find(q=>q.id===id);
  const pente=(x,z)=>Math.max(Math.abs(solKm(x+.04,z)-solKm(x-.04,z)),Math.abs(solKm(x,z+.04)-solKm(x,z-.04)));
