@@ -185,11 +185,12 @@
   };
 
 
+  // Le soleil se lève à l'est (x positif), culmine au nord en été austral et se couche à l'ouest (corrigé le 8 déc. 2026 : il était à l'envers).
   // ===== Ciel poétique : la lumière change doucement (aube dorée, plein jour, soir doré), cycle d'environ 8 minutes =====
   var PAL = [
-    { fond: [0.97, 0.80, 0.64], brume: [0.98, 0.82, 0.68], soleil: [1, 0.78, 0.52], zen: [0.40, 0.52, 0.78], si: 1.55, hi: 1.15, pos: [-70, 24, -55] },
-    { fond: [0.624, 0.827, 0.918], brume: [0.663, 0.831, 0.918], soleil: [1, 0.933, 0.831], zen: [0.10, 0.38, 0.82], si: 2.1, hi: 1.65, pos: [-45, 65, -40] },
-    { fond: [0.98, 0.62, 0.48], brume: [0.95, 0.68, 0.55], soleil: [1, 0.56, 0.30], zen: [0.33, 0.30, 0.60], si: 1.45, hi: 1.2, pos: [62, 22, 50] }
+    { fond: [0.97, 0.80, 0.64], brume: [0.98, 0.82, 0.68], soleil: [1, 0.78, 0.52], zen: [0.40, 0.52, 0.78], si: 1.55, hi: 1.15, pos: [74, 9, 14] },
+    { fond: [0.624, 0.827, 0.918], brume: [0.663, 0.831, 0.918], soleil: [1, 0.933, 0.831], zen: [0.10, 0.38, 0.82], si: 2.1, hi: 1.65, pos: [8, 70, -30] },
+    { fond: [0.98, 0.62, 0.48], brume: [0.95, 0.68, 0.55], soleil: [1, 0.56, 0.30], zen: [0.33, 0.30, 0.60], si: 1.45, hi: 1.2, pos: [-66, 12, 20] }
   ];
   function mixc(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
   function hex(c) { return (Math.round(clamp(c[0], 0, 1) * 255) << 16) | (Math.round(clamp(c[1], 0, 1) * 255) << 8) | Math.round(clamp(c[2], 0, 1) * 255); }
