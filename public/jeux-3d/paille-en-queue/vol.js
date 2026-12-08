@@ -18,9 +18,10 @@ import {creerVivant} from './vivant.js';
 import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
+import {creerBalises} from './balises.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=10';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-hydro-reunion.js?v=8';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -89,6 +90,7 @@ const E=VOL.creer({x:start.x-3,z:start.z,y:.12,cap:Math.PI/2});
 let sonT=0;const sonE={mer:0,foret:0,haut:0,alt:0},sonDir=new T.Vector3();let cielSon={intensiteSoleil:2};
 let paused=true,fin=false,tipI=0,tipT=25,crySt=8;const stat={pris:0};
 let pauseAvantCarte=true;const MC=creerMiniCarte({E,W,H,KM,couleurSol,solKm,SITES,onOuvre:()=>{pauseAvantCarte=paused;paused=true;},onFerme:()=>{paused=pauseAvantCarte;}});
+const BAL=creerBalises({T,cam,solKm,E,lieux:SITES});
 const VUS=new Set(),MANGES=new Set();
 try{(JSON.parse(localStorage.getItem('kwPailleV1')||'{}').d||[]).forEach(id=>{if(SITES.some(q=>q.id===id))E.decouvertes.push(id);});}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurCombo=sv.c||0;E.tourMeilleur=sv.t||0;E.baleineVue=!!sv.b;E.points=sv.p||0;E.poissons=sv.f||0;E.parades=sv.q||0;E.proies=sv.r||0;(sv.x||[]).forEach(i=>MANGES.add(i));(sv.o||[]).forEach(i=>VUS.add(i));}catch(e){}
@@ -469,7 +471,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
   crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;SON.cri('papangue',{vol:.55});}
  }
  // relief : cascades animées, lueur des coulées de lave
- REL.maj(t,rdt,sonE.nuit||0);
+ REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);
  if(!paused){const cd=REL.suivre(E.x,E.z);if(cd){fxe('bonus');card(`${cd.icone} ${cd.nom}`,cd.texte,9000);}}
  // paysage sonore
  sonT-=rdt;if(sonT<=0&&!paused){sonT=.3;const g0=Math.max(0,solKm(E.x,E.z));let ns=0;for(let k=0;k<8;k++){const an=k*Math.PI/4;if(solKm(E.x+Math.sin(an)*.12,E.z+Math.cos(an)*.12)<=0)ns++;}
@@ -569,7 +571,7 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={TTC,GUP,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 // Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
 async function prechauffer(){
  const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};

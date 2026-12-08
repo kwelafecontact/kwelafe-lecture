@@ -2,7 +2,7 @@
 // Un seul maillage (4 sommets par plante), l'orientation face à la caméra est faite dans le shader : léger pour iPhone et iPad.
 import {T,W,H,KM,EX,small,land,kwGeoGround,scene as s,camera as cam} from './monde.js';
 import {FLORE,ATLAS} from './flore-data.js';
-import {creerArbres3D} from './arbres3d.js';
+import {creerArbres3D,ESP3D} from './arbres3d.js';
 
 const px2lon=px=>((px+100)/256+1337)/2048*360-180;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -12,8 +12,10 @@ const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
 // Île d'avant la colonisation (7 déc. 2026) : seules les plantes indigènes ou endémiques des Mascareignes (flore décrite par le Conservatoire botanique des Mascareignes et l'ONF) ;
 // les plantes introduites (manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus…) ne sont plus semées.
 const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia','tanrouge','mapou','boiscouleurs','gaulette']);
+// Option ?jardins=1 : ajoute les plantes à fleurs colorées introduites (jardins, bords de route) ; par défaut l'île reste celle d'avant la colonisation.
+const JARDINS=/[?&]jardins=1\b/.test(location.search)?new Set(['hibiscus','bougainvillier','ixora','laurierrose','pervenche','flamboyant','jacaranda','ajonc']):new Set();
 function fit(f,alt,wet){
-  if(!INDIGENES.has(f[0]))return 0;
+  if(!INDIGENES.has(f[0])&&!JARDINS.has(f[0]))return 0;
   const a0=f[6],a1=f[7],side=f[8];
   if(alt<a0-120||alt>a1+120)return 0;
   const edge=alt<a0?1-(a0-alt)/120:alt>a1?1-(alt-a1)/120:1;
@@ -45,15 +47,16 @@ const CH=6,chunks=new Map();
 plants.forEach(p=>{const key=Math.floor(p.x/CH)+','+Math.floor(p.z/CH);(chunks.get(key)||chunks.set(key,[]).get(key)).push(p);});
 const CORN=[[-.5,0],[.5,0],[.5,1],[-.5,1]];
 function morceau(list){
-  const pos=[],cor=[],inf=[],idx=[];let sx=0,sy=0,sz=0;
+  const pos=[],cor=[],inf=[],slt=[],idx=[];let sx=0,sy=0,sz=0;
   list.forEach((p,i)=>{
-    for(const q of CORN){pos.push(p.x,p.y,p.z);cor.push(q[0],q[1]);const c=FLORE[p.k][3];inf.push(p.h,c%ATLAS.cols,Math.floor(c/ATLAS.cols),p.t);}
+    for(const q of CORN){pos.push(p.x,p.y,p.z);cor.push(q[0],q[1]);const c=FLORE[p.k][3];inf.push(p.h,c%ATLAS.cols,Math.floor(c/ATLAS.cols),p.t);slt.push(ESP3D.indexOf(p.k));}
     idx.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);sx+=p.x;sy+=p.y;sz+=p.z;
   });
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('aCorner',new T.Float32BufferAttribute(cor,2));
   g.setAttribute('aInfo',new T.Float32BufferAttribute(inf,4));
+  g.setAttribute('aSlot',new T.Float32BufferAttribute(slt,1));
   g.setIndex(idx);
   const c=new T.Vector3(sx/list.length,sy/list.length,sz/list.length);let r=0;list.forEach(p=>{r=Math.max(r,Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)+p.h);});
   g.boundingSphere=new T.Sphere(c,r+.02);
@@ -63,13 +66,13 @@ function morceau(list){
 const atlas=await new T.TextureLoader().loadAsync('flore-atlas.webp');
 atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=small?2:4;atlas.generateMipmaps=true;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.magFilter=T.LinearFilter;
 const mat=new T.ShaderMaterial({
-  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(11).fill(0)}},
-  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;uniform vec3 uCam;uniform float uCols,uRows,uNear[11];varying vec2 vUv;varying float vD,vT;
+  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(16).fill(0)}},
+  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;attribute float aSlot;uniform vec3 uCam;uniform float uCols,uRows,uNear[16];varying vec2 vUv;varying float vD,vT;
   void main(){vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
    vec3 p=position+right*aCorner.x*aInfo.x+vec3(0.,aCorner.y*aInfo.x,0.);
    vUv=vec2((aInfo.y+aCorner.x+.5)/uCols,1.-(aInfo.z+1.-aCorner.y)/uRows);vD=length(d);vT=aInfo.w;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-   if(aInfo.z<.5&&aInfo.y<10.5){float n=0.;for(int i=0;i<11;i++)if(float(i)==floor(aInfo.y+.5))n=uNear[i];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);}}`,
+   if(aSlot>-.5){float n=0.;for(int i=0;i<16;i++)if(float(i)==floor(aSlot+.5))n=uNear[i];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);}}`,
   fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT;
   void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
    vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
