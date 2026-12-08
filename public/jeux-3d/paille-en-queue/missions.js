@@ -2,9 +2,10 @@
 // Aucun chronomètre, aucune punition, aucune récompense cachée : +20 plumes pour l'objectif, +10 pour une bonne réponse, c'est écrit à l'écran.
 // Une mauvaise réponse montre la bonne réponse et reste à retenter dans l'album. « Passer ce niveau » est toujours possible. ?missions=0 pour couper.
 import {NIVEAUX,CHAPITRES} from './missions-data.js';
+import {creerDecouvertes} from './decouvertes.js';
 const CLE='kwPailleMis';
 export const NB=NIVEAUX.length;
-export function creerMissions({E,SITES,bassins=[],oiseaux={},vus=new Set(),solKm,panel,card,fxe,pause,occupe,sauve}){
+export function creerMissions({E,SITES,bassins=[],oiseaux={},vus=new Set(),solKm,panel,card,fxe,pause,occupe,sauve,rel=null,altM=()=>0}){
  if(/[?&]missions=0\b/.test(location.search))return {tick(){},photo(){},courant:()=>null,cible:()=>null,actif:false};
  const $=id=>document.getElementById(id);
  let S={i:0,g:{},q:{},acc:{}};
@@ -17,6 +18,7 @@ export function creerMissions({E,SITES,bassins=[],oiseaux={},vus=new Set(),solKm
  // le premier niveau non répondu après un rechargement : la question revient
  if(S.i<NB&&S.g[S.i]&&S.q[S.i]===undefined){attente=S.i;delai=2.5;}
  const fin=()=>S.i>=NB;
+ const DEC=creerDecouvertes({E,rel,altM,solKm,panel,card,fxe,sauve,pause,occupe});
  const bonnes=()=>Object.values(S.q).filter(v=>v===1).length;
  const lues=()=>Object.values(S.q).filter(v=>v===1||v===2).length;
  const pl=n=>n>1?'s':'';
@@ -134,20 +136,21 @@ export function creerMissions({E,SITES,bassins=[],oiseaux={},vus=new Set(),solKm
     if(fait)return `<div class="row"><b>❓ ${n.i+1}. ${titre(n)}</b><div class="kf">Objectif réussi : la question t'attend.</div><button class="kmini" data-r="${n.i}">Répondre</button></div>`;
     if(n.i===S.i)return `<div class="row"><b>▶ ${n.i+1}. ${titre(n)}</b><div class="kf">Niveau en cours.</div></div>`;
     return `<div class="row lock">🔒 Niveau ${n.i+1}</div>`;}).join('');
-   return `<details${ci===Math.min(9,Math.floor(Math.min(S.i,NB-1)/15))?' open':''}><summary>${c.ico} ${c.nom} <small style="margin-left:auto">${ok} / ${lv.length}</small></summary>${rows}</details>`;}).join('');
-  panel(`<div data-kmis></div><h2>📚 Album des découvertes</h2><p><b>${lues()} / ${NB}</b> fiches lues · ${bonnes()} bonnes réponses</p><div class="kbar"><b style="width:${Math.round(lues()/NB*100)}%"></b></div>${blocs}<p><button id="kx">Fermer</button></p>`,
-   pn=>{pn.querySelector('#kx').onclick=ferme;pn.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>ouvrirQuestion(+b.dataset.r,true));});}
+   return `<details${ci===Math.min(9,Math.floor(Math.min(S.i,NB-1)/15))?' open':''}><summary>${c.ico} ${c.nom} <small style="margin-left:auto">${ok} / ${lv.length}</small></summary>${rows}</details>`;}).join('')+DEC.blocAlbum();
+  panel(`<div data-kmis></div><h2>📚 Album des découvertes</h2><p><b>${lues()} / ${NB}</b> fiches lues · ${bonnes()} bonnes réponses</p><div class="kbar"><b style="width:${Math.round(lues()/NB*100)}%"></b></div>${blocs}<p><button class="kg" id="kriv">🌊 Rivières</button> <button class="kg" id="kpl">🌿 Plantes</button> <button id="kx">Fermer</button></p>`,
+   pn=>{pn.querySelector('#kx').onclick=ferme;pn.querySelector('#kriv').onclick=()=>DEC.ecranRivieres(albumHtml);pn.querySelector('#kpl').onclick=()=>DEC.ecranPlantes(albumHtml);pn.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>ouvrirQuestion(+b.dataset.r,true));});}
  // ---------- le niveau en cours ----------
  function ouvrir(){
   if(fin()){albumHtml();return;}
   const m=NIVEAUX[S.i],ch=CHAPITRES[m.ch];
-  panel(`<div data-kmis></div><h2>🎯 Niveau ${S.i+1} / ${NB}</h2><p><small>${ch.ico} ${ch.nom}</small></p><p><b>${titre(m)}</b></p><p>${prog(m)}</p><p><small>${indice(m)}</small></p><p><small>Récompenses : +20 plumes pour l'objectif, +10 pour une bonne réponse. Aucun chrono.</small></p><button id="kc">Continuer à voler</button> <button id="kal" class="kg">📚 Album</button> <button id="kpa" class="kg">Passer ce niveau</button>`,
-   pn=>{pn.querySelector('#kc').onclick=ferme;pn.querySelector('#kal').onclick=albumHtml;
+  panel(`<div data-kmis></div><h2>🎯 Niveau ${S.i+1} / ${NB}</h2><p><small>${ch.ico} ${ch.nom}</small></p><p><b>${titre(m)}</b></p><p>${prog(m)}</p><p><small>${indice(m)}</small></p><p><small>Récompenses : +20 plumes pour l'objectif, +10 pour une bonne réponse. Aucun chrono.</small></p><button id="kc">Continuer à voler</button> <button id="kal" class="kg">📚 Album</button> <button id="kpa" class="kg">Passer ce niveau</button><p><small>En plus des niveaux :</small><br><button id="kriv" class="kg">🌊 Rivières</button> <button id="kpl" class="kg">🌿 Plantes</button></p>`,
+   pn=>{pn.querySelector('#kc').onclick=ferme;pn.querySelector('#kal').onclick=albumHtml;pn.querySelector('#kriv').onclick=()=>DEC.ecranRivieres(ouvrir);pn.querySelector('#kpl').onclick=()=>DEC.ecranPlantes(ouvrir);
     pn.querySelector('#kpa').onclick=()=>{S.g[S.i]=2;enregistre();ouvrirQuestion(S.i,false);};});}
  btn.onclick=()=>{if(mon()){ferme();return;}if($('vpan')&&$('vpan').innerHTML)return;ouvrir();};
  // ---------- boucle ----------
  const bas=()=>E.y-Math.max(0,solKm(E.x,E.z))<.04;
  function tick(dt,actif){
+  DEC.tick(dt,actif&&!question);
   if(fin()||!actif||dt<=0)return;
   const a=S.acc,P=E.poissons||0,R=E.proies||0,A=E.parades||0,D=E.distance||0;
   if(P>prev.p)a.p+=P-prev.p;prev.p=P;if(R>prev.pr)a.pr+=R-prev.pr;prev.pr=R;if(A>prev.pa)a.pa+=A-prev.pa;prev.pa=A;
@@ -163,5 +166,5 @@ export function creerMissions({E,SITES,bassins=[],oiseaux={},vus=new Set(),solKm
    card('🎯 Objectif réussi !','+20 plumes. Une petite question t\'attend.',2600);
    attente=S.i;delai=1.6;}
  }
- return {tick,photo(){S.acc.ph++;},courant(){return fin()?null:{n:S.i+1,titre:titre(NIVEAUX[S.i])};},cible(){if(fin())return null;const m=NIVEAUX[S.i];return S.g[S.i]?null:cibleDe(m);},actif:true,etat:()=>S,niveaux:NIVEAUX,ouvrirQuestion,album:albumHtml};
+ return {tick,photo(){S.acc.ph++;},courant(){return fin()?null:{n:S.i+1,titre:titre(NIVEAUX[S.i])};},cible(){const d=DEC.cible();if(d)return d;if(fin())return null;const m=NIVEAUX[S.i];return S.g[S.i]?null:cibleDe(m);},actif:true,dec:DEC,etat:()=>S,niveaux:NIVEAUX,ouvrirQuestion,album:albumHtml};
 }

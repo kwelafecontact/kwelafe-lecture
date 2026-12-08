@@ -208,3 +208,9 @@ La mer animée (vagues, récifs, écume) est remplacée par une surface plane bl
 - **Interface** : le bouton 🎯 (à côté de Photo et Carnet) ouvre le niveau en cours (objectif, progression, indice) ; la boussole en bas à gauche pointe vers l'objectif quand c'est un lieu ou un bassin ; l'album 📚 range les fiches par chapitre.
 - **Sauvegarde** : `localStorage`, clé `kwPailleMis` (niveau, objectifs, réponses, progression en cours).
 - **Limites** : les questions sont écrites à partir des textes du jeu et de connaissances générales, relues une fois ; elles méritent une relecture par une personne qui connaît bien l'île (dates, chiffres). Pas de test sur iPhone ni iPad. Les objectifs de rencontre d'oiseau dépendent de l'apparition aléatoire de la faune : « Passer ce niveau » évite de rester bloqué. Le trajet entre deux lieux peut durer une à trois minutes.
+
+## Rivières et plantes à repérer (8 déc. 2026)
+`decouvertes.js`, `plantes-data.js`, branchés dans `missions.js` (boutons 🌊 Rivières et 🌿 Plantes du panneau 🎯, deux sections de l'album). Clé de sauvegarde `kwPailleDec`.
+- Parcours de rivières : 5 cascades nommées du jeu qui ont une rivière tracée à moins de 1,2 km. Étape 1 : un point du vrai tracé, environ 3 km en amont ; étape 2 : la cascade. La boussole suit l'étape. +20 plumes, fiche dans l'album, abandon possible.
+- Plantes : 25 plantes de `flore-data.js`. Vole à moins de 90 m du sol, dans la bande d'altitude de la plante (la même que celle du décor), 4 secondes cumulées. +10 plumes. Repérage par altitude, pas par arbre précis : limite à connaître.
+- Pas de chrono. `?missions=0` coupe tout. Non testé sur iPhone/iPad.

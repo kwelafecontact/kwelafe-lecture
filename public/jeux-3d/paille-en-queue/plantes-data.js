@@ -1,0 +1,28 @@
+// Plantes à repérer en vol (8 déc. 2026). L'identifiant est celui de flore-data.js : la bande d'altitude vient de là, c'est la même qui place la plante dans le décor.
+export const PLANTES=[
+['vacoa','Ses longues feuilles, épineuses sur les bords, servent depuis toujours à tresser des sacs, des chapeaux et des paniers.'],
+['filao','Arbre du bord de mer aux fines aiguilles : il retient le sable et casse le vent sur les plages. Il vient d\'Australie et d\'Asie du Sud-Est.'],
+['cocotier','Le cocotier aime le bord de mer. Sa noix donne l\'eau de coco, la chair blanche et une huile.'],
+['takamaka','Grand arbre du littoral aux feuilles luisantes. Ses graines donnent une huile, appelée huile de tamanu.'],
+['flamboyant','Originaire de Madagascar, il se couvre de fleurs rouge orangé en fin d\'année, au début de l\'été austral.'],
+['ravenale','L\'arbre du voyageur vient de Madagascar. Ses grandes feuilles s\'ouvrent en éventail, comme une immense main verte.'],
+['palmiste','Ce palmier des Mascareignes était récolté pour son cœur, le chou palmiste. L\'espèce est devenue rare : on la protège.'],
+['letchi','Arbre fruitier au fruit rouge à peau rugueuse, récolté en fin d\'année, quand l\'été austral commence.'],
+['manguier','Grand arbre fruitier à l\'ombre épaisse. Ses mangues mûrissent surtout en fin d\'année et pendant l\'été austral.'],
+['longose','Ce gingembre sauvage vient de l\'Himalaya. Ses fleurs jaunes sentent bon, mais il envahit les forêts humides et étouffe les plantes de l\'île.'],
+['canne','La canne à sucre couvre les pentes basses. On en tire le sucre, le rhum et le vesou, son jus.'],
+['bambou','Géant à tiges creuses, il pousse vite le long des ravines humides.'],
+['anthurium','Cultivé pour ses fleurs brillantes en forme de cœur, il aime l\'humidité et la fraîcheur.'],
+['goyavier','Le goyavier de Chine donne de petits fruits rouges. Il s\'est tellement répandu qu\'il étouffe des forêts : on dit qu\'il est envahissant.'],
+['trochetia','Le bois de clochette est un arbuste propre à La Réunion, aux fleurs en forme de cloche. Il est rare.'],
+['hortensia','Les hortensias fleurissent dans les cirques et les Hauts. Leurs fleurs sont bleues ou roses selon l\'acidité du sol.'],
+['geranium','Cultivé dans les Hauts, le géranium rosat est distillé pour produire une huile essentielle parfumée, très utilisée en parfumerie.'],
+['fanjan','Le fanjan est une fougère arborescente : son tronc fibreux porte une couronne de grandes frondes. Il aime les forêts humides.'],
+['cryptomeria','Ce conifère vient du Japon. On l\'a planté dans les Hauts pour son bois, et ses forêts sombres couvrent des pentes entières.'],
+['tamarin','Le tamarin des Hauts est un acacia des forêts d\'altitude. Son bois dur est recherché depuis longtemps pour les meubles et les charpentes.'],
+['mazambron','Le mazambron marron est un aloès propre à La Réunion. Il s\'accroche aux rochers et aux pentes sèches.'],
+['ajonc','Cet arbuste épineux d\'Europe porte des fleurs jaunes. Il envahit les prairies d\'altitude et brûle facilement.'],
+['ambaville','Petit arbuste des Hauts. Les Réunionnais en font traditionnellement une tisane.'],
+['branle','Le branle vert est une bruyère propre à La Réunion. Il forme des fourrés dans les hautes pentes, près du ciel.'],
+['calumet','Le calumet est un bambou propre à La Réunion, qui pousse dans les forêts de montagne.']
+];

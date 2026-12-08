@@ -98,7 +98,7 @@ try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurComb
 const save=()=>{try{localStorage.setItem('kwPailleV1',JSON.stringify({d:E.decouvertes,c:E.meilleurCombo,p:E.points,f:E.poissons,q:E.parades||0,r:E.proies||0,x:[...MANGES],o:[...VUS],t:E.tourMeilleur||0,b:E.baleineVue?1:0}))}catch(e){}};
 let vuCourant=false;
 // Missions (8 déc. 2026) : 150 niveaux avec une question éducative chacun, et un album de fiches. ?missions=0 pour couper.
-const MIS=creerMissions({E,SITES,bassins:REL.bassins||[],oiseaux:VOL.OISEAUX,vus:VUS,solKm,panel:(h,w)=>panel(h,w),card:(t,x,ms)=>card(t,x,ms),fxe:t=>fxe(t),pause:()=>paused,occupe:()=>!!(CH&&CH.actif),sauve:()=>save()});
+const MIS=creerMissions({E,SITES,bassins:REL.bassins||[],oiseaux:VOL.OISEAUX,vus:VUS,solKm,panel:(h,w)=>panel(h,w),card:(t,x,ms)=>card(t,x,ms),fxe:t=>fxe(t),pause:()=>paused,occupe:()=>!!(CH&&CH.actif),sauve:()=>save(),rel:REL,altM:(x,z)=>land(x/KM+W/2,z/KM+H/2)});
 
 // ---------- Interface ----------
 const css=`
