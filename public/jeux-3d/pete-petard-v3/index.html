@@ -195,7 +195,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
-import { brancherLetchis } from '../commun/letchis-jeu.js';
 const TEL = matchMedia('(max-width:500px), (max-height:500px) and (pointer:coarse)').matches;
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1266,7 +1265,6 @@ function majVies() {
   $('vies').innerHTML = [0, 1, 2].map(i => `<span class="${i >= vies ? 'perdue' : ''}">❤️</span>`).join('');
 }
 function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); if (vies === 0) finPartie(); }
-const lt = brancherLetchis({ jeu: 'pete-petard-v3', THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme' });
 window.__ltBranche = true;
 function demarrer(m, duel = false) {
   duelOn = !!duel && m === 'classique'; rival = duelOn ? { t: 0, duree: 120, cible: Math.round(350 * (0.9 + Math.random() * 0.2)), aff: 0 } : null; $('rivalHud').textContent = duelOn ? '🥊 Ti Zan : 0 · 120 s' : '';
