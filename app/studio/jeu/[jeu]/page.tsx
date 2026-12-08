@@ -40,7 +40,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
 
       <div className="fiche-tete">
         <div>
-          <div className="fiche-chips">{cats.map((c) => <a key={c.id} href={`/studio#${c.id}`}>{c.titre}</a>)}</div>
+          <div className="fiche-chips">{cats.map((c) => <a key={c.id} href={`/studio/categorie/${c.id}`}>{c.titre}</a>)}</div>
           <h1>{j.titre}</h1>
           <p className="fiche-accroche">{j.accroche}</p>
         </div>

@@ -4,38 +4,125 @@ import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxHorsCategories, jeuxEnCours, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
-import Ico from "@/components/Ico";
-import BoutonReprendre from "@/components/studio/BoutonReprendre";
-import RangeeFleches from "@/components/studio/RangeeFleches";
+import { SCENE_DEFAUT, COULEURS } from "@/lib/v2/scenes";
+import Entete from "@/components/v2/Entete";
+import { Scene, Bande } from "@/components/v2/Scene";
+import CadreV2 from "@/components/studio/CadreV2";
+import RepriseV2 from "@/components/studio/RepriseV2";
 import BienvenueInstallee from "@/components/studio/BienvenueInstallee";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Kwélafé Studio · Les jeux péi" };
+export const metadata = { title: "Jeux · Kwélafé Studio" };
 
+const TEINTES = [COULEURS.vert, COULEURS.lagon, COULEURS.prune, COULEURS.ocre];
+
+/** Accueil de Kwélafé Studio (8/12/2026) : même style que la section Jeux de l'app Kwélafé.
+ *  La flèche en haut à gauche ramène à l'app Kwélafé. */
 export default async function AccueilStudio() {
   // Hors du mode Studio cette page n'existe pas : les jeux de Kwélafé sont sur /jeux
   if (!config.studio) redirect("/jeux");
   const session = await lireSession();
   const admin = !!session?.admin;
-  const acces = !!session; // les jeux de Studio sont gratuits pour tous
-  // Jeux pas encore terminés (hors liste des jeux ouverts), une seule fois chacun, réunis dans « Bientôt disponibles »
+  const ouverts = (ids: string[]) => ids.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && !j.verrouille);
+  const vedettes = ouverts(VEDETTES_STUDIO);
   const bientot = JEUX_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && j.verrouille);
-  const vedettes = VEDETTES_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
+  const total = new Set(CATEGORIES_STUDIO.flatMap((c) => ouverts(c.jeux).map((j) => j.id))).size;
+  const une = vedettes[0];
+  const enCours = admin ? jeuxEnCours() : [];
+  const autres = admin ? jeuxHorsCategories() : [];
 
   return (
-    <main className="page arcade">
-      <div className="arcade-marque">
+    <CadreV2>
+      <Entete titre="Jeux" retour={config.kwelafeUrl} accueil="/studio" monEspace="/studio/profil" portail="Jeux" />
+      {!session && <BienvenueInstallee />}
+
+      <div className="v2-bandeau v2-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/studio/logo.png" alt="" width={40} height={40} />
-        <b>Kwélafé Studio</b>
-        <Link href="/studio/reglages" className="arcade-reglages" aria-label="Réglages"><Ico n="reglages" t={20} /> Réglages</Link>
+        <img src="/kwelafe/bandeaux/bandeau-jeux.webp" alt="" width={820} height={132} />
+        <div className="v2-hero-texte"><span>LE PLAISIR DE JOUER</span><strong>Un monde de jeux péi.</strong></div>
       </div>
 
-      {!session && <BienvenueInstallee />}
-      <div className="sp-compte">
+      {une && (
+        <RepriseV2 image={une.image || SCENE_DEFAUT.image} titre={une.titre} href={`/studio/jeu/${une.id}`} sous="Le jeu à la une" />
+      )}
+
+      <p style={{ textAlign: "center", fontSize: 13, color: "var(--v2-doux)", margin: "14px 24px 0" }}>
+        {total} jeux de La Réunion. Tout est offert.
+      </p>
+
+      <div className="v2-scenes v2-anime">
+        {CATEGORIES_STUDIO.map((c, i) => {
+          const jeux = ouverts(c.jeux);
+          if (!jeux.length) return null;
+          const image = jeux.find((j) => j.image)?.image || SCENE_DEFAUT.image;
+          return <Scene key={c.id} href={`/studio/categorie/${c.id}`} nom={c.titre} image={image} couleur={TEINTES[i % TEINTES.length]} />;
+        })}
+      </div>
+
+      {vedettes.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>À la une</h2><i /></div>
+          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
+            {vedettes.map((j) => (
+              <Scene key={j.id} href={`/studio/jeu/${j.id}`} nom={j.titre} image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {session && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>Mon espace</h2><i /></div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 11 }}>
+            <Link href="/studio/profil" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>Mon profil</Link>
+            <Link href="/studio/carnet" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>Mon carnet de l&apos;île</Link>
+            <Link href="/studio/badges" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>Mes badges</Link>
+            <Link href="/studio/defis" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>Défis du jour</Link>
+            <Link href="/studio/famille" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>Jouer en famille</Link>
+          </div>
+        </section>
+      )}
+
+      {admin && enCours.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>En cours de réalisation</h2><i /></div>
+          <p style={{ fontSize: 12.5, color: "var(--v2-doux)", marginTop: 6 }}>Visible seulement en mode éditeur : les jeux pas encore ouverts au public.</p>
+          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
+            {enCours.map((j) => (
+              <Scene key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} nom={j.titre + (j.troisD ? " (3D)" : "")} image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.indigo} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {admin && autres.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>Tous les autres jeux</h2><i /></div>
+          <p style={{ fontSize: 12.5, color: "var(--v2-doux)", marginTop: 6 }}>Visible seulement en mode éditeur : jeux hors catégories, pour les tester.</p>
+          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
+            {autres.map((j) => (
+              <Scene key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} nom={j.titre + (j.troisD ? " (3D)" : "")} image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.brun} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {bientot.length > 0 && (
+        <div className="v2-encadre">
+          <h2>Bientôt disponibles</h2>
+          <p>{bientot.map((j) => j.titre).join(" · ")}</p>
+        </div>
+      )}
+
+      <Bande href="/studio/avis" nom="Une idée, un avis ?" sous="Dis-nous quel jeu tu aimerais voir arriver"
+        image="/visuels/jeux-famille.webp" couleur={COULEURS.prune} />
+      <Bande href={config.kwelafeUrl} externe nom="Retour à l'app Kwélafé" sous="Livres, Apprendre le créole, Coin des enfants"
+        image="/kwelafe/bandeaux/bandeau-creole.webp" couleur={COULEURS.vert} />
+
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18, margin: "22px 16px 10px", fontSize: 13.5 }}>
         {session ? (
           <>
-            <span>{admin ? "Connecté en mode éditeur" : session.visiteur ? "Mode visiteur" : "Connecté"}</span>
+            <span style={{ color: "var(--v2-doux)" }}>{admin ? "Connecté en mode éditeur" : session.visiteur ? "Mode visiteur" : "Connecté"}</span>
             {session.visiteur && <a href="/auth/login">Se connecter</a>}
             {admin && <a href="/studio/editeur">Outils de création</a>}
             <a href="/auth/logout">Se déconnecter</a>
@@ -46,158 +133,8 @@ export default async function AccueilStudio() {
             <a href="/admin-studio">Code éditeur</a>
           </>
         )}
+        <Link href="/studio/reglages">Réglages</Link>
       </div>
-
-      {session && acces && (
-        <nav className="sp-nav" aria-label="Mon espace">
-          <Link href="/studio/profil"><Ico n="compte" t={22} /> Mon profil</Link>
-          <Link href="/studio/carnet"><Ico n="carte" t={22} /> Mon carnet de l'île</Link>
-          <Link href="/studio/badges"><Ico n="trophee" t={22} /> Mes badges</Link>
-          <Link href="/studio/defis"><Ico n="etoile" t={22} /> Défis du jour</Link>
-          <Link href="/studio/famille"><Ico n="famille" t={22} /> Jouer en famille</Link>
-        </nav>
-      )}
-      {!acces && (
-        <nav className="sp-nav" aria-label="Pour commencer">
-          <Link href="/studio/profil"><Ico n="compte" t={22} /> Choisis ton avatar</Link>
-        </nav>
-      )}
-      {session && acces && <BoutonReprendre />}
-
-      <RangeeFleches className="vedettes" label="À la une">
-        {vedettes.map((j) => (
-          <Link key={j.id} href={`/studio/jeu/${j.id}`} className="vedette">
-            {j.image
-              // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={j.image} alt="" width={1280} height={720} />
-              : <div className="arcade-fond" style={{ background: j.fond }} />}
-            <div className="vedette-texte">
-              <small>À la une</small>
-              <h2>{j.titre}</h2>
-              <p>{j.accroche}</p>
-              <span className="pastille-jouer">Découvrir</span>
-            </div>
-          </Link>
-        ))}
-      </RangeeFleches>
-
-
-      <section className="arcade-avis" aria-label="Ton avis">
-        <div>
-          <h2>Une idée, un avis ?</h2>
-          <p>Dis-nous ce qu'on peut améliorer ou quel jeu tu aimerais voir arriver.</p>
-        </div>
-        <Link className="pastille-jouer" href="/studio/avis">Laisser un avis</Link>
-      </section>
-
-      {admin && (() => {
-        // Jeux en cours de réalisation, réservés aux administrateurs : jamais montrés aux visiteurs.
-        // Le jeu fusionné le plus récemment est en premier (dates : lib/jeux/derniere-fusion.ts).
-        const enCours = jeuxEnCours();
-        if (!enCours.length) return null;
-        const quand = (d: string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Indian/Reunion" }) : "";
-        return (
-          <section id="en-cours">
-            <div className="arcade-titre-rangee">
-              <h2>Jeux en cours de réalisation</h2>
-              <span className="texte-doux">Visible seulement en mode éditeur : les jeux pas encore ouverts au public, le dernier fusionné en premier.</span>
-            </div>
-            <RangeeFleches className="arcade-rangee" label="Jeux en cours de réalisation">
-              {enCours.map((j) => (
-                <Link key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
-                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
-                  </div>
-                  <h3>{j.titre}{j.troisD ? " (3D)" : ""}</h3>
-                  <p>{j.fusion ? `Fusionné le ${quand(j.fusion)}${j.pr ? ` · #${j.pr}` : ""}` : "Pas encore fusionné"}</p>
-                </Link>
-              ))}
-            </RangeeFleches>
-          </section>
-        );
-      })()}
-
-      {CATEGORIES_STUDIO.map((cat) => {
-        // Seuls les jeux terminés figurent dans les catégories : les autres sont dans « Bientôt disponibles »
-        const jeux = cat.jeux.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && !j.verrouille);
-        if (!jeux.length) return null;
-        return (
-          <section key={cat.id} id={cat.id}>
-            <div className="arcade-titre-rangee">
-              <h2>{cat.titre}</h2>
-              <span className="texte-doux">{cat.accroche}</span>
-            </div>
-            <RangeeFleches className="arcade-rangee" label={cat.titre}>
-              {jeux.map((j) => (
-                <Link key={j.id} href={`/studio/jeu/${j.id}`} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
-                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
-                  </div>
-                  <h3>{j.titre}</h3>
-                  <p>{j.accroche}</p>
-                </Link>
-              ))}
-            </RangeeFleches>
-          </section>
-        );
-      })}
-
-      {bientot.length > 0 && (
-        <section id="bientot">
-          <div className="arcade-titre-rangee">
-            <h2>Bientôt disponibles</h2>
-            <span className="texte-doux">Les prochains jeux, en cours de finition.</span>
-          </div>
-          <RangeeFleches className="arcade-rangee" label="Bientôt disponibles">
-            {bientot.map((j) => (
-              <div key={j.id} className="carte-arcade verrouille" aria-label={`${j.titre} : bientôt disponible`}>
-                <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
-                  <span className="carte-bientot"><Ico n="cadenas" t={16} /> Bientôt</span>
-                </div>
-                <h3>{j.titre}</h3>
-                <p>Ce jeu est en préparation.</p>
-              </div>
-            ))}
-          </RangeeFleches>
-        </section>
-      )}
-
-      {admin && (() => {
-        const autres = jeuxHorsCategories();
-        if (!autres.length) return null;
-        return (
-          <section id="editeur-tous">
-            <div className="arcade-titre-rangee">
-              <h2>Tous les autres jeux</h2>
-              <span className="texte-doux">Visible seulement en mode éditeur : jeux hors catégories, pour les tester.</span>
-            </div>
-            <RangeeFleches className="arcade-rangee" label="Tous les autres jeux">
-              {autres.map((j) => (
-                <Link key={`${j.troisD ? "3d" : "2d"}-${j.id}`} href={j.lien} className="carte-arcade" aria-label={`${j.titre} : ${j.accroche}`}>
-                  <div className="carte-arcade-img" style={j.image ? undefined : { background: j.fond }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {j.image && <img src={j.image} alt="" width={640} height={400} loading="lazy" />}
-                  </div>
-                  <h3>{j.titre}{j.troisD ? " (3D)" : ""}</h3>
-                  <p>{j.accroche}</p>
-                </Link>
-              ))}
-            </RangeeFleches>
-          </section>
-        );
-      })()}
-
-      <section className="arcade-abo arcade-lire">
-        <div>
-          <h2>Studio fait partie de Kwélafé</h2>
-          <p>Les jeux sont gratuits. Retrouve aussi toute l'app Kwélafé : des centaines de livres sur La Réunion, le créole et le patrimoine, Apprendre le créole et le Coin des enfants, avec le même compte.</p>
-        </div>
-        <a className="arcade-lien" href={config.kwelafeUrl}>Ouvrir l'app Kwélafé</a>
-      </section>
-    </main>
+    </CadreV2>
   );
 }
