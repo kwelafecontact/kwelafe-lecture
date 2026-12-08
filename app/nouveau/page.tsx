@@ -3,7 +3,9 @@ import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
 import { zordiDuJour } from "@/lib/zordi";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
-import { COULEURS } from "@/lib/v2/scenes";
+import { COULEURS, SCENE_DEFAUT } from "@/lib/v2/scenes";
+import { nouveautes } from "@/lib/jeux/espace";
+import { sansDoublon } from "@/lib/formats";
 import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
@@ -20,7 +22,11 @@ const PORTAILS = [
 ];
 
 export default async function AccueilV2() {
-  const { livres, progs } = await contexte();
+  const { livres, progs, favoris, session, acces } = await contexte();
+  const neufs = nouveautes(!!session.admin, 3);
+  const aLire = sansDoublon(livres, acces).sort((a, b) => b.cree_le.localeCompare(a.cree_le)).slice(0, 8);
+  const commences = progs.length;
+  const finis = progs.filter((p) => p.termine).length;
   const zordi = zordiDuJour();
   // Le livre en cours : la dernière progression qui n'est pas finie
   const encours = progs.find((p) => !p.termine);
@@ -84,19 +90,52 @@ export default async function AccueilV2() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 11, margin: "14px 16px 0" }}>
-        <Link href="/nouveau/mon-espace" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
-          <IcoV2 n="etoile" t={17} c="#6949a0" />Ma progression
-        </Link>
-        <Link href="/nouveau/mon-espace" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
-          <IcoV2 n="marque" t={17} c="#187c9b" />Mes favoris
-        </Link>
-      </div>
+      {neufs.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>Nouveau dans les jeux</h2><i /><Link href="/nouveau/jeux" className="v2-voir-tout">Tous les jeux</Link></div>
+          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
+            {neufs.map((j) => (
+              <Scene key={j.ref} href={`/nouveau/jeu/${j.troisD ? "3d-" : ""}${j.id}`} nom={j.titre}
+                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} />
+            ))}
+          </div>
+        </section>
+      )}
 
-      <p style={{ textAlign: "center", fontSize: 12, color: "var(--v2-doux)", margin: "10px 24px 0" }}>
-        Préserver aujourd&apos;hui ce que nous voulons transmettre demain.
-      </p>
-      <div style={{ height: 16 }} />
+      {aLire.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>À lire en ce moment</h2><i /><Link href="/nouveau/lecture" className="v2-voir-tout">Toute la lecture</Link></div>
+          <div className="v2-rangee-couv">
+            {aLire.map((l) => (
+              <Link key={l.id} href={`/nouveau/livre/${l.slug}`} aria-label={titreLivreAffiche(l)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={120} height={168} loading="lazy" />
+                <span>{titreLivreAffiche(l)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Link href="/nouveau/mon-espace" className="v2-mon-espace" aria-label="Mon espace : ma progression et mes favoris">
+        <div className="v2-mon-espace-tete"><b>Mon espace</b><span>Ma progression et mes favoris <IcoV2 n="fleche" t={13} c="#18432d" /></span></div>
+        <div className="v2-stats">
+          <div><strong>{commences}</strong><small>{commences > 1 ? "livres commencés" : "livre commencé"}</small></div>
+          <div><strong>{finis}</strong><small>{finis > 1 ? "livres finis" : "livre fini"}</small></div>
+          <div><strong>{favoris.size}</strong><small>{favoris.size > 1 ? "favoris" : "favori"}</small></div>
+        </div>
+      </Link>
+
+      <footer className="v2-pied">
+        <div className="v2-lisere-pied" aria-hidden="true"><i /><i /><i /><i /></div>
+        <p className="v2-devise">Préserver aujourd&apos;hui ce que nous voulons transmettre demain.</p>
+        <nav aria-label="Informations">
+          <Link href="/cgu">Conditions</Link>
+          <Link href="/confidentialite">Confidentialité</Link>
+          <Link href="/mentions-legales">Mentions légales</Link>
+          <a href="https://kwelafeproduction.com">kwelafeproduction.com</a>
+        </nav>
+      </footer>
       <BarreBasse ici="/nouveau" />
     </>
   );

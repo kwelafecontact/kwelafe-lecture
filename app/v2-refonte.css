@@ -323,3 +323,44 @@
   .v2-editeur-livre > img { width: 58px; height: 82px; }
 }
 
+
+/* ---- Accueil : rangée de couvertures, Mon espace et pied de page (8/12/2026) ---- */
+.v2-voir-tout { font-size: 12.5px; font-weight: 700; color: var(--v2-accent, var(--v2-vert)); white-space: nowrap; }
+.v2-rangee-couv { display: flex; gap: 14px; overflow-x: auto; margin: 12px -16px 0; padding: 2px 16px 8px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.v2-rangee-couv::-webkit-scrollbar { display: none; }
+.v2-rangee-couv a { flex: 0 0 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.v2-rangee-couv img { width: 112px; height: 158px; object-fit: contain; border-radius: 10px; background: #fffefa; border: 1px solid var(--v2-bord); box-shadow: var(--v2-ombre); }
+.v2-rangee-couv span { font-size: 12.5px; line-height: 1.3; color: var(--v2-encre); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.v2-mon-espace { display: block; margin: 18px 16px 0; padding: 14px 16px; background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 20px; box-shadow: var(--v2-ombre); }
+.v2-mon-espace-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v2-mon-espace-tete b { font-family: var(--v2-titre); font-size: 19px; color: var(--v2-vert); }
+.v2-mon-espace-tete span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--v2-doux); }
+.v2-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.v2-stats div { background: var(--v2-ivoire); border-radius: 14px; padding: 10px 6px; text-align: center; }
+.v2-stats strong { display: block; font-family: var(--v2-titre); font-size: 24px; color: var(--v2-vert); line-height: 1.1; }
+.v2-stats small { display: block; font-size: 11.5px; color: var(--v2-doux); margin-top: 3px; }
+.v2-pied { margin: 26px 16px 0; padding-bottom: 96px; text-align: center; }
+.v2-lisere-pied { display: flex; height: 4px; max-width: 150px; margin: 0 auto 14px; border-radius: 4px; overflow: hidden; }
+.v2-lisere-pied i { flex: 1; }
+.v2-lisere-pied i:nth-child(1) { background: #1f6fb2; }
+.v2-lisere-pied i:nth-child(2) { background: #e8b923; }
+.v2-lisere-pied i:nth-child(3) { background: #c8361d; }
+.v2-lisere-pied i:nth-child(4) { background: #2e9d4f; }
+.v2-devise { font-family: var(--v2-titre); font-size: 14.5px; line-height: 1.5; color: var(--v2-vert); max-width: 340px; margin: 0 auto; }
+.v2-pied nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--v2-doux); }
+.v2-pied nav a { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 700px) {
+  .v2-rangee-couv { margin: 12px 0 0; padding: 2px 0 8px; gap: 18px; }
+  .v2-rangee-couv a { flex-basis: 140px; } .v2-rangee-couv img { width: 140px; height: 196px; }
+  .v2-mon-espace { max-width: 900px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 1100px) {
+  .v2-mon-espace { max-width: 1160px; }
+  .v2-pied { padding-bottom: 8px; }
+}
+/* Barre du bas : plus lisible sur téléphone */
+@media (max-width: 699px) {
+  .v2 .v2-barre { box-shadow: 0 -6px 22px rgba(20, 52, 34, .08); border-radius: 20px 20px 0 0; }
+  .v2 .v2-barre a { font-size: 11px; font-weight: 500; }
+  .v2 .v2-barre a.actif { font-weight: 700; }
+}
