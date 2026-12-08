@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>7 familles péi · Kwélafé Production</title>
+<style>
+:root{--bleu:#0B49B0;--jaune:#EFA20B;--rouge:#D51B28;--vert:#058A45;--nuit:#1B2A47;--ivoire:#FBF7EE;--cw:74px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d3a2e;color:var(--ivoire);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(120% 90% at 50% 0,#1f7a5a 0,#0d3a2e 72%)}
+#bgc{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#top,#mid,#bot{position:relative;z-index:1}
+#top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 4px calc(env(safe-area-inset-left) + 8px)}
+#opps{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;touch-action:pan-x}
+.opp{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:rgba(8,26,22,.66);border:3px solid transparent;border-radius:16px;padding:5px 10px 5px 6px;min-width:112px}
+.opp .av{width:34px;height:34px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.opp b{display:block;font-size:13px;line-height:1.1}.opp small{display:block;font-size:11px;opacity:.85;line-height:1.2}
+.opp.on{border-color:var(--jaune)}.opp.tgt{border-color:#7fe0a8;background:rgba(40,130,90,.55);transform:scale(1.04)}
+.me{background:rgba(8,26,22,.66);border-radius:16px;padding:5px 10px;font-size:13px;font-weight:800;flex:0 0 auto;border:3px solid transparent;line-height:1.15}.me.on{border-color:var(--jaune)}.me small{display:block;font-size:11px;font-weight:600;opacity:.85}
+#lt{display:flex;align-items:center;gap:4px;background:rgba(8,26,22,.66);border-radius:14px;padding:4px 9px;font-weight:800;font-size:14px;flex:0 0 auto}
+.ib{width:44px;height:44px;border-radius:14px;background:rgba(8,26,22,.66);font-size:20px;font-weight:800;flex:0 0 auto}
+#mid{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 12px;min-height:0}
+#pile{flex:0 0 auto;text-align:center;font-size:12px;font-weight:700}
+#pile .cd{margin:0 auto 3px}
+#info{flex:1;min-width:0;max-width:420px;display:flex;flex-direction:column;gap:8px}
+#msg{font-weight:800;font-size:clamp(15px,3.7vw,19px);line-height:1.22;margin:0;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+#prev{background:rgba(8,26,22,.62);border-radius:16px;padding:9px 11px;font-size:14px;line-height:1.35;min-height:70px}
+#prev b{display:block;font-size:15px;margin-bottom:2px}
+#prev .fam{display:inline-block;border-radius:9px;padding:1px 8px;font-size:11px;font-weight:800;margin-bottom:3px}
+#acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#acts button{background:var(--jaune);color:#1b2a47;font-weight:800;border-radius:12px;min-height:44px;padding:6px 12px;font-size:14px}
+#bot{padding:4px calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 6px);background:linear-gradient(0deg,rgba(6,20,16,.8),rgba(6,20,16,.3))}
+#hand{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:12px 4px 4px;touch-action:pan-x;min-height:calc(var(--cw)*1.4 + 20px);align-items:flex-end}
+#hand .cd{flex:0 0 auto;transition:transform .15s}
+#hand .cd.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--jaune),0 8px 16px rgba(0,0,0,.45)}
+#hand .cd.dim{opacity:.6}
+.cd{position:relative;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:10px;background:#fff;color:#1b2a47;box-shadow:0 3px 8px rgba(0,0,0,.4);overflow:hidden;border:2px solid var(--fc,#888);display:flex;flex-direction:column}
+.cd .bd{background:var(--fc);color:#fff;font-size:calc(var(--cw)*.14);font-weight:800;text-align:center;padding:2px 0;line-height:1.1;white-space:nowrap;overflow:hidden}
+.cd .art{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff,#f1ead8)}
+.cd .art svg{width:70%;height:70%}.cd .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cd .nm{font-size:calc(var(--cw)*.135);font-weight:800;text-align:center;line-height:1.1;padding:2px 2px 3px;min-height:calc(var(--cw)*.36);display:flex;align-items:center;justify-content:center}
+.cd.back{background:linear-gradient(160deg,#1B2A47,#0B49B0);border-color:#fff;align-items:center;justify-content:center}
+.cd.back i{width:50%;aspect-ratio:1;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.cd.big{--cw:120px}
+#drag{position:fixed;z-index:50;pointer-events:none;display:none;transform:translate(-50%,-60%) rotate(-5deg)}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:30}
+#screen{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);background:rgba(4,16,12,.66);backdrop-filter:blur(3px);touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(580px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,40,32,.97),rgba(8,26,22,.97));border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card h1{margin:2px 0 2px;font-size:clamp(28px,7vw,42px);line-height:1.05}
+.card h2{margin:0 0 6px;font-size:clamp(20px,4.6vw,26px);line-height:1.15}
+.sub{margin:2px 0 10px;font-size:15px;opacity:.92}
+.big,.alt{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:50px;padding:11px}
+.big{background:var(--jaune);color:#1b2a47;font-size:19px}.alt{background:rgba(255,255,255,.14);font-size:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg button{background:rgba(255,255,255,.12);border-radius:14px;min-height:48px;font-weight:700;font-size:14px;padding:6px}.seg button.on{background:var(--jaune);color:#1b2a47}
+.fiche{background:rgba(255,255,255,.09);border-radius:16px;padding:11px 12px;margin:8px 0;text-align:left;font-size:15px;line-height:1.38}
+.q{font-size:clamp(17px,4vw,21px);font-weight:800;line-height:1.28;margin:6px 0 8px;text-align:left}
+.cat{font-size:12px;font-weight:800;opacity:.8;text-transform:uppercase;letter-spacing:.6px;text-align:left}
+.opt{display:block;width:100%;text-align:left;background:rgba(255,255,255,.13);border-radius:14px;padding:12px 13px;margin:7px 0;font-weight:700;font-size:16px;min-height:52px;line-height:1.25}
+.opt.good{background:#1f9a55}.opt.bad{background:#a63a3a}
+.fb{margin:8px 0 2px;text-align:left;font-size:15px;line-height:1.4;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}.fb b{display:block;margin-bottom:2px;color:var(--jaune)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.picks button{background:rgba(255,255,255,.14);border-radius:14px;min-height:54px;font-weight:800;font-size:15px;padding:8px;border-left:6px solid var(--fc)}
+#kwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px;max-height:52vh;overflow:auto;margin:8px 0;touch-action:pan-y}
+.kwp-niv{min-height:54px;border-radius:12px;background:rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px}
+.kwp-niv i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}.kwp-off{opacity:.4}.kwp-cur{outline:3px solid var(--jaune)}
+.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;max-height:50vh;overflow:auto;margin:8px 0;touch-action:pan-y;--cw:70px}
+.alb .cd.no{filter:grayscale(1) brightness(.55)}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%;background:var(--jaune)}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}.line{margin:4px 0;font-size:16px}
+.link{display:block;margin-top:10px;font-size:13px;color:#ffd35a;text-decoration:none;font-weight:700}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);max-width:90vw;background:rgba(8,26,22,.92);padding:9px 16px;border-radius:14px;font-weight:800;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:25}#toast.on{opacity:1}
+@media (max-width:480px){.opp{min-width:98px;padding:4px 7px 4px 5px}.opp b{font-size:12px}.ib{width:42px;height:42px}}
+@media (orientation:landscape) and (max-height:520px){:root{--cw:62px}#top{padding-top:calc(env(safe-area-inset-top) + 3px)}.opp .av{width:28px;height:28px}#prev{min-height:0;padding:6px 9px;font-size:13px}#hand{padding-top:10px}.card{padding:12px 14px}.big,.alt{min-height:44px;padding:8px}.opt{min-height:44px;padding:8px 12px;margin:5px 0}.line{margin:2px 0;font-size:14px}.fiche{padding:8px 10px;margin:5px 0;font-size:14px}.st{font-size:26px}.card h1{font-size:26px;margin:0}.card h2{font-size:19px}.card .sub{display:none}.card [data-kw-drapeau]{width:34px!important;height:22px!important;margin:0 auto 3px!important}.card .link{margin-top:4px}.row.seg{margin-top:2px}.card{padding:8px 14px}.seg button{min-height:38px}.card .big,.card .alt{margin-top:5px}}
+</style></head><body>
+<div id="app"><canvas id="bgc"></canvas>
+ <div id="top"><div class="me" id="me"></div><div id="opps"></div><div id="lt"></div><button class="ib" id="bs" aria-label="Son">♪</button><button class="ib" id="bm" aria-label="Menu">☰</button></div>
+ <div id="mid"><div id="pile"></div><div id="info"><p id="msg"></p><div id="prev"></div></div></div>
+ <div id="bot"><div id="hand"></div></div>
+ <div id="drag"></div><div id="fx"></div><div id="toast"></div><div id="screen"></div></div>
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-competences.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-textures.js"></script>
+<script src="kwelafe-fx-boucles.js"></script>
+<script src="kwelafe-fx-progression.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script>
+(function(){'use strict';
+const FAM=[{"id":"oiseaux","nom":"Les Oiseaux de l'île","court":"Oiseaux","m":[{"n":"Le paille-en-queue","f":"Oiseau marin blanc aux deux longs brins de queue, il plane au-dessus des falaises."},{"n":"Le papangue","f":"Seul rapace qui niche à La Réunion, il chasse en volant très bas au-dessus de la végétation."},{"n":"Le tec-tec","f":"Petit oiseau curieux des montagnes, il accompagne souvent les randonneurs. Il est protégé."},{"n":"L'oiseau blanc","f":"Petit oiseau d'environ 7 grammes, gris ou brun, avec un croupion blanc."},{"n":"L'oiseau la vierge","f":"Oiseau forestier protégé, aussi appelé gobe-mouches de paradis."},{"n":"Le tuit-tuit","f":"Oiseau de la forêt qui ne vit qu'à La Réunion. Son chant répète « tuit ». Il est en danger critique."}]},{"id":"fruits","nom":"Les Fruits péi","court":"Fruits","m":[{"n":"Le letchi","f":"Star des fêtes de fin d'année, il se déguste en décembre."},{"n":"L'ananas Victoria","f":"Petit et très sucré, il a reçu le Label rouge en 2006."},{"n":"La mangue","f":"Fruit juteux de l'été austral, on en trouve sur les étals au bord des routes."},{"n":"Le goyavier","f":"Petit fruit rouge acidulé, souvent cuisiné en confiture."},{"n":"Le fruit de la passion","f":"Fruit à la pulpe très parfumée, cachée dans une coque lisse."},{"n":"La banane","f":"Avec le letchi, c'est l'une des deux principales cultures fruitières de l'île."}]},{"id":"mer","nom":"La Mer et le lagon","court":"Mer","m":[{"n":"La baleine à bosse","f":"Elle vient mettre bas dans les eaux de l'île pendant l'hiver austral. Son chant est très complexe."},{"n":"La tortue verte","f":"Elle fréquente les côtes de l'île. À Kélonia, on peut en découvrir et en soigner."},{"n":"La tortue imbriquée","f":"Cousine de la tortue verte, elle fréquente aussi les côtes de La Réunion."},{"n":"Le dauphin tacheté","f":"Dauphin joueur des eaux de l'île, il est couvert de petites taches en grandissant."},{"n":"Le poisson-perroquet","f":"Avec son bec dur, il broute les algues qui poussent sur les coraux."},{"n":"Le poisson-papillon","f":"Poisson coloré du lagon, il vit près des coraux."}]},{"id":"plantes","nom":"Plantes et fleurs","court":"Plantes","m":[{"n":"La vanille","f":"Orchidée venue du Mexique. En 1841, Edmond Albius trouve comment la féconder à la main."},{"n":"Le géranium rosat","f":"Venu d'Afrique du Sud, il donne une huile essentielle réputée."},{"n":"Le vacoa","f":"Plante des bords de mer, ses feuilles servent à tresser sacs et chapeaux."},{"n":"Le tamarin des Hauts","f":"Arbre endémique de l'île, de la famille de l'acacia, qui forme de belles forêts."},{"n":"La canne à sucre","f":"La grande culture de l'île depuis longtemps : on en tire le sucre et le rhum."},{"n":"Le palmiste rouge","f":"Palmier endémique qui a donné son nom à la Plaine des Palmistes."}]},{"id":"plats","nom":"Les Plats péi","court":"Plats","m":[{"n":"Le rougail saucisse","f":"Saucisses fumées cuites dans une sauce de tomates, d'oignons, de gingembre et de piment."},{"n":"Le carri poulet","f":"Un plat mijoté aux épices que l'on mange avec du riz et des grains."},{"n":"Les samoussas","f":"Petites bouchées triangulaires en feuille croustillante, servies à l'apéritif."},{"n":"Les bonbons piment","f":"Petits beignets épicés, faits avec des pois du Cap."},{"n":"Les achards de légumes","f":"Légumes marinés au vinaigre et au curcuma, qui accompagnent le carri."},{"n":"Le gâteau patate","f":"Gâteau moelleux à la patate douce, souvent parfumé à la vanille."}]},{"id":"musique","nom":"Les Instruments du maloya","court":"Maloya","m":[{"n":"Le kayamb","f":"Instrument plat fait de tiges de canne remplies de graines. On le secoue pour faire le rythme."},{"n":"Le roulèr","f":"Grand tambour du maloya que l'on joue avec les mains."},{"n":"Le pikèr","f":"Cylindre de bambou frappé avec deux baguettes pour marquer le rythme."},{"n":"Le sati","f":"Caisse métallique plate que l'on frappe avec des baguettes."},{"n":"Le bobre","f":"Arc musical à une corde, utilisé dans le maloya traditionnel."},{"n":"Le triangle","f":"Petit instrument en métal qui ajoute un son clair au rythme du maloya."}]},{"id":"lieux","nom":"Les Lieux de légende","court":"Lieux","m":[{"n":"Le Piton de la Fournaise","f":"Un des volcans les plus actifs du monde, à environ 2 630 m d'altitude."},{"n":"Le Piton des Neiges","f":"Point culminant de l'île, à environ 3 070 m. Ce volcan est inactif depuis plus de 12 000 ans."},{"n":"Le cirque de Mafate","f":"Cirque sans route : on le rejoint à pied ou en hélicoptère."},{"n":"Le Trou de Fer","f":"Gouffre d'environ 300 m de profondeur où plongent de grandes cascades."},{"n":"Le Maïdo","f":"Belvédère à plus de 2 000 m qui domine le cirque de Mafate."},{"n":"Le lagon de l'Hermitage","f":"Un lagon protégé par une barrière de corail, sur la côte ouest."}]}];
+const $=s=>document.querySelector(s);
+const TEST=/[?&]test=1/.test(location.search),TF=TEST?0.03:1;
+const FCOL=['#0B49B0','#D51B28','#0f8fa8','#058A45','#E8741A','#b9830a','#6b4fa0'];
+const BIRDS=[{n:'Papangue',c:'#D51B28'},{n:'Tec-tec',c:'#d98a00'},{n:'Oiseau blanc',c:'#058A45'}];
+const sleep0=ms=>new Promise(r=>setTimeout(r,ms));let paused=false;
+async function sleep(ms){await sleep0(ms*TF);while(paused)await sleep0(100)}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const K=window.KwFX_COMPETENCES,TX=window.KwFX_TEXTURES,PF=window.KwFX_PERF,BC=window.KwFX_BOUCLES,PL=window.KwFX_PLAISIR;
+function comp(id){try{const a=[].slice.call(arguments,1);return K&&K.appliquer?K.appliquer.apply(K,[id].concat(a)):null}catch(e){return null}}
+const P=window.KwProgression?KwProgression.creer({jeu:'sept-familles-pei',niveaux:150,saisons:5}):null;
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let fx=null;try{fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'sept-familles-pei',manga:0,conteneur:$('#fx'),sonotheque:'kwfx-sons/biblio/'})}catch(e){fx=null}
+let sound=lsGet('kw:fam:son',true);
+function ev(t,x,y){if(!fx||!sound)return;try{fx.evenement(t,{x:x,y:y})}catch(e){}}
+function jou(n,x,y,i){if(!fx)return;try{fx.joue(n,{x:x,y:y,intensite:i||.6})}catch(e){}}
+function snd(n,v){if(!fx||!sound)return;try{fx.sonBiblio(n,{vol:v==null?.5:v,varier:true})}catch(e){}}
+try{if(PL&&fx)PL.echoToucher(fx,{intensite:.3,actif:()=>true})}catch(e){}
+/* ---------- cartes ---------- */
+const HASIMG=/[?&]img=1/.test(location.search);const CARDS=[];FAM.forEach((f,fi)=>f.m.forEach((m,k)=>CARDS.push({id:fi*6+k,fi:fi,k:k,n:m.n,f:m.f,key:'fam_'+f.id+'_'+(k+1)})));
+const EMB=[
+ '<path d="M8 26c5-9 14-12 22-7l8-8-3 11c-3 9-13 14-24 10z" fill="currentColor"/><circle cx="31" cy="17" r="2" fill="#fff"/><path d="M6 28L1 34M9 30L4 37" stroke="#D51B28" stroke-width="2" stroke-linecap="round"/>',
+ '<circle cx="20" cy="24" r="12" fill="currentColor"/><path d="M20 12c2-5 7-6 9-5-1 4-4 6-9 5z" fill="#058A45"/><circle cx="15" cy="22" r="1.6" fill="#fff" opacity=".6"/><circle cx="23" cy="27" r="1.6" fill="#fff" opacity=".6"/>',
+ '<path d="M2 24c5-6 9-6 12 0s7 6 12 0 8-6 12 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M5 33c5-5 9-5 12 0s7 5 12 0 6-4 8-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="29" cy="12" r="5" fill="#EFA20B"/>',
+ '<path d="M20 36V20" stroke="#058A45" stroke-width="3" stroke-linecap="round"/><path d="M20 22c-9 0-12-8-11-14 8 0 12 5 11 14z" fill="currentColor"/><path d="M20 26c8 0 11-6 10-12-7 0-11 5-10 12z" fill="currentColor" opacity=".7"/>',
+ '<path d="M5 20h30c0 9-6 14-15 14S5 29 5 20z" fill="currentColor"/><path d="M13 16c-2-3 2-5 0-8M20 16c-2-3 2-5 0-8M27 16c-2-3 2-5 0-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ '<ellipse cx="20" cy="14" rx="13" ry="5" fill="currentColor"/><path d="M7 14v16c0 3 6 5 13 5s13-2 13-5V14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 19l6 14M28 19l-6 14" stroke="currentColor" stroke-width="2"/>',
+ '<path d="M2 34L14 12l8 12 5-7 11 17z" fill="currentColor"/><path d="M14 12l3 5-3-1-3 1z" fill="#fff"/><circle cx="31" cy="9" r="4" fill="#EFA20B"/>'];
+function emb(fi){return '<svg viewBox="0 0 40 40" style="color:'+FCOL[fi]+'">'+EMB[fi]+'</svg>'}
+function cardEl(c,o){o=o||{};const d=document.createElement('div');d.className='cd'+(o.big?' big':'')+(o.no?' no':'');d.style.setProperty('--fc',FCOL[c.fi]);d.dataset.id=c.id;
+ d.innerHTML='<div class="bd">'+esc(FAM[c.fi].court)+'</div><div class="art">'+emb(c.fi)+(HASIMG?'<img alt="" src="visuels/'+c.key+'.png">':'')+'</div><div class="nm">'+esc(c.n)+'</div>';
+ const im=d.querySelector('img');if(im)im.onerror=()=>im.remove();return d}
+function backEl(){const d=document.createElement('div');d.className='cd back';d.innerHTML='<i>'+(window.KwFX_DRAPEAU?KwFX_DRAPEAU.svg(26):'')+'</i>';return d}
+/* ---------- état ---------- */
+const S={pl:[],cur:0,pile:[],rng:null,over:true,levelN:0,mission:null,missionDone:false,okQ:0,koQ:0,asked:0,gotAsk:0,sel:null,known:{},fam:{},lastTurn:0,mem:.5,hs:7};
+let mode='title',defiJour=false,lastCfg=null,leit=null,hist=lsGet('kw:fam:hist',[]),waiting=null;
+function mkRng(seed){return comp('hasard-a-graine',seed)||(function(){let a=seed>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}})()}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+/* ---------- questions auto : qui suis-je, quelle famille ---------- */
+function words(n){return(n.toLowerCase().replace(/^(le|la|les|l'|un|une|des)\s*/,'').replace(/l'/g,'').match(/[a-zàâéèêëîïôûùç]+/g)||[]).filter(w=>w.length>3)}
+function maskFact(c){let t=c.f;words(c.n).forEach(w=>{t=t.replace(new RegExp(w,'ig'),'…')});return t}
+function makeQuestion(c,r){const f=FAM[c.fi],sib=f.m.map((m,k)=>CARDS[c.fi*6+k]).filter(x=>x.id!==c.id);
+ if(r()<.7){const o=shuffle(sib,r).slice(0,2).map(x=>x.n).concat([c.n]);const so=shuffle(o,r);return{c:f.court,q:'Qui suis-je dans la famille « '+f.nom+' » ? « '+maskFact(c)+' »',o:so,a:so.indexOf(c.n),e:c.n+' : '+c.f,id:'q'+c.id}}
+ const others=FAM.filter((x,i)=>i!==c.fi),o=shuffle(others,r).slice(0,2).map(x=>x.nom).concat([f.nom]),so=shuffle(o,r);return{c:f.court,q:'Dans quelle famille range-t-on « '+c.n+' » ?',o:so,a:so.indexOf(f.nom),e:c.n+' : '+c.f,id:'f'+c.id}}
+/* ---------- partie ---------- */
+function dealt(){return S.pl.reduce((s,p)=>s+p.laid.length,0)}
+function setup(h,ai,mem,seed,lv){S.rng=mkRng(seed);S.levelN=lv||0;S.mission=null;S.missionDone=false;S.okQ=0;S.koQ=0;S.asked=0;S.gotAsk=0;S.sel=null;S.over=false;S.known={};S.fam={};S.cur=0;S.mem=mem;
+ const n=h+ai;S.hs=n===2?7:5;const pl=[];for(let i=0;i<n;i++){const b=i<h?{n:'Toi',c:'#0B49B0'}:BIRDS[i-h];pl.push({n:b.n,c:b.c,h:i<h,hand:[],laid:[],out:false})}
+ S.pl=pl;S.pile=shuffle(CARDS.map(c=>c.id),S.rng);pl.forEach(p=>{for(let i=0;i<S.hs;i++)p.hand.push(S.pile.pop())});S.pl.forEach(p=>checkLaid(p,true));
+ leit=comp('boite-leitner',{})||null;render();msg('')}
+function famCount(p,fi){return p.hand.filter(id=>CARDS[id].fi===fi).length}
+function checkLaid(p,quiet){let n=0;for(let fi=0;fi<7;fi++){if(famCount(p,fi)===6){p.hand=p.hand.filter(id=>CARDS[id].fi!==fi);p.laid.push(fi);n++;if(!quiet)S._newLaid=(S._newLaid||[]).concat([[p,fi]])}}return n}
+function holdsFam(p,fi){return famCount(p,fi)>0}
+function draw(p){if(!S.pile.length)return null;const id=S.pile.pop();p.hand.push(id);return id}
+function refill(p){if(!p.hand.length&&S.pile.length){for(let i=0;i<Math.min(S.hs,S.pile.length);i++)draw(p)}}
+function finished(){return dealt()===7||S.pl.every(p=>!p.hand.length&&!S.pile.length)}
+/* ---------- affichage ---------- */
+function msg(t){$('#msg').textContent=t}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),(ms||1700)*Math.max(.3,TF))}
+function render(){const me=S.pl[0];if(!me){$('#opps').innerHTML='';$('#hand').innerHTML='';$('#pile').innerHTML='';$('#me').innerHTML='';return}
+ $('#me').className='me'+(S.cur===0&&!S.over?' on':'');$('#me').innerHTML='Toi<small>'+me.laid.length+' famille'+(me.laid.length>1?'s':'')+'</small>';
+ $('#opps').innerHTML=S.pl.slice(1).map((p,i)=>'<div class="opp'+(S.cur===i+1&&!S.over?' on':'')+'" data-i="'+(i+1)+'"><div class="av" style="background:'+p.c+'"><svg viewBox="0 0 40 40" width="22" height="22"><path d="M8 26c5-9 14-12 22-7l8-8-3 11c-3 9-13 14-24 10z" fill="#fff"/></svg></div><div><b>'+esc(p.n)+'</b><small>'+p.hand.length+' carte'+(p.hand.length>1?'s':'')+' · '+p.laid.length+' fam.</small></div></div>').join('');
+ const hn=$('#hand');hn.innerHTML='';const sorted=me.hand.slice().sort((a,b)=>CARDS[a].fi-CARDS[b].fi||CARDS[a].k-CARDS[b].k);
+ sorted.forEach(id=>{const e=cardEl(CARDS[id]);if(S.sel===id)e.classList.add('sel');hn.appendChild(e)});
+ const pl=$('#pile');pl.innerHTML='';pl.appendChild(backEl());const t=document.createElement('div');t.textContent='Pioche : '+S.pile.length;pl.appendChild(t);
+ const lt=P?P.letchis.total():0;$('#lt').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><circle cx="9" cy="11" r="1.3" fill="#8e1226"/><circle cx="14.5" cy="10.5" r="1.3" fill="#8e1226"/><circle cx="12" cy="15.5" r="1.3" fill="#8e1226"/></svg><span>'+lt+'</span>'}
+function prevCard(id,opts){opts=opts||{};const c=CARDS[id];$('#prev').innerHTML='<span class="fam" style="background:'+FCOL[c.fi]+'">'+esc(FAM[c.fi].nom)+'</span><b>'+esc(c.n)+'</b>'+esc(c.f)+'<div id="acts"></div>';return c}
+function prevHint(t){$('#prev').innerHTML=t}
+/* ---------- choix du joueur : toucher une carte, ou la glisser sur un oiseau ---------- */
+const hand=$('#hand');let dr=null;
+function canAct(){return waiting&&S.cur===0&&!S.over&&!paused&&mode==='play'}
+function missing(p,fi){return FAM[fi].m.map((m,k)=>fi*6+k).filter(id=>!p.hand.includes(id)&&!S.pl.some(q=>q.laid.includes(CARDS[id].fi)))}
+function selectCard(id){S.sel=id;const c=prevCard(id);render();const me=S.pl[0],miss=missing(me,c.fi);const acts=$('#acts');
+ if(!canAct()){return}
+ if(!miss.length){acts.innerHTML='<span>Famille complète !</span>';return}
+ S.pl.slice(1).forEach((p,i)=>{if(!p.hand.length)return;const b=document.createElement('button');b.textContent='Demander à '+p.n;b.onclick=()=>chooseMember(i+1,c.fi);acts.appendChild(b)});
+ msg('Demande une carte de la famille « '+FAM[c.fi].court+' » à un oiseau.')}
+hand.addEventListener('pointerdown',e=>{const cd=e.target.closest('.cd');if(!cd)return;dr={id:+cd.dataset.id,x:e.clientX,y:e.clientY,m:0,on:false,pid:e.pointerId}});
+hand.addEventListener('pointermove',e=>{if(!dr||dr.pid!==e.pointerId)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));
+ if(!dr.on&&dy<-18&&Math.abs(dy)>Math.abs(dx)&&canAct()){dr.on=true;try{hand.setPointerCapture(e.pointerId)}catch(_){}const d=$('#drag');d.innerHTML='';d.appendChild(cardEl(CARDS[dr.id]));d.style.display='block'}
+ if(dr.on){const d=$('#drag');d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';const t=oppAt(e.clientX,e.clientY);document.querySelectorAll('.opp').forEach(o=>o.classList.toggle('tgt',o===t))}});
+function oppAt(x,y){for(const o of document.querySelectorAll('.opp')){const r=o.getBoundingClientRect();if(x>=r.left-6&&x<=r.right+6&&y>=r.top-6&&y<=r.bottom+14)return o}return null}
+const endDrag=e=>{if(!dr)return;const d=dr;dr=null;$('#drag').style.display='none';document.querySelectorAll('.opp').forEach(o=>o.classList.remove('tgt'));
+ if(d.on){const t=oppAt(e.clientX,e.clientY);if(t&&canAct()){const i=+t.dataset.i;if(S.pl[i].hand.length){S.sel=d.id;chooseMember(i,CARDS[d.id].fi)}else toast(S.pl[i].n+' n\'a plus de carte.')}}
+ else if(d.m<12){selectCard(d.id)}};
+hand.addEventListener('pointerup',endDrag);hand.addEventListener('pointercancel',()=>{dr=null;$('#drag').style.display='none'});
+function chooseMember(ti,fi){if(!canAct())return;const me=S.pl[0],miss=missing(me,fi),t=S.pl[ti];
+ screen('<div class="card"><h2>Que demandes-tu à '+esc(t.n)+' ?</h2><p class="sub">Une carte de la famille « '+esc(FAM[fi].nom)+' » que tu n\'as pas encore.</p><div class="picks">'+miss.map(id=>'<button data-id="'+id+'" style="--fc:'+FCOL[fi]+'">'+esc(CARDS[id].n)+'</button>').join('')+'</div><button class="alt" id="bb">Annuler</button></div>');
+ document.querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{hideScreen();const w=waiting;waiting=null;S.humanAsk={ti:ti,id:+b.dataset.id};w()});$('#bb').onclick=hideScreen}
+function screen(h){$('#toast').classList.remove('on');const s=$('#screen');s.innerHTML=h;s.classList.add('on');s.scrollTop=0}
+function hideScreen(){const s=$('#screen');s.classList.remove('on');s.innerHTML=''}
+/* ---------- fiche : quiz de famille ---------- */
+function quiz(c){return new Promise(res=>{const q=makeQuestion(c,S.rng);const id=q.id;
+ screen('<div class="card"><div class="cat">'+esc(q.c)+' · défi de famille</div><p class="q">'+esc(q.q)+'</p>'+q.o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+esc(t)+'</button>').join('')+'<div id="fbk"></div></div>');
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===q.a;document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('bad');
+  hist.push({theme:q.c,ok:ok,t:Date.now()});if(hist.length>400)hist.shift();lsSet('kw:fam:hist',hist);if(leit){try{leit.ajouter&&leit.ajouter(id,Date.now());leit.repondre&&leit.repondre(id,ok,Date.now())}catch(e){}}
+  if(ok){S.okQ++;logDay('ok')}else S.koQ++;if(P)P.letchis.ajouter(ok?2:1);
+  const ex=comp('explication-bienveillante',{bonne:q.o[q.a],pourquoi:q.e,astuce:''},q.o[i]);const fel=(S.fel||(S.fel=comp('felicitations-variees',Math.random)));
+  const t1=ok?(fel&&fel.suivant?fel.suivant(S.okQ):'Bravo !'):(ex&&ex.titre?ex.titre:'Presque !');
+  $('#fbk').innerHTML='<div class="fb"><b>'+esc(t1)+'</b>'+(ok?'':'La bonne réponse : '+esc(q.o[q.a])+'. ')+esc(q.e)+'</div><button class="big" id="nx">Continuer</button>';
+  $('#nx').onclick=()=>{hideScreen();if(ok){ev('bonne',innerWidth/2,innerHeight*.4);jou('etoiles',innerWidth/2,innerHeight*.4,.7)}else ev('presque',innerWidth/2,innerHeight*.4);render();res(ok)}})})}
+/* ---------- défis du jour ---------- */
+function dayKey(){try{return new Intl.DateTimeFormat('fr-CA',{timeZone:'Indian/Reunion'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
+function dayState(){const k='kw:fam:jour:'+dayKey();return{k:k,s:lsGet(k,{ok:0,cartes:0,fam:0,done:{}})}}
+function logDay(w){const d=dayState();if(w==='ok')d.s.ok++;if(w==='carte')d.s.cartes++;if(w==='fam')d.s.fam++;lsSet(d.k,d.s);const defs=BC?BC.defisDuJour(dayKey(),{graine:23,nombre:3}):[];defs.forEach(df=>{const v=df.objectif==='reussir'?d.s.ok:df.objectif==='explorer'?d.s.cartes:d.s.fam;const q=df.objectif==='explorer'?df.quantite:Math.min(df.quantite,df.objectif==='reussir'?4:2);if(v>=q&&!d.s.done[df.id]){d.s.done[df.id]=1;lsSet(d.k,d.s);if(P)P.letchis.ajouter(df.recompense);toast('Défi du jour réussi : '+df.texte+' (+'+df.recompense+' letchis)',2400);render()}})}
+/* ---------- tours ---------- */
+function note(p,id,how){S.pl.forEach((q,i)=>{if(i>0)S.known[id]=how})}
+function aiChoose(p,pi){const r=S.rng;let best=null,bs=-1;
+ for(let fi=0;fi<7;fi++){if(!holdsFam(p,fi))continue;const miss=missing(p,fi);miss.forEach(id=>{S.pl.forEach((t,ti)=>{if(ti===pi||!t.hand.length)return;let s=r()*.5+(famCount(p,fi)*.15);
+   const kn=S.known[id];if(kn===ti&&r()<S.mem)s+=3;const kf=S.fam[ti+'_'+fi];if(kf&&r()<S.mem)s+=1.2;
+   if(t.hand.some(x=>CARDS[x].fi===fi)&&r()<S.mem*.5)s+=.5;
+   if(s>bs){bs=s;best={ti:ti,id:id}}})})}
+ return best}
+async function doAsk(pi,ti,id){const p=S.pl[pi],t=S.pl[ti],c=CARDS[id];S.fam[pi+'_'+c.fi]=true;S.asked+=pi===0?1:0;
+ msg((p.h?'Tu demandes':p.n+' demande')+' à '+(t.h?'toi':t.n)+' : « '+c.n+' » ?');await sleep(1000);
+ const has=t.hand.includes(id);
+ if(has){t.hand=t.hand.filter(x=>x!==id);p.hand.push(id);S.known[id]=pi;if(pi===0){S.gotAsk++;logDay('carte');if(P)P.album.ajouter('carte-'+id);prevCard(id);ev('bonne',innerWidth/2,innerHeight*.5);jou('etoiles',innerWidth/2,innerHeight*.55,.7);snd('base/clic',.4)}
+  msg((t.h?'Tu donnes':t.n+' donne')+' « '+c.n+' » à '+(p.h?'toi':p.n)+' !');render();await sleep(900);refill(t);return 'hit'}
+ msg((t.h?'Tu n\'as':t.n+' n\'a')+' pas « '+c.n+' ». Pioche !');await sleep(700);
+ const d=draw(p);render();
+ if(d!==null){if(p.h){if(P)P.album.ajouter('carte-'+d);logDay('carte');prevCard(d)}
+  if(d===id){msg('Bonne pioche ! '+(p.h?'Tu rejoues':p.n+' rejoue')+'.');jou('etoiles',innerWidth/2,innerHeight*.55,.8);await sleep(900);return 'lucky'}}
+ else msg('La pioche est vide.');
+ await sleep(500);return 'miss'}
+async function afterGain(p){let any=false;while(S._newLaid&&S._newLaid.length){const[pp,fi]=S._newLaid.shift();any=true;
+   msg((pp.h?'Tu poses':pp.n+' pose')+' la famille « '+FAM[fi].nom+' » !');jou('confettis',innerWidth/2,innerHeight*.4,1);ev('niveau',innerWidth/2,innerHeight*.4);if(pp.h){logDay('fam');if(P)P.letchis.ajouter(3);render();await sleep(900);await quiz(CARDS[fi*6+Math.floor(S.rng()*6)])}else{render();await sleep(1100)}}
+ return any}
+async function turn(pi){const p=S.pl[pi];S.cur=pi;render();
+ if(S.over)return;refill(p);if(!p.hand.length&&!S.pile.length)return;
+ let again=true;
+ while(again&&!S.over){again=false;checkLaid(p);await afterGain(p);if(finished())return;refill(p);if(!p.hand.length)return;S.sel=null;render();
+  let ask;
+  if(p.h){msg('À toi ! Touche une carte, ou glisse-la sur un oiseau.');prevHint('Choisis une carte de ta main : tu demanderas une carte de la même famille.');S.humanAsk=null;
+   await new Promise(r=>{waiting=r;if(TEST)setTimeout(()=>{if(waiting){autoHuman()}},40)});waiting=null;ask=S.humanAsk}
+  else{await sleep(900);ask=aiChoose(p,pi);if(!ask){const d=draw(p);render();msg(p.n+' pioche.');await sleep(700);return}}
+  if(S.over)return;
+  const r=await doAsk(pi,ask.ti,ask.id);checkLaid(p);const t=S.pl[ask.ti];checkLaid(t);
+  if(r==='hit'||r==='lucky')again=true;await afterGain(p);if(finished())return}}
+function autoHuman(){/* utilisé seulement avec ?test=1 */const me=S.pl[0];const fis=[...new Set(me.hand.map(id=>CARDS[id].fi))];const fi=fis[Math.floor(Math.random()*fis.length)];const miss=missing(me,fi);const opts=S.pl.map((p,i)=>i).filter(i=>i>0&&S.pl[i].hand.length);if(!miss.length||!opts.length){S.humanAsk={ti:opts[0]||1,id:miss[0]};}else S.humanAsk={ti:opts[Math.floor(Math.random()*opts.length)],id:miss[Math.floor(Math.random()*miss.length)]};const w=waiting;waiting=null;if(w)w()}
+async function loop(){mode='play';let guard=0;while(!S.over&&!finished()&&guard++<2000){await turn(S.cur);if(S.over)break;if(finished())break;S.cur=(S.cur+1)%S.pl.length}if(!S.over)await end()}
+/* ---------- fin ---------- */
+async function end(){S.over=true;mode='end';render();const me=S.pl[0],sc=S.pl.map(p=>p.laid.length),mx=Math.max.apply(null,sc),won=me.laid.length===mx&&sc.filter(x=>x===mx).length===1,tie=me.laid.length===mx&&!won;
+ ev(won?'victoire':'niveau',innerWidth/2,innerHeight/2);jou('confettis',innerWidth/2,innerHeight/3,1);msg(won?'Bravo, tu gagnes !':'Partie terminée.');await sleep(3200);
+ let stars=1,gain=0,txt='';
+ if(S.mission){const m=S.mission;S.missionDone=m.t==='fam'?me.laid.length>=m.n:m.t==='quiz'?S.okQ>=m.n:S.gotAsk>=m.n;if(S.missionDone)stars++;if(won)stars++;
+  if(S.levelN&&P){const r=P.terminer(S.levelN,{pct:Math.round(100*me.laid.length/7),etoiles:stars});gain=r.letchis;txt=r.deverrouille?'Niveau '+(S.levelN+1)+' ouvert !':''}}
+ else if(P){gain=won?3:1;P.letchis.ajouter(gain)}
+ if(defiJour&&P){const r=P.defiTermine({pct:won?100:50,etoiles:won?3:1});gain+=r.letchis||0}
+ const alb=P?P.album.nombre():0;
+ screen('<div class="card"><h2>'+(won?'Victoire !':tie?'Égalité !':'Belle partie !')+'</h2><div class="st">'+(S.mission?'★'.repeat(stars)+'☆'.repeat(3-stars):'')+'</div>'
+  +'<p class="line">'+S.pl.map(p=>esc(p.n)+' : '+p.laid.length+' famille'+(p.laid.length>1?'s':'')).join(' · ')+'</p>'
+  +(S.mission?'<p class="line">Mission : '+esc(S.mission.txt)+' · '+(S.missionDone?'réussie !':'pas cette fois')+'</p>':'')
+  +'<p class="line">Album : '+alb+' / 42 cartes découvertes</p><div class="bar"><i style="width:'+Math.round(alb/42*100)+'%"></i></div>'+(gain?'<p class="line">+'+gain+' letchis'+(txt?' · '+txt:'')+'</p>':'')
+  +(S.levelN&&S.levelN<150&&stars>0?'<button class="big" id="b1">Niveau '+(S.levelN+1)+'</button>':'<button class="big" id="b1">Rejouer</button>')+'<div class="row"><button class="alt" id="b2">Autres niveaux</button><button class="alt" id="b3">Menu</button></div></div>');
+ render();$('#b1').onclick=()=>{if(S.levelN&&S.levelN<150&&stars>0)startLevel(S.levelN+1);else if(S.levelN)startLevel(S.levelN);else restart()};$('#b2').onclick=levels;$('#b3').onclick=title}
+/* ---------- parties ---------- */
+function startFree(ai){lastCfg={t:'free',ai:ai};defiJour=false;S.fel=null;setup(1,ai,P&&P.mode()==='probleme'?.8:.5,Date.now()&0xffffff);loop()}
+function missionFor(lv){const h=lv.seed,t=['fam','quiz','ask'][h%3],n=t==='fam'?1+Math.floor(lv.difficulte*2.5):t==='quiz'?1+Math.floor(lv.difficulte*3):3+Math.floor(lv.difficulte*5);
+ return{t:t,n:n,txt:t==='fam'?'complète '+n+' famille'+(n>1?'s':''):t==='quiz'?'réponds juste à '+n+' défi'+(n>1?'s':'')+' de famille':'obtiens '+n+' cartes en les demandant'}}
+function startLevel(n){lastCfg={t:'lv',n:n};defiJour=false;S.fel=null;const lv=P.niveau(n),ai=1+Math.min(2,Math.floor(lv.difficulte*3)),mem=Math.min(.95,.2+lv.difficulte*.65+(P.mode()==='probleme'?.12:-.05));
+ setup(1,ai,mem,lv.seed+(P.etoiles(n)?Date.now()%1000:0),n);S.mission=missionFor(lv);
+ screen('<div class="card"><h2>Niveau '+n+'</h2><p class="line">Saison '+lv.saison+' sur 5 · '+ai+' oiseau'+(ai>1?'x':'')+' contre toi</p><div class="fiche"><b>Ta mission</b><br>'+esc(S.mission.txt.charAt(0).toUpperCase()+S.mission.txt.slice(1))+'.</div><p class="line">★ finir la partie · ★★ réussir la mission · ★★★ gagner</p><button class="big" id="go">C\'est parti !</button></div>');$('#go').onclick=()=>{hideScreen();loop()}}
+function startDefi(){const d=P.defi();lastCfg={t:'defi'};defiJour=true;S.fel=null;setup(1,1,.3+d.difficulte*.5,d.seed);screen('<div class="card"><h2>Défi du jour</h2><p class="line">La même donne pour tout le monde aujourd\'hui. Pose plus de familles que le papangue !</p>'+(d.fait?'<p class="line">Déjà réussi aujourd\'hui. Rejoue pour le plaisir.</p>':'')+'<button class="big" id="go">C\'est parti !</button></div>');$('#go').onclick=()=>{hideScreen();loop()}}
+function restart(){if(!lastCfg)return title();if(lastCfg.t==='lv')startLevel(lastCfg.n);else if(lastCfg.t==='defi')startDefi();else startFree(lastCfg.ai)}
+/* ---------- écrans ---------- */
+function title(){mode='title';S.over=true;waiting=null;S.pl=[];render();msg('');prevHint('');const m=P?P.mode():'trankil';
+ screen('<div class="card" data-kw-menu><h1>7 familles péi</h1><p class="sub">Rassemble les 7 familles de La Réunion : oiseaux, fruits, mer, plantes, plats, maloya, lieux</p>'
+  +'<div class="row seg" id="md"><button data-m="trankil" class="'+(m==='trankil'?'on':'')+'">Mi vé zoué trankil</button><button data-m="probleme" class="'+(m==='probleme'?'on':'')+'">Mi rode problèm</button></div>'
+  +'<button class="big" id="b1">Tour de l\'île · niveau '+(P?P.dernier():1)+'</button><button class="alt" id="b2">Tous les niveaux (150)</button><div class="row"><button class="alt" id="b3">1 oiseau</button><button class="alt" id="b3b">2 oiseaux</button><button class="alt" id="b3c">3 oiseaux</button></div><button class="alt" id="b4">Défi du jour</button>'
+  +'<div class="row"><button class="alt" id="b5">Mon album</button><button class="alt" id="b6">Règles</button></div><a class="link" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>');
+ if(window.KwFX_DRAPEAU)try{KwFX_DRAPEAU.placer()}catch(e){}
+ document.querySelectorAll('#md button').forEach(b=>b.onclick=()=>{if(P)P.regler(b.dataset.m);title()});
+ $('#b1').onclick=()=>startLevel(P.dernier());$('#b2').onclick=levels;$('#b3').onclick=()=>startFree(1);$('#b3b').onclick=()=>startFree(2);$('#b3c').onclick=()=>startFree(3);$('#b4').onclick=startDefi;$('#b5').onclick=album;$('#b6').onclick=rules}
+function levels(){mode='title';screen('<div class="card"><h2>Les 150 niveaux</h2><p class="sub">'+(P?P.totalEtoiles():0)+' étoiles gagnées</p><div id="kwgrid"></div><button class="alt" id="bb">Retour</button></div>');P.grille($('#kwgrid'),{onChoix:n=>startLevel(n)});$('#bb').onclick=title}
+function rules(){screen('<div class="card"><h2>Comment jouer</h2><div class="fiche">Il y a 7 familles de 6 cartes. Le but : en rassembler le plus possible.<br><br><b>À ton tour</b><br>Touche une carte de ta main, puis choisis un oiseau et la carte que tu veux dans cette famille (ou glisse ta carte sur l\'oiseau). S\'il l\'a, il te la donne et tu rejoues. Sinon, tu pioches ; si tu pioches la carte demandée, tu rejoues aussi.<br><br>Quand tu réunis les 6 cartes d\'une famille, tu la poses et un défi de famille t\'attend. Il n\'y a jamais de minuteur.</div><button class="big" id="bb">'+(mode==='play'?'Reprendre':'Retour')+'</button></div>');$('#bb').onclick=()=>{if(mode==='play'){paused=false;hideScreen()}else title()}}
+function album(){const n=P?P.album.nombre():0;let h='<div class="card"><h2>Mon album</h2><p class="sub">'+n+' cartes sur 42</p><div class="alb">';CARDS.forEach(c=>{h+='<div data-id="'+c.id+'"></div>'});h+='</div><div id="fc"></div><button class="alt" id="bb">Retour</button></div>';screen(h);
+ document.querySelectorAll('.alb [data-id]').forEach(e=>{const c=CARDS[+e.dataset.id],ok=P&&P.album.a('carte-'+c.id);const el=cardEl(c,{no:!ok});el.onclick=()=>{$('#fc').innerHTML='<div class="fiche"><b>'+(ok?esc(c.n):'Carte à découvrir')+'</b><br>'+(ok?esc(c.f):'Obtiens cette carte en jouant pour la découvrir.')+'</div>'};e.replaceWith(el)});$('#bb').onclick=title}
+function menuPause(){if(mode!=='play')return title();paused=true;screen('<div class="card" data-kw-menu><h2>Pause</h2><button class="big" id="b1">Reprendre</button><button class="alt" id="b2">Règles</button><button class="alt" id="b3">Recommencer</button><button class="alt" id="b4">Quitter vers le menu</button></div>');if(window.KwFX_DRAPEAU)try{KwFX_DRAPEAU.placer()}catch(e){}
+ $('#b1').onclick=()=>{paused=false;hideScreen()};$('#b2').onclick=rules;$('#b3').onclick=()=>{paused=false;S.over=true;if(waiting){const w=waiting;waiting=null;w()}setTimeout(restart,80)};$('#b4').onclick=()=>{paused=false;S.over=true;if(waiting){const w=waiting;waiting=null;w()}title()}}
+$('#bm').onclick=menuPause;$('#bs').onclick=()=>{sound=!sound;lsSet('kw:fam:son',sound);$('#bs').textContent=sound?'♪':'×';if(fx&&fx.opt)fx.opt.sons=sound};
+/* ---------- décor vivant : feuilles portées par le vent (KwFX Perf), papillons, paille-en-queue ---------- */
+const bg=$('#bgc'),bx=bg.getContext('2d');let BW=300,BH=300,clock=0,SC=1,res=null;
+function bres(){const r=bg.getBoundingClientRect();BW=Math.max(100,r.width);BH=Math.max(100,r.height);const d=Math.min(2,devicePixelRatio||1)*SC;bg.width=Math.round(BW*d);bg.height=Math.round(BH*d);bx.setTransform(bg.width/BW,0,0,bg.height/BH,0,0)}
+let leaves=[],noise=null,tile=null;
+function mkLeaves(){const r=mkRng(5);leaves=[];for(let i=0;i<14;i++)leaves.push({x:r()*BW,y:r()*BH,s:5+r()*5,a:r()*6.28,c:['#7fd36a','#4fa84a','#EFA20B','#D51B28'][i%4]})}
+function makeTile(){if(!TX)return;try{const m=TX.generer('herbe',{taille:96,graine:3});const c=document.createElement('canvas');c.width=m.w;c.height=m.h;const g=c.getContext('2d'),id=g.createImageData(m.w,m.h);id.data.set(m.data);g.putImageData(id,0,0);tile=bx.createPattern(c,'repeat')}catch(e){tile=null}}
+try{noise=PF&&PF.bruit?PF.bruit(9):null;res=PF&&PF.resolution?PF.resolution({min:.7,max:1,cibleMs:20,appliquer:e=>{const n=Math.round(e*20)/20;if(Math.abs(n-SC)>.04){SC=n;bres();makeTile()}}}):null}catch(e){}
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);last=t;clock+=dt;try{res&&res.image(dt*1000)}catch(e){}
+ const c=bx;c.clearRect(0,0,BW,BH);if(tile){c.save();c.globalAlpha=.16;c.fillStyle=tile;c.fillRect(0,0,BW,BH);c.restore()}
+ for(const l of leaves){let vx=12,vy=8;if(PF&&PF.curl2){const v=PF.curl2(l.x*.01,l.y*.01,clock*.2,9);vx=v.x*40+10;vy=v.y*40+6}l.x+=vx*dt;l.y+=vy*dt;l.a+=dt*1.5;if(l.x>BW+10)l.x=-10;if(l.y>BH+10)l.y=-10;if(l.y<-12)l.y=BH+8;
+  c.save();c.translate(l.x,l.y);c.rotate(l.a);c.fillStyle=l.c;c.globalAlpha=.55;c.beginPath();c.ellipse(0,0,l.s,l.s*.45,0,0,7);c.fill();c.restore()}
+ if(PL){try{PL.papillons(c,clock,{x:0,y:BH*.3,l:BW,h:BH*.4},2);PL.pailleEnQueue(c,clock,(clock*30)%(BW+120)-60,BH*.12+Math.sin(clock)*8,1)}catch(e){}}}
+window.addEventListener('resize',()=>{bres();makeTile();mkLeaves()});
+window.__fam={S:S,CARDS:CARDS,start:startFree,level:startLevel,dbg:()=>({mode:mode,pile:S.pile.length})};
+function boot(){bres();makeTile();mkLeaves();requestAnimationFrame(frame);render();title()}
+window.addEventListener('load',()=>{const pr=window.KwFX_COEUR&&KwFX_COEUR.pret;if(pr&&pr.then)pr.then(boot,boot);else boot()});
+})();
+</script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Bond de tangue</title>
+<style>
+:root{--a:#7a3b22;--b:#d9893b;--acc:#ffe38a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+.flag{display:flex;justify-content:center;margin:0 0 6px}.flag svg{border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lt{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:12px;padding:5px 11px;font-weight:800;font-size:15px;margin:2px 0 6px}
+.lt svg{width:18px;height:18px}
+.up{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.1);border-radius:14px;padding:9px 12px;margin:7px 0 0;min-height:48px;font-weight:700;font-size:15px}
+.up small{display:block;opacity:.75;font-weight:600;font-size:12px}.up .pr{margin-left:auto;white-space:nowrap;color:#ffd35a}
+.up:disabled{opacity:.45}
+@media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/*!
+ * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Module de KwFX, né de « La ferme des écoles » (6 décembre 2026) : le Maître de jeu d'iakwfx a mesuré 37/100 sur une vraie partie, puis 99/100 (paysage)
+ * et 97/100 (portrait) après ces corrections. Aucune dépendance. Aucune récompense cachée : tout vient d'un geste réel du joueur.
+ *
+ *   KwFX_PLAISIR.echoToucher(fx, opts)               // un éclat à chaque toucher (pointerdown) ; renvoie la fonction qui l'arrête
+ *   KwFX_PLAISIR.celebrer(fx, moment, x, y)          // semis, pousse, presque, pret, livraison : événement KwFX + effet ; renvoie { texte, evenement, effet }
+ *   KwFX_PLAISIR.refletsMer(g, t, L, H, estMer, n)   // reflets de soleil qui scintillent sur l'eau (canvas 2D) ; estMer(x, y) → true sur l'eau
+ *   KwFX_PLAISIR.ombresNuages(g, t, L, H, n)         // ombres douces de nuages qui défilent
+ *   KwFX_PLAISIR.papillons(g, t, zone, n)            // papillons qui voltigent dans { x, y, l, h }
+ *   KwFX_PLAISIR.pailleEnQueue(g, t, x, y, u)        // le paille-en-queue (mascotte) en vol
+ *   KwFX_PLAISIR.masquerSous(canvas, ouvert)         // cache le canvas recouvert par un écran plein (le décor mesuré est celui qu'on voit)
+ *   KwFX_PLAISIR.RECOMPENSES, KwFX_PLAISIR.MOMENTS   // événements KwFX comptés comme récompenses ; moment du jeu → événement et effet
+ *   KwFX_PLAISIR.savoir                              // tout ce que KwFX sait sur le plaisir de jeu (aussi dans KwFX.iakwfx.savoirs)
+ */
+(function (global) {
+  'use strict';
+  var RECOMPENSES = ['bonne', 'coupe', 'trouve', 'pepite', 'niveau', 'record', 'victoire'];
+  var MOMENTS = {
+    semis: { evenement: 'trouve', effet: 'petales', texte: '' },
+    pousse: { evenement: 'trouve', effet: 'feuilles', texte: 'Ça pousse !' },
+    presque: { evenement: 'trouve', effet: 'feuilles', texte: 'Presque grand !' },
+    pret: { evenement: 'trouve', effet: 'anneau', texte: 'Prêt !' },
+    livraison: { evenement: 'bonne', effet: 'etoiles', texte: '' }
+  };
+  function essaye(f) { try { return f(); } catch (e) { return null; } }
+
+  function echoToucher(fx, o) {
+    o = o || {}; var eff = o.effet || 'eclat', it = o.intensite == null ? 0.3 : o.intensite, actif = o.actif || function () { return true; };
+    if (!global.addEventListener || !fx) return function () {};
+    function f(e) { if (!actif(e)) return; essaye(function () { fx.joue(eff, { x: e.clientX, y: e.clientY, intensite: it }); }); }
+    global.addEventListener('pointerdown', f, true);
+    return function () { global.removeEventListener('pointerdown', f, true); };
+  }
+  function celebrer(fx, moment, x, y) {
+    var m = MOMENTS[moment]; if (!m || !fx) return null;
+    essaye(function () { fx.evenement(m.evenement, { x: x, y: y }); });
+    essaye(function () { fx.joue(m.effet, { x: x, y: y - 20, intensite: 0.6 }); });
+    return { texte: m.texte, evenement: m.evenement, effet: m.effet };
+  }
+  function refletsMer(g, t, L, H, estMer, n) {
+    n = n || 70; g.save(); g.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 2.3); if (a < 0.55) continue;
+      var x = (i * 53.7) % L, y = (i * 37.1) % H; if (estMer && !estMer(x, y)) continue;
+      g.globalAlpha = (a - 0.5) * 1.1; g.beginPath(); g.ellipse(x, y, 2.4 + a * 2.5, 1, 0, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  function ombresNuages(g, t, L, H, n) {
+    n = n || 4;
+    for (var k = 0; k < n; k++) {
+      var x = ((t * 18 + k * L * 0.32) % (L + 400)) - 200, y = H * (0.2 + 0.2 * k) + Math.sin(t * 0.2 + k) * 20, r = Math.min(L, H) * (0.35 + k * 0.05);
+      var gr = g.createRadialGradient(x, y, r * 0.1, x, y, r); gr.addColorStop(0, 'rgba(20,45,80,.20)'); gr.addColorStop(1, 'rgba(20,45,80,0)');
+      g.save(); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.8, 0, 0, 7); g.fill(); g.restore();
+    }
+  }
+  function papillons(g, t, z, n) {
+    n = n || 4; var C = ['#ffc53d', '#ff7aa8', '#fff', '#7ad0ff'];
+    for (var b = 0; b < n; b++) {
+      var x = z.x + z.l * (0.5 + 0.42 * Math.sin(t * 0.37 + b * 1.9)), y = z.y + z.h * (0.45 + 0.35 * Math.sin(t * 0.53 + b * 2.7)), fl = Math.abs(Math.sin(t * 14 + b)) * 6 + 1;
+      g.fillStyle = C[b % 4]; g.strokeStyle = '#16315f'; g.lineWidth = 1; g.beginPath(); g.ellipse(x - fl * 0.7, y, fl, 5, 0.4, 0, 7); g.ellipse(x + fl * 0.7, y, fl, 5, -0.4, 0, 7); g.fill(); g.stroke();
+    }
+  }
+  function pailleEnQueue(g, t, x, y, u) {
+    u = u || 1; g.save(); g.translate(x, y); g.scale(u, u);
+    g.strokeStyle = '#e0243a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-9, 1); g.lineTo(-30, 9); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = '#16315f'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-3, 0); g.lineTo(-1, -11 + Math.sin(t * 9) * 3); g.lineTo(6, -1); g.fill(); g.restore();
+  }
+  function masquerSous(canvas, ouvert) { if (canvas && canvas.style) canvas.style.visibility = ouvert ? 'hidden' : ''; }
+
+  var SAVOIR = {
+    sujet: 'plaisir de jeu', version: '1.0', date: '2026-12-06', moduleNom: 'kwelafe-fx-plaisir.js',
+    resume: 'Les réflexes qui font passer un jeu de 37 à 99/100 au Maître de jeu : réponse à chaque toucher, petites victoires, décor vivant, objectif visible.',
+    sources: [
+      { titre: 'Maître de jeu d\'iakwfx (maitre.js), 11 composantes sur 100 points', url: 'iakwfx/maitre.js', apport: 'réactivité 20, latence 5, rythme des récompenses 15, imprévu 5, temps morts 10, séries 10, objectif visible 10, variété 10, décor vivant 5, douceur 5, démarrage 5' },
+      { titre: 'La ferme des écoles : rapports mesurés', url: 'certification/iakwfx-ferme-des-ecoles-paysage.txt', apport: '37 avant, 99 paysage, 97 portrait après, partie jouée 75 s dans Chromium (pas sur iPhone)' }
+    ],
+    types: Object.keys(MOMENTS).map(function (k) { return { id: k, nom: k, regle: MOMENTS[k].evenement + ' + ' + MOMENTS[k].effet }; }),
+    regles: [
+      'Chaque toucher reçoit une réponse visible dans les 100 ms (éclat KwFX) : sans cela 42 % des touchers restaient muets et la note de réactivité tombait à 3,7/20.',
+      'Viser 14 récompenses par minute ou plus : célébrer le semis, chaque étape de croissance et chaque livraison, pas seulement la récolte finale (5,5 par minute avant, plus de 14 après).',
+      'La première récompense doit arriver en moins de 10 s : le premier geste utile est déjà une petite victoire.',
+      'Aucun silence de plus de 3 s pendant que le joueur joue : une étape de croissance, un effet de décor ou un message doux comble l\'attente.',
+      'Au moins 8 sortes d\'effets différents dans une partie (pétales, feuilles, anneaux, éclats, étoiles, confettis, bulles, pluie…).',
+      'Décor vivant sur l\'écran que le joueur voit vraiment : reflets, ombres de nuages, papillons, oiseau. Un écran plein qui recouvre la carte doit la cacher (masquerSous), sinon la mesure regarde un canvas figé.',
+      'Objectif et progression repérables à l\'écran (classes ou ids « objectif », « progress »).',
+      'Aucune récompense cachée : les effets viennent de gestes réels, rien ne rapporte de points en secret.'
+    ],
+    pieges: [
+      'Un effet sans geste du joueur (réclame, gain caché, minuteur) fait monter la note mais trahit la règle Kwélafé : ne jamais en ajouter.',
+      'Mesure faite par script dans Chromium sur ordinateur : elle ne remplace ni un vrai joueur ni un test sur iPhone et iPad.',
+      'Trop d\'événements « bonne » en rafale saturent les sons : un seul événement par geste.'
+    ]
+  };
+  var API = { version: '1.0', RECOMPENSES: RECOMPENSES, MOMENTS: MOMENTS, echoToucher: echoToucher, celebrer: celebrer, refletsMer: refletsMer, ombresNuages: ombresNuages,
+    papillons: papillons, pailleEnQueue: pailleEnQueue, masquerSous: masquerSous, savoir: SAVOIR };
+  global.KwFX_PLAISIR = API;
+  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script><script>
+
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.flag='';
+K.letchiIco='<svg viewBox="0 0 24 24"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><g fill="#8e1226"><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8.6" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="6.8" cy="14" r="1"/><circle cx="10" cy="13" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="17.2" cy="14" r="1"/><circle cx="8.6" cy="17.6" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="15.4" cy="17.6" r="1"/></g><ellipse cx="8.8" cy="9.6" rx="2" ry="1.2" fill="#fff" opacity=".28"/></svg>';
+K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};
+K.ltChip=()=>'<div class="lt">'+K.letchiIco+'<span>'+K.letchis()+' letchis</span></div>';
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1)*(K.sc||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.fx={joue:function(n,o){o=o||{};K.burst(o.x||K.W/2,o.y||K.H/2,Math.round(8+(o.intensite||.3)*16),n==='etoiles'?'#ffe38a':n==='feuilles'?'#7fd36a':'#ffffff',70+(o.intensite||.3)*60,.6)},evenement:function(t,o){o=o||{};K.sfx('ok');K.burst(o.x||K.W/2,o.y||K.H/2,16,'#ffe38a',90,.8)}};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><div class="flag">${K.flag}</div><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button>${G.titleExtra?G.titleExtra():''}<button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button>${K.ltChip()}<small class="foot">kwelafeproduction.com</small></div>`);
+G.titleBind&&G.titleBind();$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><div class="flag">${K.flag}</div><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+let gain=0;if(o.win){const old=S.done[K.lvl]||0;gain=Math.max(1,o.stars||1);K.addLetchis(gain);if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${o.win?'<div class="lt">'+K.letchiIco+'<span>+'+gain+' letchi'+(gain>1?'s':'')+'</span></div>':''}${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}${G.endExtra?G.endExtra(o):''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);G.endBind&&G.endBind();$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return K.mode==='play'}})}catch(e){}
+K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+
+</script><script>
+/* Bond de tangue : jeu de saut de précision (inspiré des jeux « saute de plateforme en plateforme »), thème La Réunion.
+   Glisse vers le bas pour tendre ton saut, relâche pour bondir : le tangue doit retomber sur le rocher suivant. 150 niveaux, 6 mondes. Sans énergie, sans attente, sans achat. */
+const QZ=l=>l.map((q,i)=>{const o=q.o.slice(),g=o.shift(),k=(i*2+1)%3;o.splice(k,0,g);return{q:q.q,o:o,a:k,e:q.e}});
+const G={id:'bond-de-tangue',title:'Bond de tangue',tagline:'Saute de rocher en rocher, de la ravine jusqu\'aux Hauts.',
+how:['Pose le doigt et glisse vers le bas : le saut se tend.','Relâche : le tangue bondit.','Retombe au milieu du rocher pour un saut parfait.'],
+facts:[
+"Le tangue est un petit mammifère venu de Madagascar : il vit aujourd'hui à La Réunion, surtout dans les forêts et les ravines.",
+"Le tangue est surtout actif la nuit. Pendant la saison fraîche, il s'endort longuement dans son terrier.",
+"Une ravine est un ravin creusé par l'eau : à La Réunion, elle peut se remplir très vite quand il pleut fort.",
+"La roche noire des plages de galets vient du basalte, la roche des volcans de l'île.",
+"Un bassin est une vasque d'eau douce que la rivière a creusée dans la roche.",
+"La canne à sucre peut atteindre plusieurs mètres de hauteur avant la coupe.",
+"Le Piton de la Fournaise est l'un des volcans les plus actifs du monde.",
+"Les Hauts désignent les montagnes et les plateaux de l'intérieur de l'île.",
+"Le Piton des Neiges est le point culminant de l'île, à environ 3 070 mètres d'altitude.",
+"Le Piton de la Fournaise culmine à environ 2 630 mètres d'altitude.",
+"La Réunion est une île volcanique née dans l'océan Indien, à l'est de Madagascar.",
+"Le basalte se forme quand la lave refroidit : on le retrouve partout sur l'île.",
+"Dans les ravines, il vaut mieux ne jamais s'engager quand le ciel se couvre en altitude : l'eau peut monter sans prévenir.",
+"Le paille-en-queue est un oiseau marin qui niche sur les falaises de l'île.",
+"Beaucoup de rivières de La Réunion forment des cascades et des bassins en descendant des montagnes.",
+"Les galets roulés sur les plages sont polis par la mer pendant très longtemps."],
+quiz:QZ([
+{q:"D'où vient le tangue ?",o:["De Madagascar","Du pôle Nord","D'Amérique du Sud"],e:"Il a été introduit à La Réunion."},
+{q:"Quand le tangue est-il surtout actif ?",o:["La nuit","À midi seulement","Jamais"],e:"Il sort surtout quand il fait nuit."},
+{q:"Qu'est-ce qu'une ravine ?",o:["Un ravin creusé par l'eau","Un grand arbre","Un type de poisson"],e:"Elle peut se remplir très vite sous de fortes pluies."},
+{q:"D'où vient la roche noire des plages de galets ?",o:["Du basalte des volcans","Du charbon","Du sucre"],e:"La lave refroidie donne le basalte."},
+{q:"Qu'est-ce qu'un bassin dans une rivière ?",o:["Une vasque d'eau douce dans la roche","Une piscine en plastique","Un bateau"],e:"La rivière la creuse peu à peu."},
+{q:"Quelle plante pousse haut dans les champs de La Réunion ?",o:["La canne à sucre","Le champignon","La mousse"],e:"Elle peut atteindre plusieurs mètres."},
+{q:"Quel volcan est l'un des plus actifs du monde ?",o:["Le Piton de la Fournaise","Le mont Blanc","Le Kilimandjaro"],e:"Il est situé à La Réunion."},
+{q:"Que sont les Hauts de La Réunion ?",o:["Les montagnes et plateaux de l'intérieur","Les plages","Les ports"],e:"On y trouve la forêt et les plaines d'altitude."},
+{q:"Comment s'appelle le point culminant de l'île ?",o:["Le Piton des Neiges","Le mont Fuji","L'Everest"],e:"Il atteint environ 3 070 mètres."},
+{q:"Comment est née La Réunion ?",o:["Grâce à des volcans","Grâce à un lac","Grâce à un glacier"],e:"C'est une île volcanique."},
+{q:"Pourquoi faut-il se méfier d'une ravine quand il pleut ?",o:["L'eau peut monter très vite","Elle devient sucrée","Elle se transforme en forêt"],e:"Il vaut mieux ne pas s'y engager."},
+{q:"Quel oiseau marin est la mascotte de Kwélafé ?",o:["Le paille-en-queue","L'autruche","Le pingouin"],e:"Il niche sur les falaises de l'île."},
+{q:"Que forme la lave en refroidissant ?",o:["Du basalte","De l'eau","Du sable doré"],e:"C'est une roche sombre et dure."},
+{q:"Comment les galets deviennent-ils ronds ?",o:["La mer les roule et les polit","Ils sont taillés par des enfants","Ils poussent comme des fleurs"],e:"Cela prend très longtemps."},
+{q:"Que fait le tangue pendant la saison fraîche ?",o:["Il dort longuement dans son terrier","Il vole vers le nord","Il construit un bateau"],e:"Il passe une partie de l'année endormi."},
+{q:"Où se trouve La Réunion ?",o:["Dans l'océan Indien, à l'est de Madagascar","Dans l'Atlantique nord","Au pôle Sud"],e:"C'est une île de l'archipel des Mascareignes."},
+{q:"Que forment beaucoup de rivières en descendant des montagnes ?",o:["Des cascades et des bassins","Des déserts","Des glaciers"],e:"L'île est riche en cascades."},
+{q:"Comment réussit-on un saut parfait ?",o:["En retombant au milieu du rocher","En fermant les yeux","En sautant sans viser"],e:"Il faut bien doser la force du saut."},
+{q:"Comment tend-on le saut dans le jeu ?",o:["En glissant le doigt vers le bas","En criant","En secouant l'écran"],e:"Plus tu glisses, plus le saut est long."},
+{q:"Quel est le nom du volcan en activité de l'île ?",o:["Le Piton de la Fournaise","Le Piton des Neiges","Le Maïdo"],e:"Il est entré en éruption de nombreuses fois."}]),
+factFor(l){return this.facts[(l-1)%this.facts.length]}};
+
+/* mondes : nom, ciel haut, ciel bas, montagnes, rocher (corps, dessus, trait), eau, info */
+const WORLDS=[
+{n:'La ravine',a:'#8fd3ea',b:'#d8f0d0',m:'#5e9a72',body:'#7b8794',top:'#5fae5a',line:'#556070',w:'#2a8fa5',inf:'Une ravine est un ravin creusé par l\'eau : elle se remplit vite quand il pleut fort.'},
+{n:'La plage de galets',a:'#77c4ea',b:'#f2e3bd',m:'#4e7f93',body:'#2f343c',top:'#454b55',line:'#1a1d22',w:'#1f78a8',inf:'La roche noire des galets vient du basalte, la roche des volcans de l\'île.'},
+{n:'Le bassin',a:'#a0dcc8',b:'#e0f5dc',m:'#3f8a6c',body:'#8b9b8c',top:'#6fbf7e',line:'#566a5a',w:'#2eaa9a',inf:'Un bassin est une vasque d\'eau douce que la rivière a creusée dans la roche.'},
+{n:'Les champs de canne',a:'#8cc8f0',b:'#e8f0b8',m:'#6a9a4a',body:'#8a6a3e',top:'#7ec050',line:'#5a4426',w:'#3f95b0',inf:'La canne à sucre peut atteindre plusieurs mètres de hauteur avant la coupe.'},
+{n:'Le volcan',a:'#c88a6a',b:'#f0c890',m:'#6a3a2e',body:'#3a2c2c',top:'#58403a',line:'#1c1414',w:'#5a4a5a',inf:'Le Piton de la Fournaise est l\'un des volcans les plus actifs du monde.'},
+{n:'Les Hauts',a:'#9ab8d8',b:'#e6eef4',m:'#6a8aa0',body:'#8a7a68',top:'#9ac08a',line:'#5a4e40',w:'#3a7fa0',inf:'Les Hauts désignent les montagnes et les plateaux de l\'intérieur de l\'île.'}];
+const DMIN=40,DMAX=330;
+const dist=p=>DMIN+p*(DMAX-DMIN),tim=p=>.45+p*.35,ht=p=>38+p*95;
+let pl,tg,N,progress,maxIdx,hearts,wid,lvl,t0,charge,drag0,hold,pw,flash,fallT,gems,cam,perfect,hudT,showArc,seenW,dragP,toastN;
+const ell=(c,x,y,rx,ry,col,rot)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,6.283);c.fill()};
+const U=()=>Math.min(K.W/480,K.H/400);
+const posX=(p,t)=>p.x+(p.amp?p.amp*Math.sin(t*p.f+p.ph):0);
+G.begin=function(n){lvl=n;wid=Math.min(5,Math.floor((n-1)/25));N=8+Math.floor(n/6);const rnd=K.rng(n*104729+7);
+pl=[{x:0,w:130,amp:0}];gems=[];let x=0;const maxGap=Math.min(250,110+n*.95),minW=Math.max(36,110-n*.5);
+for(let i=1;i<=N;i++){const last=i===N,w=last?140:Math.round(minW+rnd()*20),gap=Math.round(40+rnd()*(maxGap-40)*(.55+.45*Math.min(1,n/30)));const prev=pl[i-1];x=prev.x+prev.w/2+gap+w/2;
+const mv=!last&&n>=30&&rnd()<Math.min(.55,.15+(n-30)/260);pl.push({x:x,w:w,amp:mv?24+rnd()*30:0,f:.9+rnd()*.9,ph:rnd()*6.283});
+if(rnd()<.45)gems.push({x:prev.x+prev.w/2+gap*.5+w*.25,y:-(56+rnd()*40),got:false})}
+hearts=3;progress=0;maxIdx=0;t0=0;charge=false;hold=0;dragP=0;pw=0;flash=0;fallT=0;perfect=0;hudT=0;toastN=0;showArc=n<=40;cam={x:-180};
+try{seenW=K.S().seenW||{}}catch(e){seenW={}}
+tg={x:0,y:0,on:0,st:'stand',jt:0,jp:0,x0:0,D:0,T:1,h:0,rot:0};G.hudUp();
+if(!seenW[wid]){seenW[wid]=1;try{K.S().seenW=seenW;K.persist()}catch(e){}setTimeout(()=>{if(K.mode==='play')K.toast(WORLDS[wid].inf,3600)},300)}};
+G.resize=function(){};
+G.hudUp=function(){K.hud('<div class="chip">Niveau '+lvl+'<small>'+WORLDS[wid].n+'</small></div>','<div class="chip">Rocher '+progress+' / '+N+'</div>','<div class="chip" style="color:#ff8a8a">♥ '+hearts+' / 3</div>')};
+K.hand.down=function(x,y){if(K.mode!=='play'||tg.st!=='stand')return;charge=true;drag0={x:x,y:y};hold=0;dragP=0};
+K.hand.move=function(x,y){if(charge&&drag0)dragP=Math.max(0,Math.min(1,(y-drag0.y)/130))};
+K.hand.up=function(){if(!charge)return;charge=false;G.jump(Math.max(.07,pw))};
+G.jump=function(p){if(tg.st!=='stand')return;tg.st='fly';tg.jt=0;tg.jp=p;tg.x0=tg.x;tg.D=dist(p);tg.T=tim(p);tg.h=ht(p);K.sfx('splash');K.fx.joue('eclat',{x:sx(tg.x),y:sy(0),intensite:.25})};
+const sx=x=>(x-cam.x)*U()+K.W*.24,sy=y=>K.H*.62+y*U();
+function land(){const lx=tg.x0+tg.D;let j=-1,best=1e9;for(let i=0;i<pl.length;i++){const d=Math.abs(lx-posX(pl[i],t0));if(d<=pl[i].w/2+4&&d<best){best=d;j=i}}
+if(j>=0){tg.st='stand';tg.on=j;tg.x=posX(pl[j],t0);tg.y=0;K.sfx('ok');
+if(j>maxIdx){progress=j;maxIdx=j;const pf=Math.abs(lx-pl[j].x)<=pl[j].w*.2;if(pf){perfect++;K.float(sx(tg.x),sy(-40),'Parfait !','#ffe38a');K.fx.joue('etoiles',{x:sx(tg.x),y:sy(-10),intensite:.5});if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pousse',sx(tg.x),sy(-10))}else K.fx.joue('eclat',{x:sx(tg.x),y:sy(-5),intensite:.35});
+G.hudUp();if(j>=N){K.playing=false;setTimeout(()=>{if(K.mode==='play'){const st=hearts;K.finish({win:true,stars:st,line:'Tu as traversé les '+N+' rochers, dont '+perfect+' sauts parfaits.'})}},500)}}}
+else{tg.st='fall';fallT=0;K.sfx('splash')}}
+G.update=function(dt){t0+=dt;flash=Math.max(0,flash-dt);
+if(charge){hold+=dt;pw=Math.max(dragP,Math.min(1,hold/1.25))}else if(tg.st!=='fly')pw=0;
+if(tg.st==='stand'){tg.x=posX(pl[tg.on],t0);tg.y=0}
+else if(tg.st==='fly'){tg.jt+=dt;const f=Math.min(1,tg.jt/tg.T);tg.x=tg.x0+tg.D*f;tg.y=-4*tg.h*f*(1-f);tg.rot=(f-.5)*.9;
+for(const g of gems)if(!g.got&&Math.hypot(g.x-tg.x,g.y-tg.y)<24){g.got=true;K.addLetchis(1);K.float(sx(g.x),sy(g.y)-10,'+1 letchi','#ffb0b8');K.sfx('bell');K.burst(sx(g.x),sy(g.y),8,'#ff6a7a',60,.5)}
+if(f>=1)land()}
+else if(tg.st==='fall'){fallT+=dt;tg.y+=dt*(160+fallT*420);tg.rot+=dt*3;if(fallT>.8){hearts--;flash=.35;G.hudUp();K.sfx('bad');if(hearts<=0){tg.st='dead';K.playing=false;setTimeout(()=>K.finish({win:false,line:'Plus de cœurs : dose mieux la longueur du saut et vise le milieu du rocher.'}),400)}else{tg.st='stand';tg.on=maxIdx>tg.on?tg.on:tg.on;tg.x=posX(pl[tg.on],t0);tg.y=0;tg.rot=0;K.toast('Plouf ! Reprends depuis ton rocher.',1400)}}}
+const tx=tg.st==='fall'?tg.x:tg.x;cam.x+=(tx-cam.x)*Math.min(1,dt*(tg.st==='fly'?3.2:2.2));
+hudT-=dt;if(hudT<=0){hudT=.3}};
+function rock(c,p,i,T){const u=U(),w=p.w*u,x=sx(posX(p,T)),y=sy(0),W=WORLDS[wid],last=i===N;
+c.save();c.translate(x,y);const h=70*u;c.fillStyle=W.body;c.beginPath();c.moveTo(-w/2+4*u,h);c.lineTo(-w/2-2*u,10*u);c.quadraticCurveTo(-w/2,0,-w/2+14*u,0);c.lineTo(w/2-14*u,0);c.quadraticCurveTo(w/2,0,w/2+2*u,10*u);c.lineTo(w/2-4*u,h);c.closePath();c.fill();
+c.strokeStyle=W.line;c.lineWidth=2;c.globalAlpha=.5;c.beginPath();c.moveTo(-w*.2,6*u);c.lineTo(-w*.28,34*u);c.moveTo(w*.15,8*u);c.lineTo(w*.22,40*u);c.stroke();c.globalAlpha=1;
+c.fillStyle=W.top;c.beginPath();c.moveTo(-w/2-1*u,6*u);c.quadraticCurveTo(-w/2,-3*u,-w/2+14*u,-3*u);c.lineTo(w/2-14*u,-3*u);c.quadraticCurveTo(w/2,-3*u,w/2+1*u,6*u);c.quadraticCurveTo(0,13*u,-w/2-1*u,6*u);c.fill();
+if(p.amp){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-w*.3,-1*u,w*.6,2.4*u)}
+if(wid===4){c.strokeStyle='#ff8a3a';c.lineWidth=1.6;c.beginPath();c.moveTo(-w*.1,10*u);c.lineTo(-w*.04,26*u);c.lineTo(w*.08,38*u);c.stroke()}
+if(last){c.strokeStyle='#6b4423';c.lineWidth=3*u;c.beginPath();c.moveTo(w*.28,-3*u);c.lineTo(w*.28,-58*u);c.stroke();c.fillStyle='#1f4fa8';c.fillRect(w*.28,-58*u,22*u,6*u);c.fillStyle='#ffd21f';c.fillRect(w*.28,-52*u,22*u,6*u);c.fillStyle='#d6212b';c.fillRect(w*.28,-46*u,22*u,6*u)}
+c.restore()}
+function tangue(c,x,y,rot,sq){const u=U(),r=14*u;c.save();c.translate(x,y-r*.9*sq);c.rotate(rot);c.scale(1,sq);
+ell(c,0,r*.95+(1-sq)*r*.5,r*1.1,r*.28,'rgba(0,0,0,.2)');
+c.strokeStyle='#4a3020';c.lineWidth=2*u;for(let i=-4;i<=3;i++){const a=-1.2+i*.34;c.beginPath();c.moveTo(Math.cos(a)*r*.7-r*.2,Math.sin(a)*r*.65);c.lineTo(Math.cos(a)*r*1.18-r*.2,Math.sin(a)*r*1.1);c.stroke()}
+ell(c,0,0,r,r*.82,'#8a5a34');ell(c,r*.15,r*.12,r*.72,r*.55,'#c9a070');ell(c,r*.95,r*.08,r*.5,r*.3,'#c9a070');ell(c,r*1.32,r*.12,r*.1,r*.1,'#2a1a10');ell(c,r*.58,-r*.18,r*.12,r*.12,'#10202c');ell(c,r*.2,-r*.55,r*.14,r*.2,'#6b4423');
+c.restore()}
+G.draw=function(c,dt){const W=K.W,H=K.H,u=U(),T=performance.now()/1000,w=WORLDS[wid||0];
+const g=c.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,w.a);g.addColorStop(1,w.b);c.fillStyle=g;c.fillRect(0,0,W,H);if(!pl)return;
+/* montagnes lointaines et collines (parallaxe) */
+for(const L of[{k:.12,h:.30,a:.45,f:.004},{k:.3,h:.20,a:.7,f:.007}]){c.fillStyle=w.m;c.globalAlpha=L.a;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+20;x+=20){const wx=x+cam.x*u*L.k;c.lineTo(x,H*.62-H*L.h*(.55+.45*Math.sin(wx*L.f)+.25*Math.sin(wx*L.f*2.7+1)))}c.lineTo(W,H);c.fill()}c.globalAlpha=1;
+if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.pailleEnQueue(c,T,((T*38)%(W+140))-70,H*.14+Math.sin(T*.8)*10,1.1);
+/* eau */
+const wy=sy(56);const wg=c.createLinearGradient(0,wy,0,H);wg.addColorStop(0,w.w);wg.addColorStop(1,'rgba(10,40,70,.95)');c.fillStyle=wg;c.beginPath();c.moveTo(0,H);c.lineTo(0,wy);for(let x=0;x<=W+10;x+=10)c.lineTo(x,wy+Math.sin(x*.03+T*2)*3*u);c.lineTo(W,H);c.fill();
+for(let i=0;i<pl.length;i++)rock(c,pl[i],i,t0);
+for(const q of gems){if(q.got)continue;const x=sx(q.x),y=sy(q.y)+Math.sin(T*3+q.x)*3;ell(c,x,y,8*u,8*u,'#c8203a');c.fillStyle='#8e1226';for(const d of[[-3,-2],[1,-3],[3,1],[-1,3]]){c.beginPath();c.arc(x+d[0]*u,y+d[1]*u,1.2*u,0,6.283);c.fill()}ell(c,x+1*u,y-9*u,3*u,1.6*u,'#3f8f3a',.5);ell(c,x-2.5*u,y-2.5*u,2.5*u,1.5*u,'rgba(255,255,255,.4)',-.5)}
+/* trajectoire (niveaux 1 à 40) */
+if(charge&&showArc&&tg.st==='stand'){const D=dist(pw),h=ht(pw);c.fillStyle='rgba(255,255,255,.8)';for(let i=1;i<=14;i++){const f=i/14;c.beginPath();c.arc(sx(tg.x+D*f),sy(-4*h*f*(1-f)),2.8*u,0,6.283);c.fill()}
+c.strokeStyle='rgba(255,227,138,.9)';c.lineWidth=3;c.beginPath();c.arc(sx(tg.x+D),sy(0),11*u,0,6.283);c.stroke()}
+const sq=charge&&tg.st==='stand'?1-pw*.28:1;
+if(tg.st!=='dead')tangue(c,sx(tg.x),sy(tg.y),tg.st==='fly'||tg.st==='fall'?tg.rot:0,sq);
+/* jauge de saut */
+if(charge&&tg.st==='stand'){const bx=sx(tg.x)-34,by=sy(-72*1);c.fillStyle='rgba(10,20,30,.6)';c.fillRect(bx,by,68,9);c.fillStyle=pw>.9?'#ff8a5a':'#ffe38a';c.fillRect(bx,by,68*pw,9)}
+if(flash>0){c.fillStyle='rgba(80,140,255,'+flash*.5+')';c.fillRect(0,0,W,H)}
+if(lvl<=2&&tg.st==='stand'&&!charge&&maxIdx===0){c.fillStyle='rgba(10,20,30,.55)';const tw=Math.min(W-30,330);c.fillRect((W-tw)/2,H*.28,tw,46);c.fillStyle='#fff8ec';c.font='700 15px system-ui,sans-serif';c.textAlign='center';c.fillText('Pose le doigt, glisse vers le bas,',W/2,H*.28+19);c.fillText('puis relâche pour sauter !',W/2,H*.28+38)}
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({pl:pl,tg:tg,N:N,progress:progress,hearts:hearts,t0:t0,posX:posX,dist:dist,tim:tim,perfect:perfect,gems:gems});
+G.titleExtra=()=>'';
+
+K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
