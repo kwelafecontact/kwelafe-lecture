@@ -4,7 +4,7 @@ export const FLORE=[
 ["vacoa", "Vacoa", "Pandanus utilis", 2, 1.06, 8.0, 0, 500, 1, 3.0],
 ["cocotier", "Cocotier", "Cocos nucifera", 3, 1.06, 15.0, 0, 100, 0, 2.0],
 ["tamarin", "Tamarin des Hauts", "Acacia heterophylla", 4, 1.06, 18.0, 1000, 1900, 1, 5.0],
-["takamaka", "Takamaka", "Calophyllum inophyllum", 5, 1.28, 20.0, 0, 300, 0, 2.0],
+["takamaka", "Takamaka des Hauts", "Calophyllum tacamahaca", 5, 1.28, 20.0, 0, 300, 0, 2.0],
 ["filao", "Filao", "Casuarina equisetifolia", 6, 1.06, 20.0, 0, 500, 2, 3.0],
 ["flamboyant", "Flamboyant", "Delonix regia", 7, 1.318, 10.0, 0, 300, 2, 3.0],
 ["badamier", "Badamier", "Terminalia catappa", 8, 1.06, 12.0, 0, 200, 0, 2.0],
