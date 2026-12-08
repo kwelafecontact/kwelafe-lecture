@@ -172,7 +172,13 @@ function tecTec(ctx: CanvasRenderingContext2D, x: number, y: number, taille: num
   ctx.restore();
 }
 
+/** Les tec-tec du sol (dès le niveau 3) : un oiseau, l'autre, puis le couple ; ils sautillent, picorent, chantent, repartent. L'orage les fait s'envoler. */
+type Oi = { sexe: "male" | "femelle"; e: "attente" | "arrive" | "sol" | "decol" | "part"; t0: number; x: number; y: number; cible: number; sens: number; anim: string; fin: number; pause: number; saut: boolean; dep: number };
+const VISITES: ("male" | "femelle")[][] = [["male"], ["femelle"], ["male", "femelle"]];
+
 class Letchis implements Jeu {
+  oi: Oi[] = [{ sexe: "male", e: "attente", t0: 0, x: -99, y: 0, cible: 0, sens: 1, anim: "Idle_Perch", fin: 0, pause: 0, saut: false, dep: 1 }, { sexe: "femelle", e: "attente", t0: 0, x: -99, y: 0, cible: 0, sens: 1, anim: "Idle_Perch", fin: 0, pause: 0, saut: false, dep: 1 }];
+  oiProchain = 1.5; oiNum = 0;
   L: number; H: number;
   px: number; cibleX: number; chutes: Chute[] = [];
   temps = 0; duree = 40; prochain = 0.4; score = 0; coeurs = VIES; serie = 0; fini = false;
@@ -489,6 +495,34 @@ class Letchis implements Jeu {
   }
   /** Avance la partie : par pas fixes de 1/60 s quand KwFX Perf est chargé. */
   maj(dt: number) { if (this.pas) this.pas.avancer(dt); else this.etape(dt); }
+  get solOiseau() { return this.H - 30; }
+  get orageEnCours() { return this.cfg.orage && this.temps >= 14; }
+  majOiseaux(dt: number) {
+    if (this.niveau < 3) return;
+    const c = this.c, L = this.L, sol = this.solOiseau, T = this.temps, orage = this.orageEnCours;
+    if (this.oi.every((o) => o.e === "attente") && T >= this.oiProchain && !orage && T < this.duree - 4) {
+      const n = this.oiNum++, v = n % 2 === 0 ? VISITES[Math.floor(n / 2 + this.niveau) % 2] : VISITES[2], duo = v.length > 1, duree = duo ? 12 + c.rnd() * 6 : 6 + c.rnd() * 3, cote = c.rnd() < 0.5 ? -1 : 1, base = 70 + c.rnd() * (L - 140);
+      v.forEach((sx, i) => { const o = this.oi.find((q) => q.sexe === sx)!; Object.assign(o, { e: "arrive", t0: T, x: cote < 0 ? -30 - i * 40 : L + 30 + i * 40, y: sol - 150 - c.rnd() * 60, cible: Math.max(50, Math.min(L - 50, base + i * 70)), anim: "Fly", fin: T + duree + i * 0.2, pause: 0, saut: false, dep: c.rnd() < 0.5 ? -1 : 1 }); o.sens = cote < 0 ? 1 : -1; });
+    }
+    for (const o of this.oi) {
+      if (o.e === "attente") continue;
+      if ((orage || T >= o.fin) && (o.e === "arrive" || o.e === "sol")) { o.e = "decol"; o.t0 = T; o.anim = "Takeoff"; o.saut = false; if (orage) c.kw.joue("feuilles", o.x, o.y, { intensite: 0.3 }); }
+      if (o.e === "arrive") {
+        const dx = o.cible - o.x; o.sens = dx >= 0 ? 1 : -1; o.x += Math.sign(dx) * Math.min(Math.abs(dx), 190 * dt);
+        o.y += (sol - o.y) * Math.min(1, dt * (Math.abs(dx) < 220 ? 2.2 : 0.4));
+        if (Math.abs(dx) < 6 && sol - o.y < 8) { o.e = "sol"; o.y = sol; o.t0 = T; o.anim = "Land"; o.pause = 0.8; }
+      } else if (o.e === "sol") {
+        o.y = sol;
+        if (o.saut) { const dx = o.cible - o.x; o.sens = dx >= 0 ? 1 : -1; o.x += Math.sign(dx) * Math.min(Math.abs(dx), 85 * dt); if (Math.abs(dx) < 3) { o.saut = false; o.pause = 0.8 + c.rnd() * 1.8; o.anim = ["Idle_Perch", "Look", "Peck", "Sing_Perch", "Flick"][Math.floor(c.rnd() * 5)]; o.t0 = T; } }
+        else { o.pause -= dt; if (o.pause <= 0) { if (c.rnd() < 0.7) { o.cible = Math.max(40, Math.min(L - 40, o.x + (c.rnd() - 0.5) * 260)); o.saut = true; o.anim = c.rnd() < 0.5 ? "Hop" : "Hop_Small"; o.t0 = T; } else { o.pause = 0.8 + c.rnd() * 1.6; o.anim = ["Idle_Perch", "Look", "Peck", "Sing_Perch"][Math.floor(c.rnd() * 4)]; o.t0 = T; } } }
+      } else if (o.e === "decol") {
+        if (T - o.t0 > 0.7) { o.e = "part"; o.t0 = T; o.anim = "Fly"; o.sens = o.dep; }
+      } else if (o.e === "part") {
+        o.x += o.dep * 230 * dt; o.y -= (orage ? 200 : 120) * dt;
+        if (o.x < -60 || o.x > L + 60 || o.y < -60) { o.e = "attente"; this.oiProchain = T + 2 + c.rnd() * 2.5; }
+      }
+    }
+  }
   etape(dt: number) {
     if (this.fini) return;
     const c = this.c, avant = Math.ceil(this.duree - this.temps);
@@ -497,6 +531,7 @@ class Letchis implements Jeu {
     if (this.intro > 0) this.intro -= dt;
     if (Math.ceil(this.duree - this.temps) !== avant) this.hud();
     for (const ev of this.evs) if (!ev.fait && this.temps >= ev.t) { ev.fait = true; ev.fn(); }
+    this.majOiseaux(dt);
     // vent : un coup de vent de 5 s, ou un vent changeant pendant l'orage
     if (this.cfg.orage && this.temps >= 14) this.ventV = Math.sin(this.temps * 0.9) * 45;
     else if (this.ventFin && this.temps >= this.ventFin) { this.ventFin = 0; this.ventV = 0; c.ciel({ meteo: null }); }
@@ -628,6 +663,7 @@ class Letchis implements Jeu {
         ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 10; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
       }
     }
+    for (const o of this.oi) if (o.e !== "attente") tecTec(ctx, o.x, o.y - 8, 42, this.temps - o.t0, o.sens, o.sexe, o.anim);
     // la tant (vraie tant en image) : les letchis attrapés s'empilent dedans, et la jauge de série se lit sur son bord
     const pw = this.panierW, py = this.panierY, w = this.imgW, h = this.imgH, haut = py - h * Y_OUVERTURE, yBord = haut + h * Y_BORD;
     const im = this.c.img("panier"), doree = this.temps < this.doreeFin;
