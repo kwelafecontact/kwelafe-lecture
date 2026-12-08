@@ -1,6 +1,7 @@
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 // Météo dynamique de « Paille-en-queue » : pluie en traits, brume, ciel qui s'assombrit, mer plus agitée, éclairs et tonnerre.
 // Les règles (quel temps, où, quand) sont dans le cœur KwFX (commun/kwelafe-fx-vol-meteo.js) ; ce fichier ne fait que dessiner.
+import {ARBRES_METEO} from './arbres-meteo.js';
 export function creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps}){
  const ST={forcee:null,cur:{pluie:0,brume:0,nuages:.2,sombre:0,orage:0,vent:.3},glob:MET.ETATS.clair,eclT:8,flash:0,dernier:null,vus:{}};
  const lerp=(a,b,k)=>a+(b-a)*k,mix=(h,g,k)=>{const a=new T.Color(h),b=new T.Color(g);a.lerp(b,k);return a.getHex();};
@@ -26,6 +27,7 @@ export function creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTem
   // éclairs
   if(ST.cur.orage>.25){ST.eclT-=dt;if(ST.eclT<=0){ST.eclT=MET.prochainEclair(ST.cur.orage);eclair();}}
   ST.flash=Math.max(0,ST.flash-dt*5);if(boltT>0){boltT-=dt;if(boltT<=0)bolt.visible=false;else bolt.material.opacity=Math.min(1,boltT*8)*(Math.random()<.3?.5:1);}
+  ARBRES_METEO.vent.value=ST.cur.vent;ARBRES_METEO.pluie.value=Math.min(1,ST.cur.pluie*1.2);
   // pluie autour de la caméra
   const p=ST.cur.pluie,n=Math.round(N*Math.min(1,p*1.15));gr.setDrawRange(0,p>.03?n*2:0);pluie.visible=p>.03;pluie.material.opacity=.15+.35*p;
   if(pluie.visible){const sl=.004+.01*ST.cur.vent,cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;

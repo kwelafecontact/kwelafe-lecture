@@ -1,3 +1,4 @@
+import {patchMeteo} from './arbres-meteo.js';
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 import {creerOmbres} from './ombres.js';
 import {ARBRES3D} from './arbres3d-data.js';
@@ -34,9 +35,7 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
  const HAUT={feuillu:.03,flamboyant:.03,tamarin:.032,bruyere:.014,palmier:.04,takamaka:.03,latanier:.03,fanjan:.034,montagne:.034,nuxia:.03,bambou:.032,ambaville:.014};const ARBUSTE=new Set(['bruyere','ambaville']),FIN=new Set(['bruyere','ambaville','palmier','latanier','fanjan','bambou']);
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
  const uT={value:0};
- mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- float kwS=sin(kwT*1.6+instanceMatrix[3].x*40.+instanceMatrix[3].z*31.)*position.y*position.y*.09;
- transformed.x+=kwS;transformed.z+=kwS*.6;`);};
+ mat.onBeforeCompile=sh=>patchMeteo(sh,uT);mat.customProgramCacheKey=()=>'kwflore-meteo';
  // KwFX Perf : la flore est reconstruite autour de l'oiseau ; chaque type est découpé en SEC secteurs d'angle, dessinés seulement s'ils touchent le champ de la caméra.
  const PERF=typeof window!=='undefined'&&window.KwFX_PERF&&camera&&!/[?&]perf=0\b/.test(location.search)?window.KwFX_PERF.coupeurChamp(T):null;
  const SEC=PERF?8:1, CAP=PERF?Math.ceil(MAXI/2):MAXI, types=Object.keys(GEO),IM={};

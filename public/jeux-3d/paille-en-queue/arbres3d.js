@@ -1,6 +1,7 @@
 // Arbres 3D de « Paille-en-queue » : manguier, letchi, vacoa, cocotier, tamarin des Hauts et cryptomeria, modélisés dans Blender d'après des photos.
 // De loin, la flore reste en billboards (légère) ; autour de l'oiseau, les plantes de ces 6 espèces deviennent de vrais arbres en 3D (instances),
 // et le billboard correspondant disparaît dans le shader (uNear). `?arbres3d=0` pour couper.
+import {patchMeteo} from './arbres-meteo.js';
 import {ARBRES3D} from './arbres3d-data.js';
 const ORDRE=['manguier','letchi','vacoa','cocotier','tamarin','cryptomeria'], ESP=[0,1,2,3,4,10], SLOT={0:0,1:1,2:2,3:3,4:4,10:5};
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
@@ -8,6 +9,7 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
   if(/[?&]arbres3d=0\b/.test(location.search))return {tick(){},actif:false,nombre:()=>0};
   const R=small?4.5:6.5, PAS=.08, CAPS=small?[24,12,24,24,24,10]:[40,20,40,40,40,16];
   const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
+  const uT={value:0};mt.onBeforeCompile=sh=>patchMeteo(sh,uT);mt.customProgramCacheKey=()=>'kwarbres3d-meteo';
   const IM=ORDRE.map(n=>{
     const D=ARBRES3D[n],P=new Int16Array(b64(D.pos).buffer),N=new Int8Array(b64(D.nor).buffer),C=b64(D.col),I=new Uint16Array(b64(D.idx).buffer);
     const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(C.length);
@@ -34,5 +36,5 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     IM.forEach((m,k)=>{m.count=cnt[k];m.instanceMatrix.needsUpdate=true;});
     n3=tot;const un=new Array(11).fill(0);ESP.forEach((k,i)=>un[k]=Math.max(.05,lim[i]-.03));mat.uniforms.uNear.value=un;
   }
-  return {actif:true,tick(cam){maj(cam);},nombre:()=>n3,R,meshes:IM};
+  return {actif:true,tick(cam,dt){uT.value+=dt||.016;maj(cam);},nombre:()=>n3,R,meshes:IM};
 }

@@ -89,7 +89,7 @@ plants.forEach((p,i)=>{const key=Math.floor(p.x/cell)+','+Math.floor(p.z/cell);(
 const A3=creerArbres3D({T,scene:s,plants,grid,cell,mat,small,FLORE});
 let acc=0,vu=-1;
 function tick(E,dt){
-  mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam);
+  mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam,dt);
   if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;} // la brume suit le ciel et la météo : avant, ces plantes gardaient une brume bleue figée (taches cyan dans la pluie et le brouillard)
   const far=(s.fog?s.fog.far:13.5)+.5;for(const m of meshes){const bs=m.geometry.boundingSphere;m.visible=bs.center.distanceTo(cam.position)-bs.radius<far;}
   acc+=dt;if(acc<.25)return;acc=0;

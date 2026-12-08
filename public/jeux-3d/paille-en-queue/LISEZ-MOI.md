@@ -159,3 +159,6 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 - Palmiste : modèle Blender allégé (1 682 triangles) à la place des palmes en planches (`palmiste_masse` dans `arbres3d-data.js`, `?palmiste3d=0` pour l'ancien).
 - Tec-tec : mâle et femelle (GLB de KWélafé compactés dans `tectec-data.js`, module `tectec.js`). Visites : 25 à 50 s après le départ puis toutes les 90 à 190 s, le couple rejoint le papangue, vole à ses côtés environ 3 minutes (chacun avec son orbite, sa vitesse, sa hauteur et son battement, animation Fly du GLB) puis repart vers l'horizon. Le temps ne compte que pendant le vol (pas en pause). `?tectec=0` pour couper.
 - Non testé sur iPhone/iPad (Chromium en rendu logiciel seulement).
+
+## Arbres sensibles à la météo (8 décembre 2026)
+`arbres-meteo.js` : le vent (météo `ST.cur.vent`) rend le balancement plus ample et plus rapide, avec rafales et inclinaison sous le vent ; la pluie (`ST.cur.pluie`) assombrit le feuillage mouillé et fait plier les branches. Appliqué à la flore générique (`flore-3d.js`) et aux arbres Blender (`arbres3d.js`). `?meteoarbres=0` pour couper. Non testé sur iPhone/iPad.
