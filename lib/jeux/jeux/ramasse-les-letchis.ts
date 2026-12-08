@@ -34,7 +34,7 @@ type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: num
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number; parfaits: number; parfaitsMax: number; motifs: number; gouttes: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
-export const objectifDe = (niveau: number, probleme: boolean) => Math.round((niveau <= 100 ? 450 + 6 * niveau : 1050 + 3 * (niveau - 100)) * (probleme ? 1 : 1.25));
+export const objectifDe = (niveau: number, probleme: boolean) => Math.round((niveau <= 100 ? 450 + 6 * niveau : 1050 + 3 * (niveau - 100)) * (probleme ? 1 : 1.25) * (1 + 1.2 * Math.min(1, niveau / 60)));
 /** Paliers de la 2e et de la 3e étoile, en multiples de l'objectif. */
 const PALIERS = { trankil: [1.5, 2.0], probleme: [1.6, 2.2] } as const;
 /** Nombre de vies en mode « Mi rode problèm » : guêpes, peaux de letchi et noyaux en retirent une. */
@@ -422,7 +422,7 @@ class Letchis implements Jeu {
       const base = or ? 50 : grappe ? 30 : gt ? gt.points : ch.type === "chair" ? 20 : ch.type === "ouvert" ? 15 : ch.type === "croquee" ? 8 : 10;
       if (!gt) this.empiler(or ? "letchi-or" : ch.type === "ouvert" ? "letchi-ouvert" : ch.type === "chair" ? "chair" : ch.type === "croquee" ? "chair-croquee" : "letchi-reel");
       // pendant la pluie de letchis, c'est une fête : gains simples, sans bonus de série
-      const gain = ((this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15)) + (pile ? Math.min(6, this.chaine * 2) : 0)) * (this.temps < this.doreeFin ? 2 : 1);
+      const gain = Math.round(((this.enPluie ? Math.round(base / 2) : base + Math.min(this.serie, 15)) + (pile ? Math.min(6, this.chaine * 2) : 0)) * (this.temps < this.doreeFin ? 2 : 1) * (this.temps < this.aimantFin ? 0.6 : 1));
       this.score += gain;
       if (pile) {
         c.sons.pop(Math.min(8, this.chaine + 2));
