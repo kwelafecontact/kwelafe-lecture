@@ -18,6 +18,13 @@ export const metadata: Metadata = {
   manifest: config.studio ? "/manifest-studio.webmanifest" : "/manifest.webmanifest",
   appleWebApp: { capable: true, title: config.studio ? "Studio" : "Kwélafé", statusBarStyle: "default" },
   applicationName: NOM,
+  metadataBase: new URL(config.appUrl),
+  openGraph: {
+    type: "website", locale: "fr_FR", siteName: NOM, title: NOM,
+    description: config.studio ? "Les jeux péi de La Réunion." : "Explore La Réunion : lis, joue, découvre.",
+    images: [{ url: config.studio ? "/studio/icone-180.png" : "/visuels/accueil-reunion.webp" }],
+  },
+  twitter: { card: "summary_large_image" },
   icons: config.studio
     ? { icon: "/studio/favicon.png?v=2", shortcut: "/studio/favicon.png?v=2", apple: "/studio/icone-180.png?v=2" }
     : { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
