@@ -28,29 +28,49 @@ export function creerTectec({T,scene,E,solKm,small}){
     g.userData={m,mixer,actions:{}};
     return g;
   }
-  const taille=.009; // tec-tec ≈ 12 cm : visible mais petit
+  const taille=.007; // tec-tec ≈ 12 cm : visible mais petit
   const femelle=oiseau('cF'),male=oiseau('cM');
   const ph=[{r:.035,w:.55,a:0,h:.012,v:1,b:1.0},{r:.05,w:.42,a:2.4,h:.02,v:.9,b:1.15}];
   [[femelle,0],[male,1]].forEach(([o,i])=>{o.scale.setScalar(taille);scene.add(o);const A=o.userData.mixer.clipAction(clips.Fly);A.timeScale=ph[i].b;A.time=i*.07;A.play();o.userData.A=A;o.userData.i=i;o.userData.p=0;o.visible=false;});
-  let t=0;const cible=new T.Vector3(),av=new T.Vector3();
+  // Mécanique de visite : de temps en temps le couple vient accompagner le papangue (environ 3 minutes), puis repart à ses occupations.
+  const DUREE=180,vect=new T.Vector3();
+  let t=0,etat='absent',minut=25+Math.random()*25,tv=0;
+  const lanc=[{x:0,y:0,z:0,vx:0,vy:0,vz:0},{x:0,y:0,z:0,vx:0,vy:0,vz:0}];
+  function venir(){if(etat!=='absent')return;etat='arrive';tv=0;const fx=Math.sin(E.cap),fz=Math.cos(E.cap);
+    [femelle,male].forEach((o,i)=>{const c=i?1:-1;o.position.set(E.x+fx*.55+fz*.35*c,E.y+.09,E.z+fz*.55-fx*.35*c);o.visible=true;o.userData.p=0;});}
+  function partir(){etat='depart';const fx=Math.sin(E.cap),fz=Math.cos(E.cap);
+    [femelle,male].forEach((o,i)=>{const c=i?1:-1,l=lanc[i];l.vx=(fz*c*.5+fx*.1);l.vz=(-fx*c*.5+fz*.1);l.vy=.06+i*.03;});}
   function tick(dt,visible=true){
+    if(dt<=0)return;
     t+=dt;
+    if(etat==='absent'){minut-=dt;if(minut<=0)venir();}
+    else if(etat==='arrive'||etat==='visite'){tv+=dt;if(etat==='arrive'&&tv>6)etat='visite';if(tv>DUREE)partir();}
+    else if(etat==='depart'){tv+=dt;}
+    if(etat==='absent'){femelle.visible=male.visible=false;return;}
     for(const o of [femelle,male]){
-      o.visible=visible;if(!visible)continue;
-      const d=ph[o.userData.i];
-      // chacun son orbite autour d'un point devant le papangue : rayon, vitesse, hauteur et battement différents
-      const a=t*d.w*2.2+d.a,fx=Math.sin(E.cap),fz=Math.cos(E.cap),rx=fz,rz=-fx;
-      // décalage dans le repère du papangue (avant, côté), chacun avec son rayon, sa vitesse et sa hauteur
-      const av=.2+Math.sin(a*d.v)*d.r*.8,co=(d.i?1:-1)*.05+Math.cos(a)*d.r*.8;
-      const tx=E.x+fx*av+rx*co,tz=E.z+fz*av+rz*co,ty=E.y+.012+Math.sin(t*1.6*d.v+d.a)*d.h*1.5;
+      const d=ph[o.userData.i],l=lanc[o.userData.i];
       const px=o.position.x,pz=o.position.z;
-      o.position.set(tx,ty,tz);o.userData.p=1;
-      const dx=fx*(E.vit>0?1:1)+ (Math.cos(a)*-d.w*d.r*rx)*.0 ,dz=fz;
-      const c=Math.atan2(E.x-px?fx:fx,fz);let e=c+Math.sin(a)*.5-o.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));o.rotation.y+=e*Math.min(1,dt*6);
+      if(etat==='depart'){
+        o.position.x+=l.vx*dt;o.position.y+=l.vy*dt;o.position.z+=l.vz*dt;
+        vect.set(o.position.x-E.x,0,o.position.z-E.z);
+        if(vect.length()>.9){o.visible=false;if(!femelle.visible&&!male.visible){etat='absent';minut=90+Math.random()*100;}}
+      }else{
+        // chacun son orbite autour du papangue : rayon, vitesse, hauteur et battement différents
+        const a=t*d.w*2.2+d.a,fx=Math.sin(E.cap),fz=Math.cos(E.cap),rx=fz,rz=-fx;
+        const av=.2+Math.sin(a*d.v)*d.r*.8,co=(d.i?1:-1)*.05+Math.cos(a)*d.r*.8;
+        const tx=E.x+fx*av+rx*co,tz=E.z+fz*av+rz*co,ty=E.y+.012+Math.sin(t*1.6*d.v+d.a)*d.h*1.5;
+        const k=etat==='arrive'?Math.min(1,dt*1.3):1; // arrivée en rejoignant peu à peu, puis suivi exact
+        o.position.x+=(tx-o.position.x)*k;o.position.y+=(ty-o.position.y)*k;o.position.z+=(tz-o.position.z)*k;
+      }
+      const dx=o.position.x-px,dz2=o.position.z-pz;
+      let c=Math.atan2(Math.sin(E.cap),Math.cos(E.cap));
+      if(etat==='depart'||etat==='arrive'){if(dx*dx+dz2*dz2>1e-12)c=Math.atan2(dx,dz2);}
+      else c+=Math.sin(t*d.w*2.2+d.a)*.5;
+      let e=c-o.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));o.rotation.y+=e*Math.min(1,dt*6);
       o.rotation.z=Math.sin(t*1.3+d.a)*.18;
       o.userData.A.timeScale=d.b*(.9+.2*Math.sin(t*.7+d.a));
       o.userData.mixer.update(dt);
     }
   }
-  return {tick,femelle,male};
+  return {tick,femelle,male,venir,partir,etat:()=>etat};
 }
