@@ -297,13 +297,13 @@ const NOMS_JEUX: Record<string, string> = { "ma-kaz-liberte": "Ma kaz, ma libert
 // Elles comptent aussi pour le tour de l'île.
 export const JEUX_2D_ETOILES = [...JEUX_PUBLIES].filter((id) => !id.startsWith("3d:") && (fiche(id)?.id));
 
-/** Somme des étoiles d'un objet { "1": 3, "p2": 1, … } (valeurs bornées de 0 à 3). */
+/** Somme des étoiles d'un objet { "1": 3, "p2": 1, … } (valeurs bornées de 0 à 3). Plafond de 320 entrées (150 niveaux x 2 modes) pour que les niveaux 101 à 150 comptent aussi. */
 export function sommeEtoiles(donnees: unknown): number {
   const e = (donnees && typeof donnees === "object" ? (donnees as { etoiles?: unknown }).etoiles : null) as Record<string, unknown> | null;
   if (!e || typeof e !== "object") return 0;
   let s = 0, n = 0;
   for (const [k, v] of Object.entries(e)) {
-    if (!/^p?\d{1,3}$/.test(k) || ++n > 120) continue;
+    if (!/^p?\d{1,3}$/.test(k) || ++n > 320) continue;
     s += Math.max(0, Math.min(3, Math.round(Number(v) || 0)));
   }
   return s;
