@@ -1,6 +1,7 @@
 // Relief du jeu « Paille-en-queue » : cascades (rubans d'eau animés et brume au pied) et coulées de lave noires.
 // Les données (lieux, hauteurs, sources des coulées) et la descente de pente sont dans le cœur de KwFX (VOL.RELIEF) ; ici, seulement le dessin.
 import * as T from './lib/kwworld-marcheur/three-kw.js';
+import {creerBassins} from './bassins.js';
 
 export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
  const R=VOL&&VOL.RELIEF;if(!R)return {maj(){},suivre(){return null;},proche(){return 0;},arc(){},cascades:[]};
@@ -78,7 +79,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  const HY=window.KwFX_HYDRO;const hydroEcarts=[];
  const convKm=(lat,lon)=>{const [qx,qy]=geoLL(lat,lon);return px2w(qx,qy);};
  const tousPts=[];NET.rivieres.forEach(rv=>rv.pts.forEach(q=>{const [wx,wz]=px2w(q[0],q[1]);tousPts.push([wx,wz,q[0],q[1],q[3]]);}));
- const nommees=[];
+ const nommees=[];let BAS=null,BAS_LIEUX=[];
  if(HY&&tousPts.length){
   // écart des embouchures réelles au tracé calculé (mesure, pas décor)
   HY.ecarts(HY.RIVIERES,tousPts,convKm).forEach(e=>hydroEcarts.push({type:'embouchure',id:e.id,distKm:+e.distKm.toFixed(2)}));
@@ -90,10 +91,12 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,6,64,64,62);
   gr.addColorStop(0,'rgba(24,150,160,.92)');gr.addColorStop(.7,'rgba(40,175,175,.85)');gr.addColorStop(.88,'rgba(220,245,240,.7)');gr.addColorStop(1,'rgba(220,245,240,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);
   const bt=new T.CanvasTexture(cv);
-  HY.BASSINS.forEach(b=>{const a=HY.ancrer(b,tousPts,convKm,.5),g=Math.max(0,solKm(a.x,a.z)),r=b.rayonM/1000*(small?2.2:1.8);
+  const dejaB=[];const lieuxB=HY.BASSINS.map(b=>{const libres=tousPts.filter(q=>!dejaB.some(d=>Math.hypot(q[0]-d.x,q[1]-d.z)<.16));const a=HY.ancrer(b,libres,convKm,.5);dejaB.push(a);hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2)});return {id:b.id,nom:b.nom,x:a.x,z:a.z,r:b.rayonM/1000*(small?2.2:1.8)};});
+  if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
-   m.rotation.x=-Math.PI/2;m.position.set(a.x,g+.0008,a.z);m.renderOrder=3;m.name='bassin-'+b.id;scene.add(m);
-   hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2)});});
+   m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}
+  else BAS=creerBassins({scene,solKm,lieux:lieuxB,small});
+  BAS_LIEUX=lieuxB;
  }
  // chutes calculées : on retire celles qui doublent une chute nommée à moins de 1,2 km
  NET.chutes.filter(c=>!nommees.some(q=>Math.hypot(q[0]-c.px,q[1]-c.py)*KM<1.2)).forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
@@ -101,8 +104,8 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
  // Débit des rivières ralenti (8 déc. 2026) : le temps de l'écoulement avance à 40 % de la vitesse normale ; ?riv=1 pour l'ancien débit.
  let tRiv=0;const VIT_RIV=/[?&]riv=1\b/.test(location.search)?1:.4;
- return {cascades:liste,hydroEcarts,reseau:NET,riviereReelle:reel,sectionsRivieres:RSEC,gorges:GORGES,
-  maj(t,dt,nuit){if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.8*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
+ return {cascades:liste,bassins:BAS_LIEUX,hydroEcarts,reseau:NET,riviereReelle:reel,sectionsRivieres:RSEC,gorges:GORGES,
+  maj(t,dt,nuit){if(BAS)BAS.maj(t,nuit);if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.8*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
   suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
   proche(x,z){let k=0;for(const c of liste){k=Math.max(k,1-dist(x,z,c)/1.3);}return Math.max(0,k);},
