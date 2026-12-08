@@ -23,12 +23,14 @@ let perf=null;
 if(q.get('perf')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-perf.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
   if(window.KwFX_PERF){try{perf=window.KwFX_PERF.installer({renderer:r,cine,nom:'Paille-en-queue'});}catch(err){console.warn('KwFX Perf absent',err);perf=null;}}}
 const l=new T.TextureLoader();
-const [rel,tex,coast]=await Promise.all([l.loadAsync('lib/kwworld-marcheur/rel.png'),l.loadAsync('lib/kwworld-marcheur/tex.jpg'),l.loadAsync('lib/kwworld-marcheur/coast.png')]);
+const [rel,relHaut,tex,coast]=await Promise.all([l.loadAsync('lib/kwworld-marcheur/rel.png'),l.loadAsync('rel-haut.png'),l.loadAsync('lib/kwworld-marcheur/tex.jpg'),l.loadAsync('lib/kwworld-marcheur/coast.png')]);
 coast.colorSpace=T.NoColorSpace;coast.minFilter=T.LinearFilter;coast.magFilter=T.LinearFilter;
 tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(rel.image,0,0);
 const rgba=ctx.getImageData(0,0,W,H).data,h=new Float32Array(W*H);for(let i=0;i<h.length;i++)h[i]=(rgba[4*i]*256+rgba[4*i+1])/10-4400;
-rel.dispose();cv.width=cv.height=1;
+// Référence d'altitude unique : mètres réels au-dessus du niveau de la mer (NGR). rel.png sature à 2153,5 m ; rel-haut.png (Terrarium/SRTM, même grille) ajoute le surplus des sommets (Piton des Neiges 3 056 m sur la grille, Fournaise, Maïdo).
+ctx.clearRect(0,0,W,H);ctx.drawImage(relHaut.image,0,0);{const hb=ctx.getImageData(0,0,W,H).data;for(let i=0;i<h.length;i++){const ex=hb[4*i]*256+hb[4*i+1];if(ex>0&&h[i]>2153)h[i]=2153.5+ex/10;}}
+rel.dispose();relHaut.dispose();cv.width=cv.height=1;
 let _cs=null;
 function couleurSol(px,py){
   if(!_cs){const im=tex.image,cw=Math.min(1024,im.width||W),chh=Math.min(1024,im.height||H);const c2=document.createElement('canvas');c2.width=cw;c2.height=chh;const x2=c2.getContext('2d',{willReadFrequently:true});x2.drawImage(im,0,0,cw,chh);_cs={d:x2.getImageData(0,0,cw,chh).data,w:cw,h:chh};}
@@ -180,8 +182,8 @@ vec3 gn=normalize(vec3(n.x+sin(p.x*61.+t*2.1)*.07,1.,n.z+cos(p.y*53.-t*1.7)*.07)
 
 oceanUniforms.uWaterHD.value=small?0:1;oceanUniforms.uDetail.value=small?.5:1;
 // Mer remplacée par une surface plane (8 déc. 2026), on réintroduira la vraie mer plus tard : ?mer=1 remet l'océan animé (shader ci-dessus, intact).
-const seaPlate=q.get('mer')!=='1';
-const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),seaPlate?new T.MeshLambertMaterial({color:0x2b86a8}):oceanMat);sea.rotation.x=-Math.PI/2;sea.position.y=seaPlate?-.03:-.008;sea.frustumCulled=false;s.add(sea);
+const seaPlate=q.get('mer')==='0';
+const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),seaPlate?new T.MeshLambertMaterial({color:0x2b86a8}):oceanMat);sea.rotation.x=-Math.PI/2;sea.position.y=seaPlate?-.03:-.03;sea.frustumCulled=false;s.add(sea);
 function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();

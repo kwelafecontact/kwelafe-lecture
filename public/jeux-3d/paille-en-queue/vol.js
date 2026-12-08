@@ -11,6 +11,7 @@ import {creerChasse,PROIES} from './chasse.js';
 import {creerFaune} from './faune.js';
 import {creerTectec} from './tectec.js'
 import {creerGuepes} from './guepes.js';
+import {creerHabitat} from './habitat.js';
 import {flore as FL} from './flore.js';
 import {faune as FA} from './faune-bb.js';
 import {creerRelief} from './relief.js';
@@ -362,6 +363,7 @@ const METEO=creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps:g
 const TOUR=VIV.tour.creer();
 // ---------- Chasse du papangue : proies, piqué avec les serres, battements automatiques ----------
 let TTC=null;if(!/[?&]tectec=0\b/.test(location.search)){try{TTC=creerTectec({T,scene:s,E,solKm,small});}catch(e){console.warn('tec-tec',e);}}
+let HAB=null;try{HAB=creerHabitat({scene:s,solKm,SITES,small});}catch(e){console.warn('habitat',e);}
 let GUP=null;if(!/[?&]guepes=0\b/.test(location.search)){try{GUP=creerGuepes({T,scene:s,E,solKm});}catch(e){console.warn('guêpes',e);}}
 const CH=creerChasse({scene:s,E,VOL,solKm,small,W,H,KM,cime:(x,z)=>FLORE?FLORE.cime(x,z):0,onEvent:(ev,d)=>{
  if(ev==='pique'){SON.cri('papangue',{vol:.8});fxs('vent',.8);vers('Les ailes se referment : tu fonds sur ta proie.',4000,true);}
@@ -437,6 +439,7 @@ function carnet(){panel(`<h2>${DRAPEAU?`<span style="display:inline-block;vertic
  pn=>{$('vmom').onchange=ev=>{if(ev.target.value!=='')E.temps=+ev.target.value;panel('');};$('vmeteo').onchange=ev=>{METEO.setForcee(ev.target.value);panel('');};$('vsai').onchange=ev=>{const v=ev.target.value,q=VIVA.setSaison(v==='auto'?null:v);try{localStorage.setItem('kwPailleSai',v==='auto'?'':v)}catch(e){}card(q.icone+' '+q.nom,q.texte,9000);};$('vtour').onclick=()=>{panel('');VIV.tour.demarrer(TOUR);card('🏁 Tour de l\'île','Survole les villes dans l\'ordre, en suivant la boussole. Aucun chrono ne te presse : le temps est juste un souvenir à battre si tu veux.',9000);};$('valb').onclick=album;$('vson').onclick=()=>{const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(e){}$('vson').textContent=m?'🔇 Son : coupé':'🔊 Son : activé';};$('vx').onclick=()=>panel('');$('vre').onclick=()=>{E.decouvertes.length=0;save();fin=false;SITE_MESH.forEach(m=>m.visible=true);panel('');};});}
 $('vcar').onclick=()=>{paused&&$('vpan').innerHTML?panel(''):carnet();};
 function intro(){panel(`<h2>Tu es un papangue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et <b>chasse pour te nourrir</b> : rats, jeunes tangues, petits oiseaux, geckos verts.</p>
+ <p><b>Nous sommes en 1850.</b> L'île compte peu de maisons, des chemins de terre et de grands champs de canne avec leurs petites usines qui fument. La route de ceinture n'est pas finie : il manque encore le passage à travers les laves du Brûlé, achevé en 1854. Entre Saint-Paul et Saint-Denis, on grimpe par la Montagne. Pas d'aéroport, pas de train (il arrive en 1882).</p>
  <p><b>Chasser</b> : vole bas au-dessus des champs, repère un petit triangle doré, vise-le devant toi et appuie sur <b>Fondre</b> (touche F). Tu replies les ailes, tu piques et tu sors les serres. Une proie qui t'a vu peut s'échapper : approche-toi discrètement. Tes ailes battent aussi toutes seules de temps en temps.</p>
  <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes, puis appuie encore dessus pour repartir : ça fatigue, sauf dans un courant ascendant.</p>
  <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
@@ -476,7 +479,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
   crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;SON.cri('papangue',{vol:.55});}
  }
  // relief : cascades animées, lueur des coulées de lave
- REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);MIS.tick(rdt,!paused&&!fin);
+ REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);if(HAB)HAB.maj(t,rdt);MIS.tick(rdt,!paused&&!fin);
  if(!paused){const cd=REL.suivre(E.x,E.z);if(cd){fxe('bonus');card(`${cd.icone} ${cd.nom}`,cd.texte,9000);}}
  // paysage sonore
  sonT-=rdt;if(sonT<=0&&!paused){sonT=.3;const g0=Math.max(0,solKm(E.x,E.z));let ns=0;for(let k=0;k<8;k++){const an=k*Math.PI/4;if(solKm(E.x+Math.sin(an)*.12,E.z+Math.cos(an)*.12)<=0)ns++;}
@@ -551,6 +554,7 @@ let FLORE=null,DECOR=null;
 // Forêt tropicale dense (KwFX Forêt dense) : une tuile qui suit l'oiseau, indigène seulement (île d'avant la colonisation). ?foret=0 pour la couper.
 let FORET=null;
 const dansForet=(x,z)=>!!FORET&&FORET.couvre(x,z);
+const habite=(x,z)=>!!HAB&&HAB.habite(x,z);
 // Aucun arbre dans l'eau : ni dans la mer (ni sur la frange où la cime déborderait), ni dans le lit d'une rivière.
 const RIVPTS=new Map();let rivPret=false;
 function rivIndex(){rivPret=true;((REL&&REL.sectionsRivieres)||[]).forEach(S=>S.forEach(q=>{const r=window.KwFX_RIVIERE.rayon(q)+.01,k=Math.floor(q.x/.12)+','+Math.floor(q.z/.12);(RIVPTS.get(k)||RIVPTS.set(k,[]).get(k)).push([q.x,q.z,r]);}));}
@@ -560,9 +564,9 @@ function dansEau(x,z){if(solKm(x,z)<=.004)return true;
  if(!rivPret)rivIndex();const I=Math.floor(x/.12),J=Math.floor(z/.12);
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=RIVPTS.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}
  return false;}
-function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)});
+function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
  // Décor vivant (8 déc. 2026) : cocotiers, bananiers, flamboyants, herbes au vent, papillons (jour), chauves-souris (crépuscule). Pas de canne, pas de kaz. ?decor=0 pour le couper.
- if(!/[?&]decor=0\b/.test(location.search))DECOR=creerDecor({scene:s,host,W,H,KM,land,solKm,couleurSol,small,E,phase:()=>VOL.phase(E.temps||0),exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)});
+ if(!/[?&]decor=0\b/.test(location.search))DECOR=creerDecor({scene:s,host,W,H,KM,land,solKm,couleurSol,small,E,phase:()=>VOL.phase(E.temps||0),exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
  if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?1.9:3,qualite:small?'minimal':'faible',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
   // la forêt dense ne couvre que les parois raides des cirques, loin de la mer (flancs de falaise intérieurs)
   masque:(mq=>(x,z)=>mq(x,z)&&!dansEau(x,z))(window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2}))});}
@@ -577,7 +581,7 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={land,geoLL,mondeXZ,W,H,KM,EX,HAB,MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 // Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
 async function prechauffer(){
  const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};
