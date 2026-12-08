@@ -80,6 +80,7 @@ const vus=new Set();let timeT=0,acc=0,vu=-1;
 function tick(E,dt){
   timeT+=dt;const t=timeT;
   mat.uniforms.uCam.value.copy(cam.position);
+  if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;}
   const far=(s.fog?s.fog.far:13.5)+1,cx=cam.position.x,cz=cam.position.z;
   for(let i=0;i<N;i++){
     const a=A[i],f=FAUNE[a.k],mode=f[4];

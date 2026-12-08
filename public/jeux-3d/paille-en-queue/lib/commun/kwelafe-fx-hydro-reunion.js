@@ -1,5 +1,5 @@
 /* KwFX_HYDRO : l'hydrographie réelle de La Réunion (embouchures, chutes, bassins) et les outils pour caler un réseau calculé dessus.
-   v1.0 - 2026-12-07. Les coordonnées viennent de sources publiées (voir `src`) ; `~` dans une note = valeur à confirmer.
+   v1.1 - 2026-12-07 (v1.1 : COURS et tracer()). Les coordonnées viennent de sources publiées (voir `src`) ; `~` dans une note = valeur à confirmer.
    Le réseau de RELIEF.reseau est plausible mais pas la carte réelle : ce module dit où sont les vrais points, mesure l'écart et ancre les lieux nommés sur le tracé le plus proche. */
 (function (global) {
   'use strict';
@@ -41,11 +41,78 @@
   var BASSINS = [
     { id: 'aigrettes', nom: 'Bassin des Aigrettes', lat: -21.04519, lon: 55.24703, rayonM: 25, riviere: 'ravine-saint-gilles', src: 'https://www.openstreetmap.org' },
     { id: 'malheur', nom: 'Bassin Malheur', lat: -21.04449, lon: 55.24873, rayonM: 25, riviere: 'ravine-saint-gilles', src: 'https://www.openstreetmap.org' },
-    { id: 'la-paix', nom: 'Bassin La Paix', lat: -21.02268, lon: 55.66931, rayonM: 30, riviere: 'marsouins', src: 'https://www.openstreetmap.org' },
-    { id: 'la-mer', nom: 'Bassin La Mer', lat: -21.03351, lon: 55.66397, rayonM: 30, riviere: 'marsouins', src: 'https://www.openstreetmap.org' },
+    { id: 'la-paix', nom: 'Bassin La Paix', lat: -21.02268, lon: 55.66931, rayonM: 30, riviere: 'roches', src: 'https://www.openstreetmap.org' },
+    { id: 'la-mer', nom: 'Bassin La Mer', lat: -21.03351, lon: 55.66397, rayonM: 30, riviere: 'roches', src: 'https://www.openstreetmap.org' },
     { id: 'boeuf', nom: 'Bassin Bœuf', lat: -20.9492, lon: 55.5836, rayonM: 30, riviere: 'sainte-suzanne', src: 'https://aroundus.com/p/5352212-bassin-boeuf' },
     { id: 'grand-etang', nom: 'Grand Étang', lat: -21.09611, lon: 55.64028, rayonM: 100, riviere: 'bras-d-annette', src: WIKI + 'Grand_%C3%89tang_(R%C3%A9union)' }
   ];
+
+  // cours réels : points de passage publiés, de l'amont vers l'embouchure. `~` dans `note` = point approximatif (à confirmer sur carte IGN).
+  // Entre deux points, tracer() suit le fond de vallée du relief du jeu. Débit relatif `q` : 1 = grande rivière de cirque.
+  var COURS = [
+    { id: 'mat', nom: 'Rivière du Mât', q: 1, pts: [[-21.0700, 55.4950], [-21.0646, 55.5229], [-21.0276, 55.5390], [-21.0190, 55.5617], [-20.9990, 55.6500], [-20.98056, 55.70000]], note: 'Hell-Bourg (relevé GPS d\'un hébergeur), sortie du canyon du Bras de Caverne (OpenCanyon), embouchure (Wikipédia) ; source et Salazie ~' },
+    { id: 'caverne', nom: 'Bras de Caverne', q: .5, pts: [[-21.0417, 55.5457], [-21.0190, 55.5617]], note: 'début et fin du canyon (OpenCanyon), jusqu\'à la rivière du Mât' },
+    { id: 'galets', nom: 'Rivière des Galets', q: 1, pts: [[-21.1050, 55.4313], [-21.0880, 55.4276], [-20.95417, 55.27806]], note: 'Marla et La Nouvelle (relevés GPX), embouchure (Wikipédia)' },
+    { id: 'saint-etienne', nom: 'Bras de Cilaos / rivière Saint-Étienne', q: 1, pts: [[-21.1346, 55.4717], [-21.3025, 55.4125]], note: 'Cilaos ~, embouchure ~ (pointe de la rivière Saint-Étienne)' },
+    { id: 'bras-plaine', nom: 'Bras de la Plaine', q: .6, pts: [[-21.18422, 55.52983], [-21.28512, 55.45636], [-21.3025, 55.4125]], note: 'Grand Bassin (carte topographique), Bras de la Plaine (Mapcarta), rejoint la Saint-Étienne' },
+    { id: 'remparts', nom: 'Rivière des Remparts', q: .8, pts: [[-21.2200, 55.5800], [-21.38556, 55.61861]], note: 'source ~ (Piton des Songes), embouchure (Wikipédia)' },
+    { id: 'langevin', nom: 'Rivière Langevin', q: .7, pts: [[-21.2750, 55.6300], [-21.31083, 55.6416], [-21.379452, 55.6463235]], note: 'source ~, Grand Galet (Wikipédia), bas de vallée (repère de crue DEAL)' },
+    { id: 'marsouins', nom: 'Rivière des Marsouins', q: .9, pts: [[-21.1000, 55.5700], [-21.09094, 55.62027], [-21.03083, 55.71583]], note: 'source ~, Takamaka, embouchure (Wikipédia)' },
+    { id: 'roches', nom: 'Rivière des Roches', q: .6, pts: [[-21.0450, 55.6500], [-21.03351, 55.66397], [-21.02268, 55.66931], [-21.00528, 55.70083]], note: 'Bassin La Mer, Bassin La Paix (OpenStreetMap), embouchure (Wikipédia)' },
+    { id: 'est', nom: "Rivière de l'Est", q: .6, pts: [[-21.1450, 55.7300], [-21.10611, 55.77028]], note: 'source ~ (720 m d\'altitude, Wikipédia), embouchure (Wikipédia)' },
+    { id: 'pluies', nom: 'Rivière des Pluies', q: .55, pts: [[-20.9850, 55.5000], [-20.88278, 55.50222]], note: 'source ~, embouchure (Wikipédia)' },
+    { id: 'saint-denis', nom: 'Rivière Saint-Denis', q: .5, pts: [[-20.9950, 55.4300], [-20.87528, 55.44361]], note: 'source ~, embouchure (Wikipédia)' },
+    { id: 'sainte-suzanne', nom: 'Rivière Sainte-Suzanne', q: .5, pts: [[-20.9800, 55.5600], [-20.9492, 55.5836], [-20.91949, 55.60395], [-20.9035, 55.6150]], note: 'source ~, Bassin Bœuf, Niagara, embouchure ~' },
+    { id: 'saint-gilles', nom: 'Ravine Saint-Gilles', q: .3, pts: [[-21.0300, 55.2800], [-21.04449, 55.24873], [-21.04519, 55.24703], [-21.0583, 55.2208]], note: 'amont ~, Bassin Malheur, Bassin des Aigrettes (OpenStreetMap), embouchure ~' }
+  ];
+  // Trace chaque cours réel sur le relief : plus court chemin qui reste au fond de vallée et ne remonte pas.
+  // land(px,py) = altitude en m ; geoLL(lat,lon) -> [px,py] ; renvoie [{id,nom,pts:[[px,py,alt,débit],...],debit}] comme RELIEF.reseau.
+  function tracer(land, W, H, geoLL, cours, o) {
+    o = o || {}; var g = o.maille || 4, base = o.debit || 700, nx = Math.floor(W / g) + 1, ny = Math.floor(H / g) + 1, N = nx * ny;
+    var e = new Float32Array(N), lm = new Float32Array(N), i, j, a, b;
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) e[j * nx + i] = land(i * g, j * g);
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) { var m = 1e9; for (a = -3; a <= 3; a++) for (b = -3; b <= 3; b++) { var x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < nx && y < ny) { var v = e[y * nx + x]; if (v < m) m = v; } } lm[j * nx + i] = m; }
+    function cellule(lat, lon, dernier) {
+      var q = geoLL(lat, lon), ci = Math.max(0, Math.min(nx - 1, Math.round(q[0] / g))), cj = Math.max(0, Math.min(ny - 1, Math.round(q[1] / g))), best = cj * nx + ci;
+      if (e[best] > 3 || dernier || true) { var bv = e[best] > 0 ? e[best] : 1e9; for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) { var x = ci + a, y = cj + b; if (x < 0 || y < 0 || x >= nx || y >= ny) continue; var v = e[y * nx + x]; if (v > 0 && v < bv) { bv = v; best = y * nx + x; } } }
+      if (e[best] <= 0) { var br = 1e9; for (a = -6; a <= 6; a++) for (b = -6; b <= 6; b++) { var x2 = ci + a, y2 = cj + b; if (x2 < 0 || y2 < 0 || x2 >= nx || y2 >= ny || e[y2 * nx + x2] <= 0) continue; var dd = a * a + b * b; if (dd < br) { br = dd; best = y2 * nx + x2; } } }
+      return best;
+    }
+    var DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+    function chemin(s, t) {
+      var sx = s % nx, sy = (s - sx) / nx, tx = t % nx, ty = (t - tx) / nx, mar = 28, x0 = Math.max(0, Math.min(sx, tx) - mar), x1 = Math.min(nx - 1, Math.max(sx, tx) + mar), y0 = Math.max(0, Math.min(sy, ty) - mar), y1 = Math.min(ny - 1, Math.max(sy, ty) + mar);
+      var dist = new Map(), prev = new Map(), hk = [], hv = [];
+      function push(k, v) { var q = hk.length; hk.push(k); hv.push(v); while (q > 0) { var p = (q - 1) >> 1; if (hk[p] <= hk[q]) break; var tk = hk[q]; hk[q] = hk[p]; hk[p] = tk; var tv = hv[q]; hv[q] = hv[p]; hv[p] = tv; q = p; } }
+      function pop() { var v = hv[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; var q = 0, n = hk.length; for (;;) { var l = 2 * q + 1, r = l + 1, mm = q; if (l < n && hk[l] < hk[mm]) mm = l; if (r < n && hk[r] < hk[mm]) mm = r; if (mm === q) break; var tk = hk[q]; hk[q] = hk[mm]; hk[mm] = tk; var tv = hv[q]; hv[q] = hv[mm]; hv[mm] = tv; q = mm; } } return v; }
+      dist.set(s, 0); push(0, s);
+      while (hk.length) {
+        var c = pop(), dc = dist.get(c); if (c === t) break;
+        var cx = c % nx, cy = (c - cx) / nx;
+        for (var d = 0; d < 8; d++) {
+          var ax = cx + DX[d], ay = cy + DY[d]; if (ax < x0 || ax > x1 || ay < y0 || ay > y1) continue;
+          var n2 = ay * nx + ax, en = e[n2]; if (en <= 0 && n2 !== t) continue;
+          var len = d < 4 ? 1 : 1.414, fond = Math.max(0, en - lm[n2]), mont = Math.max(0, en - e[c]);
+          var cout = len * (1 + 0.08 * fond) + 0.6 * mont;
+          var nd = dc + cout; if (!dist.has(n2) || nd < dist.get(n2)) { dist.set(n2, nd); prev.set(n2, c); push(nd, n2); }
+        }
+      }
+      if (!prev.has(t) && s !== t) return null;
+      var out = [], cur = t; while (cur !== undefined) { out.push(cur); cur = prev.get(cur); } return out.reverse();
+    }
+    var res = [];
+    cours.forEach(function (c) {
+      var cells = [];
+      for (var k = 0; k + 1 < c.pts.length; k++) {
+        var s0 = cellule(c.pts[k][0], c.pts[k][1], false), t0 = cellule(c.pts[k + 1][0], c.pts[k + 1][1], k + 2 === c.pts.length);
+        var ch = chemin(s0, t0); if (!ch) { if (o.rapport) o.rapport.push({ id: c.id, segment: k, de: [s0 % nx, Math.floor(s0 / nx), Math.round(e[s0])], a: [t0 % nx, Math.floor(t0 / nx), Math.round(e[t0])] }); cells = null; break; }
+        cells = cells.concat(cells.length ? ch.slice(1) : ch);
+      }
+      if (!cells || cells.length < 4) { if (o.rapport) o.rapport.push({ id: c.id, court: cells ? cells.length : 0 }); return; }
+      var n = cells.length, pts = cells.map(function (cc, idx) { var px = (cc % nx) * g, py = Math.floor(cc / nx) * g, t = idx / (n - 1); return [px, py, Math.max(0, e[cc]), Math.round(Math.max(130, base * (c.q || .5) * (.25 + .75 * t)))]; });
+      res.push({ id: c.id, nom: c.nom, pts: pts, debit: pts[n - 1][3] });
+    });
+    return res;
+  }
 
   function dist2(a, b) { var dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); }
   // point du tracé le plus proche de (x,z) ; pts = [[x,z,...],...] ; renvoie { i, d } (d dans l'unité des points)
@@ -83,7 +150,7 @@
     ],
     sources: [{ titre: 'Rivières et chutes de La Réunion (Wikipedia, fiches Sandre)', url: 'https://en.wikipedia.org/wiki/Rivi%C3%A8re_des_Remparts' }, { titre: 'Piscines et cascades de La Réunion (Île de La Réunion Tourisme)', url: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/' }]
   };
-  var API = { version: '1.0', RIVIERES: RIVIERES, CHUTES: CHUTES, BASSINS: BASSINS, plusProche: plusProche, ecarts: ecarts, bilan: bilan, ancrer: ancrer, dist2: dist2 };
+  var API = { version: '1.1', COURS: COURS, tracer: tracer, RIVIERES: RIVIERES, CHUTES: CHUTES, BASSINS: BASSINS, plusProche: plusProche, ecarts: ecarts, bilan: bilan, ancrer: ancrer, dist2: dist2 };
   global.KwFX_HYDRO = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
