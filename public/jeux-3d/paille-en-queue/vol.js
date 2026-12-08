@@ -420,10 +420,11 @@ vz.addEventListener('pointerup',fin_);vz.addEventListener('pointercancel',fin_);
 const fl=$('vflap');const bat=v=>{IN.bat=v;fl.classList.toggle('on',v);};
 fl.addEventListener('pointerdown',e=>{e.stopPropagation();bat(true);fl.setPointerCapture(e.pointerId);});fl.addEventListener('pointerup',()=>bat(false));fl.addEventListener('pointercancel',()=>bat(false));
 const fd=$('vfond');fd.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();IN.fond=true;});
-const sp=$('vsur');const sur=v=>{IN.sur=v;sp.classList.toggle('on',v);};
-sp.addEventListener('pointerdown',e=>{e.stopPropagation();sur(true);sp.setPointerCapture(e.pointerId);});sp.addEventListener('pointerup',()=>sur(false));sp.addEventListener('pointercancel',()=>sur(false));
-addEventListener('keydown',e=>{const k=e.code;if(k==='KeyF'){IN.fond=true;return;}if(k==='KeyH'||k==='ShiftLeft'){sur(true);e.preventDefault();return;}if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();else if(k==='KeyM'){const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(er){}}});
-addEventListener('keyup',e=>{const k=e.code;if(k==='KeyH'||k==='ShiftLeft'){sur(false);return;}if(k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')IN.kv=0;else if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS')IN.km=0;else if(k==='Space')bat(false);});
+const sp=$('vsur');const sur=v=>{IN.sur=v;sp.classList.toggle('on',v);sp.querySelector('small').textContent=v?'Repartir':'Sur place';};
+// Vol stationnaire : un appui l'active, un second appui le désactive (bouton et touche H).
+sp.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();sur(!IN.sur);});
+addEventListener('keydown',e=>{const k=e.code;if(k==='KeyF'){IN.fond=true;return;}if(k==='KeyH'){if(!e.repeat)sur(!IN.sur);e.preventDefault();return;}if(k==='ShiftLeft'){sur(true);e.preventDefault();return;}if(k==='ArrowLeft'||k==='KeyA')IN.kv=1;else if(k==='ArrowRight'||k==='KeyD')IN.kv=-1;else if(k==='ArrowUp'||k==='KeyW')IN.km=1;else if(k==='ArrowDown'||k==='KeyS')IN.km=-1;else if(k==='Space'){bat(true);e.preventDefault();}else if(k==='KeyC')$('vcar').onclick();else if(k==='KeyM'){const m=!SON.estMuet();SON.muet(m);try{localStorage.setItem('kwPailleSon',m?'0':'1')}catch(er){}}});
+addEventListener('keyup',e=>{const k=e.code;if(k==='ShiftLeft'){sur(false);return;}if(k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')IN.kv=0;else if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS')IN.km=0;else if(k==='Space')bat(false);});
 
 // ---------- Carnet, introduction, fin ----------
 function oiseauxHtml(){const ids=['paille','papangue','petrel','merle','tectec','zoizo','vierge'];
@@ -437,7 +438,7 @@ function carnet(){panel(`<h2>${DRAPEAU?`<span style="display:inline-block;vertic
 $('vcar').onclick=()=>{paused&&$('vpan').innerHTML?panel(''):carnet();};
 function intro(){panel(`<h2>Tu es un papangue</h2><p>Survole La Réunion, découvre ses sites (les colonnes jaunes) et <b>chasse pour te nourrir</b> : rats, jeunes tangues, petits oiseaux, geckos verts.</p>
  <p><b>Chasser</b> : vole bas au-dessus des champs, repère un petit triangle doré, vise-le devant toi et appuie sur <b>Fondre</b> (touche F). Tu replies les ailes, tu piques et tu sors les serres. Une proie qui t'a vu peut s'échapper : approche-toi discrètement. Tes ailes battent aussi toutes seules de temps en temps.</p>
- <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes : ça fatigue, sauf dans un courant ascendant.</p>
+ <p><b>Glisse</b> le doigt : vers le haut pour monter, vers le bas pour descendre, sur les côtés pour tourner. <b>Descendre</b> te fait aller plus vite. Garde le bouton <b>Battre</b> appuyé pour t'élever. Appuie sur <b>Sur place</b> (touche H) pour rester immobile en battant vite des ailes, puis appuie encore dessus pour repartir : ça fatigue, sauf dans un courant ascendant.</p>
  <p><b>Nouveau</b> : plonge près de la mer pour faire une éclaboussure, enchaîne les poissons pour une série, et cherche les courants ascendants près des falaises et du volcan : tu y planes sans effort.</p>
  <p><b>Missions</b> : 150 niveaux. Réussis l'objectif (survoler un lieu ou un bassin, rencontrer un oiseau, pêcher…), réponds à la question, et la fiche rejoint ton album. Touche 🎯. Pas de chrono.</p>
  <p><small>Dans la vraie vie, le paille-en-queue pêche bas, à 15 ou 20 m de hauteur. Rien ne peut te faire perdre : si tu as faim ou si tu es fatigué, tu vas simplement moins vite.</small></p><button id="vgo">Voler</button>`,
