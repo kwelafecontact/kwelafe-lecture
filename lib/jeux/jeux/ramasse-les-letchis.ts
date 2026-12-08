@@ -11,7 +11,7 @@
 // Lot 2 : événements dans la manche (coup de vent, averse, paille-en-queue, veillée, orage, pluie de letchis,
 //         dernière chance), défi du jour avec série de jours, et 10 premiers niveaux qui apportent chacun du nouveau.
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
-import { guepe } from "../commun/dessins";
+import { guepe, nidGuepes } from "../commun/dessins";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
 
 // KwFX Perf se charge dès que le jeu est ouvert : il est prêt bien avant la première manche.
@@ -31,6 +31,8 @@ const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string;
 };
 const gouttesDispo = (n: number): Goutte[] => (Object.keys(GOUTTES) as Goutte[]).filter((g) => n >= GOUTTES[g].depuis);
 type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean; /** guirlande : numéro du motif auquel appartient ce fruit */ m?: number };
+/** Guêpe sortie du nid : elle vise la tant en tournant lentement, on l'évite en s'écartant. */
+type Chasseuse = { x: number; y: number; h: number; t: number; fuite: boolean; pres: number; touche: boolean };
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number; parfaits: number; parfaitsMax: number; motifs: number; gouttes: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
@@ -53,7 +55,7 @@ type Intro = { t: string; l: string; tt?: string; lt?: string };
 const INTRO: Record<number, Intro> = {
   1: { t: "Sous le pied de letchi", l: "Attrape les letchis !" },
   2: { t: "Les grappes", l: "Une grappe vaut trois letchis" },
-  4: { t: "La première guêpe", l: "Écarte-toi quand tu vois le « ! »", tt: "Ça accélère", lt: "Les fruits tombent un peu plus vite" },
+  4: { t: "Le nid de guêpes", l: "Des guêpes sortent du nid : écarte-toi", tt: "Ça accélère", lt: "Les fruits tombent un peu plus vite" },
   5: { t: "Le coup de vent", l: "Le vent pousse les fruits" },
   6: { t: "Le letchi doré", l: "Rare : il vaut 50 points" },
   7: { t: "L'averse", l: "La pluie fait tomber les fruits plus vite" },
@@ -179,6 +181,8 @@ const VISITES: ("male" | "femelle")[][] = [["male"], ["femelle"], ["male", "feme
 class Letchis implements Jeu {
   oi: Oi[] = [{ sexe: "male", e: "attente", t0: 0, x: -99, y: 0, cible: 0, sens: 1, anim: "Idle_Perch", fin: 0, pause: 0, saut: false, dep: 1 }, { sexe: "femelle", e: "attente", t0: 0, x: -99, y: 0, cible: 0, sens: 1, anim: "Idle_Perch", fin: 0, pause: 0, saut: false, dep: 1 }];
   oiProchain = 1.5; oiNum = 0;
+  // nid de guêpes en haut de l'écran (mode problèm) : des guêpes s'en échappent pour piquer la tant
+  nidX: number; nidProchain = 0; nidAlerte = 0; nidAcreer = 0; nidPause = 0; nidVu = false; chasseuses: Chasseuse[] = [];
   L: number; H: number;
   px: number; cibleX: number; chutes: Chute[] = [];
   temps = 0; duree = 40; prochain = 0.4; score = 0; coeurs = VIES; serie = 0; fini = false;
@@ -209,6 +213,7 @@ class Letchis implements Jeu {
     this.pFeuille = this.cfg.feuilles ? Math.min(0.1, 0.04 + niveau * 0.002) : 0;
     this.intervalle = Math.max(0.34, 0.85 - niveau * 0.012) * (this.pb ? 1 : 1.1);
     this.indice = niveau === 1 ? 6 : 0;
+    this.nidX = c.L * (0.2 + c.rnd() * 0.6); this.nidProchain = 8 + c.rnd() * 3;
     this.tPluie = this.cfg.orage ? 31 : 27; this.dPluie = this.cfg.orage ? 8 : 6;
     const it = INTRO[this.cfg.orage ? 10 : niveau];
     if (it && niveau !== 1) { this.intro = 4; this.introL = this.pb ? [it.t, it.l] : [it.tt ?? it.t, it.lt ?? it.l]; }
@@ -495,6 +500,61 @@ class Letchis implements Jeu {
   }
   /** Avance la partie : par pas fixes de 1/60 s quand KwFX Perf est chargé. */
   maj(dt: number) { if (this.pas) this.pas.avancer(dt); else this.etape(dt); }
+  /** Le nid n'existe qu'en mode problèm, dès la première guêpe (niveau 4). */
+  get nidActif() { return this.pb && this.cfg.guepes; }
+  /** Nid de guêpes : il s'agite, puis une à trois guêpes en sortent et visent la tant. Rien pendant la pluie de letchis ni l'averse. */
+  majNid(dt: number) {
+    if (!this.nidActif) return;
+    const c = this.c, niv = this.niveau;
+    this.nidX = Math.max(60, Math.min(this.L - 60, this.nidX));
+    if (this.nidAlerte > 0) {
+      this.nidAlerte -= dt;
+      if (this.nidAlerte <= 0) this.nidPause = 0;
+    } else if (this.nidAcreer > 0) {
+      this.nidPause -= dt;
+      if (this.nidPause <= 0) {
+        this.nidAcreer--; this.nidPause = 0.5;
+        this.chasseuses.push({ x: this.nidX + (c.rnd() - 0.5) * 24, y: 56, h: Math.PI / 2 + (c.rnd() - 0.5) * 1.2, t: 0, fuite: false, pres: 999, touche: false });
+        if (this.nidAcreer === 0) this.nidProchain = Math.max(7, 12 - niv * 0.05) * (this.cfg.orage ? 1.5 : 1) * (0.8 + c.rnd() * 0.4);
+      }
+    } else {
+      this.nidProchain -= dt;
+      const calme = this.enPluie || this.averse || this.temps > this.duree - 4 || this.chasseuses.length >= 4;
+      if (this.nidProchain <= 0 && !calme) {
+        this.nidAlerte = 1.1; this.nidPause = 0;
+        this.nidAcreer = 1 + (niv >= 30 && c.rnd() < 0.5 ? 1 : 0) + (niv >= 80 && c.rnd() < 0.4 ? 1 : 0);
+        this.son("guepe", 0.35, 1.3);
+        if (!this.nidVu) { this.nidVu = true; c.fx.texte("Le nid s'agite !", this.nidX, 112, "#ffb09a", 22); }
+      } else if (calme && this.nidProchain < 1) this.nidProchain = 1;
+    }
+    // vol des guêpes : elles virent lentement vers la tant, donc un coup de doigt rapide les rate
+    const pw = this.panierW, py = this.panierY, vit = Math.max(90, py - 56) / (4.6 - Math.min(1.4, niv * 0.025));
+    for (const g of this.chasseuses) {
+      g.t += dt;
+      if (!g.fuite && (g.y > py + 36 || g.t > 8)) {
+        g.fuite = true;
+        // frôlée sans piquer : petite récompense pour le sang-froid
+        if (!g.touche && g.pres < pw / 2 + 50) { this.score += 8; c.fx.texte("Frôlé ! +8", g.x, py - 20, "#ffd9a0", 20); c.kw.joue("etoiles", g.x, py, { intensite: 0.3 }); this.hud(); this.verifierPaliers(); }
+      }
+      const cx = g.fuite ? g.x + (g.x < this.px ? -400 : 400) : this.px, cy = g.fuite ? -200 : py + 8;
+      const voulu = g.fuite ? Math.atan2(-1, g.x < this.px ? -0.5 : 0.5) : Math.atan2(cy - g.y, cx - g.x);
+      let d = voulu - g.h; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const tour = g.fuite ? 3 : 1.7 * Math.min(1, g.t / 0.8 + 0.3);
+      g.h += Math.max(-tour * dt, Math.min(tour * dt, d));
+      const v = vit * Math.min(1, 0.6 + g.t * 0.5) * (g.fuite ? 1.35 : 1);
+      g.x += Math.cos(g.h) * v * dt + Math.cos(g.h + Math.PI / 2) * Math.sin(g.t * 9) * 22 * dt;
+      g.y += Math.sin(g.h) * v * dt + Math.sin(g.h + Math.PI / 2) * Math.sin(g.t * 9) * 22 * dt;
+      if (!g.fuite) {
+        g.pres = Math.min(g.pres, Math.abs(g.x - this.px));
+        if (Math.abs(g.x - this.px) < pw * 0.42 && Math.abs(g.y - (py + 6)) < 28) {
+          g.touche = true; g.fuite = true;
+          this.attraper({ type: "guepe", x: g.x, y: g.y, v: 0, rot: 0, vr: 0, t: 0 });
+          if (this.fini) return;
+        }
+      }
+    }
+    this.chasseuses = this.chasseuses.filter((g) => g.y > -260 && g.y < this.H + 80 && g.x > -120 && g.x < this.L + 120 && g.t < 12);
+  }
   get solOiseau() { return this.H - 30; }
   get orageEnCours() { return this.cfg.orage && this.temps >= 14; }
   majOiseaux(dt: number) {
@@ -532,6 +592,7 @@ class Letchis implements Jeu {
     if (Math.ceil(this.duree - this.temps) !== avant) this.hud();
     for (const ev of this.evs) if (!ev.fait && this.temps >= ev.t) { ev.fait = true; ev.fn(); }
     this.majOiseaux(dt);
+    this.majNid(dt);
     // vent : un coup de vent de 5 s, ou un vent changeant pendant l'orage
     if (this.cfg.orage && this.temps >= 14) this.ventV = Math.sin(this.temps * 0.9) * 45;
     else if (this.ventFin && this.temps >= this.ventFin) { this.ventFin = 0; this.ventV = 0; c.ciel({ meteo: null }); }
@@ -599,6 +660,7 @@ class Letchis implements Jeu {
       for (const k in par) { const a = par[k]; if (a.length < 2) continue; ctx.beginPath(); ctx.moveTo(a[0].x, a[0].y); for (let i = 1; i < a.length; i++) ctx.lineTo(a[i].x, a[i].y); ctx.stroke(); }
       ctx.restore();
     }
+    if (this.nidActif) nidGuepes(ctx, this.nidX, 4, 76, this.temps, this.nidAlerte > 0 ? 1 : this.nidAcreer > 0 ? 0.5 : 0);
     for (const ch of this.chutes) {
       if (ch.type === "guepe") {
         guepe(ctx, ch.x, ch.y, 48, this.temps);
@@ -662,6 +724,14 @@ class Letchis implements Jeu {
         ctx.save(); ctx.translate(x, H * 0.16 + Math.sin(o.t * 5) * 8); ctx.scale(o.sens, 1);
         ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 10; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
       }
+    }
+    for (const g of this.chasseuses) {
+      const dir = Math.cos(g.h) >= 0 ? 1 : -1;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const hl = ctx.createRadialGradient(g.x, g.y, 3, g.x, g.y, 34); hl.addColorStop(0, "rgba(255,60,40,0.32)"); hl.addColorStop(1, "rgba(255,60,40,0)");
+      ctx.fillStyle = hl; ctx.fillRect(g.x - 40, g.y - 40, 80, 80); ctx.restore();
+      ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(dir > 0 ? g.h : Math.atan2(-Math.sin(g.h), -Math.cos(g.h))); if (dir > 0) ctx.scale(-1, 1);
+      guepe(ctx, 0, 0, 50, this.temps + g.t); ctx.restore();
     }
     for (const o of this.oi) if (o.e !== "attente") tecTec(ctx, o.x, o.y - 10, 64, this.temps - o.t0, o.sens, o.sexe, o.anim);
     // la tant (vraie tant en image) : les letchis attrapés s'empilent dedans, et la jauge de série se lit sur son bord
@@ -764,13 +834,13 @@ class Letchis implements Jeu {
 }
 
 const BASE_TRANKIL = ["Pose ton doigt n'importe où : la tant suit et attrape les letchis qui tombent. Au centre de la tant, c'est « Pile ! » : un petit bonus.", "Les grappes et les letchis dorés rapportent plus. Garde ta série !", "Pas de guêpes ni de cœurs : seules les feuilles mortes cassent ta série."];
-const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et letchis dorés rapportent plus. Attrape au centre de la tant : « Pile ! » rapporte un bonus.", "Une guêpe est annoncée par un « ! » en haut de l'écran : écarte-toi. Guêpes, peaux de letchi et noyaux te retirent une vie : à la cinquième, la manche s'arrête.", "Les feuilles mortes font perdre 5 points et ta série."];
+const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et letchis dorés rapportent plus. Attrape au centre de la tant : « Pile ! » rapporte un bonus.", "Une guêpe est annoncée par un « ! » en haut de l'écran : écarte-toi. Le nid, en haut, laisse parfois s'échapper des guêpes qui visent ta tant : change de place pour les éviter. Guêpes, peaux de letchi et noyaux te retirent une vie : à la cinquième, la manche s'arrête.", "Les feuilles mortes font perdre 5 points et ta série."];
 
 const def: DefJeu = {
   id: "ramasse-les-letchis",
   titre: "Ramasse les letchis !",
   accroche: "Sous le pied de letchi, attrape les fruits dans ta tant !",
-  regles: ["Pose ton doigt n'importe où : la tant (le panier) te suit.", "Attrape les letchis ; les grappes, les letchis dorés et, plus tard, les gouttes rapportent plus.", "Évite les guêpes, les peaux et les noyaux de letchi : chacun fait perdre une vie (5 vies).", "Les feuilles mortes cassent ta série."],
+  regles: ["Pose ton doigt n'importe où : la tant (le panier) te suit.", "Attrape les letchis ; les grappes, les letchis dorés et, plus tard, les gouttes rapportent plus.", "Évite les guêpes, les peaux et les noyaux de letchi : chacun fait perdre une vie (5 vies).", "Le nid de guêpes, en haut, s'agite avant de lâcher des guêpes qui visent ta tant : écarte-toi vite.", "Les feuilles mortes cassent ta série."],
   // le défi du jour s'ajoute aux règles, et se met à jour quand on revient à l'accueil
   modes: {
     get trankil() { return [...BASE_TRANKIL, ...lignesDefi()]; },
