@@ -15,9 +15,16 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
   flamboyant:fusion([tronc(.36,.055,'#5b4330'),boule(.46,0,.62,0,.5,'#d9441f'),boule(.3,.2,.55,.1,.5,'#e8622a'),boule(.28,-.2,.6,-.1,.5,'#c93a1c')]),
   tamarin:fusion([tronc(.55,.045,'#6a4e38'),[new T.CylinderGeometry(.5,.38,.08,9),'#55ad63',M(0,.62,0)],[new T.CylinderGeometry(.34,.28,.07,8),'#69c070',M(.12,.52,.06)]]),
   bruyere:fusion([boule(.34,0,.14,0,.55,'#7a9f5a'),boule(.2,.2,.1,.1,.5,'#7b8f4c'),boule(.16,-.18,.1,-.06,.5,'#8a6a8e')]),
+  takamaka:fusion([tronc(.3,.07,'#5a4636'),boule(.5,0,.48,0,.46,'#2c7a3e'),boule(.34,.32,.4,.12,.42,'#3a8c4a'),boule(.3,-.3,.42,-.1,.42,'#256a38')]),
+  latanier:fusion([tronc(.55,.04,'#8a7358'),...[0,1,2,3,4,5,6,7,8].map(i=>[new T.BoxGeometry(.4,.022,.12),i%2?'#86b050':'#9cc060',M(Math.cos(i*.698)*.17,.6,Math.sin(i*.698)*.17,1,1,1,-i*.698,-.55)])]),
+  fanjan:fusion([tronc(.6,.03,'#3a2d24'),...[0,1,2,3,4,5,6,7].map(i=>[new T.BoxGeometry(.62,.016,.09),i%2?'#2f8a49':'#3da55a',M(Math.cos(i*.785)*.26,.62,Math.sin(i*.785)*.26,1,1,1,-i*.785,-.25)])]),
+  montagne:fusion([tronc(.42,.055,'#4e3a2c'),boule(.38,0,.62,0,.9,'#2a7040'),boule(.26,.2,.5,.1,.85,'#35804a'),boule(.22,-.18,.7,-.08,.8,'#8f5b3d'),boule(.18,.05,.8,.1,.8,'#2f7a44')]),
+  nuxia:fusion([[new T.CylinderGeometry(.025,.04,.4,5),'#6a5240',M(-.06,.2,0,1,1,1,0,.18)],[new T.CylinderGeometry(.025,.04,.4,5),'#6a5240',M(.06,.2,.02,1,1,1,0,-.2)],tronc(.42,.04,'#6a5240'),boule(.22,-.14,.5,0,.8,'#4f9a52'),boule(.22,.15,.5,.03,.8,'#5ba85a'),boule(.2,0,.62,0,.8,'#459048')]),
+  bambou:fusion([...[0,1,2,3,4,5].map(i=>[new T.CylinderGeometry(.012,.018,.7,4),'#9fba55',M(Math.cos(i*1.047)*.05,.35,Math.sin(i*1.047)*.05,1,1,1,-i*1.047,.32)]),...[0,1,2,3,4,5].map(i=>boule(.1,Math.cos(i*1.047)*.17,.68+(i%2)*.05,Math.sin(i*1.047)*.17,.7,'#a8c55e'))]),
+  ambaville:fusion([boule(.3,0,.14,0,.55,'#6d8c4b'),boule(.18,.2,.1,.1,.5,'#7a9450'),boule(.1,-.1,.24,.05,.6,'#e3b23c'),boule(.09,.14,.22,-.08,.6,'#dca12e'),boule(.08,0,.28,.14,.6,'#e8c04a')]),
   palmier:fusion([[new T.CylinderGeometry(.03,.05,.78,5),'#8a6d4b',M(.03,.39,0,1,1,1,0,-.06)],...[0,1,2,3,4,5].map(i=>[new T.BoxGeometry(.5,.025,.11),i%2?'#44a955':'#56bb66',M(.06+Math.cos(i*1.047)*.2,.8,Math.sin(i*1.047)*.2,1,1,1,-i*1.047,-.35)])])
  };
- const HAUT={feuillu:.03,flamboyant:.03,tamarin:.032,bruyere:.014,palmier:.04};
+ const HAUT={feuillu:.03,flamboyant:.03,tamarin:.032,bruyere:.014,palmier:.04,takamaka:.03,latanier:.03,fanjan:.034,montagne:.034,nuxia:.03,bambou:.032,ambaville:.014};const ARBUSTE=new Set(['bruyere','ambaville']),FIN=new Set(['bruyere','ambaville','palmier','latanier','fanjan','bambou']);
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
  const uT={value:0};
  mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -51,8 +58,8 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
     const sec=SEC>1?Math.min(SEC-1,Math.floor((Math.atan2(z-cz,x-cx)+Math.PI)/(2*Math.PI)*SEC)):0,m=IM[type][sec];if(cnt[type][sec]>=CAP)continue;
     const y=Math.max(0,solKm(x,z));if(y<=0.0005)continue;
     const taper=1-Math.max(0,(d/RAYON-.72)/.28);
-    const sv=(.7+hash(I,J,k*13+2)*.7)*HAUT[type]*taper*(type==='bruyere'?1:1.15);
-    q.setFromAxisAngle(yy,hash(I,J,k*17+4)*6.283);if(type!=='bruyere'){qq.setFromEuler(eu.set((hash(I,J,k*41)-.5)*.16,0,(hash(I,J,k*43)-.5)*.16));q.premultiply(qq);}sc.set(sv*(.8+hash(I,J,k*19)*.6),sv*(.85+hash(I,J,k*47)*.4),sv*(.8+hash(I,J,k*23)*.6));ps.set(x,y-.0004,z);
+    const sv=(.7+hash(I,J,k*13+2)*.7)*HAUT[type]*taper*(ARBUSTE.has(type)?1:1.15);
+    q.setFromAxisAngle(yy,hash(I,J,k*17+4)*6.283);if(!ARBUSTE.has(type)){qq.setFromEuler(eu.set((hash(I,J,k*41)-.5)*.16,0,(hash(I,J,k*43)-.5)*.16));q.premultiply(qq);}sc.set(sv*(.8+hash(I,J,k*19)*.6),sv*(.85+hash(I,J,k*47)*.4),sv*(.8+hash(I,J,k*23)*.6));ps.set(x,y-.0004,z);
     tmp.compose(ps,q,sc);m.setMatrixAt(cnt[type][sec],tmp);
     {const b=bb[type][sec]||(bb[type][sec]={x0:x,x1:x,y0:y,y1:y,z0:z,z1:z});if(x<b.x0)b.x0=x;if(x>b.x1)b.x1=x;if(y<b.y0)b.y0=y;if(y>b.y1)b.y1=y;if(z<b.z0)b.z0=z;if(z>b.z1)b.z1=z;}
     const t=.9+hash(I,J,k*29+3)*.4;
@@ -61,8 +68,9 @@ export function creerFlore({scene,host,W,H,KM,land,solKm,couleurSol,small,VOL,ex
     let cr=t*(.95+hash(I,J,k*31)*.1),cg=t,cb=t*(.9+hash(I,J,k*37)*.2);
     cr*=1+.1*bas-.03*hum;cg*=1+.02*bas-.03*hum;cb*=.8-.08*bas+.03*hum; // pas de dérive vers le bleu : sous la brume, un vert bleuté devenait des taches cyan
     if(type==='feuillu'){if(r0<.06){cr*=2.1;cg*=.62;cb*=.6;}else if(r0<.17){cr*=1.18;cg*=1.1;cb*=.7;}}
+    else if(type==='montagne'){if(r0<.22){cr*=1.35;cg*=.9;cb*=.8;}}else if(type==='bruyere'||type==='ambaville'){if(r0<.2){cr*=1.2;cg*=.95;cb*=1.25;}}else if(type==='takamaka'){cg*=1.04;cr*=.9;}
     col.setRGB(cr,cg,cb);m.setColorAt(cnt[type][sec],col);
-    if(OMB&&d<RAYON*.62&&type!=='bruyere'&&type!=='palmier')OMB.ajouter(x,y+.0009,z,sv*(type==='tamarin'?.5:.42));
+    if(OMB&&d<RAYON*.62&&!FIN.has(type))OMB.ajouter(x,y+.0009,z,sv*(type==='tamarin'?.5:.42));
     cnt[type][sec]++;total++;
    }}
   if(OMB)OMB.fin();

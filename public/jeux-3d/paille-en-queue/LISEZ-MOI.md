@@ -136,3 +136,6 @@ Les rivières sont maintenant des gorges : parois de roche de chaque côté, roc
 
 ## Lieux d'eau réels
 Les chutes (Langevin, Niagara, Takamaka, Anse des Cascades) et les bassins (Aigrettes, Malheur, La Paix, La Mer) sont posés à leurs coordonnées réelles par `KwFX_HYDRO` (commun/kwelafe-fx-hydro-reunion.js), ancrés sur le tracé calculé le plus proche. Les écarts mesurés sont dans `KwVol.REL.hydroEcarts`.
+
+## Flore plus variée (8 déc. 2026)
+Sept nouvelles silhouettes d'arbres en 3D (takamaka, latanier, fanjan, forêt de montagne type tan rouge/mapou, nuxia, bambou des Hauts, ambaville) et une zonation par étage : littoral, forêt humide, forêt de montagne, tamarins des Hauts, landes. Le côté au vent humide favorise fanjans et tamarins, le côté sec les lataniers. Sprites : tan rouge, mapou, bois de couleurs et gaulette ajoutés aux indigènes ; « trochetia » corrigé en bois de clochette (Trochetia granulata, endémique de La Réunion). Non mesuré sur iPhone/iPad.
