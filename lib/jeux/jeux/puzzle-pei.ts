@@ -29,6 +29,12 @@ const TABLEAUX: Tableau[] = [
   { id: "fusion-pei", titre: "L'étal face au lagon", savoir: "Le plus grand lagon de l'île est celui de l'Hermitage, protégé par une barrière de corail." },
   { id: "fournaise-escape", titre: "Le volcan au crépuscule", savoir: "Le Piton de la Fournaise culmine à 2 632 mètres. Quand il est calme, on peut marcher jusqu'à son cratère sommital." },
   { id: "rekolt-la", titre: "Le jardin en terrasses", savoir: "Dans les champs de l'île, les pierres volcaniques étaient empilées en murets : elles dégageaient la terre et la retenaient sur les pentes." },
+  { id: "puzzle-kaz-jacaranda", titre: "La kaz sous les jacarandas", savoir: "À La Réunion, les flamboyants rouges fleurissent en fin d'année, au début de l'été austral, et colorent les jardins autour des kaz." },
+  { id: "puzzle-cascade-arc-en-ciel", titre: "La cascade et l'arc-en-ciel", savoir: "Le cirque de Salazie est célèbre pour ses nombreuses cascades, dont le Voile de la Mariée." },
+  { id: "puzzle-sentier-volcan", titre: "Le sentier du volcan", savoir: "Sur les pentes du volcan, la lave refroidie forme des roches noires. Les premières plantes à y pousser sont des mousses et des lichens." },
+  { id: "puzzle-sentier-cirque", titre: "Le sentier du cirque", savoir: "Les trois cirques de l'île, Mafate, Salazie et Cilaos, sont de vastes bassins creusés dans le massif du Piton des Neiges." },
+  { id: "puzzle-kaz-riviere", titre: "La kaz au bord de la rivière", savoir: "Les frises de bois découpées au bord des toits des cases créoles s'appellent des lambrequins." },
+  { id: "puzzle-lagon-turquoise", titre: "Le lagon turquoise", savoir: "Sur la côte ouest, une barrière de corail protège les lagons et les poissons qui y vivent." },
   { id: "case-bleue", titre: "Le chemin de la kaz", savoir: "Lontan, la cour (lakour) était la vraie pièce à vivre de la kaz : on y cuisinait, on y lavait, on y jouait." },
 ];
 
@@ -38,12 +44,13 @@ const MOTS: Record<string, [string, string]> = {
   "kel-fri-sa": ["kann", "la canne"], "kosa-in-shoz": ["varang", "la véranda"], "ramasse-les-letchis": ["letchi", "le letchi"],
   "cari-parfait": ["kari", "le cari"], "gardiens-de-l-ile": ["montagn", "la montagne"], "memory-pei": ["kafé", "le café"],
   "coulee-de-lave": ["volkan", "le volcan"], "fournaise-escape": ["volkan", "le volcan"], "bazar-krush": ["zardin", "le jardin"], "rekolt-la": ["zardin", "le jardin"],
-  "2048-pei": ["la mèr", "la mer"], "zarlor": ["la mèr", "la mer"], "fusion-pei": ["dilo", "l'eau"],
+  "2048-pei": ["la mèr", "la mer"], "zarlor": ["la mèr", "la mer"], "fusion-pei": ["dolo", "l'eau"], "puzzle-cascade-arc-en-ciel": ["dolo", "l'eau"], "puzzle-kaz-jacaranda": ["kaz", "la maison"], "puzzle-kaz-riviere": ["kaz", "la maison"], "puzzle-sentier-volcan": ["volkan", "le volcan"], "puzzle-sentier-cirque": ["montagn", "la montagne"], "puzzle-lagon-turquoise": ["la mèr", "la mer"],
   "expressions-a-recoller": ["kaz", "la maison"], "memory-lontan": ["kaz", "la maison"], "case-bleue": ["lakour", "la cour"], "let-melanze": ["rougay", "le rougail"],
 };
 
 // ---------------------------------------------------------------- 150 niveaux : 10 chapitres de 15
 const NB_NIVEAUX = 150;
+const SONS = "/jeux-3d/commun/kwfx-sons/pei/";
 const PAR_CHAPITRE = 15;
 const CHAPITRES = [
   { nom: "Découverte", emoji: "🌱" }, { nom: "Balade", emoji: "🌿" }, { nom: "Promenade", emoji: "🌺" }, { nom: "Flânerie", emoji: "🌴" }, { nom: "Grand large", emoji: "🌊" },
@@ -144,10 +151,14 @@ class Puzzle implements Jeu {
   attenteIndice = 0;                                   // petit temps de repos entre deux indices
   cadreDit = false;                                    // le cadre (tous les bords) est posé
   petales: { x: number; y: number; r: number; v: number; t: number; c: string }[] = [];
+  imageTab: HTMLImageElement | null = null;            // le tableau de la partie, chargé à la demande (pas les 26 d'un coup)
   P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;                         // échelle des pièces du bac (elles grossissent quand il en reste peu)
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     this.info = infoNiveau(niveau); this.t = this.info.tab;
+    if (typeof Image !== "undefined" && !c.img(this.t.id)) { const im = new Image(); im.decoding = "async"; im.src = cheminFond(this.t.id); this.imageTab = im; }
+    // sons ElevenLabs de Puzzle péi : préchargés dès le début
+    c.sons.prechargerFichiers?.(["clac", "indice", "cadre", "chapitre"].map((x) => SONS + "puzzle-" + x + ".mp3"));
     // sur un téléphone, le bac ne peut pas accueillir plus de 35 pièces lisibles : les grands puzzles (42 et 48 pièces) sont pour les tablettes
     const capacite = Math.min(c.L, c.H) >= 600 ? 48 : 35;
     let taille = this.info.taille;
@@ -302,7 +313,7 @@ class Puzzle implements Jeu {
     const choix = v.length ? v : b.length ? b : restantes;
     const p = choix[Math.floor(this.c.rnd() * choix.length)];
     this.coup = { p, t: 3.2 }; this.attenteIndice = 5; this.piste.actif = false;
-    const c = this.cible(p); this.c.sons.pop(2); this.c.kw.joue("anneau", c.x + this.pw / 2, c.y + this.ph / 2, { intensite: 0.35 });
+    const c = this.cible(p); if (!this.c.sons.fichier(SONS + "puzzle-indice.mp3", 0.85)) this.c.sons.pop(2); this.c.kw.joue("anneau", c.x + this.pw / 2, c.y + this.ph / 2, { intensite: 0.35 });
   }
   up() {
     this.aide.appui = 0; this.rangeur.appui = 0; this.piste.appui = 0; this.modele = false;
@@ -315,7 +326,8 @@ class Puzzle implements Jeu {
       const mult = Math.min(4, 1 + Math.floor(this.serie / 4));
       this.score += 50 + Math.max(0, 30 - Math.floor(this.temps / 10)) + (mult - 1) * 10;
       this.ordre.splice(this.ordre.indexOf(p), 1); this.ordre.unshift(p);  // les pièces posées passent dessous
-      this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
+      // le « clac » ElevenLabs de la pièce posée, un peu plus aigu à mesure que le tableau se remplit (le son synthétisé reste en secours)
+      if (!this.c.sons.fichier(SONS + "puzzle-clac.mp3", 0.9, 0.92 + Math.min(8, Math.floor(this.posees / 3)) * 0.03)) this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
       const cx = c.x + this.pw / 2, cy = c.y + this.ph / 2;
       const r = this.c.kw.ev("trouve", cx, cy);
@@ -331,7 +343,7 @@ class Puzzle implements Jeu {
       }
       // le cadre (tous les bords) est posé : un petit éclat doux et un bonus
       if (!this.cadreDit && this.pieces.every((q) => q.posee || !(q.col === 0 || q.lig === 0 || q.col === this.cols - 1 || q.lig === this.ligs - 1))) {
-        this.cadreDit = true;
+        this.cadreDit = true; this.c.sons.fichier(SONS + "puzzle-cadre.mp3", 0.85);
         if (this.posees < this.total) { this.c.kw.banniere("Le cadre est fini ! +40", 0.5); this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.45, couleur: "#FFE066" }); this.score += 40; }
       }
       this.hud();
@@ -374,7 +386,7 @@ class Puzzle implements Jeu {
     this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.5 + e * 0.15, couleur: "#FFE066" });
     this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.3, { intensite: 0.5 + e * 0.15 });
     if (e === 3) this.c.kw.onoma("FIOUu !!!", this.L / 2, this.by + this.bh * 0.15, 0.8);
-    if (finChapitre) { this.c.kw.joue("anneau", this.L / 2, this.by + this.bh / 2, { intensite: 1 }); this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.5, { intensite: 1 }); this.c.kw.banniere(`Chapitre « ${CHAPITRES[this.info.chapitre].nom} » terminé !`, 1.2); }
+    if (finChapitre) { this.c.sons.fichier(SONS + "puzzle-chapitre.mp3", 0.9); this.c.kw.joue("anneau", this.L / 2, this.by + this.bh / 2, { intensite: 1 }); this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.5, { intensite: 1 }); this.c.kw.banniere(`Chapitre « ${CHAPITRES[this.info.chapitre].nom} » terminé !`, 1.2); }
     if (this.meilleureSerie >= 8) lignes.push(`Meilleure série : ${this.meilleureSerie} pièces d'affilée !`);
     this.minuteurFin = setTimeout(() => {
       this.minuteurFin = null;
@@ -528,7 +540,7 @@ class Puzzle implements Jeu {
     ctx.restore();
   }
   dessiner(ctx: CanvasRenderingContext2D) {
-    const im = this.c.img(this.t.id);
+    const im = this.c.img(this.t.id) || this.imageTab || undefined;
     // pétales qui flottent derrière le plateau
     ctx.save(); ctx.globalAlpha = 0.5;
     for (const q of this.petales) { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.t * 0.8 + q.r); ctx.fillStyle = q.c; ctx.beginPath(); ctx.ellipse(0, 0, q.r, q.r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
@@ -590,7 +602,7 @@ const def: DefJeu = {
   themeFx: "lagon", iakwfx: true,
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   theme: THEMES.lagon,
-  images: Object.fromEntries(TABLEAUX.map((t) => [t.id, cheminFond(t.id)])),
+  images: {},   // chaque partie charge seulement son tableau (voir imageTab)
   creer: (c, n) => new Puzzle(c, n),
   progression,
 };
