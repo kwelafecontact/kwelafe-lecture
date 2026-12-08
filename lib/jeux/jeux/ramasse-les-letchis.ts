@@ -144,7 +144,19 @@ function tecTecImage(): HTMLImageElement | null {
   if (!imgTecTec) { imgTecTec = new Image(); imgTecTec.src = "/jeux/reunion/tec-tec.webp"; }
   return imgTecTec.complete && imgTecTec.naturalWidth > 0 ? imgTecTec : null;
 }
-function tecTec(ctx: CanvasRenderingContext2D, x: number, y: number, taille: number, t: number, sens = 1) {
+/** Les vrais tec-tec animés (mâle et femelle) viennent du module KwFX Oiseaux ; le petit dessin plus bas reste le repli. */
+type OiseauxKw = { dessiner: (g: CanvasRenderingContext2D, id: string, o: { sexe: string; anim: string; t: number; x: number; y: number; taille: number; sens: number }) => boolean; charger: (id: string) => unknown };
+let oiseauxKw: OiseauxKw | null = null, oiseauxDemande = false;
+function oiseaux(): OiseauxKw | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { KwFX_OISEAUX?: OiseauxKw };
+  if (w.KwFX_OISEAUX) { if (!oiseauxKw) { oiseauxKw = w.KwFX_OISEAUX; oiseauxKw.charger("tectec"); } return oiseauxKw; }
+  if (!oiseauxDemande) { oiseauxDemande = true; const s = document.createElement("script"); s.src = "/jeux-3d/commun/kwelafe-fx-oiseaux.js"; s.async = true; document.head.appendChild(s); }
+  return null;
+}
+function tecTec(ctx: CanvasRenderingContext2D, x: number, y: number, taille: number, t: number, sens = 1, sexe: "male" | "femelle" = "male", anim = "Fly") {
+  const ox = oiseaux();
+  if (ox && ox.dessiner(ctx, "tectec", { sexe, anim, t, x, y, taille: taille * 1.5, sens })) return;
   const im = tecTecImage();
   ctx.save(); ctx.translate(x, y); ctx.scale(sens, 1);
   if (im) { const h = taille * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -taille / 2, -h / 2, taille, h); ctx.restore(); return; }
@@ -277,7 +289,7 @@ class Letchis implements Jeu {
     c.kw.banniere("Pluie de letchis !", 0.8); c.kw.joue("poussiereOr", this.L / 2, this.H * 0.3, { intensite: 0.9 });
     if (!this.son("or", 0.8)) c.sons.piece();
   }
-  bonus(type: "aimant" | "brise" | "calme") { this.chutes.push({ type, x: 50 + this.c.rnd() * (this.L - 100), y: -40, v: this.vitesse * 0.75, rot: 0, vr: 1, t: 0 }); }
+  bonus(type: "aimant" | "brise" | "calme") { this.chutes.push({ type, x: 50 + this.c.rnd() * (this.L - 100), y: -40, v: this.vitesse * 0.75, rot: this.c.rnd() * 6, vr: 1, t: 0 }); }
   lancerVent() {
     const dir = this.c.rnd() < 0.5 ? -1 : 1;
     this.ventV = dir * 55; this.ventFin = this.temps + 5;
@@ -593,7 +605,7 @@ class Letchis implements Jeu {
         const g = ctx.createRadialGradient(ch.x, ch.y, 3, ch.x, ch.y, 44);
         g.addColorStop(0, "rgba(150,255,210,0.5)"); g.addColorStop(1, "rgba(150,255,210,0)");
         ctx.fillStyle = g; ctx.fillRect(ch.x - 50, ch.y - 50, 100, 100); ctx.restore();
-        tecTec(ctx, ch.x, ch.y, 50, ch.t * 1.4, Math.sin(ch.t) >= 0 ? 1 : -1);
+        tecTec(ctx, ch.x, ch.y, 50, ch.t, 1, Math.floor(ch.rot * 7) % 2 ? "femelle" : "male", "Fly");
       } else if (ch.type === "aimant" || ch.type === "brise") {
         const am = ch.type === "aimant";
         ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -651,7 +663,7 @@ class Letchis implements Jeu {
       ctx.drawImage(im!, x0, haut, w, h); ctx.restore();
     }
     // le tec-tec se pose sur le bord de la tant pendant qu'il veille
-    if (this.temps < this.calmeFin) { const reste = this.calmeFin - this.temps; ctx.save(); ctx.globalAlpha = Math.min(1, reste * 2); tecTec(ctx, this.px + w * 0.27, haut + h * 0.16, 44, this.temps, 1); ctx.restore(); }
+    if (this.temps < this.calmeFin) { const reste = this.calmeFin - this.temps; ctx.save(); ctx.globalAlpha = Math.min(1, reste * 2); tecTec(ctx, this.px + w * 0.27, haut + h * 0.16, 40, this.temps, 1, "male", "Sing_Perch"); tecTec(ctx, this.px + w * 0.05, haut + h * 0.17, 36, this.temps + 0.7, -1, "femelle", this.temps % 6 < 1.2 ? "Look" : "Idle_Perch"); ctx.restore(); }
     // jauge de série : un liseré doré le long du bord avant
     if (this.serie >= 2) {
       const p = Math.min(this.serie % 15 || 15, 15) / 15;
@@ -669,7 +681,7 @@ class Letchis implements Jeu {
     for (const [e, fin, d] of bon) {
       const r = (fin - this.temps) / d; if (r <= 0) continue;
       ctx.save(); ctx.fillStyle = "rgba(20,10,4,0.45)"; ctx.fillRect(14, by, 44, 30); ctx.fillStyle = "#ffe066"; ctx.fillRect(14, by + 26, 44 * r, 4);
-      if (e === "🐦") tecTec(ctx, 36, by + 13, 26, this.temps);
+      if (e === "🐦") tecTec(ctx, 36, by + 17, 26, this.temps, 1, "male", "Idle_Perch");
       else { ctx.font = "20px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 36, by + 12); }
       ctx.restore(); by += 36;
     }
