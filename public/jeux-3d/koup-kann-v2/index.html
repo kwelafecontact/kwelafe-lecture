@@ -88,6 +88,7 @@
   body:has(#pauseEcran:not(.cache)) .bonus, body:has(#pauseEcran:not(.cache)) .outils { visibility:hidden; }
   #pauseEcran { z-index:15; background:rgba(10,20,5,.88) !important; }
   @media (max-height:860px) and (orientation:portrait) { #menu .verre .consigne { display:none; } }
+  @media (max-height:860px) and (orientation:portrait) { #menu .modes .btn.mini { padding:9px 15px; font-size:15px; } #menu .modes { gap:8px !important; margin-top:8px !important; } #menu .verre { padding-top:8px; padding-bottom:8px; } #menu .verre .defi { margin:2px 0; } }
   @media (max-height:740px) and (orientation:portrait) { #menu .titre { font-size:clamp(46px,13vw,64px); } #menu .modes { margin-top:10px !important; } }
   .defi { margin-top:10px; font-size:clamp(15px,3.4vw,19px); font-weight:700; text-shadow:0 2px 8px rgba(0,0,0,.9); max-width:520px; }
   .savoir { margin-top:12px; max-width:500px; font-size:15px; line-height:1.35; padding:10px 14px; border-radius:14px; background:rgba(20,40,10,.55); text-align:left; }
@@ -210,7 +211,7 @@
   <div class="titre">Koup Kann</div>
   <div class="sous">La campagne sucrière dans les hauts de l'Est</div>
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, carnet, faits à découvrir</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, guêpes, grand champ, records</small></button></div>
-  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini zone-interactive" id="btnAtelier">🛠️ Atelier</button><button class="btn mini btn2 zone-interactive" id="btnCarnet">📖 Carnet <span id="nCarnet">0/16</span></button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini zone-interactive" id="btnAtelier">🛠️ Atelier</button><button class="btn mini btn2 zone-interactive" id="btnCarnet">📖 Carnet <span id="nCarnet">0/16</span></button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="btnQuiz">🧠 Quiz canne</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="verre"><div class="defi" id="sucreMenu"></div><div class="defi" id="defiMenu"></div>
   <div class="consigne">Épierre, plante, arrose, arrache les mauvaises herbes, puis coupe au ras du sol : plus la canne est riche en sucre, mieux elle est payée.</div></div>
 </div>
@@ -224,7 +225,7 @@
   <div class="sous" id="recordFin">Record : 0</div>
   <div class="defi" id="gainFin"></div><div class="defi" id="defiFin"></div>
   <div class="savoir" id="savoirFin"></div>
-  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button><button class="btn mini zone-interactive" id="btnCarnet2">📖 Carnet</button></div>
+  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button><button class="btn mini zone-interactive" id="btnCarnet2">📖 Carnet</button><button class="btn mini zone-interactive" id="btnQuiz2">🧠 Quiz</button></div>
 </div></div>
 
 <div class="grosNiveau" id="grosNiveau"></div>
@@ -247,6 +248,9 @@
 <script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
 <script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
 <script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-quiz.js"></script>
+<script src="../commun/kwelafe-quiz-canne.js"></script>
 <script src="../commun/kit-fx/runtime.js"></script>
 <script src="../commun/kit-fx/juice.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -285,6 +289,7 @@ texP.colorSpace = texL.colorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 const planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // les cannes sortent de terre : tout ce qui est sous le sol est coupé
 const planFond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texP, toneMapped: false, depthWrite: false })); planFond.position.z = -26; planFond.renderOrder = -1; scene.add(planFond);
+const PERF = (() => { try { return window.KwFX_PERF ? KwFX_PERF.installer({ nom: 'koup-kann', renderer, min: 0.6, max: 1, cibleMs: 16.7 }) : null; } catch (e) { return null; } })();
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.4, 1.25); composer.addPass(bloom);
 let secousse = 0;
@@ -1364,7 +1369,8 @@ function boucleInterne() {
 
 /* stabilité : une erreur ponctuelle ne fige jamais le jeu ; la boucle repart toujours */
 let erreursBoucle = 0, dernierPlantage = 0;
-function boucle() {
+function boucle(t) {
+  try { if (PERF && PERF.image) PERF.image(t); } catch (e) {}
   try { boucleInterne(); erreursBoucle = Math.max(0, erreursBoucle - 0.02); }
   catch (e) {
     erreursBoucle++; if (erreursBoucle < 4) console.warn('[koup-kann] erreur de boucle', e);
@@ -1386,6 +1392,8 @@ $('ouvrirSon').onclick = () => $('panSon').classList.remove('cache'); $('fermerS
 $('btnSon').onclick = () => { sonCoupe = !sonCoupe; try { localStorage.setItem('kk2_son', sonCoupe ? 'non' : 'oui'); } catch (e) {} if (maitre) maitre.gain.value = sonCoupe ? 0 : 0.7; majSon(); };
 $('bCoup').onclick = activerCoup; $('bRalenti').onclick = activerRalenti; $('bFrenesie').onclick = activerFrenesie;
 $('jouer').onclick = () => demarrer('classique');
+const ouvrirQuiz = () => { try { if (window.KwFX_QUIZ) KwFX_QUIZ.ouvrir({ jeu: 'koup-kann', banques: ['canne'], n: 5, titre: 'Quiz de la canne', mode: 'libre' }); } catch (e) {} };
+$('btnQuiz').onclick = ouvrirQuiz; $('btnQuiz2').onclick = ouvrirQuiz;
 $('btnAtelier').onclick = ouvrirAtelier; $('btnCarnet').onclick = ouvrirCarnet; $('btnCarnet2').onclick = ouvrirCarnet;
 $('atelierFerme').onclick = () => { $('atelier').classList.add('cache'); majMenu(); }; $('carnetFerme').onclick = () => $('carnet').classList.add('cache');
 $('atelierListe').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i, l = upv(i), c = UPS[i].cout[l]; if (l >= 4 || sv.sucre < c) return; sv.sucre -= c; sv.up[i] = l + 1; enreg(); son.achat(); ouvrirAtelier(); };
