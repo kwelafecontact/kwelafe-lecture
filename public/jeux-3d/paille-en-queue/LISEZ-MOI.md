@@ -154,3 +154,8 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 
 ## Barre de chargement de la carte (8 décembre 2026)
 `index.html` affiche une barre (`kwCharge(pourcentage, texte)`), `monde.js` ne retire plus l'écran de chargement, `vol.js` (`prechauffer()`) pose la flore, le décor et la forêt dense autour de l'oiseau, compile les shaders puis ouvre le jeu. `?prechauffe=0` pour couper. Mesuré en rendu logiciel seulement.
+
+## Palmiste 3D et couple de tec-tec (8 décembre 2026)
+- Palmiste : modèle Blender allégé (1 682 triangles) à la place des palmes en planches (`palmiste_masse` dans `arbres3d-data.js`, `?palmiste3d=0` pour l'ancien).
+- Tec-tec : mâle et femelle (GLB de KWélafé compactés dans `tectec-data.js`, module `tectec.js`). Ils volent en couple devant le papangue, chacun avec son orbite, sa vitesse, sa hauteur et son battement (animation Fly du GLB). `?tectec=0` pour couper.
+- Non testé sur iPhone/iPad (Chromium en rendu logiciel seulement).
