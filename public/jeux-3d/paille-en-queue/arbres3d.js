@@ -3,15 +3,19 @@
 // et le billboard correspondant disparaît dans le shader (uNear). `?arbres3d=0` pour couper.
 import {patchMeteo} from './arbres-meteo.js';
 import {ARBRES3D} from './arbres3d-data.js';
-const ORDRE=['manguier','letchi','vacoa','cocotier','tamarin','cryptomeria'], ESP=[0,1,2,3,4,10], SLOT={0:0,1:1,2:2,3:3,4:4,10:5};
+import {FLEURS3D} from './fleurs3d-data.js';
+const ORDRE=['manguier','letchi','vacoa','cocotier','tamarin','cryptomeria','hibiscus','bougainvillier','ixora','laurierrose','pervenche','flamboyant','jacaranda','ajonc','branle','ambaville'];
+// espèce (indice FLORE) de chaque emplacement ; les 10 derniers sont les plantes à fleurs colorées
+export const ESP3D=[0,1,2,3,4,10,34,35,45,111,84,7,59,38,15,14];
+const ESP=ESP3D, SLOT={};ESP.forEach((k,i)=>SLOT[k]=i);
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
   if(/[?&]arbres3d=0\b/.test(location.search))return {tick(){},actif:false,nombre:()=>0};
-  const R=small?4.5:6.5, PAS=.08, CAPS=small?[24,12,24,24,24,10]:[40,20,40,40,40,16];
+  const R=small?4.5:6.5, PAS=.08, CAPS=small?[24,12,24,24,24,10,16,12,16,16,16,6,6,16,16,16]:[40,20,40,40,40,16,30,20,30,30,30,10,10,30,30,30];
   const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
   const uT={value:0};mt.onBeforeCompile=sh=>patchMeteo(sh,uT);mt.customProgramCacheKey=()=>'kwarbres3d-meteo';
   const IM=ORDRE.map(n=>{
-    const D=ARBRES3D[n],P=new Int16Array(b64(D.pos).buffer),N=new Int8Array(b64(D.nor).buffer),C=b64(D.col),I=new Uint16Array(b64(D.idx).buffer);
+    const D=ARBRES3D[n]||FLEURS3D[n],P=new Int16Array(b64(D.pos).buffer),N=new Int8Array(b64(D.nor).buffer),C=b64(D.col),I=new Uint16Array(b64(D.idx).buffer);
     const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(C.length);
     for(let i=0;i<P.length;i++)pos[i]=P[i]/20000;
     for(let i=0;i<N.length;i++)nor[i]=N[i]/127;
@@ -28,13 +32,13 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     for(let i=-nc;i<=nc;i++)for(let j=-nc;j<=nc;j++){const l=gr.get((i0+i)+','+(j0+j));if(!l)continue;
       for(const id of l){const p=plants[id];if(SLOT[p.k]===undefined)continue;const d=Math.hypot(p.x-cx,p.z-cz);if(d<R)cand.push([d,id]);}}
     cand.sort((a,b)=>a[0]-b[0]);
-    const cnt=[0,0,0,0,0,0],lim=[R,R,R,R,R,R];let tot=0;
+    const cnt=ORDRE.map(()=>0),lim=ORDRE.map(()=>R);let tot=0;
     for(const [d,id] of cand){const p=plants[id],sl=SLOT[p.k];if(cnt[sl]>=CAPS[sl]){if(lim[sl]===R)lim[sl]=d;continue;}
       const f=p.h/FL[p.k][4];
       q.setFromAxisAngle(yy,((id*2654435761)>>>0)/4294967296*6.283);sc.set(f,f,f);ps.set(p.x,p.y,p.z);
       tmp.compose(ps,q,sc);IM[sl].setMatrixAt(cnt[sl]++,tmp);tot++;}
     IM.forEach((m,k)=>{m.count=cnt[k];m.instanceMatrix.needsUpdate=true;});
-    n3=tot;const un=new Array(11).fill(0);ESP.forEach((k,i)=>un[k]=Math.max(.05,lim[i]-.03));mat.uniforms.uNear.value=un;
+    n3=tot;const un=new Array(16).fill(0);ESP.forEach((k,i)=>un[i]=Math.max(.05,lim[i]-.03));mat.uniforms.uNear.value=un;
   }
   return {actif:true,tick(cam,dt){uT.value+=dt||.016;maj(cam);},nombre:()=>n3,R,meshes:IM};
 }
