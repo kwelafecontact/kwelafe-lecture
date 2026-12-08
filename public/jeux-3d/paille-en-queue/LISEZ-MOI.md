@@ -191,3 +191,6 @@ L'eau des rivières ne remonte plus jamais la pente. Les tracés vont de la sour
 
 ## Mer plate (8 déc. 2026)
 La mer animée (vagues, récifs, écume) est remplacée par une surface plane bleue (`monde.js`, constante `seaPlate`). Le shader de l'océan est intact : `?mer=1` remet la mer animée pour la réintroduire plus tard.
+
+## Son : reprise après interruption (8 déc. 2026)
+`kwelafe-fx-vol-son.js?v=3` : le contexte audio ne reprenait que dans l'état « suspended » ; sur iPhone/iPad il passe en « interrupted » (appel, changement d'onglet, verrouillage) et le jeu restait muet. Il reprend désormais dans tout état autre que « running » : à chaque geste (toucher, clic, touche), au retour sur la page, et toutes les 1,5 s en jeu. Volume maître par défaut 0,55 → 0,75. Vérifié dans Chromium (contexte « running », signal mesuré) ; la panne elle-même n'a pas pu être reproduite ici, non testé sur iPhone/iPad.
