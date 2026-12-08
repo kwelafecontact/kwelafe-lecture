@@ -364,3 +364,29 @@
   .v2 .v2-barre a { font-size: 11px; font-weight: 500; }
   .v2 .v2-barre a.actif { font-weight: 700; }
 }
+
+/* ---- Fiche d'un jeu de Studio, dans le style de l'app (8/12/2026) ---- */
+.v2-fiche-hero { margin: 14px 16px 0; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 420px; box-shadow: var(--v2-ombre-haute); }
+.v2-fiche-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v2-fiche-tete { margin: 16px 18px 0; text-align: center; }
+.v2-fiche-tete h1 { font-family: var(--v2-titre); font-size: 30px; line-height: 1.15; color: var(--v2-vert); margin-top: 8px; }
+.v2-fiche-tete > p { font-size: 15px; line-height: 1.5; color: var(--v2-doux); margin: 8px auto 0; max-width: 560px; }
+.v2-fiche-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.v2-fiche-chips a { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--v2-bord); color: var(--v2-ocre); }
+.v2-fiche-action { margin: 16px auto 0; max-width: 420px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.v2-fiche-action .v2-bouton { width: 100%; }
+.v2-fiche-action small { font-size: 12.5px; color: var(--v2-doux); }
+.v2-fiche-action small a { text-decoration: underline; }
+.v2-fiche-video { display: block; width: 100%; margin-top: 11px; border-radius: 18px; background: #000; }
+.v2-fiche-galerie { display: flex; gap: 12px; overflow-x: auto; margin-top: 11px; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.v2-fiche-galerie figure { flex: 0 0 min(78%, 340px); scroll-snap-align: start; margin: 0; }
+.v2-fiche-galerie img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; border: 1px solid var(--v2-bord); }
+.v2-fiche-galerie figcaption { font-size: 12px; color: var(--v2-doux); margin-top: 5px; }
+.v2-fiche-texte { font-size: 15px; line-height: 1.65; color: var(--v2-encre); margin-top: 10px; }
+.v2-fiche-regles { list-style: none; padding: 0; margin: 11px 0 0; display: grid; gap: 9px; }
+.v2-fiche-regles li { display: flex; gap: 12px; align-items: flex-start; background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 16px; padding: 11px 13px; }
+.v2-fiche-regles span { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--v2-ocre); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+.v2-fiche-regles p { font-size: 14px; line-height: 1.5; margin: 3px 0 0; }
+.v2-fiche-infos p { margin: 0 0 8px; } .v2-fiche-infos p:last-child { margin: 0; }
+.v2-fiche-infos b { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--v2-ocre); }
+@media (min-width: 700px) { .v2-fiche-hero, .v2-fiche-tete { max-width: 900px; margin-left: auto; margin-right: auto; } .v2-fiche-tete h1 { font-size: 40px; } }
