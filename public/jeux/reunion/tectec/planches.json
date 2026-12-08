@@ -1,0 +1,136 @@
+{
+ "male": {
+  "cell": 256,
+  "cols": 17,
+  "rows": 13,
+  "anims": {
+   "Fly": {
+    "row": 0,
+    "frames": 10
+   },
+   "Hover": {
+    "row": 1,
+    "frames": 12
+   },
+   "Idle_Perch": {
+    "row": 2,
+    "frames": 12
+   },
+   "Sing_Perch": {
+    "row": 3,
+    "frames": 12
+   },
+   "Hop": {
+    "row": 4,
+    "frames": 10
+   },
+   "Takeoff": {
+    "row": 5,
+    "frames": 16
+   },
+   "Land": {
+    "row": 6,
+    "frames": 17
+   },
+   "Walk": {
+    "row": 7,
+    "frames": 14
+   },
+   "Look": {
+    "row": 8,
+    "frames": 12
+   },
+   "Peck": {
+    "row": 9,
+    "frames": 12
+   },
+   "Flick": {
+    "row": 10,
+    "frames": 12
+   },
+   "Sing_Flight": {
+    "row": 11,
+    "frames": 12
+   },
+   "Hop_Small": {
+    "row": 12,
+    "frames": 7
+   }
+  }
+ },
+ "femelle": {
+  "cell": 256,
+  "cols": 17,
+  "rows": 13,
+  "anims": {
+   "Fly": {
+    "row": 0,
+    "frames": 10
+   },
+   "Hover": {
+    "row": 1,
+    "frames": 12
+   },
+   "Idle_Perch": {
+    "row": 2,
+    "frames": 12
+   },
+   "Sing_Perch": {
+    "row": 3,
+    "frames": 12
+   },
+   "Hop": {
+    "row": 4,
+    "frames": 10
+   },
+   "Takeoff": {
+    "row": 5,
+    "frames": 16
+   },
+   "Land": {
+    "row": 6,
+    "frames": 17
+   },
+   "Walk": {
+    "row": 7,
+    "frames": 14
+   },
+   "Look": {
+    "row": 8,
+    "frames": 12
+   },
+   "Peck": {
+    "row": 9,
+    "frames": 12
+   },
+   "Flick": {
+    "row": 10,
+    "frames": 12
+   },
+   "Sing_Flight": {
+    "row": 11,
+    "frames": 12
+   },
+   "Hop_Small": {
+    "row": 12,
+    "frames": 7
+   }
+  }
+ },
+ "fps": {
+  "Fly": 6,
+  "Hover": 5,
+  "Idle_Perch": 3,
+  "Sing_Perch": 10,
+  "Hop": 3,
+  "Takeoff": 16,
+  "Land": 16,
+  "Walk": 8,
+  "Look": 3,
+  "Peck": 6,
+  "Flick": 10,
+  "Sing_Flight": 6,
+  "Hop_Small": 4
+ },
+ "note": "Oiseau regarde a droite. Ligne = animation. fps = images par seconde de lecture conseillee. Vol et envol : l'oiseau est deja en l'air dans la cellule."
+}
