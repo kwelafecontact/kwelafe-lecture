@@ -66,13 +66,13 @@ function morceau(list){
 const atlas=await new T.TextureLoader().loadAsync('flore-atlas.webp');
 atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=small?2:4;atlas.generateMipmaps=true;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.magFilter=T.LinearFilter;
 const mat=new T.ShaderMaterial({
-  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(16).fill(0)}},
-  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;attribute float aSlot;uniform vec3 uCam;uniform float uCols,uRows,uNear[16];varying vec2 vUv;varying float vD,vT;
+  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(ESP3D.length).fill(0)}},
+  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;attribute float aSlot;uniform vec3 uCam;uniform float uCols,uRows,uNear[${ESP3D.length}];varying vec2 vUv;varying float vD,vT;
   void main(){vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
    vec3 p=position+right*aCorner.x*aInfo.x+vec3(0.,aCorner.y*aInfo.x,0.);
    vUv=vec2((aInfo.y+aCorner.x+.5)/uCols,1.-(aInfo.z+1.-aCorner.y)/uRows);vD=length(d);vT=aInfo.w;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-   if(aSlot>-.5){float n=0.;for(int i=0;i<16;i++)if(float(i)==floor(aSlot+.5))n=uNear[i];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);}}`,
+   if(aSlot>-.5){float n=0.;n=uNear[int(aSlot+.5)];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);}}`,
   fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT;
   void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
    vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
