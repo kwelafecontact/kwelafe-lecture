@@ -32,7 +32,7 @@ const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string;
 const gouttesDispo = (n: number): Goutte[] => (Object.keys(GOUTTES) as Goutte[]).filter((g) => n >= GOUTTES[g].depuis);
 type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean; /** guirlande : numéro du motif auquel appartient ce fruit */ m?: number };
 /** Guêpe sortie du nid : elle vise la tant en tournant lentement, on l'évite en s'écartant. */
-type Chasseuse = { x: number; y: number; h: number; t: number; fuite: boolean; pres: number; touche: boolean };
+type Chasseuse = { e: number; x: number; y: number; h: number; t: number; fuite: boolean; pres: number; touche: boolean };
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number; parfaits: number; parfaitsMax: number; motifs: number; gouttes: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
@@ -155,6 +155,26 @@ function oiseaux(): OiseauxKw | null {
   if (w.KwFX_OISEAUX) { if (!oiseauxKw) { oiseauxKw = w.KwFX_OISEAUX; oiseauxKw.charger("tectec"); } return oiseauxKw; }
   if (!oiseauxDemande) { oiseauxDemande = true; const s = document.createElement("script"); s.src = "/jeux-3d/commun/kwelafe-fx-oiseaux.js"; s.async = true; document.head.appendChild(s); }
   return null;
+}
+/** Les trois guêpes jaunes de La Réunion (jaune, rayée, orangée) viennent du module KwFX Guêpes ; le petit dessin du moteur reste le repli. */
+type GuepesKw = { dessiner: (g: CanvasRenderingContext2D, espece: string, o: { t: number; x: number; y: number; taille: number; angle: number; sens: number }) => boolean; charger: () => unknown };
+const ESPECES = ["jaune", "rayee", "orangee"];
+let guepesKw: GuepesKw | null = null, guepesDemande = false;
+function guepesModule(): GuepesKw | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { KwFX_GUEPES?: GuepesKw };
+  if (w.KwFX_GUEPES) { if (!guepesKw) { guepesKw = w.KwFX_GUEPES; guepesKw.charger(); } return guepesKw; }
+  if (!guepesDemande) { guepesDemande = true; const s = document.createElement("script"); s.src = "/jeux-3d/commun/kwelafe-fx-guepes.js"; s.async = true; document.head.appendChild(s); }
+  return null;
+}
+/** Nombre d'espèces rencontrées au niveau n : la jaune dès le 4, la rayée dès le 10, l'orangée dès le 20. */
+const nbEspeces = (n: number) => (n >= 20 ? 3 : n >= 10 ? 2 : 1);
+/** angle = cap de la guêpe en radians (0 = vers la droite) ; la planche regarde à droite, on la retourne quand elle va vers la gauche. */
+function guepeKwDessin(ctx: CanvasRenderingContext2D, esp: number, x: number, y: number, taille: number, t: number, cap: number) {
+  const gm = guepesModule(), gauche = Math.cos(cap) < 0;
+  if (gm && gm.dessiner(ctx, ESPECES[esp] ?? "jaune", { t, x, y, taille: taille * 1.9, angle: gauche ? Math.atan2(-Math.sin(cap), -Math.cos(cap)) : cap, sens: gauche ? -1 : 1 })) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(gauche ? Math.atan2(-Math.sin(cap), -Math.cos(cap)) : cap); if (!gauche) ctx.scale(-1, 1);
+  guepe(ctx, 0, 0, taille, t); ctx.restore();
 }
 function tecTec(ctx: CanvasRenderingContext2D, x: number, y: number, taille: number, t: number, sens = 1, sexe: "male" | "femelle" = "male", anim = "Fly") {
   const ox = oiseaux();
@@ -316,6 +336,7 @@ class Letchis implements Jeu {
     else type = r < this.pGuepe ? "guepe" : r < this.pGuepe + this.pDegat ? (c.rnd() < 0.35 ? "noyau" : "peau") : r < this.pGuepe + this.pDegat + this.pFeuille ? "feuille" : cf.dores && c.rnd() < 0.04 ? "or" : cf.grappes && c.rnd() < 0.075 ? "grappe" : "letchi";
     let g: Goutte | undefined, k = 0;
     if (type === "peau") k = c.rnd() < 0.5 ? 0 : 1;
+    if (type === "guepe") k = Math.floor(c.rnd() * nbEspeces(this.niveau));
     // variété de fruits au fil des niveaux : letchi ouvert, chair pelée, chair croquée
     if (type === "letchi") {
       const q = c.rnd(), n = this.niveau;
@@ -514,7 +535,7 @@ class Letchis implements Jeu {
       this.nidPause -= dt;
       if (this.nidPause <= 0) {
         this.nidAcreer--; this.nidPause = 0.5;
-        this.chasseuses.push({ x: this.nidX + (c.rnd() - 0.5) * 24, y: 56, h: Math.PI / 2 + (c.rnd() - 0.5) * 1.2, t: 0, fuite: false, pres: 999, touche: false });
+        this.chasseuses.push({ e: Math.floor(c.rnd() * nbEspeces(niv)), x: this.nidX + (c.rnd() - 0.5) * 24, y: 56, h: Math.PI / 2 + (c.rnd() - 0.5) * 1.2, t: 0, fuite: false, pres: 999, touche: false });
         if (this.nidAcreer === 0) this.nidProchain = Math.max(7, 12 - niv * 0.05) * (this.cfg.orage ? 1.5 : 1) * (0.8 + c.rnd() * 0.4);
       }
     } else {
@@ -539,9 +560,9 @@ class Letchis implements Jeu {
       const cx = g.fuite ? g.x + (g.x < this.px ? -400 : 400) : this.px, cy = g.fuite ? -200 : py + 8;
       const voulu = g.fuite ? Math.atan2(-1, g.x < this.px ? -0.5 : 0.5) : Math.atan2(cy - g.y, cx - g.x);
       let d = voulu - g.h; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      const tour = g.fuite ? 3 : 1.7 * Math.min(1, g.t / 0.8 + 0.3);
+      const tour = g.fuite ? 3 : 1.7 * (g.e === 1 ? 1.12 : 1) * Math.min(1, g.t / 0.8 + 0.3);
       g.h += Math.max(-tour * dt, Math.min(tour * dt, d));
-      const v = vit * Math.min(1, 0.6 + g.t * 0.5) * (g.fuite ? 1.35 : 1);
+      const v = vit * (g.e === 2 ? 1.1 : 1) * Math.min(1, 0.6 + g.t * 0.5) * (g.fuite ? 1.35 : 1);
       g.x += Math.cos(g.h) * v * dt + Math.cos(g.h + Math.PI / 2) * Math.sin(g.t * 9) * 22 * dt;
       g.y += Math.sin(g.h) * v * dt + Math.sin(g.h + Math.PI / 2) * Math.sin(g.t * 9) * 22 * dt;
       if (!g.fuite) {
@@ -663,7 +684,7 @@ class Letchis implements Jeu {
     if (this.nidActif) nidGuepes(ctx, this.nidX, 4, 76, this.temps, this.nidAlerte > 0 ? 1 : this.nidAcreer > 0 ? 0.5 : 0);
     for (const ch of this.chutes) {
       if (ch.type === "guepe") {
-        guepe(ctx, ch.x, ch.y, 48, this.temps);
+        guepeKwDessin(ctx, ch.k ?? 0, ch.x, ch.y, 52, this.temps + ch.rot, Math.PI / 2 + Math.sin(ch.t * 4) * 0.35);
         // la guêpe est annoncée avant d'entrer dans l'écran
         if (ch.y < 34) texteContour(ctx, "!", Math.max(22, Math.min(L - 22, ch.x)), 24, 26, "#ff8a7a");
       } else if (ch.type === "feuille") {
@@ -726,12 +747,10 @@ class Letchis implements Jeu {
       }
     }
     for (const g of this.chasseuses) {
-      const dir = Math.cos(g.h) >= 0 ? 1 : -1;
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       const hl = ctx.createRadialGradient(g.x, g.y, 3, g.x, g.y, 34); hl.addColorStop(0, "rgba(255,60,40,0.32)"); hl.addColorStop(1, "rgba(255,60,40,0)");
       ctx.fillStyle = hl; ctx.fillRect(g.x - 40, g.y - 40, 80, 80); ctx.restore();
-      ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(dir > 0 ? g.h : Math.atan2(-Math.sin(g.h), -Math.cos(g.h))); if (dir > 0) ctx.scale(-1, 1);
-      guepe(ctx, 0, 0, 50, this.temps + g.t); ctx.restore();
+      guepeKwDessin(ctx, g.e, g.x, g.y, 54, this.temps + g.t, g.h);
     }
     for (const o of this.oi) if (o.e !== "attente") tecTec(ctx, o.x, o.y - 10, 64, this.temps - o.t0, o.sens, o.sexe, o.anim);
     // la tant (vraie tant en image) : les letchis attrapés s'empilent dedans, et la jauge de série se lit sur son bord
