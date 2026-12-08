@@ -200,6 +200,13 @@ function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.m
 
 
 // ---------- faisceaux de soleil dans les cirques (Mafate, Cilaos, Salazie) : fûts de lumière obliques, visibles de jour, plus nets dans la brume ----------
+// Étalonnage des couleurs : deux voiles en mélange « lumière douce » (ombres vers le bleu-vert, lumières vers le chaud), plus chaud à l'aube et au crépuscule, froid la nuit, léger vignettage
+const GRAD=(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:soft-light;opacity:.55';
+ const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,20,30,.28) 100%)';
+ document.body.appendChild(d);document.body.appendChild(v);let der='';
+ function maj(p,c){const w=Math.pow(Math.min(1,Math.abs(p-.5)*2),1.6),N=NUIT.N,r=Math.round(255*(1-N)+70*N),g=Math.round((205-45*w)*(1-N)+110*N),b=Math.round((150-70*w)*(1-N)+230*N);
+  const top='rgba(40,125,150,'+(.5*(1-N)+.3*N).toFixed(2)+')',bot='rgba('+r+','+g+','+b+',.75)',k=top+bot;if(k===der)return;der=k;d.style.background='linear-gradient(to bottom,'+top+' 0%,rgba(128,128,128,0) 45%,'+bot+' 100%)';}
+ return{maj,div:d,vig:v};})();
 const FAISC=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=256;const g=cv.getContext('2d'),im=g.createImageData(64,256);
  for(let y=0;y<256;y++)for(let x=0;x<64;x++){const u=(x-31.5)/32,v=y/255,a=Math.exp(-u*u*3.2)*Math.sin(Math.PI*Math.pow(v,.8))*(.55+.45*Math.sin(v*9+u*3));const i=(y*64+x)*4;im.data[i]=255;im.data[i+1]=236;im.data[i+2]=178;im.data[i+3]=Math.max(0,Math.min(255,a*255));}
  g.putImageData(im,0,0);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
@@ -299,7 +306,7 @@ function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
  {const dir=new T.Vector3();cam.getWorldDirection(dir);const al=dir.x*c.pos[0]/n+dir.y*c.pos[1]/n+dir.z*c.pos[2]/n,vis=Math.max(0,(al-.35)/.65),vu=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.8));
   soleilRayons.position.copy(soleilGlow.position);soleilRayons.scale.setScalar(d*1.7);soleilRayons.material.rotation=t*.012;soleilRayons.material.opacity=Math.min(.75,vis*vis*(.35+.65*c.dore)*vu*.9);}
- FAISC.maj(t,c);NUIT.maj(t,c);host.oceanUniforms.uNuit.value=NUIT.N*.92;host.r.toneMappingExposure=1.12*(1-.62*NUIT.N);REL.arc(c.pos,(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.6)));cielSon=c;return c;}
+ FAISC.maj(t,c);NUIT.maj(t,c);host.oceanUniforms.uNuit.value=NUIT.N*.92;host.r.toneMappingExposure=1.12*(1-.62*NUIT.N);REL.arc(c.pos,(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.6)));GRAD.maj(p,c);cielSon=c;return c;}
 
 // ---------- Décor du jeu : repères, bancs de poissons, nuages ----------
 const SITE_MESH=SITES.map(q=>{const h=1.5,g=new T.CylinderGeometry(.04,.07,h,10,1,true);g.translate(0,h/2,0);
@@ -335,8 +342,9 @@ const ALB=(()=>{try{return JSON.parse(localStorage.getItem('kwPailleAlb')||'[]')
 let photoAsk=false;
 
 // ---------- Effets de vol : ombre, éclaboussures, sillage ----------
-const ombre=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false,fog:false}));
-ombre.rotation.x=-Math.PI/2;ombre.frustumCulled=false;ombre.renderOrder=2;s.add(ombre);
+const TEXD=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.55,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
+const ombre=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({color:0x0a1418,map:TEXD,transparent:true,opacity:.3,depthWrite:false,fog:false}));
+ombre.rotation.order='XYZ';ombre.rotation.x=-Math.PI/2;ombre.frustumCulled=false;ombre.renderOrder=2;s.add(ombre);
 const MER=-.0077;
 const NSPL=4,splRings=[];for(let i=0;i<NSPL;i++){const g=new T.RingGeometry(.8,1,28);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe9fbff,transparent:true,opacity:0,depthWrite:false,fog:false,side:T.DoubleSide}));m.visible=false;m.frustumCulled=false;s.add(m);splRings.push(m);}
 const NGO=22,gouttes=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xdff7ff,transparent:true,opacity:.9,depthWrite:false,fog:false}),NGO);gouttes.frustumCulled=false;gouttes.visible=false;s.add(gouttes);
@@ -352,12 +360,17 @@ function majSplash(dt){
  GO.forEach((g,i)=>{g.vy-=.14*dt;g.x+=g.vx*dt;g.y=Math.max(MER,g.y+g.vy*dt);g.z+=g.vz*dt;const q=g.y<=MER+1e-6?0:.0011;D.position.set(g.x,g.y,g.z);D.rotation.set(0,0,0);D.scale.setScalar(q);D.updateMatrix();gouttes.setMatrixAt(i,D.matrix);});
  gouttes.instanceMatrix.needsUpdate=true;}
 const NSIL=10,sil=[];for(let i=0;i<NSIL;i++){const g=new T.RingGeometry(.7,1,20);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));m.visible=false;m.frustumCulled=false;s.add(m);sil.push({m,t:9});}
+const NWK=small?18:30,WK=[];for(let i=0;i<NWK;i++){const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({color:0xffffff,map:TEXD,transparent:true,opacity:0,depthWrite:false,fog:false}));m.rotation.x=-Math.PI/2;m.visible=false;m.frustumCulled=false;s.add(m);WK.push({m,t:9,x:0,z:0,vx:0,vz:0});}
+let wkT=0,wkI=0;
+function majV(dt){wkT-=dt;const haut=E.y-MER,fx=Math.sin(E.cap),fz=Math.cos(E.cap);
+ if(wkT<=0&&solKm(E.x,E.z)<=0&&haut<.022){wkT=.03;for(const sd of[-1,1]){const q=WK[wkI++%NWK];q.t=0;q.x=E.x-fx*.0012+fz*sd*.0004;q.z=E.z-fz*.0012-fx*sd*.0004;q.vx=fz*sd*.02;q.vz=-fx*sd*.02;q.m.visible=true;}}
+ WK.forEach(q=>{if(q.t>=1){q.m.visible=false;return;}q.t+=dt/1.7;q.x+=q.vx*dt;q.z+=q.vz*dt;q.m.position.set(q.x,MER+.00015,q.z);q.m.scale.setScalar(.0035+q.t*.012);q.m.material.opacity=.85*(1-q.t)*(1-q.t);});}
 let silT=0,silI=0;
 function majSillage(dt){silT-=dt;const haut=E.y-MER;
  if(silT<=0&&solKm(E.x,E.z)<=0&&haut<.03){silT=.07;const q=sil[silI++%NSIL];q.t=0;q.m.position.set(E.x,MER+.0001,E.z);q.m.visible=true;}
  sil.forEach(q=>{if(q.t>=1){q.m.visible=false;return;}q.t+=dt/1.1;q.m.scale.setScalar(.0016+q.t*.016);q.m.material.opacity=.5*(1-q.t);});}
 function majOmbre(){const g=solKm(E.x,E.z),sol=g>0?g+.0003:MER+.0001,haut=Math.max(0,E.y-sol);
- ombre.position.set(E.x,sol,E.z);ombre.scale.setScalar(.0016+haut*.0025);ombre.material.opacity=Math.max(0,.34-haut*.9);ombre.visible=ombre.material.opacity>.02;}
+ ombre.position.set(E.x,sol,E.z);ombre.rotation.z=E.cap;{const k=.0016+haut*.0025;ombre.scale.set(k*1.5,k*.85,1);}ombre.material.opacity=Math.max(0,.34-haut*.9);ombre.visible=ombre.material.opacity>.02;}
 
 // ---------- Gestes : glisser (haut = monter, côtés = tourner), clavier, bouton pour battre des ailes ----------
 document.querySelectorAll('.zone-interactive').forEach(element=>{element.addEventListener('touchend',function(event){event.preventDefault();event.stopPropagation();},{passive:false});});
@@ -438,7 +451,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();FL
  if(E.pose){const mk=E.marche||0,ph=E.pas||0;O1.pieds.forEach((f,i)=>{f.position.z=f.userData.z0+Math.sin(ph+i*Math.PI)*mk*.00004*0+Math.sin(ph+i*Math.PI)*mk*(O1.hauteurSol*.9);f.position.y=-O1.hauteurSol*.58+Math.max(0,Math.cos(ph+i*Math.PI))*mk*O1.hauteurSol*.25;});
   corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else{corps.rotation.z=0;corps.position.y=0;}
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=E.pose?.55:Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
- majBancs(t);majOmbre();majSillage(rdt);if(E.ralenti<=0)majSplash(0);
+ majBancs(t);majOmbre();majSillage(rdt);majV(rdt);if(E.ralenti<=0)majSplash(0);
  const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);NUAG.maj(t,cielC);
  if(!paused&&dt>0){const p0=VOL.phase(E.temps||0);
   if(!vuAube&&E.temps>2&&p0<.25){vuAube=true;vers('L\'aube pose de l\'or sur les pitons.',7000,true);}

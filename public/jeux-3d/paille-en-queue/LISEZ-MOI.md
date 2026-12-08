@@ -139,3 +139,6 @@ Les chutes (Langevin, Niagara, Takamaka, Anse des Cascades) et les bassins (Aigr
 
 ## Flore plus variée (8 déc. 2026)
 Sept nouvelles silhouettes d'arbres en 3D (takamaka, latanier, fanjan, forêt de montagne type tan rouge/mapou, nuxia, bambou des Hauts, ambaville) et une zonation par étage : littoral, forêt humide, forêt de montagne, tamarins des Hauts, landes. Le côté au vent humide favorise fanjans et tamarins, le côté sec les lataniers. Sprites : tan rouge, mapou, bois de couleurs et gaulette ajoutés aux indigènes ; « trochetia » corrigé en bois de clochette (Trochetia granulata, endémique de La Réunion). Non mesuré sur iPhone/iPad.
+
+## Ombre, sillage, dauphins, étalonnage (8 déc. 2026)
+Ombre douce orientée dans le cap, sillage en V d'écume derrière l'oiseau au ras de la mer, deux groupes de dauphins (bonds en arc, toute l'année, côte ouest) en plus des baleines d'hiver, étalonnage par deux voiles en lumière douce (ombres bleu-vert, lumières chaudes, plus chaud à l'aube et au crépuscule) et léger vignettage. Côtes de cultures non faites : elles contredisent l'île d'avant la colonisation. Non mesuré sur iPhone/iPad.
