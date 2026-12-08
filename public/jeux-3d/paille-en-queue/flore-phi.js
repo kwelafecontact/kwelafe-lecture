@@ -2,6 +2,7 @@
 // Règles communes, toutes tirées de φ = 1,618 : tronc = 1/φ² de la hauteur, houppier = 1/φ de sa hauteur en rayon, branches et folioles réduites de 1/φ à chaque niveau,
 // feuilles, pétales et fleurons posés à l'angle d'or (137,508°), nombres de feuilles et de pétales pris dans la suite de Fibonacci (5, 8, 13, 21, 34).
 // On construit à la hauteur réelle en mètres (colonne 5 de flore-data.js) pour garder les bonnes proportions, puis on ramène à la hauteur 1 comme les modèles Blender. `?phi=0` pour couper et garder les billboards.
+import {TAKAMAKA} from './takamaka-data.js';
 export const PHI=(1+Math.sqrt(5))/2, ANGLE_OR=Math.PI*2/(PHI*PHI); // 137,508°
 export const FIB=[1,2,3,5,8,13,21,34,55];
 const DEG=Math.PI/180;
@@ -342,7 +343,15 @@ export const DEJA_3D=[0,1,2,3,4,10,34,35,45,111,84,7,59,38,15,14];
 export const INDICES_PHI=Object.keys(FICHES).map(Number).filter(k=>!DEJA_3D.includes(k));
 export const PHI_ACTIF=typeof location==='undefined'||!/[?&]phi=0\b/.test(location.search);
 
+// modèles faits dans Blender qui remplacent la plante générée (même format de retour)
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+function depuisBlender(D){const P=new Int16Array(b64(D.pos).buffer),N=new Int8Array(b64(D.nor).buffer),C=b64(D.col),I=new Uint16Array(b64(D.idx).buffer);
+  const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(C.length);
+  for(let i=0;i<P.length;i++)pos[i]=P[i]/20000;for(let i=0;i<N.length;i++)nor[i]=N[i]/127;for(let i=0;i<C.length;i++)col[i]=Math.pow(C[i]/255,2.2);
+  return {pos,nor,col,idx:I};}
+const BLENDER={5:TAKAMAKA};
 export function genererPhi(k,H){
+  if(BLENDER[k]&&!/[?&]takamaka=phi\b/.test(location.search))return depuisBlender(BLENDER[k]);
   const f=FICHES[k];if(!f)return null;
   const m=new Maillage(),rng=graine(k*7919+13);
   FAM[f[0]](H,f[1],m,rng);
