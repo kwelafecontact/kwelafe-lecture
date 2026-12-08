@@ -243,3 +243,9 @@ Les 100 plantes qui n'avaient qu'un billboard reçoivent un volume 3D généré 
 - **Branchement** : `arbres3d.js` crée une instance par espèce autour de l'oiseau, `flore.js` masque le billboard correspondant (le tableau `uNear` suit le nombre d'espèces). `?phi=0` coupe tout et rend les billboards.
 - **Contrôle** : `galerie-phi.html?p=0..4` montre les plantes côte à côte ; 100 espèces générées, 0 erreur de géométrie, 110 838 triangles au total, 4 964 au maximum pour une espèce.
 - **Limites** : formes simplifiées (faible nombre de faces) faites d'après la morphologie connue de chaque espèce, sans image de référence par espèce ; couleurs à affiner ; mesuré dans Chromium en rendu logiciel seulement, non testé sur iPhone ni iPad. La faune (21 animaux) reste en billboards.
+
+## Époque du jeu : 1970 (8 déc. 2026, remplace 1950 par défaut)
+`?epoque=1950`, `?epoque=1850` et `?epoque=2026` restent disponibles.
+- **Population** : environ 450 000 habitants ; recensements de 1967 (416 525) et de 1974 (476 675). Les sources se contredisent (392 900 en 1967 pour une autre, 469 087 en 1970 pour populationpyramid) : le jeu ne garde que l'ordre de grandeur.
+- **Ce qui change depuis 1950** : 1,6 fois plus de maisons autour des mêmes bourgs, routes goudronnées plus larges et plus sombres, plus de petit train (voie ferrée retirée), route du Littoral en service depuis 1963, aéroport de Gillot ouvert aux avions à réaction.
+- **Limites** : la liste des 8 usines à sucre est celle de 1950, sans vérification année par année pour 1970 (seul fait vérifié : Beaufonds a fermé en 1996, donc tournait encore) ; positions des maisons et des routes approximatives, aucune carte d'archive numérisée ; non testé sur iPhone ni iPad.

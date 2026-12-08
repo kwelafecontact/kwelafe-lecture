@@ -1,4 +1,4 @@
-// Repères humains de Paille-en-queue (8 déc. 2026). Époque par défaut : 1950 (?epoque=1850 ou ?epoque=2026 pour comparer) : kaz créoles en bois, paille et tôle, route de ceinture complète, route des Plaines, route de Cilaos (ouverte en 1932), petit train de Saint-Benoît à Saint-Pierre, usines à sucre, pas de route du Littoral (1963). Époque 1850 : l'île en 1850, deux ans après l'abolition de l'esclavage (20 décembre 1848), quatre ans avant l'achèvement de la route de ceinture :
+// Repères humains de Paille-en-queue (8 déc. 2026). Époque par défaut : 1970 (?epoque=1950, ?epoque=1850 ou ?epoque=2026 pour comparer ; en 1970 le petit train est fermé) : kaz créoles en bois, paille et tôle, route de ceinture complète, route des Plaines, route de Cilaos (ouverte en 1932), petit train de Saint-Benoît à Saint-Pierre, usines à sucre, pas de route du Littoral (1963). Époque 1850 : l'île en 1850, deux ans après l'abolition de l'esclavage (20 décembre 1848), quatre ans avant l'achèvement de la route de ceinture :
 // peu de maisons, des chemins de terre, des champs de canne et des petites usines à sucre qui fument. Ni route goudronnée, ni train (il arrive en 1882), ni port du Port, ni aéroport.
 // ?epoque=2026 remet les villages, la route et les deux sucreries d'aujourd'hui (version moderne, pour comparer).
 // Tout est généré sur le relief du jeu (solKm) : aucune donnée cadastrale, positions approximatives. ?habitat=0 pour couper.
@@ -19,7 +19,7 @@ const USINES_1950=[['saint-andre',.8,0],['saint-benoit',.8,0],['saint-paul',.9,.
 const USINES_1850=[['saint-andre',.8],['saint-benoit',.8],['sainte-rose',.7],['saint-joseph',.8],['saint-pierre',.9],['saint-louis',.9],['saint-leu',.7],['saint-paul',.9],['saint-denis',.9]];
 export function creerHabitat({scene,solKm,SITES,small}){
  if(/[?&]habitat=0\b/.test(location.search))return {maj(){},habite:()=>false};
- const EP=/[?&]epoque=(2026|actuel)\b/.test(location.search)?2026:/[?&]epoque=1850\b/.test(location.search)?1850:1950,ANCIEN=EP<2026;
+ const EP=/[?&]epoque=(2026|actuel)\b/.test(location.search)?2026:/[?&]epoque=1850\b/.test(location.search)?1850:/[?&]epoque=1950\b/.test(location.search)?1950:1970,ANCIEN=EP<2026,E50=EP===1950||EP===1970;
  let sd=20261208;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
  const site=id=>SITES.find(q=>q.id===id);
  const pente=(x,z)=>Math.max(Math.abs(solKm(x+.04,z)-solKm(x-.04,z)),Math.abs(solKm(x,z+.04)-solKm(x,z-.04)));
@@ -29,14 +29,14 @@ export function creerHabitat({scene,solKm,SITES,small}){
  const habite=(x,z)=>{const I=Math.floor(x/.3),J=Math.floor(z/.3);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=zones.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}return false;};
  // ---------- villages : murs pastel et toits de tôle colorés ----------
  const murs=[],toits=[];
- (EP===1850?VILLES_1850:EP===1950?VILLES_1950:VILLES).forEach(([id,n,ray])=>{const q=site(id);if(!q)return;const nn=Math.round(n*(small?.7:1));
+ (EP===1850?VILLES_1850:E50?VILLES_1950:VILLES).forEach(([id,n,ray])=>{const q=site(id);if(!q)return;const nn=Math.round(n*(EP===1970?1.6:1)*(small?.7:1));
   for(let k=0,essais=0;k<nn&&essais<nn*8;essais++){
    const a=rnd()*6.283,d=Math.abs((rnd()+rnd()+rnd()-1.5))*ray*1.15,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d,g=solKm(x,z);
    if(g<.006||pente(x,z)>.018)continue;
    murs.push([x,g,z,a]);clair(x,z,.055);k++;}});
- {const nm=murs.length,wall=new T.InstancedMesh(ANCIEN?(EP===1950?new T.BoxGeometry(.024,.012,.017):new T.BoxGeometry(.028,.014,.02)):new T.BoxGeometry(.02,.009,.014),new T.MeshLambertMaterial({color:0xffffff}),nm),
-   roof=new T.InstancedMesh(ANCIEN?(EP===1950?new T.ConeGeometry(.02,.009,4):new T.ConeGeometry(.023,.011,4)):new T.ConeGeometry(.0165,.0065,4),new T.MeshLambertMaterial({color:0xffffff}),nm);
-  const pas=EP===1950?[0xd9c9a8,0xc4a878,0x9c8a6a,0xe6dcc4,0xb9c9d6,0xcfa090]:ANCIEN?[0xf1e8d4,0xe8dcc0,0xcdb48a,0xa88b62,0xf4efe2]:[0xf4ead6,0xf2d9b8,0xe9f0e0,0xf6e3e3,0xdfeaf5,0xfaf3c8],tol=EP===1950?[0x8a8f95,0x9a5a3c,0x8a8f95,0x6b4b2e,0xb59a52,0xa5523a]:ANCIEN?[0x6b4b2e,0x7a5a36,0x5d4630,0xb59a52,0xa88c48]:[0xb8452e,0x9b2f2f,0x3d6f9b,0x3f7d4f,0x8a8f95,0xc7682c],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color(),sc=new T.Vector3(1,1,1);
+ {const nm=murs.length,wall=new T.InstancedMesh(ANCIEN?(E50?new T.BoxGeometry(.024,.012,.017):new T.BoxGeometry(.028,.014,.02)):new T.BoxGeometry(.02,.009,.014),new T.MeshLambertMaterial({color:0xffffff}),nm),
+   roof=new T.InstancedMesh(ANCIEN?(E50?new T.ConeGeometry(.02,.009,4):new T.ConeGeometry(.023,.011,4)):new T.ConeGeometry(.0165,.0065,4),new T.MeshLambertMaterial({color:0xffffff}),nm);
+  const pas=E50?[0xd9c9a8,0xc4a878,0x9c8a6a,0xe6dcc4,0xb9c9d6,0xcfa090]:ANCIEN?[0xf1e8d4,0xe8dcc0,0xcdb48a,0xa88b62,0xf4efe2]:[0xf4ead6,0xf2d9b8,0xe9f0e0,0xf6e3e3,0xdfeaf5,0xfaf3c8],tol=E50?[0x8a8f95,0x9a5a3c,0x8a8f95,0x6b4b2e,0xb59a52,0xa5523a]:ANCIEN?[0x6b4b2e,0x7a5a36,0x5d4630,0xb59a52,0xa88c48]:[0xb8452e,0x9b2f2f,0x3d6f9b,0x3f7d4f,0x8a8f95,0xc7682c],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color(),sc=new T.Vector3(1,1,1);
   murs.forEach(([x,g,z,a],i)=>{e.set(0,a*3,0);q.setFromEuler(e);const f=.8+rnd()*.5;sc.set(f,1,f);
    m.compose(new T.Vector3(x,g+.008,z),q,sc);wall.setMatrixAt(i,m);c.setHex(pas[(rnd()*pas.length)|0]);wall.setColorAt(i,c);
    e.set(0,a*3+.785,0);q.setFromEuler(e);m.compose(new T.Vector3(x,g+.0195,z),q,sc);roof.setMatrixAt(i,m);c.setHex(tol[(rnd()*tol.length)|0]);roof.setColorAt(i,c);});
@@ -48,8 +48,8 @@ export function creerHabitat({scene,solKm,SITES,small}){
  {const pose=(x,z,lo,hi)=>{for(let k=0;k<70;k++){const g=solKm(x,z),L=Math.hypot(x,z)||1;if(g<lo){x-=x/L*.12;z-=z/L*.12;}else if(g>hi){x+=x/L*.12;z+=z/L*.12;}else break;}return [x,z];};
   // point de passage sur la Montagne : entre Saint-Paul et Saint-Denis, plus haut que la côte
   const montagne=()=>{const a=site('saint-paul'),b=site('saint-denis');if(!a||!b)return null;let x=(a.x+b.x)/2,z=(a.z+b.z)/2;const L=Math.hypot(x,z)||1;for(let k=0;k<80;k++){const g=solKm(x,z);if(g>=.35)break;x-=x/L*.15;z-=z/L*.15;}return [x,z];};
-  const LIGNES=EP===1950?[['saint-denis','saint-andre','saint-benoit','sainte-rose','saint-philippe','saint-joseph','saint-pierre','saint-louis','saint-leu','saint-gilles','saint-paul'],['saint-paul','@montagne','saint-denis'],['saint-pierre','le-tampon','plaine-cafres','plaine-palmistes','saint-benoit'],['saint-louis','cilaos'],['saint-andre','salazie','hell-bourg']]:ANCIEN?[['saint-denis','saint-andre','saint-benoit','sainte-rose'],['saint-philippe','saint-joseph','saint-pierre','saint-louis','etang-sale','saint-leu','saint-gilles','saint-paul'],['saint-paul','@montagne','saint-denis']]:[RT_2026];
-  const pos=[],idx=[],w=EP===1950?.0058:ANCIEN?.0065:.0075;let base=0;
+  const LIGNES=E50?[['saint-denis','saint-andre','saint-benoit','sainte-rose','saint-philippe','saint-joseph','saint-pierre','saint-louis','saint-leu','saint-gilles','saint-paul'],['saint-paul','@montagne','saint-denis'],['saint-pierre','le-tampon','plaine-cafres','plaine-palmistes','saint-benoit'],['saint-louis','cilaos'],['saint-andre','salazie','hell-bourg']]:ANCIEN?[['saint-denis','saint-andre','saint-benoit','sainte-rose'],['saint-philippe','saint-joseph','saint-pierre','saint-louis','etang-sale','saint-leu','saint-gilles','saint-paul'],['saint-paul','@montagne','saint-denis']]:[RT_2026];
+  const pos=[],idx=[],w=EP===1970?.0066:E50?.0058:ANCIEN?.0065:.0075;let base=0;
   LIGNES.forEach(ids=>{const pts=[];
    for(let i=0;i+1<ids.length;i++){const P=id=>id==='@montagne'?(()=>{const m=montagne();return m?{x:m[0],z:m[1],mont:1}:null;})():site(id);const a=P(ids[i]),b=P(ids[i+1]);if(!a||!b)continue;
     const haut=a.mont||b.mont,L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(L/.18));
@@ -62,7 +62,7 @@ export function creerHabitat({scene,solKm,SITES,small}){
     if(i){const a=base+(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
    base+=pts.length*2;});
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:EP===1950?0x7d705c:ANCIEN?0x9a8460:0x4a4c50,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;groupe.add(mesh);}
+  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:EP===1970?0x5f5a52:E50?0x7d705c:ANCIEN?0x9a8460:0x4a4c50,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;groupe.add(mesh);}
  // ---------- petit train (CFR) : voie étroite de Saint-Benoît à Saint-Pierre, entre la route et la mer (branche sud fermée en 1956, branche nord en 1963) ----------
  if(EP===1950){const pos=[],idx=[];let base=0;const ids=['saint-benoit','saint-andre','gillot','saint-denis','le-port','saint-paul','saint-leu','saint-louis','saint-pierre'],pts=[];
   for(let i=0;i+1<ids.length;i++){const a=site(ids[i]),b=site(ids[i+1]);if(!a||!b)continue;const L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(L/.18));for(let k=0;k<n;k++){const t=k/n;let x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;for(let u=0;u<70;u++){const g=solKm(x,z),R=Math.hypot(x,z)||1;if(g<.006){x-=x/R*.12;z-=z/R*.12;}else if(g>.04){x+=x/R*.12;z+=z/R*.12;}else break;}pts.push([x,z]);}}
@@ -86,7 +86,7 @@ export function creerHabitat({scene,solKm,SITES,small}){
  // ---------- sucreries : cheminée, bâtiment, fumée qui monte et part vers l'ouest (les alizés soufflent de l'est) ----------
  const cv=document.createElement('canvas');cv.width=cv.height=64;{const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(235,235,235,.85)');g.addColorStop(1,'rgba(235,235,235,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
  const tex=new T.CanvasTexture(cv),fumees=[];
- const USINES=EP===1950?USINES_1950.map(([id,rec,lat])=>{const q=site(id);if(!q)return null;const L=Math.hypot(q.x,q.z)||1,ix=-q.x/L,iz=-q.z/L;return [id,'',ix*rec-iz*lat,iz*rec+ix*lat];}).filter(Boolean):ANCIEN?USINES_1850.map(([id,rec])=>{const q=site(id);if(!q)return null;const L=Math.hypot(q.x,q.z)||1;return [id,'',-q.x/L*rec,-q.z/L*rec];}).filter(Boolean):SUCRERIES;
+ const USINES=E50?USINES_1950.map(([id,rec,lat])=>{const q=site(id);if(!q)return null;const L=Math.hypot(q.x,q.z)||1,ix=-q.x/L,iz=-q.z/L;return [id,'',ix*rec-iz*lat,iz*rec+ix*lat];}).filter(Boolean):ANCIEN?USINES_1850.map(([id,rec])=>{const q=site(id);if(!q)return null;const L=Math.hypot(q.x,q.z)||1;return [id,'',-q.x/L*rec,-q.z/L*rec];}).filter(Boolean):SUCRERIES;
  USINES.forEach(([id,nom,dx,dz])=>{const q=site(id);if(!q)return;const x=q.x+dx,z=q.z+dz,g=Math.max(.005,solKm(x,z));
   const bat=new T.Mesh(ANCIEN?new T.BoxGeometry(.04,.016,.022):new T.BoxGeometry(.06,.022,.03),new T.MeshLambertMaterial({color:0x9aa0a6}));bat.position.set(x,g+.011,z);
   const chem=new T.Mesh(ANCIEN?new T.CylinderGeometry(.003,.0042,.05,10):new T.CylinderGeometry(.004,.0055,.07,10),new T.MeshLambertMaterial({color:0xa5523a}));chem.position.set(x+.02,g+(ANCIEN?.025:.035),z);
