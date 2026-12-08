@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
-import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
 import { urlVideo } from "@/lib/studio-videos";
@@ -24,14 +23,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
   if (!j || (j.verrouille && !admin)) notFound();
   const f = ficheStudio(jeu) ?? ficheParDefaut(j.id, j.troisD, j.accroche);
   const captures = aCaptures(j.id);
-  let acces = false;
-  if (session) {
-    if (admin || config.demo) acces = true;
-    else {
-      const c = await client(session);
-      acces = abonnementActif(c) || !!c.studio;
-    }
-  }
+  const acces = !!session;
   const cats = categoriesDe(j.id);
   const voisins = (cats[0] ? cats[0].jeux : [])
     .filter((x) => x.replace("3d:", "") !== j.id)
@@ -59,10 +51,9 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
               <>
                 <a className="pastille-jouer grand" href={session ? j.lien : `/auth/visiteur?suite=${encodeURIComponent(j.lien)}`}>Jouer gratuitement</a>
                 <small className="fiche-essai">Gratuit, sans compte.</small>
-                <a className="arcade-lien" href={config.studioAbonnementUrl}>Soutenir le projet · dès 2,99 € par mois</a>
               </>
             )}
-          {!acces && !session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
+          {!acces && <a className="arcade-lien" href="/auth/login">J'ai un compte Kwélafé</a>}
         </div>
       </div>
 

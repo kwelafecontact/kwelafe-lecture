@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
-import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxHorsCategories, jeuxEnCours, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
@@ -17,15 +16,8 @@ export default async function AccueilStudio() {
   // Hors du mode Studio cette page n'existe pas : les jeux de Kwélafé sont sur /jeux
   if (!config.studio) redirect("/jeux");
   const session = await lireSession();
-  let acces = false;
-  if (session) {
-    if (session.admin || config.demo) acces = true;
-    else {
-      const c = await client(session);
-      acces = abonnementActif(c) || !!c.studio;
-    }
-  }
   const admin = !!session?.admin;
+  const acces = !!session; // les jeux de Studio sont gratuits pour tous
   // Jeux pas encore terminés (hors liste des jeux ouverts), une seule fois chacun, réunis dans « Bientôt disponibles »
   const bientot = JEUX_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j && j.verrouille);
   const vedettes = VEDETTES_STUDIO.map((id) => jeuStudio(id, admin)).filter((j): j is JeuStudio => !!j);
@@ -89,18 +81,6 @@ export default async function AccueilStudio() {
         ))}
       </RangeeFleches>
 
-      {!acces && (
-        <section className="arcade-abo">
-          <div>
-            <h2>Les jeux sont gratuits. Soutiens le projet !</h2>
-            <p>Chaque abonné nous aide à terminer les jeux en préparation, à en créer de nouveaux et à améliorer ceux qui existent. Dès 2,99 € par mois, tu arrêtes quand tu veux, en deux clics.</p>
-          </div>
-          <div className="arcade-abo-boutons">
-            <a className="pastille-jouer" href={config.studioAbonnementUrl}>Soutenir le projet</a>
-            {!session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
-          </div>
-        </section>
-      )}
 
       <section className="arcade-avis" aria-label="Ton avis">
         <div>
@@ -213,10 +193,10 @@ export default async function AccueilStudio() {
 
       <section className="arcade-abo arcade-lire">
         <div>
-          <h2>Tu aimes lire ?</h2>
-          <p>Découvre la bibliothèque Kwélafé : des centaines de livres sur La Réunion, le créole et le patrimoine.</p>
+          <h2>Studio fait partie de Kwélafé</h2>
+          <p>Les jeux sont gratuits. Retrouve aussi toute l'app Kwélafé : des centaines de livres sur La Réunion, le créole et le patrimoine, Apprendre le créole et le Coin des enfants, avec le même compte.</p>
         </div>
-        <a className="arcade-lien" href={config.kwelafeUrl}>Découvrir Kwélafé</a>
+        <a className="arcade-lien" href={config.kwelafeUrl}>Ouvrir l'app Kwélafé</a>
       </section>
     </main>
   );

@@ -4,10 +4,9 @@ export const config = {
   studio: process.env.APP_MODE === "studio",
   // Mot qui, dans le nom du produit d'un contrat d'abonnement, désigne l'abonnement Studio.
   studioMot: (process.env.STUDIO_MOT || "studio").toLowerCase(),
-  studioAbonnementUrl: process.env.STUDIO_ABONNEMENT_URL || "https://kwelafeproduction.com/pages/kwelafe-studio",
-  // Paliers de soutien Studio (2,99 € existe ; 5,99 € et 9,99 € n'apparaissent que si leur adresse est renseignée)
-  studioSoutien5Url: process.env.STUDIO_SOUTIEN_5_URL || "https://kwelafeproduction.com/products/soutien-kwelafe-studio-5-99-par-mois",
-  studioSoutien9Url: process.env.STUDIO_SOUTIEN_9_URL || "https://kwelafeproduction.com/products/soutien-kwelafe-studio-9-99-par-mois",
+  // 8/12/2026 : l'abonnement Kwélafé Studio est supprimé, les jeux sont gratuits. Plus aucun lien de paiement ici.
+  // Adresse de Kwélafé Studio, pour le lien depuis l'app Kwélafé.
+  studioUrl: (process.env.STUDIO_URL || "https://kwelafe-studio.kwelafe-contact.workers.dev").replace(/\/$/, ""),
   kwelafeUrl: (process.env.KWELAFE_URL || "https://kwelafe-lecture.kwelafe-contact.workers.dev").replace(/\/$/, ""),
   appUrl: (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: process.env.SESSION_SECRET || "",
