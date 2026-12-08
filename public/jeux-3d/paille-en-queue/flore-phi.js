@@ -230,7 +230,7 @@ const FAM={arbre,conifere,palmier,fougere,bananier,touffe,bambou,buisson,fleur,r
 // ---------- Une fiche par espèce (indice de flore-data.js) : famille et réglages d'après la botanique ----------
 // tr : tronc, lf / lf2 : feuillage (base / bout), fl : fleurs, fr : fruits, w : largeur du houppier, tf : part du tronc.
 export const FICHES={
-  5:['arbre',{tr:0x4a3b2c,lf:0x3f7d36,lf2:0x5da44a,w:.62,nb:21,bs:.5,th:.04}],                            // takamaka : large, dense
+  5:['arbre',{tr:0x4a3b2c,lf:0x6aa83a,lf2:0xa2cc48,w:.62,nb:21,bs:.62,th:.04}],                            // takamaka : large, dense
   6:['conifere',{tr:0x5a4a3a,lf:0x6f8f50,lf2:0x8fae6a,w:.12,nt:13,hauteurEtage:1.4}],                       // filao : fin, retombant
   8:['arbre',{tr:0x5b4a3b,lf:0x4a8a3e,lf2:0xb04a30,w:.55,nb:13,aplat:.5,bs:.55,tf:.5,fl:null}],             // badamier : étages
   9:['palmier',{tr:0x8a7a6a,lf:0x3f7a3a,lf2:0x5f9a4a,n:13,fl:.2,regime:0x5a2a6a,tf:.86,th:.014,bul:.5}],     // palmiste rouge : tronc fin gris-brun, base évasée, palmes de 2 à 3 m, fruits violacés (Wikipédia)

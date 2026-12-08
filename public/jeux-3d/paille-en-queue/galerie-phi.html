@@ -6,12 +6,12 @@ import {FLORE} from './flore-data.js';
 import {INDICES_PHI,genererPhi,FICHES} from './flore-phi.js';
 // Galerie de contrôle : toutes les plantes générées côte à côte, à leur hauteur relative réelle (échelle compressée pour voir les petites). ?p=0..n pour la page, ?q=nombre par page
 const P=+(new URLSearchParams(location.search).get('p')||0),Q=+(new URLSearchParams(location.search).get('q')||20);
-const liste=INDICES_PHI.slice(P*Q,P*Q+Q);
+const IND=/[?&]ind=1/.test(location.search);const liste=(IND?INDICES_PHI.filter(k=>k<24):INDICES_PHI).slice(P*Q,P*Q+Q);
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
 const s=new T.Scene();s.background=new T.Color(0xbfe0ee);
 s.add(new T.HemisphereLight(0xffffff,0x6a7a5a,1.5));const sun=new T.DirectionalLight(0xfff2d8,2.2);sun.position.set(3,6,4);s.add(sun);
 const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
-const cols=Math.ceil(Math.sqrt(liste.length*innerWidth/innerHeight)),rows=Math.ceil(liste.length/cols),pas=1.5;
+const cols=Math.ceil(Math.sqrt(liste.length*innerWidth/innerHeight)),rows=Math.ceil(liste.length/cols),pas=IND?2.6:1.5;
 const sol=new T.Mesh(new T.PlaneGeometry(cols*pas+2,rows*pas+2),new T.MeshStandardMaterial({color:0x7a9a58}));sol.rotation.x=-Math.PI/2;sol.position.set((cols-1)*pas/2,0,(rows-1)*pas/2);s.add(sol);
 liste.forEach((k,i)=>{const G=genererPhi(k,FLORE[k][5]);const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(G.pos,3));g.setAttribute('normal',new T.BufferAttribute(G.nor,3));g.setAttribute('color',new T.BufferAttribute(G.col,3));g.setIndex(new T.BufferAttribute(G.idx,1));
@@ -20,5 +20,6 @@ liste.forEach((k,i)=>{const G=genererPhi(k,FLORE[k][5]);const g=new T.BufferGeom
 const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);
 const cx=(cols-1)*pas/2,cz=(rows-1)*pas/2,d=Math.max(cols*pas*1.15/ (innerWidth/innerHeight)*1.0,rows*pas*1.1)+1;
 cam.position.set(cx,d*.42,cz+d);cam.lookAt(cx,.5,cz);r.render(s,cam);
+if(IND){liste.forEach((k,i)=>{const v=new T.Vector3((i%cols)*pas,0,Math.floor(i/cols)*pas).project(cam);const d=document.createElement('div');d.textContent=FLORE[k][1]+' '+FLORE[k][5]+' m';d.style.cssText='position:fixed;transform:translateX(-50%);background:#fffc;padding:1px 5px;border-radius:4px;font-weight:600;left:'+((v.x+1)/2*innerWidth)+'px;top:'+((1-v.y)/2*innerHeight+4)+'px';document.body.appendChild(d)})}
 document.getElementById('t').textContent='page '+P+' : '+liste.map(k=>FLORE[k][1]).join(' · ');window.__ok=1;
 </script>
