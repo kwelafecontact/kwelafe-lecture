@@ -1,5 +1,5 @@
-Plaisir de jeu · koup-kann-v2 · zen · portrait · 75 s jouées · 2026-12-08T23:14:05.388Z
-Phases vues: {"epierre":4,"plante":6,"pousse":33} parties finies: 0
+Plaisir de jeu · koup-kann-v2 · zen · portrait · 75 s jouées · 2026-12-08T23:39:51.957Z
+Phases vues: {"epierre":3,"plante":6,"pousse":36} parties finies: 0
 {
  "plaisir": 100,
  "naturel": 100,
