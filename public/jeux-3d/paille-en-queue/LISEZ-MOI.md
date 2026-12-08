@@ -198,3 +198,19 @@ La mer animée (vagues, récifs, écume) est remplacée par une surface plane bl
 - 17 bassins reçoivent une cascade (hauteurs réelles approximatives en m, table `CHUTES` de `bassins.js`, exagérées pour être vues du ciel mais limitées à 2,1 fois le rayon du bassin) : paroi de basalte moussue du côté du terrain le plus haut, rideau d'eau animé (filets blancs qui tombent), écume et rides à l'impact dans le bassin, embruns qui montent, gros rochers sur la paroi. Les bassins de mer n'en ont pas. `?chutes=0` pour les couper.
 - Mer plate abaissée de 8 m à 30 m sous le niveau zéro (jeu) : elle ne touche plus la terre ferme. `?mer=1` remet la mer animée à son ancien niveau.
 - Limites : la paroi est un bloc qui se pose à côté du relief, elle ne creuse pas le sol ; les hauteurs de chute sont approximatives ; non testé sur iPhone/iPad.
+
+## Missions et album (8 déc. 2026)
+`missions.js` (moteur) et `missions-data.js` (les 150 niveaux). `?missions=0` pour tout couper.
+- **150 niveaux** en 10 chapitres. Chaque niveau a un objectif de vol puis une question à trois réponses et une fiche qui explique la réponse. 150 questions distinctes, vérifiées par un test (150 niveaux, formes valides, aucune question en double).
+- **Objectifs** : survoler un lieu (25 sites) ou un bassin (22), rencontrer un oiseau (papangue, pétrel, merle, tec-tec, oiseau blanc, oiseau la vierge), réussir des chasses, pêcher, monter à une altitude, voler bas, parcourir des kilomètres, prendre des photos, réussir une parade, planer dans un courant ascendant, se poser.
+- **Ordre** : les lieux et les bassins sont rangés par proximité en partant de Saint-Paul (là où le jeu commence), pour éviter de longs trajets à chaque niveau. Le trajet total des 87 missions de lieu fait environ 1 100 km, le plus long saut environ 42 km.
+- **Sans pression** : aucun chrono. +20 plumes pour l'objectif, +10 pour une bonne réponse (+5 si on réessaie après une erreur), c'est écrit à l'écran. Une mauvaise réponse montre la bonne réponse et reste à retenter dans l'album. « Répondre plus tard » et « Passer ce niveau » existent toujours. Aucun achat, aucune publicité, aucune voix.
+- **Interface** : le bouton 🎯 (à côté de Photo et Carnet) ouvre le niveau en cours (objectif, progression, indice) ; la boussole en bas à gauche pointe vers l'objectif quand c'est un lieu ou un bassin ; l'album 📚 range les fiches par chapitre.
+- **Sauvegarde** : `localStorage`, clé `kwPailleMis` (niveau, objectifs, réponses, progression en cours).
+- **Limites** : les questions sont écrites à partir des textes du jeu et de connaissances générales, relues une fois ; elles méritent une relecture par une personne qui connaît bien l'île (dates, chiffres). Pas de test sur iPhone ni iPad. Les objectifs de rencontre d'oiseau dépendent de l'apparition aléatoire de la faune : « Passer ce niveau » évite de rester bloqué. Le trajet entre deux lieux peut durer une à trois minutes.
+
+## Rivières et plantes à repérer (8 déc. 2026)
+`decouvertes.js`, `plantes-data.js`, branchés dans `missions.js` (boutons 🌊 Rivières et 🌿 Plantes du panneau 🎯, deux sections de l'album). Clé de sauvegarde `kwPailleDec`.
+- Parcours de rivières : 5 cascades nommées du jeu qui ont une rivière tracée à moins de 1,2 km. Étape 1 : un point du vrai tracé, environ 3 km en amont ; étape 2 : la cascade. La boussole suit l'étape. +20 plumes, fiche dans l'album, abandon possible.
+- Plantes : 25 plantes de `flore-data.js`. Vole à moins de 90 m du sol, dans la bande d'altitude de la plante (la même que celle du décor), 4 secondes cumulées. +10 plumes. Repérage par altitude, pas par arbre précis : limite à connaître.
+- Pas de chrono. `?missions=0` coupe tout. Non testé sur iPhone/iPad.
