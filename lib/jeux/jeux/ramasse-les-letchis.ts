@@ -640,7 +640,7 @@ class Letchis implements Jeu {
         const g = ctx.createRadialGradient(ch.x, ch.y, 3, ch.x, ch.y, 44);
         g.addColorStop(0, "rgba(150,255,210,0.5)"); g.addColorStop(1, "rgba(150,255,210,0)");
         ctx.fillStyle = g; ctx.fillRect(ch.x - 50, ch.y - 50, 100, 100); ctx.restore();
-        tecTec(ctx, ch.x, ch.y, 50, ch.t, 1, Math.floor(ch.rot * 7) % 2 ? "femelle" : "male", "Fly");
+        tecTec(ctx, ch.x, ch.y, 66, ch.t, 1, Math.floor(ch.rot * 7) % 2 ? "femelle" : "male", "Fly");
       } else if (ch.type === "aimant" || ch.type === "brise") {
         const am = ch.type === "aimant";
         ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -663,7 +663,7 @@ class Letchis implements Jeu {
         ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 10; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
       }
     }
-    for (const o of this.oi) if (o.e !== "attente") tecTec(ctx, o.x, o.y - 8, 42, this.temps - o.t0, o.sens, o.sexe, o.anim);
+    for (const o of this.oi) if (o.e !== "attente") tecTec(ctx, o.x, o.y - 10, 64, this.temps - o.t0, o.sens, o.sexe, o.anim);
     // la tant (vraie tant en image) : les letchis attrapés s'empilent dedans, et la jauge de série se lit sur son bord
     const pw = this.panierW, py = this.panierY, w = this.imgW, h = this.imgH, haut = py - h * Y_OUVERTURE, yBord = haut + h * Y_BORD;
     const im = this.c.img("panier"), doree = this.temps < this.doreeFin;
@@ -699,7 +699,7 @@ class Letchis implements Jeu {
       ctx.drawImage(im!, x0, haut, w, h); ctx.restore();
     }
     // le tec-tec se pose sur le bord de la tant pendant qu'il veille
-    if (this.temps < this.calmeFin) { const reste = this.calmeFin - this.temps; ctx.save(); ctx.globalAlpha = Math.min(1, reste * 2); tecTec(ctx, this.px + w * 0.27, haut + h * 0.16, 40, this.temps, 1, "male", "Sing_Perch"); tecTec(ctx, this.px + w * 0.05, haut + h * 0.17, 36, this.temps + 0.7, -1, "femelle", this.temps % 6 < 1.2 ? "Look" : "Idle_Perch"); ctx.restore(); }
+    if (this.temps < this.calmeFin) { const reste = this.calmeFin - this.temps; ctx.save(); ctx.globalAlpha = Math.min(1, reste * 2); tecTec(ctx, this.px + w * 0.27, haut + h * 0.14, 58, this.temps, 1, "male", "Sing_Perch"); tecTec(ctx, this.px + w * 0.03, haut + h * 0.15, 52, this.temps + 0.7, -1, "femelle", this.temps % 6 < 1.2 ? "Look" : "Idle_Perch"); ctx.restore(); }
     // jauge de série : un liseré doré le long du bord avant
     if (this.serie >= 2) {
       const p = Math.min(this.serie % 15 || 15, 15) / 15;
