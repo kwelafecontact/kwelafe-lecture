@@ -191,3 +191,8 @@ L'eau des rivières ne remonte plus jamais la pente. Les tracés vont de la sour
 
 ## Mer plate (8 déc. 2026)
 La mer animée (vagues, récifs, écume) est remplacée par une surface plane bleue (`monde.js`, constante `seaPlate`). Le shader de l'océan est intact : `?mer=1` remet la mer animée pour la réintroduire plus tard.
+
+## Chutes dans les bassins, mer reculée (8 déc. 2026)
+- 17 bassins reçoivent une cascade (hauteurs réelles approximatives en m, table `CHUTES` de `bassins.js`, exagérées pour être vues du ciel mais limitées à 2,1 fois le rayon du bassin) : paroi de basalte moussue du côté du terrain le plus haut, rideau d'eau animé (filets blancs qui tombent), écume et rides à l'impact dans le bassin, embruns qui montent, gros rochers sur la paroi. Les bassins de mer n'en ont pas. `?chutes=0` pour les couper.
+- Mer plate abaissée de 8 m à 30 m sous le niveau zéro (jeu) : elle ne touche plus la terre ferme. `?mer=1` remet la mer animée à son ancien niveau.
+- Limites : la paroi est un bloc qui se pose à côté du relief, elle ne creuse pas le sol ; les hauteurs de chute sont approximatives ; non testé sur iPhone/iPad.
