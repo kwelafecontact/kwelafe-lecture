@@ -1,4 +1,4 @@
-// Ramasse les letchis ! : les letchis tombent du pied, on les attrape dans la tant (panier).
+// Kas letchi (ex Ramasse les letchis !) : les letchis tombent du pied, on les attrape dans la tant (panier).
 // Lot 1 : série visible, letchi doré, étoiles justes, guêpe annoncée, chute depuis le haut de l'écran,
 //         tant gardée dans l'écran, sons enregistrés, deux modes « Mi vé zoué trankil » et « Mi rode problèm » avec KwFX.
 // Lot 3 (passe d'amélioration iakwfx, 2 déc. 2026) : vraie tant en image avec les letchis qui s'empilent dedans, letchi précieux
@@ -824,7 +824,7 @@ const BASE_PROBLEME = ["Pose ton doigt n'importe où : la tant suit. Grappes et 
 
 const def: DefJeu = {
   id: "ramasse-les-letchis",
-  titre: "Ramasse les letchis !",
+  titre: "Kas letchi",
   accroche: "Sous le pied de letchi, attrape les fruits dans ta tant !",
   regles: ["Pose ton doigt n'importe où : la tant (le panier) te suit.", "Attrape les letchis ; les grappes, les letchis dorés et, plus tard, les gouttes rapportent plus.", "Évite les guêpes, les peaux et les noyaux de letchi : chacun fait perdre une vie (5 vies).", "Plus les niveaux montent, plus les guêpes sont agressives : elles se tournent vers ta tant.", "Les feuilles mortes cassent ta série."],
   // le défi du jour s'ajoute aux règles, et se met à jour quand on revient à l'accueil

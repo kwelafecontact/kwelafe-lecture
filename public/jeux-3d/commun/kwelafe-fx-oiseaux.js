@@ -1,6 +1,6 @@
 /*!
  * KwFX Oiseaux v1.0 : oiseaux animés de La Réunion (planches d'images faites dans Blender), prêts à brancher dans n'importe quel jeu 2D.
- * Né du jeu « Ramasse les letchis ! » (8 décembre 2026). Kwélafé Production · kwelafeproduction.com
+ * Né du jeu « Kas letchi » (8 décembre 2026). Kwélafé Production · kwelafeproduction.com
  *
  *   KwFX_OISEAUX.charger('tectec')                         // précharge les planches mâle et femelle (images + planches.json)
  *   KwFX_OISEAUX.dessiner(g, 'tectec', {sexe, anim, t, x, y, taille, sens})   // dessine l'image courante ; false si pas prêt (le jeu garde son repli)
