@@ -142,6 +142,8 @@ export default function EspaceJeux({ admin }: { admin: boolean }) {
         <Ico n="enfants" t={54} className="ee-emoji" />
       </Link>
 
+      {/* Lien vers Kwélafé Studio : visible seulement de l'éditeur (8/12/2026) */}
+      {admin && (
       <a href={config.studioUrl} className="encart-studio">
         <div>
           <div className="eyebrow">Kwélafé Studio</div>
@@ -150,6 +152,7 @@ export default function EspaceJeux({ admin }: { admin: boolean }) {
         </div>
         <Ico n="jouer" t={54} className="ee-emoji" />
       </a>
+      )}
     </>
   );
 }
