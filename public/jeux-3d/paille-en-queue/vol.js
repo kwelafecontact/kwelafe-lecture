@@ -24,8 +24,10 @@ await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/com
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+// KwFX Cœur : charge le reste du socle (Plaisir, Perf, Textures, Boucles, Progression, Effets, Crise, Savoirs). ?coeur=0 pour couper ; le jeu fonctionne sans.
+if(!/[?&]coeur=0\b/.test(location.search)){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-coeur.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});try{if(window.KwFX_COEUR)await window.KwFX_COEUR.charger();}catch(err){console.warn('KwFX Cœur indisponible',err);}}
 // KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
-for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+if(!window.KwFX_COEUR)for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
 const VIV=window.KwFX_VOL_VIVANT,MET=window.KwFX_VOL_METEO;
 const SON=window.KwFX_VOL_SON?window.KwFX_VOL_SON.creer({muet:(()=>{try{return localStorage.getItem('kwPailleSon')==='0'}catch(e){return false}})()}):{demarrer(){},maj(){},cri(){},plouf(){},pas(){},coup(){},muet(){return false},estMuet(){return false},actif:false};

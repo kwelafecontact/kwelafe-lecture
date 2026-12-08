@@ -145,3 +145,9 @@ Ombre douce orientée dans le cap, sillage en V d'écume derrière l'oiseau au r
 
 ## Fusion papangue + version riche (8 décembre 2026)
 Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cascades, mer de nuages, nuit, flore variée, ombre, sillage, dauphins, étalonnage ; PR #660) reçoit le papangue (`papangue*.js`), la chasse (`chasse.js`), les oiseaux libres (`peq-libre.js`) et les arbres 3D Blender (`arbres3d*.js` : manguier, letchi, vacoa, cocotier, tamarin, cryptomeria ; tamarins en parasol et grand natte dans `flore-3d.js`). Retours en arrière : `?oiseau=paille`, `?arbres3d=0`, `?tamarin3d=0`, `?natte3d=0`. Les cimes (`cime(x,z)`) sont de retour dans `flore-3d.js`. Reste du côté du dépôt Studio : hex-tiling du sol, mer sans scintillement (`fwidth`) et Cœur KwFX, pas encore repris ici. Non testé sur iPhone/iPad.
+
+## Sol hex-tiling, mer sans scintillement, Cœur KwFX (8 décembre 2026)
+- Sol : `lib/commun/kwelafe-fx-sol.js` (version avec hex-tiling du détail, casse la répétition vue de loin), activé dans `monde.js` ; `?hex=0` pour couper. WebGL2 seulement, couche large seule sur téléphone.
+- Mer : `fwidth` dans le shader de l'eau de `monde.js` (la mousse s'efface quand les vagues deviennent plus fines qu'un pixel, plus de scintillement au loin).
+- Cœur KwFX : `vol.js` charge `lib/commun/kwelafe-fx-coeur.js`, qui charge le socle (Plaisir, Perf, Textures, Boucles, Progression, Effets, Crise, Savoirs) ; `?coeur=0` pour couper. Modules du socle mis à jour depuis le Studio (compétences, plaisir, crise) ou ajoutés (coeur, savoirs, textures, boucles, effets).
+- Mesuré dans Chromium en rendu logiciel seulement (paysage 900x560, portrait 420x800), aucune erreur de script, pas de chevauchement. Non testé sur iPhone/iPad. Non Stable.

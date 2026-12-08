@@ -3,7 +3,7 @@
  * Kwélafé Production · kwelafeproduction.com
  *
  * Chaque compétence est une petite fonction qui marche seule (aucune dépendance), testée, et décrite pour qu'iakwfx puisse la choisir.
- * Cinq familles de 20 : pedagogie, confort, performance, sensation, reunion (fichiers kwelafe-fx-competences-*.js, à charger après celui-ci).
+ * Cinq familles de 20 (plus le lot 6 « savoirs » venu du web) : pedagogie, confort, performance, sensation, reunion (fichiers kwelafe-fx-competences-*.js, à charger après celui-ci).
  *
  *   KwFX_COMPETENCES.liste('pedagogie')        // [{ id, famille, titre, resume, quand }] (toutes les familles sans argument)
  *   KwFX_COMPETENCES.consulter('ressort')      // la fiche complète d'une compétence
@@ -22,7 +22,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (global) {
   'use strict';
   var reg = {}, ordre = [];
-  var FAMILLES = { pedagogie: 'Apprendre en jouant', confort: 'Confort et accessibilité', performance: 'Fluidité et légèreté', sensation: 'Sensation de jeu', reunion: 'La Réunion et le monde' };
+  var FAMILLES = { pedagogie: 'Apprendre en jouant', confort: 'Confort et accessibilité', performance: 'Fluidité et légèreté', sensation: 'Sensation de jeu', reunion: 'La Réunion et le monde', savoirs: 'Savoirs venus du web (lot 6, sources citées)' };
 
   function ajouter(liste) {
     liste.forEach(function (c) {
@@ -33,7 +33,7 @@
     });
     return ordre.length;
   }
-  function fiche(c) { return { id: c.id, famille: c.famille, titre: c.titre, resume: c.resume, quand: c.quand }; }
+  function fiche(c) { var f = { id: c.id, famille: c.famille, titre: c.titre, resume: c.resume, quand: c.quand }; if (c.source) f.source = c.source; return f; }
   function liste(famille) { return ordre.filter(function (id) { return !famille || reg[id].famille === famille; }).map(function (id) { return fiche(reg[id]); }); }
   function consulter(id) { return reg[id] ? fiche(reg[id]) : null; }
   function appliquer(id) {
@@ -57,12 +57,13 @@
       S.ajouter({
         sujet: 'competences-' + f, version: 1, date: '2026-12-07', moduleNom: 'KwFX_COMPETENCES',
         resume: FAMILLES[f] + ' : ' + l.length + ' compétences (' + l.map(function (c) { return c.id; }).join(', ') + ')',
-        sources: ['Documentation KwFX : documentation/KWFX-COMPETENCES.md'],
-        regles: ['Appeler KwFX_COMPETENCES.consulter(id) avant d\'utiliser une compétence.', 'Aucune récompense cachée, aucun minuteur qui culpabilise, aucune voix.'],
+        sources: (M.SOURCES && M.SOURCES[f]) || ['Documentation KwFX : documentation/KWFX-COMPETENCES.md'],
+        regles: ['Appeler KwFX_COMPETENCES.consulter(id) avant d\'utiliser une compétence.', 'Aucune récompense cachée, aucun minuteur qui culpabilise, aucune voix.'].concat((M.REGLES && M.REGLES[f]) || []),
         pieges: ['Mesuré dans Node et Chromium seulement : à vérifier sur iPhone et iPad.']
       });
     });
     return true;
   }
-  return { version: 1.0, FAMILLES: FAMILLES, ajouter: ajouter, liste: liste, consulter: consulter, appliquer: appliquer, chercher: chercher, verifier: verifier, inscrireSavoirs: inscrireSavoirs };
+  var M = { version: 1.1, FAMILLES: FAMILLES, SOURCES: {}, REGLES: {}, ajouter: ajouter, liste: liste, consulter: consulter, appliquer: appliquer, chercher: chercher, verifier: verifier, inscrireSavoirs: inscrireSavoirs };
+  return M;
 });

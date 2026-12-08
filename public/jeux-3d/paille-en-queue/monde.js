@@ -124,8 +124,8 @@ mat.onBeforeCompile=shader=>{
 mat.customProgramCacheKey=()=> 'kwTerrainHD27';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-const solKw=(q.get('sol')==='0'||!window.KwFX_SOL)?null:window.KwFX_SOL.appliquer(T,r,mat,{petit:small,metre:.001,exageration:EX});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+const solKw=(q.get('sol')==='0'||!window.KwFX_SOL)?null:window.KwFX_SOL.appliquer(T,r,mat,{petit:small,metre:.001,exageration:EX,hex:q.get('hex')!=='0'});
 await new Promise(ok=>{if(window.KwFX_VOL)return ok();const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=18';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const RELIEF=window.KwFX_VOL&&window.KwFX_VOL.RELIEF;
 let mesh;
@@ -144,9 +144,9 @@ function kwGeoGround(x,y){if(!mesh)return Math.max(0,land(x,y))*EX/1000;const g=
 const oceanUniforms={uNuit:{value:0},uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0},uReef:{value:new T.Vector3(-9999,-9999,1)},uReef2:{value:new T.Vector3(-9999,-9999,1)},uSpark:{value:1},uSky:{value:new T.Color(0xa9d4ea)}};
 const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine,uSpark,uNuit;uniform vec3 uReef,uReef2,uSky; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
 void main(){vec2 p=vWorld.xz;vec2 uv=vec2(p.x/uSize.x+.5, .5-p.y/uSize.y);vec3 data=vec3(1.,1.,0.);if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.))))data=texture2D(uCoast,uv).rgb;
-float dcam=length(cameraPosition-vWorld);float fd=1.-smoothstep(.25,1.6,dcam);float fm=1.-smoothstep(1.5,6.,dcam);float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail*fm;
+float dcam=length(cameraPosition-vWorld);float fpx=length(fwidth(p));float fd=1.-smoothstep(.25,1.6,dcam);float fm=1.-smoothstep(1.5,6.,dcam);float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail*fm;
 vec3 deep=vec3(.020,.150,.330);vec3 mid=vec3(.020,.370,.610);vec3 shallow=vec3(.06,.88,.76);float nearSea=(1.-smoothstep(.02,1.8,shore))*(1.-smoothstep(.05,.4,depth));vec3 col=mix(deep,mid,(1.-smoothstep(.1,1.,depth))*.8);col=mix(col,shallow,nearSea*.95);
-float foam=(1.-smoothstep(.035,.22,shore))*mix(.2,smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8)),fm);foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
+float foam=(1.-smoothstep(.035,.22,shore))*mix(.2,smoothstep(.15,.83,sin(shore*42.-t*2.+w*.8)),fm*(1.-smoothstep(.15,.4,fwidth(shore)*42.)));foam*=1.-data.b;col=mix(col,vec3(.78,.93,.91),foam*.72);
 float ripple=sin(dot(p,vec2(38.,27.))-t*3.1)*cos(dot(p,vec2(-21.,43.))+t*2.7)*fd;float lace=pow(max(0.,sin(p.x*29.+sin(p.y*18.+t)*2.)*sin(p.y*24.+cos(p.x*17.-t))),5.);col+=fd*uPremium*uDetail*nearSea*lace*vec3(.07,.13,.10)*uDay;vec3 n=normalize(vec3((a*.13+ripple*.035*uPremium*uDetail)*uRough,1.,b*.12*uRough));vec3 eye=normalize(cameraPosition-vWorld);vec3 light=normalize(uSunDir);float spec=pow(max(dot(n,normalize(eye+light)),0.),90.);float fres=pow(1.-max(dot(n,eye),0.),4.);
 // KwAdvanced Water: bounded coastal optics, analytic wave slopes and foam.
 float hd=uWaterHD;float fine=uWaterFine;float k1=dot(p,vec2(4.2,2.1))-t*1.35;float k2=dot(p,vec2(-2.8,6.0))-t*1.8;
