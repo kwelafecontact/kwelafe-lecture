@@ -99,6 +99,6 @@
   var API = { version: '1.0', RECOMPENSES: RECOMPENSES, MOMENTS: MOMENTS, echoToucher: echoToucher, celebrer: celebrer, refletsMer: refletsMer, ombresNuages: ombresNuages,
     papillons: papillons, pailleEnQueue: pailleEnQueue, masquerSous: masquerSous, savoir: SAVOIR };
   global.KwFX_PLAISIR = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

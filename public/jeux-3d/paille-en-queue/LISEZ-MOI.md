@@ -145,3 +145,23 @@ Ombre douce orientée dans le cap, sillage en V d'écume derrière l'oiseau au r
 
 ## Fusion papangue + version riche (8 décembre 2026)
 Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cascades, mer de nuages, nuit, flore variée, ombre, sillage, dauphins, étalonnage ; PR #660) reçoit le papangue (`papangue*.js`), la chasse (`chasse.js`), les oiseaux libres (`peq-libre.js`) et les arbres 3D Blender (`arbres3d*.js` : manguier, letchi, vacoa, cocotier, tamarin, cryptomeria ; tamarins en parasol et grand natte dans `flore-3d.js`). Retours en arrière : `?oiseau=paille`, `?arbres3d=0`, `?tamarin3d=0`, `?natte3d=0`. Les cimes (`cime(x,z)`) sont de retour dans `flore-3d.js`. Reste du côté du dépôt Studio : hex-tiling du sol, mer sans scintillement (`fwidth`) et Cœur KwFX, pas encore repris ici. Non testé sur iPhone/iPad.
+
+## Sol hex-tiling, mer sans scintillement, Cœur KwFX (8 décembre 2026)
+- Sol : `lib/commun/kwelafe-fx-sol.js` (version avec hex-tiling du détail, casse la répétition vue de loin), activé dans `monde.js` ; `?hex=0` pour couper. WebGL2 seulement, couche large seule sur téléphone.
+- Mer : `fwidth` dans le shader de l'eau de `monde.js` (la mousse s'efface quand les vagues deviennent plus fines qu'un pixel, plus de scintillement au loin).
+- Cœur KwFX : `vol.js` charge `lib/commun/kwelafe-fx-coeur.js`, qui charge le socle (Plaisir, Perf, Textures, Boucles, Progression, Effets, Crise, Savoirs) ; `?coeur=0` pour couper. Modules du socle mis à jour depuis le Studio (compétences, plaisir, crise) ou ajoutés (coeur, savoirs, textures, boucles, effets).
+- Mesuré dans Chromium en rendu logiciel seulement (paysage 900x560, portrait 420x800), aucune erreur de script, pas de chevauchement. Non testé sur iPhone/iPad. Non Stable.
+
+## Barre de chargement de la carte (8 décembre 2026)
+`index.html` affiche une barre (`kwCharge(pourcentage, texte)`), `monde.js` ne retire plus l'écran de chargement, `vol.js` (`prechauffer()`) pose la flore, le décor et la forêt dense autour de l'oiseau, compile les shaders puis ouvre le jeu. `?prechauffe=0` pour couper. Mesuré en rendu logiciel seulement.
+
+## Palmiste 3D et couple de tec-tec (8 décembre 2026)
+- Palmiste : modèle Blender allégé (1 682 triangles) à la place des palmes en planches (`palmiste_masse` dans `arbres3d-data.js`, `?palmiste3d=0` pour l'ancien).
+- Tec-tec : mâle et femelle (GLB de KWélafé compactés dans `tectec-data.js`, module `tectec.js`). Visites : 25 à 50 s après le départ puis toutes les 90 à 190 s, le couple rejoint le papangue, vole à ses côtés environ 3 minutes (chacun avec son orbite, sa vitesse, sa hauteur et son battement, animation Fly du GLB) puis repart vers l'horizon. Le temps ne compte que pendant le vol (pas en pause). `?tectec=0` pour couper.
+- Non testé sur iPhone/iPad (Chromium en rendu logiciel seulement).
+
+## Arbres sensibles à la météo (8 décembre 2026)
+`arbres-meteo.js` : le vent (météo `ST.cur.vent`) rend le balancement plus ample et plus rapide, avec rafales et inclinaison sous le vent ; la pluie (`ST.cur.pluie`) assombrit le feuillage mouillé et fait plier les branches. Appliqué à la flore générique (`flore-3d.js`) et aux arbres Blender (`arbres3d.js`). `?meteoarbres=0` pour couper. Non testé sur iPhone/iPad.
+
+## Arbres posés sur le sol (8 décembre 2026)
+Les plantes de `flore.js` (billboards et arbres Blender de `arbres3d.js`) prenaient leur hauteur dans la carte d'altitude brute (`land`), alors que le relief affiché est le maillage (`kwGeoGround`) : sur les pentes, les arbres pouvaient flotter. Ils lisent maintenant la hauteur du maillage, comme la flore générique de `flore-3d.js` (enfoncement de 0,6 m environ pour cacher le pied). Mesuré en jeu sur 3 zones : écart constant entre le pied des arbres et le sol.

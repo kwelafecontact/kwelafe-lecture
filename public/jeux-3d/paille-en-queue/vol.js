@@ -9,6 +9,7 @@ import {creerPapangue} from './papangue.js';
 import {creerPeqLibres} from './peq-libre.js';
 import {creerChasse,PROIES} from './chasse.js';
 import {creerFaune} from './faune.js';
+import {creerTectec} from './tectec.js';
 import {flore as FL} from './flore.js';
 import {faune as FA} from './faune-bb.js';
 import {creerRelief} from './relief.js';
@@ -24,8 +25,10 @@ await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/com
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+// KwFX Cœur : charge le reste du socle (Plaisir, Perf, Textures, Boucles, Progression, Effets, Crise, Savoirs). ?coeur=0 pour couper ; le jeu fonctionne sans.
+if(!/[?&]coeur=0\b/.test(location.search)){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-coeur.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});try{if(window.KwFX_COEUR)await window.KwFX_COEUR.charger();}catch(err){console.warn('KwFX Cœur indisponible',err);}}
 // KwFX Drapeau (Lo Mahavéli) et KwFX Compétences : opt-in, le jeu fonctionne sans.
-for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+if(!window.KwFX_COEUR)for(const f of ['drapeau','competences'].concat(['pedagogie','confort','performance','sensation','reunion'].map(n=>'competences-'+n)))await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-'+f+'.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
 const VIV=window.KwFX_VOL_VIVANT,MET=window.KwFX_VOL_METEO;
 const SON=window.KwFX_VOL_SON?window.KwFX_VOL_SON.creer({muet:(()=>{try{return localStorage.getItem('kwPailleSon')==='0'}catch(e){return false}})()}):{demarrer(){},maj(){},cri(){},plouf(){},pas(){},coup(){},muet(){return false},estMuet(){return false},actif:false};
@@ -352,6 +355,7 @@ const METEO=creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps:g
 // ---------- Défis doux : tour de l'île sans pression, album photo ----------
 const TOUR=VIV.tour.creer();
 // ---------- Chasse du papangue : proies, piqué avec les serres, battements automatiques ----------
+let TTC=null;if(!/[?&]tectec=0\b/.test(location.search)){try{TTC=creerTectec({T,scene:s,E,solKm,small});}catch(e){console.warn('tec-tec',e);}}
 const CH=creerChasse({scene:s,E,VOL,solKm,small,W,H,KM,cime:(x,z)=>FLORE?FLORE.cime(x,z):0,onEvent:(ev,d)=>{
  if(ev==='pique'){SON.cri('papangue',{vol:.8});fxs('vent',.8);vers('Les ailes se referment : tu fonds sur ta proie.',4000,true);}
  else if(ev==='prise'){const df=d.def;MANGES.add(df.id);fxe(d.surprise?'bonus':'bonne');fxs('bulles',.5);save();
@@ -444,7 +448,7 @@ host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
 
 // ---------- Boucle de jeu ----------
 let last=null,hudAcc=0,camPos=new T.Vector3(),camInit=false;const fwd=new T.Vector3(),tmp=new T.Vector3();
-function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
+function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if(TTC)TTC.tick(paused?0:rdt);FL.tick(E,rdt);FA.tick(E,rdt);const dt=E.ralenti>0?rdt*.4:rdt;
  if(!paused&&dt>0){
   const ent={vire:Math.max(-1,Math.min(1,IN.vire+IN.kv)),monte:Math.max(-1,Math.min(1,IN.monte+IN.km)),bat:IN.bat,surplace:IN.sur};
   const fondIn=IN.fond;IN.fond=false;if(!CH.maj(dt,fondIn))VOL.pas(E,ent,dt,solKm,{limites:{x:W*KM/2,z:H*KM/2}});
@@ -563,5 +567,35 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={TTC,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+// Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
+async function prechauffer(){
+ const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};
+ const pause=()=>new Promise(ok=>setTimeout(ok,0));
+ const fin=async()=>{K(100,'Prêt');await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const l=document.getElementById('load');if(l){l.classList.add('fin');setTimeout(()=>l.remove(),520);}};
+ if(/[?&]prechauffe=0\b/.test(location.search)){document.getElementById('load')?.remove();return;}
+ try{
+  K(50,'Scripts prêts');await pause();
+  floreInit();await pause();
+  K(60,'Arbres et décor');
+  if(FLORE){FLORE.suivre(E.x,E.z);await pause();}
+  K(70,'Arbres posés');
+  if(FORET){
+   const R=small?1.9:3,total=Math.max(1,Math.round(Math.PI*R*R)),t0=performance.now();let stable=0,derniere=-1,extra=0;
+   for(let i=0;i<600&&performance.now()-t0<25000;i++){
+    FORET.maj(.1,null,E.x,E.z);
+    const c=FORET.etat.constructions;
+    K(70+Math.min(1,c/total)*22,'Forêt des Hauts');
+    if(c===derniere)stable++;else{stable=0;derniere=c;}
+    if(stable>=4){if(++extra>=10)break;}
+    await pause();
+   }
+  }
+  K(94,'Mise en route de l\'image');
+  try{if(host.renderer&&host.renderer.compile)host.renderer.compile(s,cam);}catch(e){}
+  await pause();
+ }catch(err){console.warn('Préchauffage interrompu',err);}
+ await fin();
+}
+prechauffer();
 intro();
