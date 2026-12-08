@@ -165,3 +165,6 @@ Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cas
 
 ## Arbres posés sur le sol (8 décembre 2026)
 Les plantes de `flore.js` (billboards et arbres Blender de `arbres3d.js`) prenaient leur hauteur dans la carte d'altitude brute (`land`), alors que le relief affiché est le maillage (`kwGeoGround`) : sur les pentes, les arbres pouvaient flotter. Ils lisent maintenant la hauteur du maillage, comme la flore générique de `flore-3d.js` (enfoncement de 0,6 m environ pour cacher le pied). Mesuré en jeu sur 3 zones : écart constant entre le pied des arbres et le sol.
+
+## Guêpes (8 décembre 2026)
+Trois guêpes de La Réunion (orangée, rayée, jaune), modèles Blender allégés à ~2 600 triangles chacun (`guepes-data.js`, couleurs cuites dans les sommets, poils et textures non repris). `guepes.js` : quatre ailes qui battent, vol en 8 devant le papangue, visites de 50 à 90 s à intervalles irréguliers. Taille `.004`, soit environ 57 % d'un tec-tec (`.007`) : toujours plus petites que les oiseaux. `?guepes=0` pour couper. Non testé sur iPhone/iPad.
