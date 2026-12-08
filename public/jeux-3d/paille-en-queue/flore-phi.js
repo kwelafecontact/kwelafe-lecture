@@ -233,16 +233,16 @@ export const FICHES={
   5:['arbre',{tr:0x4a3b2c,lf:0x3f7d36,lf2:0x5da44a,w:.62,nb:21,bs:.5,th:.04}],                            // takamaka : large, dense
   6:['conifere',{tr:0x5a4a3a,lf:0x6f8f50,lf2:0x8fae6a,w:.12,nt:13,hauteurEtage:1.4}],                       // filao : fin, retombant
   8:['arbre',{tr:0x5b4a3b,lf:0x4a8a3e,lf2:0xb04a30,w:.55,nb:13,aplat:.5,bs:.55,tf:.5,fl:null}],             // badamier : étages
-  9:['palmier',{tr:0x8a5a4a,lf:0x3f7a3a,lf2:0x5f9a4a,n:13,fl:.32,regime:0xb2402e,tf:.84}],                  // palmiste rouge
+  9:['palmier',{tr:0x8a7a6a,lf:0x3f7a3a,lf2:0x5f9a4a,n:13,fl:.2,regime:0x5a2a6a,tf:.86,th:.014,bul:.5}],     // palmiste rouge : tronc fin gris-brun, base évasée, palmes de 2 à 3 m, fruits violacés (Wikipédia)
   11:['arbre',{tr:0x5a4a3c,lf:0x2f6a30,lf2:0x4f8a42,w:.5,nb:21,bs:.5,fr:0x8a8a30,nfr:5}],                    // jacquier
   12:['fougere',{tr:0x4a3a2c,lf:0x4f9140,lf2:0x77b45e}],                                                    // fanjan
   13:['arbre',{tr:0x6a5a4a,lf:0x5a9a45,lf2:0x7fb65a,w:.55,nb:13,fl:0xf2e8d0,nfl:13}],                       // mahot
   16:['buisson',{lf:0x4e8a45,lf2:0x76a85a,w:.34,fl:0xf2f0e6,nfl:13,fs:.05}],                                 // bois de rempart
   17:['bambou',{tr:0x8a9a4a,lf:0x6aa24a,n:8,th:.012}],                                                      // calumet
-  18:['arbre',{tr:0x5a4a3a,lf:0x4a8240,lf2:0x77a85a,w:.5,nb:21,fl:0xe8d0f0,nfl:13}],                         // bois de couleurs des Hauts
+  18:['arbre',{tr:0x6a5a4a,lf:0x4a8240,lf2:0x77a85a,w:.5,nb:21,fl:0xb890d8,nfl:21}],                         // Nuxia verticillata : fleurs mauves, tronc tortueux (Wikipédia)
   19:['arbre',{tr:0x6a5a48,lf:0x5a8a4e,lf2:0x86ac6e,w:.55,nb:13,tf:.34}],                                    // bois d'olive
   20:['buisson',{lf:0x58903f,lf2:0x82b45a,w:.4,fl:0xf4d03c,nfl:21,fs:.05}],                                  // mazambron marron
-  21:['palmier',{tr:0x9a8a6a,lf:0x3f8a3a,lf2:0x68aa4a,n:21,eventail:true,fl:.34,tf:.72,pen:.02}],            // latanier rouge : palme en éventail
+  21:['palmier',{tr:0x9a9890,lf:0x3f8a3a,lf2:0x68aa4a,n:21,eventail:true,fl:.34,tf:.72,pen:.02}],            // latanier rouge : palme en éventail
   22:['palmier',{tr:0x8a8a72,lf:0x3c7c38,lf2:0x5d9a48,n:13,fl:.3,tf:.88}],                                  // palmiste blanc
   23:['arbre',{tr:0x8a6a4a,lf:0x4a8a3e,lf2:0x6fa650,w:.55,nb:13,tf:.3,fl:0xfff4e6,nfl:13,fr:0xe8c84a,nfr:5}],// goyavier
   24:['arbre',{tr:0x5a4a3a,lf:0x2f6a32,lf2:0x4f8a46,w:.58,nb:21,bs:.5,fr:0x3a4a28,nfr:5}],                   // avocatier
