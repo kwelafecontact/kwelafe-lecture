@@ -2,6 +2,7 @@
 // Un seul maillage (4 sommets par plante), l'orientation face à la caméra est faite dans le shader : léger pour iPhone et iPad.
 import {T,W,H,KM,EX,small,land,scene as s,camera as cam} from './monde.js';
 import {FLORE,ATLAS} from './flore-data.js';
+import {creerArbres3D} from './arbres3d.js';
 
 const px2lon=px=>((px+100)/256+1337)/2048*360-180;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -10,7 +11,7 @@ const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
 
 // Île d'avant la colonisation (7 déc. 2026) : seules les plantes indigènes ou endémiques des Mascareignes (flore décrite par le Conservatoire botanique des Mascareignes et l'ONF) ;
 // les plantes introduites (manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus…) ne sont plus semées.
-const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia']);
+const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia','tanrouge','mapou','boiscouleurs','gaulette']);
 function fit(f,alt,wet){
   if(!INDIGENES.has(f[0]))return 0;
   const a0=f[6],a1=f[7],side=f[8];
@@ -62,12 +63,13 @@ function morceau(list){
 const atlas=await new T.TextureLoader().loadAsync('flore-atlas.webp');
 atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=small?2:4;atlas.generateMipmaps=true;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.magFilter=T.LinearFilter;
 const mat=new T.ShaderMaterial({
-  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5}},
-  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;uniform vec3 uCam;uniform float uCols,uRows;varying vec2 vUv;varying float vD,vT;
+  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(11).fill(0)}},
+  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;uniform vec3 uCam;uniform float uCols,uRows,uNear[11];varying vec2 vUv;varying float vD,vT;
   void main(){vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
    vec3 p=position+right*aCorner.x*aInfo.x+vec3(0.,aCorner.y*aInfo.x,0.);
    vUv=vec2((aInfo.y+aCorner.x+.5)/uCols,1.-(aInfo.z+1.-aCorner.y)/uRows);vD=length(d);vT=aInfo.w;
-   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   if(aInfo.z<.5&&aInfo.y<10.5){float n=0.;for(int i=0;i<11;i++)if(float(i)==floor(aInfo.y+.5))n=uNear[i];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);}}`,
   fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT;
   void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
    vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
@@ -84,9 +86,11 @@ tip.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max
 document.body.appendChild(tip);
 const cell=.12,grid=new Map();
 plants.forEach((p,i)=>{const key=Math.floor(p.x/cell)+','+Math.floor(p.z/cell);(grid.get(key)||grid.set(key,[]).get(key)).push(i);});
+const A3=creerArbres3D({T,scene:s,plants,grid,cell,mat,small,FLORE});
 let acc=0,vu=-1;
 function tick(E,dt){
-  mat.uniforms.uCam.value.copy(cam.position);
+  mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam);
+  if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;} // la brume suit le ciel et la météo : avant, ces plantes gardaient une brume bleue figée (taches cyan dans la pluie et le brouillard)
   const far=(s.fog?s.fog.far:13.5)+.5;for(const m of meshes){const bs=m.geometry.boundingSphere;m.visible=bs.center.distanceTo(cam.position)-bs.radius<far;}
   acc+=dt;if(acc<.25)return;acc=0;
   const cx=Math.floor(E.x/cell),cz=Math.floor(E.z/cell);let best=-1,bd=1e9;
@@ -97,5 +101,5 @@ function tick(E,dt){
   if(vu!==plants[best].k){tip.innerHTML='🌿 '+f[1]+' <span style="font-weight:400;font-style:italic;opacity:.85">'+f[2]+'</span>';vu=plants[best].k;}
   tip.style.opacity=1;
 }
-export const flore={plants,FLORE,mesh,mat,tick,nombre:plants.length,especes:FLORE.length};
+export const flore={plants,FLORE,mesh,mat,tick,nombre:plants.length,especes:FLORE.length,arbres3d:A3};
 window.KwFlore=flore;

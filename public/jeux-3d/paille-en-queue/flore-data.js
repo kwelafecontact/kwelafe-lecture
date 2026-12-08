@@ -45,7 +45,7 @@ export const FLORE=[
 ["hortensia", "Hortensia", "Hydrangea macrophylla", 43, 1.432, 1.5, 500, 1500, 1, 2.5],
 ["allamanda", "Allamanda", "Allamanda cathartica", 44, 1.307, 2.0, 0, 400, 0, 1.5],
 ["ixora", "Ixora", "Ixora coccinea", 45, 1.386, 1.5, 0, 400, 0, 1.0],
-["trochetia", "Trochetia", "Trochetia blackburniana", 46, 1.251, 1.5, 300, 1000, 1, 1.0],
+["trochetia", "Bois de clochette", "Trochetia granulata", 46, 1.251, 1.5, 300, 1000, 1, 1.0],
 ["nefles", "Bois de nèfles", "Eugenia buxifolia", 47, 1.06, 15.0, 800, 1600, 1, 3.0],
 ["petitnatte", "Petit natte", "Labourdonnaisia calophylloides", 48, 1.06, 20.0, 800, 1500, 1, 3.0],
 ["changeecorce", "Change-écorce", "Pittosporum senacia", 49, 1.06, 12.0, 400, 1200, 1, 2.0],

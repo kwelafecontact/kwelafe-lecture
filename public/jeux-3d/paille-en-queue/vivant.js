@@ -118,6 +118,26 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
   SOUF.forEach(q=>{q.t+=dt;if(q.t<0){q.sp.visible=false;return;}const u=q.t/1.8;if(u>=1){q.sp.visible=false;return;}q.sp.visible=true;q.sp.position.set(q.x,q.y+u*.012,q.z);q.sp.scale.setScalar(q.w*(.5+u*1.6));q.sp.material.opacity=.75*(1-u);});
   ANN.forEach(q=>{if(q.t>=1){q.m.visible=false;return;}q.t+=dt/2.2;q.m.scale.setScalar(.004+q.t*.04);q.m.material.opacity=.7*(1-q.t);});}
 
+ // ---------- Dauphins (toute l'année, groupes près des côtes, bonds en arc) ----------
+ const mDau=new T.MeshStandardMaterial({color:0x6d7f8c,roughness:.6,flatShading:true}),mDauV=new T.MeshStandardMaterial({color:0xe6ebed,roughness:.7,flatShading:true});
+ const Ld=.0035;
+ function dauMesh(){const g=new T.Group();g.add(ell(mDau,Ld*.13,Ld*.12,Ld*.4,0,0,0));g.add(ell(mDauV,Ld*.1,Ld*.07,Ld*.34,0,-Ld*.05,Ld*.03));g.add(ell(mDau,Ld*.035,Ld*.035,Ld*.14,0,0,Ld*.5));
+  const ai=ell(mDau,Ld*.012,Ld*.09,Ld*.07,0,Ld*.14,-Ld*.05);ai.rotation.x=-.5;g.add(ai);
+  const qu=new T.Group();[-1,1].forEach(sd=>{const w=ell(mDau,Ld*.1,Ld*.01,Ld*.04,sd*Ld*.07,0,0);w.rotation.y=sd*.3;qu.add(w);});qu.position.set(0,0,-Ld*.42);g.add(qu);g.userData.queue=qu;return g;}
+ const DAU=[],NGR=2,PGR=small?3:4;
+ for(let gi=0;gi<NGR;gi++){const b=gi?mondeXZ(-21.17,55.285):ouest;let x=b.x,z=b.z+rnd(-.3,.3),k=0;while(solKm(x,z)>-.0001&&k++<60)x-=.15;x-=rnd(.5,1.2);
+  const cap=rnd(0,6.28);for(let i=0;i<PGR;i++){const m=dauMesh();s.add(m);m.visible=false;DAU.push({m,gi,ox:rnd(-.012,.012),oz:rnd(-.012,.012),ph:rng()*6.28,etat:'nage',u:0,proch:rnd(4,14),gx:x,gz:z,cap});}}
+ const GRP=[];for(let gi=0;gi<NGR;gi++){const d=DAU.find(q=>q.gi===gi);GRP.push({x:d.gx,z:d.gz,cap:d.cap,virage:rnd(-.05,.05)});}
+ function majDauphins(t,dt,son){
+  GRP.forEach((g,gi)=>{g.cap+=g.virage*dt;const nx=g.x+Math.sin(g.cap)*.0035*dt,nz=g.z+Math.cos(g.cap)*.0035*dt;if(solKm(nx,nz)>-.0003||Math.abs(nx)>W*KM/2*.9||Math.abs(nz)>H*KM/2*.9){g.cap+=Math.PI*.6;}else{g.x=nx;g.z=nz;}});
+  for(const q of DAU){const g=GRP[q.gi],m=q.m,d=Math.hypot(g.x-E.x,g.z-E.z);if(d>9){m.visible=false;continue;}m.visible=true;q.ph+=dt;
+   const px=g.x+Math.cos(g.cap)*q.ox+Math.sin(g.cap)*q.oz,pz=g.z-Math.sin(g.cap)*q.ox+Math.cos(g.cap)*q.oz;
+   if(q.etat==='nage'){const h=Math.sin(q.ph*2.2),vis=Math.max(0,h);m.position.set(px,MER-.0007+.0009*vis,pz);m.rotation.set(-.3*Math.cos(q.ph*2.2),g.cap,0);m.userData.queue.rotation.x=.3*Math.sin(q.ph*6);
+    q.proch-=dt;if(q.proch<=0&&d<7){q.etat='saut';q.u=0;q.proch=rnd(7,20);}}
+   else{q.u+=dt/1.4;const u=Math.min(1,q.u),hh=.0042*(1-Math.pow(2*u-1,2));m.position.set(px+Math.sin(g.cap)*u*.004,MER-.0004+hh,pz+Math.cos(g.cap)*u*.004);m.rotation.set(-(.8-1.6*u),g.cap,Math.sin(u*6.28)*.6);
+    if(u<.1&&!q.sp){q.sp=true;onde(px,pz);if(d<1.3)son&&son.plouf();}
+    if(u>=1){q.etat='nage';q.sp=false;jet(px,pz,MER+.001,.006,2);onde(px,pz);if(d<1.3)son&&son.plouf();}}}}
+
  // ---------- Oiseaux de mer en groupes ----------
  const NFL=2,PER_FL=small?7:12,wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute([0,0,.0004,.0011,0,0,0,0,-.0004],3));wg.computeVertexNormals();
  const wgR=wg.clone();wgR.scale(-1,1,1);
@@ -146,6 +166,6 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
  function maj(t,dt,phase,c,son){ // c : couleurs du ciel (VOL.ciel)
   majNuages(t,dt,phase);UC.uT.value=t;UC.uFog.value.copy(s.fog.color);UC.uNear.value=s.fog.near;UC.uFar.value=s.fog.far;UC.uLum.value=.55+.55*Math.min(1,c.intensiteCiel/1.65);UC.uBrun.value=ST.saison.id==='hiver'||ST.saison.id==='automne'?.35:.1;
   s.fog.far=13.5-3.5*ST.saison.brume*(.5+.5*(1-phase));
-  majPoissons(t);majBaleines(t,dt,son);majOiseaux(t,dt);majPoussiere(dt);}
- return {maj,occupe,setSaison,ST,BAL,MAIS,CAN,pts,nuages,cane,corps,get saison(){return ST.saison;}};
+  majPoissons(t);majBaleines(t,dt,son);majDauphins(t,dt,son);majOiseaux(t,dt);majPoussiere(dt);}
+ return {maj,occupe,setSaison,ST,BAL,DAU,GRP,MAIS,CAN,pts,nuages,cane,corps,get saison(){return ST.saison;}};
 }

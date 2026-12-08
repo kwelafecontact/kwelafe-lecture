@@ -239,17 +239,21 @@
   ];
   function zoneFlore(alt) { for (var i = 0; i < ZONES.length; i++) if (alt < ZONES[i].max) return ZONES[i]; return null; }
   // alt en mètres, pente = dénivelé / distance, vert = excès de vert du sol (g - moyenne de r et b), clair = luminosité 0-255, h = hasard 0..1
-  // retourne { type, densite } ou null ; types : palmier, feuillu, flamboyant, tamarin, bruyere
+  // retourne { type, densite } ou null ; types : palmier, takamaka, latanier, feuillu, flamboyant, fanjan, nuxia, montagne, tamarin, bambou, bruyere, ambaville (zonation d'après la végétation étagée de La Réunion : littoral, forêt humide, forêt de montagne, tamarins des Hauts, landes)
   function flore(alt, pente, vert, clair, h) {
     if (alt < 4 || alt > 2350 || pente > 1.5) return null;
     var dens = clamp((vert - 14) / 26, 0, 1);
     if (clair > 125 && alt < 160) dens *= 0.4;                                 // champs de canne et villes : plus clairsemé
     if (dens <= 0.02) return null;
+    // 0 = sol sec (sous le vent), 1 = très vert (côté au vent, ravines humides) : décide fougères, tamarins, latanier
+    var humide = clamp((vert - 18) / 18, 0, 1);
+    function choisir(liste) { var tot = 0, i; for (i = 0; i < liste.length; i++) tot += liste[i][1]; var r = h * tot; for (i = 0; i < liste.length; i++) { r -= liste[i][1]; if (r <= 0) return liste[i][0]; } return liste[liste.length - 1][0]; }
     var type;
-    if (alt < 300) type = h < (alt < 80 ? 0.48 : 0.2) ? 'palmier' : (h > 0.97 ? 'flamboyant' : 'feuillu');
-    else if (alt < 1300) type = 'feuillu';
-    else if (alt < 1900) type = h < 0.55 ? 'tamarin' : 'feuillu';
-    else type = 'bruyere';
+    if (alt < 300) type = choisir([['palmier', alt < 80 ? 0.3 : 0.12], ['takamaka', 0.2], ['latanier', 0.16 * (1 - humide)], ['feuillu', 0.5]]);
+    else if (alt < 800) type = choisir([['fanjan', 0.06 + 0.24 * humide], ['nuxia', 0.2], ['palmier', 0.08], ['feuillu', 0.46]]);
+    else if (alt < 1300) type = choisir([['montagne', 0.38], ['fanjan', 0.06 + 0.24 * humide], ['nuxia', 0.12], ['feuillu', 0.28]]);
+    else if (alt < 1900) type = choisir([['tamarin', 0.5 * (1 - 0.6 * humide)], ['montagne', 0.2 + 0.3 * humide], ['bambou', 0.14], ['fanjan', 0.1 * humide], ['feuillu', 0.1]]);
+    else type = choisir([['bruyere', 0.55], ['ambaville', 0.28], ['bambou', 0.17]]);
     return { type: type, densite: dens };
   }
 

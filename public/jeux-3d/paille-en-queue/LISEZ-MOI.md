@@ -136,3 +136,12 @@ Les rivières sont maintenant des gorges : parois de roche de chaque côté, roc
 
 ## Lieux d'eau réels
 Les chutes (Langevin, Niagara, Takamaka, Anse des Cascades) et les bassins (Aigrettes, Malheur, La Paix, La Mer) sont posés à leurs coordonnées réelles par `KwFX_HYDRO` (commun/kwelafe-fx-hydro-reunion.js), ancrés sur le tracé calculé le plus proche. Les écarts mesurés sont dans `KwVol.REL.hydroEcarts`.
+
+## Flore plus variée (8 déc. 2026)
+Sept nouvelles silhouettes d'arbres en 3D (takamaka, latanier, fanjan, forêt de montagne type tan rouge/mapou, nuxia, bambou des Hauts, ambaville) et une zonation par étage : littoral, forêt humide, forêt de montagne, tamarins des Hauts, landes. Le côté au vent humide favorise fanjans et tamarins, le côté sec les lataniers. Sprites : tan rouge, mapou, bois de couleurs et gaulette ajoutés aux indigènes ; « trochetia » corrigé en bois de clochette (Trochetia granulata, endémique de La Réunion). Non mesuré sur iPhone/iPad.
+
+## Ombre, sillage, dauphins, étalonnage (8 déc. 2026)
+Ombre douce orientée dans le cap, sillage en V d'écume derrière l'oiseau au ras de la mer, deux groupes de dauphins (bonds en arc, toute l'année, côte ouest) en plus des baleines d'hiver, étalonnage par deux voiles en lumière douce (ombres bleu-vert, lumières chaudes, plus chaud à l'aube et au crépuscule) et léger vignettage. Côtes de cultures non faites : elles contredisent l'île d'avant la colonisation. Non mesuré sur iPhone/iPad.
+
+## Fusion papangue + version riche (8 décembre 2026)
+Les deux lignes du jeu sont réunies : la version riche (rivières réelles, cascades, mer de nuages, nuit, flore variée, ombre, sillage, dauphins, étalonnage ; PR #660) reçoit le papangue (`papangue*.js`), la chasse (`chasse.js`), les oiseaux libres (`peq-libre.js`) et les arbres 3D Blender (`arbres3d*.js` : manguier, letchi, vacoa, cocotier, tamarin, cryptomeria ; tamarins en parasol et grand natte dans `flore-3d.js`). Retours en arrière : `?oiseau=paille`, `?arbres3d=0`, `?tamarin3d=0`, `?natte3d=0`. Les cimes (`cime(x,z)`) sont de retour dans `flore-3d.js`. Reste du côté du dépôt Studio : hex-tiling du sol, mer sans scintillement (`fwidth`) et Cœur KwFX, pas encore repris ici. Non testé sur iPhone/iPad.

@@ -1,0 +1,38 @@
+// Arbres 3D de « Paille-en-queue » : manguier, letchi, vacoa, cocotier, tamarin des Hauts et cryptomeria, modélisés dans Blender d'après des photos.
+// De loin, la flore reste en billboards (légère) ; autour de l'oiseau, les plantes de ces 6 espèces deviennent de vrais arbres en 3D (instances),
+// et le billboard correspondant disparaît dans le shader (uNear). `?arbres3d=0` pour couper.
+import {ARBRES3D} from './arbres3d-data.js';
+const ORDRE=['manguier','letchi','vacoa','cocotier','tamarin','cryptomeria'], ESP=[0,1,2,3,4,10], SLOT={0:0,1:1,2:2,3:3,4:4,10:5};
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
+  if(/[?&]arbres3d=0\b/.test(location.search))return {tick(){},actif:false,nombre:()=>0};
+  const R=small?4.5:6.5, PAS=.08, CAPS=small?[24,12,24,24,24,10]:[40,20,40,40,40,16];
+  const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
+  const IM=ORDRE.map(n=>{
+    const D=ARBRES3D[n],P=new Int16Array(b64(D.pos).buffer),N=new Int8Array(b64(D.nor).buffer),C=b64(D.col),I=new Uint16Array(b64(D.idx).buffer);
+    const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(C.length);
+    for(let i=0;i<P.length;i++)pos[i]=P[i]/20000;
+    for(let i=0;i<N.length;i++)nor[i]=N[i]/127;
+    const gain=n==='cryptomeria'?1.45:1;for(let i=0;i<C.length;i++)col[i]=Math.pow(Math.min(1,C[i]/255*gain),2.2);
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(new T.BufferAttribute(I,1));
+    g.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.2);
+    const m=new T.InstancedMesh(g,mt,CAPS[ORDRE.indexOf(n)]);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);return m;});
+  const tmp=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),yy=new T.Vector3(0,1,0);
+  const G=1,gr=new Map();plants.forEach((p,i)=>{if(SLOT[p.k]===undefined)return;const k=Math.floor(p.x/G)+','+Math.floor(p.z/G);(gr.get(k)||gr.set(k,[]).get(k)).push(i);});
+  let lx=1e9,lz=1e9,n3=0;
+  function maj(cam){
+    const cx=cam.position.x,cz=cam.position.z;if(Math.hypot(cx-lx,cz-lz)<PAS)return;lx=cx;lz=cz;
+    const cand=[],i0=Math.floor(cx/G),j0=Math.floor(cz/G),nc=Math.ceil(R/G);
+    for(let i=-nc;i<=nc;i++)for(let j=-nc;j<=nc;j++){const l=gr.get((i0+i)+','+(j0+j));if(!l)continue;
+      for(const id of l){const p=plants[id];if(SLOT[p.k]===undefined)continue;const d=Math.hypot(p.x-cx,p.z-cz);if(d<R)cand.push([d,id]);}}
+    cand.sort((a,b)=>a[0]-b[0]);
+    const cnt=[0,0,0,0,0,0],lim=[R,R,R,R,R,R];let tot=0;
+    for(const [d,id] of cand){const p=plants[id],sl=SLOT[p.k];if(cnt[sl]>=CAPS[sl]){if(lim[sl]===R)lim[sl]=d;continue;}
+      const f=p.h/FL[p.k][4];
+      q.setFromAxisAngle(yy,((id*2654435761)>>>0)/4294967296*6.283);sc.set(f,f,f);ps.set(p.x,p.y,p.z);
+      tmp.compose(ps,q,sc);IM[sl].setMatrixAt(cnt[sl]++,tmp);tot++;}
+    IM.forEach((m,k)=>{m.count=cnt[k];m.instanceMatrix.needsUpdate=true;});
+    n3=tot;const un=new Array(11).fill(0);ESP.forEach((k,i)=>un[k]=Math.max(.05,lim[i]-.03));mat.uniforms.uNear.value=un;
+  }
+  return {actif:true,tick(cam){maj(cam);},nombre:()=>n3,R,meshes:IM};
+}
