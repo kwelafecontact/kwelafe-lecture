@@ -41,7 +41,7 @@
     var inerte = { demarrer: function () {}, maj: function () {}, cri: function () {}, plouf: function () {}, pas: function () {}, coup: function () {}, tonnerre: function () {}, muet: function () {}, etat: function () { return { actif: false }; }, actif: false };
     if (!A) return inerte;
     var ctx = null, maitre = null, analyseur = null, bruit = null, nodes = null, mute = !!opt.muet, ok = false, t = 0, dernier = { pas: 0, coup: 0 };
-    var cigaleT = 0, oiseauT = 3, volMax = borne(num(opt.volume, .55), 0, 1);
+    var cigaleT = 0, oiseauT = 3, volMax = borne(num(opt.volume, .75), 0, 1);
 
     function init() {
       if (ctx) return;
@@ -81,7 +81,12 @@
       nodes = { plG: plG, plF: plF, casG: casG, casF: casF, ventF: ventF, ventG: ventG, merF: merF, merG: merG, merG2: merG2, cigG: cigG, cigF: cigF, lfo: lfo };
       ok = true;
     }
-    function demarrer() { init(); if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } return !!ctx; }
+    // Reprise du son (8 déc. 2026) : sur iPhone/iPad le contexte passe en « interrupted » (appel, changement d'onglet, verrouillage) et ne reprenait jamais, d'où un jeu muet.
+    // On reprend donc dans tous les états sauf « running », à chaque geste et au retour sur la page.
+    function reprendre() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } }
+    function demarrer() { init(); reprendre(); return !!ctx; }
+    try { global.document.addEventListener('visibilitychange', function () { if (!global.document.hidden) reprendre(); }); global.addEventListener('pageshow', reprendre); global.addEventListener('focus', reprendre); } catch (e) {}
+    var repT = 0;
     function regler(p, v, tc) { try { p.setTargetAtTime(v, ctx.currentTime, tc || .25); } catch (e) { p.value = v; } }
 
     // une note : oscillateur filtré, enveloppe douce, placée à gauche/droite
@@ -123,6 +128,7 @@
 
     // état : vit (km/s), haut (km au-dessus du sol), altitude (km), mer 0..1, foret 0..1, nuit 0..1, bat 0..1, marche 0..1, pas (phase), pose
     function maj(dt, s) {
+      if (ctx && ok && ctx.state !== 'running') { repT += dt; if (repT > 1.5) { repT = 0; reprendre(); } }
       if (!ctx || !ok || ctx.state !== 'running') return;
       s = s || {}; dt = Math.min(dt, .2); t += dt;
       var vit = borne(num(s.vit, 0) / .35, 0, 1.4), haut = Math.max(0, num(s.haut, 0)), alt = Math.max(0, num(s.altitude, 0));

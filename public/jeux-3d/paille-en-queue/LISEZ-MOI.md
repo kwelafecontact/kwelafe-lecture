@@ -192,6 +192,8 @@ L'eau des rivières ne remonte plus jamais la pente. Les tracés vont de la sour
 ## Mer plate (8 déc. 2026)
 La mer animée (vagues, récifs, écume) est remplacée par une surface plane bleue (`monde.js`, constante `seaPlate`). Le shader de l'océan est intact : `?mer=1` remet la mer animée pour la réintroduire plus tard.
 
+## Son : reprise après interruption (8 déc. 2026)
+`kwelafe-fx-vol-son.js?v=3` : le contexte audio ne reprenait que dans l'état « suspended » ; sur iPhone/iPad il passe en « interrupted » (appel, changement d'onglet, verrouillage) et le jeu restait muet. Il reprend désormais dans tout état autre que « running » : à chaque geste (toucher, clic, touche), au retour sur la page, et toutes les 1,5 s en jeu. Volume maître par défaut 0,55 → 0,75. Vérifié dans Chromium (contexte « running », signal mesuré) ; la panne elle-même n'a pas pu être reproduite ici, non testé sur iPhone/iPad.
 ## Chutes dans les bassins, mer reculée (8 déc. 2026)
 - 17 bassins reçoivent une cascade (hauteurs réelles approximatives en m, table `CHUTES` de `bassins.js`, exagérées pour être vues du ciel mais limitées à 2,1 fois le rayon du bassin) : paroi de basalte moussue du côté du terrain le plus haut, rideau d'eau animé (filets blancs qui tombent), écume et rides à l'impact dans le bassin, embruns qui montent, gros rochers sur la paroi. Les bassins de mer n'en ont pas. `?chutes=0` pour les couper.
 - Mer plate abaissée de 8 m à 30 m sous le niveau zéro (jeu) : elle ne touche plus la terre ferme. `?mer=1` remet la mer animée à son ancien niveau.

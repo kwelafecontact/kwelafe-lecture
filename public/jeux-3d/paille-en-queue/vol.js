@@ -23,7 +23,7 @@ import {creerBalises} from './balises.js';
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=10';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-hydro-reunion.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=3';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-foret-dense.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -34,7 +34,7 @@ if(!window.KwFX_COEUR)for(const f of ['drapeau','competences'].concat(['pedagogi
 const DRAPEAU=window.KwFX_DRAPEAU,COMP=window.KwFX_COMPETENCES;
 const VIV=window.KwFX_VOL_VIVANT,MET=window.KwFX_VOL_METEO;
 const SON=window.KwFX_VOL_SON?window.KwFX_VOL_SON.creer({muet:(()=>{try{return localStorage.getItem('kwPailleSon')==='0'}catch(e){return false}})()}):{demarrer(){},maj(){},cri(){},plouf(){},pas(){},coup(){},muet(){return false},estMuet(){return false},actif:false};
-['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>SON.demarrer(),{passive:true}));
+['pointerdown','pointerup','keydown','touchstart','touchend','click'].forEach(ev=>addEventListener(ev,()=>SON.demarrer(),{passive:true}));
 const VOL=window.KwFX_VOL;
 if(!VOL||!VIV||!MET){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 16px system-ui">Le module de vol n\'a pas pu charger. Recharge la page.</p>');throw new Error('KwFX_VOL absent');}
 
