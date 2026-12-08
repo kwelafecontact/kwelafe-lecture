@@ -11,6 +11,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "deploy:studio": "APP_MODE=studio opennextjs-cloudflare build && opennextjs-cloudflare deploy -- --config wrangler.studio.jsonc",
+    "test": "node --import tsx --test tests/*.test.ts",
     "db:init": "wrangler d1 migrations apply kwelafe-lecture --remote",
     "db:init:local": "wrangler d1 migrations apply kwelafe-lecture --local"
   },
@@ -31,6 +32,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.187.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0",
     "wrangler": "^4.166.0"
   }
