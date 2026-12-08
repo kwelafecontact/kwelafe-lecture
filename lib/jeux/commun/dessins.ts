@@ -119,3 +119,44 @@ export function guepe(ctx: CanvasRenderingContext2D, x: number, y: number, t: nu
   ctx.beginPath(); ctx.moveTo(t * 0.36, 0); ctx.lineTo(t * 0.52, 0); ctx.lineTo(t * 0.36, t * 0.05); ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Nid de guêpes jaunes de La Réunion (Polistes) : un rayon de papier mâché suspendu par un pédicelle, cellules ouvertes vers le bas.
+ * (x, y) = point d'accroche, t = largeur du rayon, agite 0..1 : le nid tremble, rougit et les guêpes sortent.
+ */
+export function nidGuepes(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, temps: number, agite = 0) {
+  ctx.save();
+  ctx.translate(x + agite * Math.sin(temps * 55) * 1.8, y);
+  ctx.rotate(Math.sin(temps * 0.9) * 0.025 + agite * Math.sin(temps * 40) * 0.04);
+  // pédicelle : le petit pied de papier qui tient le rayon à la branche
+  ctx.strokeStyle = "#5b4630"; ctx.lineWidth = Math.max(3, t * 0.09); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, -t * 0.2); ctx.lineTo(0, t * 0.28); ctx.stroke();
+  const cy = t * 0.52, rx = t * 0.5, ry = t * 0.3;
+  // halo rouge quand le nid s'agite
+  if (agite > 0.02) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    const h = ctx.createRadialGradient(0, cy, t * 0.1, 0, cy, t * 0.95);
+    h.addColorStop(0, `rgba(255,90,60,${0.55 * agite})`); h.addColorStop(1, "rgba(255,60,40,0)");
+    ctx.fillStyle = h; ctx.fillRect(-t, cy - t, t * 2, t * 2); ctx.restore();
+  }
+  // le rayon : papier gris-beige, plus sombre sur le bord
+  const g = ctx.createRadialGradient(-t * 0.1, cy - ry * 0.3, t * 0.05, 0, cy, rx);
+  g.addColorStop(0, "#e0d2ac"); g.addColorStop(0.7, "#b39b6c"); g.addColorStop(1, "#7d6845");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#5b4630"; ctx.lineWidth = 2; ctx.stroke();
+  // cellules hexagonales : de petites bouches sombres, en quinconce
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, cy, rx - 2, ry - 2, 0, 0, Math.PI * 2); ctx.clip();
+  const r = t * 0.062, dx = r * 1.85, dy = r * 1.6;
+  for (let j = -3; j <= 3; j++) for (let i = -6; i <= 6; i++) {
+    const cx = i * dx + (j & 1 ? dx / 2 : 0), cyy = cy + j * dy;
+    if ((cx * cx) / (rx * rx) + ((cyy - cy) * (cyy - cy)) / (ry * ry) > 1.05) continue;
+    ctx.fillStyle = "#4a3a26"; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * r, cyy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,240,200,0.28)"; ctx.fillRect(cx - r * 0.5, cyy - r * 0.85, r, r * 0.22);
+  }
+  ctx.restore();
+  // deux gardiennes qui se promènent sur le rayon
+  for (let k = 0; k < 2; k++) guepe(ctx, Math.sin(temps * (0.7 + k * 0.4) + k * 3) * rx * 0.55, cy + (k ? 1 : -1) * ry * 0.35, t * 0.3, temps + k);
+  ctx.restore();
+}
