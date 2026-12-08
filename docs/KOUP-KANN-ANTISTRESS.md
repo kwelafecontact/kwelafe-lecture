@@ -17,3 +17,4 @@ Source : `public/jeux-3d/koup-kann-v2/index.html`. Aucun moteur modifié.
 - Les questions n'ont pas encore été relues par la filière canne (eRcane, Chambre d'agriculture) ; à faire valider avant usage scolaire.
 - Menu portrait resserré pour loger le bouton Quiz sans toucher le lien du site.
 - Non Stable, aucun déploiement certifié.
+- Quiz relié aux effets KwFX : étoiles et événement « trouve » à chaque première réussite, fête aux jalons 50/100/150, victoire si la série est parfaite.
