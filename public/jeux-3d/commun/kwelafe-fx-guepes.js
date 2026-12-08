@@ -1,6 +1,6 @@
 /*!
  * KwFX Guêpes v1.0 : trois guêpes jaunes de La Réunion (Polistes) en planche d'images, avec battement d'ailes, prêtes pour tout jeu 2D.
- * Né du jeu « Ramasse les letchis ! » (8 décembre 2026). Kwélafé Production · kwelafeproduction.com
+ * Né du jeu « Kas letchi » (8 décembre 2026). Kwélafé Production · kwelafeproduction.com
  *
  *   KwFX_GUEPES.charger()                                        // précharge la planche (guepes.webp)
  *   KwFX_GUEPES.dessiner(g, 'jaune'|'rayee'|'orangee', {t, x, y, taille, angle, sens})   // false si pas prêt (le jeu garde son dessin de repli)

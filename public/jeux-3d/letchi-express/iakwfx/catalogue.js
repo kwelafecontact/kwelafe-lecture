@@ -1253,7 +1253,7 @@
   {
    "id": "ramasse-les-letchis",
    "cle": "ramasse-les-letchis",
-   "titre": "Ramasse les letchis !",
+   "titre": "Kas letchi",
    "type": "2d",
    "publie": true,
    "kwfx": true,
