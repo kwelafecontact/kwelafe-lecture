@@ -20,6 +20,8 @@ void chargerKwPerf();
 const SONS = "/jeux/sons/rekolt-la/";
 /** Sons récupérés dans la sonothèque KwFX : kayamb, pluie sur tôle, cloche de fin, étoile. */
 const SONS_KW = "/jeux/sons/ramasse-letchis/";
+/** Bourdonnements de guêpe faits avec ElevenLabs (text-to-sound v3), partagés par les jeux : /jeux/sons/guepes/guepe-1.mp3 et guepe-2.mp3. */
+const SONS_GUEPES = "/jeux/sons/guepes/";
 type Type = "letchi" | "grappe" | "or" | "guepe" | "feuille" | "precieux" | "aimant" | "brise" | "calme" | "goutte" | "peau" | "noyau" | "ouvert" | "chair" | "croquee";
 /** Les trois gouttes (jus, huile, ambre) arrivent au fil des niveaux et se ramassent comme les fruits. */
 type Goutte = "claire" | "rose" | "jaune" | "ambre";
@@ -30,7 +32,7 @@ const GOUTTES: Record<Goutte, { depuis: number; points: number; couleur: string;
   ambre: { depuis: 26, points: 35, couleur: "#FFB020", halo: "255,170,40", nom: "Goutte d'ambre" },
 };
 const gouttesDispo = (n: number): Goutte[] => (Object.keys(GOUTTES) as Goutte[]).filter((g) => n >= GOUTTES[g].depuis);
-type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean; /** guirlande : numéro du motif auquel appartient ce fruit */ m?: number };
+type Chute = { type: Type; x: number; y: number; v: number; rot: number; vr: number; t: number; g?: Goutte; k?: number; sol?: boolean; /** guêpe : le bourdonnement d'approche a déjà été joué */ bzz?: boolean; /** guirlande : numéro du motif auquel appartient ce fruit */ m?: number };
 type Stats = { fruits: number; grappes: number; ors: number; feuilles: number; serieMax: number; precieux: number; parfaits: number; parfaitsMax: number; motifs: number; gouttes: number };
 
 /** Objectif de score du niveau (1re étoile). Le mode trankil demande un peu plus de points : il n'a ni guêpe ni cœur. */
@@ -206,7 +208,7 @@ class Letchis implements Jeu {
   temps = 0; duree = 40; prochain = 0.4; score = 0; coeurs = VIES; serie = 0; fini = false;
   objectif: number; paliers: [number, number, number]; vitesse: number; ecrase = 0;
   pb: boolean; cfg: Cfg; pGuepe: number; pDegat: number; pFeuille: number; pile: string[] = []; vols: { id: string; x0: number; y0: number; x: number; y: number; t: number; dur: number; cote: number; dernier: boolean; fini?: boolean }[] = []; dernierTink = 0; nTink = 0; intervalle: number;
-  indice: number; bouge = false; dernierBzz = -9;
+  indice: number; bouge = false; dernierBzz = -9; dernierBzz2 = -9;
   stats: Stats = { fruits: 0, grappes: 0, ors: 0, feuilles: 0, serieMax: 0, precieux: 0, parfaits: 0, parfaitsMax: 0, motifs: 0, gouttes: 0 };
   // KwFX Perf : pas de temps fixe (même jeu sur tous les appareils) et vent par curl noise
   P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;
@@ -247,6 +249,7 @@ class Letchis implements Jeu {
     if (this.cfg.brise) e(20, () => this.bonus("brise"));
     if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));
     c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "or", "trio"].map((n) => SONS + n + ".mp3"));
+    c.sons.prechargerFichiers(["guepe-1", "guepe-2"].map((n) => SONS_GUEPES + n + ".mp3"));
     c.sons.prechargerFichiers(["kayamb", "pluie-tole", "pluie-tole-longue", "cloche-fin", "etoile"].map((n) => SONS_KW + n + ".mp3"));
     // guirlandes : une toutes les 8 à 10 secondes dès le niveau 13, hors pluie de letchis (plus nombreuses aux niveaux élevés)
     if (this.cfg.motifs) for (const t of niveau >= 40 ? [8, 16, 23, 35] : [9, 19, 24]) e(t, () => this.guirlande());
@@ -307,6 +310,8 @@ class Letchis implements Jeu {
   caler(x: number) { const m = this.panierW / 2 + 16; return Math.max(m, Math.min(this.L - m, x)); }
   down(x: number, y?: number) { this.bouge = true; this.cibleX = this.caler(x); if (y != null) this.cibleY = this.calerY(y); }
   move(x: number, y?: number) { this.bouge = true; this.cibleX = this.caler(x); if (y != null) this.cibleY = this.calerY(y); }
+  /** Bourdonnement de guêpe (ElevenLabs) : l'une des deux prises au hasard, plus aiguë quand les niveaux montent. */
+  bzz(vol = 0.5, plus = 0) { return this.c.sons.fichier(SONS_GUEPES + "guepe-" + (this.c.rnd() < 0.5 ? 1 : 2) + ".mp3", vol, 1 + Math.min(0.25, this.niveau * 0.003) + plus + (this.c.rnd() - 0.5) * 0.08); }
   sonKw(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS_KW + n + ".mp3", vol, vit); }
   son(n: string, vol = 1, vit = 1) { return this.c.sons.fichier(SONS + n + ".mp3", vol, vit * (0.95 + this.c.rnd() * 0.1)); }
 
@@ -349,7 +354,7 @@ class Letchis implements Jeu {
     this.chutes.push({ type, x, y: -40, v, rot: c.rnd() * 6, vr: (c.rnd() - 0.5) * 4, t: 0, g, k });
     // aux niveaux élevés, les guêpes vont parfois par deux
     if (type === "guepe" && this.niveau >= 40 && c.rnd() < 0.25) this.chutes.push({ type, x: Math.max(30, Math.min(this.L - 30, x + (c.rnd() < 0.5 ? -80 : 80))), y: -70, v, rot: c.rnd() * 6, vr: 0, t: 0, k: Math.floor(c.rnd() * nbEspeces(this.niveau)) });
-    if (type === "guepe" && this.temps - this.dernierBzz > 1.2) { this.dernierBzz = this.temps; this.son("guepe", 0.3, 1.45); }
+    if (type === "guepe" && this.temps - this.dernierBzz > 1.2) { this.dernierBzz = this.temps; this.bzz(0.3, 0.1); }
     if (!pluie && (type === "grappe" || type === "or")) c.fx.gerbe(x, 8, type === "or" ? "#ffe066" : "#9cff6a", 4, 70, 0, 150);
     if (!pluie && type === "goutte" && g) c.fx.gerbe(x, 8, GOUTTES[g].couleur, 4, 60, 0, 150);
   }
@@ -423,7 +428,7 @@ class Letchis implements Jeu {
       if (this.temps < this.calmeFin) { c.fx.gerbe(this.px, py, "#bff0d8", 6, 120, 0); return; }
       this.coeurs--; this.serie = 0; this.chaine = 0;
       const gu = ch.type === "guepe";
-      if (!this.son(gu ? "guepe" : "gate", 0.9)) c.sons.mauvais();
+      if (!(gu ? this.bzz(0.9) : this.son("gate", 0.9))) c.sons.mauvais();
       c.fx.secouer(0.35); c.fx.eclair("255,80,60", 0.35); c.kw.joue("impact", this.px, py, { intensite: 0.5 });
       c.fx.texte(gu ? "Aïe ! Piqûre !" : ch.type === "noyau" ? "Aïe ! Le noyau !" : "Beurk ! La peau !", this.px, py - 40, "#ff8a7a", 24);
       c.fx.texte("−1 vie", this.px, py - 70, "#ffd0c8", 20);
@@ -612,6 +617,7 @@ class Letchis implements Jeu {
       if (ch.type === "feuille") ch.x += Math.sin(ch.t * 3) * 60 * dt;
       if (ch.type === "guepe") {
         ch.x += Math.sin(ch.t * 4) * 60 * dt;
+        if (!ch.bzz && ch.y > py - 330 && ch.y < py - 60) { ch.bzz = true; if (this.temps - this.dernierBzz2 > 0.7) { this.dernierBzz2 = this.temps; this.bzz(0.45); } }
         // plus le niveau monte, plus la guêpe se tourne vers la tant (la rayée est la plus agile) ; elle lâche prise tout près, pour qu'on puisse l'éviter au dernier moment
         const agr = Math.max(0, Math.min(1, (this.niveau - 4) / 60)) * (ch.k === 1 ? 1.4 : 1);
         if (agr > 0 && ch.y > 0 && ch.y < py - 150) ch.x += Math.max(-1, Math.min(1, (this.px - ch.x) / 40)) * 75 * agr * dt;
