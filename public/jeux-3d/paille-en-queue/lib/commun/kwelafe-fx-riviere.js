@@ -126,11 +126,30 @@
   /* Gorge : 8 points par section (tablier G, lèvre G, mi-paroi G, fond G, fond D, mi-paroi D, lèvre D, tablier D). Données brutes. */
   function geometrieGorge(S, sol) {
     var pos = [], uv = [], col = [], idx = [], niveaux = [], lignes = [];
+    /* Pesanteur (v1.3) : l'eau ne remonte jamais. Les sections vont de la source vers l'embouchure ; le fond de la gorge est le profil
+       qui descend sans jamais remonter et qui reste le plus proche du sol (régression isotone, « pool adjacent violators ») : une
+       bosse ou une cuvette du terrain est lissée au lieu de faire grimper l'eau ou de creuser un trou profond. */
+    var yb0s = [];
+    for (var j = 0; j < S.length; j++) {
+      var sj = S[j], cxl = sj.x + sj.nx * sj.levre, czl = sj.z + sj.nz * sj.levre, cxr = sj.x - sj.nx * sj.levre, czr = sj.z - sj.nz * sj.levre;
+      yb0s.push(Math.max(-0.002, Math.min(sol(sj.x, sj.z), sol(cxl, czl), sol(cxr, czr)) - sj.prof));
+    }
+    var blocs = [];
+    for (var j2 = 0; j2 < yb0s.length; j2++) {
+      blocs.push({ v: yb0s[j2], n: 1 });
+      while (blocs.length > 1 && blocs[blocs.length - 2].v < blocs[blocs.length - 1].v) {
+        var b2 = blocs.pop(), b1 = blocs.pop();
+        blocs.push({ v: (b1.v * b1.n + b2.v * b2.n) / (b1.n + b2.n), n: b1.n + b2.n });
+      }
+    }
+    var ybs = [], yws = [], ywMin = 1e9;
+    blocs.forEach(function (bl) { for (var q = 0; q < bl.n; q++) ybs.push(bl.v); });
+    for (var j3 = 0; j3 < S.length; j3++) { ywMin = Math.min(ywMin, ybs[j3] + S[j3].prof * 0.45); yws.push(ywMin); }
     for (var i = 0; i < S.length; i++) {
       var s = S[i];
       var xl = s.x + s.nx * s.levre, zl = s.z + s.nz * s.levre, xr = s.x - s.nx * s.levre, zr = s.z - s.nz * s.levre;
       var yL = sol(xl, zl), yR = sol(xr, zr), yC = sol(s.x, s.z);
-      var yb = Math.max(-0.002, Math.min(yC, yL, yR) - s.prof), yw = yb + s.prof * 0.45;
+      var yb = ybs[i], yw = yws[i];
       niveaux.push(yw);
       var ev = s.levre - s.bas, jit = relief1(s.L, 1) * 0.7 * ev, jit2 = relief1(s.L, 4) * 0.7 * ev;
       var ml = (s.bas + s.levre) / 2 + jit, mr = (s.bas + s.levre) / 2 + jit2;
