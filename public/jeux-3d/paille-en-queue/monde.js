@@ -179,7 +179,9 @@ vec3 gn=normalize(vec3(n.x+sin(p.x*61.+t*2.1)*.07,1.,n.z+cos(p.y*53.-t*1.7)*.07)
 }`});
 
 oceanUniforms.uWaterHD.value=small?0:1;oceanUniforms.uDetail.value=small?.5:1;
-const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),oceanMat);sea.rotation.x=-Math.PI/2;sea.position.y=-.008;sea.frustumCulled=false;s.add(sea);
+// Mer remplacée par une surface plane (8 déc. 2026), on réintroduira la vraie mer plus tard : ?mer=1 remet l'océan animé (shader ci-dessus, intact).
+const seaPlate=q.get('mer')!=='1';
+const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),seaPlate?new T.MeshLambertMaterial({color:0x2b86a8}):oceanMat);sea.rotation.x=-Math.PI/2;sea.position.y=-.008;sea.frustumCulled=false;s.add(sea);
 function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();

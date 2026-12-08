@@ -188,3 +188,6 @@ L'eau des rivières ne remonte plus jamais la pente. Les tracés vont de la sour
 - Un bassin proche d'une rivière du jeu (moins de 0,5 km) est posé sur son tracé ; deux bassins voisins ne prennent jamais le même point. Aucun arbre ne pousse dans un bassin (`dansEau`).
 - Chaque bassin a sa balise avec son nom (💧), comme les autres lieux. Ils ne comptent pas dans les 25 sites à découvrir.
 - Limites : non retenus faute de coordonnées vérifiées (Carrosse, Le Roche, Pigeons, Long, Vital, Pichon, Sassa, La Source, Sardine, Bleu de l'Étang-Salé). Sur une pente raide (Cilaos), le terrain cache une partie de la vasque : le sol n'est pas creusé. Plusieurs positions viennent de points OpenStreetMap qui peuvent être décalés de plusieurs dizaines de mètres. Rendu vérifié en logiciel (SwiftShader), non testé sur iPhone/iPad.
+
+## Mer plate (8 déc. 2026)
+La mer animée (vagues, récifs, écume) est remplacée par une surface plane bleue (`monde.js`, constante `seaPlate`). Le shader de l'océan est intact : `?mer=1` remet la mer animée pour la réintroduire plus tard.
