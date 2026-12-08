@@ -22,7 +22,7 @@ import {creerBalises} from './balises.js';
 
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=22';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-riviere.js?v=10';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-hydro-reunion.js?v=8';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
+await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-hydro-reunion.js?v=9';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-son.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-vivant.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol-meteo.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -90,7 +90,7 @@ const E=VOL.creer({x:start.x-3,z:start.z,y:.12,cap:Math.PI/2});
 let sonT=0;const sonE={mer:0,foret:0,haut:0,alt:0},sonDir=new T.Vector3();let cielSon={intensiteSoleil:2};
 let paused=true,fin=false,tipI=0,tipT=25,crySt=8;const stat={pris:0};
 let pauseAvantCarte=true;const MC=creerMiniCarte({E,W,H,KM,couleurSol,solKm,SITES,onOuvre:()=>{pauseAvantCarte=paused;paused=true;},onFerme:()=>{paused=pauseAvantCarte;}});
-const BAL=creerBalises({T,cam,solKm,E,lieux:SITES});
+const BAL=creerBalises({T,cam,solKm,E,lieux:SITES.concat((REL.bassins||[]).map(b=>({id:'bassin-'+b.id,nom:b.nom,icone:'💧',x:b.x,z:b.z,r:1})))});
 const VUS=new Set(),MANGES=new Set();
 try{(JSON.parse(localStorage.getItem('kwPailleV1')||'{}').d||[]).forEach(id=>{if(SITES.some(q=>q.id===id))E.decouvertes.push(id);});}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('kwPailleV1')||'{}');E.meilleurCombo=sv.c||0;E.tourMeilleur=sv.t||0;E.baleineVue=!!sv.b;E.points=sv.p||0;E.poissons=sv.f||0;E.parades=sv.q||0;E.proies=sv.r||0;(sv.x||[]).forEach(i=>MANGES.add(i));(sv.o||[]).forEach(i=>VUS.add(i));}catch(e){}
@@ -550,6 +550,7 @@ const dansForet=(x,z)=>!!FORET&&FORET.couvre(x,z);
 const RIVPTS=new Map();let rivPret=false;
 function rivIndex(){rivPret=true;((REL&&REL.sectionsRivieres)||[]).forEach(S=>S.forEach(q=>{const r=window.KwFX_RIVIERE.rayon(q)+.01,k=Math.floor(q.x/.12)+','+Math.floor(q.z/.12);(RIVPTS.get(k)||RIVPTS.set(k,[]).get(k)).push([q.x,q.z,r]);}));}
 function dansEau(x,z){if(solKm(x,z)<=.004)return true;
+ if(REL&&REL.bassins)for(const b of REL.bassins)if(Math.hypot(b.x-x,b.z-z)<b.r*1.1)return true;   // pas d'arbre dans un bassin
  const e=.025;if(solKm(x+e,z)<=.0005||solKm(x-e,z)<=.0005||solKm(x,z+e)<=.0005||solKm(x,z-e)<=.0005)return true;
  if(!rivPret)rivIndex();const I=Math.floor(x/.12),J=Math.floor(z/.12);
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=RIVPTS.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}
