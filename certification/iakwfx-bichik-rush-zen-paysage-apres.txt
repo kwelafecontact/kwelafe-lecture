@@ -1,0 +1,31 @@
+Plaisir de jeu · bichik-rush-v2 · zen · paysage · 70 s jouées · 2026-12-09T00:13:09.812Z
+Phases vues: {"actif":33,"speciales":1,"accalmie":1} parties finies: 0
+{
+ "plaisir": 95,
+ "naturel": 95,
+ "verdict": "JOUISSIF",
+ "mes": {
+  "act": 73489,
+  "ent": 43,
+  "rpm": 10.6,
+  "prem": 3185,
+  "silence": 3235,
+  "vari": 9,
+  "serie": 13
+ },
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 10.8",
+  "imprevu 5",
+  "creux 9.7",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie null",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Aucune erreur de page

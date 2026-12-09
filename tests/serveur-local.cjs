@@ -1,0 +1,3 @@
+const http=require('http'),fs=require('fs'),path=require('path');
+const T={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.mp3':'audio/mpeg','.json':'application/json','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
+module.exports=function(root){return new Promise(r=>{const s=http.createServer((q,a)=>{let p=decodeURIComponent(q.url.split('?')[0]);let f=path.join(root,p);if(!f.startsWith(root)){a.writeHead(403);return a.end()}fs.readFile(f,(e,d)=>{if(e){a.writeHead(404);return a.end()}a.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});a.end(d)})}).listen(0,()=>r({url:'http://127.0.0.1:'+s.address().port+'/',fermer:()=>s.close()}))})};

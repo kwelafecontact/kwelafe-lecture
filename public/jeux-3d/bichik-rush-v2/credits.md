@@ -23,3 +23,11 @@ Vigilance : jeu de balayage au doigt, mécanique générique ; pêche à la vouv
 | Pluie vue du dessus, reflet des éclairs, arc-en-ciel | Code du jeu + KwFX (lumières megaLumieres, flash) | Propriété Kwélafé |
 | tonnerre, pluie, vent, diamant, aspire, absorbe, tink (mp3) | Sons ElevenLabs déjà utilisés dans Koup Kann | Usage commercial autorisé par l'abonnement |
 | Letchi précieux | Module commun letchi-precieux.js / letchis-jeu.js | Propriété Kwélafé |
+
+## Amélioration anti-stress (9/12/2026)
+
+| Ressource | Origine | Licence |
+|---|---|---|
+| Maître de jeu iakwfx, KwFX Plaisir (écho de toucher, célébrations), KwFX Perf (échelle d'image adaptative) | Modules communs Kwélafé | Propriété Kwélafé |
+| Rond de respiration (mode tranquille), pétales, 150 niveaux avec Grande pêche tous les 10 niveaux, mots créoles de la rivière | Code du jeu + KwFX | Propriété Kwélafé |
+| 14 nouvelles pages du carnet | Reformulation de sources publiques : DEAL Réunion (dépliant bichiques, communiqués), Direction de la mer Sud océan Indien (arrêté), OFB, IRD (BichiCAM), Fishipedia | Informations factuelles |
