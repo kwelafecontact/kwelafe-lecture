@@ -23,6 +23,14 @@
   @media (max-width:500px) { .bbtn { width:54px; height:54px; font-size:24px; } .bonus { right:max(40px, calc(env(safe-area-inset-right) + 40px)); } }
   @keyframes pret { from { box-shadow:0 0 6px #5ab4ff; } to { box-shadow:0 0 22px #9ad8ff, 0 0 4px #fff; transform:scale(1.06); } }
 
+  /* respiration du mode calme : un anneau qui s'ouvre et se referme pendant l'accalmie (aucun chevauchement : centré, sans toucher, sous le bandeau) */
+  #respire { position:fixed; left:50%; top:56%; width:120px; height:120px; margin:-60px 0 0 -60px; pointer-events:none; opacity:0; z-index:5; display:flex; align-items:center; justify-content:center; transition:opacity .6s; }
+  #respire.on { opacity:1; }
+  #respire i { position:absolute; inset:0; border-radius:50%; border:3px solid rgba(255,255,255,.75); box-shadow:0 0 28px rgba(150,235,255,.7), inset 0 0 22px rgba(150,235,255,.45); background:radial-gradient(circle, rgba(255,255,255,.22), rgba(120,220,255,.05) 70%); transform:scale(.55); }
+  #respire.on i { animation:respire 4s ease-in-out forwards; }
+  #respire span { font-family:"Bangers", sans-serif; letter-spacing:.07em; font-size:22px; color:#eaffff; text-shadow:0 2px 0 #1f6f94, 0 0 12px rgba(150,235,255,.9); }
+  @keyframes respire { 0% { transform:scale(.55); } 50% { transform:scale(1.5); } 100% { transform:scale(.55); } }
+  @media (orientation:landscape) and (max-height:500px) { #respire { top:60%; width:90px; height:90px; margin:-45px 0 0 -45px; } #respire span { font-size:17px; } }
   #fond::after { content:none; }
   #lueur { position:fixed; inset:0; pointer-events:none; mix-blend-mode:screen; opacity:0; }
   #gl { position:fixed; inset:0; width:100%; height:100%; }
@@ -152,6 +160,7 @@ body:has(#niveaux.on) .lien{opacity:0;pointer-events:none}
   <div><div class="vies" id="vies"></div><div class="niveauHud" id="niveauHud">Niveau 1</div></div>
 </div>
 <div class="bandeau" id="bandeau"></div>
+<div id="respire"><i></i><span id="respireTxt"></span></div>
 <div class="bonus" id="bonus">
   <button class="bbtn zone-interactive" id="bSabre" aria-label="Sabre">🔪</button>
   <button class="bbtn zone-interactive vide" id="bRalenti" aria-label="Ralenti">⏳<span class="nb" id="nRalenti">0</span></button>
@@ -194,6 +203,12 @@ body:has(#niveaux.on) .lien{opacity:0;pointer-events:none}
 
 <script src="../commun/arriere-plan.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-quiz.js"></script>
+<script src="../commun/kwelafe-quiz-nature.js"></script>
+<script src="../commun/kwelafe-fx-insectes3d.js?v=2"></script>
 <script src="../commun/kwelafe-fx-progression.js"></script>
 <script src="../commun/kwelafe-fx-perf.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -538,11 +553,13 @@ function vague() {
 }
 // fin de niveau : pluie de cocos spéciaux (doré + gros), puis 4 secondes d'accalmie
 function niveauSuivant() {
-  niveau++; majNiveauHud(); son.niveau(); vitesseMusique(); defiEvt('niveau', niveau);
+  niveau++; majNiveauHud(); son.niveau(); vitesseMusique(); defiEvt('niveau', niveau); if (fx) try { fx.evenement('niveau', { x: W / 2, y: H * 0.45 }); } catch (e) {}
   if (fx) try { fx.joue('anneau', { x: W / 2, y: H * 0.45, intensite: 0.6 }); } catch (e) {}
   const mn = meteoPour(niveau), change = mn !== meteoNom; if (change) changerMeteo(mn);
   bandeau('Accalmie… Niveau ' + niveau + (change ? ' · ' + METEO[mn].annonce : ''), 3.2);
   feux(3); if (fx) try { fx.joue('transition', { type: mn === 'orage' ? 'cyclone' : mn === 'averse' ? 'vague' : 'pailleenqueue' }); } catch (e) {}
+  // pluie douce : pas de temps mort pendant l'accalmie, deux cocos nains descendent très lentement (bonus, jamais de vie perdue s'ils tombent)
+  const pid = partie; [['jaune', -0.2], ['orange', 0.2]].forEach(([t, k], i) => setTimeout(() => { if (etat !== 'jeu' || pid !== partie) return; lancer(t, viewW * k); const b = cocos[cocos.length - 1]; b.g = 0.95; b.vy = -0.12; b.bonus = true; }, 350 + i * 1000));
 }
 let viesNiv = 3;
 const difN = () => Math.min(1, (niveau - 1) / 149); // les formules d'origine plafonnent tôt : la suite monte doucement jusqu'au 150
@@ -560,12 +577,20 @@ function finDeNiveau() {
   bandeau('Pluie de cocos !', 1.6);
   lancer('dore', 0);
   for (let i = 0; i < 2 + Math.min(4, niveau); i++) setTimeout(() => { if (ok()) lancer(i % 2 ? (niveau >= 4 ? 'gros' : 'sec') : (niveau >= 2 ? ['jaune', 'orange', 'vert'][i % 3] : 'vert'), (i - 2) * viewW * 0.16); }, 250 + i * 220);
-  setTimeout(() => { if (!ok()) return; phase = 'accalmie'; phaseT = 0; niveauSuivant(); if (calme()) montrerFait(); }, 3200);
+  setTimeout(() => { if (!ok()) return; phase = 'accalmie'; phaseT = 0; niveauSuivant(); if (calme()) { montrerFait(); respirer(); } }, 3200);
+}
+function respirer() {
+  const r = $('respire'), t = $('respireTxt'); if (!r) return; r.classList.remove('on'); void r.offsetWidth; t.textContent = 'Inspire…'; r.classList.add('on'); jouer('plage', 0.45, 0.9);
+  clearTimeout(respirer.a); clearTimeout(respirer.b); respirer.a = setTimeout(() => { t.textContent = 'Souffle…'; }, 2000); respirer.b = setTimeout(() => r.classList.remove('on'), 4000);
 }
 function majNiveauHud() { const e = $('niveauHud'); e.textContent = 'Niveau ' + niveau; e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
 function popup(txt, pos, cls, couleur) { const s = toScreen(pos), e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = txt; if (couleur) e.style.color = couleur; e.style.left = Math.min(Math.max(s.x, 110), W - 110) + 'px'; e.style.top = Math.min(Math.max(s.y, 150), H - 200) + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 1400); }
+// Mo kréol : graphie de l'Académie de La Réunion, mots du quotidien de la plage (à faire relire par KWélafé)
+const MOTS = [['koko', 'la noix de coco'], ['dolo', "l'eau"], ['lamèr', 'la mer'], ['solèy', 'le soleil'], ['sab', 'le sable'], ['zoizo', "l'oiseau"], ['papiyon', 'le papillon']];
+let motI = Math.floor(Math.random() * MOTS.length);
 function montrerFait() {
-  const e = $('faitBulle'); e.innerHTML = '<b>Le saviez-vous ?</b> ' + FICHES[Math.floor(Math.random() * FICHES.length)]; e.classList.add('on'); clearTimeout(montrerFait.t); montrerFait.t = setTimeout(() => e.classList.remove('on'), 8000);
+  const e = $('faitBulle'); motI = (motI + 1) % MOTS.length; const m = MOTS[motI];
+  e.innerHTML = Math.random() < 0.4 ? '<b>Mo kréol</b> « ' + m[0] + ' » : ' + m[1] : '<b>Le saviez-vous ?</b> ' + FICHES[Math.floor(Math.random() * FICHES.length)]; e.classList.add('on'); clearTimeout(montrerFait.t); montrerFait.t = setTimeout(() => e.classList.remove('on'), 8000);
 }
 function ambiancer() { renderer.toneMappingExposure = calme() ? 1.05 : 0.95; bloom.strength = calme() ? 0.32 : 0.4; }
 function bandeau(t, d = 1.8) { const e = $('bandeau'); e.textContent = t; e.classList.add('on'); clearTimeout(bandeau.t); bandeau.t = setTimeout(() => e.classList.remove('on'), d * 1000); }
@@ -603,7 +628,7 @@ function finPartie() {
   const nouveau = !calme() && score > record && score > 0;
   if (nouveau) { record = score; try { localStorage.setItem('kasskoko2_record', record); } catch (e) {} }
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? (etoilesC ? '★ ' + etoilesC + (etoilesC > 1 ? ' étoiles' : ' étoile') : 'Pas de record, juste le plaisir') : 'Record : ' + record;
-  $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
+  $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : ''; if (nouveau && fx) try { fx.evenement('record', { x: W / 2, y: H * 0.4 }); } catch (e) {}
   $('cocoFin').textContent = coupes + (coupes > 1 ? ' cocos coupés' : ' coco coupé') + ' · niveau ' + niveau;
   const et = calme() ? (coupes >= 40 ? 3 : coupes >= 20 ? 2 : coupes >= 8 ? 1 : 0) : (score >= 450 ? 3 : score >= 180 ? 2 : score >= 50 ? 1 : 0);
   $('etoilesFin').innerHTML = [0, 1, 2].map(i => `<span class="${i < et ? '' : 'vide'}">★</span>`).join('');
@@ -640,6 +665,11 @@ function eclater(c) {
   // au-delà de 140 morceaux, les plus anciens s'en vont pour garder le jeu fluide
   while (debris.length > 140) { const d = debris.shift(); scene.remove(d); }
 }
+// KwFX : chaque coupe réussie est un vrai événement (le Maître de jeu d'iakwfx le compte) et une petite fête différente selon le coco
+const FETES = { vert: 'gouttes', sec: 'feuilles', jaune: 'petales', orange: 'petales', gros: 'bulles', dore: 'lucioles' };
+function feteCoupe(t, s) {
+  if (!fx) return; try { fx.evenement(t === 'dore' ? 'pepite' : 'coupe', { x: s.x, y: s.y }); if (t !== 'dore') fx.joue(FETES[t] || 'gouttes', { x: s.x, y: s.y - 10, intensite: t === 'gros' ? 0.5 : 0.32 }); } catch (e) {}
+}
 function couper(c, dir, auto = false) {
   if (c.boss) {
     if (c.garde > 0) return; c.pv--;
@@ -661,7 +691,7 @@ function couper(c, dir, auto = false) {
   } else {
     coupes++; serie++; defiEvt('coupe:' + (c.t === 'jaune' || c.t === 'orange' ? 'nain' : c.t)); defiEvt('serie', serie);
     const mult = (frenesie > 0 ? 2 : 1) * (eclairT > 0 ? 2 : 1), pts = T.pts * mult; score += pts; majScore();
-    popup(T.nom, p.clone().add(new THREE.Vector3(0, 1.1 * T.taille, 0)), 'nom');
+    popup(T.nom, p.clone().add(new THREE.Vector3(0, 1.1 * T.taille, 0)), 'nom'); feteCoupe(c.t, s);
     if (serie % 8 === 0) { if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ralenti ⏳'); } majBonus(); }
     // 1) éclair blanc le long de la coupe
     const flash = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * T.taille, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.8, 1.7), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
@@ -699,7 +729,7 @@ function couperMorceau(m, dir) {
   if (!m.vivant || m.niv >= MAX_COUPES) return;
   m.vivant = false; scene.remove(m.obj);
   const T = TYPES[m.t], p = m.obj.position.clone(), s = toScreen(p), niv = m.niv + 1, k = Math.pow(0.74, m.niv), pts = Math.max(1, Math.round(T.pts * 0.5 * Math.pow(0.6, m.niv - 1)) * (frenesie > 0 ? 2 : 1) * (eclairT > 0 ? 2 : 1));
-  score += pts; majScore(); lueur(p, COUL[m.t] || [1, 1, 1], 0.55 + 0.15 * niv); son.coupe(m.t, T.taille * 0.8, chaine + 2 * m.niv); jouer(deux('swish'), 0.5, 1.3 + m.niv * 0.1);
+  score += pts; majScore(); if (fx) try { fx.evenement('coupe', { x: s.x, y: s.y }); } catch (e) {} lueur(p, COUL[m.t] || [1, 1, 1], 0.55 + 0.15 * niv); son.coupe(m.t, T.taille * 0.8, chaine + 2 * m.niv); jouer(deux('swish'), 0.5, 1.3 + m.niv * 0.1);
   const nrm = new THREE.Vector3(-dir.y, dir.x, 0), ang = Math.atan2(dir.y, dir.x);
   for (const cote of [1, -1]) {
     const g = demiNoix(m.t, cote); g.scale.multiplyScalar(k * 0.8); g.position.copy(p); g.rotation.set(0, 0, ang - Math.PI / 2); scene.add(g);
@@ -760,6 +790,10 @@ function dessinerTrait() {
 // ---------------------------------------------------------------- météo dynamique : moteur KwFX (nuages, pluie, vent) + lumière, fond, éclairs et arc-en-ciel du jeu
 const fx = window.KwFX ? KwFX.init({ theme: 'fruits', public: 'enfant', manga: 0, mode: 'probleme', support: 'web', jeu: 'kass-koko',
   complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, dprMax: PETIT ? 1.5 : 2 }) : null;
+// iakwfx « Maître de jeu » + KwFX Plaisir : un éclat doux à chaque toucher, une petite fête à chaque geste réussi (jamais de voix, d'achat ni de minuteur culpabilisant)
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'kass-koko' }).maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } catch (e) { /* jamais bloquant */ }
+const PL = window.KwFX_PLAISIR, FXP = { joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) };
+if (PL) { try { PL.echoToucher(FXP, { intensite: 0.3, actif: () => etat === 'jeu' }); } catch (e) {} }
 // fond : teinte de l'image ; soleil : intensité et couleur ; hemi : lumière du ciel ; vent : dérive des cocos ; pluie : gouttes par seconde sur la vitre
 const METEO = {
   soleil: { icone: '☀️', nom: 'Soleil', annonce: 'Grand soleil', fond: [1, 1, 1], soleil: 2.8, sc: 0xfff2d0, hemi: 0.9, expo: 0.95, vent: 0, fxNom: null, fxVent: 40, pluie: 0, son: 0.05 },
@@ -908,6 +942,22 @@ majDefi();
 
 // ---------------------------------------------------------------- boucle
 const horloge = new THREE.Clock(); let ambiance = 0;
+// Vie sauvage 3D (KwFX Insectes) : papillons qui voltigent derrière les cocos, coccinelle et abeille en mode calme ; jamais de guêpe ici
+let insectes = null, insecteT = 0;
+function vieSauvage(dt) {
+  if (!fx || insectes === false) return;
+  if (!insectes) {
+    try {
+      if (typeof fx.insectes3d !== 'function' || !window.KwFX_INSECTES3D || viewW < 11) { if (insecteT++ > 600) insectes = false; return; }
+      insectes = fx.insectes3d({ THREE, scene, qualite: PETIT ? 1 : 'auto', echelle: 0.24, ombres: false, sol: () => -50 });
+      const z = -1.2, hautY = viewH * 0.12, rayon = Math.min(viewW, 16) * 0.34;
+      ['phorbanta', 'phorbanta', undefined, undefined].forEach((v, i) => insectes.creer('papillon', { variante: v, sexe: i % 2 ? 'm' : 'f', position: [(i - 1.5) * rayon * 0.5, hautY, z], zone: { centre: [(i - 1.5) * rayon * 0.5, hautY, z], rayon } }));
+      if (calme()) insectes.creer('abeille', { position: [-viewW * 0.3, sol + 2.2, z], zone: { centre: [-viewW * 0.3, sol + 2.2, z], rayon: 2.4 } });
+    } catch (e) { insectes = false; }
+    return;
+  }
+  try { insectes.maj(dt); } catch (e) { insectes = false; }
+}
 function boucle() {
   let dt = Math.min(horloge.getDelta(), 0.05);
   { const t = performance.now(); if (PQ && tPerf && etat === 'jeu') PQ.image(t - tPerf); tPerf = t; }
@@ -943,7 +993,7 @@ function boucle() {
   }
   for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.vie -= dt; const k = f.vie / f.max; f.m.material.opacity = k; f.m.scale.y = 1 + (1 - k) * 3; f.m.scale.x = 1 + (1 - k) * 0.4; if (f.vie <= 0) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); flashes.splice(i, 1); } }
   majMeteo(dt, joue); majObjectif(); majPrecieux(dt, dc, joue);
-  gouttes.maj(dt); eclats.maj(dt); majLueurs(dt);
+  gouttes.maj(dt); eclats.maj(dt); majLueurs(dt); vieSauvage(dt);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
   camera.position.x = Math.sin(tps * 0.2) * 0.3 + (Math.random() - .5) * secousse * 0.5; camera.position.y = Math.sin(tps * 0.14) * 0.14 + (Math.random() - .5) * secousse * 0.5; camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
   dessinerEcran(dt); composer.render(); dessinerTrait();
@@ -995,7 +1045,7 @@ addEventListener('resize', resize); resize(); majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { if (fx && fx.detruire) fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.essaiKK = { lancerPrecieux, precieux, get precieuxPartie() { return precieuxPartie; }, get attenteOr() { return attenteOr; }, set attenteOr(v) { attenteOr = v; }, briserPrecieux, defiEvt, get defi() { return defi; }, DEFIS };
-if (TEST) window.jeu = { PG, vague, get niveau() { return niveau; }, get mode() { return mode; }, get PQ() { return PQ; }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get vies() { return vies; }, get score() { return score; }, get coupes() { return coupes; }, get S() { return S; }, set niveau(v) { niveau = v; }, tachesEcran, eclabousser, vitre, cocos, morceaux, couperMorceau, changerMeteo, niveauSuivant, eclairOrage, get meteo() { return meteoNom; }, get arcT() { return arcT; }, get bonusArc() { return bonusArc; }, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, lancer, finDeNiveau, get niveau() { return niveau; }, get phase() { return phase; } };
+if (TEST) window.jeu = { get fx() { return fx; }, PG, vague, get niveau() { return niveau; }, get mode() { return mode; }, get PQ() { return PQ; }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get vies() { return vies; }, get score() { return score; }, get coupes() { return coupes; }, get S() { return S; }, set niveau(v) { niveau = v; }, tachesEcran, eclabousser, vitre, cocos, morceaux, couperMorceau, changerMeteo, niveauSuivant, eclairOrage, get meteo() { return meteoNom; }, get arcT() { return arcT; }, get bonusArc() { return bonusArc; }, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, lancer, finDeNiveau, get niveau() { return niveau; }, get phase() { return phase; } };
 </script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>

@@ -1,0 +1,22 @@
+Plaisir de jeu · kass-koko · zen · paysage · 70 s · 2026-12-09T00:01:20.987Z
+Parties finies: 0 gestes: 12
+{
+ "plaisir": 56,
+ "naturel": 56,
+ "verdict": "À RENFORCER",
+ "insuf": false,
+ "comp": [
+  "reactivite 19.1",
+  "latence 5",
+  "rythme 0",
+  "imprevu null",
+  "creux 6",
+  "escalade null",
+  "objectif 10",
+  "variete 0",
+  "vie null",
+  "douceur 5",
+  "demarrage 0"
+ ]
+}
+ERREURS: ["CONSOLE Failed to load resource: the server responded with a status of 404 (Not Found)"]
