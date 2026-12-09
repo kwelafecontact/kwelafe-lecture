@@ -33,3 +33,5 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 - Bois d'olive (Olea europaea subsp. cuspidata, cle 19) : modele Blender. 7 photos Commons consultees (Olea lancea Reunion, Pretoria habitus, Cape Town, Starr 071024-0371, 081027-0329 jeune plant, 010419-0054 arbre en bordure de route, kz01 rameau fleuri, Table Mountain tronc), moins de 10 ; la plupart hors Reunion. Ambiguite : "bois d'olive" designe aussi Olea lancea et Cassine orientalis a la Reunion.
 
 - Mazambron marron (Aloe macra, cle 20) : modele Blender. 7 photos Commons consultees (Aloe macra.JPG Jnoel974, Lyon DSC05398, Brest 01/05/07, Mazambron marron fleur, Leiden bulbe), moins de 10. Rosette de feuilles arquees sur court tronc, hampe orange.
+
+- Latanier rouge (Latania lontaroides, cle 21) : modele Blender. 9 photos Commons exploitables (Latanier-rouge-Mascarin La Reunion, Lataniers La Reunion, kz01 tronc, kz4 et kz1 port, uphillblok eventail, young foliage petiole rouge, Latania_lontaroides gaines, pommes latanier La Reunion), moins de 10. Eventails costapalmes bleu-vert, petioles rouges, gaines seches, fruits bruns.
