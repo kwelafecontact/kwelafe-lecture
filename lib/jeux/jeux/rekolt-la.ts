@@ -6,6 +6,8 @@ import { PHOTOS } from "../commun/photos";
 import { guepe } from "../commun/dessins";
 import { nappeBrume } from "../commun/outils-pei";
 import { VueInsectes } from "../commun/insectes3d";
+import { chargerKwPerf } from "../commun/kwperf";
+void chargerKwPerf(); // KwFX Perf : chargé discrètement, le jeu continue sans s'il manque
 // fruits péi du jardin, dans l'ordre où ils apparaissent avec les niveaux
 const PEI = ["letchi", "mangue", "goyavier", "papaye", "longani", "goyave", "mandarine", "grenadine", "coco"];
 const A_CUEILLIR = PEI.map((id) => PHOTOS.find((p) => p.id === id)).filter((p): p is (typeof PHOTOS)[number] => !!p);
@@ -108,10 +110,14 @@ class Rekolt implements Jeu {
   // papillons 3D de KwFX qui butinent par-dessus le jardin (décor vivant, sans effet sur le jeu)
   vue: VueInsectes | null = null; papillons: { liberer: () => void }[] = []; extras: { liberer: () => void }[] = []; detruit = false;
 
-  constructor(private c: Contexte, private niveau: number) {
+  // 150 niveaux : la difficulté monte vite jusqu'au niveau 20, puis doucement ; chaque 10e niveau est une « grande récolte » (objectif plus haut, plus de fruits différents)
+  niveau: number; grande: boolean;
+  constructor(private c: Contexte, niv: number) {
+    this.niveau = niv <= 20 ? niv : 20 + (niv - 20) * 0.1; this.grande = niv > 10 && niv % 10 === 0;
+    const niveau = this.niveau;
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
-    this.objectif = 300 + niveau * 60;
-    if (!this.pb) { this.duree = 99999; this.objectif = 240 + niveau * 40; }
+    this.objectif = Math.round((300 + niveau * 60) * (this.grande ? 1.25 : 1));
+    if (!this.pb) { this.duree = 99999; this.objectif = Math.round((240 + niveau * 40) * (this.grande ? 1.25 : 1)); }
     charger();
     void this.lancerPapillons();
     this.c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "merle", "vol", "arrosoir", "or", "trio"].map((n) => SONS + n + ".mp3"));
@@ -303,7 +309,7 @@ class Rekolt implements Jeu {
           const r = this.c.rnd(), pg = this.pb ? Math.min(0.28, 0.1 + this.niveau * 0.009) : -0.1, pm = this.niveau >= 2 ? Math.max(0.04, 0.12 - save.amelio.epouvantail * 0.035) : 0;
           const type: Sortie["type"] = r < pg ? "guepe" : r < pg + 0.1 ? "gate" : r < pg + 0.1 + pm ? "merle" : r > 0.97 - this.pousse * 0.05 ? "or" : COCO && this.niveau >= 4 && r > 0.9 ? "coco" : "fruit";
           // peu de variétés à la fois pour que les trios restent possibles (3 au début, 5 au maximum)
-          const choix = A_CUEILLIR.slice(0, 3 + Math.min(2, Math.floor(this.niveau / 4)));
+          const choix = A_CUEILLIR.slice(0, 3 + Math.min(this.grande ? 6 : 4, Math.floor(this.niveau / 4)));
           // coup de pouce du jardin : le dernier fruit cueilli revient plus souvent, surtout après deux pareils
           const dernier = this.derniers[this.derniers.length - 1];
           const deux = this.derniers.length >= 2 && this.derniers[this.derniers.length - 2] === dernier;
@@ -419,7 +425,9 @@ const def: DefJeu = {
     probleme: ["Guêpes et fruits gâtés se mêlent aux fruits : une piqûre coûte un cœur.", "Dans la brume, on cueille à l'aveugle : double gain, double risque.", "La nuit tombe : chaque sortie allume une luciole un court instant."],
   },
   themeFx: "flore",
-  niveaux: 20,
+  niveaux: 150,
+  iakwfx: true, echoToucher: true,
+  groupes: [{ nom: "Le jardin", emoji: "🌱", debut: 1, fin: 20 }, { nom: "Le verger", emoji: "🍋", debut: 21, fin: 50 }, { nom: "Les Hauts", emoji: "🌫️", debut: 51, fin: 100 }, { nom: "La grande récolte", emoji: "🧺", debut: 101, fin: 150 }],
   theme: THEMES.jardin,
   visuels: "photos",
   images: { buisson: "/jeux/fonds/rekolt-la-buisson.webp" },
