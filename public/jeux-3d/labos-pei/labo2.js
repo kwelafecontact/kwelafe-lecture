@@ -12,7 +12,7 @@ L.wizard=function(n,onGo){
   function go(k){cur=L.clamp(k,1,n);for(var i=1;i<=n;i++){var e=L.$('e'+i);if(e)e.style.display=i===cur?'block':'none'}
     document.querySelectorAll('#etapes button').forEach(function(b){b.classList.toggle('on',+b.dataset.e===cur)});
     var p=L.$('bPrec'),s=L.$('bSuiv');if(p)p.disabled=cur===1;if(s)s.disabled=cur===n;
-    L.snd.pop(.1,650);L.sonEtape&&L.sonEtape(cur);onGo&&onGo(cur)}
+    L.snd.pop(.1,650);L.fxe('trouve',innerWidth/2,innerHeight*.4);L.sonEtape&&L.sonEtape(cur);onGo&&onGo(cur)}
   document.querySelectorAll('#etapes button').forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.e)})});
   var p=L.$('bPrec'),s=L.$('bSuiv');if(p)p.onclick=function(){go(cur-1)};if(s)s.onclick=function(){go(cur+1)};
   self.go=go;self.cur=function(){return cur};return self;
@@ -23,7 +23,7 @@ L.gagner=function(jeu,et,raison){
   L.fait(jeu,et);
   if(et>prev){var pb=L.modeProbleme(),gain=pb?(et-prev)*3:(prev?0:2);
     try{localStorage.setItem(K,String(et))}catch(e){}
-    if(gain>0){L.letchis(gain,'labo-'+jeu,raison||'bien joué');if(!L.snd.etoile())L.snd.jingle();L.fxCentre('confettis',.7);L.celebre&&L.celebre()}}
+    if(gain>0){L.letchis(gain,'labo-'+jeu,raison||'bien joué');L.fxVictoire();if(!L.snd.etoile())L.snd.jingle();L.fxCentre('confettis',.7);L.celebre&&L.celebre()}}
 };
 L.tuilesEtoiles=function(et){return '<div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div>'};
 
@@ -66,7 +66,8 @@ L.faune=function(sp){
 (function(){
 var L=window.Labo;
 /* Bruitages ElevenLabs par étape (jeu -> étape -> [fichier, volume, boucle]) : sans voix, coupés au changement d'étape */
-var SONS={cari:{1:['pilon',.5],4:['mijotage',.35,1]},chocolat:{3:['broyage',.35,1],4:['broyage',.3,1]},bonbonspiments:{4:['friture',.4,1]},
+var SONS={cari:{1:['pilon',.5],2:['melange',.35,1],3:['mijotage',.3,1],4:['mijotage',.35,1]},chocolat:{1:['cueillette',.5],2:['torrefaction',.35,1],3:['broyage',.35,1],4:['broyage',.3,1]},bonbonspiments:{1:['versement',.5],2:['broyage',.35,1],3:['melange',.35,1],4:['friture',.4,1]},
+ arrange:{1:['versement',.5],2:['cueillette',.5],3:['fermentation',.25,1]},jus:{1:['cueillette',.5],2:['presse',.4,1],3:['versement',.5]},
  samoussas:{3:['pliage',.6],4:['friture',.4,1]},bouchons:{3:['pliage',.6],4:['vapeur',.35,1]},rougail:{4:['mijotage',.3,1]},
  confiture:{3:['mijotage',.3,1]},achards:{2:['mijotage',.3,1]},liqueur:{4:['versement',.5]},tisane:{3:['versement',.5]},
  vanille:{1:['cueillette',.5],2:['versement',.5],3:['vapeur',.3,1],4:['sechage',.3,1]},
@@ -86,6 +87,7 @@ L.sonEtape=function(k){var d=SONS[L.jeuId],e=d&&d[k];L.snd.precharge();L.snd.cou
 /* Labos sans assistant d'étapes : cafe, canne, miel (boutons #etapes) et géranium (Démarrer / Stop) */
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#etapes button[data-e]');
  if(b&&!L.wizardActif&&{cafe:1,canne:1,miel:1}[L.jeuId])L.sonEtape(+b.getAttribute('data-e'));
+ if(L.jeuId==='sel'&&!L._selSon){L._selSon=1;L.snd.precharge();L.snd.fichier('sechage',.2,1)}
  var g=ev.target.closest&&ev.target.closest('#bStart,#bStop');
  if(g&&L.jeuId==='geranium'){L.snd.precharge();L.snd.coupe();if(g.id==='bStart')L.snd.fichier('vapeur',.3,1)}},true);
 })();

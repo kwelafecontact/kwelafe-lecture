@@ -1,0 +1,51 @@
+Plaisir de jeu · labo-sel · portrait · 50 s · 2026-12-09T01:14:28.957Z
+Actions: 48
+{
+ "plaisir": 93,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "appliques": [
+  "plafondFlash",
+  "budgetParticules",
+  "finEnBeaute",
+  "soutienFrustration",
+  "etincelleSurprise"
+ ],
+ "mesures": {
+  "actifMs": 51375,
+  "entrees": 35,
+  "reactivite": 1,
+  "latenceMs": 0,
+  "recompensesParMin": 11.7,
+  "irregularite": 0.81,
+  "plusLongSilenceMs": 36,
+  "varietes": 7,
+  "meilleureSerie": 7,
+  "multiplicateurMax": 1.5,
+  "premiereRecompenseMs": 2554,
+  "vie": 0.027,
+  "objectifVisible": true,
+  "motsDurs": null,
+  "flux": {
+   "etat": "ennui",
+   "taux": 1,
+   "n": 10
+  },
+  "points": 0,
+  "reussites": 10
+ },
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 12.1",
+  "imprevu 5",
+  "creux 10",
+  "escalade 8.3",
+  "objectif 10",
+  "variete 8.3",
+  "vie 4.4",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Erreurs: []
