@@ -71,8 +71,8 @@
   .titre { font-family:Bangers,system-ui; font-size:clamp(46px,12vmin,92px); line-height:.92; letter-spacing:2px; color:#fff; margin:0; text-shadow:0 5px 0 #7a3a08, 0 0 24px rgba(0,0,0,.75); }
   .titre em { color:var(--or); font-style:normal; display:block; }
   .sous { font-weight:700; font-size:clamp(13px,2.6vmin,19px); color:#ffeab0; margin:6px 0 0; text-shadow:0 2px 4px rgba(0,0,0,.9); }
-  .drapeau { width:58px; height:40px; display:inline-block; margin-bottom:6px; border-radius:3px; overflow:hidden; box-shadow:0 3px 8px rgba(0,0,0,.55), 0 0 0 1.5px rgba(255,255,255,.85); transform-origin:left center; animation:flotte 2.4s ease-in-out infinite alternate; }
-  .drapeau svg { display:block; width:100%; height:100%; }
+  .drapeau { width:84px; height:54px; display:inline-block; margin-bottom:4px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)); transform-origin:left center; animation:flotte 2.4s ease-in-out infinite alternate; }
+  .drapeau img { display:block; width:100%; height:100%; object-fit:contain; }
   @keyframes flotte { from { transform:perspective(200px) rotateY(-9deg) skewY(-1.5deg); } to { transform:perspective(200px) rotateY(9deg) skewY(1.5deg); } }
   .modes { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:12px; }
   .modes.col { flex-direction:column; align-items:center; }
@@ -115,7 +115,7 @@
     #minuteur { margin-top:4px; height:10px; }
     #menu { flex-direction:row; flex-wrap:wrap; align-content:flex-start; justify-content:center; gap:0 28px; padding-top:max(52px,calc(env(safe-area-inset-top) + 44px)); }
     .titre { font-size:clamp(34px,11vh,56px); } .btn { padding:5px 18px; min-height:42px; font-size:20px; } .btn small { display:none; }
-    .modes { margin-top:6px; gap:6px; } .plaque { margin-top:4px; padding:4px 10px; font-size:12px; } .drapeau { width:44px; height:30px; }
+    .modes { margin-top:6px; gap:6px; } .plaque { margin-top:4px; padding:4px 10px; font-size:12px; } .drapeau { width:64px; height:41px; }
     #menu .modes.col { gap:6px; margin-top:0; } #menu .btn2 { min-height:38px; font-size:15px; padding:3px 12px; }
     .perso { width:62px; padding:2px; } .perso i { font-size:20px; }
     .panneau, #fin { padding-top:56px; }
@@ -140,7 +140,7 @@
 
 <div class="ecran on" id="menu">
   <div class="bloc">
-    <span class="drapeau" aria-label="Drapeau Lo Mahavéli"><svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="40" fill="#1e5aff"/><g fill="#ffe23a"><polygon points="30,28 6,-2 12,-2"/><polygon points="30,28 20,-4 27,-4"/><polygon points="30,28 27,-4 33,-4"/><polygon points="30,28 33,-4 40,-4"/><polygon points="30,28 48,-2 54,-2"/></g><polygon points="30,19 52,40 8,40" fill="#ff2a1f"/></svg></span>
+    <span class="drapeau" aria-label="Drapeau Lo Mahavéli"><img src="drapeau.webp" alt="Drapeau de La Réunion, Lo Mahavéli" width="900" height="578"></span>
     <h1 class="titre">Kiz<em>Péi</em></h1>
     <p class="sous">Cours vers la bonne réponse, sinon : plouf !</p>
   </div>
