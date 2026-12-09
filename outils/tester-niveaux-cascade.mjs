@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Banc des 150 niveaux de Cascade Péi (Chrome headless) : lance chaque niveau de 1 à 150 dans les deux modes,
+// Banc des 150 niveaux de Kaskad péi (Chrome headless) : lance chaque niveau de 1 à 150 dans les deux modes,
 // vérifie objectifs, coups et temps, enregistre une victoire, ouvre la grille et prend des captures (paysage, portrait).
 // Usage : node outils/tester-niveaux-cascade.mjs [--captures dossier]
 import http from "node:http";

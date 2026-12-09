@@ -1,4 +1,4 @@
-# Cascade Péi v2, passe anti-stress (9 décembre 2026)
+# Kaskad péi, passe anti-stress (9 décembre 2026)
 
 Fait : Maître de jeu iakwfx branché dans le jeu, KwFX Plaisir (écho au toucher, célébrations des cascades), récompenses KwFX à chaque alignement, écran d'aide compact en paysage avec bouton « C'est parti ! » toujours visible, 150 niveaux, drapeau Lo Mahavéli, KwFX Perf (`?perf=0` pour couper).
 

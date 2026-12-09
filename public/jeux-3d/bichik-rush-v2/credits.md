@@ -1,4 +1,4 @@
-# Crédits et licences : Bichik Rush v2
+# Crédits et licences : Bisik rush
 
 | Ressource | Origine | Licence |
 |---|---|---|

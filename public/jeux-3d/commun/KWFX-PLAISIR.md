@@ -26,7 +26,7 @@ Puis rejouer `node tests/iakwfx-ferme.cjs 75 paysage` (adapter l'adresse du jeu)
 - Les notes varient de quelques points d'une partie à l'autre (ancien code rejoué : 95 après un 99 ; nouveau code : 91 une fois, 98 la fois suivante). Ne jamais conclure sur une seule partie.
 - La note mesure des signes de plaisir (réponse, rythme, variété), pas le plaisir d'un vrai enfant : à confirmer avec de vrais joueurs.
 
-## Bichik Rush v2 (9 déc. 2026)
+## Bisik rush (9 déc. 2026)
 - Premier jeu WebGL à brancher le Maître d'iakwfx, KwFX Plaisir (écho de toucher, célébrations) et KwFX Perf (échelle d'image qui pilote `superRes3d` via `sr.regler({ratioMax})`).
 - Leçon : le Maître ne mesure que ce que le jeu lui envoie par `fx.evenement` / `fx.joue`. Sans ces appels la note sort « insuffisante » et le 100/100 affiché ne vaut rien. Un jeu doit donc émettre un événement pour chaque petite victoire (prise, passage, déchet, héron) et la première récompense doit arriver en moins de 4 s (le premier banc est déjà dans la rivière).
 - Mesure : `node tests/iakwfx-bichik-rush.cjs 70 paysage zen` (joueur automatique sans carte graphique : les notes comparent un avant et un après, elles ne prédisent pas un iPad). Même joueur : 25/100 avant (le jeu n'envoyait aucun événement), 95 à 100 après selon les parties.

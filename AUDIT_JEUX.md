@@ -13,7 +13,7 @@ Branche `audit-jeux-kwfx`. Ce document dit ce qui a été vérifié, ce qui a é
 
 ## 2. KwFX : les fonctions et les versions
 
-Historique : v2.1 (lame, compteur, étoiles de fin), 2.2 (météo, musique), 2.4 à 2.5 (ombres, lumières, reflets), 2.6 à 2.9 (eau, éclaboussures, fumées, verre), 3.0 à 3.1 (personnages), 3.2 (feu, étincelles), 3.3 (ciel vivant), 3.4 (brouillard), 3.5 (sable, rayons), 3.6 (atelier de procédés), 3.8 (cuisine), 4.0 Lumyèr (méga-lumières, transparence stable, `executer`), 4.1 (un moteur pour le studio et le site), 4.2 Lamèr (mer et ciel three.js), 4.3 Sonotèk (sonothèque ElevenLabs), 4.4 Nèt (super-résolution), 4.4.1 (rivière de rochers, effets d'eau de Bichik Rush).
+Historique : v2.1 (lame, compteur, étoiles de fin), 2.2 (météo, musique), 2.4 à 2.5 (ombres, lumières, reflets), 2.6 à 2.9 (eau, éclaboussures, fumées, verre), 3.0 à 3.1 (personnages), 3.2 (feu, étincelles), 3.3 (ciel vivant), 3.4 (brouillard), 3.5 (sable, rayons), 3.6 (atelier de procédés), 3.8 (cuisine), 4.0 Lumyèr (méga-lumières, transparence stable, `executer`), 4.1 (un moteur pour le studio et le site), 4.2 Lamèr (mer et ciel three.js), 4.3 Sonotèk (sonothèque ElevenLabs), 4.4 Nèt (super-résolution), 4.4.1 (rivière de rochers, effets d'eau de Bisik rush).
 
 **Avant ce lot** : 4 copies différentes (3.2 dans Volcan cycle 3, 4.1 dans commun, 4.4 dans Pété Pétard v3, 4.4.1 dans `kwelafe-fx-441.js`), et 9 jeux HTML sans KwFX.
 **Après** : un seul fichier `public/jeux-3d/commun/kwelafe-fx.js`, version **4.5 « Letchi »**, utilisé par tous les jeux 3D, les 24 jeux 2D (via `lib/jeux/commun/pei.ts`) et le pont `lib/kwfx.ts`.
@@ -31,7 +31,7 @@ Ajouts de la 4.5 (dans KwFX, pas dans les jeux) : événements `letchi` (éclats
 | Pont KwFX sur mesure | `commun/kw-pont-fx.js` | Tap Tap Moustik v2, Le marché des jus v2 | Chrome headless |
 | Letchis | `kwelafe.js` section 10 + serveur (`lib/letchis.ts`, `lib/objectifs.ts`) : compteur, gains de fin, objectifs à étoiles, tour de l'île | 8 jeux : Kar péi, Mot péi, Pixel péi, Kaz gramoun, Route du Littoral, Tang i kour, Après le cyclone, Blocs de kaz | Chrome headless avec **fausse** réponse serveur (envoi, compteur, gains affichés) ; compilation TypeScript propre. **Pas testé avec le vrai serveur.** |
 | Jeux 2D | `CadreJeu.tsx` : effet KwFX `letchi` quand des letchis sont gagnés en fin de partie | 24 jeux 2D | Compilation seule (voir limites) |
-| Zones tactiles | `commun/zones-interactives.js` : ton code `touchend` appliqué, avec rendu du click pour que les boutons marchent | Cascade Péi v2, Marché des jus v2, Volcan cycle 3, Zardin Péi | Test : un toucher donne exactement un clic, classe posée |
+| Zones tactiles | `commun/zones-interactives.js` : ton code `touchend` appliqué, avec rendu du click pour que les boutons marchent | Kaskad péi, Marché des jus v2, Volcan cycle 3, Zardin Péi | Test : un toucher donne exactement un clic, classe posée |
 | Arrière-plan | `commun/arriere-plan.js` : sons suspendus quand l'onglet se cache, relancés au retour | Kass Koko v2, Koup Kann v2, Volcan cycle 3 | Test : running, suspended, running |
 | Divers | Icône vide ajoutée à Volcan cycle 3 (404 supprimé) | Volcan cycle 3 | Chrome headless |
 | Outils | `outils/audit-jeux.mjs` (audit statique), `outils/tester-jeux.mjs` (banc Chrome), mesures dans `outils/mesures/` | | |
@@ -74,7 +74,7 @@ Tous passent par le cadre commun `CadreJeu.tsx` : barre du haut (retour, pause, 
 
 ## 6. Mesures avant / après (Chrome sans carte graphique)
 
-Chrome headless en rendu logiciel, écran 844 x 390 à 2x, 5 secondes de jeu après un toucher. **Ces chiffres ne représentent pas un iPad ou un iPhone** : ils servent à voir si un changement dégrade ou non. Résultat : aucune différence significative (les écarts sont du bruit de mesure), aucune régression. Les jeux sans WebGL lourd (Cascade Péi, Marché des jus, Volcan cycle 3, Zardin Péi) tournent à 60 i/s ; les jeux three.js sont lents en rendu logiciel (2 à 9 i/s), ce qui ne dit rien de leur vitesse sur un appareil réel.
+Chrome headless en rendu logiciel, écran 844 x 390 à 2x, 5 secondes de jeu après un toucher. **Ces chiffres ne représentent pas un iPad ou un iPhone** : ils servent à voir si un changement dégrade ou non. Résultat : aucune différence significative (les écarts sont du bruit de mesure), aucune régression. Les jeux sans WebGL lourd (Kaskad péi, Marché des jus, Volcan cycle 3, Zardin Péi) tournent à 60 i/s ; les jeux three.js sont lents en rendu logiciel (2 à 9 i/s), ce qui ne dit rien de leur vitesse sur un appareil réel.
 
 | Jeu | i/s avant → après | p95 (ms) | tâches > 50 ms | plus longue (ms) | chargement (ms) |
 |---|---|---|---|---|---|
