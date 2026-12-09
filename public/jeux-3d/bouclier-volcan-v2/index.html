@@ -554,7 +554,7 @@ try { sonCoupe = localStorage.getItem('bv2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('bv2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('bv2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'musique-stress', 'tir', 'olivine', 'bouclier', 'rappel', 'niveau', 'alerte', 'appel', 'combo', 'bonus', 'grand', 'annonce', 'helico'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'musique-stress', 'tir', 'olivine', 'bouclier', 'rappel', 'niveau', 'alerte', 'appel', 'combo', 'bonus', 'grand', 'annonce', 'helico', 'tranche', 'sauve', 'mere'];
 const NOMS_ROCHE = ['petite', 'moyenne', 'grosse'], sonsRoche = {};
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
@@ -611,6 +611,9 @@ const son = {   // échantillons ElevenLabs uniquement
   combo: () => sfx('combo', 0.85),
   bonus: () => sfx('bonus', 0.9),
   grand: () => sfx('grand', 0.95),
+  tranche: () => sfx('tranche', 0.5, rnd(0.95, 1.12)),   // le sifflement de la lame dans la roche chaude
+  sauve: () => sfx('sauve', 0.8),                          // un touriste hissé dans l'hélicoptère
+  mere: () => sfx('mere', 0.9),                            // le grondement qui annonce la bombe-mère
   annonce: () => sfx('annonce', 1.0, 1),   // voix ElevenLabs d'ouverture
   helico: (on) => {   // boucle du rotor : monte à l'arrivée, s'éteint au départ
     if (!actx) return;
@@ -661,7 +664,8 @@ const DUREE_ZEN = 90, RECHARGE_BOUCLIER = 12; let DUREE_BOUCLIER = 5;
 let phase = 'actif', phaseT = 0, stats = {}, olivPartie = 0, sauves = 0; const olivines = [], balises = [];
 const dureePhase = () => calme() ? 30 : Math.min(34, 20 + niveau * 2);
 const calme = () => mode === 'zen';   // « Mi vé zoué trankil » ; 'classique' = « Mi rode problèm »
-const nD = () => calme() ? Math.min(niveau, 3) : niveau <= 4 ? niveau : 4 + (niveau - 4) * 1.9;   // « difficulté » : comme avant jusqu'au niveau 4, puis nettement plus exigeant
+const souffle = () => (!calme() && niveau > 1 && niveau % 10 === 1) ? 0.85 : 1;   // le niveau qui suit chaque dizaine laisse respirer
+const nD = () => calme() ? Math.min(niveau, 3) + 3 * Math.min(1, (niveau - 1) / 149) : (niveau <= 4 ? niveau : 4 + 10 * (1 - Math.exp(-(niveau - 4) / 38))) * souffle();   // courbe douce sur 150 niveaux (les niveaux 1 à 4 ne changent pas)   // « difficulté » : comme avant jusqu'au niveau 4, puis nettement plus exigeant
 let etoilesC = 0;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, coupees = 0, niveau = 1, ficheIdx = 0, bouclier = 0, charge = 0, serie = 0, ralentis = 0, ondes = 0, ralenti = 0;
 const bombes = [], marcheurs = [], oiseaux = []; let prochainOiseau = 6;
@@ -720,8 +724,8 @@ function lancerBombe(fuseau = false, cristal = false, boss = false) {
   const cible = Math.max(-viewW * 0.46, Math.min(viewW * 0.46, vise ? vise.x + rnd(-0.6, 0.6) : rnd(-viewW * .45, viewW * .45)));
   if (vise && etat === 'jeu' && Math.random() < 0.35) setTimeout(() => crier(vise), 400);
   const x0 = cratere.jx + rnd(-0.25, 0.25), y0 = cratere.jy, haut = viewH / 2 + 1.1;
-  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 + rnd(0, 0.5) : Math.max(0.68, (Math.max(0.9, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
-  const g = boss ? 1.6 : calme() ? 3.0 : 3.8 + nd * 0.22;
+  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 - 0.4 * Math.min(1, (niveau - 1) / 149) + rnd(0, 0.5) : Math.max(0.68, (Math.max(0.9, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
+  const g = boss ? 1.6 : calme() ? 3.0 : 3.8 + Math.min(nd, 14) * 0.22;
   const vyChute = ((sol + 0.6) - haut + 0.5 * g * duree * duree) / duree;
   const m = cristal ? pierreCristal() : new THREE.Mesh(rocheGeo, rocheMat); const s = boss ? 2.0 : cristal ? rnd(1.1, 1.25) : fuseau ? 1.1 : rnd(0.7, 1.15); m.scale.setScalar(s); if (fuseau) m.scale.set(0.75, 1.6, 0.75);
   const h = new THREE.Sprite(cristal ? haloVert : halo); h.scale.setScalar(cristal ? 2.4 : 3); m.add(h);
@@ -827,7 +831,7 @@ function paniquer(on) { affole = on; for (const m of marcheurs) { m.pc = 0; if (
 // touriste touché pendant que l'hélicoptère est là : il monte par le treuil
 function faireMonter(m) {
   if (m.monte || helico.etat !== 'station') return;
-  m.monte = { t: 0, x0: m.x, y0: sol }; m.panique = false; sauves++; helico.enChaine++;
+  m.monte = { t: 0, x0: m.x, y0: sol }; m.panique = false; sauves++; helico.enChaine++; son.sauve();
   const pts = 20 + 5 * Math.min(6, helico.enChaine - 1); score += pts; majScore(); majSauves(); compter('sauves'); son.rappel();
   const q = m.obj.position.clone().add(new THREE.Vector3(0, 1.3, 0));
   popup((helico.enChaine > 1 ? 'Sauvé ×' + helico.enChaine + ' ! +' : 'Sauvé ! +') + pts, q, 'chaine');
@@ -911,9 +915,9 @@ function vague() {
     for (let i = 0; i < n; i++) { const cr = Math.random() < 0.12; setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(250, 480)); }
     prochain = Math.max(1.2, 2.4 - nD() * 0.08) + rnd(0, 0.5); return;
   }
-  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + nD() * 0.55, 8 + difN() * 2));
-  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.36 + difN() * 0.05, 0.08 + nD() * 0.025); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
-  prochain = Math.max(0.32 - difN() * 0.05, 1.6 - nD() * 0.1) + rnd(0, 0.3);
+  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + nD() * 0.3, 4 + difN() * 2.5));
+  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.2 + difN() * 0.05, 0.06 + nD() * 0.015); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
+  prochain = Math.max(0.75 - difN() * 0.15, 1.6 - nD() * 0.1) + rnd(0, 0.3);
 }
 function ambiancer() { if (calme()) { renderer.toneMappingExposure = 1.08; lueurLave.intensity = 2.2; bloom.strength = 0.6; } else { renderer.toneMappingExposure = 1.0; lueurLave.intensity = 2.6; bloom.strength = 0.75; } }
 function montrerFait() {
@@ -968,7 +972,7 @@ const difN = () => Math.min(1, (niveau - 1) / 149); // les formules d'origine pl
 function finDeNiveau() {
   try { if (niveau <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = calme() || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(mode).terminer(niveau, { pct: Math.round(100 * et / 3), etoiles: et }); if (niveau === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   if (!calme() && niveau % 5 === 0) {   // éruption majeure : la bombe-mère, lente et énorme, à briser en plusieurs coupes
-    phase = 'speciales'; phaseT = 0; bandeau('ÉRUPTION MAJEURE ! Brise la bombe-mère', 3); secousse = 0.6; son.grand(); orage(3, true); fxJoue('plan', new THREE.Vector3(cratere.jx, cratere.jy - 1, 0), { duree: 1300 }); fxJoue('aberration', null, { intensite: 0.5 }); fxJoue('eruption', new THREE.Vector3(cratere.jx, cratere.jy - 1.2, 0), { intensite: 1, couleurs: LAVE }); lancerBombe(false, true, true);
+    phase = 'speciales'; phaseT = 0; bandeau('ÉRUPTION MAJEURE ! Brise la bombe-mère', 3); secousse = 0.6; son.mere(); son.grand(); orage(3, true); fxJoue('plan', new THREE.Vector3(cratere.jx, cratere.jy - 1, 0), { duree: 1300 }); fxJoue('aberration', null, { intensite: 0.5 }); fxJoue('eruption', new THREE.Vector3(cratere.jx, cratere.jy - 1.2, 0), { intensite: 1, couleurs: LAVE }); lancerBombe(false, true, true);
     for (let i = 0; i < 4; i++) setTimeout(() => etat === 'jeu' && lancerBombe(), 1800 + i * 1100);
     setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; lancerSismo(); }, 11500); return;
   }
@@ -1066,7 +1070,7 @@ function trancher(a, b) {
         const q = bo.obj.position; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, v = rnd(2, 8); braise(q.x, q.y, q.z + 0.4, Math.cos(a) * v, Math.sin(a) * v + 1, i % 3 ? [0.62, 0.95, 0.2] : [0.85, 1, 0.5], rnd(0.4, 1), rnd(22, 55), 5); }
         popup(bo.pv > 1 ? 'Encore ' + bo.pv + ' coupes !' : 'Encore 1 coupe !', q, 'chaine'); fxJoue(bo.boss ? 'hitstop' : 'etincelles', q, bo.boss ? { duree: 55 } : { intensite: 0.5, couleurs: VERT }); if (bo.boss) fxJoue('onomatopee', q, { texte: 'PAF !', intensite: 0.55 }); continue;
       }
-      eclater(bo, dir); son.coupe(bo.obj.scale.x); coupees++; chaine++; serie++;
+      eclater(bo, dir); son.tranche(); son.coupe(bo.obj.scale.x); coupees++; chaine++; serie++;
       const dfx = fxEvt('coupe', bo.obj.position, { couleur: bo.cristal ? '#5FE07A' : '#FF8C00' }), mult = dfx.multiplicateur || 1;
       if (dfx.pepite) { charge = RECHARGE_BOUCLIER; majBonus(); olivPartie++; majOliv(); popup('Pépit ! Bouclier rechargé 🛡️', bo.obj.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 'chaine'); }
       if (bo.boss) { fxJoue('hitstop', null, { duree: 130 }); fxJoue('onomatopee', bo.obj.position, { texte: 'KRAK !', intensite: 1 }); fxJoue('eruption', bo.obj.position, { intensite: 1, couleurs: LAVE }); fxJoue('halo', null, { intensite: 0.9 }); fxJoue('aberration', null, { intensite: 0.7 }); }
@@ -1150,7 +1154,7 @@ function boucle() {
     temps += dt; phaseT += dt;
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); majJauge(phaseT / dureePhase(), '🚁 En approche', false); if (phaseT > dureePhase()) lancerHelico(); }
     else if (phase === 'helico') { /* géré par majHelico */ }
-    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; viesNiv = vies; son.niveau(); majNiveau(); vitesseMusique(); bandeau((niveau > 1 && (niveau - 1) % 30 === 0 && niveau <= 150 ? 'Saison ' + ((niveau - 1) / 30 + 1) + ' sur 5 · ' : '') + 'Niveau ' + niveau + ' : le volcan repart', 1.8); fxEvt('niveau', new THREE.Vector3(cratere.jx, cratere.jy, 0), { niveau }); if (calme()) montrerFait(); }
+    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; viesNiv = vies; son.niveau(); majNiveau(); vitesseMusique(); bandeau((niveau > 1 && (niveau - 1) % 30 === 0 && niveau <= 150 ? 'Saison ' + ((niveau - 1) / 30 + 1) + ' sur 5 · ' : '') + 'Niveau ' + niveau + (!calme() && niveau > 1 && niveau % 10 === 1 ? ' : souffle, le volcan se calme un instant' : ' : le volcan repart'), 1.8); fxEvt('niveau', new THREE.Vector3(cratere.jx, cratere.jy, 0), { niveau }); if (calme()) montrerFait(); }
   }
   dessinerSismo(dt);
   if (!fige) majHelico(dt);
