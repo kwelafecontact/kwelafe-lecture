@@ -9,7 +9,7 @@ export const CATEGORIES_STUDIO: CategorieStudio[] = [
   { id: "strategie", titre: "Stratégie", accroche: "Réfléchir un coup à l'avance.", couleur: "linear-gradient(135deg,#9aa8ff,#4a4ab0)",
     jeux: ["2048-pei", "3d:bouclier-volcan-v2", "3d:mariaz-la-vanille-v2", "3d:kar-pei", "rekolt-la", "3d:zoizodoku", "3d:blocs-de-kaz", "3d:route-littoral", "3d:plas-pei"] },
   { id: "quiz-famille", titre: "Quiz famille", accroche: "Qui connaît le mieux La Réunion ?", couleur: "linear-gradient(135deg,#ffb08a,#d9442b)",
-    jeux: ["3d:plas-pei", "oussa-i-le", "marche-des-jus", "memory-pei", "kel-fri-sa", "let-melanze"] },
+    jeux: ["3d:kiz-pei", "3d:plas-pei", "oussa-i-le", "marche-des-jus", "memory-pei", "kel-fri-sa", "let-melanze"] },
   { id: "enfants", titre: "Coin des enfants", accroche: "Des jeux doux pour les petits.", couleur: "linear-gradient(135deg,#ffe08a,#e8a200)",
     jeux: ["memory-pei", "puzzle-pei", "3d:koup-koup", "3d:pete-petard-v3", "3d:kar-pei"] },
 ];

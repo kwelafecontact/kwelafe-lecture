@@ -3,6 +3,7 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  { id: "kiz-pei", titre: "Kiz Péi", image: "/jeux-3d/kiz-pei/vignette.webp", accroche: "Cours vers la bonne réponse sur La Réunion : la mauvaise plateforme tombe dans le lagon !", emoji: "🏃", fond: "linear-gradient(135deg,#2aa4d4,#44d058 50%,#ff9638)" },
   // 8/12/2026 : huit jeux récents du dépôt Studio, ajoutés à l'app. Absents de lib/jeux/publies.ts : visibles du seul éditeur.
   { id: "defrichage-pei", titre: "Défrichage péi", image: "/jeux-3d/defrichage-pei/vignette.webp", accroche: "Glisse le joystick, arrache les plantes envahissantes de La Réunion et sème des arbres endémiques. Choisis tes améliorations. 150 niveaux.", emoji: "🌿", fond: "linear-gradient(135deg,#2f8a6a,#8bc34a 60%,#f5c518)" },
   { id: "banc-du-lagon", titre: "Banc du lagon", image: "/jeux-3d/banc-du-lagon/vignette.webp", accroche: "Guide un banc de poissons avec le doigt : mange le plancton, évite les filets et grandis dans le lagon. 150 niveaux.", emoji: "🐟", fond: "linear-gradient(135deg,#7fd0e8,#1b5f7a 60%,#f5c518)" },

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Kiz Péi : cours vers la bonne réponse</title>
+<link rel="preload" href="../koup-koup/lib/bangers.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"Bangers"; src:url("../koup-koup/lib/bangers.woff2") format("woff2"); font-display:swap; }
+  :root { --or:#ffd24a; --nuit:#0b2236; --vert:#35b34a; --orange:#f08a24; --haut:calc(max(12px,env(safe-area-inset-top)) + 54px); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#1a7fa8; font-family:"Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; z-index:2; touch-action:none; }
+  body::after { content:""; position:fixed; inset:0; z-index:3; pointer-events:none; background:radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 60%, rgba(4,30,50,.38) 100%); }
+  .popup { position:fixed; z-index:13; transform:translate(-50%,-50%); font:700 clamp(15px,3vmin,24px) Bangers,system-ui; letter-spacing:1px; text-shadow:0 2px 0 #1a1208,0 0 10px rgba(0,0,0,.7); pointer-events:none; white-space:nowrap; }
+  .nom { position:fixed; z-index:6; left:0; top:0; transform:translate(-50%,-100%); font:700 12px "Baloo 2",system-ui; padding:1px 7px; border-radius:9px; background:rgba(8,28,44,.62); color:#fff; pointer-events:none; white-space:nowrap; display:none; }
+  .nom.moi { background:#ffd24a; color:#3a1a05; font-size:13px; }
+  body.enjeu .nom { display:block; }
+  .nom.out { opacity:.0; }
+  /* question */
+  #question { position:fixed; z-index:12; left:0; right:0; margin:0 auto; top:var(--haut); width:min(94vw,700px); display:none; pointer-events:none; text-align:center; }
+  body.enjeu #question { display:block; }
+  #qCarte { padding:10px 14px 11px; border-radius:18px; background:linear-gradient(#143a58,#0c2338); border:2.5px solid rgba(255,255,255,.85); box-shadow:0 6px 0 rgba(0,0,0,.28), 0 10px 22px rgba(0,0,0,.4); }
+  #qMeta { display:flex; justify-content:center; gap:8px; align-items:center; font-weight:800; font-size:clamp(11px,2vmin,14px); letter-spacing:.3px; color:#ffeab0; margin-bottom:3px; flex-wrap:wrap; }
+  #qTheme { padding:1px 9px; border-radius:11px; background:#a85ad8; color:#fff; }
+  #qTexte { font-weight:800; font-size:clamp(16px,3.6vmin,25px); line-height:1.18; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+  #reps { display:flex; gap:10px; margin-top:8px; }
+  .rep { flex:1; min-height:52px; padding:6px 8px; border-radius:15px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:clamp(13px,2.7vmin,18px); line-height:1.12; border:3px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.3); text-shadow:0 1px 2px rgba(0,0,0,.45); transition:transform .25s, opacity .25s, filter .25s; }
+  #repG { background:linear-gradient(#58d268,#2a9a3e); } #repD { background:linear-gradient(#ffaa48,#e06a10); }
+  .rep.bon { transform:scale(1.06); box-shadow:0 0 0 4px #fff, 0 0 26px 6px rgba(255,255,255,.75); }
+  .rep.mauvais { opacity:.38; filter:grayscale(.7); transform:scale(.95); }
+  .rep.indice { animation:indice .7s ease-in-out infinite alternate; }
+  @keyframes indice { to { box-shadow:0 0 0 4px #ffd24a, 0 0 24px 6px rgba(255,210,74,.9); } }
+  #minuteur { margin-top:8px; height:13px; border-radius:9px; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.85); overflow:hidden; }
+  #minBar { height:100%; width:100%; background:linear-gradient(90deg,#ffe35a,#ffb21e); transform-origin:left; }
+  #minBar.urgent { background:linear-gradient(90deg,#ff7a5a,#e8282a); }
+  /* informations de partie */
+  #infos { position:fixed; z-index:12; left:50%; bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px); transform:translateX(-50%); display:none; gap:8px; pointer-events:none; font-weight:800; font-size:clamp(12px,2.3vmin,16px); }
+  body.enjeu #infos { display:flex; }
+  #infos span { padding:3px 11px; border-radius:13px; background:rgba(8,28,44,.72); border:1.5px solid rgba(255,255,255,.55); text-shadow:0 1px 2px #000; }
+  #decompte { position:fixed; z-index:14; left:50%; top:58%; transform:translate(-50%,-50%) scale(.6); font:700 clamp(90px,26vmin,220px) Bangers,system-ui; color:#fff; text-shadow:0 6px 0 #e8282a, 0 0 40px rgba(0,0,0,.7); opacity:0; pointer-events:none; }
+  #decompte.on { animation:dec .9s ease-out; }
+  @keyframes dec { 0% { opacity:1; transform:translate(-50%,-50%) scale(1.5); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-50%) scale(.7); } }
+  #bandeau { position:fixed; z-index:14; left:50%; top:46%; transform:translate(-50%,-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; font-family:Bangers,system-ui; font-size:clamp(28px,7vmin,60px); letter-spacing:2px; text-shadow:0 4px 0 #7a3a08, 0 0 22px rgba(0,0,0,.7); transition:opacity .25s, transform .25s; white-space:nowrap; }
+  #bandeau.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #carte { position:fixed; z-index:15; left:50%; bottom:calc(max(12px,env(safe-area-inset-bottom)) + 12px); transform:translateX(-50%) translateY(14px); width:min(94vw,560px); opacity:0; pointer-events:none; padding:11px 14px 12px; border-radius:18px; background:rgba(8,26,42,.94); border:2.5px solid var(--or); text-align:left; transition:opacity .25s, transform .25s; }
+  #carte.on { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  #carte b { display:block; color:var(--or); font-size:clamp(15px,2.8vmin,20px); margin-bottom:2px; }
+  #carte span { display:block; font-size:clamp(13px,2.4vmin,17px); line-height:1.32; color:#f3efe3; }
+  #carte .btn { margin-top:8px; font-size:20px; padding:4px 18px; min-height:42px; }
+  /* commandes */
+  #joyBase, #joyBouton { position:fixed; z-index:11; border-radius:50%; transform:translate(-50%,-50%); display:none; pointer-events:none; }
+  #joyBase { width:112px; height:112px; border:2px solid rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
+  #joyBouton { width:52px; height:52px; background:rgba(255,255,255,.4); border:2px solid rgba(255,255,255,.85); }
+  #aideDeplace { position:fixed; z-index:11; left:50%; bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px); transform:translateX(-50%); font-weight:800; font-size:clamp(13px,2.5vmin,17px); padding:4px 14px; border-radius:14px; background:rgba(8,28,44,.7); pointer-events:none; display:none; text-align:center; }
+  .coin { position:fixed; z-index:13; width:46px; height:46px; border-radius:50%; border:2px solid rgba(255,255,255,.7); background:rgba(10,32,50,.7); color:#fff; font-size:20px; display:none; align-items:center; justify-content:center; padding:0; font-family:inherit; cursor:pointer; }
+  body.enjeu .coin { display:flex; }
+  #btnPause { right:max(18px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); }
+  #btnSon { left:max(18px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top)); display:flex !important; }
+  #btnIndice { left:max(18px,env(safe-area-inset-left)); bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px); width:auto; border-radius:23px; padding:0 13px; font-size:15px; font-weight:800; }
+  #btnIndice[disabled] { opacity:.4; }
+  #retour { left:max(18px,env(safe-area-inset-left)); bottom:max(12px,env(safe-area-inset-bottom)); width:auto; border-radius:23px; padding:0 14px; font-size:15px; font-weight:800; display:flex; z-index:21; }
+  body.enjeu #retour { display:none; }
+  /* écrans */
+  .ecran { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px; }
+  .ecran.on { display:flex; }
+  .cache { display:none !important; }
+  #menu { justify-content:flex-start; padding-top:max(76px,calc(env(safe-area-inset-top) + 66px)); background:linear-gradient(180deg,rgba(5,30,48,.86) 0%,rgba(5,30,48,.58) 48%,rgba(5,30,48,0) 78%); pointer-events:none; overflow:auto; }
+  #menu > * { pointer-events:auto; }
+  .titre { font-family:Bangers,system-ui; font-size:clamp(46px,12vmin,92px); line-height:.92; letter-spacing:2px; color:#fff; margin:0; text-shadow:0 5px 0 #7a3a08, 0 0 24px rgba(0,0,0,.75); }
+  .titre em { color:var(--or); font-style:normal; display:block; }
+  .sous { font-weight:700; font-size:clamp(13px,2.6vmin,19px); color:#ffeab0; margin:6px 0 0; text-shadow:0 2px 4px rgba(0,0,0,.9); }
+  .drapeau { width:58px; height:40px; display:inline-block; margin-bottom:6px; border-radius:3px; overflow:hidden; box-shadow:0 3px 8px rgba(0,0,0,.55), 0 0 0 1.5px rgba(255,255,255,.85); transform-origin:left center; animation:flotte 2.4s ease-in-out infinite alternate; }
+  .drapeau svg { display:block; width:100%; height:100%; }
+  @keyframes flotte { from { transform:perspective(200px) rotateY(-9deg) skewY(-1.5deg); } to { transform:perspective(200px) rotateY(9deg) skewY(1.5deg); } }
+  .modes { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:12px; }
+  .modes.col { flex-direction:column; align-items:center; }
+  .btn { font-family:Bangers,system-ui; letter-spacing:1px; font-size:clamp(20px,3.8vmin,30px); color:#fff; border:3px solid #fff; border-radius:16px; padding:8px 24px; min-height:48px; background:linear-gradient(#ff8a4a,#d8402a); box-shadow:0 5px 0 rgba(90,20,10,.8), 0 8px 18px rgba(0,0,0,.4); cursor:pointer; text-shadow:0 2px 0 rgba(0,0,0,.3); }
+  .btn small { display:block; font-family:"Baloo 2",system-ui,sans-serif; font-weight:600; font-size:12px; letter-spacing:0; text-shadow:none; }
+  .btn.vert { background:linear-gradient(#8fe06a,#3fa83a); box-shadow:0 5px 0 rgba(20,70,15,.8), 0 8px 18px rgba(0,0,0,.4); }
+  .btn2 { background:rgba(10,32,50,.84); box-shadow:none; font-size:clamp(16px,2.8vmin,22px); padding:6px 16px; min-height:44px; }
+  .btn:active { transform:translateY(2px); }
+  .plaque { margin-top:8px; max-width:min(92vw,520px); padding:7px 14px; border-radius:14px; background:rgba(6,24,40,.8); border:1px solid rgba(255,255,255,.28); font-size:clamp(13px,2.4vmin,17px); line-height:1.35; }
+  .persos { display:flex; gap:8px; justify-content:center; margin-top:8px; }
+  .perso { width:78px; padding:5px 3px 6px; border-radius:14px; border:2.5px solid rgba(255,255,255,.45); background:rgba(10,32,50,.8); color:#fff; font:700 13px "Baloo 2",system-ui; cursor:pointer; }
+  .perso i { display:block; font-style:normal; font-size:26px; line-height:1.15; }
+  .perso.on { border-color:var(--or); background:rgba(80,50,6,.85); }
+  #fin, .panneau { background:rgba(4,20,34,.93); backdrop-filter:blur(3px); overflow:auto; justify-content:flex-start; padding-top:max(76px,calc(env(safe-area-inset-top) + 66px)); padding-bottom:84px; }
+  #fin { z-index:21; } .panneau { z-index:22; }
+  .panneau h2 { font-family:Bangers,system-ui; font-size:clamp(28px,6vmin,46px); margin:0 0 6px; color:var(--or); letter-spacing:1px; }
+  .panneau p { max-width:min(90vw,560px); font-size:clamp(14px,2.6vmin,18px); line-height:1.4; margin:4px 0; }
+  .grosScore { font-family:Bangers,system-ui; font-size:clamp(44px,10vmin,86px); line-height:1; color:#fff; text-shadow:0 4px 0 #123; }
+  .etoiles { font-size:clamp(30px,6vmin,46px); letter-spacing:6px; color:var(--or); text-shadow:0 0 12px rgba(255,210,74,.7); }
+  #classement { display:grid; gap:4px; width:min(88vw,360px); margin:8px auto 0; text-align:left; }
+  #classement div { display:flex; justify-content:space-between; padding:3px 12px; border-radius:11px; background:rgba(255,255,255,.1); font-weight:700; font-size:15px; }
+  #classement div.moi { background:rgba(255,210,74,.28); border:1.5px solid var(--or); }
+  #appris { width:min(92vw,560px); text-align:left; max-height:30vh; overflow:auto; touch-action:pan-y; }
+  .fait { padding:7px 12px; margin:5px 0; border-radius:12px; background:rgba(255,255,255,.1); font-size:clamp(13px,2.3vmin,16px); line-height:1.35; }
+  .fait b { color:var(--or); display:block; }
+  #liste { width:min(94vw,560px); text-align:left; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  .th { margin:8px 0; } .th div:first-child { display:flex; justify-content:space-between; font-weight:800; } .th i { display:block; height:9px; border-radius:6px; background:rgba(255,255,255,.18); margin-top:3px; overflow:hidden; } .th i b { display:block; height:100%; border-radius:6px; }
+  #lien { position:fixed; z-index:23; left:50%; transform:translateX(-50%); bottom:max(10px,env(safe-area-inset-bottom)); font-size:14px; font-weight:800; color:#fff; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:22px; background:rgba(10,32,50,.7); border:1px solid rgba(255,255,255,.35); }
+  body.enjeu #lien { display:none; }
+  #charge { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:#1a7fa8; font-family:Bangers,system-ui; font-size:30px; letter-spacing:1px; color:var(--or); transition:opacity .5s; text-align:center; padding:20px; }
+  #charge.vide { opacity:0; pointer-events:none; }
+  input[type=range] { width:min(70vw,320px); }
+  #flash { position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; transition:opacity .25s; background:rgba(255,255,255,.55); }
+  /* paysage bas : question réduite en haut, réponses sur les côtés de l'écran */
+  @media (max-height:520px) and (orientation:landscape) {
+    :root { --haut: calc(max(8px,env(safe-area-inset-top)) + 2px); }
+    #question { width:min(52vw,600px); } #qCarte { padding:5px 10px 6px; border-radius:14px; } #qTexte { font-size:clamp(13px,3.7vh,18px); } #qMeta { font-size:11px; margin-bottom:1px; }
+    #reps { position:fixed; left:0; right:0; top:44%; margin:0; padding:0 max(14px,env(safe-area-inset-left)); justify-content:space-between; pointer-events:none; transform:translateY(-50%); }
+    .rep { flex:none; width:min(21vw,190px); min-height:70px; font-size:clamp(13px,3.6vh,17px); }
+    #minuteur { margin-top:4px; height:10px; }
+    #menu { flex-direction:row; flex-wrap:wrap; align-content:flex-start; justify-content:center; gap:0 28px; padding-top:max(52px,calc(env(safe-area-inset-top) + 44px)); }
+    .titre { font-size:clamp(34px,11vh,56px); } .btn { padding:5px 18px; min-height:42px; font-size:20px; } .btn small { display:none; }
+    .modes { margin-top:6px; gap:6px; } .plaque { margin-top:4px; padding:4px 10px; font-size:12px; } .drapeau { width:44px; height:30px; }
+    #menu .modes.col { gap:6px; margin-top:0; } #menu .btn2 { min-height:38px; font-size:15px; padding:3px 12px; }
+    .perso { width:62px; padding:2px; } .perso i { font-size:20px; }
+    .panneau, #fin { padding-top:56px; }
+    #infos { bottom:calc(max(8px,env(safe-area-inset-bottom)) + 4px); } #btnIndice { bottom:max(10px,env(safe-area-inset-bottom)); }
+    #carte { left:auto; right:max(14px,env(safe-area-inset-right)); transform:translateY(14px); width:min(44vw,440px); bottom:max(10px,env(safe-area-inset-bottom)); } #carte.on { transform:none; }
+    #aideDeplace { bottom:calc(max(8px,env(safe-area-inset-bottom)) + 48px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flash"></div>
+<div id="bandeau"></div><div id="decompte"></div>
+<div id="question"><div id="qCarte"><div id="qMeta"><span id="qNum">Question 1</span><span id="qTheme">Histoire</span></div><div id="qTexte"></div><div id="minuteur"><div id="minBar"></div></div></div><div id="reps"><div class="rep" id="repG"></div><div class="rep" id="repD"></div></div></div>
+<div id="infos"><span id="infoVie">👥 6 en lice</span><span id="infoScore">⭐ 0</span></div>
+<div id="aideDeplace">Glisse pour courir vers la bonne réponse</div>
+<div id="carte"><b id="carteT"></b><span id="carteX"></span><button class="btn vert zone-interactive" id="suivant">Suite ›</button></div>
+<div id="joyBase"></div><div id="joyBouton"></div>
+<button class="coin zone-interactive" id="btnPause" aria-label="Pause">❚❚</button>
+<button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son" aria-pressed="false">🔊</button>
+<button class="coin zone-interactive" id="btnIndice" aria-label="Un coup de pouce du zoizo">🐦 Coup de pouce · 2</button>
+
+<div class="ecran on" id="menu">
+  <div class="bloc">
+    <span class="drapeau" aria-label="Drapeau Lo Mahavéli"><svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="40" fill="#1e5aff"/><g fill="#ffe23a"><polygon points="30,28 6,-2 12,-2"/><polygon points="30,28 20,-4 27,-4"/><polygon points="30,28 27,-4 33,-4"/><polygon points="30,28 33,-4 40,-4"/><polygon points="30,28 48,-2 54,-2"/></g><polygon points="30,19 52,40 8,40" fill="#ff2a1f"/></svg></span>
+    <h1 class="titre">Kiz<em>Péi</em></h1>
+    <p class="sous">Cours vers la bonne réponse, sinon : plouf !</p>
+  </div>
+  <div class="bloc">
+    <div class="modes col" id="modesBtns">
+      <button class="btn zone-interactive" id="defiJour" style="background:linear-gradient(#ffd24a,#e0902a);color:#3a1a05">🌅 Défi du jour</button>
+      <button class="btn vert zone-interactive" id="jouerZen">Mi vé zoué trankil<small>10 questions, pas d'élimination</small></button>
+      <button class="btn zone-interactive" id="jouer">Mi rode problèm<small>5 rivaux, le dernier sur la plateforme gagne</small></button>
+    </div>
+    <div class="persos" id="persos"></div>
+    <div class="modes"><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn btn2 zone-interactive" id="ouvrirSon">⚙️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+    <div class="plaque">Glisse pour courir sur la plateforme de la bonne réponse. Les autres tombent à l'eau !</div>
+    <div class="plaque" id="recordMenu" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<div class="ecran cache" id="fin">
+  <div class="titre" style="font-size:clamp(30px,6.5vmin,52px);color:var(--or)" id="titreFin">Bravo !</div>
+  <div class="grosScore" id="scoreFin">0</div>
+  <div class="etoiles" id="etoilesFin"></div>
+  <p id="detailFin" style="margin:4px 0"></p>
+  <div id="classement"></div>
+  <div id="appris"></div>
+  <div class="modes"><button class="btn vert zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button></div>
+</div>
+
+<div class="ecran panneau cache" id="pause"><h2>Pause</h2><p>L'eau attend, la prochaine question aussi.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Abandonner</button></div></div>
+<div class="ecran panneau cache" id="panCarnet"><h2>📖 Carnet du savoir</h2><p id="carnetInfo"></p><div id="liste"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarnet">Fermer</button></div></div>
+<div class="ecran panneau cache" id="panSon"><h2>Réglages</h2><p>Volume des sons<br><input type="range" id="rVol" min="0" max="100"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
+<div class="ecran panneau cache" id="panCredits"><h2>Crédits</h2><p>Jeu et code : Kwélafé Production.<br>Moteur d'effets : KwFX (Kwélafé).<br>Moteur 3D : Three.js (licence MIT).<br>Police : Bangers (licence SIL OFL).<br>Personnages, plateformes, eau, rochers, arbres, drapeau Lo Mahavéli : dessinés par le code pour ce jeu.<br>Sons : bibliothèque KwFX et jeu Le trésor de la Buse.<br>Aucune voix, aucune synthèse vocale.<br>Le créole suit la graphie de l'Académie de La Réunion.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
+
+<div id="charge">On prépare les plateformes…</div>
+<button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux">‹ Jeux</button>
+<a id="lien" class="zone-interactive" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+
+<script src="../commun/premium.js?v=1"></script>
+<script src="../commun/kwelafe-fx.js?v=46"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module" src="./jeu.js?v=1"></script>
+</body>
+</html>
