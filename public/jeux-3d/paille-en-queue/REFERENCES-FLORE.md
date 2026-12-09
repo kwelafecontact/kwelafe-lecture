@@ -42,3 +42,8 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 - 10 photos Wikimedia Commons : arbre multi-troncs a ecorce lisse orange-rouge, arbuste dense (Starr), fruits de La Reunion (B. Navez 2006), rameau a feuilles opposees et fruits rouges (Gruszlina 2022), jeune plant, fruit mur, fleurs a nombreuses etamines (Kanagawa), tronc moussu (Starr 990106), arbre du Serra do Mar, fruits sur rameau.
 - Modele Blender : 2 troncs lisses cuivres, branches fourchues, feuilles ovales luisantes opposees, fruits rouges ronds, quelques fleurs blanches. 3 122 triangles.
 - Limites : couronne plus aeree que sur les photos (le vrai goyavier est tres dense), pas d'ecorce qui s'exfolie, calice des fruits simplifie.
+
+## Ambaville (Hubertia ambavilla), cle 14
+- Seulement 4 photos Commons de la vraie espece (B. Navez Belouve 2006, fleurs, buisson de la Plaine-des-Palmistes, buisson fleuri) + 2 de Hubertia tomentosa (ambaville blanc, meme genre) pour le port : 6 photos au total, moins que les 10 demandees. Pas d'autre source libre trouvee.
+- Modele Blender : buisson rond de 6 tiges brunes, feuilles etroites vert clair en touffes aux extremites, petits corymbes creme. 1 428 triangles.
+- Limites : feuillage plus clairseme que sur les photos, fleurs presque invisibles de loin, feuilles sans bord denticule.
