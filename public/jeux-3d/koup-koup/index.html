@@ -452,7 +452,7 @@ const son = {
 };
 const sons = {}; let sonsDemandes = false;
 // les fichiers sont téléchargés dès l'ouverture de la page (sans attendre le premier toucher)
-const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche', 'diamant', 'aspire', 'absorbe', 'tink'];
+const NOMS_SONS = ['juteux-1', 'juteux-2', 'croquant-1', 'croquant-2', 'sourd', 'roche', 'or', 'marche', 'diamant', 'aspire', 'absorbe', 'tink', 'palier', 'rafale'];
 const fichiersSons = {}; NOMS_SONS.forEach(n => { fichiersSons[n] = fetch('./sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null); });
 function decoder(buf) { return new Promise((ok, ko) => { try { const p = actx.decodeAudioData(buf, ok, ko); if (p && p.then) p.then(ok, ko); } catch (e) { ko(e); } }); }
 async function chargerSons() {
@@ -467,6 +467,8 @@ async function chargerSons() {
 function jouer(n, vol = 1, vit = 1) { const b = sons[n]; if (!actx || !b) return false; const s = actx.createBufferSource(); s.buffer = b; s.playbackRate.value = vit * hauteur(); const g = actx.createGain(); g.gain.value = vol; s.connect(g); g.connect(maitre); s.start(); return true; }
 const _coupe = son.coupe, _roche = son.roche, _or = son.or;
 son.coupe = (id, rayon = 0.6) => { const v = Math.max(0.75, Math.min(1.25, 1.35 - rayon * 0.6)); const n = CROQUANTS.has(id) ? 'croquant-' + (1 + (Math.random() * 2 | 0)) : SOURDS.has(id) ? 'sourd' : 'juteux-' + (1 + (Math.random() * 2 | 0)); if (!jouer(n, 0.95, v)) _coupe(id); };
+son.palier = () => { if (!jouer('palier', 0.9)) { sTone(523, 0.18, 0.2, 'triangle', 0, 1); sTone(659, 0.18, 0.2, 'triangle', 0.12, 1); sTone(784, 0.3, 0.22, 'triangle', 0.24, 1); } };
+son.rafale = () => { if (!jouer('rafale', 0.8)) sNoise(0.4, 600, 3000, 1.2, 0.2); };
 son.roche = () => { if (!jouer('roche', 1)) _roche(); };
 son.or = () => { if (!jouer('or', 0.8)) _or(); else sTone(110, 1.2, 0.18, 'sine', 0, 0.5); };
 // son du diamant brisé : propre au letchi précieux, envoyé à part pour que le ralenti ne l'étouffe pas
@@ -1239,6 +1241,7 @@ function activerFrenesie() { if (etat !== 'jeu' || !frenesies) return; frenesies
 // fin de niveau : pluie de fruits spéciaux (letchis dorés, vanille), puis 4 secondes d'accalmie
 let viesNiv = 3;
 function finDeNiveau() {
+  if (niv % 10 === 0) { try { son.palier(); } catch (e) {} }
   try { if (niv <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = modeJeu === 'trankil' || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(modeJeu).terminer(niv, { pct: Math.round(100 * et / 3), etoiles: et }); if (niv === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   phase = 'speciales'; phaseT = 0; bandeau('Pluie de fruits péi !', 2.2);
   const n = 7 + Math.min(7, niv);
@@ -1623,11 +1626,14 @@ let dernierSaveOr = 0;
 function letchiOrPermis() { return attenteOr >= DELAI_LETCHI_OR && !objets.some(x => x.or && x.vivant); }
 function letchiOrLance() { attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'); } catch (e) {} }
 function sauverAttenteOr() { try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
+let rafaleNiv = 0;
 function vague() {
   niveau = Math.min(14, Math.floor((niv - 1) * 1.3 + phaseT / 16));
   const dif = Math.min(1, (niv - 1) / 149); // la formule d'origine plafonne vers le niveau 11 : la suite monte doucement jusqu'au 150
-  const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.6, 5 + dif * 2)) + (modeJeu === 'probleme' ? 1 : 0);
-  const chanceRoche = modeJeu === 'trankil' ? 0 : modeJeu === 'probleme' ? (temps < 3 ? 0 : Math.min(0.16 + niveau * 0.025, 0.36) + dif * 0.05) : (temps < 8 ? 0 : Math.min(0.09 + niveau * 0.02, 0.28) + dif * 0.05);
+  // tous les 10 niveaux : une rafale de fruits au début du niveau, pour marquer le palier
+  let rafale = 0; if (niv % 10 === 0 && rafaleNiv !== niv && phaseT < 6) { rafaleNiv = niv; rafale = 3; try { son.rafale(); } catch (e) {} }
+  const n = 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.6, 5 + dif * 2)) + (modeJeu === 'probleme' ? 1 : 0) + rafale;
+  const chanceRoche = modeJeu === 'trankil' ? 0 : modeJeu === 'probleme' ? (temps < 3 ? 0 : Math.min(0.16 + niveau * 0.025, 0.36) + dif * 0.1) : (temps < 8 ? 0 : Math.min(0.09 + niveau * 0.02, 0.28) + dif * 0.1);
   for (let i = 0; i < n; i++) {
     setTimeout(() => {
       if (etat !== 'jeu' || !prets.length) return;
