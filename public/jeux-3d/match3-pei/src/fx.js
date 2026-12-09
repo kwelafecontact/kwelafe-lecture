@@ -15,7 +15,7 @@
   var MATERIAU = { letchi: 'fruit', mangue: 'fruit', citron: 'fruit', ananas: 'fruit', passion: 'fruit', papaye: 'fruit', jamblon: 'fruit', vanille: 'vegetal', feuille: 'vegetal', cristal: 'cristal' };
   var MAT_OBSTACLE = { roche: 'pierre', cagette: 'bois', liane: 'vegetal', caisse_lagon: 'verre', cadenas: 'metal' };
   var BUDGET_DETRUIRE = { safe: 0, low: 5, medium: 10, high: 16, ultra: 24 }; // pièces animées individuellement par vague (le reste est couvert par l'effet de groupe)
-  var FEEDBACK = ['', '', 'Joli !', 'Superbe !', 'Magnifique !', 'Éblouissant !'];
+  var FEEDBACK = ['', '', 'Zoli !', 'Gayar !', 'Magnifique !', 'Éblouissant !']; // créole réunionnais, graphie de l'Académie (zoli = joli, gayar = formidable)
 
   function Fx(opts) {
     this.opts = opts || {}; this.nx = null; this.disponible = false; this.journal = []; this.manquants = [];
