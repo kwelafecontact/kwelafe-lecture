@@ -37,3 +37,8 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 - Latanier rouge (Latania lontaroides, cle 21) : modele Blender. 9 photos Commons exploitables (Latanier-rouge-Mascarin La Reunion, Lataniers La Reunion, kz01 tronc, kz4 et kz1 port, uphillblok eventail, young foliage petiole rouge, Latania_lontaroides gaines, pommes latanier La Reunion), moins de 10. Eventails costapalmes bleu-vert, petioles rouges, gaines seches, fruits bruns.
 
 - Palmiste blanc (Dictyosperma album, cle 22) : modele Blender. 10 photos Commons consultees (album1, 2, 4 et fruits a La Reunion ; crownshaft 01, kz1, Starr 8819, 5zz, pied renfle big foot, 9zz base du tronc). Seules 4 viennent de La Reunion. Tronc elance renfle a la base, fut blanc-vert, palmes pennees arquees, fruits violets.
+
+## Goyavier (Psidium cattleianum), cle 23
+- 10 photos Wikimedia Commons : arbre multi-troncs a ecorce lisse orange-rouge, arbuste dense (Starr), fruits de La Reunion (B. Navez 2006), rameau a feuilles opposees et fruits rouges (Gruszlina 2022), jeune plant, fruit mur, fleurs a nombreuses etamines (Kanagawa), tronc moussu (Starr 990106), arbre du Serra do Mar, fruits sur rameau.
+- Modele Blender : 2 troncs lisses cuivres, branches fourchues, feuilles ovales luisantes opposees, fruits rouges ronds, quelques fleurs blanches. 3 122 triangles.
+- Limites : couronne plus aeree que sur les photos (le vrai goyavier est tres dense), pas d'ecorce qui s'exfolie, calice des fruits simplifie.
