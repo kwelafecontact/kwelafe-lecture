@@ -222,6 +222,10 @@
 
 <script src="../commun/premium.js?v=2"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js?v=1"></script>
+<script src="../commun/kwelafe-fx-perf.js?v=1"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -242,6 +246,7 @@ const CAMZ = 14;
 
 // ================================================================ sauvegarde
 const SAVE_KEY = 'cb_save_v1';
+const NIV_MAX = 150;
 let save = { best: { trankil: 0, probleme: 0 }, niveau: { trankil: 1, probleme: 1 }, faits: [], coules: 0, son: 70, defi: { date: '', etoiles: 0, score: 0 }, revoir: [] };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = { ...save, ...s, best: { ...save.best, ...(s.best || {}) }, niveau: { ...save.niveau, ...(s.niveau || {}) } }; } catch (e) {}
 const sauver = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
@@ -333,6 +338,8 @@ let W = innerWidth, H = innerHeight, viewH = 10, viewW = 10;
 
 const fx = window.KwFX ? KwFX.init({ theme: 'reunion', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'canons-barachois', complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: !KwPremium.animations() }) : null;
 if (fx && fx.calque) fx.calque.style.zIndex = '11';
+// Maître de jeu d'iakwfx : mesure le plaisir de jeu (jamais bloquant)
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'canons-barachois' }).maitre({ auto: true, journal: false }); } catch (e) { /* jamais bloquant */ }
 // retours KwFX : chaque geste a une réponse tout de suite, chaque petite victoire un événement (iakwfx mesure le plaisir de jeu avec ça)
 const evt = (t, d) => { try { if (fx && fx.evenement) return fx.evenement(t, d || {}); } catch (e) {} };
 const echo = (x, y, nom = 'etincelles', k = 0.5) => { try { if (fx) fx.joue(nom, { x, y, intensite: k }); } catch (e) {} };
@@ -861,7 +868,7 @@ function planNiveau(L) {
 }
 function lancerNiveau(L) {
   niveau = L; const p = defi ? avecGraine(defi.seed + L * 7919, () => planNiveau(L)) : planNiveau(L); file = p.liste; file.vit = p.vit; file.dur = p.dur; if (defi) avecGraine(defi.seed + L * 104729, () => planMeteo(L)); else planMeteo(L); file.evt = evenement(L); appliquerEvt(L); serieI = 0; levelT = 0; niveauFini = false; resteSpawn = file.filter(e => e.type !== 'marchand').length; nPrecieuxNiv = 0;
-  $('niv').textContent = 'Niveau ' + L; bossActif = null; $('boss').classList.remove('on');
+  $('niv').textContent = 'Niveau ' + L + ' / ' + NIV_MAX; bossActif = null; $('boss').classList.remove('on');
   const ch = CHAPITRES[p.ch];
   if (L === ch.de || L === 1) { bandeau(`Chapitre ${p.ch + 1} : ${ch.nom}, ${ch.an}`, 3.4); }
   else bandeau(file.some(e => e.boss) ? `Niveau ${L} : un grand navire arrive !` : `Niveau ${L}`, 2);
@@ -1283,6 +1290,7 @@ function majNavires(dt) {
   for (let i = navires.length - 1; i >= 0; i--) {
     const s = navires[i]; s.t += dt; const c0 = ecran(s.X, s.Z);
     if (s.etat === 'nav') {
+      if (!s.vu && !s.ami && !s.demo && etat === 'jeu' && s.Z < 6.3) { s.vu = true; evt('trouve', { x: c0.x, y: c0.y }); score += 5; majScore(); popup('Voile en vue ! +5', clamp(c0.x, W * 0.25, W * 0.75), clamp(c0.y - 40, 120, geo.mur - 130), '#cfe8ff', 1100); sfx('tink', 0.35, 1.2); }
       const f = (s.ralentiT > 0 ? 0.45 : 1) * rush() * (1 + 0.1 * clamp(meteo.vent * (s.vx >= 0 ? 1 : -1), -1, 1)); s.ralentiT = Math.max(0, s.ralentiT - dt);
       s.X += s.vx * dt * f; s.Z += s.vz * dt * f;
       if (s.brule > 0) { s.brule -= dt; s.brT = (s.brT || 0) + dt; if (s.brT > 1.2) { s.brT = 0; s.hp -= 1; if (s === bossActif) majBoss(); flash(s); if (s.hp <= 0) { couler(s); } } const pp = ecran(s.X, s.Z); flamme(pp.x + rnd(-1, 1) * s.lenPx * 0.2, pp.y - s.lenPx * 0.12, 1, Math.max(0.5, s.lenPx / 180)); if (Math.random() < 0.4) fumee(pp.x, pp.y - s.lenPx * 0.2, 1, 0.2, Math.max(0.5, s.lenPx / 200)); }
@@ -1405,7 +1413,10 @@ const poigs = [];
 function placerRecharges() { assurerPos(); const bp = $('poignees'); bp.innerHTML = ''; poigs.length = 0; for (let i = 0; i < canonsActifs; i++) { const d = document.createElement('div'); d.className = 'poig'; d.textContent = '↔'; bp.appendChild(d); poigs.push(d); } const box = $('recharges'); box.innerHTML = ''; ptsRech.length = 0; for (let i = 0; i < canonsActifs; i++) { const e = document.createElement('button'); e.className = 'feuC zone-interactive'; e.innerHTML = '🧨 Feu'; e.setAttribute('aria-label', 'Mise à feu du canon ' + (i + 1)); e.onclick = ev => { ev.stopPropagation(); allumerCanon(i); }; e.style.left = (W * posCanons[i]) + 'px'; e.style.top = (geo.mur + (H - geo.mur) * 0.2) + 'px'; box.appendChild(e); ptsRech.push(e); } }
 
 // ---------------------------------------------------------------- partie : déroulement
+let brilleT = 0;
 function majJeu(dt) {
+  // la mer vit même quand rien ne se passe : un éclat de soleil sur l'eau toutes les 2 à 3 s (jamais de silence pendant le jeu)
+  brilleT -= dt; if (brilleT <= 0) { brilleT = rnd(1.1, 2.2); echo(rnd(W * 0.08, W * 0.92), rnd(geo.hy + 12, geo.mur - 40), 'etincelles', 0.2); }
   levelT += dt;
   while (file.length && levelT >= file[0].t) { const e = file.shift(); faireApparaitre(e); if (e.type !== 'marchand') resteSpawn = Math.max(0, resteSpawn - 1); }
   majNavires(dt); majBoulets(dt); majFlottants(dt); majPrecieux(dt);
@@ -1415,14 +1426,14 @@ function majJeu(dt) {
 }
 function finDeNiveau() {
   sfx('fanfare', 0.5, 1, 4, 0.3); setTimeout(() => parler('victoire', { prio: 2, delai: 1 }), 500);
-  const p = remp, etoiles = p >= 85 && deltaRemp < 15 ? 3 : p >= 55 ? 2 : 1; etoilesNiv = etoiles; sfx('niveau', 0.8, 1); evt(etoiles === 3 ? 'victoire' : 'niveau', { x: W / 2, y: H * 0.35 });
+  const p = remp, etoiles = p >= 85 && deltaRemp < 15 ? 3 : p >= 55 ? 2 : 1; etoilesNiv = etoiles; sfx('niveau', 0.8, 1); evt(etoiles === 3 ? 'victoire' : 'niveau', { x: W / 2, y: H * 0.35 }); try { if (window.KwFX_PLAISIR && etoiles === 3) KwFX_PLAISIR.celebrer({ joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: () => {} }, 'livraison', W / 2, H * 0.4); } catch (e) {}
   remp = Math.min(100, remp + 12); majRemp(); score += etoiles * 50 + Math.round(remp); majScore(); deltaRemp = 0;
   navires.filter(s => s.ami && !s.renfort).forEach(s => { s.vz = -0.5; });
-  if (niveau >= 5 && niveau % 5 === 0) { save.niveau[modeCle()] = Math.max(save.niveau[modeCle()], niveau + 1); } save.best[modeCle()] = Math.max(save.best[modeCle()], Math.round(score)); sauver();
+  if (niveau >= 5 && niveau % 5 === 0) { save.niveau[modeCle()] = Math.min(NIV_MAX, Math.max(save.niveau[modeCle()], niveau + 1)); } save.best[modeCle()] = Math.max(save.best[modeCle()], Math.round(score)); sauver();
   bandeau(`Niveau ${niveau} réussi ${'★'.repeat(etoiles)}`, 2.2); missions.fin();
   if (file.evt === 'aube') { remp = Math.min(100, remp + 8); majRemp(); setTimeout(() => etat === 'jeu' && bandeau("L'aube se lève ! +8 % de remparts", 2.4), 2300); heureBonus += (((6.2 - heureNiveau(niveau + 1)) % 24) + 24) % 24; }
   if (defi && niveau >= defi.L0 + 2) { setTimeout(() => etat === 'jeu' && finDefi(), 2400); return; }
-  setTimeout(() => { if (etat !== 'jeu') return; if (defi) lancerNiveau(niveau + 1); else if (niveau % 3 === 0) ouvrirRenforts(); else if (niveau % 3 === 2) ouvrirQuiz(() => lancerNiveau(niveau + 1)); else lancerNiveau(niveau + 1); }, 2400);
+  setTimeout(() => { if (etat !== 'jeu') return; if (defi) lancerNiveau(niveau + 1); else if (niveau >= NIV_MAX) finDePartie(false); else if (niveau % 3 === 0) ouvrirRenforts(); else if (niveau % 3 === 2) ouvrirQuiz(() => lancerNiveau(niveau + 1)); else lancerNiveau(niveau + 1); }, 2400);
 }
 const RENFORTS = [
   { id: 'poudre', ic: '💨', t: 'Poudre fine', x: 'Tes canons se rechargent plus vite.', max: 4 },
@@ -1472,7 +1483,7 @@ function finDePartie(abandon) {
   const victoire = !abandon && remp > 0; sfx(victoire ? 'victoire' : 'defaite', 0.8, 1);
   { const ancien = save.best[modeCle()]; evt(victoire ? 'victoire' : 'defaite', { x: W / 2, y: H * 0.4 }); if (Math.round(score) > ancien && ancien > 0) setTimeout(() => evt('record', { x: W / 2, y: H * 0.3 }), 500); try { if (fx && fx.finPartie) fx.finPartie(Math.round(score), { record: ancien }); } catch (e) {} }
   save.best[modeCle()] = Math.max(save.best[modeCle()], Math.round(score)); sauver();
-  $('titreFin').textContent = abandon ? 'La partie est terminée' : 'Les navires ont accosté. On retente ?';
+  $('titreFin').textContent = abandon ? 'La partie est terminée' : victoire && niveau >= NIV_MAX ? 'Bourbon est sauvée ! ' + NIV_MAX + ' niveaux franchis' : 'Les navires ont accosté. On retente ?';
   $('scoreFin').textContent = Math.round(score); $('etoilesFin').textContent = '';
   const prec = tirs ? Math.round(touches / tirs * 100) : 0; $('detailFin').textContent = `Niveau ${niveau} · ${coulesPartie} navires coulés · ${prec} % de tirs au but · record ${save.best[modeCle()]}`;
   const f = pick(FAITS.filter(x => save.faits.includes(x.id)).concat(FAITS.slice(0, 2))); $('savoirFin').innerHTML = `<b style="color:var(--or)">${f.t}</b><br>${f.x}`;
@@ -1485,7 +1496,7 @@ const canvas = $('gl');
 function lire(e) { const r = canvas.getBoundingClientRect(); aimX = clamp(e.clientX - r.left, 0, W); aimY = clamp(e.clientY - r.top, geo.hy + 4, geo.mur - 10); }
 // tout geste reçoit une réponse : étincelles variées sur la scène, petit retour doux sur les boutons
 const ECHOS = ['etincelles', 'eclat', 'anneau', 'poussiereOr', 'braises', 'etoiles', 'petales', 'plumes'];
-addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#kwia-panneau,#kwia-puce')) return; if (e.target === canvas) echo(e.clientX, e.clientY, pick(ECHOS), 0.4); else evt('clic', { x: e.clientX, y: e.clientY }); }, true);
+addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#kwia-panneau,#kwia-puce')) return; evt('clic', { x: e.clientX, y: e.clientY }); if (e.target === canvas) echo(e.clientX, e.clientY, pick(ECHOS), 0.4); }, true);
 canvas.addEventListener('pointerdown', e => { audio();
   if (etat === 'placement') { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let bi = -1, bd = Math.max(70, W * 0.09); canons.forEach((c, i) => { const d = Math.abs(c.userData.cx - x); if (d < bd && y > geo.mur - H * 0.3) { bd = d; bi = i; } }); if (bi >= 0) { glisse = bi; sfx('roues', 0.6, 1, 1.2); try { canvas.setPointerCapture(e.pointerId); } catch (er) {} } return; }
   if (etat !== 'jeu') return; { const r = canvas.getBoundingClientRect(); if (intercepter(e.clientX - r.left, e.clientY - r.top)) return; const rx = e.clientX - r.left, ry = e.clientY - r.top; for (const c of canons) if (c.userData.detruit && Math.abs(rx - c.userData.cx) < Math.max(70, W * 0.08) && ry > geo.mur - H * 0.35) { sfx('clic', 0.5, 1.1); ouvrirRecon(c); return; } } lire(e);
@@ -1542,7 +1553,10 @@ nature.regenerer(graineBaie(1));
 const horloge = new THREE.Clock(); let demoT = 3, tEcoule = 0;
 // RC8-RC9 : résolution adaptative (profil Auto) et perte du contexte GPU (iPhone/iPad : la mise en arrière-plan ou la mémoire peuvent le retirer)
 const BASE_DPR = () => KwPremium.dpr(Math.min(devicePixelRatio, PETIT ? 1.75 : 2));
-const adapt = KwPremium.resolutionAdaptative ? KwPremium.resolutionAdaptative({ base: BASE_DPR, cible: 55, min: 0.6, appliquer: d => { renderer.setPixelRatio(d); resize(); } }) : null;
+// KwFX Perf règle la résolution ; l'ancien réglage Premium ne sert que si Perf est coupé (?perf=0) : jamais les deux en même temps
+const PQ = (() => { try { if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null; const m = location.search.match(/[?&]perf=([0-9.]+)/);
+  return KwFX_PERF.resolution({ min: 0.6, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined, appliquer: e => { try { renderer.setPixelRatio(BASE_DPR() * e); resize(); } catch (x) {} } }); } catch (e) { return null; } })();
+const adapt = !PQ && KwPremium.resolutionAdaptative ? KwPremium.resolutionAdaptative({ base: BASE_DPR, cible: 55, min: 0.6, appliquer: d => { renderer.setPixelRatio(d); resize(); } }) : null;
 let gpuPerdu = false;
 const cvGl = renderer.domElement;
 cvGl.addEventListener('webglcontextlost', e => { e.preventDefault(); gpuPerdu = true; if (etat === 'jeu') $('btnPause').click(); }, false);
@@ -1550,7 +1564,7 @@ cvGl.addEventListener('webglcontextrestored', () => { try { fabriquerEnv(); resi
 function boucle() {
   if (gpuPerdu) { horloge.getDelta(); requestAnimationFrame(boucle); return; }
   const brut = horloge.getDelta(); let dt = Math.min(0.05, brut); tEcoule += dt;
-  if (adapt) adapt.tick(brut); etalon.maj(brut > 0.25 ? 0 : brut, { heure: heureJ, nuit, pluie: meteo.pluie, orage: meteo.orage, brume: meteo.brume, remparts: etat === 'jeu' ? remp : 100 });
+  if (adapt) adapt.tick(brut); if (PQ) PQ.image(brut * 1000); etalon.maj(brut > 0.25 ? 0 : brut, { heure: heureJ, nuit, pluie: meteo.pluie, orage: meteo.orage, brume: meteo.brume, remparts: etat === 'jeu' ? remp : 100 });
   if (ralenti > 0) { ralenti -= dt; dt *= 0.35; }
   if (etat === 'jeu') majJeu(dt);
   else if (etat === 'menu' || etat === 'fin') { demoT -= dt; if (demoT <= 0 && navires.length < 3) { demoT = rnd(6, 10); file.vit = 0.7; faireApparaitre({ type: pick(['sloop', 'brig', 'sloop']) }); } majNavires(dt); majBoulets(dt); majFlottants(dt); }
