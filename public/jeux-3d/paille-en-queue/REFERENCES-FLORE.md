@@ -35,3 +35,5 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 - Mazambron marron (Aloe macra, cle 20) : modele Blender. 7 photos Commons consultees (Aloe macra.JPG Jnoel974, Lyon DSC05398, Brest 01/05/07, Mazambron marron fleur, Leiden bulbe), moins de 10. Rosette de feuilles arquees sur court tronc, hampe orange.
 
 - Latanier rouge (Latania lontaroides, cle 21) : modele Blender. 9 photos Commons exploitables (Latanier-rouge-Mascarin La Reunion, Lataniers La Reunion, kz01 tronc, kz4 et kz1 port, uphillblok eventail, young foliage petiole rouge, Latania_lontaroides gaines, pommes latanier La Reunion), moins de 10. Eventails costapalmes bleu-vert, petioles rouges, gaines seches, fruits bruns.
+
+- Palmiste blanc (Dictyosperma album, cle 22) : modele Blender. 10 photos Commons consultees (album1, 2, 4 et fruits a La Reunion ; crownshaft 01, kz1, Starr 8819, 5zz, pied renfle big foot, 9zz base du tronc). Seules 4 viennent de La Reunion. Tronc elance renfle a la base, fut blanc-vert, palmes pennees arquees, fruits violets.
