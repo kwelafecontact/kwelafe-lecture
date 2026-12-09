@@ -1131,8 +1131,15 @@ function tapBarrage(px, py, marge) {
   return false;
 }
 // un poisson arrive au barrage : vouve la plus proche, galet qui le guide, canal ouvert ou brèche
+// chaque banc a sa vouve : on les répartit (la moins pleine d'abord) pour que les trois reçoivent des bichiques, même à droite
+function vouveVisee(bc, px) {
+  if (!vouves.length) return { x: 0, charge: 0 };
+  const cap = capVouve(), libres = vouves.filter(q => q.charge < cap), liste = libres.length ? libres : vouves;
+  if (bc && (!bc.vouve || !liste.includes(bc.vouve))) { vouveVisee.tour = ((vouveVisee.tour ?? Math.floor(Math.random() * 3)) + 1) % vouves.length; const pref = vouves[vouveVisee.tour]; bc.vouve = liste.includes(pref) ? pref : liste.reduce((m, q) => q.charge < m.charge ? q : m, liste[0]); }
+  return bc && bc.vouve ? bc.vouve : liste[0];
+}
 function auBarrage(bc, p, px, tb) {
-  const v = vouves.reduce((m, q) => Math.abs(q.x - px) < Math.abs(m.x - px) ? q : m, vouves[0] || { x: 0, charge: 0 });
+  const v = vouveVisee(bc, px);
   if (v && Math.abs(px - v.x) < largeVouve * 0.5) {
     // comme les vrais alevins, certains hésitent un instant devant l'entrée de la nasse avant de s'y engager
     if (p.hesite === undefined) p.hesite = Math.random() < 0.35 ? rnd(0.25, 0.8) : 0;
@@ -1314,6 +1321,7 @@ function boucle() {
       p.elan -= tb; if (p.elan <= 0) { p.elan = rnd(0.35, 1.5) * (bc.type === 'fine' ? 0.7 : 1); p.vy += rnd(0.7, 1.5) * ECH; p.vx += rnd(-0.4, 0.4) * ECH; if (riv && ondesAlevins < 4 && Math.random() < 0.18) { ondesAlevins++; ondeMonde(bc.x + p.dx, bc.y + p.dy, 0.05, 1.1); } }
       if (doigt.actif && joue) { const wx = bc.x + p.dx - doigt.x, wy = bc.y + p.dy - doigt.y, d = Math.hypot(wx, wy) + 1e-3; if (d < Rd) { const f = (1 - d / Rd) * (calme() ? 3 : 6) * ECH; ax += wx / d * f; ay += wy / d * f; } }
       if (bc.peur > 0) { const wx = bc.x + p.dx - bc.peurX, wy = bc.y + p.dy - bc.peurY, d = Math.hypot(wx, wy) + 0.05, f = Math.min(bc.peur, 1.2) * 9 * ECH / (0.5 + d); ax += wx / d * f; ay += wy / d * f; }
+      if (bc.type === 'gros' && joue && !p.passe && vouves.length && bc.y + p.dy > yBarrage - 4.5 * ECH) { const vz = vouveVisee(bc, bc.x + p.dx); ax += Math.max(-3, Math.min(3, (vz.x - (bc.x + p.dx)) * 1.6)) * ECH; }
       p.vx += ax * tb; p.vy += ay * tb; const fr = Math.exp(-2.4 * tb); p.vx *= fr; p.vy *= fr;
       const vv = Math.hypot(p.vx, p.vy), vmax = 2.6 * ECH; if (vv > vmax) { p.vx *= vmax / vv; p.vy *= vmax / vv; }
       p.dx += p.vx * tb; p.dy += p.vy * tb;
