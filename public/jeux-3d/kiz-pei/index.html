@@ -123,6 +123,14 @@
     #carte { left:auto; right:max(14px,env(safe-area-inset-right)); transform:translateY(14px); width:min(44vw,440px); bottom:max(10px,env(safe-area-inset-bottom)); } #carte.on { transform:none; }
     #aideDeplace { bottom:calc(max(8px,env(safe-area-inset-bottom)) + 48px); }
   }
+  @media (min-height:521px) and (orientation:landscape) and (min-aspect-ratio:5/4) {
+    :root { --haut: calc(max(10px,env(safe-area-inset-top)) + 4px); }
+    #question { width:min(46vw,560px); } #qCarte { padding:7px 12px 8px; border-radius:16px; } #qTexte { font-size:clamp(15px,2.6vh,20px); } #qMeta { font-size:12px; margin-bottom:2px; }
+    #reps { position:fixed; left:0; right:0; top:46%; margin:0; padding:0 max(18px,env(safe-area-inset-left)); justify-content:space-between; pointer-events:none; transform:translateY(-50%); }
+    .rep { flex:none; width:min(19vw,240px); min-height:84px; font-size:clamp(15px,2.8vh,21px); }
+    #minuteur { margin-top:5px; height:11px; }
+    #carte { left:auto; right:max(18px,env(safe-area-inset-right)); transform:translateY(14px); width:min(27vw,360px); bottom:max(12px,env(safe-area-inset-bottom)); } #carte.on { transform:none; }
+  }
 </style>
 </head>
 <body>
