@@ -44,6 +44,16 @@
     .modes .btn { padding:7px 14px; }
     .lien { bottom:max(8px, env(safe-area-inset-bottom)); }
   }
+  /* menu : la consigne suit les boutons au lieu de passer dessus ; niveaux : le bouton Retour reste au-dessus du lien */
+  #menu .consigne { position:static; order:9; margin-top:14px; padding:0 24px; }
+  @media (max-height:520px) {
+    #niveaux { padding-top:62px; }
+    #niveaux > .sous { display:none; }
+    #niveaux .defi { margin-top:0; }
+    #niveaux #nivGrille { max-height:26vh; }
+    #niveaux .modes .btn { padding:5px 14px; }
+    #menu .consigne { margin-top:6px; }
+  }
   @keyframes feu { from { box-shadow:0 0 10px 2px #ff8a1e, 0 0 24px 6px rgba(255,80,0,.45); } to { box-shadow:0 0 16px 4px #ffc23a, 0 0 42px 12px rgba(255,120,0,.65); } }
   .pop { position:fixed; pointer-events:none; font-weight:800; transform:translate(-50%,-50%); text-shadow:0 3px 0 rgba(0,0,0,.35), 0 0 14px rgba(0,0,0,.4); animation:monte .9s ease-out forwards; white-space:nowrap; }
   .pop.combo { color:var(--or); font-size:clamp(30px, 7vw, 48px); animation-duration:1.3s; }
