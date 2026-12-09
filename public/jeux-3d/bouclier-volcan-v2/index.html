@@ -136,6 +136,12 @@
   #fin.avec-gains .savoir, #fin.avec-gains #presque, #fin.avec-gains #cocoFin, #fin.avec-gains #sauvesFin, #fin.avec-gains #bombesFin, #fin.avec-gains #collectionFin, #fin.avec-gains #causeFin, #fin.avec-gains #gainFin { display:none; }
   @media (max-height:520px){ #fin.avec-gains #ltGains .g-missions, #fin.avec-gains #ltGains .g-album, #fin.avec-gains #ltGains .g-info { display:none; } #fin.avec-gains #ltGains .g-total{font-size:26px} #fin.avec-gains .voile > .sous:first-child{display:none} #fin.avec-gains .gros{font-size:clamp(34px,9vh,56px)} }
 </style>
+<style>
+/* Mise au point du 9 déc. 2026 : consigne et pastille du site ne se chevauchent plus (portrait), boutons ronds sous le HUD (paysage téléphone) */
+@media (orientation:portrait) { #menu { padding-bottom:calc(92px + env(safe-area-inset-bottom)); } #menu .consigne { margin-top:12px; font-size:clamp(15px,3.8vw,18px); } }
+@media (orientation:portrait) and (max-height:720px) { #menu { justify-content:flex-start; padding-top:78px; padding-bottom:calc(70px + env(safe-area-inset-bottom)); } #menu .consigne, #menu .defi, #menu .btn small { display:none; } #menu .titre { font-size:clamp(38px,11vw,50px); } #menu .sous { margin-top:2px; font-size:14px; } #menu .btn { padding:11px 18px; font-size:18px; } #menu .modes { margin-top:8px !important; gap:8px !important; } #menu .btn.mini { padding:8px 12px; font-size:14px; } }
+@media (max-height:500px) { .bonus { top:max(214px, 56vh); transform:none; flex-direction:row; gap:10px; right:max(46px, calc(env(safe-area-inset-right) + 46px)); } }
+</style>
 <style>@media (max-height:500px){ body:has(#menu:not(.cache)) .lien { left:auto; right:calc(12px + env(safe-area-inset-right)); transform:none; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:12px; padding:6px 12px; animation:none; } }</style>
 <style>
 #niveaux{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);width:min(90vw,480px);max-height:80vh;overflow:auto;padding:16px 18px 18px;border-radius:22px;background:linear-gradient(#f6ecd2,#e8d6a8);color:#3a2410;border:5px solid #7a4e24;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;text-align:center}
@@ -181,7 +187,7 @@ body:has(#niveaux.on) .lien{opacity:0;pointer-events:none}
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, carnet, faits à découvrir</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, bombe-mère toutes les 5 vagues, records</small></button></div>
   <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini btn2 zone-interactive" id="ouvrirAtelier">🎒 Équipement</button><button class="btn mini btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn mini btn2 zone-interactive" id="ouvrirNiveaux">★ 150 niveaux</button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne">Tranche les bombes de lave jusqu'à l'arrivée de l'hélicoptère. Quand il est là, touche les touristes pour les faire monter : sauve-en le plus possible !</div>
+  <div class="consigne">Tranche les bombes de lave. Quand l'hélico arrive, touche les touristes pour les faire monter !</div>
 </div>
 
 <div id="niveaux"><h2>150 niveaux</h2><div id="nivInfo"></div>
