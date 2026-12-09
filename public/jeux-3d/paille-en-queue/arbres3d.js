@@ -19,7 +19,7 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
   const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
   const uT={value:0};mt.onBeforeCompile=sh=>patchMeteo(sh,uT);mt.customProgramCacheKey=()=>'kwarbres3d-meteo';
   const IM=ORDRE.map(n=>{
-    if(n.startsWith('phi')){const k=+n.slice(3),G=genererPhi(k,FLORE_D[k][5]);
+    if(n.startsWith('phi')||(n==='cryptomeria'&&PHI_ACTIF)){const k=n==='cryptomeria'?10:+n.slice(3),G=genererPhi(k,FLORE_D[k][5]);
       const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(G.pos,3));g.setAttribute('normal',new T.BufferAttribute(G.nor,3));g.setAttribute('color',new T.BufferAttribute(G.col,3));g.setIndex(new T.BufferAttribute(G.idx,1));
       g.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.2);
       const m=new T.InstancedMesh(g,mt,CAPS[ORDRE.indexOf(n)]);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);return m;}
