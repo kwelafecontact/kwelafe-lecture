@@ -179,7 +179,7 @@ function creerActeurs() {
   const choisi = PERSOS[save.enfant] || PERSOS.lina;
   const h = { humain: true, nom: choisi.nom, ...choisi };
   const noms = NOMS_BOTS.filter(n => n !== choisi.nom).sort(() => Math.random() - 0.5).slice(0, 5);
-  const iqs = [0.94, 0.86, 0.78, 0.7, 0.62].sort(() => Math.random() - 0.5);
+  const iqs = [0.97, 0.9, 0.83, 0.76, 0.68].sort(() => Math.random() - 0.5);
   const defs = [h, ...noms.map((n, i) => ({ humain: false, nom: n, iq: iqs[i], peau: pick(PEAUX), haut: pick([0xff8a2a, 0x7a4ad8, 0x2fb86a, 0xffd23a, 0xe83a6a, 0x3ac8d8]), bas: pick([0x2a4a7a, 0x3a3a48, 0x6a4a2a, 0x2a6a4a]), cheveux: pick([0x120a04, 0x2a160a, 0x6a3a14, 0x0a0a0a]), style: pick(['none', 'casquette', 'hibiscus', 'none'])}))];
   defs.forEach((d, i) => {
     const p = creerPerso(d); scene.add(p.g);
@@ -200,7 +200,7 @@ const lt = brancherLetchis({ jeu: JEU_ID, THREE, camera, taille: () => ({ W: inn
 
 function tirerQuestions(n, m) {
   const r = m === 'defi' ? rng(jourNum() * 7919 + 13) : Math.random; const pris = new Set(), liste = [];
-  const cible = i => m === 'probleme' ? (i < 3 ? 1 : i < 7 ? 2 : 3) : (i < 3 ? 1 : i < 8 ? 2 : (i === 9 ? 2 : 3));
+  const cible = i => m === 'probleme' ? (i < 2 ? 1 : i < 5 ? 2 : 3) : (i < 3 ? 1 : i < 8 ? 2 : (i === 9 ? 2 : 3));
   for (let i = 0; i < n; i++) {
     const dernier = liste[liste.length - 1];
     let cand = QUESTIONS.filter(x => !pris.has(x.id) && x.d === cible(i) && (!dernier || x.t !== dernier.t));
@@ -211,7 +211,7 @@ function tirerQuestions(n, m) {
   }
   return liste;
 }
-function dureeQuestion() { const lg = q.q.length + q.b.length + q.m.length; const base = 7 + Math.min(3.6, lg / 36); const m = mode === 'probleme' ? Math.max(0.72, 1 - 0.028 * qIdx) : 1.2; return Math.max(6.2, base * m); }
+function dureeQuestion() { const lg = q.q.length + q.b.length + q.m.length; const base = 6 + Math.min(3, lg / 40); const m = mode === 'probleme' ? Math.max(0.58, 1 - 0.04 * qIdx) : 1.05; return Math.max(4.8, base * m); }
 
 function demarrer(m) {
   audio(); sfx('debut', 0.6, 1); mode = m; etat = 'jeu'; finEnCours = false; document.body.classList.add('enjeu'); fermerEcrans(); $('menu').classList.remove('on'); $('fin').classList.add('cache'); $('fin').classList.remove('on');
@@ -234,7 +234,7 @@ function suivante(premiere) {
 }
 function commencerQuestion() {
   phase = 'question'; tPhase = 0; $('btnIndice').disabled = indicesRestants <= 0; sfx('eclat', 0.35, 1.2);
-  const fac = q.d; for (const a of acteurs) { if (a.humain || a.etat !== 'vit') continue; a.sait = Math.random() < clamp(a.iq * (1.12 - 0.12 * (fac - 1)) + (mode === 'probleme' ? 0.012 * qIdx : 0), 0.35, 0.97); a.side = a.sait ? sideBon : -sideBon; a.delai = rnd(0.5, Math.min(4.6, dureeQ * 0.55)); a.cible = null; a.suit = !a.sait && Math.random() < 0.5; a.change = false; }
+  const fac = q.d; for (const a of acteurs) { if (a.humain || a.etat !== 'vit') continue; a.sait = Math.random() < clamp(a.iq * (1.12 - 0.12 * (fac - 1)) + (mode === 'probleme' ? 0.02 * qIdx : 0), 0.35, 0.98); a.side = a.sait ? sideBon : -sideBon; a.delai = rnd(0.5, Math.min(4.6, dureeQ * 0.55)); a.cible = null; a.suit = !a.sait && Math.random() < 0.25; a.change = false; }
   if (qIdx === 0 && save.parties < 3) { $('aideDeplace').style.display = 'block'; setTimeout(() => $('aideDeplace').style.display = 'none', 4500); }
 }
 function indice() {
