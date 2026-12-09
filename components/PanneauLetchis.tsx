@@ -86,7 +86,7 @@ export default function PanneauLetchis() {
           <Link href="/jeux/album" className="btn lp-jouer lp-album">Mon album péi : débloque tes cartes</Link>
           <Link href="/jeux/tour-ile" className="btn lp-jouer lp-album">Mon tour de l&apos;île : 24 communes à découvrir</Link>
           <Link href="/jeux/ma-kaz" className="btn lp-jouer lp-album">Ma kaz : mes trophées péi</Link>
-          <p className="lp-gagner">Chaque niveau a un objectif à étoiles dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/marche-des-jus">Le marché des jus</Link>, Memory péi, Rékolt la, M. Edmond Albius, Bichik Rush et Zardin Péi. Tous les 7 jours de suite, le volcan entre en éruption : +25 letchis.</p>
+          <p className="lp-gagner">Chaque niveau a un objectif à étoiles dans <Link href="/jeux/3d/koup-koup">Koup Koup 2 foi</Link>, <Link href="/jeux/3d/koup-kann-v2">Koup Kann</Link> et <Link href="/jeux/marche-des-jus">Le marché des jus</Link>, Memory péi, Rékolt la, M. Edmond Albius, Bisik rush et Zardin Péi. Tous les 7 jours de suite, le volcan entre en éruption : +25 letchis.</p>
         </div>
 
         <div className="lp-bertel">

@@ -19,7 +19,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:ferme-pei",           // Fèrm Péi (ouvert le 1/12/2026 : grande carte à six zones, pêche, enclos, cyclone, iakwfx 97/100)
   "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 à sa demande : placer les villes sur la carte inclinée)
   "3d:kar-pei",              // Kar Péi (ouvert le 30/11/2026 : car jaune, météo, tickets et agent de sécurité)
-  "3d:bichik-rush-v2",       // Bichik Rush (ouvert le 3/12/2026 à sa demande : essai gratuit de 3 minutes pour les non abonnés dans Studio)
+  "3d:bichik-rush-v2",       // Bisik rush (ouvert le 3/12/2026 à sa demande : essai gratuit de 3 minutes pour les non abonnés dans Studio)
   "3d:plas-pei",             // Plas Péi (ouvert le 2/12/2026 : carte inclinée, 18 niveaux, défi du jour, carnet)
   // Ouverts le 1/12/2026 à sa demande : les jeux de mots et de devinettes de l'espace éducatif
   "kosa-in-shoz",            // Kosa in shoz ? (les sirandanes, contre la montre)
@@ -28,7 +28,7 @@ export const JEUX_PUBLIES = new Set([
   "expressions-a-recoller",  // Expressions à recoller
   "3d:mot-pei",              // Le mot péi du jour (déjà gratuit, mais encore caché)
   // Ouverts le 4/12/2026 à sa demande (audit des jeux, priorité 1)
-  "3d:cascade-pei-v2",       // Cascade Péi
+  "3d:cascade-pei-v2",       // Kaskad péi
   "3d:kass-koko-v2",         // Kass Koko
   "3d:match3-pei",           // Match-3 Péi
   "3d:zoizodoku",            // Zoizodoku
@@ -52,7 +52,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:match3-pei",           // Match-3 Péi (ouvert dans Studio le 2/12/2026 à sa demande)
   "3d:kar-pei",              // Kar Péi (ouvert dans Studio le 3/12/2026 à sa demande : les visiteurs l'essaient trois minutes)
   "3d:kass-koko-v2",         // Kass Koko (casse-coco)
-  "3d:bichik-rush-v2",       // Bichik Rush
+  "3d:bichik-rush-v2",       // Bisik rush
   "3d:route-littoral",       // Route du Littoral
   "puzzle-pei",              // Puzzle péi
   "2048-pei",                // 2048 péi

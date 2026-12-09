@@ -6,6 +6,8 @@ import { PHOTOS } from "../commun/photos";
 import { guepe } from "../commun/dessins";
 import { nappeBrume } from "../commun/outils-pei";
 import { VueInsectes } from "../commun/insectes3d";
+import { chargerKwPerf } from "../commun/kwperf";
+void chargerKwPerf(); // KwFX Perf : chargé discrètement, le jeu continue sans s'il manque
 // fruits péi du jardin, dans l'ordre où ils apparaissent avec les niveaux
 const PEI = ["letchi", "mangue", "goyavier", "papaye", "longani", "goyave", "mandarine", "grenadine", "coco"];
 const A_CUEILLIR = PEI.map((id) => PHOTOS.find((p) => p.id === id)).filter((p): p is (typeof PHOTOS)[number] => !!p);
@@ -108,10 +110,14 @@ class Rekolt implements Jeu {
   // papillons 3D de KwFX qui butinent par-dessus le jardin (décor vivant, sans effet sur le jeu)
   vue: VueInsectes | null = null; papillons: { liberer: () => void }[] = []; extras: { liberer: () => void }[] = []; detruit = false;
 
-  constructor(private c: Contexte, private niveau: number) {
+  // 150 niveaux : la difficulté monte vite jusqu'au niveau 20, puis doucement ; chaque 10e niveau est une « grande récolte » (objectif plus haut, plus de fruits différents)
+  niveau: number; grande: boolean;
+  constructor(private c: Contexte, niv: number) {
+    this.niveau = niv <= 20 ? niv : 20 + (niv - 20) * 0.1; this.grande = niv > 10 && niv % 10 === 0;
+    const niveau = this.niveau;
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
-    this.objectif = 300 + niveau * 60;
-    if (!this.pb) { this.duree = 99999; this.objectif = 240 + niveau * 40; }
+    this.objectif = Math.round((300 + niveau * 60) * (this.grande ? 1.25 : 1));
+    if (!this.pb) { this.duree = 99999; this.objectif = Math.round((240 + niveau * 40) * (this.grande ? 1.25 : 1)); }
     charger();
     void this.lancerPapillons();
     this.c.sons.prechargerFichiers(["cueille-1", "cueille-2", "guepe", "gate", "merle", "vol", "arrosoir", "or", "trio"].map((n) => SONS + n + ".mp3"));
@@ -136,7 +142,7 @@ class Rekolt implements Jeu {
     else if (this.frenesie <= 0 && this.extras.length) { const a = this.extras.pop()!; v.retirer(a); }
   }
   detruire() { this.detruit = true; this.vue?.detruire(); this.vue = null; this.papillons = []; this.extras = []; }
-  hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.frenesie > 0 ? "FRÉNÉSIE PÉI ×2 !" : this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
+  hud() { this.c.hud({ score: this.score, objectif: this.pb && this.score >= this.objectif ? `palier : prochaine étoile ${Math.ceil(this.objectif * (this.score >= this.objectif * 1.3 ? 1.6 : 1.3))}` : `objectif ${this.objectif}`, temps: this.pb ? Math.max(0, this.duree - this.temps) : null, info: (this.frenesie > 0 ? "FRÉNÉSIE PÉI ×2 !" : this.pb ? "🧡".repeat(this.coeurs) + "🤍".repeat(3 - this.coeurs) : this.brume ? "Brume des Hauts : fruits ×2" : `Trios : ${this.stats.trios || 0}/4 pour les 3 étoiles`) + (this.phase === "arrosage" ? " · Arrosage" : "") }); }
   dansBrume(trou: number) { return !!this.brume && Math.floor(trou / 3) === this.brume.rang; }
   compter(type: string, n = 1) {
     this.stats[type] = (this.stats[type] || 0) + n;
@@ -196,22 +202,24 @@ class Rekolt implements Jeu {
     if (s.type === "guepe") {
       if (save.amelio.gants && !this.gantsUtilises) { this.gantsUtilises = true; this.c.fx.texte("Les gants te protègent !", p.x, p.y, "#9cf0ff", 22); this.son("guepe", 0.5); return; }
       this.coeurs--; this.serie = 0; if (!this.son("guepe", 0.9)) this.c.sons.mauvais(); this.c.fx.secouer(0.35); this.c.fx.eclair("255,80,60", 0.4);
-      this.c.kw.joue("impact", p.x, p.y, { intensite: 0.5 });
+      this.c.kw.joue("impact", p.x, p.y, { intensite: 0.5 }); this.c.kw.ev("erreur", p.x, p.y);
       this.c.fx.texte("Aïe ! Piqûre !", p.x, p.y, "#ff8a7a", 26);
       if (this.coeurs <= 0) this.terminer(false);
     } else if (s.type === "gate") {
-      this.score = Math.max(0, this.score - 15); this.serie = 0; this.derniers = []; if (!this.son("gate", 0.8)) this.c.sons.mauvais(); this.c.fx.texte("Gâté ! −15", p.x, p.y, "#c8a07a", 22);
+      this.score = Math.max(0, this.score - 15); this.serie = 0; this.derniers = []; if (!this.son("gate", 0.8)) this.c.sons.mauvais(); this.c.fx.texte("Gâté ! −15", p.x, p.y, "#c8a07a", 22); this.c.kw.ev("erreur", p.x, p.y);
     } else {
       this.serie++; this.compter("fruits");
       const or = s.type === "or", coco = s.type === "coco";
       const voile = this.dansBrume(s.trou);
       const gain = ((or ? 40 : coco ? 35 : 10) + Math.min(this.serie, 10) * 2) * (voile ? 2 : 1) * (this.frenesie > 0 ? 2 : 1);
       this.score += gain;
+      // KwFX compte chaque cueillette comme une bonne réponse (série, multiplicateur) ; letchi doré = pépite, coco = coupe
+      this.c.kw.ev(or ? "pepite" : coco ? "coupe" : "bonne", p.x, p.y, { points: gain });
       this.c.kw.joue(or ? "poussiereOr" : "feuilles", p.x, p.y, { intensite: or ? 0.7 : 0.4 }); this.c.kw.eclat(p.x, p.y, or ? "#FFD23F" : "#D8FF6A", p.t * 0.9, 420);
       if (voile) this.c.fx.texte("Dans la brume ×2", p.x, p.y - 46, "#EAF2F5", 16);
       if (this.serie % 10 === 0 && this.frenesie <= 0) {
         this.frenesie = 6; this.c.fx.texte("FRÉNÉSIE PÉI ! Points ×2", this.L / 2, this.H * 0.17, "#ffd23f", 30); this.c.fx.secouer(0.2); this.c.sons.combo(5);
-        this.c.kw.joue("poussiereOr", this.L / 2, this.H * 0.4, { intensite: 0.9 });
+        this.c.kw.joue("poussiereOr", this.L / 2, this.H * 0.4, { intensite: 0.9 }); this.c.kw.ev("niveau", this.L / 2, this.H * 0.3);
       }
       if (this.serie === 8 || this.serie === 16) this.c.kw.comboMax(p.x, p.y, this.serie === 8 ? "POKk !" : "OTÉ !");
       if (or) {
@@ -227,7 +235,7 @@ class Rekolt implements Jeu {
         const bonus = Math.round(60 * (1 + save.amelio.panier * 0.25)); this.score += bonus; this.grainesPartie++; this.compter("trios"); this.derniers = [];
         this.c.fx.texte(`Trio ! +${bonus} · +1 🌱`, this.L / 2, this.H * 0.24, "#9cff9c", 30); this.c.fx.etoiles(p.x, p.y, 20);
         if (!this.son("trio", 0.85)) this.c.sons.combo(3);
-        this.c.kw.joue("koudminPei", p.x, p.y, { intensite: 0.7 }); this.c.kw.onoma("VLAP !", p.x, p.y - 30, 0.6);
+        this.c.kw.joue("koudminPei", p.x, p.y, { intensite: 0.7 }); this.c.kw.onoma("VLAP !", p.x, p.y - 30, 0.6); this.c.kw.ev("trouve", p.x, p.y, { points: bonus });
       }
     }
     this.hud();
@@ -237,12 +245,13 @@ class Rekolt implements Jeu {
     this.score += 15; this.grainesPartie += 0.5; this.compter("merles");
     if (!this.son("merle", 0.85)) this.c.sons.pop(5);
     this.c.fx.texte("Ouste le merle ! +15", p.x, p.y - 10, "#c8f0ff", 22); this.c.fx.gerbe(p.x, p.y, "#6a4a2a", 8, 260, 0);
-    this.c.kw.joue("plumes", p.x, p.y, { intensite: 0.7 }); this.c.kw.joue("lignes", p.x, p.y, { intensite: 0.5 });
+    this.c.kw.joue("plumes", p.x, p.y, { intensite: 0.7 }); this.c.kw.joue("lignes", p.x, p.y, { intensite: 0.5 }); this.c.kw.ev("trouve", p.x, p.y, { points: 15 });
     this.hud();
   }
 
   // pluie de letchis dorés juste avant la pause, puis l'arrosoir
   lancerPluie() {
+    this.c.kw.ev("niveau", this.L / 2, this.H * 0.3); // mi-parcours : palier
     this.phase = "pluie"; this.phaseT = 0; this.sorties = [];
     this.c.fx.texte("Pluie de letchis dorés !", this.L / 2, this.H * 0.2, "#ffe066", 30);
     for (const i of this.visibles()) this.sorties.push({ trou: i, type: "or", id: "letchi", vie: 1.8, max: 1.8, touche: 0 });
@@ -259,6 +268,7 @@ class Rekolt implements Jeu {
 
   terminer(gagne: boolean) {
     if (this.fini) return; this.fini = true;
+    if (gagne) this.c.kw.ev("victoire", this.L / 2, this.H * 0.4);
     // mode problèm : points ; mode trankil (la partie s'arrête à l'objectif) : 1 étoile à l'objectif, +1 avec 2 trios, +1 avec 4 trios
     const trios = this.stats.trios || 0;
     const etoiles = !gagne ? 0 : this.pb ? etoilesPour(this.score, [this.objectif, this.objectif * 1.3, this.objectif * 1.6]) : etoilesPour(trios, [0, 2, 4]) || 1;
@@ -303,7 +313,7 @@ class Rekolt implements Jeu {
           const r = this.c.rnd(), pg = this.pb ? Math.min(0.28, 0.1 + this.niveau * 0.009) : -0.1, pm = this.niveau >= 2 ? Math.max(0.04, 0.12 - save.amelio.epouvantail * 0.035) : 0;
           const type: Sortie["type"] = r < pg ? "guepe" : r < pg + 0.1 ? "gate" : r < pg + 0.1 + pm ? "merle" : r > 0.97 - this.pousse * 0.05 ? "or" : COCO && this.niveau >= 4 && r > 0.9 ? "coco" : "fruit";
           // peu de variétés à la fois pour que les trios restent possibles (3 au début, 5 au maximum)
-          const choix = A_CUEILLIR.slice(0, 3 + Math.min(2, Math.floor(this.niveau / 4)));
+          const choix = A_CUEILLIR.slice(0, 3 + Math.min(this.grande ? 6 : 4, Math.floor(this.niveau / 4)));
           // coup de pouce du jardin : le dernier fruit cueilli revient plus souvent, surtout après deux pareils
           const dernier = this.derniers[this.derniers.length - 1];
           const deux = this.derniers.length >= 2 && this.derniers[this.derniers.length - 2] === dernier;
@@ -419,7 +429,9 @@ const def: DefJeu = {
     probleme: ["Guêpes et fruits gâtés se mêlent aux fruits : une piqûre coûte un cœur.", "Dans la brume, on cueille à l'aveugle : double gain, double risque.", "La nuit tombe : chaque sortie allume une luciole un court instant."],
   },
   themeFx: "flore",
-  niveaux: 20,
+  niveaux: 150,
+  iakwfx: true, echoToucher: true,
+  groupes: [{ nom: "Le jardin", emoji: "🌱", debut: 1, fin: 20 }, { nom: "Le verger", emoji: "🍋", debut: 21, fin: 50 }, { nom: "Les Hauts", emoji: "🌫️", debut: 51, fin: 100 }, { nom: "La grande récolte", emoji: "🧺", debut: 101, fin: 150 }],
   theme: THEMES.jardin,
   visuels: "photos",
   images: { buisson: "/jeux/fonds/rekolt-la-buisson.webp" },

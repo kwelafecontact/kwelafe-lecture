@@ -107,7 +107,7 @@ export class Pouvoir {
     const b = this.rect(L, H), cx = b.x + b.r, cy = b.y + b.r, e = this.pret ? 1 + Math.sin(temps * 6) * 0.06 : 1;
     ctx.save(); ctx.translate(cx, cy); ctx.scale(e, e);
     ctx.fillStyle = this.pret ? "#FFD23F" : "rgba(40,20,10,0.6)"; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#FFF4DC"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, b.r - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.charge); ctx.stroke();
+    ctx.strokeStyle = "#FFF4DC"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.5, b.r - 3), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.charge); ctx.stroke();
     ctx.font = `${b.r}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = this.pret ? 1 : 0.6; ctx.fillText(this.ic, 0, 2);
     ctx.restore();
     if (this.pret) texteContour(ctx, this.nom, cx, b.y - 12, 13, "#FFE066");

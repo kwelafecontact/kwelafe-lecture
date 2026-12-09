@@ -22,6 +22,9 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteCon
 import { PHOTOS, photo, couleurDe } from "../commun/photos";
 import { Combo, Choix, Guide, plateau, traitsAlize, marge } from "../commun/outils-pei";
 import { PRODUITS, produit } from "../commun/produits";
+import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+
+void chargerKwPerf();   // KwFX Perf : pas de temps fixe (même jeu sur iPad 120 Hz et iPhone 30 Hz) ; le jeu se passe de lui s'il ne vient pas
 
 type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number; sec: number; vue: boolean; img: string; seconde: boolean };
 type Lien = { a: number; b: number; t: number };
@@ -52,6 +55,7 @@ export type OptsMemory = {
   visuel?: (id: string, seconde: boolean, mixte: boolean) => string;
   /** Nom écrit sur la carte retournée, quand il dépend de l'image (ex. « Jus de goyave »). */
   etiq?: (id: string, img: string) => string | undefined;
+  alizeTous?: number;                    // en mode tranquille aussi : toutes les N erreurs, l'alizé échange deux cartes cachées
   eclair?: boolean;                      // toutes les 3 paires d'affilée, les cartes se montrent un instant
   fin?: (trouves: string[]) => { lignes?: string[]; savoir?: { titre: string; texte: string } };
 };
@@ -72,6 +76,7 @@ export class Memory implements Jeu {
   liens: Lien[] = []; etincelles: Etincelle[] = []; tEt = 0;
   minuteurs: number[] = []; fini2 = false; apercuDepart = false; onKey: ((e: KeyboardEvent) => void) | null = null;
   noms = new Map<string, string>();
+  P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;   // KwFX Perf
   prog = 0;   // avancée affichée de la rainure de progression (0 à 1), qui glisse doucement
   constructor(private c: Contexte, private niveau: number, private pool: string[] = PHOTOS.map((p) => p.id), private nomDe: (id: string) => string | undefined = (id) => photo(id)?.nom, paireMax = 12, private opts: OptsMemory = {}) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
@@ -95,6 +100,7 @@ export class Memory implements Jeu {
     if (opts.intro) this.guide.dire("intro", opts.intro);
     else if (this.dorees.size) this.guide.dire("doree", "Une paire dorée vaut trois fois plus de points.");
     this.hud(); this.initClavier(); this.c.kw.son("debut");
+    if (this.P) this.pas = this.P.pasFixe({ pas: 1 / 60, maj: (d) => this.etape(d) });
   }
   /** Minuteur suivi : annulé si la partie est abandonnée. */
   apres(fn: () => void, ms: number) {
@@ -158,7 +164,7 @@ export class Memory implements Jeu {
     for (const k of this.choix) { const ca = this.cartes[k]; if (!ca.trouvee) ca.cible = 0; ca.lampe?.eteindre(400); ca.lampe = null; }
     const p = this.centre(this.choix[1]); this.choix = []; this.attente = 0;
     this.c.kw.ev("erreur", p.x, p.y);
-    if (this.pb && this.rates % 3 === 0) this.alize();
+    if ((this.pb && this.rates % 3 === 0) || (!this.pb && this.opts.alizeTous && this.rates % this.opts.alizeTous === 0)) this.alize();
   }
   disposer() {
     const m = marge(this.L, this.H), haut = Math.max(160, this.H * 0.17), W = this.L - m * 2, Hh = this.H - haut - Math.max(78, this.H * 0.09), n = this.cartes.length;
@@ -290,7 +296,8 @@ export class Memory implements Jeu {
     this.c.fin({ gagne: true, score: this.score, etoiles: ratio <= 1.7 ? 3 : ratio <= 2.4 ? 2 : 1, lignes: [`${this.coups} coup${this.coups > 1 ? "s" : ""} pour ${this.trouvees} paire${this.trouvees > 1 ? "s" : ""}`, ...(plus?.lignes || []),
       sans ? "Sans faute : +200 !" : `${this.rates} erreur${this.rates > 1 ? "s" : ""}`, ...(this.combo.meilleur >= 2 ? [`Meilleure série : ${this.combo.meilleur}`] : []), `Temps : ${min}:${sec}`], ...(plus?.savoir ? { savoir: plus.savoir } : {}) });
   }
-  maj(dt: number) {
+  maj(dt: number) { const d = Math.min(dt, 0.1); if (this.pas) this.pas.avancer(d); else this.etape(Math.min(d, 0.05)); }
+  etape(dt: number) {
     dt = Math.min(dt, 0.05);   // retour sur l'onglet : pas de saut
     this.bonus.maj(dt); if (this.bonus.ouvert) return;
     if (!this.fini && this.coupDoeil <= 0 && this.attente <= 0) { this.tIdle += dt; if (this.tIdle > 9) { this.tIdle = 0; this.donnerIndice("Tu connais déjà ces deux-là…"); } }
@@ -512,11 +519,12 @@ export const MODES_MEMORY = {
   probleme: ["C'est la veillée : chaque carte ouverte allume sa lampe.", "Les lucioles laissent voir un instant les cartes qu'elles survolent.", "Tous les trois ratés, l'alizé échange deux cartes sous tes yeux."],
 };
 // ---------------------------------------------------------------------------
-// Memory péi : « Le marché péi ». 20 niveaux rangés en 5 étals. Chaque étal apporte de nouveaux produits péi (avec leur nom créole),
-// et deux sortes de paires nouvelles : un fruit entier et le même fruit coupé, ou un fruit et son jus (goyave, ananas).
+// Memory péi : « Le marché péi ». 150 niveaux rangés en 10 étals de 15. Chaque étal apporte de nouveaux produits péi (avec leur nom créole)
+// ou une nouvelle règle : un fruit entier et le même fruit coupé, un fruit et son jus (goyave, ananas), la paire dorée, le coup d'œil éclair,
+// l'alizé qui échange des cartes, un coup d'œil de départ de plus en plus court.
 // ---------------------------------------------------------------------------
 const LETCHI = "letchi-or";
-/** Aux niveaux 5, 10, 15 et 20, une paire de letchis dorés est cachée : la trouver gagne le niveau (comme dans Memory lontan). */
+/** Tous les 5 niveaux, une paire de letchis dorés est cachée : la trouver gagne le niveau (comme dans Memory lontan). */
 const avecLetchi = (n: number) => n % 5 === 0;
 /** Visuels refaits en haute définition (nov.-déc. 2026) : ils remplacent les anciens dans ce jeu seulement. */
 const NEUFS: Record<string, string> = {
@@ -541,15 +549,22 @@ const fiche = (id: string) => {
   return p.kreol && p.kreol.toLowerCase() !== p.nom.toLowerCase() ? `En créole : ${p.kreol}` : CAT[p.categorie];
 };
 
-type Etal = { nom: string; court: string; emoji: string; debut: number; fin: number; ids: string[] };
-const ETALS: Etal[] = [
-  { nom: "L'étal du jardin", court: "Jardin", emoji: "🍌", debut: 1, fin: 4, ids: ["banane", "mangue", "ananas", "papaye", "goyave", "grenadine"] },
-  { nom: "L'étal des petits fruits", court: "Petits fruits", emoji: "🍊", debut: 5, fin: 8, ids: ["goyavier", "mandarine", "citron", "longani", "bibasse", "carambole", "letchi"] },
-  { nom: "Le coin des légumes", court: "Légumes", emoji: "🥬", debut: 9, fin: 12, ids: ["chouchou", "bringelle", "piment", "tijacque", "friyapin", "vanille", "combava"] },
-  { nom: "Les fruits rares", court: "Fruits rares", emoji: "🐉", debut: 13, fin: 16, ids: ["pitaya", "jamalac", "sapotille", "atte", "canistel", "figue-barbarie", "tamarin", "avocat", "coco", "pasteque"] },
-  { nom: "Tout le marché", court: "Marché", emoji: "🧺", debut: 17, fin: 20, ids: [] },
+const NB_NIVEAUX = 150, PAR_ETAL = 15;
+type Etal = { nom: string; court: string; emoji: string; debut: number; fin: number; ids: string[]; intro: string };
+const ETALS_DEF: { nom: string; court: string; emoji: string; ids: string[]; intro: string }[] = [
+  { nom: "L'étal du jardin", court: "Jardin", emoji: "🍌", ids: ["banane", "mangue", "ananas", "papaye", "goyave", "grenadine"], intro: "Retrouve les paires de fruits." },
+  { nom: "L'étal des petits fruits", court: "Petits fruits", emoji: "🍊", ids: ["goyavier", "mandarine", "citron", "longani", "bibasse", "carambole", "letchi"], intro: "Petits fruits : de nouvelles paires !" },
+  { nom: "Le coin des légumes", court: "Légumes", emoji: "🥬", ids: ["chouchou", "bringelle", "piment", "tijacque", "friyapin", "vanille", "combava"], intro: "Les légumes arrivent sur l'étal." },
+  { nom: "Les fruits rares", court: "Fruits rares", emoji: "🐉", ids: ["pitaya", "jamalac", "sapotille", "atte", "canistel", "figue-barbarie", "tamarin", "avocat", "coco", "pasteque"], intro: "Fruits rares : pitaya, jamalac, atte…" },
+  { nom: "Tout le marché", court: "Marché", emoji: "🧺", ids: [], intro: "Tout le marché est sur l'étal." },
+  { nom: "Le marché du matin", court: "Matin", emoji: "🌅", ids: [], intro: "Nouveau : le coup d'œil raccourcit." },
+  { nom: "Le souffle de l'alizé", court: "Alizé", emoji: "🌬️", ids: [], intro: "Nouveau : l'alizé échange des cartes." },
+  { nom: "La fête des jus", court: "Jus", emoji: "🥤", ids: [], intro: "Chaque fruit a son jumeau coupé." },
+  { nom: "Le grand marché du samedi", court: "Samedi", emoji: "🛍️", ids: [], intro: "Le samedi, tout va plus vite !" },
+  { nom: "Le marché des maîtres", court: "Maîtres", emoji: "👑", ids: [], intro: "Dernier étal : montre ta mémoire !" },
 ];
-const etalDe = (n: number) => ETALS.find((e) => n >= e.debut && n <= e.fin) || ETALS[ETALS.length - 1];
+const ETALS: Etal[] = ETALS_DEF.map((e, i) => ({ ...e, debut: i * PAR_ETAL + 1, fin: (i + 1) * PAR_ETAL }));
+const etalDe = (n: number) => ETALS[Math.min(ETALS.length - 1, Math.floor((n - 1) / PAR_ETAL))];
 const TOUS = PRODUITS.map((p) => p.id);
 /** Produits connus au niveau n : ceux de l'étal et ceux des étals d'avant. */
 const poolDe = (n: number) => {
@@ -558,28 +573,43 @@ const poolDe = (n: number) => {
   const ids = ETALS.filter((q) => q.debut <= e.debut).flatMap((q) => q.ids);
   return TOUS.filter((id) => ids.includes(id));
 };
-/** Nombre de paires par niveau : une montée douce, et un petit répit au début de chaque étal. */
-const PAIRES = [3, 4, 4, 5, 4, 5, 6, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 12];
-const pairesDe = (n: number, probleme: boolean) => Math.min(12, PAIRES[Math.min(n, PAIRES.length) - 1] + (probleme ? 1 : 0));
-/** Paires mixtes (fruit et fruit coupé) : aucune avant le niveau 3, puis de plus en plus ; au dernier étal, toutes. */
-const mixtesDe = (n: number, paires: number) => (n < 3 ? 0 : n < 5 ? 1 : n < 9 ? 2 : n < 13 ? 3 : n < 17 ? 4 : paires);
+
+/** Position dans l'étal : 0 à 14. */
+const rangDe = (n: number) => (n - 1) % PAR_ETAL;
+/** Nombre de paires : une montée douce dans chaque étal, et chaque étal repart un peu plus haut (12 au maximum). */
+const pairesDe = (n: number, probleme: boolean) => {
+  const e = Math.floor((n - 1) / PAR_ETAL), k = rangDe(n);
+  return Math.min(12, 3 + Math.floor(e * 0.8) + Math.floor(k / 2.5) + (probleme ? 1 : 0));
+};
+/** Paires mixtes (fruit entier et fruit coupé) : aucune au tout début, puis de plus en plus ; aux étals de la fête des jus, toutes. */
+const mixtesDe = (n: number, paires: number) => {
+  const e = Math.floor((n - 1) / PAR_ETAL), k = rangDe(n);
+  if (e === 0 && k < 2) return 0;
+  if (e >= 7 && k >= 6) return paires;
+  return Math.min(paires, Math.floor(e * 0.7) + (k >= 2 ? 1 : 0) + (k >= 7 ? 1 : 0) + (k >= 11 ? 1 : 0));
+};
+/** Coup d'œil de départ (secondes) : par défaut au début, de plus en plus court à partir du marché du matin. */
+const apercuDe = (n: number) => { const e = Math.floor((n - 1) / PAR_ETAL), k = rangDe(n); return e < 5 ? undefined : Math.max(0.7, 2.1 - (e - 5) * 0.22 - k * 0.02); };
+/** Alizé en mode tranquille : à partir du souffle de l'alizé, toutes les 4 erreurs, puis toutes les 3 aux derniers étals. */
+const alizeDe = (n: number) => { const e = Math.floor((n - 1) / PAR_ETAL); return e < 6 ? undefined : e < 8 ? 4 : 3; };
 
 /** Phrases de la bulle d'aide : courtes, pour tenir sur une ligne et ne rien recouvrir. */
-const INTROS: Record<number, string> = {
-  1: "Retrouve les paires de fruits.",
-  3: "Nouveau : un fruit et sa coupe font une paire.",
-  4: "Nouveau : la paire dorée vaut 3 fois plus !",
-  9: "Nouveau : un jus peut former une paire !",
-  12: "Nouveau : 3 paires d'affilée, coup d'œil !",
-  13: "Fruits rares : pitaya, jamalac, atte…",
-  16: "Nouveau : deux paires dorées !",
-  17: "Chaque fruit a son jumeau coupé.",
+const introDe = (n: number): string | undefined => {
+  const e = Math.floor((n - 1) / PAR_ETAL), k = rangDe(n);
+  if (n === 1) return "Retrouve les paires de fruits.";
+  if (k === 0) return ETALS[e].intro;
+  if (e === 0 && k === 2) return "Nouveau : un fruit et sa coupe font une paire.";
+  if (e === 0 && k === 3) return "Nouveau : la paire dorée vaut 3 fois plus !";
+  if (e === 0 && k === 8) return "Nouveau : un jus peut former une paire !";
+  if (e === 0 && k === 11) return "Nouveau : 3 paires d'affilée, coup d'œil !";
+  if (e >= 1 && k === 7) return "Mesure ta mémoire : moins de coups, plus d'étoiles.";
+  return undefined;
 };
 
 const def: DefJeu = {
   id: "memory-pei", titre: "Memory péi", accroche: "Fais ton marché péi : fruits entiers, coupés ou en jus, à retrouver par paires.",
   regles: ["Retourne deux cartes à la fois.", "Si elles vont ensemble, la paire reste visible : deux fruits pareils, ou un fruit et sa coupe.", "Moins tu fais de coups, plus tu gagnes d'étoiles."],
-  niveaux: 20, theme: THEMES.case,
+  niveaux: NB_NIVEAUX, theme: THEMES.case,
   modes: {
     trankil: [...MODES_MEMORY.trankil.slice(0, 2), "Chaque étal du marché apporte de nouveaux fruits et une nouveauté."],
     probleme: [...MODES_MEMORY.probleme],
@@ -591,9 +621,9 @@ const def: DefJeu = {
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   nuit: (mode) => (mode === "probleme" ? 0.72 : 0),
   creer: (c, n) => {
-    const etal = etalDe(n), lt = avecLetchi(n), pool = lt ? [...poolDe(n), LETCHI] : poolDe(n), paires = pairesDe(n, c.mode === "probleme");
-    // À partir du niveau 9, un fruit à jus (goyave ou ananas) est toujours dans la partie, avec sa paire fruit et jus
-    const jusId = n >= 9 && !lt ? ["goyave", "ananas"][n % 2] : "";
+    const etal = etalDe(n), e = Math.floor((n - 1) / PAR_ETAL), k = rangDe(n), lt = avecLetchi(n), pool = lt ? [...poolDe(n), LETCHI] : poolDe(n), paires = pairesDe(n, c.mode === "probleme");
+    // À partir du 9e niveau d'un étal, un fruit à jus (goyave ou ananas) est toujours dans la partie, avec sa paire fruit et jus
+    const jusId = (e > 0 || k >= 8) && !lt ? ["goyave", "ananas"][n % 2] : "";
     // Un produit propre à l'étal est toujours dans la partie : on voit tout de suite ce que l'étal apporte
     const nouveau = !lt && etal.ids.length ? etal.ids[(n - etal.debut) % etal.ids.length] : "";
     const opts: OptsMemory = {
@@ -601,21 +631,23 @@ const def: DefJeu = {
       imposes: lt ? [LETCHI] : [...(nouveau ? [nouveau] : []), ...(jusId ? [jusId] : [])],
       gagnante: lt ? LETCHI : undefined,
       etiquette: etal.court, hudCourt: true,
-      intro: lt ? "Niveau spécial : trouve les letchis dorés !" : INTROS[n],
+      intro: lt ? "Niveau spécial : trouve les letchis dorés !" : introDe(n),
       mixtes: lt ? mixtesDe(n, paires - 1) : mixtesDe(n, paires),
+      apercu: apercuDe(n),
+      alizeTous: alizeDe(n),
       visuel: (id, seconde, mixte) => {
         if (id === LETCHI || !seconde || !mixte) return id === LETCHI ? LETCHI : entier(id);
         return id === jusId && JUS[id] ? JUS[id].image : coupe(id);
       },
       etiq: (id, img) => (img === "mp:goutte-rose" || img === "mp:goutte-doree" ? JUS[id]?.nom : undefined),
-      dorees: n >= 16 ? 2 : n >= 4 ? 1 : 0,
-      eclair: n >= 12,
+      dorees: (k >= 3 ? 1 : 0) + (k >= 10 ? 1 : 0) + (e >= 5 && k >= 5 ? 1 : 0),
+      eclair: e >= 1 || k >= 11,
       info: fiche,
       fin: (ids) => {
         const vus = ids.filter((id) => id !== LETCHI);
         const creoles = vus.map((id) => produit(id)).filter((p) => p && p.kreol && p.kreol.toLowerCase() !== p.nom.toLowerCase()).slice(0, 3);
         return {
-          lignes: lt ? ["Paire de letchis trouvée : niveau gagné !"] : n === etal.fin ? [n === 20 ? "🧺 Tout le marché est dans ton panier !" : `${etal.emoji} ${etal.nom} : étal complet !`] : undefined,
+          lignes: lt ? ["Paire de letchis trouvée : niveau gagné !"] : n === NB_NIVEAUX ? ["👑 Tu es maître du marché péi !"] : n === etal.fin ? [`${etal.emoji} ${etal.nom} : étal complet !`] : undefined,
           savoir: creoles.length ? { titre: "Au marché péi", texte: creoles.map((p) => `${p!.nom} : ${p!.kreol}.`).join(" ") } : undefined,
         };
       },

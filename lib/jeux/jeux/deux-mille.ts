@@ -6,8 +6,14 @@ import { CHAINE } from "./fusion-pei";
 import { Combo, Choix, Pouvoir, Guide, CielPei, plateau, bouton, dansBtn, marge, type Btn } from "../commun/outils-pei";
 
 import { jourReunion } from "../../jour";
+import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
 
-// ---------------------------------------------------------------- niveaux : 6 chapitres de 5 niveaux
+type Plaisir = { papillons: (g: CanvasRenderingContext2D, t: number, z: { x: number; y: number; l: number; h: number }, n?: number) => void; ombresNuages: (g: CanvasRenderingContext2D, t: number, L: number, H: number, n?: number) => void };
+const plaisirPret = () => (typeof window === "undefined" ? null : ((window as unknown as { KwFX_PLAISIR?: Plaisir }).KwFX_PLAISIR ?? null));
+if (typeof window !== "undefined" && !plaisirPret()) { const s = document.createElement("script"); s.src = "/jeux-3d/commun/kwelafe-fx-plaisir.js?v=1"; s.async = true; document.head.appendChild(s); }   // KwFX Plaisir : décor vivant (papillons, ombres de nuages)
+void chargerKwPerf();   // KwFX Perf : pas de temps fixe (le jeu se passe de lui s'il ne vient pas)
+
+// ---------------------------------------------------------------- niveaux : 30 chapitres de 5 niveaux (150 niveaux, 9 déc. 2026)
 // cible = rang du fruit à faire pousser (CHAINE) ; en mode problèm : nombre de coups limité et marée.
 type Chapitre = { nom: string; emoji: string; N: number; rocs: number[]; cible: number[]; nuit: number; meteos: (string | null)[] };
 const CHAPITRES: Chapitre[] = [
@@ -18,6 +24,16 @@ const CHAPITRES: Chapitre[] = [
   { nom: "Après la pluie", emoji: "🌧️", N: 4, rocs: [1, 1, 2, 2, 2], cible: [6, 6, 6, 7, 7], nuit: 0.55, meteos: ["pluie", "orage", null] },
   { nom: "Maîtres du bazar", emoji: "🏆", N: 5, rocs: [2, 2, 3, 3, 4], cible: [7, 7, 8, 8, 8], nuit: 0.85, meteos: ["orage", "ventFort", "pluie"] },
 ];
+// Chapitres 7 à 30 : des lieux de La Réunion ; le plateau alterne 4×4 et 5×5, les pierres et le but montent doucement (le but reste atteignable).
+const LIEUX: [string, string][] = [["Marché de Saint-Pierre", "🛍️"], ["Cap Méchant", "🌊"], ["Piton des Neiges", "⛰️"], ["Cirque de Salazie", "💧"], ["Forêt de Bélouve", "🌳"], ["Pointe du Diable", "🪨"], ["Lagon de l'Hermitage", "🐠"], ["Route des Laves", "🛣️"], ["Plaine des Cafres", "🐄"], ["Trou de Fer", "🏞️"], ["Mafate", "🥾"], ["Takamaka", "🌧️"], ["Saint-Leu au soleil", "☀️"], ["Ravine Saint-Gilles", "🏄"], ["Anse des Cascades", "🌴"], ["Grand Brûlé", "🔥"], ["Bras-Panon", "🌶️"], ["Salazie en fleurs", "🌸"], ["Maïdo au matin", "🌅"], ["Sentier du volcan", "🥾"], ["Vanille de Bourbon", "🌿"], ["Fête du letchi", "🎉"], ["Cirque de Cilaos", "🍷"], ["Maîtres du bazar II", "👑"]];
+const METEOS_CH: (string | null)[][] = [[null, "alize"], ["alize", "pluie", null], ["ventFort", "alize", null], ["pluie", "orage", null], ["orage", "ventFort", "pluie"]];
+for (let k = 0; k < LIEUX.length; k++) {
+  const f = k / (LIEUX.length - 1), grand = k % 2 === 0, dur = Math.round(f);
+  const b5 = 6 + Math.round(f * 2), b4 = 5 + Math.round(f);
+  CHAPITRES.push(grand
+    ? { nom: LIEUX[k][0], emoji: LIEUX[k][1], N: 5, rocs: [1, 2, 2, 3, 3].map((v) => Math.min(3, v + dur)), cible: [b5, b5, b5 + 1, b5 + 1, b5 + 1].map((v) => Math.min(8, v)), nuit: ((k * 7) % 10) / 12, meteos: METEOS_CH[k % 5] }
+    : { nom: LIEUX[k][0], emoji: LIEUX[k][1], N: 4, rocs: [0, 1, 1, 2, 2], cible: [b4, b4, b4, b4 + 1, b4 + 1].map((v) => Math.min(7, v)), nuit: ((k * 7) % 10) / 12, meteos: METEOS_CH[k % 5] });
+}
 const NIVEAUX = CHAPITRES.length * 5;
 function config(n: number) {
   const niv = Math.max(1, Math.min(NIVEAUX, n)), ch = Math.floor((niv - 1) / 5), i = (niv - 1) % 5, C = CHAPITRES[ch];
@@ -84,6 +100,7 @@ class DeuxMille implements Jeu {
   // letchi précieux (KwFX) : rare, il flotte au-dessus du plateau quelques secondes ; on le touche pour le briser, 3 au plus par partie
   lt: { x: number; t: number; vie: number } | null = null; ltDans = 45; ltPris = 0;
   ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
+  P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;   // KwFX Perf : pas de temps fixe
   touche = (e: KeyboardEvent) => this.clavier(e);
   constructor(private c: Contexte, niveau = 1) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
@@ -145,6 +162,7 @@ class DeuxMille implements Jeu {
     this.meilleur = Math.max(0, ...this.tuiles.map((t) => t.k)); this.hud();
   }
   down(x: number, y: number) {
+    if (!this.fini) this.c.kw.ev("clic", x, y);   // chaque toucher est signalé à KwFX (réponse visible et sonore)
     if (this.fini || this.choix.down(x, y, this.L, this.H)) return;
     if (this.van.down(x, y, this.L, this.H)) { this.vanner(); return; }
     if (this.lt && Math.hypot(x - this.lt.x, y - this.ltY()) < 48) { this.casserLetchi(); return; }
@@ -161,7 +179,7 @@ class DeuxMille implements Jeu {
   jouer(dc: number, dr: number) {
     const p = this.photo();
     const bouge = this.glisser(dc, dr);
-    if (!bouge) return;
+    if (!bouge) { this.c.fx.secouer(0.1); this.c.kw.son("clic"); return; }   // rien ne bouge dans ce sens : petite secousse douce, le geste reçoit quand même une réponse
     this.avant = p; this.coups++; this.guide.fait(); this.ajouter();
     for (const t of this.tuiles) if (t.or > 0 && --t.or === 0) { const q = this.centre(t); this.c.fx.texte("Le doré s'éteint", q.x, q.y, "#fff", 14); }
     if (this.doublePoints > 0) this.doublePoints--;
@@ -212,7 +230,7 @@ class DeuxMille implements Jeu {
           const p = this.centre(o), base = Math.pow(2, o.k + 1) * (dore ? 3 : 1) * (this.doublePoints > 0 ? 2 : 1);
           this.score += this.combo.bon(p.x, p.y, base, couleurDe(CHAINE[o.k]));
           if (dore) { this.c.kw.ev("pepite", p.x, p.y); this.c.fx.texte("Fruit doré ×3", p.x, p.y - 44, "#FFD23F", 20); }
-          this.van.ajouter(0.1); this.c.kw.son("plop");
+          this.van.ajouter(0.1); this.c.kw.son("plop"); this.c.kw.ev("bonne", p.x, p.y);
           if (o.k > this.meilleur) this.grandir(o);
           bouge = true;
         }
@@ -221,11 +239,12 @@ class DeuxMille implements Jeu {
       if (t.k >= 0 && (c !== t.c || r !== t.r)) { t.c = c; t.r = r; bouge = true; }
     }
     if (!fusions && bouge) this.combo.n = 0;
-    if (fusions >= 2) this.c.kw.ev("combo", this.L / 2, this.oy + this.cell * 2, { n: fusions });
+    if (fusions >= 2) { this.c.kw.ev("combo", this.L / 2, this.oy + this.cell * 2, { n: fusions }); this.c.kw.ev("coupe", this.L / 2, this.oy + this.cell * 2); }
     return bouge;
   }
   grandir(o: Tuile) {
     this.meilleur = o.k; const p = this.centre(o);
+    if (ajouterFruit(o.k)) { this.c.kw.ev("trouve", p.x, p.y); this.c.fx.texte("Nouveau dans l'album", p.x, p.y - 44, "#fff", 16); }
     if (o.k >= 4) { this.c.kw.ev("niveau", p.x, p.y); this.c.kw.onoma(o.k >= 7 ? "OTÉ !" : "POKk !", p.x, p.y, 0.8); }
     if (o.k === 6 && !this.choixFait) {
       this.choixFait = true;
@@ -277,6 +296,11 @@ class DeuxMille implements Jeu {
     if (m) this.c.kw.banniere(ANNONCE[m], 0.6);
   }
   maj(dt: number) {
+    if (!this.P) this.P = kwPerfPret();
+    if (this.P && !this.pas) this.pas = this.P.pasFixe({ pas: 1 / 60, maxPas: 6, maj: (d) => this.avance(d) });
+    if (this.pas) this.pas.avancer(dt); else this.avance(dt);
+  }
+  avance(dt: number) {
     this.choix.maj(dt); if (this.choix.ouvert) return;
     this.meteoMaj(dt);
     if (this.lt) {
@@ -293,6 +317,8 @@ class DeuxMille implements Jeu {
   }
   dessiner(ctx: CanvasRenderingContext2D) {
     const { cell, ox, oy, N } = this, T = cell * N;
+    const PL = plaisirPret();
+    if (PL) { try { PL.papillons(ctx, this.temps, { x: 0, y: this.H * 0.12, l: this.L, h: this.H * 0.55 }, 4); } catch { /* rien */ } }
     plateau(ctx, ox - 10, oy - 10, T + 20, T + 20);
     for (let c = 0; c < N; c++) for (let r = 0; r < N; r++) { ctx.fillStyle = "rgba(122,74,42,0.14)"; arrondi(ctx, ox + c * cell + 4, oy + r * cell + 4, cell - 8, cell - 8, 12); ctx.fill(); }
     // pierres du volcan : cases bloquées
@@ -346,7 +372,7 @@ function grille(L: number, H: number, N = 4) {
 }
 
 const def: DefJeu = {
-  id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser les fruits : deux pareils fusionnent. 30 niveaux, un défi par jour.",
+  id: "2048-pei", titre: "2048 péi", accroche: "Fais glisser les fruits : deux pareils fusionnent. 150 niveaux, un défi par jour.",
   regles: [], niveaux: NIVEAUX, theme: THEMES.coucher, visuels: "photos",
   modes: {
     trankil: ["Glisse le doigt : tous les fruits partent dans ce sens. Deux pareils fusionnent.", "Chaque niveau te demande de faire pousser un fruit précis. Des pierres du volcan bloquent parfois des cases.", "Bouton Retour pour annuler un coup. Si tu es coincé, le van t'aide. Un letchi précieux flotte parfois : touche-le."],
@@ -358,6 +384,7 @@ const def: DefJeu = {
   decor: { lieu: "bazar", heure: "jour", zone: (L, H) => { const g = grille(L, H); return { x: g.ox - 10, y: g.oy - 10, w: g.cell * 4 + 20, h: g.cell * 4 + 20 }; } }, themeFx: "fruits",
   images: { precieux: "/visuels/letchi-precieux.webp" },
   creer: (c, n) => new DeuxMille(c, n),
+  iakwfx: true, echoToucher: true,
   progression,
 };
 export default def;
