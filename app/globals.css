@@ -3277,3 +3277,22 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
   .kw-jeu .kw-info { display: none; }
   .kw-jeu .kw-info-ligne { display: inline; }
 }
+
+.retour-jeu{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:80;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(10,20,45,.72);color:#fff;font-weight:800;font-size:16px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* Grand écran en paysage : panneau de fin sur deux colonnes, boutons toujours visibles */
+@media (orientation: landscape) and (min-aspect-ratio: 16/10) and (min-height: 521px) and (max-height: 900px) {
+  .kw-jeu .kk-centre { padding: 64px 24px 24px; }
+  .kw-jeu .kk-fin.kk-panneau, .kw-jeu .kk-panneau.kk-fin { max-width: 720px; padding: 18px 26px; }
+  .kw-jeu .kk-fin { display: grid; grid-template-columns: auto 1fr; column-gap: 22px; text-align: left; align-items: center; }
+  .kw-jeu .kk-fin > * { grid-column: 2; }
+  .kw-jeu .kk-fin > .kw-etoiles-fin, .kw-jeu .kk-fin > .kk-gros-score, .kw-jeu .kk-fin > h2, .kw-jeu .kk-fin > .kk-badge { grid-column: 1; text-align: center; justify-self: center; }
+  .kw-jeu .kk-fin > .kw-etoiles-fin { grid-row: 1; font-size: 34px; margin: 0; }
+  .kw-jeu .kk-fin > h2 { grid-row: 2; font-size: 20px; margin: 0; }
+  .kw-jeu .kk-fin > .kk-badge { grid-row: 3; margin: 4px 0; padding: 3px 12px; font-size: 13px; }
+  .kw-jeu .kk-fin > .kk-gros-score { grid-row: 4; font-size: 48px; margin: 0; }
+  .kw-jeu .kk-fin > .kk-boutons { grid-column: 1 / span 2; grid-auto-flow: column; margin-top: 8px; }
+  .kw-jeu .kk-fin p { font-size: 13px; margin: 2px 0 !important; }
+  .kw-jeu .kk-fin .kw-savoir { margin: 6px 0 !important; padding: 8px 12px !important; font-size: 12.5px !important; }
+  .kw-jeu .kw-etoiles-fin { font-size: 34px; }
+}
