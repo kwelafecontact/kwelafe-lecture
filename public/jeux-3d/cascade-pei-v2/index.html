@@ -429,13 +429,14 @@ function pluieSon(on){ // ambiance de fond selon la météo : jour, pluie ou ora
 function majVol(){if(musCur)musCur.volume=musVol();if(pluieA)pluieA.volume=S.mute?0:Math.min(1,(AMB[G&&G.meteo?G.meteo.id:"soleil"][1])*S.vf);$("btnSon").innerHTML=KwPremium.picto(S.mute?"sonCoupe":"son",28);$("btnSon").setAttribute("aria-pressed",S.mute?"true":"false");$("btnSon").setAttribute("aria-label",S.mute?"Activer le son":"Couper le son");["rMus","rMus2"].forEach(i=>$(i).value=Math.round(S.vm*100));["rFx","rFx2"].forEach(i=>$(i).value=Math.round(S.vf*100));}
 
 /* ---------- Mise en page ---------- */
-let W,H,DPR,CT=0,CELL=50,OX=0,OY=0,tmrOn=false;
+let W,H,DPR,LARGE=false,CT=0,CELL=50,OX=0,OY=0,tmrOn=false;
 function resize(){
   DPR=KwPremium.dpr(Math.min(2,devicePixelRatio||1));W=innerWidth;H=innerHeight;if(app)app.renderer.resize(W,H,DPR*ECH);
   const lp=document.getElementById("ltPastille");CT=Math.max(78,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+64)+(lp&&lp.classList.contains("on")?44:0);
   const court=H<520;if(court)CT=Math.max(44,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--st"))||0)+40);
-  const top=CT+(court?110:164)+(tmrOn&&!court?20:0),bas=H-(court?62:96);
-  CELL=Math.floor(Math.min(W*.96/NB,(bas-top)/NR,96));
+  LARGE=W>=H*1.45;
+  const top=LARGE?CT+(court?36:40):CT+(court?110:164)+(tmrOn&&!court?20:0),bas=H-(court?(LARGE?54:62):96);
+  CELL=Math.floor(Math.min(W*.96/NB,(bas-top)/NR,LARGE?150:96));
   OX=(W-CELL*NB)/2;OY=top+Math.max(0,((bas-top)-CELL*NR)/2);
 }
 addEventListener("resize",resize);resize();
@@ -476,7 +477,7 @@ function lance(){
   if(n>1&&(n-1)%30===0&&n<=150){const sa=Math.floor((n-1)/30)+1;setTimeout(()=>{if(G&&mode==="play")pop("Saison "+sa+" sur 5",W/2,OY-CELL*.9,"#ffe28c",34);},500);}
   const sg=G.goals.find(x=>x.t<=-2);if(sg)setTimeout(()=>{if(G&&G.goals&&mode==="play")pop("Objectif : "+descObj(sg),W/2,OY+CELL*1.7,"#ffe28c",26);},700);
 }
-function goalLay(){const n=G.goals.length,court=H<520,cw=Math.min(150,(W*.94)/Math.max(n,1)),h=court?56:76;return {n,cw,h,x0:W/2-cw*n/2,y:CT+(court?34:80)};}
+function goalLay(){const n=G.goals.length,court=H<520,cw=Math.min(150,(W*.94)/Math.max(n,1)),h=court?56:76;if(LARGE)return {n,cw,h,x0:Math.max(8,OX-cw*n-28),y:OY+10};return {n,cw,h,x0:W/2-cw*n/2,y:CT+(court?34:80)};}
 function aspire(c,r,t){ // le fruit est aspiré vers son onglet d'objectif
   const gi=G.goals.findIndex(x=>x.t===t&&x.got<x.n);if(gi<0)return;
   if((G.vols||[]).length>16)return;
@@ -1181,7 +1182,7 @@ function dessine(){
   gHud.rect(W/2-8,CT-2,5,20).fill(0xffffff);gHud.rect(W/2+3,CT-2,5,20).fill(0xffffff);
   // onglets d'objectifs : grands, cadre doré qui pulse, étincelle qui court sur le contour
   const GL=goalLay();
-  if(!court)T("tb","OBJECTIFS DU NIVEAU",W/2,GL.y-9,15,"#ffe28c","#000","center",.95);
+  if(!court)T("tb","OBJECTIFS DU NIVEAU",GL.x0+GL.cw*GL.n/2,GL.y-9,15,"#ffe28c","#000","center",.95);
   G.goals.forEach((o,i)=>{
     const x=GL.x0+i*GL.cw,ok=o.got>=o.n,pu=.5+.5*Math.sin(G.t*4+i),pl=o.pulse||0,w=GL.cw-10,h=GL.h,x0=x+5,y0=GL.y;
     if(pl>0)o.pulse=Math.max(0,pl-.03);
