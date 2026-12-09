@@ -45,5 +45,5 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 
 ## Ambaville (Hubertia ambavilla), cle 14
 - Seulement 4 photos Commons de la vraie espece (B. Navez Belouve 2006, fleurs, buisson de la Plaine-des-Palmistes, buisson fleuri) + 2 de Hubertia tomentosa (ambaville blanc, meme genre) pour le port : 6 photos au total, moins que les 10 demandees. Pas d'autre source libre trouvee.
-- Modele Blender : buisson rond de 6 tiges brunes, feuilles etroites vert clair en touffes aux extremites, petits corymbes creme. 1 428 triangles.
-- Limites : feuillage plus clairseme que sur les photos, fleurs presque invisibles de loin, feuilles sans bord denticule.
+- Modele Blender : buisson rond de 6 tiges brunes, feuilles etroites vert clair en touffes aux extremites, petits corymbes creme. 4 558 triangles (v2 densifie, couleurs recalees sur les photos).
+- Limites : fleurs encore petites et peu visibles de loin, feuilles sans bord denticule.
