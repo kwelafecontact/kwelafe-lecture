@@ -19,5 +19,5 @@ Source : `public/jeux-3d/kar-pei/` (jeu.js, mots.js, index.html). Aucun moteur m
 ## Limites
 - Joueur automatique sous Chromium (rendu logiciel) : pas un enfant, pas un iPad. Les notes bougent de quelques points d'une partie à l'autre.
 - « Décor vivant » n'est pas mesurable sur un canvas WebGL (non compté).
-- Pas de nouveaux sons ni objets 3D dans cette passe (sons ElevenLabs existants conservés).
+- Passe 2 (9 déc. 2026) : 4 nouveaux sons (porte-car, valise, ticket, oiseaux d'ambiance, ElevenLabs SFX v3, flow 1EV7lfO2s8MaEUoCapCL, prise 1 sur 4) et 2 objets 3D procéduraux dans le noyau KwFX (commun/kwelafe-fx-paille3d.js : paille-en-queue en vol, hibiscus en pot). Mesure Maître : plaisir 100 (trankil paysage) et 99 (animé portrait).
 - Non testé sur iPhone ni iPad.

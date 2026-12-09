@@ -11,10 +11,13 @@ const FICHIERS = {
   erreur: ['erreur', 0.55], klaxon: ['klaxon', 0.55], moteur: ['moteur', 0.5],
   parapluie: ['parapluie', 0.6], parapluieFerme: ['parapluie-ferme', 0.5],
   souffle: ['souffle', 0.7], croc: ['croc', 0.8],
+  porteCar: ['porte-car', 0.6], valise: ['valise', 0.4], ticket: ['ticket', 0.6], // nouveaux (9 déc. 2026)
 };
+// sons sans équivalent de synthèse : s'ils ne sont pas prêts, un petit clic les remplace
+const REPLI = { porteCar: 'clic', valise: 'clic', ticket: 'clic' };
 const VOL_AMBIANCE = 0.22;
 
-let ctx = null, sortie = null, gainAmb = null, ambiance = null;
+let ctx = null, sortie = null, gainAmb = null, ambiance = null, oiseaux = null, gainOis = null;
 const tampons = {};
 const origine = {};
 
@@ -51,7 +54,7 @@ function jouer(cle, volume, vitesse) {
 // Chaque son du jeu : le fichier ElevenLabs s'il est prêt, sinon la synthèse d'origine
 Object.keys(FICHIERS).forEach(methode => {
   const [nom, volume] = FICHIERS[methode];
-  origine[methode] = son[methode];
+  origine[methode] = son[methode] || (REPLI[methode] ? () => { if (REPLI[methode] === 'clic' && methode === 'ticket') origine.clic && origine.clic.call(son); } : undefined);
   son[methode] = function () {
     // petite variation de hauteur pour que les sons répétés (clic, croc, parapluie) ne lassent pas
     const v = (methode === 'victoire' || methode === 'succes' || methode === 'klaxon') ? 1 : 0.95 + Math.random() * 0.1;
@@ -60,13 +63,17 @@ Object.keys(FICHIERS).forEach(methode => {
 });
 
 // Ambiance de la gare routière : boucle douce (quartier calme, oiseaux, vent léger)
-function majAmbiance() { if (gainAmb) gainAmb.gain.value = son.actif() ? VOL_AMBIANCE : 0; }
+function majAmbiance() { if (gainAmb) gainAmb.gain.value = son.actif() ? VOL_AMBIANCE : 0; if (gainOis) gainOis.gain.value = son.actif() ? 0.16 : 0; }
 function lancerAmbiance() {
   if (ambiance || !tampons.ville || !ctx) return;
   ambiance = ctx.createBufferSource(); ambiance.buffer = tampons.ville; ambiance.loop = true;
   gainAmb = ctx.createGain(); gainAmb.gain.value = 0;
   ambiance.connect(gainAmb).connect(ctx.destination);
   ambiance.start();
+  if (tampons.oiseaux) { // oiseaux et brise de palmiers par-dessus la ville, très doux
+    oiseaux = ctx.createBufferSource(); oiseaux.buffer = tampons.oiseaux; oiseaux.loop = true;
+    gainOis = ctx.createGain(); gainOis.gain.value = 0; oiseaux.connect(gainOis).connect(ctx.destination); oiseaux.start();
+  }
   majAmbiance();
 }
 const basculerOrigine = son.basculer;
@@ -91,7 +98,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Chargement : on prépare le contexte et on décode les fichiers dès l'ouverture du jeu
-const aCharger = Object.values(FICHIERS).map(([nom]) => nom).filter((n, i, t) => t.indexOf(n) === i).concat('ville');
+const aCharger = Object.values(FICHIERS).map(([nom]) => nom).filter((n, i, t) => t.indexOf(n) === i).concat('ville', 'oiseaux');
 aCharger.forEach(nom => charger(nom).then(t => {
   if (!t) return;
   tampons[nom] = t;

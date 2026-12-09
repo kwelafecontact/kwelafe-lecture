@@ -513,6 +513,15 @@ function placerDecor() {
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
   for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) cocotierKw(x, z);
   placerNuit();
+  // objets 3D ajoutés le 9 déc. 2026 (KwFX Paille 3D) : hibiscus rouges au bord de la gare, paille-en-queue qui plane dans le ciel
+  try {
+    const PA = window.KwFX_PAILLE3D;
+    if (PA) {
+      [[-8.4, 3.1, 1], [8.4, 3.1, 2]].forEach(([x, z, g]) => { const h = PA.hibiscus(THREE, { graine: g, echelle: 1.15 }); h.position.set(x, 0, zBus() + z); decor.add(h); });
+      if (pailleOiseau) pailleOiseau.liberer();
+      pailleOiseau = PA.pailleEnQueue(THREE, { scene, centre: [0, 7, zBus() + 3], rayon: 9, vitesse: 0.3, echelle: 1, graine: 4 });
+    }
+  } catch (e) { pailleOiseau = null; }
   const m = montagnes(260, 45, 3); m.position.set(0, -0.5, zBus() - 75); decor.add(m);
 }
 function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.25, 0, zBanc()); }
@@ -664,6 +673,7 @@ async function arriveeKar() {
   attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
   await anime(1.1, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
   if (sid !== session) return;
+  son.porteCar && son.porteCar(); // sifflement de la porte pneumatique
   await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
   if (sid !== session) return;
   k.pret = true;
@@ -744,7 +754,7 @@ async function monter(p, chemin) {
     fin();
     return;
   }
-  son.clic();
+  son.ticket ? son.ticket() : son.clic(); // le ticket est validé
   monde.particules.jet(p.obj.position.clone().setY(1.1), 0x7dff9a, { n: 8, vitesse: 2, vie: 0.5, eclat: 2 });
   if (p.obj.userData.ticket) p.obj.userData.ticket.visible = false;
   await anime(0.2, t => { p.obj.scale.setScalar(1 - t); p.obj.position.z = porte.z - t * 0.6; });
@@ -1130,7 +1140,7 @@ function majPop() {
 }
 
 // ---------- Insectes de KwFX (papillons, abeilles, guêpe jaune) autour des flamboyants ----------
-let insectes = null;
+let insectes = null, pailleOiseau = null;
 function placerInsectes(arbres) {
   if (insectes) { try { insectes.liberer(); } catch (e) { /* rien */ } insectes = null; }
   const M = window.KwFX_INSECTES3D; if (!M) return;
@@ -1146,6 +1156,7 @@ function placerInsectes(arbres) {
     insectes.creer('guepe', { taille: 2.6, graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
   } catch (e) { insectes = null; }
 }
+monde.chaque(dt => { if (pailleOiseau) { pailleOiseau.objet.visible = meteo.niveau < 0.6; pailleOiseau.maj(dt > 0 ? dt : 0); } });
 monde.chaque(dt => { if (insectes) { const n = meteo.niveau; insectes.vent(0.15 + n); insectes.maj(dt > 0 && n <= 0.6 ? Math.min(dt, 0.05) : 0); insectes.liste.forEach(a => { a.objet.visible = n < 0.6; }); } });
 monde.chaque(dt => {
   meteo.reste -= dt; if (meteo.reste <= 0) changerMeteo();
@@ -1530,6 +1541,7 @@ async function descendre(k, sid) {
 async function descendre1(i, sid, couleur) {
   const o = personnage(couleur, Math.random() < 0.3), d = { obj: o }, fraude = Math.random() < 0.45;
   const valise = boite(0.22, 0.3, 0.12, Std({ color: 0x5a3a22 }), 0.28, 0.2, 0.05); o.add(valise);
+  if (i === 0 && son.valise) son.valise(); // une valise à roulettes sur le quai
   o.position.set(1.6, 0, zBus() + 0.6); o.scale.setScalar(0.01); ajt(o);
   anime(0.25, t => o.scale.setScalar(Math.max(0.01, t)), ease.douce);
   await marcher(d, [new THREE.Vector3(1.8, 0, zBus() + 1.4), new THREE.Vector3(3.2 + i * 0.45, 0, zBus() + 1.4)]);
@@ -1758,7 +1770,7 @@ ui.stat('kars', 'Cars', 0);
 ui.stat('pieces', 'Pièces', gare.pieces);
 ui.stat('gain', 'Objectif', '0');
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { victoire, chemin, niveau: n => { niveau = n; stock.ecrire('kar-niveau', n); lancerNiveau(); }, plan, etapeDe, trankil: () => TRANKIL, fx: () => fx, serie: () => serie, THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { oiseau: () => pailleOiseau, victoire, chemin, niveau: n => { niveau = n; stock.ecrire('kar-niveau', n); lancerNiveau(); }, plan, etapeDe, trankil: () => TRANKIL, fx: () => fx, serie: () => serie, THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
 son.ambiance('ville');
 demarrerFx();
 majPop();
