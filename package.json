@@ -5,7 +5,7 @@
   "description": "Kwélafé Lecture : bibliothèque numérique et lecteur protégé de Kwélafé Production",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --import tsx scripts/chantier.ts && next build",
     "start": "next start",
     "postinstall": "node scripts/copier-worker-pdf.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
