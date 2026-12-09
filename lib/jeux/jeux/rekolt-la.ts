@@ -415,6 +415,7 @@ class Rekolt implements Jeu {
 
 const def: DefJeu = {
   id: "rekolt-la",
+  bandeau: true,
   titre: "Rékolt la !",
   accroche: "Les fruits sortent des buissons du jardin créole : cueille, fais des trios et chasse les merles !",
   regles: [

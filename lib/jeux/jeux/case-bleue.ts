@@ -344,6 +344,8 @@ for (const p of D.escape) for (const o of p.objets as unknown as Objet[]) if (o.
 
 const def: DefJeu = {
   id: "case-bleue",
+  bandeau: true,
+  hautPortrait: 136,
   titre: "L'énigme de la Case Bleue",
   accroche: "Retrouve le cahier de recettes de Gramoun Zélie, caché dans la Case Bleue.",
   regles: ["Touche les objets de la pièce pour trouver des indices.", "Assemble les indices pour trouver le code, puis touche Ouvrir.", "Le bouton Aide brille après deux erreurs ou quand tout est fouillé.", "Une pièce par niveau : sans erreur, 3 étoiles."],

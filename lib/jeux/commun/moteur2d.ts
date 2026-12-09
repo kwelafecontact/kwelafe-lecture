@@ -62,6 +62,10 @@ export interface Jeu {
 export type Theme = { haut: string; bas: string; collines: string[]; soleil?: string };
 export type DefJeu = {
   id: string;
+  /** Paysage : le jeu commence sous la bande du score (le score, centré en haut, ne cache plus son contenu). */
+  bandeau?: boolean;
+  /** Portrait : bande réservée en haut (score + pastille d'info), en px. */
+  hautPortrait?: number;
   titre: string;
   accroche: string;
   regles: string[];
@@ -406,6 +410,8 @@ export class Moteur2D {
   private plafondDpr = 2;
   private temps = 0;
   L = 1; H = 1;
+  /** Hauteur réelle de l'écran et bande réservée au score (paysage, jeux marqués « bandeau »). H = Hp - haut. */
+  Hp = 1; haut = 0;
   sons = new SonsJeu();
   fx = new Effets();
   private perf: GestionnairePerf;
@@ -545,10 +551,11 @@ export class Moteur2D {
 
   private redim() {
     const r = this.conteneur.getBoundingClientRect();
-    const L = Math.max(1, r.width), H = Math.max(1, r.height);
-    const w = Math.round(L * this.dpr), h = Math.round(H * this.dpr);
-    const change = L !== this.L || H !== this.H;
-    this.L = L; this.H = H;
+    const L = Math.max(1, r.width), Hp = Math.max(1, r.height);
+    const haut = L >= Hp * 1.1 ? (this.def.bandeau ? 64 : 0) : (this.def.hautPortrait || 0), H = Hp - haut;
+    const w = Math.round(L * this.dpr), h = Math.round(Hp * this.dpr);
+    const change = L !== this.L || H !== this.H || haut !== this.haut;
+    this.L = L; this.H = H; this.Hp = Hp; this.haut = haut;
     // Réaffecter width/height recrée la mémoire du canvas (utile après un retour d'arrière-plan)
     this.cv.width = w; this.cv.height = h;
     if (change) this.jeu?.redim?.(this.L, this.H);
@@ -556,9 +563,9 @@ export class Moteur2D {
   private nEcho = 0;
   private pos(e: PointerEvent) { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }
   private appui = false;
-  private pd = (e: PointerEvent) => { this.sons.reveiller(); if (this.pause) return; this.appui = true; const [x, y] = this.pos(e); if (this.def.echoToucher) this.kw.joue(ECHOS_TOUCHER[(this.nEcho++) % ECHOS_TOUCHER.length], x, y, { intensite: 0.4 }); this.jeu?.down?.(x, y); };
-  private pm = (e: PointerEvent) => { if (this.pause || !this.appui) return; const [x, y] = this.pos(e); this.jeu?.move?.(x, y); };
-  private pu = (e: PointerEvent) => { if (!this.appui) return; this.appui = false; if (this.pause) return; const [x, y] = this.pos(e); this.jeu?.up?.(x, y); };
+  private pd = (e: PointerEvent) => { this.sons.reveiller(); if (this.pause) return; this.appui = true; const [x, y0] = this.pos(e), y = y0 - this.haut; if (this.def.echoToucher) this.kw.joue(ECHOS_TOUCHER[(this.nEcho++) % ECHOS_TOUCHER.length], x, y, { intensite: 0.4 }); this.jeu?.down?.(x, y); };
+  private pm = (e: PointerEvent) => { if (this.pause || !this.appui) return; const [x, y0] = this.pos(e), y = y0 - this.haut; this.jeu?.move?.(x, y); };
+  private pu = (e: PointerEvent) => { if (!this.appui) return; this.appui = false; if (this.pause) return; const [x, y0] = this.pos(e), y = y0 - this.haut; this.jeu?.up?.(x, y); };
   // Geste annulé par le système (centre de contrôle, appel…) : on relâche proprement
   private pc = (e: PointerEvent) => { this.pu(e); };
 
@@ -580,6 +587,7 @@ export class Moteur2D {
     this.decor(ctx);
     ctx.save();
     if (this.fx.secousse > 0) { const a = this.fx.secousse * 18; ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a); }
+    if (this.haut) ctx.translate(0, this.haut);
     this.jeu?.dessiner(ctx);
     this.fx.dessiner(ctx, this.L, this.H);
     ctx.restore();
@@ -587,7 +595,7 @@ export class Moteur2D {
 
   /** Décor tropical animé : ciel, soleil, nuages, pitons en silhouette, feuillage. */
   private decor(ctx: CanvasRenderingContext2D) {
-    const { L, H } = this, th = this.def.theme;
+    const { L } = this, H = this.Hp, th = this.def.theme;
     if (this.decorPei) { this.decorPei.dessiner(ctx, L, H, this.temps); return; }
     const fond = cacheImages.get("fond:" + this.def.id);
     if (fond && fond.complete && fond.naturalWidth > 0) {

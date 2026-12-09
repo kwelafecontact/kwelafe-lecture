@@ -1685,6 +1685,7 @@ const GROUPES = [
 
 const def: DefJeu = {
   id: "potager-pei",
+  bandeau: true,
   titre: "Mon potager péi",
   accroche: "Désherbe, gratte, troue, sème, rebouche, arrose et récolte les légumes de La Réunion.",
   regles: ["Glisse le doigt pour arracher toutes les herbes et gratter toute la terre.", "Tapote pour creuser, sème, glisse la terre pour reboucher, arrose. L'engrais fait pousser plus vite.", "Récolte, coupe les feuilles abîmées, puis vends au marché."],

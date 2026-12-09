@@ -605,6 +605,7 @@ class Puzzle implements Jeu {
 
 const def: DefJeu = {
   id: "puzzle-pei",
+  bandeau: true,
   titre: "Puzzle péi",
   accroche: "Reconstitue les tableaux de La Réunion : marchés, volcan, champs de cannes, varangue, kaz lontan… 150 niveaux tout en douceur.",
   regles: [

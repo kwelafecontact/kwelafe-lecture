@@ -57,9 +57,10 @@ class Kabar implements Jeu {
   hud() { this.c.hud({ score: this.score, objectif: `Défi ${Math.min(this.i + 1, PAR_NIVEAU)}/${PAR_NIVEAU}` }); }
   carte() { const w = Math.min(this.L - 32, 560); return { x: (this.L - w) / 2, y: this.H * 0.15, w, h: this.H * 0.47 }; }
   disposer() {
-    const k = this.carte(), g = 14, w = (k.w - g) / 2;
-    Object.assign(this.passe, { x: k.x, y: k.y + k.h + 18, w: w * 0.8 });
-    Object.assign(this.ok, { x: k.x + w * 0.8 + g, y: k.y + k.h + 18, w: k.w - w * 0.8 - g });
+    const k = this.carte(), g = 14, w = (k.w - g) / 2, court = this.H < 420, bh = court ? 44 : 60, by = k.y + k.h + (court ? 10 : 18);
+    this.passe.h = this.ok.h = bh;
+    Object.assign(this.passe, { x: k.x, y: by, w: w * 0.8 });
+    Object.assign(this.ok, { x: k.x + w * 0.8 + g, y: by, w: k.w - w * 0.8 - g });
     this.voir.x = this.L / 2 - this.voir.w / 2; this.voir.y = k.y + k.h - this.voir.h - 16;
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
@@ -101,7 +102,7 @@ class Kabar implements Jeu {
   }
   posTambour(i: number): [number, number] {
     const w = Math.min(this.L - 40, 520), x0 = (this.L - w) / 2;
-    return [x0 + (i + 0.5) * (w / PAR_NIVEAU), this.H - 62];
+    return [x0 + (i + 0.5) * (w / PAR_NIVEAU), this.H - (this.H < 420 ? 30 : 62)];
   }
   tambour(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, allume: boolean, actif: boolean) {
     ctx.save(); ctx.translate(x, y + (actif ? Math.sin(this.temps * 8) * 2 : 0));
@@ -160,6 +161,7 @@ class Kabar implements Jeu {
 
 const def: DefJeu = {
   id: "kabar-marmay",
+  bandeau: true,
   titre: "Kabar Marmay",
   accroche: "Ose parler ! Des défis en créole et en français pour prendre confiance, seul, en famille ou en classe.",
   regles: [

@@ -119,12 +119,18 @@ class Oussa implements Jeu {
   get pxParKm() { return this.carte.w / ((B.lonMax - B.lonMin) * KM_PAR_DEGRE * KX); }
   /** Tolérance réelle en km : jamais plus fine qu'un doigt. */
   get tol() { return Math.max(this.tolBase, DOIGT_PX / this.pxParKm); }
+  get cote() { return this.L > this.H * 1.5; }
+  get xPanneau() { return this.cote ? 12 : (this.L - this.wPanneau) / 2; }
+  get wPanneau() { return this.cote ? Math.min(this.L * 0.36, 330) : Math.min(this.L - 30, 560); }
+  get yPanneau() { return this.cote ? 8 : this.H * 0.065; }
+  get hPanneau() { return this.cote ? Math.max(150, this.H * 0.55) : this.H * 0.17; }
   hud() { this.c.hud({ score: this.score, objectif: `${this.theme.emoji} Lieu ${Math.min(this.i + 1, this.lieux.length)}/${this.lieux.length}`, info: `${Math.max(0, this.essais - this.touches.length)} essais` }); }
   disposer() {
-    const top = this.H * 0.25, dispoH = this.H * 0.56, dispoW = this.L - 30;
+    // Paysage large : la consigne passe à gauche, la carte occupe la droite (sinon la carte devient minuscule).
+    const cote = this.cote, top = cote ? 6 : this.H * 0.25, dispoH = cote ? this.H - 12 - 70 : this.H * 0.56, dispoW = cote ? this.L * 0.6 - 12 : this.L - 30, x0 = cote ? this.L * 0.4 : 15;
     const rw = (B.lonMax - B.lonMin) * KX, rh = B.latMax - B.latMin;
     const s = Math.min(dispoW / rw, dispoH / rh);
-    this.carte = { w: rw * s, h: rh * s, x: (this.L - rw * s) / 2, y: top + (dispoH - rh * s) / 2 };
+    this.carte = { w: rw * s, h: rh * s, x: x0 + (dispoW - rw * s) / 2, y: top + (dispoH - rh * s) / 2 };
     this.suite.x = this.L / 2 - this.suite.w / 2; this.suite.y = this.H - 76;
     this.fond = null;   // la carte aquarelle est redessinée à la nouvelle taille
   }
@@ -258,12 +264,12 @@ class Oussa implements Jeu {
   }
   dessiner(ctx: CanvasRenderingContext2D) {
     const l = this.lieu; if (!l) return;
-    const w = Math.min(this.L - 30, 560), c = this.carte;
-    panneau(ctx, (this.L - w) / 2, this.H * 0.065, w, this.H * 0.17);
-    paragraphe(ctx, this.theme.nom, this.L / 2, this.H * 0.065 + 8, w, 14, "#9a5a2a");
+    const w = this.wPanneau, c = this.carte, y0 = this.yPanneau, h0 = this.hPanneau, cx = this.xPanneau + w / 2;
+    panneau(ctx, this.xPanneau, y0, w, h0);
+    paragraphe(ctx, this.theme.nom, cx, y0 + 8, w, 14, "#9a5a2a");
     const nIndices = this.etat === "cherche" ? Math.min(l.indices.length, 1 + this.touches.length) : l.indices.length;
     const titre = this.etat === "cherche" ? l.indices.slice(0, nIndices).join(" ") : l.nom;
-    paragraphe(ctx, titre, this.L / 2, this.H * 0.065 + 28, w - 30, this.etat === "cherche" ? 17 : 24, "#3a2412", "center", 800, this.H * 0.17 - 36);
+    paragraphe(ctx, titre, cx, y0 + 28, w - 30, this.etat === "cherche" ? 17 : 24, "#3a2412", "center", 800, h0 - 36);
     // carte aquarelle (mise en cache)
     if (!this.fond) this.construireFond();
     if (this.fond) ctx.drawImage(this.fond, c.x - this.fondPad, c.y - this.fondPad, c.w + this.fondPad * 2, c.h + this.fondPad * 2);
@@ -375,6 +381,8 @@ class Oussa implements Jeu {
 
 const def: DefJeu = {
   id: "oussa-i-le",
+  bandeau: true,
+  hautPortrait: 136,
   titre: "Oussa i lé ?",
   accroche: "Retrouve les lieux de La Réunion sur la carte, en chaud ou froid.",
   regles: ["Lis l'indice, puis touche la carte là où tu penses trouver le lieu.", "Brûlant, chaud, tiède, froid, glacé : la couleur te dit si tu es près.", "Un cercle doré se resserre autour du lieu à chaque essai raté.", "Chaque lieu trouvé ajoute un tampon à ton carnet de voyage."],

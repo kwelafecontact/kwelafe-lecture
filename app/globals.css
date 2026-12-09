@@ -3267,3 +3267,13 @@ html[data-particules="reduit"] .sp-fete [class*="confetti"],html[data-particules
 @keyframes ileVent { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
 @keyframes ileScintille { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
 @keyframes ileSurgit { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Paysage : la bande du haut est compacte et la pastille d'info rejoint la ligne du score, pour ne rien cacher du jeu. */
+.kw-info-ligne { display: none; }
+@media (orientation: landscape) and (min-aspect-ratio: 11/10) {
+  .kw-jeu .kk-barre { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+  .kw-jeu .kk-score b { font-size: 34px; }
+  .kw-jeu .kk-score span { font-size: 13px; white-space: nowrap; }
+  .kw-jeu .kw-info { display: none; }
+  .kw-jeu .kw-info-ligne { display: inline; }
+}
