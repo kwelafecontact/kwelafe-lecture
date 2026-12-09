@@ -179,6 +179,7 @@
     if (!this.plateau || this.ecran !== 'jeu') return;
     var p = this.plateau, dpr = Math.min(3, root.devicePixelRatio || 1);
     this.eJeu.classList.toggle('paysage', root.innerWidth >= root.innerHeight * 1.15); // l'orientation décide avant la mesure
+    if (this.chapitre && this.ecran === 'jeu') this._fond(this.chapitre);
     var r = this.eHote.getBoundingClientRect();
     // grille un peu plus petite : marge de 20 px de chaque côté et une demi-case de respiration en hauteur, pour laisser de la place au zoom des combos
     var cs = Math.floor(Math.min((r.width - 8 - 40) / p.cols, (r.height - 8) / (p.rows + 0.6)));
@@ -265,7 +266,7 @@
     var chap = D.chapitres.filter(function (c) { return c.id === lv.chapter; })[0] || D.chapitres[0];
     this.chapitre = chap; this.fx.chapitreActif(chap); this.fx.vider(); if (this.ia) this.ia.debut();
     this._ambiance(chap);
-    this.eFond.style.backgroundImage = 'url(' + (chap.image || ('assets/decors/' + lv.decor + '.svg')) + ')';
+    this._fond(chap, lv.decor);
     var state = null, reprise = false;
     if (opts.reprise) { state = this.store.chargerPartie(lv, M.Rng); reprise = !!state; if (!state) this.toast('La partie sauvegardée ne peut pas être reprise : nouvelle partie.'); }
     if (opts.reprise && this.defi) { this.defi = null; }
@@ -302,6 +303,14 @@
   App.prototype._majDefi = function () {
     var d = this.defi; if (!d || !d.t) return;
     d.t.textContent = Math.ceil(d.restant) + ' s'; if (d.barre) d.barre.style.width = (d.restant / 60 * 100).toFixed(1) + '%';
+  };
+  // Fond illustré : version verticale (illustrations de KWélafé, 9 déc. 2026) en portrait, panoramique en paysage.
+  var FOND_V = { lagon: 'p6', hauts: 'p5', cascade: 'p2', cirque: 'p4', volcan: 'p3', canne: 'p7' }, FOND_V_CHAP = { 7: 'p1', 12: 'p1', 14: 'p1' };
+  App.prototype._fond = function (chap, decor) {
+    var portrait = root.innerHeight > root.innerWidth * 0.87, v = FOND_V_CHAP[chap.id] || FOND_V[chap.decor || decor];
+    var url = (portrait && v) ? 'assets/decors/' + v + '.jpg' : (chap.image || ('assets/decors/' + (decor || chap.decor) + '.svg'));
+    if (this._fondUrl === url) return;
+    this._fondUrl = url; this.eFond.style.backgroundImage = 'url(' + url + ')';
   };
   App.prototype._ambiance = function (chap) {
     var self = this, s = this.sono; if (!s || !s.pret()) return;
