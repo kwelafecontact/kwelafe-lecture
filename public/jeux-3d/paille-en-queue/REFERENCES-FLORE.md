@@ -23,3 +23,5 @@ Limite : les photos s'affichent dans le navigateur ; les formes de `flore-phi.js
 - Fanjan (Alsophila borbonica) : modèle Blender (fût mince annelé, 18 palmes bipennées étalées), calé sur 10 documents Wikimedia Commons (Bélouve, Roche Écrite, Sans Soucis, mâle et femelle, Cyatheales de La Réunion, blason de La Plaine-des-Palmistes en dessin). Hauteur portée de 6 à 9 m.
 
 - Mahot (Dombeya, mahot tantan / petit mahot) : modèle Blender calé sur 15 documents (5 photos fournies par KWélafé, plus 10 de Wikimedia Commons : Dombeya ficulnea, acutangula, elegans rose, pilosa blanc, fruits, mahot rempart). Tronc pâle à lichens, fourches en parasol, feuilles en cœur, fleurs rose pâle.
+
+- Bois de rempart (Agarista salicifolia) : modèle Blender calé sur 10 documents Wikimedia Commons (6 de la catégorie, dont le tronc de Bras-Panon, plus 3 du petit bois de rempart Agauria buxifolia et un échantillon de xylothèque du Cirad). Tronc gris fissuré moussu, rosettes de feuilles allongées, jeunes pousses rouges, clochettes blanches.
