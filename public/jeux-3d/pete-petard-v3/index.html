@@ -61,12 +61,18 @@
     background:rgba(6,8,28,.82); border:2px solid #ffd24a; box-shadow:0 0 16px rgba(255,190,60,.45), inset 0 0 12px rgba(255,210,80,.12); }
   /* menu : tout tient à l'écran, au-dessus du lien du bas ; s'il manque de place, il défile */
   #menu { justify-content:flex-start; box-sizing:border-box; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    padding:max(72px, calc(env(safe-area-inset-top) + 62px)) 24px calc(92px + env(safe-area-inset-bottom)); }
+    padding:max(72px, calc(env(safe-area-inset-top) + 62px)) 24px 10px; }
   #menu:not(.cache) { pointer-events:auto; }
-  #menu { bottom:calc(84px + env(safe-area-inset-bottom)); } /* le menu défile au-dessus du lien kwelafeproduction.com, sans passer dessous */
+  #menu { bottom:calc(100px + env(safe-area-inset-bottom)); } /* le menu défile au-dessus du lien kwelafeproduction.com, sans passer dessous */
   #menu > :first-child { margin-top:auto; } #menu > :last-child { margin-bottom:auto; }
   @media (max-height:800px) { #menu .titre { font-size:clamp(46px, 10.5vh, 96px); } #menu .sous { margin-top:6px; font-size:clamp(15px, 2.4vh, 20px); }
     #menu .modes { margin-top:12px; gap:10px; } #menu .btn { padding:10px 24px; font-size:18px; } #menu .defi { margin-top:10px; padding:6px 14px; } #menu .consigne { margin-top:12px; } }
+  /* paysage de téléphone : le menu tient sur deux colonnes de boutons, sans devoir défiler pour trouver Mi rode problèm ou le duel */
+  @media (max-height:520px) and (orientation:landscape) { #menu .titre { font-size:34px; } #menu .sous { margin-top:2px; font-size:13px; } #menu #recordMenu { font-size:18px !important; margin-top:2px !important; }
+    #menu .modes { margin-top:6px !important; gap:6px !important; flex-direction:row !important; flex-wrap:wrap; justify-content:center; max-width:min(92vw, 760px); } #menu .btn { padding:6px 12px; font-size:14px; } #menu .btn small { display:none; } #menu .btn2 { padding:5px 10px; font-size:13px; }
+    #menu .defi { margin-top:6px; padding:4px 10px; font-size:12px; } #menu .consigne { display:none; } #menu { bottom:calc(46px + env(safe-area-inset-bottom)); padding-top:10px !important; } #menu > .sous:not(#recordMenu) { display:none; }
+    a.lien { bottom:calc(6px + env(safe-area-inset-bottom)); padding:5px 16px; font-size:13px; } }
+  @media (orientation:portrait) and (max-height:820px) { #menu .titre { font-size:62px; } #menu .sous { font-size:15px; } }
   @media (max-height:690px) { #menu .titre { font-size:44px; } #menu .btn { padding:8px 20px; font-size:16px; } #menu .modes { margin-top:9px; gap:8px; }
     #menu .consigne { font-size:13px; padding:8px 12px 10px; } #menu .consigne b.regle { font-size:19px; } #menu .defi { font-size:13px; } }
   .consigne b.regle { display:block; font-family:"Bangers", sans-serif; font-weight:400; letter-spacing:.06em; font-size:clamp(20px, 5vw, 26px); color:#ffd24a; margin-bottom:4px; text-shadow:0 2px 0 #5a1a00; }
@@ -148,6 +154,7 @@
   <button class="bbtn zone-interactive" id="bAllumage" aria-label="Allumage">🔥</button>
   <button class="bbtn zone-interactive vide" id="bRalenti" aria-label="Ralenti">⏳<span class="nb" id="nRalenti">0</span></button>
   <button class="bbtn zone-interactive vide" id="bVent" aria-label="Coup de vent">💨<span class="nb" id="nVent">0</span></button>
+  <button class="bbtn zone-interactive pret" id="bQuestion" aria-label="Question du 31" style="display:none">❓</button>
 </div>
 
 <div class="commande" id="commande"></div>
@@ -163,9 +170,9 @@
   <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
   <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et album du ciel</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 cœurs, dynamites, bombes, chaînes, records</small></button><button class="btn zone-interactive" id="jouerDuel" style="background:linear-gradient(#a05ae8,#5a1fa8)">🥊 Duel contre Ti Zan<br><small style="font-weight:600;font-size:13px">2 minutes, 3 cœurs : bats son score</small></button></div>
   <div class="modes" style="margin-top:12px"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🧨 Ma boutique</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
-  <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirNiveaux">★ 150 niveaux</button><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirNiveaux">★ 150 niveaux</button><button class="btn btn2 zone-interactive" id="ouvrirQuiz">🧠 Quiz du 31</button><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne"><b class="regle">Règle du jeu</b>Touche chaque fusée, de préférence pile à son sommet (×2). Relie les étoiles entre deux niveaux et collectionne les dessins du ciel. En mode problèm, tu as 3 cœurs : évite la dynamite et les bombes noires. En duel, bats le score de Ti Zan en 2 minutes.</div>
+  <div class="consigne"><b class="regle">Règle du jeu</b>Touche chaque fusée, de préférence pile à son sommet (×2). Relie les étoiles entre deux niveaux et collectionne les dessins du ciel. En mode problèm, tu as 3 cœurs : évite la dynamite et les bombes noires. En duel, bats le score de Ti Zan en 2 minutes. Entre deux niveaux, touche le ❓ pour une question : une bonne réponse donne un ralenti et un coup de vent.</div>
 </div>
 
 <div class="panneau" id="atelier"><h2>Ma boutique</h2><div id="stock"></div><div id="amelios"></div><button class="btn zone-interactive" id="fermerAtelier" style="margin-top:10px">Fermer</button></div>
@@ -196,6 +203,12 @@
 <script src="./kwelafe-fx-sons.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
 <script src="../commun/kwelafe-fx-progression.js"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-quiz.js"></script>
+<script src="../commun/kwelafe-quiz-nouvel-an.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -351,6 +364,14 @@ const matF = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, un
   fragmentShader: `varying float vA; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vec3(0.55, 0.55, 0.62), vA * smoothstep(0.5, 0.0, r) * 0.35); }` });
 const ptsF = new THREE.Points(geoF, matF); ptsF.frustumCulled = false; ptsF.renderOrder = 1; scene.add(ptsF); let fI = 0;
 sr = fx.superRes3d({ THREE, renderer, composer, camera, scene, renderPass: passeRendu, pleineDef: [points, ptsF], mode: modeImage, ratioMax: PETIT ? 1.75 : 2 });
+// KwFX : le Maître de jeu d'iakwfx veille sur la vraie partie, KwFX Plaisir répond à chaque geste, KwFX Perf garde la fluidité (jamais bloquant)
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'nouvel-an' }).maitre({ auto: true, journal: false }); } catch (e) { /* jamais bloquant */ }
+const PL = window.KwFX_PLAISIR || null, FXP = { joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) };
+const fete = (m, v) => { try { const e = v && v.isVector3 ? toScreen(v) : (v || { x: innerWidth / 2, y: innerHeight / 2 }); if (PL && PL.MOMENTS[m]) PL.celebrer(FXP, m, e.x, e.y); else FXP.joue('etoiles', { x: e.x, y: e.y }); } catch (e) {} };
+if (PL) try { PL.echoToucher(FXP, { effet: 'eclat', intensite: 0.25, actif: () => etat === 'jeu' }); } catch (e) {}
+// Perf : l'échelle d'image baisse toute seule si l'appareil peine et remonte quand tout va bien (?perf=0 coupe, ?perf=0.8 la fixe)
+const PQ = (() => { try { if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null; const m = location.search.match(/[?&]perf=([0-9.]+)/);
+  return KwFX_PERF.resolution({ min: 0.65, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined, appliquer: e => { try { if (sr && sr.regler) sr.regler({ ratioMax: (PETIT ? 1.75 : 2) * e }); } catch (x) {} } }); } catch (e) { return null; } })();
 function fumee(x, y, z, t = 70, vie = 1.6) { const q = FF[fI], k = fI; fI = (fI + 1) % MAXF; q.vie = q.max = vie * rnd(0.7, 1.3); q.vx = rnd(-0.15, 0.15); q.vy = rnd(0.05, 0.3); q.t0 = t * rnd(0.7, 1.3); fPos[k * 3] = x; fPos[k * 3 + 1] = y; fPos[k * 3 + 2] = z; }
 function majFumee(dt) { for (let i = 0; i < MAXF; i++) { const q = FF[i]; if (q.vie <= 0) { fAlp[i] = 0; continue; } q.vie -= dt; fPos[i * 3] += q.vx * dt; fPos[i * 3 + 1] += q.vy * dt; const k = q.vie / q.max; fAlp[i] = Math.min(1, k) * Math.min(1, (1 - k) * 5); fTai[i] = q.t0 * (1.8 - k); } for (const n of ['position', 'alpha', 'taille']) geoF.attributes[n].needsUpdate = true; }
 
@@ -621,6 +642,7 @@ const DEFIS = [
   { type: 'dorees', cible: 2, txt: n => `Fais éclater ${n} fusées dorées` },
   { type: 'sommets', cible: 10, txt: n => `Fais éclater ${n} fusées pile au sommet` },
   { type: 'eclats', cible: 120, txt: n => `Fais éclater ${n} fusées et pétards` },
+  { type: 'questions', cible: 1, txt: n => `Réponds juste à ${n} Question du 31 (le ❓ entre deux niveaux)` },
 ];
 function defiDuJour() {
   const d = new Date(), cle = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
@@ -838,7 +860,7 @@ function eclater(e, enChaine = false) {
     if (!calme()) multFx = Math.min(3, dFx.multiplicateur || 1);
   }
   const pts = Math.round(base * mult * (auSommet ? 2 : 1) * multFx);
-  if (auSommet && etat === 'jeu') { setTimeout(() => popup('Pile au sommet ! ×2', p.clone().add(new THREE.Vector3(0, 1.2, 0)), 'chaine'), 120); compter('sommets'); }
+  if (auSommet && etat === 'jeu') { setTimeout(() => popup('Pile au sommet ! ×2', p.clone().add(new THREE.Vector3(0, 1.2, 0)), 'chaine'), 120); compter('sommets'); fete('pret', p); }
   if (etat === 'jeu') { verifierCommande(e, enChaine); compter('eclats'); if (e.type === 'doree') { compter('dorees'); etincPartie++; } if (e.type === 'brillante' && e.cle && !save.album.includes(e.cle)) { save.album.push(e.cle); sauver(); setTimeout(() => bandeau('Nouveau dessin pour ton album ! (' + save.album.length + '/' + ALBUM.length + ')', 2.4), 900); } }
   if (etat === 'jeu') { score += pts; majScore(); if (calme() && ++eclatsC % 8 === 0) { etoilesC++; majVies(); popup('★ +1', e.obj.position, 'chaine', '#ffe23a'); jouer('bonus', 0.6); } serie++; if (serie % 6 === 0) { if (serie % 12 === 0) { vents = Math.min(3, vents + 1); bandeau('Série de ' + serie + ' ! Bonus coup de vent 💨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ralenti ⏳'); } majBonus(); } }
   secousse = Math.max(secousse, 0.12 * gros);
@@ -847,6 +869,17 @@ function eclater(e, enChaine = false) {
   // réaction en chaîne : les engins proches s'allument aussi (sauf les bombes)
   const portee = 1.7 * gros;
   for (const o of engins) if (o.vivant && !dangereux(o) && o.obj.position.distanceTo(p) < portee) setTimeout(() => { if (o.vivant) { eclater(o, true); } }, 90);
+}
+// « Question du 31 » : pendant l'accalmie entre deux niveaux, un ❓ propose une question sur le feu d'artifice, le Nouvel an ou La Réunion ; bonne réponse = bonus
+let questionNiv = 0;
+function majQuestion() { const b = $('bQuestion'), voir = etat === 'jeu' && phase === 'accalmie' && questionNiv !== niveauJeu && !!window.KwFX_QUIZ; if (b && (b.style.display !== 'none') !== voir) b.style.display = voir ? '' : 'none'; }
+function poserQuestion() {
+  if (etat !== 'jeu' || questionNiv === niveauJeu || !window.KwFX_QUIZ) return; questionNiv = niveauJeu; majQuestion();
+  etat = 'pause'; $('bonus').classList.remove('on'); if (actx) actx.suspend(); fx.pause();
+  KwFX_QUIZ.ouvrir({ jeu: 'nouvel-an', banques: ['nouvel-an'], n: 1, titre: 'Question du 31', mode: 'libre', onFin: b => {
+    reprendre();
+    if (b && b.bonnes) { ralentis = Math.min(3, ralentis + 1); vents = Math.min(3, vents + 1); score += 40; majScore(); majBonus(); bandeau('Bonne réponse ! +1 ralenti ⏳ +1 coup de vent 💨', 2.4); son.chaine(5); fete('livraison', new THREE.Vector3(0, 0, 0)); compter('questions'); }
+  } });
 }
 function majBonus() {
   const k = Math.min(1, charge / RECHARGE), pc = (k * 100).toFixed(1);
@@ -985,14 +1018,14 @@ function traceC() {
 }
 function toucheConstel(p) {
   if (!constel || constel.fini) return; const [x, y] = constel.pts[constel.i];
-  if (Math.hypot(p.x - x, p.y - y) < 42) { constel.els[constel.i].classList.add('allumee'); constel.i++; jouer('etoile', 0.55, 1 + constel.i * 0.07); traceC(); if (constel.i >= constel.pts.length) finConstel(true); }
+  if (Math.hypot(p.x - x, p.y - y) < 42) { constel.els[constel.i].classList.add('allumee'); constel.i++; jouer('etoile', 0.55, 1 + constel.i * 0.07); try { fx.evenement('trouve', { x, y }); fx.joue('poussiereOr', { x, y, intensite: 0.5 }); } catch (e) {} traceC(); if (constel.i >= constel.pts.length) finConstel(true); }
 }
 function finConstel(ok) {
   if (!constel || constel.fini) return; constel.fini = true;
   if (ok) {
     const v = new THREE.Vector3((W / 2 / W * 2 - 1), 0, 0); const cy = viewH * 0.08;
     dessinCiel(0, cy, constel.c.nom, Math.min(viewW * 0.7, 5.2), PETIT ? 380 : 520); jouer('constellation', 0.85); publicHeureux(400); son.boum(1.4); secousse = 0.3;
-    const pts = 50 + niveauJeu * 5; score += pts; etincPartie += 2; majScore(); compter('constellations');
+    const pts = 50 + niveauJeu * 5; score += pts; etincPartie += 2; majScore(); compter('constellations'); fete('livraison', new THREE.Vector3(0, cy, 0)); try { fx.evenement('niveau', { x: W / 2, y: H * 0.45 }); fx.joue('etoiles', { x: W / 2, y: H * 0.45, intensite: 0.9 }); } catch (e) {}
     if (!save.album.includes(constel.c.nom)) { save.album.push(constel.c.nom); sauver(); }
     setTimeout(() => popup(`${DESSINS[constel.c.nom].nom} +${pts} et 2 ✨`, new THREE.Vector3(0, -viewH * 0.12, 0), 'chaine'), 400);
   } else { if (!jouer('eteint', 0.7)) son.rate(); bandeau('Les étoiles se sont éteintes…', 1.8); }
@@ -1012,6 +1045,7 @@ function dessinCiel(x, y, cle, taille, n) {
 // fin de niveau : les fusées spéciales (dessins et messages), puis l'accalmie de 4 secondes
 let viesNiv = 3;
 function finDeNiveau() {
+  try { fx.evenement('niveau', { x: W / 2, y: H * 0.35 }); fx.joue('poussiereOr', { x: W / 2, y: H * 0.35, intensite: 0.8 }); } catch (e) {}
   try { if (!duelOn && niveauJeu <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = calme() || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(mode).terminer(niveauJeu, { pct: Math.round(100 * et / 3), etoiles: et }); if (niveauJeu === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   phase = 'speciales'; phaseT = 0;
   const liste = [FORMES[Math.floor(Math.random() * FORMES.length)], MESSAGES[(niveauJeu - 1) % MESSAGES.length]];
@@ -1323,14 +1357,15 @@ function finPartie() {
 const horloge = new THREE.Clock();
 let ambiance = 2;
 function boucle() {
-  const dt = Math.min(horloge.getDelta(), 0.05);
+  const dt0 = horloge.getDelta(), dt = Math.min(dt0, 0.05);
+  if (PQ && etat !== 'pause') PQ.image(dt0 * 1000);
   if (etat === 'pause') { composer.render(); rendreVerre(); requestAnimationFrame(boucle); return; }
   matP.uniforms.echelle.value = H * sr.ratio() / viewH * 0.032;
   if (etat === 'jeu') {
     charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (vent > 0) vent -= dt; majBonus();
-    temps += dt; phaseT += dt;
+    temps += dt; phaseT += dt; majQuestion();
     if (duelOn && rival) { rival.t += dt; const p = Math.min(1, rival.t / rival.duree), a = Math.round(rival.cible * Math.min(1, Math.max(0, p + 0.045 * Math.sin(p * 13) * (1 - p)))); if (a !== rival.aff) { rival.aff = a; $('rivalHud').textContent = '🥊 Ti Zan : ' + a + ' · ' + Math.max(0, Math.ceil(rival.duree - rival.t)) + ' s'; } if (rival.t >= rival.duree) finPartie(); }
-    if (phase === 'speciales' && phaseT > 9) { phase = 'accalmie'; phaseT = 0; niveauJeu++; majNiveauHud(); lancerConstel(); }
+    if (phase === 'speciales' && (phaseT > 9 || (phaseT > 4.2 && !engins.some(e => e.vivant && !e.eteinte)))) { phase = 'accalmie'; phaseT = 0; niveauJeu++; majNiveauHud(); lancerConstel(); }
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau();
       if (communeNiv !== niveauJeu) { if (communeT < 0) communeT = rnd(3, Math.max(4, dureePhase() - 5)); if (phaseT > communeT) { lancer('commune'); communeNiv = niveauJeu; communeT = -1; } } }
     else if (phase === 'accalmie') { if (constel && !constel.fini && phaseT > dureeConstel()) finConstel(false); }
@@ -1376,9 +1411,9 @@ function boucle() {
   if (chaineN >= 3 && performance.now() - chaineT > 900) {
     const bonus = chaineN * 5;
     if (etat === 'jeu') { score += bonus; majScore(); }
-    if (chaineN >= 5 && etat === 'jeu') { compter('grandesChaines'); publicHeureux(); }
+    if (chaineN >= 5 && etat === 'jeu') { compter('grandesChaines'); publicHeureux(); fete('livraison', chainePos); }
     popup(`Chaîne ×${chaineN} ! +${bonus}`, chainePos || new THREE.Vector3(), 'chaine'); son.chaine(chaineN);
-    if (etat === 'jeu') { const sC = toScreen(chainePos || new THREE.Vector3()); fx.evenement('combo', { n: chaineN, x: sC.x, y: sC.y }); } chaineN = 0;
+    if (etat === 'jeu') { const sC = toScreen(chainePos || new THREE.Vector3()); fx.evenement('combo', { n: chaineN, x: sC.x, y: sC.y }); fx.joue(chaineN >= 5 ? 'etoiles' : 'anneau', { x: sC.x, y: sC.y, intensite: 0.7 }); } chaineN = 0;
   } else if (performance.now() - chaineT > 900) chaineN = 0;
   majParticules(dt); majFumee(dt); majPrecieux(dt);
   const tps = performance.now() / 1000; secousse = Math.max(0, secousse - dt);
@@ -1416,7 +1451,7 @@ $('btnPause').onclick = pause; $('reprendre').onclick = reprendre;
 $('quitter').onclick = () => { reprendre(); finPartie(); };
 $('quitter').textContent = 'Terminer';
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('bAllumage').onclick = activerAllumage; $('bRalenti').onclick = activerRalenti; $('bVent').onclick = activerVent;
+$('bQuestion').onclick = poserQuestion; $('ouvrirQuiz').onclick = () => { if (window.KwFX_QUIZ) KwFX_QUIZ.ouvrir({ jeu: 'nouvel-an', banques: ['nouvel-an'], n: 5, titre: 'Quiz du 31', mode: 'libre' }); }; $('bAllumage').onclick = activerAllumage; $('bRalenti').onclick = activerRalenti; $('bVent').onclick = activerVent;
 $('jouer').onclick = () => demarrer('classique', false);
 $('jouerZen').onclick = () => demarrer('zen');
 $('jouerDuel').onclick = () => demarrer('classique', true);
