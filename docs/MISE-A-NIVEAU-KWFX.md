@@ -99,13 +99,13 @@ Les prompts à faire sur ChatGPT sont dans `docs/MISE-A-NIVEAU-KWFX-PROMPTS-ILLU
 ## Décisions du 8 décembre 2026
 
 - **Achats** : quand ils seront ajoutés, ce sera par extras à l'unité seulement. Pour l'instant le système d'achat n'est pas intégré : on modifie d'abord les jeux, le paiement viendra plus tard. Aucun produit Shopify n'est créé.
-- **Vague 1** (3D les plus joués) : Cascade Péi (fait, PR #663), Koup Koup 2 foi et Nouvel an (fait, cette PR), puis Bouclier volcan, Kass Koko, Match-3 Péi.
+- **Vague 1** (3D les plus joués) : Kaskad péi (fait, PR #663), Koup Koup 2 foi et Nouvel an (fait, cette PR), puis Bouclier volcan, Kass Koko, Match-3 Péi.
 
 ### Vague 1, état au 8 décembre 2026
 
 | Jeu | 150 niveaux | Progression | Perf | Drapeau | Test |
 |---|---|---|---|---|---|
-| Cascade Péi | oui, 2 modes | oui | résolution dynamique | oui | `outils/tester-niveaux-cascade.mjs` |
+| Kaskad péi | oui, 2 modes | oui | résolution dynamique | oui | `outils/tester-niveaux-cascade.mjs` |
 | Koup Koup 2 foi | oui, 3 modes (1 niveau = 1 phase) | oui | résolution dynamique sur l'image calculée | oui | `outils/tester-niveaux-koup.mjs` |
 | Nouvel an | oui, 2 modes (1 niveau = 1 phase), duel hors parcours | oui | NON branchée, voir ci-dessous | oui | `outils/tester-niveaux-nouvelan.mjs` |
 | Bouclier volcan | oui, 2 modes (1 niveau = 1 phase) | oui | NON branchée : son propre gouverneur de résolution règle déjà l'échelle | oui | `outils/tester-niveaux-jeu.mjs --jeu bouclier-volcan-v2` |

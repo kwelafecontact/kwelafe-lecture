@@ -1,4 +1,4 @@
-// Plaisir de jeu de « Cascade Péi v2 » mesuré par le Maître de jeu d'iakwfx, partie jouée en vrais touchers.
+// Plaisir de jeu de « Kaskad péi » mesuré par le Maître de jeu d'iakwfx, partie jouée en vrais touchers.
 // Usage : node tests/iakwfx-koup-kann.cjs [secondes=75] [paysage|portrait] [zen|classique] [suffixe]
 const pw = require('/opt/npm-tools/node_modules/playwright'), path = require('node:path'), fs = require('node:fs'), serveur = require('/home/claude/kwelafe-game-studio/tests/serveur-local.cjs');
 const R = path.resolve(__dirname, '..'), SEC = +(process.argv[2] || 75), FORMAT = process.argv[3] || 'paysage', MODE = process.argv[4] || 'zen', SUF = process.argv[5] ? '-' + process.argv[5] : '';

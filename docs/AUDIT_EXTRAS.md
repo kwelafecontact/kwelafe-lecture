@@ -36,7 +36,7 @@ Généré par `node outils/audit-extras.mjs`. Les colonnes viennent du code ; la
 |---|---|---|---|---|---|---|
 | Koup Koup 2 foi | `3d:koup-koup` | 3D | — | Lecture + Studio | oui | cosmetique |
 | Koup Rougail v2 | `3d:koup-rougail-v2` | 3D | — | caché (admin) | oui | atelier |
-| Cascade Péi v2 | `3d:cascade-pei-v2` | 3D | — | Lecture + Studio | oui | decor |
+| Kaskad péi | `3d:cascade-pei-v2` | 3D | — | Lecture + Studio | oui | decor |
 | Match-3 Péi | `3d:match3-pei` | 3D | — | Lecture + Studio | oui | decor |
 | Nouvel an | `3d:pete-petard-v3` | 3D | — | Lecture + Studio | oui | decor |
 | M.Edmond Albius | `3d:mariaz-la-vanille-v2` | 3D | — | Lecture + Studio | oui | atelier |
@@ -48,7 +48,7 @@ Généré par `node outils/audit-extras.mjs`. Les colonnes viennent du code ; la
 | Canons du Barachois | `3d:canons-barachois` | 3D | — | caché (admin) | oui | decor |
 | Le trésor de la Buse | `3d:tresor-de-la-buse` | 3D | — | caché (admin) | oui | decor |
 | Tap Tap Moustik v2 | `3d:tap-tap-moustik-v2` | 3D | — | caché (admin) | oui | decor |
-| Bichik Rush | `3d:bichik-rush-v2` | 3D | — | Lecture + Studio | oui | decor |
+| Bisik rush | `3d:bichik-rush-v2` | 3D | — | Lecture + Studio | oui | decor |
 | Le marché des jus v2 | `3d:marche-des-jus-v2` | 3D | — | caché (admin) | oui | decor |
 | Bouclier volcan | `3d:bouclier-volcan-v2` | 3D | — | Lecture + Studio | oui | decor |
 | Kass Koko | `3d:kass-koko-v2` | 3D | — | Lecture + Studio | oui | decor |

@@ -755,7 +755,7 @@ export function melanger(t) { for (let i = t.length - 1; i > 0; i--) { const j =
 
 // ---------------------------------------------------------------------
 // 10. Letchis précieux et étoiles pour les jeux à écrans d'étoiles (Kar péi, Pixel péi, Tang i kour…)
-// Même système que Koup Koup et Cascade Péi : compteur en haut, gains en fin de partie, étoiles du tour de l'île.
+// Même système que Koup Koup et Kaskad péi : compteur en haut, gains en fin de partie, étoiles du tour de l'île.
 // Ces jeux envoient leurs étoiles (1 à 3) ; le serveur calcule les letchis et garde les plafonds par jour.
 // ---------------------------------------------------------------------
 const JEUX_LETCHIS_ETOILES = new Set(['kar-pei', 'mot-pei', 'pixel-pei', 'kaz-gramoun', 'route-littoral', 'tang-i-kour', 'apres-cyclone', 'blocs-de-kaz']);

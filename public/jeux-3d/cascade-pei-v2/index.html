@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Cascade Péi v2 · Kwélafé Production</title>
+<title>Kaskad péi · Kwélafé Production</title>
 <link rel="preload" href="./bangers.woff2" as="font" type="font/woff2" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +59,7 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 <canvas id="c"></canvas>
 
 <div class="ecran" id="menu">
-  <div class="titre">CASCADE<br>PÉI</div>
+  <div class="titre">KASKAD<br>PÉI</div>
   <div class="sous">Fais cascader les fruits péi, vide l'étal du bazar !</div>
   <div class="consigne" id="defiMenu"></div>
   <div class="modes">
@@ -490,7 +490,7 @@ function fanfareNouveau(){
   const c=hexS(hx(FRUITS[t].c));
   try{fx.joue("serpentins",{x:W/2,y:H*.3});fx.joue("gerbeEtoiles",{x:W/2,y:H*.4,couleur:c,intensite:1.6});fx.joue("brillance",{x:W/2,y:H*.4,couleur:c});fx.joue("plumes",{x:W/2,y:H*.45});fx.joue("aura",{x:W/2,y:H*.4,intensite:1});}catch(e){}
 }
-function descObj(o){const n=o.n;switch(o.t){case -2:return "gagne "+n+" points";case -3:return "fais une cascade ×"+n;case -4:return "crée "+n+" fruit"+(n>1?"s":"")+" spécia"+(n>1?"ux":"l");case -5:return "crée un fruit cristal 💎";case -6:return "déclenche "+n+" fruits spéciaux";case -7:return "fais "+(n>1?n+" éruptions":"une éruption")+" du Piton";case -8:return "libère un letchi précieux";default:return "";}}
+function descObj(o){const n=o.n;switch(o.t){case -2:return "gagne "+n+" points";case -3:return "fais une kaskad ×"+n;case -4:return "crée "+n+" fruit"+(n>1?"s":"")+" spécia"+(n>1?"ux":"l");case -5:return "crée un fruit cristal 💎";case -6:return "déclenche "+n+" fruits spéciaux";case -7:return "fais "+(n>1?n+" éruptions":"une éruption")+" du Piton";case -8:return "libère un letchi précieux";default:return "";}}
 const ICO={"-2":"🏆","-3":"⚡","-4":"✨","-5":"💎","-6":"💥","-7":"🌋","-8":"💗"};
 function lab(o){if(o.t===-3)return "×"+o.n;if(o.t===-2){const r=o.n-o.got;return r>=1000?(r/1000).toFixed(1)+"k":r+"";}return (o.n-o.got)+"";}
 function majObj(){
@@ -501,8 +501,8 @@ function majObj(){
     if(o.got>=o.n){sfx("objectif",.8);sfx("kw-dore",.6);addTemps(4);pop("✔",W/2,OY-CELL*.2,"#b8ffb0",34);}}
 }
 /* ---------- Missions du jour, totaux et succès ---------- */
-const MIS=[{k:"casc",t:"Fais une cascade ×%",n:[4,5],mx:1},{k:"spec",t:"Crée % fruits spéciaux",n:[5,8]},{k:"cris",t:"Crée % fruits cristal",n:[1,2]},{k:"decl",t:"Déclenche % fruits spéciaux",n:[6,10]},{k:"pit",t:"Fais % éruptions du Piton",n:[1,2]},{k:"pre",t:"Libère % letchis précieux",n:[1,2]},{k:"fruit",t:"Ramasse % fruits",n:[60,90]},{k:"lvl",t:"Réussis % niveaux",n:[3,5]},{k:"score",t:"Marque % points en une partie",n:[4000,7000],mx:1}];
-const SUCC=[{id:"spec",nom:"Cueilleur d'éclats",k:"spec",n:50,r:40,t:"Crée 50 fruits spéciaux"},{id:"cris",nom:"Chasseur de cristaux",k:"cris",n:15,r:60,t:"Crée 15 fruits cristal"},{id:"casc",nom:"Roi de la cascade",k:"casc",n:6,r:50,mx:1,t:"Fais une cascade ×6"},{id:"pre",nom:"Gardien des letchis",k:"pre",n:10,r:60,t:"Libère 10 letchis précieux"},{id:"pit",nom:"Ami du Piton",k:"pit",n:10,r:50,t:"Fais 10 éruptions"},{id:"lvl",nom:"Marchand du bazar",k:"lvl",n:50,r:80,t:"Réussis 50 niveaux"},{id:"boss",nom:"Brise-goni",k:"boss",n:5,r:60,t:"Bats 5 boss gonis"},{id:"score",nom:"Roi du marché",k:"score",n:20000,r:80,mx:1,t:"Marque 20 000 points en une partie"}];
+const MIS=[{k:"casc",t:"Fais une kaskad ×%",n:[4,5],mx:1},{k:"spec",t:"Crée % fruits spéciaux",n:[5,8]},{k:"cris",t:"Crée % fruits cristal",n:[1,2]},{k:"decl",t:"Déclenche % fruits spéciaux",n:[6,10]},{k:"pit",t:"Fais % éruptions du Piton",n:[1,2]},{k:"pre",t:"Libère % letchis précieux",n:[1,2]},{k:"fruit",t:"Ramasse % fruits",n:[60,90]},{k:"lvl",t:"Réussis % niveaux",n:[3,5]},{k:"score",t:"Marque % points en une partie",n:[4000,7000],mx:1}];
+const SUCC=[{id:"spec",nom:"Cueilleur d'éclats",k:"spec",n:50,r:40,t:"Crée 50 fruits spéciaux"},{id:"cris",nom:"Chasseur de cristaux",k:"cris",n:15,r:60,t:"Crée 15 fruits cristal"},{id:"casc",nom:"Roi de la kaskad",k:"casc",n:6,r:50,mx:1,t:"Fais une kaskad ×6"},{id:"pre",nom:"Gardien des letchis",k:"pre",n:10,r:60,t:"Libère 10 letchis précieux"},{id:"pit",nom:"Ami du Piton",k:"pit",n:10,r:50,t:"Fais 10 éruptions"},{id:"lvl",nom:"Marchand du bazar",k:"lvl",n:50,r:80,t:"Réussis 50 niveaux"},{id:"boss",nom:"Brise-goni",k:"boss",n:5,r:60,t:"Bats 5 boss gonis"},{id:"score",nom:"Roi du marché",k:"score",n:20000,r:80,mx:1,t:"Marque 20 000 points en une partie"}];
 function misDuJour(){
   const d=jourStr();let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))%9973;
   const idx=MIS.map((_,i)=>i),res=[];
@@ -666,7 +666,7 @@ function nettoie(){
   remplitPiton(nb);
   pts+=G.bonus;G.bonus=0;pts*=G.cascade;G.score+=pts;G.maxCasc=Math.max(G.maxCasc||1,G.cascade);majObj();if(G.cascade>1){evt("casc",G.cascade,true);addTemps(.6+.3*G.cascade);}evt("score",G.score,true);
   const mid=[...kill][0];const mc=Math.floor(mid/NR),mr=mid%NR;
-  pop((G.cascade>1?"Cascade ×"+G.cascade+"  ":"")+"+"+pts,OX+(mc+.5)*CELL,OY+(mr+.5)*CELL,G.cascade>1?"#ffd24a":"#fff",G.cascade>1?34:28);
+  pop((G.cascade>1?"Kaskad ×"+G.cascade+"  ":"")+"+"+pts,OX+(mc+.5)*CELL,OY+(mr+.5)*CELL,G.cascade>1?"#ffd24a":"#fff",G.cascade>1?34:28);
   sfx("pop",1,1+Math.min(.6,(G.cascade-1)*.12));sfx("popjus",.7,1+Math.min(.5,nb*.03));vib(10);
   palierCascade(G.cascade);
   try{const ex=OX+(mc+.5)*CELL,ey=OY+(mr+.5)*CELL;fx.evenement("bonne",{x:ex,y:ey});if(nb>=5||G.cascade>1)fx.evenement("coupe",{x:ex,y:ey});if(nb>=6||G.cascade>2)fx.evenement("trouve",{x:ex,y:ey});if(PL&&PL.celebrer&&G.cascade>=2)PL.celebrer(FXP,G.cascade>=3?"pret":"pousse",ex,ey);}catch(e){}

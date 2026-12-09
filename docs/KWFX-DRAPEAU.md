@@ -8,7 +8,7 @@ Règle du cœur de KwFX : iakwfx met toujours le drapeau de La Réunion (Lo Maha
 - **iakwfx** : `public/jeux-3d/commun/kwelafe-fx-iakwfx-regles.js` (chargé par `kwelafe-fx.js` après `gestion`) : satisfaction = plus basse des mesures (porte AAA, plaisir, drapeau, compétences), porte fermée sous 100/100, six compétences suivies.
 
 ## Vérifié
-- `node outils/test-drapeau-3d.cjs` : 42 jeux 3D en paysage et en portrait, captures dans `docs/drapeau/`. Tous les menus ont leur drapeau. Faux positif connu : Bichik Rush signale un panneau Réglages caché derrière le menu, la capture est correcte.
+- `node outils/test-drapeau-3d.cjs` : 42 jeux 3D en paysage et en portrait, captures dans `docs/drapeau/`. Tous les menus ont leur drapeau. Faux positif connu : Bisik rush signale un panneau Réglages caché derrière le menu, la capture est correcte.
 - Menus React vérifiés dans Chromium (Marché des jus en paysage et portrait, Bazar Krush en portrait). `tsc --noEmit` sans erreur.
 
 ## Limites

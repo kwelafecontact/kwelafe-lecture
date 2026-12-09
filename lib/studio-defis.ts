@@ -17,7 +17,7 @@ const jeuDefi = (id: string, jeu: string, n: number): Omit<Defi, "periode" | "cl
 });
 
 // Jeux utilisés pour les défis du jour et pour le jeu du jour gratuit : uniquement les jeux terminés
-// (liste du 1/12/2026). Le 2/12/2026, le jeu du jour est Fusion Péi.
+// (liste du 1/12/2026). Le 2/12/2026, le jeu du jour est Fuzyon péi.
 export const JEUX_JOUR = ["koup-kann-v2", "cascade-pei-v2", "bichik-rush-v2", "route-littoral", "puzzle-pei", "2048-pei", "rekolt-la", "blocs-de-kaz", "zoizodoku", "memory-pei", "kel-fri-sa", "let-melanze", "fusion-pei"];
 
 /** Numéro du jour (compte les jours depuis le 1er janvier 2026, heure de La Réunion). */

@@ -1,5 +1,5 @@
 /* Sonothèque KwFX dans Match-3 Péi : vrais bruitages (ElevenLabs, sans aucune voix) tirés de la sonothèque KwFX
-   et du jeu Cascade Péi. Web Audio : lecture instantanée, hauteur variable, boucles pour la musique et les ambiances.
+   et du jeu Kaskad péi. Web Audio : lecture instantanée, hauteur variable, boucles pour la musique et les ambiances.
    Aucun son avant le premier toucher. Désactivable avec le réglage « Sons ». Suspendu quand l'onglet est caché. */
 (function (root) {
   'use strict';

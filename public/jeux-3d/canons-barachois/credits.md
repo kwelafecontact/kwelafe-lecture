@@ -3,7 +3,7 @@
 - Jeu et code : Kwélafé Production, moteur KwFX (mer et ciel).
 - Moteur 3D : Three.js (licence MIT). Police : Bangers (SIL OFL).
 - Navires, batterie et canons : modèles 3D générés par le code pour ce jeu.
-- Sons de lètchis : repris de Bichik Rush ; sons de canon et d'éclaboussure : synthèse WebAudio.
+- Sons de lètchis : repris de Bisik rush ; sons de canon et d'éclaboussure : synthèse WebAudio.
 
 Faits historiques du carnet : Wikipédia (Raid sur Saint-Paul, La Buse), Gazette et pdavis.nl (escadre de Rowley, 1809 et 1810), britishempire.co.uk, archeologie.culture.gouv.fr, documents du TCO et du Département de La Réunion, Routard.
 Date de la capture de la Vierge du Cap : 8 avril 1721 (deux sources divergeaient, tranchée par deux recherches supplémentaires).
