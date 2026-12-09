@@ -121,7 +121,7 @@ function finir(){
     ['Durée',Math.floor(R.t/60)+' h '+Math.round(R.t%60)+' min'],
     ['Huile récoltée',Math.round(R.huile)+' mL sur '+Math.round(R.M0)+' mL possibles'],
     ['Huile récupérée',Math.round(rec*100)+' %'],
-    ['Huile perdue (vapeur non condensée)',Math.round(R.perdu)+' mL'],
+    ['Huile non récupérée (vapeur non condensée)',Math.round(R.perdu)+' mL'],
     ['Bois brûlé',Math.round(R.bois)+' kg'],
     ['Bois par kg d\'huile',R.huile>0?Math.round(boisKgHuile)+' kg':'sans objet']
   ],texte:txt+(pb?'':' (mode tranquille : pas d\'étoiles à gagner, juste le plaisir d\'essayer)'),rejouer:function(){G.raz()}});

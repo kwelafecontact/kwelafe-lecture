@@ -1,0 +1,52 @@
+Plaisir de jeu · labo-canne · paysage · 50 s · 2026-12-09T01:13:33.966Z
+Actions: 48
+{
+ "plaisir": 81,
+ "verdict": "BON",
+ "insuf": false,
+ "appliques": [
+  "plafondFlash",
+  "budgetParticules",
+  "finEnBeaute",
+  "soutienFrustration",
+  "echoTouche",
+  "etincelleSurprise"
+ ],
+ "mesures": {
+  "actifMs": 46493,
+  "entrees": 38,
+  "reactivite": 1,
+  "latenceMs": 0,
+  "recompensesParMin": 9,
+  "irregularite": 0.59,
+  "plusLongSilenceMs": 10,
+  "varietes": 7,
+  "meilleureSerie": 5,
+  "multiplicateurMax": 1.5,
+  "premiereRecompenseMs": 9397,
+  "vie": 0.084,
+  "objectifVisible": true,
+  "motsDurs": "perdu",
+  "flux": {
+   "etat": "flow",
+   "taux": 1,
+   "n": 7
+  },
+  "points": 0,
+  "reussites": 7
+ },
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 8.8",
+  "imprevu 5",
+  "creux 10",
+  "escalade 5",
+  "objectif 10",
+  "variete 8.3",
+  "vie 5",
+  "douceur 1",
+  "demarrage 3.3"
+ ]
+}
+Erreurs: []

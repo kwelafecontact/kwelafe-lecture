@@ -1,0 +1,21 @@
+Plaisir de jeu · labo-geranium · paysage · 45 s · 2026-12-09T01:02:02.716Z
+Actions: 41
+{
+ "plaisir": 73,
+ "verdict": "BON",
+ "insuf": false,
+ "comp": [
+  "reactivite 12.6",
+  "latence 5",
+  "rythme 14",
+  "imprevu 0",
+  "creux 10",
+  "escalade 10",
+  "objectif 10",
+  "variete 1.7",
+  "vie 0",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Erreurs: []
