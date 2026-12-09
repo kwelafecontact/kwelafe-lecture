@@ -1,0 +1,34 @@
+Plaisir de jeu · nouvel-an (pete-petard-v3) · classique · portrait · 100 s jouées · 2026-12-09T01:25:52.160Z
+Phases vues: {"actif":90,"speciales":3,"accalmie":10} parties finies: 0 niveau max: 2 questions ouvertes: 1
+{
+ "score": 1116,
+ "vies": 3,
+ "niv": 2,
+ "plaisir": 91,
+ "naturel": 91,
+ "verdict": "JOUISSIF",
+ "mes": {
+  "act": 90000,
+  "ent": 46,
+  "rpm": 29.3,
+  "prem": 1965,
+  "silence": 10307,
+  "vari": 9,
+  "serie": 47
+ },
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 1.9",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie null",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Aucune erreur de page

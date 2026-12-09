@@ -1,0 +1,34 @@
+Plaisir de jeu · nouvel-an (pete-petard-v3) · zen · portrait · 60 s jouées · 2026-12-09T01:22:12.426Z
+Phases vues: {"actif":40,"speciales":5,"accalmie":13} parties finies: 0 niveau max: 2 questions ouvertes: 1
+{
+ "score": 304,
+ "vies": 3,
+ "niv": 2,
+ "plaisir": 96,
+ "naturel": 96,
+ "verdict": "JOUISSIF",
+ "mes": {
+  "act": 61659,
+  "ent": 17,
+  "rpm": 17.5,
+  "prem": 1886,
+  "silence": 6308,
+  "vari": 8,
+  "serie": 17
+ },
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 6.3",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie null",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Aucune erreur de page

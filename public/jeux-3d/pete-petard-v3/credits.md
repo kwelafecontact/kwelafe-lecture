@@ -13,4 +13,6 @@
 | Bruitages KwFX (kwelafe-fx-sons.js) | ElevenLabs | Idem |
 | Letchi précieux (3D, ../commun/letchi-precieux.js) et sons diamant, aspire, absorbe, tink (sons/) | Repris de M. Edmond Albius, générés avec ElevenLabs | Usage commercial autorisé par l'abonnement |
 
+| Quiz du 31 (../commun/kwelafe-quiz-nouvel-an.js) | 35 questions écrites pour Kwélafé (feu d'artifice, fêtes de fin d'année, La Réunion) | Propriété Kwélafé |
+
 Aucune voix. Aucun personnage, logo ou nom commercial protégé.
