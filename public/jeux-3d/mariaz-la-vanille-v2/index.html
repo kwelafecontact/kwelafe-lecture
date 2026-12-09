@@ -135,6 +135,7 @@
   #menu > :first-child { margin-top:auto; } #menu > :last-child { margin-bottom:auto; }
   @media (max-height:820px) { #menu .titre { font-size:clamp(52px, 11vw, 96px); } #menu .titreFleur { width:72px; } #menu .regle { margin-top:12px; padding:8px 14px 10px; } #menu .defi { margin-top:10px; } }
   @media (max-width:500px) { #menu { padding-top:60px; } #menu .titre { font-size:50px; } #menu .titreFleur { width:56px; margin-bottom:-6px; } #menu .sous { font-size:15px; margin-top:8px; } #menu .modes { margin-top:12px !important; gap:8px !important; } #menu .btn { padding:11px 22px; font-size:18px; } #menu .btn.mini { padding:8px 12px; font-size:14px; } #menu .defi { font-size:13px; padding:6px 12px; } #menu .regle .consigne { font-size:14px; } #menu .regle b { font-size:19px; } }
+  @media (max-width:500px) and (min-height:600px) { #menu .regle { margin-top:8px; padding:8px 12px; } #menu .regle .consigne { font-size:12.5px; line-height:1.3; } #menu .defi { display:none; } #menu .modes { gap:8px; } }
   @media (max-height:500px) { #menu .titre { font-size:54px; } #menu .sous { margin-top:4px; font-size:15px; } #menu .regle, #menu .defi, #menu .titreFleur { display:none; } #menu .modes { flex-direction:row !important; margin-top:10px !important; gap:10px !important; } #menu .btn { padding:9px 18px; font-size:16px; } #menu .btn small { display:none; } #menu { padding-top:46px; justify-content:flex-start; } }
   .panneau:not(.on) * { pointer-events:none !important; }
   .panneau.on { opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; }
@@ -275,6 +276,10 @@
 <script src="../commun/kw-confort.js?v=1"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
 <script src="../commun/kwelafe-fx-insectes3d.js?v=2"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -294,6 +299,14 @@ const PETIT = Math.min(innerWidth, innerHeight) < 500 || /iPhone/.test(navigator
 
 // Carnet du planteur : faits vérifiés (Wikipédia, Département de La Réunion, planet-vie ENS, DAAF Réunion, cahier des charges IGP « Vanille de l'île de La Réunion », Cornell, UF/IFAS)
 const FAITS = [
+  "Edmond est né en 1829 à Sainte-Suzanne. Il a reçu le nom d'Albius en 1848, à l'abolition de l'esclavage : « Albius » vient d'albus, le blanc, comme la fleur.",
+  "La fleur de vanille ne reste ouverte que quelques heures le matin. Si personne ne la marie ce jour-là, elle se fane et ne donnera pas de gousse.",
+  "Après la cueillette, la gousse verte n'a presque pas d'odeur. L'ébouillantage, l'étuvage puis le séchage au soleil durent des mois et font naître l'arôme.",
+  "On appelle « vanille Bourbon » la vanille de La Réunion, qui s'appelait île Bourbon. Elle est cultivée surtout dans l'Est, autour de Sainte-Suzanne et Saint-André.",
+  "Une orchidée de vanille est une liane : elle grimpe sur un tuteur, s'accroche par des racines aériennes et peut mesurer plusieurs mètres.",
+  "Une gousse de vanille met environ neuf mois à mûrir après le mariage de la fleur. Le planteur doit donc être patient.",
+  "Edmond Albius a découvert son geste très jeune, avec une simple tige et le pouce. Son procédé est toujours utilisé dans le monde entier.",
+  "Une statue d'Edmond Albius se trouve à Sainte-Suzanne. Sa découverte a fait de La Réunion un grand producteur de vanille au XIXe siècle.",
   "En 1841, à Sainte-Suzanne, Edmond, un enfant esclave de 12 ans, découvre comment polliniser la fleur de vanille à la main.",
   "Son geste : une fine baguette pour soulever la petite languette (le rostellum) qui sépare les organes de la fleur, puis le pouce pour les rapprocher.",
   "La vanille vient du Mexique. À La Réunion, l'abeille qui la pollinise là-bas n'existe pas : sans la main de l'homme, presque aucune gousse.",
@@ -740,6 +753,13 @@ const fx = window.KwFX ? KwFX.init({
   cibleScore: $('score'), dprMax: PETIT ? 1.5 : 2,
   onHitStop: ms => { arret = Math.max(arret, ms / 1000); }
 }) : null;
+try { fx.iakwfx({ jeu: 'mariaz-la-vanille' }).maitre({ auto: true, journal: false }); } catch (e) {}
+const PL = window.KwFX_PLAISIR || null;
+if (PL && fx) try { PL.echoToucher(fx, { effet: 'gouttesBrillantes', intensite: 0.3, actif: () => etat === 'jeu' }); } catch (e) {}
+const PQ = (() => { try { if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null; const m = location.search.match(/[?&]perf=([0-9.]+)/);
+  return KwFX_PERF.resolution({ min: 0.65, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined, appliquer: e => { try { renderer.setPixelRatio(Math.min(devicePixelRatio, PETIT ? 1.75 : 2) * e); resize(); } catch (x) {} } }); } catch (e) { return null; } })();
+// petites récompenses : le jeu les envoie à KwFX pour que chaque geste soit salué
+const fete = (m, wp) => { if (!fx) return; try { const e = fxEcran(wp); if (PL && PL.MOMENTS && PL.MOMENTS[m]) PL.celebrer(fx, m, e.x, e.y); else fx.joue('etoiles', { x: e.x, y: e.y }); } catch (x) {} };
 const fxEcran = v => toScreen(v instanceof THREE.Vector3 ? v : v.obj.getWorldPosition(new THREE.Vector3()));
 
 // ---------------------------------------------------------------- partie
@@ -781,7 +801,8 @@ function voler(type, g, x, y) {
   setTimeout(() => { e.remove(); if (type === 'verte') affVert += g; else if (type === 'exception') affExc += g; else affNoire += g; majPanier(); cible.classList.remove('saute'); void cible.offsetWidth; cible.classList.add('saute'); jouer('cueille', 0.25, 1.4); }, 760);
 }
 function majVies() { if (calme()) { $('vies').innerHTML = `<div class="temps" style="color:#ffd24a;text-shadow:0 3px 0 #8a5a00">★ ${etoilesC}</div>`; return; } $('vies').innerHTML = [0, 1, 2].map(i => `<img src="icones/fleur.webp" alt="" class="${i >= vies ? 'perdue' : ''}">`).join(''); }
-function majNiveau() { $('niveau').textContent = 'Jour ' + niveau; const e = $('niveau'); e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
+const JOURS_MAX = 150;
+function majNiveau() { $('niveau').textContent = 'Jour ' + Math.min(niveau, JOURS_MAX) + ' / ' + JOURS_MAX; const e = $('niveau'); e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); }
 function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); if (vies === 0) finPartie(); }
 function compter(type, n = 1) { stats[type] = (stats[type] || 0) + n; const d = defiDuJour(); if (!d.fait && d.type === type && stats[type] >= d.cible) { save.defi.fait = true; save.noire += 30; sauver(); bandeau('Défi du jour réussi ! +30 g de vanille noire', 3); son.niveau(); } }
 function majBonus() {
@@ -883,6 +904,7 @@ function marier(f, parfait) {
   if (fx) { const s0 = fxEcran(wp); fx.evenement('bonne', { x: s0.x, y: s0.y, points: pts, couleur: f.or ? '#ffd24a' : '#f4e7a0' }); fx.joue('etoiles', { x: s0.x, y: s0.y, intensite: 1 }); fx.joue('etoiles', { x: s0.x, y: s0.y - 30, intensite: parfait || f.or ? 1 : 0.7 }); fx.joue('etincelles', { x: s0.x, y: s0.y, intensite: 0.9 }); /* gerbe d'étoiles large : elle dépasse du doigt */ if (f.or) fx.joue('poussiereOr', { x: s0.x, y: s0.y, intensite: 0.8 }); if (serie % 8 === 0) fx.evenement('combo', { n: serie, x: s0.x, y: s0.y }); }
   const kr = anneauRayon(f), taille = f.boss ? 2 : parfait ? 2 : kr < 0.6 ? 1 : 0;   // bon moment = grande gousse, trop tôt = petite, entre les deux = moyenne
   if (!f.boss) { const wq = f.obj.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 2.3, 0)); if (taille === 1) setTimeout(() => popup('Gousse moyenne', wq, 'chaine'), 100); else if (taille === 0) setTimeout(() => popup('Petite gousse… trop tôt', wq, 'aie'), 100); }
+  fete(parfait || f.or ? 'pousse' : 'semis', wp); if (serie > 0 && serie % 4 === 0 && fx) fx.evenement('trouve', { x: fxEcran(wp).x, y: fxEcran(wp).y });
   fermer(f); f.marie = true; pousserGousse(f, !!f.boss, taille);
   maries++; if (calme() && Math.floor(maries / 10) > etoilesC) { etoilesC = Math.floor(maries / 10); bandeau('★ Une étoile de plus !', 1.6); son.bonus(); majVies(); }
 }
@@ -907,6 +929,7 @@ function cueillir(g) {
   if (g.etat === 'serin') setTimeout(() => popup(txt, wp.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80); else popup(txt, wp.clone().add(new THREE.Vector3(0, 0.9, 0)), 'aie');
   { const s0 = toScreen(wp); voler(exc ? 'exception' : 'verte', poids, s0.x, s0.y); }
   if (exc) { grain(wp, [1, 0.88, 0.3], 70, 1.8, 75); if (fx) { const s1 = fxEcran(wp); fx.joue('poussiereOr', { x: s1.x, y: s1.y, intensite: 1 }); } }
+  if (g.etat === 'serin') fete('livraison', wp);
   if (fx) { const s0 = fxEcran(wp); if (g.etat === 'serin' && !g.maigre) fx.evenement('bonne', { x: s0.x, y: s0.y, points: pts, couleur: '#f2d040' }); else fx.evenement('presque', { x: s0.x, y: s0.y }); }
   g.etat = 'cueillie'; g.t = 0;
 }
@@ -1048,6 +1071,7 @@ function boucle() {
   if (enPause) { composer.render(); requestAnimationFrame(boucle); return; }
   if (arret > 0) { arret -= dt; dt *= 0.05; }   // arrêt sur image demandé par KwFX
   matP.uniforms.echelle.value = H * renderer.getPixelRatio() / viewH * 0.03;
+  if (PQ) PQ.image(dt * 1000);
   majPrecieux(dt); majMeteo(dt);
   if (etat === 'jeu') {
     temps += dt; phaseT += dt; charge = Math.min(RECHARGE, charge + dt); if (ralenti > 0) ralenti -= dt; if (frenesie > 0) frenesie -= dt; majBonus();
@@ -1059,7 +1083,7 @@ function boucle() {
       if (niveau >= (calme() ? 3 : 2)) { prochaineTache -= dt; if (prochaineTache <= 0) { lancerTache(); prochaineTache = calme() ? 16 + rnd(0, 6) : Math.max(4, 11 - niveau) + rnd(0, 4); } }
       if (phaseT > dureePhase()) finDeNiveau();
     } else if (phase === 'accalmie') {
-      if (phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) fx.evenement('niveau', { niveau }); if (calme()) montrerFait(); }
+      if (phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.2; niveau++; son.niveau(); vitesseMusique(); majNiveau(); reposerLianes(); bandeau('Jour ' + niveau + ' / ' + JOURS_MAX + ' : 6 h, les fleurs s\'ouvrent', 1.8); if (fx) { fx.evenement('niveau', { niveau }); if (niveau % 10 === 0) { fx.evenement('record', { x: innerWidth / 2, y: innerHeight * 0.4 }); montrerFait(); } if (niveau === JOURS_MAX) fx.evenement('victoire', { x: innerWidth / 2, y: innerHeight * 0.4 }); } if (calme()) montrerFait(); }
     }
   } else if (etat === 'menu') { lumiereMatin(0.55); ambiance -= dt; if (ambiance <= 0 && grappes.length) { ambiance = 1.4; if (fleurs.length < 4) { const l = grappes.filter(g => !g.fleur); if (l.length) creerFleur(l[Math.floor(Math.random() * l.length)], 3.5); } } }
   for (let i = fleurs.length - 1; i >= 0; i--) {
