@@ -26,7 +26,7 @@ export const QUESTIONS = {
   C: 'Trouve la commune', S: 'Trouve le sommet', Z: 'Trouve ce lieu des Hauts', V: 'Trouve ce village', M: 'Trouve ce bord de mer', L: 'Trouve ce site', Q: 'Trouve ce quartier',
 };
 /** Les rangs du cartographe : plus on gagne d'étoiles, plus le titre grandit. */
-export const RANGS = [[0, 'Moussaillon'], [6, 'Marin'], [15, 'Pilote'], [27, 'Navigateur'], [38, 'Cartographe'], [50, 'Grand cartographe']];
+export const RANGS = [[0, 'Moussaillon'], [6, 'Marin'], [18, 'Pilote'], [45, 'Navigateur'], [100, 'Cartographe'], [200, 'Grand cartographe'], [350, 'Maître de l’île'], [550, 'Légende de l’île']];
 export const rangPour = e => RANGS.filter(r => e >= r[0]).pop()[1];
 
 export const TYPES = {
@@ -171,6 +171,52 @@ export const NIVEAUX = [];
   });
 })();
 export const TOUS_LES_IDS = Object.keys(LIEUX);
+
+// ---- 11 saisons de 12 niveaux : 18 niveaux d'histoire + 132 = 150 niveaux ----
+// Chaque saison a son thème (une région, un type de lieu, puis les experts). Les lieux de la saison tournent d'un niveau à l'autre
+// pour que tous passent plusieurs fois, la zone de réussite se resserre peu à peu et la liste s'allonge.
+const regionDe = l => {
+  const dy = (l.lat - (-21.115)) * 111, dx = (l.lon - 55.536) * 104;
+  if (Math.hypot(dx, dy) < 9) return 'hauts';
+  const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+  return a >= 45 && a < 135 ? 'nord' : a >= 135 && a < 225 ? 'ouest' : a >= 225 && a < 315 ? 'sud' : 'est';
+};
+const parRegion = r => TOUS_LES_IDS.filter(id => regionDe(LIEUX[id]) === r);
+const parTypes = ts => TOUS_LES_IDS.filter(id => ts.includes(LIEUX[id].type));
+export const SAISONS = [
+  { id: 'nord', nom: 'Saison 1 · Le Nord', pool: () => parRegion('nord') },
+  { id: 'est', nom: 'Saison 2 · L’Est', pool: () => parRegion('est') },
+  { id: 'sud', nom: 'Saison 3 · Le Sud', pool: () => parRegion('sud') },
+  { id: 'ouest', nom: 'Saison 4 · L’Ouest', pool: () => parRegion('ouest') },
+  { id: 'hauts', nom: 'Saison 5 · Les Hauts', pool: () => parRegion('hauts') },
+  { id: 'communes', nom: 'Saison 6 · Les communes', pool: () => parTypes(['C']) },
+  { id: 'sommets', nom: 'Saison 7 · Sommets et cirques', pool: () => parTypes(['S', 'Z']) },
+  { id: 'villages', nom: 'Saison 8 · Villages, sites et quartiers', pool: () => parTypes(['V', 'L', 'Q']) },
+  { id: 'mer', nom: 'Saison 9 · Le bord de mer', pool: () => parTypes(['M']) },
+  { id: 'experts', nom: 'Saison 10 · Les experts', pool: () => TOUS_LES_IDS.slice() },
+  { id: 'maitre', nom: 'Saison 11 · Maître cartographe', pool: () => TOUS_LES_IDS.slice() },
+];
+(function construireSaisons() {
+  const PAR = 12, total = SAISONS.length * PAR, debut = NIVEAUX.length;
+  const centre = ll2xz(-21.115, 55.536);
+  SAISONS.forEach((sa, ci) => {
+    let pool = sa.pool();
+    // une saison trop petite est complétée par les lieux les plus proches de son centre
+    if (pool.length < 10) {
+      const cx = pool.reduce((a, id) => a + LIEUX[id].x, 0) / (pool.length || 1) || centre.x, cz = pool.reduce((a, id) => a + LIEUX[id].z, 0) / (pool.length || 1) || centre.z;
+      const autres = TOUS_LES_IDS.filter(id => !pool.includes(id)).sort((p, q) => Math.hypot(LIEUX[p].x - cx, LIEUX[p].z - cz) - Math.hypot(LIEUX[q].x - cx, LIEUX[q].z - cz));
+      pool = pool.concat(autres.slice(0, 10 - pool.length));
+    }
+    const ordre = melangerGraine(pool, graine(ci * 331 + 17));
+    for (let k = 0; k < PAR; k++) {
+      const n = NIVEAUX.length + 1, t = (n - debut - 1) / (total - 1);
+      const taille = Math.min(ordre.length, 12, 6 + Math.floor(ci * 0.3) + Math.floor(k / 4));
+      const lieux = []; for (let i = 0; i < taille; i++) lieux.push(ordre[(k * taille + i) % ordre.length]);
+      NIVEAUX.push({ n, chapitre: sa.id, chapitreNom: sa.nom, rang: k + 1, nbDuChapitre: PAR,
+        lieux: melangerGraine([...new Set(lieux)], graine(n * 7919 + 13)), echelle: Math.max(0.5, 0.88 - 0.38 * t) });
+    }
+  });
+})();
 
 /** Niveau « Tour de l'île » (sans fin) : n = 1, 2, 3… */
 export function niveauInfini(n) {
