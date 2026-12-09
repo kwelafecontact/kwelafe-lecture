@@ -7,6 +7,7 @@ import {PALMISTE} from './palmiste-data.js';
 import {FANJAN} from './fanjan-data.js';
 import {MAHOT} from './mahot-data.js';
 import {REMPART} from './rempart-data.js';
+import {CALUMET} from './calumet-data.js';
 export const PHI=(1+Math.sqrt(5))/2, ANGLE_OR=Math.PI*2/(PHI*PHI); // 137,508°
 export const FIB=[1,2,3,5,8,13,21,34,55];
 const DEG=Math.PI/180;
@@ -353,7 +354,7 @@ function depuisBlender(D){const P=new Int16Array(b64(D.pos).buffer),N=new Int8Ar
   const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(C.length);
   for(let i=0;i<P.length;i++)pos[i]=P[i]/20000;for(let i=0;i<N.length;i++)nor[i]=N[i]/127;for(let i=0;i<C.length;i++)col[i]=Math.pow(C[i]/255,2.2);
   return {pos,nor,col,idx:I};}
-const BLENDER={5:TAKAMAKA,9:PALMISTE,12:FANJAN,13:MAHOT,16:REMPART};
+const BLENDER={5:TAKAMAKA,9:PALMISTE,12:FANJAN,13:MAHOT,16:REMPART,17:CALUMET};
 export function genererPhi(k,H){
   if(BLENDER[k]&&!/[?&]blender=0\b/.test(location.search))return depuisBlender(BLENDER[k]);
   const f=FICHES[k];if(!f)return null;
