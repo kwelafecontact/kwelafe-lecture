@@ -1,0 +1,22 @@
+Plaisir de jeu · cascade-pei-v2 · zen · paysage · 60 s jouées · 2026-12-09T00:00:55.907Z
+Bilan: {"coups":16,"etats":{"play/falling":52,"play/idle":16,"play/clearing":49}} parties finies: 0
+{
+ "plaisir": 100,
+ "naturel": 100,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "comp": [
+  "reactivite 19.7",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 10",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie null",
+  "douceur 5",
+  "demarrage 4.9"
+ ]
+}
+Aucune erreur de page

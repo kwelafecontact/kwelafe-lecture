@@ -41,6 +41,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f4a1a;font-family:"B
 .lig b{color:var(--or)}.lig .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;font-size:16px;margin-left:auto}
 .fait{font-size:15px;font-weight:600;text-align:left;margin:6px 0;line-height:1.3}
 .fait.vide{opacity:.35}
+#aide .modes{position:sticky;bottom:-24px;margin-top:8px;padding:14px 0 4px;background:linear-gradient(rgba(10,30,5,0),rgba(10,30,5,.96) 38%)}
+@media (max-height:520px){#aide .gros{font-size:30px!important}#aide .fait{font-size:13px;margin:3px 0;line-height:1.25}#aide .voile{padding:12px 20px 18px;max-width:640px;max-height:96vh}}
 #btnSon{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(10,30,5,.75);display:flex;align-items:center;justify-content:center;z-index:30;color:#fff;pointer-events:auto;cursor:pointer}
 #btnSon:focus-visible,.btn:focus-visible{outline:3px solid #FFD84D;outline-offset:2px}
 @media (max-height:520px){.titre{font-size:44px;margin-top:6px}.sous,.consigne{display:none}.modes{margin-top:8px;gap:8px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;font-size:16px}.petit{font-size:13px}.lien{margin-top:6px;padding:5px 12px}.voile{max-height:94vh;padding:12px 18px}.gros{font-size:44px!important}}
@@ -152,6 +154,9 @@ input[type=range]{width:100%;accent-color:#ffb21e}
 <script src="../commun/kwelafe-fx.js?v=46"></script>
 <script src="../commun/pixi.min.js"></script>
 <script src="../commun/pixi-filters.js"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
 <script src="../commun/kwelafe-fx-perf.js"></script>
 <script src="../commun/kwelafe-fx-progression.js"></script>
 <script>
@@ -181,6 +186,9 @@ const hsvS=(h)=>"#"+hsv(h).toString(16).padStart(6,"0");
 const fx=window.KwFX?KwFX.init({theme:"fruits",public:"enfant",manga:1,mode:"probleme",support:"web",jeu:"cascade-pei",
   complement:true,secousses:false,bonusRares:false,collection:false,sons:false,messages:false,echelleMessages:.8,dprMax:KwPremium.dpr(Math.min(2,innerWidth<700?1.5:2)),reduireAnimations:!KwPremium.animations()}):null;
 if(fx&&fx.calque)fx.calque.style.zIndex="5";
+try{if(fx&&fx.iakwfx&&window.KwFX.iakwfx&&window.KwFX.iakwfx.maitre)fx.iakwfx({jeu:"cascade-pei"}).maitre({auto:true,journal:false});}catch(e){}
+const PL=window.KwFX_PLAISIR,FXP={joue:(n,o)=>fx&&fx.joue&&fx.joue(n,o),evenement:(t,o)=>fx&&fx.evenement&&fx.evenement(t,o)};
+try{if(PL&&PL.echoToucher)PL.echoToucher(FXP,{intensite:.3,actif:()=>mode==="play"});}catch(e){}
 let fxBudget=0,onoT=0;
 const hexS=c=>"#"+(c>>>0).toString(16).padStart(6,"0").slice(-6);
 function ono(txt,x,y,k=.8){if(!fx)return;const t=performance.now();if(t-onoT<520)return;onoT=t;try{fx.onomatopee(txt,{x,y},k);}catch(e){}}
@@ -661,6 +669,7 @@ function nettoie(){
   pop((G.cascade>1?"Cascade ×"+G.cascade+"  ":"")+"+"+pts,OX+(mc+.5)*CELL,OY+(mr+.5)*CELL,G.cascade>1?"#ffd24a":"#fff",G.cascade>1?34:28);
   sfx("pop",1,1+Math.min(.6,(G.cascade-1)*.12));sfx("popjus",.7,1+Math.min(.5,nb*.03));vib(10);
   palierCascade(G.cascade);
+  try{const ex=OX+(mc+.5)*CELL,ey=OY+(mr+.5)*CELL;fx.evenement("bonne",{x:ex,y:ey});if(nb>=5||G.cascade>1)fx.evenement("coupe",{x:ex,y:ey});if(nb>=6||G.cascade>2)fx.evenement("trouve",{x:ex,y:ey});if(PL&&PL.celebrer&&G.cascade>=2)PL.celebrer(FXP,G.cascade>=3?"pret":"pousse",ex,ey);}catch(e){}
   G.state="clearing";G.timer=G.tlong?.85:.45;G.tlong=false;
 }
 /* jauge du Piton de la Fournaise : chaque fruit coupé la remplit ; pleine, touche 🌋 pour une éruption qui vide la sorte de fruit la plus nombreuse */
@@ -685,7 +694,7 @@ function precieuxLibere(c,r){
   G.prCnt=(G.prCnt||0)+1;goal(-8);evt("pre");addTemps(4);
   const x=OX+(c+.5)*CELL,y=OY+(r+.5)*CELL;
   sfx("diamant",.9);sfx("kw-tourbillon",.8);sfx("kw-absorption",.9);G.fx.push({k:"vortex",x,y,t:0,life:.75,col:"#ff9cc0"});pop("Letchi précieux !",x,y-CELL*1.6,"#ff9cc0",36);G.bonus+=80;secoue(5);
-  if(fx){try{fx.joue("pepite",{x,y,intensite:1.2});fx.joue("etoiles",{x,y});ono("DING !",x,y-CELL*.5,.9);}catch(e){}}
+  if(fx){try{fx.joue("pepite",{x,y,intensite:1.2});fx.joue("etoiles",{x,y});ono("DING !",x,y-CELL*.5,.9);fx.evenement("pepite",{x,y});}catch(e){}}
   // le letchi vole vers l'onglet des letchis
   const L=LTo(),cible=L&&L.positionOnglet&&L.positionOnglet();
   if(!cible)return;
@@ -919,7 +928,7 @@ function down(x,y){
      G.sel=null;G.drag=null;G.hint=null;G.coups--;G.gestes++;G.cascade=1;G.last=null;G.forced.push({cell:k0});nettoie();return;}}
   if(G.sel&&Math.abs(G.sel[0]-p[0])+Math.abs(G.sel[1]-p[1])===1){const s=G.sel;G.sel=null;essaie(s[0],s[1],p[0]-s[0],p[1]-s[1]);return;}
   const k=G.grid[p[0]][p[1]];if(!k||k.bl){sfx("erreur",.5);return;}
-  G.sel=p;G.drag={x,y,p};sfx("selection",.7,1+p[0]*.03);
+  G.sel=p;G.drag={x,y,p};sfx("selection",.7,1+p[0]*.03);try{fx.evenement("clic",{x,y});}catch(e){}
 }
 function move(x,y){
   if(mode!=="play"||!G||!G.drag||G.state!=="idle")return;
