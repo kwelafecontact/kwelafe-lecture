@@ -11,7 +11,7 @@
   var QUALITES = ['auto', 'safe', 'low', 'medium', 'high', 'ultra'];
 
   function profilDefaut() {
-    return { v: VERSION, debloque: 1, etoiles: {}, meilleur: {}, boosters: { maillet: 0, echange: 0 }, record60: 0, deja: {}, tutos: {}, reglages: Object.assign({}, REGLAGES_DEFAUT) };
+    return { v: VERSION, debloque: 1, etoiles: {}, meilleur: {}, boosters: { maillet: 0, echange: 0 }, record60: 0, jour: '', trankil: { fruits: 0, seances: 0, record: 0 }, savoirs: {}, deja: {}, tutos: {}, reglages: Object.assign({}, REGLAGES_DEFAUT) };
   }
   function entier(v, min, max, def) { v = Math.floor(Number(v)); return isFinite(v) && v >= min && v <= max ? v : def; }
   function dictNombres(o, max) {
@@ -27,6 +27,10 @@
     d.etoiles = dictNombres(o.etoiles, 3);
     d.meilleur = dictNombres(o.meilleur, 99999999);
     d.record60 = entier(o.record60, 0, 99999999, 0); // meilleur score du Défi 60 secondes
+    d.jour = (typeof o.jour === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.jour)) ? o.jour : ''; // dernier Défi du jour réussi (date locale)
+    d.trankil = { fruits: 0, seances: 0, record: 0 };
+    if (o.trankil && typeof o.trankil === 'object') { d.trankil.fruits = entier(o.trankil.fruits, 0, 99999999, 0); d.trankil.seances = entier(o.trankil.seances, 0, 999999, 0); d.trankil.record = entier(o.trankil.record, 0, 99999999, 0); }
+    d.savoirs = {}; if (o.savoirs && typeof o.savoirs === 'object') Object.keys(o.savoirs).slice(0, 60).forEach(function (k) { if (/^[a-z0-9_]{1,24}$/.test(k) && o.savoirs[k] === true) d.savoirs[k] = true; });
     if (o.boosters && typeof o.boosters === 'object') {
       d.boosters.maillet = entier(o.boosters.maillet, 0, 99, 0);
       d.boosters.echange = entier(o.boosters.echange, 0, 99, 0);
