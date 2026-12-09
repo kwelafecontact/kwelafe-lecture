@@ -179,7 +179,7 @@ function creerActeurs() {
   const choisi = PERSOS[save.enfant] || PERSOS.lina;
   const h = { humain: true, nom: choisi.nom, ...choisi };
   const noms = NOMS_BOTS.filter(n => n !== choisi.nom).sort(() => Math.random() - 0.5).slice(0, 5);
-  const iqs = [0.92, 0.84, 0.76, 0.68, 0.58].sort(() => Math.random() - 0.5);
+  const iqs = [0.94, 0.86, 0.78, 0.7, 0.62].sort(() => Math.random() - 0.5);
   const defs = [h, ...noms.map((n, i) => ({ humain: false, nom: n, iq: iqs[i], peau: pick(PEAUX), haut: pick([0xff8a2a, 0x7a4ad8, 0x2fb86a, 0xffd23a, 0xe83a6a, 0x3ac8d8]), bas: pick([0x2a4a7a, 0x3a3a48, 0x6a4a2a, 0x2a6a4a]), cheveux: pick([0x120a04, 0x2a160a, 0x6a3a14, 0x0a0a0a]), style: pick(['none', 'casquette', 'hibiscus', 'none'])}))];
   defs.forEach((d, i) => {
     const p = creerPerso(d); scene.add(p.g);
@@ -234,7 +234,7 @@ function suivante(premiere) {
 }
 function commencerQuestion() {
   phase = 'question'; tPhase = 0; $('btnIndice').disabled = indicesRestants <= 0; sfx('eclat', 0.35, 1.2);
-  const fac = q.d; for (const a of acteurs) { if (a.humain || a.etat !== 'vit') continue; a.sait = Math.random() < a.iq * (1.08 - 0.15 * (fac - 1)); a.side = a.sait ? sideBon : -sideBon; a.delai = rnd(0.5, Math.min(4.6, dureeQ * 0.55)); a.cible = null; a.suit = !a.sait && Math.random() < 0.5; a.change = false; }
+  const fac = q.d; for (const a of acteurs) { if (a.humain || a.etat !== 'vit') continue; a.sait = Math.random() < clamp(a.iq * (1.12 - 0.12 * (fac - 1)) + (mode === 'probleme' ? 0.012 * qIdx : 0), 0.35, 0.97); a.side = a.sait ? sideBon : -sideBon; a.delai = rnd(0.5, Math.min(4.6, dureeQ * 0.55)); a.cible = null; a.suit = !a.sait && Math.random() < 0.5; a.change = false; }
   if (qIdx === 0 && save.parties < 3) { $('aideDeplace').style.display = 'block'; setTimeout(() => $('aideDeplace').style.display = 'none', 4500); }
 }
 function indice() {
