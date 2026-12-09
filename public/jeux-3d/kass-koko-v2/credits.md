@@ -19,3 +19,6 @@ Aucune voix, aucun son synthétisé par le code, aucun personnage ou logo tiers.
 | Défi du jour | Code Kwélafé Production (aucune ressource externe) | Propriété Kwélafé |
 | sons/ impact, presque, victoire | Pack de sons KwFX (ElevenLabs) | Usage commercial (abonnement) |
 | Lot 2 KwFX : éclats aux couleurs du coco, rayons, feux d'artifice, confettis, onomatopées, transitions de niveau | Moteur KwFX et particules GPU du jeu (aucun Canvas 2D ajouté) | Propriété Kwélafé |
+| Papillons et abeille 3D (KwFX Insectes 3D, variante phorbanta de La Réunion) | Moteur KwFX de Kwélafé Production (calculés par le code) | Propriété Kwélafé |
+| Respiration du mode calme, mots créoles (koko, dolo, lamèr, solèy, sab, zoizo, papiyon) | Code Kwélafé Production ; mots à faire relire (graphie de l'Académie de La Réunion) | Propriété Kwélafé |
+| iakwfx Maître de jeu, KwFX Plaisir | Moteur KwFX de Kwélafé Production | Propriété Kwélafé |
