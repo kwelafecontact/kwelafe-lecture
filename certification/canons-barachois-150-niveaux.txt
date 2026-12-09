@@ -1,0 +1,9 @@
+niveau 1 : Niveau 1 / 150 · état jeu · 2 navires
+niveau 10 : Niveau 10 / 150 · état jeu · 3 navires
+niveau 30 : Niveau 30 / 150 · état jeu · 6 navires
+niveau 60 : Niveau 60 / 150 · état jeu · 8 navires
+niveau 100 : Niveau 100 / 150 · état jeu · 11 navires
+niveau 149 : Niveau 149 / 150 · état jeu · 14 navires
+niveau 150 : Niveau 150 / 150 · état jeu · 16 navires
+fin : {"etat":"fin","titre":"Bourbon est sauvée ! 150 niveaux franchis","visible":true}
+Aucune erreur
