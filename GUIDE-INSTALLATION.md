@@ -134,3 +134,14 @@ Aucune protection n'est parfaite sur le web. Mais ici, il n'y a aucun bouton de 
 - Koup Koup 2 : sur téléphone et tablette, modèles allégés (`koup-koup/models/mobile/`, textures 512 px) et 10 fruits en mémoire à la fois, renouvelés pendant la partie. Pour forcer les modèles HD : ajouter `?hd` à l'adresse du jeu.
 - Diagnostic sur iPhone (Safari > Développement) : taper `kwelafeJournal()` dans la console du jeu pour voir les pertes graphiques, rechargements et arrêts ; `kwelafeInfo()` donne la mémoire graphique utilisée.
 - Si de nouveaux modèles GLB sont ajoutés à Koup Koup 2, il faut aussi créer leur version mobile (textures 512 px) dans `models/mobile/`.
+
+
+## Publication automatique (GitHub Actions)
+
+À chaque fusion dans `main`, GitHub construit le site et le met en ligne tout seul (fichier `.github/workflows/publier.yml`). Il faut une seule fois donner à GitHub une clé Cloudflare :
+
+1. Cloudflare > icône de profil > **Profil** > **Jetons d'API** > **Créer un jeton** > modèle **Modifier les Workers Cloudflare** (Edit Cloudflare Workers). Choisis ton compte, puis **Continuer** > **Créer le jeton**. Copie le jeton.
+2. GitHub > dépôt `kwelafe-lecture` > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**. Nom : `CLOUDFLARE_API_TOKEN`, valeur : le jeton copié. **Add secret**.
+3. Si tu as plusieurs comptes Cloudflare, ajoute aussi un secret `CLOUDFLARE_ACCOUNT_ID` (l'identifiant de compte, visible à droite sur la page d'accueil de Workers & Pages).
+
+Pour publier sans fusion : onglet **Actions** > **Publier le site** > **Run workflow**. Les secrets du site (`npx wrangler secret put`) ne sont pas touchés par la publication. Les migrations de la base (`npm run db:init`) restent à lancer à la main quand il y en a de nouvelles.

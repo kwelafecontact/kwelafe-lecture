@@ -1,0 +1,35 @@
+# Publication automatique de Kwélafé Lecture sur Cloudflare
+# Se lance à chaque fusion dans main (et à la main depuis l'onglet Actions).
+# Il faut un secret GitHub nommé CLOUDFLARE_API_TOKEN (voir GUIDE-INSTALLATION.md).
+name: Publier le site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Une seule publication à la fois : la plus récente gagne
+concurrency:
+  group: publication
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer
+        run: npm ci
+
+      - name: Construire et publier sur Cloudflare
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
