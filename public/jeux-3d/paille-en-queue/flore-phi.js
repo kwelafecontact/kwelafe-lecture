@@ -137,7 +137,53 @@ function palmier(H,o,m,rng){
   if(o.regime){const rg=lin(o.regime);for(let i=0;i<5;i++)m.blob([top[0]+Math.cos(i*ANGLE_OR)*r0*1.6,top[1]-r0*1.6*(1+i*.3),top[2]+Math.sin(i*ANGLE_OR)*r0*1.6],r0*.7,r0*.9,r0*.7,rg,rng,.1,0);}
 }
 // Fougère arborescente : stipe sombre et 21 frondes finement divisées.
-function fougere(H,o,m,rng){palmier(H,{tr:o.tr,lf:o.lf,lf2:o.lf2,n:21,tf:.78,th:.05,fl:.34,folioles:11,pen:.03,...o},m,rng);}
+// Fougère arborescente (fanjan, 9 déc. 2026) : stipe fibreux sombre à anneaux (cicatrices des anciennes frondes), 21 frondes arquées (nombre de Fibonacci, angle d'or),
+// chacune faite d'un rachis qui monte puis retombe et de 13 paires de pennes (la plus grande au milieu, plus courte vers la pointe), crosses enroulées au centre, frondes mortes brunes qui pendent.
+function fougere(H,o,m,rng){
+  const tr=lin(o.tr),tr2=sombre(tr,.62),lf=lin(o.lf),lf2=lin(o.lf2??o.lf),mort=lin(0x7a6542),jeune=lin(0xa6c868);
+  const hT=H*.66,r0=H*.034,seg=8,pen=.05;let prev=[0,0,0];
+  for(let k=1;k<=seg;k++){const t=k/seg,p=[pen*H*t*t,hT*t,0],ra=r0*(1-.3*t)*(k===1?1.12:1),rp=r0*(1-.3*(k-1)/seg)*(k===1?1.12:1);
+    m.tube(prev,p,rp,ra,k%2?tr:tr2,7);prev=p;}
+  const top=prev,n=21,L=H*.46,nP=13;
+  const rachis=(i,an,el0,L0,grav,col)=>{
+    const pts=[top],hx=Math.cos(an),hz=Math.sin(an);let dx=hx*Math.cos(el0),dy=Math.sin(el0),dz=hz*Math.cos(el0),q=top;
+    for(let k=1;k<=8;k++){dy-=grav/8;const dl=Math.hypot(dx,dy,dz);q=[q[0]+dx/dl*L0/8,q[1]+dy/dl*L0/8,q[2]+dz/dl*L0/8];pts.push(q);}
+    return pts;};
+  for(let i=0;i<n;i++){
+    const an=i*ANGLE_OR,u=i/n,el0=1.15-1.0*u+(rng()-.5)*.12,L0=L*(.72+.28*(1-Math.abs(u-.45)))*(0.92+rng()*.16),grav=.5+1.5*u;
+    const pts=rachis(i,an,el0,L0,grav);
+    for(let k=0;k<8;k++)m.tube(pts[k],pts[k+1],H*.011*(1-k/10),H*.011*(1-(k+1)/10),sombre(lf,.7),3);
+    for(let k=2;k<=8;k++){
+      const a=pts[k-1],b=pts[k],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],tl=Math.hypot(...t)||1,tt=[t[0]/tl,t[1]/tl,t[2]/tl];
+      const sx=[-tt[2],0,tt[0]],sl=Math.hypot(...sx)||1,s=[sx[0]/sl,0,sx[2]/sl],f=(k-1)/8;
+      const lg=L0*.3*Math.sin(Math.PI*Math.pow(f,.7))*(.55+.45*(1-f))+L0*.04,w=lg*.24;
+      for(const sg of [-1,1])for(const frac of [.35,.8]){
+        const base=[a[0]+t[0]*frac,a[1]+t[1]*frac,a[2]+t[2]*frac];
+        m.feuille(base,[s[0]*sg*.95+tt[0]*.4,.2-.1*u,s[2]*sg*.95+tt[2]*.4],lg,w,.3+.25*u,mix(lf,lf2,f*.8+rng()*.2),mix(lf,lf2,.3),2,1);}
+    }
+    m.feuille(pts[8],[pts[8][0]-pts[7][0],pts[8][1]-pts[7][1]+.01,pts[8][2]-pts[7][2]],L0*.09,L0*.03,.4,lf2,lf2,2,1);
+  }
+  // frondes mortes brunes qui pendent sous la couronne
+  for(let i=0;i<5;i++){const an=i*ANGLE_OR*1.7+.4,pts=rachis(i,an,.05,L*.55,1.7);
+    for(let k=0;k<8;k++)m.tube([pts[k][0],pts[k][1]-H*.01,pts[k][2]],[pts[k+1][0],pts[k+1][1]-H*.01,pts[k+1][2]],H*.006,H*.004,mort,3);}
+  // crosses : jeunes frondes enroulées au centre
+  for(let c=0;c<3;c++){const an=c*ANGLE_OR*2,pts=[];for(let k=0;k<=7;k++){const t=k/7,a2=t*4.4;pts.push([top[0]+Math.cos(an)*(.03+.07*t)*H*.6,top[1]+H*.1*t+Math.sin(a2)*H*.016,top[2]+Math.sin(an)*(.03+.07*t)*H*.6+Math.cos(a2)*H*.014*(1-t)]);}
+    for(let k=0;k<7;k++)m.tube(pts[k],pts[k+1],H*.009*(1-k/10),H*.008*(1-(k+1)/10),jeune,3);}
+}
+// Cryptomeria du Japon (9 déc. 2026) : cône étroit et dense, branches par spirale d'or (55 touffes, nombre de Fibonacci) qui montent et retombent, sans étages réguliers ;
+// chaque touffe de feuillage a une branche, et une touffe pendante en dessous ; flèche fine au sommet ; tronc brun rouge fibreux.
+function cryptomeria(H,o,m,rng){
+  const tr=lin(o.tr),lf=lin(o.lf),lf2=lin(o.lf2??o.lf),nT=55;
+  m.tube([0,0,0],[H*.01,H*.55,0],H*.034,H*.017,tr,7);m.tube([H*.01,H*.55,0],[0,H*.97,H*.005],H*.017,H*.004,tr,5);
+  for(let i=0;i<nT;i++){
+    const u=(i+.5)/nT,an=i*ANGLE_OR,y=H*(.1+.84*u),cone=H*.2*Math.pow(1-u,.85)+H*.012,rr=cone*(.62+.38*rng());
+    const x=Math.cos(an)*rr,z=Math.sin(an)*rr,dr=H*(.02+.012*(1-u)),sz=H*(.062*(1-u*.55)+.02),c=mix(sombre(lf,.75+.2*(1-u)),lf2,Math.min(1,u*.7+rng()*.35));
+    m.tube([0,y+H*.012,0],[x*.82,y-dr*.4,z*.82],H*.007*(1-u*.5)+H*.002,H*.003,tr,4);
+    m.blob([x,y-dr,z],sz*1.25,sz*.62,sz*1.25,c,rng,.2,1,.28);
+    if(i%2===0&&u<.88)m.blob([x*1.12,y-dr-sz*.95,z*1.12],sz*.55,sz*.8,sz*.55,sombre(c,.88),rng,.2,0,.2);
+  }
+  m.blob([0,H*.95,0],H*.025,H*.05,H*.025,lf2,rng,.15,0,.2);
+}
 // Bananier, arbre du voyageur : pseudo-tronc et grandes feuilles ; en éventail dans un seul plan pour le voyageur.
 function bananier(H,o,m,rng){
   const tr=lin(o.tr),lf=lin(o.lf),lf2=lin(o.lf2??o.lf),hT=H*(o.tf??.5),r0=H*(o.th??.045);
@@ -225,17 +271,18 @@ function orchidee(H,o,m,rng){const lf=lin(o.lf),fl=lin(o.fl??0xd464b4),fl2=lin(o
   for(let f=0;f<5;f++){const t=.45+f*.11,c=[H*.2*t+.0,H*(.1+.9*Math.sin(t*Math.PI*.55)),H*.02*(f%2?1:-1)];
     for(let p=0;p<5;p++){const a=p/5*Math.PI*2;m.petale(c,[Math.cos(a)*.6,.35+.0,Math.sin(a)*.6+(p===0?.3:0)],H*.11,H*.045,fl,fl2);}m.blob(c,H*.02,H*.02,H*.02,lin(0xf2d16b),rng,.05,0);}}
 
-const FAM={arbre,conifere,palmier,fougere,bananier,touffe,bambou,buisson,fleur,rampant,liane,ananas,orchidee};
+const FAM={arbre,conifere,cryptomeria,palmier,fougere,bananier,touffe,bambou,buisson,fleur,rampant,liane,ananas,orchidee};
 
 // ---------- Une fiche par espèce (indice de flore-data.js) : famille et réglages d'après la botanique ----------
 // tr : tronc, lf / lf2 : feuillage (base / bout), fl : fleurs, fr : fruits, w : largeur du houppier, tf : part du tronc.
 export const FICHES={
+  10:['cryptomeria',{tr:0x6a4634,lf:0x2f6b3a,lf2:0x5f9e4a}],                                                  // cryptomeria : cône par spirale d'or (remplace le modèle Blender à étages réguliers)
   5:['arbre',{tr:0x4a3b2c,lf:0x3f7d36,lf2:0x5da44a,w:.62,nb:21,bs:.5,th:.04}],                            // takamaka : large, dense
   6:['conifere',{tr:0x5a4a3a,lf:0x6f8f50,lf2:0x8fae6a,w:.12,nt:13,hauteurEtage:1.4}],                       // filao : fin, retombant
   8:['arbre',{tr:0x5b4a3b,lf:0x4a8a3e,lf2:0xb04a30,w:.55,nb:13,aplat:.5,bs:.55,tf:.5,fl:null}],             // badamier : étages
   9:['palmier',{tr:0x8a7a6a,lf:0x3f7a3a,lf2:0x5f9a4a,n:13,fl:.2,regime:0x5a2a6a,tf:.86,th:.014,bul:.5}],     // palmiste rouge : tronc fin gris-brun, base évasée, palmes de 2 à 3 m, fruits violacés (Wikipédia)
   11:['arbre',{tr:0x5a4a3c,lf:0x2f6a30,lf2:0x4f8a42,w:.5,nb:21,bs:.5,fr:0x8a8a30,nfr:5}],                    // jacquier
-  12:['fougere',{tr:0x4a3a2c,lf:0x4f9140,lf2:0x77b45e}],                                                    // fanjan
+  12:['fougere',{tr:0x4a3a2c,lf:0x3f8a3c,lf2:0x7cc05a}],                                                    // fanjan
   13:['arbre',{tr:0x6a5a4a,lf:0x5a9a45,lf2:0x7fb65a,w:.55,nb:13,fl:0xf2e8d0,nfl:13}],                       // mahot
   16:['buisson',{lf:0x4e8a45,lf2:0x76a85a,w:.34,fl:0xf2f0e6,nfl:13,fs:.05}],                                 // bois de rempart
   17:['bambou',{tr:0x8a9a4a,lf:0x6aa24a,n:8,th:.012}],                                                      // calumet
