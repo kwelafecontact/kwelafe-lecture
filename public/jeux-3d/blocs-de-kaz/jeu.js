@@ -123,6 +123,31 @@ function pointsPlus(n) {
   if (ui.valeurs.score && fx) { try { fx.compteur(ui.valeurs.score, score); return; } catch (e) { /* repli */ } }
   ui.maj('score', score);
 }
+// Vie sauvage 3D (KwFX Insectes) : quelques papillons de La Réunion (phorbanta) voltigent autour de la varangue, loin de la zone de jeu
+let insectes = null;
+function vieSauvage() {
+  if (insectes || !fx || typeof fx.insectes3d !== 'function' || !window.KwFX_INSECTES3D) return;
+  try {
+    insectes = fx.insectes3d({ THREE, scene, qualite: innerWidth < 700 ? 1 : 'auto', echelle: 0.22, ombres: false, sol: () => -50 });
+    [[-6.5, 3.2, -4], [6.5, 3.6, -4], [-6, 2.4, 3]].forEach(([x, y, z], i) => insectes.creer('papillon', { variante: i === 2 ? undefined : 'phorbanta', sexe: i % 2 ? 'm' : 'f', position: [x, y, z], zone: { centre: [x, y, z], rayon: 2.2 } }));
+    monde.chaque(dt => { try { if (insectes) insectes.maj(dt); } catch (e) { insectes = null; } });
+  } catch (e) { insectes = null; }
+}
+// KwFX Perf : résolution dynamique (?perf=0 pour couper, ?perf=0.8 pour la fixer)
+const PQ = (() => {
+  try {
+    if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null;
+    const m = location.search.match(/[?&]perf=([0-9.]+)/), base = monde.renderer.getPixelRatio();
+    return KwFX_PERF.resolution({ min: 0.6, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined,
+      appliquer: e => { const r = base * e; monde.renderer.setPixelRatio(r); monde.composer.setPixelRatio(r); monde.renderer.setSize(innerWidth, innerHeight, false); monde.composer.setSize(innerWidth, innerHeight); } });
+  } catch (e) { return null; }
+})();
+if (PQ) monde.chaque(dt => { if (dt > 0 && dt < 0.5) PQ.image(dt * 1000); });
+// KwFX Progression : 150 kaz par mode (étoiles gardées par mode)
+const PROG = {};
+function PG(m) { if (!PROG[m] && window.KwProgression) PROG[m] = KwProgression.creer({ jeu: 'blocs-de-kaz-' + m, niveaux: 150, saisons: 5 }); return PROG[m] || { terminer() {} }; }
+// Mo kréol : graphie de l'Académie de La Réunion (à faire relire par KWélafé)
+const MOTS = [['kaz', 'la maison'], ['lakour', 'la cour'], ['zardin', 'le jardin']];
 function demarrerFx() {
   if (fx || !window.KwFX) return;
   try {
@@ -134,6 +159,10 @@ function demarrerFx() {
       cibleScore: ui.valeurs.score, dprMax: Math.min(2, innerWidth < 700 ? 1.5 : 2),
     });
     if (fx && fx.calque) fx.calque.style.zIndex = '5';
+    // iakwfx « Maître de jeu » + KwFX Plaisir : écho doux à chaque toucher, jamais de voix, d'achat ni de minuteur culpabilisant
+    try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'blocs-de-kaz' }).maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise', 'barreObjectif'] }); } catch (e) { /* jamais bloquant */ }
+    if (window.KwFX_PLAISIR && fx) { try { KwFX_PLAISIR.echoToucher({ joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) }, { intensite: 0.3, actif: () => !fini }); } catch (e) { /* rien */ } }
+    vieSauvage();
     if (!lt) {
       document.body.classList.add('kw-lt-auto');   // pastille letchis à droite de l'en-tête, comme les autres jeux
       try { lt = brancherLetchis({ jeu: 'blocs-de-kaz', THREE, camera: monde.camera, taille: () => ({ W: innerWidth, H: innerHeight }), boiteFin: null, mode }); } catch (e) { lt = null; }
@@ -377,6 +406,10 @@ canvas.addEventListener('pointerup', async () => {
     anime(0.25, t => { p.g.position.lerpVectors(dep, slotTray(pieces.indexOf(p)), t); p.g.scale.setScalar(1 - 0.3 * t); });
     return;
   }
+  await poserPiece(p, c0, r0);
+});
+const EFFETS_POSE = ['petales', 'feuilles', 'lucioles', 'gouttes', 'bulles'];
+async function poserPiece(p, c0, r0) {
   bloque = true;
   p.utilisee = true; scene.remove(p.g);
   son.pose();
@@ -388,17 +421,32 @@ canvas.addEventListener('pointerup', async () => {
   }
   const sc = ecran(centre.clone().setY(0.4));
   J('poussiere', { x: sc.x, y: sc.y, intensite: 0.35 });
+  E('trouve', { x: sc.x, y: sc.y }); J(EFFETS_POSE[p.teinte % EFFETS_POSE.length], { x: sc.x, y: sc.y - 10, intensite: 0.32 });   // chaque pièce posée est une vraie petite victoire
   pointsPlus(p.forme.length);
   await attendre(0.2);
   await verifierLignes();
   if (chantier && chantier.posees >= chantier.total) await finKaz();
   if (!fini) {
     if (pieces.every(q => q.utilisee)) nouvellesPieces();
-    if (!pieces.some(q => !q.utilisee && poseQuelquePart(q.forme))) await finPartie();
+    if (!pieces.some(q => !q.utilisee && poseQuelquePart(q.forme))) await (mode === 'trankil' && !defiJour ? coupDeBalai() : finPartie());
     else sauverPartie();
   }
   bloque = false;
-});
+}
+// Mode « trankil » : jamais de fin de partie. Quand plus rien ne rentre, un coup de balai complète les deux lignes les plus remplies,
+// qui partent aussitôt vers le chantier (récompense normale), puis de nouvelles pièces arrivent.
+async function coupDeBalai() {
+  ui.bulle('Petit coup de balai sur la varangue !');
+  E('presque', { x: innerWidth / 2, y: innerHeight * 0.4 });
+  const ordre = [...Array(N).keys()].sort((a, b) => grille[b].filter(Boolean).length - grille[a].filter(Boolean).length).slice(0, 2);
+  for (const r of ordre) for (let c = 0; c < N; c++) if (!grille[r][c]) { const b = bloc(Math.floor(Math.random() * TEINTES.length)); b.position.copy(centreCase(c, r)); b.position.y = 0.5; scene.add(b); grille[r][c] = b; }
+  await attendre(0.5);
+  await verifierLignes();
+  if (chantier && chantier.posees >= chantier.total) await finKaz();
+  if (fini) return;
+  pieces.forEach(q => { if (!q.utilisee) scene.remove(q.g); });
+  nouvellesPieces(); sauverPartie();
+}
 
 // ---------- Sauvegarde de la partie en cours (reprise après une interruption) ----------
 function sauverPartie() {
@@ -459,7 +507,7 @@ async function verifierLignes() {
   lignesTotal += nb;
   // effets KwFX : plus la combinaison est grosse, plus l'effet est fort
   const mid = ecran(new THREE.Vector3(0, 0.6, 0));
-  E(nb > 1 || serie > 1 ? 'bonne' : 'clic', { x: mid.x, y: mid.y, points: gain });
+  E(nb > 1 || serie > 1 ? 'bonne' : 'coupe', { x: mid.x, y: mid.y, points: gain });
   if (nb > 1) { J('etoiles', { x: mid.x, y: mid.y, intensite: Math.min(1.5, 0.7 + nb * 0.25) }); ui.bulle(`Combo x${nb} !`); }
   else if (serie > 1) ui.bulle(`Série x${serie} !`);
   await envoyerParties(nb, departs);
@@ -485,12 +533,13 @@ async function finKaz() {
   await attendre(1.8);
   const suivante = partiesVisees(n + 1);
   const e = etoilesKaz();
+  if (!defiJour) { try { PG(mode).terminer(n, { pct: Math.round(100 * e / 3), etoiles: e }); } catch (er) { /* rien */ } }
   lancerLetchi(s);                           // un letchi précieux par kaz terminée : il file vers la pastille
   let infoJour = '';
   if (defiJour) { const serieJ = noterDefi(e); infoJour = serieJ > 1 ? `<br><b>${serieJ}</b> jours de suite !` : '<br>Reviens demain pour une nouvelle kaz.'; try { if (fx) fx.finPartie(score); } catch (er) { /* rien */ } }
   const dialogue = ui.ecran({
     titre: defiJour ? 'Kaz du jour réussie !' : `Kaz n° ${n} terminée !`, sousTitre: def.nom, etoiles: e,
-    info: defiJour ? `<b>${c.total} parties</b> posées · Score : ${score}${infoJour}` : `${def.info}<br><br><b>${c.total} parties</b> posées · Score : ${score}<br>Prochaine kaz : <b>${suivante} parties</b> à reconstruire.`,
+    info: defiJour ? `<b>${c.total} parties</b> posées · Score : ${score}${infoJour}` : `${def.info}<br><br><b>${c.total} parties</b> posées · Score : ${score}<br>Prochaine kaz : <b>${suivante} parties</b> à reconstruire.<br><br><i>Mo kréol : « ${MOTS[n % MOTS.length][0]} », ${MOTS[n % MOTS.length][1]}</i>`,
     boutons: defiJour ? [{ id: 'ok', texte: 'Continuer les kaz' }, { id: 'rejouer', texte: 'Rejouer la kaz du jour' }] : [{ id: 'ok', texte: 'Kaz suivante' }],
   });
   envoyerGains(e);
@@ -559,7 +608,7 @@ async function niveauSuivant() {
   retirerChantier();
   await construireChantier(numeroKaz);
   ui.maj('kaz', numeroKaz);
-  ui.bulle(`${defKaz(numeroKaz).nom} : ${chantier.total} parties`);
+  ui.bulle(`Kaz ${numeroKaz}/150 · ${defKaz(numeroKaz).nom} : ${chantier.total} parties`);
   sauverPartie();
 }
 
@@ -608,6 +657,7 @@ ui.stat('score', 'Score', 0);
 ui.stat('parties', 'Parties', '0');
 ui.stat('kaz', 'Kaz', 1);
 ui.stat('record', 'Record', meilleur);
+try { ui.valeurs.parties.parentElement.classList.add('objectif-kaz'); } catch (e) { /* le compteur Parties est l'objectif visible */ }
 son.ambiance('foret');
 const partieSauvee = stock.lire('blocs-partie', null);
 const reprise = partieSauvee && partieSauvee.v === 2 && partieSauvee.cases && Date.now() - (partieSauvee.t || 0) < 7 * 24 * 3600e3;
@@ -652,4 +702,4 @@ monde.chaque(dt => {
   else chantier.pente.position.y = 0;
 });
 
-if (new URLSearchParams(location.search).has('debug')) window.__blocs = { get chantier() { return chantier; }, set vue(v) { vue = v; }, nouvellePartie, get monde() { return monde; }, envoyerParties, finKaz, niveauSuivant, departs: () => [centreCase(2, 3), centreCase(5, 3)], set bloque(v) { bloque = v; } };
+if (new URLSearchParams(location.search).has('debug')) window.__blocs = { get fx() { return fx; }, get fini() { return fini; }, get bloque() { return bloque; }, get mode() { return mode; }, get numeroKaz() { return numeroKaz; }, autoCoup: async () => { const p = pieces && pieces.find(q => !q.utilisee); if (!p || bloque || fini) return false; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (peutPoser(p.forme, c, r)) { canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, bubbles: true })); await poserPiece(p, c, r); return true; } return false; }, get chantier() { return chantier; }, set vue(v) { vue = v; }, nouvellePartie, get monde() { return monde; }, envoyerParties, finKaz, niveauSuivant, departs: () => [centreCase(2, 3), centreCase(5, 3)], set bloque(v) { bloque = v; } };

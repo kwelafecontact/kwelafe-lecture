@@ -1,0 +1,21 @@
+Plaisir de jeu · blocs-de-kaz · probleme · paysage · 60 s · 2026-12-09T00:41:38.260Z
+Pièces posées: 40 fins de partie: 1 kaz: 1
+{
+ "plaisir": 100,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 10",
+  "escalade null",
+  "objectif 10",
+  "variete 10",
+  "vie null",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+ERREURS: []
