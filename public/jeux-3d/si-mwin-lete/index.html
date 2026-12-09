@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Si mwin lété… mwin soré…</title>
+<style>
+:root{--a:#2f4b3a;--b:#d6b25a;--acc:#ffe38a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+.flag{display:flex;justify-content:center;margin:0 0 6px}.flag svg{border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lt{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:12px;padding:5px 11px;font-weight:800;font-size:15px;margin:2px 0 6px}
+.lt svg{width:18px;height:18px}
+.up{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.1);border-radius:14px;padding:9px 12px;margin:7px 0 0;min-height:48px;font-weight:700;font-size:15px}
+.up small{display:block;opacity:.75;font-weight:600;font-size:12px}.up .pr{margin-left:auto;white-space:nowrap;color:#ffd35a}
+.up:disabled{opacity:.45}
+@media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/*!
+ * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Module de KwFX, né de « La ferme des écoles » (6 décembre 2026) : le Maître de jeu d'iakwfx a mesuré 37/100 sur une vraie partie, puis 99/100 (paysage)
+ * et 97/100 (portrait) après ces corrections. Aucune dépendance. Aucune récompense cachée : tout vient d'un geste réel du joueur.
+ *
+ *   KwFX_PLAISIR.echoToucher(fx, opts)               // un éclat à chaque toucher (pointerdown) ; renvoie la fonction qui l'arrête
+ *   KwFX_PLAISIR.celebrer(fx, moment, x, y)          // semis, pousse, presque, pret, livraison : événement KwFX + effet ; renvoie { texte, evenement, effet }
+ *   KwFX_PLAISIR.refletsMer(g, t, L, H, estMer, n)   // reflets de soleil qui scintillent sur l'eau (canvas 2D) ; estMer(x, y) → true sur l'eau
+ *   KwFX_PLAISIR.ombresNuages(g, t, L, H, n)         // ombres douces de nuages qui défilent
+ *   KwFX_PLAISIR.papillons(g, t, zone, n)            // papillons qui voltigent dans { x, y, l, h }
+ *   KwFX_PLAISIR.pailleEnQueue(g, t, x, y, u)        // le paille-en-queue (mascotte) en vol
+ *   KwFX_PLAISIR.masquerSous(canvas, ouvert)         // cache le canvas recouvert par un écran plein (le décor mesuré est celui qu'on voit)
+ *   KwFX_PLAISIR.RECOMPENSES, KwFX_PLAISIR.MOMENTS   // événements KwFX comptés comme récompenses ; moment du jeu → événement et effet
+ *   KwFX_PLAISIR.savoir                              // tout ce que KwFX sait sur le plaisir de jeu (aussi dans KwFX.iakwfx.savoirs)
+ */
+(function (global) {
+  'use strict';
+  var RECOMPENSES = ['bonne', 'coupe', 'trouve', 'pepite', 'niveau', 'record', 'victoire'];
+  var MOMENTS = {
+    semis: { evenement: 'trouve', effet: 'petales', texte: '' },
+    pousse: { evenement: 'trouve', effet: 'feuilles', texte: 'Ça pousse !' },
+    presque: { evenement: 'trouve', effet: 'feuilles', texte: 'Presque grand !' },
+    pret: { evenement: 'trouve', effet: 'anneau', texte: 'Prêt !' },
+    livraison: { evenement: 'bonne', effet: 'etoiles', texte: '' }
+  };
+  function essaye(f) { try { return f(); } catch (e) { return null; } }
+
+  function echoToucher(fx, o) {
+    o = o || {}; var eff = o.effet || 'eclat', it = o.intensite == null ? 0.3 : o.intensite, actif = o.actif || function () { return true; };
+    if (!global.addEventListener || !fx) return function () {};
+    function f(e) { if (!actif(e)) return; essaye(function () { fx.joue(eff, { x: e.clientX, y: e.clientY, intensite: it }); }); }
+    global.addEventListener('pointerdown', f, true);
+    return function () { global.removeEventListener('pointerdown', f, true); };
+  }
+  function celebrer(fx, moment, x, y) {
+    var m = MOMENTS[moment]; if (!m || !fx) return null;
+    essaye(function () { fx.evenement(m.evenement, { x: x, y: y }); });
+    essaye(function () { fx.joue(m.effet, { x: x, y: y - 20, intensite: 0.6 }); });
+    return { texte: m.texte, evenement: m.evenement, effet: m.effet };
+  }
+  function refletsMer(g, t, L, H, estMer, n) {
+    n = n || 70; g.save(); g.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 2.3); if (a < 0.55) continue;
+      var x = (i * 53.7) % L, y = (i * 37.1) % H; if (estMer && !estMer(x, y)) continue;
+      g.globalAlpha = (a - 0.5) * 1.1; g.beginPath(); g.ellipse(x, y, 2.4 + a * 2.5, 1, 0, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  function ombresNuages(g, t, L, H, n) {
+    n = n || 4;
+    for (var k = 0; k < n; k++) {
+      var x = ((t * 18 + k * L * 0.32) % (L + 400)) - 200, y = H * (0.2 + 0.2 * k) + Math.sin(t * 0.2 + k) * 20, r = Math.min(L, H) * (0.35 + k * 0.05);
+      var gr = g.createRadialGradient(x, y, r * 0.1, x, y, r); gr.addColorStop(0, 'rgba(20,45,80,.20)'); gr.addColorStop(1, 'rgba(20,45,80,0)');
+      g.save(); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.8, 0, 0, 7); g.fill(); g.restore();
+    }
+  }
+  function papillons(g, t, z, n) {
+    n = n || 4; var C = ['#ffc53d', '#ff7aa8', '#fff', '#7ad0ff'];
+    for (var b = 0; b < n; b++) {
+      var x = z.x + z.l * (0.5 + 0.42 * Math.sin(t * 0.37 + b * 1.9)), y = z.y + z.h * (0.45 + 0.35 * Math.sin(t * 0.53 + b * 2.7)), fl = Math.abs(Math.sin(t * 14 + b)) * 6 + 1;
+      g.fillStyle = C[b % 4]; g.strokeStyle = '#16315f'; g.lineWidth = 1; g.beginPath(); g.ellipse(x - fl * 0.7, y, fl, 5, 0.4, 0, 7); g.ellipse(x + fl * 0.7, y, fl, 5, -0.4, 0, 7); g.fill(); g.stroke();
+    }
+  }
+  function pailleEnQueue(g, t, x, y, u) {
+    u = u || 1; g.save(); g.translate(x, y); g.scale(u, u);
+    g.strokeStyle = '#e0243a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-9, 1); g.lineTo(-30, 9); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = '#16315f'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-3, 0); g.lineTo(-1, -11 + Math.sin(t * 9) * 3); g.lineTo(6, -1); g.fill(); g.restore();
+  }
+  function masquerSous(canvas, ouvert) { if (canvas && canvas.style) canvas.style.visibility = ouvert ? 'hidden' : ''; }
+
+  var SAVOIR = {
+    sujet: 'plaisir de jeu', version: '1.0', date: '2026-12-06', moduleNom: 'kwelafe-fx-plaisir.js',
+    resume: 'Les réflexes qui font passer un jeu de 37 à 99/100 au Maître de jeu : réponse à chaque toucher, petites victoires, décor vivant, objectif visible.',
+    sources: [
+      { titre: 'Maître de jeu d\'iakwfx (maitre.js), 11 composantes sur 100 points', url: 'iakwfx/maitre.js', apport: 'réactivité 20, latence 5, rythme des récompenses 15, imprévu 5, temps morts 10, séries 10, objectif visible 10, variété 10, décor vivant 5, douceur 5, démarrage 5' },
+      { titre: 'La ferme des écoles : rapports mesurés', url: 'certification/iakwfx-ferme-des-ecoles-paysage.txt', apport: '37 avant, 99 paysage, 97 portrait après, partie jouée 75 s dans Chromium (pas sur iPhone)' }
+    ],
+    types: Object.keys(MOMENTS).map(function (k) { return { id: k, nom: k, regle: MOMENTS[k].evenement + ' + ' + MOMENTS[k].effet }; }),
+    regles: [
+      'Chaque toucher reçoit une réponse visible dans les 100 ms (éclat KwFX) : sans cela 42 % des touchers restaient muets et la note de réactivité tombait à 3,7/20.',
+      'Viser 14 récompenses par minute ou plus : célébrer le semis, chaque étape de croissance et chaque livraison, pas seulement la récolte finale (5,5 par minute avant, plus de 14 après).',
+      'La première récompense doit arriver en moins de 10 s : le premier geste utile est déjà une petite victoire.',
+      'Aucun silence de plus de 3 s pendant que le joueur joue : une étape de croissance, un effet de décor ou un message doux comble l\'attente.',
+      'Au moins 8 sortes d\'effets différents dans une partie (pétales, feuilles, anneaux, éclats, étoiles, confettis, bulles, pluie…).',
+      'Décor vivant sur l\'écran que le joueur voit vraiment : reflets, ombres de nuages, papillons, oiseau. Un écran plein qui recouvre la carte doit la cacher (masquerSous), sinon la mesure regarde un canvas figé.',
+      'Objectif et progression repérables à l\'écran (classes ou ids « objectif », « progress »).',
+      'Aucune récompense cachée : les effets viennent de gestes réels, rien ne rapporte de points en secret.'
+    ],
+    pieges: [
+      'Un effet sans geste du joueur (réclame, gain caché, minuteur) fait monter la note mais trahit la règle Kwélafé : ne jamais en ajouter.',
+      'Mesure faite par script dans Chromium sur ordinateur : elle ne remplace ni un vrai joueur ni un test sur iPhone et iPad.',
+      'Trop d\'événements « bonne » en rafale saturent les sons : un seul événement par geste.'
+    ]
+  };
+  var API = { version: '1.0', RECOMPENSES: RECOMPENSES, MOMENTS: MOMENTS, echoToucher: echoToucher, celebrer: celebrer, refletsMer: refletsMer, ombresNuages: ombresNuages,
+    papillons: papillons, pailleEnQueue: pailleEnQueue, masquerSous: masquerSous, savoir: SAVOIR };
+  global.KwFX_PLAISIR = API;
+  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script><script>
+
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.flag='';
+K.letchiIco='<svg viewBox="0 0 24 24"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><g fill="#8e1226"><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8.6" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="6.8" cy="14" r="1"/><circle cx="10" cy="13" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="17.2" cy="14" r="1"/><circle cx="8.6" cy="17.6" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="15.4" cy="17.6" r="1"/></g><ellipse cx="8.8" cy="9.6" rx="2" ry="1.2" fill="#fff" opacity=".28"/></svg>';
+K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};
+K.ltChip=()=>'<div class="lt">'+K.letchiIco+'<span>'+K.letchis()+' letchis</span></div>';
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1)*(K.sc||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.fx={joue:function(n,o){o=o||{};K.burst(o.x||K.W/2,o.y||K.H/2,Math.round(8+(o.intensite||.3)*16),n==='etoiles'?'#ffe38a':n==='feuilles'?'#7fd36a':'#ffffff',70+(o.intensite||.3)*60,.6)},evenement:function(t,o){o=o||{};K.sfx('ok');K.burst(o.x||K.W/2,o.y||K.H/2,16,'#ffe38a',90,.8)}};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><div class="flag">${K.flag}</div><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button>${G.titleExtra?G.titleExtra():''}<button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button>${K.ltChip()}<small class="foot">kwelafeproduction.com</small></div>`);
+G.titleBind&&G.titleBind();$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><div class="flag">${K.flag}</div><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+let gain=0;if(o.win){const old=S.done[K.lvl]||0;gain=Math.max(1,o.stars||1);K.addLetchis(gain);if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${o.win?'<div class="lt">'+K.letchiIco+'<span>+'+gain+' letchi'+(gain>1?'s':'')+'</span></div>':''}${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}${G.endExtra?G.endExtra(o):''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);G.endBind&&G.endBind();$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return K.mode==='play'}})}catch(e){}
+K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+
+</script><script>
+/* Contenu commun aux jeux lontan (8 déc. 2026) : faits et questions de culture réunionnaise, mélangés par jeu. À revérifier avant usage pédagogique. */
+const QZ=l=>l.map((q,i)=>{const o=q.o.slice(),g=o.shift(),k=(i*2+1)%3;o.splice(k,0,g);return{q:q.q,o:o,a:k,e:q.e}});
+const COMMUN={
+facts:[
+"La Réunion est une île volcanique de l'océan Indien, à l'est de Madagascar.",
+"Le Piton des Neiges, point culminant de l'île, atteint environ 3 070 mètres.",
+"Le Piton de la Fournaise est l'un des volcans les plus actifs du monde.",
+"Mafate, Salazie et Cilaos sont les trois cirques de l'île.",
+"On ne peut aller à Mafate qu'à pied ou en hélicoptère : il n'y a pas de route.",
+"Le maloya, musique née des chants des esclaves, est inscrit au patrimoine immatériel de l'UNESCO depuis 2009.",
+"Le kayamb est un instrument du maloya : une caisse plate remplie de graines que l'on secoue.",
+"Les Pitons, cirques et remparts de La Réunion sont inscrits au patrimoine mondial de l'UNESCO depuis 2010.",
+"Le 20 décembre, La Réunion célèbre l'abolition de l'esclavage (Fèt Kaf).",
+"Edmond Albius, un jeune esclave de 12 ans, a trouvé en 1841 comment féconder la vanille à la main.",
+"Le letchi se récolte surtout en décembre et en janvier.",
+"Le paille-en-queue est un oiseau marin qui niche sur les falaises de l'île.",
+"Le tangue est un petit mammifère venu de Madagascar.",
+"Le papangue est un rapace que l'on ne trouve qu'à La Réunion.",
+"Le bichique est un tout petit poisson d'eau douce pêché à l'embouchure des rivières.",
+"La canne à sucre a longtemps fait vivre l'île : le sucre reste une grande culture.",
+"Le géranium rosat fournit une huile essentielle que l'on distille dans les Hauts.",
+"Le rougail et le cari sont des plats de base de la cuisine réunionnaise.",
+"La saison des cyclones va à peu près de novembre à avril.",
+"Le Maïdo est un belvédère qui domine le cirque de Mafate, à plus de 2 000 mètres.",
+"Le Barachois, à Saint-Denis, est une promenade en bord de mer avec de vieux canons.",
+"Une ravine est un ravin creusé par l'eau : elle peut se remplir très vite sous la pluie.",
+"Le créole réunionnais est une langue née sur l'île, mêlant français, langues malgaches, indiennes et africaines.",
+"Autrefois, les enfants fabriquaient eux-mêmes beaucoup de leurs jeux avec des objets de récupération.",
+"On dit « lontan » pour parler d'autrefois, du temps d'avant.",
+"Une kaz créole a souvent une varangue : une grande galerie couverte devant la maison.",
+"Le zoizo la vierge est un petit oiseau de la forêt de La Réunion, au long ruban de queue pour le mâle.",
+"Le tec-tec est un petit oiseau de l'île, que l'on voit souvent perché dans les buissons.",
+"Le pétrel de Barau niche dans les montagnes de l'île et se laisse parfois attirer par les lumières.",
+"La Réunion appartient à l'archipel des Mascareignes avec les îles Maurice et Rodrigues."],
+quiz:QZ([
+{q:"Dans quel océan se trouve La Réunion ?",o:["L'océan Indien","L'océan Atlantique","L'océan Arctique"],e:"Elle est à l'est de Madagascar."},
+{q:"Comment s'appelle le point culminant de l'île ?",o:["Le Piton des Neiges","Le Piton de la Fournaise","Le Maïdo"],e:"Il atteint environ 3 070 mètres."},
+{q:"Combien y a-t-il de cirques à La Réunion ?",o:["Trois","Un seul","Dix"],e:"Mafate, Salazie et Cilaos."},
+{q:"Comment peut-on aller à Mafate ?",o:["À pied ou en hélicoptère","En train","En bateau sur la rivière"],e:"Il n'y a pas de route."},
+{q:"Quel instrument du maloya se secoue ?",o:["Le kayamb","Le piano","La flûte"],e:"C'est une caisse plate remplie de graines."},
+{q:"En quelle année le maloya est-il entré à l'UNESCO ?",o:["2009","1850","2026"],e:"Il est inscrit au patrimoine immatériel depuis 2009."},
+{q:"Que célèbre-t-on à La Réunion le 20 décembre ?",o:["L'abolition de l'esclavage","La fête du letchi","Le carnaval"],e:"C'est la Fèt Kaf."},
+{q:"Qui a trouvé comment féconder la vanille à la main ?",o:["Edmond Albius","Un roi de France","Un pirate"],e:"Il avait 12 ans, en 1841."},
+{q:"Quel fruit rouge se récolte surtout en décembre et janvier ?",o:["Le letchi","La pomme","La cerise"],e:"C'est la saison du letchi."},
+{q:"Quel oiseau marin est la mascotte de Kwélafé ?",o:["Le paille-en-queue","Le pingouin","L'autruche"],e:"Il niche sur les falaises."},
+{q:"D'où vient le tangue ?",o:["De Madagascar","D'Amérique","D'Islande"],e:"C'est un petit mammifère introduit à La Réunion."},
+{q:"Quel rapace ne vit qu'à La Réunion ?",o:["Le papangue","L'aigle royal","Le hibou blanc"],e:"On le voit planer au-dessus des Hauts."},
+{q:"Qu'est-ce que le bichique ?",o:["Un tout petit poisson","Un fruit","Un instrument"],e:"On le pêche à l'embouchure des rivières."},
+{q:"Quelle plante donne le sucre à La Réunion ?",o:["La canne à sucre","Le bambou","Le palmier"],e:"Elle a longtemps fait vivre l'île."},
+{q:"Quelle huile essentielle est distillée dans les Hauts ?",o:["Celle du géranium rosat","Celle de la menthe","Celle du citron"],e:"On la distille dans de grands alambics."},
+{q:"Quand la saison des cyclones va-t-elle à peu près ?",o:["De novembre à avril","De juin à août","Toute l'année sans arrêt"],e:"C'est l'été austral."},
+{q:"Qu'est-ce qu'une ravine ?",o:["Un ravin creusé par l'eau","Une petite plage","Un champ de canne"],e:"Elle peut se remplir très vite."},
+{q:"Que veut dire « lontan » ?",o:["Autrefois","Demain","Très vite"],e:"Les jeux lontan sont les jeux d'autrefois."},
+{q:"Comment appelle-t-on la galerie couverte d'une kaz créole ?",o:["La varangue","Le garage","La cave"],e:"On y reçoit les visiteurs."},
+{q:"Comment s'appelle la promenade de Saint-Denis au bord de la mer, avec des canons ?",o:["Le Barachois","Le Maïdo","Le Colosse"],e:"Les canons rappellent la défense de l'île."},
+{q:"Quelle île voisine fait partie des Mascareignes ?",o:["Maurice","Madagascar","Les Maldives"],e:"Les Mascareignes : La Réunion, Maurice et Rodrigues."},
+{q:"Quel oiseau a un très long ruban de queue chez le mâle ?",o:["Le zoizo la vierge","Le moineau","Le pigeon"],e:"C'est un petit oiseau de la forêt."},
+{q:"Quel est le plat de base avec riz et grains ?",o:["Le cari","La fondue","La pizza"],e:"Le cari se mange avec du riz et du rougail."},
+{q:"Quel volcan est très actif à La Réunion ?",o:["Le Piton de la Fournaise","Le mont Blanc","Le Vésuve"],e:"Il entre souvent en éruption."}]),
+pack:function(propres,seed){
+  const rnd=K.rng(seed||7),mel=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+  return{facts:propres.facts.concat(mel(COMMUN.facts)),quiz:propres.quiz.concat(mel(COMMUN.quiz)).slice(0,30)}}
+};
+
+/* Sept familles péi : 150 cartes mystère (nom|indice 1 vague|indice 2|indice 3 presque évident). Faits simples, à faire relire. */
+const FAMILLES=['Oiseaux','Mer et lagon','Fruits','Légumes et épices','Plantes et arbres','Petites bêtes et reptiles','Objets et lieux lontan'];
+const CARTES=[
+/* 0 Oiseaux */
+[0,"Paille-en-queue|Je plane au-dessus des falaises et de la mer.|Mon plumage est blanc et j'ai un bec rouge ou orange.|Deux longues plumes fines forment ma queue : je suis l'oiseau mascotte de l'île."],
+[0,"Tec-tec|Je suis un tout petit oiseau qui se perche sur les buissons.|Je vis surtout dans les hauts de l'île et mon nom imite mon cri.|Mon cri ressemble à mon nom : tec, tec !"],
+[0,"Zoizo la vierge|Je suis un oiseau de la forêt, très gracieux.|Le mâle a une queue en long ruban qui flotte derrière lui.|Mon ruban de queue est blanc ou roux et on me voit voler dans les forêts de l'île."],
+[0,"Merle de Bourbon|Je vis dans la forêt et je ne vis nulle part ailleurs.|J'ai la tête noire et le reste du plumage gris-brun.|Je suis le merle endémique de La Réunion."],
+[0,"Papangue|Je suis un rapace et je plane haut dans le ciel.|Je suis le seul oiseau de proie qui nous reste sur l'île.|On m'appelle aussi busard de Maillard."],
+[0,"Pétrel de Barau|Je suis un oiseau de mer mais je dors dans la montagne.|Je niche dans les hauts, dans des terriers, et je rentre la nuit.|Les lumières de la ville peuvent m'égarer quand je rentre de la mer."],
+[0,"Tuit-tuit|Je suis un oiseau de mer très menacé.|J'ai le plumage sombre et je niche dans les montagnes de l'île.|Mon nom est mon cri : tuit-tuit, et on m'appelle aussi pétrel noir de Bourbon."],
+[0,"Fouquet|Je suis un oiseau de mer qui niche près de la côte.|Je creuse ou j'occupe des trous dans les falaises et les ravines.|On m'appelle aussi puffin du Pacifique."],
+[0,"Condé|Je suis un petit oiseau très commun dans les jardins.|Ma tête porte une petite huppe noire pointue.|Je m'appelle aussi bulbul orphée et j'ai du rouge sous la queue."],
+[0,"Cardinal|Je suis un petit oiseau qui mange des graines.|Le mâle devient rouge vif quand vient la saison des amours.|On me voit souvent dans les champs, tout rouge."],
+[0,"Zoizo blanc|Je suis tout petit et on me voit en groupe dans les arbres.|Un joli anneau blanc entoure mes yeux, comme des lunettes.|On m'appelle aussi oiseau à lunettes."],
+[0,"Mainate|Je suis un oiseau brun très bavard qu'on voit marcher au sol.|J'ai un bec jaune et une tache jaune autour de l'œil.|Je suis souvent dans les villes, sur les pelouses et dans les parcs."],
+[0,"Tourterelle malgache|Je suis un oiseau doux qui roucoule.|Mon plumage est rosé et gris, comme celui d'un pigeon.|Je suis arrivée de Madagascar et on m'entend roucouler dans les jardins."],
+[0,"Poule d'eau|Je vis près de l'eau douce.|Je suis sombre et j'ai un bec rouge et jaune.|On me voit nager et marcher près des bassins et des étangs."],
+[0,"Bengali|Je suis minuscule et très coloré.|Le mâle est rouge avec de petits points blancs.|Je suis un petit oiseau rouge à points blancs, très prisé des amateurs."],
+[0,"Hirondelle des Mascareignes|Je passe ma vie à voler en attrapant des insectes.|Je suis brune et je niche dans les grottes ou sous les ponts.|Je vis dans les Mascareignes : La Réunion, Maurice et leurs îles."],
+[0,"Garde-bœuf|Je suis un petit héron qu'on voit dans les prés.|Mon plumage est tout blanc et je suis souvent près des vaches.|Je suis blanc comme neige et je suis les troupeaux."],
+[0,"Coq|Je me lève très tôt et je fais du bruit.|J'ai une crête rouge sur la tête et de belles plumes.|Je chante cocorico au lever du jour."],
+[0,"Poule|On me trouve dans la cour de la kaz.|Je picore des graines.|Je pond des œufs et je cotche mes poussins."],
+[0,"Canard|J'aime l'eau et la mare.|Je marche en dandinant et je nage très bien.|Je fais coin-coin et j'ai un bec plat."],
+/* 1 Mer et lagon */
+[1,"Bichique|Je suis minuscule et je remonte les rivières par milliers.|Je suis presque transparent et je nais à la mer.|Je suis un mets très recherché : on me sert souvent en carry ou en omelette."],
+[1,"Camaron|Je vis dans les rivières et les bassins.|J'ai des pinces et un corps allongé.|Je ressemble à une grosse crevette d'eau douce."],
+[1,"Tortue verte|Je nage lentement dans le lagon.|Je pond mes œufs sur le sable de la plage.|Je suis un grand reptile marin avec une carapace."],
+[1,"Baleine à bosse|J'arrive sur l'île quand c'est l'hiver austral.|Je suis un très grand animal et je chante.|Je saute parfois hors de l'eau et j'élève mon petit près des côtes."],
+[1,"Dauphin|Je suis un animal marin joueur et très intelligent.|Je vis en groupe et je saute hors de l'eau.|Je suis un mammifère : je respire de l'air et je communique par des sifflements."],
+[1,"Requin bouledogue|Je suis un grand poisson aux dents pointues.|Je peux vivre dans la mer et près des embouchures des rivières.|On me trouve près des côtes et il vaut mieux respecter les consignes de baignade."],
+[1,"Requin tigre|Je suis un grand poisson de mer.|J'ai des rayures sur le dos quand je suis jeune.|Mon nom vient de mes rayures de félin."],
+[1,"Murène|Je me cache dans les trous des rochers.|J'ai un corps long comme un serpent et une grande bouche.|Je suis un poisson allongé comme un serpent."],
+[1,"Pieuvre|Je me camoufle sur les rochers du lagon.|J'ai huit bras couverts de ventouses.|Je peux changer de couleur pour me cacher."],
+[1,"Langouste|Je vis cachée dans les rochers.|J'ai un corps cuirassé et de longues antennes.|Je suis un crustacé rouge une fois cuite, avec de très longues antennes."],
+[1,"Oursin|Je me déplace lentement sur les rochers.|Je suis rond et couvert de piquants.|Il vaut mieux ne pas me marcher dessus."],
+[1,"Étoile de mer|Je vis sur le sable ou sur les rochers.|Je n'ai ni tête ni queue.|J'ai cinq bras, comme une étoile."],
+[1,"Raie manta|Je glisse dans l'eau comme un grand oiseau.|Je suis large et plate comme une grande aile.|Je suis une raie géante qui se nourrit de plancton."],
+[1,"Poisson-perroquet|Je vis près des coraux.|Mon bec ressemble à celui d'un oiseau.|Je croque les coraux avec mon bec et je produis du sable."],
+[1,"Poisson-trompette|Je suis long et fin et je me tiens souvent à la verticale.|Ma bouche ressemble à un tube.|Mon museau ressemble à une trompette."],
+[1,"Poisson-lion|Je suis très beau mais il ne faut pas me toucher.|J'ai de longues nageoires qui ressemblent à des plumes.|Mes épines sont venimeuses : on m'appelle aussi rascasse volante."],
+[1,"Poisson-lune|Je suis un très gros poisson et je nage près de la surface.|Mon corps est rond et aplati comme un disque.|Je suis le plus lourd des poissons osseux."],
+[1,"Hippocampe|Je suis un tout petit poisson et je nage debout.|Ma tête ressemble à celle d'un cheval.|Chez moi, c'est le papa qui porte les petits."],
+[1,"Thon|Je suis un poisson rapide qui nage au large.|Mon corps est en forme de torpille.|Je suis un grand poisson de pleine mer, très apprécié en cuisine."],
+[1,"Espadon|Je suis un grand poisson et je nage très vite.|J'ai un long museau pointu.|Mon museau ressemble à une épée."],
+[1,"Dorade coryphène|Je suis un poisson qui chasse près de la surface.|Mes couleurs sont vives, bleu, vert et doré.|Je suis un poisson de pleine mer très coloré, parfois appelé mahi-mahi."],
+[1,"Tortue imbriquée|Je suis une tortue marine des récifs.|Ma carapace est colorée et brillante.|Mon bec est pointu comme celui d'un faucon."],
+/* 2 Fruits */
+[2,"Letchi|Je pousse en grappes et on me récolte en décembre.|Ma peau est rugueuse et rouge.|Ma chair est blanche, juteuse et sucrée : c'est le fruit de Noël."],
+[2,"Mangue|Je suis un fruit d'été qui coule sur les doigts.|J'ai un gros noyau et une chair orange.|Je pousse sur un manguier : je suis la reine de l'été."],
+[2,"Ananas Victoria|Je suis un petit fruit qui pousse au ras du sol.|J'ai une couronne de feuilles piquantes.|Je suis un petit ananas très sucré, spécialité de l'île."],
+[2,"Banane|Je pousse en grappes sur un bananier.|Ma peau est verte puis jaune.|Je me pèle avant de me manger."],
+[2,"Bibasse|Je suis un petit fruit orangé.|Mon goût est doux et un peu acidulé.|On me trouve aussi sous le nom de néflier du Japon."],
+[2,"Goyave|Je suis un fruit parfumé et plein de petits grains.|Ma peau est verte ou jaune et ma chair rose ou blanche.|Je sers à faire de la confiture et des jus."],
+[2,"Goyavier|Je suis un tout petit fruit rond, rouge ou jaune.|On me cueille sur les chemins en randonnant.|Mon goût est aigre-doux et je pousse en abondance dans les Hauts."],
+[2,"Jacque|Je suis un très gros fruit qui pousse sur le tronc.|Ma peau est bosselée et ma chair jaune.|Je peux peser plusieurs kilos."],
+[2,"Corossol|Je suis un fruit vert couvert de petites pointes douces.|Ma chair est blanche et crémeuse.|On m'utilise pour des jus et des glaces."],
+[2,"Grenadelle|Je suis un fruit qui grimpe sur une liane.|Ma peau est lisse et ma chair pleine de graines.|On m'appelle aussi fruit de la passion."],
+[2,"Papaye|Je suis un grand fruit qui pousse en haut d'un tronc.|Ma chair est orange et j'ai de nombreuses petites graines noires.|On me mange aussi verte, en légume."],
+[2,"Citron galet|Je suis un petit agrume très parfumé.|Je pousse dans les jardins et on me presse pour son jus.|Je sers à faire de la limonade et à relever le poisson."],
+[2,"Coco|Je pousse en haut d'un cocotier.|J'ai une coque dure et une eau fraîche à l'intérieur.|On me râpe pour faire de bons gâteaux."],
+[2,"Longani|Je pousse en grappes et ma coque est mince.|Ma chair est translucide et sucrée.|Je ressemble à un petit letchi brun : on m'appelle aussi œil de dragon."],
+[2,"Jamblon|Je suis un petit fruit violet foncé.|Je laisse la langue colorée quand on me mange.|Je pousse sur un grand arbre, le jamblon, et ma chair est un peu acide."],
+[2,"Tamarin|Je pousse dans une gousse brune.|Ma pulpe est collante et acide.|On m'utilise pour faire des boissons et des sauces."],
+[2,"Zévi|Je suis un fruit jaune orangé qui pousse sur un grand arbre.|Mon goût est acidulé et ma chair juteuse.|Je suis aussi appelé prune de Cythère, ou pomme-cythère."],
+[2,"Fruit à pain|Je suis gros, rond et vert.|On me fait cuire comme un légume.|Je pousse sur un grand arbre et on m'appelle aussi fruit à pain."],
+[2,"Avocat|J'ai une peau verte ou noire et un gros noyau.|Ma chair est verte et onctueuse.|On me mange en salade, souvent avec du sel ou du sucre."],
+[2,"Mandarine|Ma peau est orange et se détache facilement.|Je suis fait de petits quartiers juteux.|Je suis un agrume plus petit que l'orange, très populaire en hiver."],
+[2,"Fraise|Je suis un petit fruit rouge en forme de cœur.|J'ai de minuscules grains sur la peau.|Je pousse en hauteur, par exemple à la Plaine des Palmistes."],
+[2,"Atte|Je suis un fruit vert aux écailles bombées.|Ma chair est blanche et sucrée.|Ma chair est crémeuse et pleine de graines noires : on m'appelle aussi pomme-cannelle."],
+[2,"Pastèque|Je suis un très gros fruit rond ou allongé.|Ma peau est verte et ma chair rouge.|Je suis très juteuse et rafraîchissante en été."],
+[2,"Pamplemousse|Je suis un gros agrume.|Ma chair est un peu amère, jaune ou rose.|Je suis plus gros que l'orange."],
+/* 3 Légumes et épices */
+[3,"Chouchou|Je pousse sur une liane et je suis vert clair.|Je suis un légume plissé qu'on cuit dans le carry.|Ma forme ressemble à une poire, avec une petite fente."],
+[3,"Brède mafane|Je suis une feuille qu'on mange cuite.|Mon goût est un peu piquant et on me mâche avec du poisson ou du riz.|Je suis une brède célèbre, avec une fleur et une feuille particulières."],
+[3,"Songe|Je suis un légume qui pousse sous terre.|J'ai de grandes feuilles en forme de cœur.|Je suis le taro : on me mange en purée ou en rôti."],
+[3,"Patate douce|Je suis un légume sucré qui pousse sous terre.|Ma peau est rose ou orange.|On me mange bouillie, en gratin ou en frites."],
+[3,"Manioc|Je suis une racine allongée et brune.|On me mange bouilli ou en frites, jamais cru.|Je sers aussi à faire du tapioca."],
+[3,"Giraumon|Je suis une grosse courge à la peau verte ou orangée.|Ma chair est orange et se cuit en soupe ou en gratin.|Je suis le potiron de l'île."],
+[3,"Bringelle|Je suis un légume brillant et violet.|Ma peau est lisse et ma chair spongieuse.|On me prépare en carry ou en galette : on m'appelle aussi aubergine."],
+[3,"Piment|Je suis petit mais je peux faire pleurer.|Je suis rouge, vert ou jaune et je pique.|On me met dans le rougail pour le relever."],
+[3,"Safran péi|Je suis une racine orange à la saveur chaude.|Je colore le riz et les sauces en jaune.|On m'appelle aussi curcuma."],
+[3,"Gingembre|Je suis une racine noueuse à la saveur piquante.|Ma chair est jaune clair et très parfumée.|On me râpe pour la cuisine ou les tisanes."],
+[3,"Thym|Je suis une petite herbe très parfumée.|Je pousse en petits buissons et mes feuilles sont minuscules.|On me glisse dans les carrys et les sauces."],
+[3,"Vanille|Je suis une orchidée qui grimpe.|Je donne de longues gousses brunes très parfumées.|On me nomme l'or noir de l'île et on me sert dans les desserts."],
+[3,"Girofle|Je suis un petit clou brun très parfumé.|Je suis le bouton d'une fleur séchée.|On me pique dans les oignons ou dans les plats."],
+[3,"Cannelle|Je suis l'écorce d'un arbre séchée et roulée.|Mon parfum est chaud et sucré.|On me met dans les gâteaux et les boissons."],
+[3,"Lentille de Cilaos|Je suis une petite graine qui pousse en montagne.|Je cuis dans une sauce avec du lard ou du saucisse.|On me cultive dans le cirque de Cilaos et je me mange en carry."],
+[3,"Maïs|Je pousse en épi garni de petites graines.|Mes grains sont jaunes et on me mange cuit ou grillé.|On me fait souvent griller sur les bords de route."],
+[3,"Pois du Cap|Je suis une graine claire et plate.|On me cuit longtemps dans une sauce ou un carry.|On m'appelle aussi pois de Cap ou haricot de Lima."],
+[3,"Margose|Je suis un légume vert et ridé.|Mon goût est très amer.|On me mange en carry, parfois farcie."],
+[3,"Tomate|Je suis un fruit-légume rond et rouge.|Je suis juteuse et on me mange cru ou cuit.|Je compose le rougail avec l'oignon et le piment."],
+[3,"Carotte|Je pousse sous terre et je suis orange.|Je suis croquante et sucrée.|On dit que je rend les yeux brillants."],
+[3,"Poivre|Je suis une toute petite baie séchée.|Je fais éternuer quand on me respire.|On me moud pour relever les plats."],
+/* 4 Plantes et arbres */
+[4,"Vacoa|Je pousse sur les côtes et dans les Hauts.|Mes feuilles longues et piquantes servent à tresser.|On fait avec moi des paniers et des nattes."],
+[4,"Flamboyant|Je suis un grand arbre qui fleurit en été.|Mes fleurs sont rouge orangé et colorent les rues.|Je suis l'arbre qui devient tout rouge en décembre."],
+[4,"Bois de couleurs des Hauts|Je suis un arbre de la forêt de montagne.|Mon bois est de plusieurs couleurs.|Je suis un arbre endémique et mon bois sert à faire des meubles."],
+[4,"Tamarin des Hauts|Je suis un grand arbre de la forêt de montagne.|Mon tronc est droit et ma cime en forme de parasol.|Je pousse dans les forêts des Hauts, jusqu'à 1 700 m environ."],
+[4,"Fanjan|Je suis une fougère qui devient arbre.|Mon tronc est couvert de fibres brunes.|Je suis la fougère arborescente, de grande taille."],
+[4,"Filao|Je suis un grand arbre aux aiguilles fines.|Je pousse près de la plage et le vent chante dans mes branches.|On me plante sur la côte et sous moi, on s'abrite du soleil."],
+[4,"Bambou|Je suis une plante qui pousse très vite.|Ma tige est creuse et divisée en nœuds.|On fait de moi des cannes, des meubles et des instruments."],
+[4,"Cryptomeria|Je suis un grand conifère des Hauts.|J'ai des aiguilles piquantes et un tronc droit.|On me plante pour le bois en montagne."],
+[4,"Hibiscus|Je suis une fleur grande et éclatante.|Je suis rouge, rose ou jaune, avec un pistil qui dépasse.|On me met parfois dans les cheveux."],
+[4,"Frangipanier|Je suis un petit arbre aux fleurs très parfumées.|Mes fleurs sont blanches et jaunes, en étoile.|Mes fleurs servent à fabriquer des colliers de fleurs."],
+[4,"Bougainvillée|Je suis un arbuste grimpant très coloré.|Mes bractées sont roses, rouges ou violettes.|Je recouvre les murs et les murets de fleurs de papier."],
+[4,"Anthurium|Je suis une fleur qui ressemble à un cœur brillant.|Je suis rouge, rose ou blanche et sur le spadice, un petit épi.|Je pousse dans les Hauts, dans l'est de l'île."],
+[4,"Canne à sucre|Je pousse en champs sur les pentes de l'île.|Je suis une grande herbe à la tige sucrée.|On me presse pour obtenir du jus, du sucre et du rhum."],
+[4,"Géranium|Je suis une plante parfumée qu'on cultive dans les Hauts.|Mes feuilles distillées donnent une huile essentielle.|On m'appelle géranium rosat : mon parfum sert en parfumerie."],
+[4,"Vétiver|Je suis une grande herbe aux racines très parfumées.|Mes racines distillées donnent une huile très odorante.|On me plante pour retenir la terre et pour le parfum."],
+[4,"Ylang-ylang|Je suis un arbre aux fleurs jaunes et pendantes.|Mes fleurs ont un parfum puissant.|On me distille pour en faire un parfum."],
+[4,"Mapou|Je suis un arbre de la forêt de montagne.|Je fais partie des plantes du pays.|J'ai de petites feuilles et un tronc tordu par le vent."],
+[4,"Badamier|Je suis un grand arbre aux feuilles larges.|Mes feuilles rougissent avant de tomber.|On me plante sur les plages pour l'ombre."],
+[4,"Palmiste|Je suis un palmier élancé au tronc gris.|Je produis un cœur tendre qu'on appelle chou palmiste.|On me trouve dans les forêts et dans les jardins."],
+[4,"Cocotier|Je suis un palmier penché au bord de la mer.|Je porte de grosses noix.|Mes fruits sont des noix de coco."],
+[4,"Ravenale|Je suis une plante de grande taille aux grandes feuilles.|Mes feuilles s'ouvrent en éventail.|On m'appelle aussi arbre du voyageur."],
+[4,"Choka|Je suis une plante aux longues feuilles dures.|On me voit dans les paysages secs, avec une grande hampe fleurie.|Mes fibres servaient à fabriquer des cordes."],
+/* 5 Petites bêtes et reptiles */
+[5,"Caméléon panthère|Je change de couleur et je bouge lentement.|Mes yeux tournent chacun de leur côté.|Je capture mes proies avec une longue langue."],
+[5,"Gecko vert de Manapany|Je suis un petit lézard vert très rare.|Je vis sur un petit bout de côte, près de Manapany.|Mon nom vient du village où l'on m'a trouvé."],
+[5,"Gecko|Je suis un petit lézard qui marche au plafond.|Mes pattes ont des coussinets collants.|Je mange les moustiques le soir."],
+[5,"Tangue|Je suis un petit animal à poils piquants, né à Madagascar.|Je dors pendant la saison fraîche.|Je suis un petit mammifère insectivore, venu de Madagascar."],
+[5,"Guêpe jaune|Je suis un insecte rayé qui construit un nid de papier.|Je pique si on me dérange.|J'ai un corps jaune et noir : je suis la guêpe jaune de l'île."],
+[5,"Abeille|Je butine les fleurs et je fais du miel.|Je vis dans une ruche avec ma reine.|Je danse pour dire où sont les fleurs."],
+[5,"Fourmi|Je vis en grande famille dans un nid.|Je porte de petites charges très lourdes.|Je marche en file indienne."],
+[5,"Cigale|Je chante fort en été.|Je suis un insecte qui vit sur les arbres.|Mon chant se fait entendre dans la chaleur."],
+[5,"Libellule|Je vole près de l'eau avec mes quatre ailes.|J'ai un corps long et fin et de grands yeux.|Mes ailes sont transparentes comme du verre."],
+[5,"Papillon|Je suis un insecte aux ailes colorées.|Je suis d'abord une chenille puis une chrysalide.|Je butine les fleurs en volant."],
+[5,"Coccinelle|Je suis un tout petit insecte rond.|Ma carapace est rouge avec des points noirs.|Je mange les pucerons du jardin."],
+[5,"Escargot géant|Je laisse une trace brillante.|Ma maison est une grande coquille en spirale.|Je suis le plus grand escargot terrestre et je sors après la pluie."],
+[5,"Mille-pattes|J'ai un corps long et très nombreux petits pieds.|Je vis sous les pierres et dans les endroits humides.|Mes nombreux pieds font mon nom."],
+[5,"Araignée|J'ai huit pattes et je tisse une toile.|Je capture des insectes dans mon piège de soie.|Je ne suis pas un insecte, j'ai huit pattes."],
+[5,"Cafard|Je sors la nuit pour chercher à manger.|J'ai un corps brun et plat et des antennes.|On me voit surtout quand on allume la lumière."],
+[5,"Moustique|Je suis minuscule et je pique.|Je bourdonne près de l'oreille la nuit.|Seule la femelle pique, et mes petits grandissent dans l'eau stagnante."],
+[5,"Mouche|Je vole vite et je me pose partout.|Je suis petite avec de grands yeux.|On m'attrape difficilement."],
+[5,"Grillon|Je chante le soir dans l'herbe.|Je suis un petit insecte sauteur.|Je chante en frottant mes ailes."],
+[5,"Ver luisant|Je brille dans le noir.|Je suis un petit insecte qui produit de la lumière.|On m'appelle aussi luciole."],
+[5,"Cétoine|Je suis un gros insecte brillant qui vole en bourdonnant.|Ma carapace est verte et métallique.|Je suis un scarabée qui se nourrit de fruits et de fleurs."],
+/* 6 Objets et lieux lontan */
+[6,"Lampe tempête|On m'allumait quand il n'y avait pas d'électricité.|Ma flamme est protégée du vent par une vitre.|Je fonctionne au pétrole et j'éclaire la kaz."],
+[6,"Fer à charbon|On me posait sur le repassage pour lisser le linge.|J'étais en fonte et j'étais très lourd.|On remplissait mon ventre de braises."],
+[6,"Kayamb|Je suis un instrument de musique du maloya.|Je suis un cadre rempli de graines.|On me secoue pour obtenir un son de pluie."],
+[6,"Roulèr|Je suis un grand tambour du maloya.|On me tient entre les jambes.|Je suis un tambour allongé qui rythme les chants."],
+[6,"Pilon|On m'utilisait pour piler les épices et les grains.|Je suis un bâton en bois épais.|Je travaille avec un mortier."],
+[6,"Foyer à trois pierres|On y cuisait le repas autrefois.|Trois pierres soutiennent la marmite.|On y brûle du bois sous le chaudron."],
+[6,"Natte en vacoa|Je suis tressée avec les feuilles d'un arbre.|On s'assoit ou on dort sur moi.|Je suis faite de vacoa."],
+[6,"Panier en vacoa|On me tresse à la main.|On y met des fruits ou des courses.|Je suis fait de feuilles de vacoa."],
+[6,"Moulin à café|On me tournait à la main.|On y mettait des grains de café.|Je moulais les grains en poudre."],
+[6,"Marmite en fonte|Je suis lourde et noire.|On y fait mijoter le carry.|Je cuis doucement sur le feu."],
+[6,"Varangue|C'est un endroit de la maison pour se retrouver.|Elle est ouverte sur le jardin.|C'est la grande véranda de la kaz créole."],
+[6,"Kaz en paille|C'est une maison d'autrefois.|Son toit est couvert de paille.|On l'appelle kaz et elle se construit avec les matériaux du pays."],
+[6,"Boutik chinois|C'est une petite épicerie de quartier.|On y vend un peu de tout, du riz aux bonbons.|On y achète à crédit sur un carnet."],
+[6,"Petit train|Il roulait sur la côte autrefois.|Il transportait des voyageurs et du sucre.|C'était le chemin de fer de La Réunion."],
+[6,"Piton de la Fournaise|C'est une montagne qui crache du feu.|C'est un volcan très actif.|Il se trouve dans le sud-est de l'île."],
+[6,"Piton des Neiges|C'est le point le plus haut de l'île.|C'est un ancien volcan endormi.|On le surnomme le toit de l'océan Indien."],
+[6,"Cirque de Mafate|C'est un lieu où l'on ne va qu'à pied.|C'est un grand cirque entouré de montagnes.|Il n'y a pas de route : on y arrive à pied ou en hélicoptère."],
+[6,"Trou de Fer|C'est une gorge profonde et verte.|Une cascade y tombe de très haut.|On le voit mieux en hélicoptère, près de Salazie."],
+[6,"Maïdo|C'est un belvédère très haut au-dessus de la mer.|On y monte pour voir le lever du soleil.|Il domine le cirque de Mafate."],
+[6,"Barachois|C'est une promenade au bord de la mer.|Des canons veillent sur la baie.|Il se trouve à Saint-Denis."],
+[6,"Route du Littoral|C'est une route qui longe la mer.|Elle relie Saint-Denis et La Possession.|Elle passe au pied de la falaise et au-dessus de la mer."]];
+
+/* Si mwin lété… mwin soré… : jeu de devinettes façon « Qui est-ce ? » (jeu de société lontan des sept familles).
+   Une carte mystère, des indices qui arrivent un par un : plus tu devines tôt, plus tu gagnes de points. 150 niveaux, 150 cartes, 7 familles. Sans énergie, sans attente, sans achat. */
+const P=COMMUN.pack({facts:[
+"Le jeu des sept familles se joue avec des cartes : on demande à un autre joueur la carte qui manque pour compléter une famille.",
+"Chaque carte de ce jeu cache un animal, une plante, un fruit, un objet ou un lieu de La Réunion.",
+"Plus on lit d'indices, plus on est sûr de la réponse, mais plus on gagne de points quand on devine tôt.",
+"Les sept familles de ce jeu : oiseaux, mer et lagon, fruits, légumes et épices, plantes et arbres, petites bêtes, objets et lieux lontan.",
+"Observer, comparer et déduire : c'est la méthode des enquêteurs, et celle de ce jeu."],
+quiz:QZ([
+{q:"Combien y a-t-il de familles dans ce jeu ?",o:["Sept","Trois","Douze"],e:"Sept familles, comme dans le jeu de cartes d'autrefois."},
+{q:"Quand gagne-t-on le plus de points ?",o:["Quand on devine avec peu d'indices","Quand on attend le dernier indice","Quand on répond au hasard"],e:"Le premier indice rapporte le plus."},
+{q:"Que perd-on quand on se trompe ?",o:["Un cœur","Un niveau","Tous ses points"],e:"On en a trois, et on peut réessayer."},
+{q:"Dans quelle famille range-t-on le paille-en-queue ?",o:["Les oiseaux","Les fruits","Les objets"],e:"Il fait partie des oiseaux de l'île."},
+{q:"Le letchi est un...",o:["Fruit","Oiseau","Outil"],e:"On le récolte vers Noël."},
+{q:"Où trouve-t-on le vacoa ?",o:["Dans la famille des plantes et arbres","Dans la famille de la mer","Dans les objets lontan"],e:"On tresse ses feuilles."},
+{q:"Que sert à faire le jeu des sept familles ?",o:["Rassembler des cartes d'une même famille","Compter des cailloux","Jouer au football"],e:"On cherche à compléter une famille."},
+{q:"Que fait-on pour deviner une carte ?",o:["On lit les indices et on réfléchit","On ferme les yeux","On change de jeu"],e:"Chaque indice apporte un détail de plus."}]),
+},51);
+const G={id:'si-mwin-lete',title:'Si mwin lété… mwin soré…',tagline:'Devine la carte mystère de La Réunion avec les indices !',
+how:['Lis les indices : chaque carte cache une chose de La Réunion.','Touche la bonne réponse parmi les choix.','Moins tu utilises d\'indices, plus tu gagnes de points.'],
+facts:P.facts,quiz:P.quiz,factFor(l){return this.facts[(l-1)%this.facts.length]}};
+const FC=['#4a8fd0','#2f9aa8','#e0603a','#6aa84a','#b06ac8','#d89a30','#a06a40'];
+const CARDS=CARTES.map(x=>{const p=x[1].split('|');return{fam:x[0],nom:p[0],cl:[p[1],p[2],p[3]]}});
+let lvl,th,rnd,rounds,r,clues,hearts,pts,choices,okI,wrong,state,stT,ended,shake,nCh,startC,msg,t0,lastPick;
+G.begin=function(n){lvl=n;th=n;rnd=K.rng(n*6151+17);t0=0;ended=false;hearts=3;pts=0;r=0;msg='';lastPick=-1;
+nCh=n<30?3:4;startC=n<30?2:1;
+const used=new Set(),f0=(n-1)%7;rounds=[];
+const pick=fam=>{let c;do{c=Math.floor(rnd()*150)}while(used.has(c)||(fam!==null&&CARDS[c].fam!==fam));used.add(c);return c};
+rounds.push(pick(f0));rounds.push(pick(null));rounds.push(pick(null));
+G.setRound();G.hudUp()};
+G.setRound=function(){const c=rounds[r],card=CARDS[c];clues=startC;wrong=[];state='ask';stT=0;shake=0;
+const opts=[c];let g=0;while(opts.length<nCh&&g++<500){const d=Math.floor(rnd()*150);if(opts.includes(d))continue;if(lvl>=100&&CARDS[d].fam!==card.fam)continue;if(CARDS[d].nom===card.nom)continue;opts.push(d)}
+for(let i=opts.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+choices=opts;okI=opts.indexOf(c)};
+G.resize=function(){};
+G.hudUp=function(){K.hud('<div class="chip">Niveau '+lvl+'<small>carte '+(Math.min(r,2)+1)+' sur 3</small></div>','<div class="chip">Points : '+pts+'</div>','<div class="chip">'+'❤'.repeat(Math.max(0,hearts))+'<small>cœurs</small></div>')};
+function lay(){const W=K.W,H=K.H,land=W>H*1.15,pad=14;let card,list,more;
+if(land){const cw=Math.min(W*.5,520);card={x:pad,y:74,w:cw-pad,h:H-74-pad};const bx=cw+pad,bw=W-bx-pad,n=choices.length,bh=Math.min(64,(H-74-pad-70)/n-10);list=[];let y=card.y+4;for(let i=0;i<n;i++){list.push({x:bx,y:y,w:bw,h:bh});y+=bh+10}more={x:bx,y:y+4,w:bw,h:Math.min(48,bh)}}
+else{const ch=Math.min(H*.4,330);card={x:pad,y:70,w:W-pad*2,h:ch};const n=choices.length,bh=Math.min(58,(H-card.y-ch-pad*2-60)/n-8);list=[];let y=card.y+ch+10;for(let i=0;i<n;i++){list.push({x:pad,y:y,w:W-pad*2,h:bh});y+=bh+8}more={x:pad,y:y+2,w:W-pad*2,h:Math.min(46,bh)}}
+return{card,list,more,land}}
+function inR(q,x,y){return x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h}
+K.hand.down=function(x,y){if(K.mode!=='play')return;if(state==='good'){if(stT>.35)G.nextRound();return}if(state!=='ask')return;const L=lay();for(let i=0;i<L.list.length;i++)if(inR(L.list[i],x,y)&&!wrong.includes(i)){G.pick(i);return}if(clues<3&&inR(L.more,x,y))G.more()};
+K.hand.move=function(){};K.hand.up=function(){};
+G.more=function(){if(state!=='ask'||clues>=3)return false;clues++;K.sfx('pop');return true};
+G.pick=function(i){if(state!=='ask'||K.mode!=='play'||wrong.includes(i))return false;lastPick=i;const L=lay();
+if(i===okI){const gain=Math.max(1,4-clues);pts+=gain;state='good';stT=0;const q=L.list[i]||{x:K.W/2,y:K.H/2,w:0,h:0},px=q.x+q.w/2,py=q.y+q.h/2;K.sfx('ok');K.fx.joue('etoiles',{x:px,y:py,intensite:.6});K.float(px,py-10,'+'+gain,'#ffe38a');if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pousse',px,py);msg='Bravo ! C\'est : '+CARDS[rounds[Math.min(r,2)]].nom;clues=3}
+else{wrong.push(i);hearts--;shake=.4;K.sfx('bad');if(clues<3)clues++;if(hearts<=0){state='lost';ended=true;K.playing=false;setTimeout(()=>K.finish({win:false,line:'Plus de cœurs : relis bien les indices, ils sont là pour t\'aider.'}),600)}}
+G.hudUp();return true};
+G.nextRound=function(){if(state!=='good')return;r++;if(r>=3){if(!ended){ended=true;state='won';K.playing=false;const st=pts>=8?3:pts>=6?2:1;setTimeout(()=>K.finish({win:true,stars:st,line:'Tu as trouvé les 3 cartes avec '+pts+' points et il te reste '+hearts+' cœur'+(hearts>1?'s':'')+' !'}),300)}}else{G.setRound();G.hudUp()}};
+G.update=function(dt){t0+=dt;stT+=dt;if(shake>0)shake-=dt;if(state==='good'&&stT>2.4)G.nextRound()};
+function wrapT(c,text,maxW){const words=text.split(' '),lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(c.measureText(t).width>maxW&&l){lines.push(l);l=w}else l=t}if(l)lines.push(l);return lines}
+function rr(c,x,y,w,h,rad){c.beginPath();c.moveTo(x+rad,y);c.arcTo(x+w,y,x+w,y+h,rad);c.arcTo(x+w,y+h,x,y+h,rad);c.arcTo(x,y+h,x,y,rad);c.arcTo(x,y,x+w,y,rad);c.closePath()}
+function icon(c,fam,x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#fff';c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1.2;
+if(fam===0){c.beginPath();c.ellipse(0,2,12,8,-.2,0,6.283);c.fill();c.beginPath();c.arc(10,-6,5,0,6.283);c.fill();c.fillStyle='#f0b030';c.beginPath();c.moveTo(14,-7);c.lineTo(21,-5);c.lineTo(14,-3);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(-10,3);c.lineTo(-22,-4);c.lineTo(-10,-1);c.fill()}
+else if(fam===1){c.beginPath();c.ellipse(0,0,13,8,0,0,6.283);c.fill();c.beginPath();c.moveTo(11,0);c.lineTo(22,-8);c.lineTo(22,8);c.fill()}
+else if(fam===2){c.beginPath();c.arc(0,3,12,0,6.283);c.fill();c.fillStyle='#6cbf4a';c.beginPath();c.ellipse(5,-10,7,3.5,-.5,0,6.283);c.fill()}
+else if(fam===3){c.beginPath();c.moveTo(-12,-8);c.lineTo(12,-8);c.lineTo(0,14);c.closePath();c.fill();c.fillStyle='#6cbf4a';c.beginPath();c.ellipse(0,-12,4,6,0,0,6.283);c.fill()}
+else if(fam===4){for(let i=0;i<5;i++){c.beginPath();c.ellipse(Math.cos(i*1.2566)*9,Math.sin(i*1.2566)*9,6,6,0,0,6.283);c.fill()}c.fillStyle='#f0b030';c.beginPath();c.arc(0,0,5,0,6.283);c.fill()}
+else if(fam===5){c.beginPath();c.ellipse(0,0,10,7,0,0,6.283);c.fill();c.strokeStyle='#fff';c.lineWidth=2;for(const a of [-1,0,1]){c.beginPath();c.moveTo(a*5,5);c.lineTo(a*9,12);c.moveTo(a*5,-5);c.lineTo(a*9,-12);c.stroke()}}
+else{c.beginPath();c.moveTo(-14,4);c.lineTo(0,-12);c.lineTo(14,4);c.lineTo(10,4);c.lineTo(10,14);c.lineTo(-10,14);c.lineTo(-10,4);c.closePath();c.fill()}
+c.restore()}
+G.draw=function(c,dt){const W=K.W,H=K.H,T=performance.now()/1000;if(!choices)return;const L=lay(),card=CARDS[rounds[Math.min(r,2)]],fc=FC[card.fam];
+const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2f4b3a');g.addColorStop(1,'#d6b25a');c.fillStyle=g;c.fillRect(0,0,W,H);
+if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.pailleEnQueue(c,T,((T*30)%(W+140))-70,H*.12+Math.sin(T)*6,.8);
+const sh=shake>0?Math.sin(T*60)*5:0;const q=L.card;c.save();c.translate(sh,0);
+c.fillStyle='rgba(0,0,0,.22)';rr(c,q.x+3,q.y+5,q.w,q.h,18);c.fill();c.fillStyle='#fff8ec';rr(c,q.x,q.y,q.w,q.h,18);c.fill();c.fillStyle=fc;rr(c,q.x,q.y,q.w,46,18);c.fill();c.fillRect(q.x,q.y+26,q.w,20);
+c.fillStyle='#fff';c.font='700 17px system-ui,sans-serif';c.textAlign='left';c.fillText('Famille : '+FAMILLES[card.fam],q.x+58,q.y+29);icon(c,card.fam,q.x+28,q.y+23,.9);
+c.fillStyle='#3a2a1a';c.textAlign='left';
+const maxW=q.w-30,top=q.y+62,bot=q.y+q.h-14;let fs=state==='good'?17:20,lines,lh;
+const texts=[];for(let i=0;i<(state==='good'?3:clues);i++)texts.push((i+1)+'. '+card.cl[i]);
+for(;fs>=11;fs--){c.font='500 '+fs+'px system-ui,sans-serif';lines=[];for(const t of texts)for(const ln of wrapT(c,t,maxW))lines.push(ln);lh=fs*1.28;if(lines.length*lh+(state==='good'?32:0)<=bot-top)break}
+let y=top+fs;if(state==='good'){c.font='800 '+Math.min(24,fs+5)+'px system-ui,sans-serif';c.fillStyle=fc;c.fillText(card.nom,q.x+15,y);y+=Math.min(24,fs+5)*1.2;c.fillStyle='#3a2a1a'}
+c.font='500 '+fs+'px system-ui,sans-serif';for(const ln of lines){c.fillText(ln,q.x+15,y);y+=lh}
+if(state!=='good'&&clues<3){c.fillStyle='rgba(58,42,26,.55)';c.font='italic 500 '+Math.max(11,fs-3)+'px system-ui,sans-serif';c.fillText('Un indice de plus si tu veux...',q.x+15,Math.min(y+4,bot))}
+c.restore();
+for(let i=0;i<L.list.length;i++){const b=L.list[i],wr=wrong.includes(i),isOk=state==='good'&&i===okI;c.fillStyle=isOk?'#6cbf4a':wr?'#b8a89a':'#fff8ec';c.globalAlpha=wr?.6:1;rr(c,b.x,b.y,b.w,b.h,14);c.fill();c.strokeStyle=isOk?'#3d8a28':'rgba(0,0,0,.2)';c.lineWidth=2;c.stroke();c.globalAlpha=1;
+c.fillStyle=isOk?'#fff':'#3a2a1a';c.textAlign='center';let f2=Math.min(21,Math.max(13,b.h*.4));c.font='700 '+f2+'px system-ui,sans-serif';while(c.measureText(CARDS[choices[i]].nom).width>b.w-20&&f2>10){f2--;c.font='700 '+f2+'px system-ui,sans-serif'}c.fillText(CARDS[choices[i]].nom,b.x+b.w/2,b.y+b.h/2+f2*.35)}
+if(state==='ask'&&clues<3){const b=L.more;c.fillStyle='rgba(255,255,255,.2)';rr(c,b.x,b.y,b.w,b.h,14);c.fill();c.strokeStyle='#fff8ec';c.lineWidth=2;c.stroke();c.fillStyle='#fff8ec';c.font='700 '+Math.min(17,b.h*.38)+'px system-ui,sans-serif';c.textAlign='center';c.fillText('Un indice de plus (−1 point)',b.x+b.w/2,b.y+b.h/2+6)}
+if(state==='good'){const b=L.more;c.fillStyle='#fff8ec';c.font='700 15px system-ui,sans-serif';c.textAlign='center';c.fillText('Touche pour continuer',b.x+b.w/2,b.y+b.h/2+5)}
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({lvl:lvl,r:r,clues:clues,hearts:hearts,pts:pts,state:state,ended:ended,okI:okI,nCh:choices?choices.length:0,nom:choices?CARDS[rounds[Math.min(r,2)]].nom:'',ids:rounds,fam:choices?CARDS[rounds[Math.min(r,2)]].fam:-1,choices:choices?choices.map(i=>CARDS[i].nom):[],wrongN:wrong?wrong.length:0,pick:G.pick,more:G.more,next:G.nextRound});
+G.dbg.cards=()=>CARDS.length;
+K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Cache-cache péi</title>
+<style>
+:root{--a:#2e5a2e;--b:#8cc86a;--acc:#ffe38a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+.flag{display:flex;justify-content:center;margin:0 0 6px}.flag svg{border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lt{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:12px;padding:5px 11px;font-weight:800;font-size:15px;margin:2px 0 6px}
+.lt svg{width:18px;height:18px}
+.up{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.1);border-radius:14px;padding:9px 12px;margin:7px 0 0;min-height:48px;font-weight:700;font-size:15px}
+.up small{display:block;opacity:.75;font-weight:600;font-size:12px}.up .pr{margin-left:auto;white-space:nowrap;color:#ffd35a}
+.up:disabled{opacity:.45}
+@media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/*!
+ * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Module de KwFX, né de « La ferme des écoles » (6 décembre 2026) : le Maître de jeu d'iakwfx a mesuré 37/100 sur une vraie partie, puis 99/100 (paysage)
+ * et 97/100 (portrait) après ces corrections. Aucune dépendance. Aucune récompense cachée : tout vient d'un geste réel du joueur.
+ *
+ *   KwFX_PLAISIR.echoToucher(fx, opts)               // un éclat à chaque toucher (pointerdown) ; renvoie la fonction qui l'arrête
+ *   KwFX_PLAISIR.celebrer(fx, moment, x, y)          // semis, pousse, presque, pret, livraison : événement KwFX + effet ; renvoie { texte, evenement, effet }
+ *   KwFX_PLAISIR.refletsMer(g, t, L, H, estMer, n)   // reflets de soleil qui scintillent sur l'eau (canvas 2D) ; estMer(x, y) → true sur l'eau
+ *   KwFX_PLAISIR.ombresNuages(g, t, L, H, n)         // ombres douces de nuages qui défilent
+ *   KwFX_PLAISIR.papillons(g, t, zone, n)            // papillons qui voltigent dans { x, y, l, h }
+ *   KwFX_PLAISIR.pailleEnQueue(g, t, x, y, u)        // le paille-en-queue (mascotte) en vol
+ *   KwFX_PLAISIR.masquerSous(canvas, ouvert)         // cache le canvas recouvert par un écran plein (le décor mesuré est celui qu'on voit)
+ *   KwFX_PLAISIR.RECOMPENSES, KwFX_PLAISIR.MOMENTS   // événements KwFX comptés comme récompenses ; moment du jeu → événement et effet
+ *   KwFX_PLAISIR.savoir                              // tout ce que KwFX sait sur le plaisir de jeu (aussi dans KwFX.iakwfx.savoirs)
+ */
+(function (global) {
+  'use strict';
+  var RECOMPENSES = ['bonne', 'coupe', 'trouve', 'pepite', 'niveau', 'record', 'victoire'];
+  var MOMENTS = {
+    semis: { evenement: 'trouve', effet: 'petales', texte: '' },
+    pousse: { evenement: 'trouve', effet: 'feuilles', texte: 'Ça pousse !' },
+    presque: { evenement: 'trouve', effet: 'feuilles', texte: 'Presque grand !' },
+    pret: { evenement: 'trouve', effet: 'anneau', texte: 'Prêt !' },
+    livraison: { evenement: 'bonne', effet: 'etoiles', texte: '' }
+  };
+  function essaye(f) { try { return f(); } catch (e) { return null; } }
+
+  function echoToucher(fx, o) {
+    o = o || {}; var eff = o.effet || 'eclat', it = o.intensite == null ? 0.3 : o.intensite, actif = o.actif || function () { return true; };
+    if (!global.addEventListener || !fx) return function () {};
+    function f(e) { if (!actif(e)) return; essaye(function () { fx.joue(eff, { x: e.clientX, y: e.clientY, intensite: it }); }); }
+    global.addEventListener('pointerdown', f, true);
+    return function () { global.removeEventListener('pointerdown', f, true); };
+  }
+  function celebrer(fx, moment, x, y) {
+    var m = MOMENTS[moment]; if (!m || !fx) return null;
+    essaye(function () { fx.evenement(m.evenement, { x: x, y: y }); });
+    essaye(function () { fx.joue(m.effet, { x: x, y: y - 20, intensite: 0.6 }); });
+    return { texte: m.texte, evenement: m.evenement, effet: m.effet };
+  }
+  function refletsMer(g, t, L, H, estMer, n) {
+    n = n || 70; g.save(); g.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 2.3); if (a < 0.55) continue;
+      var x = (i * 53.7) % L, y = (i * 37.1) % H; if (estMer && !estMer(x, y)) continue;
+      g.globalAlpha = (a - 0.5) * 1.1; g.beginPath(); g.ellipse(x, y, 2.4 + a * 2.5, 1, 0, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  function ombresNuages(g, t, L, H, n) {
+    n = n || 4;
+    for (var k = 0; k < n; k++) {
+      var x = ((t * 18 + k * L * 0.32) % (L + 400)) - 200, y = H * (0.2 + 0.2 * k) + Math.sin(t * 0.2 + k) * 20, r = Math.min(L, H) * (0.35 + k * 0.05);
+      var gr = g.createRadialGradient(x, y, r * 0.1, x, y, r); gr.addColorStop(0, 'rgba(20,45,80,.20)'); gr.addColorStop(1, 'rgba(20,45,80,0)');
+      g.save(); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.8, 0, 0, 7); g.fill(); g.restore();
+    }
+  }
+  function papillons(g, t, z, n) {
+    n = n || 4; var C = ['#ffc53d', '#ff7aa8', '#fff', '#7ad0ff'];
+    for (var b = 0; b < n; b++) {
+      var x = z.x + z.l * (0.5 + 0.42 * Math.sin(t * 0.37 + b * 1.9)), y = z.y + z.h * (0.45 + 0.35 * Math.sin(t * 0.53 + b * 2.7)), fl = Math.abs(Math.sin(t * 14 + b)) * 6 + 1;
+      g.fillStyle = C[b % 4]; g.strokeStyle = '#16315f'; g.lineWidth = 1; g.beginPath(); g.ellipse(x - fl * 0.7, y, fl, 5, 0.4, 0, 7); g.ellipse(x + fl * 0.7, y, fl, 5, -0.4, 0, 7); g.fill(); g.stroke();
+    }
+  }
+  function pailleEnQueue(g, t, x, y, u) {
+    u = u || 1; g.save(); g.translate(x, y); g.scale(u, u);
+    g.strokeStyle = '#e0243a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-9, 1); g.lineTo(-30, 9); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = '#16315f'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-3, 0); g.lineTo(-1, -11 + Math.sin(t * 9) * 3); g.lineTo(6, -1); g.fill(); g.restore();
+  }
+  function masquerSous(canvas, ouvert) { if (canvas && canvas.style) canvas.style.visibility = ouvert ? 'hidden' : ''; }
+
+  var SAVOIR = {
+    sujet: 'plaisir de jeu', version: '1.0', date: '2026-12-06', moduleNom: 'kwelafe-fx-plaisir.js',
+    resume: 'Les réflexes qui font passer un jeu de 37 à 99/100 au Maître de jeu : réponse à chaque toucher, petites victoires, décor vivant, objectif visible.',
+    sources: [
+      { titre: 'Maître de jeu d\'iakwfx (maitre.js), 11 composantes sur 100 points', url: 'iakwfx/maitre.js', apport: 'réactivité 20, latence 5, rythme des récompenses 15, imprévu 5, temps morts 10, séries 10, objectif visible 10, variété 10, décor vivant 5, douceur 5, démarrage 5' },
+      { titre: 'La ferme des écoles : rapports mesurés', url: 'certification/iakwfx-ferme-des-ecoles-paysage.txt', apport: '37 avant, 99 paysage, 97 portrait après, partie jouée 75 s dans Chromium (pas sur iPhone)' }
+    ],
+    types: Object.keys(MOMENTS).map(function (k) { return { id: k, nom: k, regle: MOMENTS[k].evenement + ' + ' + MOMENTS[k].effet }; }),
+    regles: [
+      'Chaque toucher reçoit une réponse visible dans les 100 ms (éclat KwFX) : sans cela 42 % des touchers restaient muets et la note de réactivité tombait à 3,7/20.',
+      'Viser 14 récompenses par minute ou plus : célébrer le semis, chaque étape de croissance et chaque livraison, pas seulement la récolte finale (5,5 par minute avant, plus de 14 après).',
+      'La première récompense doit arriver en moins de 10 s : le premier geste utile est déjà une petite victoire.',
+      'Aucun silence de plus de 3 s pendant que le joueur joue : une étape de croissance, un effet de décor ou un message doux comble l\'attente.',
+      'Au moins 8 sortes d\'effets différents dans une partie (pétales, feuilles, anneaux, éclats, étoiles, confettis, bulles, pluie…).',
+      'Décor vivant sur l\'écran que le joueur voit vraiment : reflets, ombres de nuages, papillons, oiseau. Un écran plein qui recouvre la carte doit la cacher (masquerSous), sinon la mesure regarde un canvas figé.',
+      'Objectif et progression repérables à l\'écran (classes ou ids « objectif », « progress »).',
+      'Aucune récompense cachée : les effets viennent de gestes réels, rien ne rapporte de points en secret.'
+    ],
+    pieges: [
+      'Un effet sans geste du joueur (réclame, gain caché, minuteur) fait monter la note mais trahit la règle Kwélafé : ne jamais en ajouter.',
+      'Mesure faite par script dans Chromium sur ordinateur : elle ne remplace ni un vrai joueur ni un test sur iPhone et iPad.',
+      'Trop d\'événements « bonne » en rafale saturent les sons : un seul événement par geste.'
+    ]
+  };
+  var API = { version: '1.0', RECOMPENSES: RECOMPENSES, MOMENTS: MOMENTS, echoToucher: echoToucher, celebrer: celebrer, refletsMer: refletsMer, ombresNuages: ombresNuages,
+    papillons: papillons, pailleEnQueue: pailleEnQueue, masquerSous: masquerSous, savoir: SAVOIR };
+  global.KwFX_PLAISIR = API;
+  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script><script>
+
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.flag='';
+K.letchiIco='<svg viewBox="0 0 24 24"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><g fill="#8e1226"><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8.6" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="6.8" cy="14" r="1"/><circle cx="10" cy="13" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="17.2" cy="14" r="1"/><circle cx="8.6" cy="17.6" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="15.4" cy="17.6" r="1"/></g><ellipse cx="8.8" cy="9.6" rx="2" ry="1.2" fill="#fff" opacity=".28"/></svg>';
+K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};
+K.ltChip=()=>'<div class="lt">'+K.letchiIco+'<span>'+K.letchis()+' letchis</span></div>';
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1)*(K.sc||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.fx={joue:function(n,o){o=o||{};K.burst(o.x||K.W/2,o.y||K.H/2,Math.round(8+(o.intensite||.3)*16),n==='etoiles'?'#ffe38a':n==='feuilles'?'#7fd36a':'#ffffff',70+(o.intensite||.3)*60,.6)},evenement:function(t,o){o=o||{};K.sfx('ok');K.burst(o.x||K.W/2,o.y||K.H/2,16,'#ffe38a',90,.8)}};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><div class="flag">${K.flag}</div><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button>${G.titleExtra?G.titleExtra():''}<button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button>${K.ltChip()}<small class="foot">kwelafeproduction.com</small></div>`);
+G.titleBind&&G.titleBind();$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><div class="flag">${K.flag}</div><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+let gain=0;if(o.win){const old=S.done[K.lvl]||0;gain=Math.max(1,o.stars||1);K.addLetchis(gain);if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${o.win?'<div class="lt">'+K.letchiIco+'<span>+'+gain+' letchi'+(gain>1?'s':'')+'</span></div>':''}${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}${G.endExtra?G.endExtra(o):''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);G.endBind&&G.endBind();$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return K.mode==='play'}})}catch(e){}
+K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+
+</script><script>
+/* Contenu commun aux jeux lontan (8 déc. 2026) : faits et questions de culture réunionnaise, mélangés par jeu. À revérifier avant usage pédagogique. */
+const QZ=l=>l.map((q,i)=>{const o=q.o.slice(),g=o.shift(),k=(i*2+1)%3;o.splice(k,0,g);return{q:q.q,o:o,a:k,e:q.e}});
+const COMMUN={
+facts:[
+"La Réunion est une île volcanique de l'océan Indien, à l'est de Madagascar.",
+"Le Piton des Neiges, point culminant de l'île, atteint environ 3 070 mètres.",
+"Le Piton de la Fournaise est l'un des volcans les plus actifs du monde.",
+"Mafate, Salazie et Cilaos sont les trois cirques de l'île.",
+"On ne peut aller à Mafate qu'à pied ou en hélicoptère : il n'y a pas de route.",
+"Le maloya, musique née des chants des esclaves, est inscrit au patrimoine immatériel de l'UNESCO depuis 2009.",
+"Le kayamb est un instrument du maloya : une caisse plate remplie de graines que l'on secoue.",
+"Les Pitons, cirques et remparts de La Réunion sont inscrits au patrimoine mondial de l'UNESCO depuis 2010.",
+"Le 20 décembre, La Réunion célèbre l'abolition de l'esclavage (Fèt Kaf).",
+"Edmond Albius, un jeune esclave de 12 ans, a trouvé en 1841 comment féconder la vanille à la main.",
+"Le letchi se récolte surtout en décembre et en janvier.",
+"Le paille-en-queue est un oiseau marin qui niche sur les falaises de l'île.",
+"Le tangue est un petit mammifère venu de Madagascar.",
+"Le papangue est un rapace que l'on ne trouve qu'à La Réunion.",
+"Le bichique est un tout petit poisson d'eau douce pêché à l'embouchure des rivières.",
+"La canne à sucre a longtemps fait vivre l'île : le sucre reste une grande culture.",
+"Le géranium rosat fournit une huile essentielle que l'on distille dans les Hauts.",
+"Le rougail et le cari sont des plats de base de la cuisine réunionnaise.",
+"La saison des cyclones va à peu près de novembre à avril.",
+"Le Maïdo est un belvédère qui domine le cirque de Mafate, à plus de 2 000 mètres.",
+"Le Barachois, à Saint-Denis, est une promenade en bord de mer avec de vieux canons.",
+"Une ravine est un ravin creusé par l'eau : elle peut se remplir très vite sous la pluie.",
+"Le créole réunionnais est une langue née sur l'île, mêlant français, langues malgaches, indiennes et africaines.",
+"Autrefois, les enfants fabriquaient eux-mêmes beaucoup de leurs jeux avec des objets de récupération.",
+"On dit « lontan » pour parler d'autrefois, du temps d'avant.",
+"Une kaz créole a souvent une varangue : une grande galerie couverte devant la maison.",
+"Le zoizo la vierge est un petit oiseau de la forêt de La Réunion, au long ruban de queue pour le mâle.",
+"Le tec-tec est un petit oiseau de l'île, que l'on voit souvent perché dans les buissons.",
+"Le pétrel de Barau niche dans les montagnes de l'île et se laisse parfois attirer par les lumières.",
+"La Réunion appartient à l'archipel des Mascareignes avec les îles Maurice et Rodrigues."],
+quiz:QZ([
+{q:"Dans quel océan se trouve La Réunion ?",o:["L'océan Indien","L'océan Atlantique","L'océan Arctique"],e:"Elle est à l'est de Madagascar."},
+{q:"Comment s'appelle le point culminant de l'île ?",o:["Le Piton des Neiges","Le Piton de la Fournaise","Le Maïdo"],e:"Il atteint environ 3 070 mètres."},
+{q:"Combien y a-t-il de cirques à La Réunion ?",o:["Trois","Un seul","Dix"],e:"Mafate, Salazie et Cilaos."},
+{q:"Comment peut-on aller à Mafate ?",o:["À pied ou en hélicoptère","En train","En bateau sur la rivière"],e:"Il n'y a pas de route."},
+{q:"Quel instrument du maloya se secoue ?",o:["Le kayamb","Le piano","La flûte"],e:"C'est une caisse plate remplie de graines."},
+{q:"En quelle année le maloya est-il entré à l'UNESCO ?",o:["2009","1850","2026"],e:"Il est inscrit au patrimoine immatériel depuis 2009."},
+{q:"Que célèbre-t-on à La Réunion le 20 décembre ?",o:["L'abolition de l'esclavage","La fête du letchi","Le carnaval"],e:"C'est la Fèt Kaf."},
+{q:"Qui a trouvé comment féconder la vanille à la main ?",o:["Edmond Albius","Un roi de France","Un pirate"],e:"Il avait 12 ans, en 1841."},
+{q:"Quel fruit rouge se récolte surtout en décembre et janvier ?",o:["Le letchi","La pomme","La cerise"],e:"C'est la saison du letchi."},
+{q:"Quel oiseau marin est la mascotte de Kwélafé ?",o:["Le paille-en-queue","Le pingouin","L'autruche"],e:"Il niche sur les falaises."},
+{q:"D'où vient le tangue ?",o:["De Madagascar","D'Amérique","D'Islande"],e:"C'est un petit mammifère introduit à La Réunion."},
+{q:"Quel rapace ne vit qu'à La Réunion ?",o:["Le papangue","L'aigle royal","Le hibou blanc"],e:"On le voit planer au-dessus des Hauts."},
+{q:"Qu'est-ce que le bichique ?",o:["Un tout petit poisson","Un fruit","Un instrument"],e:"On le pêche à l'embouchure des rivières."},
+{q:"Quelle plante donne le sucre à La Réunion ?",o:["La canne à sucre","Le bambou","Le palmier"],e:"Elle a longtemps fait vivre l'île."},
+{q:"Quelle huile essentielle est distillée dans les Hauts ?",o:["Celle du géranium rosat","Celle de la menthe","Celle du citron"],e:"On la distille dans de grands alambics."},
+{q:"Quand la saison des cyclones va-t-elle à peu près ?",o:["De novembre à avril","De juin à août","Toute l'année sans arrêt"],e:"C'est l'été austral."},
+{q:"Qu'est-ce qu'une ravine ?",o:["Un ravin creusé par l'eau","Une petite plage","Un champ de canne"],e:"Elle peut se remplir très vite."},
+{q:"Que veut dire « lontan » ?",o:["Autrefois","Demain","Très vite"],e:"Les jeux lontan sont les jeux d'autrefois."},
+{q:"Comment appelle-t-on la galerie couverte d'une kaz créole ?",o:["La varangue","Le garage","La cave"],e:"On y reçoit les visiteurs."},
+{q:"Comment s'appelle la promenade de Saint-Denis au bord de la mer, avec des canons ?",o:["Le Barachois","Le Maïdo","Le Colosse"],e:"Les canons rappellent la défense de l'île."},
+{q:"Quelle île voisine fait partie des Mascareignes ?",o:["Maurice","Madagascar","Les Maldives"],e:"Les Mascareignes : La Réunion, Maurice et Rodrigues."},
+{q:"Quel oiseau a un très long ruban de queue chez le mâle ?",o:["Le zoizo la vierge","Le moineau","Le pigeon"],e:"C'est un petit oiseau de la forêt."},
+{q:"Quel est le plat de base avec riz et grains ?",o:["Le cari","La fondue","La pizza"],e:"Le cari se mange avec du riz et du rougail."},
+{q:"Quel volcan est très actif à La Réunion ?",o:["Le Piton de la Fournaise","Le mont Blanc","Le Vésuve"],e:"Il entre souvent en éruption."}]),
+pack:function(propres,seed){
+  const rnd=K.rng(seed||7),mel=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+  return{facts:propres.facts.concat(mel(COMMUN.facts)),quiz:propres.quiz.concat(mel(COMMUN.quiz)).slice(0,30)}}
+};
+
+/* Cache-cache péi : le jeu de cache-cache (jeu lontan : un enfant cherche, les autres se cachent puis courent « taper » la base sans se faire voir).
+   Glisse le doigt pour te déplacer, cache-toi derrière les murs et les buissons, rejoins la base. 150 niveaux. Sans énergie, sans attente, sans achat. */
+const P=COMMUN.pack({facts:[
+"Au cache-cache, un enfant compte les yeux fermés pendant que les autres se cachent, puis il part les chercher.",
+"On gagne en rejoignant la base sans être vu : on dit qu'on « tape » la base.",
+"Dans les cours des kaz créoles, on se cachait derrière les piles de bois, les arbres, les citernes et les varangues.",
+"Pour ne pas être vu, il faut rester derrière un obstacle ou un buisson, et avancer quand le chercheur regarde ailleurs.",
+"Observer, patienter, choisir le bon moment : c'est aussi ce qu'on fait pour observer les oiseaux sans les faire fuir."],
+quiz:QZ([
+{q:"Que fait le chercheur au début du cache-cache ?",o:["Il compte les yeux fermés","Il court partout","Il dort"],e:"Les autres ont le temps de se cacher."},
+{q:"Comment gagne-t-on au cache-cache ?",o:["En rejoignant la base sans être vu","En criant le plus fort","En grimpant aux arbres"],e:"On dit qu'on tape la base."},
+{q:"Où se cachait-on dans les cours de kaz ?",o:["Derrière les arbres, les murs ou le bois empilé","Dans la mer","Sur le toit du voisin"],e:"Tout ce qui cache le regard est bon."},
+{q:"Quand faut-il avancer ?",o:["Quand le chercheur regarde ailleurs","Quand il te regarde","Jamais"],e:"Observe son regard."},
+{q:"Que faut-il aussi savoir faire pour bien se cacher ?",o:["Patienter","Chanter","Courir tout le temps"],e:"Rester immobile au bon moment."},
+{q:"Quel animal sait rester immobile pour ne pas être vu ?",o:["Le caméléon","Le coq","La vache"],e:"Il change aussi de couleur."},
+{q:"Quel est le but du chercheur ?",o:["Trouver les autres joueurs","Dormir","Compter les nuages"],e:"Il doit tous les repérer."},
+{q:"Pourquoi le cache-cache est-il bon pour les enfants ?",o:["Il apprend la patience et l'attention","Il apprend la cuisine","Il apprend à nager"],e:"On observe et on réfléchit."}]),
+},101);
+const G={id:'cache-cache-pei',title:'Cache-cache péi',tagline:'Le cache-cache d\'autrefois : rejoins la base sans te faire voir !',
+how:['Glisse le doigt pour te déplacer vers la base.','Cache-toi derrière les murs et dans les buissons.','Avance quand le chercheur regarde ailleurs.'],
+facts:P.facts,quiz:P.quiz,factFor(l){return this.facts[(l-1)%this.facts.length]}};
+const TH=[{n:'La cour de l\'école',a:'#8cc86a',b:'#6ab04a',w:'#c9926a',r:'#a85a3a'},{n:'La cour de la kaz',a:'#9ccf72',b:'#78b650',w:'#e0b070',r:'#b8432a'},{n:'Le champ de canne',a:'#b4cf6a',b:'#98b850',w:'#c9a46a',r:'#8a6a3a'},{n:'Le marché',a:'#a8cf88',b:'#88b868',w:'#d8c8a0',r:'#4a8fd0'},{n:'Le jardin créole',a:'#86c878',b:'#62b058',w:'#d4a070',r:'#c8683a'},{n:'Le bord de la ravine',a:'#90c080',b:'#70a860',w:'#b8a888',r:'#7a6a5a'}];
+const WD=10,HD=14,CS=.5,GW=20,GH=28,RM=.2;
+let lvl,th,blocked,rects,bushes,seekers,me,hearts,target,exposure,base,ended,t0,rnd,flash,startP,msg,msgT;
+const scale=()=>Math.min((K.W-16)/WD,(K.H-150)/HD),ox=()=>(K.W-WD*scale())/2,oy=()=>76+(K.H-150-HD*scale())/2;
+const sx=x=>ox()+x*scale(),sy=y=>oy()+y*scale();
+const cell=(x,y)=>({gx:Math.floor(x/CS),gy:Math.floor(y/CS)});
+const isB=(gx,gy)=>gx<0||gy<0||gx>=GW||gy>=GH||blocked[gy*GW+gx];
+const solid=(x,y,r)=>isB(Math.floor((x-r)/CS),Math.floor((y-r)/CS))||isB(Math.floor((x+r)/CS),Math.floor((y-r)/CS))||isB(Math.floor((x-r)/CS),Math.floor((y+r)/CS))||isB(Math.floor((x+r)/CS),Math.floor((y+r)/CS));
+function path(a,b){const s=cell(a.x,a.y),t=cell(b.x,b.y),key=(x,y)=>y*GW+x,open=[{x:s.gx,y:s.gy,g:0,f:0}],came={},gs={};gs[key(s.gx,s.gy)]=0;const hh=(x,y)=>Math.hypot(x-t.gx,y-t.gy);
+const free=(x,y)=>!isB(x,y)&&!isB(x+1,y)&&!isB(x,y+1)&&!isB(x+1,y+1)||(x===t.gx&&y===t.gy)||(x===s.gx&&y===s.gy);
+let it=0;while(open.length&&it++<4000){open.sort((p,q)=>q.f-p.f);const c=open.pop();if(c.x===t.gx&&c.y===t.gy){const pts=[];let k=key(c.x,c.y);while(k!==undefined){pts.push({x:(k%GW+.5)*CS,y:(Math.floor(k/GW)+.5)*CS});k=came[k]}return pts.reverse()}
+for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=c.x+dx,ny=c.y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH||isB(nx,ny))continue;if(dx&&dy&&(isB(c.x+dx,c.y)||isB(c.x,c.y+dy)))continue;const ng=c.g+Math.hypot(dx,dy);const kk=key(nx,ny);if(gs[kk]===undefined||ng<gs[kk]){gs[kk]=ng;came[kk]=key(c.x,c.y);open.push({x:nx,y:ny,g:ng,f:ng+hh(nx,ny)})}}}return null}
+G.path=path;
+function gen(n){rnd=K.rng(n*8863+13);let tries=0;
+while(tries++<40){blocked=new Uint8Array(GW*GH);rects=[];bushes=[];const nr=Math.min(12,3+Math.floor(n/14));
+for(let i=0;i<nr;i++){const gw=3+Math.floor(rnd()*5),gh=2+Math.floor(rnd()*3),gx=1+Math.floor(rnd()*(GW-gw-2)),gy=3+Math.floor(rnd()*(GH-gh-8));
+if(gx<5&&gy>GH-9)continue;if(gx>GW-8&&gy<7)continue;let ok=true;for(let y=gy-1;y<gy+gh+1;y++)for(let x=gx-1;x<gx+gw+1;x++)if(blocked[y*GW+x])ok=false;if(!ok)continue;
+for(let y=gy;y<gy+gh;y++)for(let x=gx;x<gx+gw;x++)blocked[y*GW+x]=1;rects.push({gx:gx,gy:gy,gw:gw,gh:gh})}
+startP={x:1.2,y:HD-1.2};base={x:WD-1.4,y:1.4,r:.9};
+const pp=path(startP,base);if(!pp)continue;
+let nb=0,g=0;while(nb<4+Math.floor(n/40)&&g++<200){const x=1+rnd()*(WD-2),y=2+rnd()*(HD-4);if(solid(x,y,.8))continue;if(Math.hypot(x-startP.x,y-startP.y)<1.8||Math.hypot(x-base.x,y-base.y)<2)continue;if(bushes.some(b=>Math.hypot(b.x-x,b.y-y)<2.2))continue;bushes.push({x:x,y:y,r:.7});nb++}
+return true}
+return false}
+function legPath(seeker){const a=seeker.wp[seeker.wi%seeker.wp.length],b=seeker.wp[(seeker.wi+1)%seeker.wp.length];const p=path(a,b);return p||[a,b]}
+G.begin=function(n){lvl=n;th=TH[Math.min(5,Math.floor((n-1)/25))];t0=0;ended=false;hearts=3;exposure=0;flash=0;msg='';msgT=0;gen(n);
+me={x:startP.x,y:startP.y};target={x:me.x,y:me.y};seekers=[];const ns=n<60?1:n<120?2:3;
+for(let i=0;i<ns;i++){const wp=[];let g=0;while(wp.length<3&&g++<200){const x=1+rnd()*(WD-2),y=2+rnd()*(HD-5);if(solid(x,y,.4))continue;if(Math.hypot(x-startP.x,y-startP.y)<3)continue;wp.push({x:x,y:y})}
+if(wp.length<2)wp.push({x:5,y:5},{x:6,y:7});const s={wp:wp,wi:0,x:wp[0].x,y:wp[0].y,ang:0,leg:null,li:0,sp:.9+n*.004,pause:0};s.leg=legPath(s);seekers.push(s)}
+G.hudUp()};
+G.resize=function(){};
+G.hudUp=function(){K.hud('<div class="chip">Niveau '+lvl+'<small>'+th.n+'</small></div>','<div class="chip">'+'❤'.repeat(Math.max(0,hearts))+'<small>cœurs</small></div>','<div class="chip">Chercheurs : '+seekers.length+'</div>')};
+G.target=function(x,y){target={x:x,y:y}};
+function wpos(px,py){return{x:(px-ox())/scale(),y:(py-oy())/scale()}}
+K.hand.down=function(x,y){if(K.mode==='play'){const w=wpos(x,y);target=w}};K.hand.move=function(x,y){if(K.mode==='play'){target=wpos(x,y)}};K.hand.up=function(){};
+const RANGE=()=>Math.min(5.5,3.6+lvl*.012),HALF=.62;
+function hiding(){return bushes.some(b=>Math.hypot(b.x-me.x,b.y-me.y)<b.r)}
+function sees(s){const dx=me.x-s.x,dy=me.y-s.y,d=Math.hypot(dx,dy);if(d>RANGE())return false;if(d<.01)return true;let da=Math.atan2(dy,dx)-s.ang;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.abs(da)>HALF)return false;
+for(let t=.3;t<d;t+=.25){if(isB(Math.floor((s.x+dx/d*t)/CS),Math.floor((s.y+dy/d*t)/CS)))return false}
+if(hiding()&&d>1.1)return false;return true}
+G.step=function(dt){
+for(const s of seekers){if(s.pause>0){s.pause-=dt;continue}const tp=s.leg[s.li];if(!tp){s.wi++;s.leg=legPath(s);s.li=0;s.pause=.9;continue}
+const dx=tp.x-s.x,dy=tp.y-s.y,d=Math.hypot(dx,dy),st=s.sp*dt;let ta=Math.atan2(dy,dx),da=ta-s.ang;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;s.ang+=K.clamp(da,-6*dt,6*dt);
+if(d<=st){s.x=tp.x;s.y=tp.y;s.li++}else{s.x+=dx/d*st;s.y+=dy/d*st}}
+const dx=target.x-me.x,dy=target.y-me.y,d=Math.hypot(dx,dy);if(d>.05){const sp=3.2*dt,k=Math.min(1,sp/d),nx=me.x+dx*k,ny=me.y+dy*k;if(!solid(nx,ny,RM)){me.x=nx;me.y=ny}else if(!solid(nx,me.y,RM))me.x=nx;else if(!solid(me.x,ny,RM))me.y=ny}
+me.x=K.clamp(me.x,RM,WD-RM);me.y=K.clamp(me.y,RM,HD-RM)};
+G.update=function(dt){t0+=dt;if(flash>0)flash-=dt;if(msgT>0)msgT-=dt;if(ended)return;G.step(dt);
+let seen=false;for(const s of seekers)if(sees(s)){seen=true;break}exposure=K.clamp(exposure+(seen?dt/.7:-dt*.8),0,1);
+if(exposure>=1){hearts--;exposure=0;flash=.4;K.sfx('bad');K.burst(sx(me.x),sy(me.y),14,'#ffe38a',90,.5);me.x=startP.x;me.y=startP.y;target={x:me.x,y:me.y};msg='Repéré ! Retourne au départ.';msgT=1.6;G.hudUp();
+if(hearts<=0){ended=true;K.playing=false;setTimeout(()=>K.finish({win:false,line:'Tu t\'es fait voir trop souvent : cache-toi derrière un mur ou un buisson et avance quand le chercheur regarde ailleurs.'}),500)}}
+if(!ended&&Math.hypot(me.x-base.x,me.y-base.y)<base.r){ended=true;K.playing=false;K.sfx('ok');K.fx.joue('etoiles',{x:sx(base.x),y:sy(base.y),intensite:.8});const st=hearts>=3?3:hearts>=2?2:1;setTimeout(()=>K.finish({win:true,stars:st,line:'Tapé ! Tu as rejoint la base avec '+hearts+' cœur'+(hearts>1?'s':'')+' !'}),500)}};
+G.snap=function(){return JSON.stringify({me:me,t:target,ex:exposure,h:hearts,s:seekers.map(s=>({x:s.x,y:s.y,ang:s.ang,wi:s.wi,li:s.li,pause:s.pause,leg:s.leg}))})};
+G.restore=function(js){const o=JSON.parse(js);me=o.me;target=o.t;exposure=o.ex;hearts=o.h;o.s.forEach((v,i)=>{Object.assign(seekers[i],v)})};
+G.draw=function(c,dt){const W=K.W,H=K.H,T=performance.now()/1000;if(!seekers)return;const sc=scale();
+c.fillStyle=th.a;c.fillRect(0,0,W,H);c.fillStyle=th.b;for(let i=0;i<40;i++){const x=(i*97%WD),y=(i*53%HD);c.fillRect(sx(x),sy(y),sc*.5,sc*.3)}
+c.strokeStyle='rgba(60,40,20,.5)';c.lineWidth=3;c.strokeRect(sx(0),sy(0),WD*sc,HD*sc);
+c.fillStyle='rgba(255,227,138,.35)';c.beginPath();c.arc(sx(base.x),sy(base.y),base.r*sc,0,6.283);c.fill();c.strokeStyle='#ffe38a';c.lineWidth=3;c.stroke();c.fillStyle='#3a2a1a';c.font='700 13px system-ui,sans-serif';c.textAlign='center';c.fillText('Base',sx(base.x),sy(base.y)+4);
+for(const r of rects){const x=sx(r.gx*CS),y=sy(r.gy*CS),w=r.gw*CS*sc,h=r.gh*CS*sc;c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x+4,y+4,w,h);c.fillStyle=th.w;c.fillRect(x,y,w,h);c.fillStyle=th.r;c.fillRect(x,y,w,h*.55);c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=2;c.strokeRect(x,y,w,h)}
+for(const b of bushes){c.fillStyle='#2f7a34';c.beginPath();c.arc(sx(b.x),sy(b.y),b.r*sc,0,6.283);c.fill();c.fillStyle='#3f9a44';c.beginPath();c.arc(sx(b.x)-b.r*sc*.3,sy(b.y)-b.r*sc*.3,b.r*sc*.5,0,6.283);c.fill()}
+for(const s of seekers){c.fillStyle='rgba(255,230,120,.28)';c.beginPath();c.moveTo(sx(s.x),sy(s.y));const R=RANGE();for(let k=-12;k<=12;k++){const a=s.ang+k/12*HALF;let d=.3;for(;d<R;d+=.2){if(isB(Math.floor((s.x+Math.cos(a)*d)/CS),Math.floor((s.y+Math.sin(a)*d)/CS)))break}c.lineTo(sx(s.x+Math.cos(a)*d),sy(s.y+Math.sin(a)*d))}c.closePath();c.fill()}
+const hid=hiding();c.globalAlpha=hid?.55:1;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(sx(me.x),sy(me.y)+RM*sc*.9,RM*sc,RM*sc*.4,0,0,6.283);c.fill();c.fillStyle='#e0453a';c.beginPath();c.arc(sx(me.x),sy(me.y),RM*sc*1.1,0,6.283);c.fill();c.fillStyle='#c98e5c';c.beginPath();c.arc(sx(me.x),sy(me.y)-RM*sc*.9,RM*sc*.8,0,6.283);c.fill();c.globalAlpha=1;
+for(const s of seekers){c.fillStyle='#3f8fd8';c.beginPath();c.arc(sx(s.x),sy(s.y),RM*sc*1.2,0,6.283);c.fill();c.fillStyle='#e8b48a';c.beginPath();c.arc(sx(s.x),sy(s.y)-RM*sc,RM*sc*.85,0,6.283);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(sx(s.x)+Math.cos(s.ang)*RM*sc*.5,sy(s.y)-RM*sc+Math.sin(s.ang)*RM*sc*.3,RM*sc*.18,0,6.283);c.fill()}
+if(exposure>0){const w=48;c.fillStyle='rgba(0,0,0,.4)';c.fillRect(sx(me.x)-w/2,sy(me.y)-RM*sc*2.4,w,7);c.fillStyle=exposure>.66?'#d6212b':'#ffd35a';c.fillRect(sx(me.x)-w/2,sy(me.y)-RM*sc*2.4,w*exposure,7)}
+if(flash>0){c.fillStyle='rgba(255,60,40,'+flash*.5+')';c.fillRect(0,0,W,H)}
+if(msgT>0||(lvl<=2&&t0<6)){c.fillStyle='rgba(10,20,30,.6)';const tw=Math.min(W-24,360);c.fillRect((W-tw)/2,H-58,tw,38);c.fillStyle='#fff8ec';c.font='700 15px system-ui,sans-serif';c.textAlign='center';c.fillText(msgT>0?msg:'Glisse le doigt vers la base',W/2,H-34)}
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({me:me,base:base,seekers:seekers,hearts:hearts,ended:ended,exposure:exposure,target:G.target,snap:G.snap,restore:G.restore,path:path,startP:startP,sees:sees,step:G.step,lvl:lvl,hiding:hiding,bushes:bushes});
+K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
