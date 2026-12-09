@@ -17,7 +17,7 @@ export const FLORE=[
 ["branle", "Branle vert", "Erica reunionensis", 15, 1.616, 2.0, 1500, 2400, 0, 2.5],
 ["rempart", "Bois de rempart", "Agarista salicifolia", 16, 1.16, 6.0, 1500, 2400, 0, 1.5],
 ["calumet", "Calumet", "Nastus borbonicus", 17, 1.06, 8.0, 1600, 2400, 0, 1.0],
-["nuxia", "Bois de couleurs des Hauts", "Nuxia verticillata", 18, 1.154, 12.0, 800, 1600, 1, 2.0],
+["nuxia", "Bois de couleurs des Hauts", "Nuxia verticillata", 18, 1.154, 9.0, 800, 1600, 1, 2.0],
 ["boisolive", "Bois d'olive", "Olea europaea subsp. cuspidata", 19, 1.06, 8.0, 1200, 2000, 0, 1.5],
 ["mazambron", "Mazambron marron", "Aloe macra", 20, 1.332, 4.0, 800, 1800, 0, 1.5],
 ["latanier", "Latanier rouge", "Latania lontaroides", 21, 1.06, 10.0, 0, 400, 2, 1.5],
