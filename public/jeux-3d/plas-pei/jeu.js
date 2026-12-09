@@ -107,11 +107,13 @@ css.textContent = `
 .pp-eti.petit{font-size:14px;opacity:.9}
 .pp-letchi{position:fixed;z-index:40;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;filter:drop-shadow(0 0 12px rgba(255,90,140,.95));will-change:transform,left,top}
 .pp-menu{width:min(480px,100%)}
+@media (max-height:760px){.pp-menu .k-boutons{position:static;background:none;padding:0;margin-top:10px}.pp-menu h2{margin:2px 0 6px;font-size:15px}.pp-mode small{display:none}.pp-mode{min-height:48px}}
 .pp-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
 .pp-mode{font:800 16px var(--titre);color:var(--texte);background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);border-radius:16px;min-height:58px;padding:6px 8px;cursor:pointer;line-height:1.1}
 .pp-mode small{display:block;font:600 12.5px var(--corps);opacity:.85;margin-top:3px}
 .pp-mode.on{border-color:var(--jaune);background:rgba(255,201,40,.18);box-shadow:0 0 16px rgba(255,201,40,.35)}
 .pp-sel{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;margin:8px 0}
+.pp-sauts{display:flex;justify-content:center;gap:10px;margin:0 0 6px}.pp-saut{border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;border-radius:999px;padding:6px 14px;font:700 13px var(--corps);cursor:pointer}.pp-saut[disabled]{opacity:.28}
 .pp-fleche{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:800 28px/1 var(--titre);cursor:pointer;padding:0 0 4px}
 .pp-fleche[disabled]{opacity:.28}
 .pp-niv{background:rgba(255,255,255,.08);border-radius:18px;padding:10px 8px}
@@ -791,6 +793,7 @@ function ouvrirMenu(niveau) {
         <div class="e3">${[1, 2, 3].map(k => `<i class="${k <= e ? 'on' : ''}">★</i>`).join('')}</div><small>${niv.lieux.length} lieux à placer${recNiv ? ' · record ' + recNiv : ''}</small></div>
       <button class="pp-fleche zone-interactive" data-d="1" aria-label="Niveau suivant"${sel >= Math.min(max, NIVEAUX.length + 1) ? ' disabled' : ''}>›</button>
     </div>
+    <div class="pp-sauts"><button class="pp-saut zone-interactive" data-d="-10"${sel <= 1 ? ' disabled' : ''}>« 10 niveaux</button><button class="pp-saut zone-interactive" data-d="10"${sel >= Math.min(max, NIVEAUX.length + 1) ? ' disabled' : ''}>10 niveaux »</button></div>
     <div class="pp-stat">Au programme : ${aPlacer}</div>
     <div class="k-boutons">
       <button class="k-bouton zone-interactive" data-a="jouer">Jouer ${niv.chapitre === 'tour' ? 'le Tour de l’île' : 'le niveau ' + niv.n}</button>
@@ -884,6 +887,8 @@ function demarrerFx() {
     if (fx && fx.calque) fx.calque.style.zIndex = '15';
     if (fx && fx.meteo) fx.meteo('alize', { force: innerWidth < 700 ? 0.22 : 0.32, vitre: false });     // un alizé léger : quelques pétales qui passent
   } catch (e) { fx = null; }
+  // KwFX Perf : résolution adaptative (?perf=0 la coupe)
+  try { if (window.KwFX_PERF) { const perf = window.KwFX_PERF.installer({ renderer: monde.renderer, composer: monde.composer, nom: 'Plas Péi' }); monde.chaque(() => perf.image()); } } catch (e) { console.warn('KwFX Perf absent', e); }
   // iakwfx : l'IA spécialiste du jeu vidéo observe la partie et veille sur la qualité
   try {
     if (fx && fx.iakwfx) {
