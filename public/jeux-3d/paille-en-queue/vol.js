@@ -569,7 +569,9 @@ function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camer
  if(!/[?&]decor=0\b/.test(location.search))DECOR=creerDecor({scene:s,host,W,H,KM,land,solKm,couleurSol,small,E,phase:()=>VOL.phase(E.temps||0),exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
  if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?1.9:3,qualite:small?'minimal':'faible',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
   // la forêt dense ne couvre que les parois raides des cirques, loin de la mer (flancs de falaise intérieurs)
-  masque:(mq=>(x,z)=>mq(x,z)&&!dansEau(x,z))(window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2}))});}
+  masque:(mq=>(x,z)=>mq(x,z)&&!dansEau(x,z))(window.KwFX_FORET_DENSE.masqueFalaisesInterieures(solKm,{demiX:W*KM/2,demiZ:H*KM/2})),
+  // KwFX Perf : le même coupeur de champ que la flore (?perf=0 coupe les deux)
+  coupeur:window.KwFX_PERF&&!/[?&]perf=0\b/.test(location.search)?window.KwFX_PERF.coupeurChamp(T):null,coupe:!/[?&]perf=0\b/.test(location.search)});}
 // Gouverneur de la forêt : si la fluidité tombe sous ~30 images/s pendant 3 s, la forêt passe à la qualité du dessous (eleve > moyen > faible), jamais l'inverse (pas de va-et-vient visible). ?qf=eleve|moyen|faible la fixe.
 let tForet=performance.now(),qForet=small?'minimal':'faible',gAcc=0,gN=0;const qFixe=(location.search.match(/[?&]qf=(eleve|moyen|faible|minimal)/)||[])[1];
 host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);tForet=n;if(FORET){FORET.maj(dt,cam,E.x,E.z);
