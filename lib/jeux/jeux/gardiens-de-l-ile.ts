@@ -558,6 +558,8 @@ class Gardiens implements Jeu {
 
 const def: DefJeu = {
   id: "gardiens-de-l-ile",
+  bandeau: true,
+  hautPortrait: 136,
   titre: "Les Gardiens de l'île",
   accroche: "Reconnais les animaux qui vivent naturellement à La Réunion.",
   regles: [

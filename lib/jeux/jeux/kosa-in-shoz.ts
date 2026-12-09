@@ -87,7 +87,7 @@ class Kosa implements Jeu {
   }
   dessiner(ctx: CanvasRenderingContext2D) {
     const s = this.liste[this.q]; if (!s) return;
-    const { x, w } = this.zone, y = this.H * 0.12, h = this.H * 0.4;
+    const { x, w } = this.zone, court = this.H < 420, y = court ? 2 : this.H * 0.12, h = court ? this.H * 0.5 : this.H * 0.4;
     panneau(ctx, x, y, w, h);
     ctx.font = "800 15px Nunito, sans-serif"; ctx.fillStyle = "#9a5a2a"; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillText("KOSA IN SHOZ ?", this.L / 2, y + 14);
@@ -103,6 +103,7 @@ class Kosa implements Jeu {
 
 const def: DefJeu = {
   id: "kosa-in-shoz",
+  bandeau: true,
   titre: "Kosa in shoz ?",
   accroche: "Les sirandanes de La Réunion, contre la montre !",
   regles: ["Lis la sirandane, puis touche la bonne réponse parmi les trois.", "Plus tu réponds vite, plus tu gagnes de points.", "Trois bonnes réponses de suite : points doublés ; six : triplés !", "Sept sirandanes par niveau."],

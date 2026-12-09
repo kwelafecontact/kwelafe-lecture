@@ -230,7 +230,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
         {(ecran === "jeu" || ecran === "pause") && (
           <div className="kk-score">
             <b>{hud.score ?? 0}</b>
-            <span style={hud.objectif?.startsWith("🥊") ? { whiteSpace: "nowrap" } : undefined}>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? <> · <span className="kw-objectif">{hud.objectif}</span></> : null}</span>
+            <span style={hud.objectif?.startsWith("🥊") ? { whiteSpace: "nowrap" } : undefined}>{def && def.niveaux > 0 ? `Niveau ${niveau}` : `Record ${Math.max(record, hud.score ?? 0)}`}{hud.objectif ? <> · <span className="kw-objectif">{hud.objectif}</span></> : null}{ecran === "jeu" && hud.info ? <span className="kw-info-ligne"> · {hud.info}</span> : null}</span>
           </div>
         )}
         <div className="kk-groupe">

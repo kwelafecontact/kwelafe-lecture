@@ -589,6 +589,7 @@ function fondHaut(L: number, H: number, h: number) {
 
 const def: DefJeu = {
   id: "fusion-pei",
+  bandeau: true,
   titre: "Fusion péi",
   accroche: "Lâche les fruits dans la tante, fais-les grandir et sers les clients du marché !",
   regles: [

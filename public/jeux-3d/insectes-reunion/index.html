@@ -29,6 +29,8 @@
   #especes .bt.on { background:#2f7d45; color:#fff; }
   #pied { position:fixed; left:50%; transform:translateX(-50%); bottom:max(6px, env(safe-area-inset-bottom)); font-size:12px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); text-decoration:none; }
   body.photo .carte, body.photo #pied { display:none !important; }
+  @media (max-width:640px) { #reglages { top:auto; bottom:calc(86px + env(safe-area-inset-bottom)); right:12px; width:170px; } #fiche { max-width:calc(100vw - 44px); } }
+  @media (max-height:460px) and (min-width:641px) { #especes { left:22px; transform:none; max-width:calc(100vw - 270px); } }
 </style>
 </head>
 <body>

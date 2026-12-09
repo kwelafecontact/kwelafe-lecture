@@ -173,6 +173,7 @@ class Traces implements Jeu {
 
 const def: DefJeu = {
   id: "traces-des-libres",
+  bandeau: true,
   titre: "Sur les traces des libres",
   accroche: "Remets l'histoire dans l'ordre, de 1663 à aujourd'hui, et retrouve les lieux du marronnage.",
   regles: [

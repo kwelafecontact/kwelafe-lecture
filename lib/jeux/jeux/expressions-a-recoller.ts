@@ -107,6 +107,8 @@ class Recoller implements Jeu {
 
 const def: DefJeu = {
   id: "expressions-a-recoller",
+  bandeau: true,
+  hautPortrait: 136,
   titre: "Expressions à recoller",
   accroche: "Les expressions de La Réunion sont coupées en deux : recolle-les !",
   regles: ["Touche une expression créole, puis le sens qui lui correspond.", "Ensuite, trouve le mot qui manque dans une des expressions.", "Trois erreurs et le niveau recommence.", "Quatre expressions par niveau."],
