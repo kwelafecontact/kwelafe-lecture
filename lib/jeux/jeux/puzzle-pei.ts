@@ -74,7 +74,7 @@ function infoNiveau(n: number): InfoNiveau {
 // ---------------------------------------------------------------- progression : tableau du jour, album, jours de suite
 // Que des cadeaux : jamais de reproche. Une série ne se perd pas pour 2 jours d'oubli (2 jours cyclone).
 const CLE = "puzzlepei_v1";
-type Sauvegarde = { album: string[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
+type Sauvegarde = { sansAide?: boolean; album: string[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
 let save: Sauvegarde = { album: [], serie: 0, dernier: "", jour: null };
 function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "null"); if (v && typeof v === "object") save = { ...save, ...v, album: Array.isArray(v.album) ? v.album : [] }; } catch { /* rien */ } }
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
@@ -146,6 +146,8 @@ class Puzzle implements Jeu {
   aide: Bouton = { x: 0, y: 0, w: 104, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
   rangeur: Bouton = { x: 0, y: 0, w: 96, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
   eBac = 0.6; eBacCible = 0.6;
+  sans: Bouton = { x: 0, y: 0, w: 100, h: 40, texte: "Sans aide", actif: true, appui: 0, couleur: "#4a5560" };
+  indiceUtilise = false; yBoutons = 0;
   piste: Bouton = { x: 0, y: 0, w: 96, h: 40, texte: "Indice", actif: true, appui: 0, couleur: "#7b4fa0" };
   coup: { p: Piece; t: number } | null = null;         // « Indice » : une pièce et sa place brillent, sans aucune pénalité
   attenteIndice = 0;                                   // petit temps de repos entre deux indices
@@ -185,7 +187,10 @@ class Puzzle implements Jeu {
   }
   get total() { return this.pieces.length; }
   /** Tableau dessiné en transparence : tout le long en « trankil », jamais en « problèm ». */
-  get facile() { return !this.pb; }
+  get facile() { return !this.pb && !this.sansAide; }
+  /** « Sans aide » : ni modèle, ni indice, ni brillance, ni image en transparence ; le plateau est blanc. Choix gardé d'une partie à l'autre. */
+  get sansAide() { return !!save.sansAide; }
+  get serre() { return this.pb || this.sansAide; }
   /** Temps accordé par pièce pour ★★★ et ★★ (plus de temps en « trankil », où personne ne se presse). */
   get rythme() { return this.pb ? 1 : 1.6; }
   /** Objectif de la partie : la meilleure étoile encore à portée (on ne montre pas de compte à rebours). */
@@ -219,13 +224,24 @@ class Puzzle implements Jeu {
     }
     this.pw = this.bw / this.cols; this.ph = this.bh / this.ligs;
     // boutons « Modèle » et « Ranger » en haut du bac ; les pièces sont rangées sous eux
-    this.aide.x = this.zone.x + this.zone.w - this.aide.w; this.aide.y = paysage ? 142 : this.zone.y;
-    this.rangeur.x = this.aide.x - 8 - this.rangeur.w; this.rangeur.y = this.aide.y;
-    this.piste.x = this.rangeur.x - 8 - this.piste.w; this.piste.y = this.aide.y;
+    this.yBoutons = paysage ? 142 : this.zone.y;
+    this.placerBoutons();
     if (!paysage) { this.zone.y += this.aide.h + 6; this.zone.h -= this.aide.h + 6; }
     for (const p of this.pieces) if (p.posee) { p.x = this.bx + p.col * this.pw; p.y = this.by + p.lig * this.ph; }
     this.ranger(true, false);                               // après un changement d'écran, tout retourne dans le bac
     this.eBac = this.eBacCible;
+  }
+  /** Rangée de boutons du bac : Sans aide, Indice, Ranger, Modèle (de gauche à droite) ; en mode « sans aide », seuls Sans aide et Ranger restent. */
+  placerBoutons() {
+    const y = this.yBoutons, gap = 6;
+    const liste = this.sansAide ? [this.rangeur, this.sans] : [this.aide, this.piste, this.rangeur, this.sans];
+    const ideal: Record<string, number> = { Modèle: 84, Indice: 76, Ranger: 80, "Sans aide": 104, "Avec aide": 104 };
+    this.sans.texte = this.sansAide ? "Avec aide" : "Sans aide";
+    let tot = liste.reduce((a, b) => a + (ideal[b.texte] || 90), 0) + gap * (liste.length - 1);
+    const k = Math.min(1, this.zone.w / tot);
+    let x = this.zone.x + this.zone.w;
+    for (const b of liste) { b.w = (ideal[b.texte] || 90) * k; x -= b.w; b.x = x; b.y = y; x -= gap; }
+    this.piste.y = this.aide.y = y;
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
   /** Grille du bac : le nombre de colonnes qui donne les plus grosses pièces sans qu'elles se chevauchent. */
@@ -263,8 +279,12 @@ class Puzzle implements Jeu {
   cible(p: Piece) { return { x: this.bx + p.col * this.pw, y: this.by + p.lig * this.ph }; }
   down(x: number, y: number) {
     if (this.fini) return;
-    if (dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.modeleUtilise = true; this.c.sons.clic(); return; }
-    if (dans(x, y, this.piste)) { this.piste.appui = 1; this.donnerIndice(); return; }
+    if (dans(x, y, this.sans)) {
+      this.sans.appui = 1; save.sansAide = !save.sansAide; sauver(); this.modele = false; this.coup = null; this.indice = null; this.c.sons.clic();
+      if (this.sansAide) this.c.kw.ev?.("presque", this.sans.x + this.sans.w / 2, this.sans.y); this.placerBoutons(); return;
+    }
+    if (!this.sansAide && dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.modeleUtilise = true; this.c.sons.clic(); return; }
+    if (!this.sansAide && dans(x, y, this.piste)) { this.piste.appui = 1; this.indiceUtilise = true; this.donnerIndice(); return; }
     if (dans(x, y, this.rangeur)) { this.rangeur.appui = 1; this.ranger(true, true); this.c.sons.clic(); return; }
     // on prend la pièce dont le centre est le plus proche du doigt (les zones de toucher voisines peuvent se recouvrir)
     let choix = -1, proche = Infinity;
@@ -297,8 +317,8 @@ class Puzzle implements Jeu {
     const p = this.prise;
     p.x = x - this.dx; p.y = y - this.dy;
     // aimant doux : près de sa place, la pièce est attirée vers elle (on la sent « tomber » au bon endroit)
-    const c = this.cible(p), d = Math.hypot(p.x - c.x, p.y - c.y), rayon = Math.min(this.pw, this.ph) * (this.pb ? 0.55 : 0.9);
-    if (d < rayon) { const k = (1 - d / rayon) * (this.pb ? 0.18 : 0.38); p.x += (c.x - p.x) * k; p.y += (c.y - p.y) * k; }
+    const c = this.cible(p), d = Math.hypot(p.x - c.x, p.y - c.y), rayon = Math.min(this.pw, this.ph) * (this.serre ? 0.55 : 0.9);
+    if (d < rayon) { const k = (1 - d / rayon) * (this.serre ? 0.18 : 0.38); p.x += (c.x - p.x) * k; p.y += (c.y - p.y) * k; }
     this.limiter(p);
   }
   /** « Indice » : la place d'une pièce brille et la pièce aussi. Jamais de pénalité : les étoiles ne changent pas. */
@@ -316,10 +336,10 @@ class Puzzle implements Jeu {
     const c = this.cible(p); if (!this.c.sons.fichier(SONS + "puzzle-indice.mp3", 0.85)) this.c.sons.pop(2); this.c.kw.joue("anneau", c.x + this.pw / 2, c.y + this.ph / 2, { intensite: 0.35 });
   }
   up() {
-    this.aide.appui = 0; this.rangeur.appui = 0; this.piste.appui = 0; this.modele = false;
+    this.aide.appui = 0; this.rangeur.appui = 0; this.piste.appui = 0; this.sans.appui = 0; this.modele = false;
     const p = this.prise; if (!p) return;
     this.prise = null;
-    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * (this.pb ? 0.26 : 0.4);
+    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * (this.serre ? 0.26 : 0.4);
     if (Math.abs(p.x - c.x) < tol && Math.abs(p.y - c.y) < tol) {
       p.x = c.x; p.y = c.y; p.posee = true; p.eclat = 1; this.posees++;
       this.serie++; this.meilleureSerie = Math.max(this.meilleureSerie, this.serie);
@@ -374,6 +394,7 @@ class Puzzle implements Jeu {
     if (finChapitre) { const ch = CHAPITRES[this.info.chapitre]; lignes.push(`${ch.emoji} Chapitre « ${ch.nom} » terminé : bravo ! +150`); this.score += 150; }
     // défi de la partie : finir sans regarder le modèle (le tableau est d'abord dessiné en transparence aux niveaux 1 à 9)
     if (!this.modeleUtilise) { this.score += 60; lignes.push("Défi réussi : sans regarder le modèle ! +60"); }
+    if (this.sansAide && !this.indiceUtilise) { this.score += 40; lignes.push("Sans aucune aide : bravo ! +40"); }
     // prochaine étoile : toujours une invitation, jamais un reproche
     if (e < 3) { const cible = this.total * (e === 2 ? 8 : 15) * this.rythme; lignes.push(`Pour ${e === 2 ? "★★★" : "★★"} : finis en moins de ${fmt(cible)}.`); }
     // tableau du jour, album et jours de suite
@@ -547,36 +568,36 @@ class Puzzle implements Jeu {
     ctx.restore();
     // plateau
     panneau(ctx, this.bx - 8, this.by - 8, this.bw + 16, this.bh + 16, "rgba(255,248,232,0.95)", 14);
-    ctx.fillStyle = "rgba(90,60,30,0.12)"; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
+    ctx.fillStyle = this.sansAide ? "#ffffff" : "rgba(90,60,30,0.12)"; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
     if (im && im.complete && (this.facile || this.modele || this.fini)) {
       ctx.save(); ctx.globalAlpha = this.fini ? Math.min(1, this.finAnim * 1.5) : this.modele ? 0.9 : 0.22;
       const z = this.zoneImage(im);
       ctx.drawImage(im, z.rx, z.ry, z.rw, z.rh, this.bx, this.by, this.bw, this.bh); ctx.restore();
     }
-    ctx.strokeStyle = "rgba(90,60,30,0.18)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = this.sansAide ? "rgba(120,120,120,0.28)" : "rgba(90,60,30,0.18)"; ctx.lineWidth = 1;
     for (let k = 1; k < this.cols; k++) { ctx.beginPath(); ctx.moveTo(this.bx + k * this.pw, this.by); ctx.lineTo(this.bx + k * this.pw, this.by + this.bh); ctx.stroke(); }
     for (let l = 1; l < this.ligs; l++) { ctx.beginPath(); ctx.moveTo(this.bx, this.by + l * this.ph); ctx.lineTo(this.bx + this.bw, this.by + l * this.ph); ctx.stroke(); }
     // titre du tableau dans le bac
     ctx.font = `900 14px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "left"; ctx.textBaseline = "top";
     if (this.L > this.H * 1.05) {
-      const libre = this.piste.x - 12 - this.zone.x; let taille = 14;
+      const libre = Math.min(this.sans.x, this.rangeur.x, this.aide.x, this.piste.x) - 12 - this.zone.x; let taille = 14;
       ctx.font = `900 ${taille}px ${POLICE}`;
       while (taille > 10 && ctx.measureText(this.info.titre).width > libre) { taille--; ctx.font = `900 ${taille}px ${POLICE}`; }
       ctx.textBaseline = "middle"; ctx.fillText(this.info.titre, this.zone.x, this.aide.y + this.aide.h / 2);
     }
     if (!im || !im.complete) { paragraphe(ctx, "Chargement du tableau…", this.L / 2, this.by + this.bh / 2, this.bw, 16, "#7a5a3a"); return; }
-    this.dessinerPlaceQuiBrille(ctx);
+    if (!this.sansAide) this.dessinerPlaceQuiBrille(ctx);
     if (!(this.modele && !this.fini)) for (const p of this.ordre) this.dessinerPiece(ctx, p, im, p === this.prise);
     this.dessinerReflet(ctx);
-    if (this.coup && !this.coup.p.posee && !this.prise) {   // la pièce de l'indice, dans le bac, respire en doré
+    if (!this.sansAide && this.coup && !this.coup.p.posee && !this.prise) {   // la pièce de l'indice, dans le bac, respire en doré
       const p = this.coup.p, e = this.echelle(p), pulse = 0.6 + 0.4 * Math.sin(this.temps * 8);
       ctx.save(); ctx.translate(p.x + this.pw / 2, p.y + this.ph / 2); ctx.scale(e, e); ctx.translate(-this.pw / 2, -this.ph / 2);
       this.chemin(ctx, p, this.pw, this.ph); ctx.shadowColor = "rgba(255,214,90,1)"; ctx.shadowBlur = 18; ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(255,236,150,${pulse})`; ctx.stroke(); ctx.restore();
     }
     if (!this.fini) {
-      dessinerBouton(ctx, this.piste, this.temps);
+      if (!this.sansAide) { dessinerBouton(ctx, this.piste, this.temps); dessinerBouton(ctx, this.aide, this.temps); }
       dessinerBouton(ctx, this.rangeur, this.temps);
-      dessinerBouton(ctx, this.aide, this.temps);
+      dessinerBouton(ctx, this.sans, this.temps);
       if (this.modele) { ctx.fillStyle = "rgba(0,0,0,0.55)"; arrondi(ctx, this.bx + 10, this.by + 10, 190, 30, 15); ctx.fill(); ctx.font = `800 13px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Lâche le bouton pour jouer", this.bx + 22, this.by + 25); }
     }
   }
@@ -591,6 +612,7 @@ const def: DefJeu = {
     "Garde le doigt sur « Modèle » pour revoir le tableau entier. Touche « Ranger » pour remettre les pièces en ordre dans le bac.",
     "150 niveaux en 10 chapitres : de 12 à 48 pièces, avec des détails et des gros plans de chaque tableau. Quand une pièce approche de sa place, la place brille et la pièce est attirée.",
     "Un coup de main ? Touche «\u00a0Indice\u00a0» : une pièce et sa place brillent, sans aucune pénalité. Finis le cadre pour un petit bonus !",
+    "Envie de te débrouiller seul ? Touche «\u00a0Sans aide\u00a0» : plus de modèle, plus d'indice, plus de brillance, et le plateau devient tout blanc. « Avec aide » les ramène.",
     "Plus tu vas vite, plus tu gagnes d'étoiles, et chaque nouvelle étoile rapporte des letchis. Un tableau du jour t'attend chaque matin.",
   ],
   niveaux: NB_NIVEAUX,
