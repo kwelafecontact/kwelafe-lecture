@@ -87,7 +87,9 @@
   .panneau { background:rgba(8,20,6,.96) !important; z-index:14; padding-bottom:calc(40px + env(safe-area-inset-bottom)) !important; }
   body:has(#pauseEcran:not(.cache)) .bonus, body:has(#pauseEcran:not(.cache)) .outils { visibility:hidden; }
   #pauseEcran { z-index:15; background:rgba(10,20,5,.88) !important; }
-  @media (max-height:740px) and (orientation:portrait) { #menu .verre .consigne { display:none; } #menu .titre { font-size:clamp(46px,13vw,64px); } #menu .modes { margin-top:10px !important; } }
+  @media (max-height:860px) and (orientation:portrait) { #menu .verre .consigne { display:none; } }
+  @media (max-height:860px) and (orientation:portrait) { #menu .modes .btn.mini { padding:9px 15px; font-size:15px; } #menu .modes { gap:8px !important; margin-top:8px !important; } #menu .verre { padding-top:8px; padding-bottom:8px; } #menu .verre .defi { margin:2px 0; } }
+  @media (max-height:740px) and (orientation:portrait) { #menu .titre { font-size:clamp(46px,13vw,64px); } #menu .modes { margin-top:10px !important; } }
   .defi { margin-top:10px; font-size:clamp(15px,3.4vw,19px); font-weight:700; text-shadow:0 2px 8px rgba(0,0,0,.9); max-width:520px; }
   .savoir { margin-top:12px; max-width:500px; font-size:15px; line-height:1.35; padding:10px 14px; border-radius:14px; background:rgba(20,40,10,.55); text-align:left; }
   .savoir span, .fait span, .ligne span { opacity:.75; font-size:13px; font-weight:600; }
@@ -209,7 +211,7 @@
   <div class="titre">Koup Kann</div>
   <div class="sous">La campagne sucrière dans les hauts de l'Est</div>
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, carnet, faits à découvrir</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, guêpes, grand champ, records</small></button></div>
-  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini zone-interactive" id="btnAtelier">🛠️ Atelier</button><button class="btn mini btn2 zone-interactive" id="btnCarnet">📖 Carnet <span id="nCarnet">0/16</span></button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini zone-interactive" id="btnAtelier">🛠️ Atelier</button><button class="btn mini btn2 zone-interactive" id="btnCarnet">📖 Carnet <span id="nCarnet">0/16</span></button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="btnQuiz">🧠 Quiz canne</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="verre"><div class="defi" id="sucreMenu"></div><div class="defi" id="defiMenu"></div>
   <div class="consigne">Épierre, plante, arrose, arrache les mauvaises herbes, puis coupe au ras du sol : plus la canne est riche en sucre, mieux elle est payée.</div></div>
 </div>
@@ -223,7 +225,7 @@
   <div class="sous" id="recordFin">Record : 0</div>
   <div class="defi" id="gainFin"></div><div class="defi" id="defiFin"></div>
   <div class="savoir" id="savoirFin"></div>
-  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button><button class="btn mini zone-interactive" id="btnCarnet2">📖 Carnet</button></div>
+  <div class="modes"><button class="btn zone-interactive" id="rejouer">Rejouer</button><button class="btn btn2 zone-interactive" id="menuFin">Menu</button><button class="btn mini zone-interactive" id="btnCarnet2">📖 Carnet</button><button class="btn mini zone-interactive" id="btnQuiz2">🧠 Quiz</button></div>
 </div></div>
 
 <div class="grosNiveau" id="grosNiveau"></div>
@@ -243,6 +245,12 @@
 <script src="../commun/kw-confort.js?v=1"></script>
 <script src="../commun/arriere-plan.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-quiz.js"></script>
+<script src="../commun/kwelafe-quiz-canne.js"></script>
 <script src="../commun/kit-fx/runtime.js"></script>
 <script src="../commun/kit-fx/juice.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -281,6 +289,7 @@ texP.colorSpace = texL.colorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 const planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // les cannes sortent de terre : tout ce qui est sous le sol est coupé
 const planFond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texP, toneMapped: false, depthWrite: false })); planFond.position.z = -26; planFond.renderOrder = -1; scene.add(planFond);
+const PERF = (() => { try { return window.KwFX_PERF ? KwFX_PERF.installer({ nom: 'koup-kann', renderer, min: 0.6, max: 1, cibleMs: 16.7 }) : null; } catch (e) { return null; } })();
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.4, 1.25); composer.addPass(bloom);
 let secousse = 0;
@@ -395,6 +404,14 @@ function majChamp(dt) {
 // ---------------------------------------------------------------- paysage vivant (KwFX) : fumée de l'usine, nuages, vent, pluie, poussière de terre, envol de paille-en-queue
 const fx = window.KwFX ? KwFX.init({ theme: 'fruits', public: 'enfant', manga: 0, mode: 'probleme', support: 'web', jeu: 'koup-kann',
   complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, dprMax: PETIT ? 1.5 : 2 }) : null;
+// iakwfx « Maître de jeu » + KwFX Plaisir : un éclat doux à chaque toucher, une petite fête à chaque geste réussi (jamais de voix, d'achat ni de minuteur culpabilisant)
+try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'koup-kann' }).maitre({ auto: true, journal: false, sans: ['relanceCreux', 'etincelleSurprise'] }); } catch (e) { /* jamais bloquant */ }
+const PL = window.KwFX_PLAISIR, FXP = { joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) };
+if (PL) { try { PL.echoToucher(FXP, { intensite: 0.3, actif: () => etat === 'jeu' }); } catch (e) {} }
+const fete = (m, pos) => { if (!PL || !fx) return; try { const sp = toScreen(pos); PL.celebrer(FXP, m, sp.x, sp.y); } catch (e) {} };
+// petites fêtes variées (jamais de récompense cachée : chacune répond à un vrai geste ou à une vraie étape du champ)
+const EFFETS_EAU = ['gouttes', 'bulles', 'lucioles', 'petales', 'confettis', 'gerbe'], jalon = { eau: 0, k: 0, p: 0 };
+const feteEffet = (effet, evt, pos) => { if (!fx) return; try { const sp = toScreen(pos); FXP.evenement(evt, { x: sp.x, y: sp.y }); FXP.joue(effet, { x: sp.x, y: sp.y - 20, intensite: 0.55 }); } catch (e) {} };
 const posImage = (u, f) => toScreen(new THREE.Vector3((u - 0.5) * fondDim.pw, (0.5 - f) * fondDim.ph, Z_FOND));
 const USINE = { u: 0.5879, f: 0.1868 };   // haut de la cheminée de l'usine sur fond-champ.webp
 const paysage = { fumee: null, meteo: null };
@@ -752,7 +769,7 @@ function couperCanne(o, yMonde, dir) {
   if (o.boss && boss) boss.coupes++;
   serie++; serieMax = Math.max(serieMax, serie); if (!calme() && serie % 5 === 0 && serie % 8 !== 0) { score += serie; son.combo(); popup('Série ' + serie + ' ! +' + serie, new THREE.Vector3(o.obj.position.x, yMonde + 0.9, 0.5), 'chaine'); }
   if (serie % 8 === 0) { son.combo(); if (serie % 16 === 0) { frenesies = Math.min(3, frenesies + 1); bandeau('Série de ' + serie + ' ! Bonus points doublés ✨'); } else { ralentis = Math.min(3, ralentis + 1); bandeau('Série de ' + serie + ' ! Bonus ralenti ⏳'); } majBonus(); }
-  score += pts; cannes++; majScore();
+  score += pts; cannes++; majScore(); { const pc = new THREE.Vector3(o.obj.position.x, Math.max(yMonde, sol) + 0.3, 0.5); feteEffet(ras ? 'etoiles' : 'feuilles', ras ? 'pepite' : 'coupe', pc); if (serie > 0 && serie % 4 === 0) feteEffet('confettis', 'combo', pc); }
   if (calme()) { const e = Math.floor(cannes / 25); if (e > etoilesC) { etoilesC = e; bandeau('★ Une étoile de plus !', 1.6); son.bonus(); majVies(); } }
   // le morceau du haut s'envole, la souche reste
   const yLocal = yMonde - o.obj.position.y;
@@ -796,7 +813,7 @@ function viderSaison() {
   sillons.forEach(s => { if (s.anneau) scene.remove(s.anneau); if (s.bouture) scene.remove(s.bouture); }); sillons.length = 0;
 }
 function debutSaison() {
-  viderSaison();
+  viderSaison(); try { FXP.evenement('debut', { x: innerWidth / 2, y: innerHeight / 2 }); } catch (e) {}
   const K = Math.max(5, Math.min(9, Math.round(viewW / 1.25)));
   sais = { cannes0: cannes, K, plantes: 0, ordre: true, dernier: -1, propre: false, richesse: 12.4, pousse: 0, pluieCoupe: 0, herbes: 0, herbesLaissees: 0, hann: 0, ver: 0, paillees: 0 };
   for (let i = 0; i < K; i++) sillons.push({ x: -viewW * 0.4 + (i + 0.5) / K * viewW * 0.8, libre: true, plante: false, anneau: null, bouture: null });
@@ -839,7 +856,7 @@ function jeterPierre(pr, k, sens) {
   eclats(p, [[0.62, 0.28, 0.12], [0.45, 0.22, 0.1], [0.75, 0.42, 0.2]], 22, 2.6, 34, 6);
   if (fx) { const sp = toScreen(p); fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 1 }); }
   if (!sfx('roche', 0.75, rnd(0.9, 1.15))) son.caillou();
-  score += 2; majScore(); secousse = Math.max(secousse, 0.12);
+  score += 2; majScore(); secousse = Math.max(secousse, 0.12); feteEffet('poussiere', 'coupe', p);
   if (!pierres.length) { sais.propre = true; score += 10; majScore(); son.bonus(); bandeau('Sillons propres ! +10', 1.6); setTimeout(() => { if (phase === 'epierre') finEpierre(); }, 500); }
 }
 function finEpierre() {
@@ -856,7 +873,7 @@ function planter(i) {
   eclats(new THREE.Vector3(sl.x, sol + 0.08, 0.6), [[0.55, 0.26, 0.12], [0.4, 0.2, 0.1]], 14, 1.8, 28, 6);
   if (fx) { const sp = toScreen(new THREE.Vector3(sl.x, sol + 0.05, 0.6)); fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 0.45 }); }
   if (!sfx('plante', 0.9, rnd(0.92, 1.08))) son.charge(1);
-  score += 3; majScore();
+  score += 3; majScore(); fete('semis', new THREE.Vector3(sl.x, sol + 0.3, 0.6));
   const libres = sillons.filter(s => s.libre && !s.plante).length;
   if (!libres) setTimeout(() => { if (phase === 'plante') finPlante(); }, 450);
 }
@@ -872,10 +889,11 @@ function finPlante() {
   passerPhase('pousse');
 }
 function finPousse() {
+  jalon.p = 0; jalon.eau = 0;
   const adultes = herbes.filter(h => h.adulte).length; sais.herbesLaissees = adultes; sais.richesse -= 0.12 * adultes;
   sais.paillees = touffes.filter(t => t.paille).length;
   herbes.forEach(h => scene.remove(h.obj)); herbes.length = 0; hannetons.forEach(h => scene.remove(h.obj)); hannetons.length = 0;
-  soin.modePaille = false; majOutils();
+  soin.modePaille = false; majOutils(); feteEffet('anneau', 'niveau', new THREE.Vector3(0, sol + 1.2, 0.5));
   sillons.forEach(sl => { if (sl.bouture) { scene.remove(sl.bouture); sl.bouture = null; } });
   $('outils').classList.remove('on'); soin.arrose = false;
   debutMur();
@@ -891,6 +909,9 @@ function majSaison(dt) {
   else if (phase === 'plante') { sillons.forEach((sl, i) => { if (sl.anneau) { const k = 1 + Math.sin(performance.now() / 180 + i) * 0.12; sl.anneau.scale.set(k, 0.42 * k, 1); } }); if (phaseT > dureeSaison('plante')) finPlante(); }
   else if (phase === 'pousse') {
     majEau(dt); majPales(dt); majHerbes(dt); majHannetons(dt);
+    // l'arrosage et la croissance répondent au joueur : gouttes quand on arrose, fête à chaque quart de pousse
+    if (soin.arrose && touffes.length) { jalon.eau -= dt; if (jalon.eau <= 0) { jalon.eau = 0.45 + Math.random() * 0.9; const t = touffes[Math.floor(Math.random() * touffes.length)]; feteEffet(EFFETS_EAU[jalon.k++ % EFFETS_EAU.length], 'trouve', new THREE.Vector3(t.obj.position.x, sol + 0.6, 0.6)); } }
+    { const q = Math.floor(sais.pousse * 12); if (q > jalon.p && q < 12) { jalon.p = q; feteEffet(q === 11 ? 'etoiles' : 'anneau', 'presque', new THREE.Vector3(0, sol + 1.4, 0.5)); } }
     const croit = (meteo.etat === 'averse' ? 1.3 : meteo.etat === 'nuages' ? 0.9 : 1) * croissanceSoins();
     sais.pousse = Math.min(1, sais.pousse + dt / dureeSaison('pousse') * croit);
     if (meteo.etat === 'soleil') sais.richesse += dt * 0.16; else if (meteo.etat === 'averse') sais.richesse -= dt * 0.03;
@@ -914,7 +935,7 @@ function lancerBalance() {
   const richesse = Math.max(10.5, Math.min(15.5, (sais ? sais.richesse : 12.4) - (sais ? sais.pluieCoupe : 0)));
   const tonnes = coupees * 0.09 * (sais && sais.propre ? 1.1 : 1);
   const sucre = Math.max(1, Math.round(tonnes * richesse / 3.2));
-  sucreBonus += sucre; score += Math.round(tonnes * 10); majScore();
+  sucreBonus += sucre; score += Math.round(tonnes * 10); majScore(); feteEffet('etoiles', 'victoire', new THREE.Vector3(0, sol + 1.6, 0.5));
   touffes.forEach(t => { scene.remove(t.obj); if (t.pailleObj) scene.remove(t.pailleObj); }); touffes.length = 0;
   if (sais) { const bits = []; if (sais.herbes) bits.push(sais.herbes + ' herbe' + (sais.herbes > 1 ? 's' : '')); if (sais.hann) bits.push(sais.hann + ' hanneton' + (sais.hann > 1 ? 's' : '')); if (sais.paillees) bits.push(sais.paillees + ' paillée' + (sais.paillees > 1 ? 's' : '')); $('tkSoins').textContent = bits.join(' · ') || 'aucun'; }
   $('tkLieu').textContent = 'Centre de réception · ' + commune();
@@ -1110,7 +1131,7 @@ function arracher(h, k) {
   volantes.push({ obj: h.obj, vx: rnd(-1.4, 1.4), vy: rnd(3.5, 5), vr: rnd(-5, 5) });
   eclats(p.clone().add(new THREE.Vector3(0, 0.2, 0.2)), [[0.3, 0.6, 0.15], [0.45, 0.75, 0.2], [0.4, 0.26, 0.12]], 18, 2.2, 28, 6);
   const sp = toScreen(p); if (fx) fx.nuagePoussiere(sp.x, sp.y, { couleur: 'terre', force: 0.5 });
-  JUS.onde(sp, { rayon: 70, couleur: '#c9f58a', epaisseur: 6 }); JUS.eclat(sp, { n: 12, palette: 'foret', vitesse: 240, taille: 3 });
+  JUS.onde(sp, { rayon: 70, couleur: '#c9f58a', epaisseur: 6 }); JUS.eclat(sp, { n: 12, palette: 'foret', vitesse: 240, taille: 3 }); feteEffet('feuilles', 'bonne', p);
   if (!sfx('plante', 0.7, 0.7)) son.caillou();
   const pts = h.adulte ? 5 : 3; score += pts; majScore(); sais.herbes++;
   popup(h.adulte ? 'Herbe adulte arrachée ! +5' : 'Arrachée ! +3', p.clone().add(new THREE.Vector3(0, 0.9, 0)), 'pts', '#c9f58a');
@@ -1348,7 +1369,8 @@ function boucleInterne() {
 
 /* stabilité : une erreur ponctuelle ne fige jamais le jeu ; la boucle repart toujours */
 let erreursBoucle = 0, dernierPlantage = 0;
-function boucle() {
+function boucle(t) {
+  try { if (PERF && PERF.image) PERF.image(t); } catch (e) {}
   try { boucleInterne(); erreursBoucle = Math.max(0, erreursBoucle - 0.02); }
   catch (e) {
     erreursBoucle++; if (erreursBoucle < 4) console.warn('[koup-kann] erreur de boucle', e);
@@ -1370,6 +1392,12 @@ $('ouvrirSon').onclick = () => $('panSon').classList.remove('cache'); $('fermerS
 $('btnSon').onclick = () => { sonCoupe = !sonCoupe; try { localStorage.setItem('kk2_son', sonCoupe ? 'non' : 'oui'); } catch (e) {} if (maitre) maitre.gain.value = sonCoupe ? 0 : 0.7; majSon(); };
 $('bCoup').onclick = activerCoup; $('bRalenti').onclick = activerRalenti; $('bFrenesie').onclick = activerFrenesie;
 $('jouer').onclick = () => demarrer('classique');
+const ouvrirQuiz = () => { try { if (!window.KwFX_QUIZ) return; const c = { x: innerWidth / 2, y: innerHeight / 2 };
+    KwFX_QUIZ.ouvrir({ jeu: 'koup-kann', banques: ['canne'], n: 5, titre: 'Quiz de la canne', mode: 'libre',
+      onLetchis: () => { try { FXP.evenement('trouve', c); FXP.joue('etoiles', { x: c.x, y: c.y - 60, intensite: 0.5 }); } catch (e) {} },
+      onJalon: () => { try { FXP.evenement('record', c); if (PL) PL.celebrer(FXP, 'livraison', c.x, c.y); } catch (e) {} },
+      onFin: b => { try { if (b && b.total && b.bonnes === b.total) { FXP.evenement('victoire', c); if (PL) PL.celebrer(FXP, 'pret', c.x, c.y); } else FXP.evenement('bonne', c); } catch (e) {} } }); } catch (e) {} };
+$('btnQuiz').onclick = ouvrirQuiz; $('btnQuiz2').onclick = ouvrirQuiz;
 $('btnAtelier').onclick = ouvrirAtelier; $('btnCarnet').onclick = ouvrirCarnet; $('btnCarnet2').onclick = ouvrirCarnet;
 $('atelierFerme').onclick = () => { $('atelier').classList.add('cache'); majMenu(); }; $('carnetFerme').onclick = () => $('carnet').classList.add('cache');
 $('atelierListe').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i, l = upv(i), c = UPS[i].cout[l]; if (l >= 4 || sv.sucre < c) return; sv.sucre -= c; sv.up[i] = l + 1; enreg(); son.achat(); ouvrirAtelier(); };
@@ -1393,7 +1421,7 @@ addEventListener('resize', resize); resize(); majVies(); majScore(); majMenu();
 
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { get sv() { return sv; }, lancerRythme, toucheRond, bilanFin, objets, toScreen, get etat() { return etat; }, demarrer, finPartie, tester, get sol() { return sol; }, lancerCachalot, finDeNiveau, get phase() { return phase; }, get etoilesC() { return etoilesC; }, get mode() { return mode; }, get S() { return S; }, eclabousser, grandChamp, get boss() { return boss; }, nVitre: () => vitre.length, get passVitre() { return passVitre.enabled; }, get vies() { return vies; }, get score() { return score; }, get cannes() { return cannes; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
+if (TEST) window.jeu = { get fx() { return fx; }, get sv() { return sv; }, lancerRythme, toucheRond, bilanFin, objets, toScreen, get etat() { return etat; }, demarrer, finPartie, tester, get sol() { return sol; }, lancerCachalot, finDeNiveau, get phase() { return phase; }, get etoilesC() { return etoilesC; }, get mode() { return mode; }, get S() { return S; }, eclabousser, grandChamp, get boss() { return boss; }, nVitre: () => vitre.length, get passVitre() { return passVitre.enabled; }, get vies() { return vies; }, get score() { return score; }, get cannes() { return cannes; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
 </script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>

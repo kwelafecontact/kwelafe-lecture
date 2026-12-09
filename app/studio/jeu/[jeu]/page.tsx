@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
-import { client, abonnementActif } from "@/lib/donnees";
 import { config } from "@/lib/config";
 import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
 import { urlVideo } from "@/lib/studio-videos";
 import LienJouer from "@/components/studio/LienJouer";
+import CadreV2 from "@/components/studio/CadreV2";
+import Entete from "@/components/v2/Entete";
+import IcoV2 from "@/components/v2/IcoV2";
+import { Scene } from "@/components/v2/Scene";
+import { SCENE_DEFAUT, COULEURS } from "@/lib/v2/scenes";
 import { jeuStudio, categoriesDe, type JeuStudio } from "@/lib/studio-jeu";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +28,7 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
   if (!j || (j.verrouille && !admin)) notFound();
   const f = ficheStudio(jeu) ?? ficheParDefaut(j.id, j.troisD, j.accroche);
   const captures = aCaptures(j.id);
-  let acces = false;
-  if (session) {
-    if (admin || config.demo) acces = true;
-    else {
-      const c = await client(session);
-      acces = abonnementActif(c) || !!c.studio;
-    }
-  }
+  const acces = !!session;
   const cats = categoriesDe(j.id);
   const voisins = (cats[0] ? cats[0].jeux : [])
     .filter((x) => x.replace("3d:", "") !== j.id)
@@ -39,89 +36,90 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
     .filter((x): x is JeuStudio => !!x && !x.verrouille);
 
   return (
-    <main className="page arcade fiche-jeu">
-      <div className="fiche-hero" style={j.image ? undefined : { background: j.fond }}>
+    <CadreV2>
+      <Entete titre="" retour="/studio" accueil="/studio" monEspace="/studio/profil" portail="Jeux" />
+
+      <div className="v2-fiche-hero" style={j.image ? undefined : { background: j.fond }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {j.image && <img src={j.image} alt="" width={1280} height={720} />}
-        <Link href="/studio" className="fiche-retour">‹ Studio</Link>
       </div>
 
-      <div className="fiche-tete">
-        <div>
-          <div className="fiche-chips">{cats.map((c) => <a key={c.id} href={`/studio#${c.id}`}>{c.titre}</a>)}</div>
-          <h1>{j.titre}</h1>
-          <p className="fiche-accroche">{j.accroche}</p>
-        </div>
-        <div className="fiche-action">
+      <div className="v2-fiche-tete">
+        <div className="v2-fiche-chips">{cats.map((c) => <Link key={c.id} href={`/studio/categorie/${c.id}`}>{c.titre}</Link>)}</div>
+        <h1>{j.titre}</h1>
+        <p>{j.accroche}</p>
+        <div className="v2-fiche-action">
           {acces
-            ? <LienJouer className="pastille-jouer grand" href={j.lien} jeu={j.id} titre={j.titre}>Jouer</LienJouer>
+            ? <LienJouer className="v2-bouton grand" href={j.lien} jeu={j.id} titre={j.titre}>Jouer<IcoV2 n="fleche" t={15} c="#fff" /></LienJouer>
             : (
               <>
-                <a className="pastille-jouer grand" href={session ? j.lien : `/auth/visiteur?suite=${encodeURIComponent(j.lien)}`}>Jouer gratuitement</a>
-                <small className="fiche-essai">Gratuit, sans compte.</small>
-                <a className="arcade-lien" href={config.studioAbonnementUrl}>Soutenir le projet · dès 2,99 € par mois</a>
+                <a className="v2-bouton grand" href={session ? j.lien : `/auth/visiteur?suite=${encodeURIComponent(j.lien)}`}>Jouer gratuitement<IcoV2 n="fleche" t={15} c="#fff" /></a>
+                <small>Gratuit, sans compte. <a href="/auth/login">J&apos;ai un compte Kwélafé</a></small>
               </>
             )}
-          {!acces && !session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
         </div>
       </div>
 
-      {urlVideo(j.id) && <h2 className="fiche-titre">En vidéo</h2>}
       {urlVideo(j.id) && (
-        <video className="fiche-video" controls muted playsInline preload="none" poster={imageStudio(j.id, f.vedette)} aria-label={`Extrait de ${j.titre}`}>
-          <source src={urlVideo(j.id)!} type="video/mp4" />
-        </video>
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>En vidéo</h2><i /></div>
+          <video className="v2-fiche-video" controls muted playsInline preload="none" poster={imageStudio(j.id, f.vedette)} aria-label={`Extrait de ${j.titre}`}>
+            <source src={urlVideo(j.id)!} type="video/mp4" />
+          </video>
+        </section>
       )}
 
-      {captures && <h2 className="fiche-titre">En images</h2>}
-      {captures && <div className="galerie">
-        {([1, 2, 3] as const).map((n) => (
-          <figure key={n}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageStudio(j.id, n)} alt={f.legendes[n - 1]} width={1280} height={720} loading="lazy" />
-            <figcaption>{f.legendes[n - 1]}</figcaption>
-          </figure>
-        ))}
-      </div>}
-
-      <div className="fiche-colonnes">
-        <section>
-          <h2 className="fiche-titre">À propos</h2>
-          <p className="fiche-texte">{f.intro}</p>
-        </section>
-        {f.regles.length > 0 && (
-          <section>
-            <h2 className="fiche-titre">Comment on joue</h2>
-            <ol className="fiche-regles">
-              {f.regles.map((r, i) => <li key={i}><span>{i + 1}</span><p>{r}</p></li>)}
-            </ol>
-          </section>
-        )}
-      </div>
-
-      <section className="fiche-infos">
-        {captures && <div><small>Ambiances</small><p>{f.modes}</p></div>}
-        <div><small>Se joue</small><p>Au doigt ou à la souris, sur téléphone, tablette et ordinateur.</p></div>
-        <div><small>Catégories</small><p>{cats.map((c) => c.titre).join(", ")}</p></div>
-      </section>
-
-      {voisins.length > 0 && (
-        <section>
-          <div className="arcade-titre-rangee"><h2>Dans le même esprit</h2></div>
-          <div className="arcade-rangee">
-            {voisins.map((v) => (
-              <Link key={v.id} href={`/studio/jeu/${v.id}`} className="carte-arcade">
-                <div className="carte-arcade-img" style={v.image ? undefined : { background: v.fond }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {v.image && <img src={v.image} alt="" width={640} height={400} loading="lazy" />}
-                </div>
-                <h3>{v.titre}</h3>
-                <p>{v.accroche}</p>
-              </Link>
+      {captures && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>En images</h2><i /></div>
+          <div className="v2-fiche-galerie">
+            {([1, 2, 3] as const).map((n) => (
+              <figure key={n}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageStudio(j.id, n)} alt={f.legendes[n - 1]} width={1280} height={720} loading="lazy" />
+                <figcaption>{f.legendes[n - 1]}</figcaption>
+              </figure>
             ))}
           </div>
         </section>
       )}
-    </main>
+
+      <section className="v2-section">
+        <div className="v2-section-tete"><h2>À propos</h2><i /></div>
+        <p className="v2-fiche-texte">{f.intro}</p>
+      </section>
+
+      {f.regles.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>Comment on joue</h2><i /></div>
+          <ol className="v2-fiche-regles">
+            {f.regles.map((r, i) => <li key={i}><span>{i + 1}</span><p>{r}</p></li>)}
+          </ol>
+        </section>
+      )}
+
+      <div className="v2-encadre v2-fiche-infos">
+        {captures && <p><b>Ambiances</b> {f.modes}</p>}
+        <p><b>Se joue</b> Au doigt ou à la souris, sur téléphone, tablette et ordinateur.</p>
+        <p><b>Catégories</b> {cats.map((c) => c.titre).join(", ")}</p>
+      </div>
+
+      {voisins.length > 0 && (
+        <section className="v2-section">
+          <div className="v2-section-tete"><h2>Dans le même esprit</h2><i /></div>
+          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
+            {voisins.slice(0, 4).map((v) => (
+              <Scene key={v.id} href={`/studio/jeu/${v.id}`} nom={v.titre} image={v.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div style={{ textAlign: "center", margin: "22px 16px 30px" }}>
+        <Link href="/studio" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)" }}>
+          <IcoV2 n="retour" t={14} c="#18432d" />Tous les jeux
+        </Link>
+      </div>
+    </CadreV2>
   );
 }

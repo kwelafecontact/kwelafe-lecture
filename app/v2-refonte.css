@@ -323,3 +323,70 @@
   .v2-editeur-livre > img { width: 58px; height: 82px; }
 }
 
+
+/* ---- Accueil : rangée de couvertures, Mon espace et pied de page (8/12/2026) ---- */
+.v2-voir-tout { font-size: 12.5px; font-weight: 700; color: var(--v2-accent, var(--v2-vert)); white-space: nowrap; }
+.v2-rangee-couv { display: flex; gap: 14px; overflow-x: auto; margin: 12px -16px 0; padding: 2px 16px 8px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.v2-rangee-couv::-webkit-scrollbar { display: none; }
+.v2-rangee-couv a { flex: 0 0 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.v2-rangee-couv img { width: 112px; height: 158px; object-fit: contain; border-radius: 10px; background: #fffefa; border: 1px solid var(--v2-bord); box-shadow: var(--v2-ombre); }
+.v2-rangee-couv span { font-size: 12.5px; line-height: 1.3; color: var(--v2-encre); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.v2-mon-espace { display: block; margin: 18px 16px 0; padding: 14px 16px; background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 20px; box-shadow: var(--v2-ombre); }
+.v2-mon-espace-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v2-mon-espace-tete b { font-family: var(--v2-titre); font-size: 19px; color: var(--v2-vert); }
+.v2-mon-espace-tete span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--v2-doux); }
+.v2-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.v2-stats div { background: var(--v2-ivoire); border-radius: 14px; padding: 10px 6px; text-align: center; }
+.v2-stats strong { display: block; font-family: var(--v2-titre); font-size: 24px; color: var(--v2-vert); line-height: 1.1; }
+.v2-stats small { display: block; font-size: 11.5px; color: var(--v2-doux); margin-top: 3px; }
+.v2-pied { margin: 26px 16px 0; padding-bottom: 96px; text-align: center; }
+.v2-lisere-pied { display: flex; height: 4px; max-width: 150px; margin: 0 auto 14px; border-radius: 4px; overflow: hidden; }
+.v2-lisere-pied i { flex: 1; }
+.v2-lisere-pied i:nth-child(1) { background: #1f6fb2; }
+.v2-lisere-pied i:nth-child(2) { background: #e8b923; }
+.v2-lisere-pied i:nth-child(3) { background: #c8361d; }
+.v2-lisere-pied i:nth-child(4) { background: #2e9d4f; }
+.v2-devise { font-family: var(--v2-titre); font-size: 14.5px; line-height: 1.5; color: var(--v2-vert); max-width: 340px; margin: 0 auto; }
+.v2-pied nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--v2-doux); }
+.v2-pied nav a { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 700px) {
+  .v2-rangee-couv { margin: 12px 0 0; padding: 2px 0 8px; gap: 18px; }
+  .v2-rangee-couv a { flex-basis: 140px; } .v2-rangee-couv img { width: 140px; height: 196px; }
+  .v2-mon-espace { max-width: 900px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 1100px) {
+  .v2-mon-espace { max-width: 1160px; }
+  .v2-pied { padding-bottom: 8px; }
+}
+/* Barre du bas : plus lisible sur téléphone */
+@media (max-width: 699px) {
+  .v2 .v2-barre { box-shadow: 0 -6px 22px rgba(20, 52, 34, .08); border-radius: 20px 20px 0 0; }
+  .v2 .v2-barre a { font-size: 11px; font-weight: 500; }
+  .v2 .v2-barre a.actif { font-weight: 700; }
+}
+
+/* ---- Fiche d'un jeu de Studio, dans le style de l'app (8/12/2026) ---- */
+.v2-fiche-hero { margin: 14px 16px 0; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 420px; box-shadow: var(--v2-ombre-haute); }
+.v2-fiche-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v2-fiche-tete { margin: 16px 18px 0; text-align: center; }
+.v2-fiche-tete h1 { font-family: var(--v2-titre); font-size: 30px; line-height: 1.15; color: var(--v2-vert); margin-top: 8px; }
+.v2-fiche-tete > p { font-size: 15px; line-height: 1.5; color: var(--v2-doux); margin: 8px auto 0; max-width: 560px; }
+.v2-fiche-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.v2-fiche-chips a { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--v2-bord); color: var(--v2-ocre); }
+.v2-fiche-action { margin: 16px auto 0; max-width: 420px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.v2-fiche-action .v2-bouton { width: 100%; }
+.v2-fiche-action small { font-size: 12.5px; color: var(--v2-doux); }
+.v2-fiche-action small a { text-decoration: underline; }
+.v2-fiche-video { display: block; width: 100%; margin-top: 11px; border-radius: 18px; background: #000; }
+.v2-fiche-galerie { display: flex; gap: 12px; overflow-x: auto; margin-top: 11px; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.v2-fiche-galerie figure { flex: 0 0 min(78%, 340px); scroll-snap-align: start; margin: 0; }
+.v2-fiche-galerie img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; border: 1px solid var(--v2-bord); }
+.v2-fiche-galerie figcaption { font-size: 12px; color: var(--v2-doux); margin-top: 5px; }
+.v2-fiche-texte { font-size: 15px; line-height: 1.65; color: var(--v2-encre); margin-top: 10px; }
+.v2-fiche-regles { list-style: none; padding: 0; margin: 11px 0 0; display: grid; gap: 9px; }
+.v2-fiche-regles li { display: flex; gap: 12px; align-items: flex-start; background: var(--v2-carte); border: 1px solid var(--v2-bord); border-radius: 16px; padding: 11px 13px; }
+.v2-fiche-regles span { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--v2-ocre); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+.v2-fiche-regles p { font-size: 14px; line-height: 1.5; margin: 3px 0 0; }
+.v2-fiche-infos p { margin: 0 0 8px; } .v2-fiche-infos p:last-child { margin: 0; }
+.v2-fiche-infos b { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--v2-ocre); }
+@media (min-width: 700px) { .v2-fiche-hero, .v2-fiche-tete { max-width: 900px; margin-left: auto; margin-right: auto; } .v2-fiche-tete h1 { font-size: 40px; } }

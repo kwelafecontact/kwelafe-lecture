@@ -16,11 +16,11 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           <p className="devise">Les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants.</p>
           <div className="actions">
             <a className="btn large" href="/studio">Jouer gratuitement</a>
-            <a className="btn secondaire large" href="/auth/login">J'ai déjà un abonnement</a>
+            <a className="btn secondaire large" href="/auth/login">J'ai un compte Kwélafé</a>
             <p className="texte-doux" style={{ fontSize: 15, margin: "4px 0 0" }}>
               Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
             </p>
-            <a className="lien" href={config.studioAbonnementUrl} style={{ marginTop: 6 }}>Soutenir le projet : dès 2,99 € par mois</a>
+            <a className="lien" href={config.kwelafeUrl} style={{ marginTop: 6 }}>Découvrir l'app Kwélafé : livres, créole et jeux</a>
             <a className="texte-doux" href="/admin-studio" style={{ fontSize: 14, marginTop: 10, textDecoration: "underline" }}>Entrée éditeur (code)</a>
           </div>
           {erreur && (

@@ -117,6 +117,6 @@
   };
   var API = { version: '1.0', PHASES: PHASES, placerEtiquettes: placerEtiquettes, vehicule2D: vehicule2D, ventEau: ventEau, guide: guide, savoir: SAVOIR };
   global.KwFX_CRISE = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

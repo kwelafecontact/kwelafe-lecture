@@ -109,18 +109,18 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
     ],
     probleme: [
       { champ: "score", libelle: "Fais des points au bazar", base: [1500, 3500, 6000] },
-      { champ: "multi", libelle: "Enchaîne une grande cascade", base: [3, 4, 5], max: 9 },
+      { champ: "multi", libelle: "Enchaîne une grande kaskad", base: [3, 4, 5], max: 9 },
       { champ: "coupes", libelle: "Fais des alignements sans perdre tes cœurs", base: [20, 40, 70] },
     ],
   },
   "match3-pei": {
     trankil: [
       { champ: "coupes", libelle: "Fais des alignements de fruits péi", base: [15, 35, 60] },
-      { champ: "multi", libelle: "Enchaîne une belle cascade", base: [2, 3, 4], max: 9 },
+      { champ: "multi", libelle: "Enchaîne une belle kaskad", base: [2, 3, 4], max: 9 },
     ],
     probleme: [
       { champ: "score", libelle: "Fais des points dans Match-3 Péi", base: [1500, 3500, 6000] },
-      { champ: "multi", libelle: "Enchaîne une grande cascade", base: [3, 4, 5], max: 9 },
+      { champ: "multi", libelle: "Enchaîne une grande kaskad", base: [3, 4, 5], max: 9 },
       { champ: "coupes", libelle: "Fais des alignements de fruits péi", base: [20, 40, 70] },
     ],
   },
@@ -289,7 +289,7 @@ const PISTES: Record<string, Record<Mode, Type[]>> = {
 
 export const JEUX_OBJECTIFS = new Set(Object.keys(PISTES));
 
-const NOMS_JEUX: Record<string, string> = { "ma-kaz-liberte": "Ma kaz, ma liberté", "desanm-1848": "20 désanm 1848", "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bichik Rush", "zardin-pei": "Zardin Péi", "ferme-pei": "Fèrm Péi", "cascade-pei-v2": "Cascade Péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz", "tap-tap-moustik-v2": "Tap Tap Moustik", "marche-des-jus-v2": "Le marché des jus", "bouclier-volcan-v2": "Bouclier volcan", "kass-koko-v2": "Kass Koko", "pete-petard-v3": "Nouvel an", "volcan-cycle3": "Le volcan cycle 3", "plas-pei": "Plas Péi", "match3-pei": "Match-3 Péi", "canons-barachois": "Canons du Barachois", "tresor-de-la-buse": "Le trésor de la Buse" };
+const NOMS_JEUX: Record<string, string> = { "ma-kaz-liberte": "Ma kaz, ma liberté", "desanm-1848": "20 désanm 1848", "koup-koup": "Koup Koup 2 foi", "koup-kann-v2": "Koup Kann", "mariaz-la-vanille-v2": "M. Edmond Albius", "bichik-rush-v2": "Bisik rush", "zardin-pei": "Zardin Péi", "ferme-pei": "Fèrm Péi", "cascade-pei-v2": "Kaskad péi", "zoizodoku": "Zoizodoku", "koup-rougail-v2": "Koup Rougail", "kosa-in-shoz": "Kosa in shoz", "kar-pei": "Kar Péi", "route-littoral": "Route du Littoral", "pixel-pei": "Pixel Péi", "kaz-gramoun": "La kaz gramoun", "mot-pei": "Le mot péi du jour", "tang-i-kour": "Tang i kour", "apres-cyclone": "Après le cyclone", "blocs-de-kaz": "Blocs de kaz", "tap-tap-moustik-v2": "Tap Tap Moustik", "marche-des-jus-v2": "Le marché des jus", "bouclier-volcan-v2": "Bouclier volcan", "kass-koko-v2": "Kass Koko", "pete-petard-v3": "Nouvel an", "volcan-cycle3": "Le volcan cycle 3", "plas-pei": "Plas Péi", "match3-pei": "Match-3 Péi", "canons-barachois": "Canons du Barachois", "tresor-de-la-buse": "Le trésor de la Buse" };
 
 // ------------------------------------------------------------------ étoiles des jeux 2D
 // Les jeux 2D à niveaux (Le marché des jus, Memory péi, Rékolt la…) ont déjà leurs étoiles par niveau,
@@ -297,13 +297,13 @@ const NOMS_JEUX: Record<string, string> = { "ma-kaz-liberte": "Ma kaz, ma libert
 // Elles comptent aussi pour le tour de l'île.
 export const JEUX_2D_ETOILES = [...JEUX_PUBLIES].filter((id) => !id.startsWith("3d:") && (fiche(id)?.id));
 
-/** Somme des étoiles d'un objet { "1": 3, "p2": 1, … } (valeurs bornées de 0 à 3). */
+/** Somme des étoiles d'un objet { "1": 3, "p2": 1, … } (valeurs bornées de 0 à 3). Plafond de 320 entrées (150 niveaux x 2 modes) pour que les niveaux 101 à 150 comptent aussi. */
 export function sommeEtoiles(donnees: unknown): number {
   const e = (donnees && typeof donnees === "object" ? (donnees as { etoiles?: unknown }).etoiles : null) as Record<string, unknown> | null;
   if (!e || typeof e !== "object") return 0;
   let s = 0, n = 0;
   for (const [k, v] of Object.entries(e)) {
-    if (!/^p?\d{1,3}$/.test(k) || ++n > 120) continue;
+    if (!/^p?\d{1,3}$/.test(k) || ++n > 320) continue;
     s += Math.max(0, Math.min(3, Math.round(Number(v) || 0)));
   }
   return s;

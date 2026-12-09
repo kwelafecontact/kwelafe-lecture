@@ -1,0 +1,51 @@
+Plaisir de jeu · labo-miel · paysage · 50 s · 2026-12-09T01:11:46.026Z
+Actions: 49
+{
+ "plaisir": 96,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "appliques": [
+  "plafondFlash",
+  "budgetParticules",
+  "finEnBeaute",
+  "soutienFrustration",
+  "etincelleSurprise"
+ ],
+ "mesures": {
+  "actifMs": 50888,
+  "entrees": 37,
+  "reactivite": 1,
+  "latenceMs": 0,
+  "recompensesParMin": 11.8,
+  "irregularite": 0.86,
+  "plusLongSilenceMs": 32,
+  "varietes": 7,
+  "meilleureSerie": 8,
+  "multiplicateurMax": 1.5,
+  "premiereRecompenseMs": 3523,
+  "vie": 0.054,
+  "objectifVisible": true,
+  "motsDurs": null,
+  "flux": {
+   "etat": "ennui",
+   "taux": 1,
+   "n": 10
+  },
+  "points": 0,
+  "reussites": 10
+ },
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 12.3",
+  "imprevu 5",
+  "creux 10",
+  "escalade 10",
+  "objectif 10",
+  "variete 8.3",
+  "vie 5",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Erreurs: []

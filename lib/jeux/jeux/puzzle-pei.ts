@@ -4,6 +4,9 @@ import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, melange
 import { paragraphe, panneau, POLICE } from "../commun/texte";
 import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
 import { jourReunion } from "../../jour";
+import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+
+void chargerKwPerf();   // KwFX Perf : pas de temps fixe et vent par curl noise (le jeu se passe de lui s'il ne vient pas)
 
 type Tableau = { id: string; titre: string; savoir: string };
 const TABLEAUX: Tableau[] = [
@@ -24,20 +27,61 @@ const TABLEAUX: Tableau[] = [
   { id: "memory-lontan", titre: "L'intérieur de la kaz", savoir: "Dans la kaz lontan, le buffet et l'armoire gardaient la vaisselle et les beaux habits des grandes occasions." },
   { id: "zarlor", titre: "Le bord de mer", savoir: "Le sable des plages change selon les lieux : blanc et corallien dans l'ouest, noir et volcanique à l'Étang-Salé." },
   { id: "fusion-pei", titre: "L'étal face au lagon", savoir: "Le plus grand lagon de l'île est celui de l'Hermitage, protégé par une barrière de corail." },
+  { id: "fournaise-escape", titre: "Le volcan au crépuscule", savoir: "Le Piton de la Fournaise culmine à 2 632 mètres. Quand il est calme, on peut marcher jusqu'à son cratère sommital." },
+  { id: "rekolt-la", titre: "Le jardin en terrasses", savoir: "Dans les champs de l'île, les pierres volcaniques étaient empilées en murets : elles dégageaient la terre et la retenaient sur les pentes." },
+  { id: "puzzle-kaz-jacaranda", titre: "La kaz sous les jacarandas", savoir: "À La Réunion, les flamboyants rouges fleurissent en fin d'année, au début de l'été austral, et colorent les jardins autour des kaz." },
+  { id: "puzzle-cascade-arc-en-ciel", titre: "La cascade et l'arc-en-ciel", savoir: "Le cirque de Salazie est célèbre pour ses nombreuses cascades, dont le Voile de la Mariée." },
+  { id: "puzzle-sentier-volcan", titre: "Le sentier du volcan", savoir: "Sur les pentes du volcan, la lave refroidie forme des roches noires. Les premières plantes à y pousser sont des mousses et des lichens." },
+  { id: "puzzle-sentier-cirque", titre: "Le sentier du cirque", savoir: "Les trois cirques de l'île, Mafate, Salazie et Cilaos, sont de vastes bassins creusés dans le massif du Piton des Neiges." },
+  { id: "puzzle-kaz-riviere", titre: "La kaz au bord de la rivière", savoir: "Les frises de bois découpées au bord des toits des cases créoles s'appellent des lambrequins." },
+  { id: "puzzle-lagon-turquoise", titre: "Le lagon turquoise", savoir: "Sur la côte ouest, une barrière de corail protège les lagons et les poissons qui y vivent." },
   { id: "case-bleue", titre: "Le chemin de la kaz", savoir: "Lontan, la cour (lakour) était la vraie pièce à vivre de la kaz : on y cuisinait, on y lavait, on y jouait." },
 ];
+
+/** Un mot créole par tableau (graphie de l'Académie de La Réunion), montré à la fin de la partie. */
+const MOTS: Record<string, [string, string]> = {
+  "marche-des-jus": ["bazar", "le marché"], "marchand-du-bazar": ["bazar", "le marché"], "trie-le-bazar": ["boutik", "la boutique"],
+  "kel-fri-sa": ["kann", "la canne"], "kosa-in-shoz": ["varang", "la véranda"], "ramasse-les-letchis": ["letchi", "le letchi"],
+  "cari-parfait": ["kari", "le cari"], "gardiens-de-l-ile": ["montagn", "la montagne"], "memory-pei": ["kafé", "le café"],
+  "coulee-de-lave": ["volkan", "le volcan"], "fournaise-escape": ["volkan", "le volcan"], "bazar-krush": ["zardin", "le jardin"], "rekolt-la": ["zardin", "le jardin"],
+  "2048-pei": ["la mèr", "la mer"], "zarlor": ["la mèr", "la mer"], "fusion-pei": ["dolo", "l'eau"], "puzzle-cascade-arc-en-ciel": ["dolo", "l'eau"], "puzzle-kaz-jacaranda": ["kaz", "la maison"], "puzzle-kaz-riviere": ["kaz", "la maison"], "puzzle-sentier-volcan": ["volkan", "le volcan"], "puzzle-sentier-cirque": ["montagn", "la montagne"], "puzzle-lagon-turquoise": ["la mèr", "la mer"],
+  "expressions-a-recoller": ["kaz", "la maison"], "memory-lontan": ["kaz", "la maison"], "case-bleue": ["lakour", "la cour"], "let-melanze": ["rougay", "le rougail"],
+};
+
+// ---------------------------------------------------------------- 150 niveaux : 10 chapitres de 15
+const NB_NIVEAUX = 150;
+const SONS = "/jeux-3d/commun/kwfx-sons/pei/";
+const PAR_CHAPITRE = 15;
+const CHAPITRES = [
+  { nom: "Découverte", emoji: "🌱" }, { nom: "Balade", emoji: "🌿" }, { nom: "Promenade", emoji: "🌺" }, { nom: "Flânerie", emoji: "🌴" }, { nom: "Grand large", emoji: "🌊" },
+  { nom: "Randonnée", emoji: "🥾" }, { nom: "Ascension", emoji: "⛰️" }, { nom: "Sommet", emoji: "🌋" }, { nom: "Maître puzzle", emoji: "🌟" }, { nom: "Légende de l'île", emoji: "👑" },
+];
+/** Tailles de puzzle (colonnes × lignes), du plus doux au plus riche : 12, 15, 20, 24, 30, 35, 42, 48 pièces. */
+const TAILLES: [number, number][] = [[3, 4], [3, 5], [4, 5], [4, 6], [5, 6], [5, 7], [6, 7], [6, 8]];
+/** Un même tableau revient plusieurs fois : entier, puis en détails zoomés (échelle, position dans le tableau). */
+const VUES: { s: number; ax: number; ay: number; nom: string }[] = [
+  { s: 1, ax: 0.5, ay: 0.5, nom: "" }, { s: 0.7, ax: 0, ay: 0, nom: "détail" }, { s: 0.7, ax: 1, ay: 1, nom: "détail" }, { s: 0.62, ax: 0.5, ay: 0.5, nom: "gros plan" },
+  { s: 0.7, ax: 1, ay: 0, nom: "détail" }, { s: 0.7, ax: 0, ay: 1, nom: "détail" }, { s: 0.55, ax: 0.5, ay: 0.15, nom: "gros plan" }, { s: 0.55, ax: 0.5, ay: 0.85, nom: "gros plan" },
+];
+type InfoNiveau = { tab: Tableau; vue: (typeof VUES)[number]; taille: [number, number]; chapitre: number; titre: string };
+function infoNiveau(n: number): InfoNiveau {
+  const i = Math.max(0, Math.min(NB_NIVEAUX - 1, Math.floor(n) - 1)), c = Math.floor(i / PAR_CHAPITRE), w = (i % PAR_CHAPITRE) / (PAR_CHAPITRE - 1);
+  const tab = TABLEAUX[(i * 7) % TABLEAUX.length], vue = VUES[Math.floor(i / TABLEAUX.length) % VUES.length];
+  const taille = TAILLES[Math.min(TAILLES.length - 1, Math.floor(c * 0.65 + w * 1.3))];
+  return { tab, vue, taille, chapitre: c, titre: vue.nom ? `${tab.titre} (${vue.nom})` : tab.titre };
+}
 
 // ---------------------------------------------------------------- progression : tableau du jour, album, jours de suite
 // Que des cadeaux : jamais de reproche. Une série ne se perd pas pour 2 jours d'oubli (2 jours cyclone).
 const CLE = "puzzlepei_v1";
-type Sauvegarde = { album: string[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
+type Sauvegarde = { sansAide?: boolean; album: string[]; serie: number; dernier: string; jour: { date: string; fait: boolean } | null };
 let save: Sauvegarde = { album: [], serie: 0, dernier: "", jour: null };
 function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "null"); if (v && typeof v === "object") save = { ...save, ...v, album: Array.isArray(v.album) ? v.album : [] }; } catch { /* rien */ } }
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
 if (typeof window !== "undefined") charger();
 const jourNum = (d: string) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400e3);
-/** Le tableau du jour : le même pour tout le monde ce jour-là (niveau de 1 à 18), du plus doux au plus riche. */
-function niveauDuJour(): number { return (jourNum(jourReunion()) % TABLEAUX.length) + 1; }
+/** Le tableau du jour : le même pour tout le monde ce jour-là (niveau de 1 à 45, des tableaux doux). */
+function niveauDuJour(): number { return (jourNum(jourReunion()) % 45) + 1; }
 function jourFait(): boolean { const j = jourReunion(); return !!save.jour && save.jour.date === j && save.jour.fait; }
 /** Série affichée : elle tient encore si le dernier tableau du jour date de moins de 4 jours. */
 function serieVivante(): number { return save.dernier && jourNum(jourReunion()) - jourNum(save.dernier) <= 3 ? save.serie : 0; }
@@ -53,18 +97,16 @@ function validerJour(): number {
 function ajouterAlbum(id: string): boolean { if (save.album.includes(id)) return false; save.album.push(id); sauver(); return true; }
 const progression: Progression = {
   monnaie: () => { const n = serieVivante(); return n > 0 ? `🌋 ${n} jour${n > 1 ? "s" : ""} de suite` : "🌋 un nouveau départ"; },
-  defi: () => { const n = niveauDuJour(), t = TABLEAUX[n - 1]; return jourFait() ? `Tableau du jour réussi : « ${t.titre} ». À demain pour le suivant !` : `Tableau du jour : « ${t.titre} » (niveau ${n}) · une page d'album offerte`; },
+  defi: () => { const n = niveauDuJour(), t = infoNiveau(n); return jourFait() ? `Tableau du jour réussi : « ${t.titre} ». À demain pour le suivant !` : `Tableau du jour : « ${t.titre} » (niveau ${n}) · une page d'album offerte`; },
   boutique: () => [],
   acheter: () => false,
   nomCarnet: "Album des tableaux",
   texteCarnet: (o, t) => `${o}/${t} tableaux dans ton album. Chaque tableau fini t'apprend une chose sur l'île.`,
   carnet: () => ({ titre: "Album des tableaux", total: TABLEAUX.length, pages: TABLEAUX.map((t) => (save.album.includes(t.id) ? `${t.titre} : ${t.savoir}` : null)) }),
-  niveauDuJour: () => ({ niveau: niveauDuJour(), fait: jourFait(), titre: TABLEAUX[niveauDuJour() - 1].titre }),
+  niveauDuJour: () => ({ niveau: niveauDuJour(), fait: jourFait(), titre: infoNiveau(niveauDuJour()).titre }),
 };
 const fmt = (s: number) => { const m = Math.floor(s / 60), r = Math.round(s % 60); return m ? `${m} min${r ? ` ${r} s` : ""}` : `${r} s`; };
 
-/** Grille selon le niveau : de 12 pièces au début à 35 pour les experts. */
-const grille = (n: number): [number, number] => (n <= 4 ? [3, 4] : n <= 9 ? [4, 5] : n <= 14 ? [4, 6] : [5, 7]);
 
 type Piece = {
   col: number; lig: number; x: number; y: number;      // position actuelle (coin haut gauche du cœur de la pièce)
@@ -89,7 +131,7 @@ type EtatPuzzle = {
 
 class Puzzle implements Jeu {
   L: number; H: number;
-  t: Tableau; cols: number; ligs: number;
+  t: Tableau; cols: number; ligs: number; info: InfoNiveau;
   pieces: Piece[] = []; ordre: Piece[] = [];          // ordre d'affichage (la dernière est au-dessus)
   bx = 0; by = 0; bw = 0; bh = 0; pw = 0; ph = 0;     // plateau et taille d'une pièce
   zone = { x: 0, y: 0, w: 0, h: 0 };                  // bac des pièces en vrac
@@ -101,13 +143,29 @@ class Puzzle implements Jeu {
   indice: { p: Piece; t: number } | null = null;       // la place d'une pièce lâchée tout près : elle brille un instant
   brillance = 0;                                       // reflet qui traverse le tableau terminé
   minuteurFin: ReturnType<typeof setTimeout> | null = null;   // écran de fin différé : annulé si le joueur quitte avant
-  aide: Bouton = { x: 0, y: 0, w: 132, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
-  rangeur: Bouton = { x: 0, y: 0, w: 112, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
-  eBac = 0.6; eBacCible = 0.6;                         // échelle des pièces du bac (elles grossissent quand il en reste peu)
+  aide: Bouton = { x: 0, y: 0, w: 104, h: 40, texte: "Modèle", actif: true, appui: 0, couleur: "#2e7d4f" };
+  rangeur: Bouton = { x: 0, y: 0, w: 96, h: 40, texte: "Ranger", actif: true, appui: 0, couleur: "#b8742a" };
+  eBac = 0.6; eBacCible = 0.6;
+  sans: Bouton = { x: 0, y: 0, w: 100, h: 40, texte: "Sans aide", actif: true, appui: 0, couleur: "#4a5560" };
+  indiceUtilise = false; yBoutons = 0;
+  piste: Bouton = { x: 0, y: 0, w: 96, h: 40, texte: "Indice", actif: true, appui: 0, couleur: "#7b4fa0" };
+  coup: { p: Piece; t: number } | null = null;         // « Indice » : une pièce et sa place brillent, sans aucune pénalité
+  attenteIndice = 0;                                   // petit temps de repos entre deux indices
+  cadreDit = false;                                    // le cadre (tous les bords) est posé
+  petales: { x: number; y: number; r: number; v: number; t: number; c: string }[] = [];
+  imageTab: HTMLImageElement | null = null;            // le tableau de la partie, chargé à la demande (pas les 26 d'un coup)
+  P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;                         // échelle des pièces du bac (elles grossissent quand il en reste peu)
   constructor(private c: Contexte, private niveau: number) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
-    this.t = TABLEAUX[(niveau - 1) % TABLEAUX.length];
-    [this.cols, this.ligs] = grille(niveau);
+    this.info = infoNiveau(niveau); this.t = this.info.tab;
+    if (typeof Image !== "undefined" && !c.img(this.t.id)) { const im = new Image(); im.decoding = "async"; im.src = cheminFond(this.t.id); this.imageTab = im; }
+    // sons ElevenLabs de Puzzle péi : préchargés dès le début
+    c.sons.prechargerFichiers?.(["clac", "indice", "cadre", "chapitre"].map((x) => SONS + "puzzle-" + x + ".mp3"));
+    // sur un téléphone, le bac ne peut pas accueillir plus de 35 pièces lisibles : les grands puzzles (42 et 48 pièces) sont pour les tablettes
+    const capacite = Math.min(c.L, c.H) >= 600 ? 48 : 35;
+    let taille = this.info.taille;
+    if (taille[0] * taille[1] > capacite) taille = [...TAILLES].reverse().find(([a, b]) => a * b <= capacite) || taille;
+    [this.cols, this.ligs] = taille;
     // bords : chaque bord intérieur reçoit un tenon d'un côté et la mortaise correspondante de l'autre
     const hor: number[][] = [], ver: number[][] = [];
     for (let l = 0; l < this.ligs; l++) { hor[l] = []; for (let k = 0; k < this.cols - 1; k++) hor[l][k] = c.rnd() < 0.5 ? 1 : -1; }
@@ -121,11 +179,18 @@ class Puzzle implements Jeu {
     this.ordre = melanger([...this.pieces], c.rnd);
     this.ordre.forEach((p, i) => { p.rang = i; });       // l'ordre mélangé donne la place de chaque pièce dans le bac
     this.disposer();
+    // pétales d'hibiscus, de frangipanier et de bougainvillier qui flottent doucement derrière le jeu
+    const cols = ["#e8344a", "#fff3d6", "#f06aa8", "#ffd34e"];
+    for (let k = 0; k < 14; k++) this.petales.push({ x: c.rnd() * this.L, y: c.rnd() * this.H, r: 4 + c.rnd() * 4, v: 8 + c.rnd() * 10, t: c.rnd() * 10, c: cols[k % cols.length] });
+    if (this.P) this.pas = this.P.pasFixe({ pas: 1 / 60, maj: (d) => this.etape(d) });
     this.hud();
   }
   get total() { return this.pieces.length; }
   /** Tableau dessiné en transparence : tout le long en « trankil », jamais en « problèm ». */
-  get facile() { return !this.pb; }
+  get facile() { return !this.pb && !this.sansAide; }
+  /** « Sans aide » : ni modèle, ni indice, ni brillance, ni image en transparence ; le plateau est blanc. Choix gardé d'une partie à l'autre. */
+  get sansAide() { return !!save.sansAide; }
+  get serre() { return this.pb || this.sansAide; }
   /** Temps accordé par pièce pour ★★★ et ★★ (plus de temps en « trankil », où personne ne se presse). */
   get rythme() { return this.pb ? 1 : 1.6; }
   /** Objectif de la partie : la meilleure étoile encore à portée (on ne montre pas de compte à rebours). */
@@ -138,30 +203,45 @@ class Puzzle implements Jeu {
   hud() { this.dernierInfo = this.texteObjectif(); this.c.hud({ score: this.score, objectif: `${this.posees}/${this.total} pièces`, info: this.dernierInfo }); }
   /** Calcule le plateau et le bac, et range les pièces en vrac dans le bac. */
   disposer() {
-    const haut = this.H * 0.155, paysage = this.L > this.H * 1.05;
+    const paysage = this.L > this.H * 1.05;
+    // en paysage : le plateau commence sous les boutons ronds du haut, le bac sous la bulle d'objectif ; en portrait, le plateau sous la bulle
+    const haut = paysage ? 72 : Math.max(this.H * 0.155, 140);
     const ratio = 2 / 3;                                    // les tableaux sont en portrait 2:3
     // Marges : pièces et bouton restent loin des bords (gestes du système sur iPhone et iPad)
     if (paysage) {
-      this.bh = this.H - haut - 28; this.bw = this.bh * ratio;
+      this.bh = this.H - haut - 22; this.bw = this.bh * ratio;
       if (this.bw > this.L * 0.5) { this.bw = this.L * 0.5; this.bh = this.bw / ratio; }
-      this.bx = 28; this.by = haut + (this.H - haut - 28 - this.bh) / 2;
-      this.zone = { x: this.bx + this.bw + 30, y: haut + 50, w: this.L - (this.bx + this.bw + 30) - 28, h: this.H - haut - 78 };
+      this.bx = 28; this.by = haut + (this.H - haut - 22 - this.bh) / 2;
+      const hz = 142;                                       // le bac commence sous la bulle d'objectif ; ses boutons et le titre sont sur cette ligne
+      this.zone = { x: this.bx + this.bw + 30, y: hz + 46, w: this.L - (this.bx + this.bw + 30) - 28, h: this.H - 56 - (hz + 46) };
     } else {
       // plus il y a de pièces, plus le bac a besoin de place : le plateau rétrécit un peu
       const part = this.total >= 30 ? 0.42 : this.total >= 20 ? 0.46 : 0.5;
       this.bh = Math.min(this.H * part, (this.L - 40) / ratio); this.bw = this.bh * ratio;
       this.bx = (this.L - this.bw) / 2; this.by = haut + 8;
       const y0 = this.by + this.bh + 16;
-      this.zone = { x: MARGE, y: y0, w: this.L - MARGE * 2, h: this.H - y0 - 28 };
+      this.zone = { x: MARGE, y: y0, w: this.L - MARGE * 2, h: this.H - y0 - 66 };   // le bandeau du site occupe le bas de l'écran
     }
     this.pw = this.bw / this.cols; this.ph = this.bh / this.ligs;
     // boutons « Modèle » et « Ranger » en haut du bac ; les pièces sont rangées sous eux
-    this.aide.x = this.zone.x + this.zone.w - this.aide.w; this.aide.y = paysage ? haut + 4 : this.zone.y;
-    this.rangeur.x = this.aide.x - 12 - this.rangeur.w; this.rangeur.y = this.aide.y;
+    this.yBoutons = paysage ? 142 : this.zone.y;
+    this.placerBoutons();
     if (!paysage) { this.zone.y += this.aide.h + 6; this.zone.h -= this.aide.h + 6; }
     for (const p of this.pieces) if (p.posee) { p.x = this.bx + p.col * this.pw; p.y = this.by + p.lig * this.ph; }
     this.ranger(true, false);                               // après un changement d'écran, tout retourne dans le bac
     this.eBac = this.eBacCible;
+  }
+  /** Rangée de boutons du bac : Sans aide, Indice, Ranger, Modèle (de gauche à droite) ; en mode « sans aide », seuls Sans aide et Ranger restent. */
+  placerBoutons() {
+    const y = this.yBoutons, gap = 6;
+    const liste = this.sansAide ? [this.rangeur, this.sans] : [this.aide, this.piste, this.rangeur, this.sans];
+    const ideal: Record<string, number> = { Modèle: 84, Indice: 76, Ranger: 80, "Sans aide": 104, "Avec aide": 104 };
+    this.sans.texte = this.sansAide ? "Avec aide" : "Sans aide";
+    let tot = liste.reduce((a, b) => a + (ideal[b.texte] || 90), 0) + gap * (liste.length - 1);
+    const k = Math.min(1, this.zone.w / tot);
+    let x = this.zone.x + this.zone.w;
+    for (const b of liste) { b.w = (ideal[b.texte] || 90) * k; x -= b.w; b.x = x; b.y = y; x -= gap; }
+    this.piste.y = this.aide.y = y;
   }
   redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
   /** Grille du bac : le nombre de colonnes qui donne les plus grosses pièces sans qu'elles se chevauchent. */
@@ -199,7 +279,12 @@ class Puzzle implements Jeu {
   cible(p: Piece) { return { x: this.bx + p.col * this.pw, y: this.by + p.lig * this.ph }; }
   down(x: number, y: number) {
     if (this.fini) return;
-    if (dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.modeleUtilise = true; this.c.sons.clic(); return; }
+    if (dans(x, y, this.sans)) {
+      this.sans.appui = 1; save.sansAide = !save.sansAide; sauver(); this.modele = false; this.coup = null; this.indice = null; this.c.sons.clic();
+      if (this.sansAide) this.c.kw.ev?.("presque", this.sans.x + this.sans.w / 2, this.sans.y); this.placerBoutons(); return;
+    }
+    if (!this.sansAide && dans(x, y, this.aide)) { this.aide.appui = 1; this.modele = true; this.modeleUtilise = true; this.c.sons.clic(); return; }
+    if (!this.sansAide && dans(x, y, this.piste)) { this.piste.appui = 1; this.indiceUtilise = true; this.donnerIndice(); return; }
     if (dans(x, y, this.rangeur)) { this.rangeur.appui = 1; this.ranger(true, true); this.c.sons.clic(); return; }
     // on prend la pièce dont le centre est le plus proche du doigt (les zones de toucher voisines peuvent se recouvrir)
     let choix = -1, proche = Infinity;
@@ -224,25 +309,45 @@ class Puzzle implements Jeu {
   /** Garde une pièce entièrement dans l'écran, à distance des bords. */
   limiter(p: Piece) {
     p.x = Math.max(MARGE, Math.min(Math.max(MARGE, this.L - this.pw - MARGE), p.x));
-    p.y = Math.max(this.H * 0.12, Math.min(Math.max(this.H * 0.12, this.H - this.ph - 28), p.y));
+    const haut = Math.min(this.H * 0.12, this.by);      // jamais plus bas que le haut du plateau : la rangée du haut doit rester atteignable
+    p.y = Math.max(haut, Math.min(Math.max(haut, this.H - this.ph - 28), p.y));
   }
   move(x: number, y: number) {
     if (!this.prise) return;
-    this.prise.x = x - this.dx; this.prise.y = y - this.dy;
-    this.limiter(this.prise);
+    const p = this.prise;
+    p.x = x - this.dx; p.y = y - this.dy;
+    // aimant doux : près de sa place, la pièce est attirée vers elle (on la sent « tomber » au bon endroit)
+    const c = this.cible(p), d = Math.hypot(p.x - c.x, p.y - c.y), rayon = Math.min(this.pw, this.ph) * (this.serre ? 0.55 : 0.9);
+    if (d < rayon) { const k = (1 - d / rayon) * (this.serre ? 0.18 : 0.38); p.x += (c.x - p.x) * k; p.y += (c.y - p.y) * k; }
+    this.limiter(p);
+  }
+  /** « Indice » : la place d'une pièce brille et la pièce aussi. Jamais de pénalité : les étoiles ne changent pas. */
+  donnerIndice() {
+    if (this.fini || this.attenteIndice > 0) return;
+    const restantes = this.pieces.filter((q) => !q.posee && q !== this.prise);
+    if (!restantes.length) return;
+    const voisine = (q: Piece) => this.pieces.some((o) => o.posee && Math.abs(o.col - q.col) + Math.abs(o.lig - q.lig) === 1);
+    const bord = (q: Piece) => q.col === 0 || q.lig === 0 || q.col === this.cols - 1 || q.lig === this.ligs - 1;
+    // d'abord une pièce qui touche déjà le puzzle, sinon un bord, sinon n'importe laquelle
+    const v = restantes.filter(voisine), b = restantes.filter(bord);
+    const choix = v.length ? v : b.length ? b : restantes;
+    const p = choix[Math.floor(this.c.rnd() * choix.length)];
+    this.coup = { p, t: 3.2 }; this.attenteIndice = 5; this.piste.actif = false;
+    const c = this.cible(p); if (!this.c.sons.fichier(SONS + "puzzle-indice.mp3", 0.85)) this.c.sons.pop(2); this.c.kw.joue("anneau", c.x + this.pw / 2, c.y + this.ph / 2, { intensite: 0.35 });
   }
   up() {
-    this.aide.appui = 0; this.rangeur.appui = 0; this.modele = false;
+    this.aide.appui = 0; this.rangeur.appui = 0; this.piste.appui = 0; this.sans.appui = 0; this.modele = false;
     const p = this.prise; if (!p) return;
     this.prise = null;
-    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * (this.pb ? 0.26 : 0.4);
+    const c = this.cible(p), tol = Math.min(this.pw, this.ph) * (this.serre ? 0.26 : 0.4);
     if (Math.abs(p.x - c.x) < tol && Math.abs(p.y - c.y) < tol) {
       p.x = c.x; p.y = c.y; p.posee = true; p.eclat = 1; this.posees++;
       this.serie++; this.meilleureSerie = Math.max(this.meilleureSerie, this.serie);
       const mult = Math.min(4, 1 + Math.floor(this.serie / 4));
       this.score += 50 + Math.max(0, 30 - Math.floor(this.temps / 10)) + (mult - 1) * 10;
       this.ordre.splice(this.ordre.indexOf(p), 1); this.ordre.unshift(p);  // les pièces posées passent dessous
-      this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
+      // le « clac » ElevenLabs de la pièce posée, un peu plus aigu à mesure que le tableau se remplit (le son synthétisé reste en secours)
+      if (!this.c.sons.fichier(SONS + "puzzle-clac.mp3", 0.9, 0.92 + Math.min(8, Math.floor(this.posees / 3)) * 0.03)) this.c.sons.fusion(Math.min(8, Math.floor(this.posees / 3)));
       this.c.fx.etoiles(c.x + this.pw / 2, c.y + this.ph / 2, 10);
       const cx = c.x + this.pw / 2, cy = c.y + this.ph / 2;
       const r = this.c.kw.ev("trouve", cx, cy);
@@ -255,6 +360,11 @@ class Puzzle implements Jeu {
       if (!this.presqueDit && this.total - this.posees === 3) {
         this.presqueDit = true;
         this.c.kw.banniere(this.temps <= this.total * 8 * this.rythme ? "★★★ à portée !" : "Plus que 3 pièces !", 0.5);
+      }
+      // le cadre (tous les bords) est posé : un petit éclat doux et un bonus
+      if (!this.cadreDit && this.pieces.every((q) => q.posee || !(q.col === 0 || q.lig === 0 || q.col === this.cols - 1 || q.lig === this.ligs - 1))) {
+        this.cadreDit = true; this.c.sons.fichier(SONS + "puzzle-cadre.mp3", 0.85);
+        if (this.posees < this.total) { this.c.kw.banniere("Le cadre est fini ! +40", 0.5); this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.45, couleur: "#FFE066" }); this.score += 40; }
       }
       this.hud();
       if (this.posees === this.total) this.terminer();
@@ -278,9 +388,13 @@ class Puzzle implements Jeu {
     const parPiece = this.temps / this.total;
     const e = parPiece <= 8 * this.rythme ? 3 : parPiece <= 15 * this.rythme ? 2 : 1;
     this.score += e * 100;
-    const lignes = [`« ${this.t.titre} » est complet : ${this.total} pièces en ${fmt(this.temps)}.`];
+    const lignes = [`« ${this.info.titre} » est complet : ${this.total} pièces en ${fmt(this.temps)}.`];
+    const mot = MOTS[this.t.id]; if (mot) lignes.push(`Mot créole du tableau : « ${mot[0]} », ${mot[1]}.`);
+    const finChapitre = this.niveau % PAR_CHAPITRE === 0;
+    if (finChapitre) { const ch = CHAPITRES[this.info.chapitre]; lignes.push(`${ch.emoji} Chapitre « ${ch.nom} » terminé : bravo ! +150`); this.score += 150; }
     // défi de la partie : finir sans regarder le modèle (le tableau est d'abord dessiné en transparence aux niveaux 1 à 9)
     if (!this.modeleUtilise) { this.score += 60; lignes.push("Défi réussi : sans regarder le modèle ! +60"); }
+    if (this.sansAide && !this.indiceUtilise) { this.score += 40; lignes.push("Sans aucune aide : bravo ! +40"); }
     // prochaine étoile : toujours une invitation, jamais un reproche
     if (e < 3) { const cible = this.total * (e === 2 ? 8 : 15) * this.rythme; lignes.push(`Pour ${e === 2 ? "★★★" : "★★"} : finis en moins de ${fmt(cible)}.`); }
     // tableau du jour, album et jours de suite
@@ -289,10 +403,11 @@ class Puzzle implements Jeu {
       const n = validerJour(); this.score += 100;
       lignes.push(`Tableau du jour réussi ! +100 · ${n} jour${n > 1 ? "s" : ""} de suite`);
     }
-    this.c.fx.texte(this.t.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
+    this.c.fx.texte(this.info.titre, this.L / 2, this.by + this.bh / 2, "#ffe066", 28);
     this.c.kw.joue("etoiles", this.L / 2, this.by + this.bh / 2, { intensite: 0.5 + e * 0.15, couleur: "#FFE066" });
     this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.3, { intensite: 0.5 + e * 0.15 });
     if (e === 3) this.c.kw.onoma("FIOUu !!!", this.L / 2, this.by + this.bh * 0.15, 0.8);
+    if (finChapitre) { this.c.sons.fichier(SONS + "puzzle-chapitre.mp3", 0.9); this.c.kw.joue("anneau", this.L / 2, this.by + this.bh / 2, { intensite: 1 }); this.c.kw.joue("confettis", this.L / 2, this.by + this.bh * 0.5, { intensite: 1 }); this.c.kw.banniere(`Chapitre « ${CHAPITRES[this.info.chapitre].nom} » terminé !`, 1.2); }
     if (this.meilleureSerie >= 8) lignes.push(`Meilleure série : ${this.meilleureSerie} pièces d'affilée !`);
     this.minuteurFin = setTimeout(() => {
       this.minuteurFin = null;
@@ -341,12 +456,24 @@ class Puzzle implements Jeu {
   }
   /** Partie de l'image qui couvre le plateau sans la déformer (rognée au centre si le format n'est pas 2:3). */
   zoneImage(im: HTMLImageElement) {
-    const W = im.naturalWidth, Ht = im.naturalHeight, r = this.bw / this.bh;
-    let rw = W, rh = W / r;
-    if (rh > Ht) { rh = Ht; rw = Ht * r; }
-    return { rx: (W - rw) / 2, ry: (Ht - rh) / 2, rw, rh };
+    const W = im.naturalWidth, Ht = im.naturalHeight, r = this.bw / this.bh, v = this.info.vue;
+    let bw = W, bh = W / r;
+    if (bh > Ht) { bh = Ht; bw = Ht * r; }
+    const rw = bw * v.s, rh = bh * v.s;                    // un détail ne prend qu'une partie de la zone qui couvre le plateau
+    return { rx: (W - bw) / 2 + (bw - rw) * v.ax, ry: (Ht - bh) / 2 + (bh - rh) * v.ay, rw, rh };
   }
-  maj(dt: number) {
+  /** Avance la partie : par pas fixes de 1/60 s quand KwFX Perf est chargé. */
+  maj(dt: number) { const d = Math.min(dt, 0.1); if (this.pas) this.pas.avancer(d); else this.etape(d); }
+  etape(dt: number) {
+    if (this.attenteIndice > 0) { this.attenteIndice = Math.max(0, this.attenteIndice - dt); this.piste.actif = this.attenteIndice <= 0; }
+    if (this.coup) { this.coup.t -= dt; if (this.coup.t <= 0 || this.coup.p.posee) this.coup = null; }
+    for (const q of this.petales) {
+      q.t += dt;
+      const w = this.P ? this.P.curl2(q.x * 0.006, q.y * 0.006, q.t * 0.2, 11) : { x: Math.sin(q.t * 0.7 + q.r), y: Math.cos(q.t * 0.5) * 0.4 };
+      q.x += (w.x * 14 + 6) * dt; q.y += (q.v * 0.55 + w.y * 8) * dt;
+      if (q.y > this.H + 12) { q.y = -12; q.x = this.c.rnd() * this.L; }
+      if (q.x > this.L + 12) q.x = -12; else if (q.x < -12) q.x = this.L + 12;
+    }
     if (!this.fini) { this.temps += dt; if (this.texteObjectif() !== this.dernierInfo) this.hud(); } else this.finAnim += dt;
     for (const p of this.pieces) if (p.eclat > 0) p.eclat = Math.max(0, p.eclat - dt * 1.6);
     if (this.indice) { this.indice.t -= dt; if (this.indice.t <= 0 || this.indice.p.posee) this.indice = null; }
@@ -411,7 +538,8 @@ class Puzzle implements Jeu {
     if (this.prise) {
       const c = this.cible(this.prise), d = Math.hypot(this.prise.x - c.x, this.prise.y - c.y), rayon = Math.min(this.pw, this.ph) * (this.pb ? 0.7 : 1.15);
       if (d < rayon) { p = this.prise; force = 1 - d / rayon; }
-    } else if (this.indice) { p = this.indice.p; force = Math.min(1, this.indice.t / 0.6); }
+    } else if (this.coup) { p = this.coup.p; force = Math.min(1, this.coup.t / 0.8); }
+    else if (this.indice) { p = this.indice.p; force = Math.min(1, this.indice.t / 0.6); }
     if (!p) return;
     const c = this.cible(p), pulse = 0.75 + 0.25 * Math.sin(this.temps * 9);
     ctx.save(); ctx.translate(c.x, c.y);
@@ -433,28 +561,43 @@ class Puzzle implements Jeu {
     ctx.restore();
   }
   dessiner(ctx: CanvasRenderingContext2D) {
-    const im = this.c.img(this.t.id);
+    const im = this.c.img(this.t.id) || this.imageTab || undefined;
+    // pétales qui flottent derrière le plateau
+    ctx.save(); ctx.globalAlpha = 0.5;
+    for (const q of this.petales) { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.t * 0.8 + q.r); ctx.fillStyle = q.c; ctx.beginPath(); ctx.ellipse(0, 0, q.r, q.r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    ctx.restore();
     // plateau
     panneau(ctx, this.bx - 8, this.by - 8, this.bw + 16, this.bh + 16, "rgba(255,248,232,0.95)", 14);
-    ctx.fillStyle = "rgba(90,60,30,0.12)"; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
+    ctx.fillStyle = this.sansAide ? "#ffffff" : "rgba(90,60,30,0.12)"; ctx.fillRect(this.bx, this.by, this.bw, this.bh);
     if (im && im.complete && (this.facile || this.modele || this.fini)) {
       ctx.save(); ctx.globalAlpha = this.fini ? Math.min(1, this.finAnim * 1.5) : this.modele ? 0.9 : 0.22;
       const z = this.zoneImage(im);
       ctx.drawImage(im, z.rx, z.ry, z.rw, z.rh, this.bx, this.by, this.bw, this.bh); ctx.restore();
     }
-    ctx.strokeStyle = "rgba(90,60,30,0.18)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = this.sansAide ? "rgba(120,120,120,0.28)" : "rgba(90,60,30,0.18)"; ctx.lineWidth = 1;
     for (let k = 1; k < this.cols; k++) { ctx.beginPath(); ctx.moveTo(this.bx + k * this.pw, this.by); ctx.lineTo(this.bx + k * this.pw, this.by + this.bh); ctx.stroke(); }
     for (let l = 1; l < this.ligs; l++) { ctx.beginPath(); ctx.moveTo(this.bx, this.by + l * this.ph); ctx.lineTo(this.bx + this.bw, this.by + l * this.ph); ctx.stroke(); }
     // titre du tableau dans le bac
     ctx.font = `900 14px ${POLICE}`; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    if (this.L > this.H * 1.05) ctx.fillText(this.t.titre, this.zone.x, this.H * 0.155 + 14);
+    if (this.L > this.H * 1.05) {
+      const libre = Math.min(this.sans.x, this.rangeur.x, this.aide.x, this.piste.x) - 12 - this.zone.x; let taille = 14;
+      ctx.font = `900 ${taille}px ${POLICE}`;
+      while (taille > 10 && ctx.measureText(this.info.titre).width > libre) { taille--; ctx.font = `900 ${taille}px ${POLICE}`; }
+      ctx.textBaseline = "middle"; ctx.fillText(this.info.titre, this.zone.x, this.aide.y + this.aide.h / 2);
+    }
     if (!im || !im.complete) { paragraphe(ctx, "Chargement du tableau…", this.L / 2, this.by + this.bh / 2, this.bw, 16, "#7a5a3a"); return; }
-    this.dessinerPlaceQuiBrille(ctx);
+    if (!this.sansAide) this.dessinerPlaceQuiBrille(ctx);
     if (!(this.modele && !this.fini)) for (const p of this.ordre) this.dessinerPiece(ctx, p, im, p === this.prise);
     this.dessinerReflet(ctx);
+    if (!this.sansAide && this.coup && !this.coup.p.posee && !this.prise) {   // la pièce de l'indice, dans le bac, respire en doré
+      const p = this.coup.p, e = this.echelle(p), pulse = 0.6 + 0.4 * Math.sin(this.temps * 8);
+      ctx.save(); ctx.translate(p.x + this.pw / 2, p.y + this.ph / 2); ctx.scale(e, e); ctx.translate(-this.pw / 2, -this.ph / 2);
+      this.chemin(ctx, p, this.pw, this.ph); ctx.shadowColor = "rgba(255,214,90,1)"; ctx.shadowBlur = 18; ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(255,236,150,${pulse})`; ctx.stroke(); ctx.restore();
+    }
     if (!this.fini) {
+      if (!this.sansAide) { dessinerBouton(ctx, this.piste, this.temps); dessinerBouton(ctx, this.aide, this.temps); }
       dessinerBouton(ctx, this.rangeur, this.temps);
-      dessinerBouton(ctx, this.aide, this.temps);
+      dessinerBouton(ctx, this.sans, this.temps);
       if (this.modele) { ctx.fillStyle = "rgba(0,0,0,0.55)"; arrondi(ctx, this.bx + 10, this.by + 10, 190, 30, 15); ctx.fill(); ctx.font = `800 13px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Lâche le bouton pour jouer", this.bx + 22, this.by + 25); }
     }
   }
@@ -463,22 +606,25 @@ class Puzzle implements Jeu {
 const def: DefJeu = {
   id: "puzzle-pei",
   titre: "Puzzle péi",
-  accroche: "Reconstitue les tableaux de La Réunion : marchés, volcan, champs de cannes, varangue, kaz lontan…",
+  accroche: "Reconstitue les tableaux de La Réunion : marchés, volcan, champs de cannes, varangue, kaz lontan… 150 niveaux tout en douceur.",
   regles: [
     "Fais glisser chaque pièce à sa place sur le plateau : elle s'aimante quand elle est bien posée.",
     "Garde le doigt sur « Modèle » pour revoir le tableau entier. Touche « Ranger » pour remettre les pièces en ordre dans le bac.",
-    "Le puzzle grandit avec les niveaux : de 12 à 35 pièces. Quand une pièce approche de sa place, la place se met à briller.",
+    "150 niveaux en 10 chapitres : de 12 à 48 pièces, avec des détails et des gros plans de chaque tableau. Quand une pièce approche de sa place, la place brille et la pièce est attirée.",
+    "Un coup de main ? Touche «\u00a0Indice\u00a0» : une pièce et sa place brillent, sans aucune pénalité. Finis le cadre pour un petit bonus !",
+    "Envie de te débrouiller seul ? Touche «\u00a0Sans aide\u00a0» : plus de modèle, plus d'indice, plus de brillance, et le plateau devient tout blanc. « Avec aide » les ramène.",
     "Plus tu vas vite, plus tu gagnes d'étoiles, et chaque nouvelle étoile rapporte des letchis. Un tableau du jour t'attend chaque matin.",
   ],
-  niveaux: TABLEAUX.length,
+  niveaux: NB_NIVEAUX,
+  groupes: CHAPITRES.map((c, k) => ({ nom: c.nom, emoji: c.emoji, debut: k * PAR_CHAPITRE + 1, fin: (k + 1) * PAR_CHAPITRE })),
   modes: {
-    trankil: ["Le tableau est dessiné en transparence : tu peux t'en servir comme guide.", "Les pièces s'aimantent largement, et la place brille quand tu approches.", "Pas de course : le temps pour les étoiles est plus généreux."],
+    trankil: ["Le tableau est dessiné en transparence : tu peux t'en servir comme guide.", "Les pièces s'aimantent largement, et la place brille quand tu approches. «\u00a0Indice\u00a0» est toujours là.", "Pas de course : le temps pour les étoiles est plus généreux."],
     probleme: ["Plus de tableau en transparence : garde le doigt sur « Modèle » pour regarder.", "Les pièces ne s'aimantent que très près de leur place.", "Pose-les d'affilée sans en lâcher une à côté : les séries rapportent des points."],
   },
   themeFx: "lagon", iakwfx: true,
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   theme: THEMES.lagon,
-  images: Object.fromEntries(TABLEAUX.map((t) => [t.id, cheminFond(t.id)])),
+  images: {},   // chaque partie charge seulement son tableau (voir imageTab)
   creer: (c, n) => new Puzzle(c, n),
   progression,
 };

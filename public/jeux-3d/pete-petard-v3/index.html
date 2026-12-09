@@ -63,6 +63,7 @@
   #menu { justify-content:flex-start; box-sizing:border-box; overflow-y:auto; -webkit-overflow-scrolling:touch;
     padding:max(72px, calc(env(safe-area-inset-top) + 62px)) 24px calc(92px + env(safe-area-inset-bottom)); }
   #menu:not(.cache) { pointer-events:auto; }
+  #menu { bottom:calc(84px + env(safe-area-inset-bottom)); } /* le menu défile au-dessus du lien kwelafeproduction.com, sans passer dessous */
   #menu > :first-child { margin-top:auto; } #menu > :last-child { margin-bottom:auto; }
   @media (max-height:800px) { #menu .titre { font-size:clamp(46px, 10.5vh, 96px); } #menu .sous { margin-top:6px; font-size:clamp(15px, 2.4vh, 20px); }
     #menu .modes { margin-top:12px; gap:10px; } #menu .btn { padding:10px 24px; font-size:18px; } #menu .defi { margin-top:10px; padding:6px 14px; } #menu .consigne { margin-top:12px; } }
@@ -94,6 +95,12 @@
   .panneau { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.92); width:min(90vw, 480px); max-height:78vh; overflow:auto; padding:18px 20px 20px; border-radius:22px; background:linear-gradient(#f6ecd2, #e8d6a8); color:#3a2410; border:5px solid #7a4e24; box-shadow:0 14px 40px rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:all .3s cubic-bezier(.2,1.4,.4,1); z-index:18; text-align:center; }
   .panneau:not(.on) * { pointer-events:none !important; }
   .panneau.on { opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; }
+  #nivGrille { display:grid; grid-template-columns:repeat(6,1fr); gap:7px; margin-top:10px; max-height:38vh; overflow:auto; -webkit-overflow-scrolling:touch; padding:4px; }
+  .kwp-niv { pointer-events:auto; min-height:46px; border:0; border-radius:12px; background:linear-gradient(#ffe27a,#ffb21e); color:#3a1a04; font:800 17px/1 "Baloo 2",system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; box-shadow:0 3px 0 #a8580a; }
+  .kwp-niv i { font-style:normal; font-size:11px; }
+  .kwp-niv.kwp-off { background:rgba(90,55,20,.16); color:#8a6a46; box-shadow:none; }
+  .kwp-niv.kwp-cur { outline:3px solid #7a3a10; }
+  @media (max-height:520px) { #nivGrille { max-height:30vh; grid-template-columns:repeat(10,1fr); } }
   .panneau h2 { margin:0 0 6px; font-family:"Bangers", sans-serif; letter-spacing:.05em; font-size:28px; color:#7a3a10; }
   .amelio { display:flex; align-items:center; gap:10px; text-align:left; padding:10px; margin:8px 0; border-radius:14px; background:rgba(122,78,36,.12); }
   .amelio .ic { font-size:30px; }
@@ -156,7 +163,7 @@
   <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
   <div class="modes" style="flex-direction:column;align-items:center"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles et album du ciel</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">3 cœurs, dynamites, bombes, chaînes, records</small></button><button class="btn zone-interactive" id="jouerDuel" style="background:linear-gradient(#a05ae8,#5a1fa8)">🥊 Duel contre Ti Zan<br><small style="font-weight:600;font-size:13px">2 minutes, 3 cœurs : bats son score</small></button></div>
   <div class="modes" style="margin-top:12px"><button class="btn btn2 zone-interactive" id="ouvrirAtelier">🧨 Ma boutique</button><button class="btn btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button></div>
-  <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes" style="margin-top:10px"><button class="btn btn2 zone-interactive" id="ouvrirNiveaux">★ 150 niveaux</button><button class="btn btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
   <div class="consigne"><b class="regle">Règle du jeu</b>Touche chaque fusée, de préférence pile à son sommet (×2). Relie les étoiles entre deux niveaux et collectionne les dessins du ciel. En mode problèm, tu as 3 cœurs : évite la dynamite et les bombes noires. En duel, bats le score de Ti Zan en 2 minutes.</div>
 </div>
@@ -164,6 +171,9 @@
 <div class="panneau" id="atelier"><h2>Ma boutique</h2><div id="stock"></div><div id="amelios"></div><button class="btn zone-interactive" id="fermerAtelier" style="margin-top:10px">Fermer</button></div>
 <div class="panneau" id="panSon"><h2>Son</h2><p style="display:none">Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><p>Image nette (super-résolution KwFX)<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px">Auto</button></p><button class="btn zone-interactive" id="fermerSon" style="margin-top:10px">Fermer</button></div>
 <div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Moteurs : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Effets, mer, reflets, lune et nuages : moteur KwFX de Kwélafé.<br>Décor du Barachois : image créée pour Kwélafé.<br>Sons et images des fusées : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail des licences : credits.md.</p><button class="btn zone-interactive" id="fermerCredits" style="margin-top:10px">Fermer</button></div>
+<div class="panneau" id="niveaux"><h2>150 niveaux</h2><div id="nivInfo" style="font-size:14px;font-weight:700;margin-bottom:8px"></div>
+<div class="modes" style="margin-top:0"><button class="btn btn2 zone-interactive" data-nm="zen">Trankil</button><button class="btn btn2 zone-interactive" data-nm="classique">Problèm</button></div>
+<div id="nivGrille"></div><button class="btn zone-interactive" id="fermerNiveaux" style="margin-top:10px">Fermer</button></div>
 <div class="panneau" id="carnet"><h2>Carnet du ciel péi</h2><div id="album"></div><div id="faits"></div><button class="btn zone-interactive" id="fermerCarnet" style="margin-top:10px">Fermer</button></div>
 <div class="ecran cache" id="ecranPause"><div class="voile"><div class="gros" style="font-size:64px">Pause</div><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="quitter">Menu</button></div></div></div>
 <div class="ecran cache" id="fin"><div class="voile">
@@ -185,6 +195,7 @@
 <script src="../commun/kw-confort.js?v=1"></script>
 <script src="./kwelafe-fx-sons.js"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-progression.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -195,7 +206,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
-import { brancherLetchis } from '../commun/letchis-jeu.js';
 const TEL = matchMedia('(max-width:500px), (max-height:500px) and (pointer:coarse)').matches;
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -639,7 +649,8 @@ function verifierCommande(e, enChaine) {
 let communeNiv = 0, communeT = -1;   // une fusée de commune par niveau
 let RECHARGE = 12; let niveauJeu = 1, phase = 'actif', phaseT = 0;
 // tension : comme avant jusqu'au niveau 4, puis nettement plus exigeante
-const tension = () => Math.min(22, (niveauJeu <= 4 ? (niveauJeu - 1) * 1.6 : 4.8 + (niveauJeu - 4) * 3.2) + phaseT / 12);
+const difN = () => Math.min(1, (niveauJeu - 1) / 149); // la formule d'origine plafonne vers le niveau 9 : la suite monte doucement jusqu'au 150
+const tension = () => Math.min(22 + difN() * 5, (niveauJeu <= 4 ? (niveauJeu - 1) * 1.6 : 4.8 + (niveauJeu - 4) * 3.2) + phaseT / 12);
 const dureePhase = () => Math.min(32, 18 + niveauJeu * 2);
 const RECHARGE_ = 0; let charge = 0, serie = 0, ralentis = 0, vents = 0, ralenti = 0, vent = 0;
 let etoilesC = 0, eclatsC = 0;
@@ -710,10 +721,10 @@ function bouquetFinal() {
 }
 function vague() {
   const niveau = tension();
-  const n = calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1.5 + niveau * 0.5, 8));
+  const n = calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1.5 + niveau * 0.5, 8 + difN() * 2));
   for (let i = 0; i < n; i++) setTimeout(() => {
     if (etat !== 'jeu') return;
-    const r = Math.random(), pB = calme() || temps < 6 || vent > 0 ? 0 : Math.min(0.12 + niveau * 0.018, 0.34);
+    const r = Math.random(), pB = calme() || temps < 6 || vent > 0 ? 0 : Math.min(0.12 + niveau * 0.018, 0.34) + difN() * 0.05;
     const q = Math.random(), speciaux = niveauJeu >= 2 ? 1 : 0.5;
     if (Math.random() < 0.04) { lancer('reunion'); return; }
     if (Math.random() < 0.014 && !engins.some(e => e.vivant && e.type === 'kwelafe')) { lancer('kwelafe'); return; }
@@ -722,7 +733,7 @@ function vague() {
     if (Math.random() < 0.035 && !engins.some(e => e.vivant && e.type === 'brillante')) { const sp = lancer('brillante'); const t = Math.random() < 0.5 ? MESSAGES : FORMES; sp.cle = t[Math.floor(Math.random() * t.length)]; return; }
     lancer(r < pB ? (Math.random() < 0.5 ? 'dynamite' : 'bombe') : r < pB + 0.05 && !engins.some(e => e.vivant && e.type === 'doree') ? 'doree' : q < 0.012 ? 'f1848' : q < 0.1 * speciaux ? 'tourbillon' : q < 0.18 * speciaux ? 'siffleur' : q < 0.25 * speciaux ? 'crossette' : q < 0.25 * speciaux + Math.min(0.32, 0.08 + niveauJeu * 0.03) ? 'rapide' : r < pB + 0.45 ? 'petard' : 'fusee');
   }, i * rnd(120, 300));
-  prochain = calme() ? 2.4 + rnd(0, 0.8) : Math.max(0.36, 1.7 - niveau * 0.11) + rnd(0, 0.4);
+  prochain = calme() ? 2.4 + rnd(0, 0.8) : Math.max(0.36 - difN() * 0.06, 1.7 - niveau * 0.11) + rnd(0, 0.4);
 }
 
 // ---------------------------------------------------------------- éclats
@@ -999,7 +1010,9 @@ function dessinCiel(x, y, cle, taille, n) {
   return D.nom;
 }
 // fin de niveau : les fusées spéciales (dessins et messages), puis l'accalmie de 4 secondes
+let viesNiv = 3;
 function finDeNiveau() {
+  try { if (!duelOn && niveauJeu <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = calme() || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(mode).terminer(niveauJeu, { pct: Math.round(100 * et / 3), etoiles: et }); if (niveauJeu === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   phase = 'speciales'; phaseT = 0;
   const liste = [FORMES[Math.floor(Math.random() * FORMES.length)], MESSAGES[(niveauJeu - 1) % MESSAGES.length]];
   if (niveauJeu % 3 === 0) setTimeout(() => etat === 'jeu' && lancer('f1848'), 300);
@@ -1266,13 +1279,12 @@ function majVies() {
   $('vies').innerHTML = [0, 1, 2].map(i => `<span class="${i >= vies ? 'perdue' : ''}">❤️</span>`).join('');
 }
 function perdreVie() { if (etat !== 'jeu' || calme()) return; vies = Math.max(0, vies - 1); majVies(); if (vies === 0) finPartie(); }
-const lt = brancherLetchis({ jeu: 'pete-petard-v3', THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme' });
 window.__ltBranche = true;
-function demarrer(m, duel = false) {
+function demarrer(m, duel = false, niv = 1) {
   duelOn = !!duel && m === 'classique'; rival = duelOn ? { t: 0, duree: 120, cible: Math.round(350 * (0.9 + Math.random() * 0.2)), aff: 0 } : null; $('rivalHud').textContent = duelOn ? '🥊 Ti Zan : 0 · 120 s' : '';
   lt.cacherGains(); $('fin').classList.remove('avec-gains');
   communeNiv = 0; communeT = -1;
-  audio(); mode = m; etat = 'jeu'; fx.regler({ mode: m === 'zen' ? 'trankil' : 'probleme' }); fx.reinitialiser(); fx.evenement('debut', { x: W / 2, y: H * 0.4 }); score = 0; vies = 3; temps = 0; prochain = 0.6; chaineN = 0; charge = 0; serie = 0; ralentis = 0; vents = 0; ralenti = 0; vent = 0; niveauJeu = 1; phase = 'actif'; phaseT = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
+  audio(); mode = m; etat = 'jeu'; fx.regler({ mode: m === 'zen' ? 'trankil' : 'probleme' }); fx.reinitialiser(); fx.evenement('debut', { x: W / 2, y: H * 0.4 }); score = 0; vies = 3; temps = 0; prochain = 0.6; chaineN = 0; charge = 0; serie = 0; ralentis = 0; vents = 0; ralenti = 0; vent = 0; niveauJeu = Math.max(1, Math.min(150, niv | 0 || 1)); viesNiv = 3; phase = 'actif'; phaseT = 0; majNiveauHud(); majBonus(); $('bonus').classList.add('on');
   letchisPrecieux.splice(0).forEach(l => l.lp.liberer()); precieuxPartie = 0; fuseesPartie = 0; chaineMax = 0; prochainPrecieux = rnd(12, 20); lt.cacherGains(); $('fin').classList.remove('avec-gains'); try { lt.mode(m === 'zen' ? 'trankil' : 'probleme'); } catch (e) {}
   stats = {}; etincPartie = 0; RECHARGE = 12 - save.amelio.meche * 2; if (constel) { constel.els.forEach(x => x.remove()); constel = null; traceC(); } cmd = []; cmdI = 0;
   record = calme() ? 0 : save.record; etoilesC = 0; eclatsC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
@@ -1322,7 +1334,7 @@ function boucle() {
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase()) finDeNiveau();
       if (communeNiv !== niveauJeu) { if (communeT < 0) communeT = rnd(3, Math.max(4, dureePhase() - 5)); if (phaseT > communeT) { lancer('commune'); communeNiv = niveauJeu; communeT = -1; } } }
     else if (phase === 'accalmie') { if (constel && !constel.fini && phaseT > dureeConstel()) finConstel(false); }
-    if (phase === 'accalmie' && phaseT > dureeConstel() + 0.8) { phase = 'actif'; phaseT = 0; prochain = 0.2; bandeau('Niveau ' + niveauJeu + ' ! Ça repart', 1.6); if (!calme() && niveauJeu % 5 === 0) bouquetFinal(); }
+    if (phase === 'accalmie' && phaseT > dureeConstel() + 0.8) { phase = 'actif'; phaseT = 0; prochain = 0.2; viesNiv = vies; bandeau((niveauJeu > 1 && (niveauJeu - 1) % 30 === 0 && niveauJeu <= 150 ? 'Saison ' + ((niveauJeu - 1) / 30 + 1) + ' sur 5 · ' : '') + 'Niveau ' + niveauJeu + ' ! Ça repart', 1.6); if (!calme() && niveauJeu % 5 === 0) bouquetFinal(); }
   } else {
     // au menu : quelques fusées lointaines pour l'ambiance
     ambiance -= dt; if (ambiance <= 0) { ambiance = rnd(0.9, 2.2); const pal = PALETTES[Math.floor(Math.random() * PALETTES.length)]; feu(rnd(-viewW * .4, viewW * .4), rnd(0, viewH * .35), -6, pal, ['sphere', 'anneau', 'saule', 'retombante', 'palmierOr', 'saturne', 'queueCheval'][Math.floor(Math.random() * 7)], 0.8); if (actx && etat === 'fin') son.boum(0.4); }
@@ -1410,6 +1422,19 @@ $('jouerZen').onclick = () => demarrer('zen');
 $('jouerDuel').onclick = () => demarrer('classique', true);
 $('rejouer').onclick = () => demarrer(mode, duelOn);
 $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('on'); }; $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
+// ---------- KwFX Progression : 150 niveaux, un parcours par mode ; chaque niveau est une phase de jeu
+const PROG = {};
+function PG(m) { if (!PROG[m] && window.KwProgression) PROG[m] = KwProgression.creer({ jeu: 'nouvel-an-' + m, niveaux: 150, saisons: 5 }); return PROG[m] || { terminer() {}, grille() {}, maxDebloque() { return 1; }, totalEtoiles() { return 0; } }; }
+let nivMode = 'classique';
+function ouvreNiveaux(m) {
+  nivMode = m || nivMode; const P = PG(nivMode);
+  document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.style.outline = b.dataset.nm === nivMode ? '3px solid #7a3a10' : '');
+  $('nivInfo').textContent = 'Niveau ' + P.maxDebloque() + ' atteint · ★ ' + P.totalEtoiles() + ' · 5 saisons de 30 niveaux';
+  P.grille($('nivGrille'), { onChoix: n => { $('niveaux').classList.remove('on'); demarrer(nivMode, false, n); } });
+  $('niveaux').classList.add('on');
+}
+$('ouvrirNiveaux').onclick = () => ouvreNiveaux(nivMode); $('fermerNiveaux').onclick = () => $('niveaux').classList.remove('on');
+document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.onclick = () => ouvreNiveaux(b.dataset.nm));
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
 $('menuFin').onclick = () => { musique('musique-calme'); majMenu(); finale = 0; etat = 'menu'; $('fin').classList.add('cache'); $('menu').classList.remove('cache'); };
@@ -1418,7 +1443,7 @@ resize();
 majVies(); majScore();
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { try { fx.detruire(); } catch (e) {} renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, set niveauJeu(v) { niveauJeu = v; }, get score() { return score; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
+if (TEST) window.jeu = { get communeNiv() { return communeNiv; }, get communeT() { return communeT; }, get phaseT() { return phaseT; }, eclater, COMMUNES, PYRO, feuPyro, sr, composer, renderer, scene, camera, fx, mer, ciel, geoS, feu, feuSpecial, dessinCiel, CONSTEL, PALETTES,  pause, reprendre, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, lancerConstel, finConstel, toucheConstel, get constel() { return constel; }, get cmd() { return cmd; }, get cmdI() { return cmdI; }, save, engins, toScreen, get etat() { return etat; }, toucher, demarrer, finPartie, lancer, finDeNiveau, PG, vague, get mode() { return mode; }, get phase() { return phase; }, get niveauJeu() { return niveauJeu; }, set niveauJeu(v) { niveauJeu = v; }, get score() { return score; }, forcerAllumage: () => { charge = RECHARGE; activerAllumage(); } };
 </script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>

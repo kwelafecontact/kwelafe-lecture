@@ -34,11 +34,12 @@
 
   /* ============================================================ qualités : le budget de chaque niveau (cible 60 i/s iPhone récent, plancher 30 Android d'entrée de gamme) */
   var QUALITES = {
+    minimal: { mult: 0.15, rayons: 3, poussieres: 40, sol: 0.25, vent: false, brume: 1.0 },
     faible: { mult: 0.35, rayons: 5, poussieres: 90, sol: 0.4, vent: false, brume: 1.0 },
     moyen: { mult: 0.7, rayons: 10, poussieres: 220, sol: 0.75, vent: true, brume: 1.0 },
     eleve: { mult: 1.0, rayons: 16, poussieres: 420, sol: 1.0, vent: true, brume: 1.0 }
   };
-  var ORDRE_Q = ['faible', 'moyen', 'eleve'];
+  var ORDRE_Q = ['minimal', 'faible', 'moyen', 'eleve'];
   var _memoQ = { bas: 0, haut: 0 };
   /* baisse tout de suite sous 40 i/s, remonte seulement après 3 mesures consécutives au-dessus de 57 : jamais de va-et-vient */
   function qualiteAuto(fps, courante, memo) {
@@ -643,7 +644,7 @@
     function construire(i, j, d, instant) {
       var cx = i * C, cz = j * C, altM = o.altitudeM ? o.altitudeM(cx, cz) : 0, profil = profilPourAltitude(altM, o.altMin, o.altMax), c = { i: i, j: j, cx: cx, cz: cz, f: null, t: 0 };
       cases.set(cle(i, j), c); etat.constructions++;
-      c.t = (instant || d > fonduProche) ? 1 : 0; c.dens = d > (o.loinLoin == null ? 2.6 : o.loinLoin) ? (o.densiteTresLoin == null ? 0.3 : o.densiteTresLoin) : d > 1.2 ? (o.densiteLoin == null ? 0.5 : o.densiteLoin) : 1;   // loin du joueur : posée d'un coup, déjà en place quand on arrive (jamais de fondu visible de loin)
+      c.t = (instant || d > fonduProche) ? 1 : 0; c.dens = d > (o.loinLoin == null ? 2.6 : o.loinLoin) ? (o.densiteTresLoin == null ? 0.18 : o.densiteTresLoin) : d > 1.2 ? (o.densiteLoin == null ? 0.38 : o.densiteLoin) : 1;   // loin du joueur : posée d'un coup, déjà en place quand on arrive (jamais de fondu visible de loin)
       if (!profil) return false;
       if (o.masque && !casePossible(cx, cz)) return false;
       var plan = planifier({ profil: profil, largeur: tuile, profondeur: tuile, graine: graineTuile({ x: cx, z: cz }, C, o.graine), qualite: o.qualite || 'moyen',

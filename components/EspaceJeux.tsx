@@ -142,14 +142,17 @@ export default function EspaceJeux({ admin }: { admin: boolean }) {
         <Ico n="enfants" t={54} className="ee-emoji" />
       </Link>
 
-      <a href={config.studioAbonnementUrl} className="encart-studio">
+      {/* Lien vers Kwélafé Studio : visible seulement de l'éditeur (8/12/2026) */}
+      {admin && (
+      <a href={config.studioUrl} className="encart-studio">
         <div>
           <div className="eyebrow">Kwélafé Studio</div>
-          <h2>Les jeux sont offerts. Vous pouvez les soutenir.</h2>
-          <p>Chaque jeu est dessiné, programmé et testé ici, à La Réunion. Un coup de pouce mensuel paye les voix, les images et le temps passé, et garde tous les jeux gratuits pour les familles de l&apos;île.</p>
+          <h2>Encore plus de jeux péi, gratuits.</h2>
+          <p>Kwélafé Studio réunit les jeux de La Réunion : fermes, cartes de l&apos;île, quiz et aventures. Le même compte fonctionne dans les deux, et tout est offert.</p>
         </div>
-        <Ico n="coeur" t={54} className="ee-emoji" />
+        <Ico n="jouer" t={54} className="ee-emoji" />
       </a>
+      )}
     </>
   );
 }

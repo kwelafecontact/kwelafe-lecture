@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Défrichage péi</title>
+<style>
+:root{--a:#1f5d3a;--b:#4d9a55;--acc:#ffe38a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#app{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);pointer-events:none;z-index:3}
+#hud>*{pointer-events:none}
+#pz{pointer-events:auto;flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(10,20,30,.55);color:#fff;font-size:20px;backdrop-filter:blur(4px)}
+#hl,#hm,#hr{display:contents}
+
+.chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
+#screen.on{display:flex}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);line-height:1.05;letter-spacing:.2px}
+.card h2{margin:0 0 6px;font-size:26px}
+.sub{margin:4px 0 12px;font-size:16px;opacity:.92}
+.how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
+.how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
+.alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.foot{display:block;margin-top:10px;opacity:.65}
+.lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.cell{border-radius:12px;background:rgba(255,255,255,.1);padding:6px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cell b{font-size:17px}.cell i{font-style:normal;font-size:11px;color:#ffd35a;min-height:13px}
+.cell.ok{background:rgba(120,220,150,.2)}.cell.lock{opacity:.4}
+.fact{background:rgba(255,255,255,.09);border-radius:14px;padding:11px 12px;margin:10px 0;text-align:left;font-size:15px;line-height:1.35}
+.fact b{display:block;color:var(--acc);margin-bottom:3px;font-size:13px;text-transform:uppercase;letter-spacing:.6px}
+.st{font-size:34px;color:#ffd35a;letter-spacing:4px}
+.line{margin:4px 0;font-size:16px}
+.q{font-size:19px;line-height:1.3;margin:8px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,.13);border-radius:14px;padding:12px;font-size:16px;font-weight:700;min-height:46px}
+.opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
+.qa{font-size:15px;line-height:1.35;text-align:left}
+.row{display:flex;flex-direction:column}
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
+.flag{display:flex;justify-content:center;margin:0 0 6px}.flag svg{border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lt{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:12px;padding:5px 11px;font-weight:800;font-size:15px;margin:2px 0 6px}
+.lt svg{width:18px;height:18px}
+.up{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.1);border-radius:14px;padding:9px 12px;margin:7px 0 0;min-height:48px;font-weight:700;font-size:15px}
+.up small{display:block;opacity:.75;font-weight:600;font-size:12px}.up .pr{margin-left:auto;white-space:nowrap;color:#ffd35a}
+.up:disabled{opacity:.45}
+@media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script>
+/*!
+ * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Module de KwFX, né de « La ferme des écoles » (6 décembre 2026) : le Maître de jeu d'iakwfx a mesuré 37/100 sur une vraie partie, puis 99/100 (paysage)
+ * et 97/100 (portrait) après ces corrections. Aucune dépendance. Aucune récompense cachée : tout vient d'un geste réel du joueur.
+ *
+ *   KwFX_PLAISIR.echoToucher(fx, opts)               // un éclat à chaque toucher (pointerdown) ; renvoie la fonction qui l'arrête
+ *   KwFX_PLAISIR.celebrer(fx, moment, x, y)          // semis, pousse, presque, pret, livraison : événement KwFX + effet ; renvoie { texte, evenement, effet }
+ *   KwFX_PLAISIR.refletsMer(g, t, L, H, estMer, n)   // reflets de soleil qui scintillent sur l'eau (canvas 2D) ; estMer(x, y) → true sur l'eau
+ *   KwFX_PLAISIR.ombresNuages(g, t, L, H, n)         // ombres douces de nuages qui défilent
+ *   KwFX_PLAISIR.papillons(g, t, zone, n)            // papillons qui voltigent dans { x, y, l, h }
+ *   KwFX_PLAISIR.pailleEnQueue(g, t, x, y, u)        // le paille-en-queue (mascotte) en vol
+ *   KwFX_PLAISIR.masquerSous(canvas, ouvert)         // cache le canvas recouvert par un écran plein (le décor mesuré est celui qu'on voit)
+ *   KwFX_PLAISIR.RECOMPENSES, KwFX_PLAISIR.MOMENTS   // événements KwFX comptés comme récompenses ; moment du jeu → événement et effet
+ *   KwFX_PLAISIR.savoir                              // tout ce que KwFX sait sur le plaisir de jeu (aussi dans KwFX.iakwfx.savoirs)
+ */
+(function (global) {
+  'use strict';
+  var RECOMPENSES = ['bonne', 'coupe', 'trouve', 'pepite', 'niveau', 'record', 'victoire'];
+  var MOMENTS = {
+    semis: { evenement: 'trouve', effet: 'petales', texte: '' },
+    pousse: { evenement: 'trouve', effet: 'feuilles', texte: 'Ça pousse !' },
+    presque: { evenement: 'trouve', effet: 'feuilles', texte: 'Presque grand !' },
+    pret: { evenement: 'trouve', effet: 'anneau', texte: 'Prêt !' },
+    livraison: { evenement: 'bonne', effet: 'etoiles', texte: '' }
+  };
+  function essaye(f) { try { return f(); } catch (e) { return null; } }
+
+  function echoToucher(fx, o) {
+    o = o || {}; var eff = o.effet || 'eclat', it = o.intensite == null ? 0.3 : o.intensite, actif = o.actif || function () { return true; };
+    if (!global.addEventListener || !fx) return function () {};
+    function f(e) { if (!actif(e)) return; essaye(function () { fx.joue(eff, { x: e.clientX, y: e.clientY, intensite: it }); }); }
+    global.addEventListener('pointerdown', f, true);
+    return function () { global.removeEventListener('pointerdown', f, true); };
+  }
+  function celebrer(fx, moment, x, y) {
+    var m = MOMENTS[moment]; if (!m || !fx) return null;
+    essaye(function () { fx.evenement(m.evenement, { x: x, y: y }); });
+    essaye(function () { fx.joue(m.effet, { x: x, y: y - 20, intensite: 0.6 }); });
+    return { texte: m.texte, evenement: m.evenement, effet: m.effet };
+  }
+  function refletsMer(g, t, L, H, estMer, n) {
+    n = n || 70; g.save(); g.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var a = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 2.3); if (a < 0.55) continue;
+      var x = (i * 53.7) % L, y = (i * 37.1) % H; if (estMer && !estMer(x, y)) continue;
+      g.globalAlpha = (a - 0.5) * 1.1; g.beginPath(); g.ellipse(x, y, 2.4 + a * 2.5, 1, 0, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  function ombresNuages(g, t, L, H, n) {
+    n = n || 4;
+    for (var k = 0; k < n; k++) {
+      var x = ((t * 18 + k * L * 0.32) % (L + 400)) - 200, y = H * (0.2 + 0.2 * k) + Math.sin(t * 0.2 + k) * 20, r = Math.min(L, H) * (0.35 + k * 0.05);
+      var gr = g.createRadialGradient(x, y, r * 0.1, x, y, r); gr.addColorStop(0, 'rgba(20,45,80,.20)'); gr.addColorStop(1, 'rgba(20,45,80,0)');
+      g.save(); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.8, 0, 0, 7); g.fill(); g.restore();
+    }
+  }
+  function papillons(g, t, z, n) {
+    n = n || 4; var C = ['#ffc53d', '#ff7aa8', '#fff', '#7ad0ff'];
+    for (var b = 0; b < n; b++) {
+      var x = z.x + z.l * (0.5 + 0.42 * Math.sin(t * 0.37 + b * 1.9)), y = z.y + z.h * (0.45 + 0.35 * Math.sin(t * 0.53 + b * 2.7)), fl = Math.abs(Math.sin(t * 14 + b)) * 6 + 1;
+      g.fillStyle = C[b % 4]; g.strokeStyle = '#16315f'; g.lineWidth = 1; g.beginPath(); g.ellipse(x - fl * 0.7, y, fl, 5, 0.4, 0, 7); g.ellipse(x + fl * 0.7, y, fl, 5, -0.4, 0, 7); g.fill(); g.stroke();
+    }
+  }
+  function pailleEnQueue(g, t, x, y, u) {
+    u = u || 1; g.save(); g.translate(x, y); g.scale(u, u);
+    g.strokeStyle = '#e0243a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-9, 1); g.lineTo(-30, 9); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = '#16315f'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-3, 0); g.lineTo(-1, -11 + Math.sin(t * 9) * 3); g.lineTo(6, -1); g.fill(); g.restore();
+  }
+  function masquerSous(canvas, ouvert) { if (canvas && canvas.style) canvas.style.visibility = ouvert ? 'hidden' : ''; }
+
+  var SAVOIR = {
+    sujet: 'plaisir de jeu', version: '1.0', date: '2026-12-06', moduleNom: 'kwelafe-fx-plaisir.js',
+    resume: 'Les réflexes qui font passer un jeu de 37 à 99/100 au Maître de jeu : réponse à chaque toucher, petites victoires, décor vivant, objectif visible.',
+    sources: [
+      { titre: 'Maître de jeu d\'iakwfx (maitre.js), 11 composantes sur 100 points', url: 'iakwfx/maitre.js', apport: 'réactivité 20, latence 5, rythme des récompenses 15, imprévu 5, temps morts 10, séries 10, objectif visible 10, variété 10, décor vivant 5, douceur 5, démarrage 5' },
+      { titre: 'La ferme des écoles : rapports mesurés', url: 'certification/iakwfx-ferme-des-ecoles-paysage.txt', apport: '37 avant, 99 paysage, 97 portrait après, partie jouée 75 s dans Chromium (pas sur iPhone)' }
+    ],
+    types: Object.keys(MOMENTS).map(function (k) { return { id: k, nom: k, regle: MOMENTS[k].evenement + ' + ' + MOMENTS[k].effet }; }),
+    regles: [
+      'Chaque toucher reçoit une réponse visible dans les 100 ms (éclat KwFX) : sans cela 42 % des touchers restaient muets et la note de réactivité tombait à 3,7/20.',
+      'Viser 14 récompenses par minute ou plus : célébrer le semis, chaque étape de croissance et chaque livraison, pas seulement la récolte finale (5,5 par minute avant, plus de 14 après).',
+      'La première récompense doit arriver en moins de 10 s : le premier geste utile est déjà une petite victoire.',
+      'Aucun silence de plus de 3 s pendant que le joueur joue : une étape de croissance, un effet de décor ou un message doux comble l\'attente.',
+      'Au moins 8 sortes d\'effets différents dans une partie (pétales, feuilles, anneaux, éclats, étoiles, confettis, bulles, pluie…).',
+      'Décor vivant sur l\'écran que le joueur voit vraiment : reflets, ombres de nuages, papillons, oiseau. Un écran plein qui recouvre la carte doit la cacher (masquerSous), sinon la mesure regarde un canvas figé.',
+      'Objectif et progression repérables à l\'écran (classes ou ids « objectif », « progress »).',
+      'Aucune récompense cachée : les effets viennent de gestes réels, rien ne rapporte de points en secret.'
+    ],
+    pieges: [
+      'Un effet sans geste du joueur (réclame, gain caché, minuteur) fait monter la note mais trahit la règle Kwélafé : ne jamais en ajouter.',
+      'Mesure faite par script dans Chromium sur ordinateur : elle ne remplace ni un vrai joueur ni un test sur iPhone et iPad.',
+      'Trop d\'événements « bonne » en rafale saturent les sons : un seul événement par geste.'
+    ]
+  };
+  var API = { version: '1.0', RECOMPENSES: RECOMPENSES, MOMENTS: MOMENTS, echoToucher: echoToucher, celebrer: celebrer, refletsMer: refletsMer, ombresNuages: ombresNuages,
+    papillons: papillons, pailleEnQueue: pailleEnQueue, masquerSous: masquerSous, savoir: SAVOIR };
+  global.KwFX_PLAISIR = API;
+  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : this);
+
+</script><script>
+
+/* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
+(function(){
+const K=window.K={};
+const $=s=>document.querySelector(s);K.$=$;
+K.flag='';
+K.letchiIco='<svg viewBox="0 0 24 24"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><g fill="#8e1226"><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8.6" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="6.8" cy="14" r="1"/><circle cx="10" cy="13" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="17.2" cy="14" r="1"/><circle cx="8.6" cy="17.6" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="15.4" cy="17.6" r="1"/></g><ellipse cx="8.8" cy="9.6" rx="2" ry="1.2" fill="#fff" opacity=".28"/></svg>';
+K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};
+K.ltChip=()=>'<div class="lt">'+K.letchiIco+'<span>'+K.letchis()+' letchis</span></div>';
+K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
+K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};
+K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.hypot(c-a,d-b);
+K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let SK='kw_x',S={done:{},mute:false};
+K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
+K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
+K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
+K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1)*(K.sc||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+/* sons : simples bruitages (aucune voix) */
+let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
+const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
+o.type=t==='bad'?'sawtooth':'sine';o.frequency.setValueAtTime(P[0],n);o.frequency.linearRampToValueAtTime(P[1],n+P[2]);g.gain.setValueAtTime(.06,n);g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.05);o.start(n);o.stop(n+P[2]+.08)}catch(e){}};
+/* entrées : pointeur unique, glisser */
+K.ptr={x:0,y:0,down:false,sx:0,sy:0,moved:0,t:0};K.hand={};
+function pp(e){const r=K.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+K.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{K.cv.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pp(e);Object.assign(K.ptr,{x:p,y:q,down:true,sx:p,sy:q,moved:0,t:performance.now()});K.hand.down&&K.hand.down(p,q,e)},{passive:false});
+K.cv.addEventListener('pointermove',e=>{const[p,q]=pp(e);const pr=K.ptr;pr.moved+=Math.hypot(p-pr.x,q-pr.y);pr.x=p;pr.y=q;K.hand.move&&K.hand.move(p,q,e)},{passive:false});
+const up=e=>{const pr=K.ptr;if(!pr.down)return;pr.down=false;K.hand.up&&K.hand.up(pr.x,pr.y,e)};
+K.cv.addEventListener('pointerup',up);K.cv.addEventListener('pointercancel',up);
+document.addEventListener('touchmove',e=>{if(e.target===K.cv)e.preventDefault()},{passive:false});
+/* particules */
+K.parts=[];K.burst=function(x,y,n,col,sp,life){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(sp||60)*(.3+Math.random());K.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life||.7,m:life||.7,c:col||'#fff',r:2+Math.random()*3})}};
+K.stepParts=function(dt){for(let i=K.parts.length-1;i>=0;i--){const p=K.parts[i];p.l-=dt;if(p.l<=0){K.parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt}};
+K.drawParts=function(c){for(const p of K.parts){c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1};
+K.fx={joue:function(n,o){o=o||{};K.burst(o.x||K.W/2,o.y||K.H/2,Math.round(8+(o.intensite||.3)*16),n==='etoiles'?'#ffe38a':n==='feuilles'?'#7fd36a':'#ffffff',70+(o.intensite||.3)*60,.6)},evenement:function(t,o){o=o||{};K.sfx('ok');K.burst(o.x||K.W/2,o.y||K.H/2,16,'#ffe38a',90,.8)}};
+K.floaters=[];K.float=function(x,y,t,c){K.floaters.push({x,y,t,c:c||'#fff',l:1.2})};
+K.stepFloat=function(dt){for(let i=K.floaters.length-1;i>=0;i--){const f=K.floaters[i];f.l-=dt;f.y-=28*dt;if(f.l<=0)K.floaters.splice(i,1)}};
+K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-serif';for(const f of K.floaters){c.globalAlpha=Math.min(1,f.l);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(f.t,f.x,f.y);c.fillStyle=f.c;c.fillText(f.t,f.x,f.y)}c.globalAlpha=1};
+/* texte */
+K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
+K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* écrans DOM */
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
+K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
+K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
+K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+/* parcours : titre, niveaux, fiche, quiz, résultat */
+K.title=function(){const G=K.G;K.playing=false;K.mode='title';
+K.show(`<div class="card title"><div class="flag">${K.flag}</div><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button>${G.titleExtra?G.titleExtra():''}<button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button>${K.ltChip()}<small class="foot">kwelafeproduction.com</small></div>`);
+G.titleBind&&G.titleBind();$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
+K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
+for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
+h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
+const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
+K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><div class="flag">${K.flag}</div><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
+let gain=0;if(o.win){const old=S.done[K.lvl]||0;gain=Math.max(1,o.stars||1);K.addLetchis(gain);if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${o.win?'<div class="lt">'+K.letchiIco+'<span>+'+gain+' letchi'+(gain>1?'s':'')+'</span></div>':''}${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}${G.endExtra?G.endExtra(o):''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const go=()=>{K.show(h);G.endBind&&G.endBind();$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
+if(q)K.quizShow(q,go);else go()};
+K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+/* boucle */
+K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
+if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
+const c=K.ctx;G.draw(c,dt);};
+K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return K.mode==='play'}})}catch(e){}
+K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+$('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
+})();
+
+
+</script><script>
+/* Défrichage péi : survivor-like sans violence (inspiré des jeux « survivre à des vagues avec des outils automatiques »), thème La Réunion.
+   Glisse pour te déplacer : tes outils (sabre à cannes, jet d'eau, fourche) défrichent tout seuls les plantes envahissantes. Ramasse les graines de plantes péi, elles replantent la forêt.
+   150 niveaux, 6 mondes. Sans énergie, sans attente, sans achat. */
+const QZ=l=>l.map((q,i)=>{const o=q.o.slice(),g=o.shift(),k=(i*2+1)%3;o.splice(k,0,g);return{q:q.q,o:o,a:k,e:q.e}});
+const G={id:'defrichage-pei',title:'Défrichage péi',tagline:'Défriche les plantes envahissantes et replante la forêt de l\'île.',
+how:['Glisse le doigt pour te déplacer.','Tes outils défrichent tout seuls autour de toi.','Ramasse les graines : elles replantent la forêt et améliorent tes outils.'],
+facts:[
+"La vigne marronne (Rubus alceifolius) est l'une des plantes envahissantes les plus gênantes de La Réunion : elle étouffe la forêt.",
+"Une plante envahissante est une plante venue d'ailleurs qui se propage si vite qu'elle prend la place des plantes de l'île.",
+"Le galabert (Lantana camara) a été planté pour ses fleurs colorées, puis il s'est répandu dans la nature.",
+"Le goyavier donne des petits fruits que l'on peut manger, mais il forme des fourrés très denses dans les forêts.",
+"Le longose, aux grandes feuilles et aux fleurs jaunes, envahit les forêts humides de l'île.",
+"L'ajonc est une plante épineuse qui s'étend dans les Hauts de La Réunion.",
+"Le choca vert (Furcraea foetida) vient d'Amérique tropicale : ses longues feuilles pointues ont été cultivées pour leurs fibres.",
+"Une espèce endémique ne pousse naturellement qu'à un seul endroit du monde : La Réunion en compte beaucoup.",
+"Le tamarin des Hauts est un arbre de l'île : sa silhouette en parasol se voit dans la forêt de montagne.",
+"Le palmiste rouge est un palmier propre aux Mascareignes : on le reconnaît à ses palmes rougeâtres au jeune âge.",
+"Le latanier rouge est un palmier des Mascareignes aux feuilles en éventail.",
+"Le Parc national de La Réunion protège le cœur de l'île, soit près de 42 % de sa surface.",
+"En 2010, les Pitons, cirques et remparts de La Réunion ont été classés au patrimoine mondial de l'UNESCO.",
+"Replanter des arbres de l'île aide les oiseaux, les insectes et les sols à retrouver une forêt en bonne santé.",
+"Le tuit-tuit est un petit oiseau qui n'existe qu'à La Réunion : il vit dans les forêts et les landes de montagne.",
+"Le sabre à cannes, ou coupe-canne, est un outil traditionnel à lame large utilisé pour couper la canne et défricher.",
+"Arracher une plante envahissante avant qu'elle fasse des graines évite qu'elle se répande davantage."],
+quiz:QZ([
+{q:"Qu'est-ce qu'une plante envahissante ?",o:["Une plante qui se propage et prend la place des autres","Une plante qui ne pousse jamais","Une plante en plastique"],e:"Elle vient souvent d'ailleurs et étouffe les plantes de l'île."},
+{q:"Laquelle de ces plantes est envahissante à La Réunion ?",o:["La vigne marronne","Le tamarin des Hauts","Le palmiste rouge"],e:"Elle forme des tapis épineux qui étouffent la forêt."},
+{q:"Que veut dire « endémique » ?",o:["Qui ne pousse naturellement qu'à un seul endroit du monde","Qui pousse partout","Qui vient d'une autre planète"],e:"La Réunion a de nombreuses plantes endémiques."},
+{q:"Pourquoi replante-t-on des arbres de l'île ?",o:["Pour aider la forêt et les animaux d'ici","Pour cacher la mer","Pour faire du bruit"],e:"Les oiseaux et les insectes dépendent de ces plantes."},
+{q:"Quel arbre est propre à La Réunion ?",o:["Le tamarin des Hauts","Le sapin de Noël","Le baobab"],e:"Il pousse en forêt de montagne."},
+{q:"Quel outil traditionnel sert à couper la canne ?",o:["Le sabre à cannes","La cuillère","Le marteau"],e:"On l'appelle aussi coupe-canne."},
+{q:"De quelle couleur sont les fleurs du longose ?",o:["Jaunes","Bleues","Noires"],e:"Ses grandes feuilles et ses fleurs jaunes envahissent les forêts humides."},
+{q:"Quelle plante épineuse s'étend dans les Hauts ?",o:["L'ajonc","Le letchi","Le cocotier"],e:"Elle aime les terrains ouverts de montagne."},
+{q:"Que protège le Parc national de La Réunion ?",o:["Le cœur de l'île et ses milieux naturels","Seulement les plages","Seulement les villes"],e:"Il couvre près de 42 % de l'île."},
+{q:"En quelle année les Pitons, cirques et remparts ont-ils été classés à l'UNESCO ?",o:["2010","1950","2030"],e:"C'est le patrimoine mondial de l'humanité."},
+{q:"Que fait le galabert dans la nature ?",o:["Il se répand en fourrés colorés","Il disparaît tout seul","Il vole"],e:"Planté pour ses fleurs, il s'est échappé des jardins."},
+{q:"Quel petit oiseau n'existe qu'à La Réunion ?",o:["Le tuit-tuit","Le pigeon de ville","Le moineau domestique"],e:"Il vit dans la forêt et les landes de montagne."},
+{q:"Pourquoi arracher une plante envahissante avant qu'elle fasse des graines ?",o:["Pour qu'elle ne se répande pas","Pour la manger","Pour la peindre"],e:"Sans graines, elle ne colonise pas de nouveaux endroits."},
+{q:"Quelle est la forme du tamarin des Hauts ?",o:["Un parasol","Une boule","Un cube"],e:"Ses branches s'étalent en parasol."},
+{q:"Que donne le goyavier ?",o:["De petits fruits comestibles","Des pierres","De l'eau salée"],e:"Mais il forme aussi des fourrés très denses."},
+{q:"D'où vient le choca vert ?",o:["D'Amérique tropicale","Du pôle Nord","De la Lune"],e:"Il a été cultivé pour les fibres de ses feuilles."},
+{q:"Qui profite d'une forêt de plantes de l'île ?",o:["Les oiseaux, les insectes et les sols","Personne","Seulement les voitures"],e:"Tout un petit monde vit grâce à elles."},
+{q:"Comment se déplace-t-on dans Défrichage péi ?",o:["En glissant le doigt","En secouant le téléphone","En criant"],e:"Tes outils travaillent tout seuls."},
+{q:"Quelle est la mascotte de Kwélafé ?",o:["Le paille-en-queue","Le lion","Le panda"],e:"C'est un oiseau marin blanc à la longue plume de queue."},
+{q:"Quel palmier est propre aux Mascareignes ?",o:["Le palmiste rouge","Le dattier","Le cocotier nain"],e:"Il pousse dans les forêts humides de l'île."}]),
+factFor(l){return this.facts[(l-1)%this.facts.length]}};
+
+const WORLDS=[['Le littoral','#6aa84a','#85c264'],['Les mi-pentes','#5f9d46','#7cbc5a'],['Le cirque de Salazie','#4f9356','#6eb470'],['La forêt des Hauts','#3f8159','#5ca071'],['La plaine','#8aa94a','#a6c460'],['Les remparts','#5c8a4a','#789f5a']];
+/* plantes envahissantes : nom, points de vie, vitesse, rayon, couleur, fiche courte pendant le jeu */
+const SP=[
+{n:'Vigne marronne',hp:2,sp:62,r:13,col:'#2f6d2f',inf:'Vigne marronne : elle étouffe la forêt de l\'île.'},
+{n:'Galabert',hp:3,sp:52,r:15,col:'#4a8a3a',inf:'Galabert : planté pour ses fleurs, il s\'est répandu partout.'},
+{n:'Goyavier',hp:5,sp:44,r:18,col:'#3a7a3a',inf:'Goyavier : bons fruits, mais des fourrés trop denses.'},
+{n:'Longose',hp:6,sp:40,r:19,col:'#4e9a4e',inf:'Longose : il envahit les forêts humides.'},
+{n:'Ajonc',hp:3,sp:86,r:13,col:'#7a9a2f',inf:'Ajonc : une plante épineuse qui gagne les Hauts.'},
+{n:'Choca vert',hp:12,sp:30,r:24,col:'#5a9a5a',inf:'Choca vert : ses feuilles pointues viennent d\'Amérique.'}];
+const TREES=['Tamarin des Hauts','Bois de couleurs','Latanier rouge','Palmiste rouge','Benjoin'];
+const UPG=[
+{id:'sabre',n:'Un sabre de plus',d:'Un sabre à cannes supplémentaire tourne autour de toi.',max:6},
+{id:'portee',n:'Sabres plus longs',d:'Les sabres tournent plus loin de toi.',max:4},
+{id:'vif',n:'Sabres plus vifs',d:'Les sabres tournent plus vite.',max:4},
+{id:'jet',n:'Jet d\'eau',d:'Un jet d\'eau vise la plante la plus proche.',max:5},
+{id:'fourche',n:'Fourche',d:'Tu lances une fourche devant toi.',max:5},
+{id:'bottes',n:'Bottes de marche',d:'Tu avances plus vite.',max:4},
+{id:'chapeau',n:'Chapeau de paille',d:'Un cœur de plus, et tu en regagnes un.',max:3},
+{id:'aimant',n:'Panier à graines',d:'Tu ramasses les graines de plus loin.',max:4},
+{id:'gants',n:'Gants de jardinier',d:'Tous tes outils défrichent plus fort.',max:5}];
+let P,en,seeds,trees,proj,t0,dur,wid,lvl,defr,spT,pend,xp,xpNeed,ups,joy,hudT,seen,shake,goodT,cam,flash;
+const ell=(c,x,y,rx,ry,col,rot)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,6.283);c.fill()};
+const S=()=>Math.min(K.W,K.H)/540;
+G.begin=function(n){lvl=n;wid=Math.min(5,Math.floor((n-1)/25));dur=40+Math.min(40,Math.floor(n/4));
+P={x:0,y:0,fx:1,fy:0,hp:5,max:5,inv:0,spd:122,bl:1,rad:1,rot:1,jet:0,fork:0,mag:1,dmg:1,a:0,tj:1,tf:1.5};
+cam={x:0,y:0};en=[];seeds=[];trees=[];proj=[];t0=0;defr=0;spT=.5;pend=null;xp=0;xpNeed=5;ups={};joy=null;hudT=0;shake=0;flash=0;
+try{seen=K.S().seen||{}}catch(e){seen={}}
+const free=Math.min(24,Math.floor(n/6));for(let i=0;i<free;i++)G.apply(G.pool(true)[0],true);P.hp=P.max;G.hudUp(true)};
+G.pool=function(quiet){const l=UPG.filter(u=>(ups[u.id]||0)<u.max);for(let i=l.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=l[i];l[i]=l[j];l[j]=t}return l.slice(0,3)};
+G.apply=function(u,quiet){if(!u)return;ups[u.id]=(ups[u.id]||0)+1;switch(u.id){case'sabre':P.bl++;break;case'portee':P.rad+=.16;break;case'vif':P.rot+=.2;break;case'jet':P.jet++;break;case'fourche':P.fork++;break;case'bottes':P.spd*=1.1;break;case'chapeau':P.max++;P.hp=Math.min(P.max,P.hp+1);break;case'aimant':P.mag+=.45;break;case'gants':P.dmg+=.35;break}};
+G.resize=function(){};
+G.hudUp=function(force){const left=Math.max(0,Math.ceil(dur-t0));K.hud('<div class="chip">Niveau '+lvl+'<small>'+WORLDS[wid][0]+'</small></div>','<div class="chip">'+left+' s<small>'+defr+' défrichées</small></div>','<div class="chip" style="color:#ff8a8a">♥ '+Math.max(0,P.hp)+' / '+P.max+'</div>')};
+K.hand.down=function(x,y){if(K.mode!=='play')return;joy={sx:x,sy:y,x:x,y:y}};
+K.hand.move=function(x,y){if(joy){joy.x=x;joy.y=y}};
+K.hand.up=function(){joy=null};
+function spawn(){const n=lvl,avail=wid<=0?[0,1]:wid===1?[0,1,2]:wid===2?[0,1,2,3]:wid===3?[0,1,2,3,4]:[0,1,2,3,4,5];
+let k=avail[(Math.random()*avail.length)|0];if(k===5&&Math.random()<.55)k=avail[(Math.random()*(avail.length-1))|0];const s=SP[k],a=Math.random()*6.283,d=Math.max(K.W,K.H)/S()*.55+40;
+const hs=1+n*.009;en.push({k:k,x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d,hp:s.hp*hs,mh:s.hp*hs,sp:s.sp*(1+n/420)*(.88+Math.random()*.24),cd:0,ph:Math.random()*6})}
+function hit(e,dmg,x,y){e.hp-=dmg*P.dmg;e.cd=.2;if(e.hp<=0&&!e.dead){e.dead=1;defr++;if(defr%12===0&&P.hp<P.max){P.hp++;K.float(sx(P.x),sy(P.y)-44,'+1 cœur','#ff9aa0');G.hudUp(true)}seeds.push({x:e.x,y:e.y,t:0});K.burst(sx(e.x),sy(e.y),10,SP[e.k].col,80,.5);K.sfx('pop');
+if(!seen[e.k]){seen[e.k]=1;try{K.S().seen=seen;K.persist()}catch(_){}K.toast(SP[e.k].inf,3200)}}}
+const sx=x=>(x-cam.x)*S()+K.W/2,sy=y=>(y-cam.y)*S()+K.H/2;
+G.update=function(dt){if(pend)return;t0+=dt;P.inv=Math.max(0,P.inv-dt);flash=Math.max(0,flash-dt);
+/* déplacement : glisser = joystick flottant */
+let vx=0,vy=0;if(joy){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,m=Math.hypot(dx,dy);if(m>6){const f=Math.min(1,m/60);vx=dx/m*f;vy=dy/m*f}}
+if(G.botDir){const b=G.botDir();vx=b[0];vy=b[1]}
+P.x+=vx*P.spd*dt;P.y+=vy*P.spd*dt;if(vx||vy){const m=Math.hypot(vx,vy);P.fx=vx/m;P.fy=vy/m}
+cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
+/* apparition des plantes */
+spT-=dt;const cap=Math.min(95,40+lvl/3|0),rate=Math.max(.3,1.15-lvl*.005-t0*.006);if(spT<=0&&en.length<cap){const nb=1+(lvl>80&&Math.random()<.4?1:0);for(let i=0;i<nb;i++)spawn();spT=rate}
+/* sabres qui tournent */
+P.a+=dt*3.1*P.rot;const R=46*P.rad+12,br=15;
+for(const e of en){if(e.dead)continue;e.cd=Math.max(0,e.cd-dt);const dx=P.x-e.x,dy=P.y-e.y,m=Math.hypot(dx,dy)||1;e.x+=dx/m*e.sp*dt;e.y+=dy/m*e.sp*dt;
+const er=SP[e.k].r;
+if(m<er+13&&P.inv<=0){P.hp--;P.inv=1.4;shake=.25;flash=.25;K.sfx('bad');G.hudUp(true);if(P.hp<=0){G.lose();return}}
+if(e.cd<=0)for(let i=0;i<P.bl;i++){const a=P.a+i*6.283/P.bl,bx=P.x+Math.cos(a)*R,by=P.y+Math.sin(a)*R;if(Math.hypot(bx-e.x,by-e.y)<er+br){hit(e,1,bx,by);break}}}
+/* jet d'eau et fourche */
+if(P.jet>0){P.tj-=dt;if(P.tj<=0){P.tj=Math.max(.35,1.4-P.jet*.17);let b=null,bd=1e9;for(const e of en){if(e.dead)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}
+if(b&&bd<300){const m=bd||1;for(let i=0;i<Math.min(3,1+(P.jet>2)+(P.jet>4));i++){const sp=(i-.5*(Math.min(3,1+(P.jet>2)+(P.jet>4))-1))*.16;const ca=Math.cos(sp),sa=Math.sin(sp),ux=(b.x-P.x)/m,uy=(b.y-P.y)/m;proj.push({x:P.x,y:P.y,vx:(ux*ca-uy*sa)*360,vy:(ux*sa+uy*ca)*360,l:.9,d:2,p:1,w:1})}}}}
+if(P.fork>0){P.tf-=dt;if(P.tf<=0){P.tf=Math.max(.7,1.9-P.fork*.22);proj.push({x:P.x,y:P.y,vx:P.fx*300,vy:P.fy*300,l:1.1,d:3,p:3,w:2})}}
+for(let i=proj.length-1;i>=0;i--){const q=proj[i];q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.l<=0){proj.splice(i,1);continue}
+for(const e of en){if(e.dead||q.hit&&q.hit.indexOf(e)>=0)continue;if(Math.hypot(e.x-q.x,e.y-q.y)<SP[e.k].r+8){(q.hit=q.hit||[]).push(e);hit(e,q.d,q.x,q.y);q.p--;if(q.p<=0){q.l=0;break}}}}
+en=en.filter(e=>!e.dead);
+/* graines : on les ramasse, elles replantent la forêt */
+const pr=48*P.mag;for(let i=seeds.length-1;i>=0;i--){const s=seeds[i];s.t+=dt;const dx=P.x-s.x,dy=P.y-s.y,m=Math.hypot(dx,dy);if(m<pr+18){s.x+=dx/(m||1)*Math.min(m,260*dt);s.y+=dy/(m||1)*Math.min(m,260*dt)}
+if(m<14){seeds.splice(i,1);xp++;K.sfx('tick');const nm=TREES[(trees.length+defr)%TREES.length];trees.push({x:P.x+(Math.random()-.5)*24,y:P.y+(Math.random()-.5)*24,k:(trees.length%TREES.length),g:0});if(trees.length>70)trees.shift();if(trees.length%4===1)K.float(sx(P.x),sy(P.y)-30,nm,'#c9ffb0');
+if(window.KwFX_PLAISIR&&xp%3===0)window.KwFX_PLAISIR.celebrer(K.fx,'pousse',sx(P.x),sy(P.y));
+if(xp>=xpNeed){xp=0;xpNeed+=3;G.offer();return}}}
+for(const t of trees)t.g=Math.min(1,t.g+dt*.6);
+hudT-=dt;if(hudT<=0){hudT=.25;G.hudUp()}
+if(shake>0)shake-=dt;
+if(t0>=dur)G.win()};
+G.offer=function(){const o=G.pool();if(!o.length)return;pend=o;K.sfx('win');K.playing=false;
+K.show('<div class="card"><h2>Tes outils s\'améliorent</h2><p class="sub">'+trees.length+' arbres replantés. Choisis une amélioration :</p>'+o.map((u,i)=>'<button class="up" data-i="'+i+'"><span>'+u.n+'<small>'+u.d+'</small></span><span class="pr">'+((ups[u.id]||0)+1)+'/'+u.max+'</span></button>').join('')+'</div>');
+document.querySelectorAll('.up').forEach(b=>b.onclick=()=>G.choose(+b.dataset.i))};
+G.choose=function(i){if(!pend)return;const u=pend[i]||pend[0];pend=null;G.apply(u);K.hide();K.playing=true;K.last=performance.now();K.mode='play';K.toast(u.n+' !',1400);G.hudUp(true)};
+G.win=function(){const r=P.hp/P.max,st=r>=.6?3:r>=.3?2:1;K.playing=false;K.finish({win:true,stars:st,line:defr+' plantes envahissantes défrichées, '+trees.length+' arbres replantés.'})};
+G.lose=function(){K.playing=false;K.finish({win:false,line:'Tu as défriché '+defr+' plantes. Garde tes distances et ramasse les graines pour t\'améliorer.'})};
+/* dessin des plantes : une forme par espèce, lisible sur l'herbe */
+function plant(c,e,s,T){const sp=SP[e.k],x=sx(e.x),y=sy(e.y),r=sp.r*s,w=Math.sin(T*3+e.ph)*.06;c.save();c.translate(x,y);
+ell(c,0,r*.6,r*.95,r*.35,'rgba(0,0,0,.2)');
+if(e.k===0){c.strokeStyle='#2f6d2f';c.lineWidth=r*.28;c.lineCap='round';for(let i=0;i<5;i++){const a=i*1.26+w;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(Math.cos(a)*r*.9,Math.sin(a)*r*.9-r*.2,Math.cos(a+.8)*r,Math.sin(a+.8)*r);c.stroke()}ell(c,0,0,r*.5,r*.5,'#3f8a3a');c.fillStyle='#c33';for(let i=0;i<3;i++){c.beginPath();c.arc(Math.cos(i*2.1)*r*.4,Math.sin(i*2.1)*r*.4,r*.12,0,6.283);c.fill()}}
+else if(e.k===1){ell(c,0,0,r,r*.85,'#4a8a3a');for(let i=0;i<7;i++){const a=i*.9+w;ell(c,Math.cos(a)*r*.55,Math.sin(a)*r*.5,r*.2,r*.2,['#ff9a3d','#ff5a8a','#ffd23d'][i%3])}}
+else if(e.k===2){ell(c,0,0,r,r*.9,'#3a7a3a');ell(c,-r*.2,-r*.2,r*.6,r*.5,'#4f9a4a');c.fillStyle='#d33';for(let i=0;i<4;i++){c.beginPath();c.arc(Math.cos(i*1.6+1)*r*.55,Math.sin(i*1.6+1)*r*.5,r*.14,0,6.283);c.fill()}}
+else if(e.k===3){for(let i=0;i<5;i++){const a=i*1.26-1.57+w;c.save();c.rotate(a);ell(c,r*.55,0,r*.62,r*.26,i%2?'#4e9a4e':'#5eaa5a');c.restore()}ell(c,0,0,r*.28,r*.28,'#ffd21f')}
+else if(e.k===4){c.fillStyle='#7a9a2f';c.beginPath();for(let i=0;i<14;i++){const a=i*.4488,rr=i%2?r*.6:r*1.05;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.closePath();c.fill();ell(c,0,0,r*.45,r*.45,'#a0c040');c.fillStyle='#ffd21f';c.beginPath();c.arc(r*.2,-r*.15,r*.16,0,6.283);c.fill()}
+else{for(let i=0;i<9;i++){const a=i*.7+w;c.save();c.rotate(a);c.fillStyle=i%2?'#4a8a4a':'#5aa05a';c.beginPath();c.moveTo(0,-r*.12);c.lineTo(r*1.1,0);c.lineTo(0,r*.12);c.fill();c.restore()}ell(c,0,0,r*.3,r*.3,'#3a6a3a')}
+if(e.hp<e.mh){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(-r*.8,-r*1.15,r*1.6,4);c.fillStyle='#ffe38a';c.fillRect(-r*.8,-r*1.15,r*1.6*Math.max(0,e.hp/e.mh),4)}
+c.restore()}
+function tree(c,t,s,T){const x=sx(t.x),y=sy(t.y),h=(14+t.k*2)*s*t.g,k=t.k;c.save();c.translate(x,y);ell(c,0,2*s,7*s*t.g,2.6*s*t.g,'rgba(0,0,0,.2)');c.strokeStyle='#6b4423';c.lineWidth=2.4*s;c.beginPath();c.moveTo(0,0);c.lineTo(0,-h);c.stroke();
+if(k===0){ell(c,0,-h-2*s,h*.7,h*.28,'#2f8a4a')}else if(k===1){ell(c,0,-h-1*s,h*.5,h*.45,'#c27a3a');ell(c,-h*.15,-h-3*s,h*.3,h*.25,'#d9a050')}else if(k===4){ell(c,0,-h,h*.55,h*.4,'#3f9a55')}
+else{for(let i=-2;i<=2;i++){c.strokeStyle=k===3?'#a83a3a':'#2f8a3a';c.lineWidth=1.8*s;c.beginPath();c.moveTo(0,-h);c.quadraticCurveTo(i*h*.3,-h-h*.35,i*h*.5,-h+h*.1);c.stroke()}}c.restore()}
+G.draw=function(c,dt){const W=K.W,H=K.H,s=S(),T=performance.now()/1000,w=WORLDS[wid||0];
+c.fillStyle=w[1];c.fillRect(0,0,W,H);if(!P)return;
+const sh=shake>0?(Math.random()-.5)*6:0;c.save();c.translate(sh,sh);
+/* herbe : touffes déterministes autour de la caméra */
+const gs=70*s,ox=-(cam.x*s)%gs,oy=-(cam.y*s)%gs,ix=Math.floor(cam.x*s/gs),iy=Math.floor(cam.y*s/gs);
+for(let j=-1;j<=H/gs+1;j++)for(let i=-1;i<=W/gs+1;i++){const h=(((i+ix)*73856093)^((j+iy)*19349663))>>>0;if(h%3===0){const px=ox+i*gs+(h%97)/97*gs,py=oy+j*gs+(h%89)/89*gs;ell(c,px,py,gs*.32,gs*.14,w[2])}
+if(h%11===0){const px=ox+i*gs+(h%53)/53*gs,py=oy+j*gs+(h%61)/61*gs;c.fillStyle=['#fff3a0','#ff9ab0','#ffffff'][h%3];c.beginPath();c.arc(px,py,2.4*s,0,6.283);c.fill()}}
+for(const t of trees)tree(c,t,s,T);
+for(const q of seeds){const bob=Math.sin(T*6+q.t*4)*2;c.fillStyle='#8a5a2a';c.beginPath();c.ellipse(sx(q.x),sy(q.y)+bob,5*s,3.4*s,.5,0,6.283);c.fill();c.fillStyle='#c9ffb0';c.beginPath();c.arc(sx(q.x)+1,sy(q.y)+bob-3*s,2.2*s,0,6.283);c.fill()}
+for(const e of en)plant(c,e,s,T);
+for(const q of proj){c.fillStyle=q.w===1?'#9fe6ff':'#e8e8e8';c.beginPath();if(q.w===1)c.arc(sx(q.x),sy(q.y),4.5*s,0,6.283);else{c.save();c.translate(sx(q.x),sy(q.y));c.rotate(Math.atan2(q.vy,q.vx));c.fillRect(-10*s,-1.4*s,20*s,2.8*s);c.fillRect(6*s,-5*s,2.6*s,10*s);c.restore()}c.fill()}
+/* joueur et sabres */
+const px=sx(P.x),py=sy(P.y),R=(46*P.rad+12)*s;
+c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1.5;c.beginPath();c.arc(px,py,R,0,6.283);c.stroke();
+for(let i=0;i<P.bl;i++){const a=P.a+i*6.283/P.bl,bx=px+Math.cos(a)*R,by=py+Math.sin(a)*R;c.save();c.translate(bx,by);c.rotate(a+1.57);c.fillStyle='#d8dde2';c.beginPath();c.moveTo(-4*s,-13*s);c.lineTo(5*s,-13*s);c.lineTo(3*s,12*s);c.lineTo(-3*s,12*s);c.closePath();c.fill();c.fillStyle='#6b4423';c.fillRect(-2.4*s,12*s,4.8*s,7*s);c.restore()}
+ell(c,px,py+9*s,13*s,5*s,'rgba(0,0,0,.25)');
+if(P.inv>0&&Math.floor(T*14)%2)c.globalAlpha=.5;
+ell(c,px,py,11*s,12*s,'#d6212b');ell(c,px,py-9*s,7.5*s,7.5*s,'#c68a5a');ell(c,px,py-13*s,16*s,6*s,'#e6c85a');ell(c,px,py-15*s,8*s,5.5*s,'#f0d878');c.globalAlpha=1;
+/* joystick flottant */
+if(joy){c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=3;c.beginPath();c.arc(joy.sx,joy.sy,34,0,6.283);c.stroke();const dx=joy.x-joy.sx,dy=joy.y-joy.sy,m=Math.hypot(dx,dy)||1,f=Math.min(34,m);c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.arc(joy.sx+dx/m*f,joy.sy+dy/m*f,15,0,6.283);c.fill()}
+c.restore();
+if(flash>0){c.fillStyle='rgba(214,33,43,'+flash*.9+')';c.fillRect(0,0,W,H)}
+/* barre de graines et de temps */
+const bw=Math.min(300,W*.7),bx=(W-bw)/2,by=H-30;c.fillStyle='rgba(10,20,30,.55)';c.fillRect(bx,by,bw,12);c.fillStyle='#c9ffb0';c.fillRect(bx,by,bw*Math.min(1,xp/xpNeed),12);c.fillStyle='#fff8ec';c.font='700 11px system-ui,sans-serif';c.textAlign='center';c.fillText('Graines '+xp+' / '+xpNeed+' · '+trees.length+' arbres replantés',W/2,by-5);
+c.fillStyle='rgba(10,20,30,.4)';c.fillRect(bx,by+14,bw,5);c.fillStyle='#ffe38a';c.fillRect(bx,by+14,bw*Math.min(1,t0/dur),5);
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({P:P,en:en,seeds:seeds,trees:trees,proj:proj,t0:t0,dur:dur,defr:defr,pend:pend,ups:ups,xp:xp,xpNeed:xpNeed});
+G.titleExtra=()=>'';
+
+K.boot(G);
+
+</script><script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>

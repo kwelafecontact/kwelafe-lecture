@@ -31,7 +31,7 @@
   {
    "id": "bichik-rush-v2",
    "cle": "3d:bichik-rush-v2",
-   "titre": "Bichik Rush v2",
+   "titre": "Bisik rush",
    "type": "3d",
    "publie": true,
    "kwfx": true,
@@ -109,7 +109,7 @@
   {
    "id": "cascade-pei-v2",
    "cle": "3d:cascade-pei-v2",
-   "titre": "Cascade Péi v2",
+   "titre": "Kaskad péi",
    "type": "3d",
    "publie": true,
    "kwfx": true,
@@ -1253,7 +1253,7 @@
   {
    "id": "ramasse-les-letchis",
    "cle": "ramasse-les-letchis",
-   "titre": "Ramasse les letchis !",
+   "titre": "Kas letchi",
    "type": "2d",
    "publie": true,
    "kwfx": true,

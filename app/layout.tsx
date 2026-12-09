@@ -18,6 +18,13 @@ export const metadata: Metadata = {
   manifest: config.studio ? "/manifest-studio.webmanifest" : "/manifest.webmanifest",
   appleWebApp: { capable: true, title: config.studio ? "Studio" : "Kwélafé", statusBarStyle: "default" },
   applicationName: NOM,
+  metadataBase: new URL(config.appUrl),
+  openGraph: {
+    type: "website", locale: "fr_FR", siteName: NOM, title: NOM,
+    description: config.studio ? "Les jeux péi de La Réunion." : "Explore La Réunion : lis, joue, découvre.",
+    images: [{ url: config.studio ? "/studio/icone-180.png" : "/visuels/accueil-reunion.webp" }],
+  },
+  twitter: { card: "summary_large_image" },
   icons: config.studio
     ? { icon: "/studio/favicon.png?v=2", shortcut: "/studio/favicon.png?v=2", apple: "/studio/icone-180.png?v=2" }
     : { icon: "/icone-192.png?v=2", shortcut: "/icone-192.png?v=2", apple: "/icone-180.png?v=2" },
@@ -45,11 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppliquerReglages />
         <RetourGlobal />
         {children}
-        <AccueilProjet studio={config.studio} paliers={[
-          { prix: "2,99", titre: "Un coup de pouce", url: config.studioAbonnementUrl },
-          ...(config.studioSoutien5Url ? [{ prix: "5,99", titre: "Je soutiens vraiment", url: config.studioSoutien5Url }] : []),
-          ...(config.studioSoutien9Url ? [{ prix: "9,99", titre: "Un grand soutien", url: config.studioSoutien9Url }] : []),
-        ]} />
+        <AccueilProjet studio={config.studio} kwelafeUrl={config.kwelafeUrl} />
         <EnregistrerSW />
         <Presence />
         {config.studio && <ManetteStudio />}

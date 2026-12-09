@@ -6,6 +6,7 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, melanger, attendre, qualite } from '../commun/kwelafe.js';
 import { kar, personnage, kaz, montagnes, cocotier, etiquette, ombrer } from '../commun/decor.js';
+import { MOTS, ETAPES } from './mots.js?v=1';
 import './sons.js?v=1'; // vrais bruitages ElevenLabs (repli : sons de synthèse)
 
 const VILLES = [
@@ -19,6 +20,21 @@ const VILLES = [
 const CASE = 1.3, PLACES_MAX = 5; // chaque car a de 1 à 5 places
 let COLS = 6, ROWS = 6;
 let niveau = stock.lire('kar-niveau', 1);
+// Mode « trankil » (anti-stress) : pas de malaise, de voleur ni de retard qui presse ; le mode « animé » garde tous les événements.
+let TRANKIL = stock.lire('kar-trankil', true) !== false;
+const NIVEAU_FIN = 150; // un tour complet de l'île : 15 étapes de 10 niveaux, puis on repart en boucle
+const detente = n => n % 5 === 0 && n % 25 !== 0;  // un niveau sur cinq : plus léger, pour respirer (sauf les grandes étapes, tous les 25)
+const etapeDe = n => ETAPES[Math.floor(((n - 1) % NIVEAU_FIN) / 10)];
+/** courbe de difficulté sur 150 niveaux : elle monte lentement, jamais d'un coup, et chaque cinquième niveau se détend */
+function plan(n) {
+  const m = ((n - 1) % NIVEAU_FIN) + 1, boucle = Math.floor((n - 1) / NIVEAU_FIN), d = detente(m);
+  let villes = m < 5 ? 3 : m < 15 ? 4 : m < 40 ? 5 : 6;
+  let lignes = 5 + Math.min(3, Math.floor(m / 12));
+  let obstacles = Math.min(5, Math.floor(m / 10)) + (boucle ? 1 : 0);
+  let sans = Math.min(0.3, 0.05 + m * 0.004);
+  if (d) { villes = Math.max(3, villes - 1); lignes = Math.max(5, lignes - 1); obstacles = 0; sans = Math.min(sans, 0.08); }
+  return { villes: Math.min(6, villes), lignes, obstacles: Math.min(6, obstacles), sans, detente: d, grande: m % 25 === 0, m };
+}
 let cellules = [], voyageurs = [], banc = [], fileKars = [], karActuel = null, fini = false, bancMax = 0;
 let session = 0, prochainAgent = 0, agentOccupe = false;
 let voitureQuai = null; // voiture garée sur la place du car : { obj, gare }
@@ -497,11 +513,28 @@ function placerDecor() {
   const k2 = kaz({ mur: '#8fd3e8', toit: '#5b6770', volets: '#ffffff', varangue: false }); k2.position.set(-14, 0, zBus() - 9); k2.rotation.y = 0.4; decor.add(k2);
   for (const [x, z] of [[12, 2], [-12, 1], [13, -3]]) cocotierKw(x, z);
   placerNuit();
+  // objets 3D ajoutés le 9 déc. 2026 (KwFX Paille 3D) : hibiscus rouges au bord de la gare, paille-en-queue qui plane dans le ciel
+  try {
+    const PA = window.KwFX_PAILLE3D;
+    if (PA) {
+      [[-8.4, 3.1, 1], [8.4, 3.1, 2]].forEach(([x, z, g]) => { const h = PA.hibiscus(THREE, { graine: g, echelle: 1.15 }); h.position.set(x, 0, zBus() + z); decor.add(h); });
+      if (pailleOiseau) pailleOiseau.liberer();
+      pailleOiseau = PA.pailleEnQueue(THREE, { scene, centre: [0, 7, zBus() + 3], rayon: 9, vitesse: 0.3, echelle: 1, graine: 4 });
+    }
+  } catch (e) { pailleOiseau = null; }
   const m = montagnes(260, 45, 3); m.position.set(0, -0.5, zBus() - 75); decor.add(m);
 }
 function placeBanc(i) { return new THREE.Vector3((i - (PLACES_BANC - 1) / 2) * 1.25, 0, zBanc()); }
 const HAUTEUR_ASSIS = 0.2;
 function versMonde(c, r) { return new THREE.Vector3((c - (COLS - 1) / 2) * CASE, 0, (r - (ROWS - 1) / 2) * CASE); }
+
+// ---------- Rythme du niveau : étapes du tour de l'île, niveaux de détente, mot péi ----------
+function annonceNiveau(PL) {
+  const m = PL.m, etape = etapeDe(niveau), debut = (m - 1) % 10 === 0;
+  if (PL.grande) ui.bulle(`Grande étape à ${etape} ! Niveau ${niveau}`, '#ffc928');
+  else if (PL.detente) ui.bulle(TRANKIL ? 'Niveau détente : respire, on se fait plaisir' : 'Niveau détente : un peu plus de calme', '#7dff9a');
+  else if (debut) ui.bulle(`Étape ${Math.floor((m - 1) / 10) + 1} sur 15 : ${etape}`, '#7ec8ff');
+}
 
 // ---------- Génération du niveau ----------
 function lancerNiveau() {
@@ -513,11 +546,12 @@ function lancerNiveau() {
   if (karActuel) scene.remove(karActuel.obj);
   if (voitureQuai) scene.remove(voitureQuai.obj); voitureQuai = null;
   fileKars.forEach(k => k.obj && scene.remove(k.obj));
-  const nbVilles = Math.min(3 + Math.floor((niveau - 1) / 2), 6);
-  COLS = 6; ROWS = Math.min(5 + Math.floor(niveau / 3), 8);
+  const PL = plan(niveau);
+  const nbVilles = PL.villes;
+  COLS = 6; ROWS = PL.lignes;
   monde.redimensionner(); placerDecor();
   const total = COLS * ROWS;
-  const nbObstacles = Math.min(Math.floor(niveau / 2), 5);
+  const nbObstacles = PL.obstacles;
   let nbVoyageurs = Math.floor((total - nbObstacles) / 3) * 3;
   nbVoyageurs = Math.min(nbVoyageurs, nbVilles * 3 * Math.ceil(nbVoyageurs / (nbVilles * 3)));
   // répartition par ville en multiples de 3
@@ -542,7 +576,7 @@ function lancerNiveau() {
       cellules[i] = 'X';
     } else if (k < sacs.length) {
       const ville = sacs[k++];
-      const ticketOk = Math.random() >= Math.min(0.1 + niveau * 0.03, 0.3); // quelques resquilleurs sans ticket
+      const ticketOk = Math.random() >= PL.sans; // quelques resquilleurs sans ticket
       const obj = voyageur3D(ville, ticketOk);
       const disque = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshStandardMaterial({ color: VILLES[ville].couleur, roughness: 0.6 }));
       disque.rotation.x = -Math.PI / 2; disque.position.y = 0.015; obj.add(disque); obj.userData.disque = disque;
@@ -568,7 +602,7 @@ function lancerNiveau() {
     restants[v] -= capacite; moyenne[v] += 1.2;
     fileKars.push({ ville: v, capacite, duree: dureeStation(capacite) });
   }
-  ui.maj('niveau', niveau); majCompteur(); majGain();
+  ui.maj('niveau', niveau); majCompteur(); majGain(); annonceNiveau(PL);
   HORLOGE.min = 7 * 60 + 30;
   karActuel = null;
   arriveeKar();
@@ -639,6 +673,7 @@ async function arriveeKar() {
   attendre(0.4).then(() => { if (sid === session) { son.klaxon(); setTimeout(() => { if (sid === session) son.klaxon(); }, 280); } }); // il klaxonne en arrivant
   await anime(1.1, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
   if (sid !== session) return;
+  son.porteCar && son.porteCar(); // sifflement de la porte pneumatique
   await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
   if (sid !== session) return;
   k.pret = true;
@@ -719,7 +754,7 @@ async function monter(p, chemin) {
     fin();
     return;
   }
-  son.clic();
+  son.ticket ? son.ticket() : son.clic(); // le ticket est validé
   monde.particules.jet(p.obj.position.clone().setY(1.1), 0x7dff9a, { n: 8, vitesse: 2, vie: 0.5, eclat: 2 });
   if (p.obj.userData.ticket) p.obj.userData.ticket.visible = false;
   await anime(0.2, t => { p.obj.scale.setScalar(1 - t); p.obj.position.z = porte.z - t * 0.6; });
@@ -1014,7 +1049,7 @@ monde.chaque(dt => {
   dt = Math.min(dt, 0.1);
   HORLOGE.min += dt * MIN_PAR_S;
   const k = karActuel;
-  if (k && k.pret && !k.parti && !k.pretDepart && !k.bloque && k.reserves <= k.montes) { k.reste -= dt; if (k.reste <= 0) signalerDepart(k, true); }
+  if (k && k.pret && !k.parti && !k.pretDepart && !k.bloque && k.reserves <= k.montes && !TRANKIL) { k.reste -= dt; if (k.reste <= 0) signalerDepart(k, true); }
   if (k && k.invite && k.invite.visible) k.invite.scale.setScalar(1 + 0.08 * Math.sin(performance.now() / 180));
   derniereMajH += dt; if (derniereMajH > 0.4) { derniereMajH = 0; majHoraires(); }
 });
@@ -1105,7 +1140,7 @@ function majPop() {
 }
 
 // ---------- Insectes de KwFX (papillons, abeilles, guêpe jaune) autour des flamboyants ----------
-let insectes = null;
+let insectes = null, pailleOiseau = null;
 function placerInsectes(arbres) {
   if (insectes) { try { insectes.liberer(); } catch (e) { /* rien */ } insectes = null; }
   const M = window.KwFX_INSECTES3D; if (!M) return;
@@ -1121,6 +1156,7 @@ function placerInsectes(arbres) {
     insectes.creer('guepe', { taille: 2.6, graine: 99, position: [x0 + 1.5, 2.2, z0 + 2.2], zone: { centre: [x0, 2.2, z0 + 1.5], rayon: 3 } });
   } catch (e) { insectes = null; }
 }
+monde.chaque(dt => { if (pailleOiseau) { pailleOiseau.objet.visible = meteo.niveau < 0.6; pailleOiseau.maj(dt > 0 ? dt : 0); } });
 monde.chaque(dt => { if (insectes) { const n = meteo.niveau; insectes.vent(0.15 + n); insectes.maj(dt > 0 && n <= 0.6 ? Math.min(dt, 0.05) : 0); insectes.liste.forEach(a => { a.objet.visible = n < 0.6; }); } });
 monde.chaque(dt => {
   meteo.reste -= dt; if (meteo.reste <= 0) changerMeteo();
@@ -1182,7 +1218,7 @@ async function nourrir(p) {
   const sid = session, type = vendeurChoisi;
   if (type !== p.besoin) {
     vendeurChoisi = null; son.erreur();
-    ui.bulle(p.besoin === 'eau' ? 'J’ai soif ! Il me faut de l’eau' : 'J’ai faim ! Je veux un samoussa', '#ffc928');
+    ui.bulle(p.besoin === 'eau' ? 'Mon gozié lé sèk ! (J’ai soif)' : 'Mon vant i kri ! (J’ai faim)', '#ffc928');
     const x0 = p.obj.position.x; anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
     return;
   }
@@ -1260,7 +1296,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (p.parti) return;
   if (p.faim) { // un voyageur affamé ne bouge pas tant qu'on ne l'a pas nourri
     if (vendeurChoisi) { nourrir(p); return; }
-    son.erreur(); ui.bulle(p.besoin === 'eau' ? 'J’ai soif ! Va voir le vendeur de boissons' : 'J’ai faim ! Va voir le vendeur de samoussas', '#ffc928');
+    son.erreur(); ui.bulle(p.besoin === 'eau' ? 'Mon gozié lé sèk ! Va voir le vendeur de boissons' : 'Mon vant i kri ! Va voir le vendeur de samoussas', '#ffc928');
     const x0 = p.obj.position.x;
     anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
     return;
@@ -1277,6 +1313,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   const versKar = peutEmbarquer(p.ville);
   if (!versKar && banc.indexOf(null) < 0) { defaite(); return; }
   p.parti = true; cellules[p.r * COLS + p.c] = null;
+  E('trouve', p.obj, { couleur: VILLES[p.ville] ? VILLES[p.ville].couleur : '#ffc928' }); // petite victoire : il est sorti de la foule
   if (versKar) {
     karActuel.reserves++;
     monter(p, pts);
@@ -1286,6 +1323,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
     son.clic();
     await marcher(p, [...pts, placeBanc(libre)]);
     p.obj.rotation.y = 0; p.arrive = true;
+    E('trouve', p.obj, { couleur: '#7dff9a' });
     await anime(0.22, t => { p.obj.position.y = HAUTEUR_ASSIS * t; }, ease.douce); // il s'assoit
     p.obj.position.y = HAUTEUR_ASSIS; p.assis = true; if (p.obj.userData.disque) p.obj.userData.disque.visible = false;
     bancMax = Math.max(bancMax, banc.filter(Boolean).length);
@@ -1302,20 +1340,22 @@ async function victoire() {
   const cible = cibleNiveau(), etoiles = gainNiveau >= cible * 1.6 ? 3 : gainNiveau >= cible ? 2 : 1; // le but : faire un maximum d’argent
   const record = gainNiveau > (gare.meilleur || 0); if (record) { gare.meilleur = gainNiveau; sauver(); }
   niveau++; stock.ecrire('kar-niveau', niveau);
-  gagner(10 * etoiles); progres('niveaux'); if (etoiles === 3) progres('trois');
+  const fait = niveau - 1, PL = plan(fait), mot = MOTS[(fait - 1) % MOTS.length];
+  gagner(10 * etoiles + (PL.detente ? 10 : 0) + (PL.grande ? 40 : 0)); progres('niveaux'); if (etoiles === 3) progres('trois');
+  celebrerPlaisir('livraison');
   nouveauJour();
   const defi = gare.jour.defis.find(d => !d.fait), restant = gare.jour.defis.filter(d => !d.fait).length;
   const P = POOL.find(x => defi && x.id === defi.id);
-  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles,
-    texte: `Les cars jaunes roulent vers toute l’île. Tu as gagné ${gainNiveau} pièces dans ce niveau (objectif ${cible}) : ${gare.pieces} pièces en tout.${record ? ' Nouveau record !' : ''}`,
-    info: P ? `🎯 Objectif du jour : ${P.texte(defi.cible)} (${defi.val} sur ${defi.cible}). Encore ${restant} à réussir pour ouvrir le coffre du jour.` : `🌋 Les trois objectifs du jour sont réussis, bravo ! Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}.`,
+  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${fait} réussi · ${etapeDe(fait)}${fait % NIVEAU_FIN === 0 ? ' · tour de l’île terminé !' : ''}`, etoiles,
+    texte: `${mot[2]} Mot péi : « ${mot[0]} » veut dire « ${mot[1]} ». ${innerHeight < 500 ? '' : 'Les cars jaunes roulent vers toute l’île. '}Tu as gagné ${gainNiveau} pièces dans ce niveau (objectif ${cible}) : ${gare.pieces} pièces en tout.${record ? ' Nouveau record !' : ''}`,
+    info: innerHeight < 500 ? '' : P ? `🎯 Objectif du jour : ${P.texte(defi.cible)} (${defi.val} sur ${defi.cible}). Encore ${restant} à réussir pour ouvrir le coffre du jour.` : `🌋 Les trois objectifs du jour sont réussis, bravo ! Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}.`,
     boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
   lancerNiveau();
 }
 async function defaite() {
   if (fini) return; fini = true;
   son.erreur(); E('defaite', null, { grave: true });
-  await ui.ecran({ titre: 'Le quai est bloqué !', texte: 'Plus personne ne peut monter ni attendre : la partie est terminée. La prochaine fois, fais d’abord sortir les voyageurs du car qui est à quai.', boutons: [{ id: 'ok', texte: 'Réessayer' }] });
+  await ui.ecran({ titre: 'Le quai est plein', texte: TRANKIL ? 'Pas de souci : on recommence ce niveau tranquillement. Astuce : fais d’abord sortir les voyageurs du car qui est à quai.' : 'Plus personne ne peut monter ni attendre : la partie est terminée. La prochaine fois, fais d’abord sortir les voyageurs du car qui est à quai.', boutons: [{ id: 'ok', texte: 'Réessayer' }] });
   lancerNiveau();
 }
 
@@ -1326,7 +1366,7 @@ let flore = null, plantesKw = [];
 const tempo = new Set(); // objets temporaires de la scène (ambulance, contrôleurs, voleur…) : retirés à chaque niveau
 const ajt = o => { scene.add(o); tempo.add(o); return o; };
 const ret = o => { scene.remove(o); tempo.delete(o); };
-const cibleNiveau = () => 30 + niveau * 10;
+const cibleNiveau = () => 30 + Math.min(((niveau - 1) % NIVEAU_FIN) + 1, 40) * 10; // l'objectif s'arrête de monter au niveau 40
 function majGain() { ui.maj('gain', `${gainNiveau}/${cibleNiveau()}`); }
 function perdre(m, pos) {
   const r = Math.min(m, gare.pieces); gare.pieces -= r; gainNiveau = Math.max(0, gainNiveau - m);
@@ -1501,6 +1541,7 @@ async function descendre(k, sid) {
 async function descendre1(i, sid, couleur) {
   const o = personnage(couleur, Math.random() < 0.3), d = { obj: o }, fraude = Math.random() < 0.45;
   const valise = boite(0.22, 0.3, 0.12, Std({ color: 0x5a3a22 }), 0.28, 0.2, 0.05); o.add(valise);
+  if (i === 0 && son.valise) son.valise(); // une valise à roulettes sur le quai
   o.position.set(1.6, 0, zBus() + 0.6); o.scale.setScalar(0.01); ajt(o);
   anime(0.25, t => o.scale.setScalar(Math.max(0.01, t)), ease.douce);
   await marcher(d, [new THREE.Vector3(1.8, 0, zBus() + 1.4), new THREE.Vector3(3.2 + i * 0.45, 0, zBus() + 1.4)]);
@@ -1617,7 +1658,7 @@ function demarrerMusique(v, sid) {
     son.combo(melodie[i++ % melodie.length]);
     if (i % 4 === 0) pastille(v.obj.position, '♪', '#7b3fd0', 1.9);
   }, 320);
-  if (niveau >= 2 && Math.random() < 0.45) lancerVoleur(v, sid);
+  if (niveau >= 2 && !TRANKIL && Math.random() < 0.45) lancerVoleur(v, sid);
 }
 async function lancerVoleur(v, sid) {
   await attendre(1.8 + Math.random());
@@ -1677,7 +1718,7 @@ monde.chaque(dt => {
   if (!(dt > 0) || fini || ui.voile.classList.contains('ouvert') || popActif === 'boutique') return;
   dt = Math.min(dt, 0.1);
   mal.reste -= dt;
-  if (mal.reste <= 0) { mal.reste = 32 + Math.random() * 28; if (niveau >= 2 && !mal.actif) declencherMalaise(); }
+  if (mal.reste <= 0) { mal.reste = 32 + Math.random() * 28; if (niveau >= 2 && !mal.actif && !TRANKIL) declencherMalaise(); }
   const p = mal.actif;
   if (p && p.malaise) {
     const m = p.malaise;
@@ -1693,6 +1734,7 @@ monde.chaque(dt => {
 function majAutresBoutons() {
   const r = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
   const a = r(mal.prochain), c = r(ctl.prochain), po = r(vol.prochain);
+  boutonAmbu.style.display = boutonPolice.style.display = TRANKIL ? 'none' : ''; // pas de malaise ni de voleur en mode trankil
   boutonAmbu.disabled = mal.occupe || a > 0; boutonAmbu.textContent = mal.occupe ? '🚑 En route…' : a > 0 ? `🚑 ${a} s` : '🚑 Ambulance';
   boutonAmbu.classList.toggle('alerte', !!mal.actif && !mal.occupe && a === 0);
   boutonControle.disabled = ctl.occupe || c > 0; boutonControle.textContent = ctl.occupe ? '🎫 Contrôle…' : c > 0 ? `🎫 ${c} s` : '🎫 Contrôle';
@@ -1717,21 +1759,28 @@ son.erreur = function () {
   const now = performance.now(); if (now - dernierEffetErreur > 600) { dernierEffetErreur = now; E('erreur'); }
   return r;
 };
+// KwFX Plaisir (écho de toucher, fêtes) et KwFX Perf (résolution dynamique) : branchés comme dans Koup Kann
+const PLAISIR = window.KwFX_PLAISIR, FXP = { joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) };
+function celebrerPlaisir(moment) { try { if (PLAISIR) PLAISIR.celebrer(FXP, moment, innerWidth / 2, innerHeight * 0.4); } catch (e) { /* rien */ } }
+try { if (PLAISIR) PLAISIR.echoToucher(FXP, { intensite: 0.3 }); } catch (e) { /* rien */ }
+const PERF = (() => { try { return window.KwFX_PERF ? KwFX_PERF.installer({ THREE, renderer: monde.renderer, nom: 'kar-pei', min: 0.6, max: 1, cibleMs: 16.7 }) : null; } catch (e) { return null; } })();
 ui.init({ titre: 'Kar Péi' });
 ui.stat('niveau', 'Niveau', niveau);
 ui.stat('kars', 'Cars', 0);
 ui.stat('pieces', 'Pièces', gare.pieces);
 ui.stat('gain', 'Objectif', '0');
 ui.stat('meteo', 'Météo', '☀️');
-if (new URLSearchParams(location.search).has('debug')) window.__kar = { fx: () => fx, serie: () => serie, THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
+if (new URLSearchParams(location.search).has('debug')) window.__kar = { oiseau: () => pailleOiseau, victoire, chemin, niveau: n => { niveau = n; stock.ecrire('kar-niveau', n); lancerNiveau(); }, plan, etapeDe, trankil: () => TRANKIL, fx: () => fx, serie: () => serie, THREE, gare, gagner, progres, majPop, acheterAmelio, jourCle, departCar, voiture: () => voitureQuai, insectes: () => insectes, fileKars: () => fileKars, monde, forcerMeteo, vent, meteo, faim, perdreParapluie, lancerRafale, etal: () => etal, nourrir, toucherVendeur, parasVolants: () => parasVolants, majFaim, voyageurs: () => voyageurs, kar: () => karActuel, banc: () => banc, appelerAgent, arriveeVoiture, volTest: () => lancerVoleur(voitureQuai, session), appelerAmbulance, appelerControle, appelerPolice, declencherMalaise, nuit, mal, ctl, vol, lancerVoleur, demarrerMusique, verifierBlocage, flore: () => flore, fileKars: () => fileKars };
 son.ambiance('ville');
 demarrerFx();
 majPop();
 lancerNiveau();
-ui.chargementFini();
-ui.ecran({
+ui.chargementFini(); window.PRET = true;
+{ const choix = ui.ecran({
   titre: 'Kar Péi', sousTitre: 'La gare routière est pleine de voyageurs',
-  texte: 'Touche un voyageur pour le faire sortir de la foule. S’il va dans la ville du car à quai, il monte. Sinon, il s’assoit sur un banc. Quand son car est à quai, touche-le pour le faire monter. Si les bancs sont pleins, c’est perdu !',
-  info: 'Un voyageur a faim ou soif ? Touche le vendeur de samoussas ou celui des boissons, puis le voyageur : tu gagnes des pièces à dépenser dans la boutique de la gare 🏪. Relève aussi les trois objectifs du jour 🎯. Chaque car reste à quai un temps limité : regarde le tableau des horaires. Quand le car est plein, touche-le pour le faire partir. Si une voiture se gare à sa place, appelle l’agent pour la faire partir. Et attention aux rafales de vent : un parapluie mal tenu s’envole ! Les cars jaunes du réseau interurbain relient les grandes villes de l’île : Saint-Denis, Saint-Paul, Saint-Pierre, Saint-Benoît, Saint-André, Saint-Louis…',
-  boutons: [{ id: 'ok', texte: 'Jouer' }],
+  texte: 'Touche un voyageur pour le faire sortir de la foule : il monte dans son car ou s’assoit sur un banc.',
+  info: innerHeight < 500 ? '' : 'Trankil : sans voleur ni retard. Animé : tous les événements.', // écran bas (paysage) : consigne seule, rien ne passe sous les boutons
+  boutons: [{ id: 'trankil', texte: 'Jouer trankil 🌴' }, { id: 'anime', texte: 'Jouer animé ⚡' }],
 });
+  choix.then(id => { TRANKIL = id !== 'anime'; stock.ecrire('kar-trankil', TRANKIL); if (!TRANKIL) ui.bulle('Mode animé : attention au voleur et aux malaises !', '#ff8c1a'); }); }
+

@@ -34,7 +34,7 @@ var bCo=L.barre($('e2j'),{label:'Rhizome bien cuit',min:0,max:100,zones:[[0,40,'
 var Ts=L.curseur($('e3c'),{id:'Ts',label:'Température de l\'air de séchage',min:30,max:80,step:1,val:50,fmt:function(v){return v+' °C'},aide:'Au-dessus de 60 °C, les composés volatils et les curcuminoïdes se dégradent.'});
 var bEa=L.barre($('e3j'),{label:'Eau restante (% de la matière sèche)',min:0,max:500,zones:[[0,15,'ok'],[15,60,'warn'],[60,500,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Objectif : environ 11 %.'});
 var bJo=L.barre($('e3j'),{label:'Jours de séchage',min:0,max:30,zones:[[0,30,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' j'}});
-var bPe=L.barre($('e3j'),{label:'Matière colorante perdue au séchage',min:0,max:50,zones:[[0,15,'ok'],[15,30,'warn'],[30,50,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Jusqu\'à 38 % dans l\'étude citée.'});
+var bPe=L.barre($('e3j'),{label:'Matière colorante écartée au séchage',min:0,max:50,zones:[[0,15,'ok'],[15,30,'warn'],[30,50,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Jusqu\'à 38 % dans l\'étude citée.'});
 var Gr=L.curseur($('e4c'),{id:'Gr',label:'Finesse de la poudre',min:0,max:100,step:1,val:50,fmt:function(v){return v<34?'grossière':v<67?'moyenne':'fine'},aide:'Fine : grains sous 500 microns. Grossière : sous 750 microns.'});
 var bRe=L.barre($('e4j'),{label:'Poudre pour 100 kg de rhizomes frais',min:0,max:16,zones:[[0,10,'warn'],[10,16,'ok']],fmt:function(v){return v.toFixed(1).replace('.',',')+' kg'},aide:'Entre 9,8 et 14,5 kg selon les études.'});
 function nv(){peau=null;S={on:false,fin:false,eau:600,j:0,perte:0};$('bSech').disabled=false;$('e3m').innerHTML='';$('e1j').innerHTML=''}

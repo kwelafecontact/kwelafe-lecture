@@ -21,7 +21,7 @@
   function App() {
     this.store = new P.Stockage((function () { try { if (!TEST_NIVEAUX) return root.localStorage; var m = {}; return { getItem: function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;}, setItem: function(k,v){m[k]=String(v);}, removeItem: function(k){delete m[k];} }; } catch (e) { return null; } })());
     this.profil = this.store.charger();
-    this.ecran = 'accueil'; this.etat = 'PRET'; this.state = null; this.niveau = null; this.mode = null; this.occupe = false;
+    this.zen = null; this.jour = null; this.ecran = 'accueil'; this.etat = 'PRET'; this.state = null; this.niveau = null; this.mode = null; this.occupe = false;
     this.journal = []; this.essais = {}; this.timerIndice = 0; this.libre = false; this.dialog = null; this.fx = null; this.plateau = null; this.sons = new M.Sons('assets/audio/'); this.sono = new M.Sonotheque('assets/audio/kwfx/'); this.letchis = M.Letchis ? new M.Letchis() : null;
     this.reduitSysteme = false; // décision KWélafé : le réglage système « Réduire les animations » est ignoré (sinon aucun effet sur ses appareils). Le réglage du jeu « Mouvement réduit » reste disponible.
     this.sessionId = 0;
@@ -42,7 +42,9 @@
     var logo = h('div', 'logo', null, ac); h('span', 'sur-titre', 'Kwélafé', logo); h('h1', '', 'Match-3 Péi', logo); h('p', 'sous-titre', 'Trois fruits, un geste, toute l’île qui s’éveille.', logo);
     this.bJouer = h('button', 'btn grand', 'Jouer', ac); this.bJouer.id = 'btn-jouer';
     this.bReprendre = h('button', 'btn clair', 'Reprendre la partie', ac); this.bReprendre.id = 'btn-reprendre';
+    this.bTrankil = h('button', 'btn trankil', 'Mode Trankil', ac); this.bTrankil.id = 'btn-trankil'; // sans chrono, sans échec : jouer pour se détendre
     this.bNiveaux = h('button', 'btn clair', 'Niveaux', ac); this.bNiveaux.id = 'btn-niveaux';
+    this.bJour = h('button', 'btn clair', 'Défi du jour', ac); this.bJour.id = 'btn-jour'; // un niveau par jour, le même pour tout le monde
     this.bDefi = h('button', 'btn clair', 'Défi 60 secondes', ac); this.bDefi.id = 'btn-defi60'; // mode choisi par le joueur : faire le maximum de points en une minute
     this.bReglagesA = h('button', 'btn discret', 'Réglages', ac); this.bReglagesA.id = 'btn-reglages';
     h('p', 'mention', (TEST_NIVEAUX ? 'Mode test : tous les niveaux ouverts, sauvegarde de session uniquement. ' : 'Édition candidate : 150 niveaux. ') + 'Aucun achat, aucune publicité. Le seul chronomètre est le Défi 60 secondes, que tu choisis toi-même.', ac);
@@ -68,11 +70,15 @@
     this.eToast = h('div', 'toast', '', this.eScene); this.eToast.setAttribute('role', 'status'); this.eToast.setAttribute('aria-live', 'polite');
     this.eCombo = h('div', 'combo', '', this.eScene); this.eCombo.setAttribute('aria-hidden', 'true');
     this.bocal = M.Bocal ? new M.Bocal({ scene: this.eScene, plateau: function () { return self.plateau; }, barre: this.eBarre, reduit: function () { return self._reduit(); } }) : null; // le bocal magique (décor)
+    this.savoir = M.Savoir ? new M.Savoir({ scene: this.eScene, profil: this.profil, sauver: function () { self.sauverProfil(); }, surFiche: function () { if (self._fxp && root.KwFX_PLAISIR) root.KwFX_PLAISIR.celebrer(self._fxp, 'semis', root.innerWidth / 2, root.innerHeight * 0.62); } }) : null; // fiches « Savoir péi »
+    this.ambiance = M.Ambiance ? new M.Ambiance({ scene: this.eScene, apres: this.eFond, reduit: function () { return self._reduit(); } }) : null; // pétales et lucioles (KwFX Perf)
     this.eDialogs = h('div', 'dialogs', null, rac);
     // événements
     this.bJouer.onclick = function () { self.jouerProchain(); };
     this.bReprendre.onclick = function () { var n = self.store.partieEnCours(); if (n) self.lancer(n, { reprise: true }); };
     this.bNiveaux.onclick = function () { self.afficher('niveaux'); };
+    this.bTrankil.onclick = function () { self.lancer('trankil'); };
+    this.bJour.onclick = function () { self.lancer('jour'); };
     this.bDefi.onclick = function () { self.lancer('defi60'); };
     this.bReglagesA.onclick = function () { self.reglages(); };
     this.bRetourN.onclick = function () { self.afficher('accueil'); };
@@ -91,7 +97,7 @@
     if (nom !== 'jeu' && this.sono) this.sono.arreterBoucles(0.8);
     this.eAccueil.hidden = nom !== 'accueil'; this.eNiveaux.hidden = nom !== 'niveaux'; this.eJeu.hidden = nom !== 'jeu';
     if (this.bocal) this.bocal.afficher(nom === 'jeu');
-    if (nom !== 'jeu') { this._defiArreter(); this.defi = null; if (this.eJeu) this.eJeu.classList.remove('defi60'); }
+    if (nom !== 'jeu') { this._defiArreter(); this.defi = null; this.zen = null; this.jour = null; if (this.eJeu) { this.eJeu.classList.remove('defi60'); this.eJeu.classList.remove('trankil'); } if (this.ambiance) this.ambiance.arreter(); if (this.savoir) this.savoir.cacher(); }
     if (nom === 'accueil') {
       var n = this.store.partieEnCours(); this.bReprendre.hidden = !n; if (n) this.bReprendre.textContent = 'Reprendre le niveau ' + n;
       this.bDefi.textContent = 'Défi 60 secondes' + (this.profil.record60 ? ' · record ' + this.profil.record60 : '');
@@ -173,6 +179,7 @@
     if (!this.plateau || this.ecran !== 'jeu') return;
     var p = this.plateau, dpr = Math.min(3, root.devicePixelRatio || 1);
     this.eJeu.classList.toggle('paysage', root.innerWidth >= root.innerHeight * 1.15); // l'orientation décide avant la mesure
+    if (this.chapitre && this.ecran === 'jeu') this._fond(this.chapitre);
     var r = this.eHote.getBoundingClientRect();
     // grille un peu plus petite : marge de 20 px de chaque côté et une demi-case de respiration en hauteur, pour laisser de la place au zoom des combos
     var cs = Math.floor(Math.min((r.width - 8 - 40) / p.cols, (r.height - 8) / (p.rows + 0.6)));
@@ -207,13 +214,26 @@
       var essai = this.essais.defi60 || 0;
       return Object.assign({}, base, { id: 'defi60', moves: 9999, objectives: [{ type: 'collect', piece: base.pool[0], count: 99999999 }], obstacles: [], seed: (Date.now() % 1000003) + essai * 7919 });
     }
+    if (n === 'trankil') { // Mode Trankil : plateau 7 x 7, sans limite de coups, sans chrono, sans obstacle ; le décor change à chaque séance
+      var b = D.niveaux.filter(function (l) { return l.id === 3; })[0]; if (!b) return null;
+      var chapAlea = 1 + (Math.floor(Math.random() * 10)), pool = ['letchi', 'mangue', 'citron', 'vanille', 'feuille'];
+      return Object.assign({}, b, { id: 'trankil', chapter: chapAlea, moves: 99999, pool: pool, objectives: [{ type: 'collect', piece: 'letchi', count: 99999999 }], obstacles: [], seed: (Date.now() % 1000003) });
+    }
+    if (n === 'jour') { // Défi du jour : un niveau du jeu choisi par la date, avec 3 coups de plus, le même pour tous les joueurs ce jour-là
+      var dn = M.jourNumero(), ids = D.slice.niveaux.filter(function (i) { return i >= 5 && i <= 60; }), id = ids[(dn * 7) % ids.length];
+      var lj = D.niveaux.filter(function (l) { return l.id === id; })[0]; if (!lj) return null;
+      return Object.assign({}, lj, { id: 'jour', moves: lj.moves + 3, seed: dn * 131 + 17, _source: id });
+    }
     return D.niveaux.filter(function (l) { return l.id === n; })[0];
   };
+  M.jourCle = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  M.jourNumero = function () { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
 
   App.prototype.lancer = function (n, opts) {
     opts = opts || {}; var self = this, lv = this._niveauDef(n); if (!lv) return;
     this._fermerDialog(true); this.sessionId++; this.libre = false; this.mode = null; this.occupe = false; this.clearIndice();
     this._defiArreter(); this.defi = (n === 'defi60') ? { actif: true, restant: 60, demarre: false, fini: false, termine: false } : null; this.eJeu.classList.toggle('defi60', !!this.defi);
+    this.zen = (n === 'trankil') ? { fruits: 0, palier: 0, debut: Date.now(), vagues: 0, serieMax: 0 } : null; this.jour = (n === 'jour') ? { date: M.jourCle() } : null; this.eJeu.classList.toggle('trankil', !!this.zen);
     var memeNiveau = !!(this.niveau && this.niveau.id === lv.id && this.ecran === 'jeu');
     this.niveau = lv; this.afficher('jeu'); if (this.letchis) this.letchis.debut(); if (this.bocal) this.bocal.reset();
     if (!this.moteur) this.moteur = new Mo.Moteur({});
@@ -234,21 +254,31 @@
     if (this.bocal) this.bocal.fx = this.fx;
     this.plateau.fx = this.fx; this.fx.sono = this.sono; this.fx.surveiller(); this._garde();
     if (!this.ia) { this.ia = new M.IA({ fx: this.fx, hote: this.eScene, debug: QS.get('debug') === '1' }); this.fx.brancherIA(this.ia); }
+    if (!this._plaisir && root.KwFX_PLAISIR) { // KwFX Plaisir : un éclat doux à chaque toucher, joué par le Directeur KwFX (le Maître de jeu d'iakwfx le voit) ; tout vient d'un geste réel du joueur
+      var FXP = {
+        joue: function (nom, o) { try { if (!self.fx || self.ecran !== 'jeu') return; var d = self.ia && self.ia.dir; if (d && d.joue) { d.joue(nom, o); return; } if (!self.fx.visuel()) return; var r = self.eScene.getBoundingClientRect(); self.fx.nx.effet('etoiles', { x: o.x - r.left, y: o.y - r.top, echelle: 0.18 + (o.intensite || 0.3) * 0.5 }); } catch (e) {} },
+        evenement: function (t, o) { try { var d = self.ia && self.ia.dir; if (d && d.evenement) d.evenement(t, o); } catch (e) {} }
+      };
+      this._fxp = FXP;
+      this._plaisir = root.KwFX_PLAISIR.echoToucher(FXP, { effet: 'eclat', intensite: 0.3, actif: function () { return self.ecran === 'jeu' && !self.dialog && !self._reduit(); } });
+    }
     this._appliquerReglages();
     var chap = D.chapitres.filter(function (c) { return c.id === lv.chapter; })[0] || D.chapitres[0];
     this.chapitre = chap; this.fx.chapitreActif(chap); this.fx.vider(); if (this.ia) this.ia.debut();
     this._ambiance(chap);
-    this.eFond.style.backgroundImage = 'url(' + (chap.image || ('assets/decors/' + lv.decor + '.svg')) + ')';
+    this._fond(chap, lv.decor);
     var state = null, reprise = false;
     if (opts.reprise) { state = this.store.chargerPartie(lv, M.Rng); reprise = !!state; if (!state) this.toast('La partie sauvegardée ne peut pas être reprise : nouvelle partie.'); }
     if (opts.reprise && this.defi) { this.defi = null; }
-    if (!state) { var seed = lv.seed + (this.defi ? 0 : (this.essais[n] || 0) * 7919); if (QS.get('seed')) seed = +QS.get('seed') || seed; state = R.creerPartie(lv, { seed: seed }); this.store.effacerPartie(); }
+    if (!state) { var seed = lv.seed + ((this.defi || this.jour) ? 0 : (this.essais[n] || 0) * 7919); if (QS.get('seed')) seed = +QS.get('seed') || seed; state = R.creerPartie(lv, { seed: seed }); this.store.effacerPartie(); }
     this.state = state; this.depart = { movesTotal: state.movesTotal };
     if (this.defi) this._defiPreparer();
-    this.eTitreN.textContent = this.defi ? 'Défi 60 secondes' : 'Niveau ' + n + (opts.brouillon ? ' (brouillon)' : '') + ' · ' + chap.nom;
+    this.eTitreN.textContent = this.defi ? 'Défi 60 secondes' : this.zen ? 'Mode Trankil · ' + chap.nom : this.jour ? 'Défi du jour · ' + chap.nom : 'Niveau ' + n + (opts.brouillon ? ' (brouillon)' : '') + ' · ' + chap.nom;
     this._construireObjectifs(); this._majHud(true);
     this.plateau.charger(state, lv); this._layout();
     this.plateau.activer(true); this.etat = 'PRET'; this.armerIndice();
+    if (this.savoir) this.savoir.nouvellePartie();
+    if (this.ambiance) { this.ambiance.decor(chap.decor); this.ambiance.demarrer(); }
     this._don();
     this.journalAjouter('niveau', { n: n, seed: state.seed, reprise: reprise });
     if (memeNiveau && !reprise) this._evt('level.restarted', { n: n, seed: state.seed });
@@ -273,6 +303,14 @@
   App.prototype._majDefi = function () {
     var d = this.defi; if (!d || !d.t) return;
     d.t.textContent = Math.ceil(d.restant) + ' s'; if (d.barre) d.barre.style.width = (d.restant / 60 * 100).toFixed(1) + '%';
+  };
+  // Fond illustré : version verticale (illustrations de KWélafé, 9 déc. 2026) en portrait, panoramique en paysage.
+  var FOND_V = { lagon: 'p6', hauts: 'p5', cascade: 'p2', cirque: 'p4', volcan: 'p3', canne: 'p7' }, FOND_V_CHAP = { 7: 'p1', 12: 'p1', 14: 'p1' };
+  App.prototype._fond = function (chap, decor) {
+    var portrait = root.innerHeight > root.innerWidth * 0.87, v = FOND_V_CHAP[chap.id] || FOND_V[chap.decor || decor];
+    var url = (portrait && v) ? 'assets/decors/' + v + '.jpg' : (chap.image || ('assets/decors/' + (decor || chap.decor) + '.svg'));
+    if (this._fondUrl === url) return;
+    this._fondUrl = url; this.eFond.style.backgroundImage = 'url(' + url + ')';
   };
   App.prototype._ambiance = function (chap) {
     var self = this, s = this.sono; if (!s || !s.pret()) return;
@@ -307,6 +345,10 @@
     if (this.defi) { // Défi 60 secondes : une seule pastille, le temps restant, avec une barre douce
       var ch = h('div', 'chip defi', null, c); h('span', 'ic', '⏱', ch); this.defi.t = h('span', 't', '60 s', ch); var br = h('i', 'bar', null, ch); this.defi.barre = h('b', '', null, br); return;
     }
+    if (this.zen) { // Mode Trankil : une seule pastille, les fruits récoltés, avec une barre douce vers le prochain palier (jamais de perte)
+      var cz = h('div', 'chip zen', null, c); var imz = h('img', '', null, cz); imz.src = 'assets/pieces/256/letchi.png'; imz.alt = ''; imz.draggable = false;
+      this.zen.t = h('span', 't', '0 fruit', cz); var bz = h('i', 'bar', null, cz); this.zen.barre = h('b', '', null, bz); return;
+    }
     this.state.objectives.forEach(function (o, k) {
       var chip = h('div', 'chip', null, c); chip.setAttribute('data-obj', o.type + ':' + (o.piece || ''));
       if (o.type === 'collect') { var im = h('img', '', null, chip); im.src = 'assets/pieces/256/' + o.piece + '.png'; im.alt = ''; im.draggable = false; }
@@ -317,8 +359,9 @@
   };
   App.prototype._majHud = function (init) {
     var s = this.state, prog = R.progression(s), self = this;
-    this.eCoups.textContent = this.defi ? 'Un maximum de points !' : s.movesLeft + (s.movesLeft > 1 ? ' coups' : ' coup');
+    this.eCoups.textContent = this.defi ? 'Un maximum de points !' : this.zen ? 'À ton rythme' : s.movesLeft + (s.movesLeft > 1 ? ' coups' : ' coup');
     this.eScore.textContent = String(s.score);
+    this._majZen();
     prog.forEach(function (p, k) {
       var c = self.chips[k]; if (!c) return;
       var obj = s.objectives[k], total = obj.count, val = Math.min(p.value, total), reste = Math.max(0, total - p.value);
@@ -329,6 +372,10 @@
       c.v = f;
     });
     this._majBoosters();
+  };
+  App.prototype._majZen = function () {
+    var z = this.zen; if (!z || !z.t) return;
+    z.t.textContent = z.fruits + (z.fruits > 1 ? ' fruits' : ' fruit'); if (z.barre) z.barre.style.width = (((z.fruits % 25) / 25) * 100).toFixed(1) + '%';
   };
   App.prototype._majBoosters = function () {
     var b = this.profil.boosters;
@@ -433,6 +480,14 @@
     var txt = this.fx && this.fx.texteSerie(v.index);
     if (txt) { var c = this.eCombo; c.textContent = txt; c.classList.remove('vu'); void c.offsetWidth; c.classList.add('vu'); }
     this.eScore.textContent = String(v.score);
+    if (this.savoir) this.savoir.coup(v.cleared);
+    if (this._fxp && root.KwFX_PLAISIR) { // petites victoires célébrées par KwFX Plaisir : pouvoir créé, grande cascade
+      try { var Pl = root.KwFX_PLAISIR, sr = this.eScene.getBoundingClientRect(), spec = (v.groupes || []).filter(function (g) { return g.kind && g.kind !== 'match3'; })[0];
+        if (spec) { var cx = p.centre(spec.cells); Pl.celebrer(this._fxp, 'pret', cx[0] + sr.left, cx[1] + sr.top); }
+        else if ((v.index || 0) >= 3) { var c3 = p.centrePlateau(); Pl.celebrer(this._fxp, 'pousse', c3[0] + sr.left, c3[1] + sr.top); } } catch (e) {}
+    }
+    if (this.zen) { var z = this.zen, avant = Math.floor(z.fruits / 25); z.fruits += (v.cleared || []).length; z.vagues++; z.serieMax = Math.max(z.serieMax, v.index || 0); this._majZen();
+      if (Math.floor(z.fruits / 25) > avant && this.fx) { this.sons.jouer('bonus', 0.5); try { var cc = this.plateau.centrePlateau(); this.fx.victoire(cc, 1); } catch (e) {} var c2 = this.eCombo; c2.textContent = 'Zoli ! ' + z.fruits + ' fruits'; c2.classList.remove('vu'); void c2.offsetWidth; c2.classList.add('vu'); } }
     this.journalAjouter('vague', { i: v.index, groupes: v.groupes.map(function (g) { return g.kind; }), pouvoirs: v.activations.map(function (a) { return a.power; }), score: v.scoreDelta });
   };
 
@@ -466,6 +521,8 @@
     p.synchroniser(this.state);
     this._majHud(false);
     this.occupe = false; this.etat = 'PRET';
+    if (this.zen && fin === 'impasse') { this.toast('Nouveau plateau, on continue !', 1800); return this.lancer('trankil'); }
+    if (this.savoir && !fin) this.savoir.proposer();
     if (fin === 'win') return this._terminer('win');
     if (fin === 'lose') return this._terminer('lose');
     if (fin === 'impasse') return this._terminer('impasse');
@@ -477,7 +534,7 @@
     for (var i = 0; i < b.p.length; i++) { var r = p.grille[i], q = b.p[i]; if ((!!r) !== (!!q) || (r && (r.id !== q.id))) n++; }
     return n;
   };
-  App.prototype._sauverPartie = function () { if (this.state && this.state.status === 'playing' && !this.defi) this.store.sauverPartie(this.state); };
+  App.prototype._sauverPartie = function () { if (this.state && this.state.status === 'playing' && !this.defi && !this.zen) this.store.sauverPartie(this.state); };
 
   /* ---------- fin de partie ---------- */
   // Moment « presque » : l'IA KwFX décide d'inviter à finir quand il reste peu de coups et des objectifs à remplir
@@ -505,6 +562,7 @@
       if (this.letchis) this.letchis.fin(s.score, dt.corps);
       return;
     }
+    if (res === 'win' && this.jour) return this._victoireJour(s, c, sid);
     if (res === 'win') {
       var et = this._etoiles(s), prem = !this.profil.deja[n]; this.fx.victoire(c, et); if (this.bocal) this.bocal.gagne();
       if (et > (this.profil.etoiles[n] || 0)) this.profil.etoiles[n] = et;
@@ -533,6 +591,32 @@
     }
   };
 
+  /* ---------- Mode Trankil et Défi du jour ---------- */
+  // Fin d'une séance Trankil : aucune perte, un résumé doux, les letchis gagnés comme dans les autres jeux.
+  App.prototype._finTrankil = async function () {
+    var self = this, z = this.zen, s = this.state; if (!z || !s) return;
+    this._fermerDialog(true); if (this.fx) this.fx.reprendre(); this.clearIndice(); this.plateau.activer(false); this.store.effacerPartie();
+    var minutes = Math.max(1, Math.round((Date.now() - z.debut) / 60000)), nouveau = s.score > (this.profil.trankil.record || 0);
+    this.profil.trankil.fruits += z.fruits; this.profil.trankil.seances += 1; if (nouveau) this.profil.trankil.record = s.score; this.sauverProfil();
+    this.sessionId++; var c = this.plateau.centrePlateau(); try { this.fx.victoire(c, 2); } catch (e) {}
+    var d = this._dialog('Belle séance'); h('p', 'score-defi', z.fruits + ' fruits récoltés en ' + minutes + (minutes > 1 ? ' minutes' : ' minute'), d.corps).id = 'resume-trankil';
+    h('p', '', nouveau ? 'Ton meilleur score Trankil : ' + s.score + ' points.' : 'Score : ' + s.score + ' points. Ton record Trankil : ' + this.profil.trankil.record + '.', d.corps);
+    var q1 = h('button', 'btn grand', 'Une autre séance', d.corps); q1.id = 'btn-autre-trankil'; q1.onclick = function () { self.lancer('trankil'); };
+    var q2 = h('button', 'btn discret', 'Accueil', d.corps); q2.onclick = function () { self._fermerDialog(true); self.afficher('accueil'); };
+    if (this.letchis) this.letchis.fin(s.score, d.corps);
+  };
+  App.prototype._victoireJour = async function (s, c, sid) {
+    var self = this, et = this._etoiles(s), cle = this.jour.date, premier = this.profil.jour !== cle;
+    this.fx.victoire(c, et); if (this.bocal) this.bocal.gagne();
+    var gain = ''; if (premier) { this.profil.jour = cle; this.profil.boosters.maillet = Math.min(99, this.profil.boosters.maillet + 1); gain = 'Récompense du jour : un maillet.'; this.sauverProfil(); }
+    await attente(this._reduit() ? 300 : 1400); if (sid !== this.sessionId) return;
+    var d = this._dialog('Défi du jour réussi !'); h('div', 'etoiles-grand', '★'.repeat(et) + '☆'.repeat(3 - et), d.corps).id = 'etoiles';
+    h('p', '', 'Score : ' + s.score, d.corps); h('p', '', gain || 'Tu l’avais déjà réussi aujourd’hui. Reviens demain pour un nouveau défi !', d.corps);
+    var b1 = h('button', 'btn grand', 'Mode Trankil', d.corps); b1.id = 'btn-apres-jour'; b1.onclick = function () { self.lancer('trankil'); };
+    var b2 = h('button', 'btn discret', 'Accueil', d.corps); b2.onclick = function () { self._fermerDialog(true); self.afficher('accueil'); };
+    if (this.letchis) this.letchis.fin(s.score, d.corps);
+  };
+
   App.prototype.pause = function () {
     var self = this; if (this.ecran !== 'jeu' || this.dialog || !this.state || this.state.status !== 'playing') return;
     this.clearIndice(); if (this.fx) this.fx.suspendre(); this.plateau.annulerGeste();
@@ -540,6 +624,7 @@
     var b = h('button', 'btn grand', 'Continuer', d.corps); b.id = 'btn-continuer'; b.onclick = fermer; d.echap = fermer;
     var b2 = h('button', 'btn clair', 'Recommencer le niveau', d.corps); b2.onclick = function () { self.store.effacerPartie(); self.fx.reprendre(); self.lancer(self.niveau.id); };
     var b3 = h('button', 'btn clair', 'Réglages', d.corps); b3.onclick = function () { self.reglages(); };
+    if (this.zen) { var bz = h('button', 'btn clair', 'Terminer la séance', d.corps); bz.id = 'btn-fin-trankil'; bz.onclick = function () { self._finTrankil(); }; }
     var b4 = h('button', 'btn discret', 'Quitter vers l’accueil', d.corps); b4.onclick = function () { self._sauverPartie(); self._fermerDialog(true); if (self.fx) self.fx.reprendre(); self.sessionId++; self.plateau.moteur.toutAnnuler(); self.afficher('accueil'); };
   };
 

@@ -22,13 +22,12 @@ export default async function PageProfil() {
     return (
       <main className="page arcade sp-page">
         <Link href="/studio" className="lien">← Retour aux jeux</Link>
-        <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1><p>Choisis ton pseudo et ton avatar. Ils t'attendent dans les jeux dès que tu rejoins Kwélafé Studio.</p></header>
+        <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1><p>Choisis ton pseudo et ton avatar. Connecte-toi avec ton compte Kwélafé pour les garder dans les jeux.</p></header>
         <ProfilStudio pseudo="" avatar="paille-en-queue" invite />
         <section className="arcade-abo">
-          <div><h2>Tous les jeux, 2,99 € par mois</h2><p>Défis du jour, badges, carnet de l'île et jeux en famille. Sans engagement.</p></div>
+          <div><h2>Tout est gratuit</h2><p>Défis du jour, badges, carnet de l'île et jeux en famille. Connecte-toi pour garder ta progression.</p></div>
           <div className="arcade-abo-boutons">
-            <a className="pastille-jouer" href={config.studioAbonnementUrl}>S'abonner</a>
-            {!session && <a className="arcade-lien" href="/auth/login">J'ai déjà un abonnement</a>}
+            <a className="pastille-jouer" href="/auth/login">Me connecter</a>
           </div>
         </section>
       </main>

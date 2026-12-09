@@ -185,11 +185,12 @@
   };
 
 
+  // Le soleil se lève à l'est (x positif), culmine au nord en été austral et se couche à l'ouest (corrigé le 8 déc. 2026 : il était à l'envers).
   // ===== Ciel poétique : la lumière change doucement (aube dorée, plein jour, soir doré), cycle d'environ 8 minutes =====
   var PAL = [
-    { fond: [0.97, 0.80, 0.64], brume: [0.98, 0.82, 0.68], soleil: [1, 0.78, 0.52], zen: [0.40, 0.52, 0.78], si: 1.55, hi: 1.15, pos: [-70, 24, -55] },
-    { fond: [0.624, 0.827, 0.918], brume: [0.663, 0.831, 0.918], soleil: [1, 0.933, 0.831], zen: [0.10, 0.38, 0.82], si: 2.1, hi: 1.65, pos: [-45, 65, -40] },
-    { fond: [0.98, 0.62, 0.48], brume: [0.95, 0.68, 0.55], soleil: [1, 0.56, 0.30], zen: [0.33, 0.30, 0.60], si: 1.45, hi: 1.2, pos: [62, 22, 50] }
+    { fond: [0.97, 0.80, 0.64], brume: [0.98, 0.82, 0.68], soleil: [1, 0.78, 0.52], zen: [0.40, 0.52, 0.78], si: 1.55, hi: 1.15, pos: [74, 9, 14] },
+    { fond: [0.624, 0.827, 0.918], brume: [0.663, 0.831, 0.918], soleil: [1, 0.933, 0.831], zen: [0.10, 0.38, 0.82], si: 2.1, hi: 1.65, pos: [8, 70, -30] },
+    { fond: [0.98, 0.62, 0.48], brume: [0.95, 0.68, 0.55], soleil: [1, 0.56, 0.30], zen: [0.33, 0.30, 0.60], si: 1.45, hi: 1.2, pos: [-66, 12, 20] }
   ];
   function mixc(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
   function hex(c) { return (Math.round(clamp(c[0], 0, 1) * 255) << 16) | (Math.round(clamp(c[1], 0, 1) * 255) << 8) | Math.round(clamp(c[2], 0, 1) * 255); }
@@ -239,17 +240,21 @@
   ];
   function zoneFlore(alt) { for (var i = 0; i < ZONES.length; i++) if (alt < ZONES[i].max) return ZONES[i]; return null; }
   // alt en mètres, pente = dénivelé / distance, vert = excès de vert du sol (g - moyenne de r et b), clair = luminosité 0-255, h = hasard 0..1
-  // retourne { type, densite } ou null ; types : palmier, feuillu, flamboyant, tamarin, bruyere
+  // retourne { type, densite } ou null ; types : palmier, takamaka, latanier, feuillu, flamboyant, fanjan, nuxia, montagne, tamarin, bambou, bruyere, ambaville (zonation d'après la végétation étagée de La Réunion : littoral, forêt humide, forêt de montagne, tamarins des Hauts, landes)
   function flore(alt, pente, vert, clair, h) {
     if (alt < 4 || alt > 2350 || pente > 1.5) return null;
     var dens = clamp((vert - 14) / 26, 0, 1);
     if (clair > 125 && alt < 160) dens *= 0.4;                                 // champs de canne et villes : plus clairsemé
     if (dens <= 0.02) return null;
+    // 0 = sol sec (sous le vent), 1 = très vert (côté au vent, ravines humides) : décide fougères, tamarins, latanier
+    var humide = clamp((vert - 18) / 18, 0, 1);
+    function choisir(liste) { var tot = 0, i; for (i = 0; i < liste.length; i++) tot += liste[i][1]; var r = h * tot; for (i = 0; i < liste.length; i++) { r -= liste[i][1]; if (r <= 0) return liste[i][0]; } return liste[liste.length - 1][0]; }
     var type;
-    if (alt < 300) type = h < (alt < 80 ? 0.48 : 0.2) ? 'palmier' : (h > 0.97 ? 'flamboyant' : 'feuillu');
-    else if (alt < 1300) type = 'feuillu';
-    else if (alt < 1900) type = h < 0.55 ? 'tamarin' : 'feuillu';
-    else type = 'bruyere';
+    if (alt < 300) type = choisir([['palmier', alt < 80 ? 0.3 : 0.12], ['takamaka', 0.2], ['latanier', 0.16 * (1 - humide)], ['feuillu', 0.5]]);
+    else if (alt < 800) type = choisir([['fanjan', 0.06 + 0.24 * humide], ['nuxia', 0.2], ['palmier', 0.08], ['feuillu', 0.46]]);
+    else if (alt < 1300) type = choisir([['montagne', 0.38], ['fanjan', 0.06 + 0.24 * humide], ['nuxia', 0.12], ['feuillu', 0.28]]);
+    else if (alt < 1900) type = choisir([['tamarin', 0.5 * (1 - 0.6 * humide)], ['montagne', 0.2 + 0.3 * humide], ['bambou', 0.14], ['fanjan', 0.1 * humide], ['feuillu', 0.1]]);
+    else type = choisir([['bruyere', 0.55], ['ambaville', 0.28], ['bambou', 0.17]]);
     return { type: type, densite: dens };
   }
 

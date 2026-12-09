@@ -116,3 +116,28 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--ivoire);font-f
 
 /* Défi 60 secondes : pastille du temps restant */
 .chip.defi{padding:4px 18px 4px 12px;min-width:150px;justify-content:center}.chip.defi .ic{font-size:1.4rem}.chip.defi .t{font-size:1.45rem;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:center}
+
+
+/* ===== Mode Trankil, Défi du jour, Savoir péi, ambiance (9 déc. 2026) ===== */
+.btn.trankil{background:linear-gradient(135deg,#1fa7a0,#2f8f4a);color:#fff;font-size:1.15rem;min-width:240px;min-height:52px;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.chip.zen{padding:4px 18px 4px 8px;min-width:150px;justify-content:center}.chip.zen .t{font-size:1.1rem;font-variant-numeric:tabular-nums}.chip.zen .bar b{background:#7be0a5}
+.scene>canvas.ambiance{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.savoir{position:absolute!important;left:50%;bottom:calc(var(--safe-b) + 92px);transform:translate(-50%,16px);width:min(90vw,400px);display:flex;gap:10px;align-items:center;background:rgba(6,22,34,.92);border:1px solid rgba(245,196,81,.55);border-radius:16px;padding:10px 14px;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:60!important;text-align:left}
+.savoir.vu{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.savoir img{width:44px;height:44px;object-fit:contain;flex:none}.savoir .tx{min-width:0}.savoir .ti{display:block;color:var(--or);font-size:.9rem}.savoir .pa{display:block;font-size:.8rem;line-height:1.3;color:var(--ivoire)}
+.savoir[hidden]{display:none}
+.mouvement-reduit .savoir{transition:none}
+/* paysage : les messages se posent dans la colonne de droite (libre entre les objectifs et les boutons), jamais sur la grille */
+.ecran.jeu.paysage .toast{left:auto;right:2%;bottom:auto;top:28%;max-width:34%;transform:translate(0,12px)}.ecran.jeu.paysage .toast.vu{transform:translate(0,0)}
+.ecran.jeu.paysage .savoir{left:auto;right:2%;bottom:auto;top:46%;width:34%;transform:translate(0,16px);padding:8px 10px}.ecran.jeu.paysage .savoir.vu{transform:translate(0,0)}
+.ecran.jeu.paysage .savoir img{width:36px;height:36px}.ecran.jeu.paysage .savoir .pa{font-size:.72rem}
+/* accueil en paysage sur téléphone : logo à gauche, boutons à droite, rien ne sort de l'écran */
+@media (orientation:landscape) and (max-height:560px){
+  .ecran.accueil{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:center;align-items:center;column-gap:14px;row-gap:8px;overflow:auto}
+  .ecran.accueil .logo{grid-column:1;grid-row:1/span 4}
+  .ecran.accueil .logo h1{font-size:clamp(1.7rem,6vw,2.4rem)}.ecran.accueil .sous-titre{font-size:.85rem;margin:.1em auto}
+  .ecran.accueil .btn{min-width:0;width:100%;min-height:42px;padding:6px 10px;font-size:.95rem}
+  .ecran.accueil #btn-jouer,.ecran.accueil #btn-trankil,.ecran.accueil #btn-reprendre{grid-column:2/4}
+  .ecran.accueil #btn-jouer{min-height:50px;font-size:1.15rem}
+  .ecran.accueil .mention{grid-column:1/-1;max-width:none;margin:0;font-size:.7rem}
+}

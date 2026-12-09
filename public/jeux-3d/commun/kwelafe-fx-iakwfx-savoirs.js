@@ -52,6 +52,8 @@
   if (global.KwFX_CASCADE && global.KwFX_CASCADE.savoir) ajouter(global.KwFX_CASCADE.savoir, global.KwFX_CASCADE);
   if (global.KwFX_MONDE3D && global.KwFX_MONDE3D.savoir) ajouter(global.KwFX_MONDE3D.savoir, global.KwFX_MONDE3D);
   if (global.KwFX_FAUNE && global.KwFX_FAUNE.savoir) ajouter(global.KwFX_FAUNE.savoir, global.KwFX_FAUNE);
+  if (global.KwFX_OISEAUX && global.KwFX_OISEAUX.savoir) ajouter(global.KwFX_OISEAUX.savoir, global.KwFX_OISEAUX);
+  if (global.KwFX_GUEPES && global.KwFX_GUEPES.savoir) ajouter(global.KwFX_GUEPES.savoir, global.KwFX_GUEPES);
   if (global.KwFX_PLAISIR && global.KwFX_PLAISIR.savoir) ajouter(global.KwFX_PLAISIR.savoir, global.KwFX_PLAISIR);
   if (global.KwFX_BOUCLES && global.KwFX_BOUCLES.savoir) ajouter(global.KwFX_BOUCLES.savoir, global.KwFX_BOUCLES);
   if (global.KwFX_BEAUTE && global.KwFX_BEAUTE.savoir) ajouter(global.KwFX_BEAUTE.savoir, global.KwFX_BEAUTE);

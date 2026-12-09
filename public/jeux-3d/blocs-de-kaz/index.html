@@ -8,11 +8,21 @@
 <title>Blocs de kaz - Kwélafé</title>
 <link rel="stylesheet" href="../commun/kwelafe.css">
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<style>.k-carte #ltGains{width:100%;box-sizing:border-box;margin:12px 0 0}body.kw-lt-auto .k-titre{display:none}
+/* paysage : les compteurs tiennent sur une seule ligne fine au-dessus de la varangue (aucun chevauchement avec le plateau) */
+@media (orientation:landscape) and (max-height:520px){.k-stats{top:calc(max(18px, env(safe-area-inset-top)) + 48px);gap:8px}.k-stat{min-width:0;padding:2px 12px 3px;border-radius:12px;display:flex;align-items:baseline;gap:6px}.k-stat small{display:inline;font-size:12px}.k-stat b{font-size:18px}}</style>
 </head>
 <body>
 <div class="k-chargement"><b><i>Kw</i><i>él</i><i>a</i><i>fé</i></b><div class="k-barre"><div></div></div></div>
 <div id="scene"></div>
+<script>window.__ltBranche = true;</script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-iakwfx.js?v=1"></script>
+<script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
+<script src="../commun/kwelafe-fx-plaisir.js"></script>
+<script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-progression.js"></script>
+<script src="../commun/kwelafe-fx-insectes3d.js?v=2"></script>
 <script type="module" src="jeu.js"></script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>

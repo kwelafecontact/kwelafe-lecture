@@ -136,6 +136,27 @@
   #fin.avec-gains .savoir, #fin.avec-gains #presque, #fin.avec-gains #cocoFin, #fin.avec-gains #sauvesFin, #fin.avec-gains #bombesFin, #fin.avec-gains #collectionFin, #fin.avec-gains #causeFin, #fin.avec-gains #gainFin { display:none; }
   @media (max-height:520px){ #fin.avec-gains #ltGains .g-missions, #fin.avec-gains #ltGains .g-album, #fin.avec-gains #ltGains .g-info { display:none; } #fin.avec-gains #ltGains .g-total{font-size:26px} #fin.avec-gains .voile > .sous:first-child{display:none} #fin.avec-gains .gros{font-size:clamp(34px,9vh,56px)} }
 </style>
+<style>
+/* Mise au point du 9 déc. 2026 : consigne et pastille du site ne se chevauchent plus (portrait), boutons ronds sous le HUD (paysage téléphone) */
+@media (orientation:portrait) { #menu { padding-bottom:calc(92px + env(safe-area-inset-bottom)); } #menu .consigne { margin-top:12px; font-size:clamp(15px,3.8vw,18px); } }
+@media (orientation:portrait) and (max-height:720px) { #menu { justify-content:flex-start; padding-top:78px; padding-bottom:calc(70px + env(safe-area-inset-bottom)); } #menu .consigne, #menu .defi, #menu .btn small { display:none; } #menu .titre { font-size:clamp(38px,11vw,50px); } #menu .sous { margin-top:2px; font-size:14px; } #menu .btn { padding:11px 18px; font-size:18px; } #menu .modes { margin-top:8px !important; gap:8px !important; } #menu .btn.mini { padding:8px 12px; font-size:14px; } }
+@media (max-height:500px) { .bonus { top:max(214px, 56vh); transform:none; flex-direction:row; gap:10px; right:max(46px, calc(env(safe-area-inset-right) + 46px)); } }
+</style>
+<style>@media (max-height:500px){ body:has(#menu:not(.cache)) .lien { left:auto; right:calc(12px + env(safe-area-inset-right)); transform:none; bottom:calc(8px + env(safe-area-inset-bottom)); font-size:12px; padding:6px 12px; animation:none; } }</style>
+<style>
+#niveaux{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);width:min(90vw,480px);max-height:80vh;overflow:auto;padding:16px 18px 18px;border-radius:22px;background:linear-gradient(#f6ecd2,#e8d6a8);color:#3a2410;border:5px solid #7a4e24;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;text-align:center}
+#niveaux.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+#niveaux:not(.on) *{pointer-events:none!important}
+#niveaux h2{margin:0 0 6px;font-family:"Bangers",sans-serif;letter-spacing:.05em;font-size:28px;color:#7a3a10}
+body:has(#niveaux.on) .lien{opacity:0;pointer-events:none}
+#nivInfo{font-size:14px;font-weight:700;margin-bottom:8px}
+#nivGrille{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:10px;max-height:36vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px}
+.kwp-niv{pointer-events:auto;min-height:46px;border:0;border-radius:12px;background:linear-gradient(#ffe27a,#ffb21e);color:#3a1a04;font:800 17px/1 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #a8580a}
+.kwp-niv i{font-style:normal;font-size:11px}
+.kwp-niv.kwp-off{background:rgba(90,55,20,.16);color:#8a6a46;box-shadow:none}
+.kwp-niv.kwp-cur{outline:3px solid #7a3a10}
+@media (max-height:520px){#nivGrille{max-height:28vh;grid-template-columns:repeat(10,1fr)}}
+</style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
 </head>
@@ -164,11 +185,14 @@
   <div class="sous">Dans l'Enclos Fouqué du Piton de la Fournaise</div>
   <div class="sous" id="recordMenu" style="margin-top:8px;color:#ffd24a;font-family:'Bangers',sans-serif;letter-spacing:.06em;font-size:clamp(22px,5vw,30px)"></div>
   <div class="modes" style="flex-direction:column;align-items:center;margin-top:16px"><button class="btn zone-interactive" id="jouerZen" style="background:linear-gradient(#8fe06a,#3fa83a)">Mi vé zoué trankil<br><small style="font-weight:600;font-size:13px">Sans pression : étoiles, carnet, faits à découvrir</small></button><button class="btn zone-interactive" id="jouer" style="background:linear-gradient(#ff8a4a,#e03a1a)">Mi rode problèm<br><small style="font-weight:600;font-size:13px">Vies, bombe-mère toutes les 5 vagues, records</small></button></div>
-  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini btn2 zone-interactive" id="ouvrirAtelier">🎒 Équipement</button><button class="btn mini btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
+  <div class="modes" style="margin-top:12px;gap:10px"><button class="btn mini btn2 zone-interactive" id="ouvrirAtelier">🎒 Équipement</button><button class="btn mini btn2 zone-interactive" id="ouvrirCarnet">📖 Carnet</button><button class="btn mini btn2 zone-interactive" id="ouvrirNiveaux">★ 150 niveaux</button><button class="btn mini btn2 zone-interactive" id="ouvrirSon">🎚️ Son</button><button class="btn mini btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne">Tranche les bombes de lave jusqu'à l'arrivée de l'hélicoptère. Quand il est là, touche les touristes pour les faire monter : sauve-en le plus possible !</div>
+  <div class="consigne">Tranche les bombes de lave. Quand l'hélico arrive, touche les touristes pour les faire monter !</div>
 </div>
 
+<div id="niveaux"><h2>150 niveaux</h2><div id="nivInfo"></div>
+<div class="modes" style="margin-top:0;gap:8px"><button class="btn mini btn2 zone-interactive" data-nm="zen">Trankil</button><button class="btn mini btn2 zone-interactive" data-nm="classique">Problèm</button></div>
+<div id="nivGrille"></div><button class="btn zone-interactive" id="fermerNiveaux" style="margin-top:10px">Fermer</button></div>
 <div class="ecran cache" id="fin"><div class="voile">
   <div class="sous" style="margin-top:0;color:#ffb4a0" id="causeFin"></div>
   <div class="sous" style="margin-top:0" id="sauvesFin">Tout le monde est rentré</div>
@@ -198,6 +222,7 @@
 
 <script src="../commun/kw-confort.js?v=1"></script>
 <script src="../commun/kwelafe-fx.js?v=46"></script>
+<script src="../commun/kwelafe-fx-progression.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -529,7 +554,7 @@ try { sonCoupe = localStorage.getItem('bv2_son') === 'non'; } catch (e) {}
 try { const sv0 = JSON.parse(localStorage.getItem('bv2_s') || 'null'); if (sv0) S = Object.assign(S, sv0); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('bv2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'musique-stress', 'tir', 'olivine', 'bouclier', 'rappel', 'niveau', 'alerte', 'appel', 'combo', 'bonus', 'grand', 'annonce', 'helico'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'musique-stress', 'tir', 'olivine', 'bouclier', 'rappel', 'niveau', 'alerte', 'appel', 'combo', 'bonus', 'grand', 'annonce', 'helico', 'tranche', 'sauve', 'mere'];
 const NOMS_ROCHE = ['petite', 'moyenne', 'grosse'], sonsRoche = {};
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
@@ -586,6 +611,9 @@ const son = {   // échantillons ElevenLabs uniquement
   combo: () => sfx('combo', 0.85),
   bonus: () => sfx('bonus', 0.9),
   grand: () => sfx('grand', 0.95),
+  tranche: () => sfx('tranche', 0.5, rnd(0.95, 1.12)),   // le sifflement de la lame dans la roche chaude
+  sauve: () => sfx('sauve', 0.8),                          // un touriste hissé dans l'hélicoptère
+  mere: () => sfx('mere', 0.9),                            // le grondement qui annonce la bombe-mère
   annonce: () => sfx('annonce', 1.0, 1),   // voix ElevenLabs d'ouverture
   helico: (on) => {   // boucle du rotor : monte à l'arrivée, s'éteint au départ
     if (!actx) return;
@@ -636,7 +664,8 @@ const DUREE_ZEN = 90, RECHARGE_BOUCLIER = 12; let DUREE_BOUCLIER = 5;
 let phase = 'actif', phaseT = 0, stats = {}, olivPartie = 0, sauves = 0; const olivines = [], balises = [];
 const dureePhase = () => calme() ? 30 : Math.min(34, 20 + niveau * 2);
 const calme = () => mode === 'zen';   // « Mi vé zoué trankil » ; 'classique' = « Mi rode problèm »
-const nD = () => calme() ? Math.min(niveau, 3) : niveau <= 4 ? niveau : 4 + (niveau - 4) * 1.9;   // « difficulté » : comme avant jusqu'au niveau 4, puis nettement plus exigeant
+const souffle = () => (!calme() && niveau > 1 && niveau % 10 === 1) ? 0.85 : 1;   // le niveau qui suit chaque dizaine laisse respirer
+const nD = () => calme() ? Math.min(niveau, 3) + 3 * Math.min(1, (niveau - 1) / 149) : (niveau <= 4 ? niveau : 4 + 10 * (1 - Math.exp(-(niveau - 4) / 38))) * souffle();   // courbe douce sur 150 niveaux (les niveaux 1 à 4 ne changent pas)   // « difficulté » : comme avant jusqu'au niveau 4, puis nettement plus exigeant
 let etoilesC = 0;
 let etat = 'menu', mode = 'classique', score = 0, vies = 3, temps = 0, prochain = 1, record = 0, coupees = 0, niveau = 1, ficheIdx = 0, bouclier = 0, charge = 0, serie = 0, ralentis = 0, ondes = 0, ralenti = 0;
 const bombes = [], marcheurs = [], oiseaux = []; let prochainOiseau = 6;
@@ -695,8 +724,8 @@ function lancerBombe(fuseau = false, cristal = false, boss = false) {
   const cible = Math.max(-viewW * 0.46, Math.min(viewW * 0.46, vise ? vise.x + rnd(-0.6, 0.6) : rnd(-viewW * .45, viewW * .45)));
   if (vise && etat === 'jeu' && Math.random() < 0.35) setTimeout(() => crier(vise), 400);
   const x0 = cratere.jx + rnd(-0.25, 0.25), y0 = cratere.jy, haut = viewH / 2 + 1.1;
-  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 + rnd(0, 0.5) : Math.max(0.68, (Math.max(0.9, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
-  const g = boss ? 1.6 : calme() ? 3.0 : 3.8 + nd * 0.22;
+  const nd = nD(), duree = boss ? 6.5 : calme() ? 2.3 - 0.4 * Math.min(1, (niveau - 1) / 149) + rnd(0, 0.5) : Math.max(0.68, (Math.max(0.9, 2.5 - nd * 0.12) + rnd(0, 0.4)) * 0.8);
+  const g = boss ? 1.6 : calme() ? 3.0 : 3.8 + Math.min(nd, 14) * 0.22;
   const vyChute = ((sol + 0.6) - haut + 0.5 * g * duree * duree) / duree;
   const m = cristal ? pierreCristal() : new THREE.Mesh(rocheGeo, rocheMat); const s = boss ? 2.0 : cristal ? rnd(1.1, 1.25) : fuseau ? 1.1 : rnd(0.7, 1.15); m.scale.setScalar(s); if (fuseau) m.scale.set(0.75, 1.6, 0.75);
   const h = new THREE.Sprite(cristal ? haloVert : halo); h.scale.setScalar(cristal ? 2.4 : 3); m.add(h);
@@ -802,7 +831,7 @@ function paniquer(on) { affole = on; for (const m of marcheurs) { m.pc = 0; if (
 // touriste touché pendant que l'hélicoptère est là : il monte par le treuil
 function faireMonter(m) {
   if (m.monte || helico.etat !== 'station') return;
-  m.monte = { t: 0, x0: m.x, y0: sol }; m.panique = false; sauves++; helico.enChaine++;
+  m.monte = { t: 0, x0: m.x, y0: sol }; m.panique = false; sauves++; helico.enChaine++; son.sauve();
   const pts = 20 + 5 * Math.min(6, helico.enChaine - 1); score += pts; majScore(); majSauves(); compter('sauves'); son.rappel();
   const q = m.obj.position.clone().add(new THREE.Vector3(0, 1.3, 0));
   popup((helico.enChaine > 1 ? 'Sauvé ×' + helico.enChaine + ' ! +' : 'Sauvé ! +') + pts, q, 'chaine');
@@ -886,9 +915,9 @@ function vague() {
     for (let i = 0; i < n; i++) { const cr = Math.random() < 0.12; setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(250, 480)); }
     prochain = Math.max(1.2, 2.4 - nD() * 0.08) + rnd(0, 0.5); return;
   }
-  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + nD() * 0.55, 8));
-  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.36, 0.08 + nD() * 0.025); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
-  prochain = Math.max(0.32, 1.6 - nD() * 0.1) + rnd(0, 0.3);
+  const n = 1 + Math.floor(Math.random() * Math.min(1.6 + nD() * 0.3, 4 + difN() * 2.5));
+  for (let i = 0; i < n; i++) { const cr = Math.random() < Math.min(0.2 + difN() * 0.05, 0.06 + nD() * 0.015); setTimeout(() => etat === 'jeu' && lancerBombe(false, cr), i * rnd(140, 340)); }
+  prochain = Math.max(0.75 - difN() * 0.15, 1.6 - nD() * 0.1) + rnd(0, 0.3);
 }
 function ambiancer() { if (calme()) { renderer.toneMappingExposure = 1.08; lueurLave.intensity = 2.2; bloom.strength = 0.6; } else { renderer.toneMappingExposure = 1.0; lueurLave.intensity = 2.6; bloom.strength = 0.75; } }
 function montrerFait() {
@@ -897,9 +926,9 @@ function montrerFait() {
 }
 const lt = brancherLetchis({ jeu: 'bouclier-volcan-v2', THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: document.querySelector('#fin .voile'), avant: document.querySelector('#fin .modes'), mode: 'probleme' });
 window.__ltBranche = true;
-function demarrer(m) {
+function demarrer(m, niv = 1) {
   lt.cacherGains(); $('fin').classList.remove('avec-gains');
-  audio(); mode = m; etat = 'jeu'; score = 0; vies = 3; temps = 0; prochain = 3.6; (() => { let n = 0; const t = setInterval(() => { if (son.annonce() || ++n > 8 || etat !== 'jeu') clearInterval(t); }, 250); })(); coupees = 0; niveau = 1; etoilesC = 0; $('faitBulle').classList.remove('on'); ficheIdx = 0; bouclier = 0; charge = 0; serie = 0; ralentis = 0; ondes = 0; ralenti = 0; majBonus(); $('bonus').classList.add('on');
+  audio(); mode = m; etat = 'jeu'; score = 0; vies = 3; temps = 0; prochain = 3.6; (() => { let n = 0; const t = setInterval(() => { if (son.annonce() || ++n > 8 || etat !== 'jeu') clearInterval(t); }, 250); })(); coupees = 0; niveau = Math.max(1, Math.min(150, niv | 0 || 1)); viesNiv = 3; etoilesC = 0; $('faitBulle').classList.remove('on'); ficheIdx = 0; bouclier = 0; charge = 0; serie = 0; ralentis = 0; ondes = 0; ralenti = 0; majBonus(); $('bonus').classList.add('on');
   phase = 'actif'; phaseT = 0; stats = {}; olivPartie = 0; sauves = 0; majSauves(); helico.etat = 'loin'; helico.obj.visible = false; son.helico(false); majJauge(0, '🚁 En approche', false); $('hJauge').classList.add('on'); viderTouristes(); ajouterTouristes(nbTouristes(), false); majOliv(); DUREE_BOUCLIER = 5 + save.amelio.bouclier; olivines.splice(0).forEach(o => scene.remove(o.obj)); eclatsSol.splice(0).forEach(e => scene.remove(e.m)); causeFin = '';
   prochainEclair = 2.5; record = calme() ? 0 : save.record; ambiancer(); musique('musique-stress'); vitesseMusique();
   bombes.forEach(b => scene.remove(b.obj)); bombes.length = 0; oiseaux.forEach(o => scene.remove(o.obj)); oiseaux.length = 0; prochainOiseau = 6; $('bandeau').classList.remove('on');
@@ -938,9 +967,12 @@ function finPartie() {
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); $('lien').classList.remove('discret'); }, 900);
 }
 // fin de niveau : fontaine de lave (avec une bombe en fuseau), puis accalmie et sismographe
+let viesNiv = 3;
+const difN = () => Math.min(1, (niveau - 1) / 149); // les formules d'origine plafonnent tôt : la suite monte doucement jusqu'au 150
 function finDeNiveau() {
+  try { if (niveau <= 150) { const perdues = Math.max(0, viesNiv - vies); const et = calme() || perdues === 0 ? 3 : perdues === 1 ? 2 : 1; PG(mode).terminer(niveau, { pct: Math.round(100 * et / 3), etoiles: et }); if (niveau === 150) bandeau('150 niveaux terminés ! Bravo !', 4); } } catch (e) {}
   if (!calme() && niveau % 5 === 0) {   // éruption majeure : la bombe-mère, lente et énorme, à briser en plusieurs coupes
-    phase = 'speciales'; phaseT = 0; bandeau('ÉRUPTION MAJEURE ! Brise la bombe-mère', 3); secousse = 0.6; son.grand(); orage(3, true); fxJoue('plan', new THREE.Vector3(cratere.jx, cratere.jy - 1, 0), { duree: 1300 }); fxJoue('aberration', null, { intensite: 0.5 }); fxJoue('eruption', new THREE.Vector3(cratere.jx, cratere.jy - 1.2, 0), { intensite: 1, couleurs: LAVE }); lancerBombe(false, true, true);
+    phase = 'speciales'; phaseT = 0; bandeau('ÉRUPTION MAJEURE ! Brise la bombe-mère', 3); secousse = 0.6; son.mere(); son.grand(); orage(3, true); fxJoue('plan', new THREE.Vector3(cratere.jx, cratere.jy - 1, 0), { duree: 1300 }); fxJoue('aberration', null, { intensite: 0.5 }); fxJoue('eruption', new THREE.Vector3(cratere.jx, cratere.jy - 1.2, 0), { intensite: 1, couleurs: LAVE }); lancerBombe(false, true, true);
     for (let i = 0; i < 4; i++) setTimeout(() => etat === 'jeu' && lancerBombe(), 1800 + i * 1100);
     setTimeout(() => { if (etat !== 'jeu') return; phase = 'accalmie'; phaseT = 0; lancerSismo(); }, 11500); return;
   }
@@ -1038,7 +1070,7 @@ function trancher(a, b) {
         const q = bo.obj.position; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, v = rnd(2, 8); braise(q.x, q.y, q.z + 0.4, Math.cos(a) * v, Math.sin(a) * v + 1, i % 3 ? [0.62, 0.95, 0.2] : [0.85, 1, 0.5], rnd(0.4, 1), rnd(22, 55), 5); }
         popup(bo.pv > 1 ? 'Encore ' + bo.pv + ' coupes !' : 'Encore 1 coupe !', q, 'chaine'); fxJoue(bo.boss ? 'hitstop' : 'etincelles', q, bo.boss ? { duree: 55 } : { intensite: 0.5, couleurs: VERT }); if (bo.boss) fxJoue('onomatopee', q, { texte: 'PAF !', intensite: 0.55 }); continue;
       }
-      eclater(bo, dir); son.coupe(bo.obj.scale.x); coupees++; chaine++; serie++;
+      eclater(bo, dir); son.tranche(); son.coupe(bo.obj.scale.x); coupees++; chaine++; serie++;
       const dfx = fxEvt('coupe', bo.obj.position, { couleur: bo.cristal ? '#5FE07A' : '#FF8C00' }), mult = dfx.multiplicateur || 1;
       if (dfx.pepite) { charge = RECHARGE_BOUCLIER; majBonus(); olivPartie++; majOliv(); popup('Pépit ! Bouclier rechargé 🛡️', bo.obj.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 'chaine'); }
       if (bo.boss) { fxJoue('hitstop', null, { duree: 130 }); fxJoue('onomatopee', bo.obj.position, { texte: 'KRAK !', intensite: 1 }); fxJoue('eruption', bo.obj.position, { intensite: 1, couleurs: LAVE }); fxJoue('halo', null, { intensite: 0.9 }); fxJoue('aberration', null, { intensite: 0.7 }); }
@@ -1122,7 +1154,7 @@ function boucle() {
     temps += dt; phaseT += dt;
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); majJauge(phaseT / dureePhase(), '🚁 En approche', false); if (phaseT > dureePhase()) lancerHelico(); }
     else if (phase === 'helico') { /* géré par majHelico */ }
-    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; son.niveau(); majNiveau(); vitesseMusique(); bandeau('Niveau ' + niveau + ' : le volcan repart', 1.8); fxEvt('niveau', new THREE.Vector3(cratere.jx, cratere.jy, 0), { niveau }); if (calme()) montrerFait(); }
+    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; viesNiv = vies; son.niveau(); majNiveau(); vitesseMusique(); bandeau((niveau > 1 && (niveau - 1) % 30 === 0 && niveau <= 150 ? 'Saison ' + ((niveau - 1) / 30 + 1) + ' sur 5 · ' : '') + 'Niveau ' + niveau + (!calme() && niveau > 1 && niveau % 10 === 1 ? ' : souffle, le volcan se calme un instant' : ' : le volcan repart'), 1.8); fxEvt('niveau', new THREE.Vector3(cratere.jx, cratere.jy, 0), { niveau }); if (calme()) montrerFait(); }
   }
   dessinerSismo(dt);
   if (!fige) majHelico(dt);
@@ -1250,6 +1282,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && eta
 const majSon = () => { $('btnSon').textContent = sonCoupe ? '🔇' : '🔊'; }; majSon();
 $('rMus').value = S.mus * 100; $('rFx').value = S.fx * 100;
 $('rMus').oninput = e => { S.mus = e.target.value / 100; if (musG) musG.gain.value = S.mus; sauveS(); }; $('rFx').oninput = e => { S.fx = e.target.value / 100; if (fxG) fxG.gain.value = S.fx; sauveS(); fxSon(); };
+// ---------- KwFX Progression : 150 niveaux, un parcours par mode ; chaque niveau est une phase de jeu
+const PROG = {};
+function PG(m) { if (!PROG[m] && window.KwProgression) PROG[m] = KwProgression.creer({ jeu: 'bouclier-volcan-' + m, niveaux: 150, saisons: 5 }); return PROG[m] || { terminer() {}, grille() {}, maxDebloque() { return 1; }, totalEtoiles() { return 0; } }; }
+let nivMode = 'classique';
+function ouvreNiveaux(m) {
+  nivMode = m || nivMode; const P = PG(nivMode);
+  document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.style.outline = b.dataset.nm === nivMode ? '3px solid #7a3a10' : '');
+  $('nivInfo').textContent = 'Niveau ' + P.maxDebloque() + ' atteint · ★ ' + P.totalEtoiles() + ' · 5 saisons de 30 niveaux';
+  P.grille($('nivGrille'), { onChoix: n => { $('niveaux').classList.remove('on'); demarrer(nivMode, n); } });
+  $('niveaux').classList.add('on');
+}
+$('ouvrirNiveaux').onclick = () => ouvreNiveaux(nivMode); $('fermerNiveaux').onclick = () => $('niveaux').classList.remove('on');
+document.querySelectorAll('#niveaux [data-nm]').forEach(b => b.onclick = () => ouvreNiveaux(b.dataset.nm));
 $('ouvrirSon').onclick = () => $('panSon').classList.add('on'); $('fermerSon').onclick = () => $('panSon').classList.remove('on'); $('ouvrirCredits').onclick = () => $('panCredits').classList.add('on'); $('fermerCredits').onclick = () => $('panCredits').classList.remove('on');
 $('btnSon').onclick = () => { sonCoupe = !sonCoupe; try { localStorage.setItem('bv2_son', sonCoupe ? 'non' : 'oui'); } catch (e) {} if (maitre) maitre.gain.value = sonCoupe ? 0 : 0.7; majSon(); fxSon(); };
 $('bBouclier').onclick = activerBouclier; $('bRalenti').onclick = activerRalenti; $('bOnde').onclick = activerOnde;
@@ -1271,7 +1316,7 @@ addEventListener('resize', resize); resize(); majVies(); majScore();
 
 requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { gouv, appliquerRatio, smaa, crier, voixBuf, blesser, foudreAuSol, majPhoto, briserAuSol, eclatsSol, lancerBombe, majPause, cratere, rochesFond, finDeNiveau, poserOlivine, helico, lancerHelico, get sauves() { return sauves; }, eclair, orage, lancerSismo, arreterSismo, tapper, get phase() { return phase; }, save, bombes, marcheurs, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, forcerBouclier: () => { charge = RECHARGE_BOUCLIER; activerBouclier(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get S() { return S; }, get vies() { return vies; }, get score() { return score; }, get coupees() { return coupees; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, oiseaux, lancerOiseau, get actx() { return actx; }, fx, get arret() { return arret; } };
+if (TEST) window.jeu = { PG, vague, get niveau() { return niveau; }, get mode() { return mode; }, get PQ() { return typeof PQ === 'undefined' ? null : PQ; }, gouv, appliquerRatio, smaa, crier, voixBuf, blesser, foudreAuSol, majPhoto, briserAuSol, eclatsSol, lancerBombe, majPause, cratere, rochesFond, finDeNiveau, poserOlivine, helico, lancerHelico, get sauves() { return sauves; }, eclair, orage, lancerSismo, arreterSismo, tapper, get phase() { return phase; }, save, bombes, marcheurs, toScreen, get etat() { return etat; }, demarrer, finPartie, trancher, forcerBouclier: () => { charge = RECHARGE_BOUCLIER; activerBouclier(); }, get calme() { return calme(); }, get etoilesC() { return etoilesC; }, get S() { return S; }, get vies() { return vies; }, get score() { return score; }, get coupees() { return coupees; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, oiseaux, lancerOiseau, get actx() { return actx; }, fx, get arret() { return arret; } };
 </script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>

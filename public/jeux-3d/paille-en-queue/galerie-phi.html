@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galerie de la flore en nombre d'or</title>
+<style>html,body{margin:0;background:#bfe0ee;font:12px system-ui}canvas{display:block}#t{position:fixed;left:8px;top:6px;color:#0f2a33;font-weight:600}</style>
+<div id="t"></div><script type="module">
+import * as T from './lib/kwworld-marcheur/three-kw.js';
+import {FLORE} from './flore-data.js';
+import {INDICES_PHI,genererPhi,FICHES} from './flore-phi.js';
+// Galerie de contrôle : toutes les plantes générées côte à côte, à leur hauteur relative réelle (échelle compressée pour voir les petites). ?p=0..n pour la page, ?q=nombre par page
+const P=+(new URLSearchParams(location.search).get('p')||0),Q=+(new URLSearchParams(location.search).get('q')||20);
+const liste=INDICES_PHI.slice(P*Q,P*Q+Q);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const s=new T.Scene();s.background=new T.Color(0xbfe0ee);
+s.add(new T.HemisphereLight(0xffffff,0x6a7a5a,1.5));const sun=new T.DirectionalLight(0xfff2d8,2.2);sun.position.set(3,6,4);s.add(sun);
+const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
+const cols=Math.ceil(Math.sqrt(liste.length*innerWidth/innerHeight)),rows=Math.ceil(liste.length/cols),pas=1.5;
+const sol=new T.Mesh(new T.PlaneGeometry(cols*pas+2,rows*pas+2),new T.MeshStandardMaterial({color:0x7a9a58}));sol.rotation.x=-Math.PI/2;sol.position.set((cols-1)*pas/2,0,(rows-1)*pas/2);s.add(sol);
+liste.forEach((k,i)=>{const G=genererPhi(k,FLORE[k][5]);const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(G.pos,3));g.setAttribute('normal',new T.BufferAttribute(G.nor,3));g.setAttribute('color',new T.BufferAttribute(G.col,3));g.setIndex(new T.BufferAttribute(G.idx,1));
+ const m=new T.Mesh(g,mt);const h=FLORE[k][5],e=1.15*Math.pow(Math.min(1,h/6),.35)/Math.max(1,0);m.scale.setScalar(.35+.65*Math.min(1,Math.log2(1+h)/4.2));
+ m.position.set((i%cols)*pas,0,Math.floor(i/cols)*pas);s.add(m);});
+const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);
+const cx=(cols-1)*pas/2,cz=(rows-1)*pas/2,d=Math.max(cols*pas*1.15/ (innerWidth/innerHeight)*1.0,rows*pas*1.1)+1;
+cam.position.set(cx,d*.42,cz+d);cam.lookAt(cx,.5,cz);r.render(s,cam);
+document.getElementById('t').textContent='page '+P+' : '+liste.map(k=>FLORE[k][1]).join(' · ');window.__ok=1;
+</script>

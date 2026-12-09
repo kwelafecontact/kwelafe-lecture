@@ -80,3 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tuile div{padding:10px 12px 12px}
 .tuile b{display:block;font-size:17px;color:var(--or)}
 .tuile span{font-size:13.5px;color:var(--doux)}
+
+#vieDecor{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#vieDecor i{position:absolute;bottom:-20px;border-radius:50%;opacity:0;filter:blur(1.5px);animation:kwVie linear infinite}
+@keyframes kwVie{0%{transform:translate(0,0);opacity:0}15%{opacity:.35}85%{opacity:.3}100%{transform:translate(40px,-105vh);opacity:0}}

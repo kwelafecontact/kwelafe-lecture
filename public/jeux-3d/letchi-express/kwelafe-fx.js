@@ -112,7 +112,7 @@
  *   fx.evenement('combo', { n: 4, x, y })      // plusieurs cibles d'un seul geste
  *   fx.megaLumieres({ z: 3 })                  // place les calques de lumière sous l'interface du jeu
  *
- * Rivière vue de dessus (venue de Bichik Rush v4, intégrée en v4.2) :
+ * Rivière vue de dessus (venue de Bisik rush, intégrée en v4.2) :
  *   v4.4.1 : fx.joue('gouttesBrillantes' | 'feuillesCrue' | 'bullesRiviere')
  *   v4.4.1 : lit de rochers de basalte (gros rochers, galets, petits galets dans les creux), par défaut. fx.riviere({ lit: 'rochers' | 'galets' }) ; riv.lit('galets') pour l'ancien lit
  *   const riv = fx.riviere({ decor: 'decor.webp' }) ; riv.onde(x, y, .6) ; riv.sillage(x1, y1, x2, y2) ; riv.obstacles([{ x, y, r }]) ; riv.crue(1, 3500) ; riv.ambiance('matin' | 'jour' | 'soir' | 'nuit')
@@ -144,7 +144,7 @@
  *   événements : semis, labour, arrosage, mur, pasMur, perdu, coupe, recolte, fini. Repli EPUB : .kwfx-champ-sansjs
  *   cuisine v3.9 : avocat, mangue verte, chou, haricot, thym, citron galet, concombre, chouchou, ti'jacque ; cu.recette(objet) ; cu.vider()
  *
- * Nouveautés v5.4 « Fon rivyèr » (venue de Bichik Rush) :
+ * Nouveautés v5.4 « Fon rivyèr » (venue de Bisik rush) :
  *   fx.riviere : lit de rochers de basalte (gros rochers, galets, petits galets dans les creux), par défaut ; fx.riviere({ lit: 'galets' }) ou riv.lit('galets') pour l'ancien lit
  *   nouveaux effets : fx.joue('gouttesBrillantes' | 'feuillesCrue' | 'bullesRiviere')
  *
@@ -6247,7 +6247,7 @@
     });
     return avert;
   }
-  /* v4.4.1 : effets d'eau venus de Bichik Rush (gouttes qui brillent quand on relève une nasse, feuilles emportées par la crue, bulles de rivière) */
+  /* v4.4.1 : effets d'eau venus de Bisik rush (gouttes qui brillent quand on relève une nasse, feuilles emportées par la crue, bulles de rivière) */
   SYSTEMES.gouttesBrillantes = [
     { nb: 26, vie: [0.4, 0.9], vitesse: [90, 260], cone: [-90, 120], taille: [1, 2.2], sprite: 'goutte', etirement: 0.01, etirementMax: 1.6, couleur: '#E8FBFF', gravite: 900, frein: 0.5 },
     { nb: 14, vie: [0.3, 0.8], vitesse: [20, 120], cone: [-90, 180], taille: [0.6, 1.4], sprite: 'etoile', couleur: '#FFF6C8', melange: 'add', gravite: 200, alphaVie: [1, 0] }
@@ -8916,7 +8916,7 @@
   };
 
   /* ======================================================================
-   * RIVIÈRE (intégrée en v4.2 depuis Bichik Rush v4) : l'eau vue de dessus, gérée par KwFX
+   * RIVIÈRE (intégrée en v4.2 depuis Bisik rush) : l'eau vue de dessus, gérée par KwFX
    *  Le décor (image PNG/WebP dont la rivière est TRANSPARENTE) se pose AU-DESSUS ; KwFX dessine l'eau EN DESSOUS :
    *  courant, lit de galets, caustiques, reflets du soleil et du ciel, reflet des berges, écume le long des berges et des rochers,
    *  ondulations qui se propagent, crue (eau trouble et rapide), brume du matin. Les berges peu profondes sont déduites de l'alpha du décor.

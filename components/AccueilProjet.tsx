@@ -6,12 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const CLE_ANCIENNE = "kw-accueil-projet-v1";
-const CLE_STUDIO = "kw-accueil-soutien-v2"; // Studio : nouvelle fenêtre (jeux gratuits + soutien), revue même par ceux qui avaient vu la première
+const CLE_STUDIO = "kw-accueil-studio-v3"; // Studio : nouvelle fenêtre (jeux gratuits + soutien), revue même par ceux qui avaient vu la première
 const PAGES = ["/", "/studio", "/bienvenue"];
 
-export type Palier = { prix: string; titre: string; url: string };
-
-export default function AccueilProjet({ studio, paliers = [] }: { studio: boolean; paliers?: Palier[] }) {
+export default function AccueilProjet({ studio, kwelafeUrl = "" }: { studio: boolean; kwelafeUrl?: string }) {
   const CLE = studio ? CLE_STUDIO : CLE_ANCIENNE;
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
@@ -63,23 +61,15 @@ export default function AccueilProjet({ studio, paliers = [] }: { studio: boolea
 </ul>
         {studio && (
           <div className="accueil-soutien">
-            <h3>Les jeux sont gratuits. Soutiens le projet !</h3>
-            <p>Nous sommes une petite équipe réunionnaise indépendante. Ton abonnement nous aide à terminer les jeux en préparation, à en créer de nouveaux et à améliorer ceux qui existent. Choisis le montant qui te convient, par mois, et arrête quand tu veux.</p>
-            <div className="accueil-paliers">
-              {paliers.map((p) => (
-                <a key={p.prix} className="accueil-palier" href={p.url}>
-                  <b>{p.prix} €</b>
-                  <span>{p.titre}</span>
-                </a>
-              ))}
-            </div>
+            <h3>Tous les jeux sont gratuits</h3>
+            <p>Kwélafé Studio fait partie de Kwélafé : les jeux sont offerts, et tu retrouves aussi les livres, Apprendre le créole et le Coin des enfants dans l&apos;app Kwélafé, avec le même compte.</p>
+            {kwelafeUrl && <a className="accueil-palier" href={kwelafeUrl}><b>Kwélafé</b><span>Ouvrir l&apos;app</span></a>}
           </div>
         )}
         <p className="accueil-projet-signature">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
         <button ref={bouton} type="button" className="accueil-projet-bouton" onClick={fermer}>
           {studio ? "Jouer gratuitement" : "Entrer"}
         </button>
-        {studio && <p className="accueil-plus-tard">Tu pourras nous soutenir quand tu veux, depuis l&apos;accueil.</p>}
       </div>
     </div>
   );

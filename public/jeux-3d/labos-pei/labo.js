@@ -30,11 +30,39 @@ function majLe(){var e=$('le');if(e)e.innerHTML='<i></i>'+S.le}
 
 /* ---------- Effets KwFX (moteur commun, non modifié) ---------- */
 var fx=null;
-function initFx(jeu){sur(function(){if(window.KwFX)fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:jeu,manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'});plaisir()})}
+function initFx(jeu){sur(function(){if(window.KwFX)fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:jeu,manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'});plaisir();maitre(jeu);perf(jeu)})}
 /* KwFX Plaisir (copie locale, aucun moteur modifié) : un éclat doux à chaque toucher, petite fête quand on gagne des étoiles */
 var plaisirOk=false;
 function plaisir(){if(!fx||plaisirOk)return;function brancher(){if(!window.KwFX_PLAISIR||plaisirOk)return;plaisirOk=true;try{KwFX_PLAISIR.echoToucher(fx,{intensite:.25})}catch(e){}}
   if(window.KwFX_PLAISIR)return brancher();var sc=document.createElement('script');sc.src='kwelafe-fx-plaisir.js';sc.onload=brancher;document.head.appendChild(sc)}
+/* iakwfx « Maître de jeu » (moteur commun, non modifié) : mesure le plaisir de jeu et comble les temps morts par de petites réponses douces.
+   Pas de barre de niveau ici : les labos s'explorent librement, les jauges et les étapes sont déjà le but visible. */
+var maitreOk=false;
+function charge2(src,fin){var s=document.createElement('script');s.src=src;s.onload=fin;s.onerror=fin;document.head.appendChild(s)}
+function maitre(jeu){if(!fx||maitreOk)return;maitreOk=true;
+  charge2('../commun/kwelafe-fx-iakwfx.js?v=1',function(){charge2('../commun/kwelafe-fx-iakwfx-maitre.js?v=1',function(){sur(function(){
+    if(!window.KwFX||!KwFX.iakwfx||!KwFX.iakwfx.sur)return;
+    var ia=KwFX.iakwfx.sur(fx,{jeu:'labo-'+jeu});
+    if(ia&&ia.maitre)ia.maitre({auto:true,journal:false,sans:['barreObjectif']});
+    L.ia=ia})})})}
+/* KwFX Perf : la résolution des canvas suit la fluidité de l'appareil (jamais sous 70 %) */
+var echPerf=null,fits=[],nImg=0,echVue=1;
+function perf(jeu){charge2('../commun/kwelafe-fx-perf.js',function(){sur(function(){if(window.KwFX_PERF)echPerf=KwFX_PERF.installer({nom:'labo-'+jeu,min:.7,max:1})})})}
+L.echelle=function(){return echPerf&&echPerf.echelle?echPerf.echelle():1};
+/* lumières chaudes qui dérivent sur la scène (par-dessus le dessin du labo, très légères) */
+function ambiance(f,t){var c=f.cv.getContext('2d');c.save();c.setTransform(f.dpr,0,0,f.dpr,0,0);
+  for(var i=0;i<6;i++){var ph=t*.05+i*.167,u=(ph*(1+i*.13))%1,x=u*f.w+Math.sin(t*.5+i)*30,y=f.h*(.15+.7*((Math.sin(t*.23+i*1.9)+1)/2)),r=Math.min(f.w,f.h)*(.16+.05*(i%3)),g=c.createRadialGradient(x,y,0,x,y,r);
+    var col=['255,210,74','255,150,98','165,235,134','127,214,255'][i%4];g.addColorStop(0,'rgba('+col+',.42)');g.addColorStop(1,'rgba('+col+',0)');c.globalAlpha=1;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+  c.restore()}
+var derTic=0;L.tic=function(){var t=Date.now();if(t-derTic<110)return;derTic=t;snd.pop(.05,520+Math.random()*380)};
+/* décor vivant : de petites lumières chaudes dérivent doucement derrière l'interface (CSS seul, aucun toucher) */
+L.decorVivant=function(){if($('vieDecor'))return;var d=el('div','');d.id='vieDecor';d.setAttribute('aria-hidden','true');
+  var cols=['#ffd24a','#ff8a5c','#9be37a','#6fd0ff'],h='';for(var i=0;i<9;i++){var c=cols[i%4];h+='<i style="left:'+(6+i*11)+'%;width:'+(7+i%3*3)+'px;height:'+(7+i%3*3)+'px;background:'+c+';animation-duration:'+(11+i*1.7)+'s;animation-delay:-'+(i*2.3)+'s"></i>'}
+  d.innerHTML=h;document.body.appendChild(d)};
+/* micro-récompenses : une petite réponse à chaque découverte, au plus une toutes les ~1,4 s pour les curseurs */
+var derBonne=0,derPause=1200;
+var VAR=['bonne','pepite','trouve','coupe'],iv=0;
+L.petite=function(x,y){var t=Date.now();if(t-derBonne<derPause)return;derBonne=t;derPause=900+Math.random()*1800;L.fxe(VAR[iv++%VAR.length],x==null?innerWidth*(.3+Math.random()*.4):x,y==null?innerHeight*(.3+Math.random()*.3):y)};
 L.celebre=function(){if(fx&&window.KwFX_PLAISIR)try{KwFX_PLAISIR.celebrer(fx,'livraison',innerWidth/2,innerHeight/2)}catch(e){}};
 L.fxj=function(n,x,y,i){sur(function(){fx&&fx.joue(n,{x:x,y:y,intensite:i||.6})})};
 L.fxe=function(t,x,y){sur(function(){fx&&fx.evenement(t,{x:x,y:y})})};
@@ -102,13 +130,15 @@ function tick(t){
   raf=requestAnimationFrame(tick);
   var dt=Math.min(.05,(t-last)/1000);last=t;
   if(document.hidden){snd.silence();return}
+  if(echPerf)echPerf.image(t);if(++nImg%45===0){var e=L.echelle();if(Math.abs(e-echVue)>.04){echVue=e;fits.forEach(function(f){f.r()})}}
   hooks.forEach(function(h){sur(function(){h.u&&h.u(dt)});sur(function(){h.d&&h.d()})});
+  fits.forEach(function(f){sur(function(){ambiance(f,t/1000)})});
 }
 /* canvas net sur écran dense */
 L.fit=function(cv){
   var o={cv:cv,c:cv.getContext('2d'),w:0,h:0,dpr:1};
-  function r(){var b=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);o.dpr=d;o.w=Math.max(10,b.width);o.h=Math.max(10,b.height);cv.width=Math.round(o.w*d);cv.height=Math.round(o.h*d)}
-  r();window.addEventListener('resize',r);if(window.ResizeObserver)new ResizeObserver(r).observe(cv.parentNode);
+  function r(){var b=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1)*L.echelle();o.dpr=d;o.w=Math.max(10,b.width);o.h=Math.max(10,b.height);cv.width=Math.round(o.w*d);cv.height=Math.round(o.h*d)}
+  o.r=r;fits.push(o);r();window.addEventListener('resize',r);if(window.ResizeObserver)new ResizeObserver(r).observe(cv.parentNode);
   o.begin=function(){o.c.setTransform(o.dpr,0,0,o.dpr,0,0);o.c.clearRect(0,0,o.w,o.h);return o.c};
   o.pos=function(ev){var b=cv.getBoundingClientRect();return{x:ev.clientX-b.left,y:ev.clientY-b.top}};
   return o;
@@ -122,7 +152,7 @@ L.curseur=function(parent,o){
   var inp=d.querySelector('input'),sp=d.querySelector('span');
   function f(v){return o.fmt?o.fmt(+v):String(v)}
   function maj(){sp.textContent=f(inp.value)}
-  inp.addEventListener('input',function(){maj();o.on&&o.on(+inp.value)});
+  inp.addEventListener('input',function(){maj();L.tic();L.petite();o.on&&o.on(+inp.value)});
   maj();
   return{get:function(){return +inp.value},set:function(v){inp.value=v;maj()},el:d,inp:inp};
 };
@@ -138,7 +168,7 @@ L.pourquoi=function(parent,items){
   items.forEach(function(it,i){
     var c=el('div','carte');
     c.innerHTML='<button>'+it.q+'</button><div class="corps">'+it.r+(it.src?'<em>Sources : '+it.src+'</em>':'')+'</div>';
-    c.querySelector('button').addEventListener('click',function(){c.classList.toggle('on');snd.pop(.1,700)});
+    c.querySelector('button').addEventListener('click',function(){c.classList.toggle('on');snd.pop(.1,700);if(c.classList.contains('on'))L.fxe('trouve',innerWidth/2,innerHeight*.5)});
     parent.appendChild(c);
   });
 };
@@ -148,19 +178,21 @@ L.bilan=function(o){
   var h='<div class="boite"><h2>'+o.titre+'</h2><div class="etoiles">'+('★'.repeat(o.etoiles)+'☆'.repeat(3-o.etoiles))+'</div><table>';
   o.lignes.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'});
   h+='</table><p class="doux">'+(o.texte||'')+'</p><div class="ligne"><button class="btn gros" id="bRej">Rejouer</button><button class="btn" id="bFerme">Continuer à explorer</button><a class="btn" href="index.html" style="text-decoration:none">Autres labos</a></div></div>';
-  v.innerHTML=h;v.classList.add('on');
+  v.innerHTML=h;v.classList.add('on');L.fxVictoire&&L.fxVictoire();
   $('bRej').onclick=function(){v.classList.remove('on');o.rejouer&&o.rejouer()};
   $('bFerme').onclick=function(){v.classList.remove('on')};
 };
 L.fait=function(jeu,etoiles){var a=S.fait[jeu]||0;if(etoiles>a){S.fait[jeu]=etoiles;sauve()}};
+L.fxVictoire=function(){L.fxe('victoire',innerWidth/2,innerHeight/2)};
 
 /* ---------- Mise en page commune ---------- */
 L.init=function(o){
   L.jeuId=o.jeu;
   initFx('labo-'+o.jeu);
-  majLe();majSon();
+  majLe();majSon();L.decorVivant();
   var bs=$('bSon');if(bs)bs.addEventListener('click',function(){S.snd=S.snd?0:1;armed=true;if(!S.snd)snd.silence();else ac();sauve();majSon()});
-  document.addEventListener('pointerdown',function(){armed=true;ac()},{once:false,passive:true});
+  var EC=['eclat','etoiles','poussiereOr'],ie=0,derEc=0;
+  document.addEventListener('pointerdown',function(ev){armed=true;ac();var t=Date.now();if(t-derEc<140)return;derEc=t;L.fxj(EC[ie++%EC.length],ev.clientX||innerWidth/2,ev.clientY||innerHeight/2,.45);L.tic()},{once:false,passive:true});
   var tabs=document.querySelectorAll('.onglets button'),vols=document.querySelectorAll('.volet');
   tabs.forEach(function(b){b.addEventListener('click',function(){tabs.forEach(function(x){x.classList.toggle('on',x===b)});vols.forEach(function(v){v.classList.toggle('on',v.id===b.dataset.v)});snd.pop(.1,600)})});
   /* vitesse du temps */

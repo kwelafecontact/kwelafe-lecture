@@ -1,0 +1,52 @@
+Plaisir de jeu · labo-geranium · paysage · 70 s · 2026-12-09T01:08:30.788Z
+Actions: 70
+{
+ "plaisir": 87,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "appliques": [
+  "plafondFlash",
+  "budgetParticules",
+  "finEnBeaute",
+  "soutienFrustration",
+  "echoTouche",
+  "etincelleSurprise"
+ ],
+ "mesures": {
+  "actifMs": 70872,
+  "entrees": 43,
+  "reactivite": 0.7,
+  "latenceMs": 0,
+  "recompensesParMin": 13.5,
+  "irregularite": 0.54,
+  "plusLongSilenceMs": 1395,
+  "varietes": 6,
+  "meilleureSerie": 12,
+  "multiplicateurMax": 2,
+  "premiereRecompenseMs": 3286,
+  "vie": 0.02,
+  "objectifVisible": true,
+  "motsDurs": null,
+  "flux": {
+   "etat": "ennui",
+   "taux": 1,
+   "n": 12
+  },
+  "points": 0,
+  "reussites": 16
+ },
+ "comp": [
+  "reactivite 12.3",
+  "latence 5",
+  "rythme 14.4",
+  "imprevu 5",
+  "creux 10",
+  "escalade 10",
+  "objectif 10",
+  "variete 6.7",
+  "vie 3.1",
+  "douceur 5",
+  "demarrage 5"
+ ]
+}
+Erreurs: []

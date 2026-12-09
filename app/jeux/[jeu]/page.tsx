@@ -23,5 +23,5 @@ export default async function PageJeu({ params }: { params: Promise<{ jeu: strin
   ).catch(() => null);
   let donnees = {};
   try { donnees = r ? JSON.parse(r.donnees || "{}") : {}; } catch { /* données illisibles */ }
-  return <CadreJeu id={jeu} recordInitial={r?.record ?? 0} donneesInitiales={donnees} essai={acces === "essai"} urlAbonnement={config.studioAbonnementUrl} />;
+  return <CadreJeu id={jeu} recordInitial={r?.record ?? 0} donneesInitiales={donnees} essai={acces === "essai"} />;
 }
