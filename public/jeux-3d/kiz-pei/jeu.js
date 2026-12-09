@@ -63,11 +63,7 @@ const texBois = canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = 'rgba(0,0,0,.35)'; for (const [x, y] of [[8, 16], [120, 16], [8, 48], [120, 48], [8, 80], [120, 80], [8, 112], [120, 112]]) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
 });
 const texDoux = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-const texDrapeau = canvasTex(240, 160, (g, w, h) => {
-  g.fillStyle = '#1e5aff'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#ffe23a'; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.46; g.beginPath(); g.moveTo(120, 112); g.lineTo(120 + Math.cos(a - 0.1) * 190, 112 + Math.sin(a - 0.1) * 190); g.lineTo(120 + Math.cos(a + 0.1) * 190, 112 + Math.sin(a + 0.1) * 190); g.fill(); }
-  g.fillStyle = '#ff2a1f'; g.beginPath(); g.moveTo(120, 74); g.lineTo(212, 160); g.lineTo(28, 160); g.fill();
-});
+const texDrapeau = new THREE.TextureLoader().load('./drapeau.webp'); texDrapeau.colorSpace = THREE.SRGBColorSpace; texDrapeau.anisotropy = 4;
 
 // ================================================================ eau (shader : profondeur, lumière sur les vagues, écume)
 const eau = new THREE.Mesh(new THREE.PlaneGeometry(90, 90, QUALITE >= 1 ? 96 : 48, QUALITE >= 1 ? 96 : 48), new THREE.ShaderMaterial({
@@ -119,11 +115,11 @@ function flamboyant(x, z) { const g = new THREE.Group(); const t = new THREE.Mes
 // îlot en haut à gauche avec le drapeau Lo Mahavéli, îlot en bas à droite avec un flamboyant, rochers autour des plateformes
 rocher(-7.4, -4.7, 1.5); rocher(-6.6, -3.8, 0.9); rocher(-8.2, -3.6, 0.7); rocher(-6.9, -5.7, 0.8);
 palmier(-7.6, -4.8, 2.9, 0.18); filao(-6.7, -3.9, 2.6);
-const mat = new THREE.MeshStandardMaterial({ map: texDrapeau, side: THREE.DoubleSide, roughness: 0.8 });
-const drapeauGeo = new THREE.PlaneGeometry(1.5, 1.0, 14, 6), drapeau3d = new THREE.Mesh(drapeauGeo, mat);
+const mat = new THREE.MeshBasicMaterial({ map: texDrapeau, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05 });
+const drapeauGeo = new THREE.PlaneGeometry(1.95, 1.253, 14, 6), drapeau3d = new THREE.Mesh(drapeauGeo, mat);
 { const mat0 = drapeauGeo.attributes.position.array.slice(); drapeau3d.userData.base = mat0; }
 const mat_ = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.4, 6), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.5 })); mat_.position.set(-8.3, EAU + 1.9, -4.7); decor.add(mat_);
-drapeau3d.position.set(-8.3 + 0.78, EAU + 3.0, -4.7); decor.add(drapeau3d);
+drapeau3d.position.set(-8.3 + 1.0, EAU + 2.9, -4.7); decor.add(drapeau3d);
 rocher(7.6, 4.7, 1.4); rocher(6.9, 5.6, 0.8); rocher(8.4, 3.7, 0.7); flamboyant(7.5, 4.5); palmier(8.5, 4.2, 2.4, -0.2);
 rocher(-7.0, 4.5, 0.9); rocher(7.0, -4.6, 0.8); palmier(7.4, -4.9, 2.7, -0.15); rocher(-5.9, 5.0, 0.6); rocher(5.9, -5.3, 0.55); rocher(-9.6, 0.4, 1.1); rocher(9.7, -0.6, 1.0); filao(-9.6, 0.5, 3.0);
 // poissons : ombres qui nagent dans le lagon
@@ -411,7 +407,7 @@ function boucle(now) {
   // décor vivant
   for (const p of poissons) { p.a += p.v * dt; p.m.position.set(Math.cos(p.a) * p.r * 1.15, EAU + 0.025, Math.sin(p.a) * p.r * 0.75 * p.z); p.m.rotation.z = -p.a - (p.v > 0 ? Math.PI / 2 : -Math.PI / 2); }
   for (const o of oiseaux) { o.a += o.v * dt; o.g.position.set(Math.cos(o.a) * o.r, o.h + Math.sin(tTotal * 0.8 + o.ph) * 0.3, Math.sin(o.a) * o.r * 0.7); o.g.rotation.y = -o.a - Math.PI; o.g.rotation.z = 0.15; o.ailes.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(tTotal * 4 + o.ph) * 0.25); }
-  { const pa = drapeauGeo.attributes.position, b = drapeau3d.userData.base; for (let i = 0; i < pa.count; i++) { const x0 = b[i * 3], y0 = b[i * 3 + 1]; pa.setZ(i, Math.sin(x0 * 4.2 - tTotal * 5) * 0.09 * (x0 + 0.75) / 1.5 + Math.sin(y0 * 3 + tTotal * 3) * 0.02); } pa.needsUpdate = true; drapeauGeo.computeVertexNormals(); }
+  { const pa = drapeauGeo.attributes.position, b = drapeau3d.userData.base; for (let i = 0; i < pa.count; i++) { const x0 = b[i * 3], y0 = b[i * 3 + 1]; pa.setZ(i, Math.sin(x0 * 4.2 - tTotal * 5) * 0.04 * (x0 + 0.98) / 1.95 + Math.sin(y0 * 3 + tTotal * 3) * 0.02); } pa.needsUpdate = true; drapeauGeo.computeVertexNormals(); }
   majCamera(dt); renderer.render(scene, camera);
 }
 
