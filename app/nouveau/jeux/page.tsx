@@ -20,7 +20,7 @@ export default async function PortailJeux() {
   const total = CATEGORIES_ESPACE.reduce((n, c) => n + cartesDe(c, admin).length, 0) + encore.length;
 
   // La reprise : le dernier jeu auquel on a vraiment joué, sinon le plus récemment mis en ligne.
-  const dernier = await dernierJeu(session.cid);
+  const dernier = await dernierJeu(session.cid, admin);
   const repris = dernier ? (jeu3d(dernier.jeu) ? { ...jeu3d(dernier.jeu)!, troisD: true } : fiche(dernier.jeu) ? { ...fiche(dernier.jeu)!, troisD: false } : null) : null;
   const vedette = repris
     ? { titre: repris.titre, image: (repris as { image?: string }).image || "/kwelafe/bandeaux/bandeau-jeux.webp", href: repris.troisD ? `/jeux/3d/${dernier!.jeu}` : `/jeux/${dernier!.jeu}`, sous: "Vous y avez joué en dernier", verbe: "Reprendre" }

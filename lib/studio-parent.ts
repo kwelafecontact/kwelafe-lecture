@@ -5,7 +5,7 @@ import { jourRun } from "./activite";
 import { bilanStudio } from "./studio-profil";
 import { FICHES, COLLECTIONS, reste } from "./studio-carnet-donnees";
 import { BADGES } from "./studio-badges";
-import { jeuStudio } from "./studio-jeu";
+import { titreOuvert } from "./studio-jeu";
 import { JEUX_STUDIO } from "./studio";
 import { totalDefisReussis } from "./studio-defis";
 
@@ -15,8 +15,10 @@ export async function bilanParent(cid: string) {
   const lignes = await tous<{ jour: string; parties: number }>("SELECT jour, SUM(parties) AS parties FROM activite_jeux WHERE client_id = ? AND jour >= ? GROUP BY jour", cid, jours[0]);
   const parJour = jours.map((j) => ({ jour: j, parties: lignes.find((l) => l.jour === j)?.parties || 0 }));
   const parJeu = b.stats.parJeu;
-  const utilises = JEUX_STUDIO.map((j) => j.replace("3d:", "")).filter((j, i, a) => a.indexOf(j) === i)
-    .map((j) => ({ id: j, titre: jeuStudio(j, true)?.titre || j, parties: parJeu[j] || 0 })).filter((j) => j.parties > 0).sort((a, c) => c.parties - a.parties);
+  // Jeux ouverts au public seulement : un jeu en chantier n'est ni compté ni recommandé.
+  const ouverts = JEUX_STUDIO.filter((j) => titreOuvert(j) !== null).map((j) => j.replace("3d:", "")).filter((j, i, a) => a.indexOf(j) === i);
+  const utilises = ouverts
+    .map((j) => ({ id: j, titre: titreOuvert(j) || j, parties: parJeu[j] || 0 })).filter((j) => j.parties > 0).sort((a, c) => c.parties - a.parties);
 
   // Recommandations : la collection la moins avancée, et le jeu qui débloque sa prochaine fiche
   const recos: string[] = [];
@@ -25,11 +27,11 @@ export async function bilanParent(cid: string) {
     .filter((x) => x.reste.length > 0).sort((a, c) => c.reste.length / c.total - a.reste.length / a.total);
   for (const m of manquantes.slice(0, 2)) {
     const f = m.reste[0];
-    const jeu = f.jeu === "*" ? null : jeuStudio(f.jeu, true)?.titre;
+    const jeu = f.jeu === "*" ? null : titreOuvert(f.jeu);
     recos.push(jeu ? `Pour découvrir « ${m.c.titre} », essayer ${jeu}.` : `Pour compléter « ${m.c.titre} », jouer à quelques parties de plus.`);
   }
-  const jamais = JEUX_STUDIO.map((j) => j.replace("3d:", "")).find((j) => !(parJeu[j] > 0));
-  if (jamais) recos.push(`Un jeu pas encore essayé : ${jeuStudio(jamais, true)?.titre}.`);
+  const jamais = ouverts.find((j) => !(parJeu[j] > 0));
+  if (jamais) recos.push(`Un jeu pas encore essayé : ${titreOuvert(jamais)}.`);
   if (b.parties >= 1 && utilises.length === 1) recos.push("Varier les jeux aide à découvrir plus de notions : essayer un autre jeu cette semaine.");
 
   return {

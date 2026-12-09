@@ -4,6 +4,7 @@
 // Quand KWélafé fournira de nouvelles illustrations, c'est ici qu'on les remplace.
 
 import { premier } from "@/lib/cf";
+import { titreOuvert } from "@/lib/studio-jeu";
 
 export const COULEURS = {
   vert: "#295c48",
@@ -44,10 +45,12 @@ export const RAYONS_APPRENDRE = [
 ];
 
 /** Le dernier jeu auquel ce joueur a joué, pour la carte « Reprendre ». */
-export async function dernierJeu(cid: string): Promise<{ jeu: string; record: number } | null> {
+export async function dernierJeu(cid: string, admin = false): Promise<{ jeu: string; record: number } | null> {
   try {
     const l = await premier<{ jeu: string; record: number }>(
       "SELECT jeu, record FROM scores_jeux WHERE client_id = ? ORDER BY maj DESC LIMIT 1", cid);
+    // Un jeu encore en chantier n'est jamais proposé en « Reprendre », sauf à l'éditeur.
+    if (l && !admin && titreOuvert(l.jeu) === null) return null;
     return l ?? null;
   } catch { return null; }
 }

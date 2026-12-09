@@ -19,6 +19,13 @@ export function jeuStudio(id: string, admin = false): JeuStudio | null {
   return { id: nom, titre: j.titre, accroche: j.accroche, lien: troisD ? `/jeux/3d/${nom}` : `/jeux/${nom}`, image, fond: j.fond, troisD, verrouille: !admin && !jeuPublie(nom, troisD) };
 }
 
+/** Le titre d'un jeu seulement s'il est ouvert au public : un jeu encore en chantier ne doit jamais
+ *  apparaître dans un profil, un bilan ou une recommandation (décision du 9/12/2026). */
+export function titreOuvert(id: string): string | null {
+  const j = jeuStudio(id, false);
+  return j && !j.verrouille ? j.titre : null;
+}
+
 /** Catégories (sans le « 3d: ») où figure un jeu. */
 export const categoriesDe = (nom: string) => CATEGORIES_STUDIO.filter((c) => c.jeux.some((x) => x.replace("3d:", "") === nom));
 
