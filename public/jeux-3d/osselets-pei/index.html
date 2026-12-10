@@ -53,6 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .up:disabled{opacity:.45}
 @media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
 </style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+<script src="../commun/letchis-pont-studio.js" data-jeu="osselets-pei"></script>
 <script>
 /*!
  * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
@@ -168,7 +169,7 @@ const $=s=>document.querySelector(s);K.$=$;
 K.flag='';
 K.letchiIco='<svg viewBox="0 0 24 24"><path d="M12 3c1-1.6 3-2 4-1.4-.4 1.4-1.6 2.2-3 2.4z" fill="#3f8f3a"/><circle cx="12" cy="13.5" r="8.4" fill="#c8203a"/><g fill="#8e1226"><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8.6" r="1"/><circle cx="16" cy="10" r="1"/><circle cx="6.8" cy="14" r="1"/><circle cx="10" cy="13" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="17.2" cy="14" r="1"/><circle cx="8.6" cy="17.6" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="15.4" cy="17.6" r="1"/></g><ellipse cx="8.8" cy="9.6" rx="2" ry="1.2" fill="#fff" opacity=".28"/></svg>';
 K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
-K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};K.addLetchis=(function(f){return function(n){f(n);try{window.KwLetchisSite&&KwLetchisSite.partie(n,'trankil')}catch(e){}}})(K.addLetchis);
 K.ltChip=()=>'<div class="lt">'+K.letchiIco+'<span>'+K.letchis()+' letchis</span></div>';
 K.cv=$('#cv');K.ctx=K.cv.getContext('2d');K.W=300;K.H=300;K.dpr=1;
 K.rng=function(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}};

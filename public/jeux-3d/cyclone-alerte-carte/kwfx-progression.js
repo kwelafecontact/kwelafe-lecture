@@ -52,6 +52,7 @@
       if (nouveauRecord) { rec[n] = pct; ecrire(pre + 'records', rec); }
       var gain = 1 + et + (nouveauRecord && pct > 0 ? 1 : 0);
       P.letchis.ajouter(gain);
+      try { if (g.KwLetchisSite && et > 0) g.KwLetchisSite.partie(et, P.mode()); } catch (e) { /* le jeu continue */ }
       return { record: nouveauRecord, letchis: gain, deverrouille: deverrouille };
     };
 
