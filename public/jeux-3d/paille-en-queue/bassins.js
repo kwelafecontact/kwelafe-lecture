@@ -85,7 +85,7 @@ export function creerBassins({scene,solKm,lieux,small}){
     const NP=small?10:18,pp=new Float32Array(NP*3),cc=new Float32Array(NP*3),ph=new Float32Array(NP),sd=new Float32Array(NP*2);
     for(let k=0;k<NP;k++){ph[k]=Math.random();sd[k*2]=Math.random()-.5;sd[k*2+1]=Math.random()-.5;}
     const gp=new T.BufferGeometry();gp.setAttribute('position',new T.BufferAttribute(pp,3));gp.setAttribute('color',new T.BufferAttribute(cc,3));
-    const pts=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:r*(small?2.6:2.2),sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts.frustumCulled=false;pts.renderOrder=5;groupe.add(pts);
+    const pts=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:r*(small?1.8:1.5),sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts.frustumCulled=false;pts.renderOrder=5;groupe.add(pts);
     chutes.push({pts,pp,cc,ph,sd,NP,ix,iz,y:y0,r,H,lat:[-uz,ux]});
   });
   if(rochers.length){
@@ -104,8 +104,33 @@ export function creerBassins({scene,solKm,lieux,small}){
         const t=TEINTES[(i*7+f)%4],k=.85+.3*((i*37)%11)/11;C.setRGB(t[0]*k,t[1]*k,t[2]*k);im.setColorAt(i,C);});
       im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.name='bassins-rochers';groupe.add(im);});
   }
+  // ---------- poissons des bassins (10 déc. 2026) : carpes dorées, carpes argentées et tilapias grisés tournent sous la surface de chaque vasque ; plus de bancs en mer. ?poissons=0 pour couper ----------
+  const FPB=small?6:12,NF=sorties.length*FPB;let FI=null;const fz=[];
+  if(!/[?&]poissons=0\b/.test(location.search)&&NF){
+   // corps fuselé (nez en +z), dos sombre, ventre clair, nageoire dorsale et queue fourchue, le tout en triangles à plat
+   const V=[],Cl=[],tri=(a,b,c,ca,cb,cc)=>{V.push(...a,...b,...c);Cl.push(...ca,...cb,...cc);};
+   const nez=[0,0,.5],dos=[0,.09,.08],vent=[0,-.07,.06],gD=[.085,0,.1],gG=[-.085,0,.1],bq=[0,.01,-.3],qh=[0,.12,-.5],qb=[0,-.1,-.5],ad=[0,.17,-.02],ad2=[0,.12,-.2];
+   const cD=[.16,.16,.15],cV=[1,1,.95],cF=[.75,.7,.65];
+   tri(nez,dos,gD,cD,cD,[.5,.5,.5]);tri(nez,gG,dos,cD,[.5,.5,.5],cD);tri(nez,gD,vent,cV,[.8,.8,.8],cV);tri(nez,vent,gG,cV,cV,[.8,.8,.8]);
+   tri(dos,bq,gD,cD,cD,[.5,.5,.5]);tri(dos,gG,bq,cD,[.5,.5,.5],cD);tri(vent,gD,bq,cV,[.8,.8,.8],cV);tri(vent,bq,gG,cV,cV,[.8,.8,.8]);
+   tri(bq,qh,[0,0,-.4],cF,cF,cF);tri(bq,[0,0,-.4],qb,cF,cF,cF);tri(dos,ad,ad2,cF,cF,cF);tri(dos,ad2,bq,cF,cF,cD);
+   const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(V,3));fg.setAttribute('color',new T.Float32BufferAttribute(Cl,3));
+   const fm=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide,fog:true});
+   FI=new T.InstancedMesh(fg,fm,NF);FI.frustumCulled=false;FI.renderOrder=4;FI.name='bassins-poissons';groupe.add(FI);
+   const ESP=[[1.0,.62,.18],[.92,.93,.9],[.55,.6,.52],[1.0,.45,.12],[.85,.78,.5]];
+   const Cc=new T.Color();let n=0;
+   sorties.forEach((so,bi)=>{for(let k=0;k<FPB;k++,n++){const u=rnd2(bi*31+k*7.3),v=rnd2(bi*17+k*3.1+5),w=rnd2(bi*5+k*11.7+2);
+     fz.push({so,rho:so.r*(.14+.58*u),w:(.16+.34*v)*(w<.5?-1:1)/(.5+u),ph:rnd2(bi+k*2.2)*6.28,L:so.r*(.14+.1*v)*(k%4===0?1.4:1),pr:.3+.5*rnd2(k*9+bi),osc:rnd2(k*4+bi*8)*6.28});
+     const e=ESP[(bi+k)%ESP.length],b=.8+.35*w;Cc.setRGB(e[0]*b,e[1]*b,e[2]*b);FI.setColorAt(n,Cc);}});
+   FI.instanceColor.needsUpdate=true;
+  }
+  const FO=new T.Object3D();
+  function majPoissons(t){if(!FI)return;let n=0;
+   for(const f of fz){const so=f.so,a=f.ph+t*f.w,r=f.rho*(1+.08*Math.sin(t*.7+f.osc)),x=so.x+Math.cos(a)*r,z=so.z+Math.sin(a)*r,sg=f.w>0?1:-1,dx=-Math.sin(a)*sg,dz=Math.cos(a)*sg;
+    FO.position.set(x,so.y-.0004-so.r*.04*f.pr,z);FO.rotation.set(0,Math.atan2(dx,dz),Math.sin(t*3+f.osc)*.06);FO.scale.set(f.L,f.L,f.L);FO.updateMatrix();FI.setMatrixAt(n++,FO.matrix);}
+   FI.instanceMatrix.needsUpdate=true;}
   return {liste:sorties,
-    maj(t,nuit){for(const m of mats){m.uniforms.uT.value=t;m.uniforms.uNuit.value=nuit||0;}
+    maj(t,nuit){majPoissons(t);for(const m of mats){m.uniforms.uT.value=t;m.uniforms.uNuit.value=nuit||0;}
       for(const c of chutes){for(let k=0;k<c.NP;k++){const u=(t*.45+c.ph[k])%1,a=Math.sin(u*Math.PI);
         c.pp[k*3]=c.ix+c.lat[0]*c.sd[k*2]*c.r*1.1+(u-.5)*c.r*.2;c.pp[k*3+1]=c.y+.004+u*Math.min(c.H*.5,c.r*1.4);c.pp[k*3+2]=c.iz+c.lat[1]*c.sd[k*2]*c.r*1.1+c.sd[k*2+1]*c.r*.4;
         const v=a*.12*(1-.6*(nuit||0));c.cc[k*3]=c.cc[k*3+1]=c.cc[k*3+2]=v;}

@@ -78,7 +78,7 @@ export function creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,S
  const BANC=BANCS.map((b,i)=>({b,ph:rng()*6.28,r:rnd(.006,.014),amb:false}));
  for(let i=0;i<(small?10:24);i++){const b=BANCS[Math.floor(rng()*BANCS.length)];BANC.push({b:{x:b.x+rnd(-.5,.5),z:b.z+rnd(-.5,.5),pris:false},ph:rng()*6.28,r:rnd(.01,.02),amb:true});}
  const FPB=small?5:8,fg=new T.CircleGeometry(1,8);fg.rotateX(-Math.PI/2);fg.scale(.3,1,1);
- const poissons=new T.InstancedMesh(fg,new T.MeshBasicMaterial({color:0x073340,transparent:true,opacity:.55,depthWrite:false,fog:true}),BANC.length*FPB);poissons.frustumCulled=false;poissons.renderOrder=1;s.add(poissons);
+ const poissons=new T.InstancedMesh(fg,new T.MeshBasicMaterial({color:0x073340,transparent:true,opacity:.55,depthWrite:false,fog:true}),BANC.length*FPB);poissons.frustumCulled=false;poissons.renderOrder=1;poissons.visible=false;s.add(poissons);// bancs en mer cachés (10 déc. 2026) : les poissons vivent dans les bassins, voir bassins.js
  function majPoissons(t){let k=0;const cx=E.x,cz=E.z;for(const sc of BANC){const near=Math.hypot(sc.b.x-cx,sc.b.z-cz)<7&&!sc.b.pris&&solKm(sc.b.x,sc.b.z)<=0;
   for(let f=0;f<FPB;f++,k++){if(!near){D.scale.set(0,0,0);D.position.set(0,-9,0);D.updateMatrix();poissons.setMatrixAt(k,D.matrix);continue;}
    const a=t*(.35+.03*f)+sc.ph+f*(6.28/FPB),r=sc.r*(.5+.5*((f*37)%10)/10);const x=sc.b.x+Math.cos(a)*r,z=sc.b.z+Math.sin(a*1.1)*r;
