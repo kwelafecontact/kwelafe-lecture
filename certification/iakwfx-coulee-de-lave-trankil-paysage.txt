@@ -1,0 +1,23 @@
+Plaisir de jeu · coulee-de-lave · trankil · paysage · 60 s jouées · 2026-12-10T01:01:45.029Z
+Bilan: {"tours":63,"parties":9,"niveau":10,"letchiPris":1}
+{
+ "plaisir": 98,
+ "naturel": 98,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 10",
+  "escalade 8.3",
+  "objectif 10",
+  "variete 10",
+  "vie 5",
+  "douceur 5",
+  "demarrage 5"
+ ],
+ "faib": []
+}
+Erreurs de page : aucune

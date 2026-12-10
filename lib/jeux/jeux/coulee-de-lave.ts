@@ -1,10 +1,13 @@
 // Coulée de lave : tourner les tuiles pour guider la lave du Piton de la Fournaise jusqu'à la mer, sans toucher les kaz.
 // Version refaite (déc. 2026) : décor du volcan, deux modes, défaite possible en mode difficile, « Lé vré ! », défi du jour.
-import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, arrondi } from "../commun/moteur2d";
+import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, arrondi, sprite } from "../commun/moteur2d";
 import { panneau, POLICE } from "../commun/texte";
 import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
 import { jourReunion } from "../../jour";
 import { PlancheAnimee, LecteurPlanches } from "../commun/unreal";
+import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+
+void chargerKwPerf();   // KwFX Perf : pas de temps fixe (le jeu se passe de lui s'il ne vient pas)
 
 type Type = "I" | "L" | "T" | "V";
 type Case = { t: Type; r: number; vis: number; lave: number; pere?: number; aff?: number; sec?: number; froid?: number; peur?: number };
@@ -13,6 +16,8 @@ const ouvert = (c: Case, d: number) => OUV[c.t].some((o) => (o + c.r) % 4 === d)
 export const TAILLES: [number, number][] = [
   ...Array(8).fill([4, 4]), ...Array(8).fill([4, 5]), ...Array(12).fill([5, 5]), ...Array(12).fill([5, 6]),
   ...Array(14).fill([6, 6]), ...Array(10).fill([6, 7]), ...Array(6).fill([7, 7]),
+  // 80 niveaux de plus (10 déc. 2026) : 150 en tout, les 70 premiers ne changent pas
+  ...Array(16).fill([7, 8]), ...Array(16).fill([8, 8]), ...Array(16).fill([8, 9]), ...Array(16).fill([9, 9]), ...Array(16).fill([9, 10]),
 ];
 
 function aleatoire(graine: number) { let s = graine >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -78,6 +83,11 @@ const SAVOIRS: { titre: string; texte: string }[] = [
   { titre: "Une île qui grandit", texte: "Quand la lave entre dans l'océan, elle refroidit d'un coup et s'empile en une plateforme de roche toute neuve. C'est ainsi que l'île gagne un peu de terre sur la mer." },
   { titre: "Le panache blanc", texte: "Au contact de la mer, la lave à environ 1 130 °C fait un grand panache blanc. Ce n'est pas que de la vapeur : il contient aussi de l'acide chlorhydrique. On l'observe de loin." },
   { titre: "Dix-neuf ans sans la mer", texte: "Entre 2007 et mars 2026, aucune coulée du Piton de la Fournaise n'avait atteint l'océan. Quand ça arrive, c'est un événement rare." },
+  { titre: "Le Pas de Bellecombe", texte: "Ce belvédère, à 2 311 mètres d'altitude, domine l'Enclos Fouqué, la dernière caldeira formée par le Piton de la Fournaise. De là, on voit tout le volcan sans descendre." },
+  { titre: "La plaine des Sables", texte: "Ce plateau désertique ressemble à la Lune. Le « sable » est en fait de petits graviers de scories, d'environ cinq millimètres, rejetés par d'anciennes éruptions." },
+  { titre: "Le Formica Leo", texte: "Ce petit cône ocre, au pied du Pas de Bellecombe, se serait formé en 1753. Son nom vient du fourmi-lion, un insecte qui creuse un piège en forme d'entonnoir." },
+  { titre: "La plage du Tremblet", texte: "En avril 2007, la lave a construit en mer une plateforme d'une quarantaine d'hectares. Elle a donné naissance à la plage du Tremblet, l'une des plus jeunes plages du monde." },
+  { titre: "La Route des Laves", texte: "Dans le Grand Brûlé, la route nationale 2 est surnommée la Route des Laves, parce que les coulées la traversent. En avril 2007, l'une d'elles l'a coupée sur plus d'un kilomètre." },
 ];
 const pluriel = (n: number) => `${n} tour${n > 1 ? "s" : ""}`;
 
@@ -90,8 +100,8 @@ function charger() { try { const v = JSON.parse(localStorage.getItem(CLE) || "nu
 function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch { /* rien */ } }
 if (typeof window !== "undefined") charger();
 const jourNum = (d: string) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400e3);
-/** Le tableau du jour : le même pour tout le monde ce jour-là (niveaux 10 à 59). */
-const niveauDuJour = () => ((jourNum(jourReunion()) * 7) % 50) + 10;
+/** Le tableau du jour : le même pour tout le monde ce jour-là (niveaux 10 à 139). */
+const niveauDuJour = () => ((jourNum(jourReunion()) * 7) % 130) + 10;
 const jourFait = () => !!save.jour && save.jour.date === jourReunion() && save.jour.fait;
 const serieVivante = () => (save.dernier && jourNum(jourReunion()) - jourNum(save.dernier) <= 3 ? save.serie : 0);
 function validerJour(): number {
@@ -108,6 +118,11 @@ const SAVOIRS_CHAPITRE: number[][] = [
   [1, 2],        // La route nationale 2 : l'église épargnée, la lave à la mer
   [5, 6],        // Les tunnels de lave
   [11, 10, 12],  // L'océan Indien : panache blanc, île qui grandit, dix-neuf ans sans la mer
+  [13, 4, 3],    // Le Pas de Bellecombe : belvédère, deux cratères, Enclos Fouqué
+  [14, 5, 6],    // La plaine des Sables
+  [15, 0, 8],    // Le Formica Leo
+  [16, 10, 9],   // Le Tremblet : plage née de la lave
+  [17, 1, 2],    // La Route des Laves
 ];
 /** Quelle page de l'album ce niveau enseigne : un savoir de son chapitre pas encore ouvert, sinon le premier savoir encore fermé, sinon -1 (album complet). */
 export function pageAOuvrir(niveau: number, album: number[], total = SAVOIRS.length): number {
@@ -151,12 +166,13 @@ function margesEcran() {
   return m;
 }
 
-type Etat = { v: 1; r: number[]; tours: number; indices: number };
+type Etat = { v: 1; r: number[]; tours: number; indices: number; ltPris?: number; ltPartie?: string };
 
 /** Le voyage de la lave, du sommet à l'océan Indien : les niveaux sont regroupés par taille de plateau. */
 const CHAPITRES: { de: number; nom: string }[] = [
   { de: 1, nom: "Le cratère Dolomieu" }, { de: 9, nom: "L'Enclos Fouqué" }, { de: 17, nom: "Les Grandes Pentes" },
   { de: 29, nom: "Le Grand Brûlé" }, { de: 41, nom: "La route nationale 2" }, { de: 55, nom: "Les tunnels de lave" }, { de: 65, nom: "L'océan Indien" },
+  { de: 71, nom: "Le Pas de Bellecombe" }, { de: 87, nom: "La plaine des Sables" }, { de: 103, nom: "Le Formica Leo" }, { de: 119, nom: "Le Tremblet" }, { de: 135, nom: "La Route des Laves" },
 ];
 const chapitreDe = (niveau: number) => { let k = 0; CHAPITRES.forEach((c, i) => { if (niveau >= c.de) k = i; }); return k; };
 const bruit = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -165,6 +181,12 @@ const FOND = "fond:coulee-de-lave";   // fond aquarelle préchargé par le moteu
 /** Kaz en aquarelle (facultatives) : si les fichiers sont déposés dans public/jeux/coulee-de-lave/, ils remplacent le dessin des kaz. */
 const KAZ_IMAGES = ["kaz-1", "kaz-2", "kaz-3", "kaz-4"];
 const KAZ_AQUARELLE = false;   // passer à true quand les 4 images de kaz sont déposées dans public/jeux/coulee-de-lave/
+
+/** Letchi précieux : un toutes les 3 à 5 minutes de jeu (temps cumulé sur tous les niveaux joués pendant la visite), 9 s pour l'attraper. */
+let tempsJeu = 0;
+let prochainLt = 180 + Math.random() * 120;
+const reglerLt = () => { tempsJeu = 0; prochainLt = 180 + Math.random() * 120; };
+export const delaiLetchi = () => ({ tempsJeu, prochainLt });
 
 class Lave implements Jeu {
   L: number; H: number;
@@ -181,6 +203,9 @@ class Lave implements Jeu {
   lampes = new Map<number, { eteindre: (ms?: number) => void }>();
   delta = 0; chaud = 0; intro = 0.7; introFait = false; erupT = 2.5; cendreT = 0.8; braiseT = 1; vapeurT = 0; bulleT = 0;
   kazImgs: (HTMLImageElement | null)[] = [];
+  P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;   // KwFX Perf : pas de temps fixe
+  lt: { x: number; t: number; vie: number } | null = null; ltPris = 0;
+  ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
   cacheFond: { cle: string; cv: HTMLCanvasElement } | null = null; cachePave: { cle: string; cv: HTMLCanvasElement } | null = null;
   // Planche animée du jaillissement (fabriquée par outils/unreal/planche.py, remplaçable par un rendu Unreal)
   private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
@@ -276,6 +301,7 @@ class Lave implements Jeu {
   }
   down(x: number, y: number) {
     if (this.fini || this.gagne || this.perdu) return;
+    if (this.lt && Math.hypot(x - this.lt.x, y - this.ltY()) < 48) { this.casserLetchi(); return; }
     if (!this.pb && dans(x, y, this.aide)) {
       this.aide.appui = 1; this.c.sons.clic();
       const k = this.prochaineAide(); if (k >= 0) { this.indice = { k, t: 2.6 }; this.indices++; this.c.kw.ev("clic"); }
@@ -300,6 +326,7 @@ class Lave implements Jeu {
     if (gain >= 8) { kw.comboMax(x, y, "FIOUu !!!"); this.c.fx.secouer(0.12); }
     else if (gain >= 5) { kw.ev("bonne", x, y); kw.onoma("FIOUu !", x, y - this.t * 0.6, 0.6); }
     else if (gain >= 2) { const r = kw.ev("bonne", x, y); if (r.m >= 2) this.c.fx.texte(`x${r.m}`, x, y - this.t * 0.55, "#ffd27a", 22); }
+    else if (gain === 1) { const r = kw.ev("bonne", x, y); if (r.m >= 3) this.c.fx.texte(`x${r.m}`, x, y - this.t * 0.55, "#ffd27a", 20); }   // chaque case gagnée compte dans la série
     else if (gain <= -3) { kw.joue("fumee", x, y, { intensite: 0.5 }); }   // la lave se fige : un petit nuage de fumée, sans reproche
   }
   up() { this.aide.appui = 0; }
@@ -321,7 +348,39 @@ class Lave implements Jeu {
     if (prem) { kw.banniere(`Chapitre ${ch + 1} · ${CHAPITRES[ch].nom}`, 0.7); if (this.niveau > 1) kw.transition("lave"); }
   }
   maj(dt: number) {
+    if (!this.P) this.P = kwPerfPret();
+    if (this.P && !this.pas) this.pas = this.P.pasFixe({ pas: 1 / 60, maxPas: 6, maj: (d) => this.avance(d) });
+    if (this.pas) this.pas.avancer(dt); else this.avance(dt);
+  }
+  /** Ordonnée du letchi précieux : dans le ciel, entre la barre du haut et le plateau, qui flotte doucement. */
+  ltY() { const m = this.marge.h; return Math.min(this.oy - 20, Math.max(m + 82, this.oy - 50)) + Math.sin((this.lt?.t ?? 0) * 2.4) * 6; }
+  /** Fait apparaître le letchi précieux, loin du cône du volcan. */
+  lancerLetchi() {
+    const b = this.bouche(), W = this.w * this.t;
+    let x = this.ox + W * (0.1 + this.c.rnd() * 0.8);
+    if (Math.abs(x - b.x) < b.s * 0.9) x = b.x < this.L / 2 ? Math.min(this.ox + W * 0.92, b.x + b.s * 1.1) : Math.max(this.ox + W * 0.08, b.x - b.s * 1.1);
+    this.lt = { x, t: 0, vie: 9 };
+    this.c.kw.joue("poussiereOr", x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
+  }
+  /** Le letchi précieux est touché : il se brise et ses éclats s'envolent vers le total de letchis. */
+  casserLetchi() {
+    const l = this.lt; if (!l) return;
+    const x = l.x, y = this.ltY(); this.lt = null; this.ltPris++; reglerLt();
+    this.c.kw.ev("letchi", x, y, { n: 1 });
+    this.c.kw.joue("poussiereOr", x, y, { intensite: 1 }); this.c.kw.eclat(x, y, "#FF7AA8", 140, 520);
+    this.c.kw.banniere("Letchi précieux !", 1);
+    this.c.fx.gerbe(x, y, "#ff8ab4", 26, 300, 1); this.c.fx.etoiles(x, y, 18); this.c.fx.secouer(0.2);
+    this.c.sons.piece();
+  }
+  avance(dt: number) {
     this.temps += dt;
+    if (this.introFait && !this.fini && !this.gagne && !this.perdu) {
+      if (this.lt) {
+        this.lt.t += dt; this.lt.vie -= dt;
+        if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
+        if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; reglerLt(); }
+      } else if (this.ltPris < 3) { tempsJeu += dt; if (tempsJeu >= prochainLt) this.lancerLetchi(); }
+    }
     this.aide.appui = Math.max(0, this.aide.appui - dt * 6);
     if (this.indice) { this.indice.t -= dt; if (this.indice.t <= 0) this.indice = null; }
     if (!this.introFait) { this.intro -= dt; if (this.intro <= 0 && this.c.kw.d) { this.introFait = true; this.debutEffets(); } else if (this.intro < -8) this.introFait = true; }
@@ -384,7 +443,7 @@ class Lave implements Jeu {
         this.fini = true; this.eteindreLampes(600);
         const nb = this.cases.filter((c) => c.lave > 0).length;
         const lignes = [nb > 1 ? `Plus de tours, mais la lave a coulé sur ${nb} cases.` : "Plus de tours, mais la lave n'a pas encore trouvé son chemin.", "Chaque essai t'apprend où la lave aime passer. On retente ?"];
-        this.c.fin({ gagne: false, score: 0, etoiles: 0, lignes });
+        this.c.fin({ gagne: false, score: 0, etoiles: 0, lignes, extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) } });
       }
     }
     if (this.celebre && !this.fini) {
@@ -396,13 +455,14 @@ class Lave implements Jeu {
         if (this.indices > 0) e = Math.min(e, 2);
         const lignes = [e === 3 ? "Parfait, la lave file droit !" : this.indices > 0 && this.tours <= s3 ? "Bravo ! Sans indice, c'étaient 3 étoiles." : e === 2 ? `Encore ${pluriel(this.tours - s3)} de moins et c'étaient 3 étoiles !` : `Encore ${pluriel(this.tours - s2)} de moins pour gagner 2 étoiles.`];
         const kaz = this.cases.reduce((n, c, k) => n + (c.t === "V" && this.frolee(k) ? 1 : 0), 0);
+        if (this.ltPris) lignes.push(`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux brisé${this.ltPris > 1 ? "s" : ""}`);
         if (kaz > 0) lignes.push(kaz === 1 ? "Une kaz a eu chaud, mais elle est saine et sauve." : `${kaz} kaz ont eu chaud, mais elles sont saines et sauves.`);
         if (this.niveau === niveauDuJour() && !jourFait()) { const s = validerJour(); lignes.push(`Tableau du jour réussi : ${s} jour${s > 1 ? "s" : ""} de suite !`); }
         const page = ouvrirPage(this.niveau);
         const fait = SAVOIRS[page >= 0 ? page : savoirDuChapitre(this.niveau)];
         if (page >= 0) lignes.push(`Nouvelle page dans ton album Lé vré ! (${save.album.length}/${SAVOIRS.length})`);
         // le jingle de victoire et les confettis sont joués par le moteur à la fin de la partie
-        this.c.fin({ gagne: true, score: Math.max(10, 1000 - this.tours * 20), etoiles: e, lignes, savoir: { titre: "Lé vré ! " + fait.titre, texte: fait.texte } });
+        this.c.fin({ gagne: true, score: Math.max(10, 1000 - this.tours * 20), etoiles: e, lignes, extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) }, savoir: { titre: "Lé vré ! " + fait.titre, texte: fait.texte } });
       }
     }
   }
@@ -567,6 +627,15 @@ class Lave implements Jeu {
     if (this.indice) { const p = this.centre(this.indice.k), f = Math.min(1, this.indice.t / 0.5); ctx.save(); ctx.strokeStyle = `rgba(255,236,150,${(0.55 + 0.4 * Math.sin(this.temps * 9)) * f})`; ctx.lineWidth = 4; arrondi(ctx, p.x - t / 2 + 3, p.y - t / 2 + 3, t - 6, t - 6, Math.min(10, t * 0.16)); ctx.stroke(); ctx.restore(); }
     this.cone(ctx);
     this.planches.dessiner(ctx, this.temps);
+    if (this.lt && !this.fini) {
+      const x = this.lt.x, y = this.ltY(), clig = this.lt.vie < 2.5 ? 0.55 + 0.45 * Math.sin(this.lt.t * 16) : 1;
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = clig;
+      const hg = ctx.createRadialGradient(x, y, 4, x, y, 58 + Math.sin(this.lt.t * 7) * 7); hg.addColorStop(0, "rgba(255,130,175,0.65)"); hg.addColorStop(1, "rgba(255,60,120,0)");
+      ctx.fillStyle = hg; ctx.fillRect(x - 70, y - 70, 140, 140);
+      for (let i = 0; i < 4; i++) { const a = this.lt.t * 2.2 + i * 1.57; ctx.fillStyle = "#fff0f6"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 36, y + Math.sin(a) * 30, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = clig; sprite(ctx, this.c.img("precieux"), x, y, 62, Math.sin(this.lt.t * 3) * 0.2); ctx.restore();
+    }
     // bouton d'indice (mode tranquille seulement)
     if (!this.pb && !this.fini && !this.gagne) { this.aide.texte = this.indices > 0 ? `Indice · ${this.indices}` : "Indice"; this.aide.w = 128; dessinerBouton(ctx, this.aide, this.temps); }
     if (this.pb && !this.fini && !this.gagne) {
@@ -577,12 +646,14 @@ class Lave implements Jeu {
       ctx.font = `800 12px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(pluriel(this.restants()), cx, y + 10);
     }
   }
-  instantane(): Etat | null { return this.fini || this.gagne || this.perdu ? null : { v: 1, r: this.cases.map((c) => c.r), tours: this.tours, indices: this.indices }; }
+  instantane(): Etat | null { return this.fini || this.gagne || this.perdu ? null : { v: 1, r: this.cases.map((c) => c.r), tours: this.tours, indices: this.indices, ltPris: this.ltPris, ltPartie: this.ltPartie }; }
   restaurer(e: unknown) {
     const s = e as Etat;
     if (!s || s.v !== 1 || !Array.isArray(s.r) || s.r.length !== this.cases.length) return;
     s.r.forEach((r, i) => { if (Number.isInteger(r) && r >= 0 && r < 4) { this.cases[i].r = r; this.cases[i].vis = r; } });
     this.tours = Math.max(0, Math.min(999, Number(s.tours) || 0)); this.indices = Math.max(0, Number(s.indices) || 0);
+    if (typeof s.ltPris === "number") this.ltPris = Math.max(0, Math.min(3, s.ltPris));
+    if (typeof s.ltPartie === "string") this.ltPartie = s.ltPartie.slice(0, 40);
     this.couler(); this.hud();
   }
 }
@@ -602,6 +673,7 @@ const def: DefJeu = {
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
   niveaux: TAILLES.length,
   theme: THEMES.nuit,
+  images: { precieux: "/visuels/letchi-precieux.webp" },
   creer: (c, n) => new Lave(c, n),
   progression,
 };
