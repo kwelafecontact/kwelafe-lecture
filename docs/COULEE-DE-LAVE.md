@@ -1,4 +1,4 @@
-# Coulée de lave (10 décembre 2026)
+# Volkan la pété (ex Coulée de lave) (10 décembre 2026)
 
 Jeu de tuyaux : faire tourner les cases pour guider la lave du Piton de la Fournaise jusqu'à la mer sans toucher les kaz.
 Source : `lib/jeux/jeux/coulee-de-lave.ts` (moteur `moteur2d`, aucun moteur modifié sauf l'option « aucune » d'ambiance dans `commun/pei.ts`).

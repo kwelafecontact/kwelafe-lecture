@@ -744,7 +744,7 @@ class Lave implements Jeu {
 
 const def: DefJeu = {
   id: "coulee-de-lave",
-  titre: "Coulée de lave",
+  titre: "Volkan la pété",
   accroche: "Guide la lave du Piton de la Fournaise jusqu'à la mer, sans toucher les kaz.",
   regles: ["Touche une case pour la faire tourner d'un quart de tour.", "La lave s'allume dans les canaux bien reliés.", "Relie le volcan, en haut, à la mer, en bas.", "Les kaz ne bougent pas : contourne-les. Peu de tours = 3 étoiles."],
   modes: {
