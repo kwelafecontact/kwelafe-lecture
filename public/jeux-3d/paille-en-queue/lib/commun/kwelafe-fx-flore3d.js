@@ -22,6 +22,8 @@
  *   arbre.cueillir(0)                    // enlève le fruit n° 0 et donne sa position et sa couleur
  *   arbre.secouer(1)                     // l'arbre tremble (toucher, coup de vent, chute d'un fruit)
  *   flore.vent(0.6)                      // 0 calme, 1 gros vent, 2 cyclone
+ *   const pays = flore.paysage({ especes: ['letchi', 'vacoa'], echantillon: (x, z) => hauteur(x, z) });   // secteurs, 3 niveaux de détail, plafond de triangles
+ *   dans la boucle : pays.maj(camera);  pays.stats();  flore.audit(['bananier']);
  *   const bois = flore.foret({ especes: ['letchi', 'manguier', 'vacoa'], n: 60, zone: { x: 0, z: 0, rayon: 40 } })
  *   const herbe = flore.herbe({ zone: { x: 0, z: 0, l: 30, p: 30 }, densite: 4 })
  *   flore.liberer()
@@ -122,6 +124,7 @@
   function lame(ctx, G, base, dir, L, W, o) {
     o = o || {};
     var segs = o.segs || 2, f = norm(dir), hint = o.haut || [0, 1, 0];
+    if (ctx.fin != null && ctx.fin < 1) segs = Math.max(1, Math.round(segs * ctx.fin));
     var s = norm(cross(f, hint)); if (lon(cross(f, hint)) < 0.05) s = perp(f);
     if (o.tourne) s = tourne(s, f, o.tourne);
     var pli = o.pli || 0, cols = pli ? 3 : 2, P = base, k, c, idx0 = G.p.length / 3;
@@ -241,15 +244,17 @@
     },
     /* grande feuille de bananier déchirée par le vent */
     banane: function (g, w, h) {
-      var gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#d2d2d2'); gr.addColorStop(0.5, '#f6f6f6'); gr.addColorStop(1, '#d2d2d2');
+      var gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#cfcfcf'); gr.addColorStop(0.5, '#f6f6f6'); gr.addColorStop(1, '#cfcfcf');
       g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, h);
       g.bezierCurveTo(w * 1.02, h * 0.9, w * 1.0, h * 0.2, w / 2, h * 0.01);
       g.bezierCurveTo(0, h * 0.2, -w * 0.02, h * 0.9, w / 2, h); g.closePath(); g.fill();
-      for (var i = 1; i < 28; i++) { var y = h * (0.97 - i * 0.034); trait(g, w / 2, y, w * 0.02, y - h * 0.05, 1, '#c4c4c4'); trait(g, w / 2, y, w * 0.98, y - h * 0.05, 1, '#c4c4c4'); }
+      /* nervures latérales ondulées */
+      for (var i = 1; i < 30; i++) { var y = h * (0.97 - i * 0.032), ond = h * 0.012 * Math.sin(i * 1.7); trait(g, w / 2, y, w * 0.02, y - h * 0.05 + ond, 1, '#c0c0c0'); trait(g, w / 2, y, w * 0.98, y - h * 0.05 - ond, 1, '#c0c0c0'); }
+      /* déchirures : fentes longues entre les nervures, plus nombreuses vers le bord */
       var R = alea(11); g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round';
-      for (var k = 0; k < 9; k++) { var yy = h * R.a(0.2, 0.9), side = k % 2 ? 1 : -1; trait(g, w / 2 + side * w * 0.04, yy, w / 2 + side * w * 0.6, yy - h * 0.05, 3, 'rgba(0,0,0,1)'); }
+      for (var k = 0; k < 11; k++) { var yy = h * R.a(0.25, 0.9), side = k % 2 ? 1 : -1, lg = R.a(0.35, 0.62); trait(g, w / 2 + side * w * 0.08, yy, w / 2 + side * w * lg, yy - h * 0.05, 3, 'rgba(0,0,0,1)'); }
       g.globalCompositeOperation = 'source-over';
-      trait(g, w / 2, h, w / 2, h * 0.02, 6, '#a8a8a8');
+      trait(g, w / 2, h, w / 2, h * 0.02, 7, '#ececec');   /* nervure centrale pâle */
     },
     /* penne : feuille de palmier, rachis et folioles fines */
     penne: function (g, w, h, o) {
@@ -327,6 +332,40 @@
         g.fillStyle = '#b8b8b8'; g.beginPath(); g.arc(x, y, r * 0.16, 0, TAU); g.fill();
       }
     },
+    /* fleurs de flamboyant en couleurs : quatre pétales rouge orangé, un étendard crème tacheté de rouge, étamines longues */
+    fleurFlam: function (g, w, h) {
+      var R = alea(31), i, k, n = 15, rouges = ['#d8261a', '#e8381c', '#f0501e', '#cf2018'];
+      g.lineCap = 'round';
+      for (i = 0; i < n; i++) {
+        var x = w * R.a(0.12, 0.88), y = h * R.a(0.12, 0.88), r = R.a(15, 23), a0 = R.a(0, TAU), c = rouges[i % 4];
+        for (k = 0; k < 4; k++) {          /* pétales ondulés, un peu froissés */
+          var a = a0 + (k + 0.5) / 5 * TAU + (k > 1 ? 0.35 : 0);
+          g.save(); g.translate(x, y); g.rotate(a);
+          g.fillStyle = rouges[(i + k) % 4]; g.strokeStyle = 'rgba(120,10,10,.55)'; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * 0.3, -r * 0.62, r * 0.95, -r * 0.55, r * 1.05, 0); g.bezierCurveTo(r * 0.95, r * 0.55, r * 0.3, r * 0.62, 0, 0); g.closePath(); g.fill(); g.stroke();
+          g.strokeStyle = 'rgba(255,170,120,.5)'; g.beginPath(); g.moveTo(r * 0.1, 0); g.lineTo(r * 0.85, 0); g.stroke();
+          g.restore();
+        }
+        g.save(); g.translate(x, y); g.rotate(a0 - 0.45);   /* étendard : base crème et jaune, taches rouges, bord rouge */
+        g.fillStyle = '#fff4e4'; g.strokeStyle = '#c8281c'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * 0.3, -r * 0.8, r * 1.1, -r * 0.75, r * 1.12, 0); g.bezierCurveTo(r * 1.1, r * 0.75, r * 0.3, r * 0.8, 0, 0); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#f6b830'; g.beginPath(); g.ellipse(r * 0.32, 0, r * 0.3, r * 0.2, 0, 0, TAU); g.fill();
+        g.fillStyle = '#c8281c';
+        for (k = 0; k < 9; k++) { g.beginPath(); g.arc(r * R.a(0.4, 1.0), R.a(-0.4, 0.4) * r * 0.6, R.a(0.9, 1.9), 0, TAU); g.fill(); }
+        g.restore();
+        g.strokeStyle = '#d63a1c'; g.lineWidth = 1.1;            /* étamines qui dépassent */
+        for (k = 0; k < 6; k++) {
+          var sa = a0 + R.a(-0.8, 0.8) + PI, ln = r * R.a(1.0, 1.5), ex = x + Math.cos(sa) * ln, ey = y + Math.sin(sa) * ln;
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(sa + 0.5) * ln * 0.6, y + Math.sin(sa + 0.5) * ln * 0.6, ex, ey); g.stroke();
+          g.fillStyle = '#5a1810'; g.beginPath(); g.arc(ex, ey, 1.6, 0, TAU); g.fill();
+        }
+      }
+      for (i = 0; i < 5; i++) {                                   /* boutons verts à bout rouge */
+        var bx = w * R.a(0.1, 0.9), by = h * R.a(0.1, 0.9);
+        g.fillStyle = '#7ba84a'; g.beginPath(); g.ellipse(bx, by, 4.5, 7, R.a(0, PI), 0, TAU); g.fill();
+        g.fillStyle = '#d8301c'; g.beginPath(); g.arc(bx, by - 4, 2.4, 0, TAU); g.fill();
+      }
+    },
     /* panicules de petites fleurs (letchi, manguier) : des axes qui se ramifient, chargés de minuscules fleurs */
     panicule: function (g, w, h) {
       var R = alea(7), i, k, m;
@@ -399,6 +438,22 @@
       }
       trait(g, w / 2, h, w / 2, h * 0.02, 3, '#adadad');
     },
+    /* rameaux articulés du filao : un axe, des rameaux très fins qui retombent en voile, avec leurs nœuds */
+    filaoPendant: function (g, w, h) {
+      var R = alea(23), i, j, n = 54; g.lineCap = 'round';
+      for (i = 0; i < n; i++) {
+        var t = i / n, y = h * (0.98 - t * 0.94), side = i % 2 ? 1 : -1, ln = w * (0.16 + 0.3 * Math.sin(PI * Math.min(1, t + 0.1))) * R.a(0.7, 1.1);
+        var ex = w / 2 + side * ln, ey = y + h * R.a(0.07, 0.15), cx = w / 2 + side * ln * 0.55, cy = y - h * 0.012;
+        g.strokeStyle = i % 3 ? '#dcdcdc' : '#f2f2f2'; g.lineWidth = R.a(2.4, 3.6);
+        g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+        for (j = 1; j <= 3; j++) {            /* nœuds, comme les articles d'une prêle */
+          var u = j / 4, nx = (1 - u) * (1 - u) * w / 2 + 2 * u * (1 - u) * cx + u * u * ex, ny = (1 - u) * (1 - u) * y + 2 * u * (1 - u) * cy + u * u * ey;
+          trait(g, nx - 2.2, ny, nx + 2.2, ny, 1.4, '#9a9a9a');
+        }
+        if (i % 2 === 0) { g.strokeStyle = '#e6e6e6'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(ex - side * ln * 0.3, ey - h * 0.02); g.quadraticCurveTo(ex, ey + h * 0.03, ex + side * ln * 0.12, ey + h * 0.1); g.stroke(); }
+      }
+      trait(g, w / 2, h, w / 2, h * 0.02, 3.5, '#a8a8a8');
+    },
     /* touffe d'herbe */
     herbe: function (g, w, h) {
       var R = alea(3), i; g.lineCap = 'round';
@@ -409,11 +464,11 @@
       }
     }
   };
-  var DIM = { panicule: [256, 256], fleursAmas: [256, 256], pompons: [256, 256], amas: [256, 256], limbe: [128, 256], coeur: [128, 128], lobee: [128, 128], sabre: [64, 512], banane: [256, 512], penne: [256, 512], bipenne: [256, 512], eventail: [512, 512], petale: [64, 96], spathe: [128, 128], herbe: [128, 128], aiguilles: [256, 512] };
+  var DIM = { panicule: [256, 256], fleursAmas: [256, 256], fleurFlam: [256, 256], pompons: [256, 256], amas: [256, 256], limbe: [128, 256], coeur: [128, 128], lobee: [128, 128], sabre: [64, 512], banane: [256, 512], penne: [256, 512], bipenne: [256, 512], eventail: [512, 512], petale: [64, 96], spathe: [128, 128], herbe: [128, 128], aiguilles: [256, 512], filaoPendant: [256, 512] };
   var VARIANTES = {
     limbeLarge: ['limbe', { pm: 0.5, pw: 1.0, nerv: 6, lo: 0.1 }], limbeFin: ['limbe', { pm: 0.62, pw: 0.62, nerv: 9, lo: 0.2 }],
     limbeRonde: ['limbe', { pm: 0.4, pw: 1.05, nerv: 5, lo: 0.12 }],
-    penneDense: ['penne', { n: 46, lw: 6.5 }], fin: ['bipenne', { np: 12, nj: 12, rect: true, pinn: 16, lw: 6.5 }],
+    penneDense: ['penne', { n: 46, lw: 6.5 }], fin: ['bipenne', { np: 12, nj: 12, rect: true, pinn: 16, lw: 6.5 }], finFlam: ['bipenne', { np: 17, nj: 14, rect: true, pinn: 12, lw: 4.2 }],
     pointue: ['petale', { pointe: true }],
     amasLetchi: ['amas', { type: 'compose', n: 9, paires: 4, fl: 46, graine: 3 }], amasManguier: ['amas', { type: 'lance', n: 12, lg: 14, graine: 8 }],
     sabreLisse: ['sabre', { dents: false }], limbeBadamier: ['limbe', { pm: 0.46, pw: 1.1, nerv: 11, lo: 0.1 }],
@@ -456,7 +511,7 @@
       pts.push(add(pts[i - 1], mul(d, len / segs))); rad.push(Math.max(r0 * (1 - t * 0.88), ctx.H * 0.0025));
     }
     tube(ctx, ctx.geo('ecorce'), pts, rad, ctx.cotes, function (t) { return bruitCouleur(melange(P.bois, P.bois2 || P.bois, t), R, 0.06); }, { bruit: true });
-    if (niveau < P.niveaux) {
+    if (niveau < P.niveaux && (ctx.ramMax == null || niveau < ctx.ramMax)) {
       var nb = P.enfants[niveau] + (R.u() < 0.4 ? 1 : 0), j;
       for (j = 0; j < nb; j++) {
         var idx = Math.min(segs, Math.floor(segs * (0.35 + 0.65 * (j + R.u() * 0.5) / nb)) + 0), cd = norm(sub(pts[Math.min(segs, idx + 1)], pts[Math.max(0, idx - 1)]));
@@ -527,6 +582,7 @@
     }
     ctx.ancres.push({ p: add(top, [0, -H * 0.01, 0]), d: [0, -1, 0], k: 0, base: top, haut: base });
     var nf = P.palmes + ctx.q * 3, G = ctx.geo('feuille', P.tex), Gp = ctx.geo('ecorce');
+    if (ctx.fin != null && ctx.fin < 1) nf = Math.max(4, Math.round(nf * ctx.fin));
     for (i = 0; i < nf; i++) {
       var t2 = i / nf, az = i * 2.399963 + az0, haut = 1 - t2;           /* les jeunes palmes montent, les anciennes pendent */
       var el = P.elevMin + (P.elevMax - P.elevMin) * haut * haut, dir = norm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
@@ -549,6 +605,7 @@
   /* rosette de lames (vacoa, choca) autour d'un point */
   function rosette(ctx, G, pos, nb, L, W, o) {
     var R = ctx.R, i;
+    if (ctx.fin != null && ctx.fin < 1) nb = Math.max(4, Math.round(nb * ctx.fin));
     for (i = 0; i < nb; i++) {
       var t = i / nb, az = i * 2.399963 + (o.az || 0), el = o.elMax - (o.elMax - o.elMin) * Math.pow(t, 0.9);
       var dir = norm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
@@ -647,20 +704,22 @@
 
   espece('flamboyant', {
     nom: 'Flamboyant', latin: 'Delonix regia', famille: 'Fabacées', type: 'arbre d\'ornement', H: 11, origine: 'Originaire de Madagascar', controle: 'general',
-    fiche: 'Large couronne en parasol, feuilles très fines et fleurs rouge orangé. Les gousses sont longues et brunes.',
+    fiche: 'Tronc court et épais qui se divise bas en grosses branches étalées : la couronne en parasol est plus large que haute. Feuilles très fines en plumes, fleurs rouge orangé dont un pétale crème tacheté, gousses brunes longues et plates.',
     construire: function (ctx) {
-      arbreCouronne(ctx, { tronc: 0.3, rayonTronc: 0.042, tortuTronc: 0.04, primaires: 6, elevation: 0.4, longueur: 0.55, rayonPrimaire: 0.55, niveaux: 2, enfants: [3, 3], ouvre: 0.5, reduit: 0.62, tortu: 0.3, photo: 0.03, grav: 0.1, centreCouronne: 0.2, bois: hex('#7d6e60'), bois2: hex('#a89a88'),
-        feuille: { tex: 'fin', amas: true, L: 2.3, W: 1.25, n: 8, col: hex('#58a63c'), col2: hex('#8cc850'), jeunes: 0, courbe: 0.5, suit: 0.9, haut: 0.1, melN: 0.55, segs: 3 } });
+      /* pied évasé, fourche basse, branches maîtresses presque horizontales qui se ramifient en réseau visible sous le feuillage léger */
+      arbreCouronne(ctx, { tronc: 0.24, rayonTronc: 0.052, tortuTronc: 0.07, primaires: 6, elevation: 0.4, longueur: 0.78, rayonPrimaire: 0.5, niveaux: 3, enfants: [3, 3, 2], ouvre: 0.58, reduit: 0.58, tortu: 0.34, photo: 0.07, grav: 0.07, centreCouronne: 0.2, bois: hex('#6f6256'), bois2: hex('#9b8d7c'),
+        feuille: { tex: 'finFlam', amas: true, L: 2.1, W: 1.2, n: 7, col: hex('#3d8a2a'), col2: hex('#6cb03c'), jeunes: 0.1, jeune: hex('#8cc654'), courbe: 0.55, suit: 0.9, haut: 0.15, melN: 0.55, segs: 3 } });
     },
     decor: function (ctx, e) {
-      var G = ctx.geo('fleur', 'fleursAmas'), Gf = ctx.geo('fruit');
-      if (e.fleurs) ctx.pourAncres(function (a, i, r) {
-        carteFleurs(ctx, G, a.p, r, { L: 2.0, col: hex('#e8281a'), col2: hex('#f8661e') }); carteFleurs(ctx, G, a.p, r, { L: 1.6, col: hex('#d9201a'), col2: hex('#f98a2a') }); carteFleurs(ctx, G, a.p, r, { L: 1.2, col: hex('#f0401a'), col2: hex('#ffb040') });
+      var G = ctx.geo('fleur', 'fleurFlam'), Gf = ctx.geo('fruit'), tons = [hex('#ffffff'), hex('#ffeadf'), hex('#ffd8c6'), hex('#fff4ec')];
+      if (e.fleurs) ctx.pourAncres(function (a, i, r) {   /* le dessus de la couronne est couvert de fleurs, le dessous reste vert */
+        var L = [2.6, 2.1, 1.7, 1.3], k;
+        for (k = 0; k < 4; k++) carteFleurs(ctx, G, a.p, r, { L: L[k], col: tons[(i + k) % 4], col2: tons[(i + k + 1) % 4] });
       });
-      if (e.fruits) ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.6) return; var L = r.a(0.6, 0.95), bas = add(a.p, [r.a(-0.15, 0.15), -L, 0]);
-        tube(ctx, Gf, [a.p, melange(a.p, bas, 0.5), bas], [0.035, 0.038, 0.03], 5, function () { return hex('#4a3022'); }, { k: ctx.H * 0.02 });
-        ctx.fruitsPos.push({ i: i, p: bas, couleur: '#4a3022' });
+      if (e.fruits) ctx.pourAncres(function (a, i, r) {   /* gousses plates, brun foncé, qui pendent par grappes */
+        if (r.u() > 0.5) return; var L = r.a(0.9, 1.5), bas = add(a.p, [r.a(-0.2, 0.2), -L, r.a(-0.1, 0.1)]);
+        tube(ctx, Gf, [a.p, melange(a.p, bas, 0.5), bas], [0.04, 0.05, 0.035], 5, function () { return hex('#3b2518'); }, { k: ctx.H * 0.02 });
+        ctx.fruitsPos.push({ i: i, p: bas, couleur: '#3b2518' });
       });
     }
   });
@@ -772,36 +831,68 @@
 
   espece('bananier', {
     nom: 'Bananier', latin: 'Musa × paradisiaca', famille: 'Musacées', type: 'plante cultivée', H: 4, origine: 'Introduit (Asie du Sud-Est)', controle: 'general',
-    fiche: 'Faux tronc formé de gaines de feuilles, très grandes feuilles souvent déchirées par le vent. Le régime pend sous un bourgeon violet.',
+    fiche: 'Pseudo-tronc formé de gaines de feuilles serrées, dont les plus vieilles sèchent et se décollent. Grandes feuilles à nervure pâle, déchirées par le vent : jeunes dressées, vieilles retombantes. Le régime pend sous un bourgeon violet (la baba figue).',
     construire: function (ctx) {
-      var R = ctx.R, H = ctx.H, i, n = 8, pts = [], rad = [];
-      for (i = 0; i <= n; i++) { var t = i / n; pts.push([R.a(-0.01, 0.01), H * 0.62 * t, 0]); rad.push(H * 0.05 * (1.15 - 0.4 * t)); }
-      tube(ctx, ctx.geo('ecorce'), pts, rad, ctx.cotes + 2, function (t) { return melange(hex('#7a9a4a'), hex('#a4b45a'), t); }, { bruit: true, anneaux: 0.03, uvy: 3, k: ctx.H * 0.012 });
+      var R = ctx.R, H = ctx.H, i, k, n = 8, pts = [], rad = [], pied = H * 0.05;
+      /* pseudo-tronc : collet évasé, gaines serrées puis amincies en haut */
+      var pench = R.a(-0.05, 0.05) * H;
+      for (i = 0; i <= n; i++) { var t = i / n; pts.push([pench * Math.sin(t * PI), H * 0.62 * t, pench * 0.5 * Math.sin(t * PI)]); rad.push(pied * (1.12 - 0.42 * t) * (1 + 0.8 * Math.exp(-t * 18))); }
+      tube(ctx, ctx.geo('ecorce'), pts, rad, ctx.cotes + 2, function (t) { return melange(hex('#6e8a3e'), hex('#a0b055'), t); }, { bruit: true, anneaux: 0.04, uvy: 3, k: H * 0.012 });
       var top = pts[n]; ctx.centre = add(top, [0, -H * 0.1, 0]);
-      var G = ctx.geo('feuille', 'banane'), Gp = ctx.geo('ecorce'), nf = 8 + ctx.q * 2;
-      for (i = 0; i < nf; i++) {
-        var az = i * 2.399963, haut = 1 - i / nf, el = 0.15 + 0.8 * haut, dir = norm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
-        var pet = add(top, mul(dir, H * 0.12)), pd = norm(add(dir, [0, 0.2, 0]));
-        tube(ctx, Gp, [top, melange(top, pet, 0.5), pet], [H * 0.014, H * 0.012, H * 0.01], 5, function () { return hex('#7ea04a'); }, { k: ctx.H * 0.02 });
-        lame(ctx, G, pet, pd, H * R.a(0.68, 0.8), H * 0.3, { col: bruitCouleur(hex('#4e9a3c'), R, 0.07), col2: hex('#7cb348'), segs: 7, courbe: 0.75, centre: ctx.centre, melangeN: 0.25, pli: 0.12, courbeExp: true });
+      var Gp = ctx.geo('ecorce'), G = ctx.geo('feuille', 'banane');
+      /* gaines sèches qui se décollent du tronc (très visibles sur les photos) */
+      var ns = 2 + ctx.q;
+      for (k = 0; k < ns; k++) {
+        var a0 = R.a(0, TAU), haut = R.a(0.55, 0.9), cur = [];
+        for (i = 0; i <= 4; i++) { var u = i / 4, y = H * 0.62 * haut - H * 0.2 * u, ti = Math.min(n, Math.max(0, Math.round(y / (H * 0.62) * n))), r = rad[ti] * 1.08 + H * 0.004 + H * 0.03 * u * u;
+          cur.push([pts[ti][0] + Math.cos(a0) * r, y, pts[ti][2] + Math.sin(a0) * r]); }
+        lame(ctx, ctx.geo('feuille', 'sabre'), cur[0], norm(sub(cur[4], cur[0])), H * 0.2, pied * 1.5, { col: hex('#8a6a30'), col2: hex('#a8844a'), segs: 3, courbe: 0.3, centre: ctx.centre, melangeN: 0.1, tourne: a0 });
       }
+      /* rejets : jeunes pieds au collet */
+      var nr = ctx.q > 0 ? 2 : 1;
+      for (k = 0; k < nr; k++) {
+        var ar = R.a(0, TAU), hr = H * (k ? 0.38 : 0.24), b0 = [Math.cos(ar) * pied * 1.6, 0, Math.sin(ar) * pied * 1.6], b1 = add(b0, [Math.cos(ar) * H * 0.03, hr, Math.sin(ar) * H * 0.03]);
+        tube(ctx, Gp, [b0, melange(b0, b1, 0.5), b1], [pied * 0.3, pied * 0.25, pied * 0.12], 5, function () { return hex('#7ea04a'); }, { k: H * 0.015 });
+        for (i = 0; i < 3; i++) lame(ctx, G, b1, norm([Math.cos(ar + i * 2.1), 1.1 - i * 0.2, Math.sin(ar + i * 2.1)]), hr * 0.8, hr * 0.28, { col: bruitCouleur(hex('#5aa23c'), R, 0.07), col2: hex('#82b84c'), segs: 4, courbe: 0.7, pli: 0.12, courbeExp: true });
+      }
+      /* couronne : jeunes feuilles dressées, vieilles retombantes, bords déchirés sur les vieilles */
+      var nf = 8 + ctx.q * 2;
+      for (i = 0; i < nf; i++) {
+        var f = nf > 1 ? i / (nf - 1) : 0, az = i * 2.399963 + R.a(0, 0.25), el = (80 - f * 92) * PI / 180;
+        var dir = norm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
+        var pet = add(add(top, [0, -f * H * 0.12 * R.a(0.6, 1), 0]), mul(dir, H * 0.13)), L = H * R.a(0.64, 0.8) * (0.72 + 0.28 * Math.min(1, f * 2.2));
+        tube(ctx, Gp, [add(top, [0, -f * H * 0.1, 0]), melange(top, pet, 0.55), pet], [H * 0.017, H * 0.014, H * 0.011], 5, function (t) { return melange(hex('#6a8f3a'), hex('#8fb052'), t); }, { k: H * 0.02 });
+        lame(ctx, G, pet, norm(add(dir, [0, 0.1, 0])), L, H * R.a(0.27, 0.34), { col: bruitCouleur(hex('#4a9638'), R, 0.07), col2: hex('#7cb348'), segs: 7, courbe: 0.35 + f * 0.9, centre: ctx.centre, melangeN: 0.25, pli: 0.12, courbeExp: true });
+      }
+      /* feuilles sèches pendantes */
+      for (i = 0; i < 2; i++) { var ad = R.a(0, TAU); lame(ctx, G, add(top, [0, -H * (0.06 + 0.05 * i), 0]), norm([Math.cos(ad), -0.5, Math.sin(ad)]), H * 0.4, H * 0.12, { col: hex('#8a6a2c'), col2: hex('#a58444'), segs: 4, courbe: 0.2, centre: ctx.centre, melangeN: 0.1 }); }
       ctx.topBanane = top;
     },
     decor: function (ctx, e) {
-      var G = ctx.geo('fruit'), top = ctx.topBanane, r = ctx.RA(0), H = ctx.H;
+      var G = ctx.geo('fruit'), top = ctx.topBanane, H = ctx.H, R = ctx.R;
       if (!e.fleurs && !e.fruits) return;
-      var tige = [add(top, [0, H * 0.02, 0]), add(top, [H * 0.07, H * 0.05, 0]), add(top, [H * 0.13, -H * 0.02, 0]), add(top, [H * 0.16, -H * 0.16, 0]), add(top, [H * 0.16, -H * 0.3, 0])];
-      tube(ctx, G, tige, [H * 0.008, H * 0.008, H * 0.008, H * 0.007, H * 0.006], 5, function () { return hex('#7a8a45'); }, { k: H * 0.02 });
-      var bout = tige[4];
-      if (e.fleurs) boule(ctx, G, add(bout, [0, -H * 0.06, 0]), H * 0.045, H * 0.1, H * 0.045, hex('#8a1f55'), { col2: hex('#c0387a'), k: H * 0.02 });
+      /* hampe courbée qui retombe */
+      var tige = [add(top, [0, H * 0.02, 0]), add(top, [H * 0.04, H * 0.07, 0]), add(top, [H * 0.12, H * 0.05, 0]), add(top, [H * 0.15, -H * 0.06, 0]), add(top, [H * 0.15, -H * 0.2, 0]), add(top, [H * 0.15, -H * 0.3, 0])];
+      tube(ctx, G, tige, [H * 0.009, H * 0.009, H * 0.0085, H * 0.008, H * 0.007, H * 0.006], 5, function () { return hex('#7a8a45'); }, { k: H * 0.02 });
+      var cou = tige[5];
       if (e.fruits && !ctx.manque[0]) {
-        var m, j;
-        for (m = 0; m < 5; m++) {
-          var hp = add(tige[3], [H * 0.015, -H * m * 0.04, 0]);
-          for (j = 0; j < 9; j++) { var an = j / 9 * TAU, o = add(hp, [Math.cos(an) * H * 0.016, 0, Math.sin(an) * H * 0.016]); var pts = [o, add(o, [Math.cos(an) * H * 0.012, -H * 0.012, Math.sin(an) * H * 0.012]), add(o, [Math.cos(an) * H * 0.02, -H * 0.04, Math.sin(an) * H * 0.02])];
-            tube(ctx, G, pts, [H * 0.017, H * 0.019, H * 0.014], 5, function (t) { return melange(hex('#8cc43a'), hex('#e8d03a'), t); }, { k: H * 0.02, pointe: H * 0.008 }); }
+        /* mains serrées de doigts anguleux relevés, qui se resserrent vers le bas */
+        var m, j, nm = 5 + ctx.q;
+        for (m = 0; m < nm; m++) {
+          var tt = 0.25 + 0.7 * m / Math.max(1, nm - 1), hp = melange(tige[3], tige[5], tt), taper = 1 - 0.3 * m / nm, per = Math.max(3, Math.round(8 * taper)), ps = m * 2.2;
+          for (j = 0; j < per; j++) {
+            var an = ps + (j / per) * TAU * 0.9, o = add(hp, [Math.cos(an) * H * 0.012, -H * 0.004 * (j % 2), Math.sin(an) * H * 0.012]), Lf = H * 0.06 * taper;
+            var bout = add(add(o, [Math.cos(an) * Lf * 0.8, Lf * 0.55, Math.sin(an) * Lf * 0.8]), [0, H * 0.012, 0]);
+            tube(ctx, G, [o, add(o, [Math.cos(an) * Lf * 0.5, -Lf * 0.1, Math.sin(an) * Lf * 0.5]), bout], [H * 0.012, H * 0.019, H * 0.012], 5, function (t) { return melange(hex('#7fb338'), hex('#d9cc3a'), t * 0.7); }, { k: H * 0.02, pointe: H * 0.008 });
+          }
         }
-        ctx.fruitsPos.push({ i: 0, p: add(tige[3], [0, -H * 0.1, 0]), couleur: '#7aae3a' });
+        ctx.fruitsPos.push({ i: 0, p: add(tige[4], [H * 0.03, 0, 0]), couleur: '#7aae3a' });
+      }
+      /* bourgeon mâle (baba figue) : ovoïde rouge-violet, bractées qui se soulèvent */
+      if (e.fleurs) {
+        boule(ctx, G, add(cou, [0, -H * 0.07, 0]), H * 0.042, H * 0.1, H * 0.042, hex('#7a1d4a'), { col2: hex('#b0346c'), k: H * 0.02 });
+        for (j = 0; j < 3; j++) { var ab = j * 2.1 + R.a(0, 0.4), c0 = add(cou, [Math.cos(ab) * H * 0.03, -H * 0.1, Math.sin(ab) * H * 0.03]);
+          lame(ctx, G, c0, norm([Math.cos(ab) * 0.6, -0.9, Math.sin(ab) * 0.6]), H * 0.07, H * 0.035, { col: hex('#a02a62'), col2: hex('#c8487e'), segs: 2, courbe: -0.4, k: H * 0.02 }); }
       }
     }
   });
@@ -954,18 +1045,30 @@
   /* ------------------------------------------------------------------ espèces des Hauts et du littoral (v1.1) */
   espece('filao', {
     nom: 'Filao', latin: 'Casuarina equisetifolia', famille: 'Casuarinacées', type: 'arbre introduit', H: 16, origine: 'Introduit en 1738 (Asie du Sud-Est, Pacifique, Australie)', controle: 'recherche',
-    fiche: 'Grand arbre élancé aux fins rameaux articulés qui retombent comme des aiguilles de pin. Introduit à La Réunion en 1738, surtout pour le bois de chauffe, il pousse sur le littoral et sur les coulées de lave et il y est considéré comme envahissant. Petits cônes ligneux.',
+    fiche: 'Grand arbre élancé au tronc souvent penché et tordu, à l\'écorce sombre et fissurée. Ses rameaux articulés, très fins, retombent en voile gris vert comme des aiguilles de pin ; le littoral l\'expose au vent et déchausse ses racines. Introduit en 1738 surtout pour le bois de chauffe, il pousse sur la côte et les coulées de lave et y est considéré comme envahissant. Petits cônes ligneux bosselés, minuscules fleurs femelles rouges.',
     construire: function (ctx) {
-      arbreCouronne(ctx, { tronc: 0.42, rayonTronc: 0.026, tortuTronc: 0.03, primaires: 9, elevation: 0.62, longueur: 0.3, rayonPrimaire: 0.5, niveaux: 2, enfants: [3, 3], ouvre: 0.75, reduit: 0.62, tortu: 0.2, photo: 0.08, grav: 0.4, centreCouronne: 0.3, bois: hex('#6b5a4a'), bois2: hex('#8a7664'),
-        feuille: { tex: 'aiguilles', L: 2.3, W: 1.9, n: 14, col: hex('#5f9a58'), col2: hex('#8fc070'), courbe: 1.2, suit: 0.4, haut: -0.15, melN: 0.3, segs: 5 } });
+      /* tronc haut, penché et tordu ; branches longues qui s'arquent puis retombent ; voiles de rameaux pendants, assez clairsemés pour laisser voir le bois */
+      arbreCouronne(ctx, { tronc: 0.5, rayonTronc: 0.03, tortuTronc: 0.1, primaires: 8, elevation: 0.62, longueur: 0.36, rayonPrimaire: 0.5, niveaux: 2, enfants: [3, 3], ouvre: 0.7, reduit: 0.62, tortu: 0.3, photo: 0.08, grav: 0.28, centreCouronne: 0.25, bois: hex('#5a4a3c'), bois2: hex('#85715e'),
+        feuille: { tex: 'filaoPendant', L: 2.7, W: 2.2, n: 20, col: hex('#3f6f46'), col2: hex('#6f9a62'), courbe: 1.2, suit: 0.45, haut: -0.1, melN: 0.3, segs: 5 } });
+      if (ctx.q > 0 || ctx.ramMax == null) {        /* racines de surface, visibles surtout sur le littoral */
+        var R = ctx.R, nr = 3 + ctx.q * 2, i, rb = ctx.H * 0.03;
+        for (i = 0; i < nr; i++) {
+          var az = (i / nr) * TAU + R.a(-0.4, 0.4), c = Math.cos(az), s = Math.sin(az), L = ctx.H * R.a(0.07, 0.13);
+          tube(ctx, ctx.geo('ecorce'), [[c * rb * 0.3, ctx.H * 0.02, s * rb * 0.3], [c * L * 0.5, ctx.H * 0.012, s * L * 0.5], [c * L, -ctx.H * 0.004, s * L]], [rb * 0.55, rb * 0.34, rb * 0.12], 4, function () { return hex('#6a5646'); }, { bruit: true });
+        }
+      }
     },
     decor: function (ctx, e) {
+      var Gf = ctx.geo('fruit'), Gl = ctx.geo('fleur');
+      if (e.fleurs) ctx.pourAncres(function (a, i, r) {   /* fleurs femelles : petits pompons rouge rose au bout des rameaux */
+        if (r.u() > 0.35) return;
+        var nb = r.i(1, 3), j; for (j = 0; j < nb; j++) boule(ctx, Gl, add(a.p, [r.a(-0.12, 0.12), r.a(-0.1, 0.02), r.a(-0.12, 0.12)]), 0.035, 0.035, 0.035, bruitCouleur(hex('#d93e62'), r, 0.15), { col2: hex('#f07a8c'), bosses: 0.4, R: r, k: ctx.H * 0.01 });
+      });
       if (!e.fruits) return;
-      var G = ctx.geo('fruit');
-      ctx.pourAncres(function (a, i, r) {
-        if (r.u() > 0.5) return;
-        var nb = r.i(3, 5), j; for (j = 0; j < nb; j++) boule(ctx, G, add(a.p, [r.a(-0.1, 0.1), r.a(-0.14, 0), r.a(-0.1, 0.1)]), 0.05, 0.06, 0.05, bruitCouleur(hex('#6a4a30'), r, 0.15), { col2: hex('#8a6a46'), bosses: 0.3, R: r, k: ctx.H * 0.015 });
-        ctx.fruitsPos.push({ i: i, p: a.p, couleur: '#6a4a30' });
+      ctx.pourAncres(function (a, i, r) {                 /* cônes en grappes sur de courts pédoncules, bosselés, vert puis brun */
+        if (r.u() > 0.55) return;
+        var nb = r.i(2, 5), j; for (j = 0; j < nb; j++) boule(ctx, Gf, add(a.p, [r.a(-0.14, 0.14), r.a(-0.18, 0.01), r.a(-0.14, 0.14)]), 0.042, 0.052, 0.042, bruitCouleur(r.u() < 0.4 ? hex('#8a8a4a') : hex('#5f4430'), r, 0.15), { col2: hex('#7a5c3c'), bosses: 0.45, R: r, k: ctx.H * 0.012 });
+        ctx.fruitsPos.push({ i: i, p: a.p, couleur: '#5f4430' });
       });
     }
   });
@@ -1136,6 +1239,23 @@
     ].join('\n')
   };
 
+  /* ------------------------------------------------------------------ performances (acquis du labo botanique) */
+  /* profils de paysage : rayon et taille de secteur en mètres, plafond de triangles à l'écran */
+  var PROFILS = {
+    mobile: { rayon: 128, secteur: 32, maxSecteurs: 48, maxTriangles: 150000, charges: 2 },
+    bureau: { rayon: 256, secteur: 64, maxSecteurs: 64, maxTriangles: 600000, charges: 4 }
+  };
+  /* budgets de triangles par plante et par niveau de détail (0 = le plus beau) pour mobile */
+  var BUDGET_PLANTE = [9000, 3500, 900];
+  /* niveau de détail selon la distance, avec hystérésis pour qu'une plante ne clignote pas entre deux niveaux */
+  function lodPourDistance(d, prec) {
+    if (!(d >= 0) || !isFinite(d)) throw new Error('KwFX.flore3d : distance invalide');
+    prec = prec == null ? 0 : prec;
+    if (prec === 0) return d > 55 ? 2 : d > 22 ? 1 : 0;
+    if (prec === 1) return d < 18 ? 0 : d > 55 ? 2 : 1;
+    return d < 18 ? 0 : d < 50 ? 1 : 2;
+  }
+
   function Flore(fx, o) {
     var T = o.THREE;
     if (!T || !o.scene) throw new Error('KwFX.flore3d : il faut THREE et scene');
@@ -1180,7 +1300,7 @@
   Flore.prototype.fabriquer = function (id, o) {
     var esp = ESPECES[id]; if (!esp) throw new Error('KwFX.flore3d : espèce inconnue « ' + id + ' »');
     var graine = o.graine == null ? 1 : o.graine, self = this;
-    var ctx = { R: alea(graine * 7919 + 13), q: this.q, qf: this.qf, cotes: this.cotes, H: esp.H * (o.taille || 1), y0: 0, geos: {}, ancres: [], fruitsPos: [], manque: o.manque || {}, centre: [0, esp.H * 0.5, 0] };
+    var qq = o.q == null ? this.q : borne(o.q | 0, 0, 2), ctx = { R: alea(graine * 7919 + 13), q: qq, qf: o.qf != null ? o.qf : [0.55, 0.8, 1][qq], cotes: o.cotes != null ? o.cotes : [4, 5, 7][qq], ramMax: o.ramification, fin: o.finesse == null ? 1 : o.finesse, H: esp.H * (o.taille || 1), y0: 0, geos: {}, ancres: [], fruitsPos: [], manque: o.manque || {}, centre: [0, esp.H * 0.5, 0] };
     ctx.geo = function (mat, tex) { var k = mat + '|' + (tex || ''); if (!ctx.geos[k]) { ctx.geos[k] = new Geo(); ctx.geos[k].mat = mat; ctx.geos[k].tex = tex || null; } return ctx.geos[k]; };
     ctx.RA = function (i) { return alea(graine * 104729 + i * 31 + 7); };
     ctx.pourAncres = function (f) { ctx.ancres.forEach(function (a, i) { if (ctx.manque[i]) return; var n0 = ctx.fruitsPos.length; f(a, i, ctx.RA(i)); }); };
@@ -1299,6 +1419,139 @@
     return res;
   };
 
+  /* réglages de fabrication par niveau de détail : 0 = le plus beau, 2 = silhouette très simple */
+  Flore.prototype.reglagesLod = function (lod) {
+    if (lod === 0) return { q: this.q };
+    if (lod === 1) return this.q > 0 ? { q: this.q - 1, ramification: 1, finesse: 0.6 } : { q: 0, qf: 0.35, ramification: 1, finesse: 0.6 };
+    return { q: 0, qf: 0.12, cotes: 3, ramification: 0, finesse: 0.25 };
+  };
+
+  /* triangles de chaque espèce à chaque niveau de détail, comparés au budget par plante */
+  Flore.prototype.audit = function (ids) {
+    var self = this; ids = ids || Object.keys(ESPECES);
+    return ids.map(function (id) {
+      var tri = [0, 1, 2].map(function (lod) { var r = self.reglagesLod(lod), c = self.fabriquer(id, { graine: 1, fruits: false, fleurs: false, q: r.q, qf: r.qf, cotes: r.cotes, ramification: r.ramification, finesse: r.finesse }), n = 0; Object.keys(c.geos).forEach(function (k) { n += c.geos[k].i.length / 3; }); return n; });
+      return { id: id, triangles: tri, budget: BUDGET_PLANTE.slice(), ok: tri.every(function (n, i) { return n <= BUDGET_PLANTE[i]; }) };
+    });
+  };
+
+  /* paysage : des milliers de plantes par secteurs chargés autour de la caméra, trois niveaux de détail,
+     plafond de triangles, instances regroupées (peu d'appels de dessin). Même graine : même paysage. */
+  Flore.prototype.paysage = function (o) {
+    o = o || {}; var T = this.T, self = this;
+    var ids = o.especes || ['letchi', 'manguier', 'vacoa'];
+    ids.forEach(function (id) { if (!ESPECES[id]) throw new Error('KwFX.flore3d : espèce inconnue « ' + id + ' »'); });
+    var nomProfil = o.profil || (this.q >= 2 ? 'bureau' : 'mobile'), prof = PROFILS[nomProfil];
+    if (!prof) throw new Error('KwFX.flore3d : profil inconnu « ' + nomProfil + ' »');
+    var P = { rayon: o.rayon || prof.rayon, secteur: o.secteur || prof.secteur, maxSecteurs: o.maxSecteurs || prof.maxSecteurs, maxTriangles: o.maxTriangles || prof.maxTriangles, charges: o.charges || prof.charges };
+    Object.keys(P).forEach(function (k) { if (!isFinite(P[k]) || P[k] <= 0) throw new Error('KwFX.flore3d : réglage invalide « ' + k + ' »'); });
+    var graine = o.graine == null ? 1 : o.graine, esp = o.espacement || 4, vars = o.variantes || 3, dens = o.densite == null ? 0.6 : o.densite;
+    var echantillon = o.echantillon || function () { return 0; }, poids = o.poids || ids.map(function () { return 1; });
+    var pTot = poids.reduce(function (a, b) { return a + b; }, 0);
+    var echelle = o.echelle || [0.8, 1.25], intervalle = o.intervalle == null ? 100 : o.intervalle;
+    var groupe = new T.Group(); this.scene.add(groupe);
+    var secteurs = {}, geoms = {}, seaux = {}, trame = 0, dernier = null, derniereCle = '', tMs = -1e9, stats = {};
+    var m4 = new T.Matrix4(), q4 = new T.Quaternion(), s3 = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0), fr = new T.Frustum(), pv = new T.Matrix4(), sph = new T.Sphere();
+
+    function charger(sx, sz) {
+      var S = P.secteur, R = alea(((graine | 0) ^ Math.imul(sx, 73856093) ^ Math.imul(sz, 19349663)) >>> 0), n = Math.max(1, Math.floor(S / esp)), plantes = [], i, j;
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+        var x = sx * S + (i + R.u()) * (S / n), z = sz * S + (j + R.u()) * (S / n), tirage = R.u() * pTot, t = 0, acc = 0, v = R.i(0, vars - 1), ry = R.a(0, TAU), sc = R.a(echelle[0], echelle[1]);
+        if (R.u() > dens) continue;
+        for (t = 0; t < poids.length - 1; t++) { acc += poids[t]; if (tirage < acc) break; }
+        var y = echantillon(x, z); if (y == null || !isFinite(y)) continue;
+        plantes.push({ x: x, y: y, z: z, ry: ry, s: sc, t: t, v: v, lod: 0, init: false, d: 0 });
+      }
+      return { id: sx + ',' + sz, sx: sx, sz: sz, plantes: plantes, vu: trame };
+    }
+    function jeu(t, v, lod) {
+      var k = ids[t] + ':' + v + ':' + lod;
+      if (!geoms[k]) {
+        var r = self.reglagesLod(lod), c = self.fabriquer(ids[t], { graine: graine * 100 + v * 17 + 3, fruits: o.fruits, fleurs: o.fleurs, q: r.q, qf: r.qf, cotes: r.cotes, ramification: r.ramification, finesse: r.finesse }), g = [], tri = 0;
+        Object.keys(c.geos).forEach(function (kk) { var G = c.geos[kk]; if (G.vide()) return; tri += G.i.length / 3; g.push({ geom: G.geometrie(T), mat: G.mat, tex: G.tex }); });
+        geoms[k] = { g: g, tri: tri };
+      }
+      return geoms[k];
+    }
+    function seau(cle, idx, gg, n, lod) {
+      var k = cle + '#' + idx, b = seaux[k];
+      if (!b || b.cap < n) {
+        if (b) { groupe.remove(b.im); b.im.dispose && b.im.dispose(); }
+        var cap = Math.max(16, Math.pow(2, Math.ceil(Math.log(n) / Math.LN2)));
+        var im = new T.InstancedMesh(gg.geom, self.materiau(gg.mat, gg.tex), cap); im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = gg.mat === 'ecorce' || gg.mat === 'fruit';
+        groupe.add(im); b = seaux[k] = { im: im, cap: cap };
+      }
+      return b;
+    }
+
+    function maj(cam, opt) {
+      opt = opt || {}; trame++;
+      var pos = cam.position || cam, cx = pos.x, cz = pos.z;
+      if (!isFinite(cx) || !isFinite(cz)) throw new Error('KwFX.flore3d : caméra invalide');
+      var S = P.secteur, cand = [], sx, sz, a0 = Math.floor((cx - P.rayon) / S), a1 = Math.floor((cx + P.rayon) / S), b0 = Math.floor((cz - P.rayon) / S), b1 = Math.floor((cz + P.rayon) / S);
+      for (sx = a0; sx <= a1; sx++) for (sz = b0; sz <= b1; sz++) {
+        var dx = (sx + 0.5) * S - cx, dz = (sz + 0.5) * S - cz, d = Math.sqrt(dx * dx + dz * dz);
+        if (d <= P.rayon + S * 0.71) cand.push({ sx: sx, sz: sz, d: d });
+      }
+      cand.sort(function (a, b) { return a.d - b.d; }); cand = cand.slice(0, P.maxSecteurs);
+      var charges = 0, vus = [], cle = '';
+      cand.forEach(function (c) {
+        var k = c.sx + ',' + c.sz, sec = secteurs[k];
+        if (!sec && charges < P.charges) { sec = secteurs[k] = charger(c.sx, c.sz); charges++; }
+        if (sec) { sec.vu = trame; vus.push(sec); cle += k + ';'; }
+      });
+      var ks = Object.keys(secteurs);
+      if (ks.length > P.maxSecteurs) ks.sort(function (a, b) { return secteurs[a].vu - secteurs[b].vu; }).slice(0, ks.length - P.maxSecteurs).forEach(function (k) { delete secteurs[k]; });
+      var now = (typeof performance !== 'undefined' ? performance.now() : trame * 16), bougé = !dernier || Math.hypot(cx - dernier.x, cz - dernier.z) > 1.5, tourne = false;
+      if (cam.isCamera && dernier && dernier.q) tourne = Math.abs(cam.quaternion.dot(dernier.q)) < 0.9995;
+      if (!opt.force && cle === derniereCle && !bougé && !tourne) return stats;
+      if (!opt.force && cle === derniereCle && now - tMs < intervalle) return stats;
+      tMs = now; derniereCle = cle; dernier = { x: cx, z: cz, q: cam.isCamera ? cam.quaternion.clone() : null };
+      if (cam.isCamera) { cam.updateMatrixWorld(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pv); }
+      /* plantes à portée, niveau de détail avec hystérésis, hors champ écartées */
+      var liste = [], cachees = 0, hors = 0;
+      vus.forEach(function (sec) { sec.plantes.forEach(function (p) {
+        var dx = p.x - cx, dz = p.z - cz, d = Math.sqrt(dx * dx + dz * dz);
+        if (d > P.rayon) return;
+        if (cam.isCamera) { var h = ESPECES[ids[p.t]].H * p.s; sph.center.set(p.x, p.y + h * 0.5, p.z); sph.radius = h * 0.75 + 1; if (d > 6 && !fr.intersectsSphere(sph)) { hors++; return; } }
+        p.d = d; p.lod = lodPourDistance(d, p.init ? p.lod : 0); p.init = true; liste.push(p);
+      }); });
+      /* plafond de triangles : on dégrade les plus lointaines, puis on retire les plus lointaines */
+      var tri = 0; liste.forEach(function (p) { tri += jeu(p.t, p.v, p.lod).tri; });
+      if (tri > P.maxTriangles) {
+        liste.sort(function (a, b) { return b.d - a.d; });
+        for (var i = 0; i < liste.length && tri > P.maxTriangles; i++) { var p = liste[i]; if (p.lod < 2) { tri -= jeu(p.t, p.v, p.lod).tri; p.lod = 2; tri += jeu(p.t, p.v, 2).tri; } }
+        var garde = liste.length;
+        while (garde > 0 && tri > P.maxTriangles) { var q = liste[liste.length - garde]; tri -= jeu(q.t, q.v, q.lod).tri; garde--; cachees++; }
+        liste = liste.slice(liste.length - garde);
+      }
+      /* regroupement par espèce, variante et niveau de détail, une seule instance par appel de dessin */
+      var groupes = {}, lods = [0, 0, 0];
+      liste.forEach(function (p) { var k = p.t + ':' + p.v + ':' + p.lod; (groupes[k] = groupes[k] || []).push(p); lods[p.lod]++; });
+      Object.keys(seaux).forEach(function (k) { seaux[k].im.count = 0; seaux[k].im.visible = false; });
+      var appels = 0;
+      Object.keys(groupes).forEach(function (k) {
+        var tp = k.split(':'), t = +tp[0], v = +tp[1], lod = +tp[2], L = groupes[k], J = jeu(t, v, lod);
+        J.g.forEach(function (gg, idx) {
+          var b = seau(ids[t] + ':' + v + ':' + lod, idx, gg, L.length, lod);
+          L.forEach(function (p, i) { q4.setFromAxisAngle(up, p.ry); s3.set(p.s, p.s, p.s); p3.set(p.x, p.y, p.z); m4.compose(p3, q4, s3); b.im.setMatrixAt(i, m4); });
+          b.im.count = L.length; b.im.visible = true; b.im.instanceMatrix.needsUpdate = true; appels++;
+        });
+      });
+      stats = { secteurs: vus.length, chargesImage: charges, plantes: liste.length, retirees: cachees, horsChamp: hors, triangles: tri, lod: lods, plafond: P.maxTriangles, appelsDeDessin: appels, profil: nomProfil, rayon: P.rayon };
+      return stats;
+    }
+
+    var res = {
+      objet: groupe, config: P, maj: maj, stats: function () { return stats; },
+      secteursCharges: function () { return Object.keys(secteurs).length; },
+      plantes: function (sx, sz) { var s2 = secteurs[sx + ',' + sz]; return s2 ? s2.plantes.map(function (p) { return { x: p.x, y: p.y, z: p.z, espece: ids[p.t], variante: p.v }; }) : null; },
+      liberer: function () { self.scene.remove(groupe); Object.keys(seaux).forEach(function (k) { seaux[k].im.dispose && seaux[k].im.dispose(); }); Object.keys(geoms).forEach(function (k) { geoms[k].g.forEach(function (g) { g.geom.dispose(); }); }); seaux = {}; geoms = {}; secteurs = {}; }
+    };
+    this.groupes.push(res);
+    return res;
+  };
+
   /* herbe : des touffes en instances, qui se couchent au vent */
   Flore.prototype.herbe = function (o) {
     o = o || {}; var T = this.T, R = alea(o.graine == null ? 5 : o.graine), z = o.zone || { x: 0, z: 0, l: 20, p: 20 };
@@ -1341,6 +1594,7 @@
     version: '1.1',
     creer: function (fx, o) { return new Flore(fx, o || {}); },
     especes: function () { return Flore.prototype.especes.call(); },
+    lodPourDistance: lodPourDistance, profils: PROFILS, budgetPlante: BUDGET_PLANTE,
     _test: { Geo: Geo, alea: alea, ESPECES: ESPECES, Flore: Flore }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_FLORE3D;
