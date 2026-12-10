@@ -21,3 +21,11 @@ Jeu d'exploration à part (6 décembre 2026) : le joueur est un phaéton à bec 
 
 ## Limites connues
 - Vitesse volontairement très supérieure au vol réel. Bancs de poissons aléatoires. Pas de nids ni de parades encore (prévu : sites de falaises, vols synchronisés). Modèle de l'oiseau simple (boîtes et sphères). Réglages (durées, rayons) à valider au doigt sur appareil.
+
+## Le filao de Plante 3D dans Papang (10 décembre 2026)
+Papang est la dernière version de la carte : on y travaille, plus dans le dépôt Studio. Le décor vivant (`decor.js`) plante maintenant des **filaos** (Casuarina equisetifolia, introduit en 1738) sur le sable et le bord de mer, à côté des cocotiers (`decor-regles.js` : un coin de littoral sur trois à six reçoit un filao). L'arbre vient de Plante 3D (module `lib/commun/kwelafe-fx-flore3d.js`, chargé par `index.html`, filao refait d'après photos : tronc penché, racines de surface, rameaux articulés qui pendent). Même mécanique que les autres arbres du décor : une instance par arbre, un `InstancedMesh` par partie (écorce, rameaux), vent de Plante 3D mis à jour à chaque image, réglage allégé (`q 1`, `ramification 2`, finesse 0,8 sur petit écran), teinte tirée vers le vert-jaune sous la lumière du jeu.
+- Repli : `?filao3d=0` (ou module absent) remet un petit filao simple (tronc et panache fait de boules). `?decor=0` coupe tout le décor.
+- Le fichier `kwelafe-fx-flore3d.js` de ce dossier est la version du Studio (flamboyant, bananier et filao refaits), qui remplace l'ancienne copie locale.
+- Test : `python3 tests/papang-filao-browser.py` (filaos présents, source Plante 3D, repli, aucune erreur de chargement, captures `tests/papang-filao*.png`). Règles du décor : `node outils/tester-decor.mjs`.
+- Limites : fluidité non mesurée (rendu logiciel seulement), non testé sur iPhone/iPad ; le filao de Plante 3D reste plus lourd que les autres arbres du décor. Non Stable.
+- Taille (10 déc. 2026, 10 h) : le filao paraissait petit ; `HAUT.filao` passe de 0,032 à 0,048 (environ 1,5 fois le cocotier, filao réel de 15 à 25 m).

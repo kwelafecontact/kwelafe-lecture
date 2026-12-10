@@ -1,5 +1,5 @@
 /*!
- * KwFX Cœur v1.0 : le chargeur unique des compétences de KwFX (7 décembre 2026)
+ * KwFX Cœur v1.1 : le chargeur unique des compétences de KwFX (7 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant ce fichier, chaque jeu devait lister à la main les modules de KwFX (Perf, Textures, Boucles, Plaisir, Compétences...).
@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_COEUR) return;
-  var VERSION = '1.0';
+  var VERSION = '1.1';
 
   /* L'ordre compte : le registre des compétences avant ses lots. */
   var CATALOGUE = [
@@ -42,6 +42,7 @@
     { id: 'boucles', fichier: 'kwelafe-fx-boucles.js', global: 'KwFX_BOUCLES', socle: true, role: 'Boucle de jeu, défis du jour, indices temporisés' },
     { id: 'progression', fichier: 'kwelafe-fx-progression.js', global: 'KwProgression', socle: true, role: '150 niveaux, défi du jour, album' },
     { id: 'effets', fichier: 'kwelafe-fx-effets.js', global: 'KwFX_EFFETS', socle: true, role: 'Faisceaux, cascades, volcans, explosions' },
+    { id: 'gardiens', fichier: 'kwelafe-fx-gardiens.js', global: 'KwFX_GARDIENS', socle: true, role: 'Charte Gardiens de l\'île : fiche, gestes de protection, bilan' },
     { id: 'crise', fichier: 'kwelafe-fx-crise.js', global: 'KwFX_CRISE', socle: true, role: 'Étiquettes, vent, eau, phases d\'alerte' },
     { id: 'beaute', fichier: 'kwelafe-fx-beaute.js', global: 'KwFX_BEAUTE', socle: false, role: 'Beauté du décor', avertissement: 'En option : à choisir jeu par jeu.' },
     { id: 'ciel', fichier: 'kwelafe-fx-ciel.js', global: null, socle: false, role: 'Ciel lié à l\'heure de La Réunion', avertissement: 'En option : extension de KwFX.' },
