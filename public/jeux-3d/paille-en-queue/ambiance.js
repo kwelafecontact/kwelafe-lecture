@@ -66,9 +66,6 @@ export function creerAmbiance({scene,host,cam,solKm,W,H,KM,land,kwGeoGround,smal
     // ombres de nuages sur le sol : couverture du ciel (même formule que le dôme) et lumière du jour
     if(host.terrainU){const nu=nuit?nuit.N:0,cov=Math.min(1,((.3+.6*(meteo?meteo.ST.cur.nuages:.2))*(1-.55*nu)+.16*Math.max(0,c.dore||0))*1.1),jour=Math.max(0,Math.min(1,(c.intensiteSoleil||0)/1.6))*(1-Math.min(1,nu*1.4));
       host.terrainU.kwCloud.value.set(performance.now()/1000,cov,jour,0);}
-    // mer : soleil réel pour le chemin de lumière (avant, l'océan gardait un soleil fixe), plus chaud et plus étalé quand il est bas
-    const ou=host.oceanUniforms;if(ou&&ou.uSunCol){const n2=Math.hypot(c.pos[0],c.pos[1],c.pos[2])||1,ey=c.pos[1]/n2,nu2=nuit?nuit.N:0;
-      ou.uSunDir.value.set(c.pos[0]/n2,c.pos[1]/n2,c.pos[2]/n2);tmp.setHex(c.soleil);ou.uSunCol.value.set(tmp.r,tmp.g,tmp.b);ou.uLow.value=(1-k01(ey,.08,.62))*(1-Math.min(1,nu2*1.3));}
     const d=orSoir(c);if(d<.002)return;
     host.sun.color.lerp(or,.38*d);host.sun.intensity*=1+.2*d;
     if(host.hemi){host.hemi.color.lerp(orCiel,.3*d);if(host.hemi.groundColor)host.hemi.groundColor.lerp(orSol,.35*d);}
