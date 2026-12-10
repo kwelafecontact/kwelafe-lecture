@@ -123,13 +123,15 @@ export class Guide {
   fait(cle?: string) { if (cle && !this.vus.has(cle)) return; this.texte = null; this.cible = null; }
   dessiner(ctx: CanvasRenderingContext2D, L: number, H: number, temps: number, yBulle?: number, depuisBas = false) {
     if (!this.texte) return;
+    const court = H < 460; // paysage court : bulle compacte sous la ligne de score, jamais sur le plateau
     if (this.cible) { const r = 26 + Math.sin(temps * 5) * 6; ctx.strokeStyle = "#FFE066"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(this.cible.x, this.cible.y, r, 0, 7); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.cible.x, this.cible.y, r + 9, 0, 7); ctx.stroke(); }
-    ctx.font = "800 16px Nunito, system-ui, sans-serif";
-    const ls = lignes(ctx, this.texte, Math.min(L * 0.84, 420)), w = Math.min(L * 0.9, 450), h = 22 + ls.length * 21, x = L / 2 - w / 2, y = depuisBas && yBulle != null ? yBulle - h : (yBulle ?? H * 0.115);   // depuisBas : yBulle est le bord bas de la bulle
+    const pt = court ? 13 : 16, ip = court ? 17 : 21;
+    ctx.font = `800 ${pt}px Nunito, system-ui, sans-serif`;
+    const ls = lignes(ctx, this.texte, court ? Math.min(L * 0.8, 640) : Math.min(L * 0.84, 420)), w = court ? Math.min(L * 0.84, 680) : Math.min(L * 0.9, 450), h = (court ? 12 : 22) + ls.length * ip, x = L / 2 - w / 2, y = court ? 66 : depuisBas && yBulle != null ? yBulle - h : (yBulle ?? H * 0.115);   // depuisBas : yBulle est le bord bas de la bulle
     ctx.fillStyle = "rgba(255,244,220,0.96)"; arrondi(ctx, x, y, w, h, 16); ctx.fill();
     ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 3; arrondi(ctx, x, y, w, h, 16); ctx.stroke();
     ctx.fillStyle = "#3A2410"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ls.forEach((l, i) => ctx.fillText(l, L / 2, y + 22 + i * 21));
+    ls.forEach((l, i) => ctx.fillText(l, L / 2, y + (court ? 6 + ip / 2 : 22) + i * ip));
   }
 }
 
