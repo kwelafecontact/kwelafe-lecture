@@ -89,12 +89,12 @@
     }
     for (i = 0; i < n; i++) { S[i].x += S[i].nx * off[i]; S[i].z += S[i].nz * off[i]; }
     // Affinage (10 déc. 2026) : une rivière ne doit jamais couler en surplomb. Si le sol est nettement plus bas d'un côté (à 15, 30 ou 50 m), la section glisse vers ce côté, par petits pas, puis le décalage est lissé.
-    for (var ra = 0; ra < 5; ra++) {
+    for (var ra = 0; ra < 9; ra++) {
       var dec = [];
       for (i = 0; i < n; i++) {
         var q = S[i], yc = sol(q.x, q.z), best = 0, ymin = yc;
         for (k = -6; k <= 6; k++) { if (!k) continue; var dd = k * 0.012, yy = sol(q.x + q.nx * dd, q.z + q.nz * dd); if (yy < ymin - 0.006) { ymin = yy; best = dd; } }
-        dec.push(best ? clamp(best, -0.03, 0.03) : 0);
+        dec.push(best ? clamp(best, -0.05, 0.05) : 0);
       }
       for (var ps = 0; ps < 2; ps++) { var d2 = dec.slice(); for (i = 1; i < n - 1; i++) d2[i] = dec[i - 1] * 0.25 + dec[i] * 0.5 + dec[i + 1] * 0.25; dec = d2; }
       for (i = 0; i < n; i++) { S[i].x += S[i].nx * dec[i]; S[i].z += S[i].nz * dec[i]; }
