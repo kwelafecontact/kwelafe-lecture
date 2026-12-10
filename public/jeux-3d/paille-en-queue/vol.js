@@ -536,12 +536,12 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
 const poseBtn=$('vpose'),poseLab=poseBtn.querySelector('small'),poseIco=poseBtn.querySelector('span');
 const egg=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshStandardMaterial({color:'#f5f1e6',roughness:.6}));egg.scale.set(2.5*KM_CM*2,1.9*KM_CM*2,2.5*KM_CM*2);egg.visible=false;s.add(egg);
 let poseVue=false;
-function majPose(){const chk=VOL.pose.peut(E,solKm);const ok=E.pose||chk.ok;poseBtn.style.display=ok&&!paused?'block':'none';
+function majPose(){const chk=VOL.pose.peut(E,solKm);const ok=E.pose||chk.ok;poseBtn.style.display=!paused?'block':'none';poseBtn.style.opacity=ok?'1':'.55';
  if(E.pose){poseLab.textContent='Décoller';poseIco.textContent='☁️';}else{poseLab.textContent='Se poser';poseIco.textContent='🦶';}
  poseBtn._chk=chk;}
 poseBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(paused)return;
  if(E.pose){VOL.pose.decoller(E);egg.visible=false;fxe('bonus');return;}
- const chk=VOL.pose.peut(E,solKm);if(!chk.ok)return;
+ const chk=VOL.pose.peut(E,solKm);if(!chk.ok){card('🦶 Pas ici','Pour te poser, ralentis et descends près du sol, sur une falaise, une plage ou une clairière.',5000);return;}
  VOL.pose.poser(E,solKm,O1.hauteurSol*2+.0002);fxe('niveau');
  if(chk.falaise){egg.position.set(E.x+Math.sin(E.cap+.5)*.0016,Math.max(0,solKm(E.x,E.z))+.0003,E.z+Math.cos(E.cap+.5)*.0016);egg.visible=true;
   card('🪺 Posé sur une falaise','Le paille-en-queue ne se pose que pour nicher. Il ne fait pas de vrai nid : la femelle ou le mâle pond <b>un seul œuf</b> à même la roche, dans un creux. Ses pattes sont courtes et placées très en arrière : à terre, il avance en se traînant.',10000);}
