@@ -7,6 +7,8 @@ import {creerArbres3D,ESP3D} from './arbres3d.js';
 const px2lon=px=>((px+100)/256+1337)/2048*360-180;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 let seed=20261207;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+const GOLD_ANGLE=Math.PI*(3-Math.sqrt(5)); // angle d'or, 2,39996 rad
+const PHI=(1+Math.sqrt(5))/2;
 const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
 
 // Île d'avant la colonisation (7 déc. 2026) : seules les plantes indigènes ou endémiques des Mascareignes (flore décrite par le Conservatoire botanique des Mascareignes et l'ONF) ;
@@ -33,16 +35,49 @@ for(let t=0;t<nClusters*5&&n<nClusters;t++){
   const ws=FLORE.map(f=>fit(f,alt,wet));let tot=0;for(const v of ws)tot+=v;if(tot<=0)continue;
   let r=R()*tot,k=0;while(k<ws.length-1&&(r-=ws[k])>0)k++;
   n++;
-  const cnt=6+Math.floor(R()*9);
+  const cnt=6+Math.floor(R()*9),rot0=R()*6.2832;
   for(let j=0;j<cnt;j++){
     let kk=k;if(R()<.35){let r2=R()*tot,q=0;while(q<ws.length-1&&(r2-=ws[q])>0)q++;kk=q;}
-    const px=x+(R()-.5)*3.6,py=y+(R()-.5)*3.6,a=land(px,py);
+    // disposition en spirale du nombre d'or (angle d'or 137,5°, rayon en racine carrée) : chaque plante a la même place autour des autres, sans tas ni trou
+    const ra=2.05*Math.sqrt((j+.5)/cnt)*(.94+R()*.12),an=rot0+j*GOLD_ANGLE;
+    const px=x+Math.cos(an)*ra,py=y+Math.sin(an)*ra,a=land(px,py);
     if(a<2||a>2500)continue;
     const f=FLORE[kk];
     if(fit(f,a,wet)<=0)continue; // altitude exacte de CETTE plante (et non seulement celle du centre du bouquet)
     plants.push({k:kk,x:(px-W/2)*KM,y:Math.max(0,kwGeoGround(px,py))-.0006,z:(py-H/2)*KM,h:f[4]*f[5]*EX/1000*K*(.8+R()*.45),t:.88+R()*.2});
   }
 }
+// ---------- Plus de collisions : les grands arbres gardent leur place, les autres glissent le long d'une spirale d'or ou s'effacent ----------
+// rayon de couronne d'un arbre = 0,3 fois son grand côté ; deux couronnes peuvent se frôler (0,9 de la somme des rayons), jamais se traverser.
+const RCR=.3,TOL=.9;
+export const bilanCollisions={deplaces:0,retires:0,arbres:0};
+(function(){
+  const arbre=p=>FLORE[p.k][5]>=4;
+  const T3=plants.filter(arbre).sort((a,b)=>b.h-a.h);
+  let hmax=0;for(const p of T3)if(p.h>hmax)hmax=p.h;
+  const CEL=Math.max(.05,hmax*RCR*2*TOL),grid=new Map(),keep=new Set();
+  const cle=(x,z)=>Math.floor(x/CEL)+','+Math.floor(z/CEL);
+  const libre=(x,z,rc)=>{const i0=Math.floor(x/CEL),j0=Math.floor(z/CEL);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=grid.get((i0+i)+','+(j0+j));if(!l)continue;for(const q of l){if(Math.hypot(q.x-x,q.z-z)<(rc+q.h*RCR)*TOL)return false;}}return true;};
+  for(const p of T3){
+    const rc=p.h*RCR;let ok=libre(p.x,p.z,rc),x=p.x,z=p.z;
+    if(!ok){
+      const f=FLORE[p.k];
+      for(let m=1;m<=8&&!ok;m++){
+        const rr=rc*.55*Math.sqrt(m)*PHI,an=m*GOLD_ANGLE;x=p.x+Math.cos(an)*rr;z=p.z+Math.sin(an)*rr;
+        const px=x/KM+W/2,py=z/KM+H/2,a=land(px,py);
+        if(a<2||a>2500)continue;
+        const wet=smooth(380,760,px)*.85+smooth(500,1700,a)*.15;
+        if(fit(f,a,wet)<=0)continue;
+        if(libre(x,z,rc)){ok=true;p.x=x;p.z=z;p.y=Math.max(0,kwGeoGround(px,py))-.0006;bilanCollisions.deplaces++;}
+      }
+    }
+    if(ok){const k=cle(p.x,p.z);(grid.get(k)||grid.set(k,[]).get(k)).push(p);keep.add(p);}else bilanCollisions.retires++;
+  }
+  bilanCollisions.arbres=keep.size;
+  let w=0;for(let i=0;i<plants.length;i++){const p=plants[i];if(!arbre(p)||keep.has(p))plants[w++]=p;}plants.length=w;
+  console.log('Arbres : disposition au nombre d\'or, '+bilanCollisions.deplaces+' déplacés, '+bilanCollisions.retires+' retirés, '+keep.size+' conservés');
+})();
 // ---------- Morceaux de carte : seuls les morceaux proches et dans le champ de vision sont dessinés ----------
 const CH=6,chunks=new Map();
 plants.forEach(p=>{const key=Math.floor(p.x/CH)+','+Math.floor(p.z/CH);(chunks.get(key)||chunks.set(key,[]).get(key)).push(p);});
