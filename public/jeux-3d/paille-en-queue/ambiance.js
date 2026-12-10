@@ -62,7 +62,11 @@ export function creerAmbiance({scene,host,cam,solKm,W,H,KM,land,kwGeoGround,smal
   // ---------- 3. lumière dorée ----------
   const or=new T.Color(0xffb468),orCiel=new T.Color(0xffd7a0),orSol=new T.Color(0x7a5a3a),tmp=new T.Color();
   function chaud(c){
-    if(off)return;const d=orSoir(c);if(d<.002)return;
+    if(off)return;
+    // ombres de nuages sur le sol : couverture du ciel (même formule que le dôme) et lumière du jour
+    if(host.terrainU){const nu=nuit?nuit.N:0,cov=Math.min(1,((.3+.6*(meteo?meteo.ST.cur.nuages:.2))*(1-.55*nu)+.16*Math.max(0,c.dore||0))*1.1),jour=Math.max(0,Math.min(1,(c.intensiteSoleil||0)/1.6))*(1-Math.min(1,nu*1.4));
+      host.terrainU.kwCloud.value.set(performance.now()/1000,cov,jour,0);}
+    const d=orSoir(c);if(d<.002)return;
     host.sun.color.lerp(or,.38*d);host.sun.intensity*=1+.2*d;
     if(host.hemi){host.hemi.color.lerp(orCiel,.3*d);if(host.hemi.groundColor)host.hemi.groundColor.lerp(orSol,.35*d);}
   }

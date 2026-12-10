@@ -51,13 +51,13 @@ const mat=new T.MeshStandardMaterial({map:tex,roughness:.93,vertexColors:true});
 // KwTerrain HD 2.3: material detail only; original elevation and UV mapping unchanged.
 const lavaCv=document.createElement('canvas');lavaCv.width=640;lavaCv.height=512;const lavaTex=new T.CanvasTexture(lavaCv);lavaTex.flipY=false;lavaTex.colorSpace=T.NoColorSpace;lavaTex.minFilter=T.LinearFilter;lavaTex.generateMipmaps=false;
 const rivCv=document.createElement('canvas');rivCv.width=640;rivCv.height=512;{const c=rivCv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,640,512);}const rivTex=new T.CanvasTexture(rivCv);rivTex.flipY=false;rivTex.colorSpace=T.NoColorSpace;rivTex.minFilter=T.LinearFilter;rivTex.magFilter=T.LinearFilter;rivTex.generateMipmaps=false;
-const terrainHDUniforms={kwRiv:{value:rivTex},kwTerrainAmount:{value:0},kwMatiere:{value:q.get('matiere')==='0'?0:1},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
+const terrainHDUniforms={kwRiv:{value:rivTex},kwTerrainAmount:{value:0},kwMatiere:{value:q.get('matiere')==='0'?0:1},kwCloud:{value:new T.Vector4(0,0,0,0)},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,terrainHDUniforms);
  shader.vertexShader='varying vec3 kwGroundPosition;varying vec3 kwGN;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkwGroundPosition=position;kwGN=normal;');
  shader.fragmentShader=`varying vec3 kwGroundPosition;varying vec3 kwGN;
- uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow,kwMatiere;
+ uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow,kwMatiere;uniform vec4 kwCloud;
  uniform sampler2D kwLava;uniform sampler2D kwRiv;uniform vec2 kwLavaSize;
  float kwHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float kwNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kwHash(i),kwHash(i+vec2(1,0)),f.x),mix(kwHash(i+vec2(0,1)),kwHash(i+vec2(1,1)),f.x),f.y);}
@@ -153,6 +153,12 @@ mat.onBeforeCompile=shader=>{
  }
  }
  }
+ // ombres de nuages (11 déc. 2026) : grandes taches sombres qui glissent sur l'île, plus marquées par temps nuageux, absentes la nuit ; kwCloud = (temps, couverture, jour)
+ {float cs=kwCloud.y*kwCloud.z;
+  if(cs>.01){vec2 cq=gp.xz*.16+vec2(kwCloud.x*.0045,kwCloud.x*.0021);
+   float cn=kwNoise(cq)*.55+kwNoise(cq*2.1+vec2(7.,3.))*.3+kwNoise(cq*4.3+vec2(1.,9.))*.15;
+   float sh=smoothstep(.46,.66,cn+(cs-.5)*.3);
+   diffuseColor.rgb*=1.-.36*sh*cs*(1.-smoothstep(25.,60.,distance(cameraPosition,gp)));}}
  {
  vec3 lg=kwGroundPosition;vec2 lv=vec2(lg.x/kwLavaSize.x+.5,lg.z/kwLavaSize.y+.5);vec4 lava=texture2D(kwLava,lv);
  if(lava.r>.01){
@@ -172,7 +178,7 @@ mat.onBeforeCompile=shader=>{
  {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD28';
+mat.customProgramCacheKey=()=> 'kwTerrainHD29';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -251,7 +257,7 @@ const sea=new T.Mesh(new T.PlaneGeometry(2000,2000),seaPlate?new T.MeshLambertMa
 function kwSegDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
 function resize(){r.setSize(innerWidth,innerHeight);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
-const host={sol:solKw,T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
+const host={terrainU:terrainHDUniforms,sol:solKw,T,s,c,r,el:r.domElement,KM,W,H,EX,places,geo,xyz,land,kwGeoGround,kwNearbyRoads:()=>[],kwSegDistance,kwGeoTiles:new Map(),kwGeoRecord:()=>[0,0,0,0,0],
   hemi,sun,oceanUniforms,extra:[],worldTarget:new T.Vector3(),az:0,elev:.4,dist:10,draw(){cine?cine.rendre():r.render(s,c);},active:false,tick:null,guard:null,camera:null};
 const clock=new T.Clock();
 // KwFX Ciel (opt-in, ?ciel=1 pour l'activer ; la version jouable a son propre ciel) : ciel procédural, soleil/lune, lumières et brouillard liés à l'heure de La Réunion.

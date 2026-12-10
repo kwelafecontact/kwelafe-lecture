@@ -1,6 +1,6 @@
 // Flore de La Réunion dans « Paille-en-queue » : 102 plantes (arbres, palmiers, fleurs, cultures, épices) en billboards, posées sur l'île selon l'altitude et le côté (vent / sous le vent).
 // Un seul maillage (4 sommets par plante), l'orientation face à la caméra est faite dans le shader : léger pour iPhone et iPad.
-import {T,W,H,KM,EX,small,land,kwGeoGround,scene as s,camera as cam} from './monde.js';
+import {T,W,H,KM,EX,small,land,kwGeoGround,scene as s,camera as cam,host as hoteMonde} from './monde.js';
 import {FLORE,ATLAS} from './flore-data.js';
 import {creerArbres3D,ESP3D} from './arbres3d.js';
 import {creerSousBois} from './sousbois.js';
@@ -105,16 +105,18 @@ function morceau(list){
 const atlas=await new T.TextureLoader().loadAsync('flore-atlas.webp');
 atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=small?2:4;atlas.generateMipmaps=true;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.magFilter=T.LinearFilter;
 const mat=new T.ShaderMaterial({
-  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(ESP3D.length).fill(0)}},
-  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;attribute float aSlot;uniform vec3 uCam;uniform float uCols,uRows,uNear[${ESP3D.length}];varying vec2 vUv;varying float vD,vT,vF;
-  void main(){vF=1.;vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
+  uniforms:{uMap:{value:atlas},uCam:{value:new T.Vector3()},uCols:{value:ATLAS.cols},uRows:{value:ATLAS.rows},uFogC:{value:new T.Color(0xa9d4ea)},uLum:{value:new T.Vector3(1,1,1)},uFogN:{value:3.5},uFogF:{value:13.5},uNear:{value:new Array(ESP3D.length).fill(0)}},
+  vertexShader:`attribute vec2 aCorner;attribute vec4 aInfo;attribute float aSlot;uniform vec3 uCam;uniform float uCols,uRows,uNear[${ESP3D.length}];varying vec2 vUv;varying float vD,vT,vF,vH;
+  void main(){vF=1.;vH=aCorner.y;vec3 d=uCam-position;vec2 f=normalize(d.xz+vec2(1e-5));vec3 right=vec3(f.y,0.,-f.x);
    vec3 p=position+right*aCorner.x*aInfo.x+vec3(0.,aCorner.y*aInfo.x,0.);
    vUv=vec2((aInfo.y+aCorner.x+.5)/uCols,1.-(aInfo.z+1.-aCorner.y)/uRows);vD=length(d);vT=aInfo.w;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    if(aSlot>-.5){float n=0.;n=uNear[int(aSlot+.5)];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);vF=smoothstep(n,n+.9,vD);}}`,
-  fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT,vF;
+  fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC,uLum;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT,vF,vH;
   void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
-   vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
+   // arbres lointains moins clairs (11 déc. 2026) : pied de plante plus sombre (ombre propre), canopée plus profonde et bleutée au loin, lumière du moment, brume plafonnée pour qu'on lise encore les arbres
+   vec3 col=c.rgb*vT*mix(.7,1.,clamp(vH,0.,1.));col*=mix(vec3(1.),vec3(.78,.88,.86),smoothstep(.8,6.,vD));col*=uLum;
+   col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD)*.88);gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>}`,
   side:T.DoubleSide});
@@ -136,6 +138,7 @@ let FE={tick(){},nombre:()=>0,actif:false};try{FE=creerFeuilles({T,scene:s,plant
 let BR={tick(){},nombre:()=>0,actif:false};try{BR=creerBrume({T,scene:s,W,H,KM,land,kwGeoGround,small});}catch(err){console.warn('Brume indisponible',err);}
 let acc=0,vu=-1;
 function tick(E,dt){
+  if(hoteMonde&&hoteMonde.hemi&&hoteMonde.sun){const L=Math.max(.42,Math.min(1.05,.55+.45*hoteMonde.hemi.intensity/1.65)),sc=hoteMonde.sun.color;mat.uniforms.uLum.value.set(L*(.55+.45*Math.min(1.1,sc.r)),L*(.55+.45*Math.min(1.1,sc.g)),L*(.55+.45*Math.min(1.1,sc.b)));}
   mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam,dt);SB.tick(cam);BR.tick(cam,dt);FE.tick(cam,dt);
   if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;} // la brume suit le ciel et la météo : avant, ces plantes gardaient une brume bleue figée (taches cyan dans la pluie et le brouillard)
   const far=(s.fog?s.fog.far:13.5)+.5;for(const m of meshes){const bs=m.geometry.boundingSphere;m.visible=bs.center.distanceTo(cam.position)-bs.radius<far;}
