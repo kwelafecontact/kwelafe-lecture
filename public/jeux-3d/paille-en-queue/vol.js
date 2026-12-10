@@ -5,6 +5,7 @@ import {creerFlore} from './flore-3d.js';
 import {creerHumain} from './humain.js';
 import {creerDecor} from './decor.js';
 import {creerCiel} from './ciel.js';
+import {creerAmbiance} from './ambiance.js';
 import {creerOiseauReel} from './oiseau.js';
 import {creerPapangue} from './papangue.js';
 import {creerPeqLibres} from './peq-libre.js';
@@ -333,12 +334,12 @@ const NUIT=(()=>{const k01=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));retur
     bg.attributes.position.needsUpdate=bg.attributes.color.needsUpdate=true;}
    if(villes){villes.visible=n>.05;villes.material.opacity=k01(n,.1,.7)*(.8+.2*Math.sin(t*3.1));}}};})();
 
-function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=NUIT.appliquer(METEO.teinter(VOL.ciel(p)),p);DOME.cov((.3+.6*METEO.ST.cur.nuages)*(1-.55*NUIT.N));DOME.maj(c,cam,performance.now()/1000);
+function majCiel(t){const p=VOL.phase(E.temps||0);METEO.maj(t,VIVA.saison);const c=NUIT.appliquer(METEO.teinter(VOL.ciel(p)),p);DOME.cov((.3+.6*METEO.ST.cur.nuages)*(1-.55*NUIT.N)+.16*Math.max(0,c.dore||0));DOME.maj(c,cam,performance.now()/1000);
  s.background.setHex(c.fond);host.oceanUniforms.uSky.value.setHex(c.brume);s.fog.color.setHex(c.brume).lerp(FOGDORE,Math.min(.55,(c.dore||0)*.5)*(1-Math.min(1,METEO.ST.cur.sombre*1.5)));host.hemi.intensity=c.intensiteCiel;host.sun.color.setHex(c.soleil);host.sun.intensity=c.intensiteSoleil;host.sun.position.set(c.pos[0],c.pos[1],c.pos[2]);
  const d=Math.min(60,(cam.far||80)*.8),n=Math.hypot(c.pos[0],c.pos[1],c.pos[2]);soleilGlow.position.set(cam.position.x+c.pos[0]/n*d,cam.position.y+c.pos[1]/n*d,cam.position.z+c.pos[2]/n*d);soleilGlow.scale.setScalar(d*.42);soleilGlow.material.opacity=.35+.5*c.dore;
  {const dir=new T.Vector3();cam.getWorldDirection(dir);const al=dir.x*c.pos[0]/n+dir.y*c.pos[1]/n+dir.z*c.pos[2]/n,vis=Math.max(0,(al-.35)/.65),vu=(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.8));
   soleilRayons.position.copy(soleilGlow.position);soleilRayons.scale.setScalar(d*1.7);soleilRayons.material.rotation=t*.012;soleilRayons.material.opacity=Math.min(.75,vis*vis*(.35+.65*c.dore)*vu*.9);}
- FAISC.maj(t,c);NUIT.maj(t,c);host.oceanUniforms.uNuit.value=NUIT.N*.92;host.r.toneMappingExposure=1.12*(1-.62*NUIT.N);REL.arc(c.pos,(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.6)));GRAD.maj(p,c);cielSon=c;return c;}
+ FAISC.maj(t,c);AMB.chaud(c);NUIT.maj(t,c);host.oceanUniforms.uNuit.value=NUIT.N*.92;host.r.toneMappingExposure=1.12*(1-.62*NUIT.N);REL.arc(c.pos,(1-Math.min(1,METEO.ST.cur.sombre*1.4))*(1-Math.min(1,METEO.ST.cur.pluie*.6)));GRAD.maj(p,c);cielSon=c;return c;}
 
 // ---------- Décor du jeu : repères, bancs de poissons, nuages ----------
 const SITE_MESH=SITES.map(q=>{const h=1.5,g=new T.CylinderGeometry(.04,.07,h,10,1,true);g.translate(0,h/2,0);
@@ -367,7 +368,9 @@ const VIVA=creerVivant({scene:s,host,E,VOL,VIV,solKm,land,W,H,KM,EX,small,SITES,
 {const a=mondeXZ(-21.0855,55.2265),b=mondeXZ(-21.19,55.29);host.oceanUniforms.uReef.value.set(a.x,a.z,6);host.oceanUniforms.uReef2.value.set(b.x,b.z,5);}
 try{const sa=localStorage.getItem('kwPailleSai');if(sa&&VIV.SAISONS[sa])VIVA.setSaison(sa);}catch(e){}
 // ---------- Météo dynamique ----------
+let AMB={maj(){},chaud(){}};
 const METEO=creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps:g=>{if(paused||g.id==='clair'||METEO.ST.vus[g.id])return;METEO.ST.vus[g.id]=1;card(g.icone+' '+g.nom,g.texte,9000);}});
+AMB=creerAmbiance({scene:s,host,cam,solKm,W,H,KM,land,kwGeoGround,small,meteo:METEO,nuit:NUIT});
 // ---------- Défis doux : tour de l'île sans pression, album photo ----------
 const TOUR=VIV.tour.creer();
 // ---------- Chasse du papangue : proies, piqué avec les serres, battements automatiques ----------
@@ -508,7 +511,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
   corps.rotation.z=Math.sin(ph)*mk*.12;corps.position.y=Math.abs(Math.sin(ph))*mk*O1.hauteurSol*.12;}else if(!O1.anime){corps.rotation.z=0;corps.position.y=0;}
  corps.userData.pailles.forEach((q,i)=>{q.rotation.y=Math.sin(t*3+i)*.05;q.rotation.x=E.pose?.55:Math.sin(t*2.3+i*2)*.03-E.tangage*.3;});
  if(!paused)PEQ.maj(t,rdt);majBancs(t);majOmbre();majSillage(rdt);majV(rdt);if(E.ralenti<=0)majSplash(0);
- const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);NUAG.maj(t,cielC);
+ const cielC=majCiel(t);majLueurs(t,rdt,cielC.dore);VIVA.maj(t,rdt,VOL.phase(E.temps||0),cielC,SON);s.fog.near=2.4;s.fog.far=11;METEO.brume(s.fog);brumeHauteur(t);NUAG.maj(t,cielC);AMB.maj(t,rdt,cielC);
  if(!paused&&dt>0){const p0=VOL.phase(E.temps||0);
   if(!vuAube&&E.temps>2&&p0<.25){vuAube=true;vers('L\'aube pose de l\'or sur les pitons.',7000,true);}
   if(!vuSoir&&p0>.88){vuSoir=true;vers('Le soir verse du feu doux sur la mer.',7000,true);}
@@ -623,7 +626,7 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={ENV,land,geoLL,mondeXZ,W,H,KM,EX,HAB,MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={AMB,ENV,land,geoLL,mondeXZ,W,H,KM,EX,HAB,MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 // Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
 async function prechauffer(){
  const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};

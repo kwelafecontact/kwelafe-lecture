@@ -14,7 +14,7 @@ export function creerCiel({scene,small}){
    col+=uSun*(pow(sd,8.)*.22+pow(sd,60.)*.5*(.6+uDore));
    col=mix(col,uSun,smoothstep(.9995,.9999,sd));
    // nuages : plan projeté sur le ciel, dérive lente, effacés près de l'horizon
-   vec2 uv=d.xz/(max(h,0.)+.18)*1.6+vec2(uT*.012,uT*.005);
+   vec2 uv=d.xz/(max(h,0.)+.18)*1.6+vec2(uT*.018,uT*.007);
    float n=fbm(uv)*.8+fbm(uv*2.7+uT*.01)*.2;
    float c=smoothstep(.62-uCov*.26,.86-uCov*.2,n)*smoothstep(.0,.16,h);
    vec3 cc=mix(vec3(.88,.91,.96),vec3(1.),smoothstep(.3,.9,n));
