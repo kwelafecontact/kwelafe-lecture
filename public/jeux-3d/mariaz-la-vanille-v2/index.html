@@ -290,7 +290,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -944,6 +944,7 @@ const lt = brancherLetchis({ jeu: 'mariaz-la-vanille-v2', THREE, camera, taille:
   son: n => jouer(n, n === 'absorbe' ? 1 : 0.85, 1),
   etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); } });
 function lancerPrecieux() {
+  if (!cadencePrecieux.demander()) return;
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });
   const x = rnd(-viewW * 0.32, viewW * 0.32);
   lp.objet.scale.setScalar(0.6); lp.objet.position.set(x, -viewH / 2 - 1, 1.5); lp.objet.traverse(m => { m.renderOrder = 20; }); scene.add(lp.objet);

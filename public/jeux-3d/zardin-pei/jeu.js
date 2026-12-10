@@ -5,7 +5,7 @@
 // letchis précieux. Le moteur (moteur.js) décide de tout ce qui pousse.
 // =====================================================================
 import * as THREE from 'three';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { TERROIRS, ORDRE_TERROIRS, CULTURES, ORDRE_CULTURES, ATELIERS, FICHES, MOIS, JOURS, saisonDe } from './donnees.js';
 import * as M from './moteur.js';
@@ -1010,7 +1010,7 @@ function initTrois() {
   T.taille(); return T;
 }
 function lancerPrecieux(i) {
-  if (!trois) return; const c = cases[i], pos = trois.versMonde(c.x, c.y - c.w * 1.1, 1.5);
+  if (!trois || !cadencePrecieux.demander()) return; const c = cases[i], pos = trois.versMonde(c.x, c.y - c.w * 1.1, 1.5);
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: trois.env, tourne: 1.1, tailleEclats: 0.9 });
   lp.objet.scale.setScalar(0.55); lp.objet.position.copy(pos); trois.scene.add(lp.objet);
   const bouton = document.createElement('button'); bouton.className = 'precieux'; bouton.setAttribute('aria-label', 'Letchi précieux : touche-le');

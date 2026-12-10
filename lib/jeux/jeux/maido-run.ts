@@ -9,6 +9,7 @@ import { batimentSprite, genreAuHasard, FICHE_BATIMENT, VARIANTES, controleConfo
 import { lireVoix, arreterVoix, preparerVoix } from "../commun/voix-jeu";
 import { Tuteur, BANQUE, THEMES as THEMES_SAVOIR, type Question } from "./maido-savoir";
 import { ordonneTour, N_COMMUNES, ETAPES, N_ETAPES, LONG, FIN_M, ETOILE_A, HAUTS, CARREFOURS, CAR_M, CAR_LONG, MON_M, type Etape, type Mon } from "./tour-ile-communes";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 const BANQUE_N = BANQUE.length;
 
 // ---------------------------------------------------------------------------
@@ -745,7 +746,7 @@ class Maido implements Jeu {
       if (sp.type === "fleur") {
         if (!avecFleurs) continue;
         // le letchi précieux est rare : trois au plus par partie
-        if (this.nbLetchis < 3 && this.t >= this.prochainLetchi) { this.ents.push({ type: "letchi", voie: sp.voie, d, ph: 0, v: 0 }); this.nbLetchis++; this.prochainLetchi = this.t + 22 + rnd() * 8; continue; }
+        if (this.nbLetchis < 3 && this.t >= this.prochainLetchi && cadencePrecieux.demander()) { this.ents.push({ type: "letchi", voie: sp.voie, d, ph: 0, v: 0 }); this.nbLetchis++; this.prochainLetchi = this.t + 22 + rnd() * 8; continue; }
       }
       if (sp.type === "fleur" && avecFleurs && this.t >= this.prochaineFiche && !this.question) {
         const fi = ficheAuHasard(rnd, this.collection);

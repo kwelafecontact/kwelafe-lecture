@@ -7,6 +7,7 @@ import { Combo, Choix, Pouvoir, Guide, CielPei, plateau, bouton, dansBtn, marge,
 
 import { jourReunion } from "../../jour";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 type Plaisir = { papillons: (g: CanvasRenderingContext2D, t: number, z: { x: number; y: number; l: number; h: number }, n?: number) => void; ombresNuages: (g: CanvasRenderingContext2D, t: number, L: number, H: number, n?: number) => void };
 const plaisirPret = () => (typeof window === "undefined" ? null : ((window as unknown as { KwFX_PLAISIR?: Plaisir }).KwFX_PLAISIR ?? null));
@@ -307,7 +308,7 @@ class DeuxMille implements Jeu {
       this.lt.t += dt; this.lt.vie -= dt;
       if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
       if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; this.ltDans = 70 + this.c.rnd() * 40; }
-    } else if (!this.fini && this.coups >= 12 && this.ltPris < 3 && (this.ltDans -= dt) <= 0) {
+    } else if (!this.fini && this.coups >= 12 && this.ltPris < 3 && (this.ltDans -= dt) <= 0 && cadencePrecieux.demander()) {
       this.lt = { x: this.ox + this.cell * this.N * (0.2 + this.c.rnd() * 0.6), t: 0, vie: 9 };
       this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
     }

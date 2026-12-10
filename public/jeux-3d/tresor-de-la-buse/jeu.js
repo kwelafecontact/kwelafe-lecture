@@ -1,6 +1,6 @@
 // Le trésor de La Buse : le jeu (détecteur chaud/froid, creusage, marée, crabes, boss, parchemin).
 import * as THREE from 'three';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { rng, FAITS, CHAPITRES, BUTIN, PAGES_BUTIN, PARCHEMINS, FAVEURS, OUTILS, TWIST_NOM, TWIST_AIDE, TWIST_ICONE, BOSS, QUIZ, paramsNiveau, compterExperiences } from './donnees.js';
 import { creerRelief, creerSol, creerVegetation, creerParticules, texDoux, texTrou, texAnneau, creerHeros, creerCrabe, creerFantome, creerPerroquet, creerObjet, creerMarque, ENFANTS } from './monde.js';
@@ -292,6 +292,7 @@ function marqueFaite(c) {
   if (bossProchain > 3) { const m2 = creerObjet('coffre'); m2.position.set(joueur.x, terrain(joueur.x, joueur.z - 1.3) - 0.35, joueur.z - 1.3); m2.scale.setScalar(1.8); scene.add(m2); coffreOuvert = m2; m2.userData = { couvercle: m2.userData.couvercle, lumiere: m2.userData.lumiere, ouvre: true, t: 0, cible: c }; sfx('victoire', 0.7, 1); }
 }
 function sortirLetchi(c) {
+  if (!cadencePrecieux.demander()) return;
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBij, tourne: 1.4, tailleEclats: 0.8 }); lp.objet.scale.setScalar(0.5); lp.objet.position.set(c.x, terrain(c.x, c.z), c.z); scene.add(lp.objet);
   precieuxEnVol.push({ lp, t: 0, x: c.x, z: c.z }); sfx('diamant', 0.9, 1); bandeau('Un letchi précieux ! Le vrai, le rouge !', 2.2); popup('Letchi précieux !', ecranDe(c.x, 1.5, c.z).x, ecranDe(c.x, 1.5, c.z).y, '#ffb0cc', 1500);
 }

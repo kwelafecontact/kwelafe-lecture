@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio botanique KwFX</title>
+<style>body{margin:0;padding:8px;background:#e9e4d6;font-family:system-ui,sans-serif}</style></head><body>
+<div id="studio"></div>
+<script src="../commun/kwelafe-fx.js"></script>
+<script src="../commun/kwelafe-fx-flore-biblio.js"></script>
+<script src="kwelafe-fx-botanique.js"></script>
+<script type="module">
+import * as THREE from '../commun/three.module.js';
+const B = window.KwFX_BOTANIQUE, studio = B.creerStudio();
+try { studio.importerFloreKwFX(window.KwFX_FLORE_BIBLIO); } catch (e) { console.warn('import flore KwFX', e.message); }
+const scene = new THREE.Scene();
+const ui = B.mountStudio(document.getElementById('studio'), studio, {THREE, scene});
+window.__botanique = {studio, scene, ui};
+window.__botaniquePret = true;
+</script></body></html>

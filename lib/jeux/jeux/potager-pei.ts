@@ -5,6 +5,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Les cultures (durées raccourcies pour jouer ; la fiche du carnet donne le vrai savoir)
@@ -1054,7 +1055,7 @@ class Potager implements Jeu {
       if (k.e === "dure" && this.rnd() < dt * 0.002) { /* la terre reste dure : rien à faire */ }
     }
     // letchi précieux : un seul par partie, rare, jamais sans que le joueur ait déjà joué un peu
-    if (!this.precieux && !this.precieuxVu && this.t > 25 && this.rnd() < dt * 0.025) {
+    if (!this.precieux && !this.precieuxVu && this.t > 25 && this.rnd() < dt * 0.025 && cadencePrecieux.demander()) {
       const z = this.caseZone(Math.floor(this.rnd() * this.cases.length));
       this.precieux = { x: z.x + z.w / 2, y: z.y + z.h * 0.2, t: 0 }; this.precieuxVu = true;
       this.c.kw.joue("anneau", this.precieux.x, this.precieux.y, { intensite: 0.5 });

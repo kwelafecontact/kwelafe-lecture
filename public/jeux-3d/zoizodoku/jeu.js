@@ -5,7 +5,7 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, textureOuRepli, melanger, protegerZones, surAppui, attendre } from '../commun/kwelafe.js';
 import { texPlanches, ombrer, bruit2 } from '../commun/decor.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 
 // ---------- Les six oiseaux (noms usuels à La Réunion) ----------
@@ -553,9 +553,9 @@ function pointMonde(x, y, z) {
 }
 function retirerLetchi() { if (lp) { lp.obj.liberer(); lp = null; } }
 function tenterLetchi() {
-  if (fini || lp || apparus >= 2) return;
+  if (fini || lp || apparus >= 2 || !cadencePrecieux.permis()) return;
   if (apparus === 0 ? statsPartie.coupes >= 4 : (statsPartie.coupes >= 10 && Math.random() < 0.08)) {
-    apparus++;
+    apparus++; cadencePrecieux.utilise();
     const obj = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
     obj.objet.scale.setScalar(0.01); scene.add(obj.objet);
     lp = { obj, t: 0 };
