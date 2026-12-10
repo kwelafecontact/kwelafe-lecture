@@ -85,6 +85,16 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  const RV=window.KwFX_RIVIERE;let GORGES=null,RSEC=[];
  if(RV&&NET.rivieres.length){
   RSEC=NET.rivieres.map(rv=>RV.sections(rv.pts,{px2w,sol:solKm,petit:small})).filter(S=>S.length>1);
+  // Berges (10 déc. 2026) : là où le sol tombe de plus de 12 m à moins de 28 m de l'eau, le côté bas est remonté en replat (au plus 67 m), pour que la rivière ne flotte plus. ?berges=0 coupe.
+  if(!/[?&]berges=0\b/.test(location.search)){try{
+   const tm=host.terrain&&host.terrain.mesh;if(tm){const g=tm.geometry,at=g.attributes.position,nx=g.parameters.widthSegments,ny=g.parameters.heightSegments,sp=(W-1)*KM/nx,r=sp*1.15,cible=new Map();let nb=0;
+    RSEC.forEach(S=>S.forEach(q=>{const yc=solKm(q.x,q.z);let m=0;for(const d of[.01,.02,.04])m=Math.max(m,yc-solKm(q.x+q.nx*d,q.z+q.nz*d),yc-solKm(q.x-q.nx*d,q.z-q.nz*d));if(m<.0162)return;nb++;
+     const cx=Math.round((q.x/KM+W/2)/(W-1)*nx),cy=Math.round((q.z/KM+H/2)/(H-1)*ny),k=Math.ceil(r/sp)+1;
+     for(let iy=cy-k;iy<=cy+k;iy++)for(let ix=cx-k;ix<=cx+k;ix++){if(ix<0||iy<0||ix>nx||iy>ny)continue;const vx=(ix/nx*(W-1)-W/2)*KM,vz=(iy/ny*(H-1)-H/2)*KM,dx=vx-q.x,dz=vz-q.z,d=Math.abs(dx*q.nx+dz*q.nz),al=Math.abs(dx*q.dx+dz*q.dz);if(d>r||al>sp*1.2)continue;
+      const i=iy*(nx+1)+ix,cur=at.getY(i),t=yc-.004-d*.1;if(t>cur&&t-cur<.12&&(!cible.has(i)||cible.get(i)<t))cible.set(i,t);}}));
+    cible.forEach((t,i)=>at.setY(i,t));if(cible.size){at.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();}
+    console.log('Berges : '+nb+' sections, '+cible.size+' sommets remontés');}
+  }catch(e){console.warn('berges',e);}}
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
   GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});
  }
