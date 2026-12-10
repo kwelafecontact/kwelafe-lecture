@@ -3,6 +3,7 @@
 import {T,W,H,KM,EX,small,land,kwGeoGround,scene as s,camera as cam} from './monde.js';
 import {FLORE,ATLAS} from './flore-data.js';
 import {creerArbres3D,ESP3D} from './arbres3d.js';
+import {creerSousBois} from './sousbois.js';
 
 const px2lon=px=>((px+100)/256+1337)/2048*360-180;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -128,9 +129,10 @@ document.body.appendChild(tip);
 const cell=.12,grid=new Map();
 plants.forEach((p,i)=>{const key=Math.floor(p.x/cell)+','+Math.floor(p.z/cell);(grid.get(key)||grid.set(key,[]).get(key)).push(i);});
 const A3=creerArbres3D({T,scene:s,plants,grid,cell,mat,small,FLORE});
+let SB={tick(){},nombre:()=>0,actif:false};try{SB=creerSousBois({T,scene:s,plants,grid,cell,FLORE,small,W,H,KM,kwGeoGround,land});}catch(err){console.warn('Sous-bois indisponible',err);}
 let acc=0,vu=-1;
 function tick(E,dt){
-  mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam,dt);
+  mat.uniforms.uCam.value.copy(cam.position);A3.tick(cam,dt);SB.tick(cam);
   if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;} // la brume suit le ciel et la météo : avant, ces plantes gardaient une brume bleue figée (taches cyan dans la pluie et le brouillard)
   const far=(s.fog?s.fog.far:13.5)+.5;for(const m of meshes){const bs=m.geometry.boundingSphere;m.visible=bs.center.distanceTo(cam.position)-bs.radius<far;}
   acc+=dt;if(acc<.25)return;acc=0;
@@ -142,5 +144,5 @@ function tick(E,dt){
   if(vu!==plants[best].k){tip.innerHTML='🌿 '+f[1]+' <span style="font-weight:400;font-style:italic;opacity:.85">'+f[2]+'</span>';vu=plants[best].k;}
   tip.style.opacity=1;
 }
-export const flore={plants,FLORE,mesh,mat,tick,exclure,nombre:plants.length,especes:FLORE.length,arbres3d:A3};
+export const flore={plants,FLORE,mesh,mat,tick,exclure,nombre:plants.length,especes:FLORE.length,arbres3d:A3,sousbois:SB};
 window.KwFlore=flore;
