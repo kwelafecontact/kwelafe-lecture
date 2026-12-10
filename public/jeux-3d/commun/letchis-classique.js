@@ -3,7 +3,9 @@
 // puis, à la fin de la partie : window.KwLetchisFin && KwLetchisFin.envoyer(etoiles, 'probleme' | 'trankil', conteneur?)
 import { brancherLetchis } from './letchis-jeu.js';
 
-const jeu = (document.currentScript && document.currentScript.dataset.jeu) || (location.pathname.split('/').filter(Boolean).slice(-2)[0]);
+// document.currentScript est toujours null dans un module : on retrouve la balise par son adresse.
+const balise = document.querySelector('script[data-jeu][src*="letchis-classique"]');
+const jeu = (balise && balise.dataset.jeu) || (location.pathname.split('/').filter(Boolean).filter(x => !/\.html?$/.test(x)).slice(-1)[0]);
 const lt = brancherLetchis({ jeu, THREE: null, camera: null, taille: () => ({ W: window.innerWidth, H: window.innerHeight }), boiteFin: null, mode: 'probleme' });
 window.__ltBranche = true;
 window.KwLetchisFin = {

@@ -73,6 +73,8 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
   const poster = async corps => {
     const r = await fetch('/api/letchis', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
     if (r.status === 401) return { actif: false };
+    // 400 : le serveur ne connaît pas ce jeu ou refuse la partie ; la renvoyer ne servirait à rien, on ne la garde pas en attente
+    if (r.status === 400) return { actif: false };
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   };
@@ -123,12 +125,15 @@ export function brancherLetchis({ jeu, THREE, camera, taille, boiteFin, avant, e
   async function envoyerPartie(stats) {
     if (!etat || etat.horsCompte) return;
     const avantSolde = soldeVu;
-    const corps = { action: 'partie', jeu, mode: ob.mode(), ...stats };
+    // identifiant propre à cette partie : si elle est renvoyée (réseau coupé après coup), le serveur ne la paie qu'une fois
+    const idPartie = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    const corps = { action: 'partie', jeu, mode: ob.mode(), idPartie, ...stats };
     box.innerHTML = '<div class="g-charge">Les letchis arrivent…</div>'; box.classList.add('on');
     let j;
     try { j = await poster(corps); }
     catch (e) { mettreEnAttente(corps); box.innerHTML = '<div class="g-charge">Pas de réseau pour le moment : les letchis de cette partie seront comptés à ton prochain passage.</div>'; return; }
     if (!j.actif) { box.classList.remove('on'); return; }
+    if (j.deja) { etat = j.etat; box.classList.remove('on'); afficher(j.etat.solde); return; }
     etat = j.etat;
     const g = j.gains, e = j.etat, lignes = [];
     if (g.partie) lignes.push(['Ta partie', g.partie]);

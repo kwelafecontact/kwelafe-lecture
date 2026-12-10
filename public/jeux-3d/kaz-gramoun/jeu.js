@@ -284,7 +284,7 @@ async function donner(i) {
     son.victoire();
     monde.particules.confettis(decorKaz.position.clone().add(new THREE.Vector3(0, 4, 2)), 120);
     await attendre(1.5);
-    await ui.ecran({ titre: 'La kaz est belle !', sousTitre: `Kaz n° ${numeroKaz} restaurée`, etoiles: 3, texte: 'Gramoun est fière de sa kaz. Une autre kaz du quartier attend ton aide…', boutons: [{ id: 'ok', texte: 'Kaz suivante' }] });
+    await ui.ecran({ titre: 'La kaz est belle !', sousTitre: `Kaz n° ${numeroKaz} restaurée`, etoiles: 3, letchis: { etoiles: 3, mode: 'trankil' }, texte: 'Gramoun est fière de sa kaz. Une autre kaz du quartier attend ton aide…', boutons: [{ id: 'ok', texte: 'Kaz suivante' }] });
     numeroKaz++; etape = 0; stock.ecrire('gramoun-kaz', numeroKaz); stock.ecrire('gramoun-etape', 0);
     nouvellePartie();
   }

@@ -1346,7 +1346,7 @@ async function victoire() {
   nouveauJour();
   const defi = gare.jour.defis.find(d => !d.fait), restant = gare.jour.defis.filter(d => !d.fait).length;
   const P = POOL.find(x => defi && x.id === defi.id);
-  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${fait} réussi · ${etapeDe(fait)}${fait % NIVEAU_FIN === 0 ? ' · tour de l’île terminé !' : ''}`, etoiles,
+  await ui.ecran({ titre: 'Tout le monde est parti !', sousTitre: `Niveau ${fait} réussi · ${etapeDe(fait)}${fait % NIVEAU_FIN === 0 ? ' · tour de l’île terminé !' : ''}`, etoiles, letchis: { etoiles, mode: TRANKIL ? 'trankil' : 'probleme' },
     texte: `${mot[2]} Mot péi : « ${mot[0]} » veut dire « ${mot[1]} ». ${innerHeight < 500 ? '' : 'Les cars jaunes roulent vers toute l’île. '}Tu as gagné ${gainNiveau} pièces dans ce niveau (objectif ${cible}) : ${gare.pieces} pièces en tout.${record ? ' Nouveau record !' : ''}`,
     info: innerHeight < 500 ? '' : P ? `🎯 Objectif du jour : ${P.texte(defi.cible)} (${defi.val} sur ${defi.cible}). Encore ${restant} à réussir pour ouvrir le coffre du jour.` : `🌋 Les trois objectifs du jour sont réussis, bravo ! Série : ${gare.serie} jour${gare.serie > 1 ? 's' : ''}.`,
     boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });

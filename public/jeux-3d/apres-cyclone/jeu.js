@@ -230,7 +230,7 @@ async function etapeSuivante() {
   const temps = Math.round(chrono);
   await attendre(2.2);
   niveau++; stock.ecrire('cyclone-niveau', niveau);
-  await ui.ecran({ titre: 'La kaz est sauvée !', sousTitre: `Remise en état en ${temps} s`, etoiles: temps < 60 ? 3 : temps < 100 ? 2 : 1, info: 'Après le passage d’un cyclone, tout le quartier s’entraide : on dégage les routes, on vérifie les toitures et on remet les tôles en place.', boutons: [{ id: 'ok', texte: 'Kaz suivante' }] });
+  await ui.ecran({ titre: 'La kaz est sauvée !', sousTitre: `Remise en état en ${temps} s`, etoiles: temps < 60 ? 3 : temps < 100 ? 2 : 1, letchis: { etoiles: temps < 60 ? 3 : temps < 100 ? 2 : 1, mode: 'trankil' }, info: 'Après le passage d’un cyclone, tout le quartier s’entraide : on dégage les routes, on vérifie les toitures et on remet les tôles en place.', boutons: [{ id: 'ok', texte: 'Kaz suivante' }] });
   construire();
 }
 

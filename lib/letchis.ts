@@ -34,8 +34,8 @@ export const BERTEL = [
   { gain: 50, chance: 3 },
 ] as const;
 
-type Avancement = { coupes: number; precieux: number; multi: number; score: number; parties: number; faites: string[]; bonus: boolean };
-type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Avancement, "faites" | "bonus"> };
+type Avancement = { coupes: number; precieux: number; multi: number; score: number; parties: number; faites: string[]; bonus: boolean; ids: string[] };
+type Mission = { id: string; texte: string; cible: number; champ: keyof Omit<Avancement, "faites" | "bonus" | "ids"> };
 
 const MISSIONS: Mission[][] = [
   [
@@ -60,6 +60,8 @@ const MISSIONS: Mission[][] = [
 type Ligne = {
   client_id: string; solde: number; total: number; serie: number; meilleure_serie: number;
   dernier_jour: string | null; jokers: number; jour: string | null; gagne_jour: number; bertel_jour: string | null; missions: string;
+  /** Solde et total tels qu'on les a lus : l'écriture ajoute la différence, elle n'écrase pas (un crédit arrivé entre-temps ne se perd pas). */
+  _s0?: number; _t0?: number;
 };
 
 
@@ -73,7 +75,7 @@ export function missionsDuJour(jour: string): Mission[] {
   return MISSIONS.map((groupe, i) => groupe[(n + i * 2) % groupe.length]);
 }
 
-const vide = (): Avancement => ({ coupes: 0, precieux: 0, multi: 0, score: 0, parties: 0, faites: [], bonus: false });
+const vide = (): Avancement => ({ coupes: 0, precieux: 0, multi: 0, score: 0, parties: 0, faites: [], bonus: false, ids: [] });
 
 let tablePrete = false;
 /** La table est créée à la première utilisation : pas de manipulation à faire au déploiement. */
@@ -91,6 +93,7 @@ async function lire(cid: string): Promise<{ l: Ligne; av: Avancement }> {
   await preparer();
   const l = (await premier<Ligne>("SELECT * FROM letchis WHERE client_id = ?", cid)) ||
     { client_id: cid, solde: 0, total: 0, serie: 0, meilleure_serie: 0, dernier_jour: null, jokers: JOKERS_DEPART, jour: null, gagne_jour: 0, bertel_jour: null, missions: "{}" };
+  l._s0 = l.solde; l._t0 = l.total;
   const aujourdhui = jourReunion();
   let av = vide();
   if (l.jour === aujourdhui) { try { av = { ...vide(), ...JSON.parse(l.missions || "{}") }; } catch { /* avancement illisible : on repart de zéro */ } }
@@ -102,10 +105,11 @@ async function ecrire(l: Ligne, av: Avancement) {
   await executer(
     `INSERT INTO letchis (client_id, solde, total, serie, meilleure_serie, dernier_jour, jokers, jour, gagne_jour, bertel_jour, missions, maj)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(client_id) DO UPDATE SET solde = excluded.solde, total = excluded.total, serie = excluded.serie, meilleure_serie = excluded.meilleure_serie,
+     ON CONFLICT(client_id) DO UPDATE SET solde = letchis.solde + (excluded.solde - ?), total = letchis.total + (excluded.total - ?), serie = excluded.serie, meilleure_serie = excluded.meilleure_serie,
        dernier_jour = excluded.dernier_jour, jokers = excluded.jokers, jour = excluded.jour, gagne_jour = excluded.gagne_jour,
        bertel_jour = excluded.bertel_jour, missions = excluded.missions, maj = excluded.maj`,
-    l.client_id, l.solde, l.total, l.serie, l.meilleure_serie, l.dernier_jour, l.jokers, l.jour, l.gagne_jour, l.bertel_jour, JSON.stringify(av), new Date().toISOString()
+    l.client_id, l.solde, l.total, l.serie, l.meilleure_serie, l.dernier_jour, l.jokers, l.jour, l.gagne_jour, l.bertel_jour, JSON.stringify(av), new Date().toISOString(),
+    l._s0 ?? 0, l._t0 ?? 0
   );
 }
 
@@ -172,10 +176,20 @@ export async function etatLetchis(session: Session, jeu?: string) {
 const borne = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
 /** Enregistre une partie terminée et calcule les Letchis gagnés. */
-export async function partieLetchis(session: Session, corps: { jeu?: unknown; mode?: unknown; score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown }) {
+export async function partieLetchis(session: Session, corps: { jeu?: unknown; mode?: unknown; score?: unknown; coupes?: unknown; precieux?: unknown; multi?: unknown; idPartie?: unknown }) {
   if (!letchisActifs(session)) return { actif: false as const };
   const score = Math.round(borne(corps.score, 100_000) / (ECHELLE_SCORE[String(corps.jeu)] || 1)), coupes = borne(corps.coupes, 5000), precieux = borne(corps.precieux, 5), multi = borne(corps.multi, 30);
   const { l, av } = await lire(session.cid);
+  // une partie envoyée deux fois (coupure réseau après coup, onglet rechargé) ne paie qu'une fois
+  const idPartie = String(corps.idPartie || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  if (idPartie && av.ids.includes(idPartie)) {
+    return {
+      actif: true as const, deja: true as const, ile: null, objectif: null, saison: null, pousse: null,
+      gains: { partie: 0, premiere: 0, serie: 0, eruption: 0, missions: [], bonusMissions: 0, total: 0, cyclone: false, jokerGagne: false, plein: l.gagne_jour >= PLAFOND_JOUR },
+      etat: vue(l, av),
+    };
+  }
+  if (idPartie) av.ids = [...av.ids, idPartie].slice(-30);
   const serie = avancerSerie(l);
   const premiere = av.parties === 0 ? 5 : 0;
   // objectif du niveau : calculé sur le score brut du jeu (avant mise à l'échelle)
@@ -245,8 +259,9 @@ export async function depenserLetchis(cid: string, n: number): Promise<boolean> 
 export async function crediterLetchisCreer(cid: string, n: number): Promise<void> {
   await preparer();
   const maj = new Date().toISOString();
-  await executer(`INSERT INTO letchis (client_id, solde, total, maj) VALUES (?, ?, ?, ?)
-    ON CONFLICT(client_id) DO UPDATE SET solde = solde + excluded.solde, total = total + excluded.total, maj = excluded.maj`, cid, n, n, maj);
+  // un portefeuille créé par ce chemin garde les 2 jours cyclone de départ, comme celui créé par une partie 3D
+  await executer(`INSERT INTO letchis (client_id, solde, total, jokers, maj) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(client_id) DO UPDATE SET solde = solde + excluded.solde, total = total + excluded.total, maj = excluded.maj`, cid, n, n, JOKERS_DEPART, maj);
 }
 
 /** Ajoute des letchis gagnés hors partie (bonus d'album complet, par exemple). */

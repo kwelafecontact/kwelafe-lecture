@@ -482,7 +482,7 @@ async function victoire() {
   const etoiles = etoilesPour(coeurs, Math.ceil(KLAXONS() * 0.6), KLAXONS(), false);
   niveau++; stock.ecrire('route-niveau', niveau);
   if (score > record) { record = score; stock.ecrire('route-record', record); E('record'); }
-  await ui.ecran({ titre: 'Route libre !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles, texte: `Tout le monde roule enfin vers La Possession. Score : ${score}. Meilleure série : ${meilleureSerie}.`, boutons: [{ id: 'ok', texte: 'Niveau suivant' }] });
+  await ui.ecran({ titre: 'Route libre !', sousTitre: `Niveau ${niveau - 1} réussi`, etoiles, texte: `Tout le monde roule enfin vers La Possession. Score : ${score}. Meilleure série : ${meilleureSerie}.`, boutons: [{ id: 'ok', texte: 'Niveau suivant' }], letchis: { etoiles, mode: mode === 'trankil' ? 'trankil' : 'probleme' } });
   lancerNiveau();
 }
 async function defaite() {
