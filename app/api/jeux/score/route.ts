@@ -9,7 +9,7 @@ import { ajouterPointsSaison } from "@/lib/saisons";
 
 const JEUX = IDS_JEUX;
 /** Jeux 2D où l'on attrape de vrais letchis précieux en jouant. */
-const JEUX_2D_PRECIEUX = new Set(["bazar-krush", "ramasse-les-letchis", "fusion-pei", "2048-pei", "maido-run", "usine-de-canne", "paille-en-queue-glide", "fournaise-escape", "potager-pei", "atelier-cuisine-pei", "coulee-de-lave"]);
+const JEUX_2D_PRECIEUX = new Set(["bazar-krush", "ramasse-les-letchis", "fusion-pei", "2048-pei", "maido-run", "usine-de-canne", "paille-en-queue-glide", "fournaise-escape", "potager-pei", "atelier-cuisine-pei", "coulee-de-lave", "tap-tap-moustik"]);
 const GAIN_PRECIEUX_2D = 3;
 
 /** Renvoie le record, le nombre de parties et les données (fruits découverts…) du joueur. */

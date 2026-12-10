@@ -1,0 +1,23 @@
+Plaisir de jeu · tap-tap-moustik · probleme · paysage · 70 s jouées · 2026-12-10T02:54:20.795Z
+Bilan: {"taps":30,"vides":3,"parties":3,"gagnees":3,"niveau":4,"letchiPris":1}
+{
+ "plaisir": 100,
+ "naturel": 100,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 9.8",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie 5",
+  "douceur 5",
+  "demarrage 5"
+ ],
+ "faib": []
+}
+Erreurs de page : aucune

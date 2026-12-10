@@ -37,6 +37,7 @@ export const CATALOGUE: FicheJeu[] = [
   { id: "kabar-marmay", titre: "Kabar Marmay", accroche: "Ose parler : défis en créole et en français.", vignette: "", image: "/jeux/captures/kabar-marmay.webp", emoji: "🥁", fond: "linear-gradient(135deg,#ffb36a,#a8321d)", serie: "memoire" },
   { id: "nout-leritaz", titre: "Nout Léritaz", accroche: "Un carnet par souvenir : un gramoun raconte, tu écris.", vignette: "", image: "/jeux/lontan/obj-lanp.webp", fond: "linear-gradient(135deg,#bfe8d8,#2e7d4f)", serie: "memoire" },
   { id: "puzzle-pei", titre: "Puzzle péi", accroche: "Reconstitue les tableaux de l'île, de 12 à 35 pièces.", vignette: "", image: "/jeux/fonds/marche-des-jus.webp", fond: "linear-gradient(135deg,#9fe0f0,#2a7fa8)", serie: "reunion" },
+  { id: "tap-tap-moustik", titre: "Tap tap moustik", accroche: "Écrase les moustiques tigres et vide l'eau des gîtes.", vignette: "", image: "/jeux/captures/tap-tap-moustik.webp", emoji: "🦟", fond: "linear-gradient(135deg,#8fd3ee,#5ea348)", serie: "reunion" },
   { id: "coulee-de-lave", titre: "Volkan la pété", accroche: "Guide la lave du volcan jusqu'à la mer.", vignette: "", image: "/jeux/captures/coulee-de-lave.webp", emoji: "🌋", fond: "linear-gradient(135deg,#ff9a5a,#5a2a1c)", serie: "reunion" },
   { id: "maido-run", titre: "Tour de l'île", accroche: "Cours le tour de La Réunion, commune après commune, dans un sens et depuis un départ différents à chaque partie.", vignette: "", image: "/jeux/captures/maido-run.webp", emoji: "🏝️", fond: "linear-gradient(135deg,#bfe3ee,#4f8a3c)", serie: "reunion" },
   { id: "paille-en-queue-glide", titre: "Paille-en-queue Glide", accroche: "Plane dans les remparts et chaîne les courants d'air.", vignette: "", image: "/jeux/captures/paille-en-queue-glide.webp", emoji: "🪽", fond: "linear-gradient(135deg,#7ec8f0,#f6e2c0)", serie: "reunion" },
@@ -92,6 +93,7 @@ export async function chargerJeu(id: string): Promise<DefJeu | null> {
     case "gardiens-de-l-ile": return (await import("./jeux/gardiens-de-l-ile")).default;
     case "expressions-a-recoller": return (await import("./jeux/expressions-a-recoller")).default;
     case "case-bleue": return (await import("./jeux/case-bleue")).default;
+    case "tap-tap-moustik": return (await import("./jeux/tap-tap-moustik")).default;
     case "coulee-de-lave": return (await import("./jeux/coulee-de-lave")).default;
     case "puzzle-pei": return (await import("./jeux/puzzle-pei")).default;
     case "traces-des-libres": return (await import("./jeux/traces-des-libres")).default;

@@ -33,6 +33,7 @@ export const ICO_JEU: Record<string, string> = {
   "traces-des-libres": "montagne",
   "kabar-marmay": "tambour",
   "coulee-de-lave": "volcan",
+  "tap-tap-moustik": "moustique",
 };
 
 /** Les jeux 3D rangés par thème, pour les carrousels de la page Jeux.

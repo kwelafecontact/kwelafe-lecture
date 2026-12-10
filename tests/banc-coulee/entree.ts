@@ -1,7 +1,8 @@
 // Banc de test autonome d'un jeu 2D du moteur Moteur2D (sans session ni base) : monte le jeu seul dans une page.
 import { Moteur2D, precharger } from "@/lib/jeux/commun/moteur2d";
 import coulee from "@/lib/jeux/jeux/coulee-de-lave";
-const JEUX: Record<string, any> = { "coulee-de-lave": coulee };
+import moustik from "@/lib/jeux/jeux/tap-tap-moustik";
+const JEUX: Record<string, any> = { "coulee-de-lave": coulee, "tap-tap-moustik": moustik };
 (async () => {
   const id = new URLSearchParams(location.search).get("jeu") || "coulee-de-lave";
   const d = JEUX[id];

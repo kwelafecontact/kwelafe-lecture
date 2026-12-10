@@ -1,0 +1,23 @@
+Plaisir de jeu · tap-tap-moustik · trankil · paysage · 70 s jouées · 2026-12-10T02:51:41.382Z
+Bilan: {"taps":24,"vides":3,"parties":3,"gagnees":3,"niveau":4,"letchiPris":1}
+{
+ "plaisir": 99,
+ "naturel": 99,
+ "verdict": "JOUISSIF",
+ "insuf": false,
+ "comp": [
+  "reactivite 20",
+  "latence 5",
+  "rythme 15",
+  "imprevu 5",
+  "creux 9.4",
+  "escalade 10",
+  "objectif 10",
+  "variete 10",
+  "vie 5",
+  "douceur 5",
+  "demarrage 5"
+ ],
+ "faib": []
+}
+Erreurs de page : aucune
