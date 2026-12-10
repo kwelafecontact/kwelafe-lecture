@@ -57,7 +57,20 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   const pts3=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:small?.06:.048,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts3.frustumCulled=false;pts3.renderOrder=5;scene.add(pts3);
   const haut0=pts[0],[hx,hz]=px2w(haut0[0],haut0[1]),hy=Math.max(by+.003,Math.max(0,solKm(hx,hz))),eau=Math.min(1,.45+haute*1.2);
   liste.push({d,tex,mesh,brumes,bx,bz,by,hx,hz,hy,vu:false,v:Math.random(),emb:{pts3,ph,sd,pp,cc,NP,eau,larg}});};
- R.CASCADES.forEach(d=>{const [px,py]=geoLL(d.lat,d.lon);faire(d,px,py,true);});
+ // Calage des chutes nommées sur le relief (10 déc. 2026) : le point des sources web tombe parfois sur un replat (Voile de la Mariée à 694 m au lieu de 520, Bras de Caverne sans dénivelé). On cherche, dans un rayon de 1 km (20 px), le départ dont la descente donne la hauteur annoncée, à l'altitude de pied annoncée quand elle est connue. ?cascades=brut pour l'ancien placement.
+ // Données : Voile = pied vers 512-542 m (Visorando, Wikipédia ~520 m), sources du rempart à 1000-1100 m (Michon, HAL) ; Biberon = bassin vers 1000-1015 m, ~250 m de haut (Routard, Michelin, Visorando) ; Bras de Caverne 300 m le plus grand saut, Mazerin 270 m (Wondermondo).
+ const CALAGE={voile:{pied:520,haut:400},biberon:{pied:1010,haut:250,tol:140,min:.55},caverne:{haut:300},mazerin:{haut:270}};
+ const calerChute=(d,px0,py0)=>{const c=CALAGE[d.id];if(!c||/[?&]cascades=brut\b/.test(location.search))return null;
+  let best=null;const RR=20;
+  for(let dy=-RR;dy<=RR;dy+=2)for(let dx=-RR;dx<=RR;dx+=2){const d2=Math.hypot(dx,dy);if(d2>RR)continue;const qx=px0+dx,qy=py0+dy;
+   const ch=R.descendre(land,qx,qy,260,.3),m0=ch[0][2];let drop=0,pied=m0;for(const q of ch){drop=m0-q[2];pied=q[2];if(drop>=c.haut)break;}
+   if(drop<c.haut*(c.min||.85)||m0<=30)continue;
+   const ep=c.pied?Math.abs(pied-c.pied):0;if(c.pied&&ep>(c.tol||70))continue;
+   const sc=d2+ep*.15-(Math.min(drop,c.haut*1.2)-c.haut)*.01;if(!best||sc<best.sc)best={sc,px:qx,py:qy,drop:Math.round(drop),pied:Math.round(pied),ecartM:Math.round(d2*50)};}
+  return best;};
+ R.CASCADES.forEach(d=>{let [px,py]=geoLL(d.lat,d.lon),rem=true;const k=calerChute(d,px,py);
+  if(k){px=k.px;py=k.py;rem=false;d.calage=k;d.haut=Math.max(d.haut||0,CALAGE[d.id].haut);}
+  faire(d,px,py,rem);});
 
  // ---------- rivières et cascades de toute l'île : réseau déduit du relief par le cœur (VOL.RELIEF.reseau), jamais dessiné à la main ----------
  // L'Enclos du volcan et ses coulées sont déclarés secs : l'eau s'y infiltre dans la lave poreuse, il n'y a pas de rivière.
