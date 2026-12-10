@@ -1,5 +1,5 @@
-Plaisir de jeu · coulee-de-lave · probleme · portrait · 20 s jouées · 2026-12-10T01:03:24.653Z
-Bilan: {"tours":32,"parties":2,"niveau":150,"letchiPris":1}
+Plaisir de jeu · coulee-de-lave · probleme · portrait · 40 s jouées · 2026-12-10T01:54:18.056Z
+Bilan: {"tours":45,"parties":3,"niveau":150,"letchiPris":1}
 {
  "plaisir": 100,
  "naturel": 100,

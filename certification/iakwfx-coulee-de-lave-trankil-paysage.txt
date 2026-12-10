@@ -1,8 +1,8 @@
-Plaisir de jeu · coulee-de-lave · trankil · paysage · 60 s jouées · 2026-12-10T01:01:45.029Z
-Bilan: {"tours":63,"parties":9,"niveau":10,"letchiPris":1}
+Plaisir de jeu · coulee-de-lave · trankil · paysage · 60 s jouées · 2026-12-10T01:51:25.792Z
+Bilan: {"tours":44,"parties":6,"niveau":7,"letchiPris":1}
 {
- "plaisir": 98,
- "naturel": 98,
+ "plaisir": 99,
+ "naturel": 99,
  "verdict": "JOUISSIF",
  "insuf": false,
  "comp": [
@@ -11,13 +11,24 @@ Bilan: {"tours":63,"parties":9,"niveau":10,"letchiPris":1}
   "rythme 15",
   "imprevu 5",
   "creux 10",
-  "escalade 8.3",
+  "escalade 10",
   "objectif 10",
   "variete 10",
-  "vie 5",
+  "vie 3.5",
   "douceur 5",
   "demarrage 5"
  ],
- "faib": []
+ "faib": [
+  {
+   "id": "vie",
+   "nom": "Décor vivant",
+   "manque": 1.5,
+   "constat": "Le décor est presque immobile : lui donner vent, lumière ou nuages.",
+   "remede": "vie",
+   "remedeNom": "Décor vivant (alizé léger)",
+   "pourquoi": "Un décor qui bouge fait « premium » même quand le joueur ne fait rien.",
+   "applique": false
+  }
+ ]
 }
 Erreurs de page : aucune
