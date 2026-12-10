@@ -187,7 +187,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
    m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}
-  else{const CU=creerCuvettes({scene,host,solKm,lieux:lieuxB,W,H,KM,small});if(CU.n)console.log('Cuvettes creusées : '+CU.n);BAS=creerBassins({scene,solKm,lieux:lieuxB,small});}
+  else{const CU=creerCuvettes({scene,host,solKm,lieux:lieuxB,W,H,KM,small,eauMat:GORGES&&GORGES.eau&&GORGES.eau.material});if(CU.n)console.log('Cuvettes creusées : '+CU.n);BAS=creerBassins({scene,solKm,lieux:lieuxB,small});}
   BAS_LIEUX=lieuxB;
  }
  faireGorges(null);

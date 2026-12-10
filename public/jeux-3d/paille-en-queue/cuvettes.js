@@ -4,7 +4,7 @@
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 const h2=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
 const lisse=t=>t*t*(3-2*t);
-export function creerCuvettes({scene,host,solKm,lieux,W,H,KM,small}){
+export function creerCuvettes({scene,host,solKm,lieux,W,H,KM,small,eauMat}){
   const tr=host&&host.terrain;if(!tr||!tr.mat||!tr.rivCv||/[?&]cuvettes=0\b/.test(location.search))return {n:0,liste:[]};
   const mat=tr.mat.clone();
   const BAS=`
@@ -55,9 +55,11 @@ vec3 bsBasalte(vec2 q){vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;vec2 id=vec2
     for(let ri=1;ri<rad.length-1;ri++)for(let k=0;k<N;k++){const a=dep(ri)+k,b2=dep(ri)+(k+1)%N,c=dep(ri+1)+k,d=dep(ri+1)+(k+1)%N;idx.push(a,b2,c,b2,d,c);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
     (b.canaux||[]).forEach((P,ci)=>{const pos2=[],idx2=[];const pts=[];for(let i=0;i<P.length-1;i++){const a=P[i],c=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(c.x-a.x,c.z-a.z)/.025));for(let k=0;k<n;k++)pts.push({x:a.x+(c.x-a.x)*k/n,z:a.z+(c.z-a.z)*k/n});}pts.push(P[P.length-1]);
-      pts.forEach((q,i)=>{const nx=pts[Math.min(pts.length-1,i+1)],pv=pts[Math.max(0,i-1)];let dx=nx.x-pv.x,dz=nx.z-pv.z;const nn=Math.hypot(dx,dz)||1;dx/=nn;dz/=nn;const w=.017,y=Math.max(haut(q.x,q.z),wl-.0003)+.0013;pos2.push(q.x-dz*w,y,q.z+dx*w,q.x+dz*w,y,q.z-dx*w);if(i){const a2=(i-1)*2;idx2.push(a2,a2+1,a2+2,a2+1,a2+3,a2+2);}});
+      const uv2=[],vit2=[],ecu2=[];let Lc=0;
+      pts.forEach((q,i)=>{const nx=pts[Math.min(pts.length-1,i+1)],pv=pts[Math.max(0,i-1)];let dx=nx.x-pv.x,dz=nx.z-pv.z;const nn=Math.hypot(dx,dz)||1;dx/=nn;dz/=nn;if(i)Lc+=Math.hypot(q.x-pts[i-1].x,q.z-pts[i-1].z);const w=.017,y=Math.max(haut(q.x,q.z),wl-.0003)+.0013;pos2.push(q.x-dz*w,y,q.z+dx*w,q.x+dz*w,y,q.z-dx*w);uv2.push(0,Lc,1,Lc);vit2.push(1,1);ecu2.push(.2,.2);if(i){const a2=(i-1)*2;idx2.push(a2,a2+1,a2+2,a2+1,a2+3,a2+2);}});
       const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(pos2,3));g2.setIndex(idx2);g2.computeVertexNormals();g2.computeBoundingSphere();
-      const m2=new T.Mesh(g2,new T.MeshBasicMaterial({color:0x2fb0c0,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m2.name='canal-'+b.id+'-'+ci;m2.renderOrder=3;m2.frustumCulled=false;scene.add(m2);});
+      if(eauMat){g2.setAttribute('uv',new T.Float32BufferAttribute(uv2,2));g2.setAttribute('aVit',new T.Float32BufferAttribute(vit2,1));g2.setAttribute('aEcume',new T.Float32BufferAttribute(ecu2,1));}   // même eau animée que les rivières (courant, écume)
+      const m2=new T.Mesh(g2,eauMat||new T.MeshBasicMaterial({color:0x2fb0c0,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m2.name='canal-'+b.id+'-'+ci;m2.renderOrder=3;m2.frustumCulled=false;scene.add(m2);});
     const m=new T.Mesh(g,mat);m.name='cuvette-'+b.id;m.frustumCulled=true;scene.add(m);liste.push({id:b.id,wl,rayon:r});
   });
   if(liste.length)tr.rivTex.needsUpdate=true;
