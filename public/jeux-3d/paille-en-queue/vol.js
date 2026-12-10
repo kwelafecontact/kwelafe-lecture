@@ -608,6 +608,19 @@ async function prechauffer(){
     await pause();
    }
   }
+  // Tour de l'île (10 déc. 2026) : avant de jouer, on passe sur toute la carte (pas de 4,5 u) pour construire les tuiles de forêt, les arbres, le sous-bois et les shaders ; ensuite on revient au départ. ?tour=0 pour couper.
+  if(!/[?&]tour=0\b/.test(location.search)&&FLORE){
+   const pts=[],PAS=small?6:4.5;
+   for(let z=-H*KM/2+PAS/2;z<H*KM/2;z+=PAS)for(let x=-W*KM/2+PAS/2;x<W*KM/2;x+=PAS)if(land(x/KM+W/2,z/KM+H/2)>3)pts.push([x,z]);
+   console.log('Tour de l\'île :',pts.length,'points');console.log('Tour de l\'île :',pts.length,'points');const faux={position:new T.Vector3(),quaternion:cam.quaternion},t1=performance.now(),LIM=small?18000:30000;
+   for(let i=0;i<pts.length&&performance.now()-t1<LIM;i++){
+    const [x,z]=pts[i];faux.position.set(x,land(x/KM+W/2,z/KM+H/2)*EX/1000+.12,z);
+    try{FLORE.suivre(x,z);FLORE.arbres3d.tick(faux,.016);FLORE.sousbois.tick(faux);if(FORET){for(let k=0;k<3;k++)FORET.maj(.1,null,x,z);}}catch(e){}
+    K(70+(i+1)/pts.length*24,'Carte de l\'île '+Math.round((i+1)/pts.length*100)+' %');
+    await pause();
+   }
+   try{FLORE.suivre(E.x,E.z);FLORE.arbres3d.tick(cam,.016);FLORE.sousbois.tick(cam);if(FORET){for(let k=0;k<30;k++)FORET.maj(.1,null,E.x,E.z);}}catch(e){}
+  }
   K(94,'Mise en route de l\'image');
   try{if(host.renderer&&host.renderer.compile)host.renderer.compile(s,cam);}catch(e){}
   await pause();
