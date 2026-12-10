@@ -99,9 +99,15 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
     if(!/[?&]perches=1\b/.test(location.search)){let cut=0;const R2=[];const hautSurCote=q=>{const yc=solKm(q.x,q.z);let m=0;for(const d of[.01,.02,.04])m=Math.max(m,yc-solKm(q.x+q.nx*d,q.z+q.nz*d),yc-solKm(q.x-q.nx*d,q.z-q.nz*d));return m;};
      RSEC.forEach(S=>{let run=[];const fin=()=>{if(run.length>1)R2.push(run);run=[];};S.forEach(q=>{if(hautSurCote(q)>=.025){cut++;fin();}else run.push(q);});fin();});if(cut){RSEC=R2;console.log('Tronçons perchés retirés : '+cut);}}}
   }catch(e){console.warn('berges',e);}}
-  const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
-  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});
  }
+ // La gorge est construite après la pose des bassins (11 déc. 2026) : là où un bassin est dans le lit, la gorge s'élargit en vasque (plus de cuvette posée par-dessus qui coupait la rivière). ?vasques=0 coupe l'élargissement.
+ let gorgesFaites=false;
+ const faireGorges=lieux=>{if(gorgesFaites||!(RV&&NET.rivieres.length&&RSEC.length))return;gorgesFaites=true;
+  let nv=0;if(lieux&&!/[?&]vasques=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);
+   lieux.filter(b=>b.riv).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
+     const cible=b.r*.85,nb=q.bas+Math.max(0,cible-q.bas)*f,dv=nb-q.bas;if(dv<=0)return;q.bas=nb;q.levre+=dv;q.larg=Math.max(q.larg,nb);touche=true;}));if(touche)nv++;});}
+  const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
+  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});if(nv)console.log('Vasques élargies dans les gorges : '+nv);};
  // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
  const HY=window.KwFX_HYDRO;const hydroEcarts=[];
  const convKm=(lat,lon)=>{const [qx,qy]=geoLL(lat,lon);return px2w(qx,qy);};
@@ -130,13 +136,15 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
     voisins.forEach(q=>{const d=Math.hypot(q[0]-a.x,q[1]-a.z),sc=platitude(q[0],q[1],r)+.002*d+.2*(solKm(q[0],q[1])-hmin);if(sc<bs){bs=sc;dep=d;x=q[0];z=q[1];}});}
    else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
    dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
-   return {id:b.id,nom:b.nom,x,z,r,cuvette:!a.ancre&&b.id!=='grand-etang'&&true};});
+   return {id:b.id,nom:b.nom,x,z,r,riv:!!a.ancre,cuvette:!a.ancre&&b.id!=='grand-etang'&&true};});
+  faireGorges(lieuxB);
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
    m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}
   else{const CU=creerCuvettes({scene,host,solKm,lieux:lieuxB,W,H,KM,small});if(CU.n)console.log('Cuvettes creusées : '+CU.n);BAS=creerBassins({scene,solKm,lieux:lieuxB,small});}
   BAS_LIEUX=lieuxB;
  }
+ faireGorges(null);
  // chutes calculées : on retire celles qui doublent une chute nommée à moins de 1,2 km
  NET.chutes.filter(c=>!nommees.some(q=>Math.hypot(q[0]-c.px,q[1]-c.py)*KM<1.2)).forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
 
