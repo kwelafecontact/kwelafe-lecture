@@ -31,6 +31,12 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(new T.BufferAttribute(I,1));
     g.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.2);
     const m=new T.InstancedMesh(g,mt,CAPS[ORDRE.indexOf(n)]);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);return m;});
+  // Flamboyant en fleur de Plante 3D (KwFX Flore 3D) : les plus proches de l'oiseau sont de vrais arbres générés par le code, avec vent ; `?flore3d=0` pour couper.
+  let FL3=null;const pool=[],SL7=SLOT[7],PN=small?2:3,H7=11;
+  if(SL7!==undefined&&window.KwFX_FLORE3D&&!/[?&]flore3d=0\b/.test(location.search)){
+    try{FL3=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:small?0:1});
+      for(let i=0;i<PN;i++){const pl=FL3.creer('flamboyant',{graine:i*3+1,fleurs:true});pl._groupe.visible=false;pool.push(pl);}}
+    catch(err){console.warn('Flore 3D indisponible',err);FL3=null;pool.length=0;}}
   const tmp=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),yy=new T.Vector3(0,1,0);
   const G=1,gr=new Map();plants.forEach((p,i)=>{if(SLOT[p.k]===undefined)return;const k=Math.floor(p.x/G)+','+Math.floor(p.z/G);(gr.get(k)||gr.set(k,[]).get(k)).push(i);});
   let lx=1e9,lz=1e9,n3=0;
@@ -40,13 +46,15 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     for(let i=-nc;i<=nc;i++)for(let j=-nc;j<=nc;j++){const l=gr.get((i0+i)+','+(j0+j));if(!l)continue;
       for(const id of l){const p=plants[id];if(SLOT[p.k]===undefined)continue;const d=Math.hypot(p.x-cx,p.z-cz);if(d<R)cand.push([d,id]);}}
     cand.sort((a,b)=>a[0]-b[0]);
-    const cnt=ORDRE.map(()=>0),lim=ORDRE.map(()=>R);let tot=0;
+    const cnt=ORDRE.map(()=>0),lim=ORDRE.map(()=>R);let tot=0,np=0;
     for(const [d,id] of cand){const p=plants[id],sl=SLOT[p.k];if(cnt[sl]>=CAPS[sl]){if(lim[sl]===R)lim[sl]=d;continue;}
       const f=p.h/FL[p.k][4];
+      if(FL3&&sl===SL7&&np<pool.length){const g=pool[np++]._groupe;g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=((id*2654435761)>>>0)/4294967296*6.283;g.scale.setScalar(f/H7);tot++;continue;}
       q.setFromAxisAngle(yy,((id*2654435761)>>>0)/4294967296*6.283);sc.set(f,f,f);ps.set(p.x,p.y,p.z);
       tmp.compose(ps,q,sc);IM[sl].setMatrixAt(cnt[sl]++,tmp);tot++;}
+    for(let i=np;i<pool.length;i++)pool[i]._groupe.visible=false;
     IM.forEach((m,k)=>{m.count=cnt[k];m.instanceMatrix.needsUpdate=true;});
     n3=tot;const un=new Array(ESP.length).fill(0);ESP.forEach((k,i)=>un[i]=Math.max(.05,lim[i]-.03));mat.uniforms.uNear.value=un;
   }
-  return {actif:true,tick(cam,dt){uT.value+=dt||.016;maj(cam);},nombre:()=>n3,R,meshes:IM};
+  return {actif:true,pool,tick(cam,dt){uT.value+=dt||.016;if(FL3)FL3.maj(dt||.016);maj(cam);},nombre:()=>n3,R,meshes:IM};
 }
