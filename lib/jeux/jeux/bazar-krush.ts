@@ -7,6 +7,7 @@ import { Choix, Pouvoir, CielPei, bertel, traitsAlize, lignes, marge } from "../
 import { creerProgression, type Fait } from "../commun/action-pei";
 import { couleurDe } from "../commun/photos";
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, arrondi, texteContour, etoilesPour, melanger } from "../commun/moteur2d";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 const TYPES_TOUS = ["letchi", "mangue", "carambole", "combava", "grenadine", "orange", "goyave", "pasteque", "coco", "jamalac-blanc"];
 const NOMS: Record<string, string> = { letchi: "letchi", mangue: "mangue", carambole: "carambole", combava: "combava", grenadine: "grenadine", orange: "orange", goyave: "goyave", pasteque: "pastèque", coco: "coco", "jamalac-blanc": "jamalac" };
@@ -439,7 +440,7 @@ class Krush implements Jeu {
       const p = this.ltPos();
       if (Math.random() < dt * 14) this.c.kw.eclat(p.x, p.y, "#FF9CC0", 30, 120);
       if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", p.x, p.y, { intensite: 0.4 }); this.lt = null; this.ltDans = 70 + this.c.rnd() * 40; }
-    } else if (!this.fini && this.jouees >= 6 && this.ltPris < 3 && (this.ltDans -= dt) <= 0) {
+    } else if (!this.fini && this.jouees >= 6 && this.ltPris < 3 && (this.ltDans -= dt) <= 0 && cadencePrecieux.demander()) {
       this.lt = { x: 0, t: 0, vie: 9 };
       const p = this.ltPos(); this.c.kw.joue("poussiereOr", p.x, p.y, { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
     }

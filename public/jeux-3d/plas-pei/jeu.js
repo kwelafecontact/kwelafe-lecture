@@ -13,6 +13,7 @@
 // =====================================================================
 import { THREE, anime, ease, son, ui, stock, surAppui, protegerZones } from '../commun/kwelafe.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
+import { cadencePrecieux } from '../commun/letchi-precieux.js';
 import { creerMonument, SYMBOLES } from './monuments.js';
 import { LIEUX, CHAPITRES, NIVEAUX, TYPES, QUESTIONS, niveauInfini, niveauDuJour, niveauRevision, regionTexte, rangPour } from './donnees.js';
 import {
@@ -620,7 +621,7 @@ function celebrer(point, n, couleur) {
   monde.particules.jet(new THREE.Vector3(point.x, y, point.z), couleur, { n, vitesse: vit, haut: 1.3, gravite: vit * 0.9, vie: 1.3, taille, eclat: 1.5, dispersion: 0.5 });
 }
 function lancerLetchi(point) {
-  if (!etat || etat.precieux >= MAX_PRECIEUX) return;
+  if (!etat || etat.precieux >= MAX_PRECIEUX || !cadencePrecieux.demander()) return;
   etat.precieux++;
   const depart = versEcran(point.x, point.z, 2), cible = (lt && lt.positionOnglet()) || { x: innerWidth - 90, y: 46 };
   const img = new Image(); img.src = '/visuels/letchi-precieux.webp'; img.alt = ''; img.className = 'pp-letchi';

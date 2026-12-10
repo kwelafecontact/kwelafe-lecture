@@ -3,6 +3,7 @@
 // Visuels : illustrations de la bibliothèque Kwélafé (oiseau), décor dessiné avec les couleurs de l'île (aucune image inventée).
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, etoiles3, consigne, borne, graine } from "../commun/action-pei";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 // Faits vérifiés (SEOR, Université de La Réunion, Parc national, reunion.fr) : un seul œuf couvé environ 40 jours par les deux parents,
 // espèce protégée, nids en ville (opération « Paille-en-queue la kour »), remparts de plusieurs centaines de mètres à plus de 1000 m.
@@ -149,7 +150,7 @@ class Glide implements Jeu {
     this.murs.push(mur);
     this.courants.push({ x: mur.x + 280 * u, y: borne(centre + (this.c.rnd() - 0.5) * this.H * 0.26, 80 * u, this.H - 80 * u) });
     // un letchi précieux de temps en temps, au milieu du passage (3 par partie au plus)
-    if (this.lSpawn < 3 && mur.id >= 4 && mur.id % 5 === 4 && this.c.rnd() < 0.85) { this.lSpawn++; this.letchis.push({ x: mur.x + this.mw() / 2, y: centre }); }
+    if (this.lSpawn < 3 && mur.id >= 4 && mur.id % 5 === 4 && this.c.rnd() < 0.85 && cadencePrecieux.demander()) { this.lSpawn++; this.letchis.push({ x: mur.x + this.mw() / 2, y: centre }); }
     this.prochainX = (430 + this.c.rnd() * 50) * u;
   }
   attraper(k: Courant) {

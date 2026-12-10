@@ -13,6 +13,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, texteContour } from "../commun/moteur2d";
 import { guepe } from "../commun/dessins";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 // KwFX Perf se charge dès que le jeu est ouvert : il est prêt bien avant la première manche.
 void chargerKwPerf();
@@ -244,7 +245,7 @@ class Letchis implements Jeu {
     if (this.cfg.orage) e(14, () => { c.ciel({ meteo: "orage", force: 0.9 }); c.kw.banniere("L'orage arrive !", 0.7); this.sonKw("pluie-tole-longue", 0.5); });
     if (this.cfg.oiseau) { e(16, () => this.envol(1)); e(30, () => this.envol(-1)); }
     if (this.cfg.nuit) e(18, () => { c.nuit(0.55, 2500); c.kw.lucioles(14); c.fx.texte("La veillée commence", this.L / 2, this.H * 0.2, "#D8FF6A", 22); });
-    if (this.cfg.precieux && c.rnd() < 0.55) e(8 + c.rnd() * 16, () => { if (!this.enPluie) this.chutes.push({ type: "precieux", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse * 0.7, rot: 0, vr: 1, t: 0 }); });
+    if (this.cfg.precieux && c.rnd() < 0.55) e(8 + c.rnd() * 16, () => { if (!this.enPluie && cadencePrecieux.demander()) this.chutes.push({ type: "precieux", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse * 0.7, rot: 0, vr: 1, t: 0 }); });
     if (this.cfg.aimant) { e(9, () => this.bonus("aimant")); e(24, () => { if (c.rnd() < 0.6) this.bonus("aimant"); }); }
     if (this.cfg.brise) e(20, () => this.bonus("brise"));
     if (niveau === 6) e(10, () => this.chutes.push({ type: "or", x: 60 + c.rnd() * (this.L - 120), y: -40, v: this.vitesse, rot: 0, vr: 1, t: 0 }));

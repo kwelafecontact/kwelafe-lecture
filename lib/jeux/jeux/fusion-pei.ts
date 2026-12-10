@@ -2,6 +2,7 @@
 import { couleurDe } from "../commun/photos";
 import { traitsAlize } from "../commun/outils-pei";
 import { type Contexte, type DefJeu, type Jeu, type Progression, THEMES, sprite, texteContour, arrondi, etoilesPour } from "../commun/moteur2d";
+import { cadencePrecieux } from "../commun/cadence-precieux";
 
 export const CHAINE = ["goyavier", "letchi", "longani", "mandarine", "goyave", "grenadine", "mangue", "papaye", "coco", "pasteque", "durian"];
 const TAILLES = [0.055, 0.07, 0.085, 0.1, 0.115, 0.13, 0.15, 0.17, 0.19, 0.215, 0.245];
@@ -298,7 +299,7 @@ class Fusion implements Jeu {
       if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
       if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; this.ltRate++; this.ltDans = 70 + this.c.rnd() * 40; }
     } else if (this.niveau >= 2 && this.ltPris < 3 && this.accalmie <= 0 && this.attente <= 0) {
-      if ((this.ltDans -= dt) <= 0) {
+      if ((this.ltDans -= dt) <= 0 && cadencePrecieux.demander()) {
         const B = this.boite; this.lt = { x: B.x + B.w * (0.2 + this.c.rnd() * 0.6), t: 0, vie: 9 };
         this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
       }

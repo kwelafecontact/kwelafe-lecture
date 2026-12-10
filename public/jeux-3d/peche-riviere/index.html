@@ -302,7 +302,7 @@ class LocalGameplay {
         // Keep at least two available targets without spawning a fish on the hook.
         if(this.nageurs.filter(n=>baitCatchable(n,this)).length<4){const n=this.nouveau();n.e=ESPECES.find(e=>e.id===(KwFishingFly.active(this)?'truite':'tilapia'));n.g=Math.round(n.e.gMin+this.c.rnd()*(n.e.gMax-n.e.gMin));const i=this.nageurs.findIndex(n=>!baitCatchable(n,this)&&n!==this.cible);if(i>=0)this.nageurs[i]=n;}
         // letchi précieux : un seul par partie, il glisse au fil de l'eau
-        if (!this.letchi && this.ltPris === 0 && this.t >= this.letchiAt && this.letchiAt > 0) {
+        if (!this.letchi && this.ltPris === 0 && this.t >= this.letchiAt && this.letchiAt > 0 && window.__cadP && window.__cadP.demander()) {
             this.letchi = { x: -30, y: this.surf + 4, t: 0 };
             this.letchiAt = -1;
         }
@@ -2294,4 +2294,5 @@ function maj(){var st=document.getElementById('kwp-start'),enAccueil=st&&st.offs
 setInterval(maj,500);maj();
 }catch(e){}})();</script>
 
+<script type="module">import { cadencePrecieux } from "../commun/letchi-precieux.js"; window.__cadP = cadencePrecieux;</script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
