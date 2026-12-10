@@ -579,6 +579,18 @@ host.extra.push(()=>{const n=performance.now(),dt=Math.min(.1,(n-tForet)/1000);t
  if(qFixe){if(qForet!==qFixe){qForet=qFixe;FORET.regler(qForet);}}
  else if(!paused&&dt>0){gAcc+=dt;gN++;if(gAcc>=3){const moy=gAcc/gN;gAcc=0;gN=0;if(moy>.030&&qForet!=='minimal'){qForet=qForet==='eleve'?'moyen':qForet==='moyen'?'faible':'minimal';FORET.regler(qForet);}else if(moy>.030&&DECOR)DECOR.leger();}}}});
 window.KwForetQualite=()=>qForet;
+// Gouverneur de fluidité (10 déc. 2026) : si l'image tombe sous ~28 images/s pendant 2 s, on allège par paliers, sans jamais remonter : 1) résolution 1,0 et brume des Hauts coupée, 2) sous-bois coupé et résolution 0,85, 3) résolution 0,7. ?gouv=0 pour le couper, ?gouv=N pour fixer le palier.
+let gP=0,gT=performance.now(),gA=0,gC=0,gGrace=6;
+function gPalier(n){const R=host.renderer;if(!R)return;
+ if(n>=1){try{const pr=Math.min(R.getPixelRatio(),1);R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight);}catch(e){}try{if(FLORE&&FLORE.brume&&FLORE.brume.mesh)FLORE.brume.mesh.visible=false;}catch(e){}}
+ if(n>=2){try{R.setPixelRatio(.85);R.setSize(innerWidth,innerHeight);}catch(e){}try{FLORE.sousbois.meshes.forEach(m=>m.visible=false);}catch(e){}}
+ if(n>=3){try{R.setPixelRatio(.7);R.setSize(innerWidth,innerHeight);}catch(e){}}
+ gP=n;console.log('Gouverneur de fluidité : palier',n);}
+const gFixe=(location.search.match(/[?&]gouv=(\d)/)||[])[1];
+host.extra.push(()=>{const n=performance.now(),dt=(n-gT)/1000;gT=n;if(/[?&]gouv=0\b/.test(location.search)||paused||dt>.25||dt<=0)return;
+ if(gFixe!==undefined){if(gP!==+gFixe)gPalier(+gFixe);return;}
+ if(gGrace>0){gGrace-=dt;return;}
+ gA+=dt;gC++;if(gA>=2){const moy=gA/gC;gA=0;gC=0;if(moy>.036&&gP<3){gPalier(gP+1);gGrace=3;}}});
 host.extra.push(()=>{floreInit();if(!FLORE)return;const z=FLORE.suivre(E.x,E.z);if(z&&z.texte&&!paused)vers(z.texte,9000,false);});
 host.extra.push(frame);
 // colonnes : pulsation douce
