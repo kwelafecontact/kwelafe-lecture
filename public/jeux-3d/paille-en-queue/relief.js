@@ -2,6 +2,7 @@
 // Les données (lieux, hauteurs, sources des coulées) et la descente de pente sont dans le cœur de KwFX (VOL.RELIEF) ; ici, seulement le dessin.
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 import {creerBassins} from './bassins.js';
+import {creerCuvettes} from './cuvettes.js';
 
 export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,small}){
  const R=VOL&&VOL.RELIEF;if(!R)return {maj(){},suivre(){return null;},proche(){return 0;},arc(){},cascades:[]};
@@ -129,11 +130,11 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
     voisins.forEach(q=>{const d=Math.hypot(q[0]-a.x,q[1]-a.z),sc=platitude(q[0],q[1],r)+.002*d+.2*(solKm(q[0],q[1])-hmin);if(sc<bs){bs=sc;dep=d;x=q[0];z=q[1];}});}
    else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
    dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
-   return {id:b.id,nom:b.nom,x,z,r};});
+   return {id:b.id,nom:b.nom,x,z,r,cuvette:!a.ancre&&b.id!=='grand-etang'&&true};});
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
    m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}
-  else BAS=creerBassins({scene,solKm,lieux:lieuxB,small});
+  else{const CU=creerCuvettes({scene,host,solKm,lieux:lieuxB,W,H,KM,small});if(CU.n)console.log('Cuvettes creusées : '+CU.n);BAS=creerBassins({scene,solKm,lieux:lieuxB,small});}
   BAS_LIEUX=lieuxB;
  }
  // chutes calculées : on retire celles qui doublent une chute nommée à moins de 1,2 km

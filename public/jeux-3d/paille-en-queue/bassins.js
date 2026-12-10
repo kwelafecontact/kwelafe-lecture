@@ -33,14 +33,14 @@ export function creerBassins({scene,solKm,lieux,small}){
   lieux.forEach((b,bi)=>{
     const r=b.r,N=small?10:16,ys=[solKm(b.x,b.z)];
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2;ys.push(solKm(b.x+Math.cos(a)*r*.8,b.z+Math.sin(a)*r*.8));}
-    ys.sort((p,q)=>p-q);const y=Math.max(0,ys[Math.floor(ys.length*.5)])+.0007;
+    ys.sort((p,q)=>p-q);const y=b.y!==undefined?b.y:Math.max(0,ys[Math.floor(ys.length*.5)])+.0007;
     const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,uniforms:{uT:{value:0},uNuit:{value:0},uPh:{value:bi*1.7},uSel:{value:0},uImp:{value:new T.Vector3(9,9,0)}},polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
     const g=new T.CircleGeometry(1,40),me=new T.Mesh(g,m);me.rotation.x=-Math.PI/2;me.position.set(b.x,y,b.z);me.renderOrder=3;me.name='bassin-'+b.id;
     me.scale.setScalar(r/.8);   // le bord de l'eau est à 0,8 du disque : il tombe pile au rayon de la vasque
     groupe.add(me);mats.push(m);sorties.push({id:b.id,x:b.x,z:b.z,y,r});
     // rochers de basalte sur le bord (graine fixe : toujours les mêmes)
     let s=(bi+1)*2654435761>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-    for(let k=0;k<N;k++){const a=k/N*Math.PI*2+rnd()*.35,rr=r*(.98+rnd()*.28),x=b.x+Math.cos(a)*rr,z=b.z+Math.sin(a)*rr,gy=solKm(x,z);
+    for(let k=0;k<N;k++){const a=k/N*Math.PI*2+rnd()*.35,rr=r*(.98+rnd()*.28),x=b.x+Math.cos(a)*rr,z=b.z+Math.sin(a)*rr,gy=b.surf?b.surf(x,z):solKm(x,z);
       if(gy<=0&&y<=.001&&rnd()<.5)continue;const sz=r*(.07+rnd()*.1);rochers.push([x,Math.max(gy,y-.0006)+sz*.25,z,sz,rnd()*6.28,.7+rnd()*.5,.78+rnd()*.5]);}
   });
 

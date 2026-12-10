@@ -58,13 +58,16 @@
     { id: 'maniquet', nom: 'Bassin de la Cascade Maniquet', lat: -20.9442, lon: 55.4255, rayonM: 20, riviere: 'saint-denis', src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'caverne', nom: 'Bassin Caverne', lat: -21.2033, lon: 55.2812, rayonM: 25, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'pirogue', nom: 'Bassin Pirogue', lat: -21.2685, lon: 55.3318, rayonM: 35, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
-    { id: 'bassin-18', nom: 'Bassin 18', lat: -21.3529, lon: 55.509, rayonM: 25, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
+    { id: 'bassin-18', nom: 'Bassin 18', lat: -21.353311, lon: 55.50688, rayonM: 25, src: 'https://mapcarta.com/fr/W372941757 (OpenStreetMap way 372941757, natural=water, water=basin)' },
     { id: 'puits-des-anglais', nom: 'Piscine du Baril (Puits des Anglais)', lat: -21.3686, lon: 55.732, rayonM: 30, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     // bassins au pied de chutes déjà référencées (même coordonnées, mêmes sources) : vasques réelles décrites par les guides (10 déc. 2026)
     { id: 'pied-grand-galet', nom: 'Bassin de la cascade Grand Galet', lat: -21.31083, lon: 55.6416, rayonM: 28, riviere: 'langevin', src: 'https://www.wikipedia.com/wiki/Grand_Galet_Falls ; https://www.cartedelareunion.fr/les-plus-beaux-bassins-et-piscines-naturelles-de-la-reunion/' },
     { id: 'pied-niagara', nom: 'Bassin de la cascade Niagara', lat: -20.91949, lon: 55.60395, rayonM: 22, riviere: 'sainte-suzanne', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/' },
     { id: 'pied-trou-noir', nom: 'Bassin du Trou Noir', lat: -21.33202, lon: 55.642, rayonM: 18, riviere: 'langevin', src: 'https://sitytrail.com/fr/trails/1114697-saintxjoseph--cascade-trou-noir' },
     { id: 'pied-biberon', nom: 'Bassin de la cascade Biberon', lat: -21.11802, lon: 55.62422, rayonM: 20, src: 'https://aroundus.com/p/5352020-cascade-biberon' },
+    // coordonnées exactes relevées le 10 déc. 2026
+    { id: 'vital', nom: 'Bassin Vital', lat: -20.994685, lon: 55.317194, rayonM: 28, src: 'https://mapcarta.com/fr/W736934485 (OpenStreetMap way 736934485, natural=water, water=lake, environ 140 m d\'altitude, ravine Bassin)' },
+    { id: 'diable', nom: 'Bassin du Diable', lat: -20.92361, lon: 55.42556, rayonM: 30, src: 'https://en.wikipedia.org/wiki/Bassin_du_Diable (20°55\'25\"S 55°25\'32\"E, 500 m, Grand Bras, affluent de la rivière Saint-Denis)' },
     { id: 'grand-etang', nom: 'Grand Étang', lat: -21.09611, lon: 55.64028, rayonM: 100, riviere: 'bras-d-annette', src: WIKI + 'Grand_%C3%89tang_(R%C3%A9union)' }
   ];
 
