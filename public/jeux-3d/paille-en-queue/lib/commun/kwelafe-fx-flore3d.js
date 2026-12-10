@@ -1055,8 +1055,42 @@
       arbreCouronne(ctx, { tronc: 0.6, rayonTronc: 0.032, tortuTronc: 0.05, primaires: 6, elevation: 0.7, longueur: 0.46, rayonPrimaire: 0.5, niveaux: 3, enfants: [3, 4], ouvre: 0.6, reduit: 0.62, tortu: 0.3, photo: 0.1, grav: 0.2, centreCouronne: 0.72, bois: hex('#8a8579'), bois2: hex('#b7b2a6'),
         feuille: { tex: 'amasTan', amas: true, L: 2.2, W: 1.4, n: 15, col: hex('#2a6230'), col2: hex('#5f9a3e'), jeune: hex('#c98c70'), jeunes: 0.06, courbe: 0.2, suit: 0.6, haut: 0.12, melN: 0.7, segs: 2 } });
     },
-    decor: function () { }
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fruit');
+      ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.5) return;
+        var nb = r.i(2, 4), n, ou = norm(sub(a.p, ctx.centre)), top = add(a.p, mul(ou, ctx.H * 0.012));
+        for (n = 0; n < nb; n++) {
+          var c = add(top, [r.a(-0.2, 0.2), r.a(-0.25, 0.0), r.a(-0.2, 0.2)]);
+          boule(ctx, G, c, 0.1, 0.06, 0.1, hex('#fbf9f0'), { col2: hex('#e8d890'), k: ctx.H * 0.01, axe: [0, 1, 0] });
+        }
+      });
+    }
   });
+
+
+espece('petitnatteetage', {
+    nom: 'Petit natte (en étages)', latin: 'Labourdonnaisia calophylloides', famille: 'Sapotacées', type: 'arbre endémique', H: 16, origine: 'Endémique de La Réunion et de Maurice', controle: 'recherche',
+    fiche: 'Grand arbre des forêts de moyenne altitude, au tronc haut, droit ou penché, à l\'écorce grise marbrée. Les grandes feuilles ovales, épaisses et luisantes, forment des rosettes au bout des rameaux. La couronne est dense et arrondie en forêt, étalée en étages et déformée par le vent sur les crêtes.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.7, rayonTronc: 0.034, tortuTronc: 0.09, primaires: 4, elevation: 0.3, longueur: 0.5, rayonPrimaire: 0.55, niveaux: 3, enfants: [3, 4], ouvre: 0.85, reduit: 0.62, tortu: 0.3, photo: 0.1, grav: 0.2, centreCouronne: 0.72, bois: hex('#8a8579'), bois2: hex('#b7b2a6'),
+        feuille: { tex: 'amasTan', amas: true, L: 2.2, W: 1.4, n: 15, col: hex('#2a6230'), col2: hex('#5f9a3e'), jeune: hex('#c98c70'), jeunes: 0.06, courbe: 0.2, suit: 0.6, haut: 0.12, melN: 0.7, segs: 2 } });
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fruit');
+      ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.5) return;
+        var nb = r.i(2, 4), n, ou = norm(sub(a.p, ctx.centre)), top = add(a.p, mul(ou, ctx.H * 0.012));
+        for (n = 0; n < nb; n++) {
+          var c = add(top, [r.a(-0.2, 0.2), r.a(-0.25, 0.0), r.a(-0.2, 0.2)]);
+          boule(ctx, G, c, 0.1, 0.06, 0.1, hex('#fbf9f0'), { col2: hex('#e8d890'), k: ctx.H * 0.01, axe: [0, 1, 0] });
+        }
+      });
+    }
+  });
+
 
   /* fougère arborescente : tronc fibreux et couronne de frondes (réglages P) */
   function fougereArbre(ctx, P) {
