@@ -100,6 +100,11 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
      RSEC.forEach(S=>{let run=[];const fin=()=>{if(run.length>1)R2.push(run);run=[];};S.forEach(q=>{if(hautSurCote(q)>=.025){cut++;fin();}else run.push(q);});fin();});if(cut){RSEC=R2;console.log('Tronçons perchés retirés : '+cut);}}}
   }catch(e){console.warn('berges',e);}}
  }
+ // Plancher recalé (11 déc. 2026) : le plancher de monde.js est calculé sur la carte de hauteurs ; par endroits (grandes gorges, Grand Étang) le terrain réel descend plus bas, et le plancher le recouvrait d'une bande noire. On l'abaisse sous le terrain réel (jamais vers le haut). ?plancher=0 coupe.
+ if(!/[?&]plancher=0\b/.test(location.search)){try{const pm=scene.getObjectByName('plancher');if(pm){const at=pm.geometry.attributes.position,n=at.count,pas=(W-1)*KM/Math.floor((W-1)/8)*.75;let bas=0;
+  for(let i=0;i<n;i++){const x=at.getX(i),z=at.getZ(i),y0=at.getY(i);if(y0<=-.4)continue;let mn=1e9;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const v=solKm(x+dx*pas,z+dz*pas);if(v<mn)mn=v;}
+   const y=mn-.006;if(y<y0){at.setY(i,y);bas++;}}
+  if(bas){at.needsUpdate=true;pm.geometry.computeVertexNormals();pm.geometry.computeBoundingSphere();console.log('Plancher abaissé : '+bas+' sommets');}}}catch(e){console.warn('plancher',e);}}
  // La gorge est construite après la pose des bassins (11 déc. 2026) : là où un bassin est dans le lit, la gorge s'élargit en vasque (plus de cuvette posée par-dessus qui coupait la rivière). ?vasques=0 coupe l'élargissement.
  let gorgesFaites=false;
  const faireGorges=lieux=>{if(gorgesFaites||!(RV&&NET.rivieres.length&&RSEC.length))return;gorgesFaites=true;
