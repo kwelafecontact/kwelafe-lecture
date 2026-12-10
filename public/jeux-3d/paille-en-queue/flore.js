@@ -74,7 +74,7 @@ const mat=new T.ShaderMaterial({
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    if(aSlot>-.5){float n=0.;n=uNear[int(aSlot+.5)];if(vD<n)gl_Position=vec4(2.,2.,2.,1.);vF=smoothstep(n,n+.9,vD);}}`,
   fragmentShader:`uniform sampler2D uMap;uniform vec3 uFogC;uniform float uFogN,uFogF;varying vec2 vUv;varying float vD,vT,vF;
-  void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;if(vF<.999&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)>vF)discard;
+  void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
    vec3 col=c.rgb*vT;col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD));gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>}`,
