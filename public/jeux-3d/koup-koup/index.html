@@ -225,7 +225,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { PasseSuperResolution, FACTEURS_SUPER_RESOLUTION } from '../commun/super-resolution.js';
-import { matiereLetchiPrecieux, environnementBijoutier, creerLetchiPrecieux, briserLetchi, sonDiamantBrise } from '../commun/letchi-precieux.js';
+import { matiereLetchiPrecieux, environnementBijoutier, creerLetchiPrecieux, briserLetchi, sonDiamantBrise, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
 {
@@ -1623,8 +1623,8 @@ const DELAI_LETCHI_OR = 180;
 const CLE_OR = 'koupkoup2_or_attente';
 let attenteOr = (() => { try { const v = parseFloat(localStorage.getItem(CLE_OR)); return Number.isFinite(v) ? Math.max(0, Math.min(DELAI_LETCHI_OR, v)) : DELAI_LETCHI_OR - 60; } catch (e) { return DELAI_LETCHI_OR - 60; } })();
 let dernierSaveOr = 0;
-function letchiOrPermis() { return attenteOr >= DELAI_LETCHI_OR && !objets.some(x => x.or && x.vivant); }
-function letchiOrLance() { attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'); } catch (e) {} }
+function letchiOrPermis() { return cadencePrecieux.permis() && !objets.some(x => x.or && x.vivant); }
+function letchiOrLance() { cadencePrecieux.utilise(); attenteOr = 0; try { localStorage.setItem(CLE_OR, '0'); } catch (e) {} }
 function sauverAttenteOr() { try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
 let rafaleNiv = 0;
 function vague() {

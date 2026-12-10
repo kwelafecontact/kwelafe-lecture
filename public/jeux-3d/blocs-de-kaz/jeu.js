@@ -10,6 +10,7 @@ import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, choisir, 
 import { cocotier, bananier, montagnes, solHerbe, flamboyant, texPlanches } from '../commun/decor.js';
 import { construireKaz3D, STYLES } from './kaz3d.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
+import { cadencePrecieux } from '../commun/letchi-precieux.js';
 window.__ltBranche = true;   // ce jeu a son propre branchement des letchis : le pont commun de kwelafe.js ne doit pas le doubler
 
 const N = 8, CASE = 1;
@@ -572,6 +573,7 @@ function envoyerGains(e) {
 }
 // Le letchi précieux part de la kaz terminée et vole jusqu'à la pastille du haut
 function lancerLetchi(depart) {
+  if (!cadencePrecieux.demander()) return;
   const cible = (lt && lt.positionOnglet()) || { x: innerWidth - 90, y: 46 };
   const img = new Image(); img.src = '/visuels/letchi-precieux.webp'; img.alt = '';
   img.style.cssText = 'position:fixed;z-index:40;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;filter:drop-shadow(0 0 12px rgba(255,90,140,.95));will-change:transform,left,top';

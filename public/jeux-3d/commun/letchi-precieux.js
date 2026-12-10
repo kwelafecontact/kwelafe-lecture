@@ -459,3 +459,35 @@ export function sonDiamantBrise(ctx, dest, force = 1) {
     }
   });
 }
+
+/* Cadence commune des letchis précieux : un toutes les 3 à 5 minutes de jeu, dans tous les jeux.
+   Le délai (tiré au hasard entre 180 et 300 s à chaque letchi) ne compte que le temps où la page est visible ;
+   il est gardé sur l'appareil, pour qu'une partie courte ne le remette pas à zéro.
+   Usage : if (!cadencePrecieux.demander()) return;  (dans la fonction qui crée le letchi),
+   ou  cadencePrecieux.permis()  puis  cadencePrecieux.utilise()  quand le jeu décide lui-même du moment. */
+export const cadencePrecieux = (() => {
+  const MIN = 180, MAX = 300;
+  const jeu = (location.pathname.split('/').filter(x => x && !/\.html?$/.test(x)).pop()) || 'jeu';
+  const cle = 'kw_precieux_cadence_' + jeu;
+  const tirer = () => MIN + Math.random() * (MAX - MIN);
+  let etat = { t: 0, cible: tirer() };
+  try { const v = JSON.parse(localStorage.getItem(cle) || 'null'); if (v && Number.isFinite(v.t) && Number.isFinite(v.cible) && v.cible >= MIN && v.cible <= MAX) etat = v; } catch (e) { /* départ à zéro */ }
+  const sauver = () => { try { localStorage.setItem(cle, JSON.stringify({ t: Math.round(etat.t), cible: Math.round(etat.cible) })); } catch (e) { /* rien */ } };
+  let dernier = performance.now(), depuisSauvegarde = 0;
+  setInterval(() => {
+    const t = performance.now(), dt = Math.min(2, (t - dernier) / 1000); dernier = t;
+    if (document.hidden) return;
+    etat.t = Math.min(MAX, etat.t + dt); depuisSauvegarde += dt;
+    if (depuisSauvegarde >= 5) { depuisSauvegarde = 0; sauver(); }
+  }, 1000);
+  return {
+    MIN, MAX,
+    /** Le délai est écoulé : le jeu peut faire apparaître un letchi précieux. */
+    permis: () => etat.t >= etat.cible,
+    /** Un letchi précieux vient d'apparaître : nouveau délai de 3 à 5 minutes. */
+    utilise: () => { etat = { t: 0, cible: tirer() }; sauver(); },
+    /** permis() puis utilise() en un seul appel : renvoie true une seule fois par délai. */
+    demander() { if (etat.t < etat.cible) return false; etat = { t: 0, cible: tirer() }; sauver(); return true; },
+    secondesRestantes: () => Math.max(0, Math.round(etat.cible - etat.t)),
+  };
+})();

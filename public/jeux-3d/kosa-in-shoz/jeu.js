@@ -10,7 +10,7 @@
 // =====================================================================
 import { THREE, creerMonde, anime, ease, son, ui, stock, melanger, attendre, protegerZones } from '../commun/kwelafe.js';
 import * as D from '../commun/decor.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 
 const OBJETS = {
@@ -330,9 +330,9 @@ document.head.appendChild(stylePre);
 let lp = null; const brisures = [];
 function retirerLetchi() { if (lp) { lp.obj.liberer(); lp = null; } }
 function tenterLetchi() {
-  if (lp || apparus >= 2 || !boxLt) return;
+  if (lp || apparus >= 2 || !boxLt || !cadencePrecieux.permis()) return;
   if (apparus === 0 ? bonnes >= 3 : (bonnes >= 8 && Math.random() < 0.3)) {
-    apparus++;
+    apparus++; cadencePrecieux.utilise();
     const obj = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
     obj.objet.scale.setScalar(0.01); scene.add(obj.objet);
     lp = { obj, t: 0 };

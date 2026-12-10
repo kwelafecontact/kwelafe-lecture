@@ -215,7 +215,7 @@ body:has(#niveaux.on) .lien{opacity:0;pointer-events:none}
 <script type="module">
 import * as THREE from 'three';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -862,6 +862,7 @@ let attenteOr = (() => { try { const v = parseFloat(localStorage.getItem(CLE_OR)
 let dernierSaveOr = 0, precieuxPartie = 0, meilleurCombo = 0, envBijoutier = null;
 const precieux = [], brisures = [];
 function lancerPrecieux() {
+  cadencePrecieux.utilise();
   if (!envBijoutier) envBijoutier = environnementBijoutier(THREE, renderer);
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.9 });
   const x0 = rnd(-viewW * 0.28, viewW * 0.28), haut = viewH * rnd(0.62, 0.76), g = 4.2;
@@ -882,7 +883,7 @@ function briserPrecieux(l) {
 function majPrecieux(dt, dc, joue) {
   if (joue && phase === 'actif') {
     attenteOr = Math.min(DELAI_OR, attenteOr + dt);
-    if (attenteOr >= DELAI_OR && temps > 12 && precieuxPartie < 3 && !precieux.some(l => l.vivant)) lancerPrecieux();
+    if (cadencePrecieux.permis() && temps > 12 && precieuxPartie < 3 && !precieux.some(l => l.vivant)) lancerPrecieux();
     const t = performance.now(); if (t - dernierSaveOr > 5000) { dernierSaveOr = t; try { localStorage.setItem(CLE_OR, String(Math.round(attenteOr))); } catch (e) {} }
   }
   for (let i = precieux.length - 1; i >= 0; i--) {

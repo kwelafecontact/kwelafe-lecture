@@ -230,7 +230,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { creerVivant } from './vivant.js?v=3';
 import { creerEtalonnage } from './etalonnage.js?v=1';
@@ -1368,6 +1368,7 @@ function majPrecieux(dt) {
   if (etat === 'jeu' && !niveauFini) { const peut = precieuxPartie + precieux.length < 3 && levelT - dernierPrecieux > 70 && precieux.length === 0 && niveau >= 2; if (peut && Math.random() < dt * 0.04) lancerPrecieux(); }
 }
 function lancerPrecieux() {
+  if (!cadencePrecieux.demander()) return;
   dernierPrecieux = levelT; const cote = Math.random() < 0.5 ? -1 : 1, Z0 = 6.5, X0 = cote * (W / 2) / geo.kx * Z0 * 0.85, lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
   lp.objet.renderOrder = 7; scene.add(lp.objet); precieux.push({ lp, t: 0, X: X0, Z: Z0, vx: -cote * rnd(0.25, 0.4), vz: -rnd(0.12, 0.18), sx: 0, sy: 0 }); bandeau('Un letchi précieux flotte au large !', 2.2); sfx('bonus', 0.5, 1.4);
 }
