@@ -59,6 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .seg button{background:rgba(255,255,255,.13);border-radius:14px;min-height:48px;font-weight:700;font-size:14px;padding:6px}.seg button.on{background:var(--jaune);color:#1b2a47}
 .stars{font-size:38px;letter-spacing:4px;color:var(--jaune);text-shadow:0 2px 8px rgba(0,0,0,.4);margin:2px 0 4px}.stars .off{opacity:.25}
 .gain{font-size:16px;font-weight:700;margin:4px 0}
+body.ecran .kwia-barre{display:none!important}
 .new{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .new .mini{width:84px;background:rgba(255,255,255,.1);border-radius:14px;padding:5px;font-size:11px;font-weight:700;line-height:1.1}
 .new .mini img{display:block;width:100%;height:56px;object-fit:contain;margin-bottom:3px}
@@ -126,7 +127,7 @@ const P=window.KwProgression?KwProgression.creer({jeu:'memory-faune-pei',niveaux
 function comp(id){try{const a=[].slice.call(arguments,1);return K&&K.appliquer?K.appliquer.apply(K,[id].concat(a)):null}catch(e){return null}}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-let fx=null;try{fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'memory-faune-pei',manga:0,conteneur:$('#fx'),sonotheque:'kwfx-sons/biblio/'})}catch(e){fx=null}
+let fx=null;try{fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'memory-faune-pei',manga:0,conteneur:$('#fx'),sonotheque:'kwfx-sons/biblio/',sonsPack:Object.assign({},{bonne:'kwfx-sons/biblio/base/bonne.mp3',clic:'kwfx-sons/biblio/base/clic.mp3',oiseau:'kwfx-sons/biblio/base/oiseau.mp3',vent:'kwfx-sons/biblio/base/vent.mp3'},['erreur','niveau','victoire','defaite','impact','volcan','combo','coupe','pepite','presque','debut','eclat','bulles'].reduce((o,n)=>(o[n]='kwfx-sons/pack/'+n+'.mp3',o),{}))})}catch(e){fx=null}
 let sound=lsGet('kw:memfaune:son',true);
 function ev(t,x,y){if(!fx||!sound)return;try{fx.evenement(t,{x:x,y:y})}catch(e){}}
 function snd(n,v){if(!fx||!sound)return;try{fx.sonBiblio(n,{vol:v==null?.5:v,varier:true})}catch(e){}}
@@ -139,7 +140,13 @@ function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String
 /* ---------- hasard et niveaux ---------- */
 function mkRng(seed){return comp('hasard-a-graine',seed)||(function(){let a=seed>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}})()}
 function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
-const S={play:false,niv:1,defi:false,spec:null,deck:[],open:[],lock:false,found:0,err:0,coups:0,serie:0,vus:{},rencontres:[],hints:0,fin:false,pause:false};
+const S={play:false,niv:1,defi:false,spec:null,deck:[],open:[],lock:false,found:0,err:0,coups:0,serie:0,serieMax:0,bs:0,vus:{},rencontres:[],hints:0,fin:false,pause:false};
+function COLS(){return SA.map((s,i)=>({id:'s'+(i+1),nom:s.court||s.nom,ids:s.bete.filter(x=>BY[x]),prime:5}))}
+function BJ(){return(P&&P.elementDuJour(FA))||FA[0]}
+function missions(){return P?P.missions(COLS()):[]}
+function missionsTxt(){return 'Missions (+5 letchis chacune) : '+missions().map(x=>esc(x.nom)+' '+x.n+'/'+x.tot+(x.fait?' ✓':'')).join(' · ')}
+function verifMissions(){let t='';(P?P.missionsVerifier(COLS()):[]).forEach(m=>{addLetchis(m.letchis);t+='<p class="msg">Mission accomplie : '+esc(m.nom)+' au complet ! +'+m.letchis+' letchis.</p>'});return t}
+function but(){const sp=S.spec,b=BJ();let t=P?P.objectifEtoiles({total:sp.pairs,seuil:sp.dur?.4:.6}).texte:'';if(P&&sp.ids.indexOf(b.id)>=0&&!P.elementDuJourFait())t+=' Bête du jour : '+esc(b.cr)+' (+1 letchi).';return t}
 function specNiveau(n,defi){
  const info=P?P.niveau(n):{n:n,saison:Math.min(5,Math.ceil(n/30)),seed:n*77+5,difficulte:(n-1)/149};
  const s=defi?1+Math.floor(defi.seed%5):info.saison,k=defi?Math.round(8+defi.difficulte*20):((n-1)%30)+1;
@@ -189,25 +196,26 @@ function majHud(){$('#lvlT').textContent=S.defi?'Défi du jour':'Niveau '+S.niv;
 let fondNum=1;const fondCache={};function fondImg(n){if(!fondCache[n]){const i=new Image();i.src='img/fond-'+n+'.webp';fondCache[n]=i}return fondCache[n]}
 function setFond(s){fondNum=s;fondImg(s);const c=SA[s-1].fond;document.documentElement.style.setProperty('--f1',c[0]);document.documentElement.style.setProperty('--f2',c[1])}
 /* ---------- partie ---------- */
-function start(n,defi){hideScreen();S.defi=!!defi;S.niv=n;S.spec=specNiveau(n,defi);S.deck=buildDeck(S.spec);S.open=[];S.lock=true;S.found=0;S.err=0;S.coups=0;S.serie=0;S.vus={};S.rencontres=[];S.hints=0;S.fin=false;S.play=true;S.pause=false;
+function start(n,defi){hideScreen();S.defi=!!defi;S.niv=n;S.spec=specNiveau(n,defi);S.deck=buildDeck(S.spec);S.open=[];S.lock=true;S.found=0;S.err=0;S.coups=0;S.serie=0;S.serieMax=0;S.bs=0;S.vus={};S.rencontres=[];S.hints=0;S.fin=false;S.play=true;S.pause=false;
  setFond(S.spec.saison);renderBoard();majHud();
  const intro={img:'Retourne deux cartes pour trouver les paires.',nom:'Associe chaque bête à son nom créole.',ombre:'Associe chaque bête à sa silhouette.',mix:'Ce niveau mélange tout : images, noms et silhouettes.'}[S.spec.type];
- msg('<div class="t">'+esc(SA[S.spec.saison-1].nom)+'</div><p class="msg">'+intro+(S.spec.vent?' Attention : le vent mélange les cartes après une erreur.':'')+'</p>');
+ msg('<div class="t">'+esc(SA[S.spec.saison-1].nom)+'</div><p class="msg">'+(S.spec.k%10===0&&!S.defi?'Défi de la saison ! ':'')+intro+' '+but()+(S.spec.vent?' Attention : le vent mélange les cartes après une erreur.':'')+'</p>');
  if(S.spec.apercu>0){msg('<div class="t">Coup d\'œil !</div><p class="msg">Regarde bien, les cartes vont se cacher.</p>');
   setTimeout(()=>{S.deck.forEach((c,i)=>{flip(i,true);S.vus[i]=true})},350);
-  setTimeout(()=>{S.deck.forEach((c,i)=>flip(i,false));S.lock=false;msg('<div class="t">À toi !</div><p class="msg">Retrouve les paires. Prends ton temps.</p>')},350+S.spec.apercu*1000)}
+  setTimeout(()=>{S.deck.forEach((c,i)=>flip(i,false));S.lock=false;msg('<div class="t">À toi !</div><p class="msg">'+but()+' Prends ton temps.</p>')},350+S.spec.apercu*1000)}
  else setTimeout(()=>{S.lock=false},250)}
 function tap(i,e){if(S.lock||!S.play||S.fin||S.pause)return;const c=S.deck[i];if(!c||c.up||c.ok)return;
- flip(i,true);S.vus[i]=true;S.open.push(i);snd('clic',.4);ev('clic',e?e.clientX:undefined,e?e.clientY:undefined);
+ flip(i,true);S.vus[i]=true;S.open.push(i);ev('clic',e?e.clientX:undefined,e?e.clientY:undefined);
  const f=BY[c.id];if(S.open.length===1)msg(fiche(f).replace(/<p>.*<\/p>/,'')+'<p class="msg">Trouve sa carte jumelle.</p>');
  if(S.open.length===2){S.coups++;S.lock=true;const a=S.open[0],b=S.open[1];if(S.deck[a].id===S.deck[b].id)setTimeout(()=>bonne(a,b),460);else setTimeout(()=>perdu(a,b),S.spec.dur?900:1150)}}
 function centre(i){const r=S.deck[i].el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
-function bonne(a,b){const f=BY[S.deck[a].id];S.deck[a].ok=S.deck[b].ok=true;S.deck[a].el.classList.add('ok');S.deck[b].el.classList.add('ok');S.found++;S.serie++;S.open=[];
+function bonne(a,b){const f=BY[S.deck[a].id];S.deck[a].ok=S.deck[b].ok=true;S.deck[a].el.classList.add('ok');S.deck[b].el.classList.add('ok');S.found++;S.serie++;S.serieMax=Math.max(S.serieMax,S.serie);S.open=[];
  if(S.rencontres.indexOf(f.id)<0)S.rencontres.push(f.id);const nouvelle=P&&P.album.ajouter(f.id);
- const p=centre(a),q=centre(b),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;celeb('livraison',mx,my);snd('bonne',.55);if(/oiseau|zoizo|merl|tec|tuit|papangue|paille|taille|timize|hirondelle|ti fouquet|bulbul|martin|cardinal|moineau|bellier|tourterel|pul|butor/i.test(f.cr+' '+f.fr))setTimeout(()=>snd('oiseau',.35),180);
+ const p=centre(a),q=centre(b),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;celeb('livraison',mx,my);if(/oiseau|zoizo|merl|tec|tuit|papangue|paille|taille|timize|hirondelle|ti fouquet|bulbul|martin|cardinal|moineau|bellier|tourterel|pul|butor/i.test(f.cr+' '+f.fr))setTimeout(()=>snd('oiseau',.35),180);
  if(nouvelle){celeb('pret',mx,my)}
+ let extra='';if(nouvelle)extra+=verifMissions();if(P&&f.id===BJ().id&&!P.elementDuJourFait()){addLetchis(P.elementDuJourTrouve().letchis);extra+='<p class="msg">Bête du jour trouvée : +1 letchi !</p>';celeb('pret',mx,my)}
  if(S.serie>=3){ev('record',mx,my)}
- msg((nouvelle?'<p class="msg">Nouvelle bête dans ton carnet !</p>':(S.serie>=2?'<p class="msg">Série de '+S.serie+' !</p>':''))+fiche(f));
+ msg(extra+(nouvelle?'<p class="msg">Nouvelle bête dans ton carnet !</p>':(S.serie>=2?'<p class="msg">Série de '+S.serie+' !</p>':''))+fiche(f));
  majHud();S.lock=false;if(S.found===S.spec.pairs)setTimeout(finir,950)}
 function perdu(a,b){const fa=BY[S.deck[a].id],fb=BY[S.deck[b].id];S.err++;S.serie=0;flip(a,false);flip(b,false);S.open=[];
  msg('<p class="msg">Pas encore. Tu as vu : '+esc(fa.cr)+(S.deck[a].t==='omb'?' (silhouette)':'')+' et '+esc(fb.cr)+(S.deck[b].t==='omb'?' (silhouette)':'')+'.</p><p>Garde-les en tête, ils reviendront.</p>');
@@ -224,7 +232,7 @@ function indice(){if(!S.play||S.fin||S.lock||S.pause)return;const lim=S.spec.dur
  if(S.hints>=lim){msg('<p class="msg">Plus d\'indice dans ce niveau. Tu peux y arriver !</p>');return}
  $$('.cd.hint').forEach(e=>e.classList.remove('hint'));
  const par={};S.deck.forEach((c,i)=>{if(c.ok||c.up||!S.vus[i])return;(par[c.id]=par[c.id]||[]).push(i)});
- const pr=Object.keys(par).filter(k=>par[k].length>=2)[0];S.hints++;snd('clic',.3);
+ const pr=Object.keys(par).filter(k=>par[k].length>=2)[0];S.hints++;
  if(pr){par[pr].slice(0,2).forEach(i=>S.deck[i].el.classList.add('hint'));msg('<p class="msg">Ces deux cartes brillantes vont ensemble.</p>')}
  else{const nv=S.deck.map((c,i)=>(c.ok||S.vus[i])?-1:i).filter(i=>i>=0).slice(0,3);nv.forEach(i=>S.deck[i].el.classList.add('hint'));msg('<p class="msg">Tu n\'as pas encore vu les cartes qui brillent. Essaie l\'une d\'elles.</p>')}
  setTimeout(()=>$$('.cd.hint').forEach(e=>e.classList.remove('hint')),3200)}
@@ -232,11 +240,11 @@ function indice(){if(!S.play||S.fin||S.lock||S.pause)return;const lim=S.spec.dur
 function finir(){S.fin=true;const sp=S.spec,r=S.err/sp.pairs,seuil=sp.dur?[.4,.9]:[.6,1.3];const et=r<=seuil[0]?3:r<=seuil[1]?2:1,pct=Math.round(100*sp.pairs/(sp.pairs+S.err));
  let res={letchis:0,record:false};
  if(P){if(S.defi){const d=P.defiTermine({pct:pct,etoiles:et});res.letchis=d.letchis}else{const t=P.terminer(S.niv,{pct:pct,etoiles:et});res={letchis:t.letchis,record:t.record,deverrouille:t.deverrouille}}}else res.letchis=1+et;
- addLetchis(res.letchis);ev(et===3?'victoire':'niveau',innerWidth/2,innerHeight/2);if(et===3)celeb('pret',innerWidth/2,innerHeight*.45);snd('bonne',.6);
+ const bs=P?P.bonusSerie(S.serieMax).letchis:0;S.bs=bs;res.letchis+=bs;addLetchis(res.letchis);ev(et===3?'victoire':'niveau',innerWidth/2,innerHeight/2);if(et===3)celeb('pret',innerWidth/2,innerHeight*.45);
  const vus=S.rencontres.map(id=>BY[id]);
  const suiv=!S.defi&&S.niv<150;
  showScreen('<div id="menu" data-kw-menu><h2>'+(S.err===0?'Sans faute, bravo !':'Niveau terminé !')+'</h2><div class="stars">'+[1,2,3].map(n=>'<span class="'+(n<=et?'':'off')+'">★</span>').join('')+'</div>'
-  +'<div class="gain">'+S.found+' paires, '+S.err+' erreur'+(S.err>1?'s':'')+'. +'+res.letchis+' letchi'+(res.letchis>1?'s':'')+(res.record?' · nouveau record !':'')+'</div>'
+  +'<div class="gain">'+S.found+' paires, '+S.err+' erreur'+(S.err>1?'s':'')+'. +'+res.letchis+' letchi'+(res.letchis>1?'s':'')+(S.bs?' dont série de '+S.serieMax+' : +'+S.bs:'')+(res.record?' · nouveau record !':'')+'</div>'
   +'<div class="new">'+vus.slice(0,8).map(f=>'<div class="mini"><img src="'+f.img+'" alt="">'+esc(f.cr)+'</div>').join('')+'</div>'
   +'<button class="big" id="bQ">Question bonus : Kosa i lé ?</button>'
   +(suiv?'<button class="alt" id="bSuiv">Niveau suivant</button>':'')
@@ -253,12 +261,12 @@ function question(vus,retour){const r=mkRng((Date.now()&0xfffff)+S.niv),f=vus[Ma
  showScreen('<div id="menu" data-kw-menu><h2>Kosa i lé ?</h2>'+(t==='nom'?'<img class="qimg" src="'+f.img+'" alt="">':'')+'<div class="q">'+esc(q)+'</div>'+opts.map((o,i)=>'<button class="opt" data-o="'+esc(o)+'">'+esc(o)+'</button>').join('')+'<div id="fb"></div><button class="alt" id="bSauter">Passer</button></div>');
  let fait=false;const fin=()=>{retour()};
  $$('.opt').forEach(b=>b.onclick=()=>{if(fait)return;fait=true;const ok=b.dataset.o===bonne;$$('.opt').forEach(x=>{if(x.dataset.o===bonne)x.classList.add('good')});if(!ok)b.classList.add('bad');
-  if(ok){addLetchis(1);ev('bonne',innerWidth/2,innerHeight/2);snd('bonne',.5)}
+  if(ok){addLetchis(1);ev('bonne',innerWidth/2,innerHeight/2);}
   $('#fb').innerHTML='<div class="fb"><b>'+(ok?'Bravo ! +1 letchi':'Presque, voici la réponse')+'</b>'+esc(expl)+'</div><button class="big" id="bOk">Continuer</button>';$('#bOk').onclick=fin;$('#bSauter').style.display='none'});
  $('#bSauter').onclick=fin}
 /* ---------- écrans ---------- */
-function showScreen(h){const s=$('#screen');s.innerHTML='<div class="card">'+h+'</div>';s.classList.add('on');try{window.KwFX_DRAPEAU&&KwFX_DRAPEAU.placer()}catch(e){}return s}
-function hideScreen(){$('#screen').classList.remove('on');$('#screen').innerHTML=''}
+function showScreen(h){document.body.classList.add('ecran');const s=$('#screen');s.innerHTML='<div class="card">'+h+'</div>';s.classList.add('on');try{window.KwFX_DRAPEAU&&KwFX_DRAPEAU.placer()}catch(e){}return s}
+function hideScreen(){document.body.classList.remove('ecran');$('#screen').classList.remove('on');$('#screen').innerHTML=''}
 function heroHtml(){const ids=['paille-en-queue','tec-tec','tortue-franche','papangue-male','cameleon','dauphin','zoizo-vierge'],pos=[[6,6,'a'],[66,2,'b'],[26,36,'c'],[46,22,'d'],[78,40,'e'],[8,40,'f'],[56,44,'g']];
  return '<div class="hero">'+ids.map((id,i)=>'<img src="img/'+id+'.webp" alt="" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%;height:'+(i===0?'58%':i%2?'46%':'52%')+';transform:rotate('+((i%3-1)*6)+'deg)">').join('')+'</div>'}
 function titre(){S.play=false;S.fin=false;S.spec=null;S.deck=[];$('#board').innerHTML='';setFond(1);majHud();
@@ -273,7 +281,7 @@ function titre(){S.play=false;S.fin=false;S.spec=null;S.deck=[];$('#board').inne
 function niveaux(){showScreen('<div id="menu" data-kw-menu><h2>Les 150 niveaux</h2><div class="sub">5 saisons de 30 niveaux. Une étoile ouvre le suivant.</div><div class="kwp-grid" id="grille"></div><button class="alt" id="bT">Retour</button></div>');
  if(P)P.grille($('#grille'),{onChoix:n=>start(n)});$('#bT').onclick=titre}
 function carnet(){const a=FA.map(f=>({f:f,v:P?P.album.a(f.id):false}));
- showScreen('<div id="menu" data-kw-menu><h2>Carnet de faune</h2><div class="sub">'+a.filter(x=>x.v).length+' bêtes sur '+FA.length+'. Touche une bête pour lire sa fiche.</div><div class="album" id="alb">'+a.map(x=>'<button data-id="'+x.f.id+'" class="'+(x.v?'':'off')+'"><img src="'+x.f.img+'" alt="">'+(x.v?esc(x.f.cr):'?')+'</button>').join('')+'</div><div id="fi"></div><button class="alt" id="bT">Retour</button></div>');
+ showScreen('<div id="menu" data-kw-menu><h2>Carnet de faune</h2><div class="sub">'+a.filter(x=>x.v).length+' bêtes sur '+FA.length+'. Touche une bête pour lire sa fiche.</div><div class="small">'+missionsTxt()+'</div><div class="album" id="alb">'+a.map(x=>'<button data-id="'+x.f.id+'" class="'+(x.v?'':'off')+'"><img src="'+x.f.img+'" alt="">'+(x.v?esc(x.f.cr):'?')+'</button>').join('')+'</div><div id="fi"></div><button class="alt" id="bT">Retour</button></div>');
  $('#alb').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const f=BY[b.dataset.id],v=P&&P.album.a(f.id);$('#fi').innerHTML=v?'<div class="fiche"><img src="'+f.img+'" alt="">'+fiche(f)+(f.lat?'<p class="small"><i>'+esc(f.lat)+'</i></p>':'')+'<p class="small">'+esc(ST[f.st].def)+'</p></div>':'<div class="fiche">Cette bête n\'est pas encore dans ton carnet. Trouve sa paire dans un niveau !</div>'};
  $('#bT').onclick=titre}
 function reglages(){const m=P?P.mode():'trankil';
@@ -283,7 +291,7 @@ function reglages(){const m=P?P.mode():'trankil';
  $('#bT').onclick=titre}
 function pauseMenu(){if(!S.play||S.fin){titre();return}S.pause=true;showScreen('<div id="menu" data-kw-menu><h2>Pause</h2><button class="big" id="bC">Continuer</button><div class="row"><button class="alt" id="bR">Recommencer</button><button class="alt" id="bN">Niveaux</button></div><button class="alt" id="bT">Titre</button></div>');
  $('#bC').onclick=()=>{S.pause=false;hideScreen()};$('#bR').onclick=()=>{S.pause=false;S.defi?start(1,P.defi()):start(S.niv)};$('#bN').onclick=()=>{S.pause=false;niveaux()};$('#bT').onclick=()=>{S.pause=false;titre()}}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('cd')){ev('clic',e.clientX,e.clientY);snd('clic',.25)}},true);
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('cd')){ev('clic',e.clientX,e.clientY);}},true);
 $('#bMenu').addEventListener('click',pauseMenu);$('#bHint').addEventListener('click',indice);
 /* ---------- décor vivant (KwFX Perf : bruit, vent sans divergence, résolution dynamique) ---------- */
 const bg=$('#bgc'),bx=bg.getContext('2d');let BW=300,BH=300,SC=1,clock=0,leaves=[],noise=null,res=null;
@@ -298,7 +306,7 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(
   c.save();c.translate(l.x,l.y);c.rotate(l.a);c.fillStyle=l.c;c.globalAlpha=.5;c.beginPath();c.ellipse(0,0,l.s,l.s*.45,0,0,7);c.fill();c.restore()}
  if(PL){try{PL.papillons(c,clock,{x:0,y:BH*.3,l:BW,h:BH*.4},2)}catch(e){}}}
 addEventListener('resize',()=>{bres();layout()});addEventListener('orientationchange',()=>setTimeout(()=>{bres();layout()},250));
-window.__mem={S:S,P:P,FA:FA,start:start,spec:specNiveau,tap:tap,finir:finir,titre:titre,question:question,indice:indice};
+window.__mem={S:S,P:P,FA:FA,start:start,spec:specNiveau,tap:tap,finir:finir,titre:titre,question:question,indice:indice,missions:missions,verifMissions:verifMissions,BJ:BJ,fx:()=>fx};
 function boot(){bres();mkLeaves();requestAnimationFrame(frame);titre();window.PRET=true}
 addEventListener('load',()=>{const pr=window.KwFX_COEUR&&KwFX_COEUR.pret;if(pr&&pr.then)pr.then(boot,boot);else boot()});
 })();

@@ -34,6 +34,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:zoizodoku",            // Zoizodoku
   "3d:route-littoral",       // Route du Littoral
   "3d:blocs-de-kaz",         // Blocs de kaz (letchis branchés le 4/12/2026)
+  "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026 à sa demande : 37 bêtes, 150 niveaux, carnet)
 ]);
 
 // Kwélafé Studio : seuls les jeux terminés sont jouables (décision du 1/12/2026).
@@ -58,6 +59,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
+  "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?

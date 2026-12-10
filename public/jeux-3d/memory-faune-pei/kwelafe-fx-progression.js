@@ -1,4 +1,4 @@
-/*! KwProgression 1.0 - Kwélafé Production
+/*! KwProgression 1.1 - Kwélafé Production
  * Progression réutilisable pour les jeux Kwélafé : niveaux (150 par défaut), deux modes
  * « Mi vé zoué trankil » / « Mi rode problèm », record, défi du jour, album, letchis.
  * Tout est gardé dans le navigateur (localStorage, avec repli en mémoire). Aucune pression, aucun achat.
@@ -11,6 +11,11 @@
  *   P.defi();                 // { cle:'2026-12-07', seed, difficulte, fait, record }
  *   P.album.ajouter('orange-3');  P.album.a('orange-3');  P.album.nombre();
  *   P.grille(conteneur, { onChoix:n=>{...} });  // grille de niveaux tactile (cibles de 52 px)
+ * Ajouts 1.1 (KwGameDesign, né de Memory faune péi) : buts visibles, jamais cachés. Le jeu crédite lui-même les letchis rendus.
+ *   P.objectifEtoiles({ total, seuil });          // { max, texte } : « ★★★ : au plus N erreurs. » à afficher au départ du niveau
+ *   P.bonusSerie(serieMax);                        // { letchis, texte } : 3 réussites de suite +1, 5 de suite +2
+ *   P.elementDuJour(liste);  P.elementDuJourFait();  P.elementDuJourTrouve();   // « bête du jour » : +1 letchi, une fois par jour (heure de La Réunion)
+ *   P.missions(collections);  P.missionsVerifier(collections);   // collections [{id,nom,ids,prime}] : prime (5 par défaut) une seule fois quand l'album d'une collection est complet
  */
 (function (g) {
   'use strict';
@@ -76,6 +81,25 @@
       nombre: function () { return Object.keys(lire(pre + 'album', {})).length; }
     };
 
+    /* buts visibles (1.1) : rien ne se gagne en cachette, le texte à afficher est fourni avec le gain */
+    P.objectifEtoiles = function (o) {
+      o = o || {}; var total = o.total | 0, seuil = o.seuil != null ? o.seuil : (P.mode() === 'probleme' ? 0.4 : 0.6), max = Math.floor(seuil * total);
+      return { max: max, texte: '★★★ : ' + (max === 0 ? 'sans erreur' : 'au plus ' + max + ' erreur' + (max > 1 ? 's' : '')) + '.' };
+    };
+    P.bonusSerie = function (serieMax) { var n = serieMax | 0, l = n >= 5 ? 2 : n >= 3 ? 1 : 0; return { letchis: l, texte: l ? 'série de ' + n + ' : +' + l : '' }; };
+    P.elementDuJour = function (liste) { return liste && liste.length ? liste[hash(jeu + ':jour:' + jourParis()) % liste.length] : null; };
+    P.elementDuJourFait = function () { return (lire(pre + 'jour', {}) || {}).cle === jourParis(); };
+    P.elementDuJourTrouve = function () { if (P.elementDuJourFait()) return { premier: false, letchis: 0 }; ecrire(pre + 'jour', { cle: jourParis() }); return { premier: true, letchis: 1 }; };
+    P.missions = function (cols) {
+      var f = lire(pre + 'missions', {});
+      return (cols || []).map(function (c) { var ids = c.ids || [], n = 0; ids.forEach(function (x) { if (P.album.a(x)) n++; }); return { id: c.id, nom: c.nom, n: n, tot: ids.length, fait: !!f[c.id], prime: c.prime == null ? 5 : c.prime }; });
+    };
+    P.missionsVerifier = function (cols) {
+      var f = lire(pre + 'missions', {}), neuves = [];
+      P.missions(cols).forEach(function (m) { if (!m.fait && m.tot && m.n >= m.tot) { f[m.id] = 1; neuves.push({ id: m.id, nom: m.nom, letchis: m.prime }); } });
+      if (neuves.length) ecrire(pre + 'missions', f); return neuves;
+    };
+
     /* letchis (le vrai letchi rouge) */
     P.letchis = {
       total: function () { return +lire(pre + 'letchis', 0) || 0; },
@@ -102,14 +126,14 @@
     return P;
   }
   var savoir = {
-    sujet: 'progression', version: '1.0', date: '2026-12-07', moduleNom: 'kwelafe-fx-progression.js',
-    resume: 'Niveaux (150 par défaut), deux modes, étoiles, records, défi du jour, album et letchis locaux, grille de niveaux. Né de Cyclone alerte v2.1.',
+    sujet: 'progression', version: '1.1', date: '2026-12-09', moduleNom: 'kwelafe-fx-progression.js',
+    resume: 'Niveaux (150 par défaut), deux modes, étoiles, records, défi du jour, album et letchis locaux, grille de niveaux. Né de Cyclone alerte v2.1. 1.1 : objectif d\'étoiles affiché, bonus de série, élément du jour, missions de collection (Memory faune péi).',
     sources: ['jeux/cyclone-alerte/index.html (usage complet)', 'documentation/KWFX-PROGRESSION.md'],
-    regles: ['Une étoile ouvre le niveau suivant, jamais de minuteur ni de pression.', 'Défi du jour calculé à l\'heure de La Réunion, le même pour tout le monde.', 'Les letchis du module sont locaux : pour les jetons du site, envoyer les étoiles au serveur (voir documentation/KWFX-PROGRESSION.md).', 'Cibles tactiles de la grille : 46 px au moins.'],
+    regles: ['Une étoile ouvre le niveau suivant, jamais de minuteur ni de pression.', 'Afficher l\'objectif d\'étoiles au départ du niveau (objectifEtoiles).', 'Toute récompense est annoncée avant ou pendant le jeu : bonus de série, bête du jour, missions de collection.', 'Défi du jour calculé à l\'heure de La Réunion, le même pour tout le monde.', 'Les letchis du module sont locaux : pour les jetons du site, envoyer les étoiles au serveur (voir documentation/KWFX-PROGRESSION.md).', 'Cibles tactiles de la grille : 46 px au moins.'],
     pieges: ['Ne pas mettre le code zone-interactive d\'Apple Books sur un jeu web : il bloque les clics.', 'La pause pendant une question éclair doit rester possible : fermer d\'abord la question.'],
     module: 'kwelafe-fx-progression.js'
   };
-  g.KwProgression = { version: '1.0', creer: creer, savoir: savoir };
+  g.KwProgression = { version: '1.1', creer: creer, savoir: savoir };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.KwProgression;
   if (g.KwFX_SAVOIRS && g.KwFX_SAVOIRS.ajouter) g.KwFX_SAVOIRS.ajouter(savoir, g.KwProgression);
 })(typeof window !== 'undefined' ? window : globalThis);
