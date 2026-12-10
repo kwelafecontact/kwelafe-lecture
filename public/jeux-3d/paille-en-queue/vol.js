@@ -12,6 +12,7 @@ import {creerChasse,PROIES} from './chasse.js';
 import {creerFaune} from './faune.js';
 import {creerTectec} from './tectec.js'
 import {creerGuepes} from './guepes.js';
+import {creerEnvol} from './envol.js';
 import {creerHabitat} from './habitat.js';
 import {flore as FL} from './flore.js';
 import {faune as FA} from './faune-bb.js';
@@ -371,8 +372,9 @@ const METEO=creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTemps:g
 const TOUR=VIV.tour.creer();
 // ---------- Chasse du papangue : proies, piqué avec les serres, battements automatiques ----------
 let TTC=null;if(!/[?&]tectec=0\b/.test(location.search)){try{TTC=creerTectec({T,scene:s,E,solKm,small});}catch(e){console.warn('tec-tec',e);}}
-let HAB=null;try{HAB=creerHabitat({scene:s,solKm,SITES,small});}catch(e){console.warn('habitat',e);}
+let HAB=null;try{HAB=creerHabitat({scene:s,solKm,SITES,small,mondeXZ});}catch(e){console.warn('habitat',e);}
 let GUP=null;if(!/[?&]guepes=0\b/.test(location.search)){try{GUP=creerGuepes({T,scene:s,E,solKm});}catch(e){console.warn('guêpes',e);}}
+let ENV=null;try{ENV=creerEnvol({T,scene:s,E,solKm,plantes:()=>window.KwFlore&&window.KwFlore.plants,small});}catch(e){console.warn('envol',e);}let envT=performance.now();host.extra.push(()=>{const n=performance.now(),dt=(n-envT)/1000;envT=n;if(ENV&&!paused)ENV.maj(n/1000,dt);});
 const CH=creerChasse({scene:s,E,VOL,solKm,small,W,H,KM,cime:(x,z)=>FLORE?FLORE.cime(x,z):0,onEvent:(ev,d)=>{
  if(ev==='pique'){SON.cri('papangue',{vol:.8});fxs('vent',.8);vers('Les ailes se referment : tu fonds sur ta proie.',4000,true);}
  else if(ev==='prise'){const df=d.def;MANGES.add(df.id);fxe(d.surprise?'bonus':'bonne');fxs('bulles',.5);save();
@@ -621,7 +623,7 @@ host.extra.push(frame);
 // colonnes : pulsation douce
 host.extra.push(t=>{SITE_MESH.forEach((m,i)=>{if(m.visible)m.material.opacity=.28+.1*Math.sin(t*2+i);});});
 SITES.forEach((q,i)=>{if(E.decouvertes.includes(q.id))SITE_MESH[i].visible=false;});
-window.KwVol={land,geoLL,mondeXZ,W,H,KM,EX,HAB,MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
+window.KwVol={ENV,land,geoLL,mondeXZ,W,H,KM,EX,HAB,MIS,TTC,GUP,FL,scene:s,cam,CH,PEQ,NUIT,NUAG,METEO,MET,VIVA,VIV,TOUR,ALB,SON,REL,host,get flore(){return FLORE;},get foret(){return FORET;},get decor(){return DECOR;},dansEau,FAUNE,VUS,O1,egg,E,SITES,BANCS,IN,VOL,stat,eclabousser,solKm,forcerParade(){parT=0;E.combo=0;},get P(){return P;},tp(x,z,y,cap){E.x=x;E.z=z;E.y=y;E.cap=cap;camInit=false;},go(){panel('');}};
 // Chargement de la carte (8 déc. 2026) : les arbres et la forêt sont posés AVANT le jeu, avec une barre de progression, pour qu'ils n'apparaissent pas au fur et à mesure en vol. ?prechauffe=0 pour couper.
 async function prechauffer(){
  const K=(p,t)=>{try{window.kwCharge&&window.kwCharge(p,t);}catch(e){}};
