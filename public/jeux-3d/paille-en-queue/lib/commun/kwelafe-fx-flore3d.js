@@ -605,8 +605,8 @@
     nom: 'Manguier', latin: 'Mangifera indica', famille: 'Anacardiacées', type: 'arbre fruitier', H: 14, origine: 'Introduit (Asie du Sud)', controle: 'general',
     fiche: 'Grand arbre à la couronne sombre et dense. Les mangues pendent au bout de longs pédoncules.',
     construire: function (ctx) {
-      arbreCouronne(ctx, { tronc: 0.17, rayonTronc: 0.04, tortuTronc: 0.04, primaires: 6, elevation: 0.85, longueur: 0.4, rayonPrimaire: 0.6, niveaux: 2, enfants: [3, 4], ouvre: 0.72, reduit: 0.64, tortu: 0.25, photo: 0.16, grav: 0.3, centreCouronne: 0.38, bois: hex('#65503f'), bois2: hex('#85705a'),
-        feuille: { tex: 'amasManguier', amas: true, L: 1.9, W: 1.6, n: 10, col: hex('#24702f'), col2: hex('#5aa23f'), jeune: hex('#b8503c'), jeunes: 0.1, courbe: 0.35, suit: 0.6, melN: 0.75, segs: 2 } });
+      arbreCouronne(ctx, { tronc: 0.2, rayonTronc: 0.058, tortuTronc: 0.05, primaires: 5, elevation: 0.85, longueur: 0.42, rayonPrimaire: 0.6, niveaux: 3, enfants: [3, 4], ouvre: 0.75, reduit: 0.66, tortu: 0.3, photo: 0.14, grav: 0.35, centreCouronne: 0.5, bois: hex('#4f4036'), bois2: hex('#6f6054'),
+        feuille: { tex: 'amasManguier', amas: true, L: 2.0, W: 1.4, n: 20, col: hex('#1f5f2a'), col2: hex('#4f9a3a'), jeune: hex('#a8442f'), jeunes: 0.06, courbe: 0.3, suit: 0.6, melN: 0.75, segs: 2 } });
     },
     decor: function (ctx, e) {
       var Gf = ctx.geo('fleur', 'panicule'), G = ctx.geo('fruit');
@@ -618,7 +618,7 @@
         if (r.u() > 0.9) return;
         var nb = r.i(1, 3), n, ou = norm(sub(a.p, ctx.centre));
         for (n = 0; n < nb; n++) {
-          var L = r.a(0.35, 0.7), top = add(a.p, mul(ou, ctx.H * 0.03)), bot = add(top, [r.a(-0.2, 0.2), -L, r.a(-0.2, 0.2)]), c = add(bot, [0, -0.13, 0]);
+          var L = r.a(0.5, 1.0), top = add(a.p, mul(ou, ctx.H * 0.03)), bot = add(top, [r.a(-0.2, 0.2), -L, r.a(-0.2, 0.2)]), c = add(bot, [0, -0.13, 0]);
           tube(ctx, G, [top, bot], [0.01, 0.008], 4, function () { return hex('#6b5a3c'); }, { k: ctx.H * 0.02 });
           var mur = r.u(); boule(ctx, G, c, 0.12, 0.17, 0.105, melange(hex('#6aa83a'), hex('#f2b02a'), mur), { col2: melange(hex('#58963a'), hex('#e0452a'), mur), k: ctx.H * 0.02, axe: [0.2, 1, 0] });
           ctx.fruitsPos.push({ i: i, p: c, couleur: mur > 0.5 ? '#f2b02a' : '#6aa83a' });
