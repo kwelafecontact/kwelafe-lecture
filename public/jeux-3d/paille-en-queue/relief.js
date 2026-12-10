@@ -136,7 +136,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
     voisins.forEach(q=>{const d=Math.hypot(q[0]-a.x,q[1]-a.z),sc=platitude(q[0],q[1],r)+.002*d+.2*(solKm(q[0],q[1])-hmin);if(sc<bs){bs=sc;dep=d;x=q[0];z=q[1];}});}
    else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
    dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
-   return {id:b.id,nom:b.nom,x,z,r,riv:!!a.ancre,cuvette:!a.ancre&&b.id!=='grand-etang'&&true};});
+   return {id:b.id,nom:b.nom,x,z,r,riv:!!a.ancre,cuvette:!a.ancre&&true};});
   faireGorges(lieuxB);
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
