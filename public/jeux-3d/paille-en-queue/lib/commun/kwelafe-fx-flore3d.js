@@ -605,8 +605,8 @@
     nom: 'Manguier', latin: 'Mangifera indica', famille: 'Anacardiacées', type: 'arbre fruitier', H: 14, origine: 'Introduit (Asie du Sud)', controle: 'general',
     fiche: 'Grand arbre à la couronne sombre et dense. Les mangues pendent au bout de longs pédoncules.',
     construire: function (ctx) {
-      arbreCouronne(ctx, { tronc: 0.22, rayonTronc: 0.04, tortuTronc: 0.04, primaires: 5, elevation: 0.85, longueur: 0.4, rayonPrimaire: 0.6, niveaux: 2, enfants: [3, 4], ouvre: 0.72, reduit: 0.64, tortu: 0.25, photo: 0.16, grav: 0.3, centreCouronne: 0.34, bois: hex('#65503f'), bois2: hex('#85705a'),
-        feuille: { tex: 'amasManguier', amas: true, L: 1.9, W: 1.6, n: 6, col: hex('#2f8a3a'), col2: hex('#6cb24a'), jeune: hex('#b8503c'), jeunes: 0.1, courbe: 0.35, suit: 0.6, melN: 0.75, segs: 2 } });
+      arbreCouronne(ctx, { tronc: 0.17, rayonTronc: 0.04, tortuTronc: 0.04, primaires: 6, elevation: 0.85, longueur: 0.4, rayonPrimaire: 0.6, niveaux: 2, enfants: [3, 4], ouvre: 0.72, reduit: 0.64, tortu: 0.25, photo: 0.16, grav: 0.3, centreCouronne: 0.38, bois: hex('#65503f'), bois2: hex('#85705a'),
+        feuille: { tex: 'amasManguier', amas: true, L: 1.9, W: 1.6, n: 10, col: hex('#24702f'), col2: hex('#5aa23f'), jeune: hex('#b8503c'), jeunes: 0.1, courbe: 0.35, suit: 0.6, melN: 0.75, segs: 2 } });
     },
     decor: function (ctx, e) {
       var Gf = ctx.geo('fleur', 'panicule'), G = ctx.geo('fruit');

@@ -11,7 +11,7 @@ const K=9; // les plantes sont agrandies pour rester lisibles depuis le ciel
 
 // Île d'avant la colonisation (7 déc. 2026) : seules les plantes indigènes ou endémiques des Mascareignes (flore décrite par le Conservatoire botanique des Mascareignes et l'ONF) ;
 // les plantes introduites (manguier, letchi, filao, goyavier, canne, cultures, plantes de jardin, ajonc, eucalyptus…) ne sont plus semées.
-const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia','tanrouge','mapou','boiscouleurs','gaulette','flamboyant']);
+const INDIGENES=new Set(['tamarin','takamaka','palmiste','fanjan','mahot','ambaville','branle','rempart','calumet','nuxia','boisolive','mazambron','latanier','palmisteblanc','nefles','petitnatte','changeecorce','benjoin','boispomme','trochetia','tanrouge','mapou','boiscouleurs','gaulette','flamboyant','manguier']);
 // Option ?jardins=1 : ajoute les plantes à fleurs colorées introduites (jardins, bords de route) ; par défaut l'île reste celle d'avant la colonisation.
 const JARDINS=/[?&]jardins=1\b/.test(location.search)?new Set(['hibiscus','bougainvillier','ixora','laurierrose','pervenche','flamboyant','jacaranda','ajonc']):new Set();
 function fit(f,alt,wet){
