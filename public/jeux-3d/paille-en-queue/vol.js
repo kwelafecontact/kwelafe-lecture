@@ -125,6 +125,7 @@ const css=`
 #vsur.on{background:#4aa8c9}
 #vflap small{display:block;font-size:11px;font-weight:600}
 body.hum #vflap,body.hum #vsur,body.hum #vfond,body.hum #vpose{display:none!important}
+#vpose{display:none!important}   /* bouton « Se poser » retiré à la demande de KWélafé (10 déc. 2026) */
 #vhum{left:calc(24px + env(safe-area-inset-left));bottom:calc(132px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:24px;background:#b0463aee}
 #vhum small{display:block;font-size:10px;font-weight:600}
 #vpose{right:calc(48px + env(safe-area-inset-right));bottom:calc(146px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:22px;background:#8a6a3aee;display:none}
