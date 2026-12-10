@@ -183,6 +183,33 @@ const KAZ_IMAGES = ["kaz-1", "kaz-2", "kaz-3", "kaz-4"];
 const KAZ_AQUARELLE = false;   // passer à true quand les 4 images de kaz sont déposées dans public/jeux/coulee-de-lave/
 
 /** Letchi précieux : un toutes les 3 à 5 minutes de jeu (temps cumulé sur tous les niveaux joués pendant la visite), 9 s pour l'attraper. */
+
+/** Grondement du volcan : bruit grave synthétisé, sans fichier ni boucle, donc sans coupure. Il dure tant que le jeu est ouvert.
+ *  Il survit d'un niveau à l'autre (arrêt retardé) et s'éteint seul quand le jeu se ferme. */
+let grondement: { ctx: AudioContext; gain: GainNode; fin: () => void } | null = null; let arretGrondement: ReturnType<typeof setTimeout> | null = null;
+function lancerGrondement(volume = 0.16) {
+  if (arretGrondement) { clearTimeout(arretGrondement); arretGrondement = null; }
+  if (grondement || typeof window === "undefined") { if (grondement) grondement.ctx.resume?.().catch(() => { /* rien */ }); return; }
+  try {
+    const AC = window.AudioContext || (window as any).webkitAudioContext; if (!AC) return;
+    const ctx: AudioContext = new AC();
+    // 8 s de bruit brun, raccordé en fondu à ses deux bouts pour qu'on n'entende pas le raccord
+    const n = ctx.sampleRate * 8, buf = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let v = 0; for (let i = 0; i < n; i++) { v = (v + (Math.random() * 2 - 1) * 0.04) / 1.02; d[i] = v * 3.2; }
+      const f = Math.floor(ctx.sampleRate * 1.5); for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * k + d[n - f + i] * (1 - k); } }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = 1.5; src.loopEnd = 8;
+    const bas = ctx.createBiquadFilter(); bas.type = "lowpass"; bas.frequency.value = 170; bas.Q.value = 0.7;
+    const gain = ctx.createGain(); gain.gain.value = 0;
+    // houle lente : le grondement respire (volume et timbre) sans jamais s'arrêter
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = volume * 0.35; lfo.connect(lg).connect(gain.gain);
+    const lf2 = ctx.createOscillator(); lf2.frequency.value = 0.11; const lg2 = ctx.createGain(); lg2.gain.value = 60; lf2.connect(lg2).connect(bas.frequency);
+    src.connect(bas).connect(gain).connect(ctx.destination); src.start(); lfo.start(); lf2.start();
+    gain.gain.setTargetAtTime(volume, ctx.currentTime, 1.2);
+    const fin = () => { try { gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); setTimeout(() => { try { src.stop(); lfo.stop(); lf2.stop(); ctx.close(); } catch { /* rien */ } }, 1200); } catch { /* rien */ } };
+    grondement = { ctx, gain, fin };
+  } catch { grondement = null; }
+}
+function eteindreGrondement(ms = 2500) { if (arretGrondement) clearTimeout(arretGrondement); arretGrondement = setTimeout(() => { arretGrondement = null; grondement?.fin(); grondement = null; }, ms); }
 let tempsJeu = 0;
 let prochainLt = 180 + Math.random() * 120;
 const reglerLt = () => { tempsJeu = 0; prochainLt = 180 + Math.random() * 120; };
@@ -210,6 +237,7 @@ class Lave implements Jeu {
   // Planche animée du jaillissement (fabriquée par outils/unreal/planche.py, remplaçable par un rendu Unreal)
   private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
   constructor(private c: Contexte, private niveau: number) {
+    if ((c.kw as any).sons !== false) lancerGrondement();
     PlancheAnimee.charger("/jeux/unreal/lave-jaillissement").then((p) => { this.jet = p; });
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
     const [w, h] = TAILLES[niveau - 1];
@@ -339,7 +367,7 @@ class Lave implements Jeu {
     if (!this.lampes.has(k) && this.lampes.size < 9) { const l = this.c.kw.lampe(x, y, { couleur: "#FF5A14", rayon: this.t * 2.2, force: 0.5, scintille: 0.3 }); if (l) this.lampes.set(k, l); }
   }
   eteindreLampes(ms = 400) { for (const l of this.lampes.values()) { try { l.eteindre(ms); } catch { /* rien */ } } this.lampes.clear(); }
-  detruire() { this.eteindreLampes(200); }
+  detruire() { this.eteindreLampes(200); eteindreGrondement(); }
   /** Début de niveau : le volcan gronde, le chapitre s'affiche, la coulée du chapitre suivant balaie l'écran. */
   debutEffets() {
     const kw = this.c.kw, ch = chapitreDe(this.niveau), prem = this.niveau === CHAPITRES[ch].de, b = this.bouche();
@@ -667,7 +695,7 @@ const def: DefJeu = {
     trankil: ["Touche une case pour la tourner et relie le volcan à la mer.", "Pas de limite de tours. Le bouton « Indice » te montre la prochaine case à tourner.", "Les kaz ne bougent pas : la lave les contourne."],
     probleme: ["Tu as un nombre de tours limité : la jauge du bas te le montre.", "Pas d'indice : observe bien où la lave s'arrête.", "Moins de tours, plus d'étoiles, et plus de letchis."],
   },
-  ambiance: "volcan",
+  ambiance: "aucune",
   nuit: (mode) => (mode === "probleme" ? 0.34 : 0.2),
   themeFx: "volcan", iakwfx: true,
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
