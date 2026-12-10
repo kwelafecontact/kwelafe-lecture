@@ -381,6 +381,7 @@ class Lave implements Jeu {
     const { x, y } = this.centre(k);
     this.c.fx.gerbe(x, y, "#ffb347", 3, 110, 0, 200);
     this.allumes++;
+    if (this.allumes % 3 === 0) this.c.kw.ev("bonne", x, y);   // la coulée qui s'étire est une série : une réussite sur trois compte pour KwFX
     if (this.temps - this.dernierSon > 0.04) { this.dernierSon = this.temps; this.c.sons.pop(Math.min(Math.max(0, c.lave - 1), 8)); }
     if (!this.lampes.has(k) && this.lampes.size < 9) { const l = this.c.kw.lampe(x, y, { couleur: "#FF5A14", rayon: this.t * 2.2, force: 0.5, scintille: 0.3 }); if (l) this.lampes.set(k, l); }
   }
@@ -576,6 +577,32 @@ class Lave implements Jeu {
     }
     ctx.drawImage(this.cachePave.cv, 0, 0, this.L, this.H);
   }
+  /** Le ciel vit : étoiles qui scintillent, nuages qui dérivent et panache de cendres qui monte du cratère. */
+  cielVivant(ctx: CanvasRenderingContext2D) {
+    const { L, temps: T, t } = this, b = this.bouche(), haut = Math.max(this.oy, this.H * 0.55);
+    ctx.save();
+    {   // reflet du cratère sur le ciel et la fumée : il respire (3 s), les braises d'en bas l'éclairent par vagues
+      const r = Math.max(L, this.H) * 0.62, res = 0.5 + 0.5 * Math.sin(T * 2.1) * (0.6 + 0.4 * Math.sin(T * 0.9));
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r); g.addColorStop(0, `rgba(255,120,40,${0.1 + 0.2 * res})`); g.addColorStop(0.5, `rgba(200,70,50,${0.04 + 0.1 * res})`); g.addColorStop(1, "rgba(120,40,60,0)");
+      ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(0, 0, L, this.H); ctx.globalCompositeOperation = "source-over";
+    }
+    for (let i = 0; i < 40; i++) {   // étoiles : position fixe, éclat qui varie
+      const x = bruit(i, 11) * L, y = bruit(i, 12) * Math.max(30, haut * 0.9), a = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(T * (1.2 + bruit(i, 13) * 2.4) + i * 2.1));
+      ctx.fillStyle = `rgba(255,248,225,${a})`; ctx.beginPath(); ctx.arc(x, y, 0.8 + bruit(i, 14) * 1.3, 0, 7); ctx.fill();
+    }
+    for (let i = 0; i < 4; i++) {   // nuages : bandes molles qui traversent l'écran, de nuit à peine éclairées par la lave
+      const w = L * (0.35 + 0.15 * bruit(i, 21)), x = ((T * (6 + i * 3) + bruit(i, 22) * (L + w * 2)) % (L + w * 2)) - w, y = 20 + bruit(i, 23) * Math.max(40, haut * 0.7);
+      const g = ctx.createRadialGradient(x + w / 2, y, 0, x + w / 2, y, w / 2); g.addColorStop(0, "rgba(190,160,200,0.62)"); g.addColorStop(1, "rgba(120,100,130,0)");
+      ctx.fillStyle = g; ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(1, 0.22); ctx.translate(-(x + w / 2), -y); ctx.fillRect(x, y - w / 2, w, w); ctx.restore();
+    }
+    for (let i = 0; i < 9; i++) {   // panache : bouffées sombres qui montent, grossissent et s'éteignent (cycle de 5 s), poussées par l'alizé
+      const u = ((T / 5 + i / 9) % 1), r = t * (0.12 + 0.5 * u), px = b.x + u * t * 0.9 + Math.sin(T * 0.7 + i) * t * 0.08, py = b.y - u * t * 2.4;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, r); const al = 0.8 * Math.sin(Math.PI * u) ** 0.8;
+      g.addColorStop(0, `rgba(${Math.round(150 + 90 * (1 - u))},${Math.round(110 + 40 * (1 - u))},105,${al})`); g.addColorStop(1, "rgba(60,45,50,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
   kaz(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k = 0) {
     const im = this.kazImgs[k % KAZ_IMAGES.length];
     if (im && im.complete && im.naturalWidth > 0) {   // vraie kaz créole (varangue, lambrequins, tôle) : posée sur le bas de la case, elle tient dans sa largeur
@@ -634,6 +661,7 @@ class Lave implements Jeu {
     const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t, ratio = Math.max(1, ctx.getTransform().a || 1);
     const pulse = 0.75 + 0.25 * Math.sin(this.temps * 5);
     this.fond(ctx, ratio);
+    this.cielVivant(ctx);
     this.mer(ctx);
     // plateau de basalte, avec un liseré qui rougeoie quand la coulée avance
     this.pavage(ctx, ratio);
