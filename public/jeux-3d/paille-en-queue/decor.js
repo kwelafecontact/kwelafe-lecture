@@ -28,7 +28,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  };
  // filao (arbre du littoral, introduit en 1738) : repli simple (tronc penché + panache fin) si le module Plante 3D est absent ou coupé par ?filao3d=0
  GEO.filao=fusion([cyl(.5,.04,.022,'#6b5a48',0,.25,0,-.06),boule(.17,.02,.52,0,1.2,2.3,1.2,'#4f7f4c'),boule(.13,.05,.74,0,1.1,1.8,1.1,'#5f9158'),boule(.09,.04,.9,0,1,1.5,1,'#6fa066')]);
- const HAUT={cocotier:.03,bananier:.016,flamboyant:.026,filao:.032};
+ const HAUT={cocotier:.03,bananier:.016,flamboyant:.026,filao:.048};
  const types=Object.keys(GEO);
  const uT={value:0};
  const vent=(mat,amp,pivot)=>{mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

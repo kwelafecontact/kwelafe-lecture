@@ -30,7 +30,7 @@ try:
    # vue au ras des arbres
    cam=page.evaluate(("""()=>{const K=KwVol,n=K.decor.stats().arbres.filao;let pos=null;
     K.scene.traverse(o=>{if(!pos&&o.isInstancedMesh&&o.count===n&&n>0&&(%s)){const a=o.instanceMatrix.array;pos=[a[12],a[13],a[14]];}});
-    if(!pos)return null;const y=pos[1]+.0075;K.cam.position.set(pos[0]+.03,y+.012,pos[2]+.03);K.cam.lookAt(pos[0],y,pos[2]);window.KwVol.camTest={x:pos[0]+.05,y:y+.02,z:pos[2]+.05,lx:pos[0],ly:y,lz:pos[2]};return pos;}""")%('o.geometry.getAttribute(\'aVent\')' if attend else 'true'))
+    if(!pos)return null;const y=pos[1]+.0075;K.cam.position.set(pos[0]+.045,y+.018,pos[2]+.045);K.cam.lookAt(pos[0],y,pos[2]);window.KwVol.camTest={x:pos[0]+.05,y:y+.02,z:pos[2]+.05,lx:pos[0],ly:y,lz:pos[2]};return pos;}""")%('o.geometry.getAttribute(\'aVent\')' if attend else 'true'))
    print('vue au ras du filao',cam)
    page.close()
   b.close()
