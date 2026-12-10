@@ -36,6 +36,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:blocs-de-kaz",         // Blocs de kaz (letchis branchés le 4/12/2026)
   "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026 à sa demande : 37 bêtes, 150 niveaux, carnet)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026 à sa demande : 150 niveaux, vraies kaz, mer KwFX, letchi précieux)
+  "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026 à sa demande : 150 niveaux, pluie et gîtes larvaires, conseils ARS, letchi précieux)
 ]);
 
 // Kwélafé Studio : seuls les jeux terminés sont jouables (décision du 1/12/2026).
@@ -62,6 +63,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:blocs-de-kaz",         // Blocs de kaz
   "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026)
+  "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
