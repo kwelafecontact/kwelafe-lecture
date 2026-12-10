@@ -117,7 +117,19 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,6,64,64,62);
   gr.addColorStop(0,'rgba(24,150,160,.92)');gr.addColorStop(.7,'rgba(40,175,175,.85)');gr.addColorStop(.88,'rgba(220,245,240,.7)');gr.addColorStop(1,'rgba(220,245,240,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);
   const bt=new T.CanvasTexture(cv);
-  const dejaB=[];const lieuxB=HY.BASSINS.map(b=>{const libres=tousPts.filter(q=>!dejaB.some(d=>Math.hypot(q[0]-d.x,q[1]-d.z)<.16));const a=HY.ancrer(b,libres,convKm,.5);dejaB.push(a);hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2)});return {id:b.id,nom:b.nom,x:a.x,z:a.z,r:b.rayonM/1000*(small?2.2:1.8)};});
+  // Vrais bassins (10 déc. 2026) : chaque bassin se rattache à SA rivière (jusqu'à 2,5 km : le relief du jeu est grossier), puis se pose sur le point le plus plat et le plus bas du fond de vallée proche, pour ne plus flotter sur une pente.
+  const platitude=(x,z,r)=>{let lo=1e9,hi=-1e9;for(let k=0;k<9;k++){const a=k/8*Math.PI*2,h=k===8?solKm(x,z):solKm(x+Math.cos(a)*r*.9,z+Math.sin(a)*r*.9);if(h<lo)lo=h;if(h>hi)hi=h;}return hi-lo;};
+  const meilleurSite=(x0,z0,r,rmax,cote)=>{const c=[];for(let dx=-rmax;dx<=rmax+1e-9;dx+=.04)for(let dz=-rmax;dz<=rmax+1e-9;dz+=.04){const d=Math.hypot(dx,dz);if(d>rmax)continue;const x=x0+dx,z=z0+dz,h=solKm(x,z);if(!cote&&h<=.0004)continue;if(cote&&h<=0)continue;c.push({x,z,d,h,pl:platitude(x,z,r)});}
+   if(!c.length)return null;const hmin=Math.min(...c.map(q=>q.h));let best=null,bs=1e9;for(const q of c){const sc=q.pl+.003*q.d+.25*(q.h-hmin);if(sc<bs){bs=sc;best=q;}}return best;};
+  const dejaB=[];const lieuxB=HY.BASSINS.map(b=>{const libres=tousPts.filter(q=>!dejaB.some(d=>Math.hypot(q[0]-d.x,q[1]-d.z)<.16));let a=HY.ancrer(b,libres,convKm,.5);
+   if(!a.ancre&&b.riviere&&b.id!=='grand-etang'){const rv=NET.rivieres.find(r=>r.id===b.riviere);if(rv){const cles=new Set(rv.pts.map(q=>q[0]+','+q[1]));const siens=libres.filter(q=>cles.has(q[2]+','+q[3]));const a2=HY.ancrer(b,siens,convKm,2.5);if(a2.ancre)a=a2;}}
+   const r=b.rayonM/1000*(small?2.2:1.8),h0=solKm(a.x,a.z),cote=h0<.1;let plAvant=platitude(a.x,a.z,r),x=a.x,z=a.z,dep=0;
+   if(a.ancre){   // dans le lit : on ne quitte jamais le tracé de la rivière, on choisit seulement son point le plus plat et le plus bas à moins de 0,35 km
+    const voisins=libres.filter(q=>Math.hypot(q[0]-a.x,q[1]-a.z)<=.35);const hmin=Math.min(...voisins.map(q=>solKm(q[0],q[1])));let bs=1e9;
+    voisins.forEach(q=>{const d=Math.hypot(q[0]-a.x,q[1]-a.z),sc=platitude(q[0],q[1],r)+.002*d+.2*(solKm(q[0],q[1])-hmin);if(sc<bs){bs=sc;dep=d;x=q[0];z=q[1];}});}
+   else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
+   dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
+   return {id:b.id,nom:b.nom,x,z,r};});
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
    m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}

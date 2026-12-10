@@ -45,7 +45,7 @@
     { id: 'la-mer', nom: 'Bassin La Mer', lat: -21.03351, lon: 55.66397, rayonM: 30, riviere: 'roches', src: 'https://www.openstreetmap.org' },
     { id: 'boeuf', nom: 'Bassin Bœuf', lat: -20.9474, lon: 55.5837, rayonM: 30, riviere: 'sainte-suzanne', src: 'https://aroundus.com/p/5352212-bassin-boeuf' },
     { id: 'cormoran', nom: 'Bassin Cormoran', lat: -21.0457, lon: 55.243, rayonM: 20, riviere: 'ravine-saint-gilles', src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
-    { id: 'bleu-eperon', nom: "Bassin Bleu (L'Éperon)", lat: -21.0477, lon: 55.2568, rayonM: 25, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
+    { id: 'bleu-eperon', nom: "Bassin Bleu (L'Éperon)", lat: -21.0477, lon: 55.2568, rayonM: 25, riviere: 'saint-gilles', src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'bleu-cilaos', nom: 'Bassin Bleu (Cilaos)', lat: -21.1248, lon: 55.4702, rayonM: 20, riviere: 'saint-etienne', src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'salazes', nom: 'Bassin des Salazes', lat: -21.1149, lon: 55.4567, rayonM: 20, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'bleu-sainte-anne', nom: 'Bassin Bleu (Sainte-Anne)', lat: -21.0829, lon: 55.748, rayonM: 25, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
@@ -60,6 +60,11 @@
     { id: 'pirogue', nom: 'Bassin Pirogue', lat: -21.2685, lon: 55.3318, rayonM: 35, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'bassin-18', nom: 'Bassin 18', lat: -21.3529, lon: 55.509, rayonM: 25, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
     { id: 'puits-des-anglais', nom: 'Piscine du Baril (Puits des Anglais)', lat: -21.3686, lon: 55.732, rayonM: 30, src: 'https://nominatim.openstreetmap.org (OpenStreetMap)' },
+    // bassins au pied de chutes déjà référencées (même coordonnées, mêmes sources) : vasques réelles décrites par les guides (10 déc. 2026)
+    { id: 'pied-grand-galet', nom: 'Bassin de la cascade Grand Galet', lat: -21.31083, lon: 55.6416, rayonM: 28, riviere: 'langevin', src: 'https://www.wikipedia.com/wiki/Grand_Galet_Falls ; https://www.cartedelareunion.fr/les-plus-beaux-bassins-et-piscines-naturelles-de-la-reunion/' },
+    { id: 'pied-niagara', nom: 'Bassin de la cascade Niagara', lat: -20.91949, lon: 55.60395, rayonM: 22, riviere: 'sainte-suzanne', src: 'https://en.reunion.fr/discover/pools-and-waterfalls-on-reunion-island/' },
+    { id: 'pied-trou-noir', nom: 'Bassin du Trou Noir', lat: -21.33202, lon: 55.642, rayonM: 18, riviere: 'langevin', src: 'https://sitytrail.com/fr/trails/1114697-saintxjoseph--cascade-trou-noir' },
+    { id: 'pied-biberon', nom: 'Bassin de la cascade Biberon', lat: -21.11802, lon: 55.62422, rayonM: 20, src: 'https://aroundus.com/p/5352020-cascade-biberon' },
     { id: 'grand-etang', nom: 'Grand Étang', lat: -21.09611, lon: 55.64028, rayonM: 100, riviere: 'bras-d-annette', src: WIKI + 'Grand_%C3%89tang_(R%C3%A9union)' }
   ];
 
