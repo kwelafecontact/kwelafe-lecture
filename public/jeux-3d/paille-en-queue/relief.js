@@ -24,7 +24,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  const motif=document.createElement('canvas');motif.width=64;motif.height=128;
  {const c=motif.getContext('2d');c.clearRect(0,0,64,128);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(0,0,64,128);for(let i=0;i<22;i++){const x=3+Math.random()*58,w=.8+Math.random()*2.6,y0=Math.random()*128,l=30+Math.random()*80;const g=c.createLinearGradient(0,y0,0,y0+l);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.35,`rgba(255,255,255,${.5+Math.random()*.5})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x,y0,w,l);c.fillRect(x,y0-128,w,l);}
   const m=c.createLinearGradient(0,0,64,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(.18,'rgba(0,0,0,1)');m.addColorStop(.82,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-in';c.fillStyle=m;c.fillRect(0,0,64,128);}
- const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
+ const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.34)');g.addColorStop(.5,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
  const brumeTex=new T.CanvasTexture(brumeC);
  const liste=[];
  const ARC={d:new T.Vector3(),mesh:null};
@@ -49,12 +49,12 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   const tex=new T.CanvasTexture(motif);tex.wrapS=T.ClampToEdgeWrapping;tex.wrapT=T.RepeatWrapping;
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
   const bas=pts[nPts-1],[bx,bz]=px2w(bas[0],bas[1]),by=Math.max(0,solKm(bx,bz));
-  const brumes=[];for(let k=0;k<3;k++){const sp=new T.Sprite(new T.SpriteMaterial({map:brumeTex,transparent:true,depthWrite:false,opacity:.5,fog:true}));sp.position.set(bx+(k-1)*.01,by+.012+k*.006,bz+(k%2?.008:-.008));sp.scale.setScalar(.09+k*.03);sp.renderOrder=4;scene.add(sp);brumes.push(sp);}
+  const brumes=[];for(let k=0;k<3;k++){const sp=new T.Sprite(new T.SpriteMaterial({map:brumeTex,transparent:true,depthWrite:false,opacity:.26,fog:true}));sp.position.set(bx+(k-1)*.01,by+.012+k*.006,bz+(k%2?.008:-.008));sp.scale.setScalar(.09+k*.03);sp.renderOrder=4;scene.add(sp);brumes.push(sp);}
   // embruns : gouttelettes qui jaillissent au pied, montent, s'écartent et s'effacent (bouffées blanches additives)
   const NP=small?22:44,ph=new Float32Array(NP),sd=new Float32Array(NP*3),pp=new Float32Array(NP*3),cc=new Float32Array(NP*3);
   for(let k=0;k<NP;k++){ph[k]=Math.random();sd[k*3]=Math.random()-.5;sd[k*3+1]=.6+Math.random()*.8;sd[k*3+2]=Math.random()-.5;}
   const gp=new T.BufferGeometry();gp.setAttribute('position',new T.BufferAttribute(pp,3));gp.setAttribute('color',new T.BufferAttribute(cc,3));
-  const pts3=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:small?.06:.048,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts3.frustumCulled=false;pts3.renderOrder=5;scene.add(pts3);
+  const pts3=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:small?.05:.04,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts3.frustumCulled=false;pts3.renderOrder=5;scene.add(pts3);
   const haut0=pts[0],[hx,hz]=px2w(haut0[0],haut0[1]),hy=Math.max(by+.003,Math.max(0,solKm(hx,hz))),eau=Math.min(1,.45+haute*1.2);
   liste.push({d,tex,mesh,brumes,bx,bz,by,hx,hz,hy,vu:false,v:Math.random(),emb:{pts3,ph,sd,pp,cc,NP,eau,larg}});};
  // Calage des chutes nommées sur le relief (10 déc. 2026) : le point des sources web tombe parfois sur un replat (Voile de la Mariée à 694 m au lieu de 520, Bras de Caverne sans dénivelé). On cherche, dans un rayon de 1 km (20 px), le départ dont la descente donne la hauteur annoncée, à l'altitude de pied annoncée quand elle est connue. ?cascades=brut pour l'ancien placement.
@@ -88,12 +88,15 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   // Berges (10 déc. 2026) : là où le sol tombe de plus de 12 m à moins de 28 m de l'eau, le côté bas est remonté en replat (au plus 67 m), pour que la rivière ne flotte plus. ?berges=0 coupe.
   if(!/[?&]berges=0\b/.test(location.search)){try{
    const tm=host.terrain&&host.terrain.mesh;if(tm){const g=tm.geometry,at=g.attributes.position,nx=g.parameters.widthSegments,ny=g.parameters.heightSegments,sp=(W-1)*KM/nx,r=sp*1.15,cible=new Map();let nb=0;
-    RSEC.forEach(S=>S.forEach(q=>{const yc=solKm(q.x,q.z);let m=0;for(const d of[.01,.02,.04])m=Math.max(m,yc-solKm(q.x+q.nx*d,q.z+q.nz*d),yc-solKm(q.x-q.nx*d,q.z-q.nz*d));if(m<.0162)return;nb++;
+    RSEC.forEach(S=>S.forEach(q=>{const yc=solKm(q.x,q.z);let m=0;for(const d of[.01,.02,.04])m=Math.max(m,yc-solKm(q.x+q.nx*d,q.z+q.nz*d),yc-solKm(q.x-q.nx*d,q.z-q.nz*d));q.perche=m>=.115;if(m<.0162)return;nb++;
      const cx=Math.round((q.x/KM+W/2)/(W-1)*nx),cy=Math.round((q.z/KM+H/2)/(H-1)*ny),k=Math.ceil(r/sp)+1;
      for(let iy=cy-k;iy<=cy+k;iy++)for(let ix=cx-k;ix<=cx+k;ix++){if(ix<0||iy<0||ix>nx||iy>ny)continue;const vx=(ix/nx*(W-1)-W/2)*KM,vz=(iy/ny*(H-1)-H/2)*KM,dx=vx-q.x,dz=vz-q.z,d=Math.abs(dx*q.nx+dz*q.nz),al=Math.abs(dx*q.dx+dz*q.dz);if(d>r||al>sp*1.2)continue;
       const i=iy*(nx+1)+ix,cur=at.getY(i),t=yc-.004-d*.1;if(t>cur&&t-cur<.12&&(!cible.has(i)||cible.get(i)<t))cible.set(i,t);}}));
     cible.forEach((t,i)=>at.setY(i,t));if(cible.size){at.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();}
-    console.log('Berges : '+nb+' sections, '+cible.size+' sommets remontés');}
+    console.log('Berges : '+nb+' sections, '+cible.size+' sommets remontés');
+    // tronçons restés perchés après les berges (le sol reste plus bas que l'eau de plus de 18 m de chaque côté) : on les retire au lieu de laisser flotter l'eau ; la rivière est coupée à cet endroit (?perches=1 pour les garder)
+    if(!/[?&]perches=1\b/.test(location.search)){let cut=0;const R2=[];const hautSurCote=q=>{const yc=solKm(q.x,q.z);let m=0;for(const d of[.01,.02,.04])m=Math.max(m,yc-solKm(q.x+q.nx*d,q.z+q.nz*d),yc-solKm(q.x-q.nx*d,q.z-q.nz*d));return m;};
+     RSEC.forEach(S=>{let run=[];const fin=()=>{if(run.length>1)R2.push(run);run=[];};S.forEach(q=>{if(hautSurCote(q)>=.025){cut++;fin();}else run.push(q);});fin();});if(cut){RSEC=R2;console.log('Tronçons perchés retirés : '+cut);}}}
   }catch(e){console.warn('berges',e);}}
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
   GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});
@@ -141,12 +144,12 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
    const on=a>.02;L.m.visible=on;L.h.visible=on;if(!on)continue;
    const w=Math.max(c.emb?c.emb.larg*1.6:.01,dd*.0075),hh=Math.max(L.haut,.03)*1.05;
    L.m.position.set((c.bx+c.hx)/2,c.by+hh/2,(c.bz+c.hz)/2);L.m.rotation.set(0,Math.atan2(cx-c.bx,cz-c.bz),0);L.m.scale.set(w,hh,1);L.m.material.opacity=a*Math.min(1,.5+(c.emb?c.emb.eau:.5)*.7)*.9;
-   const r=Math.max(.09,dd*.022);L.h.position.set(c.bx,c.by+r*.22,c.bz);L.h.scale.setScalar(r);L.h.material.opacity=a*.55;}}
+   const r=Math.max(.07,dd*.015);L.h.position.set(c.bx,c.by+r*.22,c.bz);L.h.scale.setScalar(r);L.h.material.opacity=a*.2;}}
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
  // Débit des rivières ralenti (8 déc. 2026) : le temps de l'écoulement avance à 40 % de la vitesse normale ; ?riv=1 pour l'ancien débit.
  let tRiv=0;const VIT_RIV=/[?&]riv=1\b/.test(location.search)?1:.4;
  return {cascades:liste,bassins:BAS_LIEUX,hydroEcarts,reseau:NET,riviereReelle:reel,sectionsRivieres:RSEC,gorges:GORGES,
-  maj(t,dt,nuit){if(BAS)BAS.maj(t,nuit);if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}lointain(nuit||0);liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.8*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
+  maj(t,dt,nuit){if(BAS)BAS.maj(t,nuit);if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}lointain(nuit||0);liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.42*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
   suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
   proche(x,z){let k=0;for(const c of liste){k=Math.max(k,1-dist(x,z,c)/1.3);}return Math.max(0,k);},

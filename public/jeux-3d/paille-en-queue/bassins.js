@@ -53,7 +53,7 @@ export function creerBassins({scene,solKm,lieux,small}){
    ' float fil=clamp(s1*.8+s2*.55+.25,0.,1.);float bas=smoothstep(.45,1.,1.-y);',
    ' vec3 c=mix(vec3(.5,.78,.9),vec3(.95,1.,1.),fil*.8+bas*.15);c*=1.-.55*uNuit;',
    ' float al=e*(.28+.5*fil)*(.8+.2*smoothstep(0.,.1,y));if(al<.02)discard;gl_FragColor=vec4(c,al);}'].join('\n');
-  const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
+  const brumeC=document.createElement('canvas');brumeC.width=brumeC.height=64;{const c=brumeC.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.4)');g.addColorStop(.5,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
   const brumeTex=new T.CanvasTexture(brumeC);
   const chutes=[];
   if(!/[?&]chutes=0\b/.test(location.search))lieux.forEach((b,bi)=>{
@@ -108,7 +108,7 @@ export function creerBassins({scene,solKm,lieux,small}){
     maj(t,nuit){for(const m of mats){m.uniforms.uT.value=t;m.uniforms.uNuit.value=nuit||0;}
       for(const c of chutes){for(let k=0;k<c.NP;k++){const u=(t*.45+c.ph[k])%1,a=Math.sin(u*Math.PI);
         c.pp[k*3]=c.ix+c.lat[0]*c.sd[k*2]*c.r*1.1+(u-.5)*c.r*.2;c.pp[k*3+1]=c.y+.004+u*Math.min(c.H*.5,c.r*1.4);c.pp[k*3+2]=c.iz+c.lat[1]*c.sd[k*2]*c.r*1.1+c.sd[k*2+1]*c.r*.4;
-        const v=a*.22*(1-.6*(nuit||0));c.cc[k*3]=c.cc[k*3+1]=c.cc[k*3+2]=v;}
+        const v=a*.12*(1-.6*(nuit||0));c.cc[k*3]=c.cc[k*3+1]=c.cc[k*3+2]=v;}
         c.pts.geometry.attributes.position.needsUpdate=true;c.pts.geometry.attributes.color.needsUpdate=true;}},
     chutes:()=>chutes.length,
     nombre:()=>mats.length};
