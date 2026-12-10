@@ -35,6 +35,7 @@ export const JEUX_PUBLIES = new Set([
   "3d:route-littoral",       // Route du Littoral
   "3d:blocs-de-kaz",         // Blocs de kaz (letchis branchés le 4/12/2026)
   "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026 à sa demande : 37 bêtes, 150 niveaux, carnet)
+  "3d:defrichage-pei",       // Défrichage péi (ouvert le 10/12/2026 à sa demande : fauchage, 10 envahissantes, météo dynamique, 150 niveaux, letchi précieux)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026 à sa demande : 150 niveaux, vraies kaz, mer KwFX, letchi précieux)
   "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026 à sa demande : 150 niveaux, pluie et gîtes larvaires, conseils ARS, letchi précieux)
 ]);
