@@ -135,6 +135,8 @@ const css=`
 #vcar small{display:block;font-size:10px;font-weight:600}
 #vphoto{right:calc(104px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));width:56px;height:56px;font-size:22px;border-radius:14px}
 @media (max-aspect-ratio:1/1){#vcar,#vphoto{top:calc(128px + env(safe-area-inset-top))}}
+#vpause{left:calc(24px + env(safe-area-inset-left));top:calc(218px + env(safe-area-inset-top));width:56px;height:56px;font-size:22px;border-radius:14px}
+#vpause small{display:block;font-size:10px;font-weight:600}
 #vphoto small{display:block;font-size:10px;font-weight:600}
 #vflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30;transition:opacity .35s}
 .alb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alb figure{margin:0}.alb img{width:100%;border-radius:8px;display:block}.alb figcaption{font-size:11px;opacity:.85;margin-top:2px}
@@ -164,7 +166,7 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="vcomp" class="vb"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#ffffff22"/><g id="vari"><path d="M17 3 L24 22 L17 18 L10 22Z" fill="#f2b01e"/></g></svg><span id="vcn">…</span></div>
 <div id="vvers"></div><div id="vpar" class="vb"></div><div id="vcombo" class="vb"></div><div id="vcour" class="vb">🌬️ Courant ascendant : plane, l'air te porte</div><div id="vhint" class="vb"></div><div id="vcard" class="vb"></div>
 <button id="vcar" class="vbtn zone-interactive"><span>📖</span><small>Carnet</small></button>
-<button id="vphoto" class="vbtn zone-interactive"><span>📷</span><small>Photo</small></button><div id="vflash"></div>
+<button id="vpause" class="vbtn zone-interactive"><span>⏸️</span><small>Pause</small></button><button id="vphoto" class="vbtn zone-interactive"><span>📷</span><small>Photo</small></button><div id="vflash"></div>
 <button id="vsur" class="vbtn zone-interactive"><span>🪶</span><small>Sur place</small></button>
 <button id="vflap" class="vbtn zone-interactive"><span>🪽</span><small>Battre</small></button>
 <button id="vfond" class="vbtn zone-interactive"><span>🦅</span><small>Fondre</small></button>
@@ -450,6 +452,7 @@ function bravo(){fin=true;fxe('victoire');panel(`<h2>Tu as survolé toute l'île
 
 // ---------- Album photo ----------
 function album(){panel(`<h2>📷 Album</h2><p><small>${ALB.length} / ${VIV.ALBUM.MAX} photos. Touche « Photo » pendant le vol pour en prendre.</small></p><div class="alb">${ALB.map(a=>`<figure><img src="${a.img}" alt=""><figcaption>${a.lieu}<br>${a.moment} · ${a.saison}</figcaption></figure>`).join('')||'<p>Aucune photo pour l\'instant.</p>'}</div><p><button id="vx">Fermer</button></p>`,pn=>{$('vx').onclick=()=>panel('');});}
+$('vpause').onclick=()=>{if(paused&&$('vpan').innerHTML){panel('');return;}if(paused)return;panel('<h3>⏸️ Pause</h3><p>Le jeu est arrêté.</p><p><button id="vrep" class="zone-interactive" style="font:700 15px system-ui;padding:10px 18px;border-radius:12px;border:0;background:#f2b632;color:#143a49">▶️ Reprendre</button></p>',e=>{e.querySelector('#vrep').onclick=()=>panel('');});};
 $('vphoto').onclick=()=>{if(!paused)photoAsk=true;};
 host.extra.push(()=>{if(!photoAsk)return;photoAsk=false;
  try{host.draw();const cv=host.r.domElement,w=VIV.ALBUM.LARGEUR,h=Math.round(w*cv.height/cv.width),tc=document.createElement('canvas');tc.width=w;tc.height=h;tc.getContext('2d').drawImage(cv,0,0,w,h);const img=tc.toDataURL('image/jpeg',.62);
