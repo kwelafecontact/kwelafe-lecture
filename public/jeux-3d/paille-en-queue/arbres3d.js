@@ -45,7 +45,7 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     const cx=cam.position.x,cz=cam.position.z;if(Math.hypot(cx-lx,cz-lz)<PAS)return;lx=cx;lz=cz;
     const cand=[],i0=Math.floor(cx/G),j0=Math.floor(cz/G),nc=Math.ceil(R/G);
     for(let i=-nc;i<=nc;i++)for(let j=-nc;j<=nc;j++){const l=gr.get((i0+i)+','+(j0+j));if(!l)continue;
-      for(const id of l){const p=plants[id];if(SLOT[p.k]===undefined)continue;const d=Math.hypot(p.x-cx,p.z-cz);if(d<R)cand.push([d,id]);}}
+      for(const id of l){const p=plants[id];if(p.ex||SLOT[p.k]===undefined)continue;const d=Math.hypot(p.x-cx,p.z-cz);if(d<R)cand.push([d,id]);}}
     cand.sort((a,b)=>a[0]-b[0]);
     const cnt=ORDRE.map(()=>0),lim=ORDRE.map(()=>R);let tot=0;const used=new Set();for(const [id2,pl2] of [...asg]){const p2=plants[id2];if(!p2||Math.hypot(p2.x-cx,p2.z-cz)>R+.4){asg.delete(id2);asgV.delete(pl2);}}
     for(const [d,id] of cand){const p=plants[id],sl=SLOT[p.k];if(cnt[sl]>=CAPS[sl]){if(lim[sl]===R)lim[sl]=d;continue;}

@@ -39,6 +39,7 @@ for(let t=0;t<nClusters*5&&n<nClusters;t++){
     const px=x+(R()-.5)*3.6,py=y+(R()-.5)*3.6,a=land(px,py);
     if(a<2||a>2500)continue;
     const f=FLORE[kk];
+    if(fit(f,a,wet)<=0)continue; // altitude exacte de CETTE plante (et non seulement celle du centre du bouquet)
     plants.push({k:kk,x:(px-W/2)*KM,y:Math.max(0,kwGeoGround(px,py))-.0006,z:(py-H/2)*KM,h:f[4]*f[5]*EX/1000*K*(.8+R()*.45),t:.88+R()*.2});
   }
 }
@@ -79,7 +80,9 @@ const mat=new T.ShaderMaterial({
    #include <tonemapping_fragment>
    #include <colorspace_fragment>}`,
   side:T.DoubleSide});
-const meshes=[];chunks.forEach(list=>{const m=new T.Mesh(morceau(list),mat);m.renderOrder=1;s.add(m);meshes.push(m);});
+const meshes=[],listes=[];chunks.forEach(list=>{const m=new T.Mesh(morceau(list),mat);m.renderOrder=1;s.add(m);meshes.push(m);listes.push(list);});
+// Retire les plantes posées dans l'eau (rivières, bassins, mer) : appelé par le jeu quand le relief et les rivières sont prêts.
+function exclure(fn){let n=0;listes.forEach((list,mi)=>{const a=meshes[mi].geometry.getAttribute('aInfo');let ch=false;list.forEach((p,i)=>{if(p.ex||!fn(p.x,p.z))return;p.ex=true;n++;ch=true;for(let q=0;q<4;q++)a.setX(i*4+q,0);});if(ch)a.needsUpdate=true;});return n;}
 const mesh=meshes[0];
 if(s.fog){mat.uniforms.uFogC.value.copy(s.fog.color);mat.uniforms.uFogN.value=s.fog.near;mat.uniforms.uFogF.value=s.fog.far;}
 
@@ -104,5 +107,5 @@ function tick(E,dt){
   if(vu!==plants[best].k){tip.innerHTML='🌿 '+f[1]+' <span style="font-weight:400;font-style:italic;opacity:.85">'+f[2]+'</span>';vu=plants[best].k;}
   tip.style.opacity=1;
 }
-export const flore={plants,FLORE,mesh,mat,tick,nombre:plants.length,especes:FLORE.length,arbres3d:A3};
+export const flore={plants,FLORE,mesh,mat,tick,exclure,nombre:plants.length,especes:FLORE.length,arbres3d:A3};
 window.KwFlore=flore;

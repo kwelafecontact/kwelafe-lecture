@@ -567,7 +567,7 @@ function dansEau(x,z){if(solKm(x,z)<=.004)return true;
  if(!rivPret)rivIndex();const I=Math.floor(x/.12),J=Math.floor(z/.12);
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=RIVPTS.get((I+i)+','+(J+j));if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true;}
  return false;}
-function floreInit(){if(FLORE||!VOL.flore)return;FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
+function floreInit(){if(FLORE||!VOL.flore)return;try{const nx=FL.exclure&&FL.exclure(dansEau);if(nx)console.log('Plantes retirées de l\'eau :',nx);}catch(err){console.warn('exclusion eau',err);}FLORE=creerFlore({scene:s,camera:cam,host,W,H,KM,land,solKm,couleurSol,small,VOL,exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
  // Décor vivant (8 déc. 2026) : cocotiers, bananiers, flamboyants, herbes au vent, papillons (jour), chauves-souris (crépuscule). Pas de canne, pas de kaz. ?decor=0 pour le couper.
  if(!/[?&]decor=0\b/.test(location.search))DECOR=creerDecor({scene:s,host,W,H,KM,land,solKm,couleurSol,small,E,phase:()=>VOL.phase(E.temps||0),exclu:(x,z)=>VIVA.occupe(x,z)||dansForet(x,z)||dansEau(x,z)||habite(x,z)});
  if(window.KwFX_FORET_DENSE&&!/[?&]foret=0\b/.test(location.search))FORET=window.KwFX_FORET_DENSE.suiveur(T,s,{metre:.006,tuile:190,rayon:small?1.9:3,qualite:small?'minimal':'faible',solKm,altitudeM:(x,z)=>land(x/KM+W/2,z/KM+H/2),graine:20261207,
