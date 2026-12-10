@@ -30,6 +30,10 @@ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.ge
 const rgba=ctx.getImageData(0,0,W,H).data,h=new Float32Array(W*H);for(let i=0;i<h.length;i++)h[i]=(rgba[4*i]*256+rgba[4*i+1])/10-4400;
 // Référence d'altitude unique : mètres réels au-dessus du niveau de la mer (NGR). rel.png sature à 2153,5 m ; rel-haut.png (Terrarium/SRTM, même grille) ajoute le surplus des sommets (Piton des Neiges 3 056 m sur la grille, Fournaise, Maïdo).
 ctx.clearRect(0,0,W,H);ctx.drawImage(relHaut.image,0,0);{const hb=ctx.getImageData(0,0,W,H).data;for(let i=0;i<h.length;i++){const ex=hb[4*i]*256+hb[4*i+1];if(ex>0&&h[i]>2153)h[i]=2153.5+ex/10;}}
+// Sommets recalés (10 déc. 2026) : la grille de 71 m aplatit les pointes. Les trois plus hauts sont ramenés à leur altitude publiée (Piton des Neiges 3 069 m, Gros Morne 3 019 m, Piton de la Fournaise 2 631 m ; GeoNames, Universalis) par un léger bombement (rayon 5 px, aucun creux). ?sommets=0 coupe.
+if(q.get('sommets')!=='0'){const gll=(lat,lon)=>{const tx=(lon+180)/360*2048,ty=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*2048;return [(tx-1337)*256-100,(ty-1145)*256];};
+ [[-21.0989,55.4778,3069],[-21.087,55.467,3019],[-21.243,55.708,2631]].forEach(([la,lo,cible])=>{const [cx,cy]=gll(la,lo);let mx=0,mi=-1;for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const i=Math.round(cy+dy)*W+Math.round(cx+dx);if(i>=0&&i<h.length&&h[i]>mx){mx=h[i];mi=i;}}
+  if(mi<0||mx>=cible||cible-mx>120)return;const px=mi%W,py=Math.floor(mi/W),a=cible-mx,R=5;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d=Math.hypot(dx,dy);if(d>R)continue;h[(py+dy)*W+px+dx]+=a*(.5+.5*Math.cos(Math.PI*d/R));}});}
 rel.dispose();relHaut.dispose();cv.width=cv.height=1;
 let _cs=null;
 function couleurSol(px,py){
