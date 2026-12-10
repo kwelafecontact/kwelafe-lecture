@@ -111,6 +111,37 @@ mat.onBeforeCompile=shader=>{
  vec3 forest=mix(vec3(.09,.22,.07),vec3(.22,.38,.12),fern);
  roc=mix(roc,forest,clamp(wet*(.7+.6*streak),0.,1.)*.92);
  diffuseColor.rgb=mix(diffuseColor.rgb,roc*vec3(1.1,1.0,.92),cl*.92*kwTerrainAmount);
+ // sol vivant (10 déc. 2026) : côte sous le vent plus sèche et dorée, puis, de près, terre nue, cailloux, feuilles mortes, fleurs, zones humides
+ {
+ float gl=1.-smoothstep(.0,.3,gp.y);
+ float lum=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+ float vert=smoothstep(-.02,.07,diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*(1.-rock)*land;
+ float seche=(1.-smoothstep(-26.,-6.,gp.x))*(1.-smoothstep(.35,1.05,gp.y))*land;
+ seche*=.55+.45*kwNoise(gp.xz*.9+vec2(4.,1.));
+ vec3 dore=vec3(.62,.54,.30)*(.8+lum*.9)+vec3(.05,.03,0.)*kwNoise(gp.xz*5.);
+ diffuseColor.rgb=mix(diffuseColor.rgb,dore,seche*vert*.62*kwTerrainAmount);
+ float dp=distance(cameraPosition,gp);
+ float pr=(1.-smoothstep(.03,.45,dp))*vert*(1.-smoothstep(.9,1.3,gp.y))*kwTerrainAmount;
+ if(pr>.01){
+ float a1=kwNoise(gp.xz*320.+vec2(3.,8.)),a2=kwNoise(gp.xz*1100.+vec2(9.,2.)),a3=kwNoise(gp.xz*3600.+vec2(1.,6.)),a4=kwNoise(gp.xz*210.+vec2(14.,5.));
+ float humide=smoothstep(.55,.8,kwNoise(gp.xz*90.+vec2(7.,3.)))*(1.-seche);
+ float sec2=smoothstep(.5,.78,a4)*(.4+seche);
+ vec3 c=diffuseColor.rgb;
+ c=mix(c,c*vec3(.72,.9,.62),humide*.6);                                   // zones humides : vert plus sombre
+ c=mix(c,vec3(.55,.46,.24)*(.9+.3*a2),sec2*.5);                           // zones sèches : herbe jaunie
+ float terre=smoothstep(.66,.84,a1)*(.5+.5*a2);
+ c=mix(c,vec3(.36,.24,.15)*(.75+.5*a2),terre*.82);                        // terre nue
+ float cail=smoothstep(.78,.86,a3)*(1.-terre*.5);
+ c=mix(c,vec3(.46,.44,.42)*(.7+.6*kwNoise(gp.xz*9000.)),cail*.9);          // cailloux
+ float feu=smoothstep(.7,.82,kwNoise(gp.xz*1500.+vec2(21.,4.)))*smoothstep(.35,.6,a1);
+ c=mix(c,mix(vec3(.45,.27,.1),vec3(.6,.42,.16),a2),feu*.8);               // feuilles mortes
+ float fl=smoothstep(.86,.9,kwNoise(gp.xz*2600.+vec2(6.,17.)));
+ float ft=kwNoise(floor(gp.xz*2600.)*.37);
+ vec3 fc=ft<.33?vec3(.95,.9,.35):(ft<.66?vec3(.95,.95,.92):vec3(.85,.35,.55));
+ c=mix(c,fc,fl*.9*step(.3,a1));                                           // fleurs au sol
+ diffuseColor.rgb=mix(diffuseColor.rgb,c,pr);
+ }
+ }
  }
  {
  vec3 lg=kwGroundPosition;vec2 lv=vec2(lg.x/kwLavaSize.x+.5,lg.z/kwLavaSize.y+.5);vec4 lava=texture2D(kwLava,lv);
