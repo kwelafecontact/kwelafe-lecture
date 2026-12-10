@@ -1091,6 +1091,48 @@ espece('petitnatteetage', {
     }
   });
 
+  espece('nuxia', {
+    nom: 'Bois maigre (Nuxia)', latin: 'Nuxia verticillata', famille: 'Stilbacées', type: 'arbre endémique', H: 9, origine: 'Endémique de La Réunion et de Maurice', controle: 'recherche',
+    fiche: 'Arbre des forêts et des crêtes de 800 à 1600 m. Le tronc court, épais, tordu et cannelé a une écorce gris crème. Les feuilles vert sombre et luisantes forment des touffes au bout des rameaux. Au printemps, de grosses panicules rose mauve couvrent la couronne. Les barbes de vieux garçon (usnées) pendent souvent à ses branches.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.32, rayonTronc: 0.095, tortuTronc: 0.22, primaires: 5, elevation: 0.62, longueur: 0.5, rayonPrimaire: 0.6, niveaux: 3, enfants: [3, 4], ouvre: 0.95, reduit: 0.64, tortu: 0.45, photo: 0.12, grav: 0.1, centreCouronne: 0.62, bois: hex('#8f8a7c'), bois2: hex('#c2bdae'),
+        feuille: { tex: 'amasTan', amas: true, L: 1.7, W: 1.15, n: 12, col: hex('#1e4d2a'), col2: hex('#3f7a3a'), jeune: hex('#8a5a52'), jeunes: 0.03, courbe: 0.25, suit: 0.7, haut: 0.1, melN: 0.7, segs: 2 } });
+    },
+    decor: function (ctx, e) {
+      if (e.fleurs === false) return;
+      var G = ctx.geo('fruit');
+      ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.8) return;
+        var nb = r.i(9, 14), n, ou = norm(sub(a.p, ctx.centre)), top = add(a.p, mul(ou, ctx.H * 0.01));
+        for (n = 0; n < nb; n++) {
+          var c = add(top, [r.a(-0.25, 0.25), r.a(-0.3, 0.05), r.a(-0.25, 0.25)]);
+          boule(ctx, G, c, 0.26, 0.12, 0.26, hex('#d3a1d2'), { col2: hex('#f8eef6'), k: ctx.H * 0.016, axe: [0, 1, 0] });
+        }
+      });
+    }
+  });
+
+  espece('nuxiacrete', {
+    nom: 'Bois maigre (crête ventée)', latin: 'Nuxia verticillata', famille: 'Stilbacées', type: 'arbre endémique', H: 9, origine: 'Endémique de La Réunion et de Maurice', controle: 'recherche',
+    fiche: 'Arbre des forêts et des crêtes de 800 à 1600 m. Le tronc court, épais, tordu et cannelé a une écorce gris crème. Les feuilles vert sombre et luisantes forment des touffes au bout des rameaux. Au printemps, de grosses panicules rose mauve couvrent la couronne. Les barbes de vieux garçon (usnées) pendent souvent à ses branches.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.36, rayonTronc: 0.085, tortuTronc: 0.3, primaires: 4, elevation: 0.35, longueur: 0.5, rayonPrimaire: 0.6, niveaux: 3, enfants: [3, 4], ouvre: 1.0, reduit: 0.64, tortu: 0.45, photo: 0.12, grav: 0.1, centreCouronne: 0.62, bois: hex('#8f8a7c'), bois2: hex('#c2bdae'),
+        feuille: { tex: 'amasTan', amas: true, L: 1.7, W: 1.15, n: 12, col: hex('#1e4d2a'), col2: hex('#3f7a3a'), jeune: hex('#8a5a52'), jeunes: 0.03, courbe: 0.25, suit: 0.7, haut: 0.1, melN: 0.7, segs: 2 } });
+    },
+    decor: function (ctx, e) {
+      if (e.fleurs === false) return;
+      var G = ctx.geo('fruit');
+      ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.8) return;
+        var nb = r.i(9, 14), n, ou = norm(sub(a.p, ctx.centre)), top = add(a.p, mul(ou, ctx.H * 0.01));
+        for (n = 0; n < nb; n++) {
+          var c = add(top, [r.a(-0.25, 0.25), r.a(-0.3, 0.05), r.a(-0.25, 0.25)]);
+          boule(ctx, G, c, 0.26, 0.12, 0.26, hex('#d3a1d2'), { col2: hex('#f8eef6'), k: ctx.H * 0.016, axe: [0, 1, 0] });
+        }
+      });
+    }
+  });
+
 
   /* fougère arborescente : tronc fibreux et couronne de frondes (réglages P) */
   function fougereArbre(ctx, P) {

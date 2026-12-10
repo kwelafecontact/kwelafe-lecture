@@ -37,7 +37,8 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
   const SPECS=[[7,11,[['flamboyant',1,{fleurs:true}],['flamboyant',2,{fleurs:true}],['flamboyant',3,{fleurs:true}]]],
     [0,14,[['manguier',1,{fruits:true}],['manguier',2,{fruits:true}],['manguier',3,{fruits:true}]]],
     [103,9,[['mapou',1,{fruits:true}],['mapou',2,{fruits:true}],['mapou',3,{fruits:true}]]],
-    [48,16,[['petitnatte',1,{fleurs:true}],['petitnatte',2,{fleurs:true}],['petitnatteetage',3,{fleurs:true}]]]];
+    [48,16,[['petitnatte',1,{fleurs:true}],['petitnatte',2,{fleurs:true}],['petitnatteetage',3,{fleurs:true}]]],
+    [18,9,[['nuxia',1,{fleurs:true}],['nuxia',2,{fleurs:true}],['nuxiacrete',3,{fleurs:true}]]]];
   const P3=new Map();let FL3=null,FL3L=null;
   if(window.KwFX_FLORE3D&&!/[?&]flore3d=0\b/.test(location.search)){
     try{FL3=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:small?0:1});FL3L=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:0});FL3L.qf=small?.18:.25;FL3L.cotes=4;
