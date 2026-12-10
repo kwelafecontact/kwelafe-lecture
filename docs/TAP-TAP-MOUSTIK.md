@@ -4,7 +4,7 @@ Jeu 2D `lib/jeux/jeux/tap-tap-moustik.ts` (id `tap-tap-moustik`), qui remplace T
 
 ## Ce qui est fait
 - 150 niveaux en 15 chapitres de 10, deux modes (« Mi vé zoué trankil » et « Mi rode problèm »), réglages calculés par `reglages(niveau, probleme)`.
-- Le joueur écrase les moustiques tigres (toucher ou glisser), vide les gîtes pleins d'eau (soucoupe, pneu, seau, bâche, vase, bidon) avant que la larve devienne moustique, et laisse tranquilles abeilles et papillons. Averses à partir du niveau 8.
+- Le joueur écrase les moustiques tigres (toucher ou glisser), vide les gîtes pleins d'eau (soucoupe, pneu, seau, bâche, vase, bidon) avant que la larve devienne moustique, et laisse tranquilles abeilles et papillons. La pluie tombe dès le niveau 1 et remplit les récipients à vue d'œil : œufs, larves puis nymphes apparaissent dans l'eau avant qu'un moustique sorte. 12 sortes de gîtes (soucoupe, pneu, seau, bâche, vase, bidon, coupelle de pot, gouttière, boîte de conserve, bassine, noix de coco, brouette), de 3 à 12 à surveiller selon le niveau (deux rangs en portrait). Chaque gîte vidé donne le bon geste (repères ARS La Réunion).
 - Un fait de santé publique par chapitre (carnet « Carnet anti-moustiques »), défi du jour, record, série de jours (`creerProgression`).
 - KwFX (événements, bannières, éclats), KwFX Perf (pas de temps fixe), letchi précieux toutes les 3 à 5 minutes de jeu (`cadencePrecieux`, 3 par partie au plus, déclaré dans `JEUX_2D_PRECIEUX`).
 - Aucun minuteur qui culpabilise, aucune voix, aucun achat caché. En mode tranquille, les piqûres ne font perdre que des étoiles.

@@ -16,13 +16,13 @@ export const SAVOIRS = [
   { titre: "Le moustique tigre", texte: "Le moustique tigre (Aedes albopictus) se reconnaît à ses rayures noires et blanches. Il vit à La Réunion." },
   { titre: "Seules les femelles piquent", texte: "Seules les femelles piquent : elles ont besoin de sang pour faire mûrir leurs œufs. Les mâles se nourrissent de nectar." },
   { titre: "Un fond d'eau suffit", texte: "Les moustiques pondent dans de l'eau stagnante. Une soucoupe, un bouchon de bouteille rempli d'eau peuvent suffire." },
-  { titre: "Le cycle en quelques jours", texte: "De l'œuf au moustique adulte, il se passe souvent moins de deux semaines quand il fait chaud. Vider les récipients chaque semaine coupe le cycle." },
+  { titre: "Le cycle en quelques jours", texte: "Œuf, larve, nymphe, moustique : quand il fait chaud, le cycle peut tenir en une semaine environ. Vider les récipients chaque semaine le coupe." },
   { titre: "Des œufs patients", texte: "Les œufs du moustique tigre résistent au sec. Ils peuvent attendre plusieurs mois et éclosent à la prochaine pluie." },
   { titre: "Il pique le jour", texte: "Le moustique tigre pique surtout le jour, plutôt au début de la matinée et en fin d'après-midi." },
   { titre: "Il reste près de chez toi", texte: "Le moustique tigre s'éloigne peu de l'endroit où il est né, souvent à une centaine de mètres. Ton jardin compte vraiment." },
   { titre: "Dengue et chikungunya", texte: "Le moustique tigre peut transmettre la dengue et le chikungunya. La Réunion a connu une grande épidémie de chikungunya en 2005 et 2006." },
   { titre: "Se protéger", texte: "Pour se protéger : vêtements couvrants, répulsif adapté (demande conseil à ton pharmacien) et moustiquaire pour les bébés." },
-  { titre: "Les gîtes à vider", texte: "Soucoupes de pots de fleurs, pneus, seaux, bâches, bidons, vases : tout ce qui garde de l'eau est un gîte possible." },
+  { titre: "Les gîtes à vider", texte: "Environ 80 % des gîtes sont créés par l'homme près de la maison : soucoupes, pneus, seaux, bâches, bidons, vases, gouttières, déchets." },
   { titre: "Les abeilles sont nos amies", texte: "Les abeilles et les papillons butinent les fleurs et aident les plantes à se reproduire : on les laisse tranquilles." },
   { titre: "Après la pluie", texte: "Après la pluie, vide tous les récipients : c'est le moment où les moustiques ont le plus d'eau pour pondre." },
   { titre: "Du sable dans la soucoupe", texte: "Mettre du sable humide dans les soucoupes de pots de fleurs, ou les retourner, évite que l'eau stagne." },
@@ -47,11 +47,11 @@ export function reglages(niveau: number, probleme: boolean): Reglages {
   const n = borne(Math.round(niveau), 1, NIVEAUX), k = probleme ? 1 : 0;
   return {
     cible: Math.min(46, 8 + Math.floor(n * 0.25) + k * 2),
-    gites: Math.min(6, 2 + Math.floor(n / 25) + (n >= 8 ? 1 : 0)),
+    gites: Math.min(12, 3 + Math.floor(n / 12)),                         // jusqu'à 12 récipients à surveiller
     apparition: Math.max(0.55, 1.9 - n * 0.009 - k * 0.2),          // secondes entre deux moustiques
     vitesse: 66 + n * 0.9 + k * 12,                                    // px/s pour un écran de 400 px
     leurres: n < 4 ? 0 : Math.min(0.3, 0.06 + n * 0.0016),            // part d'abeilles et de papillons
-    pluie: n < 8 ? 0 : Math.max(12, 26 - n * 0.09),                     // secondes entre deux averses (0 : pas de pluie)
+    pluie: Math.max(10, 17 - n * 0.05),                                  // secondes entre deux averses : la pluie remplit les récipients
     eclosion: Math.max(5.5, 11 - n * 0.035 - k),                        // secondes avant qu'une larve devienne moustique
     maxVolants: Math.min(9, 3 + Math.floor(n / 14) + k),
     chapitre: Math.floor((n - 1) / PAR_CHAPITRE),
@@ -61,16 +61,32 @@ export const savoirDuNiveau = (n: number) => SAVOIRS[Math.min(SAVOIRS.length - 1
 
 type Moustique = { x: number; y: number; ph: number; v: number; mort: number; pique: number; sort: boolean; fx: number };
 type Leurre = { type: "abeille" | "papillon"; x: number; y: number; vx: number; ph: number; ok: number };
-type Gite = { type: "soucoupe" | "pneu" | "seau" | "bache" | "vase" | "bidon"; x: number; y: number; eau: number; larve: number; ph: number; vide: number };
-const TYPES_GITES: Gite["type"][] = ["soucoupe", "pneu", "seau", "bache", "vase", "bidon"];
-const NOMS_GITES: Record<Gite["type"], string> = { soucoupe: "soucoupe", pneu: "pneu", seau: "seau", bache: "bâche", vase: "vase", bidon: "bidon" };
+type TypeGite = "soucoupe" | "pneu" | "seau" | "bache" | "vase" | "bidon" | "pot" | "gouttiere" | "boite" | "bassine" | "coco" | "brouette";
+type Gite = { type: TypeGite; x: number; y: number; eau: number; larve: number; ph: number; vide: number };
+const TYPES_GITES: TypeGite[] = ["soucoupe", "pneu", "seau", "bache", "vase", "bidon", "pot", "gouttiere", "boite", "bassine", "coco", "brouette"];
+const NOMS_GITES: Record<TypeGite, string> = { soucoupe: "soucoupe", pneu: "pneu", seau: "seau", bache: "bâche", vase: "vase", bidon: "bidon", pot: "coupelle de pot", gouttiere: "gouttière", boite: "boîte de conserve", bassine: "bassine", coco: "noix de coco vide", brouette: "brouette" };
+// Le bon geste pour chaque gîte (repères de la lutte anti-vectorielle de l'ARS La Réunion, reformulés).
+const CONSEILS: Record<TypeGite, string> = {
+  soucoupe: "Soucoupe vidée : mets du sable humide dedans ou range-la.",
+  pneu: "Pneu vidé : abrite-le de la pluie ou recouvre-le.",
+  seau: "Seau vidé : range-le retourné, à l'abri de la pluie.",
+  bache: "Bâche vidée : tends-la pour que l'eau ne s'y installe pas.",
+  vase: "Vase vidé : change l'eau des vases et des boutures chaque semaine.",
+  bidon: "Bidon vidé : un réservoir se couvre avec un tissu ou un couvercle.",
+  pot: "Coupelle vidée : vide les coupelles sous les pots chaque semaine.",
+  gouttiere: "Gouttière nettoyée : l'eau doit bien s'écouler.",
+  boite: "Boîte vidée : jette les petits déchets dans une poubelle fermée.",
+  bassine: "Bassine vidée : range-la retournée.",
+  coco: "Noix de coco vidée : les déchets verts retiennent l'eau, jette-les.",
+  brouette: "Brouette vidée : retourne-la après chaque usage.",
+};
 
 class Moustik implements Jeu {
   L: number; H: number; pb: boolean; r: Reglages; niveau: number;
   moustiques: Moustique[] = []; leurres: Leurre[] = []; gites: Gite[] = [];
   ecrases = 0; vides = 0; piqures = 0; erreurs = 0; serie = 0; serieMax = 0; videsSansLarve = 0; score = 0;
-  protection = 3; fini = false; temps = 0; prochain = 1.4; pluieDans = 0; pluieT = 0; sortie = 0; intro = 1.3;
-  appui = false; rate = false; flash = 0; bulle = ""; bulleT = 0;
+  protection = 3; fini = false; temps = 0; prochain = 1.4; pluieDans = 0; pluieT = 0; pluiesVues = 0; sortie = 0; intro = 1.3;
+  appui = false; rate = false; conseilsVus = new Set<TypeGite>(); etapeVue = 0; flash = 0; bulle = ""; bulleT = 0;
   lt: { x: number; y: number; t: number; vie: number } | null = null; ltPris = 0; ltDans = 25;
   ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);
   rnd: () => number; private P: KwPerf | null = null; private pas: { avancer: (dt: number) => number } | null = null;
@@ -79,9 +95,9 @@ class Moustik implements Jeu {
   constructor(private c: Contexte, niveau: number) {
     this.L = c.L; this.H = c.H; this.niveau = niveau; this.pb = c.mode === "probleme"; this.r = reglages(niveau, this.pb);
     this.rnd = graine(9000 + niveau * 31);
-    this.pluieDans = this.r.pluie ? this.r.pluie * (0.6 + this.rnd() * 0.4) : 0;
+    this.pluieDans = niveau < 8 ? 5 + this.rnd() * 2 : this.r.pluie * (0.5 + this.rnd() * 0.4);   // la première averse vient vite : on la voit remplir les récipients
     this.placerGites();
-    this.gites.forEach((g, i) => { if (i % 2 === 0) { g.eau = 0.55 + this.rnd() * 0.3; g.larve = this.rnd() * this.r.eclosion * 0.4; } });
+    this.gites.forEach((g, i) => { if (niveau >= 8 && i % 2 === 0) { g.eau = 0.55 + this.rnd() * 0.3; g.larve = this.rnd() * this.r.eclosion * 0.4; } });
     this.hud();
     const prem = (niveau - 1) % PAR_CHAPITRE === 0;
     if (prem) this.timers.push(setTimeout(() => this.c.kw.banniere(`Chapitre ${this.r.chapitre + 1} · ${SAVOIRS[this.r.chapitre].titre}`, 0.7), 500));
@@ -95,13 +111,18 @@ class Moustik implements Jeu {
     return { L, H, pay, haut, u, sol, bas, kaz, cible: { x: kaz.x, y: kaz.y - kaz.s * 0.15 } };
   }
   placerGites() {
-    const g = this.geo(), n = this.r.gites, ligneY = g.bas - Math.min(54 * g.u, (g.bas - g.sol) * 0.22);
-    const marge = Math.max(46, g.L * 0.1), pas = n > 1 ? (g.L - 2 * marge) / (n - 1) : 0;
-    this.gites = Array.from({ length: n }, (_, i) => ({ type: TYPES_GITES[(i + this.niveau) % TYPES_GITES.length], x: n > 1 ? marge + pas * i : g.L / 2, y: ligneY, eau: 0, larve: 0, ph: i * 1.7, vide: 0 }));
+    const g = this.geo(), n = this.r.gites, { rangs, parRang } = this.rangs(), ligneY = g.bas - Math.min(54 * g.u, (g.bas - g.sol) * 0.22), t = this.tailleGite();
+    const marge = Math.max(40, g.L * 0.08);
+    this.gites = Array.from({ length: n }, (_, i) => {
+      const rang = Math.floor(i / parRang), k = i % parRang, nr = Math.min(parRang, n - rang * parRang), pas = nr > 1 ? (g.L - 2 * marge) / (nr - 1) : 0;
+      return { type: TYPES_GITES[(i + this.niveau) % TYPES_GITES.length], x: nr > 1 ? marge + pas * k : g.L / 2, y: ligneY - (rangs - 1 - rang) * (t * 1.15 + 14), eau: 0, larve: 0, ph: i * 1.7, vide: 0 };
+    });
   }
   redim(L: number, H: number) { this.L = L; this.H = H; const eaux = this.gites.map((x) => ({ e: x.eau, l: x.larve })); this.placerGites(); this.gites.forEach((x, i) => { x.eau = eaux[i]?.e ?? 0; x.larve = eaux[i]?.l ?? 0; }); }
   /** Taille d'un gîte à l'écran (même valeur pour le dessin et le toucher). */
-  tailleGite() { const g = this.geo(), n = this.r.gites; return Math.min((g.L / (n + 0.6)) * 0.8, 76 * g.u, (g.bas - g.sol) * 0.34); }
+  /** En paysage, tout sur une ligne (jusqu'à 12) ; en portrait, des rangs de 6 au plus. */
+  rangs() { const g = this.geo(), n = this.r.gites, max = g.pay ? 12 : 6, rangs = Math.ceil(n / max); return { rangs, parRang: Math.ceil(n / rangs) }; }
+  tailleGite() { const g = this.geo(), { rangs, parRang } = this.rangs(); return Math.min((g.L / (parRang + 0.6)) * 0.8, 76 * g.u, ((g.bas - g.sol) * 0.34) / (rangs > 1 ? 1.5 : 1)); }
   pleins() { return this.gites.filter((x) => x.eau > 0.2).length; }
   private hudCle = "";
   hud() {
@@ -141,7 +162,7 @@ class Moustik implements Jeu {
     this.score += 15; this.serie++; this.serieMax = Math.max(this.serieMax, this.serie);
     this.c.kw.joue("eclat", g.x, g.y, { intensite: 0.4 }); this.c.kw.ev("bonne", g.x, g.y); this.c.fx.gerbe(g.x, g.y - 8, "#7fd8ff", 16, 220, 0, 500); this.c.fx.texte("+15", g.x, g.y - 34 * k.u, "#9be7ff", 18);
     this.c.sons.eau(0.35);
-    if (this.vides === 1) this.dire(`Bien vidé : ${NOMS_GITES[g.type]} sans eau, plus de moustiques.`, 2.6);
+    if (!this.conseilsVus.has(g.type)) { this.conseilsVus.add(g.type); this.dire(CONSEILS[g.type], 3.2); }
     this.hud();
   }
   erreur(x: number, y: number, txt: string) {
@@ -206,13 +227,15 @@ class Moustik implements Jeu {
       this.prochain = (this.r.apparition * (this.pb ? 1 : 1.15)) * (0.7 + this.rnd() * 0.6);
     }
     // eau des gîtes : l'eau stagne, les larves grandissent, puis un moustique sort
-    if (this.r.pluie) { this.pluieDans -= dt; if (this.pluieDans <= 0) { this.pluieT = 4.5; this.pluieDans = this.r.pluie * (0.8 + this.rnd() * 0.5); this.dire("Il pleut ! Vide les récipients.", 3); kw.banniere("Il pleut !", 0.6); } }
+    this.pluieDans -= dt;
+    if (this.pluieDans <= 0) { this.pluieT = 4.5; this.pluieDans = this.r.pluie * (0.8 + this.rnd() * 0.5); this.dire(this.pluiesVues++ === 0 ? "Il pleut : l'eau remplit les récipients. Vide-les !" : "Il pleut ! Vide les récipients.", 3.2); kw.banniere("Il pleut !", 0.6); this.c.sons.eau(0.25); for (const gi of this.gites) kw.joue("eclat", gi.x, gi.y - 6, { intensite: 0.18 }); }   // un petit plouf sur chaque récipient
     if (this.pluieT > 0) this.pluieT -= dt;
     for (const gi of this.gites) {
       gi.ph += dt; gi.vide = Math.max(0, gi.vide - dt * 1.4);
-      if (this.pluieT > 0) gi.eau = Math.min(1, gi.eau + dt * 0.33);
+      if (this.pluieT > 0) gi.eau = Math.min(1, gi.eau + dt * (0.3 + 0.06 * Math.sin(gi.ph * 3)));
       if (gi.eau > 0.2) {
         gi.larve += dt * (this.pb ? 1 : 0.8);
+        if (this.etapeVue < 1 && gi.larve > this.r.eclosion * 0.3) { this.etapeVue = 1; this.dire("Des larves dans l'eau ! Vide le gîte avant qu'elles deviennent moustiques.", 3); }
         if (gi.larve >= this.r.eclosion) { gi.larve = this.r.eclosion * 0.15; this.lacher(gi); this.dire("Une larve est devenue moustique : vide le gîte !", 2.6); this.c.sons.swoosh(); }
       }
     }
@@ -267,12 +290,18 @@ class Moustik implements Jeu {
     }
     // bulle d'information : une phrase courte, au-dessus de la kaz, jamais sous les boutons
     if (this.bulleT > 0) {
-      const a = Math.min(1, this.bulleT * 2), w = Math.min(g.L - 24, 340 * Math.max(0.9, g.u)), y = g.sol - 6;
-      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "rgba(20,40,30,0.78)"; arrondi(ctx, g.L / 2 - w / 2, y - 26, w, 34, 14); ctx.fill();
-      ctx.font = `800 ${Math.round(13 * Math.max(0.95, g.u))}px Nunito, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-      let txt = this.bulle; while (ctx.measureText(txt).width > w - 20 && txt.length > 10) txt = txt.slice(0, -2); if (txt !== this.bulle) txt += "…"; ctx.fillText(txt, g.L / 2, y - 9); ctx.restore();
+      const a = Math.min(1, this.bulleT * 2), w = Math.min(g.L - 24, 340 * Math.max(0.9, g.u)), y = g.haut + 74, fs = Math.round(13 * Math.max(0.95, g.u));
+      ctx.save(); ctx.globalAlpha = a; ctx.font = `800 ${fs}px Nunito, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      // la phrase passe à la ligne (deux lignes au plus) au lieu d'être coupée
+      const lignes: string[] = []; let cur = "";
+      for (const mot of this.bulle.split(" ")) { const essai = cur ? cur + " " + mot : mot; if (ctx.measureText(essai).width > w - 20 && cur) { lignes.push(cur); cur = mot; } else cur = essai; }
+      if (cur) lignes.push(cur);
+      const nl = Math.min(2, lignes.length), hb = 14 + nl * (fs + 4);
+      ctx.fillStyle = "rgba(20,40,30,0.78)"; arrondi(ctx, g.L / 2 - w / 2, y + 8 - hb, w, hb, 14); ctx.fill(); ctx.fillStyle = "#fff";
+      for (let q = 0; q < nl; q++) { let txt = lignes[q]; if (q === 1 && lignes.length > 2) txt += "…"; ctx.fillText(txt, g.L / 2, y + 8 - hb + 7 + (fs + 4) * (q + 0.5)); }
+      ctx.restore();
     }
-    if (this.intro > 0 && this.niveau === 1) texteContour(ctx, "Tape les moustiques, vide l'eau des gîtes", g.L / 2, g.haut + 24, Math.round(17 * Math.max(0.9, u)), "#fff");
+    if (this.intro > 0 && this.niveau === 1) texteContour(ctx, "Écrase les moustiques, vide l'eau de la pluie", g.L / 2, g.haut + 24, Math.round(17 * Math.max(0.9, u)), "#fff");
     if (this.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash * 0.3})`; ctx.fillRect(0, 0, g.L, g.H); }
   }
   fond(ctx: CanvasRenderingContext2D, g: ReturnType<Moustik["geo"]>) {
@@ -334,7 +363,12 @@ class Moustik implements Jeu {
       if (f <= 0.02) return;
       ctx.fillStyle = `rgba(80,170,215,${0.55 + 0.35 * f})`; ctx.beginPath(); ctx.ellipse(0, cy, rx * Math.max(0.5, f), ry * Math.max(0.5, f), 0, 0, 7); ctx.fill();
       ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, cy, rx * Math.max(0.5, f) * 0.6, ry * Math.max(0.5, f) * 0.6, 0, 0, 5); ctx.stroke();
-      if (gi.larve > 0.1 && f > 0.2) { ctx.strokeStyle = "#2a2018"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; for (let i = 0; i < 3; i++) { const lx = (i - 1) * rx * 0.4 + Math.sin(gi.ph * 3 + i) * 3, ly = cy + Math.cos(gi.ph * 2.4 + i * 2) * ry * 0.3; ctx.beginPath(); ctx.moveTo(lx - 3, ly); ctx.quadraticCurveTo(lx, ly - 3 + Math.sin(gi.ph * 8 + i) * 2, lx + 3, ly); ctx.stroke(); } }
+      const k = gi.larve / this.r.eclosion;
+      if (f > 0.2 && k > 0.05) {
+        if (k < 0.3) { ctx.fillStyle = "#2a2018"; for (let q = 0; q < 6; q++) { const a = q * 1.05 + 0.4; ctx.beginPath(); ctx.ellipse(Math.cos(a) * rx * 0.62, cy + Math.sin(a) * ry * 0.5, 1.8, 1, 0, 0, 7); ctx.fill(); } }   // œufs sur le bord
+        else if (k < 0.7) { ctx.strokeStyle = "#2a2018"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; for (let q = 0; q < 3; q++) { const lx = (q - 1) * rx * 0.4 + Math.sin(gi.ph * 3 + q) * 3, ly = cy + Math.cos(gi.ph * 2.4 + q * 2) * ry * 0.3; ctx.beginPath(); ctx.moveTo(lx - 3, ly); ctx.quadraticCurveTo(lx, ly - 3 + Math.sin(gi.ph * 8 + q) * 2, lx + 3, ly); ctx.stroke(); } }   // larves qui frétillent
+        else { ctx.fillStyle = "#3a2c20"; for (let q = 0; q < 3; q++) { const lx = (q - 1) * rx * 0.42 + Math.sin(gi.ph * 2 + q) * 2, ly = cy + Math.cos(gi.ph * 1.7 + q * 2) * ry * 0.25; ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, 7); ctx.fill(); ctx.strokeStyle = "#3a2c20"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx + 2, ly + 1); ctx.quadraticCurveTo(lx + 6, ly + 3, lx + 5, ly - 1); ctx.stroke(); } }   // nymphes en virgule, prêtes à sortir
+      }
     };
     switch (gi.type) {
       case "soucoupe": ctx.fillStyle = "#c8643a"; ctx.beginPath(); ctx.ellipse(0, -4, w * 0.5, w * 0.17, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#a84e2c"; ctx.beginPath(); ctx.ellipse(0, -4, w * 0.4, w * 0.12, 0, 0, 7); ctx.fill(); eau(w * 0.38, w * 0.1, -4); break;
@@ -342,6 +376,12 @@ class Moustik implements Jeu {
       case "seau": ctx.fillStyle = "#2f78c8"; ctx.beginPath(); ctx.moveTo(-w * 0.28, -w * 0.5); ctx.lineTo(w * 0.28, -w * 0.5); ctx.lineTo(w * 0.22, 0); ctx.lineTo(-w * 0.22, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#215c9c"; ctx.beginPath(); ctx.ellipse(0, -w * 0.5, w * 0.28, w * 0.07, 0, 0, 7); ctx.fill(); eau(w * 0.24, w * 0.055, -w * 0.5); break;
       case "bache": ctx.fillStyle = "#3f7fb8"; ctx.beginPath(); ctx.moveTo(-w * 0.5, 0); ctx.quadraticCurveTo(-w * 0.45, -w * 0.3, 0, -w * 0.22); ctx.quadraticCurveTo(w * 0.45, -w * 0.3, w * 0.5, 0); ctx.closePath(); ctx.fill(); eau(w * 0.3, w * 0.08, -w * 0.1); break;
       case "vase": ctx.fillStyle = "#d86a8a"; ctx.beginPath(); ctx.moveTo(-w * 0.14, -w * 0.62); ctx.quadraticCurveTo(-w * 0.34, -w * 0.3, -w * 0.2, 0); ctx.lineTo(w * 0.2, 0); ctx.quadraticCurveTo(w * 0.34, -w * 0.3, w * 0.14, -w * 0.62); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#2f8f4a"; ctx.fillRect(-2, -w * 0.9, 4, w * 0.3); eau(w * 0.12, w * 0.04, -w * 0.6); break;
+      case "pot": ctx.fillStyle = "#b9552f"; ctx.beginPath(); ctx.ellipse(0, -4, w * 0.5, w * 0.15, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#cf6a3e"; ctx.beginPath(); ctx.ellipse(0, -4, w * 0.4, w * 0.1, 0, 0, 7); ctx.fill(); eau(w * 0.36, w * 0.08, -4); ctx.fillStyle = "#c8643a"; ctx.beginPath(); ctx.moveTo(-w * 0.2, -w * 0.6); ctx.lineTo(w * 0.2, -w * 0.6); ctx.lineTo(w * 0.14, -w * 0.12); ctx.lineTo(-w * 0.14, -w * 0.12); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#2f8f4a"; ctx.beginPath(); ctx.ellipse(-w * 0.1, -w * 0.78, w * 0.1, w * 0.2, -0.5, 0, 7); ctx.ellipse(w * 0.1, -w * 0.78, w * 0.1, w * 0.2, 0.5, 0, 7); ctx.ellipse(0, -w * 0.86, w * 0.08, w * 0.2, 0, 0, 7); ctx.fill(); break;
+      case "gouttiere": ctx.fillStyle = "#98a2a8"; ctx.beginPath(); ctx.moveTo(-w * 0.5, -w * 0.34); ctx.lineTo(w * 0.5, -w * 0.34); ctx.quadraticCurveTo(w * 0.48, -w * 0.04, w * 0.3, -w * 0.04); ctx.lineTo(-w * 0.3, -w * 0.04); ctx.quadraticCurveTo(-w * 0.48, -w * 0.04, -w * 0.5, -w * 0.34); ctx.closePath(); ctx.fill(); eau(w * 0.42, w * 0.05, -w * 0.32); ctx.fillStyle = "#4f8f3a"; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.ellipse(-w * 0.3 + q * w * 0.2, -w * 0.33, 4, 2, q, 0, 7); ctx.fill(); } break;
+      case "boite": ctx.fillStyle = "#b6bcc2"; arrondi(ctx, -w * 0.16, -w * 0.46, w * 0.32, w * 0.46, 3); ctx.fill(); ctx.fillStyle = "#d94a3a"; ctx.fillRect(-w * 0.16, -w * 0.32, w * 0.32, w * 0.16); ctx.fillStyle = "#8d949a"; ctx.beginPath(); ctx.ellipse(0, -w * 0.46, w * 0.16, w * 0.045, 0, 0, 7); ctx.fill(); eau(w * 0.13, w * 0.032, -w * 0.46); break;
+      case "bassine": ctx.fillStyle = "#e8708a"; ctx.beginPath(); ctx.moveTo(-w * 0.46, -w * 0.4); ctx.lineTo(w * 0.46, -w * 0.4); ctx.lineTo(w * 0.34, 0); ctx.lineTo(-w * 0.34, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#c95670"; ctx.beginPath(); ctx.ellipse(0, -w * 0.4, w * 0.46, w * 0.09, 0, 0, 7); ctx.fill(); eau(w * 0.4, w * 0.07, -w * 0.4); break;
+      case "coco": ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.arc(0, -w * 0.12, w * 0.3, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#4e351e"; ctx.beginPath(); ctx.ellipse(0, -w * 0.12, w * 0.3, w * 0.07, 0, 0, 7); ctx.fill(); eau(w * 0.25, w * 0.05, -w * 0.12); break;
+      case "brouette": ctx.fillStyle = "#3d8a5a"; ctx.beginPath(); ctx.moveTo(-w * 0.36, -w * 0.5); ctx.lineTo(w * 0.3, -w * 0.5); ctx.lineTo(w * 0.18, -w * 0.18); ctx.lineTo(-w * 0.24, -w * 0.18); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#2c6a44"; ctx.beginPath(); ctx.ellipse(-w * 0.03, -w * 0.5, w * 0.33, w * 0.06, 0, 0, 7); ctx.fill(); eau(w * 0.28, w * 0.045, -w * 0.5); ctx.fillStyle = "#1c1c20"; ctx.beginPath(); ctx.arc(w * 0.34, -w * 0.1, w * 0.1, 0, 7); ctx.fill(); ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-w * 0.24, -w * 0.3); ctx.lineTo(-w * 0.5, -w * 0.12); ctx.moveTo(-w * 0.2, -w * 0.2); ctx.lineTo(-w * 0.2, 0); ctx.stroke(); break;
       case "bidon": ctx.fillStyle = "#e8b42a"; arrondi(ctx, -w * 0.24, -w * 0.56, w * 0.48, w * 0.56, 6); ctx.fill(); ctx.fillStyle = "#b88a18"; ctx.fillRect(-w * 0.1, -w * 0.66, w * 0.2, w * 0.1); eau(w * 0.16, w * 0.04, -w * 0.54); break;
     }
     if (gi.eau > 0.2) { const k = Math.min(1, gi.larve / this.r.eclosion); ctx.fillStyle = k > 0.7 ? "#e0412f" : "#ffd24a"; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(this.temps * (4 + k * 8)); ctx.beginPath(); ctx.arc(w * 0.36, -w * 0.72, 5 + k * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -383,7 +423,15 @@ class Moustik implements Jeu {
   pluie(ctx: CanvasRenderingContext2D, g: ReturnType<Moustik["geo"]>) {
     ctx.save(); ctx.strokeStyle = "rgba(210,235,255,0.55)"; ctx.lineWidth = 1.6; ctx.beginPath();
     for (let i = 0; i < 70; i++) { const x = ((i * 137.5 + this.temps * 40) % (g.L + 40)) - 20, y = ((i * 89 + this.temps * 520) % (g.H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
-    ctx.stroke(); ctx.restore();
+    ctx.stroke();
+    // la pluie tombe dans chaque récipient : gouttes qui plongent et petits ronds sur l'eau
+    const t = this.tailleGite();
+    for (const gi of this.gites) for (let j = 0; j < 3; j++) {
+      const ph = (this.temps * 2.1 + j * 0.37 + gi.ph * 0.13) % 1, x = gi.x + (j - 1) * t * 0.2, y = gi.y - t * 1.5 + ph * t * 1.25;
+      ctx.strokeStyle = "rgba(200,232,255,0.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1.5, y + 10); ctx.stroke();
+      const sp = (this.temps * 2.1 + j * 0.37 + gi.ph * 0.13) % 1; ctx.strokeStyle = `rgba(190,230,255,${1 - sp})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(gi.x + (j - 1) * t * 0.14, gi.y - t * 0.22, t * 0.06 + sp * t * 0.16, t * 0.02 + sp * t * 0.05, 0, 0, 7); ctx.stroke();
+    }
+    ctx.restore();
   }
   instantane() { return null; }
 }
