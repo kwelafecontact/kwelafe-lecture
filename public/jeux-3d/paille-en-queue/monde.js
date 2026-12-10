@@ -21,7 +21,7 @@ if(q.get('cine')!=='0'){await new Promise(ok=>{const sc=document.createElement('
 // KwFX Perf (opt-in, ?perf=0 pour couper) : coupe de la flore par champ de caméra (flore-3d.js) et résolution dynamique, cédée à Cinéma quand il est actif.
 let perf=null;
 if(q.get('perf')!=='0'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-perf.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-  if(window.KwFX_PERF){try{perf=window.KwFX_PERF.installer({renderer:r,cine,nom:'Paille-en-queue'});}catch(err){console.warn('KwFX Perf absent',err);perf=null;}}}
+  if(window.KwFX_PERF){try{perf=window.KwFX_PERF.installer({renderer:r,cine,nom:'Papangue'});}catch(err){console.warn('KwFX Perf absent',err);perf=null;}}}
 const l=new T.TextureLoader();
 const [rel,relHaut,tex,coast]=await Promise.all([l.loadAsync('lib/kwworld-marcheur/rel.png'),l.loadAsync('rel-haut.png'),l.loadAsync('lib/kwworld-marcheur/tex.jpg'),l.loadAsync('lib/kwworld-marcheur/coast.png')]);
 coast.colorSpace=T.NoColorSpace;coast.minFilter=T.LinearFilter;coast.magFilter=T.LinearFilter;
@@ -197,7 +197,7 @@ if(q.get('ciel')==='1'){await new Promise(ok=>{const sc=document.createElement('
 // KwFX Banc (?banc=1) : mesure de fluidité sur l'appareil, rapport à copier.
 let banc=null;
 if(q.get('banc')==='1'){await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-banc.js?v=1';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
-  if(window.KwFX_BANC){try{banc=window.KwFX_BANC.installer({cine,renderer:r,nom:'Paille-en-queue'});}catch(err){console.warn('KwFX Banc absent',err);}}}
+  if(window.KwFX_BANC){try{banc=window.KwFX_BANC.installer({cine,renderer:r,nom:'Papangue'});}catch(err){console.warn('KwFX Banc absent',err);}}}
 r.setAnimationLoop(()=>{const e=clock.getElapsedTime();oceanUniforms.uTime.value=e;if(ciel&&ciel.actif)ciel.maj(e);
   for(const f of host.extra){try{f(e)}catch(err){console.error(err)}}
   if(perf)perf.image();
