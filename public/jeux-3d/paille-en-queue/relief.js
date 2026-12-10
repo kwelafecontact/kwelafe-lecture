@@ -142,6 +142,23 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
    else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
    dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
    return {id:b.id,nom:b.nom,x,z,r,riv:!!a.ancre,cuvette:!a.ancre&&true};});
+  // Ruisseaux d'alimentation (11 déc. 2026) : un bassin qui n'est ni dans le lit d'une rivière ni au pied d'une chute n'existait que comme une flaque. Chacun reçoit un ruisseau qui remonte la ligne de plus grande pente (amont), traverse sa vasque et repart vers l'aval (mer ou fond de vallée), avec une chute là où la pente est forte (au moins 25 m sur 0,28 km). Tracé du jeu, pas une rivière réelle. ?ruisseaux=0 coupe.
+  if(RV&&!/[?&]ruisseaux=0\b/.test(location.search)){try{
+   const pxw=(x,z)=>[x/KM+W/2,z/KM+H/2],grad=(x,z)=>{const d=.12;return [solKm(x+d,z)-solKm(x-d,z),solKm(x,z+d)-solKm(x,z-d)];};
+   const marche=(x,z,sens,n,pas)=>{const out=[];let dx=0,dz=0;for(let k=0;k<n;k++){const [gx,gz]=grad(x,z),g=Math.hypot(gx,gz);if(g<1e-5)break;let ux=sens*gx/g,uz=sens*gz/g;if(k){ux=ux*.55+dx*.45;uz=uz*.55+dz*.45;const nn=Math.hypot(ux,uz)||1;ux/=nn;uz/=nn;}dx=ux;dz=uz;x+=ux*pas;z+=uz*pas;if(sens<0&&solKm(x,z)<=.0003){out.push([x,z]);break;}out.push([x,z]);}return out;};
+   let nr=0,nc=0;
+   lieuxB.filter(b=>!b.riv).forEach(b=>{
+    const amont=marche(b.x,b.z,1,22,.07),aval=marche(b.x,b.z,-1,10,.07);
+    if(amont.length<4)return;
+    const chaine=[...amont.slice().reverse(),[b.x,b.z],...aval],pts=chaine.map((q,i)=>{const [px,py]=pxw(q[0],q[1]),acc=Math.min(40,10+i*(30/chaine.length));return [px,py,land(px,py),acc];});
+    const S=RV.sections(pts,{px2w,sol:solKm,petit:small,recentrer:false});if(S.length<4)return;
+    RSEC.push(S);b.riv=true;b.cuvette=false;nr++;
+    // chute : la fenêtre de 0,28 km qui perd le plus d'altitude sur l'amont
+    let meil=-1,bk=0;for(let k=0;k+4<amont.length;k++){const dz=(solKm(amont[k+4][0],amont[k+4][1])-solKm(amont[k][0],amont[k][1]))*1000;if(dz>meil){meil=dz;bk=k;}}
+    if(meil>=25){const q=amont[bk+4],[px,py]=pxw(q[0],q[1]);const n0=liste.length;faire({id:'ruisseau-'+b.id,nom:'Chute du ruisseau de '+b.nom,haut:Math.min(60,Math.round(meil*.8)),large:12,icone:'💧',texte:'Ruisseau du jeu qui alimente '+b.nom+' (tracé de jeu, pas une rivière nommée).'},px,py,false);if(liste.length>n0){nc++;nommees.push([px,py]);}}
+   });
+   if(nr)console.log('Ruisseaux d\'alimentation : '+nr+' bassins reliés, '+nc+' chutes');
+  }catch(e){console.warn('ruisseaux',e);}}
   faireGorges(lieuxB);
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
