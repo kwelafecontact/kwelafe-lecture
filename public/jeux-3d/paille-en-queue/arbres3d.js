@@ -32,7 +32,7 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     g.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.2);
     const m=new T.InstancedMesh(g,mt,CAPS[ORDRE.indexOf(n)]);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);return m;});
   // Flamboyant en fleur de Plante 3D (KwFX Flore 3D) : les plus proches de l'oiseau sont de vrais arbres générés par le code, avec vent ; `?flore3d=0` pour couper.
-  let FL3=null;const pool=[],asg=new Map(),asgV=new Map(),SLP=new Set(),PN=small?3:4,SPECS=[[7,'flamboyant',11,{fleurs:true}],[0,'manguier',14,{fruits:true}]],npS={};
+  let FL3=null;const pool=[],asg=new Map(),asgV=new Map(),SLP=new Set(),PN=small?3:4,SPECS=[[7,'flamboyant',11,{fleurs:true}],[0,'manguier',14,{fruits:true}],[103,'mapou',9,{fruits:true}]],npS={};
   if(window.KwFX_FLORE3D&&!/[?&]flore3d=0\b/.test(location.search)){
     try{FL3=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:small?0:1});
       for(const [k,nom,H,opt] of SPECS){const sl=SLOT[k];if(sl===undefined)continue;

@@ -1026,6 +1026,28 @@
     }
   });
 
+  espece('mapou', {
+    nom: 'Mapou', latin: 'Monimia rotundifolia', famille: 'Monimiacées', type: 'arbre endémique', H: 9, origine: 'Endémique de La Réunion et de Maurice', controle: 'recherche',
+    fiche: 'Le mapou a un tronc court, très épais et lisse, gris rosé, qui se divise en grosses charpentières nues. Les feuilles ovales, vert foncé et luisantes, sont groupées au bout des rameaux. Les petites baies rouges sont en grappes.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.22, rayonTronc: 0.1, tortuTronc: 0.03, primaires: 3, elevation: 1.0, longueur: 0.62, rayonPrimaire: 0.58, niveaux: 2, enfants: [2, 3], ouvre: 0.6, reduit: 0.62, tortu: 0.32, photo: 0.12, grav: 0.25, centreCouronne: 0.4, bois: hex('#7c6a62'), bois2: hex('#a8948a'),
+        feuille: { tex: 'amasTan', amas: true, L: 1.5, W: 1.3, n: 4, col: hex('#2c6a36'), col2: hex('#4f8f48'), jeune: hex('#a8b848'), jeunes: 0.18, courbe: 0.25, suit: 0.7, haut: 0.1, melN: 0.7, segs: 2 } });
+    },
+    decor: function (ctx, e) {
+      if (!e.fruits) return;
+      var G = ctx.geo('fruit');
+      ctx.pourAncres(function (a, i, r) {
+        if (r.u() > 0.55) return;
+        var nb = r.i(5, 9), n, ou = norm(sub(a.p, ctx.centre)), top = add(a.p, mul(ou, ctx.H * 0.01));
+        for (n = 0; n < nb; n++) {
+          var c = add(top, [r.a(-0.2, 0.2), r.a(-0.3, 0.0), r.a(-0.2, 0.2)]);
+          boule(ctx, G, c, 0.05, 0.05, 0.05, hex('#d8281f'), { col2: hex('#a81812'), k: ctx.H * 0.01, axe: [0, 1, 0] });
+          ctx.fruitsPos.push({ i: i, p: c, couleur: '#d8281f' });
+        }
+      });
+    }
+  });
+
   /* fougère arborescente : tronc fibreux et couronne de frondes (réglages P) */
   function fougereArbre(ctx, P) {
     var R = ctx.R, H = ctx.H, i, n = 12, pts = [], rad = [], az0 = R.a(0, TAU);
