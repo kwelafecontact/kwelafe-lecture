@@ -7,15 +7,31 @@ const lisse=t=>t*t*(3-2*t);
 export function creerCuvettes({scene,host,solKm,lieux,W,H,KM,small}){
   const tr=host&&host.terrain;if(!tr||!tr.mat||!tr.rivCv||/[?&]cuvettes=0\b/.test(location.search))return {n:0,liste:[]};
   const mat=tr.mat.clone();
-  mat.onBeforeCompile=sh=>{tr.mat.onBeforeCompile(sh);sh.fragmentShader=sh.fragmentShader.replace('texture2D(kwRiv,rvq).r>.5','false');};   // la pièce n'est pas percée par le masque de rivière
+  const BAS=`
+varying vec3 bsWP;
+float bsH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec2 bsH2(vec2 p){return vec2(bsH(p),bsH(p+vec2(19.3,7.7)));}
+// colonnes de basalte vues du dessus : cellules de Voronoï, joints sombres, teintes variables
+vec3 bsBasalte(vec2 q){vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;vec2 id=vec2(0.);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=bsH2(i+g);vec2 r=g+o*.85+.075-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=i+g;}else if(d<d2)d2=d;}
+  float joint=smoothstep(0.,.12,sqrt(d2)-sqrt(d1));float t=bsH(id);
+  vec3 c=mix(vec3(.105,.11,.125),vec3(.2,.2,.215),t*t);c+=vec3(.03,.025,.01)*bsH(id+3.1);
+  float fin=bsH(floor(q*5.))*.06;return c*(.55+.45*joint)*(1.-fin);}
+`;
+  mat.onBeforeCompile=sh=>{tr.mat.onBeforeCompile(sh);sh.fragmentShader=sh.fragmentShader.replace('texture2D(kwRiv,rvq).r>.5','false');   // la pièce n'est pas percée par le masque de rivière
+    // basalte sur les berges : plus la couleur de sommet est sombre (près de l'eau), plus la roche remplace la terre
+    sh.vertexShader='varying vec3 bsWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbsWP=transformed;');
+    sh.fragmentShader=BAS+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float roche=1.-smoothstep(.5,.98,vColor.r);vec3 bz=bsBasalte(bsWP.xz*260.)*(.55+.55*smoothstep(.28,.7,vColor.r));bz=mix(bz,bz*vec3(.8,.9,.95),1.-smoothstep(.28,.45,vColor.r));diffuseColor.rgb=mix(diffuseColor.rgb,bz,roche);}');};
   mat.customProgramCacheKey=()=>'cuvette-bassin';
   const cv=tr.rivCv,cx=cv.getContext('2d'),Sx=cv.width/W,Sy=cv.height/H;cx.fillStyle='#f00';
   const N=small?28:44,liste=[];
   lieux.filter(b=>b.cuvette).forEach((b,bi)=>{
-    const r=b.r,Rb=r*2,Rh=Rb+.07,Rp=Rh+.1;
+    const riv=b.cuvette==='riviere',r=b.r,Rb=r*(riv?1.5:2),Rh=Rb+(riv?.04:.07),Rp=Rh+(riv?.06:.1);
     // niveau de l'eau : un peu au-dessous du quart le plus bas du sol autour, pour que l'eau reste dans une vraie cuvette
     const an=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;an.push(solKm(b.x+Math.cos(a)*r*1.3,b.z+Math.sin(a)*r*1.3));}an.sort((p,q)=>p-q);
-    const wl=Math.max(.0006,an[2]-.0003),prof=r*.22;
+    let wl=Math.max(.0006,an[2]-.0003);
+    if(riv){const c=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2;c.push(solKm(b.x+Math.cos(a)*r*.6,b.z+Math.sin(a)*r*.6));}c.push(solKm(b.x,b.z));c.sort((p,q)=>p-q);wl=Math.max(.0006,c[1]-.0004);}   // rivière : l'eau suit le fond du chenal déjà creusé
+    const prof=r*.22;
     const haut=(x,z)=>{const d=Math.hypot(x-b.x,z-b.z),g=solKm(x,z);
       if(d<=r*.92){const q=d/(r*.92);return wl-prof*(1-q*q);}
       if(d<=Rb){const s=lisse(Math.min(1,(d-r*.92)/(Rb-r*.92))),a=Math.atan2(z-b.z,x-b.x),rug=(h2(Math.round(a*7),bi)-.5)*.0009*(1-s)*Math.min(1,(d-r*.92)/(r*.3));return wl+(g-wl)*s+rug;}
