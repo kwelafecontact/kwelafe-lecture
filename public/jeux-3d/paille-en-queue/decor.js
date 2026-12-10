@@ -26,7 +26,9 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   flamboyant:fusion([cyl(.34,.06,.045,'#6b4a38',0,.17,0),cyl(.2,.04,.03,'#6b4a38',.1,.42,0,-.5),cyl(.2,.04,.03,'#6b4a38',-.1,.42,0,.5),
    boule(.42,0,.58,0,1.35,.36,1.35,'#e04a1c'),boule(.3,.24,.5,.1,1.2,.34,1.2,'#f0672a'),boule(.28,-.26,.52,-.1,1.2,.34,1.2,'#cf3a1a'),boule(.22,0,.44,.2,1.1,.3,1.1,'#6fae48')])
  };
- const HAUT={cocotier:.03,bananier:.016,flamboyant:.026};
+ // filao (arbre du littoral, introduit en 1738) : repli simple (tronc penché + panache fin) si le module Plante 3D est absent ou coupé par ?filao3d=0
+ GEO.filao=fusion([cyl(.5,.04,.022,'#6b5a48',0,.25,0,-.06),boule(.17,.02,.52,0,1.2,2.3,1.2,'#4f7f4c'),boule(.13,.05,.74,0,1.1,1.8,1.1,'#5f9158'),boule(.09,.04,.9,0,1,1.5,1,'#6fa066')]);
+ const HAUT={cocotier:.03,bananier:.016,flamboyant:.026,filao:.032};
  const types=Object.keys(GEO);
  const uT={value:0};
  const vent=(mat,amp,pivot)=>{mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -34,7 +36,22 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  transformed.x+=kwS;transformed.z+=kwS*.6;`);};};
  const matA=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide});vent(matA,'.1','1.5');
  const CAPA=small?260:520,RA=small?1.5:2.5,CA=.16,PA=3;
- const IMA={};for(const t of types){const m=new T.InstancedMesh(GEO[t],matA,CAPA);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));scene.add(m);IMA[t]=m;}
+ // chaque type = une ou plusieurs parties (géométrie + matériau) ; le filao vient de Plante 3D (KwFX flore3d) quand le module est chargé
+ const PARTS={};for(const t of types)PARTS[t]=[{geom:GEO[t],mat:matA}];
+ let FL3=null;
+ if(typeof window!=='undefined'&&window.KwFX_FLORE3D&&!/[?&]filao3d=0\b/.test(location.search)){try{
+  FL3=window.KwFX_FLORE3D.creer(null,{THREE:T,scene,qualite:2});
+  // réglage allégé (q 1) ; finesse réduite sur petit écran
+  const c=FL3.fabriquer('filao',{graine:5,fleurs:false,fruits:false,q:1,ramification:2,finesse:small?.8:1});
+  const parts=[];let ymax=0;
+  for(const k of Object.keys(c.geos)){const g=c.geos[k];if(g.vide())continue;const geom=g.geometrie(T);geom.computeBoundingBox();ymax=Math.max(ymax,geom.boundingBox.max.y);parts.push({geom,mat:FL3.materiau(g.mat,g.tex)});}
+  if(parts.length&&ymax>0){
+   const k=1/ymax; // hauteur 1 comme le repli : HAUT.filao donne la taille dans le monde
+   for(const pt of parts){pt.geom.scale(k,k,k);const av=pt.geom.getAttribute('aVent');if(av)for(let i=0;i<av.count;i++)av.setX(i,av.getX(i)*k);pt.geom.computeBoundingBox();}
+   PARTS.filao=parts;
+  }else FL3=null;
+ }catch(e){FL3=null;console.warn('filao de Plante 3D indisponible, repli sur le filao simple',e);}}
+ const IMA={};for(const t of types){IMA[t]=PARTS[t].map(pt=>{const m=new T.InstancedMesh(pt.geom,pt.mat,CAPA);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));scene.add(m);return m;});}
 
  // ---------- herbes ----------
  const brins=[],cb=[];for(let i=0;i<6;i++){const a=i*1.047+.3,r=.04,x0=Math.cos(a)*r,z0=Math.sin(a)*r,tx=Math.cos(a)*.13,tz=Math.sin(a)*.13,nx=-Math.sin(a)*.05,nz=Math.cos(a)*.05,h=.7+(i%3)*.15;
@@ -63,18 +80,19 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   const alt=land(px,py),dx=land(px+1,py)-land(px-1,py),dz=land(px,py+1)-land(px,py-1),pente=Math.hypot(dx,dz)/(KM*1000*2);
   const [r,g,b]=couleurSol(px,py);return {alt,pente,vert:g-(r+b)/2,clair:.2126*r+.7152*g+.0722*b};}
  const OMB=/[?&]ombres=0\b/.test(location.search)?null:creerOmbres({scene,host,cap:small?300:700});
- const nA={cocotier:0,bananier:0,flamboyant:0};let dI=1e9,dJ=1e9,dHI=1e9,dHJ=1e9,nH=0;
- function batirArbres(cx,cz){if(OMB)OMB.debut();perches.length=0;const cnt={cocotier:0,bananier:0,flamboyant:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
+ const nA={cocotier:0,bananier:0,flamboyant:0,filao:0};let dI=1e9,dJ=1e9,dHI=1e9,dHJ=1e9,nH=0;
+ function batirArbres(cx,cz){if(OMB)OMB.debut();perches.length=0;const cnt={cocotier:0,bananier:0,flamboyant:0,filao:0},n=Math.ceil(RA/CA),i0=Math.floor(cx/CA),j0=Math.floor(cz/CA);
   for(let di=-n;di<=n;di++)for(let dj=-n;dj<=n;dj++){const I=i0+di,J=j0+dj;
    for(let k=0;k<PA;k++){const x=(I+hash(I,J,k*3+1))*CA,z=(J+hash(I,J,k*3+2))*CA,d=Math.hypot(x-cx,z-cz);if(d>RA)continue;
     if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;const f=reglesDecor(sd,hash(I,J,k*7+5));if(!f)continue;
-    if(hash(I,J,k*11+9)>=f.dens)continue;const m=IMA[f.type];if(cnt[f.type]>=CAPA)continue;
+    if(hash(I,J,k*11+9)>=f.dens)continue;const ms=IMA[f.type];if(cnt[f.type]>=CAPA)continue;
     const y=Math.max(0,solKm(x,z));if(y<=.0005)continue;
     const taper=1-Math.max(0,(d/RA-.72)/.28),sv=(.75+hash(I,J,k*13+2)*.6)*HAUT[f.type]*taper;
     q.setFromAxisAngle(yy,hash(I,J,k*17+4)*6.283);sc.set(sv,sv*(.9+hash(I,J,k*19)*.25),sv);ps.set(x,y-.0004,z);tmp.compose(ps,q,sc);
-    m.setMatrixAt(cnt[f.type],tmp);if(OMB&&f.type!=='cocotier'&&d<RA*.7)OMB.ajouter(x,y+.0009,z,sv*(f.type==='flamboyant'?.55:.3));const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);m.setColorAt(cnt[f.type],col);if(d<RA*.8&&hash(I,J,k*37+7)<.3&&perches.length<CAPB)perches.push([x,y+sv*(f.type==='cocotier'?.97:f.type==='bananier'?.4:.74)*(.9+hash(I,J,k*19)*.25),z,hash(I,J,k*41+3)*6.283,Math.floor(hash(I,J,k*43+5)*PLUMES.length),sv]);cnt[f.type]++;}}
+    for(const m of ms)m.setMatrixAt(cnt[f.type],tmp);if(OMB&&f.type!=='cocotier'&&d<RA*.7)OMB.ajouter(x,y+.0009,z,sv*(f.type==='flamboyant'?.55:f.type==='filao'?.4:.3));const t=.9+hash(I,J,k*29+3)*.25;col.setRGB(t,t*(.95+hash(I,J,k*31)*.08),t*.95);if(FL3&&f.type==='filao')col.setRGB(t*1.15,t*.92,t*.55); // les aiguilles du filao de Plante 3D tiraient sur le cyan sous la lumière du jeu : teinte tirée vers le vert-jaune
+    for(const m of ms)m.setColorAt(cnt[f.type],col);if(d<RA*.8&&hash(I,J,k*37+7)<.3&&perches.length<CAPB)perches.push([x,y+sv*(f.type==='cocotier'?.97:f.type==='bananier'?.4:f.type==='filao'?.9:.74)*(.9+hash(I,J,k*19)*.25),z,hash(I,J,k*41+3)*6.283,Math.floor(hash(I,J,k*43+5)*PLUMES.length),sv]);cnt[f.type]++;}}
   if(OMB)OMB.fin();
-  for(const t of types){const m=IMA[t];m.count=cnt[t];nA[t]=cnt[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}
+  for(const t of types){nA[t]=cnt[t];for(const m of IMA[t]){m.count=cnt[t];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}}
  function batirHerbes(cx,cz){let c=0;const n=Math.ceil(RH/CH),i0=Math.floor(cx/CH),j0=Math.floor(cz/CH);
   for(let di=-n;di<=n&&c<CAPH;di++)for(let dj=-n;dj<=n;dj++){const I=i0+di,J=j0+dj;
    for(let k=0;k<PH;k++){const x=(I+hash(I,J,k*3+41))*CH,z=(J+hash(I,J,k*3+42))*CH,d=Math.hypot(x-cx,z-cz);if(d>RH||c>=CAPH)continue;
@@ -147,10 +165,11 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   suivre(x,z){const I=Math.round(x/(CA*2)),J=Math.round(z/(CA*2));if(I!==dI||J!==dJ){dI=I;dJ=J;batirArbres(x,z);}
    const HI=Math.round(x/(CH*3)),HJ=Math.round(z/(CH*3));if(HI!==dHI||HJ!==dHJ){dHI=HI;dHJ=HJ;batirHerbes(x,z);}},
   leger(){if(RH>.3){RH*=.65;dHI=1e9;}},
+  filaoPlante3d:()=>!!FL3, // vrai si le filao vient de Plante 3D
   stats:()=>({perches:nB,poissons:nFi,phase:phase?+phase().toFixed(2):null,arbres:{...nA},herbes:nH,fleurs:nF,papillons:nPv,chauves:nCv,rayonHerbe:RH}),
   papillons,chauves,bancs,perches
  };
- host.extra.push(t=>{if(OMB)OMB.maj();const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;
+ host.extra.push(t=>{if(OMB)OMB.maj();const dt=Math.min(.1,Math.max(0,t-tP));tP=t;uT.value=t;if(FL3){FL3.uni.uT.value=t;FL3.uni.uF.value=.07;}
   api.suivre(E.x,E.z);
   const p=phase?phase():.5,hs=E.y-Math.max(0,solKm(E.x,E.z));
   IH.visible=hs<.6;
