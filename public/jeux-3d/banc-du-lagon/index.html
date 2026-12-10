@@ -13,8 +13,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--i
 .chip{background:rgba(10,20,30,.58);border-radius:12px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(4px)}
 .chip small{display:block;font-size:10px;font-weight:600;opacity:.8}
 .bar{display:inline-block;width:70px;height:8px;border-radius:5px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 112px);transform:translateX(-50%);max-width:88vw;background:rgba(10,20,30,.82);padding:9px 16px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
 #toast.on{opacity:1}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:30}
 #screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);background:rgba(8,14,22,.55);z-index:5;overflow:auto;touch-action:pan-y}
 #screen.on{display:flex}
 .card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(14,26,38,.94),rgba(10,18,30,.94));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -52,8 +53,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .up small{display:block;opacity:.75;font-weight:600;font-size:12px}.up .pr{margin-left:auto;white-space:nowrap;color:#ffd35a}
 .up:disabled{opacity:.45}
 @media (max-height:430px){.card.title{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.card.title>.flag,.card.title>h1,.card.title>.sub,.card.title>.how{flex:1 1 100%;margin:0}.card.title>.big,.card.title>.alt{flex:1 1 30%;margin:0;width:auto;min-height:38px;padding:7px 8px;font-size:15px}.card.title>.lt,.card.title>.mini,.card.title>.foot{flex:0 0 auto;margin:0 6px}.card.title .how span{font-size:12px;padding:4px 8px}.flag svg{width:40px;height:27px}.card h1{font-size:24px}.sub{font-size:14px}.lt{padding:3px 9px}}
-</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="fx"></div><div id="screen"></div></div>
 <script src="../commun/letchis-pont-studio.js" data-jeu="banc-du-lagon"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script>
 <script>
 /*!
  * KwFX Plaisir v1.0 « Mi kontan » : les réflexes qui font monter le plaisir de jeu, prêts à brancher dans n'importe quel jeu Kwélafé
@@ -235,7 +237,7 @@ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.
 K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
 if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
 const c=K.ctx;G.draw(c,dt);};
-K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return K.mode==='play'}})}catch(e){}
+K.boot=function(G){K.G=G;try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.3,actif:function(){return true}})}catch(e){}
 K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
 $('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
 })();
@@ -297,6 +299,18 @@ const SPC=13,WS=950,SPECIES=[
 {n:'Demoiselle',c:'#2a52c8',c2:'#7a9af0',inf:'Demoiselle : elle reste près de son abri dans le corail.'}];
 const FOOD=[{n:'Plancton',v:1,r:5,inf:'Plancton : la base de la chaîne alimentaire de la mer.'},{n:'Algue',v:2,r:8,inf:'Algue : une plante de la mer que beaucoup de poissons mangent.'},{n:'Crevette',v:4,r:8,inf:'Crevette : elle se cache dans les creux du récif.'}];
 let heal,me,bots,food,nets,eaten,need,hearts,wid,lvl,t0,hudT,seen,shake,flash,ptr,inv,cam,hurtN;
+/* v2 (10/12/2026) : séries de repas, bulles (aimant, courant), bancs plus petits qui s'écartent, flèches vers les bonus, poisson du jour, album, letchi précieux */
+let combo=0,comboT=0,comboMax=0,pu={a:0,c:0},bubs=[],bt=0,prec=null,PT=0,PN=240,P=null,jour=-1,jourOk=false;
+const COLS=()=>[{id:'garde-manger',nom:'Garde-manger du lagon',ids:['m0','m1','m2'],prime:3},{id:'cinq-bancs',nom:'Les cinq bancs du récif',ids:['e0','e1','e2','e3','e4'],prime:5}];
+function initP(){if(!P&&window.KwProgression){try{P=KwProgression.creer({jeu:'banc-du-lagon',niveaux:150,saisons:6})}catch(e){}}return P}
+function marque(id){if(!initP()||P.album.a(id))return;try{P.album.ajouter(id);P.missionsVerifier(COLS()).forEach(m=>{K.addLetchis(m.letchis);K.toast('Mission accomplie : '+m.nom+' ! +'+m.letchis+' letchis',3800);K.sfx('win')})}catch(e){}}
+const VAR=['etincelles','bulles','etoiles','feuilles','eclat','confettis','poussiereOr','pepite'];let vi=0;
+function comboHit(f){comboT=2.4;combo++;if(combo%2===0){try{K.fx.joue(VAR[vi++%VAR.length],{x:sx(me.x),y:sy(me.y),intensite:.5})}catch(e){}}if(combo>comboMax)comboMax=combo;marque('m'+f.k);if(combo%5===0){eaten+=2;K.float(sx(me.x),sy(me.y)-56,'Série ×'+combo+' ! +2','#ffe38a');if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'presque',sx(me.x),sy(me.y))}}
+function place(d){const a=Math.random()*6.283;return{x:Math.max(-WS+30,Math.min(WS-30,me.x+Math.cos(a)*d)),y:Math.max(-WS+30,Math.min(WS-30,me.y+Math.sin(a)*d))}}
+function spawnBub(){const q=place(300+Math.random()*200);bubs.push({x:q.x,y:q.y,k:Math.random()<.5?0:1,ph:Math.random()*6})}
+function spawnPrec(){const q=place(340+Math.random()*120);prec={x:q.x,y:q.y,ph:0,life:75};PT=0;PN=180+Math.random()*120;try{K.S().pt=0;K.S().pn=PN;K.persist()}catch(e){}K.toast('Un letchi précieux est apparu ! Suis la flèche dorée.',3600);K.sfx('bell')}
+function takePrec(){K.addLetchis(3);eaten+=5;K.float(sx(prec.x),sy(prec.y)-20,'Letchi précieux ! +3 letchis','#ffd35a');K.burst(sx(prec.x),sy(prec.y),30,'#ffd35a',120,1);try{K.fx.joue('poussiereOr',{x:sx(prec.x),y:sy(prec.y),intensite:.8});K.fx.joue('pepite',{x:sx(prec.x),y:sy(prec.y)})}catch(e){}if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(prec.x),sy(prec.y));prec=null;G.hudUp()}
+
 const S=()=>Math.min(K.W,K.H)/500;
 const sx=x=>(x-cam.x)*S()+K.W/2,sy=y=>(y-cam.y)*S()+K.H/2;
 const ell=(c,x,y,rx,ry,col,rot)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,6.283);c.fill()};
@@ -305,30 +319,43 @@ function follow(f){const s=f.seg;s[0].x=f.x;s[0].y=f.y;for(let i=1;i<s.length;i+
 function grow(f,n){while(f.seg.length<n){const l=f.seg[f.seg.length-1];f.seg.push({x:l.x,y:l.y})}}
 function spawnFood(near){const k=Math.random()<.07?2:Math.random()<.17?1:0;let x,y;if(near){const a=Math.random()*6.283,d=260+Math.random()*180;x=me.x+Math.cos(a)*d;y=me.y+Math.sin(a)*d}else{x=(Math.random()*2-1)*WS;y=(Math.random()*2-1)*WS}
 food.push({x:Math.max(-WS,Math.min(WS,x)),y:Math.max(-WS,Math.min(WS,y)),k:k,ph:Math.random()*6})}
-G.begin=function(n){lvl=n;wid=Math.min(5,Math.floor((n-1)/25));need=18+Math.floor(n*.55);eaten=0;heal=25;hearts=3;t0=0;hudT=0;shake=0;flash=0;inv=0;ptr={x:0,y:0,down:false};hurtN=0;
+G.begin=function(n){setTimeout(function(){try{K.fx.joue('bulles',{x:K.W/2,y:K.H/2,intensite:.6})}catch(e){}},0);lvl=n;wid=Math.min(5,Math.floor((n-1)/25));need=18+Math.floor(n*.55);eaten=0;heal=25;hearts=3;t0=0;hudT=0;shake=0;flash=0;inv=0;ptr={x:0,y:0,down:false};hurtN=0;
 try{seen=K.S().seenB||{}}catch(e){seen={}}
 me=mk(0,0,6,135);me.a=0;cam={x:0,y:0};food=[];for(let i=0;i<110;i++)spawnFood(false);
 bots=[];const nb=Math.min(11,2+Math.floor(n/14));for(let i=0;i<nb;i++){const sp=SPECIES[i%5],a=Math.random()*6.283,d=300+Math.random()*500;const b=mk(Math.cos(a)*d,Math.sin(a)*d,6+((Math.random()*10)|0),98+Math.random()*(20+n*.15));b.k=i%5;bots.push(b)}
 nets=[];const nn=n<5?0:Math.min(13,1+Math.floor(n/12));for(let i=0;i<nn;i++){const a=Math.random()*6.283,d=260+Math.random()*560,w=110+Math.random()*130,h=70+Math.random()*100;nets.push({x:Math.cos(a)*d,y:Math.sin(a)*d,w:w,h:h,vx:(Math.random()-.5)*(18+n*.12),vy:(Math.random()-.5)*(18+n*.12)})}
+combo=0;comboT=0;comboMax=0;pu={a:0,c:0};bubs=[];bt=14+Math.random()*8;prec=null;jourOk=false;
+try{const sv=K.S();PT=sv.pt||0;PN=sv.pn||(180+Math.random()*120)}catch(e){PT=0;PN=240}
+let dn=null;if(initP()){try{dn=P.elementDuJour(SPECIES.map(x=>x.n))}catch(e){}}jour=dn?SPECIES.findIndex(x=>x.n===dn):-1;
+if(jour>=0&&bots.length&&!bots.some(b=>b.k===jour))bots[bots.length-1].k=jour;
+spawnBub();
+let msg='Mange '+need+' pour finir · ★★★ : garde tes 3 cœurs.';if(jour>=0&&initP()&&!P.elementDuJourFait())msg+=' Poisson du jour : '+SPECIES[jour].n+' (+1 letchi).';
+K.toast(msg,4200);
 G.hudUp()};
 G.resize=function(){};
-G.hudUp=function(){K.hud('<div class="chip">Niveau '+lvl+'<small>'+WORLDS[wid][0]+'</small></div>','<div class="chip">'+Math.min(need,eaten)+' / '+need+'<small>ton banc : '+me.seg.length+' poissons</small></div>','<div class="chip" style="color:#ff8a8a">♥ '+hearts+' / 3</div>')};
+G.hudUp=function(){const pw=(pu.a>0?'<div class="chip" style="color:#9fe0ff">Aimant '+Math.ceil(pu.a)+' s</div>':'')+(pu.c>0?'<div class="chip" style="color:#ffe38a">Courant '+Math.ceil(pu.c)+' s</div>':'');K.hud('<div class="chip">Niveau '+lvl+'<small>'+WORLDS[wid][0]+'</small></div>','<div class="chip">'+Math.min(need,eaten)+' / '+need+'<small>ton banc : '+me.seg.length+' poissons</small></div>','<div class="chip" style="color:#ff8a8a">♥ '+hearts+' / 3</div>'+(combo>=2?'<div class="chip" style="color:#ffe38a">Série ×'+combo+'<small>mange vite</small></div>':'')+pw)};
 K.hand.down=function(x,y){if(K.mode!=='play')return;ptr={x:x,y:y,down:true}};
 K.hand.move=function(x,y){if(ptr)ptr.x=x,ptr.y=y};
 K.hand.up=function(){if(ptr)ptr.down=false};
-function hurt(why,x,y){if(inv>0||hearts<=0)return;inv=1.5;hearts--;hurtN++;eaten=Math.max(0,eaten-3);const l=Math.max(6,6+Math.floor(eaten*.45));me.seg.length=Math.min(me.seg.length,l);shake=.3;flash=.25;K.sfx('bad');K.float(sx(x),sy(y)-30,why,'#ffb0a0');G.hudUp();if(hearts<=0)setTimeout(()=>{if(K.mode==='play')G.lose()},500)}
-function note(key,txt){if(seen[key])return;seen[key]=1;try{K.S().seenB=seen;K.persist()}catch(e){}K.toast(txt,3200)}
-G.update=function(dt){t0+=dt;inv=Math.max(0,inv-dt);flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
+function hurt(why,x,y){if(inv>0||hearts<=0)return;inv=1.5;hearts--;hurtN++;eaten=Math.max(0,eaten-3);const l=Math.max(6,6+Math.floor(eaten*.45));me.seg.length=Math.min(me.seg.length,l);shake=.3;flash=.25;K.sfx('bad');try{K.fx.joue('poussiere',{x:sx(x),y:sy(y),intensite:.5})}catch(e){}K.float(sx(x),sy(y)-30,why,'#ffb0a0');G.hudUp();if(hearts<=0)setTimeout(()=>{if(K.mode==='play')G.lose()},500)}
+function note(key,txt){if(seen[key]||t0<4)return;seen[key]=1;try{K.S().seenB=seen;K.persist()}catch(e){}K.toast(txt,3200)}
+G.update=function(dt){t0+=dt;comboT=Math.max(0,comboT-dt);if(comboT===0&&combo){combo=0;G.hudUp()}pu.a=Math.max(0,pu.a-dt);pu.c=Math.max(0,pu.c-dt);inv=Math.max(0,inv-dt);flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
 /* direction : le banc nage vers le doigt */
 let target=null;if(G.botAngle)target=G.botAngle();else if(ptr&&ptr.down)target=Math.atan2(ptr.y-K.H/2,ptr.x-K.W/2);
 if(target!=null){let d=target-me.a;d=Math.atan2(Math.sin(d),Math.cos(d));me.a+=Math.max(-5*dt,Math.min(5*dt,d))}
-me.x+=Math.cos(me.a)*me.sp*dt;me.y+=Math.sin(me.a)*me.sp*dt;
+const vit=me.sp*(pu.c>0?1.45:1);me.x+=Math.cos(me.a)*vit*dt;me.y+=Math.sin(me.a)*vit*dt;
 if(Math.abs(me.x)>WS){me.x=Math.sign(me.x)*WS;me.a=Math.atan2(-me.y,-me.x)}if(Math.abs(me.y)>WS){me.y=Math.sign(me.y)*WS;me.a=Math.atan2(-me.y,-me.x)}
 follow(me);cam.x+=(me.x-cam.x)*Math.min(1,dt*7);cam.y+=(me.y-cam.y)*Math.min(1,dt*7);
 /* nourriture */
-for(let i=food.length-1;i>=0;i--){const f=food[i],F=FOOD[f.k],d=Math.hypot(f.x-me.x,f.y-me.y);if(d<F.r+16){food.splice(i,1);eaten+=F.v;grow(me,6+Math.floor(eaten*.45));if(eaten>=heal){heal+=25;if(hearts<3){hearts++;K.float(sx(me.x),sy(me.y)-40,'+1 cœur','#ff9aa0')}}K.sfx('tick');K.burst(sx(f.x),sy(f.y),F.v+3,f.k===0?'#bff6ff':f.k===1?'#8ee08a':'#ff9aa8',60,.4);if(f.k>0)K.float(sx(f.x),sy(f.y)-12,'+'+F.v,'#ffe38a');note('f'+f.k,F.inf);
+if(pu.a>0)for(const f of food){const dx=me.x-f.x,dy=me.y-f.y,m=Math.hypot(dx,dy);if(m<200&&m>1){const v=170*dt;f.x+=dx/m*v;f.y+=dy/m*v}}
+for(let i=food.length-1;i>=0;i--){const f=food[i],F=FOOD[f.k],d=Math.hypot(f.x-me.x,f.y-me.y);if(d<F.r+16){food.splice(i,1);eaten+=F.v;comboHit(f);grow(me,6+Math.floor(eaten*.45));if(eaten>=heal){heal+=25;if(hearts<3){hearts++;K.float(sx(me.x),sy(me.y)-40,'+1 cœur','#ff9aa0')}}K.sfx('tick');try{if(f.k||combo%2===0)K.fx.joue(['bulles','feuilles','etincelles'][f.k],{x:sx(f.x),y:sy(f.y),intensite:.25})}catch(e){}K.burst(sx(f.x),sy(f.y),F.v+3,f.k===0?'#bff6ff':f.k===1?'#8ee08a':'#ff9aa8',60,.4);if(f.k>0)K.float(sx(f.x),sy(f.y)-12,'+'+F.v,'#ffe38a');note('f'+f.k,F.inf);
 if(window.KwFX_PLAISIR&&eaten%5===0)window.KwFX_PLAISIR.celebrer(K.fx,'pousse',sx(me.x),sy(me.y));G.hudUp()}}
 while(food.length<110)spawnFood(Math.random()<.5);
+/* bulles, letchi précieux */
+for(let i=bubs.length-1;i>=0;i--){const b=bubs[i];if(Math.hypot(b.x-me.x,b.y-me.y)<28){bubs.splice(i,1);if(b.k===0){pu.a=8;K.toast('Bulle aimant : le plancton vient à toi !',2400)}else{pu.c=5;K.toast('Bulle courant : tu nages plus vite !',2400)}K.sfx('bell');K.burst(sx(b.x),sy(b.y),18,b.k?'#ffe38a':'#9fe0ff',90,.7);K.fx.joue(b.k?'vague':'bulles',{x:sx(b.x),y:sy(b.y),intensite:.6});G.hudUp()}}
+bt-=dt;if(bt<=0){bt=22+Math.random()*10;if(bubs.length<2)spawnBub()}
+PT+=dt;if(!prec&&PT>=PN)spawnPrec();
+if(prec){prec.ph+=dt;prec.life-=dt;if(Math.hypot(prec.x-me.x,prec.y-me.y)<28)takePrec();else if(prec.life<=0)prec=null}
 /* filets */
 for(const n of nets){n.x+=n.vx*dt;n.y+=n.vy*dt;if(Math.abs(n.x)>WS)n.vx*=-1;if(Math.abs(n.y)>WS)n.vy*=-1;
 const cx=Math.max(n.x-n.w/2,Math.min(me.x,n.x+n.w/2)),cy=Math.max(n.y-n.h/2,Math.min(me.y,n.y+n.h/2));if(Math.hypot(me.x-cx,me.y-cy)<12){hurt('Filet !',me.x,me.y);const dx=me.x-n.x,dy=me.y-n.y;me.a=Math.atan2(dy,dx);me.x+=Math.cos(me.a)*14;me.y+=Math.sin(me.a)*14}}
@@ -338,12 +365,15 @@ for(const n of nets){const dx=b.x-n.x,dy=b.y-n.y;if(Math.hypot(dx,dy)<Math.max(n
 if(Math.abs(b.x)>WS-60||Math.abs(b.y)>WS-60)b.ta=Math.atan2(-b.y,-b.x);
 let d=b.ta-b.a;d=Math.atan2(Math.sin(d),Math.cos(d));b.a+=Math.max(-2.2*dt,Math.min(2.2*dt,d));b.x+=Math.cos(b.a)*b.sp*dt;b.y+=Math.sin(b.a)*b.sp*dt;follow(b);
 for(let i=food.length-1;i>=0;i--){const f=food[i];if(Math.hypot(f.x-b.x,f.y-b.y)<20){food.splice(i,1);if(b.seg.length<34&&Math.random()<.3)grow(b,b.seg.length+1)}}
-const dh=Math.hypot(b.x-me.x,b.y-me.y);if(dh<70)note('b'+b.k,SPECIES[b.k].inf);
-for(let i=0;i<b.seg.length;i++){const s=b.seg[i];if(Math.hypot(s.x-me.x,s.y-me.y)<(i?9:12)+10){hurt('Un autre banc !',me.x,me.y);me.a=Math.atan2(me.y-s.y,me.x-s.x);break}}}
+const dh=Math.hypot(b.x-me.x,b.y-me.y);if(dh<70){note('b'+b.k,SPECIES[b.k].inf);marque('e'+b.k);note('gros','Nom rouge : un banc plus grand que toi, évite-le. Nom bleu : plus petit, il s\'écarte !');
+if(b.k===jour&&!jourOk){jourOk=true;if(initP()&&!P.elementDuJourFait()){const r=P.elementDuJourTrouve();K.addLetchis(r.letchis);K.toast('Poisson du jour trouvé : '+SPECIES[b.k].n+' ! +'+r.letchis+' letchi',3400);K.sfx('win')}}}
+b.scT=Math.max(0,(b.scT||0)-dt);
+for(let i=0;i<b.seg.length;i++){const s=b.seg[i];if(Math.hypot(s.x-me.x,s.y-me.y)<(i?9:12)+10){if(b.seg.length<=me.seg.length){if(!b.scT){b.scT=1.2;b.a=b.ta=Math.atan2(b.y-me.y,b.x-me.x);b.tm=2.5;K.float(sx(b.x),sy(b.y)-22,'Il s\'écarte','#bff6ff');K.sfx('pop')}}else{hurt('Un autre banc !',me.x,me.y);me.a=Math.atan2(me.y-s.y,me.x-s.x)}break}}}
 hudT-=dt;if(hudT<=0){hudT=.25;G.hudUp()}
 if(eaten>=need&&K.mode==='play')G.win()};
-G.win=function(){K.playing=false;K.finish({win:true,stars:hearts,line:'Ton banc compte '+me.seg.length+' poissons'+(hearts===3?', sans une seule touche !':'.')})};
-G.lose=function(){K.playing=false;K.finish({win:false,line:'Les filets et les autres bancs t\'ont arrêté. Garde tes distances et réessaie.'})};
+function sauve(){try{K.S().pt=PT;K.S().pn=PN;K.persist()}catch(e){}}
+G.win=function(){K.playing=false;sauve();try{K.fx.joue('confettis',{x:K.W/2,y:K.H/3,intensite:.8})}catch(e){}const bs=comboMax>=15?2:comboMax>=8?1:0;if(bs)K.addLetchis(bs);K.finish({win:true,stars:hearts,line:'Ton banc compte '+me.seg.length+' poissons'+(hearts===3?', sans une seule touche !':'.')+(comboMax>=3?' Série la plus longue : ×'+comboMax+(bs?' (+'+bs+' letchi'+(bs>1?'s':'')+' bonus).':'.'):'')})};
+G.lose=function(){K.playing=false;sauve();K.finish({win:false,line:'Les filets et les autres bancs t\'ont arrêté. Garde tes distances et réessaie.'})};
 function drawFish(c,f,s,T,mine){const sg=f.seg,n=sg.length,sp=mine?{c:'#ff8a3d',c2:'#fff1d6'}:SPECIES[f.k];
 const tail=sg[n-1],tp=sg[Math.max(0,n-2)];const ta=Math.atan2(tail.y-tp.y,tail.x-tp.x);
 c.save();c.translate(sx(tail.x),sy(tail.y));c.rotate(ta+Math.sin(T*8+f.x*.01)*.3);c.fillStyle=sp.c;c.beginPath();c.moveTo(0,0);c.lineTo(12*s,-9*s);c.lineTo(12*s,9*s);c.closePath();c.fill();c.restore();
@@ -351,16 +381,18 @@ for(let i=n-1;i>=0;i--){const q=sg[i],r=(i===0?11:Math.max(6.5,10.5-i*.07))*s;el
 const h=sg[0],hx=sx(h.x),hy=sy(h.y);const ca=Math.cos(f.a),sa=Math.sin(f.a);
 for(const k of[-1,1]){const ex=hx+ca*5*s-sa*k*5*s,ey=hy+sa*5*s+ca*k*5*s;ell(c,ex,ey,3.6*s,3.6*s,'#fff');ell(c,ex+ca*1.3*s,ey+sa*1.3*s,1.8*s,1.8*s,'#10202c')}
 if(mine&&inv>0&&Math.floor(T*14)%2){c.strokeStyle='rgba(255,120,120,.8)';c.lineWidth=3;c.beginPath();c.arc(hx,hy,16*s,0,6.283);c.stroke()}
-if(!mine){c.fillStyle='rgba(255,255,255,.88)';c.font='700 '+Math.max(9,10*s)+'px system-ui,sans-serif';c.textAlign='center';c.strokeStyle='rgba(0,40,70,.6)';c.lineWidth=3;c.strokeText(SPECIES[f.k].n,hx,hy-17*s);c.fillText(SPECIES[f.k].n,hx,hy-17*s)}}
+if(!mine){c.fillStyle='rgba(255,255,255,.88)';c.font='700 '+Math.max(9,10*s)+'px system-ui,sans-serif';c.textAlign='center';c.strokeStyle='rgba(0,40,70,.6)';c.lineWidth=3;c.strokeText(SPECIES[f.k].n,hx,hy-17*s);c.fillStyle=f.seg.length>me.seg.length?'#ffb0a0':'#bff6ff';c.fillText(SPECIES[f.k].n,hx,hy-17*s)}}
 G.draw=function(c,dt){const W=K.W,H=K.H,s=S(),T=performance.now()/1000,w=WORLDS[wid||0];
 const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,w[1]);g.addColorStop(1,w[2]);c.fillStyle=g;c.fillRect(0,0,W,H);if(!me)return;
 const sh=shake>0?(Math.random()-.5)*6:0;c.save();c.translate(sh,sh);
+if(window.KwFX_PLAISIR){KwFX_PLAISIR.ombresNuages(c,T,W,H,3)}
 /* fond : sable, coraux et rayons de lumière */
 const gs=210*s,ox=-(cam.x*s)%gs,oy=-(cam.y*s)%gs,ix=Math.floor(cam.x*s/gs),iy=Math.floor(cam.y*s/gs);
 for(let j=-1;j<=H/gs+1;j++)for(let i=-1;i<=W/gs+1;i++){const h=(((i+ix)*73856093)^((j+iy)*19349663))>>>0;const px=ox+i*gs+(h%97)/97*gs,py=oy+j*gs+(h%89)/89*gs;
 if(h%4===0){c.fillStyle='rgba(255,236,190,.16)';c.beginPath();c.ellipse(px,py,gs*.36,gs*.15,0,0,6.283);c.fill()}
 if(h%5===1){const col=['#ff7a8a','#ffb04a','#c070e0','#ff9ab8'][h%4];c.strokeStyle=col;c.lineWidth=5*s;c.lineCap='round';for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(px+k*7*s,py+8*s);c.quadraticCurveTo(px+k*10*s,py-8*s,px+k*13*s,py-22*s-Math.abs(k)*-3*s);c.stroke()}}}
-c.globalAlpha=.08;c.fillStyle='#fff';for(let i=0;i<4;i++){const x=(i*W/3+Math.sin(T*.4+i)*40);c.beginPath();c.moveTo(x,0);c.lineTo(x+60,0);c.lineTo(x-80+Math.sin(T*.3+i)*30,H);c.lineTo(x-170,H);c.closePath();c.fill()}c.globalAlpha=1;
+c.globalAlpha=.15;c.fillStyle='#fff';for(let i=0;i<5;i++){const x=(i*W/4+Math.sin(T*.9+i)*90);c.beginPath();c.moveTo(x,0);c.lineTo(x+60,0);c.lineTo(x-80+Math.sin(T*.3+i)*30,H);c.lineTo(x-170,H);c.closePath();c.fill()}c.globalAlpha=1;
+if(window.KwFX_PLAISIR){KwFX_PLAISIR.refletsMer(c,T,W,H,null,45);c.save();c.globalAlpha=.22;KwFX_PLAISIR.pailleEnQueue(c,T,((T*38)%(W+260))-130,H*.22+Math.sin(T*.5)*26,1.6*s);c.restore()}
 /* bords du monde */
 c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=3;c.setLineDash([10,10]);c.strokeRect(sx(-WS)-6,sy(-WS)-6,WS*2*s+12,WS*2*s+12);c.setLineDash([]);
 for(const f of food){const F=FOOD[f.k],x=sx(f.x),y=sy(f.y)+Math.sin(T*2+f.ph)*2;if(x<-20||y<-20||x>W+20||y>H+20)continue;
@@ -368,15 +400,26 @@ if(f.k===0){c.fillStyle='rgba(210,250,255,.9)';c.beginPath();c.arc(x,y,3.4*s,0,6
 else if(f.k===1){c.strokeStyle='#5fcf6a';c.lineWidth=2.6*s;for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(x,y+6*s);c.quadraticCurveTo(x+k*6*s+Math.sin(T*2+f.ph+k)*2,y-2*s,x+k*8*s,y-9*s);c.stroke()}}
 else{ell(c,x,y,7*s,4*s,'#ff8fa0',Math.sin(T+f.ph)*.4);c.strokeStyle='#ff5f7a';c.lineWidth=1.6*s;c.beginPath();c.arc(x+5*s,y-1,3*s,0,6.283);c.stroke()}}
 for(const n of nets){const x0=sx(n.x-n.w/2),y0=sy(n.y-n.h/2),W2=n.w*s,H2=n.h*s;c.fillStyle='rgba(90,60,30,.18)';c.fillRect(x0,y0,W2,H2);c.strokeStyle='rgba(235,200,140,.85)';c.lineWidth=1.4;c.beginPath();for(let i=0;i<=8;i++){c.moveTo(x0+W2*i/8,y0);c.lineTo(x0+W2*i/8,y0+H2)}for(let j=0;j<=5;j++){c.moveTo(x0,y0+H2*j/5);c.lineTo(x0+W2,y0+H2*j/5)}c.stroke();c.strokeStyle='#e8a24a';c.lineWidth=3.5;c.strokeRect(x0,y0,W2,H2);for(let i=0;i<=4;i++){ell(c,x0+W2*i/4,y0,4.5*s,4.5*s,'#ff6a3a')}}
+for(const b of bubs){const x=sx(b.x),y=sy(b.y)+Math.sin(T*2+b.ph)*3,r=15*s,col=b.k?'255,227,138':'159,224,255';const gr=c.createRadialGradient(x,y,r*.2,x,y,r*1.5);gr.addColorStop(0,'rgba('+col+',.5)');gr.addColorStop(1,'rgba('+col+',0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r*1.5,0,6.283);c.fill();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,6.283);c.stroke();c.fillStyle='rgba('+col+',.35)';c.fill();c.fillStyle='#fff';if(b.k){for(let k=0;k<2;k++){c.beginPath();c.moveTo(x-6*s+k*7*s,y-6*s);c.lineTo(x+1*s+k*7*s,y);c.lineTo(x-6*s+k*7*s,y+6*s);c.lineTo(x-3*s+k*7*s,y);c.fill()}}else{for(let k=0;k<5;k++){const a=T*2+k*1.256;c.beginPath();c.arc(x+Math.cos(a)*7*s,y+Math.sin(a)*7*s,1.8*s,0,6.283);c.fill()}}}
+if(prec){const x=sx(prec.x),y=sy(prec.y)+Math.sin(T*2.4)*3,r=11*s*(1+.07*Math.sin(T*5));const gr=c.createRadialGradient(x,y,r*.3,x,y,r*3);gr.addColorStop(0,'rgba(255,211,90,.55)');gr.addColorStop(1,'rgba(255,211,90,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r*3,0,6.283);c.fill();c.fillStyle='#3f8f3a';c.beginPath();c.ellipse(x+r*.4,y-r*1.05,r*.55,r*.25,-.5,0,6.283);c.fill();ell(c,x,y,r,r*.95,'#c8203a');c.fillStyle='#8e1226';for(let k=0;k<7;k++){c.beginPath();c.arc(x+Math.cos(k*.9)*r*.55,y+Math.sin(k*1.7)*r*.5,r*.11,0,6.283);c.fill()}ell(c,x-r*.3,y-r*.35,r*.3,r*.18,'rgba(255,255,255,.35)',-.5);c.fillStyle='#fff6c8';for(let k=0;k<4;k++){const a=T*1.5+k*1.57,d=r*1.7+Math.sin(T*3+k)*3;c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,1.8*s,0,6.283);c.fill()}}
 for(const b of bots)drawFish(c,b,s,T,false);drawFish(c,me,s,T,true);
 c.restore();if(flash>0){c.fillStyle='rgba(255,90,90,'+flash*.8+')';c.fillRect(0,0,W,H)}
+/* flèches vers les bonus hors de l'écran */
+{const cib=[];if(prec)cib.push({x:prec.x,y:prec.y,c:'#ffd35a',p:1});let bn=null,bd=1e9;for(const b of bubs){const d=Math.hypot(b.x-me.x,b.y-me.y);if(d<bd){bd=d;bn={x:b.x,y:b.y,c:b.k?'#ffe38a':'#9fe0ff'}}}if(bn)cib.push(bn);
+for(const q of cib){const tx=sx(q.x),ty=sy(q.y);if(tx>24&&tx<W-24&&ty>70&&ty<H-40)continue;const ang=Math.atan2(ty-H/2,tx-W/2),kx=(W/2-26)/Math.abs(Math.cos(ang)||1e-6),ky=(H/2-62)/Math.abs(Math.sin(ang)||1e-6),k=Math.min(kx,ky),ax=W/2+Math.cos(ang)*k,ay=H/2+Math.sin(ang)*k+11;c.save();c.translate(ax,ay);c.rotate(ang);c.globalAlpha=.55+.4*Math.sin(T*6);c.fillStyle=q.c;c.strokeStyle='rgba(10,20,30,.7)';c.lineWidth=3;c.beginPath();c.moveTo(14,0);c.lineTo(-8,-10);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore()}}
 /* repère de direction quand le doigt est posé */
 if(ptr&&ptr.down){c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=3;c.beginPath();c.arc(ptr.x,ptr.y,22,0,6.283);c.stroke()}
 const bw=Math.min(300,W*.7),bx=(W-bw)/2,by=H-24;c.fillStyle='rgba(10,20,30,.5)';c.fillRect(bx,by,bw,10);c.fillStyle='#bff6ff';c.fillRect(bx,by,bw*Math.min(1,eaten/need),10);
 K.drawParts(c);K.drawFloat(c)};
-G.dbg=()=>({me:me,bots:bots,food:food,nets:nets,eaten:eaten,need:need,hearts:hearts,t0:t0,hurtN:hurtN,WS:WS});
+G.dbg=()=>({me:me,bots:bots,food:food,nets:nets,eaten:eaten,need:need,hearts:hearts,t0:t0,hurtN:hurtN,WS:WS,combo:combo,comboMax:comboMax,pu:pu,bubs:bubs,prec:prec,PT:PT,PN:PN,jour:jour});
+G.avancerPrec=()=>{PT=PN};
 G.titleExtra=()=>'';
 
+/* KwFX réel : sons ElevenLabs de la sonothèque et effets, à la place des bruitages synthétiques (repli conservé) */
+let RFX=null;try{RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'banc-du-lagon',manga:0,conteneur:document.querySelector('#fx'),sonotheque:'kwfx-sons/biblio/',sonsPack:Object.assign({},{bonne:'kwfx-sons/biblio/base/bonne.mp3',clic:'kwfx-sons/biblio/base/clic.mp3',oiseau:'kwfx-sons/biblio/base/oiseau.mp3',vent:'kwfx-sons/biblio/base/vent.mp3'},['erreur','niveau','victoire','defaite','impact','volcan','combo','coupe','pepite','presque','debut','eclat','bulles'].reduce((o,n)=>(o[n]='kwfx-sons/pack/'+n+'.mp3',o),{}))})}catch(e){RFX=null}
+if(RFX){K.fx=RFX;const synth=K.sfx,M={ok:['bonne',.5],bad:['erreur',.5],pop:['clic',.4],win:['victoire',.55],tick:['clic',.16],splash:['bulles',.4],bell:['pepite',.5]};K.sfx=function(t){if(K.S().mute)return;const m=M[t];if(!m)return;try{if(t==='tick'&&Math.random()<.5)return;RFX.son(m[0])}catch(e){synth(t)}}}
+/* le Maître écoute les touchers avant l'écho de KwFX Plaisir (même instant, ordre stable) */
+try{if(RFX&&RFX.iakwfx&&window.KwFX.iakwfx.maitre)RFX.iakwfx({jeu:'banc-du-lagon'}).maitre({auto:true,journal:false})}catch(e){}
 K.boot(G);
 
 </script><script src="kwelafe-fx-drapeau.js"></script>
