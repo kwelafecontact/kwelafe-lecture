@@ -111,11 +111,21 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   let nv=0;if(lieux&&!/[?&]vasques=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);
    lieux.filter(b=>b.riv).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
      const cible=b.r*.85,nb=q.bas+Math.max(0,cible-q.bas)*f,dv=nb-q.bas;if(dv<=0)return;q.bas=nb;q.levre+=dv;q.larg=Math.max(q.larg,nb);touche=true;}));if(touche)nv++;});}
+  // Les rivières ne franchissent pas de crête (11 déc. 2026) : là où le sol de la rivière dépasse de plus de 45 m son point le plus bas déjà passé, le tronçon est retiré (l'eau ne remonte pas) ; elle reprend plus bas quand le sol redescend. ?crete=0 coupe.
+  if(!/[?&]crete=0\b/.test(location.search)){let cut=0;const R3=[];
+   const prot=q=>lieux&&lieux.some(b=>b.riv&&Math.hypot(q.x-b.x,q.z-b.z)<b.r*2.5);
+   RSEC.forEach(S=>{let run=[],rm=1e9,gap=false,lm=1e9;const fin=()=>{if(run.length>=3)R3.push(run);run=[];};
+    S.forEach(q=>{const g=solKm(q.x,q.z),p=prot(q);
+     if(!gap){if(g<=rm+.045||p){run.push(q);if(g<rm)rm=g;}else{gap=true;lm=rm;fin();cut++;}}
+     else if(g<=lm||p){gap=false;run=[q];rm=g;}else cut++;});fin();});
+   if(cut){RSEC=R3;console.log('Franchissements de crête retirés : '+cut+' sections');}}
   // Embouchures adoucies (11 déc. 2026) : sur les 0,3 km avant la mer, la gorge s'amincit (largeur, parois, profondeur) au lieu de s'arrêter net. ?embouchures=0 coupe.
   if(!/[?&]embouchures=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);let ne=0;RSEC.forEach(S=>{const e=S[S.length-1];if(!e||solKm(e.x,e.z)>.03)return;ne++;
    S.forEach(q=>{const f=Math.min(1,Math.max(0,(e.L-q.L)/.35));if(f>=1)return;if(lieux&&lieux.some(b=>b.riv&&Math.hypot(q.x-b.x,q.z-b.z)<b.r*1.15))return;const k=.3+.7*sm(f);q.larg*=k;q.bas*=k;q.levre*=k;q.tablier*=k;q.prof*=Math.max(.45,k);});});if(ne)console.log('Embouchures adoucies : '+ne);}
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
-  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});if(nv)console.log('Vasques élargies dans les gorges : '+nv);};
+  GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});if(nv)console.log('Vasques élargies dans les gorges : '+nv);
+  // l'eau d'un bassin est à niveau avec l'eau de sa rivière (surface plane, même hauteur que le courant qui la traverse)
+  if(lieux){const niv=RSEC.map(S=>RV.geometrieGorge(S,solKm).niveaux);let na=0;lieux.filter(b=>b.riv).forEach(b=>{let best=1e9,y=null;RSEC.forEach((S,i)=>S.forEach((q,k)=>{const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<best){best=d;y=niv[i][k];}}));if(y!==null&&best<.5){b.y=y+.0009;na++;}});if(na)console.log('Bassins mis à niveau de leur rivière : '+na);}};
  // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
  const HY=window.KwFX_HYDRO;const hydroEcarts=[];
  const convKm=(lat,lon)=>{const [qx,qy]=geoLL(lat,lon);return px2w(qx,qy);};
@@ -145,6 +155,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
    else{const m=meilleurSite(a.x,a.z,r,b.id==='grand-etang'?.5:(cote?.3:.45),cote);if(m){dep=Math.hypot(m.x-a.x,m.z-a.z);x=m.x;z=m.z;}}
    dejaB.push({x,z});hydroEcarts.push({type:'bassin',id:b.id,ancre:a.ancre,distKm:+a.distKm.toFixed(2),deplaceKm:+dep.toFixed(2),platAvantM:Math.round(plAvant*1000),platApresM:Math.round(platitude(x,z,r)*1000),altM:Math.round(solKm(x,z)*1000)});
    return {id:b.id,nom:b.nom,x,z,r,riv:!!a.ancre,cuvette:!a.ancre&&true};});
+  lieuxB.forEach(b=>{if(b.r>.13)b.r=.13;});   // un lac plus large qu'une gorge (Grand Étang) devient une vasque de 0,13 km de rayon : au-delà, la gorge forme une spirale
   // Ruisseaux d'alimentation (11 déc. 2026) : un bassin qui n'est ni dans le lit d'une rivière ni au pied d'une chute n'existait que comme une flaque. Chacun reçoit un ruisseau qui remonte la ligne de plus grande pente (amont), traverse sa vasque et repart vers l'aval (mer ou fond de vallée), avec une chute là où la pente est forte (au moins 25 m sur 0,28 km). Tracé du jeu, pas une rivière réelle. ?ruisseaux=0 coupe.
   if(RV&&!/[?&]ruisseaux=0\b/.test(location.search)){try{
    const pxw=(x,z)=>[x/KM+W/2,z/KM+H/2],grad=(x,z)=>{const d=.12;return [solKm(x+d,z)-solKm(x-d,z),solKm(x,z+d)-solKm(x,z-d)];};

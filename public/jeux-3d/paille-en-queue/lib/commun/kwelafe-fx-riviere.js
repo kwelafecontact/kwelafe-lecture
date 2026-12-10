@@ -213,6 +213,16 @@
     // Garde-fou (10 déc. 2026) : quand le tracé franchit une crête, la régression « l'eau ne remonte pas » creusait un fond à des centaines de mètres sous le sol, et la paroi se voyait comme une dalle brune géante. Le fond ne descend jamais à plus de 4 profils (au moins 25 m) sous le sol de la section.
     for (var jc = 0; jc < S.length; jc++) { var dmax = Math.max(S[jc].prof * 3, 0.034); if (ybs[jc] < yb0s[jc] - dmax) ybs[jc] = yb0s[jc] - dmax; }
     for (var j3 = 0; j3 < S.length; j3++) { ywMin = Math.min(ywMin, ybs[j3] + S[j3].prof * 0.45); yws.push(Math.max(ywMin, ybs[j3] + S[j3].prof * 0.2)); }
+    /* Fluide (11 déc. 2026) : l'eau ne remonte jamais vers l'aval, et une embouchure arrive au niveau de la mer. (1) niveau d'eau en minimum glissant le long du cours ;
+       (2) sur les 0,35 km avant une côte (sol < 30 m), le niveau descend linéairement jusqu'à 0,3 m ; (3) le fond reste au moins 0,8 m sous l'eau (toujours décroissant). */
+    for (var jm = 1; jm < yws.length; jm++) if (yws[jm] > yws[jm - 1]) yws[jm] = yws[jm - 1];
+    var em = S[S.length - 1];
+    if (em && sol(em.x, em.z) < 0.03) {
+      var j0 = S.length - 1; while (j0 > 0 && em.L - S[j0 - 1].L < 0.35) j0--;
+      var y0 = yws[j0];
+      for (var jq = j0; jq < yws.length; jq++) { var fq = Math.min(1, Math.max(0, (em.L - S[jq].L) / 0.35)); yws[jq] = Math.min(yws[jq], 0.0003 + fq * (y0 - 0.0003)); }
+    }
+    for (var jb = 0; jb < ybs.length; jb++) if (ybs[jb] > yws[jb] - 0.0008) ybs[jb] = yws[jb] - 0.0008;
     for (var i = 0; i < S.length; i++) {
       var s = S[i];
       var xl = s.x + s.nx * s.levre, zl = s.z + s.nz * s.levre, xr = s.x - s.nx * s.levre, zr = s.z - s.nz * s.levre;

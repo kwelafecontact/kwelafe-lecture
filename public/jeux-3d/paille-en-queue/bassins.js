@@ -40,7 +40,8 @@ export function creerBassins({scene,solKm,lieux,small}){
     groupe.add(me);mats.push(m);sorties.push({id:b.id,x:b.x,z:b.z,y,r});
     // rochers de basalte sur le bord (graine fixe : toujours les mêmes)
     let s=(bi+1)*2654435761>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
-    for(let k=0;k<N;k++){const a=k/N*Math.PI*2+rnd()*.35,rr=r*(.98+rnd()*.28),x=b.x+Math.cos(a)*rr,z=b.z+Math.sin(a)*rr,gy=b.surf?b.surf(x,z):solKm(x,z);
+    for(let k=0;k<N;k++){if(b.riv)break;   // dans une gorge, les parois sont déjà la roche : pas d'anneau de rochers posé au niveau du sol, au-dessus de l'eau
+      const a=k/N*Math.PI*2+rnd()*.35,rr=r*(.98+rnd()*.28),x=b.x+Math.cos(a)*rr,z=b.z+Math.sin(a)*rr,gy=b.surf?b.surf(x,z):solKm(x,z);
       if(gy<=0&&y<=.001&&rnd()<.5)continue;const sz=r*(.07+rnd()*.1);rochers.push([x,Math.max(gy,y-.0006)+sz*.25,z,sz,rnd()*6.28,.7+rnd()*.5,.78+rnd()*.5]);}
   });
 
