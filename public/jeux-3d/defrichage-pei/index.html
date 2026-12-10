@@ -421,11 +421,13 @@ if(!ecoSeen['r'+best]&&Object.keys(ecoSeen).length<4){ecoSeen['r'+best]=1;K.toas
 function sweep(x0,y0,x1,y1,R){const xa=Math.max(0,Math.floor((Math.min(x0,x1)-R)/CS)),xb=Math.min(cn-1,Math.floor((Math.max(x0,x1)+R)/CS)),ya=Math.max(0,Math.floor((Math.min(y0,y1)-R)/CS)),yb=Math.min(cn-1,Math.floor((Math.max(y0,y1)+R)/CS));
 for(let cy=ya;cy<=yb;cy++)for(let cx=xa;cx<=xb;cx++){const i=cy*cn+cx;if(!gt[i])continue;if(distSeg((cx+.5)*CS,(cy+.5)*CS,x0,y0,x1,y1)>R+CS*.25)continue;if(t0-gc[i]<.28)continue;gc[i]=t0;gh[i]--;
 if(gh[i]<=0)cutCell(i,cx,cy);else herbe((cx+.5)*CS,(cy+.5)*CS,gt[i]-1,3)}}
+let lastNom=0;
 function cutCell(i,cx,cy){const k=gt[i]-1;gk[i]=k;gt[i]=0;gat[i]=t0;cutN++;streak++;streakT=1.3;if(streak>streakMax)streakMax=streak;
 const X=sx((cx+.5)*CS),Y=sy((cy+.5)*CS);herbe((cx+.5)*CS,(cy+.5)*CS,k,9);
 if(gfm[i]){gfm[i]=0;for(const f of GF)if(f.i===i)f.alive=false;dur+=2;K.float(X,Y-30,'Foyer éteint ! +2 s','#ffb0b0');K.sfx('win');gard('nature','foyer d\'envahissante éteint',1);try{K.fx.evenement('pepite',{x:X,y:Y})}catch(_){}if(!ecoSeen.f){ecoSeen.f=1;K.toast('Foyer coupé : la plante mère ne repousse plus autour d\'elle.',3400)}}
 const n=performance.now();if(n-lastSfx>130){lastSfx=n;son('herbe',.5,420,150)}
 rec(X,Y,'coupe');
+if(n-lastNom>260&&SP[k]){lastNom=n;K.float(X,Y-18,SP[k].n,'#ffffff')}
 if(!seen[k]){seen[k]=1;try{K.S().seen=seen;K.persist()}catch(_){}K.toast(SP[k].inf,3200)}marque('e'+k);gard('nature','plante envahissante coupée',1);if(!gdSeen[k]){gdSeen[k]=1;gard('patrimoine','envahissante reconnue',1,k===0?['péi','du pays']:null)}
 if(k===jour&&!jourOk){jourOk=true;if(initP()&&!PG.elementDuJourFait()){const r=PG.elementDuJourTrouve();K.addLetchis(r.letchis);K.toast('Plante du jour coupée : '+SP[k].n+' ! +'+r.letchis+' letchi',3400);K.sfx('win')}}
 if(gsp[i]){takeSpecial(gsp[i]-1,X,Y);gsp[i]=0;gard('richesse','fleur indigène sauvée',1)}
@@ -554,7 +556,7 @@ if(P.inv>0&&Math.floor(T*14)%2)c.globalAlpha=.5;
 ell(c,px,py,11*s,12*s,'#d6212b');ell(c,px,py-9*s,7.5*s,7.5*s,'#c68a5a');ell(c,px,py-13*s,16*s,6*s,'#e6c85a');ell(c,px,py-15*s,8*s,5.5*s,'#f0d878');c.globalAlpha=1;
 if(smoke>0){c.fillStyle='rgba(220,230,238,'+Math.min(.5,smoke*.5)+')';for(let k=0;k<7;k++){const a=T*.8+k*.9,d=(1-smoke)*130*s+20*s;c.beginPath();c.arc(px+Math.cos(a)*d,py+Math.sin(a)*d*.7,(16+k*3)*s,0,6.283);c.fill()}}
 for(const wp of wasps)insect(c,wp,s,T);
-if(window.KwFX_PLAISIR){KwFX_PLAISIR.papillons(c,T,{x:0,y:H*.1,l:W,h:H*.8},8);if(KwFX_PLAISIR.pailleEnQueue){c.save();c.globalAlpha=.85;KwFX_PLAISIR.pailleEnQueue(c,T,((T*46)%(W+260))-130,H*.2+Math.sin(T*.6)*22,1.5*s);c.restore()}}
+if(window.KwFX_PLAISIR){KwFX_PLAISIR.papillons(c,T,{x:0,y:H*.1,l:W,h:H*.8},8);}
 c.restore();
 if(flash>0){c.fillStyle='rgba(214,33,43,'+flash*.9+')';c.fillRect(0,0,W,H)}
 /* danger : le bord de l'écran rougit quand des piqueuses sont proches */
