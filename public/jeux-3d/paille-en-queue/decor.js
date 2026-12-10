@@ -96,7 +96,7 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
   IF.count=f;nF=f;IF.instanceMatrix.needsUpdate=true;if(IF.instanceColor)IF.instanceColor.needsUpdate=true;}
 
  // ---------- bancs de poissons : dos argentés à la surface et sauts, dans la mer autour de l'oiseau ----------
- const NS=small?3:5,NPF=small?8:12,CAPFi=NS*NPF;
+ const NS=small?5:9,NPF=small?10:16,CAPFi=NS*NPF;
  const GFi=fusion([boule(.5,0,0,0,.42,.38,1.5,'#ffffff'),[new T.ConeGeometry(.22,.45,4),'#b9c9d6',M(0,0,-.95,1,1,1,0)],[new T.BoxGeometry(.04,.3,.35),'#8fa6b8',M(0,.2,-.1)]]);
  const IFi=new T.InstancedMesh(GFi,new T.MeshBasicMaterial({vertexColors:true}),CAPFi);IFi.frustumCulled=false;IFi.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(IFi);
  const FCOL=['#e9f1f7','#cfe0ee','#f4d27a','#9fc3dc'];for(let i=0;i<CAPFi;i++)IFi.setColorAt(i,new T.Color(FCOL[Math.floor(i/NPF)%FCOL.length]));if(IFi.instanceColor)IFi.instanceColor.needsUpdate=true;

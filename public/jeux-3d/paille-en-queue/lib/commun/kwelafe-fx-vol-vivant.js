@@ -24,7 +24,7 @@
     return SAISONS.printemps;
   }
   // ----- Baleines à bosse : présentes de juillet à octobre (~), 12 à 16 m, souffle haut, sauts (« breaching »)
-  var BALEINES = { MOIS: [7, 8, 9, 10], LONGUEUR_M: 14, NB: 4, SAUT_TOUS_LES: [22, 55], SOUFFLE_TOUS_LES: [9, 18],
+  var BALEINES = { MOIS: [7, 8, 9, 10], LONGUEUR_M: 14, NB: 7, SAUT_TOUS_LES: [22, 55], SOUFFLE_TOUS_LES: [9, 18],
     texte: 'Les baleines à bosse (Megaptera novaeangliae) quittent l\'Antarctique pour La Réunion de juillet à octobre environ. Elles mesurent 12 à 16 m, soufflent un jet d\'eau et sautent parfois hors de l\'eau. Il faut les observer à distance, avec des professionnels.' };
   function baleinesPresentes(mois, saisonForcee) { if (saisonForcee) return saisonForcee === 'hiver'; return BALEINES.MOIS.indexOf(mois) >= 0; }
   // ----- Nuages : plafond sur les Hauts (~1 800 à 2 500 m selon le jour), nappes dans les cirques le matin, brouillard au volcan
