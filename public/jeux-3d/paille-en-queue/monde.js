@@ -51,13 +51,13 @@ const mat=new T.MeshStandardMaterial({map:tex,roughness:.93,vertexColors:true});
 // KwTerrain HD 2.3: material detail only; original elevation and UV mapping unchanged.
 const lavaCv=document.createElement('canvas');lavaCv.width=640;lavaCv.height=512;const lavaTex=new T.CanvasTexture(lavaCv);lavaTex.flipY=false;lavaTex.colorSpace=T.NoColorSpace;lavaTex.minFilter=T.LinearFilter;lavaTex.generateMipmaps=false;
 const rivCv=document.createElement('canvas');rivCv.width=640;rivCv.height=512;{const c=rivCv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,640,512);}const rivTex=new T.CanvasTexture(rivCv);rivTex.flipY=false;rivTex.colorSpace=T.NoColorSpace;rivTex.minFilter=T.LinearFilter;rivTex.magFilter=T.LinearFilter;rivTex.generateMipmaps=false;
-const terrainHDUniforms={kwRiv:{value:rivTex},kwTerrainAmount:{value:0},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
+const terrainHDUniforms={kwRiv:{value:rivTex},kwTerrainAmount:{value:0},kwMatiere:{value:q.get('matiere')==='0'?0:1},kwTerrainDetail:{value:0},kwLava:{value:lavaTex},kwLavaSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},kwLavaGlow:{value:.5}};
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,terrainHDUniforms);
- shader.vertexShader='varying vec3 kwGroundPosition;\n'+shader.vertexShader;
- shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkwGroundPosition=position;');
- shader.fragmentShader=`varying vec3 kwGroundPosition;
- uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow;
+ shader.vertexShader='varying vec3 kwGroundPosition;varying vec3 kwGN;\n'+shader.vertexShader;
+ shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkwGroundPosition=position;kwGN=normal;');
+ shader.fragmentShader=`varying vec3 kwGroundPosition;varying vec3 kwGN;
+ uniform float kwTerrainAmount,kwTerrainDetail,kwLavaGlow,kwMatiere;
  uniform sampler2D kwLava;uniform sampler2D kwRiv;uniform vec2 kwLavaSize;
  float kwHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float kwNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kwHash(i),kwHash(i+vec2(1,0)),f.x),mix(kwHash(i+vec2(0,1)),kwHash(i+vec2(1,1)),f.x),f.y);}
@@ -65,7 +65,7 @@ mat.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  if(kwTerrainAmount>0.001){
  vec3 gp=kwGroundPosition;
- vec3 gn=normalize(cross(dFdx(gp),dFdy(gp)));
+ vec3 gn=kwMatiere>.5?normalize(kwGN):normalize(cross(dFdx(gp),dFdy(gp)));
  float slope=1.-abs(gn.y);
  float land=smoothstep(.002,.035,gp.y);
  float rock=smoothstep(.12,.48,slope)*land;
@@ -90,6 +90,16 @@ mat.onBeforeCompile=shader=>{
  mixed=mix(mixed,mixed*vec3(1.35,.86,.7),terre*.5);
  diffuseColor.rgb=mix(base,mixed*(1.+grain*land),kwTerrainAmount);
  float cl=smoothstep(.09,.34,slope)*land*(1.-.55*green*(1.-smoothstep(.34,.6,slope)));
+ // matière du sol à moyenne distance (11 déc. 2026) : pentes moyennes en terre rouge, replats en herbe, couleur qui casse les grands aplats, détail fin qui s'efface avec la distance
+ {float dm=distance(cameraPosition,gp);float f1=1.-smoothstep(.8,5.,dm),f2=1.-smoothstep(.15,1.6,dm);
+  float mm=kwNoise(gp.xz*5.3+vec2(2.,6.))*.5+kwNoise(gp.xz*17.+vec2(8.,1.))*.3+kwNoise(gp.xz*64.+vec2(4.,9.))*.2*f1+kwNoise(gp.xz*210.+vec2(7.,3.))*.15*f2;
+  float terreR=smoothstep(.10,.30,slope)*(1.-smoothstep(.40,.62,slope))*land*(1.-green*.5)*smoothstep(.3,.7,mm);
+  float herbe=green*(1.-rock)*land*smoothstep(.25,.75,1.-mm);
+  float kk=kwMatiere*kwTerrainAmount;vec3 col=diffuseColor.rgb;
+  col=mix(col,col*vec3(1.28,.82,.64),terreR*.45*kk);
+  col*=1.+(mm-.5)*.34*kk*land;
+  col=mix(col,col*vec3(.9,1.08,.82),herbe*.3*kk);
+  diffuseColor.rgb=col;}
  // éboulis au pied des parois : plus clairs, grenus, seulement en altitude (le bas est cultivé)
  float foot=smoothstep(.11,.26,slope)*(1.-smoothstep(.27,.5,slope))*land*smoothstep(.15,.6,gp.y)*(1.-green);
  vec3 scree=vec3(.47,.42,.37)*(.78+.45*kwNoise(gp.xz*(26.+70.*(1.-fade)))+.0);
@@ -154,13 +164,15 @@ mat.onBeforeCompile=shader=>{
  }
  }`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- {vec3 g2=kwGroundPosition;vec3 gn2=normalize(cross(dFdx(g2),dFdy(g2)));float sl=1.-abs(gn2.y);float rk=smoothstep(.22,.55,sl)*smoothstep(.002,.035,g2.y)*kwTerrainAmount*(1.-smoothstep(2.,9.,distance(cameraPosition,g2)));
- vec2 nn=vec2(kwNoise(g2.xz*60.+g2.y*40.),kwNoise(g2.zx*60.-g2.y*35.))-.5;normal=normalize(normal+vec3(nn.x,nn.y,0.)*.28*rk);}`);
+ {vec3 g2=kwGroundPosition;vec3 gn2=kwMatiere>.5?normalize(kwGN):normalize(cross(dFdx(g2),dFdy(g2)));float sl=1.-abs(gn2.y);float rk=smoothstep(.22,.55,sl)*smoothstep(.002,.035,g2.y)*kwTerrainAmount*(1.-smoothstep(2.,9.,distance(cameraPosition,g2)));
+ vec2 nn=vec2(kwNoise(g2.xz*60.+g2.y*40.),kwNoise(g2.zx*60.-g2.y*35.))-.5;normal=normalize(normal+vec3(nn.x,nn.y,0.)*.28*rk);
+ float fb=(1.-smoothstep(.4,6.,distance(cameraPosition,g2)))*kwMatiere*kwTerrainAmount*smoothstep(.002,.035,g2.y);
+ vec2 nb=vec2(kwNoise(g2.xz*48.+vec2(1.3,.7)),kwNoise(g2.zx*48.+vec2(5.1,2.9)))-.5;normal=normalize(normal+vec3(nb.x,nb.y,0.)*.22*fb);}`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD27';
+mat.customProgramCacheKey=()=> 'kwTerrainHD28';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
