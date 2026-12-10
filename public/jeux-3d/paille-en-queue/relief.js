@@ -101,11 +101,29 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  // chutes calculées : on retire celles qui doublent une chute nommée à moins de 1,2 km
  NET.chutes.filter(c=>!nommees.some(q=>Math.hypot(q[0]-c.px,q[1]-c.py)*KM<1.2)).forEach((c,i)=>faire({id:'chute'+i,nom:'Cascade',haut:c.haut,large:Math.min(26,10+Math.sqrt(c.debit)*1.2),icone:'💧',texte:null},c.px,c.py,false));
 
+ // ---------- repères lointains (10 déc. 2026) : vu du ciel, chaque chute garde un filet d'eau blanche et une brume au pied, visibles de loin ----------
+ // un ruban vertical blanc qui garde toujours la même largeur à l'écran, et un halo de brume au pied ; ils s'effacent de près, quand la vraie chute (ruban, embruns) prend le relais.
+ const filet=document.createElement('canvas');filet.width=32;filet.height=128;
+ {const c=filet.getContext('2d'),g=c.createLinearGradient(0,0,32,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.35,'rgba(255,255,255,.85)');g.addColorStop(.5,'rgba(255,255,255,1)');g.addColorStop(.65,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,128);
+  c.globalCompositeOperation='destination-in';const v=c.createLinearGradient(0,0,0,128);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(.25,'rgba(0,0,0,1)');v.addColorStop(.85,'rgba(0,0,0,1)');v.addColorStop(1,'rgba(0,0,0,.7)');c.fillStyle=v;c.fillRect(0,0,32,128);}
+ const filetTex=new T.CanvasTexture(filet);
+ const lointains=/[?&]chutes3=0\b/.test(location.search)?[]:liste.filter(c=>c.hy-c.by>.015).map(c=>{
+  const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:filetTex,transparent:true,depthWrite:false,fog:false,opacity:0,side:T.DoubleSide}));m.frustumCulled=false;m.renderOrder=4;m.visible=false;scene.add(m);
+  const h=new T.Sprite(new T.SpriteMaterial({map:brumeTex,transparent:true,depthWrite:false,opacity:0,fog:false}));h.renderOrder=4;h.visible=false;h.frustumCulled=false;scene.add(h);
+  return {c,m,h,haut:Math.max(.02,c.hy-c.by)};});
+ function lointain(nuit){
+  const cx=camera.position.x,cz=camera.position.z,cy=camera.position.y;
+  for(const L of lointains){const c=L.c,dd=Math.hypot(cx-c.bx,cz-c.bz);
+   const a=Math.max(0,Math.min(1,(dd-1.2)/1.8))*(1-Math.max(0,Math.min(1,(dd-8)/6)))*(1-nuit*.5);
+   const on=a>.02;L.m.visible=on;L.h.visible=on;if(!on)continue;
+   const w=Math.max(c.emb?c.emb.larg*1.6:.01,dd*.0075),hh=Math.max(L.haut,.03)*1.05;
+   L.m.position.set((c.bx+c.hx)/2,c.by+hh/2,(c.bz+c.hz)/2);L.m.rotation.set(0,Math.atan2(cx-c.bx,cz-c.bz),0);L.m.scale.set(w,hh,1);L.m.material.opacity=a*Math.min(1,.5+(c.emb?c.emb.eau:.5)*.7)*.9;
+   const r=Math.max(.09,dd*.022);L.h.position.set(c.bx,c.by+r*.22,c.bz);L.h.scale.setScalar(r);L.h.material.opacity=a*.55;}}
  const dist=(x,z,c)=>Math.hypot(x-c.bx,z-c.bz);
  // Débit des rivières ralenti (8 déc. 2026) : le temps de l'écoulement avance à 40 % de la vitesse normale ; ?riv=1 pour l'ancien débit.
  let tRiv=0;const VIT_RIV=/[?&]riv=1\b/.test(location.search)?1:.4;
  return {cascades:liste,bassins:BAS_LIEUX,hydroEcarts,reseau:NET,riviereReelle:reel,sectionsRivieres:RSEC,gorges:GORGES,
-  maj(t,dt,nuit){if(BAS)BAS.maj(t,nuit);if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.8*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
+  maj(t,dt,nuit){if(BAS)BAS.maj(t,nuit);if(GORGES){tRiv+=(dt||0)*VIT_RIV;GORGES.maj(tRiv,dt,nuit);}lointain(nuit||0);liste.forEach((c,i)=>{c.tex.offset.y-=dt*(.55+.12*i);const E2=c.emb;if(E2){const dd=Math.hypot(camera.position.x-c.bx,camera.position.z-c.bz),on=dd<4.5;E2.pts3.visible=on;if(on){const fa=(1-Math.min(1,dd/4.5))*E2.eau*(1-nuit*.6);for(let k=0;k<E2.NP;k++){let f=E2.ph[k]+dt*(.35+.25*E2.sd[k*3+1]);if(f>1)f-=1;E2.ph[k]=f;const r=E2.larg*(.6+2.2*f)*1.6,hh=.006+.1*Math.sqrt(f)*E2.sd[k*3+1];E2.pp[k*3]=c.bx+E2.sd[k*3]*r+Math.sin(t*.8+k)*.002;E2.pp[k*3+1]=c.by+.003+hh;E2.pp[k*3+2]=c.bz+E2.sd[k*3+2]*r;const a=Math.sin(Math.PI*f)*.8*fa;E2.cc[k*3]=E2.cc[k*3+1]=E2.cc[k*3+2]=a;}E2.pts3.geometry.attributes.position.needsUpdate=true;E2.pts3.geometry.attributes.color.needsUpdate=true;}}c.brumes.forEach((sp,k)=>{sp.material.opacity=(.42+.2*Math.sin(t*1.3+k*2+i))*(1-nuit*.5);});});
    const tr=host.terrain;if(tr)tr.uniforms.kwLavaGlow.value=.1+1.1*nuit;},
   suivre(x,z){for(const c of liste){if(!c.vu&&c.d.texte&&dist(x,z,c)<.55){c.vu=true;return c.d;}}return null;},
   proche(x,z){let k=0;for(const c of liste){k=Math.max(k,1-dist(x,z,c)/1.3);}return Math.max(0,k);},
