@@ -55,7 +55,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   for(let k=0;k<NP;k++){ph[k]=Math.random();sd[k*3]=Math.random()-.5;sd[k*3+1]=.6+Math.random()*.8;sd[k*3+2]=Math.random()-.5;}
   const gp=new T.BufferGeometry();gp.setAttribute('position',new T.BufferAttribute(pp,3));gp.setAttribute('color',new T.BufferAttribute(cc,3));
   const pts3=new T.Points(gp,new T.PointsMaterial({map:brumeTex,size:small?.06:.048,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));pts3.frustumCulled=false;pts3.renderOrder=5;scene.add(pts3);
-  const haut0=pts[0],[hx,hz]=px2w(haut0[0],haut0[1]),hy=Math.max(0,solKm(hx,hz)),eau=Math.min(1,.45+haute*1.2);
+  const haut0=pts[0],[hx,hz]=px2w(haut0[0],haut0[1]),hy=Math.max(by+.003,Math.max(0,solKm(hx,hz))),eau=Math.min(1,.45+haute*1.2);
   liste.push({d,tex,mesh,brumes,bx,bz,by,hx,hz,hy,vu:false,v:Math.random(),emb:{pts3,ph,sd,pp,cc,NP,eau,larg}});};
  R.CASCADES.forEach(d=>{const [px,py]=geoLL(d.lat,d.lon);faire(d,px,py,true);});
 
