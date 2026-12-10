@@ -24,22 +24,27 @@ vec3 bsBasalte(vec2 q){vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;vec2 id=vec2
     sh.fragmentShader=BAS+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float roche=1.-smoothstep(.5,.98,vColor.r);vec3 bz=bsBasalte(bsWP.xz*260.)*(.55+.55*smoothstep(.28,.7,vColor.r));bz=mix(bz,bz*vec3(.8,.9,.95),1.-smoothstep(.28,.45,vColor.r));diffuseColor.rgb=mix(diffuseColor.rgb,bz,roche);}');};
   mat.customProgramCacheKey=()=>'cuvette-bassin';
   const cv=tr.rivCv,cx=cv.getContext('2d'),Sx=cv.width/W,Sy=cv.height/H;cx.fillStyle='#f00';
-  const N=small?28:44,liste=[];
+  const liste=[];
   lieux.filter(b=>b.cuvette).forEach((b,bi)=>{
-    const riv=b.cuvette==='riviere',r=b.r,Rb=r*(riv?1.5:2),Rh=Rb+(riv?.04:.07),Rp=Rh+(riv?.06:.1);
+    const riv=b.cuvette==='riviere',r=b.r,Rb=r*(riv?1.5:2),Rh=Rb+.07,Rp=Rh+.1;
     // niveau de l'eau : un peu au-dessous du quart le plus bas du sol autour, pour que l'eau reste dans une vraie cuvette
     const an=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;an.push(solKm(b.x+Math.cos(a)*r*1.3,b.z+Math.sin(a)*r*1.3));}an.sort((p,q)=>p-q);
     let wl=Math.max(.0006,an[2]-.0003);
     if(riv){const c=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2;c.push(solKm(b.x+Math.cos(a)*r*.6,b.z+Math.sin(a)*r*.6));}c.push(solKm(b.x,b.z));c.sort((p,q)=>p-q);wl=Math.max(.0006,c[1]-.0004);}   // rivière : l'eau suit le fond du chenal déjà creusé
     const prof=r*.22;
-    const haut=(x,z)=>{const d=Math.hypot(x-b.x,z-b.z),g=solKm(x,z);
+    const dSeg=(px,pz,a,c)=>{const vx=c.x-a.x,vz=c.z-a.z,l=vx*vx+vz*vz||1e-9,t=Math.max(0,Math.min(1,((px-a.x)*vx+(pz-a.z)*vz)/l));return Math.hypot(px-a.x-vx*t,pz-a.z-vz*t);};
+    const dCanal=(x,z)=>{let m=9;(b.canaux||[]).forEach(P=>{for(let i=0;i<P.length-1;i++){const d=dSeg(x,z,P[i],P[i+1]);if(d<m)m=d;}});return m;};
+    const haut=(x,z)=>{const h=base(x,z);if(!b.canaux)return h;const dm=dCanal(x,z);if(dm>=.05)return h;const g=solKm(x,z),k=1-lisse(Math.max(0,Math.min(1,(dm-.015)/.035))),fond=Math.max(wl-.0004,g-.005);return h*(1-k)+Math.min(h,fond)*k;};
+    const base=(x,z)=>{const d=Math.hypot(x-b.x,z-b.z),g=solKm(x,z);
       if(d<=r*.92){const q=d/(r*.92);return wl-prof*(1-q*q);}
       if(d<=Rb){const s=lisse(Math.min(1,(d-r*.92)/(Rb-r*.92))),a=Math.atan2(z-b.z,x-b.x),rug=(h2(Math.round(a*7),bi)-.5)*.0009*(1-s)*Math.min(1,(d-r*.92)/(r*.3));return wl+(g-wl)*s+rug;}
       return g-.0004;};
+
     b.y=wl+.0007;b.surf=(x,z)=>Math.max(haut(x,z),wl-.0002);
     // trou dans le terrain
     cx.beginPath();cx.arc((b.x/KM+W/2)*Sx,(b.z/KM+H/2)*Sy,Rh/KM*Sx,0,Math.PI*2);cx.fill();
     // pièce à maille fine : anneaux plus serrés près de l'eau
+    const N=b.canaux&&b.canaux.length?(small?64:96):(small?28:44);
     const rad=[0,.4*r,.75*r,.92*r,r,1.08*r,1.2*r,1.35*r,1.55*r,1.78*r,Rb,Rb+(Rh-Rb)*.5,Rh,Rh+(Rp-Rh)*.5,Rp];
     const pos=[],uv=[],col=[],idx=[];
     rad.forEach((rr,ri)=>{const n=ri===0?1:N;for(let k=0;k<n;k++){const a=k/N*Math.PI*2,x=b.x+Math.cos(a)*rr,z=b.z+Math.sin(a)*rr,y=haut(x,z);pos.push(x,y,z);
@@ -49,6 +54,10 @@ vec3 bsBasalte(vec2 q){vec2 i=floor(q),f=fract(q);float d1=9.,d2=9.;vec2 id=vec2
     for(let k=0;k<N;k++){idx.push(0,dep(1)+(k+1)%N,dep(1)+k);}
     for(let ri=1;ri<rad.length-1;ri++)for(let k=0;k<N;k++){const a=dep(ri)+k,b2=dep(ri)+(k+1)%N,c=dep(ri+1)+k,d=dep(ri+1)+(k+1)%N;idx.push(a,b2,c,b2,d,c);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+    (b.canaux||[]).forEach((P,ci)=>{const pos2=[],idx2=[];const pts=[];for(let i=0;i<P.length-1;i++){const a=P[i],c=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(c.x-a.x,c.z-a.z)/.025));for(let k=0;k<n;k++)pts.push({x:a.x+(c.x-a.x)*k/n,z:a.z+(c.z-a.z)*k/n});}pts.push(P[P.length-1]);
+      pts.forEach((q,i)=>{const nx=pts[Math.min(pts.length-1,i+1)],pv=pts[Math.max(0,i-1)];let dx=nx.x-pv.x,dz=nx.z-pv.z;const nn=Math.hypot(dx,dz)||1;dx/=nn;dz/=nn;const w=.017,y=Math.max(haut(q.x,q.z),wl-.0003)+.0013;pos2.push(q.x-dz*w,y,q.z+dx*w,q.x+dz*w,y,q.z-dx*w);if(i){const a2=(i-1)*2;idx2.push(a2,a2+1,a2+2,a2+1,a2+3,a2+2);}});
+      const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(pos2,3));g2.setIndex(idx2);g2.computeVertexNormals();g2.computeBoundingSphere();
+      const m2=new T.Mesh(g2,new T.MeshBasicMaterial({color:0x2fb0c0,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m2.name='canal-'+b.id+'-'+ci;m2.renderOrder=3;m2.frustumCulled=false;scene.add(m2);});
     const m=new T.Mesh(g,mat);m.name='cuvette-'+b.id;m.frustumCulled=true;scene.add(m);liste.push({id:b.id,wl,rayon:r});
   });
   if(liste.length)tr.rivTex.needsUpdate=true;

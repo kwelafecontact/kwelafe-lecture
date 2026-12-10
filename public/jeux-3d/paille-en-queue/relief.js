@@ -109,7 +109,8 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  let gorgesFaites=false;
  const faireGorges=lieux=>{if(gorgesFaites||!(RV&&NET.rivieres.length&&RSEC.length))return;gorgesFaites=true;
   // Lacs (11 déc. 2026) : un bassin large (Grand Étang) n'est pas traversé par une gorge, qui y dessinait une spirale. Le ruisseau s'arrête au bord du lac (entrée) et repart de l'autre bord (sortie).
-  if(lieux){const grands=lieux.filter(b=>b.riv&&b.r>=.1);if(grands.length){const R5=[];RSEC.forEach(S=>{let run=[];const dedans=q=>grands.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<b.r*3.4);const fin=()=>{if(run.length>=3)R5.push(run);run=[];};S.forEach(q=>{if(dedans(q))fin();else run.push(q);});fin();});RSEC=R5;}}
+  if(lieux){const grands=lieux.filter(b=>b.riv&&b.r>=.1);grands.forEach(b=>{b.canaux=[];RSEC.forEach(S=>{let cur=[];const fin=()=>{if(cur.length>=2)b.canaux.push(cur);cur=[];};S.forEach(q=>{if(Math.hypot(q.x-b.x,q.z-b.z)<b.r*3.65)cur.push({x:q.x,z:q.z});else fin();});fin();});});
+   if(grands.length){const R5=[];RSEC.forEach(S=>{let run=[];const dedans=q=>grands.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<b.r*3.4);const fin=()=>{if(run.length>=3)R5.push(run);run=[];};S.forEach(q=>{if(dedans(q))fin();else run.push(q);});fin();});RSEC=R5;}}
   let nv=0;if(lieux&&!/[?&]vasques=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);
    lieux.filter(b=>b.riv&&b.r<.1).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
      const cible=b.r*.85,nb=q.bas+Math.max(0,cible-q.bas)*f,dv=nb-q.bas;if(dv<=0)return;q.bas=nb;q.levre+=dv;q.larg=Math.max(q.larg,nb);touche=true;}));if(touche)nv++;});}
