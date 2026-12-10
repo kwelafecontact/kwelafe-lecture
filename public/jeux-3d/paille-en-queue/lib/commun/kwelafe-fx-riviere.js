@@ -120,7 +120,39 @@
       for (i = 0; i < n; i++) { S[i].x += S[i].nx * dec2[i]; S[i].z += S[i].nz * dec2[i]; }
     }
     // Tête de rivière sur une paroi : on retire (8 sections au plus) les premières sections dont le sol tombe de plus de 30 m à côté ; l'eau commence au pied de la paroi.
-    for (var tr = 0; tr < 8 && S.length > 12 && surplomb(S[0].x, S[0].z, -(S[1].z - S[0].z) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1), (S[1].x - S[0].x) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1)) > 0.04; tr++) S.shift();
+    for (var tr = 0; tr < 40 && S.length > 12 && surplomb(S[0].x, S[0].z, -(S[1].z - S[0].z) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1), (S[1].x - S[0].x) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1)) > 0.03; tr++) S.shift();
+    // Cheminement propre (10 déc. 2026) : (1) une boucle où le tracé se recoupe est supprimée (le point de croisement la remplace) ; (2) un demi-tour brutal (plus de 120° sur un tronçon court) est retiré ; (3) un trou de plus de 150 m entre deux sections reçoit des sections intermédiaires, replacées au fond du vallon ; (4) le tout est refait jusqu'à ce que le tracé soit net.
+    (function nettoyer() {
+      function inter(a, b, c, d) { var den = (b.x - a.x) * (d.z - c.z) - (b.z - a.z) * (d.x - c.x); if (Math.abs(den) < 1e-12) return null; var t = ((c.x - a.x) * (d.z - c.z) - (c.z - a.z) * (d.x - c.x)) / den, u = ((c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x)) / den; return (t > 0 && t < 1 && u > 0 && u < 1) ? [t, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t] : null; }
+      function mix(a, b, t) { var o = {}; for (var key in a) { o[key] = (typeof a[key] === 'number' && typeof b[key] === 'number') ? a[key] + (b[key] - a[key]) * t : a[key]; } return o; }
+      for (var tour = 0; tour < 6; tour++) {
+        var change = false, m = S.length, a, b, j;
+        for (a = 0; a < m - 3 && !change; a++) for (b = a + 2; b < m - 1; b++) {
+          if (Math.abs(S[a].x - S[b].x) > 0.6 || Math.abs(S[a].z - S[b].z) > 0.6) continue;
+          var X = inter(S[a], S[a + 1], S[b], S[b + 1]);
+          if (X && b - a <= 60) { var np = mix(S[a], S[a + 1], X[0]); np.x = X[1]; np.z = X[2]; S.splice(a + 1, b - a, np); change = true; break; }
+        }
+        for (j = 1; j < S.length - 1; j++) {
+          var p0 = S[j - 1], p1 = S[j], p2 = S[j + 1], ax = p1.x - p0.x, az = p1.z - p0.z, bx = p2.x - p1.x, bz = p2.z - p1.z, la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+          if (la < 1e-9 || lb < 1e-9) { S.splice(j, 1); j--; change = true; continue; }
+          var cs = (ax * bx + az * bz) / (la * lb);
+          if (cs < -0.5 && Math.min(la, lb) < 0.1) { S.splice(j, 1); j--; change = true; }
+        }
+        for (j = 0; j < S.length - 1; j++) {
+          var dd = Math.hypot(S[j + 1].x - S[j].x, S[j + 1].z - S[j].z);
+          if (dd > 0.15) {
+            var nb = Math.ceil(dd / 0.1) - 1, ins = [], u;
+            for (u = 1; u <= nb; u++) {
+              var f = u / (nb + 1), q2 = mix(S[j], S[j + 1], f), best = 0, bh = 1e9, dir = Math.hypot(S[j + 1].x - S[j].x, S[j + 1].z - S[j].z) || 1, tnx = -(S[j + 1].z - S[j].z) / dir, tnz = (S[j + 1].x - S[j].x) / dir, k2;
+              for (k2 = -4; k2 <= 4; k2++) { var h2 = sol(q2.x + tnx * k2 * 0.012, q2.z + tnz * k2 * 0.012) + Math.abs(k2) * 0.0006; if (h2 < bh) { bh = h2; best = k2; } }
+              q2.x += tnx * best * 0.012; q2.z += tnz * best * 0.012; ins.push(q2);
+            }
+            Array.prototype.splice.apply(S, [j + 1, 0].concat(ins)); j += nb; change = true;
+          }
+        }
+        if (!change) break;
+      }
+    })();
     n = S.length;
     var L = 0;
     for (i = 0; i < n; i++) {
