@@ -28,3 +28,4 @@ Papang est la dernière version de la carte : on y travaille, plus dans le dép�
 - Le fichier `kwelafe-fx-flore3d.js` de ce dossier est la version du Studio (flamboyant, bananier et filao refaits), qui remplace l'ancienne copie locale.
 - Test : `python3 tests/papang-filao-browser.py` (filaos présents, source Plante 3D, repli, aucune erreur de chargement, captures `tests/papang-filao*.png`). Règles du décor : `node outils/tester-decor.mjs`.
 - Limites : fluidité non mesurée (rendu logiciel seulement), non testé sur iPhone/iPad ; le filao de Plante 3D reste plus lourd que les autres arbres du décor. Non Stable.
+- Taille (10 déc. 2026, 10 h) : le filao paraissait petit ; `HAUT.filao` passe de 0,032 à 0,048 (environ 1,5 fois le cocotier, filao réel de 15 à 25 m).
