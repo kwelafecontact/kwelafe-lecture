@@ -131,8 +131,16 @@ const solKw=(q.get('sol')==='0'||!window.KwFX_SOL)?null:window.KwFX_SOL.applique
 await new Promise(ok=>{if(window.KwFX_VOL)return ok();const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-vol.js?v=18';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
 const RELIEF=window.KwFX_VOL&&window.KwFX_VOL.RELIEF;
 let mesh;
+// Pentes adoucies (10 déc. 2026) : les sommets et les pentes raides sont lissés (flou 2 passes, rayon 3 pixels = environ 210 m) et la roche découpée est atténuée ;
+// le littoral, les plaines et les rivières gardent leur altitude exacte. `?pentes=0` pour retrouver l'ancien relief.
+const PENTES=q.get('pentes')!=='0',hLisse=(()=>{if(!PENTES)return null;const R=3,a=new Float32Array(h),b=new Float32Array(h.length);
+ for(let pass=0;pass<2;pass++){
+  for(let y=0;y<H;y++){let acc=0;const o=y*W;for(let x=-R;x<=R;x++)acc+=a[o+Math.max(0,Math.min(W-1,x))];for(let x=0;x<W;x++){b[o+x]=acc/(2*R+1);acc+=a[o+Math.min(W-1,x+R+1)]-a[o+Math.max(0,x-R)];}}
+  for(let x=0;x<W;x++){let acc=0;for(let y=-R;y<=R;y++)acc+=b[Math.max(0,Math.min(H-1,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=acc/(2*R+1);acc+=b[Math.min(H-1,y+R+1)*W+x]-b[Math.max(0,y-R)*W+x];}}}
+ return a;})();
+const lisseAt=(px,py)=>{const x=Math.max(0,Math.min(W-1.001,px)),y=Math.max(0,Math.min(H-1.001,py)),a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,i=b*W+a;return(hLisse[i]*(1-u)+hLisse[i+1]*u)*(1-v)+(hLisse[i+W]*(1-u)+hLisse[i+W+1]*u)*v;};
 (function build(){const stride=small?3:2,sx=Math.floor((W-1)/stride),sy=Math.floor((H-1)/stride),g=new T.PlaneGeometry((W-1)*KM,(H-1)*KM,sx,sy);g.rotateX(-Math.PI/2);const p=g.attributes.position;
-for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);let m2=m;if(RELIEF&&m>30){const sl=Math.hypot(sample(px+2,py)-sample(px-2,py),sample(px,py+2)-sample(px,py-2))/(4*KM*1000);m2=m+RELIEF.roche(px,py,m,sl);}p.setXYZ(i,(px-W/2)*KM,m>0?m2*EX/1000:m*.15/1000,(py-H/2)*KM);}
+for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m0=sample(px,py);let m=m0;if(PENTES&&m0>60){const k=Math.min(1,Math.max(0,(m0-60)/340));m=m0+(lisseAt(px,py)-m0)*k*.9;}let m2=m;if(RELIEF&&m0>30){const sl=Math.hypot(sample(px+2,py)-sample(px-2,py),sample(px,py+2)-sample(px,py-2))/(4*KM*1000);m2=m+RELIEF.roche(px,py,m0,sl)*(PENTES?.35:1);}p.setXYZ(i,(px-W/2)*KM,m>0?m2*EX/1000:m*.15/1000,(py-H/2)*KM);}
 g.computeVertexNormals();const colors=new Float32Array(p.count*3);
 for(let y=0;y<=sy;y++)for(let x=0;x<=sx;x++){const i=y*(sx+1)+x,px=x*(W-1)/sx,py=y*(H-1)/sy,m=sample(px,py);let occ=0;if(m>0){occ=Math.max(0,sample(px+6,py)-m)+Math.max(0,sample(px-6,py)-m)+Math.max(0,sample(px,py+6)-m)+Math.max(0,sample(px,py-6)-m);}colors.fill(1-Math.min(.28,occ/1800),i*3,i*3+3);}
 g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeBoundingSphere();mesh=new T.Mesh(g,mat);s.add(mesh);})();
