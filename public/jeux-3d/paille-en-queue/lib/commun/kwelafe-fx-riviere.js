@@ -99,6 +99,29 @@
       for (var ps = 0; ps < 2; ps++) { var d2 = dec.slice(); for (i = 1; i < n - 1; i++) d2[i] = dec[i - 1] * 0.25 + dec[i] * 0.5 + dec[i + 1] * 0.25; dec = d2; }
       for (i = 0; i < n; i++) { S[i].x += S[i].nx * dec[i]; S[i].z += S[i].nz * dec[i]; }
     }
+    // Fond de vallée (10 déc. 2026) : les sections encore en surplomb (sol à plus de 12 m plus bas à moins de 28 m) cherchent jusqu'à 140 m de chaque côté la position où le surplomb est le plus faible, sans monter sur le versant.
+    function surplomb(x, z, nx, nz) {
+      var yc = sol(x, z), m = 0, dq, k2;
+      for (k2 = 0; k2 < 3; k2++) { dq = [0.01, 0.02, 0.04][k2]; m = Math.max(m, yc - sol(x + nx * dq, z + nz * dq), yc - sol(x - nx * dq, z - nz * dq)); }
+      return m;
+    }
+    for (var rf = 0; rf < 3; rf++) {
+      var dec2 = [], chg = 0;
+      for (i = 0; i < n; i++) {
+        var q2 = S[i], s0 = surplomb(q2.x, q2.z, q2.nx, q2.nz), b2 = 0;
+        if (s0 > 0.009) {
+          var sc0 = s0, yc0 = sol(q2.x, q2.z);
+          for (k = -12; k <= 12; k++) { if (!k) continue; var d3 = k * 0.012, x3 = q2.x + q2.nx * d3, z3 = q2.z + q2.nz * d3, sv = surplomb(x3, z3, q2.nx, q2.nz) + Math.max(0, sol(x3, z3) - yc0) * 0.5 + Math.abs(d3) * 0.02; if (sv < sc0 * 0.7) { sc0 = sv; b2 = d3; } }
+        }
+        dec2.push(b2); if (b2) chg++;
+      }
+      if (!chg) break;
+      for (var ps2 = 0; ps2 < 2; ps2++) { var d4 = dec2.slice(); for (i = 1; i < n - 1; i++) d4[i] = dec2[i - 1] * 0.25 + dec2[i] * 0.5 + dec2[i + 1] * 0.25; dec2 = d4; }
+      for (i = 0; i < n; i++) { S[i].x += S[i].nx * dec2[i]; S[i].z += S[i].nz * dec2[i]; }
+    }
+    // Tête de rivière sur une paroi : on retire (8 sections au plus) les premières sections dont le sol tombe de plus de 30 m à côté ; l'eau commence au pied de la paroi.
+    for (var tr = 0; tr < 8 && S.length > 12 && surplomb(S[0].x, S[0].z, -(S[1].z - S[0].z) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1), (S[1].x - S[0].x) / (Math.hypot(S[1].x - S[0].x, S[1].z - S[0].z) || 1)) > 0.04; tr++) S.shift();
+    n = S.length;
     var L = 0;
     for (i = 0; i < n; i++) {
       var a = S[Math.max(0, i - 1)], b = S[Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, m = Math.hypot(dx, dz) || 1;
