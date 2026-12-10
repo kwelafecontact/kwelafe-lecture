@@ -1,7 +1,7 @@
 // Humain (10 déc. 2026) : un bouton transforme le papangue en petit personnage qui marche sur l'île.
 // Aucun moteur modifié : le personnage pilote la même position E (x, z, y, cap) que l'oiseau, la forêt, l'habitat et la faune le suivent donc.
 // Unité du monde : 1 u = 1 km, donc 1,7 m = 0,0017.
-export function creerHumain({T,scene,solKm,limites}){
+export function creerHumain({T,scene,solKm,limites,interdit=()=>false}){
   const H=.0017,g=new T.Group();g.visible=false;scene.add(g);
   const M=(c,r=.8)=>new T.MeshStandardMaterial({color:c,roughness:r});
   const peau=M('#c98a5a'),tshirt=M('#c8322b'),short=M('#2b4a6b'),cheveux=M('#2a1d16'),chaussure=M('#f2efe6');
@@ -25,7 +25,7 @@ export function creerHumain({T,scene,solKm,limites}){
     HM.cap+=ent.vire*dt*2.2;
     const v=ent.monte;const cible=Math.max(-.45,v)*VITESSE;HM.vit+=(cible-HM.vit)*Math.min(1,dt*7);
     const dx=Math.sin(HM.cap)*HM.vit*dt,dz=Math.cos(HM.cap)*HM.vit*dt;
-    const ok=(x,z)=>solKm(x,z)>.0004&&Math.abs(x)<limites.x&&Math.abs(z)<limites.z;
+    const ok=(x,z)=>solKm(x,z)>.0004&&!interdit(x,z)&&Math.abs(x)<limites.x&&Math.abs(z)<limites.z;
     const y0=solKm(E.x,E.z),nx=E.x+dx,nz=E.z+dz;
     const pente=(solKm(nx,nz)-y0)/Math.max(1e-6,Math.hypot(dx,dz));   // trop raide : on glisse, on ne monte pas un mur
     if(ok(nx,nz)&&pente<1.4){E.x=nx;E.z=nz;}

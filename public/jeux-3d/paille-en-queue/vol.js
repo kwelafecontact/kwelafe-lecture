@@ -560,18 +560,23 @@ const FAUNE=creerFaune({scene:s,host,E,VOL,solKm,small,vu:VUS,W,H,KM,land,couleu
  card(`${o.icone} ${o.nom}`,`<i>${o.latin}</i><br>${o.texte}<br><b>${VOL.echelle(id)}</b> (envergure d'environ ${o.envergure} cm).`,11000);}});
 host.extra.push(()=>{majPose();});
 // Humain (10 déc. 2026) : un bouton transforme le papangue en personnage qui marche sur l'île. ?humain=0 pour le couper.
-const HM=creerHumain({T,scene:s,solKm,limites:{x:W*KM/2,z:H*KM/2}});
+const dansBassin=(x,z)=>!!(REL&&REL.bassins&&REL.bassins.some(b=>Math.hypot(b.x-x,b.z-z)<b.r*1.08));
+const HM=creerHumain({T,scene:s,solKm,limites:{x:W*KM/2,z:H*KM/2},interdit:dansBassin});
+let HUM_CACHES=[];
 const humBtn=$('vhum'),humLab=humBtn.querySelector('small'),humIco=humBtn.querySelector('span');
 if(/[?&]humain=0\b/.test(location.search))humBtn.style.display='none';
 function majHum(){humBtn.style.display=!paused&&!/[?&]humain=0\b/.test(location.search)?'block':'none';}
 host.extra.push(majHum);
 humBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(paused)return;
  if(!HM.actif){if(E.pose){VOL.pose.decoller(E);egg.visible=false;}
-  const eau=solKm(E.x,E.z)<=.0004;
+  const eau=solKm(E.x,E.z)<=.0004||dansBassin(E.x,E.z);
   if(eau){card('🚶 Pas dans l\'eau','Pour devenir humain, survole la terre ferme : une plage, un champ, une clairière.',4500);return;}
-  HM.activer(E);document.body.classList.add('hum');humLab.textContent='Oiseau';humIco.textContent='🪶';fxe('niveau');
+  // les colonnes de lieux et les balises de mission sont faites pour l'oiseau (jusqu'à 70 m de large) : vues à pied, ce sont des éclats jaunes qui flottent. On les cache pendant la marche.
+  HUM_CACHES=[];s.traverse(o=>{if(!o.isMesh||!o.visible||!o.material)return;const gt=o.geometry&&o.geometry.type,pr=(o.geometry&&o.geometry.parameters)||{};
+   if((gt==='ConeGeometry'&&o.material.type==='MeshBasicMaterial'&&o.material.color&&o.material.color.getHex()===0xffd24a)||(o.material.transparent&&((gt==='CylinderGeometry'&&(pr.height||0)>=.2)||(gt==='RingGeometry'&&(pr.outerRadius||0)>=.01)))){o.visible=false;HUM_CACHES.push(o);}});
+  HM.activer(E);document.body.classList.add('hum');humLab.textContent='Oiseau';humIco.textContent='🪶';
   card('🚶 Tu es un humain','Glisse le doigt vers le haut pour avancer, sur les côtés pour tourner. Tu ne peux pas marcher dans la mer. Touche « Oiseau » pour reprendre ton envol.',7000);}
- else{HM.desactiver(E);document.body.classList.remove('hum');humLab.textContent='Humain';humIco.textContent='🚶';fxe('bonus');}});
+ else{HUM_CACHES.forEach(o=>o.visible=true);HUM_CACHES=[];HM.desactiver(E);document.body.classList.remove('hum');humLab.textContent='Humain';humIco.textContent='🚶';fxe('bonus');}});
 let FLORE=null,DECOR=null;
 // Forêt tropicale dense (KwFX Forêt dense) : une tuile qui suit l'oiseau, indigène seulement (île d'avant la colonisation). ?foret=0 pour la couper.
 let FORET=null;
