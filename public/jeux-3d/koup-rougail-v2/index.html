@@ -196,7 +196,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { creerLetchiPrecieux, environnementBijoutier, briserLetchi } from '../commun/letchi-precieux.js';
+import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 import { GestionnairePerf, dprCible, appareil, afficherSecours, reveillerAudio, endormirAudio, journal, libererCanvas } from '../commun/performances.js';
 
@@ -1055,6 +1055,7 @@ function tenterLetchi() {
   if ((!letchiVu && temps > 18) || (temps > 8 && Math.random() < 0.035)) setTimeout(() => { if (etat === 'jeu') lancerLetchi(); }, rnd(300, 800));
 }
 function lancerLetchi() {
+  if (!cadencePrecieux.demander()) return;
   const lp = creerLetchiPrecieux(THREE, { qualite: QUALITE >= 2 ? 2 : 1, envMap: envBijoutier, tourne: 1.4, tailleEclats: 0.9 });
   lp.objet.scale.setScalar(0.8);
   const x0 = rnd(-viewW * 0.3, viewW * 0.3), y0 = -viewH / 2 - 1.2, g = 11, vy = Math.sqrt(2 * g * (rnd(viewH * 0.12, viewH * 0.32) - y0)), tVol = 2 * vy / g;
