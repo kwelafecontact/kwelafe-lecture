@@ -89,10 +89,20 @@ export function creerBassins({scene,solKm,lieux,small}){
     chutes.push({pts,pp,cc,ph,sd,NP,ix,iz,y:y0,r,H,lat:[-uz,ux]});
   });
   if(rochers.length){
-    const geo=new T.IcosahedronGeometry(1,0),mat=new T.MeshLambertMaterial({color:0xffffff});
-    const im=new T.InstancedMesh(geo,mat,rochers.length),M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),P=new T.Vector3(),C=new T.Color();
-    rochers.forEach((o,i)=>{Q.setFromEuler(new T.Euler(o[4]*.4,o[4],o[4]*.3));S.set(o[3]*o[5],o[3]*.7,o[3]*o[6]);P.set(o[0],o[1],o[2]);M.compose(P,Q,S);im.setMatrixAt(i,M);const v=.13+.12*((i*37)%11)/11;C.setRGB(v,v*.97,v*.95);im.setColorAt(i,C);});
-    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.name='bassins-rochers';groupe.add(im);
+    // Rochers de basalte variés (10 déc. 2026) : quatre formes irrégulières (blocs anguleux, galets arrondis, dalles, éclats), chacune déformée par un bruit fixe,
+    // plus une teinte de roche qui varie (basalte sombre, gris, brun-roux). Avant : une seule forme répétée, très visible de près.
+    const forme=(base,graine,amp,ap)=>{const g=base.toNonIndexed?base.toNonIndexed():base,p=g.attributes.position,h=(x,y,z)=>{const v=Math.sin(x*12.9898+y*78.233+z*37.719+graine*4.1)*43758.5453;return v-Math.floor(v);};
+      for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),n=h(Math.round(x*50)/50,Math.round(y*50)/50,Math.round(z*50)/50)-.5,f=1+n*amp;p.setXYZ(k,x*f,y*f*ap,z*f);}
+      g.computeVertexNormals();return g;};
+    const FORMES=[forme(new T.IcosahedronGeometry(1,1),1,.55,.85),forme(new T.IcosahedronGeometry(1,2),2,.25,.8),forme(new T.DodecahedronGeometry(1,0),3,.5,.55),forme(new T.OctahedronGeometry(1,1),4,.6,.7)];
+    const mat=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
+    const M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),P=new T.Vector3(),C=new T.Color();
+    const TEINTES=[[.15,.15,.15],[.2,.2,.19],[.24,.2,.17],[.17,.18,.2]];
+    FORMES.forEach((geo,f)=>{const liste=rochers.filter((o,i)=>i%4===f);if(!liste.length)return;
+      const im=new T.InstancedMesh(geo,mat,liste.length);
+      liste.forEach((o,i)=>{Q.setFromEuler(new T.Euler(o[4]*.4,o[4],o[4]*.3));S.set(o[3]*o[5],o[3]*(f===2?.5:.7),o[3]*o[6]);P.set(o[0],o[1],o[2]);M.compose(P,Q,S);im.setMatrixAt(i,M);
+        const t=TEINTES[(i*7+f)%4],k=.85+.3*((i*37)%11)/11;C.setRGB(t[0]*k,t[1]*k,t[2]*k);im.setColorAt(i,C);});
+      im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.name='bassins-rochers';groupe.add(im);});
   }
   return {liste:sorties,
     maj(t,nuit){for(const m of mats){m.uniforms.uT.value=t;m.uniforms.uNuit.value=nuit||0;}

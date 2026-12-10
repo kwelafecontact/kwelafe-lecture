@@ -81,8 +81,8 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
    for(let k=0;k<PH;k++){const x=(I+hash(I,J,k*3+41))*CH,z=(J+hash(I,J,k*3+42))*CH,d=Math.hypot(x-cx,z-cz);if(d>RH||c>=CAPH)continue;
     if(exclu&&exclu(x,z))continue;const sd=sonde(x,z);if(!sd)continue;const dens=reglesHerbe(sd);if(dens<=0||hash(I,J,k*11+49)>=dens)continue;
     const y=Math.max(0,solKm(x,z));if(y<=.0005)continue;
-    const taper=1-Math.max(0,(d/RH-.7)/.3),sv=(.6+hash(I,J,k*13+52)*.8)*.0034*taper;
-    q.setFromAxisAngle(yy,hash(I,J,k*17+54)*6.283);sc.set(sv*3,sv,sv*3);ps.set(x,y-.0002,z);tmp.compose(ps,q,sc);
+    const taper=1-Math.max(0,(d/RH-.7)/.3),sv=(.6+hash(I,J,k*13+52)*.8)*.0014*taper;   // touffes de .8 à 2 m (avant : 2 à 5 m, trop grandes vues à pied)
+    q.setFromAxisAngle(yy,hash(I,J,k*17+54)*6.283);sc.set(sv*2.4,sv,sv*2.4);ps.set(x,y-.0002,z);tmp.compose(ps,q,sc);
     IH.setMatrixAt(c,tmp);const t=.8+hash(I,J,k*29+53)*.4;col.setRGB(t,t*(.95+hash(I,J,k*31+55)*.1),t*.85);IH.setColorAt(c,col);c++;}}
   IH.count=c;nH=c;IH.instanceMatrix.needsUpdate=true;if(IH.instanceColor)IH.instanceColor.needsUpdate=true;
   // fleurs : en touffes, plus nombreuses près de l'eau et en altitude moyenne
