@@ -111,6 +111,9 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   let nv=0;if(lieux&&!/[?&]vasques=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);
    lieux.filter(b=>b.riv).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
      const cible=b.r*.85,nb=q.bas+Math.max(0,cible-q.bas)*f,dv=nb-q.bas;if(dv<=0)return;q.bas=nb;q.levre+=dv;q.larg=Math.max(q.larg,nb);touche=true;}));if(touche)nv++;});}
+  // Embouchures adoucies (11 déc. 2026) : sur les 0,3 km avant la mer, la gorge s'amincit (largeur, parois, profondeur) au lieu de s'arrêter net. ?embouchures=0 coupe.
+  if(!/[?&]embouchures=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);let ne=0;RSEC.forEach(S=>{const e=S[S.length-1];if(!e||solKm(e.x,e.z)>.03)return;ne++;
+   S.forEach(q=>{const f=Math.min(1,Math.max(0,(e.L-q.L)/.35));if(f>=1)return;if(lieux&&lieux.some(b=>b.riv&&Math.hypot(q.x-b.x,q.z-b.z)<b.r*1.15))return;const k=.3+.7*sm(f);q.larg*=k;q.bas*=k;q.levre*=k;q.tablier*=k;q.prof*=Math.max(.45,k);});});if(ne)console.log('Embouchures adoucies : '+ne);}
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
   GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});if(nv)console.log('Vasques élargies dans les gorges : '+nv);};
  // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
@@ -145,7 +148,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   // Ruisseaux d'alimentation (11 déc. 2026) : un bassin qui n'est ni dans le lit d'une rivière ni au pied d'une chute n'existait que comme une flaque. Chacun reçoit un ruisseau qui remonte la ligne de plus grande pente (amont), traverse sa vasque et repart vers l'aval (mer ou fond de vallée), avec une chute là où la pente est forte (au moins 25 m sur 0,28 km). Tracé du jeu, pas une rivière réelle. ?ruisseaux=0 coupe.
   if(RV&&!/[?&]ruisseaux=0\b/.test(location.search)){try{
    const pxw=(x,z)=>[x/KM+W/2,z/KM+H/2],grad=(x,z)=>{const d=.12;return [solKm(x+d,z)-solKm(x-d,z),solKm(x,z+d)-solKm(x,z-d)];};
-   const marche=(x,z,sens,n,pas)=>{const out=[];let dx=0,dz=0;for(let k=0;k<n;k++){const [gx,gz]=grad(x,z),g=Math.hypot(gx,gz);if(g<1e-5)break;let ux=sens*gx/g,uz=sens*gz/g;if(k){ux=ux*.55+dx*.45;uz=uz*.55+dz*.45;const nn=Math.hypot(ux,uz)||1;ux/=nn;uz/=nn;}dx=ux;dz=uz;x+=ux*pas;z+=uz*pas;if(sens<0&&solKm(x,z)<=.0003){out.push([x,z]);break;}out.push([x,z]);}return out;};
+   const marche=(x,z,sens,n,pas)=>{const out=[];let dx=0,dz=0;for(let k=0;k<n;k++){const [gx,gz]=grad(x,z),g=Math.hypot(gx,gz);if(g<1e-5)break;let ux=sens*gx/g,uz=sens*gz/g;if(k){ux=ux*.55+dx*.45;uz=uz*.55+dz*.45;const nn=Math.hypot(ux,uz)||1;ux/=nn;uz/=nn;}dx=ux;dz=uz;x+=ux*pas;z+=uz*pas;if(sens<0&&solKm(x,z)<=.0003){out.push([x,z]);for(let e=0;e<5;e++){x+=ux*pas;z+=uz*pas;out.push([x,z]);}break;}out.push([x,z]);}return out;};   // à la mer, le ruisseau se prolonge de 0,35 km vers le large (amincie ensuite par les embouchures)
    let nr=0,nc=0;
    lieuxB.filter(b=>!b.riv).forEach(b=>{
     const amont=marche(b.x,b.z,1,22,.07),aval=marche(b.x,b.z,-1,10,.07);
