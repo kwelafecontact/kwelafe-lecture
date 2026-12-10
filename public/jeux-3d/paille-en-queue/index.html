@@ -4,4 +4,5 @@
 <body><div id="load"><div>Le papangue prend son envol…</div><div id="loadBarre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div id="loadTxt">Préparation de l'île</div></div>
 <script>window.kwCharge=function(p,t){var b=document.getElementById('loadBarre');if(!b)return;p=Math.max(0,Math.min(100,Math.round(p)));if(p<(+b.getAttribute('aria-valuenow')))return;b.setAttribute('aria-valuenow',p);b.firstChild.style.width=p+'%';if(t){var x=document.getElementById('loadTxt');if(x)x.textContent=t+' · '+p+' %';}};kwCharge(3,'Préparation de l\'île');</script>
 <script type="module" src="vol.js"></script><script src="lib/commun/kwelafe-fx-drapeau.js"></script>
+<script type="module" src="../commun/letchi-precieux-flottant.js" data-jeu="paille-en-queue"></script>
 </body></html>
