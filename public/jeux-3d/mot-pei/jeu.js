@@ -161,6 +161,8 @@ async function fin(victoire, serie) {
     titre: victoire ? 'Bien joué !' : 'Pas cette fois…',
     sousTitre: victoire ? `Trouvé en ${historique.length} essai${historique.length > 1 ? 's' : ''}` : '',
     etoiles: victoire ? (historique.length <= 3 ? 3 : historique.length <= 5 ? 2 : 1) : null,
+    // seul le mot du jour donne des letchis : le mode libre ne sert pas à les accumuler
+    letchis: victoire && !modeLibre ? { etoiles: historique.length <= 3 ? 3 : historique.length <= 5 ? 2 : 1, mode: 'probleme' } : null,
     info: `<b style="font-size:20px;letter-spacing:2px">${mot}</b> : ${sens}${!modeLibre && victoire ? `<br>Série en cours : ${serie} jour${serie > 1 ? 's' : ''}` : ''}`,
     boutons: [{ id: 'libre', texte: 'Jouer un autre mot' }, { id: 'copie', texte: 'Copier mon résultat' }],
   });

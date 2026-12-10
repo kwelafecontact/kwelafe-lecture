@@ -668,7 +668,7 @@ export const ui = {
   },
   maj(cle, valeur) { if (this.valeurs[cle]) this.valeurs[cle].textContent = valeur; },
   /** Écran modal ; renvoie une promesse avec l'identifiant du bouton choisi */
-  ecran({ titre, sousTitre = '', texte = '', info = '', etoiles = null, boutons = [{ id: 'ok', texte: 'Jouer' }] }) {
+  ecran({ titre, sousTitre = '', texte = '', info = '', etoiles = null, boutons = [{ id: 'ok', texte: 'Jouer' }], letchis = null }) {
     return new Promise(ok => {
       const c = el('div', 'k-carte');
       c.innerHTML = `<h1>${titre}</h1>${sousTitre ? `<h2>${sousTitre}</h2>` : ''}`
@@ -677,10 +677,12 @@ export const ui = {
       const zone = el('div', 'k-boutons');
       boutons.forEach((b, i) => {
         const btn = el('button', 'k-bouton zone-interactive' + (i > 0 ? ' second' : ''), b.texte);
-        surAppui(btn, () => { son.clic(); this.voile.classList.remove('ouvert'); ok(b.id); });
+        surAppui(btn, () => { son.clic(); if (letchis && window.KwLetchisFin) { try { window.KwLetchisFin.cacher(); } catch (e) { /* rien */ } } this.voile.classList.remove('ouvert'); ok(b.id); });
         zone.appendChild(btn);
       });
       c.appendChild(zone);
+      // letchis précieux : { etoiles, mode } envoie la partie au portefeuille et range les gains avant les boutons
+      if (letchis && window.KwLetchisFin) { try { window.KwLetchisFin.envoyer(letchis.etoiles, letchis.mode, c, zone); } catch (e) { /* le jeu continue */ } }
       this.voile.innerHTML = ''; this.voile.appendChild(c);
       this.voile.classList.add('ouvert');
       protegerZones();

@@ -257,7 +257,7 @@ async function victoire() {
   await attendre(1.2);
   const reste = attente.filter(Boolean).length;
   niveau++; stock.ecrire('pixel-niveau', niveau);
-  await ui.ecran({ titre: image.titre, sousTitre: `Image ${niveau - 1} terminée`, etoiles: reste === 0 ? 3 : reste <= 2 ? 2 : 1, info: image.info, boutons: [{ id: 'ok', texte: 'Image suivante' }] });
+  await ui.ecran({ titre: image.titre, sousTitre: `Image ${niveau - 1} terminée`, etoiles: reste === 0 ? 3 : reste <= 2 ? 2 : 1, letchis: { etoiles: reste === 0 ? 3 : reste <= 2 ? 2 : 1, mode: 'probleme' }, info: image.info, boutons: [{ id: 'ok', texte: 'Image suivante' }] });
   lancerNiveau();
 }
 async function defaite() {
