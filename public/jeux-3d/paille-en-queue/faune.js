@@ -1,5 +1,7 @@
 import * as T from './lib/kwworld-marcheur/three-kw.js';
 import {creerEspece,SPECS,KM_CM} from './especes.js';
+import {creerBarau} from './barau.js';
+const BARAU=!/[?&]barau=0\b/.test(location.search);
 // Les autres oiseaux de La Réunion, à leur vraie taille relative : ils volent ou se perchent autour du joueur.
 export function creerFaune({scene,host,E,VOL,solKm,small,vu,onVu,W,KM,land,couleurSol,H}){
  const N=small?7:12,RMIN=.5,RMAX=2.8,ECH=2;
@@ -17,7 +19,7 @@ export function creerFaune({scene,host,E,VOL,solKm,small,vu,onVu,W,KM,land,coule
   if(id==='papangue')return alt>=o.alt[0]&&alt<=o.alt[1];
   if(id==='zoizo')return alt<=o.alt[1]&&vert(x,z)>10;
   return alt>=o.alt[0]&&alt<=o.alt[1]&&vert(x,z)>16;}
- function creerBete(id,x,z){const o=VOL.OISEAUX[id],m=creerEspece(SPECS[id]);m.bird.scale.setScalar(ECH);scene.add(m.bird);
+ function creerBete(id,x,z){const o=VOL.OISEAUX[id];let m;try{m=(id==='petrel'&&BARAU)?creerBarau(T):creerEspece(SPECS[id]);}catch(e){console.warn('barau',e);m=creerEspece(SPECS[id]);}m.bird.scale.setScalar(ECH);scene.add(m.bird);
   const b={id,o,m,x,z,y:0,cap:Math.random()*6.28,t:Math.random()*10,ph:Math.random()*6.28,etat:o.vol==='plane'?'orbite':'perche',tEtat:rnd(2,7),cx:x,cz:z,r:rnd(.22,.55),ang:Math.random()*6.28,sens:Math.random()<.5?1:-1,haut:o.haut?o.haut*rnd(.5,1.1):0,
    tx:x,tz:z,x0:x,z0:z,dur:1,tv:0};
   b.vit=id==='petrel'?.2:.12;
@@ -40,7 +42,7 @@ export function creerFaune({scene,host,E,VOL,solKm,small,vu,onVu,W,KM,land,coule
     b.cap=Math.atan2(nx-b.x,nz-b.z);b.x=nx;b.z=nz;
     const g=Math.max(0,solKm(b.x,b.z));b.y=g+b.haut+Math.sin(b.t*.5+b.ph)*.012;
     m.bird.position.set(b.x,b.y,b.z);m.bird.rotation.order='YXZ';m.bird.rotation.set(-.03+Math.sin(b.t*.7+b.ph)*.04,b.cap,-b.sens*.32);
-    const bat=b.id==='papangue'?(Math.sin(b.t*.4+b.ph)>.55):false;const ang=(bat?Math.sin(b.t*6)*.45:Math.sin(b.t*1.3)*.05)+.1;
+    const bat=b.id==='papangue'?(Math.sin(b.t*.4+b.ph)>.55):(b.id==='petrel'?(Math.sin(b.t*.23+b.ph*3)>.62):false);if(m.maj)m.maj(dt,bat);const ang=(bat?Math.sin(b.t*6)*.45:Math.sin(b.t*1.3)*.05)+.1;
     m.aileG.rotation.z=ang;m.aileD.rotation.z=-ang;m.aileG.userData.hand.rotation.z=ang*.5;m.aileD.userData.hand.rotation.z=-ang*.5;
    }else{
     if(b.etat==='perche'){
