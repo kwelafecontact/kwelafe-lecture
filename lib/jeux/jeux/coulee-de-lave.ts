@@ -179,8 +179,8 @@ const bruit = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311
 const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const FOND = "fond:coulee-de-lave";   // fond aquarelle préchargé par le moteur (liste FONDS_AQUARELLE)
 /** Kaz en aquarelle (facultatives) : si les fichiers sont déposés dans public/jeux/coulee-de-lave/, ils remplacent le dessin des kaz. */
-const KAZ_IMAGES = ["kaz-1", "kaz-2", "kaz-3", "kaz-4"];
-const KAZ_AQUARELLE = false;   // passer à true quand les 4 images de kaz sont déposées dans public/jeux/coulee-de-lave/
+const KAZ_IMAGES = ["kaz-1", "kaz-2", "kaz-3", "kaz-4", "kaz-5", "kaz-6"];
+const KAZ_AQUARELLE = true;   // passer à true quand les 4 images de kaz sont déposées dans public/jeux/coulee-de-lave/
 
 /** Letchi précieux : un toutes les 3 à 5 minutes de jeu (temps cumulé sur tous les niveaux joués pendant la visite), 9 s pour l'attraper. */
 
@@ -236,6 +236,24 @@ class Lave implements Jeu {
   cacheFond: { cle: string; cv: HTMLCanvasElement } | null = null; cachePave: { cle: string; cv: HTMLCanvasElement } | null = null;
   // Planche animée du jaillissement (fabriquée par outils/unreal/planche.py, remplaçable par un rendu Unreal)
   private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
+  // Mer KwFX (eauClaire) : un vrai plan d'eau (réfraction, reflets, écume) posé sous le dessin, qu'on perce à l'endroit de la mer.
+  private essaisEau = 0; private eau: any = null; private eauDiv: HTMLDivElement | null = null;
+  private poserEau() {
+    try {
+      const K = (this.c.kw as any).d, cont: HTMLElement | undefined = (this.c.kw as any).conteneur;
+      if (!K?.eauClaire || !cont || this.eau) return;
+      const div = document.createElement("div"); div.style.cssText = "position:absolute;pointer-events:none;overflow:hidden;border-radius:14px";
+      cont.insertBefore(div, cont.firstChild); this.eauDiv = div; this.placerEau();
+      this.eau = K.eauClaire(div, { type: "mer", hauteur: "100%", arrondi: 14, poissons: false, rivage: false, profondeur: { min: 5, max: 16 }, echelle: 1, vent: 0.95, caustiques: 0.5, clarte: 0.95, turbidite: 0.05, inclinaison: 0.9, meteo: false });
+      this.eau?.canvas && (this.eau.canvas.style.pointerEvents = "none");
+    } catch { this.eau = null; }
+  }
+  /** Colle le plan d'eau sur la bande de mer. */
+  private placerEau() {
+    if (!this.eauDiv) return; const { t, ox, oy } = this, s = this.eauDiv.style;
+    s.left = ox - 10 + "px"; s.top = oy + this.h * t + 2 + "px"; s.width = this.w * t + 20 + "px"; s.height = this.hMer + 4 + "px";
+  }
+  private eauPrete() { try { return !!this.eau && this.eau.etat?.().webgl === true; } catch { return false; } }
   constructor(private c: Contexte, private niveau: number) {
     if ((c.kw as any).sons !== false) lancerGrondement();
     PlancheAnimee.charger("/jeux/unreal/lave-jaillissement").then((p) => { this.jet = p; });
@@ -247,8 +265,8 @@ class Lave implements Jeu {
     for (const c of this.cases) { c.aff = 0; c.froid = 0; c.peur = 0; }
     // jamais de niveau déjà résolu au départ
     for (let k = 0; this.couler() && k < this.ordre.length; k++) { const c = this.cases[this.ordre[k]]; c.r = (c.r + 1) % 4; c.vis = c.r; }
-    this.disposer(); this.couler(); this.hud();
-    if (KAZ_AQUARELLE && typeof Image !== "undefined") this.kazImgs = KAZ_IMAGES.map((n) => { const im = new Image(); const r: { v: HTMLImageElement | null } = { v: null }; im.onload = () => { r.v = im; this.kazImgs[KAZ_IMAGES.indexOf(n)] = im; }; im.onerror = () => { /* pas de fichier : on dessine la kaz */ }; im.src = `/jeux/coulee-de-lave/${n}.png`; return null; });
+    this.disposer(); this.poserEau(); this.couler(); this.hud();
+    if (KAZ_AQUARELLE && typeof Image !== "undefined") this.kazImgs = KAZ_IMAGES.map((n) => { const im = new Image(); const r: { v: HTMLImageElement | null } = { v: null }; im.onload = () => { r.v = im; this.kazImgs[KAZ_IMAGES.indexOf(n)] = im; }; im.onerror = () => { /* pas de fichier : on dessine la kaz */ }; im.src = `/jeux/coulee-de-lave/${n}.webp`; return null; });
   }
   /** Seuils d'étoiles : 3 étoiles jusqu'à l'objectif, 2 étoiles jusqu'au double. */
   seuils() { return { s3: this.par + 2, s2: this.par * 2 + 4 }; }
@@ -269,12 +287,12 @@ class Lave implements Jeu {
     const bloc = (this.h + 0.95) * this.t;
     this.ox = (this.L - this.t * this.w) / 2;
     this.oy = haut + Math.max(0, (dispH - bloc) / 2) + this.t * 0.5;
-    this.hMer = this.t * 0.45;
+    this.hMer = this.t * 0.7;
     // bouton d'indice : en bas au centre en portrait, en bas à gauche en paysage (jamais collé au bord)
     this.aide.y = this.H - Math.max(m.b, 0) - (paysage ? 22 : 52) - this.aide.h;   // en portrait, au-dessus de la pastille du lien
     this.aide.x = paysage ? Math.max(m.g, 0) + 28 : (this.L - this.aide.w) / 2;
   }
-  redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); }
+  redim(L: number, H: number) { this.L = L; this.H = H; this.disposer(); this.placerEau(); }
   /** Calcule où la lave peut aller (tout de suite). Chaque case garde sa distance et sa case d'origine : l'écran la fait couler de proche en proche. */
   couler() {
     for (const c of this.cases) { c.lave = 0; c.pere = -1; }
@@ -367,7 +385,7 @@ class Lave implements Jeu {
     if (!this.lampes.has(k) && this.lampes.size < 9) { const l = this.c.kw.lampe(x, y, { couleur: "#FF5A14", rayon: this.t * 2.2, force: 0.5, scintille: 0.3 }); if (l) this.lampes.set(k, l); }
   }
   eteindreLampes(ms = 400) { for (const l of this.lampes.values()) { try { l.eteindre(ms); } catch { /* rien */ } } this.lampes.clear(); }
-  detruire() { this.eteindreLampes(200); eteindreGrondement(); }
+  detruire() { this.eteindreLampes(200); eteindreGrondement(); try { this.eau?.arreter?.(); } catch { /* rien */ } this.eauDiv?.remove(); this.eau = null; this.eauDiv = null; }
   /** Début de niveau : le volcan gronde, le chapitre s'affiche, la coulée du chapitre suivant balaie l'écran. */
   debutEffets() {
     const kw = this.c.kw, ch = chapitreDe(this.niveau), prem = this.niveau === CHAPITRES[ch].de, b = this.bouche();
@@ -376,6 +394,7 @@ class Lave implements Jeu {
     if (prem) { kw.banniere(`Chapitre ${ch + 1} · ${CHAPITRES[ch].nom}`, 0.7); if (this.niveau > 1) kw.transition("lave"); }
   }
   maj(dt: number) {
+    if (!this.eau && this.essaisEau < 120) { this.essaisEau++; this.poserEau(); }   // KwFX se charge parfois après le début du niveau : on réessaie
     if (!this.P) this.P = kwPerfPret();
     if (this.P && !this.pas) this.pas = this.P.pasFixe({ pas: 1 / 60, maxPas: 6, maj: (d) => this.avance(d) });
     if (this.pas) this.pas.avancer(dt); else this.avance(dt);
@@ -459,6 +478,7 @@ class Lave implements Jeu {
       kw.onoma("PSSSSS !", mx, my - this.t * 0.9, 0.5); kw.son("bulles"); kw.son("volcan");
       const lm = kw.lampe(mx, my, { couleur: "#FF5A14", rayon: this.t * 3, force: 0.55, scintille: 0.3 }); if (lm) { try { lm.eteindre(1800); } catch { /* rien */ } }
       kw.banniere("La lave rejoint la mer !", 0.7);
+      try { const ex0 = this.ox - 10, ey0 = this.oy + this.h * this.t + 2; this.eau?.goutte?.(mx - ex0, my - ey0 + this.hMer * 0.2, 1); this.eau?.goutte?.(mx - ex0 - this.t * 0.3, my - ey0 + this.hMer * 0.4, 0.6); } catch { /* rien */ }   // la lave tombe dans l'eau : ronds à la surface
       this.c.fx.secouer(0.15);
     }
     if (this.celebre) {
@@ -558,7 +578,11 @@ class Lave implements Jeu {
   }
   kaz(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k = 0) {
     const im = this.kazImgs[k % KAZ_IMAGES.length];
-    if (im && im.complete && im.naturalWidth > 0) { const r = im.naturalWidth / im.naturalHeight, h = s * 0.95; ctx.drawImage(im, x - (h * r) / 2, y - h * 0.5, h * r, h); return; }
+    if (im && im.complete && im.naturalWidth > 0) {   // vraie kaz créole (varangue, lambrequins, tôle) : posée sur le bas de la case, elle tient dans sa largeur
+      const r = im.naturalWidth / im.naturalHeight, w = Math.min(s * 1.1, this.t * 0.9 * r), h = w / r, bas = y + this.t * 0.4;
+      ctx.save(); ctx.fillStyle = "rgba(20,12,10,0.28)"; ctx.beginPath(); ctx.ellipse(x, bas - 1, w * 0.46, Math.max(2, h * 0.06), 0, 0, 7); ctx.fill(); ctx.restore();
+      ctx.drawImage(im, x - w / 2, bas - h, w, h); return;
+    }
     ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = "#f2d78a"; ctx.fillRect(-0.34 * s, -0.04 * s, 0.68 * s, 0.34 * s);
     ctx.fillStyle = "#c8362a"; ctx.beginPath(); ctx.moveTo(-0.44 * s, -0.02 * s); ctx.lineTo(0, -0.36 * s); ctx.lineTo(0.44 * s, -0.02 * s); ctx.closePath(); ctx.fill();
@@ -586,12 +610,16 @@ class Lave implements Jeu {
     const { t, ox, oy } = this, W = this.w * t, Hh = this.h * t;
     const lueur = this.presqueDit ? 0.5 + 0.5 * Math.sin(this.temps * 8) : 0;
     const my = oy + Hh + 2, mh = this.hMer + 4, ex = ox + (this.ex + 0.5) * t;
-    const gm = ctx.createLinearGradient(0, my, 0, my + mh);
-    gm.addColorStop(0, `rgba(${Math.round(40 + 60 * lueur)},${Math.round(130 + 40 * lueur)},${Math.round(190 + 20 * lueur)},0.92)`); gm.addColorStop(1, "rgba(11,79,134,0.92)");
-    ctx.fillStyle = gm; arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.fill();
+    const kwEau = this.eauPrete();
+    if (kwEau) { ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000"; arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.fill(); ctx.restore(); }   // la vraie eau KwFX se voit à travers
+    else {
+      const gm = ctx.createLinearGradient(0, my, 0, my + mh);
+      gm.addColorStop(0, `rgba(${Math.round(40 + 60 * lueur)},${Math.round(130 + 40 * lueur)},${Math.round(190 + 20 * lueur)},0.92)`); gm.addColorStop(1, "rgba(11,79,134,0.92)");
+      ctx.fillStyle = gm; arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.fill();
+    }
     ctx.save(); arrondi(ctx, ox - 10, my, W + 20, mh, Math.min(14, mh / 2)); ctx.clip();
     ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = Math.max(1.5, t * 0.04);
-    for (let r = 0; r < 2; r++) { ctx.beginPath(); for (let x = ox - 10; x <= ox + W + 10; x += 8) { const yy = my + mh * (0.35 + r * 0.32) + Math.sin(x * 0.06 + this.temps * 2 + r) * mh * 0.08; if (x === ox - 10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
+    for (let r = 0; r < (kwEau ? 0 : 2); r++) { ctx.beginPath(); for (let x = ox - 10; x <= ox + W + 10; x += 8) { const yy = my + mh * (0.35 + r * 0.32) + Math.sin(x * 0.06 + this.temps * 2 + r) * mh * 0.08; if (x === ox - 10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
     const fin = this.cases[(this.h - 1) * this.w + this.ex], arrive = this.celebre ? 1 : (fin.aff ?? 0) * (fin.lave > 0 ? 0.6 : 0);
     const gb = ctx.createRadialGradient(ex, my, 0, ex, my, t * (1.1 + this.delta * 0.6)); gb.addColorStop(0, arrive > 0.01 ? `rgba(255,150,60,${0.65 * arrive})` : "rgba(255,255,255,0.4)"); gb.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gb; ctx.fillRect(ex - t * 1.6, my, t * 3.2, mh);
     if (this.delta > 0.01) {   // plateforme de lave refroidie : roche noire bordée d'un liseré qui rougeoie puis s'éteint
@@ -615,7 +643,7 @@ class Lave implements Jeu {
       if (c.t === "V") {
         const peur = c.peur ?? 0, s = c.sec ? Math.sin(c.sec * 60) * 4 * (c.sec / 0.35) : Math.sin(this.temps * 38 + k) * 1.6 * peur;
         if (peur > 0.02) { const g = ctx.createRadialGradient(x + t / 2, y + t * 0.55, 0, x + t / 2, y + t * 0.55, t * 0.7); g.addColorStop(0, `rgba(255,120,40,${0.45 * peur})`); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(x, y, t, t); }
-        this.kaz(ctx, x + t / 2 + s, y + t * 0.5, t * 0.9, Math.floor(bruit(k, 7) * 4)); return;
+        this.kaz(ctx, x + t / 2 + s, y + t * 0.5, t * 0.9, Math.floor(bruit(k, 7) * KAZ_IMAGES.length)); return;
       }
       const a = c.aff ?? 0, froid = c.froid ?? 0, pointe = a > 0.01 && a < 0.95 ? 1 - a : 0, entree = this.entree(k);
       ctx.save(); ctx.translate(x + t / 2, y + t / 2); ctx.rotate((c.vis * Math.PI) / 2);
