@@ -108,8 +108,10 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
  // La gorge est construite après la pose des bassins (11 déc. 2026) : là où un bassin est dans le lit, la gorge s'élargit en vasque (plus de cuvette posée par-dessus qui coupait la rivière). ?vasques=0 coupe l'élargissement.
  let gorgesFaites=false;
  const faireGorges=lieux=>{if(gorgesFaites||!(RV&&NET.rivieres.length&&RSEC.length))return;gorgesFaites=true;
+  // Lacs (11 déc. 2026) : un bassin large (Grand Étang) n'est pas traversé par une gorge, qui y dessinait une spirale. Le ruisseau s'arrête au bord du lac (entrée) et repart de l'autre bord (sortie).
+  if(lieux){const grands=lieux.filter(b=>b.riv&&b.r>=.1);if(grands.length){const R5=[];RSEC.forEach(S=>{let run=[];const dedans=q=>grands.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<b.r*3.4);const fin=()=>{if(run.length>=3)R5.push(run);run=[];};S.forEach(q=>{if(dedans(q))fin();else run.push(q);});fin();});RSEC=R5;}}
   let nv=0;if(lieux&&!/[?&]vasques=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);
-   lieux.filter(b=>b.riv).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
+   lieux.filter(b=>b.riv&&b.r<.1).forEach(b=>{let touche=false;RSEC.forEach(S=>S.forEach(q=>{const d=Math.hypot(q.x-b.x,q.z-b.z),f=1-sm(Math.min(1,Math.max(0,(d-b.r*.9)/(b.r*1.5))));if(f<=0)return;
      const cible=b.r*.85,nb=q.bas+Math.max(0,cible-q.bas)*f,dv=nb-q.bas;if(dv<=0)return;q.bas=nb;q.levre+=dv;q.larg=Math.max(q.larg,nb);touche=true;}));if(touche)nv++;});}
   // Les rivières ne franchissent pas de crête (11 déc. 2026) : là où le sol de la rivière dépasse de plus de 45 m son point le plus bas déjà passé, le tronçon est retiré (l'eau ne remonte pas) ; elle reprend plus bas quand le sol redescend. ?crete=0 coupe.
   if(!/[?&]crete=0\b/.test(location.search)){let cut=0;const R3=[];
@@ -122,10 +124,16 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
   // Embouchures adoucies (11 déc. 2026) : sur les 0,3 km avant la mer, la gorge s'amincit (largeur, parois, profondeur) au lieu de s'arrêter net. ?embouchures=0 coupe.
   if(!/[?&]embouchures=0\b/.test(location.search)){const sm=t=>t*t*(3-2*t);let ne=0;RSEC.forEach(S=>{const e=S[S.length-1];if(!e||solKm(e.x,e.z)>.03)return;ne++;
    S.forEach(q=>{const f=Math.min(1,Math.max(0,(e.L-q.L)/.35));if(f>=1)return;if(lieux&&lieux.some(b=>b.riv&&Math.hypot(q.x-b.x,q.z-b.z)<b.r*1.15))return;const k=.3+.7*sm(f);q.larg*=k;q.bas*=k;q.levre*=k;q.tablier*=k;q.prof*=Math.max(.45,k);});});if(ne)console.log('Embouchures adoucies : '+ne);}
+  // Plancher sous les gorges (11 déc. 2026) : le plancher n'a un sommet que tous les 0,57 km et rate les canyons étroits ; il recouvrait alors le fond de gorge et les bassins (zone noire). Autour de chaque tronçon de rivière, il est abaissé de 60 m sous le sol.
+  try{const pm=scene.getObjectByName('plancher');if(pm){const at=pm.geometry.attributes.position,sx=Math.floor((W-1)/8),sy=Math.floor((H-1)/8);let nb=0;
+   RSEC.forEach(S=>S.forEach(q=>{const cx=Math.round((q.x/KM+W/2)/(W-1)*sx),cy=Math.round((q.z/KM+H/2)/(H-1)*sy),y=solKm(q.x,q.z)-.06;
+    for(let iy=cy-2;iy<=cy+2;iy++)for(let ix=cx-2;ix<=cx+2;ix++){if(ix<0||iy<0||ix>sx||iy>sy)continue;const i=iy*(sx+1)+ix;if(at.getY(i)>-.4&&y<at.getY(i)){at.setY(i,y);nb++;}}}));
+   if(nb){at.needsUpdate=true;pm.geometry.computeVertexNormals();pm.geometry.computeBoundingSphere();console.log('Plancher abaissé sous les gorges : '+nb);}}}catch(e){console.warn('plancher gorges',e);}
   const tr=host.terrain;if(tr&&tr.rivCv){RV.dessinerMasque(tr.rivCv.getContext('2d'),RSEC,{W,H,KM});tr.rivTex.needsUpdate=true;}
   GORGES=RV.construire(T,scene,RSEC,{sol:solKm,petit:small,graine:20261207,camera});if(nv)console.log('Vasques élargies dans les gorges : '+nv);
   // l'eau d'un bassin est à niveau avec l'eau de sa rivière (surface plane, même hauteur que le courant qui la traverse)
-  if(lieux){const niv=RSEC.map(S=>RV.geometrieGorge(S,solKm).niveaux);let na=0;lieux.filter(b=>b.riv).forEach(b=>{let best=1e9,y=null;RSEC.forEach((S,i)=>S.forEach((q,k)=>{const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<best){best=d;y=niv[i][k];}}));if(y!==null&&best<.5){b.y=y+.0009;na++;}});if(na)console.log('Bassins mis à niveau de leur rivière : '+na);}};
+  if(lieux){const niv=RSEC.map(S=>RV.geometrieGorge(S,solKm).niveaux);let na=0;lieux.filter(b=>b.riv).forEach(b=>{let best=1e9,y=null;RSEC.forEach((S,i)=>S.forEach((q,k)=>{const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<best){best=d;y=niv[i][k];}}));if(b.r>=.1){RSEC.forEach((S,i)=>S.forEach((q,k)=>{if(Math.hypot(q.x-b.x,q.z-b.z)<b.r+.3&&niv[i][k]<y)y=niv[i][k];}));}   // lac : niveau de la sortie
+   if(y!==null&&best<.5){b.y=y+.0009;na++;}});if(na)console.log('Bassins mis à niveau de leur rivière : '+na);}};
  // ---------- lieux réels (KwFX_HYDRO) : chutes et bassins nommés posés à leurs coordonnées, ancrés sur le tracé calculé le plus proche ----------
  const HY=window.KwFX_HYDRO;const hydroEcarts=[];
  const convKm=(lat,lon)=>{const [qx,qy]=geoLL(lat,lon);return px2w(qx,qy);};
@@ -174,6 +182,7 @@ export function creerRelief({scene,camera,host,W,H,KM,EX,land,solKm,VOL,geoLL,sm
    if(nr)console.log('Ruisseaux d\'alimentation : '+nr+' bassins reliés, '+nc+' chutes');
   }catch(e){console.warn('ruisseaux',e);}}
   faireGorges(lieuxB);
+  lieuxB.forEach(b=>{if(b.r>=.1){b.cuvette=true;}});   // un lac est creusé (cuvette), il ne suit pas une gorge
   if(/[?&]bassins=0\b/.test(location.search)){lieuxB.forEach(l=>{const g=Math.max(0,solKm(l.x,l.z)),r=l.r;
    const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:bt,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
    m.rotation.x=-Math.PI/2;m.position.set(l.x,g+.0008,l.z);m.renderOrder=3;m.name='bassin-'+l.id;scene.add(m);});}
