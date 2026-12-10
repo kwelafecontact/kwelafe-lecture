@@ -1052,8 +1052,8 @@
     nom: 'Petit natte', latin: 'Labourdonnaisia calophylloides', famille: 'Sapotacées', type: 'arbre endémique', H: 16, origine: 'Endémique de La Réunion et de Maurice', controle: 'recherche',
     fiche: 'Grand arbre des forêts de moyenne altitude, au tronc haut, droit ou penché, à l\'écorce grise marbrée. Les grandes feuilles ovales, épaisses et luisantes, forment des rosettes au bout des rameaux. La couronne est dense et arrondie en forêt, étalée en étages et déformée par le vent sur les crêtes.',
     construire: function (ctx) {
-      arbreCouronne(ctx, { tronc: 0.6, rayonTronc: 0.032, tortuTronc: 0.05, primaires: 6, elevation: 0.9, longueur: 0.4, rayonPrimaire: 0.5, niveaux: 3, enfants: [3, 4], ouvre: 0.5, reduit: 0.62, tortu: 0.3, photo: 0.1, grav: 0.2, centreCouronne: 0.72, bois: hex('#8a8579'), bois2: hex('#b7b2a6'),
-        feuille: { tex: 'amasTan', amas: true, L: 2.1, W: 1.9, n: 12, col: hex('#285e2a'), col2: hex('#5c9638'), jeune: hex('#b8c04a'), jeunes: 0.1, courbe: 0.2, suit: 0.6, haut: 0.12, melN: 0.7, segs: 2 } });
+      arbreCouronne(ctx, { tronc: 0.6, rayonTronc: 0.032, tortuTronc: 0.05, primaires: 6, elevation: 0.7, longueur: 0.46, rayonPrimaire: 0.5, niveaux: 3, enfants: [3, 4], ouvre: 0.6, reduit: 0.62, tortu: 0.3, photo: 0.1, grav: 0.2, centreCouronne: 0.72, bois: hex('#8a8579'), bois2: hex('#b7b2a6'),
+        feuille: { tex: 'amasTan', amas: true, L: 2.2, W: 1.4, n: 15, col: hex('#2a6230'), col2: hex('#5f9a3e'), jeune: hex('#c98c70'), jeunes: 0.06, courbe: 0.2, suit: 0.6, haut: 0.12, melN: 0.7, segs: 2 } });
     },
     decor: function () { }
   });
