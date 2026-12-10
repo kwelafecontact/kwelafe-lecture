@@ -69,6 +69,7 @@ export function creerHabitat({scene,solKm,SITES,small}){
   if(pts.length>1){pts.forEach((p,i)=>{const n=pts[Math.min(pts.length-1,i+1)],pr=pts[Math.max(0,i-1)];let dx=n[0]-pr[0],dz=n[1]-pr[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const y=(x,z)=>Math.max(solKm(x,z),.004)+.0045,sx=-dz*.0022,sz=dx*.0022;clair(p[0],p[1],.03);pos.push(p[0]+sx,y(p[0]+sx,p[1]+sz),p[1]+sz,p[0]-sx,y(p[0]-sx,p[1]-sz),p[1]-sz);if(i){const a=base+(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:0x2e2b28,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));mesh.frustumCulled=false;groupe.add(mesh);}}
  // ---------- champs de canne : parcelles posées sur le relief, rangs alternés ----------
+ const uCanne={value:0};
  {const pos=[],col=[],idx=[],nx=7,nz=4,teintes=[[.34,.58,.18],[.45,.66,.2],[.62,.68,.24],[.72,.64,.28]];let nb=0;
   CHAMPS.forEach(id=>{const q=site(id);if(!q)return;const cible=(small?7:12)*(ANCIEN?1.7:1)|0;
    for(let k=0,essais=0;k<cible&&essais<300;essais++){
@@ -82,7 +83,11 @@ export function creerHabitat({scene,solKm,SITES,small}){
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a0=b0+j*(nx+1)+i;idx.push(a0,a0+nx+1,a0+1,a0+1,a0+nx+1,a0+nx+2);}
     clair(x,z,.22);k++;nb++;}});
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));mesh.frustumCulled=false;groupe.add(mesh);}
+  const matC=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  // onde de vent sur la canne (10 déc. 2026) : une vague de lumière traverse les champs d'est en ouest, comme les panaches qui ondulent
+  matC.onBeforeCompile=sh=>{sh.uniforms.kwT=uCanne;sh.vertexShader='varying vec2 kwP2;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n kwP2=position.xz;');
+   sh.fragmentShader='uniform float kwT;varying vec2 kwP2;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n float kwr=.5+.5*sin(kwT*.9+kwP2.x*2.4+kwP2.y*.7);float kwf=.5+.5*sin(kwT*2.3+kwP2.x*31.+kwP2.y*23.);diffuseColor.rgb*=.84+.2*kwr+.05*kwf;');};
+  const mesh=new T.Mesh(geo,matC);mesh.frustumCulled=false;groupe.add(mesh);}
  // ---------- sucreries : cheminée, bâtiment, fumée qui monte et part vers l'ouest (les alizés soufflent de l'est) ----------
  const cv=document.createElement('canvas');cv.width=cv.height=64;{const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(235,235,235,.85)');g.addColorStop(1,'rgba(235,235,235,0)');c.fillStyle=g;c.fillRect(0,0,64,64);}
  const tex=new T.CanvasTexture(cv),fumees=[];
@@ -94,5 +99,5 @@ export function creerHabitat({scene,solKm,SITES,small}){
   const nb=small?10:18,l=[];for(let i=0;i<nb;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.5,fog:true}));sp.renderOrder=4;groupe.add(sp);l.push({sp,ph:i/nb});}
   fumees.push({x:x+.02,y:g+(ANCIEN?.05:.07),z,l});});
  return {habite,epoque:EP,fumees:fumees.length,maisons:murs.length,
-  maj(t,dt){fumees.forEach(f=>f.l.forEach(s=>{s.ph=(s.ph+dt*.07)%1;const p=s.ph;s.sp.position.set(f.x-p*.2,f.y+p*.1,f.z+Math.sin(p*5)*.01);s.sp.scale.setScalar(.012+p*.06);s.sp.material.opacity=.55*Math.sin(Math.min(1,p*6)*1.57)*(1-p);}));}};
+  maj(t,dt){uCanne.value=t;fumees.forEach(f=>f.l.forEach(s=>{s.ph=(s.ph+dt*.07)%1;const p=s.ph;s.sp.position.set(f.x-p*.2,f.y+p*.1,f.z+Math.sin(p*5)*.01);s.sp.scale.setScalar(.012+p*.06);s.sp.material.opacity=.55*Math.sin(Math.min(1,p*6)*1.57)*(1-p);}));}};
 }

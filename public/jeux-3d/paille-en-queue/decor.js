@@ -31,7 +31,8 @@ export function creerDecor({scene,host,W,H,KM,land,solKm,couleurSol,small,E,excl
  const uT={value:0};
  const vent=(mat,amp,pivot)=>{mat.onBeforeCompile=sh=>{sh.uniforms.kwT=uT;sh.vertexShader='uniform float kwT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  float kwS=sin(kwT*${pivot}+instanceMatrix[3].x*40.+instanceMatrix[3].z*31.)*position.y*position.y*${amp};
- transformed.x+=kwS;transformed.z+=kwS*.6;`);};};
+ float kwW=.5+.5*sin(kwT*.9+instanceMatrix[3].x*2.4+instanceMatrix[3].z*.7);
+ transformed.x+=kwS*.6-kwW*position.y*position.y*${amp}*.9;transformed.z+=kwS*.4;`);};};
  const matA=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide});vent(matA,'.1','1.5');
  const CAPA=small?260:520,RA=small?1.5:2.5,CA=.16,PA=3;
  const IMA={};for(const t of types){const m=new T.InstancedMesh(GEO[t],matA,CAPA);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));scene.add(m);IMA[t]=m;}
