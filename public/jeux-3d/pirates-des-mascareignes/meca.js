@@ -1,7 +1,7 @@
 /* Mécaniques de fond de « Pirates des Mascareignes » : vent réel, commerce, chantier naval, combat par bordées, caisses à la dérive, renommée.
    Aucune récompense cachée, rien de forcé : l'or ne s'achète pas, personne ne meurt (coque à zéro = retour au port). */
 export function creerMeca(C) {
-  const { S, E, R, M, esc, montrer, masquer, msg, celeb, ev, snd, clamp, angDiff, TAU, lsGet, lsSet, fmtKm, boulets, balise, majBoutons, mouillage, solide } = C;
+  const { quetes, S, E, R, M, esc, montrer, masquer, msg, celeb, ev, snd, clamp, angDiff, TAU, lsGet, lsSet, fmtKm, boulets, balise, majBoutons, mouillage, solide } = C;
   const $ = q => document.querySelector(q);
   const KEY = 'kw:pirates:meca';
 
@@ -71,8 +71,8 @@ export function creerMeca(C) {
     G.or -= p; G.soute[b.id] = (G.soute[b.id] || 0) + 1; (G.achat = G.achat || {})[b.id] = ((G.achat[b.id] || p) * ((G.soute[b.id] - 1)) + p) / G.soute[b.id]; sauve(); hud(); snd('clic', .5);
   }
   function vendre(e, b) {
-    if (!(G.soute[b.id] > 0)) return; const p = prix(e, b), cout = (G.achat && G.achat[b.id]) || p; G.soute[b.id]--; G.or += p; G.ventes++;
-    const gain = p - cout; if (gain > 0) { G.gains += gain; renommee(Math.round(gain / 12)); }
+    if (!(G.soute[b.id] > 0)) return; const p = prix(e, b), cout = (G.achat && G.achat[b.id]) || p; G.soute[b.id]--; G.or += p; G.ventes++; snd('pieces', .5); quetes && quetes.compte('vente');
+    const gain = p - cout; if (gain > 0) { quetes && quetes.compte('gain', Math.round(gain)); G.gains += gain; renommee(Math.round(gain / 12)); }
     sauve(); hud(); snd('bonne', .4); if (!(G.vu = G.vu || {})[b.id]) { G.vu[b.id] = 1; sauve(); msg(b.ico + ' ' + b.fait, 6000); }
   }
 
@@ -124,9 +124,10 @@ export function creerMeca(C) {
     const sg = rel >= 0 ? 1 : -1, px = Math.cos(s.cap) * sg, pz = Math.sin(s.cap) * sg;
     for (let i = 0; i < n; i++) boulets.push({ x: s.x + px * 0.05, z: s.z + pz * 0.05, tx: r.x + (Math.random() - .5) * 0.25, tz: r.z + (Math.random() - .5) * 0.25, t: -i * 0.14, T: clamp(d / 3.2, 0.25, 0.8), hit: Math.random() < bonne });
     for (let i = 0; i < 14; i++) R.emet(s.x + px * 0.06, 0.01, s.z + pz * 0.06, px * 0.35 + (Math.random() - .5) * 0.2, 0.15, pz * 0.35 + (Math.random() - .5) * 0.2, 0.7, v * 0.025, 0xdddddd, 0, 0.7);
-    snd('clic', .6);
+    snd('canon', .75);
   }
   function degats(n) {
+    snd('recif', .7);
     G.hp = Math.max(0, G.hp - n); flash = 0.5; sauve(); hud();
     const s = S.ship, v = R.vue.largeur; for (let i = 0; i < 16; i++) R.emet(s.x, 0.004, s.z, (Math.random() - .5) * 0.6, 0.6, (Math.random() - .5) * 0.6, 0.8, v * 0.02, 0xffb347, 1.2, 0.9);
     if (G.hp <= 0) {
@@ -170,10 +171,10 @@ export function creerMeca(C) {
   }
   function ramasser(f) {
     const v = R.vue.largeur; for (let i = 0; i < 18; i++) R.emet(f.x, 0.004, f.z, (Math.random() - .5) * 0.6, 0.8 + Math.random(), (Math.random() - .5) * 0.6, 1.1, v * 0.02, 0xffd24a, 1.2, 1);
-    G.caisses++; renommee(2);
-    if (f.type === 'caisse') { const n = 12 + Math.floor(Math.random() * 28); G.or += n; msg('Une caisse du naufrage ! +' + n + ' pièces.', 3000); }
+    G.caisses++; quetes && quetes.compte('butin'); renommee(2);
+    if (f.type === 'caisse') { snd('pieces', .6); const n = 12 + Math.floor(Math.random() * 28); G.or += n; msg('Une caisse du naufrage ! +' + n + ' pièces.', 3000); }
     else if (f.type === 'tonneau') { const b = BIENS[Math.floor(Math.random() * BIENS.length)], n = 1 + Math.floor(Math.random() * 2), place = Math.min(n, capacite() - charge()); if (place > 0) { G.soute[b.id] = (G.soute[b.id] || 0) + place; msg('Un tonneau de ' + b.nom.toLowerCase() + ' : +' + place + ' en soute.', 3200); } else { G.or += 20; msg('Soute pleine : le tonneau est revendu 20 pièces.', 3200); } }
-    else { msg('Un message dans une bouteille !', 1800); setTimeout(() => C.poserQuestions(1, 'Bouteille à la mer', 'Réponds pour gagner des pièces.', () => { G.or += 25; sauve(); hud(); S.pause = false; masquer(); }), 900); }
+    else { snd('bouteille', .6); msg('Un message dans une bouteille !', 1800); setTimeout(() => C.poserQuestions(1, 'Bouteille à la mer', 'Réponds pour gagner des pièces.', () => { G.or += 25; sauve(); hud(); S.pause = false; masquer(); }), 900); }
     ev('bonne'); snd('bonne', .5); sauve(); hud();
   }
   function maintFlot(dt) {

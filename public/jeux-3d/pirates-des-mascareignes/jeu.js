@@ -2,6 +2,9 @@
  * Le monde vient de monde.js, le rendu de rendu.js, les données de donnees.js. Statut et limites : documentation/PIRATES-DES-MASCAREIGNES.md. */
 import { creerRendu } from './rendu.js';
 import { creerMeca } from './meca.js';
+import { creerQuetes } from './quetes.js';
+import { creerSons } from './sons.js';
+const SONS = creerSons('sons/', () => son);
 
 const $ = s => document.querySelector(s), $$ = s => [].slice.call(document.querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -26,7 +29,7 @@ let son = lsGet('kw:pirates:son', true);
 function ev(t, x, y) { if (!fx || !son) return; try { fx.evenement(t, { x: x == null ? innerWidth / 2 : x, y: y == null ? innerHeight / 2 : y }); } catch (e) {} }
 const JAL = ['bonne','trouve','niveau','pepite','coupe','victoire'];
 function jalon(k) { ev(JAL[k % JAL.length], innerWidth / 2, innerHeight * 0.45); if (k % 3 === 0) snd("bonne", .25); const v = R.vue.largeur, sh = S.ship; if (sh) for (let i = 0; i < 10; i++) { const a = Math.random() * TAU; R.emet(sh.x, 0.003, sh.z, Math.cos(a) * .3, .5 + Math.random(), Math.sin(a) * .3, .9, v * .016, 0xfff2b0, 1.4, .9); } }
-function snd(n, v) { if (!fx || !son) return; try { fx.sonBiblio(n, { vol: v == null ? .5 : v, varier: true }); } catch (e) {} }
+function snd(n, v) { if (!son) return; if (SONS.jouer(n, v == null ? .6 : v)) return; if (!fx) return; try { fx.sonBiblio(n, { vol: v == null ? .5 : v, varier: true }); } catch (e) {} }
 function celeb(m, x, y) { if (!fx) return; try { PL && PL.celebrer ? PL.celebrer(fx, m, x, y) : ev('bonne', x, y); } catch (e) {} }
 try { if (PL && fx) PL.echoToucher(fx, { intensite: .25, actif: () => true }); } catch (e) {}
 try { if (fx && fx.iakwfx && window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'pirates-des-mascareignes' }).maitre({ auto: true, journal: false }); } catch (e) { /* jamais bloquant */ }
@@ -207,7 +210,7 @@ function demarrer(n, libre) {
   setTimeout(() => {
     S.spec = libre ? { n: 0, saison: 1, k: 0, type: 'libre', titre: 'Mer libre', consigne: 'Navigue où tu veux : touche la carte pour voir les escales.', dep: { nom: 'Saint-Pierre', p: mouillage(EBY['saint-pierre'].p, 'saint-pierre'), e: EBY['saint-pierre'] }, questions: 0, diff: 0.3, rng: mulberry(7) } : specNiveau(S.n);
     const sp = S.spec, s = S.ship; s.x = sp.dep.p[0]; s.z = sp.dep.p[1]; s.cap = s.capVoulu = -0.6; s.v = 0; s.thr = 0.45; s.ancre = false; S.boost = false; S.pilote = null;
-    chargerSynchro(s.x, s.z); S.t = 0; S.heure = libre ? 9.5 : 7 + (S.n * 1.9) % 9; S.hist = { bonnes: 0, questions: 0, touches: 0 }; S.peches = 0; S.squall = 0; S.nextSquall = 50 + (sp.rng ? sp.rng() * 40 : 0); S.pause = false; S.jeu = true;
+    chargerSynchro(s.x, s.z); S.t = 0; S.heure = libre ? 9.5 : 7 + (S.n * 1.9) % 9; S.hist = { bonnes: 0, questions: 0, touches: 0 }; S.peches = 0; S.squall = 0; S.nextSquall = 50 + (sp.rng ? sp.rng() * 40 : 0); S.pause = false; S.jeu = true; SONS.precharger(); SONS.ambiance(true);
     if (sp.rival) { rival.visible = true; sp.rival.x = s.x + 3.2; sp.rival.z = s.z - 2.5; sp.rival.cap = 0.5; sp.rival.wp = []; } else rival.visible = false;
     if (sp.type === 'tresor' || sp.type === 'rival' || sp.type === 'pecher' || sp.type === 'explorer' || sp.cible) { /* ok */ }
     masquer(); meca.debut(); majHud(); majObjectif(); msg(sp.consigne, 6000); ev('bonne'); sillageJ && sillageJ.maj(s.x, s.z, 0, s.cap, 0.01, 0.01, true);
@@ -227,7 +230,7 @@ function montrer(h) { const s = $('#screen'); $('#banner').classList.remove('on'
 function masquer() { const s = $('#screen'); s.classList.remove('on'); s.innerHTML = ''; hud(true); }
 function drap() { return window.KwFX_DRAPEAU ? KwFX_DRAPEAU.svg(56) : ''; }
 
-function titre() {
+function titre() { SONS.ambiance(false);
   S.jeu = false; S.pause = true; rival.visible = false; S.spec = null; S.titreMode = true;
   const n = P ? P.dernier() : 1, tr = P ? P.album.nombre() : 0;
   chargerSynchro(EBY['saint-gilles'].p[0], EBY['saint-gilles'].p[1]);
@@ -268,8 +271,8 @@ function reglages() {
 }
 function pauseMenu() {
   if (!S.jeu || S.fini) { titre(); return; } S.pause = true;
-  montrer('<div id="menu" data-kw-menu><h2>Pause</h2><button class="big" id="bC">Continuer</button><div class="row"><button class="alt" id="bR">Recommencer</button><button class="alt" id="bN">Niveaux</button></div><div class="row"><button class="alt" id="bK">Carnet</button><button class="alt" id="bG">Réglages</button></div><button class="alt" id="bT">Écran titre</button></div>');
-  $('#bC').onclick = () => { S.pause = false; masquer(); }; $('#bR').onclick = () => demarrer(S.libre ? 0 : S.n, S.libre); $('#bN').onclick = niveaux; $('#bK').onclick = carnet; $('#bG').onclick = reglages; $('#bT').onclick = titre;
+  montrer('<div id="menu" data-kw-menu><h2>Pause</h2><button class="big" id="bC">Continuer</button><div class="row"><button class="alt" id="bR">Recommencer</button><button class="alt" id="bN">Niveaux</button></div><div class="row"><button class="alt" id="bK">Carnet</button><button class="alt" id="bD">Défis</button><button class="alt" id="bG">Réglages</button></div><button class="alt" id="bT">Écran titre</button></div>');
+  $('#bC').onclick = () => { S.pause = false; masquer(); }; $('#bR').onclick = () => demarrer(S.libre ? 0 : S.n, S.libre); $('#bN').onclick = niveaux; $('#bK').onclick = carnet; $('#bD').onclick = () => quetes.ecran(pauseMenu); $('#bG').onclick = reglages; $('#bT').onclick = titre;
 }
 $('#bMenu').addEventListener('click', pauseMenu);
 $('#bCarte').addEventListener('click', () => { if (S.jeu && !S.fini) grandeCarte(); });
@@ -293,7 +296,7 @@ function poserQuestions(n, titreTxt, intro, fin) {
     $$('.opt').forEach(b => b.onclick = () => {
       if (fait) return; fait = true; const ok = +b.dataset.o === q[3];
       $$('.opt').forEach(x => { if (+x.dataset.o === q[3]) x.classList.add('good'); }); if (!ok) b.classList.add('bad');
-      if (ok) { S.hist.bonnes++; addLetchis(1); ev('bonne'); snd('bonne', .5); celeb('Bravo !', innerWidth / 2, innerHeight / 2); }
+      if (ok) { S.hist.bonnes++; quetes.compte('bonne'); addLetchis(1); ev('bonne'); snd('bonne', .5); celeb('Bravo !', innerWidth / 2, innerHeight / 2); }
       $('#fb').innerHTML = '<div class="fb"><b>' + (ok ? 'Bravo ! +1 letchi' : 'Presque, voici la réponse') + '</b>' + esc(q[4]) + '</div><button class="big" id="bOk">Continuer</button>';
       $('#bOk').onclick = () => suite(i + 1);
     });
@@ -303,7 +306,7 @@ function poserQuestions(n, titreTxt, intro, fin) {
 
 /* ───────────── fin de niveau ───────────── */
 function reussir() {
-  if (S.fini) return; S.fini = true; S.pause = true; const sp = S.spec;
+  if (S.fini) return; S.fini = true; quetes.compte('niveau'); snd('fanfare', .7); S.pause = true; const sp = S.spec;
   const et = S.hist.questions ? (S.hist.bonnes >= S.hist.questions ? 3 : S.hist.bonnes * 2 >= S.hist.questions ? 2 : 1) : (S.hist.touches === 0 ? 3 : 2);
   let l = 0; if (P && sp.n) { const t = P.terminer(sp.n, { pct: 100, etoiles: et }); l = t.letchis || 0; } else l = 1 + et; if (!(P && sp.n)) addLetchis(l);
   const or = meca.mission(et); celeb('Mission réussie ! +' + or + ' pièces', innerWidth / 2, innerHeight / 2); ev('bonne'); snd('bonne', .6);
@@ -315,7 +318,7 @@ function reussir() {
 function album(id) { try { P && P.album.ajouter(id); } catch (e) {} }
 function arriveePort(c) {
   const e = c.e; S.pause = true;
-  if (e) { S.visites[e.id] = 1; lsSet('kw:pirates:visites', S.visites); album('e:' + e.id); }
+  if (e) { S.visites[e.id] = 1; lsSet('kw:pirates:visites', S.visites); album('e:' + e.id); quetes.compte('escale'); }
   const sp = S.spec, n = sp.questions || 1;
   const apres = () => { if (S.libre) { S.pause = false; masquer(); } else reussir(); };
   if (!e) { poserQuestions(n, 'Escale', 'Bien joué, tu es arrivé à la balise.', apres); return; }
@@ -337,8 +340,8 @@ cible.addEventListener('pointermove', e => {
 const fin = e => { if (capteur !== e.pointerId) return; capteur = null; S.input.actif = false; S.ship.thr = Math.max(0.3, S.input.thr * 0.7); };
 cible.addEventListener('pointerup', fin); cible.addEventListener('pointercancel', fin);
 const keys = {}; addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-$('#bAncre').addEventListener('click', () => { S.ship.ancre = !S.ship.ancre; S.pilote = null; majBoutons(); ev('bonne'); });
-$('#bVoile').addEventListener('click', () => { S.boost = !S.boost; majBoutons(); ev('bonne'); });
+$('#bAncre').addEventListener('click', () => { S.ship.ancre = !S.ship.ancre; S.pilote = null; majBoutons(); ev('bonne'); snd('ancre', .55); });
+$('#bVoile').addEventListener('click', () => { S.boost = !S.boost; majBoutons(); ev('bonne'); snd('voile', .6); });
 $('#bAct').addEventListener('click', () => { tirer(); });
 function majBoutons() { $('#bAncre').classList.toggle('on', S.ship.ancre); $('#bVoile').classList.toggle('on', S.boost); const sp = S.spec; $('#bAct').style.display = sp && sp.rival ? '' : 'none'; }
 
@@ -351,9 +354,9 @@ function majBoulets(dt) {
     const b = boulets[i]; b.t += dt; const k = clamp(b.t / b.T, 0, 1), x = b.x + (b.tx - b.x) * k, z = b.z + (b.tz - b.z) * k, h = Math.sin(k * Math.PI) * v * 0.05;
     R.emet(x, 0.004 + h, z, 0, 0, 0, 0.5, v * 0.018, 0x222222, 0, 0.9);
     if (k >= 1) {
-      boulets.splice(i, 1);
+      boulets.splice(i, 1); snd(b.hit ? 'recif' : 'plouf', b.hit ? .55 : .5);
       for (let j = 0; j < 18; j++) { const a = Math.random() * TAU, f = Math.random() * 0.5; R.emet(b.tx, 0.002, b.tz, Math.cos(a) * f, 0.4 + Math.random() * 0.7, Math.sin(a) * f, 0.9, v * 0.022, b.hit ? 0xffcf66 : 0xffffff, 1.4, 0.9); }
-      if (b.hit && sp && sp.rival && !sp.rival.rendu) { sp.rival.coups++; majObjectif(); ev('bonne'); celeb(sp.rival.coups >= sp.rival.n ? 'Touché !' : 'Dans le mille !', innerWidth / 2, innerHeight * 0.4); if (sp.rival.coups >= sp.rival.n) { sp.rival.rendu = true; msg('Le forban hisse le drapeau blanc !', 3000); setTimeout(() => poserQuestions(sp.questions || 1, 'Le forban parle', 'Il livre un indice contre un défi.', reussir), 1400); } }
+      if (b.hit && sp && sp.rival && !sp.rival.rendu) { sp.rival.coups++; quetes.compte('touche'); majObjectif(); ev('bonne'); celeb(sp.rival.coups >= sp.rival.n ? 'Touché !' : 'Dans le mille !', innerWidth / 2, innerHeight * 0.4); if (sp.rival.coups >= sp.rival.n) { sp.rival.rendu = true; msg('Le forban hisse le drapeau blanc !', 3000); setTimeout(() => poserQuestions(sp.questions || 1, 'Le forban parle', 'Il livre un indice contre un défi.', reussir), 1400); } }
       else if (!b.hit) msg('Trop loin, approche-toi.', 1500);
     }
   }
@@ -411,7 +414,7 @@ function pasBateau(dt) {
   const dx = Math.sin(s.cap) * s.v * dt, dz = -Math.cos(s.cap) * s.v * dt, nx = s.x + dx, nz = s.z + dz;
   if (!solide(nx, nz)) { s.x = nx; s.z = nz; if (M.alt(nx, nz) > -2.2) s.v *= 1 - 0.7 * dt; }
   else if (!solide(nx, s.z)) { s.x = nx; s.v *= 1 - 1.5 * dt; } else if (!solide(s.x, nz)) { s.z = nz; s.v *= 1 - 1.5 * dt; }
-  else { s.v *= 0.2; s.toucheT -= dt; if (s.toucheT <= 0) { s.toucheT = 2.4; S.hist.touches++; meca.choc(); msg('Attention aux récifs ! Prends plus de large.', 2200); S.boost = false; majBoutons(); const v = R.vue.largeur; for (let i = 0; i < 14; i++) R.emet(s.x, 0.003, s.z, (Math.random() - .5) * 0.4, 0.5, (Math.random() - .5) * 0.4, 0.8, v * 0.02, 0xffffff, 1.5, 0.9); } }
+  else { s.v *= 0.2; s.toucheT -= dt; if (s.toucheT <= 0) { s.toucheT = 2.4; S.hist.touches++; meca.choc(); snd('recif', .6); msg('Attention aux récifs ! Prends plus de large.', 2200); S.boost = false; majBoutons(); const v = R.vue.largeur; for (let i = 0; i < 14; i++) R.emet(s.x, 0.003, s.z, (Math.random() - .5) * 0.4, 0.5, (Math.random() - .5) * 0.4, 0.8, v * 0.02, 0xffffff, 1.5, 0.9); } }
   if (S.boost && M.alt(s.x, s.z) > -25) { S.boost = false; majBoutons(); }
 }
 function pasRival(dt) {
@@ -435,7 +438,7 @@ function pasMission(dt) {
       { const q = Math.floor(clamp(pres.gauge, 0, 1) * 4); if (q > (pres.qj || 0)) { pres.qj = q; jalon(q) } }
       $('#jauge').style.display = 'block'; $('#jauge i').style.width = Math.round(clamp(pres.gauge, 0, 1) * 100) + '%'; $('#jauge span').textContent = (pres.prot ? 'On observe : ' : 'Pêche : ') + pres.esp.nom;
       if (pres.gauge >= 1) {
-        pres.pris = true; S.prises[pres.esp.id] = 1; lsSet('kw:pirates:prises', S.prises); album('p:' + pres.esp.id); addLetchis(1); $('#jauge').style.display = 'none';
+        pres.pris = true; S.prises[pres.esp.id] = 1; lsSet('kw:pirates:prises', S.prises); album('p:' + pres.esp.id); quetes.compte('peche'); addLetchis(1); $('#jauge').style.display = 'none';
         if (!pres.prot) { S.peches++; majObjectif(); }
         const v = R.vue.largeur; for (let i = 0; i < 24; i++) { const a = Math.random() * TAU, f = 0.2 + Math.random() * 0.6; R.emet(pres.x, 0.002, pres.z, Math.cos(a) * f, 0.6 + Math.random(), Math.sin(a) * f, 1.0, v * 0.02, pres.prot ? 0xffe9a8 : 0xcfeeff, 1.6, 0.9); }
         celeb(pres.esp.nom + ' !', innerWidth / 2, innerHeight * 0.4); ev('bonne'); snd('bonne', .5); msg((pres.prot ? 'On regarde sans toucher. ' : '') + pres.esp.nom + ' (' + pres.esp.cr + ') · ' + pres.esp.fait, 5600);
@@ -452,7 +455,7 @@ function pasMission(dt) {
   }
   if (sp.lieux) sp.lieux.forEach(l => {
     if (l.vu) return; const d = Math.hypot(s.x - l.p[0], s.z - l.p[1]); balise(l.p[0], l.p[1], 0x66ccff, dt);
-    if (d < 1.0) { l.vu = true; S.lieuxVus[l.l.i] = 1; lsSet('kw:pirates:lieux', S.lieuxVus); album('l:' + l.l.i); addLetchis(1); majObjectif(); celeb(l.l.nom, innerWidth / 2, innerHeight * 0.4); ev('bonne'); msg(l.l.nom + ' : ' + l.l.fait, 6000); if (sp.lieux.every(x => x.vu)) setTimeout(() => poserQuestions(sp.questions, 'Le journal de bord', 'Note ce que tu as appris.', reussir), 2600); }
+    if (d < 1.0) { l.vu = true; S.lieuxVus[l.l.i] = 1; lsSet('kw:pirates:lieux', S.lieuxVus); album('l:' + l.l.i); quetes.compte('lieu'); addLetchis(1); majObjectif(); celeb(l.l.nom, innerWidth / 2, innerHeight * 0.4); ev('bonne'); msg(l.l.nom + ' : ' + l.l.fait, 6000); if (sp.lieux.every(x => x.vu)) setTimeout(() => poserQuestions(sp.questions, 'Le journal de bord', 'Note ce que tu as appris.', reussir), 2600); }
   });
 }
 function meteoJour(dt) {
@@ -498,8 +501,9 @@ function boucle(t) {
 }
 
 addEventListener('resize', tailleCanvas); addEventListener('orientationchange', () => setTimeout(tailleCanvas, 250));
-const meca = creerMeca({ S, E, R, M, esc, montrer, masquer, msg, celeb, ev, snd, clamp, angDiff, TAU, lsGet, lsSet, fmtKm, boulets, balise, majBoutons, mouillage, solide, poserQuestions });
+const quetes = creerQuetes({ montrer, masquer, msg, celeb, ev, snd, esc, lsGet, lsSet, addLetchis, donnerOr: n => { meca.G.or += n; meca.hud(); quetes.majHud(); } });
+const meca = creerMeca({ quetes, S, E, R, M, esc, montrer, masquer, msg, celeb, ev, snd, clamp, angDiff, TAU, lsGet, lsSet, fmtKm, boulets, balise, majBoutons, mouillage, solide, poserQuestions });
 $('#bPort').addEventListener('click', () => { const e = meca.portProche(); if (!e || !S.jeu || S.pause) return; meca.port(e, () => { S.pause = false; masquer(); }); });
-function boot() { tailleCanvas(); majHud(); meca.hud(); majBoutons(); S.titreMode = true; titre(); requestAnimationFrame(boucle); window.PRET = true; }
-window.__pir = { maj: maj, S: S, M: M, R: R, P: P, spec: specNiveau, demarrer: demarrer, titre: titre, E: E, LI: LI, mouillage: mouillage, poser: poserQuestions, reussir: reussir, grandeCarte: grandeCarte, carnet: carnet, reglages: reglages, niveaux: niveaux, tirer: tirer, meca: meca, fx: () => fx };
+function boot() { tailleCanvas(); majHud(); meca.hud(); quetes.majHud(); majBoutons(); S.titreMode = true; titre(); requestAnimationFrame(boucle); window.PRET = true; }
+window.__pir = { maj: maj, S: S, M: M, R: R, P: P, spec: specNiveau, demarrer: demarrer, titre: titre, E: E, LI: LI, mouillage: mouillage, poser: poserQuestions, reussir: reussir, grandeCarte: grandeCarte, carnet: carnet, reglages: reglages, niveaux: niveaux, tirer: tirer, meca: meca, quetes: quetes, quetes: quetes, fx: () => fx };
 boot();

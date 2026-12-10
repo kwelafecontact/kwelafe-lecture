@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #mHp{height:12px;padding:2px!important;border:1px solid rgba(255,255,255,.35)}#mHp i{display:block;height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#3fcf7e,#8be37a)}
 #meca.touche #mHp{box-shadow:0 0 10px #ff6a4d}
 #mGrade{font-size:10px;text-align:center;color:#ffd77a}
-#mVent,#mCaisse{display:flex;align-items:center;gap:6px}#mVent i,#mCaisse i{width:16px;height:16px;display:block;position:relative;flex:0 0 auto}
+#mDefi{font:700 12px system-ui;color:#cfe;background:rgba(7,30,56,.7);border-radius:12px;padding:4px 8px;text-align:center}#mDefi.ok{color:#ffd24a}.df{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin:4px 0;background:rgba(255,255,255,.07);border-radius:12px}.df.ok{background:rgba(120,220,150,.16)}.df small{display:block;opacity:.7;font-weight:400}#mVent,#mCaisse{display:flex;align-items:center;gap:6px}#mVent i,#mCaisse i{width:16px;height:16px;display:block;position:relative;flex:0 0 auto}
 #mVent i:before,#mCaisse i:before{content:"";position:absolute;left:50%;top:0;margin-left:-5px;border:5px solid transparent;border-bottom:14px solid #9fe3ff;border-top:0}
 #mCaisse i:before{border-bottom-color:#ffd24a}#mCaisse{display:none}
 .mc{overflow-y:auto}
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #cible{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 62px);display:none;align-items:center;gap:8px;background:var(--verre);border-radius:20px;padding:4px 12px 4px 6px;font-weight:800;pointer-events:none}
 #cible i{width:30px;height:30px;display:block;position:relative}
 #cible i:before{content:"";position:absolute;left:50%;top:2px;margin-left:-8px;border:8px solid transparent;border-bottom:22px solid var(--jaune);border-top:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-#banner{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 158px);width:min(92vw,560px);text-align:center;background:var(--verre);border-radius:16px;padding:8px 14px;font-weight:700;font-size:14px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;border:2px solid rgba(255,255,255,.14)}
+#banner{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 190px);width:min(92vw,560px);text-align:center;background:var(--verre);border-radius:16px;padding:8px 14px;font-weight:700;font-size:14px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;border:2px solid rgba(255,255,255,.14)}
 #banner.on{opacity:1}
 #jauge{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 112px);width:min(70vw,300px);display:none;pointer-events:none;text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 4px #000}
 #jauge div{height:12px;border-radius:8px;background:rgba(0,0,0,.55);overflow:hidden;margin-top:3px;border:2px solid rgba(255,255,255,.4)}
@@ -86,7 +86,7 @@ h3{margin:12px 0 4px;font-size:14px;text-align:left;opacity:.85}
 <div id="app">
   <canvas id="c"></canvas><div id="fx"></div>
   <div id="top"><button class="ib" id="bMenu" aria-label="Menu">☰</button><div id="obj"><b>Pirates des Mascareignes</b><small>Cap sur l'aventure</small></div><div class="chip" title="Letchis"><i></i><span id="lt">0</span></div><button class="ib" id="bCarte" aria-label="Carte">🗺</button></div>
-  <div id="meca"><div class="mc1"><span>🪙 <b id="mOr">0</b></span><span>📦 <b id="mSoute">0/8</b></span></div><div id="mHp"><i></i></div><div id="mGrade"></div><div id="mVent"><i></i><b>Vent</b></div><div id="mCaisse"><i></i><b></b></div></div>
+  <div id="meca"><div class="mc1"><span>🪙 <b id="mOr">0</b></span><span>📦 <b id="mSoute">0/8</b></span></div><div id="mHp"><i></i></div><div id="mGrade"></div><div id="mDefi">🎯 0/3</div><div id="mVent"><i></i><b>Vent</b></div><div id="mCaisse"><i></i><b></b></div></div>
   <div id="cible"><i></i><b></b></div>
   <div id="banner"></div><div id="jauge"><span></span><div><i></i></div></div>
   <div id="bot"><canvas id="mini" width="184" height="184"></canvas><div id="btns"><button class="rb" id="bPort" style="display:none" aria-label="Port">🏝<small>Port</small></button><button class="rb" id="bAct" aria-label="Tirer">💥<small>Tirer</small></button><button class="rb" id="bVoile" aria-label="Voile pleine">⛵<small>Voile</small></button><button class="rb" id="bAncre" aria-label="Ancre">⚓<small>Ancre</small></button></div></div>
