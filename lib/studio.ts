@@ -12,6 +12,8 @@ export const CATEGORIES_STUDIO: CategorieStudio[] = [
     jeux: ["3d:kiz-pei", "3d:plas-pei", "oussa-i-le", "marche-des-jus", "memory-pei", "kel-fri-sa", "let-melanze"] },
   { id: "enfants", titre: "Coin des enfants", accroche: "Des jeux doux pour les petits.", couleur: "linear-gradient(135deg,#ffe08a,#e8a200)",
     jeux: ["3d:pourquoi-enfants", "3d:memory-faune-pei", "tap-tap-moustik", "memory-pei", "puzzle-pei", "3d:koup-koup", "3d:pete-petard-v3", "3d:kar-pei"] },
+  { id: "prevention", titre: "Prévention", accroche: "Protéger l'île, ses plantes et ses habitants.", couleur: "linear-gradient(135deg,#8bc34a,#2f8a6a)",
+    jeux: ["3d:defrichage-pei"] },
 ];
 
 /** Tous les jeux de Studio, sans doublon, dans l'ordre des catégories. */
