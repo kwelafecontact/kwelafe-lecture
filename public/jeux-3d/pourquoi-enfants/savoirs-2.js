@@ -14,11 +14,8 @@ A.push({id:"saint-pierre",nom:"Saint-Pierre",ico:"⚓",v:"Saint-Pierre",src:["Wi
 "Le port de Saint-Pierre compte 400 emplacements pour la plaisance et la pêche.",
 "Les travaux du port de Saint-Pierre ont commencé en 1854 et ont duré près de 30 ans.",
 "L’aéroport de Saint-Pierre Pierrefonds a ouvert au trafic commercial en 1999.",
-"Le code AITA de l’aéroport de Pierrefonds est ZSE.",
 "La piste de l’aéroport de Pierrefonds mesure 2 100 m de long sur 45 m de large ; elle a été élargie en 2006.",
 "En 2008, l’aéroport de Pierrefonds a fêté ses 10 ans avec 135 000 passagers.",
-"Le stade Michel-Volnay de Saint-Pierre compte 8 010 places.",
-"Le gymnase Nelson Mandela de Saint-Pierre compte 1 200 places.",
 "Le festival Sakifo a lieu sur le front de mer de Saint-Pierre depuis 2008, en juin.",
 "Depuis 2013, le départ du Grand Raid se fait à Salahin, à la Ravine Blanche, en octobre.",
 "Le salon du livre Athéna est organisé à Saint-Pierre tous les deux ans depuis 2013, en octobre.",
@@ -27,7 +24,6 @@ A.push({id:"saint-pierre",nom:"Saint-Pierre",ico:"⚓",v:"Saint-Pierre",src:["Wi
 "Le temple Tashi Tcheulang Gawai Tsel, à Montvert les Hauts, est le premier temple bouddhiste tibétain de La Réunion.",
 "Une centrale solaire de 2,1 MW fonctionne à Pierrefonds depuis 2009.",
 "Une centrale électrique de pointe de 40 MW a été mise en service début 2019 à Saint-Pierre.",
-"Saint-Pierre compte huit collèges et quatre lycées.",
 "Le lagon de Saint-Pierre, protégé par une barrière de corail, est l’un des quatre principaux bassins coralliens de l’île.",
 "L’Université de La Réunion est présente à Saint-Pierre, notamment avec l’IUT et l’ESIROI.",
 "Jean-Baptiste Lislet Geoffroy (1755-1836), scientifique, membre de l’Académie des sciences, est lié à Saint-Pierre.",
@@ -56,7 +52,6 @@ A.push({id:"le-tampon",nom:"Le Tampon",ico:"🌸",v:"Le Tampon",src:["Wikipédia
 "L’eau courante arrive au Tampon en 1941.",
 "L’électricité arrive au Tampon en 1952.",
 "Le sanatorium des Trois-Mares ouvre en 1960.",
-"Le lycée Roland-Garros accueillait 2 450 élèves à la rentrée 2005.",
 "La construction de la Maison du Volcan commence en 1989.",
 "La Cité du Volcan, à Bourg-Murat, est un musée consacré aux volcans, notamment au Piton de la Fournaise.",
 "L’observatoire volcanologique du Piton de la Fournaise est installé à Bourg-Murat depuis 1980.",
@@ -92,8 +87,6 @@ A.push({id:"saint-louis",nom:"Saint-Louis",ico:"🏛️",v:"Saint-Louis",src:["W
 "Le temple hindou du Gol et la mosquée de Saint-Louis figurent parmi les sites à visiter.",
 "La Fenêtre des Makes offre une vue sur le cirque de Cilaos.",
 "L’usine du Gol est l’une des deux usines sucrières de l’île.",
-"Le club de football de Saint-Louis s’appelle l’AS Saint-Louisienne.",
-"Saint-Louis compte cinq collèges publics et quatre lycées publics.",
 "Saint-Louis comptait 54 478 habitants en 2022, soit 2,36 % de plus qu’en 2016."]});
 
 A.push({id:"saint-joseph",nom:"Saint-Joseph",ico:"🌶️",v:"Saint-Joseph",src:["Wikipédia, « Saint-Joseph (La Réunion) »","https://fr.wikipedia.org/wiki/Saint-Joseph_(La_Réunion)"],f:[
@@ -108,11 +101,6 @@ A.push({id:"saint-joseph",nom:"Saint-Joseph",ico:"🌶️",v:"Saint-Joseph",src:
 "Saint-Joseph porte le nom du gouverneur Joseph Chalvet, baron de Souville.",
 "Pendant longtemps, la vie de Saint-Joseph s’est organisée autour de l’usine sucrière de Grands-Bois.",
 "Saint-Joseph fait partie de la communauté d’agglomération du Sud, avec Entre-Deux, Le Tampon et Saint-Philippe.",
-"Saint-Joseph compte trois collèges publics et quatre lycées publics.",
-"Le collège Joseph Hubert comptait 1 047 élèves à la rentrée 2005.",
-"Le collège de La Marine Vincendo a ouvert en 1992.",
-"Le collège Achille Grondin a été inauguré en 2009.",
-"Le lycée de Vincendo a ouvert en 1999.",
 "Chaque novembre, la fête « Le Safran en fête », autour du curcuma, se tient à la Plaine des Grègues.",
 "Le festival « Les Nuits du piton » a lieu à la caverne des Hirondelles.",
 "La commune a reçu le label « Ville Internet » en 2010 et en 2011.",
@@ -142,8 +130,7 @@ A.push({id:"petite-ile",nom:"Petite-Île",ico:"🧄",v:"Petite-Île",src:["Wikip
 "Une fête de l’ail est organisée chaque année en octobre à Petite-Île.",
 "Le site côtier de Grande Anse attire de nombreux visiteurs.",
 "La chapelle Sainte-Marguerite est inscrite aux monuments historiques depuis 2015.",
-"Le musée Varlop-Galèr retrace l’histoire de Petite-Île à travers des objets anciens.",
-"Le collège public de Petite-Île s’appelle Joseph-Suacot."]});
+"Le musée Varlop-Galèr retrace l’histoire de Petite-Île à travers des objets anciens."]});
 
 A.push({id:"les-avirons",nom:"Les Avirons",ico:"🚣",v:"Les Avirons",src:["Wikipédia, « Les Avirons »","https://fr.wikipedia.org/wiki/Les_Avirons"],f:[
 "L’altitude maximale des Avirons est de 2 565 m.",
@@ -158,8 +145,6 @@ A.push({id:"les-avirons",nom:"Les Avirons",ico:"🚣",v:"Les Avirons",src:["Wiki
 "Desforges-Boucher, garde-magasin de la Compagnie des Indes, obtient la concession du Gol.",
 "Le blason des Avirons porte trois dodos blancs et deux avirons plantés dans la grève.",
 "Les Avirons comptaient 11 445 habitants en 2022.",
-"Le collège Adrien-Cadet accueille les élèves des Avirons et du Tévelave.",
-"Le lycée des Avirons comptait 1 100 élèves à la rentrée 2005.",
 "La commune compte quatre stades près du centre-ville.",
 "La chapelle Notre-Dame-du-Grand-Large est rattachée au carmel des Avirons.",
 "Le botaniste Thérésien Cadet (1937-1987) était originaire du Tévelave."]});
@@ -184,11 +169,7 @@ A.push({id:"etang-sale",nom:"L’Étang-Salé",ico:"🏖️",v:"L'Étang-Salé",
 "L’Étang-Salé a deux zones industrielles : la zone des Dunes et la zone des Sables.",
 "L’église Saint-Dominique est dédiée à saint Dominique.",
 "L’église Sainte-Thérèse-de-l’Enfant-Jésus est dédiée à sainte Thérèse de Lisieux.",
-"Le Croc Parc est une ferme de crocodiles.",
 "La forêt de L’Étang-Salé est restaurée par l’ONF et accueille de nombreuses courses à pied.",
-"Le collège Simon Lucas compte plus de 800 élèves.",
-"Le collège Aimé Césaire a ouvert à la rentrée 2008.",
-"L’Étang-Salé n’a pas de lycée, mais 10 écoles primaires.",
 "Des filets anti-requins protègent une zone de baignade de 100 m sur 50 m."]});
 
 A.push({id:"trois-bassins",nom:"Les Trois-Bassins",ico:"🏄",v:"Les Trois-Bassins",src:["Wikipédia, « Trois-Bassins »","https://fr.wikipedia.org/wiki/Trois-Bassins"],f:[
@@ -231,8 +212,6 @@ A.push({id:"saint-leu",nom:"Saint-Leu",ico:"🧂",v:"Saint-Leu",src:["Wikipédia
 "Le choléra est apporté à La Réunion en 1856 par le navire Mascareigne.",
 "Le curé Seyssac promet la chapelle Notre-Dame-de-La-Salette pendant l’épidémie de choléra de 1856.",
 "La chapelle Notre-Dame-de-La-Salette a été bénie sous sa forme initiale en 1862.",
-"Le collège de La Chaloupe Saint-Leu a ouvert en 1967 ; il s’appelle depuis 2021 collège Harry Gruchet.",
-"Le lycée Stella est l’unique lycée de Saint-Leu et propose une formation en aéronautique.",
 "Saint-Leu compte trois lieux de lecture publique : la bibliothèque Sudel Fuma, la médiathèque Roger Poudroux et la médiathèque Baguett’.",
 "Le viaduc de la ravine Fontaine, sur la route des Tamarins, passe près de Saint-Leu.",
 "Le pont de Saint-Leu enjambe la ravine Fontaine sur la route nationale 1, à l’entrée ouest de la ville.",
@@ -261,8 +240,6 @@ A.push({id:"saint-paul",nom:"Saint-Paul",ico:"🚢",v:"Saint-Paul",src:["Wikipé
 "Le quartier de Saint-Paul est créé en 1665.",
 "La première église de l’île est construite en 1667 près de l’étang de Saint-Paul.",
 "En 1715, six plants de café moka offerts par le sultan du Yémen sont plantés à Saint-Paul.",
-"Le Ciné Cambaie, premier cinéma multiplexe de l’île, a été inauguré en juillet 2005.",
-"L’antenne Oméga, haute de 428 mètres, a été démontée depuis.",
 "Le câble SAFE, qui relie l’Afrique du Sud à la Malaisie, passe par Saint-Paul.",
 "Le musée historique de Villèle est installé dans l’ancienne habitation Desbassayns.",
 "La chapelle Pointue est classée monument historique depuis 1970.",
@@ -271,9 +248,7 @@ A.push({id:"saint-paul",nom:"Saint-Paul",ico:"🚢",v:"Saint-Paul",src:["Wikipé
 "La grotte des Premiers Français servait d’abri aux premiers colons.",
 "Saint-Gilles les Bains est une station balnéaire de la commune de Saint-Paul.",
 "Saint-Paul abrite l’Aquarium de La Réunion et le Jardin d’Éden.",
-"Le sommet du Maïdo se trouve sur le territoire de Saint-Paul.",
-"Saint-Paul compte huit collèges et sept lycées.",
-"Le lycée privé de Maison Blanche, à Saint-Paul, a ouvert en 2010."]});
+"Le sommet du Maïdo se trouve sur le territoire de Saint-Paul."]});
 
 A.push({id:"le-port",nom:"Le Port",ico:"🏗️",v:"Le Port",src:["Wikipédia, « Le Port (La Réunion) »","https://fr.wikipedia.org/wiki/Le_Port_(La_Réunion)"],f:[
 "Le Port tire son nom du port de la Pointe des Galets.",
@@ -302,8 +277,7 @@ A.push({id:"le-port",nom:"Le Port",ico:"🏗️",v:"Le Port",src:["Wikipédia, �
 "Le 28 novembre 1942, le contre-torpilleur Léopard a bombardé le quartier de la Butte.",
 "Après la Seconde Guerre mondiale, Le Port comptait un peu plus de 9 200 habitants.",
 "Le cimetière paysager, en forme d’arbre, a été inauguré en 1992.",
-"Le Port comptait 33 670 habitants en 2022.",
-"Le Port compte 29 écoles maternelles et élémentaires publiques, quatre collèges et deux lycées publics."]});
+"Le Port comptait 33 670 habitants en 2022."]});
 
 A.push({id:"la-possession",nom:"La Possession",ico:"🛤️",v:"La Possession",src:["Wikipédia, « La Possession »","https://fr.wikipedia.org/wiki/La_Possession"],f:[
 "Les habitants de La Possession s’appellent les Possessionnais.",

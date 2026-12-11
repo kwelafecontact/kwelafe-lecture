@@ -59,7 +59,6 @@ A.push({id:"plaine-des-cafres",nom:"La plaine des Cafres",ico:"🐄",ll:[55.5700
 "La route vers le volcan est bordée de tamarins des Hauts.",
 "Les premiers voyageurs y ont observé la talève de La Réunion, un oiseau aujourd’hui disparu.",
 "L’observatoire volcanologique du Piton de la Fournaise y a été créé en 1979, deux ans après une coulée sortie de l’Enclos.",
-"Un collège public de la plaine des Cafres porte le nom de Michel Debré.",
 "La Cité du Volcan, musée consacré au volcanisme, se trouve sur la plaine des Cafres.",
 "La plaine des Cafres est le centre de la production laitière de l’île : on y trouve l’essentiel des bovins.",
 "La foire agricole Miel Vert se tient chaque janvier sur la plaine des Cafres."]});
@@ -181,9 +180,8 @@ A.push({id:"ile-climat",add:true,src:["Wikipédia, « Cyclone Gamède »","https
 A.push({id:"salazie",add:true,src:["Wikipédia, « Cirque de Salazie »","https://fr.wikipedia.org/wiki/Cirque_de_Salazie"],f:[
 "Au nord, le cirque de Salazie est surplombé par le Piton Plaine des Fougères et le Piton Bé Massoune.",
 "Des sources thermales ont été découvertes en 1831 à Bras-Sec.",
-"L’éboulement du Grand Sable, en 1875, a enseveli 17 maisons et tué 63 des 65 habitants du village.",
+"L’éboulement du Grand Sable, en 1875, a enseveli une partie du village de Grand Sable.",
 "L’éboulement du Grand Sable représente environ 20 millions de mètres cubes de roches sur environ 22 hectares.",
-"Le collège public de Salazie s’appelle Auguste-Lacaussade ; la commune n’a pas de lycée.",
 "Le col des Bœufs est le passage obligé des randonneurs qui vont vers le cirque de Mafate.",
 "Hell-Bourg compte une promenade des Trois cascades.",
 "On pratique le canyoning dans le cirque de Salazie, et l’élevage de porcs est concentré à Grand-Îlet."]});
