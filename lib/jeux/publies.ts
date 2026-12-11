@@ -66,6 +66,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026)
   "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026)
+  "3d:pourquoi-enfants",     // Poukwé ? (ouvert dans Studio le 11/12/2026 à sa demande)
   "3d:zoizodoku",            // Zoizodoku
   "memory-pei",              // Memory péi
   "kel-fri-sa",              // Kel fri sa ?
