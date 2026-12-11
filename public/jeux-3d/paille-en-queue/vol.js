@@ -118,7 +118,7 @@ const css=`
 #vhint{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 300px);text-align:center;font-weight:500;display:none}
 #vcard{left:50%;transform:translateX(-50%);width:min(92vw,430px);top:14px;line-height:1.4;font-weight:500;display:none;pointer-events:auto}
 @media (min-aspect-ratio:1/1){#vcard{width:min(420px,calc(100vw - 470px))}}
-@media (max-aspect-ratio:1/1){#vbars{width:128px}#vinfo{max-width:140px;font-size:12px}#vcar{top:calc(128px + env(safe-area-inset-top))}#vphoto{top:calc(128px + env(safe-area-inset-top))}#vcombo{top:calc(88px + env(safe-area-inset-top))}#vcard{top:calc(262px + env(safe-area-inset-top))}#vhint{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}}
+@media (max-aspect-ratio:1/1){#vbars{width:128px}#vinfo{max-width:140px;font-size:12px}#vcar{top:calc(128px + env(safe-area-inset-top))}#vphoto{top:calc(128px + env(safe-area-inset-top))}#vcombo{top:calc(88px + env(safe-area-inset-top))}#vcard{top:calc(286px + env(safe-area-inset-top))}#vhint{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}}
 #vcard h3{margin:0 0 3px;font-size:15px}
 .vbtn{position:fixed;z-index:12;border:1px solid #ffffff38;background:#143a49e8;color:#eef6ef;border-radius:50%;font:700 12px system-ui,sans-serif;box-shadow:0 6px 18px #0006;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #vflap{right:calc(38px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:30px;background:#2f8a6aee}
