@@ -11,7 +11,7 @@ const r=new T.WebGLRenderer({antialias:!small,powerPreference:'high-performance'
 r.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1.5));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
 // étalonnage (11 déc. 2026) : ACES délave les couleurs ; on remet de la saturation et un peu de contraste après la compression, dans tous les matériaux (`?couleurs=0` pour comparer)
 if(!/[?&]couleurs=0\b/.test(location.search)&&!T.ShaderChunk.__kwGrade){const ch=T.ShaderChunk.tonemapping_fragment;
- if(typeof ch==='string'&&ch.includes('toneMapping( gl_FragColor.rgb )')){T.ShaderChunk.tonemapping_fragment=ch.replace('gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );','gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );\n\t{ vec3 kg=clamp(gl_FragColor.rgb,0.,1.); float kl=dot(kg,vec3(.2126,.7152,.0722)); kg=mix(vec3(kl),kg,1.32); kg=clamp(kg,0.,1.); gl_FragColor.rgb=mix(kg,kg*kg*(3.-2.*kg),.4); }');T.ShaderChunk.__kwGrade=1;}}
+ if(typeof ch==='string'&&ch.includes('toneMapping( gl_FragColor.rgb )')){T.ShaderChunk.tonemapping_fragment=ch.replace('gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );','gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );\n\t{ vec3 kg=clamp(gl_FragColor.rgb,0.,1.); float kl=dot(kg,vec3(.2126,.7152,.0722)); float ks=(max(kg.r,max(kg.g,kg.b))-min(kg.r,min(kg.g,kg.b))); kg=mix(vec3(kl),kg,1.22+.5*(1.-clamp(ks*2.4,0.,1.))); kg*=mix(vec3(.94,1.0,1.07),vec3(1.06,1.0,.92),smoothstep(.12,.7,kl)); kg=clamp(kg,0.,1.); gl_FragColor.rgb=mix(kg,kg*kg*(3.-2.*kg),.45); }');T.ShaderChunk.__kwGrade=1;}}
 document.body.prepend(r.domElement);
 const s=new T.Scene();s.background=new T.Color('#8fcbee');s.fog=new T.Fog(0x9ccdea,2.4,11);
 const c=new T.PerspectiveCamera(55,1,.0004,14);

@@ -1,7 +1,7 @@
 // Feuilles arrachées (10 déc. 2026) : quand l'oiseau frôle la couronne d'un arbre, quelques feuilles se détachent et s'envolent dans son sillage.
 // Réserve fixe d'instances, aucune allocation en vol. ?feuilles=0 pour couper.
 export function creerFeuilles({T,scene,plants,grid,cell,FLORE,small}){
-  if(/[?&]feuilles=0\b/.test(location.search))return {tick(){},actif:false,nombre:()=>0};
+  if(!/[?&]feuilles=1\b/.test(location.search))return {tick(){},actif:false,nombre:()=>0};
   const N=small?70:140;
   const g=new T.PlaneGeometry(1,1.5);
   const m=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,fog:true});
