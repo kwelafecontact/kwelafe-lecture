@@ -16,7 +16,7 @@
 (function (global) {
   'use strict';
 
-  var V0 = 0.22;            // km/s : vitesse de croisière (une traversée de l'île en quelques minutes, pas en heures)
+  var V0 = 0.17;            // km/s : vitesse de croisière (une traversée de l'île en quelques minutes, pas en heures)
   var CONST = { V0: V0, HAUT_MIN: 0.0025, HAUT_MAX: 5.2, PECHE_HAUT: 0.006, PECHE_RAYON: 0.012, DECOUV_RAYON: 1.0, COMBO_FENETRE: 14, COMBO_MAX: 5, COURANT_PENTE: 0.09, COURANT_HAUT: 0.35, COURANT_PORTEE: 0.35, SURPLACE_VIT: 0.002, SURPLACE_COUT: 15, SURPLACE_MONTEE: 0.03 };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }

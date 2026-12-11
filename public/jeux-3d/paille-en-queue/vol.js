@@ -535,7 +535,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
  if(!camInit){camPos.copy(tmp);camInit=true;}else camPos.lerp(tmp,1-Math.exp(-dt*7));
  cam.position.copy(camPos);if(HM.actif)cam.lookAt(E.x+fwd.x*.004,E.y+.0013,E.z+fwd.z*.004);else cam.lookAt(E.x+fwd.x*.012,E.y+.0008+E.tangage*.003,E.z+fwd.z*.012);if(host.cine)host.cine.mise(cam.position.distanceTo(bird.position));
  if(window.KwVol&&window.KwVol.camTest){const c=window.KwVol.camTest;cam.position.set(c.x,c.y,c.z);cam.lookAt(c.lx,c.ly,c.lz);}
- cam.fov=55+Math.min(10,(E.vit-.22)*45);cam.updateProjectionMatrix();
+ cam.fov=55+Math.min(10,(E.vit-.17)*45);cam.updateProjectionMatrix();
  // tableau de bord
  hudAcc+=dt;if(hudAcc>.15){hudAcc=0;$('vmet').textContent=METEO.label();$('vb0').style.width=E.faim+'%';$('vfond').classList.toggle('pret',!!CH.ciblable);$('vb1').style.width=E.elan+'%';$('vdec').textContent=`${E.decouvertes.length} / ${SITES.length}`;
   const hAbs=Math.round((E.y-Math.max(0,solKm(E.x,E.z)))*1000);$('valt').textContent=`${Math.round(E.y*1000)} m · ${hAbs} m du sol · ${VOL.vitesseKmh(E)} km/h`;
