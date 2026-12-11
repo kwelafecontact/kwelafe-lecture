@@ -38,7 +38,6 @@ export const JEUX_PUBLIES = new Set([
   "3d:defrichage-pei",       // Défrichage péi (ouvert le 10/12/2026 à sa demande : fauchage, 10 envahissantes, météo dynamique, 150 niveaux, letchi précieux)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026 à sa demande : 150 niveaux, vraies kaz, mer KwFX, letchi précieux)
   "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026 à sa demande : 150 niveaux, pluie et gîtes larvaires, conseils ARS, letchi précieux)
-  "3d:defrichage-pei",       // Défrichage péi (ouvert dans Studio le 11/12/2026 à sa demande)
   "3d:pourquoi-enfants",     // Poukwé ? (ouvert le 11/12/2026 à sa demande : 236 questions, 18 étapes, carnet, letchi précieux)
 ]);
 
@@ -64,6 +63,7 @@ export const JEUX_STUDIO_OUVERTS = new Set([
   "2048-pei",                // 2048 péi
   "rekolt-la",               // Rékolt la !
   "3d:blocs-de-kaz",         // Blocs de kaz
+  "3d:defrichage-pei",       // Défrichage péi (ouvert dans Studio le 11/12/2026 à sa demande)
   "3d:memory-faune-pei",     // Memory faune péi (ouvert le 10/12/2026)
   "coulee-de-lave",          // Coulée de lave (ouvert le 10/12/2026)
   "tap-tap-moustik",         // Tap tap moustik (ouvert le 10/12/2026)
