@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Pou kwé ? · Les pourquoi des enfants · Kwélafé</title>
+<title>Poukwé ? · Les pourquoi des enfants · Kwélafé</title>
 <style>
 :root{--cob:#1b4fc4;--azur:#2f8cf0;--cream:#fff4dc;--terra:#e0703a;--sun:#ffc53d;--leaf:#2f9e44;--ink:#16315f;--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -161,7 +161,7 @@ body.gt #bubble{font-size:22px}body.gt #bubble small{font-size:14px}body.gt #ans
 <div id="modal"><div class="pill" id="mbox"></div></div>
 <div id="ghost"></div>
 <div id="title"><div id="tcard">
- <h1>Pou kwé ?</h1>
+ <h1>Poukwé ?</h1>
  <div class="sous">Les pourquoi des enfants, version Réunion</div>
  <div class="sous" style="font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:14px;opacity:.85;margin-top:-4px">Une île, une lumière, mille questions douces.</div>
  <canvas id="tKids" width="600" height="260"></canvas>
@@ -193,14 +193,14 @@ function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letch
 function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}var e=document.getElementById('nLet');if(e)e.textContent=letchis()}
 var GFICHE=false;
 function gardiens(){return window.KwFX_GARDIENS||null}
-function fiche(){var G=gardiens();if(GFICHE||!G)return G;GFICHE=true;sur(function(){G.declarer({nom:'Pou kwé ?',
+function fiche(){var G=gardiens();if(GFICHE||!G)return G;GFICHE=true;sur(function(){G.declarer({nom:'Poukwé ?',
  richesse:'Les questions des enfants sur La Réunion : le sel de Saint-Leu, le volcan, la canne, les pêcheurs, les fêtes et les contes',
  menace:'L\'oubli des savoirs de la famille et des gramoun, quand on ne pose plus les questions',
  action:'Répondre aux enfants en glissant la bonne réponse, puis lire la réponse péi et le carnet de l\'île',
  savoir:'Des réponses vérifiées sur la nature, l\'histoire et la vie de l\'île, avec leurs sources dans le carnet',
  responsabilite:'Tu repars avec de quoi répondre à ton tour à un enfant, et transmettre ce que tu as appris',
  sources:['Insee La Réunion','Parc national de La Réunion','Wikipédia (pages indiquées dans le carnet de l\'île)','Document « Les pourquoi des enfants, version Réunion » de Kwélafé Production'],
- piliers:{nature:'Faune, flore, volcan, eau et ciel de l\'île à connaître pour mieux les protéger',patrimoine:'Cuisine, maisons, métiers et fêtes de La Réunion transmis aux enfants',richesse:'Cirques, lagon, volcan et peuples qui ont fait l\'île',histoire:'Dates et lieux vérifiés, avec leurs sources dans le carnet',langue:'Le titre « Pou kwé ? » et les mots créoles gagnés en répondant',gardien:'Tu reçois les questions des enfants et tu leur transmets les réponses'}})});return G}
+ piliers:{nature:'Faune, flore, volcan, eau et ciel de l\'île à connaître pour mieux les protéger',patrimoine:'Cuisine, maisons, métiers et fêtes de La Réunion transmis aux enfants',richesse:'Cirques, lagon, volcan et peuples qui ont fait l\'île',histoire:'Dates et lieux vérifiés, avec leurs sources dans le carnet',langue:'Le titre « Poukwé ? » et les mots créoles gagnés en répondant',gardien:'Tu reçois les questions des enfants et tu leur transmets les réponses'}})});return G}
 var PIL_THEME=[ 'richesse','nature','nature','patrimoine','nature','nature','patrimoine','patrimoine','patrimoine','nature','patrimoine','richesse','nature','histoire','richesse','richesse','patrimoine','patrimoine'];
 var EFFET_THEME=['bulles','braises','gouttesBrillantes','jus','petales','plumes','etoiles','vapeur','poussiereOr','anneau','confettis','etincelles','feuilles','poussiere','eclat','etincelles','petales','vague'];
 var SERIE=0;
