@@ -155,10 +155,10 @@ mat.onBeforeCompile=shader=>{
  }
  // ombres de nuages (11 déc. 2026) : grandes taches sombres qui glissent sur l'île, plus marquées par temps nuageux, absentes la nuit ; kwCloud = (temps, couverture, jour)
  {float cs=kwCloud.y*kwCloud.z;
-  if(cs>.01){vec2 cq=gp.xz*.16+vec2(kwCloud.x*.0045,kwCloud.x*.0021);
+  if(cs>.01){vec2 cq=kwGroundPosition.xz*.16+vec2(kwCloud.x*.0045,kwCloud.x*.0021);
    float cn=kwNoise(cq)*.55+kwNoise(cq*2.1+vec2(7.,3.))*.3+kwNoise(cq*4.3+vec2(1.,9.))*.15;
    float sh=smoothstep(.46,.66,cn+(cs-.5)*.3);
-   diffuseColor.rgb*=1.-.36*sh*cs*(1.-smoothstep(25.,60.,distance(cameraPosition,gp)));}}
+   diffuseColor.rgb*=1.-.36*sh*cs*(1.-smoothstep(25.,60.,distance(cameraPosition,kwGroundPosition)));}}
  {
  vec3 lg=kwGroundPosition;vec2 lv=vec2(lg.x/kwLavaSize.x+.5,lg.z/kwLavaSize.y+.5);vec4 lava=texture2D(kwLava,lv);
  if(lava.r>.01){
@@ -179,10 +179,10 @@ mat.onBeforeCompile=shader=>{
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
  // Brouillard : le sol proche garde toujours une part de sa couleur (sinon il devient un drap blanc), l'horizon se fond comme avant
  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
- float kwFf=fogFactor*mix(.33,1.,smoothstep(3.,10.,vFogDepth));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,kwFf);
+ float kwFf=smoothstep(fogNear,fogFar,vFogDepth)*mix(.33,1.,smoothstep(3.,10.,vFogDepth));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,kwFf);
  #endif`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD31';
+mat.customProgramCacheKey=()=> 'kwTerrainHD32';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
