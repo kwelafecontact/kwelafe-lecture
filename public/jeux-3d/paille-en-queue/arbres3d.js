@@ -38,7 +38,14 @@ export function creerArbres3D({T,scene,plants,grid,cell,mat,small,FLORE:FL}){
     [0,14,[['manguier',1,{fruits:true}],['manguier',2,{fruits:true}],['manguier',3,{fruits:true}]]],
     [103,9,[['mapou',1,{fruits:true}],['mapou',2,{fruits:true}],['mapou',3,{fruits:true}]]],
     [48,16,[['petitnatte',1,{fleurs:true}],['petitnatte',2,{fleurs:true}],['petitnatteetage',3,{fleurs:true}]]],
-    [18,9,[['nuxia',1,{fleurs:true}],['nuxia',2,{fleurs:true}],['nuxiacrete',3,{fleurs:true}]]]];
+    [18,9,[['nuxia',1,{fleurs:true}],['nuxia',2,{fleurs:true}],['nuxiacrete',3,{fleurs:true}]]],
+    // lot du 11 déc. 2026 : fabriqués par Plantes 3D du Directeur d'effets (filao, badamier, bananier, eucalyptus, jacquier, bambou)
+    [6,16,[['filao',1],['filao',2],['filao',3]]],
+    [8,12,[['badamier',1],['badamier',2],['badamier',3]]],
+    [27,4,[['bananier',1,{fleurs:true,fruits:true}],['bananier',2,{fleurs:true,fruits:true}],['bananier',3,{fleurs:true,fruits:true}]]],
+    [52,30,[['eucalyptus',1],['eucalyptus',2],['eucalyptus',3]]],
+    [11,14,[['jacquier',1,{fruits:true}],['jacquier',2,{fruits:true}],['jacquier',3,{fruits:true}]]],
+    [29,10,[['bambou',1],['bambou',2],['bambou',3]]]];
   const P3=new Map();let FL3=null,FL3L=null;
   if(window.KwFX_FLORE3D&&!/[?&]flore3d=0\b/.test(location.search)){
     try{FL3=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:small?0:1});FL3L=window.KwFX_FLORE3D.creer({},{THREE:T,scene,qualite:0});FL3L.qf=small?.18:.25;FL3L.cotes=4;

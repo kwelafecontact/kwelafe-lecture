@@ -957,7 +957,7 @@
     fiche: 'Grand arbre élancé aux fins rameaux articulés qui retombent comme des aiguilles de pin. Introduit à La Réunion en 1738, surtout pour le bois de chauffe, il pousse sur le littoral et sur les coulées de lave et il y est considéré comme envahissant. Petits cônes ligneux.',
     construire: function (ctx) {
       arbreCouronne(ctx, { tronc: 0.42, rayonTronc: 0.026, tortuTronc: 0.03, primaires: 9, elevation: 0.62, longueur: 0.3, rayonPrimaire: 0.5, niveaux: 2, enfants: [3, 3], ouvre: 0.75, reduit: 0.62, tortu: 0.2, photo: 0.08, grav: 0.4, centreCouronne: 0.3, bois: hex('#6b5a4a'), bois2: hex('#8a7664'),
-        feuille: { tex: 'aiguilles', L: 2.3, W: 1.9, n: 14, col: hex('#5f9a58'), col2: hex('#8fc070'), courbe: 1.2, suit: 0.4, haut: -0.15, melN: 0.3, segs: 5 } });
+        feuille: { tex: 'aiguilles', L: 2.3, W: 1.9, n: 14, col: hex('#456f40'), col2: hex('#6a9650'), courbe: 1.2, suit: 0.4, haut: -0.15, melN: 0.3, segs: 5 } });
     },
     decor: function (ctx, e) {
       if (!e.fruits) return;
@@ -1006,6 +1006,64 @@
         for (j = 0; j < nb; j++) boule(ctx, G, add(a.p, [r.a(-0.08, 0.08), -ctx.H * 0.02 + r.a(-0.05, 0), r.a(-0.08, 0.08)]), 0.05, 0.075, 0.04, bruitCouleur(hex(c), r, 0.1), { k: ctx.H * 0.02, axe: [r.a(-0.3, 0.3), 1, r.a(-0.3, 0.3)] });
         ctx.fruitsPos.push({ i: i, p: a.p, couleur: c });
       });
+    }
+  });
+
+  /* ---- Eucalyptus, jacquier et bambou (11 déc. 2026, pour Paille-en-queue) ---- */
+  espece('eucalyptus', {
+    nom: 'Eucalyptus', latin: 'Eucalyptus robusta', famille: 'Myrtacées', type: 'arbre introduit', H: 30, origine: 'Introduit (Australie), planté en reboisement dans les Hauts', controle: 'recherche',
+    fiche: 'Très grand arbre au tronc droit, à l\'écorce sombre et crevassée en bas, plus claire en haut. Sa couronne est claire et ses longues feuilles étroites pendent en touffes. Planté pour le bois et le reboisement.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.62, rayonTronc: 0.02, tortuTronc: 0.02, primaires: 8, elevation: 0.8, longueur: 0.2, rayonPrimaire: 0.3, niveaux: 2, enfants: [3, 3], ouvre: 0.7, reduit: 0.68, tortu: 0.25, photo: 0.1, grav: 0.55, centreCouronne: 0.14, bois: hex('#5e4033'), bois2: hex('#b9a58f'),
+        feuille: { tex: 'limbe', L: 2.4, W: 0.45, n: 18, col: hex('#3d6b45'), col2: hex('#6e9a5c'), courbe: 1.0, suit: 0.3, haut: -0.3, melN: 0.35, segs: 3 } });
+    }
+  });
+
+  espece('jacquier', {
+    nom: 'Jacquier', latin: 'Artocarpus heterophyllus', famille: 'Moracées', type: 'arbre fruitier', H: 14, origine: 'Introduit (Inde)', controle: 'recherche',
+    fiche: 'Arbre au tronc court et à la couronne dense et sombre, aux grandes feuilles luisantes. Ses énormes fruits verdâtres poussent directement sur le tronc et les grosses branches.',
+    construire: function (ctx) {
+      arbreCouronne(ctx, { tronc: 0.24, rayonTronc: 0.032, tortuTronc: 0.04, primaires: 6, elevation: 0.8, longueur: 0.36, rayonPrimaire: 0.5, niveaux: 3, enfants: [3, 3], ouvre: 0.8, reduit: 0.66, tortu: 0.25, photo: 0.1, grav: 0.3, centreCouronne: 0.42, bois: hex('#5a4a3c'), bois2: hex('#7a6a58'),
+        feuille: { tex: 'limbeLarge', L: 1.6, W: 0.8, n: 22, col: hex('#2f6a30'), col2: hex('#5a9a45'), courbe: 0.35, suit: 0.5, melN: 0.7, segs: 2 } });
+    },
+    decor: function (ctx, e) {
+      if (!e.fruits) return;
+      var G = ctx.geo('fruit'), r = ctx.RA(0), H = ctx.H, i, nb = 5;
+      for (i = 0; i < nb; i++) {
+        var az = i * 2.399963 + r.a(0, 1), y = H * r.a(0.05, 0.2), rr = H * 0.034;
+        var att = [Math.cos(az) * rr, y + 0.15, Math.sin(az) * rr], c = [Math.cos(az) * (rr + 0.2), y - 0.2, Math.sin(az) * (rr + 0.2)];
+        tube(ctx, G, [att, add(att, [Math.cos(az) * 0.1, 0.02, Math.sin(az) * 0.1]), add(c, [0, 0.3, 0])], [0.02, 0.018, 0.018], 4, function () { return hex('#6b5a3c'); }, { k: H * 0.02 });
+        boule(ctx, G, c, 0.24, 0.4, 0.24, hex('#8a8a30'), { col2: hex('#a8a448'), k: H * 0.02 });
+        ctx.fruitsPos.push({ i: i, p: c, couleur: '#8a8a30' });
+      }
+    }
+  });
+
+  espece('bambou', {
+    nom: 'Bambou', latin: 'Bambusa vulgaris', famille: 'Poacées', type: 'touffe', H: 10, origine: 'Introduit (Asie)', controle: 'recherche',
+    fiche: 'Grande touffe de tiges creuses et lisses, annelées de nœuds, qui s\'arquent vers l\'extérieur. Les feuilles étroites forment de légers panaches au sommet des tiges.',
+    construire: function (ctx) {
+      var R = ctx.R, H = ctx.H, nc = 9 + ctx.q * 4, c, i, G = ctx.geo('feuille', 'sabre'), Gp = ctx.geo('ecorce');
+      ctx.centre = [0, H * 0.45, 0];
+      for (c = 0; c < nc; c++) {
+        var az = c * 2.399963 + R.a(-0.3, 0.3), h = H * R.a(0.65, 1.0), pen = R.a(0.1, 0.28), dx = Math.cos(az), dz = Math.sin(az), ns = 8, pts = [], rad = [];
+        var px = dx * H * R.a(0.01, 0.035), pz = dz * H * R.a(0.01, 0.035);
+        for (i = 0; i <= ns; i++) { var t = i / ns; pts.push([px + dx * pen * h * t * t, h * t, pz + dz * pen * h * t * t]); rad.push(H * 0.0055 * (1 - t * 0.7)); }
+        var cc = melange(hex('#8aa83e'), hex('#c8b34a'), R.u() * 0.6);
+        tube(ctx, Gp, pts, rad, 5, function (t) { return melange(cc, hex('#6a8a30'), t * 0.4); }, { bruit: true, anneaux: 0.12, uvy: 8 });
+        for (i = 4; i <= ns; i++) {
+          var nb = 3, b;
+          for (b = 0; b < nb; b++) {
+            var a2 = az + b * 3.14 + i * 1.3, dd = norm([Math.cos(a2), 0.35, Math.sin(a2)]), q = pts[i], bl = H * R.a(0.04, 0.07);
+            var q2 = add(q, mul(dd, bl)), k;
+            tube(ctx, Gp, [q, q2], [H * 0.0018, H * 0.0012], 3, function () { return hex('#7a8a36'); }, {});
+            for (k = 0; k < 6; k++) {
+              var d3 = norm([dd[0] + R.a(-0.6, 0.6), R.a(-0.2, 0.4), dd[2] + R.a(-0.6, 0.6)]);
+              lame(ctx, G, q2, d3, H * R.a(0.07, 0.11), H * 0.016, { col: bruitCouleur(hex('#4a8232'), R, 0.12), col2: hex('#7aae45'), segs: 2, courbe: 0.7, centre: ctx.centre, melangeN: 0.3, tourne: R.a(0, TAU) });
+            }
+          }
+        }
+      }
     }
   });
 
