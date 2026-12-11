@@ -66,7 +66,7 @@ body.pays #hint{left:calc(10px + var(--sl));transform:none;max-width:210px;text-
 .btn.go{background:var(--sun);text-align:center;width:100%}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(22,49,95,.35)}
 #ghost{position:fixed;z-index:90;pointer-events:none;display:none;max-width:min(320px,80vw);filter:drop-shadow(0 6px 4px rgba(0,0,0,.35));transform:translate(-50%,-70%) rotate(-2deg)}
-#toast{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%) translateY(6px);max-width:min(520px,calc(100% - 24px));z-index:60;padding:9px 14px;font-size:14px;line-height:1.35;text-align:center;opacity:0;transition:.25s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%) translateY(6px);max-width:min(520px,calc(100% - 24px));z-index:25;padding:9px 14px;font-size:14px;line-height:1.35;text-align:center;opacity:0;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
 /* fenêtres */
 #modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(22,49,95,.5);padding:calc(12px + var(--sa)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
@@ -127,14 +127,16 @@ body.gt #bubble{font-size:22px}body.gt #bubble small{font-size:14px}body.gt #ans
  #fb p{font-size:13px;margin-bottom:4px}
  #hint{font-size:12.5px;padding:5px 10px;bottom:calc(8px + var(--sb))}
 }
-@media (max-width:440px){#top{gap:5px}.cnt{padding:0 8px;font-size:14px;gap:4px}.cnt i{font-size:17px}#bMus,#bSon,#bMenu{width:38px;padding:0}}
-@media (max-width:360px){#top{gap:3px;left:6px;right:6px}.cnt{padding:0 5px;font-size:12px;gap:2px}#bMus,#bSon,#bMenu{width:32px}#toast{bottom:calc(112px + var(--sb))}}
+#pLet svg{flex:none;display:block}
+@media (max-width:440px){#top{gap:4px}.cnt{padding:0 6px;font-size:13.5px;gap:3px}.cnt i{font-size:17px}#bMus,#bSon,#bMenu{width:34px;padding:0}}
+@media (max-width:360px){#top{gap:3px;left:6px;right:6px}.cnt{padding:0 4px;font-size:12px;gap:2px}#pLet svg{width:16px;height:16px}#bMus,#bSon,#bMenu{width:30px}#toast{bottom:calc(112px + var(--sb))}}
 @media (min-width:700px) and (min-height:521px){#kid{width:150px;height:150px}#bubble{font-size:22px}#answers .chip{font-size:17px}}
 </style></head><body class="titre">
 <canvas id="cv"></canvas>
 <div id="fx"></div>
 <div id="top">
  <div class="pill cnt"><i>★</i><b id="nEt">0</b></div>
+ <div class="pill cnt" id="pLet" aria-label="Letchis"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="13.5" r="8.2" fill="#c8102e"/><g fill="#8e0a20" opacity=".55"><circle cx="8.5" cy="12" r=".9"/><circle cx="12" cy="10.5" r=".9"/><circle cx="15.5" cy="13" r=".9"/><circle cx="10.5" cy="16" r=".9"/><circle cx="14" cy="17" r=".9"/></g><path d="M12 5.5c1-3 4-4 6-3.4-.6 2.6-3 4-6 3.4z" fill="#058A45"/></svg><b id="nLet">0</b></div>
  <div class="pill cnt" id="pTour">🗺️ <b id="nTour">0</b>/18</div>
  <div class="pill cnt" id="pSav">📖 <b id="nSav">0</b>/<span id="tSav">1000</span></div>
  <div class="sp"></div>
@@ -167,8 +169,11 @@ body.gt #bubble{font-size:22px}body.gt #bubble small{font-size:14px}body.gt #ans
  <button class="btn go" id="bGo">Chargement…</button>
  <small>kwelafeproduction.com</small>
 </div></div>
+<script src="../commun/letchis-pont-studio.js" data-jeu="pourquoi-enfants"></script>
 <script src="kwelafe-fx-sonotheque.js"></script>
 <script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
 <script src="carte-reunion.js"></script>
 <script src="donnees.js"></script>
 <script src="savoirs-1.js"></script>
@@ -183,11 +188,32 @@ var $=function(i){return document.getElementById(i)};
 function sur(f){try{return f()}catch(e){if(window.console)console.warn(e)}}
 var K=window.KwCarte,cv=$('cv'),cx=cv.getContext('2d'),W=800,H=600,DPR=1,fx=null;
 var TH=window.THEMES,Q=window.QUESTIONS,INK='#16315f',SUN='#ffc53d',TERRA='#e0703a';
+/* ---------- letchis communs (kw_letchis, comme les autres jeux), fiche Gardiens de l'île ---------- */
+function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
+function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}var e=document.getElementById('nLet');if(e)e.textContent=letchis()}
+var GFICHE=false;
+function gardiens(){return window.KwFX_GARDIENS||null}
+function fiche(){var G=gardiens();if(GFICHE||!G)return G;GFICHE=true;sur(function(){G.declarer({nom:'Pou kwé ?',
+ richesse:'Les questions des enfants sur La Réunion : le sel de Saint-Leu, le volcan, la canne, les pêcheurs, les fêtes et les contes',
+ menace:'L\'oubli des savoirs de la famille et des gramoun, quand on ne pose plus les questions',
+ action:'Répondre aux enfants en glissant la bonne réponse, puis lire la réponse péi et le carnet de l\'île',
+ savoir:'Des réponses vérifiées sur la nature, l\'histoire et la vie de l\'île, avec leurs sources dans le carnet',
+ responsabilite:'Tu repars avec de quoi répondre à ton tour à un enfant, et transmettre ce que tu as appris',
+ sources:['Insee La Réunion','Parc national de La Réunion','Wikipédia (pages indiquées dans le carnet de l\'île)','Document « Les pourquoi des enfants, version Réunion » de Kwélafé Production'],
+ piliers:{nature:'Faune, flore, volcan, eau et ciel de l\'île à connaître pour mieux les protéger',patrimoine:'Cuisine, maisons, métiers et fêtes de La Réunion transmis aux enfants',richesse:'Cirques, lagon, volcan et peuples qui ont fait l\'île',histoire:'Dates et lieux vérifiés, avec leurs sources dans le carnet',langue:'Le titre « Pou kwé ? » et les mots créoles gagnés en répondant',gardien:'Tu reçois les questions des enfants et tu leur transmets les réponses'}})});return G}
+var PIL_THEME=[ 'richesse','nature','nature','patrimoine','nature','nature','patrimoine','patrimoine','patrimoine','nature','patrimoine','richesse','nature','histoire','richesse','richesse','patrimoine','patrimoine'];
+var EFFET_THEME=['bulles','braises','gouttesBrillantes','jus','petales','plumes','etoiles','vapeur','poussiereOr','anneau','confettis','etincelles','feuilles','poussiere','eclat','etincelles','petales','vague'];
+var SERIE=0;
+function serieEffets(bb){var x=bb.left+bb.width/2,y=bb.top+bb.height/2,t='';
+ if(SERIE>=3){sur(function(){fx&&S.snd&&fx.evenement('combo',{n:SERIE,x:x,y:y})});fxj(SERIE>=8?'confettis':SERIE>=5?'poussiereOr':'etincelles',x,y,Math.min(1,.5+SERIE*.06));t=' Série de '+SERIE+' !'}
+ if(SERIE>0&&SERIE%5===0){addLetchis(1);V.let=(V.let||0)+1;t+=' +1 letchi de série'}
+ return t}
+function geste(pilier,lib,n){var G=fiche();if(G)sur(function(){G.geste(pilier,lib,n||1)})}
 var TQ=TH.map(function(){return[]});Q.forEach(function(q,i){TQ[q.t].push(i)});
 /* ---------- état ---------- */
 var KEY='kwfe_pourquoi_v1',S;
 function charger(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
- if(!S||S.v!==1)S={v:1,st:{},bx:null,by:null,snd:true,mus:true,tour:false,sv:{}};if(!S.sv)S.sv={};if(S.mus===undefined)S.mus=true;if(!S.jours)S.jours=[];if(!S.stk)S.stk=[];if(!S.gt)S.gt=0;if(!S.sk)S.sk=null;if(!S.dj)S.dj={d:'',n:0,ok:false,vu:false}}
+ if(!S||S.v!==1)S={v:1,st:{},bx:null,by:null,snd:true,mus:true,tour:false,sv:{}};if(!S.sv)S.sv={};if(S.mus===undefined)S.mus=true;if(!S.jours)S.jours=[];if(!S.stk)S.stk=[];if(!S.gt)S.gt=0;if(!S.sk)S.sk=null;if(!S.dj)S.dj={d:'',n:0,ok:false,vu:false};if(!S.pn)S.pn=180+Math.random()*120;if(!S.pt)S.pt=0}
 function sauver(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function etoiles(){var n=0;for(var k in S.st)n+=S.st[k];return n}
 function fait(t){var n=0;TQ[t].forEach(function(i){if(S.st[i])n++});return n}
@@ -232,7 +258,8 @@ document.addEventListener('visibilitychange',function(){if(!MU.ctx||!MU.on)retur
 function son(n,v){if(S&&S.snd)sur(function(){fx&&fx.sonBiblio(n,{vol:v||.4,varier:true})})}
 function fxj(n,x,y,i){sur(function(){fx&&fx.joue(n,{x:x,y:y,intensite:i||.6})})}
 function fxe(t,x,y){if(S&&S.snd)sur(function(){fx&&fx.evenement(t,{x:x,y:y})});else fxj('etoiles',x,y,.5)}
-var tTo=0;function toast(t,ms){var e=$('toast');e.innerHTML=t;e.classList.add('on');clearTimeout(tTo);tTo=setTimeout(function(){e.classList.remove('on')},ms||2600)}
+var tTo=0;function fenetreOuverte(){return $('quiz').style.display==='flex'||$('modal').style.display==='flex'||!!document.querySelector('.kw-gardiens-bilan')}
+function toast(t,ms){if(fenetreOuverte()){setTimeout(function(){toast(t,ms)},1500);return}var e=$('toast');e.innerHTML=t;e.classList.add('on');clearTimeout(tTo);tTo=setTimeout(function(){e.classList.remove('on')},ms||2600)}
 /* ---------- arrêts sur la carte ---------- */
 var STOPS=[];
 /* Carnet de l'île : lieux et savoirs (sources dans savoirs-*.js) */
@@ -287,7 +314,8 @@ function ajuster(){
  if(Z<=1.02){Z=1;cam.x=cxk;cam.y=cyk}
  cam.s=BASE.s*Z;
  document.body.classList.toggle('pays',paysage)}
-function redim(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;
+var SC=1,res=null;
+function redim(){DPR=Math.min(2,window.devicePixelRatio||1)*SC;W=window.innerWidth;H=window.innerHeight;
  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ajuster()}
 window.addEventListener('resize',redim);window.addEventListener('orientationchange',function(){setTimeout(redim,200)});
 /* ---------- dessin : oiseau (paille-en-queue) ---------- */
@@ -498,7 +526,7 @@ function verifSticker(){var l=stickers(),ids=l.filter(function(x){return x.ok}).
  setTimeout(function(){toast('🎁 Nouveau sticker : '+nv[0].ico+' '+nv[0].nom+(nv.length>1?' (+'+(nv.length-1)+')':''),4200);fxe('victoire',W/2,H/2)},2200)}
 function defiFin(){
  var key=cleJour();S.dj.ok=true;if(S.jours.indexOf(key)<0)S.jours.push(key);var dj0=defiJour();if(dj0.ev&&S.stk.indexOf(dj0.ev.id)<0)S.stk.push(dj0.ev.id);sauver();verifSticker();
- toast('🌟 Défi du jour réussi ! Un tampon de plus dans ton album.',3800);fxe('victoire',W/2,H/2);jingle()}
+ addLetchis(2);geste('gardien','défi du jour réussi',1);toast('🌟 Défi du jour réussi ! +2 letchis. Un tampon de plus dans ton album.',3800);fxe('victoire',W/2,H/2);jingle()}
 function defiQ(t){var d=defiJour();if(d.type!=='q'||d.t!==t||S.dj.ok)return;S.dj.n=Math.min(d.cible,S.dj.n+1);sauver();if(S.dj.n>=d.cible)setTimeout(defiFin,900)}
 function defiL(id){var d=defiJour();if(d.type!=='l'||PL[d.k].id!==id||S.dj.ok)return;S.dj.n=1;sauver();setTimeout(defiFin,400)}
 function defiBoite(){var d=defiJour(),ok=S.dj.ok,h='<div class="djb">✨ Défi du jour<br>'+(ok?'<b>Réussi, bravo !</b> 🌟':d.txt+' ('+(d.type==='q'?S.dj.n+' / '+d.cible:'à faire une fois')+')')+'<small>'+(ok?'Reviens demain pour un nouveau défi.':'Il reste là toute la journée, sans pression.')+'</small></div>';return h}
@@ -522,18 +550,60 @@ function dessinArret(g,p,i){
  var dj=defiJour();if(!S.dj.ok&&((dj.type==='q'&&p.t===dj.t)||(dj.type==='l'&&p.pl===dj.k))){g.font='bold '+Math.max(11,r*.7)+'px system-ui,"Apple Color Emoji"';g.textAlign='center';g.textBaseline='middle';g.globalAlpha=.7+.3*Math.sin(pulse*3);g.fillText('✨',x+r*.85,y+r*.85);g.globalAlpha=1}
  if(hov||su||(th&&cam.s>=7.5)||(!th&&cam.s>=11)){var lab=W>=760||hov?p.nom:p.nom;g.font='800 '+(W<520?11:12.5)+'px "Trebuchet MS",system-ui';g.textAlign='center';g.textBaseline='top';
   var ty=y+r+3;g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.92)';g.strokeText(lab,x,ty);g.fillStyle=INK;g.fillText(lab,x,ty)}}
+/* ---------- letchi précieux : toutes les 3 à 5 minutes de jeu, sans pression (il repart tout seul) ---------- */
+var PREC=null,pSave=0;
+function carteLibre2(){return!(quizOuvert()||document.body.classList.contains('titre')||$('modal').style.display==='flex')}
+function nouvelleAttente(){S.pt=0;S.pn=180+Math.random()*120}
+function spawnPrec(){var q=null;for(var k=0;k<60&&!q;k++){var st=STOPS[Math.floor(Math.random()*STOPS.length)],x=st.x+(Math.random()-.5)*10,y=st.y+(Math.random()-.5)*10;
+  var e=ecran(x,y);if(K.onLand(x,y)&&Math.hypot(x-bird.x,y-bird.y)>7&&e[0]>30&&e[0]<W-70&&e[1]>80&&e[1]<H-170)q={x:x,y:y}}
+ if(!q){S.pn=S.pt+3;return}PREC={x:q.x,y:q.y,age:0,l:75};nouvelleAttente();sauver();toast('💎 Un letchi précieux est apparu !',2600);son('bonne',.4);fxj('etoiles',W/2,H/2,.5)}
+function prendrePrec(){var sc=ecran(PREC.x,PREC.y);addLetchis(3);geste('richesse','letchi précieux ramassé',1);toast('💎 Letchi précieux ! +3 letchis',3200);
+ fxe('bonne',sc[0],sc[1]);fxj('etoiles',sc[0],sc[1],.9);son('bonne',.5);jingle();PREC=null;majHud()}
+function tickPrec(dt){if(document.body.classList.contains('titre')||document.hidden)return;
+ S.pt+=dt;pSave+=dt;if(pSave>10){pSave=0;sauver()}
+ if(!carteLibre2())return;
+ if(!PREC){if(S.pt>=S.pn&&STOPS.length)spawnPrec();return}
+ PREC.age+=dt;PREC.l-=dt;if(PREC.l<=0){PREC=null;nouvelleAttente();return}
+ var sc=ecran(PREC.x,PREC.y),e=ecran(bird.x,bird.y);if(Math.hypot(sc[0]-e[0],sc[1]-(e[1]-8))<Math.max(30,Math.min(46,cam.s*6)))prendrePrec()}
+function dessinPrec(g){if(!PREC)return;var T=PREC.age,sc=ecran(PREC.x,PREC.y),x=sc[0],y=sc[1],r=Math.max(13,Math.min(20,cam.s*2.8));
+ if(PREC.l<8&&Math.floor(T*6)%2)return;
+ var hors=x<14||x>W-14||y<64||y>H-52;
+ if(hors){var ax=Math.max(26,Math.min(W-26,x)),ay=Math.max(70,Math.min(H-60,y)),ang=Math.atan2(y-H/2,x-W/2);g.save();g.translate(ax,ay);g.rotate(ang);g.fillStyle='#ffd35a';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(14,0);g.lineTo(-8,-10);g.lineTo(-8,10);g.closePath();g.fill();g.stroke();g.restore();return}
+ y+=Math.sin(T*3)*3;g.save();g.translate(x,y);g.globalAlpha=.35+.25*Math.sin(T*4);g.fillStyle='#ffe38a';g.beginPath();g.arc(0,0,r*1.9,0,7);g.fill();g.globalAlpha=1;
+ var rx=r*.88,ry=r*1.02;
+ g.save();g.beginPath();g.ellipse(0,r*.1,rx,ry,0,0,7);g.fillStyle='#c8102e';g.fill();g.clip();
+ /* peau à facettes : petites pyramides de rubis */
+ var n=0;for(var yy=-ry;yy<ry+4;yy+=r*.36){var dec=(n%2)*r*.2;for(var xx=-rx-r*.2;xx<rx+r*.3;xx+=r*.4){var cxp=xx+dec,cyp=yy+r*.1;
+   g.beginPath();g.moveTo(cxp,cyp-r*.2);g.lineTo(cxp+r*.2,cyp);g.lineTo(cxp,cyp+r*.2);g.lineTo(cxp-r*.2,cyp);g.closePath();
+   g.fillStyle=((n+Math.round(xx/(r*.4)))%2)?'#e8465a':'#a80f28';g.fill()}n++}
+ var gr=g.createRadialGradient(-r*.3,-r*.35,r*.05,0,r*.1,r*1.1);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.35,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(90,0,15,.35)');g.fillStyle=gr;g.fillRect(-r*1.2,-r*1.2,r*2.4,r*2.6);
+ g.restore();
+ g.beginPath();g.ellipse(0,r*.1,rx,ry,0,0,7);g.lineWidth=2.2;g.strokeStyle=INK;g.stroke();
+ /* queue dorée et petite feuille verte */
+ g.strokeStyle='#e6b422';g.lineWidth=3.2;g.lineCap='round';g.beginPath();g.moveTo(0,-ry*.9);g.quadraticCurveTo(r*.25,-r*1.45,r*.65,-r*1.4);g.stroke();
+ g.fillStyle='#058A45';g.beginPath();g.moveTo(r*.1,-r*1.05);g.quadraticCurveTo(-r*.5,-r*1.5,-r*.7,-r*.95);g.quadraticCurveTo(-r*.2,-r*.85,r*.1,-r*1.05);g.fill();
+ /* éclats */
+ var tw=.6+.4*Math.sin(T*7);g.fillStyle='#fff';g.globalAlpha=tw;g.beginPath();g.arc(-r*.38,-r*.3,r*.13,0,7);g.fill();
+ g.globalAlpha=.5+.5*Math.sin(T*5+1);g.font='bold '+(r*.8)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('✦',r*1.25,-r*.9);
+ g.restore();g.globalAlpha=1}
 function boucle(ts){
  var dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;dt1=dt;tm+=dt;pulse+=dt;kidT+=dt;
+ if(!res&&window.KwFX_PERF&&KwFX_PERF.resolution&&!window.__pqSansPerf)sur(function(){res=KwFX_PERF.resolution({min:.75,max:1,cibleMs:24,appliquer:function(e){var n=Math.round(e*20)/20;if(Math.abs(n-SC)>.04){SC=n;redim()}}})});
+ if(res)sur(function(){res.image(dt*1000)});
+ tickPrec(dt);
  cx.setTransform(DPR,0,0,DPR,0,0);
  K.draw(cx,cam,W,H,CY);
  /* vague légère sur la mer : reflets */
  cx.save();cx.globalAlpha=.10;cx.fillStyle='#fff';for(var i=0;i<26;i++){var bx=((i*137)%W),by=((i*89)%H);var wob=Math.sin(tm*.8+i)*6;cx.fillRect(bx+wob,by,22,2)}cx.restore();
- dessinEau(cx);dessinMeteo(cx);poesieSous(cx);
+ dessinEau(cx);dessinMeteo(cx);
+ /* décor vivant (KwFX Plaisir) : reflets sur la mer, ombres de nuages, papillons au-dessus des terres */
+ var PLZ=window.KwFX_PLAISIR;if(PLZ&&!window.__pqSansDecor)sur(function(){PLZ.refletsMer(cx,tm,W,H,function(x,y){var m=monde(x,y);return !K.onLand(m[0],m[1])},46);PLZ.ombresNuages(cx,tm,W,H,4);var bx0=((tm*26)%(W*1.7))-W*.45,lg=cx.createLinearGradient(bx0,0,bx0+W*.45,H*.5);lg.addColorStop(0,'rgba(255,238,180,0)');lg.addColorStop(.5,'rgba(255,238,180,.20)');lg.addColorStop(1,'rgba(255,238,180,0)');cx.fillStyle=lg;cx.fillRect(0,0,W,H);PLZ.papillons(cx,tm,{x:W*.18,y:H*.3,l:W*.64,h:H*.34},3)});
+ poesieSous(cx);
  /* chemin suggéré */
  if(sugg>=0&&!bird.drag&&!quizOuvert()){var sp=STOPS[sugg],a=ecran(bird.x,bird.y),b=ecran(sp.x,sp.y);
   cx.save();cx.setLineDash([2,12]);cx.lineCap='round';cx.lineDashOffset=-tm*30;cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=5;cx.beginPath();cx.moveTo(a[0],a[1]-14);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore();
   var f=(tm*.45)%1;cx.fillStyle='#fff';cx.strokeStyle=INK;cx.lineWidth=2;cx.beginPath();cx.arc(a[0]+(b[0]-a[0])*f,a[1]-14+(b[1]-a[1]-(-14))*f,5,0,7);cx.fill();cx.stroke()}
- STOPS.forEach(function(p,i){dessinArret(cx,p,i)});poesieHaut(cx);
+ STOPS.forEach(function(p,i){dessinArret(cx,p,i)});poesieHaut(cx);dessinPrec(cx);
  /* oiseau */
  var bs=bird.drag?{x:bird.tx,y:bird.ty}:{x:bird.x,y:bird.y};
  if(bird.drag){var nx=bs.x,ny=bs.y;bird.vx=(nx-bird.x)>0.01?1:(nx-bird.x)<-0.01?-1:bird.vx;bird.x+=(nx-bird.x)*Math.min(1,dt*14);bird.y+=(ny-bird.y)*Math.min(1,dt*14)}
@@ -585,7 +655,7 @@ function carnet(p,cb){
  h+='</ul><div class="rep"><button class="btn go" id="svOk">J\'ai retenu !</button></div>';
  $('mbox').innerHTML=h;$('modal').style.display='flex';$('mbox').scrollTop=0;fxj('etoiles',W/2,H/2,.6);son('bonne',.35);
  $('svOk').onclick=function(){
-  var avant=nbLus();S.sv[pl.id]=a+k;sauver();var apres=nbLus();$('modal').style.display='none';majHud();
+  var avant=nbLus();S.sv[pl.id]=a+k;sauver();var apres=nbLus();if(k>0)geste('richesse','savoirs lus à '+pl.nom,k);$('modal').style.display='none';majHud();
   [100,250,500,1000].forEach(function(b){if(avant<b&&apres>=b){toast('🏅 '+b+' savoirs dans ton carnet !',3200);fxe('victoire',W/2,H/2)}});
   if(apres>=TOTAL&&avant<TOTAL)toast('🏆 Tu as lu tout le carnet de l\'île !',3600);
   defiL(pl.id);cb()}}
@@ -641,15 +711,19 @@ function choix(q){
  l.forEach(function(r,i){var c=document.createElement('div');c.className='chip';c.innerHTML='<span class="ab">'+'ABC'[i]+'</span><span>'+r.t+'</span>';c._ok=r.ok;A.appendChild(c);
   c.addEventListener('pointerdown',function(e){commencerGlisse(e,c,function(cible){
    if(cible&&cible.id==='bubble'){if(r.ok)bonne();else mauvaise(c)}})})})}
-function mauvaise(c){V.att++;c.classList.add('non','sh');kidMood='oops';setTimeout(function(){kidMood='ask'},900);son('clic',.3);sur(function(){fx&&S.snd&&fx.evenement('erreur',{})});toast('Presque ! Essaie une autre réponse.',1800)}
+function msgQ(t){var b=$('bubble'),sm=b.querySelector('small.msg');if(!sm){sm=document.createElement('small');sm.className='msg';sm.style.cssText='color:#b84a32;font-weight:800;opacity:1';b.appendChild(sm)}sm.textContent=t}
+function mauvaise(c){V.att++;c.classList.add('non','sh');kidMood='oops';setTimeout(function(){kidMood='ask'},900);son('clic',.3);sur(function(){fx&&S.snd&&fx.evenement('erreur',{})});msgQ('Presque ! Essaie une autre réponse.')}
 function bonne(){
  var qi=V.qi,q=Q[qi],e=Math.max(1,3-V.att);
  var avant=S.st[qi]||0;S.st[qi]=Math.max(avant,e);var plus=Math.max(0,e-avant);V.gain+=e;sauver();defiQ(V.t);
+ if(!avant){addLetchis(1);V.let=(V.let||0)+1;geste(PIL_THEME[V.t]||'patrimoine','question d\'enfant expliquée',1);var G=gardiens();if(G&&G.mot)sur(function(){G.mot('pou kwé','pourquoi')})}
  $('bubble').classList.add('ok');if(!q.o)$('bubble').innerHTML=imgQ(q)+q.q+'<small>✔ '+q.b+'</small>';kidMood='happy';
  majHud();
  var bb=$('bubble').getBoundingClientRect();fxe('bonne',bb.left+bb.width/2,bb.top+bb.height/2);son('bonne',.5);
  $('answers').style.display='none';$('ord').style.display='none';
- $('fbT').textContent=e===3?'Bravo ! Du premier coup !':e===2?'Bien joué !':'Tu as trouvé !';
+ if(e===3)SERIE++;else SERIE=0;
+ var bbq=$('bubble').getBoundingClientRect();fxj(EFFET_THEME[V.t]||'etoiles',bbq.left+bbq.width/2,bbq.top+bbq.height/2,.7);var st=SERIE>=3?serieEffets(bbq):'';
+ $('fbT').textContent=(e===3?'Bravo ! Du premier coup !':e===2?'Bien joué !':'Tu as trouvé !')+(avant?'':' +1 letchi')+st;
  $('fbE').innerHTML='★'.repeat(e)+'<s>'+'★'.repeat(3-e)+'</s>';$('fbP').textContent=q.e;
  $('fbGo').textContent=V.i+1<V.l.length?'Question suivante':'Terminer la visite';
  $('fb').style.display='block';$('qPts').textContent='★ '+V.gain;$('zone').scrollTop=0}
@@ -709,18 +783,21 @@ function upGlisse(e){if(!drag||e.pointerId!==drag.id)return;
 function finVisite(){setTimeout(verifSticker,300);
  var t=V.t,th=TH[t];$('quiz').style.display='none';
  var tf=complet(t),nouveau=tf&&V.deja<TQ[t].length;
+ if(tf&&nouveau){addLetchis(5);V.let=(V.let||0)+5;geste('gardien','thème terminé : '+th.n,1)}
+ if(V.gain>0&&window.KwLetchisSite)sur(function(){KwLetchisSite.partie(Math.max(1,Math.min(3,Math.round(V.gain/Math.max(1,V.l.length)))),'trankil')});
  var h='';
  if(tf&&nouveau&&nbComplets()===TH.length){h='<div class="gros">🏆</div><h2>Tour de l\'île terminé !</h2><p>Tu as répondu à toutes les questions des enfants. Bravo, tu connais bien La Réunion !</p>';fxe('victoire',W/2,H/2);jingle();son('bonne',.6)}
  else if(tf&&nouveau){h='<div class="gros">'+th.i+'</div><h2>Étape terminée !</h2><p>Tu gagnes l\'autocollant « '+th.n+' ».</p>';fxe('victoire',W/2,H/2);jingle()}
  else h='<h2>'+th.i+' '+th.n+'</h2><p>'+fait(t)+' question'+(fait(t)>1?'s':'')+' sur '+TQ[t].length+' réussie'+(fait(t)>1?'s':'')+'.</p>'+(tf?'':'<p>Reviens ici plus tard : d\'autres enfants t\'attendent.</p>');
  var en=etTheme(t);if(en>V.et0)h+='<p><b>Étoile du thème : '+'★'.repeat(en)+'☆'.repeat(3-en)+'</b></p>';
  h+='<div class="et">'+'★'.repeat(Math.min(V.gain,9))+'</div><p>+'+V.gain+' étoile'+(V.gain>1?'s':'')+' · total '+etoiles()+'</p>';
+ if(V.let)h+='<p>+'+V.let+' letchi'+(V.let>1?'s':'')+(tf&&nouveau?' (dont 5 pour l\'étape terminée)':'')+' · tu en as '+letchis()+'</p>';
  h+='<div class="rep"><button class="btn go" id="mOk">Continuer le tour de l\'île</button></div>';
  $('mbox').innerHTML=h;$('modal').style.display='flex';$('mOk').onclick=function(){fermer()};
  majHud();suggerer();V=null}
 function fermer(){$('modal').style.display='none';suggerer();hint(true)}
 /* ---------- HUD, menu ---------- */
-function majHud(){$('nEt').textContent=etoiles();$('nTour').textContent=nbComplets();$('nSav').textContent=nbLus();$('tSav').textContent=TOTAL;$('bSon').textContent=S.snd?'🔊':'🔇';$('bMus').textContent=S.mus?'🎵':'🔕'}
+function majHud(){$('nEt').textContent=etoiles();$('nLet').textContent=letchis();$('nTour').textContent=nbComplets();$('nSav').textContent=nbLus();$('tSav').textContent=TOTAL;$('bSon').textContent=S.snd?'🔊':'🔇';$('bMus').textContent=S.mus?'🎵':'🔕'}
 var hintOn=true;
 function hint(on){hintOn=on;var h=$('hint');if(!on){h.classList.add('off');return}h.classList.remove('off');
  if(nbComplets()===TH.length)h.innerHTML='<b>Tour terminé !</b> Glisse l\'oiseau pour rejouer une étape.';
@@ -730,16 +807,17 @@ $('qBack').onclick=function(){if(V&&V.gain>0){finVisite()}else{$('quiz').style.d
 $('bSon').onclick=function(){S.snd=!S.snd;sauver();majHud()};
 $('bMus').onclick=function(){S.mus=!S.mus;sauver();majHud();musique(S.mus)};
 function appliquerGT(){document.body.classList.toggle('gt',!!S.gt);$('qAa').setAttribute('aria-pressed',S.gt?'true':'false')}
-$('qAa').onclick=function(){S.gt=S.gt?0:1;sauver();appliquerGT();toast(S.gt?'Texte plus grand':'Texte normal',1200)};
+$('qAa').onclick=function(){S.gt=S.gt?0:1;sauver();appliquerGT()};
 $('bMenu').onclick=function(){
  var pa=pctAlbum(),h='<h2>Mon album</h2><p class="nvl">'+titreAlbum(pa)+'</p><div class="barre"><i style="width:'+pa+'%"></i></div><p>Album rempli à '+pa+' % · ⭐ '+totEtTheme()+' / '+3*TH.length+' · 🔖 '+nbTampons()+' / '+PL.length+' lieux · ★ '+etoiles()+'</p>'+defiBoite()+'<p>🌟 Tampons du défi : '+S.jours.length+(S.jours.length?'':' (le premier t\'attend)')+'</p><h2 style="margin-top:8px">Étoiles par thème</h2><div class="alb">';
  TH.forEach(function(t,i){var c=complet(i);h+='<div class="'+(c?'fait':'vide')+'"><span class="ic">'+t.i+'</span><span>'+t.n+'<small>'+'<b style="color:#e8a100">'+'★'.repeat(etTheme(i))+'</b>'+'☆'.repeat(3-etTheme(i))+' · '+fait(i)+' / '+TQ[i].length+'</small></span></div>'});
  var sl=stickers(),sn=sl.filter(function(x){return x.ok}).length;h+='</div><h2 style="margin-top:12px">Mes stickers</h2><p>🎁 '+sn+' / '+sl.length+'</p><div class="stk">';sl.forEach(function(x){h+='<span class="'+(x.ok?'ok':'')+'" title="'+x.nom+'"><b>'+(x.ok?x.ico:'?')+'</b><small>'+(x.ok?x.nom:'à trouver')+'</small></span>'});h+='</div><h2 style="margin-top:12px">Carnet de l\'île</h2><p>📖 '+nbLus()+' / '+TOTAL+' savoirs lus</p><div class="alb">';
  PL.forEach(function(pl,k){var a=luPl(k);h+='<div class="cl '+(a>=pl.f.length?'fait':a?'':'vide')+'" data-k="'+k+'"><span class="ic">'+pl.ico+'</span><span>'+pl.nom+'<small>'+(tamponLieu(k)?'🔖 ':'')+a+' / '+pl.f.length+'</small></span></div>'});
- h+='</div><div class="rep"><button class="btn" id="mAa">Aa · Texte plus grand : '+(S.gt?'oui':'non')+'</button><button class="btn go" id="mFerme">Retour à la carte</button><button class="btn" id="mRaz">Recommencer à zéro</button><small style="font-size:11px;opacity:.7;font-weight:700">kwelafeproduction.com</small></div>';
+ h+='</div><div class="rep"><button class="btn" id="mAa">Aa · Texte plus grand : '+(S.gt?'oui':'non')+'</button><button class="btn" id="mGard">🌺 Ce que j\'ai protégé aujourd\'hui</button><button class="btn go" id="mFerme">Retour à la carte</button><button class="btn" id="mRaz">Recommencer à zéro</button><small style="font-size:11px;opacity:.7;font-weight:700">kwelafeproduction.com</small></div>';
  $('mbox').innerHTML=h;$('modal').style.display='flex';$('mFerme').onclick=fermer;
  var cl=$('mbox').querySelectorAll('.cl');for(var q=0;q<cl.length;q++)cl[q].onclick=function(){albumLieu(+this.getAttribute('data-k'))};
  $('mAa').onclick=function(){S.gt=S.gt?0:1;sauver();appliquerGT();$('bMenu').onclick()};
+ $('mGard').onclick=function(){var G=fiche();if(!G||!G.afficherBilan)return;var w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(22,49,95,.5);padding:12px';document.body.appendChild(w);G.afficherBilan(w,function(){if(w.parentNode)w.parentNode.removeChild(w)})};
  var raz=$('mRaz');raz.onclick=function(){if(raz._ok){S={v:1,st:{},bx:null,by:null,snd:S.snd,mus:S.mus,tour:false,sv:{},jours:[],stk:[],sk:null,gt:S.gt,dj:{d:'',n:0,ok:false,vu:false}};bird.x=-2;bird.y=-4;sauver();majHud();fermer()}else{raz._ok=true;raz.textContent='Vraiment tout effacer ? Touche encore'}}};
 /* ---------- démarrage ---------- */
 function demarrer(){
@@ -747,14 +825,17 @@ function demarrer(){
  if(S.bx!==null){bird.x=S.bx;bird.y=S.by}else{var c=STOPS[11];bird.x=c.x+3;bird.y=c.y-6}
  majHud();suggerer();
  sur(function(){fx=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'pourquoi-enfants',manga:0,conteneur:$('fx'),sonotheque:'kwfx-sons/biblio/'})});
+ try{if(fx&&fx.iakwfx&&window.KwFX.iakwfx.maitre)fx.iakwfx({jeu:'pourquoi-enfants'}).maitre({auto:true,journal:false})}catch(e){}
  $('bGo').textContent='Jouer';
- appliquerGT();
-$('bGo').onclick=function(){$('title').style.display='none';document.body.classList.remove('titre');hint(true);son('clic',.3);musique(true);defiAnnonce();verifSticker()};
+ appliquerGT();addLetchis(0);
+ var pr=window.KwFX_COEUR&&KwFX_COEUR.pret;function pretOk(){window.PRET=true;fiche();var PL2=window.KwFX_PLAISIR;if(PL2&&!window.__echo)sur(function(){window.__echo=PL2.echoToucher({joue:function(n,o){fx&&fx.joue(n,o)},evenement:function(t,o){fx&&fx.evenement(t,o)}},{intensite:.3,actif:function(){return !document.body.classList.contains('titre')}})})}if(pr&&pr.then)pr.then(pretOk,pretOk);else pretOk();
+$('bGo').onclick=function(){$('title').style.display='none';document.body.classList.remove('titre');hint(true);son('clic',.3);musique(true);defiAnnonce();verifSticker();
+  /* petit accueil en pétales : visuel seulement, aucun gain caché */
+  var P3=window.KwFX_PLAISIR;if(P3)sur(function(){P3.celebrer({joue:function(n,o){fx&&fx.joue(n,o)},evenement:function(t,o){fx&&S.snd&&fx.evenement(t,o)}},'semis',W/2,H*.45)})};
  requestAnimationFrame(boucle)}
 /* crochet de test (lecture seule) */
-window.__pq={v:function(){return V},s:function(){return S},test:function(i){V={t:Q[i].t,l:[i],i:0,gain:0,deja:false,et0:0};$("quiz").style.display="flex";montrerQuestion()},stk:function(){return stickers()},ver:function(){verifSticker()},defi:function(){return defiJour()},defiQ:function(t){defiQ(t)},defiL:function(i){defiL(i)},mu:MU,jingle:function(){jingle()},moment:function(v){POE_F=v},pos:function(){return{bird:ecran(bird.x,bird.y),stops:STOPS.map(function(p){var e=ecran(p.x,p.y);return{n:p.nom,x:e[0],y:e[1],land:K.onLand(p.x,p.y)}}),S:S}},qs:function(i){V&&(V.l[V.i]=i)&&montrerQuestion()}};
+window.__pq={prec:function(){return PREC},precEcran:function(){return PREC?ecran(PREC.x,PREC.y):null},precForce:function(){S.pt=S.pn+1},precSur:function(){if(PREC){bird.x=PREC.x;bird.y=PREC.y}},v:function(){return V},s:function(){return S},test:function(i){V={t:Q[i].t,l:[i],i:0,gain:0,deja:false,et0:0};$("quiz").style.display="flex";montrerQuestion()},stk:function(){return stickers()},ver:function(){verifSticker()},defi:function(){return defiJour()},defiQ:function(t){defiQ(t)},defiL:function(i){defiL(i)},mu:MU,jingle:function(){jingle()},moment:function(v){POE_F=v},pos:function(){return{bird:ecran(bird.x,bird.y),stops:STOPS.map(function(p){var e=ecran(p.x,p.y);return{n:p.nom,x:e[0],y:e[1],land:K.onLand(p.x,p.y)}}),S:S}},qs:function(i){V&&(V.l[V.i]=i)&&montrerQuestion()}};
 if(K&&K.canvas){setTimeout(function(){sur(function(){K.canvas()});demarrer()},30)}else demarrer();
 })();
 </script><script src="kwelafe-fx-drapeau.js"></script>
-<script type="module" src="../commun/letchi-precieux-flottant.js" data-jeu="pourquoi-enfants"></script>
-</body></html>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
