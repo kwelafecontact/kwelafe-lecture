@@ -88,7 +88,6 @@ A.push({id:"mafate",nom:"Cirque de Mafate",ico:"🥾",ll:[55.4222,-21.0436],src:
 "Deux crêtes séparent Mafate en trois compartiments principaux.",
 "L’altitude de Mafate va de 250 m à Deux-Bras jusqu’à 3 019 m au Gros Morne.",
 "Le poète Eugène Dayot popularise le nom Mafate à partir de 1848.",
-"Le chasseur François Mussard rapporte avoir tué un Maffack au pied du Bronchard.",
 "Un plan de 1834 mentionne un « bras de Mafaque ».",
 "Une station thermale est implantée à Mafate à partir de 1853.",
 "Le nom actuel « Mafate » apparaît sur une carte des Eaux et forêts en 1878.",

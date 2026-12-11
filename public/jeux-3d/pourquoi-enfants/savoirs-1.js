@@ -25,8 +25,6 @@ A.push({id:"saint-denis",nom:"Saint-Denis",ico:"🏙️",v:"Saint-Denis",src:["W
 "Saint-Denis est devenue une municipalité en 1790.",
 "En créole, Saint-Denis s’écrit Sin-Dni.",
 "La culture de la canne à sucre commence à Saint-Denis au début du XIXe siècle.",
-"L’épidémie de grippe espagnole de 1919 a fait au moins 2 000 morts à Saint-Denis.",
-"Le cimetière de la Jamaïque a été construit après l’épidémie de 1919.",
 "Saint-Denis compte 57 monuments classés ou inscrits.",
 "Saint-Denis porte le label Ville d’art et d’histoire.",
 "La mosquée Noor-Al-Islam, achevée en 1905, est présentée comme la plus ancienne mosquée de France.",
@@ -52,11 +50,8 @@ A.push({id:"sainte-marie",nom:"Sainte-Marie",ico:"⛪",v:"Sainte-Marie",src:["Wi
 "Le blason de Sainte-Marie porte une nef (un navire) sur une croix ancrée.",
 "L’aéroport de La Réunion Roland-Garros, principal aéroport de l’île, se trouve sur la commune de Sainte-Marie.",
 "Le port de Sainte-Marie est un port de plaisance.",
-"Les Brasseries de Bourbon ont installé leurs services commerciaux et un point de distribution pour le Nord à Sainte-Marie.",
-"Sainte-Marie compte un cinéma multiplexe, le Cinépalmes, ouvert au second semestre 2005 : le deuxième de l’île.",
 "L’écrivain Hippolyte Foucque est né à Sainte-Marie en 1887.",
-"Le poète et écrivain Jean-François Samlong est né à Sainte-Marie en 1949.",
-"Le collège Adrien-Cerneau de Sainte-Marie comptait 973 élèves à la rentrée 2005."]});
+"Le poète et écrivain Jean-François Samlong est né à Sainte-Marie en 1949."]});
 
 A.push({id:"sainte-suzanne",nom:"Sainte-Suzanne",ico:"🏭",v:"Sainte-Suzanne",src:["Wikipédia, « Sainte-Suzanne (La Réunion) »","https://fr.wikipedia.org/wiki/Sainte-Suzanne_(La_Réunion)"],f:[
 "Les habitants de Sainte-Suzanne s’appellent les Suzannois.",
@@ -72,8 +67,6 @@ A.push({id:"sainte-suzanne",nom:"Sainte-Suzanne",ico:"🏭",v:"Sainte-Suzanne",s
 "En 1776, Sainte-Suzanne comptait 94 propriétaires d’habitations, qui possédaient 1 719 esclaves.",
 "La médiathèque intercommunale Aimé-Césaire se trouve à l’entrée nord de la ville.",
 "Le S.E.V.I., stade en eaux vives du Bocage, fait partie d’un projet de réhabilitation de Bocage-Niagara.",
-"Le collège de Quartier-Français a ouvert en 1998.",
-"Le lycée de Bel-Air comptait 802 élèves en 2008.",
 "Un parc éolien de 7,1 MW est installé sur le territoire de Sainte-Suzanne.",
 "Le siège du groupe Quartier Français, lié à la canne à sucre, se trouve à Sainte-Suzanne.",
 "Depuis 2004, la commune met en avant Edmond Albius pour faire connaître la vanille.",
@@ -123,7 +116,6 @@ A.push({id:"bras-panon",nom:"Bras-Panon",ico:"🌿",v:"Bras-Panon",src:["Wikipé
 "Chaque année en mai, Bras-Panon organise une foire agricole, sans doute la plus importante de l’île.",
 "Les bichiques, minuscules alevins des rivières du Mât et des Roches, se vendent au bord de la route à Bras-Panon.",
 "L’ancienne église Saint-Jean-Baptiste est inscrite à l’Inventaire général du patrimoine culturel.",
-"Le lycée Paul-Moreau de Bras-Panon comptait 788 élèves en 2015.",
 "La société Royal Bourbon Industries a son siège à Bras-Panon."]});
 
 A.push({id:"saint-benoit",nom:"Saint-Benoît",ico:"🌧️",v:"Saint-Benoît",src:["Wikipédia, « Saint-Benoît (La Réunion) »","https://fr.wikipedia.org/wiki/Saint-Benoît_(La_Réunion)"],f:[
@@ -169,10 +161,8 @@ A.push({id:"sainte-rose",nom:"Sainte-Rose",ico:"🌋",v:"Sainte-Rose",src:["Wiki
 "Sainte-Rose est voisine de La Plaine-des-Palmistes, Saint-Benoît, Saint-Joseph, Saint-Philippe et Le Tampon.",
 "Le Quai la Rose porte le nom de son constructeur du XVIIIe siècle, à l’origine de Sainte-Rose.",
 "Des Britanniques ont débarqué à Sainte-Rose avant d’être repoussés par la garde nationale de Saint-Benoît, un 25 août.",
-"En janvier 1901, le vapeur britannique Kaisairi s’est échoué près de Sainte-Rose : 23 des 75 membres d’équipage sont morts.",
 "Piton-Sainte-Rose a été en partie enseveli par la coulée de l’éruption de mars 1977.",
 "Sainte-Rose comptait 6 450 habitants en 2022.",
-"Sainte-Rose n’a pas de lycée, mais un collège, le collège Thérésien-Cadet.",
 "Sainte-Rose accueille depuis 2004 la première ferme d’éoliennes de La Réunion.",
 "Une centrale hydroélectrique est en service à Sainte-Rose depuis 1979.",
 "La centrale photovoltaïque de La Roseraye, mise en service en 2009, s’étend sur 19 hectares.",
@@ -207,7 +197,6 @@ A.push({id:"plaine-des-palmistes",nom:"La Plaine-des-Palmistes",ico:"🌴",v:"La
 "La Plaine-des-Palmistes est devenue commune en 1899.",
 "La Plaine-des-Palmistes comptait 6 821 habitants en 2021.",
 "En 2018, 45,0 % des habitants de La Plaine-des-Palmistes avaient moins de 30 ans.",
-"La commune compte quatre établissements scolaires publics, dont le collège Gaston-Crochet.",
 "L’église Sainte-Agathe est inscrite à l’Inventaire général du patrimoine culturel.",
 "La cascade Biberon est accessible par un sentier d’environ 10 minutes de marche.",
 "Le piton des Songes est couronné d’une croix monumentale et reçoit des pèlerins catholiques.",
