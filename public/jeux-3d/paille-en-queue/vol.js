@@ -493,7 +493,7 @@ function frame(t){const rdt=last===null?0:Math.min(.1,t-last);last=t;MC.maj();if
   crySt-=dt;if(crySt<=0){crySt=14+Math.random()*10;SON.cri('papangue',{vol:.55});}
  }
  // relief : cascades animées, lueur des coulées de lave
- REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);if(HAB)HAB.maj(t,rdt);MIS.tick(rdt,!paused&&!fin);
+ REL.maj(t,rdt,sonE.nuit||0);BAL.tick(rdt,!paused&&!fin);if(HAB)HAB.maj(t,rdt,NUIT.N);MIS.tick(rdt,!paused&&!fin);
  if(!paused){const cd=REL.suivre(E.x,E.z);if(cd){fxe('bonus');card(`${cd.icone} ${cd.nom}`,cd.texte,9000);}}
  // paysage sonore
  sonT-=rdt;if(sonT<=0&&!paused){sonT=.3;const g0=Math.max(0,solKm(E.x,E.z));let ns=0;for(let k=0;k<8;k++){const an=k*Math.PI/4;if(solKm(E.x+Math.sin(an)*.12,E.z+Math.cos(an)*.12)<=0)ns++;}

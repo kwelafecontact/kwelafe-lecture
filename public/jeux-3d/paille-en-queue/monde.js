@@ -131,7 +131,7 @@ mat.onBeforeCompile=shader=>{
  vec3 dore=vec3(.62,.54,.30)*(.8+lum*.9)+vec3(.05,.03,0.)*kwNoise(gp.xz*5.);
  diffuseColor.rgb=mix(diffuseColor.rgb,dore,seche*vert*.62*kwTerrainAmount);
  float dp=distance(cameraPosition,gp);
- float pr=(1.-smoothstep(.03,.45,dp))*vert*(1.-smoothstep(.9,1.3,gp.y))*kwTerrainAmount;
+ float pr=(1.-smoothstep(.03,.7,dp))*vert*(1.-smoothstep(.9,1.3,gp.y))*kwTerrainAmount;
  if(pr>.01){
  float a1=kwNoise(gp.xz*320.+vec2(3.,8.)),a2=kwNoise(gp.xz*1100.+vec2(9.,2.)),a3=kwNoise(gp.xz*3600.+vec2(1.,6.)),a4=kwNoise(gp.xz*210.+vec2(14.,5.));
  float humide=smoothstep(.55,.8,kwNoise(gp.xz*90.+vec2(7.,3.)))*(1.-seche);
@@ -149,6 +149,16 @@ mat.onBeforeCompile=shader=>{
  float ft=kwNoise(floor(gp.xz*2600.)*.37);
  vec3 fc=ft<.33?vec3(.95,.9,.35):(ft<.66?vec3(.95,.95,.92):vec3(.85,.35,.55));
  c=mix(c,fc,fl*.9*step(.3,a1));                                           // fleurs au sol
+ // herbe en brins (11 déc. 2026) : fines stries claires et sombres, seulement tout près, hors terre nue
+ float pg=(1.-smoothstep(.03,.22,dp))*(1.-terre)*(1.-cail);
+ float gb=kwNoise(vec2(gp.x*5200.,gp.z*420.))*.6+kwNoise(vec2(gp.x*900.+gp.z*700.,gp.z*1300.-gp.x*500.))*.4;
+ c*=1.+pg*(gb-.5)*.55;
+ c=mix(c,c*vec3(1.1,1.18,.8),pg*smoothstep(.6,.85,kwNoise(gp.xz*5400.+vec2(2.,9.)))*.5);
+ // sentiers (11 déc. 2026) : fins rubans de terre battue qui serpentent dans l'herbe, par endroits seulement
+ float zs=smoothstep(.5,.68,kwNoise(gp.xz*2.2+vec2(13.,4.)));
+ float sv=abs(sin(gp.x*55.+sin(gp.z*31.)*1.5+kwNoise(gp.xz*9.)*4.));
+ float sent=(1.-smoothstep(.04,.2,sv))*zs*(1.-pr*0.)*smoothstep(.04,.2,kwNoise(gp.xz*60.)+.15);
+ c=mix(c,vec3(.55,.43,.28)*(.85+.3*a2),sent*.85);
  diffuseColor.rgb=mix(diffuseColor.rgb,c,pr);
  }
  }
@@ -182,7 +192,7 @@ mat.onBeforeCompile=shader=>{
  float kwFf=smoothstep(fogNear,fogFar,vFogDepth)*mix(.33,1.,smoothstep(3.,10.,vFogDepth));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,kwFf);
  #endif`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD32';
+mat.customProgramCacheKey=()=> 'kwTerrainHD33';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
@@ -217,8 +227,10 @@ g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeBoundingSphere(
   p.setXYZ(y*(sx+1)+x,(px-W/2)*KM,mn>0?mn*EX/1000-.006:-.5,(py-H/2)*KM);}
  g.computeVertexNormals();const pm=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,color:0x9a8f80,roughness:1}));pm.frustumCulled=false;pm.name='plancher';s.add(pm);})();
 function kwGeoGround(x,y){if(!mesh)return Math.max(0,land(x,y))*EX/1000;const g=mesh.geometry,attr=g.attributes.position;const nx=g.parameters.widthSegments,ny=g.parameters.heightSegments;const px=Math.max(0,Math.min(nx-1e-6,x/(W-1)*nx)),py=Math.max(0,Math.min(ny-1e-6,y/(H-1)*ny)),ix=Math.floor(px),iy=Math.floor(py),u=px-ix,v=py-iy,i=iy*(nx+1)+ix;const a=attr.getY(i),b=attr.getY(i+nx+1),d=attr.getY(i+1),e=attr.getY(i+nx+2);return u+v<=1?a+(d-a)*u+(b-a)*v:e+(b-e)*(1-u)+(d-e)*(1-v);}
-const oceanUniforms={uNuit:{value:0},uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0},uReef:{value:new T.Vector3(-9999,-9999,1)},uReef2:{value:new T.Vector3(-9999,-9999,1)},uSpark:{value:1},uSky:{value:new T.Color(0xa9d4ea)}};
-const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine,uSpark,uNuit;uniform vec3 uReef,uReef2,uSky; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
+const oceanUniforms={uNuit:{value:0},uTime:{value:0},uCoast:{value:coast},uSize:{value:new T.Vector2((W-1)*KM,(H-1)*KM)},uDetail:{value:1},uMotion:{value:1},uSunDir:{value:new T.Vector3(-.5,.75,-.4).normalize()},uDay:{value:1},uPremium:{value:1},uRough:{value:1},uWaterHD:{value:0},uWaterFine:{value:0},uReef:{value:new T.Vector3(-9999,-9999,1)},uReef2:{value:new T.Vector3(-9999,-9999,1)},uSpark:{value:1},uSky:{value:new T.Color(0xa9d4ea)},uSunCol:{value:new T.Vector3(1,.86,.62)},uLow:{value:0},uMer:{value:q.get('mer')==='0'?0:.6}};
+const oceanMat=new T.ShaderMaterial({uniforms:oceanUniforms,vertexShader:`varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 vWorld; uniform float uTime,uDetail,uMotion,uDay,uPremium,uRough,uWaterHD,uWaterFine,uSpark,uNuit;uniform vec3 uReef,uReef2,uSky,uSunCol; uniform float uLow,uMer; uniform vec3 uSunDir; uniform vec2 uSize; uniform sampler2D uCoast;
+float ofH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ofN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ofH(i),ofH(i+vec2(1,0)),f.x),mix(ofH(i+vec2(0,1)),ofH(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 p=vWorld.xz;vec2 uv=vec2(p.x/uSize.x+.5, .5-p.y/uSize.y);vec3 data=vec3(1.,1.,0.);if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.))))data=texture2D(uCoast,uv).rgb;
 float dcam=length(cameraPosition-vWorld);float fpx=length(fwidth(p));float aa8=1.-smoothstep(.18,.9,fpx*8.9);float aa12=1.-smoothstep(.18,.9,fpx*12.5);float aa4=1.-smoothstep(.18,.9,fpx*7.);float aa18=1.-smoothstep(.18,.9,fpx*20.);float fd=1.-smoothstep(.25,1.6,dcam);float fm=1.-smoothstep(1.5,6.,dcam);float shore=data.r*4.;float depth=data.g;float t=uTime*uMotion;float a=sin(dot(p,vec2(8.,4.))-t*1.7);float b=sin(dot(p,vec2(-3.,12.))+t*1.1);float w=a*.55+b*.30+sin(dot(p,vec2(17.,-11.))-t*2.2)*.15*uDetail*fm;
 vec3 deep=vec3(.020,.150,.330);vec3 mid=vec3(.020,.370,.610);vec3 shallow=vec3(.06,.88,.76);float nearSea=(1.-smoothstep(.02,1.8,shore))*(1.-smoothstep(.05,.4,depth));vec3 col=mix(deep,mid,(1.-smoothstep(.1,1.,depth))*.8);col=mix(col,shallow,nearSea*.95);
@@ -247,9 +259,24 @@ col=mix(col,vec3(.96,1.,1.),clamp(rb*rw*reefM*(1.-data.b)*.85*mix(.3,1.,fm),0.,1
  float rb2=smoothstep(.42,.45,shore)*(1.-smoothstep(.47,.50,shore))*(1.-data.b);float zone=smoothstep(.25,.75,.5+.5*sin(p.x*5.3+p.y*4.1+sin(p.y*2.7)*1.5));float rwv=.4+.6*pow(max(0.,sin(p.x*47.+p.y*39.-t*2.4+sin(p.y*19.+t*.7)*1.4)),2.);
  col=mix(col,vec3(.97,1.,1.),clamp(rb2*zone*rwv*.9*mix(.45,1.,fm2),0.,1.)*mix(.35,1.,uDay));
  float rbk=smoothstep(.09,.15,shore)*(1.-smoothstep(.20,.34,shore))*(1.-data.b);float pat=pow(max(0.,sin(shore*58.-t*2.2+sin(p.x*9.+p.y*7.+t*.5)*1.4)),3.);col=mix(col,vec3(.98,1.,1.),clamp(rbk*pat*.75*mix(.4,1.,fm2),0.,1.)*mix(.4,1.,uDay));
- col=mix(col,uSky*vec3(.62,.74,.9),clamp(fres*.9,0.,.2)*mix(.25,1.,uDay));
- float chemin=pow(max(dot(normalize(vec3(n.x*1.6,1.,n.z*1.6)),normalize(eye+light)),0.),26.)*(1.-smoothstep(1.,8.,dcam));col+=vec3(1.,.86,.62)*chemin*.32*uSpark*uDay;}
-vec3 gn=normalize(vec3(n.x+sin(p.x*61.+t*2.1)*.07,1.,n.z+cos(p.y*53.-t*1.7)*.07));float glint=pow(max(dot(gn,normalize(eye+light)),0.),240.)*(1.-smoothstep(.4,3.2,dcam));col+=vec3(1.,.93,.75)*glint*uSpark*uDay*1.3;col+=hd*wf*vec3(.025,.065,.09)*uDay;col*=mix(.12,1.,uDay);col+=mix(vec3(.30,.43,.65),vec3(.65,.55,.35),uDay)*spec*mix(.28,.6,uDay)*mix(.5,1.,fm)+vec3(.06,.12,.17)*fres*mix(.18,1.,uDay)+w*.018*mix(.15,1.,uDay);col=mix(col,col*vec3(.1,.15,.3)+vec3(.006,.012,.03),uNuit);gl_FragColor=vec4(max(col,vec3(0.)),1.);
+ col=mix(col,uSky*mix(vec3(.62,.74,.9),uSunCol*vec3(.95,.78,.66),uLow*uMer*.65),clamp(fres*.9,0.,mix(.2,.34,uLow*uMer))*mix(.25,1.,uDay));
+ float lw=uLow*uMer;float chemin=pow(max(dot(normalize(vec3(n.x*1.6,1.,n.z*1.6)),normalize(eye+light)),0.),mix(26.,7.,lw))*(1.-smoothstep(mix(1.,6.,lw),mix(8.,42.,lw),dcam));col+=mix(vec3(1.,.86,.62),uSunCol*vec3(1.25,1.0,.74),lw)*chemin*mix(.32,.95,lw)*uSpark*uDay;
+ // Littoral (11 déc. 2026) : écume en dentelle (plus de rayures), sable clair qui transparaît dans le lagon, lumière de caustiques sur le fond, teinte chaude au coucher
+ {float lm=uMer;
+  float lacy=ofN(p*85.+vec2(t*.25,-t*.18))*.55+ofN(p*210.-vec2(t*.2,t*.1))*.45;
+  float proche=1.-smoothstep(.6,5.,dcam);
+  float dentR=smoothstep(.34,.62,lacy);
+  col=mix(col,mix(col,vec3(.12,.72,.74),.55),clamp((rbk*pat+rb2*zone*rwv)*(1.-dentR),0.,1.)*lm*.6*mix(.4,1.,proche));
+  float bande=(1.-smoothstep(.02,.20,shore))*(1.-data.b);
+  col=mix(col,vec3(.98,1.,1.),bande*smoothstep(.4,.66,lacy+bande*.3)*.5*lm*mix(.4,1.,proche)*mix(.4,1.,uDay));
+  float sh2=(1.-smoothstep(.01,.16,depth))*(1.-smoothstep(.1,1.,shore))*(1.-data.b);
+  vec2 cq=p*26.+vec2(sin(t*.7+p.y*9.),cos(t*.6+p.x*8.))*.6;
+  float caus=pow(1.-abs(sin(cq.x+sin(cq.y*1.3)*1.5)*sin(cq.y+cos(cq.x*1.2)*1.4)),8.)*(1.-smoothstep(.4,4.5,dcam))*aa18;
+  col=mix(col,vec3(.78,.88,.68),sh2*.26*lm*uDay);
+  col+=vec3(.16,.28,.22)*caus*sh2*lm*uDay*.6;
+  col*=mix(vec3(1.),vec3(1.12,.96,.82),lw*.6);}
+ }
+vec3 gn=normalize(vec3(n.x+sin(p.x*61.+t*2.1)*.07,1.,n.z+cos(p.y*53.-t*1.7)*.07));float glint=pow(max(dot(gn,normalize(eye+light)),0.),240.)*(1.-smoothstep(.4,mix(3.2,14.,uLow*uMer),dcam));col+=vec3(1.,.93,.75)*glint*uSpark*uDay*1.3;col+=hd*wf*vec3(.025,.065,.09)*uDay;col*=mix(.12,1.,uDay);col+=mix(vec3(.30,.43,.65),vec3(.65,.55,.35),uDay)*spec*mix(.28,.6,uDay)*mix(.5,1.,fm)+vec3(.06,.12,.17)*fres*mix(.18,1.,uDay)+w*.018*mix(.15,1.,uDay);col=mix(col,col*vec3(.1,.15,.3)+vec3(.006,.012,.03),uNuit);gl_FragColor=vec4(max(col,vec3(0.)),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});

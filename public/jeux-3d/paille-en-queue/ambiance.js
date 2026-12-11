@@ -59,6 +59,23 @@ export function creerAmbiance({scene,host,cam,solKm,W,H,KM,land,kwGeoGround,smal
       let best=null;futs.forEach(f=>{if(!f.key&&(!best||f.a<best.a))best=f;});if(!best)break;
       best.key=e.k;best.x=e.L.x;best.z=e.L.z;best.w=e.L.w;best.h=e.L.h;best.ph=e.L.ph;best.a=0;vus.add(e.k);}
   }
+  // ---------- 2 bis. éblouissement : halo et voile chaud quand on regarde vers le soleil (calque HTML, `?eblouis=0` pour couper) ----------
+  const EBL=(()=>{if(off||/[?&]eblouis=0\b/.test(location.search))return {maj(){}};
+    const cv=host.r&&host.r.domElement;if(!cv||!cv.parentNode)return {maj(){}};
+    const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;opacity:0;transition:none;';
+    cv.parentNode.insertBefore(d,cv.nextSibling);
+    const dir=new T.Vector3(),sp=new T.Vector3(),pr=new T.Vector3();let dernier=-1;
+    return {maj(c,cov,jour){
+      cam.getWorldDirection(dir);sp.set(c.pos[0],c.pos[1],c.pos[2]).normalize();
+      const f=dir.dot(sp),devant=Math.max(0,f);
+      // le soleil doit être au-dessus de l'horizon (sinon rien à éblouir) et peu masqué par les nuages
+      const haut=k01(sp.y,-.02,.12),k=Math.pow(devant,5)*haut*jour*(1-.6*cov);
+      if(k<.012){if(dernier!==0){d.style.opacity='0';dernier=0;}return;}
+      pr.copy(cam.position).addScaledVector(sp,50).project(cam);
+      const px=(pr.x*.5+.5)*100,py=(-pr.y*.5+.5)*100,w=Math.pow(devant,24);
+      const col=tmp.setHex(c.soleil);const r=Math.round(255*Math.min(1,col.r*1.1)),g=Math.round(255*Math.min(1,col.g*1.05)),b=Math.round(255*Math.min(1,col.b));
+      d.style.background=`radial-gradient(circle at ${px.toFixed(1)}% ${py.toFixed(1)}%,rgba(255,252,240,${(.85*w).toFixed(3)}) 0%,rgba(${r},${g},${b},${(.5*w+.12*k).toFixed(3)}) 7%,rgba(${r},${g},${b},${(.22*k).toFixed(3)}) 24%,rgba(${r},${g},${b},${(.1*k).toFixed(3)}) 55%,rgba(${r},${g},${b},0) 85%)`;
+      d.style.opacity=String(Math.min(1,.5+k));dernier=1;}};})();
   // ---------- 3. lumière dorée ----------
   const or=new T.Color(0xffb468),orCiel=new T.Color(0xffd7a0),orSol=new T.Color(0x7a5a3a),tmp=new T.Color();
   function chaud(c){
@@ -66,6 +83,10 @@ export function creerAmbiance({scene,host,cam,solKm,W,H,KM,land,kwGeoGround,smal
     // ombres de nuages sur le sol : couverture du ciel (même formule que le dôme) et lumière du jour
     if(host.terrainU){const nu=nuit?nuit.N:0,cov=Math.min(1,((.3+.6*(meteo?meteo.ST.cur.nuages:.2))*(1-.55*nu)+.16*Math.max(0,c.dore||0))*1.1),jour=Math.max(0,Math.min(1,(c.intensiteSoleil||0)/1.6))*(1-Math.min(1,nu*1.4));
       host.terrainU.kwCloud.value.set(performance.now()/1000,cov,jour,0);}
+    EBL.maj(c,Math.min(1,((.3+.6*(meteo?meteo.ST.cur.nuages:.2)))),Math.max(0,Math.min(1,(c.intensiteSoleil||0)/1.6))*(1-Math.min(1,(nuit?nuit.N:0)*1.4)));
+    // mer : soleil réel pour le chemin de lumière (avant, l'océan gardait un soleil fixe), plus chaud et plus étalé quand il est bas
+    const ou=host.oceanUniforms;if(ou&&ou.uSunCol){const n2=Math.hypot(c.pos[0],c.pos[1],c.pos[2])||1,ey=c.pos[1]/n2,nu2=nuit?nuit.N:0;
+      ou.uSunDir.value.set(c.pos[0]/n2,c.pos[1]/n2,c.pos[2]/n2);tmp.setHex(c.soleil);ou.uSunCol.value.set(tmp.r,tmp.g,tmp.b);ou.uLow.value=(1-k01(ey,.08,.62))*(1-Math.min(1,nu2*1.3));}
     const d=orSoir(c);if(d<.002)return;
     host.sun.color.lerp(or,.38*d);host.sun.intensity*=1+.2*d;
     if(host.hemi){host.hemi.color.lerp(orCiel,.3*d);if(host.hemi.groundColor)host.hemi.groundColor.lerp(orSol,.35*d);}
