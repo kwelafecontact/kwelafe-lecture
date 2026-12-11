@@ -228,7 +228,7 @@ const DOME=creerCiel({scene:s,small});const FOGDORE=new T.Color(0xe8c4a2);
 const FOGHAUT=new T.Color(0xdde6ea);let brumeH=0;
 function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
  const banc=.78+.22*Math.sin(t*.07+E.x*1.3)*Math.sin(t*.043+E.z*1.1),h=k(g,.6,2.3)*banc,cible=Math.min(1,h*.95+k(cam.position.y,1.4,3.2)*.18);
- brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(1.6,s.fog.far*(1-.5*b));s.fog.near=Math.max(.05,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
+ brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(2.8,s.fog.far*(1-.5*b));s.fog.near=Math.max(.4,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
  // la brume prend la teinte dorée de l'horizon : plus d'arbres bleutés devant un ciel beige
 
 
@@ -287,14 +287,14 @@ const NUAG=(()=>{const NX=small?128:192,NY=Math.round(NX*H/W),MAXH=4.6,hh=new Fl
   const g=new T.PlaneGeometry(60,60,1,1);g.rotateX(-Math.PI/2);const me=new T.Mesh(g,m);me.position.y=NIV+dy;me.frustumCulled=false;me.renderOrder=2+k;s.add(me);mats.push(m);meshes.push(me);});
  const pal=new T.Color(),blanc=new T.Color(0xffffff);let dans=0;
  return {NIV,mats,meshes,get dans(){return dans;},maj(t,c){
-  const m=METEO.ST.cur,phase=Math.max(0,Math.min(1,(c.dore||0))),couvert=Math.max(.5,Math.min(1,.62+.28*(m.nuages||0)+.18*phase));
+  const m=METEO.ST.cur,phase=Math.max(0,Math.min(1,(c.dore||0))),couvert=Math.max(.2,Math.min(1,.62+.28*(m.nuages||0)+.18*phase-.6*(m.brume||0))); // par temps de brume, les nuages collés au sol ne doivent pas cacher la terre
   pal.setHex(c.brume).lerp(blanc,.93);const nuit=Math.max(.18,Math.min(1.05,(c.intensiteSoleil||0)*.55+(c.intensiteCiel||0)*.55));
-  meshes.forEach((me,k)=>{me.position.x=cam.position.x;me.position.z=cam.position.z;const u=mats[k].uniforms;u.uT.value=t;u.uCover.value=couvert;u.uCol.value.copy(pal);u.uSun.value.setHex(c.soleil);u.uSunD.value.set(c.pos[0],c.pos[2]).normalize();u.uLight.value=nuit;u.uCam.value.set(cam.position.x,cam.position.z);});
+  meshes.forEach((me,k)=>{me.position.x=cam.position.x;me.position.z=cam.position.z;const u=mats[k].uniforms;u.uOpa.value=(k===mats.length-1?.97:.85)*(1-.8*Math.min(1,m.brume||0));u.uT.value=t;u.uCover.value=couvert;u.uCol.value.copy(pal);u.uSun.value.setHex(c.soleil);u.uSunD.value.set(c.pos[0],c.pos[2]).normalize();u.uLight.value=nuit;u.uCam.value.set(cam.position.x,cam.position.z);});
   // dans la nappe : tout devient blanc et doux
   const dy=Math.abs(cam.position.y-NIV-.05),x=cam.position.x,z=cam.position.z,uvx=x/(W*KM)+.5,uvz=z/(H*KM)+.5;
   let infl=0;if(uvx>0&&uvx<1&&uvz>0&&uvz<1){const ix=Math.min(NX-1,Math.floor(uvx*NX)),iy=Math.min(NY-1,Math.floor(uvz*NY));infl=Math.max(0,Math.min(1,(fl[iy*NX+ix]-.25)/1.25));}
   const tgt=(1-Math.max(0,Math.min(1,(dy-.05)/.4)))*infl*couvert;dans+=(tgt-dans)*.05;
-  if(dans>.01){s.fog.far=Math.max(.9,s.fog.far*(1-.62*dans));s.fog.near=Math.max(.03,s.fog.near*(1-.8*dans));s.fog.color.lerp(pal,.8*dans);}}};})();
+  if(dans>.01){s.fog.far=Math.max(2,s.fog.far*(1-.62*dans));s.fog.near=Math.max(.3,s.fog.near*(1-.8*dans));s.fog.color.lerp(pal,.8*dans);}}};})();
 
 // ---------- nuit : étoiles, lune, lueur du volcan, lumières des villages (si la carte en a) ----------
 const NUIT=(()=>{const k01=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},cA=new T.Color(),cB=new T.Color();

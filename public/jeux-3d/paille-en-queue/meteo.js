@@ -41,7 +41,7 @@ export function creerMeteo({scene:s,host,E,MET,VIVA,SON,cam,solKm,EX,small,onTem
   if(g>.005){c.zenith=mix(c.zenith,0x4f5963,Math.min(1,so*1.25));c.brume=mix(c.brume,0x8e989e,g);c.fond=mix(c.fond,0x8e989e,g);c.soleil=mix(c.soleil,0xb7bdc3,so*.8);
    c.intensiteSoleil*=1-.78*so;c.intensiteCiel*=1-.3*so;c.dore*=1-so;}
   c.intensiteCiel+=ST.flash*2.4;c.intensiteSoleil+=ST.flash*1.2;return c;}
- function brume(fog){const b=Math.max(ST.cur.brume,ST.cur.pluie*.6);if(b>.01){fog.far=Math.max(1.4,fog.far*(1-.82*b));fog.near=Math.max(.05,fog.near*(1-.92*b));}}
+ function brume(fog){const b=Math.max(ST.cur.brume,ST.cur.pluie*.6);if(b>.01){fog.far=Math.max(3.4,fog.far*(1-.82*b));fog.near=Math.max(.45,fog.near*(1-.92*b));}}
  function label(){const c=ST.cur;return c.orage>.5?'⛈️ Orage':c.pluie>.3?'🌧️ Pluie':c.pluie>.08?'🌦️ Bruine':c.brume>.5?'🌫️ Brume':c.nuages>.6?'☁️ Nuageux':'☀️ Dégagé';}
  return {maj,teinter,brume,label,ST,eclair,setForcee(id){ST.forcee=id||null;}};
 }
