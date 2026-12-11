@@ -228,7 +228,7 @@ const DOME=creerCiel({scene:s,small});const FOGDORE=new T.Color(0xe8c4a2);
 const FOGHAUT=new T.Color(0xdde6ea);let brumeH=0;
 function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
  const banc=.78+.22*Math.sin(t*.07+E.x*1.3)*Math.sin(t*.043+E.z*1.1),h=k(g,.6,2.3)*banc,cible=Math.min(1,h*.95+k(cam.position.y,1.4,3.2)*.18);
- brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(2.8,s.fog.far*(1-.5*b));s.fog.near=Math.max(.4,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
+ brumeH+=(cible-brumeH)*.03;const b=brumeH;if(b>.005){s.fog.far=Math.max(5,s.fog.far*(1-.5*b));s.fog.near=Math.max(.9,s.fog.near*(1-.55*b));s.fog.color.lerp(FOGHAUT,.35*b);}}
  // la brume prend la teinte dorée de l'horizon : plus d'arbres bleutés devant un ciel beige
 
 

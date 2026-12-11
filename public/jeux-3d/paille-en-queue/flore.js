@@ -116,7 +116,7 @@ const mat=new T.ShaderMaterial({
   void main(){vec4 c=texture2D(uMap,vUv);if(c.a<.5)discard;
    // arbres lointains moins clairs (11 déc. 2026) : pied de plante plus sombre (ombre propre), canopée plus profonde et bleutée au loin, lumière du moment, brume plafonnée pour qu'on lise encore les arbres
    vec3 col=c.rgb*vT*mix(.7,1.,clamp(vH,0.,1.));col*=mix(vec3(1.),vec3(.78,.88,.86),smoothstep(.8,6.,vD));col*=uLum;
-   col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD)*.88);gl_FragColor=vec4(col,1.);
+   col=mix(col,uFogC,smoothstep(uFogN,uFogF,vD)*mix(.5,.88,smoothstep(3.,10.,vD)));gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>}`,
   side:T.DoubleSide});

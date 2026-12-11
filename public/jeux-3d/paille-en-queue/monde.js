@@ -177,8 +177,12 @@ mat.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {vec2 rvq=vec2(kwGroundPosition.x/kwLavaSize.x+.5,kwGroundPosition.z/kwLavaSize.y+.5);if(texture2D(kwRiv,rvq).r>.5)discard;}
  roughnessFactor=clamp(roughnessFactor+(kwNoise(kwGroundPosition.xz*7.)-.5)*.12*kwTerrainAmount,.65,1.);`);
+ // Brouillard : le sol proche garde toujours une part de sa couleur (sinon il devient un drap blanc), l'horizon se fond comme avant
+ shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+ float kwFf=fogFactor*mix(.33,1.,smoothstep(3.,10.,vFogDepth));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,kwFf);
+ #endif`);
 };
-mat.customProgramCacheKey=()=> 'kwTerrainHD29';
+mat.customProgramCacheKey=()=> 'kwTerrainHD31';
 terrainHDUniforms.kwTerrainAmount.value=small?.6:.9;terrainHDUniforms.kwTerrainDetail.value=small?0:.5;
 // Sol de l'île : module du cœur de KwFX (commun/kwelafe-fx-sol.js), jamais copié dans le jeu.
 await new Promise(ok=>{const sc=document.createElement('script');sc.src='lib/commun/kwelafe-fx-sol.js?v=2';sc.onload=sc.onerror=ok;document.head.appendChild(sc);});
