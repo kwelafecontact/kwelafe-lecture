@@ -80,6 +80,7 @@ L.pourquoi($('pq'),[{"q": "C’est quoi le kayamb ?", "r": "C’est un instrumen
  {q:'Comment transmet-on le kayamb aujourd\'hui ?',r:'Des événements autour du maloya proposent des ateliers de fabrication de mini kayambs, une exposition d\'instruments et des échanges entre générations, par exemple lors de la célébration de 2025 à Saint-Paul.',src:'info.fr (Saint-Paul célèbre le maloya)'}
 ]);
 L.init({jeu:"kayamb",onMode:function(){maj()}});
+L.liens([{"de": "Séchage", "ca": "Séchage", "vers": "Tiges bien sèches", "ve": "Sèches", "s": 1, "pq": "Plus de séchage : les tiges sont plus sèches."}, {"de": "Ligatures serrées", "ca": "Liens", "vers": "Cadre solide", "ve": "Cadre", "s": 1, "pq": "Liens serrés : cadre plus solide."}, {"de": "Régularité du rythme", "ca": "Rythme", "vers": "Rythme tenu", "ve": "Tenu", "s": 1, "pq": "Plus régulier : le rythme tient."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"kayamb",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Nb:Nb.get(),Dl:Dl.get(),At:At.get(),Ig:Ig.get(),Hm:Hm.get(),Se:Se.get(),Tr:Tr.get(),Ca:Ca.get(),Li:Li.get(),Lo:Lo.get(),Gr:Gr.get(),Jx:Jx.get(),Sy:Sy.get()}}}});
 window.__ka={Nb:Nb,Dl:Dl,At:At,Ig:Ig,wz:wz,go:wz.go,etoiles:etoiles,note:note};
