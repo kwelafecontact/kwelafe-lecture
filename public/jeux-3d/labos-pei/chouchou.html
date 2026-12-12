@@ -82,6 +82,7 @@ L.pourquoi($('pq'),[{"q": "Qu’est-ce que la paille de chouchou ?", "r": "Le ch
  {q:'Et à table, après l\'atelier ?',r:'L\'atelier de Hell-Bourg propose une dégustation de spécialités : thé à la vanille et à la cannelle, gâteau patate traditionnel et quiche au chouchou comme la font les gramounes.',src:'Réunion Tourisme (atelier de paille de chouchou à Salazie)'}
 ]);
 L.init({jeu:"chouchou",onMode:function(){maj()}});
+L.liens([{"de": "Grattage soigné", "ca": "Grattage", "vers": "Fibres propres", "ve": "Propres", "s": 1, "pq": "Plus de soin : les fibres sont propres."}, {"de": "Échaudage", "ca": "Échaudage", "vers": "Fibres blanches", "ve": "Blanches", "s": 1, "pq": "Échaudage : les fibres blanchissent."}, {"de": "Lanières coupées", "ca": "Coupe", "vers": "Lanières régulières", "ve": "Régulières", "s": 1, "pq": "Même largeur : lanières régulières."}, {"de": "Régularité des gestes", "ca": "Gestes", "vers": "Tresse régulière", "ve": "Régulière", "s": 1, "pq": "Mêmes gestes : tresse régulière."}, {"de": "Assemblage soigné", "ca": "Couture", "vers": "Bel objet", "ve": "Objet", "s": 1, "pq": "Couture soignée : bel objet."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"chouchou",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Fn:Fn.get(),Ob:Ob.get(),Cs:Cs.get(),Ut:Ut.get(),Sc:Sc.get(),Be:Be.get(),Qu:Qu.get(),Lp:Lp.get(),Co:Co.get(),Gr:Gr.get(),Ec:Ec.get(),Te:Te.get(),Rg:Rg.get(),Pa:Pa.get()}}}});
 window.__cc={Fn:Fn,Ob:Ob,Cs:Cs,Ut:Ut,Sc:Sc,wz:wz,go:wz.go,etoiles:etoiles,note:note};
