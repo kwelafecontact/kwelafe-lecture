@@ -85,6 +85,7 @@ L.pourquoi($('pq'),[
  {q:'Vapeur ou friture ?',r:'Les bouchons se cuisent le plus souvent à la vapeur, mais certains préfèrent les frire. On les accompagne d\'une bonne sauce pimentée.',src:'Ryo.co (spécialités de Saint-Denis) ; France.fr (gastronomie réunionnaise)'}
 ]);
 L.init({jeu:'bouchons',onMode:function(){maj()}});
+L.liens([{"de": "Épaisseur de la pâte", "ca": "Pâte", "vers": "Finesse", "ve": "Finesse", "s": -1, "pq": "Pâte plus épaisse : bouchon moins fin."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'bouchons',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Yi:Yi.get(),Yj:Yj.get(),Yk:Yk.get(),Yl:Yl.get(),Ea:Ea.get(),Po:Po.get(),Lg:Lg.get(),Ep:Ep.get(),Fa:Fa.get(),Va:Va.get()}}}});
 window.__bo={Yi:Yi,Yj:Yj,Yk:Yk,Yl:Yl,Ea:Ea,Po:Po,Lg:Lg,Ep:Ep,Fa:Fa,Va:Va,etoiles:etoiles,wz:wz,set:function(r){rep=r;maj()}};

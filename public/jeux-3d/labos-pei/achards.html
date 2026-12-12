@@ -81,6 +81,7 @@ L.pourquoi($('pq'),[
  {q:'Combien de temps se gardent-ils ?',r:'Cela dépend de la recette. Un fabricant d\'achards de La Réunion indique une conservation de six mois au réfrigérateur après ouverture. Les repères du labo sont pédagogiques.',src:'Le Coq Noir (achards bio, fiche produit) ; limite du labo'}
 ]);
 L.init({jeu:'achards',onMode:function(){maj()}});
+L.liens([{"de": "Temps de cuisson", "ca": "Cuisson", "vers": "Croquant", "ve": "Croquant", "s": -1, "pq": "Cuisson longue : les légumes perdent leur croquant."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'achards',scene:document.querySelector('.scene'),cv2d:$('cv'),
   lire:function(){return{k:wz.cur(),v:{Jm:Jm.get(),Bp:Bp.get(),Sv:Sv.get(),mel:mel,Ra:Ra.get(),Se:Se.get(),Cu:Cu.get(),Cr:Cr.get(),Gi:Gi.get(),Pi:Pi.get(),Hu:Hu.get(),Vi:Vi.get()}}}});

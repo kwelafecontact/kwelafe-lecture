@@ -87,6 +87,7 @@ L.pourquoi($('pq'),[{"q": "Qu’est-ce que le boucané ?", "r": "C’est un prod
  {q:'Pourquoi parle-t-on de boucan ?',r:'Traditionnellement le plat se préparait dans le patio, sur un feu de bois, ou dans une petite unité extérieure appelée le boucan.',src:'Wikipédia (Cuisine de La Réunion)'}
 ]);
 L.init({jeu:"boucane",onMode:function(){maj()}});
+L.liens([{"de": "Sel (en", "ca": "Sel", "vers": "Salinité", "ve": "Salinité", "s": 1, "pq": "Plus de sel : le morceau est plus salé."}, {"de": "Temps de salage", "ca": "Salage", "vers": "Sel arrivé", "ve": "Au cœur", "s": 1, "pq": "Plus de temps : le sel atteint le cœur."}, {"de": "Épaisseur des morceaux", "ca": "Épaisseur", "vers": "Sel arrivé", "ve": "Au cœur", "s": -1, "pq": "Plus épais : le sel met plus de temps."}, {"de": "Quantité de fumée", "ca": "Fumée", "vers": "Goût de fumée", "ve": "Goût", "s": 1, "pq": "Plus de fumée : goût plus fumé."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"boucane",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zy:Zy.get(),Zg:Zg.get(),Zn:Zn.get(),Zo:Zo.get(),Zr:Zr.get(),Zi:Zi.get(),Pd:Pd.get(),Sa:Sa.get(),Ep:Ep.get(),Ti:Ti.get(),Te:Te.get(),Hu:Hu.get(),Se:Se.get(),Tf:Tf.get(),Fu:Fu.get(),Du:Du.get()}}}});
 window.__bc={Zy:Zy,Zg:Zg,Zn:Zn,Zo:Zo,Zr:Zr,Zi:Zi,wz:wz,go:wz.go,etoiles:etoiles,note:note};

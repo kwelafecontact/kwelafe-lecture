@@ -92,6 +92,7 @@ L.pourquoi($('pq'),[
  {q:'Les essences locales servent-elles encore ?',r:'Oui : le tamarin et le filao figurent parmi les essences d\'intérêt pratique pour la filière bois de La Réunion, même si la grande majorité du bois est importée.',src:'Revue forestière française ; Bois et Forêts des Tropiques n° 229 (1991)'}
 ]);
 L.faune('tchitrec');L.init({jeu:'bois',onMode:function(){maj()}});
+L.liens([{"de": "Aubier retiré", "ca": "Aubier", "vers": "Bois parfait", "ve": "Parfait", "s": 1, "pq": "Plus d'aubier retiré : plus de bois parfait."}, {"de": "Aubier retiré", "ca": "Aubier", "vers": "Bois perdu", "ve": "Perdu", "s": 1, "pq": "Plus d'aubier retiré : plus de bois perdu."}, {"de": "Chaleur de séchage", "ca": "Chaleur", "vers": "Risque de fentes", "ve": "Fentes", "s": 1, "pq": "Plus chaud : le bois risque de se fendre."}, {"de": "Durée de séchage", "ca": "Durée", "vers": "Humidité du bois", "ve": "Humidité", "s": -1, "pq": "Plus de temps : le bois perd son eau."}]);
 L.loop(function(){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'bois',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ye:Ye.get(),Yf:Yf.get(),Yg:Yg.get(),Yh:Yh.get(),As:As.get(),Ch:Ch.get(),Jo:Jo.get()}}}});
 window.__b={Ye:Ye,Yf:Yf,Yg:Yg,Yh:Yh,pick:function(a){pick=a;build();maj()},As:As,Ch:Ch,Jo:Jo,etoiles:etoiles,wz:wz,hum:hum,fentes:fentes};
