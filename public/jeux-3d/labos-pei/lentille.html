@@ -85,6 +85,7 @@ L.pourquoi($('pq'),[{"q": "D’où vient la lentille de Cilaos ?", "r": "Elle vi
  {q:'Sont-elles nourrissantes ?',r:'La lentille de Cilaos apporte des protéines et du fer, avec 8 g de fibres pour 100 g.',src:'Réunion Tourisme (the unique taste of Cilaos lentils)'}
 ]);
 L.init({jeu:'lentille',onMode:function(){maj()}});
+L.liens([{"de": "Tri et vannage", "ca": "Tri", "vers": "Propreté du lot", "ve": "Propreté", "s": 1, "pq": "Plus de tri : lot plus propre."}, {"de": "Minutes de cuisson", "ca": "Cuisson", "vers": "Lentilles bien cuites", "ve": "Cuites", "s": 1, "pq": "Plus de minutes : lentilles plus cuites."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'lentille',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Tz:Tz.get(),Cq:Cq.get(),Sl:Sl.get(),Rz:Rz.get(),Rg:Rg.get(),Ar:Ar.get(),Se:Se.get(),Li:Li.get(),Pr:Pr.get(),Al:Al.get(),Ea:Ea.get(),Mt:Mt.get(),Tr:Tr.get()}}}});
 window.__le={Tz:Tz,Cq:Cq,Sl:Sl,Rz:Rz,Rg:Rg,Ar:Ar,wz:wz,go:wz.go,etoiles:etoiles,note:note};

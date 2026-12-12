@@ -80,6 +80,7 @@ L.pourquoi($('pq'),[{"q": "De quoi est fait un roulèr ?", "r": "Celui du musée
  {q:'Quels instruments jouent avec lui ?',r:'Le roulèr est un tambour de fût de chêne accordé bas, joué avec les mains. Il joue avec le kayamb, le pikèr et le sati, ces deux derniers étant frappés avec des baguettes.',src:'Wikipédia (Maloya) ; World Music Central (maloya)'}
 ]);
 L.init({jeu:"rouler",onMode:function(){maj()}});
+L.liens([{"de": "Fût en bon état", "ca": "Fût", "vers": "Fût solide", "ve": "Solide", "s": 1, "pq": "Fût sans fente : plus solide."}, {"de": "Cercles de métal", "ca": "Cercles", "vers": "Fût solide", "ve": "Solide", "s": 1, "pq": "Cercles serrés : fût plus solide."}, {"de": "Clous bien répartis", "ca": "Clous", "vers": "Peau bien fixée", "ve": "Fixée", "s": 1, "pq": "Clous réguliers : peau mieux fixée."}, {"de": "Frappe au centre", "ca": "Centre", "vers": "Frappe juste", "ve": "Frappe", "s": 1, "pq": "Frappe au centre : son plus plein."}, {"de": "Régularité du rythme", "ca": "Rythme", "vers": "Rythme tenu", "ve": "Tenu", "s": 1, "pq": "Plus régulier : le rythme tient."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"rouler",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ac:Ac.get(),Mn:Mn.get(),Kb:Kb.get(),Pk:Pk.get(),Fu:Fu.get(),Ce:Ce.get(),Ha:Ha.get(),Tn:Tn.get(),Cl:Cl.get(),Ch:Ch.get(),Fr:Fr.get(),Ce2:Ce2.get(),Ry:Ry.get()}}}});
 window.__rl={Ac:Ac,Mn:Mn,Kb:Kb,Pk:Pk,wz:wz,go:wz.go,etoiles:etoiles,note:note};

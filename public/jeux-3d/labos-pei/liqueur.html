@@ -81,6 +81,7 @@ L.pourquoi($('pq'),[
  {q:'Pourquoi ce labo est-il indicatif ?',r:'Je n\'ai pas trouvé de recette réunionnaise dédiée à la liqueur de vanille. Le labo s\'appuie sur le principe du rhum arrangé à la vanille, avec un sucre de canne ajouté. Les doses de sucre, le calcul du degré et les courbes sont des repères pédagogiques. Aucune distillation : on ne fait que macérer.',src:'Limite du labo'}
 ]);
 L.init({jeu:'liqueur',onMode:function(){maj()}});
+L.liens([{"de": "Degré du rhum", "ca": "Degré", "vers": "Pouvoir d", "ve": "Extraction", "s": 1, "pq": "Rhum plus fort : il extrait mieux."}, {"de": "Durée de macération", "ca": "Macération", "vers": "Arômes extraits", "ve": "Arômes", "s": 1, "pq": "Plus de temps : plus d'arômes."}, {"de": "Sucre de canne", "ca": "Sucre", "vers": "Douceur", "ve": "Douceur", "s": 1, "pq": "Plus de sucre : liqueur plus douce."}, {"de": "Repos après filtrage", "ca": "Repos", "vers": "Rondeur des arômes", "ve": "Rondeur", "s": 1, "pq": "Plus de repos : liqueur plus ronde."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'liqueur',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Go:Go.get(),De:De.get(),Mo:Mo.get(),Te:Te.get(),Lu:Lu.get(),Ag:Ag.get(),Su:Su.get(),Re:Re.get(),fen:fen,mom:mom}}}});
 window.__lq={Go:Go,De:De,Mo:Mo,Te:Te,Lu:Lu,Ag:Ag,Su:Su,Re:Re,etoiles:etoiles,wz:wz,set:function(f){fen=f;mom='a';$('sFen').value=f;$('sMom').value='a';maj()}};
