@@ -82,6 +82,7 @@ L.pourquoi($('pq'),[
  {q:'Pourquoi la boîte fermée ?',r:'Le sucre attire l\'humidité de l\'air et le bonbon ramollit. C\'est un repère pédagogique du labo, pas une règle de recette.',src:'Limite du labo ; recette de l\'Académie de La Réunion'}
 ]);
 L.init({jeu:'coco',onMode:function(){maj()}});
+L.liens([{"de": "Repos des bonbons", "ca": "Repos", "vers": "Croquant dehors", "ve": "Croquant", "s": 1, "pq": "Plus de repos : plus croquant dehors."}, {"de": "Boîte bien fermée", "ca": "Boîte", "vers": "Bonbon bien conservé", "ve": "Conservé", "s": 1, "pq": "Boîte fermée : à l'abri de l'humidité."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'coco',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Fn:Fn.get(),Jc:Jc.get(),Bh:Bh.get(),Co:Co.get(),Su:Su.get(),In:In.get(),Mi:Mi.get(),Re:Re.get()}}}});
 window.__co={Fn:Fn,Jc:Jc,Bh:Bh,Co:Co,Su:Su,In:In,Mi:Mi,Re:Re,etoiles:etoiles,wz:wz,setCol:function(c){col=c;maj()}};

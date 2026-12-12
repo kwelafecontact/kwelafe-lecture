@@ -99,6 +99,7 @@ L.pourquoi($('pq'),[
  {q:'Qui l\'a introduit ?',r:'Le curcuma a été introduit à La Réunion au XIXe siècle par Joseph Hubert.',src:'Areq (Curcuma longa)'}
 ]);
 L.faune('tectec');L.init({jeu:'curcuma',onMode:function(){maj()}});
+L.liens([{"de": "Durée de cuisson", "ca": "Cuisson", "vers": "Rhizome bien cuit", "ve": "Cuit", "s": 1, "pq": "Plus de minutes : le rhizome cuit."}, {"de": "Température de l", "ca": "Air chaud", "vers": "Matière colorante perdue", "ve": "Couleur perdue", "s": 1, "pq": "Plus chaud : on perd de la couleur."}, {"de": "Pot fermé", "ca": "Pot", "vers": "Poudre dorée", "ve": "Dorée", "s": 1, "pq": "Pot fermé : la poudre reste dorée."}, {"de": "À l", "ca": "Ombre", "vers": "Poudre dorée", "ve": "Dorée", "s": 1, "pq": "À l'ombre : la couleur ne ternit pas."}]);
 L.loop(function(dt){stepS(dt);if(wz.cur()===3)maj()},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'curcuma',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zy1:Zy1.get(),Zy2:Zy2.get(),Zy3:Zy3.get(),Zy4:Zy4.get(),Tc:Tc.get(),Dc:Dc.get(),Ts:Ts.get(),Gr:Gr.get()}}}});
 window.__c={Zy1:Zy1,Zy2:Zy2,Zy3:Zy3,Zy4:Zy4,get S(){return S},get peau(){return peau},Tc:Tc,Dc:Dc,Ts:Ts,Gr:Gr,etoiles:etoiles,wz:wz,set:function(p){peau=p;maj()}};

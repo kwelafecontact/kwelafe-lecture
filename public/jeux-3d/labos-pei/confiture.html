@@ -85,6 +85,7 @@ L.pourquoi($('pq'),[
  {q:'Quel fruit est fêté à La Réunion ?',r:'La capitale du goyavier est la Plaine des Palmistes, qui lui consacre une fête chaque année au mois de juin. Il ne faut pas le confondre avec le goyavier de Chine, qui menace des plantes endémiques.',src:'Du bocal à l\'assiette (recette de confiture de goyavier)'}
 ]);
 L.init({jeu:'confiture',onMode:function(){maj()}});
+L.liens([{"de": "Sucre de canne", "ca": "Sucre", "vers": "Sucres après cuisson", "ve": "Sucres", "s": 1, "pq": "Plus de sucre : plus de sucres dans les pots."}, {"de": "Pectine", "ca": "Pectine", "vers": "Pouvoir gélifiant", "ve": "Gélifiant", "s": 1, "pq": "Plus de pectine : la confiture prend mieux."}, {"de": "Jus de citron", "ca": "Citron", "vers": "Pouvoir gélifiant", "ve": "Gélifiant", "s": 1, "pq": "Un filet de citron aide la prise."}, {"de": "Temps de cuisson", "ca": "Cuisson", "vers": "Eau évaporée", "ve": "Eau partie", "s": 1, "pq": "Plus de cuisson : plus d'eau s'évapore."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'confiture',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Za:Za.get(),Zb:Zb.get(),Zc:Zc.get(),Zd:Zd.get(),Sa:Sa.get(),Pe:Pe.get(),Ci:Ci.get(),Cu:Cu.get()}}}});
 window.__cf={Za:Za,Zb:Zb,Zc:Zc,Zd:Zd,Sa:Sa,Pe:Pe,Ci:Ci,Cu:Cu,etoiles:etoiles,wz:wz,set:function(a,b){ster=a;ret=b;maj()}};

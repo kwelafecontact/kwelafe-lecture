@@ -89,6 +89,7 @@ L.pourquoi($('pq'),[
  {q:'Combien de fèves dans une cabosse ?',r:'Une cabosse contient entre 16 et 60 fèves, entourées d\'une pulpe blanche. L\'écabossage consiste à les séparer de cette pulpe.',src:'Consoglobe (de la cabosse à la poudre de cacao)'}
 ]);
 L.init({jeu:'chocolat',onMode:function(){maj()}});
+L.liens([{"de": "Température bien suivie", "ca": "Température", "vers": "Chocolat brillant", "ve": "Brillant", "s": 1, "pq": "Bien suivie : le chocolat brille."}, {"de": "Chocolat bien remué", "ca": "Brassage", "vers": "Chocolat brillant", "ve": "Brillant", "s": 1, "pq": "Bien remué : la cristallisation est régulière."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'chocolat',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Yq:Yq.get(),Yr:Yr.get(),Ys:Ys.get(),Yt:Yt.get(),Te:Te.get(),Mi:Mi.get(),Br:Br.get(),Su:Su.get(),Cn:Cn.get()}}}});
 window.__ch={Yq:Yq,Yr:Yr,Ys:Ys,Yt:Yt,Te:Te,Mi:Mi,Br:Br,Su:Su,Cn:Cn,etoiles:etoiles,wz:wz,set:function(o,v){ori=o;van=v;maj()}};
