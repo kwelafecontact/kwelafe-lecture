@@ -333,9 +333,9 @@ const SON={};let sonT={};function son(nom,vol,ms,gap){try{if(K.S().mute)return;c
 /* ambiances ElevenLabs : forêt tropicale en fond, pluie douce quand il pleut ; coupées à la fin du niveau et par le bouton son */
 const AMB={};function ambOn(nom,vol){try{let a=AMB[nom];if(!a){a=AMB[nom]=new Audio('sons/'+nom+'.mp3');a.loop=true}a.volume=vol;if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}}catch(_){}}
 function ambOff(nom){try{const a=AMB[nom];if(a&&!a.paused)a.pause()}catch(_){}}
-function ambiances(){if(!K.playing||K.S().mute){ambOff('foret');ambOff('pluie');return}ambOn('foret',.13);if(MT.rain>.3)ambOn('pluie',Math.min(.3,.1+MT.rain*.2));else ambOff('pluie')}
-const _kFin=K.finish;K.finish=function(){ambOff('foret');ambOff('pluie');return _kFin.apply(this,arguments)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){ambOff('foret');ambOff('pluie')}});
+function ambiances(){if(!K.playing||K.S().mute){ambOff('foret');ambOff('pluie');ambOff('insectes');return}ambOn('foret',.13);ambOn('insectes',.3);if(MT.rain>.3)ambOn('pluie',Math.min(.3,.1+MT.rain*.2));else ambOff('pluie')}
+const _kFin=K.finish;K.finish=function(){ambOff('foret');ambOff('pluie');ambOff('insectes');return _kFin.apply(this,arguments)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ambOff('foret');ambOff('pluie');ambOff('insectes')}});
 /* herbe coupée : brins qui giclent, tournoient et retombent, petit nuage de poussière verte */
 function herbe(x,y,k,n){const bl=SP[k].bl,dk=SP[k].col;for(let i=0;i<n&&GR.length<320;i++){const a=Math.random()*6.283,v=40+Math.random()*110;GR.push({x:x,y:y,h:6+Math.random()*8,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,vh:60+Math.random()*130,r:Math.random()*6.283,vr:(Math.random()-.5)*16,l:(5+Math.random()*7)*(.8+SP[k].h/40),t:0,life:.7+Math.random()*.5,c:i%3===0?dk:bl,p:0})}
 if(GR.length<320)GR.push({x:x,y:y,h:8,vx:0,vy:0,vh:20,r:0,vr:0,l:0,t:0,life:.45,c:bl,p:1})}
@@ -475,7 +475,7 @@ if(k===0){if(P.hp<P.max){P.hp++;K.float(X,Y-24,'+1 cœur','#ff9aa0')}else{dur+=3
 else if(k===1){boost=8;K.float(X,Y-24,'Lame géante !','#ffe38a')}
 else{smoke=1;for(const w of wasps){w.st=1;w.fl=6;w.leave=1}K.float(X,Y-24,'Fumée : elles s\'en vont','#cfe3ee');try{K.fx.joue('bulles',{x:sx(P.x),y:sy(P.y),intensite:.8})}catch(_){}}
 K.burst(X,Y,18,['#ff6b7a','#ffd23d','#cfe3ee'][k],100,.7);try{K.fx.joue(VAR[vi++%VAR.length],{x:X,y:Y,intensite:.6})}catch(_){}G.hudUp(true)}
-function swarm(k,n,x,y){son(k?'abeille':'guepe',.55,2200,800);for(let i=0;i<n;i++)wasps.push({k:k,x:x+(Math.random()-.5)*50,y:y+(Math.random()-.5)*50,ph:Math.random()*6,st:0,fl:0,ch:0,leave:0,a:0})}
+function swarm(k,n,x,y){son(k?'abeille':'guepe',.85,2600,800);for(let i=0;i<n;i++)wasps.push({k:k,x:x+(Math.random()-.5)*50,y:y+(Math.random()-.5)*50,ph:Math.random()*6,st:0,fl:0,ch:0,leave:0,a:0})}
 function spawnPrec(){const q=freeSpot(170,320);prec={x:q.x,y:q.y,ph:0,life:75};PT=0;son('precieux',.5,1600,500);PN=180+Math.random()*120;sauve();K.toast('Un letchi précieux est apparu ! Suis la flèche dorée.',3600);K.sfx('bell')}
 function takePrec(){K.addLetchis(3);K.float(sx(prec.x),sy(prec.y)-20,'Letchi précieux ! +3 letchis','#ffd35a');K.burst(sx(prec.x),sy(prec.y),30,'#ffd35a',120,1);try{K.fx.joue('poussiereOr',{x:sx(prec.x),y:sy(prec.y),intensite:.8});K.fx.joue('pepite',{x:sx(prec.x),y:sy(prec.y)})}catch(e){}if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(prec.x),sy(prec.y));prec=null}
 function sting(w){P.hp--;P.inv=1.5;slow=1.2;shake=.25;flash=.25;stingN++;son('piqure',.55,1500,300);K.sfx('bad');K.float(sx(P.x),sy(P.y)-34,'Aïe ! −1 ♥','#ff9a9a');G.hudUp(true);if(P.hp<=0)G.lose()}
@@ -508,7 +508,7 @@ if(w.st===0){const spd=(w.k?72:98)+lvl*.12,wob=Math.sin(t0*6+w.ph)*46;w.x+=(dx/d
 if(d<R&&moving){w.st=1;w.fl=2.4;w.ch++;chasedN++;if(w.ch>=2)w.leave=1;gard('nature',w.k?'abeille éloignée sans mal':'guêpe éloignée sans mal',1);K.float(sx(w.x),sy(w.y)-14,w.leave?'Elle s\'en va !':'Chassée !','#ffe38a');rec(sx(w.x),sy(w.y),'bonne');K.burst(sx(w.x),sy(w.y),8,'#ffe38a',80,.5)}
 else if(d<18&&P.inv<=0)sting(w)}
 else{w.x-=dx/d*175*dt;w.y-=dy/d*175*dt;w.a=Math.atan2(-dy,-dx);w.fl-=dt;if(w.fl<=0&&!w.leave)w.st=0;if(w.leave&&d>680)wasps.splice(i,1)}}
-buzzT-=dt;if(buzzT<=0){let nb=0,kk=0;for(const w of wasps)if(w.st===0&&Math.hypot(w.x-P.x,w.y-P.y)<300){nb++;kk=w.k}if(nb){buzzT=2.6;son(kk?'abeille':'guepe',Math.min(.6,.3+nb*.06),1800,500)}else buzzT=.5}
+buzzT-=dt;if(buzzT<=0){let nb=0,kk=0;for(const w of wasps)if(w.st===0&&Math.hypot(w.x-P.x,w.y-P.y)<300){nb++;kk=w.k}if(nb){buzzT=2.6;son(kk?'abeille':'guepe',Math.min(.95,.5+nb*.08),2200,500)}else buzzT=.5}
 ecoT-=dt;if(ecoT<=0){ecoT=1;ecologie()}
 hudT-=dt;if(hudT<=0){hudT=.2;recount();G.hudUp()}
 echo-=dt;if(echo<=0){echo=2.2;rec(sx(P.x),sy(P.y),'coupe')}
