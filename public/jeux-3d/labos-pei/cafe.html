@@ -287,6 +287,7 @@ function update(dt){
 L.faune('blanc');L.init({jeu:'cafe',onMode:function(){majDefi()}});
 $('bSac').disabled=false;
 nvSec();nvTor();allerEtape(1);
+L.liens([{de:'Puissance du feu',ca:'Feu',vers:'Température du grain',ve:'Grain',s:1,pq:'Plus de feu : le grain chauffe plus fort.'},{de:'Puissance du feu',ca:'Feu',vers:'Vitesse de montée',ve:'Montée',s:1,pq:'Plus de feu : la température monte plus vite.'},{de:'Air dans le tambour',ca:'Air',vers:'Température du grain',ve:'Grain',s:-1,pq:'Plus d\'air évacue la fumée mais refroidit un peu.'}]);
 L.loop(update,dessine);
 /* Vue 3D facultative de la torréfaction (three.js du Studio) : le dessin 2D reste le repli et les autres étapes */
 if(window.Labo3D)Labo3D.monter({labo:'cafe',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),

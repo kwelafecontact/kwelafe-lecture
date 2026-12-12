@@ -254,6 +254,7 @@ function update(dt){
 }
 L.faune('gecko');L.init({jeu:'miel',onMode:function(){majDefi()}});
 aller(1);
+L.liens([{de:'Abeilles ventileuses',ca:'Ventileuses',vers:'Eau dans l',ve:'Eau',s:-1,pq:'Plus d\'abeilles qui battent des ailes : moins d\'eau.'}]);
 L.loop(update,dessine);
 /* Vue 3D facultative de la ruche (station 2) : le butinage et la récolte restent en 2D, ils se jouent au doigt sur le dessin */
 if(window.Labo3D)Labo3D.monter({labo:'miel',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
