@@ -344,14 +344,15 @@ async function rollDie(p){const n=1+Math.floor(S.rng()*6);snd('base/clic',.4);
   let h=0;arcs.forEach(function(a,i){if(p>=a[0]&&p<a[1]){const u=(p-a[0])/(a[1]-a[0]);h=a[2]*4*u*(1-u)}else if(p>=a[1]&&!snds[i]){snds[i]=1;snd('base/clic',.25+.15*(2-i)/2)}});
   const q=1-Math.pow(1-Math.min(1,p/.92),2.2),x=sx+(lx-sx)*q,y=sy+(ly-sy)*q,th=th0*Math.pow(1-Math.min(1,p/.95),2),R=mMul(mAx(ax,th),Rt),sz=base*(1+.45*h);
   frame3(R,x,y,h*base*4.2,sz);if(p<1)requestAnimationFrame(step);else done()})()});
- ev('clic',cssW/2,cssH/2);await sleep(T2);
+ ev('clic',cssW/2,cssH/2);if(p.h)ev('trouve',lx,ly);await sleep(T2);
  dieVal=n;const t1=performance.now();
  (function back(){const e=performance.now()-t1,p=Math.min(1,e/T3),q=p*p*(3-2*p);frame3(Rt,lx+(sx-lx)*q,ly+(sy-ly)*q,0,base*(1-.0*q)-(base-br.width*.27)*q);if(p<1)requestAnimationFrame(back);else{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv3.width,cv3.height);dEl.classList.remove('hid');dieRest(n)}})();
  return n}
+document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('button,.opt,.big,#nx')){try{ev('clic',e.clientX,e.clientY);snd('base/clic',.18)}catch(_){}}},true);
 /* ---------- dé : glisser ou toucher ---------- */
 const dz=$('#dz');let drag=null;
 function canRoll(){return waiting&&S.players[S.cur]&&S.players[S.cur].h&&mode==='play'&&!paused}
-dz.addEventListener('pointerdown',e=>{e.preventDefault();try{dz.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY,m:0}},{passive:false});
+dz.addEventListener('pointerdown',e=>{e.preventDefault();try{dz.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY,m:0};try{ev('clic',e.clientX,e.clientY);snd('base/clic',.2)}catch(_){}},{passive:false});
 dz.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.hypot(dx,dy);$('#die').style.transform='translate('+Math.max(-30,Math.min(30,dx))+'px,'+Math.max(-30,Math.min(30,dy))+'px) rotate('+dx*.6+'deg)';if(drag.m>34&&canRoll()){$('#die').style.transform='';drag=null;doRoll()}});
 const dEnd=()=>{if(drag){$('#die').style.transform='';if(drag.m<12&&canRoll())doRoll();drag=null}};
 dz.addEventListener('pointerup',dEnd);dz.addEventListener('pointercancel',()=>{drag=null;$('#die').style.transform=''});
