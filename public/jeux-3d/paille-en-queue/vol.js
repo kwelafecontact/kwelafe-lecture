@@ -19,6 +19,7 @@ import {creerVivant} from './vivant.js';
 import {creerMeteo} from './meteo.js';
 import {KM_CM} from './especes.js';
 import {creerMiniCarte} from './minicarte.js';
+import {appliquerPeint} from './peint.js';
 import {creerBalises} from './balises.js';
 import {creerMissions} from './missions.js';
 
@@ -213,7 +214,7 @@ function majLueurs(t,dt,dore){if(!lueurs.visible)return;lueurs.material.opacity=
 let versT=0,versMin=0,versCle='';
 function vers(txt,ms=6500,force=false){const now=performance.now();if(!force&&now<versMin)return;versMin=now+ms+9000;const e=$('vvers');e.textContent=txt;e.classList.add('on');clearTimeout(versT);versT=setTimeout(()=>e.classList.remove('on'),ms);}
 const tmpV=new T.Vector3();let vuAube=false,vuSoir=false,P=null,parT=55+Math.random()*30;
-const DOME=creerCiel({scene:s,small});const FOGDORE=new T.Color(0xe8c4a2);
+const DOME=creerCiel({scene:s,small});appliquerPeint(host);const FOGDORE=new T.Color(0xe8c4a2);
 // Brouillard des hauteurs (7 déc. 2026) : plus l'île s'élève sous l'oiseau (cirques, pitons, plaine des Cafres), plus la brume est présente ; bancs qui dérivent lentement.
 const FOGHAUT=new T.Color(0xdde6ea);let brumeH=0;
 function brumeHauteur(t){const g=Math.max(0,solKm(E.x,E.z)),k=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
