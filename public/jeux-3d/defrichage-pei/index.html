@@ -330,6 +330,12 @@ const VAR=['feuilles','etincelles','feuilles','etoiles','poussiereOr','feuilles'
 let GR=[];
 /* sons ElevenLabs du jeu (sons/*.mp3) : herbe coupée, guêpe, abeille ; repli silencieux si le fichier manque */
 const SON={};let sonT={};function son(nom,vol,ms,gap){try{if(K.S().mute)return;const n=performance.now();if(n-(sonT[nom]||0)<gap)return;sonT[nom]=n;let a=SON[nom];if(!a){a=SON[nom]=new Audio('sons/'+nom+'.mp3');a.preload='auto'}const b=a.cloneNode();b.volume=vol;const pr=b.play();if(pr&&pr.catch)pr.catch(()=>{});setTimeout(()=>{try{b.pause()}catch(_){}},ms)}catch(_){}}
+/* ambiances ElevenLabs : forêt tropicale en fond, pluie douce quand il pleut ; coupées à la fin du niveau et par le bouton son */
+const AMB={};function ambOn(nom,vol){try{let a=AMB[nom];if(!a){a=AMB[nom]=new Audio('sons/'+nom+'.mp3');a.loop=true}a.volume=vol;if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}}catch(_){}}
+function ambOff(nom){try{const a=AMB[nom];if(a&&!a.paused)a.pause()}catch(_){}}
+function ambiances(){if(!K.playing||K.S().mute){ambOff('foret');ambOff('pluie');return}ambOn('foret',.13);if(MT.rain>.3)ambOn('pluie',Math.min(.3,.1+MT.rain*.2));else ambOff('pluie')}
+const _kFin=K.finish;K.finish=function(){ambOff('foret');ambOff('pluie');return _kFin.apply(this,arguments)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ambOff('foret');ambOff('pluie')}});
 /* herbe coupée : brins qui giclent, tournoient et retombent, petit nuage de poussière verte */
 function herbe(x,y,k,n){const bl=SP[k].bl,dk=SP[k].col;for(let i=0;i<n&&GR.length<320;i++){const a=Math.random()*6.283,v=40+Math.random()*110;GR.push({x:x,y:y,h:6+Math.random()*8,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,vh:60+Math.random()*130,r:Math.random()*6.283,vr:(Math.random()-.5)*16,l:(5+Math.random()*7)*(.8+SP[k].h/40),t:0,life:.7+Math.random()*.5,c:i%3===0?dk:bl,p:0})}
 if(GR.length<320)GR.push({x:x,y:y,h:8,vx:0,vy:0,vh:20,r:0,vr:0,l:0,t:0,life:.45,c:bl,p:1})}
@@ -436,13 +442,13 @@ if(lv>=4){o('triangle',f*3,vol*.3,.5,.03);o('sine',f*2.5,vol*.3,.45,.05)}
 if(lv>=5)o('sine',f*4,vol*.25,.6,.06);
 if(st%10===0){[0,4,7,12].forEach((q,j)=>o('sine',f*Math.pow(2,q/12),vol*.6,.3,.05*j))}
 }catch(_){}}
-function sonTourbillon(){try{if(K.S().mute)return;ac2=ac2||new (window.AudioContext||window.webkitAudioContext)();const T=ac2.currentTime,a=ac2.createOscillator(),g=ac2.createGain();a.type='sine';a.frequency.setValueAtTime(330,T);a.frequency.exponentialRampToValueAtTime(1320,T+.5);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.1,T+.1);g.gain.exponentialRampToValueAtTime(.0001,T+.7);a.connect(g);g.connect(ac2.destination);a.start(T);a.stop(T+.75)}catch(_){}}
+function sonTourbillon(){try{if(K.S().mute)return;son('tourbillon',.6,1100,400);return;ac2=ac2||new (window.AudioContext||window.webkitAudioContext)();const T=ac2.currentTime,a=ac2.createOscillator(),g=ac2.createGain();a.type='sine';a.frequency.setValueAtTime(330,T);a.frequency.exponentialRampToValueAtTime(1320,T+.5);g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(.1,T+.1);g.gain.exponentialRampToValueAtTime(.0001,T+.7);a.connect(g);g.connect(ac2.destination);a.start(T);a.stop(T+.75)}catch(_){}}
 function cutCell(i,cx,cy){const k=gt[i]-1;gk[i]=k;gt[i]=0;gat[i]=t0;cutN++;streak++;streakT=1.3;if(streak>streakMax)streakMax=streak;
 const X=sx((cx+.5)*CS),Y=sy((cy+.5)*CS);herbe((cx+.5)*CS,(cy+.5)*CS,k,inT?3:9);
-if(gfm[i]){gfm[i]=0;for(const f of GF)if(f.i===i)f.alive=false;dur+=2;K.float(X,Y-30,'Foyer éteint ! +2 s','#ffb0b0');K.sfx('win');gard('nature','foyer d\'envahissante éteint',1);try{K.fx.evenement('pepite',{x:X,y:Y})}catch(_){}if(!ecoSeen.f){ecoSeen.f=1;K.toast('Foyer coupé : la plante mère ne repousse plus autour d\'elle.',3400)}}
-const n=performance.now();if(!inT&&n-lastSfx>130){lastSfx=n;son('herbe',.28,380,150)}
+if(gfm[i]){gfm[i]=0;for(const f of GF)if(f.i===i)f.alive=false;dur+=2;K.float(X,Y-30,'Foyer éteint ! +2 s','#ffb0b0');son('foyer',.55,2000,300);K.sfx('win');gard('nature','foyer d\'envahissante éteint',1);try{K.fx.evenement('pepite',{x:X,y:Y})}catch(_){}if(!ecoSeen.f){ecoSeen.f=1;K.toast('Foyer coupé : la plante mère ne repousse plus autour d\'elle.',3400)}}
+const n=performance.now();if(!inT&&n-lastSfx>130){lastSfx=n;son(Math.random()<.45?'coupe':'herbe',.3,420,150)}
 if(!inT){rec(X,Y,'coupe');noteCoupe(streak)}
-if(gold&&i===gold.i){dur+=2;K.float(X,Y-40,'Graine d\'or ! +2 s','#ffe27a');K.sfx('win');gard('richesse','graine d\'or trouvée',1);try{K.fx.evenement('pepite',{x:X,y:Y});K.fx.joue('poussiereOr',{x:X,y:Y,intensite:1})}catch(_){}gold=null;goldT=38}
+if(gold&&i===gold.i){dur+=2;K.float(X,Y-40,'Graine d\'or ! +2 s','#ffe27a');son('graine',.5,3000,500);K.sfx('win');gard('richesse','graine d\'or trouvée',1);try{K.fx.evenement('pepite',{x:X,y:Y});K.fx.joue('poussiereOr',{x:X,y:Y,intensite:1})}catch(_){}gold=null;goldT=38}
 if(!inT){
 arcK.push(k);if(arcK.length>5)arcK.shift();if(arcK.length===5&&new Set(arcK).size===5){arcK=[];dur+=1;K.float(X,Y-76,'Arc-en-ciel ! 5 espèces +1 s','#ffd0f0');try{K.fx.joue('etoiles',{x:X,y:Y,intensite:.9})}catch(_){}}
 const TT={10:'Apprenti',30:'Gardien',60:'Maître de la lame',100:'Légende de l\'île'};if(TT[streak]){K.float(sx(P.x),sy(P.y)-110,TT[streak]+' !','#fff1a8');gard('langue','titre de gardien gagné',1)}
@@ -458,7 +464,7 @@ if(k===jour&&!jourOk){jourOk=true;if(initP()&&!PG.elementDuJourFait()){const r=P
 if(gsp[i]){takeSpecial(gsp[i]-1,X,Y);gsp[i]=0;gard('richesse','fleur indigène sauvée',1)}
 if(streak%10===0&&streak%25!==0){try{K.fx.evenement('trouve',{x:sx(P.x),y:sy(P.y)})}catch(_){}}
 if(streak%25===0){K.float(sx(P.x),sy(P.y)-46,'Série ×'+streak+' !','#ffe38a');try{K.fx.evenement('record',{x:sx(P.x),y:sy(P.y)})}catch(_){}}
-if(streak%60===0){fever=6;K.toast('Fièvre du sabre ! Ta lame est plus large.',2200);K.sfx('win');try{K.fx.joue('confettis',{x:sx(P.x),y:sy(P.y),intensite:.8});if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(P.x),sy(P.y))}catch(_){}}
+if(streak%60===0){fever=6;K.toast('Fièvre du sabre ! Ta lame est plus large.',2200);son('fievre',.55,1600,500);K.sfx('win');try{K.fx.joue('confettis',{x:sx(P.x),y:sy(P.y),intensite:.8});if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(P.x),sy(P.y))}catch(_){}}
 const pct=cutN/total*100;if(!goalDone&&pct>=goalPct){goalDone=true;try{K.fx.evenement('niveau',{x:sx(P.x),y:sy(P.y)})}catch(_){}K.float(sx(P.x),sy(P.y)-70,'Objectif atteint ! Continue pour ★★★','#c9ffb0');K.sfx('win');if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(P.x),sy(P.y))}
 else if(Math.floor(pct/25)>Math.floor((cutN-1)/total*4)&&pct<goalPct)K.float(sx(P.x),sy(P.y)-70,Math.floor(pct/25)*25+' % coupé','#fff3a0')}
 function tourbillon(cx,cy){inT=true;tourN++;sonTourbillon();K.float(sx(P.x),sy(P.y)-86,'Tourbillon !','#ffe38a');shake=Math.max(shake,.25);
@@ -470,9 +476,9 @@ else if(k===1){boost=8;K.float(X,Y-24,'Lame géante !','#ffe38a')}
 else{smoke=1;for(const w of wasps){w.st=1;w.fl=6;w.leave=1}K.float(X,Y-24,'Fumée : elles s\'en vont','#cfe3ee');try{K.fx.joue('bulles',{x:sx(P.x),y:sy(P.y),intensite:.8})}catch(_){}}
 K.burst(X,Y,18,['#ff6b7a','#ffd23d','#cfe3ee'][k],100,.7);try{K.fx.joue(VAR[vi++%VAR.length],{x:X,y:Y,intensite:.6})}catch(_){}G.hudUp(true)}
 function swarm(k,n,x,y){son(k?'abeille':'guepe',.55,2200,800);for(let i=0;i<n;i++)wasps.push({k:k,x:x+(Math.random()-.5)*50,y:y+(Math.random()-.5)*50,ph:Math.random()*6,st:0,fl:0,ch:0,leave:0,a:0})}
-function spawnPrec(){const q=freeSpot(170,320);prec={x:q.x,y:q.y,ph:0,life:75};PT=0;PN=180+Math.random()*120;sauve();K.toast('Un letchi précieux est apparu ! Suis la flèche dorée.',3600);K.sfx('bell')}
+function spawnPrec(){const q=freeSpot(170,320);prec={x:q.x,y:q.y,ph:0,life:75};PT=0;son('precieux',.5,1600,500);PN=180+Math.random()*120;sauve();K.toast('Un letchi précieux est apparu ! Suis la flèche dorée.',3600);K.sfx('bell')}
 function takePrec(){K.addLetchis(3);K.float(sx(prec.x),sy(prec.y)-20,'Letchi précieux ! +3 letchis','#ffd35a');K.burst(sx(prec.x),sy(prec.y),30,'#ffd35a',120,1);try{K.fx.joue('poussiereOr',{x:sx(prec.x),y:sy(prec.y),intensite:.8});K.fx.joue('pepite',{x:sx(prec.x),y:sy(prec.y)})}catch(e){}if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.celebrer(K.fx,'pret',sx(prec.x),sy(prec.y));prec=null}
-function sting(w){P.hp--;P.inv=1.5;slow=1.2;shake=.25;flash=.25;stingN++;K.sfx('bad');K.float(sx(P.x),sy(P.y)-34,'Aïe ! −1 ♥','#ff9a9a');G.hudUp(true);if(P.hp<=0)G.lose()}
+function sting(w){P.hp--;P.inv=1.5;slow=1.2;shake=.25;flash=.25;stingN++;son('piqure',.55,1500,300);K.sfx('bad');K.float(sx(P.x),sy(P.y)-34,'Aïe ! −1 ♥','#ff9a9a');G.hudUp(true);if(P.hp<=0)G.lose()}
 G.update=function(dt){if(!(dt>0))dt=0;t0+=dt;PT+=dt;P.inv=Math.max(0,P.inv-dt);flash=Math.max(0,flash-dt);
 fever=Math.max(0,fever-dt);boost=Math.max(0,boost-dt);smoke=Math.max(0,smoke-dt);slow=Math.max(0,slow-dt);streakT-=dt;if(streakT<=0)streak=0;
 if(gold){gold.left-=dt;if(gold.left<=0||!gt[gold.i]){gold=null;goldT=30}}else if(t0>14&&t0<dur-10){goldT-=dt;if(goldT<=0){const q=[];for(let j=0;j<cn*cn;j++)if(gt[j]>0)q.push(j);if(q.length>20){gold={i:q[(Math.random()*q.length)|0],left:10};K.float(sx(P.x),sy(P.y)-92,'Une graine d\'or brille !','#ffe27a')}else goldT=5}}
@@ -494,7 +500,7 @@ if(prec){prec.ph+=dt;prec.life-=dt;if(Math.hypot(prec.x-P.x,prec.y-P.y)<24)takeP
 /* nids et ruches : ils s'ouvrent quand on s'approche */
 for(const nd of nests){if(!nd.out&&Math.hypot(nd.x-P.x,nd.y-P.y)<150){nd.out=true;swarm(nd.k,3+Math.floor(lvl/30),nd.x,nd.y);K.toast(nd.k?'Une ruche ! Les abeilles se réveillent.':'Un nid de guêpes ! Elles sortent.',2600);K.sfx('bell');marque('i'+nd.k);if(!seen['b'+nd.k]){seen['b'+nd.k]=1;try{K.S().seen=seen;K.persist()}catch(_){}setTimeout(()=>K.toast(BUG[nd.k].inf,3200),2700)}}}
 /* attaques surprises */
-raidT-=dt*(MT.rain>.3?.35:1);if(raidT<=0&&t0>8&&t0<dur-6){const k=lvl>=15&&Math.random()<.4?1:0,a=Math.random()*6.283;raidT=Math.max(9,17+Math.random()*8-lvl*.05);swarm(k,2+Math.floor(lvl/35),P.x+Math.cos(a)*520,P.y+Math.sin(a)*520);K.toast(k?'Un essaim d\'abeilles arrive ! Chasse-les avec ta lame.':'Des guêpes arrivent ! Chasse-les avec ta lame.',2400);K.sfx('bell');marque('i'+k)}
+ambiances();raidT-=dt*(MT.rain>.3?.35:1);if(raidT<=0&&t0>8&&t0<dur-6){const k=lvl>=15&&Math.random()<.4?1:0,a=Math.random()*6.283;raidT=Math.max(9,17+Math.random()*8-lvl*.05);swarm(k,2+Math.floor(lvl/35),P.x+Math.cos(a)*520,P.y+Math.sin(a)*520);K.toast(k?'Un essaim d\'abeilles arrive ! Chasse-les avec ta lame.':'Des guêpes arrivent ! Chasse-les avec ta lame.',2400);K.sfx('bell');marque('i'+k)}
 /* guêpes et abeilles : elles foncent sur toi ; ta lame les chasse, elles reviennent (deux fois), puis partent */
 const R=RC()+8;
 for(let i=wasps.length-1;i>=0;i--){const w=wasps[i],dx=P.x-w.x,dy=P.y-w.y,d=Math.hypot(dx,dy)||1;
@@ -529,7 +535,7 @@ const MT={ph:0,t:0,dur:14,rain:0,rainT:0,wind:.15,windT:.15,we:.15,wet:0,flash:0
 const PH=[{r:0,w:.15,d:0,m:null,l:[30,45]},{r:0,w:.6,d:0,m:'Le vent se lève : l\'herbe ploie.',l:[18,26]},{r:.7,w:.55,d:.16,m:'Une averse arrive : les guêpes se mettent à l\'abri.',l:[22,30]},{r:1,w:.9,d:.3,m:'Orage ! Les éclairs ne font aucun mal.',l:[16,24]},{r:.15,w:.3,d:.04,m:'L\'éclaircie : après la pluie, l\'herbe repousse plus vite.',l:[14,20]}];
 function meteoDom(d,f){try{if(!MT.dE){const mk=(bg,z)=>{const e=document.createElement('div');e.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;z-index:'+z+';background:'+bg;document.body.appendChild(e);return e};MT.dE=mk('#0a1424',4);MT.fE=mk('#eaf2ff',4)}d=Math.round(d*50)/50;f=Math.round(f*25)/25;if(MT.dE._v!==d){MT.dE._v=d;MT.dE.style.opacity=d}if(MT.fE._v!==f){MT.fE._v=f;MT.fE.style.opacity=f}}catch(_){}}
 function meteoReset(){MT.ph=0;MT.t=0;MT.dur=14+Math.random()*8;MT.rain=0;MT.rainT=0;MT.wind=.15;MT.windT=.15;MT.we=.15;MT.wet=0;MT.flash=0;MT.nextL=5;MT.bolt=null;MT.drops=[];MT.spl=[];MT.dark=0;MT.darkT=0;meteoDom(0,0)}
-function tonnerre(delay){try{if(K.S().mute)return;setTimeout(()=>{try{ac2=ac2||new (window.AudioContext||window.webkitAudioContext)();if(ac2.state==='suspended')ac2.resume();const n=ac2.sampleRate*1.6|0;if(!MT.nb){MT.nb=ac2.createBuffer(1,n,ac2.sampleRate);const d=MT.nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)}const sr=ac2.createBufferSource(),f=ac2.createBiquadFilter(),g=ac2.createGain();sr.buffer=MT.nb;f.type='lowpass';f.frequency.value=180;g.gain.value=.22;sr.connect(f);f.connect(g);g.connect(ac2.destination);sr.start()}catch(_){}},delay)}catch(_){}}
+function tonnerre(delay){try{if(K.S().mute)return;setTimeout(()=>{son('tonnerre',.6,3000,1500);return;try{ac2=ac2||new (window.AudioContext||window.webkitAudioContext)();if(ac2.state==='suspended')ac2.resume();const n=ac2.sampleRate*1.6|0;if(!MT.nb){MT.nb=ac2.createBuffer(1,n,ac2.sampleRate);const d=MT.nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)}const sr=ac2.createBufferSource(),f=ac2.createBiquadFilter(),g=ac2.createGain();sr.buffer=MT.nb;f.type='lowpass';f.frequency.value=180;g.gain.value=.22;sr.connect(f);f.connect(g);g.connect(ac2.destination);sr.start()}catch(_){}},delay)}catch(_){}}
 function meteoUp(dt,T,W,H){dt=Math.min(.05,dt||0);MT.t+=dt;
 if(MT.t>=MT.dur){MT.ph=(MT.ph+1)%5;const q=PH[MT.ph];MT.t=0;MT.dur=q.l[0]+Math.random()*(q.l[1]-q.l[0]);MT.rainT=q.r;MT.windT=q.w;MT.darkT=q.d;if(q.m&&t0>2)K.toast(q.m,2600)}
 const k=Math.min(1,dt*.7);MT.rain+=(MT.rainT-MT.rain)*k;MT.wind+=(MT.windT-MT.wind)*k;MT.dark+=(MT.darkT-MT.dark)*k;
