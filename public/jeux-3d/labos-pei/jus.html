@@ -80,6 +80,7 @@ L.pourquoi($('pq'),[
  {q:'Où voir presser le jus de canne ?',r:'Des visites proposent de voir le pressage du jus dans un moulin traditionnel, dans les sites de l\'île consacrés à la canne et au sucre.',src:'Réunion Tourisme (livre blanc 2025)'}
 ]);
 L.init({jeu:'jus',onMode:function(){maj()}});
+L.liens([{"de": "Jours depuis la coupe", "ca": "Jours", "vers": "Fraîcheur de la canne", "ve": "Fraîcheur", "s": -1, "pq": "Plus de jours : la canne perd sa fraîcheur."}, {"de": "Finesse du filtre", "ca": "Filtre", "vers": "Clarté et goût", "ve": "Clarté", "s": 1, "pq": "Filtre plus serré : jus plus clair."}, {"de": "Attente avant de boire", "ca": "Attente", "vers": "Début de fermentation", "ve": "Fermentation", "s": 1, "pq": "Plus d'attente : la fermentation commence."}, {"de": "Température de garde", "ca": "Chaleur", "vers": "Début de fermentation", "ve": "Fermentation", "s": 1, "pq": "Plus chaud : la fermentation démarre vite."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'jus',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Hy:Hy.get(),Dl:Dl.get(),Ci:Ci.get(),Fr:Fr.get(),Pa:Pa.get(),Fi:Fi.get(),Te:Te.get(),At:At.get()}}}});
 window.__ju={Hy:Hy,Dl:Dl,Ci:Ci,Fr:Fr,Pa:Pa,Fi:Fi,Te:Te,At:At,etoiles:etoiles,wz:wz};

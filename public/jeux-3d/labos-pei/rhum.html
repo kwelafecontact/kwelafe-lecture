@@ -135,6 +135,7 @@ L.pourquoi($('pq'),[
  {q:'Que fait la colonne ?',r:'Dans la distillation à colonne, les vapeurs montent par des plateaux où elles s\'enrichissent en alcool. Elle donne en général des rhums légers.',src:'Journal officiel / BO Agri (rhum des DOM) ; Gault et Millau (glossaire du rhum)'}
 ]);
 L.faune('tectec');L.init({jeu:'rhum',onMode:function(){maj()}});
+L.liens([{"de": "Quantité de levures", "ca": "Levures", "vers": "Sucre restant", "ve": "Sucre", "s": -1, "pq": "Plus de levures : le sucre part plus vite."}, {"de": "Chauffe de la colonne", "ca": "Chauffe", "vers": "Degré de ce qui coule", "ve": "Degré", "s": -1, "pq": "Trop de chauffe : moins de degré."}, {"de": "Eau ajoutée", "ca": "Eau", "vers": "Degré du rhum en bouteille", "ve": "Degré", "s": -1, "pq": "Plus d'eau : rhum moins fort."}, {"de": "Cuve propre", "ca": "Cuve", "vers": "Repos réussi", "ve": "Repos", "s": 1, "pq": "Cuve propre : repos réussi."}]);
 L.loop(upd,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'rhum',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zz1:Zz1.get(),Zz2:Zz2.get(),Zz3:Zz3.get(),Zz4:Zz4.get(),Tf:Tf.get(),Lv:Lv.get(),Fire:Fire.get(),Wt:Wt.get()}}}});
 window.__r={Zz1:Zz1,Zz2:Zz2,Zz3:Zz3,Zz4:Zz4,get F(){return F},get Dd(){return Dd},nv:nv,choisir:choisir,wz:wz,Tf:Tf,Lv:Lv,Fire:Fire,Wt:Wt,etoiles:etoiles,degre:degre,finF:function(){finFerm()}};
