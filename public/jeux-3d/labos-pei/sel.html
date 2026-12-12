@@ -111,6 +111,7 @@ $('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev),x=p.x/cv.w,
 ['vent','flow'].forEach(function(k){(k==='vent'?vent:flow).inp.addEventListener('input',maj)});
 nv();
 L.faune('paille');L.init({jeu:'sel',onMode:function(){maj()}});
+L.liens([{de:'Vent sur les bassins',ca:'Vent',vers:'Salinité du dernier',ve:'Salinité',s:1,pq:'Plus de vent : l\'eau s\'évapore plus vite.'},{de:'Débit de l',ca:'Débit',vers:'Salinité du dernier',ve:'Salinité',s:-1,pq:'Petit débit : plus de temps pour s\'évaporer.'},{de:'Débit de l',ca:'Débit',vers:'Sel dans le cristallisoir',ve:'Sel',s:1,pq:'Petit débit : peu de sel à cristalliser.'}]);
 L.loop(function(dt){step(dt);snd.boucle('vapeur',R.on?.04+vent.get()/100*.12:0)},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'sel',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
   lire:function(){return{R:R,vent:vent.get()/100,flux:flow.get()/100}},

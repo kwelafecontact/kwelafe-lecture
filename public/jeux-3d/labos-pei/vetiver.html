@@ -111,6 +111,7 @@ L.pourquoi($('pq'),[
  {q:'Qu\'a de particulier le vétiver Bourbon ?',r:'Les parfumeurs lui reconnaissent une grande finesse, une légèreté relative et une facette citronnée, que l\'on ne trouve pas dans les autres origines. Il est surtout utilisé en note de fond.',src:'Tendance Parfums (note Vétiver Bourbon)'}
 ]);
 L.faune('blanc');L.init({jeu:'vetiver',onMode:function(){maj()}});
+L.liens([{de:'Âge des plants',ca:'Âge',vers:'Taille des racines',ve:'Racines',s:1,pq:'Plus de mois en terre : les racines grandissent.'},{de:'Chauffe',ca:'Chauffe',vers:'Bois consommé',ve:'Bois',s:1,pq:'Plus de chauffe : plus de bois brûlé.'},{de:'Chauffe',ca:'Chauffe',vers:'Temps de distillation',ve:'Durée',s:-1,pq:'Plus de chauffe : l\'extraction va plus vite.'}]);
 L.loop(function(dt){step(dt);if(wz.cur()===2)maj()},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'vetiver',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ya:Ya.get(),Yb:Yb.get(),Yc:Yc.get(),Yd:Yd.get(),Ag:Ag.get(),Fi:Fi.get(),So:So.get()}}}});
 window.__t={Ya:Ya,Yb:Yb,Yc:Yc,Yd:Yd,get R(){return R},Ag:Ag,Fi:Fi,So:So,huile:huile,etoiles:etoiles,wz:wz,fin:function(){fin()}};

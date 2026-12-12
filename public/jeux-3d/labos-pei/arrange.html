@@ -91,6 +91,7 @@ L.pourquoi($('pq'),[
  {q:'Quand ajouter le sucre ?',r:'Avec des fruits séchés, déjà sucrés, on peut ajouter le sucre seulement une fois la macération terminée, et ajuster à son goût.',src:'Île aux épices (rhum arrangé papaye et ananas)'}
 ]);
 L.init({jeu:'arrange',onMode:function(){maj()}});
+L.liens([{"de": "Durée de macération", "ca": "Macération", "vers": "Arômes extraits", "ve": "Arômes", "s": 1, "pq": "Plus de temps : le rhum prend plus d'arômes."}, {"de": "Sucre de canne", "ca": "Sucre", "vers": "Douceur", "ve": "Douceur", "s": 1, "pq": "Plus de sucre : l'arrangé est plus doux."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'arrange',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zf:Zf.get(),Zg:Zg.get(),Zh:Zh.get(),Zi:Zi.get(),Fr:Fr.get(),Mo:Mo.get(),Tp:Tp.get(),Sg:Sg.get()}}}});
 window.__ar={Zf:Zf,Zg:Zg,Zh:Zh,Zi:Zi,Fr:Fr,Mo:Mo,Tp:Tp,Sg:Sg,etoiles:etoiles,wz:wz,set:function(r,i,s){rhum=r;ing=i;suc=s;maj()}};

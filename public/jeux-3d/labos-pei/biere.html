@@ -95,6 +95,7 @@ L.pourquoi($('pq'),[
  {q:'Peut-on visiter ?',r:'À Saint-Denis, dans le quartier du Bas de la Rivière, on peut visiter la Maison de la Dodo, consacrée à la bière et à sa fabrication.',src:'France-voyage (Dodo beer)'}
 ]);
 L.init({jeu:'biere',onMode:function(){maj()}});
+L.liens([{"de": "Part de riz", "ca": "Riz", "vers": "Légèreté", "ve": "Légèreté", "s": 1, "pq": "Plus de riz : la bière est plus légère."}, {"de": "Part de riz", "ca": "Riz", "vers": "Corps (le goût", "ve": "Corps", "s": -1, "pq": "Plus de riz : moins de goût de malt."}, {"de": "Houblon", "ca": "Houblon", "vers": "Amertume", "ve": "Amertume", "s": 1, "pq": "Plus de houblon : bière plus amère."}]);
 L.loop(function(dt){stepF(dt);if(wz.cur()===4)maj()},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'biere',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zj:Zj.get(),Zk:Zk.get(),Zl:Zl.get(),Zm:Zm.get(),Ri:Ri.get(),Te:Te.get(),De:De.get(),Du:Du.get(),Ho:Ho.get(),Tv:Tv.get(),Ga:Ga.get()}}}});
 window.__bi={Zj:Zj,Zk:Zk,Zl:Zl,Zm:Zm,get S(){return S},Ri:Ri,Te:Te,De:De,Du:Du,Ho:Ho,Tv:Tv,Ga:Ga,etoiles:etoiles,wz:wz};

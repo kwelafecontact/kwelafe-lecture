@@ -85,6 +85,7 @@ L.pourquoi($('pq'),[{"q": "Qu’est-ce que le tamarin des Hauts ?", "r": "C’es
  {q:'Est-ce un arbre à ne pas confondre ?',r:'Oui : il ne faut pas le confondre avec le tamarin pays qui donne des fruits, le tamarin de l\'Inde exotique et envahissant, ou le petit tamarin des Hauts, lui aussi endémique mais bien plus petit.',src:'Département de La Réunion (ENS tamarinaie)'}
 ]);
 L.init({jeu:"bardeaux",onMode:function(){maj()}});
+L.liens([{"de": "Séchage", "ca": "Séchage", "vers": "Bois bien sec", "ve": "Sec", "s": 1, "pq": "Plus de semaines : le bois se déforme moins."}, {"de": "Fendu dans le sens", "ca": "Fendu", "vers": "Fibres respectées", "ve": "Fibres", "s": 1, "pq": "Fendre garde les fibres : l'eau glisse."}, {"de": "Fixation", "ca": "Fixation", "vers": "Toit bien fixé", "ve": "Fixé", "s": 1, "pq": "Plus de clous : le toit tient sous le vent."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"bardeaux",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zh:Zh.get(),Zd:Zd.get(),Zv:Zv.get(),Zr:Zr.get(),Za:Za.get(),Zs:Zs.get(),Ag:Ag.get(),Fm:Fm.get(),Or:Or.get(),Ep:Ep.get(),Lg:Lg.get(),Sf:Sf.get(),Sc:Sc.get(),Re:Re.get(),Pe:Pe.get(),Fx:Fx.get()}}}});
 window.__bd={Zh:Zh,Zd:Zd,Zv:Zv,Zr:Zr,Za:Za,Zs:Zs,wz:wz,go:wz.go,etoiles:etoiles,note:note};

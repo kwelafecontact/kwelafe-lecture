@@ -138,7 +138,7 @@ L.dessinerLiens=function(c){
 L.schemaEtapes=function(c,w,h){
   var bs=[].slice.call(document.querySelectorAll('#etapes button')),n=bs.length;if(!n)return;
   var cur=0;bs.forEach(function(b,i){if(b.classList.contains('on'))cur=i});
-  var cols=w<520?2:3,rows=Math.ceil(n/cols),cw=Math.min(190,(w-40-(cols-1)*26)/cols),ch=48,gx=26,gy=26,tw=cols*cw+(cols-1)*gx,th=rows*ch+(rows-1)*gy,x0=(w-tw)/2,y0=Math.max(70,(h-th)/2-30);
+  var W=w>=560?Math.max(260,w-Math.min(300,w-440)-24):w,cols=W<520?2:3,rows=Math.ceil(n/cols),cw=Math.min(190,(W-40-(cols-1)*26)/cols),ch=48,gx=26,gy=26,tw=cols*cw+(cols-1)*gx,th=rows*ch+(rows-1)*gy,x0=(W-tw)/2,y0=Math.max(70,(h-th)/2-30);
   c.save();c.textAlign='center';
   for(var i=0;i<n;i++){var r=Math.floor(i/cols),k=i%cols,rr=r%2?cols-1-k:k,x=x0+rr*(cw+gx),y=y0+r*(ch+gy),on=i===cur,done=i<cur;
     if(i<n-1){var r2=Math.floor((i+1)/cols),k2=(i+1)%cols,q2=r2%2?cols-1-k2:k2,x2=x0+q2*(cw+gx),y2=y0+r2*(ch+gy);c.strokeStyle='rgba(30,60,50,.55)';c.lineWidth=3;c.beginPath();

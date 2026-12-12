@@ -97,6 +97,7 @@ L.pourquoi($('pq'),[
  {q:'Que garantit l\'IGP « Vanille de l\'île de La Réunion » ?',r:'Elle reconnaît depuis 2021 la qualité et le savoir-faire local. Le cahier des charges fixe une teneur minimale en vanilline de 1,8 % pour la vanille sèche givrée. Environ 140 producteurs cultivent la vanille sous couvert, surtout sur la côte est.',src:'INAO (cahier des charges IGP) ; France.fr'}
 ]);
 nvP();wz.go(1);maj();L.faune('tchitrec');L.init({jeu:'vanille',onMode:function(){maj()}});
+L.liens([{de:'Durée du séchage',ca:'Séchage',vers:'Matière sèche de la gousse',ve:'Matière sèche',s:1,pq:'Plus de jours au soleil : la gousse perd son eau.'},{de:'Durée de l',ca:'Affinage',vers:'Matière sèche après',ve:'Sec final',s:1,pq:'Plus de mois en malle : l\'arôme s\'affine.'}]);
 L.loop(function(){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'vanille',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{T:T.get(),D:D.get(),H:H.get(),J:J.get(),M:M.get()}}}});
 window.__v={get P(){return P},Q:Q,T:T,D:D,H:H,J:J,M:M,pickAll:function(){P.forEach(function(p){if(p.r>=.55&&p.r<=.9)p.pick=true});maj()},go:wz.go,bilan:bilan};
