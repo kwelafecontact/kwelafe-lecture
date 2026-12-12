@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 <script src="kwelafe-fx.js"></script>
 <script src="kwelafe-fx-iakwfx.js"></script>
 <script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-iakwfx-regles.js"></script>
 <script src="kwelafe-fx-competences.js"></script>
 <script src="kwelafe-fx-plaisir.js"></script>
 <script src="kwelafe-fx-perf.js"></script>
@@ -135,6 +136,14 @@ async function demarrerRendu() {
 }
 
 const COUL = { basalte: 0x8a7868, basalteClair: 0xa89684, braise: 0x1c1210, kaz: [0xc8321e, 0x0B49B0, 0xEFA20B, 0x058A45, 0xD51B28, 0x7a3a8a] };
+/* Matières de La Réunion par KwFX Textures (opt-in, ?tex=0 pour couper) : basalte du sol, gratons du cône, sable noir de la plage. */
+const TEXOK = !!(window.KwFX_TEXTURES) && !/[?&]tex=0/.test(location.search), _texC = {};
+function matTex(nom, rep, teinte, o) {
+  if (!TEXOK) return matStd(teinte, o);
+  const T = window.KwFX_TEXTURES, k = nom + rep; let t = _texC[k];
+  if (!t) { t = _texC[k] = T.versTexture(THREE, T.generer(nom, { taille: 256, graine: 5 }), { anisotropie: 4 }); t.repeat.set(rep, rep); t.needsUpdate = true; }
+  return matStd(0xffffff, Object.assign({ map: t, roughness: T.reglages(nom).rugosite }, o || {}));
+}
 function matStd(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); }
 
 function construireDecor() {
@@ -202,13 +211,13 @@ function construireNiveau() {
   tuiles = lv.cases.map((c, k) => { const t = creerTuile(c, k); plateauG.add(t.g); rr[k] = c.r; t.ang = t.cible = -c.r * Math.PI / 2; t.pivot.rotation.y = t.ang; return t; });
   const W = lv.w, H = lv.h;
   /* terrain autour : sol de basalte et plateau de roche */
-  const sol = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .3, H + .6), matStd(0x2e2220)); sol.position.set(0, -.3, 0); plateauG.add(sol);
+  const sol = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .3, H + .6), matTex('basalte', 5, 0x2e2220)); sol.position.set(0, -.3, 0); plateauG.add(sol);
   /* volcan : cône bruité derrière la rangée du haut */
   const RV = 2.5, HV = 2.3, ZV = -(H / 2) - RV - .1, cg = new THREE.CylinderGeometry(.5, RV, HV, 28, 6, true), pa = cg.attributes.position;
   const bz = PF && PF.bruit ? PF.bruit(niv + 3) : null; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), n = (bz ? bz.simplex2(x * 1.3 + y, z * 1.3 - y) * .12 : (Math.sin(x * 3.1 + y * 1.7) + Math.sin(z * 2.3 - y * 2.9)) * .07) * ((HV / 2 - y) / HV); pa.setX(i, x + n); pa.setZ(i, z + n); }
   cg.computeVertexNormals();
   volcan = new THREE.Group(); volcan.position.set(0, HV / 2, ZV); volcan.userData.zc = ZV; volcan.userData.hv = HV;
-  const cone = new THREE.Mesh(cg, matStd(0x5a4640, { flatShading: true, side: THREE.DoubleSide })); volcan.add(cone);
+  const cone = new THREE.Mesh(cg, matTex('gratons', 3, 0x5a4640, { flatShading: true, side: THREE.DoubleSide })); volcan.add(cone);
   const lac = new THREE.Mesh(new THREE.CircleGeometry(.46, 24), new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lac.rotation.x = -Math.PI / 2; lac.position.y = HV / 2 + .01; volcan.add(lac); volcan.userData.lac = lac;
   plateauG.add(volcan); lumiereCratere.position.set(0, HV + 1.2, ZV);
   /* ruisseau de départ : du cratère à la tuile de départ */
@@ -220,7 +229,7 @@ function construireNiveau() {
   const mg = new THREE.PlaneGeometry(W + 14, 3.6, 44, 10); mg.rotateX(-Math.PI / 2);
   const col = new Float32Array(mg.attributes.position.count * 3); mg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   mer = new THREE.Mesh(mg, matStd(0xffffff, { vertexColors: true, roughness: .35, metalness: .1 })); mer.position.set(0, -.12, H / 2 + 2.1); plateauG.add(mer); mer.userData.base = Float32Array.from(mg.attributes.position.array);
-  const plage = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .12, .8), matStd(0x2a1e1c)); plage.position.set(0, -.14, H / 2 + .35); plateauG.add(plage);
+  const plage = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .12, .8), matTex('sable-etang-sale', 4, 0x2a1e1c)); plage.position.set(0, -.14, H / 2 + .35); plateauG.add(plage);
   terrainG.rotation.x = TILT; fumees = [];
   ajusterCamera();
 }
