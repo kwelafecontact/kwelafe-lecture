@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boucané et poisson fumé · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Boucané et poisson fumé<small>Saler, sécher, fumer</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Saler</button><button data-e="2">2 Sécher</button><button data-e="3">3 Fumer</button><button data-e="4">4 Cuire</button><button data-e="5">5 Cuisiner</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Choisir et saler</h2><p>Le sel retient l’eau, protège de la pourriture et donne le goût. Un morceau fin se sale plus vite qu’un morceau épais.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Sécher</h2><p>Le séchage chasse l’eau du morceau. Il faut un air tempéré et pas trop humide. Trop chaud ou trop humide, la moisissure s’installe.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Fumer</h2><p>La fumée parfume et aide à conserver. À froid, la fumée reste sous 30 degrés environ et ne cuit pas. À chaud, elle dépasse 65 degrés et cuit. Entre les deux, le produit n’est ni conservé ni cuit.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Un procédé en une seule étape</h2><p>Dans le boucané traditionnel, salage, séchage, cuisson et fumage se font ensemble, en une seule étape. La chaleur de la fumée cuit la viande en même temps qu'elle la parfume.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Le rougail boucané</h2><p>Le boucané se cuisine en rougail : on le fait mijoter dans une sauce à la tomate, à l'oignon, à l'ail, au gingembre et au piment, avec du riz blanc et des grains.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Ce labo ne remplace pas les consignes d’hygiène pour fumer vraiment des aliments. Sources : CIRAD (boucané, poisson salé-séché-fumé), Alimentarium, Province Sud de Nouvelle-Calédonie.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Réussis un produit bien salé, bien séché et fumé avec une méthode sûre.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-boucane.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Pd=L.curseur($('e1c'),{id:'Pd',label:"Produit",min:1,max:2,step:1,val:1,fmt:function(v){return v===1?'ventre de porc (boucané)':'poisson (filets)'},aide:"Le boucané se fait avec du ventre de porc. Le poisson se sale, se sèche et se fume aussi."});
+var Sa=L.curseur($('e1c'),{id:'Sa',label:"Sel (en % du poids)",min:0.5,max:8,step:0.5,val:7.5,fmt:function(v){return fr(v)+' %'},aide:"Trop peu : ça se conserve mal. Trop : c’est immangeable."});
+var Ep=L.curseur($('e1c'),{id:'Ep',label:"Épaisseur des morceaux",min:1,max:8,step:1,val:7,fmt:function(v){return v+' cm'},aide:"Plus c’est épais, plus le sel met de temps à entrer."});
+var Ti=L.curseur($('e1c'),{id:'Ti',label:"Temps de salage",min:1,max:48,step:1,val:3,fmt:function(v){return v+' h'},aide:"Le sel doit avoir le temps d’atteindre le cœur."});
+var bSa=L.barre($('e1j'),{label:"Salinité",min:0,max:100,zones:[[0, 35, "mal"], [35, 60, "ok"], [60, 100, "warn"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPe=L.barre($('e1j'),{label:"Sel arrivé jusqu’au cœur",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e2c'),{id:'Te',label:"Température de l’air",min:15,max:45,step:1,val:40,fmt:function(v){return v+' °C'},aide:"Environ 22 à 26 degrés pour un séchage doux."});
+var Hu=L.curseur($('e2c'),{id:'Hu',label:"Humidité de l’air",min:30,max:90,step:1,val:85,fmt:function(v){return v+' %'},aide:"Environ 60 % d’humidité de l’air convient bien."});
+var Se=L.curseur($('e2c'),{id:'Se',label:"Durée de séchage",min:2,max:48,step:1,val:4,fmt:function(v){return v+' h'},aide:"Plus le morceau est épais, plus il faut sécher longtemps."});
+var bDr=L.barre($('e2j'),{label:"Morceau bien séché",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bMo=L.barre($('e2j'),{label:"Risque de moisissure",min:0,max:100,zones:[[0, 25, "ok"], [25, 55, "warn"], [55, 100, "mal"]],fmt:function(v){return Math.round(v)+' %'}});
+var Tf=L.curseur($('e3c'),{id:'Tf',label:"Température de la fumée",min:15,max:95,step:1,val:45,fmt:function(v){return v+' °C'},aide:"Froid : environ 20 à 30 degrés. Chaud : environ 65 à 90 degrés. Évite le tiède."});
+var Fu=L.curseur($('e3c'),{id:'Fu',label:"Quantité de fumée",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Trop de fumée rend le goût amer."});
+var Du=L.curseur($('e3c'),{id:'Du',label:"Durée de fumage",min:1,max:24,step:1,val:2,fmt:function(v){return v+' h'},aide:"Fumée et durée se combinent pour le goût."});
+var bMe=L.barre($('e3j'),{label:"Méthode sûre",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bFl=L.barre($('e3j'),{label:"Goût de fumée",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function pen(){return sat(Ti.get()/(Ep.get()*3))}
+function dry(){return sat(Se.get()/(10+Ep.get()*2.2))*(.4+.6*plat(Te.get(),22,28,8))*(.5+.5*plat(Hu.get(),55,65,18))}
+function moisi(){return clamp(sat((Hu.get()-62)/25)*.6+sat((Te.get()-30)/12)*.4,0,1)}
+function secu(){var t=Tf.get(),ch=sat((t-60)/15),fr=plat(t,15,30,6);return Pd.get()===1?ch:Math.max(ch,fr)}
+function flav(){return plat(Fu.get()/100*Du.get(),3,7,3)}
+var Zy=L.curseur($('e4c'),{id:'Zy',label:'Chaleur de la fumée régulière',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un feu trop vif brûle la viande en surface.'});
+var Zg=L.curseur($('e4c'),{id:'Zg',label:'Viande retournée',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On retourne les morceaux pour une cuisson égale.'});
+var Zn=L.curseur($('e4c'),{id:'Zn',label:'Bois non résineux',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un bois résineux donne un mauvais goût.'});
+var bZy=L.barre($('e4j'),{label:'Cuisson maîtrisée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Zo=L.curseur($('e5c'),{id:'Zo',label:'Boucané dessalé et coupé',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On le rince et on le coupe en morceaux.'});
+var Zr=L.curseur($('e5c'),{id:'Zr',label:'Sauce tomate, ail, gingembre',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La base de la sauce.'});
+var Zi=L.curseur($('e5c'),{id:'Zi',label:'Piment à ton goût',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Chacun dose son piment, avec un petit bol à part.'});
+var bZo=L.barre($('e5j'),{label:'Bon rougail',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function cu(){return clamp((.3+.7*Zy.get()/100)*(.4+.6*Zg.get()/100)*(.4+.6*Zn.get()/100),0,1)}
+function ro(){return clamp(Zo.get()/100*.35+Zr.get()/100*.4+Zi.get()/100*.25,0,1)}
+function note(){var b0=(.1*plat(Sa.get(),3,4.5,1.5)+.1*pen()+.25*dry()+.1*(1-moisi())+.25*secu()+.2*flav());return clamp(b0*0.8+(cu()*.5+ro()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Pd.set(1);Sa.set(7.5);Ep.set(7);Ti.set(3);Te.set(40);Hu.set(85);Se.set(4);Tf.set(45);Fu.set(90);Du.set(2);Zy.set(10);Zg.set(10);Zn.set(10);Zo.set(10);Zr.set(10);Zi.set(10);}
+function maj(){bZy.set(cu()*100);bZo.set(ro()*100);bSa.set(Sa.get()/8*100);bPe.set(pen()*100);bDr.set(dry()*100);bMo.set(moisi()*100);bMe.set(secu()*100);bFl.set(flav()*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Produit <b>'+(Pd.get()===1?'boucané':'poisson')+'</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un produit salé à cœur, qui se conserve")+lg(et>=2,"Un séchage sans moisissure et une méthode de fumage sûre")+lg(et>=3,"Un goût de fumée juste, ni fade ni amer")+'<p class="src">Astuce : porc, 3,5 % de sel, morceaux de 3 cm pendant 12 heures, séchage à 25 degrés et 60 % d’humidité pendant 24 heures, fumée chaude vers 75 degrés, un peu de fumée.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Produit",Pd.get()===1?'boucané de porc':'poisson fumé')+row("Sel arrivé au cœur",Math.round(pen()*100)+' %')+row("Séchage",Math.round(dry()*100)+' %')+row("Risque de moisissure",Math.round(moisi()*100)+' %')+row("Méthode de fumage",secu()>.8?'sûre':'à revoir')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un produit bien équilibré, savoureux et bien conservé.":et>=1?"Bon travail. Regarde la méthode de fumage et le séchage pour progresser.":"Le produit risque de mal se conserver : reprends le sel, le séchage ou la température de la fumée.")+'</p><p class="src">'+'Modèle pédagogique. Pour fumer vraiment des aliments, suis les consignes d’hygiène et de conservation.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("boucane",et,"le boucané")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#efe6d8","#a89070");L.schemaEtapes(c,w,h);
+ L.etiq(c,"boucané et poisson fumé",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Pd,Sa,Ep,Ti,Te,Hu,Se,Tf,Fu,Du,Zy,Zg,Zn,Zo,Zr,Zi].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Qu’est-ce que le boucané ?", "r": "C’est un produit traditionnel de La Réunion obtenu en salant, séchant puis fumant à chaud du ventre de porc. Une seule suite d’opérations donne un produit stable, à la couleur et aux arômes remarquables. On le retrouve dans le rougail boucané.", "src": "CIRAD, Poligne, Collignan et Trystram, « Characterization of traditional processing of pork meat into boucané », 2001."}, {"q": "Quelle différence entre fumer à froid et à chaud ?", "r": "À froid, la fumée reste sous 30 degrés environ : l’aliment reste cru. À chaud, la fumée atteint environ 80 degrés par paliers et l’aliment cuit. Le salage précède généralement le fumage.", "src": "Alimentarium ; Province Sud de Nouvelle-Calédonie, fiche « Poisson fumé »."}, {"q": "Combien de sel pour du poisson ?", "r": "Pour un poisson moyennement gras, le CIRAD vise environ 3 à 3,5 % de sel et 60 à 65 % d’eau dans le produit fini. Le labo applique cet ordre de grandeur aussi au porc, par simplification.", "src": "CIRAD (Réunion), « Transformation du poisson par salage-séchage-fumage à froid »."}, {"q": "Quel séchage ?", "r": "Le CIRAD indique un séchage vers 22 à 26 degrés avec environ 60 % d’humidité de l’air. Plus chaud ou plus humide, le risque de moisissure augmente.", "src": "CIRAD (Réunion), même document."}, {"q": "Comment fait-on la fumée à froid ?", "r": "Avec de la sciure ou des copeaux de bois qui se consument lentement, la cellule restant sous 30 degrés. Le procédé amélioré du CIRAD a été testé à La Réunion sur du tilapia, du thon blanc et de la truite de montagne.", "src": "CIRAD (Réunion), même document. Les essences de bois utilisées traditionnellement à La Réunion ne sont pas précisées dans ces sources."}, {"q": "Pourquoi éviter la fumée « tiède » ?", "r": "Entre les deux méthodes, l’aliment n’est ni assez cuit ni assez protégé. C’est le principe de sécurité général : les bactéries se développent bien à température modérée. Le labo pénalise donc ce cas.", "src": "Principe général d’hygiène alimentaire ; Alimentarium."},
+ {q:'Qu\'est-ce que le boucané ?',r:'C\'est un produit traditionnel de La Réunion obtenu en salant, séchant puis fumant à chaud du ventre de porc.',src:'Poligne, Collignan et Trystram (Meat Science, 2001)'},
+ {q:'Que contient le produit fini ?',r:'Les transferts de matière stabilisent le produit : environ 28,5 % d\'eau et 5,6 % de sel. L\'oxydation des lipides et les réactions de Maillard donnent surtout la saveur et la couleur.',src:'Poligne et al. (AGRIS, résumé)'},
+ {q:'Tout se fait-il séparément ?',r:'Non : le salage, le séchage, la cuisson et le fumage se font simultanément, dans une seule opération, à petite échelle.',src:'Poligne et al. (CIRAD) ; AGRIS'},
+ {q:'Comment le mange-t-on ?',r:'En rougail boucané : du porc fumé mijoté dans une sauce à la tomate, à l\'oignon, à l\'ail, au gingembre et au piment, avec du riz blanc et des grains. Chaque famille a sa version.',src:'Afrik.com (rougail boucané)'},
+ {q:'Pourquoi parle-t-on de boucan ?',r:'Traditionnellement le plat se préparait dans le patio, sur un feu de bois, ou dans une petite unité extérieure appelée le boucan.',src:'Wikipédia (Cuisine de La Réunion)'}
+]);
+L.init({jeu:"boucane",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"boucane",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zy:Zy.get(),Zg:Zg.get(),Zn:Zn.get(),Zo:Zo.get(),Zr:Zr.get(),Zi:Zi.get(),Pd:Pd.get(),Sa:Sa.get(),Ep:Ep.get(),Ti:Ti.get(),Te:Te.get(),Hu:Hu.get(),Se:Se.get(),Tf:Tf.get(),Fu:Fu.get(),Du:Du.get()}}}});
+window.__bc={Zy:Zy,Zg:Zg,Zn:Zn,Zo:Zo,Zr:Zr,Zi:Zi,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

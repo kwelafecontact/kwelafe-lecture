@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le kayamb · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le kayamb<small>L’instrument du maloya : tiges de fleur de canne et graines</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Tiges</button><button data-e="2">2 Cadre</button><button data-e="3">3 Jouer</button><button data-e="4">4 Maloya</button><button data-e="5">5 Transmettre</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Récolter et sécher les tiges</h2><p>Le kayamb est fait de tiges de fleur de canne, bien droites. On les choisit, puis on les laisse sécher pour qu’elles ne se déforment plus.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Monter le cadre</h2><p>Les tiges sont assemblées en deux panneaux et en un cadre solide. Un cadre de travers sonne mal. Les ligatures doivent bien serrer.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Remplir de graines et jouer</h2><p>Les graines enfermées dans le kayamb font le son quand on le secoue. Trop de graines étouffent le bruit, trop peu le rendent pauvre. Puis on joue : un rythme régulier, comme dans le maloya.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Jouer le maloya</h2><p>Le kayamb se joue avec le roulèr, le pikèr, le sati ou le bob. Le maloya est né dans les plantations de canne, d'abord comme un dialogue entre un soliste et un chœur accompagné de percussions.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Transmettre le savoir</h2><p>Aujourd'hui, le maloya est gardé vivant par environ 300 groupes. Des ateliers font fabriquer des mini kayambs aux enfants, et des anciens racontent.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Mes sources disent de quoi est fait le kayamb (tiges de fleur de canne, graines), mais pas les dimensions ni les quantités exactes : elles sont inventées pour le jeu. Sources : Académie de La Réunion, Maloya.org et web-documentaire avec Jean-Luc Robert, Musée de Villèle.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Fabrique un kayamb solide dont le son est clair et bien rythmé.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-kayamb.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Hm=L.curseur($('e1c'),{id:'Hm',label:"Nombre de tiges",min:10,max:60,step:2,val:14,fmt:function(v){return v+' tiges'},aide:"Il en faut assez pour faire un panneau régulier."});
+var Se=L.curseur($('e1c'),{id:'Se',label:"Séchage",min:0,max:30,step:1,val:2,fmt:function(v){return v+(v>1?' jours':' jour')},aide:"Des tiges sèches restent droites et sonnent mieux."});
+var Tr=L.curseur($('e1c'),{id:'Tr',label:"Tri des tiges droites",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Garde les plus droites et de même taille."});
+var bHm=L.barre($('e1j'),{label:"Bon nombre de tiges",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSe=L.barre($('e1j'),{label:"Tiges bien sèches",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ca=L.curseur($('e2c'),{id:'Ca',label:"Cadre bien droit",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Les côtés doivent être parallèles."});
+var Li=L.curseur($('e2c'),{id:'Li',label:"Ligatures serrées",min:0,max:100,step:1,val:25,fmt:function(v){return v+' %'},aide:"Les liens tiennent les tiges sans les casser."});
+var Lo=L.curseur($('e2c'),{id:'Lo',label:"Longueur du kayamb",min:30,max:80,step:2,val:70,fmt:function(v){return v+' cm'},aide:"Un instrument qu’on peut tenir à deux mains."});
+var bCa=L.barre($('e2j'),{label:"Cadre solide",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bLo=L.barre($('e2j'),{label:"Longueur adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Gr=L.curseur($('e3c'),{id:'Gr',label:"Quantité de graines",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Graines de safran sauvage ou de cascavelle : un remplissage moyen."});
+var Jx=L.curseur($('e3c'),{id:'Jx',label:"Force de la secousse",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Ni trop doux, ni trop fort."});
+var Sy=L.curseur($('e3c'),{id:'Sy',label:"Régularité du rythme",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le kayamb tient le rythme avec le roulèr."});
+var bGr=L.barre($('e3j'),{label:"Remplissage",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bJx=L.barre($('e3j'),{label:"Son clair",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSy=L.barre($('e3j'),{label:"Rythme tenu",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function cadre(){return Ca.get()/100*Li.get()/100}
+function son(){return plat(Gr.get(),35,60,18)*plat(Jx.get(),45,70,20)*(.3+.7*cadre())}
+var Nb=L.curseur($('e4c'),{id:'Nb',label:'Instruments joués ensemble',min:1,max:6,step:1,val:1,fmt:function(v){return v+(v>1?' instruments':' instrument')},aide:'Trois à cinq instruments forment un bon ensemble.'});
+var Dl=L.curseur($('e4c'),{id:'Dl',label:'Dialogue entre soliste et chœur',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le chant répond au chœur, avec les percussions.'});
+var bMa=L.barre($('e4j'),{label:'Bon ensemble de maloya',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var At=L.curseur($('e5c'),{id:'At',label:'Ateliers de fabrication partagés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Fabriquer un mini kayamb aide à comprendre l\'instrument.'});
+var Ig=L.curseur($('e5c'),{id:'Ig',label:'Échange entre générations',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les anciens racontent et transmettent à leur tour.'});
+var bTr=L.barre($('e5j'),{label:'Savoir bien transmis',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function ens(){return clamp(plat(Nb.get(),3,5,1.5)*(.3+.7*Dl.get()/100),0,1)}
+function trm(){return clamp((.3+.7*At.get()/100)*(.3+.7*Ig.get()/100),0,1)}
+function note(){var b0=(.08*plat(Hm.get(),26,40,8)+.1*sat(Se.get()/14)+.07*Tr.get()/100+.15*cadre()+.1*plat(Lo.get(),45,60,12)+.15*plat(Gr.get(),35,60,18)+.12*plat(Jx.get(),45,70,20)+.13*Sy.get()/100+.1*son());return clamp(b0*0.8+(ens()*.5+trm()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Hm.set(14);Se.set(2);Tr.set(30);Ca.set(30);Li.set(25);Lo.set(70);Gr.set(90);Jx.set(10);Sy.set(20);Nb.set(1);Dl.set(10);At.set(10);Ig.set(10);}
+function maj(){bMa.set(ens()*100);bTr.set(trm()*100);bHm.set(plat(Hm.get(),26,40,8)*100);bSe.set(sat(Se.get()/14)*100);bCa.set(Ca.get()*Li.get()/100);bLo.set(plat(Lo.get(),45,60,12)*100);bGr.set(plat(Gr.get(),35,60,18)*100);bJx.set(son()*100);bSy.set(Sy.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Son <b>'+Math.round(son()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un kayamb qui sonne")+lg(et>=2,"Un cadre solide, un bon remplissage et un rythme régulier")+lg(et>=3,"Un kayamb d’artisan, au son clair")+'<p class="src">Astuce : 34 tiges, 16 jours de séchage, tri à 90 %, cadre à 90 %, ligatures à 90 %, 50 cm, graines à 50 %, secousse à 60 %, rythme à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Tiges",Hm.get()+' tiges')+row("Cadre",Math.round(cadre()*100)+' %')+row("Son",Math.round(son()*100)+' %')+row("Rythme",Sy.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un kayamb au son clair, prêt pour un maloya.":et>=1?"Bon travail. Regarde le cadre, le remplissage et le rythme.":"Le kayamb sonne mal ou se casse : reprends le tri, le cadre et le remplissage.")+'</p><p class="src">'+'Modèle pédagogique. Les dimensions et les quantités sont inventées pour le jeu.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("kayamb",et,"le kayamb")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f3e6c8","#c8a468");L.schemaEtapes(c,w,h);
+ L.etiq(c,"kayamb",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Hm,Se,Tr,Ca,Li,Lo,Gr,Jx,Sy,Nb,Dl,At,Ig].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "C’est quoi le kayamb ?", "r": "C’est un instrument de percussion, un idiophone qu’on secoue. Il est fait de tiges de fleur de canne et de graines enfermées. On l’utilise dans le maloya et le séga.", "src": "Maloya.org et web-documentaire avec Jean-Luc Robert ; Wikipédia."}, {"q": "Quelles graines met-on dedans ?", "r": "Pour avoir un son correct, il suffit d’y mettre des graines de safran sauvage ou de cascavelle. Je n’ai pas trouvé la quantité exacte : le labo la simplifie.", "src": "Académie de La Réunion, fiche « Le maloya traditionnel »."}, {"q": "D’où vient-il ?", "r": "Le kayamb a des cousins ailleurs : le raloba ou kaiamba à Madagascar, le m’kayamba aux Comores, la maravanne à Maurice, le chikitse au Mozambique. Il a été refait à La Réunion avec des matières végétales trouvées sur place.", "src": "Wikipédia ; Académie de La Réunion."}, {"q": "Quels autres instruments du maloya ?", "r": "Le roulèr (grand tambour), le bobre (une calebasse avec un arc), le sati (un bidon en fer blanc) et le pikèr. Un artisan, Jean-Luc Robert, a expliqué leur fabrication en web-documentaire.", "src": "Académie de La Réunion ; Maloya.org."}, {"q": "Un instrument de musée ?", "r": "Oui : un kayamb, un bob et un roulèr, fabriqués par trois musiciens, sont entrés dans les collections du musée de Villèle le 20 décembre 2018.", "src": "Portail de l’esclavage et du maloya de La Réunion (musée de Villèle)."}, {"q": "Les mesures du labo sont-elles exactes ?", "r": "Non. Mes sources donnent les matières mais pas les tailles ni les quantités. Les valeurs du labo sont des repères pédagogiques pour comprendre le rôle de chaque réglage.", "src": "Limite de mes sources."},
+ {q:'Le maloya est-il protégé ?',r:'Oui : le maloya est inscrit depuis octobre 2009 sur la liste du patrimoine culturel immatériel de l\'humanité de l\'UNESCO. Il est porté par environ 300 groupes documentés.',src:'UNESCO (liste représentative, maloya) ; Wikipédia'},
+ {q:'Comment se jouait le maloya ?',r:'Créé dans les plantations sucrières par les esclaves d\'origine malgache et africaine, il était jadis un dialogue entre un soliste et un chœur accompagné de percussions. Il s\'est ensuite étendu à toute la population.',src:'France Télévisions (Flanbo Maloya, communiqué de presse)'},
+ {q:'Comment transmet-on le kayamb aujourd\'hui ?',r:'Des événements autour du maloya proposent des ateliers de fabrication de mini kayambs, une exposition d\'instruments et des échanges entre générations, par exemple lors de la célébration de 2025 à Saint-Paul.',src:'info.fr (Saint-Paul célèbre le maloya)'}
+]);
+L.init({jeu:"kayamb",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"kayamb",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Nb:Nb.get(),Dl:Dl.get(),At:At.get(),Ig:Ig.get(),Hm:Hm.get(),Se:Se.get(),Tr:Tr.get(),Ca:Ca.get(),Li:Li.get(),Lo:Lo.get(),Gr:Gr.get(),Jx:Jx.get(),Sy:Sy.get()}}}});
+window.__ka={Nb:Nb,Dl:Dl,At:At,Ig:Ig,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

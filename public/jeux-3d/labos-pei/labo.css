@@ -3,32 +3,32 @@
 html,body{margin:0;height:100%;background:var(--fond);color:var(--texte);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
-.top{display:flex;align-items:center;gap:8px;padding:6px 10px;height:48px;background:#0b1513;border-bottom:1px solid var(--ligne)}
+.top{display:flex;align-items:center;gap:8px;padding:12px 20px;height:68px;background:#0b1513;border-bottom:1px solid var(--ligne)}
 .top h1{margin:0;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top h1 small{display:block;font-size:11px;font-weight:400;color:var(--doux)}
-.retour{color:var(--or);text-decoration:none;font-weight:650;padding:6px 8px;border-radius:10px;background:#16302b}
+.retour{color:var(--or);text-decoration:none;font-weight:650;padding:6px 12px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;border-radius:10px;background:#16302b}
 .pastille{background:#16302b;border:1px solid var(--ligne);border-radius:999px;padding:5px 11px;font-size:14px;white-space:nowrap}
 .le{display:flex;align-items:center;gap:5px;font-weight:700}
 .le i{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a80,#d42a35 55%,#8e141c);box-shadow:0 0 6px #d42a3566}
-.lab{height:calc(100dvh - 48px);display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr)}
-@media (max-aspect-ratio:1/1){.lab{grid-template-columns:minmax(0,1fr);grid-template-rows:42dvh minmax(0,1fr)}}
+.lab{height:calc(100dvh - 68px);display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr)}
+@media (max-aspect-ratio:1/1){.lab{grid-template-columns:minmax(0,1fr);grid-template-rows:40dvh minmax(0,1fr)}}
 .scene{position:relative;min-height:0;background:#0b1513;overflow:hidden}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 .hud span{background:#0b1513cc;border:1px solid var(--ligne);border-radius:10px;padding:3px 9px;font-size:13px}
 .hud b{color:var(--or)}
-.vit{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
-.vit button,.btn{background:var(--panel2);border:1px solid var(--ligne);border-radius:12px;padding:7px 12px;min-height:40px}
+.vit{position:absolute;right:20px;bottom:12px;display:flex;gap:10px}
+.vit button,.btn{background:var(--panel2);border:1px solid var(--ligne);border-radius:12px;padding:7px 12px;min-height:44px;min-width:44px}
 .vit button.on,.btn.on{background:var(--or);color:#1b2a26;border-color:var(--or);font-weight:700}
 .btn.gros{background:var(--rouge);border-color:var(--rouge);font-weight:700;padding:10px 16px}
 .btn.vert{background:#2f7a57;border-color:#3f9a70;font-weight:700}
 .btn[disabled]{opacity:.45;cursor:default}
 .panneau{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--ligne)}
 @media (max-aspect-ratio:1/1){.panneau{border-left:0;border-top:1px solid var(--ligne)}}
-.onglets{display:flex;gap:4px;padding:6px 8px 0}
+.onglets{display:flex;gap:10px;padding:6px 20px 0}
 .onglets button{flex:1;background:transparent;border:0;border-bottom:3px solid transparent;padding:8px 4px;color:var(--doux);font-weight:650}
 .onglets button.on{color:var(--or);border-color:var(--or)}
-.volet{display:none;overflow:auto;padding:10px 12px 18px;flex:1;-webkit-overflow-scrolling:touch}
+.volet{display:none;overflow:auto;padding:10px 20px 18px;flex:1;-webkit-overflow-scrolling:touch}
 .volet.on{display:block}
 .volet h2{font-size:16px;margin:4px 0 6px;color:var(--or)}
 .volet p{margin:6px 0;color:var(--texte)}
@@ -53,16 +53,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .carte .corps{display:none;padding:0 12px 12px;color:var(--texte)}
 .carte.on .corps{display:block}
 .carte .corps em{display:block;color:var(--doux);font-size:12.5px;margin-top:6px;font-style:normal}
-.etapes{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.etapes button{flex:1 1 90px;background:var(--panel2);border:1px solid var(--ligne);border-radius:12px;padding:8px 6px;font-size:13.5px;line-height:1.2}
+.etapes{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.etapes button{flex:1 1 90px;background:var(--panel2);border:1px solid var(--ligne);border-radius:12px;padding:8px 6px;font-size:14px;line-height:1.2}
 .etapes button.on{border-color:var(--or);background:#2a4a40;font-weight:700}
 .etapes button.fait::before{content:"✓ ";color:var(--vert)}
 .alerte{background:#3a2a14;border:1px solid #8a6a2a;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14.5px}
 .bravo{background:#12361f;border:1px solid #2f7a57;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14.5px}
-.ligne{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.mode{display:flex;gap:6px;margin:6px 0 10px}
-.mode button{flex:1;padding:8px 6px;border-radius:12px;border:1px solid var(--ligne);background:var(--panel2);font-size:13.5px}
-.mode button.on{background:var(--or);color:#1b2a26;border-color:var(--or);font-weight:700}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .voile{position:fixed;inset:0;background:#000b;z-index:60;display:none;align-items:center;justify-content:center;padding:14px}
 .voile.on{display:flex}
 .boite{background:var(--panel);border:1px solid var(--or);border-radius:18px;max-width:460px;width:100%;max-height:92dvh;overflow:auto;padding:16px 16px 14px}
@@ -79,8 +76,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tuile canvas{display:block;width:100%;height:150px;background:#0b1513}
 .tuile div{padding:10px 12px 12px}
 .tuile b{display:block;font-size:17px;color:var(--or)}
-.tuile span{font-size:13.5px;color:var(--doux)}
+.tuile span{font-size:14px;color:var(--doux)}
 
-#vieDecor{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-#vieDecor i{position:absolute;bottom:-20px;border-radius:50%;opacity:0;filter:blur(1.5px);animation:kwVie linear infinite}
-@keyframes kwVie{0%{transform:translate(0,0);opacity:0}15%{opacity:.35}85%{opacity:.3}100%{transform:translate(40px,-105vh);opacity:0}}
+/* Vue 3D : boutons compacts */
+#b3d,#b3dRaz,#b3dCoupe{white-space:nowrap}
+@media (max-aspect-ratio:1/1){.vit{left:20px;right:20px;bottom:12px;flex-wrap:wrap;justify-content:flex-end}.vit button{padding:4px 10px;min-height:44px;font-size:14px}}
+.etoiles{display:none!important}
+
+/* cibles tactiles : 44 px au moins, 20 px des bords (règle iakwfx) */
+.onglets button,.etapes button,.carte>button{min-height:44px}
+.hud{left:20px;right:20px}
+button.pastille{min-height:44px;min-width:44px}
+.vit button[data-v]{display:none}.vit select.vsel{min-height:44px;padding:4px 10px;border-radius:12px;border:1px solid var(--ligne);background:var(--panel2);color:var(--texte);font-size:14px}
+#bPrec{display:none}/* les pastilles d'étapes permettent déjà de revenir en arrière */
+.etapes{margin-top:12px}
+.onglets{margin-bottom:2px}
+select.choix{width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--ligne);background:var(--panel2);color:var(--texte);font-size:15px}
+.ligne:has(#bRaz){gap:26px}
+.cote{gap:12px}

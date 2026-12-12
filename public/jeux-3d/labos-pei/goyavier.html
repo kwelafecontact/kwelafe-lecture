@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liqueur de goyavier · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Liqueur de goyavier<small>Macérer, puis comprendre la distillation</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillir</button><button data-e="2">2 Macérer</button><button data-e="3">3 Distiller</button><button data-e="4">4 Lutter</button><button data-e="5">5 Autrement</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Cueillir les goyaviers</h2><p>Le goyavier de Chine, ou gouyavier, donne de petits fruits rouges à jaunes très parfumés. On les cueille bien mûrs et on trie les fruits abîmés.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>La macération</h2><p>Les fruits baignent dans l’alcool, qui prend peu à peu leur parfum. Le sucre arrondit le goût. Trop longtemps ou trop fort, la liqueur devient dure.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Comprendre la distillation</h2><p>La distillation sépare l’alcool et les arômes par la chaleur : on écarte les têtes, qui sont toxiques, on garde le cœur, et on écarte les queues. En France, on ne distille pas chez soi : ici, c’est une simulation.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Maîtriser un envahisseur</h2><p>Le goyavier de Chine forme parfois des fourrés très denses qui étouffent la flore locale. On le coupe ou on l'arrache, on limite sa lumière, et on laisse la forêt locale reprendre la place.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Savourer sans alcool</h2><p>Le fruit se mange frais ou se cuisine. Sa liqueur reste un alcool : réservée aux adultes, avec modération, et la distillation à domicile est interdite.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. En France, la distillation à domicile est interdite. Sources : CIRAD (Fruits), Global Invasive Species Database, Val Rahmeh-Menton, douanes.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Prépare une liqueur parfumée et équilibrée, puis comprends la distillation sans la faire chez toi.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-goyavier.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Mt=L.curseur($('e1c'),{id:'Mt',label:"Maturité",min:1,max:10,step:1,val:3,fmt:function(v){return v<=4?'vert':v<=7?'presque mûr':'bien mûr'},aide:"Les fruits mûrs ont plus de parfum."});
+var Tr=L.curseur($('e1c'),{id:'Tr',label:"Tri des fruits abîmés",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Un fruit gâté abîme toute la macération."});
+var Qt=L.curseur($('e1c'),{id:'Qt',label:"Fruits par litre d’alcool",min:100,max:800,step:50,val:700,fmt:function(v){return v+' g'},aide:"Trop de fruits donne un goût lourd, trop peu un goût léger."});
+var bMt=L.barre($('e1j'),{label:"Parfum du fruit",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bTr=L.barre($('e1j'),{label:"Fruits sains",min:0,max:100,zones:[[0, 60, "mal"], [60, 90, "warn"], [90, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ac=L.curseur($('e2c'),{id:'Ac',label:"Alcool de départ",min:20,max:70,step:1,val:70,fmt:function(v){return v+' °'},aide:"Environ 40 à 50 degrés extraient bien les arômes."});
+var Dm=L.curseur($('e2c'),{id:'Dm',label:"Durée de macération",min:1,max:60,step:1,val:3,fmt:function(v){return v+(v>1?' jours':' jour')},aide:"Compte trois à cinq semaines pour bien parfumer."});
+var Su=L.curseur($('e2c'),{id:'Su',label:"Sucre",min:0,max:400,step:10,val:400,fmt:function(v){return v+' g/L'},aide:"Pas trop : 100 à 200 g par litre suffisent."});
+var bEx=L.barre($('e2j'),{label:"Parfum extrait",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSu=L.barre($('e2j'),{label:"Équilibre sucré",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ch=L.curseur($('e3c'),{id:'Ch',label:"Chauffe",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Une chauffe douce donne une meilleure séparation."});
+var Te=L.curseur($('e3c'),{id:'Te',label:"Têtes écartées",min:0,max:20,step:1,val:0,fmt:function(v){return v+' %'},aide:"Les têtes contiennent des produits toxiques : il faut les écarter."});
+var Qe=L.curseur($('e3c'),{id:'Qe',label:"Queues écartées",min:0,max:30,step:1,val:0,fmt:function(v){return v+' %'},aide:"Les queues donnent de mauvais goûts."});
+var bCo=L.barre($('e3j'),{label:"Pureté du cœur de chauffe",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bAr=L.barre($('e3j'),{label:"Arômes conservés",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function extr(){return sat(Dm.get()/25)*plat(Ac.get(),38,50,12)*(.5+.5*plat(Qt.get(),300,500,200))}
+function pure(){return plat(Te.get(),8,14,6)*.6+plat(Qe.get(),10,20,8)*.4}
+var Ar=L.curseur($('e4c'),{id:'Ar',label:'Coupe ou arrachage',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La lutte mécanique se fait au sabre, à la tronçonneuse ou à la main.'});
+var Om=L.curseur($('e4c'),{id:'Om',label:'Forêt qui garde son ombre',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le goyavier aime la lumière : l\'ombre le freine.'});
+var Re=L.curseur($('e4c'),{id:'Re',label:'Espèces locales replantées',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les plantes indigènes reprennent la place.'});
+var bLu=L.barre($('e4j'),{label:'Forêt protégée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Fm=L.curseur($('e5c'),{id:'Fm',label:'Fruits mûrs mangés frais',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le fruit mûr a un parfum de fraise.'});
+var Sr=L.curseur($('e5c'),{id:'Sr',label:'Sirop ou confiture sans alcool',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une version sans alcool convient à tous.'});
+var Mo=L.curseur($('e5c'),{id:'Mo',label:'Modération pour la liqueur',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un verre à partager, réservé aux adultes.'});
+var bAu=L.barre($('e5j'),{label:'Bien savouré',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function lut(){return clamp((.3+.7*Ar.get()/100)*(.3+.7*Om.get()/100)*(.4+.6*Re.get()/100),0,1)}
+function aut(){return clamp(Fm.get()/100*.35+Sr.get()/100*.35+Mo.get()/100*.3,0,1)}
+function note(){var b0=(.1*plat(Mt.get(),8,10,3)+.1*Tr.get()/100+.25*extr()+.15*plat(Su.get(),100,200,70)+.25*pure()+.15*plat(Ch.get(),30,55,25));return clamp(b0*0.8+(lut()*.5+aut()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Mt.set(3);Tr.set(20);Qt.set(700);Ac.set(70);Dm.set(3);Su.set(400);Ch.set(90);Te.set(0);Qe.set(0);Ar.set(10);Om.set(10);Re.set(10);Fm.set(10);Sr.set(10);Mo.set(10);}
+function maj(){bLu.set(lut()*100);bAu.set(aut()*100);bMt.set(plat(Mt.get(),8,10,3)*100);bTr.set(Tr.get());bEx.set(extr()*100);bSu.set(plat(Su.get(),100,200,70)*100);bCo.set(pure()*100);bAr.set(plat(Ch.get(),30,55,25)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Alcool <b>'+Ac.get()+' °</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Une liqueur parfumée, sans têtes toxiques")+lg(et>=2,"Une macération juste et un goût équilibré")+lg(et>=3,"Une séparation propre du cœur et des arômes")+'<p class="src">Astuce : fruits bien mûrs (9), tous triés, 400 g par litre, alcool à 45 degrés, 30 jours, 150 g de sucre, chauffe douce à 40 %, 10 % de têtes et 15 % de queues écartées.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Parfum extrait",Math.round(extr()*100)+' %')+row("Sucre",Su.get()+' g/L')+row("Cœur de chauffe",Math.round(pure()*100)+' %')+row("Têtes écartées",Te.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : une liqueur de goyavier fine, parfumée et équilibrée.":et>=1?"Bon travail. Regarde la macération et la séparation des têtes et des queues.":"La liqueur est trop faible, trop dure ou dangereuse : reprends les fruits, la macération ou le cœur de chauffe.")+'</p><p class="src">'+'Simulation. La distillation à domicile est interdite en France.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("goyavier",et,"la liqueur de goyavier")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f3dccd","#b5455a");L.schemaEtapes(c,w,h);
+ L.etiq(c,"liqueur de goyavier",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Mt,Tr,Qt,Ac,Dm,Su,Ch,Te,Qe,Ar,Om,Re,Fm,Sr,Mo].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "C’est quoi le goyavier ?", "r": "Ici, le goyavier désigne souvent le goyavier de Chine ou goyavier-fraise (Psidium cattleianum), originaire du Brésil malgré son nom. À La Réunion il pousse depuis le bord de mer, côté au vent, jusqu’à environ 1300 mètres d’altitude. Il ne faut pas le confondre avec le goyavier commun (Psidium guajava).", "src": "CIRAD, revue Fruits (Normand, 1994) ; Jardin botanique Val Rahmeh ; Techno-Science."}, {"q": "Pourquoi le dit-on envahissant ?", "r": "Le goyavier-fraise forme des fourrés denses qui étouffent la flore locale dans les forêts. En même temps, ses fruits sont très appréciés : mangés frais, en jus, en confiture ou même en condiment pour des viandes à La Réunion.", "src": "Global Invasive Species Database ; Jardin botanique Val Rahmeh-Menton."}, {"q": "La distillation à domicile est-elle permise ?", "r": "Non. En France, la distillation à domicile est interdite : un particulier qui distille ses propres fruits doit le faire dans un atelier public ou chez un distillateur agréé, avec une déclaration, et il ne peut pas vendre l’alcool. C’est pourquoi ce labo reste une simulation.", "src": "Communiqués des douanes (campagnes de distillation)."}, {"q": "Pourquoi écarter les têtes ?", "r": "Au début de la chauffe sortent les composés les plus volatils, dont certains sont toxiques. Le distillateur les écarte, garde le cœur de chauffe, puis écarte les queues, plus lourdes et peu agréables.", "src": "Principe général de distillation. Les pourcentages du labo sont des modèles."}, {"q": "Et la liqueur sans distiller ?", "r": "La plupart des liqueurs de fruits se font par macération : des fruits baignent dans un alcool existant avec du sucre. Les étapes 1 et 2 correspondent à cette voie, la plus simple et la plus sûre.", "src": "Principe général ; modèle pédagogique."}, {"q": "Faut-il en boire ?", "r": "La liqueur reste un alcool : réservée aux adultes et à consommer avec modération. Ce labo apprend la technique et la plante, pas la consommation.", "src": "Prévention générale."},
+ {q:'Comment lutte-t-on contre le goyavier ?',r:'La lutte a d\'abord été mécanique, par coupe au sabre à cannes ou à la tronçonneuse ou par arrachage. Elle a été ensuite chimique, puis sylvicole : certaines plantes envahissantes, comme le goyavier, aiment la lumière, donc on peut les freiner en réduisant l\'éclairement.',src:'CIRAD, Bois et forêts des tropiques (pestes végétales à La Réunion)'},
+ {q:'Peste ou fruit aimé ?',r:'Le goyavier est très apprécié du grand public pour ses fruits, mais il est aussi qualifié de peste végétale par des botanistes et des forestiers. Pour certains, une envahissante majeure peut même être emblématique de la culture locale.',src:'CIRAD, Bois et forêts des tropiques ; revue Ecologie et société (core.ac.uk)'},
+ {q:'Où pousse-t-il ?',r:'À La Réunion, la zone écologique du goyavier-fraise va du niveau de la mer, sur la côte au vent, jusqu\'à 1 300 m d\'altitude. Il forme par endroits des peuplements très denses, et c\'est un arbre rustique.',src:'CIRAD, revue Fruits (Normand, 1994)'}
+]);
+L.init({jeu:"goyavier",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"goyavier",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ar:Ar.get(),Om:Om.get(),Re:Re.get(),Fm:Fm.get(),Sr:Sr.get(),Mo:Mo.get(),Mt:Mt.get(),Tr:Tr.get(),Qt:Qt.get(),Ac:Ac.get(),Dm:Dm.get(),Su:Su.get(),Ch:Ch.get(),Te:Te.get(),Qe:Qe.get()}}}});
+window.__gy={Ar:Ar,Om:Om,Re:Re,Fm:Fm,Sr:Sr,Mo:Mo,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

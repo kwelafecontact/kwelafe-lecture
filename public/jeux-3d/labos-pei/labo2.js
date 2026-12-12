@@ -12,20 +12,20 @@ L.wizard=function(n,onGo){
   function go(k){cur=L.clamp(k,1,n);for(var i=1;i<=n;i++){var e=L.$('e'+i);if(e)e.style.display=i===cur?'block':'none'}
     document.querySelectorAll('#etapes button').forEach(function(b){b.classList.toggle('on',+b.dataset.e===cur)});
     var p=L.$('bPrec'),s=L.$('bSuiv');if(p)p.disabled=cur===1;if(s)s.disabled=cur===n;
-    L.snd.pop(.1,650);L.fxe('trouve',innerWidth/2,innerHeight*.4);L.sonEtape&&L.sonEtape(cur);onGo&&onGo(cur)}
+    L.snd.pop(.1,650);L.sonEtape&&L.sonEtape(cur);onGo&&onGo(cur)}
   document.querySelectorAll('#etapes button').forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.e)})});
   var p=L.$('bPrec'),s=L.$('bSuiv');if(p)p.onclick=function(){go(cur-1)};if(s)s.onclick=function(){go(cur+1)};
   self.go=go;self.cur=function(){return cur};return self;
 };
-/* étoiles + letchis : une seule fois par étoile gagnée, 3 par étoile en « Mi rode problèm », 2 au total sinon */
+/* étoiles + letchis : une seule fois par étoile gagnée, 3 letchis par étoile gagnée */
 L.gagner=function(jeu,et,raison){
   var K='kwpay_'+jeu,prev=0;try{prev=+localStorage.getItem(K)||0}catch(e){}
   L.fait(jeu,et);
-  if(et>prev){var pb=L.modeProbleme(),gain=pb?(et-prev)*3:(prev?0:2);
+  if(et>prev){var gain=(et-prev)*3;
     try{localStorage.setItem(K,String(et))}catch(e){}
-    if(gain>0){L.letchis(gain,'labo-'+jeu,raison||'bien joué');L.fxVictoire();if(!L.snd.etoile())L.snd.jingle();L.fxCentre('confettis',.7);L.celebre&&L.celebre()}}
+    if(gain>0){L.letchis(gain,'labo-'+jeu,raison||'bien joué');if(!L.snd.etoile())L.snd.jingle();L.fxCentre('confettis',.7);L.celebre&&L.celebre()}}
 };
-L.tuilesEtoiles=function(et){return '<div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div>'};
+L.tuilesEtoiles=function(et){return ''};
 
 /* ---------- Faune de La Réunion : petit animal dans un coin de la scène (dessin procédural) ---------- */
 var FAITS={
@@ -37,6 +37,7 @@ var FAITS={
  papangue:['Papangue (busard de Maillard)','Le seul rapace qui niche à La Réunion, endémique et protégé. Le mâle est noir, blanc et gris, avec des pattes jaunes.']
 };
 L.faune=function(sp){
+  if(sp!=='gecko')return; /* plus d'oiseau dans les labos (10 déc. 2026) : seul le gecko reste */
   setTimeout(function(){
     var cvEl=document.getElementById('cv');if(!cvEl)return;var c=cvEl.getContext('2d'),pos={x:0,y:0,r:0},t0=performance.now();
     function bec(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-2*s);c.lineTo(x+7*s,y);c.lineTo(x,y+2*s);c.closePath();c.fill()}
@@ -66,8 +67,7 @@ L.faune=function(sp){
 (function(){
 var L=window.Labo;
 /* Bruitages ElevenLabs par étape (jeu -> étape -> [fichier, volume, boucle]) : sans voix, coupés au changement d'étape */
-var SONS={cari:{1:['pilon',.5],2:['melange',.35,1],3:['mijotage',.3,1],4:['mijotage',.35,1]},chocolat:{1:['cueillette',.5],2:['torrefaction',.35,1],3:['broyage',.35,1],4:['broyage',.3,1]},bonbonspiments:{1:['versement',.5],2:['broyage',.35,1],3:['melange',.35,1],4:['friture',.4,1]},
- arrange:{1:['versement',.5],2:['cueillette',.5],3:['fermentation',.25,1]},jus:{1:['cueillette',.5],2:['presse',.4,1],3:['versement',.5]},
+var SONS={cari:{1:['pilon',.5],4:['mijotage',.35,1]},chocolat:{3:['broyage',.35,1],4:['broyage',.3,1]},bonbonspiments:{4:['friture',.4,1]},
  samoussas:{3:['pliage',.6],4:['friture',.4,1]},bouchons:{3:['pliage',.6],4:['vapeur',.35,1]},rougail:{4:['mijotage',.3,1]},
  confiture:{3:['mijotage',.3,1]},achards:{2:['mijotage',.3,1]},liqueur:{4:['versement',.5]},tisane:{3:['versement',.5]},
  vanille:{1:['cueillette',.5],2:['versement',.5],3:['vapeur',.3,1],4:['sechage',.3,1]},
@@ -87,7 +87,42 @@ L.sonEtape=function(k){var d=SONS[L.jeuId],e=d&&d[k];L.snd.precharge();L.snd.cou
 /* Labos sans assistant d'étapes : cafe, canne, miel (boutons #etapes) et géranium (Démarrer / Stop) */
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#etapes button[data-e]');
  if(b&&!L.wizardActif&&{cafe:1,canne:1,miel:1}[L.jeuId])L.sonEtape(+b.getAttribute('data-e'));
- if(L.jeuId==='sel'&&!L._selSon){L._selSon=1;L.snd.precharge();L.snd.fichier('sechage',.2,1)}
  var g=ev.target.closest&&ev.target.closest('#bStart,#bStop');
  if(g&&L.jeuId==='geranium'){L.snd.precharge();L.snd.coupe();if(g.id==='bStart')L.snd.fichier('vapeur',.3,1)}},true);
+})();
+
+(function(){var L=window.Labo;
+/* ---------- Schémas plus précis (2D conservé) : mesures et zones cibles lisibles sur la scène, étapes en schéma ---------- */
+L.annoter=function(){
+  var o=L.__scene;if(!o||(window.Labo3D&&Labo3D.actif&&Labo3D.actif()))return;
+  var cv=o.cv;if(!cv||cv.offsetParent===null)return;
+  var rows=[];document.querySelectorAll('.volet.on .barre').forEach(function(b){
+    if(b.offsetParent===null)return;var t=b.querySelector('.t'),sp=t&&t.querySelector('span'),cur=b.querySelector('.cur');if(!t||!cur)return;
+    var z=[];b.querySelectorAll('.z').forEach(function(q){z.push({a:parseFloat(q.style.left)||0,w:parseFloat(q.style.width)||0,k:(q.className.split(' ')[1]||'ok')})});
+    rows.push({n:(t.firstChild?t.firstChild.textContent:'').trim(),v:sp?sp.textContent:'',p:parseFloat(cur.style.left)||0,z:z})});
+  if(!rows.length||o.w<300)return;
+  rows=rows.slice(0,4);var c=o.c,w=o.w,h=o.h,rh=32,ph=rows.length*rh+22,haut=w>=560,pw=haut?Math.min(300,w-440):Math.min(w-150,400),x=haut?w-pw-12:12,y=haut?76:h-ph-14;if(pw<200)return;
+  c.save();c.fillStyle='rgba(12,26,22,.78)';L.rr(c,x,y,pw,ph,12);c.fill();
+  c.fillStyle='#e9c46a';c.font='700 11px system-ui,sans-serif';c.textAlign='left';c.fillText('MESURES · vert = zone cible',x+12,y+15);
+  var COL={ok:'#2f8f5a',warn:'#c9962a',mal:'#9a3a34'};
+  rows.forEach(function(r,i){var ry=y+22+i*rh,rx=x+12,rw=pw-24;
+    c.fillStyle='#f4f1e6';c.font='600 13px system-ui,sans-serif';c.textAlign='left';c.fillText(r.n.length>34?r.n.slice(0,33)+'…':r.n,rx,ry+11);
+    c.textAlign='right';c.fillStyle='#e9c46a';c.fillText(r.v,rx+rw,ry+11);
+    var by=ry+17,bh=8;c.fillStyle='rgba(255,255,255,.12)';L.rr(c,rx,by,rw,bh,4);c.fill();
+    r.z.forEach(function(q){c.fillStyle=COL[q.k]||COL.ok;c.fillRect(rx+rw*q.a/100,by,rw*q.w/100,bh)});
+    var nx=rx+rw*Math.max(0,Math.min(100,r.p))/100;c.fillStyle='#fff';c.fillRect(nx-1.5,by-2,3,bh+4);c.beginPath();c.moveTo(nx,by+bh+3);c.lineTo(nx-5,by+bh+10);c.lineTo(nx+5,by+bh+10);c.closePath();c.fill()});
+  c.restore()};
+/* schéma des étapes (remplace le simple rectangle des labos sans dessin) */
+L.schemaEtapes=function(c,w,h){
+  var bs=[].slice.call(document.querySelectorAll('#etapes button')),n=bs.length;if(!n)return;
+  var cur=0;bs.forEach(function(b,i){if(b.classList.contains('on'))cur=i});
+  var cols=w<520?2:3,rows=Math.ceil(n/cols),cw=Math.min(190,(w-40-(cols-1)*26)/cols),ch=48,gx=26,gy=26,tw=cols*cw+(cols-1)*gx,th=rows*ch+(rows-1)*gy,x0=(w-tw)/2,y0=Math.max(70,(h-th)/2-30);
+  c.save();c.textAlign='center';
+  for(var i=0;i<n;i++){var r=Math.floor(i/cols),k=i%cols,rr=r%2?cols-1-k:k,x=x0+rr*(cw+gx),y=y0+r*(ch+gy),on=i===cur,done=i<cur;
+    if(i<n-1){var r2=Math.floor((i+1)/cols),k2=(i+1)%cols,q2=r2%2?cols-1-k2:k2,x2=x0+q2*(cw+gx),y2=y0+r2*(ch+gy);c.strokeStyle='rgba(30,60,50,.55)';c.lineWidth=3;c.beginPath();
+      if(r===r2){var d=x2>x?1:-1;c.moveTo(x+(d>0?cw:0),y+ch/2);c.lineTo(x2+(d>0?0:cw),y2+ch/2)}else{c.moveTo(x+cw/2,y+ch);c.lineTo(x2+cw/2,y2)}c.stroke()}
+    c.fillStyle=on?'#e9c46a':done?'#2f8f5a':'rgba(255,255,255,.85)';L.rr(c,x,y,cw,ch,12);c.fill();c.lineWidth=on?3:1.5;c.strokeStyle=on?'#1b2a26':'rgba(30,60,50,.5)';c.stroke();
+    c.fillStyle=on||!done?'#1b2a26':'#fff';c.font='800 15px system-ui,sans-serif';c.fillText((i+1)+'',x+16,y+ch/2+5);
+    c.font=(on?'800 ':'600 ')+'13px system-ui,sans-serif';var t=bs[i].textContent.replace(/^\s*\d+\s*/,'').trim();c.fillText(t.length>18?t.slice(0,17)+'…':t,x+cw/2+8,y+ch/2+5)}
+  c.restore()};
 })();

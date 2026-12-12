@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de la forêt par étages · Kwélafé Production</title><link rel="stylesheet" href="labo.css">
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--panel2);border:1px solid var(--ligne);border-radius:999px;padding:6px 11px;font-size:13.5px;min-height:36px}
+.chip.vu{border-color:var(--vert)}
+.chip.on{background:var(--or);color:#1b2a26;border-color:var(--or);font-weight:700}
+.det{background:#12261f;border:1px solid var(--ligne);border-radius:12px;padding:9px 11px;margin:8px 0;font-size:14.5px;min-height:56px}
+.det i{color:var(--doux)}
+.det small{display:block;color:var(--doux);font-size:12px;margin-top:4px}
+.etage{border-radius:12px;padding:9px 11px;margin:6px 0 8px;font-size:14.5px}
+.etage b{display:block;font-size:16px}
+.cote{display:flex;gap:12px;margin:6px 0}
+.cote button{flex:1;padding:9px 6px;border-radius:12px;border:1px solid var(--ligne);background:var(--panel2);font-size:15px;min-height:44px}
+.cote button.on{background:var(--or);color:#1b2a26;border-color:var(--or);font-weight:700}
+.opts{display:grid;gap:7px;margin:8px 0}
+.opts button{background:var(--panel2);border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;text-align:left;font-size:14.5px;min-height:44px}
+.opts button.bon{background:#12361f;border-color:#3fbf7a}
+.opts button.mal{background:#3a1a1a;border-color:#d44}
+.opts button[disabled]{opacity:.9}
+.qt{font-size:16px;font-weight:650;margin:6px 0}
+.pg{height:8px;border-radius:6px;background:#0b1513;border:1px solid var(--ligne);overflow:hidden;margin:6px 0}
+.pg i{display:block;height:100%;background:var(--or);width:0}
+.inv{border-left:5px solid #d44;background:var(--panel2);border-radius:10px;padding:7px 10px;margin:6px 0;font-size:14px}
+.inv b{color:#ffb4a8}
+.inv small{display:block;color:var(--doux);font-size:12px}
+.etq{display:inline-block;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:700;margin-right:4px}
+</style></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>La forêt par étages<small>De la mer au sommet : quelles plantes à quelle altitude ?</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+
+<div class="etapes" id="etapes"><button data-e="1">1 Monter</button><button data-e="2">2 Qui pousse où ?</button><button data-e="3">3 Envahisseuses</button><button data-e="4">4 Bilan</button></div>
+<div id="e1"><h2>Monter dans les étages</h2><p>Choisis un côté de l'île, puis monte avec le curseur. À chaque étage, les plantes changent. Touche une plante pour la découvrir.</p>
+<div class="cote"><button id="bV" class="on">Côté au vent (est, sud-est)</button><button id="bS">Côté sous le vent (ouest)</button></div>
+<div id="e1c"></div><div id="inf" class="etage"></div><div id="e1n" class="doux"></div><div class="chips" id="chips"></div><div class="det" id="det">Choisis une plante dans la liste pour lire sa fiche.</div></div>
+<div id="e2"><h2>Qui pousse où ?</h2><p>Dix questions tirées au hasard dans une banque de plus de 200. Un indice t'aide, et chaque bonne réponse te fait avancer.</p>
+<div class="pg"><i id="pg"></i></div><div id="qz"></div><div class="ligne"><button class="btn gros" id="bNov">Nouvelle série</button></div></div>
+<div id="e3"><h2>Chaque milieu son envahisseuse</h2><p>Des plantes venues d'ailleurs prennent la place des plantes de l'île. Voici qui envahit quel étage. Depuis 2018, un arrêté interdit d'en introduire dans le milieu naturel de La Réunion.</p><div id="inv"></div></div>
+<div id="e4"><h2>Le bilan</h2><div id="e4t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer l'exploration</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Schéma pédagogique : les limites d'altitude sont des ordres de grandeur et varient de 100 à 300 m selon les sources, l'exposition et les nuages.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-flore.js"></script><script src="flore-donnees.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,F=Flore,E=F.E;
+var cv=L.fit($('cv'));
+var cote='V',vus={},rencontres={},sel=null,best=0,tour=null,fait=0;
+var N=F.P.length;
+var P=F.P.map(function(r){return{n:r[0],l:r[1],et:r[2].split(' '),t:r[3],note:r[4],s:r[5]}});
+var I=F.INV.map(function(r){return{n:r[0],l:r[1],et:r[2].split(' '),note:r[3],s:r[4]}});
+function dans(o,e){return o.et.indexOf(e)>=0}
+function rng(a){return a.length?a[Math.floor(Math.random()*a.length)]:null}
+function mel(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return L.esc(s)}
+function sep(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+
+/* ---------- Curseur d'altitude ---------- */
+var Alt=L.curseur($('e1c'),{id:'Alt',label:'Altitude',min:0,max:3070,step:10,val:0,fmt:function(v){return sep(v)+' m'},aide:'Environ 0,65 °C de moins tous les 100 m (Robert et Soulères, 1991).'});
+function etageCourant(){var e=F.etageA(Alt.get(),cote);return E[e]?e:'LI'}
+function majCote(){$('bV').classList.toggle('on',cote==='V');$('bS').classList.toggle('on',cote==='S')}
+$('bV').onclick=function(){cote='V';majCote();snd.pop(.15,600);maj()};
+$('bS').onclick=function(){cote='S';majCote();snd.pop(.15,600);maj()};
+
+/* ---------- Fiche d'étage et plantes ---------- */
+function lim(e){var o=E[e],c=o[cote];if(!c)return (cote==='V'?'Cet étage n\'existe pas côté au vent.':'Cet étage n\'existe pas côté sous le vent.');return 'environ '+sep(c[0])+' à '+sep(c[1])+' m'}
+function majInfo(){var e=etageCourant(),o=E[e],a=Alt.get(),froid=(a*0.0065).toFixed(1).replace('.',',');
+  $('inf').style.background=o.col;$('inf').style.color=o.txt;
+  $('inf').innerHTML='<b>'+esc(o.n)+'</b>'+esc(lim(e))+'. '+esc(o.r)+'<br><small>À '+sep(a)+' m, il fait environ '+froid+' °C de moins qu\'au bord de mer. Sources : '+esc(o.s)+'.</small>';
+  vus[e]=1;
+  var liste=P.filter(function(p){return dans(p,e)});
+  $('e1n').textContent=liste.length+' plantes dans cet étage, '+Object.keys(rencontres).length+' rencontrées sur '+N+' en tout.';
+  var h='<select class="choix" id="selPlante" aria-label="Choisir une plante"><option value="">Choisis une plante</option>';liste.forEach(function(p){h+='<option value="'+esc(p.n)+'"'+(sel===p.n?' selected':'')+'>'+esc(p.n)+(rencontres[p.n]?' ✓':'')+'</option>'});h+='</select>';
+  $('chips').innerHTML=h;
+  $('selPlante').onchange=function(){if(this.value)fiche(this.value)};
+}
+function fiche(nom){var p=null;P.forEach(function(q){if(q.n===nom)p=q});if(!p)return;sel=nom;
+  var premiere=!rencontres[nom];rencontres[nom]=1;
+  var nb=Object.keys(rencontres).length;
+  var ets=p.et.map(function(e){return '<span class="etq" style="background:'+E[e].col+';color:'+E[e].txt+'">'+esc(E[e].court)+'</span>'}).join('');
+  $('det').innerHTML='<b>'+esc(p.n)+'</b>'+(p.l?' <i>'+esc(p.l)+'</i>':'')+' · '+esc(p.t)+'<br>'+esc(p.note)+'<br>'+ets+'<small>Sources : '+esc(p.s)+'</small>';
+  snd.pop(.15,720);
+  if(premiere&&(nb===25||nb===50||nb===75||nb===100)){L.toast('Bravo : '+nb+' plantes rencontrées !');L.fxCentre('confettis',.4)}
+  majInfo();bilan();
+}
+
+/* ---------- Envahisseuses ---------- */
+(function(){var h='';F.ORDRE.forEach(function(e){var l=I.filter(function(x){return dans(x,e)});if(!l.length)return;
+  h+='<h2 style="color:'+E[e].col+'">'+esc(E[e].court)+'</h2>';
+  l.forEach(function(x){h+='<div class="inv"><b>'+esc(x.n)+'</b>'+(x.l?' <i>'+esc(x.l)+'</i>':'')+'<br>'+esc(x.note)+'<small>Sources : '+esc(x.s)+'</small></div>'})});
+  $('inv').innerHTML=h})();
+
+/* ---------- Questions : banque de plus de 200 ---------- */
+function nomE(e){return E[e].n}
+function fabrique(){var B=[];
+  P.forEach(function(p){
+    /* A : où pousse cette plante ? */
+    B.push({k:'A',p:p});
+    /* B : quelle plante pousse dans cet étage ? */
+    B.push({k:'B',p:p,e:rng(p.et)});
+  });
+  I.forEach(function(x){B.push({k:'C',p:x})});
+  [
+   {q:'À partir de quelle altitude environ commence la végétation altimontaine, côté au vent ?',o:['400 m','900 m','1 700 m','2 800 m'],b:2,ex:'Dès 1 700 m environ, au-dessus de la forêt (Département de La Réunion). Côté sous le vent, elle commence plus haut, vers 1 900 à 2 000 m.'},
+   {q:'Le tamarin des Hauts pousse environ entre :',o:['0 et 300 m','600 et 900 m','1 200 et 1 900 m','2 500 et 3 000 m'],b:2,ex:'Le tamarin des Hauts occupe les forêts de montagne de 1 200 à 1 900 m, à 11 à 17 °C de moyenne (Département de La Réunion).'},
+   {q:'Quand on monte de 1 000 m, la température baisse d\'environ :',o:['0,65 °C','1,5 °C','6,5 °C','15 °C'],b:2,ex:'Environ 0,65 °C par 100 m, donc à peu près 6,5 °C pour 1 000 m (Bois et Forêts des Tropiques, 1991).'},
+   {q:'Quelle forêt n\'existe que côté sous le vent ?',o:['La tamarinaie','La forêt semi-sèche','La forêt humide de basse altitude','La forêt de montagne'],b:1,ex:'La forêt semi-sèche occupe les basses pentes de l\'ouest, de la mer jusqu\'à 700 à 750 m environ.'},
+   {q:'Quelle part de la forêt semi-sèche d\'origine reste-t-il aujourd\'hui ?',o:['Environ 1 %','Environ 25 %','Environ 50 %','Environ 80 %'],b:0,ex:'Il n\'en reste qu\'environ 1 % (Bois et Forêts des Tropiques, 2008). C\'est pourquoi on la replante.'},
+   {q:'Combien d\'espèces d\'arbres sur un seul hectare à Mare-Longue (Saint-Philippe) ?',o:['4','40','400','4 000'],b:1,ex:'On y compte 40 espèces d\'arbres sur un seul hectare : c\'est la forêt la plus riche en arbres (Plantes natives de La Réunion).'},
+   {q:'Quel sommet est le plus haut de l\'île ?',o:['Le Piton des Neiges','Le Piton de la Fournaise','Le Piton Maïdo','Le Piton Bébour'],b:0,ex:'Le Piton des Neiges culmine à 3 071 m. Le cône du Piton de la Fournaise monte à 2 632 m.'},
+   {q:'Jusqu\'à quelle altitude monte la canne à sucre environ ?',o:['300 m','800 à 900 m','1 800 m','2 500 m'],b:1,ex:'La limite haute de la canne se situe vers 800 à 900 m (notes de l\'IRAT). Le géranium rosat prend la suite plus haut, à partir d\'environ 700 m.'}
+  ].forEach(function(x){B.push({k:'D',d:x})});
+  return B}
+var BANQUE=fabrique();
+function questionDe(m){var o,rep=[],bonne,q,ex,ind='';
+  if(m.k==='A'){var p=m.p,bonE=rng(p.et),mauv=mel(F.ORDRE.filter(function(e){return !dans(p,e)})).slice(0,3);
+    var ch=mel([bonE].concat(mauv));
+    q='Dans quel étage pousse « '+p.n+' »'+(p.l?' ('+p.l+')':'')+' ?';
+    o=ch.map(function(e){return nomE(e)});bonne=ch.indexOf(bonE);
+    ex=p.n+' : '+p.et.map(function(e){return E[e].court}).join(', ')+'. '+p.note;ind='Indice : '+p.t+'.'}
+  else if(m.k==='B'){var e=m.e,ok=m.p,faux=mel(P.filter(function(p){return !dans(p,e)})).slice(0,2);
+    var ch2=mel([ok].concat(faux));
+    q='Quelle plante pousse dans l\'étage « '+E[e].court+' » ?';
+    o=ch2.map(function(p){return p.n});bonne=ch2.indexOf(ok);
+    ex=ok.n+' pousse bien ici : '+ok.note;ind='Indice : '+lim(e)+'.'}
+  else if(m.k==='C'){var x=m.p,bE=rng(x.et),mv=mel(F.ORDRE.filter(function(e){return !dans(x,e)})).slice(0,3),ch3=mel([bE].concat(mv));
+    q='Dans quel étage trouve-t-on l\'envahisseuse « '+x.n+' » ?';
+    o=ch3.map(function(e){return nomE(e)});bonne=ch3.indexOf(bE);
+    ex=x.n+' : '+x.et.map(function(e){return E[e].court}).join(', ')+'. '+x.note;ind='Indice : une plante venue d\'ailleurs.'}
+  else{var d=m.d,idx=mel(d.o.map(function(_,i){return i}));q=d.q;o=idx.map(function(i){return d.o[i]});bonne=idx.indexOf(d.b);ex=d.ex;ind='Indice : pense aux étages que tu viens de parcourir.'}
+  return{q:q,o:o,b:bonne,ex:ex,ind:ind}}
+function nouvelleSerie(){tour={qs:mel(BANQUE).slice(0,10).map(questionDe),i:0,ok:0,rep:false};$('pg').style.width='0';afficheQ()}
+function afficheQ(){var t=tour,box=$('qz');
+  if(t.i>=t.qs.length){fini();return}
+  var q=t.qs[t.i];t.rep=false;
+  var h='<div class="qt">Question '+(t.i+1)+' sur 10</div><div class="qt">'+esc(q.q)+'</div>';
+  h+='<p class="doux">'+esc(q.ind)+'</p>';
+  h+='<div class="opts">';q.o.forEach(function(x,k){h+='<button data-k="'+k+'">'+esc(x)+'</button>'});h+='</div><div id="rq"></div>';
+  box.innerHTML=h;
+  box.querySelectorAll('.opts button').forEach(function(b){b.onclick=function(){repond(+b.getAttribute('data-k'))}});
+  $('pg').style.width=(t.i*10)+'%'}
+function repond(k){var t=tour,q=t.qs[t.i];if(t.rep)return;t.rep=true;
+  var bs=$('qz').querySelectorAll('.opts button');bs.forEach(function(b,j){b.disabled=true;if(j===q.b)b.classList.add('bon');else if(j===k)b.classList.add('mal')});
+  var ok=k===q.b;if(ok){t.ok++;snd.ding(.18,660);L.fxCentre('confettis',.25)}else snd.erreur();
+  $('rq').innerHTML='<div class="'+(ok?'bravo':'alerte')+'">'+(ok?'Bravo ! ':'Presque. ')+esc(q.ex)+'</div><div class="ligne"><button class="btn vert" id="bQs">'+(t.i>=9?'Voir mon résultat':'Question suivante ›')+'</button></div>';
+  $('bQs').onclick=function(){t.i++;afficheQ()};
+  bilan();maj2()}
+function fini(){var t=tour;best=Math.max(best,t.ok);$('pg').style.width='100%';
+  $('qz').innerHTML='<div class="'+(t.ok>=7?'bravo':'alerte')+'"><b>'+t.ok+' bonnes réponses sur 10.</b> '+(t.ok>=9?'Tu connais très bien les étages !':t.ok>=7?'Très bien, tu lis déjà la montagne comme un botaniste.':'Continue à explorer les étages, puis refais une série.')+'</div>';
+  bilan();maj2();etoilesMaj()}
+$('bNov').onclick=function(){snd.pop(.2,650);nouvelleSerie()};
+
+/* ---------- Étoiles et bilan ---------- */
+function nbVus(){return Object.keys(vus).length}
+function etoiles(){var s=0;if(nbVus()>=7)s=1;if(s>=1&&best>=7)s=2;if(s>=2&&best>=9)s=3;return s}
+function etoilesMaj(){var et=etoiles();if(et>0)L.gagner('flore',et,'la forêt par étages')}
+function bilan(){var et=etoiles();
+  $('e4t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Étages visités</td><td style="text-align:right"><b>'+nbVus()+' / 7</b></td></tr><tr><td>Plantes rencontrées</td><td style="text-align:right"><b>'+Object.keys(rencontres).length+' / '+N+'</b></td></tr><tr><td>Meilleure série</td><td style="text-align:right"><b>'+best+' / 10</b></td></tr></table><p class="doux">La semi-sèche n\'existe que côté sous le vent et la forêt humide de basse altitude que côté au vent : pense à changer de côté.</p>'}
+function maj2(){
+  function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+  var et=etoiles();
+  $('defi').innerHTML='<p>Monte de la mer au sommet, des deux côtés de l\'île, puis réponds aux questions.</p>'+l(et>=1,'Visiter les 7 étages ('+nbVus()+' / 7)')+l(et>=2,'Réussir 7 réponses sur 10 ('+best+' / 10)')+l(et>=3,'Réussir 9 réponses sur 10')+'<p class="src">Astuce : la forêt semi-sèche se visite côté sous le vent, entre 100 et 750 m. La forêt humide de basse altitude se visite côté au vent, entre 100 et 500 m.</p>'}
+function maj(){majInfo();maj2();bilan();$('hud').innerHTML='<span>'+sep(Alt.get())+' m</span><span>'+esc(E[etageCourant()].court)+'</span><span>Étages <b>'+nbVus()+' / 7</b></span>';etoilesMaj()}
+var wz=L.wizard(4,function(k){if(k===2&&!tour)nouvelleSerie();if(k===4)bilan();maj()});
+$('bRej').onclick=function(){vus={};rencontres={};best=0;tour=null;sel=null;Alt.set(0);cote='V';majCote();$('det').textContent='Choisis une plante dans la liste pour lire sa fiche.';wz.go(1);maj()};
+Alt.inp.addEventListener('input',maj);
+
+/* ---------- Dessin ---------- */
+function ya(a,base,top){return base-a/F.SOMMET*(base-top)}
+var PTS=[[0,0],[.1,380],[.22,1500],[.38,3071],[.52,2050],[.62,1950],[.78,2632],[.9,900],[1,0]];
+function haut(x){for(var i=0;i<PTS.length-1;i++){var a=PTS[i],b=PTS[i+1];if(x>=a[0]&&x<=b[0]){var u=(x-a[0])/(b[0]-a[0]);u=(1-Math.cos(u*Math.PI))/2;return a[1]+(b[1]-a[1])*u}}return 0}
+function coupe(c,x0,y0,w,h,alt,t){
+  var base=y0+h-28,top=y0+46,pad=8,W=w-pad*2,xs=function(u){return x0+pad+u*W};
+  c.fillStyle='#0f2a38';c.fillRect(x0,y0,w,h);
+  var g=c.createLinearGradient(0,y0,0,base);g.addColorStop(0,'#1b4a68');g.addColorStop(1,'#7ac0dc');c.fillStyle=g;c.fillRect(x0,y0,w,base-y0);
+  c.fillStyle='#1f6a9a';c.fillRect(x0,base,w,y0+h-base);
+  /* silhouette */
+  c.save();c.beginPath();c.moveTo(xs(0),base);var N=90;for(var i=0;i<=N;i++){var u=i/N;c.lineTo(xs(u),ya(haut(u),base,top))}c.lineTo(xs(1),base);c.closePath();c.clip();
+  var xp=xs(.38);
+  [['S',xs(0),xp],['V',xp,xs(1)]].forEach(function(sd){F.BANDES[sd[0]].forEach(function(b){var o=E[b[0]],actif=(sd[0]===cote&&b[0]===etageCourant());
+    c.globalAlpha=actif?1:.72;c.fillStyle=o.col;c.fillRect(sd[1],ya(b[2],base,top),sd[2]-sd[1],ya(b[1],base,top)-ya(b[2],base,top)+1);
+    if(actif){c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(sd[1]+1,ya(b[2],base,top)+1,sd[2]-sd[1]-2,ya(b[1],base,top)-ya(b[2],base,top)-2)}})});
+  c.globalAlpha=1;c.restore();
+  c.strokeStyle='#0b1513';c.lineWidth=1.5;c.beginPath();for(var j=0;j<=N;j++){var uu=j/N;c[j?'lineTo':'moveTo'](xs(uu),ya(haut(uu),base,top))}c.stroke();
+  /* ligne d'altitude et repère */
+  var yy=ya(alt,base,top);c.strokeStyle='#ffe08a';c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(x0+pad,yy);c.lineTo(x0+w-pad,yy);c.stroke();c.setLineDash([]);
+  var mx=null;if(cote==='S'){for(var a=0;a<=1;a+=.004){if(a<=.38&&haut(a)>=alt){mx=a;break}}}else{for(var b2=1;b2>=.38;b2-=.004){if(haut(b2)>=alt){mx=b2;break}}}
+  if(mx==null)mx=.38;
+  c.fillStyle='#ffe08a';c.strokeStyle='#1b2a26';c.lineWidth=2;c.beginPath();c.arc(xs(mx),yy,6,0,7);c.fill();c.stroke();
+  /* étiquettes */
+  c.font='600 11px system-ui';c.fillStyle='#e8f4f8';c.textAlign='left';c.fillText('Ouest, sous le vent',x0+pad,y0+h-6);c.textAlign='right';c.fillText('Est, au vent',x0+w-pad,y0+h-6);c.textAlign='center';
+  c.fillStyle='#fff';c.fillText('Piton des Neiges 3 071 m',xp+4,ya(F.SOMMET,base,top)+14);c.fillStyle='#0b1513';
+  c.textAlign='right';c.fillStyle='#cfe6ee';[0,1000,2000,3000].forEach(function(a){c.fillText(sep(a)+' m',x0+w-pad,ya(a,base,top)-2)});c.textAlign='left';
+}
+/* petits dessins de plantes */
+function sw(t,k){return Math.sin(t*1.3+k)*2}
+function tronc(c,x,y,hh,l,col){c.fillStyle=col||'#5a3a1a';c.fillRect(x-l/2,y-hh,l,hh)}
+function rond(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function arbre(c,x,y,s,col,col2,t,k){tronc(c,x,y,40*s,5*s);var o=sw(t,k);rond(c,x+o,y-48*s,17*s,col2);rond(c,x-12*s+o,y-40*s,13*s,col);rond(c,x+12*s+o,y-40*s,13*s,col);rond(c,x+o,y-56*s,12*s,col)}
+function palme(c,x,y,s,t,k){c.strokeStyle='#6a4a2a';c.lineWidth=4*s;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+4*s,y-35*s,x+2*s+sw(t,k),y-62*s);c.stroke();var tx=x+2*s+sw(t,k),ty=y-62*s;c.strokeStyle='#2f8a3a';c.lineWidth=2.4*s;for(var i=-3;i<=3;i++){c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+i*10*s,ty-12*s,tx+i*15*s,ty+8*s+Math.abs(i)*3*s);c.stroke()}}
+function latanier(c,x,y,s,t,k){c.fillStyle='#7a5a3a';c.fillRect(x-3*s,y-22*s,6*s,22*s);var tx=x,ty=y-24*s;c.strokeStyle='#8aa23a';c.lineWidth=2*s;for(var i=-4;i<=4;i++){c.beginPath();c.moveTo(tx,ty);c.lineTo(tx+i*7*s+sw(t,k),ty-14*s+Math.abs(i)*1.6*s);c.stroke()}}
+function fougere(c,x,y,s,t,k,hh){c.fillStyle='#5a4028';c.fillRect(x-3*s,y-hh*s,6*s,hh*s);var tx=x,ty=y-hh*s;c.strokeStyle='#3f9a3f';c.lineWidth=2.2*s;for(var i=-4;i<=4;i++){c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+i*9*s,ty-10*s,tx+i*13*s+sw(t,k),ty+10*s+Math.abs(i)*2*s);c.stroke()}}
+function tamarin(c,x,y,s,t,k){c.strokeStyle='#5a3a1a';c.lineWidth=5*s;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-6*s,y-30*s,x+4*s,y-50*s);c.stroke();var o=sw(t,k);c.fillStyle='#7aa23a';[[-18,-52,22,7],[10,-58,24,7],[-4,-66,20,6]].forEach(function(q){c.beginPath();c.ellipse(x+q[0]*s+o,y+q[1]*s,q[2]*s,q[3]*s,0,0,7);c.fill()});c.fillStyle='#5a8a2a';c.beginPath();c.ellipse(x+o,y-50*s,16*s,5*s,0,0,7);c.fill()}
+function calumet(c,x,y,s,t,k){c.strokeStyle='#b8c050';c.lineWidth=2*s;for(var i=-3;i<=3;i++){c.beginPath();c.moveTo(x+i*3*s,y);c.quadraticCurveTo(x+i*6*s,y-26*s,x+i*9*s+sw(t,k+i),y-44*s);c.stroke()}c.fillStyle='#8aa23a';for(var j=-3;j<=3;j++){c.beginPath();c.ellipse(x+j*9*s+sw(t,k+j),y-44*s,5*s,2*s,.6,0,7);c.fill()}}
+function buisson(c,x,y,s,col,t,k,fl){var o=sw(t,k)*.5;rond(c,x+o,y-9*s,11*s,col);rond(c,x-10*s+o,y-5*s,8*s,col);rond(c,x+10*s+o,y-5*s,8*s,col);if(fl){c.fillStyle=fl;for(var i=0;i<5;i++){c.beginPath();c.arc(x-8*s+i*4*s+o,y-12*s+(i%2)*5*s,1.6*s,0,7);c.fill()}}}
+function vacoa(c,x,y,s,t,k){c.strokeStyle='#7a5a3a';c.lineWidth=2.2*s;for(var i=-2;i<=2;i++){c.beginPath();c.moveTo(x+i*5*s,y);c.lineTo(x+i*1.5*s,y-20*s);c.stroke()}c.fillStyle='#7a5a3a';c.fillRect(x-2.5*s,y-44*s,5*s,26*s);var tx=x,ty=y-44*s;c.strokeStyle='#4a9a3a';c.lineWidth=2.6*s;for(var j=-3;j<=3;j++){c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+j*9*s,ty-14*s,tx+j*14*s+sw(t,k),ty+8*s);c.stroke()}}
+function herbes(c,x,y,s,col,t,k){c.strokeStyle=col;c.lineWidth=1.5*s;for(var i=-3;i<=3;i++){c.beginPath();c.moveTo(x+i*2*s,y);c.lineTo(x+i*3.4*s+sw(t,k+i)*.4,y-11*s);c.stroke()}}
+function roche(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x-16*s,y);c.lineTo(x-9*s,y-13*s);c.lineTo(x+6*s,y-17*s);c.lineTo(x+17*s,y);c.closePath();c.fill();c.fillStyle='#c8d880';[[-6,-9],[3,-12],[8,-6]].forEach(function(q){c.beginPath();c.arc(x+q[0]*s,y+q[1]*s,2*s,0,7);c.fill()})}
+function barbes(c,x,y,l,t,k){c.strokeStyle='#a8c8a0';c.lineWidth=1.2;for(var i=0;i<5;i++){c.beginPath();c.moveTo(x+i*3,y);c.quadraticCurveTo(x+i*3+sw(t,k+i),y+l*.5,x+i*3+sw(t,k+i)*1.5,y+l);c.stroke()}}
+var bird={x:-99,y:-99,r:34};
+function oiseau(c,x,y,s,t){var bob=Math.sin(t*3)*.8*s;bird.x=x;bird.y=y-14*s;bird.r=34*s;
+  c.strokeStyle='#5a3a1a';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(x-34*s,y+2);c.quadraticCurveTo(x,y-3,x+36*s,y+3);c.stroke();
+  c.save();c.translate(x,y+bob);c.scale(s,s);
+  c.fillStyle='#8a8f96';c.beginPath();c.ellipse(1,-9,10,8,.1,0,7);c.fill();c.fillStyle='#c8602a';c.beginPath();c.ellipse(-2,-12,9,5,.2,0,7);c.fill();
+  c.fillStyle='#202840';c.beginPath();c.arc(6,-19,6.5,0,7);c.fill();c.beginPath();c.moveTo(1,-22);c.lineTo(-3,-29);c.lineTo(5,-24);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(8,-19,1.6,0,7);c.fill();c.fillStyle='#3a7ae0';c.beginPath();c.moveTo(11,-20);c.lineTo(18,-18);c.lineTo(11,-16);c.closePath();c.fill();
+  c.strokeStyle='#c8602a';c.lineWidth=4;c.beginPath();c.moveTo(-9,-8);c.lineTo(-24,-2+Math.sin(t*4)*1.5);c.stroke();c.restore()}
+cv.cv.addEventListener('pointerdown',function(ev){var p=cv.pos(ev),dx=p.x-bird.x,dy=p.y-bird.y;if(dx*dx+dy*dy<bird.r*bird.r){snd.pop(.2,900);L.toast('<b>Tchitrec des Mascareignes</b> (oiseau la Vierge) : dos roux, ventre gris clair, bec bleu à pointe noire. Un oiseau de la forêt.',5200)}});
+function vue(c,x0,y0,w,h,t){
+  var e=etageCourant(),u=Math.min(w,h)/190,gy=y0+h*.78,alt=Alt.get();
+  c.save();c.beginPath();c.rect(x0,y0,w,h);c.clip();
+  var sky={LI:['#8ed0f0','#e4f4f8'],SS:['#a8d8ec','#f2e8c8'],HB:['#9ccbb8','#d4ece0'],HM:['#bcd8d0','#e0eee8'],MO:['#c8d8d6','#e8eeee'],TA:['#cfdde4','#eaf0f2'],AL:['#a8c4ee','#eef2fa']}[e];
+  var g=c.createLinearGradient(0,y0,0,gy);g.addColorStop(0,sky[0]);g.addColorStop(1,sky[1]);c.fillStyle=g;c.fillRect(x0,y0,w,h);
+  if(e==='LI'){c.fillStyle='#3a8ac0';c.fillRect(x0,y0+h*.5,w,h*.1);c.fillStyle='#fff';for(var q=0;q<6;q++){c.fillRect(x0+((q*57+t*20)%w),y0+h*.5+q%2*6,18,2)}}
+  var gc={LI:'#e6cf8a',SS:'#b88a45',HB:'#2a6a3a',HM:'#356f45',MO:'#2a5a4a',TA:'#4a6a3a',AL:'#7a6258'}[e];
+  c.fillStyle=gc;c.fillRect(x0,gy,w,y0+h-gy);
+  if(e==='MO'||e==='TA'||e==='HM'||e==='AL'){c.fillStyle='rgba(255,255,255,.22)';for(var m=0;m<3;m++){c.beginPath();c.ellipse(x0+((m*140+t*8)%(w+80))-40,y0+h*(.28+m*.1),70*u,10*u,0,0,7);c.fill()}}
+  c.translate(x0,gy);
+  var dens=clamp(1-Math.max(0,alt-2200)/1000,.35,1);
+  function X(f){return w*f}
+  if(e==='LI'){buisson(c,X(.18),0,u*1.5,'#6aa03a',t,1,'#fff');buisson(c,X(.62),0,u*1.3,'#6aa03a',t,2,'#fff');vacoa(c,X(.8),0,u*1.2,t,3);herbes(c,X(.4),0,u*1.4,'#5a9a3a',t,4);herbes(c,X(.5),0,u*1.1,'#5a9a3a',t,5);
+    c.fillStyle='#4a9a3a';for(var p=0;p<6;p++){c.beginPath();c.ellipse(X(.28)+p*u*9,u*5+(p%2)*3,6*u,3*u,0,0,7);c.fill()}c.fillStyle='#e87ab0';c.beginPath();c.arc(X(.33),u*3,3*u,0,7);c.fill()}
+  else if(e==='SS'){arbre(c,X(.2),0,u*.9,'#7a8a3a','#8a9a46',t,1);arbre(c,X(.52),0,u*.75,'#6a7a30','#7a8a3c',t,2);latanier(c,X(.36),0,u*1.4,t,3);latanier(c,X(.76),0,u*1.3,t,4);buisson(c,X(.62),0,u*1.1,'#7a8a3a',t,5);herbes(c,X(.1),0,u*1.4,'#d8b860',t,6);herbes(c,X(.9),0,u*1.4,'#d8b860',t,7);roche(c,X(.46),0,u*1.1,'#8a6a4a')}
+  else if(e==='HB'){arbre(c,X(.14),0,u*1.15,'#1f7a35','#2a8a42',t,1);arbre(c,X(.5),0,u*1.3,'#1f7a35','#2f9a4a',t,2);arbre(c,X(.86),0,u*1.1,'#1f7a35','#2a8a42',t,3);palme(c,X(.3),0,u*1.3,t,4);palme(c,X(.7),0,u*1.2,t,5);fougere(c,X(.4),0,u*.8,t,6,12);fougere(c,X(.6),0,u*.7,t,7,10);
+    c.strokeStyle='rgba(200,220,255,.45)';c.lineWidth=1;for(var r=0;r<14;r++){var rx=X((r*.071+t*.03)%1);c.beginPath();c.moveTo(rx,-h*.7);c.lineTo(rx-4,-h*.7+16)}c.stroke()}
+  else if(e==='HM'){arbre(c,X(.16),0,u*1.2,'#2f8a4a','#3f9a5a',t,1);arbre(c,X(.84),0,u*1.15,'#2f8a4a','#3f9a5a',t,2);fougere(c,X(.34),0,u*1.1,t,3,28);fougere(c,X(.64),0,u*1.0,t,4,24);vacoa(c,X(.5),0,u*1.1,t,5);vacoa(c,X(.92),0,u*.8,t,6);herbes(c,X(.22),0,u*1.2,'#4aa05a',t,7)}
+  else if(e==='MO'){fougere(c,X(.2),0,u*1.5,t,1,44);fougere(c,X(.5),0,u*1.7,t,2,52);fougere(c,X(.8),0,u*1.4,t,3,40);arbre(c,X(.08),0,u*1.3,'#1f6a58','#2a7a68',t,4);arbre(c,X(.94),0,u*1.3,'#1f6a58','#2a7a68',t,5);barbes(c,X(.1),-u*56,u*22,t,1);barbes(c,X(.9),-u*56,u*20,t,2);roche(c,X(.36),0,u*1.1,'#4a6a5a');roche(c,X(.66),0,u*1.0,'#4a6a5a')}
+  else if(e==='TA'){tamarin(c,X(.18),0,u*1.5,t,1);tamarin(c,X(.5),0,u*1.7,t,2);tamarin(c,X(.82),0,u*1.4,t,3);calumet(c,X(.34),0,u*1.4,t,4);calumet(c,X(.66),0,u*1.3,t,5);herbes(c,X(.1),0,u*1.3,'#5a9a6a',t,6);herbes(c,X(.9),0,u*1.3,'#5a9a6a',t,7)}
+  else{var n=Math.max(2,Math.round(5*dens));for(var b=0;b<n;b++){buisson(c,X((b+.6)/(n+.2)),0,u*(1.4+(b%2)*.4),b%2?'#7a8a6a':'#5a7a4a',t,b,b%3===0?'#e8d84a':'#fff')}
+    c.fillStyle='#6a7ee8';for(var m2=0;m2<8;m2++){c.beginPath();c.arc(X(.1+m2*.1),u*3+(m2%3)*3,2*u,0,7);c.fill()}roche(c,X(.3),0,u*1.4,'#6a5a58');roche(c,X(.74),0,u*1.2,'#6a5a58');herbes(c,X(.5),0,u*1.4,'#b8b890',t,3)}
+  c.restore();
+  c.font='700 12px system-ui';var tx=E[e].court+' · '+sep(alt)+' m',tw=c.measureText(tx).width+16;c.fillStyle='rgba(11,21,19,.8)';L.rr(c,x0+w/2-tw/2,y0+h-26,tw,20,10);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(tx,x0+w/2,y0+h-12);c.textAlign='left';
+  oiseau(c,x0+w-62,y0+h*.2,clamp(u,.8,1.4),t);
+}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,alt=Alt.get();
+  c.fillStyle='#0b1513';c.fillRect(0,0,w,h);
+  if(w>h*1.15){var w1=Math.round(w*.6);coupe(c,0,0,w1,h,alt,t);vue(c,w1,0,w-w1,h,t)}
+  else{var h1=Math.round(h*.5);coupe(c,0,0,w,h1,alt,t);vue(c,0,h1,w,h-h1,t)}}
+L.pourquoi($('pq'),[
+ {q:'Pourquoi la végétation change-t-elle quand on monte ?',r:'C\'est surtout le climat qui trie les plantes : la température baisse d\'environ 0,65 °C tous les 100 m, et les pluies comme le vent changent avec l\'altitude et l\'exposition. À chaque étage, une même plante n\'est plus à son aise et d\'autres prennent le relais.',src:'Plantes natives de La Réunion (CBNM) ; Bois et Forêts des Tropiques n° 229 (1991)'},
+ {q:'Pourquoi le côté au vent et le côté sous le vent ne se ressemblent-ils pas ?',r:'Les alizés apportent la pluie à l\'est et au sud-est : la forêt y est humide jusqu\'au bord de mer. À l\'ouest, plus sec, c\'est la forêt semi-sèche qui occupait les basses pentes. Les limites des étages sont aussi plus hautes sous le vent.',src:'Plantes natives de La Réunion (CBNM) ; Bois et Forêts des Tropiques n° 229'},
+ {q:'Pourquoi les altitudes changent-elles d\'un livre à l\'autre ?',r:'Les étages ne sont pas des murs : leurs limites bougent selon la pente, les nuages et les sources. Par exemple, la tamarinaie est donnée de 1 200 à 1 900 m par le Département, et de 1 500 à 1 900 m côté sous le vent par une revue forestière. Le labo garde des valeurs moyennes et le dit.',src:'Département de La Réunion (fiche tamarinaie) ; Bois et Forêts des Tropiques n° 229'},
+ {q:'Que reste-t-il de la forêt semi-sèche ?',r:'Environ 1 % de la forêt semi-sèche d\'origine. Elle est menacée par les incendies et par des plantes envahissantes comme la liane papillon. Le Parc national replante des espèces comme le bois de senteur blanc pour la restaurer.',src:'Bois et Forêts des Tropiques n° 295 (2008) ; Parc national de La Réunion'},
+ {q:'Pourquoi le tamarin des Hauts est-il si important ?',r:'C\'est un arbre endémique, appelé « chêne de Bourbon ». Son bois est relativement tendre (dureté moyenne 2,3, densité 0,6 à 15 % d\'humidité) et facile à travailler : on en a fait des meubles, des planches et des bardeaux. Il pousse entre 11 et 17 °C, sous plus de 1 500 mm de pluie.',src:'Bois et Forêts des Tropiques n° 229 ; Département de La Réunion'},
+ {q:'Comment la forêt revient-elle sur une coulée de lave ?',r:'Les lichens arrivent les premiers, puis les mousses, les fougères et les premiers arbustes. Ils préparent le sol, donnent de l\'ombre, et la forêt complexe de bois de couleurs s\'installe peu à peu, en une dizaine d\'années à plus de deux siècles selon les coulées.',src:'Université de La Réunion (HAL) ; Techno-science'},
+ {q:'Combien de plantes vivent ici, et combien viennent d\'ailleurs ?',r:'L\'île compte 848 espèces indigènes, dont 28 % sont endémiques. Elle accueillerait aussi plus de 1 500 espèces exotiques, dont 129 envahissantes. Près de 70 % de la végétation indigène a disparu. Chaque milieu a ses envahisseuses : choka et liane papillon en basse altitude sèche, longose et mimosa dans la montagne, ajonc d\'Europe en haut.',src:'ONF (priorisation des plantes exotiques envahissantes) ; INSEE ; Département de La Réunion'},
+ {q:'Et les cultures des autres labos, jusqu\'où montent-elles ?',r:'La canne à sucre s\'arrête vers 800 à 900 m. Le géranium rosat, lui, se cultive dans les hauts : sa limite basse officielle était fixée à 700 m, et dans les faits elle suit la limite haute de la canne.',src:'IRAT et CIRAD, notes sur les cultures des hauts sous le vent (1985)'}
+]);
+L.init({jeu:'flore',onMode:function(){maj();if(tour&&!tour.rep)afficheQ()}});
+L.loop(function(){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:'flore',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{alt:Alt.get(),k:wz.cur()}}});
+wz.go(1);maj();
+window.__fl={Alt:Alt,wz:wz,get cote(){return cote},set cote(v){cote=v;majCote();maj()},etoiles:etoiles,get tour(){return tour},fiche:fiche,N:N,BANQUE:BANQUE,get vus(){return vus}};
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

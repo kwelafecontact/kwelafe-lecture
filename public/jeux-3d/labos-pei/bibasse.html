@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pickles de bibasse · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Pickles de bibasse<small>Un achard de fruit, sucré, acide et épicé</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Préparer</button><button data-e="2">2 Saumure</button><button data-e="3">3 Épices</button><button data-e="4">4 Confiture</button><button data-e="5">5 Conserver</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Choisir et préparer les bibasses</h2><p>La bibasse est la nèfle du Japon. Pour des pickles, on prend un fruit encore ferme, on retire les gros noyaux non comestibles et on coupe en morceaux réguliers.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>La saumure</h2><p>Le sel fait sortir un peu d’eau du fruit, le vinaigre acidifie et protège. Il faut assez d’acidité pour que le pot se garde, mais pas trop pour que le fruit reste agréable.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Les épices et la mise en pot</h2><p>Comme pour un achard : curcuma, ail, gingembre et un peu de piment. Les pots doivent être propres et ébouillantés pour garder les pickles en sécurité.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Une autre voie : la confiture</h2><p>La bibasse contient beaucoup de pectine, surtout dans la peau et autour des noyaux, ce qui la rend idéale pour les confitures et les gelées.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Garder en bocal</h2><p>Les pots doivent être bien propres et ébouillantés. On les remplit à chaud, on les ferme tout de suite, puis on les retourne le temps du refroidissement.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Les pickles de bibasse sont une adaptation du principe de l’achard réunionnais, pas une recette traditionnelle attestée. Sources : Futura, OQLF, Consoglobe, France.fr, Réunion Tourisme.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Prépare des pickles de bibasse croquants, acides, parfumés et sûrs.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-bibasse.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Ma=L.curseur($('e1c'),{id:'Ma',label:"Maturité du fruit",min:1,max:10,step:1,val:10,fmt:function(v){return v<=3?'très vert':v<=7?'ferme':'très mûr'},aide:"Un fruit ferme tient mieux dans le vinaigre. Très mûr, il se défait."});
+var Dn=L.curseur($('e1c'),{id:'Dn',label:"Noyaux retirés",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Les gros pépins brillants ne se mangent pas."});
+var Mo=L.curseur($('e1c'),{id:'Mo',label:"Taille des morceaux",min:1,max:10,step:1,val:9,fmt:function(v){return v<=3?'petits':v<=7?'moyens':'gros'},aide:"Des morceaux réguliers se parfument de façon égale."});
+var bFe=L.barre($('e1j'),{label:"Fermeté du fruit",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bDn=L.barre($('e1j'),{label:"Noyaux retirés",min:0,max:100,zones:[[0, 60, "mal"], [60, 90, "warn"], [90, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Se=L.curseur($('e2c'),{id:'Se',label:"Sel (en % du poids)",min:0,max:8,step:0.5,val:7,fmt:function(v){return fr(v)+' %'},aide:"Quelques pourcents suffisent."});
+var Vi=L.curseur($('e2c'),{id:'Vi',label:"Vinaigre dans le liquide",min:0,max:60,step:1,val:5,fmt:function(v){return v+' %'},aide:"Environ la moitié de vinaigre, pour une bonne acidité."});
+var Ti=L.curseur($('e2c'),{id:'Ti',label:"Temps de dégorgement",min:0,max:120,step:5,val:5,fmt:function(v){return v+' min'},aide:"Laisse le sel travailler un peu avant de rincer."});
+var bAc=L.barre($('e2j'),{label:"Acidité de la saumure",min:0,max:100,zones:[[0, 60, "mal"], [60, 95, "ok"], [95, 100, "warn"]],fmt:function(v){return Math.round(v)+' %'}});
+var bDg=L.barre($('e2j'),{label:"Fruit bien dégorgé",min:0,max:100,zones:[[0, 40, "mal"], [40, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSl=L.barre($('e2j'),{label:"Sel",min:0,max:100,zones:[[0, 25, "warn"], [25, 55, "ok"], [55, 100, "mal"]],fmt:function(v){return Math.round(v)+' %'}});
+var Cu=L.curseur($('e3c'),{id:'Cu',label:"Curcuma",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Il colore et parfume en douceur."});
+var Gi=L.curseur($('e3c'),{id:'Gi',label:"Ail et gingembre",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Ils donnent du relief sans masquer le fruit."});
+var Pi=L.curseur($('e3c'),{id:'Pi',label:"Piment",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Un peu de piment suffit pour garder le goût du fruit."});
+var St=L.curseur($('e3c'),{id:'St',label:"Pots ébouillantés",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Des pots bien propres et chauds protègent les pickles."});
+var bPa=L.barre($('e3j'),{label:"Parfum équilibré",min:0,max:100,zones:[[0, 45, "mal"], [45, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPo=L.barre($('e3j'),{label:"Pots sûrs",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function parfum(){return (plat(Cu.get(),30,60,25)+plat(Gi.get(),30,60,25)+plat(Pi.get(),15,50,25))/3}
+var Zq=L.curseur($('e4c'),{id:'Zq',label:'Fruits dénoyautés par kilo',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On retire les gros noyaux avant de cuire.'});
+var Zu=L.curseur($('e4c'),{id:'Zu',label:'Sucre ajouté',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Environ 600 g de sucre pour 1 kg de fruits dénoyautés, selon une recette.'});
+var Zj=L.curseur($('e4c'),{id:'Zj',label:'Jus de citron',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un peu de citron équilibre le goût.'});
+var bZc=L.barre($('e4j'),{label:'Confiture réussie',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Zb=L.curseur($('e5c'),{id:'Zb',label:'Pots ébouillantés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une dizaine de minutes dans l\'eau bouillante.'});
+var Zf=L.curseur($('e5c'),{id:'Zf',label:'Pots remplis à chaud et fermés vite',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On ferme immédiatement après le remplissage.'});
+var Zr=L.curseur($('e5c'),{id:'Zr',label:'Pots retournés pour refroidir',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Pour les confitures, on retourne les pots.'});
+var bZb=L.barre($('e5j'),{label:'Bien conservé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function cf(){return clamp((.3+.7*Zq.get()/100)*(.3+.7*plat(Zu.get(),50,70,30)*1)*(.5+.5*Zj.get()/100),0,1)}
+function cs2(){return clamp((.3+.7*Zb.get()/100)*(.3+.7*Zf.get()/100)*(.5+.5*Zr.get()/100),0,1)}
+function note(){var b0=(.12*plat(Ma.get(),4,7,2.5)+.08*Dn.get()/100+.07*plat(Mo.get(),3,6,3)+.15*sat(Vi.get()/45)*(Vi.get()>55?.8:1)+.1*plat(Ti.get(),20,45,20)+.08*plat(Se.get(),2,3.5,1.5)+.15*parfum()+.25*St.get()/100);return clamp(b0*0.8+(cf()*.5+cs2()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Ma.set(10);Dn.set(20);Mo.set(9);Se.set(7);Vi.set(5);Ti.set(5);Cu.set(0);Gi.set(10);Pi.set(90);St.set(20);Zq.set(10);Zu.set(10);Zj.set(10);Zb.set(10);Zf.set(10);Zr.set(10);}
+function maj(){bZc.set(cf()*100);bZb.set(cs2()*100);bFe.set(plat(Ma.get(),4,7,2.5)*100);bDn.set(Dn.get());bAc.set(Vi.get()/60*100);bDg.set(plat(Ti.get(),20,45,20)*100);bSl.set(Se.get()/8*100);bPa.set(parfum()*100);bPo.set(St.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Acidité <b>'+Math.round(Vi.get()/60*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Des pickles de bibasse corrects, sans danger")+lg(et>=2,"Un fruit ferme, bien dégorgé et acide à point")+lg(et>=3,"Un parfum équilibré et des pots irréprochables")+'<p class="src">Astuce : fruit ferme (5 à 6), tous les noyaux retirés, morceaux moyens, 3 % de sel, 45 % de vinaigre, 30 minutes de dégorgement, curcuma, ail et gingembre à 45 %, un peu de piment et des pots ébouillantés à fond.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Fermeté du fruit",Math.round(plat(Ma.get(),4,7,2.5)*100)+' %')+row("Acidité",Math.round(Vi.get()/60*100)+' %')+row("Parfum",Math.round(parfum()*100)+' %')+row("Pots",St.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : des pickles de bibasse croquants et parfumés.":et>=1?"Bon travail. Regarde le vinaigre, le dégorgement et les pots.":"Les pickles risquent de se défaire ou de mal se conserver : reprends le fruit, la saumure ou les pots.")+'</p><p class="src">'+'Modèle pédagogique. Pour des conserves réelles, suis une recette vérifiée et les règles d’hygiène.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("bibasse",et,"les pickles de bibasse")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f6e9c8","#d9a640");L.schemaEtapes(c,w,h);
+ L.etiq(c,"pickles de bibasse",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Ma,Dn,Mo,Se,Vi,Ti,Cu,Gi,Pi,St,Zq,Zu,Zj,Zb,Zf,Zr].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Qu’est-ce que la bibasse ?", "r": "C’est la nèfle du Japon, le fruit du bibacier (Eriobotrya japonica). À La Réunion on l’appelle bibasse. Sa chair juteuse et légèrement acidulée entoure de gros noyaux bruns qui ne se mangent pas.", "src": "Consoglobe ; Futura Sciences ; OQLF (Vitrine linguistique)."}, {"q": "Quand mûrit-elle ?", "r": "Les sources donnent des périodes proches : d’avril à juin pour l’une, de mai à juillet pour une autre. On retient surtout mai et juin. Ces dates décrivent surtout la France hexagonale et je n’ai pas trouvé de calendrier précis pour La Réunion.", "src": "Futura Sciences ; Consoglobe."}, {"q": "Pourquoi des pickles de bibasse ?", "r": "L’achard réunionnais est une préparation de légumes émincés au vinaigre, au curcuma, à l’ail et au gingembre, parfois avec des fruits verts. Les pickles de bibasse reprennent ce principe avec un fruit acidulé. C’est une adaptation, pas une recette traditionnelle attestée.", "src": "France.fr, « L’essentiel de la gastronomie réunionnaise » ; Réunion Tourisme, recette des achards."}, {"q": "La bibasse se prête-t-elle aux conserves ?", "r": "Oui : elle contient beaucoup de pectine, ce qui la rend idéale en confiture ou en gelée, et elle accompagne aussi des plats salés comme la volaille.", "src": "Futura Sciences ; Consoglobe."}, {"q": "Pourquoi du vinaigre et des pots ébouillantés ?", "r": "Le vinaigre rend le milieu acide, où les microbes dangereux se développent mal. Les pots bien propres et chauds évitent de les introduire. C’est un principe général de conserverie, valable pour tous les pickles.", "src": "Principe général de conservation ; Réunion Tourisme (les achards se gardent plusieurs jours)."}, {"q": "Le labo donne-t-il une vraie recette ?", "r": "Non. Les pourcentages de sel et de vinaigre sont des ordres de grandeur pour comprendre. Pour de vraies conserves, il faut une recette contrôlée.", "src": "Modèle pédagogique."},
+ {q:'Pourquoi la bibasse fait-elle de bonnes confitures ?',r:'Elle contient beaucoup de pectine, la substance qui fait prendre les confitures et les gelées. Sa pectine se trouve surtout dans la peau et autour des noyaux.',src:'Futura Sciences (nèfle) ; Jardiner Malin (nèfles du Japon)'},
+ {q:'Quelle quantité de sucre ?',r:'Une recette donne 1 kg de fruits dénoyautés pour 600 g de sucre et le jus d\'un citron, avec 25 minutes de cuisson à petits bouillons. Le labo reste un ordre de grandeur, pas une recette.',src:'Jardiner Malin (nèfles du Japon et amélanchier)'},
+ {q:'Comment bien garder les pots ?',r:'Les pots se font bouillir une dizaine de minutes puis on les retourne sur un linge propre. Le plus simple est de remplir le pot à chaud, à ras bord, et de le retourner aussitôt. Les gelées, elles, ne se retournent pas.',src:'Consoglobe (astuces confitures)'},
+ {q:'Combien de temps se garde-t-elle fraîche ?',r:'Au réfrigérateur, une semaine au plus. Il vaut mieux la transformer vite en compote, gelée ou sirop. À La Réunion, la saison tourne autour d\'avril à juin ou de mai à juillet selon les sources.',src:'Jardiner Malin ; QOOQ (nèfle du Japon)'}
+]);
+L.init({jeu:"bibasse",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"bibasse",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zq:Zq.get(),Zu:Zu.get(),Zj:Zj.get(),Zb:Zb.get(),Zf:Zf.get(),Zr:Zr.get(),Ma:Ma.get(),Dn:Dn.get(),Mo:Mo.get(),Se:Se.get(),Vi:Vi.get(),Ti:Ti.get(),Cu:Cu.get(),Gi:Gi.get(),Pi:Pi.get(),St:St.get()}}}});
+window.__bb={Zq:Zq,Zu:Zu,Zj:Zj,Zb:Zb,Zf:Zf,Zr:Zr,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

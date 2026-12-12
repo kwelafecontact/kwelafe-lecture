@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le sel à la main · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le sel à la main<small>Récolter à la Pointe au Sel, à Saint-Leu</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Préparer</button><button data-e="2">2 Cristalliser</button><button data-e="3">3 Récolter</button><button data-e="4">4 Fleur de sel</button><button data-e="5">5 Stocker</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Préparer le cristallisoir</h2><p>Le sel se forme dans de petits bassins peu profonds. Le fond doit être propre et lissé, et l’eau ne doit pas être trop haute pour s’évaporer vite.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Laisser le soleil et le vent travailler</h2><p>Le soleil et le vent évaporent l’eau, la saumure devient de plus en plus salée et le sel cristallise. À Saint-Leu, le climat est sec, presque aride, et les alizés sont abrités par le relief.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Récolter à la main</h2><p>Le saunier récolte quand la couche de sel est assez épaisse. Il ne racle pas trop profond pour éviter la vase, il écume un peu de fleur de sel en surface, puis laisse égoutter.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Écumer la fleur de sel</h2><p>La fleur de sel est une fine couche de cristaux qui se forme à la surface de l'eau par temps sec. On la recueille délicatement, avant que le sel ne tombe au fond.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Stocker et partager</h2><p>Le sel se stocke à l'abri dans l'ancien entrepôt, au sec. Il est vendu en gros sel pour les artisans, ou en petits paquets de fleur de sel pour les visiteurs.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Les gestes exacts ne sont pas décrits dans mes sources pour Saint-Leu : ils suivent la tradition des sauniers. Sources : Département de La Réunion, Réunion Tourisme.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Récolte à la main un sel propre, égoutté, et un peu de fleur de sel.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-saline.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Ni=L.curseur($('e1c'),{id:'Ni',label:"Nettoyage du fond",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Un fond propre donne un sel sans vase."});
+var Ha=L.curseur($('e1c'),{id:'Ha',label:"Hauteur d’eau",min:1,max:15,step:1,val:12,fmt:function(v){return v+' cm'},aide:"Quelques centimètres seulement : l’eau s’évapore plus vite."});
+var bNi=L.barre($('e1j'),{label:"Fond propre",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bHa=L.barre($('e1j'),{label:"Hauteur adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var So=L.curseur($('e2c'),{id:'So',label:"Jours d’exposition",min:1,max:15,step:1,val:3,fmt:function(v){return v+(v>1?' jours':' jour')},aide:"Plusieurs jours de beau temps sont nécessaires."});
+var Ve=L.curseur($('e2c'),{id:'Ve',label:"Vent et brise",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Une brise régulière accélère l’évaporation."});
+var bEv=L.barre($('e2j'),{label:"Évaporation",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bCr=L.barre($('e2j'),{label:"Cristaux formés",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ep=L.curseur($('e3c'),{id:'Ep',label:"Épaisseur de sel avant la récolte",min:1,max:40,step:1,val:3,fmt:function(v){return v+' mm'},aide:"Ni trop mince, ni trop épais."});
+var Pr=L.curseur($('e3c'),{id:'Pr',label:"Profondeur du râteau",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Trop profond, on ramène la vase du fond."});
+var Fl=L.curseur($('e3c'),{id:'Fl',label:"Fleur de sel écumée",min:0,max:40,step:1,val:0,fmt:function(v){return v+' %'},aide:"Une petite part seulement, récoltée en surface."});
+var Eg=L.curseur($('e3c'),{id:'Eg',label:"Égouttage",min:0,max:48,step:1,val:1,fmt:function(v){return v+' h'},aide:"Le sel doit s’égoutter avant d’être stocké."});
+var bPr=L.barre($('e3j'),{label:"Sel propre, sans vase",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bEp=L.barre($('e3j'),{label:"Bon moment de récolte",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bEg=L.barre($('e3j'),{label:"Sel égoutté",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function evap(){return clamp(sat(So.get()/8)*(.4+.6*sat(Ve.get()/70))*(1.2-.5*sat((Ha.get()-3)/12)),0,1)}
+function crist(){return evap()*(.5+.5*Ni.get()/100)}
+function propre(){return 1-sat((Pr.get()-50)/50)}
+function tonnes(){return Math.round(crist()*propre()*(.5+.5*plat(Ep.get(),10,25,10))*100)/10}
+var Zw=L.curseur($('e4c'),{id:'Zw',label:'Temps sec',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La fleur se forme par temps sec.'});
+var Zl=L.curseur($('e4c'),{id:'Zl',label:'Écumage délicat',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un geste brusque la fait couler.'});
+var Zk=L.curseur($('e4c'),{id:'Zk',label:'Cristaux mis à sécher',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On laisse sécher avant de conditionner.'});
+var bZf=L.barre($('e4j'),{label:'Belle fleur de sel',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Zt=L.curseur($('e5c'),{id:'Zt',label:'Entrepôt sec et aéré',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'L\'humidité fait prendre le sel en bloc.'});
+var Zp=L.curseur($('e5c'),{id:'Zp',label:'Sel trié par type',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Gros sel d\'un côté, fleur de sel de l\'autre.'});
+var Zv=L.curseur($('e5c'),{id:'Zv',label:'Visites et musée',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On fait connaître le site et les gestes des sauniers.'});
+var bZt=L.barre($('e5j'),{label:'Bien stocké',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function fl(){return clamp((.3+.7*Zw.get()/100)*(.3+.7*Zl.get()/100)*(.5+.5*Zk.get()/100),0,1)}
+function sk(){return clamp((.3+.7*Zt.get()/100)*(.4+.6*Zp.get()/100)*(.6+.4*Zv.get()/100),0,1)}
+function note(){var b0=(.1*Ni.get()/100+.1*plat(Ha.get(),2,5,3)+.2*crist()+.12*plat(Ep.get(),10,25,10)+.18*propre()+.1*plat(Fl.get(),8,20,10)+.2*sat(Eg.get()/18));return clamp(b0*0.8+(fl()*.5+sk()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Ni.set(20);Ha.set(12);So.set(3);Ve.set(10);Ep.set(3);Pr.set(90);Fl.set(0);Eg.set(1);Zw.set(10);Zl.set(10);Zk.set(10);Zt.set(10);Zp.set(10);Zv.set(10);}
+function maj(){bZf.set(fl()*100);bZt.set(sk()*100);bNi.set(Ni.get());bHa.set(plat(Ha.get(),2,5,3)*100);bEv.set(evap()*100);bCr.set(crist()*100);bPr.set((1-sat((Pr.get()-50)/50))*100);bEp.set(plat(Ep.get(),10,25,10)*100);bEg.set(sat(Eg.get()/18)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Sel <b>'+Math.round(crist()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Du sel formé et récolté")+lg(et>=2,"Un sel propre, bien récolté et bien égoutté")+lg(et>=3,"Un bassin entretenu et une petite part de fleur de sel")+'<p class="src">Astuce : fond propre à 90 %, 4 cm d’eau, 9 jours de soleil, brise à 70 %, récolte à 15 mm, râteau à 40 %, 12 % de fleur de sel, égouttage de 20 heures.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Sel formé",Math.round(crist()*100)+' %')+row("Sel propre",Math.round(propre()*100)+' %')+row("Fleur de sel",Fl.get()+' %')+row("Égouttage",Eg.get()+' h')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un sel propre, sec et une belle fleur de sel.":et>=1?"Bon travail. Regarde la profondeur du râteau et l’égouttage.":"Le sel est sale, humide ou trop peu formé : reprends le bassin, l’exposition ou la récolte.")+'</p><p class="src">'+'Modèle pédagogique. Les gestes sont simplifiés, d’après la tradition des sauniers.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("saline",et,"le sel récolté à la main")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#eef3f2","#7fa8a8");L.schemaEtapes(c,w,h);
+ L.etiq(c,"le sel à la main",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Ni,Ha,So,Ve,Ep,Pr,Fl,Eg,Zw,Zl,Zk,Zt,Zp,Zv].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Pourquoi du sel à Saint-Leu ?", "r": "La commune est orientée sous le vent, avec un climat sec presque aride, repéré par les premiers colons pour la fabrication du sel. Au début, les habitants faisaient évaporer l’eau de mer dans des empondres, des récipients faits avec des bases de feuilles de palmier. Les marées ne permettent pas d’alimenter des salines, d’où le nom de la Pointe au Sel.", "src": "Département de La Réunion, dossier de presse « Sel, Sira, Shingo », musée du sel."}, {"q": "Quelle est l’histoire des salines ?", "r": "En 1942, Étienne Dussac, propriétaire de Stella Matutina et du site, industrialise la production : 250 tonnes par an dès 1944. Après la guerre, les importations de Madagascar et de Maurice condamnent peu à peu le sel réunionnais. Les salines ont été abandonnées dans les années 1970 puis remises en service en 1996.", "src": "Département de La Réunion (musée du sel) ; Réunion Tourisme."}, {"q": "Qui récolte aujourd’hui ?", "r": "Quatre sauniers, deux animateurs et un coordonnateur travaillent sur le site. Des producteurs guérandais ont formé les sauniers pendant dix mois, pour moderniser les techniques tout en gardant le savoir-faire local. La production moyenne est d’environ 30 tonnes par an, avec un potentiel de 100 tonnes.", "src": "Département de La Réunion, dossier de presse de 2019."}, {"q": "Combien coûte le sel ?", "r": "En 2019, le gros sel était vendu 0,60 euro le kilo aux artisans et entreprises locales, et la fleur de sel 12 euros le kilo en petits sachets. Le sel se vend toute l’année à la boutique du musée du sel.", "src": "Département de La Réunion, dossier de presse de 2019."}, {"q": "Qu’est-ce que la fleur de sel ?", "r": "C’est une fine couche de cristaux qui se forme à la surface de l’eau par temps sec. On la récolte délicatement, en petite quantité, d’où son prix plus élevé.", "src": "Principe général de la saunerie ; prix : dossier de presse de 2019."}, {"q": "Les gestes du labo sont-ils exacts ?", "r": "Ils sont simplifiés. Les sources que j’ai trouvées ne décrivent pas les outils et les gestes exacts à Saint-Leu : le labo suit la tradition des sauniers (profondeur du râteau, écumage, égouttage). Le site est un espace naturel sensible protégé : 77 hectares l’ont été dès 1980.", "src": "Département de La Réunion (Espace naturel sensible de la Pointe au Sel)."},
+ {q:'Y avait-il du sel avant l\'industrie ?',r:'Oui : dès 1704, Feuilly mentionne la fabrication de sel sur le site, et les premiers habitants du quartier récoltaient déjà le sel dans les creux des rochers.',src:'Département de La Réunion (Musée du sel, flyer) ; parution presse ENS Pointe au Sel'},
+ {q:'Pourquoi la production s\'est-elle arrêtée ?',r:'En 1944, les salines produisaient 250 tonnes de sel. Après la guerre, la reprise des importations de Madagascar et de Maurice condamne peu à peu le sel réunionnais, trop cher.',src:'Département de La Réunion (Musée du sel, flyer)'},
+ {q:'Pourquoi est-ce le seul site de l\'île ?',r:'La Pointe au Sel, à Saint-Leu, est présentée comme le seul site où l\'on fabrique du sel à La Réunion. Le Musée du sel y explique les étapes de la fabrication.',src:'Unidivers (Musée du sel) ; Département de La Réunion (Sel, Sira, Shingo)'},
+ {q:'Quels sont les tarifs ?',r:'En 2019, le gros sel se vendait 0,60 euro le kilo aux artisans, le sel de bétail 0,18 et la fleur de sel 12 euros le kilo en petits paquets. Ces prix ont pu changer depuis.',src:'Département de La Réunion (dossier de presse, août 2019)'}
+]);
+L.init({jeu:"saline",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"saline",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zw:Zw.get(),Zl:Zl.get(),Zk:Zk.get(),Zt:Zt.get(),Zp:Zp.get(),Zv:Zv.get(),Ni:Ni.get(),Ha:Ha.get(),So:So.get(),Ve:Ve.get(),Ep:Ep.get(),Pr:Pr.get(),Fl:Fl.get(),Eg:Eg.get()}}}});
+window.__sn={Zw:Zw,Zl:Zl,Zk:Zk,Zt:Zt,Zp:Zp,Zv:Zv,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

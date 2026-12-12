@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="2">Lent</button><button data-v="6" class="on">Normal</button><button data-v="20">Vite</button></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <p class="doux">Touche les pièces de l'alambic pour les découvrir. Prépare la charge, allume le feu, puis garde la bonne chaleur : assez de vapeur pour emporter le parfum, sans la perdre au refroidissement.</p>
 <h2>1. Préparer l'alambic</h2><div id="prep"></div>
 <h2>2. Conduire la distillation</h2><div id="conduite"></div>
@@ -18,7 +18,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question. Chaque réponse s'appuie sur des sources écrites.</p><div id="pq"></div><p class="src">Modèle pédagogique simplifié : le temps est accéléré, la chimie des composés (géraniol, citronellol…) n'est pas simulée. Les ordres de grandeur viennent des sources citées.</p></div>
 <div class="volet" id="v3"><h2>Le défi du distillateur</h2><p>Distille une charge de géranium sans brûler le fond du pot.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-geranium.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
@@ -112,7 +112,7 @@ function finir(){
   if(R.fini||!R.on)return;R.fini=true;R.on=false;
   snd.silence();$('bStop').disabled=true;
   var rec=R.huile/R.M0,boisKgHuile=R.huile>0?R.bois/(R.huile*.89/1000):0;
-  var pb=L.modeProbleme(),et=0;
+  var pb=true,et=0;
   if(!R.brule&&rec>=.6)et=1;if(!R.brule&&rec>=.85)et=2;if(!R.brule&&rec>=.85&&R.bois<=100)et=3;
   if(R.brule)et=0;
   var letchis=pb?et*3:(et>0?2:0);
@@ -121,10 +121,10 @@ function finir(){
     ['Durée',Math.floor(R.t/60)+' h '+Math.round(R.t%60)+' min'],
     ['Huile récoltée',Math.round(R.huile)+' mL sur '+Math.round(R.M0)+' mL possibles'],
     ['Huile récupérée',Math.round(rec*100)+' %'],
-    ['Huile non récupérée (vapeur non condensée)',Math.round(R.perdu)+' mL'],
+    ['Huile perdue (vapeur non condensée)',Math.round(R.perdu)+' mL'],
     ['Bois brûlé',Math.round(R.bois)+' kg'],
     ['Bois par kg d\'huile',R.huile>0?Math.round(boisKgHuile)+' kg':'sans objet']
-  ],texte:txt+(pb?'':' (mode tranquille : pas d\'étoiles à gagner, juste le plaisir d\'essayer)'),rejouer:function(){G.raz()}});
+  ],texte:txt+(pb?'':''),rejouer:function(){G.raz()}});
   if(et>0){L.fait('geranium',et);snd.jingle();L.fxCentre('confettis',.8)}
   if(letchis>0&&!R.bilan){R.bilan=true;L.letchis(letchis,'labo-geranium','distillation réussie')}
   majDefi();
@@ -137,7 +137,7 @@ $('bRaz').onclick=function(){G.raz()};
 function majDefi(){
   if(!R)return;var rec=R.huile/R.M0*100;
   function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML=l(rec>=60,'Récupérer 60 % de l\'huile ★ (en ce moment : '+Math.round(rec)+' %)')+l(rec>=85,'Récupérer 85 % de l\'huile ★★')+l(rec>=85&&R.bois<=100,'Et rester sous 100 kg de bois ★★★ (bois : '+Math.round(R.bois)+' kg)')+l(!R.brule,'Ne pas brûler le fond du pot')+'<p class="doux">Étoiles et letchis se gagnent en mode « Mi rode problèm ». Chaque étoile rapporte 3 letchis.</p><p class="src">Astuce : chauffe fort pour atteindre vite l\'ébullition, puis baisse le feu. Garde le serpentin frais, et éteins quand il reste très peu d\'huile dans les feuilles.</p>';
+  $('defi').innerHTML=l(rec>=60,'Récupérer 60 % de l\'huile (en ce moment : '+Math.round(rec)+' %)')+l(rec>=85,'Récupérer 85 % de l\'huile')+l(rec>=85&&R.bois<=100,'Et rester sous 100 kg de bois (bois : '+Math.round(R.bois)+' kg)')+l(!R.brule,'Ne pas brûler le fond du pot')+'<p class="doux">Les letchis se gagnent en réussissant le labo.</p><p class="src">Astuce : chauffe fort pour atteindre vite l\'ébullition, puis baisse le feu. Garde le serpentin frais, et éteins quand il reste très peu d\'huile dans les feuilles.</p>';
 }
 
 /* ---------- Dessin ---------- */
@@ -151,6 +151,7 @@ var T0=0,POINTS=[
  {r:[735,395,115,130],t:'<b>La florentine</b> : l\'huile, plus légère que l\'eau, flotte au-dessus de l\'eau parfumée (l\'hydrolat).'}
 ];
 function dessin(){
+  if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}
   var c=cv.begin(),w=cv.w,h=cv.h,s=Math.min(w/1000,h/600),ox=(w-1000*s)/2,oy=(h-600*s)/2,t=performance.now()/1000;
   /* fond */
   var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#bfe3df');g.addColorStop(.62,'#f1e4b4');g.addColorStop(1,'#6b8f5c');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -225,6 +226,11 @@ L.faune('tectec');L.init({jeu:'geranium',onMode:function(){majDefi()}});
 [G.charge,G.eau,G.tass].forEach(function(c){c.inp.addEventListener('input',function(){if(!R.on)neuf()})});
 neuf();majUi();
 L.loop(update,dessin);
+/* Vue 3D facultative (three.js du Studio) : le dessin 2D reste le repli */
+if(window.Labo3D)Labo3D.monter({labo:'geranium',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
+  lire:function(){return{R:R,f:G.feu.get()/100,flux:G.flux.get()}},
+  surTouche:function(i,ev){L.toast(POINTS[i].t,5200);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3)}});
 window.__g={get R(){return R},finir:finir,G:G};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

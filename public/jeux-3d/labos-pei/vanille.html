@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Échaudage</button><button data-e="3">3 Étuvage</button><button data-e="4">4 Séchage</button><button data-e="5">5 Affinage</button><button data-e="6">6 Bilan</button></div>
 <div id="e1"><h2>La cueillette</h2><p>Une gousse est mûre quand le bout commence à jaunir. Touche les gousses mûres pour les cueillir : trop vertes, elles manqueront d'arôme ; trop mûres, elles s'ouvrent. Cueille-en au moins 6.</p><div class="barre"><div class="t">Gousses cueillies<span id="nPick">0</span></div></div><div id="e1j"></div></div>
 <div id="e2"><h2>L'échaudage (la mortification)</h2><p>On plonge les gousses vertes dans l'eau chaude pour stopper la vie de la gousse et lancer les transformations qui donneront le parfum.</p><div id="e2c"></div><div id="e2j"></div></div>
@@ -20,7 +20,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Les températures de l'échaudage et la durée de l'étuvage viennent des sources citées. Les durées d'échaudage, de séchage et d'affinage sont des ordres de grandeur simplifiés.</p></div>
 <div class="volet" id="v3"><h2>Le défi du préparateur</h2><p>Obtiens une vanille assez riche en vanilline pour l'indication géographique protégée.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-vanille.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
@@ -58,13 +58,13 @@ function maj(){var q=Q();b2.set((q.q2)*100);b3.set(q.q3*100);b3c.set(clamp(H.get
   var et=etoiles(q.v,q.pk.n);
   $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Vanilline <b>'+q.v.toFixed(2).replace('.',',')+'</b></span>';
   function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML=l(q.v>=1.8&&q.pk.n>=6,'1,8 g de vanilline pour 100 g de matière sèche ★')+l(q.v>=2.1&&q.pk.n>=6,'2,1 g ★★')+l(q.v>=2.3&&q.pk.n>=6,'2,3 g ★★★')+'<p class="doux">Vanilline en ce moment : '+q.v.toFixed(2).replace('.',',')+' g (6 gousses cueillies au moins).</p><p class="src">Astuce : cueille les gousses dont le bout jaunit, échaude entre 60 et 65 °C, étuve 24 à 48 heures, puis laisse sécher et affiner.</p>';
+  $('defi').innerHTML=l(q.v>=1.8&&q.pk.n>=6,'1,8 g de vanilline pour 100 g de matière sèche')+l(q.v>=2.1&&q.pk.n>=6,'2,1 g')+l(q.v>=2.3&&q.pk.n>=6,'2,3 g')+'<p class="doux">Vanilline en ce moment : '+q.v.toFixed(2).replace('.',',')+' g (6 gousses cueillies au moins).</p><p class="src">Astuce : cueille les gousses dont le bout jaunit, échaude entre 60 et 65 °C, étuve 24 à 48 heures, puis laisse sécher et affiner.</p>';
   $('e1j').innerHTML=q.pk.n<6?'<p class="doux">Il en faut encore '+(6-q.pk.n)+' au moins.</p>':'<div class="bravo">Assez de gousses : qualité de cueillette '+Math.round(q.pk.q*100)+' %.</div>';
   if(et>0&&wz.cur()===6)bilan()}
 [T,D,H,J,M].forEach(function(c){c.inp.addEventListener('input',maj)});
 function podCol(r){var u=clamp(r,0,1);return u<.55?'rgb('+Math.round(80+u*100)+','+Math.round(150+u*40)+',60)':u<.9?'rgb('+Math.round(150+(u-.55)*220)+','+Math.round(170+(u-.55)*60)+',60)':'rgb(180,120,50)'}
 function pod(c,x,y,len,ang,col,wid,split){c.save();c.translate(x,y);c.rotate(ang);c.strokeStyle=col;c.lineWidth=wid;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.5,len*.08,len,0);c.stroke();if(split){c.strokeStyle='rgba(40,25,10,.8)';c.lineWidth=2;c.beginPath();c.moveTo(len*.3,0);c.lineTo(len*.8,0);c.stroke()}c.restore()}
-function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),q=Q();
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur(),q=Q();
   L.fond(c,w,h,k===1?'#bfe3c8':'#3a2a1a',k===1?'#6a9a58':'#1f160d');
   if(k===1){
     c.fillStyle='rgba(255,255,255,.12)';for(var i=0;i<5;i++)c.fillRect(0,h*.1+i*h*.17,w,3);
@@ -98,6 +98,8 @@ L.pourquoi($('pq'),[
 ]);
 nvP();wz.go(1);maj();L.faune('tchitrec');L.init({jeu:'vanille',onMode:function(){maj()}});
 L.loop(function(){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:'vanille',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{T:T.get(),D:D.get(),H:H.get(),J:J.get(),M:M.get()}}}});
 window.__v={get P(){return P},Q:Q,T:T,D:D,H:H,J:J,M:M,pickAll:function(){P.forEach(function(p){if(p.r>=.55&&p.r<=.9)p.pick=true});maj()},go:wz.go,bilan:bilan};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

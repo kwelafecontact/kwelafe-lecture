@@ -1,6 +1,6 @@
 
 /*!
- * KwFX — Directeur d'effets Kwélafé  v5.4 Fon rivyèr
+ * KwFX — Directeur d'effets Kwélafé  v5.8 Fizyon
  * Kwélafé Production · kwelafeproduction.com
  *
  * Un « cerveau » d'effets pour les jeux Kwélafé (site Kwélafé Lecture et EPUB Apple Books).
@@ -85,7 +85,7 @@
  *   fx.nuagePoussiere(x, y, { couleur: 'terre', force: 1.5 }) ; fx.poussiereLumiere({ x, y: 0, angle: 65 })
  *   const rt = fx.lancerRayons({ objets: '.perso, .arbre', solMouille: true }) ; rt.lumiere(x, y, { couleur: '#FFB347' })
  *
- * Nouveautés v3.6 (atelier de fabrication, jeux de procédés) :
+ * Nouveautés v3.6 (atelier de fabrication, jeux de procédés ; v4.9 : illustrations peintes dans le dossier atelier/ avec repli sur le dessin vectoriel, flammes animées, at.recommencer(), at.vitesse(n), boutons Aide et Recommencer, carte de fin à étoiles) :
  *   const at = fx.atelier(el, { recette: 'geranium' | 'rhum' | 'sucre' | 'jus' }) ; at.sur('fini', d => fx.finPartie(d.qualite))
  *   à la main : const ch = at.appareil('alambic', { x: .05, y: .2, l: .3, h: .7, contenu: { eau: 40, feuilles: 60 } }) ; const s = at.appareil('serpentin', {...}) ; at.tuyau(ch, s) ; at.feu(ch, .6)
  *   appareils : moulin, cuve, alambic, serpentin, essencier, bouteille, verre, fermenteur, cristallisoir, turbine ; at.mesure(app) → °C, °Brix, % alcool, essence
@@ -125,6 +125,14 @@
  *   ciel.lune(u, v, rayon) ; ciel.phase('croissant' | 'quartier' | 'pleine', halo) ; ciel.nuages(.4, { bande: .6, epaisseur: .1 }) ; ciel.eclair(couleur, force, u, v)   // les nuages s'allument avec les feux
  *   Le décor (image) doit avoir le ciel et la mer TRANSPARENTS : le moteur les dessine derrière.
  *
+ * Nouveautés v4.4 « Nèt » (super-résolution, le principe du DLSS adapté aux jeux three.js du site) :
+ *   const sr = fx.superRes3d({ THREE, renderer, composer, camera })   // à créer après les passes du jeu (RenderPass, bloom, OutputPass), sans passe SMAA
+ *   dans resize : sr.taille(W, H)   // remplace renderer.setSize et composer.setSize
+ *   sr.ratio()   // pixels dessinés par pixel d'écran (taille des particules en points) ; sr.regler({ mode: 'auto' | 'qualite' | 'equilibre' | 'performance' | 'natif' | 'coupe', nettete: .55 }) ; sr.etat()
+ *   Le jeu dessine moins de pixels, le moteur reconstruit l'image en pleine définition, image après image, et s'adapte seul à l'appareil.
+ *   Particules rapides (étincelles, fumée) : fx.superRes3d({ ..., scene, renderPass, pleineDef: [points, fumee] })
+ *   v4.4.1 : canvas 3D transparent posé sur un décor ou sur la rivière KwFX : fx.superRes3d({ ..., alpha: true }) garde la transparence   // elles restent nettes, dessinées en pleine définition avant le bloom
+ *
  * Nouveautés v4.3 « Sonotèk » (la sonothèque : tous les sons ElevenLabs des jeux Kwélafé, réutilisables partout) :
  *   <script src="kwelafe-fx-sonotheque.js"><\/script> avant le moteur (catalogue) + dossier kwfx-sons/biblio/ (fichiers .mp3)
  *   KwFX.init({ sonotheque: 'kwfx-sons/biblio/' })                     // où se trouvent les fichiers (facultatif si le dossier est à côté de la page)
@@ -135,6 +143,78 @@
  *   KwFX.sonotheque.chercher('pluie') ; KwFX.sonotheque.liste({ categorie: 'ambiance', groupe: 'pei' }) ; KwFX.sonotheque.categories() ; KwFX.sonotheque.groupes()
  *   sonsPack: { bonne: 'biblio:enquetes/juste', erreur: 'biblio:enquetes/faux' }   // remplacer un son d'événement par un son de la sonothèque
  *   Aucune voix dans la sonothèque : uniquement des bruitages, des ambiances et des musiques instrumentales.
+ *
+ * Nouveautés v4.5 « Letchi » (moments clés communs à tous les jeux) :
+ *   fx.evenement('letchi', { element, n: 1 })            // un letchi gagné : éclats rouges, « +n », pop du compteur, son doux
+ *   fx.evenement('objectif', { etat: 'avance' | 'presque' | 'atteint', element })   // l'objectif progresse, est presque atteint, est atteint
+ *   fx.evenement('bonus' | 'pause' | 'menu')              // bonus ramassé, jeu en pause, ouverture d'un menu (retours doux)
+ *   Sons de ces 5 événements : synthétisés (aucun fichier à charger)
+ *   KwFX.version vaut '5.8'. Un seul fichier pour tous les jeux : public/jeux-3d/commun/kwelafe-fx.js
+ *
+ * Nouveautés v4.9 « Gardien » (iakwfx : l'IA spécialiste du jeu vidéo, module kwelafe-fx-iakwfx.js à charger après le moteur) :
+ *   const ia = fx.iakwfx({ jeu: 'koup-kann-v2', renderer })       // observe en silence : images par seconde, erreurs, événements, sons
+ *   const r = await ia.auditer()                                   // note sur 100 : ergonomie, performance, stabilité, effets, conception, letchis
+ *   ia.corrigerBoutons() ; ia.appliquer(['brillanceBoutons', 'ambiance']) ; const p = await ia.porte()   // la porte « qualité AAA »
+ *   ia.panneau()                                                   // tableau de bord à l'écran (ou ouvrir le jeu avec ?iakwfx=1 : chargé tout seul)
+ *   Elle connaît tous les autres jeux (kwelafe-fx-iakwfx-catalogue.js, généré par scripts/iakwfx-catalogue.mjs) et exige le letchi dans chaque jeu.
+ * Nouveautés v5.2 à v5.6 (les cinq grandes versions du 2 déc. 2026, un module chacune, voir docs/KWFX-V5.md) :
+ *   v5.2 « Rendu » (kwelafe-fx-rendu.js) : fx.rendu2d({ etalonnage: 'pei', vignette, grain }) · r.heure(17.5) · r.impact(.8) ; fx.rendu3d({ THREE, renderer, scene, camera, composer }) : ACES, étalonnage, aberration, grain, ombres douces
+ *   v5.3 « Tourbillon » (kwelafe-fx-champs.js) : const ch = fx.champs() ; ch.vortex(x, y) · ch.attracteur(x, y) · ch.repulseur · ch.souffle · ch.turbulence · ch.trou · ch.obstacle · ch.souris(true) ; fx.joue('tornade' | 'galaxie' | 'nebuleuse' | 'aurore')
+ *   v5.4 « Sensation » (kwelafe-fx-sensation.js) : fx.sensation() : secousse à traumatisme, coup de zoom, arrêt sur image, ralenti, écrasement/étirement, retour haptique ; branché tout seul sur les événements du jeu
+ *   v5.5 « Mixaj » (kwelafe-fx-mixage.js) : fx.mixage() : compresseur + limiteur, réverbération, pièces (kaz, grotte, lagon), ducking de l'ambiance, panoramique selon x, étouffement du menu
+ *   v5.6 « Gouvèrnèr » (kwelafe-fx-gouverneur.js) : fx.gouverneur() : qualité qui s'adapte seule (images/s, batterie, chaleur), paliers, budget d'effets, tableau de bord ; KwFX.sante()
+ *   v5.7 « Marine » (kwelafe-fx-marine.js, sur demande) : fx.marine() : houle de Gerstner, écume, météo dynamique, bateau qui flotte, orage, pluie, pêche, caméra, audio (pack KwFX Marine RC1, non certifié iPhone/iPad).
+ *   Sensation, Mixaj et Gouvèrnèr se chargent tout seuls dans chaque jeu (les trois sont « invisibles » : aucune API ne change) ; Rendu et Tourbillon se chargent avec KwFX.v5() ou KwFX.init({ v5: true }) (ou ?kwfx5=1).
+ *   Pour tout couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse ou localStorage.setItem('kwfx-v5', '0').
+ *
+ * Nouveautés v5.5 « Vi » (le Paysage vivant respire) :
+ *   nuages de beau temps qui voyagent avec le vent (haut éclairé, ventre dans l'ombre, liseré doré au couchant) ; paille-en-queue qui plane en grandes
+ *   boucles (brins rouges, battements par moments, il se met à l'abri sous la pluie et le vent fort) ; papillons dans l'herbe ; chauves-souris au crépuscule ;
+ *   rayons de soleil à travers les nuages (soleil bas, après la pluie) ; brume de vallée à l'aube et après la pluie ; sommet du morne arrondi, sans coupure verticale.
+ *   Tout se règle ou se coupe : fx.paysage({ elements: { nuages: false, oiseaux: false, papillons: false, chauves: false, rayons: false, brumeVallee: false } }) ou fx.paysage({ vie: false }).
+ *
+ * Nouveautés v5.0 « Matyèr » (le Paysage vivant gagne des matières réalistes) :
+ *   écorces calculées pixel par pixel : cocotier annelé et fissuré avec lichen, flamboyant gris à lenticelles, mousse et contreforts,
+ *   stipe de bananier fibreux à gaines sèches ; troncs courbés tranche par tranche ; charpentière du flamboyant en vraies branches effilées ;
+ *   feuillage en touffes de folioles éclairées par le haut (fleurs rouges en été), palmes à deux tons, palmes mortes, noix en volume,
+ *   bananier à limbe deux faces, bords brûlés, régime et popote ; sol en perspective (herbe verte et sèche par plaques, terre nue,
+ *   chemin à ornières, cailloux, touffes, pétales tombés), roches de basalte (bulles de lave, lichen, mousse) ; champ en rangs avec
+ *   parcelles coupées ; mornes à canopée, ravines et remparts de roche ; kaz en planches peintes sur soubassement de basalte, tôle ondulée rouillée.
+ *   Tout est calculé une fois, puis éclairé par l'heure et la météo (multiplication), donc presque gratuit à chaque image.
+ *   fx.paysage({ elements: { roches: false } }) pour retirer les roches ; pa.matieres() donne l'état des matières.
+ *
+ * Nouveautés v4.8 « Péizaz » (décor vivant péi qui réagit à la météo, à l'heure et au vent) :
+ *   const pa = fx.paysage({ dans, heure: 10, meteo, saison: 'ete' | 'hiver', elements: { kaz, cannes, cocotiers: 3, flamboyant, bananier, herbes }, ciel: true })
+ *   mornes en perspective aérienne, rafales visibles dans les cannes, cocotiers, flamboyant fleuri, bananier qui se déchire, kaz en tôle à lambrequins
+ *   pluie : tout se mouille (plus sombre, plus saturé), flaques qui reflètent le ciel, gouttes du toit ; après la pluie au soleil : vapeur, tôle qui brille, arc-en-ciel
+ *   suit fx.meteo(), fx.heure(), fx.vent(), fx.eclair() ; pa.heure(18, 4000) ; pa.meteo('cyclone') ; pa.vent(200) ; pa.mouiller(1) ; pa.etat(). Repli EPUB : .kwfx-paysage-sansjs
+ *
+ *   Le Paysage vivant est maintenant aussi dans la copie commune du moteur (nuit plus claire : lune bleutée, ombres lisibles).
+ *
+ * Nouveautés v5.1 « Atelier » (iakwfx v4 : les objets 3D détaillés, module kwelafe-fx-iakwfx-atelier.js ; ouvrir un jeu avec ?atelier=1 le charge) :
+ *   const at = fx.iakwfx({ jeu }).atelier({ THREE })                // inspecter(objet) : note de richesse sur 100 ; enrichir(objet) : occlusion cuite, matière, usure, micro-relief ; fabriquer('letchi' | 'caillou' | 'jarre')
+ *   at.lod(objet) · at.regrouper(objet) · at.instancier(objet) · at.subdiviser(objet) · at.auditerScene(scene) · await at.entrainer()   (voir docs/IAKWFX.md)
+ *
+ * Nouveautés v4.8 « Papiyon » (les insectes de La Réunion en 3D, module kwelafe-fx-insectes3d.js à charger après le moteur) :
+ *   const ins = fx.insectes3d({ THREE, scene, qualite: 'auto', echelle: 0.1, sol: (x, z) => 0 }) ; ins.especes()   // papillon (La Pâture, monarque, citron, azuré), abeille, guêpe jaune, sauterelle, mouche, moustique tigre, coccinelle
+ *   const a = ins.creer('papillon', { variante: 'phorbanta', sexe: 'm', position: [0, 1.5, 0], zone: { centre: [0, 1.5, 0], rayon: 4 }, fleurs: [[x, y, z]] }) ; ins.essaim('abeille', 8, { zone }) ; ins.maj(dt) dans la boucle de rendu
+ *   a.errer(zone) ; a.aller([x, y, z], { poser: true }) ; a.poser([x, y, z]) ; a.envoler() ; a.marcher([x, y, z]) ; a.sauter([x, y, z]) ; a.fuir([x, y, z]) ; a.autonome(false) ; a.position() ; a.liberer() ; ins.vent(0.6) ; ins.liberer()
+ *   Mouvements naturels : vol rebondissant ou planant du papillon, stationnaire de l'abeille, saccades de la mouche, marche en tripode, saut de la sauterelle, élytres de la coccinelle, toilette, atterrissage et décollage.
+ *
+ * Nouveautés v4.7 « Plant péi » (la flore de La Réunion en 3D, module kwelafe-fx-flore3d.js à charger après le moteur) :
+ *   const flore = fx.flore3d({ THREE, scene, qualite: 'auto' }) ; flore.especes()        // 15 espèces : letchi, manguier, tamarin des Hauts, flamboyant, palmiste rouge, latanier rouge, cocotier, vacoa, fanjan, bananier, canne à sucre, choca, anthurium, vanille, géranium rosat
+ *   const arbre = flore.creer('vacoa', { graine: 3, fruits: true, fleurs: false, taille: 1, position: [x, y, z] }) ; scene.add vient d'être fait pour vous ; flore.maj(dt) dans la boucle de rendu
+ *   arbre.pousser(2500) ; arbre.regler({ fruits: true }) ; arbre.fruits() ; arbre.cueillir(i) ; arbre.secouer(1) ; arbre.liberer()
+ *   flore.vent(0.6) (0 calme, 1 gros vent, 2 cyclone) ; flore.foret({ especes: ['letchi', 'vacoa'], n: 60, zone: { x: 0, z: 0, rayon: 40 } }) ; flore.herbe({ zone: { x: 0, z: 0, l: 30, p: 30 } })
+
+ *
+ * Conseils pour un nouveau jeu :
+ *   KwFX.conseiller({ type: 'quiz', theme: 'volcan', public: 'enfant', mode: 'trankil' })
+ *
+ * ===== v5.8 « Fizyon » : fusion du moteur du studio (v5.4) et du moteur du site (v5.7), le 5 déc. 2026 =====
+ * Repris du studio : Champ (ferme et plantation), Lorazh (pluie, éclair sur l'eau), Netté (agrandissement façon FSR), Bichik (alevins),
+ * Mékanik (mécaniques qui donnent envie de rejouer), Dlo klèr (eau translucide, fx.eauClaire), Imaz vivan (illustrations vivantes),
+ * fonds de mer et de rivière. Rien n'est retiré du site : modules 5.5 à 5.7, iakwfx, Plant péi, Papiyon restent.
  *
  * Nouveautés v4.4 « Champ » (jeux de ferme et de plantation) + cuisine ouverte v3.9 réintégrée :
  *   const ch = fx.champ(el, { mission: 'coupeCanne' | 'potager' | 'libre', vitesse: 1, ramassageAuto: false }) ; ch.sur('fini', d => fx.finPartie(d.qualite))
@@ -227,9 +307,16 @@
  */
 (function (global) {
   'use strict';
+  var KWFX_BASE = (function () { try { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/[^\/]*$/, '') : ''; } catch (e) { return ''; } })();
 
   /* v3.7 Stability — ressources propres à chaque instance, sans modification des API du navigateur. */
   var instancesEPUB = 0;
+  /* v4.8 Stabilité — une erreur dans un effet ne doit jamais figer le moteur ni casser le jeu. */
+  var journalErreurs = { n: 0, dernieres: [] };
+  function signaler(lieu, e) {
+    journalErreurs.n++; journalErreurs.dernieres.push(lieu + ' : ' + (e && e.message || e)); if (journalErreurs.dernieres.length > 10) journalErreurs.dernieres.shift();
+    if (journalErreurs.n <= 5 && global.console && console.error) console.error('KwFX ' + lieu, e);
+  }
   function VieFX() {
     var self = this, jobs = new Map(), listeners = [], observers = new Set(), roots = new Set(), animations = new Set(), gpu = new Map(), restorations = [];
     var seq = 0, paused = false, dead = false, pauseAt = 0, elapsedPause = 0;
@@ -237,12 +324,12 @@
     function arm(j) {
       if (paused || dead || !jobs.has(j.id)) return;
       if (j.kind === 'raf') j.native = global.requestAnimationFrame(function (t) {
-        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); j.fn(t - elapsedPause);
+        j.native = null; if (!jobs.has(j.id) || paused || dead) return; jobs.delete(j.id); try { j.fn(t - elapsedPause); } catch (e) { signaler('image', e); }
       });
       else { j.due = clock() + j.remaining; j.native = global.setTimeout(function () {
         j.native = null; if (!jobs.has(j.id) || paused || dead) return;
         if (j.kind === 'interval') { j.remaining = j.delay; arm(j); } else jobs.delete(j.id);
-        j.fn.apply(null, j.args);
+        try { j.fn.apply(null, j.args); } catch (e) { signaler('minuterie', e); }
       }, j.remaining); }
     }
     function schedule(kind, fn, delay, args) {
@@ -446,7 +533,17 @@
     try { this.redim(); } catch (e) { if (!this.rendu.gl) throw e; repli(); }
     if (global.ResizeObserver && !fx.plein) { this.ro = _kwVie.observer(function () { self.redim(); }); this.ro.observe(fx.conteneur); }
     _kwVie.ecoute(global, 'resize', function () { self.redim(); });
-    this.boucle = function (t) { self.image(t); };
+    this.erreursSuite = 0;
+    this.boucle = function (t) {
+      try { self.image(t); self.erreursSuite = 0; }
+      catch (e) {
+        signaler('particules', e); self.erreursSuite++;
+        if (self.fx._detruit) return;
+        if (self.erreursSuite >= 8) { /* on abandonne proprement : on vide les particules et on repart à zéro au prochain effet */
+          self.erreursSuite = 0; self.actif = false; try { self.n = 0; self.ambiances = []; if (self.rendu && self.rendu.effacer) self.rendu.effacer(); } catch (_) {}
+        } else self.fx._vie.requestAnimationFrame(self.boucle);
+      }
+    };
   }
   Object.defineProperty(Moteur.prototype, 'liste', { get: function () { return { length: this.n }; } });
   Moteur.prototype.redim = function () {
@@ -550,7 +647,7 @@
     // qualité adaptative (comme le « scalability » des moteurs) : moins de particules, puis plus de bloom, puis résolution réduite
     this.dtMoy = this.dtMoy * 0.92 + dtms * 0.08; this.fps = Math.round(1000 / this.dtMoy);
     var q0 = this.qualite;
-    if (this.dtMoy > 24) this.qualite = Math.max(0.3, this.qualite - 0.01); else if (this.dtMoy < 18) this.qualite = Math.min(1, this.qualite + 0.003);
+    if (this.dtMoy > 24) this.qualite = Math.max(0.3, this.qualite - 0.01); else if (this.dtMoy < 18) this.qualite = Math.min(this.qualiteMax || 1, this.qualite + 0.003);
     if ((q0 >= 0.6) !== (this.qualite >= 0.6)) this.redim();
     this.temps += (this.tempsCible - this.temps) * 0.12;
     var dt = dtms / 1000 * this.temps; this.horloge += dt;
@@ -575,6 +672,7 @@
       if (d.vortex) { var ox = this.X[i] - this.OX[i], oy = this.Y[i] - this.OY[i], od = Math.hypot(ox, oy) + 1; vx += -oy / od * d.vortex * dt; vy += ox / od * d.vortex * dt; }
       if (d.attracteur) { var axx = this.OX[i] - this.X[i], ayy = this.OY[i] - this.Y[i], ad = Math.hypot(axx, ayy) + 1; vx += axx / ad * d.attracteur * dt; vy += ayy / ad * d.attracteur * dt; }
       if (d.frein) { var fr = Math.exp(-d.frein * dt); vx *= fr; vy *= fr; }
+      if (this.champs && this.champs.length && !d.sansChamps) { var cd = this.champs.appliquer(this, i, vx, vy, dt); if (cd) { vx = cd[0]; vy = cd[1]; if (cd[2]) { morts.push(i); continue; } } } // v5.3 Tourbillon
       if (d.versCible && tv > d.versCible.apres) {
         if (!cibleLue) { cible = this.cibleScore(); cibleLue = true; }
         if (cible) {
@@ -1077,8 +1175,8 @@
    *   1. option sonsPack : { bonne: 'url ou data:...', ... }  ou  un dossier 'kwfx-sons/'
    *   2. window.KwFX_SONS (fichier kwelafe-fx-sons.js, sons intégrés : idéal pour les EPUB)
    * Si un son manque ou ne charge pas, le son synthétisé prend le relais. */
-  var NOMS_SONS = ['bonne', 'combo', 'erreur', 'coupe', 'pepite', 'niveau', 'victoire', 'defaite', 'clic', 'presque', 'debut', 'eclat', 'bulles', 'volcan', 'impact', 'oiseau', 'vent'];
-  var VOLUME_SONS = { bonne: 0.8, combo: 0.85, erreur: 0.55, coupe: 0.8, pepite: 0.9, niveau: 0.85, victoire: 0.9, defaite: 0.6, clic: 0.35, presque: 0.6, debut: 0.8, eclat: 0.55, bulles: 0.45, volcan: 0.6, impact: 0.7, oiseau: 0.45, vent: 0.45 };
+  var NOMS_SONS = ['bonne', 'combo', 'erreur', 'coupe', 'pepite', 'niveau', 'victoire', 'defaite', 'clic', 'presque', 'debut', 'eclat', 'bulles', 'volcan', 'impact', 'oiseau', 'vent', 'letchi', 'objectif', 'bonus', 'pause', 'menu'];
+  var VOLUME_SONS = { bonne: 0.8, combo: 0.85, erreur: 0.55, coupe: 0.8, pepite: 0.9, niveau: 0.85, victoire: 0.9, defaite: 0.6, clic: 0.35, presque: 0.6, debut: 0.8, eclat: 0.55, bulles: 0.45, volcan: 0.6, impact: 0.7, oiseau: 0.45, vent: 0.45, letchi: 0.7, objectif: 0.7, bonus: 0.7, pause: 0.4, menu: 0.4 };
   Sons.prototype.charger = function (pack) {
     var self = this; this.tampons = this.tampons || {}; this._abort = global.AbortController ? new AbortController() : null;
     var src = {};
@@ -1196,7 +1294,7 @@
       var v = Math.max(0.0002, vol * self.fx.opt.volume * self.fx.pub.son);
       var t = c.currentTime + (opt.retard || 0), f = opt.fondu == null ? (opt.boucle ? 0.6 : 0) : opt.fondu;
       if (f > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + f); } else g.gain.value = v;
-      s.connect(g); g.connect(c.destination);
+      s.connect(g); g.connect(self.sortie ? self.sortie(c, fiche.c) : c.destination);
       s.onended = function () { h.fini = true; if (opt.onFin && !self.fx._detruit) opt.onFin(); };
       s.start(t); h._s = s; h._g = g; h._v = v; h.pret = true;
     });
@@ -1235,6 +1333,11 @@
       case 'eclat': s.souffle(0.25, 1800, 400, 0.18); break;
       case 'presque': s.note(hz(7), 0.1, 'sine', 0.1); s.note(hz(5), 0.14, 'sine', 0.08, null, 0.08); break;
       case 'debut': s.note(hz(0), 0.1, 'triangle', 0.14); s.note(hz(7), 0.18, 'triangle', 0.14, null, 0.1); break;
+      case 'letchi': s.note(hz(12), 0.1, 'sine', 0.16); s.note(hz(19), 0.16, 'sine', 0.14, null, 0.07); s.note(hz(24), 0.22, 'triangle', 0.1, null, 0.14); break;
+      case 'objectif': [0, 4, 7, 11, 14].forEach(function (d, i) { s.note(hz(d + 5), 0.16, 'triangle', 0.15, null, i * 0.07); }); break;
+      case 'bonus': s.note(hz(7), 0.1, 'triangle', 0.15); s.note(hz(14), 0.2, 'sine', 0.14, null, 0.08); break;
+      case 'pause': s.note(hz(7), 0.12, 'sine', 0.1, hz(2)); break;
+      case 'menu': s.note(hz(2), 0.07, 'sine', 0.08, hz(9)); break;
     }
   };
 
@@ -1468,6 +1571,33 @@
         dec.intensite = 0.3; fait(th.sig.erreur[0], 0.4); dec.message = choisir(MESSAGES.defaite); this.banniere(dec.message, 0.4, '#9EC5FF', 'defaite'); this.son('defaite');
         dec.raison = 'Fin de partie : ton doux, on donne envie de rejouer.'; break;
 
+      case 'letchi': {
+        var nL = d.n || 1, kL = borne(0.5 + nL * 0.08, 0, 1), cL = ['#E63946', '#FF8FA3', '#FFD6DD'];
+        dec.intensite = kL;
+        if (!this.opt.complement) fait('eclat', kL, { couleurs: cL });
+        if (d.element && !this.opt.complement) this.pop(d.element, kL);
+        if (!this.opt.complement) this.texte('+' + nL, p, 0.7);
+        this.arrivee(); this.son('letchi');
+        dec.raison = 'Letchi gagné : éclats rouges, chiffre qui monte, compteur qui fait pop.'; break; }
+
+      case 'objectif': {
+        var etO = d.etat || 'avance';
+        if (etO === 'atteint') {
+          dec.intensite = 0.9; fait('anneau', 0.9); fait(this.varier(th.sig.grand), 0.8); this.halo(0.7);
+          dec.message = 'Objectif atteint !'; this.banniere(dec.message, 0.9, '#FFD23F', 'objectif'); this.son('objectif');
+          dec.raison = 'Objectif atteint : moment fort doux.';
+        } else if (etO === 'presque') {
+          dec.intensite = 0.5; fait('anneau', 0.5, { couleurs: th.doux }); dec.message = 'Tu y es presque !'; this.texte(dec.message, p, 0.6); this.son('presque');
+          dec.raison = 'Objectif presque atteint : encouragement.';
+        } else { dec.intensite = 0.3; fait('anneau', 0.3, { couleurs: th.doux }); this.son('clic'); dec.raison = 'L\'objectif avance.'; }
+        break; }
+
+      case 'bonus':
+        dec.intensite = 0.6; fait('etoiles', 0.6); this.son('bonus'); dec.raison = 'Bonus ramassé.'; break;
+
+      case 'pause': case 'menu':
+        dec.intensite = 0.1; this.son(type); dec.raison = 'Retour sonore discret (' + type + ').'; break;
+
       case 'debut':
         this.reinitialiser(); dec.message = MESSAGES.debut[0]; this.banniere(dec.message, 0.6, null, 'debut'); this.son('debut');
         dec.raison = 'Début de partie.'; break;
@@ -1601,12 +1731,12 @@
     this._ciel = this._prof = this._profStop = this._ondeSvg = null;
     this._mus = this._sonMeteo = this._eau = this._voute = this._brumes = this._sable = this._rt = this._foyer = this._scene = this._ml = this._mlCles = null;
   };
-  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; return d; };
+  Directeur.prototype.diagnostic = function () { var d = this._vie.etat(); d.capacite = this.particules.cap; d.rendu = this.particules.rendu ? this.particules.rendu.nom : null; d.fps = this.particules.fps; d.erreurs = journalErreurs.n; return d; };
 
   /* ======================================================================
    * 6 bis. EFFETS MANGA / ANIME et EFFETS « JEUX MOBILES À SUCCÈS »
    * ==================================================================== */
-  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOU !'], grave: ['BOUF !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
+  var ONOMATOPEES = { coupe: ['VLAP !', 'FIOUu !!!'], grave: ['POKk !', 'KRAK !', 'PAF !'], combo: ['OTÉ !', 'PAF !', 'BAM !'], victoire: ['OTÉ !'] };
   /* 0 = aucun (3-6 ans), 1 = onomatopées seulement (7-12 ans), 2 = manga complet (ados, adultes) */
   Directeur.prototype.styleManga = function () {
     if (this.opt.manga != null) return this.opt.manga;
@@ -1773,7 +1903,7 @@
     { texte: 'Termine une partie sans erreur (au moins 5 réussites)', test: function (e) { return e.bonnes >= 5 && e.erreurs === 0; } },
     { texte: 'Fais une série de 12', test: function (e) { return e.meilleure >= 12; } },
     { texte: 'Réussis 25 actions dans une partie', test: function (e) { return e.bonnes >= 25; } },
-    { texte: 'Fais une série de 5 trois fois de suite', test: function (e) { return e.meilleure >= 5; } }
+    { texte: 'Fais une série de 5', test: function (e) { return e.meilleure >= 5; } }
   ];
   function jourDuJour() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   Directeur.prototype.cle = function () { return 'kwfx:' + (this.opt.jeu || (global.location ? location.pathname : 'jeu')); };
@@ -1857,7 +1987,7 @@
       if (m >= 2 && k === 'coupe') noms.push('hit stop');
       if (m >= 1 && (k === 'bonne' || k === 'coupe' || k === 'trouve')) noms.push('onomatopée aux paliers');
       if (m >= 2 && k === 'erreur') noms.push('image d\'impact + hit stop si piège');
-      if (m >= 1 && k === 'erreur') noms.push('onomatopée BOUF ! si piège');
+      if (m >= 1 && k === 'erreur') noms.push('onomatopée POKk ! si piège');
       if (m >= 2 && (k === 'victoire' || k === 'record')) noms.push('plan dramatique');
       if (k === 'niveau') noms.push('transition ' + ({ lave: 'coulée de lave', vague: 'vague', cyclone: 'cyclone', pailleenqueue: 'envol de paille-en-queue' })[TRANSITION_THEME[q.theme] || 'pailleenqueue']);
       var SONS_EVT = { bonne: 'Bonne réponse, qui monte avec la série', trouve: 'Bonne réponse, qui monte avec la série', coupe: 'Lame + jus', erreur: 'Erreur douce (Piège si grave)', presque: 'Presque', clic: 'Clic', niveau: 'Niveau + accent du thème', record: 'Pépite', pepite: 'Pépite', victoire: 'Victoire + accent du thème', defaite: 'Défaite douce', debut: 'Début' };
@@ -4928,6 +5058,33 @@
   function sv(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
   var ATELIER_N = 0;
 
+  /* ---------- illustrations de l'atelier (images peintes, avec repli sur le dessin vectoriel) ---------- */
+  var IMG_CACHE = {};
+  function chargeImg(nom, ok) {
+    if (!KWFX_BASE) return; var c = IMG_CACHE[nom];
+    if (c) { if (c.ok) ok(c); else if (!c.err) c.cb.push(ok); return; }
+    c = IMG_CACHE[nom] = { cb: [ok], ok: false, err: false, img: new Image() };
+    c.img.onload = function () { c.ok = true; c.ar = c.img.naturalWidth / c.img.naturalHeight; var l = c.cb; c.cb = []; l.forEach(function (f) { f(c); }); };
+    c.img.onerror = function () { c.err = true; c.cb = []; };
+    c.img.src = KWFX_BASE + 'atelier/' + nom + '.webp';
+  }
+  // positions en fractions de l'image découpée : liq = zone du liquide, flamme = [centre x, bas y, largeur, hauteur de la bouche du foyer]
+  var SPEC_IMG = {
+    alambic: { f: 'alambic', liq: { t: 'cercle', cx: 0.305, cy: 0.49, r: 0.068 }, haut: [0.93, 0.6], entree: [0.3, 0.15], sortie: [0.5, 0.9], flamme: [0.3, 0.965, 0.23, 0.16], jx: 0.3, jy: 0.64 },
+    cuivre: { f: 'cuve-cuivre', liq: { t: 'surf', cx: 0.5, cy: 0.155, rx: 0.385, ry: 0.115 }, entree: [0.5, 0], sortie: [0.97, 0.5], flamme: [0.495, 0.93, 0.25, 0.17] },
+    acier: { f: 'cuve-acier', liq: { t: 'surf', cx: 0.5, cy: 0.12, rx: 0.37, ry: 0.075 }, entree: [0.5, 0], sortie: [0.98, 0.45] },
+    fermenteur: { f: 'fermenteur', liq: { t: 'surf', cx: 0.5, cy: 0.14, rx: 0.43, ry: 0.105 }, entree: [0.5, 0], sortie: [0.98, 0.55] },
+    cristallisoir: { f: 'cristallisoir', liq: { t: 'surf', cx: 0.5, cy: 0.46, rx: 0.37, ry: 0.16 }, entree: [0.5, 0.1], sortie: [0.98, 0.45] },
+    serpentin: { f: 'serpentin', tint: { x: 0.2, y: 0.2, w: 0.62, h: 0.58 }, entree: [0.04, 0.1], sortie: [0.945, 0.8] },
+    essencier: { f: 'essencier', liq: { t: 'poly', pts: [[0.12, 0.5], [0.3, 0.38], [0.6, 0.38], [0.8, 0.5], [0.9, 0.7], [0.8, 0.9], [0.45, 0.99], [0.1, 0.9], [0.0, 0.7]] }, entree: [0.38, 0], sortie: [0.99, 0.1] },
+    bouteille: { f: 'bouteille', liq: { t: 'poly', pts: [[0.08, 0.34], [0.92, 0.34], [0.95, 0.5], [0.95, 0.96], [0.05, 0.96], [0.05, 0.5]] }, entree: [0.5, 0] },
+    verre: { f: 'verre', liq: { t: 'poly', pts: [[0.1, 0.05], [0.9, 0.05], [0.84, 0.93], [0.16, 0.93]] }, entree: [0.5, 0] },
+    moulin: { f: 'moulin', sortie: [0.47, 0.97] },
+    turbine: { f: 'turbine', entree: [0.5, 0.05], sortie: [0.98, 0.6], tas: [0.5, 0.3] }
+  };
+  function specImg(R) { var t = R.type; if (t === 'cuve') return SPEC_IMG[R.opt.matiere === 'acier' ? 'acier' : 'cuivre']; return SPEC_IMG[t]; }
+  function pathEllipse(cx, cy, rx, ry) { return 'M' + (cx - rx) + ',' + cy + ' a' + rx + ',' + ry + ' 0 1,0 ' + (2 * rx) + ',0 a' + rx + ',' + ry + ' 0 1,0 ' + (-2 * rx) + ',0 Z'; }
+
   Directeur.prototype.atelier = function (el, o) { var _kwVie = this._vie;
     o = o || {}; var self = this, id = 'kwat' + (++ATELIER_N);
     el = el || this.conteneur; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
@@ -4944,12 +5101,13 @@
     function grad(nom, stops, x2, y2) { var g = sv('linearGradient', { id: id + nom, x1: 0, y1: 0, x2: x2 == null ? 1 : x2, y2: y2 == null ? 0 : y2 }, defs); stops.forEach(function (s) { sv('stop', { offset: s[0], 'stop-color': s[1] }, g); }); return 'url(#' + id + nom + ')'; }
     var CUIVRE = grad('cu', [[0, '#6a2f12'], [0.3, '#e8a066'], [0.55, '#c26a34'], [1, '#5a2810']]), ACIER = grad('ac', [[0, '#5d6670'], [0.35, '#dfe5ea'], [0.6, '#9aa4ad'], [1, '#4c545c']]);
     var BOIS = grad('bo', [[0, '#5b3a22'], [0.5, '#9a6a40'], [1, '#5b3a22']]), BRIQUE = grad('br', [[0, '#7a3a26'], [1, '#a5543a']], 0, 1), VERRE = grad('ve', [[0, 'rgba(255,255,255,.55)'], [0.25, 'rgba(255,255,255,.12)'], [0.8, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,.35)']]);
-    var A = { el: racine, scene: scene, svg: svg, cv: cv, ctx: cv.getContext('2d'), hud: hud, barre: barre, guide: guide, app: [], tuyaux: [], t: 0, der: 0, raf: 0, vitesse: o.vitesse || 1, qualite: 100, notes: [], ecoute: {}, msgT: 0, puffs: [], gouttes: [], bulles: [], etincelles: [], recette: null, fini: false };
+    var A = { el: racine, scene: scene, svg: svg, cv: cv, ctx: cv.getContext('2d'), hud: hud, barre: barre, guide: guide, app: [], tuyaux: [], t: 0, der: 0, raf: 0, vitesse: o.vitesse || 1, qualite: 100, notes: [], ecoute: o._ecoute || {}, mult: 1, msgT: 0, puffs: [], gouttes: [], bulles: [], etincelles: [], recette: null, fini: false };
     function taille() { var r = scene.getBoundingClientRect(), d = Math.min(2, global.devicePixelRatio || 1); A.W = r.width; A.H = r.height; cv.width = Math.round(A.W * d); cv.height = Math.round(A.H * d); A.d = d; svg.setAttribute('viewBox', '0 0 ' + A.W + ' ' + A.H); A.app.forEach(placer); A.tuyaux.forEach(dessineTuyau); }
     function emettre(nom, d) { (A.ecoute[nom] || []).forEach(function (f) { try { f(d); } catch (e) { if (global.console) console.error(e); } }); }
     // message doux en bas de la scène
     var bulleMsg = document.createElement('div'); bulleMsg.setAttribute('role', 'status'); bulleMsg.style.cssText = 'position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:min(92%,560px);background:rgba(255,250,240,.95);border-radius:14px;padding:8px 14px;box-shadow:0 6px 20px rgba(60,30,10,.18);font-weight:700;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none';
     scene.appendChild(bulleMsg);
+    function fond(nom) { chargeImg(nom, function (c) { scene.style.background = 'url(' + c.img.src + ') center bottom / cover no-repeat'; }); }
     function dire(txt, ton, duree) { bulleMsg.textContent = txt; bulleMsg.style.color = ton === 'doux' ? '#8a4b1a' : ton === 'bravo' ? '#1d6b3a' : '#2a1f17'; bulleMsg.style.opacity = 1; _kwVie.clearTimeout(A.msgT); A.msgT = _kwVie.setTimeout(function () { bulleMsg.style.opacity = 0; }, duree || 4200); }
     function evenementFx(type, x, y, extra) { var r = scene.getBoundingClientRect(), b = self.plein ? { left: 0, top: 0 } : self.conteneur.getBoundingClientRect(); var d = { x: r.left - b.left + x, y: r.top - b.top + y }; for (var k in extra || {}) d[k] = extra[k]; return self.evenement(type, d); }
 
@@ -4963,11 +5121,11 @@
       },
       cuve: function (R, g) {
         R.foyer = R.opt.chauffe !== false; R.vue = 'coupe';
-        R.p.fond = sv('path', { fill: 'rgba(40,25,15,.55)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: R.opt.matiere === 'acier' ? ACIER : CUIVRE, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
+        R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: R.opt.matiere === 'acier' ? ACIER : CUIVRE, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
         if (R.foyer) { R.p.briques = sv('rect', { fill: BRIQUE, stroke: '#5a2616' }, g); R.p.bouche = sv('rect', { fill: '#1b0d07', rx: 6 }, g); }
       },
       fermenteur: function (R, g) {
-        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(40,25,15,.5)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: BOIS, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
+        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: BOIS, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
         R.p.cercles = [0.25, 0.75].map(function () { return sv('line', { stroke: '#3a3a3a', 'stroke-width': 4 }, g); });
       },
       serpentin: function (R, g) {
@@ -4990,7 +5148,7 @@
         R.p.cannes = sv('g', {}, g); R.p.bagasse = sv('path', { fill: '#c9b27a', stroke: '#9c8452' }, g); R.angle = 0;
       },
       cristallisoir: function (R, g) {
-        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(40,25,15,.5)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: ACIER, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
+        R.vue = 'coupe'; R.p.fond = sv('path', { fill: 'rgba(255,250,238,.3)' }, g); R.p.paroi = sv('path', { fill: 'none', stroke: ACIER, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
         R.p.pale = sv('line', { stroke: '#555', 'stroke-width': 5, 'stroke-linecap': 'round' }, g); R.angle = 0;
       },
       turbine: function (R, g) {
@@ -5039,7 +5197,40 @@
         Array.prototype.forEach.call(p.raies.children, function (r, i) { sa(r, { x: x + w * 0.12, y: y + h * 0.22, width: w * 0.06, height: h * 0.41 }); });
         R.ports = { entree: [x + w / 2, y + h * 0.12], sortie: [x + w + 4, y + h * 0.6] }; R.tasP = [x + w * 0.5, y + h]; R.int = null;
       }
+      if (R.asset && R.asset.c.ok) geometrie(R); else if (R.jauge) placeJauge(R);
+    }
+
+    /* habillage : une illustration remplace le dessin vectoriel (qui reste en repli si l'image ne charge pas) */
+    var GARDER = { liq: 1, couche: 1, tas: 1, bagasse: 1 };
+    function habille(R) {
+      if (R.p.img) return; var g = R.g, im = sv('image', { href: R.asset.c.img.src, preserveAspectRatio: 'none' });
+      Object.keys(R.p).forEach(function (k) { if (GARDER[k] || (k === 'eau' && R.type === 'serpentin')) return; var v = R.p[k]; (Array.isArray(v) ? v : [v]).forEach(function (e) { if (e && e.style) e.style.display = 'none'; }); });
+      var verre = R.type === 'bouteille' || R.type === 'verre' || R.type === 'essencier';
+      if (verre) g.appendChild(im); else g.insertBefore(im, g.firstChild);
+      R.p.img = im;
+      if (R.p.tas) g.appendChild(R.p.tas);
+      if (R.p.eau && R.type === 'serpentin') g.appendChild(R.p.eau);
+      if (R.p.bagasse) g.appendChild(R.p.bagasse);
+      var L = R.asset.s.liq;
+      if (L && L.t === 'surf' && R.p.liq && R.p.liq.parentNode) { var ne = sv('ellipse', { fill: 'transparent' }); R.p.liq.parentNode.replaceChild(ne, R.p.liq); R.p.liq = ne; }
+    }
+    function geometrie(R) {
+      habille(R);
+      var S = R.asset.s, ar = R.asset.c.ar, bw = R.fw * A.W, bh = R.fh * A.H, iw = Math.min(bw, bh * ar), ih = iw / ar, ix = R.fx * A.W + (bw - iw) / 2, iy = R.fy * A.H + bh - ih;
+      R.x = ix; R.y = iy; R.w = iw; R.h = ih; sa(R.p.img, { x: ix, y: iy, width: iw, height: ih });
+      function P(a) { return [ix + a[0] * iw, iy + a[1] * ih]; }
+      R.ports = { entree: P(S.entree || [0.5, 0]), sortie: P(S.sortie || [0.97, 0.7]) }; if (S.haut) R.ports.haut = P(S.haut);
+      R.flamme = S.flamme ? [ix + S.flamme[0] * iw, iy + S.flamme[1] * ih, S.flamme[2] * iw, S.flamme[3] * ih] : null;
+      var L = S.liq; R.surf = null;
+      if (L) {
+        if (L.t === 'surf') { var cx = ix + L.cx * iw, cy = iy + L.cy * ih, rx = L.rx * iw, ry = L.ry * ih; R.surf = { cx: cx, cy: cy, rx: rx, ry: ry }; R.int = { x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry, verre: pathEllipse(cx, cy, rx, ry) }; }
+        else if (L.t === 'cercle') { var c2 = P([L.cx, L.cy]), r2 = L.r * iw; R.int = { x: c2[0] - r2, y: c2[1] - r2, w: 2 * r2, h: 2 * r2, verre: pathEllipse(c2[0], c2[1], r2, r2) }; }
+        else { var pts = L.pts.map(P), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }); R.int = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, verre: 'M' + pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' L') + ' Z' }; }
+      } else R.int = null;
+      if (S.tint) { var T = S.tint; R.int = { x: ix + T.x * iw, y: iy + T.y * ih, w: T.w * iw, h: T.h * ih }; sa(R.p.eau, { x: R.int.x, y: R.int.y, width: R.int.w, height: R.int.h }); }
+      if (S.tas) R.tasP = P(S.tas);
       if (R.jauge) placeJauge(R);
+      A.tuyaux.forEach(dessineTuyau);
     }
     function sa(e, at) { for (var k in at) e.setAttribute(k, typeof at[k] === 'number' ? Math.round(at[k] * 10) / 10 : at[k]); }
     function dessineBagasse(R) { if (!R.p.bagasse) return; var k = Math.min(1, (R.c.bagasse || 0) / 40), bx = R.x + R.w * 1.02, by = R.y + R.h, bw = R.w * (0.25 + 0.4 * k), bh = R.h * 0.35 * k; R.p.bagasse.setAttribute('d', k > 0.01 ? 'M' + bx + ',' + by + ' Q' + (bx + bw * 0.5) + ',' + (by - bh * 2) + ' ' + (bx + bw) + ',' + by + ' Z' : ''); }
@@ -5052,9 +5243,11 @@
       DESSINS[type](R, g);
       if (R.vue === 'verre' || R.vue === 'coupe' || R.vue === 'hublot' || R.vue === 'eau') { R.p.liq = sv('rect', { fill: 'transparent' }, null); R.clip = sv('clipPath', { id: id + 'c' + A.app.length }, defs); R.clipEl = sv('path', {}, R.clip); var gl = sv('g', { 'clip-path': 'url(#' + id + 'c' + A.app.length + ')' }, g); gl.appendChild(R.p.liq); if (R.p.couche) gl.appendChild(R.p.couche); if (R.vue === 'verre') g.appendChild(R.p.fiole); }
       if (o2.mesure !== false && type !== 'moulin' && type !== 'turbine') { R.jauge = document.createElement('div'); R.jauge.style.cssText = 'position:absolute;transform:translateX(-50%);background:rgba(255,250,240,.92);border-radius:10px;padding:3px 8px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(60,30,10,.15)'; hud.appendChild(R.jauge); }
-      A.app.push(R); placer(R); return R;
+      A.app.push(R); placer(R);
+      var spI = specImg(R); if (spI && o2.image !== false) chargeImg(spI.f, function (c) { R.asset = { s: spI, c: c }; geometrie(R); });
+      return R;
     }
-    function placeJauge(R) { var j = R.jauge; j.style.left = (R.x + R.w / 2) + 'px'; j.style.top = Math.max(2, R.y - (R.type === 'alambic' ? -R.h * 0.02 : 26)) + 'px'; if (R.type === 'alambic') { j.style.top = (R.y + R.h * 0.5) + 'px'; j.style.left = (R.x + R.w * 0.2) + 'px'; } }
+    function placeJauge(R) { var j = R.jauge; if (R.asset && R.asset.c.ok) { j.style.left = (R.x + R.w * (R.asset.s.jx || 0.5)) + 'px'; j.style.top = (R.asset.s.jy ? R.y + R.h * R.asset.s.jy : Math.max(2, R.y - 26)) + 'px'; return; } j.style.left = (R.x + R.w / 2) + 'px'; j.style.top = Math.max(2, R.y - (R.type === 'alambic' ? -R.h * 0.02 : 26)) + 'px'; if (R.type === 'alambic') { j.style.top = (R.y + R.h * 0.5) + 'px'; j.style.left = (R.x + R.w * 0.2) + 'px'; } }
     function mesures(R) {
       var C = R.c, m = masseLiquide(C), out = [];
       if (R.type === 'serpentin') return [Math.round(R.eauT) + ' °C eau'];
@@ -5066,7 +5259,7 @@
       if (!out.length && m > 0.05) out.push(m.toFixed(1) + ' kg');
       return out;
     }
-    function tuyau(a, b, o2) { o2 = o2 || {}; var T = { a: a, b: b, type: o2.type || 'vapeur', el: sv('path', { fill: 'none', stroke: o2.type === 'liquide' ? ACIER : CUIVRE, 'stroke-width': o2.type === 'liquide' ? 5 : 7, 'stroke-linecap': 'round' }, svg), flux: 0 }; svg.insertBefore(T.el, svg.firstChild.nextSibling); if (T.type === 'vapeur') a.vapeurVers = b; else a.sortie = b; A.tuyaux.push(T); dessineTuyau(T); return T; }
+    function tuyau(a, b, o2) { o2 = o2 || {}; var T = { a: a, b: b, type: o2.type || 'vapeur', el: sv('path', { fill: 'none', stroke: o2.type === 'liquide' ? '#8d98a2' : '#c16a35', 'stroke-width': o2.type === 'liquide' ? 5 : 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg), flux: 0 }; svg.appendChild(T.el); if (T.type === 'vapeur') a.vapeurVers = b; else a.sortie = b; A.tuyaux.push(T); dessineTuyau(T); return T; }
     function dessineTuyau(T) { var p0 = T.type === 'vapeur' ? T.a.ports.haut : T.a.ports.sortie, p1 = T.b.ports.entree; if (!p0 || !p1) return; var mx = (p0[0] + p1[0]) / 2; T.p0 = p0; T.p1 = p1; T.el.setAttribute('d', 'M' + p0[0] + ',' + p0[1] + ' C' + mx + ',' + p0[1] + ' ' + mx + ',' + p1[1] + ' ' + p1[0] + ',' + p1[1]); }
 
     /* ---------- physique ---------- */
@@ -5079,7 +5272,7 @@
       R.evap = 0;
       if (m > 0.05) {
         if (R.T < Tb || P <= perte) R.T += (P - perte) / mT * dt * 2.2; else { R.T = Tb + Math.min(1.5, (P - perte) * 0.01); R.evap = Math.min((C.eau || 0) + (C.alcool || 0) + (C.tetes || 0), (P - perte) / 1500 * dt * A.vitesse); }
-      } else if (P > 0) R.T += P / mT * dt * 3; else R.T += (25 - R.T) * dt * 0.05;
+      } else if (P > 0) R.T = Math.min(200, R.T + (P - (R.T - 25) * 0.3) / mT * dt * 3); else R.T += (25 - R.T) * dt * 0.05;
       R.ebul = R.evap > 0 ? Math.min(1, R.evap / dt * 6) : Math.max(0, (R.T - Tb + 8) / 8) * 0.25 * (R.chauffe > 0 ? 1 : 0);
       if (R.evap > 0) {
         var eau = C.eau || 0, alc = C.alcool || 0, tet = C.tetes || 0, liq = eau + alc + tet, x = liq > 0 ? (alc + tet) / liq : 0;
@@ -5145,10 +5338,11 @@
       A.app.forEach(function (R) {
         if (R.p.liq && R.int) {
           var I = R.int, lv = niveau(R), col = couleurContenu(R.c);
-          if (R.type === 'serpentin') { var tw = borne((R.eauT - 15) / 70, 0, 1); R.p.eau.setAttribute('fill', 'rgba(' + Math.round(90 + 150 * tw) + ',' + Math.round(160 - 40 * tw) + ',' + Math.round(220 - 120 * tw) + ',.55)'); }
+          if (R.type === 'serpentin') { var tw = borne((R.eauT - 15) / 70, 0, 1); R.p.eau.setAttribute('fill', R.asset ? 'rgba(255,110,40,' + (tw * 0.45).toFixed(2) + ')' : 'rgba(' + Math.round(90 + 150 * tw) + ',' + Math.round(160 - 40 * tw) + ',' + Math.round(220 - 120 * tw) + ',.55)'); }
           var hL = I.h * lv, yL = I.y + I.h - hL;
           if (R.clipEl.getAttribute('data-k') !== I.x + ',' + I.y + ',' + I.w) { R.clipEl.setAttribute('data-k', I.x + ',' + I.y + ',' + I.w); R.clipEl.setAttribute('d', I.verre ? I.verre : 'M' + I.x + ',' + I.y + ' h' + I.w + ' v' + (I.h - (I.rr || 0)) + ' q0,' + (I.rr || 0) + ' ' + (-(I.rr || 0)) + ',' + (I.rr || 0) + ' h' + (-(I.w - 2 * (I.rr || 0))) + ' q' + (-(I.rr || 0)) + ',0 ' + (-(I.rr || 0)) + ',' + (-(I.rr || 0)) + ' Z'); }
-          if (R.type !== 'serpentin') { sa(R.p.liq, { x: I.x - 20, y: yL, width: I.w + 40, height: hL + 30, fill: col ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + col[3] + ')' : 'transparent' }); }
+          if (R.surf) { var Sf = R.surf, vS = lv < 0.004 ? 0 : Math.min(1, 0.3 + lv * 1.2), cyS = Sf.cy + (1 - vS) * 1.7 * Sf.ry; sa(R.p.liq, { cx: Sf.cx, cy: cyS, rx: Sf.rx * (1 - (1 - vS) * 0.08), ry: Sf.ry, fill: col && vS > 0 ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + Math.max(0.55, col[3]) + ')' : 'transparent' }); yL = cyS; hL = vS > 0 ? Math.max(hL, 8) : 0; x.save(); x.beginPath(); x.ellipse(Sf.cx, Sf.cy, Sf.rx, Sf.ry, 0, 0, 6.283); x.clip(); }
+          else if (R.type !== 'serpentin') { sa(R.p.liq, { x: I.x - 20, y: yL, width: I.w + 40, height: hL + 30, fill: col ? 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + col[3] + ')' : 'transparent' }); }
           if (R.p.couche) { var ep = Math.min(I.h * 0.5, (R.c.essence || 0) * 500 / Math.max(1, R.cap) * I.h * 0.9 + (R.c.essence > 0.0005 ? 2 : 0)); sa(R.p.couche, { x: I.x - 20, y: yL, width: I.w + 40, height: ep }); }
           // feuilles dans la chaudière (vues par le hublot), cannes dans la trémie
           if (R.c.feuilles > 0) { x.fillStyle = 'rgba(70,110,50,' + (0.5 * Math.min(1, R.c.feuilles / 30)) + ')'; for (var i = 0; i < 6; i++) { x.beginPath(); x.ellipse(I.x + I.w * (0.2 + 0.6 * ((i * 37) % 10) / 10), I.y + I.h * (0.15 + 0.12 * i), I.w * 0.18, 3, i, 0, 6.283); x.fill(); } }
@@ -5159,9 +5353,14 @@
           if (R.ecume > 0.05 && hL > 2) { x.fillStyle = 'rgba(232,220,170,.95)'; var eh = Math.min(16, 3 + R.ecume * 2); x.beginPath(); x.moveTo(I.x, yL); for (var k = 0; k <= 12; k++) x.lineTo(I.x + I.w * k / 12, yL - eh * (0.5 + 0.5 * Math.sin(k * 1.7 + A.t * 2))); x.lineTo(I.x + I.w, yL + 3); x.lineTo(I.x, yL + 3); x.fill(); }
           // vaguelettes de surface
           if (hL > 2 && col) { x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 1.2; x.beginPath(); for (var k2 = 0; k2 <= 10; k2++) { var yy = yL + Math.sin(k2 * 1.3 + A.t * (2 + R.ebul * 8)) * (0.6 + R.ebul * 2); if (k2) x.lineTo(I.x + I.w * k2 / 10, yy); else x.moveTo(I.x, yy); } x.stroke(); }
+          if (R.surf) x.restore();
         }
         // feu sous la chaudière
-        if (R.flamme && R.chauffe > 0.01) {
+        var FL = IMG_CACHE.flammes;
+        if (R.flamme && R.chauffe > 0.01 && R.asset && R.flamme.length > 3 && FL && FL.ok) {
+          var fk0 = R.chauffe, fr = Math.floor(A.t * 7 + R.fx * 10) % 3, SR = [[0, 453], [499, 484], [1034, 466]][fr], F = R.flamme, dh0 = F[3] * (0.75 + 0.55 * fk0) * (0.94 + 0.06 * Math.sin(A.t * 17 + R.fx * 9)), dw0 = dh0 * SR[1] / 505;
+          x.save(); x.beginPath(); x.rect(F[0] - F[2] / 2, F[1] - F[3], F[2], F[3]); x.clip(); x.globalAlpha = Math.min(1, 0.35 + fk0 * 1.1); x.drawImage(FL.img, SR[0], 0, SR[1], 505, F[0] - dw0 / 2, F[1] - dh0, dw0, dh0); x.restore();
+        } else if (R.flamme && R.chauffe > 0.01) {
           var f = R.flamme, n = 5, fk = R.chauffe; x.globalCompositeOperation = 'lighter';
           for (var j = 0; j < n; j++) { var fx2 = f[0] + (j - (n - 1) / 2) * f[2] / n * 1.6, hh = (12 + 30 * fk) * (0.75 + 0.25 * Math.sin(A.t * 13 + j * 2.1)) * (j === 2 ? 1.2 : 0.9), g = x.createRadialGradient(fx2, f[1] - hh * 0.3, 1, fx2, f[1] - hh * 0.3, hh);
             g.addColorStop(0, 'rgba(255,240,170,' + (0.9 * fk + 0.1) + ')'); g.addColorStop(0.4, 'rgba(255,140,30,' + (0.7 * fk + 0.1) + ')'); g.addColorStop(1, 'rgba(180,30,0,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(fx2, f[1] - hh * 0.35, hh * 0.32, hh * 0.75, 0, 0, 6.283); x.fill(); }
@@ -5173,11 +5372,11 @@
         if (R.c._brule > 0.25 && R.chauffe > 0 && Math.random() < dt * 4) A.puffs.push({ x: R.x + R.w / 2, y: R.y, r: 8, vx: hasard(-5, 5), vy: -30, t: 0, vie: 2, c: 70 });
       });
       // gouttes qui tombent du bec du serpentin
-      A.gouttesDe.forEach(function (S) { if (!S.sortie) return; S.accG = (S.accG || 0) + Math.min(20, S.debitCond * 1500) * dt; while (S.accG > 1) { S.accG--; A.gouttes.push({ x: S.ports.sortie[0], y: S.ports.sortie[1], vy: 0, cible: S.sortie.int ? S.sortie.int.y + S.sortie.int.h * (1 - niveau(S.sortie)) : S.ports.sortie[1] + 80, c: S.vap ? 240 : 240 }); } });
+      A.gouttesDe.forEach(function (S) { if (!S.sortie) return; S.accG = (S.accG || 0) + Math.min(20, S.debitCond * 1500) * dt; while (S.accG > 1) { S.accG--; A.gouttes.push({ x: S.ports.sortie[0], y: S.ports.sortie[1], tx: S.sortie.ports && S.sortie.ports.entree ? S.sortie.ports.entree[0] : S.ports.sortie[0], vy: 0, cible: S.sortie.int ? S.sortie.int.y + S.sortie.int.h * (1 - niveau(S.sortie)) : S.ports.sortie[1] + 80, c: S.vap ? 240 : 240 }); } });
       A.gouttesDe = [];
-      x.fillStyle = 'rgba(200,230,255,.95)'; A.gouttes = A.gouttes.filter(function (g) { g.vy += 900 * dt; g.y += g.vy * dt; if (g.y > g.cible) return false; x.beginPath(); x.ellipse(g.x, g.y, 1.8, 2.8, 0, 0, 6.283); x.fill(); return true; });
+      x.fillStyle = 'rgba(200,230,255,.95)'; A.gouttes = A.gouttes.filter(function (g) { g.vy += 900 * dt; g.y += g.vy * dt; if (g.tx != null) g.x += (g.tx - g.x) * Math.min(1, 5 * dt); if (g.y > g.cible) return false; x.beginPath(); x.ellipse(g.x, g.y, 1.8, 2.8, 0, 0, 6.283); x.fill(); return true; });
       // bulles
-      A.bulles = A.bulles.filter(function (b) { var I = b.R.int, top = I.y + I.h * (1 - niveau(b.R)); b.y -= b.v * dt; b.x += Math.sin(A.t * 6 + b.w) * 0.4; if (b.y < top) return false; x.save(); x.beginPath(); x.rect(I.x, I.y, I.w, I.h); x.clip(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.stroke(); x.restore(); return true; });
+      A.bulles = A.bulles.filter(function (b) { var I = b.R.int, top = I.y + I.h * (1 - niveau(b.R)); b.y -= b.v * dt; b.x += Math.sin(A.t * 6 + b.w) * 0.4; if (b.y < top) return false; x.save(); x.beginPath(); if (b.R.surf) x.ellipse(b.R.surf.cx, b.R.surf.cy, b.R.surf.rx, b.R.surf.ry, 0, 0, 6.283); else x.rect(I.x, I.y, I.w, I.h); x.clip(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 6.283); x.stroke(); x.restore(); return true; });
       if (A.bulles.length > 300) A.bulles.splice(0, A.bulles.length - 300);
       // filets de liquide entre deux appareils
       A.filets = A.filets.filter(function (f) { f.t -= dt; var a = f.a, b = f.b; x.strokeStyle = 'rgba(' + f.coul.join(',') + ',.85)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(a[0] + (b[0] - a[0]) * 0.35, a[1] - 6, b[0], b[1]); x.setLineDash([6, 4]); x.lineDashOffset = -A.t * 60; x.stroke(); x.setLineDash([]); return f.t > 0; });
@@ -5187,6 +5386,8 @@
       if (A.puffs.length > 220) A.puffs.splice(0, A.puffs.length - 220);
       // cristaux qui scintillent
       A.etincelles = A.etincelles.filter(function (e) { e.t += dt; if (e.t > 0.8) return false; var k = Math.sin(Math.PI * e.t / 0.8); x.fillStyle = 'rgba(255,250,220,' + k + ')'; x.fillRect(e.x - 3 * k, e.y - 0.5, 6 * k, 1); x.fillRect(e.x - 0.5, e.y - 3 * k, 1, 6 * k); return true; });
+      // cible de l'étape en cours : un anneau doux qui pulse
+      if (A.recette && !A.fini) { var ee = A.recette.etapes[A.recette.i]; if (ee && ee.ou) { var pt = ee.ou(), kp = 0.5 + 0.5 * Math.sin(A.t * 4); x.strokeStyle = 'rgba(255,196,60,' + (0.45 + 0.45 * kp) + ')'; x.lineWidth = 3; x.beginPath(); x.arc(pt[0], pt[1], 16 + 8 * kp, 0, 6.283); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.2; x.beginPath(); x.arc(pt[0], pt[1], 16 + 8 * kp, 0, 6.283); x.stroke(); } }
       // pales et jauges
       A.app.forEach(function (R) {
         if (R.p.pale && R.pc) sa(R.p.pale, { x1: R.pc[0] - Math.cos(R.angle) * R.pc[2], y1: R.pc[1] - Math.sin(R.angle) * R.pc[2] * 0.3, x2: R.pc[0] + Math.cos(R.angle) * R.pc[2], y2: R.pc[1] + Math.sin(R.angle) * R.pc[2] * 0.3 });
@@ -5200,7 +5401,7 @@
     }
     function boucle(ts) {
       var dt = A.der ? Math.min(0.05, (ts - A.der) / 1000) : 0.016; A.der = ts; if (self.enPause) dt = 0; A.t += dt;
-      if (dt > 0) { A.app.forEach(function (R) { pas(R, dt); }); if (A.recette) suivreRecette(dt); }
+      if (dt > 0) { for (var sp = 0; sp < A.mult; sp++) { A.app.forEach(function (R) { pas(R, dt); }); if (A.recette) suivreRecette(dt); } }
       rendu(dt); bouillon(dt);
       A.raf = _kwVie.requestAnimationFrame(boucle);
     }
@@ -5228,17 +5429,28 @@
       if (R.zone) { var Z = R.zone, v = Z.mesure(); Z.app.zone = { ok: v >= Z.min && v <= Z.max }; }
       if (e.verif(dt)) {
         e.fait = true; R.i++; var p = e.ou ? e.ou() : [A.W / 2, A.H / 2];
-        if (R.i >= R.etapes.length) { A.fini = true; var score = Math.round(A.qualite); dire(R.fin(score), 'bravo', 7000); evenementFx('victoire', p[0], p[1]); emettre('fini', { qualite: score, recette: R.nom }); }
+        if (R.i >= R.etapes.length) { A.fini = true; var score = Math.round(A.qualite), msgF = R.fin(score); dire(msgF, 'bravo', 7000); evenementFx('victoire', p[0], p[1]); carteFin(score, msgF); emettre('fini', { qualite: score, recette: R.nom }); }
         else { dire(R.etapes[R.i].conseil || R.etapes[R.i].texte, null, 5000); evenementFx('bonne', p[0], p[1], { points: 10 }); emettre('etape', { i: R.i, etape: R.etapes[R.i - 1] }); }
         majGuide();
       }
     }
+    /* carte de fin : étoiles, résultat, un fait à retenir, et rejouer */
+    function carteFin(score, msg) {
+      var R = A.recette, n = score >= 85 ? 3 : score >= 60 ? 2 : 1, c = document.createElement('div');
+      c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,420px);background:rgba(255,250,240,.97);border-radius:18px;padding:16px 18px;text-align:center;box-shadow:0 12px 34px rgba(60,30,10,.35);pointer-events:auto;z-index:5';
+      var st = document.createElement('div'); st.style.cssText = 'font-size:34px;letter-spacing:6px;color:#e0a21c'; st.textContent = '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); st.setAttribute('aria-label', n + ' étoiles sur 3'); c.appendChild(st);
+      var t = document.createElement('div'); t.style.cssText = 'margin:.4em 0;font-weight:800;color:#2a1f17'; t.textContent = msg; c.appendChild(t);
+      if (R.savoir) { var sv2 = document.createElement('div'); sv2.style.cssText = 'margin:.5em 0;font-weight:600;font-size:13px;color:#6a4a2a;background:rgba(224,162,28,.14);border-radius:10px;padding:8px 10px'; sv2.textContent = 'Le saviez-vous ? ' + R.savoir; c.appendChild(sv2); }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'zone-interactive'; b.textContent = 'Rejouer'; b.style.cssText = STYLE_B + ';margin-top:6px'; _kwVie.ecoute(b, 'click', function () { A.api.recommencer(); }); c.appendChild(b);
+      scene.appendChild(c); A.carte = c; c.style.opacity = 0; c.style.transition = 'opacity .6s'; _kwVie.setTimeout(function () { c.style.opacity = 1; }, 900);
+    }
     var RECETTES = {
       geranium: function () {
-        var ch = appareil('alambic', { x: 0.05, y: 0.18, l: 0.3, h: 0.72, contenance: 110, contenu: { eau: 45, feuilles: 0 }, nom: 'Chaudière', puissance: 80 });
-        var se = appareil('serpentin', { x: 0.47, y: 0.22, l: 0.22, h: 0.42, nom: 'Serpentin' });
-        var es = appareil('essencier', { x: 0.7, y: 0.69, l: 0.12, h: 0.24, contenance: 6, nom: 'Essencier' });
-        var bi = appareil('bouteille', { x: 0.87, y: 0.66, l: 0.1, h: 0.25, contenance: 10, etiquette: 'Eau florale' });
+        fond('fond-geranium');
+        var ch = appareil('alambic', { x: 0.03, y: 0.06, l: 0.37, h: 0.72, contenance: 110, contenu: { eau: 45, feuilles: 0 }, nom: 'Chaudière', puissance: 80 });
+        var se = appareil('serpentin', { x: 0.45, y: 0.34, l: 0.19, h: 0.44, nom: 'Serpentin' });
+        var es = appareil('essencier', { x: 0.59, y: 0.71, l: 0.1, h: 0.24, contenance: 6, nom: 'Essencier' });
+        var bi = appareil('bouteille', { x: 0.77, y: 0.74, l: 0.05, h: 0.21, contenance: 10, etiquette: 'Eau florale' });
         tuyau(ch, se); se.sortie = es; es.sortie = bi;
         var feu = 0;
         bouton('Charger les feuilles de géranium', function (b) { ch.c.feuilles = 60; ch.essF = 60 * 0.004; b.disabled = true; b.style.opacity = 0.5; });
@@ -5256,19 +5468,20 @@
             { texte: 'Récolte au moins 8 g d\'essence sans laisser la vapeur s\'échapper.', verif: function () { return (es.c.essence || 0) >= 0.008; }, ou: function () { return [es.x + es.w / 2, es.y + es.h * 0.4]; } }
           ],
           resultat: function () { return 'essence : ' + ((es.c.essence || 0) * 1000).toFixed(1) + ' g · eau florale : ' + ((bi.c.eau || 0)).toFixed(1) + ' L'; },
+          savoir: 'Le géranium rosat se distille à La Réunion depuis le XIXe siècle : il faut des centaines de kilos de feuilles pour obtenir un seul kilo d\'huile essentielle.',
           fin: function (q) { return q >= 85 ? 'Essence de géranium Bourbon de belle qualité ! (' + q + ' %)' : 'Essence récoltée (' + q + ' %). La prochaine fois, garde un feu plus doux et assez d\'eau froide.'; } };
         // l'essencier déborde : l'eau florale part, l'essence reste
         A.surPas = function () { var m = masseLiquide(es.c); if (m > es.cap) { var exc = m - es.cap, e = es.c.eau || 0; if (e > 0) { var q = Math.min(e, exc); es.c.eau -= q; bi.c.eau = (bi.c.eau || 0) + q; A.filets.push({ a: es.ports.sortie, b: bi.ports.entree, t: 0.2, coul: [235, 240, 235] }); } } };
       },
       rhum: function () {
-        var fe = appareil('fermenteur', { x: 0.03, y: 0.3, l: 0.2, h: 0.58, contenance: 120, contenu: { eau: 60, melasse: 0, sucre: 0 }, nom: 'Cuve de fermentation', temperature: 26 });
-        var al = appareil('alambic', { x: 0.27, y: 0.2, l: 0.24, h: 0.7, contenance: 120, nom: 'Alambic à colonne', puissance: 75, plateaux: 2 });
-        var se = appareil('serpentin', { x: 0.57, y: 0.2, l: 0.18, h: 0.4, nom: 'Serpentin' });
-        var bt = [['Têtes', 0.75], ['Cœur', 0.84], ['Queues', 0.93]].map(function (q) { return appareil('bouteille', { x: q[1], y: 0.7, l: 0.065, h: 0.2, contenance: 8, etiquette: q[0] }); });
+        var fe = appareil('fermenteur', { x: 0.02, y: 0.3, l: 0.22, h: 0.44, contenance: 120, contenu: { eau: 60, melasse: 0, sucre: 0 }, nom: 'Cuve de fermentation', temperature: 26 });
+        var al = appareil('alambic', { x: 0.26, y: 0.04, l: 0.28, h: 0.7, contenance: 120, nom: 'Alambic à colonne', puissance: 75, plateaux: 2 });
+        var se = appareil('serpentin', { x: 0.56, y: 0.28, l: 0.2, h: 0.46, nom: 'Serpentin' });
+        var bt = [['Têtes', 0.72], ['Cœur', 0.8], ['Queues', 0.88]].map(function (q) { return appareil('bouteille', { x: q[1], y: 0.74, l: 0.05, h: 0.21, contenance: 8, etiquette: q[0] }); });
         tuyau(al, se); fe.sortie = al; var choix = 0; se.sortie = bt[0];
         bouton('Verser la mélasse', function (b) { fe.c.sucre = 14; fe.c.melasse = 2; b.disabled = true; b.style.opacity = 0.5; });
         bouton('Ajouter les levures', function (b) { if (!fe.c.sucre) { dire('Verse d\'abord la mélasse : les levures ont besoin de sucre.', 'doux'); return; } fe.levure = true; fe.c.levure = 0.1; b.disabled = true; b.style.opacity = 0.5; });
-        curseur('Chauffer la cuve (garder 30-34 °C)', function (v) { fe.chauffe = v * 0.25; fe.opt.puissance = 40; }, 0, { couleur: '#b98a2a' });
+        curseur('Chauffer la cuve (30-34 °C)', function (v) { fe.chauffe = v * 0.25; fe.opt.puissance = 40; }, 0, { couleur: '#b98a2a' });
         bouton('Vider la cuve dans l\'alambic', function (b) { fe.robinet = fe.robinet ? 0 : 1; b.textContent = fe.robinet ? 'Fermer le robinet' : 'Vider la cuve dans l\'alambic'; });
         curseur('Feu de l\'alambic', function (v) { A.feu(al, v); }, 0);
         curseur('Eau froide', function (v) { se.debitEau = v * 1.2; }, 0, { couleur: '#2e7fc2' });
@@ -5285,16 +5498,17 @@
             { texte: 'Quand le degré qui coule baisse sous 60 %, passe aux queues.', verif: function () { return masseLiquide(bt[2].c) > 0.3; }, ou: function () { return [bt[2].x, bt[2].y]; } }
           ],
           resultat: function () { return 'qui coule : ' + Math.round(se.degreSortie || 0) + ' % · cœur : ' + Math.round(degreDe(bt[1].c)) + ' %'; },
+          savoir: 'Les têtes contiennent des composés indésirables : on les écarte, comme les queues, pour ne garder que le cœur de la distillation.',
           fin: function () { var tc = (bt[1].c.tetes || 0) / Math.max(1e-6, (bt[1].c.alcool || 0) + (bt[1].c.tetes || 0)); if (tc > 0.004) A.qualite -= 15; var q = Math.round(Math.max(0, A.qualite)); return q >= 85 ? 'Beau rhum ! Cœur à ' + Math.round(degreDe(bt[1].c)) + ' %, têtes bien écartées. (' + q + ' %)' : 'Rhum obtenu (' + q + ' %). Écarte un peu plus de têtes au début pour un goût plus net.'; } };
         A.surPas = function () { if (A.recette.i === 4 && choix !== 0 && se.debitCond > 0 && (bt[0].c.alcool || 0) + (bt[0].c.tetes || 0) < 0.2 && !A.avT) { A.avT = true; perdre(10, se, 'Les têtes ne sont pas bonnes à boire : mets les premières gouttes dans la bouteille « Têtes ».'); } if (A.recette.i === 5 && choix === 1 && se.degreSortie < 45 && se.debitCond > 0 && !A.avQ) { A.avQ = true; perdre(6, se, 'Ce qui coule devient faible : il est temps de passer aux queues.'); } };
         A.vitesse = 2;
       },
       sucre: function () {
-        var mo = appareil('moulin', { x: 0.02, y: 0.22, l: 0.16, h: 0.46, nom: 'Moulin', contenu: { cannes: 0 } });
-        var cu = appareil('cuve', { x: 0.21, y: 0.42, l: 0.2, h: 0.48, contenance: 40, nom: 'Grande cuve', puissance: 90 });
-        var ev = appareil('cuve', { x: 0.45, y: 0.5, l: 0.16, h: 0.4, contenance: 25, nom: 'Batterie', puissance: 120 });
-        var cr = appareil('cristallisoir', { x: 0.65, y: 0.58, l: 0.15, h: 0.24, contenance: 10, nom: 'Cristallisoir', chauffe: false });
-        var tu = appareil('turbine', { x: 0.84, y: 0.4, l: 0.13, h: 0.38, nom: 'Turbine' });
+        var mo = appareil('moulin', { x: 0.01, y: 0.36, l: 0.17, h: 0.5, nom: 'Moulin', contenu: { cannes: 0 } });
+        var cu = appareil('cuve', { x: 0.2, y: 0.36, l: 0.2, h: 0.5, contenance: 40, nom: 'Grande cuve', puissance: 90 });
+        var ev = appareil('cuve', { x: 0.41, y: 0.36, l: 0.17, h: 0.5, contenance: 25, nom: 'Batterie', puissance: 120 });
+        var cr = appareil('cristallisoir', { x: 0.6, y: 0.62, l: 0.18, h: 0.24, contenance: 10, nom: 'Cristallisoir', chauffe: false });
+        var tu = appareil('turbine', { x: 0.81, y: 0.36, l: 0.17, h: 0.5, nom: 'Turbine' });
         mo.sortie = cu; cu.sortie = ev; ev.sortie = cr; cr.sortie = tu; tu.sortie = null;
         bouton('Donner des cannes au moulin', function () { mo.c.cannes = (mo.c.cannes || 0) + 20; mo.tourne = true; });
         bouton('Chauler (un peu de chaux)', function (b) { if (masseLiquide(cu.c) < 2) { dire('Il faut d\'abord du vesou dans la grande cuve.', 'doux'); return; } cu.c.chaux = 0.05; b.disabled = true; b.style.opacity = 0.5; });
@@ -5316,14 +5530,15 @@
             { texte: 'Turbine pour séparer le sucre roux de la mélasse.', verif: function () { return (tu.sucreSec || 0) > 0.6; }, ou: function () { return [tu.x + tu.w / 2, tu.y + tu.h]; } }
           ],
           resultat: function () { return 'sucre roux : ' + (tu.sucreSec || 0).toFixed(2) + ' kg'; },
+          savoir: 'Le vesou est le jus qui sort de la canne écrasée. La mélasse séparée par la turbine sert ensuite à fabriquer le rhum.',
           fin: function (q) { return q >= 85 ? 'Beau sucre roux bien cristallisé ! (' + q + ' %)' : 'Sucre obtenu (' + q + ' %). Écume bien et cuis plus doucement pour un sucre plus clair.'; } };
         A.surPas = function () { if (cu.T > 60 && !cu.c.chaux && masseLiquide(cu.c) > 5 && !A.avC) { A.avC = true; dire('Pense à chauler le vesou : la chaux fait monter les impuretés en écume.', 'doux'); } };
         A.vitesse = 4; cr.cap = 10;
       },
       jus: function () {
-        var mo = appareil('moulin', { x: 0.1, y: 0.2, l: 0.24, h: 0.6, nom: 'Moulin', contenu: { cannes: 0 } });
-        var fi = appareil('cuve', { x: 0.42, y: 0.5, l: 0.18, h: 0.3, contenance: 6, nom: 'Passoire', chauffe: false, matiere: 'acier' });
-        var ve = appareil('verre', { x: 0.72, y: 0.55, l: 0.1, h: 0.26, contenance: 0.6, nom: 'Verre' });
+        var mo = appareil('moulin', { x: 0.06, y: 0.14, l: 0.3, h: 0.72, nom: 'Moulin', contenu: { cannes: 0 } });
+        var fi = appareil('cuve', { x: 0.42, y: 0.55, l: 0.2, h: 0.31, contenance: 6, nom: 'Passoire', chauffe: false, matiere: 'acier' });
+        var ve = appareil('verre', { x: 0.72, y: 0.6, l: 0.12, h: 0.26, contenance: 0.6, nom: 'Verre' });
         mo.sortie = fi; fi.sortie = ve; var citron = false, t0 = 0;
         bouton('Passer une canne', function () { mo.c.cannes = (mo.c.cannes || 0) + 3; mo.tourne = true; });
         bouton('Filtrer dans le verre', function (b) { fi.robinet = 0.25; fi.c.impuretes = 0; b.disabled = true; b.style.opacity = 0.5; });
@@ -5334,25 +5549,35 @@
             { texte: 'Filtre le jus dans le verre.', verif: function () { return masseLiquide(ve.c) >= 0.5; }, ou: function () { return [ve.x + ve.w / 2, ve.y]; } },
             { texte: 'Ajoute un trait de citron vert, et à boire tout de suite !', verif: function () { return citron; }, ou: function () { return [ve.x + ve.w / 2, ve.y]; } }
           ],
+          savoir: 'Le jus de canne ne se garde pas : il fermente vite, c\'est pourquoi on le presse à la demande.',
           fin: function (q) { return 'Un bon verre de jus de canne bien frais ! (' + q + ' %)'; } };
         A.vitesse = 2;
       }
     };
     var suivreV = suivreRecette; suivreRecette = function (dt) { if (A.surPas) A.surPas(dt); suivreV(dt); };
 
+    function boutonsCommuns() {
+      var sep = document.createElement('span'); sep.style.cssText = 'flex:1 1 8px'; barre.appendChild(sep);
+      bouton('Aide', function () { var e = A.recette.etapes[A.recette.i]; if (e) dire(e.aide || e.conseil || e.texte, 'doux', 6000); }, { couleur: '#8a6a3a' });
+      var bv = bouton('Vitesse ×1', function () { var m = A.mult >= 4 ? 1 : A.mult * 2; A.mult = m; bv.textContent = 'Vitesse ×' + m; }, { couleur: '#8a6a3a' });
+      bouton('Recommencer', function () { A.api.recommencer(); }, { couleur: '#7a4a3a' });
+    }
     A.api = {
       appareil: appareil, tuyau: tuyau,
       feu: function (R, v) { A.feu(R, v); return A.api; },
-      recette: function (nom) { if (!RECETTES[nom]) return A.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); dire(A.recette.etapes[0].texte, null, 5000); evenementFx('debut', A.W / 2, A.H / 2); return A.api; },
+      recette: function (nom) { if (!RECETTES[nom]) return A.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); boutonsCommuns(); dire(A.recette.etapes[0].texte, null, 5000); evenementFx('debut', A.W / 2, A.H / 2); return A.api; },
       bouton: bouton, curseur: curseur, dire: dire,
       mesure: function (R) { return { temperature: R.T, brix: brixDe(R.c), alcool: degreDe(R.c), essence: R.c.essence || 0, masse: masseLiquide(R.c), contenu: R.c }; },
       sur: function (nom, f) { (A.ecoute[nom] = A.ecoute[nom] || []).push(f); return A.api; },
       qualite: function () { return A.qualite; },
       vitesse: function (v) { A.vitesse = v; return A.api; },
       etat: function () { return { recette: A.recette && A.recette.nom, etape: A.recette && A.recette.i, fini: A.fini, qualite: A.qualite, appareils: A.app.map(function (R) { return { nom: R.nom, T: Math.round(R.T), brix: Math.round(brixDe(R.c)), alcool: Math.round(degreDe(R.c)), masse: +masseLiquide(R.c).toFixed(2), essence: +(R.c.essence || 0).toFixed(4) }; }) }; },
+      recommencer: function () { var nom = A.recette && A.recette.nom, racineApi = o._api || A.api, o2 = {}; for (var k in o) o2[k] = o[k]; o2.recette = nom; o2._ecoute = A.ecoute; o2._api = racineApi; A.api.arreter(); var n = self.atelier(el, o2); for (var k2 in n) racineApi[k2] = n[k2]; emettre('recommence', { recette: nom }); return racineApi; },
+      vitesse: function (m) { A.mult = borne(Math.round(m) || 1, 1, 6); return A.api; },
       arreter: function () { _kwVie.cancelAnimationFrame(A.raf); _kwVie.clearTimeout(A.msgT); if (A.ro) _kwVie.oublieObserver(A.ro); _kwVie.oublie(global, 'resize', taille); racine.remove(); }
     };
     A.feu = function (R, v) { R.chauffe = borne(v, 0, 1); };
+    chargeImg('flammes', function () { });
     taille(); _kwVie.ecoute(global, 'resize', taille);
     if (global.ResizeObserver) { A.ro = _kwVie.observer(taille); A.ro.observe(scene); }
     A.raf = _kwVie.requestAnimationFrame(boucle);
@@ -5382,17 +5607,7 @@
     safran: { nom: 'Safran péi (curcuma)', peau: '#9a6a3a', peau2: '#b8875a', chair: '#f39a12', motif: 'fibres', durete: 1.2, jus: 0.2, forme: 'long', l: 6, h: 1.6 },
     cive: { nom: 'Cive', peau: '#4f9b3a', peau2: '#8acb5e', chair: '#e8f3d6', motif: 'tige', durete: 0.4, jus: 0.3, forme: 'long', l: 20, h: 1.1, coeur: '#f2f8e6' },
     girofle: { nom: 'Clou de girofle', peau: '#5a3420', peau2: '#7a4a2e', chair: '#6b3e24', motif: 'uni', durete: 3, jus: 0, forme: 'clou', l: 1.4, h: 0.5 },
-    sel: { nom: 'Gros sel', peau: '#f4f6f8', peau2: '#ffffff', chair: '#ffffff', motif: 'uni', durete: 1.6, jus: 0, forme: 'grains', l: 2, h: 2 },
-    // v3.9 : légumes et fruits des recettes Koup Rougail
-    avocat: { nom: 'Avocat', peau: '#2f4a18', peau2: '#56762c', chair: '#d9e58a', chair2: '#9cc24a', motif: 'noyau', noyau: '#8a5a2e', durete: 0.3, jus: 0.25, forme: 'poire', l: 10, h: 6.6, points: 'rgba(20,35,8,.35)' },
-    mangue: { nom: 'Mangue verte', peau: '#4f8f25', peau2: '#9cc85a', chair: '#f3eaa6', motif: 'noyauLong', noyau: '#f8f4dc', durete: 0.8, jus: 0.45, forme: 'rond', l: 10, h: 7, queue: '#5a4a2a' },
-    chou: { nom: 'Chou blanc', peau: '#bcd68e', peau2: '#eef5d6', chair: '#f2f6e0', motif: 'feuilles', durete: 0.75, jus: 0.2, forme: 'rond', l: 12, h: 11.4, nervures: 'rgba(120,160,70,.45)' },
-    haricot: { nom: 'Haricot vert', peau: '#3f8f2a', peau2: '#7cc04c', chair: '#cfe8a6', motif: 'pepinsLong', coeur: '#e9f4cf', durete: 0.6, jus: 0.15, forme: 'long', uniforme: true, l: 12, h: 0.95, queue: '#6a8a2a' },
-    thym: { nom: 'Branche de thym', peau: '#5d7a3a', peau2: '#86a35a', chair: '#a9bf7a', motif: 'tige', coeur: '#c5d69c', durete: 1.4, jus: 0.05, forme: 'long', uniforme: true, l: 9, h: 0.6, feuilles: '#6f8f45' },
-    citron: { nom: 'Citron galet', peau: '#a9c23a', peau2: '#e4ec7a', chair: '#eef2a2', motif: 'quartiers', durete: 0.55, jus: 0.85, forme: 'rond', l: 4.6, h: 4.6, bosses: 1 },
-    concombre: { nom: 'Concombre', peau: '#2c6322', peau2: '#5f9c3c', chair: '#e3f0c4', motif: 'pepinsLong', coeur: '#f2f7dc', durete: 0.45, jus: 0.6, forme: 'long', uniforme: true, l: 18, h: 4.4 },
-    chouchou: { nom: 'Chouchou', peau: '#9cc85e', peau2: '#d6ec9e', chair: '#eef6d4', motif: 'noyau', noyau: '#f9fbe8', durete: 0.6, jus: 0.35, forme: 'poire', l: 10, h: 7.4, bosses: 1 },
-    jacque: { nom: 'Ti\'jacque', peau: '#6f9a2e', peau2: '#a6c650', chair: '#f1e3a6', motif: 'alveoles', durete: 1.0, jus: 0.15, forme: 'rond', l: 12, h: 9.5, bosses: 1, points: 'rgba(40,70,10,.4)' }
+    sel: { nom: 'Gros sel', peau: '#f4f6f8', peau2: '#ffffff', chair: '#ffffff', motif: 'uni', durete: 1.6, jus: 0, forme: 'grains', l: 2, h: 2 }
   };
   var CLASSES_COUPE = [[0.15, 'haché fin'], [0.5, 'haché'], [1.2, 'brunoise'], [4, 'dés'], [12, 'morceaux'], [1e9, 'gros morceaux']];
   function aireP(p) { var a = 0; for (var i = 0, n = p.length; i < n; i++) { var q = p[(i + 1) % n]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; }
@@ -5414,10 +5629,8 @@
   function longueurP(p) { var best = 0, ang = 0; for (var i = 0; i < p.length; i++) for (var j = i + 1; j < p.length; j++) { var d = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); if (d > best) { best = d; ang = Math.atan2(p[j][1] - p[i][1], p[j][0] - p[i][0]); } } return { l: best, a: ang }; }
   function formeAliment(A, cx, cy, rot) {
     var pts = [], n, i, t, r, L = A.l / 2, H = A.h / 2;
-    if (A.contour) pts = A.contour.map(function (q) { return [q[0] * A.l, q[1] * A.h]; });
-    else if (A.forme === 'rond') { n = 30; for (i = 0; i < n; i++) { t = i / n * 6.283; r = 1 + 0.035 * Math.sin(t * 3 + cx) + (A.bosses ? 0.05 * Math.sin(t * 11) : 0); pts.push([Math.cos(t) * L * r, Math.sin(t) * H * r]); } }
-    else if (A.forme === 'poire') { n = 32; for (i = 0; i < n; i++) { t = i / n * 6.283; var px0 = Math.cos(t), wp = 0.52 + 0.48 * Math.pow((px0 + 1) / 2, 0.7), rb = A.bosses ? 1 + 0.04 * Math.sin(t * 5) : 1; pts.push([px0 * L * rb, Math.sin(t) * H * wp * rb]); } }
-    else if (A.forme === 'long') { n = 26; for (i = 0; i < n; i++) { t = i / n * 6.283; var x = Math.cos(t), w = A.motif === 'tige' || A.uniforme ? 1 : 0.35 + 0.65 * (x + 1) / 2; pts.push([x * L, Math.sin(t) * H * w * (1 - 0.15 * Math.pow(Math.abs(x), 6))]); } }
+    if (A.forme === 'rond') { n = 30; for (i = 0; i < n; i++) { t = i / n * 6.283; r = 1 + 0.035 * Math.sin(t * 3 + cx) + (A.bosses ? 0.05 * Math.sin(t * 11) : 0); pts.push([Math.cos(t) * L * r, Math.sin(t) * H * r]); } }
+    else if (A.forme === 'long') { n = 26; for (i = 0; i < n; i++) { t = i / n * 6.283; var x = Math.cos(t), w = A.motif === 'tige' ? 1 : 0.35 + 0.65 * (x + 1) / 2; pts.push([x * L, Math.sin(t) * H * w * (1 - 0.15 * Math.pow(Math.abs(x), 6))]); } }
     else if (A.forme === 'patte') { var lob = [[-1, 0.1, 0.55], [-0.25, -0.35, 0.6], [0.45, 0.2, 0.55], [0.85, -0.45, 0.35], [0.1, 0.55, 0.38]]; n = 40; for (i = 0; i < n; i++) { t = i / n * 6.283; var bx = Math.cos(t), by = Math.sin(t), best = 0.3; lob.forEach(function (q) { var dx = bx * 1.1 - q[0], dy = by * 0.9 - q[1]; best = Math.max(best, q[2] * 1.6 - Math.hypot(dx, dy) * 0.4); }); pts.push([bx * L * (0.75 + 0.3 * best), by * H * (0.6 + 0.5 * best)]); } }
     else if (A.forme === 'gousse') { n = 22; for (i = 0; i < n; i++) { t = i / n * 6.283; var gx = Math.cos(t), gy = Math.sin(t); pts.push([gx * L, (gy * H) * (gy > 0 ? 1 : 0.55) - gx * gx * H * 0.35 + H * 0.2]); } }
     else if (A.forme === 'piment') { n = 28; for (i = 0; i < n; i++) { t = i / n * 6.283; var px = Math.cos(t), w2 = Math.pow((px + 1) / 2, 0.6); pts.push([px * L, Math.sin(t) * H * w2 + px * px * H * 0.9]); } }
@@ -5429,7 +5642,6 @@
 
   Directeur.prototype.cuisine = function (el, o) {
     o = o || {}; var self = this, _kwVie = this._vie;
-    if (o.aliments) for (var na in o.aliments) { var base = ALIMENTS[na] || {}, nv2 = {}, kk; for (kk in base) nv2[kk] = base[kk]; for (kk in o.aliments[na]) nv2[kk] = o.aliments[na][kk]; ALIMENTS[na] = nv2; }
     el = el || this.conteneur; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     var racine = document.createElement('div'); racine.className = 'kwfx-cuisine'; racine.style.cssText = 'position:relative;width:100%;font:600 14px/1.35 system-ui,-apple-system,sans-serif;color:#2a1f17';
     var scene = document.createElement('div'); scene.style.cssText = 'position:relative;width:100%;height:' + (o.hauteur || 'clamp(420px,56vw,560px)') + ';border-radius:16px;overflow:hidden;background:#d9c3a0;touch-action:none;user-select:none;-webkit-user-select:none';
@@ -5499,7 +5711,7 @@
       faits.forEach(function (r) { couperPiece(r.piece, a, b, true); jusDe(r); });
       if (faits.length) {
         K.coupes++; precisionCoupe(a, b, faits); marque(a, b); sonCoupe(faits[0].piece.A);
-        var mc = faits[0].milieu; emettre('coupe', { morceaux: faits.length, parts: faits.map(function (r) { return r.parts; }), aliment: faits[0].piece.al, couleur: faits[0].piece.A.chair, x: vx(mc[0]), y: vy(mc[1]) });
+        emettre('coupe', { morceaux: faits.length, parts: faits.map(function (r) { return r.parts; }) });
       } else if (res.length) dire('Coupe jusqu\'au bout : le trait doit traverser l\'aliment.', 'doux', 2500);
       return faits.length;
     }
@@ -5519,24 +5731,14 @@
       if (ombre) { x.save(); x.translate(3, 4); cheminP(x, P, ox, oy, k); x.fillStyle = 'rgba(40,20,5,.22)'; x.fill(); x.restore(); }
       cheminP(x, P, ox, oy, k);
       var c = centreP(P.pts), cX = ox + c[0] * k, cY = oy + c[1] * k, Ox = ox + P.ox * k, Oy = oy + P.oy * k, cm = k;
-      var imgOk = function (im) { return im && im.complete && im.naturalWidth > 0; };
-      if (P.entier && imgOk(A.img)) { x.save(); x.translate(Ox, Oy); x.rotate(P.rot); x.drawImage(A.img, -A.l * cm / 2, -A.h * cm / 2, A.l * cm, A.h * cm); x.restore(); }
-      else if (!P.entier && imgOk(A.imgCoupe)) {
-        x.fillStyle = A.chair; x.fill(); x.save(); x.clip(); x.translate(Ox, Oy); x.rotate(P.rot); x.drawImage(A.imgCoupe, -A.l * cm / 2, -A.h * cm / 2, A.l * cm, A.h * cm); x.restore();
-        x.lineJoin = 'round'; for (var e2 = 0, n2 = P.pts.length; e2 < n2; e2++) { var r1 = P.pts[e2], r2 = P.pts[(e2 + 1) % n2]; if (!P.fl[e2]) continue; x.beginPath(); x.moveTo(ox + r1[0] * k, oy + r1[1] * k); x.lineTo(ox + r2[0] * k, oy + r2[1] * k); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1; x.stroke(); }
-      }
-      else if (P.entier) {
+      if (P.entier) {
         var g = x.createRadialGradient(cX - P.A.l * cm * 0.15, cY - P.A.h * cm * 0.2, 1, cX, cY, Math.max(A.l, A.h) * cm * 0.6); g.addColorStop(0, A.peau2); g.addColorStop(1, A.peau); x.fillStyle = g; x.fill();
         x.save(); x.clip();
         if (P.al === 'oignon') { x.strokeStyle = 'rgba(120,60,20,.35)'; x.lineWidth = 1; for (var i = -3; i <= 3; i++) { x.beginPath(); x.ellipse(Ox, Oy, Math.abs(i) * A.l * cm * 0.13 + 2, A.h * cm * 0.55, P.rot, 0, 6.283); x.stroke(); } }
         if (P.al === 'carotte' || P.al === 'safran') { x.strokeStyle = 'rgba(120,50,0,.25)'; x.lineWidth = 1; for (var j = -6; j <= 6; j++) { var px2 = Ox + Math.cos(P.rot) * j * A.l * cm / 14, py2 = Oy + Math.sin(P.rot) * j * A.l * cm / 14; x.beginPath(); x.moveTo(px2 - Math.sin(P.rot) * A.h * cm * 0.3, py2 + Math.cos(P.rot) * A.h * cm * 0.3); x.lineTo(px2 + Math.sin(P.rot) * A.h * cm * 0.25, py2 - Math.cos(P.rot) * A.h * cm * 0.25); x.stroke(); } }
-        if (A.points) { x.fillStyle = A.points; for (var b3 = 0; b3 < 60; b3++) { var ra = ((b3 * 7919) % 100) / 100, rb2 = ((b3 * 104729) % 100) / 100; x.beginPath(); x.arc(Ox + (ra - 0.5) * A.l * cm, Oy + (rb2 - 0.5) * A.h * cm, Math.max(0.8, cm * 0.08), 0, 6.283); x.fill(); } }
-        if (A.nervures) { x.strokeStyle = A.nervures; x.lineWidth = Math.max(1, cm * 0.1); for (var nv = 0; nv < 7; nv++) { var an = P.rot + nv * 0.9; x.beginPath(); x.moveTo(Ox, Oy + A.h * cm * 0.3); x.quadraticCurveTo(Ox + Math.cos(an) * A.l * cm * 0.25, Oy + Math.sin(an) * A.h * cm * 0.2, Ox + Math.cos(an) * A.l * cm * 0.5, Oy + Math.sin(an) * A.h * cm * 0.5); x.stroke(); } }
-        if (A.feuilles) { x.fillStyle = A.feuilles; for (var fe = -5; fe <= 5; fe++) { var fx0 = Ox + Math.cos(P.rot) * fe * A.l * cm / 11, fy0 = Oy + Math.sin(P.rot) * fe * A.l * cm / 11; [-1, 1].forEach(function (sg) { x.beginPath(); x.ellipse(fx0 - Math.sin(P.rot) * sg * cm * 0.35, fy0 + Math.cos(P.rot) * sg * cm * 0.35, cm * 0.32, cm * 0.16, P.rot + sg * 0.7, 0, 6.283); x.fill(); }); } }
         if (P.al === 'combava') { x.fillStyle = 'rgba(30,60,10,.25)'; for (var b2 = 0; b2 < 26; b2++) { x.beginPath(); x.arc(Ox + Math.cos(b2 * 2.4) * A.l * cm * 0.35 * (b2 % 3) / 2, Oy + Math.sin(b2 * 2.4) * A.l * cm * 0.35 * (b2 % 3) / 2, 1.6, 0, 6.283); x.fill(); } }
         x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(cX - A.l * cm * 0.15, cY - A.h * cm * 0.18, A.l * cm * 0.16, A.h * cm * 0.1, P.rot, 0, 6.283); x.fill();
         x.restore();
-        if (A.feuilles) { x.fillStyle = A.feuilles; for (var fe2 = -5; fe2 <= 5; fe2++) { var gx0 = Ox + Math.cos(P.rot) * fe2 * A.l * cm / 11, gy0 = Oy + Math.sin(P.rot) * fe2 * A.l * cm / 11; [-1, 1].forEach(function (sg) { x.beginPath(); x.ellipse(gx0 - Math.sin(P.rot) * sg * cm * 0.38, gy0 + Math.cos(P.rot) * sg * cm * 0.38, cm * 0.34, cm * 0.17, P.rot + sg * 0.7, 0, 6.283); x.fill(); }); } }
         if (A.queue && (A.forme === 'rond' || A.forme === 'long' || A.forme === 'piment')) { var qx = A.forme === 'rond' ? Ox : Ox + Math.cos(P.rot) * A.l * cm * 0.5, qy = A.forme === 'rond' ? Oy : Oy + Math.sin(P.rot) * A.l * cm * 0.5; x.strokeStyle = A.queue; x.lineWidth = Math.max(2, cm * 0.3); x.lineCap = 'round'; x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(P.rot) * cm * (A.forme === 'rond' ? 0.6 : 1.2), qy + Math.sin(P.rot) * cm * (A.forme === 'rond' ? 0.6 : 1.2) - (A.forme === 'rond' ? cm * 0.4 : 0)); x.stroke(); }
       } else {
         x.fillStyle = A.chair; x.fill(); x.save(); x.clip(); motif(x, P, Ox, Oy, cm); x.restore();
@@ -5557,11 +5759,6 @@
       else if (A.motif === 'tige') { x.fillStyle = A.coeur; x.beginPath(); x.ellipse(Ox, Oy, A.l * 0.5 * cm, A.h * 0.28 * cm, rot, 0, 6.283); x.fill(); x.strokeStyle = 'rgba(80,150,60,.5)'; x.lineWidth = 1; x.stroke(); }
       else if (A.motif === 'fibres') { x.strokeStyle = 'rgba(160,110,30,.25)'; x.lineWidth = 0.8; for (i = -14; i <= 14; i++) { var dd = i * 0.2 * cm; x.beginPath(); x.moveTo(Ox - c * A.l * cm - s * dd, Oy - s * A.l * cm + c * dd); x.lineTo(Ox + c * A.l * cm - s * dd, Oy + s * A.l * cm + c * dd); x.stroke(); } }
       else if (A.motif === 'graines') { x.fillStyle = '#f7e9c8'; x.beginPath(); x.ellipse(Ox + c * A.l * 0.12 * cm, Oy + s * A.l * 0.12 * cm, A.l * 0.3 * cm, A.h * 0.18 * cm, rot, 0, 6.283); x.fill(); x.fillStyle = '#fff7d6'; for (i = 0; i < 9; i++) { var t = -0.2 + i * 0.07; x.beginPath(); x.ellipse(Ox + c * A.l * t * cm + s * ((i % 2) - 0.5) * cm * 0.18, Oy + s * A.l * t * cm - c * ((i % 2) - 0.5) * cm * 0.18, cm * 0.12, cm * 0.08, rot, 0, 6.283); x.fill(); } }
-      else if (A.motif === 'noyau') { var gn = x.createRadialGradient(Ox, Oy, 1, Ox, Oy, A.l * 0.5 * cm); gn.addColorStop(0, A.chair); gn.addColorStop(1, A.chair2 || A.chair); x.fillStyle = gn; x.fillRect(Ox - A.l * cm, Oy - A.l * cm, A.l * 2 * cm, A.l * 2 * cm); x.fillStyle = A.noyau; x.beginPath(); x.ellipse(Ox + c * A.l * 0.08 * cm, Oy + s * A.l * 0.08 * cm, A.l * 0.2 * cm, A.h * 0.26 * cm, rot, 0, 6.283); x.fill(); x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(Ox + c * A.l * 0.04 * cm, Oy + s * A.l * 0.04 * cm - A.h * 0.08 * cm, A.l * 0.08 * cm, A.h * 0.08 * cm, rot, 0, 6.283); x.fill(); }
-      else if (A.motif === 'noyauLong') { x.fillStyle = A.noyau; x.beginPath(); x.ellipse(Ox, Oy, A.l * 0.36 * cm, A.h * 0.16 * cm, rot, 0, 6.283); x.fill(); x.strokeStyle = 'rgba(200,190,120,.5)'; x.lineWidth = 0.8; for (i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(Ox + c * i * A.l * 0.07 * cm, Oy + s * i * A.l * 0.07 * cm); x.lineTo(Ox + c * i * A.l * 0.07 * cm - s * A.h * 0.4 * cm, Oy + s * i * A.l * 0.07 * cm + c * A.h * 0.4 * cm); x.stroke(); } }
-      else if (A.motif === 'feuilles') { x.strokeStyle = 'rgba(160,190,110,.55)'; x.lineWidth = Math.max(1, cm * 0.07); for (R = 0.6; R < A.l / 2; R += 0.55) { x.beginPath(); for (i = 0; i <= 40; i++) { var af = i / 40 * 6.283, rw = R * (1 + 0.08 * Math.sin(af * 5 + R * 3)); if (i) x.lineTo(Ox + Math.cos(af) * rw * cm, Oy + Math.sin(af) * rw * cm * (A.h / A.l)); else x.moveTo(Ox + Math.cos(af) * rw * cm, Oy + Math.sin(af) * rw * cm * (A.h / A.l)); } x.stroke(); } x.fillStyle = '#f8fbe8'; x.beginPath(); x.ellipse(Ox, Oy, A.l * 0.12 * cm, A.h * 0.1 * cm, rot, 0, 6.283); x.fill(); }
-      else if (A.motif === 'alveoles') { x.strokeStyle = 'rgba(210,190,120,.6)'; x.lineWidth = 0.9; for (i = 0; i < 28; i++) { var aa = i / 28 * 6.283; x.beginPath(); x.moveTo(Ox, Oy); x.lineTo(Ox + Math.cos(aa) * A.l * 0.5 * cm, Oy + Math.sin(aa) * A.h * 0.5 * cm); x.stroke(); } x.fillStyle = '#e8d488'; x.beginPath(); x.ellipse(Ox, Oy, A.l * 0.12 * cm, A.h * 0.12 * cm, 0, 0, 6.283); x.fill(); x.fillStyle = '#fbf3d0'; for (i = 0; i < 12; i++) { var ag = i * 2.4; x.beginPath(); x.ellipse(Ox + Math.cos(ag) * A.l * 0.28 * cm, Oy + Math.sin(ag) * A.h * 0.28 * cm, cm * 0.35, cm * 0.22, ag, 0, 6.283); x.fill(); } }
-      else if (A.motif === 'pepinsLong') { x.fillStyle = A.coeur; x.beginPath(); x.ellipse(Ox, Oy, A.l * 0.48 * cm, A.h * 0.26 * cm, rot, 0, 6.283); x.fill(); x.fillStyle = 'rgba(255,255,240,.95)'; var np = Math.max(4, Math.round(A.l * 1.2)); for (i = 0; i < np; i++) { var tp = -0.44 + i * 0.88 / (np - 1), dz = ((i % 2) - 0.5) * A.h * 0.16; x.beginPath(); x.ellipse(Ox + c * A.l * tp * cm - s * dz * cm, Oy + s * A.l * tp * cm + c * dz * cm, cm * Math.min(0.22, A.h * 0.1), cm * Math.min(0.12, A.h * 0.06), rot, 0, 6.283); x.fill(); } }
       else if (A.motif === 'quartiers') { x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1; for (i = 0; i < 10; i++) { var aq = rot + i * 0.628; x.beginPath(); x.moveTo(Ox, Oy); x.lineTo(Ox + Math.cos(aq) * A.l * 0.45 * cm, Oy + Math.sin(aq) * A.l * 0.45 * cm); x.stroke(); } }
     }
 
@@ -5580,7 +5777,6 @@
 
     /* ---------- pilon : chaque aliment s'écrase selon sa dureté ---------- */
     function versMortier(P) {
-      if (!P.A) return;
       var m = P.al === 'sel' ? P.masse : P.aire * (P.A.forme === 'rond' ? 0.9 : 0.6), ex = null;
       K.mortier.forEach(function (q) { if (q.al === P.al) ex = q; });
       if (ex) { ex.e = (ex.e * ex.m + 0) / (ex.m + m); ex.m += m; ex.n += P.entier ? 4 : 1; } else K.mortier.push({ al: P.al, A: P.A, m: m, e: P.entier ? 0 : Math.min(0.12, 2 / Math.max(1, P.aire)), n: P.entier ? 4 : 1, bits: [] });
@@ -5708,7 +5904,7 @@
       if (G && G.type === 'porte') { var Pp = G.P; if (Pp.al === 'sel') dessinePiece(x, Pp, G.x, G.y, K.cm, true); else { var cc = centreP(Pp.pts); dessinePiece(x, Pp, G.x - (Pp.zone === 'planche' ? (cc[0] + Pp.dx) * K.cm : 0), G.y - (Pp.zone === 'planche' ? (cc[1] + Pp.dy) * K.cm : 0), K.cm, true); } }
     }
     function zoneFond(x, z, titre) { x.fillStyle = 'rgba(255,250,240,.55)'; rr(x, z.x, z.y, z.w, z.h, 14); x.fill(); x.fillStyle = '#4a3322'; x.font = '800 12px system-ui,sans-serif'; x.fillText(titre, z.x + 10, z.y + 17, z.w - 20); }
-    function boucle(ts) { K.raf = _kwVie.requestAnimationFrame(boucle); var dt = K.der ? Math.min(0.05, (ts - K.der) / 1000) : 0.016; K.der = ts; if (self.enPause) dt = 0; K.t += dt; if (!(K.W > 60 && K.H > 60 && K.cm > 0)) { if (K.W === 0 || (K.t % 1) < dt) taille(); return; } try { if (K.recette) suivre(); rendu(dt); } catch (e) { if (!K.err) { K.err = 1; if (global.console) console.error(e); } } }
+    function boucle(ts) { var dt = K.der ? Math.min(0.05, (ts - K.der) / 1000) : 0.016; K.der = ts; if (self.enPause) dt = 0; K.t += dt; if (K.recette) suivre(); rendu(dt); K.raf = _kwVie.requestAnimationFrame(boucle); }
 
     /* ---------- mesure du résultat ---------- */
     function resultat(filtre) {
@@ -5740,7 +5936,7 @@
     }
     function suivre() {
       var R = K.recette, e = R.etapes[R.i]; if (!e) return; K.majT = (K.majT || 0) + 1; if (K.majT % 15 === 0) majGuide();
-      if (e.verif(resultat(), K.api)) { e.fait = true; R.i++; if (R.i >= R.etapes.length) { K.fini = true; var q = Math.round(R.score ? R.score(resultat()) : 100); dire(R.fin(q), 'bravo', 6500); evenementFx('victoire', K.W / 2, K.H / 2); emettre('fini', { qualite: q, recette: R.nom, resultat: resultat() }); } else { dire(R.etapes[R.i].texte, null, 4500); evenementFx('bonne', K.W / 2, K.H * 0.3, { points: 10 }); if (R.etapes[R.i].avant) R.etapes[R.i].avant(); } majGuide(); }
+      if (e.verif(resultat())) { e.fait = true; R.i++; if (R.i >= R.etapes.length) { K.fini = true; var q = Math.round(R.score ? R.score(resultat()) : 100); dire(R.fin(q), 'bravo', 6500); evenementFx('victoire', K.W / 2, K.H / 2); emettre('fini', { qualite: q, recette: R.nom, resultat: resultat() }); } else { dire(R.etapes[R.i].texte, null, 4500); evenementFx('bonne', K.W / 2, K.H * 0.3, { points: 10 }); if (R.etapes[R.i].avant) R.etapes[R.i].avant(); } majGuide(); }
     }
     function garde_(noms) { garde.innerHTML = ''; noms.forEach(function (n) { bouton('+ ' + ALIMENTS[n].nom, function () { ajouter(n); }, garde, '#7a5a3a'); }); }
     var RECETTES = {
@@ -5787,20 +5983,11 @@
       melanger: function (v) { K.bolV += v || 6; return K.api; },
       morceaux: function () { return K.pieces.map(function (P) { return { id: P.id, aliment: P.al, zone: P.zone, aire: P.aire ? +P.aire.toFixed(2) : null, entier: P.entier, centre: P.pts ? centreP(P.pts) : [P.x, P.y] }; }); },
       resultat: resultat, texture: textureMortier,
-      vider: function () { K.pieces = []; K.mortier = []; K.guides = []; K.precision = []; K.coupes = 0; K.fini = false; K.gouttes = []; K.miettes = []; K.bolV = 0; K.recette = null; K.prevision = null; K.geste = null; K.trait = null; K.bois = null; garde.innerHTML = ''; etapesEl.innerHTML = ''; resume.innerHTML = ''; return K.api; },
-      recette: function (nom) {
-        if (nom && typeof nom === 'object') { // recette fournie par le jeu
-          var D = nom; K.api.vider(); garde_((D.garde || []).filter(function (n) { return ALIMENTS[n]; }));
-          (D.poser || []).forEach(function (p) { ajouter(p[0], p[1], p[2], p[3]); });
-          K.recette = { nom: D.nom, titre: D.titre || D.nom, info: D.info || '', i: 0, etapes: D.etapes.map(function (e) { var c = {}; for (var k in e) c[k] = e[k]; c.fait = false; return c; }), score: D.score, fin: D.fin || function (q) { return D.titre + ' prêt (' + q + ' %) !'; } };
-          guide.appendChild(etapesEl); guide.appendChild(resume); if (K.recette.etapes[0].avant) K.recette.etapes[0].avant(); majGuide(); dire(K.recette.etapes[0].texte, null, 5000); return K.api;
-        }
-        if (!RECETTES[nom]) return K.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); dire(K.recette.etapes[0].texte, null, 5000); return K.api; },
+      recette: function (nom) { if (!RECETTES[nom]) return K.api; RECETTES[nom](); guide.appendChild(etapesEl); guide.appendChild(resume); majGuide(); dire(K.recette.etapes[0].texte, null, 5000); return K.api; },
       sur: function (nom, f) { (K.ecoute[nom] = K.ecoute[nom] || []).push(f); return K.api; },
       lignesGuides: function () { return K.guides.filter(function (g) { return !g.fait; }).map(function (g) { return { a: g.a.slice(), b: g.b.slice(), aliment: g.al }; }); },
       ecran: function (x, y) { return [vx(x), vy(y)]; }, planche: function (px, py) { return [cmX(px), cmY(py)]; },
       outil: function (n) { outil(n); return K.api; }, dire: dire,
-      aliments: function () { return Object.keys(ALIMENTS); }, zones: function () { return K.zones; },
       etat: function () { return { recette: K.recette && K.recette.nom, etape: K.recette && K.recette.i, fini: K.fini, morceaux: K.pieces.length, pilon: textureMortier().nom }; },
       arreter: function () { _kwVie.cancelAnimationFrame(K.raf); _kwVie.clearTimeout(K.msgT); if (K.ro) _kwVie.oublieObserver(K.ro); _kwVie.oublie(global, 'resize', taille); ['pointerdown', 'pointermove', 'pointerup'].forEach(function (t, i) { _kwVie.oublie(cv, t, [surBas, surMouve, surHaut][i]); }); racine.remove(); }
     };
@@ -6148,7 +6335,7 @@
     liste: function (v) { return Array.isArray(v) && v.length > 0; }, objet: function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   };
   var NOMS_TYPES = { texte: 'un texte', nombre: 'un nombre', booleen: 'vrai ou faux', couleur: 'une couleur du type #FFB000', liste: 'une liste non vide', objet: 'un objet' };
-  var EVTS_OUTIL = ['debut', 'bonne', 'coupe', 'trouve', 'erreur', 'presque', 'clic', 'niveau', 'record', 'pepite', 'victoire', 'defaite'];
+  var EVTS_OUTIL = ['letchi', 'objectif', 'bonus', 'pause', 'menu', 'debut', 'bonne', 'coupe', 'trouve', 'erreur', 'presque', 'clic', 'niveau', 'record', 'pepite', 'victoire', 'defaite'];
   var CLES_ML = {};
   var OUTILS = {
     evenement: { d: 'Signale un moment du jeu ; KwFX choisit les effets, les couleurs et le son', p: { type: 'texte*', x: 'nombre', y: 'nombre', points: 'nombre', couleur: 'couleur', grave: 'booleen', transition: 'booleen' },
@@ -7230,8 +7417,8 @@
    *   pa.heure(18, 4000) ; pa.meteo('cyclone') ; pa.vent(200) ; pa.mouiller(1) ; pa.flash() ; pa.etat() ; pa.arreter()
    * ========================================================================= */
   var PAYS_HEURES = [ // h, zénith, horizon, lumière, intensité, ambiance
-    [0, [6, 10, 26], [20, 28, 52], [120, 140, 200], 0.12, [40, 50, 80]],
-    [5, [12, 18, 40], [44, 46, 72], [130, 140, 190], 0.14, [50, 56, 86]],
+    [0, [10, 18, 48], [32, 46, 88], [140, 160, 220], 0.5, [92, 112, 172]],
+    [5, [14, 22, 54], [50, 56, 92], [140, 156, 214], 0.5, [96, 112, 168]],
     [6, [70, 96, 150], [250, 170, 120], [255, 170, 110], 0.5, [120, 100, 110]],
     [7.5, [92, 150, 214], [252, 214, 170], [255, 214, 160], 0.8, [150, 150, 160]],
     [10, [70, 140, 222], [190, 222, 245], [255, 246, 226], 1, [170, 182, 196]],
@@ -7239,8 +7426,8 @@
     [16, [72, 136, 214], [214, 220, 226], [255, 232, 196], 0.92, [170, 168, 170]],
     [17.6, [92, 110, 176], [255, 168, 104], [255, 160, 90], 0.62, [150, 112, 110]],
     [18.6, [40, 46, 98], [214, 96, 86], [230, 110, 90], 0.3, [90, 70, 96]],
-    [19.6, [14, 18, 44], [52, 46, 84], [140, 140, 200], 0.15, [52, 52, 84]],
-    [24, [6, 10, 26], [20, 28, 52], [120, 140, 200], 0.12, [40, 50, 80]]
+    [19.6, [14, 22, 56], [58, 54, 98], [140, 156, 214], 0.48, [92, 106, 164]],
+    [24, [10, 18, 48], [32, 46, 88], [140, 160, 220], 0.5, [92, 112, 172]]
   ];
   var PAYS_METEO = {
     soleil: { pluie: 0, couv: 0.08, raf: 0.25, brume: 0 }, nuageux: { pluie: 0, couv: 0.62, raf: 0.35, brume: 0.05 },
@@ -7540,11 +7727,14 @@
       var voile = Math.min(0.92, S.p.pluie * 0.55 + S.p.brume * 0.7), hz = pMix(L.hor, L.zen, 0.2), sunDx = (L.sx - 0.5);
       [[0.62, 0.33, 0.004, 11, [70, 110, 120], 0.7], [0.5, 0.23, 0.007, 23, [60, 108, 72], 0.48], [0.36, 0.14, 0.011, 37, [56, 112, 54], 0.28]].forEach(function (R, j) {
         var base = yH - S.H * R[1] * 0.5, amp = S.H * R[1], pas = 2, pts = [];
-        for (var X = -2; X <= S.W + 2; X += pas) { var n = pFbm(X * R[2], R[3]); if (j === 0) n = Math.max(n, 1 - Math.abs(X / S.W - 0.72) * 3.2) * 0.9 + 0.1 * n; pts.push([X, base - n * amp + amp * 0.35]); }
+        for (var X = -2; X <= S.W + 2; X += pas) { var n = pFbm(X * R[2], R[3]); if (j === 0) { var dpk = Math.abs(X / S.W - 0.72), cone = 1 - dpk * 3.2 + 0.5 * dpk * dpk * 3.2 * 3.2 * (dpk < 0.31 ? 0.35 : 0); n = Math.max(n, cone) * 0.9 + 0.1 * n; } pts.push([X, base - n * amp + amp * 0.35]); }
         for (var i = 0; i < pts.length - 1; i++) {
-          var p = pts[i], q = pts[i + 1], a0 = pts[Math.max(0, i - 4)], a1 = pts[Math.min(pts.length - 1, i + 4)], pente = (a1[1] - a0[1]) / (a1[0] - a0[0]), ori = 0.55 + pente * 1.1 * Math.sign(sunDx || 1);
+          var p = pts[i], q = pts[i + 1], a0 = pts[Math.max(0, i - 10)], a1 = pts[Math.min(pts.length - 1, i + 10)], pente = (a1[1] - a0[1]) / (a1[0] - a0[0]), ori = 0.55 + pente * 1.1 * Math.sign(sunDx || 1);
           var col = teinte(R[4], L, borne(ori, -1, 1) * 0.8 + 0.2), lointain = R[5] + voile * (1 - R[5]);
-          g.fillStyle = pRgb(pMix(col, hz, lointain)); g.fillRect(p[0], Math.min(p[1], q[1]), pas + 0.6, yH + 4 - Math.min(p[1], q[1]));
+          var colN = teinte(R[4], L, 0.64), top = Math.min(p[1], q[1]), bande = Math.max(8, amp * 0.5);
+          // v5.5 : la face éclairée ou ombrée s'estompe sous la crête (plus de coupure verticale sous les sommets)
+          g.fillStyle = pRgb(pMix(colN, hz, lointain)); g.fillRect(p[0], top, pas + 0.6, yH + 4 - top);
+          var gf = g.createLinearGradient(0, top, 0, top + bande), cf = pMix(col, hz, lointain); gf.addColorStop(0, pRgb(cf, 1)); gf.addColorStop(1, pRgb(cf, 0)); g.fillStyle = gf; g.fillRect(p[0], top, pas + 0.6, bande);
           // forêt sur les crêtes : petites bosses plus sombres
           if (j === 2 && (i % 3 === 0)) { g.fillStyle = pRgb(pMix(pMix(col, [20, 50, 25], 0.25), hz, lointain)); g.beginPath(); g.arc(p[0], p[1] + 2, 2.6 + pHash(i) * 2.4, 0, 6.283); g.fill(); }
         }
@@ -7768,6 +7958,146 @@
       // éclair : flash bleuté
       if (S.flash > 0.02) { x.fillStyle = 'rgba(225,232,255,' + S.flash * 0.35 + ')'; x.fillRect(0, 0, S.W, S.H); }
     }
+    // ----- v5.5 « Vi » : le paysage respire (nuages qui voyagent, paille-en-queue, papillons, chauves-souris, rayons de soleil, brume de vallée) -----
+    var VIE = { nuages: null, tint: {}, brumeSp: null, oiseaux: null, papillons: null, chauves: null, kNuage: '', kBrume: '' };
+    function bosseH(h, c, l) { return lisse(c - l, c, h) * (1 - lisse(c, c + l, h)); }
+    // sprite de nuage (forme seule, blanc) : base plate, dôme de petites boules, bords effilochés
+    function formeNuage(sd, w, h) {
+      var c = toile(w, h), g = c.getContext('2d'), n = 26 + Math.floor(h2(sd, 1) * 10), i;
+      for (i = 0; i < n; i++) {
+        var u = h2(sd, i * 2 + 3), v = h2(sd, i * 2 + 4), px = w * (0.14 + u * 0.72), dome = Math.sin(Math.PI * (px / w)), r = h * (0.16 + 0.2 * h2(sd, i + 40)) * (0.55 + dome * 0.75);
+        var py = h * 0.78 - v * h * 0.62 * dome - r * 0.15; if (py + r * 0.5 > h * 0.9) py = h * 0.9 - r * 0.5; if (py - r < 1) py = r + 1; if (px - r < 1) px = r + 1; if (px + r > w - 1) px = w - r - 1;
+        var gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.2832); g.fill();
+      }
+      // base à peu près plate : on efface en douceur sous la ligne de flottaison
+      g.globalCompositeOperation = 'destination-out'; var gb = g.createLinearGradient(0, h * 0.78, 0, h * 0.97); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gb; g.fillRect(0, h * 0.78, w, h * 0.22); g.globalCompositeOperation = 'source-over';
+      return c;
+    }
+    // colore une forme selon la lumière (haut éclairé par le soleil, ventre dans l'ombre de l'ambiance)
+    function teinter(src, haut, bas) {
+      var c = toile(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-atop'; var gr = g.createLinearGradient(0, 0, 0, c.height * 0.9); gr.addColorStop(0, pRgb(haut)); gr.addColorStop(1, pRgb(bas)); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+      // liseré de lumière côté soleil, très léger
+      return c;
+    }
+    function nuagesVie(L, dt) {
+      if (E.nuages === false || o.vie === false) return;
+      var vis = 1 - lisse(0.55, 0.95, S.p.couv) * 0.9; if (vis < 0.03) return;
+      if (!VIE.nuages) { VIE.nuages = []; for (var i = 0; i < 6; i++) VIE.nuages.push({ f: formeNuage(i * 7.7 + 2, 300, 120), w: 300, h: 120 }); VIE.pos = []; var nb = mobile ? 5 : 8; for (i = 0; i < nb; i++) VIE.pos.push({ s: i % 6, x: pHash(i * 5.3 + 1) * 1.4, z: 0.25 + pHash(i * 2.7 + 5) * 0.75, y: pHash(i * 8.1 + 2) }); }
+      var key = Math.round(S.h * 5) + '|' + Math.round(S.p.couv * 6) + '|' + Math.round(S.p.pluie * 4) + '|' + Math.round(S.flash * 2);
+      if (key !== VIE.kNuage) {
+        VIE.kNuage = key; var sombre = lisse(0, 0.5, S.p.couv) * 0.45 + S.p.pluie * 0.25, j = L.jour;
+        var haut = pMix(pMix([255, 255, 255], L.sol, 0.55 * (1 - S.p.couv)), L.amb, 0.15 + sombre * 0.8), bas = pMix(pMix(L.amb, L.hor, 0.5), [70, 78, 92], sombre);
+        haut = [haut[0] * (0.5 + 0.5 * Math.min(1, L.I)), haut[1] * (0.5 + 0.5 * Math.min(1, L.I)), haut[2] * (0.5 + 0.5 * Math.min(1, L.I))]; bas = [bas[0] * (0.55 + 0.45 * Math.min(1, L.I + 0.1)), bas[1] * (0.55 + 0.45 * Math.min(1, L.I + 0.1)), bas[2] * (0.6 + 0.4 * Math.min(1, L.I + 0.1))];
+        if (j < 0.5) { haut = pMix(haut, pMix(L.hor, [90, 100, 140], 0.5), 0.35 * (1 - j * 2)); }
+        VIE.tint = VIE.nuages.map(function (n) { return teinter(n.f, haut, bas); });
+      }
+      var v = ventEn(S.W / 2, S.t), vit = (4 + Math.abs(v) * 38) * (v < 0 ? -1 : 1), tot = S.W * 1.5;
+      VIE.pos.forEach(function (p) {
+        var sc = (0.45 + p.z * 0.95) * Math.max(0.6, S.H / 560), ww = 300 * sc, hh = 120 * sc;
+        p.x += vit * p.z * dt / tot; p.x = ((p.x % 1.4) + 1.4) % 1.4;
+        var px = p.x * tot - ww - S.W * 0.2, py = yH * (0.04 + p.y * 0.42) + (1 - p.z) * yH * 0.12 - hh * 0.4;
+        if (px > S.W || px < -ww) return;
+        var loin = 1 - p.z, a = vis * (0.9 - loin * 0.25) * lisse(0, 0.12, px + ww) * (1 - lisse(S.W - 40, S.W + ww * 0.3, px));
+        x.globalAlpha = Math.max(0, a * (0.35 + 0.65 * Math.min(1, L.jour + 0.25))); x.drawImage(VIE.tint[p.s], px, py, ww, hh);
+        // reflet doré en bordure quand le soleil est bas
+        if (L.elev > -0.05 && L.elev < 0.35 && S.p.couv < 0.75) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = x.globalAlpha * 0.22 * (1 - L.elev / 0.4); x.drawImage(VIE.tint[p.s], px - 1, py - 1.5, ww, hh); x.globalCompositeOperation = 'source-over'; }
+      });
+      x.globalAlpha = 1;
+    }
+    // brume de vallée : l'aube et l'après-pluie, des nappes douces glissent entre les mornes
+    function brumeVallee(L, dt) {
+      if (E.brumeVallee === false || o.vie === false) return;
+      var k = Math.max(bosseH(((S.h % 24) + 24) % 24, 6.1, 1.9) * 0.95, S.apres * 0.55 * lisse(0.1, 0.5, L.jour)) * (1 - S.p.cyclone) * (1 - S.p.brume * 0.5); if (k < 0.02) return;
+      if (!VIE.brumeSp) { var c = toile(256, 96), g = c.getContext('2d'), gr = g.createRadialGradient(128, 48, 0, 128, 48, 128); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.scale(1, 0.375); g.translate(0, 80); g.fillStyle = gr; g.beginPath(); g.arc(128, 48, 128, 0, 6.2832); g.fill(); g.restore(); VIE.brumeSp = c; }
+      var kk = Math.round(S.h * 4) + '|' + Math.round(S.p.couv * 4); if (kk !== VIE.kBrume) { VIE.kBrume = kk; var hc = pMix(pMix(L.hor, [255, 255, 255], 0.45), L.sol, 0.25 * L.jour); VIE.brumeT = teinter(VIE.brumeSp, hc, pMix(hc, L.amb, 0.3)); }
+      var v = ventEn(S.W / 2, S.t); VIE.bx = (VIE.bx || 0) + v * 14 * dt;
+      for (var i = 0; i < 9; i++) {
+        var ww = S.W * (0.38 + pHash(i * 3.3) * 0.3), hh = S.H * (0.07 + pHash(i * 5.1) * 0.05), px = ((pHash(i * 7.9) * (S.W + ww) + VIE.bx * (0.6 + pHash(i) * 0.8)) % (S.W + ww) + (S.W + ww)) % (S.W + ww) - ww,
+          py = yH - S.H * (0.03 + pHash(i * 2.2) * 0.1) + Math.sin(S.t * 0.15 + i) * 3;
+        x.globalAlpha = k * (0.35 + 0.35 * pHash(i * 1.7)); x.drawImage(VIE.brumeT, px, py, ww, hh);
+      }
+      x.globalAlpha = 1;
+    }
+    // paille-en-queue : planeur blanc aux deux longs brins rouges, il décrit de grands cercles dans le ciel
+    function oiseauxVie(L, dt) {
+      if (E.oiseaux === false || o.vie === false) return;
+      var vis = L.jour * (1 - lisse(0.6, 0.95, S.p.couv)) * (1 - borne(S.p.pluie * 1.6, 0, 1)) * (1 - S.p.cyclone) * (1 - S.p.brume) * (1 - lisse(0.8, 1.6, Math.abs(ventEn(S.W / 2, S.t)))); if (vis < 0.04) return;
+      if (!VIE.oiseaux) { VIE.oiseaux = []; for (var i = 0; i < (mobile ? 2 : 3); i++) VIE.oiseaux.push({ x: pHash(i * 9.1) * S.W, y: yH * (0.18 + 0.2 * i) * 0.8, dir: i % 2 ? -1 : 1, ph: i * 2.1, bat: 0, vol: 0, sc: 1 - i * 0.18, cy: yH * (0.16 + 0.2 * i) * 0.9, bk: pHash(i) * 6 }); }
+      var sc0 = Math.max(0.6, S.H / 560), col = teinte([255, 255, 255], L, 0.7, 0), blanc = [Math.min(255, col[0] * 1.15 + 8), Math.min(255, col[1] * 1.15 + 8), Math.min(255, col[2] * 1.15 + 8)], noir = pMix([20, 22, 28], L.amb, 0.25), rouge = teinte([226, 40, 40], L, 0.7, 0);
+      VIE.oiseaux.forEach(function (b, idx) {
+        var sc = sc0 * b.sc * 1.05, vent = ventEn(b.x, S.t);
+        b.bk += dt * 0.35; b.ph += dt * (b.bat > 0 ? 6.5 : 1.2); if (b.bat > 0) b.bat -= dt; else if (Math.random() < dt * 0.12) b.bat = 1.4 + Math.random() * 1.6;
+        // plané : grandes boucles douces, il monte un peu avec le vent
+        var vx = b.dir * (28 + 10 * Math.sin(b.bk * 1.3)) * sc0 + vent * 55; b.x += vx * dt; b.y = b.cy + Math.sin(b.bk * 1.7 + idx) * yH * 0.07 - Math.min(1, Math.abs(vent)) * 8;
+        if (b.x > S.W + 80) { b.x = -80; b.cy = yH * (0.14 + Math.random() * 0.4); b.dir = 1; } else if (b.x < -80) { b.x = S.W + 80; b.cy = yH * (0.14 + Math.random() * 0.4); b.dir = -1; }
+        var dir = vx >= 0 ? 1 : -1, ail = b.bat > 0 ? Math.sin(b.ph) * 0.55 : 0.08 + Math.sin(b.ph) * 0.05, inc = (Math.cos(b.bk * 1.7 + idx) * 0.12 + ail * 0.15) * dir, bx = b.x, by = b.y;
+        x.save(); x.translate(bx, by); x.scale(dir * sc, sc); x.rotate(-inc); x.globalAlpha = vis * (0.95 - idx * 0.08);
+        // brins de queue (longs, légèrement flottants)
+        var qs = Math.sin(S.t * 2.4 + idx * 1.7) * 3; x.strokeStyle = pRgb(rouge); x.lineWidth = 1.5; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-9, 1); x.quadraticCurveTo(-34, 3 + qs * 0.4, -62, 5 + qs); x.stroke(); x.lineWidth = 1.1; x.beginPath(); x.moveTo(-9, 1.5); x.quadraticCurveTo(-30, 6 + qs * 0.4, -54, 9 + qs * 0.8); x.stroke();
+        // queue blanche en éventail
+        x.fillStyle = pRgb(blanc); x.beginPath(); x.moveTo(-8, -1); x.lineTo(-22, 0.5); x.lineTo(-8, 3.2); x.closePath(); x.fill();
+        // ailes (deux, dessus puis dessous), pointes noires
+        var up = -ail * 26, wl = 34;
+        function aile(ofs, k) { x.fillStyle = pRgb(k > 0 ? blanc : pMix(blanc, L.amb, 0.25)); x.beginPath(); x.moveTo(-5, ofs); x.quadraticCurveTo(2, up * k - 7, wl * 0.55, up * k * 1.4 - 2 * k); x.lineTo(wl, up * k * 1.8 + 1 * k); x.quadraticCurveTo(wl * 0.5, up * k * 0.6 + 4 * k, 7, ofs + 2); x.closePath(); x.fill(); x.fillStyle = pRgb(noir, 0.9); x.beginPath(); x.moveTo(wl * 0.55, up * k * 1.4 - 2 * k); x.lineTo(wl, up * k * 1.8 + 1 * k); x.lineTo(wl * 0.74, up * k * 1.2 + 1.5 * k); x.closePath(); x.fill(); }
+        aile(-1, 1); 
+        // corps
+        x.fillStyle = pRgb(blanc); x.beginPath(); x.ellipse(0, 1.5, 11, 3.6, 0, 0, 6.2832); x.fill(); x.beginPath(); x.ellipse(11, 0.6, 3.6, 2.8, 0, 0, 6.2832); x.fill();
+        x.fillStyle = pRgb(noir); x.beginPath(); x.ellipse(12.2, 0.2, 2.1, 0.9, 0, 0, 6.2832); x.fill();
+        x.fillStyle = pRgb(rouge); x.beginPath(); x.moveTo(14.2, 0.2); x.lineTo(19, 1.1); x.lineTo(14.4, 2.2); x.closePath(); x.fill();
+        aile(0.5, -0.5);
+        x.restore();
+      });
+      x.globalAlpha = 1;
+    }
+    // chauves-souris du crépuscule (petites silhouettes aux battements nerveux)
+    function chauvesVie(L, dt) {
+      if (E.chauves === false || o.vie === false) return; var h = ((S.h % 24) + 24) % 24, k = Math.max(bosseH(h, 18.9, 1.1) * (1 - lisse(19.4, 21, h)), bosseH(h, 5.4, 0.7)) * (1 - S.p.pluie) * (1 - S.p.cyclone); if (k < 0.05) return;
+      if (!VIE.chauves) { VIE.chauves = []; for (var i = 0; i < 5; i++) VIE.chauves.push({ x: pHash(i * 4.4) * S.W, y: yH * (0.25 + pHash(i * 6.3) * 0.5), a: pHash(i) * 6.28, v: 40 + pHash(i * 2.2) * 40, ph: pHash(i * 8) * 6, t: 0 }); }
+      var col = pMix([10, 12, 20], L.zen, 0.15); x.fillStyle = pRgb(col, 0.8 * k);
+      VIE.chauves.forEach(function (b) {
+        b.t += dt; b.a += Math.sin(b.t * 2.3 + b.ph) * dt * 3.2; b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt * 0.6; b.ph += dt * 22;
+        if (b.x < -20) b.x = S.W + 10; if (b.x > S.W + 20) b.x = -10; b.y = borne(b.y, yH * 0.12, yH * 1.05); var f = Math.sin(b.ph) * 0.9, s = (0.8 + 0.4 * (b.y / yH)) * Math.max(0.6, S.H / 560) * 4.2;
+        x.save(); x.translate(b.x, b.y); x.scale(s, s); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-1.4, -1.6 - f, -3.2, -0.4 - f * 1.2); x.quadraticCurveTo(-2.2, 0.2, -1.4, 0.5); x.quadraticCurveTo(-0.7, 0.2, 0, 0.9); x.quadraticCurveTo(0.7, 0.2, 1.4, 0.5); x.quadraticCurveTo(2.2, 0.2, 3.2, -0.4 - f * 1.2); x.quadraticCurveTo(1.4, -1.6 - f, 0, 0); x.fill(); x.restore();
+      });
+    }
+    // papillons du premier plan (la Pâture, citron, blanc) dans l'herbe et près du flamboyant
+    function papillonsVie(L, dt) {
+      if (E.papillons === false || o.vie === false) return; var vent = Math.abs(ventEn(S.W / 2, S.t)), vis = lisse(0.15, 0.6, L.jour) * (1 - borne(S.p.pluie * 3, 0, 1)) * (1 - lisse(0.5, 1.1, vent)) * (1 - S.p.cyclone) * (1 - S.p.brume * 0.6); if (vis < 0.05) return;
+      if (!VIE.papillons) { VIE.papillons = []; var cs = [[[240, 140, 40], [60, 40, 30]], [[250, 230, 90], [90, 70, 30]], [[245, 245, 245], [90, 90, 100]], [[40, 40, 60], [255, 215, 60]], [[250, 120, 150], [120, 50, 60]]]; for (var i = 0; i < (mobile ? 3 : 5); i++) VIE.papillons.push({ x: pHash(i * 6.1) * S.W, y: ySol + (S.H - ySol) * (0.15 + pHash(i * 3.9) * 0.6), tx: 0, ty: 0, ph: i * 1.7, c: cs[i % cs.length], t: 0, v: 0 }); }
+      VIE.papillons.forEach(function (b, i) {
+        b.t -= dt; if (b.t <= 0) { b.t = 1.2 + Math.random() * 2.4; b.tx = Math.max(20, Math.min(S.W - 20, b.x + (Math.random() - 0.5) * S.W * 0.35)); b.ty = ySol - S.H * 0.02 + (Math.random() * 0.75) * (S.H - ySol) * 0.9; }
+        var dx = b.tx - b.x, dy = b.ty - b.y, dd = Math.sqrt(dx * dx + dy * dy) + 0.01, sp = 38 + 16 * Math.sin(S.t * 3 + i);
+        b.x += dx / dd * sp * dt + Math.sin(S.t * 2.9 + i * 4) * 22 * dt; b.y += dy / dd * sp * 0.6 * dt + Math.sin(S.t * 5.3 + i) * 26 * dt; b.ph += dt * (14 + 4 * Math.sin(i + S.t));
+        var f = Math.abs(Math.sin(b.ph)), sc = Math.max(0.65, S.H / 560) * (0.9 + (b.y - ySol) / (S.H - ySol) * 0.9), dir = dx >= 0 ? 1 : -1, col = teinte(b.c[0], L, 0.8, 0), dk = teinte(b.c[1], L, 0.8, 0);
+        x.save(); x.translate(b.x, b.y); x.globalAlpha = vis; x.scale(sc * dir, sc);
+        var wl = 7.5 * (0.25 + 0.75 * f), wh = 6.5;
+        for (var s = -1; s <= 1; s += 2) {
+          x.fillStyle = pRgb(col); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(wl * 0.4, -wh * 1.05 * s * 0.5 - wh * 0.45, wl * 1.0, -wh * 0.7 * 0.5 * s - 2.5); x.quadraticCurveTo(wl * 1.1, -wh * 0.1, wl * 0.2, 0.6); x.closePath(); x.fill();
+          x.fillStyle = pRgb(col); x.beginPath(); x.moveTo(0, 1); x.quadraticCurveTo(wl * 0.8, 1 + wh * 0.3, wl * 0.55, wh * 0.95); x.quadraticCurveTo(wl * 0.1, wh * 0.9, 0, 1.6); x.fill();
+          x.strokeStyle = pRgb(dk, 0.85); x.lineWidth = 0.9; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(wl * 0.4, -wh * 0.5, wl, -wh * 0.2); x.stroke();
+          if (f < 0.01) break;
+        }
+        x.fillStyle = pRgb(dk); x.beginPath(); x.ellipse(0, 0.2, 1.1, 3.2, 1.45, 0, 6.2832); x.fill();
+        x.restore();
+      });
+      x.globalAlpha = 1;
+    }
+    // rayons de lumière à travers les nuages (soleil bas, après la pluie)
+    function rayons(L) {
+      if (E.rayons === false || o.vie === false || L.elev < 0.015 || L.direct < 0.08) return;
+      var bas = 1 - lisse(0.1, 0.7, L.elev), nua = lisse(0.04, 0.4, S.p.couv) * (1 - lisse(0.82, 1, S.p.couv)), k = (bas * 0.55 + 0.12) * (nua * 0.9 + (1 - S.p.couv) * 0.18) + S.apres * 0.45 * bas; k *= (1 - S.p.cyclone) * (1 - S.p.brume * 0.5); if (k < 0.02) return;
+      var sx = L.sx * S.W, sy = L.sy; if (sx < -S.W * 0.2 || sx > S.W * 1.2) return;
+      x.save(); x.globalCompositeOperation = 'lighter'; var n = mobile ? 6 : 9, long = S.H * 1.1;
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI * (0.18 + 0.64 * (i + pHash(i * 3.3) * 0.6) / n) + Math.sin(S.t * 0.12 + i * 1.7) * 0.025, wd = 0.05 + pHash(i * 6.1) * 0.07, br = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(S.t * 0.3 + i * 2.1)), ex = sx + Math.cos(a) * long, ey = sy + Math.sin(a) * long, lx = Math.cos(a + wd) * long, ly = Math.sin(a + wd) * long, mx = Math.cos(a - wd) * long, my = Math.sin(a - wd) * long;
+        var g = x.createLinearGradient(sx, sy, ex, ey); g.addColorStop(0, pRgb(L.sol, 0.17 * k * br)); g.addColorStop(0.35, pRgb(L.sol, 0.07 * k * br)); g.addColorStop(0.7, pRgb(L.sol, 0.015 * k * br)); g.addColorStop(1, pRgb(L.sol, 0));
+        x.fillStyle = g; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + lx, sy + ly); x.lineTo(sx + mx, sy + my); x.closePath(); x.fill();
+      }
+      x.restore();
+    }
     // ----- boucle -----
     function rendu(dt) {
       // transitions douces de la météo (τ ≈ 3 s), de l'heure, de l'humidité
@@ -7777,8 +8107,9 @@
       S.apres = S.c.pluie > 0.2 ? 0 : Math.max(0, S.apres - dt / 45); S.flash = Math.max(0, S.flash - dt * 3.5);
       var L = lumiere(); S.ld = L.direct;
       x.setTransform(S.d, 0, 0, S.d, 0, 0);
-      if (o.ciel !== false) ciel(L); else x.clearRect(0, 0, S.W, S.H);
+      if (o.ciel !== false) { ciel(L); nuagesVie(L, dt); } else x.clearRect(0, 0, S.W, S.H);
       x.drawImage(fond(L), 0, 0, S.W, ySol + 2 / S.d);
+      brumeVallee(L, dt); oiseauxVie(L, dt); chauvesVie(L, dt);
       sol(L);
       S.plantes.forEach(function (p) { ombrePlante(p, L); });
       var kazFait = false;
@@ -7790,6 +8121,7 @@
         if (p.t === 'canne') canne(p, L, w); else if (p.t === 'coco') cocotier(p, L, w); else if (p.t === 'flamb') flamboyant(p, L, w); else if (p.t === 'banane') bananier(p, L, w); else herbe(p, L, w);
       });
       viderLots(L); if (!kazFait) kaz(L);
+      papillonsVie(L, dt); rayons(L);
       effets(L, dt);
     }
     function boucle(ts) { var dt = S.der ? Math.min(0.05, (ts - S.der) / 1000) : 0.016; S.der = ts; S.t += dt; rendu(dt); S.raf = _kwVie.requestAnimationFrame(boucle); }
@@ -8713,9 +9045,36 @@
   /* ======================================================================
    * 8. API PUBLIQUE
    * ==================================================================== */
+  /* Les méthodes appelées par les jeux ne lèvent plus d'exception : l'erreur est journalisée et le jeu continue. */
+  ['evenement', 'joue', 'lance', 'executer', 'finPartie', 'texte', 'banniere', 'onomatopee', 'flash', 'halo', 'secousse', 'transition', 'meteo', 'megaLumieres', 'musique', 'son', 'sonBiblio', 'compteur', 'etoilesFin', 'apparait', 'disparait', 'pop', 'tremble', 'aura', 'lignesVitesse', 'impactImage', 'hitStop', 'ralenti', 'aberration', 'planDramatique'].forEach(function (nom) {
+    var f = Directeur.prototype[nom]; if (typeof f !== 'function') return;
+    Directeur.prototype[nom] = function () {
+      try { return f.apply(this, arguments); }
+      catch (e) {
+        signaler(nom, e);
+        if (nom === 'evenement') return { type: arguments[0], effets: [], intensite: 0, message: null, pepite: false, multiplicateur: 1, serie: 0, raison: 'erreur' };
+        return this;
+      }
+    };
+  });
+
+  var EXTENSIONS = [];
+  function appliquerExtensions(fx) {
+    fx._extensions = fx._extensions || {};
+    EXTENSIONS.forEach(function (e) { if (fx._extensions[e.nom]) return; try { e.fn(fx); fx._extensions[e.nom] = true; } catch (err) { signaler('extension ' + e.nom, err); } });
+  }
+
   var KwFX = {
-    version: '5.4', heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
-    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    version: '5.8', erreurs: function () { return { total: journalErreurs.n, dernieres: journalErreurs.dernieres.slice() }; }, heures: Object.keys(HEURES), apparitions: Object.keys(APPARITIONS), meteos: METEOS, stylesMusique: STYLES_MUSIQUE,
+    init: function (opt) { var fx = Object.create(Directeur.prototype); try { Directeur.call(fx, opt); KwFX._derniere = fx; appliquerExtensions(fx); if (v5Voulu(opt)) KwFX.v5(opt && Array.isArray(opt.v5) ? opt.v5 : (opt && opt.v5 === true ? null : V5_DEFAUT)); return fx; } catch (e) { if (fx._vie) fx.detruire(); throw e; } },
+    /* v5.2 : un module (rendu, champs, sensation, mixage, gouverneur) s'ajoute avec KwFX.extension('nom', fx => { fx.maMethode = ... }).
+       Elle s'applique à chaque KwFX.init, et tout de suite à l'instance courante si elle existe. Un échec ne gêne jamais le jeu. */
+    extension: function (nom, fn) {
+      if (typeof fn !== 'function') return;
+      EXTENSIONS = EXTENSIONS.filter(function (e) { return e.nom !== nom; }); EXTENSIONS.push({ nom: nom, fn: fn });
+      var fx = KwFX._derniere; if (fx && !fx._detruit) { try { fn(fx); (fx._extensions = fx._extensions || {})[nom] = true; } catch (e) { signaler('extension ' + nom, e); } }
+    },
+    extensions: function () { return EXTENSIONS.map(function (e) { return e.nom; }); },
     conseiller: function (q) { var c = KwFX_conseiller(q); c.lumiere = conseilLumiere(q || {}); c.mecaniques = KwFX_mecaniques.conseils(q && q.type); return c; },
     illustrations: KwFX_illustration, illustrationHTML: function (cfg) { return illuHTML(cfg); },
     mecaniques: KwFX_mecaniques, _brancherMecaniques: function (C) { MK_CAT = C; },
@@ -8969,7 +9328,7 @@
   var GLSL_MER = [
     'precision highp float;',
     '#define NB_ONDES 6',
-    'uniform sampler2D tReflet; uniform vec2 uRes; uniform float uLigne, uT, uK, uAgit, uReflet, uAspect, uScint;',
+    'uniform sampler2D tReflet; uniform vec2 uRes, uDecal; uniform float uFin, uLigne, uT, uK, uAgit, uReflet, uAspect, uScint;',
     'uniform vec3 uFond, uBrume, uEclair; uniform vec4 uOndes[NB_ONDES];',
     GLSL_BRUIT,
     // coordonnées « au sol » : loin = serré, près = large (perspective d\'un plan d\'eau)
@@ -8977,9 +9336,9 @@
     'float kwHaut(vec2 g, float a1, float a2, float a3){',
     '  return kwN(g + vec2(uT * 0.35, uT * 0.55)) * 0.55 * a1 + kwN(g * 2.7 + vec2(-uT * 0.5, uT * 0.9)) * 0.30 * a2 + kwN(g * 6.1 + vec2(uT * 0.8, -uT * 1.3)) * 0.15 * a3; }',
     'void main(){',
-    '  vec2 s = gl_FragCoord.xy / uRes; vec3 sol = kwSol(s); float dd = sol.z, z = sol.y; vec2 g = sol.xy * 14.0;',
+    '  vec2 s = (gl_FragCoord.xy + uDecal) / uRes; vec3 sol = kwSol(s); float dd = sol.z, z = sol.y; vec2 g = sol.xy * 14.0;',
     // on efface les vagues trop fines pour l\'écran (sinon ça fourmille au loin)
-    '  float fy = 14.0 * z * z / (max(uLigne, 0.001) * uRes.y);',
+    '  float fy = 14.0 * z * z / (max(uLigne, 0.001) * uRes.y * uFin);',   // uFin : la super-résolution reconstruit les vagues plus fines que les pixels dessinés
     '  float a1 = clamp(0.7 / fy, 0.0, 1.0), a2 = clamp(0.7 / (fy * 2.7), 0.0, 1.0), a3 = clamp(0.7 / (fy * 6.1), 0.0, 1.0);',
     '  float e = 0.16, h0 = kwHaut(g, a1, a2, a3);',
     '  vec2 pente = vec2(kwHaut(g + vec2(e, 0.0), a1, a2, a3) - h0, kwHaut(g + vec2(0.0, e), a1, a2, a3) - h0) / e;',
@@ -9018,12 +9377,14 @@
     var cible = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
     var ondes = []; for (var i = 0; i < 6; i++) ondes.push(new T.Vector4(0, 0, 0, 0));
     var U = {
-      tReflet: { value: cible.texture }, uRes: { value: new T.Vector2(1, 1) }, uLigne: { value: 0.4 }, uT: { value: 0 }, uK: { value: 1 },
+      tReflet: { value: cible.texture }, uRes: { value: new T.Vector2(1, 1) }, uDecal: { value: new T.Vector2(0, 0) }, uFin: { value: 1 }, uLigne: { value: 0.4 }, uT: { value: 0 }, uK: { value: 1 },
       uAgit: { value: o.agitation == null ? 1 : o.agitation }, uReflet: { value: o.reflet == null ? 1 : o.reflet }, uScint: { value: o.scintillement == null ? 1 : o.scintillement }, uAspect: { value: 1 },
       uFond: { value: new T.Color(o.fond || '#050d24') }, uBrume: { value: new T.Color(o.brume || '#1b2a55') }, uEclair: { value: new T.Color(0, 0, 0) }, uOndes: { value: ondes }
     };
     var mat = new T.ShaderMaterial({ uniforms: U, vertexShader: GLSL_SOMMET, fragmentShader: GLSL_MER, depthWrite: false });
     var mesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; mesh.renderOrder = o.ordre == null ? -2 : o.ordre; scene.add(mesh);
+    /* v4.4 : la mer se cale sur la taille réelle de l'image en cours de dessin (super-résolution, cible de rendu du jeu) */
+    mesh.onBeforeRender = function (r) { var ci = r.getRenderTarget(); if (ci && ci !== cible) U.uRes.value.set(ci.width, ci.height); var d = self._sr ? self._sr.decalage() : null; U.uDecal.value.set(d ? d.x : 0, d ? -d.y : 0); U.uFin.value = d && self._sr.echelle() < 1 ? Math.min(1.6, 1 / self._sr.echelle()) : 1; };
     var haut = 0, zPlan = 0, compression = o.compression || 0, eclairF = 0, eclairC = new T.Color(0, 0, 0), tmp = new T.Vector3(), taille = new T.Vector2(), dernier = 0, iOnde = 0, cacher = o.cacher || [];
     var mer = {
       mesh: mesh, cible: cible, uniforms: U,
@@ -9046,13 +9407,14 @@
         U.uT.value += dt;
         for (var k = 0; k < ondes.length; k++) if (ondes[k].w > 0) { ondes[k].z += dt; if (ondes[k].z > 3.2) ondes[k].w = 0; }
         eclairF *= Math.pow(0.03, dt); U.uEclair.value.copy(eclairC).multiplyScalar(Math.min(2.5, eclairF));
-        rd.getDrawingBufferSize(taille); U.uRes.value.copy(taille); U.uAspect.value = taille.x / Math.max(1, taille.y);
+        rd.getDrawingBufferSize(taille); if (self._sr) taille.multiplyScalar(self._sr.echelle()).round(); U.uRes.value.copy(taille); U.uAspect.value = taille.x / Math.max(1, taille.y);
         var lw = Math.max(2, Math.round(taille.x * ech)), lh = Math.max(2, Math.round(taille.y * ech)); if (cible.width !== lw || cible.height !== lh) cible.setSize(lw, lh);
         tmp.set(cam.position.x * 0.6, haut, zPlan).project(cam); var L = borne((tmp.y + 1) / 2, 0.02, 0.98); U.uLigne.value = L;
         // tout le ciel doit tenir dans l'eau visible : on tasse un peu le reflet si la mer est basse à l'écran
         U.uK.value = compression || borne(0.9 * (1 - L) / L, 1, 2.6);
         var av = rd.getRenderTarget(), i2; mesh.visible = false; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = false;
-        rd.setRenderTarget(cible); rd.clear(); rd.render(scene, cam); rd.setRenderTarget(av);
+        var mkR = cam.layers.mask; cam.layers.enableAll();   // v4.4 : les calques nets (étincelles) se reflètent aussi
+        rd.setRenderTarget(cible); rd.clear(); rd.render(scene, cam); rd.setRenderTarget(av); cam.layers.mask = mkR;
         mesh.visible = true; for (i2 = 0; i2 < cacher.length; i2++) cacher[i2].visible = true;
       },
       detruire: function () { if (mort) return; mort = true; scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); cible.dispose(); }
@@ -9067,9 +9429,9 @@
     'uniform vec2 uLune, uEclairPos; uniform vec3 uEclair, uLuneC, uVille, uLuneDir; uniform float uLuneHalo; uniform vec3 uC[6]; uniform float uS[6];',
     GLSL_BRUIT,
     'vec3 kwDegrade(float t){ vec3 c = uC[0]; for (int i = 1; i < 6; i++) c = mix(c, uC[i], clamp((t - uS[i - 1]) / max(1e-4, uS[i] - uS[i - 1]), 0.0, 1.0)); return c; }',
-    'float kwEtoiles(vec2 p, float n, float seuil){ vec2 q = p * n, id = floor(q); float h = kwH(id); if (h < seuil) return 0.0;',
-    '  vec2 c = id + 0.5 + (vec2(kwH(id + 3.1), kwH(id + 7.7)) - 0.5) * 0.7; float d = length(q - c);',
-    '  return smoothstep(0.11, 0.0, d) * (0.45 + 0.55 * sin(uT * (0.8 + h * 3.0) + h * 60.0)) * (0.5 + (h - seuil) / (1.0 - seuil)); }',
+    'float kwEtoiles(vec2 p, float n, float seuil){ vec2 q = p * n, id = floor(q); float pe = max(fwidth(q.x), fwidth(q.y)); float h = kwH(id); if (h < seuil) return 0.0;',
+    '  vec2 c = id + 0.5 + (vec2(kwH(id + 3.1), kwH(id + 7.7)) - 0.5) * 0.7; float d = length(q - c), r = clamp(1.25 * pe, 0.11, 0.3);',
+    '  return smoothstep(r, 0.0, d) * (0.11 / r) * (0.45 + 0.55 * sin(uT * (0.8 + h * 3.0) + h * 60.0)) * (0.5 + (h - seuil) / (1.0 - seuil)); }',
     'void main(){',
     '  vec2 p = vec2(vUv.x * uAspect, vUv.y); float t = clamp((uHaut - vUv.y) / max(1e-4, uHaut - uHorizon), 0.0, 1.0);',
     '  vec3 ciel = kwDegrade(t), col = ciel;',
@@ -9130,6 +9492,300 @@
     return ciel;
   };
 
+  /* ======================================================================
+   * v4.7 « Plant péi » : la flore de La Réunion en 3D
+   * Le module est dans kwelafe-fx-flore3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.flore3d({ THREE, scene, qualite }) : arbres, palmiers, fougères et fleurs fabriqués par le code, avec vent,
+   *   croissance, fruits à cueillir, forêts en instances et herbe. Voir l'en-tête de kwelafe-fx-flore3d.js.
+   * ====================================================================== */
+  Directeur.prototype.flore3d = function (o) {
+    var M = global.KwFX_FLORE3D;
+    if (!M) throw new Error('KwFX.flore3d : chargez kwelafe-fx-flore3d.js après kwelafe-fx.js');
+    var flore = M.creer(this, o || {});
+    this._vie.restore(function () { flore.liberer(); });
+    return flore;
+  };
+
+  /* ======================================================================
+   * v5.9 « Sol péi » : les sols de La Réunion (basalte, sable, humus, sol rouge, lapilli), module kwelafe-fx-sol.js à charger après ce fichier.
+   *   fx.sol().appliquer(THREE, renderer, materiauDuRelief, { petit, metre, exageration }) ; fx.sol().savoir = tout ce que KwFX sait des sols.
+   *   Le savoir est aussi rangé dans KwFX.iakwfx.savoirs (kwelafe-fx-iakwfx-savoirs.js). Rien n'est chargé si le jeu ne s'en sert pas.
+   * ====================================================================== */
+  Directeur.prototype.sol = function () {
+    var M = global.KwFX_SOL;
+    if (!M) throw new Error('KwFX.sol : chargez kwelafe-fx-sol.js après kwelafe-fx.js');
+    var faits = [];
+    return {
+      savoir: M.savoir, fabriquer: M.fabriquer,
+      appliquer: function (THREE, renderer, mat, o) { var r = M.appliquer(THREE, renderer, mat, o); faits.push(r); return r; }
+    };
+  };
+
+  /* ======================================================================
+   * v4.8 « Papiyon » : les insectes de La Réunion en 3D
+   * Le module est dans kwelafe-fx-insectes3d.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.insectes3d({ THREE, scene, qualite }) : papillons, abeilles, guêpes, sauterelles, mouches, moustiques et coccinelles
+   *   fabriqués par le code, avec vol, marche, saut et toilette naturels. Voir l'en-tête de kwelafe-fx-insectes3d.js.
+   * ====================================================================== */
+  Directeur.prototype.insectes3d = function (o) {
+    var M = global.KwFX_INSECTES3D;
+    if (!M) throw new Error('KwFX.insectes3d : chargez kwelafe-fx-insectes3d.js après kwelafe-fx.js');
+    var ins = M.creer(this, o || {});
+    this._vie.restore(function () { ins.liberer(); });
+    return ins;
+  };
+
+  /* ======================================================================
+   * v4.9 « Gardien » : iakwfx, l'IA spécialiste du jeu vidéo (ergonomie des boutons, performance, stabilité, effets, conception, letchis)
+   * Le module est dans kwelafe-fx-iakwfx.js (à charger après ce fichier). Rien n'est chargé si le jeu ne s'en sert pas.
+   *   fx.iakwfx({ jeu, renderer }) : voir l'en-tête de kwelafe-fx-iakwfx.js. Une seule IA par partie.
+   * ==================================================================== */
+  Directeur.prototype.iakwfx = function (o) {
+    var M = global.KwFX && global.KwFX.iakwfx;
+    if (!M || !M.creer) throw new Error('KwFX.iakwfx : chargez kwelafe-fx-iakwfx.js après kwelafe-fx.js');
+    if (!this._iakwfx || this._iakwfx._mort) this._iakwfx = M.creer(this, o || {});
+    return this._iakwfx;
+  };
+
+  /* ======================================================================
+   * 10. SUPER-RÉSOLUTION 3D (v4.4 « Nèt ») : pour les jeux three.js
+   *    Le principe du DLSS des cartes graphiques (et de la super-résolution d'Unreal Engine), adapté au web :
+   *    le jeu dessine MOINS de pixels, en décalant très légèrement la caméra à chaque image ;
+   *    le moteur additionne les images successives pour reconstruire une image pleine définition,
+   *    puis lui redonne du piqué. Résultat : image plus nette, contours lisses, jeu plus fluide.
+   *    fx.superRes3d({ THREE, renderer, composer, camera }) ajoute ses deux passes au compositeur du jeu.
+   *    Il remplace la passe d'anticrénelage (SMAA, FXAA) : ne pas en ajouter.
+   * ==================================================================== */
+  var SR_ECHELLES = [1, 0.77, 0.67, 0.59, 0.5];
+  var SR_MODES = { natif: 0, ultra: 1, qualite: 2, equilibre: 3, performance: 4 };
+  var SR_NOMS = ['natif', 'ultra', 'qualite', 'equilibre', 'performance'];
+  var GLSL_SR_SOMMET = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  /* accumulation : l'image du moment (petite, décalée) vient compléter l'image déjà reconstruite (grande) */
+  var GLSL_SR_CUMUL = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tCourant, tHistoire; uniform vec2 uTaille, uJit, uSeuil; uniform float uBase, uAttaque, uNeuf, uAlpha;',
+    'float kwL(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
+    'uniform float uHdr;',
+    'vec3 kwT(vec3 c){ return uHdr > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b))) : c; }',
+    'void main(){',
+    '  vec2 uv = vUv + uJit, px = 1.0 / uTaille;',
+    // voisinage complet 3 x 3 de l\'image du moment : moyenne, écart, minimum, maximum
+    '#define KW_V(o) kwT(texture2D(tCourant, uv + (o) * px).rgb)',
+    '  vec3 c = KW_V(vec2(0.0)), a1 = KW_V(vec2(1.0, 0.0)), a2 = KW_V(vec2(-1.0, 0.0)), a3 = KW_V(vec2(0.0, 1.0)), a4 = KW_V(vec2(0.0, -1.0));',
+    '  vec3 d1 = KW_V(vec2(1.0, 1.0)), d2 = KW_V(vec2(-1.0, 1.0)), d3 = KW_V(vec2(1.0, -1.0)), d4 = KW_V(vec2(-1.0, -1.0));',
+    '  vec3 croix = a1 + a2 + a3 + a4, moy5 = (c + croix) * 0.2;',
+    '  vec3 mn = min(min(min(c, a1), min(a2, a3)), min(min(a4, d1), min(min(d2, d3), d4))), mx = max(max(max(c, a1), max(a2, a3)), max(max(a4, d1), max(max(d2, d3), d4)));',
+    '  vec3 m1 = (c + croix + d1 + d2 + d3 + d4) / 9.0, m2 = (c*c + a1*a1 + a2*a2 + a3*a3 + a4*a4 + d1*d1 + d2*d2 + d3*d3 + d4*d4) / 9.0;',
+    '  vec3 sig = sqrt(max(m2 - m1 * m1, 0.0));',
+    '  vec3 bmn = max(mn, m1 - 1.25 * sig), bmx = min(mx, m1 + 1.25 * sig);',   // boîte serrée : supprime croix et traînées autour des étincelles
+    '  vec3 h = texture2D(tHistoire, vUv).rgb;',
+    // a-t-on vraiment bougé ici ? (le simple décalage de caméra ne compte pas)
+    '  float bouge = smoothstep(uSeuil.x, uSeuil.y, abs(kwL(moy5) - kwL(h)) / (kwL(mx) - kwL(mn) + 0.015));',
+    '  float fantome = max(smoothstep(0.02, 0.08, kwL(h) - kwL(mx)), smoothstep(0.02, 0.08, kwL(mn) - kwL(h)));',
+    // immobile : on garde tout le détail accumulé (boîte large) ; en mouvement : boîte serrée
+    '  vec3 hl = clamp(h, mn - 0.02, mx + 0.02), hs = clamp(h, bmn, bmx);',
+    '  h = mix(mix(h, hl, fantome), hs, bouge);',
+    '  vec2 f = fract(uv * uTaille - 0.5), dd = min(f, 1.0 - f);',
+    '  float a = uBase * (0.45 + 1.35 * (1.0 - clamp(length(dd) * 1.6, 0.0, 1.0)));',
+    '  a = mix(a, uAttaque, smoothstep(0.03, 0.25, kwL(c) - kwL(h)));',
+    '  a = max(a, bouge * 0.35);',   // ce qui bouge suit l\'image du moment plus vite
+    '  float k = clamp(max(a, uNeuf), 0.0, 1.0), ca = texture2D(tCourant, uv).a, ha = texture2D(tHistoire, vUv).a;',
+    '  gl_FragColor = vec4(mix(h, c, k), uAlpha > 0.5 ? mix(ha, ca, max(k, max(bouge, 0.5))) : 1.0);',
+    '}'
+  ].join('\n');
+  /* netteté adaptative au contraste : redonne du piqué sans halo ni grain */
+  var GLSL_SR_NET = [
+    'precision highp float;',
+    'varying vec2 vUv; uniform sampler2D tImage; uniform vec2 uPx; uniform float uNettete, uHdr, uAlpha;',
+    'float kwH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'void main(){',
+    '  vec3 e = clamp(texture2D(tImage, vUv).rgb, 0.0, 1.0);',
+    '  vec3 b = clamp(texture2D(tImage, vUv - vec2(0.0, uPx.y)).rgb, 0.0, 1.0), d = clamp(texture2D(tImage, vUv - vec2(uPx.x, 0.0)).rgb, 0.0, 1.0);',
+    '  vec3 f = clamp(texture2D(tImage, vUv + vec2(uPx.x, 0.0)).rgb, 0.0, 1.0), h = clamp(texture2D(tImage, vUv + vec2(0.0, uPx.y)).rgb, 0.0, 1.0);',
+    '  vec3 mn4 = min(min(b, d), min(f, h)), mx4 = max(max(b, d), max(f, h));',
+    '  vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-4), hitMax = (1.0 - max(mx4, e)) / (4.0 * mn4 - 4.0 - 1e-4);',
+    '  vec3 lobeRGB = max(-hitMin, hitMax);',
+    '  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * uNettete * (1.0 - 0.7 * smoothstep(0.6, 0.95, max(e.r, max(e.g, e.b))));',
+    '  vec3 col = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);',
+    '  if (uHdr > 0.5) { col = max(col, 0.0); col = col / max(1.0 - max(col.r, max(col.g, col.b)), 0.002); }',   // retour à l\'image HDR (le bloom et la mise en tons viennent après)
+    '  else col += (kwH(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  gl_FragColor = vec4(col, uAlpha > 0.5 ? texture2D(tImage, vUv).a : 1.0);',
+    '}'
+  ].join('\n');
+  function srHalton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+
+  Directeur.prototype.superRes3d = function (o) {
+    o = o || {}; var T = o.THREE, rd = o.renderer, comp = o.composer, cam = o.camera, self = this;
+    if (!T || !rd || !comp || !cam) throw new Error('KwFX.superRes3d : il faut THREE, renderer, composer et camera');
+    var pr = profil(), mobile = pr.mobile || pr.tablette, mort = false;
+    var sortieMax = o.ratioMax || 2.5, bride = 9, sortie = 1, idx = 2, depart = 2, mode = 'auto', actif = true;
+    var nettete = o.nettete == null ? 0.55 : o.nettete, ipsCible = o.ips || 60;
+    var Wc = 0, Hc = 0, image = 0, neuf = 1, jx = 0, jy = 0;
+    var tI = new T.Vector2(1, 1), tS = new T.Vector2(1, 1);
+    var typeH = T.HalfFloatType; try { if (comp.renderTarget1 && comp.renderTarget1.texture) typeH = comp.renderTarget1.texture.type; } catch (e) {}
+    var optH = { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+    var hA = new T.WebGLRenderTarget(4, 4, optH), hB = new T.WebGLRenderTarget(4, 4, optH);
+    var Uc = { tCourant: { value: null }, tHistoire: { value: null }, uTaille: { value: new T.Vector2(1, 1) }, uJit: { value: new T.Vector2(0, 0) }, uBase: { value: o.memoire == null ? 0.1 : o.memoire }, uAttaque: { value: 0.85 }, uNeuf: { value: 1 }, uHdr: { value: 0 }, uSeuil: { value: new T.Vector2(0.45, 1.2) } , uAlpha: { value: o.alpha ? 1 : 0 } };
+    var Un = { tImage: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uNettete: { value: nettete }, uHdr: { value: 0 }, uAlpha: { value: o.alpha ? 1 : 0 } };
+    var optM = { depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false };
+    var matC = new T.ShaderMaterial({ uniforms: Uc, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_CUMUL, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var matN = new T.ShaderMaterial({ uniforms: Un, vertexShader: GLSL_SR_SOMMET, fragmentShader: GLSL_SR_NET, depthTest: optM.depthTest, depthWrite: optM.depthWrite, blending: optM.blending, toneMapped: false });
+    var sceneQ = new T.Scene(), camQ = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2), matC); quad.frustumCulled = false; sceneQ.add(quad);
+    /* adaptation : on mesure la fluidité et on règle seul le nombre de pixels dessinés */
+    var tPrec = 0, somme = 0, nb = 0, mauvais = 0, bons = 0, attente = 10, plancher = 99, ipsNiv = [], verif = false, depuisMontee = 99, ips = 0;
+
+    function echelle() { return actif ? SR_ECHELLES[idx] : 1; }
+    function choisir() {
+      bride = 9; sortie = Math.min(global.devicePixelRatio || 1, sortieMax);
+      actif = mode !== 'coupe';
+      depart = SR_MODES[mode] != null ? SR_MODES[mode] : 0;   // Auto : pleine définition lissée ; le moteur ne baisse la définition que si le jeu ralentit
+      idx = depart; mauvais = bons = 0; attente = 10; plancher = 99; ipsNiv = []; verif = false;
+    }
+    function appliquer() {
+      if (!Wc || mort) return;
+      if (rd.getPixelRatio() !== sortie) rd.setPixelRatio(sortie);
+      rd.setSize(Wc, Hc, false);
+      comp.setPixelRatio(calques ? sortie : sortie * echelle()); comp.setSize(Wc, Hc);
+    }
+    function mesurer() {
+      var t = global.performance.now(), d = t - tPrec; tPrec = t;
+      if (!(d > 0 && d < 100)) return;
+      somme += d; nb++; if (nb < 90) return;
+      var moy = somme / nb, cible = 1000 / ipsCible; somme = nb = 0; ips = Math.round(1000 / moy); depuisMontee++;
+      if (mode !== 'auto' || !actif) return;
+      // si baisser la définition n'a rien fait gagner (appareil limité ailleurs), on revient et on s'arrête là
+      ipsNiv[idx] = ips;
+      if (idx > 0 && ipsNiv[idx - 1] && ips < ipsNiv[idx - 1] * 1.04 && verif) { verif = false; plancher = idx - 1; idx--; appliquer(); return; }
+      verif = false;
+      if (moy > cible * 1.22) {
+        bons = 0; if (++mauvais < 2) return; mauvais = 0;
+        if (depuisMontee < 5) attente = Math.min(80, attente * 2);   // la dernière montée était de trop : on attendra plus longtemps
+        if (idx >= plancher) return;
+        if (idx < SR_ECHELLES.length - 1 && sortie * SR_ECHELLES[idx + 1] >= 1) { idx++; verif = true; appliquer(); }
+        else if (sortie > 1.5) { bride = sortie = Math.max(1.5, sortie - 0.5); while (idx > 0 && sortie * SR_ECHELLES[idx] < 1) idx--; appliquer(); }
+        else if (idx < SR_ECHELLES.length - 1) { idx++; verif = true; appliquer(); }
+      } else {
+        mauvais = 0; bons = moy < cible * 1.08 ? bons + 1 : 0;
+        if (bons >= attente && idx > depart) { idx--; bons = 0; depuisMontee = 0; appliquer(); }
+      }
+    }
+    /* première passe : décale la caméra d'une fraction de pixel, différente à chaque image */
+    var passeDecalage = {
+      enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-decalage',
+      setSize: function () {}, dispose: function () {},
+      render: function () {
+        if (!actif || mort) { jx = jy = 0; return; }
+        image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5;
+        cam.setViewOffset(tI.x, tI.y, jx, jy, tI.x, tI.y);
+      }
+    };
+    /* dernière passe : reconstruit l'image en pleine définition, puis lui redonne du piqué */
+    var passeFinale = {
+      enabled: true, needsSwap: true, clear: false, renderToScreen: false, kwfx: 'superRes-finale',
+      setSize: function (w, h) { tI.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+      dispose: function () {},
+      render: function (r, ecriture, lecture) {
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();   // la caméra est rendue au jeu, bien droite
+        var jx0 = jx, jy0 = jy; jx = jy = 0;
+        r.getDrawingBufferSize(tS);
+        if (hA.width !== tS.x || hA.height !== tS.y) { hA.setSize(tS.x, tS.y); hB.setSize(tS.x, tS.y); neuf = 1; }
+        var av = r.autoClear; r.autoClear = false;
+        Uc.tCourant.value = lecture.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lecture.width, lecture.height);
+        Uc.uJit.value.set(-jx0 / lecture.width, jy0 / lecture.height); Uc.uNeuf.value = actif ? neuf : 1;
+        quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+        Un.tImage.value = hB.texture; Un.uPx.value.set(1 / tS.x, 1 / tS.y); Un.uNettete.value = actif ? nettete : 0;
+        quad.material = matN; r.setRenderTarget(this.renderToScreen ? null : ecriture); r.render(sceneQ, camQ);
+        r.autoClear = av;
+        var tmp = hA; hA = hB; hB = tmp; neuf = 0;
+        mesurer();
+      }
+    };
+    /* mode « calques nets » (option pleineDef) : la scène est dessinée en basse définition et reconstruite AVANT le bloom,
+       puis les objets listés (étincelles, fumée, particules rapides) sont dessinés en pleine définition par-dessus.
+       Comme dans les grands moteurs : les particules ne passent pas par la reconstruction, elles restent rondes et nettes. */
+    var calques = o.pleineDef && o.pleineDef.length ? o.pleineDef : null, rp = o.renderPass || null, sceneJ = o.scene || (rp && rp.scene);
+    var COUCHE = 31, cibleBasse = null;
+    if (calques) {
+      if (!sceneJ) throw new Error('KwFX.superRes3d : avec pleineDef, il faut scene (ou renderPass)');
+      calques.forEach(function (ob) { ob.traverse(function (n) { n.layers.set(COUCHE); }); });
+      cam.layers.enable(0); cam.layers.disable(COUCHE);
+      cibleBasse = new T.WebGLRenderTarget(4, 4, { type: typeH, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
+      Uc.uHdr.value = 1; Un.uHdr.value = 1;
+      if (rp) rp.enabled = false;
+      var passeScene = {
+        enabled: true, needsSwap: false, clear: false, renderToScreen: false, kwfx: 'superRes-scene',
+        setSize: function (w, h) { tS.set(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+        dispose: function () {},
+        render: function (r, ecriture, lecture) {
+          if (mort) return;
+          if (!actif) {   // super-résolution coupée : rendu direct, aucun surcoût
+            var av0 = r.autoClear; r.autoClear = false; var mk0 = cam.layers.mask; cam.layers.enableAll();
+            r.setRenderTarget(lecture); r.clear(); r.render(sceneJ, cam); cam.layers.mask = mk0; r.autoClear = av0;
+            tI.set(lecture.width, lecture.height); jx = jy = 0; neuf = 1; mesurer(); return;
+          }
+          var e = echelle(), lw = Math.max(2, Math.round(lecture.width * e)), lh = Math.max(2, Math.round(lecture.height * e));
+          tI.set(lw, lh);
+          if (cibleBasse.width !== lw || cibleBasse.height !== lh) { cibleBasse.setSize(lw, lh); neuf = 1; }
+          if (hA.width !== lecture.width || hA.height !== lecture.height) { hA.setSize(lecture.width, lecture.height); hB.setSize(lecture.width, lecture.height); neuf = 1; }
+          var av = r.autoClear, cc = r.getClearAlpha(); r.autoClear = false;
+          if (actif) { image = (image + 1) % 16; jx = srHalton(image + 1, 2) - 0.5; jy = srHalton(image + 1, 3) - 0.5; cam.setViewOffset(lw, lh, jx, jy, lw, lh); } else jx = jy = 0;
+          var mk = cam.layers.mask; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.setRenderTarget(cibleBasse); r.clear(); r.render(sceneJ, cam);
+          if (cam.view && cam.view.enabled) cam.clearViewOffset();
+          // reconstruction en pleine définition (image HDR), puis piqué, écrite là où la scène est attendue
+          Uc.tCourant.value = cibleBasse.texture; Uc.tHistoire.value = hA.texture; Uc.uTaille.value.set(lw, lh);
+          Uc.uJit.value.set(-jx / lw, jy / lh); Uc.uNeuf.value = actif ? neuf : 1;
+          quad.material = matC; r.setRenderTarget(hB); r.render(sceneQ, camQ);
+          Un.tImage.value = hB.texture; Un.uPx.value.set(1 / lecture.width, 1 / lecture.height); Un.uNettete.value = actif ? nettete : 0;
+          quad.material = matN; r.setRenderTarget(lecture); r.render(sceneQ, camQ);
+          // les calques nets, en pleine définition
+          r.clearDepth(); cam.layers.set(COUCHE); r.render(sceneJ, cam); cam.layers.mask = mk; cam.layers.enable(0); cam.layers.disable(COUCHE);
+          r.autoClear = av;
+          var tmp = hA; hA = hB; hB = tmp; neuf = 0; jx = jy = 0;
+          mesurer();
+        }
+      };
+      var iRp = rp ? comp.passes.indexOf(rp) : -1;
+      comp.insertPass(passeScene, iRp >= 0 ? iRp + 1 : 0);
+      passeDecalage.enabled = false; passeFinale.enabled = false;
+    }
+    comp.insertPass(passeDecalage, 0); comp.addPass(passeFinale);
+    if (calques) { passeFinale.enabled = false; passeDecalage.enabled = false; }
+    var calquesVisibles = function (oui) { if (calques) calques.forEach(function (ob) { ob.traverse(function (n) { if (oui) n.layers.enableAll(); else n.layers.set(COUCHE); }); }); };
+
+    var sr = {
+      passes: [passeDecalage, passeFinale], uniformes: Uc,
+      /* à appeler quand la fenêtre change de taille, à la place de renderer.setSize et composer.setSize */
+      taille: function (w, h) { Wc = w; Hc = h; sortie = Math.min(global.devicePixelRatio || 1, sortieMax, bride); appliquer(); return sr; },
+      /* nombre de pixels réellement dessinés par pixel d'écran (pour la taille des particules en points) */
+      ratio: function () { return calques ? sortie : sortie * echelle(); },
+      /* les calques nets sont visibles de toutes les caméras (reflets dans la mer) le temps d'un rendu annexe */
+      calquesVisibles: calquesVisibles,
+      echelle: echelle,
+      /* décalage de caméra de l'image en cours, en pixels dessinés (pour les effets calculés en coordonnées d'écran) */
+      decalage: function () { return { x: jx, y: jy }; },
+      /* mode : 'auto' (le moteur choisit et s'adapte), 'natif', 'ultra', 'qualite', 'equilibre', 'performance', 'coupe' */
+      regler: function (r) {
+        r = r || {};
+        if (r.nettete != null) nettete = borne(r.nettete, 0, 1);
+        if (r.memoire != null) Uc.uBase.value = borne(r.memoire, 0.04, 1);
+        if (r.ratioMax != null) { sortieMax = r.ratioMax; choisir(); neuf = 1; appliquer(); }
+        if (r.mode != null && r.mode !== mode && (r.mode === 'auto' || r.mode === 'coupe' || SR_MODES[r.mode] != null)) { mode = r.mode; choisir(); neuf = 1; appliquer(); }
+        return sr;
+      },
+      etat: function () { return { actif: actif, mode: mode, qualite: actif ? SR_NOMS[idx] : 'coupe', echelle: echelle(), ratioEcran: sortie, ratioDessin: Math.round(sortie * echelle() * 100) / 100, dessin: [tI.x, tI.y], ecran: [tS.x, tS.y], calquesNets: !!calques, pixelsEconomises: Math.round((1 - echelle() * echelle()) * 100), ips: ips, nettete: nettete }; },
+      detruire: function () {
+        if (mort) return; mort = true; comp.removePass(passeDecalage); comp.removePass(passeFinale); if (calques) { comp.removePass(passeScene); if (rp) rp.enabled = true; calquesVisibles(true); cibleBasse.dispose(); }
+        if (cam.view && cam.view.enabled) cam.clearViewOffset();
+        hA.dispose(); hB.dispose(); matC.dispose(); matN.dispose(); quad.geometry.dispose(); if (self._sr === sr) self._sr = null;
+      }
+    };
+    mode = o.mode === 'coupe' || o.mode === 'auto' || SR_MODES[o.mode] != null ? o.mode : 'auto'; choisir();
+    this._sr = sr;
+    this._vie.restore(function () { sr.detruire(); });
+    return sr;
+  };
+
   /* v4.3 : la sonothèque, consultable sans lancer de jeu */
   KwFX.sonotheque = {
     liste: function (q) { return listeSons(q); },
@@ -9141,6 +9797,69 @@
     definir: function (catalogue) { SONOTHEQUE = catalogue || null; return KwFX.sonotheque; },
     nombre: function () { return Object.keys(sonotheque().sons).length; }
   };
+  /* v5.2 à v5.6 : chargeur des cinq modules. KwFX.v5() charge tout ; KwFX.v5(['sensation', 'mixage']) en charge une partie.
+     Rend une promesse qui se résout (jamais ne rejette) quand les fichiers sont chargés. Un fichier manquant n'empêche pas le jeu. */
+  var MODULES_V5 = ['rendu', 'champs', 'sensation', 'mixage', 'gouverneur'], MODULES_SUR_DEMANDE = MODULES_V5.concat(['marine']), chargesV5 = {};   /* v5.7 : « marine » ne se charge que sur demande, jamais avec « tout » */
+  KwFX.modulesV5 = MODULES_V5.slice();
+  KwFX.v5 = function (liste) {
+    var noms = (Array.isArray(liste) && liste.length ? liste : MODULES_V5).filter(function (n) { return MODULES_SUR_DEMANDE.indexOf(n) >= 0; });
+    return Promise.all(noms.map(function (nom) {
+      if (chargesV5[nom]) return chargesV5[nom];
+      return (chargesV5[nom] = new Promise(function (ok) {
+        try {
+          if (!KWFX_BASE || !global.document) return ok(false);
+          var sc = global.document.createElement('script'); sc.src = KWFX_BASE + 'kwelafe-fx-' + nom + '.js'; sc.async = true;
+          sc.onload = function () { ok(true); }; sc.onerror = function () { delete chargesV5[nom]; ok(false); };
+          global.document.head.appendChild(sc);
+        } catch (e) { ok(false); }
+      }));
+    })).then(function (r) { return r.every(Boolean); });
+  };
+  /* Bilan de santé de tout le moteur : version, modules, erreurs journalisées, palier de qualité et images par seconde. */
+  KwFX.sante = function () {
+    var fx = KwFX._derniere, g = fx && fx._gouverneur, er = KwFX.erreurs();
+    return { version: KwFX.version, modules: KwFX.extensions(), actif: !!(fx && !fx._detruit), erreurs: er.total, dernieresErreurs: er.dernieres,
+      palier: g ? g.palier() : null, mesure: g ? g.mesure() : null,
+      particules: fx && fx.particules ? { n: fx.particules.n, qualite: Math.round(fx.particules.qualite * 100), rendu: fx.particules.rendu ? fx.particules.rendu.nom : null } : null };
+  };
+  /* Les trois modules « invisibles » (sensation, mixage, gouverneur) se chargent tout seuls dans chaque jeu : ils ne changent aucune API.
+     Pour les couper : KwFX.init({ v5: false }), ?kwfx5=0 dans l'adresse, ou localStorage.setItem('kwfx-v5', '0'). */
+  var V5_DEFAUT = ['sensation', 'mixage', 'gouverneur'];
+  function v5Voulu(opt) {
+    try {
+      if (opt && opt.v5 === false) return false;
+      if (opt && opt.v5) return true;
+      if (opt && opt.support === 'epub') return false;
+      if (global.location && /[?&]kwfx5=0/.test(global.location.search)) return false;
+      if (global.localStorage && global.localStorage.getItem('kwfx-v5') === '0') return false;
+      return true;
+    } catch (e) { return true; }
+  }
   global.KwFX = KwFX;
+  try {
+    var q5 = global.location && /[?&]kwfx5=([^&]*)/.exec(global.location.search);   /* ?kwfx5=1 : les cinq modules ; ?kwfx5=sensation,mixage : seulement ceux-là */
+    if (q5) KwFX.v5(q5[1] === '1' ? null : q5[1].split(',').map(function (n) { return n.trim(); }));
+  } catch (e) { /* jamais bloquant */ }
+  /* v4.9 : ouvrir n'importe quel jeu avec ?iakwfx=1 (ou localStorage kwfx-iakwfx = 1) charge l'IA iakwfx toute seule.
+     Le joueur n'est jamais concerné : sans ce réglage, rien n'est chargé. Un échec ne gêne jamais le jeu. */
+  (function () {
+    try {
+      if (!global.document || !global.location) return;
+      var maitre = /[?&]maitre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-maitre') === '1';   /* v5.0 : le Maître de jeu (iakwfx v2) */
+      var atelier = /[?&]atelier=1/.test(global.location.search) || global.localStorage.getItem('kwfx-atelier') === '1';   /* v5.1 : l'Atelier (iakwfx v4, objets 3D détaillés) */
+      var oeuvre = /[?&]oeuvre=1/.test(global.location.search) || global.localStorage.getItem('kwfx-oeuvre') === '1';   /* v5.2 : le Maître d'œuvre (iakwfx v5, de l'idée à la livraison) : il charge aussi le Gardien et le Maître */
+      if (oeuvre) maitre = true;
+      var voulu = /[?&]iakwfx=1/.test(global.location.search) || global.localStorage.getItem('kwfx-iakwfx') === '1' || maitre || atelier;
+      if (!voulu || global.KwFX.iakwfx) return;
+      var cs = global.document.currentScript, base = (cs && cs.src ? cs.src : '').replace(/[^\/]*$/, '');
+      if (!base) return;
+      function charger(nom, apres) {
+        var s = global.document.createElement('script'); s.src = base + nom; s.async = false;
+        s.onload = apres || null; s.onerror = apres || null; global.document.head.appendChild(s);
+      }
+      function lOeuvre() { if (oeuvre) charger('kwelafe-fx-iakwfx-oeuvre.js', function () { try { if (global.KwFX.iakwfx && global.KwFX._derniere && global.KwFX._derniere.iakwfx) global.kwoeuvre = global.KwFX._derniere.iakwfx().oeuvre({}); else if (global.kwiakwfx) global.kwoeuvre = global.kwiakwfx.oeuvre({}); } catch (e) { /* jamais bloquant */ } }); }
+      function leAtelier() { if (atelier) charger('kwelafe-fx-iakwfx-atelier-appris.js', function () { charger('kwelafe-fx-iakwfx-atelier.js', function () { charger('kwelafe-fx-iakwfx-atelier-flore.js', lOeuvre); }); }); else lOeuvre(); }
+      charger('kwelafe-fx-iakwfx-catalogue.js', function () { charger('kwelafe-fx-iakwfx.js', function () { if (maitre) charger('kwelafe-fx-iakwfx-maitre.js', function () { charger('kwelafe-fx-iakwfx-mecaniques.js', function () { charger('kwelafe-fx-iakwfx-gestion.js', leAtelier); }); }); else leAtelier(); }); });
+    } catch (e) { /* jamais bloquant */ }
+  })();
 })(typeof window !== 'undefined' ? window : this);
-

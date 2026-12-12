@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le bob · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le bob<small>L’arc musical du maloya : calebasse, arc et kaskavel</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 La calebasse</button><button data-e="2">2 L’arc</button><button data-e="3">3 Jouer</button><button data-e="4">4 En groupe</button><button data-e="5">5 Transmettre</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Préparer la calebasse</h2><p>La calebasse est vidée puis séchée : elle devient la caisse de résonance du bob.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Monter l’arc</h2><p>L’arc est en bois jaune (ochrosia), tendu avec une corde en fibre d’aloès vert. Le kaskavel, un petit hochet de vacoa tressé rempli de graines de canna, s’y ajoute.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Jouer avec le tikouti</h2><p>On frappe la corde avec le tikouti, une petite baguette de doratoxylon, pendant que la calebasse résonne contre le corps.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Jouer avec les autres</h2><p>Le bob ne joue jamais seul : il s’accorde au roulèr et au kayamb. Écoute le groupe, trouve le bon tempo et joue avec des nuances, ni trop doux, ni trop fort.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Apprendre et transmettre</h2><p>Le bob se transmet entre musiciens : on apprend en regardant un ancien, puis on pratique chaque semaine. Un instrument qui se joue continue de vivre.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Ma source donne les matières (calebasse vidée, arc en bois jaune, corde en fibre d’aloès, kaskavel de vacoa tressé avec des graines de canna, tikouti en doratoxylon) mais pas les dimensions ni les gestes de montage : les valeurs sont des repères. Source : portail de l’esclavage et du maloya (bob de Johny Bily, musée de Villèle).</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Monte un bob bien tendu, qui résonne et se joue avec le tikouti.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-bob.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Vi=L.curseur($('e1c'),{id:'Vi',label:"Calebasse bien vidée",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Une calebasse propre résonne mieux."});
+var Se=L.curseur($('e1c'),{id:'Se',label:"Séchage",min:0,max:30,step:1,val:2,fmt:function(v){return v+(v>1?' jours':' jour')},aide:"Un séchage trop court laisse la calebasse humide."});
+var Ta=L.curseur($('e1c'),{id:'Ta',label:"Taille de la calebasse",min:15,max:40,step:1,val:36,fmt:function(v){return v+' cm'},aide:"Une calebasse moyenne donne un son rond."});
+var bVi=L.barre($('e1j'),{label:"Caisse propre",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSe=L.barre($('e1j'),{label:"Calebasse sèche",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e2c'),{id:'Te',label:"Tension de la corde",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Assez tendue pour vibrer, pas assez pour casser."});
+var So=L.curseur($('e2c'),{id:'So',label:"Souplesse du bois",min:0,max:100,step:1,val:25,fmt:function(v){return v+' %'},aide:"Un bois souple fait un arc stable."});
+var Gr=L.curseur($('e2c'),{id:'Gr',label:"Graines dans le kaskavel",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Un remplissage moyen donne un bon bruissement."});
+var bTe=L.barre($('e2j'),{label:"Bonne tension",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bGr=L.barre($('e2j'),{label:"Kaskavel juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Fo=L.curseur($('e3c'),{id:'Fo',label:"Force de la frappe",min:0,max:100,step:1,val:95,fmt:function(v){return v+' %'},aide:"Une frappe légère et vive."});
+var Ap=L.curseur($('e3c'),{id:'Ap',label:"Calebasse bien appuyée",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Appuyer module le son."});
+var Ry=L.curseur($('e3c'),{id:'Ry',label:"Régularité du rythme",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le bob s’accorde au roulèr et au kayamb."});
+var bFo=L.barre($('e3j'),{label:"Frappe juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bRy=L.barre($('e3j'),{label:"Rythme tenu",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function caisse(){return (.3+.7*Vi.get()/100)*(.3+.7*sat(Se.get()/14))*(.5+.5*plat(Ta.get(),22,30,8))}
+function arc(){return plat(Te.get(),50,75,20)*(.3+.7*So.get()/100)}
+function son(){return caisse()*arc()*(.3+.7*plat(Fo.get(),30,60,20))}
+var Ec=L.curseur($('e4c'),{id:'Ec',label:'Écoute du roulèr et du kayamb',min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:'Écouter les autres aide à rester ensemble.'});
+var Tm=L.curseur($('e4c'),{id:'Tm',label:'Tempo du groupe',min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:'Un tempo posé laisse chanter le bob.'});
+var Dy=L.curseur($('e4c'),{id:'Dy',label:'Nuances (doux et fort)',min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:'Alterne le léger et le plus appuyé.'});
+var bEn=L.barre($('e4j'),{label:'Accord avec le groupe',min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Hp=L.curseur($('e5c'),{id:'Hp',label:'Heures de pratique par semaine',min:0,max:10,step:1,val:0,fmt:function(v){return v+(v>1?' heures':' heure')},aide:'Deux à six heures par semaine font progresser sans fatiguer.'});
+var Ta2=L.curseur($('e5c'),{id:'Ta2',label:'Temps passé avec un musicien',min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:'Regarder et écouter un ancien enseigne beaucoup.'});
+var bTr=L.barre($('e5j'),{label:'Savoir transmis',min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function ens(){return (.3+.7*Ec.get()/100)*(.5+.5*plat(Tm.get(),40,70,25))*(.5+.5*plat(Dy.get(),30,60,25))}
+function trans(){return clamp(.2+.5*plat(Hp.get(),2,6,3)+.3*Ta2.get()/100,0,1)}
+function note(){var b=(.08*Vi.get()/100+.07*sat(Se.get()/14)+.05*plat(Ta.get(),22,30,8)+.14*plat(Te.get(),50,75,20)+.08*So.get()/100+.08*plat(Gr.get(),35,65,20)+.1*plat(Fo.get(),30,60,20)+.08*Ap.get()/100+.12*Ry.get()/100+.2*son());return b*0.8+(.5*ens()+.5*trans())*0.2}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Vi.set(30);Se.set(2);Ta.set(36);Te.set(20);So.set(25);Gr.set(90);Fo.set(95);Ap.set(10);Ry.set(20);Ec.set(20);Tm.set(90);Dy.set(90);Hp.set(0);Ta2.set(10);}
+function maj(){bEn.set(ens()*100);bTr.set(trans()*100);bVi.set(Vi.get());bSe.set(sat(Se.get()/14)*100);bTe.set(plat(Te.get(),50,75,20)*100);bGr.set(plat(Gr.get(),35,65,20)*100);bFo.set(plat(Fo.get(),30,60,20)*100);bRy.set(Ry.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Son <b>'+Math.round(son()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un bob qui vibre")+lg(et>=2,"Une caisse propre et un arc bien tendu")+lg(et>=3,"Un bob qui résonne, joué en rythme")+'<p class="src">Astuce : calebasse vidée à 90 %, 14 jours de séchage, 26 cm, corde à 62 %, bois souple à 90 %, kaskavel à 50 %, frappe à 45 %, appui à 70 %, rythme à 90 %, écoute à 90 %, tempo posé, nuances au milieu, quatre heures de pratique et un bon temps avec un ancien.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Caisse",Math.round(caisse()*100)+' %')+row("Arc",Math.round(arc()*100)+' %')+row("Son",Math.round(son()*100)+' %')+row("Rythme",Ry.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un bob qui chante, avec son petit kaskavel.":et>=1?"Bon travail. Regarde la tension de la corde et la caisse.":"Le bob sonne creux ou la corde casse : reprends la calebasse et la tension.")+'</p><p class="src">'+'Modèle pédagogique. Les dimensions et les gestes de montage sont des repères.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("bob",et,"le bob")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f4ead0","#c8a050");L.schemaEtapes(c,w,h);
+ L.etiq(c,"bob",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Vi,Se,Ta,Te,So,Gr,Fo,Ap,Ry].concat([Ec,Tm,Dy,Hp,Ta2]).forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "C’est quoi le bob ?", "r": "C’est un arc musical, monté sur une calebasse vidée qui sert de caisse de résonance. Johny Bily a monté celui du musée de Villèle.", "src": "Portail de l’esclavage et du maloya (musée de Villèle)."}, {"q": "De quoi est fait l’arc ?", "r": "L’arc est en bois jaune (ochrosia), avec une corde en fibre d’aloès vert. On le joue en frappant la corde avec le tikouti, une baguette en bois de doratoxylon.", "src": "Musée de Villèle, notice du bob."}, {"q": "Et le kaskavel ?", "r": "C’est un hochet en vacoa tressé, rempli de graines de canna, qui accompagne l’arc.", "src": "Musée de Villèle, notice du bob."}, {"q": "Quelle place dans le maloya ?", "r": "Le bob fait partie des instruments traditionnels du maloya avec le roulèr et le kayamb.", "src": "Académie de La Réunion ; Maloya.org."}, {"q": "Où joue-t-on le bob ?", "r": "Le bobre est un arc musical traditionnel de Maurice et de La Réunion, joué dans le séga et le maloya. Il n’est plus utilisé dans le séga mauricien, mais il reste vivant à La Réunion et dans le maloya.", "src": "Wikipédia (Bobre)"}, {"q": "Le nom « bob » vient d’où ?", "r": "Le nom actuel, « bob », s’est dit « bobre » autrefois. Selon l’ethnomusicologue Jean-Pierre La Selve, il pourrait venir d’Europe : l’arc musical rappelle un instrument souvent représenté dans l’iconographie européenne. C’est une hypothèse.", "src": "Portail de l’esclavage et du maloya (musée de Villèle)"}, {"q": "Que disent les témoins du XIXe siècle ?", "r": "Les observateurs du XIXe siècle notent à La Réunion la présence du roulèr, du kayamb et du bobre. Ces instruments sont ceux du maloya, et le bob s’y joue avec les autres.", "src": "Franco.wiki (Kayamb)"}, {"q": "Le maloya est-il reconnu ?", "r": "Le maloya a été inscrit en 2009 sur la liste du patrimoine culturel immatériel de l’humanité de l’UNESCO. Ses instruments typiques sont la voix, les percussions et l’arc musical.", "src": "Wikipédia (Maloya)"}, {"q": "Le musée garde-t-il des bobs ?", "r": "Le 20 décembre 2018, trois instruments emblématiques (kayamb, bob, roulèr), fabriqués par trois musiciens, sont entrés dans les collections du musée de Villèle. Un webdocumentaire montre aussi la fabrication d’un bobre.", "src": "Portail de l’esclavage (musée de Villèle) ; Maloya.org"}, {"q": "Les valeurs du labo sont-elles exactes ?", "r": "Non. Mes sources donnent les matières, pas les dimensions ni les gestes de montage. Les valeurs sont des repères pédagogiques.", "src": "Limite de mes sources."}]);
+L.init({jeu:"bob",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"bob",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ec:Ec.get(),Tm:Tm.get(),Dy:Dy.get(),Hp:Hp.get(),Ta2:Ta2.get(),Vi:Vi.get(),Se:Se.get(),Ta:Ta.get(),Te:Te.get(),So:So.get(),Gr:Gr.get(),Fo:Fo.get(),Ap:Ap.get(),Ry:Ry.get()}}}});
+window.__bo={wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le gâteau patate · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le gâteau patate<small>Le goûter des tablées réunionnaises</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Cuire</button><button data-e="2">2 Mélanger</button><button data-e="3">3 Enfourner</button><button data-e="4">4 Servir</button><button data-e="5">5 Conserver</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Cuire les patates</h2><p>On fait cuire les patates douces à l’eau, avec une gousse de vanille grattée, jusqu’à ce qu’un couteau entre sans résistance. Environ 25 minutes.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Mélanger la pâte</h2><p>On écrase les patates, puis on ajoute le beurre, le sucre, les œufs, un peu d’anis ou de rhum. La purée doit être lisse. Trop de sucre ou trop de beurre alourdit le gâteau.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Enfourner</h2><p>Le gâteau cuit dans un moule beurré, à 180 °C, jusqu’à ce que le dessus soit doré. Il se mange tiède ou froid. Tester la cuisson avec un couteau.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Servir tiède, en petites parts</h2><p>Le gâteau patate se mange tiède ou froid, avec un café ou un punch réunionnais. Tiède, la vanille se sent mieux. Il est dense : on le coupe en parts modestes.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Garder le gâteau</h2><p>Au réfrigérateur et dans une boîte fermée, le gâteau se garde quelques jours. Un repère simple : une patate cuite se garde 4 à 5 jours au froid.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Les recettes varient : environ 1 à 1,5 kg de patates douces, 3 à 4 œufs, 150 à 200 g de beurre, 200 à 250 g de sucre, vanille, un peu d’anis ou de rhum. Désaccord de durée de four : 40 à 50 min à 180 °C pour une recette, environ 1 h pour une autre ; le labo retient une fourchette de 45 à 60 min. Four chaud et couteau : attention aux brûlures.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Réussis un gâteau patate moelleux, parfumé à la vanille, bien doré.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-patate.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Qp=L.curseur($('e1c'),{id:'Qp',label:"Quantité de patates douces",min:0.5,max:2,step:0.1,val:0.6,fmt:function(v){return fr(v)+' kg'},aide:"Entre 1 et 1,5 kg selon les recettes."});
+var Cu=L.curseur($('e1c'),{id:'Cu',label:"Cuisson à l’eau",min:5,max:45,step:1,val:10,fmt:function(v){return v+' min'},aide:"Environ 25 minutes, au couteau."});
+var Va=L.curseur($('e1c'),{id:'Va',label:"Vanille de la gousse",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Gousse grattée dans l’eau."});
+var bQp=L.barre($('e1j'),{label:"Bonne quantité",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bCu=L.barre($('e1j'),{label:"Patates tendres",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Pu=L.curseur($('e2c'),{id:'Pu',label:"Purée bien lisse",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Sans gros morceaux."});
+var Be=L.curseur($('e2c'),{id:'Be',label:"Beurre",min:50,max:300,step:10,val:290,fmt:function(v){return v+' g'},aide:"De 150 à 200 g selon les recettes."});
+var Su=L.curseur($('e2c'),{id:'Su',label:"Sucre",min:100,max:350,step:10,val:340,fmt:function(v){return v+' g'},aide:"De 200 à 250 g."});
+var Oe=L.curseur($('e2c'),{id:'Oe',label:"Œufs",min:1,max:6,step:1,val:1,fmt:function(v){return v+(v>1?' œufs':' œuf')},aide:"Trois ou quatre œufs."});
+var bBe=L.barre($('e2j'),{label:"Beurre juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSu=L.barre($('e2j'),{label:"Sucre juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bOe=L.barre($('e2j'),{label:"Œufs justes",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e3c'),{id:'Te',label:"Température du four",min:120,max:240,step:5,val:235,fmt:function(v){return v+' °C'},aide:"Autour de 180 °C."});
+var Du=L.curseur($('e3c'),{id:'Du',label:"Durée au four",min:15,max:90,step:5,val:20,fmt:function(v){return v+' min'},aide:"De 45 à 60 minutes."});
+var Re=L.curseur($('e3c'),{id:'Re',label:"Repos avant de démouler",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Laisse refroidir avant de démouler."});
+var bTe=L.barre($('e3j'),{label:"Bon four",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bDu=L.barre($('e3j'),{label:"Bonne durée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function pate(){return plat(Qp.get(),1,1.5,.5)*(.3+.7*Pu.get()/100)*plat(Be.get(),150,200,70)*plat(Su.get(),200,250,80)}
+function four(){return plat(Te.get(),170,190,25)*plat(Du.get(),45,60,15)}
+var Tp=L.curseur($('e4c'),{id:'Tp',label:'Température au moment de servir',min:10,max:70,step:5,val:65,fmt:function(v){return v+' °C'},aide:'Tiède, autour de 25 à 45 °C, les arômes de vanille se sentent bien.'});
+var Pt=L.curseur($('e4c'),{id:'Pt',label:'Part par personne',min:60,max:300,step:10,val:280,fmt:function(v){return v+' g'},aide:'Le gâteau est assez bourratif : une part modeste suffit.'});
+var Bv=L.curseur($('e4c'),{id:'Bv',label:'Café ou boisson chaude à côté',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'On le déguste volontiers avec un café.'});
+var bSv=L.barre($('e4j'),{label:'Bien servi',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Jf=L.curseur($('e5c'),{id:'Jf',label:'Jours au réfrigérateur',min:0,max:10,step:1,val:9,fmt:function(v){return v+(v>1?' jours':' jour')},aide:'Quatre ou cinq jours au plus, dans un contenant fermé.'});
+var Bf=L.curseur($('e5c'),{id:'Bf',label:'Boîte bien fermée',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Une boîte fermée évite que le gâteau sèche.'});
+var Fg=L.curseur($('e5c'),{id:'Fg',label:'Température du réfrigérateur',min:0,max:12,step:1,val:11,fmt:function(v){return v+' °C'},aide:'Un frigo bien réglé est entre 1 et 5 °C.'});
+var bCo=L.barre($('e5j'),{label:'Bien conservé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function svp(){return clamp(plat(Tp.get(),25,45,12)*.5+plat(Pt.get(),100,150,45)*.35+Bv.get()/100*.15,0,1)}
+function cns(){return clamp(plat(Jf.get(),0,4,2)*.4+Bf.get()/100*.3+plat(Fg.get(),1,5,2)*.3,0,1)}
+function note(){var b0=(.08*plat(Qp.get(),1,1.5,.5)+.06*plat(Cu.get(),22,30,10)+.04*Va.get()/100+.08*Pu.get()/100+.08*plat(Be.get(),150,200,50)+.08*plat(Su.get(),200,250,60)+.06*plat(Oe.get(),3,4,1)+.12*plat(Te.get(),170,190,25)+.12*plat(Du.get(),45,60,15)+.06*Re.get()/100+.22*pate()*four());return clamp(b0*0.8+(svp()*.5+cns()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Qp.set(0.6);Cu.set(10);Va.set(10);Pu.set(30);Be.set(290);Su.set(340);Oe.set(1);Te.set(235);Du.set(20);Re.set(0);Tp.set(65);Pt.set(280);Bv.set(0);Jf.set(9);Bf.set(0);Fg.set(11);}
+function maj(){bSv.set(svp()*100);bCo.set(cns()*100);bQp.set(plat(Qp.get(),1,1.5,.5)*100);bCu.set(plat(Cu.get(),22,30,10)*100);bBe.set(plat(Be.get(),150,200,50)*100);bSu.set(plat(Su.get(),200,250,60)*100);bOe.set(plat(Oe.get(),3,4,1)*100);bTe.set(plat(Te.get(),170,190,25)*100);bDu.set(plat(Du.get(),45,60,15)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Gâteau <b>'+Math.round(pate()*four()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un gâteau qui se tient")+lg(et>=2,"Une pâte équilibrée, bien cuite")+lg(et>=3,"Un gâteau patate moelleux et doré")+'<p class="src">Astuce : 1,2 kg de patates, 26 minutes de cuisson, vanille à 90 %, purée à 90 %, 180 g de beurre, 230 g de sucre, 4 œufs, four à 180 °C, 50 minutes, repos à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Pâte",Math.round(pate()*100)+' %')+row("Four",Math.round(four()*100)+' %')+row("Température",Te.get()+' °C')+row("Durée",Du.get()+' min')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un gâteau patate moelleux, doré et parfumé à la vanille.":et>=1?"Bon travail. Regarde la cuisson et les proportions.":"Le gâteau est lourd, brûlé ou pas cuit : reprends les proportions et le four.")+'</p><p class="src">'+'Modèle pédagogique. Les recettes varient : le labo retient des fourchettes.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("patate",et,"le gâteau patate")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f8ead6","#c88a3a");L.schemaEtapes(c,w,h);
+ L.etiq(c,"gâteau patate",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Qp,Cu,Va,Pu,Be,Su,Oe,Te,Du,Re,Tp,Pt,Bv,Jf,Bf,Fg].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Pourquoi est-il célèbre ?", "r": "C’est une pâtisserie des tablées réunionnaises, qu’on trouve dans les familles, les refuges de montagne et les restaurants. Il est fait de patate douce, parfumé à la vanille et au rhum.", "src": "Voyage en cuisine (France Télévisions) ; france-voyage.com."}, {"q": "Quelle patate douce ?", "r": "On cite la patate douce blanche pour le gâteau patate réunionnais.", "src": "france.fr, Papilles vagabondes à La Réunion."}, {"q": "Quelles proportions ?", "r": "Les recettes varient : 1 à 1,5 kg de patates douces, 3 à 4 œufs, 150 à 200 g de beurre, 200 à 250 g de sucre, une gousse de vanille, de l’anis vert ou du rhum.", "src": "Recettes de l’Île aux Épices, Croq Kilos, Cookidoo."}, {"q": "Combien de temps au four ?", "r": "Deux sources se contredisent : 40 à 50 minutes à 180 °C pour l’une, environ 1 heure pour l’autre. Le labo retient 45 à 60 minutes et invite à tester au couteau.", "src": "Croq Kilos ; Île aux Épices."}, {"q": "Les valeurs du labo sont-elles exactes ?", "r": "Non. Elles servent à comprendre l’équilibre de la pâte et du four. La recette de ta famille compte plus que mes repères.", "src": "Limite de mes sources."},
+ {q:'Tiède ou froid ?',r:'Le gâteau patate se déguste tiède ou froid, avec un café ou un punch réunionnais. Une recette précise que tiède, c\'est le moment où les notes de vanille s\'expriment le mieux.',src:'Croq\'Kilos (recette du gâteau patate) ; Du bocal à l\'assiette'},
+ {q:'Pourquoi des parts modestes ?',r:'La recette de l\'Île aux épices le dit assez bourratif, mais délicieux. Le labo propose donc de petites parts. C\'est un repère pédagogique, pas une règle.',src:'L\'Île aux épices (gâteau patate) ; limite du labo'},
+ {q:'Combien de temps se garde la patate cuite ?',r:'Une fois cuite, la patate douce se conserve quatre à cinq jours au réfrigérateur dans un contenant fermé. Le labo applique ce repère au gâteau à titre pédagogique.',src:'EPFL (fiche patate douce) ; limite du labo'},
+ {q:'Quelles patates douces existe-t-il ?',r:'Il existe des centaines de variétés, en deux grands types : farineuses, ou plus aqueuses et plus sucrées. Pour le gâteau réunionnais, on cite la patate douce blanche.',src:'La Libre (patate douce, 2009) ; France.fr'}
+]);
+L.init({jeu:"patate",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"patate",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Tp:Tp.get(),Pt:Pt.get(),Bv:Bv.get(),Jf:Jf.get(),Bf:Bf.get(),Fg:Fg.get(),Qp:Qp.get(),Cu:Cu.get(),Va:Va.get(),Pu:Pu.get(),Be:Be.get(),Su:Su.get(),Oe:Oe.get(),Te:Te.get(),Du:Du.get(),Re:Re.get()}}}});
+window.__pt={Tp:Tp,Pt:Pt,Bv:Bv,Jf:Jf,Bf:Bf,Fg:Fg,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

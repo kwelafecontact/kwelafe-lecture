@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le verger de letchis · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le verger de letchis<small>Faire fleurir et récolter le letchi Mauritius</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Préparer</button><button data-e="2">2 Fleurir</button><button data-e="3">3 Récolter</button><button data-e="4">4 Trier</button><button data-e="5">5 Conserver</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Préparer le verger</h2><p>Un brise-vent protège les arbres. Après la récolte, on taille et on éclaircit les rameaux : cela aide l’arbre à repousser vite, et c’est cette pousse qui prépare la floraison suivante.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Faire fleurir</h2><p>Une baisse de température et d’humidité peut induire la floraison. Ensuite, l’arbre a besoin d’une bonne alimentation en eau, des hampes florales jusqu’à la récolte.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Récolter</h2><p>La saison dure environ de la mi-novembre à la mi-janvier. On récolte quand le fruit est bien rouge, de préférence en branche, avec un sécateur : les letchis se gardent mieux.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Trier et calibrer</h2><p>Après la cueillette, on trie les fruits : on retire les abîmés et on regroupe les fruits de même taille. Le péricarpe, la coque rouge, perd vite son eau.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Garder la couleur</h2><p>Le grand défi du letchi frais est le dessèchement et le brunissement de la coque. Le froid et l'humidité aident à garder la couleur plusieurs semaines.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Les sources donnent les grands principes (froid pour fleurir, eau jusqu’à la récolte, brise-vent, taille et éclaircissage) mais pas de valeurs précises : les chiffres du labo sont des repères. Sources : CIRAD (revue Fruits, fiches de culture), DAAF de La Réunion, Réunion Tourisme.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Conduis un verger de letchis jusqu’à une belle récolte rouge, en branche.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-letchi.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Bv=L.curseur($('e1c'),{id:'Bv',label:"Brise-vent",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Le vent abîme les fleurs et les fruits."});
+var Tl=L.curseur($('e1c'),{id:'Tl',label:"Taille après la récolte",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Une taille modérée aide la reprise de la croissance."});
+var Ec=L.curseur($('e1c'),{id:'Ec',label:"Éclaircissage des rameaux",min:0,max:100,step:1,val:95,fmt:function(v){return v+' %'},aide:"Garde des rameaux bien aérés, sans trop en enlever."});
+var bBv=L.barre($('e1j'),{label:"Verger protégé",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bTl=L.barre($('e1j'),{label:"Taille adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bEc=L.barre($('e1j'),{label:"Rameaux bien aérés",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Fr=L.curseur($('e2c'),{id:'Fr',label:"Fraîcheur des nuits d’hiver",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Des nuits fraîches déclenchent la floraison."});
+var Ea=L.curseur($('e2c'),{id:'Ea',label:"Eau jusqu’à la récolte",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Les hampes et les fruits ont besoin d’eau."});
+var bFr=L.barre($('e2j'),{label:"Floraison déclenchée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bEa=L.barre($('e2j'),{label:"Eau suffisante",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Sm=L.curseur($('e3c'),{id:'Sm',label:"Semaine de récolte (depuis la mi-novembre)",min:0,max:10,step:1,val:9,fmt:function(v){return 'semaine '+v},aide:"La saison dure environ 8 à 9 semaines."});
+var Mr=L.curseur($('e3c'),{id:'Mr',label:"Maturité (rouge du fruit)",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Un fruit mûr est bien rouge."});
+var Rb=L.curseur($('e3c'),{id:'Rb',label:"Fruits récoltés en branche",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"En branche, le fruit reste frais plus longtemps."});
+var bSm=L.barre($('e3j'),{label:"Bon moment",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bMr=L.barre($('e3j'),{label:"Fruit mûr",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bRb=L.barre($('e3j'),{label:"Récolte en branche",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function arbre(){return (.3+.7*Bv.get()/100)*(.3+.7*plat(Tl.get(),40,70,20))*(.3+.7*plat(Ec.get(),40,70,20))}
+function recolte(){return plat(Fr.get(),50,80,20)*(.2+.8*Ea.get()/100)*arbre()}
+var Ca=L.curseur($('e4c'),{id:'Ca',label:'Calibre homogène',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On regroupe les fruits de même taille.'});
+var Tm=L.curseur($('e4c'),{id:'Tm',label:'Tri des fruits abîmés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un seul fruit abîmé peut gâter les autres.'});
+var Sh=L.curseur($('e4c'),{id:'Sh',label:'Fruits gardés à l\'ombre',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Au soleil, la coque se dessèche plus vite.'});
+var bTr=L.barre($('e4j'),{label:'Bon tri',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Tf=L.curseur($('e5c'),{id:'Tf',label:'Température de stockage',min:0,max:20,step:1,val:18,fmt:function(v){return v+' °C'},aide:'Autour de 3 °C pour garder la couleur.'});
+var Hu=L.curseur($('e5c'),{id:'Hu',label:'Humidité de l\'air',min:40,max:100,step:5,val:50,fmt:function(v){return v+' %'},aide:'Au moins 80 % d\'humidité relative.'});
+var Cf=L.curseur($('e5c'),{id:'Cf',label:'Chaîne du froid sans coupure',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une rupture du froid accélère le brunissement.'});
+var bCs=L.barre($('e5j'),{label:'Couleur gardée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function tri(){return clamp(Ca.get()/100*.3+Tm.get()/100*.4+Sh.get()/100*.3,0,1)}
+function cs(){return clamp(plat(Tf.get(),2,5,3)*.4+plat(Hu.get(),80,100,15)*.3+Cf.get()/100*.3,0,1)}
+function note(){var b0=(.06*Bv.get()/100+.08*plat(Tl.get(),40,70,20)+.07*plat(Ec.get(),40,70,20)+.14*plat(Fr.get(),50,80,20)+.1*Ea.get()/100+.1*plat(Sm.get(),2,7,3)+.12*plat(Mr.get(),75,95,15)+.08*Rb.get()/100+.1*arbre()+.15*recolte());return clamp(b0*0.8+(tri()*.5+cs()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Bv.set(10);Tl.set(10);Ec.set(95);Fr.set(10);Ea.set(20);Sm.set(9);Mr.set(20);Rb.set(10);Ca.set(10);Tm.set(10);Sh.set(10);Tf.set(18);Hu.set(50);Cf.set(10);}
+function maj(){bTr.set(tri()*100);bCs.set(cs()*100);bBv.set(Bv.get());bTl.set(plat(Tl.get(),40,70,20)*100);bEc.set(plat(Ec.get(),40,70,20)*100);bFr.set(plat(Fr.get(),50,80,20)*100);bEa.set(Ea.get());bSm.set(plat(Sm.get(),2,7,3)*100);bMr.set(plat(Mr.get(),75,95,15)*100);bRb.set(Rb.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Récolte <b>'+Math.round(recolte()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Des letchis récoltés")+lg(et>=2,"Une floraison réussie et des fruits mûrs")+lg(et>=3,"Un verger protégé, une récolte en branche")+'<p class="src">Astuce : brise-vent à 80 %, taille à 55 %, éclaircissage à 55 %, nuits fraîches à 65 %, eau à 90 %, récolte à la semaine 4, maturité à 85 %, en branche à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Verger",Math.round(arbre()*100)+' %')+row("Récolte",Math.round(recolte()*100)+' %')+row("Maturité",Mr.get()+' %')+row("En branche",Rb.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : des letchis rouges, frais, en belles branches.":et>=1?"Bon travail. Regarde le froid, l’eau et le moment de la récolte.":"La floraison a manqué ou les fruits sont verts : reprends le verger, l’eau et la date.")+'</p><p class="src">'+'Modèle pédagogique. Les valeurs sont des repères, pas des consignes de culture.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("letchi",et,"le letchi")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f8e0dc","#c83a4a");L.schemaEtapes(c,w,h);
+ L.etiq(c,"verger de letchis",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Bv,Tl,Ec,Fr,Ea,Sm,Mr,Rb,Ca,Tm,Sh,Tf,Hu,Cf].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Quel letchi pousse à La Réunion ?", "r": "La variété cultivée est surtout le Mauritius, aussi appelée Tai So ou Kwaï Mi. Le CIRAD a réuni d’autres variétés pour élargir la gamme. L’arbre vient du sud de la Chine, région de Canton.", "src": "CIRAD, revue Fruits ; CIRAD, fiche Litchi."}, {"q": "Quand récolte-t-on ?", "r": "La saison de récolte dure environ de la mi-novembre à la mi-janvier. Les variétés précoces se récoltent dès le premier mois. Les fruits sont vendus sur les marchés forains et au bord des routes.", "src": "CIRAD, revue Fruits ; DAAF de La Réunion."}, {"q": "Qu’est-ce qui fait fleurir l’arbre ?", "r": "Une diminution de la température et de l’humidité peut induire la floraison. Des hampes florales à la récolte, une bonne alimentation en eau est indispensable. Un brise-vent protège les arbres.", "src": "CIRAD, fiche Litchi."}, {"q": "Pourquoi tailler après la récolte ?", "r": "La floraison dépend des pousses formées depuis la précédente floraison, donc de la vitesse de repousse après la récolte : il faut favoriser la reprise de croissance juste après. La taille et l’éclaircissage des rameaux jouent un rôle.", "src": "CIRAD, revue Fruits."}, {"q": "Combien de letchis à La Réunion ?", "r": "Les vergers couvrent environ 500 hectares et produisent près de 8 000 tonnes de fruits. Le letchi est profondément ancré dans la culture réunionnaise. Pourquoi en branche ? Les letchis présentés en branche sont plus frais.", "src": "Réunion Tourisme ; Réussir."}, {"q": "Les réglages du labo sont-ils exacts ?", "r": "Non. Les sources donnent les principes mais pas de valeurs précises. La météo compte beaucoup : en 2024-2025, la floraison a été touchée par des conditions défavorables.", "src": "DAAF de La Réunion (2025) ; limite de mes sources."},
+ {q:'Quel est le problème principal du letchi frais ?',r:'L\'un des principaux problèmes pour l\'exportation du litchi est le dessèchement et le brunissement de sa coque après la récolte. Les pertes en eau du péricarpe seraient le principal facteur.',src:'CIRAD, revue Fruits (Normand et Bouffin, conditionnement du litchi à La Réunion)'},
+ {q:'Comment le garder plus longtemps ?',r:'Gardés en permanence à basse température, voisine de +3 °C, dans une atmosphère humide d\'au moins 80 % d\'humidité relative, les fruits gardent la couleur et la souplesse de la coque pendant plusieurs semaines. Mais des moisissures peuvent se développer, et toute rupture du froid accélère le brunissement.',src:'CIRAD (Agritrop, conservation du litchi)'},
+ {q:'Et le soufre ?',r:'Le dioxyde de soufre est un antioxydant utilisé par les professionnels : il bloque les réactions d\'oxydation et empêche le brunissement. C\'est un traitement industriel, que le labo ne simule pas et que l\'on ne fait pas chez soi.',src:'CIRAD (Agritrop, conservation du litchi)'}
+]);
+L.init({jeu:"letchi",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"letchi",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ca:Ca.get(),Tm:Tm.get(),Sh:Sh.get(),Tf:Tf.get(),Hu:Hu.get(),Cf:Cf.get(),Bv:Bv.get(),Tl:Tl.get(),Ec:Ec.get(),Fr:Fr.get(),Ea:Ea.get(),Sm:Sm.get(),Mr:Mr.get(),Rb:Rb.get()}}}});
+window.__lt={Ca:Ca,Tm:Tm,Sh:Sh,Tf:Tf,Hu:Hu,Cf:Cf,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

@@ -7,19 +7,20 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
-<div class="etapes" id="etapes"><button data-e="1">1 Farce</button><button data-e="2">2 Froid</button><button data-e="3">3 Pliage</button><button data-e="4">4 Friture</button><button data-e="5">5 Bilan</button></div>
+
+<div class="etapes" id="etapes"><button data-e="1">1 Farce</button><button data-e="2">2 Froid</button><button data-e="3">3 Pliage</button><button data-e="4">4 Friture</button><button data-e="5">5 Service</button><button data-e="6">6 Bilan</button></div>
 <div id="e1"><h2>La farce</h2><p>Une farce péi : thon, oignons verts, safran péi (curcuma), gingembre et zeste de combava. Dose chaque ingrédient.</p><div id="e1c"></div><div id="e1j"></div></div>
 <div id="e2"><h2>Refroidir la farce</h2><p>Une farce chaude détrempe la feuille. Laisse-la refroidir avant de garnir.</p><div class="ligne"><button class="btn gros" id="bFr">Laisser refroidir</button></div><div id="e2t"></div></div>
 <div id="e3"><h2>Le pliage</h2><p>On dépose une cuillère de farce au bout de la feuille et on replie plusieurs fois en triangle. Un peu d'eau ou de pâte colle le dernier pli.</p><div id="e3c"></div><div id="e3j"></div><div class="ligne"><button class="btn gros" id="bCo">Coller le dernier pli</button></div><div id="e3t"></div></div>
 <div id="e4"><h2>La friture</h2><p>Les samoussas dorent dans l'huile. Trop de temps, ils noircissent. Trop peu, ils restent pâles.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des samoussas</button></div></div>
+<div id="e5"><h2>Sauce, congélation et service</h2><p>Les samoussas se mangent chauds, avec une sauce pimentée servie à part. On peut aussi les précuire pour les congeler, puis les finir à la friture le moment venu.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des samoussas</button></div></div>
 <div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
 </div>
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
 <div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-samoussas.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
@@ -45,19 +46,24 @@ var bFri=L.barre($('e4j'),{label:'Dorure',min:0,max:100,zones:[[0,40,'mal'],[40,
 function far(){return clamp(plat(Th.get(),100,200,100)*.3+plat(Ov.get(),30,60,30)*.2+plat(Cu.get(),1,2,2)*.2+plat(Cb.get(),1,2,2)*.15,0,1)/.85*(froid?1:.8)}
 function pli(){return clamp(plat(Fa.get(),15,25,15)*.5+plat(Pl.get(),4,6,3)*.5,0,1)*(colle?1:.7)}
 function fri(){return plat(Hu.get(),170,185,35)*plat(Du.get(),2,4,2)}
-function qual(){return clamp(far()*.35+pli()*.35+fri()*.3,0,1)}
+var Sp=L.curseur($('e5c'),{id:'Sp',label:'Sauce pimentée servie à part',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Chacun dose son piment : on la sert à part.'});
+var Ch=L.curseur($('e5c'),{id:'Ch',label:'Minutes entre la friture et le service',min:0,max:30,step:1,val:25,fmt:function(v){return v+' min'},aide:'Servis chauds, les samoussas restent croustillants.'});
+var Zc=L.curseur($('e5c'),{id:'Zc',label:'Zeste de combava dans la farce',min:0,max:10,step:1,val:0,fmt:function(v){return v+' g'},aide:'Une pointe de zeste parfume la farce, comme dans la recette au thon.'});
+var bSe=L.barre($('e5j'),{label:'Service réussi',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function svc2(){return clamp(plat(Sp.get(),20,60,30)*.3+plat(Ch.get(),0,8,10)*.5+plat(Zc.get(),2,4,3)*.2,0,1)}
+function qual(){var b0=(clamp(far()*.35+pli()*.35+fri()*.3,0,1));return clamp(b0*0.8+(svc2())*0.2,0,1)}
 function etoiles(){var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&froid&&colle)s=3;return s}
-var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
 sel('bFr',function(){froid=true;$('e2t').innerHTML='<div class="bravo">Farce refroidie : la feuille restera croustillante.</div>'});
 sel('bCo',function(){colle=true;$('e3t').innerHTML='<div class="bravo">Dernier pli collé : le samoussa tiendra à la friture.</div>'});
-function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse">'+row('Farce',Math.round(far()*100)+' %')+row('Pliage',Math.round(pli()*100)+' %')+row('Friture',Math.round(fri()*100)+' %')+row('Qualité','<b>'+Math.round(q*100)+' %</b>')+'</table><div class="doux">À servir chaud, avec une sauce pimentée.</div>';if(et>0)L.gagner('samoussas',et,'samoussas')}
-$('bRej').onclick=function(){froid=false;colle=false;['e2t','e3t'].forEach(function(i){$(i).innerHTML=''});Th.set(0);Ov.set(0);Cu.set(0);Cb.set(0);Fa.set(5);Pl.set(1);Hu.set(130);Du.set(1);wz.go(1);maj()};
-function maj(){bFa.set(far()*100);bPl.set(pli()*100);bFri.set(fri()*100);
-  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+function bilan(){var et=etoiles(),q=qual();$('e6t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse">'+row('Farce',Math.round(far()*100)+' %')+row('Pliage',Math.round(pli()*100)+' %')+row('Friture',Math.round(fri()*100)+' %')+row('Qualité','<b>'+Math.round(q*100)+' %</b>')+'</table><div class="doux">À servir chaud, avec une sauce pimentée.</div>';if(et>0)L.gagner('samoussas',et,'samoussas')}
+$('bRej').onclick=function(){froid=false;colle=false;['e2t','e3t'].forEach(function(i){$(i).innerHTML=''});Th.set(0);Ov.set(0);Cu.set(0);Cb.set(0);Fa.set(5);Pl.set(1);Hu.set(130);Du.set(1);Sp.set(0);Ch.set(25);Zc.set(0);wz.go(1);maj()};
+function maj(){bSe.set(svc2()*100);bFa.set(far()*100);bPl.set(pli()*100);bFri.set(fri()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
   var et=etoiles();
-  $('defi').innerHTML='<p>Réussis des samoussas bien garnis, bien pliés et dorés.</p>'+lis(et>=1,'Qualité d\'au moins 40 % ★')+lis(et>=2,'Qualité d\'au moins 60 % ★★')+lis(et>=3,'Qualité d\'au moins 80 %, farce refroidie et pli collé ★★★')+'<p class="src">Astuce : 150 g de thon, 40 g d\'oignons verts, 1 c. à café de safran péi, 1 zeste de combava, 20 g de farce, 5 plis, huile à 180 °C pendant 3 min.</p>'}
-[Th,Ov,Cu,Cb,Fa,Pl,Hu,Du].forEach(function(c){c.inp.addEventListener('input',maj)});
-function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  $('defi').innerHTML='<p>Réussis des samoussas bien garnis, bien pliés et dorés.</p>'+lis(et>=1,'Qualité d\'au moins 40 %')+lis(et>=2,'Qualité d\'au moins 60 %')+lis(et>=3,'Qualité d\'au moins 80 %, farce refroidie et pli collé')+'<p class="src">Astuce : 150 g de thon, 40 g d\'oignons verts, 1 c. à café de safran péi, 1 zeste de combava, 20 g de farce, 5 plis, huile à 180 °C pendant 3 min.</p>'}
+[Th,Ov,Cu,Cb,Fa,Pl,Hu,Du,Sp,Ch,Zc].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
   L.fond(c,w,h,'#fdeccc','#d88a30');c.fillStyle='#5a3414';c.fillRect(0,h*.88,w,h*.12);
   var u=Math.min(w,h)/230;
   function tri(x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y+s*.8);c.lineTo(x-s,y+s*.8);c.closePath();c.fill()}
@@ -72,11 +78,18 @@ L.pourquoi($('pq'),[
  {q:'Quelle farce péi ?',r:'Une recette réunionnaise de samoussas au thon et au combava associe oignons verts, safran « pays » (curcuma), gingembre râpé et zeste de combava, pour environ 20 samoussas.',src:'Afrik.com'},
  {q:'Comment les plie-t-on ?',r:'On étale la galette de riz ou la feuille de brick, on dépose une cuillère à soupe de farce à une extrémité et on replie plusieurs fois en triangle. On humidifie pour que le samoussa tienne.',src:'Afrik.com ; Démotivateur'},
  {q:'Pourquoi refroidir la farce ?',r:'Il faut bien laisser refroidir la farce avant de garnir les feuilles. Sinon elles se détrempent et les samoussas sont nettement moins croustillants.',src:'Marie Food Tips'},
- {q:'Que valent les chiffres du labo ?',r:'Les feuilles de brick ne sont pas forcément fabriquées sur l\'île : le labo porte sur la farce, le pliage et la friture. La température de 170 à 185 °C, la durée et les doses sont des repères pédagogiques, non tirés d\'une recette réunionnaise précise.',src:'Limite du labo'}
+ {q:'Que valent les chiffres du labo ?',r:'Les feuilles de brick ne sont pas forcément fabriquées sur l\'île : le labo porte sur la farce, le pliage et la friture. La température de 170 à 185 °C, la durée et les doses sont des repères pédagogiques, non tirés d\'une recette réunionnaise précise.',src:'Limite du labo'},
+ {q:'D\'où vient le samoussa ?',r:'Le samoussa est un petit beignet de pâte de blé farci de viande, de fromage ou de légumes. Il trouve son origine dans le nord de l\'Inde et il est devenu très populaire à La Réunion.',src:'Démotivateur (samoussas au bœuf) ; Wikipédia (Samosa)'},
+ {q:'Quelles farces trouve-t-on sur l\'île ?',r:'On en fait au poisson, au poulet, au porc, au crabe ou au fromage, avec une pâte croustillante à la farine de blé. Il existe aussi des versions sucrées au chocolat et à la banane ou à l\'ananas.',src:'Gilles Pudlowski (samoussas Taïlou) ; Wikipédia (Cuisine of Réunion)'},
+ {q:'Peut-on les congeler ?',r:'Oui. Pour congeler des samoussas, il suffit de les précuire. Une recette réunionnaise au thon et au combava donne environ vingt samoussas, avec safran péi, gingembre et zeste de combava.',src:'Afrik.com (samoussas au thon et au combava)'},
+ {q:'Comment les plie-t-on ?',r:'On plie la bande de feuille de brick en triangle, en suivant le bord jusqu\'à ce que toute la bande soit repliée. Le dernier pli collé évite que le samoussa s\'ouvre à la friture.',src:'Consoglobe (samoussas) ; Nkosi Agro (recette de samossas)'},
+ {q:'Les samoussas réunionnais sont-ils comme ceux d\'Inde ?',r:'Ils sont plus petits que leurs cousins indiens. On les sert à l\'apéritif, souvent avec une sauce pimentée.',src:'Corsair (spécialités de La Réunion) ; France.fr'}
 ]);
 L.init({jeu:'samoussas',onMode:function(){maj()}});
 L.loop(null,dessin);
-window.__sm={Th:Th,Ov:Ov,Cu:Cu,Cb:Cb,Fa:Fa,Pl:Pl,Hu:Hu,Du:Du,etoiles:etoiles,wz:wz,set:function(a,b){froid=a;colle=b;maj()}};
+if(window.Labo3D)Labo3D.monter({labo:'samoussas',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Sp:Sp.get(),Ch:Ch.get(),Zc:Zc.get(),Th:Th.get(),Ov:Ov.get(),Cu:Cu.get(),Cb:Cb.get(),Fa:Fa.get(),Pl:Pl.get(),Hu:Hu.get(),Du:Du.get()}}}});
+window.__sm={Sp:Sp,Ch:Ch,Zc:Zc,Th:Th,Ov:Ov,Cu:Cu,Cb:Cb,Fa:Fa,Pl:Pl,Hu:Hu,Du:Du,etoiles:etoiles,wz:wz,set:function(a,b){froid=a;colle=b;maj()}};
 
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

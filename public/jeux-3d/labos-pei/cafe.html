@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="5">Vite</button></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Séchage</button><button data-e="3">3 Torréfaction</button><button data-e="4">4 Dégustation</button></div>
 <div id="e1"><h2>La cueillette, cerise par cerise</h2><p>Touche seulement les cerises <b>bien rouges</b>. Les vertes, jaunes et orange ne sont pas mûres : elles gâteraient le goût.</p><div id="e1i"></div><div class="ligne"><button class="btn vert" id="bTo2">Passer au séchage ›</button></div></div>
 <div id="e2"><h2>Le séchage au soleil</h2><p>Après la voie humide (la pulpe est retirée, les grains lavés), les grains sèchent au soleil sur des lits. Vise environ <b>12 % d'eau</b>. Remue les grains, et rentre-les à l'abri quand il pleut !</p><div id="e2c"></div><div class="ligne"><button class="btn" id="bSoleil">☀️ Étaler au soleil</button><button class="btn" id="bRemue">Remuer</button><button class="btn" id="bAbri">☂️ Mettre à l'abri</button></div><div class="ligne"><button class="btn vert" id="bSac">Mettre en sac</button></div><div id="e2a"></div></div>
@@ -17,7 +17,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : la courbe de chauffe est simplifiée. Les seuils (premier craquement vers 196 °C, second vers 224 °C) viennent de la littérature de torréfaction. Le goût réel dépend aussi du terroir, du grain et de la machine.</p></div>
 <div class="volet" id="v3"><h2>Le défi du torréfacteur</h2><p>Obtiens un café fruité, orange et mandarine, sans amertume ni fumée.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-cafe.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
@@ -145,8 +145,8 @@ function sortir(forced){
   if(et&&r.agrumes>=55&&r.amertume<=40&&r.herbace<=30)et=2;
   if(et===2&&r.agrumes>=70&&r.amertume<=25&&r.fume===0&&r.herbace<=15)et=3;
   r.et=et;
-  var qq=(.4+.6*Q.c)*(.5+.5*Q.s);if(L.modeProbleme()&&et===3&&qq<.7){et=2;r.et=2;r.qualite=1}
-  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  var qq=(.4+.6*Q.c)*(.5+.5*Q.s);if(true&&et===3&&qq<.7){et=2;r.et=2;r.qualite=1}
+  var pb=true,lt=pb?et*3:(et>0?2:0);
   if(et>0){L.fait('cafe',et);snd.jingle();L.fxCentre('confettis',.7)}
   if(lt>0&&!T.paye){T.paye=true;L.letchis(lt,'labo-cafe','torréfaction réussie')}
   majDefi();
@@ -163,7 +163,7 @@ function degustation(){
 }
 function majDefi(){
   var r=T.res;function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML=l(!!(r&&r.et>=1),'Sortir les grains après le premier craquement, sans les brûler ★')+l(!!(r&&r.et>=2),'Garder le fruit : agrumes et peu d\'amertume ★★')+l(!!(r&&r.et>=3),'Café très fruité, sans fumée ni herbe ★★★')+'<p class="doux">Astuce : en mode « Mi rode problèm », la qualité du grain (cueillette et séchage) compte aussi pour la 3e étoile. Le fruit est à son maximum vers 205 °C, entre le premier craquement (196) et le second (224). Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p>'+(r?'<p class="doux">Dernier essai : '+Math.round(r.Tf)+' °C, '+r.agrumes+' % d\'agrumes, '+r.amertume+' % d\'amertume.</p>':'');
+  $('defi').innerHTML=l(!!(r&&r.et>=1),'Sortir les grains après le premier craquement, sans les brûler')+l(!!(r&&r.et>=2),'Garder le fruit : agrumes et peu d\'amertume')+l(!!(r&&r.et>=3),'Café très fruité, sans fumée ni herbe')+'<p class="doux">Astuce : la qualité du grain (cueillette et séchage) compte aussi pour le résultat. Le fruit est à son maximum vers 205 °C, entre le premier craquement (196) et le second (224). Les letchis se gagnent en réussissant le labo.</p>'+(r?'<p class="doux">Dernier essai : '+Math.round(r.Tf)+' °C, '+r.agrumes+' % d\'agrumes, '+r.amertume+' % d\'amertume.</p>':'');
 }
 function majHud(){
   var h='';
@@ -273,7 +273,8 @@ function dessinTasse(c,w,h,t){
 }
 function rrp(c,x,y,w,h,r){c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function rr(c,x,y,w,h,r){c.beginPath();rrp(c,x,y,w,h,r)}
-function dessine(){var c=cv.begin(),t=performance.now()/1000;
+function dessine(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}
+  var c=cv.begin(),t=performance.now()/1000;
   if(etape===1)dessinCueillette(c,cv.w,cv.h,t);else if(etape===2)dessinSechage(c,cv.w,cv.h,t);else if(etape===3)dessinTorre(c,cv.w,cv.h,t);else dessinTasse(c,cv.w,cv.h,t)}
 function update(dt){
   if(etape===2){SEC.acc+=dt*L.vitesse();if(SEC.acc>=1.4&&!SEC.sac&&(SEC.sol||SEC.abri)){SEC.acc=0;jourSec();if(SEC.alerte){L.toast('Il pleut ! Mets les grains à l\'abri.',2400);snd.erreur()}}
@@ -287,6 +288,11 @@ L.faune('blanc');L.init({jeu:'cafe',onMode:function(){majDefi()}});
 $('bSac').disabled=false;
 nvSec();nvTor();allerEtape(1);
 L.loop(update,dessine);
+/* Vue 3D facultative de la torréfaction (three.js du Studio) : le dessin 2D reste le repli et les autres étapes */
+if(window.Labo3D)Labo3D.monter({labo:'cafe',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
+  quand:function(){return etape===3},
+  lire:function(){return{T:T,gaz:G.gaz.get()/100,air:G.air.get()/100}}});
 window.__c={get T(){return T},get SEC(){return SEC},Q:Q,go:allerEtape,sortir:sortir,get cerises(){return cerises},cl:cliqCerise};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

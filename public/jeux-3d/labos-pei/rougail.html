@@ -7,19 +7,21 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
-<div class="etapes" id="etapes"><button data-e="1">1 Base</button><button data-e="2">2 Piment</button><button data-e="3">3 Sel et huile</button><button data-e="4">4 Saucisse</button><button data-e="5">5 Bilan</button></div>
+
+<div class="etapes" id="etapes"><button data-e="1">1 Base</button><button data-e="2">2 Piment</button><button data-e="3">3 Sel et huile</button><button data-e="4">4 Saucisse</button><button data-e="5">5 Épices</button><button data-e="6">6 Servir</button><button data-e="7">7 Bilan</button></div>
 <div id="e1"><h2>Tomates et oignon</h2><p>Le rougail tomate est une institution à La Réunion. Il se prépare avec des tomates, des échalotes ou un oignon, du gingembre, du piment, du sel et de l'huile. Dose tomates et oignon.</p><div id="e1c"></div><div id="e1j"></div></div>
 <div id="e2"><h2>Piment et gingembre</h2><p>Le piquant est surtout dans les pépins du piment. Un piment habanero est très fort : retirer les pépins évite de gâcher le rougail.</p><div id="e2c"></div><div class="ligne"><button class="btn gros" id="bPep">Retirer les pépins</button></div><div id="e2t"></div><div id="e2j"></div></div>
 <div id="e3"><h2>Sel et huile</h2><p>On mélange le tout, on goûte, on ajuste. Trop de piment ? On ajoute de la tomate.</p><div id="e3c"></div><div id="e3j"></div></div>
 <div id="e4"><h2>Le rougail saucisse</h2><p>Le plat le plus connu se fait avec des saucisses, de l'ail, du curcuma, du gingembre et du thym, cuits doucement dans les tomates. Choisis tes saucisses et la durée.</p><div class="ligne"><button class="btn gros" id="bFu">Saucisses fumées</button><button class="btn gros" id="bFr">Saucisses fraîches</button></div><div id="e4t"></div><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un rougail</button></div></div>
+<div id="e5"><h2>Curcuma, gingembre et thym</h2><p>Le rougail saucisse se parfume de curcuma, de gingembre, d'ail et de thym. Chaque famille a son dosage et personne n'a la même recette.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Un plat à partager</h2><p>Le rougail se sert avec du riz. Le piment peut rester à part, pour que chacun le dose à son goût.</p><div id="e6c"></div><div id="e6j"></div></div>
+<div id="e7"><h2>Le bilan</h2><div id="e7t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire un rougail</button></div></div>
 <div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
 </div>
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
 <div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-rougail.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
@@ -44,20 +46,29 @@ function base(){return clamp(plat(To.get(),300,500,200)*.6+plat(On.get(),50,100,
 function pic(){return plat(piq(),30,55,30)}
 function sel(){return clamp(plat(Se.get(),2,4,3)*.5+plat(Hu.get(),10,20,15)*.5,0,1)}
 function cui(){return clamp(plat(Cu.get(),20,40,18)*.7+plat(Cc.get(),1,3,2)*.3,0,1)}
-function qual(){return clamp(base()*.25+pic()*.25+sel()*.2+cui()*.3,0,1)*(sau?1:.9)}
+var Yu=L.curseur($('e5c'),{id:'Yu',label:'Curcuma et gingembre',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un peu de chaque, sans en mettre trop.'});
+var Yv=L.curseur($('e5c'),{id:'Yv',label:'Ail et thym',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Ils arrondissent la sauce.'});
+var bY0=L.barre($('e5j'),{label:'Sauce parfumée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Yw=L.curseur($('e6c'),{id:'Yw',label:'Riz bien cuit',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Il accompagne la sauce.'});
+var Yx=L.curseur($('e6c'),{id:'Yx',label:'Piment servi à part',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Chacun dose son piment.'});
+var bY1=L.barre($('e6j'),{label:'Plat convivial',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function yq0(){return clamp((Yu.get()+Yv.get())/2/100,0,1)}
+function yq1(){return clamp((Yw.get()+Yx.get())/2/100,0,1)}
+
+function qual(){var b0=(clamp(base()*.25+pic()*.25+sel()*.2+cui()*.3,0,1)*(sau?1:.9));return clamp(b0*0.8+(yq0()*.5+yq1()*.5)*0.2,0,1)}
 function etoiles(){if(!sau)return 0;var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8&&pep)s=3;return s}
-var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
+var wz=L.wizard(7,function(k){if(k===7)bilan();maj()});
 $('bPep').onclick=function(){pep=true;$('e2t').innerHTML='<div class="bravo">Pépins retirés : le piquant est mieux contrôlé.</div>';snd.pop(.2,650);maj()};
 $('bFu').onclick=function(){sau='fu';$('e4t').innerHTML='<div class="bravo">Saucisses fumées : parfum plus marqué.</div>';snd.pop(.2,650);maj()};
 $('bFr').onclick=function(){sau='fr';$('e4t').innerHTML='<div class="bravo">Saucisses fraîches : goût plus doux.</div>';snd.pop(.2,600);maj()};
-function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Base</td><td style="text-align:right">'+Math.round(base()*100)+' %</td></tr><tr><td>Piquant</td><td style="text-align:right">'+Math.round(pic()*100)+' %</td></tr><tr><td>Assaisonnement</td><td style="text-align:right">'+Math.round(sel()*100)+' %</td></tr><tr><td>Cuisson</td><td style="text-align:right">'+Math.round(cui()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir avec du riz blanc et des grains.</div>';if(et>0)L.gagner('rougail',et,'rougail')}
-$('bRej').onclick=function(){pep=false;sau=null;$('e2t').innerHTML='';$('e4t').innerHTML='';To.set(200);On.set(20);Pi.set(4);Gi.set(2);Se.set(0);Hu.set(0);Cu.set(5);Cc.set(0);wz.go(1);maj()};
-function maj(){bTo.set(base()*100);bPi.set(piq());bSe.set(sel()*100);bCu.set(cui()*100);
-  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+function bilan(){var et=etoiles(),q=qual();$('e7t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Base</td><td style="text-align:right">'+Math.round(base()*100)+' %</td></tr><tr><td>Piquant</td><td style="text-align:right">'+Math.round(pic()*100)+' %</td></tr><tr><td>Assaisonnement</td><td style="text-align:right">'+Math.round(sel()*100)+' %</td></tr><tr><td>Cuisson</td><td style="text-align:right">'+Math.round(cui()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir avec du riz blanc et des grains.</div>';if(et>0)L.gagner('rougail',et,'rougail')}
+$('bRej').onclick=function(){pep=false;sau=null;$('e2t').innerHTML='';$('e4t').innerHTML='';To.set(200);On.set(20);Pi.set(4);Gi.set(2);Se.set(0);Hu.set(0);Cu.set(5);Cc.set(0);Yu.set(10);Yv.set(10);Yw.set(10);Yx.set(10);wz.go(1);maj()};
+function maj(){bY0.set(yq0()*100);bY1.set(yq1()*100);bTo.set(base()*100);bPi.set(piq());bSe.set(sel()*100);bCu.set(cui()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 7</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
   var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML='<p>Prépare un rougail bien relevé et bien cuit.</p>'+l(et>=1,'Saucisses choisies et qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % avec les pépins retirés ★★★')+'<p class="src">Astuce : 400 g de tomates, 80 g d\'oignon, 2 piments épépinés, 10 g de gingembre, 3 g de sel, 15 ml d\'huile, 25 min, 2 g de curcuma.</p>'}
-[To,On,Pi,Gi,Se,Hu,Cu,Cc].forEach(function(c){c.inp.addEventListener('input',maj)});
-function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  $('defi').innerHTML='<p>Prépare un rougail bien relevé et bien cuit.</p>'+l(et>=1,'Saucisses choisies et qualité d\'au moins 40 %')+l(et>=2,'Qualité d\'au moins 60 %')+l(et>=3,'Qualité d\'au moins 80 % avec les pépins retirés')+'<p class="src">Astuce : 400 g de tomates, 80 g d\'oignon, 2 piments épépinés, 10 g de gingembre, 3 g de sel, 15 ml d\'huile, 25 min, 2 g de curcuma.</p>'}
+[To,On,Pi,Gi,Se,Hu,Cu,Cc,Yu,Yv,Yw,Yx].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
   L.fond(c,w,h,'#fbe0d0','#c8502a');c.fillStyle='#4a2a1a';c.fillRect(0,h*.88,w,h*.12);
   function casserole(col){c.fillStyle='#6a6f76';c.beginPath();c.ellipse(w*.5,h*.62,w*.24,h*.1,0,0,7);c.fill();c.fillStyle=col;c.beginPath();c.ellipse(w*.5,h*.6,w*.21,h*.07,0,0,7);c.fill()}
   var r=Math.round(200+To.get()/16),col='rgb('+Math.min(235,r)+','+Math.round(70+Cu.get()*-.4+20)+',40)';
@@ -72,11 +83,17 @@ L.pourquoi($('pq'),[
  {q:'Pourquoi retirer les pépins du piment ?',r:'Les piquants sont surtout dans les pépins. Un piment habanero est très fort : les retirer évite de gâcher le rougail.',src:'L\'Île aux épices'},
  {q:'Comment se fait le rougail saucisse ?',r:'La recette emblématique associe saucisses, oignon, ail, gingembre, curcuma, tomates et parfois du thym. Selon les versions, la cuisson à feu doux dure environ 20 à 40 minutes. Traditionnellement, on prend des saucisses de porc.',src:'Démotivateur ; Réunion Tourisme ; Cégep de Jonquière'},
  {q:'Avec quoi se mange-t-il ?',r:'À La Réunion, le rougail saucisse se mange avec un rougail tomate, du riz blanc ou curcuma et des grains.',src:'L\'Île aux épices'},
- {q:'Quelles sont les limites du labo ?',r:'Les recettes divergent selon les familles et les côtés de l\'île : l\'ail, le curcuma et le gingembre varient. Les doses du labo sont des repères tirés de recettes diverses, pas une règle.',src:'Commentaire de lecteurs sur L\'Île aux épices ; limite du labo'}
+ {q:'Quelles sont les limites du labo ?',r:'Les recettes divergent selon les familles et les côtés de l\'île : l\'ail, le curcuma et le gingembre varient. Les doses du labo sont des repères tirés de recettes diverses, pas une règle.',src:'Commentaire de lecteurs sur L\'Île aux épices ; limite du labo'},
+ {q:'Avec quelles saucisses ?',r:'Traditionnellement, le rougail se prépare avec des saucisses de porc, fumées ou fraîches.',src:'Réunion Tourisme (rougail saucisse de La Réunion)'},
+ {q:'Quelles épices ?',r:'On y trouve du curcuma, du gingembre, de l\'ail, du thym et du piment. Selon les familles, certains mettent plus de gingembre, d\'autres jurent par le piment oiseau.',src:'Île aux épices ; Du bocal à l\'assiette (rougail saucisse)'},
+ {q:'Comment fait-on le rougail tomate cru ?',r:'On pile le gingembre, le piment et les échalotes à la main ou au mixeur, puis on les mêle aux tomates coupées, avec du sel et de l\'huile. Le piquant se trouve surtout dans les pépins du piment.',src:'Île aux épices (rougail tomate de La Réunion)'},
+ {q:'Avec quoi le sert-on ?',r:'Le rougail se mange avec du riz. Certaines recettes l\'accompagnent aussi d\'une salade de tomates ou d\'une sauce d\'arachide.',src:'Laylita (rougail saucisse) ; Du bocal à l\'assiette'}
 ]);
 L.init({jeu:'rougail',onMode:function(){maj()}});
 L.loop(null,dessin);
-window.__rg={To:To,On:On,Pi:Pi,Gi:Gi,Se:Se,Hu:Hu,Cu:Cu,Cc:Cc,etoiles:etoiles,wz:wz,set:function(p,s){pep=p;sau=s;maj()}};
+if(window.Labo3D)Labo3D.monter({labo:'rougail',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Yu:Yu.get(),Yv:Yv.get(),Yw:Yw.get(),Yx:Yx.get(),To:To.get(),On:On.get(),Pi:Pi.get(),Gi:Gi.get(),Se:Se.get(),Hu:Hu.get(),Cu:Cu.get(),Cc:Cc.get()}}}});
+window.__rg={Yu:Yu,Yv:Yv,Yw:Yw,Yx:Yx,To:To,On:On,Pi:Pi,Gi:Gi,Se:Se,Hu:Hu,Cu:Cu,Cc:Cc,etoiles:etoiles,wz:wz,set:function(p,s){pep=p;sau=s;maj()}};
 
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

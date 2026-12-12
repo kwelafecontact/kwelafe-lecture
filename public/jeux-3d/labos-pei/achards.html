@@ -7,19 +7,20 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
-<div class="etapes" id="etapes"><button data-e="1">1 Légumes</button><button data-e="2">2 Cuisson</button><button data-e="3">3 Épices</button><button data-e="4">4 Huile et vinaigre</button><button data-e="5">5 Bilan</button></div>
-<div id="e1"><h2>Les légumes</h2><p>Les achards réunionnais se font avec du chou blanc, des carottes, des haricots verts et de l'oignon. Parfois des fruits verts s'y ajoutent. Choisis ton mélange et la découpe.</p><div class="ligne"><button class="btn gros" id="bCl">Chou, carotte, haricots verts</button><button class="btn gros" id="bFv">Avec des fruits verts</button></div><div id="e1t"></div><div id="e1c"></div></div>
+
+<div class="etapes" id="etapes"><button data-e="1">1 Légumes</button><button data-e="2">2 Cuisson</button><button data-e="3">3 Épices</button><button data-e="4">4 Huile et vinaigre</button><button data-e="5">5 Bocal</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Les légumes</h2><p>Les achards réunionnais se font avec du chou blanc, des carottes, des haricots verts et de l'oignon. Parfois des fruits verts s'y ajoutent. Choisis ton mélange et la découpe.</p><div class="ligne"><select class="choix" id="sMel" aria-label="Mélange de légumes"><option value="">Choisis ton mélange</option><option value="cl">Chou, carotte, haricots verts</option><option value="fv">Avec des fruits verts</option></select></div><div id="e1t"></div><div id="e1c"></div></div>
 <div id="e2"><h2>Le sel et la cuisson</h2><p>Les légumes sont râpés ou coupés, salés, puis blanchis ou saisis. On garde un croquant. Trop cuits, ils deviennent mous.</p><div id="e2c"></div><div id="e2j"></div></div>
 <div id="e3"><h2>Les épices</h2><p>Ail, gingembre, curcuma et piment donnent le goût. Les graines de cumin sont courantes aussi. Dose le piment avec douceur.</p><div id="e3c"></div><div id="e3j"></div></div>
 <div id="e4"><h2>Huile et vinaigre</h2><p>Les achards se préparent avec de l'huile de tournesol et du vinaigre. Choisis l'équilibre entre acidité et douceur.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Le bilan</h2><div id="e5t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des achards</button></div></div>
+<div id="e5"><h2>Mettre en bocal et servir</h2><p>Les achards se gardent en bocal, couverts d'huile et de vinaigre. On les sert en accompagnement du cari, en apéritif ou dans un sandwich.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Refaire des achards</button></div></div>
 <div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
 </div>
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les courbes sont simplifiées pour montrer le rôle de chaque réglage.</p></div>
 <div class="volet" id="v3"><h2>Le défi</h2><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-achards.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
@@ -38,23 +39,27 @@ var bGo=L.barre($('e3j'),{label:'Équilibre des épices',min:0,max:100,zones:[[0
 var Hu=L.curseur($('e4c'),{id:'Hu',label:'Huile de tournesol',min:0,max:200,step:10,val:20,fmt:function(v){return v+' ml'}});
 var Vi=L.curseur($('e4c'),{id:'Vi',label:'Vinaigre',min:0,max:200,step:10,val:20,fmt:function(v){return v+' ml'}});
 var bAc=L.barre($('e4j'),{label:'Acidité et enrobage',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-function nv(){mel=null;$('e1t').innerHTML=''}
+function nv(){mel=null;var q=$('sMel');if(q)q.value='';$('e1t').innerHTML=''}
 function crq(){return clamp(plat(Cu.get(),4,10,5)*plat(Se.get(),8,20,8)*plat(Ra.get(),3,6,3)+0,0,1)}
 function gout(){return clamp(plat(Cr.get(),3,8,4)*.3+plat(Gi.get(),20,40,15)*.35+plat(Pi.get(),2,4,3)*.35,0,1)}
 function acid(){return clamp(plat(Hu.get(),60,120,50)*.5+plat(Vi.get(),60,120,50)*.5,0,1)}
-function qual(){return clamp(crq()*.35+gout()*.35+acid()*.3,0,1)*(mel?1:.9)}
+var Jm=L.curseur($('e5c'),{id:'Jm',label:'Jours de macération',min:0,max:10,step:1,val:0,fmt:function(v){return v+(v>1?' jours':' jour')},aide:'Quelques jours de repos laissent les saveurs se fondre.'});
+var Bp=L.curseur($('e5c'),{id:'Bp',label:'Bocal propre et bien fermé',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un bocal propre et fermé protège les légumes.'});
+var Sv=L.curseur($('e5c'),{id:'Sv',label:'Portion servie par personne',min:0,max:150,step:10,val:0,fmt:function(v){return v+' g'},aide:'Une petite portion accompagne le plat sans le couvrir.'});
+var bBo=L.barre($('e5j'),{label:'Bocal bien conservé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function bocal(){return clamp(plat(Jm.get(),2,5,3)*.3+Bp.get()/100*.4+plat(Sv.get(),30,60,40)*.3,0,1)}
+function qual(){var b0=(clamp(crq()*.35+gout()*.35+acid()*.3,0,1)*(mel?1:.9));return clamp(b0*0.8+(bocal())*0.2,0,1)}
 function etoiles(){if(!mel)return 0;var q=qual();if(q<.4)return 0;var s=1;if(q>=.6)s=2;if(q>=.8)s=3;return s}
-var wz=L.wizard(5,function(k){if(k===5)bilan();maj()});
-$('bCl').onclick=function(){mel='cl';$('e1t').innerHTML='<div class="bravo">Chou, carotte, haricots verts : la base.</div>';snd.pop(.2,600);maj()};
-$('bFv').onclick=function(){mel='fv';$('e1t').innerHTML='<div class="bravo">Des fruits verts, citron ou mangue, ajoutent de l\'acidité.</div>';snd.pop(.2,700);maj()};
-function bilan(){var et=etoiles(),q=qual();$('e5t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Croquant</td><td style="text-align:right">'+Math.round(crq()*100)+' %</td></tr><tr><td>Épices</td><td style="text-align:right">'+Math.round(gout()*100)+' %</td></tr><tr><td>Acidité</td><td style="text-align:right">'+Math.round(acid()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir avec un cari, du riz ou un sandwich.</div>';if(et>0)L.gagner('achards',et,'achards de légumes')}
-$('bRej').onclick=function(){nv();Ra.set(8);Se.set(2);Cu.set(12);Cr.set(2);Gi.set(10);Pi.set(8);Hu.set(20);Vi.set(20);wz.go(1);maj()};
-function maj(){bCr.set(crq()*100);bGo.set(gout()*100);bAc.set(acid()*100);
-  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 5</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('sMel').onchange=function(){var m=this.value;if(!m){nv();maj();return}mel=m;$('e1t').innerHTML=m==='cl'?'<div class="bravo">Chou, carotte, haricots verts : la base.</div>':'<div class="bravo">Des fruits verts, citron ou mangue, ajoutent de l\'acidité.</div>';snd.pop(.2,m==='cl'?600:700);maj()};
+function bilan(){var et=etoiles(),q=qual();$('e6t').innerHTML=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Croquant</td><td style="text-align:right">'+Math.round(crq()*100)+' %</td></tr><tr><td>Épices</td><td style="text-align:right">'+Math.round(gout()*100)+' %</td></tr><tr><td>Acidité</td><td style="text-align:right">'+Math.round(acid()*100)+' %</td></tr><tr><td>Qualité</td><td style="text-align:right"><b>'+Math.round(q*100)+' %</b></td></tr></table><div class="doux">À servir avec un cari, du riz ou un sandwich.</div>';if(et>0)L.gagner('achards',et,'achards de légumes')}
+$('bRej').onclick=function(){nv();Ra.set(8);Se.set(2);Cu.set(12);Cr.set(2);Gi.set(10);Pi.set(8);Hu.set(20);Vi.set(20);Jm.set(0);Bp.set(10);Sv.set(0);wz.go(1);maj()};
+function maj(){bBo.set(bocal()*100);bCr.set(crq()*100);bGo.set(gout()*100);bAc.set(acid()*100);
+  $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Qualité <b>'+Math.round(qual()*100)+' %</b></span>';
   var et=etoiles();function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML='<p>Prépare des achards croquants, parfumés et bien relevés.</p>'+l(et>=1,'Mélange choisi et qualité d\'au moins 40 % ★')+l(et>=2,'Qualité d\'au moins 60 % ★★')+l(et>=3,'Qualité d\'au moins 80 % ★★★')+'<p class="src">Astuce : 4 mm, 12 g de sel, 7 min, curcuma 5 g, ail et gingembre 30 g, 3 piments, huile et vinaigre 90 ml.</p>'}
-[Ra,Se,Cu,Cr,Gi,Pi,Hu,Vi].forEach(function(c){c.inp.addEventListener('input',maj)});
-function dessin(){var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
+  $('defi').innerHTML='<p>Prépare des achards croquants, parfumés et bien relevés.</p>'+l(et>=1,'Mélange choisi et qualité d\'au moins 40 %')+l(et>=2,'Qualité d\'au moins 60 %')+l(et>=3,'Qualité d\'au moins 80 %')+'<p class="src">Astuce : 4 mm, 12 g de sel, 7 min, curcuma 5 g, ail et gingembre 30 g, 3 piments, huile et vinaigre 90 ml.</p>'}
+[Ra,Se,Cu,Cr,Gi,Pi,Hu,Vi,Jm,Bp,Sv].forEach(function(c){c.inp.addEventListener('input',maj)});
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000,k=wz.cur();
   L.fond(c,w,h,'#fbf0c8','#c89a1a');c.fillStyle='#5a3a1a';c.fillRect(0,h*.88,w,h*.12);
   function bol(col,n){c.fillStyle='#e8d8b0';c.beginPath();c.ellipse(w*.5,h*.62,w*.24,h*.1,0,0,3.15);c.fill();c.fillStyle=col;for(var i=0;i<n;i++){c.fillRect(w*.3+(i*37)%(w*.4),h*.5+(i*13)%(h*.1),w*.02,h*.03)}}
   var yel=Math.round(120+Cr.get()*6);
@@ -68,11 +73,19 @@ L.pourquoi($('pq'),[
  {q:'Que contiennent les achards de La Réunion ?',r:'Chou blanc, haricots verts, carottes, oignons et parfois des fruits verts comme des citrons ou des mangues, marinés dans du vinaigre. On les sert avec la viande, le poisson ou en sandwich. Des pots fabriqués sur l\'île listent légumes, huile de tournesol, oignon, vinaigre, gingembre, ail, curcuma, sel et piment.',src:'France.fr ; Open Food Facts (Royal Bourbon)'},
  {q:'Quelles épices et quelles quantités ?',r:'Une recette pour 12 personnes utilise de l\'huile de tournesol, du curcuma, du cumin, du gingembre, 4 piments oiseaux et de l\'ail. Une recette pour 4 portions prévoit 150 g de carottes, 150 g de chou, 150 g de haricots verts, 5 gousses d\'ail et 2 piments. Les doses du labo sont des repères.',src:'L\'Île aux épices ; Cookidoo (Achards de légumes)'},
  {q:'Faut-il cuire les légumes ?',r:'Selon les recettes, on fait revenir les épices puis les légumes, ou on les blanchit légèrement. Le résultat doit rester à la fois croquant et fondant. La durée du labo est un repère pédagogique, non une valeur d\'une source unique.',src:'L\'Île aux épices ; Nkosi Agro'},
- {q:'Pourquoi les achards ont-ils un goût si particulier ?',r:'Le curcuma donne la douceur, le piment le piquant, l\'ail et le gingembre le parfum. L\'ensemble équilibre acidité, sel et piquant. Ils symbolisent le métissage de La Réunion et de Maurice.',src:'Nkosi Agro (Achard de légumes)'}
+ {q:'Pourquoi les achards ont-ils un goût si particulier ?',r:'Le curcuma donne la douceur, le piment le piquant, l\'ail et le gingembre le parfum. L\'ensemble équilibre acidité, sel et piquant. Ils symbolisent le métissage de La Réunion et de Maurice.',src:'Nkosi Agro (Achard de légumes)'},
+ {q:'Que met-on dans les achards ?',r:'Chou blanc, haricots verts, carottes et oignons, parfois des fruits verts comme le citron ou la mangue, marinés dans du vinaigre, de l\'huile et des épices.',src:'France.fr (gastronomie réunionnaise)'},
+ {q:'Comment les mange-t-on ?',r:'En accompagnement de viande ou de poisson, en apéritif ou même en sandwich. Ils se servent aussi à côté du cari, avec le riz et les grains.',src:'L\'Île aux épices (achards de légumes) ; France.fr'},
+ {q:'Quelles épices ?',r:'Une recette de l\'Île aux épices utilise curcuma, cumin, gingembre, piments oiseaux et ail, avec de l\'huile de tournesol, et une pointe de combava en poudre en option.',src:'L\'Île aux épices (achards de légumes)'},
+ {q:'D\'où vient cette conserve ?',r:'C\'est un bel exemple de fusion culinaire : des techniques de conservation indiennes se sont mariées aux produits et aux épices locales de l\'océan Indien.',src:'Nkosi Agro (achard de légumes)'},
+ {q:'Combien de temps se gardent-ils ?',r:'Cela dépend de la recette. Un fabricant d\'achards de La Réunion indique une conservation de six mois au réfrigérateur après ouverture. Les repères du labo sont pédagogiques.',src:'Le Coq Noir (achards bio, fiche produit) ; limite du labo'}
 ]);
 L.init({jeu:'achards',onMode:function(){maj()}});
 L.loop(null,dessin);
-window.__ac={Ra:Ra,Se:Se,Cu:Cu,Cr:Cr,Gi:Gi,Pi:Pi,Hu:Hu,Vi:Vi,etoiles:etoiles,wz:wz,set:function(m){mel=m;maj()}};
+if(window.Labo3D)Labo3D.monter({labo:'achards',scene:document.querySelector('.scene'),cv2d:$('cv'),
+  lire:function(){return{k:wz.cur(),v:{Jm:Jm.get(),Bp:Bp.get(),Sv:Sv.get(),mel:mel,Ra:Ra.get(),Se:Se.get(),Cu:Cu.get(),Cr:Cr.get(),Gi:Gi.get(),Pi:Pi.get(),Hu:Hu.get(),Vi:Vi.get()}}}});
+window.__ac={Jm:Jm,Bp:Bp,Sv:Sv,Ra:Ra,Se:Se,Cu:Cu,Cr:Cr,Gi:Gi,Pi:Pi,Hu:Hu,Vi:Vi,etoiles:etoiles,wz:wz,set:function(m){mel=m;var q=$('sMel');if(q)q.value=m||'';maj()}};
 
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

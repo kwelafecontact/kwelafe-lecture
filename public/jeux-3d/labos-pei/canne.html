@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="4">Vite</button></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <div class="etapes" id="etapes"><button data-e="1">1 Broyage</button><button data-e="2">2 Clarification</button><button data-e="3">3 Évaporation</button><button data-e="4">4 Cuite</button><button data-e="5">5 Turbinage</button><button data-e="6">6 Bilan</button></div>
 <div id="e1"><h2>Le broyage : presser la canne</h2><p>Les moulins pressent la canne pour en sortir le jus. Ce qui reste, la <b>bagasse</b>, servira de combustible. De l'eau est ajoutée pour rincer la fibre : c'est l'imbibition.</p><div id="e1c"></div><div id="e1j"></div></div>
 <div id="e2"><h2>La clarification : nettoyer le jus</h2><p>Le jus brut est trouble et acide. On ajoute du lait de chaux et on chauffe : les impuretés s'agglomèrent et tombent au fond. Garde le jus près de la neutralité.</p><div id="e2c"></div><div id="e2j"></div></div>
@@ -20,7 +20,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les gains et pertes sont simplifiés pour comprendre le rôle de chaque réglage. La richesse en sucre de 13 % est un ordre de grandeur des campagnes récentes. Les valeurs de pH et de concentration (Brix) sont indicatives.</p></div>
 <div class="volet" id="v3"><h2>Le défi de la sucrerie</h2><p>Récupère un maximum du sucre de la canne en réglant bien chaque station.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-canne.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
@@ -38,7 +38,7 @@ G.chaux=L.curseur($('e2c'),{id:'chaux',label:'Lait de chaux',min:0,max:100,step:
 G.tcl=L.curseur($('e2c'),{id:'tcl',label:'Température du jus',min:60,max:115,step:1,val:100,fmt:function(v){return v+' °C'},aide:'La chaleur fait floculer les impuretés. Trop chaud, le sucre se dégrade.'});
 G.bPh=L.barre($('e2j'),{label:'pH du jus',min:5,max:9,zones:[[5,6.6,'mal'],[6.6,6.9,'warn'],[6.9,7.6,'ok'],[7.6,8,'warn'],[8,9,'mal']],fmt:function(v){return v.toFixed(1).replace('.',',')},aide:'Trop acide : le saccharose se casse. Trop basique : le jus brunit.'});
 G.bCl=L.barre($('e2j'),{label:'Jus clarifié',min:0,max:100,zones:[[0,60,'mal'],[60,85,'warn'],[85,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-G.bLC=L.barre($('e2j'),{label:'Sucre écarté à cette étape',min:0,max:10,zones:[[0,1.5,'ok'],[1.5,4,'warn'],[4,10,'mal']],fmt:function(v){return v.toFixed(1)+' %'}});
+G.bLC=L.barre($('e2j'),{label:'Sucre perdu à cette étape',min:0,max:10,zones:[[0,1.5,'ok'],[1.5,4,'warn'],[4,10,'mal']],fmt:function(v){return v.toFixed(1)+' %'}});
 G.vap=L.curseur($('e3c'),{id:'vap',label:'Vapeur de chauffe',min:0,max:100,step:1,val:40,fmt:function(v){return v+' %'},aide:'Elle vient de la centrale qui brûle la bagasse.'});
 G.eff=L.curseur($('e3c'),{id:'eff',label:'Nombre d\'effets (cuves en série)',min:1,max:5,step:1,val:2,fmt:function(v){return v},aide:'Plus d\'effets : plus d\'eau évaporée pour la même vapeur.'});
 G.bBS=L.barre($('e3j'),{label:'Concentration du sirop (Brix)',min:10,max:80,zones:[[10,55,'warn'],[58,68,'ok'],[72,80,'mal']],fmt:function(v){return Math.round(v)+' %'},aide:'Le bon sirop : autour de 60 à 68 % (valeur indicative).'});
@@ -138,7 +138,7 @@ function finCuite(){
 function bilan(){
   O=calc();var rec=O.rec,et=rec>=.78?1:0;if(rec>=.83)et=2;if(rec>=.87)et=3;
   var kgS=Math.round(O.sucre),kgM=Math.round(O.melasse);
-  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  var pb=true,lt=pb?et*3:(et>0?2:0);
   var h='<div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div><table style="width:100%;font-size:15px;border-collapse:collapse">'+
    '<tr><td>Canne reçue</td><td style="text-align:right">1 000 kg</td></tr>'+
    '<tr><td>Sucre dans la canne (richesse ~13 %)</td><td style="text-align:right">'+RICH+' kg</td></tr>'+
@@ -157,7 +157,7 @@ function bilan(){
   majDefi(rec,et);
 }
 function majDefi(rec,et){rec=rec==null?O.rec:rec;et=et||0;function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML=l(rec>=.78,'Récupérer 78 % du sucre ★')+l(rec>=.83,'Récupérer 83 % du sucre ★★')+l(rec>=.87,'Récupérer 87 % du sucre ★★★')+'<p class="doux">Sucre récupéré en ce moment : '+Math.round(rec*100)+' %. Il faut avoir joué la cuite (station 4) pour gagner des étoiles. Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p>'+
+  $('defi').innerHTML=l(rec>=.78,'Récupérer 78 % du sucre')+l(rec>=.83,'Récupérer 83 % du sucre')+l(rec>=.87,'Récupérer 87 % du sucre')+'<p class="doux">Sucre récupéré en ce moment : '+Math.round(rec*100)+' %. Il faut avoir joué la cuite (station 4) pour réussir. Les letchis se gagnent en réussissant le labo.</p>'+
   '<p class="src">Astuce : une pression moyenne à forte, un pH autour de 7, un sirop entre 60 et 68 %, des cristaux réguliers et une vitesse de centrifugeuse sans excès.</p>'}
 /* ===== interface vivante ===== */
 function ui(){
@@ -305,7 +305,7 @@ function dessin6(c,w,h,t){
   c.fillStyle='rgba(255,255,255,.8)';c.font='600 13px system-ui';c.fillText('Pour 1 000 kg de canne',w*.05,h*.08);
   c.fillText('(la bagasse produit vapeur et électricité)',w*.05,h*.08+18);
 }
-function dessine(){var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;
+function dessine(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;
   ({1:dessin1,2:dessin2,3:dessin3,4:dessin4,5:dessin5,6:dessin6})[etape](c,w,h,t)}
 $('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev),x=p.x/cv.w,y=p.y/cv.h;(HS||[]).forEach(function(z){if(x>=z.r[0]&&x<=z.r[0]+z.r[2]&&y>=z.r[1]&&y<=z.r[1]+z.r[3]){L.toast(z.t,5000);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3)}})});
 function update(dt){
@@ -319,6 +319,13 @@ function update(dt){
 L.faune('papangue');L.init({jeu:'canne',onMode:function(){ui()}});
 nvC();aller(1);ui();
 L.loop(update,dessine);
+/* Vue 3D facultative des stations 1 à 5 (three.js du Studio) : le dessin 2D reste le repli et le bilan */
+if(window.Labo3D){var TXT3=['<b>Le moulin</b> : trois rouleaux cannelés pressent la canne. Plus la pression est forte, plus il sort de jus.','<b>La bagasse</b> : la fibre qui reste. 320 kg par tonne de canne, brûlés à la centrale pour la vapeur et l\'électricité.','<b>Le clarificateur</b> : la chaleur et la chaux font tomber les impuretés en boue au fond. Le jus clair sort par le haut.','<b>Le lait de chaux</b> neutralise l\'acidité du jus. Trop de chaux le fait brunir, trop peu laisse le sucre se dégrader.','<b>Les effets</b> : cuves en série. La vapeur produite par l\'une chauffe la suivante, ce qui économise beaucoup d\'énergie.','<b>La cuite</b> : sous vide, le sirop s\'évapore à basse température. Les cristaux de sucre grossissent autour des graines semées.'];
+Labo3D.monter({labo:'canne',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
+  quand:function(){return etape<=5},
+  lire:function(){var g={};['press','imb','chaux','tcl','vap','eff','vit','lav','feed'].forEach(function(k){g[k]=G[k].get()});return{et:etape,O:O,C:C,g:g}},
+  surTouche:function(i,ev){L.toast(TXT3[Math.min(i,5)],5000);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3)}})}
 window.__k={get C(){return C},get O(){return O},G:G,go:aller,calc:calc,bilan:bilan,finCuite:finCuite};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>
