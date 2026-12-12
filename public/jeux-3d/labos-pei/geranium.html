@@ -225,6 +225,7 @@ $('cv').addEventListener('pointerdown',function(ev){
 L.faune('tectec');L.init({jeu:'geranium',onMode:function(){majDefi()}});
 [G.charge,G.eau,G.tass].forEach(function(c){c.inp.addEventListener('input',function(){if(!R.on)neuf()})});
 neuf();majUi();
+L.liens([{de:'Feu de bois',ca:'Feu',vers:'Température du pot',ve:'Pot',s:1,pq:'Plus de feu : le pot chauffe plus vite.'},{de:'Feu de bois',ca:'Feu',vers:'Eau restante',ve:'Eau du pot',s:-1,pq:'Plus de vapeur part : le pot se vide.'},{de:'Eau du serpentin',ca:'Serpentin',vers:'Vapeur qui se condense',ve:'Condensée',s:-1,pq:'Serpentin chaud : moins de vapeur condensée.'}]);
 L.loop(update,dessin);
 /* Vue 3D facultative (three.js du Studio) : le dessin 2D reste le repli */
 if(window.Labo3D)Labo3D.monter({labo:'geranium',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
