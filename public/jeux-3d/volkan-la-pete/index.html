@@ -118,20 +118,18 @@ const say2 = t => { $('#msg').querySelector('span').textContent = t; };
 let THREE = null, renderer = null, rendu = 'WebGL2', canvas = null, scene, camera, plateauG, terrainG, mer = null, volcan = null, lumiereCratere = null, fumees = [], braises, nbBraises = 90;
 const ray = null;
 async function demarrerRendu() {
-  const bd = $('#bd'), voulu = navigator.gpu && !/[?&]webgpu=0/.test(location.search);
-  const nouveau = () => { const c = document.createElement('canvas'); bd.insertBefore(c, bd.firstChild); return c; };
-  if (voulu) {
-    try {
-      canvas = nouveau(); THREE = await import('../commun/three.webgpu.js');
-      renderer = new THREE.WebGPURenderer({ canvas: canvas, antialias: true, alpha: false });
-      await renderer.init();
-      rendu = renderer.backend && renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2 (via WebGPURenderer)';
-    } catch (e) { try { renderer && renderer.dispose && renderer.dispose(); } catch (_) {} renderer = null; canvas && canvas.remove(); canvas = null; THREE = null; }
-  }
-  if (!renderer) {
-    THREE = await import('../commun/three.module.js'); canvas = nouveau();
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); rendu = 'WebGL2';
-  }
+  const bd = $('#bd');
+  /* Le choix du rendu vient du Cœur de KwFX (KwFX_WEBGPU) : WebGPU, puis WebGL2 par WebGPURenderer, puis WebGLRenderer. */
+  for (let k = 0; k < 60 && !window.KwFX_WEBGPU; k++) await new Promise(f => setTimeout(f, 50));   /* le Cœur se charge après cette page */
+  const W = window.KwFX_WEBGPU || { choisirRendu: async o => {   /* Cœur absent : WebGL2 seul */
+    const T = await o.importerWebGL(), c = document.createElement('canvas'); o.conteneur.insertBefore(c, o.conteneur.firstChild);
+    return { THREE: T, canvas: c, mode: 'WebGL2', renderer: new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }) }; } };
+  const r = await W.choisirRendu({
+    conteneur: bd, options: { antialias: true },
+    importerWebGPU: () => import('../commun/three.webgpu.js'),
+    importerWebGL: () => import('../commun/three.module.js')
+  });
+  THREE = r.THREE; renderer = r.renderer; canvas = r.canvas; rendu = r.mode;
   renderer.setClearColor(0x1a0e14, 1);
   $('#etat3d').textContent = 'Rendu : ' + rendu;
 }

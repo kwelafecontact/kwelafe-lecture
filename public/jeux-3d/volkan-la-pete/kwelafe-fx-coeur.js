@@ -1,5 +1,5 @@
 /*!
- * KwFX Cœur v1.2 : le chargeur unique des compétences de KwFX (7 décembre 2026, mémoire d'iakwfx et modules rapatriés le 12 décembre 2026)
+ * KwFX Cœur v1.3 : le chargeur unique des compétences de KwFX (7 décembre 2026, mémoire d'iakwfx et modules rapatriés le 12 décembre 2026, WebGPU le 12 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant ce fichier, chaque jeu devait lister à la main les modules de KwFX (Perf, Textures, Boucles, Plaisir, Compétences...).
@@ -30,7 +30,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_COEUR) return;
-  var VERSION = '1.2';
+  var VERSION = '1.3';
 
   /* L'ordre compte : le registre des compétences avant ses lots. */
   var CATALOGUE = [
@@ -51,6 +51,7 @@
     { id: 'effets', fichier: 'kwelafe-fx-effets.js', global: 'KwFX_EFFETS', socle: true, role: 'Faisceaux, cascades, volcans, explosions' },
     { id: 'gardiens', fichier: 'kwelafe-fx-gardiens.js', global: 'KwFX_GARDIENS', socle: true, role: 'Charte Gardiens de l\'île : fiche, gestes de protection, bilan' },
     { id: 'crise', fichier: 'kwelafe-fx-crise.js', global: 'KwFX_CRISE', socle: true, role: 'Étiquettes, vent, eau, phases d\'alerte' },
+    { id: 'webgpu', fichier: 'kwelafe-fx-webgpu.js', global: 'KwFX_WEBGPU', socle: true, role: 'WebGPU : détection, rendu three.js avec repli WebGL2, mer WebGPU à particules calculées par la carte graphique' },
     { id: 'memoire', fichier: 'kwelafe-fx-memoire.js', global: 'KwFX_MEMOIRE', socle: true, role: 'Savoirs appris hors modules (extensions du moteur, flore, Champ, Labo moteur...) rangés dans la mémoire d\'iakwfx', besoin: ['savoirs'] },
     { id: 'beaute', fichier: 'kwelafe-fx-beaute.js', global: 'KwFX_BEAUTE', socle: false, role: 'Beauté du décor', avertissement: 'En option : à choisir jeu par jeu.' },
     { id: 'ciel', fichier: 'kwelafe-fx-ciel.js', global: null, socle: false, role: 'Ciel lié à l\'heure de La Réunion', avertissement: 'En option : extension de KwFX.' },
