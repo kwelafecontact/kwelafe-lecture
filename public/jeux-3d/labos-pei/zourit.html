@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le cari de zourit · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le cari de zourit<small>Préparer et mijoter le poulpe à la réunionnaise</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Nettoyer</button><button data-e="2">2 Mijoter</button><button data-e="3">3 Réduire</button><button data-e="4">4 Attendrir</button><button data-e="5">5 Servir</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Nettoyer et couper</h2><p>On vérifie que la poche d’encre est retirée. On trempe le zourit dans de l’eau avec du gros sel et un peu de vinaigre, on le frotte entre les mains pour enlever la pellicule gluante, puis on le coupe en morceaux d’environ 2 cm.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Mijoter doucement</h2><p>Le zourit cuit à couvert, à feu doux, avec oignons, ail, gingembre, tomates, thym et une feuille de quatre-épices ou de ravensare. On ne sale pas en cours de cuisson. Il faut environ une heure pour qu’il soit tendre.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Réduire et parfumer</h2><p>On laisse la sauce réduire, puis on ajoute le vin rouge et on laisse encore réduire jusqu’à ce qu’une légère peau se forme. On termine avec du persil et de la ciboule, et on sert avec du riz blanc.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Attendrir avec le froid</h2><p>Beaucoup de cuisiniers congèlent le poulpe pour attendrir sa chair, puis le laissent décongeler lentement au réfrigérateur. Le zourit pêché frais se prépare comme dans le labo, mais le froid reste une aide connue.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Servir avec du riz</h2><p>Le civet de zourit se sert chaud, avec du riz blanc, des grains et un peu de piment à part. Chacun dose son piment.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Recette de référence : Réunion Tourisme (2 kg de zourit, 1 h de cuisson douce). Cette page ne donne pas la durée du trempage, ni le moment pour ajouter le clou de girofle et la muscade : le labo les simplifie. À la maison, suis une recette complète et fais attention aux brûlures.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Prépare un cari de zourit tendre, parfumé, à la sauce bien réduite.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-zourit.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Tr=L.curseur($('e1c'),{id:'Tr',label:"Trempage salé et vinaigré",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Gros sel et un peu de vinaigre."});
+var Fr=L.curseur($('e1c'),{id:'Fr',label:"Frottage de la pellicule",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"On frotte entre les mains."});
+var Mo=L.curseur($('e1c'),{id:'Mo',label:"Taille des morceaux",min:1,max:6,step:0.5,val:5,fmt:function(v){return fr(v)+' cm'},aide:"Environ 2 cm."});
+var bTr=L.barre($('e1j'),{label:"Zourit nettoyé",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bMo=L.barre($('e1j'),{label:"Bonne taille",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Du=L.curseur($('e2c'),{id:'Du',label:"Durée de cuisson douce",min:10,max:120,step:5,val:20,fmt:function(v){return v+' min'},aide:"Environ une heure."});
+var Fe=L.curseur($('e2c'),{id:'Fe',label:"Feu doux (et non vif)",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Un feu vif durcit le zourit."});
+var Ep=L.curseur($('e2c'),{id:'Ep',label:"Épices et aromates",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Oignon, ail, gingembre, thym, feuille parfumée."});
+var Sa=L.curseur($('e2c'),{id:'Sa',label:"Sel ajouté pendant la cuisson",min:0,max:100,step:1,val:80,fmt:function(v){return v+' %'},aide:"La recette dit de ne pas saler en cours de cuisson."});
+var bDu=L.barre($('e2j'),{label:"Tendreté",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSa=L.barre($('e2j'),{label:"Pas de sel en cuisson",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Re=L.curseur($('e3c'),{id:'Re',label:"Réduction de la sauce",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Jusqu’à une sauce épaisse."});
+var Vi=L.curseur($('e3c'),{id:'Vi',label:"Vin rouge ajouté",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Une bonne quantité, sans noyer le plat."});
+var He=L.curseur($('e3c'),{id:'He',label:"Persil et ciboule",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"À la fin, hachés finement."});
+var bRe=L.barre($('e3j'),{label:"Sauce réduite",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bVi=L.barre($('e3j'),{label:"Vin juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function tendre(){return plat(Du.get(),55,70,25)*(.4+.6*Fe.get()/100)}
+function sauce(){return plat(Re.get(),60,85,20)*(.4+.6*plat(Vi.get(),40,70,25))}
+var Cg=L.curseur($('e4c'),{id:'Cg',label:'Heures au congélateur',min:0,max:72,step:6,val:0,fmt:function(v){return v+' h'},aide:'Entre 24 et 48 heures selon les sources.'});
+var Dc=L.curseur($('e4c'),{id:'Dc',label:'Décongélation au réfrigérateur',min:0,max:30,step:2,val:0,fmt:function(v){return v+' h'},aide:'Environ 24 heures au frigo, jamais à température ambiante.'});
+var bAt=L.barre($('e4j'),{label:'Chair bien attendrie',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Rz=L.curseur($('e5c'),{id:'Rz',label:'Riz blanc servi à côté',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Le riz blanc accompagne le cari et sa sauce.'});
+var Pg=L.curseur($('e5c'),{id:'Pg',label:'Piment servi à part',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Chacun ajoute son piment selon son goût.'});
+var Pq=L.curseur($('e5c'),{id:'Pq',label:'Quantité par personne',min:50,max:300,step:10,val:280,fmt:function(v){return v+' g'},aide:'Une portion raisonnable de zourit par personne.'});
+var bSr=L.barre($('e5j'),{label:'Bien servi',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function atd(){return clamp(plat(Cg.get(),24,48,14)*.5+plat(Dc.get(),12,24,8)*.5,0,1)}
+function srv(){return clamp(Rz.get()/100*.4+plat(Pg.get(),20,60,30)*.2+plat(Pq.get(),100,180,50)*.4,0,1)}
+function note(){var b0=(.08*Tr.get()/100+.06*Fr.get()/100+.05*plat(Mo.get(),1.5,2.5,1.5)+.14*plat(Du.get(),55,70,25)+.08*Fe.get()/100+.08*Ep.get()/100+.07*(1-Sa.get()/100)+.12*plat(Re.get(),60,85,20)+.06*plat(Vi.get(),40,70,25)+.05*He.get()/100+.21*tendre()*sauce());return clamp(b0*0.8+(atd()*.5+srv()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Tr.set(20);Fr.set(10);Mo.set(5);Du.set(20);Fe.set(20);Ep.set(30);Sa.set(80);Re.set(10);Vi.set(90);He.set(0);Cg.set(0);Dc.set(0);Rz.set(0);Pg.set(0);Pq.set(280);}
+function maj(){bAt.set(atd()*100);bSr.set(srv()*100);bTr.set(Tr.get()*(.5+.5*Fr.get()/100));bMo.set(plat(Mo.get(),1.5,2.5,1.5)*100);bDu.set(plat(Du.get(),55,70,25)*(.4+.6*Fe.get()/100)*100);bSa.set((1-Sa.get()/100)*100);bRe.set(plat(Re.get(),60,85,20)*100);bVi.set(plat(Vi.get(),40,70,25)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Tendreté <b>'+Math.round(tendre()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un cari mangeable")+lg(et>=2,"Un zourit tendre et une sauce réduite")+lg(et>=3,"Un cari de zourit complet, parfumé")+'<p class="src">Astuce : trempage à 90 %, frottage à 90 %, morceaux de 2 cm, 60 minutes, feu doux à 90 %, épices à 90 %, pas de sel, réduction à 75 %, vin à 55 %, herbes à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Zourit",Math.round(tendre()*100)+' %')+row("Sauce",Math.round(sauce()*100)+' %')+row("Cuisson",Du.get()+' min')+row("Sel en cuisson",Sa.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un cari de zourit tendre, bien réduit, à servir avec du riz blanc.":et>=1?"Bon travail. Regarde la durée de cuisson et la réduction.":"Le zourit est caoutchouteux ou la sauce trop liquide : reprends la cuisson et la réduction.")+'</p><p class="src">'+'Modèle pédagogique. La durée du trempage n’est pas donnée par la source.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("zourit",et,"le cari de zourit")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f6e4d6","#c8683a");L.schemaEtapes(c,w,h);
+ L.etiq(c,"cari de zourit",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Tr,Fr,Mo,Du,Fe,Ep,Sa,Re,Vi,He,Cg,Dc,Rz,Pg,Pq].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Quelle est la recette de référence ?", "r": "La recette de Réunion Tourisme prévoit 2 kg de zourit, des oignons, de l’ail, du gingembre frais, des tomates, du thym, du vin rouge, du persil et de la ciboule. On sert avec du riz blanc.", "src": "Réunion Tourisme, recette du cari de zourit."}, {"q": "Comment attendrir le zourit ?", "r": "On le trempe dans de l’eau avec du gros sel et un peu de vinaigre, et on le frotte entre les mains pour retirer la pellicule gluante. Puis il cuit une heure à feu doux, à couvert.", "src": "Réunion Tourisme."}, {"q": "Pourquoi ne pas saler ?", "r": "La recette demande de ne pas ajouter de sel en cours de cuisson. Le zourit a déjà été trempé avec du gros sel.", "src": "Réunion Tourisme."}, {"q": "Combien de temps de trempage ?", "r": "La source ne le dit pas. Le labo n’invente pas de durée : le trempage y est un simple pourcentage.", "src": "Limite de ma source."}, {"q": "Où pêche-t-on le zourit ?", "r": "Le zourit (poulpe) se pêche à pied au bâton sur les platiers, dans la Réserve naturelle marine, où la pêche de loisir à pied suit des règles. Vérifie l’arrêté en vigueur.", "src": "Ifremer, suivi des pêches à pied ; Direction de la mer Sud océan Indien."},
+ {q:'Faut-il vraiment congeler le poulpe ?',r:'C\'est une aide connue pour attendrir la chair : le froid casse les fibres. Les sources diffèrent sur la durée. Un chef donne 24 heures, d\'autres recettes 24 à 48 heures, et plusieurs sites disent 48 heures au moins. Le labo retient une fourchette de 24 à 48 heures.',src:'Gault&Millau (poulpe et pleurotes) ; Kiss My Chef ; Le Tribunal du Net ; info.fr ; Dubocal à l\'assiette'},
+ {q:'Comment le décongèle-t-on ?',r:'Plusieurs sources recommandent de le sortir environ 24 heures avant la cuisson et de le laisser au réfrigérateur, jamais à température ambiante ni sous l\'eau chaude. Une ébullition franche durcit les fibres. Un couteau doit glisser sans forcer pour vérifier la cuisson.',src:'Le Tribunal du Net ; info.fr (comment cuire du poulpe congelé)'},
+ {q:'Cari ou civet ?',r:'À La Réunion, dès qu\'il y a du vin dans une recette, on l\'appelle civet. Le plat se dit donc civet de zourit autant que cari de zourit.',src:'L\'Île aux épices (cari de zourites)'}
+]);
+L.init({jeu:"zourit",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"zourit",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Cg:Cg.get(),Dc:Dc.get(),Rz:Rz.get(),Pg:Pg.get(),Pq:Pq.get(),Tr:Tr.get(),Fr:Fr.get(),Mo:Mo.get(),Du:Du.get(),Fe:Fe.get(),Ep:Ep.get(),Sa:Sa.get(),Re:Re.get(),Vi:Vi.get(),He:He.get()}}}});
+window.__zo={Cg:Cg,Dc:Dc,Rz:Rz,Pg:Pg,Pq:Pq,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

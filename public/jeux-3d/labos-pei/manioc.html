@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le gâteau de manioc · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le gâteau de manioc<small>Râper, presser, laver : le manioc se prépare avec soin</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Préparer</button><button data-e="2">2 Mélanger</button><button data-e="3">3 Cuire</button><button data-e="4">4 Détoxifier</button><button data-e="5">5 Précautions</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Préparer le manioc avec soin</h2><p>On épluche le manioc, on le râpe, puis on presse la pulpe dans un linge pour en sortir tout le jus, et on la lave. Le manioc cru est toxique : il ne faut jamais le manger sans ce travail et sans cuisson.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Mélanger</h2><p>On mélange la pulpe avec de la noix de coco râpée, du sucre, un peu de lait de coco et du beurre. L’amidon du manioc lie le gâteau.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Cuire</h2><p>On verse dans un moule bien graissé et on cuit au four. Une recette de l’océan Indien indique environ 45 minutes à 180 °C. Le gâteau est dense et un peu gluant, c’est normal.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Retirer la toxicité</h2><p>Le cyanure du manioc est surtout dans la peau. Les méthodes traditionnelles, appliquées avec soin, le font baisser : éplucher épais, tremper longtemps, râper, presser et bien cuire.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Ne jamais se fier au goût</h2><p>Le goût amer ne dit pas avec certitude si le manioc est dangereux. On suit une recette complète, on prend conseil et on ne goûte pas le manioc cru.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Sécurité : le manioc cru, surtout amer, contient de la linamarine qui libère de l’acide cyanhydrique. Il faut l’éplucher, le râper, le presser, le laver et bien le cuire. Les recettes de l’océan Indien varient (La Réunion, Maurice, Madagascar) : le labo retient des repères. Sources : FAO, recettes de La Réunion et de l’océan Indien.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Prépare du manioc en toute sécurité, puis un gâteau dense et parfumé.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-manioc.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Ra=L.curseur($('e1c'),{id:'Ra',label:"Manioc épluché et râpé",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Une pulpe fine."});
+var Pr=L.curseur($('e1c'),{id:'Pr',label:"Jus bien pressé",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Presser dans un linge pour sortir tout le jus."});
+var La=L.curseur($('e1c'),{id:'La',label:"Lavage de la pulpe",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Laver abondamment."});
+var bRa=L.barre($('e1j'),{label:"Pulpe prête",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPr=L.barre($('e1j'),{label:"Jus éliminé",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Co=L.curseur($('e2c'),{id:'Co',label:"Noix de coco",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Une bonne quantité de coco."});
+var Su=L.curseur($('e2c'),{id:'Su',label:"Sucre",min:100,max:500,step:20,val:480,fmt:function(v){return v+' g'},aide:"Environ 300 à 400 g pour 900 g de manioc."});
+var Li=L.curseur($('e2c'),{id:'Li',label:"Liquide (lait de coco)",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Pas trop, pour que le gâteau se tienne."});
+var bCo=L.barre($('e2j'),{label:"Coco juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSu=L.barre($('e2j'),{label:"Sucre juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bLi=L.barre($('e2j'),{label:"Liquide juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e3c'),{id:'Te',label:"Température du four",min:120,max:240,step:5,val:235,fmt:function(v){return v+' °C'},aide:"Autour de 180 °C."});
+var Du=L.curseur($('e3c'),{id:'Du',label:"Durée de cuisson",min:15,max:90,step:5,val:20,fmt:function(v){return v+' min'},aide:"Environ 45 minutes."});
+var Rp=L.curseur($('e3c'),{id:'Rp',label:"Repos avant de couper",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Laisse refroidir avant de couper."});
+var bTe=L.barre($('e3j'),{label:"Bon four",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bDu=L.barre($('e3j'),{label:"Bonne durée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function sur(){return (.1+.9*Ra.get()/100)*(.1+.9*Pr.get()/100)*(.2+.8*La.get()/100)}
+function pate(){return plat(Co.get(),50,80,25)*plat(Su.get(),300,400,80)*plat(Li.get(),40,65,25)}
+function four(){return plat(Te.get(),170,190,25)*plat(Du.get(),40,55,15)}
+var Pl=L.curseur($('e4c'),{id:'Pl',label:'Peau épaisse retirée',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le cyanure est beaucoup plus concentré dans la peau.'});
+var Tm=L.curseur($('e4c'),{id:'Tm',label:'Trempage prolongé',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Le trempage prolongé aide à éliminer le poison.'});
+var Cc=L.curseur($('e4c'),{id:'Cc',label:'Cuisson complète',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une cuisson rapide ne suffit pas toujours à elle seule.'});
+var bDt=L.barre($('e4j'),{label:'Manioc sans danger',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Gt=L.curseur($('e5c'),{id:'Gt',label:'Se fier au goût pour juger',min:0,max:100,step:5,val:80,fmt:function(v){return v+' %'},aide:'Le goût amer ne prouve rien : on ne s\'y fie pas.'});
+var Rc=L.curseur($('e5c'),{id:'Rc',label:'Suivre une recette complète',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les gestes se suivent dans l\'ordre, sans en sauter.'});
+var bPr=L.barre($('e5j'),{label:'Précautions respectées',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function det(){return clamp((.1+.9*Pl.get()/100)*(.3+.7*Tm.get()/100)*(.2+.8*Cc.get()/100),0,1)}
+function prc(){return clamp((1-Gt.get()/100)*.5+Rc.get()/100*.5,0,1)}
+function note(){var b0=(.06*Ra.get()/100+.14*Pr.get()/100+.1*La.get()/100+.07*plat(Co.get(),50,80,25)+.07*plat(Su.get(),300,400,80)+.07*plat(Li.get(),40,65,25)+.1*plat(Te.get(),170,190,25)+.1*plat(Du.get(),40,55,15)+.05*Rp.get()/100+.24*sur()*pate()*four());return clamp(b0*0.8+(det()*.5+prc()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Ra.set(30);Pr.set(10);La.set(10);Co.set(20);Su.set(480);Li.set(90);Te.set(235);Du.set(20);Rp.set(0);Pl.set(10);Tm.set(0);Cc.set(10);Gt.set(80);Rc.set(10);}
+function maj(){bDt.set(det()*100);bPr.set(prc()*100);bRa.set(Ra.get());bPr.set(Pr.get()*(.5+.5*La.get()/100));bCo.set(plat(Co.get(),50,80,25)*100);bSu.set(plat(Su.get(),300,400,80)*100);bLi.set(plat(Li.get(),40,65,25)*100);bTe.set(plat(Te.get(),170,190,25)*100);bDu.set(plat(Du.get(),40,55,15)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Sécurité <b>'+Math.round(sur()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un manioc déjà mieux préparé")+lg(et>=2,"Un manioc bien pressé et bien lavé")+lg(et>=3,"Un gâteau de manioc sûr, dense et parfumé")+'<p class="src">Astuce : pulpe à 90 %, jus pressé à 90 %, lavage à 90 %, coco à 65 %, 350 g de sucre, liquide à 50 %, four à 180 °C, 45 minutes, repos à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Sécurité",Math.round(sur()*100)+' %')+row("Pâte",Math.round(pate()*100)+' %')+row("Four",Te.get()+' °C')+row("Durée",Du.get()+' min')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un manioc bien traité et un gâteau dense, parfumé à la coco.":et>=1?"Bon travail. Regarde le pressage, le lavage et la cuisson.":"Le manioc est mal traité ou le gâteau mal cuit : reprends le pressage, le lavage et le four.")+'</p><p class="src">'+'Modèle pédagogique. Le manioc cru est toxique : il faut le presser, le laver et bien le cuire.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("manioc",et,"le gâteau de manioc")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f6efde","#d8b878");L.schemaEtapes(c,w,h);
+ L.etiq(c,"gâteau de manioc",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Ra,Pr,La,Co,Su,Li,Te,Du,Rp,Pl,Tm,Cc,Gt,Rc].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Pourquoi le manioc demande-t-il des précautions ?", "r": "Le manioc contient de la linamarine. Quand les cellules de la racine sont abîmées, elle libère de l’acide cyanhydrique, toxique. Il faut donc ne jamais manger le manioc cru, surtout amer.", "src": "FAO, substances toxiques et facteurs antinutritifs."}, {"q": "Comment le prépare-t-on ?", "r": "On l’épluche, on le râpe, on presse la pulpe dans un linge pour en sortir tout le jus, puis on le lave et on le cuit. Une recette mauricienne le dit clairement : presser pour faire sortir tout le jus.", "src": "Recettes de l’océan Indien (Maurice) ; Du bocal à l’assiette."}, {"q": "Quels ingrédients pour le gâteau ?", "r": "Du manioc, de la noix de coco, du sucre, souvent du lait de coco, des œufs et du beurre selon les recettes. L’amidon du manioc fait le liant. Les goûts rappellent un peu l’amande.", "src": "Du bocal à l’assiette ; Gault et Millau (recette de l’océan Indien)."}, {"q": "Combien de temps au four ?", "r": "Une recette indique 45 minutes à 180 °C. Les recettes varient selon le moule et la quantité.", "src": "Gault et Millau."}, {"q": "Le labo remplace-t-il une recette ?", "r": "Non. Il explique les gestes. Pour cuisiner du manioc, suis une recette complète, et demande conseil si tu as un doute.", "src": "Limite du labo."},
+ {q:'Où se trouve le poison ?',r:'La teneur en cyanure est beaucoup plus élevée dans la peau du manioc que dans le reste de la racine. On épluche donc largement.',src:'FAO (substances toxiques et facteurs antinutritifs)'},
+ {q:'Le goût amer est-il un signal ?',r:'Non. Le goût amer n\'indique pas avec certitude la présence de cyanure. C\'est pourquoi on ne juge jamais le manioc au goût.',src:'FAO (substances toxiques et facteurs antinutritifs)'},
+ {q:'Une simple cuisson suffit-elle ?',r:'Pas toujours. La simple cuisson à l\'eau de morceaux de racine fraîche n\'est pas une garantie, car le cyanure n\'est que partiellement libéré. Les méthodes traditionnelles, appliquées avec soin, peuvent le réduire à des niveaux non toxiques, et un trempage prolongé aide.',src:'FAO (substances toxiques et facteurs antinutritifs)'}
+]);
+L.init({jeu:"manioc",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"manioc",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Pl:Pl.get(),Tm:Tm.get(),Cc:Cc.get(),Gt:Gt.get(),Rc:Rc.get(),Ra:Ra.get(),Pr:Pr.get(),La:La.get(),Co:Co.get(),Su:Su.get(),Li:Li.get(),Te:Te.get(),Du:Du.get(),Rp:Rp.get()}}}});
+window.__mn={Pl:Pl,Tm:Tm,Cc:Cc,Gt:Gt,Rc:Rc,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

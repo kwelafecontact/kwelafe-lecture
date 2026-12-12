@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jouets lontan · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Jouets lontan<small>Toupie, cerf-volant et kotchiok kotchiok</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Choisir</button><button data-e="2">2 Monter</button><button data-e="3">3 Régler</button><button data-e="4">4 Jouer</button><button data-e="5">5 Sécurité</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Choisir le jouet et le matériau</h2><p>Les jouets lontan se fabriquaient avec ce qu’on avait : du bois, de la ficelle, des boîtes de conserve. Chaque jouet demande une taille et un poids adaptés.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Assembler</h2><p>Un jouet mal monté tourne de travers, vole mal ou casse vite. Soigne la symétrie, la solidité et la longueur de la ficelle.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Régler et essayer</h2><p>Un lest bien placé donne l’équilibre. Puis on essaie : il faut la bonne force de lancer ou le bon vent, ni trop fort, ni trop faible.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Jouer à plusieurs</h2><p>Les jeux lontan se jouent à plusieurs : course goni, roue, kanett, toupie, kotchiok kotchiok. On explique les règles avant de commencer, et chacun attend son tour.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Jouer sans risque</h2><p>Les bords des boîtes de conserve doivent être lissés ou protégés. On joue sur un espace dégagé, et un adulte garde un œil sur les plus petits.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Pour le cerf-volant, je n’ai pas trouvé de source réunionnaise précise : le labo applique des principes généraux. Sources : Académie de La Réunion, France Télévisions, Revue d’histoire.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Fabrique un jouet bien équilibré, qui tourne, vole ou tient sous les pieds.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-jouets.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Jo=L.curseur($('e1c'),{id:'Jo',label:"Jouet",min:1,max:3,step:1,val:1,fmt:function(v){return v===1?'toupie en bois':v===2?'cerf-volant':'kotchiok kotchiok'},aide:"La toupie tourne, le cerf-volant vole, le kotchiok kotchiok se marche avec des boîtes de conserve."});
+var Ta=L.curseur($('e1c'),{id:'Ta',label:"Taille",min:1,max:10,step:1,val:9,fmt:function(v){return v<=3?'petit':v<=7?'moyen':'très grand'},aide:"Le jouet doit tenir bien en main ou aux pieds."});
+var Po=L.curseur($('e1c'),{id:'Po',label:"Légèreté du matériau",min:1,max:10,step:1,val:9,fmt:function(v){return v<=3?'lourd':v<=7?'moyen':'très léger'},aide:"Une toupie aime le lourd, un cerf-volant le léger."});
+var bTa=L.barre($('e1j'),{label:"Taille adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPo=L.barre($('e1j'),{label:"Matériau adapté",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Sy=L.curseur($('e2c'),{id:'Sy',label:"Symétrie du montage",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Les deux côtés doivent être égaux."});
+var So=L.curseur($('e2c'),{id:'So',label:"Solidité (colle, nœuds)",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Les nœuds et assemblages doivent tenir."});
+var Fi=L.curseur($('e2c'),{id:'Fi',label:"Longueur de ficelle",min:20,max:300,step:10,val:250,fmt:function(v){return v+' cm'},aide:"Courte pour une toupie, longue pour un cerf-volant."});
+var bMo=L.barre($('e2j'),{label:"Montage régulier",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bFi=L.barre($('e2j'),{label:"Ficelle adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Lt=L.curseur($('e3c'),{id:'Lt',label:"Lest, pointe ou queue",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Toupie : un peu de poids bas. Cerf-volant : une queue. Kotchiok : presque rien."});
+var Fo=L.curseur($('e3c'),{id:'Fo',label:"Force du lancer ou du vent",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Chaque jouet a sa bonne force."});
+var bLt=L.barre($('e3j'),{label:"Équilibre",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bFo=L.barre($('e3j'),{label:"Jeu réussi",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var OPT={1:{ta:[4,6,2],po:[2,4,2],fi:[60,110,50],lt:[20,50,20],fo:[50,80,20]},2:{ta:[5,8,2],po:[7,10,2],fi:[200,300,50],lt:[30,60,20],fo:[30,55,20]},3:{ta:[4,7,2],po:[3,6,2],fi:[90,150,50],lt:[0,20,20],fo:[20,45,20]}};
+function pl(x,k){var r=OPT[Jo.get()][k];return plat(x,r[0],r[1],r[2])}
+function stab(){return Sy.get()/100*So.get()/100}
+function nom(){var j=Jo.get();return j===1?'toupie':j===2?'cerf-volant':'kotchiok kotchiok'}
+var Jr=L.curseur($('e4c'),{id:'Jr',label:'Nombre de joueurs',min:1,max:10,step:1,val:1,fmt:function(v){return v+(v>1?' joueurs':' joueur')},aide:'Deux à six joueurs, c\'est un bon nombre pour la plupart des jeux.'});
+var Rg=L.curseur($('e4c'),{id:'Rg',label:'Règles expliquées avant',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une règle claire évite les disputes.'});
+var Tp=L.curseur($('e4c'),{id:'Tp',label:'Chacun attend son tour',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le jeu est plus agréable quand on se respecte.'});
+var bJe=L.barre($('e4j'),{label:'Bonne partie',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Bd=L.curseur($('e5c'),{id:'Bd',label:'Bords des boîtes lissés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un bord coupant est dangereux : on le protège.'});
+var Es=L.curseur($('e5c'),{id:'Es',label:'Espace dégagé autour des joueurs',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Pas d\'obstacles autour de la zone de jeu.'});
+var Ad=L.curseur($('e5c'),{id:'Ad',label:'Adulte présent pour les plus petits',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un adulte veille sur les plus jeunes.'});
+var bSu=L.barre($('e5j'),{label:'Jeu sans risque',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function jeu(){return clamp(plat(Jr.get(),2,6,2)*(.3+.7*Rg.get()/100)*(.3+.7*Tp.get()/100),0,1)}
+function sec(){return clamp((.3+.7*Bd.get()/100)*(.3+.7*Es.get()/100)*(.4+.6*Ad.get()/100),0,1)}
+function note(){var b0=(.1*pl(Ta.get(),'ta')+.12*pl(Po.get(),'po')+.18*Sy.get()/100+.15*So.get()/100+.1*pl(Fi.get(),'fi')+.15*pl(Lt.get(),'lt')+.2*pl(Fo.get(),'fo'));return clamp(b0*0.8+(jeu()*.5+sec()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Jo.set(1);Ta.set(9);Po.set(9);Sy.set(30);So.set(30);Fi.set(250);Lt.set(90);Fo.set(10);Jr.set(1);Rg.set(10);Tp.set(10);Bd.set(10);Es.set(10);Ad.set(10);}
+function maj(){bJe.set(jeu()*100);bSu.set(sec()*100);bTa.set(pl(Ta.get(),"ta")*100);bPo.set(pl(Po.get(),"po")*100);bMo.set(Sy.get()*So.get()/100);bFi.set(pl(Fi.get(),"fi")*100);bLt.set(pl(Lt.get(),"lt")*100);bFo.set(pl(Fo.get(),"fo")*stab()*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Jouet <b>'+nom()+'</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un jouet qui fonctionne")+lg(et>=2,"Un jouet bien monté et bien équilibré")+lg(et>=3,"Un jouet réglé comme un vrai jouet d’artisan")+'<p class="src">Astuce : toupie de taille moyenne (5) et lourde (3), montage symétrique et solide, ficelle d’environ 80 cm, un peu de poids bas, lancer assez fort.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Jouet",nom())+row("Taille adaptée",Math.round(pl(Ta.get(),"ta")*100)+' %')+row("Montage",Math.round(stab()*100)+' %')+row("Équilibre",Math.round(pl(Lt.get(),"lt")*100)+' %')+row("Essai",Math.round(pl(Fo.get(),"fo")*stab()*100)+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un jouet que tout le monde voudra essayer.":et>=1?"Bon travail. Regarde la symétrie, le lest et la force de l’essai.":"Le jouet tourne mal, vole mal ou casse : reprends le montage et les réglages.")+'</p><p class="src">'+'Modèle pédagogique. Lisse les bords des boîtes de conserve et fais voler un cerf-volant loin des fils électriques.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("jouets",et,"les jouets lontan")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f2e3c5","#c9a063");L.schemaEtapes(c,w,h);
+ L.etiq(c,"jouets lontan",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Jo,Ta,Po,Sy,So,Fi,Lt,Fo,Jr,Rg,Tp,Bd,Es,Ad].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Quels étaient les jeux lontan ?", "r": "Beaucoup se jouaient avec presque rien : la course goni (dans un sac de jute), la roue (un vieux pneu poussé avec deux bâtons), les osselets, dann trou (lancer des capsules dans un trou), lastik (des élastiques), batay toupie, le kotchiok kotchiok ou le limbo.", "src": "Académie de La Réunion, fiche « Les jeux lontan »."}, {"q": "C’est quoi le kotchiok kotchiok ?", "r": "Ce sont des boîtes de conserve reliées par du fil : on place les pieds sur les boîtes, on tient le fil et on essaie de marcher sans jamais enlever les pieds.", "src": "Académie de La Réunion, fiche « Les jeux lontan »."}, {"q": "Les enfants jouaient-ils déjà à la toupie ?", "r": "Oui : des sources judiciaires du XIXe siècle montrent des enfants jouant à la toupie au coin des rues de Saint-Denis et de Saint-Pierre. Aujourd’hui un ébéniste fabrique des jouets lontan en bois : toupies, puzzles, épées.", "src": "Blanchard, Revue d’histoire du Centre d’Afrique (2025) ; France Télévisions, documentaire « Réunion des métiers lontan »."}, {"q": "Et le cerf-volant ?", "r": "Je n’ai pas trouvé de source réunionnaise précise sur la fabrication du cerf-volant. Le labo utilise les principes généraux : cadre léger et symétrique, ficelle longue, queue qui stabilise, vent modéré.", "src": "Principes généraux. Je n’ai pas de source locale."}, {"q": "Pourquoi la symétrie compte-t-elle autant ?", "r": "Un côté plus lourd ou plus grand fait tourner la toupie de travers, fait pencher le cerf-volant et décale l’équilibre des boîtes. Le lest sert à ramener le centre de gravité là où il faut.", "src": "Principe général de mécanique."}, {"q": "Quelle sécurité ?", "r": "Les bords des boîtes de conserve doivent être lissés ou protégés. Un cerf-volant se fait voler loin des fils électriques et des routes.", "src": "Prévention générale."},
+ {q:'Quels jeux lontan connaît-on ?',r:'La course goni dans un sac de jute, la roue (un vieux pneu poussé avec deux bâtons), le kanett (les billes), le kitsinn (la toupie), le kotchiok kotchiok sur des boîtes de conserve et le limbo.',src:'Académie de La Réunion (jeux lontan, fiche PSMS)'},
+ {q:'Existe-t-il encore des fabricants de jouets lontan ?',r:'Oui : un ébéniste de la trentaine, Yves Boussardon, s\'est spécialisé dans les jouets lontan en bois, comme des toupies, des puzzles et des épées, ainsi que des objets du quotidien.',src:'France Télévisions (Réunion des métiers lontan, documentaire)'},
+ {q:'Les apprend-on à l\'école ?',r:'Oui : les jeux lontan, jeux traditionnels, sont proposés comme objet d\'étude dans la mise en œuvre du créole réunionnais au collège. Les élèves peuvent les découvrir et s\'y exercer seuls ou à plusieurs.',src:'Eduscol (exemples de mise en œuvre du créole réunionnais au collège)'}
+]);
+L.init({jeu:"jouets",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"jouets",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Jr:Jr.get(),Rg:Rg.get(),Tp:Tp.get(),Bd:Bd.get(),Es:Es.get(),Ad:Ad.get(),Jo:Jo.get(),Ta:Ta.get(),Po:Po.get(),Sy:Sy.get(),So:So.get(),Fi:Fi.get(),Lt:Lt.get(),Fo:Fo.get()}}}});
+window.__jt={Jr:Jr,Rg:Rg,Tp:Tp,Bd:Bd,Es:Es,Ad:Ad,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le four à chaux · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le four à chaux<small>Corail, basalte et feu à Saint-Leu</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Charger</button><button data-e="2">2 Cuire</button><button data-e="3">3 Éteindre</button><button data-e="4">4 Utiliser</button><button data-e="5">5 Patrimoine</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Charger le four</h2><p>Le four se charge par le haut : on alterne des couches de blocs de corail et des couches de bois. Trop peu de bois, le corail ne cuit pas. Des blocs trop gros ou trop petits cuisent mal.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Cuire la chaux</h2><p>Le feu monte sous le corail. Le calcaire se transforme en chaux vive en perdant du gaz. Il faut une forte chaleur, de l’air par les ouvertures du foyer, et du temps.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Éteindre la chaux</h2><p>La chaux vive réagit très fort avec l’eau et brûle la peau. On l’éteint avec la bonne quantité d’eau, on la laisse reposer, et on se protège toujours.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>À quoi sert la chaux</h2><p>La chaux sert à construire, à bâtir des ponts et le chemin de fer, et à la sucrerie, où elle intervient dans la filtration du jus de canne. Le corail brûlé en four donne la chaux.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Un four, un témoin</h2><p>La récolte du corail a été interdite en 1969. Le four Méralikan a cessé son activité en 1995, a été inscrit aux monuments historiques en 1996 et se visite aujourd'hui.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Sources : Ministère de la Culture (notices Mérimée), TCO, Musée du Patrimoine, fiche technique du Département des Bouches-du-Rhône pour la durée des cuissons anciennes.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Produis une chaux bien cuite, bien éteinte et manipulée en sécurité.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-chaux.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Co=L.curseur($('e1c'),{id:'Co',label:"Corail chargé",min:10,max:40,step:2,val:38,fmt:function(v){return v+' paniers'},aide:"Plus on charge, plus il faut de bois et de temps."});
+var Bo=L.curseur($('e1c'),{id:'Bo',label:"Bois de chauffe",min:2,max:30,step:2,val:4,fmt:function(v){return v+' fagots'},aide:"Il faut environ la moitié en bois du corail chargé."});
+var Tb=L.curseur($('e1c'),{id:'Tb',label:"Taille des blocs de corail",min:1,max:10,step:1,val:9,fmt:function(v){return v<=3?'petits':v<=7?'moyens':'très gros'},aide:"Trop petits, ils étouffent le feu. Trop gros, le cœur reste cru."});
+var bRb=L.barre($('e1j'),{label:"Bois par rapport au corail",min:0,max:100,zones:[[0, 35, "mal"], [35, 75, "ok"], [75, 100, "warn"]],fmt:function(v){return Math.round(v)+' %'}});
+var bTb=L.barre($('e1j'),{label:"Cuisson possible à cœur",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Fe=L.curseur($('e2c'),{id:'Fe',label:"Intensité du feu",min:0,max:100,step:1,val:35,fmt:function(v){return v+' %'},aide:"Le feu doit être fort et régulier."});
+var Ai=L.curseur($('e2c'),{id:'Ai',label:"Air par les ouvertures du foyer",min:0,max:100,step:1,val:15,fmt:function(v){return v+' %'},aide:"Le foyer de Manapany avait quatre ouvertures : l’air attise le feu."});
+var Du=L.curseur($('e2c'),{id:'Du',label:"Durée de cuisson",min:6,max:72,step:2,val:10,fmt:function(v){return v+' h'},aide:"Les anciens fours à cuisson par fournées duraient de deux à quatre jours."});
+var bCh=L.barre($('e2j'),{label:"Chaleur du four",min:0,max:100,zones:[[0, 45, "mal"], [45, 60, "warn"], [60, 95, "ok"], [95, 100, "warn"]],fmt:function(v){return Math.round(v)+' %'}});
+var bCu=L.barre($('e2j'),{label:"Corail bien cuit à cœur",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ea=L.curseur($('e3c'),{id:'Ea',label:"Eau pour éteindre",min:0,max:100,step:1,val:95,fmt:function(v){return v+' %'},aide:"Trop peu : grumeaux. Trop : une boue sans force."});
+var Re=L.curseur($('e3c'),{id:'Re',label:"Temps de repos",min:0,max:30,step:1,val:1,fmt:function(v){return v+(v>1?' jours':' jour')},aide:"Plus la chaux repose, plus elle devient onctueuse."});
+var Pr=L.curseur($('e3c'),{id:'Pr',label:"Précautions (gants, lunettes, recul)",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"La chaux vive est caustique : toujours se protéger."});
+var bEx=L.barre($('e3j'),{label:"Chaux bien éteinte",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bMa=L.barre($('e3j'),{label:"Chaux onctueuse (repos)",min:0,max:100,zones:[[0, 40, "mal"], [40, 75, "warn"], [75, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSf=L.barre($('e3j'),{label:"Sécurité",min:0,max:100,zones:[[0, 50, "mal"], [50, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function chal(){return sat(Fe.get()/100*(.4+.7*Ai.get()/100))}
+function cuit(){return sat(chal()/.6)*sat(Du.get()/34)*(.35+.65*plat(Tb.get(),2,6,3))}
+function rb(){return plat(Bo.get()/Co.get(),.4,.7,.3)}
+function sur(){return chal()>.95?1:0}
+var Zm=L.curseur($('e4c'),{id:'Zm',label:'Chaux mêlée au sable',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le mortier se prépare en mêlant chaux et sable.'});
+var Zj=L.curseur($('e4c'),{id:'Zj',label:'Jus de canne filtré à la chaux',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'À Manapany, la chaux servait à la sucrerie.'});
+var Zc=L.curseur($('e4c'),{id:'Zc',label:'Chaux gardée au sec',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La chaux craint l\'humidité.'});
+var bZu=L.barre($('e4j'),{label:'Chaux bien employée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Zv=L.curseur($('e5c'),{id:'Zv',label:'Visite du four guidée',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un parcours explique l\'histoire du four.'});
+var Zp=L.curseur($('e5c'),{id:'Zp',label:'Lagon protégé du prélèvement',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On ne prélève plus de corail aujourd\'hui.'});
+var Zt=L.curseur($('e5c'),{id:'Zt',label:'Histoire transmise',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Chaque four est un morceau de patrimoine.'});
+var bZv=L.barre($('e5j'),{label:'Patrimoine respecté',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function us(){return clamp(Zm.get()/100*.4+Zj.get()/100*.3+Zc.get()/100*.3,0,1)}
+function pa(){return clamp((.3+.7*Zv.get()/100)*(.4+.6*Zp.get()/100)*(.6+.4*Zt.get()/100),0,1)}
+function note(){var b0=(.12*rb()+.08*plat(Tb.get(),2,6,3)+.3*cuit()+.15*plat(Ea.get(),55,80,15)+.1*sat(Re.get()/15)+.15*(Pr.get()/100)+.1*(1-sur()));return clamp(b0*0.8+(us()*.5+pa()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Co.set(38);Bo.set(4);Tb.set(9);Fe.set(35);Ai.set(15);Du.set(10);Ea.set(95);Re.set(1);Pr.set(30);Zm.set(10);Zj.set(10);Zc.set(10);Zv.set(10);Zp.set(10);Zt.set(10);}
+function maj(){bZu.set(us()*100);bZv.set(pa()*100);bRb.set(clamp(Bo.get()/Co.get(),0,1)*100);bTb.set(plat(Tb.get(),2,6,3)*100);bCh.set(chal()*100);bCu.set(cuit()*100);bEx.set(plat(Ea.get(),55,80,15)*100);bMa.set(sat(Re.get()/15)*100);bSf.set(Pr.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Corail <b>'+Co.get()+' paniers</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Une chaux cuite à cœur, sans excès de chaleur")+lg(et>=2,"Une chaux bien éteinte, avec du repos")+lg(et>=3,"Un travail net et fait en toute sécurité")+'<p class="src">Astuce : une trentaine de paniers de corail pour une quinzaine de fagots, des blocs moyens, un feu à 75 % avec beaucoup d’air, environ 40 heures, 70 % d’eau, trois semaines de repos et toutes les précautions.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Corail cuit à cœur",Math.round(cuit()*100)+' %')+row("Bois par rapport au corail",Math.round(Bo.get()/Co.get()*100)+' %')+row("Chaux éteinte",Math.round(plat(Ea.get(),55,80,15)*100)+' %')+row("Sécurité",Pr.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : une chaux onctueuse, prête à devenir mortier.":et>=1?"Bon travail. Regarde le rapport bois et corail, la durée du feu et le repos.":"La chaux est crue, brûlée ou dangereuse à manipuler : reprends le chargement et la cuisson.")+'</p><p class="src">'+'Modèle pédagogique. Le corail est aujourd’hui protégé : on ne le prélève plus.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("chaux",et,"la chaux de corail")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f3ece0","#b8a98c");L.schemaEtapes(c,w,h);
+ L.etiq(c,"four à chaux",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Co,Bo,Tb,Fe,Ai,Du,Ea,Re,Pr,Zm,Zj,Zc,Zv,Zp,Zt].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Pourquoi du corail pour faire de la chaux ?", "r": "Le corail est une roche calcaire. Chauffé très fort, il perd du gaz et devient de la chaux vive. La chaux produite à La Réunion venait de corail calciné, servait au mortier, à enterrer des défunts lors des épidémies et même à des usages médicaux.", "src": "Musée du Patrimoine ; TCO, dossier de presse du four à chaux de Saint-Leu."}, {"q": "Et le basalte, il donne de la chaux ?", "r": "Non. Le basalte est une roche volcanique qui ne donne pas de chaux : c’est le calcaire du corail qu’on cuit. Le basalte sert à bâtir le four : celui de Saint-Leu est en moellons et pierre de taille de basalte, sur un massif carré.", "src": "Ministère de la Culture, notice Mérimée PA97400009 (four de Saint-Leu). Le fait que le basalte ne donne pas de chaux est une connaissance générale de géologie."}, {"q": "Comment charge-t-on le four ?", "r": "Par le haut. Une rampe permet de monter blocs de corail et bois au sommet, et on alterne couches de corail et couches de bois. L’allumage se fait par le bas, par les ouvertures du foyer.", "src": "Ministère de la Culture, notice Mérimée PA97400009."}, {"q": "À quoi servait toute cette chaux ?", "r": "Au XIXe siècle elle est devenue indispensable aux grands travaux : le chemin de fer de La Réunion, construit de 1872 à 1886, et des ponts comme celui des Colimaçons ou le viaduc de la Petite Ravine à Saint-Leu.", "src": "Musée du Patrimoine ; TCO."}, {"q": "Pourquoi n’y a-t-il plus de four en activité ?", "r": "La récolte du corail dans les lagons a été interdite par la préfecture en 1969. Le four Méralikan de Saint-Leu, dernier four à chaux réunionnais, a cessé son activité en 1995. Il est inscrit aux monuments historiques depuis 1996 et appartient au TCO depuis 2013.", "src": "TCO, dossier de presse du 21 juin 2019 ; Ministère de la Culture."}, {"q": "Y avait-il d’autres fours à chaux ?", "r": "Oui. À Manapany-les-Bains (Saint-Joseph), un four cylindrique à quatre ouvertures de foyer a fonctionné jusque dans les années 1890. Il se chargeait par un gueulard au sommet.", "src": "Ministère de la Culture, notice Mérimée PA97400165."}, {"q": "Quelle température faut-il vraiment ?", "r": "Dans ce labo la chaleur est un pourcentage simplifié. En chimie générale, le calcaire se transforme en chaux vers 900 degrés. Les durées et les paniers du labo sont des modèles, pas des mesures du four Méralikan.", "src": "Connaissance générale ; fiche technique « Le four à chaux », Département des Bouches-du-Rhône (cuissons anciennes de deux à quatre jours)."},
+ {q:'Quelle est la date de fermeture du four ?',r:'La récolte du corail dans les lagons a été interdite par la préfecture en 1969, l\'activité du four Méralikan s\'est arrêtée en 1995, il a été inscrit aux monuments historiques en 1996 et le TCO en est propriétaire depuis 2013.',src:'TCO (dossier de presse, inauguration du four à chaux)'},
+ {q:'Y avait-il d\'autres fours ?',r:'Oui : à Manapany-les-Bains, un four cylindrique à quatre ouvertures de foyer a fonctionné jusque dans les années 1890. Le corail y était amené par bateau depuis les petits lagons, pour la sucrerie, où la chaux aidait à filtrer le jus de canne.',src:'POP (Mérimée, four à chaux de Manapany) ; Monumentum'},
+ {q:'Quelle est la forme du four de Saint-Leu ?',r:'Il est constitué d\'un massif carré en maçonnerie de moellons et de pierres de taille de basalte, le four lui-même étant cylindrique. Une rampe permet de monter le corail et le bois au sommet.',src:'POP (Mérimée, four à chaux de Saint-Leu)'},
+ {q:'Combien de fours à Saint-Leu ?',r:'Selon un travail d\'élèves, la commune en comptait une dizaine. Le four Méralikan est le dernier des fours à chaux réunionnais, selon le TCO. Ce que montrent les sources reste simplifié dans le labo.',src:'Collège Patu de Rosemont (travaux d\'élèves) ; TCO (dossier de presse)'}
+]);
+L.init({jeu:"chaux",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"chaux",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zm:Zm.get(),Zj:Zj.get(),Zc:Zc.get(),Zv:Zv.get(),Zp:Zp.get(),Zt:Zt.get(),Co:Co.get(),Bo:Bo.get(),Tb:Tb.get(),Fe:Fe.get(),Ai:Ai.get(),Du:Du.get(),Ea:Ea.get(),Re:Re.get(),Pr:Pr.get()}}}});
+window.__cx={Zm:Zm,Zj:Zj,Zc:Zc,Zv:Zv,Zp:Zp,Zt:Zt,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

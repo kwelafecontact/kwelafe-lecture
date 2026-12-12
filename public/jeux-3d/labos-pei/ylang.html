@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ylang-ylang · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Ylang-ylang<small>La fleur des fleurs, de l’arbre à l’huile</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillette</button><button data-e="2">2 Distillation</button><button data-e="3">3 Fractions</button><button data-e="4">4 Arbre</button><button data-e="5">5 Usage</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Cueillir les fleurs</h2><p>Les fleurs d’ylang-ylang se cueillent à la main, fraîches et mûres, tôt le matin.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Distiller à la vapeur</h2><p>Les fleurs sont distillées avec de l’eau dans un alambic au feu de bois. Règle la chauffe et la durée.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Séparer les fractions</h2><p>L’huile est recueillie en plusieurs fractions : Extra, Première, Deuxième, Troisième. Choisis quand changer de flacon.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Arbre, vent et délai</h2><p>L'ylang-ylang a été importé à La Réunion par les planteurs vers 1850. Les cyclones ont fait reculer sa culture. Après la cueillette du matin, il faut distiller vite pour garder le parfum.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>À quoi servent les fractions ?</h2><p>L'huile se récolte en fractions successives. Les premières, Extra et Première, vont à la parfumerie de luxe. Les dernières servent aux savons et aux cosmétiques.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les durées et rendements sont simplifiés. Sources : France.fr, Université de Liège, Techno-science.net.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Obtiens une huile très fine avec peu de bois.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-ylang.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+
+var He=L.curseur($('e1c'),{id:'He',label:'Heure de la cueillette',min:5,max:14,step:1,val:11,fmt:function(v){return v+' h'},aide:'Les fleurs se cueillent tôt le matin, puis partent vite à l’alambic.'});
+var Mu=L.curseur($('e1c'),{id:'Mu',label:'Fleurs mûres dans le panier',min:30,max:100,step:5,val:45,fmt:function(v){return v+' %'},aide:'Seules les fleurs fraîches et mûres donnent la belle huile.'});
+var bFr=L.barre($('e1j'),{label:'Fraîcheur des fleurs',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bMa=L.barre($('e1j'),{label:'Maturité du lot',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var Fi=L.curseur($('e2c'),{id:'Fi',label:'Chauffe sous l’alambic',min:10,max:100,step:1,val:85,fmt:function(v){return v+' %'},aide:'Plus de chauffe, une extraction plus rapide, mais une huile moins fine et plus de bois brûlé.'});
+var Du=L.curseur($('e2c'),{id:'Du',label:'Durée de la distillation',min:4,max:24,step:1,val:8,fmt:function(v){return v+' h'},aide:'Les sources parlent de 12 à 20 heures.'});
+var bEx=L.barre($('e2j'),{label:'Huile extraite des fleurs',min:0,max:100,zones:[[0,60,'warn'],[60,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bQu=L.barre($('e2j'),{label:'Finesse de l’huile',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bBo=L.barre($('e2j'),{label:'Bois consommé',min:0,max:100,zones:[[0,50,'ok'],[50,80,'warn'],[80,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
+var Xe=L.curseur($('e3c'),{id:'Xe',label:'Fin de la fraction Extra',min:.5,max:4,step:.5,val:3.5,fmt:function(v){return fr(v)+' h'},aide:'La fraction Extra se prélève dans les deux premières heures.'});
+var Ds=L.curseur($('e3c'),{id:'Ds',label:'Début de la Troisième fraction',min:6,max:16,step:1,val:14,fmt:function(v){return v+' h'},aide:'La Deuxième arrive vers 8 h, la Troisième après 12 h environ.'});
+var bXe=L.barre($('e3j'),{label:'Finesse de la fraction Extra',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+var bTr=L.barre($('e3j'),{label:'Tri des fractions',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
+function fraich(){return plat(He.get(),5,8,3)}
+function mature(){return Mu.get()/100}
+function extrait(){var f=Fi.get()/100;return 1-Math.exp(-Du.get()*(.07+.1*f))}
+function finesse(){return clamp(1-Math.max(0,Fi.get()/100-.7)*1.2,.4,1)}
+function bois(){return clamp(Du.get()/24*(.3+Fi.get()/100*1.2),0,1)}
+function huile(){return 2*extrait()*(.6+.4*fraich())*(.7+.3*mature())}
+function pExtra(){return plat(Xe.get(),.5,2,1)}
+function pTri(){return plat(Ds.get(),8,12,3)}
+var Vt=L.curseur($('e4c'),{id:'Vt',label:'Arbres abrités du vent',min:0,max:100,step:5,val:20,fmt:function(v){return v+' %'},aide:'Un arbre abrité résiste mieux aux cyclones.'});
+var Dd=L.curseur($('e4c'),{id:'Dd',label:'Heures entre cueillette et distillation',min:0,max:24,step:1,val:12,fmt:function(v){return v+(v>1?' heures':' heure')},aide:'Les fleurs sont distillées quelques heures après la cueillette du matin.'});
+var bAr=L.barre($('e4j'),{label:'Arbre et fleurs préservés',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Pf=L.curseur($('e5c'),{id:'Pf',label:'Fractions réservées à la parfumerie fine',min:0,max:5,step:1,val:0,fmt:function(v){return v},aide:'Trois fractions sont destinées à la parfumerie de luxe.'});
+var Sc=L.curseur($('e5c'),{id:'Sc',label:'Fractions pour savons et cosmétiques',min:0,max:5,step:1,val:0,fmt:function(v){return v},aide:'Deux fractions embaument les produits cosmétiques et les savons.'});
+var bUs=L.barre($('e5j'),{label:'Fractions bien orientées',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function arbre(){return clamp(Vt.get()/100*.5+plat(Dd.get(),0,5,8)*.5,0,1)}
+function usage(){return clamp(plat(Pf.get(),3,3,1.2)*.6+plat(Sc.get(),2,2,1.2)*.4,0,1)}
+function note(){var b0=(.2*fraich()+.1*mature()+.2*extrait()+.1*finesse()+.1*(1-bois())+.15*pExtra()+.15*pTri());return clamp(b0*0.8+(arbre()*.5+usage()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){He.set(11);Mu.set(45);Fi.set(85);Du.set(8);Xe.set(3.5);Ds.set(14);Vt.set(20);Dd.set(12);Pf.set(0);Sc.set(0);}
+function maj(){bAr.set(arbre()*100);bUs.set(usage()*100);bFr.set(fraich()*100);bMa.set(mature()*100);bEx.set(extrait()*100);bQu.set(finesse()*100);bBo.set(bois()*100);bXe.set(pExtra()*100);bTr.set(pTri()*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Huile <b>'+fr(huile(),2)+' kg / 100 kg</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,'Une huile correcte à partir de fleurs fraîches')+lg(et>=2,'Une belle extraction et un bon tri')+lg(et>=3,'Une huile très fine, peu de bois brûlé')+'<p class="src">Astuce : cueille des fleurs bien mûres avant 8 h, distille 14 à 18 heures sans trop chauffer, sépare l’Extra avant 2 h.</p>'}
+function bilan(){var et=etoiles();
+ var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Fleurs distillées</td><td style="text-align:right">100 kg</td></tr><tr><td>Huile obtenue (modèle)</td><td style="text-align:right"><b>'+fr(huile(),2)+' kg</b></td></tr><tr><td>Fraîcheur des fleurs</td><td style="text-align:right">'+Math.round(fraich()*100)+' %</td></tr><tr><td>Bois consommé</td><td style="text-align:right">'+Math.round(bois()*100)+' %</td></tr></table>';
+ h+='<p>'+(et>=3?'Superbe : une huile très fine avec peu de bois.':et>=1?'Bonne huile. Regarde la fraîcheur et le tri des fractions.':'Huile décevante : cueille plus tôt et distille plus longtemps.')+'</p><p class="src">Modèle pédagogique : environ 2 kg d’huile pour 100 kg de fleurs (une source parle de 1 %). La production se fait surtout aux Comores, à Madagascar et à Mayotte.</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner('ylang',et,'huile d’ylang-ylang')}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,k=wz.cur();
+ L.fond(c,w,h,'#f6efc8','#d9c274');c.fillStyle='#6a4a2a';c.fillRect(w*.3,h*.45,w*.04,h*.35);c.fillStyle='#4a8a3a';c.beginPath();c.arc(w*.32,h*.38,h*.17,0,7);c.fill();
+ c.fillStyle='#f0d84a';for(var i=0;i<14;i++){c.beginPath();c.arc(w*.2+((i*53)%(w*.25)),h*.28+((i*37)%(h*.2)),5,0,7);c.fill()}
+ c.fillStyle='#b9772e';L.rr(c,w*.6,h*.4,w*.2,h*.38,14);c.fill();L.etiq(c,'fleurs d’ylang-ylang',w/2,h*.9,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[He,Mu,Fi,Du,Xe,Ds,Vt,Dd,Pf,Sc].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Combien de fleurs pour un peu d’huile ?", "r": "Environ 100 kg de fleurs pour 2 kg d’huile essentielle, soit autour de 2 %. Une autre source parle plutôt de 1 % : le rendement dépend des fleurs et de la distillation.", "src": "France.fr (Mayotte) ; Pharma GDD ; ChemicalBook"}, {"q": "Pourquoi plusieurs fractions ?", "r": "L’ylang-ylang est distillé en une seule fois, mais on change de flacon au cours de la distillation. On distingue cinq qualités : Extra S, Extra, Première, Deuxième et Troisième. Les trois premières vont à la parfumerie de luxe, les deux autres aux cosmétiques et aux savons.", "src": "France.fr, « 5 minutes pour tout savoir sur l’ylang-ylang de Mayotte »"}, {"q": "Combien de temps dure la distillation ?", "r": "De 12 à 20 heures. Les meilleures fractions sont recueillies dans les deux premières heures, et le distillateur ajoute des fleurs au fil de la chauffe.", "src": "Techno-science.net, article « ylang ylang »"}, {"q": "Et à La Réunion ?", "r": "L’arbre a été introduit à La Réunion par les planteurs dans les années 1850. On rapporte environ 200 000 arbres en 1909, puis un abandon à cause des cyclones. Aujourd’hui, la filière vit surtout aux Comores, à Madagascar et à Mayotte.", "src": "Université de Liège (travail sur le terroir de Mayotte) ; Techno-science.net"}, {"q": "Comment cueille-t-on les fleurs ?", "r": "À la main, fraîches et mûres, tôt le matin, toute l’année : les rendements sont plus élevés en saison sèche. Les arbres sont taillés à 2 ou 3 mètres pour faciliter la cueillette.", "src": "Université de Liège (Benini et al.) ; France.fr ; ChemicalBook"},
+ {q:'Depuis quand l\'ylang-ylang est-il à La Réunion ?',r:'Il a été importé dans l\'océan Indien, notamment à La Réunion, par les planteurs dans les années 1850, puis introduit à Madagascar et dans l\'archipel des Comores.',src:'Aurélie Hick, mémoire de fin d\'études (Gembloux, Mayotte)'},
+ {q:'Pourquoi la culture a-t-elle reculé ?',r:'En 1909, on rapporte 200 000 arbres à ylang-ylang à La Réunion, mais la culture a ensuite été abandonnée en raison de la fréquence des cyclones.',src:'Techno-science.net (ylang-ylang)'},
+ {q:'Combien de fractions distingue-t-on ?',r:'On distingue cinq qualités ou fractions : Extra S, Extra, Première, Deuxième et Troisième, selon la densité de l\'essence. Les trois premières vont à la parfumerie de luxe, les deux autres aux cosmétiques et aux savons.',src:'France.fr (ylang-ylang de Mayotte)'},
+ {q:'Combien de temps dure la distillation ?',r:'Selon les sources, elle dure de 12 à 24 heures, avec des fractions prélevées à intervalles. L\'Extra se récupère dans les une à deux premières heures.',src:'France.fr ; Première Peau ; ChemicalBook'},
+ {q:'Qui a lancé la distillation de la fleur ?',r:'La distillation des fleurs d\'ylang-ylang aurait été lancée à Manille, aux Philippines, vers 1860, par un marin nommé Albert Schwenger.',src:'Techno-science.net (ylang-ylang)'}
+]);
+L.init({jeu:'ylang',onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:'ylang',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Vt:Vt.get(),Dd:Dd.get(),Pf:Pf.get(),Sc:Sc.get(),He:He.get(),Mu:Mu.get(),Fi:Fi.get(),Du:Du.get(),Xe:Xe.get(),Ds:Ds.get()}}}});
+window.__yl={Vt:Vt,Dd:Dd,Pf:Pf,Sc:Sc,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

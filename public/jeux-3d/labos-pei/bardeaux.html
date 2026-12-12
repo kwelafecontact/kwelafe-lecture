@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Les bardeaux de tamarin · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Les bardeaux de tamarin<small>Couvrir une case créole avec du bois des Hauts</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Choisir</button><button data-e="2">2 Fendre</button><button data-e="3">3 Poser</button><button data-e="4">4 Protéger</button><button data-e="5">5 Patrimoine</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Choisir le bois</h2><p>Le tamarin des Hauts est un arbre endémique de La Réunion. Il pousse lentement : sa sylviculture demande 60 à 100 ans de soins. On choisit un arbre âgé, aux fibres droites, dans une forêt gérée.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Fendre et sécher</h2><p>Le bardeau se fend dans le sens des fibres : il ne casse pas et laisse couler l’eau. Une planchette trop épaisse pèse sur la charpente, trop mince elle se brise. On la laisse sécher avant la pose.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Poser sur le toit</h2><p>On pose les bardeaux en rangées qui se recouvrent, comme des écailles. Il faut une bonne pente pour que la pluie coule, et une fixation solide pour résister aux vents de cyclone.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Protéger le bois</h2><p>Un bois fraîchement abattu peut être abîmé par des champignons qui le colorent. Une fois posé, un bon débord de toiture protège les murs de la pluie.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Un arbre du patrimoine</h2><p>Le tamarin des Hauts pousse dans les forêts d'altitude et se voit à Bélouve, Bébour ou au Maïdo. Sa sylviculture demande 60 à 100 ans de soins : on l'utilise avec respect.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Mes sources confirment que les bardeaux de tamarin étaient fabriqués à La Réunion et posés en couverture, mais décrivent peu les gestes et les mesures : les valeurs viennent d’usages généraux du bardeau fendu. Sources : CIRAD (Bois et forêts des tropiques), ONF, Département de La Réunion, CIRAD fiche bardeau.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Fabrique et pose des bardeaux de tamarin qui protègent bien la toiture.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-bardeaux.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Ag=L.curseur($('e1c'),{id:'Ag',label:"Âge de l’arbre",min:20,max:120,step:5,val:30,fmt:function(v){return v+' ans'},aide:"Un bois mûr est plus dur et plus durable."});
+var Fm=L.curseur($('e1c'),{id:'Fm',label:"Fibres droites",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Un bois aux fibres droites se fend proprement."});
+var Or=L.curseur($('e1c'),{id:'Or',label:"Origine du bois",min:1,max:2,step:1,val:1,fmt:function(v){return v===1?'arbre pris en forêt naturelle':'forêt gérée et replantée'},aide:"Choisis un bois issu d’une forêt gérée, qui se renouvelle."});
+var bAg=L.barre($('e1j'),{label:"Arbre mûr",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bOr=L.barre($('e1j'),{label:"Bois responsable",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ep=L.curseur($('e2c'),{id:'Ep',label:"Épaisseur du bardeau",min:4,max:25,step:1,val:22,fmt:function(v){return v+' mm'},aide:"Ni trop épais, ni trop fragile."});
+var Lg=L.curseur($('e2c'),{id:'Lg',label:"Longueur du bardeau",min:20,max:60,step:2,val:24,fmt:function(v){return v+' cm'},aide:"Des bardeaux fendus font souvent 25 à 35 cm."});
+var Sf=L.curseur($('e2c'),{id:'Sf',label:"Fendu dans le sens des fibres",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Scier coupe les fibres : l’eau pénètre."});
+var Sc=L.curseur($('e2c'),{id:'Sc',label:"Séchage",min:0,max:12,step:1,val:1,fmt:function(v){return v+(v>1?' semaines':' semaine')},aide:"Un bois sec ne se déforme plus."});
+var bEp=L.barre($('e2j'),{label:"Bonne épaisseur",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSf=L.barre($('e2j'),{label:"Fibres respectées",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bSc=L.barre($('e2j'),{label:"Bois bien sec",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Re=L.curseur($('e3c'),{id:'Re',label:"Recouvrements",min:1,max:5,step:1,val:1,fmt:function(v){return v+(v>1?' couches':' couche')},aide:"Trois couches se recouvrent en général : toit étanche et durable."});
+var Pe=L.curseur($('e3c'),{id:'Pe',label:"Pente du toit",min:10,max:60,step:2,val:14,fmt:function(v){return v+' °'},aide:"Pas trop plate : l’eau doit s’écouler vite."});
+var Fx=L.curseur($('e3c'),{id:'Fx',label:"Fixation (clous, liteaux)",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le toit doit tenir sous le vent."});
+var bRe=L.barre($('e3j'),{label:"Toit étanche",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPe=L.barre($('e3j'),{label:"Bonne pente",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bFx=L.barre($('e3j'),{label:"Toit bien fixé",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function bois(){return plat(Ag.get(),60,100,20)*(.4+.6*Fm.get()/100)}
+function etanche(){return plat(Re.get(),3,3,1)*(.5+.5*Sf.get()/100)}
+var Zh=L.curseur($('e4c'),{id:'Zh',label:'Bois travaillé tôt après l\'abattage',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Des champignons colorent vite un bois laissé humide.'});
+var Zd=L.curseur($('e4c'),{id:'Zd',label:'Débord de toiture',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un toit qui déborde protège la façade.'});
+var Zv=L.curseur($('e4c'),{id:'Zv',label:'Air qui circule sous le toit',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le bois sèche mieux et dure plus longtemps.'});
+var bZh=L.barre($('e4j'),{label:'Bois bien protégé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Zr=L.curseur($('e5c'),{id:'Zr',label:'Arbres choisis avec soin',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On n\'abat que ce que l\'on peut remplacer.'});
+var Za=L.curseur($('e5c'),{id:'Za',label:'Bois entièrement utilisé',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Chaque chute trouve un usage.'});
+var Zs=L.curseur($('e5c'),{id:'Zs',label:'Jeunes arbres plantés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les tamarins de demain sont plantés aujourd\'hui.'});
+var bZr=L.barre($('e5j'),{label:'Ressource respectée',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function pr(){return clamp((.3+.7*Zh.get()/100)*(.3+.7*Zd.get()/100)*(.5+.5*Zv.get()/100),0,1)}
+function re(){return clamp(Zr.get()/100*.4+Za.get()/100*.3+Zs.get()/100*.3,0,1)}
+function note(){var b0=(.08*plat(Ag.get(),60,100,20)+.1*Fm.get()/100+.07*(Or.get()-1)+.12*plat(Ep.get(),8,14,4)+.07*plat(Lg.get(),25,35,8)+.12*Sf.get()/100+.07*sat(Sc.get()/6)+.12*plat(Re.get(),3,3,1)+.1*plat(Pe.get(),28,45,10)+.1*Fx.get()/100+.05*etanche());return clamp(b0*0.8+(pr()*.5+re()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Ag.set(30);Fm.set(30);Or.set(1);Ep.set(22);Lg.set(24);Sf.set(30);Sc.set(1);Re.set(1);Pe.set(14);Fx.set(20);Zh.set(10);Zd.set(10);Zv.set(10);Zr.set(10);Za.set(10);Zs.set(10);}
+function maj(){bZh.set(pr()*100);bZr.set(re()*100);bAg.set(plat(Ag.get(),60,100,20)*100);bOr.set((Or.get()-1)*100);bEp.set(plat(Ep.get(),8,14,4)*100);bSf.set(Sf.get());bSc.set(sat(Sc.get()/6)*100);bRe.set(plat(Re.get(),3,3,1)*100);bPe.set(plat(Pe.get(),28,45,10)*100);bFx.set(Fx.get());
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Toit <b>'+Math.round(etanche()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Un toit qui couvre")+lg(et>=2,"Des bardeaux bien fendus et bien posés")+lg(et>=3,"Un toit étanche, fixé, avec un bois de forêt gérée")+'<p class="src">Astuce : arbre de 80 ans, fibres à 90 %, forêt gérée, 10 mm d’épaisseur, 30 cm, fendu à 90 %, 6 semaines de séchage, 3 couches, pente de 36 degrés, fixation à 90 %.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Bois",Math.round(bois()*100)+' %')+row("Toit étanche",Math.round(etanche()*100)+' %')+row("Pente",Pe.get()+' °')+row("Fixation",Fx.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : un toit de bardeaux de tamarin, étanche et solide.":et>=1?"Bon travail. Regarde la pente, les recouvrements et la fixation.":"Le toit fuit ou se détache : reprends le fendage, la pente et la fixation.")+'</p><p class="src">'+'Modèle pédagogique. Les mesures sont des repères généraux, pas des normes de chantier.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("bardeaux",et,"les bardeaux de tamarin")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f1e4cc","#b98a52");L.schemaEtapes(c,w,h);
+ L.etiq(c,"bardeaux de tamarin",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Ag,Fm,Or,Ep,Lg,Sf,Sc,Re,Pe,Fx,Zh,Zd,Zv,Zr,Za,Zs].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Qu’est-ce que le tamarin des Hauts ?", "r": "C’est un arbre endémique de La Réunion (Acacia heterophylla), qui couvre de grandes surfaces en altitude. Il ne faut pas le confondre avec le tamarin des Indes, qui est exotique et envahissant.", "src": "ONF et CIRAD, Bois et forêts des tropiques ; Département de La Réunion."}, {"q": "Pourquoi ce bois est-il précieux ?", "r": "Sa sylviculture demande 60 à 100 ans de soins. Le tamarin est aussi très recherché pour le mobilier créole, et la demande des artisans est très supérieure à ce qui est disponible.", "src": "Département de La Réunion ; CIRAD, Bois et forêts des tropiques."}, {"q": "Faisait-on des toits en bardeaux de tamarin ?", "r": "Oui : le tamarin était utilisé dans l’habitat créole en couverture traditionnelle, sous forme de bardeaux. Une étude parle aussi de bardeaux de tamarin fabriqués localement, avec de nombreux avantages pour l’environnement.", "src": "CIRAD, Bois et forêts des tropiques (1991) ; étude sur l’usage du bois dans les bâtiments à La Réunion."}, {"q": "Comment fend-on un bardeau ?", "r": "Un bardeau fendu est détaché du bois dans le sens des fibres, avec un outil tranchant. Les mesures exactes à La Réunion ne figurent pas dans mes sources : le labo reprend des repères généraux.", "src": "Fédération française du bâtiment ; Institut national des métiers d’art."}, {"q": "Combien de couches sur un toit ?", "r": "Une fiche du CIRAD sur la pose des bardeaux recommande trois recouvrements pour une bonne étanchéité et une usure convenable. Pour les abris peu exposés, une pente de 30 degrés est admise.", "src": "CIRAD, fiche technique sur le bardeau."}, {"q": "Les mesures du labo sont-elles exactes ?", "r": "Non. Mes sources montrent que le savoir-faire a existé mais ne donnent pas toutes les mesures. Les valeurs servent à comprendre le rôle de chaque geste. Un charpentier ou couvreur pourra les corriger.", "src": "Limite de mes sources."},
+ {q:'Où voit-on des tamarins des Hauts ?',r:'À Bélouve, Bébour, au Maïdo, au Grand Bénare, dans la Plaine des Fougères, la Plaine des Chicots, le fond de la rivière de l\'Est, les hauts de Saint-Joseph et la Plaine des Tamarins de Mafate.',src:'Département de La Réunion (ENS tamarinaie)'},
+ {q:'Combien de recouvrements pour un toit ?',r:'Une fiche technique du CIRAD sur le bardeau de wapa demande trois recouvrements, ce qui correspond à une étanchéité et une usure naturelle convenables. Pour les abris moins exposés, la pente peut descendre à 30 degrés.',src:'CIRAD-Forêt (le bardeau de wapa, fiche technique)'},
+ {q:'Le tamarin sert-il encore ?',r:'Oui : des bardeaux de tamarin fabriqués localement habillent des façades de bâtiments récents. Le bois de tamarin des Hauts est cité parmi les essences indigènes pour une valorisation durable.',src:'Dossier de bâtiment (s-pass.org) ; Département de La Réunion (dossier Maïdo, 2019)'},
+ {q:'Est-ce un arbre à ne pas confondre ?',r:'Oui : il ne faut pas le confondre avec le tamarin pays qui donne des fruits, le tamarin de l\'Inde exotique et envahissant, ou le petit tamarin des Hauts, lui aussi endémique mais bien plus petit.',src:'Département de La Réunion (ENS tamarinaie)'}
+]);
+L.init({jeu:"bardeaux",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"bardeaux",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zh:Zh.get(),Zd:Zd.get(),Zv:Zv.get(),Zr:Zr.get(),Za:Za.get(),Zs:Zs.get(),Ag:Ag.get(),Fm:Fm.get(),Or:Or.get(),Ep:Ep.get(),Lg:Lg.get(),Sf:Sf.get(),Sc:Sc.get(),Re:Re.get(),Pe:Pe.get(),Fx:Fx.get()}}}});
+window.__bd={Zh:Zh,Zd:Zd,Zv:Zv,Zr:Zr,Za:Za,Zs:Zs,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

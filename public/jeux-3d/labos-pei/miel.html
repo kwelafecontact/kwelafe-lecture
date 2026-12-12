@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="2" class="on">Normal</button><button data-v="5">Vite</button></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <div class="etapes" id="etapes"><button data-e="1">1 Butinage</button><button data-e="2">2 La ruche</button><button data-e="3">3 La récolte</button><button data-e="4">4 Miels péi</button></div>
 <div id="e1"><h2>Le butinage</h2><p>Touche les fleurs : une butineuse part chercher du nectar et le rapporte dans son jabot. Il faut beaucoup de voyages ! Choisis plusieurs fleurs de La Réunion.</p><div id="e1i"></div><div class="ligne"><button class="btn vert" id="bTo2">Porter le nectar à la ruche ›</button></div></div>
 <div id="e2"><h2>Dans la ruche</h2><p>Le nectar contient beaucoup d'eau. Les abeilles se le passent de bouche en bouche (l'<b>invertase</b> casse le sucre) et battent des ailes pour l'assécher. Quand il est assez sec, elles posent un opercule de cire.</p><div id="e2c"></div><div id="e2j"></div><div class="ligne"><button class="btn gros" id="bDepot">Déposer le nectar dans les alvéoles</button><button class="btn" id="bForce">Forcer l'opercule</button></div><div id="e2a"></div></div>
@@ -17,7 +17,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les vitesses sont accélérées et les chiffres de la ruche simplifiés. Il montre le rôle de chaque réglage, pas le détail réel d'une colonie.</p></div>
 <div class="volet" id="v3"><h2>Le défi de l'apiculteur</h2><p>Fais mûrir le nectar sans qu'il fermente, puis récolte sans casser les rayons.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-miel.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,G={},etape=1;
@@ -124,7 +124,7 @@ $('bPot').onclick=function(){if(X.pot||!X.ext||!X.ext.fini)return;
   var kg=bons*.07*X.yield*(1-X.casse);X.pots=Math.floor(kg/.25*10)/10;X.potsEnt=Math.floor(kg/.25);X.kg=kg;
   var bad=R.cells.filter(function(c){return c.fill&&(c.fer||c.risque)}).length;
   var et=0;if(X.potsEnt>=1&&bad===0)et=1;if(et&&X.potsEnt>=4&&X.yield>=.85)et=2;if(et===2&&X.potsEnt>=6&&X.yield>=.88&&X.casse<=.05)et=3;
-  var pb=L.modeProbleme(),lt=pb?et*3:(et>0?2:0);
+  var pb=true,lt=pb?et*3:(et>0?2:0);
   snd.jingle();L.fxCentre('confettis',.7);
   $('e3j').innerHTML='<div class="'+(et>=2?'bravo':'alerte')+'">Récolte : <b>'+kg.toFixed(2).replace('.',',')+' kg</b> de miel de '+SRC[R.src].nom.toLowerCase()+', soit <b>'+X.potsEnt+' pot'+(X.potsEnt>1?'s':'')+' de 250 g</b>. Pour chaque pot, plus de 70 abeilles ont travaillé toute leur vie.</div><div class="etoiles">'+('★'.repeat(et)+'☆'.repeat(3-et))+'</div>'+(bad?'<p class="doux">'+bad+' alvéole(s) trop humides ont été mises de côté.</p>':'')+'<div class="ligne"><button class="btn gros" id="bRej">Refaire une récolte</button><button class="btn" id="bV4">Les miels de La Réunion ›</button></div>';
   $('bRej').onclick=function(){nvB();nvR();nvX();aller(1)};$('bV4').onclick=function(){aller(4)};
@@ -149,7 +149,7 @@ function miels(){
 function majDefi(et){
   function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
   var pct=bonsPct();
-  $('defi').innerHTML=l(!!X.potsEnt,'Récolter au moins 1 pot sans miel fermenté ★')+l(X.potsEnt>=4&&X.yield>=.85,'Récolter 4 pots, avec 85 % du miel extrait ★★')+l(X.potsEnt>=6&&X.yield>=.88&&X.casse<=.05,'6 pots, 88 % extrait et presque aucun rayon cassé ★★★')+'<p class="doux">Alvéoles de bon miel en ce moment : '+Math.round(pct)+' %. Étoiles et letchis se gagnent en mode « Mi rode problèm » (3 letchis par étoile).</p><p class="src">Astuce : plus tu as de butineuses et de voyages, plus tu auras de pots. Beaucoup de ventileuses assèchent vite, mais l\'humidité de l\'air compte.</p>';
+  $('defi').innerHTML=l(!!X.potsEnt,'Récolter au moins 1 pot sans miel fermenté')+l(X.potsEnt>=4&&X.yield>=.85,'Récolter 4 pots, avec 85 % du miel extrait')+l(X.potsEnt>=6&&X.yield>=.88&&X.casse<=.05,'6 pots, 88 % extrait et presque aucun rayon cassé')+'<p class="doux">Alvéoles de bon miel en ce moment : '+Math.round(pct)+' %. Les letchis se gagnent en réussissant le labo.</p><p class="src">Astuce : plus tu as de butineuses et de voyages, plus tu auras de pots. Beaucoup de ventileuses assèchent vite, mais l\'humidité de l\'air compte.</p>';
 }
 $('bExt').onclick=$('bExt').onclick;
 
@@ -236,7 +236,7 @@ function dessin4(c,w,h,t){
     c.fillStyle='#fff';c.font='600 14px system-ui';c.textAlign='center';c.fillText(SRC[k].nom,x+jw/2,y+jw*1.5+16);c.textAlign='left';
     if(R.src===k&&X.pot){c.fillStyle='#f2c230';c.fillText('ta récolte',x+jw*.15,y-8)}})
 }
-function dessine(){var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;({1:dessin1,2:dessin2,3:dessin3,4:dessin4})[etape](c,w,h,t)}
+function dessine(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),t=performance.now()/1000,w=cv.w,h=cv.h;({1:dessin1,2:dessin2,3:dessin3,4:dessin4})[etape](c,w,h,t)}
 function ui(){
   var hud='';
   if(etape===1){var e=$('e1n');if(e)e.textContent=B.tot;hud='<span>Voyages <b>'+B.tot+'</b></span><span>Letchi <b>'+B.trips.letchi+'</b></span><span>Baies roses <b>'+B.trips.baies+'</b></span><span>Tan rouge <b>'+B.trips.tan+'</b></span>'}
@@ -255,6 +255,12 @@ function update(dt){
 L.faune('gecko');L.init({jeu:'miel',onMode:function(){majDefi()}});
 aller(1);
 L.loop(update,dessine);
+/* Vue 3D facultative de la ruche (station 2) : le butinage et la récolte restent en 2D, ils se jouent au doigt sur le dessin */
+if(window.Labo3D)Labo3D.monter({labo:'miel',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
+  quand:function(){return etape===2},
+  lire:function(){return{R:R,col:SRC[R.src||'letchi'].col,F:G.fan.get()}},
+  surTouche:function(i){R.sel=i;snd.pop(.12,600)}});
 window.__m={get R(){return R},get X(){return X},get B(){return B},go:aller,dep:function(){$('bDepot').click()}};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

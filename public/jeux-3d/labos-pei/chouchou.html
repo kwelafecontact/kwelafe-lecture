@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La paille de chouchou · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>La paille de chouchou<small>Tresser les fibres de la liane, à Salazie</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Cueillir</button><button data-e="2">2 Fibres</button><button data-e="3">3 Tresser</button><button data-e="4">4 Façonner</button><button data-e="5">5 Tout sert</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Cueillir les lianes</h2><p>On cueille les lianes du chouchou à la main, comme lontan, en choisissant les plus belles. On en laisse sur pied pour que la plante continue de pousser.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Préparer les fibres</h2><p>On coupe les lianes en lanières, on gratte l’écorce, puis on échaude pour blanchir. On obtient des rubans blancs et argentés.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Tresser</h2><p>On apprend à tresser la paille pas à pas : régularité, bonne tension, patience. Une fine tresse sert à faire un marque-page ou des boucles d’oreilles, une plus grande à faire un panier, un chapeau ou un bertel.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Du ruban à l'objet</h2><p>Une fine tresse sert à faire un marque-page ou des boucles d'oreilles. Une tresse plus longue fait un panier, un chapeau ou un bertel. On assemble avec soin.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Rien ne se perd</h2><p>Le chouchou est entièrement utile : le fruit et les pousses se cuisinent, et les tiges sèches se tressent. On le mange même en quiche, à Hell-Bourg.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Ma source décrit les étapes (cueillette, coupe, grattage, échaudage, tressage) mais ne donne ni durées, ni séchage : les valeurs du labo sont des repères. Sources : Réunion Tourisme (atelier de paille de chouchou à Salazie).</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Prépare de belles fibres blanches et tresse-les régulièrement.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-chouchou.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Be=L.curseur($('e1c'),{id:'Be',label:"Beauté des lianes choisies",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Longues, souples, sans défaut."});
+var Qu=L.curseur($('e1c'),{id:'Qu',label:"Lianes cueillies",min:1,max:30,step:1,val:26,fmt:function(v){return v+' lianes'},aide:"Prends ce qu’il faut pour le travail."});
+var Lp=L.curseur($('e1c'),{id:'Lp',label:"Part laissée sur pied",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Laisse de quoi repousser."});
+var bBe=L.barre($('e1j'),{label:"Lianes de qualité",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bLp=L.barre($('e1j'),{label:"Plante ménagée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Co=L.curseur($('e2c'),{id:'Co',label:"Lanières coupées régulièrement",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Même largeur pour tresser régulièrement."});
+var Gr=L.curseur($('e2c'),{id:'Gr',label:"Grattage soigné",min:0,max:100,step:1,val:25,fmt:function(v){return v+' %'},aide:"Un couteau à beurre ou une semelle de tong peuvent servir."});
+var Ec=L.curseur($('e2c'),{id:'Ec',label:"Échaudage (blanchiment)",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Assez pour blanchir, pas trop pour ne pas abîmer."});
+var bCo=L.barre($('e2j'),{label:"Lanières régulières",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bGr=L.barre($('e2j'),{label:"Fibres propres",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bEc=L.barre($('e2j'),{label:"Fibres blanches",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Te=L.curseur($('e3c'),{id:'Te',label:"Tension de la tresse",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Ni trop lâche, ni trop serrée."});
+var Rg=L.curseur($('e3c'),{id:'Rg',label:"Régularité des gestes",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Les mêmes gestes, rang après rang."});
+var Pa=L.curseur($('e3c'),{id:'Pa',label:"Temps de travail",min:1,max:10,step:1,val:1,fmt:function(v){return v+(v>1?' heures':' heure')},aide:"Une tresse s’apprend avec de la patience."});
+var bTe=L.barre($('e3j'),{label:"Bonne tension",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bRg=L.barre($('e3j'),{label:"Tresse régulière",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bPa=L.barre($('e3j'),{label:"Patience",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function fibres(){return (.3+.7*Be.get()/100)*(.3+.7*Co.get()/100)*(.3+.7*Gr.get()/100)*(.3+.7*plat(Ec.get(),50,75,20))}
+function tresse(){return plat(Te.get(),45,70,20)*(.2+.8*Rg.get()/100)*(.3+.7*sat(Pa.get()/6))}
+var Fn=L.curseur($('e4c'),{id:'Fn',label:'Finesse de la tresse',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Fine pour les bijoux, plus large pour un panier.'});
+var Ob=L.curseur($('e4c'),{id:'Ob',label:'Tresse assez longue pour l\'objet',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La longueur de tresse dépend de l\'objet choisi.'});
+var Cs=L.curseur($('e4c'),{id:'Cs',label:'Assemblage soigné',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une couture régulière tient l\'objet.'});
+var bFa=L.barre($('e4j'),{label:'Bel objet',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Ut=L.curseur($('e5c'),{id:'Ut',label:'Fruit et pousses cuisinés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Gratin, soupe, confiture, ou pousses en fricassée.'});
+var Sc=L.curseur($('e5c'),{id:'Sc',label:'Tiges sèches tressées',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les tiges sèches deviennent paille à tresser.'});
+var bTo=L.barre($('e5j'),{label:'Rien de perdu',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function fac(){return clamp((.3+.7*Fn.get()/100)*(.3+.7*Ob.get()/100)*(.3+.7*Cs.get()/100),0,1)}
+function utl(){return clamp((.3+.7*Ut.get()/100)*(.3+.7*Sc.get()/100),0,1)}
+function note(){var b0=(.08*Be.get()/100+.07*plat(Lp.get(),40,70,20)+.09*Co.get()/100+.09*Gr.get()/100+.12*plat(Ec.get(),50,75,20)+.12*plat(Te.get(),45,70,20)+.13*Rg.get()/100+.08*sat(Pa.get()/6)+.1*fibres()+.12*tresse());return clamp(b0*0.8+(fac()*.5+utl()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Be.set(30);Qu.set(26);Lp.set(0);Co.set(30);Gr.set(25);Ec.set(90);Te.set(90);Rg.set(20);Pa.set(1);Fn.set(10);Ob.set(10);Cs.set(10);Ut.set(10);Sc.set(10);}
+function maj(){bFa.set(fac()*100);bTo.set(utl()*100);bBe.set(Be.get());bLp.set(plat(Lp.get(),40,70,20)*100);bCo.set(Co.get());bGr.set(Gr.get());bEc.set(plat(Ec.get(),50,75,20)*100);bTe.set(plat(Te.get(),45,70,20)*100);bRg.set(Rg.get());bPa.set(sat(Pa.get()/6)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Tresse <b>'+Math.round(tresse()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Une tresse qui tient")+lg(et>=2,"Des fibres blanches et une tresse régulière")+lg(et>=3,"Une tresse fine, en ménageant la plante")+'<p class="src">Astuce : lianes à 90 %, une quinzaine cueillies, 55 % laissés sur pied, lanières à 90 %, grattage à 90 %, échaudage à 65 %, tension à 60 %, régularité à 90 %, 6 heures.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Fibres",Math.round(fibres()*100)+' %')+row("Tresse",Math.round(tresse()*100)+' %')+row("Lianes cueillies",Qu.get())+row("Part laissée",Lp.get()+' %')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : une belle tresse blanche et argentée, et une plante ménagée.":et>=1?"Bon travail. Regarde l’échaudage, la tension et les gestes.":"Les fibres sont ternes ou la tresse est irrégulière : reprends la préparation et le tressage.")+'</p><p class="src">'+'Modèle pédagogique. Les durées sont des repères, ma source n’en donne pas.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("chouchou",et,"la paille de chouchou")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#f3ecd8","#c9b98a");L.schemaEtapes(c,w,h);
+ L.etiq(c,"paille de chouchou",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Be,Qu,Lp,Co,Gr,Ec,Te,Rg,Pa,Fn,Ob,Cs,Ut,Sc].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "Qu’est-ce que la paille de chouchou ?", "r": "Le chouchou est une plante grimpante dont on tresse les fibres à Salazie. On en fait des paniers, des chapeaux, des bertels (petits sacs à dos réunionnais) et même des boucles d’oreilles.", "src": "Réunion Tourisme, atelier de paille de chouchou à Salazie."}, {"q": "Comment prépare-t-on les fibres ?", "r": "On cueille les lianes à la main, on les coupe, on les gratte, puis on les échaude pour les blanchir. Les fibres deviennent des rubans blancs et argentés. Un couteau à beurre ou une semelle de tong peuvent servir d’outils.", "src": "Réunion Tourisme."}, {"q": "Combien de temps dure chaque étape ?", "r": "Ma source ne le dit pas, et ne parle pas du séchage. Le labo utilise donc des repères pédagogiques et non des durées réelles.", "src": "Limite de ma source."}, {"q": "Le chouchou se mange aussi ?", "r": "Oui : le chouchou se mange, notamment en quiche. La liane sert à tresser et le fruit à cuisiner.", "src": "Réunion Tourisme."}, {"q": "Pourquoi parler de méthodes lontan ?", "r": "La cueillette se fait à la main, avec les gestes d’autrefois, dans un petit carré de chouchous. L’atelier transmet ces gestes à Hell-Bourg et à Salazie.", "src": "Réunion Tourisme."}, {"q": "Les réglages du labo sont-ils exacts ?", "r": "Non. Ils servent à comprendre le rôle de la régularité, de la tension et de la patience. Un artisan de Salazie pourra corriger le labo.", "src": "Limite de ma source."},
+ {q:'Que fait-on de toute la plante ?',r:'Tout le chouchou est comestible : la pulpe se cuisine en gratin, soupe, salade, confiture ou gâteau, et les pousses se préparent comme une fricassée d\'asperges. Les tiges sèches se tressent, par exemple en chaussons.',src:'Réunion Tourisme (le chouchou ou christophine)'},
+ {q:'Quelles autres tresses à La Réunion ?',r:'Selon les endroits, on tresse d\'autres fibres : le vacoa dans le sud, le choca à Entre-Deux et le bambou dans le cirque de Salazie.',src:'Réunion Tourisme (artisanat et maîtres d\'art)'},
+ {q:'Et à table, après l\'atelier ?',r:'L\'atelier de Hell-Bourg propose une dégustation de spécialités : thé à la vanille et à la cannelle, gâteau patate traditionnel et quiche au chouchou comme la font les gramounes.',src:'Réunion Tourisme (atelier de paille de chouchou à Salazie)'}
+]);
+L.init({jeu:"chouchou",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"chouchou",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Fn:Fn.get(),Ob:Ob.get(),Cs:Cs.get(),Ut:Ut.get(),Sc:Sc.get(),Be:Be.get(),Qu:Qu.get(),Lp:Lp.get(),Co:Co.get(),Gr:Gr.get(),Ec:Ec.get(),Te:Te.get(),Rg:Rg.get(),Pa:Pa.get()}}}});
+window.__cc={Fn:Fn,Ob:Ob,Cs:Cs,Ut:Ut,Sc:Sc,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

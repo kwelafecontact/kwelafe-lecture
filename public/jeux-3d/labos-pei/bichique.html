@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La pêche aux bichiques · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>La pêche aux bichiques<small>Pêcher à la vouve en protégeant l’espèce</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
+<div class="volet on" id="v1">
+<div class="etapes" id="etapes"><button data-e="1">1 Quand ?</button><button data-e="2">2 Où ?</button><button data-e="3">3 Comment ?</button><button data-e="4">4 Cycle</button><button data-e="5">5 Rivière</button><button data-e="6">6 Bilan</button></div>
+<div id="e1"><h2>Choisir le bon moment</h2><p>Les bichiques sont les alevins de deux espèces de cabots bouche ronde, menacées. La pêche est ouverte six mois par an seulement. De nuit, elle est interdite aux non-professionnels.</p><div id="e1c"></div><div id="e1j"></div></div>
+<div id="e2"><h2>Choisir le bon endroit</h2><p>Les poissons doivent pouvoir passer et se reproduire. On ne pêche pas dans le canal libre de la rivière ni au droit des embouchures des grandes rivières.</p><div id="e2c"></div><div id="e2j"></div></div>
+<div id="e3"><h2>Pêcher avec mesure</h2><p>La pêche de loisir se fait avec au plus deux vouves, des nasses artisanales, et au plus trois kilos par personne et par jour. Les engins sont marqués. Le poisson de loisir ne se vend pas.</p><div id="e3c"></div><div id="e3j"></div></div>
+<div id="e4"><h2>Le voyage du bichique</h2><p>Les adultes vivent et se reproduisent en rivière, sous les galets. Les larves dévalent vers la mer, où elles grandissent quelques mois, puis les post-larves, longues de 2 à 3 cm, remontent la rivière avec leur ventouse.</p><div id="e4c"></div><div id="e4j"></div></div>
+<div id="e5"><h2>Soigner la rivière</h2><p>Le cabot bouche ronde vit dans des eaux claires et bien oxygénées. Les aménagements en rivière, l'usage de l'eau et sa qualité pèsent sur les poissons. Chaque pêcheur déclare ses captures.</p><div id="e5c"></div><div id="e5j"></div></div>
+<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
+<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Ce labo résume la réglementation de 2022, réévaluée tous les trois ans : ce n’est pas un texte juridique, vérifie l’arrêté en vigueur avant de pêcher. Les bichiques sont des alevins d’espèces menacées. Sources : Préfecture et DEAL de La Réunion, OFB, Direction de la mer.</p></div>
+<div class="volet" id="v3"><h2>Le défi</h2><p>Pêche en respectant les règles, pour que les bichiques continuent de remonter les rivières.</p><div id="defi"></div></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-bichique.js"></script>
+<script>
+(function(){
+var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
+var cv=L.fit($('cv'));
+function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
+function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
+function sat(x){return clamp(x,0,1)}
+
+var Mo=L.curseur($('e1c'),{id:'Mo',label:"Mois de pêche",min:1,max:12,step:1,val:4,fmt:function(v){return ['','janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][v]},aide:"La pêche est autorisée de septembre à février inclus."});
+var Nu=L.curseur($('e1c'),{id:'Nu',label:"Heure de pêche",min:0,max:1,step:1,val:1,fmt:function(v){return v?'de nuit':'de jour'},aide:"De nuit, la pêche de loisir est interdite."});
+var bMo=L.barre($('e1j'),{label:"Période autorisée",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bNu=L.barre($('e1j'),{label:"Pêche de jour",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Di=L.curseur($('e2c'),{id:'Di',label:"Distance au droit d’une embouchure, en mer",min:0,max:400,step:10,val:50,fmt:function(v){return v+' m'},aide:"Pas de pêche jusqu’à 200 m au large des embouchures des 12 grandes rivières."});
+var Cl=L.curseur($('e2c'),{id:'Cl',label:"Pêche dans le canal libre",min:0,max:1,step:1,val:1,fmt:function(v){return v?'oui':'non'},aide:"Le canal libre doit rester ouvert aux poissons."});
+var bDi=L.barre($('e2j'),{label:"Loin des embouchures",min:0,max:100,zones:[[0, 40, "mal"], [40, 80, "warn"], [80, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bCl=L.barre($('e2j'),{label:"Canal libre respecté",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Vo=L.curseur($('e3c'),{id:'Vo',label:"Nombre de vouves",min:1,max:6,step:1,val:5,fmt:function(v){return v+(v>1?' vouves':' vouve')},aide:"Pêche de loisir : deux vouves au maximum."});
+var Kg=L.curseur($('e3c'),{id:'Kg',label:"Quantité pêchée",min:0.5,max:6,step:0.5,val:5,fmt:function(v){return fr(v)+' kg'},aide:"Pêche de loisir : trois kilos par jour au maximum."});
+var Ve=L.curseur($('e3c'),{id:'Ve',label:"Vente des bichiques",min:0,max:1,step:1,val:1,fmt:function(v){return v?'je les vends':'je ne les vends pas'},aide:"La vente est interdite aux pêcheurs de loisir."});
+var Mq=L.curseur($('e3c'),{id:'Mq',label:"Engin marqué",min:0,max:1,step:1,val:0,fmt:function(v){return v?'oui':'non'},aide:"Les engins doivent être limités et marqués."});
+var bVo=L.barre($('e3j'),{label:"Vouves en règle",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var bKg=L.barre($('e3j'),{label:"Quantité en règle",min:0,max:100,zones:[[0, 50, "mal"], [50, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function ouvert(){var m=Mo.get();return m>=9||m<=2?1:0}
+function loisir(){return plat(Vo.get(),1,2,1)*plat(Kg.get(),0.5,3,1.5)*(1-Ve.get())}
+var Lv=L.curseur($('e4c'),{id:'Lv',label:'Rivière libre pour les larves qui dévalent',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les larves doivent atteindre la mer en quelques jours.'});
+var Ps=L.curseur($('e4c'),{id:'Ps',label:'Passage libre pour celles qui remontent',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une ventouse puissante leur permet de monter les chutes.'});
+var bCy=L.barre($('e4j'),{label:'Cycle préservé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+var Eq=L.curseur($('e5c'),{id:'Eq',label:'Eau claire et bien oxygénée',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une eau propre est essentielle aux poissons.'});
+var Pc=L.curseur($('e5c'),{id:'Pc',label:'Peu d\'obstacles sur la rivière',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les seuils gênent la montée des poissons.'});
+var Dc=L.curseur($('e5c'),{id:'Dc',label:'Captures déclarées',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La déclaration annuelle aide à suivre les stocks.'});
+var bRv=L.barre($('e5j'),{label:'Rivière en bonne santé',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
+function cyc(){return clamp((.3+.7*Lv.get()/100)*(.3+.7*Ps.get()/100),0,1)}
+function rvr(){return clamp((.3+.7*Eq.get()/100)*(.3+.7*Pc.get()/100)*(.5+.5*Dc.get()/100),0,1)}
+function note(){var b0=(.16*ouvert()+.12*(1-Nu.get())+.14*sat(Di.get()/200)+.14*(1-Cl.get())+.12*plat(Vo.get(),1,2,1)+.12*plat(Kg.get(),0.5,3,1.5)+.1*(1-Ve.get())+.1*Mq.get());return clamp(b0*0.8+(cyc()*.5+rvr()*.5)*0.2,0,1)}
+function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
+function reset(){Mo.set(4);Nu.set(1);Di.set(50);Cl.set(1);Vo.set(5);Kg.set(5);Ve.set(1);Mq.set(0);Lv.set(10);Ps.set(10);Eq.set(10);Pc.set(10);Dc.set(10);}
+function maj(){bCy.set(cyc()*100);bRv.set(rvr()*100);bMo.set(ouvert()*100);bNu.set((1-Nu.get())*100);bDi.set(sat(Di.get()/200)*100);bCl.set((1-Cl.get())*100);bVo.set(plat(Vo.get(),1,2,1)*100);bKg.set(plat(Kg.get(),0.5,3,1.5)*100);
+ $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Règles <b>'+Math.round(note()*100)+' %</b></span>';var et=etoiles();
+ $('defi').innerHTML=lg(et>=1,"Une pêche autorisée")+lg(et>=2,"Une pêche de loisir en règle")+lg(et>=3,"Une pêche qui protège les bichiques")+'<p class="src">Astuce : mois de novembre, de jour, à 250 m des embouchures, sans pêcher dans le canal libre, deux vouves, deux kilos, sans vendre, engin marqué.</p>'}
+function bilan(){var et=etoiles();
+ var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Période",ouvert()?'autorisée':'fermée')+row("Distance",Di.get()+' m')+row("Vouves",Vo.get())+row("Quantité",fr(Kg.get())+' kg')+row("Vente",Ve.get()?'interdite':'non')+'</table>';
+ h+='<p>'+(et>=3?"Superbe : une pêche respectueuse, qui laisse les bichiques remonter.":et>=1?"Bon travail. Regarde la période, le canal libre et la quantité.":"Cette pêche n’est pas en règle et menace les bichiques : reprends le mois, l’endroit et la quantité.")+'</p><p class="src">'+'Résumé de la réglementation de 2022 : vérifie l’arrêté en vigueur avant de pêcher. Ce labo ne remplace pas la loi.'+'</p>';
+ $('e6t').innerHTML=h;if(et>0)L.gagner("bichique",et,"la pêche aux bichiques")}
+function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
+function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
+ L.fond(c,w,h,"#e3f0f2","#6fa8b8");L.schemaEtapes(c,w,h);
+ L.etiq(c,"pêche aux bichiques",w/2,h*.86,'#fff')}
+
+var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
+$('bRej').onclick=function(){reset();wz.go(1);maj()};
+[Mo,Nu,Di,Cl,Vo,Kg,Ve,Mq,Lv,Ps,Eq,Pc,Dc].forEach(function(c){c.inp.addEventListener('input',maj)});
+function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
+wz.go(1);maj();
+L.pourquoi($('pq'),[{"q": "C’est quoi un bichique ?", "r": "Ce sont les alevins de deux espèces de cabots bouche ronde : le « gros bichique » (Sicyopterus lagocephalus) et le « bichique fine » (Cotylopus acutipinnis), endémique des Mascareignes. Ils remontent des embouchures vers les rivières.", "src": "DEAL et Préfecture de La Réunion, 2021."}, {"q": "Pourquoi faut-il les protéger ?", "r": "Leur population a nettement baissé et le bichique fine est considéré comme en danger d’extinction. Les causes citées sont la surpêche, le braconnage et les barrages qui bloquent les poissons.", "src": "DEAL, Direction de la mer Sud océan Indien."}, {"q": "Quand peut-on pêcher ?", "r": "Depuis le 1er janvier 2022, la pêche est autorisée de septembre à février inclus et fermée de mars à août. En 2022, elle a rouvert le 1er septembre. La période est réévaluée tous les trois ans.", "src": "Préfecture et DEAL, communiqués de 2021 et 2022 ; OFB. Un livret de la Direction de la mer montre les deux périodes inversées : j’ai suivi les communiqués officiels."}, {"q": "Qu’est-ce qu’une vouve ?", "r": "C’est la nasse artisanale réunionnaise utilisée en rivière. Pour la pêche de loisir : deux vouves au maximum, trois kilos par personne et par jour, et la vente est interdite. Les professionnels déclarent et facturent leurs ventes.", "src": "DEAL, dépliant et communiqué de 2021."}, {"q": "Où ne pas pêcher ?", "r": "Pas dans le canal libre ni sur la berge libre de reproduction, et pas au droit des embouchures des 12 principales rivières pérennes, jusqu’à 200 m au large. Les pratiques toxiques (javel, pesticides), les barrages fixes et les plastiques sont interdits.", "src": "DEAL, livret de communication."}, {"q": "Ce labo remplace-t-il la loi ?", "r": "Non. C’est un résumé pédagogique. Les règles peuvent changer : pour pêcher en rivière, il faut aussi une carte et une licence dans les lots de pêche. Vérifie toujours l’arrêté préfectoral en vigueur.", "src": "Préfecture de La Réunion, arrêtés de 2021 et 2024."},
+ {q:'Quel est le voyage du bichique ?',r:'Les adultes vivent et se reproduisent en rivière. Les larves se développent quelques mois en mer, puis retournent en rivière pour leur métamorphose. On dit que ces poissons ont un cycle de vie amphidrome, entre mer et rivière.',src:'Futura Sciences (cabot bouche-ronde) ; IN2P3 (Sicyopterus lagocephalus)'},
+ {q:'Où pond le cabot bouche ronde ?',r:'Il pond sous les galets des rivières. Les larves, une fois écloses, dévalent vers l\'océan : elles n\'ont que quelques jours pour l\'atteindre.',src:'Fishipedia (Sicyopterus lagocephalus)'},
+ {q:'Quelles pressions pèsent sur lui ?',r:'Outre la pêche, les aménagements en rivière, les usages de l\'eau et la qualité de l\'eau pourraient expliquer la baisse. Les pêcheurs de rivière remplissent une déclaration annuelle de captures.',src:'Fishipedia ; Direction de la mer Sud océan Indien (déclaration annuelle des captures)'}
+]);
+L.init({jeu:"bichique",onMode:function(){maj()}});
+L.loop(function(dt){},dessin);
+if(window.Labo3D)Labo3D.monter({labo:"bichique",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Lv:Lv.get(),Ps:Ps.get(),Eq:Eq.get(),Pc:Pc.get(),Dc:Dc.get(),Mo:Mo.get(),Nu:Nu.get(),Di:Di.get(),Cl:Cl.get(),Vo:Vo.get(),Kg:Kg.get(),Ve:Ve.get(),Mq:Mq.get()}}}});
+window.__bq={Lv:Lv,Ps:Ps,Eq:Eq,Pc:Pc,Dc:Dc,wz:wz,go:wz.go,etoiles:etoiles,note:note};
+
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>

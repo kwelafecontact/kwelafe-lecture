@@ -7,7 +7,7 @@
 <section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="0.5">Lent</button><button data-v="1" class="on">Normal</button><button data-v="3">Vite</button></div></section>
 <aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
 <div class="volet on" id="v1">
-<div class="mode"><button data-m="trankil">Mi vé zoué trankil</button><button data-m="probleme">Mi rode problèm</button></div>
+
 <p class="doux">L'eau de mer est pompée tout en haut, puis coule de bassin en bassin. Le soleil et le vent l'évaporent : elle devient de plus en plus salée. Dans le dernier bassin, le sel cristallise. À toi de régler le vent (volets, brise) et le débit d'eau.</p>
 <div id="c"></div>
 <div id="j"></div>
@@ -17,7 +17,7 @@
 <div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les salinités sont celles du principe général des marais salants. Les valeurs de vent, de débit et de récolte sont simplifiées pour comprendre leur rôle, pas pour prévoir une récolte réelle.</p></div>
 <div class="volet" id="v3"><h2>Le défi du saunier</h2><p>Récolte beaucoup de sel propre, sans sel amer.</p><div id="defi"></div></div>
 </aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script><script src="labo2.js"></script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-sel.js"></script>
 <script>
 (function(){
 var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd,rr=L.rr;
@@ -38,7 +38,7 @@ function maj(){
   $('hud').innerHTML='<span>Jour <b>'+Math.min(24,Math.floor(R.t))+' / 24</b></span><span>Salinité <b>'+Math.round(R.S)+' g/L</b></span><span>Tas <b>'+R.H.toFixed(0)+' kg</b></span>'+(R.rain>0?'<span>Nuages ☁</span>':'');
   var p=propre(),et=etoiles(p);
   function l(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-  $('defi').innerHTML=l(p>=30,'30 kg de sel propre ★')+l(p>=70,'70 kg de sel propre ★★')+l(p>=110,'110 kg de sel propre ★★★')+'<p class="doux">Sel propre en ce moment : '+Math.round(p)+' kg, fleur de sel : '+(R.HF+R.F).toFixed(1).replace('.',',')+' kg.</p><p class="src">Astuce : trop peu de vent, l\'eau n\'est jamais assez salée. Trop de vent et trop peu de débit, la saumure devient amère. Récolte avant les nuages.</p>';
+  $('defi').innerHTML=l(p>=30,'30 kg de sel propre')+l(p>=70,'70 kg de sel propre')+l(p>=110,'110 kg de sel propre')+'<p class="doux">Sel propre en ce moment : '+Math.round(p)+' kg, fleur de sel : '+(R.HF+R.F).toFixed(1).replace('.',',')+' kg.</p><p class="src">Astuce : trop peu de vent, l\'eau n\'est jamais assez salée. Trop de vent et trop peu de débit, la saumure devient amère. Récolte avant les nuages.</p>';
 }
 function etoiles(p){var am=R.am/Math.max(1,R.H+R.M);if(am>.05)return 0;return p>=110?3:p>=70?2:p>=30?1:0}
 function step(dt){
@@ -46,7 +46,7 @@ function step(dt){
   var d=dt*L.vitesse(),n=Math.ceil(d/.05),h=d/n;
   for(var i=0;i<n;i++){
     var di=Math.floor(R.t);
-    if(L.modeProbleme()&&(di===8||di===16)&&!R.rainDone[di]){R.rainDone[di]=1;R.rain=2;L.toast('Des nuages arrivent ! La pluie dilue la saumure : récolte vite.',3200);snd.pop(.2,300);R.M*=.6;R.F*=.6}
+    if(true&&(di===8||di===16)&&!R.rainDone[di]){R.rainDone[di]=1;R.rain=2;L.toast('Des nuages arrivent ! La pluie dilue la saumure : récolte vite.',3200);snd.pop(.2,300);R.M*=.6;R.F*=.6}
     var St=cible()*(R.rain>0?.55:1);R.S+=(St-R.S)*(1-Math.exp(-h*1.2));
     if(R.S>=255){var r=(R.S-250)/12*(.5+flow.get()/50)*h;R.M+=r;if(R.S>300)R.am+=r*Math.min(1,(R.S-300)/100);if(vent.get()>=15&&vent.get()<=45)R.F+=.1*h}
     R.rain=Math.max(0,R.rain-h);R.t+=h;
@@ -72,6 +72,7 @@ L.pourquoi($('pq'),[
 ]);
 var HS=[];
 function dessin(){
+  if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}
   var c=cv.begin(),w=cv.w,h=cv.h,t=performance.now()/1000;
   L.fond(c,w,h,'#bfe3f0','#f1e6b8');
   /* mer en bas */
@@ -111,6 +112,10 @@ $('cv').addEventListener('pointerdown',function(ev){var p=cv.pos(ev),x=p.x/cv.w,
 nv();
 L.faune('paille');L.init({jeu:'sel',onMode:function(){maj()}});
 L.loop(function(dt){step(dt);snd.boucle('vapeur',R.on?.04+vent.get()/100*.12:0)},dessin);
+if(window.Labo3D)Labo3D.monter({labo:'sel',scene:document.querySelector('.scene'),cv2d:$('cv'),vit:document.querySelector('.vit'),
+  lire:function(){return{R:R,vent:vent.get()/100,flux:flow.get()/100}},
+  surTouche:function(i,ev){L.toast(i===0?'<b>La pompe</b> monte l\'eau de mer dans le bassin de tête. Ensuite tout descend par gravité.':'<b>Le cristallisoir</b> : dernier bassin, là où le sel se dépose. La fleur de sel flotte à la surface.',5000);snd.pop(.15,700);L.fxj('etoiles',ev.clientX,ev.clientY,.3)}});
 window.__s={get R(){return R},vent:vent,flow:flow,cible:cible,go:function(){$('bLance').click()},fin:fin};
 })();
-</script></body></html>
+</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+</body></html>
