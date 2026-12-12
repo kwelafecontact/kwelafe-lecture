@@ -31,3 +31,10 @@ Puis rejouer `node tests/iakwfx-ferme.cjs 75 paysage` (adapter l'adresse du jeu)
 - Leçon : le Maître ne mesure que ce que le jeu lui envoie par `fx.evenement` / `fx.joue`. Sans ces appels la note sort « insuffisante » et le 100/100 affiché ne vaut rien. Un jeu doit donc émettre un événement pour chaque petite victoire (prise, passage, déchet, héron) et la première récompense doit arriver en moins de 4 s (le premier banc est déjà dans la rivière).
 - Mesure : `node tests/iakwfx-bichik-rush.cjs 70 paysage zen` (joueur automatique sans carte graphique : les notes comparent un avant et un après, elles ne prédisent pas un iPad). Même joueur : 25/100 avant (le jeu n'envoyait aucun événement), 95 à 100 après selon les parties.
 - Limite : « décor vivant » n'est pas mesurable sur un canvas WebGL (note non comptée).
+
+## Nouvel an (9 déc. 2026)
+- Branche le Maître d'iakwfx, KwFX Plaisir (écho de toucher, fêtes « pile au sommet » et « chaîne de 5 ») et KwFX Perf (échelle d'image adaptative, ?perf=0 la coupe).
+- Ajoute la « Question du 31 » (❓ entre deux niveaux, bonne réponse = ralenti + coup de vent) et le « Quiz du 31 » du menu : banque `nouvel-an` de 35 questions.
+- Leçon : chaque étoile reliée, chaque dessin du ciel et chaque fin de niveau envoient maintenant un événement KwFX (`trouve`, `niveau`), sinon la note chute pendant les accalmies. La phase des fusées spéciales s'arrête dès qu'elles sont toutes parties (plus de temps mort).
+- Mesure : `node tests/iakwfx-nouvel-an.cjs 100 paysage classique` (joueur automatique dans la page, rendu logiciel lent donc jeu ralenti). Avant : pas de Maître, aucune note. Après : 90 à 91/100 en classique, 96/100 en zen (portrait). Le reste vient d'un silence mesuré d'environ 11 s qui tient surtout à la lenteur du rendu logiciel : à confirmer sur iPhone et iPad.
+
