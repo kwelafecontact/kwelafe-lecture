@@ -24,10 +24,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--i
 .how{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;font-size:15px}
 .how span{background:rgba(255,255,255,.08);border-radius:12px;padding:7px 10px}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
-.big,.alt,.mini{display:block;width:100%;margin:8px 0 0;border-radius:16px;font-weight:800;min-height:46px}
+.big,.alt,.mini{display:block;width:100%;margin:10px 0 0;border-radius:16px;font-weight:800;min-height:46px}
 .big{background:var(--acc);color:#10202c;font-size:19px;padding:12px}
 .alt{background:rgba(255,255,255,.14);font-size:16px;padding:11px}
-.mini{background:transparent;font-size:14px;opacity:.85;padding:8px;width:auto;display:inline-block;margin:6px 4px 0}
+.mini{background:transparent;font-size:14px;opacity:.85;padding:8px 12px;width:auto;display:inline-block;margin:10px 8px 0;min-height:44px}
+#r2{margin-top:32px}.infos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;justify-content:center}.infos span{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700}
+#ltPastille{position:absolute;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:3;pointer-events:none;background:rgba(10,20,30,.58);border-radius:12px;padding:4px 10px 4px 6px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:5px}
 .foot{display:block;margin-top:10px;opacity:.65}
 .lvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:sticky;top:-22px;background:rgba(12,22,34,.97);padding:6px 0;z-index:2}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
@@ -44,8 +46,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .opt.good{background:#2f9e5a}.opt.badc{background:#a8443a}
 .qa{font-size:15px;line-height:1.35;text-align:left}
 .row{display:flex;flex-direction:column}
-@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:40px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}}
-</style></head><body><div id="app"><canvas id="cv"></canvas><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
+@media (max-height:430px){.card{padding:12px 14px}.card h1{font-size:26px}.how{flex-direction:row;flex-wrap:wrap}.how span{flex:1 1 40%;font-size:13px;padding:5px 8px}.big{min-height:44px;padding:8px}.st{font-size:26px}.sub{margin:2px 0 6px}.r1{display:flex;gap:10px}.r1 .big,.r1 .alt{flex:1}.infos{margin:4px 0 0}.infos span{font-size:11px;padding:2px 7px}.how{margin:4px 0 6px}.how span{font-size:12px}.card h1{font-size:22px}.foot{margin-top:4px;font-size:11px}.card .flag,.card svg.flag{height:22px}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+</style><script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-plaisir.js"></script></head><body><div id="app"><canvas id="cv"></canvas><div id="fx"></div><div id="ltPastille" aria-label="Letchis"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><ellipse cx="10" cy="13" rx="8" ry="8.6" fill="#b81f2b"/><ellipse cx="7" cy="9" rx="2" ry="3" fill="#fff" opacity=".3"/><ellipse cx="12" cy="3.5" rx="4.5" ry="2" fill="#3e7d32" transform="rotate(30 12 3.5)"/></svg><b id="ltN">0</b></div><div id="hud"><button id="pz" aria-label="Pause">❚❚</button><div id="hl"></div><div id="hm"></div><div id="hr"></div></div><div id="toast"></div><div id="screen"></div></div>
 <script>
 /* Kit commun Kwélafé (jeux écologie) : canevas, entrées, sons, sauvegarde, écrans. Sans voix. */
 (function(){
@@ -57,12 +60,14 @@ K.clamp=(v,a,b)=>v<a?a:v>b?b:v;K.lerp=(a,b,t)=>a+(b-a)*t;K.dist=(a,b,c,d)=>Math.
 K.esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let SK='kw_x',S={done:{},mute:false};
 K.initSave=function(id){SK='kw_'+id;try{const j=JSON.parse(localStorage.getItem(SK)||'null');if(j&&j.done)S=j}catch(e){}};
+K.letchis=function(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}};
+K.addLetchis=function(n){try{localStorage.setItem('kw_letchis',String(K.letchis()+n))}catch(e){}};K.addLetchis=(function(f){return function(n){f(n);setTimeout(()=>K.pastille&&K.pastille(),0);try{window.KwLetchisSite&&KwLetchisSite.partie(n,'trankil')}catch(e){}}})(K.addLetchis);
 K.S=()=>S;K.persist=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 K.wd={ww:1000,wh:1000,k:1,ox:0,oy:0,asp:1};
 K.setWorld=function(base,keep){const wd=K.wd,asp=K.W/K.H;if(!keep){wd.asp=asp;wd.ww=asp>=1?base*asp:base;wd.wh=asp>=1?base:base/asp}const U=Math.min(K.W/wd.ww,K.H/wd.wh);wd.k=U;wd.ox=(K.W-wd.ww*U)/2;wd.oy=(K.H-wd.wh*U)/2};
 K.toW=(x,y)=>[(x-K.wd.ox)/K.wd.k,(y-K.wd.oy)/K.wd.k];K.toS=(x,y)=>[x*K.wd.k+K.wd.ox,y*K.wd.k+K.wd.oy];
 K.aspChanged=()=>Math.abs((K.W/K.H)/K.wd.asp-1)>.18;
-K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
+K.resize=function(){const r=K.cv.getBoundingClientRect();K.dpr=Math.min(2,window.devicePixelRatio||1)*(K.sc||1);K.W=Math.max(200,r.width);K.H=Math.max(200,r.height);K.cv.width=K.W*K.dpr;K.cv.height=K.H*K.dpr;K.ctx.setTransform(K.dpr,0,0,K.dpr,0,0);if(K.G&&K.G.resize)K.G.resize()};
 /* sons : simples bruitages (aucune voix) */
 let ac=null;K.sfx=function(t){if(S.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);const n=ac.currentTime;
 const P={ok:[660,880,.12],bad:[220,150,.18],pop:[500,700,.06],win:[523,1047,.35],tick:[900,900,.03],splash:[300,120,.14],bell:[1200,900,.2]}[t]||[440,440,.08];
@@ -86,42 +91,49 @@ K.drawFloat=function(c){c.textAlign='center';c.font='700 15px system-ui,sans-ser
 K.wrap=function(c,t,x,y,w,lh){const ws=t.split(' ');let l='';for(const s of ws){const tt=l?l+' '+s:s;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=s}else l=tt}if(l)c.fillText(l,x,y);return y+lh};
 K.rr=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 /* écrans DOM */
-const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;sc.classList.add('on');sc.scrollTop=0;K.playing=false};
+const sc=$('#screen');K.show=function(h){$('#hud').style.display='none';sc.innerHTML=h;{const cd=sc.querySelector('.card');if(cd)cd.setAttribute('data-kw-menu','')}sc.classList.add('on');sc.scrollTop=0;K.playing=false};
 K.hide=function(){$('#hud').style.display='';sc.classList.remove('on');sc.innerHTML=''};
 K.toastT=0;K.toast=function(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(K.toastT);K.toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)};
 K.hud=function(left,mid,right){$('#hl').innerHTML=left||'';$('#hm').innerHTML=mid||'';$('#hr').innerHTML=right||''};
 K.stars=function(n,max){let s='';for(let i=0;i<(max||3);i++)s+=i<n?'★':'☆';return s};
+K.dj=function(){const d=new Date().toLocaleDateString('sv-SE'),n=Math.floor(Date.parse(d)/86400000);if(!S.dj||S.dj.d!==d)S.dj={d,n:0,ok:false,but:10+(n%5)*2};return S.dj};
+K.djAdd=function(n){const j=K.dj();if(j.ok)return;j.n+=n;if(j.n>=j.but){j.ok=true;K.addLetchis(2);K.toast('Défi du jour réussi : +2 letchis. Merci, gardien de l\'île !',3400);try{K.rfx&&K.rfx.evenement('record',{})}catch(e){}}K.persist()};
+K.mot=function(m){if(!m)return;S.mots=S.mots||[];if(S.mots.indexOf(m[0])<0){S.mots.push(m[0]);K.persist()}};
+K.infos=function(){const j=K.dj();return '<div class="infos"><span>Mode : '+(S.mode==='defi'?'Mi rode problèm':'Mi vé zoué trankil')+'</span><span>Meilleure nuit : '+(S.best||0)+' protégés</span><span>Défi du jour : '+Math.min(j.n,j.but)+' / '+j.but+(j.ok?' ✓':'')+'</span><span>Album : '+((S.mots||[]).length)+' mot'+((S.mots||[]).length>1?'s':'')+' créole'+((S.mots||[]).length>1?'s':'')+'</span><span>Météo : alizé léger</span></div>'};
+K.pastille=function(){const e=document.getElementById('ltN');if(e)e.textContent=K.letchis()};
 /* parcours : titre, niveaux, fiche, quiz, résultat */
 K.title=function(){const G=K.G;K.playing=false;K.mode='title';
-K.show(`<div class="card title"><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button><button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button><small class="foot">kwelafeproduction.com</small></div>`);
-$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'}};
+K.show(`<div class="card title"><h1>${G.title}</h1><p class="sub">${G.tagline}</p><div class="how">${G.how.map(h=>'<span>'+h+'</span>').join('')}</div><div class="r1"><button class="big" id="bp">Jouer</button><button class="alt" id="bl">Les 150 niveaux</button></div>${K.infos()}<div class="r2"><button class="mini" id="bmd">${S.mode==='defi'?'Mode défi':'Mode doux'}</button><button class="mini" id="bm">${S.mute?'Son coupé':'Son activé'}</button></div><small class="foot">kwelafeproduction.com</small></div>`);
+$('#bp').onclick=()=>{K.sfx('pop');K.start(nextLevel())};$('#bl').onclick=()=>K.levels();$('#bm').onclick=e=>{S.mute=!S.mute;K.persist();e.target.textContent=S.mute?'Son coupé':'Son activé'};$('#bmd').onclick=()=>{S.mode=S.mode==='defi'?'doux':'defi';K.persist();K.title()}};
 function nextLevel(){let n=1;while(S.done[n]&&n<150)n++;return n}
 K.levels=function(page){const G=K.G;const un=Math.min(150,nextLevel());let h='<div class="card lv"><div class="lvh"><button class="mini" id="bb">‹ Retour</button><b>Niveaux</b><span class="cnt">'+Object.keys(S.done).length+' / 150</span></div><div class="grid">';
 for(let i=1;i<=150;i++){const st=S.done[i]||0,lock=i>un;h+=`<button class="cell ${lock?'lock':''} ${st?'ok':''}" data-l="${i}" ${lock?'disabled':''}><b>${i}</b><i>${st?K.stars(st):(lock?'🔒':'')}</i></button>`}
 h+='</div></div>';K.show(h);$('#bb').onclick=()=>K.title();document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>K.start(+b.dataset.l));
 const cur=document.querySelector('.cell[data-l="'+un+'"]');if(cur)cur.scrollIntoView({block:'center'})};
 K.lvl=1;K.start=function(n){const G=K.G;K.lvl=n;K.hide();K.mode='play';K.parts.length=0;K.floaters.length=0;G.begin(n);K.playing=true;K.last=performance.now()};
-K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><h2>Pause</h2><p>Niveau ${K.lvl}</p><button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
+K.pause=function(){if(K.mode!=='play')return;K.playing=false;K.show(`<div class="card"><h2>Pause</h2><p>Niveau ${K.lvl}</p>${K.infos()}<button class="big" id="r1">Reprendre</button><button class="alt" id="r2">Recommencer</button><button class="mini" id="r3">Niveaux</button></div>`);$('#r1').onclick=()=>{K.hide();K.playing=true;K.last=performance.now()};$('#r2').onclick=()=>K.start(K.lvl);$('#r3').onclick=()=>K.levels()};
 K.finish=function(o){/* o:{win,stars,line,fact} */const G=K.G;K.playing=false;K.mode='end';
-if(o.win){const old=S.done[K.lvl]||0;if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+if(o.win){K.addLetchis(Math.max(1,o.stars||1));const old=S.done[K.lvl]||0;if(o.stars>old){S.done[K.lvl]=o.stars}else if(!old){S.done[K.lvl]=Math.max(1,o.stars)}K.persist();K.sfx('win')}else K.sfx('bad');
+const tot=(G.sea||0)+(G.saved||0);let nb=false;if(tot>(S.best||0)){S.best=tot;K.persist();nb=tot>=3}try{if(o.win)K.rfx&&K.rfx.evenement('niveau',{});else if(G.near&&G.near())K.rfx&&K.rfx.evenement('presque',{});if(nb)K.rfx&&K.rfx.evenement('record',{})}catch(e){}
 const fact=o.win?G.factFor(K.lvl):null;const q=o.win&&K.lvl%5===0&&G.quiz?G.quiz[(K.lvl/5-1)%G.quiz.length]:null;
-const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
+const h=`<div class="card end"><h2>${o.win?'Bravo !':'Pas tout à fait'}</h2>${o.win?'<div class="st">'+K.stars(o.stars)+'</div>':''}<p class="line">${o.line||''}</p>${o.win?'<div class="fact"><b>Letchis</b><span>+'+Math.max(1,o.stars||1)+' dans ta corbeille</span></div>':''}${fact?'<div class="fact"><b>Le savais-tu ?</b><span>'+fact+'</span></div>':''}${nb?'<div class="fact"><b>Nouveau record</b><span>'+tot+' pétrels protégés cette nuit</span></div>':''}${window.GDline?GDline():''}<div class="row">${K.lvl<150&&o.win?'<button class="big" id="e1">Niveau suivant</button>':'<button class="big" id="e1">Rejouer</button>'}<button class="alt" id="e2">${o.win?'Rejouer':'Réessayer'}</button><button class="mini" id="e3">Niveaux</button></div></div>`;
 const go=()=>{K.show(h);$('#e1').onclick=()=>K.start(o.win&&K.lvl<150?K.lvl+1:K.lvl);$('#e2').onclick=()=>K.start(K.lvl);$('#e3').onclick=()=>K.levels()};
 if(q)K.quizShow(q,go);else go()};
 K.quizShow=function(q,done){let h=`<div class="card"><h2>Question bonus</h2><p class="q">${q.q}</p><div class="opts">`+q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')+'</div><p id="qa" class="qa"></p></div>';K.show(h);
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.a;K.sfx(ok?'ok':'bad');if(ok&&window.GD)GD('patrimoine','savoirs sur les pétrels appris',1,['zoizo','oiseau']);document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)b.classList.add('badc');$('#qa').innerHTML=(ok?'Exact. ':'Presque. ')+q.e+'<br><button class="big" id="qn">Continuer</button>';$('#qn').onclick=done})};
 /* boucle */
 K.last=0;K.frame=function(t){requestAnimationFrame(K.frame);const G=K.G;if(!G)return;let dt=Math.min(.05,(t-K.last)/1000);K.last=t;
+if(!K.res&&!K.resTried&&window.KwFX_PERF){K.resTried=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)K.res=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==(K.sc||1)){K.sc=n;if(K.cv&&K.W>1)K.resize()}}})}catch(e){}}if(K.res){try{K.res.image(dt*1000)}catch(e){}}
 if(K.playing){K.fixed&&(dt=K.fixed);G.update(dt);K.stepParts(dt);K.stepFloat(dt)}
 const c=K.ctx;G.draw(c,dt);};
-K.boot=function(G){K.G=G;K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
+K.boot=function(G){K.G=G;K.pastille();K.initSave(G.id);document.title=G.title+' · Kwélafé Production';
 $('#pz').onclick=()=>K.pause();window.addEventListener('resize',()=>{K.resize()});K.resize();K.title();requestAnimationFrame(K.frame);window.__K=K};
 })();
 
 </script><script>
 /* Pétrels en détresse : sauvetage nocturne des jeunes pétrels de Barau (faits : SEOR, Parc national, UICN) */
 const G={id:'petrels',title:'Pétrels en détresse',tagline:'La nuit, aide les jeunes pétrels de Barau à rejoindre la mer.',
-how:['Glisse le doigt : tu marches vers lui et tu ramasses les pétrels.','Dépose-les à la SEOR (tente bleue).','Touche un lampadaire : tu l\'éteins et moins d\'oiseaux tombent.'],
+how:['Glisse le doigt : tu marches vers lui et tu ramasses les pétrels.','Dépose-les à la SEOR (tente bleue).','Touche une kaz ou un lampadaire allumé : tu éteins la lumière et moins d\'oiseaux tombent.'],
 facts:["Le pétrel de Barau est un oiseau marin qui ne niche qu'à La Réunion. On dit qu'il est endémique.",
 "Les jeunes pétrels font leur premier vol en avril, de nuit, depuis leurs terriers des Hauts jusqu'à l'océan.",
 "Pour trouver la mer, les jeunes oiseaux suivent le reflet de la lune et des étoiles sur l'eau. Les lumières de la ville peuvent les tromper.",
@@ -145,7 +157,10 @@ facts:["Le pétrel de Barau est un oiseau marin qui ne niche qu'à La Réunion. 
 "La pollution lumineuse est une des menaces principales des deux pétrels de La Réunion, avec les rats et les chats.",
 "Chaque geste compte : éteindre une lampe de jardin, baisser une enseigne, éviter les projecteurs de terrain le soir.",
 "Les oiseaux sauvés sont examinés. S'ils sont blessés ou fatigués, ils sont soignés avant d'être relâchés.",
-"Ton rôle de gardien : regarder où tombent les oiseaux, agir vite, éteindre ce qui attire."],
+"Ton rôle de gardien : regarder où tombent les oiseaux, agir vite, éteindre ce qui attire.",
+"Le pétrel de Barau s'appelle aussi le taille-vent à La Réunion. Ses ailes déployées mesurent environ 98 centimètres.",
+"Le plan national d'actions 2021-2030 réunit le pétrel de Barau et le pétrel noir de Bourbon : deux oiseaux, une même île à protéger.",
+"Chaque nuit où une lampe est éteinte, un jeune pétrel a plus de chances de trouver la mer."],
 quiz:[{q:"Où niche le pétrel de Barau ?",o:["Partout dans l'océan Indien","Seulement à La Réunion","À Madagascar"],a:1,e:"Il est endémique : on ne le trouve nulle part ailleurs pour nicher."},
 {q:"Pourquoi les jeunes pétrels s'échouent-ils en ville ?",o:["Ils sont attirés par les lumières","Ils aiment le bruit","Ils cherchent de la nourriture"],a:0,e:"Les éclairages les trompent : ils les prennent pour le reflet de la lune sur la mer."},
 {q:"En quel mois les jeunes prennent-ils leur envol ?",o:["Janvier","Avril","Septembre"],a:1,e:"C'est en avril que se déroule la campagne Nuits sans lumière."},
@@ -160,22 +175,145 @@ quiz:[{q:"Où niche le pétrel de Barau ?",o:["Partout dans l'océan Indien","Se
 {q:"Que veut dire UICN « en danger » ?",o:["L'espèce risque de disparaître","L'espèce est très commune","L'espèce est nouvelle"],a:0,e:"C'est pourquoi le pétrel de Barau est protégé."},
 {q:"Pourquoi éteindre un terrain de sport le soir en avril ?",o:["Pour économiser seulement","Parce que ses projecteurs attirent les jeunes pétrels","Pour dormir"],a:1,e:"Les éclairages sportifs comptent parmi les plus attirants."},
 {q:"Comment appelle-t-on le fait qu'un oiseau tombe épuisé ?",o:["Un échouage","Une migration","Une éclosion"],a:0,e:"On parle d'échouage."},
+{q:"Comment appelle-t-on aussi le pétrel de Barau à La Réunion ?",o:["Le taille-vent","Le paille-en-queue","Le papangue"],a:0,e:"Taille-vent est son nom local, repris par le Parc national et la SEOR."},
+{q:"De quelle couleur est le dessous du pétrel de Barau ?",o:["Blanc","Noir","Rouge"],a:0,e:"Son dessus est gris bleuté et son dessous est blanc."},
+{q:"Depuis quelle année la loi protège-t-elle le pétrel de Barau ?",o:["1989","1789","2019"],a:0,e:"Un arrêté ministériel de 1989 le protège."},
+{q:"Où le pétrel de Barau creuse-t-il son terrier ?",o:["Sur des pentes escarpées, très haut dans les montagnes","Sur la plage","Dans un jardin de la ville"],a:0,e:"Il niche en altitude, loin des routes et des lumières."},
+{q:"Quelle est l'envergure du pétrel de Barau, ailes déployées ?",o:["Environ un mètre","Environ cinq mètres","Environ dix centimètres"],a:0,e:"Elle mesure environ 98 centimètres."},
+{q:"Que dit une étude sur les chats errants et les pétrels ?",o:["Un seul chat peut tuer jusqu'à 90 pétrels par saison","Les chats protègent les pétrels","Les chats ne les voient jamais"],a:0,e:"Voilà pourquoi on éloigne les chats des oiseaux, et pourquoi on ne les abandonne pas."},
+{q:"Quel est le nom savant du pétrel de Barau ?",o:["Pterodroma baraui","Phaethon lepturus","Terpsiphone bourbonnensis"],a:0,e:"Les deux autres sont le paille-en-queue et l'oiseau la vierge."},
+{q:"Pourquoi un jeune pétrel posé au sol a-t-il besoin d'aide ?",o:["Il est épuisé et exposé aux dangers","Il joue","Il fait sa sieste"],a:0,e:"Fatigué et désorienté, il est en danger : on le dépose à la SEOR ou chez un bénévole du réseau."},
+{q:"Dans quelle catégorie de la Liste rouge est le pétrel noir de Bourbon ?",o:["En danger critique d'extinction","Commun","Quasi menacé"],a:0,e:"C'est l'un des oiseaux marins les plus rares du monde."},
+{q:"Que protège le plan national d'actions 2021-2030 ?",o:["Les deux pétrels endémiques de La Réunion","Les tortues de mer","Les baleines"],a:0,e:"Il réunit le pétrel de Barau et le pétrel noir de Bourbon."},
+{q:"Pourquoi une nuit bien sombre aide-t-elle les jeunes pétrels ?",o:["Les lumières de la ville les égarent moins","Ils voient mieux le soleil","Ils dorment dans leur terrier"],a:0,e:"Ils retrouvent le reflet de la lune et des étoiles sur la mer."},
 {q:"Quel mot décrit trop de lumière la nuit ?",o:["Pollution lumineuse","Pollution sonore","Marée haute"],a:0,e:"Elle perturbe la faune nocturne."}],
 factFor(l){return this.facts[(l-1)%this.facts.length]}};
+/* Kaz créoles vues de face : toit de tôle, lambrequins, varangue, persiennes.
+   Lumière éteinte = persiennes fermées, porte close ; allumée = fenêtres, porte et lanterne éclairées. */
+const KAZ_W=64,KAZ_H=60,KAZ_V=[
+{m:'#d9b45a',t:'#a8342a',l:'#fff3d6',d:'#6b3f22'},
+{m:'#6fb0a8',t:'#3c7a56',l:'#fffaf0',d:'#a8342a'},
+{m:'#d98a86',t:'#7d8791',l:'#ffffff',d:'#5a3a2a'},
+{m:'#8fb3e0',t:'#a8342a',l:'#fff3d6',d:'#2f5f8f'},
+{m:'#e8dcc0',t:'#7a3b2c',l:'#7a3b2c',d:'#3d6b8a'},
+{m:'#9cc58a',t:'#6b7480',l:'#fffaf0',d:'#b0452f'}];
+const KAZ_SPR={};
+function kazSprite(v,on){const key=v+(on?'o':'x');if(KAZ_SPR[key])return KAZ_SPR[key];
+const s=KAZ_V[v],Z=3,cv=document.createElement('canvas');cv.width=KAZ_W*Z;cv.height=KAZ_H*Z;const c=cv.getContext('2d');c.scale(Z,Z);
+/* ombre et jardin */
+c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(32,57,29,2.6,0,0,6.283);c.fill();
+/* murs en planches */
+c.fillStyle=s.m;c.fillRect(9,24,46,29);c.strokeStyle='rgba(0,0,0,.14)';c.lineWidth=.5;for(let y=27;y<53;y+=2.6){c.beginPath();c.moveTo(9,y);c.lineTo(55,y);c.stroke()}
+/* fenêtres et persiennes */
+for(const wx of [13,41]){c.fillStyle='#14202c';c.fillRect(wx,31,10,8);
+ if(on){c.fillStyle=s.d;c.fillRect(wx-2.6,31,2.4,8);c.fillRect(wx+10.2,31,2.4,8)}
+ else{c.fillStyle=s.d;c.fillRect(wx,31,5,8);c.fillRect(wx+5,31,5,8);c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=.5;for(let y=32.2;y<39;y+=1.4){c.beginPath();c.moveTo(wx,y);c.lineTo(wx+10,y);c.stroke()}}
+ c.strokeStyle=s.l;c.lineWidth=.9;c.strokeRect(wx,31,10,8)}
+/* porte */
+c.fillStyle=on?'#14202c':s.d;c.fillRect(28,45,8,9);if(!on){c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(34.2,50,.6,0,6.283);c.fill()}
+/* toit de tôle */
+c.save();c.beginPath();c.moveTo(2,26);c.lineTo(13,6);c.lineTo(51,6);c.lineTo(62,26);c.closePath();c.fillStyle=s.t;c.fill();c.clip();c.strokeStyle='rgba(0,0,0,.2)';c.lineWidth=.6;for(let x=0;x<64;x+=2.4){c.beginPath();c.moveTo(x,5);c.lineTo(x,27);c.stroke()}c.fillStyle='rgba(255,255,255,.1)';c.fillRect(0,6,64,3);c.restore();
+c.fillStyle='rgba(0,0,0,.28)';c.fillRect(13,5.2,38,2.2);
+/* lambrequin du toit */
+c.fillStyle=s.l;for(let x=5;x<58;x+=4){c.beginPath();c.moveTo(x,26);c.lineTo(x+4,26);c.lineTo(x+2,29.6);c.closePath();c.fill();c.fillStyle=s.t;c.beginPath();c.arc(x+2,27,.55,0,6.283);c.fill();c.fillStyle=s.l}
+/* varangue : petit toit, lambrequin, colonnes, rambarde */
+c.fillStyle=s.t;c.beginPath();c.moveTo(3,43);c.lineTo(8,40);c.lineTo(56,40);c.lineTo(61,43);c.closePath();c.fill();c.fillStyle='rgba(0,0,0,.25)';c.fillRect(3,42.2,58,.8);
+c.fillStyle=s.l;for(let x=6;x<58;x+=3.4){c.beginPath();c.moveTo(x,43);c.lineTo(x+3.4,43);c.lineTo(x+1.7,45.6);c.closePath();c.fill()}
+c.fillStyle=s.l;for(const x of [5.4,19.4,42.6,56.6])c.fillRect(x,43,1.6,12);
+c.strokeStyle=s.l;c.lineWidth=.8;for(const [x0,x1] of [[5.4,19.4],[42.6,56.6]]){c.beginPath();c.moveTo(x0,49);c.lineTo(x1+1.6,49);c.stroke();c.lineWidth=.5;for(let x=x0+2.4;x<x1;x+=2.4){c.beginPath();c.moveTo(x,49);c.lineTo(x,54.6);c.stroke()}c.lineWidth=.8}
+c.fillStyle='#8a8f94';c.fillRect(27,54,10,2.6);c.fillStyle='#7b8085';c.fillRect(28.5,56.2,7,1);
+/* jardin */
+c.fillStyle='#1f5a34';for(const [x,y,r] of [[3,55,4],[61,55,4],[13,56,3],[51,56,3]]){c.beginPath();c.ellipse(x,y,r,r*.8,0,0,6.283);c.fill()}
+c.fillStyle='#e0553c';for(const [x,y] of [[2,53.6],[61.6,53.8],[13.6,55.2]]){c.beginPath();c.arc(x,y,.9,0,6.283);c.fill()}
+/* lanterne de varangue (éteinte) */
+c.fillStyle='#3a424c';c.beginPath();c.arc(24,47.2,1.5,0,6.283);c.fill();c.fillRect(23.8,45.6,.4,1);
+/* nuit : tout le décor est assombri, seule la lumière reste vive */
+c.globalCompositeOperation='source-atop';c.fillStyle='rgba(6,12,30,.5)';c.fillRect(0,0,KAZ_W,KAZ_H);c.globalCompositeOperation='source-over';
+if(on){
+ for(const wx of [13,41]){const g=c.createLinearGradient(wx,31,wx,39);g.addColorStop(0,'#fff3bd');g.addColorStop(1,'#ffc65a');c.fillStyle=g;c.fillRect(wx,31,10,8);c.strokeStyle='rgba(120,70,20,.55)';c.lineWidth=.6;c.beginPath();c.moveTo(wx+5,31);c.lineTo(wx+5,39);c.moveTo(wx,35);c.lineTo(wx+10,35);c.stroke();c.strokeStyle=s.l;c.lineWidth=.9;c.strokeRect(wx,31,10,8)}
+ const g2=c.createLinearGradient(28,45,28,54);g2.addColorStop(0,'#ffe9a0');g2.addColorStop(1,'#ffb84a');c.fillStyle=g2;c.fillRect(28,45,8,9);c.fillStyle='rgba(120,70,20,.5)';c.fillRect(31.8,45,.5,9);
+ c.fillStyle='#fff3b0';c.beginPath();c.arc(24,47.2,1.7,0,6.283);c.fill();c.fillStyle='#fff3b0';c.fillRect(23.8,45.6,.4,1)}
+KAZ_SPR[key]=cv;return cv}
+function kazSlots(r){const out=[],sx=WW*.5,sy=WH*.52,xs=[0,G.rx[0],G.rx[1],WW],ys=[WH*.165,G.ry[0],G.ry[1],WH*.88];
+for(let a=0;a<3;a++)for(let b=0;b<3;b++){const x0=xs[a]+(a?36:10),x1=xs[a+1]-(a<2?36:10),y0=ys[b]+(b?36:12),y1=ys[b+1]-(b<2?36:8);if(x1-x0<80||y1-y0<80)continue;
+const cols=Math.max(1,Math.floor((x1-x0)/96)),rows=Math.max(1,Math.floor((y1-y0)/90)),cw=(x1-x0)/cols,ch=(y1-y0)/rows;
+for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const v=Math.floor(r()*KAZ_V.length),skip=r()<.12;const sc=Math.min((cw-10)/KAZ_W,(ch-8)/KAZ_H,1.45),w=KAZ_W*sc,h=KAZ_H*sc,x=x0+i*cw+(cw-w)/2,y=y0+j*ch+(ch-h)/2;
+if(skip||Math.abs(x+w/2-sx)<100&&Math.abs(y+h/2-sy)<88)continue;out.push({x,y,w,h,v,lamp:null})}}
+const ix=out.map((_,i)=>i);for(let i=ix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}
+const TY=['station','magasin','boulangerie','pharmacie','snack'];for(let i=0;i<Math.min(15,Math.floor(out.length/4));i++)out[ix[i]].t=TY[i%5];
+return out}
+function spr(z,on){return z.t?comSprite(z.t,on):kazSprite(z.v,on)}
+/* Commerces vus de face : station-service, magasin, boulangerie, pharmacie, snack. Éteint : enseigne noire, vitrines sombres ; allumé : enseigne, vitrines et lumières de la station éclairées. */
+const COM_SPR={};
+function comSprite(t,on){const key=t+(on?'o':'x');if(COM_SPR[key])return COM_SPR[key];
+const Z=3,cv=document.createElement('canvas');cv.width=KAZ_W*Z;cv.height=KAZ_H*Z;const c=cv.getContext('2d');c.scale(Z,Z);
+c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(32,57,29,2.6,0,0,6.283);c.fill();
+const gOff=(x,y,w,h)=>{c.fillStyle='#16222e';c.fillRect(x,y,w,h);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(x,y,w*.4,h)};
+const gOn=(x,y,w,h)=>{const g=c.createLinearGradient(x,y,x,y+h);g.addColorStop(0,'#fff3bd');g.addColorStop(1,'#ffc65a');c.fillStyle=g;c.fillRect(x,y,w,h)};
+const awn=(y,c1,c2)=>{for(let i=0;i<9;i++){c.fillStyle=i%2?c2:c1;c.beginPath();c.moveTo(5+i*6,y);c.lineTo(11+i*6,y);c.lineTo(12+i*6,y+6);c.lineTo(4+i*6,y+6);c.closePath();c.fill()}};
+const WIN=[];
+if(t==='station'){
+ c.fillStyle='rgba(60,66,74,.7)';c.fillRect(1,52,62,4);
+ c.fillStyle='#e9ecef';c.fillRect(2,11,56,8);c.fillStyle='#d8342a';c.fillRect(2,17,56,1.6);c.fillStyle='#1f5fa8';c.fillRect(2,18.6,56,1.2);
+ c.fillStyle='#8d949b';c.fillRect(6,19.8,2.6,31);c.fillRect(40,19.8,2.6,31);
+ c.fillStyle='#f4f4f4';c.fillRect(44,30,16,22);c.fillStyle='#1f5fa8';c.fillRect(44,28,16,3);gOff(47,34,10,8);c.fillStyle='#8a5a3a';c.fillRect(51,44,4,8);
+ for(const x of [14,28]){c.fillStyle='#d8342a';c.fillRect(x,39,6,12);c.fillStyle='#16222e';c.fillRect(x+1,41,4,3.5);c.fillStyle='#444';c.fillRect(x-1,50.5,8,1.5)}
+ c.globalCompositeOperation='source-atop';c.fillStyle='rgba(6,12,30,.5)';c.fillRect(0,0,KAZ_W,KAZ_H);c.globalCompositeOperation='source-over';
+ if(on){const g=c.createLinearGradient(0,19.8,0,51);g.addColorStop(0,'rgba(255,244,190,.55)');g.addColorStop(1,'rgba(255,244,190,0)');c.fillStyle=g;c.beginPath();c.moveTo(6,19.8);c.lineTo(42,19.8);c.lineTo(46,51);c.lineTo(2,51);c.fill();
+  c.fillStyle='#fffbe0';c.fillRect(4,12,52,4);c.fillStyle='#9dff9d';for(const x of [14,28])c.fillRect(x+1,41,4,3.5);gOn(47,34,10,8)}
+}else{
+ const C={magasin:['#d9c9a0','#8a5a3a'],boulangerie:['#e6c9a0','#7a4a2a'],pharmacie:['#dfe6e3','#2f8f5a'],snack:['#b0452f','#6a2a1a']}[t];
+ c.fillStyle=C[0];c.fillRect(6,18,52,34);c.fillStyle=C[1];c.fillRect(4,14,56,5);
+ c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=.5;for(let y=21;y<52;y+=2.8){c.beginPath();c.moveTo(6,y);c.lineTo(58,y);c.stroke()}
+ if(t==='magasin'){c.fillStyle='#2a2018';K.rr(c,14,3,36,11,1.5);c.fill();awn(25,'#c8372d','#f4f0e4');gOff(9,35,22,16);gOff(36,34,12,18);WIN.push([9,35,22,16],[36,34,12,18])}
+ if(t==='boulangerie'){c.fillStyle='#4a2c18';K.rr(c,16,3,32,11,1.5);c.fill();c.fillStyle='#6a4a2a';c.beginPath();c.ellipse(32,8.5,9,3.4,0,0,6.283);c.fill();awn(25,'#7a4a2a','#f4e9d0');gOff(9,35,22,16);gOff(36,34,12,18);WIN.push([9,35,22,16],[36,34,12,18])}
+ if(t==='pharmacie'){c.fillStyle='#2c4a3a';c.fillRect(29,1,6,15);c.fillRect(24,6,16,6);c.fillStyle='#2f8f5a';c.fillRect(6,24,52,3);gOff(9,30,24,20);gOff(38,30,14,22);WIN.push([9,30,24,20],[38,30,14,22])}
+ if(t==='snack'){c.fillStyle='#e8b030';c.fillRect(8,5,48,9);c.fillStyle='#6a5a3a';for(let i=0;i<9;i++){c.beginPath();c.arc(11+i*5.2,9.5,1.1,0,6.283);c.fill()}gOff(9,28,22,18);gOff(38,28,14,24);WIN.push([9,28,22,18],[38,28,14,24]);
+  for(const [x,col] of [[14,'#d8342a'],[50,'#f0c030']]){c.fillStyle=col;c.beginPath();c.arc(x,52,6,Math.PI,0);c.fill();c.fillStyle='#555';c.fillRect(x-.4,52,.8,4)}}
+ if(t!=='snack'||1){c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.7;for(const w of WIN)c.strokeRect(w[0],w[1],w[2],w[3])}
+ c.globalCompositeOperation='source-atop';c.fillStyle='rgba(6,12,30,.5)';c.fillRect(0,0,KAZ_W,KAZ_H);c.globalCompositeOperation='source-over';
+ if(on){for(const w of WIN)gOn(w[0],w[1],w[2],w[3]);c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=.7;for(const w of WIN)c.strokeRect(w[0],w[1],w[2],w[3]);
+  if(t==='magasin'){c.fillStyle='#ffd96a';K.rr(c,15,4,34,9,1);c.fill();c.fillStyle='#8a3a1a';for(let i=0;i<6;i++)c.fillRect(17+i*5.2,6.6,3.6,4)}
+  if(t==='boulangerie'){c.fillStyle='#ffd96a';K.rr(c,17,4,30,9,1);c.fill();c.fillStyle='#ffcf6a';c.beginPath();c.ellipse(32,8.5,9,3.4,0,0,6.283);c.fill();c.strokeStyle='#b0701f';c.lineWidth=.7;for(const x of [27.5,32,36.5]){c.beginPath();c.moveTo(x-1,6.6);c.lineTo(x+1,10.4);c.stroke()}}
+  if(t==='pharmacie'){c.fillStyle='#5dff9a';c.fillRect(29,1,6,15);c.fillRect(24,6,16,6)}
+  if(t==='snack'){c.fillStyle='#fff3b0';for(let i=0;i<9;i++){c.beginPath();c.arc(11+i*5.2,9.5,1.4,0,6.283);c.fill()}}}
+}
+COM_SPR[key]=cv;return cv}
 let k=1,ox=0,oy=0,WW=1000,WH=1000,bg=null,T=0,R=null,L=null,dbgLastAsp=1;
 const P={x:500,y:500,tx:null,ty:null,auto:null,carry:0,dir:0};
-function cfg(l){const d=(l-1)/149;return{lamps:Math.min(14,4+Math.round(d*9)+(l>40?1:0)),big:(l%10===0||l>100)?1:0,time:Math.round(70+d*35),target:Math.round(8+d*40),life:Math.round(32-d*17),cats:Math.min(7,Math.floor(d*6)+(l>12?1:0)),d}}
-G.begin=function(l){const c=cfg(l);L=c;const asp=K.W/K.H;WW=asp>=1?1000*asp:1000;WH=asp>=1?1000:1000/asp;setScale();
-const r=K.rng(l*7919+13);R=r;G.l=l;G.birds=[];G.fly=[];G.cats=[];G.lamps=[];G.saved=0;G.sea=0;G.lost=0;G.t=0;G.over=false;G.sched=[];for(let i=0;i<c.target;i++){const u=(i+.5)/c.target;G.sched.push(4+c.time*.8*(u+.12*Math.sin(6.283*u)))}G.nsp=0;
-const rx=[.28,.72].map(f=>f*WW),ry=[.37,.66].map(f=>f*WH);G.rx=rx;G.ry=ry;
+function cfg(l){const d=(l-1)/149,df=K.S().mode==='defi';return{lamps:Math.min(20,8+Math.round(d*11)+(l>40?1:0)),big:(l%10===0||l>100)?1:0,time:Math.round((70+d*35)*(df?.85:1.2)),target:Math.round(8+d*40),life:Math.round((32-d*17)*(df?.8:1.2)),cats:Math.min(7,Math.floor(d*6)+(l>12?1:0)+(df?1:0)),d,rel:l>=20?Math.round(24-d*14):0}}
+G.near=()=>(G.sea+G.saved)>=.6*L.target;
+/* Charte « Gardiens de l'île » (10-11 déc. 2026) : fiche déclarée une fois, gestes comptés pour de vrai. */
+window.GD=function(pilier,libelle,n,mot){const Gd=window.KwFX_GARDIENS;if(!Gd)return;try{if(!window._gdOk){window._gdOk=1;Gd.declarer({nom:'Pétrels en détresse',richesse:'Le pétrel de Barau (taille-vent) et le pétrel noir de Bourbon, deux oiseaux marins qui nichent à La Réunion et nulle part ailleurs, avec les montagnes où ils nichent.',menace:'Les lumières de la ville égarent les jeunes pétrels à leur premier envol, et les chats les attaquent au sol.',action:'Le joueur éteint des lampes, ramasse les jeunes pétrels tombés, les rapporte à la SEOR et éloigne les chats.',savoir:'Pourquoi la lumière les trompe, quand a lieu l\'envol, que faire d\'un oiseau échoué, ce que veut dire endémique.',responsabilite:'Chacun peut éteindre une lumière inutile pendant les nuits sans lumière et déposer un oiseau trouvé à la SEOR.',sources:['SEOR, Nuits sans lumière 2025','Parc national de La Réunion','Plan national d\'actions 2021-2030 pour les pétrels endémiques (DEAL)','Liste rouge UICN'],piliers:{nature:'Lampes éteintes, jeunes pétrels sauvés, chats éloignés.',patrimoine:'Un oiseau emblème de l\'île et le réseau de bénévoles de la SEOR, actif depuis 1997.',richesse:'Les Hauts où les pétrels nichent et la côte où ils rejoignent la mer.',histoire:'Un oiseau protégé par la loi depuis 1989 et suivi par un plan national d\'actions.',langue:'Taille-vent, le nom local du pétrel de Barau.',gardien:'Le joueur est le gardien de la nuit : il veille, il éteint, il rapporte.'}})}
+Gd.geste(pilier,libelle,n||1);if(mot)Gd.mot(mot[0],mot[1])}catch(e){}};
+window.GDline=function(){try{const b=window.KwFX_GARDIENS&&KwFX_GARDIENS.bilan();if(!b||!b.total)return '';return '<div class="fact"><b>'+b.titre+'</b><span>'+b.lignes.map(l=>l.texte).join(', ')+'. Merci, gardien de l\'île.</span></div>'}catch(e){return ''}};
+/* Letchi précieux : un vrai letchi rouge apparaît toutes les 3 à 5 minutes de jeu (compte cumulé, gardé sur l'appareil). */
+function precNext(){const S=K.S();if(!(S.pn>0)){S.pn=180+Math.random()*120;S.pt=S.pt||0}}
+function precSpawn(){const S=K.S();const y=G.ry[Math.random()<.5?0:1]+(Math.random()<.5?-1:1)*30,x=WW*(.12+Math.random()*.76);G.prec={x,y,life:40,ph:0};S.pt=0;S.pn=180+Math.random()*120;K.persist();K.toast('Un letchi précieux est apparu ! Suis la flèche rouge.',3400);K.sfx('bell')}
+function precStep(dt){const S=K.S();precNext();S.pt=(S.pt||0)+dt;if(!G.prec&&S.pt>=S.pn)precSpawn();const q=G.prec;if(!q)return;q.ph+=dt;q.life-=dt;
+if(K.dist(P.x,P.y,q.x,q.y)<46){K.addLetchis(3);K.float(q.x*k+ox,q.y*k+oy-24,'Letchi précieux ! +3 letchis','#ff9aa0');K.burst(q.x*k+ox,q.y*k+oy,26,'#ff6f78',110,1);K.sfx('win');G.prec=null;K.persist();return}
+if(q.life<=0){G.prec=null;K.toast('Le letchi précieux est reparti. Un autre reviendra bientôt.',2600)}}
+function precDraw(c){const q=G.prec;if(!q)return;const bob=Math.sin(q.ph*3)*4;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y+bob,2,q.x,q.y+bob,54);g.addColorStop(0,'rgba(255,120,130,.55)');g.addColorStop(1,'rgba(255,120,130,0)');c.fillStyle=g;c.beginPath();c.arc(q.x,q.y+bob,54,0,6.283);c.fill();c.restore();
+c.save();c.translate(q.x,q.y+bob);c.fillStyle='#b81f2b';c.beginPath();c.ellipse(0,0,17,19,0,0,6.283);c.fill();c.fillStyle='rgba(120,10,20,.55)';for(let i=0;i<14;i++){const a=i*2.4,r=4+(i%4)*3.4;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r*1.05,1.7,0,6.283);c.fill()}
+c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-6,-8,4,6,-.5,0,6.283);c.fill();c.fillStyle='#3e7d32';c.beginPath();c.ellipse(5,-21,9,4,.6,0,6.283);c.fill();c.strokeStyle='#6a4a2a';c.lineWidth=2;c.beginPath();c.moveTo(0,-18);c.lineTo(2,-23);c.stroke();c.restore();
+const dx=q.x-P.x,dy=q.y-P.y,dd=Math.hypot(dx,dy);if(dd>90){const a=Math.atan2(dy,dx);c.save();c.translate(P.x+Math.cos(a)*60,P.y+Math.sin(a)*60);c.rotate(a);c.fillStyle='rgba(255,90,100,.9)';c.beginPath();c.moveTo(12,0);c.lineTo(-8,-9);c.lineTo(-8,9);c.closePath();c.fill();c.restore()}}
+G.begin=function(l){G.prec=null;G.ind=null;G.hint=null;G.gest=false;G.pd=0;const c=cfg(l);L=c;const asp=K.W/K.H;WW=asp>=1?1000*asp:1000;WH=asp>=1?1000:1000/asp;setScale();
+const r=K.rng(l*7919+13);R=r;G.l=l;G.birds=[];G.fly=[];G.cats=[];G.lamps=[];G.saved=0;G.sea=0;G.lost=0;G.t=0;G.over=false;G.sched=[];for(let i=0;i<c.target;i++){const u=(i+.5)/c.target;G.sched.push(1.5+c.time*.8*(u+.12*Math.sin(6.283*u)))}G.nsp=0;G.pal=0;
+const rx=[.28,.72].map(f=>f*WW),ry=[.37,.66].map(f=>f*WH);G.rx=rx;G.ry=ry;G.kz=kazSlots(K.rng(l*104729+5));
 /* lampadaires le long des routes */
 const slots=[];for(const y of ry)for(let i=0;i<6;i++)slots.push([(i+.5)/6*WW,y-34]);for(const x of rx)for(let i=0;i<5;i++)slots.push([x+34,(i+.6)/5*WH]);
+for(let i=slots.length-1;i>=0;i--)if(slots[i][1]<WH*.23)slots.splice(i,1);
 for(let i=slots.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
-for(let i=0;i<c.lamps&&i<slots.length;i++)G.lamps.push({x:slots[i][0],y:slots[i][1],on:true,big:false,ph:r()*6});
-if(c.big)G.lamps.push({x:WW*.5,y:WH*.14,on:true,big:true,ph:0});
+/* des kaz, des commerces (magasin, station-service, boulangerie, pharmacie, snack) et des lampadaires */
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const kzs=shuf(G.kz.filter(z=>!z.t)),cms=shuf(G.kz.filter(z=>z.t)),nk=Math.min(kzs.length,Math.round(c.lamps*.3)),nc=Math.min(cms.length,Math.round(c.lamps*.25));
+for(let i=0;i<nk;i++){const z=kzs[i];const lp={x:z.x+z.w/2,y:z.y+z.h*.7,on:true,big:false,ph:r()*6,kaz:z,f:1};z.lamp=lp;G.lamps.push(lp)}
+for(let i=0;i<nc;i++){const z=cms[i];const lp={x:z.x+z.w/2,y:z.y+z.h*.7,on:true,big:false,ph:r()*6,kaz:z,com:1,r:z.t==='station'?150:100,f:1};z.lamp=lp;G.lamps.push(lp)}
+for(let i=0;i<c.lamps-nk-nc&&i<slots.length;i++)G.lamps.push({x:slots[i][0],y:slots[i][1],on:true,big:false,ph:r()*6,f:1});
+/* plus de projecteur sur la plage : le joueur ne peut pas y aller */
 G.seor={x:WW*.5,y:WH*.52};P.x=G.seor.x;P.y=G.seor.y+70;P.tx=null;P.auto=null;P.carry=0;
 for(let i=0;i<c.cats;i++){G.cats.push({x:r()<.5?30:WW-30,y:WH*(.2+r()*.6),fl:0,vx:0,vy:0,w:r()*6})}
-G.spawnAcc=0;buildBg();K.hand.down=hd;K.hand.move=hm;K.hand.up=hu;hudUpd();dbgLastAsp=asp};
+G.spawnAcc=0;G.rl=c.rel;buildBg();K.hand.down=hd;K.hand.move=hm;K.hand.up=hu;hudUpd();dbgLastAsp=asp};
 function setScale(){const U=Math.min(K.W,K.H);k=U/1000;ox=(K.W-WW*k)/2;oy=(K.H-WH*k)/2}
 G.resize=function(){if(!R)return;const asp=K.W/K.H;if(Math.abs(asp/dbgLastAsp-1)>.18&&K.mode==='play'){G.begin(K.lvl);return}setScale();buildBg()};
 function buildBg(){const r=K.rng(G.l*31+7);bg=document.createElement('canvas');const sc=Math.min(2,K.dpr)*k;bg.width=Math.ceil(WW*sc);bg.height=Math.ceil(WH*sc);const c=bg.getContext('2d');c.scale(sc,sc);
@@ -189,13 +327,9 @@ for(let n=0;n<2;n++){c.fillStyle=n?'#0b1613':'#122320';c.beginPath();c.moveTo(0,
 /* routes */
 c.fillStyle='#2b3440';for(const y of G.ry)c.fillRect(0,y-24,WW,48);for(const x of G.rx)c.fillRect(x-24,WH*.165,48,WH);
 c.strokeStyle='rgba(235,225,170,.4)';c.lineWidth=3;c.setLineDash([22,18]);for(const y of G.ry){c.beginPath();c.moveTo(0,y);c.lineTo(WW,y);c.stroke()}for(const x of G.rx){c.beginPath();c.moveTo(x,WH*.17);c.lineTo(x,WH);c.stroke()}c.setLineDash([]);
-/* maisons */
-const wins=[];const xs=[0,G.rx[0],G.rx[1],WW],ys=[WH*.165,G.ry[0],G.ry[1],WH*.88];
-for(let a=0;a<3;a++)for(let b=0;b<3;b++){const x0=xs[a]+(a?36:10),x1=xs[a+1]-(a<2?36:10),y0=ys[b]+(b?36:12),y1=ys[b+1]-(b<2?36:8);if(x1-x0<50||y1-y0<50)continue;
-const cols=Math.max(1,Math.floor((x1-x0)/64)),rows=Math.max(1,Math.floor((y1-y0)/62));for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){if(r()<.18)continue;const hx=x0+i*(x1-x0)/cols+6,hy=y0+j*(y1-y0)/rows+6,hw=(x1-x0)/cols-12,hh=(y1-y0)/rows-12;
-c.fillStyle=['#33404a','#3b4a45','#3f3a44','#2e3c52'][Math.floor(r()*4)];K.rr(c,hx,hy,hw,hh,6);c.fill();c.fillStyle=['#7b3b34','#5b6f78','#8a6a3a'][Math.floor(r()*3)];K.rr(c,hx,hy,hw,hh*.45,6);c.fill();
-for(let w=0;w<2;w++){wins.push([hx+hw*(.2+w*.42),hy+hh*.6,hw*.2,hh*.22,r()<.45])}}}
-c.fillStyle='rgba(3,9,20,.58)';c.fillRect(0,WH*.165,WW,WH);for(const w of wins){c.fillStyle=w[4]?'rgba(255,205,110,.85)':'rgba(25,34,46,.9)';c.fillRect(w[0],w[1],w[2],w[3])}
+/* jardins des kaz (les kaz sont dessinées à part, avec leur lumière) */
+for(const z of G.kz){c.fillStyle='rgba(52,84,50,.55)';K.rr(c,z.x-6,z.y+z.h*.55,z.w+12,z.h*.5,8);c.fill()}
+c.fillStyle='rgba(3,9,20,.58)';c.fillRect(0,WH*.165,WW,WH);
 /* palmiers */
 for(let i=0;i<9;i++){const x=r()*WW,y=WH*(.22+r()*.62);c.fillStyle='rgba(6,26,18,.9)';for(let a=0;a<7;a++){c.save();c.translate(x,y);c.rotate(a*.9);c.beginPath();c.ellipse(13,0,15,4,0,0,6.283);c.fill();c.restore()}}
 /* SEOR */
@@ -208,47 +342,65 @@ G.tapLamp=i=>{P.auto=i};G.moveTo=(x,y)=>{P.tx=x;P.ty=y;P.auto=null};G.P=P;
 function toW(x,y){return[(x-ox)/k,(y-oy)/k]}
 function spawn(){const x=WW*(.08+R()*.84);G.fly.push({x,y:WH*.9,ph:R()*6,att:null,sp:66+R()*24+L.d*30,wob:R()*6});G.nsp++}
 function fall(f,l){const a=R()*6.283,rr=(l.big?120:30)+R()*40;const x=K.clamp(l.x+Math.cos(a)*rr,30,WW-30),y=K.clamp(l.y+Math.sin(a)*rr,WH*.2,WH-60);G.birds.push({x,y,life:L.life,max:L.life,st:0,ph:R()*6});K.sfx('splash');K.float(l.x*k+ox,l.y*k+oy-24,'Attiré par la lumière','#ffd9a0')}
-G.update=function(dt){if(G.over)return;G.t+=dt;
+G.update=function(dt){if(G.over)return;G.t+=dt;precStep(dt);if(K.rfx&&(P.tx!==null||P.auto!==null)){G.tr=(G.tr||0)+dt;if(G.tr>1.1){G.tr=0;try{const r=K.cv.getBoundingClientRect();K.rfx.joue('eclat',{x:r.left+P.x*k+ox,y:r.top+P.y*k+oy,intensite:.2})}catch(e){}}}{if(!G.ind&&window.KwFX_BOUCLES&&KwFX_BOUCLES._appels!==undefined)G.ind=KwFX_BOUCLES.creerIndices({delai:12000});if(G.ind){const r=G.ind.maj(dt*1000,G.gest);G.gest=false;if(r){G.hint={niveau:r.niveau,t:0};if(r.niveau===3)K.toast('Touche un lampadaire pour l\'éteindre, ou va chercher un oiseau tombé.',3200)}}if(G.hint){G.hint.t+=dt;if(G.hint.t>5)G.hint=null}}{const pt=G.sea+G.saved;while((G.pd|0)+2<=pt){G.pd=(G.pd|0)+2;try{if(K.rfx){K.rfx.evenement('pepite',{x:K.W/2,y:K.H*.4});K.rfx.joue('petales',{x:K.W/2,y:K.H*.4,intensite:.4})}}catch(e){}}const q=pt/Math.max(1,L.target);while(G.pal<6&&q>=(G.pal+1)/6){G.pal++;K.float(K.W/2,K.H*.3,'Palier '+G.pal+' sur 6','#ffe9a0');try{if(K.rfx){K.rfx.evenement('pepite',{x:K.W/2,y:K.H*.3});K.rfx.joue(['feuillesBadamier','etoiles','petales','tourbillonFeuilles','anneau','etincellesChaudes'][G.pal-1],{x:K.W/2,y:K.H*.3,intensite:.7})}}catch(e){}}}
 while(G.nsp<G.sched.length&&G.t>=G.sched[G.nsp])spawn();
+/* aux niveaux difficiles, les habitants rallument une kaz éteinte (la lumière vacille d'abord, jamais près du joueur) */
+if(L.rel&&G.nsp<G.sched.length){for(const l of G.lamps)if(l.pend!==undefined){l.pend-=dt;if(l.pend<=0){l.pend=undefined;l.on=true;K.sfx('tick');K.float(l.x*k+ox,l.y*k+oy-20,'Les habitants rallument','#ffd9a0');hudUpd()}}
+G.rl-=dt;if(G.rl<=0){G.rl=L.rel*(.8+R()*.4);const c=G.lamps.filter(l=>l.kaz&&!l.com&&!l.on&&l.pend===undefined&&K.dist(l.x,l.y,P.x,P.y)>140);if(c.length)c[Math.floor(R()*c.length)].pend=1.8}}
 /* jeunes pétrels en vol */
 for(let i=G.fly.length-1;i>=0;i--){const f=G.fly[i];f.ph+=dt*8;
 if(f.att){const l=f.att;const dx=l.x-f.x,dy=l.y-f.y,dd=Math.hypot(dx,dy);if(!l.on){f.att=null}else{const v=95*dt;f.x+=dx/dd*v+(-dy/dd)*40*dt;f.y+=dy/dd*v+(dx/dd)*40*dt;if(dd<26){fall(f,l);G.fly.splice(i,1);continue}}}
-if(!f.att){f.y-=f.sp*dt;f.x+=Math.sin(f.wob+f.y*.01)*22*dt;for(const l of G.lamps){if(!l.on)continue;const r=(l.big?240:110+L.d*30)*.8;if(K.dist(f.x,f.y,l.x,l.y)<r&&R()<dt*(l.big?2.6:1.5+L.d*2)){f.att=l;break}}}
-if(f.y<WH*.17&&!f.att){G.sea++;K.sfx('ok');K.float(f.x*k+ox,f.y*k+oy,'À la mer','#9ff0c0');K.burst(f.x*k+ox,f.y*k+oy,6,'#bfefff',50);G.fly.splice(i,1);hudUpd()}}
+if(!f.att){f.y-=f.sp*dt;f.x+=Math.sin(f.wob+f.y*.01)*22*dt;for(const l of G.lamps){if(!l.on)continue;const r=(l.big?240:(l.r||110)+L.d*30)*.8;if(K.dist(f.x,f.y,l.x,l.y)<r&&R()<dt*(l.big?2.6:1.5+L.d*2)){f.att=l;break}}}
+if(f.y<WH*.17&&!f.att){G.sea++;GD('nature','jeunes pétrels arrivés à la mer',1,['lamèr','la mer']);K.sfx('ok');K.float(f.x*k+ox,f.y*k+oy,'À la mer','#9ff0c0');K.burst(f.x*k+ox,f.y*k+oy,6,'#bfefff',50);G.fly.splice(i,1);hudUpd()}}
 /* joueur */
 let tx=P.tx,ty=P.ty;if(P.auto!==null){const l=G.lamps[P.auto];if(l&&l.on){tx=l.x;ty=l.y+24}else P.auto=null}
-if(tx!==null){const dx=tx-P.x,dy=ty-P.y,dd=Math.hypot(dx,dy);if(dd>6){const v=Math.min(330*dt,dd);P.x+=dx/dd*v;P.y+=dy/dd*v;P.dir=Math.atan2(dy,dx)}else if(P.auto!==null){const l=G.lamps[P.auto];if(l&&K.dist(P.x,P.y,l.x,l.y)<70){l.on=false;K.sfx('bell');K.burst(l.x*k+ox,l.y*k+oy,10,'#ffe9a0',50);K.float(l.x*k+ox,l.y*k+oy-20,'Éteint','#ffe9a0');P.auto=null;hudUpd()}}}
+if(tx!==null){const dx=tx-P.x,dy=ty-P.y,dd=Math.hypot(dx,dy);if(dd>6){const v=Math.min(330*dt,dd);P.x+=dx/dd*v;P.y+=dy/dd*v;P.dir=Math.atan2(dy,dx)}else if(P.auto!==null){const l=G.lamps[P.auto];if(l&&K.dist(P.x,P.y,l.x,l.y)<70){l.on=false;GD('nature','lumières éteintes pour les pétrels',1);K.sfx('bell');K.burst(l.x*k+ox,l.y*k+oy,10,'#ffe9a0',50);K.float(l.x*k+ox,l.y*k+oy-20,l.kaz?(l.com?'Enseigne éteinte, merci !':'Lumière éteinte, merci !'):'Éteint','#ffe9a0');P.auto=null;hudUpd()}}}
 P.x=K.clamp(P.x,20,WW-20);P.y=K.clamp(P.y,WH*.18,WH-20);
 /* oiseaux */
 for(let i=G.birds.length-1;i>=0;i--){const b=G.birds[i];if(b.st===1)continue;b.life-=dt;
 if(K.dist(b.x,b.y,P.x,P.y)<52&&P.carry<3){b.st=1;P.carry++;K.sfx('pop');K.float(b.x*k+ox,b.y*k+oy-14,'Dans ma boîte','#fff');G.birds.splice(i,1);hudUpd();continue}
-if(b.life<=0){G.lost++;K.sfx('bad');K.float(b.x*k+ox,b.y*k+oy-14,'Épuisé','#ff9a8a');G.birds.splice(i,1);hudUpd()}}
+if(b.life<=0){G.lost++;K.sfx('bad');K.float(b.x*k+ox,b.y*k+oy-14,'Trop fatigué','#ff9a8a');G.birds.splice(i,1);hudUpd()}}
 /* chats */
-for(const c of G.cats){c.w+=dt;const dp=K.dist(c.x,c.y,P.x,P.y);if(dp<120){c.fl=2.5}
+for(const c of G.cats){c.w+=dt;const dp=K.dist(c.x,c.y,P.x,P.y);if(dp<120){if(c.fl<=0)GD('nature','chats éloignés des oiseaux',1,['sat','chat']);c.fl=2.5}
 if(c.fl>0){c.fl-=dt;const a=Math.atan2(c.y-P.y,c.x-P.x);c.vx=Math.cos(a)*190;c.vy=Math.sin(a)*190}
 else{let tb=null,bd=420;for(const b of G.birds){const dd=K.dist(c.x,c.y,b.x,b.y);if(dd<bd){bd=dd;tb=b}}
 if(tb){const a=Math.atan2(tb.y-c.y,tb.x-c.x);c.vx=Math.cos(a)*(95+L.d*40);c.vy=Math.sin(a)*(95+L.d*40);if(bd<24){G.birds.splice(G.birds.indexOf(tb),1);G.lost++;K.sfx('bad');K.float(tb.x*k+ox,tb.y*k+oy-14,'Attrapé par un chat','#ff9a8a');hudUpd()}}
 else{c.vx=Math.cos(c.w*.7)*45;c.vy=Math.sin(c.w*.9)*45}}
 c.x=K.clamp(c.x+c.vx*dt,10,WW-10);c.y=K.clamp(c.y+c.vy*dt,WH*.2,WH-30)}
 /* dépôt */
-if(P.carry>0&&K.dist(P.x,P.y,G.seor.x,G.seor.y+20)<95){G.saved+=P.carry;K.float(G.seor.x*k+ox,G.seor.y*k+oy-60,'+'+P.carry+' sauvé'+(P.carry>1?'s':''),'#9ff0c0');K.burst(G.seor.x*k+ox,G.seor.y*k+oy,14,'#9ff0c0',70);K.sfx('ok');P.carry=0;hudUpd()}
-if(G.lost>maxLost()){G.over=true;K.finish({win:false,line:'Trop d\'oiseaux ont été perdus. Éteins les lampes plus tôt et reste près des chutes.'});return}
+if(P.carry>0&&K.dist(P.x,P.y,G.seor.x,G.seor.y+20)<95){G.saved+=P.carry;GD('nature','jeunes pétrels rapportés à la SEOR',P.carry,['taille-vent','nom local du pétrel de Barau']);K.float(G.seor.x*k+ox,G.seor.y*k+oy-60,'+'+P.carry+' sauvé'+(P.carry>1?'s':''),'#9ff0c0');K.burst(G.seor.x*k+ox,G.seor.y*k+oy,14,'#9ff0c0',70);K.sfx('ok');P.carry=0;hudUpd()}
+if(G.lost>maxLost()){G.over=true;K.finish({win:false,line:'Ce soir, trop d\'oiseaux se sont perdus. Essaie d\'éteindre les lampes plus tôt : la prochaine nuit sera meilleure.'});return}
 if(G.nsp>=L.target&&!G.fly.length&&!G.birds.length&&P.carry===0){G.over=true;const st=G.lost===0?3:G.lost<=Math.floor(maxLost()/2)?2:1;K.finish({win:true,stars:st,line:(G.sea+G.saved)+' jeunes pétrels ont rejoint la mer, '+G.lost+' perdu'+(G.lost>1?'s':'')+'.'});return}
-if(G.t>L.time+60){G.over=true;K.finish({win:false,line:'La nuit est trop longue : dépose vite tes oiseaux à la SEOR.'});return}
+if(G.t>L.time+60){G.over=true;K.finish({win:false,line:'La nuit a été longue. La prochaine fois, rapporte vite tes oiseaux à la SEOR.'});return}
 if(Math.floor(G.t*4)%4===0)hudUpd()}
 function maxLost(){return Math.max(2,Math.ceil(L.target*.35))}
-function hudUpd(){const rest=Math.max(0,L.time-G.t);K.hud('<div class="chip">Protégés <b>'+(G.sea+G.saved)+' / '+L.target+'</b></div>','<div class="chip">Nuit <span class="bar"><i style="width:'+Math.round(100*K.clamp(1-G.t/(L.time+4),0,1))+'%"></i></span></div><div class="chip">Boîte <b>'+P.carry+' / 3</b></div>','<div class="chip">Perdus <b>'+G.lost+' / '+maxLost()+'</b></div>')}
-function bird(c,x,y,s,a,ph,low){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);c.fillStyle='#2a3038';c.beginPath();c.ellipse(0,0,13,7,0,0,6.283);c.fill();c.fillStyle='#f2f0e8';c.beginPath();c.ellipse(1,2,10,4,0,0,6.283);c.fill();
+function hudUpd(){const rest=Math.max(0,L.time-G.t);K.hud('<div class="chip objectif">Protégés <b>'+(G.sea+G.saved)+' / '+L.target+'</b></div>','<div class="chip">Nuit <span class="bar"><i style="width:'+Math.round(100*K.clamp(1-G.t/(L.time+4),0,1))+'%"></i></span></div><div class="chip">Boîte <b>'+P.carry+' / 3</b></div>','<div class="chip">Perdus <b>'+G.lost+' / '+maxLost()+'</b></div>')}
+/* Pétrel de Barau modélisé dans Blender (vue du dessus) : 8 images de vol, 3 de repos au sol ; repli = dessin au canevas */
+const PET={vol:null,sol:null};['vol','sol'].forEach(n=>{const im=new Image();im.onload=()=>{PET[n]=im};im.src='img/petrel-'+n+'.webp'});
+function bird(c,x,y,s,a,ph,low){const im=low?PET.sol:PET.vol;
+if(im){c.save();c.translate(x,y);c.rotate(a);
+if(low){const fr=Math.floor(Math.abs(ph)*.12)%3,sz=58*s;c.drawImage(im,fr*128,0,128,128,-sz*.625,-sz/2,sz,sz)}
+else{c.globalAlpha=.14;c.fillStyle='#cfe6ff';c.beginPath();c.ellipse(-3*s,0,17*s,27*s,0,0,6.283);c.fill();c.globalAlpha=1;const fr=Math.floor((((ph/6.2832)%1)+1)%1*8)%8,sz=86*s;c.drawImage(im,fr*192,0,192,192,-sz/2,-sz/2,sz,sz)}
+c.restore();return}
+c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);c.fillStyle='#2a3038';c.beginPath();c.ellipse(0,0,13,7,0,0,6.283);c.fill();c.fillStyle='#f2f0e8';c.beginPath();c.ellipse(1,2,10,4,0,0,6.283);c.fill();
 const w=low?.4:Math.sin(ph)*.7;c.fillStyle='#232a31';c.beginPath();c.moveTo(-2,-3);c.quadraticCurveTo(-4,-22*(1-.4*Math.abs(w)),-14,-18*(1-w*.3));c.quadraticCurveTo(-8,-8,4,-3);c.fill();c.beginPath();c.moveTo(-2,3);c.quadraticCurveTo(-4,22*(1-.4*Math.abs(w)),-14,18);c.quadraticCurveTo(-8,8,4,3);c.fill();
 c.fillStyle='#e8d9a8';c.beginPath();c.moveTo(12,-1);c.lineTo(18,0);c.lineTo(12,2);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(9,-1.5,1.3,0,6.283);c.fill();c.restore()}
+let texPat=null,texTried=0;
+function texture(c){if(texPat===null&&!texTried&&window.KwFX_TEXTURES&&KwFX_TEXTURES._appels!==undefined){texTried=1;try{const m=KwFX_TEXTURES.generer('basalte',{taille:128,graine:7});const k2=document.createElement('canvas');k2.width=m.w;k2.height=m.h;const x2=k2.getContext('2d'),id=x2.createImageData(m.w,m.h);id.data.set(m.data);x2.putImageData(id,0,0);texPat=c.createPattern(k2,'repeat')}catch(e){}}
+if(texPat){c.save();c.globalAlpha=.1;c.fillStyle=texPat;c.fillRect(0,WH*.17,WW,WH*.83);c.restore()}}
+function vent(t,i){try{if(window.KwFX_PERF&&KwFX_PERF.curl2)return KwFX_PERF.curl2(t*.07+i,i*1.3,t*.2,7)}catch(e){}return{x:0,y:0}}
+function indice(c,tt){const h=G.hint;if(!h||h.niveau>2)return;let b=null,bd=1e9;for(const x of G.birds){const d=K.dist(x.x,x.y,P.x,P.y);if(d<bd){bd=d;b=x}}if(!b)for(const l of G.lamps){if(!l.on)continue;const d=K.dist(l.x,l.y,P.x,P.y);if(d<bd){bd=d;b=l}}if(!b)return;c.save();c.strokeStyle=h.niveau===1?'rgba(255,233,160,.55)':'rgba(255,233,160,.9)';c.lineWidth=4;c.beginPath();c.arc(b.x,b.y,40+8*Math.sin(tt*5),0,6.283);c.stroke();c.restore()}
 G.draw=function(c,dt){if(!bg){G.begin(1);K.mode='title';K.playing=false}
-c.fillStyle='#0b1a1e';c.fillRect(0,0,K.W,K.H);c.save();c.translate(ox,oy);c.scale(k,k);c.drawImage(bg,0,0,WW,WH);const tt=performance.now()/1000;
+c.fillStyle='#0b1a1e';c.fillRect(0,0,K.W,K.H);c.save();c.translate(ox,oy);c.scale(k,k);c.drawImage(bg,0,0,WW,WH);const tt=performance.now()/1000;texture(c);
+for(const l of G.lamps)l.f=l.pend!==undefined?.3+.25*Math.sin(tt*20):K.clamp((l.f===undefined?1:l.f)+(l.on?1:-1)*dt*3,0,1);
+/* kaz créoles : éteinte (persiennes fermées) ou allumée, avec un fondu */
+for(const z of G.kz){c.drawImage(spr(z,false),z.x,z.y,z.w,z.h);const l=z.lamp;if(l&&l.f>.01){c.globalAlpha=l.f;c.drawImage(spr(z,true),z.x,z.y,z.w,z.h);c.globalAlpha=1}}
 /* halos des lampes */
-c.globalCompositeOperation='lighter';for(const l of G.lamps){if(!l.on)continue;const r=l.big?240:110,g=c.createRadialGradient(l.x,l.y,2,l.x,l.y,r);g.addColorStop(0,'rgba(255,214,120,.55)');g.addColorStop(1,'rgba(255,214,120,0)');c.fillStyle=g;c.beginPath();c.arc(l.x,l.y,r,0,6.283);c.fill()}c.globalCompositeOperation='source-over';
-for(const l of G.lamps){c.fillStyle='#202830';c.fillRect(l.x-3,l.y,6,l.big?0:26);c.fillStyle=l.on?'#ffe9a0':'#4a5360';c.beginPath();c.arc(l.x,l.y,l.big?16:8,0,6.283);c.fill();if(l.big){c.fillStyle='#46505c';c.fillRect(l.x-60,l.y-4,120,8)}
-if(!l.on){c.strokeStyle='rgba(255,255,255,.0)'}}
+c.globalCompositeOperation='lighter';for(const l of G.lamps){if(l.f<=.01)continue;const r=(l.big?240:(l.r||110))*(1+.035*Math.sin(tt*2.2+l.ph)),g=c.createRadialGradient(l.x,l.y,2,l.x,l.y,r);g.addColorStop(0,'rgba(255,214,120,'+(.55*l.f).toFixed(3)+')');g.addColorStop(1,'rgba(255,214,120,0)');c.fillStyle=g;c.beginPath();c.arc(l.x,l.y,r,0,6.283);c.fill()}c.globalCompositeOperation='source-over';
+for(const l of G.lamps){if(l.kaz)continue;c.fillStyle='#202830';c.fillRect(l.x-3,l.y,6,l.big?0:26);c.fillStyle=l.on?'#ffe9a0':'#4a5360';c.beginPath();c.arc(l.x,l.y,l.big?16:8,0,6.283);c.fill();if(l.big){c.fillStyle='#46505c';c.fillRect(l.x-60,l.y-4,120,8)}}
 /* oiseaux décoratifs en vol quand on est au titre */
 if(K.mode!=='play'){for(let i=0;i<6;i++){const x=((tt*45+i*210)%(WW+100))-50,y=WH*.88-((tt*30+i*140)%(WH*.7));bird(c,x,y,1.1,-1.2,tt*9+i,false)}}
+indice(c,tt);
 for(const f of G.fly){bird(c,f.x,f.y,1.35,f.att?Math.atan2(f.att.y-f.y,f.att.x-f.x):-1.5708,f.ph,false)}
 for(const b of G.birds){const p=b.life/b.max;const lowb=b.life<b.max*.35;
 c.fillStyle='rgba(255,230,160,.18)';c.beginPath();c.arc(b.x,b.y,26,0,6.283);c.fill();
@@ -259,12 +411,283 @@ for(const ct of G.cats){c.save();c.translate(ct.x,ct.y);c.fillStyle='#161a1f';c.
 c.save();c.translate(P.x,P.y);c.fillStyle='rgba(255,70,50,.16)';c.beginPath();c.moveTo(0,0);c.arc(0,0,92,P.dir-.38,P.dir+.38);c.fill();
 c.fillStyle='#e8553c';c.beginPath();c.arc(0,0,15,0,6.283);c.fill();c.fillStyle='#f3d2b0';c.beginPath();c.arc(0,-4,8,0,6.283);c.fill();c.fillStyle='#1e6e86';c.fillRect(-10,-14,20,5);
 if(P.carry>0){c.fillStyle='#c79a62';c.fillRect(-13,9,26,13);c.fillStyle='#fff';c.font='700 11px system-ui';c.textAlign='center';c.fillText(P.carry,0,20)}c.restore();
+precDraw(c);
 /* obscurité douce */
 c.restore();
 K.drawParts(c);K.drawFloat(c)};
 G.update0=0;
+</script><script>
+/* ===== Manches reprises de « Gardiens du Pétrel » (fusion du 11 déc. 2026) : Nids, Zinvaziv, Savoir ===== */
+window.GARD=(function(){const GH={};
+/* Gardiens du Pétrel : trois manches (Nids, Zinvaziv, Savoir) pour protéger les pétrels endémiques de La Réunion.
+   Nids : glisse le doigt, ton gardien attrape rats et chats harets avant qu'ils n'atteignent les nids.
+   Zinvaziv : arrache les plantes envahissantes en glissant, replante des plantes péi.
+   Savoir : quiz de plus de 150 questions. 150 niveaux, 6 zones. Sans énergie, sans attente, sans achat, sans voix.
+   Faits : AVE2M, SEOR, Parc national de La Réunion, Liste rouge UICN/OFB 2023, CBNM. */
+const BANK=[["Quel oiseau doit son nom au chant « tuit tuit » du mâle ?","le tuit-tuit (échenilleur de La Réunion)","le tec-tec","le papangue","Le tuit-tuit vit seulement à La Réunion et reste très menacé."],["Dans quelle forêt vit le tuit-tuit ?","la forêt de la Roche Écrite","la forêt du Maïdo seulement","les champs de canne","Il vit dans quelques lambeaux de forêt de montagne du nord de l’île."],["Quelle menace pèse surtout sur le tuit-tuit ?","les rats et les chats introduits","les cyclones","la pêche","Les rats, qui montent aux arbres la nuit, mangent œufs et oisillons."],["Qu’est-ce qui a aidé à sauver des tuit-tuit ?","des chantiers de dératisation","la construction de routes","l’arrivée de nouveaux oiseaux","En limitant les rats, le nombre de couples a beaucoup augmenté."],["Quel petit oiseau de l’île s’appelle tec-tec ?","le tarier de La Réunion","le moineau","le merle noir","Le tec-tec vit dans les milieux ouverts et suit volontiers les randonneurs."],["Quel rapace protégé de l’île s’appelle le papangue ?","le busard de Maillard","l’aigle royal","le faucon crécerelle","Le papangue ne vit qu’à La Réunion."],["Comment appelle-t-on aussi le gobe-mouches de paradis ?","l’oiseau la vierge","le tec-tec","le merle","L’oiseau la vierge est un oiseau protégé de la forêt réunionnaise."],["Quel oiseau marin ne se reproduit qu’à La Réunion, en haute montagne ?","le pétrel de Barau","le goéland","la mouette rieuse","Le pétrel de Barau niche dans les hauts de l’île et reste menacé."],["Pourquoi éteint-on des lumières certaines nuits à La Réunion ?","pour aider les jeunes pétrels à prendre leur premier envol","pour voir les étoiles","pour économiser le sel","Les jeunes pétrels, attirés par les lumières des villes, risquent de s’échouer."],["Quelle menace attire les jeunes pétrels vers la ville ?","la pollution lumineuse","le bruit des klaxons","l’odeur des cuisines","Les éclairages les désorientent lors de leur premier envol."],["Que dire du pétrel noir de Bourbon ?","une espèce très menacée, qui ne vit qu’à La Réunion","un oiseau très répandu partout","un poisson","Il est classé en danger critique d’extinction."],["Dans quelle partie de l’île vit le gecko vert de Manapany ?","le littoral du Sud","les sommets du Piton des Neiges","le cirque de Mafate","Il vit autour de Manapany et de Saint-Joseph, dans le Sud."],["Dans quel état est le gecko vert de Manapany ?","en danger critique d’extinction","très abondant","protégé mais sans danger","Il est menacé par l’urbanisation et les plantes exotiques envahissantes."],["Comment appelle-t-on aussi Phelsuma borbonica ?","le gecko vert des forêts","le gecko de Manapany","le gecko doré","C’est le lézard vert des forêts, endémique de La Réunion."],["D’où vient le gecko à poussière d’or présent à La Réunion ?","de Madagascar","d’Australie","d’Amérique","Ce gecko a été introduit depuis Madagascar."],["Quels sont les seuls mammifères sauvages indigènes de l’île ?","des chauves-souris","des singes","des cerfs","Les seuls mammifères d’origine sont des chauves-souris, comme le petit molosse."],["Pour la faune sans les insectes, que dire des espèces introduites ?","plus nombreuses que les espèces indigènes","moins nombreuses que les espèces indigènes","exactement aussi nombreuses","Il y a environ 50 espèces introduites contre 45 indigènes."],["Quel animal est le plus menacé par les rats parmi ces oiseaux de forêt ?","le tuit-tuit","le paille-en-queue","le goéland","Le tuit-tuit nichant dans les arbres est une proie facile pour les rats."],["Quel oiseau emblème de l’île niche dans les falaises ?","le paille-en-queue","le martin triste","le bulbul orphée","Le paille-en-queue plane au-dessus des côtes et niche dans les falaises."],["Quel est le nom du grand oiseau endémique, disparu au XVIIIe siècle ?","le solitaire de La Réunion","le papangue","le tec-tec","Le solitaire, parfois appelé dodo blanc, a disparu depuis longtemps."],["Lequel de ces oiseaux n’existe plus ?","la huppe de Bourbon","le papangue","le tec-tec","La huppe de Bourbon est éteinte, comme le mascarin."],["Comment appelle-t-on le papillon endémique « la pâture » ?","Papilio phorbanta","Danaus plexippus","Vanessa cardui","Le papillon la pâture est protégé à La Réunion."],["Quel nom porte aussi Zosterops olivaceus, petit oiseau protégé ?","l’oiseau vert (oiseau lunettes vert)","le papangue","le tuit-tuit","Il porte un petit cercle de plumes blanches autour de l’œil."],["Dans quelle zone pousse le latanier rouge ?","la forêt semi-sèche","la forêt humide des Hauts","la végétation d’altitude","Le latanier rouge vit dans la savane sèche de l’Ouest."],["Avec quel arbre le latanier forme-t-il la savane de l’Ouest ?","le benjoin","le goyavier","l’ajonc","On parle de savane à lataniers et benjoins."],["Quel arbre de la forêt humide des Bas est un grand natte ?","Mimusops maxima","Acacia heterophylla","Psidium cattleianum","Le grand natte est un grand arbre de la forêt humide des Bas."],["Quel arbre endémique a des fruits rouges aimés du gecko vert ?","le bois de pomme","le goyavier","l’ajonc","Le bois de pomme nourrit aussi des oiseaux et des geckos."],["Dans quelle zone pousse le mapou ?","la forêt humide des Hauts","le littoral sec","la lave récente","Le mapou fait partie des forêts primaires des Hauts."],["Où voit-on des fourrés de vacoas ?","à la Plaine des Palmistes","sur la plage de Boucan Canot","dans les rues de Saint-Denis","Les fourrés de vacoas sont un milieu naturel typique des Hauts."],["Où pousse la forêt à tamarins des Hauts ?","sur les pentes de l’Ouest, vers le Maïdo","sur le littoral de l’Est","dans les champs de canne","Cette forêt unique couvre les pentes sous le vent, entre 1 100 et 1 900 m."],["Quel petit arbuste vit dans les landes d’altitude ?","l’ambaville","le goyavier","le faux poivrier","L’ambaville pousse au-dessus de 1 700 m avec les brandes."],["Quelle plante forme les landes rabougries de haute montagne ?","la brande","le latanier","le grand natte","Les brandes résistent au vent, au froid et à la roche."],["Quelle forêt a presque entièrement disparu ?","la forêt semi-sèche de l’Ouest","la forêt de montagne des Hauts","la lande d’altitude","Il n’en reste que de petits fragments."],["Que veut dire « endémique » ?","qu’on ne la trouve nulle part ailleurs","qu’elle a été introduite par l’homme","qu’elle vit en ville","Une espèce endémique n’existe que dans une région précise."],["Que veut dire « indigène » ?","présente naturellement, sans l’aide de l’homme","introduite par les bateaux","cultivée dans un jardin","Une espèce indigène est arrivée seule, avant l’homme."],["Que veut dire « exotique » pour une plante ?","introduite par l’homme depuis un autre pays","née à La Réunion","disparue","Une plante exotique vient d’ailleurs."],["Que dire des plantes exotiques présentes à La Réunion ?","bien plus nombreuses que les plantes indigènes","moins nombreuses que les plantes indigènes","absentes","On compte plus de 2 000 plantes exotiques contre environ 900 indigènes."],["Quelle est la principale menace pour la flore indigène de l’île ?","les plantes exotiques envahissantes","les pluies","le soleil","Les envahisseuses étouffent les plantes d’origine."],["Comment appelle-t-on la forêt de bois de couleurs ?","une forêt humide","une forêt de mangroves","une lande d’altitude","Le bois de couleurs est typique de la forêt humide."],["Quelle plante est l’aloès endémique appelé mazambron marron ?","Aloe macra","Furcraea foetida","Ulex europaeus","Le mazambron marron est en danger, menacé par les envahisseuses."],["À partir de quelle altitude trouve-t-on les brandes ?","au-dessus de 1 800 m","au bord de mer","vers 100 m","Les brandes sont des plantes d’altitude."],["Quelles plantes résistent le mieux au vent ?","la brande et le vacoa","le goyavier","la baie rose","Elles ont un port bas et robuste, adapté aux Hauts."],["Quel type de forêt est « la savane à lataniers et benjoins » ?","une forêt semi-sèche","une forêt humide","une lande d’altitude","C’est une vraie formation naturelle de l’île."],["Quelle plante est aussi appelée faux poivrier ?","la baie rose","le choca vert","le goyavier","La baie rose (Schinus) étouffe l’habitat du gecko de Manapany."],["Quelle envahisseuse a des feuilles pointues d’agave ?","le choca vert","l’ajonc","la liane papillon","Le choca (Furcraea foetida) couvre les bas secs."],["Quel est le nom savant du goyavier de Chine envahissant ?","Psidium cattleianum","Ulex europaeus","Rubus alceifolius","Le goyavier forme des fourrés très denses dans l’Est."],["Que signifie « vigne marronne » ?","c’est un autre nom du raisin marron, une ronce envahissante","c’est un cépage","c’est une liane de salade","La vigne marronne (Rubus alceifolius) est une ronce épineuse venue d’Asie."],["D’où vient la vigne marronne ?","d’Asie du Sud-Est","d’Amérique du Nord","d’Europe","Elle vient d’Asie du Sud-Est, notamment de Sumatra."],["Quel insecte a servi à lutter contre la vigne marronne ?","une tenthrède","une abeille","un papillon blanc","La tenthrède Cibdela janthina vient de Sumatra, comme la plante."],["Que montre la lutte biologique contre la vigne marronne ?","on peut parfois freiner une envahisseuse avec son ennemi naturel","il faut toujours tout arracher à la main","il vaut mieux ne rien faire","Le Cirad a testé l’insecte avec beaucoup de précautions."],["Quelle liane s’appelle aussi Hiptage ?","la liane papillon","la vigne marronne","le longose","La liane papillon grimpe sur les arbres et les étouffe."],["Quelle envahisseuse couvre la Plaine des Cafres ?","l’ajonc d’Europe","la liane papillon","le faux poivrier","L’ajonc couvre les Hauts et brûle très bien."],["Pourquoi l’ajonc aggrave-t-il les incendies ?","il brûle très bien","il garde l’eau","il est très humide","L’ajonc est sec et plein de résine."],["Quelle plante envahissante vient du Brésil ?","le bringellier marron","la vigne marronne","l’ajonc d’Europe","Le bringellier marron (Solanum mauritianum) est originaire du Brésil."],["Quel autre nom porte le jamrosat ?","Syzygium jambos","Ulex europaeus","Furcraea foetida","Le jamrosat est venu d’Inde et de Malaisie."],["Quelle envahisseuse est la corbeille d’or ?","Lantana camara","Rubus alceifolius","Psidium cattleianum","Cette fleur colorée est pourtant envahissante."],["Quelle plante envahissante ressemble à un gingembre sauvage ?","le longose","l’ajonc","le choca","Le longose (Hedychium gardnerianum) forme des massifs denses."],["Quelle fougère aquatique envahit les plans d’eau ?","la salvinie","le vacoa","le latanier","La salvinie couvre l’eau et provoque aussi des accidents."],["Pourquoi beaucoup de plantes envahissantes ont-elles été introduites ?","pour décorer les jardins","pour nourrir les oiseaux","pour fermer les routes","La plupart venaient d’horticulture : on les plantait pour leur beauté."],["Combien de plantes exotiques envahissantes compte-t-on à La Réunion ?","plus d’une centaine","trois","une seule","On en compte plus de cent, des Bas jusqu’aux Hauts."],["À quoi servent les stations de biosécurité ?","à nettoyer ses chaussures pour ne pas transporter de graines","à vendre des plantes","à mesurer le vent","On y frotte les chaussures avant d’entrer en forêt."],["Depuis quand s’inquiète-t-on des plantes envahissantes à La Réunion ?","depuis la fin du XIXe siècle","depuis 2020","depuis 1990 seulement","Des botanistes en parlaient déjà vers 1895."],["Quelle envahisseuse est la première cause de disparition de l’habitat du gecko de Manapany ?","la baie rose (faux poivrier)","la canne à sucre","le cocotier","Elle remplace la végétation d’origine du littoral Sud."],["Laquelle de ces plantes est une envahisseuse ?","le goyavier","le tamarin des Hauts","le grand natte","Le goyavier envahit les fourrés de l’Est."],["Quelle plante est surnommée « raisin marron » ?","la vigne marronne","le letchi","le manguier","Raisin marron et vigne marronne désignent la même ronce."],["Quel geste simple aide à limiter les envahisseuses ?","choisir des plantes locales pour son jardin","jeter ses déchets verts en forêt","planter ce qu’on trouve en voyage","Les plantes d’origine locale respectent la nature de l’île."],["Pourquoi faut-il arracher une envahisseuse avant qu’elle ne fasse des graines ?","pour éviter qu’elle ne se propage","pour avoir plus de fruits","pour la vendre","Une plante sans graines ne peut plus se répandre."],["Quel animal introduit est le rat noir ?","Rattus rattus","Felis catus","Acridotheres tristis","Le rat noir est venu avec les bateaux des premiers hommes."],["Quelle maladie les rats peuvent-ils transmettre ?","la leptospirose","la rougeole","le rhume des foins","La leptospirose passe par l’urine des rats dans l’eau."],["Quel escargot géant d’Afrique mange les jeunes plants ?","l’achatine","l’escargot de Bourgogne","la limace rouge","L’achatine dévore même des plantes rares de l’île."],["Comment ramasse-t-on les achatines en sécurité ?","avec des gants","à mains nues","avec un filet à papillons","Elles peuvent porter des parasites : on met des gants."],["Quelle fourmi est classée parmi les plus envahissantes du monde ?","la fourmi folle jaune","la fourmi charpentière","la fourmi noire des jardins","La fourmi folle jaune (Anoplolepis gracilipes) figure dans les 100 espèces les plus envahissantes."],["Depuis quand la fourmi folle jaune est-elle à La Réunion ?","avant 1895","depuis 2015","depuis 1990","Elle y était déjà très abondante en 1895."],["Quel gecko pourrait être menacé par la fourmi folle jaune ?","le gecko vert de Manapany","le gecko de maison","le gecko doré","Des chercheurs se demandent si elle menace ce gecko."],["Quelle nouvelle fourmi est signalée pour la première fois à La Réunion dans un article de 2024 ?","la fourmi d’Argentine","la fourmi de feu rouge","la fourmi noire","Elle a été trouvée sur l’île, et on étudie ses effets possibles."],["Quel oiseau introduit s’appelle martin triste ?","Acridotheres tristis","Pycnonotus jocosus","Terpsiphone bourbonnensis","Le martin triste a été amené pour lutter contre des insectes."],["Pourquoi a-t-on introduit le martin triste ?","pour lutter contre des insectes","pour son chant","pour décorer les villes","Il est devenu abondant et envahissant."],["Quel oiseau exotique entre dans les forêts naturelles ?","le bulbul orphée","le moineau","le pigeon biset","Le bulbul est le seul oiseau exotique connu à entrer dans les forêts naturelles."],["Que fait le bulbul orphée aux plantes envahissantes ?","il mange leurs fruits et sème leurs graines","il les arrache","il les arrose","Il aide les plantes envahissantes à se propager."],["Comment reconnaît-on le bulbul orphée ?","huppe noire et petite joue rouge","bec jaune et tête noire","rayures sur le dos","Sa huppe et sa petite joue rouge le distinguent."],["Comment reconnaît-on le martin triste ?","tête noire et bec jaune","huppe et joue rouge","grand bec rose","Sa tête noire et son bec jaune sont typiques."],["Comment appelle-t-on un chat redevenu sauvage ?","un chat haret","un chat bossu","un chat de gouttière","Un chat haret vit sans maître, parfois près des colonies de pétrels."],["Que fait le chat haret près des colonies de pétrels ?","il les chasse","il les nourrit","il les protège","Les chats ont contribué à la disparition de beaucoup d’oiseaux dans le monde."],["Que doit-on faire avec son chat pour protéger les oiseaux ?","le stériliser et ne jamais l’abandonner","le relâcher en forêt","l’emmener au Maïdo","Un chat abandonné peut devenir haret."],["Où signale-t-on ses observations d’espèces envahissantes ?","sur especesinvasives.re","dans le journal du soir","à la mairie de Cilaos","Ce site recense les observations de la population."],["Sur environ 50 animaux introduits (sans les insectes), combien sont envahissants ?","environ 16","environ 2","environ 40","Environ un tiers des espèces introduites sont envahissantes."],["Que dit la loi sur le fait de relâcher un animal exotique dans la nature ?","c’est interdit à La Réunion","c’est conseillé","c’est obligatoire","Il est interdit d’introduire ou de relâcher des animaux exotiques."],["Laquelle de ces fourmis s’appelle la fourmi rouge ?","Solenopsis geminata","Anoplolepis gracilipes","Pheidole megacephala","Cette fourmi introduite a aussi une piqûre vive."],["Pourquoi relie-t-on les forêts par des corridors ?","pour que les animaux puissent circuler et transporter des graines","pour y faire passer des camions","pour installer des champs","Un massif d’un seul tenant accueille mieux les animaux."],["Quel rôle jouent certains oiseaux pour la forêt ?","ils transportent des graines et font pousser de nouveaux plants","ils mangent les racines","ils coupent les arbres","Les oiseaux qui mangent des fruits sèment ensuite les graines."],["Pourquoi plante-t-on des plantes locales pour reboiser ?","parce qu’elles conviennent au milieu et aux animaux de l’île","parce qu’elles sont moins chères","parce qu’elles sont plus rares","Les plantes d’origine accueillent la faune d’origine."],["Que veut dire « arracher, surveiller, restaurer » ?","retirer les envahisseuses, suivre le terrain, replanter des espèces locales","couper, brûler, partir","planter, arroser, vendre","C’est une stratégie pour faire reculer durablement les invasives."],["Pourquoi un massif de forêt d’un seul tenant est-il précieux ?","il garde une vraie ambiance forestière pour les animaux","il est plus facile à traverser en voiture","il est plus joli sur les photos","Les animaux sensibles ont besoin de grands espaces calmes."],["Que gagne-t-on à protéger les arbres adultes ?","ils portent des graines et abritent des animaux","ils font du bruit","ils sont plus faciles à couper","Un arbre adulte nourrit et protège beaucoup d’espèces."],["Pourquoi ne faut-il pas rapporter de graines de voyage ?","elles peuvent devenir envahissantes","elles sont interdites au vent","elles sont trop lourdes","Une graine venue d’ailleurs peut devenir une envahisseuse."],["Comment aider la forêt pendant une balade ?","rester sur le sentier et nettoyer ses chaussures","ramasser des plantes en souvenir","laisser ses déchets","Le sentier protège les plantes fragiles."],["Que peut-on faire pour aider les pétrels ?","éteindre les lumières inutiles la nuit","allumer plus de lampes","jeter des restes","Moins de lumière évite que les jeunes ne s’égarent."],["Pourquoi la forêt semi-sèche mérite-t-elle des projets de restauration ?","il n’en reste que de petits fragments","elle est très grande","elle est sans animaux","Des programmes la replantent peu à peu."],["Que peut-on faire à son échelle pour la biodiversité ?","choisir des plantes locales et ne pas relâcher d’animaux","planter n’importe quelle fleur","nourrir tous les animaux","Les gestes simples comptent."],["Qu’est-ce que la biodiversité ?","la variété des êtres vivants (plantes, animaux, etc.)","un type de voiture","une fête","Plus il y a d’espèces, plus la nature est solide."],["Pourquoi une île abrite-t-elle beaucoup d’espèces endémiques ?","elles se sont développées isolées du reste du monde","elles viennent de partout","elles ont été importées","L’isolement fait évoluer des espèces uniques."],["Pourquoi les îles sont-elles fragiles face aux espèces introduites ?","les espèces d’origine n’ont pas appris à s’en défendre","il pleut trop","il y a peu de lumière","Les envahisseurs n’ont pas d’ennemis sur place."],["Que font les chantiers de bénévoles contre les envahisseuses ?","ils arrachent les plantes envahissantes et plantent des espèces locales","ils peignent les arbres","ils comptent les nuages","Chacun peut participer à ces chantiers."],["Qui protège les espaces naturels du cœur du Parc national ?","le Parc national de La Réunion","les supermarchés","les cinémas","Il gère le cœur et accompagne les habitants."],["Pourquoi garde-t-on des zones « sans route » dans le parc ?","pour protéger les milieux et les animaux","pour gêner les touristes","pour construire plus tard","Moins de dérangement, c’est plus de nature."],["Quel est le but d’un reboisement avec des espèces locales ?","retrouver une forêt proche de celle d’origine","faire un champ de canne","faire un parking","On cherche à faire revenir les animaux d’origine."],["Pourquoi planter dans la bonne zone ?","chaque plante a besoin d’une altitude et d’un climat précis","pour que ce soit plus simple à dessiner","pour que l’eau s’arrête","Une plante placée au mauvais endroit ne pousse pas bien."],["Quelle espèce locale aide à faire repousser la forêt, avec ses graines ?","un oiseau mangeur de fruits","un moustique","un rat","Il transporte les graines loin des arbres adultes."],["Quels sont les deux pétrels qui nichent à La Réunion et nulle part ailleurs ?","le pétrel de Barau et le pétrel noir de Bourbon","le pétrel des neiges et le pétrel bleu","le pétrel géant et le pétrel tempête","Ce sont les deux pétrels endémiques de l’île, suivis par un plan national d’actions."],["Autour de quels sommets niche le pétrel de Barau ?","le Piton des Neiges et le Grand Bénare","le Piton de la Fournaise et le Maïdo","la Roche Écrite et le Cap Noir","Il niche en altitude, loin des routes."],["Où niche le pétrel noir de Bourbon ?","dans la vallée de Grand Bassin et à la Rivière des Remparts","sur les plages de Saint-Gilles","dans le centre-ville de Saint-Denis","Ses colonies sont rares et difficiles d’accès."],["Dans quelle catégorie de la Liste rouge est classé le pétrel noir de Bourbon ?","en danger critique d’extinction","préoccupation mineure","quasi menacé","C’est l’un des oiseaux marins les plus rares du monde."],["Combien de couples de pétrel noir de Bourbon estime-t-on environ ?","moins de 50 couples","plus de 50 000 couples","environ 5 000 couples","Sa population est minuscule : chaque oiseau compte."],["Qu’est-ce qu’un chat haret ?","un chat redevenu sauvage","un chat de race","un chat qui vit sur les bateaux","Il chasse les oiseaux, surtout près des colonies de pétrels."],["Que fait l’AVE2M pour les pétrels depuis 2014 ?","elle lutte contre les rats et capture des chats harets","elle élève des pétrels en cage","elle construit des routes","Ces actions réduisent les prédateurs avant qu’ils n’atteignent les colonies."],["Pourquoi les actions se font-elles aussi en zones périurbaines et semi-naturelles ?","pour freiner les prédateurs avant les colonies","parce que les pétrels y vivent en ville","pour planter des fleurs","Ces zones sont plus faciles d’accès pour contrôler les prédateurs."],["Qui agit directement sur les colonies de pétrels, en complément de l’AVE2M ?","le Parc national de La Réunion","le service des postes","le port de Saint-Pierre","Les deux actions se complètent."],["Quel projet européen a précédé les actions actuelles pour les pétrels ?","Life+ Pétrels","Life+ Dodo","Life+ Volcan","Les actions actuelles lui font suite."],["Que sont les brigades de lutte de l’AVE2M ?","des équipes qui luttent contre les prédateurs et offrent un emploi à des personnes éloignées du travail","des équipes de pompiers","des équipes de pêcheurs","Elles protègent la nature et aident à l’insertion professionnelle."],["Quelle est l’année de début des actions de l’AVE2M contre les rats et les chats harets ?","2014","1914","2024","Ces programmes durent depuis plus de dix ans."],["Que veut dire PNA ?","Plan national d’actions","Parc naturel animalier","Petit nid aérien","Un PNA organise la sauvegarde d’une espèce menacée."],["Que veut dire PnRun ?","Parc national de La Réunion","Poste national de Run","Plan neuf de rénovation","Il a été créé en 2007 pour protéger les milieux naturels."],["Que veut dire CBNM ?","Conservatoire botanique national de Mascarin","Centre bleu national de la mer","Club des beaux nids malgaches","Il étudie et protège la flore de l’île."],["Que veut dire DEAL ?","Direction de l’environnement, de l’aménagement et du logement","Dossier des espèces à lister","Défense des animaux libres","C’est un service de l’État qui suit les règles de protection de la nature."],["Qu’est-ce qu’un oiseau marin ?","un oiseau qui vit surtout en mer et vient à terre pour se reproduire","un oiseau qui ne sait pas voler","un oiseau qui vit dans les arbres","Les pétrels passent l’essentiel de leur vie au large."],["Pourquoi les jeunes pétrels se retrouvent-ils attirés par la ville ?","à cause des lumières artificielles","à cause du bruit","à cause de la pluie","Éteindre les lumières inutiles la nuit les aide à prendre la mer."],["À qui apporte-t-on un jeune pétrel tombé sur le sol ?","à la SEOR","au marché forain","à la plage","La SEOR s’occupe des oiseaux marins échoués."],["Comment appelle-t-on les oiseaux de mer qui retombent à terre après leur premier envol ?","des échouages","des migrations","des nidifications","Les jeunes oiseaux attirés par la lumière s’échouent en ville."],["Pourquoi la prédation est-elle grave pour le pétrel ?","il fait très peu de petits : un seul œuf par an","il pond cent œufs","il n’a aucun prédateur naturel sur l’île","Quand un poussin est mangé, la colonie met du temps à se refaire."],["Quel danger représentent les rats pour les nids ?","ils mangent œufs et poussins","ils réchauffent les nids","ils construisent les nids","Ils attaquent aussi les graines et l’écorce de certaines plantes."],["Environ combien d’espèces de plantes indigènes compte-t-on à La Réunion ?","environ 960","environ 96","environ 9 600","C’est le bilan de la Liste rouge de 2023."],["Environ combien de plantes indigènes n’existent qu’à La Réunion ?","environ 230","environ 23","environ 2 300","Ce sont des plantes endémiques strictes de l’île."],["Quel pourcentage des plantes indigènes était menacé en 2023 ?","41 %","4 %","90 %","En 2010, il était de 30 % : la situation s’aggrave."],["Quel pourcentage des plantes indigènes était menacé en 2010 ?","30 %","5 %","70 %","Il est monté à 41 % en 2023."],["Quelle part des forêts primaires a été détruite depuis l’arrivée de l’homme, selon l’AVE2M ?","environ 70 %","environ 7 %","environ 1 %","Les forêts ont laissé place aux constructions, aux cultures et aux pâturages."],["En quelle année le Parc national de La Réunion a-t-il été créé ?","2007","1707","2020","Il protège les forêts et les milieux naturels de l’île."],["Quel arrêté de 2019 a été pris pour limiter les plantes envahissantes ?","il interdit l’introduction, la vente et la plantation de 151 espèces","il interdit de marcher en forêt","il oblige à planter des palmiers","Un tiers d’entre elles sont déjà présentes sur l’île."],["Que veut dire EEE ?","espèce exotique envahissante","espèce éteinte en Europe","écorce épaisse et énorme","Une EEE a été introduite par l’homme et prend la place des espèces locales."],["Qu’est-ce qu’une espèce naturalisée ?","une espèce introduite qui se reproduit seule dans la nature","une espèce née à La Réunion","une espèce qui vit en pot","Elle n’a plus besoin de l’homme pour se multiplier."],["Qu’est-ce qu’une plante xérophile ?","une plante adaptée à la sécheresse","une plante qui vit dans l’eau","une plante qui pousse sous terre","Les plantes de la forêt semi-sèche en sont un exemple."],["Qu’est-ce qu’une espèce ligneuse ?","une plante qui forme du bois : arbre ou arbuste","une plante qui n’a que des fleurs","une algue de la mer","Les arbres et les arbustes sont ligneux."],["Qu’est-ce que l’anthropisation ?","la transformation d’un milieu par l’homme","la naissance d’un volcan","la montée de la mer","Constructions, routes et cultures anthropisent les milieux."],["Quel arbre envahissant est aussi appelé Schefflera ?","l’arbre pieuvre","le vacoa","le letchi","Il produit des centaines de milliers de graines que les oiseaux dispersent."],["Comment l’arbre pieuvre se propage-t-il ?","ses graines sont semées par les oiseaux","il se déplace à pied","par le vent seulement","Il colonise même les roches volcaniques."],["Quelles forêts l’arbre pieuvre menace-t-il surtout ?","les forêts primaires de l’Est et du Sud","les forêts de pins du Nord","les plages de sable","Il pousse vite et prend la lumière aux plantes locales."],["Dans quelle ravine se trouve la dernière population ancienne de latanier rouge, selon l’AVE2M ?","la ravine Balthazar, à La Possession","la ravine Saint-Gilles","la ravine du Maïdo","Cette population ancienne est menacée."],["Qui mange le petit tamarin des hauts sur le massif du Grand Bénare ?","les cabris sauvages","les tortues","les requins","Cet arbre est en danger d’extinction."],["Comment se nomme la plante endémique dont le statut est passé de « quasi menacée » à « vulnérable » en 2023 ?","Trochetia granulata","le goyavier","la baie rose","Elle a changé de catégorie en seulement dix ans."],["Que fait la liane papillon aux bois puants ?","elle les étouffe","elle les arrose","elle les pollinise","Les derniers bois puants sont menacés par cette envahisseuse."],["Pourquoi les plantes envahissantes sont-elles dangereuses ?","elles prennent la lumière, l’eau et les pollinisateurs aux plantes locales","elles donnent trop de fruits","elles rafraîchissent le sol","Elles poussent vite et fructifient beaucoup."],["Que fait l’AVE2M quand elle repère une envahisseuse nouvelle ?","détection précoce, plan d’actions puis suivi jusqu’à son élimination","elle l’arrose","elle la déplace chez un voisin","Agir tôt coûte moins cher et marche mieux."],["Depuis quand l’AVE2M lutte-t-elle contre les plantes envahissantes ?","depuis 2015","depuis 1915","depuis 2025","Elle les détecte, les arrache et suit les sites jusqu’à leur élimination."],["Que fait le programme AKZ ?","il lutte contre les espèces émergentes des jardins et les remplace par des plantes locales","il vend des fruits","il construit des maisons","Les jardins sont une porte d’entrée des envahisseuses."],["Que fait le chantier REDPALM à La Possession ?","il restaure la forêt semi-sèche","il construit un port","il plante des champs de canne","On y lutte contre les envahisseuses et on replante des espèces locales."],["Quel est le nom de l’opération d’arbres du conseil départemental ?","1 million d’arbres","100 arbres par an","le grand ménage","L’AVE2M participe à la plantation et au suivi."],["Que fait-on dans les opérations « Bwa de kartié » ?","on favorise la biodiversité urbaine et les micro-forêts","on vend du bois","on coupe tous les arbres","Il s’agit de ramener des plantes locales près des quartiers."],["Pourquoi la forêt semi-sèche abrite-t-elle beaucoup d’espèces menacées ?","il n’en reste que de petits morceaux","elle est immense","elle est en pleine ville","Les petits fragments de forêt sont fragiles."],["Que protège la dératisation dans les espaces naturels sensibles ?","les graines et l’écorce de certaines plantes","les routes","les voitures","Les rats mangent aussi les graines des plantes locales."],["À quoi sert un glossaire ?","à expliquer les mots difficiles","à compter les oiseaux","à tracer une route","Dans ce jeu, il t’aide à comprendre « endémique », « indigène », etc."],["Quelle est la différence entre indigène et endémique ?","l’indigène vit naturellement ici ; l’endémique n’existe que dans un lieu précis","il n’y en a aucune","l’endémique a été importée","Toute plante endémique est indigène, pas l’inverse."],["Qu’est-ce qu’une espèce exotique ?","une espèce venue d’ailleurs, introduite par l’homme","une espèce très colorée","une espèce du volcan","Elle n’est pas toujours envahissante."],["Quel milieu est dit « de basse altitude » ?","le bas de l’île, près de la mer","le sommet du volcan","le fond d’une grotte","C’est là que vivent beaucoup de plantes menacées du littoral."],["Que fais-tu dans la manche « Nids » ?","tu protèges les poussins des rats et des chats harets","tu cueilles des fruits","tu pilotes un bateau","Les prédateurs sont la menace principale des pétrels."],["Que fais-tu dans la manche « Zinvaziv » ?","tu arraches les envahisseuses et tu replantes des plantes péi","tu cueilles les fleurs","tu construis des routes","Il faut agir avant qu’elles ne fassent des graines."],["Que veut dire « zinvaziv » en créole ?","les plantes et animaux envahissants","les poissons","les oiseaux","C’est le nom d’une brochure de l’AVE2M."],["Quel geste aide vraiment les pétrels près de chez toi ?","éteindre les lumières inutiles la nuit","allumer plus de lampes","ouvrir les fenêtres","La lumière désoriente les jeunes oiseaux."],["Que faire si tu trouves un pétrel au sol ?","le recueillir dans un carton et le confier à la SEOR","le laisser sur la route","le mettre dans l’eau","La SEOR le contrôle, le soigne si besoin et le relâche."],["Que faire de ton chat pour protéger les oiseaux ?","le stériliser et ne jamais l’abandonner","le laisser partir en forêt","lui donner un nid","Les chats abandonnés deviennent des chats harets."]].map(a=>({q:a[0],o:[a[1],a[2],a[3]],e:a[4]}));
+const FACTS=[
+"Il n'existe que deux pétrels nicheurs à La Réunion : le pétrel de Barau et le pétrel noir de Bourbon. Ils n'habitent nulle part ailleurs.",
+"Le pétrel de Barau niche en altitude, autour du Piton des Neiges et du Grand Bénare.",
+"Le pétrel noir de Bourbon niche dans la vallée de Grand Bassin et à la Rivière des Remparts. Il est en danger critique d'extinction.",
+"On estime la population du pétrel noir de Bourbon à moins de 50 couples : c'est l'un des oiseaux marins les plus rares du monde.",
+"Un chat haret est un chat redevenu sauvage. Près des colonies, il chasse les pétrels.",
+"Les rats mangent les œufs, les poussins, mais aussi les graines et l'écorce de certaines plantes locales.",
+"Depuis 2014, l'AVE2M mène des programmes contre les rats et capture des chats harets autour des zones de nidification.",
+"Les brigades de lutte de l'AVE2M protègent la nature et offrent aussi un emploi à des personnes éloignées du travail.",
+"Éteindre les lumières inutiles la nuit aide les jeunes pétrels à ne pas s'échouer en ville.",
+"Si tu trouves un pétrel au sol, mets-le dans un carton et confie-le à la SEOR.",
+"Stériliser son chat et ne jamais l'abandonner protège les oiseaux : un chat abandonné peut devenir un chat haret.",
+"La Réunion compte 962 espèces de plantes indigènes, dont environ 230 n'existent nulle part ailleurs.",
+"En 2023, 41 % des plantes indigènes de l'île étaient menacées de disparition. En 2010, c'était 30 %.",
+"Depuis l'arrivée de l'homme, environ 70 % des forêts primaires ont été détruites.",
+"Le Parc national de La Réunion a été créé en 2007 pour protéger les forêts et les milieux naturels.",
+"L'arbre pieuvre produit des centaines de milliers de graines que les oiseaux dispersent, même sur les roches volcaniques.",
+"Un arrêté de 2019 interdit l'introduction, la vente et la plantation de 151 espèces envahissantes.",
+"Depuis 2015, l'AVE2M détecte les plantes envahissantes, les arrache, puis suit les sites jusqu'à leur élimination.",
+"Le petit tamarin des hauts est en danger d'extinction : les cabris sauvages le mangent sur le massif du Grand Bénare.",
+"Une des dernières populations anciennes de latanier rouge se trouve à la ravine Balthazar, à La Possession.",
+"La liane papillon étouffe les derniers bois puants.",
+"La forêt semi-sèche ne subsiste qu'en petits morceaux : le chantier REDPALM, à La Possession, la restaure depuis 2023.",
+"Trochetia granulata, plante endémique, est passée de « quasi menacée » à « vulnérable » en seulement dix ans.",
+"Le programme AKZ remplace les envahisseuses des jardins par des plantes locales.",
+"Arracher une envahisseuse avant qu'elle ne fasse des graines évite qu'elle ne se propage.",
+"Nettoyer ses chaussures avant une randonnée évite de transporter des graines d'envahisseuses.",
+"Un jardin de plantes péi nourrit les oiseaux et les insectes de l'île.",
+"Les espèces envahissantes prennent aux plantes locales la lumière, l'eau et les pollinisateurs.",
+"Les îles sont fragiles : les espèces d'origine n'ont pas appris à se défendre contre les espèces venues d'ailleurs.",
+"Le glossaire t'aide : « endémique » veut dire qu'on ne la trouve qu'ici, « indigène » qu'elle est arrivée seule.",
+"Les pétrels ne pondent qu'un seul œuf par an : chaque poussin sauvé compte pour toute la colonie.",
+"Le pétrel est un oiseau marin : il passe sa vie au large et ne revient à terre que pour se reproduire.",
+"Les opérations « Bwa de kartié » ramènent des plantes locales et des micro-forêts près des quartiers.",
+"Le projet « 1 million d'arbres » du Département plante et suit des arbres sur toute l'île.",
+"Le Plan national d'actions pour les pétrels endémiques organise leur sauvegarde jusqu'en 2030.",
+"Le Conservatoire botanique de Mascarin (CBNM) étudie et protège la flore de l'île.",
+"Un bon geste vaut mieux qu'un grand discours : choisis des plantes locales pour ton jardin."];
+const QZ=l=>l.map((q,i)=>{const o=q.o.slice(),g=o.shift(),k=(i*2+1)%3;o.splice(k,0,g);return{q:q.q,o:o,a:k,e:q.e}});
+const G={id:'gardiens-du-petrel',title:'Gardiens du Pétrel',tagline:'Protège les pétrels de La Réunion : nids, forêt et savoir.',
+how:['Nids : glisse le doigt pour attraper les rats et les chats harets.','Zinvaziv : glisse sur les envahisseuses pour les arracher, touche la terre pour replanter.','Savoir : réponds aux questions pour renforcer la brigade.'],
+facts:FACTS,quiz:QZ(BANK.filter((_,i)=>i%4===0)),
+factFor(l){return this.facts[(l-1)%this.facts.length]},
+titleExtra(){return '<small class="foot" style="margin-top:6px">Faits tirés de l\'AVE2M, de la SEOR, du Parc national et de la Liste rouge UICN 2023</small>'}};
+const WORLDS=[['Piton des Neiges','#0b1b3a','#27456e'],['Grand Bénare','#0d1f44','#2e3f7a'],['Grand Bassin','#10243a','#2d5a62'],['Rivière des Remparts','#14213d','#3c4f6e'],['Bras de la Plaine','#0b2230','#2f6a5e'],['La Possession','#1d1d3a','#6b4a5c']];
+const PRED=[{n:'Rat',sp:70,c:'#7d7a78',inf:'Rat : il mange les œufs et les poussins, et aussi les graines des plantes de l\'île.'},{n:'Chat haret',sp:125,c:'#c98a4b',inf:'Chat haret : un chat redevenu sauvage, il chasse les pétrels près des nids.'}];
+const INV=[
+{n:'Arbre pieuvre',c:'#2f8f4a',c2:'#6bd06f',inf:'Arbre pieuvre : des centaines de milliers de graines semées par les oiseaux.'},
+{n:'Troène',c:'#2a6a3a',c2:'#e8f0e0',inf:'Troène invasif : il prend la place des plantes locales.'},
+{n:'Grévillaire rouge',c:'#8a4b2a',c2:'#e8542a',inf:'Grévillaire rouge : une envahisseuse suivie dans le Bras de la Plaine.'},
+{n:'Grenadine banane',c:'#3f8a3a',c2:'#f0a040',inf:'Grenadine banane : une liane qui grimpe sur les arbres et les étouffe.'},
+{n:'Ajonc d\'Europe',c:'#4a6a2a',c2:'#ffd23d',inf:'Ajonc d\'Europe : il brûle très bien et aggrave les incendies.'},
+{n:'Liane papillon',c:'#5a8a2a',c2:'#ffb84a',inf:'Liane papillon : elle étouffe les derniers bois puants.'},
+{n:'Baie rose',c:'#3a7a3a',c2:'#ff7a8a',inf:'Baie rose : elle envahit le littoral, habitat du gecko vert de Manapany.'}];
+const IND=[
+{n:'Latanier rouge',c:'#b0392e',c2:'#e8b24a',inf:'Latanier rouge : une des dernières populations anciennes est à la ravine Balthazar.'},
+{n:'Petit tamarin des hauts',c:'#4aa86a',c2:'#bff08a',inf:'Petit tamarin des hauts : en danger, mangé par les cabris sauvages.'},
+{n:'Trochetia granulata',c:'#3a8a5a',c2:'#ff5a8a',inf:'Trochetia granulata : endémique, passée de quasi menacée à vulnérable.'},
+{n:'Bois de pomme',c:'#3a9a52',c2:'#e8444a',inf:'Bois de pomme : arbre endémique aux fruits rouges.'},
+{n:'Mapou',c:'#2f7a4a',c2:'#8ad08a',inf:'Mapou : arbre de la forêt humide des Hauts.'},
+{n:'Ambaville',c:'#4a8a6a',c2:'#f0e08a',inf:'Ambaville : petit arbuste des landes d\'altitude.'}];
+const COLS=7,ROWS=7;
+let M,lvl,wid,seen,t0,hudT,shake,flash,combo,caught;
+/* --- Nids --- */
+let nests,pred,guard,tEnd,spawnT,lost,bites,brigade;
+/* --- Zinvaziv --- */
+let cells,hearts,stock,seedsLeft,arrT,nurT,tipT,lastCell,pullN,okN,tgt,widthG,penal;
+/* --- Savoir --- */
+let qList,qi,qOk,qBad,qNeed,qState;
+const U=()=>Math.min(K.W,K.H)/500;
+const ORDER=(()=>{const r=K.rng(20261208),a=BANK.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=(r()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a})();
+function note(key,txt){if(seen[key])return;seen[key]=1;try{K.S().seenG=seen;K.persist()}catch(e){}K.toast(txt,3600)}
+G.begin=function(n,fm){lvl=n;wid=Math.min(5,Math.floor((n-1)/25));M=(fm===undefined?(n-1)%3:fm);t0=0;hudT=0;shake=0;flash=0;combo=0;caught=0;lost=0;bites=0;brigade=0;
+try{seen=K.S().seenG||{}}catch(e){seen={}}
+if(M===0)beginNids();else if(M===1)beginZin();else beginQuiz();
+G.hudUp()};
+G.resize=function(){};
+/* ====== NIDS ====== */
+const NL=[[.5,.6],[.27,.5],[.73,.5],[.36,.8],[.64,.8]];
+function beginNids(){const nn=Math.min(5,3+Math.floor(lvl/45));nests=[];for(let i=0;i<nn;i++)nests.push({x:NL[i][0],y:NL[i][1],life:3,ph:Math.random()*6});
+pred=[];guard={x:.5,y:.45,tx:.5,ty:.45};tEnd=34+Math.min(26,lvl*.18);spawnT=1.2;K.ptr.down=false;
+note('n0','Glisse le doigt : ton gardien attrape les prédateurs avant qu\'ils n\'atteignent les nids.')}
+function spawnPred(){const alive=nests.filter(n=>n.life>0);if(!alive.length)return;const tg=alive[(Math.random()*alive.length)|0],e=(Math.random()*4)|0;let x,y;
+if(e===0){x=Math.random();y=-.05}else if(e===1){x=Math.random();y=1.05}else if(e===2){x=-.05;y=Math.random()}else{x=1.05;y=Math.random()}
+const chat=lvl>=8&&Math.random()<Math.min(.5,.12+lvl*.003),k=chat?1:0;pred.push({x:x,y:y,k:k,tg:tg,ph:Math.random()*6,sp:PRED[k].sp*(1+lvl*.0035)});note('p'+k,PRED[k].inf)}
+function updNids(dt){t0+=dt;spawnT-=dt;const gap=Math.max(.55,2.2-lvl*.011);
+if(spawnT<=0){spawnT=gap*(.7+Math.random()*.6);spawnPred();if(lvl>40&&Math.random()<.3)spawnPred()}
+const u=U(),W=K.W,H=K.H;
+if(K.ptr.down){guard.tx=K.clamp(K.ptr.x/W,.03,.97);guard.ty=K.clamp(K.ptr.y/H,.1,.97)}
+const gx=guard.x*W,gy=guard.y*H,txp=guard.tx*W,typ=guard.ty*H,d=Math.hypot(txp-gx,typ-gy),sp=620*u*dt,m=Math.min(d,sp);
+if(d>1){guard.x=(gx+(txp-gx)/d*m)/W;guard.y=(gy+(typ-gy)/d*m)/H}
+const R=34*u;
+for(let i=pred.length-1;i>=0;i--){const p=pred[i];if(!p)continue;const px=p.x*W,py=p.y*H;
+if(p.tg.life<=0){const al=nests.filter(n=>n.life>0);if(!al.length)break;p.tg=al[(Math.random()*al.length)|0]}
+const tx=p.tg.x*W,ty=p.tg.y*H,dd=Math.hypot(tx-px,ty-py)||1,v=p.sp*u*dt;
+/* le prédateur évite un peu le gardien */
+const gd=Math.hypot(guard.x*W-px,guard.y*H-py);let ax=(tx-px)/dd,ay=(ty-py)/dd;if(gd<R*2.4&&gd>R){ax+=(px-guard.x*W)/gd*.6;ay+=(py-guard.y*H)/gd*.6;const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l}
+p.x=(px+ax*v)/W;p.y=(py+ay*v)/H;
+if(gd<R){catchP(i);continue}
+if(Math.hypot(tx-p.x*W,ty-p.y*H)<16*u){bite(p);pred.splice(i,1)}}
+for(const n of nests)n.ph+=dt;
+if(brigade>0)brigade-=dt;
+if(t0>=tEnd)endNids(true);else if(nests.every(n=>n.life<=0))endNids(false)}
+function catchP(i){const p=pred[i],W=K.W,H=K.H;pred.splice(i,1);caught++;combo++;K.burst(p.x*W,p.y*H,12,PRED[p.k].c,110,.6);K.float(p.x*W,p.y*H-12,PRED[p.k].n+' !','#ffe38a');K.sfx('pop');
+if(combo>0&&combo%8===0){brigade=1.1;K.sfx('win');flash=.35;K.toast('Brigade de lutte ! Tous les prédateurs sont attrapés.',1800);for(const q of pred){K.burst(q.x*W,q.y*H,12,'#ffe38a',120,.7);caught++}pred.length=0}
+G.hudUp()}
+function bite(p){const n=p.tg;n.life--;bites++;combo=0;shake=.25;flash=.2;K.sfx('bad');K.burst(n.x*K.W,n.y*K.H,10,'#ffffff',90,.7);K.float(n.x*K.W,n.y*K.H-26,n.life>0?'Aïe !':'Nid perdu','#ffb0a0');G.hudUp()}
+function endNids(win){const alive=nests.filter(n=>n.life>0).length,full=nests.every(n=>n.life===3);
+const st=win?(full?3:(bites<=3?2:1)):0;
+K.finish({win:win,g:['nature','nids de pétrels sauvés',Math.max(1,alive),['tuit-tuit','échenilleur de La Réunion']],stars:st,line:win?(alive+' nid'+(alive>1?'s':'')+' sauvé'+(alive>1?'s':'')+', '+caught+' prédateurs attrapés.'):'Les prédateurs ont atteint tous les nids. Réessaie.'})}
+/* ====== ZINVAZIV ====== */
+function beginZin(){cells=[];for(let i=0;i<COLS*ROWS;i++)cells.push({ind:-1,inv:-1,st:0,hp:0,age:0,shake:0,fl:0});
+hearts=3;stock=4;seedsLeft=6+Math.floor(lvl/6);arrT=2;nurT=0;penal=0;lastCell=-1;pullN=0;okN=0;tgt=Math.ceil(COLS*ROWS*(.28+Math.min(.33,lvl*.0022)));
+for(let i=0;i<6;i++){const c=freeCell();if(c>=0)cells[c].ind=(Math.random()*6)|0}
+const n0=2+Math.floor(lvl/20);for(let i=0;i<n0;i++)seed(true);
+K.ptr.down=false;note('z0','Glisse sur les envahisseuses pour les arracher. Touche la terre nue pour replanter une plante péi.')}
+function freeCell(){const f=[];cells.forEach((c,i)=>{if(c.ind<0&&c.inv<0)f.push(i)});return f.length?f[(Math.random()*f.length)|0]:-1}
+function invPool(){return INV.slice(0,Math.min(INV.length,2+Math.floor(wid*1.1)+1))}
+function seed(init){const c=freeCell();if(c<0)return;const pool=invPool(),k=(Math.random()*pool.length)|0,o=cells[c];o.inv=INV.indexOf(pool[k]);o.st=init?1+((Math.random()*2)|0):1;o.hp=o.st;o.age=0;seedsLeft--;note('i'+o.inv,INV[o.inv].inf)}
+const gTime=()=>Math.max(3.2,8.5-lvl*.036);
+function geo(){const W=K.W,H=K.H,top=H<500?52:70,bot=H<500?40:70,cs=Math.min((W-16)/COLS,(H-top-bot)/ROWS);return{cs:cs,gx:(W-cs*COLS)/2,gy:top+(H-top-bot-cs*ROWS)/2}}
+function cellAt(x,y){const g=geo(),i=Math.floor((x-g.gx)/g.cs),j=Math.floor((y-g.gy)/g.cs);if(i<0||j<0||i>=COLS||j>=ROWS)return -1;return j*COLS+i}
+function touchCell(i,first){const c=cells[i];if(!c)return;
+if(c.inv>=0){c.hp--;c.shake=.25;K.sfx('tick');const g=geo(),x=g.gx+(i%COLS+.5)*g.cs,y=g.gy+(Math.floor(i/COLS)+.5)*g.cs;
+if(c.hp<=0){const adult=c.st>=3;K.burst(x,y,adult?20:12,'#7fd36a',100,.7);K.float(x,y-10,adult?'Arrachée !':'Pouf !','#ffe38a');K.sfx('ok');if(adult)stock=Math.min(10,stock+1);stock=Math.min(10,stock+1);pullN++;combo++;c.inv=-1;c.st=0;c.hp=0;G.hudUp()}
+else K.burst(x,y,5,'#a0d8a0',60,.4)}
+else if(first&&c.ind>=0){if(penal>0)return;const g=geo(),x=g.gx+(i%COLS+.5)*g.cs,y=g.gy+(Math.floor(i/COLS)+.5)*g.cs;hearts--;penal=.6;flash=.2;shake=.2;K.sfx('bad');K.float(x,y-10,'Plante péi, laisse-la !','#ffb0a0');combo=0;G.hudUp();if(hearts<=0)setTimeout(()=>{if(K.mode==='play')endZin(false)},450)}
+else if(first&&c.ind<0&&c.inv<0){if(stock>0){stock--;c.ind=(Math.random()*6)|0;c.fl=.4;const g=geo(),x=g.gx+(i%COLS+.5)*g.cs,y=g.gy+(Math.floor(i/COLS)+.5)*g.cs;K.burst(x,y,10,'#ffd1e0',80,.6);K.sfx('ok');note('d'+c.ind,IND[c.ind].inf);G.hudUp()}else K.toast('La pépinière se remplit : un peu de patience.',1200)}}
+function updZin(dt){t0+=dt;penal=Math.max(0,penal-dt);const g=gTime();
+nurT+=dt;if(nurT>=3.4){nurT=0;if(stock<10){stock++;G.hudUp()}}
+if(seedsLeft>0){arrT-=dt;if(arrT<=0){arrT=Math.max(2.2,6-lvl*.03);seed(false);G.hudUp()}}
+let invN=0;for(let i=0;i<cells.length;i++){const c=cells[i];c.shake=Math.max(0,c.shake-dt);c.fl=Math.max(0,c.fl-dt);if(c.inv<0)continue;invN++;c.age+=dt;
+if(c.st<3&&c.age>g*c.st){c.st++;c.hp=Math.min(c.st,c.hp+1)}
+if(c.st>=3&&c.age>g*3+(i%5)*.4){c.age=g*2.2;const nb=[],x=i%COLS,y=Math.floor(i/COLS);[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const a=x+d[0],b=y+d[1];if(a>=0&&b>=0&&a<COLS&&b<ROWS){const k=b*COLS+a;if(cells[k].ind<0&&cells[k].inv<0)nb.push(k)}});
+if(nb.length){const k=nb[(Math.random()*nb.length)|0],o=cells[k];o.inv=c.inv;o.st=1;o.hp=1;o.age=0;K.burst(geo().gx+(k%COLS+.5)*geo().cs,geo().gy+(Math.floor(k/COLS)+.5)*geo().cs,6,'#ff9a8a',60,.5);note('sp','Attention : une envahisseuse adulte (cadre rouge) se propage sur les cases voisines.');G.hudUp()}}}
+const indN=cells.filter(c=>c.ind>=0).length;
+if(invN>=Math.floor(COLS*ROWS*.4))endZin(false);
+else if(seedsLeft<=0&&invN===0&&indN>=tgt)endZin(true)}
+function endZin(win){const st=win?(hearts>=3?3:hearts===2?2:1):0;
+K.finish({win:win,g:['nature','envahisseuses arrachées',Math.max(1,pullN)],stars:st,line:win?(pullN+' envahisseuses arrachées, la forêt repart.'):(hearts<=0?'Tu as arraché trop de plantes péi. Observe bien avant de glisser.':'Les envahisseuses ont pris trop de place. Réessaie en agissant plus tôt.')})}
+/* ====== SAVOIR ====== */
+function beginQuiz(){const n=lvl<60?5:lvl<120?6:7;qNeed=Math.ceil(n*.6);qList=[];const S=K.S();let p=S.qp||0;for(let i=0;i<n;i++){qList.push(BANK[ORDER[p%ORDER.length]]);p++}S.qp=p%ORDER.length;K.persist();qi=0;qOk=0;qBad=0;qState=0;
+setTimeout(nextQ,0)}
+function nextQ(){if(K.mode!=='play'||M!==2)return;if(qi>=qList.length)return endQuiz();const q=qList[qi],o=q.o.slice(),good=o[0],r=K.rng(lvl*131+qi*17+7);for(let i=2;i>0;i--){const j=(r()*(i+1))|0;[o[i],o[j]]=[o[j],o[i]]}
+const bar='●'.repeat(qOk)+'○'.repeat(Math.max(0,qList.length-qi-qOk-qBad))+'✕'.repeat(qBad);
+K.show('<div class="card"><div class="flag">'+K.flag+'</div><small class="foot" style="margin:0 0 4px">Niveau '+lvl+' · '+WORLDS[wid][0]+' · question '+(qi+1)+' sur '+qList.length+'</small><p class="q">'+K.esc(q.q)+'</p><div class="opts">'+o.map((t,i)=>'<button class="opt" data-i="'+i+'">'+K.esc(t)+'</button>').join('')+'</div><p id="qa" class="qa"></p></div>');
+K.playing=true;
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=o[+b.dataset.i]===good;K.sfx(ok?'ok':'bad');document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(o[+x.dataset.i]===good)x.classList.add('good')});if(!ok)b.classList.add('badc');
+if(ok){qOk++;K.burst(K.W/2,K.H*.4,18,'#ffe38a',120,.8)}else qBad++;
+document.getElementById('qa').innerHTML=(ok?'Exact. ':'Presque. ')+K.esc(q.e)+'<br><button class="big" id="qn">Continuer</button>';
+document.getElementById('qn').onclick=()=>{qi++;nextQ()}})}
+function endQuiz(){const win=qOk>=qNeed,st=win?(qBad===0?3:qBad===1?2:1):0;K.hide();K.mode='play';
+K.finish({win:win,g:['patrimoine','savoirs sur la nature de l\'île appris',Math.max(1,qOk)],stars:st,line:win?(qOk+' bonnes réponses sur '+qList.length+' : la brigade est renforcée.'):('Il fallait au moins '+qNeed+' bonnes réponses sur '+qList.length+'. Les explications t\'aideront à la prochaine.')})}
+/* ====== commun ====== */
+G.hudUp=function(){let mid='',right='';
+if(M===0){const al=nests.filter(n=>n.life>0).length;mid='<div class="chip">Nids '+al+' / '+nests.length+'<small>Brigade : '+(combo%8)+' / 8</small></div>';right='<div class="chip">'+Math.max(0,Math.ceil(tEnd-t0))+' s<small>avant l\'aube</small></div>'}
+else if(M===1){const ind=cells?cells.filter(c=>c.ind>=0).length:0;mid='<div class="chip">Plantes péi '+ind+' / '+tgt+'<small>pépinière : '+stock+' plants</small></div>';right='<div class="chip" style="color:#ff8a8a">♥ '+hearts+' / 3<small>à venir : '+seedsLeft+'</small></div>'}
+else{mid='<div class="chip">Savoir<small>'+WORLDS[wid][0]+'</small></div>'}
+const name=['Nids','Zinvaziv','Savoir'][M];K.hud('<div class="chip">Niveau '+lvl+'<small>'+name+' · '+WORLDS[wid][0]+'</small></div>',mid,right)};
+GH.down=function(x,y){if(K.mode!=='play')return;if(M===1){const i=cellAt(x,y);lastCell=i;if(i>=0)touchCell(i,true)}};
+GH.move=function(x,y){if(K.mode!=='play'||M!==1||!K.ptr.down)return;const i=cellAt(x,y);if(i>=0&&i!==lastCell){lastCell=i;touchCell(i,false)}};
+GH.up=function(){lastCell=-1};
+G.update=function(dt){if(K.mode!=='play'||!K.playing)return;if(shake>0)shake-=dt;if(flash>0)flash-=dt;hudT+=dt;if(M===0)updNids(dt);else if(M===1)updZin(dt);
+if(hudT>.3){hudT=0;if(M<2)G.hudUp()}};
+/* ====== dessin ====== */
+function sky(c,W,H,k){const w=WORLDS[wid||0],g=c.createLinearGradient(0,0,0,H);
+const a=mix(w[1],'#f0a070',k*.55),b=mix(w[2],'#ffd9a0',k*.5);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H)}
+function hex(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function mix(a,b,t){const A=hex(a),B=hex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
+function stars(c,W,H,k,T){c.fillStyle='#fff';for(let i=0;i<46;i++){const x=(i*97.3)%W,y=(i*53.7)%(H*.5),a=(.35+.65*Math.abs(Math.sin(T*.8+i)))*(1-k);c.globalAlpha=Math.max(0,a);c.beginPath();c.arc(x,y,1.2+(i%3)*.4,0,6.283);c.fill()}c.globalAlpha=1}
+function hills(c,W,H,col,y0,amp,ph){c.fillStyle=col;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=12)c.lineTo(x,y0+Math.sin(x*.011+ph)*amp+Math.sin(x*.027+ph*2)*amp*.4);c.lineTo(W,H);c.closePath();c.fill()}
+function ferns(c,W,H,s){c.strokeStyle='rgba(20,60,40,.7)';c.lineWidth=2.2*s;c.lineCap='round';for(let i=0;i<10;i++){const x=(i*113.7+30)%W,y=H-8*s;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+k*10*s,y-18*s,x+k*18*s,y-30*s+Math.abs(k)*5*s);c.stroke()}}}
+function drawNest(c,n,s,T){const x=n.x*K.W,y=n.y*K.H;c.fillStyle='#4a3626';c.beginPath();c.ellipse(x,y+8*s,30*s,13*s,0,0,6.283);c.fill();c.strokeStyle='#7a5a3a';c.lineWidth=2*s;for(let i=-3;i<=3;i++){c.beginPath();c.moveTo(x+i*8*s,y+14*s);c.lineTo(x+i*9*s,y+2*s);c.stroke()}
+if(n.life>0){const bob=Math.sin(T*2+n.ph)*1.5*s;c.fillStyle='#f4f1ea';c.beginPath();c.ellipse(x,y-4*s+bob,15*s,14*s,0,0,6.283);c.fill();c.fillStyle='#d8d2c4';c.beginPath();c.ellipse(x+5*s,y-1*s+bob,9*s,8*s,0,0,6.283);c.fill();c.fillStyle='#1c1c24';c.beginPath();c.arc(x-5*s,y-8*s+bob,2*s,0,6.283);c.arc(x+3*s,y-8*s+bob,2*s,0,6.283);c.fill();c.fillStyle='#e8a050';c.beginPath();c.moveTo(x-1*s,y-5*s+bob);c.lineTo(x+4*s,y-3*s+bob);c.lineTo(x-1*s,y-2*s+bob);c.fill();
+for(let i=0;i<3;i++){c.fillStyle=i<n.life?'#ff6a7a':'rgba(255,255,255,.2)';c.beginPath();c.arc(x+(i-1)*12*s,y+24*s,4*s,0,6.283);c.fill()}}
+else{c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(x,y,9*s,4*s,.4,0,6.283);c.fill()}}
+function drawPred(c,p,s,T){const x=p.x*K.W,y=p.y*K.H,tx=p.tg.x*K.W,ty=p.tg.y*K.H,a=Math.atan2(ty-y,tx-x);c.save();c.translate(x,y);c.rotate(a);
+if(p.k===0){c.fillStyle='#8a8683';c.beginPath();c.ellipse(0,0,15*s,8*s,0,0,6.283);c.fill();c.beginPath();c.ellipse(13*s,0,7*s,5*s,0,0,6.283);c.fill();c.fillStyle='#c9a0a0';c.beginPath();c.arc(12*s,-5*s,3*s,0,6.283);c.arc(12*s,5*s,3*s,0,6.283);c.fill();c.strokeStyle='#c9a0a0';c.lineWidth=2*s;c.beginPath();c.moveTo(-15*s,0);c.quadraticCurveTo(-26*s,Math.sin(T*10+p.ph)*8*s,-34*s,0);c.stroke();c.fillStyle='#ff4a4a';c.beginPath();c.arc(18*s,-2*s,1.4*s,0,6.283);c.arc(18*s,2*s,1.4*s,0,6.283);c.fill()}
+else{c.fillStyle='#c98a4b';c.beginPath();c.ellipse(0,0,19*s,9*s,0,0,6.283);c.fill();c.beginPath();c.arc(17*s,0,8*s,0,6.283);c.fill();c.beginPath();c.moveTo(14*s,-6*s);c.lineTo(17*s,-14*s);c.lineTo(20*s,-6*s);c.moveTo(14*s,6*s);c.lineTo(17*s,14*s);c.lineTo(20*s,6*s);c.fill();c.strokeStyle='#a86a30';c.lineWidth=3*s;c.beginPath();c.moveTo(-19*s,0);c.quadraticCurveTo(-30*s,Math.sin(T*8+p.ph)*10*s,-38*s,-4*s);c.stroke();c.fillStyle='#ffee66';c.beginPath();c.arc(21*s,-3*s,1.8*s,0,6.283);c.arc(21*s,3*s,1.8*s,0,6.283);c.fill()}
+c.restore()}
+function drawGuard(c,s,T){const x=guard.x*K.W,y=guard.y*K.H,R=34*U();c.strokeStyle='rgba(255,236,160,.45)';c.lineWidth=2;c.beginPath();c.arc(x,y,R,0,6.283);c.stroke();const gr=c.createRadialGradient(x,y,2,x,y,R*1.5);gr.addColorStop(0,'rgba(255,240,170,.35)');gr.addColorStop(1,'rgba(255,240,170,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,R*1.5,0,6.283);c.fill();
+c.fillStyle='#2f6a8a';c.beginPath();c.ellipse(x,y+7*s,10*s,13*s,0,0,6.283);c.fill();c.fillStyle='#f0c9a0';c.beginPath();c.arc(x,y-9*s,7*s,0,6.283);c.fill();c.fillStyle='#ffd23d';c.beginPath();c.arc(x,y-12*s,7.5*s,Math.PI,0);c.fill();c.fillStyle='#fff7c0';c.beginPath();c.arc(x+5*s,y-12*s,2.2*s,0,6.283);c.fill()}
+function plantInd(c,k,x,y,r,T){const d=IND[k];c.save();c.translate(x,y);c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(0,r*.55,r*.7,r*.22,0,0,6.283);c.fill();
+c.strokeStyle=d.c;c.lineWidth=Math.max(2,r*.12);c.lineCap='round';const sw=Math.sin(T*1.4+x*.02)*r*.06;for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(0,r*.5);c.quadraticCurveTo(i*r*.2+sw,-r*.1,i*r*.42+sw,-r*.5+Math.abs(i)*r*.12);c.stroke()}
+c.fillStyle=d.c2;for(let i=-1;i<=1;i++){c.beginPath();c.arc(i*r*.28+sw,-r*.5+Math.abs(i)*r*.1,r*.14,0,6.283);c.fill()}c.restore()}
+function plantInv(c,k,st,x,y,r,T,sh){const d=INV[k],f=.45+.28*(st-1);c.save();c.translate(x+(sh>0?Math.sin(T*60)*3:0),y);c.scale(f*1.25,f*1.25);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,r*.5,r*.8,r*.25,0,0,6.283);c.fill();
+c.strokeStyle=d.c;c.lineWidth=r*.13;c.lineCap='round';c.beginPath();c.moveTo(0,r*.5);c.lineTo(0,-r*.05);c.stroke();
+for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.42+Math.sin(T*1.2+i)*.04;c.beginPath();c.moveTo(0,-r*.05);c.lineTo(Math.cos(a)*r*.8,-r*.05+Math.sin(a)*r*.8);c.stroke()}
+c.fillStyle=d.c2;for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.55;c.beginPath();c.arc(Math.cos(a)*r*.75,-r*.05+Math.sin(a)*r*.75,r*.12,0,6.283);c.fill()}
+c.restore()}
+G.draw=function(c,dt){const W=K.W,H=K.H,s=U(),T=performance.now()/1000;
+if(M===undefined){c.fillStyle='#0b1b3a';c.fillRect(0,0,W,H);return}
+const k=M===0&&tEnd?K.clamp(t0/tEnd,0,1):(M===1?.12:.15);sky(c,W,H,k);stars(c,W,H,k,T);
+c.fillStyle='rgba(255,246,210,'+(.9-k*.7)+')';c.beginPath();c.arc(W*.82,H*.14-k*H*.04,16*s+6,0,6.283);c.fill();
+hills(c,W,H,'rgba(20,38,64,.8)',H*.5,28*s,wid);hills(c,W,H,'rgba(14,44,46,.9)',H*.62,22*s,wid+2);
+const sh=shake>0?(Math.random()-.5)*5:0;c.save();c.translate(sh,sh);
+if(M===0){c.fillStyle='rgba(18,52,44,.95)';c.fillRect(0,H*.7,W,H*.3);ferns(c,W,H,s);for(const n of nests)drawNest(c,n,s,T);for(const p of pred)drawPred(c,p,s,T);drawGuard(c,s,T);
+if(brigade>0){c.strokeStyle='rgba(255,226,120,'+brigade+')';c.lineWidth=6;c.beginPath();c.arc(guard.x*W,guard.y*H,(1.1-brigade)*Math.max(W,H),0,6.283);c.stroke()}
+const bw=Math.min(300,W*.7),bx=(W-bw)/2,by=H-22;c.fillStyle='rgba(10,20,30,.5)';c.fillRect(bx,by,bw,10);c.fillStyle='#ffe38a';c.fillRect(bx,by,bw*K.clamp(t0/tEnd,0,1),10);
+/* petrel decoratif */
+const px=((T*30)%(W+200))-100,py=H*.2+Math.sin(T*.9)*10;c.fillStyle='rgba(20,20,40,.7)';c.beginPath();c.moveTo(px-18*s,py);c.quadraticCurveTo(px-8*s,py-9*s,px,py-1*s);c.quadraticCurveTo(px+8*s,py-9*s,px+18*s,py);c.quadraticCurveTo(px+8*s,py-3*s,px,py+3*s);c.quadraticCurveTo(px-8*s,py-3*s,px-18*s,py);c.fill()}
+else if(M===1&&cells){const g=geo(),cs=g.cs;c.fillStyle='rgba(30,48,34,.92)';K.rr(c,g.gx-6,g.gy-6,cs*COLS+12,cs*ROWS+12,14);c.fill();
+for(let i=0;i<cells.length;i++){const x0=g.gx+(i%COLS)*cs,y0=g.gy+Math.floor(i/COLS)*cs,cl=cells[i];c.fillStyle=((i%COLS+Math.floor(i/COLS))%2)?'#5a4630':'#65503a';K.rr(c,x0+2,y0+2,cs-4,cs-4,8);c.fill();
+if(cl.fl>0){c.fillStyle='rgba(255,226,235,'+cl.fl+')';K.rr(c,x0+2,y0+2,cs-4,cs-4,8);c.fill()}
+const cx=x0+cs/2,cy=y0+cs/2+cs*.08;
+if(cl.ind>=0)plantInd(c,cl.ind,cx,cy,cs*.38,T);
+if(cl.inv>=0){plantInv(c,cl.inv,cl.st,cx,cy,cs*.38,T,cl.shake);if(cl.st>=3){c.strokeStyle='rgba(255,90,90,.85)';c.lineWidth=2.5;K.rr(c,x0+3,y0+3,cs-6,cs-6,8);c.stroke()}
+c.fillStyle='rgba(0,0,0,.45)';c.font='700 '+Math.max(10,cs*.2)+'px system-ui';c.textAlign='center';c.fillText('♦'.repeat(Math.max(0,cl.hp)),cx,y0+cs-5)}}
+const bw=Math.min(320,W*.7),by=H-30;c.fillStyle='rgba(10,20,30,.55)';c.fillRect((W-bw)/2,by,bw,10);const ind=cells.filter(q=>q.ind>=0).length;c.fillStyle='#8ae08a';c.fillRect((W-bw)/2,by,bw*K.clamp(ind/tgt,0,1),10)}
+else if(M===2){const gx=W*.5,gy=H*.62;hills(c,W,H,'rgba(18,52,44,.95)',H*.72,12*s,3);for(let i=0;i<3;i++){const n={x:.3+i*.2,y:.78,life:3,ph:i};drawNest(c,n,s*1.1,T)}}
+c.restore();
+if(flash>0){c.fillStyle='rgba(255,'+(M===0&&brigade>0?230:90)+','+(M===0&&brigade>0?120:90)+','+Math.min(.5,flash)+')';c.fillRect(0,0,W,H)}
+K.drawParts(c);K.drawFloat(c)};
+G.dbg=()=>({M:M,lvl:lvl,nests:nests,pred:pred,guard:guard,caught:caught,bites:bites,t0:t0,tEnd:tEnd,cells:cells,hearts:hearts,stock:stock,seedsLeft:seedsLeft,tgt:tgt,pullN:pullN,qList:qList,qi:qi,qOk:qOk,bank:BANK.length,touch:touchCell,geo:geo,cellAt:cellAt});
+
+G.GH=GH;return G})();
+</script><script>
+/* Fusion : un niveau sur quatre pour chaque manche (Lumières, Nids, Zinvaziv, Savoir). Le niveau n garde sa difficulté (1 à 150). */
+(function(){const GA=window.GARD;let act=0;
+const PG={begin:G.begin,update:G.update,draw:G.draw,resize:G.resize,factFor:G.factFor,near:G.near};
+const NOMS=['Lumières','Nids','Zinvaziv','Savoir'];
+G.manche=function(){return act};G.nomManche=function(n){return NOMS[(n-1)%4]};
+G.begin=function(n){act=(n-1)%4;
+ if(act===0){G.over=false;PG.begin(n)}
+ else{G.sea=0;G.saved=0;G.over=false;K.hand.down=GA.GH.down;K.hand.move=GA.GH.move;K.hand.up=GA.GH.up;GA.begin(n,act-1)}};
+G.update=function(dt){return act===0?PG.update(dt):GA.update(dt)};
+G.draw=function(c,dt){return act===0?PG.draw(c,dt):GA.draw(c,dt)};
+G.resize=function(){return act===0?PG.resize():GA.resize()};
+G.factFor=function(l){return (l-1)%4===0?PG.factFor.call(G,l):GA.factFor.call(GA,l)};
+G.near=function(){return act===0?PG.near():false};
+G.dbg=function(){return GA.dbg()};
+G.quiz=(G.quiz||[]).concat(GA.quiz||[]);
+G.tagline='Lumières, nids, forêt et savoir : protège les pétrels de La Réunion.';
+G.how=['Lumières : éteins les lampes, ramasse les jeunes pétrels et rapporte-les à la SEOR.','Nids : glisse le doigt pour attraper rats et chats harets.','Zinvaziv : arrache les plantes envahissantes et replante des plantes péi.','Savoir : réponds aux questions sur les pétrels et leur île.'];
+const f0=K.finish;K.finish=function(o){try{if(o&&o.win&&o.g&&window.GD)window.GD(o.g[0],o.g[1],o.g[2],o.g[3])}catch(e){}f0(o)};
+K.manche=function(){return act};
+})();
 K.boot(G);
 
-</script><script src="kwelafe-fx-drapeau.js"></script>
-<script type="module" src="../commun/letchi-precieux-flottant.js" data-jeu="petrels-en-detresse"></script>
-</body></html>
+</script><script src="../commun/letchis-pont-studio.js" data-jeu="petrels-en-detresse"></script>
+<script src="../commun/zones-interactives.js"></script>
+<script type="module">try{const m=await import("../commun/performances.js");window.KwPerf={appareil:m.appareil,journal:m.journal};m.journal("demarrage","petrels-en-detresse");document.addEventListener("visibilitychange",()=>{if(document.hidden&&window.K&&K.mode==="play")K.pause()})}catch(e){}</script>
+<script>
+/* vrai moteur KwFX (événements, sons de la sonothèque limités aux grandes étapes) ; le kit garde ses bruitages simples en repli */
+(function(){let RFX=null;try{RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'petrels-en-detresse',manga:0,conteneur:K.$('#fx'),sonotheque:'kwfx-sons/biblio/',sonsEvenements:['bonne','niveau','victoire','record','pepite'],messagesTypes:['victoire'],collection:false,bonusRares:false})}catch(e){RFX=null}
+if(!RFX)return;K.rfx=RFX;
+const stub={joue:function(){},evenement:function(){}};
+K.fx={reel:RFX,joue:function(n,o){setTimeout(function(){try{RFX.joue(n,o)}catch(e){}},0)},evenement:function(t,o){try{RFX.evenement(t,o)}catch(e){}}};
+try{RFX.meteo&&RFX.meteo('alize',{force:.3})}catch(e){}
+/* Sons ElevenLabs (effets v3, 11 déc. 2026) : un par geste, jamais en boucle, coupés par le bouton son */
+const SN={};['petrel','lampe','vague','chat','carillon'].forEach(n=>{try{const a=new Audio('sons/'+n+'.mp3');a.preload='auto';a.volume=n==='vague'?.35:.5;SN[n]=a}catch(e){}});let snT=0;
+function son(n){try{if(K.S().mute||!SN[n])return;const a=SN[n];a.currentTime=0;const r=a.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+const SNL={'lumières éteintes pour les pétrels':'lampe','chats éloignés des oiseaux':'chat','jeunes pétrels arrivés à la mer':'vague','jeunes pétrels rapportés à la SEOR':'carillon'};
+const s0=K.sfx;K.sfx=function(t){s0(t);try{if(t==='pop'&&K.mode==='play'&&Date.now()-snT>7000){snT=Date.now();son('petrel')}if(t==='bad')RFX.evenement('erreur',{});else if(t==='win')RFX.evenement('victoire',{});else if(t==='pop'&&K.mode==='play'){const e=ecr();RFX.evenement('trouve',{x:e[0],y:e[1]});RFX.joue(['feuilles','tourbillonFeuilles','feuillesBadamier'][(rn++)%3],{x:e[0],y:e[1]-20,intensite:.5})}}catch(x){}};
+function ecr(){try{const r=K.cv.getBoundingClientRect(),U=Math.min(K.W,K.H)/1000,asp=K.W/K.H,WW=asp>=1?1000*asp:1000,WH=asp>=1?1000:1000/asp;return[r.left+(K.W-WW*U)/2+K.G.P.x*U,r.top+(K.H-WH*U)/2+K.G.P.y*U]}catch(x){return[innerWidth/2,innerHeight/2]}}
+/* chaque vrai geste de protection reçoit son événement et son effet KwFX (aucune récompense cachée) */
+const ROT={'lumières éteintes pour les pétrels':['etincellesChaudes','gerbeEtincelles','eclat'],'jeunes pétrels arrivés à la mer':['bullesEau','anneau','petales'],'jeunes pétrels rapportés à la SEOR':['etoiles','petales','feuillesBadamier'],'chats éloignés des oiseaux':['anneau','tourbillonFeuilles'],'savoirs sur les pétrels appris':['etoiles','petales']};let rn=0;const EF={'lumières éteintes pour les pétrels':'etincellesChaudes','jeunes pétrels arrivés à la mer':'bullesEau','jeunes pétrels rapportés à la SEOR':'etoiles','chats éloignés des oiseaux':'anneau','savoirs sur les pétrels appris':'etoiles'};
+const g0=window.GD;if(g0)window.GD=function(p,l,n,m){g0(p,l,n,m);try{if(SNL[l])son(SNL[l]);if(K.G)K.G.gest=true;K.mot(m);if(/mer$|SEOR$/.test(l))K.djAdd(n||1);const e=ecr();const ro=ROT[l]||[EF[l]||'eclat'];const f=ro[(rn++)%ro.length];RFX.evenement('bonne',{x:e[0],y:e[1]});RFX.joue(f,{x:e[0],y:e[1]-24,intensite:.6})}catch(x){}};
+/* Pas de son d'ambiance en boucle (demande de KWélafé, 11 déc. 2026) : seuls les sons de gestes jouent */
+function sonSync(){try{if(RFX.opt)RFX.opt.sons=!K.S().mute}catch(e){}}
+const st=K.start;K.start=function(n){st(n);sonSync()};
+try{if(window.KwFX_PLAISIR)window.KwFX_PLAISIR.echoToucher(K.fx,{intensite:.22})}catch(e){}
+})();
+</script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
