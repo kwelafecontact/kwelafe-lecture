@@ -1,5 +1,5 @@
 /*!
- * KwFX Textures v1.0 « Matières de La Réunion » : fabriquer, répéter sans que ça se voie, compacter et contrôler les textures.
+ * KwFX Textures v1.1 « Matières de La Réunion » : fabriquer, répéter sans que ça se voie, compacter et contrôler les textures.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Tout est écrit pour KwFX (aucune dépendance, aucune image copiée). Idées publiques et libres :
@@ -19,6 +19,8 @@
  *   T.planCompression([{ nom, role: 'couleur'|'normale'|'masque', largeur, hauteur }])   // codec conseillé et gain
  *   const sol = T.sol(THREE, { nom: 'herbe', echelle: 90, hex: true, renderer })         // { materiau, texture, controle } ; T.reglages(nom) donne rotation et densité conseillées
  *
+ * v1.1 (12 déc. 2026) : 67 matières, info(nom), normales(img), rugosité et métal par matière, motifs en rangs décalés (briques) et tissage.
+ *
  * Non Stable. Le calcul est vérifié par node (tests/kwfx-textures.test.cjs) et le rendu par le labo
  * jeux/kwfx-textures-labo/ en rendu logiciel : aucune preuve de gain sur iPhone ou iPad tant que le labo
  * n'a pas été ouvert sur l'appareil. La compression KTX2 est conseillée et chiffrée ici, mais le fichier .ktx2
@@ -26,7 +28,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', TWO_PI = Math.PI * 2;
+  var VERSION = '1.1', TWO_PI = Math.PI * 2;
 
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mix(a, b, t) { return a + (b - a) * t; }
@@ -90,11 +92,86 @@
     'ecorce': { biome: 'foret', pal: [[0, [30, 22, 18]], [.5, [72, 54, 42]], [1, [124, 98, 76]]], fbm: { f: 3, o: 5, g: .6, p: .6 }, lignes: { a: 1, b: 22, p: .5 }, warp: .1, grain: .06, hexRot: 0 },
     'mousse': { biome: 'foret', pal: [[0, [24, 62, 30]], [.5, [56, 112, 44]], [1, [120, 170, 70]]], fbm: { f: 6, o: 5, g: .6, p: .9 }, warp: .05, grain: .12 },
     'feuilles': { biome: 'foret', pal: [[0, [22, 58, 28]], [.45, [48, 100, 40]], [.8, [96, 150, 56]], [1, [150, 188, 84]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, cell: { n: 9, mode: 'pave', p: .55 }, warp: .08, grain: .05 },
-    'bois-de-kaz': { biome: 'champs', pal: [[0, [96, 70, 48]], [.5, [150, 114, 80]], [1, [196, 160, 118]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, lignes: { a: 0, b: 14, p: .5 }, warp: .12, grain: .04, hexRot: 0 }
+    'bois-de-kaz': { biome: 'champs', pal: [[0, [96, 70, 48]], [.5, [150, 114, 80]], [1, [196, 160, 118]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, lignes: { a: 0, b: 14, p: .5 }, warp: .12, grain: .04, hexRot: 0 },
+    /* ───── Volcan (Piton de la Fournaise) ───── */
+    'lave-cordee': { biome: 'volcan', preuve: 'source', quoi: 'Lave lisse (pāhoehoe) : sa peau refroidie plisse en cordes, boules et draperies, d\'un gris brillant.', pal: [[0, [18, 20, 26]], [.45, [52, 58, 70]], [.8, [116, 126, 142]], [1, [196, 204, 218]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, lignes: { a: 1, b: 9, p: .6 }, warp: .18, grain: .02, hexRot: 0, rug: .3 },
+    'gratons': { biome: 'volcan', preuve: 'source', quoi: 'Lave en gratons (\'a\'ā) : surface en grumeaux rugueux et tranchants.', pal: [[0, [16, 13, 13]], [.5, [60, 48, 44]], [1, [138, 108, 90]]], fbm: { f: 8, o: 6, g: .62, p: 1 }, cell: { n: 12, mode: 'pave', p: .45 }, warp: .06, grain: .1, rug: 1 },
+    'scories': { biome: 'volcan', preuve: 'source', quoi: 'Scories : lave pleine de bulles, rouge-brun, qui bouche les cheminées de cônes comme le Formica Léo.', pal: [[0, [34, 18, 16]], [.5, [104, 48, 34]], [1, [184, 94, 58]]], fbm: { f: 5, o: 5, g: .58, p: .8 }, cell: { n: 10, mode: 'pave', p: .6, inv: true }, warp: .07, grain: .08, rug: 1 },
+    'pouzzolane': { biome: 'volcan', preuve: 'repère', quoi: 'Petits graviers de lave rouge et noire (lapilli), ceux des pistes et des chemins du volcan.', pal: [[0, [28, 18, 18]], [.45, [96, 42, 32]], [.8, [152, 72, 48]], [1, [198, 112, 72]]], fbm: { f: 6, o: 4, g: .5, p: .5 }, cell: { n: 16, mode: 'pave', p: .7 }, grain: .1, rug: 1 },
+    'pierre-polie': { biome: 'volcan', preuve: 'repère', quoi: 'Basalte poli à l\'eau : pilon, mortier, pierre de moulin.', pal: [[0, [20, 20, 22]], [.5, [64, 64, 70]], [1, [150, 150, 158]]], fbm: { f: 3, o: 4, g: .55, p: .9 }, warp: .03, grain: .03, rug: .25 },
+    /* ───── Littoral ───── */
+    'sable-etang-sale': { biome: 'littoral', preuve: 'source', quoi: 'Sable noir de l\'Étang-Salé : basalte, poussière de corail et éclats d\'olivine qui scintillent.', pal: [[0, [20, 20, 22]], [.5, [42, 41, 44]], [1, [84, 82, 82]]], fbm: { f: 5, o: 4, g: .5, p: .6 }, lignes: { a: 3, b: 11, p: .08 }, warp: .04, grain: .1, eclat: { seuil: .96, c: [150, 156, 70], p: .22 } },
+    'sable-vert': { biome: 'littoral', preuve: 'source', quoi: 'Sable vert du Tremblet : de l\'océanite, riche en olivine, né du volcan.', pal: [[0, [34, 40, 26]], [.5, [84, 98, 52]], [1, [152, 164, 90]]], fbm: { f: 5, o: 4, g: .5, p: .6 }, warp: .04, grain: .2 },
+    'sable-blanc': { biome: 'littoral', preuve: 'source', quoi: 'Sable blanc corallien de l\'Hermitage et de Grande Anse, avec de petits débris de corail.', pal: [[0, [214, 204, 182]], [.55, [240, 232, 214]], [1, [252, 248, 238]]], fbm: { f: 5, o: 4, g: .5, p: .5 }, lignes: { a: 4, b: 9, p: .08 }, warp: .05, grain: .12, eclat: { seuil: .96, c: [236, 176, 164], p: .55 } },
+    'sable-mouille': { biome: 'littoral', preuve: 'repère', quoi: 'Sable mouillé par la vague, plus sombre, avec de petites rides.', pal: [[0, [70, 60, 46]], [.5, [110, 94, 70]], [1, [150, 132, 100]]], fbm: { f: 5, o: 4, g: .5, p: .5 }, lignes: { a: 2, b: 7, p: .16 }, warp: .06, grain: .1, rug: .3 },
+    'rocher-marin': { biome: 'littoral', preuve: 'repère', quoi: 'Basalte mouillé de la côte, couvert d\'algues vertes.', pal: [[0, [22, 30, 28]], [.45, [54, 72, 56]], [.8, [92, 120, 76]], [1, [140, 160, 110]]], fbm: { f: 5, o: 5, g: .58, p: .9 }, cell: { n: 8, mode: 'bord', p: .35 }, warp: .07, grain: .06, rug: .35 },
+    'sel': { biome: 'littoral', preuve: 'repère', quoi: 'Gros cristaux de sel blanc, comme sur les salines de Saint-Leu.', pal: [[0, [196, 200, 204]], [.5, [228, 230, 232]], [1, [252, 252, 252]]], cell: { n: 18, mode: 'pave', p: .5 }, fbm: { f: 5, o: 3, g: .5, p: .3 }, grain: .15, rug: .55 },
+    /* ───── Lagon ───── */
+    'eau-turquoise': { biome: 'lagon', preuve: 'source', quoi: 'Eau claire et peu profonde du lagon, turquoise, avec des reflets de lumière sur le sable.', pal: [[0, [18, 120, 140]], [.5, [56, 190, 200]], [1, [170, 240, 236]]], fbm: { f: 3, o: 3, g: .5, p: .5 }, cell: { n: 5, mode: 'bord', p: .5, inv: true }, warp: .1, grain: .02, rug: .1 },
+    'eau-profonde': { biome: 'lagon', preuve: 'repère', quoi: 'Eau du large, bleu marine.', pal: [[0, [6, 24, 60]], [.5, [14, 56, 110]], [1, [40, 110, 170]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, cell: { n: 6, mode: 'bord', p: .3, inv: true }, warp: .1, grain: .02, rug: .1 },
+    'eau-riviere': { biome: 'lagon', preuve: 'repère', quoi: 'Eau claire d\'une rivière ou d\'un bassin, avec les cailloux du fond.', pal: [[0, [40, 56, 44]], [.5, [76, 112, 84]], [1, [146, 176, 140]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, cell: { n: 7, mode: 'bord', p: .35, inv: true }, warp: .1, grain: .03, rug: .15 },
+    'eau-de-crue': { biome: 'lagon', preuve: 'repère', quoi: 'Eau brune et boueuse d\'une rivière ou d\'une ravine en crue après la pluie.', pal: [[0, [84, 52, 34]], [.5, [130, 84, 54]], [1, [176, 124, 84]]], fbm: { f: 4, o: 5, g: .55, p: .8 }, lignes: { a: 1, b: 5, p: .15 }, warp: .1, grain: .03, rug: .2 },
+    'herbier': { biome: 'lagon', preuve: 'repère', quoi: 'Herbier et algues du fond du lagon qui ondulent dans le courant.', pal: [[0, [22, 44, 28]], [.5, [56, 86, 44]], [1, [120, 140, 70]]], fbm: { f: 4, o: 4, g: .5, p: .6 }, lignes: { a: 1, b: 16, p: .4 }, warp: .15, grain: .06, hexRot: 0 },
+    'corail-vivant': { biome: 'lagon', preuve: 'repère', quoi: 'Corail vivant des patates du récif : rose, orange et jaune.', pal: [[0, [120, 40, 54]], [.45, [218, 110, 84]], [.8, [244, 176, 120]], [1, [252, 226, 176]]], fbm: { f: 5, o: 4, g: .5, p: .6 }, cell: { n: 9, mode: 'bord', p: .6 }, warp: .1, grain: .04 },
+    'corail-mort': { biome: 'lagon', preuve: 'repère', quoi: 'Squelette blanc de corail, ramassé par les vagues sur la plage.', pal: [[0, [150, 140, 126]], [.5, [214, 204, 188]], [1, [246, 240, 228]]], fbm: { f: 5, o: 4, g: .5, p: .6 }, cell: { n: 9, mode: 'bord', p: .5 }, warp: .08, grain: .08, rug: 1 },
+    /* ───── Forêt ───── */
+    'ecorce-filao': { biome: 'foret', preuve: 'repère', quoi: 'Écorce grise et fendillée du filao, l\'arbre des plages et des routes du littoral.', pal: [[0, [40, 34, 30]], [.5, [92, 80, 70]], [1, [150, 136, 120]]], fbm: { f: 3, o: 5, g: .6, p: .6 }, lignes: { a: 2, b: 18, p: .55 }, cell: { n: 5, mode: 'bord', p: .3 }, warp: .1, grain: .05, hexRot: 0 },
+    'litiere': { biome: 'foret', preuve: 'repère', quoi: 'Sol de forêt couvert de feuilles mortes.', pal: [[0, [38, 26, 16]], [.5, [92, 64, 36]], [1, [158, 118, 64]]], fbm: { f: 5, o: 4, g: .5, p: .6 }, cell: { n: 10, mode: 'pave', p: .5 }, warp: .08, grain: .1 },
+    'fougere': { biome: 'foret', preuve: 'repère', quoi: 'Frondes de fougères, très présentes dans la forêt humide.', pal: [[0, [20, 54, 24]], [.5, [52, 110, 44]], [1, [112, 168, 64]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, lignes: { a: 6, b: 6, p: .4 }, cell: { n: 8, mode: 'pave', p: .3 }, warp: .1, grain: .06 },
+    'bambou': { biome: 'foret', preuve: 'repère', quoi: 'Tiges de bambou, vert et jaune, avec leurs nœuds.', pal: [[0, [60, 84, 30]], [.5, [130, 150, 56]], [1, [200, 204, 110]]], fbm: { f: 2, o: 3, g: .5, p: .4 }, lignes: { a: 12, b: 0, p: .5 }, warp: .05, grain: .05, hexRot: 0 },
+    'vacoa': { biome: 'foret', preuve: 'repère', quoi: 'Longues feuilles rubanées du vacoa, striées et dentées sur les bords.', pal: [[0, [34, 60, 28]], [.5, [78, 112, 48]], [1, [142, 170, 78]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, lignes: { a: 5, b: 5, p: .5 }, warp: .1, grain: .06, hexRot: 0 },
+    /* ───── Champs ───── */
+    'terre-craquelee': { biome: 'champs', preuve: 'repère', quoi: 'Terre rouge séchée par le soleil, craquelée.', pal: [[0, [100, 52, 34]], [.5, [156, 92, 60]], [1, [206, 140, 96]]], fbm: { f: 4, o: 5, g: .55, p: .7 }, cell: { n: 6, mode: 'bord', p: .7 }, warp: .06, grain: .08 },
+    'terre-labouree': { biome: 'champs', preuve: 'repère', quoi: 'Terre rouge labourée, en sillons réguliers.', pal: [[0, [78, 34, 22]], [.5, [138, 64, 40]], [1, [196, 108, 70]]], fbm: { f: 4, o: 5, g: .58, p: .8 }, lignes: { a: 0, b: 8, p: .7 }, warp: .05, grain: .1, hexRot: 0 },
+    'canne-coupee': { biome: 'champs', preuve: 'repère', quoi: 'Cannes coupées et paille de canne couchées sur le champ.', pal: [[0, [120, 92, 40]], [.5, [178, 148, 72]], [1, [226, 206, 128]]], fbm: { f: 3, o: 4, g: .5, p: .5 }, lignes: { a: 3, b: 12, p: .5 }, warp: .14, grain: .08, hexRot: 0 },
+    'chaume-vetiver': { biome: 'champs', preuve: 'repère', quoi: 'Paille sèche de vétiver, pour couvrir les toits de paille.', pal: [[0, [96, 82, 40]], [.5, [156, 136, 70]], [1, [206, 190, 116]]], fbm: { f: 3, o: 4, g: .5, p: .4 }, lignes: { a: 2, b: 24, p: .55 }, warp: .1, grain: .08, hexRot: 0 },
+    'feuille-geranium': { biome: 'champs', preuve: 'repère', quoi: 'Feuilles veloutées de géranium rosat, la plante des hauteurs de l\'île.', pal: [[0, [40, 72, 44]], [.5, [92, 128, 76]], [1, [164, 186, 132]]], fbm: { f: 7, o: 5, g: .55, p: .7 }, cell: { n: 10, mode: 'pave', p: .25 }, warp: .05, grain: .16 },
+    /* ───── Hauts et cirques ───── */
+    'roche-stratifiee': { biome: 'hauts', preuve: 'source', quoi: 'Parois des remparts : couches horizontales de coulées successives empilées.', pal: [[0, [54, 46, 40]], [.5, [104, 92, 80]], [1, [160, 146, 128]]], fbm: { f: 3, o: 5, g: .55, p: .7 }, lignes: { a: 0, b: 10, p: .5 }, cell: { n: 4, mode: 'bord', p: .25 }, warp: .06, grain: .05, hexRot: 0 },
+    'brande': { biome: 'hauts', preuve: 'repère', quoi: 'Végétation basse et serrée des hauteurs : brandes (bruyères) vert olive.', pal: [[0, [44, 52, 28]], [.5, [92, 102, 52]], [1, [158, 160, 88]]], fbm: { f: 6, o: 6, g: .6, p: .9 }, cell: { n: 12, mode: 'pave', p: .35 }, warp: .05, grain: .14 },
+    'givre': { biome: 'hauts', preuve: 'repère', quoi: 'Gel blanc sur l\'herbe des Hautes Plaines, les matins d\'hiver.', pal: [[0, [120, 140, 130]], [.5, [190, 210, 206]], [1, [246, 252, 252]]], fbm: { f: 6, o: 5, g: .55, p: .7 }, lignes: { a: 3, b: 28, p: .2 }, warp: .06, grain: .1, eclat: { seuil: .9, c: [255, 255, 255], p: .9 } },
+    'herbe-seche': { biome: 'hauts', preuve: 'repère', quoi: 'Herbe sèche et jaune des pentes d\'altitude.', pal: [[0, [110, 96, 52]], [.5, [170, 150, 84]], [1, [222, 206, 134]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, lignes: { a: 4, b: 30, p: .5 }, warp: .12, grain: .1, hexRot: 0 },
+    /* ───── Kaz créole ───── */
+    'tole-rouge': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Tôle ondulée peinte en rouge, celle de bien des toits de kaz.', pal: [[0, [120, 28, 24]], [.5, [170, 44, 36]], [1, [214, 84, 66]]], fbm: { f: 3, o: 3, g: .5, p: .25 }, lignes: { a: 14, b: 0, p: .5 }, warp: .006, grain: .03, hexRot: 0, rug: .45, met: .3 },
+    'tole-rouillee': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Vieille tôle ondulée rouillée par l\'air salé et la pluie.', pal: [[0, [60, 34, 24]], [.4, [128, 70, 38]], [.8, [176, 104, 52]], [1, [196, 126, 70]]], fbm: { f: 5, o: 6, g: .6, p: 1 }, lignes: { a: 14, b: 0, p: .4 }, cell: { n: 8, mode: 'pave', p: .3 }, warp: .006, grain: .1, hexRot: 0, rug: .9, met: .2 },
+    'tole-verte': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Tôle ondulée peinte en vert.', pal: [[0, [22, 70, 52]], [.5, [40, 112, 82]], [1, [96, 168, 130]]], fbm: { f: 3, o: 3, g: .5, p: .25 }, lignes: { a: 14, b: 0, p: .5 }, warp: .006, grain: .03, hexRot: 0, rug: .45, met: .3 },
+    'bardeau': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Bardeaux de bois en rangs décalés, pour les toits et les façades des cases des Hauts.', pal: [[0, [84, 56, 36]], [.5, [134, 96, 64]], [1, [184, 146, 104]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, lignes: { a: 2, b: 40, p: .15 }, briques: { r: 8, c: 4, off: .5, joint: .012, tint: .5 }, warp: .004, grain: .06, hexRot: 0 },
+    'bois-peint-blanc': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Planches de bois peintes en blanc, la peinture un peu écaillée.', pal: [[0, [196, 190, 176]], [.5, [226, 222, 210]], [1, [248, 246, 238]]], fbm: { f: 5, o: 5, g: .55, p: .6 }, lignes: { a: 1, b: 30, p: .1 }, briques: { r: 8, c: 1, off: 0, joint: .006, tint: .1 }, warp: .004, grain: .05, hexRot: 0 },
+    'bois-peint-vert': { biome: 'kaz', preuve: 'repère', hex: false, quoi: 'Planches et volets peints en vert.', pal: [[0, [34, 78, 56]], [.5, [62, 120, 88]], [1, [116, 168, 130]]], fbm: { f: 5, o: 5, g: .55, p: .6 }, lignes: { a: 1, b: 30, p: .1 }, briques: { r: 8, c: 1, off: 0, joint: .006, tint: .1 }, warp: .004, grain: .05, hexRot: 0 },
+    'enduit-chaux': { biome: 'kaz', preuve: 'repère', quoi: 'Mur enduit à la chaux, blanc cassé, légèrement irrégulier.', pal: [[0, [188, 182, 168]], [.5, [222, 218, 206]], [1, [246, 244, 238]]], fbm: { f: 4, o: 5, g: .55, p: .8 }, cell: { n: 6, mode: 'bord', p: .15 }, warp: .05, grain: .08 },
+    'mur-basalte': { biome: 'kaz', preuve: 'repère', quoi: 'Mur de pierres de basalte maçonnées, comme les murets et les vieux soubassements.', pal: [[0, [40, 38, 38]], [.5, [78, 74, 72]], [1, [128, 122, 116]]], fbm: { f: 4, o: 4, g: .5, p: .5 }, cell: { n: 6, mode: 'pave', p: .75 }, warp: .08, grain: .06, rug: 1 },
+    'bois-vieilli': { biome: 'kaz', preuve: 'repère', quoi: 'Bois gris argenté, usé par le soleil et la pluie.', pal: [[0, [70, 66, 60]], [.5, [130, 124, 112]], [1, [190, 184, 170]]], fbm: { f: 3, o: 5, g: .55, p: .8 }, lignes: { a: 1, b: 22, p: .55 }, warp: .1, grain: .06, hexRot: 0 },
+    /* ───── Table, cuisine et artisanat ───── */
+    'riz': { biome: 'table', preuve: 'repère', quoi: 'Grains de riz, la base du carri et du rougail.', pal: [[0, [196, 188, 170]], [.5, [232, 226, 210]], [1, [252, 250, 242]]], cell: { n: 18, mode: 'pave', p: .75 }, fbm: { f: 4, o: 3, g: .5, p: .3 }, grain: .05 },
+    'lentilles': { biome: 'table', preuve: 'repère', quoi: 'Lentilles vertes, celles du cari lentilles de Cilaos.', pal: [[0, [70, 56, 34]], [.5, [130, 106, 62]], [1, [188, 160, 100]]], cell: { n: 14, mode: 'pave', p: .8 }, fbm: { f: 4, o: 3, g: .5, p: .3 }, grain: .06 },
+    'curcuma': { biome: 'table', preuve: 'repère', quoi: 'Poudre de curcuma (safran péi), jaune orangé.', pal: [[0, [160, 88, 8]], [.5, [222, 148, 24]], [1, [250, 200, 62]]], fbm: { f: 6, o: 5, g: .55, p: .8 }, warp: .04, grain: .2 },
+    'sucre-roux': { biome: 'table', preuve: 'repère', quoi: 'Sucre roux de canne, en gros grains brillants.', pal: [[0, [110, 66, 30]], [.5, [170, 112, 56]], [1, [222, 172, 104]]], cell: { n: 20, mode: 'pave', p: .5 }, fbm: { f: 5, o: 3, g: .5, p: .3 }, grain: .2 },
+    'toile-goni': { biome: 'table', preuve: 'repère', hex: false, quoi: 'Toile de jute à gros fil, celle des goni, les sacs de sucre et de lentilles.', pal: [[0, [110, 88, 56]], [.5, [170, 142, 94]], [1, [220, 198, 150]]], fbm: { f: 3, o: 3, g: .5, p: .3 }, tisse: { n: 16, fib: 3, p: .6 }, grain: .06, hexRot: 0 },
+    'vacoa-tresse': { biome: 'table', preuve: 'source', hex: false, quoi: 'Tresse de feuilles de vacoa : sacs, paniers et chapeaux de la vannerie réunionnaise.', pal: [[0, [96, 72, 38]], [.5, [162, 130, 72]], [1, [214, 186, 118]]], fbm: { f: 3, o: 3, g: .5, p: .3 }, tisse: { n: 8, fib: 4, p: .8 }, grain: .05, hexRot: 0 },
+    'peau-letchi': { biome: 'table', preuve: 'repère', quoi: 'Peau rouge et bosselée du letchi.', pal: [[0, [96, 14, 18]], [.5, [170, 28, 34]], [1, [222, 70, 60]]], cell: { n: 14, mode: 'pave', p: .8 }, fbm: { f: 4, o: 3, g: .5, p: .3 }, warp: .03, grain: .05, rug: .6 },
+    'peau-ananas': { biome: 'table', preuve: 'source', quoi: 'Peau dorée de l\'ananas Victoria, petit fruit cylindrique, en losanges.', pal: [[0, [120, 84, 28]], [.5, [196, 150, 52]], [1, [236, 200, 96]]], cell: { n: 8, mode: 'pave', p: .7 }, lignes: { a: 3, b: 3, p: .2 }, fbm: { f: 4, o: 3, g: .5, p: .3 }, grain: .05, rug: .6 },
+    'miel': { biome: 'table', preuve: 'repère', quoi: 'Miel ambré qui coule, brillant.', pal: [[0, [150, 76, 8]], [.5, [220, 140, 24]], [1, [252, 206, 92]]], fbm: { f: 2, o: 3, g: .5, p: .6 }, cell: { n: 3, mode: 'bord', p: .2, inv: true }, warp: .1, grain: .02, rug: .12 },
+    'ecailles': { biome: 'table', preuve: 'repère', quoi: 'Écailles argentées de poisson, qu\'on enlève avant de cuisiner.', pal: [[0, [70, 86, 100]], [.5, [150, 168, 180]], [1, [226, 236, 240]]], cell: { n: 9, mode: 'pave', p: .7 }, fbm: { f: 4, o: 3, g: .5, p: .3 }, warp: .03, grain: .04, rug: .3 },
+    /* ───── Ville ───── */
+    'bitume': { biome: 'ville', preuve: 'repère', quoi: 'Route goudronnée, gravillons gris sombre.', pal: [[0, [26, 26, 28]], [.5, [52, 52, 56]], [1, [96, 96, 100]]], cell: { n: 22, mode: 'pave', p: .35 }, fbm: { f: 6, o: 4, g: .5, p: .5 }, grain: .25, rug: 1 },
+    'beton': { biome: 'ville', preuve: 'repère', quoi: 'Béton gris des routes, des ponts et des murs.', pal: [[0, [130, 128, 122]], [.5, [176, 174, 166]], [1, [214, 212, 204]]], fbm: { f: 4, o: 5, g: .55, p: .7 }, grain: .12, rug: .95 },
+    'pave-basalte': { biome: 'ville', preuve: 'repère', hex: false, quoi: 'Pavés de basalte en rangs décalés, comme dans les vieilles rues.', pal: [[0, [40, 40, 44]], [.5, [78, 78, 84]], [1, [124, 122, 126]]], fbm: { f: 6, o: 4, g: .5, p: .5 }, briques: { r: 8, c: 8, off: .5, joint: .008, tint: .3, clair: true }, warp: .004, grain: .04, hexRot: 0, rug: .9 }
+
   };
   function lister() { return Object.keys(MATIERES); }
   // Réglage conseillé de l'hex-tiling : la rotation brouille les fibres, donc 0 pour herbe, canne, écorce, bois ; 1 pour les matières sans direction.
-  function reglages(nom) { var d = MATIERES[nom]; if (!d) throw new Error('KwFX_TEXTURES : matière inconnue « ' + nom + ' »'); return { rotation: d.hexRot == null ? 1 : d.hexRot, densite: .6 }; }
+  function reglages(nom) { var d = MATIERES[nom]; if (!d) throw new Error('KwFX_TEXTURES : matière inconnue « ' + nom + ' »'); return { rotation: d.hexRot == null ? 1 : d.hexRot, densite: .6, hex: d.hex !== false, rugosite: d.rug == null ? .92 : .12 + .83 * d.rug, metal: d.met || 0 }; }
+  // Fiche d'une matière : biome, texte clair, niveau de preuve ('source' : appuyé sur une source écrite ; 'repère' : couleur et motif de repère, à valider).
+  function info(nom) { var d = MATIERES[nom]; if (!d) throw new Error('KwFX_TEXTURES : matière inconnue « ' + nom + ' »'); return { nom: nom, biome: d.biome, quoi: d.quoi || '', preuve: d.preuve || 'repère' }; }
+  // Carte de normales sans couture, tirée de la clarté de la matière (pour donner du relief : tôle, bardeaux, lave). Même taille que l'image.
+  function normales(img, force) {
+    var w = img.w, h = img.h, g = gris(img), out = new Uint8ClampedArray(w * h * 4), k = (force == null ? 2 : force) / 255, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var dx = (g[y * w + (x + 1) % w] - g[y * w + (x + w - 1) % w]) * k, dy = (g[((y + 1) % h) * w + x] - g[((y + h - 1) % h) * w + x]) * k, n = Math.sqrt(dx * dx + dy * dy + 1), o = (y * w + x) * 4;
+      out[o] = Math.round((-dx / n * .5 + .5) * 255); out[o + 1] = Math.round((-dy / n * .5 + .5) * 255); out[o + 2] = Math.round((1 / n * .5 + .5) * 255); out[o + 3] = 255;
+    }
+    return { w: w, h: h, data: out };
+  }
   function biomes() { var r = {}; lister().forEach(function (n) { (r[MATIERES[n].biome] = r[MATIERES[n].biome] || []).push(n); }); return r; }
 
   function paletteLUT(stops) {
@@ -125,10 +202,22 @@
         t = mix(t, e, d.cell.p);
       }
       if (d.lignes) t += d.lignes.p * .5 * Math.sin(TWO_PI * (d.lignes.a * uu + d.lignes.b * vv) + 2 * fbm(u, v, 3, 2, .5, g + 700));
+      if (d.briques) {   /* rangs décalés : tôle, bardeaux, planches, pavés. r pair et c entier : le motif se répète sans couture. */
+        var br = d.briques, vr = v * br.r + .5, ri = Math.floor(vr), cu = u * br.c + .5 + (br.off || 0) * (ri & 1), ci = Math.floor(cu), fu = cu - ci, fv = vr - ri, jt = (br.joint || .01) * 10;
+        t += (hash(modulo(ci, br.c), modulo(ri, br.r), g + 900) - .5) * (br.tint || 0) * .5;
+        if (Math.min(fu, 1 - fu) < jt * .6 || Math.min(fv, 1 - fv) < jt) t = br.clair ? .82 : t * .35;
+      }
+      if (d.tisse) {   /* tissage : n pair, brins qui passent dessus puis dessous */
+        var tn = d.tisse.n, tu = u * tn + .5, tv = v * tn + .5, ti = Math.floor(tu), tj = Math.floor(tv), tfu = tu - ti, tfv = tv - tj, haut = (ti + tj) & 1;
+        var brin = haut ? Math.sin(Math.PI * tfv) : Math.sin(Math.PI * tfu), fib = .5 + .5 * Math.sin(TWO_PI * d.tisse.fib * (haut ? tfu : tfv));
+        t = mix(t, .15 + .6 * brin * (.7 + .3 * fib), d.tisse.p);
+      }
       if (d.grain) t += d.grain * (hash(x, y, g + 1000) - .5);
       var k = Math.round(borne(t, 0, 1) * 255) * 3, o = (y * w + x) * 4;
-      data[o] = lut[k]; data[o + 1] = lut[k + 1]; data[o + 2] = lut[k + 2]; data[o + 3] = 255;
-      sr += lut[k]; sg += lut[k + 1]; sb += lut[k + 2];
+      var cr = lut[k], cg = lut[k + 1], cb = lut[k + 2];
+      if (d.eclat && hash(x, y, g + 2000) > d.eclat.seuil) { cr = mix(cr, d.eclat.c[0], d.eclat.p); cg = mix(cg, d.eclat.c[1], d.eclat.p); cb = mix(cb, d.eclat.c[2], d.eclat.p); }
+      data[o] = cr; data[o + 1] = cg; data[o + 2] = cb; data[o + 3] = 255;
+      sr += cr; sg += cg; sb += cb;
     }
     var n = w * h;
     return { nom: nom, biome: d.biome, w: w, h: h, data: data, moyenne: [sr / n / 255, sg / n / 255, sb / n / 255] };
@@ -311,14 +400,15 @@
   // Tout en un : une matière, un matériau, le contrôle de raccord. hex:false donne la mosaïque simple (pour comparer).
   function sol(THREE, opt) {
     var img = generer(opt.nom, { taille: opt.taille || 256, graine: opt.graine }), tex = versTexture(THREE, img, { anisotropie: opt.renderer ? opt.renderer.capabilities.getMaxAnisotropy() : 4 }), echelle = opt.echelle || 60, mat;
-    if (opt.hex === false) { tex.repeat.set(echelle, echelle); tex.needsUpdate = true; mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .92, metalness: 0 }); }
-    else { var rg = reglages(opt.nom); mat = materielHex(THREE, tex, img, { echelle: echelle, densite: opt.densite == null ? rg.densite : opt.densite, rotation: opt.rotation == null ? rg.rotation : opt.rotation, graine: opt.graine }); }
+    var rg = reglages(opt.nom), rugo = opt.rugosite == null ? rg.rugosite : opt.rugosite;
+    if (opt.hex === false || (opt.hex == null && !rg.hex)) { tex.repeat.set(echelle, echelle); tex.needsUpdate = true; mat = new THREE.MeshStandardMaterial({ map: tex, roughness: rugo, metalness: rg.metal }); }
+    else { mat = materielHex(THREE, tex, img, { echelle: echelle, densite: opt.densite == null ? rg.densite : opt.densite, rotation: opt.rotation == null ? rg.rotation : opt.rotation, graine: opt.graine, rugosite: rugo }); mat.metalness = rg.metal; }
     return { materiau: mat, texture: tex, image: img, controle: controle(img) };
   }
 
   var SAVOIR = {
-    sujet: 'textures : générer, répéter sans répétition, compacter', version: VERSION, date: '2026-12-07', moduleNom: 'kwelafe-fx-textures.js',
-    resume: 'Matières de La Réunion fabriquées par bruit périodique (sans couture), hex-tiling pour les grandes surfaces, atlas par biome avec marge, contrôle de raccord et de répétition, estimation de mémoire et plan de compression KTX2.',
+    sujet: 'textures : générer, répéter sans répétition, compacter', version: VERSION, date: '2026-12-12', moduleNom: 'kwelafe-fx-textures.js',
+    resume: '67 matières de La Réunion en 9 familles (volcan, littoral, lagon, forêt, champs, hauts, kaz, table, ville), chacune avec son texte et son niveau de preuve (source ou repère), fabriquées par bruit périodique (sans couture), tôle, bardeaux, tissage, cartes de normales, hex-tiling pour les grandes surfaces, atlas par biome avec marge, contrôle de raccord et de répétition, estimation de mémoire et plan de compression KTX2.',
     types: [
       { id: 'matiere', nom: 'Matières par code', regle: 'Sol, sable, roche, herbe, canne, écorce : générer une fois au chargement avec generer(), puis réutiliser comme une image. Même graine, mêmes pixels.' },
       { id: 'hex', nom: 'Anti-répétition', regle: 'Sur une grande surface naturelle (sol, sable, herbe, roche), utiliser l\'hex-tiling. Pour des motifs réguliers (planches, briques), mettre la rotation à 0 ou garder la mosaïque simple.' },
@@ -330,7 +420,7 @@
     pieges: ['Une texture générée à chaque image coûte cher : la fabriquer une fois.', 'Dans un atlas, une texture qui se répète doit passer par uvAtlas() : le bouclage natif mélangerait les cases.', 'Un hex-tiling avec une densité trop forte rend la surface floue : rester entre 0,4 et 1.']
   };
   var API = {
-    version: VERSION, lister: lister, biomes: biomes, reglages: reglages, generer: generer, controle: controle, repetition: repetition, mosaique: mosaique, surfaceHex: surfaceHex, atlas: atlas, uvAtlas: uvAtlas,
+    version: VERSION, lister: lister, biomes: biomes, reglages: reglages, info: info, normales: normales, generer: generer, controle: controle, repetition: repetition, mosaique: mosaique, surfaceHex: surfaceHex, atlas: atlas, uvAtlas: uvAtlas,
     memoire: memoire, planCompression: planCompression, versTexture: versTexture, versCanvas: versCanvas, materielHex: materielHex, sol: sol,
     bruit: { perlin: perlin, fbm: fbm, worley: worley }, savoir: SAVOIR, shaders: { pars: GLSL_PARS }
   };
