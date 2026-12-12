@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Banc d'essai sur l'appareil · KwFX</title>
+<!--
+  KwFX Banc appareil 1.0 : outil de mesure (ce n'est pas un jeu : aucune règle de jeu, aucun score).
+  Kwélafé Production · kwelafeproduction.com
+  Ouvre chaque jeu à son tour dans la page, laisse chauffer quelques secondes, puis mesure les images par seconde,
+  le pire 5 % des images (p95), les saccades, le temps de chargement et les erreurs. Le rapport se copie d'un toucher.
+  Le mode « Jouer » mesure pendant que la personne joue vraiment (l'écran titre est souvent plus léger que la partie).
+  Rien n'est envoyé nulle part. Paramètres d'adresse : ?jeux=a,b  ?duree=8  ?chauffe=3  ?auto=1
+  Non Stable. Ces chiffres ne valent que pour l'appareil et l'orientation qui les ont produits.
+-->
+<style>
+:root{--fond:#0f1c2b;--carte:#17283b;--texte:#f3f6fa;--doux:#a9b8c9;--accent:#f5c518;--bon:#59d98e;--moyen:#f5c518;--mauvais:#ff7a6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+h1{font-size:1.5rem;margin:.2em 0 .1em}
+h2{font-size:1.1rem;margin:1.4em 0 .4em}
+p{margin:.4em 0}
+.doux{color:var(--doux)}
+.carte{background:var(--carte);border-radius:14px;padding:14px 16px;margin:12px 0}
+.alerte{border-left:5px solid var(--mauvais)}
+button,select{font:inherit;color:var(--texte);background:#223a54;border:1px solid #3c5878;border-radius:10px;min-height:44px;padding:6px 14px}
+button.principal{background:var(--accent);color:#1b1b1b;border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5}
+.rang{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+ul#liste{list-style:none;margin:0;padding:0}
+ul#liste li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #243b55;min-height:48px}
+ul#liste label{flex:1;display:flex;gap:10px;align-items:center;min-width:0}
+ul#liste input{width:22px;height:22px;flex:none}
+ul#liste .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res{font-variant-numeric:tabular-nums;font-size:.9rem;text-align:right;max-width:46%}
+.bon{color:var(--bon)}.moyen{color:var(--moyen)}.mauvais{color:var(--mauvais)}
+pre#rapport{white-space:pre-wrap;word-break:break-word;background:#0a131e;border-radius:12px;padding:12px;font-size:.82rem;user-select:text;-webkit-user-select:text}
+#scene{position:fixed;inset:0;background:#000;z-index:50}
+#scene iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#hud{position:absolute;left:50%;transform:translateX(-50%);bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));z-index:2;max-width:min(92vw,520px);background:rgba(10,19,30,.86);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 12px;font-size:.85rem;text-align:center}
+#hud .rang{justify-content:center;margin:6px 0 0}
+#hud button{min-height:44px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Banc d'essai sur l'appareil</h1>
+  <p class="doux">Cet outil ouvre les jeux un par un et mesure leur fluidité sur l'appareil qui tient la page. C'est lui qui donnera les vrais chiffres de l'iPhone et de l'iPad.</p>
+
+  <section class="carte" id="appareil" aria-live="polite"></section>
+  <section class="carte alerte" id="avertir" hidden></section>
+
+  <section class="carte">
+    <div class="rang">
+      <label>Mesure par jeu
+        <select id="duree"><option value="5">5 secondes (rapide)</option><option value="8" selected>8 secondes (normal)</option><option value="15">15 secondes (précis)</option></select>
+      </label>
+      <button id="toutes" type="button">Tout cocher</button>
+      <button id="aucune" type="button">Tout décocher</button>
+    </div>
+    <div class="rang">
+      <button id="lancer" type="button" class="principal">Mesurer les jeux cochés</button>
+      <button id="copier" type="button" disabled>Copier le rapport</button>
+    </div>
+    <p class="doux" id="astuce">Garde l'écran allumé et ne change pas d'application pendant la mesure. Refais-la une fois en paysage et une fois en portrait.</p>
+  </section>
+
+  <ul id="liste" aria-label="Jeux à mesurer"></ul>
+
+  <h2>Résumé</h2>
+  <section class="carte" id="resume"><span class="doux">Aucune mesure pour l'instant.</span></section>
+  <h2>Rapport à coller dans la conversation</h2>
+  <pre id="rapport">(vide)</pre>
+  <p class="doux">Statut : non Stable. L'écran titre est souvent plus léger que la partie : pour un jeu qui compte, utilise « Jouer » puis « Mesurer 10 s » en jouant.</p>
+</main>
+
+<div id="scene" hidden>
+  <div id="hud">
+    <div id="hudTexte"></div>
+    <div class="rang" id="hudBoutons">
+      <button id="hudMesurer" type="button" hidden>Mesurer 10 s</button>
+      <button id="hudArreter" type="button">Arrêter</button>
+    </div>
+  </div>
+</div>
+
+<script src="liste.js"></script>
+<script>
+(function () {
+  'use strict';
+  var VERSION = '1.0', CLE = 'kw_banc_appareil_v1';
+  var JEUX = (window.KW_BANC_JEUX || []).slice();
+  var Q = new URLSearchParams(location.search);
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- statistiques (mêmes seuils que KwFX Banc 1.0) ----------
+  function moyenne(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+  function percentile(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.max(0, Math.ceil(p * b.length) - 1))]; }
+  function arrondi(v, n) { var k = Math.pow(10, n == null ? 1 : n); return Math.round(v * k) / k; }
+  function stats(durees) {
+    var d = durees.filter(function (x) { return isFinite(x) && x > 0 && x < 2000; });
+    if (!d.length) return { images: 0, fps: 0, moy: 0, p50: 0, p95: 0, pire: 0, sacc: 0 };
+    var m = moyenne(d), p50 = percentile(d, 0.5);
+    var sacc = d.filter(function (x) { return x > Math.max(33.4, p50 * 2); }).length;
+    return { images: d.length, fps: m > 0 ? 1000 / m : 0, moy: m, p50: p50, p95: percentile(d, 0.95), pire: Math.max.apply(null, d), sacc: sacc };
+  }
+  function verdict(s) {
+    if (!s || s.images < 30) return { t: 'mesure trop courte', c: 'moyen', n: 2 };
+    if (s.fps >= 55 && s.p95 <= 22) return { t: 'très fluide', c: 'bon', n: 0 };
+    if (s.fps >= 40 && s.p95 <= 33) return { t: 'fluide', c: 'bon', n: 1 };
+    if (s.fps >= 25) return { t: 'jouable, un peu lourd', c: 'moyen', n: 3 };
+    return { t: 'trop lourd', c: 'mauvais', n: 4 };
+  }
+
+  // ---------- l'appareil ----------
+  function appareil() {
+    var n = navigator, sc = screen, i = { agent: String(n.userAgent || '').slice(0, 140), coeurs: n.hardwareConcurrency || null, memoire: n.deviceMemory || null, ecran: sc.width + 'x' + sc.height, ratio: window.devicePixelRatio || 1, gpu: null, webgl: null, tactile: n.maxTouchPoints > 0 };
+    try {
+      var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (gl) { var e = gl.getExtension('WEBGL_debug_renderer_info'); i.gpu = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); i.webgl = gl.getParameter(gl.VERSION); }
+    } catch (x) {}
+    i.logiciel = /swiftshader|llvmpipe|software|softpipe/i.test(String(i.gpu || ''));
+    return i;
+  }
+  var APP = appareil();
+  function orientation() { return innerWidth >= innerHeight ? 'paysage' : 'portrait'; }
+  function montrerAppareil() {
+    $('appareil').textContent = 'Appareil : écran ' + APP.ecran + ' (ratio ' + APP.ratio + '), fenêtre ' + innerWidth + 'x' + innerHeight + ' en ' + orientation() +
+      ', ' + (APP.coeurs || '?') + ' cœurs, mémoire ' + (APP.memoire || '?') + ' Go, tactile ' + (APP.tactile ? 'oui' : 'non') + '. Graphique : ' + (APP.gpu || 'inconnu') + '.';
+    var a = $('avertir');
+    if (APP.logiciel) { a.hidden = false; a.textContent = 'Attention : ce navigateur dessine sans carte graphique (rendu logiciel). Les chiffres ne disent rien de l\'iPhone ni de l\'iPad : ouvre cette page sur l\'appareil lui-même.'; }
+    else a.hidden = true;
+  }
+  montrerAppareil(); addEventListener('resize', montrerAppareil);
+
+  // ---------- état ----------
+  var etat = { enCours: false, abort: { stop: false }, resultats: {}, ordre: [], masque: false, dureeUtilisee: 8, chauffeUtilisee: 3, wake: null };
+  var presence = {};   // id -> true / false / undefined (pas encore vérifié)
+  document.addEventListener('visibilitychange', function () { if (document.hidden) etat.masque = true; });
+
+  // ---------- la liste ----------
+  var coches = {};
+  function nomDe(id) { for (var i = 0; i < JEUX.length; i++) if (JEUX[i].d === id) return JEUX[i].t; return id; }
+  function dessinerListe() {
+    var ul = $('liste'); ul.textContent = '';
+    JEUX.forEach(function (j) {
+      var li = document.createElement('li'); li.setAttribute('data-id', j.d);
+      var lab = document.createElement('label');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!coches[j.d];
+      cb.addEventListener('change', function () { coches[j.d] = cb.checked; majBoutons(); });
+      var nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = j.t;
+      lab.appendChild(cb); lab.appendChild(nom);
+      var res = document.createElement('span'); res.className = 'res'; res.id = 'res-' + j.d;
+      var jouer = document.createElement('button'); jouer.type = 'button'; jouer.textContent = 'Jouer'; jouer.setAttribute('aria-label', 'Jouer à ' + j.t + ' et mesurer');
+      jouer.addEventListener('click', function () { jouerEtMesurer(j.d); });
+      li.appendChild(lab); li.appendChild(res); li.appendChild(jouer); ul.appendChild(li);
+      majLigne(j.d);
+    });
+  }
+  function majLigne(id) {
+    var el = $('res-' + id); if (!el) return;
+    var r = etat.resultats[id];
+    if (!r) { el.textContent = ''; el.className = 'res'; return; }
+    if (r.statut !== 'mesure') { el.textContent = r.raison || r.statut; el.className = 'res moyen'; return; }
+    var v = verdict(r.s);
+    el.textContent = arrondi(r.s.fps, 0) + ' i/s · ' + v.t + (r.mode === 'partie' ? ' (en jouant)' : '') + (r.invalide ? ' · invalide' : '');
+    el.className = 'res ' + (r.invalide ? 'moyen' : v.c);
+  }
+  function majBoutons() {
+    var n = Object.keys(coches).filter(function (k) { return coches[k]; }).length;
+    $('lancer').disabled = etat.enCours || n === 0;
+    $('lancer').textContent = n ? 'Mesurer les ' + n + ' jeux cochés' : 'Coche au moins un jeu';
+    $('copier').disabled = !Object.keys(etat.resultats).length;
+  }
+  $('toutes').addEventListener('click', function () { JEUX.forEach(function (j) { coches[j.d] = true; }); dessinerListe(); majBoutons(); });
+  $('aucune').addEventListener('click', function () { coches = {}; dessinerListe(); majBoutons(); });
+
+  // ---------- chargement d'un jeu dans la page ----------
+  function attendre(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var scene = $('scene'), hudT = $('hudTexte');
+  function viderScene() {
+    var f = scene.querySelector('iframe');
+    if (f) { try { f.src = 'about:blank'; } catch (e) {} if (f.parentNode) f.parentNode.removeChild(f); }
+  }
+  function charger(id) {
+    return new Promise(function (res) {
+      var f = document.createElement('iframe');
+      f.setAttribute('title', nomDe(id)); f.setAttribute('allow', 'autoplay; fullscreen; accelerometer; gyroscope');
+      var t0 = performance.now(), fini = false, err = { js: 0, promesses: 0, console: 0, msgs: [] };
+      var tmo = setTimeout(function () { if (fini) return; fini = true; res({ ok: false, raison: 'chargement trop long (plus de 25 s)', err: err }); }, 25000);
+      f.addEventListener('load', function () {
+        if (fini) return; fini = true; clearTimeout(tmo);
+        var cw = null;
+        try {
+          cw = f.contentWindow;
+          var p = cw.location.pathname;
+          if (p.indexOf('/' + id + '/') < 0) { res({ ok: false, raison: 'adresse redirigée (jeu absent ou verrouillé)', err: err }); return; }
+          cw.addEventListener('error', function (e) { err.js++; if (err.msgs.length < 3) err.msgs.push(String(e.message || 'erreur').slice(0, 120)); });
+          cw.addEventListener('unhandledrejection', function () { err.promesses++; });
+          var ce = cw.console && cw.console.error;
+          if (ce) cw.console.error = function () { err.console++; return ce.apply(cw.console, arguments); };
+        } catch (e) { cw = null; }
+        var coeur = null, savoirs = null;
+        try { coeur = !!(cw && cw.KwFX_COEUR); savoirs = cw && cw.KwFX_SAVOIRS && cw.KwFX_SAVOIRS.liste ? cw.KwFX_SAVOIRS.liste().length : null; } catch (e) {}
+        res({ ok: true, ms: performance.now() - t0, err: err, coeur: coeur, savoirs: savoirs });
+      });
+      f.addEventListener('error', function () { if (fini) return; fini = true; clearTimeout(tmo); res({ ok: false, raison: 'chargement impossible', err: err }); });
+      f.src = '../' + encodeURIComponent(id) + '/index.html';
+      scene.insertBefore(f, scene.firstChild);
+    });
+  }
+  // images par seconde vues par la page : un jeu de même origine partage son fil d'exécution, donc ses lenteurs se voient ici
+  function mesurer(ms, abort) {
+    return new Promise(function (res) {
+      var d = [], prec = 0, fin = 0;
+      etat.masque = document.hidden;
+      function f(t) {
+        if (!fin) fin = t + ms;
+        if (prec) d.push(t - prec); prec = t;
+        if (abort.stop || t >= fin) return res(d);
+        requestAnimationFrame(f);
+      }
+      requestAnimationFrame(f);
+    });
+  }
+  function memoireMo() { try { return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; } catch (e) { return null; } }
+  function demanderVeille() { try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { etat.wake = w; }, function () {}); } catch (e) {} }
+  function relacherVeille() { try { if (etat.wake) { etat.wake.release(); etat.wake = null; } } catch (e) {} }
+
+  function enregistrer(id, c, d, mode) {
+    var s = stats(d);
+    etat.resultats[id] = { id: id, nom: nomDe(id), statut: 'mesure', mode: mode, s: s, chargementMs: Math.round(c.ms || 0), err: c.err, coeur: c.coeur, savoirs: c.savoirs, memoireMo: memoireMo(), invalide: etat.masque, orientation: orientation() };
+    majLigne(id); majBoutons();
+  }
+
+  // ---------- mesure automatique de tous les jeux cochés ----------
+  function lancer() {
+    if (etat.enCours) return Promise.resolve();
+    var ids = JEUX.map(function (j) { return j.d; }).filter(function (id) { return coches[id]; });
+    if (!ids.length) return Promise.resolve();
+    etat.enCours = true; etat.abort = { stop: false };
+    etat.dureeUtilisee = parseInt($('duree').value, 10) || 8;
+    etat.chauffeUtilisee = parseInt(Q.get('chauffe'), 10) || 3;
+    ids.forEach(function (id) { delete etat.resultats[id]; majLigne(id); });
+    scene.hidden = false; $('hudMesurer').hidden = true; $('hudArreter').textContent = 'Arrêter'; demanderVeille(); majBoutons();
+    var suite = Promise.resolve();
+    ids.forEach(function (id, i) {
+      suite = suite.then(function () {
+        if (etat.abort.stop) return;
+        hudT.textContent = 'Jeu ' + (i + 1) + ' sur ' + ids.length + ' : ' + nomDe(id) + ' · chargement…';
+        return charger(id).then(function (c) {
+          if (!c.ok) { etat.resultats[id] = { id: id, nom: nomDe(id), statut: 'indisponible', raison: c.raison }; majLigne(id); viderScene(); return attendre(250); }
+          var reste = etat.chauffeUtilisee;
+          var tick = setInterval(function () { hudT.textContent = 'Jeu ' + (i + 1) + ' sur ' + ids.length + ' : ' + nomDe(id) + ' · chauffe ' + Math.max(0, --reste) + ' s'; }, 1000);
+          return attendre(etat.chauffeUtilisee * 1000).then(function () {
+            clearInterval(tick);
+            if (etat.abort.stop) { viderScene(); return; }
+            hudT.textContent = 'Jeu ' + (i + 1) + ' sur ' + ids.length + ' : ' + nomDe(id) + ' · mesure en cours (' + etat.dureeUtilisee + ' s)';
+            return mesurer(etat.dureeUtilisee * 1000, etat.abort).then(function (d) {
+              if (!etat.abort.stop) enregistrer(id, c, d, 'titre');
+              viderScene(); return attendre(400);
+            });
+          });
+        });
+      });
+    });
+    return suite.then(terminer, terminer);
+  }
+  function terminer() {
+    etat.enCours = false; scene.hidden = true; viderScene(); relacherVeille(); majBoutons(); montrerRapport();
+  }
+  $('hudArreter').addEventListener('click', function () { etat.abort.stop = true; if (!etat.enCours) terminer(); });
+  $('lancer').addEventListener('click', lancer);
+
+  // ---------- jouer pour de vrai, puis mesurer 10 s ----------
+  function jouerEtMesurer(id) {
+    if (etat.enCours) return;
+    etat.enCours = true; etat.abort = { stop: false }; majBoutons();
+    scene.hidden = false; hudT.textContent = nomDe(id) + ' · chargement…'; $('hudMesurer').hidden = true; $('hudArreter').textContent = 'Fermer'; demanderVeille();
+    var courant = null, fenetre = [], prec = 0, rafLive = 0, occupe = false;
+    function live(t) {
+      if (prec) { fenetre.push(t - prec); if (fenetre.length > 90) fenetre.shift(); } prec = t;
+      if (!occupe && fenetre.length > 20 && Math.floor(t / 500) !== live.k) { live.k = Math.floor(t / 500); var s = stats(fenetre); hudT.textContent = nomDe(id) + ' · ' + arrondi(s.fps, 0) + ' i/s · p95 ' + arrondi(s.p95, 0) + ' ms. Joue, puis touche « Mesurer 10 s ».'; }
+      rafLive = requestAnimationFrame(live);
+    }
+    function fermer() {
+      cancelAnimationFrame(rafLive); $('hudMesurer').onclick = null; $('hudArreter').onclick = null;
+      etat.enCours = false; scene.hidden = true; viderScene(); relacherVeille(); $('hudArreter').textContent = 'Arrêter'; majBoutons(); montrerRapport();
+    }
+    charger(id).then(function (c) {
+      if (!c.ok) { etat.resultats[id] = { id: id, nom: nomDe(id), statut: 'indisponible', raison: c.raison }; majLigne(id); fermer(); return; }
+      courant = c; $('hudMesurer').hidden = false; rafLive = requestAnimationFrame(live);
+      $('hudMesurer').onclick = function () {
+        if (occupe) return; occupe = true; $('hudMesurer').disabled = true; var reste = 10;
+        var tick = setInterval(function () { hudT.textContent = nomDe(id) + ' · mesure en cours, continue de jouer : ' + Math.max(0, --reste) + ' s'; }, 1000);
+        mesurer(10000, etat.abort).then(function (d) { clearInterval(tick); enregistrer(id, courant, d, 'partie'); occupe = false; $('hudMesurer').disabled = false; var v = verdict(etat.resultats[id].s); hudT.textContent = nomDe(id) + ' · ' + arrondi(etat.resultats[id].s.fps, 0) + ' i/s, ' + v.t + '. Tu peux rejouer une mesure ou fermer.'; });
+      };
+    });
+    $('hudArreter').onclick = fermer;
+  }
+
+  // ---------- résumé et rapport ----------
+  function precedent() { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } }
+  function sauver() {
+    try { var m = {}; Object.keys(etat.resultats).forEach(function (k) { var r = etat.resultats[k]; if (r.statut === 'mesure' && !r.invalide) m[k + '|' + r.mode + '|' + r.orientation] = Math.round(r.s.fps * 10) / 10; }); localStorage.setItem(CLE, JSON.stringify({ date: new Date().toISOString(), fps: m })); } catch (e) {}
+  }
+  function lignes() {
+    var avant = precedent(), fpsAvant = avant && avant.fps ? avant.fps : {};
+    return Object.keys(etat.resultats).map(function (k) { return etat.resultats[k]; }).map(function (r) {
+      if (r.statut !== 'mesure') return { r: r, texte: r.nom + ' : ' + r.raison };
+      var v = verdict(r.s), cle = r.id + '|' + r.mode + '|' + r.orientation;
+      var t = r.nom + ' (' + (r.mode === 'partie' ? 'en jouant' : 'écran de départ') + ', ' + r.orientation + ') : ' + arrondi(r.s.fps, 1) + ' i/s, p95 ' + arrondi(r.s.p95, 1) + ' ms, pire ' + arrondi(r.s.pire, 0) + ' ms, saccades ' + r.s.sacc + '/' + r.s.images +
+        ', chargé en ' + arrondi(r.chargementMs / 1000, 1) + ' s, erreurs ' + (r.err.js + r.err.promesses + r.err.console) + (r.memoireMo != null ? ', mémoire JS ' + r.memoireMo + ' Mo' : '') + ' : ' + v.t + (r.invalide ? ' [INVALIDE : page masquée pendant la mesure]' : '');
+      if (r.err.msgs && r.err.msgs.length) t += '\n    erreur : ' + r.err.msgs.join(' | ');
+      if (fpsAvant[cle] != null) t += '\n    (mesure précédente : ' + fpsAvant[cle] + ' i/s)';
+      return { r: r, texte: t };
+    });
+  }
+  function texteRapport() {
+    var L = [], d = new Date();
+    L.push('KwFX Banc appareil ' + VERSION + ' · ' + d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+    L.push('Appareil : écran ' + APP.ecran + ' (ratio ' + APP.ratio + '), fenêtre ' + innerWidth + 'x' + innerHeight + ' (' + orientation() + '), ' + (APP.coeurs || '?') + ' cœurs, mémoire ' + (APP.memoire || '?') + ' Go');
+    L.push('Graphique : ' + (APP.gpu || '?') + ' · ' + (APP.webgl || '?') + ' · ' + APP.agent);
+    if (APP.logiciel) L.push('ATTENTION : rendu logiciel, ces chiffres ne disent rien de l\'iPhone ou de l\'iPad.');
+    L.push('Réglage : ' + etat.chauffeUtilisee + ' s de chauffe, ' + etat.dureeUtilisee + ' s de mesure');
+    var ls = lignes();
+    ls.forEach(function (x) { L.push('- ' + x.texte); });
+    var m = ls.filter(function (x) { return x.r.statut === 'mesure' && !x.r.invalide; });
+    var c = [0, 0, 0, 0, 0]; m.forEach(function (x) { c[verdict(x.r.s).n]++; });
+    L.push('Résumé : ' + m.length + ' mesurés (' + c[0] + ' très fluides, ' + c[1] + ' fluides, ' + c[3] + ' jouables mais lourds, ' + c[4] + ' trop lourds, ' + c[2] + ' mesures trop courtes), ' + ls.filter(function (x) { return x.r.statut !== 'mesure'; }).length + ' indisponibles.');
+    L.push('Statut : non Stable, mesure ponctuelle. Écran de départ = souvent plus léger que la partie.');
+    return L.join('\n');
+  }
+  function montrerRapport() {
+    var ls = lignes();
+    var m = ls.filter(function (x) { return x.r.statut === 'mesure' && !x.r.invalide; }).sort(function (a, b) { return a.r.s.fps - b.r.s.fps; });
+    var R = $('resume'); R.textContent = '';
+    if (!ls.length) { R.textContent = 'Aucune mesure pour l\'instant.'; }
+    else {
+      var p = document.createElement('p'); p.textContent = m.length + ' jeu(x) mesuré(s) sur ' + ls.length + '.'; R.appendChild(p);
+      if (m.length) { var q = document.createElement('p'); q.textContent = 'À regarder en premier : ' + m.slice(0, 5).map(function (x) { return x.r.nom + ' (' + arrondi(x.r.s.fps, 0) + ' i/s)'; }).join(', ') + '.'; R.appendChild(q); }
+    }
+    $('rapport').textContent = ls.length ? texteRapport() : '(vide)';
+    sauver(); majBoutons();
+  }
+  $('copier').addEventListener('click', function () {
+    var t = texteRapport(), b = $('copier');
+    function fin(ok) { b.textContent = ok ? 'Rapport copié' : 'Copie impossible : sélectionne le texte ci-dessous'; setTimeout(function () { b.textContent = 'Copier le rapport'; }, 2500); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { fin(true); }, function () { fin(false); });
+      else { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); fin(ok); }
+    } catch (e) { fin(false); }
+  });
+
+  // ---------- démarrage : on garde les jeux présents sur ce serveur ----------
+  function verifierPresence() {
+    var rest = JEUX.slice();
+    function un() {
+      var j = rest.shift(); if (!j) return Promise.resolve();
+      return fetch('../' + encodeURIComponent(j.d) + '/index.html', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+        presence[j.d] = r.ok && r.url.indexOf('/' + j.d + '/') >= 0;
+      }, function () { presence[j.d] = false; }).then(un);
+    }
+    return Promise.all([un(), un(), un(), un()]);
+  }
+  verifierPresence().then(function () {
+    var voulus = (Q.get('jeux') || '').split(',').filter(Boolean);
+    var tous = JEUX.length;
+    JEUX = JEUX.filter(function (j) { return presence[j.d]; });
+    $('astuce').textContent += ' ' + JEUX.length + ' jeu(x) disponible(s) sur ce serveur' + (tous > JEUX.length ? ' (' + (tous - JEUX.length) + ' absent(s) ou verrouillé(s))' : '') + '.';
+    if (voulus.length) { JEUX.forEach(function (j) { coches[j.d] = voulus.indexOf(j.d) >= 0; }); }
+    else { JEUX.forEach(function (j) { coches[j.d] = true; }); }
+    if (Q.get('duree')) { var v = String(parseInt(Q.get('duree'), 10)); var o = $('duree'); if (![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v + ' secondes'; o.appendChild(n); } o.value = v; }
+    dessinerListe(); majBoutons();
+    window.__banc = { etat: etat, lancer: lancer, stats: stats, verdict: verdict, texteRapport: texteRapport, jeux: function () { return JEUX.map(function (j) { return j.d; }); }, pret: true };
+    if (Q.get('auto') === '1') lancer();
+  });
+})();
+</script>
+</body>
+</html>
