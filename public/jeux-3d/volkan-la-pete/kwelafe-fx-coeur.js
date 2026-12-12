@@ -45,7 +45,7 @@
     { id: 'plaisir', fichier: 'kwelafe-fx-plaisir.js', global: 'KwFX_PLAISIR', socle: true, role: 'Écho à chaque toucher, petites victoires' },
     { id: 'drapeau', fichier: 'kwelafe-fx-drapeau.js', global: 'KwFX_DRAPEAU', socle: true, role: 'Drapeau de La Réunion dans le menu' },
     { id: 'perf', fichier: 'kwelafe-fx-perf.js', global: 'KwFX_PERF', socle: true, role: 'Bruit, boids, instancing, résolution dynamique' },
-    { id: 'textures', fichier: 'kwelafe-fx-textures.js', global: 'KwFX_TEXTURES', socle: true, role: '13 matières de La Réunion, hex-tiling, atlas' },
+    { id: 'textures', fichier: 'kwelafe-fx-textures.js', global: 'KwFX_TEXTURES', socle: true, role: '67 matières de La Réunion (volcan, lagon, kaz, table...), hex-tiling, atlas' },
     { id: 'boucles', fichier: 'kwelafe-fx-boucles.js', global: 'KwFX_BOUCLES', socle: true, role: 'Boucle de jeu, défis du jour, indices temporisés' },
     { id: 'progression', fichier: 'kwelafe-fx-progression.js', global: 'KwProgression', socle: true, role: '150 niveaux, défi du jour, album' },
     { id: 'effets', fichier: 'kwelafe-fx-effets.js', global: 'KwFX_EFFETS', socle: true, role: 'Faisceaux, cascades, volcans, explosions' },

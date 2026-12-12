@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_WEBGPU) return;
-  var VERSION = '1.0', dernierMode = null, appels = 0;
+  var VERSION = '1.0', dernierMode = null, appels = 0, choix = 0;   /* choix = le jeu a vraiment demandé un rendu ou une mer (pas un simple détecter) */
 
   function voulu() {
     try {
@@ -54,7 +54,7 @@
 
   /* Le rendu three.js : WebGPU si possible, sinon la même scène en WebGL2 (méthode apprise dans Volkan la pété 3D). */
   function choisirRendu(o) {
-    appels++;
+    appels++; choix++;
     o = o || {};
     var bd = o.conteneur || (global.document && global.document.body), opts = o.options || {};
     function nouveau() { var c = global.document.createElement('canvas'); bd.insertBefore(c, bd.firstChild); return c; }
@@ -403,14 +403,14 @@
   }
 
   function mer(conteneur, opts) {
-    appels++;
+    appels++; choix++;
     if (!voulu()) return Promise.resolve(null);
     return creerMerWebGPU(conteneur, opts || {}).then(function (m) { if (m) dernierMode = 'WebGPU'; return m; }, function () { return null; });
   }
 
   global.KwFX_WEBGPU = {
     version: VERSION, voulu: voulu, detecter: detecter, choisirRendu: choisirRendu, mer: mer,
-    etat: function () { return { version: VERSION, mode: dernierMode, appels: appels, disponible: typeof navigator !== 'undefined' && !!navigator.gpu, voulu: voulu() }; }
+    etat: function () { return { version: VERSION, mode: dernierMode, appels: appels, choix: choix, disponible: typeof navigator !== 'undefined' && !!navigator.gpu, voulu: voulu() }; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_WEBGPU;
 })(typeof window !== 'undefined' ? window : globalThis);
