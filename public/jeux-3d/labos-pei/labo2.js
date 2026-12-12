@@ -111,6 +111,28 @@ L.annoter=function(){
     var by=ry+17,bh=8;c.fillStyle='rgba(255,255,255,.12)';L.rr(c,rx,by,rw,bh,4);c.fill();
     r.z.forEach(function(q){c.fillStyle=COL[q.k]||COL.ok;c.fillRect(rx+rw*q.a/100,by,rw*q.w/100,bh)});
     var nx=rx+rw*Math.max(0,Math.min(100,r.p))/100;c.fillStyle='#fff';c.fillRect(nx-1.5,by-2,3,bh+4);c.beginPath();c.moveTo(nx,by+bh+3);c.lineTo(nx-5,by+bh+10);c.lineTo(nx+5,by+bh+10);c.closePath();c.fill()});
+  c.restore();L.__liensZone={x:x,y:y,pw:pw,ph:ph,haut:haut,w:w,h:h};L.dessinerLiens&&L.dessinerLiens(c)};
+/* flèches cause → effet : L.liens([{de:'texte du réglage',vers:'texte de la mesure',s:1|-1,pq:'phrase courte'}]) par atelier */
+L.liens=function(a){L.__liens=a||[]};
+function cherche(sel,txt){var t=txt.toLowerCase(),r=null;document.querySelectorAll(sel).forEach(function(e){if(r)return;var n=(e.querySelector('label,.t')||e),nom=(n.firstChild?n.firstChild.textContent:'').trim().toLowerCase();if(nom.indexOf(t)>=0)r=e});return r}
+function lire(e){var sp=e&&e.querySelector('span');return{n:e?((e.querySelector('label,.t').firstChild||{}).textContent||'').trim():'',v:sp?sp.textContent:'',x:e?(e.querySelector('input')?+e.querySelector('input').value:parseFloat((e.querySelector('.cur')||{style:{}}).style.left)):0}}
+L.dessinerLiens=function(c){
+  var Z=L.__liensZone,A=L.__liens;if(!Z||!A||!A.length)return;
+  var now=Date.now(),L2=[];A.forEach(function(l){var d=cherche('.curs',l.de)||cherche('.barre',l.de),e=cherche('.barre',l.vers);if(!d||!e)return;var a=lire(d),b=lire(e);l.__m=l.__m||{};
+    if(l.__m.x!==undefined&&l.__m.x!==a.x)l.__m.t=now;l.__m.x=a.x;L2.push({l:l,a:a,b:b,vif:l.__m.t&&now-l.__m.t<2500})});
+  L2=L2.slice(0,3);if(!L2.length)return;
+  var rh=50,ph=L2.length*rh+22,x=Z.x,pw=Z.pw,y=Z.haut?Z.y+Z.ph+8:Z.y-ph-8;if(y<70||y+ph>Z.h-4)return;
+  c.save();c.fillStyle='rgba(12,26,22,.78)';L.rr(c,x,y,pw,ph,12);c.fill();
+  c.fillStyle='#e9c46a';c.font='700 11px system-ui,sans-serif';c.textAlign='left';c.fillText('CAUSE → EFFET · si je change, alors…',x+12,y+15);
+  L2.forEach(function(q,i){var ry=y+22+i*rh,rx=x+12,rw=pw-24,pos=q.l.s>0,col=q.vif?'#ffd966':'#9fd8b8';
+    function cut(t,n){return t.length>n?t.slice(0,n-1)+'…':t}
+    c.font='600 12px system-ui,sans-serif';c.fillStyle='#f4f1e6';c.textAlign='left';c.fillText((q.l.ca||cut(q.a.n,14))+' '+q.a.v,rx,ry+10);
+    c.textAlign='right';c.fillText((q.l.ve||cut(q.b.n,14))+' '+q.b.v,rx+rw,ry+10);
+    var ay=ry+22;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=q.vif?4:2.5;c.beginPath();c.moveTo(rx,ay);c.lineTo(rx+rw-8,ay);c.stroke();
+    c.beginPath();c.moveTo(rx+rw,ay);c.lineTo(rx+rw-10,ay-6);c.lineTo(rx+rw-10,ay+6);c.closePath();c.fill();
+    c.font='800 11px system-ui,sans-serif';var m=pos?'▲ donne ▲':'▲ donne ▼',mw=c.measureText(m).width+14;
+    c.fillStyle='rgba(12,26,22,.95)';L.rr(c,rx+rw/2-mw/2,ay-8,mw,16,8);c.fill();c.fillStyle=pos?'#9fd8b8':'#f2a48e';c.textAlign='center';c.fillText(m,rx+rw/2,ay+4);
+    c.font='500 11px system-ui,sans-serif';c.fillStyle='#d9d6c8';c.fillText(cut(q.l.pq||'',46),rx+rw/2,ry+43)});
   c.restore()};
 /* schéma des étapes (remplace le simple rectangle des labos sans dessin) */
 L.schemaEtapes=function(c,w,h){
