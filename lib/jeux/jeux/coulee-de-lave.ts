@@ -6,6 +6,7 @@ import { dessinerBouton, dans, type Bouton } from "../commun/dessins";
 import { jourReunion } from "../../jour";
 import { PlancheAnimee, LecteurPlanches } from "../commun/unreal";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+import { creerMerWebGPU, webgpuActif } from "../commun/kwmer-webgpu";
 
 void chargerKwPerf();   // KwFX Perf : pas de temps fixe (le jeu se passe de lui s'il ne vient pas)
 
@@ -238,15 +239,31 @@ class Lave implements Jeu {
   private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
   // Mer KwFX (eauClaire) : un vrai plan d'eau (réfraction, reflets, écume) posé sous le dessin, qu'on perce à l'endroit de la mer.
   private essaisEau = 0; private eau: any = null; private eauDiv: HTMLDivElement | null = null;
+  private eauEnCours = false; private eauWebGPU = false; private webgpuEchec = false; private mort = false;
   private poserEau() {
     try {
       const K = (this.c.kw as any).d, cont: HTMLElement | undefined = (this.c.kw as any).conteneur;
-      if (!K?.eauClaire || !cont || this.eau) return;
-      const div = document.createElement("div"); div.style.cssText = "position:absolute;pointer-events:none;overflow:hidden;border-radius:14px";
-      cont.insertBefore(div, cont.firstChild); this.eauDiv = div; this.placerEau();
+      if (!cont || this.eau || this.eauEnCours) return;
+      const voudraWebGPU = !this.webgpuEchec && webgpuActif();
+      if (!voudraWebGPU && !K?.eauClaire) return;
+      if (!this.eauDiv) {
+        const div = document.createElement("div"); div.style.cssText = "position:absolute;pointer-events:none;overflow:hidden;border-radius:14px";
+        cont.insertBefore(div, cont.firstChild); this.eauDiv = div; this.placerEau();
+      }
+      const div = this.eauDiv;
+      if (voudraWebGPU) {
+        // Mer WebGPU (compute shader pour les particules) ; si elle échoue ou se perd, on retombe sur la mer KwFX puis sur le dessin.
+        this.eauEnCours = true;
+        creerMerWebGPU(div, { vent: 0.95, onPerte: () => { this.eau = null; this.eauWebGPU = false; this.webgpuEchec = true; this.essaisEau = 0; } }).then((m) => {
+          this.eauEnCours = false;
+          if (this.mort || this.eauDiv !== div) { m?.arreter(); return; }
+          if (m) { this.eau = m; this.eauWebGPU = true; this.placerEau(); } else { this.webgpuEchec = true; this.poserEau(); }
+        }).catch(() => { this.eauEnCours = false; this.webgpuEchec = true; });
+        return;
+      }
       this.eau = K.eauClaire(div, { type: "mer", hauteur: "100%", arrondi: 14, poissons: false, rivage: false, profondeur: { min: 5, max: 16 }, echelle: 1, vent: 0.95, caustiques: 0.5, clarte: 0.95, turbidite: 0.05, inclinaison: 0.9, meteo: false });
       this.eau?.canvas && (this.eau.canvas.style.pointerEvents = "none");
-    } catch { this.eau = null; }
+    } catch { this.eau = null; this.eauEnCours = false; }
   }
   /** Colle le plan d'eau sur la bande de mer. */
   private placerEau() {
@@ -386,7 +403,7 @@ class Lave implements Jeu {
     if (!this.lampes.has(k) && this.lampes.size < 9) { const l = this.c.kw.lampe(x, y, { couleur: "#FF5A14", rayon: this.t * 2.2, force: 0.5, scintille: 0.3 }); if (l) this.lampes.set(k, l); }
   }
   eteindreLampes(ms = 400) { for (const l of this.lampes.values()) { try { l.eteindre(ms); } catch { /* rien */ } } this.lampes.clear(); }
-  detruire() { this.eteindreLampes(200); eteindreGrondement(); try { this.eau?.arreter?.(); } catch { /* rien */ } this.eauDiv?.remove(); this.eau = null; this.eauDiv = null; }
+  detruire() { this.mort = true; this.eteindreLampes(200); eteindreGrondement(); try { this.eau?.arreter?.(); } catch { /* rien */ } this.eauDiv?.remove(); this.eau = null; this.eauDiv = null; }
   /** Début de niveau : le volcan gronde, le chapitre s'affiche, la coulée du chapitre suivant balaie l'écran. */
   debutEffets() {
     const kw = this.c.kw, ch = chapitreDe(this.niveau), prem = this.niveau === CHAPITRES[ch].de, b = this.bouche();
@@ -648,6 +665,7 @@ class Lave implements Jeu {
     ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = Math.max(1.5, t * 0.04);
     for (let r = 0; r < (kwEau ? 0 : 2); r++) { ctx.beginPath(); for (let x = ox - 10; x <= ox + W + 10; x += 8) { const yy = my + mh * (0.35 + r * 0.32) + Math.sin(x * 0.06 + this.temps * 2 + r) * mh * 0.08; if (x === ox - 10) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
     const fin = this.cases[(this.h - 1) * this.w + this.ex], arrive = this.celebre ? 1 : (fin.aff ?? 0) * (fin.lave > 0 ? 0.6 : 0);
+    try { this.eau?.lave?.(ex - (ox - 10), mh * 0.12, this.eauWebGPU ? arrive : 0); } catch { /* rien */ }   // la mer WebGPU s'éclaire et fait jaillir bulles et braises
     const gb = ctx.createRadialGradient(ex, my, 0, ex, my, t * (1.1 + this.delta * 0.6)); gb.addColorStop(0, arrive > 0.01 ? `rgba(255,150,60,${0.65 * arrive})` : "rgba(255,255,255,0.4)"); gb.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gb; ctx.fillRect(ex - t * 1.6, my, t * 3.2, mh);
     if (this.delta > 0.01) {   // plateforme de lave refroidie : roche noire bordée d'un liseré qui rougeoie puis s'éteint
       const rx = t * 0.62 * this.delta, ry = mh * 0.62 * this.delta, cy = my + mh * 0.3;
