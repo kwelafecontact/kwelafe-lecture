@@ -82,6 +82,7 @@ L.pourquoi($('pq'),[{"q": "Quels étaient les jeux lontan ?", "r": "Beaucoup se 
  {q:'Les apprend-on à l\'école ?',r:'Oui : les jeux lontan, jeux traditionnels, sont proposés comme objet d\'étude dans la mise en œuvre du créole réunionnais au collège. Les élèves peuvent les découvrir et s\'y exercer seuls ou à plusieurs.',src:'Eduscol (exemples de mise en œuvre du créole réunionnais au collège)'}
 ]);
 L.init({jeu:"jouets",onMode:function(){maj()}});
+L.liens([{"de": "Symétrie du montage", "ca": "Symétrie", "vers": "Montage régulier", "ve": "Montage", "s": 1, "pq": "Deux côtés égaux : le montage est régulier."}, {"de": "Bords des boîtes", "ca": "Bords", "vers": "Jeu sans risque", "ve": "Sécurité", "s": 1, "pq": "Bords lissés : moins de coupures."}, {"de": "Espace dégagé", "ca": "Espace", "vers": "Jeu sans risque", "ve": "Sécurité", "s": 1, "pq": "Plus d'espace : moins de chutes."}, {"de": "Adulte présent", "ca": "Adulte", "vers": "Jeu sans risque", "ve": "Sécurité", "s": 1, "pq": "Un adulte veille : jeu plus sûr."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"jouets",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Jr:Jr.get(),Rg:Rg.get(),Tp:Tp.get(),Bd:Bd.get(),Es:Es.get(),Ad:Ad.get(),Jo:Jo.get(),Ta:Ta.get(),Po:Po.get(),Sy:Sy.get(),So:So.get(),Fi:Fi.get(),Lt:Lt.get(),Fo:Fo.get()}}}});
 window.__jt={Jr:Jr,Rg:Rg,Tp:Tp,Bd:Bd,Es:Es,Ad:Ad,wz:wz,go:wz.go,etoiles:etoiles,note:note};

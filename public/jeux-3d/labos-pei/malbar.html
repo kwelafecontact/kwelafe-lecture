@@ -81,6 +81,7 @@ L.pourquoi($('pq'),[{"q": "Qu’est-ce que le tambour malbar ?", "r": "C’est u
  {q:'Quel lien avec le bal tamoul ?',r:'Dans le bal tamoul, un récitant principal nommé le vartial dirige le spectacle, avec des musiciens et des chœurs. Cette pratique est issue du sud de l\'Inde et fait partie du patrimoine culturel de La Réunion.',src:'Ministère de la Culture, fiche d\'inventaire du PCI (Le bal tamoul)'}
 ]);
 L.init({jeu:"malbar",onMode:function(){maj()}});
+L.liens([{"de": "Peau bien préparée", "ca": "Peau", "vers": "Peau saine", "ve": "Saine", "s": 1, "pq": "Peau bien préparée : pas de trou."}, {"de": "Collage soigné", "ca": "Collage", "vers": "Peau bien fixée", "ve": "Fixée", "s": 1, "pq": "Collage soigné : la peau tient mieux."}, {"de": "Régularité du rythme", "ca": "Rythme", "vers": "Rythme tenu", "ve": "Tenu", "s": 1, "pq": "Plus régulier : le rythme tient."}, {"de": "Respect du lieu", "ca": "Respect", "vers": "Lieu respecté", "ve": "Lieu", "s": 1, "pq": "Plus d'attention : le lieu est respecté."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"malbar",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Nb:Nb.get(),Sm:Sm.get(),Rp:Rp.get(),Ex:Ex.get(),Rs:Rs.get(),Di:Di.get(),Re:Re.get(),So:So.get(),Pe:Pe.get(),Co:Co.get(),La:La.get(),Ch:Ch.get(),Ce:Ce.get(),Ry:Ry.get()}}}});
 window.__mb={Nb:Nb,Sm:Sm,Rp:Rp,Ex:Ex,Rs:Rs,wz:wz,go:wz.go,etoiles:etoiles,note:note};

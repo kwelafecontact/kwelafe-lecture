@@ -81,6 +81,7 @@ L.pourquoi($('pq'),[{"q": "C’est quoi le goyavier ?", "r": "Ici, le goyavier d
  {q:'Où pousse-t-il ?',r:'À La Réunion, la zone écologique du goyavier-fraise va du niveau de la mer, sur la côte au vent, jusqu\'à 1 300 m d\'altitude. Il forme par endroits des peuplements très denses, et c\'est un arbre rustique.',src:'CIRAD, revue Fruits (Normand, 1994)'}
 ]);
 L.init({jeu:"goyavier",onMode:function(){maj()}});
+L.liens([{"de": "Maturité", "ca": "Maturité", "vers": "Parfum du fruit", "ve": "Parfum", "s": 1, "pq": "Fruit plus mûr : plus de parfum."}, {"de": "Tri des fruits", "ca": "Tri", "vers": "Fruits sains", "ve": "Sains", "s": 1, "pq": "Plus de tri : moins de fruits gâtés."}, {"de": "Durée de macération", "ca": "Macération", "vers": "Parfum extrait", "ve": "Parfum", "s": 1, "pq": "Plus de semaines : l'alcool prend plus de parfum."}, {"de": "Têtes écartées", "ca": "Têtes", "vers": "Pureté du", "ve": "Pureté", "s": 1, "pq": "Écarter les têtes rend le cœur plus pur."}, {"de": "Queues écartées", "ca": "Queues", "vers": "Pureté du", "ve": "Pureté", "s": 1, "pq": "Écarter les queues rend le cœur plus pur."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"goyavier",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ar:Ar.get(),Om:Om.get(),Re:Re.get(),Fm:Fm.get(),Sr:Sr.get(),Mo:Mo.get(),Mt:Mt.get(),Tr:Tr.get(),Qt:Qt.get(),Ac:Ac.get(),Dm:Dm.get(),Su:Su.get(),Ch:Ch.get(),Te:Te.get(),Qe:Qe.get()}}}});
 window.__gy={Ar:Ar,Om:Om,Re:Re,Fm:Fm,Sr:Sr,Mo:Mo,wz:wz,go:wz.go,etoiles:etoiles,note:note};

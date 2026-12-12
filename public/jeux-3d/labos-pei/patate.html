@@ -84,6 +84,7 @@ L.pourquoi($('pq'),[{"q": "Pourquoi est-il célèbre ?", "r": "C’est une pâti
  {q:'Quelles patates douces existe-t-il ?',r:'Il existe des centaines de variétés, en deux grands types : farineuses, ou plus aqueuses et plus sucrées. Pour le gâteau réunionnais, on cite la patate douce blanche.',src:'La Libre (patate douce, 2009) ; France.fr'}
 ]);
 L.init({jeu:"patate",onMode:function(){maj()}});
+L.liens([{"de": "Cuisson à l", "ca": "Cuisson", "vers": "Patates tendres", "ve": "Tendres", "s": 1, "pq": "Plus de cuisson : les patates ramollissent."}, {"de": "Boîte bien fermée", "ca": "Boîte", "vers": "Bien conservé", "ve": "Conservé", "s": 1, "pq": "Boîte fermée : le gâteau ne sèche pas."}, {"de": "Jours au réfrigérateur", "ca": "Jours", "vers": "Bien conservé", "ve": "Conservé", "s": -1, "pq": "Plus de jours : la conservation baisse."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"patate",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Tp:Tp.get(),Pt:Pt.get(),Bv:Bv.get(),Jf:Jf.get(),Bf:Bf.get(),Fg:Fg.get(),Qp:Qp.get(),Cu:Cu.get(),Va:Va.get(),Pu:Pu.get(),Be:Be.get(),Su:Su.get(),Oe:Oe.get(),Te:Te.get(),Du:Du.get(),Re:Re.get()}}}});
 window.__pt={Tp:Tp,Pt:Pt,Bv:Bv,Jf:Jf,Bf:Bf,Fg:Fg,wz:wz,go:wz.go,etoiles:etoiles,note:note};
