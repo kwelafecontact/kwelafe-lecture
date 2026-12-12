@@ -105,7 +105,7 @@ const ZONE_MAT={Nord:'herbe',Ouest:'sable-clair',Sud:'canne',Est:'mousse',Hauts:
 const ZONE_COL={Nord:'#3f8a46',Ouest:'#c9a85a',Sud:'#7f9a3d',Est:'#2f7d5c',Hauts:'#4b7d3a',Volcan:'#4a3c3a',Sommet:'#8f8a84',Oie:'#e0b84a'};
 const KIND_COL={depart:'#058A45',lieu:'rgba(255,255,255,.7)',oie:'#EFA20B',pont:'#058A45',auberge:'#E8741A',puits:'#4aa3df',labyrinthe:'#8c6bb1',prison:'#D51B28',cyclone:'#D51B28',arrivee:'#EFA20B'};
 const BIRDS=[{n:'Paille-en-queue',c:COL.bleu},{n:'Papangue',c:COL.rouge},{n:'Tec-tec',c:'#d98a00'},{n:'Oiseau blanc',c:COL.vert}];
-const PRESETS=[{t:'Seul contre 1 oiseau',h:1,a:1},{t:'Seul contre 3 oiseaux',h:1,a:3},{t:'2 joueurs',h:2,a:0},{t:'3 joueurs',h:3,a:0},{t:'2 joueurs et 2 oiseaux',h:2,a:2}];
+const PRESETS=[{t:'Seul contre 1 oiseau',h:1,a:1},{t:'Seul contre 3 oiseaux',h:1,a:3},{t:'2 joueurs',h:2,a:0},{t:'3 joueurs',h:3,a:0},{t:'2 joueurs et 2 oiseaux',h:2,a:2},{t:'4 joueurs',h:4,a:0}];
 const sleep0=ms=>new Promise(r=>setTimeout(r,ms));
 let paused=false;
 async function sleep(ms){await sleep0(ms*TF);while(paused)await sleep0(100)}
@@ -429,14 +429,14 @@ async function playTurn(){const p=S.players[S.cur];if(p.h)precTour();chips();whe
 async function gameLoop(){mode='play';while(!S.over){const p=S.players[S.cur];await playTurn();if(S.over)break;if(p.pos===63){await finish(p);return}S.cur=(S.cur+1)%S.players.length;if(S.cur===0)S.round++;}}
 /* ---------- fin de partie ---------- */
 async function finish(w){S.over=true;mode='end';chips();ev('victoire',cssW/2,cssH/2);jou('confettis',cssW/2,cssH/3,1);say(w.n+' arrive au sommet du Piton des Neiges !');await sleep(3200);
- const humanWon=w.h,hum=S.players.find(x=>x.h);let stars=1,gain=0,txt='';
+ const nbH=S.players.filter(x=>x.h).length,humanWon=w.h,hum=S.players.find(x=>x.h);let stars=1,gain=0,txt='';
  if(S.mission){const m=S.mission;const done=m.cat?(S.okCat[m.cat]||0)>=m.n:S.ok>=m.n;S.missionDone=done;if(done)stars++;if(humanWon)stars++;
   if(S.levelN&&P){const pct=Math.round(100*S.ok/Math.max(1,S.ok+S.ko));const r=P.terminer(S.levelN,{pct:pct,etoiles:stars});gain=r.letchis;txt=r.deverrouille?'Niveau '+(S.levelN+1)+' ouvert !':''}}
  else if(P){gain=humanWon?3:1;P.letchis.ajouter(gain)}
  if(defiJour&&P){const r=P.defiTermine({pct:humanWon?100:50,etoiles:humanWon?3:1});if(r.letchis){gain+=r.letchis}}
  const known=Object.keys(S.seen).length,albumN=P?P.album.nombre():known;
- const msg=humanWon?'Bravo, tu as fait le tour de l\'île !':w.n+' arrive en premier. Tu feras mieux au prochain tour !';
- screen('<div class="card"><h2>'+(humanWon?'Victoire !':'Belle partie !')+'</h2><div class="st">'+(S.mission?'★'.repeat(stars)+'☆'.repeat(3-stars):'')+'</div><p class="line">'+esc(msg)+'</p>'
+ const msg=nbH>1?'Bravo '+w.n+' ! Tu arrives le premier au Piton des Neiges. Chacun a découvert des lieux de l\'île.':humanWon?'Bravo, tu as fait le tour de l\'île !':w.n+' arrive en premier. Tu feras mieux au prochain tour !';
+ screen('<div class="card"><h2>'+(humanWon?'Victoire'+(nbH>1?' de '+esc(w.n):'')+' !':'Belle partie !')+'</h2><div class="st">'+(S.mission?'★'.repeat(stars)+'☆'.repeat(3-stars):'')+'</div><p class="line">'+esc(msg)+'</p>'
   +(S.mission?'<p class="line">Mission : '+esc(S.mission.t)+' · '+(S.missionDone?'réussie !':'pas cette fois')+'</p>':'')
   +'<p class="line">'+S.ok+' bonne'+(S.ok>1?'s':'')+' réponse'+(S.ok>1?'s':'')+' sur '+(S.ok+S.ko)+'</p><p class="line">Carnet : '+albumN+' / 63 lieux découverts</p>'
   +'<div class="bar"><i style="width:'+Math.round(albumN/63*100)+'%"></i></div>'+(gain?'<p class="line">+'+gain+' letchis'+(txt?' · '+txt:'')+'</p>':'')
@@ -458,13 +458,14 @@ function restart(){if(!lastCfg)return title();if(lastCfg.t==='lv')startLevel(las
 function title(){mode='title';cam.ens=false;$('#bc').setAttribute('aria-pressed','false');$('#bc').style.background='';S.over=true;waiting=null;chips2();const m=P?P.mode():'trankil';
  screen('<div class="card" data-kw-menu>'+FLAG()+'<h1>Le tour de l\'île</h1><p class="sub">Jeu de l\'oie sur la vraie carte de La Réunion : 63 cases autour de la côte puis dans les Hauts, de Saint-Denis au Piton des Neiges</p>'
   +'<div class="row seg" id="md"><button data-m="trankil" class="'+(m==='trankil'?'on':'')+'">Mi vé zoué trankil</button><button data-m="probleme" class="'+(m==='probleme'?'on':'')+'">Mi rode problèm</button></div>'
-  +'<button class="big" id="b1">Tour de l\'île · niveau '+(P?P.dernier():1)+'</button><button class="alt" id="b2">Tous les niveaux (150)</button><button class="alt" id="b3">Partie libre, 1 à 4 joueurs</button><button class="alt" id="b4">Défi du jour</button>'
-  +'<div class="row"><button class="alt" id="b5">Carnet des lieux</button><button class="alt" id="b6">Règles</button></div><a class="link" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>');
+  +'<button class="big" id="b1">Tour de l\'île · niveau '+(P?P.dernier():1)+'</button><button class="alt" id="b2">Tous les niveaux (150)</button><button class="alt" id="b3">Jouer à 2, 3 ou 4 joueurs</button><button class="alt" id="b4">Défi du jour</button>'
+  +'<div class="row"><button class="alt" id="b5">Carnet des lieux</button><button class="alt" id="b6">Règles</button></div><button class="alt" id="b7">Partie libre contre les oiseaux</button><a class="link" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>');
  if(window.KwFX_DRAPEAU)try{KwFX_DRAPEAU.placer()}catch(e){}
  document.querySelectorAll('#md button').forEach(b=>b.onclick=()=>{if(P)P.regler(b.dataset.m);title()});
- $('#b1').onclick=()=>startLevel(P.dernier());$('#b2').onclick=levels;$('#b3').onclick=free;$('#b4').onclick=startDefi;$('#b5').onclick=carnet;$('#b6').onclick=rules}
+ $('#b1').onclick=()=>startLevel(P.dernier());$('#b2').onclick=levels;$('#b3').onclick=multi;$('#b7').onclick=free;$('#b4').onclick=startDefi;$('#b5').onclick=carnet;$('#b6').onclick=rules}
 function chips2(){chips()}
 function levels(){mode='title';screen('<div class="card"><h2>Les 150 niveaux</h2><p class="sub">'+(P?P.totalEtoiles():0)+' étoiles gagnées</p><div id="kwgrid"></div><button class="alt" id="bb">Retour</button></div>');P.grille($('#kwgrid'),{onChoix:n=>startLevel(n)});$('#bb').onclick=title}
+function multi(){mode='title';screen('<div class="card"><h2>À plusieurs</h2><p class="sub">Chacun son oiseau, sur le même écran. Passez l\'appareil : le jeu annonce à qui c\'est le tour. Pas d\'oiseau ordinateur.</p><button class="big" data-n="2">2 joueurs</button><button class="big" data-n="3">3 joueurs</button><button class="big" data-n="4">4 joueurs</button><button class="alt" id="bb">Retour</button></div>');document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>startFree({2:2,3:3,4:5}[+b.dataset.n]));$('#bb').onclick=title}
 function free(){mode='title';screen('<div class="card"><h2>Partie libre</h2><p class="sub">Choisis qui joue</p>'+PRESETS.map((p,i)=>'<button class="alt" data-i="'+i+'">'+p.t+'</button>').join('')+'<button class="alt" id="bb">Retour</button></div>');document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startFree(+b.dataset.i));$('#bb').onclick=title}
 function rules(){screen('<div class="card"><h2>Comment jouer</h2><div class="fiche">Glisse le dé (ou touche « Lancer le dé ») et avance ton oiseau de la valeur obtenue. Le premier qui arrive pile sur la case 63, le Piton des Neiges, gagne.<br><br><b>Les cases spéciales</b><br>Paille-en-queue : avance encore du même nombre et relance. Route du Littoral (4) : raccourci vers la case 12. Table d\'hôtes (19) : passe un tour. Bassin d\'eau fraîche (33) : repos de deux tours. Sentiers de Mafate (37) : retour à la case 33. Enclos Fouqué (47) : attends deux tours. Cyclone (52) : retour à la case 1.<br><br><b>La carte</b><br>L\'oiseau est suivi sur la carte de l\'île. Touche le bouton carte, en haut, pour voir toute l\'île d\'un coup. Les cases 1 à 31 font le tour de la côte, puis le chemin monte dans les Hauts jusqu\'au sommet.<br><br><b>Les questions</b><br>Sur chaque lieu, une fiche puis une question. Bonne réponse : tu avances d\'une case (deux en « Mi rode problèm »). Il n\'y a jamais de minuteur.</div><button class="big" id="bb">'+(mode==='play'?'Reprendre':'Retour')+'</button></div>');$('#bb').onclick=()=>{if(mode==='play'){paused=false;hideScreen()}else title()}}
 function carnet(){const m=mastery();const cats=['Faune','Flore','Lieux','Culture','Cuisine','Île','Histoire'];let h='<div class="card"><h2>Carnet des lieux</h2><p class="sub">'+(P?P.album.nombre():0)+' lieux découverts sur 63 · '+QS.length+' questions</p><div class="car">';
