@@ -7,7 +7,7 @@
 import { THREE, creerMonde, anime, ease, son, ui, stock, toile, grain, melanger, attendre, qualite } from '../commun/kwelafe.js';
 import { kar, personnage, kaz, montagnes, cocotier, etiquette, ombrer } from '../commun/decor.js';
 import { MOTS, ETAPES } from './mots.js?v=1';
-import './sons.js?v=1'; // vrais bruitages ElevenLabs (repli : sons de synthèse)
+import { voix } from './sons.js?v=2'; // vrais bruitages ElevenLabs (repli : sons de synthèse)
 
 const VILLES = [
   { nom: 'Saint-Denis', couleur: '#1f6fd1' },
@@ -645,7 +645,7 @@ async function arriveeVoiture() {
 }
 /** l'agent fait partir la voiture, puis le car peut arriver */
 async function chasserVoiture(v, ag, zr, sid) {
-  ui.bulle('Cette place est réservée aux cars', '#ffc928');
+  ui.bulle('Cette place est réservée aux cars', '#ffc928'); voix.dire('agent-voiture', 2);
   await attendre(0.5);
   if (sid !== session) return;
   son.moteur();
@@ -683,6 +683,7 @@ async function arriveeKar() {
   await anime(1.1, t => { rouler(obj, -30 * (1 - t)); }, ease.sortie);
   if (sid !== session) return;
   son.porteCar && son.porteCar(); // sifflement de la porte pneumatique
+  voix.dire('ann-car-' + info.ville, 1); // annonce de la gare
   await anime(0.5, t => obj.userData.porte(t), ease.douce); // la porte s'ouvre
   if (sid !== session) return;
   k.pret = true;
@@ -713,7 +714,7 @@ function verifierDepart(k) {
 }
 function signalerDepart(k, enRetard) {
   k.pretDepart = true; k.invite.visible = true;
-  if (enRetard) { son.klaxon(); ui.bulle('Le car est en retard ! Touche-le pour le faire partir', '#ff8c1a'); }
+  if (enRetard) { son.klaxon(); voix.dire('ann-retard', 1); ui.bulle('Le car est en retard ! Touche-le pour le faire partir', '#ff8c1a'); }
   else { son.succes(); ui.bulle(k.montes >= k.capacite ? 'Car plein ! Touche-le pour le faire partir' : 'Tout le monde est monté ! Touche le car', '#7dff9a'); }
 }
 function departCar(k) {
@@ -722,7 +723,7 @@ function departCar(k) {
   if (k.file.length || k.reserves > k.montes) { son.erreur(); ui.bulle('Les voyageurs montent encore', '#ffc928'); return; }
   const reste = k.capacite - k.montes;
   if (reste > 0 && restantsVille(k.ville) > 0) fileKars.splice(Math.min(2, fileKars.length), 0, { ville: k.ville, capacite: reste, duree: dureeStation(reste) });
-  son.klaxon();
+  son.klaxon(); voix.dire('ann-depart', 1);
   partir(k);
 }
 async function partir(k) {
@@ -810,7 +811,7 @@ async function appelerAgent() {
   await marcher(ag, [new THREE.Vector3(voit ? 1.9 : 2.45, 0, zr)]);
   if (sid !== session) { scene.remove(ag.obj); agentOccupe = false; return; }
   if (p) {
-    ui.bulle('Il faut un ticket pour monter', '#ffc928');
+    ui.bulle('Il faut un ticket pour monter', '#ffc928'); voix.dire('agent-ticket', 2);
     await attendre(0.5);
     p.expulse = true; k.bloque = null; k.reserves--;
     await Promise.all([marcher(ag, [new THREE.Vector3(10.4, 0, zr)]), marcher(p, [new THREE.Vector3(9, 0, zr)])]);
@@ -1212,7 +1213,7 @@ function majFaim(dt) {
   const pSoif = chaud ? 0.88 : meteo.etat === 'soleil' ? 0.7 : meteo.etat === 'pluie' ? 0.25 : 0.5; // il fait chaud : on a plus soif
   const type = Math.random() < pSoif ? 'eau' : 'samoussa';
   v.faim = true; v.besoin = type; v.signeFaim = bulleBesoin(type); v.obj.add(v.signeFaim); v.signeFaim.userData.voyageur = v;
-  son.clic();
+  son.clic(); voix.dire(type === 'eau' ? ['soif-h', 'soif-f'] : ['faim-h', 'faim-f'], 1); // il appelle à voix haute
   if (chaud && !faim.explique.chaud) { faim.explique.chaud = true; ui.bulle('Il fait très chaud : les voyageurs ont soif', '#ffb347'); }
   if (!faim.explique[type]) { faim.explique[type] = true; ui.bulle(type === 'eau' ? 'Un voyageur a soif ! Touche le vendeur de boissons, puis lui' : 'Un voyageur a faim ! Touche le vendeur de samoussas, puis lui', '#ffc928'); }
 }
@@ -1245,7 +1246,7 @@ async function nourrir(p) {
   if (p.signeFaim) { p.obj.remove(p.signeFaim); p.signeFaim = null; }
   son.croc(); setTimeout(() => { if (sid === session) son.succes(); }, 220);
   monde.particules.jet(p.obj.position.clone().setY(1.2), eau ? 0x8fd8ff : 0xffc928, { n: 14, vitesse: 2.4, vie: 0.6, eclat: 2 });
-  ui.bulle(eau ? 'Glou glou, merci !' : 'Miam, merci !', '#7dff9a');
+  ui.bulle(eau ? 'Glou glou, merci !' : 'Miam, merci !', '#7dff9a'); voix.dire(['merci-h', 'merci-f'], 1);
   anime(0.4, t => { const k = Math.sin(t * Math.PI); p.obj.scale.set(1 + k * 0.14, 1 - k * 0.1, 1 + k * 0.14); }, ease.lin);
   gagner((eau ? 5 : 6) + 2 * gare.pourboire, p.obj.position);
   progres(type);
@@ -1306,6 +1307,7 @@ monde.renderer.domElement.addEventListener('pointerdown', async e => {
   if (p.faim) { // un voyageur affamé ne bouge pas tant qu'on ne l'a pas nourri
     if (vendeurChoisi) { nourrir(p); return; }
     son.erreur(); ui.bulle(p.besoin === 'eau' ? 'Mon gozié lé sèk ! Va voir le vendeur de boissons' : 'Mon vant i kri ! Va voir le vendeur de samoussas', '#ffc928');
+    voix.dire(p.besoin === 'eau' ? ['soif-h', 'soif-f'] : ['faim-h', 'faim-f'], 1);
     const x0 = p.obj.position.x;
     anime(0.35, t => { p.obj.position.x = x0 + Math.sin(t * 30) * 0.08 * (1 - t); });
     return;
@@ -1592,6 +1594,7 @@ function declencherMalaise() {
   p.occupe = true; p.malaise = { reste: 26, sec: 26, sign: null }; mal.actif = p;
   anime(0.4, t => { p.obj.rotation.z = 1.45 * t; p.obj.position.y = 0.05 + 0.17 * t; }, ease.douce);
   son.erreur(); ui.bulle('Un voyageur fait un malaise ! Appelle l’ambulance 🚑', '#ff5a3c');
+  { const sid = session; voix.dire('malaise-v', 3); setTimeout(() => { if (sid === session && mal.actif === p) voix.dire('agent-malaise', 3); }, 2600); } // l’agent réagit
   majAutresBoutons();
 }
 function signeMalaise(p) {
@@ -1615,7 +1618,7 @@ async function appelerAmbulance() {
   mal.occupe = true; mal.prochain = Date.now() + 12000; majAutresBoutons();
   const sid = session, amb = ambulance3D(), px = p.obj.position.x;
   const xs = Math.abs(px) < 3.4 ? (px < 0 ? -3.6 : 3.6) : Math.max(-9, Math.min(9, px));
-  amb.position.set(-30, 0, zBus() - 1.15); ajt(amb); son.moteur(); son.klaxon();
+  amb.position.set(-30, 0, zBus() - 1.15); ajt(amb); son.moteur(); son.klaxon(); voix.dire('agent-secours', 2);
   await anime(1.5, t => { rouler(amb, -30 + (xs + 30) * t); }, ease.sortie);
   if (sid !== session) return;
   const medecins = [0, 1].map(i => {
@@ -1635,6 +1638,7 @@ async function appelerAmbulance() {
     if (p.malaise.sign) ret(p.malaise.sign);
     p.malaise = null; p.occupe = false; mal.actif = null; mal.reste = 30 + Math.random() * 25;
     son.succes(); gagner(20, p.obj.position); progres('sauves'); ui.bulle('Voyageur sauvé ! +20 🪙', '#7dff9a');
+    voix.dire('malaise-merci', 3); setTimeout(() => { if (sid === session) voix.dire('agent-sauve', 2); }, 2400);
   }
   await Promise.all(medecins.map(m => marcher(m, [new THREE.Vector3(xs + 0.3, 0, zBus() - 0.7)])));
   medecins.forEach(m => ret(m.obj));
@@ -1682,12 +1686,12 @@ async function lancerVoleur(v, sid) {
   const cible = victime.obj.position.clone(); cible.z -= 0.65;
   await marcher(t, [cible]);
   if (sid !== session || vol.thief !== t) return;
-  son.erreur(); ui.bulle('Au voleur ! Appelle la police 👮', '#ff5a3c');
+  son.erreur(); ui.bulle('Au voleur ! Appelle la police 👮', '#ff5a3c'); voix.dire('agent-voleur', 3);
   pastille(victime.obj.position, 'Au voleur !', '#e8402a', 1.7);
   victime.occupe = false; t.fuite = true; majAutresBoutons();
 }
 async function finCapture(t, p, sid) {
-  t.fuite = false; son.victoire(); ui.bulle('Voleur attrapé ! +25 🪙', '#7dff9a');
+  t.fuite = false; son.victoire(); ui.bulle('Voleur attrapé ! +25 🪙', '#7dff9a'); voix.dire('agent-voleur-pris', 2);
   gagner(25, t.obj.position); progres('voleurs');
   monde.particules.jet(t.obj.position.clone().setY(1), 0xffc928, { n: 18, vitesse: 3, vie: 0.8, eclat: 2 });
   await attendre(0.9);
