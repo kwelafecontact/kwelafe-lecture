@@ -20,3 +20,10 @@ Captures vérifiées en paysage et en portrait (niveaux 1, 100, 150) : aucun che
 - Non testé sur iPhone ni iPad ; mesuré en rendu logiciel seulement (l'eau WebGL y est lente).
 - Le grondement n'a pas été écouté par un humain ; il ne suit pas la coupure des sons en cours de partie (seulement au lancement d'un niveau).
 - Jeu réservé aux administrateurs : non ouvert au public, non déployé.
+
+## Mer WebGPU (12 décembre 2026)
+Module `lib/jeux/commun/kwmer-webgpu.ts` (`creerMerWebGPU`, WebGPU brut, aucune dépendance) : la mer sous la grille est calculée par la carte graphique. Vagues et reflets du soleil, caustiques, écume de rivage, anneaux à la surface quand la lave tombe à l'eau, lueur orange de la coulée qui monte en une demi-seconde, et 768 particules (bulles, braises, écume chaude) simulées par un compute shader. Même interface que la mer KwFX (`canvas`, `etat`, `goutte`, `arreter`) plus `lave(x, y, force)` ; le jeu l'appelle à chaque image de la mer (`mer()` dans `coulee-de-lave.ts`).
+Repli en chaîne : mer WebGPU, puis mer KwFX (`eauClaire`, WebGL), puis mer dessinée. `?webgpu=0` coupe WebGPU ; sans `navigator.gpu`, ou si le périphérique est perdu en cours de partie (`onPerte`), le jeu retombe seul sur l'ancienne mer.
+Le module sait aussi relire son image (`instantane()`), car une capture d'écran ne voit pas un canvas WebGPU.
+Test : `node tests/banc-coulee/construire.cjs && node tests/coulee-webgpu-browser.cjs [webgpu|coupe|perdu] [paysage|portrait]` (partie jouée par un robot jusqu'à la mer, couleurs de la mer relues dans le GPU, avant et après l'arrivée de la lave, et les deux replis).
+Limites : mesuré seulement dans Chromium avec WebGPU logiciel (Vulkan SwiftShader), donc aucun chiffre de fluidité réel ; non testé sur iPhone ni iPad (Safari 26 gère WebGPU, les appareils plus anciens passent par le repli). Les particules restent dans la bande de mer : le panache blanc au-dessus de la mer est toujours celui de KwFX.
