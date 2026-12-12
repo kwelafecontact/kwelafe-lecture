@@ -464,9 +464,18 @@ const texPave = toile(256, 256, (c, w, h) => {
   }
   grain(c, w, h, 16);
 }, { repeter: [12, 12] });
-const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: texPave, roughness: 0.9 }));
+/* Matières de La Réunion (KwFX Textures, ?tex=0 pour couper) : pavés de basalte pour la gare, bitume pour la voie. */
+const TEX_OK = !!window.KwFX_TEXTURES && !/[?&]tex=0/.test(location.search), _texCache = {};
+function matiereTex(nom, rx, ry, repli) {
+  if (!TEX_OK) return repli;
+  const T = window.KwFX_TEXTURES; let t = _texCache[nom];
+  if (!t) t = _texCache[nom] = T.versTexture(THREE, T.generer(nom, { taille: 256, graine: 5 }), { anisotropie: 8 });
+  t = t.clone(); t.needsUpdate = true; t.repeat.set(rx, ry);
+  return new THREE.MeshStandardMaterial({ map: t, roughness: T.reglages(nom).rugosite });
+}
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), matiereTex('pave-basalte', 10, 10, new THREE.MeshStandardMaterial({ map: texPave, roughness: 0.9 })));
 sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
-const voie = new THREE.Mesh(new THREE.PlaneGeometry(80, 3.4), new THREE.MeshStandardMaterial({ color: 0x41454a, roughness: 0.9 }));
+const voie = new THREE.Mesh(new THREE.PlaneGeometry(80, 3.4), matiereTex('bitume', 20, 1, new THREE.MeshStandardMaterial({ color: 0x41454a, roughness: 0.9 })));
 voie.rotation.x = -Math.PI / 2; voie.position.y = 0.01; scene.add(voie);
 const bordure = new THREE.Mesh(new THREE.BoxGeometry(80, 0.18, 0.3), new THREE.MeshStandardMaterial({ color: 0xeeeeee }));
 bordure.receiveShadow = true; scene.add(bordure);
