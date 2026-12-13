@@ -93,6 +93,7 @@ L.pourquoi($('pq'),[
  {q:'Quelles précautions ?',r:'La soude demande des précautions comme le port de gants, car c\'est une base forte. Une fois la saponification faite, le savon fini est beaucoup moins dangereux.',src:'Assemblée nationale (question écrite sur les savons)'}
 ]);
 L.faune('gecko');L.init({jeu:'savon',onMode:function(){maj()}});
+L.liens([{"de": "Réduction de soude", "ca": "Surgras", "vers": "Douceur du savon", "ve": "Douceur", "s": 1, "pq": "Plus de surgras : savon plus doux."}, {"de": "Eau (% du poids", "ca": "Eau", "vers": "Eau à peser", "ve": "Eau", "s": 1, "pq": "Plus d'eau en % : plus d'eau à peser."}]);
 L.loop(function(){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'savon',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zn:Zn.get(),Zo:Zo.get(),Zp:Zp.get(),Zq:Zq.get(),Su:Su.get(),Ea:Ea.get(),Ce:Ce.get()}}}});
 window.__s2={Zn:Zn,Zo:Zo,Zp:Zp,Zq:Zq,get M(){return M},G:G,Su:Su,Ea:Ea,Ce:Ce,etoiles:etoiles,wz:wz,done:function(){G.gants=true;G.lun=true;M.st=100;maj()}};

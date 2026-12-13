@@ -86,6 +86,7 @@ L.pourquoi($('pq'),[
  {q:'Quels parfums dans la pâte ?',r:'La pâte est relevée de oignons verts, de gingembre, de cumin, de curcuma et de piment, parfois de persil ou de coriandre. On les modèle en boulettes avec les mains huilées.',src:'L\'Île aux épices ; Réunion Tourisme'}
 ]);
 L.init({jeu:'bonbonspiments',onMode:function(){maj()}});
+L.liens([{"de": "Trempage", "ca": "Trempage", "vers": "Pois bien gonflés", "ve": "Pois", "s": 1, "pq": "Plus de trempage : pois plus gonflés."}, {"de": "Eau ajoutée", "ca": "Eau", "vers": "Consistance de la pâte", "ve": "Pâte", "s": -1, "pq": "Plus d'eau : pâte moins épaisse."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'bonbonspiments',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Sa:Sa.get(),Ch:Ch.get(),Cz:Cz.get(),Tr:Tr.get(),Ea:Ea.get(),Ov:Ov.get(),Gi:Gi.get(),Pi:Pi.get(),Hu:Hu.get(),Du:Du.get()}}}});
 window.__bp={Sa:Sa,Ch:Ch,Cz:Cz,Tr:Tr,Ea:Ea,Ov:Ov,Gi:Gi,Pi:Pi,Hu:Hu,Du:Du,etoiles:etoiles,wz:wz,set:function(p){pele=p;maj()}};

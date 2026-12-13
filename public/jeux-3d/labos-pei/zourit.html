@@ -81,6 +81,7 @@ L.pourquoi($('pq'),[{"q": "Quelle est la recette de référence ?", "r": "La rec
  {q:'Cari ou civet ?',r:'À La Réunion, dès qu\'il y a du vin dans une recette, on l\'appelle civet. Le plat se dit donc civet de zourit autant que cari de zourit.',src:'L\'Île aux épices (cari de zourites)'}
 ]);
 L.init({jeu:"zourit",onMode:function(){maj()}});
+L.liens([{"de": "Durée de cuisson", "ca": "Cuisson", "vers": "Tendreté", "ve": "Tendre", "s": 1, "pq": "Plus de cuisson douce : plus tendre."}, {"de": "Heures au congélateur", "ca": "Froid", "vers": "Chair bien attendrie", "ve": "Chair", "s": 1, "pq": "Plus de froid : chair plus tendre."}, {"de": "Réduction de la sauce", "ca": "Réduction", "vers": "Sauce réduite", "ve": "Sauce", "s": 1, "pq": "Plus de réduction : sauce plus épaisse."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"zourit",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Cg:Cg.get(),Dc:Dc.get(),Rz:Rz.get(),Pg:Pg.get(),Pq:Pq.get(),Tr:Tr.get(),Fr:Fr.get(),Mo:Mo.get(),Du:Du.get(),Fe:Fe.get(),Ep:Ep.get(),Sa:Sa.get(),Re:Re.get(),Vi:Vi.get(),He:He.get()}}}});
 window.__zo={Cg:Cg,Dc:Dc,Rz:Rz,Pg:Pg,Pq:Pq,wz:wz,go:wz.go,etoiles:etoiles,note:note};

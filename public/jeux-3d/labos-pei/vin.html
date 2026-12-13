@@ -97,6 +97,7 @@ L.pourquoi($('pq'),[
  {q:'Quel est son statut ?',r:'Les vins rouge, rosé, blanc sec et primeur de Cilaos sont classés vin de pays depuis 2004.',src:'Réunion Tourisme (vin de Cilaos)'}
 ]);
 L.init({jeu:'vin',onMode:function(){maj()}});
+L.liens([{"de": "Température de fermentation", "ca": "Chaleur", "vers": "Sucre restant", "ve": "Sucre", "s": -1, "pq": "Plus chaud : le sucre part plus vite."}, {"de": "Repos en cuve", "ca": "Repos", "vers": "Affinage", "ve": "Affinage", "s": 1, "pq": "Plus de repos : plus d'affinage."}, {"de": "Vigne protégée", "ca": "Abri", "vers": "Vigne en bonne santé", "ve": "Vigne", "s": 1, "pq": "Vigne abritée : plus en santé."}]);
 L.loop(function(dt){stepF(dt);if(wz.cur()===3)maj()},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'vin',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zr:Zr.get(),Zs:Zs.get(),Zt:Zt.get(),Zu:Zu.get(),Jv:Jv.get(),Pr:Pr.get(),Tv:Tv.get(),Mo:Mo.get()}}}});
 window.__vn={Zr:Zr,Zs:Zs,Zt:Zt,Zu:Zu,get S(){return S},Jv:Jv,Pr:Pr,Tv:Tv,Mo:Mo,etoiles:etoiles,wz:wz};

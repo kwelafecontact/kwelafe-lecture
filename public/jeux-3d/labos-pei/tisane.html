@@ -86,6 +86,7 @@ L.pourquoi($('pq'),[
  {q:'Les plantes réunionnaises sont-elles reconnues ?',r:'Oui : 34 plantes médicinales réunionnaises ont récemment été inscrites à la pharmacopée française. Les savoirs se transmettent encore grâce aux tisaneurs.',src:'DAAF La Réunion (fiche filière plantes à parfum et médicinales, janvier 2026)'}
 ]);
 L.init({jeu:'tisane',onMode:function(){maj()}});
+L.liens([{"de": "Plantes sèches", "ca": "Plantes", "vers": "Force de la tisane", "ve": "Force", "s": 1, "pq": "Plus de plantes : tisane plus forte."}, {"de": "Durée", "ca": "Durée", "vers": "Extraction des principes", "ve": "Extraction", "s": 1, "pq": "Plus de temps : plus d'extraction."}, {"de": "Plante bien identifiée", "ca": "Plante", "vers": "Plante sûre", "ve": "Sûre", "s": 1, "pq": "Plante bien identifiée : usage plus sûr."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'tisane',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ym:Ym.get(),Yn:Yn.get(),Yo:Yo.get(),Yp:Yp.get(),Do:Do.get(),Mi:Mi.get()}}}});
 window.__ti={Ym:Ym,Yn:Yn,Yo:Yo,Yp:Yp,Do:Do,Mi:Mi,etoiles:etoiles,wz:wz,set:function(p,m,c){part=p;mode=m;cov=c;maj()}};
