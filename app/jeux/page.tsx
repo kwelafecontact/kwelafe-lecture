@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import NavBas from "@/components/NavBas";
 import LienSite from "@/components/LienSite";
 import Carrousel from "@/components/Carrousel";
@@ -60,6 +61,11 @@ export default async function PageJeux() {
   const { session, abonne } = await contexte();
   // 5/12/2026 : tous les jeux sont gratuits. Les extras payants se trouvent dans chaque jeu (lib/extras.ts).
   void abonne; const acces = true;
+
+  // 13/12/2026 : sur Kwélafé Lecture les jeux sont fermés au public. Le seul endroit pour jouer est Kwélafé Studio :
+  // un visiteur qui touche « Jeux » arrive sur les jeux de Studio ouverts aux visiteurs. L'éditeur connecté reste ici
+  // pour tester tous les jeux.
+  if (!config.studio && !session.admin) redirect(`${config.studioUrl}/studio`);
 
   // FUSION DU 5 DÉCEMBRE 2026 : l'app Kwélafé réunit tous les jeux dans un seul espace
   // (voir lib/jeux/espace.ts). Plus de séparation entre jeux éducatifs et jeux d'arcade,
