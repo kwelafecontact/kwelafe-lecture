@@ -85,6 +85,7 @@ L.pourquoi($('pq'),[{"q": "Combien de fleurs pour un peu d’huile ?", "r": "Env
  {q:'Qui a lancé la distillation de la fleur ?',r:'La distillation des fleurs d\'ylang-ylang aurait été lancée à Manille, aux Philippines, vers 1860, par un marin nommé Albert Schwenger.',src:'Techno-science.net (ylang-ylang)'}
 ]);
 L.init({jeu:'ylang',onMode:function(){maj()}});
+L.liens([{"de": "Durée de la distillation", "ca": "Durée", "vers": "Huile extraite", "ve": "Huile", "s": 1, "pq": "Plus de temps : plus d'huile extraite."}, {"de": "Chauffe sous", "ca": "Chauffe", "vers": "Bois consommé", "ve": "Bois", "s": 1, "pq": "Plus de chauffe : plus de bois brûlé."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'ylang',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Vt:Vt.get(),Dd:Dd.get(),Pf:Pf.get(),Sc:Sc.get(),He:He.get(),Mu:Mu.get(),Fi:Fi.get(),Du:Du.get(),Xe:Xe.get(),Ds:Ds.get()}}}});
 window.__yl={Vt:Vt,Dd:Dd,Pf:Pf,Sc:Sc,wz:wz,go:wz.go,etoiles:etoiles,note:note};

@@ -90,6 +90,7 @@ L.pourquoi($('pq'),[
  {q:'Quelle est la spécialité de l\'île ?',r:'Le thé blanc au géranium, récolté chaque mois et mêlé de feuilles fraîches de géranium rosat. Le thé réunionnais du Labyrinthe En-Champ-Thé a été le premier thé français à obtenir la marque « Thé de France ».',src:'Outremers 360 (thé réunionnais)'}
 ]);
 L.init({jeu:'the',onMode:function(){maj()}});
+L.liens([{"de": "Température de séchage", "ca": "Chaleur", "vers": "Eau restante", "ve": "Eau", "s": -1, "pq": "Plus chaud : il reste moins d'eau."}, {"de": "Plants bien entretenus", "ca": "Soins", "vers": "Plantation vivante", "ve": "Plantation", "s": 1, "pq": "Plus de soins : plantation plus vivante."}]);
 L.loop(function(dt){stepS(dt);if(wz.cur()===4)maj()},dessin);
 if(window.Labo3D)Labo3D.monter({labo:'the',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zv:Zv.get(),Zw:Zw.get(),Zx:Zx.get(),Zy:Zy.get(),Hf:Hf.get(),Tf:Tf.get(),Df:Df.get(),Ts:Ts.get()}}}});
 window.__th={Zv:Zv,Zw:Zw,Zx:Zx,Zy:Zy,get S(){return S},Hf:Hf,Tf:Tf,Df:Df,Ts:Ts,etoiles:etoiles,wz:wz,set:function(p,t){pick=p;typ=t;maj()}};

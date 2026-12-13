@@ -82,6 +82,7 @@ L.pourquoi($('pq'),[
  {q:'Que valent les chiffres du labo ?',r:'Les recettes varient selon les familles : certaines ajoutent du massalé, du combava ou du piment. Les doses et durées du labo sont des repères tirés de plusieurs recettes, pas une règle.',src:'RTBF ; Afrik.com ; L\'Île aux épices ; limite du labo'}
 ]);
 L.init({jeu:'cari',onMode:function(){maj()}});
+L.liens([{"de": "Mijotage", "ca": "Mijotage", "vers": "Tendreté", "ve": "Tendre", "s": 1, "pq": "Plus de mijotage : viande plus tendre."}, {"de": "Ail et gingembre", "ca": "Pilon", "vers": "Parfum du pilon", "ve": "Parfum", "s": 1, "pq": "Plus d'ail et gingembre : plus de parfum."}]);
 L.loop(null,dessin);
 if(window.Labo3D)Labo3D.monter({labo:'cari',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ag:Ag.get(),Oi:Oi.get(),Cu:Cu.get(),To:To.get(),Mi:Mi.get(),Ri:Ri.get(),Gr:Gr.get(),Rg:Rg.get(),Pm:Pm.get()}}}});
 window.__ca={Ag:Ag,Oi:Oi,Cu:Cu,To:To,Mi:Mi,Ri:Ri,Gr:Gr,Rg:Rg,Pm:Pm,etoiles:etoiles,wz:wz,set:function(a,b){col=a;thy=b;maj()}};

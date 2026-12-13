@@ -84,6 +84,7 @@ L.pourquoi($('pq'),[{"q": "Pourquoi du sel à Saint-Leu ?", "r": "La commune est
  {q:'Quels sont les tarifs ?',r:'En 2019, le gros sel se vendait 0,60 euro le kilo aux artisans, le sel de bétail 0,18 et la fleur de sel 12 euros le kilo en petits paquets. Ces prix ont pu changer depuis.',src:'Département de La Réunion (dossier de presse, août 2019)'}
 ]);
 L.init({jeu:"saline",onMode:function(){maj()}});
+L.liens([{"de": "Nettoyage du fond", "ca": "Nettoyage", "vers": "Fond propre", "ve": "Fond", "s": 1, "pq": "Fond mieux nettoyé : sel sans vase."}, {"de": "Jours d’exposition", "ca": "Jours", "vers": "Cristaux formés", "ve": "Cristaux", "s": 1, "pq": "Plus de beau temps : plus de cristaux."}, {"de": "Vent et brise", "ca": "Vent", "vers": "Évaporation", "ve": "Évaporation", "s": 1, "pq": "Plus de brise : l'eau s'évapore plus vite."}, {"de": "Égouttage", "ca": "Égouttage", "vers": "Sel égoutté", "ve": "Égoutté", "s": 1, "pq": "Plus d'égouttage : sel plus sec."}]);
 L.loop(function(dt){},dessin);
 if(window.Labo3D)Labo3D.monter({labo:"saline",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zw:Zw.get(),Zl:Zl.get(),Zk:Zk.get(),Zt:Zt.get(),Zp:Zp.get(),Zv:Zv.get(),Ni:Ni.get(),Ha:Ha.get(),So:So.get(),Ve:Ve.get(),Ep:Ep.get(),Pr:Pr.get(),Fl:Fl.get(),Eg:Eg.get()}}}});
 window.__sn={Zw:Zw,Zl:Zl,Zk:Zk,Zt:Zt,Zp:Zp,Zv:Zv,wz:wz,go:wz.go,etoiles:etoiles,note:note};
