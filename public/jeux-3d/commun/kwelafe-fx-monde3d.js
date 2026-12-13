@@ -128,5 +128,5 @@ export const savoir = {
 if (typeof globalThis !== 'undefined') {
   savoir.moduleNom = 'kwelafe-fx-monde3d.js';
   globalThis.KwFX_MONDE3D = { savoir, brouillardHauteur, instancesParDistance, creerLOD, rayonsLumiere };
-  if (globalThis.KwFX_SAVOIRS) globalThis.KwFX_SAVOIRS.ajouter(savoir, globalThis.KwFX_MONDE3D);
+  if (globalThis.KwFX_SAVOIRS && typeof globalThis.KwFX_SAVOIRS.ajouter === 'function') globalThis.KwFX_SAVOIRS.ajouter(savoir, globalThis.KwFX_MONDE3D);
 }

@@ -56,6 +56,8 @@
   // éclair : intervalle aléatoire en secondes selon l'intensité d'orage
   function prochainEclair(orage) { return orage > 0.2 ? lerp(11, 4, clamp(orage, 0, 1)) * (0.6 + Math.random() * 0.8) : 99; }
   var SAVOIR = {
+    sujet: 'vol-meteo', version: '1.0', date: '2026-12-07', moduleNom: 'kwelafe-fx-vol-meteo.js',
+    resume: 'Météo dynamique d\'un jeu de vol : cinq temps tirés selon la saison, plus de pluie à l\'est (alizés) et sur les pentes qu\'à l\'ouest, cellules de pluie qui se déplacent, éclairs puis tonnerre en retard. Logique pure, sans dépendance.',
     regles: [
       'Météo : cinq temps (dégagé, nuageux, averses, orage, brume) qui changent d\'eux-mêmes toutes les deux minutes environ, tirés selon la saison (été austral plus pluvieux et orageux, hiver plus sec).',
       'Elle varie sur l\'île : il pleut plus à l\'est (côte au vent, alizés) et sur les pentes entre 250 et 2 300 m ; la côte ouest reste plus sèche. Des cellules de pluie se déplacent, donc on peut voler du sec à l\'averse en quelques kilomètres.',
@@ -70,6 +72,6 @@
   };
   var API = { version: '1.0', ETATS: ETATS, TABLE: TABLE, BLOC: BLOC, global: global_, local: local, prochainEclair: prochainEclair, savoir: SAVOIR };
   global.KwFX_VOL_METEO = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

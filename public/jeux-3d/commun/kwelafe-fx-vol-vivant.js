@@ -64,6 +64,8 @@
   var ALBUM = { MAX: 12, LARGEUR: 240,
     texte: 'L\'album se remplit avec les photos que tu prends : chaque cliché garde le lieu le plus proche, le moment de la journée et la saison.' };
   var SAVOIR = {
+    sujet: 'vol-vivant', version: '1.0', date: '2026-12-07', moduleNom: 'kwelafe-fx-vol-vivant.js',
+    resume: 'Île vivante d\'un jeu de vol : saisons de l\'hémisphère sud, baleines à bosse de juillet à octobre, nuages et brume des Hauts, villages, tour guidé et album de photos. Logique pure, sans dépendance ; tracé et positions approximatifs.',
     regles: [
       'Saisons : l\'île suit les saisons de l\'hémisphère sud (été austral de décembre à mars, hiver de juin à septembre) ; la saison choisit la quantité de nuages, la brume du matin et la présence des baleines.',
       'Baleines à bosse : de juillet à octobre, 4 baleines de 14 m nagent au large de la côte ouest, soufflent et sautent tous les 20 à 60 secondes ; elles sont dessinées à leur taille réelle.',
@@ -81,6 +83,6 @@
   var API = { version: '1.0', SAISONS: SAISONS, saison: saisonDeMois, BALEINES: BALEINES, baleinesPresentes: baleinesPresentes, NUAGES: NUAGES, couvertNuages: couvertNuages, brumeMatin: brumeMatin,
     VILLAGES: VILLAGES, ROUTE: ROUTE, TOUR: TOUR, tour: { creer: tourCreer, demarrer: tourDemarrer, pas: tourPas, cible: tourCible }, chrono: chrono, ALBUM: ALBUM, savoir: SAVOIR };
   global.KwFX_VOL_VIVANT = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

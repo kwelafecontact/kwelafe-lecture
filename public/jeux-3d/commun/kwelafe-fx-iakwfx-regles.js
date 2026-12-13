@@ -34,20 +34,53 @@
     { id: 'oeuvre', nom: 'Maître d\'œuvre (de la conception à la livraison)', charge: function () { return !!IA.oeuvre; } },
     { id: 'mecaniques', nom: 'Mécaniques (analyse et ajouts inspirés de jeux existants)', charge: function () { return !!(M && typeof M.mecaniques === 'function'); } },
     { id: 'references', nom: 'Références (images du net, copie fidèle si la licence le permet)', charge: function () { return !!IA.references; } },
-    { id: 'plaisir', nom: 'KwFX Plaisir (écho, petites victoires, décor vivant)', charge: function () { return !!global.KwFX_PLAISIR; } }
+    { id: 'plaisir', nom: 'KwFX Plaisir (écho, petites victoires, décor vivant)', charge: function () { return !!global.KwFX_PLAISIR; } },
+    /* ajoutées le 7 déc. 2026 : les modules du socle de kwelafe-fx-coeur.js ; « utilisée » = au moins un appel réel (compté par le Cœur) */
+    { id: 'perf', nom: 'KwFX Perf (bruit, boids, instancing, résolution dynamique)', module: 'KwFX_PERF', charge: function () { return !!global.KwFX_PERF; } },
+    { id: 'textures', nom: 'KwFX Textures (matières de La Réunion, hex-tiling, atlas)', module: 'KwFX_TEXTURES', charge: function () { return !!global.KwFX_TEXTURES; } },
+    { id: 'boucles', nom: 'KwFX Boucles (boucle de jeu, défis sans pression, indices)', module: 'KwFX_BOUCLES', charge: function () { return !!global.KwFX_BOUCLES; } },
+    { id: 'savoirfaire', nom: 'KwFX Compétences (les 100 savoirfaire)', module: 'KwFX_COMPETENCES', charge: function () { return !!global.KwFX_COMPETENCES; } },
+    /* 10 déc. 2026 : charte « Gardiens de l'île ». Comptée seulement quand le jeu a déclaré sa fiche (jeu reconstruit) : un jeu pas encore repris n'est pas pénalisé.
+       Utilisée = fiche complète (6 piliers) ET au moins un vrai geste de protection fait par le joueur. */
+    { id: 'gardiens', nom: 'KwFX Gardiens de l\'île (préserver, valoriser, transmettre)', module: 'KwFX_GARDIENS', optIn: true,
+      charge: function () { return !!global.KwFX_GARDIENS; },
+      actif: function () { var G = global.KwFX_GARDIENS; return !!(G && G.fiche && G.fiche()); },
+      verifie: function () { var G = global.KwFX_GARDIENS; return !!(G && G.fiche() && G.evaluer(G.fiche()).ok && G.bilan().total > 0); } },
+    /* 12 déc. 2026 : KwFX WebGPU. Comptée seulement pour un jeu qui a demandé son rendu ou sa mer au module (un jeu 2D sans three.js n'est pas pénalisé).
+       Utilisée = le module a bel et bien choisi le rendu (WebGPU ou repli WebGL2 : les deux sont bons). Ne dit rien de la vitesse réelle sur iPhone/iPad. */
+    { id: 'webgpu', nom: 'KwFX WebGPU (rendu WebGPU avec repli WebGL2, mer à particules)', module: 'KwFX_WEBGPU', optIn: true,
+      charge: function () { return !!global.KwFX_WEBGPU; },
+      actif: function () { var W = global.KwFX_WEBGPU; return !!(W && W.etat && W.etat().choix > 0); },
+      verifie: function () { var W = global.KwFX_WEBGPU; if (!W || !W.etat) return false; var e = W.etat(); return e.choix > 0 && (e.mode !== null || !e.disponible || !e.voulu); } }
+    ,
+    /* 12 déc. 2026 : Profésèr Péi, le professeur de La Réunion. Comptée seulement quand la page a chargé le module (outil de création : un jeu qui ne le charge pas n'est pas pénalisé).
+       Utilisée = au moins une consultation de conseiller, relire ou verifierJeu. */
+    { id: 'professeur', nom: 'KwFX Professeur (Profésèr Péi : faits sourcés, pièges, relecture, fiche de jeu)', module: 'KwFX_PROFESSEUR', optIn: true,
+      charge: function () { return !!global.KwFX_PROFESSEUR; },
+      actif: function () { return !!global.KwFX_PROFESSEUR; },
+      verifie: function () { var P = global.KwFX_PROFESSEUR; return !!(P && P.utilise && P.utilise()); } }
   ];
+  /* compte les appels réels d'un module du socle, même chargé sans kwelafe-fx-coeur.js */
+  function moduleUtilise(c) {
+    var A = c.module && global[c.module];
+    if (!A) return false;
+    if (!A.__kwcoeur && global.KwFX_COEUR) essaye(function () { global.KwFX_COEUR.compter(c.id === 'savoirfaire' ? 'competences' : c.id); });
+    return (A._appels || 0) > 0;
+  }
   function marque(ia, id) { if (!ia._regles) ia._regles = { utilise: {} }; ia._regles.utilise[id] = true; }
   function utilise(ia, id) {
     if (ia._regles && ia._regles.utilise[id]) return true;
     if (id === 'maitre') return !!ia._maitre;
     if (id === 'oeuvre') return !!ia._oeuvre;
     if (id === 'plaisir') return !!(global.KwFX_PLAISIR && global.KwFX_PLAISIR._appels > 0);
+    for (var i = 0; i < COMPETENCES.length; i++) if (COMPETENCES[i].id === id && COMPETENCES[i].verifie) return !!essaye(COMPETENCES[i].verifie, false);
+    for (var j = 0; j < COMPETENCES.length; j++) if (COMPETENCES[j].id === id && COMPETENCES[j].module) return moduleUtilise(COMPETENCES[j]);
     return false;
   }
 
   P.competences = function () {
     var ia = this;
-    return COMPETENCES.map(function (c) { var ch = !!essaye(c.charge, false); return { id: c.id, nom: c.nom, charge: ch, utilise: ch && utilise(ia, c.id) }; });
+    return COMPETENCES.filter(function (c) { return !c.optIn || !!essaye(c.actif, false); }).map(function (c) { var ch = !!essaye(c.charge, false); return { id: c.id, nom: c.nom, charge: ch, utilise: ch && utilise(ia, c.id) }; });
   };
   /* le jeu (ou un module) déclare qu'il s'est servi d'une compétence */
   P.utiliser = function (id) { marque(this, id); return this; };

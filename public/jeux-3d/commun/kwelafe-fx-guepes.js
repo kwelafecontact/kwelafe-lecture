@@ -45,5 +45,5 @@
   savoir.regles.push('Son : /jeux/sons/guepes/guepe-1.mp3 et guepe-2.mp3 (ElevenLabs text-to-sound v3, passage rapproché d\'une guêpe) ; jouer une prise au hasard, un peu plus aiguë quand la guêpe est plus agressive.');
   var API = { version: '1.0', charger: charger, dessiner: dessiner, especes: ESP, sons: SONS, savoir: savoir };
   global.KwFX_GUEPES = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(savoir, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(savoir, API);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -261,6 +261,6 @@
     lodParticules: lodParticules, retention: retention, diagnostiquer: diagnostiquer, savoir: SAVOIR
   };
   global.KwFX_BOUCLES = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (global.KwFX && global.KwFX.iakwfx && global.KwFX.iakwfx.savoirs && !global.KwFX_SAVOIRS) global.KwFX.iakwfx.savoirs.ajouter(SAVOIR, API);
 })(typeof window !== 'undefined' ? window : globalThis);

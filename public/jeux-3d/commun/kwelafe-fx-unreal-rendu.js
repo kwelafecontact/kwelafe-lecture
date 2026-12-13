@@ -27,7 +27,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_UNREAL_RENDU) return;
-  var VERSION = '1.3', DATE = '2026-12-13', EPS = 1e-9, PI = Math.PI;
+  var VERSION = '1.4', DATE = '2026-12-13', EPS = 1e-9, PI = Math.PI;
 
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -171,6 +171,26 @@
   }
   /* Vecteur de mouvement à la façon d'Unreal : position actuelle moins position précédente, en uv. */
   function vecteurMouvement(u, v, prof, invVP, vpPrec) { var r = reprojeter(u, v, prof, invVP, vpPrec); return [u - r.u, v - r.v]; }
+
+  /* Vecteur de mouvement PAR OBJET : le point de l'objet (monde) projeté maintenant avec la caméra actuelle, moins le même point à l'image précédente
+     (position précédente de l'objet) projeté avec la caméra précédente. Même convention que `vecteurMouvement` : actuel moins précédent, en uv.
+     Objet immobile : retrouve exactement le vecteur de la caméra seule. Objet qui bouge devant une caméra fixe : son déplacement à l'écran.
+     { vecteur: [du, dv], ok } ; ok faux si un point est derrière la caméra (pas de vecteur fiable : ne pas flouter, ne pas réutiliser l'historique). */
+  function projeterUV(vp, p) {
+    var q = mulMat4Vec4(vp, p[0], p[1], p[2], 1);
+    if (q[3] <= 0) return null;
+    return [(q[0] / q[3]) * 0.5 + 0.5, (q[1] / q[3]) * 0.5 + 0.5];
+  }
+  function vecteurObjet(pAct, pPrec, vpAct, vpPrec) {
+    var a = projeterUV(vpAct, pAct), b = projeterUV(vpPrec, pPrec);
+    if (!a || !b) return { vecteur: [0, 0], ok: false };
+    return { vecteur: [a[0] - b[0], a[1] - b[1]], ok: true };
+  }
+  /* Fusion : là où un objet a son propre vecteur (masque 1), il remplace celui de la caméra ; ailleurs on garde la caméra. */
+  function fusionnerMouvement(vecCam, vecObjet, masque) {
+    var m = borne(masque == null ? 1 : masque, 0, 1);
+    return [vecCam[0] + (vecObjet[0] - vecCam[0]) * m, vecCam[1] + (vecObjet[1] - vecCam[1]) * m];
+  }
 
   /* ============================== AMBIANCE PAR HARMONIQUES SPHÉRIQUES (SH9) ============================== */
   var SH_BASE = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274];
@@ -357,8 +377,13 @@
     '    float d = zc - texture(tProf, uv + vec2(cos(a), sin(a)) * r).r;\n' +
     '    o += (d > biais) ? 1.0 - clamp((d - biais) / rayonMonde, 0.0, 1.0) : 0.0; }\n' +
     '  return 1.0 - clamp(force * o / float(m), 0.0, 1.0);\n}\n';
+  GLSL.vecObjet =
+    'vec2 kwVecObjet(vec3 pAct, vec3 pPrec, mat4 vpAct, mat4 vpPrec){\n' +
+    '  vec4 a = vpAct * vec4(pAct, 1.0), b = vpPrec * vec4(pPrec, 1.0);\n' +
+    '  if (a.w <= 0.0 || b.w <= 0.0) return vec2(0.0);\n' +
+    '  return (a.xy / a.w - b.xy / b.w) * 0.5;\n}\n';
   GLSL.taaMouv = GLSL.taaFn + GLSL.reproj + GLSL.taaMouvCorps;   // autonome ; `tout` assemble les mêmes morceaux sans doublon
-  GLSL.tout = [GLSL.aces, GLSL.grade, GLSL.fresnel, GLSL.sh9, GLSL.brouillardHauteur, GLSL.triplanar, GLSL.pom, GLSL.ditherFondu, GLSL.taa, GLSL.reproj, GLSL.taaMouvCorps, GLSL.flouMouv, GLSL.aberration, GLSL.fantomes, GLSL.occlusion].join('\n');
+  GLSL.tout = [GLSL.aces, GLSL.grade, GLSL.fresnel, GLSL.sh9, GLSL.brouillardHauteur, GLSL.triplanar, GLSL.pom, GLSL.ditherFondu, GLSL.taa, GLSL.reproj, GLSL.taaMouvCorps, GLSL.flouMouv, GLSL.aberration, GLSL.fantomes, GLSL.occlusion, GLSL.vecObjet].join('\n');
 
 
   /* ============================== TAA COMPLET (jitter + vecteurs de mouvement + historique) ============================== */
@@ -427,6 +452,7 @@
       { id: 'etalonnage', nom: 'Étalonnage des couleurs', regle: 'Température, lift / gamma / gain, contraste, saturation, vignette et grain dans cet ordre, en espace d\'affichage (0 à 1) ; un seul passage à la fin du rendu, pas un par effet.' },
       { id: 'effets-image', nom: 'Flou de mouvement, aberration, fantômes', regle: 'Flou de mouvement de caméra : moyenner l\'image le long du vecteur de mouvement, longueur limitée à 6 % de l\'écran, force 0,5 typique, jamais sur un objet qui bouge seul (il n\'a pas de vecteur). Aberration chromatique très douce, plus forte vers les bords. Fantômes de lentille symétriques autour du centre, de plus en plus faibles. Tous trois coupables et réglables, aucun par défaut sur un jeu d\'enfants.' },
       { id: 'occlusion', nom: 'Occlusion ambiante', regle: 'Comparer la profondeur linéaire du point à celle de ses voisins sur un disque de Vogel fixe (sans bruit, donc sans grésillement) : un voisin plus proche l\'assombrit, sauf s\'il est au-delà du rayon monde (pas de halo autour des silhouettes). Rayon en écran 2 % environ, 12 échantillons, à couper en premier quand l\'image ralentit. Se multiplie sur la lumière ambiante, jamais sur le soleil direct.' },
+      { id: 'vecteur-objet', nom: 'Vecteur de mouvement par objet', regle: 'Projeter le point de l\'objet avec la caméra actuelle, moins le même point (position précédente de l\'objet) avec la caméra précédente. Il faut donc garder, par objet mobile, sa matrice ou sa position de l\'image précédente. Un objet immobile retrouve exactement le vecteur de la caméra ; un point derrière la caméra n\'a pas de vecteur fiable (pas de flou, pas d\'historique).' },
       { id: 'exposition', nom: 'Exposition et tonemapping', regle: 'Exposition automatique en vues (EV), plus rapide vers le clair que vers le sombre ; ACES pour la sortie.' }
     ],
     regles: ['Aucun code d\'Unreal Engine n\'est repris.', 'WebGL2 requis pour le GLSL, repli sur le rendu actuel du jeu sinon.', 'Ne pas empiler avec KwFX Cinéma (qui a déjà son tonemapping) sans les comparer à l\'œil.', 'Le jitter n\'est pas du TAA : il manque la passe de résolution.'],
@@ -483,7 +509,7 @@
     regrouperHLOD: regrouperHLOD, choisirHLOD: choisirHLOD, coupesCascade: coupesCascade, sphereTranche: sphereTranche, cascades: cascades,
     halton: halton, jitter: jitter, appliquerJitter: appliquerJitter, effacerJitter: effacerJitter, poidsHistorique: poidsHistorique, resoudreTAA: resoudreTAA,
     reprojeter: reprojeter, vecteurMouvement: vecteurMouvement, taaCreer: taaCreer,
-    flouMouvement: flouMouvement, limiterMouvement: limiterMouvement, aberration: aberration, aberrationDecalage: aberrationDecalage, fantomes: fantomes, occlusionAmbiante: occlusionAmbiante,
+    flouMouvement: flouMouvement, limiterMouvement: limiterMouvement, aberration: aberration, aberrationDecalage: aberrationDecalage, fantomes: fantomes, occlusionAmbiante: occlusionAmbiante, vecteurObjet: vecteurObjet, fusionnerMouvement: fusionnerMouvement,
     sh9: sh9, brouillardHauteur: brouillardHauteur, luminanceMoyenne: luminanceMoyenne, expositionAuto: expositionAuto,
     aces: aces, gradation: gradation, fresnelSchlick: fresnelSchlick, poidsTriplanaire: poidsTriplanaire, glsl: GLSL, savoir: SAVOIR
   };
