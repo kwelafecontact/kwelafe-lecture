@@ -54,6 +54,14 @@ export default function CGU() {
         tous, abonnés ou non. En lançant une vidéo, vous utilisez le service YouTube et acceptez ses conditions d'utilisation et la politique de
         confidentialité de Google. Si vous êtes l'auteur d'une vidéo et souhaitez qu'elle ne soit plus proposée ici, écrivez-nous.
       </p>
+      <h2>8 bis. Contributions « Savoirs péi »</h2>
+      <p>
+        La page <a href="/savoirs">Savoirs péi</a> permet à chacun de partager témoignages, photos, documents, sons et vidéos. Vous restez
+        l'auteur de ce que vous envoyez et nous garantissez en avoir le droit, y compris l'accord des personnes reconnaissables (et des parents
+        pour un enfant). Chaque contribution est relue avant publication : nous pouvons la refuser, la modifier légèrement ou la retirer. Votre
+        contact, s'il est donné, reste privé. Les remèdes et tisanes partagés sont des témoignages, pas des conseils médicaux. Pour retirer une
+        contribution, écrivez à kwelafe.contact@gmail.com.
+      </p>
       <h2>9. Données personnelles</h2>
       <p>Voir notre <a href="/confidentialite">politique de confidentialité</a>.</p>
       <h2>10. Droit applicable</h2>
