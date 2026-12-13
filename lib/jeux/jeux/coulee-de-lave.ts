@@ -749,9 +749,9 @@ class Lave implements Jeu {
     }
     this.lueur(ctx);
   }
-  // Essai : lueur de la lave (opt-in, ?lueur=1). Copie réduite de l'image, assombrie par multiplication pour ne garder que les zones vives, puis ajoutée en « lighter ». Sans ctx.filter (absent de Safari).
+  // Essai : lueur de la lave (par défaut, ?lueur=0 pour couper). Copie réduite de l'image, assombrie par multiplication pour ne garder que les zones vives, puis ajoutée en « lighter ». Sans ctx.filter (absent de Safari).
   private lueurCv: HTMLCanvasElement | null = null;
-  private lueurOn = typeof location !== "undefined" && /[?&]lueur=1/.test(location.search);
+  private lueurOn = typeof location !== "undefined" && !/[?&]lueur=0/.test(location.search);
   lueur(ctx: CanvasRenderingContext2D) {
     if (!this.lueurOn) return;
     try {
