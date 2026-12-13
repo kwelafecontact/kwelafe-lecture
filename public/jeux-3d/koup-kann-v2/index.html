@@ -620,7 +620,7 @@ function bilanFin() {
   else defiTxt = '✅ Défi du jour déjà réussi';
   sv.sucre += gain;
   let idx = FAITS.findIndex((_, i) => !sv.carnet.includes(i)), neuf = idx >= 0;
-  if (!neuf) idx = Math.floor(Math.random() * FAITS.length); else { sv.carnet.push(idx); gard('savoir', 'fait appris sur la canne', 1); }
+  if (!neuf) idx = Math.floor(Math.random() * FAITS.length); else { sv.carnet.push(idx); gard('patrimoine', 'fait appris sur la canne', 1); }
   enreg();
   $('gainFin').textContent = '🍬 +' + gain + ' kg de sucre (total : ' + sv.sucre + ')';
   $('defiFin').textContent = defiTxt;
