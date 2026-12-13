@@ -82,5 +82,8 @@ export const JEUX_STUDIO_OUVERTS = new Set([
 export const jeuPublie = (id: string, troisD = false) => {
   const cle = troisD ? `3d:${id}` : id;
   if (process.env.APP_MODE === "studio") return JEUX_STUDIO_OUVERTS.has(cle);
-  return JEUX_PUBLIES.has(cle) || JEUX_STUDIO_OUVERTS.has(cle);
+  // DÉCISION DU 13/12/2026 (KWélafé) : tous les jeux sont fermés au public sur Kwélafé Lecture ; Studio est le seul endroit
+  // où jouer. Les listes ci-dessus sont conservées telles quelles. Pour rouvrir Lecture : remettre la ligne suivante.
+  // return JEUX_PUBLIES.has(cle) || JEUX_STUDIO_OUVERTS.has(cle);
+  return false;
 };
