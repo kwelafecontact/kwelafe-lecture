@@ -7,7 +7,8 @@
  * variables de console et échelles de qualité (Scalability), cadre Acteur / Composant avec groupes de tick et minuteries, étiquettes de
  * gameplay hiérarchiques, courbes à tangentes (FRichCurve), séquenceur, arbres de comportement avec tableau noir et requêtes d'environnement
  * (EQS), machines à états d'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques (Holden 2021), bras de ressort de
- * caméra, systèmes de particules à pile de modules (Niagara), entités en structure de tableaux avec LOD de simulation (Mass), « stat unit ».
+ * caméra, systèmes de particules à pile de modules (Niagara), entités en structure de tableaux avec LOD de simulation (Mass), « stat unit »,
+ * attributs, effets et capacités de jeu (Gameplay Ability System, lot 4), entrées par actions et contextes (Enhanced Input, lot 4).
  * AUCUN code, AUCUNE ressource d'Unreal Engine n'est copié (sa licence ne le permet pas) : ce sont des réécritures à partir des principes.
  * Les noms sont français, comme dans tout KwFX.
  *
@@ -21,6 +22,9 @@
  *   const A = U.bt.arbre(U.bt.selecteur(…), { blackboard }); A.tick(dt)          // arbre de comportement ; U.eqs pour choisir un point
  *   U.anim.machine(…) / U.anim.espace1D(…) / U.ik.deuxOs(…) / U.ik.fabrik(…) / U.ressort.critique(…) / U.camera.brasRessort(…)
  *   const E = U.niagara.emetteur({ capacite: 400, debit: 60, init: […], maj: […] }); E.maj(dt); E.ecrire(float32)
+ *   const A = U.attributs({ valeurs: { vie: { base: 80, max: 100 } } }); A.appliquer({ type: 'duree', duree: 5, modifs: [{ attr: 'vie', op: 'mult', val: 1.2 }] }); A.tick(dt); A.valeur('vie')
+ *   const C = U.capacites({ attributs: A }); C.donner({ nom: 'filet', cout: { endurance: 10 }, recharge: 2 }); C.activer('filet'); C.etat('filet')
+ *   const I = U.entrees({ actions: { saut: {} }, contextes: [{ nom: 'jeu', mappages: [{ action: 'saut', source: 'toucher', declencheurs: [{ type: 'tape' }] }] }] }); I.pousser('toucher', 1); I.tick(dt); I.sur('saut', 'declenche', f)
  *   const R = U.masse.creer({ capacite: 2000, fragments: ['x','y','vx','vy'], lod: [20, 60, 140] }); R.processeur(…); R.tick(dt)
  *
  * Honnêteté : tout est vérifié par node (tests/kwfx-unreal.test.cjs) et le labo jeux/kwfx-unreal-labo/ dans Chromium (rendu logiciel).
@@ -30,7 +34,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_UNREAL) return;
-  var VERSION = '1.0', DATE = '2026-12-13';
+  var VERSION = '1.1', DATE = '2026-12-13';
   var EPS = 1e-9;
 
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -846,16 +850,225 @@
     return R;
   }
 
+  /* ============================== 9. ATTRIBUTS ET CAPACITÉS (Gameplay Ability System, lot 4) ============================== */
+  /* Un jeu a des jauges (vie, endurance, calme, eau, énergie…). Chaque jauge a une valeur de base et des effets qui la modifient :
+   *  - instantané : change la base pour de bon (guérir, dépenser) ;
+   *  - durée / infini : modifie la valeur courante tant qu'il dure (un bonus de vitesse, un gel) ;
+   *  - périodique : applique une modification instantanée toutes les « periode » secondes.
+   * Les modifications s'agrègent toujours dans le même ordre : (base + somme des ajouts) × produit des multiplicateurs, puis « écrase » en dernier.
+   * Un effet peut donner des étiquettes tant qu'il dure, exiger des étiquettes pour s'appliquer, ou être bloqué par d'autres. */
+  function attributs(o) {
+    o = o || {};
+    var defs = {}, base = {}, effets = [], suivant = 1, ecoute = [];
+    var etiquettes = o.etiquettes || conteneurTags();
+    var A = { etiquettes: etiquettes };
+    Object.keys(o.valeurs || {}).forEach(function (nom) {
+      var d = o.valeurs[nom]; defs[nom] = { min: d.min != null ? d.min : -Infinity, max: d.max != null ? d.max : Infinity };
+      base[nom] = borne(d.base != null ? d.base : 0, defs[nom].min, defs[nom].max);
+    });
+    function connu(nom) { if (!defs[nom]) throw new Error('attribut inconnu : ' + nom); }
+    function agreger(nom) {
+      var ajout = 0, mult = 1, ecrase = null;
+      effets.forEach(function (e) { e.modifs.forEach(function (m) {
+        if (m.attr !== nom) return;
+        var v = m.val * (e.niveau || 1);
+        if (m.op === 'mult') mult *= Math.pow(m.val, e.pile); else if (m.op === 'ecrase') ecrase = m.val; else ajout += v * e.pile;
+      }); });
+      var r = (base[nom] + ajout) * mult; if (ecrase != null) r = ecrase;
+      return borne(r, defs[nom].min, defs[nom].max);
+    }
+    function prevenir(nom, avant) { var apres = agreger(nom); if (apres !== avant) ecoute.forEach(function (f) { f(nom, apres, avant); }); }
+    function valeursToutes() { var r = {}; Object.keys(defs).forEach(function (n) { r[n] = agreger(n); }); return r; }
+    A.base = function (nom) { connu(nom); return base[nom]; };
+    A.valeur = function (nom) { connu(nom); return agreger(nom); };
+    A.regler = function (nom, v) { connu(nom); var av = agreger(nom); base[nom] = borne(v, defs[nom].min, defs[nom].max); prevenir(nom, av); return A; };
+    A.surChangement = function (f) { ecoute.push(f); return function () { var i = ecoute.indexOf(f); if (i >= 0) ecoute.splice(i, 1); }; };
+    A.noms = function () { return Object.keys(defs); };
+    A.tout = valeursToutes;
+    function modifInstantane(m, niveau) {
+      connu(m.attr); var av = agreger(m.attr), v = m.val * (niveau || 1);
+      if (m.op === 'mult') base[m.attr] *= v; else if (m.op === 'ecrase') base[m.attr] = m.val; else base[m.attr] += v;
+      base[m.attr] = borne(base[m.attr], defs[m.attr].min, defs[m.attr].max); prevenir(m.attr, av);
+    }
+    /* Applique un effet. Renvoie son identifiant (ou null s'il est refusé : étiquette manquante ou bloquante). */
+    A.appliquer = function (spec) {
+      var t = spec.etiquettes || {};
+      if (t.exige && !etiquettes.aTous(t.exige)) return null;
+      if (t.bloquePar && etiquettes.aUn(t.bloquePar)) return null;
+      (spec.modifs || []).forEach(function (m) { connu(m.attr); });
+      var type = spec.type || 'instant';
+      if (type === 'instant') { (spec.modifs || []).forEach(function (m) { modifInstantane(m, spec.niveau); }); return 0; }
+      var cle = spec.cle || spec.nom || null, existant = null;
+      if (cle) effets.forEach(function (e) { if (e.cle === cle) existant = e; });
+      if (existant) {
+        var emp = spec.empilement || { mode: 'rafraichit', max: 1 };
+        if (emp.mode === 'ignore') return existant.id;
+        if (emp.mode === 'cumul' && existant.pile < (emp.max || 1)) { var avs = {}; existant.modifs.forEach(function (m) { avs[m.attr] = agreger(m.attr); }); existant.pile++; if (spec.duree != null) existant.reste = spec.duree; Object.keys(avs).forEach(function (n) { prevenir(n, avs[n]); }); return existant.id; }
+        if (spec.duree != null) existant.reste = spec.duree; return existant.id;
+      }
+      var e = { id: suivant++, cle: cle, nom: spec.nom || 'effet', type: type, reste: type === 'duree' ? (spec.duree != null ? spec.duree : 1) : Infinity,
+        periode: spec.periode || 0, prochain: spec.periode || 0, modifs: (spec.modifs || []).map(function (m) { return { attr: m.attr, op: m.op || 'ajout', val: m.val }; }),
+        modifsPeriodiques: spec.periodique || [], niveau: spec.niveau || 1, pile: 1, donne: (t.donne || []).slice() };
+      var avant = {}; e.modifs.forEach(function (m) { avant[m.attr] = agreger(m.attr); });
+      effets.push(e); e.donne.forEach(function (x) { etiquettes.ajouter(x); });
+      Object.keys(avant).forEach(function (n) { prevenir(n, avant[n]); });
+      return e.id;
+    };
+    function enlever(e) {
+      var i = effets.indexOf(e); if (i < 0) return false;
+      var avant = {}; e.modifs.forEach(function (m) { avant[m.attr] = agreger(m.attr); });
+      effets.splice(i, 1);
+      e.donne.forEach(function (x) { var encore = effets.some(function (f) { return f.donne.indexOf(x) >= 0; }); if (!encore) etiquettes.retirer(x); });
+      Object.keys(avant).forEach(function (n) { prevenir(n, avant[n]); });
+      return true;
+    }
+    A.retirer = function (id) { for (var i = 0; i < effets.length; i++) if (effets[i].id === id) return enlever(effets[i]); return false; };
+    A.retirerParEtiquette = function (tag) { var n = 0; effets.slice().forEach(function (e) { if (e.donne.indexOf(tag) >= 0 && enlever(e)) n++; }); return n; };
+    A.effets = function () { return effets.map(function (e) { return { id: e.id, nom: e.nom, reste: e.reste, pile: e.pile }; }); };
+    A.tick = function (dt) {
+      effets.slice().forEach(function (e) {
+        if (e.periode > 0) { e.prochain -= dt; while (e.prochain <= 0 && e.reste > 0) { e.modifsPeriodiques.forEach(function (m) { modifInstantane(m, e.niveau * e.pile); }); e.prochain += e.periode; } }
+        if (e.type === 'duree') { e.reste -= dt; if (e.reste <= 0) enlever(e); }
+      });
+    };
+    return A;
+  }
+
+  /* Capacités : une action de jeu (sauter, soigner, lancer un filet) qui coûte des jauges, se recharge, exige ou interdit des étiquettes.
+   * Rien de caché : le coût et le temps de recharge sont lisibles par le joueur avec « etat(nom) ». */
+  function capacites(o) {
+    var A = o.attributs, liste = {}, C = {};
+    C.donner = function (spec) { liste[spec.nom] = { spec: spec, recharge: 0 }; return C; };
+    C.retirer = function (nom) { delete liste[nom]; return C; };
+    C.etat = function (nom) {
+      var c = liste[nom]; if (!c) return { ok: false, raison: 'inconnue' };
+      var s = c.spec;
+      if (c.recharge > 0) return { ok: false, raison: 'recharge', reste: c.recharge };
+      if (s.exige && !A.etiquettes.aTous(s.exige)) return { ok: false, raison: 'etiquette-manquante' };
+      if (s.bloquePar && A.etiquettes.aUn(s.bloquePar)) return { ok: false, raison: 'bloquee' };
+      var cout = s.cout || {};
+      for (var k in cout) if (A.valeur(k) < cout[k]) return { ok: false, raison: 'cout', manque: k };
+      return { ok: true };
+    };
+    C.peutActiver = function (nom) { return C.etat(nom).ok; };
+    C.activer = function (nom, contexte) {
+      var e = C.etat(nom); if (!e.ok) return e;
+      var c = liste[nom], s = c.spec, cout = s.cout || {};
+      for (var k in cout) A.appliquer({ type: 'instant', modifs: [{ attr: k, op: 'ajout', val: -cout[k] }] });
+      c.recharge = s.recharge || 0;
+      (s.effets || []).forEach(function (ef) { A.appliquer(ef); });
+      if (s.activer) s.activer(contexte || {});
+      return { ok: true };
+    };
+    C.tick = function (dt) { for (var n in liste) if (liste[n].recharge > 0) liste[n].recharge = Math.max(0, liste[n].recharge - dt); };
+    C.noms = function () { return Object.keys(liste); };
+    return C;
+  }
+
+  /* ============================== 10. ENTRÉES PAR ACTIONS ET CONTEXTES (Enhanced Input, lot 4) ============================== */
+  /* Le jeu ne lit pas « la touche Espace » : il lit l'action « sauter ». Des contextes de mappage (jeu, menu, carte) relient des sources
+   * brutes (touche, toucher, glisser, manette) à des actions, avec des modificateurs (zone morte, échelle, inversion) et des déclencheurs
+   * (appui, tape, tenue, double tape, glisser). Les contextes ont une priorité ; un mappage « consomme » sa source pour ceux du dessous.
+   * Pensé pour le tactile : le glisser est un déclencheur de première classe (préférence de KWélafé : glisser plutôt que toucher). */
+  function entrees(o) {
+    o = o || {};
+    var actions = {}, contextes = [], brut = {}, ecouteurs = {}, temps = 0;
+    var I = {};
+    Object.keys(o.actions || {}).forEach(function (n) { actions[n] = { type: o.actions[n].type || 'bool', valeur: o.actions[n].type === 'axe2D' ? [0, 0] : 0, actif: false }; });
+    function mag(v) { return typeof v === 'number' ? Math.abs(v) : Math.sqrt(v[0] * v[0] + v[1] * v[1]); }
+    function appliquerModifs(v, mods) {
+      (mods || []).forEach(function (m) {
+        if (m.type === 'zoneMorte') {
+          var min = m.min != null ? m.min : 0.2;
+          if (typeof v === 'number') v = Math.abs(v) < min ? 0 : v;
+          else { var l = mag(v); v = l < min ? [0, 0] : [v[0], v[1]]; }
+        } else if (m.type === 'echelle') {
+          var k = m.v != null ? m.v : 1;
+          if (typeof v === 'number') v = v * (typeof k === 'number' ? k : k[0]);
+          else v = [v[0] * (typeof k === 'number' ? k : k[0]), v[1] * (typeof k === 'number' ? k : k[1])];
+        } else if (m.type === 'inverser') {
+          if (typeof v === 'number') v = -v; else if (m.axe === 'x') v = [-v[0], v[1]]; else if (m.axe === 'y') v = [v[0], -v[1]]; else v = [-v[0], -v[1]];
+        } else if (m.type === 'normaliser') {
+          if (typeof v !== 'number') { var ll = mag(v); v = ll > EPS ? [v[0] / ll, v[1] / ll] : [0, 0]; } else v = v === 0 ? 0 : (v > 0 ? 1 : -1);
+        }
+      });
+      return v;
+    }
+    function emettre(action, evt, valeur) { (ecouteurs[action + ':' + evt] || []).forEach(function (f) { f(valeur, action); }); (ecouteurs['*:' + evt] || []).forEach(function (f) { f(valeur, action); }); }
+    I.actions = actions;
+    I.ajouterContexte = function (c) {
+      var ctx = { nom: c.nom, priorite: c.priorite || 0, actif: c.actif !== false, mappages: (c.mappages || []).map(function (m) {
+        return { action: m.action, source: m.source, consomme: !!m.consomme, modifs: m.modificateurs || [], declencheurs: (m.declencheurs && m.declencheurs.length ? m.declencheurs : [{ type: 'appui' }]).map(function (d) {
+          return { d: d, actifPrec: false, tenu: 0, tenuFait: false, dernierTape: -Infinity }; }) }; }) };
+      contextes = contextes.filter(function (x) { return x.nom !== ctx.nom; }); contextes.push(ctx);
+      contextes.sort(function (a, b) { return b.priorite - a.priorite; });
+      return I;
+    };
+    I.activerContexte = function (nom, oui) { contextes.forEach(function (c) { if (c.nom === nom) c.actif = oui !== false; }); return I; };
+    I.pousser = function (source, valeur) { brut[source] = valeur; return I; };   // valeur : nombre (0 / 1 pour un bouton) ou [x, y]
+    I.lacher = function (source) { delete brut[source]; return I; };
+    I.sur = function (action, evt, f) { var k = action + ':' + evt; (ecouteurs[k] = ecouteurs[k] || []).push(f); return function () { var a = ecouteurs[k], i = a.indexOf(f); if (i >= 0) a.splice(i, 1); }; };
+    I.valeur = function (action) { var a = actions[action]; return a ? a.valeur : 0; };
+    I.actif = function (action) { var a = actions[action]; return !!(a && a.actif); };
+    I.tick = function (dt) {
+      temps += dt;
+      var consommees = {}, resultat = {};
+      Object.keys(actions).forEach(function (n) { resultat[n] = { actif: false, valeur: actions[n].type === 'axe2D' ? [0, 0] : 0 }; });
+      contextes.forEach(function (ctx) {
+        if (!ctx.actif) return;
+        var priseDansCeContexte = {};
+        ctx.mappages.forEach(function (m) {
+          if (consommees[m.source]) return;
+          var brutV = brut[m.source], v = brutV == null ? 0 : brutV;
+          if (typeof v === 'number' && m.declencheurs.length && actions[m.action] && actions[m.action].type === 'axe2D') v = [v, 0];
+          v = appliquerModifs(v, m.modifs);
+          var actif = mag(v) > EPS;
+          m.declencheurs.forEach(function (T) {
+            var d = T.d, type = d.type, prec = T.actifPrec, evt = null;
+            if (actif && !prec) { T.tenu = 0; T.tenuFait = false; }
+            if (actif) T.tenu += dt;
+            if (type === 'appui') { if (actif && !prec) evt = 'demarre'; else if (actif) evt = 'continue'; else if (prec) evt = 'termine'; if (actif) { emettre(m.action, 'declenche', v); } }
+            else if (type === 'relache') { if (!actif && prec) { evt = 'termine'; emettre(m.action, 'declenche', v); } }
+            else if (type === 'tape') { if (!actif && prec && T.tenu <= (d.seuil != null ? d.seuil : 0.25)) { emettre(m.action, 'declenche', v); evt = 'termine'; } }
+            else if (type === 'tenue') {
+              if (actif && !T.tenuFait && T.tenu >= (d.seuil != null ? d.seuil : 0.5)) { T.tenuFait = true; emettre(m.action, 'declenche', v); evt = 'demarre'; }
+              else if (!actif && prec && T.tenuFait) evt = 'termine';
+            } else if (type === 'double') {
+              if (!actif && prec && T.tenu <= (d.seuil != null ? d.seuil : 0.25)) {
+                if (temps - T.dernierTape <= (d.fenetre != null ? d.fenetre : 0.3)) { emettre(m.action, 'declenche', v); T.dernierTape = -Infinity; evt = 'termine'; } else T.dernierTape = temps;
+              }
+            } else if (type === 'glisser') {
+              var seuil = d.seuil != null ? d.seuil : 12;
+              if (actif && mag(v) >= seuil) { emettre(m.action, 'declenche', v); evt = prec && T.glisse ? 'continue' : 'demarre'; T.glisse = true; }
+              else if (T.glisse && !actif) { evt = 'termine'; T.glisse = false; }
+            }
+            if (evt) emettre(m.action, evt, v);
+            T.actifPrec = actif;
+            if (actif && (type === 'appui' || (type === 'glisser' && T.glisse) || (type === 'tenue' && T.tenuFait))) { priseDansCeContexte[m.action] = v; }
+          });
+          if (actif && m.consomme) consommees[m.source] = true;
+        });
+        Object.keys(priseDansCeContexte).forEach(function (a) { if (!resultat[a].actif) { resultat[a].actif = true; resultat[a].valeur = priseDansCeContexte[a]; } });
+      });
+      Object.keys(actions).forEach(function (n) { actions[n].actif = resultat[n].actif; actions[n].valeur = resultat[n].valeur; });
+    };
+    I.contextes = function () { return contextes.map(function (c) { return { nom: c.nom, priorite: c.priorite, actif: c.actif }; }); };
+    (o.contextes || []).forEach(function (c) { I.ajouterContexte(c); });
+    return I;
+  }
+
   /* ============================== Savoir pour la mémoire d'iakwfx ============================== */
   var SAVOIR = {
     sujet: 'techniques-unreal-cadre', version: VERSION, date: DATE, moduleNom: 'kwelafe-fx-unreal.js',
-    resume: 'Cadre de jeu à la manière d\'Unreal Engine, écrit pour KwFX : variables de console et échelles de qualité, monde (acteurs, groupes de tick, minuteries, étiquettes), courbes et séquenceur, arbres de comportement avec tableau noir et EQS, machine à états d\'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques et bras de ressort de caméra, particules à pile de modules (Niagara), entités avec LOD de simulation (Mass), profileur « stat unit ».',
+    resume: 'Cadre de jeu à la manière d\'Unreal Engine, écrit pour KwFX : variables de console et échelles de qualité, monde (acteurs, groupes de tick, minuteries, étiquettes), courbes et séquenceur, arbres de comportement avec tableau noir et EQS, machine à états d\'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques et bras de ressort de caméra, particules à pile de modules (Niagara), entités avec LOD de simulation (Mass), profileur « stat unit », attributs et capacités de jeu (Gameplay Ability System), entrées par actions et contextes (Enhanced Input).',
     types: [
       { id: 'cvars', nom: 'Variables de console et échelles', regle: 'Tout réglage de qualité passe par KwFX_UNREAL.cvars (?q=0..4, ?cvar=nom=val) ; un mobile ne dépasse jamais « haut ».' },
       { id: 'monde', nom: 'Monde, tick et minuteries', regle: 'Les acteurs avancent par groupes de tick ; le temps de jeu se dilate ou se met en pause sans toucher au temps réel ; les minuteries ne se perdent pas.' },
       { id: 'comportement', nom: 'Arbres de comportement et EQS', regle: 'Un animal décide par un arbre (sélecteur, séquence, conditions) et choisit où aller par une requête (points candidats, filtres, scores).' },
       { id: 'animation', nom: 'Animation procédurale', regle: 'Machine à états avec fondu, espaces de mélange, IK à deux os et FABRIK pour les pattes et les tiges, ressorts critiques exacts pour tout ce qui doit suivre en douceur.' },
       { id: 'niagara', nom: 'Particules par modules', regle: 'Un émetteur = initialisations + mises à jour empilées, tampon en tableaux typés, aucune allocation par image.' },
+      { id: 'attributs', nom: 'Attributs, effets et capacités', regle: 'Chaque jauge (vie, endurance, calme) a une base et des effets (instantané, durée, périodique) agrégés dans un ordre fixe : (base + ajouts) x multiplicateurs, puis écrase. Une capacité affiche son coût et sa recharge ; rien n\'est caché au joueur.' },
+      { id: 'entrees', nom: 'Entrées par actions et contextes', regle: 'Le jeu lit des actions (sauter, déplacer), pas des touches. Des contextes avec priorité relient des sources brutes (toucher, glisser, manette) à des actions, avec déclencheurs (appui, tape, tenue, double, glisser) et modificateurs (zone morte, échelle, inversion). Préférer le glisser au simple toucher.' },
       { id: 'masse', nom: 'Foules en tableaux', regle: 'Beaucoup d\'entités : fragments en tableaux typés et LOD de simulation (proche à chaque image, loin une image sur N).' }
     ],
     regles: [
@@ -868,6 +1081,8 @@
       'Les chiffres des échelles de qualité sont des points de départ, pas des mesures sur iPhone ou iPad.',
       'L\'espace de mélange 2D pondère par l\'inverse de la distance : ce n\'est pas la triangulation de Delaunay d\'Unreal.',
       'Le LOD de simulation de masse() suppose les fragments x et y ; sans observateur, tout est au LOD 0.',
+      'Les effets de durée se retirent seuls dans tick(dt) : sans tick, ils restent. Un effet instantané ne laisse aucune trace à retirer.',
+      'Un mappage "consomme" sa source pour les contextes de priorité plus basse seulement quand il est actif.',
       'Pas de réseau, pas de physique Chaos, pas de Blueprint : ce n\'est pas Unreal Engine.'
     ],
     sources: ['Documentation d\'Unreal Engine : Scalability, Gameplay Tags, Behavior Trees, EQS, Niagara, Mass Entity, Sequencer, Spring Arm', 'Holden, « Spring-It-On », 2021', 'Aristidou et Lasenby, FABRIK, 2011']
@@ -878,7 +1093,7 @@
     cvars: cvars, echelles: echelles, profil: profil, tags: conteneurTags, monde: monde,
     courbe: courbe, courbeCouleur: courbeCouleur, sequence: sequence,
     tableauNoir: tableauNoir, bt: bt, eqs: eqs, anim: anim, ik: ik, ressort: ressort, camera: camera,
-    niagara: niagara, masse: { creer: masse }, savoir: SAVOIR
+    niagara: niagara, masse: { creer: masse }, attributs: attributs, capacites: capacites, entrees: entrees, savoir: SAVOIR
   };
   global.KwFX_UNREAL = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
