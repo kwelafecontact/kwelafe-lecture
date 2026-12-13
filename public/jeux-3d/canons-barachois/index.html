@@ -1147,6 +1147,7 @@ function foudre() {
 }
 
 function verrouiller(tx, ty) {
+  aTire = true;
   if (etat !== 'jeu') return;
   let p = visee(tx, ty);
   if (modeFacile() || lunetteActive) { let best = null, bd = 64; for (const s of navires) { if (s.etat !== 'nav' || s.ami || s.demo) continue; const pr = predire(s, fuseDur() + 0.4); const d = Math.hypot(pr.x - p.x, (pr.y - p.y) * 1.6); if (d < bd) { bd = d; best = pr; } } if (best && modeFacile()) p = visee(best.x, best.y); }
@@ -1188,6 +1189,13 @@ function tirerCanon(c) {
   setTimeout(() => etat !== 'menu' && sfx('chargement', 0.45, 1, Math.min(2.4, cadence() * 0.9)), 650);
   if (fx) fx.joue('secousse', { force: 0.3 });
   echo(m.x, m.y, 'braises', 0.6); evt('trouve', { x: m.x, y: m.y - 30 });
+}
+const IND = window.KwFX_BOUCLES ? KwFX_BOUCLES.creerIndices({ delai: 8000 }) : null; let aTire = false;
+function indiceNavire(dt) { // indices temporisés (KwFX Boucles) : lueur, lueur forte, phrase courte ; remis à zéro à chaque tir ; ?indices=0 pour couper
+  if (!IND || /[?&]indices=0/.test(location.search)) return;
+  const r = IND.maj(dt * 1000, aTire); aTire = false; if (!r) return;
+  const c = navires.find(s => s.etat === 'nav' && s.Z > 0); if (!c) return; const e = ecran(c.X, c.Z);
+  popup(r.niveau === 3 ? 'Touche un navire pour tirer' : '👆', Math.max(60, Math.min(W - 60, e.x)), Math.max(80, Math.min(H - 120, e.y - 30)), '#fff2c0', r.niveau === 3 ? 2600 : 1400);
 }
 function tirer(tx, ty) { verrouiller(tx, ty); allumer(); }
 // explosions : flash, boule de feu, fumée, braises, onde de choc, lueur sur la scène
@@ -1440,6 +1448,7 @@ function placerRecharges() { assurerPos(); const bp = $('poignees'); bp.innerHTM
 // ---------------------------------------------------------------- partie : déroulement
 let brilleT = 0;
 function majJeu(dt) {
+  indiceNavire(dt);
   // la mer vit même quand rien ne se passe : un éclat de soleil sur l'eau toutes les 2 à 3 s (jamais de silence pendant le jeu)
   brilleT -= dt; if (brilleT <= 0) { brilleT = rnd(1.1, 2.2); echo(rnd(W * 0.08, W * 0.92), rnd(geo.hy + 12, geo.mur - 40), 'etincelles', 0.2); }
   levelT += dt;
@@ -1626,6 +1635,7 @@ requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.jeu = { faireApparaitre, placerNavire, navires, camera, mer, ASSETS, scene, renderer, parler, audio, tampons, VOIX, vivant, etalon, nature, missions, revision, QUIZ, FAITS, get save() { return save; }, graineBaie, creerRngJeu, tirer, meteo, ennemis, lancerBulles, get nb() { return [bulles.length, bullesEm.length, PN.liste.length]; }, detruireCanon, ouvrirRecon, canons, ouvrirQuiz, ouvrirRepar, demarrerDefi: () => { const d = defiDuJour(); demarrer('probleme', d.L0, d); }, get equip() { return equip; }, set munMit(v) { munMit = v; majMun(); }, get defi() { return defi; }, evenement, gerbe, sonPlouf, setHeure(h) { heureJ = h; }, get heure() { return heureJ; }, meteo, planMeteo, intercepter, get ennemis() { return ennemis; }, lancerBoulet, exploserBoulet, salveDuFort, foudre, setBase(o) { Object.assign(meteoBase, o); }, verrouiller, allumer, explosion, ouvrirPlacement, get posCanons() { return posCanons; }, get etat() { return etat; }, get remp() { return remp; }, set remp(v) { remp = v; majRemp(); }, get niveau() { return niveau; }, get navires() { return navires; }, get score() { return score; }, demarrer, tirer, faireApparaitre, lancerNiveau, finDePartie, finDeNiveau, get canons() { return canons; }, geo, ecran, get boulets() { return boulets; }, couler, get file() { return file; }, set munRame(v) { munRame = v; majMun(); }, set munRouge(v) { munRouge = v; majMun(); }, lancerPrecieux, get precieux() { return precieux; }, get coules() { return coulesPartie; }, TYPES, predire, ouvrirRenforts, get serie() { return serie; } };
 </script>
+<script src="../commun/kwelafe-fx-boucles.js?v=1"></script>
 <script src="../commun/kwelafe-fx-gardiens.js?v=1"></script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
