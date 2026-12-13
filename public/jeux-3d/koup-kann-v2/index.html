@@ -620,11 +620,11 @@ function bilanFin() {
   else defiTxt = '✅ Défi du jour déjà réussi';
   sv.sucre += gain;
   let idx = FAITS.findIndex((_, i) => !sv.carnet.includes(i)), neuf = idx >= 0;
-  if (!neuf) idx = Math.floor(Math.random() * FAITS.length); else sv.carnet.push(idx);
+  if (!neuf) idx = Math.floor(Math.random() * FAITS.length); else { sv.carnet.push(idx); gard('savoir', 'fait appris sur la canne', 1); }
   enreg();
   $('gainFin').textContent = '🍬 +' + gain + ' kg de sucre (total : ' + sv.sucre + ')';
   $('defiFin').textContent = defiTxt;
-  $('savoirFin').innerHTML = `<b>Le saviez-vous ?</b>${neuf ? ' <i>(nouveau dans le carnet : ' + sv.carnet.length + '/' + FAITS.length + ')</i>' : ''}<br>${FAITS[idx].t}<br><span>Source : ${FAITS[idx].s}</span>`;
+  $('savoirFin').innerHTML = `<b>Le saviez-vous ?</b>${neuf ? ' <i>(nouveau dans le carnet : ' + sv.carnet.length + '/' + FAITS.length + ')</i>' : ''}<br>${FAITS[idx].t}<br><span>Source : ${FAITS[idx].s}</span>`; try { const b = window.KwFX_GARDIENS && KwFX_GARDIENS.bilan(); if (b && b.total) $('savoirFin').innerHTML += '<br><b>' + b.titre + '</b> ' + b.lignes.map(l => l.texte).join(' · '); } catch (e) {}
   majMenu();
 }
 function montrerFait() {
@@ -693,7 +693,10 @@ function grandChamp() {
   setTimeout(() => { if (etat === 'jeu') surgir('doree'); }, 3000);
   setTimeout(() => { if (etat !== 'jeu') return; const b = boss; boss = null; if (b && b.ratees <= 3) { score += 150; sucreBonus += 12; majScore(); son.bonus(); bandeau('Champ nettoyé ! +150 points', 2.5); } else bandeau('Le champ a gagné… cette fois', 2.5); phase = 'accalmie'; phaseT = 0; niv++; majNiveauHud(); vitesseMusique(); lancerRythme(); }, 9500);
 }
+let gdOk = 0;
+function gard(p, l, n) { const Gd = window.KwFX_GARDIENS; if (!Gd) return; try { if (!gdOk) { gdOk = 1; Gd.declarer({ nom: 'Koup Kann v2', richesse: 'La canne à sucre, cultivée à La Réunion depuis des siècles, et le sucre qui en vient.', menace: 'Si on oublie la culture de la canne et ses gestes, un pan de l\'histoire et du paysage de l\'île disparaît.', action: 'Le joueur coupe, soigne et récolte la canne, et apprend un fait sourcé à chaque partie.', savoir: 'La culture de la canne, ses saisons, ses gestes et son histoire à La Réunion.', responsabilite: 'Chacun peut soutenir les planteurs, goûter les produits péi et transmettre cette histoire.', sources: ['Faits du carnet de Koup Kann v2, avec leur source affichée en fin de partie'], piliers: { nature: 'La canne façonne les paysages et dépend de la pluie et du soleil.', patrimoine: 'Les gestes des coupeurs, transmis de génération en génération.', richesse: 'Une filière qui fait vivre des familles de l\'île.', histoire: 'La canne a marqué toute l\'histoire de Bourbon.', langue: 'Les mots créoles de la coupe et du champ.', gardien: 'Le joueur garde et transmet ce savoir.' } }); } Gd.geste(p, l, n || 1); } catch (e) {} }
 function finDeNiveau() {
+  gard('richesse', 'niveau de canne récolté', 1);
   if (!calme() && niv % 5 === 0) return grandChamp();
   phase = 'speciales'; phaseT = 0; lancerCachalot(); setTimeout(() => { if (etat === 'jeu') surgir('doree'); }, 1800); bandeau('Le cachalot arrive ! Points doublés', 2.5);
   for (let i = 0; i < 6 + Math.min(6, niv); i++) setTimeout(() => { if (etat === 'jeu') surgir('canne'); }, 300 + i * 260);
@@ -1423,6 +1426,8 @@ requestAnimationFrame(boucle);
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
 if (TEST) window.jeu = { get fx() { return fx; }, get sv() { return sv; }, lancerRythme, toucheRond, bilanFin, objets, toScreen, get etat() { return etat; }, demarrer, finPartie, tester, get sol() { return sol; }, lancerCachalot, finDeNiveau, get phase() { return phase; }, get etoilesC() { return etoilesC; }, get mode() { return mode; }, get S() { return S; }, eclabousser, grandChamp, get boss() { return boss; }, nVitre: () => vitre.length, get passVitre() { return passVitre.enabled; }, get vies() { return vies; }, get score() { return score; }, get cannes() { return cannes; }, forcerCoup: () => { charge = RECHARGE; activerCoup(); } };
 </script>
+<script src="../commun/kwelafe-fx-gardiens.js?v=1"></script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
+<script src="kwfx/kwelafe-fx-coeur.js" data-kw-socle></script>
 </body>
 </html>
