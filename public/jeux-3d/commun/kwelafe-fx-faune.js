@@ -168,6 +168,6 @@ function dFourmi(g,x,y,sz,t,dir){g.save();g.translate(x,y);g.scale(dir<0?-1:1,1)
   var API = { version: '1.0', ESPECES: ESPECES, REGLAGES: REGLAGES, SONS: SONS, EFFETS: EFFETS, dessiner: dessiner, plafond: plafond, delaiApparition: delaiApparition,
     ancre: ancre, chanceDegat: chanceDegat, pauseAction: pauseAction, savoir: SAVOIR };
   global.KwFX_FAUNE = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);

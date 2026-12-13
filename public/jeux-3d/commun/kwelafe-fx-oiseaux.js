@@ -51,5 +51,5 @@
   };
   var API = { version: '1.0', charger: charger, dessiner: dessiner, animations: animations, savoir: savoir };
   global.KwFX_OISEAUX = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(savoir, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(savoir, API);
 })(typeof window !== 'undefined' ? window : globalThis);
