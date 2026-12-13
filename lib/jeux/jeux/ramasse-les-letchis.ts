@@ -14,9 +14,22 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, sprite, etoilesPour, text
 import { guepe } from "../commun/dessins";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
 import { cadencePrecieux } from "../commun/cadence-precieux";
+import { chargerKwGardiens, geste as gesteGardiens, lignesBilan, type FicheGardiens } from "../commun/kwgardiens";
 
 // KwFX Perf se charge dès que le jeu est ouvert : il est prêt bien avant la première manche.
 void chargerKwPerf();
+void chargerKwGardiens();
+
+/** Fiche « Gardiens de l'île » : le letchi, fruit de Noël, et les vergers qui le font vivre. */
+const FICHE_GARDIENS: FicheGardiens = {
+  nom: "Kas letchi", richesse: "Le letchi de La Réunion, fruit de Noël récolté de fin novembre à la mi-janvier.",
+  menace: "Si on oublie les vergers et leurs gestes, la récolte de Noël et ses savoirs peuvent se perdre.",
+  action: "Le joueur récolte les letchis et lit à chaque manche réussie une fiche « Lé vré ! » sourcée.",
+  savoir: "La saison, la récolte et les usages du letchi à La Réunion.",
+  responsabilite: "Chacun peut choisir des letchis péi de saison et transmettre ce savoir.",
+  sources: ["Fiches « Lé vré ! » du jeu (CIRAD, Réunion Tourisme, Réussir, DAAF, Atout France)"],
+  piliers: { nature: "Le letchi dépend de la pluie, du vent et des oiseaux du verger.", patrimoine: "Les gestes de la cueillette, transmis de famille en famille.", richesse: "Une récolte qui fait vivre des producteurs de l'île.", histoire: "Le letchi fait partie des fêtes de fin d'année réunionnaises.", langue: "Les mots créoles du verger.", gardien: "Le joueur garde et transmet ce savoir." },
+};
 
 const SONS = "/jeux/sons/rekolt-la/";
 /** Sons récupérés dans la sonothèque KwFX : kayamb, pluie sur tôle, cloche de fin, étoile. */
@@ -521,6 +534,11 @@ class Letchis implements Jeu {
     const jours = jourDeSuite();
     if (jours) lignes.push(`${jours} jours de suite : bravo !`);
     if (this.stats.precieux > 0) lignes.push(`💎 ${this.stats.precieux} letchi${this.stats.precieux > 1 ? "s" : ""} précieux attrapé${this.stats.precieux > 1 ? "s" : ""}`);
+    if (gagne) {
+      if (this.stats.fruits > 0) gesteGardiens(FICHE_GARDIENS, "richesse", "letchis récoltés dans le verger", this.stats.fruits);
+      gesteGardiens(FICHE_GARDIENS, "patrimoine", "fait appris sur le letchi", 1);
+    }
+    for (const l of lignesBilan()) lignes.push("🌿 " + l);
     if (gagne) { this.sonKw("cloche-fin", 0.7); for (let k = 1; k <= etoiles; k++) setTimeout(() => this.sonKw("etoile", 0.7, 1 + k * 0.08), 500 + k * 380); }
     this.c.fin({ gagne, score: this.score, etoiles, lignes, savoir: mort ? undefined : savoirDu(this.niveau), extra: { ltPartie: Date.now() + "-" + Math.floor(this.c.rnd() * 1e6), ltPrecieux: Math.min(3, this.stats.precieux) } });
   }

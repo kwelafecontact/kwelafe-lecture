@@ -1285,7 +1285,7 @@ function finJeu(){
   S.pieces+=gagne+bonus;
   const manq=FAITS.map((_,i)=>i).filter(i=>!S.carnet.includes(i));
   let nouv="";
-  if(manq.length){const i=pick(manq);S.carnet.push(i);nouv="📖 Nouveau fait dans ton carnet !";gard('savoir','fait appris sur les fruits péi',1);}
+  if(manq.length){const i=pick(manq);S.carnet.push(i);nouv="📖 Nouveau fait dans ton carnet !";gard('patrimoine','fait appris sur les fruits péi',1);}
   sauve();
   $("finScore").textContent=G.score+"";
   $("finInfo").innerHTML=(record?"🏆 Nouveau record !<br>":"")+(cal?"🌴 Mi vé zoué trankil · ★ "+S.etoiles+" étoiles au total<br>":"🔥 Mi rode problèm<br>")+G.lvlOk+" niveaux réussis · +"+gagne+" 🪙"+(nouv?"<br>"+nouv:"");
