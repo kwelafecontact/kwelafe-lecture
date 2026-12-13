@@ -336,7 +336,7 @@ const hemi = new THREE.HemisphereLight(0xcfeaff, 0x5a4a38, 1.0); scene.add(hemi)
 const lueur = new THREE.PointLight(0xffa04a, 0, 24, 1.4); scene.add(lueur);
 let W = innerWidth, H = innerHeight, viewH = 10, viewW = 10;
 
-const fx = window.KwFX ? KwFX.init({ theme: 'reunion', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'canons-barachois', complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: !KwPremium.animations() }) : null;
+const fx = window.KwFX ? KwFX.init({ theme: 'reunion', public: 'enfant', manga: 0, mode: 'probleme', support: 'web', jeu: 'canons-barachois', complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: !KwPremium.animations() }) : null;
 if (fx && fx.calque) fx.calque.style.zIndex = '11';
 // Maître de jeu d'iakwfx : mesure le plaisir de jeu (jamais bloquant)
 try { if (fx && fx.iakwfx && window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'canons-barachois' }).maitre({ auto: true, journal: false }); } catch (e) { /* jamais bloquant */ }
