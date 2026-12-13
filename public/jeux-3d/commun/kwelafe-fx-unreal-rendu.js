@@ -27,7 +27,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_UNREAL_RENDU) return;
-  var VERSION = '1.0', DATE = '2026-12-13', EPS = 1e-9, PI = Math.PI;
+  var VERSION = '1.3', DATE = '2026-12-13', EPS = 1e-9, PI = Math.PI;
 
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -152,6 +152,26 @@
   }
   function poidsHistorique(vitessePixels, o) { o = o || {}; var mn = o.min != null ? o.min : 0.1, mx = o.max != null ? o.max : 1, k = o.vitesseMax != null ? o.vitesseMax : 8; return lerp(mn, mx, borne(Math.abs(vitessePixels) / k, 0, 1)); }
 
+
+  /* ============================== VECTEURS DE MOUVEMENT (caméra) ============================== */
+  /* Reprojection : pour un pixel (u, v dans 0..1) de profondeur `prof` (0..1, tampon de profondeur), retrouve où ce point du monde
+     était à l'image précédente. Matrices en colonnes (16 nombres, comme three.js). `invVP` = inverse de (projection x vue) actuelle,
+     `vpPrec` = (projection x vue) de l'image précédente, toutes deux SANS jitter. Ne couvre que le mouvement de la caméra :
+     un objet qui bouge tout seul (coursier, hélico) n'a pas de vecteur propre. */
+  function mulMat4Vec4(m, x, y, z, w) {
+    return [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w,
+            m[2] * x + m[6] * y + m[10] * z + m[14] * w, m[3] * x + m[7] * y + m[11] * z + m[15] * w];
+  }
+  function reprojeter(u, v, prof, invVP, vpPrec) {
+    var w = mulMat4Vec4(invVP, u * 2 - 1, v * 2 - 1, prof * 2 - 1, 1), iw = 1 / (Math.abs(w[3]) < 1e-12 ? 1e-12 : w[3]);
+    var p = mulMat4Vec4(vpPrec, w[0] * iw, w[1] * iw, w[2] * iw, 1);
+    if (p[3] <= 0) return { u: u, v: v, ok: false };
+    var pu = (p[0] / p[3]) * 0.5 + 0.5, pv = (p[1] / p[3]) * 0.5 + 0.5;
+    return { u: pu, v: pv, ok: pu >= 0 && pu <= 1 && pv >= 0 && pv <= 1 };
+  }
+  /* Vecteur de mouvement à la façon d'Unreal : position actuelle moins position précédente, en uv. */
+  function vecteurMouvement(u, v, prof, invVP, vpPrec) { var r = reprojeter(u, v, prof, invVP, vpPrec); return [u - r.u, v - r.v]; }
+
   /* ============================== AMBIANCE PAR HARMONIQUES SPHÉRIQUES (SH9) ============================== */
   var SH_BASE = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274];
   function shBase(n) {                          // ordre : Y00, Y1-1 (y), Y10 (z), Y11 (x), Y2-2 (xy), Y2-1 (yz), Y20, Y21 (xz), Y22
@@ -235,8 +255,40 @@
     return s > EPS ? [w[0] / s, w[1] / s, w[2] / s] : [0, 1, 0];
   }
 
+  /* Étalonnage des couleurs (post-process volume d'Unreal, lot 4) : température, lift / gamma / gain, contraste, saturation, vignette, grain.
+   * Ordre fixe : température, lift et gain, gamma, contraste, saturation, vignette, grain. Entrée et sortie en espace d'affichage (0 à 1). */
+  function gradation(c, uv, p) {
+    p = p || {};
+    var gain = p.gain || [1, 1, 1], lift = p.lift || [0, 0, 0], gam = p.gamma || [1, 1, 1];
+    var sat = p.saturation != null ? p.saturation : 1, ctr = p.contraste != null ? p.contraste : 1, temp = p.temperature || 0;
+    var vig = p.vignette || 0, gr = p.grain || 0, graine = p.graine || 0;
+    var r = [c[0] * (1 + 0.1 * temp), c[1], c[2] * (1 - 0.1 * temp)];
+    for (var i = 0; i < 3; i++) {
+      var x = r[i] * gain[i] + lift[i] * (1 - r[i]);
+      x = Math.pow(Math.max(x, 0), 1 / gam[i]);
+      r[i] = (x - 0.5) * ctr + 0.5;
+    }
+    var l = 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2];
+    for (var j = 0; j < 3; j++) r[j] = l + (r[j] - l) * sat;
+    var dx = (uv ? uv[0] : 0.5) - 0.5, dy = (uv ? uv[1] : 0.5) - 0.5, d = Math.sqrt(dx * dx + dy * dy) * 1.41421356;
+    var t = borne((d - 0.35) / (1 - 0.35), 0, 1), fv = 1 - vig * (t * t * (3 - 2 * t));
+    var g = 0;
+    if (gr) { var h = Math.sin((uv ? uv[0] : 0) * 12.9898 + (uv ? uv[1] : 0) * 78.233 + graine) * 43758.5453; g = (h - Math.floor(h) - 0.5) * gr; }
+    for (var k = 0; k < 3; k++) r[k] = borne(r[k] * fv + g, 0, 1);
+    return r;
+  }
+
   /* ============================== GLSL (WebGL2, GLSL ES 3.00) ============================== */
   var GLSL = {
+    grade: 'vec3 kwGrade(vec3 c, vec2 uv, vec3 gain, vec3 lift, vec3 gam, float sat, float ctr, float temp, float vig, float gr, float graine){\n' +
+      '  c = vec3(c.r*(1.0+0.1*temp), c.g, c.b*(1.0-0.1*temp));\n' +
+      '  c = c*gain + lift*(1.0-c);\n' +
+      '  c = pow(max(c, vec3(0.0)), 1.0/gam);\n' +
+      '  c = (c-0.5)*ctr+0.5;\n' +
+      '  float l = dot(c, vec3(0.2126,0.7152,0.0722)); c = vec3(l) + (c-vec3(l))*sat;\n' +
+      '  float d = length(uv-0.5)*1.41421356; float t = clamp((d-0.35)/0.65, 0.0, 1.0); c *= 1.0 - vig*(t*t*(3.0-2.0*t));\n' +
+      '  if (gr > 0.0) { float h = sin(uv.x*12.9898+uv.y*78.233+graine)*43758.5453; c += (fract(h)-0.5)*gr; }\n' +
+      '  return clamp(c, 0.0, 1.0); }\n',
     aces: 'vec3 kwAces(vec3 x){ x = max(x, vec3(0.0)); return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }\n',
     fresnel: 'float kwFresnel(float cosTheta, float f0){ float m = 1.0 - clamp(cosTheta, 0.0, 1.0); float m2 = m*m; return f0 + (1.0 - f0) * m2*m2*m; }\n',
     sh9: 'uniform vec3 kwSH[9];\n' +
@@ -258,19 +310,111 @@
       '  for (int i = 0; i < 64; i++){ if (i >= pas || h <= s) break; h -= dh; cur -= duv; s = textureLod(hm, cur, 0.0).r; }\n' +
       '  vec2 prev = cur + duv; float apres = s - h, avant = textureLod(hm, prev, 0.0).r - (h + dh);\n' +
       '  return mix(cur, prev, clamp(apres / (apres - avant + 1e-6), 0.0, 1.0));\n}\n',
-    taa: 'vec3 kwTaaClamp(vec3 h, vec3 mn, vec3 mx){ return clamp(h, mn, mx); }\n' +
-      'vec3 kwTaaResoudre(vec3 cur, vec3 mn, vec3 mx, vec3 hist, float w){ return mix(cur, kwTaaClamp(hist, mn, mx), clamp(w, 0.0, 0.98)); }\n' +
-      'vec3 kwTaaPasse(sampler2D tCur, sampler2D tHist, vec2 uv, vec2 texel, float w){\n' +
-      '  vec3 c = texture(tCur, uv).rgb, mn = c, mx = c;\n' +
-      '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec3 n = texture(tCur, uv + vec2(float(i), float(j)) * texel).rgb; mn = min(mn, n); mx = max(mx, n); }\n' +
-      '  return kwTaaResoudre(c, mn, mx, texture(tHist, uv).rgb, w);\n}\n',
+    taaFn: 'vec3 kwTaaClamp(vec3 h, vec3 mn, vec3 mx){ return clamp(h, mn, mx); }\n' +
+      'vec3 kwTaaResoudre(vec3 cur, vec3 mn, vec3 mx, vec3 hist, float w){ return mix(cur, kwTaaClamp(hist, mn, mx), clamp(w, 0.0, 0.98)); }\n',
+    taa: null,
     ditherFondu: 'float kwBayer4(vec2 fc){\n' +
       '  ivec2 q = ivec2(mod(fc, 4.0));\n' +
       '  float m[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);\n' +
       '  return (m[q.x + q.y*4] + 0.5) / 16.0;\n}\n' +
       'bool kwFonduPointille(float alpha, vec2 fc){ return alpha > kwBayer4(fc); }\n'
   };
-  GLSL.tout = [GLSL.aces, GLSL.fresnel, GLSL.sh9, GLSL.brouillardHauteur, GLSL.triplanar, GLSL.pom, GLSL.ditherFondu, GLSL.taa].join('\n');
+  GLSL.taa = GLSL.taaFn +
+    'vec3 kwTaaPasse(sampler2D tCur, sampler2D tHist, vec2 uv, vec2 texel, float w){\n' +
+    '  vec3 c = texture(tCur, uv).rgb, mn = c, mx = c;\n' +
+    '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec3 n = texture(tCur, uv + vec2(float(i), float(j)) * texel).rgb; mn = min(mn, n); mx = max(mx, n); }\n' +
+    '  return kwTaaResoudre(c, mn, mx, texture(tHist, uv).rgb, w);\n}\n';
+  GLSL.reproj = 'vec2 kwReproj(float d, vec2 uv, mat4 invVP, mat4 vpPrec, out float ok){\n' +
+    '  vec4 w = invVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); w /= w.w;\n' +
+    '  vec4 p = vpPrec * w; vec2 q = p.xy / max(p.w, 1e-6) * 0.5 + 0.5;\n' +
+    '  ok = step(0.0, p.w) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0); return q;\n}\n';
+  /* Passe TAA avec vecteurs de mouvement : l'historique est lu là où le point se trouvait, écrêté par le voisinage, et son poids
+     baisse quand le déplacement (en pixels) grandit. Hors écran ou derrière la caméra : image actuelle seule. */
+  GLSL.taaMouvCorps =
+    'vec3 kwTaaMouv(sampler2D tCur, sampler2D tHist, sampler2D tProf, vec2 uv, vec2 texel, mat4 invVP, mat4 vpPrec, float wRepos){\n' +
+    '  vec3 c = texture(tCur, uv).rgb, mn = c, mx = c;\n' +
+    '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec3 n = texture(tCur, uv + vec2(float(i), float(j)) * texel).rgb; mn = min(mn, n); mx = max(mx, n); }\n' +
+    '  float ok; vec2 q = kwReproj(texture(tProf, uv).r, uv, invVP, vpPrec, ok);\n' +
+    '  float px = length((uv - q) / texel); float w = wRepos * (1.0 - clamp(px / 8.0, 0.0, 1.0) * 0.9) * ok;\n' +
+    '  return kwTaaResoudre(c, mn, mx, texture(tHist, q).rgb, w);\n}\n';
+  /* ---- lot 5 : effets d'image (flou de mouvement, aberration, fantômes de lentille), principes publiés, aucun code de moteur ---- */
+  GLSL.flouMouv =
+    'vec3 kwFlouMouv(sampler2D t, vec2 uv, vec2 mouv, float force, int n){\n' +
+    '  float len = length(mouv); mouv *= (len > 0.06) ? 0.06 / len : 1.0;\n' +
+    '  vec3 s = vec3(0.0); int m = min(max(n, 2), 16);\n' +
+    '  for (int i = 0; i < 16; i++){ if (i >= m) break; float k = float(i) / float(m - 1) - 0.5; s += texture(t, clamp(uv + mouv * force * k, vec2(0.001), vec2(0.999))).rgb; }\n' +
+    '  return s / float(m);\n}\n';
+  GLSL.aberration =
+    'vec2 kwAberrationDecalage(vec2 uv, float force){ vec2 d = uv - 0.5; return d * force * dot(d, d) * 4.0; }\n' +
+    'vec3 kwAberration(sampler2D t, vec2 uv, float force){ vec2 o = kwAberrationDecalage(uv, force); return vec3(texture(t, uv + o).r, texture(t, uv).g, texture(t, uv - o).b); }\n';
+  GLSL.fantomes =
+    'vec2 kwFantomeUV(vec2 uv, float i, float disp){ return uv + (vec2(0.5) - uv) * (i * disp); }\n' +
+    'float kwFantomePoids(float i){ return 1.0 / (1.0 + i); }\n';
+  GLSL.occlusion =
+    'float kwAO(sampler2D tProf, vec2 uv, float rayonUV, float rayonMonde, float biais, float force, int n){\n' +
+    '  float zc = texture(tProf, uv).r, o = 0.0; int m = min(max(n, 4), 24);\n' +
+    '  for (int i = 0; i < 24; i++){ if (i >= m) break; float k = (float(i) + 0.5) / float(m); float r = sqrt(k) * rayonUV, a = float(i) * 2.399963;\n' +
+    '    float d = zc - texture(tProf, uv + vec2(cos(a), sin(a)) * r).r;\n' +
+    '    o += (d > biais) ? 1.0 - clamp((d - biais) / rayonMonde, 0.0, 1.0) : 0.0; }\n' +
+    '  return 1.0 - clamp(force * o / float(m), 0.0, 1.0);\n}\n';
+  GLSL.taaMouv = GLSL.taaFn + GLSL.reproj + GLSL.taaMouvCorps;   // autonome ; `tout` assemble les mêmes morceaux sans doublon
+  GLSL.tout = [GLSL.aces, GLSL.grade, GLSL.fresnel, GLSL.sh9, GLSL.brouillardHauteur, GLSL.triplanar, GLSL.pom, GLSL.ditherFondu, GLSL.taa, GLSL.reproj, GLSL.taaMouvCorps, GLSL.flouMouv, GLSL.aberration, GLSL.fantomes, GLSL.occlusion].join('\n');
+
+
+  /* ============================== TAA COMPLET (jitter + vecteurs de mouvement + historique) ============================== */
+  /* À brancher entre le rendu de la scène (dans une cible avec texture de profondeur) et la dernière passe plein écran.
+       var T = KwFX_UNREAL_RENDU.taaCreer(THREE, { poidsRepos: 0.9, sequence: 8 });
+       // chaque image : T.debut(camera, largeur, hauteur);  rendu scène -> cible ;  var tex = T.resoudre(renderer, cible.texture, cible.depthTexture);  T.fin(camera);
+       // puis utiliser `tex` à la place de cible.texture.
+     Seul le mouvement de la caméra est compensé ; `T.reinitialiser()` après un changement de taille (fait tout seul si la taille change). */
+  function taaCreer(THREE, o) {
+    o = o || {};
+    var T = { actif: true, poidsRepos: o.poidsRepos != null ? o.poidsRepos : 0.9, sequence: o.sequence || 8, image: 0, w: 0, h: 0, jit: [0, 0],
+      valide: false, rt: [null, null], cur: 0, vpPrec: new THREE.Matrix4(), vpAct: new THREE.Matrix4(), invVP: new THREE.Matrix4(), ref: new THREE.PerspectiveCamera() };
+    var scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+      uniforms: { tCur: { value: null }, tHist: { value: null }, tProf: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) },
+        uInvVP: { value: T.invVP }, uVpPrec: { value: T.vpPrec }, uW: { value: T.poidsRepos } },
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: 'uniform sampler2D tCur,tHist,tProf;uniform vec2 uTexel;uniform mat4 uInvVP,uVpPrec;uniform float uW;varying vec2 vUv;\n' +
+        GLSL.taaMouv.replace(/texture\(/g, 'texture2D(') + 'void main(){gl_FragColor=vec4(kwTaaMouv(tCur,tHist,tProf,vUv,uTexel,uInvVP,uVpPrec,uW),1.);}' });
+    var quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; scene.add(quad);
+    function cible(w, h) { return new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: false }); }
+    T.reinitialiser = function () { T.valide = false; T.image = 0; };
+    /* Début d'image : calcule la matrice SANS jitter (caméra de référence), puis applique le décalage de Halton. */
+    T.debut = function (camera, w, h) {
+      if (!T.actif) return;
+      T.ref.fov = camera.fov; T.ref.aspect = camera.aspect; T.ref.near = camera.near; T.ref.far = camera.far; T.ref.updateProjectionMatrix();
+      camera.updateMatrixWorld(); T.vpAct.multiplyMatrices(T.ref.projectionMatrix, camera.matrixWorldInverse);
+      T.jit = appliquerJitter(camera, w, h, T.image++, T.sequence);
+    };
+    T.fin = function (camera) { if (T.actif) effacerJitter(camera); };
+    T.resoudre = function (renderer, texCouleur, texProfondeur) {
+      if (!T.actif) return texCouleur;
+      var w = texCouleur.image && texCouleur.image.width || T.w, h = texCouleur.image && texCouleur.image.height || T.h;
+      var transition = false;
+      if (!T.rt[0]) {
+        for (var i = 0; i < 2; i++) T.rt[i] = cible(w, h);
+        T.w = w; T.h = h; T.valide = false;
+      } else if (T.w !== w || T.h !== h) {
+        /* Résolution dynamique (KwFX Perf, Échelle) : l'historique se relit en coordonnées d'écran (uv), il reste donc valable à une autre taille.
+           On ne jette que la cible où l'on va écrire ; l'autre est refaite à l'image suivante. Poids réduit une image pour masquer le flou du rééchantillonnage. */
+        T.rt[1 - T.cur].dispose(); T.rt[1 - T.cur] = cible(w, h);
+        T.w = w; T.h = h; T.changements = (T.changements || 0) + 1; transition = T.valide;
+      } else if (T.rt[1 - T.cur].width !== w || T.rt[1 - T.cur].height !== h) {
+        T.rt[1 - T.cur].dispose(); T.rt[1 - T.cur] = cible(w, h);
+      }
+      var lit = T.rt[T.cur], ecrit = T.rt[1 - T.cur];
+      T.invVP.copy(T.vpAct).invert();
+      mat.uniforms.tCur.value = texCouleur; mat.uniforms.tProf.value = texProfondeur; mat.uniforms.tHist.value = lit.texture;
+      mat.uniforms.uTexel.value.set(1 / w, 1 / h); mat.uniforms.uW.value = T.poidsUtilise = T.valide ? (transition ? T.poidsRepos * 0.6 : T.poidsRepos) : 0;
+      var ancien = renderer.getRenderTarget();
+      renderer.setRenderTarget(ecrit); renderer.render(scene, cam); renderer.setRenderTarget(ancien);
+      T.cur = 1 - T.cur; T.vpPrec.copy(T.vpAct); T.valide = true;
+      return ecrit.texture;
+    };
+    return T;
+  }
 
   var SAVOIR = {
     sujet: 'techniques-unreal-rendu', version: VERSION, date: DATE, moduleNom: 'kwelafe-fx-unreal-rendu.js',
@@ -279,19 +423,69 @@
       { id: 'lod', nom: 'LOD et HLOD', regle: 'Choisir le LOD par la taille à l\'écran (pas par la distance seule), avec hystérésis de 10 à 15 % ; regrouper les objets lointains en une grappe dessinée d\'un seul bloc.' },
       { id: 'ombres', nom: 'Ombres en cascade', regle: 'Coupes mi-logarithmiques, sphère englobante stable, centre calé sur les texels de l\'ombre : aucun scintillement quand la caméra bouge.' },
       { id: 'ambiance', nom: 'Ambiance et brouillard', regle: 'Lumière ambiante tirée du ciel par SH9 ; brouillard plus dense près du sol, intégré exactement le long du rayon.' },
+      { id: 'taa-mouvement', nom: 'TAA et vecteurs de mouvement', regle: 'Jitter de Halton sur une caméra de référence, historique relu là où le point était (reprojection depuis la profondeur), écrêté par le voisinage 3x3 ; seul le mouvement de la caméra est compensé, pas celui des objets.' },
+      { id: 'etalonnage', nom: 'Étalonnage des couleurs', regle: 'Température, lift / gamma / gain, contraste, saturation, vignette et grain dans cet ordre, en espace d\'affichage (0 à 1) ; un seul passage à la fin du rendu, pas un par effet.' },
+      { id: 'effets-image', nom: 'Flou de mouvement, aberration, fantômes', regle: 'Flou de mouvement de caméra : moyenner l\'image le long du vecteur de mouvement, longueur limitée à 6 % de l\'écran, force 0,5 typique, jamais sur un objet qui bouge seul (il n\'a pas de vecteur). Aberration chromatique très douce, plus forte vers les bords. Fantômes de lentille symétriques autour du centre, de plus en plus faibles. Tous trois coupables et réglables, aucun par défaut sur un jeu d\'enfants.' },
+      { id: 'occlusion', nom: 'Occlusion ambiante', regle: 'Comparer la profondeur linéaire du point à celle de ses voisins sur un disque de Vogel fixe (sans bruit, donc sans grésillement) : un voisin plus proche l\'assombrit, sauf s\'il est au-delà du rayon monde (pas de halo autour des silhouettes). Rayon en écran 2 % environ, 12 échantillons, à couper en premier quand l\'image ralentit. Se multiplie sur la lumière ambiante, jamais sur le soleil direct.' },
       { id: 'exposition', nom: 'Exposition et tonemapping', regle: 'Exposition automatique en vues (EV), plus rapide vers le clair que vers le sombre ; ACES pour la sortie.' }
     ],
     regles: ['Aucun code d\'Unreal Engine n\'est repris.', 'WebGL2 requis pour le GLSL, repli sur le rendu actuel du jeu sinon.', 'Ne pas empiler avec KwFX Cinéma (qui a déjà son tonemapping) sans les comparer à l\'œil.', 'Le jitter n\'est pas du TAA : il manque la passe de résolution.'],
-    pieges: ['Le LOD par taille à l\'écran dépend du champ de vision : recalculer quand il change.', 'Les cascades supposent une lumière directionnelle.', 'Aucune mesure d\'images par seconde sur iPhone ou iPad.'],
+    pieges: ['Le LOD par taille à l\'écran dépend du champ de vision : recalculer quand il change.', 'Les cascades supposent une lumière directionnelle.', 'Aucune mesure d\'images par seconde sur iPhone ou iPad.', 'Le flou de mouvement lit N échantillons par pixel (8 par défaut, 16 au plus) : à couper le premier quand l\'image ralentit.', 'Le TAA garde son historique quand la résolution dynamique change (poids réduit une image) ; si la taille change à chaque image, le flou de rééchantillonnage s\'accumule : fixer la résolution par paliers.'],
     sources: ['Dimitrov, « Cascaded Shadow Maps », NVIDIA 2007', 'Ramamoorthi et Hanrahan, « An Efficient Representation for Irradiance Environment Maps », 2001', 'Tatarchuk, « Practical Parallax Occlusion Mapping », 2006', 'Narkowicz, « ACES Filmic Tone Mapping Curve », 2016', 'Documentation d\'Unreal Engine : HLOD, Exponential Height Fog, Auto Exposure, Cascaded Shadow Maps']
   };
+
+
+  /* ============================== EFFETS D'IMAGE (lot 5) ============================== */
+  /* Flou de mouvement de caméra : on moyenne l'image le long du vecteur de mouvement (celui de `vecteurMouvement`), comme un obturateur ouvert.
+     ech(u, v) → [r,g,b] ; mouv en uv ; force = part du mouvement gardée (0 aucun flou, 1 obturateur grand ouvert, 0,5 typique).
+     La longueur du mouvement est limitée à `max` (0,06 d'écran) : un saut de caméra ne bave pas sur tout l'écran. */
+  function limiterMouvement(mouv, max) {
+    max = max != null ? max : 0.06; var l = Math.sqrt(mouv[0] * mouv[0] + mouv[1] * mouv[1]);
+    return l > max ? [mouv[0] * max / l, mouv[1] * max / l] : [mouv[0], mouv[1]];
+  }
+  function flouMouvement(ech, uv, mouv, force, n) {
+    var m = Math.min(16, Math.max(2, n | 0 || 8)), d = limiterMouvement(mouv), f = force != null ? force : 0.5, s = [0, 0, 0], i, k, c, u, v;
+    for (i = 0; i < m; i++) {
+      k = i / (m - 1) - 0.5; u = borne(uv[0] + d[0] * f * k, 0.001, 0.999); v = borne(uv[1] + d[1] * f * k, 0.001, 0.999);
+      c = ech(u, v); s[0] += c[0]; s[1] += c[1]; s[2] += c[2];
+    }
+    return [s[0] / m, s[1] / m, s[2] / m];
+  }
+  /* Aberration chromatique : le rouge et le bleu s'écartent du centre, de plus en plus vers les bords (lentille bon marché). Gardée très douce. */
+  function aberrationDecalage(uv, force) { var dx = uv[0] - 0.5, dy = uv[1] - 0.5, k = force * (dx * dx + dy * dy) * 4; return [dx * k, dy * k]; }
+  function aberration(ech, uv, force) {
+    var o = aberrationDecalage(uv, force);
+    return [ech(uv[0] + o[0], uv[1] + o[1])[0], ech(uv[0], uv[1])[1], ech(uv[0] - o[0], uv[1] - o[1])[2]];
+  }
+  /* Fantômes de lentille : des reflets du soleil placés symétriquement par rapport au centre de l'écran, de plus en plus faibles. */
+  function fantomes(uv, n, dispersion) {
+    var r = [], i, d = dispersion != null ? dispersion : 0.35;
+    for (i = 1; i <= (n || 3); i++) r.push({ u: uv[0] + (0.5 - uv[0]) * i * d, v: uv[1] + (0.5 - uv[1]) * i * d, poids: 1 / (1 + i) });
+    return r;
+  }
+
+  /* Occlusion ambiante par la profondeur : les creux et les pieds d'objets s'assombrissent. `prof(u, v)` rend la profondeur LINÉAIRE (distance à la caméra).
+     Des voisins plus proches que le point (écart > biais) l'occultent, de moins en moins s'ils sont loin devant (au-delà de rayonMonde : ignorés, pas de halo autour des silhouettes).
+     Disque de Vogel fixe (sans bruit) : l'image ne grésille pas. Retourne 1 (aucune occlusion) à 0. */
+  function occlusionAmbiante(prof, uv, p) {
+    p = p || {}; var n = Math.min(24, Math.max(4, (p.echantillons | 0) || 12)), r = p.rayonUV != null ? p.rayonUV : 0.02, rm = p.rayonMonde != null ? p.rayonMonde : 1,
+      b = p.biais != null ? p.biais : 0.02, f = p.force != null ? p.force : 1, zc = prof(uv[0], uv[1]), o = 0, i, k, rr, a, d;
+    for (i = 0; i < n; i++) {
+      k = (i + 0.5) / n; rr = Math.sqrt(k) * r; a = i * 2.399963;
+      d = zc - prof(uv[0] + Math.cos(a) * rr, uv[1] + Math.sin(a) * rr);
+      o += d > b ? 1 - borne((d - b) / rm, 0, 1) : 0;
+    }
+    return 1 - borne(f * o / n, 0, 1);
+  }
 
   var API = {
     version: VERSION, tailleEcran: tailleEcran, choisirLOD: choisirLOD, fonduLOD: fonduLOD, bayer4: bayer4, fonduPointille: fonduPointille,
     regrouperHLOD: regrouperHLOD, choisirHLOD: choisirHLOD, coupesCascade: coupesCascade, sphereTranche: sphereTranche, cascades: cascades,
     halton: halton, jitter: jitter, appliquerJitter: appliquerJitter, effacerJitter: effacerJitter, poidsHistorique: poidsHistorique, resoudreTAA: resoudreTAA,
+    reprojeter: reprojeter, vecteurMouvement: vecteurMouvement, taaCreer: taaCreer,
+    flouMouvement: flouMouvement, limiterMouvement: limiterMouvement, aberration: aberration, aberrationDecalage: aberrationDecalage, fantomes: fantomes, occlusionAmbiante: occlusionAmbiante,
     sh9: sh9, brouillardHauteur: brouillardHauteur, luminanceMoyenne: luminanceMoyenne, expositionAuto: expositionAuto,
-    aces: aces, fresnelSchlick: fresnelSchlick, poidsTriplanaire: poidsTriplanaire, glsl: GLSL, savoir: SAVOIR
+    aces: aces, gradation: gradation, fresnelSchlick: fresnelSchlick, poidsTriplanaire: poidsTriplanaire, glsl: GLSL, savoir: SAVOIR
   };
   global.KwFX_UNREAL_RENDU = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
