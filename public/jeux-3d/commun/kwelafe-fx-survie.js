@@ -132,6 +132,6 @@
   var API = { version: '1.0', NOMS: NOMS, RECETTES: RECETTES, CAPACITE: CAPACITE, peutFabriquer: peutFabriquer, fabriquer: fabriquer, utiliser: utiliser, capacite: capacite,
     peche: peche, chaleur: chaleur, cyclone: cyclone, phaseCyclone: phaseCyclone, degatsCyclone: degatsCyclone, stocker: stocker, savoir: SAVOIR };
   global.KwFX_SURVIE = API;
-  if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
+  if (global.KwFX_SAVOIRS && typeof global.KwFX_SAVOIRS.ajouter === 'function') global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);
