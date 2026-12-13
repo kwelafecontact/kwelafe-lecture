@@ -747,6 +747,23 @@ class Lave implements Jeu {
       ctx.fillStyle = r > 0.3 ? "#ffb347" : "#ff5a3c"; arrondi(ctx, x + 2, y + 2, Math.max(8, (w - 4) * r), 16, 8); ctx.fill();
       ctx.font = `800 12px ${POLICE}`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(pluriel(this.restants()), cx, y + 10);
     }
+    this.lueur(ctx);
+  }
+  // Essai : lueur de la lave (opt-in, ?lueur=1). Copie réduite de l'image, assombrie par multiplication pour ne garder que les zones vives, puis ajoutée en « lighter ». Sans ctx.filter (absent de Safari).
+  private lueurCv: HTMLCanvasElement | null = null;
+  private lueurOn = typeof location !== "undefined" && /[?&]lueur=1/.test(location.search);
+  lueur(ctx: CanvasRenderingContext2D) {
+    if (!this.lueurOn) return;
+    try {
+      const src = ctx.canvas, w = Math.max(8, Math.round(src.width / 6)), h = Math.max(8, Math.round(src.height / 6));
+      if (!this.lueurCv) this.lueurCv = document.createElement("canvas");
+      const cv = this.lueurCv; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const g = cv.getContext("2d"); if (!g) return;
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, w, h);
+      g.globalCompositeOperation = "multiply"; g.drawImage(cv, 0, 0); g.drawImage(cv, 0, 0);   // seuil : les zones sombres s'éteignent
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.9; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(cv, 0, 0, w, h, 0, 0, src.width, src.height); ctx.restore();
+    } catch { this.lueurOn = false; }
   }
   instantane(): Etat | null { return this.fini || this.gagne || this.perdu ? null : { v: 1, r: this.cases.map((c) => c.r), tours: this.tours, indices: this.indices, ltPris: this.ltPris, ltPartie: this.ltPartie }; }
   restaurer(e: unknown) {
