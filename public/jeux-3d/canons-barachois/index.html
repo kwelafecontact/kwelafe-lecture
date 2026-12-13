@@ -1597,9 +1597,15 @@ let gpuPerdu = false;
 const cvGl = renderer.domElement;
 cvGl.addEventListener('webglcontextlost', e => { e.preventDefault(); gpuPerdu = true; if (etat === 'jeu') $('btnPause').click(); }, false);
 cvGl.addEventListener('webglcontextrestored', () => { try { fabriquerEnv(); resize(); } catch (err) {} gpuPerdu = false; if (adapt) adapt.reset(); }, false);
+let statP = null, statEl = null, statN = 0; const STAT = /[?&]stat=1/.test(location.search);
+function statUnreal(brut) { // « stat unit » (KwFX Unreal) : moyenne, 95e et 99e centile de l'image, affichée avec ?stat=1
+  if (!STAT || !window.KwFX_UNREAL) return;
+  if (!statP) { statP = KwFX_UNREAL.profil({ fenetre: 90 }); statEl = document.createElement('div'); statEl.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:60;font:12px monospace;color:#9fffa8;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none'; document.body.appendChild(statEl); }
+  statP.image(brut * 1000); if (++statN % 20 === 0) statEl.textContent = statP.texte();
+}
 function boucle() {
   if (gpuPerdu) { horloge.getDelta(); requestAnimationFrame(boucle); return; }
-  const brut = horloge.getDelta(); let dt = Math.min(0.05, brut); tEcoule += dt;
+  const brut = horloge.getDelta(); let dt = Math.min(0.05, brut); tEcoule += dt; statUnreal(brut);
   if (adapt) adapt.tick(brut); if (PQ) PQ.image(brut * 1000); etalon.maj(brut > 0.25 ? 0 : brut, { heure: heureJ, nuit, pluie: meteo.pluie, orage: meteo.orage, brume: meteo.brume, remparts: etat === 'jeu' ? remp : 100 });
   if (ralenti > 0) { ralenti -= dt; dt *= 0.35; }
   if (etat === 'jeu') majJeu(dt);
@@ -1638,5 +1644,6 @@ if (TEST) window.jeu = { faireApparaitre, placerNavire, navires, camera, mer, AS
 <script src="../commun/kwelafe-fx-boucles.js?v=1"></script>
 <script src="../commun/kwelafe-fx-gardiens.js?v=1"></script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
+<script src="kwfx/kwelafe-fx-coeur.js" data-kw-socle></script>
 </body>
 </html>
