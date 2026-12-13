@@ -78,7 +78,7 @@ export default async function Admin() {
         <header className="entete"><h1>Espace éditeur</h1></header>
 
         <nav className="sommaire-admin" aria-label="Sommaire">
-          <a href="#mes-livres">📚 Mes livres</a><a href="#importer">📥 Importer</a><a href="#etabs">🏫 Établissements</a><a href="#ressources">🗂️ Ressources</a><a href="#codes">🔑 Codes</a>
+          <a href="#mes-livres">📚 Mes livres</a><a href="#importer">📥 Importer</a><a href="#etabs">🏫 Établissements</a><a href="#ressources">🗂️ Ressources</a><a href="/admin/savoirs">🌿 Savoirs péi</a><a href="#codes">🔑 Codes</a>
         </nav>
 
         <section className="panneau" id="tableau-de-bord">
