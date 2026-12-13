@@ -775,6 +775,8 @@ function melange(auto){
   for(let c=0;c<NB;c++)for(let r=0;r<NR;r++){const k=G.grid[c][r];k.vx=c;k.vy=r;k.sc=.6;}
   pop(auto?"On mélange l'étal !":"Mélangé !",W/2,OY-12,"#b8f0ff",30);sfx("melange");
 }
+let gdOk=0;
+function gard(p,l,n){const Gd=window.KwFX_GARDIENS;if(!Gd)return;try{if(!gdOk){gdOk=1;Gd.declarer({nom:'Cascade Péi v2',richesse:'Les fruits de La Réunion : ananas Victoria, letchi, mangue, goyave, une richesse de l\'île.',menace:'Si on les oublie, les fruits péi et leurs savoirs se perdent derrière des produits venus d\'ailleurs.',action:'Le joueur cueille et assemble les fruits péi, et découvre un fait sur eux à chaque partie.',savoir:'Les fruits de La Réunion, leurs labels et leur histoire.',responsabilite:'Chacun peut goûter, cultiver et faire connaître les fruits péi.',sources:['Faits du carnet de Cascade Péi v2, reformulés par Kwélafé'],piliers:{nature:'Les arbres fruitiers font vivre la biodiversité de l\'île.',patrimoine:'Des variétés cultivées depuis longtemps à La Réunion.',richesse:'Un trésor de saveurs et de métiers.',histoire:'L\'arrivée des fruits sur l\'île.',langue:'Les noms créoles des fruits.',gardien:'Le joueur garde et transmet ces savoirs.'}});}Gd.geste(p,l,n||1);}catch(e){}}
 function gagne(){
   G.state="win";G.timer=1.4;
   const bonus=G.calme?0:G.coups*40;G.score+=bonus;
@@ -782,7 +784,7 @@ function gagne(){
   if(!G.calme){const q=G.coups/Math.max(1,G.start),et=q>=.4?3:(q>=.18?2:1);G.etoilesN=(G.etoilesN||0)+et;try{PG(false).terminer(G.niv,{pct:Math.round(100*et/3),etoiles:et});}catch(e){}S.starsD=S.starsD||{};const o=S.starsD[G.niv]||0;if(et>o){S.etoiles+=et-o;S.starsD[G.niv]=et;}pop("★".repeat(et)+" "+et+" étoile"+(et>1?"s":""),W/2,H*.42,"#ffd24a",36);}
   G.gros={txt:"BRAVO !",t:1.6};feuArtifice();sfx("niveau");sfx("kw-foule",.7);if(!G.calme){const tb=Math.floor(G.tps||0)*15;if(tb>0){G.score+=tb;pop("+"+tb+" bonus temps",W/2,H*.56,"#9dff7a",28);}}etinc("serpentins",W/2,H*.35,"#fff",1.4);try{fx.joue("plumes",{x:W/2,y:H*.4});}catch(e){}if(fx)try{fx.evenement("niveau",{niveau:G.niv});}catch(e){}vib([20,40,20]);
   if(bonus)pop("+"+bonus+" coups restants",W/2,H*.5,"#ffd24a",30);
-  G.lvlOk++;evt("lvl");if(G.boss)evt("boss");sauve();
+  gard('richesse','niveau de fruits péi réussi',1);G.lvlOk++;evt("lvl");if(G.boss)evt("boss");sauve();
 }
 function perdu(raison){
   G.coeurs--;sfx("defaite");if(raison){sfx("kw-sifflet",.8);try{fx.joue("aberration",{intensite:1});fx.joue("impact",{x:W/2,y:H*.4});}catch(e){}}if(fx)try{fx.evenement("defaite");}catch(e){}G.gros={txt:raison||(G.coeurs>0?"RATÉ…":"FINI"),t:1.4};
@@ -1283,11 +1285,11 @@ function finJeu(){
   S.pieces+=gagne+bonus;
   const manq=FAITS.map((_,i)=>i).filter(i=>!S.carnet.includes(i));
   let nouv="";
-  if(manq.length){const i=pick(manq);S.carnet.push(i);nouv="📖 Nouveau fait dans ton carnet !";}
+  if(manq.length){const i=pick(manq);S.carnet.push(i);nouv="📖 Nouveau fait dans ton carnet !";gard('savoir','fait appris sur les fruits péi',1);}
   sauve();
   $("finScore").textContent=G.score+"";
   $("finInfo").innerHTML=(record?"🏆 Nouveau record !<br>":"")+(cal?"🌴 Mi vé zoué trankil · ★ "+S.etoiles+" étoiles au total<br>":"🔥 Mi rode problèm<br>")+G.lvlOk+" niveaux réussis · +"+gagne+" 🪙"+(nouv?"<br>"+nouv:"");
-  $("finSav").innerHTML="<b>Le saviez-vous ?</b><br>"+pick(FAITS);
+  $("finSav").innerHTML="<b>Le saviez-vous ?</b><br>"+pick(FAITS);try{const b=window.KwFX_GARDIENS&&KwFX_GARDIENS.bilan();if(b&&b.total)$("finSav").innerHTML+="<br><b>"+b.titre+"</b> "+b.lignes.map(l=>l.texte).join(" · ");}catch(e){}
   $("finDefi").textContent=msg;
   {const d0=jourStr();if(S.jour.d!==d0)S.jour={d:d0,prog:{},done:[]};
    const ms=misDuJour(),fait=S.jour.done.length;
@@ -1380,6 +1382,8 @@ window.LT = brancherLetchis({ jeu: 'cascade-pei-v2', taille: () => ({ W: innerWi
   tic: () => {}, etoiles: (x, y) => { if (window.fxJeu) try { window.fxJeu.joue('etoiles', { x, y }); } catch (e) {} } });
 window.LT.pret.then(() => dispatchEvent(new Event('resize')));
 </script>
+<script src="../commun/kwelafe-fx-gardiens.js?v=1"></script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
+<script src="kwfx/kwelafe-fx-coeur.js" data-kw-socle></script>
 </body>
 </html>
