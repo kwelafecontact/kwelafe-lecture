@@ -14,6 +14,7 @@
  *   // dans la boucle du jeu : remplacer  renderer.render(scene, camera)  par  C.rendre()
  *   C.heure(18.5) | C.heure('reelle')       C.regler({ bloom, ao, brume, rayons, flou, vignette, grain, exposition, mise })
  *   C.mise(distance)   // distance mise au point, à mettre à jour à chaque image (ex. caméra → personnage)
+ *   mouvement (0..1, 0 par défaut) : flou de mouvement de la caméra (vecteurs reprojetés depuis la profondeur, 8 échantillons, étalement limité à 4 % de l'écran, coupé avec « Réduire les animations » et sous le niveau 2) ; aberration (0..1, 0 par défaut) : franges rouge/bleu sur les bords, très douces
  *   tonalite: 'aces' | 'aucune'  (par défaut celle du renderer : un jeu sans tonalité garde ses couleurs, sans ACES)
  *   C.niveau()  // 0..3 (3 = tout, 2 = sans flou, 1 = bloom + brume, 0 = rendu direct)     C.niveau(2) // le fixe
  *   C.etat()    C.activer(false)  C.liberer()
@@ -171,6 +172,7 @@
     'uniform vec2 uRes; uniform float uNear; uniform float uFar; uniform vec2 uTanFov; uniform vec3 uSoleilVue; uniform vec2 uSoleilEcran; uniform float uSoleilVis;',
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
+    'uniform float uMouv; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
     'uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
@@ -188,6 +190,24 @@
     '  vec3 col = texture2D(tCouleur, uv).rgb;',
     '  vec2 px = 1.0 / uRes;',
     '  vec2 asp = vec2(uRes.x / uRes.y, 1.0);',
+    '  if (uMouv > 0.0) {',
+    '    vec4 w = uInvVP * vec4(uv * 2.0 - 1.0, min(d0, 0.999) * 2.0 - 1.0, 1.0); w /= w.w;',
+    '    vec4 q = uVPPrec * w;',
+    '    if (q.w > 0.0) {',
+    '      vec2 mv = uv - (q.xy / q.w * 0.5 + 0.5); float ml = length(mv);',
+    '      mv *= ml > 0.04 ? 0.04 / ml : 1.0;',
+    '      float kf = clamp((ml * uRes.y - 2.0) / 4.0, 0.0, 1.0);',
+    '      if (kf > 0.0) {',
+    '        vec3 acc = vec3(0.0);',
+    '        for (int i = 0; i < 8; i++) { float k = (float(i) + 0.5) / 8.0 - 0.5; acc += texture2D(tCouleur, clamp(uv + mv * uMouv * kf * k, vec2(0.002), vec2(0.998))).rgb; }',
+    '        col = acc / 8.0;',
+    '      }',
+    '    }',
+    '  }',
+    '  if (uAberr > 0.0) {',
+    '    vec2 dc = uv - 0.5; vec2 ab = dc * uAberr * dot(dc, dc) * 4.0;',
+    '    col.r = texture2D(tCouleur, uv + ab).r; col.b = texture2D(tCouleur, uv - ab).b;',
+    '  }',
     '#ifdef FLOU',
     '  {',
     '    float c0 = clamp(abs(1.0 - uMise / z0) * uOuverture, 0.0, 1.0);',
@@ -293,6 +313,7 @@
       bloom: num(o.bloom, 0.55), ao: num(o.ao, 0.75), aoRayon: num(o.aoRayon, 0.1), brume: num(o.brume, 0.04),
       rayons: num(o.rayons, 1), flou: num(o.flou, 1), ouverture: num(o.ouverture, 0.22), flouMax: num(o.flouMax, petit ? 6 : 9),
       mise: num(o.mise, 6), vignette: num(o.vignette, 0.22), grain: num(o.grain, 0.012), seuil: num(o.seuil, 1.0),
+      mouvement: num(o.mouvement, 0), aberration: num(o.aberration, 0),
       exposition: num(o.exposition, renderer.toneMappingExposure || 1), intensite: borne(num(o.intensite, 1), 0, 1.5),
       tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune')
     };
@@ -346,6 +367,7 @@
           uSoleilVue: { value: V(0, 1, 0) }, uSoleilEcran: { value: new T.Vector2(0.5, 0.5) }, uSoleilVis: { value: 0 },
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
+          uMouv: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
           uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
@@ -354,6 +376,7 @@
     function passe(mat, sortie) {
       quad.material = mat; renderer.setRenderTarget(sortie); renderer.render(qScene, qCam);
     }
+    var vpAct = new T.Matrix4(), vpPrec = new T.Matrix4(), vpValide = false;
     var sunDir = new T.Vector3(), sunView = new T.Vector3(), tmp = new T.Vector3();
     function dirSoleil() {
       var L = o.soleil;
@@ -425,6 +448,10 @@
         u.uRayons.value = S.rayons * k; u.uMise.value = S.mise; u.uOuverture.value = S.ouverture * S.flou; u.uFlouMax.value = S.flouMax * (rt.height / 900);
         u.uExpo.value = S.exposition * G.exposition; u.uExpoCiel.value = G.exposition; u.uTonal.value = S.tonalite === 'aces' ? 1 : 0; u.uSat.value = G.saturation;
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
+        vpAct.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
+        u.uMouv.value = (n >= 2 && vpValide && !reduit) ? S.mouvement : 0; u.uAberr.value = n >= 1 ? S.aberration : 0;
+        vpPrec.copy(vpAct); vpValide = true;
         u.uVig.value = S.vignette * k; u.uGrain.value = S.grain * k; u.uTemps.value = reduit ? 0 : (now * 0.001) % 100;
         if (avecFxaa) {
           passe(m, ldr);
@@ -446,7 +473,7 @@
       niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, 3); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
-        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
         S.intensite = borne(S.intensite, 0, 1.5); majHeure(); return C;
       },
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },
