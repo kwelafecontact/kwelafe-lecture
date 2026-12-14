@@ -50,6 +50,8 @@ export type Colonie = {
   essaim: number; royales: number; orphJours: number; pondeuses: boolean;
   fourmis: number; kitJours: number; loque: number; loqueJours: number; teigne: number; faimJours: number;
   sangle: boolean; age: number; visite: number; stress: number; connu: Connu | null;
+  /** varroas pour 100 abeilles (le vrai chiffre, caché), dernier comptage du joueur, jours de traitement restants. */
+  acar: number; compte: { jour: number; v: number } | null; traite: number; coleo: number;
 };
 export type Lot = { id: number; type: TypeMiel; kg: number; hum: number; qual: number; ecume: boolean; jours: number; fermente: boolean };
 export type Commande = { id: number; client: string; type: TypeMiel; pots: number; prix: number; qualMin: number; limite: number };
@@ -128,6 +130,21 @@ export const FAITS_API: Record<string, { titre: string; texte: string }> = {
   reputation: { titre: "La confiance des clients", texte: "Un bon apiculteur vend un miel sans eau en trop, bien filtré, avec le bon nom de fleur sur le pot. C'est cela qui fait revenir les clients." },
   orpheline: { titre: "Une colonie orpheline", texte: "Sans reine, la colonie élève une nouvelle reine à partir d'œufs. Au bout de plusieurs semaines sans reine, des ouvrières se mettent à pondre : il devient presque impossible de faire accepter une nouvelle reine." },
   fusionreine: { titre: "Changer la reine", texte: "On remplace une reine trop âgée par une jeune reine fécondée. La colonie est d'abord rendue orpheline quelques jours, puis on glisse la nouvelle reine en cagette." },
+  abeille: { titre: "Le corps de l'abeille", texte: "Trois parties : la tête (antennes, yeux, langue), le thorax (4 ailes, 6 pattes) et l'abdomen (cire, jabot, aiguillon). La pelote jaune sur la patte arrière, c'est du pollen." },
+  castes: { titre: "Reine, ouvrière, faux-bourdon", texte: "La reine se développe en 16 jours, l'ouvrière en 21 et le faux-bourdon en 24. La reine pond jusqu'à 2 000 œufs par jour en pleine saison, les ouvrières font tout le reste." },
+  metiers: { titre: "Les métiers d'une ouvrière", texte: "Nettoyeuse, nourrice, bâtisseuse puis butineuse : l'ouvrière change de métier en vieillissant. Ces âges sont des repères, la colonie s'adapte à ses besoins." },
+  ruche: { titre: "La ruche pièce par pièce", texte: "Du bas vers le haut : plancher, corps de ruche avec ses cadres, grille à reine, hausses, toit. Les pieds trempent dans des coupelles d'eau contre les fourmis." },
+  coupe: { titre: "Le cadre en coupe", texte: "Au centre le couvain, autour le pollen, au-dessus et sur les bords le miel. Cette organisation en arc de cercle se retrouve sur presque tous les cadres." },
+  nectar: { titre: "Du nectar au miel", texte: "Le nectar contient 70 à 80 % d'eau. Les abeilles l'échangent de bouche en bouche, y ajoutent des enzymes, puis ventilent jusqu'à environ 18 % d'eau avant de fermer l'alvéole." },
+  danse: { titre: "La danse des abeilles", texte: "Une butineuse danse pour montrer où sont les fleurs : l'angle du trait frétillé donne la direction par rapport au soleil, sa durée donne la distance. Karl von Frisch a reçu le prix Nobel en 1973 pour cette découverte." },
+  varroa: { titre: "Le varroa", texte: "Cet acarien rouge brun est arrivé à La Réunion en 2017. Il se reproduit dans le couvain fermé, surtout celui des faux-bourdons, et affaiblit les abeilles. Compter puis traiter hors miellée protège la colonie." },
+  compte: { titre: "Compter les varroas", texte: "On lave environ 300 abeilles au sucre glace ou à l'alcool et on compte les varroas tombés. Au-delà d'environ 3 pour 100 abeilles, il est temps d'agir (repère à comparer aux conseils du GDS)." },
+  traitement: { titre: "Traiter sans abîmer le miel", texte: "On traite quand les hausses sont retirées : le produit ne doit jamais se retrouver dans le miel. Thymol, acide oxalique et acide formique sont admis en apiculture biologique." },
+  coleoptere: { titre: "Le petit coléoptère des ruches", texte: "Aethina tumida, brun-noir et de moins d'un centimètre, a été signalé à La Réunion en 2022. Ses larves abîment miel et rayons. Une colonie forte se défend mieux, et on le déclare toujours." },
+  miel_rayon: { titre: "Le miel en rayon", texte: "Une partie du miel se vend encore dans son rayon de cire, découpé en morceaux réguliers avec un couteau propre." },
+  miel_fleur: { titre: "Chaque fleur son miel", texte: "Selon les fleurs butinées, le miel change de goût et de couleur : letchi clair et délicat, baies roses doré, tan rouge vert olive, forêt très variable." },
+  miel_humidite: { titre: "Le miel aime l'humidité", texte: "Le miel absorbe l'humidité de l'air : on le met en pot sans tarder et on ferme bien le couvercle." },
+  quiz: { titre: "Apprendre en s'amusant", texte: "Les questions de l'Atlas n'ont ni minuteur ni punition. Une bonne réponse la première fois rapporte quelques pièces, une mauvaise réponse t'apprend simplement quelque chose." },
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -147,7 +164,7 @@ export function nouvelEtat(): Etat {
 export function ajouterRuche(E: Etat, lieu: IdLieu, case_: number): Colonie {
   const c: Colonie = {
     id: E.prochain++, lieu, case_, etat: "vide", reine: null, cagette: null, pop: 0, couv: 0, corps: 0, hausses: [], essaim: 0, royales: 0, orphJours: 0, pondeuses: false,
-    fourmis: 0, kitJours: 0, loque: 0, loqueJours: 0, teigne: 0, faimJours: 0, sangle: false, age: 0, visite: -99, stress: 0, connu: null,
+    fourmis: 0, kitJours: 0, loque: 0, loqueJours: 0, teigne: 0, faimJours: 0, sangle: false, age: 0, visite: -99, stress: 0, connu: null, acar: 0.6, compte: null, traite: 0, coleo: 0,
   };
   E.colonies.push(c); return c;
 }
@@ -157,7 +174,7 @@ export const caseLibre = (E: Etat, lieu: IdLieu) => { const pris = new Set(ruche
 /** Installer la reine avec ses abeilles dans la ruche (p = chance que les abeilles l'acceptent). */
 export function installerEssaim(c: Colonie, p: number, q = 0.7 + Math.random() * 0.25) {
   c.etat = "vive"; c.pop = 13; c.couv = 4; c.corps = 2.2; c.reine = { age: 0, q, libre: false, fecondee: true }; c.cagette = { jours: 2, p };
-  c.orphJours = 0; c.pondeuses = false; c.royales = 0; c.essaim = 0; c.age = 0; c.loque = 0; c.teigne = 0; c.fourmis = 0;
+  c.orphJours = 0; c.pondeuses = false; c.royales = 0; c.essaim = 0; c.age = 0; c.loque = 0; c.teigne = 0; c.fourmis = 0; c.acar = 0.6 + Math.random() * 0.8; c.compte = null; c.traite = 0; c.coleo = 0;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -293,6 +310,15 @@ export function jourSuivant(E: Etat, rnd: () => number = Math.random): Evenement
     if (c.kitJours > 0) c.kitJours--;
     if (c.fourmis > 0.8) c.pop *= 0.992;
     if (c.fourmis > 0.85 && Math.floor(c.fourmis * 100) % 7 === 0) ev.push({ id: "fo" + c.id + E.jour, titre: "Des fourmis attaquent une ruche", texte: "Pose des coupelles aux pieds de la ruche : les fourmis ne traverseront plus.", gravite: "alerte", fait: "fourmis" });
+    // varroa : il se cache dans le couvain, donc il progresse surtout quand la reine pond beaucoup ; le traitement le fait chuter
+    if (c.traite > 0) { c.traite--; c.acar = Math.max(0, c.acar * 0.86 - 0.05); }
+    else c.acar = Math.min(60, c.acar * (1 + 0.012 + Math.min(0.03, c.couv / 900)) + 0.004);
+    if (c.acar > 3) c.pop *= 1 - Math.min(0.012, (c.acar - 3) / 3000);
+    if (c.acar > 9 && c.stress < 1) c.stress = Math.min(1, c.stress + 0.01);
+    if (c.acar > 6 && c.acar < 6.4 && !c.traite) ev.push({ id: "va" + c.id, titre: "Le varroa progresse dans une ruche", texte: "Fais un comptage (ouvre la ruche) : au-delà de 3 varroas pour 100 abeilles, il faut traiter, de préférence hors miellée.", gravite: "alerte", fait: "varroa" });
+    // petit coléoptère des ruches (Aethina tumida) : rare, signalé à La Réunion depuis 2022
+    if (c.coleo === 0 && c.age > 60 && rnd() < 0.00025) c.coleo = 1;
+    else if (c.coleo > 0) { c.coleo += 0.02; if (c.pop > 26) c.coleo -= 0.015; if (c.coleo > 1.6) c.pop *= 0.985; }
     // teigne : les colonies très faibles se font piller
     if (c.pop < 6 && c.age > 20) { c.teigne += 0.03; if (c.teigne >= 1) { c.etat = "vide"; c.pop = 0; c.reine = null; c.hausses = []; ev.push({ id: "te" + c.id, titre: "Colonie perdue", texte: "Trop faible, la colonie a été envahie par la fausse teigne. Réinstalle un essaim : n'oublie pas de nourrir et de resserrer les colonies faibles.", gravite: "alerte" }); } } else c.teigne = Math.max(0, c.teigne - 0.02);
     // loque américaine : rare, cachée au début
@@ -438,6 +464,26 @@ export function objectifDuMoment(E: Etat): { texte: string; cible: "ruche" | "re
   return { texte: "Surveille tes ruches : visite-les, ajoute des hausses, suis les floraisons.", cible: null };
 }
 
+/** Compter les varroas (lavage au sucre glace ou à l'alcool sur ~300 abeilles) : on lit une valeur proche de la vraie. */
+export function compterVarroas(c: Colonie, E: Etat, rnd: () => number = Math.random): number {
+  const v = Math.max(0, Math.round((c.acar * (0.85 + rnd() * 0.3)) * 10) / 10);
+  c.compte = { jour: E.jour, v }; return v;
+}
+export const SEUIL_VARROA = 3;
+/** Traiter contre le varroa : refusé si une hausse est en place (le produit contaminerait le miel). */
+export function traiterVarroa(c: Colonie, E: Etat): { ok: boolean; raison?: string } {
+  if (c.etat !== "vive") return { ok: false, raison: "Il n'y a pas de colonie ici." };
+  if (c.hausses.length) return { ok: false, raison: "Retire d'abord les hausses : on ne traite jamais avec des hausses en place." };
+  if (c.traite > 0) return { ok: false, raison: "Un traitement est déjà en cours." };
+  if (E.argent < 8) return { ok: false, raison: "Il faut 8 pièces pour le traitement." };
+  E.argent -= 8; c.traite = 14; E.stats.traitements = (E.stats.traitements || 0) + 1; return { ok: true };
+}
+/** Petit coléoptère trouvé : on déclare et on détruit les cadres atteints (la colonie en perd une partie). */
+export function declarerColeoptere(c: Colonie, E: Etat): boolean {
+  if (c.coleo <= 0) return false;
+  c.coleo = 0; c.pop *= 0.8; c.corps *= 0.7; E.reputation = Math.min(100, E.reputation + 2); E.stats.coleo = (E.stats.coleo || 0) + 1; return true;
+}
+
 export function exporter(E: Etat) { return JSON.stringify(E); }
 export function importer(s: string | null): Etat | null {
   if (!s) return null;
@@ -445,6 +491,7 @@ export function importer(s: string | null): Etat | null {
     const o = JSON.parse(s) as Etat;
     if (!o || !Array.isArray(o.colonies) || typeof o.jour !== "number") return null;
     const n = nouvelEtat();
+    for (const c of o.colonies) { if (typeof c.acar !== "number") c.acar = 0.8; if (c.traite == null) c.traite = 0; if (c.coleo == null) c.coleo = 0; if (c.compte === undefined) c.compte = null; }
     return { ...n, ...o, equip: { ...n.equip, ...o.equip }, stats: { ...n.stats, ...o.stats }, cyclone: o.cyclone || n.cyclone };
   } catch { return null; }
 }
