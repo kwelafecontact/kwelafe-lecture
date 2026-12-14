@@ -1,0 +1,86 @@
+{
+  "viewport": [
+    820,
+    1180
+  ],
+  "browser": "Chromium headless; GPU disabled; synthetic landed catch and workshop completion; simulated localStorage restored in new page",
+  "checks": [
+    {
+      "test": "boot",
+      "pass": true
+    },
+    {
+      "test": "no horizontal overflow",
+      "pass": true
+    },
+    {
+      "test": "100000 generated levels bounded",
+      "pass": true
+    },
+    {
+      "test": "initial level",
+      "pass": true
+    },
+    {
+      "test": "reward blocked before completion",
+      "pass": true
+    },
+    {
+      "test": "capture increments goal",
+      "pass": true
+    },
+    {
+      "test": "next level and reward",
+      "pass": true
+    },
+    {
+      "test": "release increments goal",
+      "pass": true
+    },
+    {
+      "test": "level 3 workshop",
+      "pass": true
+    },
+    {
+      "test": "workshop success",
+      "pass": true
+    },
+    {
+      "test": "distinct quiz questions",
+      "pass": true
+    },
+    {
+      "test": "level 5",
+      "pass": true
+    },
+    {
+      "test": "shop only two purchasable fish",
+      "pass": true
+    },
+    {
+      "test": "purchase",
+      "pass": true
+    },
+    {
+      "test": "16 catalog cards",
+      "pass": true
+    },
+    {
+      "test": "history visible",
+      "pass": true
+    },
+    {
+      "test": "reload saves levels and pond",
+      "pass": true
+    },
+    {
+      "test": "export save valid",
+      "pass": true
+    },
+    {
+      "test": "no JS errors",
+      "pass": true
+    }
+  ],
+  "errors": []
+}
