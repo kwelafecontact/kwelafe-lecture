@@ -1,5 +1,5 @@
 /*!
- * KwFX Cœur v1.2 : le chargeur unique des compétences de KwFX (7 décembre 2026, mémoire d'iakwfx et modules rapatriés le 12 décembre 2026)
+ * KwFX Cœur v1.4 : le chargeur unique des compétences de KwFX (7 décembre 2026, mémoire d'iakwfx et modules rapatriés le 12 décembre 2026, WebGPU le 12 décembre 2026, techniques d'Unreal Engine le 13 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant ce fichier, chaque jeu devait lister à la main les modules de KwFX (Perf, Textures, Boucles, Plaisir, Compétences...).
@@ -30,7 +30,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_COEUR) return;
-  var VERSION = '1.2';
+  var VERSION = '1.4';
 
   /* L'ordre compte : le registre des compétences avant ses lots. */
   var CATALOGUE = [
@@ -45,19 +45,26 @@
     { id: 'plaisir', fichier: 'kwelafe-fx-plaisir.js', global: 'KwFX_PLAISIR', socle: true, role: 'Écho à chaque toucher, petites victoires' },
     { id: 'drapeau', fichier: 'kwelafe-fx-drapeau.js', global: 'KwFX_DRAPEAU', socle: true, role: 'Drapeau de La Réunion dans le menu' },
     { id: 'perf', fichier: 'kwelafe-fx-perf.js', global: 'KwFX_PERF', socle: true, role: 'Bruit, boids, instancing, résolution dynamique' },
-    { id: 'textures', fichier: 'kwelafe-fx-textures.js', global: 'KwFX_TEXTURES', socle: true, role: '13 matières de La Réunion, hex-tiling, atlas' },
+    { id: 'textures', fichier: 'kwelafe-fx-textures.js', global: 'KwFX_TEXTURES', socle: true, role: '67 matières de La Réunion (volcan, lagon, kaz, table...), hex-tiling, atlas' },
     { id: 'boucles', fichier: 'kwelafe-fx-boucles.js', global: 'KwFX_BOUCLES', socle: true, role: 'Boucle de jeu, défis du jour, indices temporisés' },
     { id: 'progression', fichier: 'kwelafe-fx-progression.js', global: 'KwProgression', socle: true, role: '150 niveaux, défi du jour, album' },
     { id: 'effets', fichier: 'kwelafe-fx-effets.js', global: 'KwFX_EFFETS', socle: true, role: 'Faisceaux, cascades, volcans, explosions' },
     { id: 'gardiens', fichier: 'kwelafe-fx-gardiens.js', global: 'KwFX_GARDIENS', socle: true, role: 'Charte Gardiens de l\'île : fiche, gestes de protection, bilan' },
     { id: 'crise', fichier: 'kwelafe-fx-crise.js', global: 'KwFX_CRISE', socle: true, role: 'Étiquettes, vent, eau, phases d\'alerte' },
+    { id: 'webgpu', fichier: 'kwelafe-fx-webgpu.js', global: 'KwFX_WEBGPU', socle: true, role: 'WebGPU : détection, rendu three.js avec repli WebGL2, mer WebGPU à particules calculées par la carte graphique' },
+    { id: 'unreal', fichier: 'kwelafe-fx-unreal.js', global: 'KwFX_UNREAL', socle: true, role: 'Cadre de jeu façon Unreal Engine : variables de console et échelles de qualité, monde (acteurs, tick, minuteries, étiquettes), courbes, séquenceur, arbres de comportement et EQS, animation procédurale, IK, ressorts, caméra, particules par modules, foules avec LOD de simulation, « stat unit »' },
+    { id: 'unreal-rendu', fichier: 'kwelafe-fx-unreal-rendu.js', global: 'KwFX_UNREAL_RENDU', socle: true, role: 'Rendu façon Unreal Engine : LOD par taille à l\'écran et HLOD, ombres en cascade stables, jitter de Halton, ambiance SH9, brouillard de hauteur, exposition automatique, GLSL (ACES, triplanaire, parallaxe, Fresnel, fondu pointillé)' },
     { id: 'memoire', fichier: 'kwelafe-fx-memoire.js', global: 'KwFX_MEMOIRE', socle: true, role: 'Savoirs appris hors modules (extensions du moteur, flore, Champ, Labo moteur...) rangés dans la mémoire d\'iakwfx', besoin: ['savoirs'] },
     { id: 'beaute', fichier: 'kwelafe-fx-beaute.js', global: 'KwFX_BEAUTE', socle: false, role: 'Beauté du décor', avertissement: 'En option : à choisir jeu par jeu.' },
     { id: 'ciel', fichier: 'kwelafe-fx-ciel.js', global: null, socle: false, role: 'Ciel lié à l\'heure de La Réunion', avertissement: 'En option : extension de KwFX.' },
     { id: 'banc', fichier: 'kwelafe-fx-banc.js', global: null, socle: false, role: 'Test de fluidité (?banc=1)', avertissement: 'En option : outil de mesure.' },
     { id: 'cinema', fichier: 'kwelafe-fx-cinema.js', global: null, socle: false, role: 'Rendu cinéma et FXAA', avertissement: 'Ne pas empiler avec KwFX Perf (résolution dynamique) ni avec fx.rendu3d / fx.superRes3d.' },
     { id: 'echelle', fichier: 'kwelafe-fx-echelle.js', global: 'KwFX_ECHELLE', socle: false, role: 'Résolution dynamique three.js', avertissement: 'Ne pas empiler avec KwFX Perf, KwFX Cinéma, fx.superRes3d ni le Gouverneur.' },
+    { id: 'pierre', fichier: 'kwelafe-fx-pierre.js', global: 'KwFX_PIERRE', socle: false, role: 'Casser, tailler, creuser et polir la roche (bloc, pierre, éclats, poussière)', avertissement: 'En option : 18 Ko.' },
     { id: 'studios', fichier: 'kwelafe-fx-studios.js', global: 'KwFX_STUDIOS', socle: false, role: '100 techniques de grands studios (catalogue, conseiller, petites maths)', avertissement: 'En option : catalogue de démonstration de 87 Ko. Dans un jeu, appeler KwFX_STUDIOS.conseiller() et reprendre les réglages ; ne pas charger sans besoin.' },
+    { id: 'rapier', fichier: 'kwelafe-fx-rapier.js', global: 'KwFX_RAPIER', socle: false, role: 'Physique 3D gratuite (Rapier, Apache-2.0) : monde, sol, boules, boîtes, pas de simulation', avertissement: 'En option : charge jeux/commun/vendor/rapier.mjs (4,3 Mo, WebAssembly inclus) à la demande ; ne rien charger sans besoin de physique.' },
+    { id: 'pixi', fichier: 'kwelafe-fx-pixi.js', global: 'KwFX_PIXI', socle: false, role: 'Dessin 2D par la carte graphique (PixiJS, MIT) : canevas transparent, formes, lueur', avertissement: 'En option, jeux 2D seulement : charge jeux/commun/vendor/pixi.min.mjs (0,9 Mo) à la demande ; ne pas l\'empiler sur three.js ni sur KwFX Cinéma. ?pixi=0 coupe.' },
+    { id: 'professeur', fichier: 'kwelafe-fx-professeur.js', global: 'KwFX_PROFESSEUR', socle: false, role: 'Profésèr Péi, le professeur de La Réunion : faits sourcés, pièges, mécaniques, relecture, fiche de jeu', avertissement: 'Outil de création (conseiller, relire, vérifier un jeu) : à charger pour concevoir, pas pour jouer. 30 Ko.' },
     /* Rapatriés ou inscrits le 12 déc. 2026 : tout ce que KwFX avait appris sans que le Cœur le connaisse. À la demande, jamais d'office. */
     { id: 'faune', fichier: 'kwelafe-fx-faune.js', global: 'KwFX_FAUNE', socle: false, role: 'Animaux envahissants à dessiner, placer et régler' },
     { id: 'flore-biblio', fichier: 'kwelafe-fx-flore-biblio.js', global: 'KwFX_FLORE_BIBLIO', socle: false, role: 'Bibliothèque de flore : fiches, milieux, recettes 3D' },

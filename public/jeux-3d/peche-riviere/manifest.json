@@ -1,0 +1,36 @@
+{
+  "iPad": {
+    "file": "index.html",
+    "bytes": 409141,
+    "sha256": "430ccf41c0b56a47098a88106f8e5f42cb8cc53b6062a5c4573f10bdc4f968b0",
+    "modifiedScriptIndices": [
+      2,
+      3,
+      4,
+      18
+    ],
+    "scripts": 20
+  },
+  "Complete": {
+    "file": "complete.html",
+    "bytes": 1624159,
+    "sha256": "091d7c608dea42066d0e5796c7e1847c9441a4071bb4aba13f3d76af7a1c3ec3",
+    "modifiedScriptIndices": [
+      8,
+      9,
+      10,
+      24
+    ],
+    "scripts": 26
+  },
+  "release": "Aventure infinie V1.0",
+  "base": "V3.2 RC1.4 Workshop Living Bassin",
+  "validation": {
+    "checks": 57,
+    "passed": 57,
+    "physicalSafari": false,
+    "nativeGPU": false,
+    "FPSCertified": false,
+    "localStorage": "simulated in tests"
+  }
+}

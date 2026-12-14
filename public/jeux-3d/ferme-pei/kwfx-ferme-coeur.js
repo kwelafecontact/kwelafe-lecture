@@ -41,7 +41,7 @@
     ['pepites', 'richesse', 'pépites de l\'île trouvées'],
   ];
 
-  let dernier = {}, vusFaits = -1, niveauVu = -1, pool = null, bouton = null;
+  let dernier = {}, vusFaits = -1, niveauVu = -1, pool = null, bouton = null, quiz = null;
 
   function lireAlbumFaits() {
     return essaye(() => (JSON.parse(localStorage.getItem('fermepei_levre_v1') || '{}').vus || []).length, 0);
@@ -74,6 +74,7 @@
     s.textContent = '.kwf-pastille{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:60;display:none;max-width:78vw;padding:6px 14px;border-radius:999px;background:rgba(255,250,240,.94);color:#1f3b2a;font:600 14px/1.2 "Baloo 2",system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;text-align:center}' +
       '@keyframes kwfMonte{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-70px)}}' +
       '#kwfGardien{position:fixed;right:28px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:55;min-width:48px;min-height:48px;padding:6px 12px;border:2px solid #fff;border-radius:24px;background:rgba(36,98,60,.92);color:#fff;font:700 14px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
+      '#kwfQuiz{position:fixed;right:28px;bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:55;min-width:48px;min-height:48px;padding:6px 12px;border:2px solid #fff;border-radius:24px;background:rgba(120,70,160,.92);color:#fff;font:700 14px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
       '#kwfGardien:active{transform:scale(.96)}' +
       '#kwfStat{position:fixed;left:28px;top:calc(12px + env(safe-area-inset-top,0px));z-index:70;max-width:46vw;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.72);color:#9f9;font:11px/1.35 monospace;white-space:pre;pointer-events:none}';
     document.head.appendChild(s);
@@ -90,6 +91,35 @@
       if (!el) conteneur.remove();
     });
     document.body.appendChild(bouton);
+  }
+
+  // Quiz facultatif : banques sourcées du Cœur (agriculture, canne, nature), sans minuteur ni obligation
+  const BANQUES = ['agriculture', 'canne', 'nature'];
+  function baseCommun() {
+    const c = document.querySelector('script[src*="kwelafe-fx-coeur.js"]'); return c ? c.src.replace(/[^/]*$/, '') : '../commun/';
+  }
+  function chargerScript(src) {
+    return new Promise(res => { const e = document.createElement('script'); e.src = src; e.onload = () => res(true); e.onerror = () => res(false); document.head.appendChild(e); });
+  }
+  let quizPret = null;
+  function preparerQuiz() {
+    if (quizPret) return quizPret; const b = baseCommun();
+    quizPret = (async () => {
+      if (!window.KwFX_QUIZ) await chargerScript(b + 'kwelafe-fx-quiz.js');
+      for (const n of BANQUES) await chargerScript(b + 'kwelafe-quiz-' + n + '.js');
+      return !!window.KwFX_QUIZ;
+    })();
+    return quizPret;
+  }
+  function boutonQuiz() {
+    const q = document.createElement('button'); q.id = 'kwfQuiz'; q.type = 'button'; q.setAttribute('aria-label', 'Quiz sur les savoirs de l\'île'); q.textContent = '🧠 Quiz';
+    q.addEventListener('click', async () => {
+      if (!(await preparerQuiz())) { try { API().toast('Le quiz n\'est pas disponible pour le moment.', 3000); } catch (e) { /* rien */ } return; }
+      window.KwFX_QUIZ.ouvrir({ jeu: 'ferme-pei', banques: BANQUES, n: 5, mode: 'libre', titre: 'Questions de la fèrm',
+        onFin: r => { if (r && r.bonnes) { G().geste('patrimoine', 'questions réussies sur les savoirs de l\'île', r.bonnes); pastille('+' + r.bonnes + ' réussies'); } } });
+    });
+    document.body.appendChild(q); quiz = q;
+    essaye(() => preparerQuiz().then(() => { window.FermeCoeur.questions = window.KwFX_QUIZ ? window.KwFX_QUIZ.total(BANQUES) : 0; }));
   }
 
   function profileur() {                        // ?stat=1 : « stat unit » d'Unreal, version KwFX
@@ -113,9 +143,9 @@
     if (!pret) {
       pret = true;
       window.FermeCoeur = { version: '1.0', fiche: G().declarer(FICHE), gestes: () => G().bilan() };
-      ajouterStyles(); boutonGardien(); profileur(); defisEtIndices();
+      ajouterStyles(); boutonGardien(); boutonQuiz(); profileur(); defisEtIndices();
       setInterval(() => {
-        if (bouton) bouton.style.display = essaye(() => API().phase(), 'menu') === 'jeu' ? '' : 'none';
+        const ap = essaye(() => API().phase(), 'menu') === 'jeu' ? '' : 'none'; if (bouton) bouton.style.display = ap; if (quiz) quiz.style.display = ap;
         if (document.hidden) return; const S = essaye(() => API().etat(), null); if (!S || !S.stats) return;
         if (!base) { base = true; GESTES.forEach(([c]) => { dernier[c] = +S.stats[c] || 0; }); vusFaits = lireAlbumFaits(); niveauVu = +S.niv || 1; return; }
         essaye(() => lire(S));

@@ -56,10 +56,10 @@ let reglages = { son: true };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem(CLE_REGL) || '{}')); } catch (x) {}
 mobileQuality.setMode(reglages.qualiteMobile);
 const SONS = {
-  pieces: '../commun/kwfx-sons/pei/pieces.mp3', cueille: '../commun/kwfx-sons/coupe.mp3', cueille2: '../commun/kwfx-sons/bonne.mp3', tink: '../commun/kwfx-sons/clic.mp3',
-  niveau: '../commun/kwfx-sons/niveau.mp3', parfait: '../commun/kwfx-sons/victoire.mp3', arrosoir: '../commun/kwfx-sons/bulles.mp3', bertel: '../commun/kwfx-sons/pei/bertel.mp3',
-  van: '../commun/kwfx-sons/pei/van.mp3', ouvre: '../commun/kwfx-sons/menu.mp3', oiseau: '../commun/kwfx-sons/oiseau.mp3', tonnerre: '../commun/kwfx-sons/tonnerre.mp3',
-  vent: '../commun/kwfx-sons/vent.mp3', jardin: '../commun/kwfx-sons/pei/jardin.mp3',
+  pieces: './kwfx-sons/pei/pieces.mp3', cueille: './kwfx-sons/coupe.mp3', cueille2: './kwfx-sons/bonne.mp3', tink: './kwfx-sons/clic.mp3',
+  niveau: './kwfx-sons/niveau.mp3', parfait: './kwfx-sons/victoire.mp3', arrosoir: './kwfx-sons/bulles.mp3', bertel: './kwfx-sons/pei/bertel.mp3',
+  van: './kwfx-sons/pei/van.mp3', ouvre: './kwfx-sons/menu.mp3', oiseau: './kwfx-sons/oiseau.mp3', tonnerre: './kwfx-sons/tonnerre.mp3',
+  vent: './kwfx-sons/vent.mp3', jardin: './kwfx-sons/pei/jardin.mp3',
 };
 let ac = null; const tampons = {}, enCharge = {}; let ambiance = null;
 function audio() {
@@ -94,7 +94,7 @@ const scene = $('scene');
 const mouvementReduit = { matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
 const fx = window.KwFX ? KwFX.init({
   theme: 'flore', public: 'enfant', manga: 1, mode: 'trankil', support: 'web', jeu: 'ferme-pei', conteneur: scene,
-  sons: reglages.son && !window.FERME_AUTONOME, sonsPack: '../commun/kwfx-sons/', sonsEvenements: ['victoire', 'debut', 'presque', 'pepite', 'combo', 'niveau'],
+  sons: reglages.son && !window.FERME_AUTONOME, sonsPack: './kwfx-sons/', sonsEvenements: ['victoire', 'debut', 'presque', 'pepite', 'combo', 'niveau'],
   messages: true, messagesTypes: ['serie', 'record', 'encourage'], echelleMessages: 0.5, hautMessages: '28%',
   reduireAnimations: mouvementReduit.matches, dprMax: PETIT ? 1.5 : 2, secousses: false, vibrations: false,
 }) : null;
