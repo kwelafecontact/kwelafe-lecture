@@ -6,6 +6,24 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } f
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
 import { cadencePrecieux } from "../commun/cadence-precieux";
+import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
+import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
+import { chargerKwGardiens, geste as gesteGardiens, lignesBilan, type FicheGardiens } from "../commun/kwgardiens";
+import { chargerKwPerf, kwPerfPret } from "../commun/kwperf";
+
+void chargerKwGardiens();   // KwFX Gardiens : chargement discret, le jeu se passe de lui s'il ne vient pas
+void chargerKwPerf();       // KwFX Perf : pas de temps fixe
+
+/** Fiche « Gardiens de l'île » : le potager péi, ses légumes et les gestes qui protègent la terre. */
+const FICHE_GARDIENS: FicheGardiens = {
+  nom: "Mon potager péi", richesse: "Les légumes et fruits cultivés à La Réunion, du bord de mer aux Hauts.",
+  menace: "Une terre épuisée, un sol nu sous la pluie ou la sécheresse, et des savoir-faire de jardinier qui ne se transmettent plus.",
+  action: "Le joueur désherbe à la main, alterne les cultures, paille le sol, protège ses plants et lit des fiches sourcées.",
+  savoir: "La rotation des cultures, les saisons réunionnaises, le paillage et les gestes de la terre.",
+  responsabilite: "Chacun peut cultiver de saison, alterner ses légumes et garder son sol vivant.",
+  sources: ["DAAF Réunion (Agreste n° 100, 2016)", "Cirad (Ecofrut, Tropileg)", "Météo-France Réunion", "KwFX Champ v4.6 à v4.9 (repères à faire valider)"],
+  piliers: { nature: "Le sol, l'eau, les abeilles et les coccinelles du jardin.", patrimoine: "Les légumes péi : brèdes, chouchou, songe, patate douce.", richesse: "Des légumes de saison vendus au marché.", histoire: "Le jardin créole, transmis de famille en famille.", langue: "Les mots du jardin : brède, chouchou, songe, kaz.", gardien: "Le joueur garde la terre vivante et transmet ces gestes." },
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Les cultures (durées raccourcies pour jouer ; la fiche du carnet donne le vrai savoir)
@@ -25,6 +43,9 @@ const CULTURES: Culture[] = [
 ];
 for (const c of CULTURES) c.duree = Math.round(c.duree * 0.75);   // un agriculteur pressé : le jeu doit rester vif
 for (const id of ["carotte", "brede", "chou", "patate", "songe"]) CULTURES.find((c) => c.id === id)!.soin = true;   // légumes à feuilles ou à racines : on les nettoie avant la vente
+const IDS = CULTURES.map((c) => c.id);
+/** Carte posée sur le jeu (le jeu s'arrête) : fiche de la Loupe ou question du jardinier. Facultative, sans minuteur ni note. */
+type Carte = { kind: "fiche" | "question"; titre: string; corps: string[]; pied: string; q?: QuestionJardin; ordre?: number[]; choisi: number; zones: Zone[]; fermer: Zone };
 const NIVEAU_PAILLAGE = 6;
 const NIVEAU_ENGRAIS = 2;   // l'engrais arrive dès le niveau 2, quand le joueur a compris l'arrosage
 const BOOST_ENGRAIS = 1.7;  // une plante fertilisée pousse 70 % plus vite
@@ -103,6 +124,7 @@ const OUTILS = [
   { id: "pailler", nom: "🌾 Pailler", court: "pailler" },
   { id: "filet", nom: "🕸️ Filet", court: "filet" },
   { id: "epouvantail", nom: "🧑‍🌾 Épouvantail", court: "épouvantail" },
+  { id: "loupe", nom: "🔍 Loupe", court: "observer" },
 ] as const;
 type IdOutil = (typeof OUTILS)[number]["id"];
 
@@ -116,9 +138,9 @@ type Etat = "herbes" | "dure" | "meuble" | "trou" | "semee" | "graine" | "pousse
 type Case = {
   e: Etat; herbe: number; gratte: number; crop: number; age: number; eau: number; germe: number;
   herbette: number; paille: boolean; sec: number; envahie: number; pulse: number; sec_t: number; arro: number;
-  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean; pucerons: number; reb: number; verN: number; filet: boolean;
+  tf: Touffe[]; tfN: number; tfPret: boolean; gen: number; gr: number[]; grN: number; fo: number; t0: number; fert: boolean; pucerons: number; reb: number; verN: number; filet: boolean; hist: number[]; fat: string;
 };
-const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false, pucerons: 0, reb: 0, verN: 0, filet: false });
+const neuve = (herbe: number): Case => ({ e: "herbes", herbe, gratte: 0, crop: -1, age: 0, eau: 0, germe: 0, herbette: 0, paille: false, sec: 0, envahie: 0, pulse: 0, sec_t: 0, arro: 0, tf: [], tfN: 0, tfPret: false, gen: 0, gr: [], grN: 0, fo: 0, t0: -1 , fert: false, pucerons: 0, reb: 0, verN: 0, filet: false, hist: [], fat: "" });
 
 const MESSAGES: Record<Etat, string> = {
   herbes: "Il faut d'abord enlever les mauvaises herbes.",
@@ -218,6 +240,12 @@ class Potager implements Jeu {
   cocc: { x: number; y: number; tx: number; ty: number; ph: "arrive" | "attend" | "mange" | "part"; t: number; cible: number; ang: number } | null = null; proPuceron = 34; coccPris = 0; coccDans = 0; puceronDit = false;
   papillons = Array.from({ length: 4 }, (_, i) => ({ ph: i * 1.7 + 0.4, vx: 0.05 + i * 0.013, ox: 0.2 + i * 0.2, oy: 0.2 + (i % 2) * 0.12, c1: ["#ff9a3c", "#ffd23f", "#6ab8ff", "#ff6aa8"][i], c2: ["#e8452e", "#f0a82a", "#3a6ad8", "#c8408a"][i] }));
   motes = Array.from({ length: 22 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.3819660 + 0.1) % 1, v: 0.012 + (i % 5) * 0.006, r: 1.2 + (i % 3) * 0.9, ph: i * 1.3 }));
+  // KwFX Champ (v4.6 à v4.9) : calendrier réunionnais, terre fatiguée, loupe, sécheresse, questions du jardinier (jamais de punition)
+  mois = 0; seche = false; saisonDit = false; rotDit = false; secheDit = false; loupeDit = false;
+  qDispo = false; qFaite = false; qBonnes = 0; qRepondues = 0; qBtn: Zone = { x: 0, y: 0, w: 0, h: 0 }; moisBox: Zone = { x: 0, y: 0, w: 0, h: 0 };
+  carte: Carte | null = null; tireesQ = 0; fatSemees = 0;
+  gd = { herbes: 0, semis: 0, alterne: 0, paille: 0, alliees: 0, ventes: 0, cyclone: 0 };
+  pas: { avancer: (dt: number) => number } | null = null;
   miettes: Miette[] = []; engraisDit = false; tri: Tri | null = null; emb: Emb | null = null; sonGratte = 0; racineDit = false; survol = -1; survolT = 0;
 
   constructor(private c: Contexte, niveau: number) {
@@ -225,11 +253,16 @@ class Potager implements Jeu {
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
     this.graineSel = this.dispo[0];
-    this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10)).map((o) => o.id);
+    this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }
+    // le calendrier : le niveau 1 tombe dans le mois réel, chaque niveau fait avancer d'un mois (`window.__kwPotagerMois` pour les essais)
+    { const w = typeof window !== "undefined" ? (window as unknown as { __kwPotagerMois?: number }) : null; const base = w?.__kwPotagerMois ?? new Date().getMonth(); this.mois = (((base + niveau - 1) % 12) + 12) % 12; }
+    this.seche = secheresse(niveau, this.mois);
+    if (this.seche) this.prochainePluie = 90;
     this.nouvelleParcelle();
     this.mise(true);
     this.dire(niveau <= 2 ? "Choisis un outil, puis touche ou glisse sur les cases." : "Prépare tes parcelles et sers la commande du marché.", 6);
+    if (this.seche) { this.dire("Saison sèche : la terre sèche vite. Le paillage aide.", 5); this.secheDit = true; }
     this.hud();
     this.meteo(null);
     this.soleil = ((niveau * 37) % 100) / 100 * 0.45;   // chaque niveau commence à une autre heure du jour
@@ -251,6 +284,7 @@ class Potager implements Jeu {
     const K = borne(2 + Math.floor(n / 4) + (types - 1), types, 14);
     const choix: number[] = [];
     const pool = this.dispo.slice();
+    { const sais = pool.filter((i) => facteurSaison(CULTURES[i].id, this.mois) >= 1); if (sais.length >= types) pool.splice(0, pool.length, ...sais); }   // la commande du marché suit la saison quand c'est possible
     while (choix.length < types && pool.length) choix.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
     this.commande = choix.map((crop, i) => ({ crop, n: Math.floor(K / choix.length) + (i < K % choix.length ? 1 : 0), fait: 0 }));
     this.commande = this.commande.filter((o) => o.n > 0);
@@ -324,6 +358,8 @@ class Potager implements Jeu {
   down(x: number, y: number) {
     if (this.fini) return;
     this.c.sons.reveiller(); this.inactif = 0;
+    if (this.carte) { this.carteDown(x, y); return; }
+    if (this.qDispo && !this.qFaite && !this.emb && !this.tri && dedans(this.qBtn, x, y)) { this.ouvrirQuestion(); return; }
     if (this.emb) {
       if (dedans(this.emb.retour, x, y)) { this.emb = null; this.c.sons.clic(); this.glisse = false; return; }
       this.doigt = { x, y }; this.embDown(x, y); return;
@@ -353,7 +389,7 @@ class Potager implements Jeu {
     if (i >= 0) { this.derniere = i; this.survol = i; this.survolT = 0.9; this.agir(i, true, { x, y }, { x, y }); }
   }
   move(x: number, y: number) {
-    if (this.fini) return;
+    if (this.fini || this.carte) return;
     if (this.emb) { this.doigt = { x, y }; this.inactif = 0; if (this.emb.drag) { this.emb.drag.x = x; this.emb.drag.y = y; } return; }
     if (this.tri) { const q0 = this.doigt ?? { x, y }; this.doigt = { x, y }; this.inactif = 0; if (this.glisse) this.triGeste(q0, { x, y }); return; }
     const p0 = this.doigt ?? { x, y };
@@ -369,7 +405,7 @@ class Potager implements Jeu {
     if (i !== this.derniere) { this.derniere = i; this.agir(i, false, p0, { x, y }); }
     else if (brosse) this.agir(i, false, p0, { x, y });
   }
-  up() { if (this.emb) { this.embUp(); this.doigt = null; return; } this.glisse = false; this.derniere = -1; this.doigt = null; this.survolT = Math.min(this.survolT, 0.5); }
+  up() { if (this.carte) return; if (this.emb) { this.embUp(); this.doigt = null; return; } this.glisse = false; this.derniere = -1; this.doigt = null; this.survolT = Math.min(this.survolT, 0.5); }
 
   /** iakwfx : le rythme des gestes. Aucune punition quand la chaîne se rompt, elle repart simplement. */
   /** iakwfx : au bout de 12 gestes de suite, l'arrosoir devient large (il mouille aussi les cases voisines). Jamais de perte si on s'arrête. */
@@ -385,6 +421,7 @@ class Potager implements Jeu {
     this.chaine = this.chaineT > 0 ? this.chaine + 1 : 1; this.chaineT = 2.4;
     if (this.chaine > this.chaineMax) this.chaineMax = this.chaine;
     this.rythmeFort(cx, cy);
+    try { this.c.kw.ev(this.chaine % 5 === 0 ? "trouve" : "bonne", cx, cy); } catch { /* jamais bloquant */ }   // chaque geste juste est une petite victoire pour KwFX
     if (this.chaine % 5 === 0) {
       this.score += Math.min(30, 10 * (this.chaine / 5));
       this.c.kw.joue("etoiles", cx, cy, { intensite: 0.25 }); this.c.sons.doux(Math.min(this.chaine / 5, 6));
@@ -616,6 +653,7 @@ class Potager implements Jeu {
       case "filet": return "Touche une plante pour la couvrir d'un filet : le merle ne pourra plus la picorer.";
       case "epouvantail": return "Touche une case pour y planter l'épouvantail : il garde aussi les cases voisines.";
       case "engrais": return "Touche une graine ou une plante arrosée : elle grandira plus vite.";
+      case "loupe": return "Touche une case : la loupe montre le jour de culture, la saison et l'état de la terre.";
       default: return `Outil : ${OUTILS.find((o) => o.id === this.outil)!.court}. Touche ou glisse sur les cases.`;
     }
   }
@@ -793,7 +831,13 @@ class Potager implements Jeu {
         if (k.herbette > 0 && k.e === "trou") return refus("Des herbes ont repoussé : enlève-les d'abord.");
         if (k.e === "trou") {
           k.e = "semee"; k.reb = 0; k.crop = this.graineSel; k.fert = false; k.age = 0; k.germe = 0; k.sec_t = 0; k.envahie = 0; k.sec = 0; this.score += 6;
-          this.c.sons.pop(2); this.c.kw.joue("etoiles", cx, cy, { intensite: 0.15 }); fait(); this.dire("Graine dans le trou : touche l'onglet « Reboucher », puis glisse la terre dessus.", 3.2);
+          const rot = facteurRotation(k.hist, this.graineSel, IDS); k.fat = rot.etat === "neuve" ? "" : rot.etat; this.gd.semis++;
+          let note = "";
+          if (rot.etat === "fatigue") { this.fatSemees++; if (!this.rotDit) { this.rotDit = true; note = "Terre fatiguée : alterne tes légumes."; } }
+          else if (rot.etat === "repos") this.gd.alterne++;
+          if (!note && !this.saisonDit && facteurSaison(CULTURES[this.graineSel].id, this.mois) < 1) { this.saisonDit = true; note = `${CULTURES[this.graineSel].nom} hors saison : elle pousse plus lentement.`; }
+          this.c.sons.pop(2); this.c.kw.joue("etoiles", cx, cy, { intensite: 0.15 }); fait();
+          this.dire(note ? `${note} Rebouche.` : "Graine dans le trou : touche l'onglet « Reboucher », puis glisse la terre dessus.", note ? 4.2 : 3.2);
         } else refus(k.e === "semee" ? "La graine est déjà dans le trou : rebouche-le." : MESSAGES[k.e]);
         break;
       }
@@ -843,6 +887,7 @@ class Potager implements Jeu {
         this.dire("Épouvantail planté : il garde cette case et ses voisines. Pense à le déplacer de temps en temps, les oiseaux s'habituent.", 3.4);
         break;
       }
+      case "loupe": { if (tape) this.loupe(i); break; }
       case "pailler": {
         if (k.e === "herbes" || k.e === "dure") return refus(MESSAGES[k.e]);
         if (k.paille) return refus("Cette case est déjà paillée.");
@@ -858,10 +903,12 @@ class Potager implements Jeu {
     const q = 1 + (k.sec > 2.5 ? 0 : 1) + (k.envahie > 3.5 ? 0 : 1);   // 1 correcte, 2 belle, 3 superbe
     const mult = 1 + Math.min(3, Math.floor(this.chaine / 5)) * 0.25, pts = Math.round(q * 40 * mult); this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
     this.stock.push({ crop: k.crop, t: this.t, f: CULTURES[k.crop].soin ? 4 - q : 0 }); this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 });
-    this.trancher(cx, cy, k.crop, q);
+    this.trancher(cx, cy, k.crop, q); try { this.c.kw.ev("niveau", cx, cy); } catch { /* jamais bloquant */ }
     if (q === 3) { this.c.kw.joue("etoiles", cx, cy, { intensite: 0.3 }); if (this.superbes % 2 === 1) this.c.kw.onoma("SUPERBE !", cx, cy - this.champ.s * 0.4, 0.55); }
     if (this.stock.length === 1) this.dire(CULTURES[k.crop].soin ? "Touche le Marché : coupe d'abord les feuilles abîmées." : "Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
     if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
+    k.hist = ajouterHist(k.hist, k.crop); k.fat = "";   // la parcelle se souvient de ses 4 derniers légumes (rotation)
+    if (!this.qFaite && this.recoltes >= 1) this.qDispo = true;
     // la terre reste meuble : on peut refaire un trou
     k.e = "meuble"; k.crop = -1; k.age = 0; k.eau = 0; k.sec = 0; k.envahie = 0; k.herbette = 0; k.pulse = 0.4; k.fo = 0; k.reb = 0; k.verN = 0; k.filet = false; k.fert = false; this.viderHerbes(k);
     this.hud();
@@ -1011,8 +1058,13 @@ class Potager implements Jeu {
   }
 
   // ------------------------------------------------------------ boucle
+  /** KwFX Perf : le même jeu à vitesse égale sur un iPad 120 Hz et un iPhone 30 Hz (pas de temps fixe), repli sur le pas libre. */
   maj(dt: number) {
-    if (this.fini) return;
+    if (!this.pas) { const P = kwPerfPret(); if (P) this.pas = P.pasFixe({ pas: 1 / 60, maxPas: 6, maj: (d) => this.avance(d) }); }
+    if (this.pas) this.pas.avancer(dt); else this.avance(dt);
+  }
+  avance(dt: number) {
+    if (this.fini || this.carte) return;   // la question du jardinier met le jeu en pause : aucun minuteur ne court
     this.t += dt; this.appui = Math.max(0, this.appui - dt); this.humide = Math.max(0, this.humide - dt);
     if (this.msgT > 0) this.msgT -= dt;
     this.inactif += dt;
@@ -1030,7 +1082,7 @@ class Potager implements Jeu {
       for (const k of this.cases) if (k.e === "graine" || k.e === "pousse") k.eau = Math.min(1, k.eau + dt * 0.16);
       if (this.pluie <= 0) { this.meteo(null); this.prochainePluie = (this.pb ? 30 : 26) + this.rnd() * 14; if (this.nuit < 0.2) { this.arcEnCiel = 10; this.dire("Le soleil revient après la pluie : un arc-en-ciel !", 2.8); } }
     }
-    const evap = (this.pb ? 0.075 : 0.05) * (1 + 0.35 * Math.max(0, this.vent - 0.3)), apparition = this.pb ? 0.025 : 0.008;
+    const evap = (this.pb ? 0.075 : 0.05) * (1 + 0.35 * Math.max(0, this.vent - 0.3)) * (this.seche ? 1.4 : 1), apparition = this.pb ? 0.025 : 0.008;
     this.calculerAmis();
     for (let ci = 0; ci < this.cases.length; ci++) {
       const k = this.cases[ci];
@@ -1046,6 +1098,7 @@ class Potager implements Jeu {
           let v = k.eau > 0.02 ? 1 + 0.3 * k.eau : 0;   // une plante bien arrosée pousse plus vite
           if (k.herbette > 0) v *= 0.45;
           if (k.pucerons > 0) v *= 0.6;   // les pucerons ralentissent la plante, jamais ne la tuent
+          v *= facteurSaison(cu.id, this.mois) * facteurRotation(k.hist, k.crop, IDS).f;   // KwFX Champ : saison et terre (jamais de perte)
           k.age += (dt / cu.duree) * v * (k.paille ? 1.15 : 1) * (k.fert ? BOOST_ENGRAIS : 1) * (1 + 0.12 * (this.amis[ci] || 0));
           if (k.age >= 1) { k.age = 1; k.e = "mur"; k.pulse = 0.5; { const zz = this.caseZone(this.cases.indexOf(k)); this.c.sons.doux(2); } this.c.kw.joue("anneau", this.caseZone(this.cases.indexOf(k)).x + this.champ.s / 2, this.caseZone(this.cases.indexOf(k)).y + this.champ.s / 2, { intensite: 0.3 }); }
         }
@@ -1063,6 +1116,120 @@ class Potager implements Jeu {
     if (this.precieux) { this.precieux.t += dt; if (this.precieux.t > 9) this.precieux = null; }
     this.hudT -= dt; if (this.hudT <= 0) { this.hud(); this.hudT = 0.5; }
     if (this.duree && this.t >= this.duree) this.terminer(false);
+  }
+
+  // ------------------------------------------------------------ KwFX Champ : loupe, questions du jardinier (cartes facultatives, le jeu s'arrête)
+  /** La Loupe : jour de culture réel, saison, terre et un fait sourcé. Chaque donnée dit si elle est « source » ou « repère ». */
+  loupe(i: number) {
+    const k = this.cases[i], saison = nomSaison(saisonDuMois(this.mois));
+    const hist = k.hist.map((h) => CULTURES[h].nom);
+    let titre = "🔍 La parcelle", corps: string[] = [];
+    if (k.crop >= 0 && (k.e === "semee" || k.e === "graine" || k.e === "pousse" || k.e === "mur")) {
+      const cu = CULTURES[k.crop], R = REEL[cu.id], age = k.e === "mur" ? 1 : k.e === "pousse" ? k.age : 0;
+      titre = `${cu.e} ${cu.nom[0].toUpperCase() + cu.nom.slice(1)} · ${R.famille}`;
+      corps.push(k.e === "pousse" || k.e === "mur" ? `Jour ${jourReel(cu.id, age)} sur ${R.jours} en vrai (le jeu accélère le temps). ${R.joursNiv === "source" ? "Source" : "Repère"} : ${R.joursNote}.` : "La graine germe : il lui faut de l'eau.");
+      corps.push(`${MOIS[this.mois][0].toUpperCase() + MOIS[this.mois].slice(1)}, ${saison} : ` + (facteurSaison(cu.id, this.mois) >= 1 ? (R.saison ? "c'est sa saison, elle pousse à pleine vitesse." : "elle pousse toute l'année.") : "hors saison, elle pousse à 60 % de sa vitesse (aucune perte)."));
+      corps.push(k.fat === "fatigue" ? "Terre fatiguée : le même légume deux fois de suite ralentit la pousse. Alterne !" : k.fat === "famille" ? "Terre un peu fatiguée : même famille que le légume d'avant." : k.fat === "repos" ? "Terre reposée : tu as alterné les familles, bravo." : "Terre neuve : aucun légume avant celui-ci.");
+      corps.push(`Eau ${Math.round(k.eau * 100)} %${k.paille ? " · paillée" : ""}${k.fert ? " · engrais" : ""}.`);
+      corps.push(R.fait);
+    } else {
+      corps.push(k.e === "herbes" ? "Des herbes couvrent la parcelle : arrache-les à la main." : k.e === "dure" ? "La terre est dure : gratte-la avant de creuser." : "La terre est prête pour un nouveau légume.");
+      corps.push(hist.length ? `Derniers légumes ici : ${hist.join(", ")}.` : "Aucun légume n'a encore poussé ici.");
+      if (hist.length) { const d = k.hist[k.hist.length - 1], f = REEL[CULTURES[d].id].famille; corps.push(`Pour reposer la terre, choisis un légume qui n'est pas de la famille des ${f}.`); }
+      corps.push(`${MOIS[this.mois][0].toUpperCase() + MOIS[this.mois].slice(1)}, ${saison}.`);
+    }
+    this.carte = { kind: "fiche", titre, corps, pied: "Les mentions « repère » sont à faire valider par la Chambre d'agriculture.", choisi: -1, zones: [], fermer: { x: 0, y: 0, w: 0, h: 0 } };
+    this.glisse = false; this.c.sons.clic(); this.hud();
+  }
+  /** Une question du jardinier : le thème suit ce qui se passe (sécheresse, cyclone), sinon rotation, sol, altitude... Jamais de note ni de minuteur. */
+  ouvrirQuestion() {
+    const th = this.seche ? "secheresse" : this.cyclonesVus > 0 ? "cyclone" : this.cases.some((k) => k.fat === "fatigue") ? "rotation" : (this.mois >= 10 || this.mois <= 2) && this.rnd() < 0.3 ? "ravine" : null;
+    let liste = QUESTIONS_JARDIN.filter((q) => (th ? q.th === th : q.th !== "gel"));
+    if (!liste.length) liste = QUESTIONS_JARDIN;
+    const q = liste[Math.floor(this.rnd() * liste.length)];
+    const ordre = [0, 1, 2]; for (let a = 2; a > 0; a--) { const b = Math.floor(this.rnd() * (a + 1)); [ordre[a], ordre[b]] = [ordre[b], ordre[a]]; }
+    this.carte = { kind: "question", titre: "❓ Question du jardinier", corps: [q.q], pied: "Facultatif : pas de note, pas de minuteur.", q, ordre, choisi: -1, zones: [], fermer: { x: 0, y: 0, w: 0, h: 0 } };
+    this.qFaite = true; this.glisse = false; this.c.sons.clic();
+  }
+  carteDown(x: number, y: number) {
+    const c = this.carte; if (!c) return;
+    if (c.kind === "question" && c.choisi < 0) {
+      const j = c.zones.findIndex((z) => dedans(z, x, y)); if (j < 0) return;
+      c.choisi = j; this.qRepondues++;
+      if (c.ordre![j] === c.q!.b) { this.qBonnes++; this.score += 25; this.c.sons.doux(2); this.c.kw.joue("etoiles", this.L / 2, this.H * 0.4, { intensite: 0.3 }); } else this.c.sons.clic();
+      return;
+    }
+    if (dedans(c.fermer, x, y) || c.kind === "fiche") { this.carte = null; this.c.sons.clic(); this.hud(); }
+  }
+  /** Dessine la carte : fond sombre, texte lisible, boutons de 40 px au moins. La mise en page se réduit (jusqu'à 70 %) pour tenir en paysage. */
+  dessinCarte(ctx: CanvasRenderingContext2D) {
+    const c = this.carte; if (!c) return;
+    const { L, H } = this, W = Math.min(L - 20, 480), x0 = (L - W) / 2, pad = 14, compact = H < 520;
+    const repondu = c.kind === "question" && c.choisi >= 0, bonne = repondu && c.ordre![c.choisi] === c.q!.b;
+    const passe = (u: number, dessiner: boolean, y0: number) => {
+      const F = (px: number, w = 700) => `${w} ${Math.max(11, Math.round(px * u))}px Nunito, system-ui, sans-serif`;
+      const lh = Math.round(19 * u), lp = Math.round(16 * u), mes = (t: string, f: string) => { ctx.font = f; return this.coupe(ctx, t, W - pad * 2); };
+      let y = y0 + pad;
+      const texte = (lignes: string[], f: string, col: string, h: number) => { if (dessiner) { ctx.font = f; ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = "top"; lignes.forEach((l, i) => ctx.fillText(l, x0 + pad, y + i * h)); } y += lignes.length * h; };
+      texte(mes(c.titre, F(17, 900)), F(17, 900), "#5a3412", Math.round(22 * u)); y += 4;
+      for (const t of c.corps) { texte(mes(t, F(14)), F(14), "#3b2a18", lh); y += c.kind === "fiche" ? (compact ? 3 : 8) : 0; }
+      if (c.kind === "question") {
+        y += 8;
+        // une fois répondu, en paysage : seulement la réponse choisie et la bonne ; en portrait : les trois
+        const idx = repondu && compact ? [...new Set([c.choisi, c.ordre!.indexOf(c.q!.b)])] : [0, 1, 2];
+        if (!repondu) c.zones = [];
+        for (const j of idx) {
+          const o = c.ordre![j], t = mes(c.q!.c[o], F(14, 800)), hh = Math.max(Math.round(42 * u), t.length * lh + 12), ok = o === c.q!.b, ch = c.choisi === j;
+          if (dessiner) {
+            const z = { x: x0 + pad, y, w: W - pad * 2, h: hh }; if (!repondu) c.zones[j] = z;
+            ctx.fillStyle = repondu ? (ok ? "#bfeaa8" : ch ? "#f6c9b8" : "#efe3c8") : "#f4e2b8"; arrondi(ctx, z.x, z.y, z.w, z.h, 12); ctx.fill();
+            ctx.strokeStyle = repondu && ok ? "#3f9a2e" : ch ? "#c0522e" : "#c9a45e"; ctx.lineWidth = 2; arrondi(ctx, z.x, z.y, z.w, z.h, 12); ctx.stroke();
+            ctx.fillStyle = "#3b2a18"; ctx.font = F(14, 800); ctx.textAlign = "left"; ctx.textBaseline = "top"; t.forEach((l, i) => ctx.fillText(l, z.x + 12, z.y + (hh - t.length * lh) / 2 + i * lh));
+          }
+          y += hh + 6;
+        }
+        if (repondu) {
+          y += 2; texte([bonne ? "Lé vré ! Bien vu." : "Pas grave, voici pourquoi :"], F(14, 900), bonne ? "#2f7a2e" : "#8a4a1e", lh);
+          texte(mes(c.q!.e, F(14)), F(14), "#3b2a18", lh);
+          texte(mes(c.q!.niv === "source" ? `Source : ${c.q!.s}` : `Repère à valider : ${c.q!.s}`, F(12)), F(12), "#7a6a52", lp);
+        }
+      }
+      if (!(repondu && compact)) { y += 2; texte(mes(c.pied, F(12)), F(12), "#7a6a52", lp); }
+      if (c.kind === "fiche" || repondu) {
+        y += 6; const bh = Math.round(42 * u);
+        if (dessiner) {
+          const z = { x: x0 + W / 2 - 90, y, w: 180, h: bh }; c.fermer = z;
+          ctx.fillStyle = "#ffd65a"; arrondi(ctx, z.x, z.y, z.w, z.h, 14); ctx.fill(); ctx.strokeStyle = "#b9822a"; ctx.lineWidth = 2; arrondi(ctx, z.x, z.y, z.w, z.h, 14); ctx.stroke();
+          ctx.fillStyle = "#5a3412"; ctx.font = F(16, 900); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.kind === "fiche" ? "Fermer" : "Continuer", z.x + z.w / 2, z.y + z.h / 2 + 1);
+        }
+        y += bh;
+      } else if (dessiner) c.fermer = { x: -9, y: -9, w: 0, h: 0 };
+      return y + pad - y0;
+    };
+    let u = 1; while (u > 0.72 && passe(u, false, 0) > H - 12) u -= 0.07;
+    const h = passe(u, false, 0), y0 = Math.max(6, (H - h) / 2);
+    ctx.save(); ctx.fillStyle = "rgba(20,12,6,0.62)"; ctx.fillRect(0, 0, L, H);
+    ctx.fillStyle = "#fff6e2"; arrondi(ctx, x0, y0, W, h, 18); ctx.fill(); ctx.strokeStyle = "#a9722f"; ctx.lineWidth = 3; arrondi(ctx, x0, y0, W, h, 18); ctx.stroke();
+    passe(u, true, y0);
+    ctx.restore();
+  }
+  /** Le calendrier réunionnais et la pastille de question, au bas de la scène (le mois ne se montre que quand aucun message n'est affiché). */
+  dessinStatut(ctx: CanvasRenderingContext2D) {
+    const z = this.zoneMsg, msg = this.msgT > 0 && !!this.msg;
+    ctx.save(); ctx.textBaseline = "middle";
+    if (this.qDispo && !this.qFaite && !this.emb && !this.tri) {
+      const r = 20, bx = z.x + z.w - r - 2, by = z.y + z.h / 2, p = 1 + 0.06 * Math.sin(this.t * 4);
+      this.qBtn = { x: bx - 24, y: by - 24, w: 48, h: 48 };
+      ctx.fillStyle = "#ffd65a"; ctx.beginPath(); ctx.arc(bx, by, r * p, 0, 7); ctx.fill(); ctx.strokeStyle = "#b9822a"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#5a3412"; ctx.font = "900 22px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("?", bx, by + 1);
+    } else this.qBtn = { x: -9, y: -9, w: 0, h: 0 };
+    if (!msg) {
+      const txt = `📅 ${MOIS[this.mois]} · ${saisonDuMois(this.mois) === "chaude" ? "chaude et humide" : "fraîche et sèche"}${this.seche ? " · sécheresse" : ""}`;
+      ctx.font = "800 13px Nunito, system-ui, sans-serif"; const w = Math.min(z.w - 60, ctx.measureText(txt).width + 22), x = z.x + (z.w - w) / 2 - 20 * (this.qBtn.w ? 1 : 0);
+      ctx.fillStyle = "rgba(40,24,10,0.55)"; arrondi(ctx, x, z.y + z.h / 2 - 14, w, 28, 14); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, z.y + z.h / 2 + 1, w - 10);
+    }
+    ctx.restore();
   }
 
   /** Plantes amies : un voisin d'une autre espèce (haut, bas, gauche, droite) fait pousser plus vite, jusqu'à +24 %. */
@@ -1165,6 +1332,20 @@ class Potager implements Jeu {
     if (this.merlesChasses > 0) lignes.push(`Tu as chassé ${this.merlesChasses} fois le merle de Maurice`);
     if (this.cyclonesVus > 0) lignes.push(this.cycAbim === 0 && this.cycProt > 0 ? "Alerte cyclone : tes plantes étaient bien protégées" : "Alerte cyclone traversée : un filet ou du paillage protège mieux");
     if (this.abeillePrise > 0) lignes.push("Une abeille t'a aidé à polliniser");
+    if (this.gd.alterne > 0) lignes.push(`Tu as alterné tes légumes ${this.gd.alterne} fois : la terre s'est reposée`);
+    if (this.fatSemees > 0) lignes.push("Le même légume deux fois de suite fatigue la terre : alterne les familles");
+    if (this.qRepondues > 0) lignes.push(`Question du jardinier : ${this.qBonnes}/${this.qRepondues} (pour apprendre, sans note)`);
+    lignes.push(`${MOIS[this.mois][0].toUpperCase() + MOIS[this.mois].slice(1)} : ${nomSaison(saisonDuMois(this.mois))}${this.seche ? ", sécheresse sur la côte ouest" : ""}`);
+    // KwFX Gardiens : seuls les gestes réellement faits sont comptés
+    if (this.herbesArr > 0) gesteGardiens(FICHE_GARDIENS, "nature", "mauvaises herbes arrachées à la main, sans produit", this.herbesArr);
+    if (this.pailles > 0) gesteGardiens(FICHE_GARDIENS, "nature", "paillages posés pour garder l'eau du sol", this.pailles);
+    if (this.abeillePrise + this.coccPris + this.versPris > 0) gesteGardiens(FICHE_GARDIENS, "nature", "alliés du jardin aidés (abeilles, coccinelles, vers de terre)", this.abeillePrise + this.coccPris + this.versPris);
+    if (this.gd.semis > 0) gesteGardiens(FICHE_GARDIENS, "patrimoine", "graines de légumes péi semées", this.gd.semis);
+    if (this.recoltes > 0) gesteGardiens(FICHE_GARDIENS, "richesse", "légumes récoltés pour le marché", this.recoltes);
+    if (this.gd.alterne > 0) gesteGardiens(FICHE_GARDIENS, "gardien", "alternances de cultures qui reposent la terre", this.gd.alterne);
+    if (this.cyclonesVus > 0 && this.cycProt > 0 && this.cycAbim === 0) gesteGardiens(FICHE_GARDIENS, "gardien", "cyclone traversé avec des plantes protégées", 1);
+    if (this.qRepondues > 0) gesteGardiens(FICHE_GARDIENS, "histoire", "questions du jardinier lues avec leur source", this.qRepondues);
+    for (const l of lignesBilan()) lignes.push("🌿 " + l);
     lignes.push(...b.lignes);
     if (b.neuf) lignes.push(`Nouvelle page dans ton carnet (${b.nbFaits}/${b.total})`);
     this.c.fin({
@@ -1181,6 +1362,7 @@ class Potager implements Jeu {
     // fond de case
     let c1 = "#6b4a2c";
     if (k.e === "herbes") c1 = mixHex("#4f7a2e", "#b9915a", k.tfPret && k.tfN ? (1 - k.tf.length / k.tfN) * 0.85 : 0); else if (k.e === "dure") c1 = "#b9915a"; else if (k.e === "meuble" || k.e === "trou" || k.e === "semee") c1 = "#6a4326";
+    if (k.fat === "fatigue" && (k.e === "semee" || k.e === "graine" || k.e === "pousse" || k.e === "mur")) c1 = mixHex(c1, "#c8b088", 0.4);   // terre fatiguée : plus claire
     ctx.save(); ctx.translate(cx, cy); const gonfle = 1 + k.pulse * 0.12; ctx.scale(gonfle, gonfle); ctx.translate(-cx, -cy);
     const gr = ctx.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, melange(c1, "#ffffff", 0.14)); gr.addColorStop(1, melange(c1, "#000000", 0.24));
     ctx.fillStyle = gr; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill();
@@ -1551,7 +1733,7 @@ class Potager implements Jeu {
     }
     // message : dans sa propre zone, jamais sur le potager
     if (this.msgT > 0 && this.msg) {
-      const z = this.zoneMsg, a = Math.min(1, this.msgT), w = Math.min(z.w, 440);
+      const zz = this.zoneMsg, rg = this.qBtn.w ? 50 : 0, z = { x: zz.x, y: zz.y, w: zz.w - rg, h: zz.h }, a = Math.min(1, this.msgT), w = Math.min(z.w, 560);
       ctx.save(); ctx.globalAlpha = a; ctx.font = "800 14px Nunito, system-ui, sans-serif";
       const lignes = this.coupe(ctx, this.msg, w - 24).slice(0, 2), hh = Math.min(z.h, lignes.length * 18 + 10), yy = z.y + (z.h - hh) / 2;
       ctx.fillStyle = "rgba(40,24,10,0.85)"; arrondi(ctx, z.x + (z.w - w) / 2, yy, w, hh, 12); ctx.fill();
@@ -1559,6 +1741,7 @@ class Potager implements Jeu {
       lignes.forEach((l, i) => ctx.fillText(l, z.x + z.w / 2, yy + 5 + 9 + i * 18));
       ctx.restore();
     }
+    this.dessinStatut(ctx);
     // le pinceau : un cercle montre la largeur qui nettoie sous le doigt
     if (this.glisse && this.doigt && (this.outil === "herbes" || this.outil === "gratter")) {
       ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.doigt.x, this.doigt.y, this.rayon(this.outil), 0, 7); ctx.stroke(); ctx.restore();
@@ -1584,6 +1767,7 @@ class Potager implements Jeu {
       const reste = ph === "pre" ? 16 - this.cyclone.t : ph === "orange" ? 14 - this.cyclone.t : 7 - this.cyclone.t, tot = ph === "pre" ? 16 : ph === "orange" ? 14 : 7;
       ctx.fillStyle = ph === "pre" ? "#ffd23f" : ph === "orange" ? "#ff8a2a" : "#e03030"; ctx.fillRect(0, 0, L * Math.max(0, reste / tot), 5);   // un fil qui se vide : le temps avant le niveau suivant
     }
+    if (this.carte) this.dessinCarte(ctx);
     if (this.t < 1.6) { ctx.save(); ctx.globalAlpha = Math.min(1, 1.6 - this.t); texteContour(ctx, `Niveau ${this.niveau}`, L / 2, H * 0.22, Math.min(30, L / 12), "#fff"); ctx.restore(); }
   }
   /** La cajette : une petite caisse en bois à remplir, un légume glissé dans chaque case. */
@@ -1682,6 +1866,8 @@ const GROUPES = [
   { nom: "Le marché du samedi", emoji: "🧺", debut: 46, fin: 60 },
   { nom: "Le jardin des gramoun", emoji: "🏡", debut: 61, fin: 80 },
   { nom: "Maître jardinier", emoji: "🏅", debut: 81, fin: 100 },
+  { nom: "Les saisons du jardin", emoji: "📅", debut: 101, fin: 125 },
+  { nom: "Gardien du jardin péi", emoji: "🌺", debut: 126, fin: 150 },
 ];
 
 const def: DefJeu = {
@@ -1696,7 +1882,8 @@ const def: DefJeu = {
   },
   themeFx: "flore",
   iakwfx: true,
-  niveaux: 100,
+  echoToucher: true,
+  niveaux: 150,
   groupes: GROUPES,
   theme: THEMES.jardin,
   images: { letchi: "/visuels/letchi-precieux.webp" },

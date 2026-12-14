@@ -2,7 +2,8 @@
 import { Moteur2D, precharger } from "@/lib/jeux/commun/moteur2d";
 import coulee from "@/lib/jeux/jeux/coulee-de-lave";
 import moustik from "@/lib/jeux/jeux/tap-tap-moustik";
-const JEUX: Record<string, any> = { "coulee-de-lave": coulee, "tap-tap-moustik": moustik };
+import potager from "@/lib/jeux/jeux/potager-pei";
+const JEUX: Record<string, any> = { "coulee-de-lave": coulee, "tap-tap-moustik": moustik, "potager-pei": potager };
 (async () => {
   const id = new URLSearchParams(location.search).get("jeu") || "coulee-de-lave";
   const d = JEUX[id];
