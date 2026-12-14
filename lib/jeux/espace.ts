@@ -45,7 +45,7 @@ export const CATEGORIES_ESPACE: CategorieEspace[] = [
       "tap-tap-moustik", "3d:apres-cyclone", "3d:peche-riviere", "3d:canons-barachois",
       "3d:tresor-de-la-buse", "3d:tang-i-kour", "3d:pixel-pei",
       "fusion-pei", "bazar-krush", "marche-des-jus", "marchand-du-bazar", "rekolt-la",
-      "ramasse-les-letchis", "coulee-de-lave", "cari-parfait", "potager-pei", "miel-pei",
+      "ramasse-les-letchis", "coulee-de-lave", "cari-parfait", "potager-pei",
       "jus-de-canne", "bonbons-coco", "ecailler-poisson", "atelier-cuisine-pei", "rougail-master",
       "marche-forain", "vanille-de-bourbon", "peche-au-gros", "maido-run", "paille-en-queue-glide",
       "fournaise-escape", "canyoning-trou-de-fer", "parapente-saint-leu", "moringue-battle",

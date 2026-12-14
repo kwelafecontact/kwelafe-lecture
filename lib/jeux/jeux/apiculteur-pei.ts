@@ -11,12 +11,14 @@ import {
   type Colonie, type Etat, type IdLieu, type Lot, type TypeMiel,
   ajouterRuche, capExtracteur, capMaturateur, caseLibre, dateDe, debloquer, etiqueter, exporter, flore, importer, installerEssaim, jourSuivant, libelleDate, livrerCommande,
   mettreEnPots, multRep, nouvelEtat, objectifDuMoment, operculation, photographier, potsNus, potsVendables, pretHausse, qReine, recolterHausses, ruchesDe, titreDe,
-  traiterRecolte, vendreCoop, vendreEtal, humHausse, kgTotal,
+  traiterRecolte, vendreCoop, vendreEtal, humHausse, kgTotal, compterVarroas, traiterVarroa, declarerColeoptere, SEUIL_VARROA,
 } from "../commun/apiculture-sim";
+import { PLANCHES } from "../commun/apiculture-schemas";
+import { QUESTIONS, marquerVue, melanger, nbVues, tirerQuestion, type Question } from "../commun/apiculture-questions";
 import { ENCRE, barre, bloc, dessinerRuche, fondRucher, hauteurBloc, panneau, pastille } from "../commun/apiculture-dessins";
 
 const CLE = "kwpei_apiculteur-pei_sim";
-type Ecran = "rucher" | "ruche" | "miellerie" | "marche" | "boutique" | "carnet" | "bilan" | "geste";
+type Ecran = "rucher" | "ruche" | "miellerie" | "marche" | "boutique" | "carnet" | "atlas" | "quiz" | "bilan" | "geste";
 type Act = { id: string; label: string; ok: boolean; raison?: string; vert?: boolean };
 type Toast = { titre: string; texte: string; gravite: "bon" | "info" | "alerte"; t: number };
 type Course = { titre: string; etapes: Etape[]; i: number; g: Geste; trans: number; quals: number[]; fin: (q: number) => void; inactif: number };
@@ -25,7 +27,7 @@ type Rang = { entete?: string; titre?: string; texte?: string; btn?: { label: st
 
 const NAV: { id: Ecran | "j1" | "j7"; label: string }[] = [
   { id: "rucher", label: "🏠 Rucher" }, { id: "miellerie", label: "🏭 Miellerie" }, { id: "marche", label: "🛒 Marché" }, { id: "boutique", label: "🧰 Boutique" },
-  { id: "carnet", label: "📖 Carnet" }, { id: "bilan", label: "📊 Bilan" }, { id: "j1", label: "▶ 1 jour" }, { id: "j7", label: "⏩ 7 jours" },
+  { id: "carnet", label: "📖 Carnet" }, { id: "atlas", label: "🔬 Atlas" }, { id: "quiz", label: "❓ Quiz" }, { id: "bilan", label: "📊 Bilan" }, { id: "j1", label: "▶ 1 jour" }, { id: "j7", label: "⏩ 7 jours" },
 ];
 const faitsListe = Object.entries(FAITS_API).map(([id, f]) => ({ id, ...f }));
 
@@ -63,6 +65,7 @@ const aleaAtelier = (c: Contexte) => ({ c }) as unknown as Atelier;
 class Apiculteur implements Jeu {
   L: number; H: number; t = 0; E: Etat; ecran: Ecran = "rucher"; lieu: IdLieu = "baies"; sel = -1;
   zones: Zn[] = []; toasts: Toast[] = []; course: Course | null = null; page = 0; confirm = ""; appui: Zn | null = null; appuiT = 0;
+  qz: { q: Question; opts: string[]; choix: number } | null = null;
   sess: Record<string, number>; flash = 0; scroll = 0; maxScroll = 0; dragY = 0; dragS = 0; bouge = false;
   constructor(public c: Contexte, private P: ReturnType<typeof creerProgression>) {
     this.L = c.L; this.H = c.H;
@@ -153,6 +156,9 @@ class Apiculteur implements Jeu {
     a.push({ id: "reine", label: `👑 Nouvelle reine ${PRIX.reine} €`, ok: E.argent >= PRIX.reine && !c.cagette, raison: c.cagette ? "Une reine est déjà en cagette." : "Il te faut plus de sous." });
     const autres = E.lieux.filter((l) => l !== c.lieu && caseLibre(E, l) >= 0);
     a.push({ id: "deplacer", label: autres.length ? `🚚 Vers ${LIEUX[autres[0]].court}` : "🚚 Déplacer", ok: autres.length > 0 && c.loque === 0, raison: c.loque > 0 ? "Une ruche malade ne doit jamais être déplacée." : "Pour la transhumance, achète un autre rucher à la boutique." });
+    a.push({ id: "compter", label: "🔬 Compter le varroa", ok: true });
+    a.push({ id: "traiter", label: "💊 Traiter 8 €", ok: c.hausses.length === 0 && c.traite <= 0 && E.argent >= 8, raison: c.hausses.length ? "Retire d'abord les hausses : on ne traite jamais avec des hausses en place." : c.traite > 0 ? "Un traitement est déjà en cours." : "Il te faut 8 pièces." });
+    if (c.coleo > 0 && c.visite >= E.jour - 3) a.push({ id: "coleo", label: "🪲 Déclarer le coléoptère", ok: true });
     if (loqueVue) a.push({ id: "bruler", label: "🔥 Déclarer et brûler", ok: true });
     return a;
   }
@@ -161,13 +167,16 @@ class Apiculteur implements Jeu {
     switch (id) {
       case "installer": this.poserReine(c, true); break;
       case "reine": this.poserReine(c, false); break;
+      case "compter": { const v = compterVarroas(c, E, this.c.rnd); this.fait("varroa"); this.fait("compte"); this.dire("Comptage terminé", `${v.toFixed(1)} varroas pour 100 abeilles. ${v >= SEUIL_VARROA ? "C'est au-dessus de 3 : retire les hausses et traite." : "C'est correct, continue de surveiller."}`, v >= SEUIL_VARROA ? "alerte" : "bon"); break; }
+      case "traiter": { const r = traiterVarroa(c, E); if (r.ok) { this.fait("traitement"); this.dire("Traitement en cours", "Le traitement dure environ 14 jours. Garde les hausses retirées pendant ce temps.", "info"); } else this.dire("Pas possible", r.raison || "", "info"); break; }
+      case "coleo": { if (declarerColeoptere(c, E)) { this.fait("coleoptere"); this.dire("Déclaré et traité", "Tu as retiré les cadres atteints et prévenu les autorités. Les clients te font confiance.", "bon"); } break; }
       case "retirer": E.colonies = E.colonies.filter((k) => k !== c); this.sel = -1; this.ecran = "rucher"; this.dire("Ruche retirée", "La place est libre dans le rucher.", "info"); break;
       case "visiter": {
         const k = this.colSel(); if (!k) break;
         const troubleCagette = !!k.cagette;
         this.lancer(`Visite de la ruche`, [STEP_ENFUMER, STEP_CADRES], (q) => {
           if (troubleCagette && k.cagette) { k.cagette.p = Math.max(0.2, k.cagette.p - 0.2); this.dire("Tu les as dérangées", "On laisse les abeilles tranquilles les deux premiers jours : la reine risque d'être refusée.", "alerte"); }
-          const kn = photographier(k, E, q > 0.4); E.stats.visites++; k.visite = E.jour; this.fait("visite"); this.fait("couvain"); this.fait("fumee");
+          const kn = photographier(k, E, q > 0.4); E.stats.visites++; k.visite = E.jour; this.fait("visite"); this.fait("couvain"); this.fait("fumee"); if (k.coleo > 0) { this.fait("coleoptere"); this.dire("Un petit coléoptère !", "Tu as repéré un Aethina tumida dans la ruche. Déclare-le : une colonie forte se défend mieux.", "alerte"); }
           if (kn.reine === "vieille") this.fait("fusionreine"); if (kn.royales > 0) this.fait("essaimage"); if (kn.loque) this.fait("loque");
           const texte = [kn.reine === "absente" ? "Pas de reine !" : kn.reine === "vieille" ? "La reine est âgée." : "La reine est là.", kn.royales ? "Cellules royales repérées : la colonie veut essaimer." : "", kn.loque ? "Le couvain est en mosaïque, avec des opercules affaissés : c'est la loque américaine !" : "", kn.fourmis > 0.5 ? "Des fourmis rôdent." : ""].filter(Boolean).join(" ");
           this.dire("Visite terminée", texte, kn.loque || kn.reine === "absente" ? "alerte" : "bon");
@@ -315,6 +324,8 @@ class Apiculteur implements Jeu {
         case "marche": this.dessinerMarche(ctx, corps); break;
         case "boutique": this.dessinerBoutique(ctx, corps); break;
         case "carnet": this.dessinerCarnet(ctx, corps); break;
+        case "atlas": this.dessinerAtlas(ctx, corps); break;
+        case "quiz": this.dessinerQuiz(ctx, corps); break;
         case "bilan": this.dessinerBilan(ctx, corps); break;
       }
     }
@@ -413,6 +424,9 @@ class Apiculteur implements Jeu {
     a.push(frais && kn || E.equip.balance ? { k: "Réserves", v: (E.equip.balance ? c.corps : kn!.corps) / 9, col: "#e3a13a" } : { k: "Réserves", txt: "à visiter" });
     const rt = c.cagette ? `en cagette (${c.cagette.jours} j)` : !c.reine ? (frais ? "absente !" : "à visiter") : frais && kn ? (kn.reine === "vieille" ? "âgée" : "présente") : "à visiter";
     a.push({ k: "Reine", txt: rt, alerte: !c.reine && frais });
+    if (c.traite > 0) a.push({ k: "Varroa", txt: `traité (${c.traite} j)` });
+    else if (c.compte && E.jour - c.compte.jour <= 30) a.push({ k: "Varroa", txt: `${c.compte.v.toFixed(1)} /100`, alerte: c.compte.v >= SEUIL_VARROA });
+    else a.push({ k: "Varroa", txt: "à compter" });
     c.hausses.forEach((h, i) => {
       const op = frais || E.equip.balance ? operculation(h) : -1;
       a.push({ k: `Hausse ${i + 1}`, txt: `${(E.equip.balance ? h.kg : frais && kn ? kn.hausses[i]?.kg ?? h.kg : h.kg).toFixed(1)} kg${op >= 0 ? ` · ${Math.round(op * 100)} % fermé` : ""}${E.equip.refracto && frais ? ` · ${humHausse(h, E, -1).toFixed(1)} % eau` : ""}`, alerte: false });
@@ -491,6 +505,53 @@ class Apiculteur implements Jeu {
     for (const id of Object.keys(ARTICLES)) { const a = ARTICLES[id], nv = E.equip[id] || 0, p = nv + 1 < a.prix.length ? a.prix[nv + 1] : null; rows.push({ titre: `${a.ic} ${a.nom}`, texte: `${a.effet[nv]}${p !== null ? ` → ${a.effet[nv + 1]}` : ""}`, btn: { label: p === null ? "Au maximum" : `${p} €`, id: "achat:" + id, ok: p !== null && E.argent >= p, raison: "Il te faut plus de sous." } }); }
     for (const l of IDS_LIEUX.filter((x) => !E.lieux.includes(x))) rows.push({ titre: `${LIEUX[l].emoji} ${LIEUX[l].nom}`, texte: LIEUX[l].desc, btn: { label: `${LIEUX[l].prix} €`, id: "lieu+" + l, ok: E.argent >= LIEUX[l].prix, raison: "Il te faut plus de sous." } });
     this.liste(ctx, B, rows);
+  }
+  // ----------------------------------------------------------------------------------------------------------------
+  // L'Atlas : des planches annotées, et le quiz doux qui va avec (sans minuteur, sans punition)
+  vus(): number[] { const E = this.E; return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => E.stats["qv" + i] || 0); }
+  questionSuivante() {
+    const E = this.E, q = tirerQuestion(this.vus(), this.c.rnd, this.qz?.q.id ?? -1), opts = melanger([q.bonne, ...q.fausses], this.c.rnd);
+    this.qz = { q, opts, choix: -1 }; E.stats.quizPose = (E.stats.quizPose || 0) + 1;
+  }
+  repondre(i: number) {
+    const E = this.E, z = this.qz; if (!z || z.choix >= 0) return;
+    z.choix = i; const ok = z.opts[i] === z.q.bonne, snd = this.c.sons;
+    if (ok) {
+      E.stats.quizOk = (E.stats.quizOk || 0) + 1; this.fait("quiz");
+      const deja = nbVues(this.vus()); const vu = marquerVue(this.vus(), z.q.id); vu.forEach((v, k) => { E.stats["qv" + k] = v; });
+      if (nbVues(vu) > deja) { E.argent += 2; this.c.fx.etoiles(this.L / 2, this.H * 0.4); snd.cling(2); this.dire("Bravo ! +2 €", z.q.expl, "bon"); } else { snd.doux(3); this.dire("Bonne réponse", z.q.expl, "bon"); }
+    } else { snd.tic(); this.dire("Pas tout à fait", "Voici la bonne réponse : " + z.q.bonne + ". " + z.q.expl, "info"); }
+    this.hud(); this.sauver();
+  }
+  dessinerAtlas(ctx: CanvasRenderingContext2D, B: Zone) {
+    const E = this.E, n = PLANCHES.length, p = PLANCHES[this.page % n], bh = 40, zb = B.y + B.h - bh - 2;
+    // la colonie qui sert de modèle au cadre en coupe : celle qu'on a sélectionnée, sinon la plus récemment visitée
+    const col = this.colSel() ?? [...E.colonies].filter((k) => k.etat === "vive" && k.connu).sort((a, b) => (b.connu!.jour - a.connu!.jour))[0] ?? null;
+    p.dessiner(ctx, { x: B.x, y: B.y, w: B.w, h: B.h - bh - 8 }, this.t, { colonie: col, etat: E });
+    const wb = Math.min(110, B.w * 0.26), zp = { x: B.x, y: zb, w: wb, h: bh }, zs = { x: B.x + B.w - wb, y: zb, w: wb, h: bh };
+    bouton(ctx, zp, "◀ Avant", { taille: 14 }); this.zn(zp, "pl:-1", true); bouton(ctx, zs, "Après ▶", { taille: 14 }); this.zn(zs, "pl:1", true);
+    ctx.fillStyle = "#fff"; ctx.font = "900 13px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4;
+    ctx.fillText(`${p.emoji} ${p.court} · ${this.page % n + 1} / ${n}`, B.x + B.w / 2, zb + bh / 2, B.w - 2 * wb - 16); ctx.shadowBlur = 0;
+  }
+  dessinerQuiz(ctx: CanvasRenderingContext2D, B: Zone) {
+    const E = this.E; panneau(ctx, B.x, B.y, B.w, B.h, "rgba(255,248,230,0.94)");
+    const z = this.qz; if (!z) { this.questionSuivante(); return; }
+    const port = this.L <= this.H * 1.25, tl = port ? 15 : 13.5, vu = nbVues(this.vus());
+    ctx.fillStyle = "#2f6a3a"; ctx.font = `900 ${tl - 1}px Nunito, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(`❓ ${z.q.theme} · ${vu}/${QUESTIONS.length} réussies`, B.x + 12, B.y + 8, B.w - 24);
+    let y = B.y + 8 + tl * 1.7; y = bloc(ctx, z.q.q, B.x + 12, y, B.w - 24, tl + 1, ENCRE, 1.28, 900) + 8;
+    const rest = B.y + B.h - y - 10, aff = z.choix >= 0, nb = z.opts.length, reserve = aff ? Math.min(rest * 0.42, 104) : 0, bh = Math.max(34, Math.min(54, (rest - reserve - (nb - 1) * 8) / nb));
+    z.opts.forEach((o, i) => {
+      const zo = { x: B.x + 12, y: y + i * (bh + 8), w: B.w - 24, h: bh }, bonne = o === z.q.bonne, choisi = z.choix === i;
+      bouton(ctx, zo, o, { fond: !aff ? "#fff1c9" : bonne ? "#aee6a0" : choisi ? "#f4b4a8" : "#f3ead2", taille: port ? 14 : 13, actif: true, appui: this.appui?.id === "qz:" + i ? 1 : 0 });
+      this.zn(zo, "qz:" + i, !aff);
+    });
+    if (aff) {
+      const ye = y + nb * (bh + 8), zs = { x: B.x + B.w - 130, y: B.y + B.h - 44, w: 118, h: 36 };
+      bloc(ctx, z.q.expl, B.x + 12, ye, B.w - 24 - 0, tl - 1.5, "#2f6a3a", 1.25, 800, Math.max(1, Math.floor((zs.y - ye - 4) / ((tl - 1.5) * 1.25))));
+      bouton(ctx, zs, "Suivante ▶", { fond: "#bfe6a0", taille: 14 }); this.zn(zs, "qz:suite", true);
+    }
+    void E;
   }
   dessinerCarnet(ctx: CanvasRenderingContext2D, B: Zone) {
     const E = this.E; panneau(ctx, B.x, B.y, B.w, B.h, "rgba(255,248,230,0.92)");
@@ -582,7 +643,7 @@ class Apiculteur implements Jeu {
     if (id.startsWith("nav:")) {
       const n = id.slice(4); this.confirm = "";
       if (n === "j1") { this.avancer(1); return; } if (n === "j7") { this.avancer(7); return; }
-      this.ecran = n as Ecran; if (n === "rucher") this.sel = -1; this.page = 0; this.scroll = 0; this.maxScroll = 0; return;
+      this.ecran = n as Ecran; if (n === "rucher") this.sel = -1; this.page = 0; if (n === "quiz" && !this.qz) this.questionSuivante(); if (n === "atlas") { const p = PLANCHES[0]; this.fait(p.faits[0]); } this.scroll = 0; this.maxScroll = 0; return;
     }
     if (id.startsWith("lieu:")) { this.lieu = id.slice(5) as IdLieu; return; }
     if (id.startsWith("case:")) { const k = ajouterRuche(E, this.lieu, +id.slice(5)); E.argent -= PRIX.ruche; this.sel = k.id; this.ecran = "ruche"; this.dire("Nouvelle ruche", "Elle est vide : installe un essaim (reine et abeilles) pour la peupler.", "info"); this.hud(); this.sauver(); return; }
@@ -593,6 +654,9 @@ class Apiculteur implements Jeu {
     if (id.startsWith("cmd:")) { const o = E.commandes.find((c) => c.id === +id.slice(4)); if (o) { const r = livrerCommande(E, o); if (r.ok) { snd.victoire(); this.c.fx.etoiles(this.L / 2, this.H / 2); this.fait("reputation"); this.dire("Commande livrée !", `${o.client} te paie ${r.gain.toFixed(1)} €. Tes clients te font confiance.`, "bon"); } else this.dire("Pas possible", r.raison ?? "", "info"); } this.hud(); this.sauver(); return; }
     if (id.startsWith("achat:")) { const k = id.slice(6), a = ARTICLES[k], nv = (E.equip[k] || 0) + 1; E.argent -= a.prix[nv]; E.equip[k] = nv; snd.cling(2); this.fait(k === "refracto" ? "refracto" : k === "extracteur" ? "extracteur" : "decanter"); this.dire(`${a.ic} ${a.nom}`, a.effet[nv], "bon"); this.hud(); this.sauver(); return; }
     if (id.startsWith("lieu+")) { const l = id.slice(5) as IdLieu; E.argent -= LIEUX[l].prix; E.lieux.push(l); this.lieu = l; this.fait("transhumance"); snd.cling(3); this.dire(LIEUX[l].nom, LIEUX[l].desc, "bon"); this.hud(); this.sauver(); return; }
+    if (id.startsWith("pl:")) { const n = PLANCHES.length; this.page = (this.page + +id.slice(3) + n * 4) % n; const p = PLANCHES[this.page]; this.fait(p.faits[0]); this.fait(p.faits[1]); return; }
+    if (id.startsWith("qz:")) { this.repondre(+id.slice(3)); return; }
+    if (id === "qz:suite") { this.questionSuivante(); return; }
     if (id.startsWith("page:")) { this.page += +id.slice(5); return; }
     if (id === "bilan:fin") { this.terminer(); return; }
     if (id === "bilan:reset") { if (this.confirm !== "reset") { this.confirm = "reset"; return; } this.E = nouvelEtat(); this.E.stats.gratuit = 1; this.confirm = ""; this.sel = this.E.colonies[0].id; this.lieu = this.E.lieux[0]; this.ecran = "ruche"; this.toasts = []; this.hud(); this.sauver(); this.dire("Nouvelle saison", "Tu repars de zéro avec une ruche vide : pose la reine !", "info"); }
