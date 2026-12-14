@@ -23,7 +23,10 @@ import { PHOTOS, photo, couleurDe } from "../commun/photos";
 import { Combo, Choix, Guide, plateau, traitsAlize, marge } from "../commun/outils-pei";
 import { PRODUITS, produit } from "../commun/produits";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
+import { cadencePrecieux } from "../commun/cadence-precieux";
+import { chargerKwGardiens, geste, lignesBilan, type FicheGardiens } from "../commun/kwgardiens";
 
+void chargerKwGardiens();   // KwFX Gardiens : seuls les gestes réellement faits sont comptés
 void chargerKwPerf();   // KwFX Perf : pas de temps fixe (même jeu sur iPad 120 Hz et iPhone 30 Hz) ; le jeu se passe de lui s'il ne vient pas
 
 type Carte = { id: string; ouverte: number; cible: number; trouvee: boolean; x: number; y: number; vol: number; lampe: any; ph: number; sec: number; vue: boolean; img: string; seconde: boolean };
@@ -57,6 +60,7 @@ export type OptsMemory = {
   etiq?: (id: string, img: string) => string | undefined;
   alizeTous?: number;                    // en mode tranquille aussi : toutes les N erreurs, l'alizé échange deux cartes cachées
   eclair?: boolean;                      // toutes les 3 paires d'affilée, les cartes se montrent un instant
+  gardiens?: { fiche: FicheGardiens; pilier: keyof FicheGardiens["piliers"]; libelle: string };   // KwFX Gardiens : chaque paire trouvée est un geste réel
   fin?: (trouves: string[]) => { lignes?: string[]; savoir?: { titre: string; texte: string } };
 };
 
@@ -77,6 +81,7 @@ export class Memory implements Jeu {
   minuteurs: number[] = []; fini2 = false; apercuDepart = false; onKey: ((e: KeyboardEvent) => void) | null = null;
   noms = new Map<string, string>();
   P: KwPerf | null = kwPerfPret(); pas: { avancer: (dt: number) => number } | null = null;   // KwFX Perf
+  lt: { x: number; t: number; vie: number } | null = null; ltDans = 75; ltPris = 0; ltPartie = Date.now() + "-" + Math.floor(Math.random() * 1e6);   // letchi précieux (3 à 5 min de jeu)
   prog = 0;   // avancée affichée de la rainure de progression (0 à 1), qui glisse doucement
   constructor(private c: Contexte, private niveau: number, private pool: string[] = PHOTOS.map((p) => p.id), private nomDe: (id: string) => string | undefined = (id) => photo(id)?.nom, paireMax = 12, private opts: OptsMemory = {}) {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme";
@@ -199,6 +204,7 @@ export class Memory implements Jeu {
 
   down(x: number, y: number) {
     if (this.fini || this.bonus.down(x, y, this.L, this.H)) return;
+    if (this.lt && Math.hypot(x - this.lt.x, y - this.ltY()) < 46) { this.casserLetchi(); return; }
     this.tIdle = 0; this.indice = []; this.clavier = false;
     if (this.coupDoeil > 0) { if (this.apercuDepart && this.temps > 0.9) this.finApercu(); return; }
     const pad = this.g / 2;
@@ -222,6 +228,7 @@ export class Memory implements Jeu {
     const [ia, ib] = this.choix, a = this.cartes[ia], b = this.cartes[ib];
     if (a.id === b.id) {
       a.trouvee = b.trouvee = true; this.trouvees++; this.suite++; this.choix = []; this.ratesSuite = 0; this.liens.push({ a: ia, b: ib, t: 0.8 }); this.c.kw.son("eclat"); this.c.kw.son("tink");
+      if (this.opts.gardiens && a.id !== this.opts.gagnante) geste(this.opts.gardiens.fiche, this.opts.gardiens.pilier, this.opts.gardiens.libelle);
       const vite = this.temps - this.t0 <= 3;
       const q = this.centre(ia);
       this.apres(() => {
@@ -284,6 +291,17 @@ export class Memory implements Jeu {
     this.souffle = 1.2; const p = this.centre(i);
     this.c.kw.joue("alizePei", 0, p.y, { intensite: 0.7 }); this.c.kw.son("vent"); this.c.fx.texte("L'alizé échange deux cartes", this.L / 2, this.yMsg(), "#fff", 18);
   }
+  /** Y du letchi précieux : juste au-dessus de la grille, il flotte doucement. */
+  ltY() { return Math.max(46, this.oy - 24) + Math.sin((this.lt?.t ?? 0) * 2.4) * 6; }
+  casserLetchi() {
+    const l = this.lt; if (!l) return;
+    const x = l.x, y = this.ltY(); this.lt = null; this.ltPris++; this.ltDans = 70 + this.c.rnd() * 40;
+    this.c.kw.ev("letchi", x, y, { n: 1 });
+    this.c.kw.joue("poussiereOr", x, y, { intensite: 1 }); this.c.kw.eclat(x, y, "#FF7AA8", 140, 520);
+    this.c.kw.banniere("Letchi précieux !", 1);
+    this.c.fx.gerbe(x, y, "#ff8ab4", 26, 300, 1); this.c.fx.etoiles(x, y, 18);
+    this.c.fx.texte("+40", x, y + 40, "#ffe0ec", 24); this.c.sons.piece(); this.score += 40;
+  }
   finir() {
     if (this.fini2) return; this.fini2 = true; this.quitterClavier();
     const ratio = this.coups / Math.max(1, this.trouvees);   // sur les paires trouvées : gagner tôt grâce aux letchis n'est pas injuste
@@ -293,8 +311,9 @@ export class Memory implements Jeu {
     if (sans) { this.score += 200; this.c.kw.son("niveau"); }
     const plus = this.opts.fin?.([...new Set(this.cartes.filter((ca) => ca.trouvee).map((ca) => ca.id))]);
     const min = Math.floor(this.temps / 60), sec = String(Math.floor(this.temps % 60)).padStart(2, "0");
-    this.c.fin({ gagne: true, score: this.score, etoiles: ratio <= 1.7 ? 3 : ratio <= 2.4 ? 2 : 1, lignes: [`${this.coups} coup${this.coups > 1 ? "s" : ""} pour ${this.trouvees} paire${this.trouvees > 1 ? "s" : ""}`, ...(plus?.lignes || []),
-      sans ? "Sans faute : +200 !" : `${this.rates} erreur${this.rates > 1 ? "s" : ""}`, ...(this.combo.meilleur >= 2 ? [`Meilleure série : ${this.combo.meilleur}`] : []), `Temps : ${min}:${sec}`], ...(plus?.savoir ? { savoir: plus.savoir } : {}) });
+    const bilan = this.opts.gardiens ? lignesBilan() : [];
+    this.c.fin({ gagne: true, score: this.score, etoiles: ratio <= 1.7 ? 3 : ratio <= 2.4 ? 2 : 1, extra: { ltPartie: this.ltPartie, ltPrecieux: Math.min(3, this.ltPris) }, lignes: [`${this.coups} coup${this.coups > 1 ? "s" : ""} pour ${this.trouvees} paire${this.trouvees > 1 ? "s" : ""}`, ...(plus?.lignes || []),
+      sans ? "Sans faute : +200 !" : `${this.rates} erreur${this.rates > 1 ? "s" : ""}`, ...(this.combo.meilleur >= 2 ? [`Meilleure série : ${this.combo.meilleur}`] : []), ...(this.ltPris ? [`💎 ${this.ltPris} letchi${this.ltPris > 1 ? "s" : ""} précieux`] : []), ...bilan, `Temps : ${min}:${sec}`], ...(plus?.savoir ? { savoir: plus.savoir } : {}) });
   }
   maj(dt: number) { const d = Math.min(dt, 0.1); if (this.pas) this.pas.avancer(d); else this.etape(Math.min(d, 0.05)); }
   etape(dt: number) {
@@ -306,6 +325,16 @@ export class Memory implements Jeu {
     if (this.combo.n >= 3 && !this.fini) { this.tEt -= dt; if (this.tEt <= 0) { this.tEt = 0.12; this.etincelles.push({ x: this.ox + this.c.rnd() * (this.w + this.g) * this.cols, y: this.oy + (this.h + this.g) * this.lignes, v: 50 + this.c.rnd() * 60, ph: this.c.rnd() * 6.28, t: 1.4 }); } }
     for (const e of this.etincelles) { e.t -= dt; e.y -= e.v * dt; e.x += Math.sin(e.ph + e.t * 4) * 12 * dt; }
     this.etincelles = this.etincelles.filter((e) => e.t > 0);
+    if (this.lt) {
+      this.lt.t += dt; this.lt.vie -= dt;
+      if (Math.random() < dt * 14) this.c.kw.eclat(this.lt.x, this.ltY(), "#FF9CC0", 30, 120);
+      if (this.lt.vie <= 0) { this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.4 }); this.lt = null; this.ltDans = 70 + this.c.rnd() * 40; }
+    } else if (this.niveau >= 2 && this.ltPris < 3 && !this.fini && this.coupDoeil <= 0 && this.attente <= 0 && this.choix.length === 0) {
+      if ((this.ltDans -= dt) <= 0 && cadencePrecieux.demander()) {
+        this.lt = { x: this.ox + (this.w + this.g) * this.cols * (0.2 + this.c.rnd() * 0.6), t: 0, vie: 9 };
+        this.c.kw.joue("poussiereOr", this.lt.x, this.ltY(), { intensite: 0.7 }); this.c.kw.banniere("Un letchi précieux !", 0.9);
+      }
+    }
     this.temps += dt; this.combo.maj(dt); this.souffle = Math.max(0, this.souffle - dt);
     this.prog += (this.trouvees / Math.max(1, this.paires) - this.prog) * Math.min(1, dt * 6);
     if (this.fiche) { this.fiche.t -= dt; if (this.fiche.t <= 0) this.fiche = null; }
@@ -508,6 +537,12 @@ export class Memory implements Jeu {
     if (this.coupDoeil > 0) texteContour(ctx, this.apercuDepart ? `Regarde bien… ${Math.ceil(this.coupDoeil)}${this.temps > 0.9 ? " · touche pour passer" : ""}` : "Regarde bien…", this.L / 2, this.yMsg(), this.apercuDepart ? 18 : 20, "#FFE066");   // compte à rebours du coup d'œil
     this.combo.dessiner(ctx, this.L / 2, Math.max(96, this.H * 0.118));
     if (this.combo.n >= 4) { const fy = Math.max(96, this.H * 0.118); ctx.save(); ctx.translate(this.L / 2 + 82, fy + 2); ctx.scale(1 + Math.sin(this.temps * 9) * 0.1, 1 + Math.sin(this.temps * 9) * 0.1); ctx.font = "24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🔥", 0, 0); ctx.restore(); }   // flamme près de la série
+    if (this.lt && !this.fini) {
+      const x = this.lt.x, y = this.ltY(), clig = this.lt.vie < 2.5 ? 0.55 + 0.45 * Math.sin(this.lt.t * 16) : 1;
+      ctx.save(); const hg = ctx.createRadialGradient(x, y, 4, x, y, 52 + Math.sin(this.lt.t * 7) * 6); hg.addColorStop(0, "rgba(255,130,175,0.65)"); hg.addColorStop(1, "rgba(255,60,120,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, 60, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = clig; sprite(ctx, this.c.img("precieux"), x, y, 56, Math.sin(this.lt.t * 3) * 0.2); ctx.restore();
+    }
     this.dessinerFiche(ctx);
     this.guide.dessiner(ctx, this.L, this.H, this.temps, this.H - 8, true);   // bulle collée en bas : elle ne recouvre jamais la grille
     this.bonus.dessiner(ctx, this.L, this.H);
@@ -615,7 +650,7 @@ const def: DefJeu = {
     probleme: [...MODES_MEMORY.probleme],
   },
   groupes: ETALS.map((e) => ({ nom: e.nom, emoji: e.emoji, debut: e.debut, fin: e.fin })),
-  images: { ...NEUFS, [LETCHI]: "/jeux/fruits/letchi-or.webp" },
+  images: { ...NEUFS, [LETCHI]: "/jeux/fruits/letchi-or.webp", precieux: "/visuels/letchi-precieux.webp" },
   decor: { lieu: "kaz", heure: "jour" }, themeFx: "fruits", iakwfx: true,
   // Une paire trouvée fait jaillir des étoiles (plus de jus qui éclabousse : on ne coupe pas de fruit ici)
   sigFx: { succes: ["etoiles", "eclat"], grand: ["etoiles", "anneau", "confettis"] },
