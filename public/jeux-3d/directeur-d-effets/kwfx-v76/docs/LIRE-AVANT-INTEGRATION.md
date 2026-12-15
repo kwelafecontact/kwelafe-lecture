@@ -1,0 +1,6 @@
+# Livraison KwFX V7.6 — KwUnreal Bridge RC5.2
+Candidat de développement, sans jeux complets. Les modules gameplay du moteur et les démonstrateurs sont conservés.
+Tests de livraison : 257 réussis, 0 échec (AUDIT-LIVRAISON.txt). Commande : `node --test native/*.test.cjs native/test.cjs moteur/unified.test.cjs`.
+Pour intégrer : consulter FUSION-V75.md, RC76.md et INTEGRATION-JEUX.md. Charger `KwFX/unreal/kw-unreal.js` avant utilisation de `KwFX.unified.unrealBridge()`. Conserver une seule boucle de rendu et les sauvegardes du jeu. Les anciens README, registres et manifestes sont historiques ; la version interne Unified reste autonomous.011, le nom de livraison identifie la révision du bridge.
+KwUnreal : import GLB, scènes, données PBR, transfert WebGL2, RAW16, instances, compaction et LOD QEM conservateur. Shader PBR importé complet, raccordement automatique au rendu, animations squelettiques, Niagara, plugin Unreal Editor, compression et certification mobile restent incomplets. Tests GPU simulés ; aucun export Unreal réel ni appareil physique validé. Vérifier les licences des ressources avant usage externe.
+Les sauvegardes de développement .kwautonomous-backup sont exclues. Le manifeste MANIFESTE-LIVRAISON.json couvre les fichiers livrés hors manifeste lui-même.

@@ -1,0 +1,4 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),d=require('./material-director.js').create();
+test('director prepares library maps and renderer parameters',()=>{for(const id of ['basalt','blackSand','coralSand','creoleWood','forestSoil','tropicalLeaf','wovenVacoa']){const p=d.prepare(id,{size:16});a.equal(p.report.issues.length,0);a.equal(p.material.metallic,0);a.equal(p.asset.maps.normal.length,1024);a.equal(p.report.approved,false);}});
+test('director corrects invalid scalars without mutating input',()=>{const m={id:'basalt',roughness:-2,metallic:2,pattern:NaN};const r=d.correct(m);a.deepEqual(r.material,{id:'basalt',roughness:.045,metallic:0,pattern:0});a.equal(r.report.issues.length,0);a.equal(m.metallic,2);});
+test('director flags unresolved map and identity errors',()=>{const r=d.correct({id:'fake',size:16,maps:{albedo:new Uint8Array(4)}});a.equal(r.report.issues.length,6);a.equal(r.report.approved,false);});

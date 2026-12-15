@@ -1,0 +1,74 @@
+# KwFX Météo v1.2 « Lo tan » (15 décembre 2026)
+
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-meteo.js` (`KwFX_METEO`), option `meteo` du Cœur, labo `jeux/kwfx-meteo-labo/`, section « Météo dynamique » du Directeur d'effets.
+
+**Statut : non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Pas encore branché dans un jeu.**
+
+## Pourquoi
+
+Avant ce module, KwFX avait huit météos séparées qui ne se parlaient pas :
+
+| Effet | Ce qu'il savait faire | Ce qui manquait |
+|---|---|---|
+| `fx.meteo(nom)` | 9 ambiances fixes (soleil, pluie, orage...) | aucune évolution, changement d'un coup |
+| `fx.paysage().meteo(nom)` | décor qui réagit à 9 ambiances | pas de lien avec la pluie des autres effets |
+| `fx.lagonOrage()` | pluie, vent, nuit, éclairs sur l'eau | éclairs tirés par l'effet lui-même |
+| `fx.averse()` | pluie en 3 plans sur un décor | force réglée à la main |
+| `fx.brouillard()`, `fx.cielVivant()` | brume, ciel et nuages | réglés à part |
+| `fx.eauClaire()._meteo` | eau troublée par la pluie | suit seulement `fx.meteo` |
+| `fx.champ()` | averses, gel, cyclone, sécheresse | sa propre horloge de pluie |
+| `KwClimat` (`ile/climat.js`) | climat de l'Île vivante | réservé à l'atelier `ile.html` |
+
+`KwFX_METEO` ne remplace aucun de ces effets : il les **accorde**. Une seule simulation décide du temps qu'il fait, et `piloter()` envoie à chacun ses réglages. Aucun moteur n'est modifié.
+
+## Ce que fait la simulation
+
+- **14 types de temps** : beau temps, alizé soutenu, ciel nuageux, brouillard des Hauts, pluie fine (farine la pli), averse, pluie continue, fortes pluies (lavalas), grain passager, orage, vent fort, cyclone, œil du cyclone, éclaircie après la pluie.
+- **Enchaînements justes** : le ciel se charge avant la pluie et la pluie cesse avant qu'il se dégage ; pas d'éclair sans convection ; tonnerre 3 secondes par kilomètre après l'éclair ; sol qui mouille vite et sèche lentement (plus vite au soleil et au vent) ; flaques seulement au-dessus de 4 mm/h ; arc-en-ciel seulement soleil à moins de 42°, avec pluie et soleil direct.
+- **La Réunion** : été austral plus pluvieux et orageux, côte est (au vent) plus arrosée que l'ouest, nuages qui montent sur les pentes l'après-midi, ciel qui se dégage la nuit sous le vent, brouillard fréquent dans les Hauts, 0,6 °C perdu par 100 m, marée barométrique (deux bosses de pression par jour).
+- **Mesures** : nuages, pluie en mm/h avec sa classe, cumul, vent et rafales en km/h avec la force Beaufort, direction, brume, visibilité, température, humidité, pression, creux de la mer, sol mouillé, flaques, lumière, éclairs.
+- **Prévision** : `M.prevision(n)` donne le programme réel ; ce qui est annoncé arrive.
+- **Cyclone** : `M.cyclone({ rafales })` déroule pré-alerte jaune, alerte orange, rouge, violette (au-dessus de 200 km/h), œil, retour en rouge, phase de sauvegarde, levée ; chaque phase porte sa consigne.
+- **Même graine, même météo** : utile pour un défi du jour identique pour tous.
+
+## Mode d'emploi
+
+```js
+const M = KwFX_METEO.creer({ graine: 974, heure: 9, jour: 20, altitude: 0, cote: 'ouest' });
+const lien = KwFX_METEO.piloter(M, { fx, paysage: pa, orage: lo, averse: av, eauClaire: eau, champ });
+const pluie = KwFX_METEO.calque(canvas, M, { qualite: 'auto', sol: 0.8, arcX: 0.3 });
+// à chaque image
+M.avancer(dt); lien.maj(dt); pluie.rendre(dt);
+```
+
+- `M.avancer(dt)` : `dt` en secondes réelles ; `echelle` (60 par défaut) dit combien de secondes de l'île passent par seconde réelle.
+- `M.forcer(id, { duree, garder, mods })`, `M.programme([...])`, `M.auto()`, `M.stabiliser(minutes)` (pour ouvrir un jeu directement sous la pluie).
+- `M.sur(nom, f)` : `changement`, `averse`, `eclaircie`, `eclair`, `tonnerre`, `arcenciel`, `alerte`.
+- `KwFX_METEO.calque(canvas, M, o)` : pluie en trois plans (un seul tracé par plan), impacts, flaques, nuages bas, brume, feuilles arrachées, éclairs ramifiés, arc-en-ciel ; profils `bas`, `moyen`, `haut` ; 30 images par seconde ; `public: 'petit'` adoucit la lueur des éclairs.
+- `KwFX_METEO.pour3d(etat)` : brouillard, soleil, force des ombres, vent en m/s, sol mouillé pour three.js. `KwFX_METEO.son(etat)` : volumes conseillés (pluie, vent, tonnerre, oiseaux, grillons) ; le module ne joue aucun son lui-même.
+- `KwFX_METEO.ambiance(M, { volume, public, fichiers })` (v1.2) : le son de la météo, sans aucune voix. Avec `fichiers: 'kwfx-sons/biblio/meteo/'`, il joue six bruitages enregistrés sur ElevenLabs le 15 décembre 2026 (`pluie-fine`, `pluie-forte`, `vent-alize`, `vent-cyclone`, `tonnerre-proche`, `tonnerre-lointain`, 80 kbit/s, 100 à 150 Ko chacun) : les deux pluies et les deux vents se relaient en fondu selon la force, chaque boucle se fond dans la suivante à puissance égale, le tonnerre proche ou lointain est choisi selon la distance de l'éclair. Sans l'option, ou tant que les fichiers ne sont pas chargés, ou s'il en manque, le module fabrique le son lui-même par Web Audio (v1.1). `amb.demarrer()` doit être appelé dans un clic (règle des navigateurs), puis `amb.maj(dt)` à chaque image ; `amb.couper()`, `amb.volume(v)`, `amb.etat()` (`reel`, `manquants`, `niveau` : le signal réellement émis). Ne pas le faire jouer avec `fx.averse({ son: true })` sur la même scène. Les fichiers sont dans `jeux/kwfx-meteo-labo/kwfx-sons/biblio/meteo/` (à copier dans le jeu qui s'en sert) et dans la sonothèque du Directeur (v1.4, 297 sons).
+- Dans le Cœur : `data-kw-options="meteo"`.
+
+## Dans le Directeur d'effets
+
+Section `#meteo` : huit scénarios (automatique, matin d'alizé, après-midi dans les Hauts, grain passager, fortes pluies, orage, arc-en-ciel du soir, passage d'un cyclone) qui pilotent le labo, et le bouton « Accorder le lagon, le paysage et l'averse » : une météo créée dans la page prend la main sur `fx.lagonOrage`, `fx.paysage` et `fx.averse` de la page. Le cadre du labo est gelé hors écran comme les autres.
+
+## Sources et niveau de preuve
+
+- **Source** : phases d'alerte cyclonique (préfecture de La Réunion et Météo-France, dispositif ORSEC cyclones, cinq niveaux ; alerte violette au-dessus de 200 km/h selon l'académie de La Réunion) ; classes de pluie (Techniques de l'ingénieur, Mesures en météorologie : faible sous 2,5 mm/h, forte au-dessus de 10) ; températures du littoral et contraste est/ouest (`ile/reunion-data.js`, source « climat ») ; échelle de Beaufort.
+- **Repère, à faire valider** : les chiffres de chaque type de temps (mm/h, km/h, durées), les probabilités d'enchaînement, la vitesse de séchage du sol, le creux de la mer, la position du soleil (formule simplifiée, heure solaire). La classe « diluvienne » (au-dessus de 40 mm/h) est un mot du module, pas une classe officielle.
+- Ce n'est **pas un modèle de prévision** : les règles sont de la physique simplifiée, faites pour qu'un jeu soit crédible.
+
+## Limites connues
+
+- Non testé sur iPhone ni iPad ; le profil `auto` devine d'après l'appareil et ne remplace pas une mesure.
+- Pas encore branché dans un jeu ; `fx.champ()` ne reçoit que le début des averses (ses gels, cyclones et sécheresses gardent leur logique).
+- `fx.brouillard()` et `fx.cielVivant()` ne sont pas pilotés directement : ils suivent par `fx.meteo(nom)`.
+- Les six bruitages n'ont pas été écoutés par l'assistant : durée, niveau, chargement, relais des boucles et déclenchement du tonnerre sont mesurés, le rendu à l'oreille reste à juger par KWélafé. Une seule prise par son.
+- Pas d'oiseaux ni de grillons : `son(etat)` donne leurs volumes conseillés, le module ne les joue pas.
+- Le calque ne connaît pas le décor : la pluie ne s'arrête pas sous un toit (utiliser `fx.averse` avec `surfaces` pour cela, sans empiler les deux).
+- Letchi Express est gelé à la demande de KWélafé : sa copie du Cœur n'a pas reçu l'option `meteo` (`GELES` dans `outils/synchroniser-coeur.cjs`).
+
+## Tests
+
+`tests/kwfx-meteo.test.cjs` (12 tests de calcul), `tests/directeur-meteo-browser.py` (labo et section du Directeur, paysage et portrait).

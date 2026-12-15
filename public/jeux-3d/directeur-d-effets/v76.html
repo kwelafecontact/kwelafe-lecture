@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KwFX V7.6 : essai du moteur</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF8F1,#0E1420);--card:light-dark(#fff,#172033);--ink:light-dark(#14213D,#EEF2F8);--mute:light-dark(#5B6476,#A3AEC2);--line:light-dark(#E7E1D3,#2A3550)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px;overflow-x:clip}
+h1{font-size:clamp(22px,4vw,32px);margin:0 0 .3em}.n{color:var(--mute);font-size:14px}
+.sc{position:relative;border-radius:18px;overflow:hidden;background:#0B1222;aspect-ratio:16/9;max-height:60vh;width:100%}
+.sc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{min-height:44px;padding:0 15px;border-radius:14px;border:0;font:800 15px system-ui;background:#1E5AA8;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #FFD23F;outline-offset:2px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
+.c b{display:inline-block;min-width:11.5em}.ok{color:#2A9D5C;font-weight:800}.ko{color:#E63946;font-weight:800}
+code{overflow-wrap:anywhere}
+</style></head><body>
+<h1>KwFX V7.6 : essai du moteur</h1>
+<p class="n">Cette page charge les vrais fichiers de la V7.6 et ouvre une session de rendu. Rien n'est simulé : si un module manque, il est listé en rouge.</p>
+<div class="sc"><canvas id="gpu" aria-label="Rendu GPU"></canvas><canvas id="cv" aria-label="Rendu de repli" hidden></canvas></div>
+<div class="bar"><button id="b1">Relancer la session</button><button id="b2">Pause / reprise</button></div>
+<div class="c" id="etat" aria-live="polite">Chargement…</div>
+<div class="c" id="mods"></div>
+<script src="kwelafe-fx.js"></script>
+<script src="kwfx-unified.js"></script>
+<script src="kwfx-v76/kw76-charge.js"></script>
+<script>
+(function(){
+var etat=document.getElementById('etat'),mods=document.getElementById('mods'),gpu=document.getElementById('gpu'),cv=document.getElementById('cv');
+var session=null,run=true,last=0,raf=0,rapport={};
+function ligne(k,v,bon){return '<div><b>'+k+'</b><span class="'+(bon===false?'ko':bon?'ok':'')+'">'+v+'</span></div>';}
+function taille(){var r=gpu.parentNode.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);[gpu,cv].forEach(function(c){c.width=Math.max(2,Math.round(r.width*d));c.height=Math.max(2,Math.round(r.height*d));});}
+function boucle(t){raf=requestAnimationFrame(boucle);if(!session||!run){last=t;return;}var dt=last?t-last:16;last=t;try{session.tick(Math.min(dt,100));}catch(e){rapport.erreur=String(e);}}
+function ouvrir(){
+  if(session){try{session.dispose();}catch(e){}session=null;}
+  var g=gpu.cloneNode(false),c=cv.cloneNode(false);gpu.replaceWith(g);cv.replaceWith(c);gpu=g;cv=c;taille();
+  var U=KwFX.unified,r={};
+  try{
+    session=U.createSession(gpu,{options:{backend:'auto',mode:'3d',fallbackCanvas:cv}});
+    r.backend=session.backend;
+    if(session.backend==='webgl2'){semer(session.engine);}
+    if(session.backend!=='webgl2'){gpu.hidden=true;cv.hidden=false;}else{gpu.hidden=false;cv.hidden=true;}
+  }catch(e){r.erreur=String(e);}
+  rapport=r;afficher();
+}
+function semer(e){
+  // petits arbres coniques (tronc + feuillage) semés au hasard : preuve visible que le rendu GPU 3D tourne
+  var p=[],i=[],n=10;p.push(0,1.6,0);for(var k=0;k<n;k++){var a=k/n*Math.PI*2;p.push(Math.cos(a)*.7,0,Math.sin(a)*.7);}
+  for(k=0;k<n;k++){i.push(0,1+k,1+(k+1)%n);}
+  e.mesh('arbre',{p:p,i:i});
+  var g=1;function h(){g=(g*16807)%2147483647;return g/2147483647;}
+  for(k=0;k<70;k++){var t=h();e.add('arbre',[(h()-.5)*30,0,(h()-.5)*30],[.1+.2*t,.45+.35*h(),.15+.15*t],.8+h()*1.4,.3+h()*.5);}
+}
+function afficher(){
+  var U=KwFX.unified,s=session&&session.status?session.status():{};
+  etat.innerHTML=ligne('Noyau KwFX',KwFX.version||'?',true)+ligne('Façade',U.version,true)+
+   ligne('Rendu',rapport.erreur?('erreur : '+rapport.erreur):(rapport.backend==='webgl2'?'GPU WebGL2':'Canvas (repli, pas de GPU)'),!rapport.erreur)+
+   ligne('Images rendues',String(s.frames||0))+ligne('Approuvé',s.approved?'oui':'non : pas de test sur appareil iPhone, iPad ou Android',false);
+}
+function modules(r){
+  var tests=[['Scène',function(){return !!KwFX.unified.createSceneGraph();}],['Terrain',function(){return !!KwFX.unified.terrain();}],['KwUnreal',function(){return !!KwFX.unified.unrealBridge();}],['Hybride 2D/3D',function(){return !!KwFX.unified.hybrid();}],['Procédural',function(){return !!KwFX.unified.procedural();}],['Textures procédurales',function(){return !!KwFX.unified.generateTexture;}]];
+  var h='<div><b>Fichiers chargés</b><span class="ok">'+r.charges.length+'</span></div><div><b>Fichiers manquants</b><span class="'+(r.manquants.length?'ko':'ok')+'">'+r.manquants.length+(r.manquants.length?' : <code>'+r.manquants.join(', ')+'</code>':'')+'</span></div>';
+  tests.forEach(function(t){var ok=false;try{ok=t[1]();}catch(e){}h+=ligne(t[0],ok?'prêt':'absent',ok);});
+  mods.innerHTML=h;window.__kw76={charges:r.charges.length,manquants:r.manquants,modules:tests.map(function(t){var o=false;try{o=t[1]();}catch(e){}return [t[0],o];})};
+}
+window.addEventListener('resize',taille);
+document.getElementById('b1').onclick=ouvrir;
+document.getElementById('b2').onclick=function(){run=!run;};
+KwFX76.charger(['session','scene','art','terrain','hybride','unreal']).then(function(r){modules(r);ouvrir();raf=requestAnimationFrame(boucle);setInterval(afficher,1000);});
+})();
+</script></body></html>

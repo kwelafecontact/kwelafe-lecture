@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo moteur KwFX : scène, rendu, systèmes, mesure</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#e9efe4;font:14px/1.35 -apple-system,system-ui,sans-serif;color:#26382c;-webkit-user-select:none;user-select:none}
+#app{display:grid;grid-template-columns:1fr 330px;height:100vh;height:100dvh}
+@media (orientation:portrait),(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}}
+#vue{position:relative;min-height:0;overflow:hidden;touch-action:none}#cv{display:block;width:100%;height:100%}
+#barre{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#barre button{pointer-events:auto}
+#etat{position:absolute;left:10px;bottom:8px;background:#fffc;border-radius:10px;padding:4px 9px;font-size:12px;pointer-events:none;max-width:90%}
+#pan{overflow:auto;background:#f7f5ec;border-left:1px solid #d6d9c8;padding:8px 10px;-webkit-overflow-scrolling:touch}
+@media (orientation:portrait),(max-width:760px){#pan{border-left:0;border-top:1px solid #d6d9c8}}
+h3{margin:10px 0 4px;font-size:13px;letter-spacing:.02em;color:#1d6a5a}h3:first-child{margin-top:2px}
+button{font:inherit;border:0;border-radius:10px;padding:7px 10px;background:#1d6a5a;color:#fff;cursor:pointer;min-height:34px}
+button.cl{background:#fff;color:#1d6a5a;border:1px solid #b9cfc4}button.on{background:#e0a21f;color:#2a2108}button.dg{background:#b8443a}
+.ligne{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0}
+label.r{display:grid;grid-template-columns:92px 1fr 40px;gap:6px;align-items:center;margin:2px 0;font-size:12px}
+label.r input[type=range]{width:100%;min-width:0}label.r b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;height:70px;font:11px monospace;border:1px solid #c9d3c2;border-radius:8px;-webkit-user-select:text;user-select:text}
+pre{white-space:pre-wrap;font-size:11px;background:#fff;border:1px solid #d6d9c8;border-radius:8px;padding:6px;margin:4px 0;-webkit-user-select:text;user-select:text;max-height:150px;overflow:auto}
+#hud{position:absolute;inset:0;pointer-events:none;display:none}#app.jeu #hud{display:block}#app.jeu #pan,#app.jeu #barre{display:none}
+#app.jeu{grid-template-columns:1fr;grid-template-rows:1fr}
+#hs{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));background:#fffd;border-radius:14px;padding:6px 12px;font-weight:700;font-size:16px}
+#hm{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#fffe;border-radius:16px;padding:10px 16px;font-size:16px;text-align:center;max-width:80%;opacity:0;transition:opacity .35s}#hm.v{opacity:1}
+#hb{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto}
+#joy{position:absolute;left:34px;bottom:44px;width:120px;height:120px;border-radius:60px;background:#ffffff55;border:2px solid #ffffffaa;pointer-events:auto;touch-action:none}#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:20px;background:#1d6a5acc}
+#app.jeu #etat{display:none}#titreJeu{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);font-weight:700;font-size:15px;color:#fff;text-shadow:0 1px 4px #0008}
+small{color:#5d6f62}.note{font-size:11px;color:#5d6f62;margin:4px 0}
+</style></head><body>
+<div id="app">
+ <div id="vue"><canvas id="cv"></canvas>
+  <div id="barre"><button id="bJouer">Physique</button><button id="bReset" class="cl">Remettre</button><button id="bChemin" class="cl">Chemin</button><button id="bVert" class="cl">Déplacer ↕</button></div>
+  <div id="hud"><div id="titreJeu"></div><div id="hs"></div><div id="hm"></div><div id="hb"><button id="hRej">Rejouer</button><button id="hEd" class="cl">Éditer</button></div><div id="joy"><i></i></div></div>
+  <div id="etat">Touche un objet pour le choisir, glisse pour le déplacer. Glisse dans le vide pour tourner, deux doigts pour zoomer.</div></div>
+ <div id="pan">
+  <h3>Ajouter à la scène</h3>
+  <div class="ligne" id="ajouts"></div>
+  <h3>Objet choisi : <span id="nomSel">aucun</span></h3>
+  <div id="props"></div>
+  <div class="ligne"><button id="bDup" class="cl">Dupliquer</button><button id="bSup" class="dg">Supprimer</button></div>
+  <h3>Rendu</h3><div id="rendu"></div>
+  <h3>Faire un jeu</h3>
+  <div class="note">Donne un rôle aux objets (liste « Rôle » de l'objet choisi) ou ajoute-les d'un geste. Aucun minuteur : un danger ramène seulement au départ.</div>
+  <div class="ligne" id="jeuAjouts"></div>
+  <label class="r" style="grid-template-columns:92px 1fr"><span>Titre</span><input id="jTitre" type="text" value="Mon jeu" style="min-width:0;border:1px solid #c9d3c2;border-radius:8px;padding:5px"></label>
+  <label class="r" style="grid-template-columns:92px 1fr"><span>But</span><select id="jBut" style="min-width:0;border:1px solid #c9d3c2;border-radius:8px;padding:5px"><option value="tout">Tous les letchis puis l'arrivée</option><option value="letchis">Tous les letchis</option><option value="arrivee">Atteindre l'arrivée</option></select></label>
+  <div class="ligne"><button id="bJeu">▶ Jouer le jeu</button><button id="bLien" class="cl">Copier le lien du jeu</button><button id="bExemple" class="cl">Charger l'exemple</button></div>
+  <pre id="jeuVerif" style="max-height:80px">Ajoute un départ, des letchis et une arrivée.</pre>
+  <h3>Systèmes</h3>
+  <div class="note">Jouer : la physique fait tomber et rebondir les objets cochés « Physique ». Chemin : touche le sol, le personnage trouve son chemin autour des blocs.</div>
+  <div id="sys"></div>
+  <h3>Mesure sur l'appareil</h3>
+  <div class="ligne"><button id="bMes">Mesurer 15 secondes</button><button id="bMesCop" class="cl">Copier le rapport</button></div>
+  <pre id="rapport">Aucune mesure pour l'instant. Lance la mesure sur ton iPhone ou ton iPad pour de vrais chiffres.</pre>
+  <h3>Scène</h3>
+  <div class="ligne"><button id="bSauve" class="cl">Garder</button><button id="bCharge" class="cl">Recharger</button><button id="bCopie" class="cl">Copier le code</button><button id="bColle" class="cl">Charger le code</button></div>
+  <textarea id="json" placeholder="Le code de la scène apparaît ici"></textarea>
+  <p class="note">Labo en essai : non Stable, mesuré dans Chromium en rendu logiciel seulement. <a href="../../documentation/MOTEUR-LABO.md">Mode d'emploi et limites</a></p>
+ </div>
+</div>
+<script src="kwelafe-moteur-systemes.js"></script><script src="kwelafe-moteur-jeu.js"></script><script src="kwelafe-moteur-mesure.js"></script>
+<script type="module">
+import * as THREE from '../commun/three.module.js';
+import { creerPost } from './kwelafe-moteur-post.js';
+const $ = id => document.getElementById(id), K = window.KwMoteur;
+const cv = $('cv'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .1, 200);
+/* ---------- ciel procédural, reflets (PMREM), soleil ---------- */
+const ciel = { occ: .8, lueur: .35, post: true, elev: 42, azim: 35, sol: 3.2, expo: 1, refl: 1, ombre: 3, brume: .006 };
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sun: { value: new THREE.Vector3(0, 1, 0) } },
+  vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec3 v;uniform vec3 sun;void main(){float h=clamp(v.y*.5+.5,0.,1.);vec3 hor=vec3(.86,.9,.88),zen=vec3(.2,.5,.85),sol=vec3(.27,.25,.2);vec3 c=mix(hor,zen,pow(clamp(v.y,0.,1.),.55));c=mix(c,sol,smoothstep(0.,-.35,v.y));float d=max(dot(normalize(v),normalize(sun)),0.);c+=vec3(1.,.9,.7)*(pow(d,900.)*18.+pow(d,12.)*.35);gl_FragColor=vec4(c,1.);}' });
+const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
+const pmrem = new THREE.PMREMGenerator(R); let envRT = null;
+const soleil = new THREE.DirectionalLight(0xfff1dc, 3); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); const sc = soleil.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 80; soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .03;
+scene.add(soleil, soleil.target, new THREE.HemisphereLight(0xcfe3ff, 0x6b5a3c, .18));
+function appliquerCiel() {
+  const e = ciel.elev * Math.PI / 180, a = ciel.azim * Math.PI / 180, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  skyMat.uniforms.sun.value.copy(d); soleil.position.copy(d).multiplyScalar(40); soleil.intensity = ciel.sol * Math.max(.05, Math.min(1, d.y * 2.2)); soleil.shadow.radius = ciel.ombre;
+  if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, .1, 100); scene.environment = envRT.texture; scene.environmentIntensity = ciel.refl; scene.background = envRT.texture; scene.backgroundBlurriness = .02;
+  R.toneMappingExposure = ciel.expo; scene.fog = new THREE.FogExp2(0xdfe8e0, ciel.brume);
+}
+/* ---------- sol ---------- */
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x5a8a49, roughness: .95 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; sol.name = 'sol'; scene.add(sol);
+const quadrillage = new THREE.GridHelper(20, 20, 0x2d5a3d, 0x4d7a5b); quadrillage.position.y = .01; quadrillage.material.transparent = true; quadrillage.material.opacity = .22; scene.add(quadrillage);
+/* ---------- objets ---------- */
+const objets = []; let sel = null, uid = 1;
+const FORMES = { sphere: ['Sphère', () => new THREE.SphereGeometry(.5, 40, 28)], cube: ['Cube', () => new THREE.BoxGeometry(1, 1, 1)], cylindre: ['Cylindre', () => new THREE.CylinderGeometry(.5, .5, 1, 36)], cone: ['Cône', () => new THREE.ConeGeometry(.5, 1, 36)], tore: ['Tore', () => new THREE.TorusGeometry(.38, .15, 20, 48)] };
+const ROLES_NOM = [['decor', 'Décor'], ['solide', 'Mur (bloque)'], ['letchi', 'Letchi à ramasser'], ['danger', 'Danger (retour au départ)'], ['arrivee', 'Arrivée'], ['depart', 'Départ']];
+const COUL = [0xd9534f, 0xe0a21f, 0x1d6a5a, 0x3b6fb5, 0xf4efe4, 0x8e5a9b];
+function ajouter(forme, o) {
+  o = Object.assign({ x: (Math.random() - .5) * 6, y: null, z: (Math.random() - .5) * 6, s: 1, ry: 0, couleur: COUL[objets.length % COUL.length], metal: .1, rug: .45, phys: false, role: 'decor' }, o || {});
+  const m = new THREE.Mesh(FORMES[forme][1](), new THREE.MeshStandardMaterial({ color: o.couleur, metalness: o.metal, roughness: o.rug })); m.castShadow = m.receiveShadow = true;
+  m.userData = { id: uid++, forme, phys: o.phys, role: o.role || 'decor', bloc: forme === 'cube' || forme === 'cylindre' }; m.scale.setScalar(o.s); m.rotation.y = o.ry; m.position.set(o.x, o.y == null ? .5 * o.s : o.y, o.z);
+  scene.add(m); objets.push(m); choisir(m); return m; }
+function lumiere(o) { o = Object.assign({ x: 0, y: 2.5, z: 0, couleur: 0xffd28a, i: 30 }, o || {}); const l = new THREE.PointLight(o.couleur, o.i, 14, 2); l.position.set(o.x, o.y, o.z); l.castShadow = false; const b = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshBasicMaterial({ color: o.couleur })); l.add(b); l.userData = { id: uid++, forme: 'lumiere', lum: true }; scene.add(l); objets.push(l); choisir(l); return l; }
+const boite = new THREE.BoxHelper(new THREE.Object3D(), 0xe0a21f); boite.visible = false; scene.add(boite);
+function choisir(o) { sel = o; $('nomSel').textContent = o ? (o.userData.lum ? 'lumière' : FORMES[o.userData.forme][0]) + ' ' + o.userData.id : 'aucun'; majBoite(); fabriquerProps(); }
+function majBoite() { if (sel && !sel.userData.lum) { boite.setFromObject(sel); boite.visible = true; } else boite.visible = false; }
+function curseur(parent, nom, min, max, pas, get, set, fmt) { const l = document.createElement('label'); l.className = 'r'; const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = pas; i.value = get(); const b = document.createElement('b'); const f = fmt || (v => (+v).toFixed(2)); b.textContent = f(+i.value); l.innerHTML = '<span>' + nom + '</span>'; l.append(i, b); i.oninput = () => { set(+i.value); b.textContent = f(+i.value); }; parent.appendChild(l); return i; }
+function fabriquerProps() { const P = $('props'); P.innerHTML = ''; if (!sel) { P.innerHTML = '<div class="note">Rien de choisi.</div>'; return; }
+  const u = sel.userData; curseur(P, 'Position x', -12, 12, .05, () => sel.position.x, v => { sel.position.x = v; majBoite(); });
+  curseur(P, 'Hauteur y', 0, 8, .05, () => sel.position.y, v => { sel.position.y = v; majBoite(); });
+  curseur(P, 'Position z', -12, 12, .05, () => sel.position.z, v => { sel.position.z = v; majBoite(); });
+  if (u.lum) { curseur(P, 'Intensité', 0, 80, 1, () => sel.intensity, v => sel.intensity = v, v => Math.round(v)); return; }
+  curseur(P, 'Rotation', -180, 180, 1, () => sel.rotation.y * 180 / Math.PI, v => { sel.rotation.y = v * Math.PI / 180; majBoite(); }, v => Math.round(v) + '°');
+  curseur(P, 'Taille', .2, 4, .05, () => sel.scale.x, v => { sel.scale.setScalar(v); majBoite(); });
+  const l = document.createElement('label'); l.className = 'r'; l.innerHTML = '<span>Couleur</span>'; const c = document.createElement('input'); c.type = 'color'; c.value = '#' + sel.material.color.getHexString(); c.oninput = () => sel.material.color.set(c.value); l.append(c); P.appendChild(l);
+  curseur(P, 'Métal', 0, 1, .02, () => sel.material.metalness, v => sel.material.metalness = v); curseur(P, 'Rugosité', .03, 1, .02, () => sel.material.roughness, v => sel.material.roughness = v);
+  const lr = document.createElement('label'); lr.className = 'r'; lr.style.gridTemplateColumns = '92px 1fr'; lr.innerHTML = '<span>Rôle</span>'; const sr = document.createElement('select'); sr.style.cssText = 'min-width:0;border:1px solid #c9d3c2;border-radius:8px;padding:4px'; for (const [k, n] of ROLES_NOM) { const op = document.createElement('option'); op.value = k; op.textContent = n; sr.appendChild(op); } sr.value = u.role || 'decor'; sr.onchange = () => { u.role = sr.value; if (u.role === 'letchi') sel.material.color.set(0xc0202e); majVerif(); }; lr.append(sr); P.appendChild(lr);
+  const q = document.createElement('label'); q.className = 'r'; q.innerHTML = '<span>Physique</span>'; const k = document.createElement('input'); k.type = 'checkbox'; k.checked = u.phys; k.onchange = () => { u.phys = k.checked; }; q.append(k); P.appendChild(q); }
+/* ---------- panneaux rendu et systèmes ---------- */
+function construireRendu() { const PR = $('rendu'); PR.innerHTML = ''; curseur(PR, 'Hauteur soleil', 3, 85, 1, () => ciel.elev, v => { ciel.elev = v; appliquerCiel(); }, v => Math.round(v) + '°'); curseur(PR, 'Direction', 0, 360, 1, () => ciel.azim, v => { ciel.azim = v; appliquerCiel(); }, v => Math.round(v) + '°');
+curseur(PR, 'Soleil', 0, 8, .1, () => ciel.sol, v => { ciel.sol = v; appliquerCiel(); }, v => v.toFixed(1)); curseur(PR, 'Reflets', 0, 2, .05, () => ciel.refl, v => { ciel.refl = v; scene.environmentIntensity = v; });
+curseur(PR, 'Exposition', .3, 2.2, .05, () => ciel.expo, v => { ciel.expo = v; R.toneMappingExposure = v; }); curseur(PR, 'Ombres douces', 0, 10, .5, () => ciel.ombre, v => { ciel.ombre = v; soleil.shadow.radius = v; }, v => v.toFixed(1)); curseur(PR, 'Occlusion', 0, 1.5, .05, () => ciel.occ, v => ciel.occ = v); curseur(PR, 'Lueur', 0, 1.5, .05, () => ciel.lueur, v => ciel.lueur = v); { const q = document.createElement('label'); q.className = 'r'; q.innerHTML = '<span>Effets image</span>'; const k = document.createElement('input'); k.type = 'checkbox'; k.checked = ciel.post; k.onchange = () => { ciel.post = k.checked; }; q.append(k); PR.appendChild(q); }
+  curseur(PR, 'Brume', 0, .06, .002, () => ciel.brume, v => { ciel.brume = v; scene.fog.density = v; }, v => v.toFixed(3)); }
+construireRendu();
+const PA = $('ajouts'); for (const k in FORMES) { const b = document.createElement('button'); b.className = 'cl'; b.textContent = FORMES[k][0]; b.onclick = () => ajouter(k, { phys: false }); PA.appendChild(b); } const bl = document.createElement('button'); bl.className = 'cl'; bl.textContent = 'Lumière'; bl.onclick = () => lumiere(); PA.appendChild(bl);
+/* ---------- caméra : orbite maison ---------- */
+const orb = { th: .7, ph: .95, d: 15, cx: 0, cy: .5, cz: 0 }; function majCam() { cam.position.set(orb.cx + orb.d * Math.sin(orb.ph) * Math.sin(orb.th), orb.cy + orb.d * Math.cos(orb.ph), orb.cz + orb.d * Math.sin(orb.ph) * Math.cos(orb.th)); cam.lookAt(orb.cx, orb.cy, orb.cz); }
+let post = null;
+function taille() { const r = $('vue').getBoundingClientRect(); R.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); if (post) post.taille(r.width, r.height); } new ResizeObserver(taille).observe($('vue')); addEventListener('resize', taille);
+/* ---------- pointeur : choisir, déplacer, orbite, pincement ---------- */
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tmp = new THREE.Vector3(); const ptrs = new Map(); let mode = null, deplV = false, modeChemin = false, pince = 0;
+function rayon(e) { const r = cv.getBoundingClientRect(); pt.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(pt, cam); }
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (enJeu) { mode = 'orbite'; return; } if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pince = Math.hypot(a.x - b.x, a.y - b.y); mode = 'zoom'; return; }
+  rayon(e); if (modeChemin) { const h = ray.intersectObject(sol)[0]; if (h) aller(h.point.x, h.point.z); return; }
+  const h = ray.intersectObjects(objets.filter(o => !o.userData.lum), false)[0], hl = ray.intersectObjects(objets.filter(o => o.userData.lum).flatMap(l => l.children), false)[0];
+  const o = h ? h.object : hl ? hl.object.parent : null; if (o) { choisir(o); mode = 'objet'; plan.set(new THREE.Vector3(0, 1, 0), -o.position.y); if (deplV) { const n = new THREE.Vector3().subVectors(cam.position, o.position).setY(0).normalize(); plan.setFromNormalAndCoplanarPoint(n, o.position); } } else { mode = 'orbite'; } });
+cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'zoom' && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); orb.d = Math.max(4, Math.min(40, orb.d * pince / d)); pince = d; return; }
+  if (mode === 'orbite') { orb.th -= dx * .008; orb.ph = Math.max(.2, Math.min(1.5, orb.ph - dy * .006)); }
+  else if (mode === 'objet' && sel) { rayon(e); if (ray.ray.intersectPlane(plan, tmp)) { if (deplV) sel.position.y = Math.max(0, tmp.y); else { sel.position.x = tmp.x; sel.position.z = tmp.z; } majBoite(); fabriquerProps(); } } });
+const fin = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2 && mode === 'zoom') mode = null; if (!ptrs.size) mode = null; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+cv.addEventListener('wheel', e => { e.preventDefault(); orb.d = Math.max(4, Math.min(40, orb.d * (1 + e.deltaY * .001))); }, { passive: false });
+$('bVert').onclick = () => { deplV = !deplV; $('bVert').className = deplV ? 'on' : 'cl'; };
+$('bChemin').onclick = () => { modeChemin = !modeChemin; $('bChemin').className = modeChemin ? 'on' : 'cl'; $('etat').textContent = modeChemin ? 'Touche le sol : le personnage y va en contournant les blocs.' : 'Touche un objet pour le choisir.'; };
+$('bSup').onclick = () => { if (!sel) return; scene.remove(sel); objets.splice(objets.indexOf(sel), 1); choisir(null); majVerif(); };
+$('bDup').onclick = () => { if (!sel || sel.userData.lum) return; const m = sel.material; ajouter(sel.userData.forme, { x: sel.position.x + .8, y: sel.position.y, z: sel.position.z + .8, s: sel.scale.x, ry: sel.rotation.y, couleur: m.color.getHex(), metal: m.metalness, rug: m.roughness, phys: sel.userData.phys, role: sel.userData.role }); majVerif(); };
+/* ---------- systèmes : physique, déplacement ---------- */
+let monde = null, depart = null, jouer = false, enJeu = false;
+const L = 40, Hg = 40, CEL = .5; let grille = null; const perso = new THREE.Group(); const corps = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .5, 6, 14), new THREE.MeshStandardMaterial({ color: 0xe0a21f, roughness: .5 })); corps.position.y = .47; corps.castShadow = true; perso.add(corps); const bec = new THREE.Mesh(new THREE.ConeGeometry(.08, .3, 10), new THREE.MeshStandardMaterial({ color: 0xd9534f })); bec.rotation.x = Math.PI / 2; bec.position.set(0, .6, .3); perso.add(bec); perso.position.set(-8, 0, -8); scene.add(perso);
+const agent = { x: -8, z: -8 }; let chem = null, ligne = null, animateur = null, etatAnim = 'repos';
+animateur = K.Animateur({ repos: { auto: [{ si: (a, p) => p.vit > .1, vers: 'marche', fondu: .15 }] }, marche: { auto: [{ si: (a, p) => p.vit <= .1, vers: 'repos', fondu: .25 }] } }, 'repos');
+const monM = (x) => Math.round(x / CEL + L / 2), monW = (i) => (i - L / 2) * CEL;
+function bati() { grille = K.Grille(L, Hg); for (const o of objets) { if (o.userData.lum || !o.userData.bloc || o.userData.phys) continue; const r = .5 * o.scale.x + .3, x0 = monM(o.position.x - r), x1 = monM(o.position.x + r), z0 = monM(o.position.z - r), z1 = monM(o.position.z + r); for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) grille.bloquer(a, b); } }
+function aller(x, z) { bati(); const a = monM(agent.x), b = monM(agent.z), c = monM(x), d = monM(z); grille.bloquer(a, b, false); let p = K.chemin(grille, a, b, c, d); if (!p) { $('etat').textContent = 'Pas de chemin : la case est bloquée.'; return; } p = K.lisser(grille, p).map(q => [monW(q[0]), monW(q[1])]); chem = p; agent.i = 0; if (ligne) scene.remove(ligne); ligne = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p.map(q => new THREE.Vector3(q[0], .08, q[1]))), new THREE.LineBasicMaterial({ color: 0xd9534f })); scene.add(ligne); $('etat').textContent = 'Chemin trouvé : ' + p.length + ' étapes.'; }
+function lancer() { monde = K.MondeRigide({ sol: 0 }); depart = objets.map(o => ({ o, p: o.position.clone(), q: o.quaternion.clone() }));
+  for (const o of objets) if (!o.userData.lum && o.userData.phys) { const sc = o.scale, t = o.userData.forme; const q = [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w];
+    const rond = t === 'sphere' || t === 'cone' || t === 'tore'; const demi = t === 'cylindre' ? [.5 * sc.x, .5 * sc.y, .5 * sc.z] : [.5 * sc.x, .5 * sc.y, .5 * sc.z]; const r = .5 * Math.max(sc.x, sc.y, sc.z);
+    const vol = sc.x * sc.y * sc.z; o.userData.corps = monde.ajouter(rond ? { forme: 'sphere', r, p: [o.position.x, o.position.y, o.position.z], q, masse: Math.max(.2, r * r * r * 8), rebond: .55, frott: .5 } : { forme: 'boite', demi, p: [o.position.x, o.position.y, o.position.z], q, masse: Math.max(.2, vol), rebond: .2, frott: .6 }); }
+  jouer = true; $('bJouer').textContent = 'Pause'; $('bJouer').className = 'on'; }
+function arreter() { jouer = false; $('bJouer').textContent = 'Physique'; $('bJouer').className = ''; }
+$('bJouer').onclick = () => { if (jouer) arreter(); else if (monde && depart) { jouer = true; $('bJouer').textContent = 'Pause'; $('bJouer').className = 'on'; } else lancer(); };
+$('bReset').onclick = () => { arreter(); if (depart) for (const d of depart) { d.o.position.copy(d.p); d.o.quaternion.copy(d.q); } monde = null; depart = null; majBoite(); fabriquerProps(); };
+/* ---------- faire un jeu : rôles, règles, jouer, partager ---------- */
+let jeu = null, restes = [], msgT = 0; const touches = {}, joy = { x: 0, y: 0 }, pieces = [];
+function rayonObj(o) { return .5 * o.scale.x * (o.userData.forme === 'cube' ? 1.05 : 1); }
+function configJeu() { const c = { obstacles: [], ramasser: [], dangers: [], arrivee: null, depart: null, objectif: $('jBut').value };
+  for (const o of objets) { if (o.userData.lum || o.userData.phys) continue; const r = o.userData.role, x = o.position.x, z = o.position.z, s = o.scale.x;
+    if (r === 'solide') c.obstacles.push(o.userData.forme === 'cube' ? { x, z, hx: .5 * s, hz: .5 * s, rot: o.rotation.y } : { x, z, rond: true, r: .5 * s });
+    else if (r === 'letchi') c.ramasser.push({ id: o.userData.id, x, z, r: Math.max(.25, rayonObj(o)) });
+    else if (r === 'danger') c.dangers.push({ id: o.userData.id, x, z, r: rayonObj(o) * .9 });
+    else if (r === 'arrivee' && !c.arrivee) c.arrivee = { x, z, r: Math.max(.5, rayonObj(o)) };
+    else if (r === 'depart' && !c.depart) c.depart = { x, z }; }
+  return c; }
+function majVerif() { try { const pb = K.Jeu(configJeu()).verifier(); $('jeuVerif').textContent = pb.length ? pb.join('\n') : 'Prêt : touche « ▶ Jouer le jeu ».'; } catch (e) { } }
+function ajoutRole(role, forme, opt) { const o = ajouter(forme, Object.assign({ x: (Math.random() - .5) * 8, z: (Math.random() - .5) * 8, phys: false, role }, opt)); majVerif(); return o; }
+{ const B = $('jeuAjouts'); for (const [t, role, forme, opt] of [['+ Départ', 'depart', 'cone', { s: .6, couleur: 0x1d6a5a, y: .3 }], ['+ Letchi', 'letchi', 'sphere', { s: .5, couleur: 0xc0202e, metal: 0, rug: .35, y: .6 }], ['+ Danger', 'danger', 'cone', { s: .9, couleur: 0x7a1e1e, metal: .1, rug: .5 }], ['+ Arrivée', 'arrivee', 'cylindre', { s: 1.2, couleur: 0xe0a21f, metal: .6, rug: .25, y: .1 }], ['+ Mur', 'solide', 'cube', { s: 1.2, couleur: 0x8a7a5a, metal: 0, rug: .8 }]]) { const b = document.createElement('button'); b.className = 'cl'; b.textContent = t; b.onclick = () => { const o = ajoutRole(role, forme, opt); if (role === 'arrivee') o.scale.y = .2, o.position.y = .1; }; B.appendChild(b); } }
+$('jBut').onchange = majVerif; $('jTitre').oninput = () => { };
+function msg(t, ms) { const h = $('hm'); h.textContent = t; h.className = 'v'; clearTimeout(msgT); msgT = setTimeout(() => h.className = '', ms || 2200); }
+function majScore() { if (!jeu) return; $('hs').textContent = jeu.total ? '🍒 ' + jeu.score + ' / ' + jeu.total : 'Trouve l\'arrivée'; }
+function eclats(x, z, coul) { for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), new THREE.MeshBasicMaterial({ color: coul })); m.position.set(x, .6, z); const a = Math.random() * 6.28, v = 1.5 + Math.random() * 2; m.userData = { vx: Math.cos(a) * v, vy: 2 + Math.random() * 2, vz: Math.sin(a) * v, t: .8 }; scene.add(m); pieces.push(m); } }
+let sauveOrb = null, sauveCam = null;
+function demarrerJeu() { arreter(); choisir(null); if (monde) { for (const d of depart || []) { d.o.position.copy(d.p); d.o.quaternion.copy(d.q); } } monde = null; depart = null; chem = null;
+  for (const o of objets) { if (o.userData.lum) continue; o.visible = true; o.userData.y0 = o.position.y; o.userData.p0 = o.position.clone(); o.userData.q0 = o.quaternion.clone(); o.userData.s0 = o.scale.clone(); }
+  const c = configJeu(); jeu = K.Jeu(c); jeu.cfg = c;
+  /* la physique des objets cochés, le joueur la pousse */
+  monde = K.MondeRigide({ sol: 0 }); depart = objets.map(o => ({ o, p: o.position.clone(), q: o.quaternion.clone() }));
+  for (const o of objets) if (!o.userData.lum && o.userData.phys) { const sc = o.scale, t = o.userData.forme, rond = t === 'sphere' || t === 'cone' || t === 'tore', r = .5 * Math.max(sc.x, sc.y, sc.z); o.userData.corps = monde.ajouter(rond ? { forme: 'sphere', r, p: [o.position.x, o.position.y, o.position.z], q: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w], masse: Math.max(.2, r * r * r * 8), rebond: .5, frott: .5 } : { forme: 'boite', demi: [.5 * sc.x, .5 * sc.y, .5 * sc.z], p: [o.position.x, o.position.y, o.position.z], q: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w], masse: Math.max(.2, sc.x * sc.y * sc.z), rebond: .2, frott: .6 }); }
+  jeu.corpsJoueur = monde.ajouter({ forme: 'sphere', r: .3, masse: 5, p: [jeu.joueur.x, .3, jeu.joueur.z], fixe: true });
+  if (!enJeu) { sauveOrb = Object.assign({}, orb); } enJeu = true; jouer = true; $('app').className = 'jeu'; boite.visible = false; if (ligne) { scene.remove(ligne); ligne = null; }
+  Object.assign(orb, { d: 13, ph: .85 }); orb.cx = jeu.joueur.x; orb.cz = jeu.joueur.z; orb.cy = .4; agent.x = jeu.joueur.x; agent.z = jeu.joueur.z; perso.position.set(agent.x, 0, agent.z);
+  $('titreJeu').textContent = $('jTitre').value; majScore(); taille();
+  const pb = jeu.verifier(); msg(pb.length ? pb[0] : 'Glisse le rond pour te déplacer.', pb.length ? 4000 : 2800); }
+function quitterJeu() { if (!enJeu) return; enJeu = false; jeu = null; jouer = false; monde = null; for (const o of objets) { if (o.userData.lum) continue; o.visible = true; if (o.userData.p0) { o.position.copy(o.userData.p0); o.quaternion.copy(o.userData.q0); o.scale.copy(o.userData.s0); } o.userData.corps = null; }
+  depart = null; for (const m of pieces) scene.remove(m); pieces.length = 0; $('app').className = ''; if (sauveOrb) Object.assign(orb, sauveOrb); agent.x = -8; agent.z = -8; $('bJouer').textContent = 'Physique'; $('bJouer').className = ''; majBoite(); taille(); }
+function jouerJeu(dt, now) { const p = jeu.joueur;
+  let ix = joy.x, iy = joy.y; if (touches.ArrowLeft || touches.q || touches.a) ix -= 1; if (touches.ArrowRight || touches.d) ix += 1; if (touches.ArrowUp || touches.z || touches.w) iy += 1; if (touches.ArrowDown || touches.s) iy -= 1;
+  const f = [-Math.sin(orb.th), -Math.cos(orb.th)], r = [Math.cos(orb.th), -Math.sin(orb.th)], wx = r[0] * ix + f[0] * iy, wz = r[1] * ix + f[1] * iy, ox = p.x, oz = p.z;
+  jeu.avancer(wx, wz, dt); const vx = (p.x - ox) / dt, vz = (p.z - oz) / dt, vit = Math.hypot(vx, vz);
+  agent.marche = vit > .1; if (vit > .1) agent.cap = Math.atan2(vx, vz); agent.x = p.x; agent.z = p.z;
+  const cj = jeu.corpsJoueur; cj.p = [p.x, .3, p.z]; cj.v = [vx, 0, vz];
+  for (const e of jeu.maj()) { if (e.type === 'ramasse') { const o = objets.find(q => q.userData.id === e.id); if (o) { o.visible = false; eclats(e.x, e.z, 0xc0202e); } majScore(); msg(e.reste ? 'Bravo ! Encore ' + e.reste + '.' : 'Tous les letchis sont ramassés !', 1600); }
+    else if (e.type === 'danger') msg('Oups ! Doucement, on repart du début.', 2200);
+    else if (e.type === 'encore') msg('Il reste ' + e.reste + ' letchi' + (e.reste > 1 ? 's' : '') + ' à ramasser avant l\'arrivée.', 1800);
+    else if (e.type === 'victoire') { msg('Bravo ! Tu as réussi ! 🎉', 6000); for (let k = 0; k < 4; k++) eclats(p.x + (Math.random() - .5), p.z + (Math.random() - .5), [0xe0a21f, 0x1d6a5a, 0xd9534f, 0x3b6fb5][k]); } }
+  for (const o of objets) { const u = o.userData, rl = u.role; if (u.lum || u.phys) continue; if (rl === 'letchi' && o.visible) { o.rotation.y = now * .002; o.position.y = u.y0 + Math.sin(now * .004 + u.id) * .08; } else if (rl === 'danger') { const k = 1 + Math.sin(now * .006 + u.id) * .06; o.scale.setScalar(u.s0.x * k); } else if (rl === 'arrivee') { o.material.emissive.setHex(0xe0a21f); o.material.emissiveIntensity = .25 + .2 * Math.sin(now * .004); } }
+  for (let i = pieces.length - 1; i >= 0; i--) { const m = pieces[i], u = m.userData; u.t -= dt; u.vy -= 9 * dt; m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt; if (u.t <= 0) { scene.remove(m); pieces.splice(i, 1); } }
+  const k = Math.min(1, dt * 6); orb.cx += (p.x - orb.cx) * k; orb.cz += (p.z - orb.cz) * k; }
+addEventListener('keydown', e => { touches[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (enJeu && e.key.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', e => { touches[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+{ const J = $('joy'), I = J.querySelector('i'); let id = null; const maj = e => { const b = J.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, R0 = b.width / 2; let dx = (e.clientX - cx) / R0, dy = (e.clientY - cy) / R0; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; } joy.x = dx; joy.y = -dy; I.style.transform = 'translate(' + dx * 34 + 'px,' + dy * 34 + 'px)'; };
+  J.addEventListener('pointerdown', e => { id = e.pointerId; J.setPointerCapture(id); maj(e); e.stopPropagation(); }); J.addEventListener('pointermove', e => { if (e.pointerId === id) maj(e); }); const fj = e => { if (e.pointerId === id) { id = null; joy.x = joy.y = 0; I.style.transform = ''; } }; J.addEventListener('pointerup', fj); J.addEventListener('pointercancel', fj); }
+$('bJeu').onclick = demarrerJeu; $('hRej').onclick = demarrerJeu; $('hEd').onclick = quitterJeu;
+function codeLien() { const t = serialiser(); return location.href.split('#')[0] + '#jeu=' + btoa(unescape(encodeURIComponent(t))); }
+$('bLien').onclick = async () => { const l = codeLien(); $('json').value = l; try { await navigator.clipboard.writeText(l); $('etat').textContent = 'Lien du jeu copié : ouvre-le sur l\'iPhone ou l\'iPad pour jouer.'; } catch (e) { $('etat').textContent = 'Lien affiché dans la zone « Scène » : copie-le.'; } };
+function exemple() { for (const o of objets.slice()) scene.remove(o); objets.length = 0; $('jTitre').value = 'Le letchi perdu'; $('jBut').value = 'tout';
+  ajoutRole('depart', 'cone', { x: -8, z: 8, s: .6, couleur: 0x1d6a5a, y: .3 });
+  for (const [x, z] of [[-5, 5], [-1, 6], [4, 5], [7, 1], [3, -3], [-4, -2]]) ajoutRole('letchi', 'sphere', { x, z, s: .5, couleur: 0xc0202e, metal: 0, rug: .35, y: .6 });
+  for (const [x, z, s] of [[-3, 3, 2], [1, 2, 1.6], [5, 3, 1.4], [0, -2, 2.2], [-6, -5, 1.6]]) ajoutRole('solide', 'cube', { x, z, s, couleur: 0x8a7a5a, metal: 0, rug: .8 });
+  for (const [x, z] of [[2, 5], [-2, -3.5]]) ajoutRole('danger', 'cone', { x, z, s: .9, couleur: 0x7a1e1e, metal: .1, rug: .5 });
+  ajouter('cube', { x: 6, y: 3, z: -4, s: .8, couleur: 0x3b6fb5, metal: 0, rug: .5, phys: true });
+  const a = ajoutRole('arrivee', 'cylindre', { x: 8, z: -8, s: 1.4, couleur: 0xe0a21f, metal: .6, rug: .25 }); a.scale.y = .2; a.position.y = .1;
+  choisir(null); majVerif(); }
+$('bExemple').onclick = exemple;
+if (location.hash.startsWith('#jeu=')) { try { charger(decodeURIComponent(escape(atob(location.hash.slice(5))))); setTimeout(demarrerJeu, 50); } catch (e) { $('etat').textContent = 'Lien de jeu illisible.'; } }
+/* ---------- mesure ---------- */
+const mes = K.Mesure(); let mesureFin = 0; let dernierRapport = null;
+$('bMes').onclick = () => { mes.demarrer(performance.now()); mesureFin = performance.now() + 15000; $('rapport').textContent = 'Mesure en cours, ne touche pas à l\'écran pendant 15 secondes…'; };
+$('bMesCop').onclick = async () => { if (!dernierRapport) return; try { await navigator.clipboard.writeText(JSON.stringify(dernierRapport, null, 1)); $('etat').textContent = 'Rapport copié.'; } catch (e) { $('json').value = JSON.stringify(dernierRapport, null, 1); } };
+/* ---------- sauvegarde ---------- */
+function serialiser() { return JSON.stringify({ v: 1, ciel, objets: objets.map(o => o.userData.lum ? { f: 'lumiere', x: o.position.x, y: o.position.y, z: o.position.z, i: o.intensity, c: o.color.getHex() } : { f: o.userData.forme, x: o.position.x, y: o.position.y, z: o.position.z, s: o.scale.x, ry: o.rotation.y, c: o.material.color.getHex(), m: o.material.metalness, r: o.material.roughness, p: o.userData.phys, rl: o.userData.role }), jeu: { titre: $('jTitre').value, but: $('jBut').value } }); }
+function charger(txt) { const d = JSON.parse(txt); for (const o of objets.slice()) scene.remove(o); objets.length = 0; Object.assign(ciel, d.ciel || {}); for (const o of d.objets) { if (o.f === 'lumiere') lumiere({ x: o.x, y: o.y, z: o.z, i: o.i, couleur: o.c }); else if (FORMES[o.f]) ajouter(o.f, { x: o.x, y: o.y, z: o.z, s: o.s, ry: o.ry, couleur: o.c, metal: o.m, rug: o.r, phys: o.p, role: o.rl || 'decor' }); } if (d.jeu) { $('jTitre').value = d.jeu.titre || 'Mon jeu'; $('jBut').value = d.jeu.but || 'tout'; } majVerif(); appliquerCiel(); choisir(null); construireRendu(); }
+$('bSauve').onclick = () => { try { localStorage.setItem('kw_moteur_scene', serialiser()); $('etat').textContent = 'Scène gardée sur cet appareil.'; } catch (e) { $('etat').textContent = 'Impossible de garder ici : copie le code.'; } };
+$('bCharge').onclick = () => { try { const t = localStorage.getItem('kw_moteur_scene'); if (t) charger(t); } catch (e) { } };
+$('bCopie').onclick = async () => { const t = serialiser(); $('json').value = t; try { await navigator.clipboard.writeText(t); $('etat').textContent = 'Code copié.'; } catch (e) { } };
+$('bColle').onclick = () => { try { charger($('json').value); } catch (e) { $('etat').textContent = 'Code illisible.'; } };
+/* ---------- boucle ---------- */
+function rendreScene() { if (post) { post.ao = ciel.occ; post.lueur = ciel.lueur; post.actif = ciel.post; post.rendre(); } else R.render(scene, cam); }
+function physique(dt) { if (jouer && monde) { monde.maj(dt); for (const o of objets) { const c = o.userData.corps; if (c) { o.position.set(c.p[0], c.p[1], c.p[2]); o.quaternion.set(c.q[0], c.q[1], c.q[2], c.q[3]); } } majBoite(); } }
+let t0 = performance.now(), figer = false;
+function image(now) { const dt = Math.min(.05, (now - t0) / 1000); t0 = now; mes.image(now);
+  if (mesureFin && now >= mesureFin) { mesureFin = 0; dernierRapport = mes.rapport({ objets: objets.length, rendu: R.info.render.triangles + ' triangles', physique: !!monde }); mes.actif = false; $('rapport').textContent = 'Verdict : ' + dernierRapport.verdict + '\nImages par seconde : ' + dernierRapport.fps_moyen.toFixed(1) + ' (pire 1 % : ' + dernierRapport.fps_pire_1pct.toFixed(1) + ')\nTemps par image : ' + dernierRapport.ms_p50.toFixed(1) + ' ms (p95 ' + dernierRapport.ms_p95.toFixed(1) + ')\nChaleur : ' + dernierRapport.chaleur + '\nMémoire : ' + (dernierRapport.memoire ? Math.round(dernierRapport.memoire.utilise / 1048576) + ' Mo' : 'non fournie par ce navigateur') + '\n' + dernierRapport.avertissement; }
+  if (enJeu && jeu) jouerJeu(dt, now);
+  physique(dt);
+  const vit = enJeu ? (agent.marche ? 1 : 0) : chem && !K.suivre(agent, chem, 2.6, dt) ? 1 : 0; if (chem && !vit) { chem = null; } const s = (animateur.params.vit = vit, animateur.maj(dt)); perso.position.set(agent.x, 0, agent.z); if (agent.cap != null) perso.rotation.y = agent.cap; corps.position.y = .47 + (s.etat === 'marche' ? Math.abs(Math.sin(now * .012)) * .06 : Math.sin(now * .003) * .01);
+  majCam(); rendreScene(); if (!figer) requestAnimationFrame(image); }
+post = creerPost(THREE, R, scene, cam, { ao: ciel.occ, lueur: ciel.lueur }); taille(); appliquerCiel(); majCam();
+ajouter('cube', { x: 2, z: 0, s: 1.6, couleur: 0x3b6fb5, metal: .0, rug: .5 }); ajouter('cylindre', { x: -2.5, z: 1.5, s: 1.4, couleur: 0xf4efe4, metal: .1, rug: .35 }); ajouter('sphere', { x: .5, z: -2, s: 1.2, couleur: 0xd9534f, metal: .9, rug: .12 }); ajouter('sphere', { x: -1, y: 4, z: -.5, s: .7, couleur: 0xe0a21f, metal: .05, rug: .3, phys: true }); ajouter('sphere', { x: 1.2, y: 6, z: 1, s: .9, couleur: 0x1d6a5a, metal: .4, rug: .2, phys: true }); ajouter('tore', { x: 4, y: .5, z: -3, s: 1.3, couleur: 0x8e5a9b, metal: .6, rug: .25 }); choisir(null);
+window.__moteur = { jouerJeu, demarrerJeu, quitterJeu, exemple, get jeu() { return jeu; }, joy, touches, codeLien, THREE, scene, R, cam, objets, orb, ciel, K, agent, ajouter, lumiere, choisir, aller, lancer, arreter, serialiser, charger, mes, appliquerCiel, bati, get chem() { return chem; }, get jouer() { return jouer; }, physique, rendre() { majCam(); rendreScene(); }, get post() { return post; }, figer() { figer = true; }, pret: true };
+requestAnimationFrame(image);
+</script></body></html>

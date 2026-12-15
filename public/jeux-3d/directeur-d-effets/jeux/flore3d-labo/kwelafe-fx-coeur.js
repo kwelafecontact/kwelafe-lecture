@@ -1,0 +1,196 @@
+/*!
+ * KwFX Cœur v1.6 : le chargeur unique des compétences de KwFX (7 décembre 2026, mémoire d'iakwfx et modules rapatriés le 12 décembre 2026, WebGPU le 12 décembre 2026, techniques d'Unreal Engine le 13 décembre 2026, KwFX Simple puis l'Agent KwFX le 15 décembre 2026)
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Avant ce fichier, chaque jeu devait lister à la main les modules de KwFX (Perf, Textures, Boucles, Plaisir, Compétences...).
+ * Maintenant un seul fichier suffit :
+ *
+ *   <script src="kwelafe-fx.js"></script>
+ *   <script src="kwelafe-fx-coeur.js" data-kw-socle></script>      <!-- charge tout le socle, puis prévient iakwfx -->
+ *
+ * ou, à la main :
+ *   KwFX_COEUR.charger()                    // le socle (Promise, ne rejette jamais)
+ *   KwFX_COEUR.charger(['cinema'])          // le socle + des modules en option
+ *   KwFX_COEUR.etat()                       // { socle: [{id, global, present, appels}], options: [...], manquants: [...] }
+ *   KwFX_COEUR.catalogue()                  // la liste des modules connus (id, fichier, rôle, avertissement)
+ *
+ * Les modules sont cherchés à côté de ce fichier (même dossier). Un module absent est listé dans « manquants » et le jeu continue.
+ * Les modules « en option » ne sont jamais chargés tout seuls, car ils se marchent dessus :
+ *   - cinema et echelle : résolution dynamique, à ne pas empiler avec KwFX Perf ni entre eux ;
+ *   - ciel, banc, beaute : décor ou mesure à choisir jeu par jeu ;
+ *   - tout ce que KwFX a appris en plus (flore, insectes, vol, forêt dense, cascades, rivières, mer, son, rendu...) : à la demande, avec ses
+ *     dépendances (champ « besoin », chargées d'abord et dans l'ordre). Les noms sont dans KwFX_COEUR.catalogue().
+ * Le socle charge aussi la mémoire d'iakwfx (registre des savoirs + kwelafe-fx-memoire.js) : tout savoir appris y est inscrit,
+ * même quand son module n'est pas chargé (KwFX_MEMOIRE.audit() dit ce qui manque).
+ * Modules qui ne passent pas par ce chargeur, par construction : kwelafe-fx-monde3d.js et kwelafe-bestiaire.js (modules ES, import),
+ * kwelafe-fx-sonotheque.js (données à charger avant kwelafe-fx.js, copie dans chaque jeu).
+ * Honnêteté : ce chargeur ne fait que charger et compter les appels. Il ne prouve pas qu'un jeu se sert bien d'un module :
+ * c'est iakwfx (iakwfx/regles.js) qui compte les appels réels. Aucune récompense cachée, aucune voix.
+ */
+(function (global) {
+  'use strict';
+  if (global.KwFX_COEUR) return;
+  var VERSION = '1.6';
+
+  /* L'ordre compte : le registre des compétences avant ses lots. */
+  var CATALOGUE = [
+    { id: 'savoirs', fichier: 'kwelafe-fx-iakwfx-savoirs.js', global: null, socle: true, role: 'Mémoire d\'iakwfx : le registre des savoirs (chargé en premier pour que chaque module s\'y inscrive)' },
+    { id: 'competences', fichier: 'kwelafe-fx-competences.js', global: 'KwFX_COMPETENCES', socle: true, role: 'Registre des 100 compétences' },
+    { id: 'competences-pedagogie', fichier: 'kwelafe-fx-competences-pedagogie.js', global: null, socle: true, role: 'Lot pédagogie', de: 'competences' },
+    { id: 'competences-confort', fichier: 'kwelafe-fx-competences-confort.js', global: null, socle: true, role: 'Lot confort', de: 'competences' },
+    { id: 'competences-performance', fichier: 'kwelafe-fx-competences-performance.js', global: null, socle: true, role: 'Lot performance', de: 'competences' },
+    { id: 'competences-sensation', fichier: 'kwelafe-fx-competences-sensation.js', global: null, socle: true, role: 'Lot sensation', de: 'competences' },
+    { id: 'competences-reunion', fichier: 'kwelafe-fx-competences-reunion.js', global: null, socle: true, role: 'Lot La Réunion', de: 'competences' },
+    { id: 'competences-savoirs', fichier: 'kwelafe-fx-competences-savoirs.js', global: null, socle: true, role: 'Lot savoirs venus du web', de: 'competences' },
+    { id: 'plaisir', fichier: 'kwelafe-fx-plaisir.js', global: 'KwFX_PLAISIR', socle: true, role: 'Écho à chaque toucher, petites victoires' },
+    { id: 'drapeau', fichier: 'kwelafe-fx-drapeau.js', global: 'KwFX_DRAPEAU', socle: true, role: 'Drapeau de La Réunion dans le menu' },
+    { id: 'perf', fichier: 'kwelafe-fx-perf.js', global: 'KwFX_PERF', socle: true, role: 'Bruit, boids, instancing, résolution dynamique' },
+    { id: 'textures', fichier: 'kwelafe-fx-textures.js', global: 'KwFX_TEXTURES', socle: true, role: '67 matières de La Réunion (volcan, lagon, kaz, table...), hex-tiling, atlas' },
+    { id: 'boucles', fichier: 'kwelafe-fx-boucles.js', global: 'KwFX_BOUCLES', socle: true, role: 'Boucle de jeu, défis du jour, indices temporisés' },
+    { id: 'progression', fichier: 'kwelafe-fx-progression.js', global: 'KwProgression', socle: true, role: '150 niveaux, défi du jour, album' },
+    { id: 'effets', fichier: 'kwelafe-fx-effets.js', global: 'KwFX_EFFETS', socle: true, role: 'Faisceaux, cascades, volcans, explosions' },
+    { id: 'gardiens', fichier: 'kwelafe-fx-gardiens.js', global: 'KwFX_GARDIENS', socle: true, role: 'Charte Gardiens de l\'île : fiche, gestes de protection, bilan' },
+    { id: 'crise', fichier: 'kwelafe-fx-crise.js', global: 'KwFX_CRISE', socle: true, role: 'Étiquettes, vent, eau, phases d\'alerte' },
+    { id: 'webgpu', fichier: 'kwelafe-fx-webgpu.js', global: 'KwFX_WEBGPU', socle: true, role: 'WebGPU : détection, rendu three.js avec repli WebGL2, mer WebGPU à particules calculées par la carte graphique' },
+    { id: 'unreal', fichier: 'kwelafe-fx-unreal.js', global: 'KwFX_UNREAL', socle: true, role: 'Cadre de jeu façon Unreal Engine : variables de console et échelles de qualité, monde (acteurs, tick, minuteries, étiquettes), courbes, séquenceur, arbres de comportement et EQS, animation procédurale, IK, ressorts, caméra, particules par modules, foules avec LOD de simulation, « stat unit »' },
+    { id: 'unreal-rendu', fichier: 'kwelafe-fx-unreal-rendu.js', global: 'KwFX_UNREAL_RENDU', socle: true, role: 'Rendu façon Unreal Engine : LOD par taille à l\'écran et HLOD, ombres en cascade stables, jitter de Halton, ambiance SH9, brouillard de hauteur, exposition automatique, GLSL (ACES, triplanaire, parallaxe, Fresnel, fondu pointillé)' },
+    { id: 'simple', fichier: 'kwelafe-fx-simple.js', global: 'KwFX_SIMPLE', socle: true, role: 'Jeu clair et prenant : interface par paliers, un seul but, doigt qui montre, panier surprise sans minuteur, veille des calques vides (rien n\'agit au chargement)' },
+    { id: 'agent', fichier: 'kwelafe-fx-agent.js', global: 'KwFX_AGENT', socle: true, role: 'L\'agent du cœur : comprendre une demande, dresser le plan, observer la page (cœur, règles, erreurs, cadence, chevauchements), décider, agir sur la qualité si le jeu lui confie le levier, vérifier, retenir (il propose par défaut, rien n\'agit au chargement)', besoin: ['savoirs'] },
+    { id: 'memoire', fichier: 'kwelafe-fx-memoire.js', global: 'KwFX_MEMOIRE', socle: true, role: 'Savoirs appris hors modules (extensions du moteur, flore, Champ, Labo moteur...) rangés dans la mémoire d\'iakwfx', besoin: ['savoirs'] },
+    { id: 'beaute', fichier: 'kwelafe-fx-beaute.js', global: 'KwFX_BEAUTE', socle: false, role: 'Beauté du décor', avertissement: 'En option : à choisir jeu par jeu.' },
+    { id: 'ciel', fichier: 'kwelafe-fx-ciel.js', global: null, socle: false, role: 'Ciel lié à l\'heure de La Réunion', avertissement: 'En option : extension de KwFX.' },
+    { id: 'banc', fichier: 'kwelafe-fx-banc.js', global: null, socle: false, role: 'Test de fluidité (?banc=1)', avertissement: 'En option : outil de mesure.' },
+    { id: 'cinema', fichier: 'kwelafe-fx-cinema.js', global: null, socle: false, role: 'Rendu cinéma et FXAA', avertissement: 'Ne pas empiler avec KwFX Perf (résolution dynamique) ni avec fx.rendu3d / fx.superRes3d.' },
+    { id: 'echelle', fichier: 'kwelafe-fx-echelle.js', global: 'KwFX_ECHELLE', socle: false, role: 'Résolution dynamique three.js', avertissement: 'Ne pas empiler avec KwFX Perf, KwFX Cinéma, fx.superRes3d ni le Gouverneur.' },
+    { id: 'ombres', fichier: 'kwelafe-fx-ombres.js', global: 'KwFX_OMBRES', socle: false, role: 'Ombres 2D et 3D : soleil de La Réunion, contact, ombre portée, carte d\'ombres cadrée et recalculée sur demande', avertissement: 'En option : 19 Ko. Ne pas empiler carte d\'ombres et ombre portée 2D sur un même objet.' },
+    { id: 'meteo', fichier: 'kwelafe-fx-meteo.js', global: 'KwFX_METEO', socle: false, role: 'Météo dynamique : une seule simulation (14 types de temps, saisons, versant, altitude, cyclone par phases d\'alerte) qui pilote fx.meteo, paysage, lagon sous l\'orage, averse, eau claire et champ, un calque 2D léger et le son de la pluie, du vent et du tonnerre (six bruitages ElevenLabs, son fabriqué en secours)', avertissement: 'En option : 57 Ko, plus 770 Ko de bruitages si on les copie. Une seule météo par jeu ; ne pas empiler le calque de pluie et fx.averse sur la même zone.' },
+    { id: 'pierre', fichier: 'kwelafe-fx-pierre.js', global: 'KwFX_PIERRE', socle: false, role: 'Casser, tailler, creuser et polir la roche (bloc, pierre, éclats, poussière)', avertissement: 'En option : 18 Ko.' },
+    { id: 'studios', fichier: 'kwelafe-fx-studios.js', global: 'KwFX_STUDIOS', socle: false, role: '100 techniques de grands studios (catalogue, conseiller, petites maths)', avertissement: 'En option : catalogue de démonstration de 87 Ko. Dans un jeu, appeler KwFX_STUDIOS.conseiller() et reprendre les réglages ; ne pas charger sans besoin.' },
+    { id: 'rapier', fichier: 'kwelafe-fx-rapier.js', global: 'KwFX_RAPIER', socle: false, role: 'Physique 3D gratuite (Rapier, Apache-2.0) : monde, sol, boules, boîtes, pas de simulation', avertissement: 'En option : charge jeux/commun/vendor/rapier.mjs (4,3 Mo, WebAssembly inclus) à la demande ; ne rien charger sans besoin de physique.' },
+    { id: 'pixi', fichier: 'kwelafe-fx-pixi.js', global: 'KwFX_PIXI', socle: false, role: 'Dessin 2D par la carte graphique (PixiJS, MIT) : canevas transparent, formes, lueur', avertissement: 'En option, jeux 2D seulement : charge jeux/commun/vendor/pixi.min.mjs (0,9 Mo) à la demande ; ne pas l\'empiler sur three.js ni sur KwFX Cinéma. ?pixi=0 coupe.' },
+    { id: 'professeur', fichier: 'kwelafe-fx-professeur.js', global: 'KwFX_PROFESSEUR', socle: false, role: 'Profésèr Péi, le professeur de La Réunion : faits sourcés, pièges, mécaniques, relecture, fiche de jeu', avertissement: 'Outil de création (conseiller, relire, vérifier un jeu) : à charger pour concevoir, pas pour jouer. 30 Ko.' },
+    /* Rapatriés ou inscrits le 12 déc. 2026 : tout ce que KwFX avait appris sans que le Cœur le connaisse. À la demande, jamais d'office. */
+    { id: 'faune', fichier: 'kwelafe-fx-faune.js', global: 'KwFX_FAUNE', socle: false, role: 'Animaux envahissants à dessiner, placer et régler' },
+    { id: 'flore-biblio', fichier: 'kwelafe-fx-flore-biblio.js', global: 'KwFX_FLORE_BIBLIO', socle: false, role: 'Bibliothèque de flore : fiches, milieux, recettes 3D' },
+    { id: 'flore-monde', fichier: 'kwelafe-fx-flore-monde.js', global: 'KwFX_FLORE_MONDE', socle: false, role: 'Qui pousse où sur toute l\'île, par étage', besoin: ['flore-biblio'] },
+    { id: 'flore3d', fichier: 'kwelafe-fx-flore3d.js', global: 'KwFX_FLORE3D', socle: false, role: 'Flore de La Réunion en 3D, paysage par secteurs', avertissement: 'En option : 119 Ko. Ne le charger que pour un jeu qui dessine de la flore en 3D (THREE fourni par le jeu).' },
+    { id: 'flore3d-etages', fichier: 'kwelafe-fx-flore3d-etages.js', global: 'KwFX_FLORE3D_ETAGES', socle: false, role: 'Onze plantes d\'avant la colonisation pour flore3d', besoin: ['flore3d'] },
+    { id: 'foret-dense', fichier: 'kwelafe-fx-foret-dense.js', global: 'KwFX_FORET_DENSE', socle: false, role: 'Forêt tropicale dense : strates, brume, rayons de lumière, qualité adaptative', avertissement: 'En option : 72 Ko, THREE fourni par le jeu. S\'appuie sur flore-monde.', besoin: ['flore-monde'] },
+    { id: 'insectes3d', fichier: 'kwelafe-fx-insectes3d.js', global: 'KwFX_INSECTES3D', socle: false, role: 'Insectes 3D (papillons, abeilles, guêpes, sauterelles, mouches, moustiques, coccinelles)', avertissement: 'En option : 115 Ko.' },
+    { id: 'guepes', fichier: 'kwelafe-fx-guepes.js', global: 'KwFX_GUEPES', socle: false, role: 'Trois guêpes jaunes en planche d\'images', avertissement: 'La planche guepes.webp est cherchée sous /jeux/reunion/guepes/ : elle doit être servie avec le jeu (le jeu garde un dessin de repli).' },
+    { id: 'oiseaux', fichier: 'kwelafe-fx-oiseaux.js', global: 'KwFX_OISEAUX', socle: false, role: 'Oiseaux animés en planches d\'images (tec-tec)', avertissement: 'Les planches sont cherchées sous /jeux/reunion/tectec/ : elles doivent être servies avec le jeu (le jeu garde un dessin de repli).' },
+    { id: 'paille3d', fichier: 'kwelafe-fx-paille3d.js', global: 'KwFX_PAILLE3D', socle: false, role: 'Paille-en-queue 3D et hibiscus 3D (THREE fourni par le jeu)' },
+    { id: 'sol', fichier: 'kwelafe-fx-sol.js', global: 'KwFX_SOL', socle: false, role: 'Sols de La Réunion par le code (basalte, herbe, humus, sol rouge, sable, lapilli)' },
+    { id: 'survie', fichier: 'kwelafe-fx-survie.js', global: 'KwFX_SURVIE', socle: false, role: 'Mécaniques de survie (recettes, outils qui s\'usent, torche, pêche, cyclone)' },
+    { id: 'vol', fichier: 'kwelafe-fx-vol.js', global: 'KwFX_VOL', socle: false, role: 'Vol d\'un oiseau marin au-dessus de l\'île (vol sur place compris)' },
+    { id: 'vol-meteo', fichier: 'kwelafe-fx-vol-meteo.js', global: 'KwFX_VOL_METEO', socle: false, role: 'Météo dynamique d\'un jeu de vol' },
+    { id: 'vol-vivant', fichier: 'kwelafe-fx-vol-vivant.js', global: 'KwFX_VOL_VIVANT', socle: false, role: 'Saisons, baleines, nuages, villages, tour guidé' },
+    { id: 'vol-son', fichier: 'kwelafe-fx-vol-son.js', global: 'KwFX_VOL_SON', socle: false, role: 'Paysage sonore d\'un jeu de vol (reprise du son sur iPhone et iPad comprise)' },
+    { id: 'hydro-reunion', fichier: 'kwelafe-fx-hydro-reunion.js', global: 'KwFX_HYDRO', socle: false, role: 'Hydrographie réelle de La Réunion (embouchures, chutes, bassins)' },
+    { id: 'riviere', fichier: 'kwelafe-fx-riviere.js', global: 'KwFX_RIVIERE', socle: false, role: 'Rivières creusées dans la roche : gorges, berges, rochers, eau qui coule', avertissement: 'S\'appuie sur le tracé de KwFX_VOL.RELIEF.reseau : charger vol d\'abord.', besoin: ['vol'] },
+    { id: 'cascade', fichier: 'kwelafe-fx-cascade.js', global: 'KwFX_CASCADE', socle: false, role: 'Cascades, bassins et rivières de La Réunion', avertissement: 'En option : 69 Ko, THREE fourni par le jeu.' },
+    { id: 'champs', fichier: 'kwelafe-fx-champs.js', global: null, socle: false, role: 'Champs de force sur les particules (v5.3)', avertissement: 'Extension du moteur : à charger après kwelafe-fx.js (v5.2 ou plus).' },
+    { id: 'sensation', fichier: 'kwelafe-fx-sensation.js', global: null, socle: false, role: 'Game feel : secousse, zoom, arrêt sur image, ralenti, haptique (v5.4)', avertissement: 'Extension du moteur : à charger après kwelafe-fx.js (v5.2 ou plus).' },
+    { id: 'mixage', fichier: 'kwelafe-fx-mixage.js', global: null, socle: false, role: 'Table de mixage du son, sans voix (v5.5)', avertissement: 'Extension du moteur : à charger après kwelafe-fx.js (v5.2 ou plus).' },
+    { id: 'gouverneur', fichier: 'kwelafe-fx-gouverneur.js', global: null, socle: false, role: 'Qualité qui s\'adapte à l\'appareil, six paliers (v5.6)', avertissement: 'Extension du moteur. Ne pas l\'empiler avec KwFX Échelle.' },
+    { id: 'marine', fichier: 'kwelafe-fx-marine.js', global: null, socle: false, role: 'Mer vivante : houle, écume, météo, bateau, orage, pêche (v5.7)', avertissement: 'Extension du moteur. Non certifiée sur iPhone et iPad : ne pas passer en production sans test.' },
+    { id: 'rendu', fichier: 'kwelafe-fx-rendu.js', global: null, socle: false, role: 'Étalonnage, vignette, grain, aberration chromatique (v5.2)', avertissement: 'Extension du moteur. Ne pas l\'empiler avec KwFX Cinéma ni avec fx.superRes3d.' },
+    { id: 'mecaniques', fichier: 'kwelafe-fx-mecaniques.js', global: null, socle: false, role: 'Mékanik : catalogue de 376 mécaniques de jeu', avertissement: 'En option : 72 Ko.' },
+    { id: 'quiz', fichier: 'kwelafe-fx-quiz.js', global: 'KwFX_QUIZ', socle: false, role: 'Quiz commun : banques sourcées, jalons à 50, 100 et 150 questions' },
+    { id: 'reglages', fichier: 'kwelafe-fx-reglages.js', global: null, socle: false, role: 'Bouton Réglages : phrases, force des effets, volume selon l\'âge', avertissement: 'En option : 42 Ko.' }
+  ];
+
+  var enCours = {}, manquants = [], base = '';
+  try {
+    var cs = global.document && global.document.currentScript;
+    if (cs && cs.src) base = cs.src.replace(/[^\/]*(\?.*)?$/, '');
+  } catch (e) { base = ''; }
+
+  function trouve(id) { for (var i = 0; i < CATALOGUE.length; i++) if (CATALOGUE[i].id === id) return CATALOGUE[i]; return null; }
+  function present(m) {
+    if (m.global) return !!global[m.global];
+    if (enCours[m.id] && enCours[m.id].ok) return true;
+    if (m.de) { var C = global.KwFX_COMPETENCES; return !!(C && C.liste && C.liste(m.id.replace('competences-', '')).length); }
+    return false;
+  }
+  function charge(m) {
+    if (enCours[m.id]) return enCours[m.id].p;
+    var fiche = enCours[m.id] = { ok: false, p: null };
+    if (m.global && global[m.global]) { fiche.ok = true; fiche.p = Promise.resolve(true); return fiche.p; }
+    fiche.p = new Promise(function (fin) {
+      if (!global.document) { manquants.push(m.fichier); return fin(false); }
+      var s = global.document.createElement('script');
+      s.src = base + m.fichier; s.async = false;
+      s.onload = function () { fiche.ok = true; fin(true); };
+      s.onerror = function () { manquants.push(m.fichier); fin(false); };
+      global.document.head.appendChild(s);
+    });
+    return fiche.p;
+  }
+
+  /* On compte les appels réels de chaque module (utile à iakwfx) : chaque fonction publique est enveloppée une seule fois. */
+  function compter(m) {
+    var A = m.global && global[m.global];
+    if (!A || A.__kwcoeur) return;
+    A._appels = A._appels || 0;
+    Object.keys(A).forEach(function (k) {
+      var f = A[k];
+      if (typeof f !== 'function' || k.charAt(0) === '_' || f.__kwc) return;
+      var g = function () { A._appels++; return f.apply(this, arguments); };
+      g.__kwc = true;
+      try { for (var p in f) if (Object.prototype.hasOwnProperty.call(f, p)) g[p] = f[p]; A[k] = g; } catch (e) { /* objet gelé : on ne compte pas */ }
+    });
+    try { Object.defineProperty(A, '__kwcoeur', { value: true }); } catch (e) { A.__kwcoeur = true; }
+  }
+
+  function prevenirIakwfx() {
+    var C = global.KwFX_COMPETENCES;
+    try { if (C && typeof C.inscrireSavoirs === 'function') C.inscrireSavoirs(); } catch (e) { /* iakwfx absent : rien à faire */ }
+  }
+
+  function charger(options) {
+    var ids = CATALOGUE.filter(function (m) { return m.socle; }).map(function (m) { return m.id; });
+    function avecBesoins(id, vus) {
+      var m = trouve(id); if (!m || vus.indexOf(id) >= 0) return; vus.push(id);
+      (m.besoin || []).forEach(function (b) { avecBesoins(b, vus); });
+      if (ids.indexOf(id) < 0) ids.push(id);
+    }
+    (options || []).forEach(function (o) { avecBesoins(o, []); });
+    var avertissements = [];
+    ids.forEach(function (id) { var m = trouve(id); if (m && m.avertissement && !m.socle) avertissements.push(id + ' : ' + m.avertissement); });
+    var p = Promise.resolve();
+    ids.forEach(function (id) { var m = trouve(id); p = p.then(function () { return charge(m); }); });
+    return p.then(function () {
+      ids.forEach(function (id) { compter(trouve(id)); });
+      prevenirIakwfx();
+      var r = etat(); r.avertissements = avertissements; return r;
+    });
+  }
+
+  function ligne(m) { var A = m.global && global[m.global]; return { id: m.id, global: m.global, present: present(m), appels: A && A._appels || 0, role: m.role }; }
+  function etat() {
+    return {
+      version: VERSION,
+      base: base,
+      socle: CATALOGUE.filter(function (m) { return m.socle; }).map(ligne),
+      options: CATALOGUE.filter(function (m) { return !m.socle; }).map(ligne),
+      manquants: manquants.slice(),
+      complet: CATALOGUE.filter(function (m) { return m.socle; }).every(present)
+    };
+  }
+  function catalogue() { return CATALOGUE.map(function (m) { return { id: m.id, fichier: m.fichier, global: m.global, socle: m.socle, role: m.role, avertissement: m.avertissement || null, besoin: (m.besoin || []).slice() }; }); }
+
+  var API = { version: VERSION, charger: charger, etat: etat, catalogue: catalogue, compter: function (id) { var m = trouve(id); if (m) compter(m); return !!m; } };
+  global.KwFX_COEUR = API;
+  if (global.KwFX) global.KwFX.coeur = API;
+
+  /* Chargement automatique : <script src="kwelafe-fx-coeur.js" data-kw-socle> */
+  try {
+    var c = global.document && global.document.currentScript;
+    if (c && c.hasAttribute('data-kw-socle')) {
+      var opt = (c.getAttribute('data-kw-options') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      API.pret = charger(opt);
+    }
+  } catch (e) { /* hors navigateur */ }
+  if (typeof module === 'object' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -3,6 +3,9 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  // 15/12/2026 : le Directeur d'effets KwFX (outil de création, pas un jeu). Absent de lib/jeux/publies.ts : visible du seul éditeur.
+  // Mise à jour : dans kwelafe-game-studio, `node outils/directeur-paquet.cjs <ce dépôt>/public/jeux-3d/directeur-d-effets` (le dossier est vidé puis rempli), puis remettre vignette.webp.
+  { id: "directeur-d-effets", titre: "Directeur d'effets KwFX", image: "/jeux-3d/directeur-d-effets/vignette.webp", accroche: "L'atelier du moteur KwFX : effets, météo dynamique, ombres, sonothèque de 468 sons, labos 2D et 3D, Cœur KwFX et code à copier. Outil de création, pas un jeu.", emoji: "🎬", fond: "linear-gradient(135deg,#1b3a5c,#2f8a6a 55%,#f5c518)" },
   { id: "volkan-la-pete", titre: "Volkan la pété 3D", image: "/jeux-3d/volkan-la-pete/vignette.jpg", accroche: "Tourne les tuiles pour guider la lave du Piton de la Fournaise jusqu'à la mer, sans toucher les kaz. Pluie, letchi précieux, 150 niveaux.", emoji: "🌋", fond: "linear-gradient(135deg,#7a1a0e,#e8571c 60%,#ffd27a)" },
   { id: "kiz-pei", titre: "Kiz Péi", image: "/jeux-3d/kiz-pei/vignette.webp", accroche: "Cours vers la bonne réponse sur La Réunion : la mauvaise plateforme tombe dans le lagon !", emoji: "🏃", fond: "linear-gradient(135deg,#2aa4d4,#44d058 50%,#ff9638)" },
   // 8/12/2026 : huit jeux récents du dépôt Studio, ajoutés à l'app. Absents de lib/jeux/publies.ts : visibles du seul éditeur.

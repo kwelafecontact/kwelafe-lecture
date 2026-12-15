@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier fruits et légumes de La Réunion</title>
+<style>
+:root{--vert:#3f5b3c;--sauge:#9db08f;--beige:#f3efe4;--ivoire:#fbf8f0;--encre:#2b3a2c;--or:#c98a1c;--rouge:#c8342b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--beige);color:var(--encre);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--vert);color:#fff}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.8;font-size:12px}
+header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+#vue{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,#fffdf6 0%,#efe8d5 58%,#d9d0b8 100%);overflow:hidden;touch-action:none}
+#vue canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#vue canvas:active{cursor:grabbing}
+#nom{z-index:4;position:absolute;left:22px;top:16px;right:22px;pointer-events:none}
+#nom b{display:block;font-size:26px;line-height:1.1;color:var(--vert)}
+#nom span{font-size:13px;opacity:.7}
+#barre{z-index:4;position:absolute;left:0;right:0;bottom:0;padding:0 22px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.b{border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 inherit;background:var(--ivoire);color:var(--vert);box-shadow:0 2px 8px rgba(40,50,30,.18);cursor:pointer;min-height:42px}
+.b[aria-pressed=true]{background:var(--vert);color:#fff}
+.b.or{background:var(--or);color:#fff}
+#side{display:flex;flex-direction:column;min-height:0;background:var(--ivoire);border-left:1px solid #ddd6c3}
+#fiche{padding:16px 18px 10px;border-bottom:1px solid #e6dfcc}
+#fiche p{margin:0 0 8px;font-size:14px;line-height:1.5}
+#fiche .rep{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:12px;opacity:.85}
+#fiche .rep img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 1px 5px rgba(0,0,0,.15)}
+#filtres{display:flex;gap:8px;padding:10px 18px;flex-wrap:wrap;align-items:center}
+#filtres input{flex:1;min-width:120px;border:1px solid #cfc8b2;border-radius:999px;padding:9px 14px;font:inherit;background:#fff}
+.chip{border:1px solid #cfc8b2;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px/1 inherit;color:var(--vert);cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--vert);color:#fff;border-color:var(--vert)}
+#grille{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:6px 18px 18px;align-content:start;-webkit-overflow-scrolling:touch}
+.t{border:2px solid transparent;background:#fff;border-radius:14px;padding:4px 4px 6px;cursor:pointer;text-align:center;font:600 12px/1.2 inherit;color:var(--encre)}
+.t img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}
+.t[aria-current=true]{border-color:var(--or);background:#fff8e6}
+#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--beige);z-index:5;font-size:16px;color:var(--vert)}
+#note{padding:8px 18px 12px;font-size:11px;opacity:.65;border-top:1px solid #e6dfcc}
+@media (max-aspect-ratio:1/1),(max-width:760px){
+ .app{grid-template-columns:1fr;grid-template-rows:auto 54vh minmax(0,1fr)}
+ header{grid-column:1}
+ #side{border-left:0;border-top:1px solid #ddd6c3}
+ #nom b{font-size:21px}
+ #barre{padding:0 16px 14px;gap:6px}
+ .b{padding:10px 14px;font-size:13px}
+ #fiche{padding:10px 16px 6px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <svg class="drap" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="30" height="7" fill="#1f4aa8"/><rect y="7" width="30" height="6" fill="#f2c200"/><rect y="13" width="30" height="7" fill="#d62b2b"/></svg>
+  <div><h1>Atelier fruits et légumes de La Réunion</h1><small id="compte"></small></div>
+ </header>
+ <div id="vue">
+  <div id="attente">Préparation des fruits et légumes…</div>
+  <canvas id="c" aria-label="Fruit ou légume en 3D, glisse pour le faire tourner"></canvas>
+  <iframe id="plCadre" title="Plante 3D" style="display:none;position:absolute;left:0;top:0;width:100%;height:calc(100% - 64px);border:0;background:#dfe9e0;z-index:3" loading="lazy"></iframe>
+  <div id="nom"><b id="nomB"></b><span id="nomS"></span></div>
+  <div id="barre">
+   <button class="b" id="bCoupe" aria-pressed="false">Couper en deux</button>
+   <button class="b" id="bPhoto" aria-pressed="true">Photo</button>
+   <button class="b" id="bGouttes" aria-pressed="false">Gouttes</button>
+   <button class="b" id="bTour" aria-pressed="true">Tourner</button>
+   <button class="b" id="bPlante" aria-pressed="false" hidden>Sur la plante</button>
+   <button class="b or" id="bHasard">Au hasard</button>
+  </div>
+ </div>
+ <aside id="side">
+  <div id="fiche"></div>
+  <div id="filtres">
+   <button class="chip" data-f="tout" aria-pressed="true">Tout</button>
+   <button class="chip" data-f="fruit" aria-pressed="false">Fruits</button>
+   <button class="chip" data-f="legume" aria-pressed="false">Légumes</button>
+   <input id="cherche" type="search" placeholder="Chercher…" aria-label="Chercher un fruit ou un légume">
+  </div>
+  <div id="grille"></div>
+  <div id="note">Mode Photo : photos tirées du livre de KWélafé. Bouton Photo pour revenir aux modèles 3D fabriqués par le code. Textes et noms à relire avant publication ; noms créoles à ajouter après vérification dans la graphie de l'Académie. Molette ou deux doigts : zoom pour voir les détails.</div>
+ </aside>
+</div>
+<script type="module">
+import * as THREE from '../commun/three.module.js';
+
+/* ---------- petits outils ---------- */
+const rnd = s => { let a = s >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); };
+const hash2 = (x, y, s) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sm = t => t * t * (3 - 2 * t);
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+const hex = c => new THREE.Color(c);
+
+/* ---------- catalogue ---------- */
+/* a, b : demi-largeur et demi-hauteur ; p : forme (2 = ellipse) ; skew : plus large en haut (+) ou en bas (-) ;
+   dipT, dipB : creux de la queue et de la fleur ; neck : col qui s'affine ; lobes : [n, amplitude, pointu] ; bend : courbure */
+const S = {};
+const add = (id, nom, type, d) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; S[id] = Object.assign({ id, nom, type, seed: h & 0xffff }, d); };
+
+add('letchi', 'Letchi', 'fruit', { a: 1, b: 1.08, p: 2.1, skew: .03, dipT: .05, dipB: .02,
+  col: [[0, '#e0505a'], [.6, '#d6404e'], [1, '#bf2f3f']], gloss: .08, rough: .6, bump: 3,
+  lay: [{ k: 'hex', nc: 24, nr: 17, c: '#8a1a2a', a: .45, rel: 1 }, { k: 'speckle', n: 500, c: '#f0c24a', s: 1.1, a: .4 }, { k: 'blush', c: '#f0b060', a: .3, u: .3, w: .3 }],
+  ext: [{ t: 'stalk', len: .38, w: .05, c: '#6b4a2a', curve: .1 }],
+  cut: { rings: [[1, '#b3202f'], [.94, '#f2e6dc'], [.9, ['#fffaf2', '#f6efe2']]], core: { r: .4, ry: .52, c: ['#7a3d1f', '#3d1d0e'] }, inner: '#f6efe2' },
+  txt: "Peau rouge toute bosselée, qui se détache facilement. Dessous, une chair blanche, juteuse et parfumée entoure un noyau brun luisant." });
+
+add('mangue', 'Mangue', 'fruit', { a: .95, b: 1.2, p: 2.2, skew: .1, dipT: .07, dipB: .0, lean: .12,
+  col: [[0, '#8fae38'], [.25, '#f2c030'], [.6, '#ee9028'], [1, '#e87a28']], gloss: .18, rough: .5, bump: 1,
+  lay: [{ k: 'blush', c: '#e0382a', a: 1, u: .1, w: .75 }, { k: 'mottle', c: '#f08a2a', a: .3, sc: 4 }, { k: 'streak', c: '#f4d060', a: .3, n: 50 }, { k: 'bloom', a: .08 }, { k: 'lenticels', n: 420, c: '#f6e7a6', s: 1.1 }],
+  ext: [{ t: 'stalk', len: .3, w: .06, c: '#6a7a2e', curve: .25 }],
+  cut: { rings: [[1, '#d9a02f'], [.95, '#f0b82e'], [.9, ['#ffc94d', '#f2a91c']]], core: { r: .7, ry: .22, c: ['#f2e2b0', '#d9c585'] }, inner: '#f2a91c', fibers: { n: 90, c: '#ffe08a', a: .35, r0: .2, r1: .86 } },
+  txt: "Peau verte qui vire au jaune puis à l'orangé, souvent rougie d'un côté. La chair fibreuse et très parfumée entoure un grand noyau plat." });
+
+add('ananas', 'Ananas', 'fruit', { a: .72, b: 1.3, p: 2.5, skew: -.04, dipT: .03,
+  col: [[0, '#f0a830'], [.5, '#ee9a28'], [1, '#d0801f']], gloss: 0, rough: .6, bump: 2.6,
+  lay: [{ k: 'diamond', nx: 11, ny: 15, c: '#6a3f12', a: .6 }, { k: 'blush', c: '#e8701f', a: .35, u: .5, w: .5 }],
+  ext: [{ t: 'crown', n: 48, len: 1.45, w: .2, tilt: .32, c: '#3f8a70', c2: '#9ccfbc', curl: .35, rows: 3 }],
+  cut: { rings: [[1, '#c08a2f'], [.93, '#f0c43a'], [.9, ['#f8d85a', '#f2c230']]], core: { r: .2, ry: .2, c: ['#fbeeb0', '#f2dc82'] }, inner: '#f2c230', fibers: { n: 70, c: '#fff0a8', a: .5, r0: .2, r1: .86 } },
+  txt: "Petit ananas à la peau en losanges et à la couronne de feuilles raides. Sa chair jaune, juteuse et sucrée entoure un cœur plus pâle." });
+
+add('banane', 'Banane', 'fruit', { a: .42, b: 1.65, p: 2.4, skew: 0, bend: .42, lobes: [5, .07, 0], dipB: .0,
+  col: [[0, '#6f8a2a'], [.1, '#e8cc30'], [.9, '#f1d42e'], [1, '#6a5a2a']], gloss: .2, rough: .45, bump: .8,
+  lay: [{ k: 'speckle', n: 90, c: '#6b4a1a', s: .9, a: .5 }, { k: 'lines', n: 5, c: '#b89b20', a: .35 }],
+  ext: [{ t: 'stalk', len: .5, w: .12, c: '#7a8a3a', curve: -.15 }],
+  cut: { rings: [[1, '#e8cc30'], [.9, '#f4ecc4'], [.84, ['#fff8dc', '#f8efc4']]], seeds: { n: 9, r0: .05, r1: .12, size: .018, c: '#4a3a22' }, inner: '#fbf2cc' },
+  txt: "Les bananes poussent en régimes. La peau jaune cache une chair crémeuse, parsemée de très petits points foncés au centre." });
+
+add('goyave', 'Goyave', 'fruit', { a: .98, b: 1.0, p: 2.15, skew: .02, dipT: .06, dipB: .04,
+  col: [[0, '#c4d268'], [1, '#e2dc78']], gloss: .1, rough: .5, bump: 1.4,
+  lay: [{ k: 'mottle', c: '#9ab24a', a: .35, sc: 3 }, { k: 'speckle', n: 300, c: '#8aa03a', s: 1.1, a: .3 }],
+  ext: [{ t: 'calyx', n: 5, len: .3, w: .13, tilt: .2, c: '#8a7a3a' }],
+  cut: { rings: [[1, '#bccb54'], [.92, '#f4efc0'], [.84, ['#f8a8a4', '#f2837f']]], seeds: { n: 80, r0: .08, r1: .6, size: .016, c: '#efe0a8' }, inner: '#f4a09a' },
+  txt: "Fruit rond à la peau vert clair puis jaunâtre. La chair rose ou blanche, parfumée, est remplie de petites graines dures." });
+
+add('goyavier', 'Goyavier', 'fruit', { a: .8, b: .8, p: 2.05, skew: .02, dipT: .04, dipB: .05,
+  col: [[0, '#b8182c'], [1, '#8f0f22']], gloss: .55, rough: .35, bump: .8,
+  lay: [{ k: 'speckle', n: 140, c: '#e8a060', s: .9, a: .35 }, { k: 'bloom', a: .25 }],
+  ext: [{ t: 'calyx', n: 5, len: .26, w: .12, tilt: .25, c: '#5a3a2a', up: 1 }],
+  cut: { rings: [[1, '#a8142a'], [.94, '#f6dcd6'], [.88, ['#fbeee6', '#f6d2c8']]], seeds: { n: 50, r0: .1, r1: .5, size: .014, c: '#f0e2a8' }, inner: '#f6dcd2' },
+  txt: "Petit fruit rouge sombre, lisse et brillant. Sa chair claire, acidulée, contient de nombreuses petites graines." });
+
+add('papaye', 'Papaye', 'fruit', { a: .92, b: 1.7, p: 2.1, skew: .18, dipT: .03,
+  col: [[0, '#d8c040'], [.4, '#e8a030'], [1, '#d77a20']], gloss: .35, rough: .4, bump: .6,
+  lay: [{ k: 'streak', c: '#7a9a30', a: .35, n: 60 }, { k: 'mottle', c: '#f6d060', a: .3, sc: 3 }],
+  ext: [{ t: 'stalk', len: .3, w: .09, c: '#7a8a3a', curve: .1 }],
+  cut: { rings: [[1, '#dc962f'], [.92, '#f08a2a'], [.74, ['#f8a23a', '#f08a2a']]], hollow: { r: .32, c: ['#e8b86a', '#dca44e'] }, seeds: { n: 90, r0: .04, r1: .28, size: .028, c: '#1f1a16', round: 1 }, inner: '#f08a2a' },
+  txt: "Grand fruit allongé, vert puis orangé. La chair orange, fondante, entoure une cavité remplie de petites graines noires." });
+
+add('passion', 'Fruit de la passion', 'fruit', { a: .9, b: .95, p: 2.05, skew: .02, dipT: .05, dipB: .03,
+  col: [[0, '#6a2f6e'], [1, '#4f2056']], gloss: .55, rough: .35, bump: .9,
+  lay: [{ k: 'speckle', n: 260, c: '#d8b8d0', s: 1, a: .35 }, { k: 'mottle', c: '#8a4a8a', a: .3, sc: 5 }, { k: 'bloom', a: .3 }],
+  ext: [{ t: 'stalk', len: .32, w: .045, c: '#7a6a3a', curve: .3 }],
+  cut: { rings: [[1, '#5a2860'], [.95, '#f6efe0'], [.86, '#fbf6ea']], hollow: { r: .68, c: ['#f6b02a', '#f09a18'] }, seeds: { n: 46, r0: .08, r1: .6, size: .04, c: '#2a1a14' }, inner: '#f2a620' },
+  txt: "Peau violette qui se ride à maturité. L'intérieur est rempli de graines noires enrobées d'une pulpe orangée, acidulée et parfumée." });
+
+add('mandarine', 'Mandarine', 'fruit', { a: 1, b: .84, p: 2.0, dipT: .08, dipB: .03,
+  col: [[0, '#ff9a22'], [1, '#f28512']], gloss: .15, rough: .55, bump: 1.8,
+  lay: [{ k: 'speckle', n: 700, c: '#c9680c', s: .8, a: .4 }],
+  ext: [{ t: 'stalk', len: .12, w: .04, c: '#6a8a2a', curve: 0 }, { t: 'leaf', n: 1, len: .8, w: .38, c: '#3f7a2c', c2: '#6aa23a', curl: .3, tilt: .5 }],
+  cut: { rings: [[1, '#ff9a22'], [.93, '#fff0cf'], [.88, '#ffa52e']], segs: { n: 10, c: ['#ffb43a', '#ff9a1c'], r0: .1, r1: .86, gap: .035, vesicles: 1 }, core: { r: .08, c: '#fff2d2' }, inner: '#ffa52e' },
+  txt: "Petit agrume à la peau fine, orange et facile à enlever. L'intérieur est formé de quartiers juteux et sucrés." });
+
+add('citron', 'Citron galet', 'fruit', { a: .72, b: .8, p: 2.0, dipT: .03, dipB: .0, nip: .12,
+  col: [[0, '#9cc83c'], [1, '#78ab28']], gloss: .35, rough: .4, bump: 1.4,
+  lay: [{ k: 'speckle', n: 500, c: '#4f7a18', s: .8, a: .35 }],
+  ext: [{ t: 'stalk', len: .1, w: .035, c: '#5a7a2a', curve: 0 }],
+  cut: { rings: [[1, '#78ab28'], [.93, '#f4f8dc'], [.88, '#e8f0b0']], segs: { n: 9, c: ['#dbe88c', '#cddc6a'], r0: .1, r1: .86, gap: .04, vesicles: 1 }, core: { r: .07, c: '#f4f8dc' }, inner: '#dfe99a' },
+  txt: "Petit citron vert, rond et très juteux, au parfum puissant. On le presse pour les boissons et la cuisine." });
+
+add('orange', 'Orange', 'fruit', { a: 1, b: .98, p: 2.0, dipT: .06, dipB: .03,
+  col: [[0, '#ff9d1a'], [1, '#f08a08']], gloss: .15, rough: .55, bump: 2.2,
+  lay: [{ k: 'speckle', n: 900, c: '#c4640a', s: .8, a: .4 }, { k: 'mottle', c: '#b8b83a', a: .12, sc: 3 }],
+  ext: [{ t: 'stalk', len: .1, w: .04, c: '#5a7a2a', curve: 0 }],
+  cut: { rings: [[1, '#ff9d1a'], [.94, '#fff0cc'], [.89, '#ffa02a']], segs: { n: 10, c: ['#ffb02e', '#ff8f0e'], r0: .1, r1: .87, gap: .035, vesicles: 1 }, core: { r: .08, c: '#fff1d0' }, inner: '#ffa02a' },
+  txt: "Agrume rond à la peau orange finement piquetée. Ses quartiers sont juteux, sucrés et légèrement acidulés." });
+
+add('longani', 'Longani', 'fruit', { a: .74, b: .76, p: 2.0, dipT: .03,
+  col: [[0, '#c89c58'], [1, '#b78848']], gloss: 0, rough: .7, bump: 1.2,
+  lay: [{ k: 'speckle', n: 400, c: '#7a5a28', s: 1.2, a: .3 }, { k: 'mottle', c: '#e0c080', a: .3, sc: 6 }],
+  ext: [{ t: 'stalk', len: .3, w: .04, c: '#6a5a30', curve: .2 }],
+  cut: { rings: [[1, '#c0924e'], [.96, '#f0e8d8'], [.9, ['#f9f6ee', '#efe9dc']]], core: { r: .4, ry: .42, c: ['#3a2216', '#1c0f08'] }, inner: '#f0e9dc' },
+  txt: "Petit fruit à la coque beige, fine et cassante. La chair translucide, douce et parfumée entoure un noyau noir luisant." });
+
+add('pitaya', 'Pitaya', 'fruit', { a: .82, b: 1.08, p: 2.1, skew: .02, dipT: .04, dipB: .05,
+  col: [[0, '#e41a82'], [1, '#c8106a']], gloss: .25, rough: .45, bump: 1,
+  lay: [{ k: 'bracts', n: 90, c: '#9fd040', a: .95 }, { k: 'mottle', c: '#f0508a', a: .25, sc: 4 }],
+  ext: [],
+  cut: { rings: [[1, '#d8187a'], [.94, '#f6f1f2'], [.9, ['#fbf9fa', '#f2eef0']]], seeds: { n: 420, r0: .02, r1: .84, size: .009, c: '#141010', round: 1 }, inner: '#f6f2f3' },
+  txt: "Fruit du dragon : peau rose vif ornée d'écailles vertes. La chair, blanche ou rouge, est parsemée de minuscules graines noires comestibles." });
+
+add('carambole', 'Carambole', 'fruit', { a: .6, b: 1.35, p: 2.4, lobes: [5, .46, 1], dipT: .02, dipB: .02,
+  col: [[0, '#d8d83a'], [.5, '#f2d824'], [1, '#e8c41a']], gloss: .45, rough: .35, bump: .5,
+  lay: [{ k: 'lines', n: 5, c: '#c89a14', a: .55 }],
+  ext: [{ t: 'stalk', len: .2, w: .05, c: '#7a8a2a', curve: .1 }],
+  cut: { rings: [[1, '#e8d424'], [.97, ['#f6ec6a', '#f2e24a']]], fibers: { n: 30, c: '#fffbc0', a: .6, r0: .05, r1: .9 }, core: { r: .06, c: '#fff8c0' }, inner: '#f4e65a' },
+  txt: "Fruit jaune à cinq côtes. Coupé en tranches, il dessine de jolies étoiles à la chair croquante et juteuse." });
+
+add('tamarin', 'Tamarin', 'fruit', { a: .3, b: 1.7, p: 2.7, bend: .3, noise: .1,
+  col: [[0, '#b08458'], [1, '#8c6238']], gloss: 0, rough: .85, bump: 2,
+  lay: [{ k: 'mottle', c: '#5a3a1a', a: .4, sc: 7 }, { k: 'speckle', n: 400, c: '#d8b48a', s: 1, a: .3 }, { k: 'fuzz', n: 2500, c: '#3a2410', a: .5 }],
+  ext: [{ t: 'stalk', len: .3, w: .04, c: '#6a4a2a', curve: .2 }],
+  cut: { rings: [[1, '#9a6e40'], [.88, '#d8c4a8'], [.8, ['#7a4220', '#5e3016']]], seeds: { n: 3, r0: .0, r1: .0, size: .26, c: '#3a1e10' }, inner: '#6a3820' },
+  txt: "Gousse brune à la coque fragile. À l'intérieur, une pulpe collante, aigre-douce, entoure de grosses graines luisantes." });
+
+add('coco', 'Noix de coco', 'fruit', { a: 1, b: 1.2, p: 2.3, skew: .05, noise: .03, dipT: .02,
+  col: [[0, '#9a7448'], [1, '#7a5530']], gloss: 0, rough: .9, bump: 2.4,
+  lay: [{ k: 'fibers', n: 800, c: '#5a3c1e', a: .5 }, { k: 'fibers', n: 500, c: '#c8a672', a: .4 }],
+  ext: [],
+  cut: { rings: [[1, '#8a6a42'], [.8, '#4a3020'], [.76, ['#fbfaf5', '#f3f0e6']]], hollow: { r: .52, c: ['#eef5f6', '#dfeaec'] }, inner: '#f6f3ea' },
+  txt: "Grosse noix à l'enveloppe de fibres brunes. Dedans : une coque dure, une chair blanche et une eau fraîche et légèrement sucrée." });
+
+add('jujube', 'Jujube', 'fruit', { a: .58, b: .78, p: 2.05, skew: .05, dipT: .04,
+  col: [[0, '#b6c042'], [1, '#98a82e']], gloss: .35, rough: .4, bump: .6,
+  lay: [{ k: 'mottle', c: '#8a5a22', a: .5, sc: 3 }, { k: 'speckle', n: 80, c: '#6a4a18', s: 1.4, a: .35 }],
+  ext: [{ t: 'stalk', len: .22, w: .03, c: '#6a5a2a', curve: .2 }],
+  cut: { rings: [[1, '#9ba830'], [.94, ['#f6f4c8', '#eeebb0']]], core: { r: .28, ry: .38, c: ['#a8805a', '#7a5836'] }, inner: '#eeebb4' },
+  txt: "Petit fruit ovale, vert-jaune qui brunit en mûrissant. Sa chair croquante et sucrée entoure un noyau allongé." });
+
+add('corossol', 'Corossol', 'fruit', { a: 1, b: 1.5, p: 2.1, skew: .12, dipT: .06, lean: .1,
+  col: [[0, '#5e9a34'], [1, '#4c8a2a']], gloss: .1, rough: .55, bump: 2.8,
+  lay: [{ k: 'hex', nc: 12, nr: 16, c: '#2e5a18', a: .5, rel: 1.4 }, { k: 'spines', n: 120, c: '#2a4a14' }],
+  ext: [{ t: 'stalk', len: .35, w: .08, c: '#6a7a30', curve: .2 }],
+  cut: { rings: [[1, '#4c8a2a'], [.92, '#f8f6ec'], [.86, ['#fdfcf6', '#f4f1e4']]], core: { r: .14, ry: .14, c: '#efe9d0' }, seeds: { n: 30, r0: .12, r1: .7, size: .04, c: '#2a1d15' }, inner: '#f8f5ea' },
+  txt: "Gros fruit vert hérissé de petites pointes souples. La chair blanche, fondante et très parfumée contient de grosses graines noires." });
+
+add('fruit-a-pain', 'Fruit à pain', 'fruit', { a: 1.1, b: 1.0, p: 2.0, dipT: .04,
+  col: [[0, '#a2b44c'], [1, '#8da03e']], gloss: .05, rough: .6, bump: 2.2,
+  lay: [{ k: 'hex', nc: 18, nr: 13, c: '#6c8230', a: .55, rel: 1 }, { k: 'mottle', c: '#c8c860', a: .25, sc: 4 }],
+  ext: [{ t: 'stalk', len: .3, w: .09, c: '#7a8a3a', curve: .1 }],
+  cut: { rings: [[1, '#8da03e'], [.93, '#e8e2b0'], [.88, ['#f6efc8', '#efe6b0']]], core: { r: .18, ry: .18, c: '#e8dea0' }, fibers: { n: 60, c: '#fff8d8', a: .4, r0: .2, r1: .85 }, inner: '#f2eabc' },
+  txt: "Gros fruit rond à la peau vert-jaune quadrillée. Cuit, sa chair farineuse sert de légume, un peu comme la pomme de terre." });
+
+add('jaque', 'Jaque', 'fruit', { a: 1.05, b: 1.75, p: 2.1, skew: .05, dipT: .05,
+  col: [[0, '#a8b240'], [1, '#98a238']], gloss: 0, rough: .7, bump: 3.4,
+  lay: [{ k: 'hex', nc: 12, nr: 18, c: '#6a7a22', a: .6, rel: 1.6 }],
+  ext: [{ t: 'stalk', len: .3, w: .09, c: '#7a7a3a', curve: .15 }],
+  cut: { rings: [[1, '#98a238'], [.9, '#dfe0a0'], [.8, ['#f4d466', '#f0c43a']]], core: { r: .16, ry: .16, c: '#f6efc8' }, seeds: { n: 9, r0: .34, r1: .5, size: .07, c: '#e8cc88' }, inner: '#f2cf55' },
+  txt: "Très gros fruit à la peau verte bosselée. À l'intérieur, des quartiers jaunes, sucrés et parfumés entourent chacun une grosse graine." });
+
+add('avocat', 'Avocat', 'fruit', { a: .88, b: 1.25, p: 2.1, skew: -.28, dipT: .02,
+  col: [[0, '#6f9230'], [.5, '#5a7e28'], [1, '#476a22']], gloss: .15, rough: .55, bump: 1.8,
+  lay: [{ k: 'mottle', c: '#4a3014', a: .4, sc: 3 }, { k: 'lenticels', n: 900, c: '#b4c47a', s: .9 }, { k: 'bloom', a: .06 }],
+  ext: [{ t: 'stalk', len: .2, w: .06, c: '#5a5a2a', curve: .2 }],
+  cut: { rings: [[1, '#476a22'], [.95, '#7fa42e'], [.88, ['#f0ea84', '#dcdc6a']]], core: { r: .36, ry: .36, c: ['#9a6238', '#6a3e20'] }, inner: '#dcdc70' },
+  txt: "Fruit en forme de poire à la peau verte ou presque noire. La chair crémeuse, jaune-vert, entoure un gros noyau rond." });
+
+add('bibasse', 'Bibasse', 'fruit', { a: .66, b: .82, p: 2.0, skew: -.08, dipT: .08, dipB: .05,
+  col: [[0, '#f0b030'], [1, '#e89c24']], gloss: .15, rough: .55, bump: .7,
+  lay: [{ k: 'speckle', n: 600, c: '#fff0b0', s: .9, a: .25 }, { k: 'mottle', c: '#d8782a', a: .25, sc: 4 }],
+  ext: [{ t: 'calyx', n: 5, len: .2, w: .1, tilt: .1, c: '#8a6a3a', up: 1 }, { t: 'stalk', len: .22, w: .035, c: '#7a6a38', curve: .2 }],
+  cut: { rings: [[1, '#eaa22c'], [.93, '#fbd070'], [.86, ['#fcd884', '#f6c560']]], seeds: { n: 3, r0: .22, r1: .26, size: .12, c: '#7a3f1a' }, inner: '#f8cc6c' },
+  txt: "Petit fruit orangé, un peu velouté. La chair juteuse, douce et acidulée renferme quelques grosses graines brunes." });
+
+add('pamplemousse', 'Pamplemousse', 'fruit', { a: 1.3, b: 1.2, p: 2.0, dipT: .05, dipB: .02,
+  col: [[0, '#eada5c'], [1, '#dcc944']], gloss: .12, rough: .55, bump: 2,
+  lay: [{ k: 'speckle', n: 1000, c: '#b8962a', s: .9, a: .3 }, { k: 'blush', c: '#f0a050', a: .3, u: .25, w: .3 }],
+  ext: [{ t: 'stalk', len: .1, w: .05, c: '#6a7a2a', curve: 0 }],
+  cut: { rings: [[1, '#e4d250'], [.88, '#fbf6e0'], [.82, '#f6b8a6']], segs: { n: 12, c: ['#f8c0ae', '#f19a8a'], r0: .1, r1: .81, gap: .03, vesicles: 1 }, core: { r: .08, c: '#fbf6e0' }, inner: '#f6b4a2' },
+  txt: "Gros agrume à la peau jaune épaisse. Ses quartiers roses ou jaunes, juteux, ont un goût amer et rafraîchissant." });
+
+add('fraise', 'Fraise', 'fruit', { a: .74, b: .95, p: 1.75, skew: .55, dipT: .1, dipB: .0,
+  col: [[0, '#e03030'], [1, '#c01c20']], gloss: .5, rough: .35, bump: 1,
+  lay: [{ k: 'achenes', nx: 14, ny: 16, c: '#f0d070' }],
+  ext: [{ t: 'calyx', n: 9, len: .52, w: .2, tilt: .12, c: '#3f8a2c', up: 1, curl: .2 }, { t: 'stalk', len: .22, w: .03, c: '#5a8a2a', curve: .1 }],
+  cut: { rings: [[1, '#d82424'], [.92, ['#f06a6a', '#f4908a']]], core: { r: .2, ry: .2, c: ['#fde8e2', '#f8d0c8'] }, fibers: { n: 50, c: '#fbc4bc', a: .5, r0: .2, r1: .88 }, inner: '#f27c7c' },
+  txt: "Fruit rouge en forme de petit cœur, couvert de minuscules graines. Sa chair parfumée est tendre et sucrée." });
+
+add('peche', 'Pêche', 'fruit', { a: 1, b: .98, p: 2.0, skew: .03, dipT: .09, dipB: .02, lean: .08,
+  col: [[0, '#f2b868'], [.5, '#ee9a52'], [1, '#e8784a']], gloss: 0, rough: .8, bump: .4,
+  lay: [{ k: 'blush', c: '#d8402a', a: .7, u: .2, w: .42 }, { k: 'mottle', c: '#f6dc78', a: .35, sc: 3 }, { k: 'fuzz', n: 6000, c: '#fff4dc', a: .35 }],
+  ext: [{ t: 'stalk', len: .14, w: .04, c: '#6a5a2a', curve: .1 }, { t: 'leaf', n: 2, len: 1.1, w: .28, c: '#4a8a30', c2: '#8ab848', curl: .3, tilt: .6 }],
+  cut: { rings: [[1, '#e8784a'], [.95, '#f6c85a'], [.9, ['#f8d070', '#f4bc48']]], core: { r: .33, ry: .38, c: ['#9a6a42', '#6a4224'] }, fibers: { n: 60, c: '#e8503a', a: .35, r0: .3, r1: .46 }, inner: '#f6c660' },
+  txt: "Fruit rond à la peau veloutée, jaune rosé. La chair juteuse et sucrée entoure un noyau dur et ridé." });
+
+/* légumes */
+add('tomate', 'Tomate', 'legume', { a: 1, b: .84, p: 2.0, lobes: [6, .03, 0], dipT: .1, dipB: .02,
+  col: [[0, '#dc2a1c'], [1, '#c01c12']], gloss: .6, rough: .3, bump: .3,
+  lay: [{ k: 'mottle', c: '#f06a2a', a: .3, sc: 3 }, { k: 'streak', c: '#a81208', a: .3, n: 30 }, { k: 'lenticels', n: 150, c: '#f8a090', s: .8 }],
+  ext: [{ t: 'calyx', n: 6, len: .5, w: .13, tilt: .28, c: '#4a8a2c', up: 1, curl: .3 }, { t: 'stalk', len: .18, w: .04, c: '#5a8a2a', curve: .1 }],
+  cut: { rings: [[1, '#d8261a'], [.94, '#ea4a38'], [.86, '#f06a52']], segs: { n: 4, c: ['#f4a070', '#f08a5c'], r0: .22, r1: .78, gap: .05, vesicles: 0 }, seeds: { n: 40, r0: .3, r1: .7, size: .02, c: '#f4e8b0' }, core: { r: .16, c: '#fbe0d4' }, inner: '#f06a52' },
+  txt: "Fruit rouge, lisse et brillant, utilisé comme légume. À l'intérieur, des loges remplies de gelée et de graines." });
+
+add('bringelle', 'Bringelle', 'legume', { a: .68, b: 1.45, p: 2.1, skew: -.28, dipT: .02,
+  col: [[0, '#3a1a46'], [1, '#2a1038']], gloss: .85, rough: .22, bump: .2,
+  lay: [{ k: 'mottle', c: '#5a2a68', a: .35, sc: 3 }, { k: 'streak', c: '#7a4a88', a: .35, n: 40 }],
+  ext: [{ t: 'calyx', n: 5, len: .6, w: .32, tilt: .12, c: '#4a7a2c', up: 1, curl: .25 }, { t: 'stalk', len: .3, w: .08, c: '#5a7a2a', curve: .15 }],
+  cut: { rings: [[1, '#2a1038'], [.95, '#d8d098'], [.9, ['#f4f0c8', '#ece8b4']]], seeds: { n: 70, r0: .08, r1: .55, size: .02, c: '#c8b868', round: 1 }, core: { r: .12, c: '#e8e4b0' }, inner: '#f0ecbc' },
+  txt: "Aubergine à la peau violette brillante. La chair blanc crème, tendre à la cuisson, est parsemée de petites graines." });
+
+add('chouchou', 'Chouchou', 'legume', { a: .9, b: 1.1, p: 2.1, skew: -.22, lobes: [5, .05, 0], dipT: .12,
+  col: [[0, '#bcd89e'], [1, '#a6c88a']], gloss: .2, rough: .5, bump: 1.2,
+  lay: [{ k: 'lines', n: 5, c: '#7fa862', a: .6 }, { k: 'mottle', c: '#d8eac0', a: .35, sc: 3 }, { k: 'speckle', n: 90, c: '#8aaa6a', s: 1.5, a: .3 }],
+  ext: [],
+  cut: { rings: [[1, '#a6c88a'], [.93, ['#e6f2d2', '#dcecc4']]], core: { r: .2, ry: .12, c: ['#f2f6e4', '#dce8c8'] }, fibers: { n: 40, c: '#f8fcec', a: .4, r0: .25, r1: .88 }, inner: '#e0eecb' },
+  txt: "Légume vert pâle, froissé comme une poire. La chair claire et croquante renferme une seule grande graine plate." });
+
+add('carotte', 'Carotte', 'legume', { a: .55, b: 2.0, p: 2.0, skew: .68, noise: .02,
+  col: [[0, '#ee7e1c'], [1, '#e8681a']], gloss: .2, rough: .5, bump: .6,
+  lay: [{ k: 'hlines', n: 60, c: '#b8520e', a: .35 }, { k: 'mottle', c: '#f6a040', a: .25, sc: 3 }],
+  ext: [{ t: 'crown', n: 8, len: 1.6, w: .1, tilt: .1, c: '#3f7a2c', c2: '#7ab040', curl: .25, rows: 1 }],
+  cut: { rings: [[1, '#e8681a'], [.9, ['#f28a28', '#ee7a1a']], [.36, ['#f8a848', '#f49a34']]], fibers: { n: 90, c: '#fbc070', a: .4, r0: .1, r1: .85 }, inner: '#f08420' },
+  txt: "Racine orange, croquante et sucrée, qui se cultive aussi à La Réunion. Les fanes vertes poussent au-dessus de la terre." });
+
+add('patate-douce', 'Patate douce', 'legume', { a: .65, b: 1.4, p: 2.2, skew: .1, noise: .09, bend: .12,
+  col: [[0, '#9a4a62'], [1, '#8a3a56']], gloss: 0, rough: .75, bump: .8,
+  lay: [{ k: 'mottle', c: '#c88a96', a: .4, sc: 3 }, { k: 'hlines', n: 14, c: '#6a2a42', a: .35 }],
+  ext: [],
+  cut: { rings: [[1, '#8a3a56'], [.92, ['#f8b45a', '#f6a640']]], fibers: { n: 50, c: '#fcd08a', a: .35, r0: .1, r1: .88 }, inner: '#f6a848' },
+  txt: "Tubercule allongé à la peau rosée ou violacée. La chair, orangée ou blanche, devient fondante et sucrée à la cuisson." });
+
+add('manioc', 'Manioc', 'legume', { a: .42, b: 2.1, p: 2.3, skew: .3, noise: .07, bend: .1,
+  col: [[0, '#7c5632'], [1, '#6a4626']], gloss: 0, rough: .9, bump: 1.8,
+  lay: [{ k: 'hlines', n: 40, c: '#4a3018', a: .45 }, { k: 'mottle', c: '#a07a4a', a: .35, sc: 4 }],
+  ext: [],
+  cut: { rings: [[1, '#6a4626'], [.9, '#ecd8d0'], [.84, ['#fcfbf6', '#f4f1e6']]], core: { r: .07, c: '#e8dcc0' }, fibers: { n: 36, c: '#e6e0cc', a: .4, r0: .1, r1: .8 }, inner: '#f8f6ee' },
+  txt: "Longue racine à l'écorce brune. La chair blanche et farineuse se mange cuite, en carry ou frite." });
+
+add('giraumon', 'Giraumon', 'legume', { a: 1.25, b: .9, p: 2.0, lobes: [10, .05, 0], dipT: .1, dipB: .03,
+  col: [[0, '#2a5a38'], [1, '#34683e']], gloss: .1, rough: .55, bump: .9,
+  lay: [{ k: 'mottle', c: '#9ab090', a: .45, sc: 3 }, { k: 'lines', n: 10, c: '#c8d6b8', a: .35 }],
+  ext: [{ t: 'stalk', len: .35, w: .14, c: '#8a7a50', curve: .1 }],
+  cut: { rings: [[1, '#2a5a38'], [.94, ['#f6a820', '#f09414']]], hollow: { r: .36, c: ['#f4d890', '#ecc870'] }, seeds: { n: 30, r0: .12, r1: .32, size: .05, c: '#f6ecc8' }, inner: '#f4a01c' },
+  txt: "Grosse courge verte côtelée. La chair orange, sucrée et douce, sert pour les gratins, soupes et currys." });
+
+add('concombre', 'Concombre', 'legume', { a: .4, b: 1.7, p: 2.6, bend: .06, dipB: .0,
+  col: [[0, '#4a8a2a'], [1, '#62a238']], gloss: .35, rough: .4, bump: .8,
+  lay: [{ k: 'streak', c: '#b8d878', a: .5, n: 40 }, { k: 'speckle', n: 100, c: '#2a5a14', s: 1, a: .4 }],
+  ext: [{ t: 'stalk', len: .15, w: .06, c: '#5a7a2a', curve: 0 }],
+  cut: { rings: [[1, '#4a8a2a'], [.9, ['#e8f2c6', '#dcecb2']]], segs: { n: 3, c: ['#f0f8d6', '#e4f0c0'], r0: .08, r1: .68, gap: .06, vesicles: 0 }, seeds: { n: 36, r0: .1, r1: .55, size: .022, c: '#f6f4c8' }, inner: '#e6f0be' },
+  txt: "Légume allongé à la peau verte. La chair très aqueuse, fraîche et croquante, contient de petites graines tendres." });
+
+add('piment', 'Piment', 'legume', { a: .26, b: 1.35, p: 2.2, skew: .48, bend: .5, dipT: .02,
+  col: [[0, '#d81c14'], [1, '#b0120c']], gloss: .8, rough: .22, bump: .2,
+  lay: [{ k: 'mottle', c: '#f04a30', a: .3, sc: 4 }],
+  ext: [{ t: 'calyx', n: 5, len: .24, w: .1, tilt: .1, c: '#3f7a2c', up: 1 }, { t: 'stalk', len: .3, w: .04, c: '#4a7a2a', curve: .3 }],
+  cut: { rings: [[1, '#b0120c'], [.7, '#d8261a']], hollow: { r: .5, c: ['#f2b08a', '#e89a76'] }, seeds: { n: 22, r0: .08, r1: .46, size: .03, c: '#f4e4a8', round: 1 }, inner: '#e8a080' },
+  txt: "Petit piment rouge brillant, très piquant. Les graines et les cloisons blanches à l'intérieur concentrent le feu." });
+
+add('poivron', 'Poivron', 'legume', { a: .95, b: 1.0, p: 2.3, lobes: [4, .08, 0], dipT: .16, dipB: .1,
+  col: [[0, '#d8281c'], [1, '#b8201a']], gloss: .75, rough: .25, bump: .2,
+  lay: [{ k: 'mottle', c: '#f05a3a', a: .3, sc: 3 }],
+  ext: [{ t: 'stalk', len: .3, w: .09, c: '#5a7a2a', curve: .2 }],
+  cut: { rings: [[1, '#b8201a'], [.8, ['#e8382a', '#d62c20']]], hollow: { r: .66, c: ['#f6c8b0', '#eeb4a0'] }, seeds: { n: 36, r0: .08, r1: .6, size: .03, c: '#f6ecc0', round: 1 }, inner: '#e04030' },
+  txt: "Gros légume creux aux quatre lobes, à la peau lisse et brillante. La chair épaisse est douce et croquante." });
+
+add('oignon', 'Oignon', 'legume', { a: 1, b: .95, p: 2.0, skew: -.1, neck: .78, dipB: .0,
+  col: [[0, '#b8742a'], [1, '#a05c1c']], gloss: .35, rough: .4, bump: .5,
+  lay: [{ k: 'lines', n: 14, c: '#6a3a10', a: .5 }, { k: 'streak', c: '#d89a50', a: .4, n: 50 }],
+  ext: [],
+  cut: { rings: [[1, '#b8742a'], [.95, '#f2e8d8'], [.9, '#fbf6ec']], conc: { n: 7, c: '#dcd0b6', r0: .15, r1: .88 }, core: { r: .06, c: '#e8f0c8' }, inner: '#f8f2e6' },
+  txt: "Bulbe à la peau cuivrée et fine. À l'intérieur, des couches blanches et juteuses s'emboîtent comme des poupées russes." });
+
+add('ail', 'Ail', 'legume', { a: .85, b: .78, p: 2.0, skew: -.12, neck: .85, lobes: [6, .06, 0],
+  col: [[0, '#f4ece8'], [1, '#e6d4dc']], gloss: .15, rough: .55, bump: .5,
+  lay: [{ k: 'lines', n: 12, c: '#b898b0', a: .5 }, { k: 'streak', c: '#d8c0cc', a: .4, n: 30 }],
+  ext: [],
+  cut: { rings: [[1, '#f0e4e0'], [.93, '#f8f2ea']], segs: { n: 6, c: ['#fbf6e0', '#f2ecc8'], r0: .1, r1: .8, gap: .05, vesicles: 0 }, inner: '#f8f2e0' },
+  txt: "Bulbe blanc rosé formé de plusieurs gousses serrées. Son parfum fort relève rougails, carrys et sauces." });
+
+add('songe', 'Songe', 'legume', { a: .8, b: 1.0, p: 2.1, skew: .15, noise: .05,
+  col: [[0, '#745436'], [1, '#664828']], gloss: 0, rough: .9, bump: 1.4,
+  lay: [{ k: 'hlines', n: 22, c: '#3a2812', a: .5 }, { k: 'fibers', n: 900, c: '#a07a50', a: .35 }],
+  ext: [],
+  cut: { rings: [[1, '#664828'], [.92, ['#f2edf4', '#ece4f0']]], mottle: { c: '#9a7aaa', n: 120 }, inner: '#eee8f2' },
+  txt: "Racine du taro, à la peau brune et poilue. La chair claire, parsemée de petits points mauves, est farineuse une fois cuite." });
+
+add('radis', 'Radis', 'legume', { a: .62, b: .85, p: 2.0, skew: .38, dipT: .03,
+  col: [[0, '#d82a4c'], [.65, '#e04a68'], [1, '#f6eef0']], gloss: .55, rough: .3, bump: .2,
+  lay: [{ k: 'mottle', c: '#f08aa0', a: .3, sc: 3 }],
+  ext: [{ t: 'crown', n: 5, len: 1.3, w: .32, tilt: .5, c: '#3f7a2c', c2: '#6aa23a', curl: .35, rows: 1 }],
+  cut: { rings: [[1, '#d82a4c'], [.92, '#fbf8f6']], fibers: { n: 40, c: '#e8e2de', a: .4, r0: .1, r1: .88 }, inner: '#faf6f4' },
+  txt: "Petite racine ronde à la peau rouge. La chair blanche est croquante et piquante, souvent mangée crue en salade." });
+
+add('chou', 'Chou', 'legume', { a: 1.3, b: 1.15, p: 2.05, skew: -.03, dipT: .04,
+  col: [[0, '#8ab464'], [1, '#78a050']], gloss: .15, rough: .5, bump: 1.2,
+  lay: [{ k: 'veins', n: 40, c: '#e4f0cc', a: .6 }, { k: 'mottle', c: '#b8d896', a: .35, sc: 3 }],
+  ext: [],
+  cut: { rings: [[1, '#78a050'], [.92, '#d8e8c0'], [.84, '#9cc070'], [.72, '#e0eccb'], [.62, '#a8c880'], [.46, '#e4efcf'], [.32, '#b8d490'], [.15, '#eaf3da']], conc: { n: 4, c: '#c8dca8', r0: .2, r1: .85 }, inner: '#c4dca0' },
+  txt: "Tête ronde de feuilles vertes serrées. Coupé en deux, il montre ses nombreuses couches bien enroulées." });
+
+add('haricot-vert', 'Haricot vert', 'legume', { a: .16, b: 1.8, p: 3.0, bend: .22, noise: .05,
+  col: [[0, '#6aa83a'], [1, '#58963a']], gloss: .4, rough: .4, bump: .6,
+  lay: [{ k: 'mottle', c: '#8cc858', a: .35, sc: 5 }],
+  ext: [{ t: 'stalk', len: .2, w: .03, c: '#5a8a2a', curve: .2 }],
+  cut: { rings: [[1, '#58963a'], [.86, ['#d8ecb0', '#cce4a0']]], seeds: { n: 4, r0: .12, r1: .2, size: .12, c: '#b4d884', round: 1 }, inner: '#d4e8a8' },
+  txt: "Gousse fine et allongée, verte et croquante. Cueillie jeune, elle se mange entière, avec ses petites graines tendres." });
+
+/* correspondance avec les illustrations déjà faites (jeu Koup Koup fruits péi) */
+const REF = { letchi: '001', mangue: '009', ananas: '017', banane: '025', goyavier: '031', goyave: '115', papaye: '048', passion: '120', mandarine: '065', longani: '075', pitaya: '083', carambole: '093', tamarin: '101', coco: '109' };
+
+/* ---------- textures de peau ---------- */
+function peau(sp) {
+  const K = 1.5, W = Math.round(1024 * K), H = Math.round(512 * K), N = v => Math.round(v * K * K), cv = document.createElement('canvas'), bc = document.createElement('canvas');
+  cv.width = bc.width = W; cv.height = bc.height = H;
+  const x = cv.getContext('2d'), y = bc.getContext('2d'), R = rnd(sp.id.length * 977 + 13);
+  const g = x.createLinearGradient(0, 0, 0, H); sp.col.forEach(([p, c]) => g.addColorStop(p, c)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  y.fillStyle = '#808080'; y.fillRect(0, 0, W, H);
+  const wrap = (fn, px, r) => { fn(px); if (px < r) fn(px + W); if (px > W - r) fn(px - W); };
+  (sp.lay || []).forEach(L => {
+    if (L.k === 'speckle') { for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H, r = L.s * (.6 + R() * .9);
+      wrap(q => { x.globalAlpha = L.a * (.5 + R() * .5); x.fillStyle = L.c; x.beginPath(); x.ellipse(q, py, r * 1.6, r, 0, 0, 7); x.fill(); y.globalAlpha = .4; y.fillStyle = '#505050'; y.beginPath(); y.arc(q, py, r, 0, 7); y.fill(); }, px, r * 3); } }
+    else if (L.k === 'mottle') { for (let i = 0; i < 110; i++) { const px = R() * W, py = R() * H, r = (14 + R() * 38) * (L.sc / 3) * K;
+      wrap(q => { const gg = x.createRadialGradient(q, py, 0, q, py, r); gg.addColorStop(0, L.c); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = L.a * (.4 + R() * .6); x.fillStyle = gg; x.fillRect(q - r, py - r, r * 2, r * 2); }, px, r); } }
+    else if (L.k === 'blush') { const cx = L.u * W, w = L.w * W; for (let i = 0; i < 70; i++) { const px = cx + (R() - .5) * w * 1.3, py = H * (.12 + R() * .78), r = 26 + R() * 56;
+      wrap(q => { const gg = x.createRadialGradient(q, py, 0, q, py, r); gg.addColorStop(0, L.c); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = L.a * .35; x.fillStyle = gg; x.fillRect(q - r, py - r, r * 2, r * 2); }, (px + W) % W, r); } }
+    else if (L.k === 'streak') { for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H * .8, len = 40 + R() * 160;
+      wrap(q => { const gg = x.createLinearGradient(q, py, q, py + len); gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(.5, L.c); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = L.a * (.3 + R() * .7); x.fillStyle = gg; x.fillRect(q, py, 2 + R() * 6, len); }, px, 8); } }
+    else if (L.k === 'bloom') { for (let i = 0; i < 60; i++) { const px = R() * W, py = R() * H, r = (30 + R() * 90) * K / 1.5; wrap(q => { const gg = x.createRadialGradient(q, py, 0, q, py, r); gg.addColorStop(0, 'rgba(235,240,240,1)'); gg.addColorStop(1, 'rgba(235,240,240,0)'); x.globalAlpha = L.a * (.3 + R() * .7); x.fillStyle = gg; x.fillRect(q - r, py - r, r * 2, r * 2); }, px, r); } }
+    else if (L.k === 'lenticels') { for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H, r = L.s * (.7 + R() * .8); wrap(q => { x.globalAlpha = .55; x.fillStyle = L.c; x.beginPath(); x.ellipse(q, py, r * 1.3, r, 0, 0, 7); x.fill(); x.globalAlpha = .18; x.beginPath(); x.ellipse(q, py, r * 2.8, r * 2.2, 0, 0, 7); x.fill(); y.globalAlpha = .5; y.fillStyle = '#9a9a9a'; y.beginPath(); y.arc(q, py, r * 1.2, 0, 7); y.fill(); }, px, r * 4); } }
+    else if (L.k === 'fuzz') { x.strokeStyle = L.c; for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H, an = R() * 6.28, ln = 3 + R() * 6; x.globalAlpha = L.a * (.3 + R() * .7); x.lineWidth = .7; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * ln, py + Math.sin(an) * ln); x.stroke(); } }
+    else if (L.k === 'lines') { x.globalAlpha = L.a; x.strokeStyle = L.c; x.lineWidth = 6; for (let i = 0; i < L.n; i++) { const px = (i + .5) / L.n * W; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); y.globalAlpha = .5; y.strokeStyle = '#404040'; y.lineWidth = 8; y.beginPath(); y.moveTo(px, 0); y.lineTo(px, H); y.stroke(); } }
+    else if (L.k === 'hlines') { for (let i = 0; i < N(L.n); i++) { const py = R() * H, ww = (.3 + R() * .7) * W, px = R() * W; x.globalAlpha = L.a * (.4 + R() * .6); x.strokeStyle = L.c; x.lineWidth = 1 + R() * 2.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + ww, py + (R() - .5) * 6); x.stroke(); y.globalAlpha = .5; y.strokeStyle = '#404040'; y.lineWidth = 3; y.beginPath(); y.moveTo(px, py); y.lineTo(px + ww, py); y.stroke(); } }
+    else if (L.k === 'fibers') { for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H, len = 14 + R() * 50, an = (R() - .5) * .5; x.globalAlpha = L.a * (.3 + R() * .7); x.strokeStyle = L.c; x.lineWidth = .8 + R() * 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.sin(an) * len, py + Math.cos(an) * len); x.stroke(); y.globalAlpha = .4; y.strokeStyle = '#484848'; y.lineWidth = 2; y.beginPath(); y.moveTo(px, py); y.lineTo(px + Math.sin(an) * len, py + Math.cos(an) * len); y.stroke(); } }
+    else if (L.k === 'hex') { const cw = W / L.nc, ch = H / L.nr; for (let j = 0; j < L.nr; j++) for (let i = 0; i < L.nc; i++) { const cx = (i + (j % 2 ? .5 : 0) + .5) * cw, cy = (j + .5) * ch, rr = cw * .54;
+      for (const q of [cx, cx - W, cx + W]) { const vj = hash2(i * 7 + (q < 0 ? 1 : 0), j, 3) - .5; const gg = x.createRadialGradient(q, cy - ch * .1, 0, q, cy, rr); gg.addColorStop(0, vj > 0 ? 'rgba(255,255,255,' + (.02 + vj * .26) + ')' : 'rgba(0,0,0,' + (-vj * .35) + ')'); gg.addColorStop(.55, 'rgba(255,255,255,.04)'); gg.addColorStop(.8, 'rgba(0,0,0,0)'); gg.addColorStop(1, L.c); x.globalAlpha = L.a; x.fillStyle = gg; x.beginPath(); x.ellipse(q, cy, rr, ch * .62, 0, 0, 7); x.fill();
+        const bg = y.createRadialGradient(q, cy, 0, q, cy, rr); bg.addColorStop(0, '#f0f0f0'); bg.addColorStop(.8, '#707070'); bg.addColorStop(1, '#303030'); y.globalAlpha = 1; y.fillStyle = bg; y.beginPath(); y.ellipse(q, cy, rr, ch * .62, 0, 0, 7); y.fill(); } } }
+    else if (L.k === 'diamond') { const dw = W / L.nx, dh = H / L.ny; for (let j = -1; j <= L.ny; j++) for (let i = 0; i < L.nx; i++) { const cx = (i + (j % 2 ? .5 : 0) + .5) * dw, cy = (j + .5) * dh;
+      for (const q of [cx, cx - W, cx + W]) { x.globalAlpha = L.a; x.strokeStyle = L.c; x.lineWidth = 5; x.beginPath(); x.moveTo(q, cy - dh * .62); x.lineTo(q + dw * .52, cy); x.lineTo(q, cy + dh * .62); x.lineTo(q - dw * .52, cy); x.closePath(); x.stroke();
+        x.globalAlpha = .75; x.fillStyle = '#4a2a0c'; x.beginPath(); x.ellipse(q, cy, dw * .1, dh * .13, 0, 0, 7); x.fill();
+        const bg = y.createRadialGradient(q, cy, 0, q, cy, dw * .55); bg.addColorStop(0, '#d8d8d8'); bg.addColorStop(1, '#303030'); y.globalAlpha = 1; y.fillStyle = bg; y.beginPath(); y.moveTo(q, cy - dh * .6); y.lineTo(q + dw * .5, cy); y.lineTo(q, cy + dh * .6); y.lineTo(q - dw * .5, cy); y.closePath(); y.fill(); } } }
+    else if (L.k === 'achenes') { const dw = W / L.nx, dh = H / L.ny; for (let j = 0; j < L.ny; j++) for (let i = 0; i < L.nx; i++) { const cx = (i + (j % 2 ? .5 : 0) + .5) * dw, cy = (j + .5) * dh;
+      for (const q of [cx, cx - W, cx + W]) { x.globalAlpha = .9; x.fillStyle = 'rgba(120,20,20,.6)'; x.beginPath(); x.ellipse(q, cy + 3, dw * .12, dh * .17, 0, 0, 7); x.fill(); x.fillStyle = L.c; x.beginPath(); x.ellipse(q, cy, dw * .07, dh * .12, 0, 0, 7); x.fill(); y.globalAlpha = .7; y.fillStyle = '#202020'; y.beginPath(); y.ellipse(q, cy, dw * .12, dh * .18, 0, 0, 7); y.fill(); } } }
+    else if (L.k === 'bracts') { for (let i = 0; i < N(L.n * 3); i++) { const px = R() * W, py = H * (.04 + R() * .92), len = 34 + R() * 26, wd = 14 + R() * 8;
+      wrap(q => { x.globalAlpha = L.a; const gg = x.createLinearGradient(q, py, q, py + len); gg.addColorStop(0, L.c); gg.addColorStop(1, '#c8e060'); x.fillStyle = gg; x.beginPath(); x.moveTo(q - wd / 2, py); x.quadraticCurveTo(q, py + len * 1.1, q + wd / 2, py); x.closePath(); x.fill(); y.globalAlpha = 1; y.fillStyle = '#b0b0b0'; y.beginPath(); y.moveTo(q - wd / 2, py); y.quadraticCurveTo(q, py + len * 1.1, q + wd / 2, py); y.closePath(); y.fill(); }, px, 30); } }
+    else if (L.k === 'spines') { for (let i = 0; i < N(L.n * 3); i++) { const px = R() * W, py = R() * H; wrap(q => { x.globalAlpha = .6; x.fillStyle = L.c; x.beginPath(); x.arc(q, py, 2.4, 0, 7); x.fill(); y.globalAlpha = 1; y.fillStyle = '#e8e8e8'; y.beginPath(); y.arc(q, py, 6, 0, 7); y.fill(); }, px, 8); } }
+    else if (L.k === 'veins') { for (let i = 0; i < N(L.n); i++) { const px = R() * W, py = R() * H, len = 60 + R() * 120, cu = (R() - .5) * 60; x.globalAlpha = L.a * (.4 + R() * .6); x.strokeStyle = L.c; x.lineWidth = 1.5 + R() * 3; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + cu, py + len / 2, px + cu * .4, py + len); x.stroke(); y.globalAlpha = .5; y.strokeStyle = '#d0d0d0'; y.lineWidth = 4; y.beginPath(); y.moveTo(px, py); y.quadraticCurveTo(px + cu, py + len / 2, px + cu * .4, py + len); y.stroke(); } }
+    x.globalAlpha = 1; y.globalAlpha = 1;
+  });
+  if (sp.poles !== false) { /* cicatrice de la queue (haut) et reste de fleur (bas) */
+    x.globalAlpha = 1; const top = x.createLinearGradient(0, 0, 0, H * .07); top.addColorStop(0, 'rgba(50,32,12,.75)'); top.addColorStop(1, 'rgba(50,32,12,0)'); x.fillStyle = top; x.fillRect(0, 0, W, H * .07);
+    const bot = x.createLinearGradient(0, H, 0, H * .94); bot.addColorStop(0, 'rgba(40,26,10,.6)'); bot.addColorStop(1, 'rgba(40,26,10,0)'); x.fillStyle = bot; x.fillRect(0, H * .94, W, H * .06);
+    y.fillStyle = '#505050'; y.globalAlpha = .6; y.fillRect(0, 0, W, H * .03); y.fillRect(0, H * .975, W, H * .025); y.globalAlpha = 1; }
+  { /* grain fin : variation de ton et micro-relief sur toute la peau */
+    const id = x.getImageData(0, 0, W, H), bd = y.getImageData(0, 0, W, H), g = (sp.grain ?? 1) * .075, sd = sp.seed | 0;
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { const n1 = vnoise(px / 5, py / 5, sd), n2 = vnoise(px / 22, py / 22, sd + 3), v = (n1 - .5) * g + (n2 - .5) * g * 1.6, k = 1 + v, o = (py * W + px) * 4;
+      id.data[o] = Math.max(0, Math.min(255, id.data[o] * k)); id.data[o + 1] = Math.max(0, Math.min(255, id.data[o + 1] * k)); id.data[o + 2] = Math.max(0, Math.min(255, id.data[o + 2] * k));
+      const b = bd.data[o] + (n1 - .5) * 38 * (sp.grain ?? 1); bd.data[o] = bd.data[o + 1] = bd.data[o + 2] = Math.max(0, Math.min(255, b)); }
+    x.putImageData(id, 0, 0); y.putImageData(bd, 0, 0); }
+  const map = new THREE.CanvasTexture(cv), bump = new THREE.CanvasTexture(bc);
+  map.colorSpace = THREE.SRGBColorSpace; [map, bump].forEach(t => { t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; });
+  return { map, bump };
+}
+
+/* ---------- peinture de la coupe ---------- */
+function coupe(sp) {
+  const Z = 1024, K0 = 1, cv = document.createElement('canvas'); cv.width = cv.height = Z; const x = cv.getContext('2d'), c = Z / 2, Rr = Z * .5, R = rnd(sp.id.length * 313 + 7), K = sp.cut;
+  const fill = (r, col) => { const rr = Rr * r; if (Array.isArray(col)) { const g = x.createRadialGradient(c, c, 0, c, c, rr); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g; } else x.fillStyle = col; x.beginPath(); x.arc(c, c, rr, 0, 7); x.fill(); };
+  K.rings.forEach(([r, col]) => fill(r, col));
+  const last = K.rings[K.rings.length - 1][0];
+  if (K.mottle) { for (let i = 0; i < K.mottle.n; i++) { const a = R() * 7, d = Math.sqrt(R()) * Rr * last * .92; x.globalAlpha = .5; x.fillStyle = K.mottle.c; x.beginPath(); x.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 2 + R() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; }
+  if (K.segs) { const s = K.segs, r0 = Rr * s.r0, r1 = Rr * s.r1, g = s.gap; for (let i = 0; i < s.n; i++) { const a0 = i / s.n * 6.2832 + g, a1 = (i + 1) / s.n * 6.2832 - g;
+      const gg = x.createRadialGradient(c, c, r0, c, c, r1); gg.addColorStop(0, s.c[0]); gg.addColorStop(1, s.c[1]); x.fillStyle = gg; x.beginPath(); x.moveTo(c + Math.cos(a0) * r0, c + Math.sin(a0) * r0); x.arc(c, c, r1, a0, a1); x.lineTo(c + Math.cos(a1) * r0, c + Math.sin(a1) * r0); x.arc(c, c, r0, a1, a0, true); x.closePath(); x.fill();
+      if (s.vesicles) { x.save(); x.clip(); for (let v = 0; v < 150; v++) { const aa = a0 + R() * (a1 - a0), d = r0 + R() * (r1 - r0); x.globalAlpha = .28; x.strokeStyle = '#fff5d0'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(c + Math.cos(aa) * d, c + Math.sin(aa) * d); x.lineTo(c + Math.cos(aa) * (d + 16 + R() * 12), c + Math.sin(aa) * (d + 16 + R() * 12)); x.stroke(); } x.restore(); x.globalAlpha = 1; } } }
+  if (K.hollow) fill(K.hollow.r, K.hollow.c);
+  if (K.fibers) { const f = K.fibers; x.globalAlpha = f.a; x.strokeStyle = f.c; for (let i = 0; i < f.n; i++) { const a = R() * 7, d0 = Rr * (f.r0 + R() * .1), d1 = Rr * (f.r1 - R() * .2); x.lineWidth = 1 + R() * 2; x.beginPath(); x.moveTo(c + Math.cos(a) * d0, c + Math.sin(a) * d0); x.lineTo(c + Math.cos(a) * d1, c + Math.sin(a) * d1); x.stroke(); } x.globalAlpha = 1; }
+  if (K.conc) { const q = K.conc; x.strokeStyle = q.c; for (let i = 0; i < q.n; i++) { x.lineWidth = 2 + R() * 2; x.globalAlpha = .7; x.beginPath(); x.arc(c, c, Rr * (q.r0 + (q.r1 - q.r0) * (i + 1) / (q.n + 1)), 0, 7); x.stroke(); } x.globalAlpha = 1; }
+  if (K.core) { const k = K.core, rx = Rr * k.r, ry = Rr * (k.ry || k.r); const col = k.c; x.save(); x.translate(c, c); x.rotate(k.rot || 0); if (Array.isArray(col)) { const g = x.createRadialGradient(0, 0, 0, 0, 0, Math.max(rx, ry)); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g; } else x.fillStyle = col; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 3; x.stroke(); x.restore(); }
+  if (K.seeds) { const s = K.seeds; for (let i = 0; i < s.n; i++) { let px, py; if (s.n <= 9 && s.r1 - s.r0 < .1) { const a = i / s.n * 6.2832 + .4; const d = Rr * (s.r0 + (s.r1 - s.r0) / 2); px = c + Math.cos(a) * d; py = c + Math.sin(a) * d; } else if (s.n === 3 && s.size > .2) { px = c + (i - 1) * Rr * .5; py = c; } else { const a = R() * 7, d = Rr * (s.r0 + Math.sqrt(R()) * (s.r1 - s.r0)); px = c + Math.cos(a) * d; py = c + Math.sin(a) * d; }
+      const rr = Rr * s.size; x.save(); x.translate(px, py); x.rotate(R() * 7); const g = x.createRadialGradient(-rr * .3, -rr * .3, 0, 0, 0, rr * 1.2); g.addColorStop(0, '#ffffff55'); g.addColorStop(.3, s.c); g.addColorStop(1, s.c); x.fillStyle = s.c; x.beginPath(); x.ellipse(0, 0, rr * (s.round ? 1 : 1.35), rr, 0, 0, 7); x.fill(); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 1.5; x.stroke(); x.restore(); } }
+  { /* chair : grain de pulpe et reflets humides */
+    const rl = Rr * last * .95; x.save(); x.beginPath(); x.arc(c, c, rl, 0, 7); x.clip();
+    for (let i = 0; i < 2600; i++) { const a = R() * 7, d = Math.sqrt(R()) * rl, rr = .8 + R() * 2.2; x.globalAlpha = .07 + R() * .08; x.fillStyle = R() < .5 ? '#ffffff' : '#5a3010'; x.beginPath(); x.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, rr, 0, 7); x.fill(); }
+    for (let i = 0; i < 26; i++) { const a = R() * 7, d = (.2 + R() * .65) * rl, rr = 3 + R() * 9; x.globalAlpha = .16; x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(c + Math.cos(a) * d, c + Math.sin(a) * d, rr * 1.6, rr * .7, a, 0, 7); x.fill(); }
+    x.restore(); x.globalAlpha = 1; x.strokeStyle = 'rgba(60,30,0,.25)'; x.lineWidth = 6; x.beginPath(); x.arc(c, c, Rr * last * .99, 0, 7); x.stroke(); }
+  const v = x.createRadialGradient(c, c, Rr * .55, c, c, Rr); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(60,30,0,.22)'); x.fillStyle = v; x.fillRect(0, 0, Z, Z);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/* ---------- forme du corps ---------- */
+const NA = 160, NT = 130;
+function point(sp, t, ph) {
+  const pw = sp.p || 2, tt = Math.max(-1, Math.min(1, t)); let r = (sp.a) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(tt), pw)), 1 / pw);
+  r *= (1 + (sp.skew || 0) * tt);
+  if (sp.neck) r *= 1 - sp.neck * Math.pow(Math.max(0, (tt - .4) / .6), 1.4);
+  if (sp.nip) r *= 1 - sp.nip * Math.pow(Math.max(0, (-tt - .6) / .4), 2) * 0; // pointe du citron : voir y
+  if (sp.lobes) { const [n, am, pt] = sp.lobes; const cc = Math.cos(n * ph); r *= 1 + am * (pt ? Math.pow(Math.max(0, cc), 3) : cc) - (pt ? am * .35 : 0); }
+  const sd = sp.seed | 0, pc = Math.cos(ph), ps = Math.sin(ph);
+  const irr = sp.irr ?? .02; if (irr) r *= 1 + irr * ((vnoise(pc * 1.6 + 7 + tt * .9, ps * 1.6 + tt * 1.7, sd) - .5) * 2 + (vnoise(pc * 3.4 + tt * 3, ps * 3.4 - tt * 2, sd + 5) - .5) * .7);
+  if (sp.noise) r *= 1 + sp.noise * (vnoise(pc * 1.7 + 11, ps * 1.7 + tt * 3.1, 5) - .5) * 2;
+  let yy = sp.b * tt;
+  if (sp.dipT && tt > 0) yy -= sp.dipT * sp.b * Math.exp(-Math.pow(r / (sp.a * .32), 2)) * Math.pow(tt, 2);
+  if (sp.dipB && tt < 0) yy += sp.dipB * sp.b * Math.exp(-Math.pow(r / (sp.a * .32), 2)) * Math.pow(-tt, 2);
+  if (sp.nip && tt < -.85) yy -= sp.nip * Math.pow((-tt - .85) / .15, 2) * Math.max(0, 1 - r / (sp.a * .3)) * sp.b * .25;
+  let xx = r * Math.sin(ph), zz = r * Math.cos(ph);
+  if (sp.bend) xx += sp.bend * sp.b * tt * tt * (sp.bendDir || 1);
+  if (sp.lean) xx += sp.lean * sp.b * tt;
+  return new THREE.Vector3(xx, yy, zz);
+}
+function corps(sp) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= NT; j++) { const t = -1 + 2 * j / NT; for (let i = 0; i <= NA; i++) { const ph = i / NA * Math.PI * 2, p = point(sp, t, ph); pos.push(p.x, p.y, p.z); uv.push(i / NA, j / NT); } }
+  for (let j = 0; j < NT; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.attributes.normal; for (let j = 0; j <= NT; j++) { const a = j * (NA + 1), b = a + NA; const nx = (n.getX(a) + n.getX(b)) / 2, ny = (n.getY(a) + n.getY(b)) / 2, nz = (n.getZ(a) + n.getZ(b)) / 2; n.setXYZ(a, nx, ny, nz); n.setXYZ(b, nx, ny, nz); }
+  const top = point(sp, 1, 0), bot = point(sp, -1, 0);
+  return { g, top, bot };
+}
+function feuille(len, w, curl, c, c2) {
+  const g = new THREE.PlaneGeometry(1, 1, 3, 10), p = g.attributes.position, cols = [];
+  const A = hex(c), B = hex(c2 || c);
+  for (let i = 0; i < p.count; i++) { const ty = p.getY(i) + .5, tx = p.getX(i); const wd = w * Math.pow(Math.sin(Math.PI * Math.pow(ty, .75)), .9) + .002; p.setXYZ(i, tx * wd, ty * len, curl * ty * ty * len * .6);
+    const m = A.clone().lerp(B, Math.min(1, ty * 1.2)); cols.push(m.r, m.g, m.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); return g;
+}
+function extras(sp, top, bot, group) {
+  const sx = sp.rough ?? .6;
+  (sp.ext || []).forEach(E => {
+    if (E.t === 'stalk') { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(new THREE.Vector3(top.x + (E.curve || 0) * E.len * u * u * 2, top.y - .02 + E.len * u, top.z)); }
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, E.w, 8), new THREE.MeshStandardMaterial({ color: E.c, roughness: .8 })); group.add(m); }
+    else { const n = E.n || 5, mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6, metalness: 0 });
+      for (let i = 0; i < n; i++) { const rows = E.rows || 1, row = i % rows, k = Math.floor(i / rows), cnt = Math.ceil(n / rows);
+        const m = new THREE.Mesh(feuille(E.len * (1 - row * .22), E.w * (1 + row * .1), E.curl || .3, E.c, E.c2), mat);
+        const a = (k / cnt) * Math.PI * 2 + row * .5 + (hash2(i, 3, 9) - .5) * .25; const tilt = (E.tilt || .3) + row * .22 + (hash2(i, 7, 2) - .5) * .12;
+        m.position.set(top.x, top.y - (E.up ? .0 : .02), top.z); m.rotation.order = 'YXZ'; m.rotation.y = a; m.rotation.x = tilt; group.add(m); } }
+  });
+}
+
+/* ---------- construction d'un fruit complet ---------- */
+function construire(sp, coupeOn, gouttesOn) {
+  const group = new THREE.Group(), { g, top, bot } = corps(sp), P = peau(sp);
+  const plan = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+  const mat = new THREE.MeshPhysicalMaterial({ map: P.map, bumpMap: P.bump, bumpScale: (sp.bump || 1) * 1.7, roughness: sp.rough ?? .5, clearcoat: sp.gloss || 0, clearcoatRoughness: .22, emissive: 0xffffff, emissiveMap: P.map, emissiveIntensity: .05 });
+  if (coupeOn) mat.clippingPlanes = [plan];
+  const m = new THREE.Mesh(g, mat); group.add(m);
+  extras(sp, top, bot, group);
+  if (coupeOn) {
+    const sc = sp.cut.rings.length > 1 ? sp.cut.rings[1][0] * .995 : .94;
+    const inner = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: sp.cut.inner || '#f4e8d0', roughness: .45, side: THREE.BackSide, clippingPlanes: [plan] })); inner.scale.setScalar(sc); group.add(inner);
+    let Rmax = 0; const ring = []; const K = 120; for (let i = 0; i < K; i++) { const p = point(sp, 0, i / K * Math.PI * 2); ring.push(p); Rmax = Math.max(Rmax, Math.hypot(p.x, p.z)); }
+    const pos = [0, -.001, 0], uv = [.5, .5], ids = []; ring.forEach((p, i) => { pos.push(p.x, -.001, p.z); uv.push(.5 + p.x / (2 * Rmax), .5 + p.z / (2 * Rmax)); ids.push(0, 1 + i, 1 + (i + 1) % K); });
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setIndex(ids); cg.computeVertexNormals();
+    const cm = new THREE.Mesh(cg, new THREE.MeshPhysicalMaterial({ map: coupe(sp), roughness: .35, clearcoat: .6, clearcoatRoughness: .2, side: THREE.DoubleSide })); group.add(cm);
+  }
+  if (gouttesOn) {
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .02, transmission: 0, transparent: true, opacity: .5, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.4 });
+    const R = rnd(sp.id.length * 53 + 5), n = 34;
+    for (let i = 0; i < n; i++) { const t = -.8 + R() * 1.6, ph = R() * 6.2832, p0 = point(sp, t, ph); if (coupeOn && p0.y > -.02) continue;
+      const e = .02, pu = point(sp, t + e, ph).sub(point(sp, t - e, ph)), pv = point(sp, t, ph + e).sub(point(sp, t, ph - e)), nn = pu.clone().cross(pv).normalize();
+      if (nn.dot(new THREE.Vector3(p0.x, 0, p0.z)) < 0) nn.negate();
+      const s = (.035 + R() * .06) * Math.max(.4, Math.min(sp.a, 1.2)); const d = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), gm); d.scale.set(s, s, s * .55); d.position.copy(p0).addScaledVector(nn, s * .25);
+      d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn); group.add(d); }
+  }
+  return { group, plan };
+}
+
+/* ---------- scène ---------- */
+const cv = document.getElementById('c'), vue = document.getElementById('vue');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92; renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 60);
+(function env() { const es = new THREE.Scene(); const sph = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: {}, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){float h=normalize(v).y;vec3 top=vec3(1.0,.97,.9),mid=vec3(.86,.82,.72),bot=vec3(.42,.34,.24);vec3 c=h>0.?mix(mid,top,h):mix(mid,bot,-h);gl_FragColor=vec4(c,1.);}' })); es.add(sph);
+  const panel = (w, h, pos, k) => { const mm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .98, .93).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); mm.position.set(...pos); mm.lookAt(0, 0, 0); es.add(mm); };
+  panel(10, 7, [-9, 9, 6], 7); panel(8, 3, [8, 5, -8], 5); panel(14, 2, [0, 14, 0], 4); panel(4, 8, [10, 0, 6], 2.5);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, .02).texture; scene.environmentIntensity = .62; pm.dispose(); })();
+const key = new THREE.DirectionalLight(0xfff4e0, .9); key.position.set(-4, 7, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xdff0ff, .6); rim.position.set(5, 3, -6); scene.add(rim);
+const pivot = new THREE.Group(); scene.add(pivot);
+const ombre = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(40,25,10,.5)'); g.addColorStop(.6, 'rgba(40,25,10,.18)'); g.addColorStop(1, 'rgba(40,25,10,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false }));
+ombre.rotation.x = -Math.PI / 2; scene.add(ombre);
+
+const PHOTO = {"coco":{"e":"coco-e.webp","c":"coco-c.webp"},"corossol":{"e":"corossol-e.webp","c":"corossol-c.webp"},"bibasse":{"e":"bibasse-e.webp","c":"bibasse-c.webp"},"jujube":{"e":"jujube-e.webp","c":"jujube-c.webp"},"peche":{"e":"peche-e.webp","c":"peche-c.webp"},"fraise":{"e":"fraise-e.webp","c":"fraise-c.webp"},"letchi":{"e":"letchi-e.webp","c":"letchi-c.webp"},"longani":{"e":"longani-e.webp","c":"longani-c.webp"},"papaye":{"e":"papaye-e.webp","c":"papaye-c.webp"},"ananas":{"e":"ananas-e.webp","c":"ananas-c.webp"},"banane":{"e":"banane-e.webp","c":"banane-c.webp"},"mangue":{"e":"mangue-e.webp","c":"mangue-c.webp"},"goyave":{"e":"goyave-e.webp","c":"goyave-c.webp"},"goyavier":{"e":"goyavier-e.webp","c":"goyavier-c.webp"},"avocat":{"e":"avocat-e.webp","c":"avocat-c.webp"},"pitaya":{"e":"pitaya-e.webp","c":"pitaya-c.webp"},"tamarin":{"e":"tamarin-e.webp","c":"tamarin-c.webp"},"pamplemousse":{"e":"pamplemousse-e.webp","c":"pamplemousse-c.webp"},"citron":{"e":"citron-e.webp","c":"citron-c.webp"},"orange":{"e":"orange-e.webp","c":"orange-c.webp"},"fruit-a-pain":{"e":"fruit-a-pain-e.webp"},"bringelle":{"e":"bringelle-e.webp","c":"bringelle-c.webp"},"chouchou":{"e":"chouchou-e.webp","c":"chouchou-c.webp"},"concombre":{"e":"concombre-e.webp","c":"concombre-c.webp"},"tomate":{"e":"tomate-e.webp"},"carotte":{"e":"carotte-e.webp"},"patate-douce":{"e":"patate-douce-e.webp"},"manioc":{"e":"manioc-e.webp"},"giraumon":{"e":"giraumon-e.webp"},"piment":{"e":"piment-e.webp"},"poivron":{"e":"poivron-e.webp"},"oignon":{"e":"oignon-e.webp"},"ail":{"e":"ail-e.webp"},"songe":{"e":"songe-e.webp"},"chou":{"e":"chou-e.webp","c":"chou-c.webp"}};
+const texPh = {}; const chargeur = new THREE.TextureLoader();
+function photo(nom, cb) { if (texPh[nom]) return cb(texPh[nom]); chargeur.load('photos/' + nom, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texPh[nom] = t; cb(t); }); }
+function construirePhoto(id, coupe) {
+  const g = new THREE.Group(), nom = (coupe && PHOTO[id].c) ? PHOTO[id].c : PHOTO[id].e, N = 9, ep = .16;
+  const lot = []; for (let i = 0; i < N; i++) { const m = new THREE.MeshStandardMaterial({ transparent: true, alphaTest: .45, roughness: .5, metalness: 0, side: THREE.DoubleSide, color: new THREE.Color().setScalar(.55 + .45 * Math.abs(i - (N - 1) / 2) / ((N - 1) / 2) * 0 + (i === 0 || i === N - 1 ? 1 : .5)) }); const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); p.position.z = (i - (N - 1) / 2) * ep / N; g.add(p); lot.push(p); }
+  photo(nom, t => { const w = t.image.width, h = t.image.height, k = 2.3 / Math.max(w, h); lot.forEach(p => { p.material.map = t; p.material.needsUpdate = true; p.scale.set(w * k, h * k, 1); }); g.userData.h = h * k; });
+  return g; }
+let cur = null, objet = null, etat = { coupe: false, gouttes: false, photo: true, tour: true, rotY: .6, tilt: .22, tiltCible: .22 };
+function monter(id, cible) {
+  const sp = S[id]; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p) o.geometry.dispose?.(); }); }
+  if (etat.photo && PHOTO[id]) { const g = construirePhoto(id, etat.coupe); const holder = new THREE.Group(); holder.add(g); objet = holder; pivot.add(holder); ombre.scale.set(3.4, 3.4, 1); ombre.position.y = -1.2; pivot.position.y = 0; cur = id; etat.tiltCible = 0; etat.estPhoto = true; return; }
+  etat.estPhoto = false;
+  const { group } = construire(sp, etat.coupe, etat.gouttes);
+  const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const k = 2.3 / Math.max(size.x, size.y, size.z * .9);
+  const holder = new THREE.Group(); group.position.sub(ctr); holder.add(group); holder.scale.setScalar(k); objet = holder; pivot.add(holder);
+  ombre.scale.set(size.x * k * 1.6 + .6, size.x * k * 1.6 + .6, 1); ombre.position.y = -size.y * k / 2 - .02; if (etat.coupe) ombre.position.y = -size.y * k / 4 - .02;
+  pivot.position.y = etat.coupe ? size.y * k / 4 : 0; if (etat.coupe) { ombre.position.y = -size.y * k / 4 + size.y * k / 4 - .0; ombre.position.y = -size.y * k / 4 - .02 + 0; ombre.position.y = pivot.position.y - size.y * k / 4 - .0; }
+  cur = id; etat.tiltCible = etat.coupe ? .78 : .22;
+}
+let zoom = 1; const ptrs = new Map(); let pince = 0;
+function cadrer() { const w = vue.clientWidth, h = vue.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; const portrait = w < h; const d0 = portrait ? 9.5 : 7.6; cam.position.set(0, 1.3 * zoom, d0 * zoom); cam.lookAt(0, .0, 0); cam.updateProjectionMatrix(); }
+window.addEventListener('resize', cadrer);
+let glisse = null;
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.38, Math.min(1.5, zoom * Math.exp(e.deltaY * .001))); cadrer(); }, { passive: false });
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pince = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } glisse = { x: e.clientX, y: e.clientY }; etat.main = true; });
+cv.addEventListener('pointermove', e => { if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, e); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pince) { zoom = Math.max(.38, Math.min(1.5, zoom * pince / d)); cadrer(); } pince = d; return; } if (!glisse) return; etat.rotY += (e.clientX - glisse.x) * .012; etat.dragY = Math.max(-.9, Math.min(.9, (etat.dragY || 0) + (e.clientX - glisse.x) * .008)); etat.tiltCible = Math.max(-.2, Math.min(1.25, etat.tiltCible + (e.clientY - glisse.y) * .006)); glisse = { x: e.clientX, y: e.clientY }; });
+const fin = e => { ptrs.delete(e.pointerId); pince = 0; if (ptrs.size) return; glisse = null; etat.main = false; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+let tPrev = performance.now();
+function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(.05, (t - tPrev) / 1000); tPrev = t; if (!cur) return;
+  if (etat.estPhoto) { if (etat.tour && !etat.main) etat.phase = (etat.phase || 0) + dt; const ry = Math.max(-.95, Math.min(.95, Math.sin((etat.phase || 0) * .9) * .5 + (etat.dragY || 0))); etat.tilt += (.08 - etat.tilt) * Math.min(1, dt * 6); pivot.rotation.set(etat.tilt, ry, 0, 'XYZ'); ombre.visible = true; renderer.render(scene, cam); return; }
+  if (etat.tour && !etat.main) etat.rotY += dt * .5; etat.tilt += (etat.tiltCible - etat.tilt) * Math.min(1, dt * 6);
+  pivot.rotation.set(etat.tilt, etat.rotY, 0, 'XYZ'); ombre.visible = true; renderer.render(scene, cam); }
+
+/* ---------- interface ---------- */
+const ids = Object.keys(S), grille = document.getElementById('grille'), compte = document.getElementById('compte'); let filtre = 'tout', mot = '';
+const thumbs = {};
+function fiche(id) { const sp = S[id], ref = REF[id];
+  document.getElementById('nomB').textContent = sp.nom; document.getElementById('nomS').textContent = sp.type === 'fruit' ? 'Fruit de La Réunion' : 'Légume de La Réunion';
+  document.getElementById('fiche').innerHTML = `<p>${sp.txt}</p>` + (ref ? `<div class="rep"><img src="../koup-koup-fruits-pei/assets/sprites/${ref}.webp" alt="Illustration de ${sp.nom}" onerror="this.parentNode.remove()"><span>Ton illustration de référence, pour comparer avec le modèle 3D.</span></div>` : ''); }
+function liste() { grille.innerHTML = ''; let n = 0; ids.forEach(id => { const sp = S[id]; if (filtre !== 'tout' && sp.type !== filtre) return; if (mot && !(sp.nom + ' ' + id).toLowerCase().includes(mot)) return; n++;
+  const b = document.createElement('button'); b.className = 't'; b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-current', id === cur ? 'true' : 'false'); b.innerHTML = `<img alt="" src="${thumbs[id] || ''}"><span>${sp.nom}</span>`; b.onclick = () => choisir(id); grille.appendChild(b); });
+  compte.textContent = `${ids.length} fruits et légumes · ${n} affichés`; }
+const PLANTE = { letchi: 'letchi', mangue: 'manguier', tamarin: 'tamarin', banane: 'bananier', coco: 'cocotier' };
+const pl = document.getElementById('plCadre'), bPl = document.getElementById('bPlante'); let surPlante = false;
+function plDoc() { try { return pl.contentDocument; } catch (e) { return null; } }
+function plAppliquer() { const d = plDoc(), e = d && d.getElementById('esp'); if (!e || !PLANTE[cur]) return false; const b1 = d.getElementById('b1'); if (b1 && !b1.classList.contains('on')) b1.click();
+  const fr = d.getElementById('fr'); if (fr && !fr.checked) { fr.checked = true; fr.dispatchEvent(new Event('change', { bubbles: true })); }
+  e.value = PLANTE[cur]; e.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+let plT = null;
+function plBoucle() { clearInterval(plT); let n = 0; plT = setInterval(() => { const d = plDoc(), e = d && d.getElementById('esp'); if (!surPlante || ++n > 40) return clearInterval(plT); if (plAppliquer() && e.value === PLANTE[cur]) { n += 1; if (n > 6) clearInterval(plT); } }, 400); }
+function plMontrer(on) { surPlante = on && !!PLANTE[cur]; bPl.setAttribute('aria-pressed', surPlante); pl.style.display = surPlante ? 'block' : 'none';
+  if (surPlante) { if (!pl.src) { pl.src = '../flore3d-labo/index.html'; pl.onload = plBoucle; } else plBoucle(); }
+  document.getElementById('nom').style.visibility = surPlante ? 'hidden' : 'visible'; }
+bPl.onclick = () => plMontrer(!surPlante);
+function choisir(id) { monter(id); bPl.hidden = !PLANTE[id]; if (surPlante) { if (PLANTE[id]) plBoucle(); else plMontrer(false); } fiche(id); grille.querySelectorAll('.t').forEach(b => b.setAttribute('aria-current', b.dataset.id === id ? 'true' : 'false')); }
+function refaire() { if (cur) monter(cur); }
+const bind = (id, k) => { const b = document.getElementById(id); b.onclick = () => { etat[k] = !etat[k]; b.setAttribute('aria-pressed', etat[k]); if (k !== 'tour') refaire(); }; };
+bind('bCoupe', 'coupe'); bind('bGouttes', 'gouttes'); bind('bTour', 'tour'); bind('bPhoto', 'photo');
+document.getElementById('bHasard').onclick = () => { const l = ids.filter(i => i !== cur); choisir(l[(Math.random() * l.length) | 0]); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { filtre = c.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); liste(); });
+document.getElementById('cherche').oninput = e => { mot = e.target.value.trim().toLowerCase(); liste(); };
+
+/* miniatures : rendues une fois avec le même moteur */
+async function miniatures() {
+  const oc = document.createElement('canvas'); oc.width = oc.height = 192; const o = oc.getContext('2d');
+  renderer.setSize(192, 192, false); const c2 = new THREE.PerspectiveCamera(30, 1, .1, 60); c2.position.set(0, 1.2, 7.6); c2.lookAt(0, 0, 0);
+  for (const id of ids) { const sp = S[id]; if (PHOTO[id]) { thumbs[id] = 'photos/' + PHOTO[id].e; continue; } const { group } = construire(sp, false, false); const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()); const k = 2.5 / Math.max(size.x, size.y, size.z * .9);
+    const h = new THREE.Group(); group.position.sub(ctr); h.add(group); h.scale.setScalar(k); h.rotation.set(.22, .5, 0); scene.add(h); ombre.visible = false; renderer.setClearColor(0x000000, 0); renderer.render(scene, c2); o.clearRect(0, 0, 192, 192); o.drawImage(cv, 0, 0, 192, 192); thumbs[id] = oc.toDataURL('image/webp', .9); scene.remove(h); h.traverse(o => { if (o.material && o.material.map) { o.material.map.dispose(); o.material.bumpMap?.dispose(); } }); await new Promise(r => setTimeout(r, 0)); }
+  cadrer();
+}
+(async () => { cadrer(); await miniatures(); liste(); choisir(ids[0]); document.getElementById('attente').remove(); requestAnimationFrame(boucle); })();
+window.__atelier = { photo: id => !!PHOTO[id], surPlante: () => surPlante, total: () => ids.length, courant: () => cur, choisir, etat, ids: () => ids.slice() };
+</script>
+</body>
+</html>

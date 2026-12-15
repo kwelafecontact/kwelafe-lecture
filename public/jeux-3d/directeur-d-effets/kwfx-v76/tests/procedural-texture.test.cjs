@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),t=require('./procedural-texture.js');
+test('deterministic maps and byte budget',()=>{for(const type of t.types){const x=t.generate({type,size:64}),y=t.generate({type,size:64});a.deepEqual(x,y);a.equal(x.bytes,7*4096);a.notDeepEqual(x.height,t.generate({type,size:64,seed:975}).height);a.ok(x.metallic.every(v=>v===0));}});
+test('invalid configurations rejected',()=>{for(const o of [{size:17},{size:2048},{type:'unknown'},{seed:NaN}])a.throws(()=>t.generate(o));});
+test('normal map flat and disabled relief',()=>{const h=new Uint8Array(16).fill(100);a.deepEqual([...t.normalMap(h,4).slice(0,4)],[128,128,255,255]);a.deepEqual(t.normalMap(t.generate({size:16}).height,16,{strength:0}),new Uint8Array(Array.from({length:256},()=>[128,128,255,255]).flat()));});
+test('normal map periodic gradient and deterministic output',()=>{const h=new Uint8Array(16);h[3]=255;const n=t.normalMap(h,4);a.ok(n[0]>128);a.equal(n[1],128);a.equal(n.length,64);a.deepEqual(n,t.normalMap(h,4));a.throws(()=>t.normalMap(h,4,{strength:-1}));a.throws(()=>t.normalMap(h,5));});

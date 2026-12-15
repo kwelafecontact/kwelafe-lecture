@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Labo KwFX Textures</title>
+<style>
+:root{--a:#0d2a34;--acc:#ffd35a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 12px);background:rgba(10,20,30,.62);border-radius:14px;padding:9px 13px;font:600 13px/1.45 ui-monospace,Menlo,monospace;backdrop-filter:blur(5px);pointer-events:none;z-index:3;max-width:70vw}
+#hud b{color:var(--acc)}
+#titre{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);background:rgba(10,20,30,.62);border-radius:14px;padding:9px 13px;font-weight:700;font-size:14px;backdrop-filter:blur(5px);pointer-events:none;z-index:3;text-align:right}
+#titre small{display:block;font-weight:600;font-size:11px;opacity:.8}
+#panneau{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(760px,calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));background:rgba(10,20,30,.72);border-radius:18px;padding:10px 12px;display:grid;gap:8px;backdrop-filter:blur(6px);z-index:4;max-height:46vh;overflow:auto;touch-action:pan-y}
+.ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ligne>span{flex:0 0 74px;font-size:12px;font-weight:700;opacity:.85}
+button{font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:0 13px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);touch-action:manipulation}
+button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
+button.act{background:#2f7a6a;border-color:#4db39d}
+#rapport{display:none;position:fixed;inset:calc(env(safe-area-inset-top) + 56px) calc(env(safe-area-inset-right) + 14px) auto calc(env(safe-area-inset-left) + 14px);max-height:50vh;overflow:auto;background:rgba(8,16,24,.92);border-radius:14px;padding:12px;font:600 12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;z-index:6;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+@media (max-width:640px){#titre,#pied{display:none}.ligne>span{flex:0 0 100%;font-size:11px;margin-bottom:-2px}button{min-height:40px;padding:0 10px;font-size:12px}#panneau{gap:5px;padding:8px 10px}#hud{max-width:calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right))}}
+#pied{font-size:11px;opacity:.75;text-align:center;padding-top:2px}
+#pied a{color:var(--acc)}
+</style></head><body>
+<style>#ligneMin{display:none}#panneau.min>.ligne,#panneau.min>#pied{display:none}#panneau.min>#ligneMin{display:flex}</style>
+<canvas id="gl"></canvas>
+<div id="hud">…</div>
+<div id="titre">Labo KwFX Textures<small>Kwélafé Production</small></div>
+<div id="rapport"></div>
+<canvas id="atlas" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-62%);max-width:min(520px,80vw);max-height:40vh;border:3px solid #ffd35a;border-radius:10px;image-rendering:pixelated;background:#000;z-index:5"></canvas>
+<div id="panneau"><div class="ligne" id="ligneMin"><button id="bMenu" class="act">Menu</button><button data-t="pause" class="">Pause caméra</button></div>
+  <div class="ligne"><span>Biome</span><button data-g="biome" data-v="volcan" class="on">Volcan</button><button data-g="biome" data-v="littoral">Littoral</button><button data-g="biome" data-v="lagon">Lagon</button><button data-g="biome" data-v="foret">Forêt</button><button data-g="biome" data-v="champs">Champs</button><button data-g="biome" data-v="hauts">Hauts</button><button data-g="biome" data-v="kaz">Kaz</button><button data-g="biome" data-v="table">Table</button><button data-g="biome" data-v="ville">Ville</button></div>
+  <div class="ligne" id="ligneMatieres"><span>Matière</span></div>
+  <div class="ligne"><span>Surface</span><button data-g="mode" data-v="simple">Mosaïque simple</button><button data-g="mode" data-v="hex" class="on">Hex-tiling</button><button data-g="rot" data-v="1" class="on">Réglage conseillé</button></div>
+  <div class="ligne"><span>Définition</span><button data-g="taille" data-v="128">128</button><button data-g="taille" data-v="256" class="on">256</button><button data-g="taille" data-v="512">512</button><button data-t="pause">Pause caméra</button></div>
+  <div class="ligne"><span>Mesure</span><button class="act" id="bTest">Contrôle automatique</button><button class="act" id="bAtlas">Atlas du biome</button><button class="act" id="bCopie">Copier le rapport</button><button id="bSol">Voir le sol</button><button id="bFerme" style="display:none">Fermer</button></div>
+  <div id="pied">Les matières sont fabriquées sur CET appareil, une seule fois. Rien n'est envoyé nulle part. <a href="../../index.html">Studio</a> · kwelafeproduction.com</div>
+</div>
+<script src="three.min.js"></script>
+<script src="kwelafe-fx-textures.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = THREE, X = KwFX_TEXTURES, $ = function (id) { return document.getElementById(id); };
+  var BIOMES = X.biomes(), etat = { biome: 'volcan', nom: 'basalte', mode: 'hex', taille: 256, rot: true, pause: false };
+  var canvas = $('gl'), renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false);
+  var scene = new T.Scene(), CIEL = 0xbfe0ee; scene.background = new T.Color(CIEL); scene.fog = new T.Fog(CIEL, 60, 330);
+  scene.add(new T.HemisphereLight(0xffffff, 0x6a6a60, 1.0)); var soleil = new T.DirectionalLight(0xfff0d0, .8); soleil.position.set(40, 60, 30); scene.add(soleil);
+  var sol = new T.Mesh(new T.PlaneGeometry(700, 700), new T.MeshStandardMaterial({ color: 0x888888 })); sol.rotation.x = -Math.PI / 2; scene.add(sol);
+  var camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .3, 500), tCam = 0, courant = null, fps = 0, derniers = [], calls = 0, controleCourant = null, rapport = '';
+
+  function bati() {
+    var t0 = performance.now();
+    if (courant) { courant.texture.dispose(); courant.materiau.dispose(); }
+    courant = X.sol(T, { nom: etat.nom, taille: etat.taille, graine: 7, echelle: 110, hex: etat.mode === 'hex', rotation: etat.rot ? X.reglages(etat.nom).rotation : 0, densite: .6, renderer: renderer });
+    sol.material = courant.materiau; controleCourant = courant.controle; etat.msGeneration = performance.now() - t0; majHud();
+  }
+  function fmt(n) { return (Math.round(n * 100) / 100).toString().replace('.', ','); }
+  function majHud() {
+    var m = X.memoire({ largeur: etat.taille, hauteur: etat.taille }), g = X.memoire({ largeur: 2048, hauteur: 2048 });
+    $('hud').innerHTML = 'Matière <b>' + etat.nom + '</b> · ' + (etat.mode === 'hex' ? 'hex-tiling' : 'mosaïque simple') + '<br>Raccord <b>' + fmt(controleCourant.couture) + '</b> ' + (controleCourant.ok ? '(invisible)' : '(visible)') +
+      '<br>' + etat.taille + ' px : <b>' + fmt(m.brutMo) + '</b> Mo brut, <b>' + fmt(m.compresseMo) + '</b> Mo compressé<br>2048 px : ' + fmt(g.brutMo) + ' Mo, ' + fmt(g.compresseMo) + ' Mo compressé' +
+      '<br>' + Math.round(fps) + ' i/s · fabriquée en ' + Math.round(etat.msGeneration) + ' ms';
+  }
+  function lignesMatieres() {
+    var l = $('ligneMatieres'); l.innerHTML = '<span>Matière</span>';
+    BIOMES[etat.biome].forEach(function (n) { var b = document.createElement('button'); b.textContent = n; b.dataset.g = 'nom'; b.dataset.v = n; if (n === etat.nom) b.className = 'on'; l.appendChild(b); });
+  }
+  function marque(g, v) { document.querySelectorAll('button[data-g="' + g + '"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === String(v)); }); }
+  $('panneau').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.g === 'biome') { etat.biome = b.dataset.v; etat.nom = BIOMES[etat.biome][0]; marque('biome', etat.biome); lignesMatieres(); bati(); }
+    else if (b.dataset.g === 'nom') { etat.nom = b.dataset.v; lignesMatieres(); bati(); }
+    else if (b.dataset.g === 'mode') { etat.mode = b.dataset.v; marque('mode', etat.mode); bati(); }
+    else if (b.dataset.g === 'rot') { etat.rot = !etat.rot; b.classList.toggle('on', etat.rot); bati(); }
+    else if (b.dataset.g === 'taille') { etat.taille = +b.dataset.v; marque('taille', etat.taille); bati(); }
+    else if (b.dataset.t === 'pause') { etat.pause = !etat.pause; b.classList.toggle('on', etat.pause); }
+    else if (b.id === 'bAtlas') montrerAtlas();
+    else if (b.id === 'bTest') lancerTest();
+    else if (b.id === 'bCopie') { if (navigator.clipboard && rapport) navigator.clipboard.writeText(rapport).catch(function () {}); }
+    else if (b.id === 'bSol' || b.id === 'bMenu') { var mn = $('panneau').classList.toggle('min'); }
+    else if (b.id === 'bFerme') { $('rapport').style.display = 'none'; b.style.display = 'none'; }
+  });
+  function montrerAtlas() {
+    var c = $('atlas'); if (c.style.display === 'block') { c.style.display = 'none'; return; }
+    var a = X.atlas({ biome: etat.biome, taille: 96, graine: 7 }); c.width = a.w; c.height = a.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(a.data), a.w, a.h), 0, 0);
+    c.style.display = 'block'; window.__labo.atlas = a;
+  }
+  // Contrôle automatique : couture, répétition (mosaïque simple contre hex-tiling) et mémoire, pour toutes les matières.
+  function lancerTest() {
+    var noms = X.lister(), i = 0, lignes = ['Contrôle KwFX Textures · ' + new Date().toLocaleString('fr-FR'), 'Matière | raccord (1 = invisible) | répétition mosaïque | répétition hex-tiling', ''], r = $('rapport');
+    r.style.display = 'block'; $('bFerme').style.display = ''; r.textContent = 'Contrôle en cours…';
+    (function suite() {
+      if (i >= noms.length) {
+        var plan = X.planCompression([{ nom: 'sol 2048', role: 'couleur', largeur: 2048, hauteur: 2048 }, { nom: 'normale 2048', role: 'normale', largeur: 2048, hauteur: 2048 }, { nom: 'tuile 256', role: 'couleur', largeur: 256, hauteur: 256 }]);
+        lignes.push('', 'Mémoire graphique, exemples :'); plan.lignes.forEach(function (l) { lignes.push(l.nom + ' : ' + fmt(l.brutMo) + ' Mo -> ' + fmt(l.apresMo) + ' Mo (' + l.codec + ') · ' + l.note); });
+        lignes.push('', 'Lecture : la répétition vaut 1 pour une recopie exacte et tend vers 0 quand rien ne se répète. Mesures sur le processeur de cet appareil ; la fluidité se lit dans le coin en haut à gauche.');
+        rapport = lignes.join('\n'); r.textContent = rapport; return;
+      }
+      var n = noms[i++], m = X.generer(n, { taille: 128, graine: 7 }), c = X.controle(m), p = X.repetition(X.mosaique(m, 3, 3), 128), h = X.repetition(X.surfaceHex(m, 384, 384, { densite: .6, rotation: X.reglages(n).rotation }), 128);
+      lignes.push(n + ' | ' + c.couture.toFixed(2) + ' | ' + p.toFixed(2) + ' | ' + h.toFixed(2)); r.textContent = 'Contrôle en cours… ' + i + '/' + noms.length;
+      setTimeout(suite, 0);
+    })();
+  }
+  addEventListener('resize', function () { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  var dernier = performance.now(), acc = 0;
+  function boucle(now) {
+    requestAnimationFrame(boucle); var dt = Math.min(.1, (now - dernier) / 1000); dernier = now;
+    if (!etat.pause) tCam += dt * .06;
+    var x = Math.cos(tCam) * 18, z = Math.sin(tCam) * 18, a = tCam * 1.7 + 1;
+    camera.position.set(x, 7, z); camera.lookAt(x + Math.cos(a) * 34, -1, z + Math.sin(a) * 34);
+    renderer.render(scene, camera); calls = renderer.info.render.calls;
+    derniers.push(dt); if (derniers.length > 30) derniers.shift(); var s = 0; derniers.forEach(function (d) { s += d; }); fps = derniers.length / Math.max(s, .001);
+    acc += dt; if (acc > .5) { acc = 0; if (controleCourant) majHud(); }
+  }
+  lignesMatieres(); bati(); requestAnimationFrame(boucle);
+  // Commandes pour le Directeur d'effets (même origine) : mêmes gestes que les boutons du panneau, rien de plus.
+  window.KwTexturesLabo = {
+    biomes: function () { return BIOMES; },
+    etat: function () { return { biome: etat.biome, nom: etat.nom, mode: etat.mode, taille: etat.taille, rot: etat.rot, couture: controleCourant ? controleCourant.couture : null, ok: controleCourant ? controleCourant.ok : null, ms: etat.msGeneration }; },
+    choisir: function (nom) { for (var b in BIOMES) if (BIOMES[b].indexOf(nom) >= 0) { etat.biome = b; etat.nom = nom; marque('biome', b); lignesMatieres(); bati(); return true; } return false; },
+    biome: function (b) { if (!BIOMES[b]) return false; etat.biome = b; etat.nom = BIOMES[b][0]; marque('biome', b); lignesMatieres(); bati(); return true; },
+    mode: function (m) { if (m !== 'simple' && m !== 'hex') return false; etat.mode = m; marque('mode', m); bati(); return true; },
+    taille: function (t) { if ([128, 256, 512].indexOf(+t) < 0) return false; etat.taille = +t; marque('taille', t); bati(); return true; },
+    hasard: function () { var n = X.lister(); return this.choisir(n[Math.floor(Math.random() * n.length)]) && etat.nom; },
+    controle: function () { lancerTest(); },
+    atlas: function () { montrerAtlas(); }
+  };
+  window.__labo = { etat: etat, rendre: function () { return { calls: calls }; }, rapport: function () { return rapport; }, controle: function () { return controleCourant; }, three: T.REVISION, webgl2: !!renderer.capabilities.isWebGL2 };
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script></body></html>
