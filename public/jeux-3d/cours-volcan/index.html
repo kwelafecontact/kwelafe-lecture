@@ -200,6 +200,7 @@ header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
 <main id="page"></main>
 
 <script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
 <script>
 var S=window.KW_SCHEMAS,C=window.KW_LEG;
 
@@ -396,15 +397,68 @@ function bindTilt(root){
   });
   requestAnimationFrame(boucle);
 })();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, lave, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ chaud:{texte:'Le magma chaud monte sous la plaque, qui glisse lentement.',bouton:['Faire monter le magma','monte']},
+ coupe:{texte:'Le magma attend sous le sommet. Touche le bouton pour le voir sortir.',bouton:['Faire sortir la lave','eruption']},
+ cycle:{texte:'Quand le magma s\'accumule, le volcan peut entrer en éruption.',bouton:['Lancer une éruption','eruption']},
+ laves:{texte:'La lave coule sur les pentes : elle est fluide, elle va loin avant de se figer.',bouton:['Faire couler la lave','eruption']},
+ surveiller:{texte:'Un sismomètre sent chaque secousse. Plus elles sont fortes, plus les ondes sont larges.',bouton:['Une secousse','secousse']},
+ proteger:{texte:'La lave descend la pente vers l\'est. Les barrières servent à garder tout le monde à distance.',bouton:['Lancer une éruption','eruption']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation du volcan"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,rings=[],plume=null,t0=0,vu=true;
+  var ech=2.6,cx=W/2,cy=H*.36;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  if(mode==='monte'||mode==='secousse'){
+    if(mode==='monte'){plume=E.emetteur({nom:'magma',vie:[1.2,2.4],debit:26,vitesse:[18,34],angle:14,direction:-Math.PI/2,acceleration:{x:0,y:-6},frottement:.6,lumiere:1,max:220,couleur:E.sequence([[0,[255,214,110]],[.5,[255,110,40]],[1,[150,20,10]]]),taille:E.sequence([[0,5],[1,1.5]]),transparence:E.sequence([[0,0],[1,1]]),echelle:ech,graine:9});plume.position={x:cx,y:H*.86}}
+    else{sc=E.explosion({x:cx,y:H*.7,echelle:2,puissance:2})}
+  }else{sc=E.volcan({x:cx,y:cy,echelle:ech});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='monte'){g.addColorStop(0,'#bfe3f5');g.addColorStop(.3,'#7fd0e8');g.addColorStop(.3,'#9a8878');g.addColorStop(.42,'#6a5a4c');g.addColorStop(.42,'#f08a3a');g.addColorStop(1,'#b8300f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 22px sans-serif';ctx.fillText('Mer',18,40);ctx.fillText('Plaque',18,H*.36);ctx.fillText('Manteau chaud',18,H*.95)}
+    else if(mode==='secousse'){g.addColorStop(0,'#e3f4ff');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#4a5a3a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.8);ctx.quadraticCurveTo(W/2,H*.4,W,H*.8);ctx.lineTo(W,H);ctx.fill()}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;
+    if(visible){
+      fond();
+      if(plume){plume.maj(dt,plume.position);plume.dessiner(ctx)}
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='secousse'){
+        rings=rings.filter(function(a){a.t+=dt;return a.t<2.2});
+        rings.forEach(function(a){var k=a.t/2.2;ctx.strokeStyle='rgba(201,83,61,'+(1-k).toFixed(2)+')';ctx.lineWidth=5*(1-k)+1;ctx.beginPath();ctx.ellipse(cx,H*.78,40+k*a.f*170,14+k*a.f*50,0,0,6.283);ctx.stroke()});
+        E.lueur(ctx,cx,H*.78,26,[255,200,90],.6)}
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='monte'){plume.emettre(80,plume.position)}
+    else if(mode==='secousse'){rings.push({t:0,f:.6+Math.random()*.7});sc.declencher(cx,H*.78)}
+    else{sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:cx,y:cy});}
+  };
+}
 function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
 
 function lecon(p,l){
   var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
    '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
-   schemaCol(l)+'</div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
    '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
    '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
-  p.innerHTML=h;bindTabs(p);bindTilt(p);
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
   $('#prec').onclick=function(){go(Math.max(0,cur-1))};
   $('#suiv').onclick=function(){go(cur+1)};
   if(cur===0)$('#prec').style.visibility='hidden';
