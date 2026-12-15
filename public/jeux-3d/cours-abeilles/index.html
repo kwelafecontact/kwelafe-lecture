@@ -190,6 +190,7 @@ td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-widt
 <main id="page"></main>
 
 <script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
 <script>
 var S=window.KW_SCHEMAS,C=window.KW_LEG;
 
@@ -374,15 +375,75 @@ function bindTilt(root){
   });
   requestAnimationFrame(boucle);
 })();
+
+/* Animations KwFX (KwFX_EFFETS) : sans son, sans voix, sans score ; ignorent « réduire les animations ». */
+var ANIM={id:0};
+var ANIM_DEF={
+ abeille:['Les abeilles butinent les fleurs, de l\'une à l\'autre.','Faire butiner','vol'],
+ colonie:['Dans la colonie, des centaines d\'ouvrières travaillent ensemble.','Réveiller la ruche','vol'],
+ ruche:['Dans la ruche, la chaleur et le travail ne s\'arrêtent presque jamais.','Chauffer la ruche','chaleur'],
+ pollen:['En butinant, l\'abeille emporte du pollen d\'une fleur à l\'autre.','Faire voler le pollen','pollen'],
+ miel:['Le nectar devient du miel, goutte après goutte.','Faire couler le miel','miel'],
+ garde:['Protéger les abeilles, c\'est protéger les fleurs et les fruits de l\'île.','Faire briller la ruche','pollen']};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id]||ANIM_DEF.abeille;
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id,mode=d[2];
+  box.innerHTML='<p>'+d[0]+'</p><canvas width="640" height="360" style="width:100%;max-width:640px;border-radius:14px;display:block" aria-label="Animation"></canvas><div style="margin-top:8px"><button class="btn" id="animgo">'+d[1]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=360,ech=2.4;
+  var dor=E.sequence([[0,[255,236,140]],[.5,[255,184,40]],[1,[200,110,10]]]);
+  var pol=E.sequence([[0,[255,246,170]],[1,[255,200,60]]]);
+  var ems=[];
+  function em(o,x,y){var e=E.emetteur(Object.assign({lumiere:1,echelle:ech,max:200,transparence:E.sequence([[0,0],[1,1]])},o));e.position={x:x,y:y};ems.push(e);return e}
+  var bees=[];for(var i=0;i<(mode==='vol'?7:3);i++)bees.push({a:i*1.7,r:50+i*18,s:.8+i*.15,x:W/2,y:H*.55});
+  var flux=null;
+  if(mode==='pollen')flux=em({vie:[1.5,3],debit:14,vitesse:[8,16],angle:180,acceleration:{x:6,y:-2},frottement:.4,couleur:pol,taille:E.sequence([[0,3],[1,1]]),graine:3},W*.35,H*.6);
+  if(mode==='chaleur')flux=em({vie:[1.5,3],debit:16,vitesse:[6,12],angle:20,direction:-Math.PI/2,acceleration:{x:0,y:-8},couleur:E.sequence([[0,[255,200,80]],[1,[220,90,20]]]),taille:E.sequence([[0,5],[1,2]]),graine:4},W/2,H*.8);
+  if(mode==='miel')flux=em({vie:[1.2,1.6],debit:5,vitesse:[2,4],angle:6,direction:Math.PI/2,acceleration:{x:0,y:60},frottement:0,couleur:dor,taille:E.sequence([[0,4],[1,6]]),transparence:E.sequence([[0,0],[.8,0],[1,1]]),graine:5},W/2,H*.3);
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='chaleur'||mode==='miel'){g.addColorStop(0,'#5b3a12');g.addColorStop(1,'#b97a1c')}
+    else{g.addColorStop(0,'#cfeaf7');g.addColorStop(.7,'#e9f3c8');g.addColorStop(1,'#6a9a45')}
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    if(mode==='vol'||mode==='pollen'){[[.2,.72],[.5,.8],[.8,.7]].forEach(function(f){
+      ctx.fillStyle='#5a8a3a';ctx.fillRect(W*f[0]-2,H*f[1],4,H*(1-f[1]));
+      for(var k=0;k<6;k++){ctx.fillStyle=k%2?'#ff8fb0':'#ffb3cc';ctx.beginPath();ctx.ellipse(W*f[0]+Math.cos(k*1.05)*14,H*f[1]+Math.sin(k*1.05)*14,10,6,k*1.05,0,6.283);ctx.fill()}
+      ctx.fillStyle='#ffd54a';ctx.beginPath();ctx.arc(W*f[0],H*f[1],7,0,6.283);ctx.fill()})}
+    if(mode==='miel'){ctx.fillStyle='#e8a317';ctx.beginPath();ctx.ellipse(W/2,H*.92,90,14,0,0,6.283);ctx.fill()}
+    if(mode==='chaleur'){for(var r=0;r<4;r++)for(var c=0;c<8;c++){ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();var x=60+c*70+(r%2)*35,y=40+r*70;for(var k=0;k<6;k++)ctx.lineTo(x+Math.cos(k*1.047+.52)*28,y+Math.sin(k*1.047+.52)*28);ctx.closePath();ctx.fill()}}
+  }
+  function abeille(x,y,t,a){
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(a)*.3);
+    var f=Math.sin(t*60)*.5+.5;
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(-3,-9,9,4+f*3,-.5,0,6.283);ctx.fill();ctx.beginPath();ctx.ellipse(5,-9,9,4+f*3,.5,0,6.283);ctx.fill();
+    ctx.fillStyle='#f2b01e';ctx.beginPath();ctx.ellipse(0,0,13,8,0,0,6.283);ctx.fill();
+    ctx.fillStyle='#3a2a10';ctx.fillRect(-4,-8,3,16);ctx.fillRect(3,-7,3,14);
+    ctx.fillStyle='#3a2a10';ctx.beginPath();ctx.arc(-13,0,5,0,6.283);ctx.fill();ctx.restore()}
+  var dernier=performance.now(),t=0;
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect();
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;
+    if(r.bottom>0&&r.top<innerHeight){
+      t+=dt;fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      bees.forEach(function(b){b.a+=dt*b.s*2;var cx=mode==='vol'?W/2:W*.5;
+        abeille(cx+Math.cos(b.a)*(b.r*2.2),H*.45+Math.sin(b.a*1.3)*(b.r*.9),t+b.a,b.a)});
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){ems.forEach(function(e){e.emettre(60,e.position)});bees.forEach(function(b){b.s*=1.25});
+    if(!ems.length){var e=em({vie:[.6,1.4],vitesse:[10,30],angle:180,frottement:2,couleur:pol,taille:E.sequence([[0,4],[1,1]]),graine:8},W/2,H*.5);e.emettre(90,e.position)}};
+}
 function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
 
 function lecon(p,l){
   var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
    '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
-   schemaCol(l)+'</div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
    '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
    '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
-  p.innerHTML=h;bindTabs(p);bindTilt(p);
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
   $('#prec').onclick=function(){go(Math.max(0,cur-1))};
   $('#suiv').onclick=function(){go(cur+1)};
   if(cur===0)$('#prec').style.visibility='hidden';
