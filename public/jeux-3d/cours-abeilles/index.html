@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève Les abeilles de La Réunion, cycle 3, sciences, apiculture, miel, pollinisation">
+<title>Les abeilles de La Réunion · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#e8a317" stroke="#f6c64a" stroke-width="2"/><ellipse cx="20" cy="21" rx="6" ry="8" fill="#2c1d02"/><path d="M14.5 18h11M14 22h12M15 26h10" stroke="#f6c64a" stroke-width="2"/><ellipse cx="13" cy="15" rx="5" ry="3" fill="#fff" opacity=".85" transform="rotate(-25 13 15)"/><ellipse cx="27" cy="15" rx="5" ry="3" fill="#fff" opacity=".85" transform="rotate(25 27 15)"/></svg><h1>Les abeilles de La Réunion<small>Kwélafé Éducation · Sciences · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+var L = [
+{id:'abeille', titre:'1. L\'abeille de La Réunion',
+ obj:'Je sais nommer les trois parties du corps d\'une abeille et dire à quoi elles servent.',
+ cartes:[
+  {t:'Une abeille de chez nous', p:'À La Réunion vit une abeille appelée <b>Apis mellifera unicolor</b>, une sous-espèce d\'origine africaine. Les gens disent aussi <i>mouch à miel</i>. <span class="badge s">source</span>'},
+  {t:'Trois parties', p:'Comme tous les insectes, elle a un corps en <b>trois parties</b> : la tête (yeux, antennes, langue), le thorax (6 pattes, 4 ailes) et l\'abdomen (jabot à nectar, dard).'},
+  {t:'Des sens très fins', p:'Ses antennes sentent les odeurs des fleurs. Ses yeux voient des couleurs, y compris des signes cachés à nos yeux sur les pétales (ultraviolets). <span class="badge r">repère</span>'}],
+ schemas:['abeille','abeille2'],
+ acts:[
+  {type:'zone', schema:'abeille', q:[
+    {t:'Touche la partie du corps qui porte les pattes et les ailes.', z:'thorax', ok:'Oui, c\'est le thorax. Il contient les muscles qui font battre les ailes.'},
+    {t:'Touche la partie où se trouvent les yeux et les antennes.', z:'tete', ok:'Oui, c\'est la tête.'},
+    {t:'Touche la partie qui contient le jabot à nectar et le dard.', z:'abdomen', ok:'Oui, c\'est l\'abdomen.'}]},
+  {type:'choix', q:'Combien de pattes a une abeille ?', o:['4','6','8'], ok:1, ex:'Six pattes, comme tous les insectes. Une araignée en a 8 : ce n\'est pas un insecte.'}],
+ retiens:'Une abeille est un <b>insecte</b> : 3 parties du corps, 6 pattes, 4 ailes.'},
+
+{id:'colonie', titre:'2. La colonie',
+ obj:'Je sais distinguer la reine, les ouvrières et les faux-bourdons, et ordonner les étapes de la vie d\'une abeille.',
+ cartes:[
+  {t:'Une grande famille', p:'Dans une ruche vivent des milliers d\'abeilles : <b>une seule reine</b>, beaucoup d\'<b>ouvrières</b> (des femelles) et quelques <b>faux-bourdons</b> (des mâles).'},
+  {t:'Qui fait quoi ?', p:'La reine pond les œufs. Les ouvrières nettoient, nourrissent les larves, gardent l\'entrée, construisent la cire, puis deviennent butineuses. Les faux-bourdons servent à la reproduction.'},
+  {t:'Quatre étapes', p:'Œuf, larve, nymphe, abeille adulte : c\'est une <b>métamorphose</b>. Elle dure 16 jours pour une reine, 21 pour une ouvrière et 24 pour un faux-bourdon. <span class="badge s">source</span>'}],
+ schemas:['castes','cycle','dev'],
+ acts:[
+  {type:'ordre', q:'Remets dans l\'ordre la vie d\'une ouvrière.', items:['œuf','larve','nymphe','abeille adulte'], hint:'Elle commence minuscule, dans une alvéole.'},
+  {type:'choix', q:'Qui sort de sa cellule en premier ?', o:['La reine','L\'ouvrière','Le faux-bourdon'], ok:0, ex:'La reine : 16 jours seulement, contre 21 pour l\'ouvrière et 24 pour le faux-bourdon.'}],
+ retiens:'Une colonie a <b>une reine</b>, des <b>ouvrières</b> et des <b>faux-bourdons</b>. Chacun a son rôle.'},
+
+{id:'ruche', titre:'3. La ruche',
+ obj:'Je sais nommer les parties d\'une ruche et dire où sont le couvain et le miel.',
+ cartes:[
+  {t:'Une maison en caisse', p:'L\'apiculteur loge les abeilles dans une <b>ruche</b>. Elle a un plancher, un <b>corps</b>, un toit et parfois une <b>hausse</b> posée au-dessus.'},
+  {t:'Des cadres de cire', p:'Les abeilles bâtissent des <b>rayons</b> de cire avec des alvéoles à six côtés. Dans le corps, la reine pond et les larves grandissent : c\'est le <b>couvain</b>.'},
+  {t:'La part de l\'apiculteur', p:'Dans la <b>hausse</b>, les abeilles stockent du miel. L\'apiculteur ne récolte que ce qui est en trop et laisse aux abeilles de quoi vivre.'}],
+ schemas:['ruche','rayon','outils'],
+ acts:[
+  {type:'zone', schema:'ruche', q:[
+    {t:'Touche la partie où l\'apiculteur récolte le miel.', z:'hausse', ok:'Oui, la hausse est faite pour être récoltée.'},
+    {t:'Touche l\'endroit où les abeilles entrent et sortent.', z:'envol', ok:'Oui, la planche d\'envol sert de piste d\'atterrissage.'},
+    {t:'Touche la partie où vivent la reine et le couvain.', z:'corps', ok:'Oui, c\'est le corps de la ruche.'}]},
+  {type:'choix', q:'Pourquoi l\'apiculteur laisse-t-il du miel dans la ruche ?', o:['Pour que les abeilles aient à manger','Parce qu\'il n\'aime pas le miel','Pour décorer la ruche'], ok:0, ex:'Le miel est la nourriture de la colonie. Sans réserve, elle ne passe pas la mauvaise saison.'}],
+ retiens:'La ruche a un <b>corps</b> pour le couvain et une <b>hausse</b> pour le miel récolté.'},
+
+{id:'pollen', titre:'4. Butiner et polliniser',
+ obj:'Je sais expliquer comment une abeille aide les plantes à faire des fruits.',
+ cartes:[
+  {t:'Deux trésors', p:'La butineuse récolte le <b>nectar</b> (un liquide sucré) qui deviendra du miel, et le <b>pollen</b> (une poudre jaune) qui nourrit les larves.'},
+  {t:'Un voyage de fleur en fleur', p:'Quand elle passe d\'une fleur à l\'autre, des grains de pollen restent collés à ses poils et se déposent sur la fleur suivante. C\'est la <b>pollinisation</b>. Ensuite, la fleur peut donner un fruit.'},
+  {t:'Très utile à l\'île', p:'On estime que l\'abeille <i>unicolor</i> pollinise entre 40 et 70 % des plantes réunionnaises (Réunion la 1ère, 2022). <span class="badge s">source</span> Les letchis ont besoin d\'insectes comme elle. <span class="badge r">repère</span>'}],
+ schemas:['pollen','pollen2','fruit'],
+ acts:[
+  {type:'ordre', q:'Remets la pollinisation dans l\'ordre.', items:['L\'abeille se pose sur une fleur et se couvre de pollen','Elle s\'envole vers une autre fleur','Du pollen se dépose sur cette fleur','La fleur peut devenir un fruit'], hint:'Le pollen est d\'abord récolté, puis transporté.'},
+  {type:'choix', q:'Que se passe-t-il s\'il y a moins d\'abeilles ?', o:['Il y a moins de fruits et de graines','Les fleurs deviennent plus grandes','Rien ne change'], ok:0, ex:'Sans pollinisation, beaucoup de plantes font moins de fruits. Cela touche aussi nos repas.'}],
+ retiens:'Les abeilles <b>pollinisent</b> : elles aident les fleurs à devenir des fruits.'},
+
+{id:'miel', titre:'5. Du nectar au miel',
+ obj:'Je sais raconter comment naît le miel et citer les miels de La Réunion.',
+ cartes:[
+  {t:'Une fabrication', p:'La butineuse rapporte le nectar. Les ouvrières se le passent, le font sécher en battant des ailes, puis le stockent dans les alvéoles et le <b>ferment avec un opercule de cire</b>. Le miel est prêt.'},
+  {t:'Presque sans eau', p:'Le nectar est très liquide. Le miel de baies roses réunionnais contient en moyenne 17,4 % d\'eau. <span class="badge s">source</span>'},
+  {t:'Les miels de l\'île', p:'Trois miels reviennent souvent : <b>baies roses</b> (mars à avril), <b>letchi</b> (août à septembre) et <b>forêt</b> (toute l\'année selon les endroits). Il y a aussi le miel de <b>tan rouge</b>, un arbre endémique. <span class="badge s">source</span>'}],
+ schemas:['process','miel','coupe'],
+ acts:[
+  {type:'ordre', q:'Remets les étapes du miel dans l\'ordre.', items:['La butineuse récolte le nectar','Les ouvrières le font sécher avec leurs ailes','Le miel est fermé par un opercule de cire','L\'apiculteur extrait le miel'], hint:'Le nectar doit d\'abord arriver à la ruche.'},
+  {type:'choix', q:'Quel miel récolte-t-on plutôt en septembre ?', o:['Le miel de letchi','Le miel de baies roses','Aucun'], ok:0, ex:'Le miel de letchi se récolte vers septembre. Le miel de baies roses, plutôt en avril.'}],
+ retiens:'Le miel vient du <b>nectar</b>. À La Réunion : baies roses, letchi, forêt, tan rouge.'},
+
+{id:'garde', titre:'6. Protéger les abeilles',
+ obj:'Je sais citer des menaces et des gestes pour protéger les abeilles de l\'île.',
+ cartes:[
+  {t:'Des menaces', p:'Un acarien parasite, le <b>varroa</b>, a été repéré à La Réunion en 2017. D\'autres dangers existent : le petit coléoptère des ruches, certains produits chimiques, moins de fleurs. <span class="badge s">source</span>'},
+  {t:'Des gardiens', p:'Le GDS (Groupement de défense sanitaire) surveille les ruchers de l\'île et aide les apiculteurs à soigner leurs colonies. <span class="badge s">source</span>'},
+  {t:'Et toi ?', p:'Tu peux planter des fleurs, laisser une coupelle d\'eau, éviter les produits qui tuent les insectes, et ne jamais toucher un essaim : préviens un adulte.'},
+  {t:'Une question à discuter', p:'Les baies roses sont un arbre envahissant, mais leurs fleurs nourrissent les abeilles. Que faire ? Il n\'y a pas de réponse simple. <span class="badge r">repère</span>'}],
+ schemas:['garde','varroa','gestes'],
+ acts:[
+  {type:'choix', q:'Tu vois un essaim d\'abeilles sur un arbre de l\'école. Que fais-tu ?', o:['Je préviens un adulte, qui appelle un apiculteur','Je lance des cailloux','Je le touche pour voir'], ok:0, ex:'On reste calme, on s\'éloigne doucement. Un apiculteur sait déplacer un essaim sans lui faire de mal.'},
+  {type:'choix', q:'Quel geste aide les abeilles à la maison ?', o:['Planter des fleurs qui leur plaisent','Vaporiser de l\'insecticide sur les fleurs','Couper toutes les fleurs'], ok:0, ex:'Plus il y a de fleurs, plus les abeilles trouvent à manger.'}],
+ retiens:'Protéger les abeilles, c\'est protéger les fleurs, les fruits et notre île.'}
+];
+
+var BILAN_MOTS=['insecte','thorax','abdomen','reine','ouvrière','faux-bourdon','couvain','hausse','nectar','pollen','pollinisation','opercule','varroa'];
+var SOURCES=[
+ ['Abeille Apis mellifera unicolor, sous-espèce d\'origine africaine, présente à La Réunion','CIRAD, notice sur A. m. unicolor (publications.cirad.fr, dk 609661)'],
+ ['Varroa identifié à La Réunion en 2017 ; GDS et programme sanitaire apicole','DAAF Réunion, Filière apiculture 2020 (daaf.reunion.agriculture.gouv.fr)'],
+ ['122 apiculteurs professionnels, 12 500 ruches, environ 80 % de la production (chiffres 2020)','DAAF Réunion, Filière apiculture 2020'],
+ ['Miels de baies roses, de letchi et de forêt ; calendriers de récolte','Cari, revue Abeilles et cie (n° 123 et 130) ; LSA n° 262, 2014'],
+ ['17,4 % d\'humidité moyenne du miel de baies roses','Caractérisation du miel réunionnais (apiservices.biz)'],
+ ['L\'abeille unicolor pollinise 40 à 70 % des plantes réunionnaises ; miel de tan rouge','Réunion la 1ère, documentaire 2019 (francetvpro.fr)'],
+ ['Petit coléoptère des ruches présent à La Réunion','ANSES, rapport 2025 sur la santé des abeilles']];
+var A_VALIDER=['Le lexique créole des fiches élève (mouch a miel, fler, bibit, kaz mouch a miel) est à relire dans la graphie de l\'Académie de La Réunion.',
+ 'Les durées de développement (16, 21, 24 jours) sont des valeurs classiques d\'Apis mellifera, à confirmer pour unicolor.',
+ 'Vision des ultraviolets et besoin d\'insectes pour le letchi : repères à valider.',
+ 'Dates de miellée : elles varient selon l\'altitude et l\'année. Faire relire par un apiculteur (GDS, ADAR, Syndicat apicole).',
+ 'Parcours à relire par un enseignant de cycle 3 avant usage en classe.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_abeilles_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_abeilles_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Combien de pattes a une abeille ?',['4','6','8'],1],
+['Qui sort de sa cellule en premier ?',['La reine','L\'ouvrière','Le faux-bourdon'],0],
+['Où l\'apiculteur récolte-t-il le miel ?',['Dans la hausse','Sur le toit','Sur la planche d\'envol'],0],
+['À quoi sert le pollen collé sur l\'abeille ?',['À fabriquer des cires','À féconder les fleurs suivantes','À repousser les insectes'],1],
+['Quel miel se récolte surtout en août et septembre ?',['Le miel de letchi','Le miel de baies roses','Le miel de canne'],0],
+['Quel geste aide les abeilles ?',['Planter des fleurs','Utiliser un insecticide','Détruire les haies'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '<div class="astuce">Touche et glisse sur le schéma pour l\'incliner : c\'est de la 2,5D.</div></div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+
+var FICHES=[
+['1. L\'abeille','25 min','Schéma de l\'abeille, une loupe si possible, une vraie fleur.','Lire les cartes, observer le schéma (onglet 2 pour les yeux, l\'antenne, la patte, la langue), faire les 2 activités, copier la phrase à retenir.','Tête, thorax, abdomen. 3 régions et 6 pattes.','Dessiner une abeille et nommer ses parties.'],
+['2. La colonie','25 min','Schémas des castes et du cycle de vie.','Présenter les trois castes, remettre dans l\'ordre le développement, comparer les durées avec le graphique.','Ordre : œuf, larve, nymphe, abeille adulte. La reine sort la première.','Calendrier de la vie d\'une ouvrière sur une frise.'],
+['3. La ruche','30 min','Schéma isométrique de la ruche, schéma du rayon.','Nommer les étages, repérer le couvain et le miel dans le rayon, faire les activités.','Toit, hausse, corps, plancher, planche d\'envol. Le miel est dans la hausse.','Maquette en carton d\'une ruche à étages.'],
+['4. Butiner et polliniser','25 min','Schémas du pollen, du trajet, de la fleur au fruit.','Suivre le trajet du pollen, remettre les étapes dans l\'ordre, relier fleur, fruit et graine.','Butiner, se couvrir de pollen, voler, déposer le pollen.','Planter des fleurs mellifères dans la cour ou en pot.'],
+['5. Du nectar au miel','25 min','Schéma des 4 étapes, calendrier des miels, coupe de l\'île.','Suivre les étapes du nectar au miel, lire le calendrier, relier miel et altitude.','Nectar, transport, transformation, opercule. Baies roses en mars et avril, letchi en août et septembre.','Dégustation de miels locaux avec l\'accord des familles (allergies).'],
+['6. Protéger les abeilles','25 min','Schémas de la chaîne, du varroa et des gestes.','Comprendre la chaîne fleurs, abeilles, fruits, nous. Choisir les bons gestes.','Fleurs, eau, pas d\'insecticide, prévenir un adulte pour un essaim.','Affiche de classe sur les gestes pour les abeilles.']];
+var COMPET=['Pratiquer des démarches scientifiques : observer, décrire, questionner.','Décrire le cycle de vie d\'un être vivant (développement des êtres vivants).','Identifier des interactions entre les êtres vivants et leur milieu (fleurs, insectes, fruits).','Comprendre le rôle de la biodiversité et les gestes de protection de l\'environnement.','S\'approprier des outils et des méthodes : lire un schéma, un calendrier, une coupe.','Langue et culture régionales : vocabulaire du vivant à La Réunion.'];
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+
+var LEXIQUE=[['abeille','mouch a miel'],['fleur','fler'],['miel','miel'],['insecte','bibit'],['letchi','letchi'],['ruche','kaz mouch a miel']];
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','La durée de chaque leçon est réaliste en classe.','Les corrigés et les fiches enseignant sont utilisables tels quels.','Les compétences visées correspondent aux programmes en vigueur.','Les faits scientifiques sont exacts (durées, calendrier des miels, altitudes).','Le lexique créole respecte la graphie de l\'Académie.','Je l\'utiliserais dans ma classe (oui, avec modifications, non) et pourquoi.'];
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 20 à 30 minutes, cycle 3, sciences et technologie (le vivant, la biodiversité). À relire et à adapter avant usage.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, un schéma, 2 activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
