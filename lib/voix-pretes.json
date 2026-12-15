@@ -914,5 +914,1301 @@
  "phrases/aster-mi-konpran/fr": {
   "duree": 1.62,
   "taille": 19793
+ },
+ "sirandanes/la-boush/fr": {
+  "duree": 2.4,
+  "taille": 29197
+ },
+ "sirandanes/lo-dan/fr": {
+  "duree": 3.4,
+  "taille": 41109
+ },
+ "sirandanes/lo-vant/fr": {
+  "duree": 3.29,
+  "taille": 39855
+ },
+ "sirandanes/lo-zye/fr": {
+  "duree": 3.37,
+  "taille": 40796
+ },
+ "sirandanes/lo-zye-2/fr": {
+  "duree": 3.63,
+  "taille": 43930
+ },
+ "sirandanes/lo-zong/fr": {
+  "duree": 4.21,
+  "taille": 50827
+ },
+ "sirandanes/lo-pye/fr": {
+  "duree": 4.39,
+  "taille": 53021
+ },
+ "sirandanes/la-tet/fr": {
+  "duree": 3.55,
+  "taille": 42990
+ },
+ "sirandanes/bishik/fr": {
+  "duree": 4.08,
+  "taille": 49259
+ },
+ "sirandanes/bishik-2/fr": {
+  "duree": 4.47,
+  "taille": 53961
+ },
+ "sirandanes/lo-kok/fr": {
+  "duree": 2.48,
+  "taille": 30138
+ },
+ "sirandanes/koshon/fr": {
+  "duree": 2.51,
+  "taille": 30451
+ },
+ "sirandanes/krevet/fr": {
+  "duree": 4.94,
+  "taille": 59604
+ },
+ "sirandanes/tete-vash/fr": {
+  "duree": 2.59,
+  "taille": 31391
+ },
+ "sirandanes/tete-vash-2/fr": {
+  "duree": 3.32,
+  "taille": 40169
+ },
+ "sirandanes/lo-shien-i-manz-dann-marmit/fr": {
+  "duree": 3.11,
+  "taille": 37661
+ },
+ "sirandanes/in-zef/fr": {
+  "duree": 2.14,
+  "taille": 26063
+ },
+ "sirandanes/zourit/fr": {
+  "duree": 1.31,
+  "taille": 16031
+ },
+ "sirandanes/leskargo/fr": {
+  "duree": 3.68,
+  "taille": 44557
+ },
+ "sirandanes/leskargo-2/fr": {
+  "duree": 3.81,
+  "taille": 46125
+ },
+ "sirandanes/zarenye/fr": {
+  "duree": 3.24,
+  "taille": 39228
+ },
+ "sirandanes/mous-jone/fr": {
+  "duree": 1.85,
+  "taille": 22614
+ },
+ "sirandanes/lo-pou/fr": {
+  "duree": 3.79,
+  "taille": 45811
+ },
+ "sirandanes/gronouy/fr": {
+  "duree": 2.14,
+  "taille": 26063
+ },
+ "sirandanes/zangi/fr": {
+  "duree": 1.72,
+  "taille": 21047
+ },
+ "sirandanes/bef/fr": {
+  "duree": 3.06,
+  "taille": 37034
+ },
+ "sirandanes/zezye-poul/fr": {
+  "duree": 2.77,
+  "taille": 33586
+ },
+ "sirandanes/la-moru/fr": {
+  "duree": 4.0,
+  "taille": 48319
+ },
+ "sirandanes/la-moru-2/fr": {
+  "duree": 4.55,
+  "taille": 54902
+ },
+ "sirandanes/boukane/fr": {
+  "duree": 4.1,
+  "taille": 49573
+ },
+ "sirandanes/sardine/fr": {
+  "duree": 5.46,
+  "taille": 65873
+ },
+ "sirandanes/kari-brinzel/fr": {
+  "duree": 2.17,
+  "taille": 26376
+ },
+ "sirandanes/dori/fr": {
+  "duree": 3.21,
+  "taille": 38915
+ },
+ "sirandanes/marmit-dori/fr": {
+  "duree": 3.4,
+  "taille": 41109
+ },
+ "sirandanes/moulin-kafe/fr": {
+  "duree": 5.25,
+  "taille": 63365
+ },
+ "sirandanes/farine/fr": {
+  "duree": 3.06,
+  "taille": 37034
+ },
+ "sirandanes/fourshet/fr": {
+  "duree": 3.11,
+  "taille": 37661
+ },
+ "sirandanes/bonbon/fr": {
+  "duree": 6.9,
+  "taille": 83114
+ },
+ "sirandanes/fey-fig/fr": {
+  "duree": 2.4,
+  "taille": 29197
+ },
+ "sirandanes/kann/fr": {
+  "duree": 1.25,
+  "taille": 15405
+ },
+ "sirandanes/koko/fr": {
+  "duree": 1.38,
+  "taille": 16972
+ },
+ "sirandanes/koko-2/fr": {
+  "duree": 3.94,
+  "taille": 47692
+ },
+ "sirandanes/koko-3/fr": {
+  "duree": 4.44,
+  "taille": 53648
+ },
+ "sirandanes/letshi/fr": {
+  "duree": 3.16,
+  "taille": 38288
+ },
+ "sirandanes/gronad/fr": {
+  "duree": 3.71,
+  "taille": 44871
+ },
+ "sirandanes/piman/fr": {
+  "duree": 2.25,
+  "taille": 27316
+ },
+ "sirandanes/zavoka/fr": {
+  "duree": 3.32,
+  "taille": 40169
+ },
+ "sirandanes/zoinion/fr": {
+  "duree": 2.66,
+  "taille": 32332
+ },
+ "sirandanes/mayi/fr": {
+  "duree": 4.57,
+  "taille": 55215
+ },
+ "sirandanes/mayi-2/fr": {
+  "duree": 2.3,
+  "taille": 27943
+ },
+ "sirandanes/betrav/fr": {
+  "duree": 3.6,
+  "taille": 43617
+ },
+ "sirandanes/tomat/fr": {
+  "duree": 2.51,
+  "taille": 30451
+ },
+ "sirandanes/shanpinion/fr": {
+  "duree": 1.83,
+  "taille": 22301
+ },
+ "sirandanes/pistas/fr": {
+  "duree": 2.74,
+  "taille": 33272
+ },
+ "sirandanes/konbava/fr": {
+  "duree": 2.38,
+  "taille": 28884
+ },
+ "sirandanes/baba-fig/fr": {
+  "duree": 3.03,
+  "taille": 36720
+ },
+ "sirandanes/rezime-banane/fr": {
+  "duree": 3.08,
+  "taille": 37347
+ },
+ "sirandanes/zanana/fr": {
+  "duree": 2.4,
+  "taille": 29197
+ },
+ "sirandanes/papay/fr": {
+  "duree": 4.68,
+  "taille": 56469
+ },
+ "sirandanes/sitrouy/fr": {
+  "duree": 3.24,
+  "taille": 39228
+ },
+ "sirandanes/zanblon/fr": {
+  "duree": 2.4,
+  "taille": 29197
+ },
+ "sirandanes/tamarin/fr": {
+  "duree": 1.33,
+  "taille": 16345
+ },
+ "sirandanes/jak/fr": {
+  "duree": 2.66,
+  "taille": 32332
+ },
+ "sirandanes/la-klosh/fr": {
+  "duree": 1.72,
+  "taille": 21047
+ },
+ "sirandanes/la-mesh-la-lanp/fr": {
+  "duree": 3.06,
+  "taille": 37034
+ },
+ "sirandanes/lo-tinm/fr": {
+  "duree": 3.6,
+  "taille": 43617
+ },
+ "sirandanes/lo-klou/fr": {
+  "duree": 2.51,
+  "taille": 30451
+ },
+ "sirandanes/larozoir/fr": {
+  "duree": 2.46,
+  "taille": 29824
+ },
+ "sirandanes/robine/fr": {
+  "duree": 4.21,
+  "taille": 50827
+ },
+ "sirandanes/la-rou-loto/fr": {
+  "duree": 3.81,
+  "taille": 46125
+ },
+ "sirandanes/shapo/fr": {
+  "duree": 3.97,
+  "taille": 48005
+ },
+ "sirandanes/lalianse/fr": {
+  "duree": 2.35,
+  "taille": 28570
+ },
+ "sirandanes/lo-syel/fr": {
+  "duree": 5.72,
+  "taille": 69008
+ },
+ "sirandanes/la-rivyer/fr": {
+  "duree": 3.03,
+  "taille": 36720
+ },
+ "sirandanes/do-lo/fr": {
+  "duree": 5.9,
+  "taille": 71202
+ },
+ "sirandanes/grenad/fr": {
+  "duree": 3.16,
+  "taille": 38288
+ },
+ "sirandanes/kolie-mon-gromomon-na-set-kouler/fr": {
+  "duree": 2.93,
+  "taille": 35467
+ },
+ "enfants/ote/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "enfants/lela/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "enfants/nartrouv/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "enfants/siouple/fr": {
+  "duree": 0.89,
+  "taille": 11016
+ },
+ "enfants/monmon/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "enfants/gramoun/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "enfants/marmay/fr": {
+  "duree": 0.57,
+  "taille": 7254
+ },
+ "enfants/dada/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "enfants/dalon/fr": {
+  "duree": 0.6,
+  "taille": 7568
+ },
+ "enfants/fanm/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "enfants/boug/fr": {
+  "duree": 0.55,
+  "taille": 6941
+ },
+ "enfants/doudou/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "enfants/kari/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "enfants/grin/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "enfants/sokolatine/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "enfants/bringel/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "enfants/krever/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "enfants/lezar/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "enfants/bourik/fr": {
+  "duree": 0.57,
+  "taille": 7254
+ },
+ "enfants/fenwar/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "enfants/farine/fr": {
+  "duree": 1.15,
+  "taille": 14151
+ },
+ "enfants/bordmer/fr": {
+  "duree": 1.23,
+  "taille": 15091
+ },
+ "enfants/somin/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "enfants/war/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "enfants/ekout/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "enfants/rode/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "enfants/take/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "enfants/shavire/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "enfants/ekol/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "enfants/kanet/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/kari/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/kann/fr": {
+  "duree": 1.23,
+  "taille": 15091
+ },
+ "mots-pei/koko/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "mots-pei/mayi/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/poul/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "mots-pei/shat/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "mots-pei/goni/fr": {
+  "duree": 1.33,
+  "taille": 16345
+ },
+ "mots-pei/rosh/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/kafe/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "mots-pei/sega/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/lanp/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/bato/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "mots-pei/dori/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "mots-pei/bouji/fr": {
+  "duree": 0.89,
+  "taille": 11016
+ },
+ "mots-pei/kabri/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/piman/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "mots-pei/tomat/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "mots-pei/papay/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/achar/fr": {
+  "duree": 1.07,
+  "taille": 13210
+ },
+ "mots-pei/kalou/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/pilon/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "mots-pei/kanar/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/shien/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "mots-pei/zoizo/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "mots-pei/sosis/fr": {
+  "duree": 1.07,
+  "taille": 13210
+ },
+ "mots-pei/dalon/fr": {
+  "duree": 1.57,
+  "taille": 19166
+ },
+ "mots-pei/kabar/fr": {
+  "duree": 1.23,
+  "taille": 15091
+ },
+ "mots-pei/shapo/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "mots-pei/zangi/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "mots-pei/pikan/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/fanal/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/soley/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/rougay/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/zanana/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/zourit/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/bishik/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "mots-pei/zavoka/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "mots-pei/pistas/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/gronad/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/marmit/fr": {
+  "duree": 1.12,
+  "taille": 13837
+ },
+ "mots-pei/koshon/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "mots-pei/bourik/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "mots-pei/kalbas/fr": {
+  "duree": 1.12,
+  "taille": 13837
+ },
+ "mots-pei/lakour/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/marmay/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "mots-pei/zanfan/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "mots-pei/lontan/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "mots-pei/moukat/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/zarlor/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "mots-pei/larzan/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "mots-pei/maloya/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/bonbon/fr": {
+  "duree": 2.27,
+  "taille": 27630
+ },
+ "mots-pei/farine/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/bertel/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/vavang/fr": {
+  "duree": 1.93,
+  "taille": 23555
+ },
+ "mots-pei/letshi/fr": {
+  "duree": 0.89,
+  "taille": 11016
+ },
+ "mots-pei/krevet/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "mots-pei/betrav/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "mots-pei/papang/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "mots-pei/tektek/fr": {
+  "duree": 1.15,
+  "taille": 14151
+ },
+ "mots-pei/karang/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "mots-pei/gramoun/fr": {
+  "duree": 2.19,
+  "taille": 26689
+ },
+ "mots-pei/zistoir/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/konbava/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/tamarin/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "mots-pei/zanblon/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "mots-pei/zoinion/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "mots-pei/sitrouy/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "mots-pei/larmoir/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/ferblan/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "mots-pei/gronouy/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "mots-pei/samousa/fr": {
+  "duree": 1.88,
+  "taille": 22928
+ },
+ "mots-pei/boukane/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "mots-pei/brinzel/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "apprendre/ote/fr": {
+  "duree": 2.17,
+  "taille": 26376
+ },
+ "apprendre/kwelafe/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/aio/fr": {
+  "duree": 1.46,
+  "taille": 17912
+ },
+ "apprendre/te/fr": {
+  "duree": 1.8,
+  "taille": 21987
+ },
+ "apprendre/tansion/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/pangar/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "apprendre/kosa/fr": {
+  "duree": 0.47,
+  "taille": 6000
+ },
+ "apprendre/kansa/fr": {
+  "duree": 0.37,
+  "taille": 4747
+ },
+ "apprendre/akoz/fr": {
+  "duree": 2.04,
+  "taille": 24809
+ },
+ "apprendre/terla/fr": {
+  "duree": 1.12,
+  "taille": 13837
+ },
+ "apprendre/aster/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/aprela/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/rienk/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/afon/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/bonpe/fr": {
+  "duree": 0.89,
+  "taille": 11016
+ },
+ "apprendre/tilamp-tilamp/fr": {
+  "duree": 2.17,
+  "taille": 26376
+ },
+ "apprendre/gayar/fr": {
+  "duree": 2.87,
+  "taille": 34840
+ },
+ "apprendre/dalon/fr": {
+  "duree": 0.52,
+  "taille": 6627
+ },
+ "apprendre/marmay/fr": {
+  "duree": 0.57,
+  "taille": 7254
+ },
+ "apprendre/gramoun/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "apprendre/monmon/fr": {
+  "duree": 1.72,
+  "taille": 21047
+ },
+ "apprendre/dada/fr": {
+  "duree": 0.97,
+  "taille": 11956
+ },
+ "apprendre/anou/fr": {
+  "duree": 0.55,
+  "taille": 6941
+ },
+ "apprendre/nout/fr": {
+  "duree": 1.44,
+  "taille": 17599
+ },
+ "apprendre/lontan/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "apprendre/zordi/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/komela/fr": {
+  "duree": 1.85,
+  "taille": 22614
+ },
+ "apprendre/ziskakan/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/pei/fr": {
+  "duree": 1.54,
+  "taille": 18853
+ },
+ "apprendre/somin/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/fenwar/fr": {
+  "duree": 2.01,
+  "taille": 24495
+ },
+ "apprendre/parl/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/jure/fr": {
+  "duree": 2.22,
+  "taille": 27003
+ },
+ "apprendre/mezure/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/gingn/fr": {
+  "duree": 1.93,
+  "taille": 23555
+ },
+ "apprendre/lezar/fr": {
+  "duree": 0.89,
+  "taille": 11016
+ },
+ "apprendre/bitasion/fr": {
+  "duree": 2.4,
+  "taille": 29197
+ },
+ "apprendre/zafer/fr": {
+  "duree": 1.67,
+  "taille": 20420
+ },
+ "apprendre/moukate/fr": {
+  "duree": 1.78,
+  "taille": 21674
+ },
+ "apprendre/bekabir/fr": {
+  "duree": 2.09,
+  "taille": 25436
+ },
+ "apprendre/traka/fr": {
+  "duree": 1.88,
+  "taille": 22928
+ },
+ "apprendre/kozman/fr": {
+  "duree": 1.88,
+  "taille": 22928
+ },
+ "apprendre/sobatkoz/fr": {
+  "duree": 1.93,
+  "taille": 23555
+ },
+ "apprendre/ladilafe/fr": {
+  "duree": 1.93,
+  "taille": 23555
+ },
+ "apprendre/fonnker/fr": {
+  "duree": 1.91,
+  "taille": 23241
+ },
+ "apprendre/maloya/fr": {
+  "duree": 2.19,
+  "taille": 26689
+ },
+ "apprendre/kabar/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/zarlor/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/alon/fr": {
+  "duree": 1.2,
+  "taille": 14778
+ },
+ "apprendre/ali/fr": {
+  "duree": 0.6,
+  "taille": 7568
+ },
+ "apprendre/anpare/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/bondie/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/bourik/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "apprendre/bordmer/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "apprendre/boug/fr": {
+  "duree": 0.6,
+  "taille": 7568
+ },
+ "apprendre/desord/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "apprendre/doudou/fr": {
+  "duree": 1.57,
+  "taille": 19166
+ },
+ "apprendre/ekout/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/ekol/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/foutan/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/farine/fr": {
+  "duree": 1.07,
+  "taille": 13210
+ },
+ "apprendre/fanm/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/ganye/fr": {
+  "duree": 1.15,
+  "taille": 14151
+ },
+ "apprendre/grin/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "apprendre/gete/fr": {
+  "duree": 1.91,
+  "taille": 23241
+ },
+ "apprendre/kanet/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/kari/fr": {
+  "duree": 2.19,
+  "taille": 26689
+ },
+ "apprendre/nener/fr": {
+  "duree": 1.83,
+  "taille": 22301
+ },
+ "apprendre/nafer/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "apprendre/pirat/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/pourvike/fr": {
+  "duree": 1.33,
+  "taille": 16345
+ },
+ "apprendre/perse/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/rode/fr": {
+  "duree": 0.76,
+  "taille": 9449
+ },
+ "apprendre/siouple/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/sakouye/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "apprendre/sokolatine/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/shavire/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/ti/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "apprendre/totoshe/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/take/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "apprendre/ve/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "apprendre/viraz/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "apprendre/war/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/zot/fr": {
+  "duree": 0.52,
+  "taille": 6627
+ },
+ "apprendre/kanar/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/ni/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "apprendre/ponn/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/kouto/fr": {
+  "duree": 0.55,
+  "taille": 6941
+ },
+ "apprendre/salad/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/ke/fr": {
+  "duree": 0.6,
+  "taille": 7568
+ },
+ "apprendre/martin/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "apprendre/tek-tek/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/karay/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/sosis/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/lamori/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/doubout/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/ver/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/kui/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "apprendre/pli/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "apprendre/bwa/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/karo/fr": {
+  "duree": 0.5,
+  "taille": 6314
+ },
+ "apprendre/rasine/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/brile/fr": {
+  "duree": 0.81,
+  "taille": 10076
+ },
+ "apprendre/dolo/fr": {
+  "duree": 0.37,
+  "taille": 4747
+ },
+ "apprendre/zo/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/ker/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/golet/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/dofe/fr": {
+  "duree": 0.52,
+  "taille": 6627
+ },
+ "apprendre/bibron/fr": {
+  "duree": 0.71,
+  "taille": 8822
+ },
+ "apprendre/tantine/fr": {
+  "duree": 0.73,
+  "taille": 9135
+ },
+ "apprendre/bato/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "apprendre/tete/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "apprendre/batay/fr": {
+  "duree": 0.91,
+  "taille": 11329
+ },
+ "apprendre/fe/fr": {
+  "duree": 0.5,
+  "taille": 6314
+ },
+ "apprendre/kare/fr": {
+  "duree": 0.57,
+  "taille": 7254
+ },
+ "apprendre/blag/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/pake/fr": {
+  "duree": 0.55,
+  "taille": 6941
+ },
+ "apprendre/domin/fr": {
+  "duree": 0.63,
+  "taille": 7881
+ },
+ "apprendre/rezon/fr": {
+  "duree": 0.65,
+  "taille": 8195
+ },
+ "apprendre/doner/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "apprendre/kouyon/fr": {
+  "duree": 0.68,
+  "taille": 8508
+ },
+ "apprendre/met/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/zardin/fr": {
+  "duree": 0.84,
+  "taille": 10389
+ },
+ "apprendre/lendormi/fr": {
+  "duree": 1.04,
+  "taille": 12897
+ },
+ "apprendre/fey/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/papiyon/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/kann/fr": {
+  "duree": 1.23,
+  "taille": 15091
+ },
+ "apprendre/rivyer/fr": {
+  "duree": 1.1,
+  "taille": 13524
+ },
+ "apprendre/zourit/fr": {
+  "duree": 0.99,
+  "taille": 12270
+ },
+ "apprendre/krab/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "apprendre/lamer/fr": {
+  "duree": 0.94,
+  "taille": 11643
+ },
+ "apprendre/lalin/fr": {
+  "duree": 0.86,
+  "taille": 10703
+ },
+ "apprendre/lo/fr": {
+  "duree": 0.52,
+  "taille": 6627
+ },
+ "apprendre/mwin/fr": {
+  "duree": 1.25,
+  "taille": 15405
+ },
+ "apprendre/domoun/fr": {
+  "duree": 1.02,
+  "taille": 12583
+ },
+ "apprendre/mi/fr": {
+  "duree": 0.5,
+  "taille": 6314
+ },
+ "apprendre/li/fr": {
+  "duree": 1.31,
+  "taille": 16031
+ },
+ "apprendre/nou/fr": {
+  "duree": 1.12,
+  "taille": 13837
+ },
+ "apprendre/in/fr": {
+  "duree": 1.23,
+  "taille": 15091
+ },
+ "apprendre/bann/fr": {
+  "duree": 1.25,
+  "taille": 15405
+ },
+ "apprendre/bonzour/fr": {
+  "duree": 0.78,
+  "taille": 9762
+ },
+ "apprendre/koman/fr": {
+  "duree": 0.47,
+  "taille": 6000
+ },
+ "apprendre/kisa/fr": {
+  "duree": 0.52,
+  "taille": 6627
  }
 }
