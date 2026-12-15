@@ -1,0 +1,918 @@
+{
+ "phrases/a-dezer-le-bon/fr": {
+  "duree": 1.64,
+  "taille": 20420
+ },
+ "phrases/ah-i-fe-plezir-antann-sa/fr": {
+  "duree": 2.17,
+  "taille": 26689
+ },
+ "phrases/akoz-mi-te-kone-pa/fr": {
+  "duree": 1.28,
+  "taille": 16345
+ },
+ "phrases/akoz-mi-te-prese/fr": {
+  "duree": 1.28,
+  "taille": 16345
+ },
+ "phrases/akoz-mi-travay/fr": {
+  "duree": 1.1,
+  "taille": 14151
+ },
+ "phrases/akoz-ou-vien-pa/fr": {
+  "duree": 1.06,
+  "taille": 13524
+ },
+ "phrases/ala-alala/fr": {
+  "duree": 0.79,
+  "taille": 10389
+ },
+ "phrases/an-brez-an-brez-de-feu/fr": {
+  "duree": 1.18,
+  "taille": 15091
+ },
+ "phrases/an-foukade-fougade/fr": {
+  "duree": 1.78,
+  "taille": 22301
+ },
+ "phrases/an-misouk/fr": {
+  "duree": 0.96,
+  "taille": 12270
+ },
+ "phrases/an-respe/fr": {
+  "duree": 0.73,
+  "taille": 9762
+ },
+ "phrases/ansort-azot/fr": {
+  "duree": 1.2,
+  "taille": 15091
+ },
+ "phrases/aster-le-bon/fr": {
+  "duree": 1.37,
+  "taille": 16031
+ },
+ "phrases/aster-le-ler-manze/fr": {
+  "duree": 1.59,
+  "taille": 19793
+ },
+ "phrases/aster-mi-le-okupe/fr": {
+  "duree": 1.63,
+  "taille": 20420
+ },
+ "phrases/aster-nou-sava/fr": {
+  "duree": 1.4,
+  "taille": 17599
+ },
+ "phrases/avek-ek/fr": {
+  "duree": 0.66,
+  "taille": 8822
+ },
+ "phrases/bann-banna/fr": {
+  "duree": 2.04,
+  "taille": 25122
+ },
+ "phrases/bat-kare/fr": {
+  "duree": 1.88,
+  "taille": 23241
+ },
+ "phrases/bonsoir-koman-i-le/fr": {
+  "duree": 1.6,
+  "taille": 20107
+ },
+ "phrases/bonsoir-la-fre-i-kok-asoir/fr": {
+  "duree": 2.53,
+  "taille": 31078
+ },
+ "phrases/bonsoir-ou-le-bien/fr": {
+  "duree": 1.41,
+  "taille": 17912
+ },
+ "phrases/bonzour-koman-i-le/fr": {
+  "duree": 1.58,
+  "taille": 19793
+ },
+ "phrases/bonzour-moin-le-bien-mersi-e-ou/fr": {
+  "duree": 2.7,
+  "taille": 33272
+ },
+ "phrases/bonzour-moin-le-la-mersi/fr": {
+  "duree": 2.19,
+  "taille": 27003
+ },
+ "phrases/dann-fon-la-kour/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/dann-loues/fr": {
+  "duree": 0.88,
+  "taille": 11329
+ },
+ "phrases/dann-malize/fr": {
+  "duree": 1.2,
+  "taille": 15405
+ },
+ "phrases/demin-mi-sava-bordmer/fr": {
+  "duree": 1.9,
+  "taille": 23555
+ },
+ "phrases/demin-nou-artrouv/fr": {
+  "duree": 1.52,
+  "taille": 19166
+ },
+ "phrases/demoun-domoun/fr": {
+  "duree": 0.54,
+  "taille": 7254
+ },
+ "phrases/detak-la-lang/fr": {
+  "duree": 1.12,
+  "taille": 14151
+ },
+ "phrases/donn-amoin-in-pe-dolo/fr": {
+  "duree": 0.99,
+  "taille": 12583
+ },
+ "phrases/eskiz-amoin-mi-rod-la-gar/fr": {
+  "duree": 2.14,
+  "taille": 26376
+ },
+ "phrases/fe-vavang-lespri/fr": {
+  "duree": 1.81,
+  "taille": 21047
+ },
+ "phrases/gabie-gabye/fr": {
+  "duree": 1.52,
+  "taille": 19166
+ },
+ "phrases/gingn-la-tranblad/fr": {
+  "duree": 1.16,
+  "taille": 14778
+ },
+ "phrases/gramoun-i-lev-granmatin/fr": {
+  "duree": 1.79,
+  "taille": 22301
+ },
+ "phrases/grat-grate/fr": {
+  "duree": 0.84,
+  "taille": 11016
+ },
+ "phrases/gro-zie/fr": {
+  "duree": 1.16,
+  "taille": 14778
+ },
+ "phrases/in-pe-selman/fr": {
+  "duree": 1.1,
+  "taille": 12583
+ },
+ "phrases/in-takon/fr": {
+  "duree": 1.76,
+  "taille": 21987
+ },
+ "phrases/in-taksi/fr": {
+  "duree": 0.81,
+  "taille": 10703
+ },
+ "phrases/in-ti-gine/fr": {
+  "duree": 0.52,
+  "taille": 6941
+ },
+ "phrases/kapkap-i-monte-desi-mwin/fr": {
+  "duree": 1.05,
+  "taille": 13524
+ },
+ "phrases/kisa-le-la/fr": {
+  "duree": 0.66,
+  "taille": 8822
+ },
+ "phrases/koman-i-le/fr": {
+  "duree": 1.03,
+  "taille": 13210
+ },
+ "phrases/koman-ou-fe/fr": {
+  "duree": 1.02,
+  "taille": 11643
+ },
+ "phrases/konbien-i-vo/fr": {
+  "duree": 1.62,
+  "taille": 20107
+ },
+ "phrases/kosa-ou-rod/fr": {
+  "duree": 1.08,
+  "taille": 13837
+ },
+ "phrases/kosa-sa-i-ve-dir/fr": {
+  "duree": 0.97,
+  "taille": 12583
+ },
+ "phrases/la-fre-i-tape-amwin/fr": {
+  "duree": 1.28,
+  "taille": 16031
+ },
+ "phrases/la-fre/fr": {
+  "duree": 0.8,
+  "taille": 10389
+ },
+ "phrases/la-gal/fr": {
+  "duree": 0.75,
+  "taille": 9762
+ },
+ "phrases/la-gar-le-pa-loin/fr": {
+  "duree": 1.03,
+  "taille": 13210
+ },
+ "phrases/lambians-la-le-mol/fr": {
+  "duree": 1.57,
+  "taille": 19793
+ },
+ "phrases/larg-lo-koze/fr": {
+  "duree": 1.55,
+  "taille": 19480
+ },
+ "phrases/le-bon-apre-travay/fr": {
+  "duree": 1.54,
+  "taille": 19166
+ },
+ "phrases/le-bon-ma-roul-dousman/fr": {
+  "duree": 2.14,
+  "taille": 25122
+ },
+ "phrases/le-bon-mem/fr": {
+  "duree": 1.0,
+  "taille": 12897
+ },
+ "phrases/le-bon-mi-konpran/fr": {
+  "duree": 1.38,
+  "taille": 17285
+ },
+ "phrases/le-bon-mi-le-rasire/fr": {
+  "duree": 1.97,
+  "taille": 22928
+ },
+ "phrases/le-bon-mi-sava/fr": {
+  "duree": 1.42,
+  "taille": 17912
+ },
+ "phrases/le-bon-mi-va-rode/fr": {
+  "duree": 1.88,
+  "taille": 23241
+ },
+ "phrases/le-bon-nou-sava/fr": {
+  "duree": 1.33,
+  "taille": 16658
+ },
+ "phrases/le-bon-pran-out-tan/fr": {
+  "duree": 1.48,
+  "taille": 18539
+ },
+ "phrases/le-bon/fr": {
+  "duree": 1.17,
+  "taille": 14778
+ },
+ "phrases/le-kat-er-moin-sink/fr": {
+  "duree": 1.45,
+  "taille": 18226
+ },
+ "phrases/le-kat-er/fr": {
+  "duree": 0.93,
+  "taille": 11956
+ },
+ "phrases/le-la/fr": {
+  "duree": 0.59,
+  "taille": 7881
+ },
+ "phrases/le-mol/fr": {
+  "duree": 1.54,
+  "taille": 19166
+ },
+ "phrases/le-normal-ek-plezir/fr": {
+  "duree": 1.74,
+  "taille": 21674
+ },
+ "phrases/li-kone-pa/fr": {
+  "duree": 1.65,
+  "taille": 20734
+ },
+ "phrases/li-koz-toultan/fr": {
+  "duree": 1.4,
+  "taille": 17599
+ },
+ "phrases/li-le-fatigue/fr": {
+  "duree": 2.32,
+  "taille": 27003
+ },
+ "phrases/li-le-la/fr": {
+  "duree": 1.67,
+  "taille": 20734
+ },
+ "phrases/li-sava-lekol/fr": {
+  "duree": 2.11,
+  "taille": 26063
+ },
+ "phrases/li-sava-travay/fr": {
+  "duree": 2.07,
+  "taille": 25749
+ },
+ "phrases/li-ve-ale/fr": {
+  "duree": 1.86,
+  "taille": 23241
+ },
+ "phrases/li-vien-pa/fr": {
+  "duree": 1.72,
+  "taille": 21360
+ },
+ "phrases/li-vien-taler/fr": {
+  "duree": 1.95,
+  "taille": 24182
+ },
+ "phrases/lo-mouton/fr": {
+  "duree": 0.74,
+  "taille": 9762
+ },
+ "phrases/lo-tan-le-kler/fr": {
+  "duree": 0.68,
+  "taille": 8822
+ },
+ "phrases/mersi-aster-mi-konpran/fr": {
+  "duree": 1.73,
+  "taille": 21674
+ },
+ "phrases/mersi-bokou/fr": {
+  "duree": 1.03,
+  "taille": 13210
+ },
+ "phrases/mersi-bon-zourne/fr": {
+  "duree": 1.48,
+  "taille": 18539
+ },
+ "phrases/mersi-ma-fe-atansion/fr": {
+  "duree": 1.84,
+  "taille": 22928
+ },
+ "phrases/mersi-mersi/fr": {
+  "duree": 0.77,
+  "taille": 10076
+ },
+ "phrases/mersi-mi-trakas-pi/fr": {
+  "duree": 1.73,
+  "taille": 21674
+ },
+ "phrases/mersi-moin-le-kontan-d-et-la/fr": {
+  "duree": 2.13,
+  "taille": 26376
+ },
+ "phrases/mersi-pou-ed-amoin/fr": {
+  "duree": 0.98,
+  "taille": 12583
+ },
+ "phrases/met-in-pe-piman/fr": {
+  "duree": 1.24,
+  "taille": 14464
+ },
+ "phrases/mi-apel-nadia/fr": {
+  "duree": 1.07,
+  "taille": 13837
+ },
+ "phrases/mi-aprann-kreol-aster/fr": {
+  "duree": 1.51,
+  "taille": 18853
+ },
+ "phrases/mi-aprann-kreol/fr": {
+  "duree": 1.52,
+  "taille": 18853
+ },
+ "phrases/mi-boug-aster/fr": {
+  "duree": 1.28,
+  "taille": 16031
+ },
+ "phrases/mi-em-a-ou/fr": {
+  "duree": 0.78,
+  "taille": 10076
+ },
+ "phrases/mi-em-aou-bonpe/fr": {
+  "duree": 1.37,
+  "taille": 17285
+ },
+ "phrases/mi-em-manz-kari/fr": {
+  "duree": 1.41,
+  "taille": 17599
+ },
+ "phrases/mi-kone-pa-ankor/fr": {
+  "duree": 1.17,
+  "taille": 14778
+ },
+ "phrases/mi-kone-pa/fr": {
+  "duree": 1.09,
+  "taille": 12583
+ },
+ "phrases/mi-konpran-in-pe/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/mi-konpran-pa-bien/fr": {
+  "duree": 1.3,
+  "taille": 16345
+ },
+ "phrases/mi-konpran-pa/fr": {
+  "duree": 1.1,
+  "taille": 13837
+ },
+ "phrases/mi-koz-in-pe/fr": {
+  "duree": 0.96,
+  "taille": 12270
+ },
+ "phrases/mi-koz-kreol/fr": {
+  "duree": 1.09,
+  "taille": 13837
+ },
+ "phrases/mi-le-dovan-baro/fr": {
+  "duree": 1.61,
+  "taille": 20107
+ },
+ "phrases/mi-le-la-kaz/fr": {
+  "duree": 1.35,
+  "taille": 15718
+ },
+ "phrases/mi-pey-an-mone/fr": {
+  "duree": 1.23,
+  "taille": 15405
+ },
+ "phrases/mi-pran-lo-kar/fr": {
+  "duree": 1.04,
+  "taille": 13210
+ },
+ "phrases/mi-prefer-poison/fr": {
+  "duree": 1.18,
+  "taille": 15091
+ },
+ "phrases/mi-rod-in-taksi/fr": {
+  "duree": 1.11,
+  "taille": 14151
+ },
+ "phrases/mi-rod-la-gar/fr": {
+  "duree": 1.41,
+  "taille": 16345
+ },
+ "phrases/mi-sava-bat-kare-bordmer/fr": {
+  "duree": 1.85,
+  "taille": 22928
+ },
+ "phrases/mi-sava-granmatin/fr": {
+  "duree": 1.51,
+  "taille": 18853
+ },
+ "phrases/mi-sava-marshe-forin/fr": {
+  "duree": 1.17,
+  "taille": 14778
+ },
+ "phrases/mi-sava-sin-dni/fr": {
+  "duree": 1.3,
+  "taille": 16345
+ },
+ "phrases/mi-sort-la-renyon/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/mi-sort-paris/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/mi-travay-lindi/fr": {
+  "duree": 1.2,
+  "taille": 15405
+ },
+ "phrases/mi-va-explik-aou/fr": {
+  "duree": 0.99,
+  "taille": 12583
+ },
+ "phrases/mi-va-repet/fr": {
+  "duree": 0.91,
+  "taille": 11643
+ },
+ "phrases/mi-ve-in-pe-dolo/fr": {
+  "duree": 1.04,
+  "taille": 13210
+ },
+ "phrases/mi-ve-konpran/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/mi-ve-manz-in-cari/fr": {
+  "duree": 1.33,
+  "taille": 16972
+ },
+ "phrases/mi-ve-manze/fr": {
+  "duree": 1.05,
+  "taille": 13524
+ },
+ "phrases/mi-ve-pa/fr": {
+  "duree": 0.98,
+  "taille": 12583
+ },
+ "phrases/mi-ve-zis-in-pe-dori/fr": {
+  "duree": 1.76,
+  "taille": 20420
+ },
+ "phrases/mi-vien-taler/fr": {
+  "duree": 1.11,
+  "taille": 14151
+ },
+ "phrases/moin-le-bien-mersi/fr": {
+  "duree": 1.43,
+  "taille": 17912
+ },
+ "phrases/moin-le-bien-zordi/fr": {
+  "duree": 1.22,
+  "taille": 15405
+ },
+ "phrases/moin-le-bien/fr": {
+  "duree": 0.72,
+  "taille": 9449
+ },
+ "phrases/moin-le-las/fr": {
+  "duree": 1.3,
+  "taille": 16345
+ },
+ "phrases/moin-le-malad/fr": {
+  "duree": 1.16,
+  "taille": 14778
+ },
+ "phrases/moin-mi-apel-lucas/fr": {
+  "duree": 1.78,
+  "taille": 22301
+ },
+ "phrases/moin-mi-aprann-kreol/fr": {
+  "duree": 1.67,
+  "taille": 21047
+ },
+ "phrases/moin-mi-ve-in-kafe/fr": {
+  "duree": 1.65,
+  "taille": 19166
+ },
+ "phrases/moin-osi-mi-em-aou/fr": {
+  "duree": 1.3,
+  "taille": 16345
+ },
+ "phrases/mon-frer-i-rest-dann-loues/fr": {
+  "duree": 1.8,
+  "taille": 22614
+ },
+ "phrases/mon-gate/fr": {
+  "duree": 0.8,
+  "taille": 10389
+ },
+ "phrases/mon-gozie-le-sek/fr": {
+  "duree": 1.95,
+  "taille": 24182
+ },
+ "phrases/mon-ker-i-bate-for-po-ou/fr": {
+  "duree": 1.56,
+  "taille": 19480
+ },
+ "phrases/mon-ker-i-deborde-ek-kontantman/fr": {
+  "duree": 1.76,
+  "taille": 21987
+ },
+ "phrases/mon-ker-i-plere/fr": {
+  "duree": 1.32,
+  "taille": 15405
+ },
+ "phrases/mon-ker-i-singne/fr": {
+  "duree": 1.0,
+  "taille": 12897
+ },
+ "phrases/mon-ker-la-bate-dann-mon-do/fr": {
+  "duree": 1.14,
+  "taille": 14464
+ },
+ "phrases/mon-ker-le-amare-ek-out-ker/fr": {
+  "duree": 1.35,
+  "taille": 16972
+ },
+ "phrases/mon-ker-le-gro/fr": {
+  "duree": 1.14,
+  "taille": 14464
+ },
+ "phrases/mon-lespoir-la-fane/fr": {
+  "duree": 1.47,
+  "taille": 18539
+ },
+ "phrases/mon-monmon-le-la-kaz/fr": {
+  "duree": 1.48,
+  "taille": 17285
+ },
+ "phrases/mon-papa-i-travay-isi/fr": {
+  "duree": 1.42,
+  "taille": 17912
+ },
+ "phrases/mon-ser-le-isi/fr": {
+  "duree": 1.14,
+  "taille": 14464
+ },
+ "phrases/mon-ser-le-la/fr": {
+  "duree": 0.85,
+  "taille": 11016
+ },
+ "phrases/mon-vant-i-kri/fr": {
+  "duree": 1.8,
+  "taille": 22301
+ },
+ "phrases/mwin-le-an-ler/fr": {
+  "duree": 1.01,
+  "taille": 12897
+ },
+ "phrases/mwin-le-fay-mon-kor-le-mol/fr": {
+  "duree": 0.86,
+  "taille": 11016
+ },
+ "phrases/mwin-le-la-po-ou/fr": {
+  "duree": 1.28,
+  "taille": 16345
+ },
+ "phrases/na-bonpe-demoun/fr": {
+  "duree": 1.54,
+  "taille": 17912
+ },
+ "phrases/na-d-moun/fr": {
+  "duree": 0.87,
+  "taille": 11329
+ },
+ "phrases/na-in-pe-mouvman-dann-kartie/fr": {
+  "duree": 2.21,
+  "taille": 27316
+ },
+ "phrases/na-poin-problem/fr": {
+  "duree": 1.1,
+  "taille": 14151
+ },
+ "phrases/na-poin/fr": {
+  "duree": 1.02,
+  "taille": 13210
+ },
+ "phrases/nana-na/fr": {
+  "duree": 1.62,
+  "taille": 20107
+ },
+ "phrases/nena-la-briz-zordi/fr": {
+  "duree": 1.4,
+  "taille": 17599
+ },
+ "phrases/nena-na-poin/fr": {
+  "duree": 1.66,
+  "taille": 20734
+ },
+ "phrases/ni-artrouv/fr": {
+  "duree": 0.64,
+  "taille": 8508
+ },
+ "phrases/non-mi-kone-pa/fr": {
+  "duree": 1.73,
+  "taille": 21674
+ },
+ "phrases/non-pa-zordi/fr": {
+  "duree": 1.38,
+  "taille": 17285
+ },
+ "phrases/nou-aprann/fr": {
+  "duree": 1.18,
+  "taille": 13524
+ },
+ "phrases/nou-artrouv-demin/fr": {
+  "duree": 1.02,
+  "taille": 13210
+ },
+ "phrases/nou-le-la-toultan/fr": {
+  "duree": 1.07,
+  "taille": 13837
+ },
+ "phrases/nou-sava-pa/fr": {
+  "duree": 0.94,
+  "taille": 12270
+ },
+ "phrases/nou-sava/fr": {
+  "duree": 1.27,
+  "taille": 16031
+ },
+ "phrases/nou-va-demann-in-moun/fr": {
+  "duree": 1.41,
+  "taille": 17599
+ },
+ "phrases/nou-ve-aprann/fr": {
+  "duree": 1.45,
+  "taille": 18226
+ },
+ "phrases/ote-koman-i-le/fr": {
+  "duree": 1.56,
+  "taille": 19480
+ },
+ "phrases/ote-kosa-larive/fr": {
+  "duree": 1.9,
+  "taille": 23555
+ },
+ "phrases/ou-konpran/fr": {
+  "duree": 0.62,
+  "taille": 8195
+ },
+ "phrases/ou-le-bien/fr": {
+  "duree": 0.84,
+  "taille": 11016
+ },
+ "phrases/ou-le-dann-mon-ker/fr": {
+  "duree": 1.17,
+  "taille": 14778
+ },
+ "phrases/ou-le-la/fr": {
+  "duree": 0.61,
+  "taille": 8195
+ },
+ "phrases/ou-le-lib-samdi/fr": {
+  "duree": 1.07,
+  "taille": 13524
+ },
+ "phrases/ou-na-la-mone/fr": {
+  "duree": 0.94,
+  "taille": 12270
+ },
+ "phrases/ou-pe-ed-amoin/fr": {
+  "duree": 0.7,
+  "taille": 9135
+ },
+ "phrases/ou-pe-koz-dousman/fr": {
+  "duree": 1.14,
+  "taille": 14464
+ },
+ "phrases/ou-pe-repete/fr": {
+  "duree": 0.9,
+  "taille": 11643
+ },
+ "phrases/ou-rod-in-taksi/fr": {
+  "duree": 1.08,
+  "taille": 13837
+ },
+ "phrases/ou-ve-boir/fr": {
+  "duree": 0.96,
+  "taille": 11016
+ },
+ "phrases/ousa-i-le-mon-kle/fr": {
+  "duree": 0.85,
+  "taille": 11016
+ },
+ "phrases/ousa-la-gar-i-le/fr": {
+  "duree": 0.83,
+  "taille": 10703
+ },
+ "phrases/ousa-ou-sava/fr": {
+  "duree": 0.61,
+  "taille": 8195
+ },
+ "phrases/ousa-oussa/fr": {
+  "duree": 0.31,
+  "taille": 4433
+ },
+ "phrases/out-bonte-i-toushe-mon-ker/fr": {
+  "duree": 1.79,
+  "taille": 22301
+ },
+ "phrases/pankor-ponkor/fr": {
+  "duree": 0.77,
+  "taille": 10076
+ },
+ "phrases/parske-mi-sa-tarde/fr": {
+  "duree": 1.49,
+  "taille": 18539
+ },
+ "phrases/parske-mi-sava-travay/fr": {
+  "duree": 1.23,
+  "taille": 15718
+ },
+ "phrases/pokoue-poukoue/fr": {
+  "duree": 0.73,
+  "taille": 8195
+ },
+ "phrases/reste-koik/fr": {
+  "duree": 2.29,
+  "taille": 27003
+ },
+ "phrases/sa-i-fe-lontan/fr": {
+  "duree": 1.18,
+  "taille": 15091
+ },
+ "phrases/sa-in-greg/fr": {
+  "duree": 2.13,
+  "taille": 26376
+ },
+ "phrases/sa-in-kamarad/fr": {
+  "duree": 0.93,
+  "taille": 11956
+ },
+ "phrases/sa-in-pilon/fr": {
+  "duree": 0.87,
+  "taille": 11329
+ },
+ "phrases/sa-le-a-ou/fr": {
+  "duree": 0.68,
+  "taille": 9135
+ },
+ "phrases/sa-le-in-pe-sher/fr": {
+  "duree": 1.16,
+  "taille": 14778
+ },
+ "phrases/sa-le-pa-tro-loin/fr": {
+  "duree": 1.09,
+  "taille": 13837
+ },
+ "phrases/sa-le-tro-sher-pou-moin/fr": {
+  "duree": 1.58,
+  "taille": 19793
+ },
+ "phrases/sa-mem/fr": {
+  "duree": 0.72,
+  "taille": 9449
+ },
+ "phrases/sa-monmon/fr": {
+  "duree": 0.65,
+  "taille": 8508
+ },
+ "phrases/shove-i-dres-dsi-la-tet/fr": {
+  "duree": 1.74,
+  "taille": 21674
+ },
+ "phrases/son-figuir-i-assize/fr": {
+  "duree": 1.61,
+  "taille": 20107
+ },
+ "phrases/tienbo-larg-pa/fr": {
+  "duree": 1.67,
+  "taille": 19480
+ },
+ "phrases/tienbo-mon-rin/fr": {
+  "duree": 2.38,
+  "taille": 29511
+ },
+ "phrases/toulbon-toudbon/fr": {
+  "duree": 1.46,
+  "taille": 18539
+ },
+ "phrases/trakas-pa-mi-le-la/fr": {
+  "duree": 1.67,
+  "taille": 20734
+ },
+ "phrases/wi-mi-donn-aou-sa/fr": {
+  "duree": 1.35,
+  "taille": 16972
+ },
+ "phrases/wi-mi-kone/fr": {
+  "duree": 0.99,
+  "taille": 12583
+ },
+ "phrases/wi-mi-konpran/fr": {
+  "duree": 1.13,
+  "taille": 14464
+ },
+ "phrases/wi-never-le-bon/fr": {
+  "duree": 1.4,
+  "taille": 17599
+ },
+ "phrases/yer-nou-te-la-kaz/fr": {
+  "duree": 1.81,
+  "taille": 22614
+ },
+ "phrases/zordi-le-fre/fr": {
+  "duree": 1.63,
+  "taille": 20420
+ },
+ "phrases/zordi-le-sho/fr": {
+  "duree": 1.79,
+  "taille": 21047
+ },
+ "phrases/zordi-mi-le-fay-la-fatig-pou-bez-amoin/fr": {
+  "duree": 3.67,
+  "taille": 43303
+ },
+ "phrases/zordi-mi-le-la-kaz/fr": {
+  "duree": 1.83,
+  "taille": 22928
+ },
+ "phrases/zordi-mi-pe-pa/fr": {
+  "duree": 1.56,
+  "taille": 19480
+ },
+ "phrases/zordi-nena-soley/fr": {
+  "duree": 1.53,
+  "taille": 19166
+ },
+ "phrases/zordi-nou-sava-marshe-forin/fr": {
+  "duree": 2.22,
+  "taille": 27630
+ },
+ "phrases/zot-le-bien/fr": {
+  "duree": 0.82,
+  "taille": 10703
+ },
+ "phrases/zot-ve-kan/fr": {
+  "duree": 1.02,
+  "taille": 11643
+ },
+ "phrases/aster-mi-konpran/fr": {
+  "duree": 1.54,
+  "taille": 18853
+ }
+}
