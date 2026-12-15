@@ -681,6 +681,8 @@ function guide() {
     [S.niv >= 3, 'Gagne de l’expérience pour monter de niveau : de nouvelles cultures s’ouvrent.'],
   ];
   const i = E.findIndex(q => !q[0]);
+  const libre = (i < 0 || i === E.length - 1) && window.FermeSimple && window.FermeSimple.butTxt ? window.FermeSimple.butTxt() : '';
+  if (libre) return { n: E.length, total: E.length, txt: libre };
   return i < 0 ? { n: E.length, total: E.length, txt: 'Continue : livre, soigne tes animaux et regarde le village vivre.' } : { n: i + 1, total: E.length, txt: E[i][1] };
 }
 const AIDE = `<h2>Comment jouer</h2>
@@ -693,7 +695,7 @@ const AIDE = `<h2>Comment jouer</h2>
 let guideTxt = '';
 function majTuto() {
   const c = $('coach'), g = guide(); if (!S || !g) { c.classList.add('cache'); return; }
-  const t = g.n >= g.total && g.txt.startsWith('Continue') ? '🎯 ' + g.txt : `🎯 Étape ${g.n}/${g.total} · ${g.txt}`;
+  const t = g.n >= g.total && (g.txt.startsWith('Continue') || window.FERME_SIMPLE) ? '🎯 ' + g.txt : `🎯 Étape ${g.n}/${g.total} · ${g.txt}`;
   if (t !== guideTxt) { guideTxt = t; c.querySelector('span').textContent = t; }
   $('coachOk').textContent = 'Aide'; c.classList.remove('cache');
 }
@@ -1065,7 +1067,7 @@ function dessinerBateauJeu(t) {
   else D.dessinerBateau(ctx, b.x, b.y, t, 1);
 }
 function rr(x, y, w, h, coul, r) { ctx.fillStyle = 'rgba(60,40,20,.5)'; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, w + 2, h + 2, 4); ctx.fill(); ctx.fillStyle = coul; ctx.beginPath(); ctx.roundRect(x, y, Math.max(2, w * r), h, 3); ctx.fill(); }
-function etiquette(x, y, txt) { ctx.save(); ctx.font = '800 15px "Baloo 2", system-ui, sans-serif'; const w = ctx.measureText(txt).width + 22; ctx.fillStyle = 'rgba(251,243,226,.95)'; ctx.strokeStyle = '#7a5232'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 14, w, 28, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5a3418'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1); ctx.restore(); }
+function etiquette(x, y, txt) { if (window.FERME_SIMPLE && S) { const m = /^Niv (\d+)$/.exec(txt); if (m && +m[1] > S.niv + 2) return; } ctx.save(); ctx.font = '800 15px "Baloo 2", system-ui, sans-serif'; const w = ctx.measureText(txt).width + 22; ctx.fillStyle = 'rgba(251,243,226,.95)'; ctx.strokeStyle = '#7a5232'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 14, w, 28, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5a3418'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1); ctx.restore(); }
 // un morceau de vrai champ : terre continue, longs sillons alignés d'une parcelle à l'autre, buttes, piquets aux coins
 function champParcelle(x, y, i, etat = {}) {
   const w = PARC.dx, h = PARC.dy, m = etat.arrose; ctx.save(); ctx.translate(x, y);
@@ -1084,7 +1086,7 @@ const FLEURS_SAUV = [];
 const PLANTES_POS = [[-44, -14], [0, -14], [44, -14], [-44, 16], [0, 16], [44, 16]];
 function dessinerParcelle(i, t) {
   const pos = parcPos(i); if (!dansVue(pos.x, pos.y, 100)) return;
-  if (i >= nbParcelles(S.niv)) { D.dessinerParcelleVerrouillee(ctx, pos.x, pos.y, PARC.w, PARC.h, nivParcelle(i)); return; }
+  if (i >= nbParcelles(S.niv)) { D.dessinerParcelleVerrouillee(ctx, pos.x, pos.y, PARC.w, PARC.h, window.FERME_SIMPLE && nivParcelle(i) > S.niv + 2 ? null : nivParcelle(i)); return; }
   const p = S.parcelles[i];
   champParcelle(pos.x, pos.y, i, { arrose: S.meteo.etat === 'pluie' || S.meteo.etat === 'orage' || !!S.eau?.irrig || (p?.arrose > 0 && now()-p.arrose < 120000) });
   if (cibleGlisse === i) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(142,222,88,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(pos.x - PARC.w / 2, pos.y - PARC.h / 2, PARC.w, PARC.h, 14); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -1448,6 +1450,8 @@ window.FermeAPI = {
   },
   jouerSon: (k, vol, v) => { try { return jouer(k, vol, v); } catch (x) { return false; } },
   fx: () => fx, EV, FX,
+  /* Passerelle pour kwfx-ferme-simple.js : le doigt qui montre, le but du moment, le panier surprise. */
+  guide, majTuto, ecran, parcPos, allerA, prog, nbParcelles: () => nbParcelles(S.niv), bat: id => BAT[id], gagnerPieces, gagnerXP, ajouter, avoir, xpNiveau: () => xpPourNiveau(S.niv), nouveautes, CULTURES, ITEMS, ORDRE_CULTURES, zoom: () => E, zoomFerme: () => EF, glisse: () => !!drag, graine: () => graine, sauver,
 };
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };
