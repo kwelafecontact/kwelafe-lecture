@@ -73,7 +73,8 @@ th{background:var(--miel2)}
 .fumee{animation:fum 2.4s ease-out infinite}
 @keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
 .fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
-</style>
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
 <style id="premium">
 :root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
 html,body{background:#f7f1e1}
@@ -143,7 +144,7 @@ tr:last-child td{border-bottom:0}
 td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
 @media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
 @media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
-</style>
+.schema svg ellipse[fill="#000"]{display:none}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -358,7 +359,7 @@ function bindTabs(p){
   tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
     tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
 }
-function bindTilt(root){
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
   root.querySelectorAll('.schema').forEach(function(sc){
     if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
     sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
