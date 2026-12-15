@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { executer, premier, stockage } from "@/lib/cf";
 import { cleValide } from "@/lib/voix";
 import { sessionAdmin } from "@/lib/admin";
+import { cheminVoixPrete, voixPrete } from "@/lib/voix-pretes";
 
 export const dynamic = "force-dynamic";
 const MAX = 8 * 1024 * 1024; // 8 Mo : largement de quoi tenir une phrase, même longue
@@ -12,12 +13,16 @@ function cleDe(parts: string[]) {
   return cleValide(c) ? c : null;
 }
 
-export async function GET(_req: NextRequest, ctx: { params: Promise<{ cle: string[] }> }) {
+export async function GET(req: NextRequest, ctx: { params: Promise<{ cle: string[] }> }) {
   const cle = cleDe((await ctx.params).cle);
   if (!cle) return new NextResponse("Clé invalide", { status: 400 });
   const r2 = await stockage();
   const obj = await r2.get(`voix/${cle}.mp3`);
-  if (!obj) return new NextResponse("Pas d'enregistrement", { status: 404 });
+  if (!obj) {
+    // Pas de prise au studio : on sert la voix prête, si elle existe.
+    if (voixPrete(cle)) return NextResponse.redirect(new URL(cheminVoixPrete(cle), req.url), 302);
+    return new NextResponse("Pas d'enregistrement", { status: 404 });
+  }
   return new NextResponse(obj.body as unknown as BodyInit, {
     headers: {
       "Content-Type": obj.httpMetadata?.contentType || "audio/mpeg",

@@ -4,6 +4,7 @@ import StudioVoix from "@/components/StudioVoix";
 import { sessionAdmin } from "@/lib/admin";
 import { tous } from "@/lib/cf";
 import { series } from "@/lib/voix";
+import { voixPretes } from "@/lib/voix-pretes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Studio des voix · Kwélafé" };
@@ -13,10 +14,12 @@ export default async function PageVoix() {
   const lignes = await tous<{ cle: string; duree: number; taille: number }>(
     "SELECT cle, duree, taille FROM voix").catch(() => []);
   const faits: Record<string, { duree: number; taille: number }> = {};
+  // Les voix prêtes d'abord, les prises du studio par-dessus.
+  for (const v of voixPretes()) faits[v.cle] = { duree: v.duree, taille: v.taille };
   for (const l of lignes) faits[l.cle] = { duree: l.duree, taille: l.taille };
 
-  const total = lignes.length;
-  const poids = lignes.reduce((s, l) => s + (l.taille || 0), 0);
+  const total = Object.keys(faits).length;
+  const poids = Object.values(faits).reduce((s, l) => s + (l.taille || 0), 0);
 
   return (
     <main className="page page-admin">
