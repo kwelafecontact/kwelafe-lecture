@@ -1,0 +1,6 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{create}=require('./camera.js'),graph=require('./scene-graph.js');
+test('projection modes and resize',()=>{for(const mode of ['2d','2.5d','3d']){const c=create({mode});a.equal(c.matrices().projection[11],mode==='3d'?-1:0);c.resize(800,400);a.equal(c.status().aspect,2);a.ok(c.matrices().view.every(Number.isFinite));}});
+test('invalid pose atomic',()=>{const c=create();const before=c.status();a.throws(()=>c.move([0,0,0],[0,0,0]));a.deepEqual(c.status(),before);a.throws(()=>c.resize(0,1));});
+test('smooth transition and delta clamp',()=>{const c=create();c.animate([2,5,10],[2,0,0],200);c.tick(1000);a.equal(c.status().position[0],1);c.tick(100);a.equal(c.status().position[0],2);a.equal(c.status().animating,false);});
+test('follow world hierarchy and terrain clearance',()=>{const g=graph.create();g.add({id:'p',position:[2,0,0]});g.add({id:'c',parent:'p',position:[3,0,0]});const c=create();c.follow(g,'c',[0,1,4],()=>8);a.deepEqual(c.status().target,[5,0,0]);a.deepEqual(c.status().position,[5,8.5,4]);});
+test('vertical view and defensive copies',()=>{const c=create({position:[0,10,0]});a.ok(c.matrices().view.every(Number.isFinite));c.status().position[1]=0;a.equal(c.status().position[1],10);});

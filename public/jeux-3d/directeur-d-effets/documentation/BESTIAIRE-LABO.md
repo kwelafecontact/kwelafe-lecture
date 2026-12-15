@@ -1,0 +1,75 @@
+# Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
+
+Statut : version 1.0, non Stable. Mesuré dans Chromium (rendu logiciel SwiftShader) seulement, non testé sur iPhone/iPad. Aucun moteur modifié. Ce n'est pas un jeu : aucune règle de jeu, aucune récompense.
+
+## Ce qui est implémenté
+- 23 espèces fabriquées par le code (`jeux/bestiaire-labo/kwelafe-bestiaire.js`, données dans `bestiaire-donnees.js`) : 8 papillons (papillon la pâture mâle et femelle, vanesse de Bourbon, salamide d'Augustine, danaïde de Goudot, monarque africain, eurema, azuré porte-queue), 5 libellules et demoiselles, guêpe jaune, abeille, 2 moustiques, 2 mouches, hanneton, coccinelle, cafard, fourmi.
+- Corps de révolution, ailes à contour courbe avec texture dessinée (taches, bordures, nervures, transparence), antennes, 6 pattes.
+- Vol : battements à la fréquence réelle de la fiche. Au-delà de 14 battements montrés par seconde, l'œil ne les suit plus : le modèle montre un flou de mouvement (ailes fantômes) au lieu de les mimer. Boutons de temps : Auto, Réel, 1/4, 1/10, 1/30, 1/100.
+- Comportements propres à chaque famille : papillon qui monte à chaque battement et plane, libellule en patrouille avec demi-tours et vol stationnaire, guêpe en zigzag, moustique lent et hésitant, mouche par saccades, coccinelle et hanneton qui marchent puis ouvrent les élytres et s'envolent.
+- Marche des marcheurs et pattes au sol : cinématique inverse à deux segments, allure en trépied alterné.
+- Fiche par espèce : chaque valeur est marquée `source` (publiée) ou `repère` (estimation à valider), plus une liste « À valider » et les sources.
+- Références visuelles : illustrations de KWélafé quand elles existent, et photos libres cherchées dans le navigateur par `iakwfx/references.js` (Wikimedia Commons, iNaturalist). Copie fidèle seulement si la licence le permet, sinon relevé seul.
+
+## Utiliser un insecte dans un jeu
+```js
+import * as THREE from '../commun/three.module.js';
+import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js';   // même instance de three
+const b = creer('abeille', { graine: 3, echelle: 1 });             // 1 unité = 1 cm
+b.zone = { cx: 0, cz: 0, r: 200, ymin: 30, ymax: 160 };            // où il peut aller
+scene.add(b.objet);
+// chaque image : b.maj(dt)
+```
+`b.regler({ ralenti: 'auto' | 0.25, etat: 'vol' | 'pose' })`. Brancher KwFX Perf (instancing, LOD) avant d'en mettre des dizaines dans une scène.
+
+## Limites connues, à dire honnêtement
+- Les modèles sont construits d'après les descriptions publiées (morphologie, couleurs). La bascule sur des photos de référence se fait dans le navigateur de la personne : le poste de travail de développement n'a pas pu télécharger d'images (Wikimedia a répondu 429). Les modèles n'ont donc pas été comparés photo par photo ici. À faire à l'ouverture, espèce par espèce.
+- « Bébête l'argent » : n'est pas le poisson d'argent (précisé par KWélafé le 12 déc.) ; le lépisme est supprimé, l'espèce réelle reste à identifier.
+- Désaccord de sources : couleur des taches de bordure de la femelle du papillon la pâture (blanche selon Wikipédia, jaune selon Futura et l'UICN). Signalé dans la fiche.
+- Fréquence de battement du moustique : sources divergentes (environ 480 à plus de 800 Hz). Valeur marquée `repère`.
+- Les 24 espèces ne sont pas « tous les insectes de l'île » : environ 28 papillons, 17 à 24 libellules, 12 moustiques, 9 à 10 mouches des fruits existent. Lot suivant : ajouter les espèces manquantes, les coléoptères et les punaises.
+- Pas de vrai décollage ni de pose sur une plante, pas d'interaction entre insectes.
+
+## Test
+`python3 tests/bestiaire-labo-browser.py` : 24 espèces construites et animées, flou et ralenti, marche, mise en page (paysage et portrait), section et boutons du Directeur.
+
+## Lot 1b : modèles recalés sur des photos et planches libres (12 décembre 2026)
+- Papillon la pâture : plages turquoise du mâle et taches crème de la femelle, d'après une planche Iconographia Zoologica (domaine public).
+- Anax empereur : couleurs confirmées sur une photo de Commons (abdomen bleu, thorax vert).
+- Guêpe jaune : ailes ambrées, corps orangé, pattes longues et orangées (photo CC BY-SA de Tapas Kumar Halder).
+- Moustique tigre : taches blanches sur les flancs de l'abdomen, dos noir (photo CDC, domaine public). Limite : les anneaux blancs des pattes ne sont pas encore dessinés.
+- Mouche domestique : yeux rouge sombre, thorax gris rayé, abdomen orangé (photo GFDL de Muhammad Mahdi Karim).
+- Limites : comparaison à l'œil sur captures d'écran (images non téléchargeables ici), 18 espèces restent à comparer, iNaturalist bloque le navigateur par vérification anti-robot.
+
+## Lot 1c : papillons et coléoptères recalés (12 décembre 2026)
+- Vanesse de Bourbon : brun, bande orange en biais, points blancs à l'apex, bord orange et ocelles rouges (photo prise à La Réunion, Jason Berger, CC BY 4.0).
+- Danaïde de Goudot : brun chaud sombre vers le corps, quelques points blancs, rangée de taches crème au bord de l'aile arrière (spécimen É. Hue et J. Kergourlay, CC BY-SA 4.0).
+- Monarque africain : orange chaud, apex noir à bande blanche, bords noirs à points blancs, taches noires de l'aile arrière (photo Jee et Rani Nature Photography, CC BY-SA 4.0).
+- Eurema : jaune vif, bordure sombre seulement à l'apex de l'aile avant (spécimen NSG group, CC0).
+- Azuré porte-queue : dessus bleu-violet gris, bord brun-gris (spécimens MHNT de Commons).
+- Coccinelle : 3 points par élytre plus un point commun, taches crème aux coins avant du thorax (photo CC BY-SA 3.0).
+- Salamide : seule la planche de Boisduval 1833 (domaine public) existe. Elle montre le dessous, brun et crème (feuille morte), qui n'est pas modélisé : seul le dessus nacré l'est.
+- Hanneton de la canne : aucune photo libre trouvée, modèle inchangé, à valider.
+- Limites : comparaison à l'œil sur captures d'écran, ailes arrière encore trop étroites pour la vanesse, dessous des ailes non modélisé.
+
+## Lot 1d (12 décembre 2026)
+Vanesse et salamide : ailes arrière élargies d'après la photo de Jason Berger. Abeille : thorax doré, abdomen orangé (photo Didier Descouens, CC BY-SA 4.0). Moustique commun : bandes plus discrètes (genre Culex, photo Alvesgaspar, CC BY-SA 3.0, Culex pipiens). Mouche des fruits : tête orangée, thorax sombre, abdomen orangé (photo Daniel Feliciano, CC BY-SA 4.0, Ceratitis capitata). Comparaison à l'œil sur captures. Reste à comparer : demoiselles, cafard, fourmi, lépisme. Non testé sur iPhone/iPad.
+
+Lépisme supprimé (12 déc.) : 23 espèces. Reste à comparer : demoiselles, cafard, fourmi.
+## Lot 1e (12 décembre 2026)
+Cafard : élytres acajou rougeâtre, pronotum plus clair à tache rousse, antennes plus longues, d'après la photo de Gary Alpert (CC BY 2.5, Periplaneta americana). Demoiselles : aucune photo libre de Pseudagrion punctum ni de Coenagriocnemis reuniensis sur Commons, modèles inchangés, à valider. Fourmi : brun roux au lieu de brun très sombre, d'après la photo de Penarc (CC BY-SA 4.0, Linepithema humile ; espèce signalée seulement, pas forcément la fourmi la plus courante). Comparaison à l'œil. Non testé sur iPhone/iPad.
+
+## Lot 2a : mouvements (12 décembre 2026)
+Marche : tangage latéral et petite montée à chaque pas (démarche en tripode), seulement quand l'insecte avance. Vol : inclinaison dans les virages d'après la vitesse de lacet mesurée, nez qui plonge à l'accélération et se relève au freinage, zigzag du moustique, trajectoires en arcs de l'abeille, descente amortie à l'atterrissage. Réglages choisis d'après le comportement connu de ces insectes, sans mesure sur des vidéos : à valider à l'œil. Test : 23 espèces × vol et marche, 300 pas, sans erreur. Non testé sur iPhone/iPad.
+
+## Lot 2b : passe sur les visuels (12 décembre 2026)
+Abeille : abdomen orangé à fines bandes sombres, bout sombre réduit (il était presque entièrement noir). Hanneton : pattes brun foncé et plus fines (elles étaient de gros blocs noirs). Contrôle sur captures des 23 espèces, à l'œil. Non testé sur iPhone/iPad.
+
+## Lot 2c : relecture des 23 captures (12 décembre 2026)
+Relecture espèce par espèce des captures. Corrections : cafard au corps plus épais et aux pattes plus courtes (moins « araignée »), azuré plus bleu-violet (`depart`, `base`). Constat sans correction faute de photo libre : ailes des papillons de la pâture, de la danaïde et de la monarque un peu étroites, dessous de la salamide non modélisé, arrière de l'abeille encore trop sombre, mouches (domestique, des fruits) aux proportions approximatives, demoiselles inchangées. Comparaison faite à l'œil sur captures Chromium (rendu logiciel), non testé sur iPhone/iPad.
+
+## Lot 2d : papillon la pâture d'après les photos de KWélafé (12 décembre 2026)
+Sept photos fournies par KWélafé (mâle noir à plages turquoise, femelle brune à plages bleu pâle, dessous brun à taches blanches). Mâle : bande de six cases sur l'aile avant, grande plage et rangée de sept taches sur l'arrière-aile, turquoise plus vif ; femelle : bleu pâle (et non crème), quatre taches avant, huit taches de bordure ; arrière-aile élargie, bord festonné et lobe arrondi (plus de longue queue). Le dessous des ailes n'est pas modélisé. Comparaison à l'œil sur captures Chromium, non testé sur iPhone/iPad.
+
+## Lot 2e : danaïdes d'après les photos de KWélafé (12 décembre 2026)
+Cinq photos fournies (dessus, dessous et vue de profil), qui montrent le monarque américain Danaus plexippus, pas une espèce de La Réunion : elles ont servi pour la forme et la structure seulement. Arrière-aile plus large et presque ronde (monarque africain et danaïde de Goudot), aile avant un peu plus large, bords noirs plus épais à doubles rangées de points blancs, veines fines. La couleur et les taches du monarque africain (Danaus chrysippus) restent celles relevées sur la photo de Commons. Dessous des ailes (jaune à veines brunes sur les photos) non modélisé. Comparaison à l'œil sur captures Chromium, non testé sur iPhone/iPad.

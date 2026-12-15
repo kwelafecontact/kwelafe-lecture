@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Labo KwFX Effets · Kwélafé Production</title><meta name="claude:search" content="Petit laboratoire d'effets visuels animés sur canvas 2D : volcan avec lave et braises, cascade à trois couches, explosion d'étincelles et faisceau laser. On choisit un effet, on règle la qualité, on touche ou glisse pour le déclencher. Fond sombre, lumières additives. Aussi appelé démo de particules.">
+<style>
+:root{--acc:#ffd35a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1620;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud,#titre,#panneau{position:fixed;background:rgba(10,20,30,.66);border-radius:14px}
+#hud{left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 12px);padding:9px 13px;font:600 13px/1.45 ui-monospace,Menlo,monospace}
+#hud b{color:var(--acc)}
+#titre{right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);padding:9px 13px;font-weight:700;font-size:14px}
+#titre small{display:block;font-weight:600;font-size:11px;opacity:.8}
+#panneau{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(760px,calc(100vw - 28px));padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ligne>span{flex:0 0 74px;font-size:12px;font-weight:700;opacity:.85}
+button{font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:0 13px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);touch-action:manipulation}
+button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
+#msg{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:rgba(10,20,30,.7);padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80vw;text-align:center}
+#pied{font-size:11px;opacity:.75;text-align:center}
+#pied a{color:var(--acc)}
+@media (max-width:640px){#titre{display:none}.ligne>span{flex:0 0 100%;font-size:11px;margin-bottom:-2px}button{min-height:40px;padding:0 10px;font-size:12px}#panneau{gap:5px;padding:8px 10px}#pied{display:none}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud">…</div>
+<div id="titre">Labo KwFX Effets<small>Kwélafé Production</small></div>
+<div id="msg"></div>
+<div id="panneau" data-kw-menu>
+  <div class="ligne"><span>Effet</span><button data-s="volcan" class="on">Volcan</button><button data-s="cascade">Cascade</button><button data-s="explosion">Explosion</button><button data-s="laser">Laser</button></div>
+  <div class="ligne"><span>Qualité</span><button data-q="1" class="on">Haute</button><button data-q=".6">Moyenne</button><button data-q=".3">Basse</button><button data-q="0">Coupé</button></div>
+  <div class="ligne"><span>Action</span><button id="bAct">Éruption</button><button id="bCopie">Copier le rapport</button></div>
+  <div id="pied">Glisse le doigt pour déplacer la lumière. Tout est fabriqué par code sur CET appareil, rien n'est envoyé. <a href="../../index.html">Studio</a> · kwelafeproduction.com</div>
+</div>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.KwFX_EFFETS, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), hud = document.getElementById('hud'), msg = document.getElementById('msg'), pan = document.getElementById('panneau');
+  var nom = 'volcan', qual = 1, S = null, joueur = { x: 0, y: 0, r: 8 }, W = 0, H = 0, haut = 0, fps = 60, dernier = 0, images = 0, evenements = 0, mesures = [];
+  var ACTIONS = { volcan: 'Éruption', cascade: 'Gerbe', explosion: 'Boum', laser: 'Tester le laser' };
+  function taille() { var d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); haut = H - pan.getBoundingClientRect().height - 24; }
+  function tf() { return W < 640 ? .2 : .1; }   /* en portrait, le haut de la chute reste sous le compteur */
+  function monter() {
+    var cx = W / 2, sol = Math.max(120, haut);
+    if (nom === 'volcan') { S = E.volcan({ x: cx, y: sol * .36, echelle: Math.max(2.2, Math.min(4, W / 260)), largeur: Math.min(W * .98, 700), hauteur: sol * .64 - 6 }); S.prechauffer(14); }
+    else if (nom === 'cascade') S = E.cascade({ x: cx, y: haut * tf(), hauteur: haut * (.78 - tf()), echelle: 4 });
+    else if (nom === 'explosion') { S = E.explosion({ x: cx, y: sol * .5, echelle: Math.max(2.5, Math.min(5, W / 240)) }); }
+    else S = E.laser({ a: { x: W * .12, y: sol * .35 }, b: { x: W * .88, y: sol * .65 } });
+    S.qualite(qual); joueur.x = cx; joueur.y = sol * .5; if (nom === 'explosion') S.declencher();
+  }
+  function dire(t) { msg.textContent = t; msg.style.opacity = 1; clearTimeout(dire.t); dire.t = setTimeout(function () { msg.style.opacity = 0; }, 1400); }
+  function action(x, y) {
+    evenements++;
+    if (nom === 'explosion') S.declencher(x, y);
+    else if (nom === 'volcan') { S.relancer(); S.braises.emettre(70, { x: S.coulee.a.x, y: S.coulee.a.y }); S.emetteurs.forEach(function (e) { if (e.nom === 'SplashFill') e.emettre(50, { x: S.coulee.a.x, y: S.coulee.a.y }); }); dire('Éruption : la lave repart du cratère'); }
+    else if (nom === 'cascade') { S.emetteurs.forEach(function (e) { if (e.nom === 'SplashDense') e.emettre(60, e.position); }); dire('Gerbe d\'eau'); }
+    else { joueur.x = (S.faisceau.a.x + S.faisceau.b.x) / 2; joueur.y = (S.faisceau.a.y + S.faisceau.b.y) / 2; }
+  }
+  function fond() {
+    var g = ctx.createLinearGradient(0, 0, 0, H), n = { volcan: ['#1a0d12', '#3b1810', '#0b0807'], cascade: ['#2b4a5a', '#16313c', '#0b1a22'], explosion: ['#0d1220', '#141b30', '#080b14'], laser: ['#080b14', '#12102a', '#06060f'] }[nom];
+    g.addColorStop(0, n[0]); g.addColorStop(.6, n[1]); g.addColorStop(1, n[2]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (nom === 'cascade') {   /* falaise de roche couverte de verdure, bassin d'eau */
+      var cx2 = W / 2, top = haut * tf(), pied = haut * .78, gw = Math.min(W * .2, 72);
+      var fd = ctx.createLinearGradient(0, top, 0, pied); fd.addColorStop(0, '#2c3a3a'); fd.addColorStop(1, '#12242b'); ctx.fillStyle = fd; ctx.fillRect(cx2 - gw - 12, top - 14, (gw + 12) * 2, pied - top + 14);   /* fond de la gorge, derrière l'eau */
+      [-1, 1].forEach(function (sg) {
+        var bord = sg > 0 ? W : 0, gr = ctx.createLinearGradient(0, top, 0, pied); gr.addColorStop(0, '#41503f'); gr.addColorStop(.5, '#2a3835'); gr.addColorStop(1, '#16232a');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(bord, top - 14);
+        for (var yy = top - 14; yy <= pied; yy += 12) ctx.lineTo(cx2 + sg * (gw + Math.sin(yy * .09 + sg) * 6 + Math.sin(yy * .23) * 3), yy);
+        ctx.lineTo(bord, pied); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; for (var k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(cx2 + sg * (gw + 10 + k * 34), top + 6); ctx.lineTo(cx2 + sg * (gw + 20 + k * 60), pied); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(70,140,70,.55)'; ctx.beginPath(); ctx.moveTo(bord, top - 14); for (var xx = 0; xx <= 1; xx += .1) ctx.lineTo(cx2 + sg * (gw - 4 + (W / 2 - gw) * xx * (sg > 0 ? 1 : 1)) , top - 14 + Math.sin(xx * 14 + sg) * 5 + 12); ctx.lineTo(cx2 + sg * (gw - 4), top - 14); ctx.closePath(); ctx.fill();
+      });
+      var eau = ctx.createLinearGradient(0, pied, 0, H); eau.addColorStop(0, '#2a7f8c'); eau.addColorStop(1, '#0d2f3a'); ctx.fillStyle = eau; ctx.fillRect(0, pied, W, H - pied);
+    }
+  }
+  function boucle(t) {
+    var dt = Math.min(.05, (t - dernier) / 1000 || .016); dernier = t; fps += (1 / Math.max(dt, .001) - fps) * .05;
+    S.maj(dt); fond(); S.dessiner(ctx);
+    if (nom === 'laser') { var e = S.verifier(joueur, dt); if (e) { evenements++; dire('Touché : retour doux, rien n\'est perdu'); } ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(joueur.x, joueur.y, joueur.r, 0, 6.2832); ctx.fill(); }
+    images++; if (images % 20 === 0) { mesures.push(fps); if (mesures.length > 120) mesures.shift(); }
+    hud.innerHTML = '<b>' + nom + '</b> · ' + fps.toFixed(0) + ' i/s<br>particules : <b>' + S.compte() + '</b> · qualité ' + qual;
+    requestAnimationFrame(boucle);
+  }
+  function choisir(n) { nom = n; document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', b.dataset.s === n); }); document.getElementById('bAct').textContent = ACTIONS[n]; monter(); }
+  document.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { choisir(b.dataset.s); }); });
+  document.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { qual = parseFloat(b.dataset.q); document.querySelectorAll('[data-q]').forEach(function (c) { c.classList.toggle('on', c === b); }); S.qualite(qual); }); });
+  document.getElementById('bAct').addEventListener('click', function () { action(W / 2, haut * .5); });
+  function rapport() { var m = mesures.length ? mesures.reduce(function (a, b) { return a + b; }, 0) / mesures.length : fps; return 'KwFX Effets ' + E.version + ' · ' + nom + ' · qualité ' + qual + ' · ' + m.toFixed(0) + ' i/s moyennes · ' + S.compte() + ' particules · ' + (navigator.userAgent || '') + ' · mesure sur CET appareil seulement'; }
+  document.getElementById('bCopie').addEventListener('click', function () { var r = rapport(); try { navigator.clipboard.writeText(r); dire('Rapport copié'); } catch (e) { dire(r); } });
+  function glisser(e) { if (e.target.closest && e.target.closest('#panneau')) return; var y = Math.min(e.clientY, haut); joueur.x = e.clientX; joueur.y = y; if (nom === 'explosion' && e.type === 'pointerdown') action(e.clientX, y); }
+  cv.addEventListener('pointerdown', glisser); cv.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') glisser(e); });
+  window.addEventListener('resize', function () { taille(); monter(); });
+  taille(); monter(); requestAnimationFrame(boucle);
+  window.__labo = { choisir: choisir, rapport: rapport, scene: function () { return S; }, etat: function () { return { nom: nom, particules: S.compte(), images: images, evenements: evenements, qualite: qual }; }, joueur: joueur };
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script></body></html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo KwFX Météo</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0e1d26;color:#f2ede1;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 28px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px;color:#ffd27a}
+p{margin:0 0 10px;color:#b9c8d3}
+.barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#14303d;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;margin:10px 0}
+.barre label{display:flex;align-items:center;gap:8px;min-height:44px}
+button,select{font:inherit;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#1b4252;color:#f2ede1;cursor:pointer}
+button[aria-pressed=true]{background:#e8a33d;color:#1b1204;border-color:transparent;font-weight:700}
+button.fort{background:#7a3bb8;border-color:transparent}
+input[type=range]{width:min(220px,44vw);accent-color:#e8a33d;min-height:44px}
+.scene{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#0a1820;border:1px solid rgba(255,255,255,.14)}
+@media (max-width:600px){.scene{aspect-ratio:4/3}}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#alerte{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 60px);padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;text-align:center;color:#fff;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#bulletin{margin-top:8px;padding:8px 14px;border-radius:12px;background:#14303d;border:1px solid rgba(255,255,255,.1);font-size:13px;color:#eef4f7;text-align:center;min-height:38px}
+.mes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+@media (max-width:820px){.mes{grid-template-columns:repeat(2,1fr)}}
+.mes div{background:#14303d;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px 10px}.mes small{display:block;color:#9fb1c4;font-size:12px}.mes b{font-variant-numeric:tabular-nums}
+.jauge{height:5px;border-radius:3px;background:#0a1820;margin-top:4px;overflow:hidden}.jauge i{display:block;height:100%;width:0;background:#e8a33d;border-radius:3px}
+#prev{display:flex;gap:6px;flex-wrap:wrap}
+#prev div{flex:1 1 150px;background:#0f2530;border-radius:10px;padding:8px 10px;font-size:13px}#prev small{display:block;color:#9fb1c4}
+.carte{background:#14303d;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;margin-top:12px}
+#conseil{white-space:pre-wrap;background:#0f2530;border-radius:10px;padding:10px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;color:#d9e4ea;overflow-x:auto}
+a{color:#ffd27a}
+</style>
+</head>
+<body>
+<main>
+<h1>Labo KwFX Météo</h1>
+<p>Une seule météo fait tout évoluer : le ciel se charge, la pluie arrive, le sol se mouille, l'éclair précède le tonnerre, l'arc-en-ciel sort quand le soleil est bas. Choisis un temps, ou laisse l'île décider.</p>
+<div class="barre" id="temps" aria-label="Type de temps">
+  <button type="button" data-auto aria-pressed="true">Automatique</button>
+</div>
+<div class="barre">
+  <button type="button" class="fort" id="bCyc">Passage d'un cyclone</button>
+  <button type="button" id="bSon" aria-pressed="false">Son coupé</button>
+  <label>Heure <input id="heure" type="range" min="0" max="23.75" step="0.25" value="9"><b id="heureO">9 h 00</b></label>
+  <label>Saison <select id="saison"><option value="20">Été austral (janvier)</option><option value="200">Hiver austral (juillet)</option></select></label>
+  <label>Lieu <select id="lieu"><option value="0|ouest">Littoral ouest (sous le vent)</option><option value="0|est">Littoral est (au vent)</option><option value="600|ouest">Mi-pentes de l'ouest</option><option value="1400|est">Les Hauts (1 400 m)</option></select></label>
+  <label>Vitesse <select id="vit"><option value="60">1 s = 1 min</option><option value="300">1 s = 5 min</option><option value="900">1 s = 15 min</option><option value="1">Temps réel</option></select></label>
+  <label>Profil <select id="qual"><option value="auto">Automatique</option><option value="bas">Appareil ancien</option><option value="moyen">iPhone moyen</option><option value="haut">iPad récent</option></select></label>
+</div>
+<div class="scene" id="scene">
+  <canvas id="decor" aria-label="Paysage de La Réunion : rempart, kaz créole, cocotier, champ de canne"></canvas>
+  <canvas id="meteo" aria-hidden="true"></canvas>
+  <div id="alerte" role="status" aria-live="polite"></div>
+</div>
+<div id="bulletin" aria-live="off"></div>
+<div class="mes" id="mes"></div>
+<div class="carte"><h2>Ce qui arrive ensuite (le vrai programme)</h2><div id="prev"></div></div>
+<div class="carte"><h2>Dans un jeu</h2><pre id="conseil"></pre></div>
+<p style="margin-top:12px"><a href="../../documentation/KWFX-METEO.md">Mode d'emploi et limites</a> · <a href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</main>
+<script src="kwelafe-fx-meteo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = KwFX_METEO, $ = function (i) { return document.getElementById(i); };
+  var M = K.creer({ graine: 974, heure: 9, jour: 20, altitude: 0, cote: 'ouest', temps: 'beau' });
+  var dec = $('decor'), cx = dec.getContext('2d'), cal = K.calque($('meteo'), M, { qualite: 'auto', sol: 0.8, avancer: false });
+  var T = 0, choisi = null, flashD = 0, images = 0;
+  M.sur('eclair', function (q) { flashD = q.force; });
+  /* le son : coupé au départ, lancé par un toucher (règle des navigateurs) */
+  var amb = K.ambiance(M, { volume: 0.6, fichiers: 'kwfx-sons/biblio/meteo/' });   /* six bruitages ElevenLabs ; son fabriqué en secours */
+  function son(oui) { var ok = oui ? amb.demarrer() : (amb.couper(), false), b = $('bSon'); b.setAttribute('aria-pressed', String(ok)); b.textContent = ok ? 'Son activé' : (oui ? 'Son impossible ici' : 'Son coupé'); return ok; }
+  $('bSon').addEventListener('click', function () { son(!amb.etat().actif); });
+
+  /* ---------- le décor : peint à chaque image d'après le même état que le calque ---------- */
+  function mel(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function rgb(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a == null ? 1 : a) + ')'; }
+  function lis(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function taille() { var b = dec.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(b.width * d)), h = Math.max(1, Math.round(b.height * d)); if (dec.width !== w || dec.height !== h) { dec.width = w; dec.height = h; } }
+  function peindre(e) {
+    taille(); var L = dec.width, H = dec.height, sol = H * 0.8, jour = 1 - e.n.nuit, gris = e.nuages * (0.5 + 0.5 * lis(0, 20, e.pluie)), lum = 0.25 + 0.75 * e.lumiere + flashD * 0.6;
+    var aube = lis(-8, 4, e.soleil) * (1 - lis(4, 22, e.soleil));
+    var haut = mel(mel([10, 16, 38], [58, 132, 214], jour), [92, 102, 116], gris * 0.9), bas = mel(mel(mel([24, 30, 56], [170, 214, 240], jour), [250, 160, 96], aube * (1 - gris)), [150, 156, 164], gris * 0.9);
+    var g = cx.createLinearGradient(0, 0, 0, sol); g.addColorStop(0, rgb(haut)); g.addColorStop(1, rgb(bas)); cx.fillStyle = g; cx.fillRect(0, 0, L, sol);
+    /* étoiles, soleil ou lune */
+    if (e.n.nuit > 0.4 && e.nuages < 0.7) { cx.fillStyle = 'rgba(255,255,255,' + ((e.n.nuit - 0.4) * (1 - e.nuages) * 1.2).toFixed(2) + ')'; for (var i = 0; i < 60; i++) { var sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * L, sy = (Math.sin(i * 47.3 + 2) * 0.5 + 0.5) * sol * 0.8; cx.fillRect(sx, sy, 1.6, 1.6); } }
+    var hx = (e.heure - 6) / 12, ax = L * (0.08 + 0.84 * hx), ay = sol - Math.sin(Math.max(0, Math.min(1, hx)) * Math.PI) * sol * 0.82, vis = 1 - lis(0.45, 0.95, e.nuages);
+    if (e.soleil > -3 && vis > 0.02) { var gs = cx.createRadialGradient(ax, ay, 2, ax, ay, H * 0.16); gs.addColorStop(0, 'rgba(255,248,214,' + vis.toFixed(2) + ')'); gs.addColorStop(0.18, 'rgba(255,232,150,' + (vis * 0.85).toFixed(2) + ')'); gs.addColorStop(1, 'rgba(255,220,120,0)'); cx.fillStyle = gs; cx.fillRect(ax - H * 0.2, ay - H * 0.2, H * 0.4, H * 0.4); }
+    else if (e.n.nuit > 0.6 && vis > 0.05) { cx.fillStyle = 'rgba(236,240,250,' + (vis * 0.9).toFixed(2) + ')'; cx.beginPath(); cx.arc(L * 0.76, sol * 0.22, H * 0.035, 0, 6.3); cx.fill(); }
+    /* rempart : deux plans, le plus loin se perd dans la brume */
+    function relief(y0, amp, dec2, col, a) { cx.fillStyle = rgb(mel(col, bas, a)); cx.beginPath(); cx.moveTo(0, sol); for (var x = 0; x <= 40; x++) { var t = x / 40, y = y0 - (Math.sin(t * 5.1 + dec2) * 0.5 + Math.sin(t * 13.7 + dec2 * 3) * 0.22 + Math.sin(t * 31 + dec2) * 0.08 + 0.6) * amp; cx.lineTo(t * L, y); } cx.lineTo(L, sol); cx.fill(); }
+    relief(sol * 0.82, sol * 0.3, 1.3, [64 * lum, 92 * lum, 96 * lum], 0.45 + e.brume * 0.5 + lis(0, 40, e.pluie) * 0.3);
+    relief(sol * 0.98, sol * 0.2, 4.1, [38 * lum, 86 * lum, 52 * lum], 0.12 + e.brume * 0.6);
+    /* sol : herbe, plus sombre et plus luisante quand elle est mouillée */
+    var herbe = mel([86 * lum, 150 * lum, 62 * lum], [44 * lum, 92 * lum, 50 * lum], e.sol * 0.8), gt = cx.createLinearGradient(0, sol, 0, H); gt.addColorStop(0, rgb(herbe)); gt.addColorStop(1, rgb(mel(herbe, [20, 40, 24], 0.45))); cx.fillStyle = gt; cx.fillRect(0, sol - 1, L, H - sol + 1);
+    if (e.sol > 0.3) { cx.fillStyle = 'rgba(190,214,230,' + ((e.sol - 0.3) * 0.16 * lum).toFixed(3) + ')'; cx.fillRect(0, sol, L, (H - sol) * 0.35); }
+    var vent = (e.rafale / 120) * (Math.cos((e.ventDir - 90) * Math.PI / 180) >= 0 ? 1 : -1), u = H / 540;
+    /* champ de canne : chaque tige se couche avec le vent */
+    cx.lineWidth = 2.2 * u; cx.lineCap = 'round';
+    for (i = 0; i < 46; i++) { var bx = L * (0.56 + (i % 23) * 0.019) + (i > 22 ? 6 * u : 0), by = sol + (i > 22 ? 26 : 8) * u, hh = (62 + (i * 37 % 20)) * u, pl = vent * (0.5 + 0.15 * Math.sin(T * (2.2 + e.rafale / 40) + i * 0.7)) + Math.sin(T * 1.4 + i) * 0.04; cx.strokeStyle = rgb([(96 + i % 3 * 14) * lum, (150 + i % 4 * 10) * lum, 60 * lum]); cx.beginPath(); cx.moveTo(bx, by); cx.quadraticCurveTo(bx + pl * hh * 0.35, by - hh * 0.6, bx + pl * hh * 0.95, by - hh * (1 - Math.abs(pl) * 0.3)); cx.stroke(); }
+    /* kaz créole : toit de tôle rouge, varangue, lambrequins */
+    var kx = L * 0.2, ky = sol + 12 * u, kw = 190 * u, kh = 84 * u;
+    cx.fillStyle = 'rgba(0,0,0,' + (0.22 * (1 - gris) * jour + 0.08).toFixed(2) + ')'; cx.beginPath(); cx.ellipse(kx + kw / 2 + 14 * u, ky + 4 * u, kw * 0.58, 9 * u, 0, 0, 6.3); cx.fill();
+    cx.fillStyle = rgb([244 * lum, 232 * lum, 200 * lum]); cx.fillRect(kx, ky - kh, kw, kh);
+    cx.fillStyle = rgb(mel([196 * lum, 60 * lum, 46 * lum], [140 * lum, 40 * lum, 36 * lum], e.sol * 0.5)); cx.beginPath(); cx.moveTo(kx - 14 * u, ky - kh); cx.lineTo(kx + kw * 0.5, ky - kh - 58 * u); cx.lineTo(kx + kw + 14 * u, ky - kh); cx.fill();
+    cx.fillStyle = rgb([250 * lum, 250 * lum, 244 * lum]); for (i = 0; i < 16; i++) { cx.beginPath(); cx.moveTo(kx - 10 * u + i * (kw + 20 * u) / 16, ky - kh); cx.lineTo(kx - 10 * u + (i + 0.5) * (kw + 20 * u) / 16, ky - kh + 9 * u); cx.lineTo(kx - 10 * u + (i + 1) * (kw + 20 * u) / 16, ky - kh); cx.fill(); }
+    var allume = e.n.sombre > 0.55; cx.fillStyle = allume ? '#ffd98a' : rgb([70 * lum, 110 * lum, 120 * lum]); cx.fillRect(kx + 22 * u, ky - kh + 26 * u, 34 * u, 36 * u); cx.fillRect(kx + kw - 56 * u, ky - kh + 26 * u, 34 * u, 36 * u);
+    cx.fillStyle = rgb([42 * lum, 110 * lum, 120 * lum]); cx.fillRect(kx + kw / 2 - 16 * u, ky - 58 * u, 32 * u, 58 * u);
+    if (allume) { var gl = cx.createRadialGradient(kx + kw / 2, ky - 30 * u, 4, kx + kw / 2, ky - 30 * u, kw * 0.8); gl.addColorStop(0, 'rgba(255,200,110,.22)'); gl.addColorStop(1, 'rgba(255,200,110,0)'); cx.fillStyle = gl; cx.fillRect(kx - kw * 0.4, ky - kh * 1.6, kw * 1.8, kh * 2.4); }
+    if (e.pluie > 2) { cx.strokeStyle = 'rgba(225,238,248,.5)'; cx.lineWidth = u; cx.beginPath(); for (i = 0; i < 9; i++) { var px = kx - 12 * u + i * (kw + 24 * u) / 8, ph = (T * 2.4 + i * 0.37) % 1; cx.moveTo(px, ky - kh + ph * kh); cx.lineTo(px, ky - kh + ph * kh + 12 * u); } cx.stroke(); }
+    /* cocotier : le tronc plie, les palmes claquent */
+    var tx = L * 0.46, ty = sol + 20 * u, th = 190 * u, pli = vent * 0.55 + Math.sin(T * 1.1) * 0.02, sx2 = tx + pli * th * 0.9 + 16 * u, sy2 = ty - th * (1 - Math.abs(pli) * 0.25);
+    cx.strokeStyle = rgb([120 * lum, 92 * lum, 62 * lum]); cx.lineWidth = 9 * u; cx.beginPath(); cx.moveTo(tx, ty); cx.quadraticCurveTo(tx + 26 * u + pli * th * 0.25, ty - th * 0.55, sx2, sy2); cx.stroke();
+    cx.lineWidth = 6 * u; for (i = 0; i < 9; i++) { var an = -Math.PI * 0.5 + (i - 4) * 0.42 + vent * 0.9 + Math.sin(T * (3 + e.rafale / 25) + i * 1.9) * (0.04 + Math.abs(vent) * 0.22), ln = (78 + i % 3 * 12) * u; cx.strokeStyle = rgb([(46 + i % 2 * 16) * lum, (128 + i % 3 * 12) * lum, 56 * lum]); cx.beginPath(); cx.moveTo(sx2, sy2); cx.quadraticCurveTo(sx2 + Math.cos(an) * ln * 0.6, sy2 + Math.sin(an) * ln * 0.6 - 14 * u, sx2 + Math.cos(an) * ln + vent * 22 * u, sy2 + Math.sin(an) * ln + 30 * u); cx.stroke(); }
+    flashD *= 0.86;
+  }
+
+  /* ---------- commandes ---------- */
+  var barre = $('temps');
+  K.temps().forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t.nom; b.dataset.t = t.id; b.title = t.kreol; b.setAttribute('aria-pressed', 'false'); barre.appendChild(b); });
+  function presse() { barre.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(choisi ? b.dataset.t === choisi : b.hasAttribute('data-auto'))); }); }
+  function choisir(id) { choisi = id; M.forcer(id, { garder: true }); presse(); conseil(); }
+  function auto() { choisi = null; M.auto(); presse(); conseil(); }
+  barre.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; if (b.dataset.t) choisir(b.dataset.t); else auto(); });
+  $('bCyc').addEventListener('click', function () { cyclone(); });
+  function cyclone(q) { choisi = null; presse(); barre.querySelector('[data-auto]').setAttribute('aria-pressed', 'false'); $('saison').value = '20'; M.regler({ jour: 20 }); if (+$('vit').value < 300) { $('vit').value = '300'; M.regler({ echelle: 300 }); } M.cyclone(q || { rafales: 215 }); conseil(); }
+  function hTexte(h) { h = ((h % 24) + 24) % 24; var m = Math.round((h % 1) * 60); if (m === 60) { m = 0; h = Math.floor(h) + 1; } return Math.floor(h) % 24 + ' h ' + (m < 10 ? '0' : '') + m; }
+  var glisse = false;
+  $('heure').addEventListener('input', function () { glisse = true; M.regler({ heure: +this.value }); $('heureO').textContent = hTexte(+this.value); });
+  $('heure').addEventListener('change', function () { glisse = false; });
+  $('saison').addEventListener('change', function () { M.regler({ jour: +this.value }); });
+  $('lieu').addEventListener('change', function () { var p = this.value.split('|'); M.regler({ altitude: +p[0], cote: p[1] }); });
+  $('vit').addEventListener('change', function () { M.regler({ echelle: +this.value }); });
+  $('qual').addEventListener('change', function () { if (this.value !== 'auto') cal.regler({ qualite: this.value }); });
+
+  /* ---------- affichage des mesures ---------- */
+  var MES = [['Temps', function (e) { return e.nom; }], ['Nuages', function (e) { return Math.round(e.nuages * 8) + '/8 du ciel'; }, function (e) { return e.nuages; }],
+    ['Pluie', function (e) { return e.pluie < 0.05 ? 'aucune' : (e.pluie < 10 ? e.pluie.toFixed(1) : Math.round(e.pluie)) + ' mm/h, ' + e.pluieNom.replace('pluie ', ''); }, function (e) { return e.n.pluie; }],
+    ['Vent et rafales', function (e) { return Math.round(e.vent) + ' / ' + Math.round(e.rafale) + ' km/h'; }, function (e) { return e.rafale / 200; }],
+    ['Température', function (e) { return e.temperature.toFixed(1) + ' °C'; }], ['Humidité', function (e) { return Math.round(e.humidite * 100) + ' %'; }, function (e) { return e.humidite; }],
+    ['Pression', function (e) { return Math.round(e.pression) + ' hPa'; }], ['Visibilité', function (e) { return e.visibilite < 1 ? Math.round(e.visibilite * 1000) + ' m' : Math.round(e.visibilite) + ' km'; }],
+    ['Sol mouillé', function (e) { return Math.round(e.sol * 100) + ' %'; }, function (e) { return e.sol; }], ['Pluie tombée', function (e) { return e.cumul.toFixed(1) + ' mm'; }],
+    ['Mer', function (e) { return 'creux de ' + e.mer.toFixed(1) + ' m'; }], ['Éclairs', function (e) { return String(e.eclairs); }]];
+  var cases = MES.map(function (m) { var d = document.createElement('div'); d.innerHTML = '<small></small><b>–</b>' + (m[2] ? '<div class="jauge"><i></i></div>' : ''); d.firstChild.textContent = m[0]; $('mes').appendChild(d); return d; });
+  function afficher(e) {
+    MES.forEach(function (m, i) { cases[i].children[1].textContent = m[1](e); if (m[2]) cases[i].querySelector('i').style.width = Math.round(Math.max(0, Math.min(1, m[2](e))) * 100) + '%'; });
+    $('bulletin').textContent = hTexte(e.heure) + ' · ' + M.bulletin() + (e.phase ? ' · ' + e.phase : '');
+    var a = $('alerte'); if (e.alerte) { a.style.display = 'block'; a.style.background = K.ALERTES[e.alerte].couleur; a.textContent = e.alerteNom + ' : ' + e.consigne; } else a.style.display = 'none';
+    if (!glisse) { $('heure').value = Math.round(e.heure * 4) / 4; $('heureO').textContent = hTexte(e.heure); }
+    $('prev').innerHTML = ''; M.prevision(4).forEach(function (p) { var d = document.createElement('div'), s = document.createElement('small'); s.textContent = 'vers ' + hTexte(p.heure) + (p.duree < 1e6 ? ', ' + (p.duree >= 90 ? Math.round(p.duree / 60) + ' h' : Math.round(p.duree) + ' min') : ''); d.textContent = p.nom + (p.alerte ? ' (' + K.ALERTES[p.alerte].nom + ')' : ''); d.insertBefore(s, d.firstChild); $('prev').appendChild(d); });
+  }
+  function conseil() {
+    var c = choisi ? "M.forcer('" + choisi + "', { duree: 60 });   // 60 minutes de l'île, puis retour à l'automatique" : 'M.auto();                               // l\'île décide : saison, versant, altitude, heure';
+    $('conseil').textContent = "const M = KwFX_METEO.creer({ graine: 974, heure: 9, jour: 20, altitude: 0, cote: 'ouest' });\n" + c + "\nconst pluie = KwFX_METEO.calque(canvasMeteo, M, { qualite: 'auto', sol: 0.8 }).demarrer();\nKwFX_METEO.piloter(M, { fx, paysage, orage, averse });   // les effets déjà en place suivent\nconst amb = KwFX_METEO.ambiance(M, { fichiers: 'kwfx-sons/biblio/meteo/' });   // six bruitages ElevenLabs\nbouton.onclick = () => amb.demarrer();\n// puis à chaque image : amb.maj(dt)\n\n" + K.conseiller({ gameplay: true }).map(function (l) { return '• ' + l; }).join('\n');
+  }
+
+  /* ---------- boucle : 30 images par seconde ---------- */
+  var der = 0, accA = 1, vivant = true;
+  function image(dt) { T += dt; M.avancer(dt); var e = M.etat(); peindre(e); cal.rendre(dt); amb.maj(dt); images++; accA += dt; if (accA > 0.4) { accA = 0; afficher(e); } return e; }
+  function boucle(ts) { requestAnimationFrame(boucle); if (!vivant) return; if (der && ts - der < 31) return; var dt = der ? Math.min(0.1, (ts - der) / 1000) : 0.033; der = ts; image(dt); }
+  presse(); conseil(); image(0.033); requestAnimationFrame(boucle);
+
+  window.KwMeteoLabo = { meteo: M, calque: cal, ambiance: amb, son: son, temps: choisir, auto: auto, cyclone: cyclone,
+    heure: function (h) { M.regler({ heure: h }); return this; }, regler: function (q) { M.regler(q); if (q.echelle) $('vit').value = String(q.echelle); return this; },
+    qualite: function (q) { $('qual').value = q; cal.regler({ qualite: q }); return this; },
+    /* avance sans attendre l'horloge : pour les essais et pour sauter à un moment précis */
+    sauter: function (minutes) { var n = Math.round(minutes * 60 / M._S.echelle / 0.25); for (var i = 0; i < n; i++) M.avancer(0.25); return image(0.033); },
+    etat: function () { var e = M.etat(); return { temps: e.temps, nom: e.nom, choisi: choisi, manuel: e.manuel, pluie: e.pluie, nuages: e.nuages, vent: e.vent, rafale: e.rafale, brume: e.brume, sol: e.sol, flaques: e.flaques, arc: e.arc, alerte: e.alerte, heure: e.heure, eclairs: e.eclairs, images: images, calque: cal.etat(), son: amb.etat() }; } };
+})();
+</script>
+</body>
+</html>

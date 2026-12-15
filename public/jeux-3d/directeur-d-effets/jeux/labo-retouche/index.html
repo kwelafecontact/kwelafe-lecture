@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labo de retouche des jeux Kwélafé</title>
+<style>
+:root{--bg:#f4efe3;--pa:#fffaf0;--ln:#d8cfb8;--tx:#2b3a33;--ac:#1d6a5a;--ac2:#e0a21f;--rg:#c0392b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+#app{display:grid;grid-template-columns:390px 1fr;grid-template-rows:auto 1fr;height:100%;height:100dvh}
+header{grid-column:1/3;display:flex;gap:8px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--ac);color:#fff}
+header h1{font-size:16px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:#ffffff26;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:6px 10px;font-size:14px;min-height:36px}
+#panneau{display:flex;flex-direction:column;border-right:1px solid var(--ln);background:var(--pa);min-height:0}
+#onglets{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid var(--ln)}
+#onglets button{flex:1 0 auto;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:7px 8px;font-size:13px;min-height:36px;color:var(--tx)}
+#onglets button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#contenu{flex:1;overflow:auto;padding:10px;min-height:0}
+.vue{display:none}.vue.on{display:block}
+h2{font-size:14px;margin:12px 0 6px;color:var(--ac)}
+h2:first-child{margin-top:0}
+label{display:block;font-size:13px;margin:6px 0 2px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1px solid var(--ln);border-radius:8px;padding:7px;font:inherit;background:#fff;color:var(--tx)}
+input[type=range]{width:100%}
+input[type=color]{width:42px;height:32px;padding:0;border:1px solid var(--ln);border-radius:6px;background:#fff}
+button.b{border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:8px;padding:7px 11px;font-size:14px;min-height:36px;margin:2px 2px 2px 0}
+button.b.cl{background:#fff;color:var(--ac)}button.b.dg{background:#fff;color:var(--rg);border-color:var(--rg)}
+button.b:disabled{opacity:.4}
+.rg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}.rg input[type=text]{min-width:0}
+.note{font-size:12px;color:#6b6a5c;margin:4px 0}
+.ligne{display:flex;gap:6px;align-items:center;border-bottom:1px dashed var(--ln);padding:4px 0}
+.ligne span.n{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ligne input[type=number]{width:96px}
+.ck{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);background:#fff;border-radius:16px;padding:5px 10px;margin:2px;font-size:13px}
+.ck input{margin:0}
+#code{height:48vh;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:2}
+#scene{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+#barre{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--ln);background:var(--pa);flex-wrap:wrap}
+#barre button{border:1px solid var(--ln);background:#fff;border-radius:8px;padding:5px 9px;font-size:13px;min-height:34px;color:var(--tx)}
+#barre button.on{background:var(--ac2);border-color:var(--ac2)}
+#zone{flex:1;position:relative;overflow:hidden;min-height:0;background:#1c2422;display:flex;align-items:center;justify-content:center}
+#cadre{border:0;background:#fff;transform-origin:center center;flex:none}
+#vide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd8d3;text-align:center;padding:20px}
+#carteZone{display:none;position:absolute;inset:0;background:#0f2a3a}
+#carteZone canvas{width:100%;height:100%;display:block;touch-action:none}
+#etat{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;border-radius:8px;padding:4px 9px;font-size:12px;max-width:90%}
+.sel{background:#fff;border:1px solid var(--ln);border-radius:8px;padding:8px;margin:6px 0}
+code.s{font-size:11px;word-break:break-all;color:#555}
+@media (max-width:820px){
+header h1{display:none}header{justify-content:flex-end;padding:6px 8px}header button{padding:5px 8px;font-size:13px}
+#barre{padding:4px;gap:4px}#barre button{padding:4px 7px;font-size:12px;min-height:30px}
+.rg input[type=text]{min-width:0;flex:1 1 120px}
+
+#app{grid-template-columns:1fr;grid-template-rows:auto 46vh 1fr}
+header{grid-column:1}
+#scene{order:1}#panneau{order:2;border-right:0;border-top:1px solid var(--ln)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>Labo de retouche des jeux</h1><button id="bAnnuler">Annuler</button><button id="bRefaire">Rétablir</button><button id="bRecharger">Relancer</button></header>
+
+<section id="panneau">
+<div id="onglets"></div>
+<div id="contenu">
+
+<div class="vue" data-v="jeu">
+<h2>1. Choisir un jeu</h2>
+<input type="text" id="filtre" placeholder="Chercher un jeu…">
+<select id="liste" size="9" style="margin-top:6px"></select>
+<div class="rg" style="margin-top:6px"><button class="b" id="bCharger">Ouvrir ce jeu</button><button class="b cl" id="bOrigine">Jeu d'origine (nouvel onglet)</button></div>
+<div class="note" id="infoJeu">Aucun jeu ouvert.</div>
+<h2>Retouches en cours</h2>
+<div class="note" id="resume">Rien de modifié.</div>
+<div class="rg"><button class="b dg" id="bTout0">Tout annuler (revenir au jeu d'origine)</button></div>
+<div class="note">Le labo est un outil de création : les règles des jeux (niveaux, score, drapeau…) ne s'appliquent pas à lui. Ce que tu modifies ici n'est pas encore dans le Studio : voir l'onglet Versions pour l'envoyer.</div>
+</div>
+
+<div class="vue" data-v="reg">
+<h2>Couleurs du jeu</h2>
+<div class="note">Change une couleur : elle est remplacée partout où le jeu l'utilise.</div>
+<div id="lCouleurs"></div>
+<h2>Nombres (vitesses, tailles, durées…)</h2>
+<input type="text" id="fNb" placeholder="Filtrer par nom (ex. vitesse, vie, gravite)">
+<div id="lNombres"></div>
+<h2>Textes du jeu</h2>
+<input type="text" id="fTx" placeholder="Filtrer les textes">
+<div id="lTextes"></div>
+</div>
+
+<div class="vue" data-v="fx">
+<h2>Allure de l'image</h2>
+<div id="lLook"></div>
+<h2>Ambiance par-dessus le jeu</h2>
+<div id="lAmb"></div>
+<label>Force de l'ambiance <span id="vForce"></span></label><input type="range" id="rForce" min="0.2" max="3" step="0.1" value="1">
+<h2>Effets au toucher</h2>
+<div id="lToi"></div>
+<div class="rg"><button class="b cl" id="bTester">Tester au centre</button></div>
+<h2>Finition</h2>
+<label>Vignettage <span id="vVig"></span></label><input type="range" id="rVig" min="0" max="0.8" step="0.05" value="0">
+<label>Grain <span id="vGrain"></span></label><input type="range" id="rGrain" min="0" max="1" step="0.05" value="0">
+<h2>Modules KwFX à ajouter au jeu</h2>
+<div class="note">Ajoute un module du Studio dans le jeu (le jeu doit l'appeler pour s'en servir).</div>
+<div id="lMods"></div>
+</div>
+
+<div class="vue" data-v="elt">
+<h2>Choisir dans le jeu</h2>
+<button class="b" id="bPick">Choisir un élément</button>
+<div class="note">Touche un bouton, un texte, un menu ou un décor de la page. Les dessins du jeu (canevas, 3D) ne se choisissent pas : pour eux, utilise Code, Réglages ou Effets.</div>
+<div id="selEl"></div>
+<h2>Modifications d'éléments</h2>
+<div id="lOps"><div class="note">Aucune.</div></div>
+</div>
+
+<div class="vue" data-v="car">
+<h2>Carte de l'île</h2>
+<div id="carteInfo" class="note">Chargement de la carte…</div>
+<div class="rg" id="outilsCarte"></div>
+<label>Couche <select id="cCouche"></select></label>
+<label>Taille de la gomme <span id="vGom"></span></label><input type="range" id="rGom" min="0.2" max="12" step="0.1" value="2">
+<label id="lNom" style="display:none">Nom du lieu</label><input type="text" id="cNom" placeholder="Nom (villes et marchés)" style="display:none">
+<div class="rg" style="margin-top:6px"><button class="b dg" id="bVider">Vider la couche</button><button class="b cl" id="bCarteAnnuler">Annuler le dernier geste</button><button class="b dg" id="bCarte0">Carte d'origine</button></div>
+<div class="note" id="carteCompte"></div>
+<div class="note">Glisser avec un doigt : déplacer. Pincer ou molette : zoomer. Gomme : efface le long du trait ; une route ou une rivière est coupée, pas supprimée en entier. La carte retouchée est envoyée au jeu (si le jeu lit sa carte comme les jeux de la série « île »).</div>
+</div>
+
+<div class="vue" data-v="cod">
+<h2>Code du jeu</h2>
+<div class="rg"><input type="text" id="cherche" placeholder="Chercher" style="flex:1"><input type="text" id="remplace" placeholder="Remplacer par" style="flex:1"></div>
+<div class="rg"><button class="b cl" id="bTrouve">Compter</button><button class="b" id="bRemplace">Tout remplacer</button><button class="b" id="bApplique">Appliquer le code</button></div>
+<div class="note" id="infoCode"></div>
+<textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+</div>
+
+<div class="vue" data-v="ver">
+<h2>Garder cette version</h2>
+<div class="rg"><input type="text" id="nomVer" placeholder="Nom de la version" style="flex:1"><button class="b" id="bGarde">Garder</button></div>
+<div id="lVers"></div>
+<h2>Envoyer dans le Studio</h2>
+<div class="note">Le navigateur ne peut pas écrire dans le dépôt. Copie le « paquet de retouche » et colle-le dans la conversation avec Claude : il l'applique au jeu, le vérifie et le met en ligne.</div>
+<div class="rg"><button class="b" id="bPaquet">Copier le paquet de retouche</button><button class="b cl" id="bCodeComplet">Copier le code complet</button></div>
+<h2>Reprendre un paquet</h2>
+<textarea id="colle" rows="4" placeholder="Colle ici un paquet de retouche"></textarea>
+<div class="rg"><button class="b cl" id="bCharge">Charger ce paquet</button></div>
+<div class="note" id="msgVer"></div>
+</div>
+
+</div>
+</section>
+
+<section id="scene">
+<div id="barre">
+<button data-f="auto" class="on">Libre</button><button data-f="p">iPhone V</button><button data-f="l">iPhone H</button><button data-f="ip">iPad V</button><button data-f="il">iPad H</button>
+</div>
+<div id="zone"><iframe id="cadre" title="Aperçu du jeu" allow="autoplay; fullscreen"></iframe><div id="vide">Choisis un jeu dans l'onglet Jeu.</div>
+<div id="carteZone"><canvas id="carteCv"></canvas></div><div id="etat"></div></div>
+</section>
+</div>
+
+<script src="liste.js"></script>
+<script src="retouche-coeur.js"></script>
+<script>
+(function(){
+'use strict';
+const K = window.KwRetouche, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const COMMUN = '../paille-en-queue/lib/commun/';
+const MODULES = [
+  ['kwelafe-fx-coeur.js','Cœur KwFX (socle)'],['kwelafe-fx-plaisir.js','Plaisir (échos au toucher)'],['kwelafe-fx-effets.js','Effets 2D (volcan, cascade, laser)'],
+  ['kwelafe-fx-perf.js','Perf (fluidité)'],['kwelafe-fx-drapeau.js','Drapeau de La Réunion'],['kwelafe-fx-gardiens.js','Gardiens de l\'île'],['kwelafe-fx-boucles.js','Boucles (défis sans pression)'],['kwelafe-fx-flore3d.js','Plante 3D']
+];
+const AMB = [['pluie','Pluie'],['neige','Neige'],['lucioles','Lucioles'],['feuilles','Feuilles'],['petales','Pétales'],['braises','Braises'],['bulles','Bulles']];
+const TOI = [['etincelles','Étincelles'],['confettis','Confettis'],['onde','Onde'],['flash','Éclair blanc']];
+const LOOK = [['sat','Saturation',0,2.5,1],['con','Contraste',0.5,1.8,1],['lum','Luminosité',0.4,1.6,1],['teinte','Teinte (degrés)',-180,180,0],['sepia','Sépia',0,1,0],['flou','Flou (px)',0,6,0]];
+
+const S = { dossier:null, titre:'', base:'', code:'', pile:[], futur:[], cfg:{modules:[],fx:{look:{},amb:[],toi:[],vig:0,grain:0,force:1},ops:[],carte:[]}, pick:false, sel:null, fmt:'auto', onglet:'jeu' };
+const ONGLETS = [['jeu','Jeu'],['reg','Réglages'],['fx','Effets'],['elt','Éléments'],['car','Carte'],['cod','Code'],['ver','Versions']];
+const cadre = $('#cadre');
+let timerApercu = 0;
+
+/* ---------- onglets ---------- */
+ONGLETS.forEach(([k,n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => montrer(k); $('#onglets').appendChild(b); });
+function montrer(k){ S.onglet = k; $$('#onglets button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $$('.vue').forEach(v => v.classList.toggle('on', v.dataset.v === k));
+  const c = k === 'car'; $('#carteZone').style.display = c ? 'block' : 'none'; if (c) ouvrirCarte(); else if (S.pick && k !== 'elt') pick(false);
+  if (k === 'reg') listerReglages(); if (k === 'cod') majCode(); if (k === 'ver') listerVersions(); if (k === 'elt') listerOps(); }
+const msg = t => { const e = $('#etat'); e.textContent = t; e.style.display = t ? 'block' : 'none'; };
+
+/* ---------- liste des jeux ---------- */
+function remplirListe(){ const f = $('#filtre').value.toLowerCase(), L = $('#liste'); L.innerHTML = '';
+  window.KW_JEUX.filter(j => !f || j.d.includes(f) || j.t.toLowerCase().includes(f)).forEach(j => { const o = document.createElement('option'); o.value = j.d; o.textContent = j.t + '  (' + j.k + ' Ko)'; L.appendChild(o); }); }
+$('#filtre').oninput = remplirListe; remplirListe();
+$('#liste').ondblclick = () => charger($('#liste').value);
+$('#bCharger').onclick = () => charger($('#liste').value);
+$('#bOrigine').onclick = () => { if (S.dossier) window.open('../' + S.dossier + '/index.html', '_blank'); };
+
+async function charger(d, opts){ if (!d) return; msg('Chargement de ' + d + '…');
+  try { const r = await fetch('../' + d + '/index.html'); if (!r.ok) throw new Error(r.status); const t = await r.text();
+    S.dossier = d; S.base = K.retirerInjections(t); S.code = S.base; S.pile = []; S.futur = [];
+    S.cfg = opts && opts.cfg ? opts.cfg : { modules:[], fx:{look:{},amb:[],toi:[],vig:0,grain:0,force:1}, ops:[], carte:[] };
+    if (opts && opts.hunks) S.code = K.appliquerHunks(S.base, opts.hunks);
+    const j = window.KW_JEUX.find(x => x.d === d); S.titre = j ? j.t : d;
+    $('#infoJeu').textContent = S.titre + ' · ' + Math.round(S.base.length/1024) + ' Ko · dossier ' + d; $('#vide').style.display = 'none';
+    synchroUI(); apercu(true); resume(); msg('');
+  } catch (e) { msg('Impossible de charger ' + d + ' : ' + e.message + ' (le labo doit être servi avec les jeux du Studio).'); } }
+
+/* ---------- aperçu ---------- */
+function construire(){ let h = K.injecter(S.code, { modules:S.cfg.modules.map(m => COMMUN + m), fx:S.cfg.fx, ops:S.cfg.ops, carte:S.cfg.carte, vivant:true });
+  const base = '<base href="../' + S.dossier + '/">'; const m = /<head[^>]*>/i.exec(h); return m ? h.slice(0, m.index + m[0].length) + base + h.slice(m.index + m[0].length) : base + h; }
+function apercu(maintenant){ clearTimeout(timerApercu); const go = () => { if (!S.dossier) return; cadre.srcdoc = construire(); cadre.onload = () => { cadre.onload = null; attacherPick(); }; }; maintenant ? go() : timerApercu = setTimeout(go, 450); }
+function poser(c){ S.pile.push(S.code); if (S.pile.length > 40) S.pile.shift(); S.futur = []; S.code = c; resume(); }
+$('#bAnnuler').onclick = () => { if (!S.pile.length) return; S.futur.push(S.code); S.code = S.pile.pop(); majCode(); listerReglages(); apercu(true); resume(); };
+$('#bRefaire').onclick = () => { if (!S.futur.length) return; S.pile.push(S.code); S.code = S.futur.pop(); majCode(); listerReglages(); apercu(true); resume(); };
+$('#bRecharger').onclick = () => apercu(true);
+$('#bTout0').onclick = () => { if (!S.dossier) return; S.code = S.base; S.pile = []; S.futur = []; S.cfg = { modules:[], fx:{look:{},amb:[],toi:[],vig:0,grain:0,force:1}, ops:[], carte:[] }; cartePrete && carteRetour(); synchroUI(); majCode(); listerReglages(); apercu(true); resume(); };
+function resume(){ const n = K.diffLignes(S.base, S.code).length; const p = []; if (n) p.push(n + ' changement(s) de code'); if (S.cfg.ops.length) p.push(S.cfg.ops.length + ' élément(s)'); if (S.cfg.carte.length) p.push(S.cfg.carte.length + ' geste(s) sur la carte'); if (S.cfg.modules.length) p.push(S.cfg.modules.length + ' module(s)');
+  const f = S.cfg.fx; if (f.amb.length || f.toi.length || f.vig || f.grain || Object.keys(f.look).length) p.push('effets'); $('#resume').textContent = p.length ? p.join(' · ') : 'Rien de modifié.'; }
+
+/* format d'aperçu : taille d'écran simulée */
+const FMT = { p:[390,844], l:[844,390], ip:[820,1180], il:[1180,820] };
+function ajuster(){ const z = $('#zone'), W = z.clientWidth, H = z.clientHeight; if (S.fmt === 'auto') { cadre.style.width = W + 'px'; cadre.style.height = H + 'px'; cadre.style.transform = 'none'; return; }
+  const [w,h] = FMT[S.fmt], k = Math.min(W / w, H / h, 1); cadre.style.width = w + 'px'; cadre.style.height = h + 'px'; cadre.style.transform = 'scale(' + k + ')'; }
+$$('#barre button').forEach(b => b.onclick = () => { S.fmt = b.dataset.f; $$('#barre button').forEach(x => x.classList.toggle('on', x === b)); ajuster(); });
+new ResizeObserver(() => { ajuster(); carteTaille(); }).observe($('#zone')); ajuster();
+
+/* ---------- Réglages : couleurs, nombres, textes ---------- */
+let ordreCouleurs = [];
+function listerReglages(){ if (!S.dossier) return;
+  const lc = $('#lCouleurs'); lc.innerHTML = ''; const cs = K.couleurs(S.code).slice(0, 40);
+  cs.forEach(c => { const l = document.createElement('div'); l.className = 'ligne'; const i = document.createElement('input'); i.type = 'color'; i.value = c.val;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = c.val + ' · ' + c.n + ' fois'; let ancien = c.val;
+    i.onchange = () => { poser(K.remplacerCouleur(S.code, ancien, i.value)); ancien = i.value; apercu(true); listerReglages(); };
+    l.append(i, n); lc.appendChild(l); });
+  if (!cs.length) lc.innerHTML = '<div class="note">Aucune couleur écrite en clair dans ce jeu.</div>';
+  const fn = $('#fNb').value.toLowerCase(), ln = $('#lNombres'); ln.innerHTML = ''; let k = 0;
+  K.nombres(S.code).forEach((nb, idx) => { if (fn && !nb.nom.toLowerCase().includes(fn)) return; if (++k > 80) return; const l = document.createElement('div'); l.className = 'ligne';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = nb.nom + ' (ligne ' + nb.ligne + ')'; n.title = nb.nom;
+    const i = document.createElement('input'); i.type = 'number'; i.step = 'any'; i.value = nb.val;
+    i.onchange = () => { const cur = K.nombres(S.code)[idx]; if (!cur || cur.nom !== nb.nom || isNaN(parseFloat(i.value))) return; poser(K.remplacerA(S.code, cur.index, cur.txt.length, String(parseFloat(i.value)))); apercu(false); };
+    l.append(n, i); ln.appendChild(l); });
+  if (!k) ln.innerHTML = '<div class="note">Aucun nombre trouvé avec ce filtre.</div>';
+  const ft = $('#fTx').value.toLowerCase(), lt = $('#lTextes'); lt.innerHTML = ''; k = 0;
+  K.textes(S.code).forEach((t, idx) => { if (ft && !t.txt.toLowerCase().includes(ft)) return; if (++k > 60) return; const a = document.createElement('textarea'); a.rows = Math.min(4, 1 + Math.floor(t.txt.length / 38)); a.value = t.txt.replace(/\\(["'`])/g, '$1'); a.title = 'ligne ' + t.ligne;
+    a.onchange = () => { const cur = K.textes(S.code)[idx]; if (!cur) return; const q = cur.quote; const nouv = a.value.replace(/\\/g, '\\\\').replace(new RegExp(q === '`' ? '`' : q, 'g'), '\\' + q).replace(/\n/g, '\\n'); poser(K.remplacerA(S.code, cur.index, cur.txt.length, nouv)); apercu(false); };
+    lt.appendChild(a); });
+  if (!k) lt.innerHTML = '<div class="note">Aucun texte trouvé.</div>'; }
+$('#fNb').oninput = listerReglages; $('#fTx').oninput = listerReglages;
+
+/* ---------- Effets ---------- */
+function bati(){ const lk = $('#lLook'); LOOK.forEach(([k,n,mi,ma,df]) => { const d = document.createElement('div'); d.innerHTML = '<label>' + n + ' <span data-v></span></label><input type="range" min="' + mi + '" max="' + ma + '" step="' + ((ma-mi)/100) + '" value="' + df + '" data-k="' + k + '">'; lk.appendChild(d);
+    d.querySelector('input').oninput = e => { const v = +e.target.value; S.cfg.fx.look[k] = v; d.querySelector('[data-v]').textContent = v.toFixed(2); pousserFx(); }; });
+  const mk = (id, T, cle) => { T.forEach(([k,n]) => { const l = document.createElement('label'); l.className = 'ck'; l.innerHTML = '<input type="checkbox" value="' + k + '"> ' + n; l.querySelector('input').onchange = e => { const a = S.cfg.fx[cle]; if (e.target.checked) { if (!a.includes(k)) a.push(k); } else S.cfg.fx[cle] = a.filter(x => x !== k); pousserFx(); }; $(id).appendChild(l); }); };
+  mk('#lAmb', AMB, 'amb'); mk('#lToi', TOI, 'toi');
+  $('#rForce').oninput = e => { S.cfg.fx.force = +e.target.value; $('#vForce').textContent = e.target.value; pousserFx(); };
+  $('#rVig').oninput = e => { S.cfg.fx.vig = +e.target.value; $('#vVig').textContent = e.target.value; pousserFx(); };
+  $('#rGrain').oninput = e => { S.cfg.fx.grain = +e.target.value; $('#vGrain').textContent = e.target.value; pousserFx(); };
+  MODULES.forEach(([f,n]) => { const l = document.createElement('label'); l.className = 'ck'; l.innerHTML = '<input type="checkbox" value="' + f + '"> ' + n; l.querySelector('input').onchange = e => { const a = S.cfg.modules; if (e.target.checked) { if (!a.includes(f)) a.push(f); } else S.cfg.modules = a.filter(x => x !== f); apercu(true); resume(); }; $('#lMods').appendChild(l); });
+  $('#bTester').onclick = () => { const w = cadre.contentWindow; if (w && w.__kwrFx) { const r = cadre.getBoundingClientRect(); w.__kwrFx.toucher(w.innerWidth / 2, w.innerHeight / 2); } }; }
+function pousserFx(){ resume(); const w = cadre.contentWindow; try { if (w && w.__kwrFx) w.__kwrFx.regler({ look:S.cfg.fx.look, amb:S.cfg.fx.amb, toi:S.cfg.fx.toi, vig:S.cfg.fx.vig, grain:S.cfg.fx.grain, force:S.cfg.fx.force }); else apercu(false); } catch (e) {} }
+function synchroUI(){ const f = S.cfg.fx; $$('#lAmb input').forEach(i => i.checked = f.amb.includes(i.value)); $$('#lToi input').forEach(i => i.checked = f.toi.includes(i.value)); $$('#lMods input').forEach(i => i.checked = S.cfg.modules.includes(i.value));
+  $$('#lLook input').forEach(i => { const d = LOOK.find(x => x[0] === i.dataset.k)[4]; i.value = f.look[i.dataset.k] !== undefined ? f.look[i.dataset.k] : d; });
+  $('#rForce').value = f.force; $('#rVig').value = f.vig; $('#rGrain').value = f.grain; $('#vForce').textContent = f.force; $('#vVig').textContent = f.vig; $('#vGrain').textContent = f.grain; }
+
+/* ---------- Éléments : choisir dans le jeu ---------- */
+function selecteur(el){ const doc = el.ownerDocument, p = []; let e = el; for (let n = 0; e && e.nodeType === 1 && e !== doc.body && e !== doc.documentElement && n < 6; n++) {
+    if (e.id && doc.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { p.unshift('#' + CSS.escape(e.id)); break; }
+    let s = e.tagName.toLowerCase(); const par = e.parentElement; if (par) { const same = [...par.children].filter(c => c.tagName === e.tagName); if (same.length > 1) s += ':nth-of-type(' + (same.indexOf(e) + 1) + ')'; } p.unshift(s); e = e.parentElement; }
+  return p.join(' > '); }
+let survol = null;
+function attacherPick(){ let d; try { d = cadre.contentDocument; } catch (e) { return; } if (!d || d.__kwrPick) return; d.__kwrPick = true;
+  const ok = el => el && el.nodeType === 1 && el.id !== 'kwr-fx' && !['HTML','BODY','CANVAS','SCRIPT'].includes(el.tagName);
+  d.addEventListener('mouseover', e => { if (!S.pick) return; if (survol) survol.style.outline = survol.__o || ''; survol = ok(e.target) ? e.target : null; if (survol) { survol.__o = survol.style.outline; survol.style.outline = '3px solid #e0a21f'; } }, true);
+  ['pointerdown','mousedown','touchstart','mouseup','pointerup','touchend'].forEach(t => d.addEventListener(t, e => { if (S.pick) { e.preventDefault(); e.stopPropagation(); } }, { capture:true, passive:false }));
+  d.addEventListener('click', e => { if (!S.pick) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const t = e.target; if (!ok(t)) { msg('Cet élément est un dessin du jeu : il ne se choisit pas.'); return; } if (survol) survol.style.outline = survol.__o || ''; choisir(t); }, true); }
+function pick(on){ S.pick = on; $('#bPick').textContent = on ? 'Choisir… (touche un élément du jeu)' : 'Choisir un élément'; $('#bPick').classList.toggle('cl', !on); if (!on && survol) { survol.style.outline = survol.__o || ''; survol = null; } msg(on ? 'Touche un élément du jeu' : ''); }
+$('#bPick').onclick = () => pick(!S.pick);
+function choisir(el){ pick(false); S.sel = { sel:selecteur(el), tag:el.tagName.toLowerCase(), txt:(el.textContent || '').trim().slice(0, 80), enfants:el.children.length };
+  const cs = cadre.contentWindow.getComputedStyle(el), rgb2hex = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c); return m ? '#' + [1,2,3].map(i => (+m[i]).toString(16).padStart(2,'0')).join('') : '#000000'; };
+  const box = $('#selEl'); box.innerHTML = '<div class="sel"><b>&lt;' + S.sel.tag + '&gt;</b> <code class="s"></code><div class="note"></div>' +
+    '<div class="rg"><button class="b" data-a="masquer">Masquer</button><button class="b dg" data-a="supprimer">Supprimer</button></div>' +
+    (S.sel.enfants === 0 ? '<label>Texte</label><input type="text" id="eTxt"><button class="b cl" data-a="texte">Changer le texte</button>' : '') +
+    '<div class="rg"><label>Fond</label><input type="color" id="eBg" value="' + rgb2hex(cs.backgroundColor) + '"><label>Texte</label><input type="color" id="eFg" value="' + rgb2hex(cs.color) + '"></div>' +
+    '<label>Taille du texte (px)</label><input type="number" id="eSz" value="' + parseInt(cs.fontSize) + '"><label>Transparence</label><input type="range" id="eOp" min="0" max="1" step="0.05" value="' + cs.opacity + '">' +
+    '<div class="rg"><button class="b cl" data-a="style">Appliquer le style</button></div></div>';
+  box.querySelector('code').textContent = S.sel.sel; box.querySelector('.note').textContent = S.sel.txt; const t = $('#eTxt'); if (t) t.value = S.sel.txt;
+  box.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; const sel = S.sel.sel;
+    if (a === 'masquer' || a === 'supprimer') ajouteOp({ sel, a, nom:a + ' ' + S.sel.tag + (S.sel.txt ? ' « ' + S.sel.txt.slice(0,20) + ' »' : '') });
+    else if (a === 'texte') ajouteOp({ sel, a:'texte', v:$('#eTxt').value, nom:'texte de ' + S.sel.tag });
+    else if (a === 'style') ajouteOp({ sel, a:'style', v:{ 'background-color':$('#eBg').value, color:$('#eFg').value, 'font-size':$('#eSz').value + 'px', opacity:$('#eOp').value }, nom:'style de ' + S.sel.tag }); }; }
+function ajouteOp(o){ S.cfg.ops.push(o); listerOps(); resume(); try { cadre.contentWindow.__kwrSet(S.cfg.ops); } catch (e) { apercu(true); } }
+function listerOps(){ const L = $('#lOps'); L.innerHTML = S.cfg.ops.length ? '' : '<div class="note">Aucune.</div>'; S.cfg.ops.forEach((o, i) => { const l = document.createElement('div'); l.className = 'ligne'; l.innerHTML = '<span class="n"></span><button class="b dg">Retirer</button>'; l.querySelector('.n').textContent = o.nom || o.a; l.querySelector('button').onclick = () => { S.cfg.ops.splice(i, 1); listerOps(); resume(); apercu(true); }; L.appendChild(l); }); }
+
+/* ---------- Code ---------- */
+function majCode(){ if (!S.dossier) return; const t = $('#code'); if (t.value !== S.code) t.value = S.code; $('#infoCode').textContent = S.code.split('\n').length + ' lignes · ' + Math.round(S.code.length / 1024) + ' Ko'; }
+$('#bApplique').onclick = () => { poser($('#code').value); apercu(true); };
+$('#bTrouve').onclick = () => { const c = $('#cherche').value; $('#infoCode').textContent = c ? (S.code.split(c).length - 1) + ' occurrence(s)' : ''; };
+$('#bRemplace').onclick = () => { const c = $('#cherche').value; if (!c) return; poser($('#code').value.split(c).join($('#remplace').value)); majCode(); apercu(true); };
+
+/* ---------- Versions et paquets ---------- */
+const CLE = 'kw_retouche_versions';
+const lireV = () => { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } };
+const ecrireV = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const paquet = () => K.creerPaquet(S.dossier, S.base, S.code, { modules:S.cfg.modules.map(m => COMMUN + m), fx:S.cfg.fx, ops:S.cfg.ops, carte:S.cfg.carte });
+function listerVersions(){ const L = $('#lVers'); L.innerHTML = ''; lireV().forEach((v, i) => { const l = document.createElement('div'); l.className = 'ligne'; l.innerHTML = '<span class="n"></span><button class="b cl">Ouvrir</button><button class="b dg">×</button>'; l.querySelector('.n').textContent = v.nom + ' · ' + v.jeu; l.children[1].onclick = () => chargerPaquet(v.p, v.nom); l.children[2].onclick = () => { const a = lireV(); a.splice(i, 1); ecrireV(a); listerVersions(); }; L.appendChild(l); }); }
+$('#bGarde').onclick = () => { if (!S.dossier) return; const a = lireV(); a.unshift({ nom:$('#nomVer').value || ('Version ' + (a.length + 1)), jeu:S.dossier, p:paquet() }); $('#msgVer').textContent = ecrireV(a.slice(0, 12)) ? 'Version gardée dans ce navigateur.' : 'Impossible de garder ici : copie le paquet à la place.'; listerVersions(); };
+async function copier(t, ok){ try { await navigator.clipboard.writeText(t); $('#msgVer').textContent = ok; } catch (e) { $('#colle').value = t; $('#colle').select(); $('#msgVer').textContent = 'Copie automatique impossible : le texte est dans la case ci-dessous, copie-le.'; } }
+$('#bPaquet').onclick = () => { if (!S.dossier) return; copier(JSON.stringify(paquet()), 'Paquet copié (' + Math.round(JSON.stringify(paquet()).length / 1024) + ' Ko). Colle-le dans la conversation avec Claude.'); };
+$('#bCodeComplet').onclick = () => { if (S.dossier) copier(K.injecter(S.code, { modules:S.cfg.modules.map(m => COMMUN + m), fx:S.cfg.fx, ops:S.cfg.ops, carte:S.cfg.carte }), 'Code complet copié.'); };
+async function chargerPaquet(p, nom){ await charger(p.jeu, { cfg:{ modules:(p.modules || []).map(m => m.replace(COMMUN, '')), fx:Object.assign({ look:{}, amb:[], toi:[], vig:0, grain:0, force:1 }, p.fx || {}), ops:p.ops || [], carte:p.carte || [] }, hunks:p.hunks || [] }); if (S.cfg.carte.length && cartePrete) carteRetour(true); $('#msgVer').textContent = 'Version « ' + (nom || p.jeu) + ' » ouverte.'; }
+$('#bCharge').onclick = () => { try { chargerPaquet(JSON.parse($('#colle').value)); } catch (e) { $('#msgVer').textContent = 'Ce texte n\'est pas un paquet valide.'; } };
+
+/* ---------- Carte de l'île (éditeur) ---------- */
+let cartePrete = false, copie = null, KC = null, cam = { x:0, y:0, s:1 }, outil = 'gomme', geste = null;
+const COUCHES = [['rd','Routes'],['rv','Rivières'],['eco','Forêts, champs, plages…'],['towns','Villes'],['mk','Marchés']];
+const cv = $('#carteCv'), cx = cv.getContext('2d');
+function chargeScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('carte introuvable')); document.head.appendChild(s); }); }
+async function ouvrirCarte(){ if (cartePrete) { majInfoCarte(); carteTaille(); return; }
+  try { if (!window.KwCarte) await chargeScript('../il-etait-une-fois-l-ile/kwcarte.js'); KC = window.KwCarte; copie = JSON.stringify(KC.data); cartePrete = true;
+    COUCHES.forEach(([k,n]) => { const o = document.createElement('option'); o.value = k; o.textContent = n; $('#cCouche').appendChild(o); });
+    [['gomme','Gomme'],['ville','Ajouter une ville'],['marche','Ajouter un marché'],['route','Tracer une route'],['deplacer','Déplacer la vue']].forEach(([k,n]) => { const b = document.createElement('button'); b.className = 'b' + (k === outil ? '' : ' cl'); b.textContent = n; b.dataset.o = k; b.onclick = () => { outil = k; $$('#outilsCarte button').forEach(x => x.classList.toggle('cl', x.dataset.o !== k)); const nom = k === 'ville' || k === 'marche'; $('#cNom').style.display = $('#lNom').style.display = nom ? 'block' : 'none'; routePts = []; dessineCarte(); }; $('#outilsCarte').appendChild(b); });
+    const b = KC.bounds; cam = { x:(b.x0 + b.x1) / 2, y:(b.y0 + b.y1) / 2, s:1 }; carteTaille(true); majInfoCarte(); if (S.cfg.carte.length) carteRetour(true); compte();
+  } catch (e) { $('#carteInfo').textContent = 'Carte indisponible : ' + e.message; } }
+function majInfoCarte(){ if (!cartePrete) return; const j = window.KW_JEUX.find(x => x.d === S.dossier); $('#carteInfo').textContent = !S.dossier ? 'La carte de l\'île est prête. Ouvre un jeu pour lui envoyer tes retouches.' : (j && j.carte ? 'Le jeu « ' + S.titre + ' » reçoit la carte retouchée.' : 'Le jeu « ' + S.titre + ' » n\'a pas cette carte : tes gestes ne seront pas visibles dedans.'); }
+function carteTaille(ajuste){ if (!cartePrete) return; const z = $('#carteZone'); const d = devicePixelRatio || 1; const W = z.clientWidth, H = z.clientHeight; if (!W || !H) return; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  if (ajuste) { const b = KC.bounds; cam.s = Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) * .95; } dessineCarte(); }
+let routePts = [];
+function dessineCarte(){ if (!cartePrete) return; const d = devicePixelRatio || 1, W = cv.width / d, H = cv.height / d; cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, W, H); KC.draw(cx, cam, W, H, H / 2);
+  if (routePts.length) { cx.strokeStyle = '#e0a21f'; cx.lineWidth = 3; cx.beginPath(); routePts.forEach((p, i) => { const q = ecran(p[0], p[1]); i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); }); cx.stroke(); }
+  if (geste && geste.cur && outil === 'gomme') { const q = ecran(geste.cur[0], geste.cur[1]); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(q.x, q.y, +$('#rGom').value * cam.s, 0, 6.3); cx.stroke(); } }
+const ecran = (x, y) => { const W = cv.width / (devicePixelRatio || 1), H = cv.height / (devicePixelRatio || 1); return { x:W / 2 + (x - cam.x) * cam.s, y:H / 2 + (y - cam.y) * cam.s }; };
+const monde = (px, py) => { const W = cv.width / (devicePixelRatio || 1), H = cv.height / (devicePixelRatio || 1); return [(px - W / 2) / cam.s + cam.x, (py - H / 2) / cam.s + cam.y]; };
+function reconstruire(){ Object.assign(KC.data, JSON.parse(copie)); K.appliquerCarte(KC.data, S.cfg.carte); KC.build(); dessineCarte(); compte(); resume(); }
+function carteRetour(){ if (!cartePrete) return; reconstruire(); }
+function compte(){ const D = KC.data; $('#carteCompte').textContent = 'Routes ' + D.rd.length + ' · rivières ' + D.rv.length + ' · surfaces ' + D.eco.length + ' · villes ' + D.towns.length + ' · marchés ' + D.mk.length + ' · ' + S.cfg.carte.length + ' geste(s)'; }
+function pousserCarte(){ resume(); compte(); try { cadre.contentWindow.location && apercu(false); } catch (e) {} }
+const rect = () => cv.getBoundingClientRect();
+const pts = new Map(); let pinch = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const a = [...pts.values()]; pinch = { d:Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), s:cam.s }; geste = null; return; }
+  const r = rect(), p = monde(e.clientX - r.left, e.clientY - r.top);
+  if (outil === 'gomme') { geste = { cur:p, dernier:p, n:0 }; gomme(p); }
+  else if (outil === 'deplacer') geste = { pan:[e.clientX, e.clientY], c0:[cam.x, cam.y] };
+  else if (outil === 'ville' || outil === 'marche') { const nom = $('#cNom').value.trim() || (outil === 'ville' ? 'Nouveau lieu' : 'Nouveau marché'); S.cfg.carte.push(outil === 'ville' ? { t:'ajoute', c:'towns', e:[nom, +p[0].toFixed(3), +p[1].toFixed(3)] } : { t:'ajoute', c:'mk', e:{ n:nom, t:'forain', x:+p[0].toFixed(3), y:+p[1].toFixed(3) } }); reconstruire(); pousserCarte(); }
+  else if (outil === 'route') { routePts.push([+p[0].toFixed(3), +p[1].toFixed(3)]); dessineCarte(); } });
+cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2 && pinch) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); cam.s = Math.max(2, Math.min(400, pinch.s * d / pinch.d)); dessineCarte(); return; }
+  if (!geste) return; const r = rect();
+  if (geste.pan) { cam.x = geste.c0[0] - (e.clientX - geste.pan[0]) / cam.s; cam.y = geste.c0[1] - (e.clientY - geste.pan[1]) / cam.s; dessineCarte(); }
+  else if (outil === 'gomme') { const p = monde(e.clientX - r.left, e.clientY - r.top); geste.cur = p; if (Math.hypot(p[0] - geste.dernier[0], p[1] - geste.dernier[1]) >= +$('#rGom').value / 2) { gomme(p); geste.dernier = p; } dessineCarte(); } });
+const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (geste && geste.n) { reconstruire(); pousserCarte(); } if (outil === 'gomme' && geste) geste = { cur:geste.cur }; else geste = null; };
+cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.s = Math.max(2, Math.min(400, cam.s * (e.deltaY < 0 ? 1.15 : 0.87))); dessineCarte(); }, { passive:false });
+cv.addEventListener('dblclick', () => { if (outil === 'route' && routePts.length > 1) { S.cfg.carte.push({ t:'ajoute', c:'rd', e:[2, routePts] }); routePts = []; reconstruire(); pousserCarte(); } });
+function gomme(p){ const c = $('#cCouche').value; S.cfg.carte.push({ t:'gomme', c, x:+p[0].toFixed(3), y:+p[1].toFixed(3), r:+$('#rGom').value }); geste.n++; K.appliquerCarte(KC.data, [S.cfg.carte[S.cfg.carte.length - 1]]); compte(); }
+$('#rGom').oninput = e => $('#vGom').textContent = e.target.value + ' km'; $('#vGom').textContent = '2 km';
+$('#bVider').onclick = () => { if (!cartePrete) return; S.cfg.carte.push({ t:'vider', c:$('#cCouche').value }); reconstruire(); pousserCarte(); };
+$('#bCarteAnnuler').onclick = () => { if (!cartePrete || !S.cfg.carte.length) return; let n = S.cfg.carte.length - 1; const t = S.cfg.carte[n]; while (n > 0 && t.t === 'gomme' && S.cfg.carte[n - 1].t === 'gomme' && S.cfg.carte[n - 1].c === t.c && n > S.cfg.carte.length - 40) n--; S.cfg.carte.length = n; reconstruire(); pousserCarte(); };
+$('#bCarte0').onclick = () => { if (!cartePrete) return; S.cfg.carte = []; routePts = []; reconstruire(); pousserCarte(); };
+
+/* ---------- API de test ---------- */
+window.__labo = { S, K, charger, apercu:() => apercu(true), construire, ajouteOp, montrer, poser, listerReglages, chargerPaquet, paquet, pick, choisir, ouvrirCarte, reconstruire, pousserFx, cadre, get KC(){ return KC; }, cam:() => cam, dessineCarte };
+bati(); montrer('jeu');
+const h = /#jeu=([\w-]+)/.exec(location.hash); if (h) charger(h[1]);
+})();
+</script>
+</body>
+</html>

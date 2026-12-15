@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Labo KwFX Pierre : casser, tailler, creuser, polir</title>
+<style>
+:root{--acc:#ffd35a;--ink:#fff8ec;--bg:#0b1620;--car:rgba(255,255,255,.07)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+h1{font-size:clamp(20px,3.2vw,28px);margin:0 0 4px}.sous{margin:0 0 12px;opacity:.82;font-size:14px;line-height:1.45}
+button{font:inherit;color:var(--ink);min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font-weight:700;font-size:13px;cursor:pointer}
+button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.ligne label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700}
+.vue{background:var(--car);border-radius:14px;padding:8px}
+canvas{display:block;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:10px;background:linear-gradient(#c9dde6,#9fb7b0 60%,#8a7a5c 60%);touch-action:none}
+#mesures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;font-size:13px}
+#mesures div{background:var(--car);border-radius:10px;padding:8px;text-align:center}#mesures b{display:block;font-size:18px;color:var(--acc)}
+#etat{min-height:22px;font-size:14px;margin:8px 0}
+@media (max-width:520px){#mesures{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<h1>Labo KwFX Pierre</h1>
+<p class="sous">Casser une roche au coin, puis la tailler : piqueter, creuser à la pointe ou au ciseau (il s’use), polir à l’eau. Glisse le doigt sur la pierre. Module <code>KwFX_PIERRE</code>.</p>
+<div class="ligne" id="outils">
+<button data-o="piqueter" class="on" type="button">Piqueter</button><button data-o="pointe" type="button">Pointe</button><button data-o="ciseau" type="button">Ciseau</button><button data-o="polir" type="button">Polir</button>
+<label><input type="checkbox" id="eau"> Eau</label><button id="aff" type="button">Retourner l’outil</button><button id="neuf" type="button">Nouvelle roche</button><button id="fendre" type="button">Fendre un bloc (démo)</button>
+</div>
+<div id="etat" aria-live="polite">Choisis un outil et glisse sur la pierre.</div>
+<div class="vue"><canvas id="cv" width="520" height="520"></canvas></div>
+<div id="mesures"><div>Reste à enlever<b id="mR">100 %</b></div><div>Profondeur<b id="mP">0 %</b></div><div>Lustre<b id="mL">0 %</b></div><div>Usure du ciseau<b id="mU">0 %</b></div></div>
+<p class="sous">Sources : Squitieri et Eitam 2016 (J. of Lithic Studies 3(3)), expérience sur un mortier de basalte : piquetage fin puis creusement, poussière et son « métallique » au ciseau, polissage à l’eau. Aucune source réunionnaise n’a été trouvée : à faire relire par un tailleur de pierre.</p>
+<pre id="code">const P = KwFX_PIERRE.piece({ graine: 7 });
+P.piqueter(x, y, 0.13, 0.09);      // dégrossir (jamais sous la forme visée)
+P.creuser(x, y, 'ciseau');         // { retire, hors } ; P.affuter() retourne l'outil
+P.polir(x, y, true);               // à l'eau : le lustre monte
+P.dessiner(ctx, cx, cy, R, { eau: 1 });</pre>
+</main>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pierre.js"></script>
+<script>
+(function(){
+var cv=document.getElementById('cv'),c=cv.getContext('2d'),W=cv.width,cx=W/2,cy=W*.5,R=W*.3,K=window.KwFX_PIERRE,P=K.piece({graine:7,taille:1}),E=K.eclats(),outil='piqueter',drag=false,graine=7,bloc=null,t0=0;
+function txt(s){document.getElementById('etat').textContent=s}
+function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*W}}
+function geste(x,y){var X=(x-cx)/R,Y=(y-cy)/R,eau=document.getElementById('eau').checked;
+ if(outil==='piqueter'){var r=P.piqueter(X,Y,.13,.09);if(r>.002)E.jaillir(x,y,2,'#9a9ea8')}
+ else if(outil==='polir'){if(Math.hypot(X,Y)<P.cuvette.rc*1.08){P.polir(X,Y,eau);if(!eau)E.poussiere(x,y,1)}}
+ else{var q=P.creuser(X,Y,outil);if(q.retire>.0002){E.jaillir(x,y,outil==='ciseau'?3:1,'#8d919b');if(outil==='ciseau')E.poussiere(x,y,1)}if(q.hors>0)txt('Attention : la paroi de la cuvette ne doit pas être entamée.')}
+}
+cv.addEventListener('pointerdown',function(e){drag=true;cv.setPointerCapture(e.pointerId);var p=pos(e);geste(p.x,p.y)});
+cv.addEventListener('pointermove',function(e){if(!drag)return;var p=pos(e);geste(p.x,p.y)});
+cv.addEventListener('pointerup',function(){drag=false});
+document.querySelectorAll('#outils [data-o]').forEach(function(b){b.onclick=function(){outil=b.dataset.o;document.querySelectorAll('#outils [data-o]').forEach(function(x){x.classList.toggle('on',x===b)});txt({piqueter:'Piquetage : enlève la pierre qui dépasse du cercle.',pointe:'Pointe : trace le bord de la cuvette.',ciseau:'Ciseau : creuse vite, mais il s’use.',polir:'Polir : ajoute de l’eau, puis frotte la cuvette.'}[outil])}});
+document.getElementById('aff').onclick=function(){P.affuter();txt('Outil retourné : l’autre bout est neuf.')};
+document.getElementById('neuf').onclick=function(){graine=graine*3+1;P=K.piece({graine:graine,taille:1});txt('Nouvelle roche.')};
+document.getElementById('fendre').onclick=function(){bloc=K.bloc({graine:graine,durete:.5});var n=0;while(n<30&&!bloc.frapper(.9,1).casse)n++;txt('Bloc fendu en '+(n+1)+' coups avec un coin bien posé (prévus : '+bloc.coupsPrevus()+').')};
+function mes(){document.getElementById('mR').textContent=Math.round(P.reste()*100)+' %';document.getElementById('mP').textContent=Math.round(P.profondeur()*100)+' %';document.getElementById('mL').textContent=Math.round(P.lustre()*100)+' %';document.getElementById('mU').textContent=Math.round(P.usure*100)+' %'}
+function boucle(t){var dt=Math.min(.05,(t-t0)/1000||.016);t0=t;c.clearRect(0,0,W,W);E.maj(dt,cy+R*1.05);P.dessiner(c,cx,cy,R,{eau:document.getElementById('eau').checked?1:0});E.dessiner(c);mes();requestAnimationFrame(boucle)}
+requestAnimationFrame(boucle);window.__pierreLabo={piece:function(){return P},eclats:E};
+})();
+</script></body></html>
