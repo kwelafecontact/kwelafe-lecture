@@ -31,6 +31,7 @@ export function creerPlacement() {
       const e = $(id); if (!e) continue; e.classList.remove('ecarte'); if (!vis(e)) continue;
       const c = poser(e, obst, id === 'vie-horloge' ? 8 : y0); if (c) { obst.push(c); if (id !== 'vie-horloge') y0 = Math.min(y0, c.top); }
     }
+    if (co) co.classList.remove('ecarte');   // sinon le bandeau du but, une fois effacé, ne revenait jamais (invisible, donc jamais réexaminé)
     const ordre = [...FIXES, 'vie-horloge', 'vie-alerte', 'toast', 'coach', 'ouvriers-pastille', 'sauveOk'], gardes = [];
     for (const id of ordre) { const e = $(id); if (!vis(e)) continue; const r = e.getBoundingClientRect(); if (!FIXES.includes(id) && gardes.some(g => inter(r, g.r))) { e.classList.add('ecarte'); continue; } gardes.push({ id, r }); }
   };

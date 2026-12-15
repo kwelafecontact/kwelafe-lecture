@@ -152,8 +152,10 @@ export function dessinerParcelle(c, x, y, w, h, etat = {}) {
 export function dessinerParcelleVerrouillee(c, x, y, w, h, niv) {
   c.save(); c.translate(x, y);
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h - 4, h * 0.28); c.fillStyle = 'rgba(120,150,70,.55)'; c.fill(); c.setLineDash([6, 5]); c.lineWidth = 2; c.strokeStyle = 'rgba(70,90,30,.6)'; c.stroke(); c.setLineDash([]);
+  if (niv != null) {
   ell(c, 0, 2, 17, 17, 'rgba(251,243,226,.92)', true, 1.8);
   c.fillStyle = '#7a5232'; c.font = '800 13px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Niv ' + niv, 0, 2);
+  }
   c.restore();
 }
 
