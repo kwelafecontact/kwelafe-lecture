@@ -30,7 +30,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_COEUR) return;
-  var VERSION = '1.4';
+  var VERSION = '1.5';
 
   /* L'ordre compte : le registre des compétences avant ses lots. */
   var CATALOGUE = [
@@ -54,12 +54,14 @@
     { id: 'webgpu', fichier: 'kwelafe-fx-webgpu.js', global: 'KwFX_WEBGPU', socle: true, role: 'WebGPU : détection, rendu three.js avec repli WebGL2, mer WebGPU à particules calculées par la carte graphique' },
     { id: 'unreal', fichier: 'kwelafe-fx-unreal.js', global: 'KwFX_UNREAL', socle: true, role: 'Cadre de jeu façon Unreal Engine : variables de console et échelles de qualité, monde (acteurs, tick, minuteries, étiquettes), courbes, séquenceur, arbres de comportement et EQS, animation procédurale, IK, ressorts, caméra, particules par modules, foules avec LOD de simulation, « stat unit »' },
     { id: 'unreal-rendu', fichier: 'kwelafe-fx-unreal-rendu.js', global: 'KwFX_UNREAL_RENDU', socle: true, role: 'Rendu façon Unreal Engine : LOD par taille à l\'écran et HLOD, ombres en cascade stables, jitter de Halton, ambiance SH9, brouillard de hauteur, exposition automatique, GLSL (ACES, triplanaire, parallaxe, Fresnel, fondu pointillé)' },
+    { id: 'simple', fichier: 'kwelafe-fx-simple.js', global: 'KwFX_SIMPLE', socle: true, role: 'Jeu clair et prenant : interface par paliers, un seul but, doigt qui montre, panier surprise sans minuteur, veille des calques vides (rien n\'agit au chargement)' },
     { id: 'memoire', fichier: 'kwelafe-fx-memoire.js', global: 'KwFX_MEMOIRE', socle: true, role: 'Savoirs appris hors modules (extensions du moteur, flore, Champ, Labo moteur...) rangés dans la mémoire d\'iakwfx', besoin: ['savoirs'] },
     { id: 'beaute', fichier: 'kwelafe-fx-beaute.js', global: 'KwFX_BEAUTE', socle: false, role: 'Beauté du décor', avertissement: 'En option : à choisir jeu par jeu.' },
     { id: 'ciel', fichier: 'kwelafe-fx-ciel.js', global: null, socle: false, role: 'Ciel lié à l\'heure de La Réunion', avertissement: 'En option : extension de KwFX.' },
     { id: 'banc', fichier: 'kwelafe-fx-banc.js', global: null, socle: false, role: 'Test de fluidité (?banc=1)', avertissement: 'En option : outil de mesure.' },
     { id: 'cinema', fichier: 'kwelafe-fx-cinema.js', global: null, socle: false, role: 'Rendu cinéma et FXAA', avertissement: 'Ne pas empiler avec KwFX Perf (résolution dynamique) ni avec fx.rendu3d / fx.superRes3d.' },
     { id: 'echelle', fichier: 'kwelafe-fx-echelle.js', global: 'KwFX_ECHELLE', socle: false, role: 'Résolution dynamique three.js', avertissement: 'Ne pas empiler avec KwFX Perf, KwFX Cinéma, fx.superRes3d ni le Gouverneur.' },
+    { id: 'ombres', fichier: 'kwelafe-fx-ombres.js', global: 'KwFX_OMBRES', socle: false, role: 'Ombres 2D et 3D : soleil de La Réunion, contact, ombre portée, carte d\'ombres cadrée et recalculée sur demande', avertissement: 'En option : 19 Ko. Ne pas empiler carte d\'ombres et ombre portée 2D sur un même objet.' },
     { id: 'pierre', fichier: 'kwelafe-fx-pierre.js', global: 'KwFX_PIERRE', socle: false, role: 'Casser, tailler, creuser et polir la roche (bloc, pierre, éclats, poussière)', avertissement: 'En option : 18 Ko.' },
     { id: 'studios', fichier: 'kwelafe-fx-studios.js', global: 'KwFX_STUDIOS', socle: false, role: '100 techniques de grands studios (catalogue, conseiller, petites maths)', avertissement: 'En option : catalogue de démonstration de 87 Ko. Dans un jeu, appeler KwFX_STUDIOS.conseiller() et reprendre les réglages ; ne pas charger sans besoin.' },
     { id: 'rapier', fichier: 'kwelafe-fx-rapier.js', global: 'KwFX_RAPIER', socle: false, role: 'Physique 3D gratuite (Rapier, Apache-2.0) : monde, sol, boules, boîtes, pas de simulation', avertissement: 'En option : charge jeux/commun/vendor/rapier.mjs (4,3 Mo, WebAssembly inclus) à la demande ; ne rien charger sans besoin de physique.' },
