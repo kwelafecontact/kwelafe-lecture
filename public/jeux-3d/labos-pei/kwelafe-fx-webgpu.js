@@ -1,5 +1,5 @@
 /*!
- * KwFX WebGPU v1.0 : la couche WebGPU du cœur de KwFX (12 décembre 2026)
+ * KwFX WebGPU v1.1 : la couche WebGPU du cœur de KwFX (12 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Né de Volkan la pété 3D (rendu three.js WebGPU) et de la mer WebGPU de Coulée de lave. Ce que ces deux jeux ont appris est ici,
@@ -24,7 +24,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_WEBGPU) return;
-  var VERSION = '1.0', dernierMode = null, appels = 0, choix = 0;   /* choix = le jeu a vraiment demandé un rendu ou une mer (pas un simple détecter) */
+  var VERSION = '1.1', dernierMode = null, appels = 0, choix = 0;   /* choix = le jeu a vraiment demandé un rendu ou une mer (pas un simple détecter) */
 
   function voulu() {
     try {
@@ -408,8 +408,23 @@
     return creerMerWebGPU(conteneur, opts || {}).then(function (m) { if (m) dernierMode = 'WebGPU'; return m; }, function () { return null; });
   }
 
+  /* Lueur (bloom) prête à l'emploi pour un jeu three.js sur WebGPURenderer (WebGPU ou WebGL2) : le jeu fournit THREE (three.webgpu.js),
+   * tsl (three.tsl.js) et bloom (jeux/commun/three-bloom.js, défaut exporté). Retourne { render() } à appeler à la place de renderer.render(),
+   * ou null si le rendu ne le permet pas (WebGLRenderer classique) : le jeu garde alors son rendu simple. ?lueur=0 ou ?bloom=0 la coupe. */
+  function lueur(o) {
+    o = o || {};
+    var q = (typeof location !== 'undefined' && location.search) || '';
+    if (/[?&](lueur|bloom)=0/.test(q) || !o.renderer || !o.renderer.isWebGPURenderer || !o.THREE || !o.THREE.RenderPipeline || !o.tsl || !o.bloom) return null;
+    try {
+      var passe = o.tsl.pass(o.scene, o.camera), couleur = passe.getTextureNode('output');
+      var Bloom = o.bloom.default || o.bloom, bl = new Bloom(couleur, o.force == null ? 1.1 : o.force, o.rayon == null ? 0.5 : o.rayon, o.seuil == null ? 0.28 : o.seuil);
+      var pipe = new o.THREE.RenderPipeline(o.renderer); pipe.outputNode = couleur.add(bl);
+      return { render: function () { pipe.render(); }, noeud: bl };
+    } catch (e) { return null; }
+  }
+
   global.KwFX_WEBGPU = {
-    version: VERSION, voulu: voulu, detecter: detecter, choisirRendu: choisirRendu, mer: mer,
+    version: VERSION, voulu: voulu, detecter: detecter, choisirRendu: choisirRendu, mer: mer, lueur: lueur,
     etat: function () { return { version: VERSION, mode: dernierMode, appels: appels, choix: choix, disponible: typeof navigator !== 'undefined' && !!navigator.gpu, voulu: voulu() }; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_WEBGPU;
