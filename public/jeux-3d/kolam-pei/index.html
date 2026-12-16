@@ -106,6 +106,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 
 #info .verse{margin-top:10px;font:italic 15px/1.5 Georgia,serif;color:#7a3b12}#info .verse span{transition:opacity 1s}
 
+#toast,.verse{display:none!important}
+
 </style>
 </head>
 <body>
@@ -202,7 +204,7 @@ function chargerKolam(cb){if(window.KwFX_KOLAM)return cb();const sc=document.cre
 const CONSIGNE=['Choisis une couleur, puis pose le doigt sur une partie en pointillé et laisse la poudre s’y verser : la couleur à poser apparaît en fantôme.','La moitié du kolam est déjà versée : remplis l’autre moitié avec les bonnes couleurs.','Les couleurs fantômes s’effacent vite : retiens-les, ou touche « Coup de pouce » pour les revoir.','Une seule partie attend sa poudre à la fois : suis le fantôme, de l’extérieur vers le centre.','La poudre est comptée : chaque couleur a sa réserve, verse-la au bon endroit.'];
 function coloriage(){const w=$('#pb');if(!w||!window.KwFX_KOLAM){setTimeout(()=>{S.won=true;S.cb(3,'poudre versée')},900);return}
  const r=w.getBoundingClientRect(),n=Math.max(200,Math.round(Math.min(r.width,r.height)-58)),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
- const maj=e=>{const k=e.poses/e.total,v=S.verse;$('#info').innerHTML='<b>1.</b> Trace d’abord la guirlande de boucles, puis le sikku central (quatre boucles autour de quatre points), puis le contour de chaque partie : glisse le doigt sur les points blancs. <b>2.</b> Verse la poudre. <br>'+CONSIGNE[S.m]+(S.tw?'<br><i>'+TNOM[S.tw]+' : '+TCONS[S.tw]+'</i>':'')+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b><div class="verse"><span>'+(k>=.01||e.fini?v[0]:'&nbsp;')+'</span><br><span>'+(k>=.5?v[1]:'&nbsp;')+'</span></div>'};
+ const maj=e=>{const k=e.poses/e.total,v=S.verse;$('#info').innerHTML='<b>1.</b> Trace d’abord la guirlande de boucles, puis le sikku central (quatre boucles autour de quatre points), puis le contour de chaque partie : glisse le doigt sur les points blancs. <b>2.</b> Verse la poudre. <br>'+CONSIGNE[S.m]+(S.tw?'<br><i>'+TNOM[S.tw]+' : '+TCONS[S.tw]+'</i>':'')+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b>'};
  const col=KwFX_KOLAM.coloriage(cv,{petales:S.petales,graine:S.L,palette:S.palette,pre:S.pre,memoire:S.memoire,melange:S.melange,vent:S.vent,miroir:S.miroir,poesie:true,boucles:new URLSearchParams(location.search).get('boucles')!=='0',trace:new URLSearchParams(location.search).get('trace')!=='0',souffle:ph=>{if(ph==='annonce')toast('Le vent se lève…');if(ph==='souffle')toast('Le vent a emporté la poudre à moitié versée');},ordre:S.ordre,quota:S.quota,
   progres:e=>{maj(e);plaisir('semis')},
   stocks:st=>{if(S.pal)S.pal.forEach((b,i)=>{const q=b.querySelector('.q');if(q)q.textContent=st[i]})},
@@ -256,6 +258,8 @@ const GAME={id:'kolam-pei',key:'kolam',titre:'Kolam péi',doneTitle:'Le kolam es
   piliers:{nature:'La poudre de riz nourrit les petits êtres du seuil',patrimoine:'Un dessin de seuil que l’on transmet de main en main',richesse:'Une des cultures qui font la richesse de l’île',histoire:'Un geste venu d’Inde du Sud avec les engagés tamouls',langue:'Kolam, pulli et sikku sont des mots tamouls',gardien:'Tu fais vivre le dessin, pincée après pincée'}},
  hero(box){const w=mk('div','');let h='<svg viewBox="0 0 200 200" width="'+Math.min(220,innerWidth*.5)+'" style="background:#2a1f18;border-radius:16px">';const cs=['#ffd34e','#ff6b35','#e63946','#2a9d8f','#4361ee','#9b5de5'];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=100+Math.cos(a)*52,y=100+Math.sin(a)*52;h+=`<ellipse cx="${x}" cy="${y}" rx="30" ry="15" transform="rotate(${a*180/Math.PI} ${x} ${y})" fill="${cs[i%6]}" opacity=".92"/>`}h+='<circle cx="100" cy="100" r="22" fill="#ffd34e"/><circle cx="100" cy="100" r="9" fill="#e63946"/></svg>';w.innerHTML=h;box.appendChild(w)},
  start:startLevel,S:()=>S,next};
+
+function plaisir(){}
 
 
 /* ---------- sauvegarde, gardiens, navigation, letchis (commun) ---------- */
