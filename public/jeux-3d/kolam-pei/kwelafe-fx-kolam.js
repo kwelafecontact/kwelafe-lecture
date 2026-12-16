@@ -1,5 +1,5 @@
 /*!
- * KwFX Kolam v1.0 « Lapoud » (16 décembre 2026)
+ * KwFX Kolam v1.6 « Lapoud » (16 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Dessin de poudre colorée au sol, à la façon des kolams et rangolis : pétales pointus en couches, feuilles nervurées,
@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.5', TAU = Math.PI * 2;
+  var VERSION = '1.6', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -38,7 +38,7 @@
     o = o || {}; var n = borne(Math.round(o.petales || 8), 5, 16), r = rng(o.graine == null ? 1 : o.graine), P = palette(o.palette), dec = (r() - .5) * .05, L = [];
     var pas = TAU / n;
     /* de l'extérieur vers l'intérieur : l'ordre de peinture */
-    L.push({ type: 'lampes', n: n * 2, r: 1.0, taille: .032, couleur: P.lampe, plan: 0 });
+    L.push({ type: 'lampes', n: n * 2, r: 1.0, taille: .032, couleur: P.lampe, plan: 0, P: P });
     L.push({ type: 'points', n: n * 4, r: .93, taille: .018, couleur: P.accent[1], rot: pas / 4, plan: 1 });
     L.push({ type: 'petale', n: n, r0: .36, r1: .92, l: .2, rot: pas / 2 + dec, couleurs: P.accent, bord: null, plan: 2, nom: 'accents' });
     L.push({ type: 'petale', n: n, r0: .3, r1: 0.88, l: .27, rot: dec, couleurs: P.grand, bord: P.bord, ovales: { n: 4, couleur: P.pois }, plan: 3, nom: 'grands pétales' });
@@ -66,24 +66,44 @@
   }
   function grad(c, r0, r1, cols) { var g = c.createLinearGradient(r0, 0, r1, 0); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1] || cols[0]); return g; }
   function tourner(c, a, f) { c.save(); c.rotate(a); f(); c.restore(); }
+  /* trait de craie : le chemin courant cerclé de farine blanche, en deux passes légèrement décalées (comme un vrai contour tracé à la main) */
+  function craie(c, lw, col) { c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = col || '#fffbe9'; c.lineWidth = lw; c.globalAlpha = .96; c.stroke(); c.globalAlpha = .5; c.lineWidth = lw * .5; c.translate(lw * .22, lw * .16); c.stroke(); c.restore(); }
+  /* couronne de gouttes (rouge et bleu en alternance), doubles pois et fin cercle blanc : le décor posé avant la poudre, centré sur l'origine */
+  function decor(c, R, n, P) {
+    var m = n * 5, i, w = Math.PI * R / m * .62, r0 = R * .955, r1 = R * 1.075, a;
+    c.save(); c.strokeStyle = '#fffbe9'; c.globalAlpha = .9; c.lineWidth = Math.max(1, R * .007); c.beginPath(); c.arc(0, 0, R * .945, 0, TAU); c.stroke(); c.restore();
+    for (i = 0; i < m; i++) tourner(c, i / m * TAU, function () {
+      c.beginPath(); c.moveTo(r1, 0); c.bezierCurveTo(r1 - R * .045, -w * .35, r0 + R * .012, -w * 1.7, r0, -w * .45); c.quadraticCurveTo(r0 - R * .02, 0, r0, w * .45); c.bezierCurveTo(r0 + R * .012, w * 1.7, r1 - R * .045, w * .35, r1, 0); c.closePath();
+      c.fillStyle = P.arc[i % 2 ? 1 : 0]; c.fill(); craie(c, R * .0085);
+      c.strokeStyle = '#fffbe9'; c.lineWidth = Math.max(1, R * .0045); c.lineCap = 'round';
+      for (var d = -1; d <= 1; d += 2) { c.beginPath(); c.moveTo(r0 + R * .018, d * w * .42); c.lineTo(r0 + R * .062, d * w * .3); c.stroke(); }
+    });
+    /* petites volutes blanches à point jaune, semées dans les creux entre les pétales (comme sur les kolams de seuil) */
+    [[.86, n * 6, .03, 0], [.74, n * 5, .026, .4]].forEach(function (v) {
+      for (var k = 0; k < v[1]; k++) {
+        var th = k / v[1] * TAU + v[3], vx = Math.cos(th) * v[0] * R, vy = Math.sin(th) * v[0] * R, rr = v[2] * R;
+        c.save(); c.strokeStyle = '#fffbe9'; c.lineCap = 'round'; c.lineWidth = Math.max(1, R * .0065); c.globalAlpha = .9;
+        c.beginPath(); c.arc(vx, vy, rr, th + .5, th + .5 + 4.4); c.stroke();
+        c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(vx + Math.cos(th + .5 + 4.4) * rr, vy + Math.sin(th + .5 + 4.4) * rr, R * .0085, 0, TAU); c.fill(); c.restore();
+      }
+    });
+    c.fillStyle = '#fffbe9';
+    for (i = 0; i < m; i++) { a = (i + .5) / m * TAU; c.beginPath(); c.arc(Math.cos(a) * R * .945, Math.sin(a) * R * .945, R * .0085, 0, TAU); c.fill(); }
+  }
 
   function peindre(c, L, p, R) {
     var i, a, pas;
-    if (L.type === 'lampes') {
-      pas = TAU / L.n;
-      for (i = 0; i < L.n; i++) tourner(c, i * pas, function () {
-        c.fillStyle = L.couleur; c.beginPath(); c.ellipse(L.r * R, 0, L.taille * R * 1.5, L.taille * R, 0, 0, TAU); c.fill();
-        c.fillStyle = '#fff1a8'; c.beginPath(); c.ellipse(L.r * R, 0, L.taille * R * .75, L.taille * R * .45, 0, 0, TAU); c.fill();
-      });
-    } else if (L.type === 'points') {
+    if (L.type === 'lampes') { decor(c, R, L.n / 2, L.P); } else if (L.type === 'points') {
       pas = TAU / L.n; c.fillStyle = L.couleur;
       for (i = 0; i < L.n; i++) tourner(c, L.rot + i * pas, function () { c.beginPath(); c.arc(L.r * R, 0, L.taille * R, 0, TAU); c.fill(); });
     } else if (L.type === 'petale') {
       pas = TAU / L.n;
       for (i = 0; i < L.n; i++) tourner(c, L.rot + i * pas, function () {
         petalePath(c, L.r0 * R, L.r1 * R, L.l * R); c.fillStyle = grad(c, L.r0 * R, L.r1 * R, L.couleurs); c.fill();
+        if (L.bord) { c.lineWidth = L.l * R * .22; c.strokeStyle = L.bord; c.stroke(); }
+        craie(c, R * .009);
+        if (!L.bord) { c.fillStyle = '#fffbe9'; for (var q = 1; q <= 4; q++) { c.beginPath(); c.arc((L.r0 + (L.r1 - L.r0) * (q / 5.2)) * R, 0, R * .0075, 0, TAU); c.fill(); } }
         if (L.bord) {
-          c.lineWidth = L.l * R * .22; c.strokeStyle = L.bord; c.stroke();
           /* liseré intérieur : petit pétale clair, puis pois blancs le long du bord */
           c.save(); c.scale(1, 1); petalePath(c, L.r0 * R + L.l * R * .35, L.r1 * R - L.l * R * .45, L.l * R * .62); c.lineWidth = L.l * R * .16; c.strokeStyle = L.bord; c.stroke(); c.restore();
           if (L.ovales) {
@@ -102,27 +122,27 @@
         var nb = L.bandes.length;
         for (var b = 0; b < nb; b++) {
           var s = 1 - b * (.78 / nb), r1 = L.r0 + (L.r1 - L.r0) * s;
-          petalePath(c, L.r0 * R, r1 * R, L.l * R * s); c.fillStyle = L.bandes[b]; c.fill();
+          petalePath(c, L.r0 * R, r1 * R, L.l * R * s); c.fillStyle = L.bandes[b]; c.fill(); if (b === 0) craie(c, R * .008); else craie(c, R * .004, '#ffffff99');
         }
         c.fillStyle = L.pois; c.beginPath(); c.arc((L.r0 + (L.r1 - L.r0) * .22) * R, 0, L.l * R * .07, 0, TAU); c.fill();
       });
     } else if (L.type === 'feuille') {
       pas = TAU / L.n;
       for (i = 0; i < L.n; i++) tourner(c, L.rot + i * pas, function () {
-        petalePath(c, L.r0 * R, L.r1 * R, L.l * R); c.fillStyle = grad(c, L.r0 * R, L.r1 * R, L.couleurs); c.fill();
+        petalePath(c, L.r0 * R, L.r1 * R, L.l * R); c.fillStyle = grad(c, L.r0 * R, L.r1 * R, L.couleurs); c.fill(); craie(c, R * .007);
         c.strokeStyle = '#ffffffcc'; c.lineWidth = Math.max(1, R * .006); c.lineCap = 'round';
         c.beginPath(); c.moveTo((L.r0 + .01) * R, 0); c.lineTo((L.r1 - .015) * R, 0); c.stroke();
         for (var v = 1; v <= 4; v++) { var rr = (L.r0 + (L.r1 - L.r0) * (v / 5.4)) * R, h = L.l * R * (.8 - v * .09); c.beginPath(); c.moveTo(rr - R * .02, 0); c.lineTo(rr + R * .035, -h); c.moveTo(rr - R * .02, 0); c.lineTo(rr + R * .035, h); c.stroke(); }
       });
     } else if (L.type === 'disque') {
-      c.fillStyle = L.couleur; c.beginPath(); c.arc(0, 0, L.r * R, 0, TAU); c.fill();
+      c.fillStyle = L.couleur; c.beginPath(); c.arc(0, 0, L.r * R, 0, TAU); c.fill(); craie(c, R * .009);
       c.strokeStyle = L.treillis; c.globalAlpha = .55; c.lineWidth = Math.max(1, R * .005);
       for (i = -4; i <= 4; i++) { var o = i * L.r * R / 4.6, h = Math.sqrt(Math.max(0, (L.r * R) * (L.r * R) - o * o)); c.beginPath(); c.moveTo(o, -h); c.lineTo(o, h); c.moveTo(-h, o); c.lineTo(h, o); c.stroke(); }
       c.globalAlpha = 1;
     } else if (L.type === 'etoile') {
       pas = TAU / L.n;
       for (i = 0; i < L.n; i++) tourner(c, i * pas, function () {
-        petalePath(c, L.r0 * R, L.r1 * R, L.r1 * R * .42); c.fillStyle = L.couleurs[1]; c.fill();
+        petalePath(c, L.r0 * R, L.r1 * R, L.r1 * R * .42); c.fillStyle = L.couleurs[1]; c.fill(); craie(c, R * .006);
         petalePath(c, L.r0 * R + R * .02, L.r1 * R * .78, L.r1 * R * .24); c.fillStyle = L.couleurs[2]; c.fill();
       });
       c.fillStyle = L.couleurs[0]; c.beginPath(); c.arc(0, 0, L.r1 * R * .2, 0, TAU); c.fill();
@@ -191,7 +211,7 @@
   /* coloriage(canvas, { petales, graine, palette, fin, progres }) : rend { couleurs, choisir(i), etat(), prochain(), arreter() }. */
   function coloriage(canvas, o) {
     o = o || {}; var G = regions(o), ctx = canvas.getContext('2d'), W = canvas.width, cx = W / 2, R = W * .46, couleurs = [], sel = 0, ptr = null, sale = true, fini = false, raf = 0, derniere = 0, buf = null, bctx = null, rev = 0, plein = null;
-    G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.couches = []; g.cibles = [g.couleur]; g.rmax = R * (g.r1 + g.l) * 1.15; });
+    G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.couches = []; g.cibles = [g.couleur]; });
     /* mélange : une partie sur trois demande deux couleurs versées l'une après l'autre (l'ordre est libre) */
     if (o.melange && couleurs.length > 1) G.forEach(function (g, i) { if (i % 3 === 1) { var k = couleurs.indexOf(g.couleur); g.cibles = [g.couleur, couleurs[(k + 1) % couleurs.length]]; } });
     function ok(g) {
@@ -206,6 +226,19 @@
     /* options : pre (part des parties déjà remplies, 0 à 1), ordre (une seule partie à la fois), memoire (ms avant que les couleurs fantômes s'effacent), quota (poudre comptée) */
     var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) { ordreP[ip].pose = ordreP[ip].couleur; ordreP[ip].couches = ordreP[ip].cibles.slice(); }
     if (o.quota) couleurs.forEach(function (c) { stock[c] = G.filter(function (g) { return g.cibles.indexOf(c) >= 0 && !ok(g); }).length + 3; });
+    /* le contour de la partie (points en coordonnées du canvas) : sert à savoir jusqu'où la poudre doit aller, pour qu'elle arrive au bord exactement quand le versement se termine */
+    function contour(g) {
+      var pts = [], i, t, u;
+      if (g.type === 'disque') { for (i = 0; i < 24; i++) pts.push([cx + Math.cos(i / 24 * TAU) * g.r1 * R, cx + Math.sin(i / 24 * TAU) * g.r1 * R]); return pts; }
+      var r0 = g.r0 * R, r1 = g.r1 * R, l = g.l * R, m = r0 + (r1 - r0) * .35, m2 = r0 + (r1 - r0) * .82, ca = Math.cos(g.rot), sa = Math.sin(g.rot);
+      function B(a, b, c2, d, k) { u = 1 - k; return u * u * u * a + 3 * u * u * k * b + 3 * u * k * k * c2 + k * k * k * d; }
+      for (i = 0; i <= 12; i++) { t = i / 12; var x = B(r0, m, m2, r1, t), y = B(0, -l * 1.15, -l * .95, 0, t); pts.push([cx + x * ca - y * sa, cx + x * sa + y * ca]); pts.push([cx + x * ca + y * sa, cx + x * sa - y * ca]); }
+      return pts;
+    }
+    function lointain(g, x, y) { var d = 0; contour(g).forEach(function (q) { d = Math.max(d, Math.hypot(q[0] - x, q[1] - y)); }); return Math.max(d * 1.02, R * .1); }
+    function ease(p) { return 1 - Math.pow(1 - p, 1.5); }
+    function rayon(f, pt) { return Math.max(R * .02, ease(f.p) * f.rmax * Math.min(1, .25 + (f.p - pt.p0) * 3)); }
+    var vib = 0, verseC = null;
     function suivante() { for (var i = 0; i < G.length; i++) if (!ok(G[i])) return G[i]; return null; }
     if (typeof document !== 'undefined') { buf = document.createElement('canvas'); buf.width = buf.height = W; bctx = buf.getContext('2d'); }
     function dessus(x, y) { for (var i = G.length - 1; i >= 0; i--) { tracer(ctx, G[i], R, cx); if (ctx.isPointInPath(x, y)) return G[i]; } return null; }
@@ -214,7 +247,7 @@
       if (o.ordre && g !== suivante()) return;
       if (!g.fill || g.fill.c !== c) {
         if (o.quota) { if (stock[c] <= 0) { stock[c] += 2; if (o.epuise) o.epuise(couleurs.indexOf(c)); } stock[c]--; if (o.stocks) o.stocks(couleurs.map(function (k) { return stock[k]; })); }
-        g.fill = { x: x, y: y, c: c, p: 0, ph: Math.random() * 6.28 };
+        g.fill = { x: x, y: y, c: c, p: 0, ph: Math.random() * 6.28, rmax: lointain(g, x, y), tr: [{ x: x, y: y, p0: 0 }] };
       } g.fill.p = Math.min(1, g.fill.p + force); sale = true; verifier(g);
     }
     function poser(g, c, x, y) {
@@ -237,10 +270,21 @@
     canvas.addEventListener('pointerdown', bas); canvas.addEventListener('pointermove', bouge); canvas.addEventListener('pointerup', haut); canvas.addEventListener('pointercancel', haut);
     /* front de poudre : un bord ondulé qui s'étale (vite d'abord, puis il s'apaise) au lieu d'un cercle parfait */
     function front(c, f) {
-      var e = 1 - Math.pow(1 - f.p, 2), r = e * (f.rmax || R), amp = .09 * (1 - e) + .012, i, n = 40, a, rr;
+      var e = ease(f.p), amp = .09 * (1 - e) + .012, n = 40;
       c.beginPath();
-      for (i = 0; i <= n; i++) { a = i / n * TAU; rr = r * (1 + amp * (Math.sin(a * 5 + f.ph) + .6 * Math.sin(a * 9 - f.ph * 1.7) + .4 * Math.sin(a * 3 + f.ph * .6))); if (i) c.lineTo(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr); else c.moveTo(f.x + rr, f.y); }
-      c.closePath();
+      f.tr.forEach(function (pt, k) {
+        var r = rayon(f, pt), i, a, rr;
+        for (i = 0; i <= n; i++) { a = i / n * TAU; rr = r * (1 + amp * (Math.sin(a * 5 + f.ph + k) + .6 * Math.sin(a * 9 - f.ph * 1.7 + k) + .4 * Math.sin(a * 3 + f.ph * .6))); if (i) c.lineTo(pt.x + Math.cos(a) * rr, pt.y + Math.sin(a) * rr); else c.moveTo(pt.x + rr, pt.y); }
+        c.closePath();
+      });
+    }
+    /* grains égrenés au bord du front : la poudre n'a pas un trait net, elle s'éparpille */
+    function embruns(c, f) {
+      c.fillStyle = f.c;
+      f.tr.forEach(function (pt, k) {
+        var r = rayon(f, pt), i, h, a, rr;
+        for (i = 0; i < 46; i++) { h = Math.sin((i + 1) * 12.9898 + k * 78.233 + f.ph * 43.7) * 43758.5453; h -= Math.floor(h); a = i / 46 * TAU + h * .3; rr = r * (1.01 + h * .11); c.globalAlpha = .5 + .45 * h; c.beginPath(); c.arc(pt.x + Math.cos(a) * rr, pt.y + Math.sin(a) * rr, R * (.0032 + .003 * h), 0, TAU); c.fill(); }
+      }); c.globalAlpha = 1;
     }
     /* relief : ombre intérieure et fine lumière, comme un petit tas de poudre */
     function relief(c, R2) {
@@ -252,12 +296,13 @@
     function sol(c) {
       var gr = c.createRadialGradient(cx, cx, R * .05, cx, cx, R * 1.45); gr.addColorStop(0, '#7a5035'); gr.addColorStop(.55, '#4a2f1f'); gr.addColorStop(1, '#1f120b');
       c.fillStyle = gr; c.fillRect(0, 0, W, W);
-      var n = Math.max(5, Math.round(o.petales || 8)), anneaux = [[.26, n * 2], [.5, n * 3], [.74, n * 4], [.93, n * 5]], i, k, a;
+      var n = Math.max(5, Math.round(o.petales || 8)), anneaux = [[.26, n * 2], [.5, n * 3], [.74, n * 4]], i, k, a;
       c.save(); c.globalAlpha = .1; c.strokeStyle = '#fff3d6'; c.lineWidth = Math.max(1, R * .004);
       anneaux.forEach(function (an) { c.beginPath(); c.arc(cx, cx, an[0] * R, 0, TAU); c.stroke(); }); c.restore();
       c.save(); c.fillStyle = '#fff3d6';
       anneaux.forEach(function (an, ai) { for (k = 0; k < an[1]; k++) { a = k / an[1] * TAU + ai * .13; c.globalAlpha = .85; c.beginPath(); c.arc(cx + Math.cos(a) * an[0] * R, cx + Math.sin(a) * an[0] * R, R * .0095, 0, TAU); c.fill(); } });
       c.restore();
+      c.save(); c.translate(cx, cx); decor(c, R, n, palette(o.palette)); c.restore();
     }
     function peindreTout() {
       var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); sol(c);
@@ -265,9 +310,9 @@
         tracer(c, g, R, cx);
         if (g.pose) { var pc = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose, ce = centre(g), gp = c.createRadialGradient(ce[0], ce[1], 0, ce[0], ce[1], Math.max(R * g.l, R * .06) * 1.3); gp.addColorStop(0, clair(pc, .32)); gp.addColorStop(.7, pc); gp.addColorStop(1, pc); c.fillStyle = gp; c.fill(); c.save(); c.clip(); relief(c, R); c.restore(); tracer(c, g, R, cx); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
         if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = .95; c.fillStyle = g.couleur; c.beginPath(); c.arc(cg[0], cg[1], R * .022, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, R * .006); c.stroke(); } if (g.cibles.length > 1) { c.globalAlpha = .6; c.fillStyle = g.cibles[1]; c.beginPath(); c.arc(cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .035, 0, TAU); c.fill(); } c.restore(); }
-        if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); var gf = c.createRadialGradient(g.fill.x, g.fill.y, 0, g.fill.x, g.fill.y, Math.max(R * .08, (1 - Math.pow(1 - g.fill.p, 2)) * g.rmax)); gf.addColorStop(0, clair(g.fill.c, .32)); gf.addColorStop(.75, g.fill.c); gf.addColorStop(1, g.fill.c); c.fillStyle = gf; front(c, g.fill); c.fill(); relief(c, R, g.fill.p < 1 ? g.fill : null); c.restore(); tracer(c, g, R, cx); }
+        if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); var gf = c.createRadialGradient(g.fill.x, g.fill.y, 0, g.fill.x, g.fill.y, Math.max(R * .08, ease(g.fill.p) * g.fill.rmax)); gf.addColorStop(0, clair(g.fill.c, .32)); gf.addColorStop(.75, g.fill.c); gf.addColorStop(1, g.fill.c); c.fillStyle = gf; front(c, g.fill); c.fill(); relief(c, R); if (g.fill.p < 1) embruns(c, g.fill); c.restore(); tracer(c, g, R, cx); }
         if (g.pose && g.flash > 0) { c.save(); tracer(c, g, R, cx); c.clip(); c.globalAlpha = .55 * g.flash / .4; c.fillStyle = '#fff4cc'; c.fillRect(0, 0, W, W); c.restore(); tracer(c, g, R, cx); }
-        if (!ok(g)) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
+        tracer(c, g, R, cx); craie(c, Math.max(1.5, R * .0085));
       });
       if (bctx) {
         var gr = grain(); if (gr) { bctx.save(); bctx.globalAlpha = .55; bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
@@ -281,7 +326,12 @@
       for (i = 0; i < motes.length; i++) { var m = motes[i]; m.y -= m.v * dt * W * .02; m.x += Math.sin(tAmb * .8 + m.ph) * dt * W * .02; if (m.y < -10) { m.y = W + 10; m.x = Math.random() * W; }
         ctx.globalAlpha = (.25 + .25 * Math.sin(tAmb * 1.6 + m.ph)) ; ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = '#ffd34e'; ctx.shadowBlur = m.r * 4; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); }
       ctx.shadowBlur = 0;
-      for (i = grains.length - 1; i >= 0; i--) { var gr = grains[i]; gr.y += gr.vy * dt; if (gr.y >= gr.cible) { grains.splice(i, 1); if (Math.random() < .5) eclats.push({ x: gr.x, y: gr.cible, vx: (Math.random() - .5) * R * .25, vy: -R * (.1 + Math.random() * .2), t: 0, vie: .3, c: gr.c, r: gr.r * .8 }); continue; } ctx.globalAlpha = .95; ctx.fillStyle = gr.c; ctx.beginPath(); ctx.arc(gr.x, gr.y, gr.r, 0, TAU); ctx.fill(); }
+      if (verse && ptr && verseC) {
+        var gx = ptr[0] + Math.sin(tAmb * 3) * R * .012, gd = ctx.createLinearGradient(0, ptr[1] - R * .5, 0, ptr[1]); gd.addColorStop(0, 'rgba(255,255,255,0)'); gd.addColorStop(1, verseC);
+        ctx.globalAlpha = .6; ctx.strokeStyle = gd; ctx.lineWidth = R * .014; ctx.beginPath(); ctx.moveTo(gx, ptr[1] - R * .5); ctx.lineTo(gx, ptr[1]); ctx.stroke();
+        var gm = ctx.createRadialGradient(ptr[0], ptr[1], 0, ptr[0], ptr[1], R * .04); gm.addColorStop(0, '#ffffffcc'); gm.addColorStop(.4, verseC); gm.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = .7; ctx.fillStyle = gm; ctx.beginPath(); ctx.arc(ptr[0], ptr[1], R * .04, 0, TAU); ctx.fill();
+      }
+      for (i = grains.length - 1; i >= 0; i--) { var gr = grains[i]; gr.vy += R * 2.6 * dt; gr.y += gr.vy * dt; if (gr.y >= gr.cible) { grains.splice(i, 1); if (Math.random() < .5) eclats.push({ x: gr.x, y: gr.cible, vx: (Math.random() - .5) * R * .25, vy: -R * (.1 + Math.random() * .2), t: 0, vie: .3, c: gr.c, r: gr.r * .8 }); continue; } ctx.globalAlpha = .95; ctx.fillStyle = gr.c; ctx.beginPath(); ctx.arc(gr.x, gr.y, gr.r, 0, TAU); ctx.fill(); }
       for (i = eclats.length - 1; i >= 0; i--) { var ec = eclats[i]; ec.t += dt; if (ec.t > ec.vie) { eclats.splice(i, 1); continue; } ec.vy += R * 1.6 * dt; ec.x += ec.vx * dt; ec.y += ec.vy * dt; ctx.globalAlpha = 1 - ec.t / ec.vie; ctx.fillStyle = ec.c; ctx.beginPath(); ctx.arc(ec.x, ec.y, ec.r, 0, TAU); ctx.fill(); }
       for (i = ondes.length - 1; i >= 0; i--) { var on = ondes[i]; on.t += dt; if (on.t > 1.1) { ondes.splice(i, 1); continue; } ctx.globalAlpha = .5 * (1 - on.t / 1.1); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = R * .012; ctx.beginPath(); ctx.arc(on.x, on.y, R * .05 + on.t * R * .22, 0, TAU); ctx.stroke(); }
       if (vent.phase === 1) { ctx.globalAlpha = .18 + .12 * Math.sin(tAmb * 9); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; for (i = 0; i < 6; i++) { var yy = (i + .5) * W / 6 + Math.sin(tAmb * 2 + i) * 6; ctx.beginPath(); ctx.moveTo(W * .02, yy); ctx.lineTo(W * .14, yy); ctx.stroke(); } }
@@ -292,8 +342,10 @@
       var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
       if (o.memoire && !fini && (Math.abs(Date.now() - tFant) < 60 || Math.abs(Date.now() - rappelJusque) < 60)) sale = true;
       var verse = false;
-      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { verse = true; g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 3)); sale = true;
-        for (var ng = 0; ng < 3; ng++) grains.push({ x: ptr[0] + (Math.random() - .5) * R * .05, y: ptr[1] - R * (.18 + Math.random() * .12), vy: R * (.9 + Math.random() * .7), c: g.fill.c, r: R * (.004 + Math.random() * .004), cible: ptr[1] + (Math.random() - .5) * R * .03 });
+      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { verse = true; g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 3)); sale = true; verseC = g.fill.c;
+        var tl = g.fill.tr, lt = tl[tl.length - 1]; if (Math.hypot(ptr[0] - lt.x, ptr[1] - lt.y) > R * .045) { tl.push({ x: ptr[0], y: ptr[1], p0: g.fill.p }); if (tl.length > 22) tl.splice(1, 1); }
+        if (global.navigator && global.navigator.vibrate && Date.now() - vib > 140) { vib = Date.now(); try { global.navigator.vibrate(6); } catch (_) {} }
+        for (var ng = 0; ng < 7; ng++) grains.push({ x: ptr[0] + Math.sin(tAmb * 3) * R * .012 + (Math.random() - .5) * R * .016, y: ptr[1] - R * (.42 + Math.random() * .08), vy: R * (.6 + Math.random() * .5), c: g.fill.c, r: R * (.0035 + .0035 * Math.random()), cible: ptr[1] + (Math.random() - .5) * R * .02 });
         verifier(g); } }
       if (o.vent && !fini) {
         vent.t += dt;
@@ -304,7 +356,7 @@
       G.forEach(function (h) { if (h.flash > 0) { h.flash = Math.max(0, h.flash - dt); sale = true; } });
       var anim = eclats.length || grains.length || ondes.length || motes.length || vent.fil.length || vent.phase === 1;
       if (fini) {
-        rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
+        rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); sol(ctx); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
         if (rev >= 1) { raf = 0; if (o.fin) setTimeout(o.fin, 500); return; }
       } else if (sale || anim) {
         if (sale) { peindreTout(); sale = false; }
