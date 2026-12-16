@@ -6,7 +6,7 @@
 <title>Tapis mendiant</title>
 <meta name="claude:search" content="Jeu de puzzle et de mémoire autour du tapis mendiant, le patchwork créole de La Réunion cousu avec des chutes de tissus. 150 niveaux avec cinq mécaniques : memory, recoudre un tapis par glisser-déposer, motif à compléter, mémorisation et intrus. Couleurs vives, tissus à motifs, faits sur le patrimoine réunionnais après chaque niveau.">
 <style>
-:root{--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--orange:#f28c28}
+:root{--prune:#7a2a5e;--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--orange:#f28c28}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nuit);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
 #app{position:fixed;inset:0;background:
@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 .btn{border:0;border-radius:16px;padding:12px 20px;font:700 clamp(15px,2.4vmin,20px) inherit;font-family:inherit;color:#fff;background:var(--bleu);box-shadow:0 4px 0 #0f4678;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4678}
 .btn.r{background:var(--rouge);box-shadow:0 4px 0 #8f1425}.btn.v{background:var(--vert);box-shadow:0 4px 0 #1b6a3b}
-.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
+.btn.p{background:var(--prune);box-shadow:0 4px 0 #5a1b44}.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
 .foot{flex:none;text-align:center;font-size:12px;color:#5b4d33;padding-top:4px}
 .foot b{color:var(--bleu)}
 /* menu */
@@ -114,6 +114,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
    <button class="btn v" id="bPlay">Jouer</button>
    <button class="btn" id="bLevels">150 niveaux</button>
    <button class="btn j" id="bInfo">Le tapis mendiant</button>
+   <button class="btn p" id="bGard">Ce que j'ai protégé</button>
   </div>
   <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
   <div class="foot">kwelafeproduction.com</div>
@@ -206,7 +207,7 @@ function lvMemory(L,fin){
  const b=clearBoard(),pn=mk('div','panel');pn.style.flex='1';const g=mk('div','grid');pn.appendChild(g);b.appendChild(pn);
  let open=[],lock=false,moves=0,found=0;const els=[];
  cards.forEach((c,i)=>{const el=mk('button','card');el.innerHTML=`<div class="in"><div class="a"></div><div class="b"></div></div>`;el.querySelector('.b').appendChild(patchEl(c.s));el.querySelector('.b .p').style.cssText='width:100%;height:100%;border-radius:0;box-shadow:none';
-  el.onclick=async()=>{if(lock||el.classList.contains('f'))return;el.classList.add('f');open.push(i);if(open.length===2){moves++;lock=true;const[a,bb]=open;await wait(650);if(cards[a].id===cards[bb].id){els[a].classList.add('m');els[bb].classList.add('m');found++;if(found===pairs){await wait(500);fin(moves<=pairs+Math.ceil(pairs*.6)?3:moves<=pairs*2?2:1,`${moves} essais`)}}else{els[a].classList.remove('f');els[bb].classList.remove('f')}open=[];lock=false}};
+  el.onclick=async()=>{if(lock||el.classList.contains('f'))return;el.classList.add('f');open.push(i);if(open.length===2){moves++;lock=true;const[a,bb]=open;await wait(650);if(cards[a].id===cards[bb].id){els[a].classList.add('m');els[bb].classList.add('m');found++;geste('patrimoine','tissus retrouvés',1);if(found===pairs){await wait(500);fin(moves<=pairs+Math.ceil(pairs*.6)?3:moves<=pairs*2?2:1,`${moves} essais`)}}else{els[a].classList.remove('f');els[bb].classList.remove('f')}open=[];lock=false}};
   els.push(el);g.appendChild(el)});
  relayout=()=>fitGrid(pn,g,cards.length,null,10,190);relayout();
 }
@@ -226,7 +227,7 @@ function lvAssemble(L,fin){
  const slots=model.map((s,i)=>{const e=mk('div','slot');e.dataset.i=i;gw.appendChild(e);return e});
  let sel=null,errors=0,done=0;
  const trayEls=tray.map((s,i)=>{const p=patchEl(s);p.dataset.t=i;gt.appendChild(p);return p});
- function tryPlace(ti,si){const s=tray[ti],sl=slots[si];if(sl.classList.contains('ok'))return false;if(key(s)===key(model[si])){sl.classList.add('ok');sl.innerHTML='';sl.appendChild(patchEl(s));trayEls[ti].classList.add('used');trayEls[ti].classList.remove('sel');sel=null;done++;if(done===model.length)setTimeout(()=>fin(errors===0?3:errors<=3?2:1,`${errors} erreur${errors>1?'s':''}`),500);return true}errors++;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');return false}
+ function tryPlace(ti,si){const s=tray[ti],sl=slots[si];if(sl.classList.contains('ok'))return false;if(key(s)===key(model[si])){sl.classList.add('ok');geste('patrimoine','pièce cousue',0);sl.innerHTML='';sl.appendChild(patchEl(s));trayEls[ti].classList.add('used');trayEls[ti].classList.remove('sel');sel=null;done++;if(done===model.length)setTimeout(()=>fin(errors===0?3:errors<=3?2:1,`${errors} erreur${errors>1?'s':''}`),500);return true}errors++;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');return false}
  trayEls.forEach((el,ti)=>{el.addEventListener('pointerdown',e=>{if(el.classList.contains('used'))return;e.preventDefault();const x0=e.clientX,y0=e.clientY;let ghost=null,moved=false;
   const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>9){moved=true;ghost=patchEl(tray[ti]);ghost.className='p ghost';ghost.style.setProperty('--c',el.offsetWidth+'px');document.body.appendChild(ghost);el.style.opacity=.35}if(ghost){ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'}};
   const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);el.style.opacity='';
@@ -315,13 +316,26 @@ function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Nive
 function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
 function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
 function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
-function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();
+let GF=false;
+function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;try{G.declarer({nom:'Tapis mendiant',
+ richesse:'Le patchwork créole et ses rosettes d’carrés cousus avec des chutes de tissus colorés',
+ menace:'L’oubli des gestes de couture d’autrefois et le gaspillage des tissus que l’on pourrait réutiliser',
+ action:'Recoudre des rosettes, retrouver les tissus et réutiliser les chutes plutôt que de les jeter',
+ savoir:'Le tapis mendiant, le patchwork, l’assemblage de petites pièces hexagonales qui ne laissent aucun vide',
+ responsabilite:'Tu repars avec l’envie de réparer, de réutiliser et de transmettre un geste de couture',
+ sources:['Artisanat et patrimoine textile de La Réunion','Kwélafé Production'],
+ piliers:{nature:'Réutiliser les chutes de tissu protège les ressources',patrimoine:'Le patchwork se transmet de main en main',richesse:'Des tissus de toutes les couleurs de l’île',histoire:'Un savoir-faire de couturières, passé de famille en famille',langue:'Le mot tapis mendiant se dit aussi à La Réunion',gardien:'Tu fais revivre un geste de couture'}})}catch(e){}}return G}
+function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste("gardien","tapis terminé",1);
  const f=FACTS[(L-1)%FACTS.length];
  $('#mc').innerHTML=`<h3>Tapis terminé !</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn s j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
  $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
 $('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
 $('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
 $('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
+$('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classList.add('on');
+ if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
+ $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>Chaque rosette cousue fait revivre un geste de couture.</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
 $('#bInfo').onclick=()=>{$('#mc').innerHTML=`<h3>Le tapis mendiant</h3>`+FACTS.slice(0,6).map(f=>`<p class="fact" style="margin:6px 0"><b>${f[0]}.</b> ${f[1]}</p>`).join('')+`<div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1500)}
 function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
