@@ -169,7 +169,78 @@
     };
   }
 
-  var API = { version: VERSION, palettes: PALETTES, plan: plan, creer: creer, floraison: floraison, nomsPalettes: function () { return Object.keys(PALETTES); } };
+
+  /* ======== 5. Verser la poudre : on choisit une couleur, on glisse le doigt, la poudre remplit la partie touchée ======== */
+  function regions(o) {
+    o = o || {}; var P = palette(o.palette), out = [];
+    plan(o).forEach(function (l) {
+      var pas = l.n ? TAU / l.n : 0, i, cible;
+      if (l.type === 'petale' || l.type === 'arc' || l.type === 'feuille') {
+        cible = l.type === 'petale' ? (l.nom === 'accents' ? P.accent[0] : P.grand[0]) : l.type === 'arc' ? l.bandes[1] : l.couleurs[0];
+        for (i = 0; i < l.n; i++) out.push({ type: l.type, nom: l.nom, couleur: cible, rot: l.rot + i * pas, r0: l.r0, r1: l.r1, l: l.l, plan: l.plan });
+      } else if (l.type === 'disque') out.push({ type: 'disque', nom: l.nom, couleur: l.couleur, rot: 0, r0: 0, r1: l.r, l: 0, plan: l.plan });
+      else if (l.type === 'etoile') for (i = 0; i < l.n; i++) out.push({ type: 'etoile', nom: l.nom, couleur: l.couleurs[1], rot: i * pas, r0: l.r0, r1: l.r1, l: l.r1 * .42, plan: l.plan });
+    });
+    return out;
+  }
+  function tracer(c, g, R, cx) {
+    c.save(); c.translate(cx, cx); c.beginPath();
+    if (g.type === 'disque') c.arc(0, 0, g.r1 * R, 0, TAU); else { c.rotate(g.rot); petalePath(c, g.r0 * R, g.r1 * R, g.l * R); }
+    c.restore();
+  }
+  /* coloriage(canvas, { petales, graine, palette, fin, progres }) : rend { couleurs, choisir(i), etat(), prochain(), arreter() }. */
+  function coloriage(canvas, o) {
+    o = o || {}; var G = regions(o), ctx = canvas.getContext('2d'), W = canvas.width, cx = W / 2, R = W * .46, couleurs = [], sel = 0, ptr = null, sale = true, fini = false, raf = 0, derniere = 0, buf = null, bctx = null, rev = 0, plein = null;
+    G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.rmax = R * (g.r1 + g.l) * 1.15; });
+    if (typeof document !== 'undefined') { buf = document.createElement('canvas'); buf.width = buf.height = W; bctx = buf.getContext('2d'); }
+    function dessus(x, y) { for (var i = G.length - 1; i >= 0; i--) { tracer(ctx, G[i], R, cx); if (ctx.isPointInPath(x, y)) return G[i]; } return null; }
+    function verser(x, y, force) {
+      var g = dessus(x, y); if (!g || fini) return; var c = couleurs[sel]; if (g.pose === c) return;
+      if (!g.fill || g.fill.c !== c) g.fill = { x: x, y: y, c: c, p: 0 }; g.fill.p = Math.min(1, g.fill.p + force); sale = true; verifier(g);
+    }
+    function verifier(g) { if (g.fill && g.fill.p >= 1) { g.pose = g.fill.c; g.fill = null; if (o.progres) o.progres(etat()); if (G.every(function (h) { return h.pose === h.couleur; })) terminer(); } }
+    function etat() { var n = G.filter(function (h) { return h.pose === h.couleur; }).length; return { poses: n, total: G.length, fini: fini }; }
+    function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
+    function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
+    function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], .3); e.preventDefault(); }
+    function bouge(e) { if (!ptr) return; var q = pos(e); ptr = q; verser(q[0], q[1], .22); }
+    function haut() { ptr = null; }
+    canvas.style.touchAction = 'none'; canvas.style.pointerEvents = 'auto';
+    canvas.addEventListener('pointerdown', bas); canvas.addEventListener('pointermove', bouge); canvas.addEventListener('pointerup', haut); canvas.addEventListener('pointercancel', haut);
+    function peindreTout() {
+      var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W);
+      G.forEach(function (g) {
+        tracer(c, g, R, cx);
+        if (g.pose) { c.fillStyle = g.pose; c.fill(); }
+        else { c.save(); c.globalAlpha = .34; c.fillStyle = g.couleur; c.fill(); c.restore(); }
+        if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); c.fillStyle = g.fill.c; c.beginPath(); c.arc(g.fill.x, g.fill.y, g.fill.p * g.rmax, 0, TAU); c.fill(); c.restore(); tracer(c, g, R, cx); }
+        if (!g.pose) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
+      });
+      if (bctx) {
+        var gr = grain(); if (gr) { bctx.save(); bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
+        ctx.clearRect(0, 0, W, W); ctx.drawImage(buf, 0, 0);
+      }
+    }
+    function image(t) {
+      var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
+      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { g.fill.p = Math.min(1, g.fill.p + dt / .6); sale = true; verifier(g); } }
+      if (fini) {
+        rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
+        if (rev >= 1) { raf = 0; if (o.fin) setTimeout(o.fin, 500); return; }
+      } else if (sale) { peindreTout(); sale = false; }
+      raf = global.requestAnimationFrame(image);
+    }
+    raf = global.requestAnimationFrame(image);
+    function prochain() {
+      for (var i = 0; i < G.length; i++) { var g = G[i]; if (g.pose !== g.couleur) {
+        var a = g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2];
+        return { couleur: couleurs.indexOf(g.couleur), x: a[0], y: a[1], echelle: R }; } }
+      return null;
+    }
+    return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
+  }
+
+  var API = { regions: regions, coloriage: coloriage, version: VERSION, palettes: PALETTES, plan: plan, creer: creer, floraison: floraison, nomsPalettes: function () { return Object.keys(PALETTES); } };
   global.KwFX_KOLAM = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

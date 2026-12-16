@@ -94,7 +94,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 .tile{overflow:hidden}
 
 #kwrap{position:relative;display:flex;align-items:center;justify-content:center}
-#kbloom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 4px 10px #0008)}
+#kbloom{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);cursor:crosshair;background:radial-gradient(circle at 30% 25%,#3b2c22 0,#2a1f18 70%);border-radius:18px;box-shadow:inset 0 0 0 3px #6b4a2e,0 3px 8px #0006}
+#pb{position:relative}
+#pb.verse #kwrap{visibility:hidden}
+#ctl .btn .sw{display:block;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 3px #fff8,0 1px 3px #0006}
+#ctl .btn.sel{outline:4px solid #ffd34e;outline-offset:2px}
 #ksvg.win .kl{animation:none;opacity:.3}
 #ksvg.win .kd{opacity:0}
 
@@ -230,21 +234,24 @@ function paint(){const sv=$('#ksvg');if(!sv)return;let h='',w=S.cell*.12;
  S.edges.forEach(k=>{const [a,b]=EL(k),p=pt(a),q=pt(b);h+=`<line class="kl${S.lock.has(k)?' lock':''}${S.hint===k?' pulse':''}" data-k="${k}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke-width="${w}"/>`});
  if(S.hint&&!S.edges.has(S.hint)){const [a,b]=EL(S.hint),p=pt(a),q=pt(b);h+=`<line class="kl pulse" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke-width="${w}"/>`}
  for(let i=0;i<S.cols*S.rows;i++){const p=pt(i);h+=`<circle class="kd" data-d="${i}" cx="${p[0]}" cy="${p[1]}" r="${S.cell*.085}"/>`}
- sv.innerHTML=h;sv.classList.toggle('win',!!S.won)}
+ sv.innerHTML=h;sv.classList.toggle('win',!!S.traced)}
 function info(){const t=['Trace une seule boucle fermée qui passe par tous les points, une fois chacun.','La moitié gauche est posée : dessine son reflet de l’autre côté de la ligne.','Le motif est abîmé : il est symétrique, retrouve les traits qui manquent.','Un quart du kolam est posé : complète les trois autres par symétrie.','Quelques traits sont déjà posés : termine la boucle qui passe par tous les points.'][S.m];
  $('#info').innerHTML=t+'<br>Glisse d’un point à l’autre. Touche un trait pour l’effacer.'}
-function ctl(){const c=$('#ctl');c.innerHTML='';const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h);const e=mk('button','btn s','Effacer');e.id='kclear';e.onclick=()=>{if(S.won)return;if([...S.edges].some(k=>!S.lock.has(k)))S.errors+=1;S.edges=new Set(S.lock);S.hint=null;paint()};c.appendChild(e)}
-function hint(){if(S.won)return;S.errors+=.5;let k=null;
+function ctl(){const c=$('#ctl');c.innerHTML='';const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h);const e=mk('button','btn s','Effacer');e.id='kclear';e.onclick=()=>{if(S.won||S.traced)return;if([...S.edges].some(k=>!S.lock.has(k)))S.errors+=1;S.edges=new Set(S.lock);S.hint=null;paint()};c.appendChild(e)}
+function hint(){if(S.won||S.traced)return;S.errors+=.5;let k=null;
  if(S.loop){const sol=S.sol;for(let i=0;i<sol.length;i++){const kk=KEY(sol[i],sol[(i+1)%sol.length]);if(!S.edges.has(kk)){k=kk;break}}
   const bad=[...S.edges].some(x=>!S.target.has(x)&&!S.lock.has(x));if(bad&&!k){toast('Un trait ne mène à rien : touche-le pour l’effacer');return}}
  else{for(const x of S.target)if(!S.edges.has(x)){k=x;break}}
  if(!k){toast('Efface les traits en trop');return}S.hint=k;paint();setTimeout(()=>{if(S.hint===k){S.hint=null;paint()}},2600);toast('Ce trait manque')}
-/* Poudre colorée : à la victoire, le kolam fleurit du centre vers le bord (KwFX_KOLAM, chargé à la demande). */
+/* Verser la poudre : le kolam tracé, on choisit une couleur et on glisse le doigt pour remplir chaque partie (KwFX_KOLAM, chargé à la demande). */
 function chargerKolam(cb){if(window.KwFX_KOLAM)return cb();const sc=document.createElement('script');sc.src='kwelafe-fx-kolam.js';sc.onload=cb;sc.onerror=()=>cb();document.head.appendChild(sc)}
-function floraison(fin){const w=$('#kwrap');if(!w||!window.KwFX_KOLAM){setTimeout(fin,900);return}
- const r=w.getBoundingClientRect(),n=Math.max(160,Math.round(Math.min(r.width,r.height))),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
- const noms=KwFX_KOLAM.nomsPalettes(),f=KwFX_KOLAM.floraison(cv,{petales:6+(S.n*3)%7,graine:S.n,palette:noms[S.n%noms.length],duree:2300,fin:()=>setTimeout(fin,700)});S.bloom=f;f.demarrer()}
-function winCheck(){if(S.won||!isWin())return;S.won=true;paint();const e=S.errors;chargerKolam(()=>floraison(()=>S.cb(starsOf(e,S.n),'kolam tracé')))}
+function coloriage(fin){const w=$('#pb');if(!w||!window.KwFX_KOLAM){setTimeout(fin,900);return}
+ const r=w.getBoundingClientRect(),n=Math.max(200,Math.round(Math.min(r.width,r.height)-58)),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
+ const noms=KwFX_KOLAM.nomsPalettes(),maj=e=>{$('#info').innerHTML='Choisis une couleur, puis glisse le doigt pour verser la poudre dans chaque partie en pointillé : la couleur à poser apparaît en fantôme.<br><b>'+e.poses+' / '+e.total+' parties remplies</b>'};
+ const col=KwFX_KOLAM.coloriage(cv,{petales:5+Math.floor((S.n-1)/38),graine:S.n,palette:noms[S.n%noms.length],fin,progres:maj});S.col=col;maj(col.etat());
+ const c=$('#ctl');c.innerHTML='';S.pal=[];col.couleurs.forEach((hex,i)=>{const b=mk('button','btn s'+(i?'':' sel'),'');b.setAttribute('aria-label','Couleur '+(i+1));b.innerHTML='<span class="sw" style="background:'+hex+'"></span>';b.onclick=()=>{col.choisir(i);S.pal.forEach(x=>x.classList.remove('sel'));b.classList.add('sel')};c.appendChild(b);S.pal.push(b)});
+ toast('Le kolam est tracé : verse la poudre !')}
+function winCheck(){if(S.traced||!isWin())return;S.traced=true;paint();$('#pb').classList.add('verse');const e=S.errors;chargerKolam(()=>coloriage(()=>{S.won=true;S.cb(starsOf(e,S.n),'kolam tracé')}))}
 function nearest(x,y){const sv=$('#ksvg').getBoundingClientRect(),px=x-sv.left,py=y-sv.top;const c=Math.round((px-S.pad)/S.cell),r=Math.round((py-S.pad)/S.cell);if(c<0||r<0||c>=S.cols||r>=S.rows)return null;const p=pt(r*S.cols+c);return Math.hypot(px-p[0],py-p[1])<S.cell*.42?r*S.cols+c:null}
 function addEdge(a,b,drag){const k=KEY(a,b);
  if(S.edges.has(k)){if(drag.last===k&&!S.lock.has(k)){S.edges.delete(k);drag.last=null}return}
@@ -254,16 +261,20 @@ function bind(){const sv=$('#kwrap');let drag=null;
  const stepTo=(x,y)=>{if(!drag)return;const o=drag.lp||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-o[0],y-o[1])/(S.cell/4)));
   for(let i=1;i<=n;i++){const d=nearest(o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n);if(d==null||d===drag.cur)continue;const dr=Math.abs(Math.floor(d/S.cols)-Math.floor(drag.cur/S.cols)),dc=Math.abs(d%S.cols-drag.cur%S.cols);if(dr+dc!==1)continue;drag.moved=true;addEdge(drag.cur,d,drag);drag.cur=d}
   drag.lp=[x,y];paint();winCheck()};
- sv.addEventListener('pointerdown',e=>{if(S.won||!$('#ksvg'))return;e.preventDefault();const d=nearest(e.clientX,e.clientY);drag={cur:d,last:null,moved:false,lp:[e.clientX,e.clientY],sx:e.clientX,sy:e.clientY};try{sv.setPointerCapture(e.pointerId)}catch(_){}});
+ sv.addEventListener('pointerdown',e=>{if(S.won||S.traced||!$('#ksvg'))return;e.preventDefault();const d=nearest(e.clientX,e.clientY);drag={cur:d,last:null,moved:false,lp:[e.clientX,e.clientY],sx:e.clientX,sy:e.clientY};try{sv.setPointerCapture(e.pointerId)}catch(_){}});
  sv.addEventListener('pointermove',e=>{if(drag&&drag.cur!=null)stepTo(e.clientX,e.clientY)});
- const up=e=>{if(drag&&!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8&&!S.won){const r=$('#ksvg').getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=S.cell*.3;S.edges.forEach(k=>{if(S.lock.has(k))return;const [a,b]=EL(k),p=pt(a),q=pt(b),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=k}});if(best){S.edges.delete(best);paint()}}drag=null};
+ const up=e=>{if(drag&&!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8&&!S.won&&!S.traced){const r=$('#ksvg').getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=S.cell*.3;S.edges.forEach(k=>{if(S.lock.has(k))return;const [a,b]=EL(k),p=pt(a),q=pt(b),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=k}});if(best){S.edges.delete(best);paint()}}drag=null};
  sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{drag=null})}
 function startLevel(L,cb){
  S=make(L);S.cb=cb;const b=$('#board');
  b.innerHTML='<div class="panel" id="pb"><em>Le seuil</em><div id="kwrap"></div></div><div class="panel" id="side"><div class="info" id="info"></div></div>';
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';$('#pb').style.flex=l?'1 1 64%':'1 1 68%';$('#side').style.flex=l?'0 0 34%':'0 0 24%';requestAnimationFrame(()=>{layout();render();info();ctl();if(!S.bound){S.bound=1;bind()}})};
  relayout()}
-function next(){if(!S||S.won)return null;const dot=i=>ctr(document.querySelector(`#ksvg .kd[data-d="${i}"]`));
+function next(){if(!S||S.won)return null;
+ if(S.traced){if(!S.col)return{k:'wait',ms:300};const c=S.col.prochain();if(!c)return{k:'wait',ms:300};
+  if(S.col.choix()!==c.couleur)return{k:'tap',at:ctr(S.pal[c.couleur])};
+  const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y-j],[X+j,Y+j],[X-j,Y-j],[X,Y]]}}
+ const dot=i=>ctr(document.querySelector(`#ksvg .kd[data-d="${i}"]`));
  if(S.loop){const sol=S.sol;if(S.edges.size>S.lock.size){const c=$('#kclear');return{k:'tap',at:ctr(c)}}return{k:'path',pts:sol.concat([sol[0]]).map(dot)}}
  for(const k of S.target)if(!S.edges.has(k)){const [a,b]=EL(k);return{k:'path',pts:[dot(a),dot(b)]}}
  const ex=[...S.edges].find(k=>!S.target.has(k));if(ex){const [a,b]=EL(ex),p=ctr(document.querySelector(`#ksvg .kl[data-k="${ex}"]`));return{k:'tap',at:p}}return null}
